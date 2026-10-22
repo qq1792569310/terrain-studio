@@ -7,3 +7,5 @@
 *.w3x -text
 *.w3m -text
 thirdparty/licenses/*.txt -text
+# 内嵌的固定FW启动素材保持来源原字节，包括生成的JSON与许可。
+internal/nativehost/stock/* -text

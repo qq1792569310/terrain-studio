@@ -1,12 +1,12 @@
 # V3首期施工计划（2026-10-22）
 
-状态：**初始计划与接口待根审定提交，产品尚未开始实施，实际验证尚未执行**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态；本阶段只先保存计划，根提交后才放行完整模块开发。首版计划0.1.0，分支由根建立为`codex/v3-foundation`。
+状态：**F0已审定保存ebcb923，独立框架依赖已保存c13cb6c，A/B/C完整模块实施中，实际验证尚未执行**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版计划0.1.0，分支由根建立为`codex/v3-foundation`。
 
 ## 目标与范围
 
-首期做出可见、可编辑、可保存的独立主链：普通地表＋固定Stand普通MDX网格，局部升降高度、暖资产普通摆放、Undo/Redo，实际Open/SaveAs对话框、相机和有界本地观察接口。新数据链采用常驻作者状态→局部patch→持久GPU资源，不能只是V2换名。
+首期做出可见、可编辑、可保存的独立主链：W3E普通地表＋DOO普通装饰物/可破坏物固定Stand主网格，局部升降高度、已载模型摆放、Undo/Redo，实际Open/SaveAs对话框、相机和有界本地观察接口。只读DOO不等于整图单位/物品已呈现；新数据链采用常驻作者状态→局部patch→持久GPU资源，不能只是V2换名。
 
-水、专用悬崖几何、动态骨骼、粒子、动态灯及未调研工具不在首期实现；单位/物品编辑、整游戏UI和脚本模拟不加入当前任务。支持范围在GUI可简短显示“首期：地表与普通模型；水/复杂效果尚未支持”。原生全流程与KKWE响应是长期对照目标，首期不以已有窄研究或V2画面冒充完整等效。
+水、岸浪、专用悬崖几何、动态骨骼、粒子、局部灯及未调研工具不在首期实现；当前0.65环境＋0.35方向光不等于原生DNC，雾/阴影/荒芜替换亦未接入。单位/物品编辑、整游戏UI和脚本模拟不加入当前任务。GUI简短显示首期范围和“基础光照、复杂效果未接入”。原生全流程与KKWE响应是长期对照目标，首期不以已有窄研究或V2画面冒充完整等效。
 
 首次Western冷加载可慢，但在后台执行并有加载状态/错误，主窗口保持可交互；加载结果必须按请求代次发布，不能让过期结果覆盖新地图。编辑不再次整包解析或把成本挪到无提示首捕获。请求入队、作者提交、renderer Apply、真实completion及present分别观测；PNG另列，不承诺未测毫秒数或FPS。
 
@@ -16,7 +16,7 @@
 - 新模块建议`terrainstudiokaijuv3`、Go1.26；Kaiju固定`b1b31c8a5691695a83c7207e03cb58f8a52c4b13`，`src/libs`固定`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。根负责建立独立gitlinks及`.gitmodules`，不引用V2可变工作树。
 - C导入归档低层完整闭包`mpq`11、`stormlib`6、`pathidentity`6、`memberbody`1个生产Go文件；保原安全SaveAs能力。按实际首期依赖导入`war3/w3e`、`doo`、`mdx`、`slk`、`blp`及其`dds/jpegscan`依赖，其他格式仅在实际依赖明确后纳入。不复制旧全地图派生管线。
 - 保留固定内嵌StormLib/VC运行库/Vulkan loader和原文许可、完整bundle哈希/锁/提取/绝对路径核验；V3采用私有runtime目录名与发现身份。loader不替代显卡驱动，不引入软件ICD。
-- 配置、工作根、缓存、连接文件均V3独立。原图只读，诊断/runtime仅`tmp/`，EXE/打包资源/PNG/SaveAs副本仅`bin/`；CreateNew保护旧产物。两目录忽略，源码及必要固定第三方输入另记录身份。
+- 配置、工作根、缓存、连接文件均V3独立。原图只读，诊断/运行scratch仅`tmp/`；EXE/冻结主包/PE资源/PNG/SaveAs副本仅`bin/`，版本目录采用`bin/0.1.0/<来源短SHA>/`或等效唯一新路径。内嵌DLL沿EXE邻接提取为V3私有持久资源，不误称tmp scratch；CreateNew保护旧产物。两目录忽略，源码及必要固定第三方输入另记录身份。
 - 唯一真实验收输入为`D:/dzclient/Game/Warcraft III Frozen Throne/Maps/dz/other/西方世界的劫难7 1.7.6.w3x`，232,905,738字节，SHA256 `62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`；客户端为其上层Warcraft III Frozen Throne 1.27.0.52240。根已记录`tmp/foundation-20261022/input-before.json`和`v2-protection-before.json`；不加载其他地图，SaveAs只写V3 bin新路径。
 
 ## 模块、owner与完成边界
@@ -27,8 +27,8 @@
 | F1 常驻编辑状态 | A：`internal/editdoc/**` | Open(path,opts)一次解析W3E/DOO并保护原包，常驻页/slot＋generation/空间桶、局部patch/历史；SaveAs串行写新副本但State读不等大图I/O，Saving/ErrBusy明确；失败不半提交 |
 | F2 精简GPU renderer | B：`internal/render/**`及其内部assets/合同 | 直接用FW SceneFrameSource/SceneResourceOwner；持久几何/纹理/管线及有界动态数据，地表与固定Stand普通网格；局部Apply、旧flight安全、目标revision真实completion＋present、错误与冷恢复 |
 | F3 底层导入与静态资源 | C：共享归档/格式/客户端资源代码、`thirdparty/**`、新导入适配 | 最小依赖闭包；通过A.ReadOriginalMember按地图优先解析，只有明确ErrMemberNotFound才回游戏库；像素/采样与固定Stand烘焙内容进入AssetKey，全部支持对象在冷建登记，不按任意预算静默丢内容，未支持列原因与数量 |
-| F4 可见宿主与桥接 | C：`cmd/**`、`internal/app/**`、`internal/nativehost/**`、`internal/observe/**` | 新宿主及真实对话框/相机/工具/UndoRedo/SaveAs；C预检暖资产profile并转A操作，再将ChangeSet转B DTO，在owner线程应用；保存后台调用A.SaveAs，后台任务有界、结果带代次 |
-| F5 构建与集成 | C：`scripts/**`、`build/**`、版本位置；根执行构建/Git | 版本统一0.1.0，工具动态发现，bin冻结主包/资源、tmp日志/回执，输入前后身份；不在cmd散落syso，不重用旧配置/产物 |
+| F4 可见宿主与桥接 | C：`cmd/**`、`internal/app/**`、`internal/nativehost/**`；A完成F1后独占`internal/observe/**` | 新宿主及真实对话框/相机/工具/UndoRedo/SaveAs；C预检已载profile并转A操作，再将ChangeSet转B DTO，在owner线程应用；保存后台调用A.SaveAs，后台任务有界、结果带代次；观察仅调用app窄接口 |
+| F5 构建与集成 | B接管`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1`；C主包及app版本/文档，根执行构建/Git | 版本统一0.1.0，工具动态发现，bin冻结主包/资源、tmp日志/回执，输入前后身份；不在cmd散落syso，不重用旧配置/产物 |
 | F6 集中相关验收 | 根唯一执行，A/B/C按owner修复 | 全模块源码/合同完整后再集中运行，下表对应检查；失败原件保留，必要修复独立检查点 |
 
 A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一；C负责适配，不代写A/B类型。签名或所有权变化先报根，避免两边同时编辑共享文件。根只协调/验收/Git，现有Sol/max实际开发，不派子代理。
@@ -55,4 +55,4 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 
 ## 当前事实与未完成项
 
-已建立独立Git目录/分支，当前阶段只保存上述项目文档。产品代码、导入清单实际字节、Kaiju/libs新gitlinks、可执行版本、GUI、CPU/race/GPU和保存首开均未在本项目实现或验证。V2历史通过不转记V3通过。当前下一门是根审定计划并放行模块实施；研究后续补充作为新输入评估，不阻塞已授权且资料充分的首期内容。
+F0 ebcb923、独立Kaiju/libs c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、相机基准面窄修9a416ce与观察855297d均已保存开发检查点。B四shader已编译/spirv-val；没有Go测试、真实GPU或产品GUI通过结论。C静态资源/宿主/app和B构建工具正完整收口；当前反射坐标已统一CW基准正面。V2历史通过不转记V3通过。模块READY后根集中对应验证；不扩大旧整仓/FPS/多图范围。

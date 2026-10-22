@@ -105,3 +105,64 @@ Kaiju/libs由根独立固定，非复制V2可变工作树。Go模块为terrainst
 | `thirdparty/licenses/Vulkan-Loader-THIRD-PARTY-NOTICES.txt` | `efce9fac020f7e7e0f38f6684200de23145af14729d04507829d62871d385a81` | `efce9fac020f7e7e0f38f6684200de23145af14729d04507829d62871d385a81` | 2261 |
 
 上述固定runtime包含StormLib、Microsoft Visual C++ runtime、Vulkan Loader及各自原文许可，Go许可一并打包；Kaiju许可随固定依赖保留。VULKAN-LOADER.md为原来源说明的字节复制，旧项目路径仅指来源，不是V3运行时依赖。后续本项目功能改动另列开发检查点，不把当前导入SHA冒成未来始终未改。
+
+## 宿主启动资源补充
+
+固定Kaiju的Host.InitializeRenderer会初始化FontCache、默认pass与灯材质，因此直接SceneFrameSource也需要独立启动数据库。新增internal/nativehost/stock共54个资源（599,833B），原字节取自只读V2 f3633f9同路径；只复用启动资源，不引入V2 service/nativerender热路。MIT原文在thirdparty/licenses/Kaiju-Stock-LICENSE.txt，逐项源/导入SHA及用途在tmp/foundation-20261022/imports/stock-r0.json。assets.go仅提供内嵌FS与独立缓存；runtime_windows.go复用已验证提取后显式加载/实际模块身份核验骨架并更换V3包路径。尚未运行V3 Go/GUI验证。
+
+| 新导入stock | 源SHA256 / 导入SHA256（相同） | 字节 |
+|---|---|---:|
+| `internal/nativehost/stock/basic_transparent.shaderpipeline` | `0e2329106c43f221e2e05121f480e8a24794a52db4febf38a1b1e1e4369eaca7` | 1680 |
+| `internal/nativehost/stock/blank_square.png` | `6774a6ebb3776129d28d425c7243cfd93fd2f07e9e7037f4386486f8c70ec6b4` | 1869 |
+| `internal/nativehost/stock/combine.frag.spv` | `c39c64114ee60f6d1b1e0d98f05f1b12717340a4031ae58a6c857ab82862a1e0` | 8160 |
+| `internal/nativehost/stock/combine.material` | `46bcf57efdf15e195b6b0c1b8ab6cba164111ec85e6f7fb41fe74951a19ab6b5` | 134 |
+| `internal/nativehost/stock/combine.renderpass` | `76287976921c1b08a8c31af50f527ccb3be54abe52d0923982686bf3fcf14fdf` | 861 |
+| `internal/nativehost/stock/combine.shader` | `d98975e258b2da09c6312b9f42939cf58faec5fa079cc5aea73ae03e7704f85c` | 3703 |
+| `internal/nativehost/stock/combine.shaderpipeline` | `0601929052a94133788cb60554f904ad6d7a8a8e5bb7ff2858d3a4602cb031eb` | 1454 |
+| `internal/nativehost/stock/combine.vert.spv` | `c79d27f8dffdb378d3d78b04f288ddc68d07fc1406f0924cb6e851d8c33e02dd` | 3764 |
+| `internal/nativehost/stock/composite.frag.spv` | `177da5eefaf5936a4da7f06a2b726710974317b731adb42641a54ed99ce5e3a7` | 2728 |
+| `internal/nativehost/stock/composite.shader` | `15bae0a29fef9a74796c5d58c9b0857ff4876b60a6362745f8bbbad72766a15a` | 1173 |
+| `internal/nativehost/stock/composite.shaderpipeline` | `10681af0ff7d607288ac355cface989f1465341a78741d68f4ea7bf1b4be2437` | 1455 |
+| `internal/nativehost/stock/composite.vert.spv` | `d27ec10a9ac425c70e673c593ba0fc97d13ba5d9aab1eabeaed87b511012deaa` | 900 |
+| `internal/nativehost/stock/cube.png` | `3753d4b9bd3c3a5e6290b5b6c3c6b135798d90e8d5ade3634fd7510c221a0ea9` | 1785 |
+| `internal/nativehost/stock/depth.frag.spv` | `b8785eb1e8b34dcdcc21da5d1de4697453f617b3c72aa251c6d5da1b4024a140` | 252 |
+| `internal/nativehost/stock/depth.vert.spv` | `459edb5ff38919abb68ca1244a4b8e5172e4211ab63aee3a2e57b7b306b01212` | 4176 |
+| `internal/nativehost/stock/KAIJU-LICENSE` | `e82b4a96bfd22f2f714a2a986d1539778d5ee316577e04e25ab461961eda9b87` | 1408 |
+| `internal/nativehost/stock/light_depth_csm1.material` | `1c6609872d979ab57c2d46fd01f2f14e3683676dcfe16a163296cad011e3faa6` | 157 |
+| `internal/nativehost/stock/light_depth_csm1.renderpass` | `a408ea09898849864ea73bb7ff3346aa58507bb5500daa5982138d2cd9a5029b` | 1406 |
+| `internal/nativehost/stock/light_depth_csm2.material` | `38a3925af062bc3c38a53a0560ffcb6dcf932adbb30211e2067a2b7f7b14eeb0` | 157 |
+| `internal/nativehost/stock/light_depth_csm2.renderpass` | `eeb9dc64eea6d058b66b57a1e1f08772c025232eb5be362932c159ec289c30aa` | 1406 |
+| `internal/nativehost/stock/light_depth.material` | `b08b096c59721dcafae7d7f1c4331e372a96ac7ca70829a56632210670021df7` | 152 |
+| `internal/nativehost/stock/light_depth.renderpass` | `6416131378d0cd907c244855a07ac396740a12c47092c4aa34092041433f2cc2` | 1401 |
+| `internal/nativehost/stock/light_depth.shader` | `922c3c94e1269e6518a4edb0e64b8d2ccd87460b4bbb1b3aaaf00c789cedfd09` | 2648 |
+| `internal/nativehost/stock/light_depth.shaderpipeline` | `3d63807bd4765fe9b411a303f2ff329eb434fd5d15bf8107dc64ab4e839c0f68` | 1263 |
+| `internal/nativehost/stock/opaque.renderpass` | `0b881e751bf67591767fd34eae1f44a60befc30d4b035a93f6a1791265adfa4f` | 3369 |
+| `internal/nativehost/stock/OpenSans-Regular.bin` | `8d1041cbdebcf96734e268ae59d55fb74762fc0d6255ef60d615704a12a80a98` | 12156 |
+| `internal/nativehost/stock/OpenSans-Regular.png` | `cf81e4423bc472741cdb47d6dc98f9c8f90092c601ba9c48996938b49d127951` | 433349 |
+| `internal/nativehost/stock/simple.shaderpipeline` | `195fc200c88032d930760ce6e023b20bc9cfbd3c4f624d160ebfffa0121a9aea` | 1432 |
+| `internal/nativehost/stock/square.png` | `3753d4b9bd3c3a5e6290b5b6c3c6b135798d90e8d5ade3634fd7510c221a0ea9` | 1785 |
+| `internal/nativehost/stock/swapchain.renderpass` | `b8eba36be137e3480e898002657796143723a5d4971c80d9ef0ffaa804bd0d79` | 2021 |
+| `internal/nativehost/stock/text_transparent_text.frag.spv` | `0ea36265e4dce9885782d02cf561bd5f096d5836012921ec90bba51fac545d34` | 4148 |
+| `internal/nativehost/stock/text_transparent.material` | `ba04b3a1b58abaf71980d4acecfa716cdd6ff71b5d243a6171d922c1ae60e12b` | 169 |
+| `internal/nativehost/stock/text_transparent.shader` | `ae38e113da7ad8dcc2b2ea85067413a05d6ac3a685b13a6d7484a87d43b68683` | 4651 |
+| `internal/nativehost/stock/text.frag.spv` | `453408a8a38c163e052ad3c939ac37498c80db459a16505599af663f7d18fd65` | 3296 |
+| `internal/nativehost/stock/text.material` | `3845f70e9b86f658d2f9574cafa1a854ae30a1e9ba995a6215dcc225ed4fb7e4` | 125 |
+| `internal/nativehost/stock/text.shader` | `d17b26bad84b5af2f7811e771a154aedff68cd3a6ff94a4e4f343a4ea90fe92d` | 4489 |
+| `internal/nativehost/stock/text.vert.spv` | `680dc9b49106d3df7b6376c8b141143a20caeb41821360318dde9ac46791e9ca` | 5388 |
+| `internal/nativehost/stock/text3d_transparent_text.frag.spv` | `0ea36265e4dce9885782d02cf561bd5f096d5836012921ec90bba51fac545d34` | 4148 |
+| `internal/nativehost/stock/text3d_transparent.material` | `5c67333f254d61a8b2a6a18cebb2208b447675e78083213ae07ba8d334a4157c` | 170 |
+| `internal/nativehost/stock/text3d_transparent.shader` | `f81d43b738368be94e1a1e35af8a84a577d512991135912d13350594e676299c` | 4659 |
+| `internal/nativehost/stock/text3d.material` | `92c0fa66585578294890b7f809aad3e70299365cd9c4b28fbdb9e6e071fd6179` | 133 |
+| `internal/nativehost/stock/text3d.shader` | `21078a088582a840bcdaa2714b7337428b8854e7a29d88f0208f59ef68ba0543` | 4495 |
+| `internal/nativehost/stock/text3d.vert.spv` | `146f4212a97739e070b693e49fd229182438da1b2b849a7269a558863629bb9c` | 4640 |
+| `internal/nativehost/stock/transparent.renderpass` | `2038cfd8e6e7485994a4ea4ce32ea0c8f7066965cfad4f8e123ae67fa806d90b` | 3506 |
+| `internal/nativehost/stock/ui_nine.frag.spv` | `6871c9b7344a6ceb13d938843f43a96666caf36bd10534479953a0f69268fcc9` | 14420 |
+| `internal/nativehost/stock/ui_opaque.renderpass` | `f0b7a0254c246bf7a8fe88437c97e4f3c274048be7de513d4f85526de7b504ae` | 1696 |
+| `internal/nativehost/stock/ui_transparent_ui_nine.frag.spv` | `9ca15f423601325c34d4ac0b04cce61e2c06181736678f33d895b9083a0aa025` | 15272 |
+| `internal/nativehost/stock/ui_transparent.material` | `042123ee6775f46e4ef534509cfca44cd2b12678042f1e8cf1011310fe289ffc` | 167 |
+| `internal/nativehost/stock/ui_transparent.renderpass` | `d8ea53efa9302cf37bfd40482f4db653ed82b56c60f3f9d5b8b92b5d358d5d55` | 3526 |
+| `internal/nativehost/stock/ui_transparent.shader` | `7b20a5969312434e095ddfd2efe1938b22f59a178a79673bbdd2ec520663e4ae` | 7071 |
+| `internal/nativehost/stock/ui.material` | `2b21dfd7ce786eb00e10c3d4633f93f56da79044340acd7fa1946f5b71614850` | 121 |
+| `internal/nativehost/stock/ui.shader` | `f16c763d5c9f41314661029a8bde9f90d5c93f9af4481d20ef8ced42ab8b422e` | 6911 |
+| `internal/nativehost/stock/ui.shaderpipeline` | `195fc200c88032d930760ce6e023b20bc9cfbd3c4f624d160ebfffa0121a9aea` | 1432 |
+| `internal/nativehost/stock/ui.vert.spv` | `61d2373eaebd386e28797012932e4b62bfaf3d2f554ae4a6e8068a5fb3d65d17` | 6996 |
