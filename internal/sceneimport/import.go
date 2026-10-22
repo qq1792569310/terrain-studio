@@ -21,23 +21,30 @@ import (
 var ErrMissing = errors.New("资源明确缺失")
 
 type Profile struct {
-	TypeID           [4]byte
-	Variation        int32
-	Name, Kind, Path string
-	Asset            render.AssetKey
-	DefinitionScale  float32
-	Flags, Life      byte
-	Ready            bool
-	Error            string
-	TextureFile      string
-	TextureID        uint32
+	TypeID                    [4]byte
+	Variation                 int32
+	Name, Kind, Path          string
+	Asset                     render.AssetKey
+	DefinitionScale           float32
+	Flags, Life               byte
+	Ready                     bool
+	Error                     string
+	TextureFile               string
+	TextureID                 uint32
+	Editable                  bool
+	EditReason                string
+	Pathing                   string
+	Shadow                    string
+	ConsumerReason            string
+	PathingKnown, ShadowKnown bool
 }
 
 type Unsupported struct {
-	TypeID    string
-	Variation int32
-	Count     int
-	Reason    string
+	TypeID            string
+	Variation         int32
+	Count             int
+	Reason            string
+	MainMeshDisplayed bool
 }
 type Prepared struct {
 	GameDir     string
@@ -47,6 +54,10 @@ type Prepared struct {
 	Terrain     editdoc.TerrainSeed
 	GroundBytes []byte
 	GamePaths   []string
+	Rules       editdoc.BrushRules
+	Sources     []ResourceSource
+	Manifest    *CapabilityManifest
+	Placements  map[editdoc.Handle]editdoc.Placement
 }
 
 type importer struct {
@@ -56,10 +67,12 @@ type importer struct {
 		Has(string) bool
 		Read(string) ([]byte, error)
 	}
-	textures     map[render.AssetKey]render.TextureAsset
-	models       map[render.AssetKey]render.ModelAsset
-	modelCache   map[string]render.ModelAsset
-	textureCache map[string]render.AssetKey
+	textures      map[render.AssetKey]render.TextureAsset
+	models        map[render.AssetKey]render.ModelAsset
+	modelCache    map[string]render.ModelAsset
+	textureCache  map[string]render.AssetKey
+	sources       map[string]ResourceSource
+	modelConsumer map[string]string
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -70,6 +83,7 @@ func (i *importer) read(name string) ([]byte, error) {
 	name = strings.ReplaceAll(strings.TrimSpace(name), "/", `\`)
 	b, err := i.doc.ReadOriginalMember(name)
 	if err == nil {
+		i.record(name, "map", b)
 		return b, nil
 	}
 	if !errors.Is(err, editdoc.ErrMemberNotFound) {
@@ -78,7 +92,20 @@ func (i *importer) read(name string) ([]byte, error) {
 	if !i.game.Has(name) {
 		return nil, fmt.Errorf("%w：%s", ErrMissing, name)
 	}
-	return i.game.Read(name)
+	if source, ok := i.game.(interface {
+		ReadSource(string) ([]byte, string, error)
+	}); ok {
+		data, origin, err := source.ReadSource(name)
+		if err == nil {
+			i.record(name, origin, data)
+		}
+		return data, err
+	}
+	data, err := i.game.Read(name)
+	if err == nil {
+		i.record(name, "client", data)
+	}
+	return data, err
 }
 
 func (i *importer) table(name string) (*slk.Table, error) {
@@ -96,11 +123,23 @@ func (i *importer) objects(name string, leveled bool) (*obj.Table, error) {
 	if e != nil {
 		return nil, e
 	}
+	i.record(name, "map", b)
 	return obj.ParsePreservingTail(b, leveled)
 }
 
 // Prepare的所有输出在成功前均为私有；取消/出错由调用方关闭候选Document。
 func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string)) (*Prepared, error) {
+	return prepare(ctx, doc, gameDir, progress, nil)
+}
+
+// 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
+func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared) (*Prepared, error) {
+	if previous == nil {
+		return nil, errors.New("没有可恢复的资源清单")
+	}
+	return prepare(ctx, doc, previous.GameDir, nil, previous.Profiles)
+}
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile) (*Prepared, error) {
 	if progress == nil {
 		progress = func(string) {}
 	}
@@ -115,8 +154,17 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	defer game.Close()
 	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[render.AssetKey]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
-	p := &Prepared{GameDir: gameDir, Terrain: seed.Terrain, GroundBytes: append([]byte(nil), seed.Terrain.Points...), GamePaths: game.Paths()}
+	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GroundBytes: append([]byte(nil), seed.Terrain.Points...), GamePaths: game.Paths()}
+	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
+	for _, v := range seed.Placements {
+		p.Placements[v.Handle] = v
+	}
 	p.Scene = render.InitialScene{DocID: seed.DocID, Revision: seed.Revision}
+	p.Scene.GroundProfile = render.DefaultGroundProfile()
+	p.Rules, err = i.brushRules()
+	if err != nil {
+		return nil, fmt.Errorf("连续高度规则：%w", err)
+	}
 	t := seed.Terrain
 	if t.Width < 2 || t.Height < 2 || uint64(len(t.Points)) != uint64(t.Width)*uint64(t.Height)*7 {
 		return nil, errors.New("地形格点正文长度无效")
@@ -136,7 +184,7 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}
 		path := strings.TrimRight(row["dir"], `\/`) + `\` + row["file"]
-		key, err := i.texture(path, 0)
+		key, sourceMip, err := i.groundTexture(path, p.Scene.GroundProfile)
 		if err != nil {
 			return nil, fmt.Errorf("地表%s：%w", id, err)
 		}
@@ -147,7 +195,11 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		n := binary.LittleEndian.Uint32(id[:])
 		p.Scene.Terrain.GroundTiles = append(p.Scene.Terrain.GroundTiles, n)
-		p.Scene.Ground = append(p.Scene.Ground, render.GroundTexture{TileID: n, Texture: key, Columns: columns})
+		p.Scene.Ground = append(p.Scene.Ground, render.GroundTexture{TileID: n, Texture: key, Columns: columns, SourceMip: sourceMip})
+	}
+	progress("准备原生地表环境与保存阴影")
+	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
+		return nil, err
 	}
 	progress("解析普通模型定义")
 	doodads, e1 := i.table(`Doodads\Doodads.slk`)
@@ -186,6 +238,8 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 				} else {
 					profile.Asset = model.Key
 					profile.Ready = true
+					profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
+					qualifyProfile(&profile)
 					i.models[model.Key] = model
 				}
 			}
@@ -203,9 +257,33 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			continue
 		}
 		p.Scene.Objects = append(p.Scene.Objects, ObjectFor(placement, profile))
+		if !profile.ShadowKnown || !nonePath(profile.Shadow) {
+			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(profile.TypeID[:]), Variation: profile.Variation, Count: 1, Reason: "该对象的附带地面投影尚未实现，保留固定主网格", MainMeshDisplayed: true})
+		}
 		if n%128 == 0 {
 			progress(fmt.Sprintf("准备普通模型 %d/%d", n+1, len(seed.Placements)))
 		}
+	}
+	for _, old := range required {
+		key := itemKey{old.TypeID, old.Variation}
+		if _, known := profiles[key]; known {
+			continue
+		}
+		profile := resolveProfile(old.TypeID, old.Variation, doodads, destructs, dmods, bmods)
+		if profile.Error == "" {
+			model, loadErr := i.model(&profile)
+			if loadErr != nil {
+				profile.Error = loadErr.Error()
+			} else {
+				profile.Asset = model.Key
+				profile.Ready = true
+				profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
+				qualifyProfile(&profile)
+				i.models[model.Key] = model
+			}
+		}
+		profiles[key] = len(p.Profiles)
+		p.Profiles = append(p.Profiles, profile)
 	}
 	// 排序只稳定资产登记和GUI目录，不改变作者摆放顺序或身份。
 	for _, v := range i.models {
@@ -225,8 +303,17 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	})
 	p.Unsupported = aggregateUnsupported(p.Unsupported)
 	for _, u := range p.Unsupported {
-		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "未显示作者对象", Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
+		feature := "未显示作者对象"
+		if u.MainMeshDisplayed {
+			feature = "主网格之外的派生效果未实现"
+		}
+		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
+	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles)
+	if err != nil {
+		return nil, err
+	}
+	p.Sources = i.sourceList()
 	progress("资源准备完成，等待GPU登记")
 	return p, nil
 }
@@ -240,6 +327,10 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 		base := dm.BaseID(id)
 		if d != nil {
 			row = d.Row(string(base[:]))
+			if row != nil {
+				p.Kind = "doodad"
+				mods = dm
+			}
 		}
 		if _, ok := dm.Find(id); ok {
 			mods = dm
@@ -273,6 +364,18 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	p.Name = row["name"]
 	p.Path = row["file"]
 	p.TextureFile = row["texfile"]
+	p.Pathing, p.Shadow = row["pathtex"], row["shadow"]
+	deathPath := row["pathtexdeath"]
+	table := d
+	if p.Kind == "destructible" {
+		table = b
+	}
+	p.PathingKnown = tableHasColumn(table, "pathtex")
+	if p.Kind == "destructible" {
+		p.PathingKnown = p.PathingKnown && tableHasColumn(table, "pathtexdeath")
+	}
+	// bshd是已证可破坏物handler；普通doodad没有该schema消费者。
+	p.ShadowKnown = p.Kind == "doodad" || tableHasColumn(table, "shadow")
 	n, _ := strconv.ParseUint(row["texid"], 10, 32)
 	p.TextureID = uint32(n)
 	if scale, e := strconv.ParseFloat(row["defscale"], 32); e == nil && scale > 0 {
@@ -281,6 +384,26 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	if mods != nil {
 		if v, ok := mods.ResolveString(id, prefix+"fil"); ok {
 			p.Path = v
+		}
+		if v, ok := mods.ResolveString(id, prefix+"ptx"); ok {
+			p.Pathing = v
+		}
+		if v, ok := findModification(mods, id, prefix+"ptx"); ok && v.Type != obj.ValueString {
+			p.PathingKnown = false
+		}
+		if p.Kind == "destructible" {
+			if v, ok := mods.ResolveString(id, "bptd"); ok {
+				deathPath = v
+			}
+			if v, ok := findModification(mods, id, "bptd"); ok && v.Type != obj.ValueString {
+				p.PathingKnown = false
+			}
+		}
+		if v, ok := mods.ResolveString(id, prefix+"shd"); ok {
+			p.Shadow = v
+		}
+		if v, ok := findModification(mods, id, prefix+"shd"); ok && v.Type != obj.ValueString {
+			p.ShadowKnown = false
 		}
 		if v, ok := mods.ResolveString(id, "btxf"); ok {
 			p.TextureFile = v
@@ -295,6 +418,10 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 				p.DefinitionScale = float32(mod.Value)
 			}
 		}
+	}
+	// 活/死寻路都属于派生闭包；先应用各自覆盖，再判断none，不让空覆盖留下旧贡献。
+	if p.Kind == "destructible" && !nonePath(deathPath) {
+		p.Pathing += "|" + deathPath
 	}
 	if strings.TrimSpace(p.Path) == "" || !finite(p.DefinitionScale) || p.DefinitionScale <= 0 || variation < 0 {
 		p.Error = "对象模型/比例/变体定义无效"
@@ -343,7 +470,7 @@ func aggregateUnsupported(input []Unsupported) []Unsupported {
 	out := []Unsupported{}
 	indices := map[string]int{}
 	for _, v := range input {
-		k := fmt.Sprintf("%s/%d/%s", v.TypeID, v.Variation, v.Reason)
+		k := fmt.Sprintf("%s/%d/%s/%t", v.TypeID, v.Variation, v.Reason, v.MainMeshDisplayed)
 		if n, ok := indices[k]; ok {
 			out[n].Count += v.Count
 		} else {

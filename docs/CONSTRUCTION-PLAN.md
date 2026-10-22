@@ -1,26 +1,28 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-状态：**当前先做研究/规则与证据整合文档模块；R1范围已根审定、方向版本0.2.0，精确DTO和文件owner待根冻结保存，尚未施工。**0.1.0基础阶段已取得相关测试、实际GPU和部分真实GUI证据；r4因用户新研究指导中止，未完成真实快捷键、SaveAs及重开。用户目标为完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定光不是最终范围。当前产品3186c26，版本0.1.0。
+状态：**R1计划已保存于c69b437f，版本0.2.0已授权完整实施；本批生产路径、合同与接线正在静态收口，待根最终冻结和集中相关验收，尚无本批运行通过结论。**0.1.0基础阶段已取得相关测试、实际GPU和部分真实GUI证据；r4因用户新研究指导中止，未完成真实快捷键、SaveAs及重开。用户目标为完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定光不是最终范围。最近已构建的历史来源为3186c26/0.1.0。
 
-## 当前总路线与R1计划（范围已审定，DTO/owner待根保存）
+## 当前总路线与R1计划（已审定实施，全部运行待验）
 
-[研究基线](RESEARCH-BASELINE-2026-10-22.md)固定59份输入与K裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
+[研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 
 | 单元 | 候选范围及owner | 完整边界/当前状态 |
 |---|---|---|
-| G0 规则/规格/证据 | C：AGENTS、README、docs | 本次只授权文档整合；由根审核保存后再逐owner授权产品 |
+| G0 规则/规格/证据 | C：AGENTS、README、docs | 已审定保存c69b437f；各owner已获完整实施授权，维护不得预填运行通过 |
 | G1 编辑内核与历史 | A：internal/editdoc/** | 连续Raise/Lower/Plateau/Smooth及安全已载普通对象增删/移/旋/缩；完整7B点、typed dirty、Updated before/after、事件历史/保存。所有对象写入口含UndoRedo在作者提交前核C权威PlacementPolicy，pathing明确none且无未支持派生消费者；unknown失败关闭，不静默保旧WPM |
-| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份，不能只写作者字段不显示；精确DTO待根保存 |
+| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；DTO已落，shader与实际GPU待根集中生成/验证 |
 | G3 资源规则/桥接 | C：internal/sceneimport/**、必要gamedata及app适配 | 提供实际来源/SHA的BrushRules、安全对象manifest、原DNC/[FogOfWar]/SHD/边界输入；适配有限delta。显式KKWEEditorD3D8配置Quality2/cap512/UV0和固定12:00，不冒现场默认/实时昼夜；本批不扩全目录冷载或半接clock/FX |
 | G4 输入/宿主生命周期 | C：internal/nativehost/**、internal/app/** | 有序手势/即时stamp、参数与对象选择变换、当前mirror拾取；最小化/resize/恢复、真实drawable、pending/superseded和恢复提示。保持owner线程，不把旧图标新代 |
 | G5 观察接口 | A：internal/observe/**；C声明app窄桥 | 只接同一作者队列，支持本批有界事件/状态和准确呈现身份，不在HTTP绕开worker直接改Document |
 | G6 集成与相关验收 | 根唯一Git/执行；A/B/C按owner完整修复 | 全批源码/合同和跨层接线齐备才冻结验收；不逐小改测试 |
 
-候选接口分层：app继续双核DocID/CAS；A拟BeginBrush/StampBrush/EndBrush，序号连续、每stamp即时有限发布、一次手势一个外层历史、取消只结束而保已提交可Undo；这是V3设计，不宣称KKWE最终Ctrl+Z粒度已证。A输出完整TerrainPointChange、typed DirtyChunk和PlacementChange；本批不写WPM；C适配B，不让A依赖render。PlacementPolicy与TerrainPolicy均已根确认，所有Apply及UndoRedo在完整意图/实际点和松弛/halo计划后、任何作者/历史/桶改变前检查；C冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入/客户端bool。高度若影响未支持水/悬崖/坡道/岸线等域整命令拒绝。精确类型见[接口候选节](INTERFACES.md)，由根保存后才实施。
+接口分层：app继续双核DocID/CAS；A的BeginBrush/StampBrush/EndBrush序号连续、每stamp即时有限发布、一次手势一个外层历史、取消只结束而保已提交可Undo；这是V3设计，不宣称KKWE最终Ctrl+Z粒度已证。A输出完整TerrainPointChange、typed DirtyChunk和PlacementChange；本批不写WPM；C适配B，不让A依赖render。两项policy在完整意图/实际点和松弛/halo计划后、任何作者/历史/桶改变前检查，覆盖Apply和UndoRedo；C冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入/客户端bool。高度若实际影响未支持域整命令拒绝；潜在Shoreline查询位不等于已有岸线，须核实际冷拓扑。类型见[接口](INTERFACES.md)。
+
+实施收口：C实际读取UI/MiscData、UI/WorldEditData和地图逐键覆盖，RulesID绑定来源/SHA；MaxSlope保原度数，A按原静态初始化因子0x3C8EFA36及阈值消费。环境固定12:00/Fog=None，W3I游戏雾声明和原字节保留，FogOfWar四行LUT与SHD另域。可信GUI事件只在同worker绑定实际前态，不暴露自动CAS给HTTP；外部仍显式CAS。冷统计报告支持地块/示例点、拒绝原因和可编辑profile，不以全部拒绝冒完成可用性。A/B已交源码READY，根最终源/集中验证仍待执行。
 
 作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
 
-B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。根已准采纳为R1施工输入，静态普通分支已闭，未运行原指令或产品，产品尚未实施/验收；坡道/额外形变仍是后续域，当前差分不冒原生完整。
+B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。根已准采纳为R1施工输入，普通分支源码已实现、运行待验；静态补证没有执行原指令/像素oracle。坡道/额外形变仍是后续域。
 
 R1阴影范围明确为SavedSHD receiver子链，不冒全部原生影子。bshd bitmap贡献与动态/模型投影暂未纳入完整合同，C对象policy拒绝相关未支持消费者；高度完整dirty若需要它们重算也预提交拒绝，保原字节，不凭路径造投影。
 

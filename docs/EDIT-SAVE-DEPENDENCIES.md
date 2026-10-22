@@ -1,6 +1,6 @@
 # D-02：V3编辑与保存依赖表
 
-2026-10-22。长期目标为WE编辑，冲突优先KKWE可编辑渲染。本表描述作者字段→局部派生→呈现→历史→保存，不把旧V2行为当原生标准。当前0.1仅有高度低14位与DOO基础增删，真实SaveAs/新进程重开尚未验收；R1范围已根审定，精确DTO/owner待根保存。
+2026-10-22。长期目标为WE编辑，冲突优先KKWE可编辑渲染。本表描述作者字段→局部派生→呈现→历史→保存，不把旧V2行为当原生标准。0.1历史真实SaveAs/新进程重开尚未验收；R1计划/DTO已保存于c69b437f，0.2源码实施收口、全部运行待根集中验证。
 
 ## 作者操作与依赖
 
@@ -23,7 +23,7 @@
 
 - A继续独占作者状态及历史，输出完整`TerrainPointChange{Before,After [7]byte}`、对象Updated before/after和typed派生dirty；R1合法点变化仍只ground word低14位。C只适配，B独立核实际before/after和完整影响闭包，不能把A空dirty当免重算。原生mask不直接充当稳定外部协议，尤其bit8仍有研究冲突。
 - 输入带DocID、StrokeID、单调Sequence及ExpectedRevision；事件的命令幂等/顺序、Noop、分支清redo与历史预算必须完整闭合。真实已提交事件取消后不伪称从未发生；工具切换、失焦及队列溢出要有确定的终止/拒绝结果。
-- TerrainPolicy已根确认：高度须在A完成全部实际点、松弛/法线/派生halo计划后、任何作者/历史/桶改变前核完整TerrainIntent，Apply/UndoRedo同样适用。C同图冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入或客户端bool。若真正影响已有水/悬崖/坡道/岸线或需要未接入bshd/动态投影重算等未支持域，R1整命令拒绝；切片仅调用期只读借用，不能只在C预查初始stencil。这是待实施合同，不冒0.1已具备。
+- TerrainPolicy已落本批源码：高度须在A完成全部实际点、松弛/法线/派生halo计划后、任何作者/历史/桶改变前核完整TerrainIntent，Apply/UndoRedo同样适用。C同图冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入或客户端bool。若真正影响已有水/悬崖/坡道/岸线或需要未接入bshd/动态投影重算等未支持域，R1整命令拒绝；切片仅调用期只读借用，不能只查初始stencil。潜在Shoreline位不等于现有水域，必须用实际冷拓扑核halo；运行待验，不冒0.1已具备。
 - A先发布作者，B Apply失败保作者及可恢复状态，旧画面不标新revision。后续revision已呈现但中间未独立显示时记superseded，不制造中间成功票据。
 - 本批最小化/resize必须暂停或等待呈现，保作者/作业状态；恢复后消费真实drawable及视口代。r4清理边界说明该生命周期需要整体设计，不再单点补错。
 - 所有对象Apply/Add/Remove/Update及Undo/Redo须在A预提交阶段调用C不可变PlacementPolicy，前后存在项均证pathing明确none及B实际消费者可支持（不含未接入的bshd/动态投影）；nil/unknown失败关闭，不由客户端布尔值授权。原子拒绝在作者/桶/历史游标改变前完成；策略禁止I/O或回调Document，replay不重复副作用。

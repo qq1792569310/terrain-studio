@@ -75,8 +75,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		host.Close()
 	}
 	type input struct {
-		x, y, wheel                          float64
-		left, pan, orbit, cancel, undo, redo bool
+		x, y, wheel                            float64
+		pan, orbit, cancel, undo, redo, remove bool
 	}
 	var pending []input
 	var lastX, lastY float64
@@ -102,12 +102,14 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				p := m.ScreenPosition()
 				k := &w.Keyboard
 				undo, redo := historyShortcuts(k)
-				v := input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), left: m.Pressed(hid.MouseButtonLeft), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo}
+				v := input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo, remove: k.KeyPressed(hid.KeyboardKeyDelete)}
 				if len(pending) >= 64 {
 					pending = pending[:0]
 					dragging = false
 				}
 				pending = append(pending, v)
+				// owner更新不依赖一次绘制成功；最小化/资源错误期间仍处理队列与恢复。
+				before()
 			})
 			if options.MapPath != "" {
 				if _, err := controller.Submit(app.Command{Action: "open", Path: options.MapPath, GameDir: options.GameDir}); err != nil {
@@ -121,19 +123,32 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			pending = pending[:0]
 			dragging = false
 			ui.inputBarrier = false
+			ui.pointers = nil
+			ui.pointerDown = false
 		}
 		if host.Closing {
 			return
 		}
+		state, width, height := ui.lifecycle()
+		if err := controller.HostState(state, width, height); err != nil {
+			ui.showError(err)
+		}
+		if state != app.HostActive {
+			ui.cancelPointer()
+			pending = pending[:0]
+			dragging = false
+		}
 		if err := controller.Tick(); err != nil {
 			ui.showError(err)
 		}
+		ui.processPointers(time.Now())
 		for _, v := range pending {
 			if ui.blocksInput(v.x, v.y) {
 				dragging = false
 				continue
 			}
 			if v.cancel {
+				controller.EndPointer(true)
 				controller.SetTool("browse")
 			}
 			if v.undo {
@@ -141,6 +156,11 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			}
 			if v.redo {
 				ui.author("redo")
+			}
+			if v.remove {
+				if _, err := controller.DeleteSelected(); err != nil {
+					ui.showError(err)
+				}
 			}
 			tool := controller.Tool()
 			orbit := tool == "browse" && v.orbit
@@ -154,17 +174,11 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 					ui.showError(err)
 				}
 			}
-			if v.left && tool != "browse" {
-				if _, err := controller.Click(v.x, v.y); err != nil {
-					ui.showError(err)
-				}
-			}
 			dragging = v.pan || orbit
 			lastX, lastY = v.x, v.y
 		}
 		pending = pending[:0]
 		ui.refresh(time.Now())
-		host.RunBeforeRender(before)
 	}
 	host.RunBeforeRender(before)
 	done := make(chan struct{})

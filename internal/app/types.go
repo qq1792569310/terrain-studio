@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 type Options struct {
 	ProjectDir string
@@ -30,10 +30,15 @@ type Command struct {
 	ID               string
 	DocID            string
 	ExpectedRevision uint64
-	Action           string // open/edit/undo/redo/save/recover；GUI与观察共用。
+	Action           string // 作者、连续笔刷、历史与保存均进入同一队列。
 	Edit             editdoc.Edit
+	BrushBegin       *editdoc.BrushBegin
+	BrushStamp       *editdoc.BrushStamp
+	BrushEnd         *editdoc.BrushEnd
 	Path             string
 	GameDir          string
+	gui              bool
+	cameraRevision   uint64
 }
 
 type Job struct {
@@ -47,7 +52,32 @@ type Job struct {
 	Delta                                                       *editdoc.ChangeSet
 	Save                                                        *editdoc.SaveReceipt
 	Receipt                                                     *render.Receipt
+	Brush                                                       *editdoc.BrushReceipt
 }
+
+type BrushSettings struct {
+	Size  uint8
+	Shape editdoc.BrushShape
+}
+
+// PointerSample绑定输入时看到的文档、作者与相机，不把旧指针事件转投新图。
+type PointerSample struct {
+	DocID                                     string
+	Revision, CameraRevision                  uint64
+	X, Y                                      float64
+	Pressed, Held, Released, Shift, Cancelled bool
+	world                                     [3]float64
+	hit                                       bool
+	tool                                      string
+}
+
+type HostLifecycle string
+
+const (
+	HostActive    HostLifecycle = "active"
+	HostSuspended HostLifecycle = "suspended"
+	HostResizing  HostLifecycle = "resizing"
+)
 
 type Snapshot struct {
 	Version          string
@@ -59,8 +89,12 @@ type Snapshot struct {
 	Camera           Camera
 	Tool             string
 	SelectedProfile  int
+	SelectedObject   *editdoc.Handle
+	Brush            BrushSettings
+	HostLifecycle    HostLifecycle
 	LastJobID        string
 	Profiles         int
+	Capabilities     sceneimport.CapabilityStats
 	Unsupported      []sceneimport.Unsupported
 	Closed           bool
 }
@@ -73,6 +107,7 @@ type Observation interface {
 	Job(string) (Job, bool)
 	Profiles() []sceneimport.Profile
 	Placements([4]float32) []editdoc.Placement
+	ReadTerrain(docID string, expectedRevision uint64, rect [4]int) (editdoc.TerrainView, error)
 	SetCamera(Camera) error
 	RequestCapture(render.CaptureRequest) error
 	CaptureResult(string) (render.CaptureResult, bool)

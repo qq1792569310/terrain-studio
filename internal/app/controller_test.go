@@ -7,15 +7,22 @@ import (
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
 func TestControllerHeightPreservesReservedBits(t *testing.T) {
 	before := [7]byte{0, 0xe0, 1, 2, 3, 4, 5}
-	change := editdoc.HeightChange{Before: 8192, After: 8256}
-	point, err := heightPoint(19, before, change)
+	after := before
+	binary.LittleEndian.PutUint16(after[:2], 0xe040)
+	p := &sceneimport.Prepared{Scene: render.InitialScene{DocID: "doc"}, Terrain: editdoc.TerrainSeed{Width: 6, Height: 4}, GroundBytes: make([]byte, 6*4*7)}
+	copy(p.GroundBytes[19*7:], before[:])
+	change := editdoc.ChangeSet{DocID: "doc", BaseRevision: 1, Revision: 2, Points: []editdoc.TerrainPointChange{{X: 1, Y: 3, Before: before, After: after}}}
+	delta, err := bridgeDelta(change, p, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
+	point := delta.Terrain[0]
 	if binary.LittleEndian.Uint16(point.After[:2]) != 0xe040 || point.Before != before || point.Index != 19 {
 		t.Fatal("高度更新破坏高2位或原净证")
 	}
@@ -24,8 +31,8 @@ func TestControllerHeightPreservesReservedBits(t *testing.T) {
 			t.Fatal("高度更新改了非高度字节")
 		}
 	}
-	change.Before++
-	if _, err := heightPoint(19, before, change); err == nil {
+	change.Points[0].Before[2]++
+	if _, err := bridgeDelta(change, p, 1); err == nil {
 		t.Fatal("旧高度不符仍被接纳")
 	}
 }

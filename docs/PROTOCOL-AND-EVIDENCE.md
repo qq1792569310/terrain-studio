@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22。本文记录0.1实际源码与分域验收：相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因用户新研究要求中止，真实快捷键/SaveAs/新PID重开未完成。当前产品3186c26；失败及阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标已升级为完整原生渲染＋WE编辑，冲突优先KKWE；新批范围/DTO与未来状态字段不冒当前协议。
+2026-10-22。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施，全部运行验证尚未执行；失败及阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
 
 ## 已实现的观察面
 
@@ -59,10 +59,14 @@ FW最终为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs为`14ec049b64064ce7
 
 真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层登记。首期固定光照及可见对象子集不等于原生全流程，三个暖Place样本和一个高度样本不证明普通FPS、KKWE等速或整体性能。
 
-## 新路线的协议工作（设计，非已实现字段）
+## R1源码协议与待验范围（0.2.0）
 
-[研究基线](RESEARCH-BASELINE-2026-10-22.md)和[D-01](RENDER-BEHAVIOR.md)/[D-02](EDIT-SAVE-DEPENDENCIES.md)区分目标与实际状态。新批接口在根冻结后完整实施，不继续原验收中的逐小改运行节奏。
+[研究基线](RESEARCH-BASELINE-2026-10-22.md)和[D-01](RENDER-BEHAVIOR.md)/[D-02](EDIT-SAVE-DEPENDENCIES.md)区分目标与实际状态。新批DTO与实施授权已冻结，整批源码/合同齐备后由根集中验证，不继续逐小改运行的历史节奏。
 
 本批需有序手势/每stamp作者代、完整7B点/对象变换delta，以及最小化/resize/resume的呈现状态。研究整合时r4最小化早期出现drawable mismatch，后来cleanup取得rev3真实票据；两者按时间保留，不能据清理票据宣称整个生命周期已验证。
 
-R1计划增加实际消费的EnvironmentRevision/固定环境快照，完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；均未在当前0.1产品实现，不写成现有JSON字段。当前只凭作者revision不能证明动画/水/昼夜已消费。原生同端点对照包仍需实际运行身份与图像/状态，静态研究和V3本机窗口不相互冒充。
+R1源码增加三项brush动作、完整Points/typed Dirty/Updated、`GET /v1/terrain`闭区间有界读取，以及帧/截图EnvironmentRevision；实际协议与预算见[接口](INTERFACES.md)和各owner types。GUI私有前态绑定不出现在HTTP协议中，外部仍显式CAS；失败/Noop/Replay不重复作者写入。源码合同覆盖串行准入、保留位、完整桥接、过期输入、真实三角拾取与暂停后新帧身份，尚无本批运行结论。
+
+环境为实际源准备的Terrain/Unit两槽12:00固定快照、显式KKWEEditorD3D8配置及Fog=None，FogOfWar四行LUT/原SHD另域，W3I作者雾不写回。Capabilities冷统计供根确认真实支持域，耗时或日志不能替代命中/能力证明。Job/Receipt仍是UTC事件定位，端到端由外部单调观察记录含HTTP/轮询；PNG在窗口外。
+
+完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充。R1 CPU/race/必要GPU、真实连续输入/暂停恢复、安全对象变换及单SaveAs/独立写集审计/新PID重开全部待根执行；不扩无关测试或FPS。

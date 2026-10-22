@@ -124,14 +124,14 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 
 当前类型及适配已有源码和分域验收；保存/重开尚未执行。源码完成或shader编译不代替实际GPU/GUI，不用`any`或旧V2整包作隐藏桥接。固定Stand及仅高度低14位是阶段限制，不是长期规格。
 
-## R1接口草案（版本方向0.2.0，尚未产品施工）
+## R1接口（0.2.0源码收口，运行待验）
 
-以下由A/B/C协调，根保存计划后才实施；不冒当前0.1公开协议。
+计划c69b437f已由根审定保存，以下DTO及接线已进入本批源码；全部运行结果仍待根集中验收，不冒0.1历史公开协议或已验证效果。上方0.1的Heights/HeightPoint与固定光表属历史，R1以Points/Terrain和独立环境身份迁移，不提供旧字段别名。
 
 ### A作者与历史
 
 - 单worker处理`brush.begin/brush.stamp/brush.end`；Begin不盖章/不增revision，Stamp序号从1严格连续并即时有限发布，End不额外盖章。重复CommandID先核原请求再CAS，返回memo元数据不重做；失败不推进序号，Noop可接纳序号但不增revision。
-- `BrushRules{ID,MinHeight,MaxHeight,SmoothNormal[2],SmoothReverse[2]}`由C按真实源准备；OpenOptions增其不可变副本。首批Tool仅raise/lower/plateau/smooth，Shape circle/square、Size1..8；BrushBegin含StrokeID/Tool/Size/Shape/RulesID，Stamp含StrokeID/Sequence/World/Shift，End含StrokeID/LastSequence/Cancelled。
+- `BrushRules{ID,MinHeight,MaxHeight,MaxSlope,SmoothNormal[2],SmoothReverse[2]}`由C按真实UI/MiscData、UI/WorldEditData与地图逐键覆盖准备，ID含实际来源和正文SHA。MaxSlope传原度数，由A按原初始化因子bits0x3C8EFA36及<85闸门计算松弛；该因子是静态证据，不是执行样本。首批Tool仅raise/lower/plateau/smooth，Shape circle/square、Size1..8；BrushBegin含StrokeID/Tool/Size/Shape/RulesID，Stamp含StrokeID/Sequence/World/Shift，End含StrokeID/LastSequence/Cancelled。
 - BrushReceipt返回Change、StrokeID、NextSequence、Ended/Cancelled。State增ActiveStrokeID/StrokeSequence；手势期间普通Apply/Undo/Redo/Save/Recover明确ErrStrokeActive，由C排End再操作。
 - 非空手势封成一项外层Undo；事件已经发布，取消仅结束且仍可Undo；同点合并首before与末after、净零不留历史，已耗revision不倒退。历史预算逐stamp预检；这是V3设计，非KKWE最终外层Undo树实证。
 - ChangeSet以`Points []TerrainPointChange{X,Y,Before,After [7]byte}`迁移Heights，增加typed DirtyChunk与Updated before/after；Edit.Update仅Position/Angle/Scale，不改type/variation/flags/life/drop/创建编号或Handle。ReadTerrain(expected,rect)返回DocID/Revision/闭区间和自有7B点，最多4096点，不反复InitialScene。
@@ -140,17 +140,21 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 
 ### B地表、环境与局部接纳
 
-- ChangeSet拟新增`Terrain []TerrainPointChange{Index,Before,After [7]byte}`和typed Dirty；原Height迁移后不与Terrain并用。R1合法字段只ground word低14位，保高2位及其余5B；B独立核实际闭包，A传空dirty不能省重算。
+- ChangeSet使用`Terrain []TerrainPointChange{Index,Before,After [7]byte}`、`Dirty []DirtyChunk{X,Y,Mask}`及`Updated []ObjectUpdate{Before,After}`，不与旧Height并用。R1合法字段只ground word低14位，保高2位及其余5B；B独立核实际闭包，A传空dirty不能省重算。
 - GroundProfile选择显式`KKWEEditorD3D8/TextureQuality=2/LegacyMaxDimension=512/UVQualityCache=0(S64)`。这是V3本批兼容配置，非KKWE现场值；BLP选级依据capsFold/relativeMip，TGA不能套同一BLP折叠公式。GroundTexture携SourceMip，TextureAsset区分ExistingModel/NativeGroundSingleLevel/NativeShade采样；普通ground只交选中原级一层、linear min/mag＋clamp＋noMip，Key含像素/源级/采样配置。
 - InitialScene新增ShadeSource：原SHD独立bytes、SavedPresent、四行LUT及阴影/边界开关。C严格区分缺失/坏成员，按实际MiscData端点和明确目标选项构造；尺寸为4×tilesW乘4×tilesH。B负责已选阴影域的低位/6×6halo/饱和index/Y后X seam/每chunk shade及对象前独立mode2 pass；对象LUT按位置取色另域。根已裁决R1只做SavedSHD receiver子链，不冒全部地面阴影。[work18 bshd bitmap贡献](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)与动态投影未作为完整模块纳入，C对象policy拒绝这些消费者，高度完整dirty若需要其重算亦预提交拒绝；不凭资源路径造bitmap投影，不静默改原字节。
-- EnvironmentState含Revision、TimeOfDayHours、Terrain/Unit LightingState、Fog、LightingEnabled；LightingState含Ambient和Directional列表。C读WorldEditData的TerrainLights/UnitLights及原MDX LIGHT/节点轨道，按显式12:00固定采样，颜色/强度与量化按原生合同。Terrain/Unit两槽不等于新增单位实例，固定时间不冒实时昼夜。
+- EnvironmentState含Revision、TimeOfDayHours、Terrain/Unit LightingState、Fog、LightingEnabled；LightingState含Ambient和Directional列表。C读WorldEditData的TerrainLights/UnitLights及原MDX LIGHT/节点轨道，按显式12:00固定采样，静态RGB/动画BGR、字节量化及强度分别消费。Direction是传播方向，C给-XZY(native world+Z)，B取dot(N,-D)。Terrain/Unit两槽不等于新增单位实例。当前KKWE编辑器显示策略显式Fog=None，W3I游戏雾声明/原字节保留，不冒游戏雾已显示；FogOfWar/LUT是另一系统。固定时间不冒实时昼夜。
 - `SetEnvironment(EnvironmentState)error`限owner线程原子安装，不整图Prepare。FrameIdentity/Receipt/CaptureRequest新增EnvironmentRevision，截图同核DocID/作者/相机/环境和completion＋present；资源换代另域。本批不半接完整模型clock/FX。
-- 原生法线kernel 571CE0的普通非ramp静态补证已齐且根准采纳，见[规格/边沿规则](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)；静态普通分支已闭，产品尚未实施/验收，现差分法线不冒原生完整。额外坡道/形变分支不因此宣称支持。
+- 原生法线kernel 571CE0的普通非ramp静态补证已齐且根准采纳，见[规格/边沿规则](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)；B已实现该普通分支，运行待验，静态材料不冒原指令执行/像素oracle。额外坡道/形变分支不因此宣称支持。
 
 ### C桥接与宿主
 
 C提供源/SHA绑定的BrushRules、固定环境/SHD输入和不可变对象manifest；将A X/Y完整点变更转B Index，原GroundBytes镜像按成功delta更新，不拿零填充补未知。输入样本绑定DocID/作者镜像/cameraRevision，有序排Begin/Stamp/End，切图/失焦/工具切换/Save/Undo先结束活动手势；过期样本不重定向到新文档。
 
-最小化/resize/resume统一处理真实drawable、等待呈现/失效状态和ViewEpoch；不丢作者、清作业或伪呈现。事件队列有界，作者事件不能静默清空；导航可合并。观察只调用同一app队列，不直接改Document。精确新增文件由根最终白名单冻结，不能借本节扩写A/B/FW。
+Command的公开笔刷正文为`BrushBegin *editdoc.BrushBegin`、`BrushStamp *editdoc.BrushStamp`、`BrushEnd *editdoc.BrushEnd`，只接受与Action对应的一项，不混其他Edit。GUI的可信自动前态标记私有，不经Observation；同worker执行时绑定实际作者代，连续stamp不依赖逐次present，不因预读同revision互相CAS失败。HTTP仍需显式DocID/ExpectedRevision。`Observation.ReadTerrain(docID,expectedRevision,rect)`核文档后调用A闭区间4096点读取；`Job.Brush`只保留笔刷元数据，大delta仍受256项摘要门。
+
+Snapshot增加Brush、SelectedObject、HostLifecycle及Capabilities；能力统计为冷准备结果，含支持地块/示例点、拒绝原因和可编辑profile数。pathing活/死两域都须明确none，bshd只用已证真实bitmap/anchor界定拒绝范围，未知handler不猜主mesh半径。潜在Shoreline位经实际冷拓扑/完整halo核验，不作为全图拒绝开关。
+
+最小化/resize/resume通过`SetSuspended`统一处理真实drawable、等待呈现/失效状态和ViewEpoch；不丢作者、清作业或伪呈现。暂停不产新包，恢复必须新token/当前尺寸/相机/环境及真实双回调；过去author版本未独立呈现可明确superseded，不能借新帧冒旧job成功。指针按/移/放有序、队列63项并预留取消位，失焦或积压结束手势；导航可合并。观察只调用同一app队列，不直接改Document。新增文件由根最终白名单冻结，不扩A/B/FW。
 
 作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。

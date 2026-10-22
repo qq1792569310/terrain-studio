@@ -72,3 +72,47 @@ func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 		t.Fatal("正常状态仍冒旧错误或工具丢失")
 	}
 }
+
+func TestNativeUIBrushAndSuspensionRemainVisible(t *testing.T) {
+	s := app.Snapshot{Tool: "smooth", Brush: app.BrushSettings{Size: 6, Shape: editdoc.BrushSquare}, HostLifecycle: app.HostSuspended, Document: editdoc.State{Dirty: true}}
+	job := &app.Job{Status: "author_committed"}
+	title := windowTitle(s, job, "")
+	for _, text := range []string{"[平滑]", "方形6", "窗口暂停", "未保存", "等待画面"} {
+		if !strings.Contains(title, text) {
+			t.Fatalf("暂停/笔刷状态被覆盖：%s", title)
+		}
+	}
+	s.HostLifecycle = app.HostResizing
+	s.LastError = "设备失效，需要冷恢复"
+	title = windowTitle(s, job, "")
+	if !strings.Contains(title, "调整窗口") || !strings.Contains(title, "设备失效") {
+		t.Fatal("交互resize掩盖了真实GPU失败")
+	}
+}
+
+func TestNativeInputPreservesPointerEdgesAndQueueBound(t *testing.T) {
+	// 把原始Win32捕获坐标/Shift送入生产解码；负数不能绕成图右边的大数。
+	l := uintptr(uint32(0xfff6) | uint32(20)<<16)
+	queue := []app.PointerSample{}
+	for n, message := range []uintptr{0x201, 0x200, 0x202} {
+		x, y, pressed, held, released, shift := pointerMessage(message, 4, l)
+		if x != -10 || y != 20 || !shift || pressed != (n == 0) || released != (n == 2) || held != (n != 2) {
+			t.Fatal("按/移/放或有符号坐标/修饰键丢失")
+		}
+		var accepted bool
+		queue, accepted = enqueuePointer(queue, app.PointerSample{X: float64(n), Pressed: pressed, Held: held, Released: released})
+		if !accepted {
+			t.Fatal("有界队列提前拒绝")
+		}
+	}
+	if !queue[0].Pressed || queue[1].Released || !queue[2].Released {
+		t.Fatal("输入边沿顺序改变")
+	}
+	for len(queue) < 63 {
+		queue, _ = enqueuePointer(queue, app.PointerSample{X: float64(len(queue))})
+	}
+	full, accepted := enqueuePointer(queue, app.PointerSample{X: 999})
+	if accepted || len(full) != 63 || full[62].X != 62 || !full[0].Pressed || !full[2].Released {
+		t.Fatal("积压静默丢中间输入或占用取消预留位")
+	}
+}

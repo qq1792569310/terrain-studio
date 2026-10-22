@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"crypto/rand"
-	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -56,12 +55,18 @@ type Controller struct {
 	loadCancel                      context.CancelFunc
 	stage, lastError, tool, lastJob string
 	selected                        int
+	selectedObject                  *editdoc.Handle
+	brush                           BrushSettings
+	lifecycle                       HostLifecycle
+	mirrorRevision                  uint64
+	gesture                         *pointerGesture
 	camera                          Camera
 	cameraPending                   bool
 	width, height                   int
 	lastFramePoll                   time.Time
 	jobs                            map[string]Job
 	jobOrder                        []string
+	goals                           map[string]frameGoal
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -79,7 +84,7 @@ func New(ctx context.Context, options Options) (*Controller, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, tool: "browse", selected: -1, stage: "等待打开地图", width: 1280, height: 800}
+	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
 	go c.worker()
 	return c, nil
 }
@@ -100,7 +105,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -110,6 +115,10 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Add = append([]editdoc.PlacementSpec(nil), cmd.Edit.Add...)
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
+	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
+	if err := cloneBrushCommand(&cmd); err != nil {
+		return Job{}, err
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
@@ -127,6 +136,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 			return Job{}, errors.New("作业保留窗口仍有未完成请求")
 		}
 		delete(c.jobs, old)
+		delete(c.goals, old)
 		c.jobOrder = c.jobOrder[1:]
 	}
 	ctx := c.ctx
@@ -208,6 +218,15 @@ func (c *Controller) worker() {
 				continue
 			}
 			state := doc.State()
+			c.mu.RLock()
+			cameraRevision := c.camera.Revision
+			c.mu.RUnlock()
+			bound, bindErr := bindWorkerCommand(item.command, state, cameraRevision)
+			if bindErr != nil {
+				c.rejectWork(item, bindErr)
+				continue
+			}
+			item.command = bound
 			if err := commandDocument(item.command, state); err != nil {
 				c.rejectWork(item, err)
 				continue
@@ -236,7 +255,14 @@ func (c *Controller) worker() {
 				continue
 			}
 			if item.command.Action == "recover" {
-				fresh, err := sceneimport.Prepare(item.ctx, doc, prepared.GameDir, nil)
+				if state.ActiveStrokeID != "" {
+					c.rejectWork(item, editdoc.ErrStrokeActive)
+					continue
+				}
+				fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
+				if err == nil && !sceneimport.SameResources(prepared, fresh) {
+					err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
+				}
 				if err != nil {
 					c.finishLoadError(item, err)
 				} else {
@@ -247,11 +273,12 @@ func (c *Controller) worker() {
 			var delta editdoc.ChangeSet
 			var err error
 			meta := editdoc.Meta{CommandID: item.command.ID, ExpectedRevision: item.command.ExpectedRevision}
+			var brush *editdoc.BrushReceipt
 			switch item.command.Action {
 			case "edit":
 				for _, v := range item.command.Edit.Add {
 					p, ok := prepared.FindProfile(v.TypeID, v.Variation)
-					if !ok || v.Flags != p.Flags || v.Life != p.Life {
+					if !ok || !p.Editable || v.Flags != p.Flags || v.Life != p.Life {
 						err = fmt.Errorf("%s/%d不是已准备的普通模型或作者profile不符", v.TypeID, v.Variation)
 						break
 					}
@@ -263,6 +290,21 @@ func (c *Controller) worker() {
 				delta, err = doc.Undo(meta)
 			case "redo":
 				delta, err = doc.Redo(meta)
+			case "brush.begin":
+				v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
+				brush = &v
+				err = e
+				delta = v.Change
+			case "brush.stamp":
+				v, e := doc.StampBrush(meta, *item.command.BrushStamp)
+				brush = &v
+				err = e
+				delta = v.Change
+			case "brush.end":
+				v, e := doc.EndBrush(meta, *item.command.BrushEnd)
+				brush = &v
+				err = e
+				delta = v.Change
 			}
 			if err != nil {
 				c.fail(item.job, err)
@@ -275,15 +317,16 @@ func (c *Controller) worker() {
 				j.Noop = delta.Noop
 				j.AuthorCommittedUTC = time.Now().UTC()
 				j.Status = "author_committed"
-				if len(delta.Added)+len(delta.Removed)+len(delta.Heights) <= 256 {
-					copy := delta
-					copy.Added = append([]editdoc.Placement(nil), delta.Added...)
-					copy.Removed = append([]editdoc.Placement(nil), delta.Removed...)
-					copy.Heights = append([]editdoc.HeightChange(nil), delta.Heights...)
-					copy.DirtyChunks = append([][2]int(nil), delta.DirtyChunks...)
+				if deltaSize(delta) <= 256 {
+					copy := cloneDelta(delta)
 					j.Delta = &copy
 				} else {
 					j.DeltaTruncated = true
+				}
+				if brush != nil {
+					b := *brush
+					b.Change = editdoc.ChangeSet{}
+					j.Brush = &b
 				}
 				if delta.Noop || delta.Replayed {
 					j.Status = "completed"
@@ -314,7 +357,9 @@ func (c *Controller) send(value event) {
 func (c *Controller) load(item work) {
 	gameDir := item.command.GameDir
 	if gameDir == "" {
+		c.mu.RLock()
 		gameDir = c.opts.GameDir
+		c.mu.RUnlock()
 	}
 	paths, err := gamedata.Discover(gameDir)
 	if err != nil {
@@ -326,7 +371,13 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	doc, err := editdoc.Open(item.command.Path, editdoc.OpenOptions{WorkDir: private, ProtectedPaths: paths, Logf: c.opts.Logf})
+	rules, err := sceneimport.ReadOpenRules(item.ctx, item.command.Path, gameDir, private)
+	if err != nil {
+		c.finishLoadError(item, fmt.Errorf("准备连续工具规则：%w", err))
+		return
+	}
+	policy := &sceneimport.PolicyHolder{}
+	doc, err := editdoc.Open(item.command.Path, editdoc.OpenOptions{WorkDir: private, ProtectedPaths: paths, Logf: c.opts.Logf, BrushRules: &rules, TerrainPolicy: policy.Terrain, PlacementPolicy: policy.Placement})
 	if err != nil {
 		c.finishLoadError(item, err)
 		return
@@ -339,6 +390,16 @@ func (c *Controller) load(item work) {
 		c.mu.Unlock()
 	})
 	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, err)
+		return
+	}
+	if prepared.Rules.ID != rules.ID {
+		doc.Close()
+		c.finishLoadError(item, errors.New("打开期间工具配置来源改变"))
+		return
+	}
+	if err = policy.Publish(prepared.Manifest); err != nil {
 		doc.Close()
 		c.finishLoadError(item, err)
 		return
@@ -390,8 +451,13 @@ func (c *Controller) Tick() error {
 		case value := <-c.events:
 			c.mu.RLock()
 			current := c.generation
+			currentDoc := c.doc
 			c.mu.RUnlock()
-			if value.generation != current {
+			docID := ""
+			if currentDoc != nil {
+				docID = currentDoc.State().DocID
+			}
+			if !eventStillCurrent(value, current, docID) {
 				c.closeCandidate(value.doc)
 				c.updateJob(value.job, func(j *Job) { j.Status = "failed"; j.Error = "打开结果已过期" })
 				continue
@@ -415,54 +481,13 @@ func (c *Controller) Tick() error {
 			n = 64
 		}
 	}
-	w, h := c.host.Window.Width(), c.host.Window.Height()
-	c.mu.Lock()
-	pending := c.cameraPending || c.width != w || c.height != h
-	c.width, c.height = w, h
-	c.cameraPending = false
-	camera := c.camera
-	r := c.renderer
-	c.mu.Unlock()
-	if r != nil && pending {
-		view, err := camera.View(w, h)
-		if err != nil {
-			return err
-		}
-		if err = r.SetView(view); err != nil {
-			return err
-		}
-	}
-	if r != nil && time.Since(c.lastFramePoll) >= 50*time.Millisecond {
-		c.lastFramePoll = time.Now()
-		status := r.Status()
-		if receipt := status.LastPresented; receipt != nil {
-			c.mu.Lock()
-			for id, j := range c.jobs {
-				if j.Status != "author_committed" || j.DocID != receipt.Identity.DocID {
-					continue
-				}
-				if j.Revision == receipt.Identity.Revision {
-					j.Status = "completed"
-					copy := *receipt
-					j.Receipt = &copy
-					j.CompletedUTC = receipt.CompletedUTC
-					j.PresentedUTC = receipt.PresentedUTC
-					c.jobs[id] = j
-				} else if j.Revision < receipt.Identity.Revision {
-					j.Status = "superseded"
-					j.Error = "后续作者版本已呈现，本版本未独立观察"
-					c.jobs[id] = j
-				}
-			}
-			c.mu.Unlock()
-		}
-	}
-	return nil
+	return c.tickViewAndJobs()
 }
 
 func (c *Controller) install(e event) error {
 	c.mu.RLock()
-	old, oldDoc, oldPrepared := c.renderer, c.doc, c.prepared
+	old, oldDoc := c.renderer, c.doc
+	width, height, lifecycle := c.width, c.height, c.lifecycle
 	c.mu.RUnlock()
 	// 资源和当前作者seed已在后台准备；owner线程只登记GPU并切换完整候选。
 	prepared := e.prepared
@@ -475,7 +500,7 @@ func (c *Controller) install(e event) error {
 		return err
 	}
 	camera := FitCamera(prepared.Terrain)
-	view, err := camera.View(c.host.Window.Width(), c.host.Window.Height())
+	view, err := camera.View(max(width, 1), max(height, 1))
 	if err == nil {
 		err = r.SetView(view)
 	}
@@ -501,6 +526,15 @@ func (c *Controller) install(e event) error {
 		}
 	}
 	c.mu.Lock()
+	// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
+	for id, job := range c.jobs {
+		if job.Status == "author_committed" {
+			job.Status = "superseded"
+			job.Error = "渲染会话已换代，本状态未独立观察"
+			c.jobs[id] = job
+			delete(c.goals, id)
+		}
+	}
 	c.doc = e.doc
 	c.prepared = prepared
 	c.renderer = r
@@ -510,79 +544,60 @@ func (c *Controller) install(e event) error {
 	c.stage = "已打开：首期地表与普通模型"
 	c.lastError = ""
 	c.selected = -1
+	c.selectedObject = nil
+	c.gesture = nil
+	c.mirrorRevision = prepared.Scene.Revision
+	c.opts.GameDir = prepared.GameDir
 	for n, p := range prepared.Profiles {
-		if p.Ready {
+		if p.Ready && p.Editable {
 			c.selected = n
 			break
 		}
 	}
 	c.mu.Unlock()
 	c.host.SetSceneFrameSource(r)
+	if err = r.SetSuspended(lifecycle != HostActive); err != nil {
+		return err
+	}
 	if oldDoc != nil && oldDoc != e.doc {
 		c.closeCandidate(oldDoc)
 	}
-	_ = oldPrepared
 	c.updateJob(e.job, func(j *Job) {
 		j.DocID = e.doc.State().DocID
 		j.Revision = e.doc.State().Revision
 		j.Status = "author_committed"
 		j.ApplyAcceptedUTC = time.Now().UTC()
 	})
+	c.markFrameGoal(e.job, r.Status())
+	caps := prepared.Manifest.Stats()
+	c.log("冷能力清单：支持地块=%d/%d 可编辑profile=%d/%d 拒绝分类=%v", caps.SupportedCells, caps.TotalCells, caps.EditableProfiles, caps.TotalProfiles, caps.Rejected)
 	c.log("地图资源登记完成：文档=%s 作者代=%d 普通对象=%d 未支持分类=%d", prepared.Scene.DocID, prepared.Scene.Revision, len(prepared.Scene.Objects), len(prepared.Unsupported))
-	return nil
-}
-
-func (c *Controller) apply(e event) error {
-	c.mu.RLock()
-	r, p := c.renderer, c.prepared
-	c.mu.RUnlock()
-	if r == nil || p == nil {
-		return errors.New("作者已提交，但渲染器尚未就绪")
-	}
-	d := *e.delta
-	delta := render.ChangeSet{DocID: d.DocID, BaseRevision: d.BaseRevision, Revision: d.Revision}
-	for _, v := range d.Heights {
-		index := v.Y*p.Terrain.Width + v.X
-		if index < 0 || index >= len(p.GroundBytes)/7 {
-			return errors.New("作者高度索引越界")
-		}
-		var before [7]byte
-		copy(before[:], p.GroundBytes[index*7:index*7+7])
-		point, err := heightPoint(uint32(index), before, v)
-		if err != nil {
-			return err
-		}
-		delta.Height = append(delta.Height, point)
-	}
-	for _, v := range d.Removed {
-		if profile, ok := p.FindProfile(v.TypeID, v.Variation); ok && profile.Ready && v.Life != 0 {
-			delta.Remove = append(delta.Remove, render.ObjectID{Slot: v.Handle.Slot, Generation: v.Handle.Generation})
+	c.log("高度规则：ID=%s 最小=%g 最大=%g 坡度=%g 正向平滑=%v 反向平滑=%v", prepared.Rules.ID, prepared.Rules.MinHeight, prepared.Rules.MaxHeight, prepared.Rules.MaxSlope, prepared.Rules.SmoothNormal, prepared.Rules.SmoothReverse)
+	for _, source := range prepared.Sources {
+		path := strings.ToLower(strings.ReplaceAll(source.Path, `\`, "/"))
+		if path == "ui/miscdata.txt" || path == "ui/worldeditdata.txt" || path == "war3mapmisc.txt" || path == "war3map.w3i" || path == "war3map.shd" || strings.HasPrefix(path, "environment/dnc/") {
+			c.log("冷资源来源：路径=%s 来源=%s 字节=%d SHA256=%s", source.Path, source.Source, source.Bytes, source.SHA256)
 		}
 	}
-	for _, v := range d.Added {
-		profile, ok := p.FindProfile(v.TypeID, v.Variation)
-		if !ok || v.Life == 0 {
-			return errors.New("作者已提交，新增对象不满足当前已准备渲染资源；需要冷恢复")
-		}
-		delta.Upsert = append(delta.Upsert, sceneimport.ObjectFor(v, profile))
+	for _, ground := range prepared.Scene.Ground {
+		c.log("地表原级：地表=%08x SourceMip=%d 采样=单层线性clamp", ground.TileID, ground.SourceMip)
 	}
-	if err := r.Apply(delta); err != nil {
-		return fmt.Errorf("作者版本%d已保留，局部渲染失败：%w", d.Revision, err)
-	}
-	for _, v := range delta.Height {
-		copy(p.GroundBytes[int(v.Index)*7:int(v.Index)*7+7], v.After[:])
-	}
-	c.updateJob(e.job, func(j *Job) { j.ApplyAcceptedUTC = time.Now().UTC() })
-	c.log("局部编辑已接纳：文档=%s 作者代=%d 高度点=%d 新对象=%d 删除=%d", d.DocID, d.Revision, len(delta.Height), len(delta.Upsert), len(delta.Remove))
 	return nil
 }
 
 func (c *Controller) State() Snapshot {
 	c.mu.RLock()
 	d, r, p := c.doc, c.renderer, c.prepared
-	s := Snapshot{Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, LastJobID: c.lastJob, Closed: c.closed}
+	s := Snapshot{Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
+	if c.selectedObject != nil {
+		v := *c.selectedObject
+		s.SelectedObject = &v
+	}
 	if p != nil {
 		s.Profiles = len(p.Profiles)
+		if p.Manifest != nil {
+			s.Capabilities = p.Manifest.Stats()
+		}
 		s.Unsupported = append([]sceneimport.Unsupported(nil), p.Unsupported...)
 	}
 	c.mu.RUnlock()
@@ -600,12 +615,13 @@ func (c *Controller) Job(id string) (Job, bool) {
 	j, ok := c.jobs[id]
 	c.mu.RUnlock()
 	if j.Delta != nil {
-		d := *j.Delta
-		d.Added = append([]editdoc.Placement(nil), d.Added...)
-		d.Removed = append([]editdoc.Placement(nil), d.Removed...)
-		d.Heights = append([]editdoc.HeightChange(nil), d.Heights...)
-		d.DirtyChunks = append([][2]int(nil), d.DirtyChunks...)
+		d := cloneDelta(*j.Delta)
 		j.Delta = &d
+	}
+	if j.Brush != nil {
+		v := *j.Brush
+		v.Change = cloneDelta(v.Change)
+		j.Brush = &v
 	}
 	if j.Save != nil {
 		s := *j.Save
@@ -676,10 +692,16 @@ func (c *Controller) ReleaseCapture(id string) {
 	}
 }
 func (c *Controller) SelectProfile(index int) error {
+	if err := c.EndPointer(false); err != nil {
+		return err
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.prepared == nil || index < 0 || index >= len(c.prepared.Profiles) || !c.prepared.Profiles[index].Ready {
+	if c.prepared == nil || index < 0 || index >= len(c.prepared.Profiles) {
 		return errors.New("所选模型尚未准备")
+	}
+	if !c.prepared.Profiles[index].Editable {
+		return fmt.Errorf("该模型本批不可编辑：%s", c.prepared.Profiles[index].EditReason)
 	}
 	c.selected = index
 	c.tool = "place"
@@ -687,11 +709,18 @@ func (c *Controller) SelectProfile(index int) error {
 }
 func (c *Controller) SetTool(tool string) error {
 	switch tool {
-	case "browse", "raise", "lower", "place":
+	case "browse", "raise", "lower", "plateau", "smooth", "place", "select", "move", "rotate", "scale":
 	default:
 		return errors.New("首期不支持该工具")
 	}
+	if err := c.EndPointer(false); err != nil {
+		return err
+	}
 	c.mu.Lock()
+	if brushTool(tool) && (c.prepared == nil || c.prepared.Manifest == nil || c.prepared.Manifest.Stats().SupportedCells == 0) {
+		c.mu.Unlock()
+		return errors.New("当前资源没有可安全编辑的普通地块，请查看能力拒绝原因")
+	}
 	c.tool = tool
 	c.mu.Unlock()
 	return nil
@@ -762,13 +791,4 @@ func (c *Controller) closeCandidate(d *editdoc.Document) {
 			c.log("关闭后台候选：%v", err)
 		}
 	}()
-}
-func heightPoint(index uint32, before [7]byte, change editdoc.HeightChange) (render.HeightPoint, error) {
-	word := binary.LittleEndian.Uint16(before[:2])
-	if word&0x3fff != change.Before || change.After > 0x3fff {
-		return render.HeightPoint{}, errors.New("渲染高度基底与作者低14位净证不一致")
-	}
-	after := before
-	binary.LittleEndian.PutUint16(after[:2], word&0xc000|change.After)
-	return render.HeightPoint{Index: index, Before: before, After: after}, nil
 }

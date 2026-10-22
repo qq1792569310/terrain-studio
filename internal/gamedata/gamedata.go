@@ -79,7 +79,7 @@ func Open(dir string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{Dir: dir, paths: paths, archives: make([]mpq.Archive, len(paths))}
+	c := &Client{Dir: filepath.Dir(paths[len(paths)-1]), paths: paths, archives: make([]mpq.Archive, len(paths))}
 	for i, p := range paths {
 		a, err := mpq.Open(p)
 		if err != nil {
@@ -118,6 +118,12 @@ func (c *Client) Has(name string) bool {
 
 // Read 按优先级读取文件。
 func (c *Client) Read(name string) ([]byte, error) {
+	data, _, err := c.ReadSource(name)
+	return data, err
+}
+
+// ReadSource在一次实际读取中保留最高优先级来源，坏覆盖不回退下一归档。
+func (c *Client) ReadSource(name string) ([]byte, string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, a := range c.archives {
@@ -129,11 +135,11 @@ func (c *Client) Read(name string) ([]byte, error) {
 		}
 		data, err := a.Read(name)
 		if err != nil {
-			return nil, fmt.Errorf("gamedata: 读取 %s: %w", name, err)
+			return nil, a.Path(), fmt.Errorf("gamedata: 读取 %s: %w", name, err)
 		}
-		return data, nil
+		return data, a.Path(), nil
 	}
-	return nil, fmt.Errorf("gamedata: 客户端归档中没有 %s", name)
+	return nil, "", fmt.Errorf("gamedata: 客户端归档中没有 %s", name)
 }
 
 // Close 关闭全部归档。

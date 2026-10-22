@@ -170,57 +170,21 @@ func unproject(m [16]float64, x, y, z float64) [3]float64 {
 
 // Click使用与绘制完全相同的PV反解并沿实际普通地表求交，不用任意平面冒地表。
 func (c *Controller) Click(x, y float64) (Job, error) {
+	sample := c.SamplePointer(x, y)
+	sample.Pressed = true
+	sample.Held = true
+	if err := c.Pointer(sample); err != nil {
+		return Job{}, err
+	}
+	if err := c.EndPointer(false); err != nil {
+		return Job{}, err
+	}
 	c.mu.RLock()
-	camera, w, h, p, tool, selected := c.camera, c.width, c.height, c.prepared, c.tool, c.selected
-	loading := c.loading
+	id := c.lastJob
 	c.mu.RUnlock()
-	if loading {
-		return Job{}, editdoc.ErrBusy
-	}
-	if p == nil {
-		return Job{}, errors.New("尚未准备地图")
-	}
-	if tool == "browse" {
-		return Job{}, nil
-	}
-	view, err := camera.View(w, h)
-	if err != nil {
-		return Job{}, err
-	}
-	inv, err := inverse(multiply(view.Projection, view.View))
-	if err != nil {
-		return Job{}, err
-	}
-	nx, ny := 2*x/float64(w)-1, 2*y/float64(h)-1
-	near, far := swap(unproject(inv, nx, ny, 0)), swap(unproject(inv, nx, ny, 1))
-	direction := normalize(sub(far, near))
-	hit, ok := pickGround(p, near, direction, camera.Far)
-	if !ok {
-		return Job{}, errors.New("未命中首期普通地表")
-	}
-	state := c.State().Document
-	cmd := Command{ID: NewID(), DocID: state.DocID, ExpectedRevision: state.Revision, Action: "edit"}
-	if tool == "place" {
-		if selected < 0 || selected >= len(p.Profiles) || !p.Profiles[selected].Ready {
-			return Job{}, errors.New("请先选择已载模型")
-		}
-		profile := p.Profiles[selected]
-		cmd.Edit.Add = []editdoc.PlacementSpec{{TypeID: profile.TypeID, Variation: profile.Variation, Position: [3]float32{float32(hit[0]), float32(hit[1]), float32(hit[2])}, Scale: [3]float32{1, 1, 1}, Flags: profile.Flags, Life: profile.Life}}
-	} else {
-		px := int(math.Round((hit[0] - float64(p.Terrain.CenterX)) / 128))
-		py := int(math.Round((hit[1] - float64(p.Terrain.CenterY)) / 128))
-		if px < 0 || py < 0 || px >= p.Terrain.Width || py >= p.Terrain.Height {
-			return Job{}, errors.New("笔刷格点越界")
-		}
-		delta := int32(64)
-		if tool == "lower" {
-			delta = -delta
-		}
-		cmd.Edit.Height = []editdoc.HeightEdit{{Rect: heightBrushRect(px, py, p.Terrain.Width, p.Terrain.Height), DeltaRaw: delta}}
-	}
-	return c.Submit(cmd)
+	job, _ := c.Job(id)
+	return job, nil
 }
-
 func heightBrushRect(x, y, width, height int) [4]int {
 	return [4]int{x, y, min(x+1, width-1), min(y+1, height-1)}
 }
@@ -237,7 +201,7 @@ func groundHeight(p *sceneimport.Prepared, x, y float64) (float64, bool) {
 		off := (y*t.Width + x) * 7
 		b := p.GroundBytes[off : off+7]
 		raw := int(b[0]) | int(b[1])<<8
-		return float64((raw&0x3fff)-8192+(int(b[6]&15)-2)*512) / 4
+		return float64((raw&0x3fff)-8192) / 4
 	}
 	a, b, d, e := at(ix, iy), at(ix+1, iy), at(ix, iy+1), at(ix+1, iy+1)
 	if fx+fy <= 1 {
@@ -246,63 +210,5 @@ func groundHeight(p *sceneimport.Prepared, x, y float64) (float64, bool) {
 	return e + (d-e)*(1-fx) + (b-e)*(1-fy), true
 }
 func pickGround(p *sceneimport.Prepared, origin, direction [3]float64, far float64) ([3]float64, bool) {
-	enter, exit := 0.0, far
-	for n := 0; n < 2; n++ {
-		lo := float64(p.Terrain.CenterX)
-		size := p.Terrain.Width
-		if n == 1 {
-			lo = float64(p.Terrain.CenterY)
-			size = p.Terrain.Height
-		}
-		hi := lo + float64(size-1)*128
-		if math.Abs(direction[n]) < 1e-12 {
-			if origin[n] < lo || origin[n] > hi {
-				return [3]float64{}, false
-			}
-			continue
-		}
-		a, b := (lo-origin[n])/direction[n], (hi-origin[n])/direction[n]
-		if a > b {
-			a, b = b, a
-		}
-		enter = math.Max(enter, a)
-		exit = math.Min(exit, b)
-	}
-	if enter > exit {
-		return [3]float64{}, false
-	}
-	point := func(t float64) [3]float64 {
-		return [3]float64{origin[0] + direction[0]*t, origin[1] + direction[1]*t, origin[2] + direction[2]*t}
-	}
-	previous := enter
-	start := point(previous)
-	height, ok := groundHeight(p, start[0], start[1])
-	if !ok {
-		return [3]float64{}, false
-	}
-	diff := start[2] - height
-	for distance := math.Min(exit, enter+32); distance <= exit; distance = math.Min(exit, distance+32) {
-		current := point(distance)
-		h, valid := groundHeight(p, current[0], current[1])
-		if valid && diff >= 0 && current[2]-h <= 0 {
-			lo, hi := previous, distance
-			for n := 0; n < 24; n++ {
-				mid := (lo + hi) / 2
-				v := point(mid)
-				z, _ := groundHeight(p, v[0], v[1])
-				if v[2] > z {
-					lo = mid
-				} else {
-					hi = mid
-				}
-			}
-			return point((lo + hi) / 2), true
-		}
-		previous = distance
-		diff = current[2] - h
-		if distance == exit {
-			break
-		}
-	}
-	return [3]float64{}, false
+	return pickGrid(p, origin, direction, far)
 }

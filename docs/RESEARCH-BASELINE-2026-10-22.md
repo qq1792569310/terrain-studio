@@ -1,6 +1,6 @@
 # V3研究基线与证据裁决（2026-10-22）
 
-本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。本次只落文档模块，R1范围及版本方向0.2.0已根审定，具体DTO/owner待根保存；产品代码和运行验收尚未启动。
+本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1范围/DTO/owner已由根保存于c69b437f并授权0.2.0源码实施，运行验收尚未启动；下方静态裁决不因此提升为实机真值。
 
 ## 固定输入与适用范围
 
@@ -31,7 +31,7 @@
 | V3-R08 旧性能归因（源K-07/K-08） | work40的600.8ms不是独立换代等待：CapturedUTC后置且含该次capture；GPU计时off不等于无GPU；HostVisible页不是逐页staging。work39整代换场景/43MB是旧V2时期 | 旧总观察与局部数字保原端点，不推广当前V3，也不加inclusive CPU/GPU；当前r2仅少量热编辑观察 |
 | V3-R09 后端/整帧（源P0-01/P0-03） | [work43 n2](../../../war3dll/work43_v3_kkwe_readiness/notes/n2-kkwe-frame-endpoints-identity.md)给KKWE默认D3D8/条件GL、定时器→OsGui→3D链；[work44 n3](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md)给Game.dll不同帧尾/clear/Present链 | 静态默认不是当前进程后端；不能将KKWE GL glFinish端点和游戏提交端点直接等同 |
 | V3-R10 WPM/荒芜（源P0-04/P1-04） | [WPM原始n4-15:111–137](../../../war3dll/work43_v3_kkwe_readiness/ida/n4-15-w3d-row-wpm-w3i.txt)为四个三元entry按selector门控折叠；常量真值、Save selector3及5E7BC0/54A650冷建重算输入未闭合。荒芜runtime位/保存映射与选图链亦有冲突 | R1不开放作者texture brush、荒芜及有footprint对象；缺口进入后续完整模块，不算用户取消 |
-| V3-R11 法线（施工前补证） | [普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)已取得完整208条指令/642B及PE字节同身份；两邻俱在才差分，否则该轴零坡度，非ramp用raw ground高度 | 静态补证由[回执](../tmp/research-adoption-20261022/normal-kernel/normal-ready-r0.json)绑定，根准采纳普通分支；未执行原指令，产品尚未实施/验收。坡道/额外形变叶函数仍未闭合，当前差分不冒原生 |
+| V3-R11 法线（施工前补证） | [普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)已取得完整208条指令/642B及PE字节同身份；两邻俱在才差分，否则该轴零坡度，非ramp用raw ground高度 | 静态补证由[回执](../tmp/research-adoption-20261022/normal-kernel/normal-ready-r0.json)绑定，根准采纳普通分支；B已纳入源码，未执行原指令或产品验收。坡道/额外形变叶函数仍未闭合 |
 | V3-R12 Present参数（独立纠错） | work44 n3/矩阵把`PresentationInterval=0`解释为“无vsync”不成立；[微软D3DPRESENT](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dpresent)说明DEFAULT近似ONE，二者尝试垂直同步，不等于IMMEDIATE | 只采纳静态参数值；现场驱动/窗口模式与实际等待另证，不从0推断已关闭同步，不沿用该错误归因 |
 
 ## 三份交付物与剩余动态证据
@@ -42,4 +42,6 @@
 
 运行清单、最终像素和同端点耗时不能纯静态闭合。它们不阻止按资料充分规则开展完整模块，也不允许提前宣布1:1交付。对照值未形成前不捏造性能阈值，不自动扩展单位/物品编辑或整游戏UI/脚本模拟。
 
-本轮产品仍是0.1阶段检查点，r4因研究转向中止，未完成真实快捷键、SaveAs与重开。新批须先由根保存范围/DTO/文件owner及计划，再完整施工和集中相关验收；此文档模块不授权产品开发。
+最近已运行产品仍是0.1阶段检查点，r4因研究转向中止，未完成真实快捷键、SaveAs与重开。新批计划保存与实施授权已完成，整批源码/合同齐备后才由根集中相关验收；此处不预填任何0.2运行通过。
+
+补充高度规格：[原初始化静态常量r1](../tmp/research-adoption-20261022/normal-kernel/slope-initializer-constants-r1.json)将原float32 PI与1/180相乘后存为bits0x3C8EFA36，A按此计算MaxSlope梯度。它不是执行样本；r0错误operand查询保留，不能代替r1。C读取实际[Terrain]MaxSlope和完整资源身份，不硬编研究样本值。

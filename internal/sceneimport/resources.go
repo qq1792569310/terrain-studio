@@ -1,0 +1,533 @@
+package sceneimport
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"math"
+	"path"
+	"sort"
+	"strconv"
+	"strings"
+
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/gamedata"
+	"terrainstudiokaijuv3/internal/mpq"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/w3i"
+)
+
+// ResourceSource记录本次实际读到的来源与正文，绝不把请求路径当已加载来源。
+type ResourceSource struct {
+	Path, Source, SHA256 string
+	Bytes                int
+}
+
+func SameResources(a, b *Prepared) bool {
+	if a == nil || b == nil || a.Rules != b.Rules || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+		return false
+	}
+	for n := range a.Sources {
+		if a.Sources[n] != b.Sources[n] {
+			return false
+		}
+	}
+	for n := range a.Profiles {
+		if a.Profiles[n] != b.Profiles[n] {
+			return false
+		}
+	}
+	return true
+}
+
+func (i *importer) record(name, source string, data []byte) {
+	if i.sources == nil {
+		i.sources = map[string]ResourceSource{}
+	}
+	digest := sha256.Sum256(data)
+	name = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(name), "/", `\`))
+	i.sources[strings.ToLower(name)] = ResourceSource{Path: name, Source: source, SHA256: hex.EncodeToString(digest[:]), Bytes: len(data)}
+}
+func (i *importer) sourceList() []ResourceSource {
+	out := make([]ResourceSource, 0, len(i.sources))
+	for _, source := range i.sources {
+		out = append(out, source)
+	}
+	sort.Slice(out, func(a, b int) bool { return strings.ToLower(out[a].Path) < strings.ToLower(out[b].Path) })
+	return out
+}
+
+type ini map[string]map[string]string
+
+// 配置完整坏行/重复冲突明确拒绝；重复同值和大小写拼写不改变意义。
+func parseINI(data []byte) (ini, error) {
+	out := ini{}
+	section := ""
+	for lineNo, raw := range strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "//") || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section = strings.ToLower(strings.TrimSpace(line[1 : len(line)-1]))
+			if out[section] == nil {
+				out[section] = map[string]string{}
+			}
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok || section == "" {
+			return nil, fmt.Errorf("配置第%d行缺少节或赋值", lineNo+1)
+		}
+		key = strings.ToLower(strings.TrimSpace(key))
+		value = strings.Trim(strings.TrimSpace(value), "\"")
+		if key == "" {
+			return nil, fmt.Errorf("配置第%d行键为空", lineNo+1)
+		}
+		if old, found := out[section][key]; found && old != value {
+			return nil, fmt.Errorf("配置[%s]%s重复且冲突", section, key)
+		}
+		out[section][key] = value
+	}
+	return out, nil
+}
+func mergeINI(base, override ini) {
+	for section, values := range override {
+		if base[section] == nil {
+			base[section] = map[string]string{}
+		}
+		for key, value := range values {
+			base[section][key] = value
+		}
+	}
+}
+func (i *importer) profile(name string) (ini, error) {
+	data, err := i.read(name)
+	if err != nil {
+		return nil, err
+	}
+	p, err := parseINI(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s：%w", name, err)
+	}
+	return p, nil
+}
+func (i *importer) misc() (ini, error) {
+	profile, err := i.profile(`UI\MiscData.txt`)
+	if err != nil {
+		return nil, err
+	}
+	data, err := i.doc.ReadOriginalMember("war3mapMisc.txt")
+	if errors.Is(err, editdoc.ErrMemberNotFound) {
+		return profile, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("地图Misc坏读：%w", err)
+	}
+	i.record("war3mapMisc.txt", "map", data)
+	override, err := parseINI(data)
+	if err != nil {
+		return nil, err
+	}
+	mergeINI(profile, override)
+	return profile, nil
+}
+func iniFloat(p ini, section, key string) (float32, error) {
+	raw, ok := p[strings.ToLower(section)][strings.ToLower(key)]
+	if !ok {
+		return 0, fmt.Errorf("配置缺少[%s]%s", section, key)
+	}
+	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 32)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, fmt.Errorf("配置[%s]%s不是有限数", section, key)
+	}
+	return float32(v), nil
+}
+func iniPair(p ini, section, key string) ([2]float32, error) {
+	var result [2]float32
+	parts := strings.Split(p[strings.ToLower(section)][strings.ToLower(key)], ",")
+	if len(parts) != 2 {
+		return result, fmt.Errorf("配置[%s]%s需要两元素", section, key)
+	}
+	for n, v := range parts {
+		x, err := strconv.ParseFloat(strings.TrimSpace(v), 32)
+		if err != nil || math.IsNaN(x) || math.IsInf(x, 0) {
+			return result, fmt.Errorf("配置%s元素无效", key)
+		}
+		result[n] = float32(x)
+	}
+	return result, nil
+}
+func (i *importer) brushRules() (editdoc.BrushRules, error) {
+	var rules editdoc.BrushRules
+	misc, err := i.misc()
+	if err != nil {
+		return rules, err
+	}
+	editor, err := i.profile(`UI\WorldEditData.txt`)
+	if err != nil {
+		return rules, err
+	}
+	// 地图杂项只覆盖明确存在的键；不以研究样本值或源码缺键fallback冒安装值。
+	if values := misc["worldeditmisc"]; values != nil {
+		mergeINI(editor, ini{"worldeditmisc": values})
+	}
+	for _, field := range []struct {
+		key string
+		out *float32
+	}{{"MinHeight", &rules.MinHeight}, {"MaxHeight", &rules.MaxHeight}, {"MaxSlope", &rules.MaxSlope}} {
+		*field.out, err = iniFloat(misc, "Terrain", field.key)
+		if err != nil {
+			return rules, err
+		}
+	}
+	rules.SmoothNormal, err = iniPair(editor, "WorldEditMisc", "SmoothBrushWeightsNormal")
+	if err != nil {
+		return rules, err
+	}
+	rules.SmoothReverse, err = iniPair(editor, "WorldEditMisc", "SmoothBrushWeightsReverse")
+	if err != nil {
+		return rules, err
+	}
+	if rules.MinHeight > rules.MaxHeight || rules.MaxSlope < 0 {
+		return rules, errors.New("高度上下界或坡度范围无效")
+	}
+	h := sha256.New()
+	for _, source := range i.sourceList() {
+		if strings.EqualFold(source.Path, `UI\MiscData.txt`) || strings.EqualFold(source.Path, `UI\WorldEditData.txt`) || strings.EqualFold(source.Path, "war3mapMisc.txt") {
+			fmt.Fprintf(h, "%s\x00%s\x00%s\n", strings.ToLower(source.Path), source.Source, source.SHA256)
+		}
+	}
+	rules.ID = hex.EncodeToString(h.Sum(nil))
+	return rules, nil
+}
+
+type archiveReader struct{ archive mpq.Archive }
+
+func (a archiveReader) ReadOriginalMember(name string) ([]byte, error) {
+	if !a.archive.Has(name) {
+		return nil, editdoc.ErrMemberNotFound
+	}
+	return a.archive.Read(name)
+}
+
+// ReadOpenRules在作者Open前只读准备配置。随后Prepare在作者原包副本重读并核ID，
+// 两次读取不一致则拒绝发布候选，政策本身永不执行磁盘I/O。
+func ReadOpenRules(ctx context.Context, mapPath, gameDir, workDir string) (editdoc.BrushRules, error) {
+	a, err := mpq.OpenWithTemporaryDirectory(mapPath, workDir)
+	if err != nil {
+		return editdoc.BrushRules{}, err
+	}
+	defer a.Close()
+	g, err := gamedata.Open(gameDir)
+	if err != nil {
+		return editdoc.BrushRules{}, err
+	}
+	defer g.Close()
+	i := &importer{ctx: ctx, doc: archiveReader{a}, game: g}
+	return i.brushRules()
+}
+
+func (i *importer) groundTexture(name string, profile render.GroundProfile) (render.AssetKey, uint32, error) {
+	if profile.Target != render.GroundKKWEEditorD3D8 || profile.TextureQuality > 2 || profile.LegacyMaxDimension == 0 {
+		return render.AssetKey{}, 0, errors.New("普通地表兼容配置无效")
+	}
+	actual := name
+	candidates := []string{actual}
+	if path.Ext(strings.ReplaceAll(actual, `\`, "/")) == "" {
+		candidates = []string{actual + ".tga", actual + ".blp"}
+	}
+	var data []byte
+	var err error
+	for _, candidate := range candidates {
+		data, err = i.read(candidate)
+		if err == nil {
+			actual = candidate
+			break
+		}
+		if !errors.Is(err, ErrMissing) {
+			return render.AssetKey{}, 0, err
+		}
+	}
+	if err != nil {
+		return render.AssetKey{}, 0, err
+	}
+	levels, err := textureLevels(actual, data)
+	if err != nil {
+		return render.AssetKey{}, 0, err
+	}
+	// 本批原生默认地表仅采BLP域；TGA不套BLP capsFold公式。
+	if len(data) < 4 || string(data[:4]) != "BLP1" {
+		return render.AssetKey{}, 0, fmt.Errorf("地表%s不属已闭合的默认BLP域", actual)
+	}
+	selected, err := selectGroundMip(levels, profile)
+	if err != nil {
+		return render.AssetKey{}, 0, err
+	}
+	one := []rendering.TextureMipRGBA{levels[selected]}
+	key := nativeGroundIdentity(one, uint32(selected), profile)
+	i.textures[key] = render.TextureAsset{Key: key, Levels: one, Sampling: render.SamplingNativeGroundSingleLevel}
+	return key, uint32(selected), nil
+}
+func selectGroundMip(levels []rendering.TextureMipRGBA, p render.GroundProfile) (int, error) {
+	if len(levels) == 0 || p.LegacyMaxDimension == 0 || p.TextureQuality > 2 {
+		return 0, errors.New("地表mip配置无效")
+	}
+	fold := 0
+	for levels[fold].Width > p.LegacyMaxDimension || levels[fold].Height > p.LegacyMaxDimension {
+		fold++
+		if fold >= len(levels) {
+			return 0, errors.New("BLP缺少设备选级要求的原mip")
+		}
+	}
+	if p.TextureQuality == 0 && fold+1 < len(levels) {
+		fold++
+	}
+	return fold, nil
+}
+func nativeGroundIdentity(levels []rendering.TextureMipRGBA, mip uint32, p render.GroundProfile) render.AssetKey {
+	h := sha256.New()
+	base := textureIdentity(levels, 0)
+	h.Write(base[:])
+	binary.Write(h, binary.LittleEndian, mip)
+	h.Write([]byte{byte(render.SamplingNativeGroundSingleLevel), byte(p.Target), p.TextureQuality, p.UVQualityCache})
+	binary.Write(h, binary.LittleEndian, p.LegacyMaxDimension)
+	var out render.AssetKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
+func argb(raw string) ([4]byte, error) {
+	var out [4]byte
+	parts := strings.Split(raw, ",")
+	if len(parts) != 4 {
+		return out, errors.New("颜色需要A,R,G,B四通道")
+	}
+	for n, p := range parts {
+		v, err := strconv.ParseUint(strings.TrimSpace(p), 10, 8)
+		if err != nil {
+			return out, err
+		}
+		out[n] = byte(v)
+	}
+	return out, nil
+}
+func shadeLUT(p ini, dark bool) ([4][256][4]byte, error) {
+	var out [4][256][4]byte
+	masked := "blackmasked"
+	if dark {
+		masked = "darkmasked"
+	}
+	keys := [4][3]string{{"", "foggedterrain", masked + "terrain"}, {"boundaryterrain", "foggedboundaryterrain", masked + "terrain"}, {"", "foggedobject", masked + "object"}, {"boundaryobject", "foggedboundaryobject", masked + "object"}}
+	for row, names := range keys {
+		var ends [3][4]byte
+		if row == 2 {
+			ends[0] = [4]byte{255, 255, 255, 255}
+		}
+		for n, key := range names {
+			if key == "" {
+				continue
+			}
+			raw, ok := p["fogofwar"][key]
+			if !ok {
+				return out, fmt.Errorf("缺少[FogOfWar]%s", key)
+			}
+			value, err := argb(raw)
+			if err != nil {
+				return out, fmt.Errorf("[FogOfWar]%s：%w", key, err)
+			}
+			ends[n] = value
+		}
+		for index := 0; index < 256; index++ {
+			for channel, argbChannel := range [4]int{1, 2, 3, 0} {
+				a, b, den := 0, 1, 128
+				weight := index
+				if index >= 128 {
+					a, b, den, weight = 1, 2, 127, index-128
+				}
+				out[row][index][channel] = byte(((den-weight)*int(ends[a][argbChannel]) + weight*int(ends[b][argbChannel])) / den)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
+	mapInfo, err := i.doc.ReadOriginalMember("war3map.w3i")
+	if err != nil {
+		return fmt.Errorf("地图环境：%w", err)
+	}
+	i.record("war3map.w3i", "map", mapInfo)
+	env, err := w3i.ParseEnvironment(mapInfo)
+	if err != nil {
+		return err
+	}
+	misc, err := i.misc()
+	if err != nil {
+		return err
+	}
+	p.Scene.Shade.LUT, err = shadeLUT(misc, env.Flags&w3i.UseDarkMaskedAreas != 0)
+	if err != nil {
+		return err
+	}
+	p.Scene.Shade.ShadowEnabled, p.Scene.Shade.BoundaryEnabled = true, true
+	shd, err := i.doc.ReadOriginalMember("war3map.shd")
+	if err == nil {
+		want := uint64(p.Terrain.Width-1) * uint64(p.Terrain.Height-1) * 16
+		if uint64(len(shd)) != want {
+			return fmt.Errorf("原SHD尺寸不符：%d/%d", len(shd), want)
+		}
+		i.record("war3map.shd", "map", shd)
+		p.Scene.Shade.SavedPresent = true
+		p.Scene.Shade.SavedSHD = append([]byte(nil), shd...)
+	} else if !errors.Is(err, editdoc.ErrMemberNotFound) {
+		return fmt.Errorf("原SHD坏读：%w", err)
+	}
+	world, err := i.profile(`UI\WorldEditData.txt`)
+	if err != nil {
+		return err
+	}
+	if env.HasEnvironment && env.LightTileset != 0 {
+		tileset = env.LightTileset
+	}
+	clock, err := i.dncConfig()
+	if err != nil {
+		return err
+	}
+	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true}
+	for _, slot := range []struct {
+		name string
+		out  *render.LightingState
+	}{{"terrainlights", &p.Scene.Environment.Terrain}, {"unitlights", &p.Scene.Environment.Unit}} {
+		name := world[slot.name][strings.ToLower(string(tileset))]
+		if name == "" {
+			name = world[slot.name]["l"]
+		}
+		if name == "" {
+			return fmt.Errorf("DNC缺少%s/%c", slot.name, tileset)
+		}
+		model, err := i.lightModel(name)
+		if err != nil {
+			return fmt.Errorf("DNC %s：%w", name, err)
+		}
+		*slot.out, err = sampleDNC(model, 12, clock[0], clock[1])
+		if err != nil {
+			return fmt.Errorf("DNC %s：%w", name, err)
+		}
+	}
+	if env.HasEnvironment && env.Flags&w3i.HasTerrainFog != 0 {
+		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "游戏TerrainFog未在编辑器目标启用", Detail: "W3I作者声明和原字节保留；当前KKWEEditorD3D8策略为no runtime fog，与FogOfWar/LUT并非同一系统"})
+	}
+	return nil
+}
+func (i *importer) dncConfig() ([2]float32, error) {
+	values := ini{}
+	for _, name := range []string{`Units\MiscData.txt`, `UI\MiscData.txt`, `UI\MiscUI.txt`, `UI\SoundInfo\MiscData.txt`, `Units\MiscGame.txt`} {
+		p, err := i.profile(name)
+		if errors.Is(err, ErrMissing) {
+			continue
+		}
+		if err != nil {
+			return [2]float32{}, err
+		}
+		mergeINI(values, p)
+	}
+	data, err := i.doc.ReadOriginalMember("war3mapMisc.txt")
+	if err == nil {
+		p, e := parseINI(data)
+		if e != nil {
+			return [2]float32{}, e
+		}
+		mergeINI(values, p)
+	} else if !errors.Is(err, editdoc.ErrMemberNotFound) {
+		return [2]float32{}, err
+	}
+	a, err := iniFloat(values, "Misc", "ScaledAnimTime")
+	if err != nil {
+		return [2]float32{}, err
+	}
+	b, err := iniFloat(values, "Misc", "DayHours")
+	if err != nil || b <= 0 {
+		return [2]float32{}, errors.New("DNC日时分母缺失或无效")
+	}
+	return [2]float32{a, b}, nil
+}
+func (i *importer) lightModel(name string) (*mdx.Model, error) {
+	base := modelBasename(strings.ReplaceAll(name, `\`, "/"))
+	for _, candidate := range []string{base + ".mdx", base + ".mdl"} {
+		data, err := i.read(candidate)
+		if errors.Is(err, ErrMissing) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		var m *mdx.Model
+		if strings.HasSuffix(candidate, ".mdl") {
+			m, err = mdx.ParseMDLSource(data)
+		} else {
+			m, err = mdx.ParseSource(data)
+		}
+		if err != nil {
+			return nil, err
+		}
+		rig, rigErr := m.BuildSceneLightRig()
+		if rigErr != nil {
+			return nil, rigErr
+		}
+		if rig.CameraDependent {
+			return nil, errors.New("固定DNC含依赖相机的灯节点，不能使用猜测朝向")
+		}
+		return m, nil
+	}
+	return nil, fmt.Errorf("%w：DNC %s", ErrMissing, name)
+}
+func sampleDNC(model *mdx.Model, hour, scaled, day float32) (render.LightingState, error) {
+	var out render.LightingState
+	pose, err := model.FixedDNCPose(hour, scaled, day)
+	if err != nil {
+		return out, err
+	}
+	nodes := model.AnimationNodes()
+	groups := make([][]uint32, len(model.Lights))
+	for n, l := range model.Lights {
+		groups[n] = []uint32{uint32(l.NodeIndex)}
+	}
+	identity := [16]float64{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	palette, err := mdx.SampleSkinPalette(nodes, groups, pose, model.GlobalSequences, mdx.SkinContext{InstanceWorld: identity, CameraDirection: [3]float64{0, 1, 0}})
+	if err != nil {
+		return out, err
+	}
+	for n, l := range model.Lights {
+		if l.Type != 1 && l.Type != 2 {
+			return out, errors.New("DNC含本批未支持的局部点灯")
+		}
+		if l.VisibilityTrack.Sample(pose, model.GlobalSequences, [3]float32{1})[0] <= 0 {
+			continue
+		}
+		intensity := max(0, l.IntensityTrack.Sample(pose, model.GlobalSequences, [3]float32{l.Intensity})[0])
+		ambient := max(0, l.AmbientIntensityTrack.Sample(pose, model.GlobalSequences, [3]float32{l.AmbientIntensity})[0])
+		color := mdx.SampleLightColor(l.ColorTrack, pose, model.GlobalSequences, l.Color, intensity)
+		amb := mdx.SampleLightColor(l.AmbientColorTrack, pose, model.GlobalSequences, l.AmbientColor, ambient)
+		for c := range out.Ambient {
+			if !finite(color[c]) || !finite(amb[c]) {
+				return out, errors.New("DNC颜色非有限")
+			}
+			out.Ambient[c] += amb[c]
+		}
+		if l.Type == 1 {
+			w := palette[n]
+			length := float32(math.Sqrt(float64(w[8]*w[8] + w[9]*w[9] + w[10]*w[10])))
+			if length == 0 || !finite(length) {
+				return out, errors.New("DNC方向退化")
+			}
+			out.Directional = append(out.Directional, render.DirectionalLight{Direction: [3]float32{-w[8] / length, -w[10] / length, -w[9] / length}, Diffuse: color})
+		}
+	}
+	return out, nil
+}

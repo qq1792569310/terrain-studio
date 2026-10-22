@@ -166,3 +166,13 @@ Kaiju/libs由根独立固定，非复制V2可变工作树。Go模块为terrainst
 | `internal/nativehost/stock/ui.shader` | `f16c763d5c9f41314661029a8bde9f90d5c93f9af4481d20ef8ced42ab8b422e` | 6911 |
 | `internal/nativehost/stock/ui.shaderpipeline` | `195fc200c88032d930760ce6e023b20bc9cfbd3c4f624d160ebfffa0121a9aea` | 1432 |
 | `internal/nativehost/stock/ui.vert.spv` | `61d2373eaebd386e28797012932e4b62bfaf3d2f554ae4a6e8068a5fb3d65d17` | 6996 |
+
+## R1新增纯格式与标量依赖
+
+只复制/改写下列纯解析与数学内容，不导入V2场景/服务/运行时，也不新增外部库。第三方许可范围沿原导入记录保留；本项目来源代码不伪称第三方重新授权。R1源码尚未运行验证，导入SHA是静态身份。
+
+| V3路径 | 只读来源及处理 | 来源SHA256 | 导入SHA256 |
+|---|---|---|---|
+| `internal/war3/w3i/environment.go` | [V2同路径](../../terrain-studio-kaiju-v2/internal/war3/w3i/environment.go)，经典W3I环境前缀解析，原字节复制；R1只读原作者信息 | `eb5377cacc833c7653c690298174abc3bcb6f94d453906ad204d5d3c2f584e68` | `eb5377cacc833c7653c690298174abc3bcb6f94d453906ad204d5d3c2f584e68` |
+| `internal/war3/mdx/dnc_reciprocal.go` | [V2原倒数表](../../terrain-studio-kaiju-v2/internal/nativerender/native_dnc_reciprocal.go)，仅独立常量表，改包名/私有标识符 | `de13630bd746827385c04f58de0cd4b2cceb6e23def8d8b77e71177201d23c3b` | `bce9adeb5e4c2db45a01d225a4aaf55b83f41544a9a8a9409b4f92cf9f3c7312` |
+| `internal/war3/mdx/dnc_fixed_time.go` | 参照[V2标量时钟数学](../../terrain-studio-kaiju-v2/internal/nativerender/native_dnc_clock.go)新增固定采样方法，仅保原float运算/倒数查表；不复制其时钟/owner/场景生命周期 | `43ba02f1b7fdc7d570767861dc3e5bc1af04374788bd1ec2b98bfd33bc422d85` | `9ab08bbc81cb906afe43b3e9661046a790467f6eed7ea58f7cd5788dae123746` |

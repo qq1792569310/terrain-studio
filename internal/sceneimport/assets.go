@@ -146,7 +146,7 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 		return render.ModelAsset{}, fmt.Errorf("模型缺失%s：%w", request, err)
 	}
 	profile.Path = actual
-	cacheKey := actual + "|" + profile.TextureFile + fmt.Sprint(profile.TextureID)
+	cacheKey := modelConsumerKey(*profile)
 	if result, ok := i.modelCache[cacheKey]; ok {
 		return result, nil
 	}
@@ -160,6 +160,17 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 		return render.ModelAsset{}, fmt.Errorf("模型%s：%w", actual, err)
 	}
 	pose := source.PreviewPose()
+	consumer := ""
+	if source.HasAnimatedTracks() {
+		consumer = "动态模型尚未实现"
+	}
+	if source.HasParticleEmitters2() || source.HasLegacyEffects() || len(source.Attachments) > 0 || source.HasSceneLights() || source.HasEventObjects() {
+		consumer = "模型含尚未支持的粒子/附件/灯/事件消费者"
+	}
+	if i.modelConsumer == nil {
+		i.modelConsumer = map[string]string{}
+	}
+	i.modelConsumer[modelConsumerKey(*profile)] = consumer
 	if len(source.Sequences) > 0 && !strings.HasPrefix(strings.ToLower(pose.Name), "stand") {
 		return render.ModelAsset{}, errors.New("没有可用Stand序列")
 	}
@@ -294,6 +305,9 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 		binary.Write(&canonical, binary.LittleEndian, p.Unlit)
 	}
 	result.Key = render.AssetKey(sha256.Sum256(canonical.Bytes()))
+	if len(result.Unsupported) > 0 && i.modelConsumer[modelConsumerKey(*profile)] == "" {
+		i.modelConsumer[modelConsumerKey(*profile)] = "模型材质/源兼容存在未支持消费者"
+	}
 	for n := range result.Unsupported {
 		result.Unsupported[n].Asset = result.Key
 	}
