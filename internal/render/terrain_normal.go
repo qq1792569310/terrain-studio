@@ -21,8 +21,12 @@ func (t *terrainData) normal(x, y int, patch map[uint32][7]byte) matrix.Vec3 {
 	if y > 0 && y+1 < int(t.source.Height) {
 		dy, hy = 256, rawHeight(x, y+1)-rawHeight(x, y-1)
 	}
-	// 先形成原WC3叉积，再做既定XZY换轴；中间显式float32存储保原核边界。
-	nx, ny, nz := float32(-dy*hx), float32(-dx*hy), float32(dx*dy)
+	// 原571EEE..571F10保留两次乘正零再相减，不能代数化成负乘积。
+	// 省掉零乘项会把平面正零变为负零，也会丢掉另一轴负坡产生的合法负零。
+	zero := float64(0)
+	nx := float32(float64(hy)*zero - float64(dy)*float64(hx))
+	ny := float32(float64(hx)*zero - float64(hy)*float64(dx))
+	nz := float32(dy * dx)
 	length := math.Sqrt(float64(nx)*float64(nx) + float64(ny)*float64(ny) + float64(nz)*float64(nz))
 	inv := float32(1 / length)
 	// 原x分量先使用仍在x87栈中的倒数，另外两分量使用已落float32的倒数。
