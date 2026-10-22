@@ -68,7 +68,7 @@ function Get-V3GitState($Context,[string]$Prefix) {
   $fwLink=Invoke-V3Git $Context $Context.Project @('ls-tree','HEAD','--','third_party/kaiju') ($Prefix+'-framework-link')
   $libsLink=Invoke-V3Git $Context $fw @('ls-tree','HEAD','--','src/libs') ($Prefix+'-libs-link')
   if($rootSHA -notmatch '^[0-9a-f]{40}$' -or $fwLink -notmatch ('^160000 commit '+$fwSHA+'\s') -or $libsLink -notmatch ('^160000 commit '+$libsSHA+'\s')){throw '实际依赖checkout与父仓gitlink不一致'}
-  if($fwSHA -cne 'b1b31c8a5691695a83c7207e03cb58f8a52c4b13' -or $libsSHA -cne '14ec049b64064ce7a2abd4679acbd2b5b00ba3ae'){throw '本阶段固定Kaiju/libs身份不匹配'}
+  if($fwSHA -cne '7f68f14cca44633ca5b85c2193262bd2bedddab8' -or $libsSHA -cne '14ec049b64064ce7a2abd4679acbd2b5b00ba3ae'){throw '本阶段固定Kaiju/libs身份不匹配'}
   $rootStatus=Invoke-V3Git $Context $Context.Project @('status','--porcelain=v1','--untracked-files=all') ($Prefix+'-status')
   $fwStatus=Invoke-V3Git $Context $fw @('status','--porcelain=v1','--untracked-files=all') ($Prefix+'-framework-status')
   $libsStatus=Invoke-V3Git $Context $libs @('status','--porcelain=v1','--untracked-files=all') ($Prefix+'-libs-status')
