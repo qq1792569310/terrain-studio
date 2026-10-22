@@ -26,6 +26,7 @@ type fakeResources struct {
 	colors        map[rendering.SceneResourceRef]rendering.SceneResourceRef
 	retired       map[rendering.SceneResourceRef]uint64
 	pipelines     []rendering.SceneGraphicsPipelineDesc
+	bindings      []rendering.SceneBindingsDesc
 	failGeometry  int
 	geometryCalls int
 	failPipeline  int
@@ -61,7 +62,8 @@ func (f *fakeResources) CreateGraphicsPipeline(d rendering.SceneGraphicsPipeline
 	f.pipelines = append(f.pipelines, d)
 	return f.ref(), nil
 }
-func (f *fakeResources) CreateBindings(rendering.SceneBindingsDesc) (rendering.SceneResourceRef, error) {
+func (f *fakeResources) CreateBindings(d rendering.SceneBindingsDesc) (rendering.SceneResourceRef, error) {
+	f.bindings = append(f.bindings, d)
 	return f.ref(), nil
 }
 func (f *fakeResources) CreateTarget(rendering.SceneTargetDesc) (rendering.SceneResourceRef, error) {
@@ -129,6 +131,55 @@ func completeTestFrame(r *Renderer, p rendering.SceneFramePacket) {
 }
 func presentTestFrame(r *Renderer, p rendering.SceneFramePacket) {
 	r.SceneFramePresented(engine.RenderFrame{ScenePackets: []rendering.SceneFramePacket{p}}, true)
+}
+
+func TestRendererSingleSamplerBindings(t *testing.T) {
+	r, f := testRenderer(t, 5)
+	wantLayout := []rendering.SceneBindingLayout{
+		{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex},
+		{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+		{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+		{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+		{Binding: 4, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+	}
+	if len(f.pipelines) == 0 {
+		t.Fatal("没有登记真实管线布局")
+	}
+	for i, pipeline := range f.pipelines {
+		if !reflect.DeepEqual(pipeline.Bindings, wantLayout) {
+			t.Fatal("固定采样被错误登记为需要可选能力的数组表", i, pipeline.Bindings)
+		}
+	}
+	packet := testFrame(t, r)
+	if len(packet.Passes) == 0 || len(packet.Passes[0].Runs) == 0 || len(f.bindings) == 0 {
+		t.Fatal("没有消费地表/模型的实际绑定入口")
+	}
+	// 四个独立资源防止只检查binding编号而漏掉纹理顺序或数组element。
+	keys := [4]AssetKey{{10}, {11}, {12}, {13}}
+	textures := make(map[AssetKey]rendering.SceneResourceRef)
+	for _, key := range keys {
+		textures[key] = f.ref()
+	}
+	pipeline := packet.Passes[0].Runs[0].Pipeline
+	ref, err := r.binding(r.target, pipeline, keys, textures)
+	if err != nil {
+		t.Fatal(err)
+	}
+	desc := f.bindings[len(f.bindings)-1]
+	if desc.Pipeline != pipeline || len(desc.Buffers) != 1 || desc.Buffers[0].Binding != 0 ||
+		desc.Buffers[0].Range != (rendering.SceneBufferRange{Resource: r.camera, Bytes: 64}) || len(desc.Images) != 4 {
+		t.Fatal("固定布局改变了相机或纹理绑定数", desc)
+	}
+	for i, image := range desc.Images {
+		want := rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: textures[keys[i]], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
+		if image != want {
+			t.Fatal("四个普通采样binding没有按原纹理槽位绑定", i, image, want)
+		}
+	}
+	before := len(f.bindings)
+	if cached, err := r.binding(r.target, pipeline, keys, textures); err != nil || cached != ref || len(f.bindings) != before {
+		t.Fatal("相同暖纹理组合重复登记绑定或丢失身份", cached, ref, err)
+	}
 }
 
 func TestRendererApplyAtomicLocalAndWarmAssets(t *testing.T) {

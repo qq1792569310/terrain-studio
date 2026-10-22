@@ -129,7 +129,14 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 					if e != nil {
 						return nil, e
 					}
-					ref, e := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex}, {Binding: 1, Count: 4, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}}, Pipeline: pipelineSettings(k)})
+					// 四个固定采样器各占普通单binding，不进入可选descriptor indexing表路径。
+					ref, e := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: []rendering.SceneBindingLayout{
+						{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex},
+						{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+						{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+						{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+						{Binding: 4, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+					}, Pipeline: pipelineSettings(k)})
 					if e != nil {
 						return nil, e
 					}
@@ -153,7 +160,7 @@ func (r *Renderer) binding(v *viewGPU, pipeline rendering.SceneResourceRef, keys
 		if !ok {
 			return rendering.SceneResourceRef{}, fmt.Errorf("%w：绑定纹理不存在", ErrInvalidInput)
 		}
-		images[i] = rendering.SceneImageBinding{Binding: 1, Element: uint32(i), Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
+		images[i] = rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
 	}
 	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: 64}}}, Images: images})
 	if err != nil {

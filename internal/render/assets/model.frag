@@ -1,12 +1,12 @@
 #version 450
-layout(set=0,binding=1) uniform sampler2D textures[4];
+layout(set=0,binding=1) uniform sampler2D texture0;
 layout(push_constant) uniform Draw { mat4 world; vec4 tint; vec4 params; } draw;
 layout(location=0) in vec2 uv;
 layout(location=1) in vec4 color;
 layout(location=2) in vec3 normal;
 layout(location=0) out vec4 outputColor;
 void main() {
-    vec4 pixel=texture(textures[0],uv)*color;
+    vec4 pixel=texture(texture0,uv)*color;
     pixel.a*=draw.params.x;
     if(pixel.a<=draw.params.y || pixel.a<=0.0)discard;
     vec3 n=normal;
