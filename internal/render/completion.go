@@ -1,0 +1,246 @@
+package render
+
+import (
+	"fmt"
+	"time"
+
+	"kaijuengine.com/engine"
+	"kaijuengine.com/rendering"
+	"kaijuengine.com/rendering/gpu_types"
+)
+
+type frameProgress struct {
+	identity             FrameIdentity
+	width, height        uint32
+	image                rendering.SceneResourceRef
+	completed, presented bool
+	receipt              Receipt
+	pixels               []byte
+	captures             []string
+}
+type captureEntry struct {
+	request CaptureRequest
+	token   uint64
+	result  CaptureResult
+}
+
+func sameIdentity(a FrameIdentity, b rendering.SceneFrameIdentity) bool {
+	return a.Scene == b.Scene && a.Token == b.Token && a.Revision == b.Revision && a.View == b.View && a.ViewEpoch == b.ViewEpoch
+}
+
+func (r *Renderer) failFrame(token uint64, stage string, serial uint64, err error, recover bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.failFrameLocked(token, stage, serial, err, recover)
+}
+func (r *Renderer) failFrameLocked(token uint64, stage string, serial uint64, err error, recover bool) {
+	f := r.progress[token]
+	if f == nil {
+		return
+	}
+	e := &FrameError{Stage: stage, Identity: f.identity, Submission: serial, Message: err.Error(), RecoverRequired: recover}
+	r.status.LastError = e
+	for _, id := range f.captures {
+		if c := r.captures[id]; c != nil {
+			v := *e
+			c.result.State = CaptureFailed
+			c.result.Error = &v
+		}
+	}
+	delete(r.progress, token)
+}
+
+func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	f := r.progress[value.Identity.Token]
+	if f == nil || !sameIdentity(f.identity, value.Identity) {
+		return
+	}
+	if value.Status != rendering.SceneCompletionCompleted || value.Err != nil {
+		stage := "submission"
+		recover := true
+		if value.Status == rendering.SceneCompletionCancelled {
+			stage = "capture"
+			recover = false
+		}
+		if value.Status == rendering.SceneCompletionRecordingFailed {
+			stage = "recording"
+		}
+		if value.Status == rendering.SceneCompletionReadbackFailed {
+			stage = "readback"
+		}
+		err := value.Err
+		if err == nil {
+			err = fmt.Errorf("场景完成状态%d", value.Status)
+		}
+		r.failFrameLocked(f.identity.Token, stage, value.Submission, err, recover)
+		return
+	}
+	if value.Submission == 0 || value.Flight.DeviceEpoch == 0 || value.Flight.Count == 0 || value.Flight.Slot >= value.Flight.Count || value.Flight.Submission != value.Submission {
+		r.failFrameLocked(f.identity.Token, "submission", value.Submission, fmt.Errorf("真实提交或flight身份无效"), true)
+		return
+	}
+	r.lastSubmission = max(r.lastSubmission, value.Submission)
+	if len(f.captures) > 0 {
+		found := false
+		for _, image := range value.Results {
+			if image.Tag != captureTag {
+				continue
+			}
+			if found || image.Image != f.image || image.Width != f.width || image.Height != f.height || uint64(len(image.Bytes)) != uint64(f.width)*uint64(f.height)*4 {
+				r.failFrameLocked(f.identity.Token, "readback", value.Submission, fmt.Errorf("截图图像身份、尺寸或字节不符"), true)
+				return
+			}
+			found = true
+			f.pixels = append([]byte(nil), image.Bytes...)
+			switch image.Format {
+			case gpu_types.FormatR8g8b8a8Unorm, gpu_types.FormatR8g8b8a8Srgb:
+			case gpu_types.FormatB8g8r8a8Unorm, gpu_types.FormatB8g8r8a8Srgb:
+				for i := 0; i < len(f.pixels); i += 4 {
+					f.pixels[i], f.pixels[i+2] = f.pixels[i+2], f.pixels[i]
+				}
+			default:
+				r.failFrameLocked(f.identity.Token, "readback", value.Submission, fmt.Errorf("未支持截图格式%d", image.Format), true)
+				return
+			}
+		}
+		if !found {
+			r.failFrameLocked(f.identity.Token, "readback", value.Submission, fmt.Errorf("截图请求没有对应GPU读回"), true)
+			return
+		}
+	}
+	f.completed = true
+	f.receipt.Identity = f.identity
+	f.receipt.Submission = value.Submission
+	f.receipt.DeviceEpoch = value.Flight.DeviceEpoch
+	f.receipt.FlightSlot = value.Flight.Slot
+	f.receipt.FlightCount = value.Flight.Count
+	f.receipt.Width = f.width
+	f.receipt.Height = f.height
+	f.receipt.CompletedUTC = time.Now().UTC()
+	r.finishFrameLocked(f)
+}
+
+func (r *Renderer) SceneFramePresented(frame engine.RenderFrame, presented bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, p := range frame.ScenePackets {
+		f := r.progress[p.Identity.Token]
+		if f == nil || !sameIdentity(f.identity, p.Identity) {
+			continue
+		}
+		if !presented || frame.SceneError != nil {
+			err := frame.SceneError
+			if err == nil {
+				err = fmt.Errorf("宿主未成功呈现此帧")
+			}
+			r.failFrameLocked(f.identity.Token, "presentation", 0, err, frame.SceneError != nil)
+			continue
+		}
+		f.presented = true
+		f.receipt.PresentedUTC = time.Now().UTC()
+		r.finishFrameLocked(f)
+	}
+}
+
+func (r *Renderer) finishFrameLocked(f *frameProgress) {
+	if !f.completed || !f.presented {
+		return
+	}
+	if r.status.LastPresented == nil || r.status.LastPresented.Identity.Token < f.identity.Token {
+		v := f.receipt
+		r.status.LastPresented = &v
+	}
+	for _, id := range f.captures {
+		if c := r.captures[id]; c != nil {
+			v := f.receipt
+			c.result = CaptureResult{ID: id, State: CaptureCompleted, Receipt: &v, Width: f.width, Height: f.height, RGBA: f.pixels}
+		}
+	}
+	delete(r.progress, f.identity.Token)
+}
+
+// 查询只复制固定状态；大像素只在显式CaptureResult调用中复制。
+func (r *Renderer) RequestCapture(req CaptureRequest) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return ErrClosed
+	}
+	if r.status.DocID == "" {
+		return ErrNotOpen
+	}
+	if r.status.LastError != nil && r.status.LastError.RecoverRequired {
+		return fmt.Errorf("渲染器需要冷恢复：%s", r.status.LastError.Message)
+	}
+	if req.ID == "" || len(req.ID) > 128 {
+		return fmt.Errorf("%w：截图ID", ErrInvalidInput)
+	}
+	if r.captureSeen[req.ID] {
+		return fmt.Errorf("%w：截图ID已经使用", ErrConflict)
+	}
+	if req.DocID == "" || req.DocID != r.status.DocID || req.Revision != r.status.AppliedRevision || req.CameraRevision != r.status.View.Revision {
+		return fmt.Errorf("%w：截图版本已经过期或尚未应用", ErrConflict)
+	}
+	pending, completed := 0, 0
+	for _, c := range r.captures {
+		if c.result.State == CapturePending {
+			pending++
+		} else {
+			completed++
+		}
+	}
+	// ID墓碑也有会话上限，避免长期截图把小字符串索引无限累积。
+	if pending >= 4 || completed+pending >= 8 || len(r.captureSeen) >= 4096 {
+		return ErrCaptureLimit
+	}
+	r.captureSeen[req.ID] = true
+	r.captures[req.ID] = &captureEntry{request: req, result: CaptureResult{ID: req.ID, State: CapturePending}}
+	r.requestOrder = append(r.requestOrder, req.ID)
+	return nil
+}
+
+func (r *Renderer) expireCapturesLocked() {
+	for _, c := range r.captures {
+		if c.result.State == CapturePending && c.token == 0 && (c.request.Revision != r.status.AppliedRevision || c.request.CameraRevision != r.status.View.Revision) {
+			c.result.State = CaptureFailed
+			c.result.Error = &FrameError{Stage: "capture", Message: "截图尚未捕获时作者或相机版本已改变"}
+		}
+	}
+}
+func (r *Renderer) CaptureResult(id string) (CaptureResult, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	c, ok := r.captures[id]
+	if !ok {
+		return CaptureResult{}, false
+	}
+	v := c.result
+	if v.Receipt != nil {
+		copy := *v.Receipt
+		v.Receipt = &copy
+	}
+	if v.Error != nil {
+		copy := *v.Error
+		v.Error = &copy
+	}
+	v.RGBA = append([]byte(nil), v.RGBA...)
+	return v, true
+}
+func (r *Renderer) ReleaseCapture(id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	c := r.captures[id]
+	if c == nil || c.result.State == CapturePending {
+		return
+	}
+	delete(r.captures, id)
+	order := r.requestOrder[:0]
+	for _, name := range r.requestOrder {
+		if _, ok := r.captures[name]; ok {
+			order = append(order, name)
+		}
+	}
+	r.requestOrder = order
+}

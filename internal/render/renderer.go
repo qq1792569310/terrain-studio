@@ -1,0 +1,355 @@
+package render
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+
+	"kaijuengine.com/rendering"
+	"kaijuengine.com/rendering/gpu_types"
+)
+
+type sceneData struct {
+	docID    string
+	revision uint64
+	terrain  *terrainData
+	chunks   []terrainChunk
+	textures map[AssetKey]rendering.SceneResourceRef
+	models   map[AssetKey]*modelGPU
+	objects  map[ObjectID]*objectGPU
+	slots    map[uint32]ObjectID
+	order    []ObjectID
+	indices  map[ObjectID]int
+}
+
+type Renderer struct {
+	device              *rendering.GPUDevice
+	resources           resourceOwner
+	sceneID             uint64
+	camera              rendering.SceneResourceRef
+	scene               *sceneData
+	view                ViewState
+	target              *viewGPU
+	nextGeometry, token uint64
+	mu                  sync.Mutex
+	status              Status
+	lastSubmission      uint64
+	progress            map[uint64]*frameProgress
+	captures            map[string]*captureEntry
+	captureSeen         map[string]bool
+	requestOrder        []string
+	closed              bool
+	pendingRetire       []rendering.SceneResourceRef
+}
+
+// New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
+func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
+	if device == nil || sceneID == 0 {
+		return nil, fmt.Errorf("%w：设备或场景代为空", ErrInvalidInput)
+	}
+	owner, err := rendering.NewSceneResourceOwner(device)
+	if err != nil {
+		return nil, err
+	}
+	r := newRenderer(owner, sceneID)
+	r.device = device
+	// 非 mapped 上传保持同 Ref 的不同冻结包在命令时间线上的相机值，避免捕获先后互相覆写。
+	r.camera, err = owner.CreateBuffer(rendering.SceneBufferDesc{Bytes: 64, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget, PerFlight: true})
+	if err != nil {
+		return nil, errors.Join(err, owner.Destroy())
+	}
+	return r, nil
+}
+
+func newRenderer(owner resourceOwner, sceneID uint64) *Renderer {
+	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool)}
+}
+
+func (r *Renderer) ownerReady() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return ErrClosed
+	}
+	if r.status.LastError != nil && r.status.LastError.RecoverRequired {
+		return fmt.Errorf("渲染器需要冷恢复：%s", r.status.LastError.Message)
+	}
+	return nil
+}
+
+func (r *Renderer) setError(stage string, id FrameIdentity, serial uint64, err error, recover bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.status.LastError = &FrameError{Stage: stage, Identity: id, Submission: serial, Message: err.Error(), RecoverRequired: recover}
+}
+
+func validateView(v ViewState) error {
+	if v.Revision == 0 || v.Width == 0 || v.Height == 0 {
+		return fmt.Errorf("%w：视角版本或尺寸", ErrInvalidInput)
+	}
+	for _, m := range [][16]float32{v.View, v.Projection} {
+		for _, n := range m {
+			if !finite(n) {
+				return fmt.Errorf("%w：视角矩阵", ErrInvalidInput)
+			}
+		}
+	}
+	for _, n := range v.Clear {
+		if !finite(n) || n < 0 || n > 1 {
+			return fmt.Errorf("%w：清屏颜色", ErrInvalidInput)
+		}
+	}
+	for _, n := range multiply(v.Projection, v.View) {
+		if !finite(n) {
+			return fmt.Errorf("%w：视投影乘积越界", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
+func (r *Renderer) SetView(v ViewState) error {
+	if err := r.ownerReady(); err != nil {
+		return err
+	}
+	if err := validateView(v); err != nil {
+		return err
+	}
+	if r.view.Revision > v.Revision || r.view.Revision == v.Revision && r.view != v {
+		return fmt.Errorf("%w：相机版本必须单调", ErrConflict)
+	}
+	if r.view == v {
+		return nil
+	}
+	if r.target == nil || v.Width != r.view.Width || v.Height != r.view.Height || v.Clear != r.view.Clear {
+		epoch := uint64(1)
+		if r.target != nil {
+			epoch = r.target.epoch + 1
+		}
+		next, err := r.buildView(v, epoch)
+		if err != nil {
+			r.setError("apply", FrameIdentity{Scene: r.sceneID}, 0, err, false)
+			return err
+		}
+		old := r.target
+		r.target = next
+		if old != nil {
+			r.pendingRetire = append(r.pendingRetire, old.refs...)
+		}
+	}
+	r.view = v
+	r.mu.Lock()
+	r.status.View = v
+	r.expireCapturesLocked()
+	r.mu.Unlock()
+	return nil
+}
+
+func (r *Renderer) Open(input InitialScene) (err error) {
+	if err = r.ownerReady(); err != nil {
+		return err
+	}
+	if r.scene != nil {
+		return fmt.Errorf("%w：Open只允许一次", ErrConflict)
+	}
+	if r.target == nil || input.DocID == "" || input.Revision == 0 {
+		return fmt.Errorf("%w：请先设置视角并提供文档身份", ErrInvalidInput)
+	}
+	s := &sceneData{docID: input.DocID, revision: input.Revision, textures: make(map[AssetKey]rendering.SceneResourceRef), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	var refs []rendering.SceneResourceRef
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, r.retire(refs))
+			r.setError("apply", FrameIdentity{DocID: input.DocID, Scene: r.sceneID, Revision: input.Revision}, 0, err, false)
+		}
+	}()
+	for _, t := range input.Textures {
+		if t.Key == (AssetKey{}) {
+			return fmt.Errorf("%w：纹理内容身份为空", ErrInvalidInput)
+		}
+		if _, ok := s.textures[t.Key]; ok {
+			return fmt.Errorf("%w：重复纹理身份", ErrInvalidInput)
+		}
+		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), t.Levels, rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, MipmapLinear: true, RepeatU: t.RepeatU, RepeatV: t.RepeatV})
+		if e != nil {
+			return e
+		}
+		s.textures[t.Key] = ref
+		refs = append(refs, ref)
+	}
+	s.terrain, err = newTerrain(input.Terrain, input.Ground, s.textures)
+	if err != nil {
+		return err
+	}
+	s.chunks = make([]terrainChunk, s.terrain.columns*s.terrain.rows)
+	for i := range s.chunks {
+		s.chunks[i] = s.terrain.buildChunk(i, nil)
+		if err = r.registerChunk(i, &s.chunks[i], &refs); err != nil {
+			return err
+		}
+	}
+	unsupported := append([]UnsupportedFeature(nil), input.Unsupported...)
+	for _, m := range input.Models {
+		if _, ok := s.models[m.Key]; ok {
+			return fmt.Errorf("%w：重复模型身份", ErrInvalidInput)
+		}
+		b, e := validateModel(m, s.textures)
+		if e != nil {
+			return e
+		}
+		ref, e := r.resources.CreateGeometry(fmt.Sprintf("v3/model/%x", m.Key), m.Vertices, m.Indices)
+		if e != nil {
+			return e
+		}
+		refs = append(refs, ref)
+		s.models[m.Key] = &modelGPU{geometry: ref, parts: append([]ModelPart(nil), m.Parts...), box: b}
+		unsupported = append(unsupported, m.Unsupported...)
+	}
+	for _, o := range input.Objects {
+		if _, ok := s.slots[o.ID.Slot]; ok {
+			return fmt.Errorf("%w：初始对象slot重复", ErrInvalidInput)
+		}
+		v, e := validateObject(o, s.models)
+		if e != nil {
+			return e
+		}
+		s.objects[o.ID] = v
+		s.slots[o.ID.Slot] = o.ID
+		s.indices[o.ID] = len(s.order)
+		s.order = append(s.order, o.ID)
+	}
+	r.scene = s
+	r.mu.Lock()
+	r.status.DocID = s.docID
+	r.status.AppliedRevision = s.revision
+	r.status.Unsupported = unsupported
+	r.status.LastError = nil
+	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: uint64(len(refs) - len(s.textures))}
+	r.mu.Unlock()
+	return nil
+}
+
+func (r *Renderer) Apply(delta ChangeSet) (err error) {
+	if err = r.ownerReady(); err != nil {
+		return err
+	}
+	s := r.scene
+	if s == nil {
+		return ErrNotOpen
+	}
+	id := FrameIdentity{DocID: s.docID, Scene: r.sceneID, Revision: delta.Revision}
+	defer func() {
+		if err != nil {
+			r.setError("apply", id, 0, err, false)
+		}
+	}()
+	if delta.DocID != s.docID || delta.BaseRevision != s.revision || delta.Revision != delta.BaseRevision+1 || delta.Revision == 0 {
+		return ErrConflict
+	}
+	patch, dirty, err := s.terrain.planHeight(delta.Height)
+	if err != nil {
+		return err
+	}
+	objects, err := planObjects(delta, s.objects, s.slots, s.models)
+	if err != nil {
+		return err
+	}
+	chunks := make([]terrainChunk, len(dirty))
+	var refs []rendering.SceneResourceRef
+	for i, index := range dirty {
+		chunks[i] = s.terrain.buildChunk(index, patch)
+		if err = r.registerChunk(index, &chunks[i], &refs); err != nil {
+			return errors.Join(err, r.retire(refs))
+		}
+	}
+	// 以上均为私有候选；从此处起只做不失败的CPU目录发布。
+	var old []rendering.SceneResourceRef
+	for i, index := range dirty {
+		for _, g := range s.chunks[index].groups {
+			old = append(old, g.geometry)
+		}
+		s.chunks[index] = chunks[i]
+	}
+	for index, p := range patch {
+		s.terrain.source.Points[index] = p
+	}
+	// 先删后加允许同slot换generation，且不会误删新对象的slot映射。
+	for id, v := range objects {
+		if v != nil {
+			continue
+		}
+		i := s.indices[id]
+		last := s.order[len(s.order)-1]
+		s.order[i] = last
+		s.indices[last] = i
+		s.order = s.order[:len(s.order)-1]
+		delete(s.indices, id)
+		delete(s.objects, id)
+		delete(s.slots, id.Slot)
+	}
+	for id, v := range objects {
+		if v == nil {
+			continue
+		}
+		if _, ok := s.objects[id]; !ok {
+			s.indices[id] = len(s.order)
+			s.order = append(s.order, id)
+		}
+		s.objects[id] = v
+		s.slots[id.Slot] = id
+	}
+	s.revision = delta.Revision
+	r.mu.Lock()
+	r.status.AppliedRevision = s.revision
+	r.status.LastError = nil
+	r.status.Stats.Objects = uint64(len(s.objects))
+	r.status.Stats.GeometryCreated += uint64(len(refs))
+	r.status.Stats.GeometryRetired += uint64(len(old))
+	r.status.Stats.ChangedChunks = uint64(len(dirty))
+	r.expireCapturesLocked()
+	r.mu.Unlock()
+	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。
+	r.pendingRetire = append(r.pendingRetire, old...)
+	return nil
+}
+
+func (r *Renderer) Status() Status {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.status
+	if s.LastPresented != nil {
+		v := *s.LastPresented
+		s.LastPresented = &v
+	}
+	if s.LastError != nil {
+		v := *s.LastError
+		s.LastError = &v
+	}
+	s.Unsupported = append([]UnsupportedFeature(nil), s.Unsupported...)
+	return s
+}
+
+func (r *Renderer) Close() error {
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return nil
+	}
+	r.closed = true
+	r.status.Closed = true
+	for _, c := range r.captures {
+		if c.result.State == CapturePending {
+			c.result.State = CaptureFailed
+			c.result.Error = &FrameError{Stage: "closed", Message: ErrClosed.Error()}
+		}
+	}
+	// 关闭后迟到的GPU回调只由FW归还资源，不再发布新的成功或覆盖关闭截图失败。
+	clear(r.progress)
+	r.mu.Unlock()
+	if r.device != nil {
+		r.device.WaitForSceneTeardown()
+	}
+	err := r.resources.Destroy()
+	r.scene = nil
+	r.target = nil
+	return err
+}
