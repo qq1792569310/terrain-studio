@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22。下列记录已落盘的源码合同，**尚无V3 HTTP/GUI运行通过或产品回执**。观察模块已保存855297d；不把V2历史协议或测试通过移记为V3事实。
+2026-10-22。下列记录源码合同与集中验收实际结果：**0a6746e的CPU/race通过，真实GPU在设备创建阶段失败；尚无产品GUI/保存闭环通过**。观察模块已保存855297d；不把V2历史协议或测试通过移记为V3事实。
 
 ## 拟观察面
 
@@ -43,13 +43,19 @@ Job/Receipt公开字段是UTC事件时刻，用于定位；当前没有公开单
 | 项目 | 当前状态 | 完成后需要的证据 |
 |---|---|---|
 | 初始约定/计划 | ebcb923已保存，随模块按事实维护 | 文档检查点与owner/接口版本 |
-| A常驻编辑/B精简renderer/观察 | 源码已保存89b53fc/03835b7、朝向修复9a416ce/观察855297d；Go未运行 | 相关合同和真实层结果 |
-| C静态资源/宿主/app/构建 | 源码完整收口中，Go/GUI未运行 | 模块检查点、准确选择器与后续结果 |
+| A常驻编辑/B精简renderer/观察 | 源码89b53fc/03835b7、朝向9a416ce/观察855297d；首轮相关CPU/race通过 | 不冒真实GPU/GUI通过 |
+| C静态资源/宿主/app/构建 | C集成c0158fc及构建入口已完整保存，集中冻结0a6746e；相关CPU/race通过 | 产品构建与GUI结果待实际执行 |
 | Kaiju/libs及导入资源 | 固定b1b31c8/14ec，底层910a68b及启动stock有来源清单 | 不把字节导入核验冒V3运行通过 |
-| CPU/race/实际GPU | 未运行 | 根集中相关选择器、命令、结果/skip/源绑定；不是完整FWsuite |
+| CPU | foundation-cpu-r0：41主/6子pass，1主GPU条件skip，7包pass，source保持 | 仅七个直接相关包，不是完整FWsuite |
+| race | foundation-race-r0：41主/6子pass，1主GPU条件skip，7包pass，source保持 | skip不冒GPU验证 |
+| 实际GPU | foundation-gpu-r0：1主fail、0 skip；设备创建cgo嵌套Go指针未pin，尚未进入绘制 | actualGPUExecuted=false，原日志保留，未证明renderer输出 |
 | 实际GUI加载与编辑新帧 | 未运行 | 原图身份、目标revision票据、关键代表PNG及窗口观察，冷加载阶段/失败原件 |
 | SaveAs/首开 | 未运行 | 保存前独立预期、授权成员/未知成员/前缀核对、副本SHA、新进程字段与可见核对 |
 | 响应/性能 | 无V3测量值和阈值 | 统一端点/范围/热冷条件与原始记录，不宣称KKWE等速或普通FPS改善 |
 | 版本/构建/交付 | 计划0.1.0，未有EXE | 实际CLI/PE、构建输入前后身份、EXE/许可/manifest及有限验收范围 |
 
 真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层记录。研究资料后续到达时只补对应事实与待裁决项，不据研究“完成”字样自动关闭产品或验收门。
+
+首轮集中来源为`0a6746e2c2d9e1b4472b8695af842388cae83f5b`，FW `b1b31c8a5691695a83c7207e03cb58f8a52c4b13`，libs `14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。逐域回执位于`tmp/verification/foundation-{cpu,race,gpu}-r0/summary.json`，三次均保持源码前后身份。
+
+F6后续已批准但尚未验证：B在V3独立FW新增设备创建pin helper/直接合同，并替换两处普通创建调用；固定完整queues/priority/features/名字表/已知单层PNext的调用期，不关闭cgo检查、不强求descriptor扩展。根保存FW后更新主仓gitlink和脚本硬pin，再集中直接相关检查及实际GPU重验。不会改V2或把当前失败覆盖为成功。

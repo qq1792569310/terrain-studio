@@ -1,6 +1,6 @@
 # V3首期施工计划（2026-10-22）
 
-状态：**F0已审定保存ebcb923，独立框架依赖已保存c13cb6c，A/B/C完整模块实施中，实际验证尚未执行**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版计划0.1.0，分支由根建立为`codex/v3-foundation`。
+状态：**源码及脚本已完整保存并冻结0a6746e；集中CPU/race均通过41主＋6子、另1个GPU条件跳过；真实GPU首轮在设备创建阶段失败，进入F6最小修复，尚未证明绘制/GUI/保存闭环**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
 
 ## 目标与范围
 
@@ -42,7 +42,7 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 5. 根用同候选EXE进行唯一Western代表编辑/新revision画面/单SaveAs独立审计/新进程首开；记录错误、范围和原图保护，不扩大旧全矩阵。
 6. 只有相应门实际完成后更新协议事实/验收文档、保存独立中文检查点和同SHA产物；不预填首期完成或长期1:1已实现。
 
-## 改动→验证映射（均待执行）
+## 改动→验证映射（CPU/race首轮已执行，其余按下述事实登记）
 
 | 改动或直接依赖 | 最小相关验证与实证 | 不证明什么 |
 |---|---|---|
@@ -55,4 +55,12 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 
 ## 当前事实与未完成项
 
-F0 ebcb923、独立Kaiju/libs c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、相机基准面窄修9a416ce与观察855297d均已保存开发检查点。B四shader已编译/spirv-val；没有Go测试、真实GPU或产品GUI通过结论。C静态资源/宿主/app和B构建工具正完整收口；当前反射坐标已统一CW基准正面。V2历史通过不转记V3通过。模块READY后根集中对应验证；不扩大旧整仓/FPS/多图范围。
+F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、朝向修复9a416ce、观察855297d、C集成c0158fc及构建入口均已保存，集中来源为0a6746e2c2d9e1b4472b8695af842388cae83f5b；FW b1b31c8a5691695a83c7207e03cb58f8a52c4b13、libs14ec不变。B四shader此前编译/spirv-val通过。根执行foundation-cpu-r0、foundation-race-r0，各41主/6子通过、1个GPU条件skip、7包通过，前后源码保持；这不是FW全集或GUI验证。
+
+foundation-gpu-r0为1主失败、0 skip，`actualGPUExecuted=false`：普通设备创建触发cgo嵌套Go指针未pin检查，尚未进入renderer绘制。原日志与[GPU回执](../tmp/verification/foundation-gpu-r0/summary.json)保留；[CPU](../tmp/verification/foundation-cpu-r0/summary.json)、[race](../tmp/verification/foundation-race-r0/summary.json)分域记录，不把条件skip冒实际GPU通过。产品构建、真实Western窗口/编辑新帧、SaveAs审计与重开仍待根对应验收。
+
+## F6设备创建最小修复（已批准，结果待验）
+
+B唯一写V3独立FW分支`codex/v3-device-create-pinning`：新增`src/rendering/vulkan/device_create_pinned.go`及其直接合同test，修改`src/rendering/gpu_logical_device_vulkan.go`两处普通设备创建。调用期间完整固定queues、priority、features、Go名字表及已知单层PNext，保持默认cgo检查；不靠关闭检查或强求可选descriptor扩展绕过，不改只读V2。
+
+完整源码/合同READY后，根独立保存FW提交，再协调主仓gitlink与B脚本硬pin；随后集中直接相关CPU/race及实际GPU重验，原失败原件保留。未完成前不写修复通过、不扩大整仓/FW全集或普通FPS测试。
