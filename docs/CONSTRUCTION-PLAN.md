@@ -1,6 +1,6 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-状态：**R1计划c69b437f/0.2.0已完整实施并进入集中验收；原批相关CPU/race及实际GPU已取得通过，冷导入修复后105b7f9候选已实际打开Western。当前C输入/错误生命周期与B交换链恢复修复批正在完整收口，尚未验证这些新修复；最终GUI连续输入、窗口恢复、SaveAs及新PID重开未完成。**用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前候选。
+状态：**R1计划c69b437f/0.2.0已完整实施并进入集中验收；原批相关CPU/race及实际GPU已取得通过。C c3eb892/B fc5964e窗口修复相关CPU/race各53主27子通过、2个GPU条件跳过；gui-r3已证多事件手势、真实Ctrl+Z/Y、最小化期间编辑后恢复新帧与对象旋转/Undo。最大化暴露同相机版本复用新尺寸的问题，当前最窄尺寸/相机版本修复已补源码与合同，尚未运行复验；SaveAs及新PID重开未完成。**用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前候选。
 
 ## 当前总路线与R1计划（已实施，集中验收发现修复待验）
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | G0 规则/规格/证据 | C：AGENTS、README、docs | 已审定保存c69b437f；各owner已获完整实施授权，维护不得预填运行通过 |
 | G1 编辑内核与历史 | A：internal/editdoc/** | 连续Raise/Lower/Plateau/Smooth及安全已载普通对象增删/移/旋/缩；完整7B点、typed dirty、Updated before/after、事件历史/保存。所有对象写入口含UndoRedo在作者提交前核C权威PlacementPolicy，pathing明确none且无未支持派生消费者；unknown失败关闭，不静默保旧WPM |
-| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；原批shader/实际GPU已验，新的空交换链暂态与恢复合同待集中复验 |
+| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；原批shader/实际GPU已验，空链/恢复已有相关合同与代表窗口证据；本次尺寸版本修复仍由C完成，不放宽B版本保护 |
 | G3 资源规则/桥接 | C：internal/sceneimport/**、必要gamedata及app适配 | 提供实际来源/SHA的BrushRules、安全对象manifest、原DNC/[FogOfWar]/SHD/边界输入；适配有限delta。显式KKWEEditorD3D8配置Quality2/cap512/UV0和固定12:00，不冒现场默认/实时昼夜；本批不扩全目录冷载或半接clock/FX |
 | G4 输入/宿主生命周期 | C：internal/nativehost/**、internal/app/** | 有序手势/即时stamp、参数与对象选择变换、当前mirror拾取；最小化/resize/恢复、真实drawable、pending/superseded和恢复提示。保持owner线程，不把旧图标新代 |
 | G5 观察接口 | A：internal/observe/**；C声明app窄桥 | 只接同一作者队列，支持本批有界事件/状态和准确呈现身份，不在HTTP绕开worker直接改Document |
@@ -20,7 +20,9 @@
 
 实施收口：C实际读取UI/MiscData、UI/WorldEditData和地图逐键覆盖，RulesID绑定来源/SHA；MaxSlope保原度数，A按原静态初始化因子0x3C8EFA36及阈值消费。环境固定12:00/Fog=None，W3I游戏雾声明和原字节保留，FogOfWar四行LUT与SHD另域。可信GUI事件只在同worker绑定实际前态，不暴露自动CAS给HTTP；外部仍显式CAS。冷统计报告支持地块/示例点、拒绝原因和可编辑profile，不以全部拒绝冒完成可用性；修复后的实际候选已报告201988/230400格、19/512 profile，不能冒全部域开放。
 
-当前集中修复：C以本机手势身份隔离按/移/放与取消，取消回调只排有界终止事件，菜单按已有事件顺序执行；增加每手势诊断，与worker实际接纳stamp数分开。正常Up不能被后来失焦/捕获通知污染，真正取消保已提交、可Undo。旧作业失败保留原件，当前错误按新作业顺序与真实呈现分域更新，同错同身份日志有界去重。B处理空交换链暂态，C在正drawable的owner帧、Tick前主动bootstrap并核实际有效图像，250ms至2s退避，不在最小化重建，不改FW；空链/暂停/调整窗口在服务消息后另等待16ms，避免无包早退时owner空转，普通可呈现帧不加等待。所有源码/合同完整后根一次集中相关CPU/race与真实窗口复验，不把诊断存在当连续输入已成功。已收集的API四工具/安全对象成功与GUI单stamp、历史错误黏住、恢复白屏分开，见[修复前汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)。最终SaveAs/独立写集审计/新PID重开随本次窗口修复后执行，原失败不覆盖。
+集中窗口修复来源：C以本机手势身份隔离按/移/放与取消，菜单遵守旧输入顺序；候选派发与worker接纳数分开。错误保留原Job、当前显示分域更新，同错同身份日志去重。B处理空交换链暂态，C在正drawable的owner帧、Tick前bootstrap并后验有效图像，250ms至2s退避；暂停/调整/空链服务消息后无锁等待16ms，普通可呈现帧不加等待。上述c3eb892/fc5964e已集中验证；[原gui-r2失败汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)仍保留，不能用后续成功抹除。
+
+当前尺寸修复：正drawable尺寸实际改变时，C在同一状态锁内发布新尺寸与递增Camera.Revision，保Eye/Target/FOV/Near/Far；重复同尺寸、零尺寸最小化和仅生命周期切换不耗相机版本。SetCamera共用该单调序列，uint64饱和时整次拒绝，不发布部分状态；B仍拒同版本不同View。源码及直接合同一次写齐，相关CPU/race、真实最大化/resize/还原与最终SaveAs/独立审计/新PID重开均由根随后集中执行。此次不修改未知Token0错误分类；gui-r3还原原尺寸后的成功帧与标题恢复不扩成未观察分支的结论。
 
 作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
 

@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施，全部运行验证尚未执行；失败及阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
+2026-10-22起，2026-10-23补尺寸修复状态。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施并集中验收，各修复来源与实际结果分列下文；最新尺寸/相机版本修复仍待运行。失败及0.1阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
 
 ## 已实现的观察面
 
@@ -71,6 +71,8 @@ R1源码增加三项brush动作、完整Points/typed Dirty/Updated、`GET /v1/te
 
 105b7f9实际候选已冷打开Western，环境身份/首帧和窗口响应可用，真正Ctrl+Z/Y已用新job与匹配帧、PNG恢复证明。gui-r2四种API各3 stamp及单Undo、暖D06Z增删/变换与恢复已证；首次Flags=2是验收输入不符profile=6而正确拒绝。随后旧错误仍占标题是产品错误生命周期问题。两次真实GUI drag都只有1 stamp且Cancelled=true，不能称GUI连续多事件通过；raw未启用RIDEV_NOLEGACY，但现有证据未锁定那两次取消的具体消息。另有r1不明来源手势，不能擅归因用户或程序。gui-r2最小化时作者接纳无receipt符合暂停，恢复白屏且显式recover失败未通过；结束前Undo回rev28净零仍无匹配新呈现，不冒恢复成功。该进程正常退出exit0/crash0。以[分域汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)及其原件为准。
 
-当前C/B完整修复只完成源码与直接合同，运行待根。C手势日志每笔一条，记录按/移/放、补采样、候选派发、首次取消消息/新capture HWND及队列峰；`GUI笔刷作者终态`另记录worker实际接纳stamp数，两者不能混作同一计数。失败Job原文保留，后续成功只更新当前显示；作者已提交而呈现失败必须真实匹配票据才降为历史，RecoverRequired仍按renderer当前状态显示。同错同身份抑制重复日志，状态改变仍记。B新增PresentationPending表示尚无可呈现交换链，不是成功票据；C只在正drawable/owner上引导重建并后验有效图像，最小化不重建、失败退避。真实多事件GUI/旧错误清理/min→edit→restore/resize及最终单SaveAs/独立审计/新PID重开均待根集中闭环。
+C c3eb892/B fc5964e窗口修复的[CPU](../tmp/verification/r1-window-repair-cpu-r0/summary.json)/[race](../tmp/verification/r1-window-repair-race-r0/summary.json)各53主27子通过，0失败、2个明确GPU条件跳过，源码保持。gui-r3真实drag按/移/放各1，worker接纳2 stamp且Cancelled=false，Ctrl+Z/Y及原D06Z旋转/Undo的PNG精确恢复；错误profile拒绝原Job保留，新成功及真实帧后当前标题清除旧错。最小化→作者rev7→恢复取得新token8662的completion＋present双门，LastError为空、无日志风暴。这些是根代表窗口证据，不等于所有窗口形状都已通过。
+
+同候选[最大化失败](../tmp/acceptance-0.2.0/gui-r3/maximize-failed.json)保留：尺寸改变而Camera.Revision仍2，B拒绝同版本不同View，后继捕获报告drawable与视口不一致。C本次源码修复在同锁内发布实际正尺寸与新相机版本，重复正尺寸/零尺寸暂停不增代；SetCamera并发或交错也只使用同一递增序列，饱和拒绝不回绕、不部分发布。B单调保护及未知Token0错误分类均未放宽。新直接合同、真实resize/还原与最终单SaveAs/独立审计/新PID重开尚待根集中执行，不能把此前恢复成功移记为本次尺寸修复已验。
 
 完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充；不扩无关测试或FPS。

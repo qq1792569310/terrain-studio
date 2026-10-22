@@ -41,11 +41,17 @@ func (c *Controller) HostState(state HostLifecycle, width, height int) error {
 	if width <= 0 || height <= 0 {
 		state = HostSuspended
 	}
-	if c.lifecycle != state || width != c.width || height != c.height {
+	sizeChanged := width > 0 && height > 0 && (width != c.width || height != c.height)
+	if sizeChanged && c.camera.Revision == ^uint64(0) {
+		return errors.New("相机版本已用尽，视口尺寸未更新")
+	}
+	if c.lifecycle != state || sizeChanged {
 		c.cameraPending = true
 	}
 	c.lifecycle = state
-	if width > 0 && height > 0 {
+	if sizeChanged {
+		// 尺寸改变会改变投影；身份与尺寸必须同锁发布，不能复用旧相机版本。
+		c.camera.Revision++
 		c.width, c.height = width, height
 	}
 	return nil

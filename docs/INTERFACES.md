@@ -165,10 +165,12 @@ Snapshot增加Brush、SelectedObject、HostLifecycle及Capabilities；能力统�
 
 作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。
 
-### 集中宿主修复源码合同（运行待验）
+### 集中宿主修复与尺寸投影合同
 
 本机PointerSample.InputID只在宿主/App之间识别手势，不是HTTP自动授权字段。Pressed先入队再调用可能同步重入的SetCapture；正常Up先排Released并撤active，再ReleaseCapture，后续空闲失焦/capture通知不能作为后来手势的Cancel。真实取消仍排带本机ID的终止，App拒迟到旧ID结束新手势；回调不再直接End越过已排按/移。菜单在旧输入终止之后由owner执行，本轮屏障不把后来点击套用旧工具；驻点补采样只Held，不制造Pressed。队列保63普通项＋1终止预留，每手势诊断有界；候选派发与worker实际接纳计数分开，取消不回滚已提交作者。
 
 Job保留原失败；当前作者错误绑定同代作业顺序，较旧完成或跨图结果不清/覆盖新失败。后续成功可将已拒绝请求降为历史；作者已提交但桥接/呈现失败时，Noop或Begin不算恢复，必须新的真实匹配receipt。UI本地、帧和交换链错误用三个固定槽，同错/身份重复只计抑制数；新错误、身份或恢复状态仍记录，日志不每owner帧重写同错。
 
-PresentationPending由B报告空链/零drawable的暂态，不耗新token、不假capture/completion/present。C在实际owner帧Tick前，仅HostActive、正drawable、logical有效且交换链invalid/Images0时调用既有RemakeSwapChain；nil返回还须后验IsValid且Images非空。失败250ms起至2s有界退避，不改FW；暂停/resize/空链在消息与队列服务后无锁等待16ms，普通可呈现帧不加等待，避免无包早退时空转。实际格式、尺寸/epoch和票据仍由B核验。此为源码合同，真实恢复结果不能预填。
+PresentationPending由B报告空链/零drawable的暂态，不耗新token、不假capture/completion/present。C在实际owner帧Tick前，仅HostActive、正drawable、logical有效且交换链invalid/Images0时调用既有RemakeSwapChain；nil返回还须后验IsValid且Images非空。失败250ms起至2s有界退避，不改FW；暂停/resize/空链在消息与队列服务后无锁等待16ms，普通可呈现帧不加等待，避免无包早退时空转。实际格式、尺寸/epoch和票据仍由B核验。c3eb892/fc5964e已有相关CPU/race与代表最小化恢复证据，具体范围见[协议事实](PROTOCOL-AND-EVIDENCE.md)。
+
+Camera.Revision同时标识姿态和投影。HostState收到正尺寸实际变化时，与width/height在同锁内递增发布相机版本，保持姿态；重复正尺寸、零尺寸最小化、仅生命周期切换不递增。SetCamera在同一锁内接续当前版本，不接受调用方自定代次；uint64饱和后需新会话，拒绝有变化的发布并保原状态，同尺寸暂停/恢复仍可接纳。B仍拒旧版本及同版本不同View，尺寸改变的target/ViewEpoch由B按原合同建立；只有新尺寸/相机身份的真实双门票据才是呈现事实。本次源码与[直接合同](../internal/app/viewport_lifecycle_test.go)已齐，运行待根集中复验，未扩未知Token0失败的降级规则。

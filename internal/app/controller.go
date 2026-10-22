@@ -690,6 +690,9 @@ func (c *Controller) SetCamera(camera Camera) error {
 	if c.closed {
 		return editdoc.ErrClosed
 	}
+	if c.camera.Revision == ^uint64(0) {
+		return errors.New("相机版本已用尽")
+	}
 	camera.Revision = c.camera.Revision + 1
 	c.camera = camera
 	c.cameraPending = true
