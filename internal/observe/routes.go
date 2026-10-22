@@ -23,7 +23,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "open", "edit", "undo", "redo", "save", "recover", "camera", "capture", "png"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "undo", "redo", "save", "recover", "camera", "capture", "png"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -46,6 +46,10 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	case "/v1/placements":
 		if s.method(w, r, http.MethodGet) {
 			s.placements(w, r)
+		}
+	case "/v1/terrain":
+		if s.method(w, r, http.MethodGet) {
+			s.terrain(w, r)
 		}
 	case "/v1/commands":
 		if !s.method(w, r, http.MethodPost) || !s.query(w, r) {
@@ -265,7 +269,7 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("路径过长")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end":
 	default:
 		return fmt.Errorf("首期不支持该命令")
 	}
@@ -288,10 +292,10 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("该命令不接受GameDir")
 	}
 	edit := cmd.Edit
-	if cmd.Action != "edit" && (len(edit.Add)+len(edit.Remove)+len(edit.Height) != 0) {
+	if cmd.Action != "edit" && (len(edit.Add)+len(edit.Remove)+len(edit.Height)+len(edit.Update) != 0) {
 		return fmt.Errorf("只有edit接受作者变更")
 	}
-	if len(edit.Add) > limits.Add || len(edit.Remove) > limits.Remove || len(edit.Height) > limits.HeightEdits {
+	if len(edit.Add) > limits.Add || len(edit.Remove) > limits.Remove || len(edit.Update) > limits.Update || len(edit.Height) > limits.HeightEdits {
 		return fmt.Errorf("局部编辑条数超过观察上限")
 	}
 	points := int64(0)
@@ -304,6 +308,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		if points > int64(limits.HeightPoints) {
 			return fmt.Errorf("高度点数超过观察上限")
 		}
+	}
+	if err := validateBrushCommand(cmd); err != nil {
+		return err
 	}
 	return nil
 }
@@ -332,8 +339,12 @@ func boundedJob(job app.Job) app.Job {
 			value.Removed = value.Removed[:256]
 			job.DeltaTruncated = true
 		}
-		if len(value.Heights) > 256 {
-			value.Heights = value.Heights[:256]
+		if len(value.Points) > 256 {
+			value.Points = value.Points[:256]
+			job.DeltaTruncated = true
+		}
+		if len(value.Updated) > 256 {
+			value.Updated = value.Updated[:256]
 			job.DeltaTruncated = true
 		}
 		if len(value.DirtyChunks) > 256 {
@@ -341,6 +352,13 @@ func boundedJob(job app.Job) app.Job {
 			job.DeltaTruncated = true
 		}
 		job.Delta = &value
+	}
+	if job.Brush != nil {
+		brush := *job.Brush
+		bounded := boundedJob(app.Job{Delta: &brush.Change})
+		brush.Change = *bounded.Delta
+		job.Brush = &brush
+		job.DeltaTruncated = job.DeltaTruncated || bounded.DeltaTruncated
 	}
 	return job
 }
@@ -350,7 +368,7 @@ func (s *Server) controllerError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, editdoc.ErrBusy), errors.Is(err, render.ErrCaptureLimit):
 		status = http.StatusTooManyRequests
-	case errors.Is(err, editdoc.ErrRevisionConflict), errors.Is(err, editdoc.ErrCommandConflict), errors.Is(err, render.ErrConflict):
+	case errors.Is(err, editdoc.ErrRevisionConflict), errors.Is(err, editdoc.ErrCommandConflict), errors.Is(err, editdoc.ErrStrokeActive), errors.Is(err, editdoc.ErrStrokeSequence), errors.Is(err, render.ErrConflict):
 		status = http.StatusConflict
 	case errors.Is(err, editdoc.ErrClosed), errors.Is(err, render.ErrClosed):
 		status = http.StatusServiceUnavailable

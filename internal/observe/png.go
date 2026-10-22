@@ -27,7 +27,8 @@ func encodePNG(result render.CaptureResult) ([]byte, error) {
 
 func pngReceipt(entry *captureEntry, result render.CaptureResult, data []byte) PNGReceipt {
 	return PNGReceipt{CaptureID: entry.request.ID, DocID: entry.request.DocID, Revision: entry.request.Revision, Camera: entry.request.CameraRevision,
-		SHA256: fmt.Sprintf("%x", sha256.Sum256(data)), Bytes: len(data), Width: result.Width, Height: result.Height}
+		Environment: entry.request.EnvironmentRevision,
+		SHA256:      fmt.Sprintf("%x", sha256.Sum256(data)), Bytes: len(data), Width: result.Width, Height: result.Height}
 }
 
 func (s *Server) pngSlot(w http.ResponseWriter) bool {
@@ -71,6 +72,7 @@ func (s *Server) pngHTTP(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("X-V3-PNG-SHA256", receipt.SHA256)
 	w.Header().Set("X-V3-Revision", strconv.FormatUint(receipt.Revision, 10))
 	w.Header().Set("X-V3-Camera-Revision", strconv.FormatUint(receipt.Camera, 10))
+	w.Header().Set("X-V3-Environment-Revision", strconv.FormatUint(receipt.Environment, 10))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }

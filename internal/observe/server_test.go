@@ -32,7 +32,7 @@ type fakeController struct {
 }
 
 func newFakeController() *fakeController {
-	return &fakeController{state: app.Snapshot{Version: app.Version, Document: editdoc.State{DocID: "doc-1", Revision: 2}, Camera: app.Camera{Revision: 3}}, results: make(map[string]render.CaptureResult), requests: make(map[string]render.CaptureRequest), releases: make(map[string]int)}
+	return &fakeController{state: app.Snapshot{Version: app.Version, Document: editdoc.State{DocID: "doc-1", Revision: 2}, Camera: app.Camera{Revision: 3}, Render: render.Status{EnvironmentRevision: 5}}, results: make(map[string]render.CaptureResult), requests: make(map[string]render.CaptureRequest), releases: make(map[string]int)}
 }
 
 func (f *fakeController) State() app.Snapshot { f.mu.Lock(); defer f.mu.Unlock(); return f.state }
@@ -54,6 +54,15 @@ func (f *fakeController) Placements([4]float32) []editdoc.Placement {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]editdoc.Placement(nil), f.placements...)
+}
+func (f *fakeController) ReadTerrain(id string, revision uint64, rect [4]int) (editdoc.TerrainView, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if id != f.state.Document.DocID || revision != f.state.Document.Revision {
+		return editdoc.TerrainView{}, editdoc.ErrRevisionConflict
+	}
+	v := editdoc.TerrainView{DocID: id, Revision: revision, Width: 128, Height: 128, Rect: rect, Points: make([][7]byte, (rect[2]-rect[0]+1)*(rect[3]-rect[1]+1))}
+	return v, nil
 }
 func (f *fakeController) SetCamera(camera app.Camera) error {
 	f.mu.Lock()
@@ -156,12 +165,12 @@ func completed(request render.CaptureRequest) render.CaptureResult {
 	now := time.Now().UTC()
 	return render.CaptureResult{ID: request.ID, State: render.CaptureCompleted, Width: 2, Height: 2,
 		RGBA:    []byte{255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255},
-		Receipt: &render.Receipt{Identity: render.FrameIdentity{DocID: request.DocID, Revision: request.Revision, CameraRevision: request.CameraRevision, Scene: 1, Token: 2, View: 1, ViewEpoch: 1}, Submission: 3, DeviceEpoch: 1, Width: 2, Height: 2, CompletedUTC: now, PresentedUTC: now}}
+		Receipt: &render.Receipt{Identity: render.FrameIdentity{DocID: request.DocID, Revision: request.Revision, CameraRevision: request.CameraRevision, EnvironmentRevision: request.EnvironmentRevision, Scene: 1, Token: 2, View: 1, ViewEpoch: 1}, Submission: 3, DeviceEpoch: 1, Width: 2, Height: 2, CompletedUTC: now, PresentedUTC: now}}
 }
 
 func acceptCapture(t testing.TB, s *Server, f *fakeController, id string) {
 	t.Helper()
-	req := render.CaptureRequest{ID: id, DocID: "doc-1", Revision: 2, CameraRevision: 3}
+	req := render.CaptureRequest{ID: id, DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: 5}
 	if w := call(s, "POST", "/v1/captures", req); w.Code != http.StatusAccepted {
 		t.Fatalf("接纳截图失败：%d", w.Code)
 	}
@@ -333,7 +342,7 @@ func TestObserveCaptureIdentityAndRelease(t *testing.T) {
 	if right != 1 || wrong != 1 || s.pixelBytes != 0 {
 		t.Fatal("终态没有恰好释放上游一次")
 	}
-	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "right", DocID: "doc-1", Revision: 2, CameraRevision: 3}); w.Code != 409 {
+	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "right", DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: 5}); w.Code != 409 {
 		t.Fatal("截图标识被重复使用")
 	}
 }
@@ -348,7 +357,7 @@ func TestObserveCloseOwnFileAndPendingCaptures(t *testing.T) {
 	if s.ConnectionPath() == other.ConnectionPath() {
 		t.Fatal("两个观察会话共用连接文件")
 	}
-	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "pending", DocID: "doc-1", Revision: 2, CameraRevision: 3}); w.Code != 202 {
+	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "pending", DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: 5}); w.Code != 202 {
 		t.Fatal("待完成截图未接纳")
 	}
 	if err := s.Close(); err != nil {
@@ -429,11 +438,11 @@ func TestObserveConcurrencyAndCaptureBudget(t *testing.T) {
 	s.pixelBytes = 0
 	s.captureMu.Unlock()
 	for index := 0; index < limits.CaptureRequests-2; index++ {
-		if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: fmt.Sprintf("pending-%d", index), DocID: "doc-1", Revision: 2, CameraRevision: 3}); w.Code != 202 {
+		if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: fmt.Sprintf("pending-%d", index), DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: 5}); w.Code != 202 {
 			t.Fatal("预算内待完成截图未接纳")
 		}
 	}
-	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "overflow", DocID: "doc-1", Revision: 2, CameraRevision: 3}); w.Code != 429 {
+	if w := call(s, "POST", "/v1/captures", render.CaptureRequest{ID: "overflow", DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: 5}); w.Code != 429 {
 		t.Fatal("截图条目上限未拒绝")
 	}
 }

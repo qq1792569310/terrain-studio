@@ -49,13 +49,14 @@ func (r archiveReader) read(name string) ([]byte, error) {
 func (r archiveReader) close() error { return r.archive.Close() }
 
 type placementSlot struct {
-	entry      doo.Entry
-	placement  Placement
-	stableID   uint64
-	order      uint64
-	alive      bool
-	original   bool
-	historyRef uint32
+	entry         doo.Entry
+	placement     Placement
+	stableID      uint64
+	order         uint64
+	alive         bool
+	original      bool
+	originalValue Placement
+	historyRef    uint32
 }
 
 type bucketKey struct{ x, y int64 }
@@ -83,7 +84,7 @@ type Document struct {
 	dooVersion   int32
 	dooSub       int32
 	dooSpecial   []byte
-	savedHeights []uint16
+	savedPoints  [][7]byte
 	heightDiff   int
 	originalDiff int
 
@@ -95,9 +96,11 @@ type Document struct {
 	nextOrder       uint64
 	aliveCount      int
 	savedAlive      map[Handle]struct{}
+	savedValues     map[Handle]Placement
 	placementDiff   int
 	originalRemoved int
 	newAlive        int
+	originalUpdated int
 	history         []historyEntry
 	cursor          int
 	historyUsed     int64
@@ -105,6 +108,10 @@ type Document struct {
 	memos           map[string]commandMemo
 	memoOrder       []string
 	memoHead        int
+	brushRules      *BrushRules
+	terrainPolicy   TerrainPolicy
+	placementPolicy PlacementPolicy
+	stroke          *brushSession
 
 	readMu sync.Mutex
 	reader originalReader
@@ -131,6 +138,13 @@ func normalizeOptions(opts OpenOptions) (OpenOptions, error) {
 	}
 	if opts.Logf == nil {
 		opts.Logf = func(string, ...any) {}
+	}
+	if opts.BrushRules != nil {
+		copyRules := *opts.BrushRules
+		if err := validateBrushRules(copyRules); err != nil {
+			return opts, err
+		}
+		opts.BrushRules = &copyRules
 	}
 	return opts, nil
 }
@@ -223,18 +237,19 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		terrain: terrain, pointOffset: offset, rawTerrain: bytes.Clone(rawTerrain),
 		rawDoodads: bytes.Clone(rawDoodads), dooPresent: dooPresent,
 		dooVersion: f.Version, dooSub: f.SubVersion, dooSpecial: bytes.Clone(f.Special),
-		buckets: make(map[bucketKey]map[Handle]struct{}), savedAlive: make(map[Handle]struct{}),
+		buckets: make(map[bucketKey]map[Handle]struct{}), savedAlive: make(map[Handle]struct{}), savedValues: make(map[Handle]Placement),
 		historyLimit: opts.HistoryBytes, memos: make(map[string]commandMemo),
 		logf: opts.Logf, saver: saveArchive,
+		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
 	}
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))
 		d.pointPages = append(d.pointPages, terrain.Points[start:end:end])
 		start = end
 	}
-	d.savedHeights = make([]uint16, len(terrain.Points)/w3e.TPBytes)
-	for index := range d.savedHeights {
-		d.savedHeights[index] = w3e.GroundHeight(terrain.Points[index*w3e.TPBytes:])
+	d.savedPoints = make([][7]byte, len(terrain.Points)/w3e.TPBytes)
+	for index := range d.savedPoints {
+		copy(d.savedPoints[index][:], terrain.Points[index*w3e.TPBytes:])
 	}
 	// 常驻点页是唯一可写正文，元数据不保留另一条可写入口。
 	d.terrain.Points = nil
@@ -247,8 +262,9 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		p := placementValue(h, entry)
 		d.nextStableID++
 		d.nextOrder++
-		d.slots = append(d.slots, placementSlot{entry: entry, placement: p, stableID: d.nextStableID, order: d.nextOrder, alive: true, original: true})
+		d.slots = append(d.slots, placementSlot{entry: entry, placement: p, originalValue: p, stableID: d.nextStableID, order: d.nextOrder, alive: true, original: true})
 		d.savedAlive[h] = struct{}{}
+		d.savedValues[h] = p
 		d.addBucket(p)
 		if int64(entry.UniqueID) >= d.nextCreation {
 			d.nextCreation = int64(entry.UniqueID) + 1
@@ -261,10 +277,16 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 }
 
 func (d *Document) publishState() {
-	d.view.Store(&State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
+	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
 		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0,
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
-		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed})
+		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
+	if d.stroke != nil {
+		state.ActiveStrokeID, state.StrokeSequence = d.stroke.begin.StrokeID, d.stroke.sequence
+		state.HistoryBytes += d.stroke.cost
+		state.CanUndo, state.CanRedo = false, false
+	}
+	d.view.Store(state)
 }
 
 func (d *Document) State() State { return *d.view.Load() }
@@ -309,7 +331,9 @@ func (d *Document) Close() error {
 	d.readMu.Unlock()
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
-	d.savedHeights, d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil, nil
+	d.stroke, d.brushRules = nil, nil
+	d.savedPoints, d.savedValues = nil, nil
+	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
 	d.publishState()
 	d.mu.Unlock()

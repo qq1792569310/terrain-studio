@@ -289,7 +289,7 @@ func TestResidentArchiveSaveAndReopen(t *testing.T) {
 	if err := os.WriteFile(source, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	d, err := Open(source, OpenOptions{WorkDir: filepath.Join(dir, "work"), DocumentID: "archive"})
+	d, err := Open(source, testOptions(OpenOptions{WorkDir: filepath.Join(dir, "work"), DocumentID: "archive"}))
 	if err != nil {
 		t.Fatal(err)
 	}

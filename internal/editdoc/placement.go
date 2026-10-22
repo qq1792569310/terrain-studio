@@ -133,6 +133,7 @@ func (d *Document) QueryPlacements(bounds [4]float32) []Placement {
 
 type placementPlan struct {
 	added, removed []Placement
+	updated        []PlacementChange
 	entries        []doo.Entry
 	reused         int
 }
@@ -168,6 +169,24 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 			return plan, fmt.Errorf("%w：对象句柄无效或已移除", ErrInvalidEdit)
 		}
 		plan.removed = append(plan.removed, slot.placement)
+	}
+	for _, update := range edit.Update {
+		if _, duplicate := seen[update.Handle]; duplicate {
+			return plan, fmt.Errorf("%w：变换对象重复或同时移除", ErrInvalidEdit)
+		}
+		seen[update.Handle] = struct{}{}
+		slot, ok := d.slot(update.Handle)
+		if !ok || !slot.alive {
+			return plan, fmt.Errorf("%w：变换对象句柄无效", ErrInvalidEdit)
+		}
+		next := slot.placement
+		next.Position, next.Angle, next.Scale = update.Position, update.Angle, update.Scale
+		if !validSpec(PlacementSpec{TypeID: next.TypeID, Variation: next.Variation, Position: next.Position, Angle: next.Angle, Scale: next.Scale, Flags: next.Flags, Life: next.Life}) {
+			return plan, fmt.Errorf("%w：对象变换参数无效", ErrInvalidEdit)
+		}
+		if !samePlacement(slot.placement, next) {
+			plan.updated = append(plan.updated, PlacementChange{slot.placement, next})
+		}
 	}
 	count := uint64(len(edit.Add))
 	if count > uint64(math.MaxInt32)+1 || count > math.MaxUint64-d.nextStableID || count > math.MaxUint64-d.nextOrder || (count != 0 && d.nextCreation > math.MaxInt32-int64(count)+1) {
@@ -235,12 +254,9 @@ func (d *Document) setAlive(handle Handle, alive bool) {
 	if slot.alive == alive {
 		return
 	}
-	_, saved := d.savedAlive[handle]
-	if slot.alive != saved {
-		d.placementDiff--
-	}
-	if alive != saved {
-		d.placementDiff++
+	beforeDiff := d.savedPlacementDiff(slot)
+	if slot.original && slot.alive && !samePlacement(slot.placement, slot.originalValue) {
+		d.originalUpdated--
 	}
 	if alive {
 		d.aliveCount++
@@ -260,4 +276,45 @@ func (d *Document) setAlive(handle Handle, alive bool) {
 		}
 	}
 	slot.alive = alive
+	if slot.original && slot.alive && !samePlacement(slot.placement, slot.originalValue) {
+		d.originalUpdated++
+	}
+	d.placementDiff += d.savedPlacementDiff(slot) - beforeDiff
+}
+
+func samePlacement(a, b Placement) bool {
+	if a.Handle != b.Handle || a.TypeID != b.TypeID || a.Variation != b.Variation || a.Flags != b.Flags || a.Life != b.Life || math.Float32bits(a.Angle) != math.Float32bits(b.Angle) {
+		return false
+	}
+	for i := range a.Position {
+		if math.Float32bits(a.Position[i]) != math.Float32bits(b.Position[i]) || math.Float32bits(a.Scale[i]) != math.Float32bits(b.Scale[i]) {
+			return false
+		}
+	}
+	return true
+}
+func (d *Document) savedPlacementDiff(slot *placementSlot) int {
+	saved, exists := d.savedValues[slot.placement.Handle]
+	if slot.alive != exists || (slot.alive && !samePlacement(slot.placement, saved)) {
+		return 1
+	}
+	return 0
+}
+func (d *Document) setPlacement(next Placement) {
+	slot, _ := d.slot(next.Handle)
+	before := d.savedPlacementDiff(slot)
+	if slot.original && slot.alive && !samePlacement(slot.placement, slot.originalValue) {
+		d.originalUpdated--
+	}
+	d.removeBucket(slot.placement)
+	// 只改明确变换字段，原创建号、掉落、flags/life与未知尾部继续由原Entry持有。
+	slot.entry.X, slot.entry.Y, slot.entry.Z = next.Position[0], next.Position[1], next.Position[2]
+	slot.entry.Angle = next.Angle
+	slot.entry.ScaleX, slot.entry.ScaleY, slot.entry.ScaleZ = next.Scale[0], next.Scale[1], next.Scale[2]
+	slot.placement = next
+	d.addBucket(next)
+	if slot.original && slot.alive && !samePlacement(next, slot.originalValue) {
+		d.originalUpdated++
+	}
+	d.placementDiff += d.savedPlacementDiff(slot) - before
 }

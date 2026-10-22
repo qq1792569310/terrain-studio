@@ -9,14 +9,18 @@ import (
 
 type historyEntry struct {
 	added, removed []Handle
-	heights        []HeightChange
+	points         []TerrainPointChange
+	updated        []PlacementChange
 	cost           int64
 }
 
 type commandMemo struct {
-	fingerprint [32]byte
-	base, next  uint64
-	noop        bool
+	fingerprint      [32]byte
+	base, next       uint64
+	noop             bool
+	stroke           string
+	nextSequence     uint64
+	ended, cancelled bool
 }
 
 func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
@@ -47,6 +51,18 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		put(uint64(handle.Slot))
 		put(uint64(handle.Generation))
 	}
+	put(uint64(len(edit.Update)))
+	for _, p := range edit.Update {
+		put(uint64(p.Handle.Slot))
+		put(uint64(p.Handle.Generation))
+		for _, v := range p.Position {
+			put(uint64(math.Float32bits(v)))
+		}
+		put(uint64(math.Float32bits(p.Angle)))
+		for _, v := range p.Scale {
+			put(uint64(math.Float32bits(v)))
+		}
+	}
 	put(uint64(len(edit.Height)))
 	for _, p := range edit.Height {
 		for _, value := range p.Rect {
@@ -60,11 +76,14 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 }
 
 func (d *Document) begin(meta Meta, kind byte, edit Edit) (ChangeSet, [32]byte, bool, error) {
+	return d.beginFingerprint(meta, requestFingerprint(meta, kind, edit))
+}
+
+func (d *Document) beginFingerprint(meta Meta, fingerprint [32]byte) (ChangeSet, [32]byte, bool, error) {
 	var empty [32]byte
 	if meta.CommandID == "" || len(meta.CommandID) > 128 {
 		return ChangeSet{}, empty, false, fmt.Errorf("%w：命令标识需为1..128字节", ErrInvalidEdit)
 	}
-	fingerprint := requestFingerprint(meta, kind, edit)
 	if old, exists := d.memos[meta.CommandID]; exists {
 		if old.fingerprint != fingerprint {
 			return ChangeSet{}, empty, false, ErrCommandConflict
@@ -85,7 +104,7 @@ func (d *Document) remember(result ChangeSet, fingerprint [32]byte) {
 	} else {
 		d.memoOrder = append(d.memoOrder, result.CommandID)
 	}
-	d.memos[result.CommandID] = commandMemo{fingerprint, result.BaseRevision, result.Revision, result.Noop}
+	d.memos[result.CommandID] = commandMemo{fingerprint: fingerprint, base: result.BaseRevision, next: result.Revision, noop: result.Noop}
 }
 
 func (d *Document) lockWrite() error {
@@ -117,15 +136,22 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err != nil || replayed {
 		return result, err
 	}
+	if d.stroke != nil {
+		return ChangeSet{}, ErrStrokeActive
+	}
 	placements, err := d.planPlacements(edit)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	heights, err := d.planHeights(edit.Height)
+	points, err := d.planHeights(edit.Height)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	if len(placements.added)+len(placements.removed)+len(heights) == 0 {
+	dirty := d.dirtyChunks(points)
+	if err := d.checkPolicies(points, dirty, placements.added, placements.removed, placements.updated); err != nil {
+		return ChangeSet{}, err
+	}
+	if len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) == 0 {
 		result.Noop = true
 		d.remember(result, fingerprint)
 		return result, nil
@@ -133,7 +159,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
-	entry := historyEntry{heights: heights, cost: 128 + int64(len(heights))*24 + int64(len(placements.added)+len(placements.removed))*160}
+	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), cost: 128 + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256}
 	retained := d.historyUsed
 	for _, old := range d.history[d.cursor:] {
 		retained -= old.cost
@@ -157,8 +183,11 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	for _, p := range placements.added {
 		d.setAlive(p.Handle, true)
 	}
-	for _, change := range heights {
-		d.setHeight(change)
+	for _, change := range points {
+		d.setPoint(change)
+	}
+	for _, change := range placements.updated {
+		d.setPlacement(change.After)
 	}
 	d.history = append(d.history, entry)
 	d.cursor++
@@ -167,8 +196,9 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	result.Revision = d.revision
 	result.Added = placements.added
 	result.Removed = placements.removed
-	result.Heights = append([]HeightChange(nil), heights...)
-	result.DirtyChunks = d.dirtyChunks(heights)
+	result.Points = append([]TerrainPointChange(nil), points...)
+	result.Updated = placements.updated
+	result.DirtyChunks = dirty
 	d.remember(result, fingerprint)
 	d.publishState()
 	return result, nil
@@ -180,6 +210,10 @@ func (d *Document) retainHistory(entry historyEntry) {
 			slot, _ := d.slot(handle)
 			slot.historyRef++
 		}
+	}
+	for _, change := range entry.updated {
+		slot, _ := d.slot(change.Before.Handle)
+		slot.historyRef++
 	}
 }
 
@@ -193,6 +227,13 @@ func (d *Document) dropRedo() {
 				if slot.historyRef == 0 && !slot.alive && handle.Generation < math.MaxUint32 {
 					d.free = append(d.free, handle.Slot)
 				}
+			}
+		}
+		for _, change := range entry.updated {
+			slot, _ := d.slot(change.Before.Handle)
+			slot.historyRef--
+			if slot.historyRef == 0 && !slot.alive && change.Before.Handle.Generation < math.MaxUint32 {
+				d.free = append(d.free, change.Before.Handle.Slot)
 			}
 		}
 	}
@@ -215,6 +256,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	result, fingerprint, replayed, err := d.begin(meta, kind, Edit{})
 	if err != nil || replayed {
 		return result, err
+	}
+	if d.stroke != nil {
+		return ChangeSet{}, ErrStrokeActive
 	}
 	if (!redo && d.cursor == 0) || (redo && d.cursor == len(d.history)) {
 		result.Noop = true
@@ -247,14 +291,28 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		}
 		result.Removed = append(result.Removed, slot.placement)
 	}
-	for _, change := range entry.heights {
+	for _, change := range entry.updated {
 		if !redo {
 			change.Before, change.After = change.After, change.Before
 		}
-		if w := d.point(change.Y*int(d.terrain.Width) + change.X); uint16(w[0])|uint16(w[1]&0x3f)<<8 != change.Before {
+		slot, ok := d.slot(change.Before.Handle)
+		if !ok || !slot.alive || !samePlacement(slot.placement, change.Before) {
+			return ChangeSet{}, fmt.Errorf("%w：历史对象变换状态不匹配", ErrInvalidEdit)
+		}
+		result.Updated = append(result.Updated, change)
+	}
+	for _, change := range entry.points {
+		if !redo {
+			change.Before, change.After = change.After, change.Before
+		}
+		if d.pointValue(change.Y*int(d.terrain.Width)+change.X) != change.Before {
 			return ChangeSet{}, fmt.Errorf("%w：历史高度状态不匹配", ErrInvalidEdit)
 		}
-		result.Heights = append(result.Heights, change)
+		result.Points = append(result.Points, change)
+	}
+	result.DirtyChunks = d.dirtyChunks(result.Points)
+	if err := d.checkPolicies(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated); err != nil {
+		return ChangeSet{}, err
 	}
 	for _, p := range result.Removed {
 		d.setAlive(p.Handle, false)
@@ -262,8 +320,11 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	for _, p := range result.Added {
 		d.setAlive(p.Handle, true)
 	}
-	for _, change := range result.Heights {
-		d.setHeight(change)
+	for _, change := range result.Points {
+		d.setPoint(change)
+	}
+	for _, change := range result.Updated {
+		d.setPlacement(change.After)
 	}
 	if redo {
 		d.cursor++
@@ -272,7 +333,6 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	d.revision++
 	result.Revision = d.revision
-	result.DirtyChunks = d.dirtyChunks(result.Heights)
 	d.remember(result, fingerprint)
 	d.publishState()
 	return result, nil

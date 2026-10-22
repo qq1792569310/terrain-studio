@@ -1,0 +1,207 @@
+package editdoc
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"math"
+	"sort"
+)
+
+type brushSession struct {
+	begin               BrushBegin
+	sequence            uint64
+	anchor              float64
+	hasAnchor, branched bool
+	points              map[int]TerrainPointChange
+	cost                int64
+}
+
+func brushFingerprint(meta Meta, kind byte, value any) ([32]byte, error) {
+	data, err := json.Marshal(struct {
+		Revision uint64
+		Kind     byte
+		Value    any
+	}{meta.ExpectedRevision, kind, value})
+	if err != nil {
+		return [32]byte{}, fmt.Errorf("%w：笔刷请求不可编码", ErrInvalidEdit)
+	}
+	return sha256.Sum256(data), nil
+}
+func (d *Document) beginBrushCommand(meta Meta, kind byte, request any) (BrushReceipt, [32]byte, bool, error) {
+	f, err := brushFingerprint(meta, kind, request)
+	if err != nil {
+		return BrushReceipt{}, f, false, err
+	}
+	change, f, replay, err := d.beginFingerprint(meta, f)
+	receipt := BrushReceipt{Change: change}
+	if replay {
+		m := d.memos[meta.CommandID]
+		receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled = m.stroke, m.nextSequence, m.ended, m.cancelled
+	}
+	return receipt, f, replay, err
+}
+func (d *Document) rememberBrush(receipt BrushReceipt, f [32]byte) {
+	d.remember(receipt.Change, f)
+	m := d.memos[receipt.Change.CommandID]
+	m.stroke, m.nextSequence, m.ended, m.cancelled = receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled
+	d.memos[receipt.Change.CommandID] = m
+}
+
+// BeginBrush只固定设置与身份，不采点、不清Redo、不预先消耗作者版本。
+func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, error) {
+	if err := d.lockWrite(); err != nil {
+		return BrushReceipt{}, err
+	}
+	defer d.unlockWrite()
+	receipt, f, replay, err := d.beginBrushCommand(meta, 'b', request)
+	if err != nil || replay {
+		return receipt, err
+	}
+	if d.stroke != nil {
+		return BrushReceipt{}, ErrStrokeActive
+	}
+	// 与命令memo相同的有界窗口内不复用手势身份；调用方仍须为新手势生成新ID。
+	for _, memo := range d.memos {
+		if memo.stroke != "" && memo.stroke == request.StrokeID {
+			return BrushReceipt{}, ErrStrokeSequence
+		}
+	}
+	if request.StrokeID == "" || len(request.StrokeID) > 128 || request.Size < 1 || request.Size > 8 || (request.Shape != BrushCircle && request.Shape != BrushSquare) {
+		return BrushReceipt{}, ErrInvalidEdit
+	}
+	switch request.Tool {
+	case BrushRaise, BrushLower, BrushPlateau, BrushSmooth:
+	default:
+		return BrushReceipt{}, ErrUnsupported
+	}
+	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
+		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
+	}
+	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
+		return BrushReceipt{}, err
+	}
+	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
+	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
+	d.rememberBrush(receipt, f)
+	d.publishState()
+	return receipt, nil
+}
+
+// StampBrush先完成实际松弛、政策与活动历史预算规划，之后才一次提交局部页。
+func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, error) {
+	if err := d.lockWrite(); err != nil {
+		return BrushReceipt{}, err
+	}
+	defer d.unlockWrite()
+	receipt, f, replay, err := d.beginBrushCommand(meta, 's', request)
+	if err != nil || replay {
+		return receipt, err
+	}
+	s := d.stroke
+	if s == nil || request.StrokeID != s.begin.StrokeID || request.Sequence == 0 || request.Sequence == math.MaxUint64 || request.Sequence != s.sequence+1 {
+		return BrushReceipt{}, ErrStrokeSequence
+	}
+	points, anchor, err := d.planBrush(s, request)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	dirty := d.dirtyChunks(points)
+	if err := d.checkPolicies(points, dirty, nil, nil, nil); err != nil {
+		return BrushReceipt{}, err
+	}
+	count := len(s.points)
+	for _, change := range points {
+		index := change.Y*int(d.terrain.Width) + change.X
+		old, ok := s.points[index]
+		if ok {
+			if old.Before == change.After {
+				count--
+			}
+		} else if change.Before != change.After {
+			count++
+		}
+	}
+	cost := int64(0)
+	if count != 0 {
+		cost = 128 + int64(count)*32
+	}
+	retained := d.historyUsed
+	if !s.branched {
+		for _, entry := range d.history[d.cursor:] {
+			retained -= entry.cost
+		}
+	}
+	if cost > d.historyLimit-retained {
+		return BrushReceipt{}, ErrHistoryBudget
+	}
+	if len(points) != 0 && d.revision == math.MaxUint64 {
+		return BrushReceipt{}, ErrInvalidEdit
+	}
+	// 之后只有无错发布；无变化事件仍接受序号，但不清已有Redo分支。
+	if len(points) != 0 {
+		if !s.branched {
+			d.dropRedo()
+			s.branched = true
+		}
+		for _, change := range points {
+			index := change.Y*int(d.terrain.Width) + change.X
+			record, ok := s.points[index]
+			if !ok {
+				record = change
+			} else {
+				record.After = change.After
+			}
+			if record.Before == record.After {
+				delete(s.points, index)
+			} else {
+				s.points[index] = record
+			}
+			d.setPoint(change)
+		}
+		d.revision++
+	}
+	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
+	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
+	receipt.Change.Revision, receipt.Change.Noop = d.revision, len(points) == 0
+	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
+	d.rememberBrush(receipt, f)
+	d.publishState()
+	return receipt, nil
+}
+
+// EndBrush封存一项外层历史；取消不撤回已发布事件，净零不留下空历史。
+func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
+	if err := d.lockWrite(); err != nil {
+		return BrushReceipt{}, err
+	}
+	defer d.unlockWrite()
+	receipt, f, replay, err := d.beginBrushCommand(meta, 'e', request)
+	if err != nil || replay {
+		return receipt, err
+	}
+	s := d.stroke
+	if s == nil || request.StrokeID != s.begin.StrokeID || request.LastSequence != s.sequence {
+		return BrushReceipt{}, ErrStrokeSequence
+	}
+	if len(s.points) != 0 {
+		indices := make([]int, 0, len(s.points))
+		for index := range s.points {
+			indices = append(indices, index)
+		}
+		sort.Ints(indices)
+		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices))}
+		for _, index := range indices {
+			entry.points = append(entry.points, s.points[index])
+		}
+		d.history = append(d.history, entry)
+		d.cursor++
+		d.historyUsed += entry.cost
+	}
+	d.stroke = nil
+	receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled = request.StrokeID, request.LastSequence+1, true, request.Cancelled
+	receipt.Change.Noop = true
+	d.rememberBrush(receipt, f)
+	d.publishState()
+	return receipt, nil
+}

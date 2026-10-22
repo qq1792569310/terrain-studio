@@ -12,17 +12,22 @@ var (
 	ErrInvalidEdit      = errors.New("editdoc: 编辑参数无效")
 	ErrHistoryBudget    = errors.New("editdoc: 历史容量不足")
 	ErrUnsupported      = errors.New("editdoc: 首期尚未支持该操作或格式")
+	ErrStrokeActive     = errors.New("editdoc: 连续手势尚未结束")
+	ErrStrokeSequence   = errors.New("editdoc: 连续手势身份或序号冲突")
 )
 
 // OpenOptions 中的零预算采用默认值，负数无效。工作目录由宿主提供，
 // 必须是本项目 tmp 内的私有绝对路径；保护路径包括当前游戏归档。
 type OpenOptions struct {
-	DocumentID     string
-	WorkDir        string
-	ProtectedPaths []string
-	HistoryBytes   int64
-	ReadCacheBytes int64
-	Logf           func(string, ...any)
+	DocumentID      string
+	WorkDir         string
+	ProtectedPaths  []string
+	HistoryBytes    int64
+	ReadCacheBytes  int64
+	Logf            func(string, ...any)
+	BrushRules      *BrushRules
+	TerrainPolicy   TerrainPolicy
+	PlacementPolicy PlacementPolicy
 }
 
 // Handle 只在所属文档内有效，不等于 DOO 创建编号或磁盘记录序号。
@@ -69,13 +74,106 @@ type Edit struct {
 	Add    []PlacementSpec
 	Remove []Handle
 	Height []HeightEdit
+	Update []PlacementTransform
 }
 
-type HeightChange struct {
-	X      int
-	Y      int
-	Before uint16
-	After  uint16
+// TerrainPointChange 保留完整磁盘点；R1只允许低14位地面高度变化。
+type TerrainPointChange struct {
+	X, Y          int
+	Before, After [7]byte
+}
+
+type DirtyMask uint32
+
+const (
+	DirtyGeometry DirtyMask = 1 << iota // 包括法线的跨块读取与重建。
+	DirtyGroundMaterial
+	DirtyCliff
+	DirtyWater
+	DirtyShoreline
+	DirtyBounds
+	DirtyGroundedObjects
+)
+
+type DirtyChunk struct {
+	X, Y int
+	// Mask表示潜在派生查询域，实际支持由冷清单判断；含Shoreline不代表本批写了岸线。
+	Mask DirtyMask
+}
+type PlacementTransform struct {
+	Handle   Handle
+	Position [3]float32
+	Angle    float32
+	Scale    [3]float32
+}
+type PlacementChange struct{ Before, After Placement }
+type PlacementIntent struct {
+	Before, After               Placement
+	BeforePresent, AfterPresent bool
+}
+type PlacementPolicy func(PlacementIntent) error
+
+// TerrainIntent仅在政策调用期间只读借用；不得修改、保留、执行I/O或重入文档。
+// 两项政策都由宿主的不可变能力清单提供，缺失时写操作失败关闭。
+type TerrainIntent struct {
+	Points      []TerrainPointChange
+	DirtyChunks []DirtyChunk
+}
+type TerrainPolicy func(TerrainIntent) error
+
+type BrushTool string
+
+const (
+	BrushRaise   BrushTool = "raise"
+	BrushLower   BrushTool = "lower"
+	BrushPlateau BrushTool = "plateau"
+	BrushSmooth  BrushTool = "smooth"
+)
+
+type BrushShape string
+
+const (
+	BrushCircle BrushShape = "circle"
+	BrushSquare BrushShape = "square"
+)
+
+type BrushRules struct {
+	ID                          string
+	MinHeight, MaxHeight        float32
+	MaxSlope                    float32
+	SmoothNormal, SmoothReverse [2]float32
+}
+type BrushBegin struct {
+	StrokeID string
+	Tool     BrushTool
+	Size     uint8
+	Shape    BrushShape
+	RulesID  string
+}
+type BrushStamp struct {
+	StrokeID string
+	Sequence uint64
+	World    [2]float64
+	Shift    bool
+}
+type BrushEnd struct {
+	StrokeID     string
+	LastSequence uint64
+	Cancelled    bool
+}
+type BrushReceipt struct {
+	Change           ChangeSet
+	StrokeID         string
+	NextSequence     uint64
+	Ended, Cancelled bool
+}
+type TerrainView struct {
+	DocID            string
+	Revision         uint64
+	Width, Height    int
+	CenterX, CenterY float32
+	Rect             [4]int
+	Points           [][7]byte
 }
 
 // ChangeSet 的切片由调用方独占，可跨帧保留或修改，不引用文档正文。
@@ -89,8 +187,9 @@ type ChangeSet struct {
 	Noop         bool
 	Added        []Placement
 	Removed      []Placement
-	Heights      []HeightChange
-	DirtyChunks  [][2]int
+	Points       []TerrainPointChange
+	DirtyChunks  []DirtyChunk
+	Updated      []PlacementChange
 }
 
 type TerrainSeed struct {
@@ -130,6 +229,8 @@ type State struct {
 	TerrainWidth   int
 	TerrainHeight  int
 	HistoryBytes   int64
+	ActiveStrokeID string
+	StrokeSequence uint64
 }
 
 type SaveReceipt struct {

@@ -12,7 +12,6 @@ import (
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/pathidentity"
 	"terrainstudiokaijuv3/internal/war3/doo"
-	"terrainstudiokaijuv3/internal/war3/w3e"
 )
 
 type saveFunction func(source, output string, writes map[string][]byte, checks mpq.SaveChecks, logf mpq.Logf) error
@@ -22,17 +21,18 @@ func saveArchive(source, output string, writes map[string][]byte, checks mpq.Sav
 }
 
 type saveData struct {
-	writes       map[string][]byte
-	expected     map[string][]byte
-	missing      []string
-	savedHeights []uint16
-	savedAlive   map[Handle]struct{}
+	writes      map[string][]byte
+	expected    map[string][]byte
+	missing     []string
+	savedPoints [][7]byte
+	savedAlive  map[Handle]struct{}
+	savedValues map[Handle]Placement
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
 // 未变成员直接使用不可变原字节，变化成员在此才分配完整写出流。
 func (d *Document) serialize() (saveData, error) {
-	out := saveData{writes: make(map[string][]byte), expected: make(map[string][]byte), savedAlive: make(map[Handle]struct{}, d.aliveCount)}
+	out := saveData{writes: make(map[string][]byte), expected: make(map[string][]byte), savedAlive: make(map[Handle]struct{}, d.aliveCount), savedValues: make(map[Handle]Placement, d.aliveCount)}
 	terrain := d.rawTerrain
 	if d.originalDiff != 0 {
 		terrain = bytes.Clone(d.rawTerrain)
@@ -44,7 +44,7 @@ func (d *Document) serialize() (saveData, error) {
 		out.writes["war3map.w3e"] = terrain
 	}
 	out.expected["war3map.w3e"] = terrain
-	if d.originalRemoved != 0 || d.newAlive != 0 {
+	if d.originalRemoved != 0 || d.newAlive != 0 || d.originalUpdated != 0 {
 		file := doo.File{Version: d.dooVersion, SubVersion: d.dooSub, Special: d.dooSpecial, Entries: make([]doo.Entry, 0, d.aliveCount)}
 		for _, slot := range d.orderedSlots() {
 			file.Entries = append(file.Entries, slot.entry)
@@ -60,13 +60,14 @@ func (d *Document) serialize() (saveData, error) {
 		out.missing = []string{doo.FileName}
 	}
 	count := int(d.terrain.Width) * int(d.terrain.Height)
-	out.savedHeights = make([]uint16, count)
-	for index := range out.savedHeights {
-		out.savedHeights[index] = w3e.GroundHeight(d.point(index))
+	out.savedPoints = make([][7]byte, count)
+	for index := range out.savedPoints {
+		out.savedPoints[index] = d.pointValue(index)
 	}
 	for index := range d.slots {
 		if slot := &d.slots[index]; slot.alive {
 			out.savedAlive[slot.placement.Handle] = struct{}{}
+			out.savedValues[slot.placement.Handle] = slot.placement
 		}
 	}
 	return out, nil
@@ -126,12 +127,24 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	if d.dead.Load() {
 		return SaveReceipt{}, ErrClosed
 	}
+	d.mu.RLock()
+	active := d.stroke != nil
+	d.mu.RUnlock()
+	if active {
+		return SaveReceipt{}, ErrStrokeActive
+	}
 	if !d.opMu.TryLock() {
 		return SaveReceipt{}, ErrBusy
 	}
 	defer d.opMu.Unlock()
 	if d.dead.Load() {
 		return SaveReceipt{}, ErrClosed
+	}
+	d.mu.RLock()
+	active = d.stroke != nil
+	d.mu.RUnlock()
+	if active {
+		return SaveReceipt{}, ErrStrokeActive
 	}
 	output, err := d.validateDestination(path)
 	if err != nil {
@@ -173,7 +186,8 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 		return SaveReceipt{}, fmt.Errorf("保存未返回有效的已发布字节身份")
 	}
 	d.mu.Lock()
-	d.savedHeights, d.savedAlive = data.savedHeights, data.savedAlive
+	d.savedAlive = data.savedAlive
+	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues
 	d.heightDiff, d.placementDiff = 0, 0
 	d.savedRevision = receipt.Revision
 	d.publishState()

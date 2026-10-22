@@ -49,7 +49,7 @@ func fixtureDocument(t testing.TB, width, height, count int, opts OpenOptions) *
 		opts.DocumentID = "fixture"
 	}
 	terrain, doodads := fixtureMembers(t, width, height, count)
-	d, err := newFromMembers(terrain, doodads, true, opts)
+	d, err := newFromMembers(terrain, doodads, true, testOptions(opts))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +59,17 @@ func fixtureDocument(t testing.TB, width, height, count int, opts OpenOptions) *
 		}
 	})
 	return d
+}
+
+// 纯CPU夹具明确提供全允许政策；缺失政策的失败关闭由R1专门合同检查。
+func testOptions(opts OpenOptions) OpenOptions {
+	if opts.TerrainPolicy == nil {
+		opts.TerrainPolicy = func(TerrainIntent) error { return nil }
+	}
+	if opts.PlacementPolicy == nil {
+		opts.PlacementPolicy = func(PlacementIntent) error { return nil }
+	}
+	return opts
 }
 
 func command(d *Document, id string) Meta { return Meta{id, d.State().Revision} }
@@ -79,7 +90,7 @@ func applyOK(t testing.TB, d *Document, id string, edit Edit) ChangeSet {
 func TestResidentEnvelopeAndOwnedViews(t *testing.T) {
 	rawTerrain, rawDoodads := fixtureMembers(t, 6, 5, 2)
 	rawTerrain = append(rawTerrain, 0x5a, 0x83, 0x11)
-	d, err := newFromMembers(rawTerrain, rawDoodads, true, OpenOptions{DocumentID: "isolation"})
+	d, err := newFromMembers(rawTerrain, rawDoodads, true, testOptions(OpenOptions{DocumentID: "isolation"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +128,7 @@ func TestResidentMixedTransactionRollbackAndNoop(t *testing.T) {
 		t.Fatalf("失败事务部分提交：%v %+v", err, d.State())
 	}
 	result := applyOK(t, d, "atomic", Edit{Add: []PlacementSpec{simplePlacement(10, 20)}, Remove: []Handle{{0, 1}}, Height: []HeightEdit{{[4]int{0, 0, 0, 0}, 512}}})
-	if result.Revision != 2 || len(result.Added) != 1 || len(result.Removed) != 1 || len(result.Heights) != 1 || !d.State().Dirty {
+	if result.Revision != 2 || len(result.Added) != 1 || len(result.Removed) != 1 || len(result.Points) != 1 || !d.State().Dirty {
 		t.Fatalf("混合事务没有一次发布：%+v", result)
 	}
 	if _, err := d.Undo(command(d, "undo")); err != nil {
@@ -215,12 +226,12 @@ func TestResidentHeightRangeAndDirtyHalo(t *testing.T) {
 	d := fixtureDocument(t, 66, 34, 0, OpenOptions{})
 	seed, _ := d.InitialScene()
 	change := applyOK(t, d, "boundary", Edit{Height: []HeightEdit{{[4]int{31, 16, 33, 16}, 512}}})
-	if len(change.Heights) != 3 {
+	if len(change.Points) != 3 {
 		t.Fatal("笔刷点数错误")
 	}
 	chunks := map[[2]int]bool{}
 	for _, chunk := range change.DirtyChunks {
-		chunks[chunk] = true
+		chunks[[2]int{chunk.X, chunk.Y}] = true
 	}
 	for _, chunk := range [][2]int{{7, 3}, {8, 3}, {7, 4}, {8, 4}} {
 		if !chunks[chunk] {
@@ -310,7 +321,7 @@ func TestResidentSerializePreservesUntouchedRecordsAndNetUndo(t *testing.T) {
 		t.Fatal("未编辑DOO记录字节被规范化")
 	}
 	change.Added[0].Position[0] = 999
-	change.Heights[0].After = 0
+	change.Points[0].After[0] = 0
 	if d.slots[3].entry.X != 7 || w3e.GroundHeight(d.point(2*4+2)) != 8704 {
 		t.Fatal("调用方改delta污染作者正文")
 	}
@@ -325,7 +336,7 @@ func TestResidentSerializePreservesUntouchedRecordsAndNetUndo(t *testing.T) {
 
 func TestResidentMissingDoodadsAndClosedContract(t *testing.T) {
 	terrain, _ := fixtureMembers(t, 3, 3, 0)
-	d, err := newFromMembers(terrain, nil, false, OpenOptions{DocumentID: "missing"})
+	d, err := newFromMembers(terrain, nil, false, testOptions(OpenOptions{DocumentID: "missing"}))
 	if err != nil {
 		t.Fatal(err)
 	}

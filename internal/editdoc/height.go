@@ -49,7 +49,7 @@ func (d *Document) point(index int) []byte {
 
 type heightValue struct{ before, after uint16 }
 
-func (d *Document) planHeights(edits []HeightEdit) ([]HeightChange, error) {
+func (d *Document) planHeights(edits []HeightEdit) ([]TerrainPointChange, error) {
 	changes := make(map[int]heightValue)
 	width, height := int(d.terrain.Width), int(d.terrain.Height)
 	for _, edit := range edits {
@@ -88,32 +88,36 @@ func (d *Document) planHeights(edits []HeightEdit) ([]HeightChange, error) {
 		}
 	}
 	sort.Ints(indices)
-	out := make([]HeightChange, 0, len(indices))
+	out := make([]TerrainPointChange, 0, len(indices))
 	for _, index := range indices {
 		value := changes[index]
-		out = append(out, HeightChange{index % width, index / width, value.before, value.after})
+		before := d.pointValue(index)
+		after := before
+		w3e.SetGroundHeight(after[:], value.after)
+		out = append(out, TerrainPointChange{index % width, index / width, before, after})
 	}
 	return out, nil
 }
 
-func (d *Document) setHeight(change HeightChange) {
+func (d *Document) setPoint(change TerrainPointChange) {
 	index := change.Y*int(d.terrain.Width) + change.X
-	current := w3e.GroundHeight(d.point(index))
-	saved := d.savedHeights[index]
-	original := w3e.GroundHeight(d.rawTerrain[d.pointOffset+index*w3e.TPBytes:])
-	d.heightDiff += difference(change.After, saved) - difference(current, saved)
-	d.originalDiff += difference(change.After, original) - difference(current, original)
-	w3e.SetGroundHeight(d.point(index), change.After)
+	current := d.pointValue(index)
+	saved := d.savedPoints[index]
+	var original [7]byte
+	copy(original[:], d.rawTerrain[d.pointOffset+index*w3e.TPBytes:])
+	d.heightDiff += pointDifference(change.After, saved) - pointDifference(current, saved)
+	d.originalDiff += pointDifference(change.After, original) - pointDifference(current, original)
+	copy(d.point(index), change.After[:])
 }
 
-func difference(a, b uint16) int {
+func pointDifference(a, b [7]byte) int {
 	if a != b {
 		return 1
 	}
 	return 0
 }
 
-func (d *Document) dirtyChunks(changes []HeightChange) [][2]int {
+func (d *Document) dirtyChunks(changes []TerrainPointChange) []DirtyChunk {
 	chunks := make(map[[2]int]struct{})
 	width, height := int(d.terrain.Width), int(d.terrain.Height)
 	for _, p := range changes {
@@ -124,12 +128,12 @@ func (d *Document) dirtyChunks(changes []HeightChange) [][2]int {
 			}
 		}
 	}
-	out := make([][2]int, 0, len(chunks))
+	out := make([]DirtyChunk, 0, len(chunks))
 	for chunk := range chunks {
-		out = append(out, chunk)
+		out = append(out, DirtyChunk{X: chunk[0], Y: chunk[1], Mask: DirtyGeometry | DirtyBounds | DirtyGroundedObjects | DirtyShoreline})
 	}
 	sort.Slice(out, func(i, j int) bool {
-		return out[i][1] < out[j][1] || out[i][1] == out[j][1] && out[i][0] < out[j][0]
+		return out[i].Y < out[j].Y || out[i].Y == out[j].Y && out[i].X < out[j].X
 	})
 	return out
 }
