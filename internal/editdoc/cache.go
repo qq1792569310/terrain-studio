@@ -1,0 +1,112 @@
+package editdoc
+
+import (
+	"bytes"
+	"container/list"
+	"fmt"
+	"strings"
+)
+
+type cacheEntry struct {
+	name string
+	data []byte
+}
+
+type memberCache struct {
+	limit, used int64
+	items       map[string]*list.Element
+	order       list.List
+}
+
+func (c *memberCache) init(limit int64) {
+	c.clear()
+	c.limit = limit
+	c.items = make(map[string]*list.Element)
+}
+
+func (c *memberCache) clear() {
+	c.items = nil
+	c.order.Init()
+	c.used = 0
+}
+
+func (c *memberCache) get(name string) ([]byte, bool) {
+	item := c.items[name]
+	if item == nil {
+		return nil, false
+	}
+	c.order.MoveToFront(item)
+	return item.Value.(cacheEntry).data, true
+}
+
+func (c *memberCache) put(name string, data []byte) {
+	if int64(len(data)) > c.limit {
+		return
+	}
+	for c.order.Len() >= 256 || c.used > c.limit-int64(len(data)) {
+		item := c.order.Back()
+		entry := item.Value.(cacheEntry)
+		c.used -= int64(len(entry.data))
+		delete(c.items, entry.name)
+		c.order.Remove(item)
+	}
+	data = bytes.Clone(data)
+	c.items[name] = c.order.PushFront(cacheEntry{name, data})
+	c.used += int64(len(data))
+}
+
+// memberName 仅折叠经典 MPQ 的 ASCII 大小写与分隔符，不破坏 ANSI 名称字节。
+func memberName(name string) (string, error) {
+	if name == "" || len(name) > 1024 || strings.IndexByte(name, 0) >= 0 {
+		return "", fmt.Errorf("%w：成员名称为空、过长或包含零字节", ErrInvalidEdit)
+	}
+	name = strings.ReplaceAll(name, "/", "\\")
+	if strings.HasPrefix(name, "\\") || strings.Contains(name, ":") {
+		return "", fmt.Errorf("%w：成员名称不能是磁盘路径", ErrInvalidEdit)
+	}
+	for _, part := range strings.Split(name, "\\") {
+		if part == "" || part == "." || part == ".." {
+			return "", fmt.Errorf("%w：成员名称含无效路径段", ErrInvalidEdit)
+		}
+	}
+	data := []byte(name)
+	for i, value := range data {
+		if value >= 'A' && value <= 'Z' {
+			data[i] = value + ('a' - 'A')
+		}
+	}
+	return string(data), nil
+}
+
+func (d *Document) ReadOriginalMember(name string) ([]byte, error) {
+	key, err := memberName(name)
+	if err != nil {
+		return nil, err
+	}
+	d.readMu.Lock()
+	defer d.readMu.Unlock()
+	if d.dead.Load() {
+		return nil, ErrClosed
+	}
+	switch key {
+	case "war3map.w3e":
+		return bytes.Clone(d.rawTerrain), nil
+	case "war3map.doo":
+		if !d.dooPresent {
+			return nil, ErrMemberNotFound
+		}
+		return bytes.Clone(d.rawDoodads), nil
+	}
+	if data, ok := d.cache.get(key); ok {
+		return bytes.Clone(data), nil
+	}
+	if d.reader == nil {
+		return nil, fmt.Errorf("%w：%s", ErrMemberNotFound, key)
+	}
+	data, err := d.reader.read(key)
+	if err != nil {
+		return nil, err
+	}
+	d.cache.put(key, data)
+	return bytes.Clone(data), nil
+}
