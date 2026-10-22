@@ -1,6 +1,6 @@
 # V3首期施工计划（2026-10-22）
 
-状态：**源码及脚本已完整保存并冻结0a6746e；集中CPU/race均通过41主＋6子、另1个GPU条件跳过；真实GPU首轮在设备创建阶段失败，进入F6最小修复，尚未证明绘制/GUI/保存闭环**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
+状态：**首轮0a6746e的CPU/race通过；FW设备创建pinning已保存7f68f14，主仓集成35e5a98。真实GPU第二轮已创建设备/交换链，但固定采样表要求descriptor indexing而失败，进入普通纹理绑定窄修；尚未完成绘制/GUI/保存闭环**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
 
 ## 目标与范围
 
@@ -13,7 +13,7 @@
 ## 来源、依赖与隔离
 
 - V2只读参考起点f3633f9，低层归档/格式代码可以独立复制后改模块导入，并逐包记录来源。禁止导入其`service`、`mapdoc`、`terrain.Loader`和`nativerender`建立热路；V2原`config.json`不读内容，全部旧tmp/bin及研究仓只读。
-- 新模块建议`terrainstudiokaijuv3`、Go1.26；Kaiju固定`b1b31c8a5691695a83c7207e03cb58f8a52c4b13`，`src/libs`固定`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。根负责建立独立gitlinks及`.gitmodules`，不引用V2可变工作树。
+- 新模块`terrainstudiokaijuv3`、Go1.26；Kaiju初始b1b31c8，F6后固定`7f68f14cca44633ca5b85c2193262bd2bedddab8`；`src/libs`仍固定`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。根负责独立gitlinks及`.gitmodules`，不引用或修改V2工作树。
 - C导入归档低层完整闭包`mpq`11、`stormlib`6、`pathidentity`6、`memberbody`1个生产Go文件；保原安全SaveAs能力。按实际首期依赖导入`war3/w3e`、`doo`、`mdx`、`slk`、`blp`及其`dds/jpegscan`依赖，其他格式仅在实际依赖明确后纳入。不复制旧全地图派生管线。
 - 保留固定内嵌StormLib/VC运行库/Vulkan loader和原文许可、完整bundle哈希/锁/提取/绝对路径核验；V3采用私有runtime目录名与发现身份。loader不替代显卡驱动，不引入软件ICD。
 - 配置、工作根、缓存、连接文件均V3独立。原图只读，诊断/运行scratch仅`tmp/`；EXE/冻结主包/PE资源/PNG/SaveAs副本仅`bin/`，版本目录采用`bin/0.1.0/<来源短SHA>/`或等效唯一新路径。内嵌DLL沿EXE邻接提取为V3私有持久资源，不误称tmp scratch；CreateNew保护旧产物。两目录忽略，源码及必要固定第三方输入另记录身份。
@@ -59,8 +59,10 @@ F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B rend
 
 foundation-gpu-r0为1主失败、0 skip，`actualGPUExecuted=false`：普通设备创建触发cgo嵌套Go指针未pin检查，尚未进入renderer绘制。原日志与[GPU回执](../tmp/verification/foundation-gpu-r0/summary.json)保留；[CPU](../tmp/verification/foundation-cpu-r0/summary.json)、[race](../tmp/verification/foundation-race-r0/summary.json)分域记录，不把条件skip冒实际GPU通过。产品构建、真实Western窗口/编辑新帧、SaveAs审计与重开仍待根对应验收。
 
-## F6设备创建最小修复（已批准，结果待验）
+## F6设备创建修复与普通纹理绑定窄修
 
-B唯一写V3独立FW分支`codex/v3-device-create-pinning`：新增`src/rendering/vulkan/device_create_pinned.go`及其直接合同test，修改`src/rendering/gpu_logical_device_vulkan.go`两处普通设备创建。调用期间完整固定queues、priority、features、Go名字表及已知单层PNext，保持默认cgo检查；不靠关闭检查或强求可选descriptor扩展绕过，不改只读V2。
+B在V3独立FW分支`codex/v3-device-create-pinning`新增设备创建pin helper及直接合同，替换两处普通创建调用，已独立保存`7f68f14cca44633ca5b85c2193262bd2bedddab8`；主仓gitlink及构建守卫保存`35e5a98c21f6892302075320019cf9f19e46b8c3`。调用期完整固定queues、priority、features、Go名字表及已知单层PNext，保默认cgo检查。framework-pinning-cpu-r0/race-r0各3主19子通过、0 skip、source保持；这是mock合同，不冒实际Cgo/Vulkan调用证明。
 
-完整源码/合同READY后，根独立保存FW提交，再协调主仓gitlink与B脚本硬pin；随后集中直接相关CPU/race及实际GPU重验，原失败原件保留。未完成前不写修复通过、不扩大整仓/FW全集或普通FPS测试。
+foundation-gpu-r1绑定35e5a98/FW7f68f14，真实设备及交换链创建已通过；随后B pipeline初始化报“固定完整采样表所需已启用descriptor indexing”，1主失败、0 skip，仍未完成绘制。r0未pin失败和[r1回执](../tmp/verification/foundation-gpu-r1/summary.json)均保留，不将设备创建成功扩大为GPU门通过。
+
+下一窄修已授权、尚未通过：B仅改V3 `internal/render/**`，把4张固定地面纹理从Count4 table改为4个Count1普通绑定，同步两份fragment shader、配套SPV和必要layout合同。保持默认cgo检查，不强求可选descriptor indexing，不再改FW。完整READY后根集中render直接相关CPU/race与真实GPU重验，不扩大FW全集/普通FPS；真实GUI和保存仍是后续独立门。
