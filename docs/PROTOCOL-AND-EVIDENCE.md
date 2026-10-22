@@ -59,14 +59,18 @@ FW最终为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs为`14ec049b64064ce7
 
 真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层登记。首期固定光照及可见对象子集不等于原生全流程，三个暖Place样本和一个高度样本不证明普通FPS、KKWE等速或整体性能。
 
-## R1源码协议与待验范围（0.2.0）
+## R1源码协议与集中验收修复（0.2.0）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)和[D-01](RENDER-BEHAVIOR.md)/[D-02](EDIT-SAVE-DEPENDENCIES.md)区分目标与实际状态。新批DTO与实施授权已冻结，整批源码/合同齐备后由根集中验证，不继续逐小改运行的历史节奏。
 
 本批需有序手势/每stamp作者代、完整7B点/对象变换delta，以及最小化/resize/resume的呈现状态。研究整合时r4最小化早期出现drawable mismatch，后来cleanup取得rev3真实票据；两者按时间保留，不能据清理票据宣称整个生命周期已验证。
 
-R1源码增加三项brush动作、完整Points/typed Dirty/Updated、`GET /v1/terrain`闭区间有界读取，以及帧/截图EnvironmentRevision；实际协议与预算见[接口](INTERFACES.md)和各owner types。GUI私有前态绑定不出现在HTTP协议中，外部仍显式CAS；失败/Noop/Replay不重复作者写入。源码合同覆盖串行准入、保留位、完整桥接、过期输入、真实三角拾取与暂停后新帧身份，尚无本批运行结论。
+R1源码增加三项brush动作、完整Points/typed Dirty/Updated、`GET /v1/terrain`闭区间有界读取，以及帧/截图EnvironmentRevision；实际协议与预算见[接口](INTERFACES.md)和各owner types。GUI私有前态绑定不出现在HTTP协议中，外部仍显式CAS；失败/Noop/Replay不重复作者写入。原批CPU/race各90主72子通过、2个明确GPU条件跳过，实际GPU综合门通过；冷导入错误、夹具索引错误与后续修复按来源保留，不能统称首次全过或最终同来源全套重跑。
 
 环境为实际源准备的Terrain/Unit两槽12:00固定快照、显式KKWEEditorD3D8配置及Fog=None，FogOfWar四行LUT/原SHD另域，W3I作者雾不写回。Capabilities冷统计供根确认真实支持域，耗时或日志不能替代命中/能力证明。Job/Receipt仍是UTC事件定位，端到端由外部单调观察记录含HTTP/轮询；PNG在窗口外。
 
-完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充。R1 CPU/race/必要GPU、真实连续输入/暂停恢复、安全对象变换及单SaveAs/独立写集审计/新PID重开全部待根执行；不扩无关测试或FPS。
+105b7f9实际候选已冷打开Western，环境身份/首帧和窗口响应可用，真正Ctrl+Z/Y已用新job与匹配帧、PNG恢复证明。gui-r2四种API各3 stamp及单Undo、暖D06Z增删/变换与恢复已证；首次Flags=2是验收输入不符profile=6而正确拒绝。随后旧错误仍占标题是产品错误生命周期问题。两次真实GUI drag都只有1 stamp且Cancelled=true，不能称GUI连续多事件通过；raw未启用RIDEV_NOLEGACY，但现有证据未锁定那两次取消的具体消息。另有r1不明来源手势，不能擅归因用户或程序。gui-r2最小化时作者接纳无receipt符合暂停，恢复白屏且显式recover失败未通过；结束前Undo回rev28净零仍无匹配新呈现，不冒恢复成功。该进程正常退出exit0/crash0。以[分域汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)及其原件为准。
+
+当前C/B完整修复只完成源码与直接合同，运行待根。C手势日志每笔一条，记录按/移/放、补采样、候选派发、首次取消消息/新capture HWND及队列峰；`GUI笔刷作者终态`另记录worker实际接纳stamp数，两者不能混作同一计数。失败Job原文保留，后续成功只更新当前显示；作者已提交而呈现失败必须真实匹配票据才降为历史，RecoverRequired仍按renderer当前状态显示。同错同身份抑制重复日志，状态改变仍记。B新增PresentationPending表示尚无可呈现交换链，不是成功票据；C只在正drawable/owner上引导重建并后验有效图像，最小化不重建、失败退避。真实多事件GUI/旧错误清理/min→edit→restore/resize及最终单SaveAs/独立审计/新PID重开均待根集中闭环。
+
+完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充；不扩无关测试或FPS。

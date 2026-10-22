@@ -93,26 +93,27 @@ func TestNativeUIBrushAndSuspensionRemainVisible(t *testing.T) {
 func TestNativeInputPreservesPointerEdgesAndQueueBound(t *testing.T) {
 	// 把原始Win32捕获坐标/Shift送入生产解码；负数不能绕成图右边的大数。
 	l := uintptr(uint32(0xfff6) | uint32(20)<<16)
-	queue := []app.PointerSample{}
 	for n, message := range []uintptr{0x201, 0x200, 0x202} {
 		x, y, pressed, held, released, shift := pointerMessage(message, 4, l)
 		if x != -10 || y != 20 || !shift || pressed != (n == 0) || released != (n == 2) || held != (n != 2) {
 			t.Fatal("按/移/放或有符号坐标/修饰键丢失")
 		}
-		var accepted bool
-		queue, accepted = enqueuePointer(queue, app.PointerSample{X: float64(n), Pressed: pressed, Held: held, Released: released})
-		if !accepted {
-			t.Fatal("有界队列提前拒绝")
-		}
 	}
-	if !queue[0].Pressed || queue[1].Released || !queue[2].Released {
+	var input pointerInput
+	input.begin(app.PointerSample{X: 0})
+	input.move(app.PointerSample{X: 1}, false)
+	input.finish(false, "正常松开", 0x202, 0)
+	queue := input.take()
+	if !queue[0].sample.Pressed || queue[1].sample.Released || !queue[2].sample.Released || queue[2].sample.Cancelled {
 		t.Fatal("输入边沿顺序改变")
 	}
-	for len(queue) < 63 {
-		queue, _ = enqueuePointer(queue, app.PointerSample{X: float64(len(queue))})
+	input.begin(app.PointerSample{X: 0})
+	for len(input.queue) < 63 {
+		input.move(app.PointerSample{X: float64(len(input.queue))}, false)
 	}
-	full, accepted := enqueuePointer(queue, app.PointerSample{X: 999})
-	if accepted || len(full) != 63 || full[62].X != 62 || !full[0].Pressed || !full[2].Released {
+	accepted := input.move(app.PointerSample{X: 999}, false)
+	full := input.take()
+	if accepted || len(full) != 64 || full[62].sample.X != 62 || !full[0].sample.Pressed || !full[63].sample.Cancelled || input.down {
 		t.Fatal("积压静默丢中间输入或占用取消预留位")
 	}
 }

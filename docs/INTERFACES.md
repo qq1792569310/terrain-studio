@@ -164,3 +164,11 @@ Snapshot增加Brush、SelectedObject、HostLifecycle及Capabilities；能力统�
 本轮冷输入原报告为[聚合诊断r0](../tmp/verification/r1-cold-inputs-r0/report/cold-inputs.json)：17地表中11张TGA被旧门拒绝，规则、DNC、LUT和SHD解析成功；旧能力统计0/230400，普通dshd误合流贡献了主要全图封锁。该报告及gui-r0失败原件保留，不能当修复后结果。当前修复只完成源码、合同与格式检查，TGA实际创建、可编辑域数量和窗口恢复仍由根集中复验。
 
 作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。
+
+### 集中宿主修复源码合同（运行待验）
+
+本机PointerSample.InputID只在宿主/App之间识别手势，不是HTTP自动授权字段。Pressed先入队再调用可能同步重入的SetCapture；正常Up先排Released并撤active，再ReleaseCapture，后续空闲失焦/capture通知不能作为后来手势的Cancel。真实取消仍排带本机ID的终止，App拒迟到旧ID结束新手势；回调不再直接End越过已排按/移。菜单在旧输入终止之后由owner执行，本轮屏障不把后来点击套用旧工具；驻点补采样只Held，不制造Pressed。队列保63普通项＋1终止预留，每手势诊断有界；候选派发与worker实际接纳计数分开，取消不回滚已提交作者。
+
+Job保留原失败；当前作者错误绑定同代作业顺序，较旧完成或跨图结果不清/覆盖新失败。后续成功可将已拒绝请求降为历史；作者已提交但桥接/呈现失败时，Noop或Begin不算恢复，必须新的真实匹配receipt。UI本地、帧和交换链错误用三个固定槽，同错/身份重复只计抑制数；新错误、身份或恢复状态仍记录，日志不每owner帧重写同错。
+
+PresentationPending由B报告空链/零drawable的暂态，不耗新token、不假capture/completion/present。C在实际owner帧Tick前，仅HostActive、正drawable、logical有效且交换链invalid/Images0时调用既有RemakeSwapChain；nil返回还须后验IsValid且Images非空。失败250ms起至2s有界退避，不改FW；暂停/resize/空链在消息与队列服务后无锁等待16ms，普通可呈现帧不加等待，避免无包早退时空转。实际格式、尺寸/epoch和票据仍由B核验。此为源码合同，真实恢复结果不能预填。

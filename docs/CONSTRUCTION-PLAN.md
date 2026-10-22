@@ -1,8 +1,8 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-状态：**R1计划已保存于c69b437f，版本0.2.0已授权完整实施；本批生产路径、合同与接线正在静态收口，待根最终冻结和集中相关验收，尚无本批运行通过结论。**0.1.0基础阶段已取得相关测试、实际GPU和部分真实GUI证据；r4因用户新研究指导中止，未完成真实快捷键、SaveAs及重开。用户目标为完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定光不是最终范围。最近已构建的历史来源为3186c26/0.1.0。
+状态：**R1计划c69b437f/0.2.0已完整实施并进入集中验收；原批相关CPU/race及实际GPU已取得通过，冷导入修复后105b7f9候选已实际打开Western。当前C输入/错误生命周期与B交换链恢复修复批正在完整收口，尚未验证这些新修复；最终GUI连续输入、窗口恢复、SaveAs及新PID重开未完成。**用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前候选。
 
-## 当前总路线与R1计划（已审定实施，全部运行待验）
+## 当前总路线与R1计划（已实施，集中验收发现修复待验）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | G0 规则/规格/证据 | C：AGENTS、README、docs | 已审定保存c69b437f；各owner已获完整实施授权，维护不得预填运行通过 |
 | G1 编辑内核与历史 | A：internal/editdoc/** | 连续Raise/Lower/Plateau/Smooth及安全已载普通对象增删/移/旋/缩；完整7B点、typed dirty、Updated before/after、事件历史/保存。所有对象写入口含UndoRedo在作者提交前核C权威PlacementPolicy，pathing明确none且无未支持派生消费者；unknown失败关闭，不静默保旧WPM |
-| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；DTO已落，shader与实际GPU待根集中生成/验证 |
+| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；原批shader/实际GPU已验，新的空交换链暂态与恢复合同待集中复验 |
 | G3 资源规则/桥接 | C：internal/sceneimport/**、必要gamedata及app适配 | 提供实际来源/SHA的BrushRules、安全对象manifest、原DNC/[FogOfWar]/SHD/边界输入；适配有限delta。显式KKWEEditorD3D8配置Quality2/cap512/UV0和固定12:00，不冒现场默认/实时昼夜；本批不扩全目录冷载或半接clock/FX |
 | G4 输入/宿主生命周期 | C：internal/nativehost/**、internal/app/** | 有序手势/即时stamp、参数与对象选择变换、当前mirror拾取；最小化/resize/恢复、真实drawable、pending/superseded和恢复提示。保持owner线程，不把旧图标新代 |
 | G5 观察接口 | A：internal/observe/**；C声明app窄桥 | 只接同一作者队列，支持本批有界事件/状态和准确呈现身份，不在HTTP绕开worker直接改Document |
@@ -18,7 +18,9 @@
 
 接口分层：app继续双核DocID/CAS；A的BeginBrush/StampBrush/EndBrush序号连续、每stamp即时有限发布、一次手势一个外层历史、取消只结束而保已提交可Undo；这是V3设计，不宣称KKWE最终Ctrl+Z粒度已证。A输出完整TerrainPointChange、typed DirtyChunk和PlacementChange；本批不写WPM；C适配B，不让A依赖render。两项policy在完整意图/实际点和松弛/halo计划后、任何作者/历史/桶改变前检查，覆盖Apply和UndoRedo；C冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入/客户端bool。高度若实际影响未支持域整命令拒绝；潜在Shoreline查询位不等于已有岸线，须核实际冷拓扑。类型见[接口](INTERFACES.md)。
 
-实施收口：C实际读取UI/MiscData、UI/WorldEditData和地图逐键覆盖，RulesID绑定来源/SHA；MaxSlope保原度数，A按原静态初始化因子0x3C8EFA36及阈值消费。环境固定12:00/Fog=None，W3I游戏雾声明和原字节保留，FogOfWar四行LUT与SHD另域。可信GUI事件只在同worker绑定实际前态，不暴露自动CAS给HTTP；外部仍显式CAS。冷统计报告支持地块/示例点、拒绝原因和可编辑profile，不以全部拒绝冒完成可用性。A/B已交源码READY，根最终源/集中验证仍待执行。
+实施收口：C实际读取UI/MiscData、UI/WorldEditData和地图逐键覆盖，RulesID绑定来源/SHA；MaxSlope保原度数，A按原静态初始化因子0x3C8EFA36及阈值消费。环境固定12:00/Fog=None，W3I游戏雾声明和原字节保留，FogOfWar四行LUT与SHD另域。可信GUI事件只在同worker绑定实际前态，不暴露自动CAS给HTTP；外部仍显式CAS。冷统计报告支持地块/示例点、拒绝原因和可编辑profile，不以全部拒绝冒完成可用性；修复后的实际候选已报告201988/230400格、19/512 profile，不能冒全部域开放。
+
+当前集中修复：C以本机手势身份隔离按/移/放与取消，取消回调只排有界终止事件，菜单按已有事件顺序执行；增加每手势诊断，与worker实际接纳stamp数分开。正常Up不能被后来失焦/捕获通知污染，真正取消保已提交、可Undo。旧作业失败保留原件，当前错误按新作业顺序与真实呈现分域更新，同错同身份日志有界去重。B处理空交换链暂态，C在正drawable的owner帧、Tick前主动bootstrap并核实际有效图像，250ms至2s退避，不在最小化重建，不改FW；空链/暂停/调整窗口在服务消息后另等待16ms，避免无包早退时owner空转，普通可呈现帧不加等待。所有源码/合同完整后根一次集中相关CPU/race与真实窗口复验，不把诊断存在当连续输入已成功。已收集的API四工具/安全对象成功与GUI单stamp、历史错误黏住、恢复白屏分开，见[修复前汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)。最终SaveAs/独立写集审计/新PID重开随本次窗口修复后执行，原失败不覆盖。
 
 作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
 

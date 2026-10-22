@@ -124,9 +124,12 @@ type windowUI struct {
 	modal, closed                                       bool
 	inputBarrier                                        bool
 	lastRefresh                                         time.Time
-	lastTitle, lastFailure                              string
-	resizing, pointerDown                               bool
-	pointers                                            []app.PointerSample
+	lastTitle                                           string
+	errors                                              uiErrorState
+	resizing                                            bool
+	input                                               pointerInput
+	commands                                            []int
+	captureSet, captureRelease                          func()
 	lastPointer                                         time.Time
 }
 
@@ -236,6 +239,8 @@ func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
 		state = "窗口暂停，修改已保留，恢复后更新；" + state
 	} else if s.HostLifecycle == app.HostResizing {
 		state = "正在调整窗口，画面暂缓；" + state
+	} else if s.Render.PresentationPending {
+		state = "画面恢复中，修改已保留；" + state
 	}
 	title += " | " + state
 	if s.Document.SourcePath != "" {
@@ -325,10 +330,12 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 		u.inputMessage(m, w, l)
 		switch m {
 		case wmCommand:
-			u.command(int(w & 0xffff))
+			u.queueCommand(int(w & 0xffff))
 			return 0
 		case wmClose:
-			if u.c.State().Document.Dirty {
+			pendingInput := u.input.down || len(u.input.queue) != 0
+			u.endNativePointer(true, "窗口关闭", wmClose, 0)
+			if u.c.State().Document.Dirty || pendingInput {
 				answer, _, _ := messageBox.Call(h, uintptr(unsafe.Pointer(wide("有尚未保存的修改。确认退出并放弃这些修改？"))), uintptr(unsafe.Pointer(wide("退出地形工作室"))), 0x24)
 				if answer != 6 {
 					return 0
@@ -349,7 +356,7 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 
 func (u *windowUI) command(id int) {
 	u.inputBarrier = true
-	u.lastFailure = ""
+	u.clearIssue(uiLocalError)
 	if err := u.c.EndPointer(false); err != nil {
 		u.showError(err)
 		return
@@ -460,20 +467,33 @@ func (u *windowUI) command(id int) {
 }
 func (u *windowUI) author(action string) { u.authorPath(action, "") }
 func (u *windowUI) authorPath(action, path string) {
+	u.endNativePointer(false, "历史或保存结束手势", 0, 0)
 	if _, err := u.c.MenuAction(action, path, ""); err != nil {
 		u.showError(err)
 	}
 }
 func (u *windowUI) showError(err error) {
+	u.showIssue(uiLocalError, err)
+}
+func (u *windowUI) showIssue(kind int, err error) {
 	if err == nil {
 		return
 	}
-	u.lastFailure = err.Error()
+	scope, order, _ := u.c.UIErrorScope()
+	if !u.errors.set(kind, scope, order, err.Error()) {
+		return
+	}
 	if u.options.Logf != nil {
-		u.options.Logf("界面操作失败：%v", err)
+		u.options.Logf("界面当前失败：域=%d 身份=%s %v", kind, scope, err)
 	}
 	u.lastRefresh = time.Time{}
 	u.refresh(time.Now())
+}
+func (u *windowUI) clearIssue(kind int) {
+	old := u.errors.clear(kind)
+	if old.message != "" && u.options.Logf != nil {
+		u.options.Logf("界面失败转为历史：域=%d 身份=%s 重复抑制=%d", kind, old.scope, old.suppressed)
+	}
 }
 func (u *windowUI) blocksInput(x, y float64) bool {
 	if u.modal || u.picker != 0 {
@@ -489,13 +509,15 @@ func (u *windowUI) refresh(now time.Time) {
 	}
 	u.lastRefresh = now
 	s := u.c.State()
+	scope, _, success := u.c.UIErrorScope()
+	u.errors.reconcile(scope, success, s.LastError)
 	var job *app.Job
 	if s.LastJobID != "" {
 		if j, ok := u.c.Job(s.LastJobID); ok {
 			job = &j
 		}
 	}
-	title := windowTitle(s, job, u.lastFailure)
+	title := windowTitle(s, job, u.errors.message())
 	if title != u.lastTitle {
 		u.lastTitle = title
 		setWindowText.Call(u.hwnd, uintptr(unsafe.Pointer(wide(title))))
@@ -593,7 +615,7 @@ func (u *windowUI) acceptPicker() {
 	if err := u.c.SelectProfile(u.indices[int(row)]); err != nil {
 		u.showError(err)
 	} else {
-		u.lastFailure = ""
+		u.clearIssue(uiLocalError)
 		u.closePicker()
 	}
 }

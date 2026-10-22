@@ -37,36 +37,41 @@ type event struct {
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
 type Controller struct {
-	mu                              sync.RWMutex
-	ctx                             context.Context
-	cancel                          context.CancelFunc
-	opts                            Options
-	queue                           chan work
-	events                          chan event
-	done                            chan struct{}
-	closing                         sync.WaitGroup
-	doc                             *editdoc.Document
-	prepared                        *sceneimport.Prepared
-	renderer                        *render.Renderer
-	host                            *engine.Host
-	scene                           uint64
-	loading, closed                 bool
-	generation                      uint64
-	loadCancel                      context.CancelFunc
-	stage, lastError, tool, lastJob string
-	selected                        int
-	selectedObject                  *editdoc.Handle
-	brush                           BrushSettings
-	lifecycle                       HostLifecycle
-	mirrorRevision                  uint64
-	gesture                         *pointerGesture
-	camera                          Camera
-	cameraPending                   bool
-	width, height                   int
-	lastFramePoll                   time.Time
-	jobs                            map[string]Job
-	jobOrder                        []string
-	goals                           map[string]frameGoal
+	mu                               sync.RWMutex
+	inputMu                          sync.Mutex
+	ctx                              context.Context
+	cancel                           context.CancelFunc
+	opts                             Options
+	queue                            chan work
+	events                           chan event
+	done                             chan struct{}
+	closing                          sync.WaitGroup
+	doc                              *editdoc.Document
+	prepared                         *sceneimport.Prepared
+	renderer                         *render.Renderer
+	host                             *engine.Host
+	scene                            uint64
+	loading, closed                  bool
+	generation                       uint64
+	loadCancel                       context.CancelFunc
+	stage, lastError, tool, lastJob  string
+	nextJob, lastSuccess, errorOrder uint64
+	lastPresentedSuccess             uint64
+	errorJob                         string
+	errorNeedsPresentation           bool
+	selected                         int
+	selectedObject                   *editdoc.Handle
+	brush                            BrushSettings
+	lifecycle                        HostLifecycle
+	mirrorRevision                   uint64
+	gesture                          *pointerGesture
+	camera                           Camera
+	cameraPending                    bool
+	width, height                    int
+	lastFramePoll                    time.Time
+	jobs                             map[string]Job
+	jobOrder                         []string
+	goals                            map[string]frameGoal
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -154,12 +159,14 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		c.loading = true
 		c.stage = "等待后台打开地图"
 		c.lastError = ""
+		c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
 	}
 	if cmd.Action == "recover" {
 		c.loading = true
 		c.stage = "等待后台冷恢复"
 	}
-	job := Job{ID: NewID(), CommandID: cmd.ID, Action: cmd.Action, Status: "queued", QueuedUTC: time.Now().UTC()}
+	c.nextJob++
+	job := Job{ID: NewID(), CommandID: cmd.ID, Action: cmd.Action, Status: "queued", QueuedUTC: time.Now().UTC(), order: c.nextJob, generation: generation}
 	// 仅保留128个作业，小型delta最多256项；大变更的作者正文仍完整保存在Document。
 	c.jobs[job.ID] = job
 	c.jobOrder = append(c.jobOrder, job.ID)
@@ -177,13 +184,28 @@ func (c *Controller) updateJob(id string, update func(*Job)) {
 	}
 	update(&j)
 	c.jobs[id] = j
+	c.operationSucceededLocked(j)
 }
 func (c *Controller) fail(id string, err error) {
-	c.updateJob(id, func(j *Job) { j.Status = "failed"; j.Error = err.Error() })
 	c.mu.Lock()
-	c.lastError = err.Error()
+	j, exists := c.jobs[id]
+	fresh := exists && (j.Status != "failed" || j.Error != err.Error())
+	if exists {
+		j.Status, j.Error = "failed", err.Error()
+		c.jobs[id] = j
+		threshold := c.lastSuccess
+		if !j.AuthorCommittedUTC.IsZero() {
+			threshold = c.lastPresentedSuccess
+		}
+		if j.generation == c.generation && j.order >= c.errorOrder && j.order >= threshold {
+			c.lastError, c.errorJob, c.errorOrder = err.Error(), id, j.order
+			c.errorNeedsPresentation = !j.AuthorCommittedUTC.IsZero()
+		}
+	}
 	c.mu.Unlock()
-	c.log("操作失败：%v", err)
+	if fresh {
+		c.log("操作失败：作业=%s %v", id, err)
+	}
 }
 func (c *Controller) log(format string, args ...any) {
 	if c.opts.Logf != nil {
@@ -333,6 +355,13 @@ func (c *Controller) worker() {
 					j.CompletedUTC = time.Now().UTC()
 				}
 			})
+			if item.command.gui && item.command.Action == "brush.end" && brush != nil {
+				accepted := uint64(0)
+				if brush.NextSequence > 0 {
+					accepted = brush.NextSequence - 1
+				}
+				c.log("GUI笔刷作者终态：输入=%d 文档=%s 手势=%s 接纳stamp=%d 取消=%t 重放=%t", item.command.pointerInput, delta.DocID, brush.StrokeID, accepted, brush.Cancelled, delta.Replayed)
+			}
 			if !delta.Noop && !delta.Replayed {
 				c.send(event{job: item.job, generation: item.generation, delta: &delta})
 			}
@@ -543,6 +572,7 @@ func (c *Controller) install(e event) error {
 	c.loading = false
 	c.stage = "已打开：首期地表与普通模型"
 	c.lastError = ""
+	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
 	c.selected = -1
 	c.selectedObject = nil
 	c.gesture = nil

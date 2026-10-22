@@ -10,6 +10,7 @@ import (
 
 type pointerGesture struct {
 	DocID, StrokeID   string
+	InputID           uint64
 	NextSequence      uint64
 	Ending, Cancelled bool
 }
@@ -37,8 +38,20 @@ func (c *Controller) SamplePointer(x, y float64) PointerSample {
 	return s
 }
 func (c *Controller) Pointer(s PointerSample) error {
+	c.inputMu.Lock()
+	defer c.inputMu.Unlock()
+	return c.pointer(s)
+}
+func (c *Controller) pointer(s PointerSample) error {
 	if s.Cancelled || s.Released {
-		return c.EndPointer(s.Cancelled)
+		c.mu.RLock()
+		gesture := c.gesture
+		matches := s.InputID == 0 || gesture != nil && gesture.InputID == s.InputID
+		c.mu.RUnlock()
+		if !matches {
+			return nil
+		}
+		return c.endPointer(s.Cancelled)
 	}
 	c.mu.RLock()
 	tool, p, selected := c.tool, c.prepared, c.selected
@@ -50,7 +63,7 @@ func (c *Controller) Pointer(s PointerSample) error {
 		return nil
 	}
 	if s.tool != tool {
-		return c.EndPointer(true)
+		return c.endPointer(true)
 	}
 	if state != HostActive || p == nil || s.DocID != p.Scene.DocID || s.CameraRevision != camera {
 		return errors.New("指针所属文档/相机或窗口状态已改变")
@@ -59,6 +72,15 @@ func (c *Controller) Pointer(s PointerSample) error {
 		return nil
 	}
 	if brushTool(tool) {
+		if gesture != nil && gesture.InputID != s.InputID {
+			if !s.Pressed {
+				return nil
+			}
+			if err := c.endPointer(true); err != nil {
+				return err
+			}
+			gesture = nil
+		}
 		if gesture == nil {
 			if !s.Pressed {
 				return nil
@@ -68,10 +90,10 @@ func (c *Controller) Pointer(s PointerSample) error {
 			c.mu.RUnlock()
 			id := NewID()
 			begin := editdoc.BrushBegin{StrokeID: id, Tool: editdoc.BrushTool(tool), Size: settings.Size, Shape: settings.Shape, RulesID: p.Rules.ID}
-			if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.begin", BrushBegin: &begin, cameraRevision: camera}); err != nil {
+			if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.begin", BrushBegin: &begin, cameraRevision: camera, pointerInput: s.InputID}); err != nil {
 				return err
 			}
-			gesture = &pointerGesture{DocID: s.DocID, StrokeID: id, NextSequence: 1}
+			gesture = &pointerGesture{DocID: s.DocID, StrokeID: id, InputID: s.InputID, NextSequence: 1}
 			c.mu.Lock()
 			c.gesture = gesture
 			c.mu.Unlock()
@@ -80,7 +102,7 @@ func (c *Controller) Pointer(s PointerSample) error {
 			return nil
 		}
 		stamp := editdoc.BrushStamp{StrokeID: gesture.StrokeID, Sequence: gesture.NextSequence, World: [2]float64{s.world[0], s.world[1]}, Shift: s.Shift}
-		if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.stamp", BrushStamp: &stamp, cameraRevision: camera}); err != nil {
+		if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.stamp", BrushStamp: &stamp, cameraRevision: camera, pointerInput: s.InputID}); err != nil {
 			gesture.Ending, gesture.Cancelled = true, true
 			return err
 		}
@@ -160,6 +182,11 @@ func (c *Controller) SubmitGUI(cmd Command) (Job, error) {
 	return c.Submit(cmd)
 }
 func (c *Controller) EndPointer(cancelled bool) error {
+	c.inputMu.Lock()
+	defer c.inputMu.Unlock()
+	return c.endPointer(cancelled)
+}
+func (c *Controller) endPointer(cancelled bool) error {
 	c.mu.Lock()
 	g := c.gesture
 	if g == nil {
@@ -171,7 +198,7 @@ func (c *Controller) EndPointer(cancelled bool) error {
 	docID, id, last, cancel := g.DocID, g.StrokeID, g.NextSequence-1, g.Cancelled
 	c.mu.Unlock()
 	end := editdoc.BrushEnd{StrokeID: id, LastSequence: last, Cancelled: cancel}
-	if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: docID, Action: "brush.end", BrushEnd: &end}); err != nil {
+	if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: docID, Action: "brush.end", BrushEnd: &end, pointerInput: g.InputID}); err != nil {
 		return err
 	}
 	c.mu.Lock()

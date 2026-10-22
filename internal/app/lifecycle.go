@@ -102,6 +102,7 @@ func (c *Controller) tickViewAndJobs() error {
 					j.CompletedUTC = receipt.CompletedUTC
 					j.PresentedUTC = receipt.PresentedUTC
 					c.jobs[id] = j
+					c.operationSucceededLocked(j)
 					delete(c.goals, id)
 				} else if goalSuperseded(goal, j, receipt) {
 					j.Status = "superseded"

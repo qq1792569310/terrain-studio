@@ -94,6 +94,7 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 	var pending []input
 	var lastX, lastY float64
 	var dragging bool
+	var swapchain swapchainBootstrap
 	frame := func() {
 		if ctx.Err() != nil || host.Closing {
 			host.Close()
@@ -127,14 +128,24 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		if pickerWasOpen || ui.inputBarrier {
 			pending = pending[:0]
 			dragging = false
-			ui.inputBarrier = false
-			ui.pointers = nil
-			ui.pointerDown = false
 		}
 		if host.Closing {
 			return
 		}
 		state, width, height := ui.lifecycle()
+		if state == app.HostActive {
+			drawWidth, drawHeight := host.Window.GetDrawableSize()
+			if drawWidth <= 0 || drawHeight <= 0 {
+				state = app.HostSuspended
+			} else {
+				width, height = int(drawWidth), int(drawHeight)
+			}
+		}
+		if err := bootstrapOwnerSwapchain(host, state, &swapchain, time.Now()); err != nil {
+			ui.showIssue(uiSwapchainError, err)
+		} else if !swapchain.Pending {
+			ui.clearIssue(uiSwapchainError)
+		}
 		if err := controller.HostState(state, width, height); err != nil {
 			ui.showError(err)
 		}
@@ -144,7 +155,9 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			dragging = false
 		}
 		if err := controller.Tick(); err != nil {
-			ui.showError(err)
+			ui.showIssue(uiFrameError, err)
+		} else {
+			ui.clearIssue(uiFrameError)
 		}
 		ui.processPointers(time.Now())
 		for _, v := range pending {
@@ -153,7 +166,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				continue
 			}
 			if v.cancel {
-				controller.EndPointer(true)
+				ui.endNativePointer(true, "Escape结束手势", 0x100, 0)
+				ui.dispatchPointers(ui.input.take())
 				controller.SetTool("browse")
 			}
 			if v.undo {
@@ -163,6 +177,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				ui.author("redo")
 			}
 			if v.remove {
+				ui.endNativePointer(false, "Delete结束手势", 0x100, 0)
+				ui.dispatchPointers(ui.input.take())
 				if _, err := controller.DeleteSelected(); err != nil {
 					ui.showError(err)
 				}
@@ -184,6 +200,9 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		}
 		pending = pending[:0]
 		ui.refresh(time.Now())
+		if delay := ownerIdleDelay(state, swapchain.Pending); delay > 0 {
+			time.Sleep(delay)
+		}
 	}
 	startOwnerFrames(host.RunNextFrame, ownerThread, windows.GetCurrentThreadId, func() bool { return closed || host.Closing }, frame, func(err error) {
 		// 错误线程只报告，不碰窗口或GPU；正常退出时归并该有界错误。
@@ -207,4 +226,24 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		result = errors.Join(result, fmt.Errorf("创建原生窗口：%w", err))
 	}
 	return result
+}
+
+func bootstrapOwnerSwapchain(host *engine.Host, state app.HostLifecycle, gate *swapchainBootstrap, now time.Time) error {
+	if state != app.HostActive || host.Closing || host.Window == nil || host.Window.GpuInstance == nil {
+		return nil
+	}
+	width, height := host.Window.GetDrawableSize()
+	instance := host.Window.GpuInstance
+	if width <= 0 || height <= 0 || len(instance.Devices) == 0 {
+		return nil
+	}
+	device := instance.PrimaryDevice()
+	if device == nil || device.LogicalDevice.Handle == nil {
+		return nil
+	}
+	return gate.step(now, true, func() bool {
+		return device.LogicalDevice.SwapChain.IsValid() && len(device.LogicalDevice.SwapChain.Images) != 0
+	}, func() error {
+		return device.LogicalDevice.RemakeSwapChain(host.Window, instance, device)
+	})
 }

@@ -39,6 +39,7 @@ type Command struct {
 	GameDir          string
 	gui              bool
 	cameraRevision   uint64
+	pointerInput     uint64
 }
 
 type Job struct {
@@ -53,6 +54,7 @@ type Job struct {
 	Save                                                        *editdoc.SaveReceipt
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
+	order, generation                                           uint64
 }
 
 type BrushSettings struct {
@@ -62,6 +64,7 @@ type BrushSettings struct {
 
 // PointerSample绑定输入时看到的文档、作者与相机，不把旧指针事件转投新图。
 type PointerSample struct {
+	InputID                                   uint64 // 仅宿主手势身份，不接受外部协议授权。
 	DocID                                     string
 	Revision, CameraRevision                  uint64
 	X, Y                                      float64
