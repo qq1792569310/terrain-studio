@@ -255,6 +255,8 @@ type Status struct {
 	Stats                             ResourceStats
 	Closed                            bool
 	Suspended                         bool
+	// 与显式暂停分开：逻辑设备仍有效，但尚不能捕获具有真实drawable/交换链的帧。
+	PresentationPending bool
 }
 
 type CaptureRequest struct {

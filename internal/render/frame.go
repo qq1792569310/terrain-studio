@@ -171,10 +171,17 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	if r.suspended {
 		return nil, nil
 	}
-	if err := validatePresentationFormat(r.device); err != nil {
+	ready, err := presentationDeviceReady(r.device)
+	if err != nil {
+		r.setPresentationPending(false)
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision, EnvironmentRevision: r.scene.environment.Revision}, 0, err, true)
 		return nil, err
 	}
+	if !ready || frame.Width <= 0 || frame.Height <= 0 {
+		r.setPresentationPending(true)
+		return nil, nil
+	}
+	r.setPresentationPending(false)
 	if r.target == nil || frame.Width != int32(r.view.Width) || frame.Height != int32(r.view.Height) {
 		err := fmt.Errorf("%w：宿主drawable与视口不同", ErrConflict)
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, false)

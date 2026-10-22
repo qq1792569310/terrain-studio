@@ -48,10 +48,11 @@ type Renderer struct {
 
 // New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
 func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
-	if device == nil || sceneID == 0 {
-		return nil, fmt.Errorf("%w：设备或场景代为空", ErrInvalidInput)
+	if device == nil || device.LogicalDevice.Handle == nil || sceneID == 0 {
+		return nil, fmt.Errorf("%w：逻辑设备未初始化、已关闭或场景代为空", ErrInvalidInput)
 	}
-	if err := validatePresentationFormat(device); err != nil {
+	ready, err := presentationDeviceReady(device)
+	if err != nil {
 		return nil, err
 	}
 	owner, err := rendering.NewSceneResourceOwner(device)
@@ -60,6 +61,7 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 	}
 	r := newRenderer(owner, sceneID)
 	r.device = device
+	r.status.PresentationPending = !ready
 	// 非 mapped 上传保持同 Ref 的不同冻结包在命令时间线上的相机值，避免捕获先后互相覆写。
 	r.camera, err = owner.CreateBuffer(rendering.SceneBufferDesc{Bytes: frameUniformBytes, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget, PerFlight: true})
 	if err != nil {
@@ -366,6 +368,7 @@ func (r *Renderer) SetSuspended(value bool) error {
 	defer r.mu.Unlock()
 	r.suspended = value
 	r.status.Suspended = value
+	r.status.PresentationPending = false
 	r.status.LastPresented = nil
 	for token := range r.progress {
 		r.failFrameLocked(token, "suspended", 0, fmt.Errorf("视口暂停，原冻结帧不再作为恢复后的呈现证据"), false)
@@ -386,20 +389,43 @@ func numericPresentationFormat(format gpu_types.Format) bool {
 
 // 原颜色是gamma编码的数值；UNORM→UNORM blit只作格式通道转换，不额外sRGB编码。
 // Surface的SRGB_NONLINEAR标签本身不等于image是sRGB格式，不能单凭该标签拒绝。
-func validatePresentationFormat(device *rendering.GPUDevice) error {
+// 逻辑设备存在即可登记资源；交换链重建期间不冻结帧，也不伪造占位packet。
+// 宿主在正drawable的owner帧中重建真实交换链后，才验证新图像的数值格式。
+func presentationDeviceReady(device *rendering.GPUDevice) (bool, error) {
 	if device == nil {
-		return nil
+		// 仅newRenderer的CPU假资源入口；公开New始终要求真实逻辑设备。
+		return true, nil
 	}
-	images := device.LogicalDevice.SwapChain.Images
-	if len(images) == 0 {
-		return fmt.Errorf("%w：实际交换链尚无可核图像", ErrUnsupported)
+	if device.LogicalDevice.Handle == nil {
+		return false, fmt.Errorf("%w：逻辑设备未初始化或已关闭", ErrInvalidInput)
 	}
-	for _, image := range images {
+	swapChain := &device.LogicalDevice.SwapChain
+	if !swapChain.IsValid() || len(swapChain.Images) == 0 {
+		return false, nil
+	}
+	for _, image := range swapChain.Images {
 		if !numericPresentationFormat(image.Format) {
-			return fmt.Errorf("%w：原数值显示要求UNORM交换链，实际image格式%d", ErrUnsupported, image.Format)
+			return false, fmt.Errorf("%w：原数值显示要求UNORM交换链，实际image格式%d", ErrUnsupported, image.Format)
 		}
 	}
-	return nil
+	return true, nil
+}
+
+func (r *Renderer) setPresentationPending(value bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if value && !r.status.PresentationPending {
+		r.status.LastPresented = nil
+		// 只撤销旧呈现资格；FW仍拥有已提交GPU工作和lease的完成/退休责任。
+		// 未绑定token的新截图继续等待，不把旧frame回调重标为恢复后的新revision。
+		previousError := r.status.LastError
+		for token := range r.progress {
+			r.failFrameLocked(token, "presentation", 0, fmt.Errorf("交换链或drawable暂未就绪，原冻结帧不再作为恢复后的呈现证据"), false)
+		}
+		// 暂待本身不是渲染失败，也不可清除已经收到的真实设备/录制错误。
+		r.status.LastError = previousError
+	}
+	r.status.PresentationPending = value
 }
 
 func (r *Renderer) Status() Status {
@@ -426,6 +452,7 @@ func (r *Renderer) Close() error {
 	}
 	r.closed = true
 	r.status.Closed = true
+	r.status.PresentationPending = false
 	for _, c := range r.captures {
 		if c.result.State == CapturePending {
 			c.result.State = CaptureFailed
