@@ -1,9 +1,13 @@
 package sceneimport
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -76,6 +80,114 @@ func TestSceneImportKeepsOriginalMipsAndIdentity(t *testing.T) {
 	binary.LittleEndian.PutUint32(broken[92+8:], 4)
 	if _, err = textureLevels("bad.blp", broken); err == nil {
 		t.Fatal("坏尾mip被静默忽略")
+	}
+}
+
+func fixtureRepeatedOnePixelMips(alias bool) []byte {
+	data := fixtureMips()
+	terminal := binary.LittleEndian.Uint32(data[28+2*4:])
+	for level := 3; level <= 4; level++ {
+		offset := terminal
+		if !alias {
+			offset = uint32(len(data))
+			data = append(data, data[terminal])
+		}
+		binary.LittleEndian.PutUint32(data[28+level*4:], offset)
+		binary.LittleEndian.PutUint32(data[92+level*4:], 1)
+	}
+	return data
+}
+
+// JPEG夹具独立编码完整各级正文，末两项复用1×1内容，复现地图覆盖的表形状。
+func fixtureJPEGRepeatedOnePixelMips(t *testing.T) []byte {
+	t.Helper()
+	data := make([]byte, 160)
+	copy(data, "BLP1")
+	binary.LittleEndian.PutUint32(data[12:], 4)
+	binary.LittleEndian.PutUint32(data[16:], 4)
+	binary.LittleEndian.PutUint32(data[24:], 1)
+	var terminal []byte
+	for level := 0; level < 5; level++ {
+		body := terminal
+		if level < 3 {
+			size := 4 >> level
+			picture := image.NewRGBA(image.Rect(0, 0, size, size))
+			for y := 0; y < size; y++ {
+				for x := 0; x < size; x++ {
+					picture.SetRGBA(x, y, color.RGBA{R: byte(45 + level*60), G: byte(110 - level*30), B: 80, A: 255})
+				}
+			}
+			var encoded bytes.Buffer
+			if err := jpeg.Encode(&encoded, picture, &jpeg.Options{Quality: 85}); err != nil {
+				t.Fatal(err)
+			}
+			body = encoded.Bytes()
+			if level == 2 {
+				terminal = append([]byte(nil), body...)
+			}
+		}
+		binary.LittleEndian.PutUint32(data[28+level*4:], uint32(len(data)))
+		binary.LittleEndian.PutUint32(data[92+level*4:], uint32(len(body)))
+		data = append(data, body...)
+	}
+	return data
+}
+
+func TestSceneImportAcceptsValidatedOnePixelMipTail(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data []byte
+	}{{"调色板独立尾", fixtureRepeatedOnePixelMips(false)}, {"调色板同正文别名", fixtureRepeatedOnePixelMips(true)}, {"JPEG独立尾", fixtureJPEGRepeatedOnePixelMips(t)}} {
+		t.Run(tc.name, func(t *testing.T) {
+			levels, err := textureLevels("map-override.blp", tc.data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(levels) != 3 {
+				t.Fatalf("GPU应仅保4/2/1三级，实际%d", len(levels))
+			}
+			for n, size := range []uint32{4, 2, 1} {
+				if levels[n].Width != size || levels[n].Height != size {
+					t.Fatalf("原有效级%d丢失或替换", n)
+				}
+			}
+			withoutTail := append([]byte(nil), tc.data...)
+			for level := 3; level < 16; level++ {
+				binary.LittleEndian.PutUint32(withoutTail[28+level*4:], 0)
+				binary.LittleEndian.PutUint32(withoutTail[92+level*4:], 0)
+			}
+			original, err := textureLevels("normal.blp", withoutTail)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if textureIdentity(levels, 0) != textureIdentity(original, 0) {
+				t.Fatal("冗余1×1尾改变了实际可采样正文")
+			}
+		})
+	}
+}
+
+func TestSceneImportRejectsMalformedOnePixelMipTail(t *testing.T) {
+	for _, kind := range []string{"半声明", "越界", "空洞", "坏JPEG"} {
+		t.Run(kind, func(t *testing.T) {
+			data := fixtureRepeatedOnePixelMips(false)
+			switch kind {
+			case "半声明":
+				binary.LittleEndian.PutUint32(data[92+3*4:], 0)
+			case "越界":
+				binary.LittleEndian.PutUint32(data[28+3*4:], uint32(len(data)))
+			case "空洞":
+				binary.LittleEndian.PutUint32(data[28+3*4:], 0)
+				binary.LittleEndian.PutUint32(data[92+3*4:], 0)
+			case "坏JPEG":
+				data = fixtureJPEGRepeatedOnePixelMips(t)
+				offset := binary.LittleEndian.Uint32(data[28+3*4:])
+				data[offset] = 0
+			}
+			if _, err := textureLevels("broken-tail.blp", data); err == nil {
+				t.Fatal("损坏尾部被当作冗余忽略")
+			}
+		})
 	}
 }
 

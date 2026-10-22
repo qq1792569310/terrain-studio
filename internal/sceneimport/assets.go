@@ -55,7 +55,7 @@ func (i *importer) texture(name string, flags uint32) (render.AssetKey, error) {
 	return key, nil
 }
 
-// 原BLP的连续mip逐层保留；缺失尾部合法，空洞/半声明/坏正文不能伪装单层成功。
+// 原BLP的连续有效mip逐层保留；缺失尾部合法，空洞/半声明/坏正文仍拒绝。
 func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error) {
 	first, err := texture.Decode(name, data)
 	if err != nil {
@@ -83,9 +83,10 @@ func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error)
 			missing = true
 			continue
 		}
-		if missing || offset == 0 || size == 0 || width == 1 && height == 1 {
-			return nil, fmt.Errorf("BLP mip %d缺失/重复尾部或偏移长度不成对", level)
+		if missing || offset == 0 || size == 0 {
+			return nil, fmt.Errorf("BLP mip %d缺失后再现或偏移长度不成对", level)
 		}
+		terminalTail := width == 1 && height == 1
 		width, height = max(1, width/2), max(1, height/2)
 		want := uint64(width) * uint64(height) * 4
 		if total+want > 128<<20 {
@@ -97,6 +98,12 @@ func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error)
 		}
 		if image.Width != width || image.Height != height || uint64(len(image.Pix)) != want {
 			return nil, fmt.Errorf("BLP mip %d尺寸或正文不符", level)
+		}
+		// BLP固定表可以重复声明1×1；真实地图覆盖也存在独立正文副本。
+		// 仍完整解码校验这些尾项，但GPU级数止于首个1×1，不能上传冗余级
+		// 或用尾项覆盖有效终级。渲染身份只包含实际可采样的层。
+		if terminalTail {
+			continue
 		}
 		levels = append(levels, rendering.TextureMipRGBA{Width: uint32(width), Height: uint32(height), Pixels: image.Pix})
 		total += want
