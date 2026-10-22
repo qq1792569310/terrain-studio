@@ -1,6 +1,6 @@
 # V3首期施工计划（2026-10-22）
 
-状态：**首轮0a6746e的CPU/race通过；FW设备创建pinning已保存7f68f14，主仓集成35e5a98。真实GPU第二轮已创建设备/交换链，但固定采样表要求descriptor indexing而失败，进入普通纹理绑定窄修；尚未完成绘制/GUI/保存闭环**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
+状态：**相关CPU/race及真实Vulkan门已通过；Western r2已实际打开、呈现并完成局部编辑/撤销。宿主选择器、标题状态与历史帧错误窄修已保存354ec1b并定向复验，r3候选已构建；r3真实GUI工具、单SaveAs审计和新PID重开仍待根结果，不预填首期完成**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
 
 ## 目标与范围
 
@@ -42,7 +42,7 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 5. 根用同候选EXE进行唯一Western代表编辑/新revision画面/单SaveAs独立审计/新进程首开；记录错误、范围和原图保护，不扩大旧全矩阵。
 6. 只有相应门实际完成后更新协议事实/验收文档、保存独立中文检查点和同SHA产物；不预填首期完成或长期1:1已实现。
 
-## 改动→验证映射（CPU/race首轮已执行，其余按下述事实登记）
+## 改动→验证映射（实际范围与来源见末节及验收记录）
 
 | 改动或直接依赖 | 最小相关验证与实证 | 不证明什么 |
 |---|---|---|
@@ -53,16 +53,22 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 | 实际Western闭环 | 普通地表/固定模型实际窗口；代表局部升降和暖资产摆放/UndoRedo；对应新帧与关键PNG；单SaveAs独立成员审计＋新PID重开；正常退出、保护旧文件 | 不测普通FPS/ABBA、多图/多开、旧整仓或完整FWsuite |
 | 热编辑耗时 | 请求入队/作者提交/Apply/completion/present分列，PNG在外；几何dirty数量、资源新建/复用可诊断 | 不把inclusive CPU/GPU相加或虚构KKWE等速阈值 |
 
-## 当前事实与未完成项
+## 已执行事实与修复来源
 
-F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、朝向修复9a416ce、观察855297d、C集成c0158fc及构建入口均已保存，集中来源为0a6746e2c2d9e1b4472b8695af842388cae83f5b；FW b1b31c8a5691695a83c7207e03cb58f8a52c4b13、libs14ec不变。B四shader此前编译/spirv-val通过。根执行foundation-cpu-r0、foundation-race-r0，各41主/6子通过、1个GPU条件skip、7包通过，前后源码保持；这不是FW全集或GUI验证。
+F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、朝向修复9a416ce、观察855297d、C集成c0158fc及构建入口均已保存。首轮来源`0a6746e2c2d9e1b4472b8695af842388cae83f5b`，FW初始b1b31c8；[CPU](../tmp/verification/foundation-cpu-r0/summary.json)/[race](../tmp/verification/foundation-race-r0/summary.json)各41主6子通过、1个GPU条件skip、7包通过，源码前后保持。后续按直接影响定向重验，不把这些不同来源结果写成最终HEAD全套重跑。
 
-foundation-gpu-r0为1主失败、0 skip，`actualGPUExecuted=false`：普通设备创建触发cgo嵌套Go指针未pin检查，尚未进入renderer绘制。原日志与[GPU回执](../tmp/verification/foundation-gpu-r0/summary.json)保留；[CPU](../tmp/verification/foundation-cpu-r0/summary.json)、[race](../tmp/verification/foundation-race-r0/summary.json)分域记录，不把条件skip冒实际GPU通过。产品构建、真实Western窗口/编辑新帧、SaveAs审计与重开仍待根对应验收。
+| 发现与独立检查点 | 已执行结果 | 证据 |
+|---|---|---|
+| GPU r0：普通设备创建的cgo嵌套Go指针未pin，尚未绘制；FW窄修7f68f14，主仓35e5a98 | FW mock CPU/race各3主19子通过；默认cgo检查保留，不强求descriptor扩展 | [原失败](../tmp/verification/foundation-gpu-r0/summary.json)、[FW CPU](../tmp/verification/framework-pinning-cpu-r0/summary.json)、[FW race](../tmp/verification/framework-pinning-race-r0/summary.json) |
+| GPU r1：设备/交换链已成功，Count4采样表仍要求descriptor indexing；改4个Count1普通绑定，来源d7931ba | render相关CPU/race各12主2子通过、1个GPU条件skip；GPU r2真实1主通过、0 skip | [r1失败](../tmp/verification/foundation-gpu-r1/summary.json)、[CPU](../tmp/verification/render-samplers-cpu-r0/summary.json)、[race](../tmp/verification/render-samplers-race-r0/summary.json)、[GPU r2](../tmp/verification/foundation-gpu-r2/summary.json) |
+| GUI r0：地图覆盖BLP的重复1×1尾级被误拒；导入修复9ea0ebd | 连续有效mip保留，额外尾级须完整验证后截为合法GPU链；相关CPU/race各3主7子通过 | [成员证据](../tmp/foundation-20261022/blp-audit/city-round-tiles-header-r0.json)、[CPU](../tmp/verification/blp-tail-cpu-r0/summary.json)、[race](../tmp/verification/blp-tail-race-r0/summary.json) |
+| GUI r1：完整17项地面表被错误限制为≤16；render修复6049b14 | 保全17项，v11点仍按低4位取索引，未发明扩展位语义；terrain相关CPU/race各4主6子通过 | [W3E原始证据](../tmp/foundation-20261022/terrain-audit/w3e-header-points-r0.json)、[CPU](../tmp/verification/terrain-palette-cpu-r0/summary.json)、[race](../tmp/verification/terrain-palette-race-r0/summary.json) |
+| GUI r2：原生Open/地表模型/局部编辑通过，但底部状态被覆盖、选择器未泵消息，历史非致命帧错被误报当前失败；宿主修复354ec1b | 标题承载必要状态、owner线程有界泵picker及输入屏障、按当前完整成功票据分类历史帧错；相关CPU/race各5主13子通过 | [r2实证](../tmp/foundation-20261022/gui-r2/summary.json)、[CPU](../tmp/verification/native-ui-cpu-r0/summary.json)、[race](../tmp/verification/native-ui-race-r0/summary.json) |
 
-## F6设备创建修复与普通纹理绑定窄修
+所有失败原件保留。FW最终固定`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs仍为`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`，不修改V2。shader编译/spirv-val、mock合同、实际Vulkan、真实窗口和存盘证据分别记账。
 
-B在V3独立FW分支`codex/v3-device-create-pinning`新增设备创建pin helper及直接合同，替换两处普通创建调用，已独立保存`7f68f14cca44633ca5b85c2193262bd2bedddab8`；主仓gitlink及构建守卫保存`35e5a98c21f6892302075320019cf9f19e46b8c3`。调用期完整固定queues、priority、features、Go名字表及已知单层PNext，保默认cgo检查。framework-pinning-cpu-r0/race-r0各3主19子通过、0 skip、source保持；这是mock合同，不冒实际Cgo/Vulkan调用证明。
+## 当前候选与剩余门
 
-foundation-gpu-r1绑定35e5a98/FW7f68f14，真实设备及交换链创建已通过；随后B pipeline初始化报“固定完整采样表所需已启用descriptor indexing”，1主失败、0 skip，仍未完成绘制。r0未pin失败和[r1回执](../tmp/verification/foundation-gpu-r1/summary.json)均保留，不将设备创建成功扩大为GPU门通过。
+来源`354ec1b908ca81b6fd195e3617769ba121075129`的production-r3已构建，CLI/PE 0.1.0，EXE 14,873,088字节，SHA256 `d3b61f739eacd8facca97990cb49a0825d7cdf133ca48e0ff54fd4cb515cd1bc`；主包、runtime、host资产及产品输入前后保持，见[构建回执](../tmp/build/foundation-production-r3/build-result.json)。未改renderer直接沿用相应来源的实际GPU结果，不重复无关矩阵。
 
-下一窄修已授权、尚未通过：B仅改V3 `internal/render/**`，把4张固定地面纹理从Count4 table改为4个Count1普通绑定，同步两份fragment shader、配套SPV和必要layout合同。保持默认cgo检查，不强求可选descriptor indexing，不再改FW。完整READY后根集中render直接相关CPU/race与真实GPU重验，不扩大FW全集/普通FPS；真实GUI和保存仍是后续独立门。
+r2的暖摆放和局部高度已取得匹配新帧，净撤销后代表PNG与基线同SHA；这不是r3选择器可用性的证明，也不是普通FPS结论。剩余仅根正在执行的r3真实选择器/标题状态/GUI工具、单SaveAs独立成员及512B前缀审计、新PID首开和最终保护。取得实际结果后更新[0.1.0验收记录](ACCEPTANCE-0.1.0.md)，再保存维护检查点，不将待验项预填通过。

@@ -1,65 +1,58 @@
 # V3协议与证据状态
 
-2026-10-22。下列记录源码合同与集中验收实际结果：**0a6746e的CPU/race通过；FW pinning修复集成35e5a98后真实设备/交换链可创建，但GPU第二轮在采样表pipeline初始化失败，绘制/GUI/保存闭环尚未通过**。不把V2历史通过或局部设备创建成功移记为完整GPU门通过。
+2026-10-22。首期0.1.0已实现独立常驻作者状态、局部renderer、原生宿主与有界观察。相关CPU/race及真实Vulkan门已执行，Western r2已实际打开并完成代表局部编辑；宿主窄修354ec1b已定向复验并构建r3。**r3真实GUI工具、SaveAs独立审计及新进程重开仍待根结果**。逐轮来源和失败见[验收记录](ACCEPTANCE-0.1.0.md)，不把不同来源的相关验证写成最终候选重跑全部检查。
 
-## 拟观察面
+## 已实现的观察面
 
-只提供首期操作与证据所需能力，不照搬V2全部HTTP/MCP：
-
-| 观察/操作 | 需要表达的事实 | 限制 |
+| 观察/操作 | 表达的事实 | 限制 |
 |---|---|---|
-| 进程/能力/加载状态 | V3版本、PID创建身份、首期能力、后台加载阶段/请求代/错误 | 不能以“已启动”代替地图或GPU就绪；不泄露令牌/完整成员正文 |
-| 文档状态 | DocID、作者/保存revision、dirty/Undo/Redo/Saving、支持的普通对象数 | 状态是权威作者事实，不是渲染完成；State不等待SaveAs大图I/O，编辑可明确ErrBusy |
-| 高度/暖资产Place/Undo/Redo | commandId/CAS、接纳结果、From/To revision、局部dirty摘要 | GUI与观察走同一命令链，不能重发命令来修截图 |
-| 相机/viewport | 相机与视口代次、接纳状态 | 旧相机帧不能冒新设置结果 |
-| 渲染结果 | DocID/目标revision/scene/token/view及viewEpoch，Apply/completion/present状态、错误 | completion与present双条件；history保旧身份 |
-| 截图 | 绑定成功帧、PNG尺寸与SHA/输出文件 | PNG只写bin，编码/保存不混入首次呈现计时 |
-| SaveAs及重开核对 | 源/副本身份、保存revision、授权成员、实际成功/失败 | A负责原包与写集，C后台调用并提供ProtectedPaths；保存串行且State/读观察不被大锁阻塞 |
+| 进程/能力/加载状态 | V3版本、PID创建身份、首期能力、后台加载阶段/请求代/错误 | 已启动不等于地图或GPU就绪；不泄露令牌/完整成员正文 |
+| 文档状态 | DocID、作者/保存revision、dirty/Undo/Redo/Saving、对象数 | 权威作者事实不是渲染完成；State不等待SaveAs大图I/O，编辑可明确ErrBusy |
+| 高度/已载模型Place/Undo/Redo | commandId/CAS、接纳结果、From/To revision、局部dirty摘要 | GUI与观察走同一命令链；不能重发作者命令修截图 |
+| 相机/viewport | 实际相机和视口代次 | 旧相机帧不能冒新设置结果 |
+| 渲染结果 | DocID/revision/scene/token/view/viewEpoch、Apply、completion/present、错误 | completion与present双条件；旧帧保旧身份 |
+| 截图 | 成功帧身份、尺寸、PNG SHA及文件 | PNG只写bin；编码/保存不混入首次呈现计时 |
+| SaveAs与重开 | 源/副本、保存revision、授权成员、成功或失败 | A保原包及写集，C提供ProtectedPaths并后台调用；实际保存/重开验收尚待本轮结果 |
 
-源码端点：GET /v1/version、/v1/state、/v1/profiles、/v1/placements、/v1/jobs/{id}；POST /v1/commands、/v1/camera、/v1/captures；GET/DELETE /v1/captures/{id}；GET/POST /v1/captures/{id}/png。POST命令异步返回Job，不以202冒已呈现。State包在state字段；请求作者DTO沿Go字段，transport包装用源码json标签。camera只设置并返回实际相机代，不承诺CAS。
+源码端点：GET `/v1/version`、`/v1/state`、`/v1/profiles`、`/v1/placements`、`/v1/jobs/{id}`；POST `/v1/commands`、`/v1/camera`、`/v1/captures`；GET/DELETE `/v1/captures/{id}`；GET/POST `/v1/captures/{id}/png`。POST命令异步返回Job，202不代表已呈现。State包在`state`字段；作者DTO沿Go字段，transport包装用源码json标签。camera返回实际相机代，不承诺CAS。
 
-连接只监听127.0.0.1随机端口；发现文件位于独立tmp会话，含PID创建FILETIME/UTC和随机session。Bearer仅存在0600连接文件，不放日志或HTTP返回。请求1MiB、JSON2MiB、并发请求8、连接32、分页256、Height点4096；高度矩形按闭区间算点数。截图render最多4 pending/总保留8/会话ID4096；观察也受8请求、单图32MiB/总像素128MiB、PNG40MiB/编码并发2限制。PNG仅bin新路径；结果终态后释放上游像素，显式DELETE释放服务持有正文。超限拒绝，不无限积累。
+编辑、Undo/Redo、SaveAs、恢复均须DocID和ExpectedRevision，防切图后同revision命令落错文档。A命令重试memo命中返回Replayed元数据、有限delta为空，宿主不再次投递renderer。截图同时核DocID、作者revision和CameraRevision，不以相同数值绕过文档身份。
+
+连接只监听127.0.0.1随机端口；发现文件位于独立tmp会话，含PID创建FILETIME/UTC及随机session。Bearer仅存在0600连接文件，不放日志或HTTP返回。请求1MiB、JSON2MiB、并发请求8、连接32、分页256、Height点4096；高度矩形按闭区间算点数。renderer截图最多4 pending/总保留8/会话ID4096；观察另受8请求、单图32MiB/总像素128MiB、PNG40MiB/编码并发2限制。PNG仅bin新路径；结果终态后释放上游像素，显式DELETE释放服务正文，超限明确拒绝。
 
 ## 时序与失败语义
 
 ```text
-请求进入有界队列 → 作者提交/Revision
-                     ↓
-             renderer Apply接纳
-                     ↓
-              真实GPU completion
-                     ↓
-            SceneFramePresented匹配
-                     ↓
-            可发布的新revision结果
+有界请求队列 → 作者提交/revision → renderer Apply
+                                      ↓
+                     真实completion + 匹配的SceneFramePresented
+                                      ↓
+                            可发布的新revision结果
 ```
 
-Job/Receipt公开字段是UTC事件时刻，用于定位；当前没有公开单调duration，不能把UTC差值冒作已实现的单调计时。端到端耗时由根外部Stopwatch作单调观察，明确包含HTTP/轮询，PNG在主窗口之外。completion/present按FW真实回调接纳，不强制图示顺序；只有两者和身份齐全才发布成功。inclusive CPU项与独立GPU区间不相加，geometry dirty数量及资源新建/复用只作诊断。
+Job/Receipt公开UTC事件时刻用于定位，当前没有公开单调duration，不能把UTC差值冒作已实现的单调计时。端到端耗时由根外部Stopwatch作单调观察，含HTTP与轮询，PNG在主窗口之外。completion/present按真实回调接纳，不要求先后顺序；只有两者与身份齐全才发布成功。inclusive CPU项和独立GPU区间不相加。
 
-作者命令成功而Apply/绘制失败时，作者状态仍保留并报告渲染落后/失败；旧画面不标新revision。冷恢复使用当前作者事实，不通过倒退token、伪成功或重放作者命令补救。SaveAs失败不标已保存，不覆盖原图。
+作者已提交但Apply/绘制失败时保作者状态和错误，旧图不标新revision。冷恢复使用当前作者事实，不倒退token、伪成功或重放作者命令。SaveAs失败不标已保存，不覆盖原图。
 
-## 证据登记
+354ec1b的宿主修复区分当前失败与已恢复历史：`Snapshot.Render.LastError`保留原始renderer记录；顶层`Snapshot.LastError`只有在同DocID/scene、当前作者/相机revision及尺寸、更新token/submission、完整completion＋presented票据证明恢复后，才不再报告既有非致命帧错。未知阶段、身份不全、RecoverRequired或Closed仍报告，作者/加载/保存失败不因成功帧被清除。见[分类实现](../internal/app/frame_errors.go)和[直接合同](../internal/app/frame_errors_test.go)。这不是抹除原日志或全部历史零错误声明。
 
-| 项目 | 当前状态 | 完成后需要的证据 |
+标题栏限频显示工具、加载/保存、未保存和当前失败，替代被Vulkan覆盖的底部控件。选择器在宿主owner线程每轮最多派发32条自有窗口/子控件消息，关闭即停、保留WM_QUIT并隔离输入；相关CPU/race已过，真实r3交互尚待核。
+
+## 证据登记与来源沿用
+
+| 域 | 已执行结果 | 相应证据与边界 |
 |---|---|---|
-| 初始约定/计划 | ebcb923已保存，随模块按事实维护 | 文档检查点与owner/接口版本 |
-| A常驻编辑/B精简renderer/观察 | 源码89b53fc/03835b7、朝向9a416ce/观察855297d；首轮相关CPU/race通过 | 不冒真实GPU/GUI通过 |
-| C静态资源/宿主/app/构建 | C集成c0158fc及构建入口已完整保存，集中冻结0a6746e；相关CPU/race通过 | 产品构建与GUI结果待实际执行 |
-| Kaiju/libs及导入资源 | 初始b1b31c8后设备创建窄修7f68f14；libs14ec不变，主仓pin35e5a98 | 底层910a68b及stock有来源，不把字节核验冒运行通过 |
-| CPU | foundation-cpu-r0：41主/6子pass，1主GPU条件skip，7包pass，source保持 | 仅七个直接相关包，不是完整FWsuite |
-| race | foundation-race-r0：41主/6子pass，1主GPU条件skip，7包pass，source保持 | skip不冒GPU验证 |
-| FW pinning CPU/race | framework-pinning-cpu-r0/race-r0各3主19子pass、0 skip、source保持 | mock合同，不冒实际Cgo调用 |
-| 实际GPU r0 | foundation-gpu-r0：1主fail、0 skip；设备创建cgo嵌套Go指针未pin，尚未进入绘制 | 原日志保留，未证明renderer输出 |
-| 实际GPU r1 | foundation-gpu-r1：35e5a98/FW7f68f14，设备/交换链成功；pipeline要求descriptor indexing，1主fail、0 skip | 尚未完成绘制；summary的actualGPUExecuted仍false，非完整门通过 |
-| 实际GUI加载与编辑新帧 | 未运行 | 原图身份、目标revision票据、关键代表PNG及窗口观察，冷加载阶段/失败原件 |
-| SaveAs/首开 | 未运行 | 保存前独立预期、授权成员/未知成员/前缀核对、副本SHA、新进程字段与可见核对 |
-| 响应/性能 | 无V3测量值和阈值 | 统一端点/范围/热冷条件与原始记录，不宣称KKWE等速或普通FPS改善 |
-| 版本/构建/交付 | 计划0.1.0，未有EXE | 实际CLI/PE、构建输入前后身份、EXE/许可/manifest及有限验收范围 |
+| 首轮七包CPU/race | 0a6746e/FWb1b31c8，各41主6子通过，1个GPU条件skip、7包通过 | [CPU](../tmp/verification/foundation-cpu-r0/summary.json)、[race](../tmp/verification/foundation-race-r0/summary.json)；不是FW全集或真实GUI |
+| FW设备创建pinning | FW7f68f14、主35e5a98；mock CPU/race各3主19子通过、0 skip | [CPU](../tmp/verification/framework-pinning-cpu-r0/summary.json)、[race](../tmp/verification/framework-pinning-race-r0/summary.json)；真实调用另由GPU证明 |
+| GPU r0/r1失败 | r0未pin设备创建失败；r1设备/交换链成功，采样表pipeline失败；均1主fail、0 skip | [r0](../tmp/verification/foundation-gpu-r0/summary.json)、[r1](../tmp/verification/foundation-gpu-r1/summary.json)原件保留，均未完成绘制 |
+| 普通采样绑定修复/真实GPU | d7931ba，render相关CPU/race各12主2子通过、1 GPU条件skip；GPU r2真实1主pass、0 skip | [CPU](../tmp/verification/render-samplers-cpu-r0/summary.json)、[race](../tmp/verification/render-samplers-race-r0/summary.json)、[GPU](../tmp/verification/foundation-gpu-r2/summary.json) |
+| BLP尾级兼容 | 9ea0ebd，相关CPU/race各3主7子通过、0 skip | [CPU](../tmp/verification/blp-tail-cpu-r0/summary.json)、[race](../tmp/verification/blp-tail-race-r0/summary.json)；原BLP来自地图覆盖 |
+| 地面完整palette | 6049b14，相关CPU/race各4主6子通过、0 skip | [CPU](../tmp/verification/terrain-palette-cpu-r0/summary.json)、[race](../tmp/verification/terrain-palette-race-r0/summary.json)；保17项而非扩展点索引 |
+| Western GUI r2核心 | 真Open、普通地表/模型、暖Place/Undo、局部Height/Undo、新帧与净0 PNG；窗口正常关闭、PID消失、crash日志为空；未取得进程退出码 | [r2汇总](../tmp/foundation-20261022/gui-r2/summary.json)；选择器/状态实测失败，不能移记r3成功 |
+| 宿主窄修 | 354ec1b，相关CPU/race各5主13子通过、0 skip | [CPU](../tmp/verification/native-ui-cpu-r0/summary.json)、[race](../tmp/verification/native-ui-race-r0/summary.json)；真实可见与交互由r3独立验收 |
+| 当前生产候选 | production-r3，0.1.0，14,873,088B，来源354ec1b；主包/runtime/host资产和产品源码前后保持 | [构建回执](../tmp/build/foundation-production-r3/build-result.json)；不是保存或最终发布证明 |
+| r3窗口/SaveAs/重开/最终保护 | 根执行中，未登记通过 | 实际结果到齐后补入[验收记录](ACCEPTANCE-0.1.0.md) |
 
-真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层记录。研究资料后续到达时只补对应事实与待裁决项，不据研究“完成”字样自动关闭产品或验收门。
+FW最终为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs为`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。各轮源码前后保持见其回执；修复仅重验直接影响，A/B未变核心与实际GPU按所列来源沿用，未声称最终候选同HEAD全套重跑。
 
-首轮集中来源为`0a6746e2c2d9e1b4472b8695af842388cae83f5b`，FW `b1b31c8a5691695a83c7207e03cb58f8a52c4b13`，libs `14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。逐域回执位于`tmp/verification/foundation-{cpu,race,gpu}-r0/summary.json`，三次均保持源码前后身份。
-
-F6 pinning源码已独立保存FW `7f68f14cca44633ca5b85c2193262bd2bedddab8`，主仓gitlink/脚本守卫`35e5a98c21f6892302075320019cf9f19e46b8c3`；保完整指针图调用期和默认cgo检查，不改V2。实际GPU r1通过设备/交换链创建，补足mock合同不能证明的实际调用层，但没有完成绘制。
-
-下一窄修仍待验证：B仅将V3 render的4张固定地面纹理Count4 table改为4个Count1普通绑定，更新2份fragment/SPV及必要layout合同；不强求可选descriptor扩展、不再改FW。根随后集中render直接相关检查与真实GPU。r0/r1原失败和日志均保留，不覆盖为成功。
+真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层登记。首期固定光照及可见对象子集不等于原生全流程，三个暖Place样本和一个高度样本不证明普通FPS、KKWE等速或整体性能。
