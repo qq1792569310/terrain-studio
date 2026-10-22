@@ -1,0 +1,224 @@
+// Package slk 解析 Warcraft III 使用的 SYLK（.slk）表格。
+//
+// 只需要读取工作簿大小写混排的列名与单元格值，因此实现覆盖到：
+// 头部行（ID;B;...;E）、C 记录的 X/Y/K 字段、跨行继承 Y、引号包裹的字符串
+// （含 "" 转义与引号内的分号）。其它字段（格式、公式）被忽略。
+package slk
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Table 是一张已解析的表格。
+type Table struct {
+	// Columns 是第 1 行的列名（按列序）。
+	Columns []string
+	// Rows 是数据行（从第 2 行开始），键为列名（小写）。
+	Rows []map[string]string
+	// ByID 以第 1 列的值索引数据行，**区分大小写**：
+	// 魔兽的 Terrain.slk 用大小写区分不同地形集（`Cdrt` 是 Cityscape，`cdrt` 是 Felwood），
+	// 若按小写归并会让后出现的行覆盖先出现的行，从而取到完全错误的贴图。
+	ByID map[string]map[string]string
+	// ByIDFold 是不区分大小写的辅助索引（仅在确定不会撞键时使用）。
+	ByIDFold map[string]map[string]string
+}
+
+// Get 返回指定 ID 的行的字段值（区分大小写）；不存在时返回空串。
+func (t *Table) Get(id, column string) string {
+	row, ok := t.ByID[id]
+	if !ok {
+		return ""
+	}
+	return row[strings.ToLower(column)]
+}
+
+// GetFold 是不区分大小写的查询（用于当前仅有一种大小写写法的表）。
+func (t *Table) GetFold(id, column string) string {
+	if row, ok := t.ByID[id]; ok {
+		return row[strings.ToLower(column)]
+	}
+	if row, ok := t.ByIDFold[strings.ToLower(id)]; ok {
+		return row[strings.ToLower(column)]
+	}
+	return ""
+}
+
+// Has 报告是否存在指定 ID 的行（区分大小写）。
+func (t *Table) Has(id string) bool {
+	_, ok := t.ByID[id]
+	return ok
+}
+
+// HasFold 报告是否存在指定 ID 的行（不区分大小写）。
+func (t *Table) HasFold(id string) bool {
+	if _, ok := t.ByID[id]; ok {
+		return true
+	}
+	_, ok := t.ByIDFold[strings.ToLower(id)]
+	return ok
+}
+
+// Row 返回该 ID 的行（区分大小写）。
+func (t *Table) Row(id string) map[string]string {
+	return t.ByID[id]
+}
+
+// RowFold 返回该 ID 的行（不区分大小写）。
+func (t *Table) RowFold(id string) map[string]string {
+	if row, ok := t.ByID[id]; ok {
+		return row
+	}
+	return t.ByIDFold[strings.ToLower(id)]
+}
+
+// Parse 解析 SLK 字节。
+func Parse(data []byte) (*Table, error) {
+	// Viewer resource budgets, not Warcraft format limits. Coordinates must
+	// never control unbounded allocation or iteration for a tiny malformed file.
+	const maxBytes, maxColumns, maxCells = 64 << 20, 4096, 1 << 20
+	if len(data) > maxBytes {
+		return nil, fmt.Errorf("slk: 文件超过预览器64 MiB预算")
+	}
+	rows := map[int]map[int]string{}
+	maxCol, cells := 0, 0
+	currentRow := 0
+	lines := strings.Split(string(data), "\n")
+	for _, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if line == "" {
+			continue
+		}
+		if !strings.HasPrefix(line, "C;") {
+			continue
+		}
+		fields := splitFields(line)
+		col := 0
+		value := ""
+		hasValue := false
+		for _, f := range fields[1:] {
+			if f == "" {
+				continue
+			}
+			switch f[0] {
+			case 'X':
+				n, err := strconv.Atoi(f[1:])
+				if err != nil || n <= 0 || n > maxColumns {
+					return nil, fmt.Errorf("slk: 非法列号 %q", f)
+				}
+				col = n
+			case 'Y':
+				n, err := strconv.Atoi(f[1:])
+				if err != nil || n <= 0 || int64(n) > 2147483647 {
+					return nil, fmt.Errorf("slk: 非法行号 %q", f)
+				}
+				currentRow = n
+			case 'K':
+				value = unquote(f[1:])
+				hasValue = true
+			}
+		}
+		if !hasValue || col == 0 || currentRow == 0 {
+			continue
+		}
+		if rows[currentRow] == nil {
+			rows[currentRow] = map[int]string{}
+		}
+		cells++
+		if cells > maxCells {
+			return nil, fmt.Errorf("slk: 单元格记录超过预览器%d条预算", maxCells)
+		}
+		rows[currentRow][col] = value
+	}
+	// 行内最大列号。
+	for _, r := range rows {
+		for c := range r {
+			if c > maxCol {
+				maxCol = c
+			}
+		}
+	}
+	if maxCol == 0 || len(rows) == 0 {
+		return nil, fmt.Errorf("slk: 没有可用的 C 记录")
+	}
+
+	t := &Table{ByID: map[string]map[string]string{}, ByIDFold: map[string]map[string]string{}}
+	header := rows[1]
+	if strings.TrimSpace(header[1]) == "" {
+		return nil, fmt.Errorf("slk: 缺少第1行的ID列名")
+	}
+	t.Columns = make([]string, maxCol+1)
+	for c := 1; c <= maxCol; c++ {
+		t.Columns[c] = strings.ToLower(strings.TrimSpace(header[c]))
+	}
+	rowNumbers := make([]int, 0, len(rows))
+	for r := range rows {
+		if r > 1 {
+			rowNumbers = append(rowNumbers, r)
+		}
+	}
+	sort.Ints(rowNumbers)
+	for _, r := range rowNumbers {
+		row := rows[r]
+		if row == nil {
+			continue
+		}
+		m := make(map[string]string, len(row))
+		for c, v := range row {
+			if t.Columns[c] != "" {
+				m[t.Columns[c]] = v
+			}
+		}
+		id := strings.TrimSpace(m[t.Columns[1]])
+		if id == "" {
+			continue
+		}
+		t.Rows = append(t.Rows, m)
+		// 主索引保留原始大小写；折叠索引只在没有同键冲突时建立。
+		t.ByID[id] = m
+		lower := strings.ToLower(id)
+		if _, exists := t.ByIDFold[lower]; !exists {
+			t.ByIDFold[lower] = m
+		} else {
+			// 出现大小写冲突（Terrain.slk 的常见情况）：折叠索引失效，避免静默取错行。
+			t.ByIDFold[lower] = nil
+		}
+	}
+	return t, nil
+}
+
+// splitFields 以 ';' 切分，忽略引号内的分号；"" 是引号内的转义引号。
+func splitFields(line string) []string {
+	var fields []string
+	start := 0
+	quoted := false
+	for i := 0; i < len(line); i++ {
+		switch line[i] {
+		case '"':
+			if quoted && i+1 < len(line) && line[i+1] == '"' {
+				i++
+				continue
+			}
+			quoted = !quoted
+		case ';':
+			if !quoted {
+				fields = append(fields, line[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(fields, line[start:])
+}
+
+// unquote 去掉包裹的引号并还原 "" 转义。
+func unquote(s string) string {
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		s = s[1 : len(s)-1]
+	}
+	if strings.Contains(s, `""`) {
+		s = strings.ReplaceAll(s, `""`, `"`)
+	}
+	return s
+}
