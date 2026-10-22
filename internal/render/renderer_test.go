@@ -83,8 +83,8 @@ func (f *fakeResources) Destroy() error { f.destroyed = true; return nil }
 
 func testView() ViewState {
 	v := ViewState{Revision: 1, Width: 64, Height: 64, Clear: [4]float32{.1, .1, .1, 1}}
-	// 正交俯视，正Y为高度，投影已做Vulkan Y翻转和Z[0,1]。
-	v.View = [16]float32{0: 1, 6: 1, 9: -1, 14: -1000, 15: 1}
+	// 正交俯视后同宿主翻right基；正Y为高度，投影已做Vulkan Y翻转和Z[0,1]。
+	v.View = [16]float32{0: -1, 6: 1, 9: -1, 14: -1000, 15: 1}
 	v.Projection = [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}
 	return v
 }
@@ -343,9 +343,9 @@ func TestRendererPipelineFaceAndBlendContract(t *testing.T) {
 			if s.Rasterization.CullMode != want {
 				t.Fatal("单/双面未实际消费")
 			}
-			face := gpu_enums.FrontFaceCounterClockwise
+			face := gpu_enums.FrontFaceClockwise
 			if mirror {
-				face = gpu_enums.FrontFaceClockwise
+				face = gpu_enums.FrontFaceCounterClockwise
 			}
 			if s.Rasterization.FrontFace != face {
 				t.Fatal("镜像朝向未修正")

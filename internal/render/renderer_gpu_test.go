@@ -38,7 +38,8 @@ func gpuScene() v3.InitialScene {
 }
 func gpuIdentity() [16]float32 { return [16]float32{0: 1, 5: 1, 10: 1, 15: 1} }
 func gpuView(w, h uint32) v3.ViewState {
-	return v3.ViewState{Revision: 1, Width: w, Height: h, Clear: [4]float32{.1, .1, .1, 1}, View: [16]float32{0: 1, 6: 1, 9: -1, 14: -1000, 15: 1}, Projection: [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}}
+	// 真实提交的控例相机也翻right基，不只改CPU的预期FrontFace。
+	return v3.ViewState{Revision: 1, Width: w, Height: h, Clear: [4]float32{.1, .1, .1, 1}, View: [16]float32{0: -1, 6: 1, 9: -1, 14: -1000, 15: 1}, Projection: [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}}
 }
 
 type gpuHarness struct {

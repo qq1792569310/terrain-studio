@@ -111,6 +111,8 @@ type ChangeSet struct {
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。
 // 相机与射线同为 Y向上；Projection已由宿主做Vulkan Y翻转和Z[0,1]，渲染器不二次修正。
+// View还须与宿主约定一致：标准RH look-at后翻right基补偿XZY反射，故基础正面为CW。
+// 任意未经此补偿的RH View不属于本接口约定；World负det另由渲染器反转正面。
 type ViewState struct {
 	Revision         uint64
 	Width, Height    uint32

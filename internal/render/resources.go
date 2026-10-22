@@ -51,13 +51,14 @@ func pipelineSettings(k pipelineKey) rendering.ShaderPipelineDataCompiled {
 	s := rendering.ShaderPipelineDataCompiled{}
 	s.InputAssembly.Topology = gpu_enums.PrimitiveTopologyTriangleList
 	s.Rasterization.PolygonMode = gpu_enums.PolygonModeFill
-	s.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
+	// 宿主在标准RH look-at后翻right基补偿XZY反射；其PV再翻一次屏幕绕序。
+	s.Rasterization.FrontFace = gpu_enums.FrontFaceClockwise
 	s.Rasterization.CullMode = gpu_enums.CullModeBackBit
 	if k.twoSided {
 		s.Rasterization.CullMode = gpu_enums.CullModeNone
 	}
 	if k.mirrored {
-		s.Rasterization.FrontFace = gpu_enums.FrontFaceClockwise
+		s.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
 	}
 	s.Rasterization.LineWidth = 1
 	s.DepthStencil.DepthTestEnable = true
