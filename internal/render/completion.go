@@ -95,8 +95,8 @@ func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 			found = true
 			f.pixels = append([]byte(nil), image.Bytes...)
 			switch image.Format {
-			case gpu_types.FormatR8g8b8a8Unorm, gpu_types.FormatR8g8b8a8Srgb:
-			case gpu_types.FormatB8g8r8a8Unorm, gpu_types.FormatB8g8r8a8Srgb:
+			case gpu_types.FormatR8g8b8a8Unorm:
+			case gpu_types.FormatB8g8r8a8Unorm:
 				for i := 0; i < len(f.pixels); i += 4 {
 					f.pixels[i], f.pixels[i+2] = f.pixels[i+2], f.pixels[i]
 				}
@@ -168,6 +168,9 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 	if r.closed {
 		return ErrClosed
 	}
+	if r.status.Suspended {
+		return fmt.Errorf("%w：视口暂停时不能请求截图", ErrConflict)
+	}
 	if r.status.DocID == "" {
 		return ErrNotOpen
 	}
@@ -180,7 +183,7 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 	if r.captureSeen[req.ID] {
 		return fmt.Errorf("%w：截图ID已经使用", ErrConflict)
 	}
-	if req.DocID == "" || req.DocID != r.status.DocID || req.Revision != r.status.AppliedRevision || req.CameraRevision != r.status.View.Revision {
+	if req.DocID == "" || req.DocID != r.status.DocID || req.Revision != r.status.AppliedRevision || req.CameraRevision != r.status.View.Revision || req.EnvironmentRevision != r.status.EnvironmentRevision {
 		return fmt.Errorf("%w：截图版本已经过期或尚未应用", ErrConflict)
 	}
 	pending, completed := 0, 0
@@ -203,9 +206,9 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 
 func (r *Renderer) expireCapturesLocked() {
 	for _, c := range r.captures {
-		if c.result.State == CapturePending && c.token == 0 && (c.request.Revision != r.status.AppliedRevision || c.request.CameraRevision != r.status.View.Revision) {
+		if c.result.State == CapturePending && c.token == 0 && (c.request.Revision != r.status.AppliedRevision || c.request.CameraRevision != r.status.View.Revision || c.request.EnvironmentRevision != r.status.EnvironmentRevision) {
 			c.result.State = CaptureFailed
-			c.result.Error = &FrameError{Stage: "capture", Message: "截图尚未捕获时作者或相机版本已改变"}
+			c.result.Error = &FrameError{Stage: "capture", Message: "截图尚未捕获时作者、相机或环境版本已改变"}
 		}
 	}
 }

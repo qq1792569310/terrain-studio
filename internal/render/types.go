@@ -1,4 +1,4 @@
-// Package render 实现首期普通地表和固定姿态模型的常驻 GPU 渲染。
+// Package render 实现普通地表、固定姿态模型及局部编辑的常驻 GPU 渲染。
 package render
 
 import (
@@ -31,16 +31,82 @@ type TerrainSource struct {
 
 // GroundTexture 的整张原生图有四行，Columns 只能为四或八。
 type GroundTexture struct {
-	TileID  uint32
-	Texture AssetKey
-	Columns uint32
+	TileID    uint32
+	Texture   AssetKey
+	Columns   uint32
+	SourceMip uint32
 }
+
+type GroundTarget uint8
+
+const GroundKKWEEditorD3D8 GroundTarget = 1
+
+// GroundProfile 是显式兼容配置，不冒充当前原生进程的设备或质量现场。
+type GroundProfile struct {
+	Target             GroundTarget
+	TextureQuality     uint8
+	LegacyMaxDimension uint32
+	UVQualityCache     uint8
+}
+
+func DefaultGroundProfile() GroundProfile {
+	return GroundProfile{Target: GroundKKWEEditorD3D8, TextureQuality: 2, LegacyMaxDimension: 512}
+}
+
+type TextureSampling uint8
+
+const (
+	SamplingExistingModel TextureSampling = iota
+	SamplingNativeGroundSingleLevel
+	SamplingNativeShade
+)
 
 // Key 必须同时标识像素、mip 和采样方式，不能只标识路径。
 type TextureAsset struct {
 	Key              AssetKey
 	Levels           []rendering.TextureMipRGBA
 	RepeatU, RepeatV bool
+	Sampling         TextureSampling
+}
+
+// ShadeSource 只描述SavedSHD接收子链，不包含bshd或动态投影贡献。
+// LUT行0/1是Terrain，行2/3是Object；每个元素均为未预乘RGBA8。
+type ShadeSource struct {
+	SavedSHD                       []byte
+	SavedPresent                   bool
+	LUT                            [4][256][4]byte
+	ShadowEnabled, BoundaryEnabled bool
+}
+
+// Direction是Kaiju XZY世界坐标中光线传播方向，光照取dot(normal,-Direction)。
+type DirectionalLight struct{ Direction, Diffuse [3]float32 }
+type LightingState struct {
+	Ambient     [3]float32
+	Directional []DirectionalLight
+}
+type FogMode uint8
+
+const (
+	FogNone FogMode = iota
+	FogLinear
+	FogExp
+	FogExp2
+)
+
+type EnvironmentFog struct {
+	Mode                FogMode
+	Color               [3]float32
+	Start, End, Density float32
+}
+
+// EnvironmentState是已采样的固定环境快照；渲染/capture不推进任何模型或昼夜时钟。
+// LIGHT颜色及强度由资源层按原静态RGB/动画BGR和量化规则准备。
+type EnvironmentState struct {
+	Revision        uint64
+	TimeOfDayHours  float32
+	Terrain, Unit   LightingState
+	Fog             EnvironmentFog
+	LightingEnabled bool
 }
 
 type BlendMode uint8
@@ -86,27 +152,52 @@ type Object struct {
 
 // Open 成功后接管这些独占切片；调用方不得再修改其正文。
 type InitialScene struct {
-	DocID       string
-	Revision    uint64
-	Terrain     TerrainSource
-	Ground      []GroundTexture
-	Textures    []TextureAsset
-	Models      []ModelAsset
-	Objects     []Object
-	Unsupported []UnsupportedFeature
+	DocID         string
+	Revision      uint64
+	Terrain       TerrainSource
+	GroundProfile GroundProfile
+	Ground        []GroundTexture
+	Shade         ShadeSource
+	Environment   EnvironmentState
+	Textures      []TextureAsset
+	Models        []ModelAsset
+	Objects       []Object
+	Unsupported   []UnsupportedFeature
 }
 
-type HeightPoint struct {
+type TerrainPointChange struct {
 	Index         uint32
 	Before, After [7]byte
 }
+
+type DirtyMask uint32
+
+const (
+	DirtyGeometry DirtyMask = 1 << iota
+	DirtyGroundMaterial
+	DirtyCliff
+	DirtyWater
+	DirtyShoreline
+	DirtyBounds
+	DirtyGroundedObjects
+	DirtyNormals
+	DirtyShadeReceiver
+)
+
+type DirtyChunk struct {
+	X, Y uint32
+	Mask DirtyMask
+}
+type ObjectUpdate struct{ Before, After Object }
 
 // 高度只允许改变 ground word 低十四位，其余原始位必须保持。
 type ChangeSet struct {
 	DocID                  string
 	BaseRevision, Revision uint64
-	Height                 []HeightPoint
+	Terrain                []TerrainPointChange
+	Dirty                  []DirtyChunk
 	Upsert                 []Object
+	Updated                []ObjectUpdate
 	Remove                 []ObjectID
 }
 
@@ -124,6 +215,7 @@ type ViewState struct {
 type FrameIdentity struct {
 	DocID                                                   string
 	Scene, Token, Revision, View, ViewEpoch, CameraRevision uint64
+	EnvironmentRevision                                     uint64
 }
 
 // Receipt 只在同包真实 fence 完成且宿主报告成功呈现后发布。
@@ -156,17 +248,20 @@ type Status struct {
 	DocID                             string
 	Scene, AppliedRevision, LastToken uint64
 	View                              ViewState
+	EnvironmentRevision               uint64
 	LastPresented                     *Receipt
 	LastError                         *FrameError
 	Unsupported                       []UnsupportedFeature
 	Stats                             ResourceStats
 	Closed                            bool
+	Suspended                         bool
 }
 
 type CaptureRequest struct {
 	DocID                    string
 	ID                       string
 	Revision, CameraRevision uint64
+	EnvironmentRevision      uint64
 }
 type CaptureState string
 

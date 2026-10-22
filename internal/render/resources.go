@@ -29,6 +29,7 @@ type resourceOwner interface {
 
 type pipelineKey struct {
 	terrain  bool
+	shade    bool
 	blend    BlendMode
 	twoSided bool
 	mirrored bool
@@ -62,17 +63,18 @@ func pipelineSettings(k pipelineKey) rendering.ShaderPipelineDataCompiled {
 	}
 	s.Rasterization.LineWidth = 1
 	s.DepthStencil.DepthTestEnable = true
-	s.DepthStencil.DepthWriteEnable = k.terrain || k.blend < BlendAlpha
+	s.DepthStencil.DepthWriteEnable = k.terrain || k.shade || k.blend < BlendAlpha
 	s.DepthStencil.DepthCompareOp = gpu_enums.CompareOpLessOrEqual
 	b := rendering.ShaderPipelineColorBlendAttachmentsCompiled{SrcColorBlendFactor: gpu_enums.BlendFactorOne, DstColorBlendFactor: gpu_enums.BlendFactorZero, SrcAlphaBlendFactor: gpu_enums.BlendFactorOne, DstAlphaBlendFactor: gpu_enums.BlendFactorZero, ColorBlendOp: gpu_enums.BlendOpAdd, AlphaBlendOp: gpu_enums.BlendOpAdd, ColorWriteMask: gpu_enums.ColorComponentRBit | gpu_enums.ColorComponentGBit | gpu_enums.ColorComponentBBit | gpu_enums.ColorComponentABit}
-	if k.terrain || k.blend >= BlendAlpha {
+	if k.shade || k.blend >= BlendAlpha {
 		b.BlendEnable = true
 		b.SrcColorBlendFactor = gpu_enums.BlendFactorSrcAlpha
+		b.SrcAlphaBlendFactor = gpu_enums.BlendFactorSrcAlpha
 		b.DstColorBlendFactor = gpu_enums.BlendFactorOneMinusSrcAlpha
 		b.DstAlphaBlendFactor = gpu_enums.BlendFactorOneMinusSrcAlpha
 		if !k.terrain && k.blend == BlendAdditive {
-			b.SrcColorBlendFactor = gpu_enums.BlendFactorOne
 			b.DstColorBlendFactor = gpu_enums.BlendFactorOne
+			b.DstAlphaBlendFactor = gpu_enums.BlendFactorOne
 		}
 	}
 	s.ColorBlendAttachments = []rendering.ShaderPipelineColorBlendAttachmentsCompiled{b}
@@ -105,7 +107,7 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 	out.refs = append(out.refs, depthRef)
 	for _, terrain := range []bool{true, false} {
 		for b := BlendOpaque; b <= BlendAdditive; b++ {
-			if terrain && b != BlendOpaque {
+			if terrain && b != BlendOpaque && b != BlendAlpha {
 				continue
 			}
 			for _, two := range []bool{false, true} {
@@ -131,7 +133,7 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 					}
 					// 四个固定采样器各占普通单binding，不进入可选descriptor indexing表路径。
 					ref, e := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: []rendering.SceneBindingLayout{
-						{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex},
+						{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment},
 						{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 						{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 						{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
@@ -146,6 +148,26 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 			}
 		}
 	}
+	// shade沿同一target独立运行段，保已有深度，不再Clear，也不受地表基材质alpha门控。
+	vs, e := shader("terrain.vert")
+	if e != nil {
+		return nil, e
+	}
+	fs, e := shader("shade.frag")
+	if e != nil {
+		return nil, e
+	}
+	layout := []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}}
+	for i := uint32(1); i <= 4; i++ {
+		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment})
+	}
+	k := pipelineKey{shade: true, blend: BlendAlpha}
+	ref, e := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: layout, Pipeline: pipelineSettings(k)})
+	if e != nil {
+		return nil, e
+	}
+	out.refs = append(out.refs, ref)
+	out.pipelines[k] = ref
 	return out, nil
 }
 
@@ -162,7 +184,7 @@ func (r *Renderer) binding(v *viewGPU, pipeline rendering.SceneResourceRef, keys
 		}
 		images[i] = rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
 	}
-	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: 64}}}, Images: images})
+	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}}, Images: images})
 	if err != nil {
 		return ref, err
 	}
@@ -182,7 +204,7 @@ func (r *Renderer) retire(refs []rendering.SceneResourceRef) error {
 	return err
 }
 
-func (r *Renderer) registerChunk(index int, chunk *terrainChunk, refs *[]rendering.SceneResourceRef) error {
+func (r *Renderer) registerChunk(index int, chunk *terrainChunk, refs *[]rendering.SceneResourceRef, shade bool) error {
 	for i := range chunk.groups {
 		g := &chunk.groups[i]
 		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/chunk/%d/%d/%d", r.sceneID, index, r.nextGeometry, i), g.vertices, g.indices)
@@ -191,9 +213,23 @@ func (r *Renderer) registerChunk(index int, chunk *terrainChunk, refs *[]renderi
 		}
 		r.nextGeometry++
 		g.geometry = ref
+		g.indexCount = uint32(len(g.indices))
 		*refs = append(*refs, ref)
 		// 登记时 FW 已自有复制，CPU不再保留一份顶点和索引正文。
 		g.vertices = nil
+		g.indices = nil
 	}
+	if shade {
+		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/shade-geometry/%d/%d", r.sceneID, index, r.nextGeometry), chunk.shadeVertices, chunk.shadeIndices)
+		if err != nil {
+			return err
+		}
+		r.nextGeometry++
+		chunk.shadeGeometry = ref
+		chunk.shadeCount = uint32(len(chunk.shadeIndices))
+		*refs = append(*refs, ref)
+	}
+	chunk.shadeVertices = nil
+	chunk.shadeIndices = nil
 	return nil
 }

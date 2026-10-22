@@ -19,6 +19,13 @@ import (
 func gpuScene() v3.InitialScene {
 	ground, red := v3.AssetKey{1}, v3.AssetKey{2}
 	s := v3.InitialScene{DocID: "GPU独立文档", Revision: 1, Terrain: v3.TerrainSource{Width: 9, Height: 9, Center: [2]float32{-512, -512}, GroundTiles: []uint32{0x4c647274}}}
+	s.GroundProfile = v3.DefaultGroundProfile()
+	s.Environment = v3.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true, Terrain: v3.LightingState{Ambient: [3]float32{1, 1, 1}}, Unit: v3.LightingState{Ambient: [3]float32{1, 1, 1}}}
+	for row := 2; row < 4; row++ {
+		for i := 0; i < 256; i++ {
+			s.Shade.LUT[row][i] = [4]byte{255, 255, 255, 255}
+		}
+	}
 	s.Terrain.Points = make([][7]byte, 81)
 	for i := range s.Terrain.Points {
 		binary.LittleEndian.PutUint16(s.Terrain.Points[i][:2], 8192)
@@ -28,7 +35,7 @@ func gpuScene() v3.InitialScene {
 	for i := 0; i < len(green); i += 4 {
 		copy(green[i:], []byte{20, 180, 30, 255})
 	}
-	s.Textures = []v3.TextureAsset{{Key: ground, Levels: []rendering.TextureMipRGBA{{Width: 256, Height: 256, Pixels: green}}}, {Key: red, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
+	s.Textures = []v3.TextureAsset{{Key: ground, Sampling: v3.SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 256, Height: 256, Pixels: green}}}, {Key: red, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
 	s.Ground = []v3.GroundTexture{{TileID: 0x4c647274, Texture: ground, Columns: 4}}
 	verts := []rendering.Vertex{{Position: matrix.Vec3{-96, 128, -96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{96, 128, -96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{0, 128, 96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}}
 	// 独立三角形控例：正面、反面、反面双面三种源定义，不由生产几何helper生成期望。
@@ -51,6 +58,10 @@ type gpuHarness struct {
 }
 
 func startGPU(t *testing.T) *gpuHarness {
+	return startGPUScene(t, gpuScene())
+}
+
+func startGPUScene(t *testing.T, scene v3.InitialScene) *gpuHarness {
 	t.Helper()
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
 		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行V3实际Vulkan门")
@@ -75,7 +86,7 @@ func startGPU(t *testing.T) *gpuHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &gpuHarness{host: host, renderer: r, device: device, view: gpuView(uint32(host.Window.Width()), uint32(host.Window.Height())), initial: gpuScene()}
+	h := &gpuHarness{host: host, renderer: r, device: device, view: gpuView(uint32(host.Window.Width()), uint32(host.Window.Height())), initial: scene}
 	if err = r.SetView(h.view); err != nil {
 		t.Fatal(err)
 	}
@@ -90,12 +101,15 @@ func startGPU(t *testing.T) *gpuHarness {
 		}
 	})
 	t.Logf("实际交换链flight=%d；目录登记不等GPU已热", len(device.LogicalDevice.SwapChain.Images))
+	for i, img := range device.LogicalDevice.SwapChain.Images {
+		t.Logf("实际交换链图像%d格式=%d；地表/SHD/离屏目标为原数值UNORM", i, img.Format)
+	}
 	return h
 }
 func (h *gpuHarness) capture(t *testing.T, id string) v3.CaptureResult {
 	t.Helper()
 	s := h.renderer.Status()
-	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision}); err != nil {
+	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 64; i++ {
@@ -114,7 +128,7 @@ func (h *gpuHarness) capture(t *testing.T, id string) v3.CaptureResult {
 			t.Fatal("实际GPU截图失败", c.Error)
 		}
 		if c.State == v3.CaptureCompleted {
-			if c.Receipt == nil || c.Receipt.Identity.DocID != s.DocID || c.Receipt.Identity.Revision != s.AppliedRevision || c.Receipt.Identity.CameraRevision != s.View.Revision || c.Receipt.Submission == 0 || c.Receipt.DeviceEpoch == 0 || c.Receipt.FlightCount != uint32(len(h.device.LogicalDevice.SwapChain.Images)) || c.Receipt.FlightSlot >= c.Receipt.FlightCount || len(c.RGBA) != int(c.Width*c.Height)*4 {
+			if c.Receipt == nil || c.Receipt.Identity.DocID != s.DocID || c.Receipt.Identity.Revision != s.AppliedRevision || c.Receipt.Identity.CameraRevision != s.View.Revision || c.Receipt.Identity.EnvironmentRevision != s.EnvironmentRevision || c.Receipt.Submission == 0 || c.Receipt.DeviceEpoch == 0 || c.Receipt.FlightCount != uint32(len(h.device.LogicalDevice.SwapChain.Images)) || c.Receipt.FlightSlot >= c.Receipt.FlightCount || len(c.RGBA) != int(c.Width*c.Height)*4 {
 				t.Fatal("实际GPU双门身份不完整", c.Receipt)
 			}
 			h.renderer.ReleaseCapture(id)
@@ -173,9 +187,10 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 	}
 	before := h.initial.Terrain.Points[40]
 	after := before
-	binary.LittleEndian.PutUint16(after[:2], 8704)
+	// 固定白环境下以真实遮挡证明高度消费，不能再靠旧自有Lambert的颜色差。
+	binary.LittleEndian.PutUint16(after[:2], 9216)
 	s := h.renderer.Status()
-	if err := h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Height: []v3.HeightPoint{{Index: 40, Before: before, After: after}}}); err != nil {
+	if err := h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Terrain: []v3.TerrainPointChange{{Index: 40, Before: before, After: after}}}); err != nil {
 		t.Fatal(err)
 	}
 	height := h.capture(t, "局部高度")
@@ -213,7 +228,7 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResult) {
 	t.Helper()
 	s := h.renderer.Status()
-	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: "延迟旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision}); err != nil {
+	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: "延迟旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
 		t.Fatal(err)
 	}
 	frame := engine.RenderFrame{Width: int32(h.view.Width), Height: int32(h.view.Height)}
@@ -226,7 +241,7 @@ func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResu
 	before := h.initial.Terrain.Points[0]
 	after := before
 	binary.LittleEndian.PutUint16(after[:2], 9216)
-	if err = h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Height: []v3.HeightPoint{{Index: 0, Before: before, After: after}}}); err != nil {
+	if err = h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Terrain: []v3.TerrainPointChange{{Index: 0, Before: before, After: after}}}); err != nil {
 		t.Fatal(err)
 	}
 	v := h.view
@@ -234,6 +249,12 @@ func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResu
 	v.Clear = [4]float32{.2, .2, .2, 1}
 	v.View[12] += 50
 	if err = h.renderer.SetView(v); err != nil {
+		t.Fatal(err)
+	}
+	e := h.initial.Environment
+	e.Revision = s.EnvironmentRevision + 1
+	e.Terrain.Ambient = [3]float32{.3, .4, .5}
+	if err = h.renderer.SetEnvironment(e); err != nil {
 		t.Fatal(err)
 	}
 	// 此次新capture执行旧块/target退休；只取消新包，不重复任何作者操作。
@@ -259,7 +280,7 @@ func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResu
 	if !ok || c.State != v3.CaptureCompleted || c.Receipt == nil {
 		t.Fatal("旧未提交包在退休后不能真实完成", c.State, c.Error)
 	}
-	if c.Receipt.Identity.Revision != s.AppliedRevision || c.Receipt.Identity.CameraRevision != s.View.Revision || !bytes.Equal(c.RGBA, previous.RGBA) {
+	if c.Receipt.Identity.Revision != s.AppliedRevision || c.Receipt.Identity.CameraRevision != s.View.Revision || c.Receipt.Identity.EnvironmentRevision != s.EnvironmentRevision || !bytes.Equal(c.RGBA, previous.RGBA) {
 		t.Fatal("旧冻结包正文/图像被新场景或新视角覆写", c.Receipt)
 	}
 	if h.renderer.Status().AppliedRevision == c.Receipt.Identity.Revision {

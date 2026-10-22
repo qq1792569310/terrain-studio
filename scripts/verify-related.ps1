@@ -21,7 +21,7 @@ if(!$run){$run='related-'+$runMode+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+
 if($run -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'){throw 'RunName仅允许有界ASCII字母、数字、点、下划线和连字符'}
 $record=$verificationInput.RecordDirectory;if(!$record){$record=Join-Path $project ('tmp/verification/'+$run)}
 $record=[IO.Path]::GetFullPath($record,$project);New-V3RunDirectory $record (Join-Path $project 'tmp')
-$summary=[ordered]@{ready=$false;mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅当前首期六个实际改动包及直接相关cmd主包合同；不运行整仓、FW全集或普通FPS','CPU/race与实际Vulkan分开记录；skip不冒通过','普通窗口、作者命令、保存审计与重开仍需根集中验收')}
+$summary=[ordered]@{ready=$false;mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅R1实际改动包及直接相关宿主/协议/cmd主包合同；不运行整仓、FW全集或普通FPS','CPU/race与实际Vulkan分开记录；skip不冒通过','普通窗口、作者命令、保存审计与重开仍需根集中验收')}
 $failure=$null;$phase='工具与来源'
 try {
   $ctx=New-V3Context $project $record $verificationInput.GoPath $verificationInput.CCPath $verificationInput.CXXPath $verificationInput.WindresPath
@@ -34,7 +34,7 @@ try {
   $arguments=@('test','-json','-count=1','-timeout=15m')
   if($runMode -ceq 'race'){$arguments+='-race'}
   if($runMode -ceq 'gpu'){
-    $packages=@('./internal/render');$selector='^TestRendererActualVulkanPersistentEditsFacesAndCompletion$';$ctx.Environment.TERRAIN_V3_GPU_TEST='1'
+    $packages=@('./internal/render');$selector='^TestRendererActualVulkanR1GroundMaterialShadeAndEdits$';$ctx.Environment.TERRAIN_V3_GPU_TEST='1'
   }else{$ctx.Environment.TERRAIN_V3_GPU_TEST='0'}
   $arguments+=@('-run',$selector)+$packages
   $summary['packages']=$packages;$summary['selector']=$selector;$summary['command']=[ordered]@{executable=$ctx.Go;arguments=$arguments;gpuEnvironment=$ctx.Environment.TERRAIN_V3_GPU_TEST}
@@ -50,7 +50,7 @@ try {
   }
   $summary['counts']=[ordered]@{main=$main;sub=$sub;packages=$packageCounts};$summary['skips']=$skips;$summary['failures']=$failures
   $summary['stdout']=[ordered]@{path=$runResult.stdoutPath;sha256=Get-V3SHA $runResult.stdoutPath};$summary['stderr']=[ordered]@{path=$runResult.stderrPath;sha256=Get-V3SHA $runResult.stderrPath}
-  $gpuName='TestRendererActualVulkanPersistentEditsFacesAndCompletion'
+  $gpuName='TestRendererActualVulkanR1GroundMaterialShadeAndEdits'
   $gpuPass=@($events|Where-Object {$_.Action -ceq 'pass' -and $_.PSObject.Properties['Test'] -and $_.Test -ceq $gpuName})
   $summary.actualGPUExecuted=$runMode -ceq 'gpu' -and $gpuPass.Count -eq 1 -and $main.skip -eq 0 -and $main.fail -eq 0 -and $runResult.exitCode -eq 0
   $phase='前后来源守卫';$afterGit=Get-V3GitState $ctx 'after';$afterFiles=@(Get-V3ProductInventory $project);Write-V3NewText (Join-Path $record 'product-inputs-after.json') ($afterFiles|ConvertTo-Json -Depth 5)

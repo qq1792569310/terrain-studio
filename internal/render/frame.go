@@ -55,7 +55,7 @@ type transparentDraw struct {
 func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error) {
 	s, v := r.scene, r.target
 	pass := rendering.ScenePassPacket{Target: v.target, Profile: rendering.ScenePassProfile{Module: "v3", Stage: "main"}}
-	pass.Barriers = []rendering.SceneBarrier{{Resource: r.camera, Bytes: 64, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead}}
+	pass.Barriers = []rendering.SceneBarrier{{Resource: r.camera, Bytes: frameUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex | rendering.SceneStageFragment, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead}}
 	var stats ResourceStats
 	vp := multiply(r.view.Projection, r.view.View)
 	for _, chunk := range s.chunks {
@@ -65,14 +65,35 @@ func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error)
 		}
 		stats.VisibleChunks++
 		for _, g := range chunk.groups {
-			pipeline := v.pipelines[pipelineKey{terrain: true}]
-			binding, err := r.binding(v, pipeline, g.textures, s.textures)
+			pipeline := v.pipelines[pipelineKey{terrain: true, blend: g.blend}]
+			keys := [4]AssetKey{g.texture, g.texture, g.texture, g.texture}
+			binding, err := r.binding(v, pipeline, keys, s.textures)
 			if err != nil {
 				return pass, stats, err
 			}
 			var offset uint32
-			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, 0, false, false)
-			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.geometry, IndexCount: uint32(len(g.indices)), InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+			cutoff := float32(-1)
+			if g.blend == BlendAlpha {
+				cutoff = 4.0 / 255
+			}
+			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, cutoff, false, false)
+			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.geometry, IndexCount: g.indexCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		}
+	}
+	if s.shade.source.ShadowEnabled {
+		for i, chunk := range s.chunks {
+			if !visible(chunk.box, vp) {
+				continue
+			}
+			pipeline := v.pipelines[pipelineKey{shade: true, blend: BlendAlpha}]
+			key := s.shade.keys[i]
+			binding, err := r.binding(v, pipeline, [4]AssetKey{key, key, key, key}, s.textures)
+			if err != nil {
+				return pass, stats, err
+			}
+			var offset uint32
+			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
+			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: chunk.shadeGeometry, IndexCount: chunk.shadeCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 	}
 	var transparent []transparentDraw
@@ -120,12 +141,22 @@ func (r *Renderer) appendModelDraw(pass *rendering.ScenePassPacket, o *objectGPU
 	if err != nil {
 		return err
 	}
-	cutoff := float32(0)
+	cutoff := float32(-1)
 	if p.Blend == BlendCutout {
 		cutoff = p.AlphaCutoff
 	}
+	if p.Blend >= BlendAlpha {
+		cutoff = 4.0 / 255
+	}
+	tint := o.object.Tint
+	for i := 0; i < 3; i++ {
+		tint[i] *= o.shade[i]
+	}
 	var offset uint32
-	pass.Push, offset = appendPush(pass.Push, o.object.World, o.object.Tint, p.Alpha, cutoff, p.Unlit, p.TwoSided)
+	pass.Push, offset = appendPush(pass.Push, o.object.World, tint, p.Alpha, cutoff, p.Unlit, p.TwoSided)
+	if p.Blend == BlendAdditive {
+		putFloat(pass.Push, int(offset)+92, 2+boolFloat(p.TwoSided))
+	}
 	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: m.geometry, IndexCount: p.IndexCount, FirstIndex: p.FirstIndex, VertexOffset: p.VertexOffset, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	return nil
 }
@@ -136,6 +167,13 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	}
 	if r.scene == nil {
 		return nil, nil
+	}
+	if r.suspended {
+		return nil, nil
+	}
+	if err := validatePresentationFormat(r.device); err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision, EnvironmentRevision: r.scene.environment.Revision}, 0, err, true)
+		return nil, err
 	}
 	if r.target == nil || frame.Width != int32(r.view.Width) || frame.Height != int32(r.view.Height) {
 		err := fmt.Errorf("%w：宿主drawable与视口不同", ErrConflict)
@@ -158,8 +196,8 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, fmt.Errorf("帧token耗尽")
 	}
 	r.token++
-	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: r.scene.revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: r.view.Revision}
-	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: 64}, Source: encodeMatrix(multiply(r.view.Projection, r.view.View)), Revision: id.Token}}, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
+	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: r.scene.revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: r.view.Revision, EnvironmentRevision: r.scene.environment.Revision}
+	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}, Source: r.encodeFrameUniform(), Revision: id.Token}}, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
 	if len(frame.Views) > 0 {
 		p.View = frame.Views[0]
 	}
@@ -173,7 +211,7 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]
-		if c != nil && c.result.State == CapturePending && c.token == 0 && c.request.Revision == id.Revision && c.request.CameraRevision == id.CameraRevision {
+		if c != nil && c.result.State == CapturePending && c.token == 0 && c.request.Revision == id.Revision && c.request.CameraRevision == id.CameraRevision && c.request.EnvironmentRevision == id.EnvironmentRevision {
 			c.token = id.Token
 			f.captures = append(f.captures, name)
 		}
@@ -198,4 +236,11 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		p.Lease = lease
 	}
 	return []rendering.SceneFramePacket{p}, nil
+}
+
+func boolFloat(v bool) float32 {
+	if v {
+		return 1
+	}
+	return 0
 }

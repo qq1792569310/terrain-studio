@@ -1,0 +1,110 @@
+package render
+
+import (
+	"fmt"
+	"math"
+)
+
+// 统一std140正文同时供地面、shade和固定Stand模型消费，冻结包自有上传字节。
+const frameUniformBytes = 672
+
+func ownEnvironment(e EnvironmentState) (EnvironmentState, error) {
+	if e.Revision == 0 || !finite(e.TimeOfDayHours) || e.TimeOfDayHours < 0 || e.TimeOfDayHours >= 24 || e.Fog.Mode > FogExp2 {
+		return e, fmt.Errorf("%w：环境身份、固定时刻或雾模式", ErrInvalidInput)
+	}
+	for _, v := range e.Fog.Color {
+		if !finite(v) || v < 0 || v > 1 {
+			return e, fmt.Errorf("%w：雾颜色", ErrInvalidInput)
+		}
+	}
+	if !finite(e.Fog.Start) || !finite(e.Fog.End) || !finite(e.Fog.Density) || e.Fog.Density < 0 || e.Fog.Mode == FogLinear && e.Fog.End <= e.Fog.Start {
+		return e, fmt.Errorf("%w：雾距离或密度", ErrInvalidInput)
+	}
+	for _, s := range []*LightingState{&e.Terrain, &e.Unit} {
+		if len(s.Directional) > 8 {
+			return e, fmt.Errorf("%w：固定DNC方向灯超过8项", ErrUnsupported)
+		}
+		for _, v := range s.Ambient {
+			if !finite(v) || v < 0 {
+				return e, fmt.Errorf("%w：DNC环境颜色", ErrInvalidInput)
+			}
+		}
+		s.Directional = append([]DirectionalLight(nil), s.Directional...)
+		for i, l := range s.Directional {
+			length := float64(0)
+			for j, v := range l.Direction {
+				if !finite(v) || !finite(l.Diffuse[j]) || l.Diffuse[j] < 0 {
+					return e, fmt.Errorf("%w：DNC方向或颜色", ErrInvalidInput)
+				}
+				length += float64(v) * float64(v)
+			}
+			if length < 1e-20 {
+				return e, fmt.Errorf("%w：DNC零方向", ErrInvalidInput)
+			}
+			inv := float32(1 / math.Sqrt(length))
+			for j := range l.Direction {
+				l.Direction[j] *= inv
+			}
+			s.Directional[i] = l
+		}
+	}
+	return e, nil
+}
+
+func (r *Renderer) SetEnvironment(e EnvironmentState) error {
+	if err := r.ownerReady(); err != nil {
+		return err
+	}
+	next, err := ownEnvironment(e)
+	if err != nil {
+		return err
+	}
+	if r.scene == nil {
+		return ErrNotOpen
+	}
+	if next.Revision <= r.scene.environment.Revision {
+		return fmt.Errorf("%w：环境版本必须递增", ErrConflict)
+	}
+	r.scene.environment = next
+	r.mu.Lock()
+	r.status.EnvironmentRevision = next.Revision
+	r.expireCapturesLocked()
+	r.mu.Unlock()
+	return nil
+}
+
+func (r *Renderer) encodeFrameUniform() []byte {
+	b := make([]byte, frameUniformBytes)
+	copy(b, encodeMatrix(multiply(r.view.Projection, r.view.View)))
+	for i, v := range [4]float32{r.view.View[2], r.view.View[6], r.view.View[10], r.view.View[14]} {
+		putFloat(b, 64+i*4, v)
+	}
+	e := r.scene.environment
+	for slot, s := range []LightingState{e.Terrain, e.Unit} {
+		for j, v := range s.Ambient {
+			putFloat(b, 80+slot*16+j*4, v)
+		}
+		base := 112 + slot*256
+		for i, l := range s.Directional {
+			for j, v := range l.Direction {
+				putFloat(b, base+i*16+j*4, v)
+			}
+			for j, v := range l.Diffuse {
+				putFloat(b, base+128+i*16+j*4, v)
+			}
+		}
+	}
+	putFloat(b, 624, float32(len(e.Terrain.Directional)))
+	putFloat(b, 628, float32(len(e.Unit.Directional)))
+	if e.LightingEnabled {
+		putFloat(b, 632, 1)
+	}
+	putFloat(b, 636, float32(e.Fog.Mode))
+	for j, v := range e.Fog.Color {
+		putFloat(b, 640+j*4, v)
+	}
+	putFloat(b, 656, e.Fog.Start)
+	putFloat(b, 660, e.Fog.End)
+	putFloat(b, 664, e.Fog.Density)
+	return b
+}

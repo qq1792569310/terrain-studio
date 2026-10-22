@@ -47,7 +47,7 @@ func TestTerrainFullPalettePreservesUnaddressedEntries(t *testing.T) {
 		t.Fatal("低四位槽位、原表顺序或高位标志处理错误", keys, mask)
 	}
 	chunk := td.buildChunk(0, nil)
-	if len(chunk.groups) != 1 || chunk.groups[0].textures != keys || len(chunk.groups[0].indices) != 6 {
+	if len(chunk.groups) != 3 || chunk.groups[0].texture != keys[0] || chunk.groups[1].texture != keys[1] || chunk.groups[2].texture != keys[2] || len(chunk.groups[0].indices) != 6 {
 		t.Fatal("完整原表没有进入实际普通地表块构建", chunk)
 	}
 	if !reflect.DeepEqual(td.source.Points, beforePoints) || !reflect.DeepEqual(s.Points, beforePoints) || !reflect.DeepEqual(s.GroundTiles, beforeIDs) {
@@ -126,7 +126,7 @@ func TestTerrainOverlayMaskAndHeightBoundary(t *testing.T) {
 	td.source.Points[0] = before
 	after := before
 	binary.LittleEndian.PutUint16(after[:2], binary.LittleEndian.Uint16(before[:2])+512)
-	patch, dirty, err := td.planHeight([]HeightPoint{{Index: 0, Before: before, After: after}})
+	patch, dirty, err := td.planHeight([]TerrainPointChange{{Index: 0, Before: before, After: after}})
 	if err != nil || len(dirty) != 1 || dirty[0] != 0 {
 		t.Fatal("地图边沿dirty越界", dirty, err)
 	}
@@ -135,7 +135,7 @@ func TestTerrainOverlayMaskAndHeightBoundary(t *testing.T) {
 	}
 	bad := after
 	bad[4] ^= 1
-	if _, _, err = td.planHeight([]HeightPoint{{Index: 0, Before: before, After: bad}}); err == nil {
+	if _, _, err = td.planHeight([]TerrainPointChange{{Index: 0, Before: before, After: bad}}); err == nil {
 		t.Fatal("纹理更改冒高度通过")
 	}
 }

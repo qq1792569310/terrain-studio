@@ -93,13 +93,20 @@ func testView() ViewState {
 func testScene(size int) InitialScene {
 	ground, texture, model := AssetKey{1}, AssetKey{2}, AssetKey{3}
 	s := InitialScene{DocID: "文档一", Revision: 1, Terrain: TerrainSource{Width: uint32(size), Height: uint32(size), Center: [2]float32{-float32(size-1) * 64, -float32(size-1) * 64}, GroundTiles: []uint32{0x4c647274}}}
+	s.GroundProfile = DefaultGroundProfile()
+	s.Environment = EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true, Terrain: LightingState{Ambient: [3]float32{1, 1, 1}}, Unit: LightingState{Ambient: [3]float32{1, 1, 1}}}
+	for row := 2; row < 4; row++ {
+		for i := 0; i < 256; i++ {
+			s.Shade.LUT[row][i] = [4]byte{255, 255, 255, 255}
+		}
+	}
 	s.Terrain.Points = make([][7]byte, size*size)
 	for i := range s.Terrain.Points {
 		binary.LittleEndian.PutUint16(s.Terrain.Points[i][:2], 8192)
 		s.Terrain.Points[i][6] = 2
 	}
 	s.Ground = []GroundTexture{{TileID: 0x4c647274, Texture: ground, Columns: 4}}
-	s.Textures = []TextureAsset{{Key: ground, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{20, 180, 30, 255}}}}, {Key: texture, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
+	s.Textures = []TextureAsset{{Key: ground, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{20, 180, 30, 255}}}}, {Key: texture, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
 	verts := []rendering.Vertex{{Position: matrix.Vec3{-48, 128, -48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{48, 128, -48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{0, 128, 48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}}
 	s.Models = []ModelAsset{{Key: model, Vertices: verts, Indices: []uint32{0, 2, 1}, Parts: []ModelPart{{IndexCount: 3, Texture: texture, Alpha: 1, Unlit: true}}}}
 	s.Objects = []Object{{ID: ObjectID{1, 1}, Asset: model, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}
@@ -136,7 +143,7 @@ func presentTestFrame(r *Renderer, p rendering.SceneFramePacket) {
 func TestRendererSingleSamplerBindings(t *testing.T) {
 	r, f := testRenderer(t, 5)
 	wantLayout := []rendering.SceneBindingLayout{
-		{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex},
+		{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment},
 		{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 		{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 		{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
@@ -167,7 +174,7 @@ func TestRendererSingleSamplerBindings(t *testing.T) {
 	}
 	desc := f.bindings[len(f.bindings)-1]
 	if desc.Pipeline != pipeline || len(desc.Buffers) != 1 || desc.Buffers[0].Binding != 0 ||
-		desc.Buffers[0].Range != (rendering.SceneBufferRange{Resource: r.camera, Bytes: 64}) || len(desc.Images) != 4 {
+		desc.Buffers[0].Range != (rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}) || len(desc.Images) != 4 {
 		t.Fatal("固定布局改变了相机或纹理绑定数", desc)
 	}
 	for i, image := range desc.Images {
@@ -193,7 +200,7 @@ func TestRendererApplyAtomicLocalAndWarmAssets(t *testing.T) {
 	before := r.scene.terrain.source.Points[8*17+8]
 	after := before
 	binary.LittleEndian.PutUint16(after[:2], 8704)
-	delta := ChangeSet{DocID: r.scene.docID, BaseRevision: 1, Revision: 2, Height: []HeightPoint{{Index: 8*17 + 8, Before: before, After: after}}, Upsert: []Object{{ID: ObjectID{2, 1}, Asset: AssetKey{3}, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}}
+	delta := ChangeSet{DocID: r.scene.docID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{Index: 8*17 + 8, Before: before, After: after}}, Upsert: []Object{{ID: ObjectID{2, 1}, Asset: AssetKey{3}, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}}
 	f.failGeometry = f.geometryCalls + 2
 	if err := r.Apply(delta); err == nil {
 		t.Fatal("未命中候选中途失败")
@@ -299,10 +306,10 @@ func TestRendererCompletionPresentationAndRevisionIdentity(t *testing.T) {
 
 func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 	r, _ := testRenderer(t, 9)
-	if err := r.RequestCapture(CaptureRequest{DocID: "另一图", ID: "旧图截图", Revision: 1, CameraRevision: 1}); !errors.Is(err, ErrConflict) {
+	if err := r.RequestCapture(CaptureRequest{DocID: "另一图", ID: "旧图截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); !errors.Is(err, ErrConflict) {
 		t.Fatal("跨图同rev截图未拒", err)
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	p := testFrame(t, r)
@@ -322,10 +329,10 @@ func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 		t.Fatal("截图结果与源/调用者副本互相别名")
 	}
 	r.ReleaseCapture("截图")
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1}); err == nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err == nil {
 		t.Fatal("已释放ID被重用")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "等候", Revision: 1, CameraRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "等候", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	v := r.view
@@ -338,7 +345,7 @@ func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 		t.Fatal("未捕获的旧camera请求未失效")
 	}
 	r2, _ := testRenderer(t, 9)
-	if err := r2.RequestCapture(CaptureRequest{DocID: "文档一", ID: "错误格式", Revision: 1, CameraRevision: 1}); err != nil {
+	if err := r2.RequestCapture(CaptureRequest{DocID: "文档一", ID: "错误格式", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	p2 := testFrame(t, r2)
@@ -445,7 +452,7 @@ func TestRendererViewFailureRetirementAndClose(t *testing.T) {
 	if !bytes.Equal(p.Uploads[0].Source, oldBytes) {
 		t.Fatal("后续相机改写旧冻结上传")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "关闭", Revision: 1, CameraRevision: 2}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "关闭", Revision: 1, CameraRevision: 2, EnvironmentRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	late := testFrame(t, r)
@@ -463,11 +470,11 @@ func TestRendererViewFailureRetirementAndClose(t *testing.T) {
 func TestRendererCaptureBoundedAndCancellation(t *testing.T) {
 	r, _ := testRenderer(t, 9)
 	for _, id := range []string{"a", "b", "c", "d"} {
-		if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: id, Revision: 1, CameraRevision: 1}); err != nil {
+		if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: id, Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "超过上限", Revision: 1, CameraRevision: 1}); !errors.Is(err, ErrCaptureLimit) {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "超过上限", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); !errors.Is(err, ErrCaptureLimit) {
 		t.Fatal("pending截图没有有界")
 	}
 	p := testFrame(t, r)
@@ -483,7 +490,7 @@ func TestRendererCaptureBoundedAndCancellation(t *testing.T) {
 	if r.Status().LastPresented != nil {
 		t.Fatal("取消帧发布了成功票据")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "新请求", Revision: 1, CameraRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "新请求", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
 		t.Fatal("取消后合法重试被错误阻止", err)
 	}
 }

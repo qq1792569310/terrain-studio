@@ -14,6 +14,7 @@ type modelGPU struct {
 type objectGPU struct {
 	object Object
 	box    bounds
+	shade  [3]float32
 }
 
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
@@ -108,6 +109,24 @@ func planObjects(delta ChangeSet, current map[ObjectID]*objectGPU, slots map[uin
 			return nil, err
 		}
 		changes[o.ID] = v
+	}
+	for _, u := range delta.Updated {
+		if u.Before.ID != u.After.ID || u.Before.Asset != u.After.Asset {
+			return nil, fmt.Errorf("%w：Updated不能改变稳定身份或模型", ErrUnsupported)
+		}
+		if _, ok := changes[u.Before.ID]; ok || newSlots[u.Before.ID.Slot] {
+			return nil, fmt.Errorf("%w：Updated与增删冲突或重复", ErrInvalidInput)
+		}
+		old, ok := current[u.Before.ID]
+		if !ok || old.object != u.Before {
+			return nil, fmt.Errorf("%w：Updated旧正文或代不匹配", ErrConflict)
+		}
+		v, err := validateObject(u.After, models)
+		if err != nil {
+			return nil, err
+		}
+		changes[u.After.ID] = v
+		newSlots[u.After.ID.Slot] = true
 	}
 	return changes, nil
 }

@@ -10,16 +10,19 @@ import (
 )
 
 type sceneData struct {
-	docID    string
-	revision uint64
-	terrain  *terrainData
-	chunks   []terrainChunk
-	textures map[AssetKey]rendering.SceneResourceRef
-	models   map[AssetKey]*modelGPU
-	objects  map[ObjectID]*objectGPU
-	slots    map[uint32]ObjectID
-	order    []ObjectID
-	indices  map[ObjectID]int
+	docID       string
+	revision    uint64
+	terrain     *terrainData
+	chunks      []terrainChunk
+	textures    map[AssetKey]rendering.SceneResourceRef
+	sampling    map[AssetKey]TextureSampling
+	shade       *shadeData
+	environment EnvironmentState
+	models      map[AssetKey]*modelGPU
+	objects     map[ObjectID]*objectGPU
+	slots       map[uint32]ObjectID
+	order       []ObjectID
+	indices     map[ObjectID]int
 }
 
 type Renderer struct {
@@ -40,12 +43,16 @@ type Renderer struct {
 	requestOrder        []string
 	closed              bool
 	pendingRetire       []rendering.SceneResourceRef
+	suspended           bool
 }
 
 // New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
 func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 	if device == nil || sceneID == 0 {
 		return nil, fmt.Errorf("%w：设备或场景代为空", ErrInvalidInput)
+	}
+	if err := validatePresentationFormat(device); err != nil {
+		return nil, err
 	}
 	owner, err := rendering.NewSceneResourceOwner(device)
 	if err != nil {
@@ -54,7 +61,7 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 	r := newRenderer(owner, sceneID)
 	r.device = device
 	// 非 mapped 上传保持同 Ref 的不同冻结包在命令时间线上的相机值，避免捕获先后互相覆写。
-	r.camera, err = owner.CreateBuffer(rendering.SceneBufferDesc{Bytes: 64, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget, PerFlight: true})
+	r.camera, err = owner.CreateBuffer(rendering.SceneBufferDesc{Bytes: frameUniformBytes, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget, PerFlight: true})
 	if err != nil {
 		return nil, errors.Join(err, owner.Destroy())
 	}
@@ -154,7 +161,14 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if r.target == nil || input.DocID == "" || input.Revision == 0 {
 		return fmt.Errorf("%w：请先设置视角并提供文档身份", ErrInvalidInput)
 	}
-	s := &sceneData{docID: input.DocID, revision: input.Revision, textures: make(map[AssetKey]rendering.SceneResourceRef), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	if err = validateGroundProfile(input.GroundProfile); err != nil {
+		return err
+	}
+	environment, e := ownEnvironment(input.Environment)
+	if e != nil {
+		return e
+	}
+	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	var refs []rendering.SceneResourceRef
 	defer func() {
 		if err != nil {
@@ -169,21 +183,39 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if _, ok := s.textures[t.Key]; ok {
 			return fmt.Errorf("%w：重复纹理身份", ErrInvalidInput)
 		}
-		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), t.Levels, rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, MipmapLinear: true, RepeatU: t.RepeatU, RepeatV: t.RepeatV})
+		opts, e := textureSampler(t)
+		if e != nil {
+			return e
+		}
+		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), t.Levels, opts)
 		if e != nil {
 			return e
 		}
 		s.textures[t.Key] = ref
+		s.sampling[t.Key] = t.Sampling
 		refs = append(refs, ref)
 	}
 	s.terrain, err = newTerrain(input.Terrain, input.Ground, s.textures)
 	if err != nil {
 		return err
 	}
+	s.terrain.profile = input.GroundProfile
+	for _, g := range input.Ground {
+		if s.sampling[g.Texture] != SamplingNativeGroundSingleLevel {
+			return fmt.Errorf("%w：地表纹理未显式采用原级单层合同", ErrInvalidInput)
+		}
+	}
+	s.shade, err = newShade(s.terrain, input.Shade)
+	if err != nil {
+		return err
+	}
+	if err = r.registerShade(s, &refs); err != nil {
+		return err
+	}
 	s.chunks = make([]terrainChunk, s.terrain.columns*s.terrain.rows)
 	for i := range s.chunks {
 		s.chunks[i] = s.terrain.buildChunk(i, nil)
-		if err = r.registerChunk(i, &s.chunks[i], &refs); err != nil {
+		if err = r.registerChunk(i, &s.chunks[i], &refs, s.shade.source.ShadowEnabled); err != nil {
 			return err
 		}
 	}
@@ -213,6 +245,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 		s.objects[o.ID] = v
+		v.shade = s.shade.objectRGB(s.terrain, o)
 		s.slots[o.ID.Slot] = o.ID
 		s.indices[o.ID] = len(s.order)
 		s.order = append(s.order, o.ID)
@@ -221,6 +254,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	r.mu.Lock()
 	r.status.DocID = s.docID
 	r.status.AppliedRevision = s.revision
+	r.status.EnvironmentRevision = s.environment.Revision
 	r.status.Unsupported = unsupported
 	r.status.LastError = nil
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: uint64(len(refs) - len(s.textures))}
@@ -245,7 +279,10 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if delta.DocID != s.docID || delta.BaseRevision != s.revision || delta.Revision != delta.BaseRevision+1 || delta.Revision == 0 {
 		return ErrConflict
 	}
-	patch, dirty, err := s.terrain.planHeight(delta.Height)
+	if err = s.terrain.validateDirty(delta.Dirty); err != nil {
+		return err
+	}
+	patch, dirty, err := s.terrain.planHeight(delta.Terrain)
 	if err != nil {
 		return err
 	}
@@ -257,7 +294,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	var refs []rendering.SceneResourceRef
 	for i, index := range dirty {
 		chunks[i] = s.terrain.buildChunk(index, patch)
-		if err = r.registerChunk(index, &chunks[i], &refs); err != nil {
+		if err = r.registerChunk(index, &chunks[i], &refs, s.shade.source.ShadowEnabled); err != nil {
 			return errors.Join(err, r.retire(refs))
 		}
 	}
@@ -266,6 +303,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	for i, index := range dirty {
 		for _, g := range s.chunks[index].groups {
 			old = append(old, g.geometry)
+		}
+		if s.chunks[index].shadeGeometry != (rendering.SceneResourceRef{}) {
+			old = append(old, s.chunks[index].shadeGeometry)
 		}
 		s.chunks[index] = chunks[i]
 	}
@@ -295,6 +335,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 			s.order = append(s.order, id)
 		}
 		s.objects[id] = v
+		v.shade = s.shade.objectRGB(s.terrain, v.object)
 		s.slots[id.Slot] = id
 	}
 	s.revision = delta.Revision
@@ -309,6 +350,55 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.mu.Unlock()
 	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。
 	r.pendingRetire = append(r.pendingRetire, old...)
+	return nil
+}
+
+// 最小化不产生冻结包；旧完成回调不可在恢复后重新发布为当前画面。
+// 已提交GPU工作和lease仍交FW自然完成，清除的是本renderer的呈现票据目录。
+func (r *Renderer) SetSuspended(value bool) error {
+	if err := r.ownerReady(); err != nil {
+		return err
+	}
+	if r.suspended == value {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.suspended = value
+	r.status.Suspended = value
+	r.status.LastPresented = nil
+	for token := range r.progress {
+		r.failFrameLocked(token, "suspended", 0, fmt.Errorf("视口暂停，原冻结帧不再作为恢复后的呈现证据"), false)
+	}
+	for _, c := range r.captures {
+		if c.result.State == CapturePending {
+			c.result.State = CaptureFailed
+			c.result.Error = &FrameError{Stage: "suspended", Message: "视口暂停，截图未完成"}
+		}
+	}
+	r.status.LastError = nil
+	return nil
+}
+
+func numericPresentationFormat(format gpu_types.Format) bool {
+	return format == gpu_types.FormatR8g8b8a8Unorm || format == gpu_types.FormatB8g8r8a8Unorm
+}
+
+// 原颜色是gamma编码的数值；UNORM→UNORM blit只作格式通道转换，不额外sRGB编码。
+// Surface的SRGB_NONLINEAR标签本身不等于image是sRGB格式，不能单凭该标签拒绝。
+func validatePresentationFormat(device *rendering.GPUDevice) error {
+	if device == nil {
+		return nil
+	}
+	images := device.LogicalDevice.SwapChain.Images
+	if len(images) == 0 {
+		return fmt.Errorf("%w：实际交换链尚无可核图像", ErrUnsupported)
+	}
+	for _, image := range images {
+		if !numericPresentationFormat(image.Format) {
+			return fmt.Errorf("%w：原数值显示要求UNORM交换链，实际image格式%d", ErrUnsupported, image.Format)
+		}
+	}
 	return nil
 }
 
