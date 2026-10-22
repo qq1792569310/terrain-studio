@@ -65,6 +65,10 @@ func normalize(a [3]float64) [3]float64 {
 }
 
 func (c *Controller) Navigate(dx, dy, wheel float64, orbit bool) error {
+	// 持按状态不等于发生了移动；零增量不能重复三角运算并制造新相机版本。
+	if dx == 0 && dy == 0 && wheel == 0 {
+		return nil
+	}
 	c.mu.RLock()
 	camera, h := c.camera, c.height
 	c.mu.RUnlock()

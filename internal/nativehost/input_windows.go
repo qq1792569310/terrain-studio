@@ -22,15 +22,11 @@ func (u *windowUI) inputMessage(message, w, l uintptr) {
 	case 0x231:
 		u.resizing = true
 		u.endNativePointer(true, "开始调整窗口", message, 0)
-		state, width, height := u.lifecycle()
-		u.c.HostState(state, width, height)
 	case 0x232:
 		u.resizing = false
-		state, width, height := u.lifecycle()
-		u.c.HostState(state, width, height)
 	case wmSize:
-		state, width, height := u.lifecycle()
-		u.c.HostState(state, width, height)
+		// 回调只记生命周期并结束不再有效的输入；尺寸由owner帧统一读取drawable。
+		state, _, _ := u.lifecycle()
 		if state != app.HostActive {
 			u.endNativePointer(true, "窗口暂停或尺寸为零", message, 0)
 		}

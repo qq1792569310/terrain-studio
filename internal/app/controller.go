@@ -690,6 +690,11 @@ func (c *Controller) SetCamera(camera Camera) error {
 	if c.closed {
 		return editdoc.ErrClosed
 	}
+	// 调用方的版本不是授权；只有实际姿态或投影参数变化才发布新一代。
+	camera.Revision = c.camera.Revision
+	if camera == c.camera {
+		return nil
+	}
 	if c.camera.Revision == ^uint64(0) {
 		return errors.New("相机版本已用尽")
 	}

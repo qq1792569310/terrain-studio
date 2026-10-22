@@ -132,15 +132,9 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		if host.Closing {
 			return
 		}
-		state, width, height := ui.lifecycle()
-		if state == app.HostActive {
-			drawWidth, drawHeight := host.Window.GetDrawableSize()
-			if drawWidth <= 0 || drawHeight <= 0 {
-				state = app.HostSuspended
-			} else {
-				width, height = int(drawWidth), int(drawHeight)
-			}
-		}
+		state, _, _ := ui.lifecycle()
+		drawWidth, drawHeight := host.Window.GetDrawableSize()
+		state, width, height := ownerViewport(state, drawWidth, drawHeight)
 		if err := bootstrapOwnerSwapchain(host, state, &swapchain, time.Now()); err != nil {
 			ui.showIssue(uiSwapchainError, err)
 		} else if !swapchain.Pending {
@@ -185,7 +179,7 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			}
 			tool := controller.Tool()
 			orbit := tool == "browse" && v.orbit
-			if dragging && (v.pan || orbit) {
+			if dragging && (v.pan || orbit) && (v.x != lastX || v.y != lastY) {
 				if err := controller.Navigate(v.x-lastX, v.y-lastY, 0, orbit); err != nil {
 					ui.showError(err)
 				}

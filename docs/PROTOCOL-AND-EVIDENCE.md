@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22起，2026-10-23补尺寸修复状态。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施并集中验收，各修复来源与实际结果分列下文；最新尺寸/相机版本修复仍待运行。失败及0.1阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
+2026-10-22起，2026-10-23补相机稳定性修复状态。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施并集中验收，各修复来源与实际结果分列下文；最新零位移/同值相机及统一drawable发布修复仍待运行。失败及0.1阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
 
 ## 已实现的观察面
 
@@ -73,6 +73,8 @@ R1源码增加三项brush动作、完整Points/typed Dirty/Updated、`GET /v1/te
 
 C c3eb892/B fc5964e窗口修复的[CPU](../tmp/verification/r1-window-repair-cpu-r0/summary.json)/[race](../tmp/verification/r1-window-repair-race-r0/summary.json)各53主27子通过，0失败、2个明确GPU条件跳过，源码保持。gui-r3真实drag按/移/放各1，worker接纳2 stamp且Cancelled=false，Ctrl+Z/Y及原D06Z旋转/Undo的PNG精确恢复；错误profile拒绝原Job保留，新成功及真实帧后当前标题清除旧错。最小化→作者rev7→恢复取得新token8662的completion＋present双门，LastError为空、无日志风暴。这些是根代表窗口证据，不等于所有窗口形状都已通过。
 
-同候选[最大化失败](../tmp/acceptance-0.2.0/gui-r3/maximize-failed.json)保留：尺寸改变而Camera.Revision仍2，B拒绝同版本不同View，后继捕获报告drawable与视口不一致。C本次源码修复在同锁内发布实际正尺寸与新相机版本，重复正尺寸/零尺寸暂停不增代；SetCamera并发或交错也只使用同一递增序列，饱和拒绝不回绕、不部分发布。B单调保护及未知Token0错误分类均未放宽。新直接合同、真实resize/还原与最终单SaveAs/独立审计/新PID重开尚待根集中执行，不能把此前恢复成功移记为本次尺寸修复已验。
+同候选[最大化失败](../tmp/acceptance-0.2.0/gui-r3/maximize-failed.json)保留：尺寸改变而Camera.Revision仍2，B拒绝同版本不同View，后继捕获报告drawable与视口不一致。后续8b782299把正尺寸与相机版本同锁递增，但[gui-r4多次观察](../tmp/acceptance-0.2.0/gui-r4/maximize-camera-churn.json)显示View稳定1707×869时Camera仍逐帧增加到34868、View/成功票据依次落后，捕获等待30秒超时。旧presentation错误token1137/camera2没有被严格当前身份票据取代；[还原原尺寸](../tmp/acceptance-0.2.0/gui-r4/restore-normal-states.json)后相机39320连续三次稳定、LastError自然清空，作者始终rev1/dirty=false。实例最终正常exit0/crash0，见[分域汇总](../tmp/acceptance-0.2.0/gui-r4/window-resize-summary.json)，不能称最大化通过。
+
+静态源码已确认宿主在Tick后按FW持按状态调用零增量Navigate，后者仍重算环绕并无条件SetCamera＋1；该缺口与Camera领先View一代吻合，但旧进程未采到实际HID持按值，不将非客户区或raw状态具体来源写成已证。新修复在宿主及Navigate两层抑制零位移，同值SetCamera幂等；真实参数/尺寸改变仍递增，溢出仍拒绝。尺寸只由owner帧发布框架drawable，原生回调不再直接发布客户区尺寸。B身份保护、currentRenderError及未知Token0分类均未改：相机稳定后只有匹配当前身份、尺寸和真实双门的新票据能将非致命帧错降为历史。新合同、真实最大化/还原、浏览拖动与最终净编辑/SaveAs/独立审计/新PID重开均待根集中执行，不预填通过。
 
 完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充；不扩无关测试或FPS。
