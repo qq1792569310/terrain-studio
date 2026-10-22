@@ -101,8 +101,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				m := &w.Mouse
 				p := m.ScreenPosition()
 				k := &w.Keyboard
-				ctrl := k.KeyDown(hid.KeyboardKeyLeftCtrl) || k.KeyHeld(hid.KeyboardKeyLeftCtrl) || k.KeyDown(hid.KeyboardKeyRightCtrl) || k.KeyHeld(hid.KeyboardKeyRightCtrl)
-				v := input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), left: m.Pressed(hid.MouseButtonLeft), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: ctrl && k.KeyPressed(hid.KeyboardKeyZ), redo: ctrl && k.KeyPressed(hid.KeyboardKeyY)}
+				undo, redo := historyShortcuts(k)
+				v := input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), left: m.Pressed(hid.MouseButtonLeft), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo}
 				if len(pending) >= 64 {
 					pending = pending[:0]
 					dragging = false
