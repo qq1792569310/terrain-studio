@@ -96,6 +96,8 @@ func qualifyProfile(p *Profile) {
 		p.EditReason = "投影handler定义未知"
 	case !nonePath(p.Shadow):
 		p.EditReason = "对象具有尚未实现的固定/动态阴影消费者"
+	case p.ModelShadow:
+		p.EditReason = "保原SavedSHD，本批未实现模型阴影重新生成；该caster对象写暂未开放"
 	case p.ConsumerReason != "":
 		p.EditReason = p.ConsumerReason
 	default:
@@ -140,7 +142,10 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			}
 		}
 	}
-	// 仅固定destructible bshd的已证handler允许按真实bitmap界定影响区；未知域不猜半径。
+	// dshd是显式Generating Shadows命令的caster布尔，普通高度只重建
+	// SavedSHD receiver，不重新执行该命令。因此保留原图，不把bool1当
+	// bshd文件名或全图未知域；caster对象写仍由CheckPlacement拒绝。
+	// 仅固定destructible bshd的已证handler按真实bitmap界定影响区。
 	for _, object := range seed.Placements {
 		p, known := m.profiles[profileKey{object.TypeID, object.Variation}]
 		if !known || !p.ShadowKnown {

@@ -141,7 +141,7 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 ### B地表、环境与局部接纳
 
 - ChangeSet使用`Terrain []TerrainPointChange{Index,Before,After [7]byte}`、`Dirty []DirtyChunk{X,Y,Mask}`及`Updated []ObjectUpdate{Before,After}`，不与旧Height并用。R1合法字段只ground word低14位，保高2位及其余5B；B独立核实际闭包，A传空dirty不能省重算。
-- GroundProfile选择显式`KKWEEditorD3D8/TextureQuality=2/LegacyMaxDimension=512/UVQualityCache=0(S64)`。这是V3本批兼容配置，非KKWE现场值；BLP选级依据capsFold/relativeMip，TGA不能套同一BLP折叠公式。GroundTexture携SourceMip，TextureAsset区分ExistingModel/NativeGroundSingleLevel/NativeShade采样；普通ground只交选中原级一层、linear min/mag＋clamp＋noMip，Key含像素/源级/采样配置。
+- GroundProfile选择显式`KKWEEditorD3D8/TextureQuality=2/LegacyMaxDimension=512/UVQualityCache=0(S64)`。这是V3本批兼容配置，非KKWE现场值。BLP选级依据capsFold/relativeMip；TGA本批仅质量2保原尺寸、SourceMip=0，不能套BLP的512折叠或人为拒绝1024原图，真实Vulkan能力/创建失败另报。地表先去已有扩展，再逐格式TGA→BLP，格式内部按地图/客户端读取；坏地图读取不伪装缺失。GroundTexture携SourceMip，TextureAsset区分三类采样；普通ground只交所选一层、linear min/mag＋clamp＋noMip，Key含像素/源级/采样配置。TGA质量0涉及外部/生成低级，质量1颜色创建/量化尚未闭合，均明确不开放；原BLP质量边界不变。依据[work24原创建与TGA独立域](../../../war3dll/work24_mip_audit/README.md)及[补核r1](../tmp/research-adoption-20261022/b-render/tga-ground-audit-r1.json)，不冒原D3D实机上传已证。
 - InitialScene新增ShadeSource：原SHD独立bytes、SavedPresent、四行LUT及阴影/边界开关。C严格区分缺失/坏成员，按实际MiscData端点和明确目标选项构造；尺寸为4×tilesW乘4×tilesH。B负责已选阴影域的低位/6×6halo/饱和index/Y后X seam/每chunk shade及对象前独立mode2 pass；对象LUT按位置取色另域。根已裁决R1只做SavedSHD receiver子链，不冒全部地面阴影。[work18 bshd bitmap贡献](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)与动态投影未作为完整模块纳入，C对象policy拒绝这些消费者，高度完整dirty若需要其重算亦预提交拒绝；不凭资源路径造bitmap投影，不静默改原字节。
 - EnvironmentState含Revision、TimeOfDayHours、Terrain/Unit LightingState、Fog、LightingEnabled；LightingState含Ambient和Directional列表。C读WorldEditData的TerrainLights/UnitLights及原MDX LIGHT/节点轨道，按显式12:00固定采样，静态RGB/动画BGR、字节量化及强度分别消费。Direction是传播方向，C给-XZY(native world+Z)，B取dot(N,-D)。Terrain/Unit两槽不等于新增单位实例。当前KKWE编辑器显示策略显式Fog=None，W3I游戏雾声明/原字节保留，不冒游戏雾已显示；FogOfWar/LUT是另一系统。固定时间不冒实时昼夜。
 - `SetEnvironment(EnvironmentState)error`限owner线程原子安装，不整图Prepare。FrameIdentity/Receipt/CaptureRequest新增EnvironmentRevision，截图同核DocID/作者/相机/环境和completion＋present；资源换代另域。本批不半接完整模型clock/FX。
@@ -155,6 +155,12 @@ Command的公开笔刷正文为`BrushBegin *editdoc.BrushBegin`、`BrushStamp *e
 
 Snapshot增加Brush、SelectedObject、HostLifecycle及Capabilities；能力统计为冷准备结果，含支持地块/示例点、拒绝原因和可编辑profile数。pathing活/死两域都须明确none，bshd只用已证真实bitmap/anchor界定拒绝范围，未知handler不猜主mesh半径。潜在Shoreline位经实际冷拓扑/完整halo核验，不作为全图拒绝开关。
 
+`Profile.ModelShadow`保留普通doodad的dshd布尔资格，SLK整数/W3D整数覆盖按非零为真，空SLK为零；`Shadow`仅承载destructible bshd字符串，异常类型保持unknown。原链502740→54A9E0写caster位，560A20由确认后的用户“生成阴影”命令消费；高度562420→5620B0只重建receiver，不重写原SHD。因此dshd=true不全图封锁高度，保原SavedSHD与已支持receiver链；原SHD可能已有烘焙结果，不能把caster资格误称每帧缺少投影。本批未实现模型阴影重新生成，该caster对象写暂未开放；普通doodad编辑与手动烘焙的完整语义留后续完整模块。bshd实时固定bitmap贡献另未接入，仍按实际位图影响区拒绝；真正未知handler仍失败关闭。见[限定静态裁决r1](../tmp/research-adoption-20261022/doodad-shadow-audit/dshd-facts-r1.md)及[完整原链](../tmp/research-adoption-20261022/doodad-shadow-audit/native-closed-chain-r0.txt)76–81、129–135、157–417、442–684行，并非原客户端实机新增验证。
+
 最小化/resize/resume通过`SetSuspended`统一处理真实drawable、等待呈现/失效状态和ViewEpoch；不丢作者、清作业或伪呈现。暂停不产新包，恢复必须新token/当前尺寸/相机/环境及真实双回调；过去author版本未独立呈现可明确superseded，不能借新帧冒旧job成功。指针按/移/放有序、队列63项并预留取消位，失焦或积压结束手势；导航可合并。观察只调用同一app队列，不直接改Document。新增文件由根最终白名单冻结，不扩A/B/FW。
+
+宿主唯一持续入口为`Host.RunNextFrame`的owner帧队列，回调结束只续排一项，在Window.Poll之后执行；空文档、加载失败和暂停仍处理UI/队列。FW的`Host.Updater`为ConcurrentUpdater，不能从其worker调用Win32或renderer owner操作；不覆盖框架已有Updater回调，也不再挂第二个before-render入口。首次owner线程身份被冻结，错误线程不执行UI/GPU。原gui-r0的窗口不响应/AltF4未关闭为真实观察，线程等待链来自静态源码定位，未取得现场goroutine堆栈；修复运行结果待根集中记录。
+
+本轮冷输入原报告为[聚合诊断r0](../tmp/verification/r1-cold-inputs-r0/report/cold-inputs.json)：17地表中11张TGA被旧门拒绝，规则、DNC、LUT和SHD解析成功；旧能力统计0/230400，普通dshd误合流贡献了主要全图封锁。该报告及gui-r0失败原件保留，不能当修复后结果。当前修复只完成源码、合同与格式检查，TGA实际创建、可编辑域数量和窗口恢复仍由根集中复验。
 
 作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。

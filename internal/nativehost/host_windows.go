@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"time"
 
+	"golang.org/x/sys/windows"
 	"kaijuengine.com/engine"
 	"kaijuengine.com/engine/host_container"
 	"kaijuengine.com/engine/systems/logging"
@@ -28,6 +30,11 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 	if err := PrepareRuntime(); err != nil {
 		return err
 	}
+	// 在进入Container之前固定窗口线程；首个回调也须核此身份，不能把
+	// 错误worker的首次调用反过来认作owner。Container的同线程锁独立配对。
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	ownerThread := windows.GetCurrentThreadId()
 	if options.Title == "" {
 		options.Title = "地形工作室 V3 " + app.Version
 	}
@@ -44,11 +51,17 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 	host.DeferWindowEventCallbacks()
 	var ui *windowUI
 	var attached, closed bool
+	ownerFailures := make(chan error, 1)
 	closeAll := func() {
 		if closed {
 			return
 		}
 		closed = true
+		select {
+		case err := <-ownerFailures:
+			result = errors.Join(result, err)
+		default:
+		}
 		if options.BeforeClose != nil {
 			result = errors.Join(result, options.BeforeClose())
 		}
@@ -81,8 +94,7 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 	var pending []input
 	var lastX, lastY float64
 	var dragging bool
-	var before func()
-	before = func() {
+	frame := func() {
 		if ctx.Err() != nil || host.Closing {
 			host.Close()
 			return
@@ -96,27 +108,20 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				return
 			}
 			attached = true
-			host.Updater.AddUpdate(func(float64) {
-				w := host.Window
-				m := &w.Mouse
-				p := m.ScreenPosition()
-				k := &w.Keyboard
-				undo, redo := historyShortcuts(k)
-				v := input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo, remove: k.KeyPressed(hid.KeyboardKeyDelete)}
-				if len(pending) >= 64 {
-					pending = pending[:0]
-					dragging = false
-				}
-				pending = append(pending, v)
-				// owner更新不依赖一次绘制成功；最小化/资源错误期间仍处理队列与恢复。
-				before()
-			})
 			if options.MapPath != "" {
 				if _, err := controller.Submit(app.Command{Action: "open", Path: options.MapPath, GameDir: options.GameDir}); err != nil {
 					ui.showError(err)
 				}
 			}
 		}
+		// Host.Update在Window.Poll后执行本回调。FW的Updater是并发worker，
+		// Win32/UI/renderer owner操作绝不能从其中调用。
+		w := host.Window
+		m := &w.Mouse
+		p := m.ScreenPosition()
+		k := &w.Keyboard
+		undo, redo := historyShortcuts(k)
+		pending = append(pending, input{x: float64(p.X()), y: float64(p.Y()), wheel: float64(m.ScrollY), pan: m.Held(hid.MouseButtonRight) || m.Pressed(hid.MouseButtonRight) || m.Held(hid.MouseButtonMiddle) || m.Pressed(hid.MouseButtonMiddle), orbit: m.Held(hid.MouseButtonLeft) || m.Pressed(hid.MouseButtonLeft), cancel: k.KeyPressed(hid.KeyboardKeyEscape), undo: undo, redo: redo, remove: k.KeyPressed(hid.KeyboardKeyDelete)})
 		pickerWasOpen := ui.picker != 0
 		ui.pump()
 		if pickerWasOpen || ui.inputBarrier {
@@ -180,7 +185,16 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		pending = pending[:0]
 		ui.refresh(time.Now())
 	}
-	host.RunBeforeRender(before)
+	startOwnerFrames(host.RunNextFrame, ownerThread, windows.GetCurrentThreadId, func() bool { return closed || host.Closing }, frame, func(err error) {
+		// 错误线程只报告，不碰窗口或GPU；正常退出时归并该有界错误。
+		select {
+		case ownerFailures <- err:
+		default:
+		}
+		if options.Logf != nil {
+			options.Logf("宿主调度失败：%v", err)
+		}
+	})
 	done := make(chan struct{})
 	defer close(done)
 	go func() {

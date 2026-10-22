@@ -35,6 +35,7 @@ type Profile struct {
 	EditReason                string
 	Pathing                   string
 	Shadow                    string
+	ModelShadow               bool
 	ConsumerReason            string
 	PathingKnown, ShadowKnown bool
 }
@@ -257,8 +258,17 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			continue
 		}
 		p.Scene.Objects = append(p.Scene.Objects, ObjectFor(placement, profile))
-		if !profile.ShadowKnown || !nonePath(profile.Shadow) {
-			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(profile.TypeID[:]), Variation: profile.Variation, Count: 1, Reason: "该对象的附带地面投影尚未实现，保留固定主网格", MainMeshDisplayed: true})
+		shadowReason := ""
+		switch {
+		case !profile.ShadowKnown:
+			shadowReason = "投影定义未知，保留固定主网格；相关编辑未开放"
+		case profile.ModelShadow:
+			shadowReason = "保原SavedSHD，本批未实现模型阴影重新生成；该caster对象写暂未开放"
+		case !nonePath(profile.Shadow):
+			shadowReason = "bshd固定bitmap接收贡献尚未接入实时显示，保留固定主网格"
+		}
+		if shadowReason != "" {
+			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(profile.TypeID[:]), Variation: profile.Variation, Count: 1, Reason: shadowReason, MainMeshDisplayed: true})
 		}
 		if n%128 == 0 {
 			progress(fmt.Sprintf("准备普通模型 %d/%d", n+1, len(seed.Placements)))
@@ -305,7 +315,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	for _, u := range p.Unsupported {
 		feature := "未显示作者对象"
 		if u.MainMeshDisplayed {
-			feature = "主网格之外的派生效果未实现"
+			feature = "主网格相关显示或编辑限制"
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
@@ -364,7 +374,7 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	p.Name = row["name"]
 	p.Path = row["file"]
 	p.TextureFile = row["texfile"]
-	p.Pathing, p.Shadow = row["pathtex"], row["shadow"]
+	p.Pathing = row["pathtex"]
 	deathPath := row["pathtexdeath"]
 	table := d
 	if p.Kind == "destructible" {
@@ -374,8 +384,19 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	if p.Kind == "destructible" {
 		p.PathingKnown = p.PathingKnown && tableHasColumn(table, "pathtexdeath")
 	}
-	// bshd是已证可破坏物handler；普通doodad没有该schema消费者。
-	p.ShadowKnown = p.Kind == "doodad" || tableHasColumn(table, "shadow")
+	// 同名SLK列并不同ABI：dshd是bool，bshd是shadowTexture字符串。
+	// bool资格必须保留，不能拿"1"当位图路径，也不能把它抹成none。
+	p.ShadowKnown = tableHasColumn(table, "shadow")
+	if p.Kind == "doodad" {
+		value := strings.TrimSpace(row["shadow"])
+		if value != "" {
+			integer, err := strconv.ParseInt(value, 10, 32)
+			p.ShadowKnown = p.ShadowKnown && err == nil
+			p.ModelShadow = err == nil && integer != 0
+		}
+	} else {
+		p.Shadow = row["shadow"]
+	}
 	n, _ := strconv.ParseUint(row["texid"], 10, 32)
 	p.TextureID = uint32(n)
 	if scale, e := strconv.ParseFloat(row["defscale"], 32); e == nil && scale > 0 {
@@ -399,11 +420,15 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 				p.PathingKnown = false
 			}
 		}
-		if v, ok := mods.ResolveString(id, prefix+"shd"); ok {
-			p.Shadow = v
-		}
-		if v, ok := findModification(mods, id, prefix+"shd"); ok && v.Type != obj.ValueString {
-			p.ShadowKnown = false
+		if v, ok := findModification(mods, id, prefix+"shd"); ok {
+			if p.Kind == "doodad" {
+				p.ShadowKnown = v.Type == obj.ValueInt
+				p.ModelShadow = v.Type == obj.ValueInt && v.Value != 0
+			} else if v.Type == obj.ValueString {
+				p.Shadow = v.String
+			} else {
+				p.ShadowKnown = false
+			}
 		}
 		if v, ok := mods.ResolveString(id, "btxf"); ok {
 			p.TextureFile = v

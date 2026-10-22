@@ -237,11 +237,11 @@ func (i *importer) groundTexture(name string, profile render.GroundProfile) (ren
 	if profile.Target != render.GroundKKWEEditorD3D8 || profile.TextureQuality > 2 || profile.LegacyMaxDimension == 0 {
 		return render.AssetKey{}, 0, errors.New("普通地表兼容配置无效")
 	}
-	actual := name
-	candidates := []string{actual}
-	if path.Ext(strings.ReplaceAll(actual, `\`, "/")) == "" {
-		candidates = []string{actual + ".tga", actual + ".blp"}
-	}
+	// 原4EFCA0先去已有扩展，再按每种格式分别走地图/客户端来源。
+	// 不能让地图BLP抢过客户端TGA，也不只对无扩展请求使用该顺序。
+	actual := strings.ReplaceAll(name, `\`, "/")
+	base := strings.TrimSuffix(actual, path.Ext(actual))
+	candidates := []string{base + ".tga", base + ".blp"}
 	var data []byte
 	var err error
 	for _, candidate := range candidates {
@@ -261,13 +261,18 @@ func (i *importer) groundTexture(name string, profile render.GroundProfile) (ren
 	if err != nil {
 		return render.AssetKey{}, 0, err
 	}
-	// 本批原生默认地表仅采BLP域；TGA不套BLP capsFold公式。
-	if len(data) < 4 || string(data[:4]) != "BLP1" {
-		return render.AssetKey{}, 0, fmt.Errorf("地表%s不属已闭合的默认BLP域", actual)
-	}
-	selected, err := selectGroundMip(levels, profile)
-	if err != nil {
-		return render.AssetKey{}, 0, err
+	selected := 0
+	if strings.EqualFold(path.Ext(actual), ".tga") {
+		// 原7022F0直接以CImage原尺寸创建，无BLP capsFold。当前只冻结
+		// 质量2的高颜色/mip0单级域；不能仅因质量1选级相同便冒颜色等效。
+		if profile.TextureQuality != 2 {
+			return render.AssetKey{}, 0, errors.New("TGA当前仅开放已闭合的质量2域；其余质量的颜色或低级生成不能猜测")
+		}
+	} else {
+		selected, err = selectGroundMip(levels, profile)
+		if err != nil {
+			return render.AssetKey{}, 0, err
+		}
 	}
 	one := []rendering.TextureMipRGBA{levels[selected]}
 	key := nativeGroundIdentity(one, uint32(selected), profile)

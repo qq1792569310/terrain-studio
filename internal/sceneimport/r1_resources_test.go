@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/obj"
 	"terrainstudiokaijuv3/internal/war3/slk"
 )
 
@@ -118,6 +120,46 @@ func TestSceneImportNativeGroundSelectionAndSamplerIdentity(t *testing.T) {
 	}
 	if textureIdentity(one, 0) == k {
 		t.Fatal("普通模型与原生地表sampler身份混用")
+	}
+}
+
+func TestSceneImportNativeGroundTGAUsesOriginalSizeAndFormatOrder(t *testing.T) {
+	// 实际Western形状：1024×512，故意大于BLP配置512；原TGA不能被折半或人为拒绝。
+	data := make([]byte, 18+1024*512*4)
+	data[2], data[16], data[17] = 2, 32, 0x28
+	binary.LittleEndian.PutUint16(data[12:], 1024)
+	binary.LittleEndian.PutUint16(data[14:], 512)
+	for p := 18; p < len(data); p += 4 {
+		data[p], data[p+1], data[p+2], data[p+3] = 3, 5, 7, 255
+	}
+	game := &resourceGame{files: resourceMap{`terrain\test.tga`: data}}
+	i := &importer{ctx: context.Background(), doc: resourceMap{`terrain\test.blp`: []byte("坏BLP不应抢过客户端真实TGA")}, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
+	profile := render.DefaultGroundProfile()
+	key, mip, err := i.groundTexture(`Terrain\Test.BLP`, profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset := i.textures[key]
+	if mip != 0 || len(asset.Levels) != 1 || asset.Levels[0].Width != 1024 || asset.Levels[0].Height != 512 || asset.Sampling != render.SamplingNativeGroundSingleLevel || asset.RepeatU || asset.RepeatV {
+		t.Fatal("TGA误套BLP fold、生成低级或sampler")
+	}
+	if got := asset.Levels[0].Pixels[:4]; got[0] != 7 || got[1] != 5 || got[2] != 3 || got[3] != 255 {
+		t.Fatal("原TGA像素被猜测缩放或改通道")
+	}
+	for _, source := range i.sourceList() {
+		if strings.HasSuffix(source.Path, ".blp") {
+			t.Fatal("格式优先级被地图优先级吞掉")
+		}
+	}
+	for _, quality := range []uint8{0, 1} {
+		profile.TextureQuality = quality
+		if _, _, err = i.groundTexture(`terrain\test`, profile); err == nil {
+			t.Fatal("未闭合的TGA低级或颜色域被偷偷开放")
+		}
+	}
+	broken := &importer{ctx: context.Background(), doc: fakeMap{err: errors.New("地图TGA读取失败")}, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
+	if _, _, err = broken.groundTexture(`terrain\test`, render.DefaultGroundProfile()); err == nil {
+		t.Fatal("地图坏读被客户端或另一格式隐藏")
 	}
 }
 func TestSceneImportFogLUTHasNativeEndpointsAndQuantization(t *testing.T) {
@@ -298,5 +340,85 @@ func TestSceneImportShadowPolicyBoundsUseActualBitmapAnchor(t *testing.T) {
 	}
 	if m.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 4, Y: 4}}}) == nil {
 		t.Fatal("荒芜域要等renderer才拒绝，作者会提前成功")
+	}
+}
+
+func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
+	id := [4]byte{'T', 'E', 'S', 'T'}
+	row := map[string]string{"file": "Plain.mdx", "pathtex": "none", "shadow": "1"}
+	table := &slk.Table{Columns: []string{"file", "pathtex", "shadow"}, ByID: map[string]map[string]string{"TEST": row}}
+	p := resolveProfile(id, 0, table, nil, nil, nil)
+	if p.Kind != "doodad" || !p.ShadowKnown || !p.ModelShadow || p.Shadow != "" {
+		t.Fatal("布尔1仍被当bshd文件名或被抹掉")
+	}
+	p.Ready = true
+	qualifyProfile(&p)
+	if p.Editable {
+		t.Fatal("未支持模型投影的对象写未失败关闭")
+	}
+	seed := ordinarySeed()
+	seed.Placements = []editdoc.Placement{{TypeID: id, Life: 255, Position: [3]float32{256, 384, 0}}}
+	i, _ := ruleImporter()
+	manifest, err := i.newCapabilityManifest(seed, []Profile{p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats := manifest.Stats(); stats.SupportedCells != stats.TotalCells {
+		t.Fatal("显式烘焙caster布尔又被冒成高度全图阻断")
+	}
+	if manifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}, DirtyChunks: []editdoc.DirtyChunk{{Mask: editdoc.DirtyGeometry}}}) != nil {
+		t.Fatal("已知SavedSHD接收面高度更新被错误拒绝")
+	}
+	if manifest.CheckPlacement(editdoc.PlacementIntent{Before: seed.Placements[0], BeforePresent: true}) == nil {
+		t.Fatal("保高度可编辑时顺手放开了caster对象写")
+	}
+	for _, value := range []int32{0, 1, 2, -1} {
+		mods := &obj.Table{Version: 2, Leveled: true, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'d', 's', 'h', 'd'}, Type: obj.ValueInt, Value: value}}}}}
+		changed := resolveProfile(id, 0, table, nil, mods, nil)
+		if !changed.ShadowKnown || changed.ModelShadow != (value != 0) || changed.Shadow != "" {
+			t.Fatal("W3D整数覆盖没有按独立bool语义解析")
+		}
+		row["shadow"] = strconv.FormatInt(int64(value), 10)
+		if changed := resolveProfile(id, 0, table, nil, nil, nil); !changed.ShadowKnown || changed.ModelShadow != (value != 0) || changed.Shadow != "" {
+			t.Fatal("SLK整数bool未遵循原getter的非零语义")
+		}
+	}
+	bitmapTable := &slk.Table{Columns: []string{"file", "pathtex", "pathtexdeath", "shadow"}, ByID: map[string]map[string]string{"TEST": {"file": "Plain.mdx", "pathtex": "none", "pathtexdeath": "none", "shadow": "Test"}}}
+	bitmap := resolveProfile(id, 0, nil, bitmapTable, nil, nil)
+	if bitmap.Kind != "destructible" || !bitmap.ShadowKnown || bitmap.ModelShadow || bitmap.Shadow != "Test" {
+		t.Fatal("bshd字符串被dshd布尔分型吞掉")
+	}
+	image := make([]byte, 18+4)
+	image[2], image[12], image[14], image[16], image[17], image[21] = 2, 1, 1, 32, 0x28, 255
+	bitmapImporter := &importer{ctx: context.Background(), doc: resourceMap{`replaceabletextures\shadows\test.tga`: image}, game: &resourceGame{files: resourceMap{}}}
+	bitmapManifest, err := bitmapImporter.newCapabilityManifest(seed, []Profile{bitmap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats := bitmapManifest.Stats(); stats.SupportedCells == 0 || stats.SupportedCells == stats.TotalCells {
+		t.Fatal("真实bshd影响区被全丢或扩大到全图")
+	}
+	if bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}}) == nil || bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 20, Y: 20}}}) != nil {
+		t.Fatal("bshd局部拒绝范围在dshd修复中被绕过")
+	}
+	bitmapBad := &obj.Table{Version: 2, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'b', 's', 'h', 'd'}, Type: obj.ValueInt, Value: 0}}}}}
+	if changed := resolveProfile(id, 0, nil, bitmapTable, nil, bitmapBad); changed.ShadowKnown {
+		t.Fatal("bshd整数被误接为dshd布尔")
+	}
+	bad := &obj.Table{Version: 2, Leveled: true, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'d', 's', 'h', 'd'}, Type: obj.ValueString, String: "ShadowCrates"}}}}}
+	if changed := resolveProfile(id, 0, table, nil, bad, nil); changed.ShadowKnown {
+		t.Fatal("非法dshd字符串冒位图资格")
+	}
+	row["shadow"] = "ShadowCrates"
+	if changed := resolveProfile(id, 0, table, nil, nil, nil); changed.ShadowKnown {
+		t.Fatal("SLK布尔列非法值被当none")
+	} else {
+		unknown, err := i.newCapabilityManifest(seed, []Profile{changed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if unknown.Stats().SupportedCells != 0 {
+			t.Fatal("真正未知handler随着bool修复被放行")
+		}
 	}
 }
