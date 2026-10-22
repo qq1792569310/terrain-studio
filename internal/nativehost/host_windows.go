@@ -115,6 +115,16 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 				}
 			}
 		}
+		pickerWasOpen := ui.picker != 0
+		ui.pump()
+		if pickerWasOpen || ui.inputBarrier {
+			pending = pending[:0]
+			dragging = false
+			ui.inputBarrier = false
+		}
+		if host.Closing {
+			return
+		}
 		if err := controller.Tick(); err != nil {
 			ui.showError(err)
 		}

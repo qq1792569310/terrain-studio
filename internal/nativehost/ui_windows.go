@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unicode/utf16"
@@ -35,6 +36,16 @@ var setWindowText = user32.NewProc("SetWindowTextW")
 var sendMessage = user32.NewProc("SendMessageW")
 var moveWindow = user32.NewProc("MoveWindow")
 var getFocus = user32.NewProc("GetFocus")
+var setFocus = user32.NewProc("SetFocus")
+var peekMessage = user32.NewProc("PeekMessageW")
+var translateMessage = user32.NewProc("TranslateMessage")
+var dispatchMessage = user32.NewProc("DispatchMessageW")
+var postQuitMessage = user32.NewProc("PostQuitMessage")
+var registerClassEx = user32.NewProc("RegisterClassExW")
+var defWindowProc = user32.NewProc("DefWindowProcW")
+var loadCursor = user32.NewProc("LoadCursorW")
+var getStockObject = windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject")
+var getModuleHandle = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetModuleHandleW")
 var messageBox = user32.NewProc("MessageBoxW")
 var comdlg32 = windows.NewLazySystemDLL("comdlg32.dll")
 var getOpenFileName = comdlg32.NewProc("GetOpenFileNameW")
@@ -57,25 +68,154 @@ const (
 	menuGame
 )
 const (
-	wmCommand   = 0x111
-	wmClose     = 0x10
-	wmSize      = 5
-	gwlpWndProc = ^uintptr(3)
-	wmSetFont   = 0x30
+	wmCommand          = 0x111
+	wmClose            = 0x10
+	wmSize             = 5
+	gwlpWndProc        = ^uintptr(3)
+	wmSetFont          = 0x30
+	wmQuit             = 0x12
+	wmKeyDown          = 0x100
+	ownedMessageBudget = 32
 )
 
 type rect struct{ Left, Top, Right, Bottom int32 }
+type windowPoint struct{ X, Y int32 }
+type windowMessage struct {
+	Window         uintptr
+	Message        uint32
+	WParam, LParam uintptr
+	Time           uint32
+	Point          windowPoint
+	Private        uint32
+}
+type windowClass struct {
+	Size, Style                        uint32
+	Procedure                          uintptr
+	ClassExtra, WindowExtra            int32
+	Instance, Icon, Cursor, Background uintptr
+	MenuName, ClassName                *uint16
+	SmallIcon                          uintptr
+}
+
+var pickerClassOnce sync.Once
+var pickerClassError error
+var pickerInstance uintptr
+
+const pickerClassName = "TerrainStudioV3ModelPicker"
+
 type windowUI struct {
 	c                                                   *app.Controller
 	options                                             Options
 	quit                                                func()
-	hwnd, menu, status, oldProc, callback               uintptr
+	hwnd, menu, oldProc, callback                       uintptr
 	picker, search, list, pickerOldProc, pickerCallback uintptr
 	indices                                             []int
 	modal, closed                                       bool
+	inputBarrier                                        bool
 	lastRefresh                                         time.Time
-	lastState, lastFailure                              string
-	profileCount                                        int
+	lastTitle, lastFailure                              string
+}
+
+func ensurePickerClass() error {
+	pickerClassOnce.Do(func() {
+		pickerInstance, _, _ = getModuleHandle.Call(0)
+		cursor, _, _ := loadCursor.Call(0, 32512)
+		class := windowClass{Procedure: defWindowProc.Addr(), Instance: pickerInstance, Cursor: cursor, Background: 6, ClassName: wide(pickerClassName)}
+		class.Size = uint32(unsafe.Sizeof(class))
+		atom, _, err := registerClassEx.Call(uintptr(unsafe.Pointer(&class)))
+		if atom == 0 {
+			pickerClassError = fmt.Errorf("注册普通选择器窗口类：%w", err)
+		}
+	})
+	return pickerClassError
+}
+
+// 框架只泵主HWND；自有非模态窗口及其子控件在同owner线程定额派发。
+// 窗口关闭后立即停，WM_QUIT原样归还线程，不取主窗口或其它应用的消息。
+func drainOwnedMessages(window func() uintptr, pop func(uintptr) (windowMessage, bool), dispatch func(windowMessage), quit func(int32)) int {
+	for n := 0; n < ownedMessageBudget; n++ {
+		hwnd := window()
+		if hwnd == 0 {
+			return n
+		}
+		message, ok := pop(hwnd)
+		if !ok {
+			return n
+		}
+		if message.Message == wmQuit {
+			quit(int32(message.WParam))
+			return n
+		}
+		dispatch(message)
+	}
+	return ownedMessageBudget
+}
+
+func (u *windowUI) pump() {
+	drainOwnedMessages(func() uintptr { return u.picker }, func(hwnd uintptr) (windowMessage, bool) {
+		var message windowMessage
+		ok, _, _ := peekMessage.Call(uintptr(unsafe.Pointer(&message)), hwnd, 0, 0, 1)
+		return message, ok != 0
+	}, func(message windowMessage) {
+		if message.Message == wmKeyDown && message.WParam == 27 {
+			u.closePicker()
+			return
+		}
+		if message.Message == wmKeyDown && message.WParam == 13 && message.Window == u.list {
+			u.acceptPicker()
+			return
+		}
+		translateMessage.Call(uintptr(unsafe.Pointer(&message)))
+		dispatchMessage.Call(uintptr(unsafe.Pointer(&message)))
+	}, func(code int32) { postQuitMessage.Call(uintptr(code)) })
+}
+
+func captionText(value string, limit int) string {
+	value = strings.NewReplacer("\r", " ", "\n", " ").Replace(value)
+	r := []rune(value)
+	if len(r) > limit {
+		return string(r[:limit]) + "…"
+	}
+	return value
+}
+func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
+	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "place": "摆放"}[s.Tool]
+	if tool == "" {
+		tool = "浏览"
+	}
+	title := "地形工作室 V3 " + app.Version + " [" + tool + "]"
+	if s.Document.Dirty {
+		title += " *未保存"
+	}
+	state := s.Stage
+	if s.Document.Saving {
+		state = "正在后台另存副本"
+	}
+	if s.Loading {
+		state = "后台准备：" + s.Stage
+	}
+	if job != nil {
+		switch job.Status {
+		case "queued", "running":
+			state = "正在处理操作"
+		case "author_committed":
+			state = "修改已接纳，等待画面更新"
+		}
+	}
+	if s.LastError != "" {
+		state = "操作失败：" + captionText(s.LastError, 88)
+	}
+	if job != nil && job.Status == "failed" && job.Error != "" && !strings.Contains(state, job.Error) {
+		state += "；作者操作失败：" + captionText(job.Error, 48)
+	}
+	if localFailure != "" && !strings.Contains(state, localFailure) {
+		state += "；操作失败：" + captionText(localFailure, 48)
+	}
+	title += " | " + state
+	if s.Document.SourcePath != "" {
+		title += " | " + captionText(filepath.Base(s.Document.SourcePath), 36)
+	}
+	return title
 }
 
 func wide(s string) *uint16 { p, _ := windows.UTF16PtrFromString(s); return p }
@@ -144,18 +284,11 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 	}{{menuHelp, "首期范围与操作"}})
 	setMenu.Call(hwnd, u.menu)
 	drawMenuBar.Call(hwnd)
-	u.status, _, _ = createWindowEx.Call(0, uintptr(unsafe.Pointer(wide("STATIC"))), uintptr(unsafe.Pointer(wide("等待打开地图"))), 0x50000000|0x200, 0, 0, 100, 24, hwnd, 0, 0, 0)
-	if u.status == 0 {
-		u.close()
-		return nil, errors.New("创建中文状态栏失败")
-	}
 	u.callback = syscall.NewCallback(func(h, m, w, l uintptr) uintptr {
 		switch m {
 		case wmCommand:
 			u.command(int(w & 0xffff))
 			return 0
-		case wmSize:
-			u.layout()
 		case wmClose:
 			if u.c.State().Document.Dirty {
 				answer, _, _ := messageBox.Call(h, uintptr(unsafe.Pointer(wide("有尚未保存的修改。确认退出并放弃这些修改？"))), uintptr(unsafe.Pointer(wide("退出地形工作室"))), 0x24)
@@ -172,11 +305,13 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 		u.close()
 		return nil, fmt.Errorf("接入原生菜单：%w", err)
 	}
-	u.layout()
+	u.refresh(time.Now())
 	return u, nil
 }
 
 func (u *windowUI) command(id int) {
+	u.inputBarrier = true
+	u.lastFailure = ""
 	switch id {
 	case menuGame:
 		dir, err := chooseClient(u.hwnd)
@@ -259,12 +394,8 @@ func (u *windowUI) showError(err error) {
 	if u.options.Logf != nil {
 		u.options.Logf("界面操作失败：%v", err)
 	}
-	setWindowText.Call(u.status, uintptr(unsafe.Pointer(wide("操作失败："+err.Error()))))
-}
-func (u *windowUI) layout() {
-	var r rect
-	getClientRect.Call(u.hwnd, uintptr(unsafe.Pointer(&r)))
-	moveWindow.Call(u.status, 0, uintptr(max(r.Bottom-26, 0)), uintptr(max(r.Right, 1)), 26, 1)
+	u.lastRefresh = time.Time{}
+	u.refresh(time.Now())
 }
 func (u *windowUI) blocksInput(x, y float64) bool {
 	if u.modal || u.picker != 0 {
@@ -272,54 +403,29 @@ func (u *windowUI) blocksInput(x, y float64) bool {
 	}
 	var r rect
 	getClientRect.Call(u.hwnd, uintptr(unsafe.Pointer(&r)))
-	return x < 0 || y < 0 || x >= float64(r.Right) || y >= float64(r.Bottom-26)
+	return x < 0 || y < 0 || x >= float64(r.Right) || y >= float64(r.Bottom)
 }
 func (u *windowUI) refresh(now time.Time) {
 	if now.Sub(u.lastRefresh) < 200*time.Millisecond {
 		return
 	}
 	u.lastRefresh = now
-	u.layout()
 	s := u.c.State()
-	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "place": "摆放"}[s.Tool]
-	text := fmt.Sprintf("%s | %s | 对象%d | 已载目录%d | 未支持分类%d | 基础光照，复杂效果未接入", s.Stage, tool, s.Document.PlacementCount, s.Profiles, len(s.Unsupported))
-	if s.Document.Saving {
-		text = "正在后台另存副本… | " + text
-	}
-	if s.Loading {
-		text = s.Stage + "…（后台准备，可继续移动窗口）"
-	}
-	if s.LastError != "" {
-		text = "操作失败：" + s.LastError + " | " + tool
-	}
+	var job *app.Job
 	if s.LastJobID != "" {
 		if j, ok := u.c.Job(s.LastJobID); ok {
-			switch j.Status {
-			case "queued", "running":
-				text = "正在处理操作… | " + text
-			case "author_committed":
-				text = "修改已接纳，等待画面更新… | " + text
-			case "failed":
-				text = "操作失败：" + j.Error
-			}
+			job = &j
 		}
 	}
-	if text != u.lastState {
-		u.lastState = text
-		setWindowText.Call(u.status, uintptr(unsafe.Pointer(wide(text))))
+	title := windowTitle(s, job, u.lastFailure)
+	if title != u.lastTitle {
+		u.lastTitle = title
+		setWindowText.Call(u.hwnd, uintptr(unsafe.Pointer(wide(title))))
 	}
-	dirty := ""
-	if s.Document.Dirty {
-		dirty = " *"
-	}
-	title := "地形工作室 V3 " + app.Version + dirty
-	if s.Document.SourcePath != "" {
-		title += " — " + filepath.Base(s.Document.SourcePath)
-	}
-	setWindowText.Call(u.hwnd, uintptr(unsafe.Pointer(wide(title))))
 }
 
 func (u *windowUI) openPicker() error {
+	u.inputBarrier = true
 	if u.picker != 0 {
 		showWindow.Call(u.picker, 5)
 		return nil
@@ -327,50 +433,107 @@ func (u *windowUI) openPicker() error {
 	if len(u.c.Profiles()) == 0 {
 		return errors.New("尚无已载装饰物目录")
 	}
-	u.picker, _, _ = createWindowEx.Call(0, uintptr(unsafe.Pointer(wide("STATIC"))), uintptr(unsafe.Pointer(wide("选择已载装饰物（双击确认）"))), 0x00cf0000|0x10000000, 100, 100, 620, 480, u.hwnd, 0, 0, 0)
+	if err := ensurePickerClass(); err != nil {
+		return err
+	}
+	u.picker, _, _ = createWindowEx.Call(0x80, uintptr(unsafe.Pointer(wide(pickerClassName))), uintptr(unsafe.Pointer(wide("选择已载装饰物（双击确认）"))), 0x00cf0000|0x10000000|0x02000000|0x04000000, 100, 100, 620, 480, u.hwnd, 0, pickerInstance, 0)
 	if u.picker == 0 {
 		return errors.New("创建已载模型选择窗失败")
 	}
 	u.search, _, _ = createWindowEx.Call(0x200, uintptr(unsafe.Pointer(wide("EDIT"))), 0, 0x50000000|0x10000|0x80, 12, 12, 575, 28, u.picker, 2001, 0, 0)
 	u.list, _, _ = createWindowEx.Call(0x200, uintptr(unsafe.Pointer(wide("LISTBOX"))), 0, 0x50000000|0x00200000|0x10000|1, 12, 50, 575, 365, u.picker, 2002, 0, 0)
 	if u.search == 0 || u.list == 0 {
-		destroyWindow.Call(u.picker)
-		u.picker = 0
+		u.closePicker()
 		return errors.New("创建模型筛选控件失败")
 	}
-	u.pickerCallback = syscall.NewCallback(func(h, m, w, l uintptr) uintptr {
-		if m == wmClose {
-			destroyWindow.Call(h)
-			u.picker, u.search, u.list = 0, 0, 0
-			return 0
-		}
-		if m == wmCommand {
-			code := int(w >> 16)
-			if int(w&0xffff) == 2001 && code == 0x300 {
-				u.fillPicker()
+	font, _, _ := getStockObject.Call(17)
+	sendMessage.Call(u.search, wmSetFont, font, 1)
+	sendMessage.Call(u.list, wmSetFont, font, 1)
+	// Go回调槽不能回收，每个宿主只创建一次，反复开关复用同一回调。
+	if u.pickerCallback == 0 {
+		u.pickerCallback = syscall.NewCallback(func(h, m, w, l uintptr) uintptr {
+			if h != u.picker {
+				value, _, _ := callWindowProc.Call(u.pickerOldProc, h, m, w, l)
+				return value
 			}
-			if int(w&0xffff) == 2002 && code == 2 {
-				row, _, _ := sendMessage.Call(u.list, 0x188, 0, 0)
-				if int(row) >= 0 && int(row) < len(u.indices) {
-					if err := u.c.SelectProfile(u.indices[int(row)]); err != nil {
+			if m == wmClose {
+				u.closePicker()
+				return 0
+			}
+			if m == wmSize {
+				u.layoutPicker()
+			}
+			if m == 0x82 {
+				u.picker, u.search, u.list = 0, 0, 0
+				u.inputBarrier = true
+			}
+			if m == wmCommand {
+				code := int(w >> 16)
+				if int(w&0xffff) == 2001 && code == 0x300 {
+					if err := u.fillPicker(); err != nil {
 						u.showError(err)
-					} else {
-						destroyWindow.Call(u.picker)
-						u.picker, u.search, u.list = 0, 0, 0
 					}
 				}
+				if int(w&0xffff) == 2002 && code == 2 {
+					u.acceptPicker()
+				}
+				return 0
 			}
-			return 0
-		}
-		v, _, _ := callWindowProc.Call(u.pickerOldProc, h, m, w, l)
-		return v
-	})
-	u.pickerOldProc, _, _ = setWindowLong.Call(u.picker, gwlpWndProc, u.pickerCallback)
-	u.fillPicker()
+			v, _, _ := callWindowProc.Call(u.pickerOldProc, h, m, w, l)
+			return v
+		})
+	}
+	var err error
+	u.pickerOldProc, _, err = setWindowLong.Call(u.picker, gwlpWndProc, u.pickerCallback)
+	if u.pickerOldProc == 0 {
+		u.closePicker()
+		return fmt.Errorf("接入模型选择器：%w", err)
+	}
+	u.layoutPicker()
+	if err := u.fillPicker(); err != nil {
+		u.closePicker()
+		return err
+	}
 	showWindow.Call(u.picker, 5)
+	setFocus.Call(u.search)
 	return nil
 }
-func (u *windowUI) fillPicker() {
+func (u *windowUI) closePicker() {
+	h := u.picker
+	u.picker, u.search, u.list = 0, 0, 0
+	u.indices = nil
+	u.inputBarrier = true
+	if h != 0 {
+		destroyWindow.Call(h)
+	}
+}
+func (u *windowUI) acceptPicker() {
+	row, _, _ := sendMessage.Call(u.list, 0x188, 0, 0)
+	if int(row) < 0 || int(row) >= len(u.indices) {
+		return
+	}
+	if err := u.c.SelectProfile(u.indices[int(row)]); err != nil {
+		u.showError(err)
+	} else {
+		u.lastFailure = ""
+		u.closePicker()
+	}
+}
+func (u *windowUI) layoutPicker() {
+	if u.picker == 0 {
+		return
+	}
+	var r rect
+	getClientRect.Call(u.picker, uintptr(unsafe.Pointer(&r)))
+	width := uintptr(max(r.Right-24, 1))
+	if u.search != 0 {
+		moveWindow.Call(u.search, 12, 12, width, 28, 1)
+	}
+	if u.list != 0 {
+		moveWindow.Call(u.list, 12, 50, width, uintptr(max(r.Bottom-62, 1)), 1)
+	}
+}
+func (u *windowUI) fillPicker() error {
 	var text [512]uint16
 	getWindowText.Call(u.search, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)))
 	query := strings.ToLower(windows.UTF16ToString(text[:]))
@@ -381,9 +544,13 @@ func (u *windowUI) fillPicker() {
 		if !p.Ready || !strings.Contains(strings.ToLower(label), query) {
 			continue
 		}
-		sendMessage.Call(u.list, 0x180, 0, uintptr(unsafe.Pointer(wide(label))))
+		result, _, _ := sendMessage.Call(u.list, 0x180, 0, uintptr(unsafe.Pointer(wide(label))))
+		if result == ^uintptr(0) || result == ^uintptr(1) {
+			return errors.New("模型选择器添加条目失败")
+		}
 		u.indices = append(u.indices, n)
 	}
+	return nil
 }
 func (u *windowUI) close() {
 	if u == nil || u.closed {
@@ -391,13 +558,10 @@ func (u *windowUI) close() {
 	}
 	u.closed = true
 	if u.picker != 0 {
-		destroyWindow.Call(u.picker)
+		u.closePicker()
 	}
 	if u.oldProc != 0 {
 		setWindowLong.Call(u.hwnd, gwlpWndProc, u.oldProc)
-	}
-	if u.status != 0 {
-		destroyWindow.Call(u.status)
 	}
 	if u.menu != 0 {
 		setMenu.Call(u.hwnd, 0)

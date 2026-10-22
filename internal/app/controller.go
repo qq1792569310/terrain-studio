@@ -435,11 +435,6 @@ func (c *Controller) Tick() error {
 	if r != nil && time.Since(c.lastFramePoll) >= 50*time.Millisecond {
 		c.lastFramePoll = time.Now()
 		status := r.Status()
-		if status.LastError != nil {
-			c.mu.Lock()
-			c.lastError = status.LastError.Message
-			c.mu.Unlock()
-		}
 		if receipt := status.LastPresented; receipt != nil {
 			c.mu.Lock()
 			for id, j := range c.jobs {
@@ -596,6 +591,7 @@ func (c *Controller) State() Snapshot {
 	}
 	if r != nil {
 		s.Render = r.Status()
+		s.LastError = snapshotError(s.LastError, s.Render)
 	}
 	return s
 }
