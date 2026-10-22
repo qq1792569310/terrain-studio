@@ -1,6 +1,6 @@
 # V3首期接口约定
 
-2026-10-22。本文前部记录0.1阶段实际源码合同；相关CPU/race、实际GPU及部分GUI按各自来源已执行，详见[验收记录](ACCEPTANCE-0.1.0.md)，不代表完整V3已交付。后部R1计划单列，范围已根审定，具体DTO/owner待根保存，不能把未来字段冒现有协议。类型实现仍归各owner。
+2026-10-23维护。前部保留0.1阶段源码合同及[历史验收](ACCEPTANCE-0.1.0.md)；后部为0.2.0 / R1实际接口，限定模块已按来源完成相关验证与真实窗口/保存/重开，见[0.2.0验收](ACCEPTANCE-0.2.0.md)。类型实现仍归各owner，后续路线字段不冒现有协议；本批通过不代表完整V3等效。
 
 ## 依赖方向
 
@@ -122,11 +122,11 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 
 ## 0.1合同与新批边界
 
-当前类型及适配已有源码和分域验收；保存/重开尚未执行。源码完成或shader编译不代替实际GPU/GUI，不用`any`或旧V2整包作隐藏桥接。固定Stand及仅高度低14位是阶段限制，不是长期规格。
+0.1当时的类型及适配已有源码和分域验收，SaveAs/新PID重开未执行；后续R1成功单列新报告，不回填历史。源码完成或shader编译不代替实际GPU/GUI，不用`any`或旧V2整包作隐藏桥接。固定Stand及仅高度低14位是阶段限制，不是长期规格。
 
-## R1接口（0.2.0源码收口，运行待验）
+## R1接口（0.2.0已实施，限定模块分源验收）
 
-计划c69b437f已由根审定保存，以下DTO及接线已进入本批源码；全部运行结果仍待根集中验收，不冒0.1历史公开协议或已验证效果。上方0.1的Heights/HeightPoint与固定光表属历史，R1以Points/Terrain和独立环境身份迁移，不提供旧字段别名。
+计划c69b437f后完整实施下列DTO与接线，最终产品来源33e03439；相关CPU/race、原批实际GPU及代表真实编辑/保存/重开已执行，各自来源见新报告，不称最终同HEAD全套重跑。上方0.1的Heights/HeightPoint与固定光表属历史，R1以Points/Terrain和独立环境身份迁移，不提供旧字段别名。
 
 ### A作者与历史
 
@@ -145,7 +145,7 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 - InitialScene新增ShadeSource：原SHD独立bytes、SavedPresent、四行LUT及阴影/边界开关。C严格区分缺失/坏成员，按实际MiscData端点和明确目标选项构造；尺寸为4×tilesW乘4×tilesH。B负责已选阴影域的低位/6×6halo/饱和index/Y后X seam/每chunk shade及对象前独立mode2 pass；对象LUT按位置取色另域。根已裁决R1只做SavedSHD receiver子链，不冒全部地面阴影。[work18 bshd bitmap贡献](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)与动态投影未作为完整模块纳入，C对象policy拒绝这些消费者，高度完整dirty若需要其重算亦预提交拒绝；不凭资源路径造bitmap投影，不静默改原字节。
 - EnvironmentState含Revision、TimeOfDayHours、Terrain/Unit LightingState、Fog、LightingEnabled；LightingState含Ambient和Directional列表。C读WorldEditData的TerrainLights/UnitLights及原MDX LIGHT/节点轨道，按显式12:00固定采样，静态RGB/动画BGR、字节量化及强度分别消费。Direction是传播方向，C给-XZY(native world+Z)，B取dot(N,-D)。Terrain/Unit两槽不等于新增单位实例。当前KKWE编辑器显示策略显式Fog=None，W3I游戏雾声明/原字节保留，不冒游戏雾已显示；FogOfWar/LUT是另一系统。固定时间不冒实时昼夜。
 - `SetEnvironment(EnvironmentState)error`限owner线程原子安装，不整图Prepare。FrameIdentity/Receipt/CaptureRequest新增EnvironmentRevision，截图同核DocID/作者/相机/环境和completion＋present；资源换代另域。本批不半接完整模型clock/FX。
-- 原生法线kernel 571CE0的普通非ramp静态补证已齐且根准采纳，见[规格/边沿规则](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)；B已实现该普通分支，运行待验，静态材料不冒原指令执行/像素oracle。额外坡道/形变分支不因此宣称支持。
+- 原生法线kernel 571CE0普通非ramp静态补证已采纳，见[规格/边沿规则](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)。该分支已纳入本批相关合同/GPU；首轮零符号失败后保留原叉积顺序及零乘项，实数代数简写不能作为IEEE逐bits等价。静态材料仍未执行原指令/像素oracle，额外坡道/形变分支未因此支持。
 
 ### C桥接与宿主
 
@@ -159,9 +159,9 @@ Snapshot增加Brush、SelectedObject、HostLifecycle及Capabilities；能力统�
 
 最小化/resize/resume通过`SetSuspended`统一处理真实drawable、等待呈现/失效状态和ViewEpoch；不丢作者、清作业或伪呈现。暂停不产新包，恢复必须新token/当前尺寸/相机/环境及真实双回调；过去author版本未独立呈现可明确superseded，不能借新帧冒旧job成功。指针按/移/放有序、队列63项并预留取消位，失焦或积压结束手势；导航可合并。观察只调用同一app队列，不直接改Document。新增文件由根最终白名单冻结，不扩A/B/FW。
 
-宿主唯一持续入口为`Host.RunNextFrame`的owner帧队列，回调结束只续排一项，在Window.Poll之后执行；空文档、加载失败和暂停仍处理UI/队列。FW的`Host.Updater`为ConcurrentUpdater，不能从其worker调用Win32或renderer owner操作；不覆盖框架已有Updater回调，也不再挂第二个before-render入口。首次owner线程身份被冻结，错误线程不执行UI/GPU。原gui-r0的窗口不响应/AltF4未关闭为真实观察，线程等待链来自静态源码定位，未取得现场goroutine堆栈；修复运行结果待根集中记录。
+宿主唯一持续入口为`Host.RunNextFrame`的owner帧队列，回调结束只续排一项，在Window.Poll之后执行；空文档、加载失败和暂停仍处理UI/队列。FW的`Host.Updater`为ConcurrentUpdater，不能从其worker调用Win32或renderer owner操作；不覆盖框架已有Updater回调，也不再挂第二个before-render入口。首次owner线程身份被冻结，错误线程不执行UI/GPU。原gui-r0不响应/AltF4未关闭为真实观察，线程等待链是静态定位、未取得现场goroutine堆栈；后续候选真实打开/响应及最终r5窗口链已证，范围见验收报告。
 
-本轮冷输入原报告为[聚合诊断r0](../tmp/verification/r1-cold-inputs-r0/report/cold-inputs.json)：17地表中11张TGA被旧门拒绝，规则、DNC、LUT和SHD解析成功；旧能力统计0/230400，普通dshd误合流贡献了主要全图封锁。该报告及gui-r0失败原件保留，不能当修复后结果。当前修复只完成源码、合同与格式检查，TGA实际创建、可编辑域数量和窗口恢复仍由根集中复验。
+本轮冷输入[原r0](../tmp/verification/r1-cold-inputs-r0/report/cold-inputs.json)中17地表有11张TGA被旧门拒绝，普通dshd误合流使旧能力0/230400。该失败保持；[修复后r1](../tmp/verification/r1-cold-inputs-r1/report/cold-inputs.json)已完成聚合且issues为空，实际候选201988/230400格、19/512 profile可编辑，真实Western冷打开/呈现已证。单格统计不保证任意笔刷/松弛/halo通过，最终窗口恢复与保存边界按0.2报告单列。
 
 作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。
 
@@ -173,4 +173,4 @@ Job保留原失败；当前作者错误绑定同代作业顺序，较旧完成�
 
 PresentationPending由B报告空链/零drawable的暂态，不耗新token、不假capture/completion/present。C在实际owner帧Tick前，仅HostActive、正drawable、logical有效且交换链invalid/Images0时调用既有RemakeSwapChain；nil返回还须后验IsValid且Images非空。失败250ms起至2s有界退避，不改FW；暂停/resize/空链在消息与队列服务后无锁等待16ms，普通可呈现帧不加等待，避免无包早退时空转。实际格式、尺寸/epoch和票据仍由B核验。c3eb892/fc5964e已有相关CPU/race与代表最小化恢复证据，具体范围见[协议事实](PROTOCOL-AND-EVIDENCE.md)。
 
-Camera.Revision同时标识姿态和投影。HostState收到正尺寸实际变化时，与width/height在同锁内递增发布相机版本，保持姿态；重复正尺寸、零尺寸最小化、仅生命周期切换不递增。原生WM_SIZE/调整回调只记输入生命周期，实际owner帧是尺寸唯一发布者，始终用与renderer相同的drawable来源；客户区查询只用于暂停/调整和命中判断。SetCamera在同一锁内接续当前版本，不接受调用方自定代次；相同姿态/FOV/Near/Far请求幂等，不消耗版本，也不清掉已有cameraPending。uint64饱和后仍允许同值请求或同尺寸暂停/恢复，真实变化拒绝并保原状态，需要新会话才能继续发布。Navigate零dx/dy/wheel不执行三角运算或SetCamera，宿主也不派发零位移浏览；真实平移/环绕/滚轮保持原路径。B仍拒旧版本及同版本不同View，尺寸改变的target/ViewEpoch由B按原合同建立；只有新尺寸/相机身份的真实双门票据才是呈现事实。[尺寸合同](../internal/app/viewport_lifecycle_test.go)、[导航/稳定票据合同](../internal/app/navigation_test.go)与[原生回调合同](../internal/nativehost/viewport_windows_test.go)源码已齐，运行待根集中复验，未扩未知Token0失败的降级规则。
+Camera.Revision同时标识姿态和投影。HostState收到正尺寸实际变化时，与width/height在同锁内递增发布相机版本，保持姿态；重复正尺寸、零尺寸最小化、仅生命周期切换不递增。原生WM_SIZE/调整回调只记输入生命周期，实际owner帧是尺寸唯一发布者，始终用与renderer相同的drawable来源；客户区查询只用于暂停/调整和命中判断。SetCamera在同一锁内接续当前版本，不接受调用方自定代次；相同姿态/FOV/Near/Far请求幂等，不消耗版本，也不清掉已有cameraPending。uint64饱和后仍允许同值请求或同尺寸暂停/恢复，真实变化拒绝并保原状态，需要新会话才能继续发布。Navigate零dx/dy/wheel不执行三角运算或SetCamera，宿主也不派发零位移浏览；真实平移/环绕/滚轮保持原路径。B仍拒旧版本及同版本不同View，尺寸改变的target/ViewEpoch由B按原合同建立；只有新尺寸/相机身份的真实双门票据才是呈现事实。[尺寸合同](../internal/app/viewport_lifecycle_test.go)、[导航/稳定票据合同](../internal/app/navigation_test.go)与[原生回调合同](../internal/nativehost/viewport_windows_test.go)已在最终导航两包CPU/race范围通过；r5最大化/还原稳定相机、新帧与真实浏览拖动也已证。未扩未知Token0失败的降级规则，不将代表窗口扩大为所有环境的普遍保证。

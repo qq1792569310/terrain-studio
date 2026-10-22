@@ -1,20 +1,20 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-状态：**R1计划c69b437f/0.2.0已完整实施并进入集中验收；原批相关CPU/race及实际GPU已取得通过。C c3eb892/B fc5964e窗口修复相关CPU/race各53主27子通过、2个GPU条件跳过；gui-r3已证多事件手势、真实Ctrl+Z/Y、最小化期间编辑后恢复新帧与对象旋转/Undo。后续8b782299候选最大化已铺满画面，却出现无输入相机逐帧递增、截图等待超时；还原后稳定并清除旧帧错误。当前相机稳定性与单一drawable发布修复已补源码/合同，运行待根；SaveAs及新PID重开未完成。**用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前候选。
+状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
-## 当前总路线与R1计划（已实施，集中验收发现修复待验）
+## 当前总路线与R1状态（限定模块已验，后续目标继续）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 
 | 单元 | 候选范围及owner | 完整边界/当前状态 |
 |---|---|---|
-| G0 规则/规格/证据 | C：AGENTS、README、docs | 已审定保存c69b437f；各owner已获完整实施授权，维护不得预填运行通过 |
+| G0 规则/规格/证据 | C：AGENTS、README、docs | 审定c69b437f后完整开发；分源登记已执行范围和原失败，不扩大为全原生等效 |
 | G1 编辑内核与历史 | A：internal/editdoc/** | 连续Raise/Lower/Plateau/Smooth及安全已载普通对象增删/移/旋/缩；完整7B点、typed dirty、Updated before/after、事件历史/保存。所有对象写入口含UndoRedo在作者提交前核C权威PlacementPolicy，pathing明确none且无未支持派生消费者；unknown失败关闭，不静默保旧WPM |
-| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份；原批shader/实际GPU已验，空链/恢复已有相关合同与代表窗口证据；本次尺寸版本修复仍由C完成，不放宽B版本保护 |
+| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。原批实际GPU含16次读回；空链/恢复及后续尺寸导航按相关合同与代表窗口验收，B身份保护未放宽 |
 | G3 资源规则/桥接 | C：internal/sceneimport/**、必要gamedata及app适配 | 提供实际来源/SHA的BrushRules、安全对象manifest、原DNC/[FogOfWar]/SHD/边界输入；适配有限delta。显式KKWEEditorD3D8配置Quality2/cap512/UV0和固定12:00，不冒现场默认/实时昼夜；本批不扩全目录冷载或半接clock/FX |
 | G4 输入/宿主生命周期 | C：internal/nativehost/**、internal/app/** | 有序手势/即时stamp、参数与对象选择变换、当前mirror拾取；最小化/resize/恢复、真实drawable、pending/superseded和恢复提示。保持owner线程，不把旧图标新代 |
 | G5 观察接口 | A：internal/observe/**；C声明app窄桥 | 只接同一作者队列，支持本批有界事件/状态和准确呈现身份，不在HTTP绕开worker直接改Document |
-| G6 集成与相关验收 | 根唯一Git/执行；A/B/C按owner完整修复 | 全批源码/合同和跨层接线齐备才冻结验收；不逐小改测试 |
+| G6 集成与相关验收 | 根唯一Git/执行；A/B/C按owner完整修复 | 本批相关验收已闭环；维护独立提交后根绑定最终验收manifest，不为纯文档重建产品。下一批仍完整开发后集中验收 |
 
 接口分层：app继续双核DocID/CAS；A的BeginBrush/StampBrush/EndBrush序号连续、每stamp即时有限发布、一次手势一个外层历史、取消只结束而保已提交可Undo；这是V3设计，不宣称KKWE最终Ctrl+Z粒度已证。A输出完整TerrainPointChange、typed DirtyChunk和PlacementChange；本批不写WPM；C适配B，不让A依赖render。两项policy在完整意图/实际点和松弛/halo计划后、任何作者/历史/桶改变前检查，覆盖Apply和UndoRedo；C冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入/客户端bool。高度若实际影响未支持域整命令拒绝；潜在Shoreline查询位不等于已有岸线，须核实际冷拓扑。类型见[接口](INTERFACES.md)。
 
@@ -22,11 +22,11 @@
 
 集中窗口修复来源：C以本机手势身份隔离按/移/放与取消，菜单遵守旧输入顺序；候选派发与worker接纳数分开。错误保留原Job、当前显示分域更新，同错同身份日志去重。B处理空交换链暂态，C在正drawable的owner帧、Tick前bootstrap并后验有效图像，250ms至2s退避；暂停/调整/空链服务消息后无锁等待16ms，普通可呈现帧不加等待。上述c3eb892/fc5964e已集中验证；[原gui-r2失败汇总](../tmp/acceptance-0.2.0/gui-r2/r1-before-window-repair-summary.json)仍保留，不能用后续成功抹除。
 
-当前相机修复：正drawable尺寸变化沿既有同锁递增合同发布。原生WM_SIZE/调整回调仅记录生命周期与取消输入，统一由owner帧读取与renderer相同的drawable，不再将客户区和drawable交替发布。宿主跳过零位移导航，Navigate也在三角运算前拒绝零增量；SetCamera忽略输入版本，对相同姿态/投影参数幂等，实际变化才接续版本，饱和拒绝真实变化并保原状态。B仍拒同版本不同View；现有严格receipt恢复分类不改。新增合同覆盖持按零位移重放、真实平移/环绕/滚轮、同值相机/饱和、统一尺寸来源及稳定身份后的旧错降级。全批源码完成后根集中相关CPU/race，实机仅复验最大化/还原稳定相机及新帧、真实浏览拖动不退化，再完成净编辑/SaveAs/独立审计/新PID重开，不重复旧四笔刷或材质GPU矩阵。gui-r3和[gui-r4失败/还原原件](../tmp/acceptance-0.2.0/gui-r4/window-resize-summary.json)全部保留。
+最终相机修复33e03439：正drawable尺寸变化同锁递增；原生回调仅记录生命周期与取消，owner统一发布drawable。零增量导航与同值SetCamera不耗代，真实变化仍单调、饱和整次拒绝；B身份与严格receipt分类不改。相关两包CPU/race及[gui-r5](../tmp/acceptance-0.2.0/gui-r5/window-navigation-summary.json)最大化Camera3六次稳定、还原Camera4与原PNG相同、真实拖动Camera5和复位Camera6已证。后续高度点(340,110)+256raw及原D06Z row10071 X+32各有实际新帧，真实SaveAs仅DOO/W3E、独立审计及新PID重开均通过；不重复旧四笔刷或材质GPU矩阵。gui-r3和[gui-r4失败/还原原件](../tmp/acceptance-0.2.0/gui-r4/window-resize-summary.json)全部保留。
 
 作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
 
-B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。根已准采纳为R1施工输入，普通分支源码已实现、运行待验；静态补证没有执行原指令/像素oracle。坡道/额外形变仍是后续域。
+B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。普通分支已纳入本批相关合同/GPU；首轮IEEE零符号失败后恢复原叉积运算顺序，不能省略零乘项。静态补证没有执行原指令/像素oracle，产品通过不改变该证据层；坡道/额外形变仍是后续域。
 
 R1阴影范围明确为SavedSHD receiver子链，不冒全部原生影子。bshd bitmap贡献与动态/模型投影暂未纳入完整合同，C对象policy拒绝相关未支持消费者；高度完整dirty若需要它们重算也预提交拒绝，保原字节，不凭路径造投影。
 

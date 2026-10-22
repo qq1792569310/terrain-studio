@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22起，2026-10-23补相机稳定性修复状态。本文分开记录0.1历史验收与0.2 R1源码合同。0.1相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因研究指导中止，真实快捷键/SaveAs/新PID重开未完成，历史来源3186c26。R1计划c69b437f已实施并集中验收，各修复来源与实际结果分列下文；最新零位移/同值相机及统一drawable发布修复仍待运行。失败及0.1阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；源码字段不冒已测效果。
+2026-10-23维护。0.2.0 / R1限定模块已按各来源完成相关CPU/race、实际GPU、真实窗口、净编辑、独立SaveAs审计及同EXE新PID重开，详[0.2.0验收](ACCEPTANCE-0.2.0.md)；最终产品来源33e03439。0.1历史来源3186c26曾中止，真实快捷键/SaveAs/重开当时未完成，保留[原记录](ACCEPTANCE-0.1.0.md)，不回填后续成功。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；本批通过不等于全原生、像素oracle或FPS通过。
 
 ## 已实现的观察面
 
@@ -12,11 +12,11 @@
 | 相机/viewport | 实际相机和视口代次 | 旧相机帧不能冒新设置结果 |
 | 渲染结果 | DocID/revision/scene/token/view/viewEpoch、Apply、completion/present、错误 | completion与present双条件；旧帧保旧身份 |
 | 截图 | 成功帧身份、尺寸、PNG SHA及文件 | PNG只写bin；编码/保存不混入首次呈现计时 |
-| SaveAs与重开 | 源/副本、保存revision、授权成员、成功或失败 | A保原包及写集，C提供ProtectedPaths并后台调用；实际保存/重开验收未执行，留后续集中门 |
+| SaveAs与重开 | 源/副本、保存revision、授权成员、成功或失败 | A保原包及写集，C提供ProtectedPaths并后台调用；R1真实GUI SaveAs仅DOO/W3E，独立审计和新PID重开已证，范围见0.2报告 |
 
 源码端点：GET `/v1/version`、`/v1/state`、`/v1/profiles`、`/v1/placements`、`/v1/jobs/{id}`；POST `/v1/commands`、`/v1/camera`、`/v1/captures`；GET/DELETE `/v1/captures/{id}`；GET/POST `/v1/captures/{id}/png`。POST命令异步返回Job，202不代表已呈现。State包在`state`字段；作者DTO沿Go字段，transport包装用源码json标签。camera返回实际相机代，不承诺CAS。
 
-编辑、Undo/Redo、SaveAs、恢复均须DocID和ExpectedRevision，防切图后同revision命令落错文档。A命令重试memo命中返回Replayed元数据、有限delta为空，宿主不再次投递renderer。截图同时核DocID、作者revision和CameraRevision，不以相同数值绕过文档身份。
+编辑、Undo/Redo、SaveAs、恢复均须DocID和ExpectedRevision，防切图后同revision命令落错文档。A命令重试memo命中返回Replayed元数据、有限delta为空，宿主不再次投递renderer。R1截图同时核DocID、作者revision、CameraRevision及EnvironmentRevision，不以相同数值绕过文档身份。
 
 连接只监听127.0.0.1随机端口；发现文件位于独立tmp会话，含PID创建FILETIME/UTC及随机session。Bearer仅存在0600连接文件，不放日志或HTTP返回。请求1MiB、JSON2MiB、并发请求8、连接32、分页256、Height点4096；高度矩形按闭区间算点数。renderer截图最多4 pending/总保留8/会话ID4096；观察另受8请求、单图32MiB/总像素128MiB、PNG40MiB/编码并发2限制。PNG仅bin新路径；结果终态后释放上游像素，显式DELETE释放服务正文，超限明确拒绝。
 
@@ -38,7 +38,7 @@ Job/Receipt公开UTC事件时刻用于定位，当前没有公开单调duration�
 
 标题栏限频显示工具、加载/保存、未保存和当前失败，替代被Vulkan覆盖的底部控件。选择器在宿主owner线程每轮最多派发32条自有窗口/子控件消息，关闭即停、保留WM_QUIT并隔离输入；相关CPU/race已过；r3实际文字/筛选/双击/关闭/无穿透已证，不能扩大为所有快捷键成功。
 
-## 证据登记与来源沿用
+## 0.1历史证据登记与来源沿用
 
 | 域 | 已执行结果 | 相应证据与边界 |
 |---|---|---|
@@ -59,7 +59,7 @@ FW最终为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs为`14ec049b64064ce7
 
 真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层登记。首期固定光照及可见对象子集不等于原生全流程，三个暖Place样本和一个高度样本不证明普通FPS、KKWE等速或整体性能。
 
-## R1源码协议与集中验收修复（0.2.0）
+## R1源码协议与分源验收（0.2.0）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)和[D-01](RENDER-BEHAVIOR.md)/[D-02](EDIT-SAVE-DEPENDENCIES.md)区分目标与实际状态。新批DTO与实施授权已冻结，整批源码/合同齐备后由根集中验证，不继续逐小改运行的历史节奏。
 
@@ -75,6 +75,8 @@ C c3eb892/B fc5964e窗口修复的[CPU](../tmp/verification/r1-window-repair-cpu
 
 同候选[最大化失败](../tmp/acceptance-0.2.0/gui-r3/maximize-failed.json)保留：尺寸改变而Camera.Revision仍2，B拒绝同版本不同View，后继捕获报告drawable与视口不一致。后续8b782299把正尺寸与相机版本同锁递增，但[gui-r4多次观察](../tmp/acceptance-0.2.0/gui-r4/maximize-camera-churn.json)显示View稳定1707×869时Camera仍逐帧增加到34868、View/成功票据依次落后，捕获等待30秒超时。旧presentation错误token1137/camera2没有被严格当前身份票据取代；[还原原尺寸](../tmp/acceptance-0.2.0/gui-r4/restore-normal-states.json)后相机39320连续三次稳定、LastError自然清空，作者始终rev1/dirty=false。实例最终正常exit0/crash0，见[分域汇总](../tmp/acceptance-0.2.0/gui-r4/window-resize-summary.json)，不能称最大化通过。
 
-静态源码已确认宿主在Tick后按FW持按状态调用零增量Navigate，后者仍重算环绕并无条件SetCamera＋1；该缺口与Camera领先View一代吻合，但旧进程未采到实际HID持按值，不将非客户区或raw状态具体来源写成已证。新修复在宿主及Navigate两层抑制零位移，同值SetCamera幂等；真实参数/尺寸改变仍递增，溢出仍拒绝。尺寸只由owner帧发布框架drawable，原生回调不再直接发布客户区尺寸。B身份保护、currentRenderError及未知Token0分类均未改：相机稳定后只有匹配当前身份、尺寸和真实双门的新票据能将非致命帧错降为历史。新合同、真实最大化/还原、浏览拖动与最终净编辑/SaveAs/独立审计/新PID重开均待根集中执行，不预填通过。
+静态源码已确认宿主在Tick后按FW持按状态调用零增量Navigate，后者仍重算环绕并无条件SetCamera＋1；该缺口与Camera领先View一代吻合，但旧进程未采到实际HID持按值，不将非客户区或raw状态具体来源写成已证。最终33e03439在宿主及Navigate两层抑制零位移，同值SetCamera幂等；真实参数/尺寸改变仍递增，溢出仍拒绝。尺寸只由owner帧发布框架drawable。B身份保护、currentRenderError及未知Token0分类未改：相机稳定后只有匹配当前身份、尺寸和真实双门的新票据能将非致命帧错降为历史。相关[CPU](../tmp/verification/r1-navigation-cpu-r0/summary.json)/[race](../tmp/verification/r1-navigation-race-r0/summary.json)两包各17主35子通过、0失败/跳过，来源保持。
+
+[最终窗口](../tmp/acceptance-0.2.0/gui-r5/window-navigation-summary.json)已证最大化Camera3/1707×869六次稳定、还原Camera4的PNG与原基线相同、真实browse拖动Camera5停止稳定和API复位Camera6图像相同；作者相机验收期间净0。之后两项净编辑各有真实新帧，GUI SaveAs到新副本、[独立审计](../tmp/acceptance-0.2.0/gui-r5/save-audit.json)和[新PID重开](../tmp/acceptance-0.2.0/reopen-r0/reopen-summary.json)已完成，两个最终实例均exit0/crash0。旧矩阵按来源沿用，不宣称在最终HEAD全套重跑；详[完整范围/保护/旧实例保留](ACCEPTANCE-0.2.0.md)。
 
 完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充；不扩无关测试或FPS。
