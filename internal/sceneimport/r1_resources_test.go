@@ -345,6 +345,24 @@ func TestSceneImportShadowPolicyBoundsUseActualBitmapAnchor(t *testing.T) {
 
 func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	id := [4]byte{'T', 'E', 'S', 'T'}
+	parseMods := func(leveled bool, field [4]byte, modification obj.Modification) *obj.Table {
+		t.Helper()
+		// 生产入口解析后才使用Find；直接手造Table只有Entries，没有查询索引。
+		modification.FieldID = field
+		data, err := (&obj.Table{Version: 2, Leveled: leveled, Entries: []obj.Entry{{OldID: id, Block: obj.OriginalBlock, Mods: []obj.Modification{modification}}}}).Build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := obj.ParsePreservingTail(data, leveled)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if entry, ok := parsed.Find(id); !ok || len(entry.Mods) != 1 || entry.Mods[0].FieldID != field {
+			t.Fatal("物编夹具未经过生产解析/索引链，覆盖字段不可达")
+		}
+		return parsed
+	}
+	dshd, bshd := [4]byte{'d', 's', 'h', 'd'}, [4]byte{'b', 's', 'h', 'd'}
 	row := map[string]string{"file": "Plain.mdx", "pathtex": "none", "shadow": "1"}
 	table := &slk.Table{Columns: []string{"file", "pathtex", "shadow"}, ByID: map[string]map[string]string{"TEST": row}}
 	p := resolveProfile(id, 0, table, nil, nil, nil)
@@ -373,7 +391,7 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 		t.Fatal("保高度可编辑时顺手放开了caster对象写")
 	}
 	for _, value := range []int32{0, 1, 2, -1} {
-		mods := &obj.Table{Version: 2, Leveled: true, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'d', 's', 'h', 'd'}, Type: obj.ValueInt, Value: value}}}}}
+		mods := parseMods(true, dshd, obj.Modification{Type: obj.ValueInt, Value: value})
 		changed := resolveProfile(id, 0, table, nil, mods, nil)
 		if !changed.ShadowKnown || changed.ModelShadow != (value != 0) || changed.Shadow != "" {
 			t.Fatal("W3D整数覆盖没有按独立bool语义解析")
@@ -401,13 +419,19 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	if bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}}) == nil || bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 20, Y: 20}}}) != nil {
 		t.Fatal("bshd局部拒绝范围在dshd修复中被绕过")
 	}
-	bitmapBad := &obj.Table{Version: 2, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'b', 's', 'h', 'd'}, Type: obj.ValueInt, Value: 0}}}}}
+	bitmapOverride := parseMods(false, bshd, obj.Modification{Type: obj.ValueString, String: "OtherShadow"})
+	if changed := resolveProfile(id, 0, nil, bitmapTable, nil, bitmapOverride); !changed.ShadowKnown || changed.ModelShadow || changed.Shadow != "OtherShadow" {
+		t.Fatal("真实W3B字符串覆盖未保留独立bshd路由")
+	}
+	bitmapBad := parseMods(false, bshd, obj.Modification{Type: obj.ValueInt, Value: 0})
 	if changed := resolveProfile(id, 0, nil, bitmapTable, nil, bitmapBad); changed.ShadowKnown {
 		t.Fatal("bshd整数被误接为dshd布尔")
 	}
-	bad := &obj.Table{Version: 2, Leveled: true, Entries: []obj.Entry{{OldID: id, NewID: id, Mods: []obj.Modification{{FieldID: [4]byte{'d', 's', 'h', 'd'}, Type: obj.ValueString, String: "ShadowCrates"}}}}}
-	if changed := resolveProfile(id, 0, table, nil, bad, nil); changed.ShadowKnown {
-		t.Fatal("非法dshd字符串冒位图资格")
+	for _, invalid := range []obj.Modification{{Type: obj.ValueString, String: "ShadowCrates"}, {Type: obj.ValueReal, Real: 1}, {Type: obj.ValueUnreal, Real: 0}} {
+		bad := parseMods(true, dshd, invalid)
+		if changed := resolveProfile(id, 0, table, nil, bad, nil); changed.ShadowKnown {
+			t.Fatal("非法dshd类型冒整数布尔资格")
+		}
 	}
 	row["shadow"] = "ShadowCrates"
 	if changed := resolveProfile(id, 0, table, nil, nil, nil); changed.ShadowKnown {
