@@ -1,0 +1,9 @@
+# 源码及本项目维护文档统一换行；固定二进制与原文许可保持原字节。
+* text=auto eol=lf
+*.dll -text
+*.spv -text
+*.png -text
+*.bin -text
+*.w3x -text
+*.w3m -text
+thirdparty/licenses/*.txt -text

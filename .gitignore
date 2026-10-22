@@ -1,0 +1,16 @@
+# 临时诊断与所有构建、截图、保存副本只写这两个目录。
+/tmp/
+/bin/
+
+# 本机配置、工具缓存与散落构建产物不作为产品源码。
+/config.json
+/.cache/
+/.idea/
+/.vscode/
+*.exe
+*.pdb
+*.test
+*.syso
+*.log
+Thumbs.db
+Desktop.ini
