@@ -1,6 +1,6 @@
 # V3协议与证据状态
 
-2026-10-22。首期0.1.0已实现独立常驻作者状态、局部renderer、原生宿主与有界观察。相关CPU/race及真实Vulkan门已执行，Western r2已实际打开并完成代表局部编辑；宿主窄修354ec1b已定向复验并构建r3。**r3真实GUI工具、SaveAs独立审计及新进程重开仍待根结果**。逐轮来源和失败见[验收记录](ACCEPTANCE-0.1.0.md)，不把不同来源的相关验证写成最终候选重跑全部检查。
+2026-10-22。本文记录0.1实际源码与分域验收：相关CPU/race和真实Vulkan已执行，r2核心编辑、r3部分GUI已过；r4因用户新研究要求中止，真实快捷键/SaveAs/新PID重开未完成。当前产品3186c26；失败及阶段来源见[验收记录](ACCEPTANCE-0.1.0.md)。长期目标已升级为完整原生渲染＋WE编辑，冲突优先KKWE；新批范围/DTO与未来状态字段不冒当前协议。
 
 ## 已实现的观察面
 
@@ -12,7 +12,7 @@
 | 相机/viewport | 实际相机和视口代次 | 旧相机帧不能冒新设置结果 |
 | 渲染结果 | DocID/revision/scene/token/view/viewEpoch、Apply、completion/present、错误 | completion与present双条件；旧帧保旧身份 |
 | 截图 | 成功帧身份、尺寸、PNG SHA及文件 | PNG只写bin；编码/保存不混入首次呈现计时 |
-| SaveAs与重开 | 源/副本、保存revision、授权成员、成功或失败 | A保原包及写集，C提供ProtectedPaths并后台调用；实际保存/重开验收尚待本轮结果 |
+| SaveAs与重开 | 源/副本、保存revision、授权成员、成功或失败 | A保原包及写集，C提供ProtectedPaths并后台调用；实际保存/重开验收未执行，留后续集中门 |
 
 源码端点：GET `/v1/version`、`/v1/state`、`/v1/profiles`、`/v1/placements`、`/v1/jobs/{id}`；POST `/v1/commands`、`/v1/camera`、`/v1/captures`；GET/DELETE `/v1/captures/{id}`；GET/POST `/v1/captures/{id}/png`。POST命令异步返回Job，202不代表已呈现。State包在`state`字段；作者DTO沿Go字段，transport包装用源码json标签。camera返回实际相机代，不承诺CAS。
 
@@ -36,7 +36,7 @@ Job/Receipt公开UTC事件时刻用于定位，当前没有公开单调duration�
 
 354ec1b的宿主修复区分当前失败与已恢复历史：`Snapshot.Render.LastError`保留原始renderer记录；顶层`Snapshot.LastError`只有在同DocID/scene、当前作者/相机revision及尺寸、更新token/submission、完整completion＋presented票据证明恢复后，才不再报告既有非致命帧错。未知阶段、身份不全、RecoverRequired或Closed仍报告，作者/加载/保存失败不因成功帧被清除。见[分类实现](../internal/app/frame_errors.go)和[直接合同](../internal/app/frame_errors_test.go)。这不是抹除原日志或全部历史零错误声明。
 
-标题栏限频显示工具、加载/保存、未保存和当前失败，替代被Vulkan覆盖的底部控件。选择器在宿主owner线程每轮最多派发32条自有窗口/子控件消息，关闭即停、保留WM_QUIT并隔离输入；相关CPU/race已过，真实r3交互尚待核。
+标题栏限频显示工具、加载/保存、未保存和当前失败，替代被Vulkan覆盖的底部控件。选择器在宿主owner线程每轮最多派发32条自有窗口/子控件消息，关闭即停、保留WM_QUIT并隔离输入；相关CPU/race已过；r3实际文字/筛选/双击/关闭/无穿透已证，不能扩大为所有快捷键成功。
 
 ## 证据登记与来源沿用
 
@@ -50,9 +50,19 @@ Job/Receipt公开UTC事件时刻用于定位，当前没有公开单调duration�
 | 地面完整palette | 6049b14，相关CPU/race各4主6子通过、0 skip | [CPU](../tmp/verification/terrain-palette-cpu-r0/summary.json)、[race](../tmp/verification/terrain-palette-race-r0/summary.json)；保17项而非扩展点索引 |
 | Western GUI r2核心 | 真Open、普通地表/模型、暖Place/Undo、局部Height/Undo、新帧与净0 PNG；窗口正常关闭、PID消失、crash日志为空；未取得进程退出码 | [r2汇总](../tmp/foundation-20261022/gui-r2/summary.json)；选择器/状态实测失败，不能移记r3成功 |
 | 宿主窄修 | 354ec1b，相关CPU/race各5主13子通过、0 skip | [CPU](../tmp/verification/native-ui-cpu-r0/summary.json)、[race](../tmp/verification/native-ui-race-r0/summary.json)；真实可见与交互由r3独立验收 |
-| 当前生产候选 | production-r3，0.1.0，14,873,088B，来源354ec1b；主包/runtime/host资产和产品源码前后保持 | [构建回执](../tmp/build/foundation-production-r3/build-result.json)；不是保存或最终发布证明 |
-| r3窗口/SaveAs/重开/最终保护 | 根执行中，未登记通过 | 实际结果到齐后补入[验收记录](ACCEPTANCE-0.1.0.md) |
+| 当前中止候选 | production-r4，0.1.0，14,873,088B，来源3186c26；构建输入前后保持 | [构建回执](../tmp/build/foundation-production-r4/build-result.json)；不是保存或完整发布证明 |
+| r3部分GUI | 标题/相机/选择器/鼠标Place/菜单Undo/第二次Height点击及净0恢复已证；Ctrl+Z未触发 | [汇总](../tmp/foundation-20261022/gui-r3/summary.json)；首个失败输入不借旧job冒成功 |
+| 快捷键边沿 | 3186c26，CPU/race各3主4子通过，真实键盘未复验 | [CPU](../tmp/verification/shortcuts-cpu-r0/summary.json)、[race](../tmp/verification/shortcuts-race-r0/summary.json) |
+| r4停止验收 | 预热rev2；清理Undo回rev3/dirty=false，退出监督exit0/crash0；SaveAs/重开未执行 | [中止](../tmp/foundation-20261022/gui-r4/research-steering-checkpoint.json)、[清理](../tmp/foundation-20261022/gui-r4/cleanup-before-close.json)、[退出](../tmp/foundation-20261022/gui-r4/exit.json) |
 
 FW最终为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs为`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。各轮源码前后保持见其回执；修复仅重验直接影响，A/B未变核心与实际GPU按所列来源沿用，未声称最终候选同HEAD全套重跑。
 
 真实原生样本、离线原指令、纯静态分析、V3设计和产品实测分层登记。首期固定光照及可见对象子集不等于原生全流程，三个暖Place样本和一个高度样本不证明普通FPS、KKWE等速或整体性能。
+
+## 新路线的协议工作（设计，非已实现字段）
+
+[研究基线](RESEARCH-BASELINE-2026-10-22.md)和[D-01](RENDER-BEHAVIOR.md)/[D-02](EDIT-SAVE-DEPENDENCIES.md)区分目标与实际状态。新批接口在根冻结后完整实施，不继续原验收中的逐小改运行节奏。
+
+本批需有序手势/每stamp作者代、完整7B点/对象变换delta，以及最小化/resize/resume的呈现状态。研究整合时r4最小化早期出现drawable mismatch，后来cleanup取得rev3真实票据；两者按时间保留，不能据清理票据宣称整个生命周期已验证。
+
+R1计划增加实际消费的EnvironmentRevision/固定环境快照，完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；均未在当前0.1产品实现，不写成现有JSON字段。当前只凭作者revision不能证明动画/水/昼夜已消费。原生同端点对照包仍需实际运行身份与图像/状态，静态研究和V3本机窗口不相互冒充。

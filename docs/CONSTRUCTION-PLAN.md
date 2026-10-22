@@ -1,25 +1,51 @@
-# V3首期施工计划（2026-10-22）
+# V3施工计划与阶段记录（2026-10-22）
 
-状态：**相关CPU/race及真实Vulkan门已通过；Western r2已实际打开、呈现并完成局部编辑/撤销。宿主选择器、标题状态与历史帧错误窄修已保存354ec1b并定向复验，r3候选已构建；r3真实GUI工具、单SaveAs审计和新PID重开仍待根结果，不预填首期完成**。用户已授权在独立目录开展V3，不再沿用研究审查时“尚未授权实施”的历史状态。首版0.1.0，分支由根建立为`codex/v3-foundation`。
+状态：**当前先做研究/规则与证据整合文档模块；R1范围已根审定、方向版本0.2.0，精确DTO和文件owner待根冻结保存，尚未施工。**0.1.0基础阶段已取得相关测试、实际GPU和部分真实GUI证据；r4因用户新研究指导中止，未完成真实快捷键、SaveAs及重开。用户目标为完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定光不是最终范围。当前产品3186c26，版本0.1.0。
 
-## 目标与范围
+## 当前总路线与R1计划（范围已审定，DTO/owner待根保存）
+
+[研究基线](RESEARCH-BASELINE-2026-10-22.md)固定59份输入与K裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
+
+| 单元 | 候选范围及owner | 完整边界/当前状态 |
+|---|---|---|
+| G0 规则/规格/证据 | C：AGENTS、README、docs | 本次只授权文档整合；由根审核保存后再逐owner授权产品 |
+| G1 编辑内核与历史 | A：internal/editdoc/** | 连续Raise/Lower/Plateau/Smooth及安全已载普通对象增删/移/旋/缩；完整7B点、typed dirty、Updated before/after、事件历史/保存。所有对象写入口含UndoRedo在作者提交前核C权威PlacementPolicy，pathing明确none且无未支持派生消费者；unknown失败关闭，不静默保旧WPM |
+| G2 地表与对象显示 | B：internal/render/**及内部shader/合同 | 原生普通地表材质/UV/质量选mip/采样/分层alpha、已知DNC和SavedSHD receiver叠加子链（不是全部阴影）；精确消费本批点及安全对象delta、保旧flight。EnvironmentRevision进入帧/截图身份，不能只写作者字段不显示；精确DTO待根保存 |
+| G3 资源规则/桥接 | C：internal/sceneimport/**、必要gamedata及app适配 | 提供实际来源/SHA的BrushRules、安全对象manifest、原DNC/[FogOfWar]/SHD/边界输入；适配有限delta。显式KKWEEditorD3D8配置Quality2/cap512/UV0和固定12:00，不冒现场默认/实时昼夜；本批不扩全目录冷载或半接clock/FX |
+| G4 输入/宿主生命周期 | C：internal/nativehost/**、internal/app/** | 有序手势/即时stamp、参数与对象选择变换、当前mirror拾取；最小化/resize/恢复、真实drawable、pending/superseded和恢复提示。保持owner线程，不把旧图标新代 |
+| G5 观察接口 | A：internal/observe/**；C声明app窄桥 | 只接同一作者队列，支持本批有界事件/状态和准确呈现身份，不在HTTP绕开worker直接改Document |
+| G6 集成与相关验收 | 根唯一Git/执行；A/B/C按owner完整修复 | 全批源码/合同和跨层接线齐备才冻结验收；不逐小改测试 |
+
+候选接口分层：app继续双核DocID/CAS；A拟BeginBrush/StampBrush/EndBrush，序号连续、每stamp即时有限发布、一次手势一个外层历史、取消只结束而保已提交可Undo；这是V3设计，不宣称KKWE最终Ctrl+Z粒度已证。A输出完整TerrainPointChange、typed DirtyChunk和PlacementChange；本批不写WPM；C适配B，不让A依赖render。PlacementPolicy与TerrainPolicy均已根确认，所有Apply及UndoRedo在完整意图/实际点和松弛/halo计划后、任何作者/历史/桶改变前检查；C冷manifest一次同步发布，nil/未ready/未知域失败关闭，无I/O/重入/客户端bool。高度若影响未支持水/悬崖/坡道/岸线等域整命令拒绝。精确类型见[接口候选节](INTERFACES.md)，由根保存后才实施。
+
+作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
+
+B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。根已准采纳为R1施工输入，静态普通分支已闭，未运行原指令或产品，产品尚未实施/验收；坡道/额外形变仍是后续域，当前差分不冒原生完整。
+
+R1阴影范围明确为SavedSHD receiver子链，不冒全部原生影子。bshd bitmap贡献与动态/模型投影暂未纳入完整合同，C对象policy拒绝相关未支持消费者；高度完整dirty若需要它们重算也预提交拒绝，保原字节，不凭路径造投影。
+
+WPM后续缺口是四个三元entry按selector门控折叠的实际常量、Save selector3选择项，以及5E7BC0冷建/54A650重算输入；不是只缺名称。荒芜还缺5ED8C0/5ED910/5ED9E0与纹理分配者链，runtime位归类和writer存在冲突，不凭单个位开放编辑。详[D-02](EDIT-SAVE-DEPENDENCIES.md)。
+
+本批顺序：冻结规格/DTO/owner并保存计划→各owner完整实施全部生产路径和合同→根冻结来源并集中相关CPU/race/必要GPU/真实输入与保存门→集中收集失败、完整修复后复验→维护实际证据。只验证改动及直接影响，不跑旧全suite或普通FPS；不把早期逐项窄验的历史节奏延续为新批规则。
+
+## 0.1基础阶段范围（历史，不是永久排除）
 
 首期做出可见、可编辑、可保存的独立主链：W3E普通地表＋DOO普通装饰物/可破坏物固定Stand主网格，局部升降高度、已载模型摆放、Undo/Redo，实际Open/SaveAs对话框、相机和有界本地观察接口。只读DOO不等于整图单位/物品已呈现；新数据链采用常驻作者状态→局部patch→持久GPU资源，不能只是V2换名。
 
-水、岸浪、专用悬崖几何、动态骨骼、粒子、局部灯及未调研工具不在首期实现；当前0.65环境＋0.35方向光不等于原生DNC，雾/阴影/荒芜替换亦未接入。单位/物品编辑、整游戏UI和脚本模拟不加入当前任务。GUI简短显示首期范围和“基础光照、复杂效果未接入”。原生全流程与KKWE响应是长期对照目标，首期不以已有窄研究或V2画面冒充完整等效。
+水、岸浪、专用悬崖几何、动态骨骼、粒子、局部灯及未调研工具不在首期实现；当前0.65环境＋0.35方向光不等于原生DNC，雾/阴影/荒芜替换亦未接入。单位/物品编辑、整游戏UI和脚本模拟未在0.1阶段获授权；未实现原生效果仍列于上方总路线。GUI简短显示首期范围和“基础光照、复杂效果未接入”。原生全流程与KKWE响应是长期对照目标，首期不以已有窄研究或V2画面冒充完整等效。
 
 首次Western冷加载可慢，但在后台执行并有加载状态/错误，主窗口保持可交互；加载结果必须按请求代次发布，不能让过期结果覆盖新地图。编辑不再次整包解析或把成本挪到无提示首捕获。请求入队、作者提交、renderer Apply、真实completion及present分别观测；PNG另列，不承诺未测毫秒数或FPS。
 
-## 来源、依赖与隔离
+## 0.1历史来源与依赖、通用隔离约定
 
 - V2只读参考起点f3633f9，低层归档/格式代码可以独立复制后改模块导入，并逐包记录来源。禁止导入其`service`、`mapdoc`、`terrain.Loader`和`nativerender`建立热路；V2原`config.json`不读内容，全部旧tmp/bin及研究仓只读。
 - 新模块`terrainstudiokaijuv3`、Go1.26；Kaiju初始b1b31c8，F6后固定`7f68f14cca44633ca5b85c2193262bd2bedddab8`；`src/libs`仍固定`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`。根负责独立gitlinks及`.gitmodules`，不引用或修改V2工作树。
 - C导入归档低层完整闭包`mpq`11、`stormlib`6、`pathidentity`6、`memberbody`1个生产Go文件；保原安全SaveAs能力。按实际首期依赖导入`war3/w3e`、`doo`、`mdx`、`slk`、`blp`及其`dds/jpegscan`依赖，其他格式仅在实际依赖明确后纳入。不复制旧全地图派生管线。
 - 保留固定内嵌StormLib/VC运行库/Vulkan loader和原文许可、完整bundle哈希/锁/提取/绝对路径核验；V3采用私有runtime目录名与发现身份。loader不替代显卡驱动，不引入软件ICD。
-- 配置、工作根、缓存、连接文件均V3独立。原图只读，诊断/运行scratch仅`tmp/`；EXE/冻结主包/PE资源/PNG/SaveAs副本仅`bin/`，版本目录采用`bin/0.1.0/<来源短SHA>/`或等效唯一新路径。内嵌DLL沿EXE邻接提取为V3私有持久资源，不误称tmp scratch；CreateNew保护旧产物。两目录忽略，源码及必要固定第三方输入另记录身份。
+- 配置、工作根、缓存、连接文件均V3独立。原图只读，诊断/运行scratch仅`tmp/`；EXE/冻结主包/PE资源/PNG/SaveAs副本仅`bin/`，当前通用构建目录为`bin/<版本>/<来源SHA>/<运行名>/`。0.1历史产物保持原路径不迁移；内嵌DLL沿EXE邻接提取为V3私有持久资源，不误称tmp scratch；CreateNew保护旧产物。两目录忽略，源码及必要固定第三方输入另记录身份。
 - 唯一真实验收输入为`D:/dzclient/Game/Warcraft III Frozen Throne/Maps/dz/other/西方世界的劫难7 1.7.6.w3x`，232,905,738字节，SHA256 `62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`；客户端为其上层Warcraft III Frozen Throne 1.27.0.52240。根已记录`tmp/foundation-20261022/input-before.json`和`v2-protection-before.json`；不加载其他地图，SaveAs只写V3 bin新路径。
 
-## 模块、owner与完成边界
+## 0.1历史模块、owner与完成边界
 
 | 单元 | 唯一owner与路径 | 完整实现要求 |
 |---|---|---|
@@ -33,16 +59,16 @@
 
 A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一；C负责适配，不代写A/B类型。签名或所有权变化先报根，避免两边同时编辑共享文件。根只协调/验收/Git，现有Sol/max实际开发，不派子代理。
 
-## 顺序与交付门
+## 0.1历史施工顺序与交付门
 
 1. 根审定并保存F0；冻结A/B/C接口、固定依赖和文件边界后，分别授权完整模块。
 2. A/B实现各自常驻编辑/renderer全路径和合同源码；C导入低层、搭新宿主与静态资源桥接，不能先以空窗口宣称主链完成。
 3. C整合实际GUI、观察、保存和版本/构建入口；A/B/C各交源码READY、准确测试选择器、依赖与已知限制。此时仍不填测试通过。
-4. 根串行运行直接相关CPU/race、必要真实GPU与构建；按失败派回owner窄修，保原日志，未变域不反复扩大测试。
+4. 根在全批完整后集中运行直接相关CPU/race、必要真实GPU与构建；集中收集发现、按owner完整修复后再复验，保原日志，不逐小改跑测试，未变域不反复扩大测试。
 5. 根用同候选EXE进行唯一Western代表编辑/新revision画面/单SaveAs独立审计/新进程首开；记录错误、范围和原图保护，不扩大旧全矩阵。
 6. 只有相应门实际完成后更新协议事实/验收文档、保存独立中文检查点和同SHA产物；不预填首期完成或长期1:1已实现。
 
-## 改动→验证映射（实际范围与来源见末节及验收记录）
+## 0.1历史改动→验证映射（实际范围与来源见末节及验收记录）
 
 | 改动或直接依赖 | 最小相关验证与实证 | 不证明什么 |
 |---|---|---|
@@ -53,7 +79,7 @@ A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一�
 | 实际Western闭环 | 普通地表/固定模型实际窗口；代表局部升降和暖资产摆放/UndoRedo；对应新帧与关键PNG；单SaveAs独立成员审计＋新PID重开；正常退出、保护旧文件 | 不测普通FPS/ABBA、多图/多开、旧整仓或完整FWsuite |
 | 热编辑耗时 | 请求入队/作者提交/Apply/completion/present分列，PNG在外；几何dirty数量、资源新建/复用可诊断 | 不把inclusive CPU/GPU相加或虚构KKWE等速阈值 |
 
-## 已执行事实与修复来源
+## 0.1历史执行事实与修复来源
 
 F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B renderer03835b7、朝向修复9a416ce、观察855297d、C集成c0158fc及构建入口均已保存。首轮来源`0a6746e2c2d9e1b4472b8695af842388cae83f5b`，FW初始b1b31c8；[CPU](../tmp/verification/foundation-cpu-r0/summary.json)/[race](../tmp/verification/foundation-race-r0/summary.json)各41主6子通过、1个GPU条件skip、7包通过，源码前后保持。后续按直接影响定向重验，不把这些不同来源结果写成最终HEAD全套重跑。
 
@@ -64,11 +90,16 @@ F0 ebcb923、独立依赖c13cb6c、底层导入910a68b、A作者89b53fc、B rend
 | GUI r0：地图覆盖BLP的重复1×1尾级被误拒；导入修复9ea0ebd | 连续有效mip保留，额外尾级须完整验证后截为合法GPU链；相关CPU/race各3主7子通过 | [成员证据](../tmp/foundation-20261022/blp-audit/city-round-tiles-header-r0.json)、[CPU](../tmp/verification/blp-tail-cpu-r0/summary.json)、[race](../tmp/verification/blp-tail-race-r0/summary.json) |
 | GUI r1：完整17项地面表被错误限制为≤16；render修复6049b14 | 保全17项，v11点仍按低4位取索引，未发明扩展位语义；terrain相关CPU/race各4主6子通过 | [W3E原始证据](../tmp/foundation-20261022/terrain-audit/w3e-header-points-r0.json)、[CPU](../tmp/verification/terrain-palette-cpu-r0/summary.json)、[race](../tmp/verification/terrain-palette-race-r0/summary.json) |
 | GUI r2：原生Open/地表模型/局部编辑通过，但底部状态被覆盖、选择器未泵消息，历史非致命帧错被误报当前失败；宿主修复354ec1b | 标题承载必要状态、owner线程有界泵picker及输入屏障、按当前完整成功票据分类历史帧错；相关CPU/race各5主13子通过 | [r2实证](../tmp/foundation-20261022/gui-r2/summary.json)、[CPU](../tmp/verification/native-ui-cpu-r0/summary.json)、[race](../tmp/verification/native-ui-race-r0/summary.json) |
+| 快捷键边沿，3186c26 | 同轮Ctrl按放保Z/Y边沿，相关CPU/race各3主4子通过、0 skip；真实快捷键未验成 | [CPU](../tmp/verification/shortcuts-cpu-r0/summary.json)、[race](../tmp/verification/shortcuts-race-r0/summary.json) |
 
 所有失败原件保留。FW最终固定`7f68f14cca44633ca5b85c2193262bd2bedddab8`，libs仍为`14ec049b64064ce7a2abd4679acbd2b5b00ba3ae`，不修改V2。shader编译/spirv-val、mock合同、实际Vulkan、真实窗口和存盘证据分别记账。
 
-## 当前候选与剩余门
+## 0.1历史：r4中止检查点
 
-来源`354ec1b908ca81b6fd195e3617769ba121075129`的production-r3已构建，CLI/PE 0.1.0，EXE 14,873,088字节，SHA256 `d3b61f739eacd8facca97990cb49a0825d7cdf133ca48e0ff54fd4cb515cd1bc`；主包、runtime、host资产及产品输入前后保持，见[构建回执](../tmp/build/foundation-production-r3/build-result.json)。未改renderer直接沿用相应来源的实际GPU结果，不重复无关矩阵。
+当前产品`3186c260a97d7787a43c3a5717aed4071420ca3e`，production-r4、CLI/PE 0.1.0，14,873,088B，SHA256 `947d8b80b2d28baffb0d003a3a2bf3aab830c9c564ee3d4708df332b405a8456`，见[构建回执](../tmp/build/foundation-production-r4/build-result.json)。未变域按对应来源沿用，不声称最终同HEAD全套重跑。
 
-r2的暖摆放和局部高度已取得匹配新帧，净撤销后代表PNG与基线同SHA；这不是r3选择器可用性的证明，也不是普通FPS结论。剩余仅根正在执行的r3真实选择器/标题状态/GUI工具、单SaveAs独立成员及512B前缀审计、新PID首开和最终保护。取得实际结果后更新[0.1.0验收记录](ACCEPTANCE-0.1.0.md)，再保存维护检查点，不将待验项预填通过。
+r3已证标题恢复、近景拖拽/滚轮、选择器文字/筛选/双击/关闭/无穿透、鼠标摆放、菜单Undo及第二次新高度点击；首次Ctrl+Z/首次height点击未出新作业，原件保留，不将旧job当成功。r3仅有正常关闭/PID消失/crash空，无可查询退出码，见[r3汇总](../tmp/foundation-20261022/gui-r3/summary.json)。
+
+r4只取得预热木箱新增到rev2的新帧；用户转向研究后中止。cleanup Undo回rev3/dirty=false/count17258；最小化期间曾因drawable mismatch等待/报错，随后关闭前回执取得rev3/token58147成功票据。这是清理记录，不提升为快捷键/最小化恢复功能验收。r4监督取得exitCode=0、crashBytes=0，见[中止原因](../tmp/foundation-20261022/gui-r4/research-steering-checkpoint.json)、[清理终态](../tmp/foundation-20261022/gui-r4/cleanup-before-close.json)、[退出](../tmp/foundation-20261022/gui-r4/exit.json)。
+
+SaveAs独立审计、新PID首开及真实快捷键仍未执行通过，留待审定批次完成后的集中门，不在研究整合期间继续碎片测试。完整历史和r2小样本观察见[验收记录](ACCEPTANCE-0.1.0.md)。

@@ -1,6 +1,6 @@
 # V3首期接口约定
 
-2026-10-22。A/B公开类型及C桥接已落实源码，观察及构建正在收口；本文件记录源码合同，**不代表Go/GPU/GUI已经验收**。类型实现仍归各owner，C不在其目录造兼容类型。
+2026-10-22。本文前部记录0.1阶段实际源码合同；相关CPU/race、实际GPU及部分GUI按各自来源已执行，详见[验收记录](ACCEPTANCE-0.1.0.md)，不代表完整V3已交付。后部R1计划单列，范围已根审定，具体DTO/owner待根保存，不能把未来字段冒现有协议。类型实现仍归各owner。
 
 ## 依赖方向
 
@@ -24,7 +24,7 @@ A不导入B或Kaiju；B不导入A/V2 service/mapdoc；C只在边界转换DTO，�
 - 交接只读视图/patch采用明确借用或lease协议：谁持有、何时释放、是否可跨帧必须写在实际签名注释。不能在GPU仍消费旧内容时原地改共享backing。
 - `DocID/Revision`由作者侧决定，`Scene/Token/View/ViewEpoch`由renderer决定；相机与viewport代次单独核。Apply接受不等于实际呈现。
 
-## A：editdoc源码接口（89b53fc，尚未运行）
+## A：0.1 editdoc源码接口（始于89b53fc）
 
 ```go
 func Open(path string, opts OpenOptions) (*Document, error)
@@ -63,7 +63,7 @@ func (d *Document) Close() error
 
 当前精确入口已协调；A条目DTO的完整字段声明由A唯一实现，C不得凭猜测填充Handle/作者行。
 
-## B：render源码接口（03835b7及相机窄修，尚未运行Go/GPU）
+## B：0.1 render源码接口（始于03835b7，修复/验证来源另列）
 
 已核可复用的FW边界为`Host.SetSceneFrameSource(engine.SceneFrameSource)`；source实现`CaptureSceneFrame(engine.RenderFrame) ([]rendering.SceneFramePacket, error)`。`SceneResourceOwner`提供几何/纹理/管线/bindings/target创建及按真实submission退休的能力；这些不是V3已经实现的封装。
 
@@ -120,6 +120,37 @@ ResourceStats.GeometryCreated/TextureAssets是目录登记，不等于GPU已上�
 - 本地观察为有界loopback接口，独立V3连接文件/鉴权和PID创建身份，令牌不进日志/截图/回执；不共享V2配置和连接槽。
 - A完成F1后独占observe；Start(app.Observation,Options{ProjectDir,ConnectionDir,Logf})，窗口关闭先Server.Close再Controller.Close。C队列64、作业元数据128、小delta响应最多256项，超过明确DeltaTruncated，不截作者事务。加载generation丢弃过期独立候选；过期recover不关闭仍为当前的作者对象，成功GameDir随候选保存供后续恢复。
 
-## 待实现阶段的合约门
+## 0.1合同与新批边界
 
-当前类型及适配已有源码；冻结主链后由根集中运行相关合同及真实GUI/保存门。源码完成或shader编译不代替Go/GPU/GUI验证，不用`any`或旧V2整包作隐藏桥接。
+当前类型及适配已有源码和分域验收；保存/重开尚未执行。源码完成或shader编译不代替实际GPU/GUI，不用`any`或旧V2整包作隐藏桥接。固定Stand及仅高度低14位是阶段限制，不是长期规格。
+
+## R1接口草案（版本方向0.2.0，尚未产品施工）
+
+以下由A/B/C协调，根保存计划后才实施；不冒当前0.1公开协议。
+
+### A作者与历史
+
+- 单worker处理`brush.begin/brush.stamp/brush.end`；Begin不盖章/不增revision，Stamp序号从1严格连续并即时有限发布，End不额外盖章。重复CommandID先核原请求再CAS，返回memo元数据不重做；失败不推进序号，Noop可接纳序号但不增revision。
+- `BrushRules{ID,MinHeight,MaxHeight,SmoothNormal[2],SmoothReverse[2]}`由C按真实源准备；OpenOptions增其不可变副本。首批Tool仅raise/lower/plateau/smooth，Shape circle/square、Size1..8；BrushBegin含StrokeID/Tool/Size/Shape/RulesID，Stamp含StrokeID/Sequence/World/Shift，End含StrokeID/LastSequence/Cancelled。
+- BrushReceipt返回Change、StrokeID、NextSequence、Ended/Cancelled。State增ActiveStrokeID/StrokeSequence；手势期间普通Apply/Undo/Redo/Save/Recover明确ErrStrokeActive，由C排End再操作。
+- 非空手势封成一项外层Undo；事件已经发布，取消仅结束且仍可Undo；同点合并首before与末after、净零不留历史，已耗revision不倒退。历史预算逐stamp预检；这是V3设计，非KKWE最终外层Undo树实证。
+- ChangeSet以`Points []TerrainPointChange{X,Y,Before,After [7]byte}`迁移Heights，增加typed DirtyChunk与Updated before/after；Edit.Update仅Position/Angle/Scale，不改type/variation/flags/life/drop/创建编号或Handle。ReadTerrain(expected,rect)返回DocID/Revision/闭区间和自有7B点，最多4096点，不反复InitialScene。
+- **PlacementPolicy已根确认**：OpenOptions接收只读`func(PlacementIntent)error`，Intent含Before/After及双方是否存在。A在完整计划之后、正文/桶/历史游标之前统一调用，覆盖Add/Remove/Update及UndoRedo；nil对象policy失败关闭，replay不重做。C每Doc冷准备完成后一次同步发布immutable manifest，未就绪拒写，不能I/O/重入Document或用客户端bool授权；前后对象都须pathing明确none且B支持其实际消费者。
+- **TerrainPolicy已根确认**：`TerrainIntent{Points []TerrainPointChange;DirtyChunks []DirtyChunk}`及`type TerrainPolicy func(TerrainIntent)error`进入OpenOptions。A在全部实际点、松弛/法线/派生halo规划后、任何作者/历史/桶提交前统一检查，覆盖Apply及UndoRedo。切片只在调用期间只读借用，不保留/修改/I/O/重入；C同一冷manifest判断实际支持域，nil/未ready/unknown失败关闭，CPU夹具显式允许。触及未支持水/悬崖/坡道/岸线等域整命令拒绝，不能只查初始stencil或由客户端布尔值绕过。
+
+### B地表、环境与局部接纳
+
+- ChangeSet拟新增`Terrain []TerrainPointChange{Index,Before,After [7]byte}`和typed Dirty；原Height迁移后不与Terrain并用。R1合法字段只ground word低14位，保高2位及其余5B；B独立核实际闭包，A传空dirty不能省重算。
+- GroundProfile选择显式`KKWEEditorD3D8/TextureQuality=2/LegacyMaxDimension=512/UVQualityCache=0(S64)`。这是V3本批兼容配置，非KKWE现场值；BLP选级依据capsFold/relativeMip，TGA不能套同一BLP折叠公式。GroundTexture携SourceMip，TextureAsset区分ExistingModel/NativeGroundSingleLevel/NativeShade采样；普通ground只交选中原级一层、linear min/mag＋clamp＋noMip，Key含像素/源级/采样配置。
+- InitialScene新增ShadeSource：原SHD独立bytes、SavedPresent、四行LUT及阴影/边界开关。C严格区分缺失/坏成员，按实际MiscData端点和明确目标选项构造；尺寸为4×tilesW乘4×tilesH。B负责已选阴影域的低位/6×6halo/饱和index/Y后X seam/每chunk shade及对象前独立mode2 pass；对象LUT按位置取色另域。根已裁决R1只做SavedSHD receiver子链，不冒全部地面阴影。[work18 bshd bitmap贡献](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)与动态投影未作为完整模块纳入，C对象policy拒绝这些消费者，高度完整dirty若需要其重算亦预提交拒绝；不凭资源路径造bitmap投影，不静默改原字节。
+- EnvironmentState含Revision、TimeOfDayHours、Terrain/Unit LightingState、Fog、LightingEnabled；LightingState含Ambient和Directional列表。C读WorldEditData的TerrainLights/UnitLights及原MDX LIGHT/节点轨道，按显式12:00固定采样，颜色/强度与量化按原生合同。Terrain/Unit两槽不等于新增单位实例，固定时间不冒实时昼夜。
+- `SetEnvironment(EnvironmentState)error`限owner线程原子安装，不整图Prepare。FrameIdentity/Receipt/CaptureRequest新增EnvironmentRevision，截图同核DocID/作者/相机/环境和completion＋present；资源换代另域。本批不半接完整模型clock/FX。
+- 原生法线kernel 571CE0的普通非ramp静态补证已齐且根准采纳，见[规格/边沿规则](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)；静态普通分支已闭，产品尚未实施/验收，现差分法线不冒原生完整。额外坡道/形变分支不因此宣称支持。
+
+### C桥接与宿主
+
+C提供源/SHA绑定的BrushRules、固定环境/SHD输入和不可变对象manifest；将A X/Y完整点变更转B Index，原GroundBytes镜像按成功delta更新，不拿零填充补未知。输入样本绑定DocID/作者镜像/cameraRevision，有序排Begin/Stamp/End，切图/失焦/工具切换/Save/Undo先结束活动手势；过期样本不重定向到新文档。
+
+最小化/resize/resume统一处理真实drawable、等待呈现/失效状态和ViewEpoch；不丢作者、清作业或伪呈现。事件队列有界，作者事件不能静默清空；导航可合并。观察只调用同一app队列，不直接改Document。精确新增文件由根最终白名单冻结，不能借本节扩写A/B/FW。
+
+作者纹理涂刷、荒芜、含footprint对象/WPM贡献合并、全目录冷载、动态模型/时钟等保留后续完整模块。参见[施工计划](CONSTRUCTION-PLAN.md)、[D-01](RENDER-BEHAVIOR.md)和[D-02](EDIT-SAVE-DEPENDENCIES.md)；全批源码/合同齐备后集中验证，集中完整修复再复验。

@@ -1,19 +1,23 @@
 # Terrain Studio Kaiju V3
 
-这是独立的Terrain Studio Kaiju V3，当前候选版本为**0.1.0**。相关CPU/race与真实Vulkan门已执行；Western已在真实窗口打开，局部高度与已载装饰物摆放/撤销已取得匹配新帧。宿主界面窄修已定向复验并构建r3，真实GUI工具、SaveAs独立审计及新进程重开仍由根验收中，尚不声明首期闭环完成。
+V3的长期目标是**完整复刻War3原生渲染与WE编辑**；冲突时优先KKWE可编辑渲染方式。允许从资料充分的完整模块分批实施，但性能不能成为永久省略效果的理由。当前0.1.0是基础阶段，并未达到该全量目标。
 
-首期闭环：打开原地图→后台解析W3E普通地表及DOO普通装饰物/可破坏物固定Stand主网格→相机查看→局部升降高度和已载模型摆放→Undo/Redo→实际SaveAs对话框→独立成员核对及新进程重开。只读DOO不代表单位、物品或所有MDX场景已经显示。首期固定0.65环境＋0.35方向基础光，不实现War3 DNC、雾、阴影、荒芜替换、水、岸浪、专用悬崖几何、动态骨骼、粒子和局部灯，不声明完整原生等效。
+当前产品源码为`3186c260a97d7787a43c3a5717aed4071420ca3e`。r4候选已构建并在Western取得预热新帧；用户提供新研究后验收中止，清理撤销回原作者状态并退出。快捷键只有相关CPU/race通过，**尚无真实快捷键通过、SaveAs审计或新PID重开结论**。见[阶段验收记录](docs/ACCEPTANCE-0.1.0.md)。
 
-窗口使用系统中文菜单、装饰物筛选窗和真实Open/SaveAs文件对话框。先选择包含war3.mpq的经典客户端，再打开地图；命令行也可提供`-game`和`-map`。浏览时左拖旋转、右/中拖平移、滚轮缩放；工具菜单选升高/降低后单击地表，选择已载装饰物后单击摆放，编辑菜单提供撤销/重做和画面冷恢复。保存只写本项目bin中的新副本。
+0.1.0已实现常驻W3E/DOO作者状态、普通地表和固定Stand主网格、局部高度与已载装饰物/可破坏物摆放、历史、相机、原生菜单/选择器与有界本地观察。固定0.65环境＋0.35方向光不等于War3 DNC；动态模型、附件/粒子/灯、原生雾/阴影、水/岸浪、专用悬崖、荒芜替换等仍在总路线中，不能将当前省略当作最终能力。只读DOO不代表单位、物品或全部MDX场景已显示；未获授权的单位/物品编辑和整游戏UI/脚本模拟不自动加入。
 
-“已载模型”指CPU资源已经准备并登记，FW仍可能在首次实际可见引用时上传；不等于GPU预热完成。冷加载在后台解析并显示阶段/错误，不按任意对象预算悄悄丢内容。模型原BLP有效连续mip保留，TGA无原mip则单层；附带未支持效果与不可画对象公开原因及数量。
+根已审定R1范围，方向版本0.2.0：连续Raise/Lower/Plateau/Smooth；原生普通地表材质/UV、质量选mip、采样、分层alpha、已知DNC与保存SHD叠加子域；明确pathing=none且无未支持派生消费者的已载普通对象增删/移/旋/缩；完整输入和最小化/resize/resume。**精确DTO/owner及计划待根保存，产品尚未施工**。纹理涂刷、荒芜、含footprint对象、bshd/动态投影和完整动画等保留后续完整模块，不半接缺失依赖。先完成本批全部源码与合同，再集中相关验收；发现集中收集、完整修复后复验，不逐小改测试。
 
-- [施工计划](docs/CONSTRUCTION-PLAN.md)：模块owner、交付顺序和改动对应验证。
-- [接口约定](docs/INTERFACES.md)：常驻编辑文档、持久renderer和宿主桥接的边界。
-- [协议与证据状态](docs/PROTOCOL-AND-EVIDENCE.md)：拟观察字段、时序、失败语义及尚未验证事项。
-- [0.1.0验收记录](docs/ACCEPTANCE-0.1.0.md)：逐轮来源、失败与修复、已测范围和当前待验门。
-- [低层导入来源](docs/DEPENDENCY-IMPORTS.md)：逐文件源/导入SHA与运行库许可。
+- [施工计划](docs/CONSTRUCTION-PLAN.md)：当前候选、owner与后续完整模块路线。
+- [渲染行为表 D-01](docs/RENDER-BEHAVIOR.md)、[编辑保存依赖表 D-02](docs/EDIT-SAVE-DEPENDENCIES.md)：目标规则、阶段能力与待裁决项。
+- [研究基线与裁决](docs/RESEARCH-BASELINE-2026-10-22.md)：固定输入清单、原始证据和动态缺口。
+- [现有接口](docs/INTERFACES.md)、[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)：实际0.1源码合同，未来DTO不冒已实现字段。
+- [低层来源](docs/DEPENDENCY-IMPORTS.md)：独立导入范围与许可证。
 
-V2仅作只读参考和低层代码来源；本项目不经过V2的service/mapdoc/terrain.Loader/nativerender链。配置、工作目录、runtime及连接发现均采用V3独立身份，不能复用V2的可变文件。
+当前窗口使用系统中文菜单、模型选择器和Open/SaveAs对话框。先选择经典客户端，再打开地图；也可传`-game`、`-map`。浏览左拖旋转、右/中拖平移、滚轮缩放。已测的菜单Undo与鼠标操作不能替代尚未验成的Ctrl+Z。实际GUI状态和已知失败均按阶段记录。
 
-构建工具从PATH或脚本显式参数发现，入口为`scripts/build.ps1`，根集中运行的相关验证入口为`scripts/verify-related.ps1`。构建目录采用`bin/0.1.0/<来源SHA>/<独立运行名>/`，构建主包/资源/PNG/保存副本均写`bin/`；内嵌DLL沿EXE邻接释放为私有持久资源。日志/诊断/运行scratch写`tmp/`；二者均忽略。开发时自动找V3仓根；独立单EXE没有go.mod时以安装目录为私有工作根，也可用绝对`-project`指定。`--version`不提取DLL或创建工作目录。当前r3候选来源`354ec1b908ca81b6fd195e3617769ba121075129`，CLI/PE为0.1.0，构建身份见[实际回执](tmp/build/foundation-production-r3/build-result.json)；未以普通FPS或跨语义对比宣称性能净益。
+“已载”表示CPU准备和目录登记，不等于GPU预热；只有实际曾可见的同模型用于暖编辑观察。冷加载后台进行，未支持原因与数量公开，不按任意对象预算静默丢内容。V3不经过V2 service/mapdoc/terrain.Loader/nativerender链，不复用其可变配置、tmp或bin。
+
+构建入口`scripts/build.ps1`，相关验证入口`scripts/verify-related.ps1`，工具从PATH/配置发现。EXE、冻结主包/PE资源、PNG与SaveAs副本只写`bin/`；日志、诊断和scratch只写`tmp/`，均忽略。内嵌DLL沿EXE邻接释放为V3私有持久资源。单EXE无源码时以安装目录为工作根，或用绝对`-project`指定；`--version`不释放DLL或创建工作目录。
+
+当前[r4构建回执](tmp/build/foundation-production-r4/build-result.json)：CLI/PE 0.1.0，14,873,088B，EXE SHA256 `947d8b80b2d28baffb0d003a3a2bf3aab830c9c564ee3d4708df332b405a8456`。这是中止验收候选，不是完整V3发布或整体性能结论。

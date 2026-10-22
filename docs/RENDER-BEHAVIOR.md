@@ -1,0 +1,33 @@
+# D-01：V3渲染行为表
+
+2026-10-22。目标是完整War3原生可见效果；与WE编辑要求冲突时采用KKWE可编辑渲染行为。本表区分研究规则、0.1.0能力、R1计划和后续路线，不将静态研究或源码完成记作实机等效。当前产品3186c26，证据见[阶段验收](ACCEPTANCE-0.1.0.md)。
+
+## 规则与覆盖
+
+| ID | 目标行为与证据 | 0.1.0现状 | 实施归属/闭合判据 |
+|---|---|---|---|
+| R-01 目标身份 | 按Game.dll/KKWE版本、后端、插件、资源优先级与质量设置识别对照域；[work43 n2 §C](../../../war3dll/work43_v3_kkwe_readiness/notes/n2-kkwe-frame-endpoints-identity.md)、[work44 n3](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md) | V3来源/输入有身份；没有完整原生对照运行包 | C/根维护来源；实际模块/补丁生效与设置须运行记录，不以静态工厂当实际后端 |
+| R-02 资源与采样 | 保材质层、UV/纹理动画、replaceable、过滤/寻址、mip与质量语义；[work44 n6 §1–6](../../../war3dll/work44_v3_war3_readiness/notes/n6-war3-sampling-rebind.md) | 原BLP有效mip保留；基本Repeat与4种blend，仍有简化 | R1包含原生地表UV/质量选mip/采样/分层alpha。显式KKWEEditorD3D8、Quality2/cap512、UV cache0(S64)是V3配置，不冒实机默认；普通地面选中原级单层，linear/clamp/noMip。其余材质链留总路线，MDX位与Gx位分开 |
+| R-03 普通地表 | W3E作者字段驱动图层、变体、角点、法线与局部chunk；[work40高度内核](../../../war3dll/work40_kkwe_vs_kaiju_terrain_edit/notes/n1-kkwe-terrain-edit.md)、[work43 n4 §B.3](../../../war3dll/work43_v3_kkwe_readiness/notes/n4-kkwe-save-fields.md) | 普通地表与局部height已实际呈现；非完整原生地面 | R1 A输出完整7B点delta，合法变化限高度低14位；B独立核before/after和实际dirty闭包，保高2位及其余5B。纹理涂刷不是本批能力；[normal kernel 571CE0普通非ramp静态补证](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)已齐并获根准采纳；未执行原指令、产品尚未实施/验收，当前差分不冒原生完整 |
+| R-04 荒芜/路径/地面明暗 | 纹理替换、路径/阴影等派生分开；[work43 n3表B](../../../war3dll/work43_v3_kkwe_readiness/notes/n3-kkwe-input-tools-undo.md)、[n4](../../../war3dll/work43_v3_kkwe_readiness/notes/n4-kkwe-save-fields.md) | 荒芜/原生阴影未接 | R1仅包含SavedSHD receiver子链：原SHD/边界低位→6×6halo→饱和index→Y后X seam→LUT→每chunk shade的独立显示链；对象位置取色独立。SavedSHD不代表全部阴影；[bshd bitmap贡献](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)及动态投影留后续完整模块，对象和高度policy拒绝需要这些未支持派生的修改。荒芜与路径编辑后续完整闭合，bit8争议不能作为省工作理由 |
+| R-05 悬崖/坡道/水/岸浪 | 专用几何、层级、水面和动态材质保持原生规则；[work40](../../../war3dll/work40_kkwe_vs_kaiju_terrain_edit/notes/n1-kkwe-terrain-edit.md)、[work20水合同](../../../war3dll/work20_water_oracle/native-water-contract.md) | 未实现 | 后续完整模块，保持在当前总路线；本批不半接、不宣称普通网格已等效 |
+| R-06 环境 | 地表/对象DNC、环境雾、天气、局部灯和战争迷雾分离；[work18地面合同](../../../war3dll/work18_boundary_oracle/native-ground-contract.md)、[work44 n3 §D](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md) | 固定0.65环境＋0.35方向光；无原生环境 | R1读取原DNC及节点轨道，固定12:00采样Terrain/Unit两槽（并非新增单位对象），EnvironmentRevision独立；这不是实时昼夜或完整局部灯。完整灯雾天气仍属后续，环境雾/战争迷雾不混 |
+| R-07 模型动画 | 节点一次求值在geoset提交前，保局部/全局序列、材质显隐及billboard；[work44 n5:14–44](../../../war3dll/work44_v3_war3_readiness/notes/n5-war3-anim-attach-light.md) | 冷导入烘焙Stand且过滤不可见geoset/alpha0层，不能仅加时钟补齐 | 后续完整动态模型模块；先保完整定义，再实例采样，不把当前省略永久化 |
+| R-08 蒙皮/剔除/拾取 | 采用work44纠正：拾取不等剔除，矩阵/蒙皮分支不按旧摘要臆测；[n1](../../../war3dll/work44_v3_war3_readiness/notes/n1-war3-cull-pick-verdict.md)、[n2](../../../war3dll/work44_v3_war3_readiness/notes/n2-war3-skinning-verdict.md)、[n4](../../../war3dll/work44_v3_war3_readiness/notes/n4-war3-true-culling.md) | 基础视锥、普通地面近似拾取，固定主网格 | R1仅权威profile证pathing=none且无未支持消费者的已载对象可写，保持坐标/朝向；完整原生剔除/拾取是后续模块。算法可加速，不能换掉目标行为 |
+| R-09 附件/粒子/灯/丝带 | 骨骼→附件/灯/发射器更新与提交顺序，隐藏不等停积分；[work44 n5 §7–8](../../../war3dll/work44_v3_war3_readiness/notes/n5-war3-anim-attach-light.md)及其直接引用 | 未运行这些效果 | 后续完整模块；本批不半接clock/FX；不以保主网格宣称全模型等效 |
+| R-10 pass/深度/透明 | 区分原生与KKWE帧首尾、clear/RT/viewport/排序及最终呈现；[work43 n2](../../../war3dll/work43_v3_kkwe_readiness/notes/n2-kkwe-frame-endpoints-identity.md)、[work44 n3](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md) | 基础opaque/cutout/alpha/additive及completion+present票据 | R1地表分层alpha及对象前独立mode2 shade pass；完整场景阶段与透明合成另完整实现。不能要求Vulkan机械调用glFinish来冒行为一致 |
+| R-11 编辑与场景生命周期 | 作者局部变化、旧flight、资源世代与旧画面身份严格分离 | 局部Apply/驻留资源已有实际GPU及Western证据；最小化/resize尚有边界 | 本批统一宿主suspended/resizing/active、真实drawable与ViewEpoch、作业等待/失效；不能清作者或伪呈现 |
+
+帧尾参数另有独立纠错：work44写`PresentationInterval=0`的静态值可以引用，但不能据此写“无vsync”。[微软D3DPRESENT说明](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dpresent)中DEFAULT近似ONE并尝试垂直同步，与IMMEDIATE不同；实际驱动/现场行为仍需运行证据，不将这项误读作为V3调度或性能依据。
+
+## 完整可见状态合同（路线设计，未实装）
+
+将作者DocID/Revision、资源ResourceGeneration、相机CameraRevision/ViewEpoch、可见设置StateRevision和SimulationTick分别表达。显式输入应涵盖时间/序列/随机、播放/暂停、DNC、环境雾、战争迷雾、天气/水、灯与采样质量；同模拟tick不能因重复capture/失败重试推进两次。具体DTO随对应完整模块冻结。R1只增实际消费的EnvironmentRevision及完整EnvironmentState，不新增未消费clock字段冒动画完成；环境以固定时间采样，动态clock后续完整接入。
+
+当前实际票据仅覆盖0.1已有身份，见[接口](INTERFACES.md)。未来截图须绑定完整已消费状态，不能仅作者revision相同便称动态画面一致。
+
+## 证据与验收门
+
+每行以“源码规则/离线原指令/实际GPU/真实窗口/原生对照”分层。先完成选中批次全部源码、合同与跨层接线，根再集中验证；发现集中收集、完整修复后复验。D-03原生对照包需要实际目标二进制/补丁身份、相同输入、帧票据和图片/状态期望，静态矩阵不能代替。
+
+本表没有将全部渲染效果划为本批，也没有永久排除尚未实现效果。未获授权的单位/物品编辑、整游戏UI/脚本模拟不由原生渲染目标自动扩展。
