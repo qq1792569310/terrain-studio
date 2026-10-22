@@ -2,12 +2,86 @@ package render
 
 import (
 	"encoding/binary"
+	"errors"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 
 	"kaijuengine.com/rendering"
 )
+
+// 原Western的v11表声明17项，点仍是7B/低四位；这里只冻结原fourcc顺序，不引入外部地图夹具。
+func terrainFullPaletteFixture() (TerrainSource, []GroundTexture, map[AssetKey]rendering.SceneResourceRef) {
+	s := testScene(2).Terrain
+	s.GroundTiles = nil
+	var mapping []GroundTexture
+	textures := make(map[AssetKey]rendering.SceneResourceRef)
+	for i, id := range []string{"Dgrs", "Yhdg", "Oaby", "Zvin", "Ydtr", "Yrtl", "Ydrt", "Yblm", "Ysqd", "Kfst", "Ybtl", "Ygsb", "Ywmb", "Idki", "Zsan", "Alvd", "Osmb"} {
+		fourcc := binary.LittleEndian.Uint32([]byte(id))
+		key := AssetKey{byte(i + 1)}
+		s.GroundTiles = append(s.GroundTiles, fourcc)
+		mapping = append(mapping, GroundTexture{TileID: fourcc, Texture: key, Columns: 4})
+		textures[key] = rendering.SceneResourceRef{Slot: uint32(i + 1), Generation: 1, Epoch: 1}
+	}
+	return s, mapping, textures
+}
+
+func TestTerrainFullPalettePreservesUnaddressedEntries(t *testing.T) {
+	s, mapping, textures := terrainFullPaletteFixture()
+	// 原byte4高位的水/边界标志不能把0、2、15误解成更大的地表槽。
+	for i, value := range [4]byte{0x00, 0x4f, 0x82, 0x4f} {
+		s.Points[i][4] = value
+	}
+	beforeIDs := append([]uint32(nil), s.GroundTiles...)
+	beforePoints := append([][7]byte(nil), s.Points...)
+	td, err := newTerrain(s, mapping, textures)
+	if err != nil {
+		t.Fatal("完整17项原表不能被误作非法索引范围", err)
+	}
+	if len(td.ground) != 17 || td.ground[16] != mapping[16] || !reflect.DeepEqual(td.source.GroundTiles, beforeIDs) {
+		t.Fatal("未寻址的第16项Osmb被截断、重排或替换")
+	}
+	keys, _, _, mask := td.layers(0, 0, nil)
+	if keys != ([4]AssetKey{{1}, {3}, {16}, {1}}) || mask != 7 {
+		t.Fatal("低四位槽位、原表顺序或高位标志处理错误", keys, mask)
+	}
+	chunk := td.buildChunk(0, nil)
+	if len(chunk.groups) != 1 || chunk.groups[0].textures != keys || len(chunk.groups[0].indices) != 6 {
+		t.Fatal("完整原表没有进入实际普通地表块构建", chunk)
+	}
+	if !reflect.DeepEqual(td.source.Points, beforePoints) || !reflect.DeepEqual(s.Points, beforePoints) || !reflect.DeepEqual(s.GroundTiles, beforeIDs) {
+		t.Fatal("渲染登记改写了原点或原地面表")
+	}
+	if _, err := newTerrain(s, mapping[:16], textures); !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "第16项") {
+		t.Fatal("未寻址尾项的映射缺失仍须明确拒绝，不能静默丢表", err)
+	}
+}
+
+func TestTerrainInputErrorsIdentifyField(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(*TerrainSource)
+		cause  error
+		text   string
+	}{
+		{"尺寸", func(s *TerrainSource) { s.Width = 1 }, ErrInvalidInput, "地形尺寸1×2"},
+		{"点正文", func(s *TerrainSource) { s.Points = s.Points[:3] }, ErrInvalidInput, "地形点正文3点与尺寸2×2所需4点不符"},
+		{"空地表表", func(s *TerrainSource) { s.GroundTiles = nil }, ErrInvalidInput, "原地面表项数为0"},
+		{"原表预算", func(s *TerrainSource) { s.GroundTiles = make([]uint32, maxGroundPaletteEntries+1) }, ErrUnsupported, "原地面表4097项超过首期输入预算4096项"},
+		{"中心", func(s *TerrainSource) { s.Center[0] = float32(math.Inf(1)) }, ErrInvalidInput, "地形中心[+Inf"},
+		{"索引越界", func(s *TerrainSource) { s.Points[2][4] = 0x81 }, ErrInvalidInput, "地形点2（0,1）的低四位地面索引1超出原表1项（原byte4=81）"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := testScene(2)
+			tc.change(&s.Terrain)
+			_, err := newTerrain(s.Terrain, s.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
+			if !errors.Is(err, tc.cause) || !strings.Contains(err.Error(), tc.text) {
+				t.Fatal("错误没有保留原因或指出实际失败字段", err, tc.text)
+			}
+		})
+	}
+}
 
 func TestTerrainNativeCellsUVAndWinding(t *testing.T) {
 	for _, tc := range []struct{ cols, variation, cell int }{{4, 0, 0}, {4, 1, 15}, {4, 2, 0}, {8, 0, 4}, {8, 15, 31}, {8, 16, 27}, {8, 17, 0}, {8, 18, 4}} {

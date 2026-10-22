@@ -10,7 +10,11 @@ import (
 	"kaijuengine.com/rendering"
 )
 
-const chunkTiles = 4
+const (
+	chunkTiles = 4
+	// 原表项数是独立的输入预算，不是v11点的低四位寻址范围；不得截掉未寻址尾项。
+	maxGroundPaletteEntries = 4096
+)
 
 var corners = [4][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 
@@ -31,8 +35,21 @@ type terrainChunk struct {
 }
 
 func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef) (*terrainData, error) {
-	if s.Width < 2 || s.Height < 2 || uint64(s.Width)*uint64(s.Height) != uint64(len(s.Points)) || len(s.GroundTiles) == 0 || len(s.GroundTiles) > 16 || !finite(s.Center[0]) || !finite(s.Center[1]) {
-		return nil, fmt.Errorf("%w：地形尺寸、点或地面表", ErrInvalidInput)
+	if s.Width < 2 || s.Height < 2 {
+		return nil, fmt.Errorf("%w：地形尺寸%d×%d，至少需要2×2格点", ErrInvalidInput, s.Width, s.Height)
+	}
+	pointCount := uint64(s.Width) * uint64(s.Height)
+	if uint64(len(s.Points)) != pointCount {
+		return nil, fmt.Errorf("%w：地形点正文%d点与尺寸%d×%d所需%d点不符", ErrInvalidInput, len(s.Points), s.Width, s.Height, pointCount)
+	}
+	if len(s.GroundTiles) == 0 {
+		return nil, fmt.Errorf("%w：原地面表项数为0", ErrInvalidInput)
+	}
+	if len(s.GroundTiles) > maxGroundPaletteEntries {
+		return nil, fmt.Errorf("%w：原地面表%d项超过首期输入预算%d项", ErrUnsupported, len(s.GroundTiles), maxGroundPaletteEntries)
+	}
+	if !finite(s.Center[0]) || !finite(s.Center[1]) {
+		return nil, fmt.Errorf("%w：地形中心[%g,%g]不是有限坐标", ErrInvalidInput, s.Center[0], s.Center[1])
 	}
 	byID := make(map[uint32]GroundTexture, len(mapping))
 	for _, g := range mapping {
@@ -48,16 +65,17 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 		byID[g.TileID] = g
 	}
 	t := &terrainData{source: s, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1}
-	for _, id := range s.GroundTiles {
+	for i, id := range s.GroundTiles {
 		g, ok := byID[id]
 		if !ok {
-			return nil, fmt.Errorf("%w：缺少地面 fourcc %08x", ErrInvalidInput, id)
+			return nil, fmt.Errorf("%w：原地面表第%d项缺少fourcc %08x映射", ErrInvalidInput, i, id)
 		}
 		t.ground = append(t.ground, g)
 	}
-	for _, p := range s.Points {
-		if int(p[4]&15) >= len(t.ground) {
-			return nil, fmt.Errorf("%w：点的地面索引越界", ErrInvalidInput)
+	for i, p := range s.Points {
+		index := int(p[4] & 15)
+		if index >= len(t.ground) {
+			return nil, fmt.Errorf("%w：地形点%d（%d,%d）的低四位地面索引%d超出原表%d项（原byte4=%02x）", ErrInvalidInput, i, uint64(i)%uint64(s.Width), uint64(i)/uint64(s.Width), index, len(t.ground), p[4])
 		}
 	}
 	return t, nil

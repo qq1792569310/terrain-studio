@@ -21,6 +21,7 @@ type AssetKey [32]byte
 type ObjectID struct{ Slot, Generation uint32 }
 
 // TerrainSource 是独立拥有的原 W3E 点；Width/Height 为格点数。
+// GroundTiles保留完整原表；当前7B点只用byte4低四位寻址，高位不冒作扩展索引。
 type TerrainSource struct {
 	Width, Height uint32
 	Center        [2]float32
