@@ -84,6 +84,7 @@ func TestControllerTerrainAndObjectBridgeIsComplete(t *testing.T) {
 	updated := old
 	updated.Position = [3]float32{4, 8, 12}
 	updated.Angle = .5
+	updated.RuntimeAngle = .5
 	updated.Scale = [3]float32{2, 3, 4}
 	delta := editdoc.ChangeSet{DocID: "doc", BaseRevision: 2, Revision: 3, Points: []editdoc.TerrainPointChange{{X: 1, Y: 1, Before: before, After: after}}, DirtyChunks: []editdoc.DirtyChunk{{X: 0, Y: 0, Mask: editdoc.DirtyGeometry | editdoc.DirtyBounds}}, Updated: []editdoc.PlacementChange{{Before: old, After: updated}}}
 	out, err := bridgeDelta(delta, p, 2)

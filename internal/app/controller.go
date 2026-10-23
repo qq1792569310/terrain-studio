@@ -72,6 +72,11 @@ type Controller struct {
 	jobs                             map[string]Job
 	jobOrder                         []string
 	goals                            map[string]frameGoal
+	renderTail                       []renderTailEntry
+	renderReserved                   int
+	renderWake                       chan struct{}
+	renderBlocked                    bool
+	recovery                         *render.FixedShadowState
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -89,7 +94,7 @@ func New(ctx context.Context, options Options) (*Controller, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
+	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle, TextureVariation: -1}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
 	go c.worker()
 	return c, nil
 }
@@ -154,6 +159,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 			c.loadCancel()
 		}
 		c.generation++
+		c.wakeRenderLocked()
 		generation = c.generation
 		ctx, c.loadCancel = context.WithCancel(c.ctx)
 		c.loading = true
@@ -296,6 +302,19 @@ func (c *Controller) worker() {
 			var err error
 			meta := editdoc.Meta{CommandID: item.command.ID, ExpectedRevision: item.command.ExpectedRevision}
 			var brush *editdoc.BrushReceipt
+			reserved := false
+			if renderWritingAction(item.command.Action) {
+				if err = c.reserveRenderSlot(item.ctx, state.DocID, item.generation); err != nil {
+					c.fail(item.job, err)
+					continue
+				}
+				reserved = true
+			} else if item.command.Action == "brush.begin" {
+				if err = c.renderWriteAllowed(state.DocID, item.generation); err != nil {
+					c.fail(item.job, err)
+					continue
+				}
+			}
 			switch item.command.Action {
 			case "edit":
 				for _, v := range item.command.Edit.Add {
@@ -329,6 +348,9 @@ func (c *Controller) worker() {
 				delta = v.Change
 			}
 			if err != nil {
+				if reserved {
+					c.releaseRenderReservation()
+				}
 				c.fail(item.job, err)
 				continue
 			}
@@ -363,7 +385,10 @@ func (c *Controller) worker() {
 				c.log("GUI笔刷作者终态：输入=%d 文档=%s 手势=%s 接纳stamp=%d 取消=%t 重放=%t", item.command.pointerInput, delta.DocID, brush.StrokeID, accepted, brush.Cancelled, delta.Replayed)
 			}
 			if !delta.Noop && !delta.Replayed {
+				c.queueRenderDelta(item.job, item.generation, &delta, reserved)
 				c.send(event{job: item.job, generation: item.generation, delta: &delta})
+			} else if reserved {
+				c.releaseRenderReservation()
 			}
 		}
 	}
@@ -426,6 +451,11 @@ func (c *Controller) load(item work) {
 	if prepared.Rules.ID != rules.ID {
 		doc.Close()
 		c.finishLoadError(item, errors.New("打开期间工具配置来源改变"))
+		return
+	}
+	if err = doc.BindPathingRules(prepared.PathingRules); err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("绑定完整寻路资源：%w", err))
 		return
 	}
 	if err = policy.Publish(prepared.Manifest); err != nil {
@@ -513,22 +543,69 @@ func (c *Controller) Tick() error {
 	return c.tickViewAndJobs()
 }
 
-func (c *Controller) install(e event) error {
+func (c *Controller) install(e event) (result error) {
 	c.mu.RLock()
 	old, oldDoc := c.renderer, c.doc
 	width, height, lifecycle := c.width, c.height, c.lifecycle
+	previous, revision := c.prepared, c.mirrorRevision
+	checkpoint := c.recovery
+	tail := append([]renderTailEntry(nil), c.renderTail...)
+	previousCamera := c.camera
+	previousScene := c.scene
 	c.mu.RUnlock()
-	// 资源和当前作者seed已在后台准备；owner线程只登记GPU并切换完整候选。
 	prepared := e.prepared
-	c.scene++
-	r, err := render.New(c.host.Window.GpuInstance.PrimaryDevice(), c.scene)
-	if err != nil {
-		if e.doc != oldDoc {
-			e.doc.Close()
+	sameDoc := oldDoc != nil && oldDoc == e.doc
+	camera := FitCamera(prepared.Terrain)
+	if sameDoc && previousCamera.Revision != 0 {
+		camera = previousCamera
+	}
+	defer func() {
+		if result == nil {
+			return
 		}
+		if sameDoc {
+			c.blockRender()
+			return
+		}
+		if oldDoc == nil && c.preserveInitialRenderBase(e, checkpoint, camera) {
+			return
+		}
+		c.closeCandidate(e.doc)
+	}()
+	if sameDoc {
+		// 只在恢复时导出完整暖CPU态；不可在热Apply后全图复制，也不从最终集合归一。
+		if old != nil {
+			value, err := old.ExportFixedShadowState()
+			if err != nil {
+				return fmt.Errorf("导出原暖影子checkpoint：%w", err)
+			}
+			checkpoint = &value
+			c.mu.Lock()
+			c.recovery = checkpoint
+			c.mu.Unlock()
+		}
+		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail); err != nil {
+			return err
+		}
+	} else {
+		value, err := render.NewFixedShadowState(prepared.Scene)
+		if err != nil {
+			return fmt.Errorf("准备真实冷影子基线：%w", err)
+		}
+		checkpoint = &value
+	}
+	if state := e.doc.State(); state.DocID != prepared.Scene.DocID || state.Revision != prepared.Scene.Revision {
+		return errors.New("登记前作者身份改变，恢复尾部未发布")
+	}
+	// 候选GPU资源完整登记前，原renderer/作者/checkpoint/tail都保持可重试。
+	if previousScene == ^uint64(0) {
+		return errors.New("渲染会话版本已用尽")
+	}
+	nextScene := previousScene + 1
+	r, err := render.New(c.host.Window.GpuInstance.PrimaryDevice(), nextScene)
+	if err != nil {
 		return err
 	}
-	camera := FitCamera(prepared.Terrain)
 	view, err := camera.View(max(width, 1), max(height, 1))
 	if err == nil {
 		err = r.SetView(view)
@@ -538,19 +615,29 @@ func (c *Controller) install(e event) error {
 	}
 	if err != nil {
 		r.Close()
-		if e.doc != oldDoc {
-			e.doc.Close()
-		}
 		return err
+	}
+	// B对checkpoint/tail只读借用；Open成功后不让Prepared长期保留恢复的大正文。
+	prepared.Scene.FixedShadowState = nil
+	prepared.Scene.PendingShadowChanges = nil
+	if old != nil && !sameDoc {
+		value, exportErr := old.ExportFixedShadowState()
+		if exportErr != nil {
+			r.Close()
+			return fmt.Errorf("切图前保留原暖影子状态：%w", exportErr)
+		}
+		c.mu.Lock()
+		c.recovery = &value
+		c.mu.Unlock()
 	}
 	c.host.SetSceneFrameSource(nil)
 	if old != nil {
 		if err = old.Close(); err != nil {
 			r.Close()
-			c.closeCandidate(e.doc)
 			c.mu.Lock()
 			c.renderer = nil
 			c.mu.Unlock()
+			c.blockRender()
 			return fmt.Errorf("关闭旧渲染器失败，作者保留、需要冷恢复：%w", err)
 		}
 	}
@@ -567,21 +654,46 @@ func (c *Controller) install(e event) error {
 	c.doc = e.doc
 	c.prepared = prepared
 	c.renderer = r
-	c.camera = camera
-	c.cameraPending = false
+	c.scene = nextScene
+	if sameDoc {
+		c.cameraPending = c.camera != camera || c.width != width || c.height != height
+	} else {
+		c.camera = camera
+		c.cameraPending = false
+	}
 	c.loading = false
-	c.stage = "已打开：首期地表与普通模型"
+	c.stage = "已打开：地表与普通模型"
 	c.lastError = ""
 	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
-	c.selected = -1
-	c.selectedObject = nil
+	if !sameDoc {
+		c.selected = -1
+		c.selectedObject = nil
+	} else if c.selectedObject != nil {
+		if _, exists := prepared.Placements[*c.selectedObject]; !exists {
+			c.selectedObject = nil
+		}
+	}
 	c.gesture = nil
 	c.mirrorRevision = prepared.Scene.Revision
+	c.renderTail = nil
+	c.renderBlocked = false
+	c.recovery = nil
+	c.wakeRenderLocked()
 	c.opts.GameDir = prepared.GameDir
-	for n, p := range prepared.Profiles {
-		if p.Ready && p.Editable {
-			c.selected = n
-			break
+	if !sameDoc {
+		c.brush.GroundID = [4]byte{}
+		c.brush.TextureVariation = -1
+		for _, choice := range prepared.GroundChoices() {
+			if choice.Editable {
+				c.brush.GroundID = choice.ID
+				break
+			}
+		}
+		for n, p := range prepared.Profiles {
+			if p.Ready && p.Editable {
+				c.selected = n
+				break
+			}
 		}
 	}
 	c.mu.Unlock()
@@ -618,6 +730,7 @@ func (c *Controller) install(e event) error {
 func (c *Controller) State() Snapshot {
 	c.mu.RLock()
 	d, r, p := c.doc, c.renderer, c.prepared
+	blocked := c.renderBlocked
 	s := Snapshot{Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
 	if c.selectedObject != nil {
 		v := *c.selectedObject
@@ -625,6 +738,7 @@ func (c *Controller) State() Snapshot {
 	}
 	if p != nil {
 		s.Profiles = len(p.Profiles)
+		s.Grounds = p.GroundChoices()
 		if p.Manifest != nil {
 			s.Capabilities = p.Manifest.Stats()
 		}
@@ -637,6 +751,12 @@ func (c *Controller) State() Snapshot {
 	if r != nil {
 		s.Render = r.Status()
 		s.LastError = snapshotError(s.LastError, s.Render)
+	}
+	if blocked {
+		if s.LastError != "" {
+			s.LastError += "；"
+		}
+		s.LastError += "画面恢复未完成，作者状态已保留"
 	}
 	return s
 }
@@ -747,7 +867,7 @@ func (c *Controller) SelectProfile(index int) error {
 }
 func (c *Controller) SetTool(tool string) error {
 	switch tool {
-	case "browse", "raise", "lower", "plateau", "smooth", "place", "select", "move", "rotate", "scale":
+	case "browse", "raise", "lower", "plateau", "smooth", "texture", "place", "select", "move", "rotate", "scale":
 	default:
 		return errors.New("首期不支持该工具")
 	}
@@ -758,6 +878,10 @@ func (c *Controller) SetTool(tool string) error {
 	if brushTool(tool) && (c.prepared == nil || c.prepared.Manifest == nil || c.prepared.Manifest.Stats().SupportedCells == 0) {
 		c.mu.Unlock()
 		return errors.New("当前资源没有可安全编辑的普通地块，请查看能力拒绝原因")
+	}
+	if tool == "texture" && !c.prepared.CanPaint(c.brush.GroundID) {
+		c.mu.Unlock()
+		return errors.New("请先选择原表可寻址的已载地表纹理")
 	}
 	c.tool = tool
 	c.mu.Unlock()
@@ -771,6 +895,7 @@ func (c *Controller) Close() error {
 		return nil
 	}
 	c.closed = true
+	c.wakeRenderLocked()
 	c.cancel()
 	r, d := c.renderer, c.doc
 	c.mu.Unlock()

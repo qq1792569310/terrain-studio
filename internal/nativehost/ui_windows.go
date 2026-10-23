@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/windows"
 	"terrainstudiokaijuv3/internal/app"
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
 var user32 = windows.NewLazySystemDLL("user32.dll")
@@ -76,8 +77,11 @@ const (
 	menuDelete
 	menuCircle
 	menuSquare
+	menuTexture
+	menuTextures
 )
 const menuSizeBase = 1100
+const menuTextureVariationBase = 1200
 const (
 	wmCommand          = 0x111
 	wmClose            = 0x10
@@ -121,6 +125,8 @@ type windowUI struct {
 	hwnd, menu, oldProc, callback                       uintptr
 	picker, search, list, pickerOldProc, pickerCallback uintptr
 	indices                                             []int
+	pickerMode                                          string
+	pickerDocID                                         string
 	modal, closed                                       bool
 	inputBarrier                                        bool
 	lastRefresh                                         time.Time
@@ -196,17 +202,24 @@ func captionText(value string, limit int) string {
 	return value
 }
 func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
-	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "plateau": "平台", "smooth": "平滑", "place": "摆放", "select": "选择", "move": "移动", "rotate": "旋转", "scale": "缩放"}[s.Tool]
+	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "plateau": "平台", "smooth": "平滑", "texture": "地表纹理", "place": "摆放", "select": "选择", "move": "移动", "rotate": "旋转", "scale": "缩放"}[s.Tool]
 	if tool == "" {
 		tool = "浏览"
 	}
 	title := "地形工作室 V3 " + app.Version + " [" + tool + "]"
-	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" {
+	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" || s.Tool == "texture" {
 		shape := "圆"
 		if s.Brush.Shape == editdoc.BrushSquare {
 			shape = "方"
 		}
 		title += fmt.Sprintf(" %s形%d", shape, s.Brush.Size)
+		if s.Tool == "texture" {
+			variation := "自动变化"
+			if s.Brush.TextureVariation >= 0 {
+				variation = fmt.Sprintf("变化%d", s.Brush.TextureVariation)
+			}
+			title += fmt.Sprintf(" %s %s", s.Brush.GroundID, variation)
+		}
 	}
 	if s.Document.Dirty {
 		title += " *未保存"
@@ -308,7 +321,7 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 	section("工具", []struct {
 		id   int
 		text string
-	}{{menuBrowse, "浏览：左拖旋转，右拖平移，滚轮缩放"}, {menuRaise, "升高：按住连续绘制"}, {menuLower, "降低：按住连续绘制"}, {menuPlateau, "平台：取落笔高度"}, {menuSmooth, "平滑：Shift反向"}, {menuCircle, "笔刷：圆形"}, {menuSquare, "笔刷：方形"}, {menuModels, "选择可编辑的已载装饰物…"}, {menuPlace, "摆放所选装饰物"}, {menuSelect, "选择对象"}, {menuMove, "移动所选对象：单击目标地面"}, {menuRotate, "旋转所选对象：单击+15°，Shift反向"}, {menuScale, "缩放所选对象：单击×1.1，Shift反向"}, {menuDelete, "删除所选对象  Delete"}})
+	}{{menuBrowse, "浏览：左拖旋转，右拖平移，滚轮缩放"}, {menuRaise, "升高：按住连续绘制"}, {menuLower, "降低：按住连续绘制"}, {menuPlateau, "平台：取落笔高度"}, {menuSmooth, "平滑：Shift反向"}, {menuTextures, "选择已载地表纹理…"}, {menuTexture, "涂绘所选地表纹理"}, {menuCircle, "笔刷：圆形"}, {menuSquare, "笔刷：方形"}, {menuModels, "选择可编辑的已载装饰物…"}, {menuPlace, "摆放所选装饰物"}, {menuSelect, "选择对象"}, {menuMove, "移动所选对象：单击目标地面"}, {menuRotate, "旋转所选对象：单击+15°，Shift反向"}, {menuScale, "缩放所选对象：单击×1.1，Shift反向"}, {menuDelete, "删除所选对象  Delete"}})
 	sizeItems := []struct {
 		id   int
 		text string
@@ -320,6 +333,17 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 		}{menuSizeBase + n, fmt.Sprintf("大小 %d", n)})
 	}
 	section("笔刷大小", sizeItems)
+	variationItems := []struct {
+		id   int
+		text string
+	}{{menuTextureVariationBase, "自动加权变化"}}
+	for n := 0; n <= 31; n++ {
+		variationItems = append(variationItems, struct {
+			id   int
+			text string
+		}{menuTextureVariationBase + n + 1, fmt.Sprintf("固定变化 %d", n)})
+	}
+	section("纹理变化", variationItems)
 	section("帮助", []struct {
 		id   int
 		text string
@@ -361,8 +385,14 @@ func (u *windowUI) command(id int) {
 		u.showError(err)
 		return
 	}
-	if tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]; ok {
+	if tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuTexture: "texture", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]; ok {
 		if err := u.c.SetTool(tool); err != nil {
+			u.showError(err)
+		}
+		return
+	}
+	if id >= menuTextureVariationBase && id <= menuTextureVariationBase+32 {
+		if err := u.c.SetTexture(u.c.State().Brush.GroundID, int32(id-menuTextureVariationBase-1)); err != nil {
 			u.showError(err)
 		}
 		return
@@ -375,6 +405,10 @@ func (u *windowUI) command(id int) {
 		return
 	}
 	switch id {
+	case menuTextures:
+		if err := u.openTexturePicker(); err != nil {
+			u.showError(err)
+		}
 	case menuGame:
 		dir, err := chooseClient(u.hwnd)
 		if err != nil {
@@ -462,7 +496,7 @@ func (u *windowUI) command(id int) {
 			u.showError(err)
 		}
 	case menuHelp:
-		message(u.hwnd, "本阶段：普通地表材质、固定正午环境与保存阴影；普通对象固定Stand。\n水、专用悬崖、荒芜、动态模型和复杂效果仍待后续完整模块。\n\n连续高度：选择升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象仅开放已载且无寻路/未支持效果的类型；选择后可删、移、旋、缩。\n编辑、历史和另存共用队列，原地图只读。")
+		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；普通对象固定Stand。\n水、专用悬崖、荒芜、动态模型和复杂效果仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，寻路按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
 	}
 }
 func (u *windowUI) author(action string) { u.authorPath(action, "") }
@@ -524,19 +558,33 @@ func (u *windowUI) refresh(now time.Time) {
 	}
 }
 
-func (u *windowUI) openPicker() error {
+func (u *windowUI) openPicker() error        { return u.openPickerFor("model") }
+func (u *windowUI) openTexturePicker() error { return u.openPickerFor("texture") }
+func (u *windowUI) openPickerFor(mode string) error {
 	u.inputBarrier = true
 	if u.picker != 0 {
-		showWindow.Call(u.picker, 5)
-		return nil
+		if u.pickerMode == mode {
+			showWindow.Call(u.picker, 5)
+			return nil
+		}
+		u.closePicker()
 	}
-	if len(u.c.Profiles()) == 0 {
+	if mode == "texture" && len(u.c.State().Grounds) == 0 {
+		return errors.New("尚无已载地表目录")
+	}
+	if mode != "texture" && len(u.c.Profiles()) == 0 {
 		return errors.New("尚无已载装饰物目录")
 	}
+	u.pickerMode = mode
+	u.pickerDocID = u.c.State().Document.DocID
 	if err := ensurePickerClass(); err != nil {
 		return err
 	}
-	u.picker, _, _ = createWindowEx.Call(0x80, uintptr(unsafe.Pointer(wide(pickerClassName))), uintptr(unsafe.Pointer(wide("选择已载装饰物（双击确认）"))), 0x00cf0000|0x10000000|0x02000000|0x04000000, 100, 100, 620, 480, u.hwnd, 0, pickerInstance, 0)
+	title := "选择已载装饰物（双击确认）"
+	if mode == "texture" {
+		title = "选择已载地表纹理（双击确认）"
+	}
+	u.picker, _, _ = createWindowEx.Call(0x80, uintptr(unsafe.Pointer(wide(pickerClassName))), uintptr(unsafe.Pointer(wide(title))), 0x00cf0000|0x10000000|0x02000000|0x04000000, 100, 100, 620, 480, u.hwnd, 0, pickerInstance, 0)
 	if u.picker == 0 {
 		return errors.New("创建已载模型选择窗失败")
 	}
@@ -612,7 +660,23 @@ func (u *windowUI) acceptPicker() {
 	if int(row) < 0 || int(row) >= len(u.indices) {
 		return
 	}
-	if err := u.c.SelectProfile(u.indices[int(row)]); err != nil {
+	var err error
+	index := u.indices[int(row)]
+	if u.c.State().Document.DocID != u.pickerDocID {
+		err = errors.New("当前地图已改变，请关闭选择器后重新选择")
+	} else if u.pickerMode == "texture" {
+		state := u.c.State()
+		if index < 0 || index >= len(state.Grounds) {
+			err = errors.New("地表目录已改变，请重新选择")
+		} else if !state.Grounds[index].Editable {
+			err = fmt.Errorf("该地表项不可涂绘：%s", state.Grounds[index].Reason)
+		} else {
+			err = u.c.SetTexture(state.Grounds[index].ID, state.Brush.TextureVariation)
+		}
+	} else {
+		err = u.c.SelectProfile(index)
+	}
+	if err != nil {
 		u.showError(err)
 	} else {
 		u.clearIssue(uiLocalError)
@@ -639,6 +703,20 @@ func (u *windowUI) fillPicker() error {
 	query := strings.ToLower(windows.UTF16ToString(text[:]))
 	sendMessage.Call(u.list, 0x184, 0, 0)
 	u.indices = u.indices[:0]
+	if u.pickerMode == "texture" {
+		for n, ground := range u.c.State().Grounds {
+			label := groundPickerLabel(ground)
+			if !strings.Contains(strings.ToLower(label), query) {
+				continue
+			}
+			result, _, _ := sendMessage.Call(u.list, 0x180, 0, uintptr(unsafe.Pointer(wide(label))))
+			if result == ^uintptr(0) || result == ^uintptr(1) {
+				return errors.New("地表选择器添加条目失败")
+			}
+			u.indices = append(u.indices, n)
+		}
+		return nil
+	}
 	for n, p := range u.c.Profiles() {
 		label := fmt.Sprintf("%s / %d  %s  %s", p.TypeID, p.Variation, p.Name, p.Path)
 		if !p.Ready || !strings.Contains(strings.ToLower(label), query) {
@@ -654,6 +732,14 @@ func (u *windowUI) fillPicker() error {
 		u.indices = append(u.indices, n)
 	}
 	return nil
+}
+
+func groundPickerLabel(v sceneimport.GroundChoice) string {
+	label := fmt.Sprintf("%s  原地表项 %d", v.ID, v.Index+1)
+	if !v.Editable {
+		label += "  [不可涂绘：" + v.Reason + "]"
+	}
+	return label
 }
 func (u *windowUI) close() {
 	if u == nil || u.closed {

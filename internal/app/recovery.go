@@ -1,0 +1,245 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"math"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+)
+
+// 槽位在作者提交前预留，完整delta最多四笔；后台worker等Apply，不等独立present。
+// 首次失败后保留全部已提交尾部，新写入背压；End/Save/Recover仍可结束手势或保全作者。
+const maxRenderTail = 4
+
+type renderTailEntry struct {
+	job        string
+	generation uint64
+	delta      *editdoc.ChangeSet
+}
+
+func renderWritingAction(action string) bool {
+	return action == "edit" || action == "undo" || action == "redo" || action == "brush.stamp"
+}
+
+func (c *Controller) wakeRenderLocked() {
+	if c.renderWake != nil {
+		close(c.renderWake)
+	}
+	c.renderWake = make(chan struct{})
+}
+
+func (c *Controller) renderWriteAllowedLocked(docID string, generation uint64) error {
+	if c.closed {
+		return editdoc.ErrClosed
+	}
+	if generation != c.generation {
+		return editdoc.ErrRevisionConflict
+	}
+	if c.prepared == nil || c.prepared.Scene.DocID != docID {
+		return editdoc.ErrRevisionConflict
+	}
+	if c.renderBlocked {
+		return errors.New("作者修改已保留，需先恢复画面后才能继续编辑")
+	}
+	return nil
+}
+
+func (c *Controller) renderWriteAllowed(docID string, generation uint64) error {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.renderWriteAllowedLocked(docID, generation)
+}
+
+func (c *Controller) reserveRenderSlot(ctx context.Context, docID string, generation uint64) error {
+	for {
+		c.mu.Lock()
+		if err := c.renderWriteAllowedLocked(docID, generation); err != nil {
+			c.mu.Unlock()
+			return err
+		}
+		if len(c.renderTail)+c.renderReserved < maxRenderTail {
+			c.renderReserved++
+			c.mu.Unlock()
+			return nil
+		}
+		if c.renderWake == nil {
+			c.renderWake = make(chan struct{})
+		}
+		wake := c.renderWake
+		c.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-wake:
+		}
+	}
+}
+
+func (c *Controller) releaseRenderReservation() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.renderReserved > 0 {
+		c.renderReserved--
+	}
+	c.wakeRenderLocked()
+}
+
+func (c *Controller) queueRenderDelta(job string, generation uint64, delta *editdoc.ChangeSet, reserved bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if reserved && c.renderReserved > 0 {
+		c.renderReserved--
+	}
+	// A的Begin/End必须Noop；若内部合同违约仍保完整已提交正文，不截丢或伪回滚。
+	if !reserved {
+		c.renderBlocked = true
+	}
+	c.renderTail = append(c.renderTail, renderTailEntry{job: job, generation: generation, delta: delta})
+	c.wakeRenderLocked()
+}
+
+func (c *Controller) renderApplyOrder(e event) error {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.renderBlocked {
+		return errors.New("已有未呈现作者尾部，保留本次修改等待恢复")
+	}
+	if len(c.renderTail) == 0 || c.renderTail[0].job != e.job || c.renderTail[0].delta != e.delta {
+		return errors.New("渲染Apply未对应完整作者队列首项")
+	}
+	return nil
+}
+
+func (c *Controller) blockRender() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.renderBlocked = true
+	if c.gesture != nil {
+		c.gesture.Ending, c.gesture.Cancelled = true, true
+	}
+	c.wakeRenderLocked()
+}
+
+func (c *Controller) renderAppliedLocked(d editdoc.ChangeSet) {
+	for len(c.renderTail) > 0 {
+		head := c.renderTail[0].delta
+		if head.DocID != d.DocID || head.Revision > d.Revision {
+			break
+		}
+		c.renderTail[0] = renderTailEntry{}
+		c.renderTail = c.renderTail[1:]
+	}
+	// 旧冷基线不能代表已经发生热操作的状态；只有显式Export才签发新的恢复checkpoint。
+	c.recovery = nil
+	c.wakeRenderLocked()
+}
+
+func updatePreparedMirror(p *sceneimport.Prepared, d editdoc.ChangeSet) {
+	for _, v := range d.Points {
+		copy(p.GroundBytes[(v.Y*p.Terrain.Width+v.X)*7:], v.After[:])
+	}
+	for _, v := range d.Removed {
+		delete(p.Placements, v.Handle)
+	}
+	for _, v := range d.Added {
+		p.Placements[v.Handle] = v
+	}
+	for _, v := range d.Updated {
+		p.Placements[v.After.Handle] = v.After
+	}
+}
+
+func samePlacementBits(a, b editdoc.Placement) bool {
+	if a.Handle != b.Handle || a.TypeID != b.TypeID || a.Variation != b.Variation || a.Flags != b.Flags || a.Life != b.Life || math.Float32bits(a.Angle) != math.Float32bits(b.Angle) || math.Float32bits(a.RuntimeAngle) != math.Float32bits(b.RuntimeAngle) {
+		return false
+	}
+	for n := 0; n < 3; n++ {
+		if math.Float32bits(a.Position[n]) != math.Float32bits(b.Position[n]) || math.Float32bits(a.Scale[n]) != math.Float32bits(b.Scale[n]) {
+			return false
+		}
+	}
+	return true
+}
+
+// 恢复只复制当前已Apply镜像并顺序转换未Apply尾部；不重放作者命令、不改Document暖计数。
+func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint64, checkpoint *render.FixedShadowState, tail []renderTailEntry) error {
+	if previous == nil || fresh == nil || checkpoint == nil || checkpoint.DocID != previous.Scene.DocID || checkpoint.Revision != revision || fresh.Scene.DocID != checkpoint.DocID {
+		return errors.New("同文档恢复缺少与已Apply基底一致的checkpoint")
+	}
+	mirror := *previous
+	mirror.GroundBytes = bytes.Clone(previous.GroundBytes)
+	mirror.Placements = make(map[editdoc.Handle]editdoc.Placement, len(previous.Placements))
+	for id, v := range previous.Placements {
+		mirror.Placements[id] = v
+	}
+	pending := make([]render.ChangeSet, 0, len(tail))
+	baseRevision := revision
+	for _, entry := range tail {
+		if entry.delta == nil {
+			return errors.New("恢复尾部缺少完整作者delta")
+		}
+		d := *entry.delta
+		if d.DocID != checkpoint.DocID {
+			return errors.New("恢复尾部包含其他文档")
+		}
+		if d.Revision <= baseRevision {
+			continue
+		}
+		converted, err := bridgeDelta(d, &mirror, revision)
+		if err != nil {
+			return fmt.Errorf("恢复尾部版本%d：%w", d.Revision, err)
+		}
+		pending = append(pending, converted)
+		updatePreparedMirror(&mirror, d)
+		revision = d.Revision
+	}
+	if revision != fresh.Scene.Revision || !bytes.Equal(mirror.GroundBytes, fresh.GroundBytes) || len(mirror.Placements) != len(fresh.Placements) {
+		return errors.New("完整恢复尾部没有到达当前作者版本/地形/对象目录")
+	}
+	for id, old := range mirror.Placements {
+		if value, ok := fresh.Placements[id]; !ok || !samePlacementBits(old, value) {
+			return errors.New("恢复尾部与当前作者对象floatbits不一致")
+		}
+	}
+	fresh.Scene.FixedShadowState = checkpoint
+	fresh.Scene.PendingShadowChanges = pending
+	return nil
+}
+
+// 首次GPU登记失败仍可保全真实冷基线。已有文档时保持其作者，不用失败候选替换它。
+func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.FixedShadowState, camera Camera) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.doc != nil || e.doc == nil || e.prepared == nil || checkpoint == nil || checkpoint.DocID != e.prepared.Scene.DocID || checkpoint.Revision != e.prepared.Scene.Revision {
+		return false
+	}
+	c.doc, c.prepared = e.doc, e.prepared
+	c.camera, c.cameraPending = camera, false
+	c.mirrorRevision = e.prepared.Scene.Revision
+	c.recovery = checkpoint
+	c.renderBlocked = true
+	c.loading = false
+	c.opts.GameDir = e.prepared.GameDir
+	c.selected = -1
+	for n, p := range e.prepared.Profiles {
+		if p.Editable {
+			c.selected = n
+			break
+		}
+	}
+	c.brush.GroundID = [4]byte{}
+	c.brush.TextureVariation = -1
+	for _, choice := range e.prepared.GroundChoices() {
+		if choice.Editable {
+			c.brush.GroundID = choice.ID
+			break
+		}
+	}
+	c.wakeRenderLocked()
+	return true
+}

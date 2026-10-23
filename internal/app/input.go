@@ -90,6 +90,12 @@ func (c *Controller) pointer(s PointerSample) error {
 			c.mu.RUnlock()
 			id := NewID()
 			begin := editdoc.BrushBegin{StrokeID: id, Tool: editdoc.BrushTool(tool), Size: settings.Size, Shape: settings.Shape, RulesID: p.Rules.ID}
+			if tool == "texture" {
+				if !p.CanPaint(settings.GroundID) {
+					return errors.New("请先选择原表中可寻址的已载地表")
+				}
+				begin.Texture = &editdoc.TextureBrush{GroundID: settings.GroundID, Variation: settings.TextureVariation}
+			}
 			if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.begin", BrushBegin: &begin, cameraRevision: camera, pointerInput: s.InputID}); err != nil {
 				return err
 			}
@@ -137,34 +143,43 @@ func (c *Controller) pointer(s PointerSample) error {
 		if !ok {
 			return errors.New("请先用选择工具点选可编辑对象")
 		}
-		after := editdoc.PlacementTransform{Handle: before.Handle, Position: before.Position, Angle: before.Angle, Scale: before.Scale}
-		switch tool {
-		case "move":
-			after.Position = [3]float32{float32(s.world[0]), float32(s.world[1]), float32(s.world[2])}
-		case "rotate":
-			step := float32(math.Pi / 12)
-			if s.Shift {
-				step = -step
-			}
-			after.Angle += step
-		case "scale":
-			factor := float32(1.1)
-			if s.Shift {
-				factor = 1 / factor
-			}
-			for n := range after.Scale {
-				after.Scale[n] *= factor
-			}
-		default:
-			return errors.New("工具没有对应的已实现操作")
+		after, err := placementTransform(before, tool, s.world, s.Shift)
+		if err != nil {
+			return err
 		}
 		cmd.Edit.Update = []editdoc.PlacementTransform{after}
 	}
 	_, err := c.SubmitGUI(cmd)
 	return err
 }
+
+// 移动/缩放保作者raw Angle及已有运行姿态；旋转显式从当前运行角按热弧度赋值。
+func placementTransform(before editdoc.Placement, tool string, world [3]float64, reverse bool) (editdoc.PlacementTransform, error) {
+	after := editdoc.PlacementTransform{Handle: before.Handle, Position: before.Position, Angle: before.Angle, Scale: before.Scale}
+	switch tool {
+	case "move":
+		after.Position = [3]float32{float32(world[0]), float32(world[1]), float32(world[2])}
+	case "rotate":
+		step := float32(math.Pi / 12)
+		if reverse {
+			step = -step
+		}
+		after.Angle, after.SetAngle = before.RuntimeAngle+step, true
+	case "scale":
+		factor := float32(1.1)
+		if reverse {
+			factor = 1 / factor
+		}
+		for n := range after.Scale {
+			after.Scale[n] *= factor
+		}
+	default:
+		return editdoc.PlacementTransform{}, errors.New("工具没有对应的已实现操作")
+	}
+	return after, nil
+}
 func brushTool(tool string) bool {
-	return tool == "raise" || tool == "lower" || tool == "plateau" || tool == "smooth"
+	return tool == "raise" || tool == "lower" || tool == "plateau" || tool == "smooth" || tool == "texture"
 }
 
 // SubmitGUI只供原生宿主使用；Observation仅暴露严格CAS的Submit，无自动授权字段。
@@ -236,8 +251,25 @@ func (c *Controller) SetBrush(size uint8, shape editdoc.BrushShape) error {
 		return err
 	}
 	c.mu.Lock()
-	c.brush = BrushSettings{Size: size, Shape: shape}
+	c.brush.Size, c.brush.Shape = size, shape
 	c.mu.Unlock()
+	return nil
+}
+
+func (c *Controller) SetTexture(id [4]byte, variation int32) error {
+	if variation < -1 || variation > 31 {
+		return errors.New("地表变体需自动或0..31")
+	}
+	if err := c.EndPointer(false); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.prepared == nil || !c.prepared.CanPaint(id) {
+		return errors.New("地表不在原palette可寻址的首个匹配项")
+	}
+	c.brush.GroundID, c.brush.TextureVariation = id, variation
+	c.tool = "texture"
 	return nil
 }
 func (c *Controller) selectAt(world [3]float64) error {

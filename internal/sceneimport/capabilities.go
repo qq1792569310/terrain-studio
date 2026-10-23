@@ -26,6 +26,7 @@ type profileKey struct {
 type CapabilityManifest struct {
 	docID         string
 	width, height int
+	groundCount   int
 	allowed       []bool
 	profiles      map[profileKey]Profile
 	stats         CapabilityStats
@@ -90,14 +91,12 @@ func qualifyProfile(p *Profile) {
 		p.EditReason = p.Error
 	case !p.PathingKnown:
 		p.EditReason = "寻路定义未知"
-	case !nonePath(p.Pathing):
-		p.EditReason = "对象具有寻路footprint，本批不修改WPM"
+	case !nonePath(p.Pathing) && !p.PathingPrepared:
+		p.EditReason = "对象footprint尚未完整准备"
 	case !p.ShadowKnown:
 		p.EditReason = "投影handler定义未知"
-	case !nonePath(p.Shadow):
-		p.EditReason = "对象具有尚未实现的固定/动态阴影消费者"
-	case p.ModelShadow:
-		p.EditReason = "保原SavedSHD，本批未实现模型阴影重新生成；该caster对象写暂未开放"
+	case !nonePath(p.Shadow) && !p.ShadowPrepared:
+		p.EditReason = "对象固定阴影尚未完整准备"
 	case p.ConsumerReason != "":
 		p.EditReason = p.ConsumerReason
 	default:
@@ -110,7 +109,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	if t.Width < 2 || t.Height < 2 || len(t.Points) != t.Width*t.Height*7 {
 		return nil, errors.New("能力清单地形长度无效")
 	}
-	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
+	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, groundCount: min(16, len(t.GroundIDs)), profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
 	for _, p := range profiles {
 		m.profiles[profileKey{p.TypeID, p.Variation}] = p
 		if p.Editable {
@@ -142,10 +141,8 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			}
 		}
 	}
-	// dshd是显式Generating Shadows命令的caster布尔，普通高度只重建
-	// SavedSHD receiver，不重新执行该命令。因此保留原图，不把bool1当
-	// bshd文件名或全图未知域；caster对象写仍由CheckPlacement拒绝。
-	// 仅固定destructible bshd的已证handler按真实bitmap界定影响区。
+	// dshd保持显式bake资格；bshd已准备则由独立固定贡献/receiver消费，
+	// 不能再把它们误当每次编辑都必须重烘焙或始终未知的全图域。
 	for _, object := range seed.Placements {
 		p, known := m.profiles[profileKey{object.TypeID, object.Variation}]
 		if !known || !p.ShadowKnown {
@@ -153,6 +150,9 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			continue
 		}
 		if nonePath(p.Shadow) {
+			continue
+		}
+		if p.Kind == "destructible" && p.ShadowPrepared {
 			continue
 		}
 		if p.Kind != "destructible" {
@@ -258,7 +258,7 @@ func (m *CapabilityManifest) CheckPlacement(intent editdoc.PlacementIntent) erro
 }
 func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
 	// A的Shoreline是潜在消费者查询；只有冷拓扑证明整halo无水/岸线才接受，绝不宣布已实现岸线。
-	const allowedMask = editdoc.DirtyGeometry | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyShoreline
+	const allowedMask = editdoc.DirtyGeometry | editdoc.DirtyGroundMaterial | editdoc.DirtyPathing | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyShoreline
 	check := func(x0, y0, x1, y1 int) error {
 		for y := max(0, y0); y <= min(m.height-2, y1); y++ {
 			for x := max(0, x0); x <= min(m.width-2, x1); x++ {
@@ -272,6 +272,12 @@ func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
 	for _, p := range intent.Points {
 		if p.X < 0 || p.Y < 0 || p.X >= m.width || p.Y >= m.height {
 			return fmt.Errorf("%w：点越界", editdoc.ErrUnsupported)
+		}
+		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xf0 != 0 || (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
+			return fmt.Errorf("%w：普通地表变化包含尚未支持的作者位", editdoc.ErrUnsupported)
+		}
+		if (p.Before[4]^p.After[4])&15 != 0 && int(p.After[4]&15) >= m.groundCount {
+			return fmt.Errorf("%w：纹理索引未指向原已驻留表", editdoc.ErrUnsupported)
 		}
 		// 修改点既影响四邻地面，也影响相邻点法线所读的外圈；不只看初始笔刷。
 		if err := check(p.X-2, p.Y-2, p.X+1, p.Y+1); err != nil {

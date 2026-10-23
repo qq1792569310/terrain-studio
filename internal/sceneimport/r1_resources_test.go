@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -50,7 +51,11 @@ func (g *resourceGame) ReadSource(name string) ([]byte, string, error) {
 	return data, "client/patch.mpq", err
 }
 func ruleImporter() (*importer, *resourceGame) {
-	game := &resourceGame{files: resourceMap{`ui\miscdata.txt`: []byte("[Terrain]\nMinHeight=-144\nMaxHeight=1234\nMaxSlope=47\n"), `ui\worldeditdata.txt`: []byte("[WorldEditMisc]\nSmoothBrushWeightsNormal=0.7,0.3\nSmoothBrushWeightsReverse=1,0.1\n")}}
+	editor := "[WorldEditMisc]\nSmoothBrushWeightsNormal=0.7,0.3\nSmoothBrushWeightsReverse=1,0.1\n[TerrainCellRarity]\n"
+	for n := 0; n < 18; n++ {
+		editor += fmt.Sprintf("%02d=%d\n", n, n+1)
+	}
+	game := &resourceGame{files: resourceMap{`ui\miscdata.txt`: []byte("[Terrain]\nMinHeight=-144\nMaxHeight=1234\nMaxSlope=47\n"), `ui\worldeditdata.txt`: []byte(editor)}}
 	return &importer{ctx: context.Background(), doc: resourceMap{}, game: game}, game
 }
 func TestSceneImportBrushRulesUseActualBodiesAndIdentity(t *testing.T) {
@@ -371,8 +376,8 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	}
 	p.Ready = true
 	qualifyProfile(&p)
-	if p.Editable {
-		t.Fatal("未支持模型投影的对象写未失败关闭")
+	if !p.Editable {
+		t.Fatal("仅dshd显式bake资格仍被冒成对象自动编辑消费者")
 	}
 	seed := ordinarySeed()
 	seed.Placements = []editdoc.Placement{{TypeID: id, Life: 255, Position: [3]float32{256, 384, 0}}}
@@ -387,8 +392,8 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	if manifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}, DirtyChunks: []editdoc.DirtyChunk{{Mask: editdoc.DirtyGeometry}}}) != nil {
 		t.Fatal("已知SavedSHD接收面高度更新被错误拒绝")
 	}
-	if manifest.CheckPlacement(editdoc.PlacementIntent{Before: seed.Placements[0], BeforePresent: true}) == nil {
-		t.Fatal("保高度可编辑时顺手放开了caster对象写")
+	if manifest.CheckPlacement(editdoc.PlacementIntent{Before: seed.Placements[0], BeforePresent: true}) != nil {
+		t.Fatal("完整编辑调用链已裁决保SavedSHD，但caster仍被自动bake门阻挡")
 	}
 	for _, value := range []int32{0, 1, 2, -1} {
 		mods := parseMods(true, dshd, obj.Modification{Type: obj.ValueInt, Value: value})

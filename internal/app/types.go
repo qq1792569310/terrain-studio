@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 type Options struct {
 	ProjectDir string
@@ -58,8 +58,10 @@ type Job struct {
 }
 
 type BrushSettings struct {
-	Size  uint8
-	Shape editdoc.BrushShape
+	Size             uint8
+	Shape            editdoc.BrushShape
+	GroundID         [4]byte
+	TextureVariation int32
 }
 
 // PointerSample绑定输入时看到的文档、作者与相机，不把旧指针事件转投新图。
@@ -97,6 +99,7 @@ type Snapshot struct {
 	HostLifecycle    HostLifecycle
 	LastJobID        string
 	Profiles         int
+	Grounds          []sceneimport.GroundChoice
 	Capabilities     sceneimport.CapabilityStats
 	Unsupported      []sceneimport.Unsupported
 	Closed           bool
@@ -111,6 +114,7 @@ type Observation interface {
 	Profiles() []sceneimport.Profile
 	Placements([4]float32) []editdoc.Placement
 	ReadTerrain(docID string, expectedRevision uint64, rect [4]int) (editdoc.TerrainView, error)
+	ReadPathing(docID string, expectedRevision uint64, rect [4]int) (editdoc.PathingView, error)
 	SetCamera(Camera) error
 	RequestCapture(render.CaptureRequest) error
 	CaptureResult(string) (render.CaptureResult, bool)

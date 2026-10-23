@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -14,6 +15,10 @@ func cloneBrushCommand(cmd *Command) error {
 	n := 0
 	if cmd.BrushBegin != nil {
 		v := *cmd.BrushBegin
+		if v.Texture != nil {
+			texture := *v.Texture
+			v.Texture = &texture
+		}
 		cmd.BrushBegin = &v
 		n++
 	}
@@ -71,7 +76,7 @@ func eventStillCurrent(e event, generation uint64, docID string) bool {
 	return e.generation == generation || (e.delta != nil && docID != "" && e.delta.DocID == docID)
 }
 func deltaSize(d editdoc.ChangeSet) int {
-	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks)
+	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents)
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Added = append([]editdoc.Placement(nil), d.Added...)
@@ -79,6 +84,8 @@ func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Updated = append([]editdoc.PlacementChange(nil), d.Updated...)
 	d.Points = append([]editdoc.TerrainPointChange(nil), d.Points...)
 	d.DirtyChunks = append([]editdoc.DirtyChunk(nil), d.DirtyChunks...)
+	d.Pathing = append([]editdoc.PathingChange(nil), d.Pathing...)
+	d.PlacementEvents = append([]editdoc.PlacementEvent(nil), d.PlacementEvents...)
 	return d
 }
 func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision uint64) (render.ChangeSet, error) {
@@ -94,8 +101,11 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !bytes.Equal(p.GroundBytes[index*7:index*7+7], v.Before[:]) {
 			return out, errors.New("作者完整7B净证与镜像不一致")
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || !bytes.Equal(v.Before[2:], v.After[2:]) {
-			return out, errors.New("高度delta改变了未支持的作者位")
+		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xf0 != 0 || (v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6] {
+			return out, errors.New("普通高度/纹理delta改变了未支持的作者位")
+		}
+		if (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
+			return out, errors.New("纹理净证不在原已驻留palette内")
 		}
 		out.Terrain = append(out.Terrain, render.TerrainPointChange{Index: uint32(index), Before: v.Before, After: v.After})
 	}
@@ -104,18 +114,24 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 			return out, errors.New("派生块越界")
 		}
 		// 真实水/岸线已由作者提交前的不可变policy拒绝；潜在Shoreline位不冒已存在消费者。
-		mask := render.DirtyMask(v.Mask &^ editdoc.DirtyShoreline)
+		// Pathing是CPU作者派生，不能把其尾位误转为B的Normals位。
+		mask := render.DirtyMask(v.Mask &^ (editdoc.DirtyShoreline | editdoc.DirtyPathing))
 		if v.Mask&editdoc.DirtyGeometry != 0 {
 			mask |= render.DirtyNormals | render.DirtyShadeReceiver
 		}
-		out.Dirty = append(out.Dirty, render.DirtyChunk{X: uint32(v.X), Y: uint32(v.Y), Mask: mask})
+		if mask != 0 {
+			out.Dirty = append(out.Dirty, render.DirtyChunk{X: uint32(v.X), Y: uint32(v.Y), Mask: mask})
+		}
 	}
+	orderedShadow := false
 	object := func(v editdoc.Placement) (render.Object, error) {
 		profile, ok := p.FindProfile(v.TypeID, v.Variation)
 		if !ok || !profile.Editable || v.Life == 0 {
 			return render.Object{}, fmt.Errorf("对象%s/%d未通过不可变能力清单", v.TypeID, v.Variation)
 		}
-		return sceneimport.ObjectFor(v, profile), nil
+		object := sceneimport.ObjectFor(v, profile)
+		orderedShadow = orderedShadow || object.ShadowMask != (render.AssetKey{})
+		return object, nil
 	}
 	for _, v := range d.Removed {
 		old, exists := p.Placements[v.Handle]
@@ -151,11 +167,88 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if err != nil {
 			return out, err
 		}
-		out.Updated = append(out.Updated, render.ObjectUpdate{Before: before, After: after})
+		out.Updated = append(out.Updated, render.ObjectUpdate{Before: before, After: after, ChangeMask: objectChangeMask(v, before, after)})
+	}
+	if err := bridgeObjectEvents(d, &out, orderedShadow); err != nil {
+		return out, err
 	}
 	return out, nil
 }
-func (c *Controller) apply(e event) error {
+
+func objectChangeMask(v editdoc.PlacementChange, before, after render.Object) render.ObjectChangeMask {
+	var mask render.ObjectChangeMask
+	for n := 0; n < 3; n++ {
+		if math.Float32bits(v.Before.Position[n]) != math.Float32bits(v.After.Position[n]) {
+			mask |= render.ObjectChangePosition
+		}
+		if math.Float32bits(v.Before.Scale[n]) != math.Float32bits(v.After.Scale[n]) {
+			mask |= render.ObjectChangeScale
+		}
+	}
+	if math.Float32bits(v.Before.RuntimeAngle) != math.Float32bits(v.After.RuntimeAngle) {
+		mask |= render.ObjectChangeRotation
+	}
+	if v.Before.TypeID != v.After.TypeID || v.Before.Variation != v.After.Variation || v.Before.Flags != v.After.Flags || v.Before.Life != v.After.Life || before.Asset != after.Asset || before.ShadowMask != after.ShadowMask || before.ShadowOnly != after.ShadowOnly {
+		mask |= render.ObjectChangeDefinition
+	}
+	return mask
+}
+
+func bridgeObjectEvents(d editdoc.ChangeSet, out *render.ChangeSet, shadow bool) error {
+	wanted := map[editdoc.Handle]editdoc.PlacementEventKind{}
+	add := func(h editdoc.Handle, kind editdoc.PlacementEventKind) error {
+		if _, exists := wanted[h]; exists {
+			return errors.New("对象delta身份重复或跨组交叉")
+		}
+		wanted[h] = kind
+		return nil
+	}
+	for n, v := range d.Added {
+		if err := add(v.Handle, editdoc.PlacementEventAdd); err != nil {
+			return err
+		}
+		shadow = shadow || out.Upsert[n].ShadowMask != (render.AssetKey{})
+	}
+	for _, v := range d.Removed {
+		if err := add(v.Handle, editdoc.PlacementEventRemove); err != nil {
+			return err
+		}
+	}
+	for _, v := range d.Updated {
+		if err := add(v.Before.Handle, editdoc.PlacementEventUpdate); err != nil {
+			return err
+		}
+	}
+	for _, v := range out.Updated {
+		shadow = shadow || v.Before.ShadowMask != (render.AssetKey{}) || v.After.ShadowMask != (render.AssetKey{})
+	}
+	// 纯旧普通网格调用允许缺事件；真实A事务始终给索引，影子绝不猜顺序。
+	if len(d.PlacementEvents) == 0 && !shadow {
+		return nil
+	}
+	if len(d.PlacementEvents) != len(wanted) {
+		return errors.New("对象事务事件未完整覆盖正文")
+	}
+	seen := map[editdoc.Handle]bool{}
+	for _, event := range d.PlacementEvents {
+		kind, exists := wanted[event.Handle]
+		if !exists || seen[event.Handle] || kind != event.Kind {
+			return errors.New("对象事务事件重复或类型不符")
+		}
+		seen[event.Handle] = true
+		out.ObjectEvents = append(out.ObjectEvents, render.ObjectEvent{Kind: render.ObjectEventKind(event.Kind), ID: render.ObjectID{Slot: event.Handle.Slot, Generation: event.Handle.Generation}})
+	}
+	return nil
+}
+func (c *Controller) apply(e event) (err error) {
+	defer func() {
+		if err != nil {
+			c.blockRender()
+		}
+	}()
+	if err = c.renderApplyOrder(e); err != nil {
+		return err
+	}
 	c.mu.RLock()
 	r, p, revision := c.renderer, c.prepared, c.mirrorRevision
 	c.mu.RUnlock()
@@ -172,19 +265,9 @@ func (c *Controller) apply(e event) error {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
 	c.mu.Lock()
-	for _, v := range delta.Terrain {
-		copy(p.GroundBytes[int(v.Index)*7:int(v.Index)*7+7], v.After[:])
-	}
-	for _, v := range d.Removed {
-		delete(p.Placements, v.Handle)
-	}
-	for _, v := range d.Added {
-		p.Placements[v.Handle] = v
-	}
-	for _, v := range d.Updated {
-		p.Placements[v.After.Handle] = v.After
-	}
+	updatePreparedMirror(p, d)
 	c.mirrorRevision = d.Revision
+	c.renderAppliedLocked(d)
 	if c.selectedObject != nil {
 		if _, exists := p.Placements[*c.selectedObject]; !exists {
 			c.selectedObject = nil
@@ -207,4 +290,17 @@ func (c *Controller) ReadTerrain(docID string, expected uint64, rect [4]int) (ed
 		return editdoc.TerrainView{}, editdoc.ErrRevisionConflict
 	}
 	return d.ReadTerrain(expected, rect)
+}
+
+func (c *Controller) ReadPathing(docID string, expected uint64, rect [4]int) (editdoc.PathingView, error) {
+	c.mu.RLock()
+	d := c.doc
+	c.mu.RUnlock()
+	if d == nil {
+		return editdoc.PathingView{}, errors.New("尚未打开文档")
+	}
+	if docID == "" || d.State().DocID != docID {
+		return editdoc.PathingView{}, editdoc.ErrRevisionConflict
+	}
+	return d.ReadPathing(expected, rect)
 }

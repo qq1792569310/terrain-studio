@@ -34,7 +34,13 @@ type Profile struct {
 	Editable                  bool
 	EditReason                string
 	Pathing                   string
+	PathingAlive, PathingDead string
+	Walkable                  bool
+	WalkableKnown             bool
+	PathingPrepared           bool
 	Shadow                    string
+	ShadowMask                render.AssetKey
+	ShadowPrepared            bool
 	ModelShadow               bool
 	ConsumerReason            string
 	PathingKnown, ShadowKnown bool
@@ -48,17 +54,18 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
-	GameDir     string
-	Scene       render.InitialScene
-	Profiles    []Profile
-	Unsupported []Unsupported
-	Terrain     editdoc.TerrainSeed
-	GroundBytes []byte
-	GamePaths   []string
-	Rules       editdoc.BrushRules
-	Sources     []ResourceSource
-	Manifest    *CapabilityManifest
-	Placements  map[editdoc.Handle]editdoc.Placement
+	GameDir      string
+	Scene        render.InitialScene
+	Profiles     []Profile
+	Unsupported  []Unsupported
+	Terrain      editdoc.TerrainSeed
+	GroundBytes  []byte
+	GamePaths    []string
+	Rules        editdoc.BrushRules
+	PathingRules editdoc.PathingRules
+	Sources      []ResourceSource
+	Manifest     *CapabilityManifest
+	Placements   map[editdoc.Handle]editdoc.Placement
 }
 
 type importer struct {
@@ -257,15 +264,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(placement.TypeID[:]), Variation: placement.Variation, Count: 1, Reason: reason})
 			continue
 		}
-		p.Scene.Objects = append(p.Scene.Objects, ObjectFor(placement, profile))
+		// 完整固定影子在下方独立于mesh资格准备，不能因模型失败遗漏贡献。
 		shadowReason := ""
 		switch {
 		case !profile.ShadowKnown:
 			shadowReason = "投影定义未知，保留固定主网格；相关编辑未开放"
-		case profile.ModelShadow:
-			shadowReason = "保原SavedSHD，本批未实现模型阴影重新生成；该caster对象写暂未开放"
-		case !nonePath(profile.Shadow):
-			shadowReason = "bshd固定bitmap接收贡献尚未接入实时显示，保留固定主网格"
 		}
 		if shadowReason != "" {
 			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(profile.TypeID[:]), Variation: profile.Variation, Count: 1, Reason: shadowReason, MainMeshDisplayed: true})
@@ -294,6 +297,19 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		profiles[key] = len(p.Profiles)
 		p.Profiles = append(p.Profiles, profile)
+	}
+	progress("准备完整寻路与固定阴影资源")
+	if err = i.prepareR2Resources(p, seed, ground, doodads, dmods); err != nil {
+		return nil, err
+	}
+	for _, placement := range seed.Placements {
+		profile, _ := p.FindProfile(placement.TypeID, placement.Variation)
+		if placementShadow(placement, profile) != (render.AssetKey{}) && !validShadowPosition(placement.Position) {
+			return nil, fmt.Errorf("对象%s/%d固定影子位置不是有限值", placement.TypeID, placement.Variation)
+		}
+		if object, present := sceneObjectFor(placement, profile); present {
+			p.Scene.Objects = append(p.Scene.Objects, object)
+		}
 	}
 	// 排序只稳定资产登记和GUI目录，不改变作者摆放顺序或身份。
 	for _, v := range i.models {
@@ -381,8 +397,12 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 		table = b
 	}
 	p.PathingKnown = tableHasColumn(table, "pathtex")
+	p.WalkableKnown = p.Kind == "doodad"
 	if p.Kind == "destructible" {
 		p.PathingKnown = p.PathingKnown && tableHasColumn(table, "pathtexdeath")
+		value, err := strictSLKInt(row, "walkable")
+		p.WalkableKnown = tableHasColumn(table, "walkable") && err == nil
+		p.Walkable = err == nil && value != 0
 	}
 	// 同名SLK列并不同ABI：dshd是bool，bshd是shadowTexture字符串。
 	// bool资格必须保留，不能拿"1"当位图路径，也不能把它抹成none。
@@ -419,6 +439,10 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 			if v, ok := findModification(mods, id, "bptd"); ok && v.Type != obj.ValueString {
 				p.PathingKnown = false
 			}
+			if v, ok := findModification(mods, id, "bwal"); ok {
+				p.WalkableKnown = v.Type == obj.ValueInt
+				p.Walkable = v.Type == obj.ValueInt && v.Value != 0
+			}
 		}
 		if v, ok := findModification(mods, id, prefix+"shd"); ok {
 			if p.Kind == "doodad" {
@@ -448,6 +472,13 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	if p.Kind == "destructible" && !nonePath(deathPath) {
 		p.Pathing += "|" + deathPath
 	}
+	p.PathingAlive = row["pathtex"]
+	if mods != nil {
+		if v, ok := mods.ResolveString(id, prefix+"ptx"); ok {
+			p.PathingAlive = v
+		}
+	}
+	p.PathingDead = deathPath
 	if strings.TrimSpace(p.Path) == "" || !finite(p.DefinitionScale) || p.DefinitionScale <= 0 || variation < 0 {
 		p.Error = "对象模型/比例/变体定义无效"
 	}
@@ -476,11 +507,31 @@ func findModification(t *obj.Table, id [4]byte, field string) (obj.Modification,
 }
 func finite(f float32) bool { return !math.IsNaN(float64(f)) && !math.IsInf(float64(f), 0) }
 
-// ObjectFor将作者Z-up矩阵以P*W*P换到Kaiju Y-up；与顶点/相机共用XZY轴交换。
+// ObjectFor消费文档权威运行角，再以P*W*P换到Kaiju Y-up；不重新解释作者冷角度。
 func ObjectFor(p editdoc.Placement, profile Profile) render.Object {
-	s, c := float32(math.Sin(float64(p.Angle))), float32(math.Cos(float64(p.Angle)))
+	s, c := float32(math.Sin(float64(p.RuntimeAngle))), float32(math.Cos(float64(p.RuntimeAngle)))
 	sx, sy, sz := p.Scale[0]*profile.DefinitionScale, p.Scale[1]*profile.DefinitionScale, p.Scale[2]*profile.DefinitionScale
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}, Tint: [4]float32{1, 1, 1, 1}}
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ShadowMask: placementShadow(p, profile), World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}, Tint: [4]float32{1, 1, 1, 1}}
+}
+
+func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {
+	// 原getter在destructible且生命为0时返回空；作者byte本身不改写。
+	if profile.Kind == "destructible" && p.Life != 0 {
+		return profile.ShadowMask
+	}
+	return render.AssetKey{}
+}
+
+func sceneObjectFor(p editdoc.Placement, profile Profile) (render.Object, bool) {
+	if profile.Ready && p.Life != 0 {
+		return ObjectFor(p, profile), true
+	}
+	shadow := placementShadow(p, profile)
+	if shadow == (render.AssetKey{}) {
+		return render.Object{}, false
+	}
+	// 只投影固定bitmap时不消费模型的零scale/材质等无关失败。
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, ShadowOnly: true, ShadowMask: shadow, World: [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p.Position[0], p.Position[2], p.Position[1], 1}, Tint: [4]float32{1, 1, 1, 1}}, true
 }
 
 func (p *Prepared) FindProfile(id [4]byte, variation int32) (Profile, bool) {

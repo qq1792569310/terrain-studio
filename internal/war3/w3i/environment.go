@@ -18,7 +18,11 @@ const (
 )
 
 type Environment struct {
-	Version                      int32
+	Version int32
+	// 原始相机四点、补边和可玩尺寸只读暴露；编辑器最终边界由调用方按目标规则构造。
+	CameraBounds                 [4][2]float32
+	CameraBoundsComplements      [4]int32
+	PlayableSize                 [2]int32
 	Flags                        uint32
 	Tileset, LightTileset        byte
 	HasEnvironment               bool
@@ -49,7 +53,17 @@ func ParseEnvironment(data []byte) (*Environment, error) {
 	for i := 0; i < 4; i++ {
 		r.str()
 	}
-	r.take(8*4 + 4*4 + 2*4) // camera bounds, complements, playable dimensions
+	for n := range e.CameraBounds {
+		for axis := range e.CameraBounds[n] {
+			e.CameraBounds[n][axis] = r.f32()
+		}
+	}
+	for n := range e.CameraBoundsComplements {
+		e.CameraBoundsComplements[n] = int32(r.u32())
+	}
+	for n := range e.PlayableSize {
+		e.PlayableSize[n] = int32(r.u32())
+	}
 	e.flagsOffset = r.off
 	e.Flags = r.u32()
 	e.Tileset = r.u8()

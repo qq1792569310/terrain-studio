@@ -177,6 +177,9 @@ func (i *importer) brushRules() (editdoc.BrushRules, error) {
 	if values := misc["worldeditmisc"]; values != nil {
 		mergeINI(editor, ini{"worldeditmisc": values})
 	}
+	if values := misc["terraincellrarity"]; values != nil {
+		mergeINI(editor, ini{"terraincellrarity": values})
+	}
 	for _, field := range []struct {
 		key string
 		out *float32
@@ -196,6 +199,20 @@ func (i *importer) brushRules() (editdoc.BrushRules, error) {
 	}
 	if rules.MinHeight > rules.MaxHeight || rules.MaxSlope < 0 {
 		return rules, errors.New("高度上下界或坡度范围无效")
+	}
+	var total int64
+	for n := range rules.TextureWeights {
+		key := fmt.Sprintf("%02d", n)
+		raw, exists := editor["terraincellrarity"][key]
+		weight, parseErr := strconv.ParseInt(strings.TrimSpace(raw), 10, 32)
+		if !exists || parseErr != nil || weight < 0 {
+			return rules, fmt.Errorf("配置[TerrainCellRarity]%s缺失或不是非负整数", key)
+		}
+		rules.TextureWeights[n] = int32(weight)
+		total += weight
+	}
+	if total == 0 || total > math.MaxInt32 {
+		return rules, errors.New("普通纹理权重总量无效")
 	}
 	h := sha256.New()
 	for _, source := range i.sourceList() {
