@@ -1,5 +1,18 @@
 # V3开发约定
 
+## 当前R8 / 0.9.0计划待根提交（2026-10-24）
+
+**产品未开工／未验证。** 本次仅维护五份当前入口并新增[荒芜置清画笔正式计划](docs/R8-BLIGHT-BRUSH-PLAN.md)；0.9.0是目标版本，当前产品仍为0.8.0／380cd5b，R7计划、0.8报告及1172项封存不动。根提交正式计划后还须另行授权产品开发，不因文档落地自动开工。
+
+拟施工精确A20／B7／C25共52路径，相关CPU/race各89主／8包（26新、63直接旧），B唯一小GPU的8捕获＋2独立probe均为计划数；准确owner、API、选择器、独立289点／4096WPM及唯一SaveAs／新PID门见正式计划。固定新池仍为A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，均**GPT-6.1 Sol/max**；根仅协调／验收／串行Git，旧池退役、新池不派生。
+
+生产Shared Process、DCT原缺0／token转换、fullN、动态View完整halo与两处d0均待实施；INI producer／现场locale、真实GUI Shift组合和G3／完整V3仍未闭或未执行。现有产品的作者门与保存保护保持；具体分层、未来白名单和集中验证节奏以本计划及根后续授权为准。
+
+## 历史记录（截至R7；以下原文保留）
+
+以下保留R7及更早记录的原文与当时语态；其中旧“当前／待验／仅tmp候选”等不代表本轮R8状态，当前范围以文首及R8正式计划为准，不追改原验收事实。
+
+
 ## 当前R7 / 0.8.0限定验收已闭合（2026-10-24）
 
 - 根已判[现存荒芜显示与直接暖派生限定模块](docs/ACCEPTANCE-0.8.0.md)通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`，版本0.8.0；完整V3仍未完成。产品冻结，本次仅维护AGENTS、README、CONSTRUCTION-PLAN、INTERFACES、PROTOCOL-AND-EVIDENCE、R7-BLIGHT-PLAN并新增ACCEPTANCE-0.8.0七文档，根审定后串行Git，不重建或重跑UI。

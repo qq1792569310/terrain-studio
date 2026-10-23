@@ -1,5 +1,16 @@
 # V3接口约定与阶段历史
 
+## 当前R8 / 0.9.0接口计划待根提交（2026-10-24）
+
+**产品未开工／未验证。** [正式计划](R8-BLIGHT-BRUSH-PLAN.md)绑定A最终API r1／整数窄源审r0、B评审r1、C范围r0及根DCT追加裁决：唯一Process在worker前以GetTickCount一次注入全部Doc；DCT缺项0、给定token rawcode／strtol32；fullN与RulesID、SameResources深语义、调用期View／完整halo、两处d0和完整361点尾均为待实施接口。
+
+现有ShowBlight／EnvironmentRevision与冷Snapshot.Blight语义保持；热quad及BlightSampleHash从实际renderer完成核，不增Applied／epoch。CP3＋四尾到current7的准确字段、Source／Profile绑定及共享流生命周期见正式计划；没有公开Model／Blight ReplayCount字段。producer／locale与真实GUI Shift组合未闭／未执行，0.9仅目标版本；根提交并另授权后才施工。R7原签名、报告和封存保持历史身份。
+
+## 历史记录（截至R7；以下原文保留）
+
+以下保留R7及更早记录的原文与当时语态；其中旧“当前／待验／仅tmp候选”等不代表本轮R8状态，当前范围以文首及R8正式计划为准，不追改原验收事实。
+
+
 ## 当前R7 / 0.8.0接口与限定验收（2026-10-24）
 
 根已判R7限定模块通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`；实际边界见[0.8验收报告](ACCEPTANCE-0.8.0.md)。初版914728e接口及实施期有界摘要补充已实现；r1补冷prepareBlight及恢复夹具显式MaxPoints/MaxQuads，值来自同份R6 layout点数/cell数，0仍表示0上限。r2/r3只修预算主私有fixture的普通atlas及canonical键，不改API/生产校验。CPU/race各78主按75@d68、2@159、1@380最后来源闭合，唯一GPU沿d68；原失败及来源详[分源汇总](../tmp/acceptance-0.8.0/concentrated-results-final-r0.json)，不是最终SHA全套重跑。
