@@ -58,8 +58,12 @@
 
 ## 保护与剩余目标
 
-[最终保护](../tmp/acceptance-0.2.0/protected-inputs-final.json)SHA256 `4a50db0b27b6bf79283e7e004c194c80d19a39fd7f2c8e3ef38a8857979ead46`：6项V2保护文件长度/SHA不变，V2 HEAD f3633f939f77ee606bc84bf902fdd9e08d7b91b8不变、status仍仅`?? config.json`，config仅哈希且未读内容；原图SHA保持。最终gui-r5和reopen均正常退出；旧gui-r1 PID142776保留rev9，其额外作者修改来源不明，未再次Undo/Save/Close，不归因用户或产品，也不误称所有实例都已关闭。
+[最终保护](../tmp/acceptance-0.2.0/protected-inputs-final.json)SHA256 `4a50db0b27b6bf79283e7e004c194c80d19a39fd7f2c8e3ef38a8857979ead46`：6项V2保护文件长度/SHA不变，V2 HEAD f3633f939f77ee606bc84bf902fdd9e08d7b91b8不变、status仍仅`?? config.json`，config仅哈希且未读内容；原图SHA保持。最终gui-r5和reopen均正常退出；验收当时旧gui-r1 PID142776保留rev9，其额外作者修改来源不明，未再次Undo/Save/Close，不归因用户或产品，也不误称所有实例都已关闭。后续授权收尾见文末补记。
 
 纹理涂刷、荒芜、WPM贡献合并/含footprint对象、bshd与模型阴影重新生成、完整动态模型/附件/FX、实时环境/灯雾天气、水/岸浪、专用悬崖/坡道、区域/其他工具、全目录资源冷载和原生整帧对照仍是当前总路线，未取消。本次没有新增单位/物品编辑或整游戏UI/脚本模拟授权。0.1历史失败与中止记录保持[原报告](ACCEPTANCE-0.1.0.md)，不回填本批成功。
 
 本文件随独立中文维护检查点保存；产品来源仍33e03439，不为文档重建EXE。根在文档提交后生成最终bin验收manifest，分别绑定产品源码、实际证据与维护提交，不预填未来SHA。
+
+### 2026-10-23补记：旧窗口授权收尾
+
+用户迟到确认“没有，可以继续验收”后，根重核旧PID142776/105b7f9身份，将原doc rev9依次Undo至10/11，Dirty=false、CanUndo=false、CanRedo=true；[PNG](../bin/0.2.0/acceptance/r1-r1/user-confirmed-cleanup.png)与原始基准精确相同。未SaveAs，原图SHA保持；正常AltF4退出，UTC2026-10-23T00:03:53.3257960Z（上海08:03:53），exit0/crash0。见[收尾回执](../tmp/acceptance-0.2.0/gui-r1/user-confirmed-cleanup-summary.json)，SHA256 `a1bc476046d30f7328947acb4e2df0b62779a081caad93eac7b1e51e62c5e38f`。额外两次鼠标输入的具体来源仍未定；此补记只记录旧窗口授权收尾，不扩充最终33e03439验收范围，既有sealed acceptance-manifest-r0保持。
