@@ -1,6 +1,6 @@
 # R3经典动态主网格完整施工规格（0.4.0计划）
 
-2026-10-23。根已审定本批范围、接口和编辑器政策；计划已由根保存为08e38e0，并明确授权A/B/C同时完成产品源码与直接合同；当前0.4.0源码实施中、所有运行门待集中验证。本稿没有执行测试、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git操作。
+2026-10-23。计划08e38e0后的完整产品源码与直接合同已交付；37e806f首轮集中CPU/race及实际GPU已有失败，当前整批修复待复验，尚未完成0.4.0验收。已执行与未执行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)，不把本规格或源码READY当运行通过。文档维护与C修复过程中未自行运行测试、类型检查、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git。
 
 ## 1. 当前基线和本批完整模块
 
@@ -158,7 +158,7 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 
 ## 8. 计划文件白名单与跨owner边界
 
-此处是08e38e0保存后根已授权的整批白名单；产品源码与合同正在实施，运行门尚未执行。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B初定40路径及根登记的直接fixture增量见第11节，不能泛改地表shader或FW。
+此处保留08e38e0保存后根授权的整批白名单；实际完整交付以A/B/C最终READY清单为准，首轮运行结果及修复另见协议证据。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B初定40路径及根登记的直接fixture增量见第11节，不能泛改地表shader或FW。
 
 | owner | 拟实际范围 |
 | --- | --- |
@@ -170,7 +170,7 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 
 本次正式文档已同步AGENTS新owner与计划入口，并将D-01/D-02/RESEARCH-BASELINE当前状态校正为已封存0.3、旧表标历史。产品完成和实际验收后再维护README的0.4能力及新验收报告；目前不得把这些计划接口写成已发布功能。
 
-## 9. 完整实施后的相关验收映射（均未执行）
+## 9. 相关验收映射（首轮结果与未执行门见协议证据）
 
 | 门 | 应证明内容 |
 | --- | --- |
@@ -284,7 +284,7 @@ A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用�
 [destruct-meta]: ../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/03-Units_DestructableMetaData.slk:701
 [schema-query]: ../tmp/r2-20261023/a-edit/constants-schema-query-r0.txt:124
 
-## 12. C本批源码接线记录（尚未验证）
+## 12. C本批源码接线记录（首轮集中验收未通过）
 
 冷导入已按`CompileClassic`保全部可达定义/贴图，隐藏源层不删；逻辑模型先按DOO首次遇见登记，纹理按源TEXS序，GPU内容目录可独立排序。同Doc恢复重新读取后先恢复原逻辑模型序，再由B核catalog hash；不允许目录漂移。材质RenderMode/sphere等不支持主网格记录为明确不可预览/不可编辑，已资格固定影子仍保ShadowOnly。附带FX可保完整受支持主网格预览，编辑门保持拒绝；选择预览本身不授权对象写。冷死亡对象不引游戏状态机，本批保持其作者记录与原阶段可见边界。
 
@@ -292,4 +292,4 @@ A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用�
 
 冷模型时钟/模型与影子恢复基线在load worker完成后整体交owner；初始空场景或已阻断采样沿宿主16ms有界等待，避免FW无包早退忙转。C owner先用单调now推进唯一clock，再按序消费作者/typed播放事件，发布View后同步Prepare；resolver仅借当前不可变锚点视图，无I/O且不跨flight保留。新对象从默认Start，活变换保锚点；GUI动作、暂停、六档倍率和动作内毫秒定位已接同队列，GUI定位显式暂停。模型运行态不调用作者Apply。`StateAcceptedUTC`记录控制接纳，`ApplyAcceptedUTC`只在完整Prepare后记录，最终仍等新sample completion+present。旧失败Job不回填，原非致命帧错只有当前完整模型身份成功后才降历史。
 
-同Doc恢复在Close旧owner前导出同一作者代的模型/影子checkpoint，复用原完整tail；C时钟克隆按该tail重放，失败不消耗原锚点、checkpoint或tail。首次GPU Open失败亦保真实冷模型基线；成功换代后分配更高SampleSerial，不重新绑定A暖pathing。暂停/最小化/resize不补隐藏dt。上述是源码实施记录，所有CPU/race、实际GPU、窗口、暖编辑、存盘和新PID门仍待根集中执行；最终精确路径与选择器以C READY回执为准。
+同Doc恢复在Close旧owner前导出同一作者代的模型/影子checkpoint，复用原完整tail；C时钟克隆按该tail重放，失败不消耗原锚点、checkpoint或tail。首次GPU Open失败亦保真实冷模型基线；成功换代后分配更高SampleSerial，不重新绑定A暖pathing。暂停/最小化/resize不补隐藏dt。上述是源码接线记录。首轮CPU/race的三个app失败共用旧恢复夹具：地表与模型误用仅Key的纹理声明，没有经典模型实际Gx采样身份；C修复夹具并补缺失/错模式/错flags仍拒绝的反例，生产导入与B严格身份校验不变，复验待根执行。窗口、暖编辑、存盘与新PID门仍未执行；精确交付与集中来源见协议证据。

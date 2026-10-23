@@ -1,12 +1,28 @@
 # V3协议与证据状态
 
-## R3 / 0.4.0证据状态：08e38e0源码实施中，未验证
+## R3 / 0.4.0证据状态：完整源码已交付，首轮失败修复待复验
 
-已验基线为下方0.3.0封存记录。R3的[A接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)、[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)、[B材质事实](../tmp/r3-20261023/b-research/facts-r1.md)、[原色/normal上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)属于静态研究与设计，未运行原PE或本批产品。根采纳的时钟/default/最小化、逻辑token/排序后端映射与GPU容差必须按[R3规格](R3-CLASSIC-MODEL-PLAN.md)分清证据层，不冒原生像素oracle。
+已验基线为下方0.3.0封存记录。R3的[A接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)、[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)、[B材质事实](../tmp/r3-20261023/b-research/facts-r1.md)、[原色/normal上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)属于静态研究与设计，未运行原PE；本批产品运行门另按下表登记。根采纳的时钟/default/最小化、逻辑token/排序后端映射与GPU容差必须按[R3规格](R3-CLASSIC-MODEL-PLAN.md)分清证据层，不冒原生像素oracle。
 
 本批接线的新协议仅为离散SimulationRevision＋每次准备SampleSerial及实际TimelineMS/global毫秒；作者/相机/环境身份继续独立。播放请求使用同worker/CAS，captured sample一次绑定后冻结到真正completion＋present。Job UTC事件只定位，暖编辑端到端耗时由根外部单调观察并说明HTTP/轮询；PNG另列，不混CPU/GPU或宣称FPS。
 
-集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。当前所有R3运行门均未执行。C已落`StateAcceptedUTC`及完整Prepare后的`ApplyAcceptedUTC`端点，动态播放页是desired时基元数据，静态序列页只绑完整冷来源；实际pose与sample时间仍以新双门Receipt为准。V2 TEXS最终标志/稀疏定义色补充来源及实际C接线见[R3第12节](R3-CLASSIC-MODEL-PLAN.md#12-c本批源码接线记录尚未验证)。
+集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。首轮集中CPU/race与实际GPU已执行但未通过；真实窗口、暖编辑、SaveAs与新PID尚未执行。C已落`StateAcceptedUTC`及完整Prepare后的`ApplyAcceptedUTC`端点，动态播放页是desired时基元数据，静态序列页只绑完整冷来源；实际pose与sample时间仍以新双门Receipt为准。V2 TEXS最终标志/稀疏定义色补充来源及实际C接线见[R3第12节](R3-CLASSIC-MODEL-PLAN.md#12-c本批源码接线记录首轮集中验收未通过)。
+
+
+### 完整交付、首轮集中结果与本次修复
+
+完整开发检查点为2aa9359、1d67957、94d2fc7、ea2a1b6；两模型shader修复后集中来源为`37e806f50c88b73bb501af3c1f55bec7bf75aaf7`，FW为7f68f14、libs为14ec049，来源前后保持。A[最终源码清单](../tmp/r3-20261023/a-research/source-ready-r1.json)、B[完整源码/SPV清单](../tmp/r3-20261023/b-research/source-ready-r0.json)、C[完整源码清单](../tmp/r3-20261023/c-integration/source-ready-r0.json)表示交付身份，不表示运行通过。
+
+| 门与来源 | 实际结果 | 证据与限制 |
+| --- | --- | --- |
+| 模型shader r0 / r1 | r0两入口编译失败；37e806f修复全局const初始化后，r1两次编译、两次SPIR-V校验均exit0 | [r0](../tmp/verification/r3-shader-r0/result.json)、[r1](../tmp/verification/r3-shader-r1/result.json)；只证明shader生成/静态校验 |
+| 37e806f CPU / race r0 | 各110主：106通过、4失败、0跳过；子项79通过、1失败；race未报告数据竞争，来源保持 | [CPU](../tmp/verification/r3-cpu-r0/summary.json)、[race](../tmp/verification/r3-race-r0/summary.json)；不将CPU与race相加，不把部分通过冒完整通过 |
+| 37e806f 实际Vulkan r0 | 1主失败、0跳过；真实提交/读回后在“迟到旧模型帧倒退新成功票据”断言失败 | [GPU回执](../tmp/verification/r3-gpu-r0/summary.json)、[原日志](../tmp/verification/r3-gpu-r0/go-test.stdout.log)；不能称实际GPU已通过 |
+| 真实窗口 / 动态暖编辑 / SaveAs / 新PID | 尚未执行 | 已封存0.3.0各门保持原范围，不移记为0.4.0成功 |
+
+CPU/race四个失败主合同分别是A的`TestR3ClassicSamplePivotDontInheritAndCameraAnchor`（dont-inherit子项），以及C的`TestR3ControllerModelRecoveryPreservesClockAndWholeTail`、`TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall`、`TestR2ControllerFirstGPUFailureRetainsRealBaseWithoutChangingOldDocument`。原日志保留，各owner完成同批修复后由根集中复验。
+
+C三个失败来自同一个手写恢复夹具：仅Key的纹理同时用作地表和flags=2的经典模型，却未声明实际模型采样身份。修复将两种资产分开、补真实mip/采样正文，并经完整冷基线入口核缺失纹理、未声明模型采样、错误Gx flags/地表模式仍返回冲突。生产`classicTexture`已按模型绑定同flags发布`SamplingExistingModel`、`ModelSampler=true`与完整mip，未改生产代码或放松B校验；[生产导入直接合同](../internal/sceneimport/classic_resources_test.go)补核实际Sampling/flags/wrap一致性。此修复源码已齐，运行复验尚未执行。
 
 
 ## R2 / 0.3.0证据状态（2026-10-23）
