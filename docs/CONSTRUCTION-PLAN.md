@@ -1,10 +1,20 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## R5 / 0.6.0正式计划收口（2026-10-23，产品尚未授权）
+
+详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。本次六文档完成后由根审查并保存计划，再分别授权三owner整批源码；尚无本批产品或运行结果，Version保持0.5.0。A11＋B27＋C24＝62个产品/合同/构建路径：唯一水数值/ground核与PNG实际水hash，完整资源/相位/共同24B/联合帧，及真实控件scope；不改作者editdoc/Save、FW或旧shader。
+
+完整数值缺坏显式诊断，Sha→LSha不泛化，所有声明槽完整；正常0x0E和已定位V2 NULL常量flags1逐槽入身份。静态layer/ramp完整计算，运行形变显式Inactive/UnsupportedActive，不按脚本猜。原两级active只新增水队列，保持现地表/shade可见路线；18位wrapper与直接ground索引分域，大图反向影响不只普通halo。
+
+单owner同now、水累计毫秒anchor保亚ms余量、A唯一Advance；Pause冻场景，Speed仅模型，seek不重置水。同Doc保phase/catalog与原cp/tail，整model＋water成功后一次发布，不假呈现。普通水显示与水域作者资格分开，现合法height仍对完整实际水派生原子失效；岸线/崖坡等未知作者消费者继续准确拒绝，不把水面泛称未实现。
+
+全部手写源码＋合同READY后，根统一生成/校验两水shader到新bin/0.6.0运行目录，B核准SPV最终READY，再集中相关CPU/race、唯一GPU、构建和代表窗口；修复集中收集后完整实施再复验。不重R4性能或无改动的全WPM/SaveAs/新PID矩阵。原图/V2/研究与旧封存由[30项事前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json)保护，事前基线不冒最终保持。
+
 ## R4 / 0.5.0限定模块已验收（2026-10-23）
 
 计划`b5a0de271ce00d5456fbf840b6fbdc0c4dcf2af2`后的A六路径、B八render＋三构建入口、C仅Version常量已完整交付，开发检查点短引用为2b73b0d/5170ffa/cac9643；源审GPU夹具独占点正文修复至`a58752e934e4ba3b3fb484dbf6932033938f4977`。首CPU/race各35主通过、2主失败、86子通过/2子失败；实际GPU首门因非法B4 bit7夹具输入失败，原件保留。后续6d9153e/e6b6ce7仅修合同，最终候选`e6b6ce753082cab4c2053fde657d66a3636fcb39`的3主8子CPU/race及唯一实际GPU门通过，生产与组件基准正文未改。详[0.5验收记录](ACCEPTANCE-0.5.0.md)，不能冒同SHA37主完整重跑。
 
-两组件28叶/84行在首轮来源完整执行。完整Prepare/Capture暖样本约减少68–69%，但Cold64增加51.18%、Continuous64增加39.95%、StepBoundary64增加44.21%；所有形状与范围同报，不据此声称Western延迟或FPS。0.5产品已在Western真实窗口完成本批代表门：GUI BTtw新增、暂停/实际播放、API暖变换/UndoRedo新帧、移除/重挂、相机往返与同Doc空cache恢复；PNG往返、净0退出及25项保护均有原件。**根判R4限定模块通过；完整V3与GUI seek未验项仍保留。**提交及封存身份由[0.5报告](ACCEPTANCE-0.5.0.md)所指最终清单绑定，不预填未知值。
+两组件28叶/84行在首轮来源完整执行。完整Prepare/Capture暖样本约减少68–69%，但Cold64增加51.18%、Continuous64增加39.95%、StepBoundary64增加44.21%；所有形状与范围同报，不据此声称Western延迟或FPS。0.5产品已在Western真实窗口完成本批代表门：GUI BTtw新增、暂停/实际播放、API暖变换/UndoRedo新帧、移除/重挂、相机往返与同Doc空cache恢复；PNG往返、净0退出及25项保护均有原件。**根判R4限定模块通过；完整V3与GUI seek未验项仍保留。**验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`及[145项清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json)已封存，SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`。
 
 本批链与边界沿[R4详细计划](R4-MODEL-SNAPSHOT-PLAN.md)：有效输入proof→成功自有不可变正文→每次当前时间/新header/原序队列/CRT/v2摘要→真实冻结页与双门。64MiB/65536只限当前cache逻辑预算；不提前cull、不跳不可见clock、不改bounds/shader/order/flight，不加用户开关或空代。R3独立数值/alpha解析门沿封存来源，本轮GPU只证明缓存对固定旧V3的同设备等价、旧packet及恢复。无作者/保存生产改动，不重复整WPM/SaveAs/新PID；水/崖/FX/完整环境等继续总路线。
 

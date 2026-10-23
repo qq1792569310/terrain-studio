@@ -1,8 +1,18 @@
 # V3协议与证据状态
 
+## R5 / 0.6.0事前范围（尚无运行结果）
+
+本轮只维护[R5正式计划](R5-WATER-PLAN.md)和入口，产品Version仍0.5.0；待根保存计划、明确授权、全批源码及合同READY后才集中运行。A11/B27/C24路径与原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以候选READY冒实现或验收。
+
+[30项施工前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json) SHA256 `7defcdd56fa3a0d928a07e15e8b50e2925a21e0f479b070d362b374c4e7c9172`只证明事前登记。后续原文/静态参考、CPU/race、shader、实际GPU、真实窗口各自记录；坏资源和原无防御数值不变默认成功。NULL槽的V2 8×8/flags1与TGA格式/mip补充明确标来源，不能冒原机新实测。
+
+计划采集相位实际UpdateSerial/state与同sample的WaterSampleHash，PNG头/metadata只取实际capture receipt；暂停/状态/重试不推进相位，正常播放不令capture永追latest。GUI/API及source域分别记录，GUI seek旧未验不借API消除。实际height保持合法作者域并核局部waterdirty/Undo；未改作者/Save核则不重跑整WPM/SaveAs/新PID，不跑R4组件/FPS矩阵。
+
+shader流程是全批手写源码＋合同READY→根统一编译/spirv-val至新bin/0.6.0/shaders运行目录→B核准导入两SPV/最终READY→根集中CPU/race/GPU/构建/窗口。任何失败原件保留，完整修复后集中复验；不能预填通过或0.6封存身份。
+
 ## R4 / 0.5.0限定模块验收证据（2026-10-23）
 
-[R4完整计划](R4-MODEL-SNAPSHOT-PLAN.md)及18路径源码/合同已交付。最终候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已完成窄复验、唯一实际GPU和生产构建；**根已完成代表Western窗口与保护验收，并判R4限定模块通过；完整V3及GUI动作内定位未验项保持。**完整事实、全SHA、基准正负成本、窗口与原件链接见[0.5.0验收报告](ACCEPTANCE-0.5.0.md)。提交及封存身份按报告指向的最终清单绑定，不预填未知SHA。
+[R4完整计划](R4-MODEL-SNAPSHOT-PLAN.md)及18路径源码/合同已交付。最终候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已完成窄复验、唯一实际GPU和生产构建；**根已完成代表Western窗口与保护验收，并判R4限定模块通过；完整V3及GUI动作内定位未验项保持。**完整事实、全SHA、基准正负成本、窗口与原件链接见[0.5.0验收报告](ACCEPTANCE-0.5.0.md)。验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`后[145项清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json)已封存，SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`。
 
 - 首轮来源`a58752e934e4ba3b3fb484dbf6932033938f4977`：CPU/race各35主通过、2主失败，86子通过/2子失败、0跳过；race warning为0。实际GPU已运行到B4 bit7非法输入被生产门拒绝，整门失败，不能据回执actualGPUExecuted=false写成未执行。
 - 6d9153e/e6b6ce7仅修测试夹具，不改生产或benchmark正文。最终来源CPU/race只复验3主8子且全通过/0跳过，未改域按首轮来源沿用，不加总为同SHA完整37主重跑。
@@ -13,7 +23,7 @@
 
 [窗口总表](../tmp/acceptance-0.5.0/window-summary-r0.json)SHA256 `72c8c248c6f8e3b771fccded97680e22333f609546e57c7ac6e2090079d259b7`绑定PID152624/同原图与局部相机：playing8样本calls4049–4068、reuse12252–12271；暂停稳态0/16320且CPU复制0。GUI Add有真实receipt但未捕首sample统计；Hit1450及暖变换/UndoRedo匹配sample均1次采样＋16320复用、CPU复制96B，完整PNG往返相同。同Doc恢复新Scene2首sample18074完整采样16321次，下一sample全命中，保paused×2/Birth36667/Timeline139426/作者rev7和完整PNG；外部约14.270s是冷资源恢复，不冒暖成本。最终撤本窗口两项作者编辑，rev9/Dirty=false/无Undo/17258行/PathingTouched=false，正常exit0/crash0。
 
-[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水下一步仍只读候选。
+[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水已形成上方R5正式文档计划，尚未授权产品施工。
 
 ## R3 / 0.4.0已封存限定检查点：GUI动作内定位未验成
 

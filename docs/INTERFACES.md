@@ -1,5 +1,13 @@
 # V3接口约定与阶段历史
 
+## R5 / 0.6.0计划接口（尚未授权产品）
+
+唯一完整声明与字段来源见[R5规格第4节](R5-WATER-PLAN.md#4-唯一a纯核与bc公共dto)。A新water包独占`CompilePhase/InitialState/Advance`、`SecondsFromMilliseconds`、`CompileDepth/Color/LUT`与`CompileGround/GroundHeight/WaterCorner`；全部不可变定义、按值state、同步只读GroundView，不复制数学到B/C。Ground的18位wrapper坐标与直接Depth坐标分域；当前无形变producer必须显式Inactive，Unknown/Active拒绝。
+
+B计划`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。
+
+现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64位小写hex，无水64零，禁止读latest拼接。C State只增有界水accepted/prepared观察；实际present以原Receipt为准。Pause计划扩为场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策；当前产品仍0.5.0，以下R4接口是已验历史。
+
 ## R4 / 0.5.0已实现与限定验收增量
 
 完整声明、消费键、所有权及负例在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；计划b5a0de2后的下列API/统计已实现，候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已有分源CPU/race、完整实际GPU、组件及Western代表编辑新帧/恢复结果，根已判限定模块通过，详[0.5验收报告](ACCEPTANCE-0.5.0.md)。不把组件暖收益或窄复验扩大为完整V3、原生像素或FPS结论；GUI seek未验仍保留。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
