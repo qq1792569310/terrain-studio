@@ -10,10 +10,10 @@ import (
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/engine/systems/logging"
-	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/nativehost"
 	v3 "terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 func gpuScene() v3.InitialScene {
@@ -35,18 +35,19 @@ func gpuScene() v3.InitialScene {
 	for i := 0; i < len(green); i += 4 {
 		copy(green[i:], []byte{20, 180, 30, 255})
 	}
-	s.Textures = []v3.TextureAsset{{Key: ground, Sampling: v3.SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 256, Height: 256, Pixels: green}}}, {Key: red, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
+	s.Textures = []v3.TextureAsset{{Key: ground, Sampling: v3.SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 256, Height: 256, Pixels: green}}}, {Key: red, ModelSampler: true, NativeSamplerFlags: 2, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
 	s.Ground = []v3.GroundTexture{{TileID: 0x4c647274, Texture: ground, Columns: 4}}
-	verts := []rendering.Vertex{{Position: matrix.Vec3{-96, 128, -96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{96, 128, -96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{0, 128, 96}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}}
-	// 独立三角形控例：正面、反面、反面双面三种源定义，不由生产几何helper生成期望。
-	s.Models = []v3.ModelAsset{{Key: v3.AssetKey{3}, Vertices: verts, Indices: []uint32{0, 2, 1}, Parts: []v3.ModelPart{{IndexCount: 3, Texture: red, Alpha: 1, Unlit: true}}}, {Key: v3.AssetKey{4}, Vertices: verts, Indices: []uint32{0, 1, 2}, Parts: []v3.ModelPart{{IndexCount: 3, Texture: red, Alpha: 1, Unlit: true}}}, {Key: v3.AssetKey{5}, Vertices: verts, Indices: []uint32{0, 1, 2}, Parts: []v3.ModelPart{{IndexCount: 3, Texture: red, Alpha: 1, Unlit: true, TwoSided: true}}}}
-	s.Objects = []v3.Object{{ID: v3.ObjectID{Slot: 1, Generation: 1}, Asset: v3.AssetKey{3}, World: gpuIdentity(), Tint: [4]float32{1, 1, 1, 1}}}
+	s.ModelState = v3.ModelState{DocID: s.DocID, SimulationRevision: 1}
+	for i := byte(3); i <= 5; i++ {
+		s.Models = append(s.Models, gpuClassicAsset(v3.AssetKey{i}, red, i == 4, i == 5, false, 0, 1))
+	}
+	s.Objects = []v3.Object{{ID: v3.ObjectID{Slot: 1, Generation: 1}, Asset: v3.AssetKey{3}, ModelSourceKey: v3.LogicalSourceKey{3}, World: gpuIdentity(), Appearance: gpuAppearance()}}
 	return s
 }
 func gpuIdentity() [16]float32 { return [16]float32{0: 1, 5: 1, 10: 1, 15: 1} }
 func gpuView(w, h uint32) v3.ViewState {
 	// 真实提交的控例相机也翻right基，不只改CPU的预期FrontFace。
-	return v3.ViewState{Revision: 1, Width: w, Height: h, Clear: [4]float32{.1, .1, .1, 1}, View: [16]float32{0: -1, 6: 1, 9: -1, 14: -1000, 15: 1}, Projection: [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}}
+	return v3.ViewState{NativeCamera: mdx.ClassicCamera{Present: true, Eye: [3]float32{0, 0, 1000}, Direction: [3]float32{0, 0, -1}}, Revision: 1, Width: w, Height: h, Clear: [4]float32{.1, .1, .1, 1}, View: [16]float32{0: -1, 6: 1, 9: -1, 14: -1000, 15: 1}, Projection: [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}}
 }
 
 type gpuHarness struct {
@@ -54,6 +55,8 @@ type gpuHarness struct {
 	renderer *v3.Renderer
 	device   *rendering.GPUDevice
 	view     v3.ViewState
+	sample   uint64
+	frameMS  int32
 	initial  v3.InitialScene
 }
 
@@ -109,10 +112,11 @@ func startGPUScene(t *testing.T, scene v3.InitialScene) *gpuHarness {
 func (h *gpuHarness) capture(t *testing.T, id string) v3.CaptureResult {
 	t.Helper()
 	s := h.renderer.Status()
-	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
+	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 64; i++ {
+		h.prepare(t)
 		h.host.Render()
 		if err := h.host.SceneFrameError(); err != nil {
 			t.Fatal(err)
@@ -150,6 +154,12 @@ func redPixels(p []byte) int {
 func (h *gpuHarness) upsert(t *testing.T, o v3.Object) {
 	t.Helper()
 	s := h.renderer.Status()
+	for _, m := range h.initial.Models {
+		if m.Key == o.Asset {
+			o.ModelSourceKey = m.SourceKey
+			break
+		}
+	}
 	if err := h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Upsert: []v3.Object{o}}); err != nil {
 		t.Fatal(err)
 	}
@@ -179,8 +189,8 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 	o.World[0] = -1
 	h.upsert(t, o)
 	mirror := h.capture(t, "镜像")
-	if redPixels(mirror.RGBA) < 8 {
-		t.Fatal("负det World误剔单面模型")
+	if redPixels(mirror.RGBA) != 0 {
+		t.Fatal("负scale没有保原固定cull")
 	}
 	if s := h.renderer.Status().Stats; s.GeometryCreated != stats.GeometryCreated || s.TextureAssets != stats.TextureAssets || s.ModelAssets != stats.ModelAssets {
 		t.Fatal("对象目录更新重登共享资产", stats, s)
@@ -190,6 +200,12 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 	// 固定白环境下以真实遮挡证明高度消费，不能再靠旧自有Lambert的颜色差。
 	binary.LittleEndian.PutUint16(after[:2], 9216)
 	s := h.renderer.Status()
+	for _, m := range h.initial.Models {
+		if m.Key == o.Asset {
+			o.ModelSourceKey = m.SourceKey
+			break
+		}
+	}
 	if err := h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Terrain: []v3.TerrainPointChange{{Index: 40, Before: before, After: after}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -198,6 +214,7 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 		t.Fatal("高度变化未进入实际图像或错误扩大dirty")
 	}
 	o2 := o
+	o2.World[0] = 1
 	o2.ID = v3.ObjectID{Slot: 2, Generation: 1}
 	o2.World[12] = 256
 	h.upsert(t, o2)
@@ -228,10 +245,11 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResult) {
 	t.Helper()
 	s := h.renderer.Status()
-	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: "延迟旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
+	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: "延迟旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}); err != nil {
 		t.Fatal(err)
 	}
 	frame := engine.RenderFrame{Width: int32(h.view.Width), Height: int32(h.view.Height)}
+	h.prepare(t)
 	packets, err := h.renderer.CaptureSceneFrame(frame)
 	if err != nil || len(packets) != 1 {
 		t.Fatal(err)
@@ -258,6 +276,7 @@ func assertDelayedOldPacket(t *testing.T, h *gpuHarness, previous v3.CaptureResu
 		t.Fatal(err)
 	}
 	// 此次新capture执行旧块/target退休；只取消新包，不重复任何作者操作。
+	h.prepare(t)
 	fresh, err := h.renderer.CaptureSceneFrame(frame)
 	if err != nil {
 		t.Fatal(err)

@@ -1,9 +1,11 @@
-// Package render 实现普通地表、固定姿态模型及局部编辑的常驻 GPU 渲染。
+// Package render 实现地表、经典动态主网格及局部编辑的常驻GPU渲染。
 package render
 
 import (
 	"errors"
 	"time"
+
+	"terrainstudiokaijuv3/internal/war3/mdx"
 
 	"kaijuengine.com/rendering"
 )
@@ -67,6 +69,9 @@ type TextureAsset struct {
 	Levels           []rendering.TextureMipRGBA
 	RepeatU, RepeatV bool
 	Sampling         TextureSampling
+	// 经典模型显式消费最终Gx标志；地表和shade仍走各自原profile。
+	ModelSampler       bool
+	NativeSamplerFlags uint32
 }
 
 // ShadeSource描述SavedSHD基础接收子链；固定bshd通过独立不可变mask和对象目录贡献。
@@ -140,13 +145,44 @@ const (
 	BlendAdditive
 )
 
-type ModelPart struct {
-	FirstIndex, IndexCount uint32
-	VertexOffset           int32
-	Texture                AssetKey
-	Blend                  BlendMode
-	Alpha, AlphaCutoff     float32
-	TwoSided, Unlit        bool
+// 逻辑来源不等于GPU内容身份；相同像素可复用Ref，但不能合并不同来源的排序token。
+type LogicalSourceKey [32]byte
+
+type ModelTextureBinding struct {
+	TextureID          uint32
+	Texture            AssetKey
+	NativeSamplerFlags uint32
+	SourceKey          LogicalSourceKey
+}
+
+type ModelAppearance struct {
+	DefinitionRGB  [3]byte
+	Opacity        uint8
+	EffectiveScale [3]float32
+}
+
+type ModelState struct {
+	DocID              string
+	SimulationRevision uint64
+}
+
+// 仅在同步PrepareModelFrame内借用；不得I/O、重入或修改时基/锚点。
+type ModelTimeSource interface {
+	ResolveClassicTime(ObjectID, AssetKey) (mdx.ClassicTime, error)
+}
+
+type ModelFrameInput struct {
+	DocID                            string
+	SimulationRevision, SampleSerial uint64
+	TimelineMS                       int64
+	GlobalElapsedMS                  uint32
+	Times                            ModelTimeSource
+}
+
+type ModelRecoveryInfo struct {
+	DocID                                          string
+	Revision, SimulationRevision, LastSampleSerial uint64
+	CatalogHash, Integrity                         AssetKey
 }
 
 type UnsupportedFeature struct {
@@ -154,25 +190,25 @@ type UnsupportedFeature struct {
 	Feature, Detail string
 }
 
-// 模型顶点已经由资源层烘焙固定 Stand 姿态并选择各 part 的 UV 集。
-// 坐标统一为 Kaiju (War3 X, War3 Z, War3 Y)，Y向上；反射换轴后的索引由资源层翻绕序。
+// Definition成功后只读；渲染器只在冷登记时导出bind几何，帧中不重编模型。
 type ModelAsset struct {
 	Key         AssetKey
-	Vertices    []rendering.Vertex
-	Indices     []uint32
-	Parts       []ModelPart
+	SourceKey   LogicalSourceKey
+	Definition  *mdx.ClassicDefinition
+	Textures    []ModelTextureBinding
 	Unsupported []UnsupportedFeature
 }
 
 type Object struct {
-	ID    ObjectID
-	Asset AssetKey
+	ID             ObjectID
+	Asset          AssetKey
+	ModelSourceKey LogicalSourceKey
 	// 主mesh不支持时仍可保留原固定影子贡献，不借alpha零伪装为可绘对象。
 	ShadowOnly bool
 	ShadowMask AssetKey
 	// World 为上述 Y向上坐标中的 P*WorldWar3*P，不能再在渲染器二次换轴。
-	World [16]float32
-	Tint  [4]float32
+	World      [16]float32
+	Appearance ModelAppearance
 }
 
 // Open成功后接管常规场景正文；checkpoint/tail是只读借用，成功或失败均不消耗它们。
@@ -187,6 +223,8 @@ type InitialScene struct {
 	// 同文档恢复必须继承历史计数并重放未接纳tail；显式新图Open才不带checkpoint。
 	FixedShadowState     *FixedShadowState
 	PendingShadowChanges []ChangeSet
+	ModelState           ModelState
+	ModelRecovery        *ModelRecoveryState
 	Environment          EnvironmentState
 	Textures             []TextureAsset
 	Models               []ModelAsset
@@ -261,18 +299,20 @@ type ChangeSet struct {
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。
 // 相机与射线同为 Y向上；Projection已由宿主做Vulkan Y翻转和Z[0,1]，渲染器不二次修正。
 // View还须与宿主约定一致：标准RH look-at后翻right基补偿XZY反射，故基础正面为CW。
-// 任意未经此补偿的RH View不属于本接口约定；World负det另由渲染器反转正面。
+// 任意未经此补偿的RH View不属于本接口约定；作者负scale不另翻原cull状态。
 type ViewState struct {
 	Revision         uint64
 	Width, Height    uint32
 	View, Projection [16]float32
 	Clear            [4]float32
+	NativeCamera     mdx.ClassicCamera
 }
 
 type FrameIdentity struct {
 	DocID                                                   string
 	Scene, Token, Revision, View, ViewEpoch, CameraRevision uint64
 	EnvironmentRevision                                     uint64
+	SimulationRevision, SampleSerial                        uint64
 }
 
 // Receipt 只在同包真实 fence 完成且宿主报告成功呈现后发布。
@@ -282,6 +322,9 @@ type Receipt struct {
 	FlightSlot, FlightCount    uint32
 	Width, Height              uint32
 	CompletedUTC, PresentedUTC time.Time
+	TimelineMS                 int64
+	GlobalElapsedMS            uint32
+	ModelSampleHash            AssetKey
 }
 
 type FrameError struct {
@@ -309,19 +352,29 @@ type ShadowUpdateStats struct {
 	TextureRetired                                  uint64
 }
 
+// 本帧逻辑消费统计，不是GPU物理内存或帧率。
+type ModelFrameStats struct {
+	SampledInstances, VisibleGeosets, PaletteBytes      uint64
+	Queue20Collected, Queue20Accepted, Queue20Truncated uint64
+	Queue24Collected, Queue24Accepted, Queue24Truncated uint64
+	NormalFallbackMatrices                              uint64
+}
+
 type Status struct {
-	DocID                                    string
-	Scene, AppliedRevision, LastToken        uint64
-	View                                     ViewState
-	EnvironmentRevision                      uint64
-	LastPresented                            *Receipt
-	LastError                                *FrameError
-	Unsupported                              []UnsupportedFeature
-	Stats                                    ResourceStats
-	ShadowUpdate                             ShadowUpdateStats
-	ShadowRestoreRevision, ShadowReplayCount uint64
-	Closed                                   bool
-	Suspended                                bool
+	DocID                                                                 string
+	Scene, AppliedRevision, LastToken                                     uint64
+	View                                                                  ViewState
+	EnvironmentRevision                                                   uint64
+	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
+	Models                                                                ModelFrameStats
+	LastPresented                                                         *Receipt
+	LastError                                                             *FrameError
+	Unsupported                                                           []UnsupportedFeature
+	Stats                                                                 ResourceStats
+	ShadowUpdate                                                          ShadowUpdateStats
+	ShadowRestoreRevision, ShadowReplayCount                              uint64
+	Closed                                                                bool
+	Suspended                                                             bool
 	// 与显式暂停分开：逻辑设备仍有效，但尚不能捕获具有真实drawable/交换链的帧。
 	PresentationPending bool
 }
@@ -331,6 +384,7 @@ type CaptureRequest struct {
 	ID                       string
 	Revision, CameraRevision uint64
 	EnvironmentRevision      uint64
+	SimulationRevision       uint64
 }
 type CaptureState string
 

@@ -18,6 +18,7 @@ type resourceOwner interface {
 	CreateGeometry(string, []rendering.Vertex, []uint32) (rendering.SceneResourceRef, error)
 	CreateTexture(string, []rendering.TextureMipRGBA, rendering.TextureSamplerOptions) (rendering.SceneResourceRef, error)
 	CreateBuffer(rendering.SceneBufferDesc) (rendering.SceneResourceRef, error)
+	CreateBufferInitialized(rendering.SceneBufferDesc, []byte) (rendering.SceneResourceRef, error)
 	CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc) (rendering.SceneResourceRef, error)
 	CreateBindings(rendering.SceneBindingsDesc) (rendering.SceneResourceRef, error)
 	CreateTarget(rendering.SceneTargetDesc) (rendering.SceneResourceRef, error)
@@ -45,6 +46,7 @@ type viewGPU struct {
 	bindings        map[bindingKey]rendering.SceneResourceRef
 	textureBindings map[AssetKey]map[bindingKey]bool
 	refs            []rendering.SceneResourceRef
+	nativePipelines map[nativePipelineKey]rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -58,9 +60,6 @@ func pipelineSettings(k pipelineKey) rendering.ShaderPipelineDataCompiled {
 	s.Rasterization.CullMode = gpu_enums.CullModeBackBit
 	if k.twoSided {
 		s.Rasterization.CullMode = gpu_enums.CullModeNone
-	}
-	if k.mirrored {
-		s.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
 	}
 	s.Rasterization.LineWidth = 1
 	s.DepthStencil.DepthTestEnable = true
@@ -106,7 +105,7 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 		return nil, e
 	}
 	out.refs = append(out.refs, depthRef)
-	for _, terrain := range []bool{true, false} {
+	for _, terrain := range []bool{true} {
 		for b := BlendOpaque; b <= BlendAdditive; b++ {
 			if terrain && b != BlendOpaque && b != BlendAlpha {
 				continue
@@ -212,6 +211,9 @@ func (v *viewGPU) rememberBinding(k bindingKey, ref rendering.SceneResourceRef) 
 func (v *viewGPU) allRefs() []rendering.SceneResourceRef {
 	out := append([]rendering.SceneResourceRef(nil), v.refs...)
 	for _, ref := range v.bindings {
+		out = append(out, ref)
+	}
+	for _, ref := range v.nativePipelines {
 		out = append(out, ref)
 	}
 	return out

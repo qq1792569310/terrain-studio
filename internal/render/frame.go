@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
-	"sort"
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
@@ -43,13 +42,6 @@ func appendPush(out []byte, world [16]float32, tint [4]float32, alpha, cutoff fl
 		putFloat(b, 92, 1)
 	}
 	return out, offset
-}
-
-type transparentDraw struct {
-	object *objectGPU
-	model  *modelGPU
-	part   ModelPart
-	depth  float32
 }
 
 func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error) {
@@ -96,72 +88,9 @@ func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: chunk.shadeGeometry, IndexCount: chunk.shadeCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 	}
-	var transparent []transparentDraw
-	for _, id := range s.order {
-		o := s.objects[id]
-		if o.object.ShadowOnly {
-			continue
-		}
-		if o.object.Tint[3] == 0 || !visible(o.box, vp) {
-			stats.CulledObjects++
-			continue
-		}
-		stats.VisibleObjects++
-		m := s.models[o.object.Asset]
-		for _, part := range m.parts {
-			if part.Alpha == 0 {
-				continue
-			}
-			if part.Blend >= BlendAlpha || o.object.Tint[3] < 1 {
-				center := [3]float32{(o.box.min[0] + o.box.max[0]) / 2, (o.box.min[1] + o.box.max[1]) / 2, (o.box.min[2] + o.box.max[2]) / 2}
-				depth := transform(r.view.View, center)[2]
-				transparent = append(transparent, transparentDraw{o, m, part, depth})
-				continue
-			}
-			if err := r.appendModelDraw(&pass, o, m, part); err != nil {
-				return pass, stats, err
-			}
-		}
-	}
-	// 透明子集按相机Z由远至近；相等时保稳定对象/part遍历序，不冒原生完整CRT等效。
-	sort.SliceStable(transparent, func(i, j int) bool { return transparent[i].depth < transparent[j].depth })
-	for _, d := range transparent {
-		p := d.part
-		if p.Blend < BlendAlpha {
-			p.Blend = BlendAlpha
-		}
-		if err := r.appendModelDraw(&pass, d.object, d.model, p); err != nil {
-			return pass, stats, err
-		}
-	}
+	stats.VisibleObjects = r.modelFrame.visibleObjects
+	stats.CulledObjects = r.modelFrame.culledObjects
 	return pass, stats, nil
-}
-
-func (r *Renderer) appendModelDraw(pass *rendering.ScenePassPacket, o *objectGPU, m *modelGPU, p ModelPart) error {
-	pipeline := r.target.pipelines[pipelineKey{blend: p.Blend, twoSided: p.TwoSided, mirrored: mirrored(o.object.World)}]
-	keys := [4]AssetKey{p.Texture, p.Texture, p.Texture, p.Texture}
-	binding, err := r.binding(r.target, pipeline, keys, r.scene.textures)
-	if err != nil {
-		return err
-	}
-	cutoff := float32(-1)
-	if p.Blend == BlendCutout {
-		cutoff = p.AlphaCutoff
-	}
-	if p.Blend >= BlendAlpha {
-		cutoff = 4.0 / 255
-	}
-	tint := o.object.Tint
-	for i := 0; i < 3; i++ {
-		tint[i] *= o.shade[i]
-	}
-	var offset uint32
-	pass.Push, offset = appendPush(pass.Push, o.object.World, tint, p.Alpha, cutoff, p.Unlit, p.TwoSided)
-	if p.Blend == BlendAdditive {
-		putFloat(pass.Push, int(offset)+92, 2+boolFloat(p.TwoSided))
-	}
-	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: m.geometry, IndexCount: p.IndexCount, FirstIndex: p.FirstIndex, VertexOffset: p.VertexOffset, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
-	return nil
 }
 
 func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.SceneFramePacket, error) {
@@ -190,6 +119,10 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, false)
 		return nil, err
 	}
+	// desired头不能把上次样本的正文重标；尚未完整Prepare时等下一owner轮。
+	if !r.modelFrame.matches(r) {
+		return nil, nil
+	}
 	if len(r.pendingRetire) > 0 {
 		if err := r.retire(r.pendingRetire); err != nil {
 			r.setError("capture", FrameIdentity{Scene: r.sceneID}, 0, err, true)
@@ -197,7 +130,22 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		}
 		r.pendingRetire = nil
 	}
+	page, err := r.acquireModelPage()
+	if err != nil {
+		return nil, err
+	}
+	ownedPage := true
+	defer func() {
+		if ownedPage {
+			r.releaseModelPage(page)
+		}
+	}()
 	pass, stats, err := r.buildPass()
+	if err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
+		return nil, err
+	}
+	modelUploads, err := r.appendNativeModels(&pass, page)
 	if err != nil {
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
@@ -206,8 +154,11 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, fmt.Errorf("帧token耗尽")
 	}
 	r.token++
-	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: r.scene.revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: r.view.Revision, EnvironmentRevision: r.scene.environment.Revision}
-	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}, Source: r.encodeFrameUniform(), Revision: id.Token}}, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
+	sample := r.modelFrame
+	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: sample.author, View: 1, ViewEpoch: sample.viewEpoch, CameraRevision: sample.camera, EnvironmentRevision: sample.environment, SimulationRevision: sample.simulation, SampleSerial: sample.sample}
+	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}, Source: append([]byte(nil), sample.uniform...), Revision: id.Token}}
+	uploads = append(uploads, modelUploads...)
+	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: uploads, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
 	if len(frame.Views) > 0 {
 		p.View = frame.Views[0]
 	}
@@ -218,10 +169,10 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", id, 0, err, true)
 		return nil, err
 	}
-	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color}
+	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color, receipt: Receipt{TimelineMS: sample.timeline, GlobalElapsedMS: sample.global, ModelSampleHash: sample.hash}}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]
-		if c != nil && c.result.State == CapturePending && c.token == 0 && c.request.Revision == id.Revision && c.request.CameraRevision == id.CameraRevision && c.request.EnvironmentRevision == id.EnvironmentRevision {
+		if c != nil && c.result.State == CapturePending && c.token == 0 && c.request.Revision == id.Revision && c.request.CameraRevision == id.CameraRevision && c.request.EnvironmentRevision == id.EnvironmentRevision && c.request.SimulationRevision == id.SimulationRevision && id.SampleSerial > c.minimumSampleSerial {
 			c.token = id.Token
 			f.captures = append(f.captures, name)
 		}
@@ -237,20 +188,19 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	r.status.Stats.CulledObjects = stats.CulledObjects
 	r.mu.Unlock()
 	// 捕获时先固定资源，局部编辑/resize才可退休旧Ref；无需借用可写作者正文。
+	lease := &modelPageLease{renderer: r, page: page, identity: id}
 	if r.device != nil {
-		lease, e := r.device.RetainSceneFrame(&p)
+		gpu, e := r.device.RetainSceneFrame(&p)
 		if e != nil {
 			r.failFrame(id.Token, "capture", 0, e, true)
 			return nil, e
 		}
-		p.Lease = lease
+		lease.gpu = gpu
 	}
+	r.mu.Lock()
+	r.modelLeases[id.Token] = lease
+	r.mu.Unlock()
+	p.Lease = lease
+	ownedPage = false
 	return []rendering.SceneFramePacket{p}, nil
-}
-
-func boolFloat(v bool) float32 {
-	if v {
-		return 1
-	}
-	return 0
 }

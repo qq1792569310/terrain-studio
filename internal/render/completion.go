@@ -19,9 +19,10 @@ type frameProgress struct {
 	captures             []string
 }
 type captureEntry struct {
-	request CaptureRequest
-	token   uint64
-	result  CaptureResult
+	request             CaptureRequest
+	token               uint64
+	minimumSampleSerial uint64
+	result              CaptureResult
 }
 
 func sameIdentity(a FrameIdentity, b rendering.SceneFrameIdentity) bool {
@@ -53,6 +54,12 @@ func (r *Renderer) failFrameLocked(token uint64, stage string, serial uint64, er
 func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if lease := r.modelLeases[value.Identity.Token]; lease != nil && sameIdentity(lease.identity, value.Identity) {
+		if value.Status == rendering.SceneCompletionCompleted || value.Status == rendering.SceneCompletionCancelled || value.Status == rendering.SceneCompletionRecordingFailed {
+			lease.finished = true
+			lease.releasePageLocked()
+		}
+	}
 	f := r.progress[value.Identity.Token]
 	if f == nil || !sameIdentity(f.identity, value.Identity) {
 		return
@@ -183,7 +190,7 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 	if r.captureSeen[req.ID] {
 		return fmt.Errorf("%w：截图ID已经使用", ErrConflict)
 	}
-	if req.DocID == "" || req.DocID != r.status.DocID || req.Revision != r.status.AppliedRevision || req.CameraRevision != r.status.View.Revision || req.EnvironmentRevision != r.status.EnvironmentRevision {
+	if req.DocID == "" || req.DocID != r.status.DocID || req.Revision != r.status.AppliedRevision || req.CameraRevision != r.status.View.Revision || req.EnvironmentRevision != r.status.EnvironmentRevision || req.SimulationRevision == 0 || req.SimulationRevision != r.status.DesiredSimulationRevision {
 		return fmt.Errorf("%w：截图版本已经过期或尚未应用", ErrConflict)
 	}
 	pending, completed := 0, 0
@@ -199,16 +206,16 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 		return ErrCaptureLimit
 	}
 	r.captureSeen[req.ID] = true
-	r.captures[req.ID] = &captureEntry{request: req, result: CaptureResult{ID: req.ID, State: CapturePending}}
+	r.captures[req.ID] = &captureEntry{request: req, minimumSampleSerial: r.sampleBoundary, result: CaptureResult{ID: req.ID, State: CapturePending}}
 	r.requestOrder = append(r.requestOrder, req.ID)
 	return nil
 }
 
 func (r *Renderer) expireCapturesLocked() {
 	for _, c := range r.captures {
-		if c.result.State == CapturePending && c.token == 0 && (c.request.Revision != r.status.AppliedRevision || c.request.CameraRevision != r.status.View.Revision || c.request.EnvironmentRevision != r.status.EnvironmentRevision) {
+		if c.result.State == CapturePending && c.token == 0 && (c.request.DocID != r.status.DocID || c.request.Revision != r.status.AppliedRevision || c.request.CameraRevision != r.status.View.Revision || c.request.EnvironmentRevision != r.status.EnvironmentRevision || c.request.SimulationRevision != r.status.DesiredSimulationRevision) {
 			c.result.State = CaptureFailed
-			c.result.Error = &FrameError{Stage: "capture", Message: "截图尚未捕获时作者、相机或环境版本已改变"}
+			c.result.Error = &FrameError{Stage: "capture", Message: "截图尚未捕获时文档、作者、相机、环境或播放状态已改变"}
 		}
 	}
 }

@@ -152,13 +152,13 @@ func TestTerrainSavedSHDPresenceObjectDomainAndOwnership(t *testing.T) {
 	}
 	o := Object{World: identity()}
 	want := source.LUT[3][0]
-	if got := shade.objectRGB(td, o); got != ([3]float32{float32(want[0]) / 255, float32(want[1]) / 255, float32(want[2]) / 255}) {
+	if got := shade.objectRGB(td, o); got != ([3]byte{want[0], want[1], want[2]}) {
 		t.Fatal("对象corner域误用SHD像素/平滑INDEX或不消费边界行", got)
 	}
 	// 对象采用低18位corner查询域和FoW0，不把地表SavedSHD97当对象INDEX。
 	o.World[12] = td.source.Center[0] + 8*128
 	want = source.LUT[2][255]
-	if got := shade.objectRGB(td, o); got != ([3]float32{float32(want[0]) / 255, float32(want[1]) / 255, float32(want[2]) / 255}) {
+	if got := shade.objectRGB(td, o); got != ([3]byte{want[0], want[1], want[2]}) {
 		t.Fatal("物理最后点列没有按原外域255查对象LUT", got)
 	}
 	if reflect.DeepEqual(shade.chunkPixels(0, 2), make([]byte, 1024)) {

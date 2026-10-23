@@ -3,50 +3,44 @@ package render
 import (
 	"fmt"
 
+	"terrainstudiokaijuv3/internal/war3/mdx"
+
 	"kaijuengine.com/rendering"
 )
 
 type modelGPU struct {
-	geometry rendering.SceneResourceRef
-	parts    []ModelPart
-	box      bounds
+	geometry   rendering.SceneResourceRef
+	box        bounds
+	definition *mdx.ClassicDefinition
+	data       mdx.ClassicGeometry
+	geosets    []classicGeometryGPU
 }
 type objectGPU struct {
-	object Object
-	box    bounds
-	shade  [3]float32
+	object     Object
+	box        bounds
+	shade      [3]byte
+	sampler    *mdx.ClassicSampler
+	token      uint32
+	geoTokens  []uint32
+	descTokens []uint32
 }
 
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
 	var b bounds
-	if m.Key == (AssetKey{}) || len(m.Vertices) == 0 || len(m.Indices) == 0 || len(m.Parts) == 0 {
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || m.Definition == nil || m.Definition.Info().GeosetCount == 0 {
 		return b, fmt.Errorf("%w：模型没有有效主网格", ErrInvalidInput)
 	}
-	for _, v := range m.Vertices {
-		for _, n := range []float32{v.Position[0], v.Position[1], v.Position[2], v.Normal[0], v.Normal[1], v.Normal[2], v.UV0[0], v.UV0[1], v.Color[0], v.Color[1], v.Color[2], v.Color[3]} {
-			if !finite(n) {
-				return b, fmt.Errorf("%w：模型顶点非有限", ErrInvalidInput)
-			}
+	for _, binding := range m.Textures {
+		if binding.SourceKey == (LogicalSourceKey{}) || binding.NativeSamplerFlags > 63 {
+			return b, fmt.Errorf("%w：模型纹理来源或采样标志", ErrInvalidInput)
 		}
-		b.add([3]float32(v.Position))
-	}
-	for _, p := range m.Parts {
-		if p.IndexCount == 0 || p.IndexCount%3 != 0 || uint64(p.FirstIndex)+uint64(p.IndexCount) > uint64(len(m.Indices)) || p.Blend > BlendAdditive || !finite(p.Alpha) || p.Alpha < 0 || p.Alpha > 1 || !finite(p.AlphaCutoff) || p.AlphaCutoff < 0 || p.AlphaCutoff > 1 {
-			return b, fmt.Errorf("%w：模型part范围或材质", ErrInvalidInput)
-		}
-		if _, ok := textures[p.Texture]; !ok {
+		if _, ok := textures[binding.Texture]; !ok {
 			return b, fmt.Errorf("%w：模型纹理未登记", ErrInvalidInput)
 		}
-		for _, i := range m.Indices[p.FirstIndex : p.FirstIndex+p.IndexCount] {
-			n := int64(i) + int64(p.VertexOffset)
-			if n < 0 || n >= int64(len(m.Vertices)) {
-				return b, fmt.Errorf("%w：模型part顶点索引", ErrInvalidInput)
-			}
-		}
 	}
-	for _, index := range m.Indices {
-		if uint64(index) >= uint64(len(m.Vertices)) {
-			return b, fmt.Errorf("%w：几何源索引越界", ErrInvalidInput)
+	for _, g := range m.Definition.ExportGeometry().Geosets {
+		for i := 0; i+2 < len(g.Vertices); i += 3 {
+			b.add([3]float32{g.Vertices[i], g.Vertices[i+2], g.Vertices[i+1]})
 		}
 	}
 	return b, nil
@@ -64,9 +58,9 @@ func validateObject(o Object, models map[AssetKey]*modelGPU) (*objectGPU, error)
 	if o.World[3] != 0 || o.World[7] != 0 || o.World[11] != 0 || o.World[15] != 1 {
 		return nil, fmt.Errorf("%w：对象矩阵必须仿射", ErrInvalidInput)
 	}
-	for _, v := range o.Tint {
-		if !finite(v) || v < 0 || v > 1 {
-			return nil, fmt.Errorf("%w：对象颜色", ErrInvalidInput)
+	for _, v := range o.Appearance.EffectiveScale {
+		if !finite(v) {
+			return nil, fmt.Errorf("%w：对象有效缩放", ErrInvalidInput)
 		}
 	}
 	var b bounds
@@ -76,6 +70,9 @@ func validateObject(o Object, models map[AssetKey]*modelGPU) (*objectGPU, error)
 		}
 		b.add([3]float32{o.World[12], o.World[13], o.World[14]})
 	} else {
+		if o.ModelSourceKey == (LogicalSourceKey{}) {
+			return nil, fmt.Errorf("%w：可画对象没有逻辑模型来源", ErrInvalidInput)
+		}
 		m, ok := models[o.Asset]
 		if !ok {
 			return nil, fmt.Errorf("%w：对象引用未驻留模型", ErrUnsupported)
@@ -126,7 +123,7 @@ func planObjects(delta ChangeSet, current map[ObjectID]*objectGPU, slots map[uin
 		if u.ChangeMask&^known != 0 {
 			return nil, fmt.Errorf("%w：未知对象变更位", ErrInvalidInput)
 		}
-		definition := u.Before.Asset != u.After.Asset || u.Before.ShadowOnly != u.After.ShadowOnly || u.Before.ShadowMask != u.After.ShadowMask
+		definition := u.Before.Asset != u.After.Asset || u.Before.ModelSourceKey != u.After.ModelSourceKey || u.Before.ShadowOnly != u.After.ShadowOnly || u.Before.ShadowMask != u.After.ShadowMask
 		if definition && u.ChangeMask&ObjectChangeDefinition == 0 {
 			return nil, fmt.Errorf("%w：Updated定义变化缺少作者事件位", ErrUnsupported)
 		}

@@ -56,7 +56,7 @@ func r2Scene(size int) InitialScene {
 }
 
 func r2ShadowObject(id uint32, key AssetKey, x, y float32) Object {
-	o := Object{ID: ObjectID{id, 1}, ShadowOnly: true, ShadowMask: key, World: identity(), Tint: [4]float32{1, 1, 1, 1}}
+	o := Object{ID: ObjectID{id, 1}, ShadowOnly: true, ShadowMask: key, World: identity()}
 	o.World[12], o.World[14] = x, y
 	return o
 }
@@ -259,7 +259,7 @@ func TestR2ShadowBitmapFailureFreezeAndRetirement(t *testing.T) {
 	s.Objects = []Object{o}
 	r, f := openR2(t, s)
 	frozen := r.Status()
-	oldIdentity := FrameIdentity{DocID: s.DocID, Scene: frozen.Scene, Token: frozen.LastToken + 1, Revision: s.Revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: frozen.View.Revision, EnvironmentRevision: frozen.EnvironmentRevision}
+	oldIdentity := FrameIdentity{DocID: s.DocID, Scene: frozen.Scene, Token: frozen.LastToken + 1, Revision: s.Revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: frozen.View.Revision, EnvironmentRevision: frozen.EnvironmentRevision, SimulationRevision: frozen.DesiredSimulationRevision, SampleSerial: r.lastSampleSerial + 1}
 	old := testFrame(t, r)
 	oldRuns := append([]rendering.SceneDrawRun(nil), old.Passes[0].Runs...)
 	oldPush := append([]byte(nil), old.Passes[0].Push...)
@@ -310,6 +310,7 @@ func TestR2ShadowBitmapFailureFreezeAndRetirement(t *testing.T) {
 	current := testFrame(t, r)
 	currentIdentity := oldIdentity
 	currentIdentity.Token++
+	currentIdentity.SampleSerial++
 	currentIdentity.Revision = d.Revision
 	completeTestFrame(r, current)
 	if status := r.Status(); status.LastPresented == nil || *status.LastPresented != oldReceipt || status.AppliedRevision != d.Revision {
@@ -438,11 +439,16 @@ func TestR2ShadowBitmapRecoveryCheckpointAndPendingTail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	modelBase, err := NewModelRecoveryState(s)
+	if err != nil {
+		t.Fatal(err)
+	}
 	rawBefore, objectsBefore := append([]byte(nil), base.Runtime...), append([]Object(nil), base.Objects...)
 	latest := s
 	latest.Revision, latest.Objects = 2, append([]Object(nil), s.Objects[:7]...)
 	delta := ChangeSet{DocID: s.DocID, BaseRevision: 1, Revision: 2, Remove: []ObjectID{s.Objects[7].ID}, ObjectEvents: []ObjectEvent{{ObjectEventRemove, s.Objects[7].ID}}}
 	latest.FixedShadowState, latest.PendingShadowChanges = &base, []ChangeSet{delta}
+	latest.ModelRecovery = modelBase
 	f := newR2Resources()
 	r := newRenderer(f, 652)
 	r.camera = f.ref()

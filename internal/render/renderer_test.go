@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"kaijuengine.com/engine"
-	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_enums"
 	"kaijuengine.com/rendering/gpu_types"
@@ -22,6 +21,7 @@ type fakeGeometry struct {
 }
 type fakeResources struct {
 	next          uint32
+	initial       map[rendering.SceneResourceRef][]byte
 	geometry      map[rendering.SceneResourceRef]fakeGeometry
 	colors        map[rendering.SceneResourceRef]rendering.SceneResourceRef
 	retired       map[rendering.SceneResourceRef]uint64
@@ -55,6 +55,16 @@ func (f *fakeResources) CreateTexture(string, []rendering.TextureMipRGBA, render
 func (f *fakeResources) CreateBuffer(rendering.SceneBufferDesc) (rendering.SceneResourceRef, error) {
 	return f.ref(), nil
 }
+func (f *fakeResources) CreateBufferInitialized(d rendering.SceneBufferDesc, data []byte) (rendering.SceneResourceRef, error) {
+	r, e := f.CreateBuffer(d)
+	if e == nil {
+		if f.initial == nil {
+			f.initial = make(map[rendering.SceneResourceRef][]byte)
+		}
+		f.initial[r] = append([]byte(nil), data...)
+	}
+	return r, e
+}
 func (f *fakeResources) CreateGraphicsPipeline(d rendering.SceneGraphicsPipelineDesc) (rendering.SceneResourceRef, error) {
 	if f.failPipeline != 0 && len(f.pipelines)+1 == f.failPipeline {
 		return rendering.SceneResourceRef{}, errors.New("定向管线失败")
@@ -84,7 +94,7 @@ func (f *fakeResources) Retire(r rendering.SceneResourceRef, s uint64) error {
 func (f *fakeResources) Destroy() error { f.destroyed = true; return nil }
 
 func testView() ViewState {
-	v := ViewState{Revision: 1, Width: 64, Height: 64, Clear: [4]float32{.1, .1, .1, 1}}
+	v := ViewState{NativeCamera: classicFixtureCamera(), Revision: 1, Width: 64, Height: 64, Clear: [4]float32{.1, .1, .1, 1}}
 	// 正交俯视后同宿主翻right基；正Y为高度，投影已做Vulkan Y翻转和Z[0,1]。
 	v.View = [16]float32{0: -1, 6: 1, 9: -1, 14: -1000, 15: 1}
 	v.Projection = [16]float32{0: 1.0 / 512, 5: -1.0 / 512, 10: -1.0 / 2000, 15: 1}
@@ -106,10 +116,10 @@ func testScene(size int) InitialScene {
 		s.Terrain.Points[i][6] = 2
 	}
 	s.Ground = []GroundTexture{{TileID: 0x4c647274, Texture: ground, Columns: 4}}
-	s.Textures = []TextureAsset{{Key: ground, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{20, 180, 30, 255}}}}, {Key: texture, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
-	verts := []rendering.Vertex{{Position: matrix.Vec3{-48, 128, -48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{48, 128, -48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}, {Position: matrix.Vec3{0, 128, 48}, Normal: matrix.Vec3{0, 1, 0}, Color: matrix.Color{1, 1, 1, 1}}}
-	s.Models = []ModelAsset{{Key: model, Vertices: verts, Indices: []uint32{0, 2, 1}, Parts: []ModelPart{{IndexCount: 3, Texture: texture, Alpha: 1, Unlit: true}}}}
-	s.Objects = []Object{{ID: ObjectID{1, 1}, Asset: model, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}
+	s.Textures = []TextureAsset{{Key: ground, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{20, 180, 30, 255}}}}, {Key: texture, ModelSampler: true, NativeSamplerFlags: 2, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, 255}}}}}
+	s.ModelState = ModelState{DocID: s.DocID, SimulationRevision: 1}
+	s.Models = []ModelAsset{classicFixtureAsset(model, texture, 48, 1, 0, false)}
+	s.Objects = []Object{{ID: ObjectID{1, 1}, Asset: model, ModelSourceKey: LogicalSourceKey{3}, World: identity(), Appearance: classicFixtureAppearance()}}
 	return s
 }
 func testRenderer(t *testing.T, size int) (*Renderer, *fakeResources) {
@@ -127,7 +137,8 @@ func testRenderer(t *testing.T, size int) (*Renderer, *fakeResources) {
 }
 func testFrame(t *testing.T, r *Renderer) rendering.SceneFramePacket {
 	t.Helper()
-	p, err := r.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64})
+	prepareTestModel(t, r)
+	p, err := r.CaptureSceneFrame(engine.RenderFrame{Width: int32(r.view.Width), Height: int32(r.view.Height)})
 	if err != nil || len(p) != 1 {
 		t.Fatal("冻结失败", err, len(p))
 	}
@@ -200,7 +211,7 @@ func TestRendererApplyAtomicLocalAndWarmAssets(t *testing.T) {
 	before := r.scene.terrain.source.Points[8*17+8]
 	after := before
 	binary.LittleEndian.PutUint16(after[:2], 8704)
-	delta := ChangeSet{DocID: r.scene.docID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{Index: 8*17 + 8, Before: before, After: after}}, Upsert: []Object{{ID: ObjectID{2, 1}, Asset: AssetKey{3}, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}}
+	delta := ChangeSet{DocID: r.scene.docID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{Index: 8*17 + 8, Before: before, After: after}}, Upsert: []Object{{ID: ObjectID{2, 1}, Asset: AssetKey{3}, World: identity(), ModelSourceKey: LogicalSourceKey{3}, Appearance: classicFixtureAppearance()}}}
 	f.failGeometry = f.geometryCalls + 2
 	if err := r.Apply(delta); err == nil {
 		t.Fatal("未命中候选中途失败")
@@ -238,7 +249,7 @@ func TestRendererApplyAtomicLocalAndWarmAssets(t *testing.T) {
 
 func TestRendererObjectIdentityAndRejectedDelta(t *testing.T) {
 	r, _ := testRenderer(t, 9)
-	bad := []ChangeSet{{DocID: "另一图", BaseRevision: 1, Revision: 2}, {DocID: "文档一", BaseRevision: 0, Revision: 1}, {DocID: "文档一", BaseRevision: 1, Revision: 3}, {DocID: "文档一", BaseRevision: 1, Revision: 2, Remove: []ObjectID{{1, 2}}}, {DocID: "文档一", BaseRevision: 1, Revision: 2, Upsert: []Object{{ID: ObjectID{1, 2}, Asset: AssetKey{3}, World: identity(), Tint: [4]float32{1, 1, 1, 1}}}}}
+	bad := []ChangeSet{{DocID: "另一图", BaseRevision: 1, Revision: 2}, {DocID: "文档一", BaseRevision: 0, Revision: 1}, {DocID: "文档一", BaseRevision: 1, Revision: 3}, {DocID: "文档一", BaseRevision: 1, Revision: 2, Remove: []ObjectID{{1, 2}}}, {DocID: "文档一", BaseRevision: 1, Revision: 2, Upsert: []Object{{ID: ObjectID{1, 2}, Asset: AssetKey{3}, World: identity(), ModelSourceKey: LogicalSourceKey{3}, Appearance: classicFixtureAppearance()}}}}
 	for i, d := range bad {
 		if err := r.Apply(d); err == nil {
 			t.Fatal("错误输入被接受", i)
@@ -306,10 +317,10 @@ func TestRendererCompletionPresentationAndRevisionIdentity(t *testing.T) {
 
 func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 	r, _ := testRenderer(t, 9)
-	if err := r.RequestCapture(CaptureRequest{DocID: "另一图", ID: "旧图截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); !errors.Is(err, ErrConflict) {
+	if err := r.RequestCapture(CaptureRequest{DocID: "另一图", ID: "旧图截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); !errors.Is(err, ErrConflict) {
 		t.Fatal("跨图同rev截图未拒", err)
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	p := testFrame(t, r)
@@ -329,10 +340,10 @@ func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 		t.Fatal("截图结果与源/调用者副本互相别名")
 	}
 	r.ReleaseCapture("截图")
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err == nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "截图", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err == nil {
 		t.Fatal("已释放ID被重用")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "等候", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "等候", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	v := r.view
@@ -345,7 +356,7 @@ func TestRendererCaptureDocumentBindingAndOwnedResult(t *testing.T) {
 		t.Fatal("未捕获的旧camera请求未失效")
 	}
 	r2, _ := testRenderer(t, 9)
-	if err := r2.RequestCapture(CaptureRequest{DocID: "文档一", ID: "错误格式", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+	if err := r2.RequestCapture(CaptureRequest{DocID: "文档一", ID: "错误格式", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	p2 := testFrame(t, r2)
@@ -402,11 +413,9 @@ func TestRendererPipelineFaceAndBlendContract(t *testing.T) {
 				t.Fatal("单/双面未实际消费")
 			}
 			face := gpu_enums.FrontFaceClockwise
-			if mirror {
-				face = gpu_enums.FrontFaceCounterClockwise
-			}
+
 			if s.Rasterization.FrontFace != face {
-				t.Fatal("镜像朝向未修正")
+				t.Fatal("作者镜像不应改原固定cull")
 			}
 		}
 	}
@@ -452,7 +461,7 @@ func TestRendererViewFailureRetirementAndClose(t *testing.T) {
 	if !bytes.Equal(p.Uploads[0].Source, oldBytes) {
 		t.Fatal("后续相机改写旧冻结上传")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "关闭", Revision: 1, CameraRevision: 2, EnvironmentRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "关闭", Revision: 1, CameraRevision: 2, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	late := testFrame(t, r)
@@ -470,11 +479,11 @@ func TestRendererViewFailureRetirementAndClose(t *testing.T) {
 func TestRendererCaptureBoundedAndCancellation(t *testing.T) {
 	r, _ := testRenderer(t, 9)
 	for _, id := range []string{"a", "b", "c", "d"} {
-		if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: id, Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+		if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: id, Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "超过上限", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); !errors.Is(err, ErrCaptureLimit) {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "超过上限", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); !errors.Is(err, ErrCaptureLimit) {
 		t.Fatal("pending截图没有有界")
 	}
 	p := testFrame(t, r)
@@ -490,7 +499,7 @@ func TestRendererCaptureBoundedAndCancellation(t *testing.T) {
 	if r.Status().LastPresented != nil {
 		t.Fatal("取消帧发布了成功票据")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "新请求", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "新请求", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal("取消后合法重试被错误阻止", err)
 	}
 }

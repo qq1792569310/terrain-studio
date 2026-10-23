@@ -51,7 +51,7 @@ func TestRendererTerrainShadeOrderLocalPublicationAndFailure(t *testing.T) {
 		case i < 8:
 			want = r.target.pipelines[pipelineKey{shade: true, blend: BlendAlpha}]
 		default:
-			want = r.target.pipelines[pipelineKey{}]
+			want = r.target.nativePipelines[nativePipelineKey{flags: 31, blend: 0, topology: 3}]
 		}
 		if run.Pipeline != want {
 			t.Fatal("shade未独立在全部地表之后、全部模型之前", i, run)
@@ -121,7 +121,7 @@ func TestRendererEnvironmentOwnershipAndFrameIdentity(t *testing.T) {
 	r, _ := testRenderer(t, 9)
 	old := testFrame(t, r)
 	oldUniform := append([]byte(nil), old.Uploads[0].Source...)
-	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "旧环境未冻结", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: "文档一", ID: "旧环境未冻结", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1}); err != nil {
 		t.Fatal(err)
 	}
 	e := EnvironmentState{Revision: 2, TimeOfDayHours: 12, LightingEnabled: true, Terrain: LightingState{Ambient: [3]float32{.1, .2, .3}, Directional: []DirectionalLight{{Direction: [3]float32{0, -1, 0}, Diffuse: [3]float32{.4, .5, .6}}}}, Unit: LightingState{Ambient: [3]float32{.7, .8, .9}}, Fog: EnvironmentFog{Mode: FogLinear, Color: [3]float32{.25, .5, .75}, Start: 20, End: 900}}
@@ -203,7 +203,7 @@ func TestRendererUpdatedWarmObjectsAndSuspension(t *testing.T) {
 		t.Fatal("暖Updated重复资源或覆写旧包", s)
 	}
 	s := r.Status()
-	if err := r.RequestCapture(CaptureRequest{DocID: s.DocID, ID: "暂停旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
+	if err := r.RequestCapture(CaptureRequest{DocID: s.DocID, ID: "暂停旧包", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}); err != nil {
 		t.Fatal(err)
 	}
 	inflight := testFrame(t, r)
@@ -221,7 +221,7 @@ func TestRendererUpdatedWarmObjectsAndSuspension(t *testing.T) {
 	if c, _ := r.CaptureResult("暂停旧包"); c.State != CaptureFailed {
 		t.Fatal("暂停未取消pending截图")
 	}
-	if err := r.RequestCapture(CaptureRequest{DocID: s.DocID, ID: "暂停新请求", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); !errors.Is(err, ErrConflict) {
+	if err := r.RequestCapture(CaptureRequest{DocID: s.DocID, ID: "暂停新请求", Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}); !errors.Is(err, ErrConflict) {
 		t.Fatal("暂停仍可请求实际像素", err)
 	}
 	if err := r.SetSuspended(false); err != nil {

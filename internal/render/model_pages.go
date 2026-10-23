@@ -1,0 +1,405 @@
+package render
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"sync"
+
+	"kaijuengine.com/rendering"
+	"kaijuengine.com/rendering/gpu_enums"
+	"kaijuengine.com/rendering/gpu_types"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+const modelPageBytes = 1 << 20
+const modelPacketByteLimit = 64 << 20
+
+type nativePipelineKey struct {
+	flags, blend uint32
+	topology     mdx.PrimitiveTopology
+}
+type nativeBindingKey struct {
+	pipeline, uv rendering.SceneResourceRef
+	data         rendering.SceneBufferRange
+	textures     [2]rendering.SceneResourceRef
+}
+type modelStoragePage struct {
+	ref   rendering.SceneResourceRef
+	bytes uint64
+}
+type modelPacketPage struct {
+	busy     bool
+	epoch    uint64
+	uniform  rendering.SceneResourceRef
+	storage  []modelStoragePage
+	bindings map[nativeBindingKey]rendering.SceneResourceRef
+}
+type modelPageLease struct {
+	once               sync.Once
+	renderer           *Renderer
+	page               *modelPacketPage
+	gpu                rendering.SceneFrameLease
+	identity           FrameIdentity
+	released, finished bool
+}
+
+func (l *modelPageLease) RecordSubmission(n uint64) {
+	if s, ok := l.gpu.(rendering.SceneSubmissionLease); ok {
+		s.RecordSubmission(n)
+	}
+}
+func (l *modelPageLease) Release() {
+	l.once.Do(func() {
+		if l.gpu != nil {
+			l.gpu.Release()
+		}
+		l.renderer.mu.Lock()
+		l.released = true
+		l.releasePageLocked()
+		l.renderer.mu.Unlock()
+	})
+}
+
+// CPU借用归还与真实GPU完成分开；取消/录制失败只在已知未提交时可归还。
+// 暂停可以撤销呈现progress，独立lease目录仍等待原fence。
+func (l *modelPageLease) releasePageLocked() {
+	if l.released && (l.finished || l.gpu == nil) {
+		l.page.busy = false
+		delete(l.renderer.modelLeases, l.identity.Token)
+	}
+}
+
+func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
+	r.mu.Lock()
+	var page *modelPacketPage
+	for _, p := range r.modelPages {
+		if !p.busy {
+			page = p
+			break
+		}
+	}
+	if page == nil {
+		if len(r.modelPages) >= 64 {
+			r.mu.Unlock()
+			return nil, ErrCaptureLimit
+		}
+		page = &modelPacketPage{bindings: make(map[nativeBindingKey]rendering.SceneResourceRef)}
+		r.modelPages = append(r.modelPages, page)
+	}
+	page.busy = true
+	r.mu.Unlock()
+	if page.epoch != r.target.epoch {
+		refs := make([]rendering.SceneResourceRef, 0, len(page.bindings))
+		for _, ref := range page.bindings {
+			refs = append(refs, ref)
+		}
+		if err := r.retire(refs); err != nil {
+			r.releaseModelPage(page)
+			return nil, err
+		}
+		clear(page.bindings)
+		page.epoch = r.target.epoch
+	}
+	if !page.uniform.Valid() {
+		ref, err := r.resources.CreateBuffer(rendering.SceneBufferDesc{Bytes: frameUniformBytes, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget | rendering.SceneBufferTransferSource, PerFlight: true})
+		if err != nil {
+			r.releaseModelPage(page)
+			return nil, err
+		}
+		page.uniform = ref
+	}
+	return page, nil
+}
+func (r *Renderer) releaseModelPage(p *modelPacketPage) { r.mu.Lock(); p.busy = false; r.mu.Unlock() }
+func (r *Renderer) modelStorageLimit() uint64 {
+	limit := uint64(modelPageBytes)
+	if c, ok := r.resources.(interface {
+		Capabilities() rendering.SceneDeviceCapabilities
+	}); ok {
+		caps := c.Capabilities()
+		if caps.MaxStorageBufferRange != 0 {
+			limit = min(limit, uint64(caps.MaxStorageBufferRange))
+		}
+	}
+	return limit &^ 3
+}
+func (r *Renderer) ensureModelStorage(page *modelPacketPage, index int, bytes uint64) (modelStoragePage, error) {
+	if bytes == 0 || bytes > r.modelStorageLimit() {
+		return modelStoragePage{}, fmt.Errorf("%w：模型storage完整范围超过设备能力", ErrUnsupported)
+	}
+	if index < len(page.storage) && page.storage[index].bytes >= bytes {
+		return page.storage[index], nil
+	}
+	capacity := uint64(4096)
+	for capacity < bytes {
+		capacity *= 2
+	}
+	capacity = min(capacity, r.modelStorageLimit())
+	ref, err := r.resources.CreateBuffer(rendering.SceneBufferDesc{Bytes: capacity, Usage: rendering.SceneBufferStorage | rendering.SceneBufferTransferTarget | rendering.SceneBufferTransferSource, PerFlight: true})
+	if err != nil {
+		return modelStoragePage{}, err
+	}
+	next := modelStoragePage{ref, capacity}
+	if index < len(page.storage) {
+		old := page.storage[index]
+		var refs []rendering.SceneResourceRef
+		for k, b := range page.bindings {
+			if k.data.Resource == old.ref {
+				refs = append(refs, b)
+				delete(page.bindings, k)
+			}
+		}
+		refs = append(refs, old.ref)
+		if err := r.retire(refs); err != nil {
+			return modelStoragePage{}, errors.Join(err, r.retire([]rendering.SceneResourceRef{ref}))
+		}
+		page.storage[index] = next
+	} else {
+		page.storage = append(page.storage, next)
+	}
+	return next, nil
+}
+func nativePipelineSettings(k nativePipelineKey) rendering.ShaderPipelineDataCompiled {
+	s := pipelineSettings(pipelineKey{})
+	s.Rasterization.FrontFace = gpu_enums.FrontFaceClockwise
+	if k.flags&16 == 0 {
+		s.Rasterization.CullMode = gpu_enums.CullModeNone
+	}
+	s.DepthStencil.DepthWriteEnable = k.flags&8 != 0
+	s.DepthStencil.DepthCompareOp = gpu_enums.CompareOpAlways
+	if k.flags&4 != 0 {
+		s.DepthStencil.DepthCompareOp = gpu_enums.CompareOpLessOrEqual
+	}
+	switch k.topology {
+	case mdx.PrimitivePoints:
+		s.InputAssembly.Topology = gpu_enums.PrimitiveTopologyPointList
+	case mdx.PrimitiveLines:
+		s.InputAssembly.Topology = gpu_enums.PrimitiveTopologyLineList
+	case mdx.PrimitiveLineStrip:
+		s.InputAssembly.Topology = gpu_enums.PrimitiveTopologyLineStrip
+	default:
+		s.InputAssembly.Topology = gpu_enums.PrimitiveTopologyTriangleList
+	}
+	b := s.ColorBlendAttachments[0]
+	b.BlendEnable = k.blend != 0
+	b.SrcColorBlendFactor = gpu_enums.BlendFactorOne
+	b.DstColorBlendFactor = gpu_enums.BlendFactorZero
+	switch k.blend {
+	case 1, 2:
+		b.SrcColorBlendFactor = gpu_enums.BlendFactorSrcAlpha
+		b.DstColorBlendFactor = gpu_enums.BlendFactorOneMinusSrcAlpha
+	case 3:
+		b.SrcColorBlendFactor = gpu_enums.BlendFactorSrcAlpha
+		b.DstColorBlendFactor = gpu_enums.BlendFactorOne
+	case 4:
+		b.SrcColorBlendFactor = gpu_enums.BlendFactorDstColor
+	case 5:
+		b.SrcColorBlendFactor = gpu_enums.BlendFactorDstColor
+		b.DstColorBlendFactor = gpu_enums.BlendFactorSrcColor
+	}
+	b.SrcAlphaBlendFactor = b.SrcColorBlendFactor
+	b.DstAlphaBlendFactor = b.DstColorBlendFactor
+	s.ColorBlendAttachments[0] = b
+	return s
+}
+func (r *Renderer) nativePipeline(k nativePipelineKey) (rendering.SceneResourceRef, error) {
+	if r.target.nativePipelines == nil {
+		r.target.nativePipelines = make(map[nativePipelineKey]rendering.SceneResourceRef)
+	}
+	if ref, ok := r.target.nativePipelines[k]; ok {
+		return ref, nil
+	}
+	vs, err := shader("model.vert")
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	fs, err := shader("model.frag")
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	layout := []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}}
+	for i := uint32(1); i <= 4; i++ {
+		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment})
+	}
+	for i := uint32(5); i <= 6; i++ {
+		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex})
+	}
+	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, Bindings: layout, PushBytes: 96, StandardVertex: true, Target: r.target.target, Pipeline: nativePipelineSettings(k)})
+	if err == nil {
+		r.target.nativePipelines[k] = ref
+	}
+	return ref, err
+}
+func (r *Renderer) nativeBinding(page *modelPacketPage, k nativeBindingKey, uvBytes uint64) (rendering.SceneResourceRef, error) {
+	if ref, ok := page.bindings[k]; ok {
+		return ref, nil
+	}
+	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: k.pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 5, Range: k.data}, {Binding: 6, Range: rendering.SceneBufferRange{Resource: k.uv, Bytes: uvBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 2, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 3, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 4, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+	if err == nil {
+		page.bindings[k] = ref
+	}
+	return ref, err
+}
+
+type modelExecutable struct {
+	geo       *sampledGeoset
+	layer     classicLayerDraw
+	primitive classicPrimitiveGPU
+}
+
+func sharedLayerInputs(g *sampledGeoset) bool {
+	var first *sampledLayer
+	for i := range g.layers {
+		l := &g.layers[i]
+		if l.visibility == 0 {
+			continue
+		}
+		if first == nil {
+			first = l
+			continue
+		}
+		if l.visibility != first.visibility || l.draw.coord != first.draw.coord {
+			return false
+		}
+	}
+	return true
+}
+func nativeExecutables(f *classicFrame) []modelExecutable {
+	var out []modelExecutable
+	emit := func(g *sampledGeoset, index int, p classicPrimitiveGPU, shared bool, first int) {
+		d := g.layers[index].draw
+		if shared {
+			d.matrix = g.layers[first].draw.matrix
+			d.coord = g.layers[first].draw.coord
+			if d.descriptor[5] == 4 {
+				d.packed = d.packed&0xff000000 | 0xffffff
+			}
+		}
+		out = append(out, modelExecutable{g, d, p})
+	}
+	whole := func(g *sampledGeoset) {
+		var ids []int
+		for i, l := range g.layers {
+			if l.visibility != 0 {
+				ids = append(ids, i)
+			}
+		}
+		if len(ids) == 0 {
+			return
+		}
+		draws := g.source.gpu.geosets[g.index].draws
+		if sharedLayerInputs(g) {
+			for _, p := range draws {
+				for _, i := range ids {
+					emit(g, i, p, true, ids[0])
+				}
+			}
+		} else {
+			for _, i := range ids {
+				for _, p := range draws {
+					emit(g, i, p, false, ids[0])
+				}
+			}
+		}
+	}
+	for _, record := range f.q20 {
+		if record.words[1]&3 == 3 {
+			whole(record.geo)
+		} else {
+			for _, p := range record.geo.source.gpu.geosets[record.geo.index].draws {
+				emit(record.geo, record.layer, p, false, record.layer)
+			}
+		}
+	}
+	for _, record := range f.q24 {
+		whole(record.geo)
+	}
+	return out
+}
+func appendMatrix48(dst []byte, m mdx.ClassicMatrix48) []byte {
+	for _, v := range m {
+		var w [4]byte
+		binary.LittleEndian.PutUint32(w[:], math.Float32bits(v))
+		dst = append(dst, w[:]...)
+	}
+	return dst
+}
+
+func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *modelPacketPage) ([]rendering.SceneUpload, error) {
+	f := r.modelFrame
+	draws := nativeExecutables(f)
+	limit := r.modelStorageLimit()
+	var blobs [][]byte
+	var total uint64
+	for _, draw := range draws {
+		g, d := draw.geo, draw.layer
+		bytes := uint64(len(g.groups))*48 + 144
+		if bytes > limit || total > modelPacketByteLimit-bytes {
+			return nil, fmt.Errorf("%w：模型完整冻结页超过有界容量", ErrUnsupported)
+		}
+		if len(blobs) == 0 || uint64(len(blobs[len(blobs)-1]))+bytes > limit {
+			blobs = append(blobs, nil)
+		}
+		index := len(blobs) - 1
+		blob := blobs[index]
+		start := uint32(len(blob) / 4)
+		for _, m := range g.groups {
+			blob = appendMatrix48(blob, m)
+		}
+		normal := uint32(len(blob) / 4)
+		blob = appendMatrix48(blob, g.normal)
+		tex0 := uint32(len(blob) / 4)
+		blob = appendMatrix48(blob, d.matrix[0])
+		tex1 := uint32(len(blob) / 4)
+		blob = appendMatrix48(blob, d.matrix[1])
+		blobs[index] = blob
+		total += bytes
+		storage, err := r.ensureModelStorage(page, index, limit)
+		if err != nil {
+			return nil, err
+		}
+		flags := uint32(30)
+		if r.scene.environment.LightingEnabled {
+			flags |= 1
+		}
+		flags &= ^d.descriptor[0]
+		pipeline, err := r.nativePipeline(nativePipelineKey{flags, d.descriptor[5], draw.primitive.topology})
+		if err != nil {
+			return nil, err
+		}
+		geo := g.source.gpu.geosets[g.index]
+		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: geo.uv, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: [2]rendering.SceneResourceRef{r.scene.textures[d.texture[0]], r.scene.textures[d.texture[1]]}}, geo.uvBytes)
+		if err != nil {
+			return nil, err
+		}
+		offset := uint32(len(pass.Push))
+		pass.Push = append(pass.Push, make([]byte, 96)...)
+		push := pass.Push[offset:]
+		words := [24]uint32{start, normal, tex0, tex1, d.packed, 0, d.descriptor[1], d.descriptor[2], uint32(g.state.SkinMode), uint32(len(g.groups)), 0, flags, d.coord[0] * geo.vertexCount * 2, d.coord[1] * geo.vertexCount * 2, geo.vertexCount, 0, d.source.Shading & 1, d.descriptor[5], 0, 0}
+		if g.normalize {
+			words[10] = 1
+		}
+		if d.descriptor[5] != 0 {
+			words[5] = 4
+			if d.descriptor[5] == 1 {
+				words[5] = 192
+			}
+		} else {
+			words[5] = 256
+		}
+		for i, w := range words {
+			binary.LittleEndian.PutUint32(push[i*4:], w)
+		}
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geo.geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	}
+	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}, Source: append([]byte(nil), f.uniform...), Revision: f.sample}}
+	for i, blob := range blobs {
+		storage := page.storage[i]
+		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: storage.ref, Bytes: uint64(len(blob))}, Source: blob, Revision: f.sample})
+		pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: storage.ref, Bytes: storage.bytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessShaderRead})
+	}
+	pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: page.uniform, Bytes: frameUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex | rendering.SceneStageFragment, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead})
+	return uploads, nil
+}

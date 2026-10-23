@@ -17,11 +17,11 @@ $ErrorActionPreference='Stop';Set-StrictMode -Version Latest
 $project=Split-Path -Parent $PSScriptRoot
 if((Get-Content -LiteralPath (Join-Path $project 'go.mod') -Raw) -notmatch '(?m)^module terrainstudiokaijuv3\s*$'){throw '验证入口不在独立V3模块'}
 $runMode=$verificationInput.Mode;$run=$verificationInput.RunName
-if(!$run){$run='r2-related-'+$runMode+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)}
+if(!$run){$run='r3-related-'+$runMode+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)}
 if($run -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'){throw 'RunName仅允许有界ASCII字母、数字、点、下划线和连字符'}
 $record=$verificationInput.RecordDirectory;if(!$record){$record=Join-Path $project ('tmp/verification/'+$run)}
 $record=[IO.Path]::GetFullPath($record,$project);New-V3RunDirectory $record (Join-Path $project 'tmp')
-$summary=[ordered]@{ready=$false;version='0.3.0';mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅R2新合同及逐包明确的直接旧合同；不运行旧R1全矩阵、NativeRuntime、cmd、FW或普通FPS','CPU/race不选择GPU函数且不接受skip；实际GPU只新局部纹理与固定bshd单门','实际地图资格不保证存在可热编辑bshd对象；普通窗口、保存与重开仍由根集中取证')}
+$summary=[ordered]@{ready=$false;version='0.4.0';mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅R3经典主网格/播放与精确直接旧合同；不运行editdoc、FW、旧地表GPU矩阵或普通FPS','CPU/race不选择GPU函数且不接受skip；GPU只R3经典完整消费与恢复单门','原生同域像素oracle仍独立；本门不冒未实现FX/附件/局部灯/事件支持')}
 $failure=$null;$phase='工具与来源'
 try {
   $ctx=New-V3Context $project $record $verificationInput.GoPath $verificationInput.CCPath $verificationInput.CXXPath $verificationInput.WindresPath
@@ -29,22 +29,18 @@ try {
   $beforeFiles=@(Get-V3ProductInventory $project);Write-V3NewText (Join-Path $record 'product-inputs-before.json') ($beforeFiles|ConvertTo-Json -Depth 5)
   $summary['source']=[ordered]@{sha=$beforeGit.head;before=$beforeGit;fingerprint=Get-V3Fingerprint $beforeFiles;preserved=$false}
   $summary['tools']=[ordered]@{go=$ctx.Go;goSHA256=Get-V3SHA $ctx.Go;goVersion=$ctx.GoVersion;compiler=$ctx.Compiler;cxx=$ctx.CXX};$summary['childEnvironment']=$ctx.GoEnvironment
-  $renderOld=@('TestTerrainOriginalUVGoldenAndSampling','TestTerrainIndependentLayerMaterialBoundaries','TestTerrainSavedSHDReferenceHaloLUTAndSeams','TestTerrainSavedSHDPresenceObjectDomainAndOwnership','TestRendererApplyAtomicLocalAndWarmAssets','TestRendererObjectIdentityAndRejectedDelta','TestRendererTerrainShadeOrderLocalPublicationAndFailure','TestRendererUpdatedWarmObjectsAndSuspension','TestRendererViewFailureRetirementAndClose','TestRendererCompletionPresentationAndRevisionIdentity')
-  $editdocOld=@('TestResidentMixedTransactionRollbackAndNoop','TestResidentHistoryStableHandlesAndSpatialBuckets','TestResidentCommandRetryWindowAndFingerprint','TestResidentHeightRangeAndDirtyHalo','TestResidentRepeatedBranchKeepsDirectoriesBounded','TestResidentSerializePreservesUntouchedRecordsAndNetUndo','TestResidentSaveBusyReadersAndCheckpoint','TestResidentSaveFailuresAndProtectedIdentity','TestResidentArchiveSaveAndReopen','TestResidentCloseWaitsForSave','TestKKWEStrokeLifecycleAndRetry','TestKKWEPlateauAnchorAndFailureRetry','TestKKWEStrokeAtomicBudgetAndHistory','TestKKWEPointPatchHaloAndOwnedViews','TestKKWEBrushRulesAndForceBoundaries','TestKKWEHeightBrushReference','TestKKWEPlacementTransformAndPolicy','TestKKWEPoliciesFailClosedAndHistoryAtomic','TestKKWESaveCheckpointAndReopen')
-  $observeOld=@('TestObserveKKWEBrushCommandsAndBounds','TestObserveKKWERevisionBoundedReads')
-  $sceneImportOld=@('TestSceneImportBrushRulesUseActualBodiesAndIdentity','TestSceneImportRulesBadMapDoesNotReadClientFallback','TestSceneImportPolicyHolderAndPartialCoverageAreHonest','TestSceneImportPlacementEligibilityDoesNotTreatUnknownAsNone','TestSceneImportShadowPolicyBoundsUseActualBitmapAnchor','TestSceneImportDoodadShadowBooleanIsNotBitmapPath','TestSceneImportCaseInsensitiveModelExtensionAndAxes')
-  $appOld=@('TestControllerHeightPreservesReservedBits','TestControllerGUIStampBindsActualSerialState','TestControllerBrushPayloadOwnershipAndOpenOrdering','TestControllerTerrainAndObjectBridgeIsComplete','TestControllerRejectsCommandAfterDocumentSwitch','TestControllerExpiredRecoverDoesNotCloseCurrentDocument','TestControllerPresentationNeedsFreshCompleteIdentity','TestControllerFrameRecoveryPreservesAuthorFailureAndRawHistory')
-  $nativeHostOld=@('TestNativeUITitleKeepsToolStateAndFailures','TestNativeUIBrushAndSuspensionRemainVisible')
+  $renderOld=@('TestRendererSingleSamplerBindings','TestRendererApplyAtomicLocalAndWarmAssets','TestRendererObjectIdentityAndRejectedDelta','TestRendererCompletionPresentationAndRevisionIdentity','TestRendererCaptureDocumentBindingAndOwnedResult','TestRendererQueriesConcurrentAndClose','TestRendererPipelineFaceAndBlendContract','TestRendererViewFailureRetirementAndClose','TestRendererCaptureBoundedAndCancellation','TestRendererPresentationPendingKeepsFrozenState','TestRendererPresentationRecoveryRetainsAuthorAndDoubleGate','TestRendererPresentationReadinessKeepsRealErrors','TestRendererTerrainShadeOrderLocalPublicationAndFailure','TestRendererEnvironmentOwnershipAndFrameIdentity','TestRendererUpdatedWarmObjectsAndSuspension','TestTerrainSavedSHDPresenceObjectDomainAndOwnership','TestR2ShadowBitmapFailureFreezeAndRetirement','TestR2ShadowBitmapRecoveryCheckpointAndPendingTail')
+  $observeOld=@('TestObserveCommandsPagesAndRequestLimits','TestObserveCaptureIdentityAndRelease','TestObserveCloseOwnFileAndPendingCaptures','TestObserveConcurrencyAndCaptureBudget','TestObservePNGHTTPFileAndLease','TestObserveKKWEEnvironmentCaptureIdentity','TestObserveLoopbackAndSessionIdentity')
+  $appOld=@('TestControllerPresentationNeedsFreshCompleteIdentity','TestControllerCommittedFailureNeedsActualPresentation','TestControllerFrameErrorNeedsCurrentSuccessfulReceipt','TestControllerFrameRecoveryPreservesAuthorFailureAndRawHistory','TestControllerNavigationStableViewAllowsStrictFrameRecovery','TestR2ControllerRecoveryKeepsWarmSaturationAndRetriesWholeTail','TestR2ControllerRecoveryRetainsAuthoritativeRuntimeAngle','TestR2ControllerRecoveryRejectsMissingForeignOrRepeatedTail','TestR2ControllerRecoveryBackpressurePrecedesAuthorAndKeepsCanonicalDelta','TestR2ControllerRecoveryWaitersExitOnFailureSwitchCancelAndClose','TestR2ControllerFirstGPUFailureRetainsRealBaseWithoutChangingOldDocument','TestR2ControllerRecoveryBlockedPhaseSurvivesNoopAndPreservesFailedJobs')
   $plans=@(
-    [ordered]@{path='./internal/editdoc';families=@('TestR2Texture','TestR2Pathing','TestR2Footprint');exact=$editdocOld},
-    [ordered]@{path='./internal/render';families=@('TestR2ShadowBitmap','TestR2TerrainMaterialPatch');exact=$renderOld},
-    [ordered]@{path='./internal/sceneimport';families=@('TestR2SceneImport');exact=$sceneImportOld},
-    [ordered]@{path='./internal/app';families=@('TestR2Controller');exact=$appOld},
-    [ordered]@{path='./internal/observe';families=@('TestR2Texture','TestR2Pathing');exact=$observeOld},
-    [ordered]@{path='./internal/nativehost';families=@('TestR2NativeUI');exact=$nativeHostOld},
-    [ordered]@{path='./internal/war3/w3i';families=@('TestR2W3I');exact=@()}
+    [ordered]@{path='./internal/war3/mdx';families=@('TestR3Classic');exact=@()},
+    [ordered]@{path='./internal/render';families=@('TestR3RendererClassic','TestR3RendererMaterial','TestR3RendererOrder','TestR3RendererCRT','TestR3RendererPages','TestR3RendererBounds','TestR3RendererRecovery');exact=$renderOld},
+    [ordered]@{path='./internal/sceneimport';families=@('TestR3SceneImport');exact=@('TestSceneImportMapFailureCannotBecomeClientFallback','TestSceneImportCaseInsensitiveModelExtensionAndAxes')},
+    [ordered]@{path='./internal/app';families=@('TestR3Controller');exact=$appOld},
+    [ordered]@{path='./internal/observe';families=@('TestR3Observe');exact=$observeOld},
+    [ordered]@{path='./internal/nativehost';families=@('TestR3NativeUI');exact=@('TestNativeUIOwnedPumpIsBoundedAndScoped','TestNativeUIOwnedPumpStopsAfterCloseAndPreservesQuit','TestNativeUITitleKeepsToolStateAndFailures','TestNativeUIBrushAndSuspensionRemainVisible','TestNativeUIIdleWaitOnlyDuringPausedOrPendingFrames','TestNativeUIOwnerFramesStaySerialAfterLoadFailure','TestNativeUIOwnerFramesRejectRealWorkerThread')}
   )
-  $gpuName='TestR2RendererLocalTexturesAndBitmapShadow'
+  $gpuName='TestR3RendererActualVulkanClassicPipeline'
   $ctx.Environment.TERRAIN_V3_GPU_TEST='0'
   if($runMode -ceq 'gpu'){
     $plans=@([ordered]@{path='./internal/render';families=@();exact=@($gpuName)})
@@ -118,7 +114,7 @@ try {
   if(!$preserved){throw '实际源码或依赖身份漂移，不能接受本次结果'}
   if(@($runs|Where-Object {$_.exitCode -ne 0}).Count -or $main.fail -ne 0 -or $sub.fail -ne 0 -or $packages.fail -ne 0){throw '相关合同实际失败，保留各包原始日志与结束计数'}
   if($coverageErrors.Count -or $main.pass -ne $expected.Count -or $packages.pass -ne $plans.Count -or $main.skip -ne 0 -or $sub.skip -ne 0 -or $packages.skip -ne 0){throw '逐包/逐主合同覆盖或零skip守卫不符'}
-  if($runMode -ceq 'gpu' -and !$summary.actualGPUExecuted){throw 'R2实际Vulkan门没有完整执行通过'}
+  if($runMode -ceq 'gpu' -and !$summary.actualGPUExecuted){throw 'R3实际Vulkan门没有完整执行通过'}
   $summary.ready=$true;$summary.exitCode=0
 }catch{$failure=$_;$summary.ready=$false;$summary.exitCode=1;$summary['failure']=[ordered]@{stage=$phase;message=$_.Exception.Message}}
 finally{$summary['finishedUtc']=[DateTime]::UtcNow.ToString('o');Write-V3NewText (Join-Path $record 'summary.json') ($summary|ConvertTo-Json -Depth 14)}

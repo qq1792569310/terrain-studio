@@ -62,9 +62,7 @@ func gpuR1Scene() v3.InitialScene {
 		}
 	}
 	for i := range s.Models {
-		for j := range s.Models[i].Parts {
-			s.Models[i].Parts[j].Unlit = false
-		}
+		s.Models[i] = gpuClassicAsset(s.Models[i].Key, v3.AssetKey{2}, i == 1, i == 2, false, 0, 1)
 	}
 	return s
 }

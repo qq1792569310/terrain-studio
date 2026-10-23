@@ -54,6 +54,7 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 		word(uint64(o.ID.Slot))
 		word(uint64(o.ID.Generation))
 		h.Write(o.Asset[:])
+		h.Write(o.ModelSourceKey[:])
 		h.Write(o.ShadowMask[:])
 		if o.ShadowOnly {
 			word(1)
@@ -63,7 +64,9 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 		for _, n := range o.World {
 			word(uint64(math.Float32bits(n)))
 		}
-		for _, n := range o.Tint {
+		h.Write(o.Appearance.DefinitionRGB[:])
+		word(uint64(o.Appearance.Opacity))
+		for _, n := range o.Appearance.EffectiveScale {
 			word(uint64(math.Float32bits(n)))
 		}
 	}
@@ -125,9 +128,12 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 			return FixedShadowState{}, err
 		}
 		if _, ok := s.models[model.Key]; ok {
-			return FixedShadowState{}, fmt.Errorf("%w：恢复模型定义重复", ErrInvalidInput)
+			if s.models[model.Key].definition.Info().Key != model.Definition.Info().Key {
+				return FixedShadowState{}, fmt.Errorf("%w：模型内容身份冲突", ErrConflict)
+			}
+			continue
 		}
-		s.models[model.Key] = &modelGPU{box: b}
+		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition}
 	}
 	for _, o := range input.Objects {
 		if _, ok := s.slots[o.ID.Slot]; ok {

@@ -28,7 +28,7 @@ func recoveryDeviceShape(valid bool, formats ...gpu_types.Format) *rendering.GPU
 
 func recoveryRequest(r *Renderer, id string) CaptureRequest {
 	s := r.Status()
-	return CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}
+	return CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}
 }
 
 func TestRendererPresentationPendingKeepsFrozenState(t *testing.T) {
@@ -169,6 +169,7 @@ func TestRendererPresentationRecoveryRetainsAuthorAndDoubleGate(t *testing.T) {
 	}
 	// 回到假资源消费入口，以下只证明目录/票据状态机；真正交换链重建另由真实窗口门验证。
 	r.device = nil
+	prepareTestModel(t, r)
 	packets, err := r.CaptureSceneFrame(frame)
 	if err != nil || len(packets) != 1 {
 		t.Fatal("恢复后不能冻结当前作者包", err, len(packets))

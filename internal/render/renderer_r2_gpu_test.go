@@ -41,7 +41,7 @@ func gpuR2Scene() v3.InitialScene {
 	s.ShadowMasks = []v3.FixedShadowMask{m}
 	s.Objects = nil
 	for i := uint32(1); i <= 8; i++ {
-		s.Objects = append(s.Objects, v3.Object{ID: v3.ObjectID{Slot: i, Generation: 1}, ShadowOnly: true, ShadowMask: m.Key, World: gpuIdentity(), Tint: [4]float32{1, 1, 1, 1}})
+		s.Objects = append(s.Objects, v3.Object{ID: v3.ObjectID{Slot: i, Generation: 1}, ShadowOnly: true, ShadowMask: m.Key, World: gpuIdentity()})
 	}
 	return s
 }
@@ -290,6 +290,11 @@ func gpuR2RecoverWarm(t *testing.T, h *gpuHarness, ref *gpuR2Reference) {
 			latest.Objects[i] = after
 		}
 	}
+	modelCP, err := h.renderer.ExportModelState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	latest.ModelRecovery = modelCP
 	latest.FixedShadowState, latest.PendingShadowChanges = &cp, []v3.ChangeSet{delta}
 	// 模拟同文档资源owner重建及author已提交但尚未Apply的tail；不运行失败GPU命令。
 	scene := h.renderer.Status().Scene + 1
@@ -329,10 +334,11 @@ func gpuR2DelayedOld(t *testing.T, h *gpuHarness, ref *gpuR2Reference, previous 
 	t.Helper()
 	s := h.renderer.Status()
 	id := "R2延迟旧shade包"
-	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision}); err != nil {
+	if err := h.renderer.RequestCapture(v3.CaptureRequest{DocID: s.DocID, ID: id, Revision: s.AppliedRevision, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision}); err != nil {
 		t.Fatal(err)
 	}
 	frame := engine.RenderFrame{Width: int32(h.view.Width), Height: int32(h.view.Height)}
+	h.prepare(t)
 	packets, err := h.renderer.CaptureSceneFrame(frame)
 	if err != nil || len(packets) != 1 {
 		t.Fatal("真实旧包冻结失败", err)
@@ -347,6 +353,7 @@ func gpuR2DelayedOld(t *testing.T, h *gpuHarness, ref *gpuR2Reference, previous 
 	ref.stamp(oldObject, false)
 	ref.stamp(next, true)
 	// 先监督旧纹理/绑定退休，再真实提交尚未使用的旧包；不靠CPU map等价冒GPU生命周期。
+	h.prepare(t)
 	fresh, err := h.renderer.CaptureSceneFrame(frame)
 	if err != nil {
 		t.Fatal(err)

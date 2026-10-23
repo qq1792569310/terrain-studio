@@ -5,7 +5,7 @@ import (
 	"math"
 )
 
-// 统一std140正文同时供地面、shade和固定Stand模型消费，冻结包自有上传字节。
+// 统一std140正文供地面、shade和经典模型消费；模型使用独立自有页冻结相机/环境。
 const frameUniformBytes = 672
 
 func ownEnvironment(e EnvironmentState) (EnvironmentState, error) {

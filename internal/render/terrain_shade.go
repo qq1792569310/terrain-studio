@@ -216,7 +216,7 @@ func nativeObjectCell(position, origin float32) int {
 	return int(int16(i))
 }
 
-func (s *shadeData) objectRGB(t *terrainData, o Object) [3]float32 {
+func (s *shadeData) objectRGB(t *terrainData, o Object) [3]byte {
 	x, y := nativeObjectCell(o.World[12], t.source.Center[0]), nativeObjectCell(o.World[14], t.source.Center[1])
 	row, index := 2, 0
 	if x < 0 || y < 0 || x >= int(t.source.Width)-1 || y >= int(t.source.Height)-1 {
@@ -234,5 +234,5 @@ func (s *shadeData) objectRGB(t *terrainData, o Object) [3]float32 {
 		}
 	}
 	v := s.source.LUT[row][index]
-	return [3]float32{float32(v[0]) / 255, float32(v[1]) / 255, float32(v[2]) / 255}
+	return [3]byte{v[0], v[1], v[2]}
 }

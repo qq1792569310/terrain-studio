@@ -3,6 +3,7 @@ package render
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sync"
 
 	"kaijuengine.com/rendering"
@@ -20,6 +21,9 @@ type sceneData struct {
 	shade                                    *shadeData
 	environment                              EnvironmentState
 	models                                   map[AssetKey]*modelGPU
+	modelSources                             map[modelSourceID]*modelSourceGPU
+	modelTokens                              modelTokens
+	modelCatalog                             AssetKey
 	objects                                  map[ObjectID]*objectGPU
 	slots                                    map[uint32]ObjectID
 	order                                    []ObjectID
@@ -46,6 +50,13 @@ type Renderer struct {
 	closed              bool
 	pendingRetire       []rendering.SceneResourceRef
 	suspended           bool
+	modelState          ModelState
+	modelFrame          *classicFrame
+	lastSampleSerial    uint64
+	// mu保护请求接受边界；正在进行的Sample不能在接受请求后冒作新Sample。
+	sampleBoundary uint64
+	modelPages     []*modelPacketPage
+	modelLeases    map[uint64]*modelPageLease
 }
 
 // New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
@@ -73,7 +84,7 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 }
 
 func newRenderer(owner resourceOwner, sceneID uint64) *Renderer {
-	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool)}
+	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool), modelLeases: make(map[uint64]*modelPageLease)}
 }
 
 func (r *Renderer) ownerReady() error {
@@ -113,6 +124,31 @@ func validateView(v ViewState) error {
 	for _, n := range multiply(v.Projection, v.View) {
 		if !finite(n) {
 			return fmt.Errorf("%w：视投影乘积越界", ErrInvalidInput)
+		}
+	}
+	if v.NativeCamera.Present {
+		for _, vector := range [][3]float32{v.NativeCamera.Eye, v.NativeCamera.Target, v.NativeCamera.Direction} {
+			for _, n := range vector {
+				if !finite(n) {
+					return fmt.Errorf("%w：原相机输入非有限", ErrInvalidInput)
+				}
+			}
+		}
+		// 单组world域inverse-transpose与camera域等价只限正交View；反射基仍可正交。
+		for a := 0; a < 3; a++ {
+			for b := 0; b < 3; b++ {
+				dot := float64(0)
+				for row := 0; row < 3; row++ {
+					dot += float64(v.View[a*4+row]) * float64(v.View[b*4+row])
+				}
+				want := float64(0)
+				if a == b {
+					want = 1
+				}
+				if math.Abs(dot-want) > 1e-4 {
+					return fmt.Errorf("%w：经典normal映射要求正交View", ErrUnsupported)
+				}
+			}
 		}
 	}
 	return nil
@@ -168,6 +204,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = validateGroundProfile(input.GroundProfile); err != nil {
 		return err
 	}
+	if err = validateModelSamplers(input.Models, input.Textures); err != nil {
+		return err
+	}
 	environment, e := ownEnvironment(input.Environment)
 	if e != nil {
 		return e
@@ -187,11 +226,15 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if _, ok := s.textures[t.Key]; ok {
 			return fmt.Errorf("%w：重复纹理身份", ErrInvalidInput)
 		}
+		levels := t.Levels
 		opts, e := textureSampler(t)
+		if t.ModelSampler {
+			levels, opts, e = modelTextureOptions(t)
+		}
 		if e != nil {
 			return e
 		}
-		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), t.Levels, opts)
+		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), levels, opts)
 		if e != nil {
 			return e
 		}
@@ -227,20 +270,10 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		}
 	}
 	unsupported := append([]UnsupportedFeature(nil), input.Unsupported...)
+	if err = r.registerClassicModels(s, input.Models, &refs); err != nil {
+		return err
+	}
 	for _, m := range input.Models {
-		if _, ok := s.models[m.Key]; ok {
-			return fmt.Errorf("%w：重复模型身份", ErrInvalidInput)
-		}
-		b, e := validateModel(m, s.textures)
-		if e != nil {
-			return e
-		}
-		ref, e := r.resources.CreateGeometry(fmt.Sprintf("v3/model/%x", m.Key), m.Vertices, m.Indices)
-		if e != nil {
-			return e
-		}
-		refs = append(refs, ref)
-		s.models[m.Key] = &modelGPU{geometry: ref, parts: append([]ModelPart(nil), m.Parts...), box: b}
 		unsupported = append(unsupported, m.Unsupported...)
 	}
 	for _, o := range input.Objects {
@@ -260,18 +293,36 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = s.restoreFixedShadow(input); err != nil {
 		return err
 	}
+	lastSample, e := s.restoreModels(input)
+	if e != nil {
+		return e
+	}
 	if err = r.registerShade(s, &refs); err != nil {
 		return err
 	}
 	r.scene = s
+	r.modelState = input.ModelState
+	r.lastSampleSerial = lastSample
+	r.sampleBoundary = lastSample
 	r.mu.Lock()
 	r.status.DocID = s.docID
 	r.status.AppliedRevision = s.revision
 	r.status.EnvironmentRevision = s.environment.Revision
+	r.status.DesiredSimulationRevision = input.ModelState.SimulationRevision
 	r.status.ShadowRestoreRevision, r.status.ShadowReplayCount = s.shadowRestoreRevision, s.shadowReplayCount
 	r.status.Unsupported = unsupported
 	r.status.LastError = nil
-	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: uint64(len(refs) - len(s.textures))}
+	geometryCount := uint64(0)
+	for _, chunk := range s.chunks {
+		geometryCount += uint64(len(chunk.groups))
+		if chunk.shadeGeometry.Valid() {
+			geometryCount++
+		}
+	}
+	for _, model := range s.models {
+		geometryCount += uint64(len(model.geosets))
+	}
+	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
 	r.mu.Unlock()
 	return nil
 }
@@ -305,6 +356,10 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		return err
 	}
 	events, err := planObjectEvents(delta, s.objects, objects)
+	if err != nil {
+		return err
+	}
+	tokens, err := s.stageModelInstances(events)
 	if err != nil {
 		return err
 	}
@@ -353,6 +408,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		s.terrain.source.Points[index] = p
 	}
 	s.publishObjectEvents(events)
+	s.modelTokens = tokens
 	s.revision = delta.Revision
 	r.mu.Lock()
 	r.status.AppliedRevision = s.revision
@@ -375,9 +431,12 @@ func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
 		if event.kind == ObjectEventRemove {
 			id := event.before.object.ID
 			i := s.indices[id]
-			last := s.order[len(s.order)-1]
-			s.order[i], s.indices[last] = last, i
+			// 活目录保源遇见序；交换末项会改变Native10000的producer前缀。
+			copy(s.order[i:], s.order[i+1:])
 			s.order = s.order[:len(s.order)-1]
+			for j := i; j < len(s.order); j++ {
+				s.indices[s.order[j]] = j
+			}
 			delete(s.indices, id)
 			delete(s.objects, id)
 			if s.slots[id.Slot] == id {
@@ -392,7 +451,9 @@ func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
 			s.order = append(s.order, id)
 		}
 		s.objects[id] = v
-		v.shade = s.shade.objectRGB(s.terrain, v.object)
+		if s.shade != nil {
+			v.shade = s.shade.objectRGB(s.terrain, v.object)
+		}
 		s.slots[id.Slot] = id
 	}
 }
@@ -409,6 +470,7 @@ func (r *Renderer) SetSuspended(value bool) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.suspended = value
+	r.modelFrame = nil
 	r.status.Suspended = value
 	r.status.PresentationPending = false
 	r.status.LastPresented = nil
@@ -456,6 +518,9 @@ func presentationDeviceReady(device *rendering.GPUDevice) (bool, error) {
 func (r *Renderer) setPresentationPending(value bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if value {
+		r.modelFrame = nil
+	}
 	if value && !r.status.PresentationPending {
 		r.status.LastPresented = nil
 		// 只撤销旧呈现资格；FW仍拥有已提交GPU工作和lease的完成/退休责任。
@@ -507,6 +572,12 @@ func (r *Renderer) Close() error {
 	if r.device != nil {
 		r.device.WaitForSceneTeardown()
 	}
+	r.mu.Lock()
+	for _, lease := range r.modelLeases {
+		lease.finished = true
+		lease.releasePageLocked()
+	}
+	r.mu.Unlock()
 	err := r.resources.Destroy()
 	r.scene = nil
 	r.target = nil
