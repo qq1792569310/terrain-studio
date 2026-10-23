@@ -27,6 +27,25 @@ func (o *r7ViewObservation) Submit(app.Command) (app.Job, error) { o.calls++; re
 
 func TestR7TerrainViewCommandValidation(t *testing.T) {
 	s, f := testServer(t)
+	t.Run("命令能力发现", func(t *testing.T) {
+		w := call(s, "GET", "/v1/version", nil)
+		var version versionResponse
+		if e := json.Unmarshal(w.Body.Bytes(), &version); e != nil || w.Code != 200 || version.Version != app.Version {
+			t.Fatal("版本能力响应无效", w.Code, e)
+		}
+		found := 0
+		for _, capability := range version.Capabilities {
+			if capability == "terrain.view" {
+				found++
+			}
+		}
+		f.mu.Lock()
+		submitted := len(f.commands)
+		f.mu.Unlock()
+		if found != 1 || submitted != 0 {
+			t.Fatal("已支持terrain.view未唯一公布或发现请求被提交为命令", found, submitted)
+		}
+	})
 	for _, show := range []bool{false, true} {
 		cmd := r7ViewCommand(show)
 		if w := call(s, "POST", "/v1/commands", cmd); w.Code != 202 {

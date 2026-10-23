@@ -23,7 +23,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
