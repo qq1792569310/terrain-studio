@@ -39,6 +39,7 @@ type CapabilityManifest struct {
 	heightAllowed      []bool
 	heightReasons      []string
 	heightDependencies *cliff.HeightDependencies
+	blightReady        bool
 	profiles           map[profileKey]Profile
 	stats              CapabilityStats
 }
@@ -120,7 +121,7 @@ func qualifyProfile(p *Profile) {
 		p.EditReason = ""
 	}
 }
-func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Profile, prepared ...*PreparedCliffs) (*CapabilityManifest, error) {
+func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Profile, prepared ...capabilityPreparation) (*CapabilityManifest, error) {
 	t := seed.Terrain
 	if t.Width < 2 || t.Height < 2 || len(t.Points) != t.Width*t.Height*7 {
 		return nil, errors.New("能力清单地形长度无效")
@@ -128,7 +129,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, groundCount: min(16, len(t.GroundIDs)), profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), reasons: make([]string, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
 	var ready *PreparedCliffs
 	if len(prepared) > 0 {
-		ready = prepared[0]
+		ready = prepared[0].Cliffs
 	}
 	if ready != nil {
 		if ready.State == nil || ready.Ground == nil || ready.State.Info().GroundStamp.DocumentID != seed.DocID || ready.State.Info().GroundStamp.Revision != seed.Revision {
@@ -141,6 +142,9 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 		m.heightAllowed = make([]bool, len(m.allowed))
 		m.heightReasons = make([]string, len(m.allowed))
 		m.stats.CliffsPrepared = true
+	}
+	if len(prepared) > 0 {
+		m.blightReady = prepared[0].blightReady(seed)
 	}
 	for _, p := range profiles {
 		m.profiles[profileKey{p.TypeID, p.Variation}] = p
@@ -156,17 +160,12 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			layer := point(x, y)[6] & 15
 			for _, xy := range [][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
 				p := point(xy[0], xy[1])
-				if p[4]&w3e.BlightFlag != 0 {
-					heightReason = "荒芜作者消费者未闭"
-				}
 				if p[4]&w3e.WaterFlag != 0 {
 					heightReason = "水/岸线作者门保持，仅允许干陆高度及普通水派生"
 				}
 				switch {
 				case p[4]&w3e.RampFlag != 0:
 					reason = "坡道派生尚未支持"
-				case p[4]&w3e.BlightFlag != 0:
-					reason = "荒芜选图派生尚未支持"
 				case p[4]&w3e.WaterFlag != 0:
 					reason = "普通水可预览；该高度域仍需岸线/复杂水地形作者消费者"
 				case p[6]&15 != layer:
@@ -247,7 +246,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	for y := 0; y < t.Height-1 && len(m.stats.SupportedExamples) < 16; y += 4 {
 		for x := 0; x < t.Width-1 && len(m.stats.SupportedExamples) < 16; x += 4 {
 			px, py := min(x+2, t.Width-1), min(y+2, t.Height-1)
-			if m.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: px, Y: py}}, DirtyChunks: []editdoc.DirtyChunk{{X: x / 4, Y: y / 4, Mask: editdoc.DirtyGeometry}}}) == nil {
+			if m.checkRect(px-2, py-2, px+1, py+1, false) == nil && m.checkRect(x/4*4-1, y/4*4-1, x/4*4+4, y/4*4+4, false) == nil {
 				m.stats.SupportedExamples = append(m.stats.SupportedExamples, [2]int{px, py})
 			}
 		}
@@ -425,62 +424,6 @@ func (m *CapabilityManifest) CheckPlacement(intent editdoc.PlacementIntent) erro
 		p, ok := m.profiles[profileKey{v.p.TypeID, v.p.Variation}]
 		if !ok || !p.Editable || v.p.Life == 0 {
 			return fmt.Errorf("%w：%s/%d %s", editdoc.ErrUnsupported, v.p.TypeID, v.p.Variation, p.EditReason)
-		}
-	}
-	return nil
-}
-func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
-	// A的Shoreline是潜在消费者查询；只有冷拓扑证明整halo无水/岸线才接受，绝不宣布已实现岸线。
-	allowedMask := editdoc.DirtyGeometry | editdoc.DirtyGroundMaterial | editdoc.DirtyPathing | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyShoreline
-	if m.heightDependencies != nil {
-		allowedMask |= editdoc.DirtyCliff | editdoc.DirtyWater
-	}
-	var heightPoints []cliff.PointID
-	seen := map[[2]int]bool{}
-	for _, p := range intent.Points {
-		if p.X < 0 || p.Y < 0 || p.X >= m.width || p.Y >= m.height {
-			return fmt.Errorf("%w：点越界", editdoc.ErrUnsupported)
-		}
-		xy := [2]int{p.X, p.Y}
-		if seen[xy] {
-			return fmt.Errorf("%w：地形净证点重复", editdoc.ErrUnsupported)
-		}
-		seen[xy] = true
-		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xf0 != 0 || (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
-			return fmt.Errorf("%w：普通地表变化包含尚未支持的作者位", editdoc.ErrUnsupported)
-		}
-		if (p.Before[4]^p.After[4])&15 != 0 && int(p.After[4]&15) >= m.groundCount {
-			return fmt.Errorf("%w：纹理索引未指向原已驻留表", editdoc.ErrUnsupported)
-		}
-		height := p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&0x3f != 0
-		material := (p.Before[4]^p.After[4])&15 != 0 || (p.Before[5]^p.After[5])&31 != 0
-		if height {
-			heightPoints = append(heightPoints, cliff.PointID(p.Y*m.width+p.X))
-		}
-		if material || !height {
-			if err := m.checkRect(p.X-2, p.Y-2, p.X+1, p.Y+1, false); err != nil {
-				return err
-			}
-		}
-	}
-	if len(heightPoints) > 0 {
-		if err := m.checkHeightClosure(heightPoints); err != nil {
-			return err
-		}
-	}
-	for _, chunk := range intent.DirtyChunks {
-		if chunk.X < 0 || chunk.Y < 0 || chunk.X*4 >= m.width-1 || chunk.Y*4 >= m.height-1 || chunk.Mask&^allowedMask != 0 {
-			return fmt.Errorf("%w：未知派生域或块越界", editdoc.ErrUnsupported)
-		}
-		if chunk.Mask&editdoc.DirtyGroundMaterial != 0 || len(heightPoints) == 0 {
-			if err := m.checkRect(chunk.X*4-1, chunk.Y*4-1, chunk.X*4+4, chunk.Y*4+4, false); err != nil {
-				return err
-			}
-		}
-		if len(heightPoints) > 0 {
-			if err := m.checkRect(chunk.X*4-1, chunk.Y*4-1, chunk.X*4+4, chunk.Y*4+4, true); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

@@ -1,5 +1,14 @@
 # Terrain Studio Kaiju V3
 
+## 当前R8 / 0.9.0开发完成待集中验证
+
+本批手写源码已落地：普通干陆荒芜连续置清、进程共享随机、完整动态作者资格、冷资源身份及局部完整尾链；app版本为0.9.0。正式计划提交`64c213c`后的[实施记录](docs/R8-BLIGHT-BRUSH-PLAN.md)给出准确来源和未验门。A20／B7已READY，C25交付源审；这不是可运行产品或验收通过声明。
+
+仅做本人gofmt及静态文本核对，CPU／race89主、唯一GPU、独立小图生成／审计、真实窗口完整289点／4096WPM、唯一SaveAs及新PID仍待根集中执行。工具依[归属调整r2](tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)由固定池B完成；真实GUI Shift组合未执行，INI producer／locale／G3与完整V3仍待办，R7原报告／计划／封存保持。
+
+## 64c213审定计划形成时记录（以下原文保留）
+
+
 ## 当前R8 / 0.9.0荒芜置清计划待根提交
 
 **产品未开工／未验证，当前产品仍为0.8.0。** [正式待施工计划](docs/R8-BLIGHT-BRUSH-PLAN.md)已按审定输入写入：普通干陆荒芜set/clear、进程共享随机、动态作者资格、完整尾链及保存重开。52路径／89相关CPU/race主／8包和唯一小GPU均是计划范围，不能当作已提供的画笔能力或实测通过。

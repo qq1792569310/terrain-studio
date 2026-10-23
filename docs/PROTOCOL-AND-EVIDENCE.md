@@ -1,5 +1,14 @@
 # V3协议与证据状态
 
+## 当前R8 / 0.9.0源码交付，执行证据待根集中产生（2026-10-24）
+
+正式计划已提交`64c213c`并授权整批实施；A20／B7已READY冻结，C25及六文档交源审。当前证据只到手写源码、本人gofmt、文本声明／链接／哈希核对，不能称CPU／race、GPU、构建或真实窗口通过。[正式计划实施记录](R8-BLIGHT-BRUSH-PLAN.md)绑定实际交付和两项实施澄清，独立生成／原图审计／保存审计工具按[r2](../tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)交固定池B，尚无生成或审计运行事实。
+
+89主／8包、GPU8捕获请求＋2独立probe、真实GUI完整289点／4096WPM／唯一SaveAs／新PID仍是后续执行门；GUI Shift组合未执行，不能移记原生消息合同或API Shift清除为真实组合操作。冷Prepared仅初始CPU资源事实，暖quad/hash取实际完成帧；CP3／replay4／current7必须核真实字段，GUI恢复若实际Replay0仍记0。producer／locale／G3及完整V3待办，R7及更早封存保持。
+
+## 64c213审定计划形成时记录（以下原文保留）
+
+
 ## 当前R8 / 0.9.0证据计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](R8-BLIGHT-BRUSH-PLAN.md)逐层区分原静态字节、Microsoft ABI推论、V3 INI容器兼容裁决和待执行合同／GPU／真实窗口／存盘。根合并的52路径、89主／8包、B唯一小GPU的8捕获请求＋2独立probe，以及A14向量／C24token均为计划数；492产品输入／63原件的施工前静态保护复核不是产品通过证据。

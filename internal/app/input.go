@@ -194,7 +194,7 @@ func placementTransform(before editdoc.Placement, tool string, world [3]float64,
 	return after, nil
 }
 func brushTool(tool string) bool {
-	return tool == "raise" || tool == "lower" || tool == "plateau" || tool == "smooth" || tool == "texture"
+	return tool == "raise" || tool == "lower" || tool == "plateau" || tool == "smooth" || tool == "texture" || tool == "blight"
 }
 
 // SubmitGUI只供原生宿主使用；Observation仅暴露严格CAS的Submit，无自动授权字段。

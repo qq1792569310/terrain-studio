@@ -1,5 +1,14 @@
 # V3开发约定
 
+## 当前R8 / 0.9.0开发已完成，待根集中验证（2026-10-24）
+
+正式计划已提交`64c213cfa62ab5c1e1dc268134defe559ece412d`并获[整批实施授权](tmp/r8-20261024/root-coordination/implementation-authorization-r0.md)。固定A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`均为**GPT-6.1 Sol/max**；A20、B7源码已READY冻结，C25产品／合同源码与本六文档交根源审。根仍独占协调、集中验收及串行Git；不派生、不唤醒旧池。
+
+当前是0.9.0手写开发完成待验状态，尚无本批CPU／race、构建、GPU或GUI通过结论。C只执行本人gofmt和文本／声明／哈希静态核对；52路径、89主／8包及GPU8捕获＋2probe仍为待执行范围。独立fixture工具按[实施r2](tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)转交固定池B，新目录b-acceptance-fixture-r0；C不再写原拟工具目录。详[正式计划的实施记录](docs/R8-BLIGHT-BRUSH-PLAN.md)，R7及更早原件保持，完整V3仍未完成。
+
+## 64c213审定计划形成时记录（以下原文保留）
+
+
 ## 当前R8 / 0.9.0计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** 本次仅维护五份当前入口并新增[荒芜置清画笔正式计划](docs/R8-BLIGHT-BRUSH-PLAN.md)；0.9.0是目标版本，当前产品仍为0.8.0／380cd5b，R7计划、0.8报告及1172项封存不动。根提交正式计划后还须另行授权产品开发，不因文档落地自动开工。

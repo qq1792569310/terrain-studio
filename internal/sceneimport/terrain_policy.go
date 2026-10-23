@@ -1,0 +1,206 @@
+package sceneimport
+
+import (
+	"fmt"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+type capabilityPreparation struct {
+	Rules  editdoc.BrushRules
+	Cliffs *PreparedCliffs
+	Blight *PreparedBlight
+}
+
+func (c capabilityPreparation) blightReady(seed editdoc.SceneSeed) bool {
+	if c.Rules.Blight == nil || c.Cliffs == nil || c.Cliffs.State == nil || c.Blight == nil || c.Blight.State == nil || c.Blight.Definition == nil {
+		return false
+	}
+	if len(c.Rules.Blight.Ground) != len(seed.Terrain.GroundIDs) {
+		return false
+	}
+	for n, id := range seed.Terrain.GroundIDs {
+		if c.Rules.Blight.Ground[n].ID != id {
+			return false
+		}
+	}
+	info := c.Blight.State.Info()
+	if info.GroundStamp.DocumentID != seed.DocID || info.GroundStamp.Revision != seed.Revision || info.SurfaceKey != c.Cliffs.State.Info().Key || info.LayoutKey != c.Cliffs.State.Layout().Info().Key {
+		return false
+	}
+	b := c.Blight
+	p := &Prepared{Rules: c.Rules, Blight: b, Scene: render.InitialScene{DocID: seed.DocID, Blight: &render.BlightSource{Definition: b.Definition, State: b.State, Texture: b.Manifest.Binding, Outcome: b.Manifest.Outcome, Extended: b.Manifest.Extended, Profile: b.Manifest.Profile}}}
+	return p.BlightAuthorReady()
+}
+
+type terrainPolicyRead struct {
+	m      *CapabilityManifest
+	view   *editdoc.TerrainPolicyView
+	points map[[2]int][2][7]byte
+}
+
+func (r *terrainPolicyRead) point(x, y int) ([7]byte, [7]byte, error) {
+	key := [2]int{x, y}
+	if pair, ok := r.points[key]; ok {
+		return pair[0], pair[1], nil
+	}
+	before, after, err := r.view.Point(x, y)
+	if err != nil {
+		return before, after, fmt.Errorf("%w：资格读取%d,%d：%w", editdoc.ErrUnsupported, x, y, err)
+	}
+	r.points[key] = [2][7]byte{before, after}
+	return before, after, nil
+}
+func (r *terrainPolicyRead) cell(x, y int, height bool) error {
+	if err := r.m.checkCell(x, y, height); err != nil {
+		return err
+	}
+	if x < 0 || y < 0 || x >= r.m.width-1 || y >= r.m.height-1 {
+		return nil
+	}
+	for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
+		before, after, err := r.point(xy[0], xy[1])
+		if err != nil {
+			return err
+		}
+		if (before[4]|after[4])&0x20 != 0 && (height || !r.m.blightReady) {
+			return fmt.Errorf("%w：地块%d,%d：荒芜作者消费者未闭或资源未准备", editdoc.ErrUnsupported, x, y)
+		}
+	}
+	return nil
+}
+func (r *terrainPolicyRead) rect(x0, y0, x1, y1 int, height bool) error {
+	for y := max(0, y0); y <= min(r.m.height-2, y1); y++ {
+		for x := max(0, x0); x <= min(r.m.width-2, x1); x++ {
+			if err := r.cell(x, y, height); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func (r *terrainPolicyRead) heightClosure(points []cliff.PointID) error {
+	m := r.m
+	if m.heightDependencies == nil {
+		for _, id := range points {
+			x, y := int(id)%m.width, int(id)/m.width
+			if err := r.rect(x-2, y-2, x+1, y+1, true); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	closure, err := m.heightDependencies.Query(points)
+	if err != nil {
+		return fmt.Errorf("%w：完整高度闭包：%w", editdoc.ErrUnsupported, err)
+	}
+	for _, id := range closure.QualificationCells {
+		if uint64(id) >= uint64(m.width-1)*uint64(m.height-1) {
+			return fmt.Errorf("%w：资格cell越界", editdoc.ErrUnsupported)
+		}
+		if err = r.cell(int(id)%(m.width-1), int(id)/(m.width-1), true); err != nil {
+			return err
+		}
+	}
+	for _, id := range closure.QualificationPoints {
+		if uint64(id) >= uint64(m.width)*uint64(m.height) {
+			return fmt.Errorf("%w：资格point越界", editdoc.ErrUnsupported)
+		}
+		x, y := int(id)%m.width, int(id)/m.width
+		if err = r.rect(x-1, y-1, x, y, true); err != nil {
+			return err
+		}
+	}
+	cw, ch := (m.width-2)/4+1, (m.height-2)/4+1
+	for _, id := range closure.QualificationChunks {
+		if uint64(id) >= uint64(cw)*uint64(ch) {
+			return fmt.Errorf("%w：资格chunk越界", editdoc.ErrUnsupported)
+		}
+		x, y := int(id)%cw, int(id)/cw
+		if err = r.rect(x*4, y*4, x*4+3, y*4+3, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *CapabilityManifest) BlightReady() bool { return m != nil && m.blightReady }
+
+func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
+	if m == nil {
+		return fmt.Errorf("%w：能力清单未准备", editdoc.ErrUnsupported)
+	}
+	if len(intent.Points) == 0 && len(intent.DirtyChunks) == 0 {
+		return nil
+	}
+	info, err := intent.View.Info()
+	if err != nil {
+		return fmt.Errorf("%w：%w", editdoc.ErrUnsupported, err)
+	}
+	if info.DocID != m.docID || info.Width != m.width || info.Height != m.height || info.BaseRevision == 0 {
+		return fmt.Errorf("%w：作者View身份或尺寸不符", editdoc.ErrUnsupported)
+	}
+	r := terrainPolicyRead{m: m, view: intent.View, points: map[[2]int][2][7]byte{}}
+	allowedMask := editdoc.DirtyGeometry | editdoc.DirtyGroundMaterial | editdoc.DirtyPathing | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyShoreline
+	if m.heightDependencies != nil {
+		allowedMask |= editdoc.DirtyCliff | editdoc.DirtyWater
+	}
+	var heights []cliff.PointID
+	seen := map[[2]int]bool{}
+	for _, p := range intent.Points {
+		xy := [2]int{p.X, p.Y}
+		if p.X < 0 || p.Y < 0 || p.X >= m.width || p.Y >= m.height || seen[xy] {
+			return fmt.Errorf("%w：净证点越界或重复", editdoc.ErrUnsupported)
+		}
+		seen[xy] = true
+		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xd0 != 0 || (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
+			return fmt.Errorf("%w：尚未支持的作者位", editdoc.ErrUnsupported)
+		}
+		if (p.Before[4]^p.After[4])&15 != 0 && int(p.After[4]&15) >= m.groundCount {
+			return fmt.Errorf("%w：纹理索引未指向原已驻留表", editdoc.ErrUnsupported)
+		}
+		if (p.Before[4]^p.After[4])&0x20 != 0 && !m.blightReady {
+			return fmt.Errorf("%w：荒芜作者资源未完整准备", editdoc.ErrUnsupported)
+		}
+		before, after, err := r.point(p.X, p.Y)
+		if err != nil {
+			return err
+		}
+		if before != p.Before || after != p.After {
+			return fmt.Errorf("%w：净证与实际作者View不符", editdoc.ErrUnsupported)
+		}
+		height := p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&63 != 0
+		material := (p.Before[4]^p.After[4])&0x2f != 0 || (p.Before[5]^p.After[5])&31 != 0
+		if height {
+			heights = append(heights, cliff.PointID(p.Y*m.width+p.X))
+		}
+		if material || !height {
+			if err := r.rect(p.X-2, p.Y-2, p.X+1, p.Y+1, false); err != nil {
+				return err
+			}
+		}
+	}
+	if len(heights) > 0 {
+		if err := r.heightClosure(heights); err != nil {
+			return err
+		}
+	}
+	for _, chunk := range intent.DirtyChunks {
+		if chunk.X < 0 || chunk.Y < 0 || chunk.X >= (m.width-2)/4+1 || chunk.Y >= (m.height-2)/4+1 || chunk.Mask&^allowedMask != 0 {
+			return fmt.Errorf("%w：未知派生域或块越界", editdoc.ErrUnsupported)
+		}
+		if chunk.Mask&editdoc.DirtyGroundMaterial != 0 || len(heights) == 0 {
+			if err := r.rect(chunk.X*4-1, chunk.Y*4-1, chunk.X*4+4, chunk.Y*4+4, false); err != nil {
+				return err
+			}
+		}
+		if len(heights) > 0 {
+			if err := r.rect(chunk.X*4-1, chunk.Y*4-1, chunk.X*4+4, chunk.Y*4+4, true); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

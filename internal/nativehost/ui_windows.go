@@ -82,6 +82,7 @@ const (
 	menuSquare
 	menuTexture
 	menuTextures
+	menuBlight
 )
 const menuSizeBase = 1100
 const menuTextureVariationBase = 1200
@@ -207,12 +208,12 @@ func captionText(value string, limit int) string {
 	return value
 }
 func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
-	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "plateau": "平台", "smooth": "平滑", "texture": "地表纹理", "place": "摆放", "select": "选择", "move": "移动", "rotate": "旋转", "scale": "缩放"}[s.Tool]
+	tool := map[string]string{"browse": "浏览", "raise": "升高", "lower": "降低", "plateau": "平台", "smooth": "平滑", "texture": "地表纹理", "blight": "荒芜", "place": "摆放", "select": "选择", "move": "移动", "rotate": "旋转", "scale": "缩放"}[s.Tool]
 	if tool == "" {
 		tool = "浏览"
 	}
 	title := "地形工作室 V3 " + app.Version + " [" + tool + "]"
-	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" || s.Tool == "texture" {
+	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" || s.Tool == "texture" || s.Tool == "blight" {
 		shape := "圆"
 		if s.Brush.Shape == editdoc.BrushSquare {
 			shape = "方"
@@ -329,7 +330,7 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 	section("工具", []struct {
 		id   int
 		text string
-	}{{menuBrowse, "浏览：左拖旋转，右拖平移，滚轮缩放"}, {menuRaise, "升高：按住连续绘制"}, {menuLower, "降低：按住连续绘制"}, {menuPlateau, "平台：取落笔高度"}, {menuSmooth, "平滑：Shift反向"}, {menuTextures, "选择已载地表纹理…"}, {menuTexture, "涂绘所选地表纹理"}, {menuCircle, "笔刷：圆形"}, {menuSquare, "笔刷：方形"}, {menuModels, "选择可编辑的已载装饰物…"}, {menuPlace, "摆放所选装饰物"}, {menuSelect, "选择对象"}, {menuMove, "移动所选对象：单击目标地面"}, {menuRotate, "旋转所选对象：单击+15°，Shift反向"}, {menuScale, "缩放所选对象：单击×1.1，Shift反向"}, {menuDelete, "删除所选对象  Delete"}})
+	}{{menuBrowse, "浏览：左拖旋转，右拖平移，滚轮缩放"}, {menuRaise, "升高：按住连续绘制"}, {menuLower, "降低：按住连续绘制"}, {menuPlateau, "平台：取落笔高度"}, {menuSmooth, "平滑：Shift反向"}, {menuTextures, "选择已载地表纹理…"}, {menuTexture, "涂绘所选地表纹理"}, {menuBlight, "荒芜：涂绘；Shift清除"}, {menuCircle, "笔刷：圆形"}, {menuSquare, "笔刷：方形"}, {menuModels, "选择可编辑的已载装饰物…"}, {menuPlace, "摆放所选装饰物"}, {menuSelect, "选择对象"}, {menuMove, "移动所选对象：单击目标地面"}, {menuRotate, "旋转所选对象：单击+15°，Shift反向"}, {menuScale, "缩放所选对象：单击×1.1，Shift反向"}, {menuDelete, "删除所选对象  Delete"}})
 	sizeItems := []struct {
 		id   int
 		text string
@@ -407,7 +408,7 @@ func (u *windowUI) command(id int) {
 		}
 		return
 	}
-	if tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuTexture: "texture", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]; ok {
+	if tool, ok := nativeToolForMenu(id); ok {
 		if err := u.c.SetTool(tool); err != nil {
 			u.showError(err)
 		}
@@ -518,7 +519,7 @@ func (u *windowUI) command(id int) {
 			u.showError(err)
 		}
 	case menuHelp:
-		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；经典主网格与普通水动态预览，暂停冻结场景动画；模型速度和动作定位不改水相位，控制在预览动画菜单。\n水位/深浅水作者工具、岸浪、专用崖坡、荒芜、粒子、附件、局部灯与运行形变仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，阻挡/可通行派生网格按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
+		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；经典主网格与普通水动态预览，暂停冻结场景动画；模型速度和动作定位不改水相位，控制在预览动画菜单。\n普通干陆荒芜可置清；高度闭包含荒芜仍拒绝。水位/深浅水作者工具、岸浪、复杂地形、荒芜puff/完整FX、粒子、附件、局部灯与运行形变仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n荒芜：选择荒芜工具按住左键置；每次输入以Shift清除，保留底纹；显示荒芜开关只控制显示。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，阻挡/可通行派生网格按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
 	}
 }
 func (u *windowUI) author(action string) { u.authorPath(action, "") }
@@ -886,4 +887,9 @@ func chooseClient(owner uintptr) (string, error) {
 		return "", nil
 	}
 	return filepath.Dir(windows.UTF16ToString(file[:])), nil
+}
+
+func nativeToolForMenu(id int) (string, bool) {
+	tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuTexture: "texture", menuBlight: "blight", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]
+	return tool, ok
 }

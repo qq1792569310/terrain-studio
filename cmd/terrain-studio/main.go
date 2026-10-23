@@ -52,7 +52,11 @@ func run() error {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
-	controller, err := app.New(ctx, app.Options{ProjectDir: root, WorkDir: *work, GameDir: *game, MapPath: *mapPath})
+	random, err := newEditorProcessRandom()
+	if err != nil {
+		return fmt.Errorf("准备进程共享随机：%w", err)
+	}
+	controller, err := app.New(ctx, app.Options{ProjectDir: root, WorkDir: *work, GameDir: *game, MapPath: *mapPath, Random: random})
 	if err != nil {
 		return err
 	}

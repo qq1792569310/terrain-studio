@@ -309,7 +309,7 @@ func TestR5SceneImportWaterHeightGateKeepsActualUnsupportedConsumers(t *testing.
 	before := [7]byte{0, 0x20, 0, 0, 0x40, 0, 2}
 	after := before
 	after[0] = 1
-	err = m.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 0, Y: 0, Before: before, After: after}}})
+	err = r8CheckTerrain(t, seed, m, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 0, Y: 0, Before: before, After: after}}})
 	if err == nil || !strings.Contains(err.Error(), "岸线") || strings.Contains(err.Error(), "水/岸线派生尚未支持") {
 		t.Fatal("显示与作者门没有分层", err)
 	}

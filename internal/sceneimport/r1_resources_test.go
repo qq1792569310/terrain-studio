@@ -55,8 +55,8 @@ func ruleImporter() (*importer, *resourceGame) {
 	for n := 0; n < 18; n++ {
 		editor += fmt.Sprintf("%02d=%d\n", n, n+1)
 	}
-	game := &resourceGame{files: resourceMap{`ui\miscdata.txt`: []byte("[Terrain]\nMinHeight=-144\nMaxHeight=1234\nMaxSlope=47\n"), `ui\worldeditdata.txt`: []byte(editor)}}
-	return &importer{ctx: context.Background(), doc: resourceMap{}, game: game}, game
+	game := &resourceGame{files: resourceMap{`terrainart\terrain.slk`: r2SLK([]string{"ID", "blightPri"}, []string{"Ldrt", "2"}), `ui\miscdata.txt`: []byte("[Terrain]\nMinHeight=-144\nMaxHeight=1234\nMaxSlope=47\n"), `ui\worldeditdata.txt`: []byte(editor)}}
+	return &importer{ctx: context.Background(), doc: resourceMap{"war3map.w3e": r8RuleTerrain()}, game: game}, game
 }
 func TestSceneImportBrushRulesUseActualBodiesAndIdentity(t *testing.T) {
 	i, g := ruleImporter()
@@ -67,7 +67,7 @@ func TestSceneImportBrushRulesUseActualBodiesAndIdentity(t *testing.T) {
 	if rules.MinHeight != -144 || rules.MaxHeight != 1234 || rules.MaxSlope != 47 || rules.SmoothNormal != [2]float32{.7, .3} || rules.ID == "" {
 		t.Fatal("采用了样本硬编码而非实际资源")
 	}
-	i.doc = resourceMap{"war3mapmisc.txt": []byte("[Terrain]\nMinHeight=-200\n")}
+	i.doc = resourceMap{"war3map.w3e": r8RuleTerrain(), "war3mapmisc.txt": []byte("[Terrain]\nMinHeight=-200\n")}
 	changed, err := i.brushRules()
 	if err != nil || changed.MinHeight != -200 || changed.ID == rules.ID {
 		t.Fatal("地图逐键覆盖或来源身份丢失")
@@ -137,7 +137,7 @@ func TestSceneImportNativeGroundTGAUsesOriginalSizeAndFormatOrder(t *testing.T) 
 	for p := 18; p < len(data); p += 4 {
 		data[p], data[p+1], data[p+2], data[p+3] = 3, 5, 7, 255
 	}
-	game := &resourceGame{files: resourceMap{`terrain\test.tga`: data}}
+	game := &resourceGame{files: resourceMap{`terrainart\terrain.slk`: r2SLK([]string{"ID", "blightPri"}, []string{"Ldrt", "2"}), `terrain\test.tga`: data}}
 	i := &importer{ctx: context.Background(), doc: resourceMap{`terrain\test.blp`: []byte("坏BLP不应抢过客户端真实TGA")}, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
 	profile := render.DefaultGroundProfile()
 	key, mip, err := i.groundTexture(`Terrain\Test.BLP`, profile)
@@ -266,14 +266,14 @@ func TestSceneImportPolicyHolderAndPartialCoverageAreHonest(t *testing.T) {
 		t.Fatal("统计暴露了内部map")
 	}
 	point := editdoc.TerrainPointChange{X: 2, Y: 2}
-	if err = h.Terrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{point}, DirtyChunks: []editdoc.DirtyChunk{{X: 0, Y: 0, Mask: editdoc.DirtyGeometry}}}); err != nil {
+	if err = r8CheckTerrainWith(t, seed, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{point}, DirtyChunks: []editdoc.DirtyChunk{{X: 0, Y: 0, Mask: editdoc.DirtyGeometry}}}, h.Terrain); err != nil {
 		t.Fatal("干净完整halo被拒", err)
 	}
 	point.X, point.Y = 10, 12
-	if err = h.Terrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{point}}); err == nil {
+	if err = r8CheckTerrainWith(t, seed, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{point}}, h.Terrain); err == nil {
 		t.Fatal("松弛/法线外圈跨水域被漏检")
 	}
-	if err = h.Terrain(editdoc.TerrainIntent{DirtyChunks: []editdoc.DirtyChunk{{X: 0, Y: 0, Mask: editdoc.DirtyWater}}}); err == nil {
+	if err = r8CheckTerrainWith(t, seed, editdoc.TerrainIntent{DirtyChunks: []editdoc.DirtyChunk{{X: 0, Y: 0, Mask: editdoc.DirtyWater}}}, h.Terrain); err == nil || !strings.Contains(err.Error(), "未知派生域") {
 		t.Fatal("未知域被客户端mask放过")
 	}
 }
@@ -343,7 +343,7 @@ func TestSceneImportShadowPolicyBoundsUseActualBitmapAnchor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 4, Y: 4}}}) == nil {
+	if r8CheckTerrain(t, seed, m, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 4, Y: 4}}}) == nil {
 		t.Fatal("荒芜域要等renderer才拒绝，作者会提前成功")
 	}
 }
@@ -389,7 +389,7 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	if stats := manifest.Stats(); stats.SupportedCells != stats.TotalCells {
 		t.Fatal("显式烘焙caster布尔又被冒成高度全图阻断")
 	}
-	if manifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}, DirtyChunks: []editdoc.DirtyChunk{{Mask: editdoc.DirtyGeometry}}}) != nil {
+	if r8CheckTerrain(t, seed, manifest, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}, DirtyChunks: []editdoc.DirtyChunk{{Mask: editdoc.DirtyGeometry}}}) != nil {
 		t.Fatal("已知SavedSHD接收面高度更新被错误拒绝")
 	}
 	if manifest.CheckPlacement(editdoc.PlacementIntent{Before: seed.Placements[0], BeforePresent: true}) != nil {
@@ -421,7 +421,7 @@ func TestSceneImportDoodadShadowBooleanIsNotBitmapPath(t *testing.T) {
 	if stats := bitmapManifest.Stats(); stats.SupportedCells == 0 || stats.SupportedCells == stats.TotalCells {
 		t.Fatal("真实bshd影响区被全丢或扩大到全图")
 	}
-	if bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}}) == nil || bitmapManifest.CheckTerrain(editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 20, Y: 20}}}) != nil {
+	if r8CheckTerrain(t, seed, bitmapManifest, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 2, Y: 2}}}) == nil || r8CheckTerrain(t, seed, bitmapManifest, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{{X: 20, Y: 20}}}) != nil {
 		t.Fatal("bshd局部拒绝范围在dshd修复中被绕过")
 	}
 	bitmapOverride := parseMods(false, bshd, obj.Modification{Type: obj.ValueString, String: "OtherShadow"})

@@ -29,7 +29,7 @@ type ResourceSource struct {
 }
 
 func SameResources(a, b *Prepared) bool {
-	if a == nil || b == nil || a.Rules != b.Rules || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+	if a == nil || b == nil || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}
 	for n := range a.Sources {
@@ -118,24 +118,8 @@ func (i *importer) profile(name string) (ini, error) {
 	return p, nil
 }
 func (i *importer) misc() (ini, error) {
-	profile, err := i.profile(`UI\MiscData.txt`)
-	if err != nil {
-		return nil, err
-	}
-	data, err := i.doc.ReadOriginalMember("war3mapMisc.txt")
-	if errors.Is(err, editdoc.ErrMemberNotFound) {
-		return profile, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("地图Misc坏读：%w", err)
-	}
-	i.record("war3mapMisc.txt", "map", data)
-	override, err := parseINI(data)
-	if err != nil {
-		return nil, err
-	}
-	mergeINI(profile, override)
-	return profile, nil
+	profile, _, err := i.miscWithBlightSources()
+	return profile, err
 }
 func iniFloat(p ini, section, key string) (float32, error) {
 	raw, ok := p[strings.ToLower(section)][strings.ToLower(key)]
@@ -165,7 +149,7 @@ func iniPair(p ini, section, key string) ([2]float32, error) {
 }
 func (i *importer) brushRules() (editdoc.BrushRules, error) {
 	var rules editdoc.BrushRules
-	misc, err := i.misc()
+	misc, selected, err := i.miscWithBlightSources()
 	if err != nil {
 		return rules, err
 	}
@@ -214,13 +198,12 @@ func (i *importer) brushRules() (editdoc.BrushRules, error) {
 	if total == 0 || total > math.MaxInt32 {
 		return rules, errors.New("普通纹理权重总量无效")
 	}
-	h := sha256.New()
-	for _, source := range i.sourceList() {
-		if strings.EqualFold(source.Path, `UI\MiscData.txt`) || strings.EqualFold(source.Path, `UI\WorldEditData.txt`) || strings.EqualFold(source.Path, "war3mapMisc.txt") {
-			fmt.Fprintf(h, "%s\x00%s\x00%s\n", strings.ToLower(source.Path), source.Source, source.SHA256)
-		}
+	rules.Blight, i.blightRulesEvidence, err = i.originalBlightBrushRules(misc, selected)
+	if err != nil {
+		return rules, err
 	}
-	rules.ID = hex.EncodeToString(h.Sum(nil))
+	rules.ID = i.brushRulesIdentity(rules)
+	i.blightRulesEvidence.RulesID = rules.ID
 	return rules, nil
 }
 

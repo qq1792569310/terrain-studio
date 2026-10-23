@@ -292,7 +292,7 @@ func TestR2SceneImportTextureWeightsAndPolicyDoNotWeakenOtherConsumers(t *testin
 	if rules.TextureWeights[0] != 1 || rules.TextureWeights[17] != 18 {
 		t.Fatal("自动权重未从真实18键读取")
 	}
-	i.doc = resourceMap{`war3mapmisc.txt`: []byte("[TerrainCellRarity]\n17=99\n")}
+	i.doc = resourceMap{`war3map.w3e`: r8RuleTerrain(), `war3mapmisc.txt`: []byte("[TerrainCellRarity]\n17=99\n")}
 	override, err := i.brushRules()
 	if err != nil || override.TextureWeights[17] != 99 || override.ID == rules.ID {
 		t.Fatal("地图权重覆盖/身份未绑定")

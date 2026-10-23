@@ -18,6 +18,7 @@ import (
 	"terrainstudiokaijuv3/internal/pathidentity"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
 type work struct {
@@ -98,6 +99,9 @@ type Controller struct {
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
+	if options.Random == nil || !options.Random.Ready() {
+		return nil, fmt.Errorf("启动缺少唯一进程随机对象：%w", kkwerand.ErrUninitialized)
+	}
 	if !filepath.IsAbs(options.ProjectDir) || !filepath.IsAbs(options.WorkDir) {
 		return nil, errors.New("项目及工作目录必须是绝对路径")
 	}
@@ -440,6 +444,16 @@ func (c *Controller) send(value event) {
 		}
 	}
 }
+
+// 所有冷Open共用宿主唯一Process；恢复沿原Document，不能隐式重播种。
+func (c *Controller) authorOpenOptions(work string, paths []string, rules *editdoc.BrushRules, policy *sceneimport.PolicyHolder) editdoc.OpenOptions {
+	options := editdoc.OpenOptions{WorkDir: work, ProtectedPaths: paths, Logf: c.opts.Logf, BrushRules: rules, Random: c.opts.Random}
+	if policy != nil {
+		options.TerrainPolicy, options.PlacementPolicy = policy.Terrain, policy.Placement
+	}
+	return options
+}
+
 func (c *Controller) load(item work) {
 	gameDir := item.command.GameDir
 	if gameDir == "" {
@@ -463,7 +477,7 @@ func (c *Controller) load(item work) {
 		return
 	}
 	policy := &sceneimport.PolicyHolder{}
-	doc, err := editdoc.Open(item.command.Path, editdoc.OpenOptions{WorkDir: private, ProtectedPaths: paths, Logf: c.opts.Logf, BrushRules: &rules, TerrainPolicy: policy.Terrain, PlacementPolicy: policy.Placement})
+	doc, err := editdoc.Open(item.command.Path, c.authorOpenOptions(private, paths, &rules, policy))
 	if err != nil {
 		c.finishLoadError(item, err)
 		return
@@ -484,6 +498,9 @@ func (c *Controller) load(item work) {
 		doc.Close()
 		c.finishLoadError(item, errors.New("打开期间工具配置来源改变"))
 		return
+	}
+	if evidence := prepared.BlightRulesEvidence; evidence != nil {
+		c.log("荒芜作者冷规则：文档=%s RulesID=%s GroundCount=%d PriorityHash=%s 五键=%+v", prepared.Scene.DocID, evidence.RulesID, evidence.GroundCount, evidence.PriorityHash, evidence.Fields)
 	}
 	if err = doc.BindPathingRules(prepared.PathingRules); err != nil {
 		doc.Close()
@@ -1065,7 +1082,7 @@ func (c *Controller) SelectProfile(index int) error {
 }
 func (c *Controller) SetTool(tool string) error {
 	switch tool {
-	case "browse", "raise", "lower", "plateau", "smooth", "texture", "place", "select", "move", "rotate", "scale":
+	case "browse", "raise", "lower", "plateau", "smooth", "texture", "blight", "place", "select", "move", "rotate", "scale":
 	default:
 		return errors.New("首期不支持该工具")
 	}
@@ -1078,7 +1095,7 @@ func (c *Controller) SetTool(tool string) error {
 		available = false
 		if c.prepared != nil && c.prepared.Manifest != nil {
 			stats := c.prepared.Manifest.Stats()
-			available = terrainToolAvailable(tool, stats.CliffsPrepared, stats.SupportedCells, stats.HeightSupportedCells)
+			available = terrainToolAvailable(tool, stats.CliffsPrepared, c.prepared.Manifest.BlightReady() && c.prepared.BlightAuthorReady(), stats.SupportedCells, stats.HeightSupportedCells)
 		}
 	}
 	if !available {

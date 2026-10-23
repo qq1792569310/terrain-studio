@@ -1,5 +1,14 @@
 # V3接口约定与阶段历史
 
+## 当前R8 / 0.9.0接口已落源，待集中验证（2026-10-24）
+
+`64c213c`后授权的共享Process／完整Blight规则／调用期View已按A最终签名接入：worker前一次真实GetTickCount注入，DWORD0／回绕有效，不以残留lastError判失败；全部Doc同指针，无seed1或公开seed。C读取真实五DCT／完整N priority，按原缺0及给定token规则转换；RulesID绑定冷来源，SameResources比较完整规则内容，nil与已准备空值不同。
+
+静态底表保留非blight拒因，动态政策以真实before／after和完整R6 halo裁决；两处d0与纯20的GroundMaterial分类、实际Blight准备门、完整361点尾及中文连续工具已写。ShowBlight和冷Snapshot.Blight语义保持，不能以冷quad数代热renderer完成帧。[正式计划实施记录](R8-BLIGHT-BRUSH-PLAN.md)列源码／合同来源和[工具归属r2](../tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)；本次只有gofmt与静态核对，尚未编译或运行，producer／locale与GUI Shift组合等未闭层次保持。
+
+## 64c213审定计划形成时记录（以下原文保留）
+
+
 ## 当前R8 / 0.9.0接口计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](R8-BLIGHT-BRUSH-PLAN.md)绑定A最终API r1／整数窄源审r0、B评审r1、C范围r0及根DCT追加裁决：唯一Process在worker前以GetTickCount一次注入全部Doc；DCT缺项0、给定token rawcode／strtol32；fullN与RulesID、SameResources深语义、调用期View／完整halo、两处d0和完整361点尾均为待实施接口。

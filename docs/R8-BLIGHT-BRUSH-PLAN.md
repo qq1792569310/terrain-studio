@@ -1,5 +1,22 @@
 # R8 / 0.9.0 普通干陆荒芜置清画笔正式待施工计划
 
+## 实施记录（2026-10-24；源码已齐、未运行）
+
+本计划已由根提交`64c213cfa62ab5c1e1dc268134defe559ece412d`，随后另下[完整实施授权](../tmp/r8-20261024/root-coordination/implementation-authorization-r0.md)。当前状态为**本批手写开发已完成，待根源审／提交及集中验证**；下方审定初版保持形成时原文，“待根提交／未开工”等当时语态由本记录更新，不追改初版或R7及更早封存。产品版本源码为0.9.0，尚未产生本批已验证EXE。
+
+固定A20已[READY冻结](../tmp/r8-20261024/a-edit-r0/ready-manifest-r0.json)，入口1488B、SHA256 `8b7f668bb49e4578b8f9b96ccef8671305c0dfec400fdfd321db851edb23b530`；固定B7已[READY冻结](../tmp/r8-20261024/b-render-r0/ready-manifest-r0.json)，入口SHA256 `f719c27db9a1354cd1ae979668bcb54d9fc628ba871d1085b3f380731d94e30d`。C在[本次集成交付目录](../tmp/r8-20261024/c-integration-r0/)提交完整25路径（13产品／12合同）和六文档准确身份，C相关12新／36直接旧共48主仍按原逐名集合；批次52路径／89主／8包不变，所有主数目前仅声明待执行覆盖。
+
+C已接入：`--version`后／worker与observe前一次真实GetTickCount构造共享Process，全Controller／Doc原样注入，0与回绕有效、解析真实失败保cause且无seed1；五DCT逐键真实胜出来源、完整原GroundIDs／priority、缺项0、首byte rawcode及Windows long32的ASCII base0转换；RulesID绑定完整冷来源与语义，深比较区分nil／已准备空值。动态政策只借A调用期真实View，检查before／after、完整R6 Query资格和整chunk halo，静态底表不再永久烙印初始blight但保其它拒因；两处d0、纯20材质分类和真实Blight准备门保全完整361点尾。连续工具／逐Stamp Shift／取消及ShowBlight显示分域已落源。冷Snapshot.Blight仍仅安装CPU准备事实，热quad／hash由真实renderer完成层判断。
+
+[实施澄清r1](../tmp/r8-20261024/root-coordination/implementation-clarification-r1.md)只校正B GPU普通ground夹具为每槽单个256×256已选原级Clamp，Blight保持完整256→1普通0E，控点、矩阵、容差、8捕获请求／2独立probe和三CP四尾不变。[实施澄清r2](../tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)把尚未开始的独立fixture工具由C转交固定池B，新目录`tmp/r8-20261024/b-acceptance-fixture-r0/`；原拟C目录不再施工，C产品25路径不变。工具当前待B单独交付，仍严格采用本计划17×17／289点／4096WPM／八成员／512B前缀／唯一SaveAs与新PID的原oracle，原图审计与保存副本审计各有独立CLI，不改为7×7 GPU夹具。
+
+三人仅本人gofmt与静态文本／声明／哈希核对，**没有运行任何本批Go测试／race／构建／产品／shader／GPU／API／GUI／地图生成或审计**，没有Git写入。根在产品和独立工具全齐后按原计划集中执行；B计划的CP3／四尾到current7仍须实际Cliff与Shadow RestoreRevision／ReplayCount及Surface stamp等字段证明，没有公开Model／Blight ReplayCount字段，Scene／ViewEpoch可1、同设备DeviceEpoch保持相等，owner核实际Closed／fresh绑定／新PresentTarget整个Ref及同packet完成回执，不能靠新epoch大小猜测。GUI若实际回放0仍报0。
+
+原证、Microsoft ABI推论与V3容器兼容裁决仍分层；原INI producer完整语法、任意现场locale、真实GUI Shift＋鼠标组合未闭或未执行，固定seed只属受信合同。真实窗口置笔、公开brush.stamp Shift清除及原生输入合同分开验，不能为工具限制加产品测试开关。完整V3与G3等下方全部后续目标保持，当前没有R8验收通过或发布结论。
+
+## 64c213审定初版（以下原文及顺序保留）
+
+
 2026-10-24。**当前状态：计划待根提交，产品未开工／未验证。** 本次只维护本计划及AGENTS、README、CONSTRUCTION-PLAN、INTERFACES、PROTOCOL-AND-EVIDENCE六份文档；正式计划提交后仍须根另行授权，才可修改下列产品、合同和工具。0.9.0是本批目标版本，当前产品仍为0.8.0，来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`；维护基线`929f7345663ea2522cc40b4307e803755d83d595`。
 
 R7的[0.8验收报告](ACCEPTANCE-0.8.0.md)、[原计划](R7-BLIGHT-PLAN.md)及[1172项封存](../bin/0.8.0/380cd5b10d0aef0901baf4c0136e3ec6dc885073/r7-production-r0/acceptance-manifest-r0.json)保持原件；封存SHA256 `07912d167a94de67f47a9a576503c43c4de05e39226be0e1ca413ca6b76d2f83`。R8绑定[63项保护基线](../tmp/r8-candidate/root-coordination/protected-inputs-before-r0.json)，SHA256 `4f510d0fe4268d88bbe937404f28db2a5d9ce9da96e8ac02c152ac789f69e7df`。不追改R6及更早报告、计划、提交或封存。

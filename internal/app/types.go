@@ -7,9 +7,10 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.8.0"
+const Version = "0.9.0"
 
 type Options struct {
 	ProjectDir string
@@ -17,6 +18,7 @@ type Options struct {
 	MapPath    string
 	GameDir    string
 	Logf       func(string, ...any)
+	Random     *kkwerand.Process
 }
 
 // Camera的公开坐标为War3 XYZ/Z-up；内部唯一转换至Kaiju XZY/Y-up。

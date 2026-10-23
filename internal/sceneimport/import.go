@@ -69,21 +69,22 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
-	Blight       *PreparedBlight
-	Cliffs       *PreparedCliffs
-	Water        *PreparedWater
-	GameDir      string
-	Scene        render.InitialScene
-	Profiles     []Profile
-	Unsupported  []Unsupported
-	Terrain      editdoc.TerrainSeed
-	GroundBytes  []byte
-	GamePaths    []string
-	Rules        editdoc.BrushRules
-	PathingRules editdoc.PathingRules
-	Sources      []ResourceSource
-	Manifest     *CapabilityManifest
-	Placements   map[editdoc.Handle]editdoc.Placement
+	Blight              *PreparedBlight
+	Cliffs              *PreparedCliffs
+	Water               *PreparedWater
+	GameDir             string
+	Scene               render.InitialScene
+	Profiles            []Profile
+	Unsupported         []Unsupported
+	Terrain             editdoc.TerrainSeed
+	GroundBytes         []byte
+	GamePaths           []string
+	Rules               editdoc.BrushRules
+	BlightRulesEvidence *BlightBrushRulesEvidence
+	PathingRules        editdoc.PathingRules
+	Sources             []ResourceSource
+	Manifest            *CapabilityManifest
+	Placements          map[editdoc.Handle]editdoc.Placement
 }
 
 type importer struct {
@@ -93,13 +94,14 @@ type importer struct {
 		Has(string) bool
 		Read(string) ([]byte, error)
 	}
-	textures      map[render.AssetKey]render.TextureAsset
-	models        map[modelIdentity]render.ModelAsset
-	modelOrder    []modelIdentity
-	modelCache    map[string]render.ModelAsset
-	textureCache  map[string]render.AssetKey
-	sources       map[string]ResourceSource
-	modelConsumer map[string]string
+	textures            map[render.AssetKey]render.TextureAsset
+	models              map[modelIdentity]render.ModelAsset
+	modelOrder          []modelIdentity
+	modelCache          map[string]render.ModelAsset
+	textureCache        map[string]render.AssetKey
+	sources             map[string]ResourceSource
+	modelConsumer       map[string]string
+	blightRulesEvidence *BlightBrushRulesEvidence
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -212,6 +214,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err != nil {
 		return nil, fmt.Errorf("连续高度规则：%w", err)
 	}
+	p.BlightRulesEvidence = i.blightRulesEvidence
 	t := seed.Terrain
 	if t.Width < 2 || t.Height < 2 || uint64(len(t.Points)) != uint64(t.Width)*uint64(t.Height)*7 {
 		return nil, errors.New("地形格点正文长度无效")
@@ -383,7 +386,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
-	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, p.Cliffs)
+	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight})
 	if err != nil {
 		return nil, err
 	}

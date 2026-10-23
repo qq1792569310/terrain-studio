@@ -106,8 +106,11 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !bytes.Equal(p.GroundBytes[index*7:index*7+7], v.Before[:]) {
 			return out, errors.New("作者完整7B净证与镜像不一致")
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xf0 != 0 || (v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6] {
-			return out, errors.New("普通高度/纹理delta改变了未支持的作者位")
+		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xd0 != 0 || (v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6] {
+			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")
+		}
+		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
+			return out, errors.New("荒芜作者delta缺少同文档完整准备资源")
 		}
 		if (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
 			return out, errors.New("纹理净证不在原已驻留palette内")

@@ -31,6 +31,11 @@ func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 			}
 		})
 	}
+	blight := base
+	blight[4] ^= 0x20
+	if kind, err := terrainChangeKinds([]editdoc.TerrainPointChange{{Before: base, After: blight}}); err != nil || kind != render.TerrainChangeGroundMaterial {
+		t.Fatal("纯荒芜位没有分类为地表材质", kind, err)
+	}
 	for n := 0; n < 7; n++ {
 		after := base
 		bit := byte(0x80)
@@ -59,11 +64,11 @@ func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 }
 func TestR6ControllerToolEligibilitySeparatesHeightAndMaterial(t *testing.T) {
 	for _, tool := range []string{"raise", "lower", "plateau", "smooth"} {
-		if !terrainToolAvailable(tool, true, 0, 2) || terrainToolAvailable(tool, true, 2, 0) {
+		if !terrainToolAvailable(tool, true, false, 0, 2) || terrainToolAvailable(tool, true, false, 2, 0) {
 			t.Fatal("高度工具仍绑定旧material表", tool)
 		}
 	}
-	if terrainToolAvailable("texture", true, 0, 100) || !terrainToolAvailable("texture", true, 2, 0) || terrainToolAvailable("raise", false, 0, 100) {
+	if !terrainToolAvailable("blight", true, true, 2, 0) || terrainToolAvailable("blight", true, false, 2, 100) || terrainToolAvailable("texture", true, false, 0, 100) || !terrainToolAvailable("texture", true, false, 2, 0) || terrainToolAvailable("raise", false, false, 0, 100) {
 		t.Fatal("material/legacy资格错误复用height统计")
 	}
 }
