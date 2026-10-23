@@ -90,7 +90,8 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 		key = cliffPhysicalIdentity(levels, flags)
 	}
 	if e := b.budget.reserve("texture-register", selected, uint64(160+len(request)+len(selected)+len(sources)*80+len(attempts)*112)); e != nil {
-		return cliffLoadedTexture{}, e
+		// 登记阶段已有选中对象；由本层参数保全实际来源和原尝试链。
+		return cliffLoadedTexture{}, cliffFailure("texture-register", request, selected, b.importer.source(selected), attempts, e)
 	}
 	if _, ok := b.images[key]; ok {
 		b.budget.refund(charged)
@@ -154,10 +155,8 @@ func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error)
 
 func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loaded cliffLoadedTexture, result error) {
 	if e := b.budget.reserve("texture-request-directory", request, uint64(384+len(request)*3)); e != nil {
-		if e != nil {
-			return loaded, cliffFailure("texture-register", request, candidate, source, attempts, e)
-		}
-		return loaded, nil
+		// 尚未I/O，只保请求和预算；不能借旧缓存补选中路径、来源或SHA。
+		return loaded, cliffFailure("texture-request-directory", request, "", ResourceSource{}, nil, e)
 	}
 	profile := "cliff"
 	if ground {

@@ -1224,3 +1224,18 @@ Undo/Redo的作者7B、原保留字段与保存写集必须精确；像素则按
 special直接冻结原叶：`tmp/r6-candidate/new-a-native-closure-r0/pass-r7/005f2fd0.asm:26–42`；`pass-r8/005f3050.asm:62,83–117`；`tmp/r2-20261023/a-edit/leaf-5f29b0-r0.txt:5–8`；同A包`pass-r0/0057ead0.asm:99`、`pass-r1/0057f0c0.asm:30–33,61–91`。这些是已存同SHA离线原叶，未新增目标执行或研究。
 
 根复用的实际Western旧输入证据：封存`tmp/acceptance-0.3.0/gui-r1/save-audit-prepare-r0.json`，SHA256 `9983223d06ec9e908bc1d575c8a3318366ef1f3ad0f980224f620f158b174a69`，原图SHA `62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`；DOO specialBytes=8，specialSHA256=`af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`。根只读核该SHA对应八个零字节，即version0/count0；不作为R6新Open/GUI通过，实际新打开仍核完整原记录。
+
+
+### 首轮集中结果与r1修复状态（源435bb13，追加事实）
+
+完整三方READY已由根独立保存开发提交：A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。完整源为435bb131b4629584ea8e8b01724f526cb0f8e9ed，36项保护及FW/libs指针保持。
+
+完整相关首轮来源为 `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。根集中CPU与race各35主/15子通过、1主water桥失败、0跳过；observe/sceneimport/app/render四包的122主因同一C编译错误均未执行。不是158主已经跑完断言，也不是四包122项断言失败。
+
+两崖坡shader的顶点/片元编译和各自spirv-val共4步骤均已真实通过；这只证明着色器编译校验，不是实际GPU执行。唯一GPU、产品构建、GUI/API新验收与本域保存/重开尚未运行。
+
+原始发现见`tmp/acceptance-0.7.0/initial-findings-r0.json`（SHA256 `afa9e15edb5c56534e7cbd828021d3bb36a123e07948c6c9e137ce4f16af6772`）；CPU/race汇总分别为`tmp/verification/r6-related-cpu-r0/summary.json`（`fc6ccdde225805b5485cc1c3d512fe8b3a04d1b7c0fe2b803c7afb334724eef4`）及`tmp/verification/r6-related-race-r0/summary.json`（`227ecffb33b314ce9b913ebb8e9ca3edc4aa9cbc7ab57982d1ddf517d38bb8b7`）；shader回执`tmp/verification/r6-shader-r6-r0/result.json` SHA256 `d737ad2649d9de20b37fafb4470f5d3a2987f46cfc779f973bf89fd3f4b3e1f4`。
+
+本批集中修复r1只由C改`internal/sceneimport/cliff_textures.go`预算失败错误作用域/阶段分型，A改water桥夹具；不删或弱化主合同。C预算前置拒绝尚无selected/实际来源/SHA，登记失败保实际selected/source/attempts及errors.As链。待A/C两方完整修复READY后，根拟集中复验water失败1主及前述四包122主，共5包123主；其余已过35主按435bb13原来源沿用，不冒后续最终SHA158主全重跑。
+
+C修复只允许`internal/sceneimport/cliff_textures.go`及当前五入口/本追加段：texture-request-directory预算失败发生于I/O前，仅保请求/预算，selected/实际资源/SHA均空；registerTexture在真实登记失败时由其实际参数保全selected/source/attempts，Unwrap保预算等原cause。本轮不改7B净证、metadata成功语义、资源/格式优先序、坏源拒绝或任一合同主；不触R5报告/旧封存。A并行修桥接夹具。该段记录首轮事实与修复授权，不宣称修复已编译或复验通过，后续来源由根实际提交和运行回执再绑定。

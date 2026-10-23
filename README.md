@@ -1,14 +1,20 @@
 # Terrain Studio Kaiju V3
 
-## R6 / 0.7.0整批源码实施，尚未运行验证
+## R6 / 0.7.0首轮集中发现与r1修复
 
-[普通崖坡施工计划](docs/R6-CLIFF-RAMP-PLAN.md)已统一 A/B/C 接口、113 产品/合同路径、256MiB 冷目录与 512MiB 实例声明预算、158 主 CPU/race及唯一 GPU 门。根已将完整计划独立提交 `bd3f55af77ca1711700402ed5a29e8e9955fa002`，并授权固定新 A/B/C 三名 Sol/max 按 113 路径一次实施。C 的 31 条资源/app/合同路径已落源码并 gofmt，22 新主与 43 直接旧主仍待根集中执行；仍待 A/B 完整 READY，由根统一启动验证。源码版本目标已为 0.7.0，当前已验 EXE 仍是封存 0.6.0。没有 Go/type/test/build/shader/GPU/GUI/API 新通过事实，源码就绪不等于运行验收。
+[普通崖坡施工计划](docs/R6-CLIFF-RAMP-PLAN.md)已按独立计划提交bd3f55a授权整批实施；三方完整READY已保存为A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。源码目标0.7.0，当前已验EXE仍是封存0.6.0。
+
+完整相关首轮来源为 `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。根集中CPU与race各35主/15子通过、1主water桥失败、0跳过；observe/sceneimport/app/render四包的122主因同一C编译错误均未执行。不是158主已经跑完断言，也不是四包122项断言失败。
+
+两崖坡shader的顶点/片元编译和各自spirv-val共4步骤均已真实通过；这只证明着色器编译校验，不是实际GPU执行。唯一GPU、产品构建、GUI/API新验收与本域保存/重开尚未运行。
+
+本批集中修复r1只由C改`internal/sceneimport/cliff_textures.go`预算失败错误作用域/阶段分型，A改water桥夹具；不删或弱化主合同。C预算前置拒绝尚无selected/实际来源/SHA，登记失败保实际selected/source/attempts及errors.As链。待A/C两方完整修复READY后，根拟集中复验water失败1主及前述四包122主，共5包123主；其余已过35主按435bb13原来源沿用，不冒后续最终SHA158主全重跑。
 
 本批完整接入现存普通 cliff/ramp 冷预览及现有高度工具的 ground normal/display、独立崖坡几何/法线/范围、ground/cliff 阴影接收面和 water 直接局部更新。完整准备、干燥且实际 patch 与 NativeVisit∪ValueReverse 全资格闭包合格时，仅原高度工具写 low14；纹理、岸线/水、荒芜、active/unknown 消费者和作者 palette/拓扑/保存路线不扩大。实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
 
 C 冷链保完整原 CliffIDs/GroundIDs、真实存在探测与唯一选中正文/格式、raw MDX 全静态层纹理及 runtime ground/stock0 逻辑对象；已接 Ground 规则与真实 ColdCatalogBytes，B 从 State.Cost 预检后再 Export/GPU。app 在成功 Apply/Open 边界接纳 TerrainState，BVH 只更新真实相关 ground 三角，命中 Cell/tri/重心经 A 回原作者坐标；三 checkpoint/完整四槽 tail 保已接纳 hot 状态，失败保作者和历史。
 
-验收仍待全组三人 READY 后由根集中执行：作者 Undo/Redo 7B 精确，cold seam/hot normal 用事前独立参考区分，同 Doc 保 hot PNG；唯一新域 SaveAs 审计先冻结未编辑 selector3 冷基线，再按独立 dry 热 reference 的零 delta 期望比较编辑后完整网格/WPM及非写集，同 EXE 新 PID 核保存数据的 cold 态。暖编辑原阶段/局部工作量和冷打开/恢复分开，不冒 FPS。完整局部灯、现场数值环境、特殊模型/G3及旧 GUI seek 未验项保留。
+实际GPU/窗口/保存验收仍待本批完整修复与相关复验后由根集中执行：作者 Undo/Redo 7B 精确，cold seam/hot normal 用事前独立参考区分，同 Doc 保 hot PNG；唯一新域 SaveAs 审计先冻结未编辑 selector3 冷基线，再按独立 dry 热 reference 的零 delta 期望比较编辑后完整网格/WPM及非写集，同 EXE 新 PID 核保存数据的 cold 态。暖编辑原阶段/局部工作量和冷打开/恢复分开，不冒 FPS。完整局部灯、现场数值环境、特殊模型/G3及旧 GUI seek 未验项保留。
 
 ## 当前0.6.0限定普通水模块已验收
 
@@ -18,7 +24,7 @@ C 冷链保完整原 CliffIDs/GroundIDs、真实存在探测与唯一选中正�
 
 CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc716a各70主179子通过、1主测试夹具失败；8f2c711只隔离该夹具并复验1主。唯一实际GPU门在7dc716a完整通过、38次flight；不能加成最终SHA全套已跑或原D3D8像素oracle。没有普通FPS、旧R4组件、无关WPM/SaveAs/新PID矩阵。真实YSha样本仅证纹理帧序，其UV/Z偏移均为0，V/Z消费另属GPU固定控例。
 
-暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6整批源码已获根授权，当前实施/未验状态见上方；运行验证仍由根在全组三人READY后集中执行。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
+暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6整批源码已获根授权，首轮集中发现及r1修复状态见上方，后续复验仍由根集中执行。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
 
 ## 0.5.0及0.4.0历史封存检查点
 

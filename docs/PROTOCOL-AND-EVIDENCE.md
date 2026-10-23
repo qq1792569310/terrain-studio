@@ -1,15 +1,21 @@
 # V3协议与证据状态
 
-## R6 / 0.7.0源码实施与证据预登记（未验）
+## R6 / 0.7.0首轮分源结果与r1修复
 
-[R6普通崖坡计划](R6-CLIFF-RAMP-PLAN.md)绑定A/B最终设计READY、C资源设计与原证；完整公共API、精确白名单和测试列表已统一。正式计划已独立提交bd3f55a并获根整批源码授权，C31路径及22新增主已落并gofmt；仍待A/B完整READY，由根统一启动验证。源码目标0.7.0，已验EXE仍0.6.0；尚无Go/type/test/build/shader/GPU/GUI/API或目标程序新运行，不把静态原叶、源码哈希、fake或名字存在称为对应验证通过。
+[R6普通崖坡计划](R6-CLIFF-RAMP-PLAN.md)绑定A/B最终设计READY、C资源设计与原证；完整公共API、精确白名单和测试列表已统一。正式计划已独立提交bd3f55a并获根整批源码授权。完整三方READY保存为A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`；源码目标0.7.0，已验EXE仍0.6.0。完整相关首轮来源为 `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。根集中CPU与race各35主/15子通过、1主water桥失败、0跳过；observe/sceneimport/app/render四包的122主因同一C编译错误均未执行。不是158主已经跑完断言，也不是四包122项断言失败。
+
+两崖坡shader顶点/片元编译与两次spirv-val共4步骤均已通过；唯一GPU、产品构建、GUI/API新验收及本域保存/重开尚未运行。
+
+原始发现见`tmp/acceptance-0.7.0/initial-findings-r0.json`（SHA256 `afa9e15edb5c56534e7cbd828021d3bb36a123e07948c6c9e137ce4f16af6772`）；CPU/race汇总分别为`tmp/verification/r6-related-cpu-r0/summary.json`（`fc6ccdde225805b5485cc1c3d512fe8b3a04d1b7c0fe2b803c7afb334724eef4`）及`tmp/verification/r6-related-race-r0/summary.json`（`227ecffb33b314ce9b913ebb8e9ca3edc4aa9cbc7ab57982d1ddf517d38bb8b7`）；shader回执`tmp/verification/r6-shader-r6-r0/result.json` SHA256 `d737ad2649d9de20b37fafb4470f5d3a2987f46cfc779f973bf89fd3f4b3e1f4`。
+
+本批集中修复r1只由C改`internal/sceneimport/cliff_textures.go`预算失败错误作用域/阶段分型，A改water桥夹具；不删或弱化主合同。C预算前置拒绝尚无selected/实际来源/SHA，登记失败保实际selected/source/attempts及errors.As链。待A/C两方完整修复READY后，根拟集中复验water失败1主及前述四包122主，共5包123主；其余已过35主按435bb13原来源沿用，不冒后续最终SHA158主全重跑。
 
 | 层 | 当前事实/后续计划 |
 | --- | --- |
 | 原证 | 同SHA KKWE离线指令/既存原叶闭路径、变体、原数组/材质/stock/draw/packed及数学消费；V2只补必要格式/资源并注明明确V3裁决，不冒原实测 |
 | 作者 | 根批准height/material双表的新dry普通崖坡low14窄域，实际patch+完整依赖闭包均需合格；material旧门及special/shore/blight/unknown等保持，不增工具/保存位 |
-| CPU/race | 9包各158主（57新+101直接旧），仅预登记；全批源码/合同及两受控SPV READY后根集中执行，skip0，失败来源保全，不跑无关旧整矩阵 |
-| 实际GPU | 唯一TestR6CliffActualVulkanCompositeAndLifetime待执行；事前固定字节/相机/UV/normal/phase/像素内点及容差，三真实flight/晚段失败/旧包/同Doc保hot，不冒原D3D8 oracle |
+| CPU/race | 435bb13首轮9包计划各158主；实际各35主15子通过、water桥1主失败、0skip，四包122主因编译错误未执行。r1后拟仅集中复验5包123主，其余35主沿原来源，不冒最终SHA全套重跑 |
+| shader / 实际GPU | 两编译+两spirv-val共4步已通过；唯一TestR6CliffActualVulkanCompositeAndLifetime尚未执行；事前固定字节/相机/UV/normal/phase/像素内点及容差，三真实flight/晚段失败/旧包/同Doc保hot，不冒原D3D8 oracle |
 | 真实窗口/保存 | Western普通崖坡/新dry GUI与API low14/新revision帧及PNG、UndoRedo/同Doc热恢复；仅一次本域SaveAs独立W3E/完整selector3 WPM/非写集审计及同EXE新PID，目前均未执行 |
 
 实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
@@ -32,7 +38,7 @@ Undo/Redo作者7B/保存写集必须精确；cold seam→hot normal可有历史�
 
 合法干陆9点＋256raw，作者rev1→2→3→4→5的完整7B及PNG撤销重做精确；仅water bounds4块变化，geometry创建/退休0，不冒水作者或水深色改变。同Doc同PID scene1→2保rev4/history/phase/PNG，外部15.7917秒是冷恢复总观察，非暖编辑。清理Dirty=false/DerivedDirty=false/CanUndo=false/CanRedo=true，PathingTouched=true是单调保存资格；17258对象不变，原图未写且未SaveAs，最终正常exit0/crash0、剩余窗口0。
 
-[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后331项SEALED清单已封存，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6当前已获整批源码授权、未验，源码目标0.7.0、已验二进制仍0.6.0；R5报告/旧计划与封存原件不改。
+[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后331项SEALED清单已封存，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6首轮集中失败与r1修复见上方，源码目标0.7.0、已验二进制仍0.6.0；R5报告/旧计划与封存原件不改。
 
 ## R4 / 0.5.0限定模块验收证据（2026-10-23）
 

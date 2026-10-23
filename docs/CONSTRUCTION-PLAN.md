@@ -1,10 +1,16 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R6 / 0.7.0整批源码实施（2026-10-23，未验）
+## R6 / 0.7.0首轮集中结果与r1修复（2026-10-23）
 
-唯一正式合同为[普通崖坡完整计划](R6-CLIFF-RAMP-PLAN.md)，原审定正文保持，开发中经根明确批准的接口/验收澄清只追加在末尾。根已将完整计划独立提交 `bd3f55af77ca1711700402ed5a29e8e9955fa002`，并授权固定新 A/B/C 三名 Sol/max 按 113 路径一次实施。C 的 31 条资源/app/合同路径已落源码并 gofmt，22 新主与 43 直接旧主仍待根集中执行；仍待 A/B 完整 READY，由根统一启动验证。源码版本目标已为 0.7.0，当前已验 EXE 仍是封存 0.6.0。没有 Go/type/test/build/shader/GPU/GUI/API 新通过事实，源码就绪不等于运行验收。
+唯一正式合同为[普通崖坡完整计划](R6-CLIFF-RAMP-PLAN.md)，原审定正文保持，开发中经根批准的澄清及当前实施事实只追加在末尾。完整三方READY后，根独立保存A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。完整来源435bb13已集中运行首轮，源码目标0.7.0、已验EXE仍0.6.0。
 
-完整范围为 W3E 普通 cliff/ramp 独立冷预览，ground normal/display、独立 geometry/normal/bounds、ground/cliff shade receiver 与 water 同版局部更新。A 唯一原数组/packed/layout/数学及冷热计划，C 严格原目录/来源/双表/BVH与作者坐标，B 独立 draw/完整 ground 发布/receiver、flight和恢复。冷目录256MiB含源/纹理/目录/BVH，实例512MiB含Owned/Export及三类GPU声明，不冒总heap/峰值。C当前已落完整资源链、真实Ground规则/账本handoff、双表完整7B桥、成功view与三checkpoint/tail；测试尚未运行。
+完整相关首轮来源为 `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。根集中CPU与race各35主/15子通过、1主water桥失败、0跳过；observe/sceneimport/app/render四包的122主因同一C编译错误均未执行。不是158主已经跑完断言，也不是四包122项断言失败。
+
+两崖坡shader的顶点/片元编译和各自spirv-val共4步骤均已真实通过；这只证明着色器编译校验，不是实际GPU执行。唯一GPU、产品构建、GUI/API新验收与本域保存/重开尚未运行。
+
+本批集中修复r1只由C改`internal/sceneimport/cliff_textures.go`预算失败错误作用域/阶段分型，A改water桥夹具；不删或弱化主合同。C预算前置拒绝尚无selected/实际来源/SHA，登记失败保实际selected/source/attempts及errors.As链。待A/C两方完整修复READY后，根拟集中复验water失败1主及前述四包122主，共5包123主；其余已过35主按435bb13原来源沿用，不冒后续最终SHA158主全重跑。
+
+完整范围为 W3E 普通 cliff/ramp 独立冷预览，ground normal/display、独立 geometry/normal/bounds、ground/cliff shade receiver 与 water 同版局部更新。A 唯一原数组/packed/layout/数学及冷热计划，C 严格原目录/来源/双表/BVH与作者坐标，B 独立 draw/完整 ground 发布/receiver、flight和恢复。冷目录256MiB含源/纹理/目录/BVH，实例512MiB含Owned/Export及三类GPU声明，不冒总heap/峰值。C已落完整资源链、真实Ground规则/账本handoff、双表完整7B桥、成功view与三checkpoint/tail；其中sceneimport/app的首轮合同因所述编译错误尚未执行，不能记通过。
 
 根已准完整prepared dry普通cliff/ramp raw low14窄扩展；实际patch与NativeVisit∪ValueReverse完整资格闭包都合格，material仍旧复杂halo，不解作者位/新工具。实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
 
@@ -20,7 +26,7 @@ R5-r1完整修复了文件名、预算前置、SLK原K元数据和错误来源�
 
 实际事后[30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；未SaveAs、未写原图，PathingTouched=true仅保单调物化资格，Dirty/DerivedDirty均false。没有普通FPS、R4组件、无关WPM/SaveAs/新PID矩阵。0.4 GUI seek输入未验仍保留。
 
-固定复用新三名Sol/max及既有owner，旧三人退役，新三人不派生。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`和331项SEALED清单已保存，清单SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6当前已获整批源码授权、未验，以上方状态为准；新工具与完整V3不标完成。R5报告/旧计划与封存物不改，不为文档重建产品。
+固定复用新三名Sol/max及既有owner，旧三人退役，新三人不派生。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`和331项SEALED清单已保存，清单SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6首轮集中失败与r1修复以上方状态为准；新工具与完整V3不标完成。R5报告/旧计划与封存物不改，不为文档重建产品。
 
 ## R4 / 0.5.0限定模块已验收（2026-10-23）
 
