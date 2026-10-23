@@ -1,8 +1,8 @@
 # V3接口约定与阶段历史
 
-## R4 / 0.5.0拟实施增量（当前尚无产品实现）
+## R4 / 0.5.0施工增量（已授权、源码实施中、未验证）
 
-完整声明、消费键、所有权及负例只在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；本节是计划，不把下列API或统计写成当前0.4已具备。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
+完整声明、消费键、所有权及负例只在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；计划b5a0de2已保存并获根完整实施授权，下列API/统计正由原owner实现，尚未验证，不写成已封存0.4具备或已获性能收益。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
 
 B只能在A充分proof与完整定义/来源、Object/World/外观、活体逻辑token、实际LUT均匹配时复用自己拥有的成功正文；每次仍取本轮resolver Time、重建当前header/原序可见队列与CRT。整frame成功才原子发布cache变更；未知或预算不足完整Sample旁路。默认64MiB当前逻辑正文/元数据和65536活entry、每实例一份，不是总heap/旧flight或GPU内存上限；同Doc新renderer从空cache开始，保原clock/cp/tail，不把cache写入保存或恢复正文。
 
