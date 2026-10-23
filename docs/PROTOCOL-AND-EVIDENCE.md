@@ -1,16 +1,16 @@
 # V3协议与证据状态
 
-## R5 / 0.6.0首轮与集中修复状态
+## R5 / 0.6.0限定模块分源验收（2026-10-23）
 
-完整开发来源`4173792767b5bc00a138800bd315a491000eba14`首轮CPU/race各water包13主4子通过；其余五包因`water_mips.go`的GOARCH后缀匹配build-fail，相关主合同未执行，不能写成断言失败或源漂移。两水shader编译/spirv-val已通过，GPU、产品构建和真实窗口尚未执行。根授权R5-r1完整修复命名、预算前置、SLK原类型和冷错误来源；新增合同齐备后集中复验，原失败日志保留。固定新A/B/C三名Sol/max接手，旧三人退役，新三人不得继续派生。
+根判限定普通水模块通过，完整V3仍未完成。最终产品来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`与EXE身份、所有阶段结果见[0.6.0报告](ACCEPTANCE-0.6.0.md)。首轮4173792的CPU/race各13主4子通过、五包_mips文件名build-fail；r1的7dc716a各70主179子通过、1主颜色夹具失败。8f2c711仅隔离water_color_test.go私有ShadeSource，生产与其他合同保持；最终CPU/race仅该1主通过，无子/skip。原失败不抹除，不能加总为最终来源71主全跑。
 
-[R5正式计划](R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权完整源码及合同开发，Version源码为0.6.0；当前已验仍是封存0.5.0。A11/B27/C24为首轮授权路径，R5-r1增量见计划第12节；原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以源码READY冒运行验收。实施期批准的`GroundView.Patch`仅同步只读overlay，完整键域预检/18位反向依赖不变。
+唯一实际Vulkan门在7dc716a完整1主通过，38次flight分布13/13/12，来源保持；它证明固定控例下水材质/相位/队列及生命周期，非原D3D8像素oracle。两水shader沿原编译/spirv-val来源，没有重新编译；0.6生产构建ready且来源保持。没有普通FPS或R4组件基准，也不重跑无关WPM/SaveAs/新PID矩阵。
 
-[30项施工前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json) SHA256 `7defcdd56fa3a0d928a07e15e8b50e2925a21e0f479b070d362b374c4e7c9172`只证明事前登记。后续原文/静态参考、CPU/race、shader、实际GPU、真实窗口各自记录；坏资源和原无防御数值不变默认成功。NULL槽的V2 8×8/flags1与TGA格式/mip补充明确标来源，不能冒原机新实测。
+[真实窗口汇总](../tmp/acceptance-0.6.0/window-summary-r0.json)绑定最终source/EXE/PID与18份PNG：Western YSha45槽0 fallback，该视角成功准备统计 Quads=751、ActiveChunks=132；实际可见水面由PNG证明；首次Quads=0镜头不算水通过。17100像素水ROI中17034变化，GUI暂停整PNG一致；GUI模型×2和API模型seek/global-offset保水相位并恢复。YSha实际UV/Z偏移皆0，非零V/Z只属实际GPU固定控例。真实最小化隐藏约2秒相位不动，恢复只推进0.264s；外部恢复0.672s不冒FPS或鼠标出光。
 
-计划采集相位实际UpdateSerial/state与同sample的WaterSampleHash，PNG头/metadata只取实际capture receipt；暂停/状态/重试不推进相位，正常播放不令capture永追latest。GUI/API及source域分别记录，GUI seek旧未验不借API消除。实际height保持合法作者域并核局部waterdirty/Undo；未改作者/Save核则不重跑整WPM/SaveAs/新PID，不跑R4组件/FPS矩阵。
+合法干陆9点＋256raw，作者rev1→2→3→4→5的完整7B及PNG撤销重做精确；仅water bounds4块变化，geometry创建/退休0，不冒水作者或水深色改变。同Doc同PID scene1→2保rev4/history/phase/PNG，外部15.7917秒是冷恢复总观察，非暖编辑。清理Dirty=false/DerivedDirty=false/CanUndo=false/CanRedo=true，PathingTouched=true是单调保存资格；17258对象不变，原图未写且未SaveAs，最终正常exit0/crash0、剩余窗口0。
 
-shader流程是全批手写源码＋合同READY→根统一编译/spirv-val至新bin/0.6.0/shaders运行目录→B核准导入两SPV/最终READY→根集中CPU/race/GPU/构建/窗口。任何失败原件保留，完整修复后集中复验；不能预填通过或0.6封存身份。
+[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R6仅tmp窄门补证，未形成正式计划/接口/版本或开发授权。验收提交与后续bin封存身份待根实际保存，不预填。
 
 ## R4 / 0.5.0限定模块验收证据（2026-10-23）
 
@@ -25,7 +25,7 @@ shader流程是全批手写源码＋合同READY→根统一编译/spirv-val至�
 
 [窗口总表](../tmp/acceptance-0.5.0/window-summary-r0.json)SHA256 `72c8c248c6f8e3b771fccded97680e22333f609546e57c7ac6e2090079d259b7`绑定PID152624/同原图与局部相机：playing8样本calls4049–4068、reuse12252–12271；暂停稳态0/16320且CPU复制0。GUI Add有真实receipt但未捕首sample统计；Hit1450及暖变换/UndoRedo匹配sample均1次采样＋16320复用、CPU复制96B，完整PNG往返相同。同Doc恢复新Scene2首sample18074完整采样16321次，下一sample全命中，保paused×2/Birth36667/Timeline139426/作者rev7和完整PNG；外部约14.270s是冷资源恢复，不冒暖成本。最终撤本窗口两项作者编辑，rev9/Dirty=false/无Undo/17258行/PathingTouched=false，正常exit0/crash0。
 
-[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水已按上方f798985计划进入源码实施，尚未验证。
+[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水后续按上方0.6.0分源验收，不能继续沿本段历史称当前未验证。
 
 ## R3 / 0.4.0已封存限定检查点：GUI动作内定位未验成
 

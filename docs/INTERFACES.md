@@ -1,14 +1,14 @@
 # V3接口约定与阶段历史
 
-## R5 / 0.6.0实施接口（尚未验证）
+## R5 / 0.6.0接口与限定分源验收
 
-R5-r1的C修复源码已接通，尚未复验：水私有冷路径将声明目录与完整RGBA资源共用的剩余预算前置到每次decode/生成/登记，不宣称总heap上限。SLK新增`CellKind/CellInfo`及只读`Table.Cell(id,column) (CellInfo,bool)`，旧Rows/Get/Row字符串语义保持，`K"123"`仍为合法texFile；MalformedQuote仅供水拒绝，不扩大共享Parse旧拒绝域。`WaterColdError`与`WaterBudgetError`可沿errors.As查来源/阶段/尝试/余额；`ResourceReadError`保失败当次归档和cause，未取到正文不借旧SHA。不扩State或路由。`water_mips.go`已迁至`water_texture_levels.go`。完整开发来源4173792首轮仅water包CPU/race各13主4子通过，其余五包build-fail；shader编译校验已过，GPU/build/GUI未执行。修复源码不等于复验通过，固定新三名Sol/max按既有owner实施。
+R5-r1冷资源/SLK/错误链接口已在7dc716a集中CPU/race通过；最终8f2c711仅修水颜色测试的私有ShadeSource并窄复验1主。完整分源结果及真实窗口见[0.6.0验收](ACCEPTANCE-0.6.0.md)，不冒最终SHA全套重跑。水私有冷路径将声明目录与完整RGBA资源共用的剩余预算前置到每次decode/生成/登记，不宣称总heap/峰值上限。SLK的CellKind/CellInfo及只读Table.Cell保旧Rows/Get/Row语义，K"123"合法，MalformedQuote仅供实际消费者拒绝。WaterColdError/WaterBudgetError可沿errors.As查阶段/尝试/余额；ResourceReadError保失败当次来源/cause，未取正文不借旧SHA。water_mips.go已迁water_texture_levels.go；不扩State/路由或作者/Save入口。
 
 计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存并获根授权完整实施，API源码接线不表示运行通过。唯一完整声明与字段来源见[R5规格第4节](R5-WATER-PLAN.md#4-唯一a纯核与bc公共dto)。A新water包独占`CompilePhase/InitialState/Advance`、`SecondsFromMilliseconds`、`CompileDepth/Color/LUT`与`CompileGround/GroundHeight/WaterCorner`；全部不可变定义、按值state、同步只读GroundView，不复制数学到B/C。实施期批准的可选`GroundView.Patch map[uint32][7]byte`只在同步调用内覆盖原点及邻点读取，不retain/写入；B预检全patch键域，不能缩掉18位别名的反向失效。Ground的18位wrapper坐标与直接Depth坐标分域；当前无形变producer必须显式Inactive，Unknown/Active拒绝。
 
 B实际DTO为`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。
 
-现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64位小写hex，无水64零，禁止读latest拼接。C `Snapshot.Water`有界0/1类型，含CatalogHash、Deformation、ReadySampleSerial及Types中的TypeIndex/RowID/Accepted/Prepared；两套phase仅分别证明接受与完整Prepare，实际present仍以原Receipt为准。Pause控件明确场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策。开发Version为0.6.0但未验证，以下0.5接口是已验历史。
+现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64字符小写hex，无水64零，禁止读latest拼接。C `Snapshot.Water`有界0/1类型，含CatalogHash、Deformation、ReadySampleSerial及Types中的TypeIndex/RowID/Accepted/Prepared；两套phase仅分别证明接受与完整Prepare，实际present仍以原Receipt为准。Pause控件明确场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策。0.6.0已按来源完成限定模块验收：真实GUI暂停/模型×2、API模型seek/global-offset保水phase、同Doc冷恢复与合法height/UndoRedo有对应新票据和PNG；GUI seek输入旧未验仍保留。以下0.5接口是封存历史，R6候选尚未成为本接口或产品授权。
 
 ## R4 / 0.5.0已实现与限定验收增量
 

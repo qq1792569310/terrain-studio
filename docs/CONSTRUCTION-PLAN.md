@@ -1,16 +1,16 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R5 / 0.6.0集中修复（2026-10-23，未验收）
+## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 
-详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存，完整开发来源`4173792767b5bc00a138800bd315a491000eba14`的两水shader编译/spirv-val已通过；首轮CPU/race各仅water包13主4子通过，其余五包因`water_mips.go`误匹配GOARCH而build-fail，主合同未执行。GPU、产品构建与窗口未执行，版本仍0.6.0，最新已验产品仍0.5.0。A11＋B27＋C24为首轮授权，R5-r1增量以计划第12节与各READY为准；不改作者editdoc/Save、FW或旧shader。
+根已判本限定模块通过；完整V3仍未完成。详细规格沿[R5计划](R5-WATER-PLAN.md)，实际分源结果、Western窗口与限制以[0.6.0验收](ACCEPTANCE-0.6.0.md)为准。计划f798985后的完整开发4173792首轮CPU/race各13主4子通过、五包因_mips文件名build-fail；集中修复7dc716a各70主179子通过、1主颜色夹具失败。最终8f2c711仅隔离该测试的私有ShadeSource，生产/其余合同不变，该1主CPU/race通过。不是最终SHA全套重跑。
 
-R5-r1由固定新三名Sol/max继续同owner职责：A `v3_math_sol`、B `v3_render_sol`、C `v3_integration_sol`；旧三人退役，新三人不得继续派生。C完整修复文件名、预算前置、SLK原K元数据及冷错误来源，补小预算、513槽和原始K字节合同；共享SLK旧查询兼容，`import.go`仅保失败当次来源和cause。全部源码/合同READY后根统一复验，不能逐小改测试或把编译失败计为断言失败。
+7dc716a唯一实际GPU门完整1主通过、38次flight分布13/13/12；两水shader沿原统一编译/spirv-val通过来源，没有重编。最终8f2c711生产构建ready且来源保持，版本0.6.0；同EXE Western真实水域、暂停/模型控件分域、隐藏恢复、合法干陆height及Undo/Redo、同Doc冷恢复、净0正常退出均有新frame/PNG证据。实际YSha纹理帧序不冒该样本UV/Z非零变化或原D3D8 oracle，冷恢复外部15.7917秒不冒暖编辑/FPS。
 
-完整数值缺坏显式诊断，Sha→LSha不泛化，所有声明槽完整；正常0x0E和已定位V2 NULL常量flags1逐槽入身份。静态layer/ramp完整计算，运行形变显式Inactive/UnsupportedActive，不按脚本猜。原两级active只新增水队列，保持现地表/shade可见路线；18位wrapper与直接ground索引分域，大图反向影响不只普通halo。实施期追加`GroundView.Patch`同步只读overlay，避免B候选局部patch强制复制整图；A仍核每个实际访问点，B完整核候选键域和事务。
+R5-r1完整修复了文件名、预算前置、SLK原K元数据和错误来源；完整N槽、513槽及坏值诊断按实际合同保持。C目录/声明RGBA预算不冒总heap/瞬时峰值上限。Pause冻场景、Speed仅模型，单wall毫秒余数和联合成功发布保持；现合法height只更新实际水派生，不开放水位/深浅水/岸浪作者工具。实施期GroundView.Patch同步只读及全键域/反向依赖门不变。
 
-单owner同now、水累计毫秒anchor保亚ms余量、A唯一Advance；Pause冻场景，Speed仅模型，seek不重置水。同Doc保phase/catalog与原cp/tail，整model＋water成功后一次发布，不假呈现。普通水显示与水域作者资格分开，现合法height仍对完整实际水派生原子失效；岸线/崖坡等未知作者消费者继续准确拒绝，不把水面泛称未实现。
+实际事后[30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；未SaveAs、未写原图，PathingTouched=true仅保单调物化资格，Dirty/DerivedDirty均false。没有普通FPS、R4组件、无关WPM/SaveAs/新PID矩阵。0.4 GUI seek输入未验仍保留。
 
-全部手写源码＋合同READY后，根统一生成/校验两水shader到新bin/0.6.0运行目录，B核准SPV最终READY，再集中相关CPU/race、唯一GPU、构建和代表窗口；修复集中收集后完整实施再复验。不重R4性能或无改动的全WPM/SaveAs/新PID矩阵。原图/V2/研究与旧封存由[30项事前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json)保护，事前基线不冒最终保持。
+固定复用新三名Sol/max及既有owner，旧三人退役，新三人不派生。R6目前仅tmp窄门静态补证；下一普通cliff/ramp专用预览＋既有合法height局部更新尚无正式计划/产品授权，新工具与完整V3不标完成。根完成验收提交后再登记真实封存身份，不为文档重建产品。
 
 ## R4 / 0.5.0限定模块已验收（2026-10-23）
 

@@ -1,8 +1,8 @@
 # R5 / 0.6.0 普通水完整模块施工计划
 
-2026-10-23。**计划已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，完整开发来源`4173792767b5bc00a138800bd315a491000eba14`；开发Version为0.6.0。两水shader编译/spirv-val通过；首轮CPU/race各仅water包13主4子通过，其余五包因`water_mips.go`误匹配GOARCH而build-fail，相关主合同未执行；GPU、产品构建和窗口尚未执行。根现已授权第12节R5-r1集中修复。** 全部修复源码和直接合同齐备后集中复验，禁止逐小改执行测试。以下为已采纳的施工规格，源码交付仍须与实际运行证据分开。
+2026-10-23。**根已判R5 / 0.6.0限定普通水模块通过；完整V3仍未完成。**计划来源`f798985b29fe598b1655d2bcc15fd64cd0617fba`，开发4173792、集中修复7dc716a与最终仅颜色测试夹具修复`8f2c711206ac9c8e81130015c032cf2ad3361d30`分源登记。实际CPU/race、shader、GPU、生产构建和Western窗口见第13节及[0.6.0验收](ACCEPTANCE-0.6.0.md)，不冒最终SHA全套重跑。版本仍0.6.0，以下保已采纳规格与历史失败。
 
-最新已验产品仍是0.5.0，来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`。[145项封存清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json) SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`；[0.5报告](ACCEPTANCE-0.5.0.md)与旧产物不追改。完整V3未完成，0.4真实GUI动作内定位未验项继续保留，API不能代替。
+上一已验封存产品为0.5.0，来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`。[145项封存清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json) SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`；[0.5报告](ACCEPTANCE-0.5.0.md)与旧产物不追改。完整V3未完成，0.4真实GUI动作内定位未验项继续保留，API不能代替。
 
 ## 1. 完整端点与原目标
 
@@ -108,7 +108,7 @@ func (*GroundDefinition) WaterCorner(GroundView, uint32, float32) (CornerSample,
 
 当前V3没有运行形变producer，C显式传Inactive；不按地图有脚本便猜活跃，也不把所有地图拒载。Unknown或Active而无实际provider明确unsupported，不能默认零。完整62F2B0效果生成仍留总路线。
 
-B公共DTO现已按下列冻结规格落types供C接线，尚未验证：
+B公共DTO按下列冻结规格落types并由C接线，实际分源验收边界见第13节：
 
 ```go
 type WaterMotion struct { Min, Max, Rate [3]float32; ReverseUV [2]bool }
@@ -243,7 +243,7 @@ A实际observe直通：PNGReceipt新增`WaterSampleHash string json:"waterSample
 
 ## 9. 分阶段集中验证门
 
-下列为完整验证门，当前首轮实际结果见第12节；除明确列出的运行结果外仍待执行。最终READY必须给真实主函数名、精确selector/文件SHA、未完边界；不能靠测试存根或只API声称GUI成功。
+下列为原完整验证门，首轮失败与修复见第12节，最终实际分源结果见第13节。最终READY必须给真实主函数名、精确selector/文件SHA、未完边界；不能靠测试存根或只API声称GUI成功。
 
 事前GPU口径固定：受控本Vulkan结果与独立参考比较，内点每通道≤1 code、双层合成≤2 code，边沿只按预先固定的2px带分域；原word、phase、整数颜色、queue字序/身份及alpha分类必须exact。不能在失败后扩大容差或边带，不能将这个后端控例冒成原D3D8 framebuffer对照。
 
@@ -267,7 +267,7 @@ C直接旧合同候选：`TestR3ControllerClockRealFlagsPauseSpeedAndSuspend`、
 
 根已核六文档/来源身份并保存f798985，已同时授权三owner完整实施。全部源码和合同READY后按上节统一shader/验证；失败集中收集，完整修完再集中复验。源码、离线参考、真实GPU、窗口、保存层分开，历史失败不抹除，不把局部通过冒完整V3。
 
-0.6集中验收后才按实际回执更新已验能力；当前已验仍0.5.0，开发Version已改0.6.0，尚未验收，首轮和修复状态见第12节。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
+0.6限定普通水模块现已按实际回执验收，最终产品来源8f2c711，分源结果及限制见第13节；第12节保首轮和修复历史。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
 
 ## 11. C首轮源码交付范围与来源边界（交付时未运行）
 
@@ -277,14 +277,26 @@ C完整输入使用256MiB冷解码/声明目录预算，超过时整组报错，
 
 C首轮新增主合同23项：sceneimport10、app11、nativehost2，沿`TestR5SceneImportWater`/`TestR5ControllerWater`/`TestR5NativeWater`三族；实际主名、18个直接旧主、22个Go及六文档SHA见[C首轮源码READY清单](../tmp/r5-20261023/c-implementation/source-ready-r0.json)。当时只完成gofmt和静态源审，不能把该交付写成通过。根后续首轮实际结果与R5-r1见第12节，原READY及来源清单保持历史身份。
 
-## 12. R5-r1集中修复
+## 12. R5-r1集中修复（交付时记录，后续已复验）
 
-根在完整开发来源4173792首轮集中验证后授权本批。CPU/race各water包13主4子通过，其余五包因Go将`water_mips.go`视为MIPS限定而build-fail；没有相关断言结果。两水shader编译/spirv-val通过，实际GPU/build/GUI未执行。旧日志和0.5/0.4封存保持，不把局部结果写成R5或完整V3完成。
+根在完整开发来源4173792首轮集中验证后授权本批。CPU/race各water包13主4子通过，其余五包因Go将`water_mips.go`视为MIPS限定而build-fail；没有相关断言结果。两水shader编译/spirv-val通过，当时实际GPU/build/GUI未执行；后续事实见第13节。旧日志和0.5/0.4封存保持，不把局部结果写成R5或完整V3完成。
 
 C完整修复四项：将旧`internal/sceneimport/water_mips.go`删除并迁至`water_texture_levels.go`；整组剩余256MiB声明预算传入水私有冷路径，以真实header/选中BLP级的checked字节算术在每次decode/生成/登记前预留；SLK保原K类型/token，水拒绝非字符串texFile及坏引号，但合法`K"123"`、空串和列内省略保持；冷error链保留已有来源、typed阶段、尝试及所选路径，未取得bytes不伪SHA。外部mip坏读/坏尺寸/坏像素仍明确拒绝，不能因预算或可生成而换来源、缩图、截N或回NULL。
 
 C产品/合同白名单为`internal/sceneimport/{water_resources.go,water_textures.go,water_resources_test.go,water_textures_test.go}`、旧`water_mips.go`删除/新`water_texture_levels.go`，以及新增授权`internal/war3/slk/slk.go`与新`slk_test.go`。已启用条件授权的`sceneimport/import.go`：仅以ResourceReadError保留失败当次路径、实际已知来源及原cause，使ReadSource返回的归档名能穿透；成功读/优先级/明确缺失回退不变。共享SLK旧Rows/Get/Row读取语义和数值列解释保持；不扩共享texture/BLP/TGA API，不改app/nativehost、作者/Save、FW或V2配置。
 
-本轮C源码和合同已写齐并gofmt，尚未执行复验。声明目录与各声明槽RGBA共用同一余额，预检失败不开始对应decode/生成；这不是总heap/编码源bytes上限。SLK新增CellKind/CellInfo及Table.Cell只读元数据，旧查询保持；WaterColdError/WaterBudgetError与ResourceReadError保留来源/阶段/余额及原cause，失败不借同名旧SHA。
+当时C源码和合同已写齐并gofmt，交付时尚未执行复验；后续分源通过事实见第13节。声明目录与各声明槽RGBA共用同一余额，预检失败不开始对应decode/生成；这不是总heap/编码源bytes上限。SLK新增CellKind/CellInfo及Table.Cell只读元数据，旧查询保持；WaterColdError/WaterBudgetError与ResourceReadError保留来源/阶段/余额及原cause，失败不借同名旧SHA。
 
-新增最小直接合同七主：sceneimport的`TestR5SceneImportWaterBudgetRejectsBeforeDecodeAndGeneration`、`TestR5SceneImportWaterBudgetRejectsNextSlotAtomically`、`TestR5SceneImportWaterDeclared513SlotsRemainWhole`、`TestR5SceneImportWaterTexFileTypedCellsAndMalformedQuotes`、`TestR5SceneImportWaterFailuresKeepTypedSourceContext`，以及slk的`TestR5SLKCellMetadataPreservesLegacyValues`、`TestR5SLKMalformedQuoteMetadataPreservesLegacyAcceptance`。原10个水资源主保留，其中构造NULL/后置坏合同补失败尝试来源断言。主名已交B收口verify-related，所有owner READY后才由根集中相关CPU/race与唯一GPU/构建/窗口；开发代理不运行测试、Go/类型检查、shader、benchmark、GPU/GUI或Git。六当前文档同步首轮事实和固定新三人规则，版本仍0.6.0；完整文件身份与未验边界见[tmp交付清单](../tmp/r5-20261023/new-c-repair-r1/ready-manifest-r0.json)，该清单不是运行验收。
+新增最小直接合同七主：sceneimport的`TestR5SceneImportWaterBudgetRejectsBeforeDecodeAndGeneration`、`TestR5SceneImportWaterBudgetRejectsNextSlotAtomically`、`TestR5SceneImportWaterDeclared513SlotsRemainWhole`、`TestR5SceneImportWaterTexFileTypedCellsAndMalformedQuotes`、`TestR5SceneImportWaterFailuresKeepTypedSourceContext`，以及slk的`TestR5SLKCellMetadataPreservesLegacyValues`、`TestR5SLKMalformedQuoteMetadataPreservesLegacyAcceptance`。原10个水资源主保留，其中构造NULL/后置坏合同补失败尝试来源断言。主名在修复交付时已交B收口verify-related，随后由根集中CPU/race、唯一GPU、构建和窗口；开发代理未执行这些运行或Git。六文档当时同步首轮事实和固定新三人规则，版本仍0.6.0；历史文件身份见[tmp交付清单](../tmp/r5-20261023/new-c-repair-r1/ready-manifest-r0.json)，该清单不是运行验收，后续结果见第13节。
+
+## 13. 0.6.0实际限定验收与分源沿用
+
+最终产品`8f2c711206ac9c8e81130015c032cf2ad3361d30`，16,139,264B，EXE SHA256 `b92abe26e8a2c33f90882756e8b28134955b6e5b11b380eb8b611f3bef95eee0`；构建ready且来源保持。根判本限定普通水模块通过，完整V3未完成。完整原件、哈希和限制见[ACCEPTANCE-0.6.0](ACCEPTANCE-0.6.0.md)。
+
+首轮4173792的CPU/race各13主4子通过、五包build-fail；修复7dc716a各70主179子通过、1主颜色夹具失败、0skip。失败是Object S行LUT控例临时开启ShadowEnabled而未隔离原无shade资源的夹具，生产正确拒绝零纹理key。8f2c711仅修私有ShadeSource，生产和其他合同未变；CPU/race仅该1主通过、0子0skip。唯一实际GPU在7dc716a完整1主通过、38次flight为13/13/12，原两shader沿既有编译/spirv-val来源；不能加为最终SHA全套已跑，不冒原D3D8 oracle。
+
+最终EXE Western窗口的YSha为45槽0 fallback；该视角成功准备统计 Quads=751、ActiveChunks=132；实际可见水面由PNG证明；首次干镜头Quads0未算通过。水ROI17100像素中17034变化，GUI暂停整PNG一致；GUI模型×2和API模型global-offset/seek保水phase并恢复，旧GUI seek输入未验不由API替代。YSha实际UV/Z偏移均0，非零V/Z消费另由GPU固定控例覆盖。隐藏约2秒相位不动，恢复推进0.264s而外部观测0.672s；不据此报FPS/延迟。
+
+合法干陆9点＋256raw与rev1→2→3→4→5的完整7B、PNG撤销重做精确；水bounds4块变动、geometry创建/退休0，未证水位作者或水深色变化。同Doc同PID scene1→2保作者rev4/history/phase/PNG，外部15.7917秒是冷恢复总观察。临时编辑已撤，Dirty/DerivedDirty=false、CanUndo=false、CanRedo=true、PathingTouched=true（单调物化资格）、17258对象不变；未SaveAs/未写原图。PID148408正常exit0/crash0、剩余窗口0，事后30项保护全部保持，V2 config仅hash/长度。
+
+未跑普通FPS、R4组件或无关WPM/SaveAs/新PID矩阵。0.5/0.4封存不改；R6仅tmp静态窄门准备，普通cliff/ramp专用预览＋既有合法height局部更新还无正式计划/产品授权。根实际保存验收提交后再登记bin封存清单，本次不预填其SHA。
