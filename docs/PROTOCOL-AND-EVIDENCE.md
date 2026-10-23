@@ -1,5 +1,20 @@
 # V3协议与证据状态
 
+## R2 / 0.3.0证据状态（2026-10-23）
+
+R2当前只有研究裁决与施工计划，没有产品实现/验证通过。当前已验产品仍0.2/33e03439，封存EXE和acceptance-manifest-r0保持；原0.1、R1失败/修复/分源验收不重写。原旧gui-r1已按用户确认撤销、正常退出；这是授权收尾，未扩大最终33e验收范围，见[0.2补记](ACCEPTANCE-0.2.0.md)。
+
+新增研究身份见[66文件比较清单](../tmp/r2-20261023/c-integration/research-inputs-r0.json)，SHA256为2bd40a18ae6ac1fd432bcc10cd8b65d9107b5cf7d2da22c0ac816a0f8f1966b1；其中只有列明关键段落已读，不宣称研究全库全文审查。原r0/r1输入快照仍保原样。新work37/11是源码复查，不能据其摘要关KKWE Terrain DNC或把FX排序套全部模型；静态新增结论见[研究基线](RESEARCH-BASELINE-2026-10-22.md)。
+
+根额外授权一次独立BTtw只读消费者解析（非产品测试）。[r1报告](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)SHA256为98c8bede251e5ca50cf0b89db70b2cc6328fd79a054396dcf77233343eae50b3，绑定10原MDX的map-first选择与原图/客户端归档前后散列；模型均选war3.mpq。助手r0因MPQ路径斜杠读取失败保留，r1仅改助手规范路径后成功，不冒产品修复。模型共享3节点、节点TRS及2 GEOA alpha、4序列，无UV/layer动画或FX/附件/灯/事件；完整动态链留紧接R3，不据固定Stand消除能力门。
+
+[资格预测r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)基于旧512条profile＋variation：R1原19；仅静态裁决dshd门预计139；再完整WPM＋bshd预计186。它是模块全部完成后的预测上界，非实际新能力/物件数量；坏资源、模型Unsupported、FX/动态及其它真实消费者仍独立核，重叠拒绝数不得相加。
+
+R2验收按[计划映射](CONSTRUCTION-PLAN.md)集中执行，端点仍为请求/作者/Apply/实际completion＋present；外部单调测量说明HTTP/轮询包含，PNG在主计时窗外。bshd按原热操作与冷重开端点分别建立期望，不强迫不同原生状态PNG相同。WPM未dirty保原成员；实际依赖变化后selector3整grid生成，可能替换原手工WPM，必须在Save前独立冻结整grid期望，不能只核编辑局部或以保存结果倒推期望。W3E/DOO/SHD/未知成员及前缀也按实际授权写集核，不把正常bshd显示或dshd编辑当SHD bake授权。
+
+下方记录保留0.2/0.1来源事实；不因计划保存而把任何R2门填为已通过。
+
+
 2026-10-23维护。0.2.0 / R1限定模块已按各来源完成相关CPU/race、实际GPU、真实窗口、净编辑、独立SaveAs审计及同EXE新PID重开，详[0.2.0验收](ACCEPTANCE-0.2.0.md)；最终产品来源33e03439。0.1历史来源3186c26曾中止，真实快捷键/SaveAs/重开当时未完成，保留[原记录](ACCEPTANCE-0.1.0.md)，不回填后续成功。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；本批通过不等于全原生、像素oracle或FPS通过。
 
 ## 已实现的观察面

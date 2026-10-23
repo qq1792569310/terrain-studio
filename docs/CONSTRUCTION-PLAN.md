@@ -1,5 +1,46 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## R2 / 0.3.0施工入口（2026-10-23，计划待根保存）
+
+本批范围已由根裁决：普通地表纹理连续笔刷、常驻四层寻路与footprint对象增删/变换/UndoRedo及WPM保存、固定destructible bshd冷建与局部显示/生命周期。尚未修改产品或运行本批验证；当前已验产品仍33e03439/0.2.0。根保存完整计划后才统一授权产品；整批源码与直接合同齐备后集中验证，集中收集问题并完整修复后复验。下方R1/0.1正文保留为历史，不能把其中当时的未实现/拒绝门当R2永久规则。
+
+### 模块、所有权与完整闭包
+
+| 单元 | owner与边界 | 完成条件 |
+|---|---|---|
+| R2-A 作者/历史/寻路 | A独占internal/editdoc与internal/observe指定文件；精确白名单随最终DTO确认 | 纹理完整7B点与halo、连续事件/一手势历史、四层贡献和实际selector投影；Add/Remove/Update/UndoRedo一次预检发布；只在Save物化WPM，观察有界且不提供客户端rules写入口 |
+| R2-B 显示 | B独占render指定12文件＋原3构建入口 | 普通texture/variation局部材质；bshd mask、原生3bit热计数、Y后X seam和receiver；对象/影子目录原子发布，旧flight安全，真实completion＋present身份保持 |
+| R2-C 资源/桥接/宿主 | C独占sceneimport、app、必要nativehost及维护指定文件 | 全图冷寻路依赖与bshd来源闭包、能力manifest一次发布、实际tool/UI与同worker队列、A→B完整字段转换，版本0.3.0；不把新资源I/O塞进热stamp |
+
+A精确候选白名单26路径：修改internal/editdoc/types.go、document.go、edit.go、height.go、terrain_patch.go、brush.go、brush_height.go、save.go、document_test.go；修改internal/observe/types.go、brush.go、server.go、brush_test.go；新增internal/editdoc/brush_texture.go、pathing.go、pathing_rules.go、pathing_terrain.go、pathing_footprint.go、pathing_query.go、brush_texture_test.go、brush_texture_reference_test.go、pathing_test.go、pathing_reference_test.go、pathing_save_test.go；新增internal/observe/pathing.go、pathing_test.go。原owner目录内直接消费新接口的既有fake/test一并适配；新增路径报根记清单，不为每个fake停工，不跨owner或扩大R3。
+B精确白名单：修改internal/render/types.go、renderer.go、terrain.go、terrain_shade.go、resources.go、model.go、frame.go；新增internal/render/shadow_bitmap.go、shadow_bitmap_test.go、shadow_bitmap_reference_test.go、terrain_material_patch_test.go、renderer_r2_gpu_test.go；另修改build/windows/version.rc、scripts/build.ps1、scripts/verify-related.ps1。不改FW/gitlink，不加入动态模型或clock。
+
+C拟白名单：修改internal/sceneimport/import.go、capabilities.go；新增internal/sceneimport/r2_resources.go、r2_resources_test.go；修改internal/app/types.go、controller.go、deltas.go、input.go；新增internal/app/r2_contract_test.go；修改internal/nativehost/ui_windows.go，新增internal/nativehost/r2_ui_windows_test.go；本轮六份docs维护。若完整冷依赖需要新增纯格式文件，先交根单owner审定，不自行扩大范围。A精确名单与冷规则如下；完整cold分支作为本批施工门，允许同域补证及独立部分完整开发，未闭输入不能猜值发布能力。
+
+### 冻结行为与施工门
+
+- TextureBrush选择冷Open原GroundIDs首次匹配的可寻址index0..15，普通变体-1为原权重自动、0..31固定；保留完整原17项表，不热增/重排，不截位。palette管理留后续独立作者＋资源事务。自动变体使用真实TerrainCellRarity固定18项及原随机选择合同，不由图集猜权重。
+- 四层路径冷状态由全图W3E与全部DOO真实资源重建，**不把原合成WPM当layer1、不猜残差**。需覆盖原有未编辑水/崖/坡道、terrain flags/阈值及全部alive/death footprint；未知不能只跳过不可编辑对象。未发生相关dirty时保原WPM字节；原高度尾链也经5E88F0→5E8830→5E87B0，R2真实非Noop高度变化同样设置PathingTouched并更新local layer1；首次实际pathing依赖变化后按selector3整grid生成，可能替换原手工WPM内容，独立保存期望必须核全grid。原图只读，SaveAs只新副本。
+- 同SHA静态完整对象加删变换/UndoRedo链没有自动调用显式GenerateShadows。R2解除仅dshd=true造成的对象写拒绝，保持caster资格和原SavedSHD；bshd/pathing/FX/其它未支持消费者各自独立预检。不能从未实现bake按钮倒推所有caster对象不可编辑，也不能因解除dshd就忽略assets.Unsupported中的实际材质/consumer问题。
+- bshd通过Object.ShadowMask与原对象delta原子携带；合格贡献独立主mesh Ready，ShadowOnly条目同ID不绘主网格，不能因模型失败漏掉原固定影子；位置（包括只改Z）或定义变更先remove旧再add新，仅旋转/缩放不更新bitmap计数。原3bit计数饱和后删除与冷集合重算可能不同：无saved/boundary时冷0/1/7/8为0/98/238/238，8重叠删1热236、剩7冷238、Undo238；按原端点分别验，不改宽计数强迫重开图相同。5495D0为destructible类型且runtime Life==0的死态谓词；54AD40在真实类型且非死态才取bshd名，+324 slot81=54F710恒1，不是死态谓词，不能倒置。冷shadow须从全部DOO按此准入，Author Life原byte保留，runtime仅clamp0..100。
+- C发布同图不可变资源/能力规则，A所有实际Apply/UndoRedo在作者/桶/历史改变前核完整意图。policy无I/O/重入、nil/未知fail closed；不能依客户端bool。B仍独立核7B变化、mask和实际对象身份，不把A空dirty当免消费。多对象bshd按有序ObjectEvents逐对象remove→add，不能all-remove/all-add；C从A真实事件索引直接映射，不能map排序造顺序。未证KKWE外层多选次序明确为V3公开事务序，不冒原生外层树已证。
+
+### 改动→集中验证映射（均待执行）
+
+| 改动 | 必要相关门 |
+|---|---|
+| 连续texture与规则 | A新TestR2Texture前缀/独立参考：自动18权重、固定变体、低4位/其它位保全、边界/halo、Noop/重试/取消/一外层Undo；C真实来源与可选择palette；B局部UV/alpha/采样及未变资源 |
+| 四层pathing/footprint | A新TestR2Pathing/TestR2Footprint前缀、原写者/selector控例、四entry投影/0x40抑制、六5bit饱和与贡献拆挂、重叠/移动/旋转/缩放/UndoRedo、全图冷来源；原WPM未dirty保字节和dirty后整grid独立期望、真实非Noop高度影响pathing的直接回归 |
+| bshd与dshd分域 | B新TestR2ShadowBitmap/TestR2TerrainMaterialPatch，GPU唯一TestR2RendererLocalTexturesAndBitmapShadow；原mask/anchor/alpha/量化/clip、0/1/7/8热冷计数、完整对象ChangeMask、准备失败不部分发布、全部flight/延迟旧包；dshd对象编辑不自动bake且SHD成员保持 |
+| 真实代表闭环 | 同Western原图/客户端；新texture与确有新资格的普通对象可见、即时新revision、UndoRedo、必要高度回归；单SaveAs独立W3E/DOO/WPM写集与未知成员/前缀审计，新PID重开按正确热/冷状态核作者和新帧 |
+
+C新TestR2SceneImport/TestR2Controller/TestR2NativeUI仅对应资源/桥接/UI合同；最终主名和旧直接合同selector在源码READY时给根，不把整组旧测试混入。B精确设计/准入与热冷控例见[冻结稿](../tmp/r2-20261023/b-render/r2-render-plan-r0.md)，SHA256为5a79b778b7d5b1de3fa3682037e9a60bd4097f8c6420e8d197862913bde53d41。测试只新增模块及直接依赖；不跑无关Vulkan loader/完整FW/整仓/普通FPS矩阵，不预填数量/性能阈值。既有0.2结果按未变域来源沿用。研究输入与资格预测见[本轮C清单](../tmp/r2-20261023/c-integration/research-inputs-r0.json)、[组合上界r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)：预计186/512 profile（原19），是静态上界，非源码已实现或实图已开放；素材坏读、隐藏consumer与实际资格仍必须逐项核。
+
+### 紧接R3与完整目标路线
+
+完整动态主网格/材质定义及每实例运行体、clock/sequence/seek/隐藏恢复、扩展帧身份、KKWE模型排序和源色/光照精度列为紧接R3完整批。不能为开放BTtw把Stand冻结冒作动态支持；10个真实树模型已独立只读解析，具有TRS/GEOA且无FX，见[原始报告](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)。水/岸线/悬崖/坡道、荒芜、完整影子/灯雾天气、其它工具/全目录资源等继续总目标，未取消；单位物品编辑或整游戏脚本不自动扩大。
+
+
 状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
 ## 当前总路线与R1状态（限定模块已验，后续目标继续）

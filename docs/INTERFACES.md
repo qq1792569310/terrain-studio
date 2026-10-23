@@ -1,5 +1,31 @@
 # V3首期接口约定
 
+## R2 / 0.3.0拟冻结增量（产品尚未实施）
+
+当前运行合同仍来自0.2/33e03439，下面是R2计划接口，不宣称源码已经存在。保DocID＋CAS、同worker作者队列、完整before/after、真实completion＋present及owner线程；不加旧字段兼容别名，不把WPM交给renderer。
+
+A增BrushTexture="texture"；BrushBegin增Texture *TextureBrush；TextureBrush{GroundID [4]byte;Variation int32}，只有普通texture工具接受该payload。Variation=-1走原自动18项权重，0..31固定；只选原palette首次匹配index0..15，表不增排。ChangeSet仍Points完整7B，增Pathing []PathingChange；PathingChange{X,Y int;Before,After byte}只公开selector3磁盘编码；DirtyMask尾增DirtyPathing，不暴露可写raw counter或缺Units的假全域Runtime7。ReadPathing返回PathingView{DocID string;Revision uint64;Width,Height int;Rect [4]int;Cells []byte}，同样只selector3。新增受信冷BindPathingRules(PathingRules) error和有界版本绑定ReadPathing；PathingRules结构见下；源列/helper未定分支作为同批施工门，未闭不能发布成功能力，外部客户端不得上传rules。
+
+A冷规则精确结构：PathingRules{DocID string;Revision uint64;ID string;Bounds [4][2]float32;Ground []GroundPathingRule;Water WaterPathingRule;Placements []PlacementPathingRule;TerrainDoodads []TerrainDoodadPathingRule}；GroundPathingRule{ID [4]byte;Buildable,Walkable,Flyable int32}；WaterPathingRule{Present bool;Height,DeepLevelPathing float32;Special int32}；FootprintImage{Width,Height int;RGBA []byte;SourceSHA256 string}；PlacementPathingRule{TypeID [4]byte;Variation int32;Kind string;Walkable bool;Alive,Dead *FootprintImage}；TerrainDoodadPathingRule{TypeID [4]byte;Variation uint32;X,Y int32;Image FootprintImage}。字段源列与完整cold helper未闭不能填假0；C提供带实际资源优先级/SHA的自有值，A深拷贝校验，同DocID/currentRevision且未写R2时一次绑定，失败不部分ready。
+
+BrushRules增TextureWeights [18]int32，取实际[TerrainCellRarity]00..17；PathingTouched/DerivedDirty与history cursor/author净diff分别追踪，Save冻结同revision已发布派生身份，不拿“作者净0”自动冒WPM从未dirty。ReadPathing公开selector3有界闭区间，与ReadTerrain一样双核DocID/revision；app.Observation桥预计ReadPathing(docID string, expectedRevision uint64, rect [4]int) (editdoc.PathingView,error)，具体观察路由由A/C同批冻结，不开放规则上传。
+B增type ObjectChangeMask uint8，常量ObjectChangePosition=1、ObjectChangeRotation=2、ObjectChangeScale=4、ObjectChangeDefinition=8；ObjectUpdate新增ChangeMask。C从A真实作者字段前后生成，不能从World矩阵猜；Position含Z，Definition绑定type/variation/实际资源定义。bshd仅Position/Definition触发旧remove→新add，单旋转/scale不动计数，B核未知位/缺失必需位与资源一致性。
+
+B增FixedShadowMask{Key AssetKey;Width,Height uint32;AnchorX,AnchorY int32;Mask []byte}、InitialScene.ShadowMasks、Object.ShadowMask。零表示明确无或原getter未激活该固定consumer；非零绑定自有0/255 mask、anchor/尺寸和已核来源配置。Open接管独占正文；Upsert/Remove/Updated一次事务同时变对象与贡献，不增可漏同步的影子命令；dshd布尔不转为bitmap。Object另增ShadowOnly bool：原生合格固定影子不依赖主mesh Ready；ShadowOnly=true允许Asset零，核有限合法position/World及非零已资格ShadowMask，B明确跳主mesh验证/绘制，保同ID贡献及事务。普通对象默认false，不借alpha0伪装。
+
+B ChangeSet另增ObjectEvents []ObjectEvent；ObjectEventKind为uint8，ObjectEventAdd=1、ObjectEventRemove=2、ObjectEventUpdate=3；ObjectEvent{Kind ObjectEventKind;ID ObjectID}只引用原Upsert/Remove/Updated正文。带活bshd事务必须完整覆盖、无重复/遗漏，B逐事件Update先remove旧再add新，随后才处理下一对象，禁止all-remove/all-add。C必须消费A实际应用/历史事件索引；A侧精确命名由owner同批冻结，不允许用map迭代/排序冒原序。未闭KKWE多选外层顺序时，公开V3事务序须明确为设计，不能仅由单对象链推全外层相同。
+
+B Status增ShadowUpdate ShadowUpdateStats，字段Events、MaskPixels、TouchedCells、CombinedCells、TouchedChunks、TextureCreated、TextureReused、TextureRetired均uint64；表示最后成功Apply这一笔，非累计/物理GPU内存。TouchedCells为唯一候选runtime单元，CombinedCells为唯一seam闭包计算单元；失败不发布成功计数，Cold Open不冒warm，普通帧不为统计扫全图。
+TerrainPointChange继续Index/Before/After[7]byte，R2扩普通纹理/variation与DirtyGroundMaterial；不把未知bit塞为荒芜。GroundTiles/纹理资源仍冷Open准备，热新增/重排须后续单独palette事务，不能低位截断。pathing四层/保存只在A/C，不把它伪成GPU已消费字段。
+
+冷pathing来源是完整W3E＋全部DOO真实footprint/terrain依赖，不能读原合成WPM来猜各层。war3mapUnits.doo仅落层4/临时8、不入Save3，本批不新读/编辑Units，不宣称完整单位runtime。原WPM独立保存；未相关dirty保原字节，R2真实非Noop高度也按原尾链触PathingTouched/local layer1；首次实际依赖变化后selector3整grid生成并SaveAs，因此可能替换原手工WPM，需独立完整grid期望。此行为与原地图只读/未知成员保全并存。
+
+固定影子原getter准入已静态闭合：CDoodads vtable76F5F0 slot80=54AD40，核类型516C20且非5495D0死态才503930取bshd名；slot81=54F710恒1，不能把+324门倒置为死态。5495D0要求destructible flag0x1000000且runtime rec+332 Life为0，runtime按原作者生命byte clamp0..100；不改作者原byte。无需主mesh Ready但未知类型/资格/坏资源不能冒空影子。无saved/boundary时0/1/7/8冷计数输出0/98/238/238，8重叠删1热236、剩7冷238、Undo238；按原热操作保存语义，不能宽计数或冷重放代替。
+资源准备成功后一次发布同Doc不可变manifest与受信rules；所有Apply/UndoRedo仍作者前预检，未知consumer/真实坏读不降为none。dshd解除仅针对显式bake链已闭的caster门，不抹模型实际Unsupported、pathing/bshd/FX资格。完整clock与SimulationTick/ResourceGeneration扩展留紧接R3，本批不接半个时钟；现Receipt身份不因texture/pathing/bshd变化放宽。
+
+以下保留0.2及0.1来源接口；其中R1“只高度/无pathing”等是当时运行边界，不能解释成R2已实现。
+
+
 2026-10-23维护。前部保留0.1阶段源码合同及[历史验收](ACCEPTANCE-0.1.0.md)；后部为0.2.0 / R1实际接口，限定模块已按来源完成相关验证与真实窗口/保存/重开，见[0.2.0验收](ACCEPTANCE-0.2.0.md)。类型实现仍归各owner，后续路线字段不冒现有协议；本批通过不代表完整V3等效。
 
 ## 依赖方向
