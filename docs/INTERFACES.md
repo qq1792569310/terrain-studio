@@ -1,14 +1,16 @@
 # V3接口约定与阶段历史
 
-## R4 / 0.5.0施工增量（已授权、源码实施中、未验证）
+## R4 / 0.5.0已实现与限定验收增量
 
-完整声明、消费键、所有权及负例只在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；计划b5a0de2已保存并获根完整实施授权，下列API/统计正由原owner实现，尚未验证，不写成已封存0.4具备或已获性能收益。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
+完整声明、消费键、所有权及负例在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；计划b5a0de2后的下列API/统计已实现，候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已有分源CPU/race、完整实际GPU、组件及Western代表编辑新帧/恢复结果，根已判限定模块通过，详[0.5验收报告](ACCEPTANCE-0.5.0.md)。不把组件暖收益或窄复验扩大为完整V3、原生像素或FPS结论；GUI seek未验仍保留。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
 
 B只能在A充分proof与完整定义/来源、Object/World/外观、活体逻辑token、实际LUT均匹配时复用自己拥有的成功正文；每次仍取本轮resolver Time、重建当前header/原序可见队列与CRT。整frame成功才原子发布cache变更；未知或预算不足完整Sample旁路。默认64MiB当前逻辑正文/元数据和65536活entry、每实例一份，不是总heap/旧flight或GPU内存上限；同Doc新renderer从空cache开始，保原clock/cp/tail，不把cache写入保存或恢复正文。
 
 ModelSampleHash明确变为`instance-body/v2`＋每次`model-frame/v2`规范域；当前Sequence/FrameMS/global与完整header每轮真实重写，digest不替代命中证明。现Doc/作者/Scene/View/相机/环境/SimulationRevision/SampleSerial身份及精确capture冻结双门保持，不增加空代、播放端点或用户开关。
 
-现有ModelFrameStats拟增七个uint64：`SnapshotProbeCount`、`SamplerCalls`、`ReusedSnapshots`、`PaletteCopiedBytes`、`SnapshotCacheEntries`、`SnapshotCacheBytes`、`SnapshotBudgetBypasses`。成功frame有`SampledInstances = SnapshotProbeCount = SamplerCalls + ReusedSnapshots`；原PaletteBytes仍是全实例逻辑正文，CopiedBytes不是GPU上传。C State/观察整值复制已能承载新增标量，无需app/nativehost/observe逻辑或fake变更；唯一C产品改动为后续Version常量。
+ModelFrameStats已增七个uint64：`SnapshotProbeCount`、`SamplerCalls`、`ReusedSnapshots`、`PaletteCopiedBytes`、`SnapshotCacheEntries`、`SnapshotCacheBytes`、`SnapshotBudgetBypasses`。成功frame有`SampledInstances = SnapshotProbeCount = SamplerCalls + ReusedSnapshots`；原PaletteBytes仍是全实例逻辑正文，CopiedBytes不是GPU上传。C State/观察整值复制已能承载新增标量，无需app/nativehost/observe逻辑或fake变更；唯一C产品改动为Version常量0.5.0；本批无作者/保存链改动，0.4 GUI seek未验项保持。
+
+实际Western暂停稳态`SamplerCalls=0/ReusedSnapshots=16320/PaletteCopiedBytes=0`；Hit1450及暖变换/UndoRedo匹配receipt的sample各为`1/16320/96B`。GUI Add只捕到完整receipt及后续全命中稳态，未捕首sample计数；同Doc新renderer恢复首sample18074为16321次Sample、下一sample全命中。cache不进恢复checkpoint，clock/作者/姿态与精确capture身份保留，不能把后续稳态冒首帧或用旧receipt标新状态。
 
 ## R3 / 0.4.0已封存接口与有限验收边界
 

@@ -1,6 +1,6 @@
 # R4模型正文快照复用施工计划（0.5.0）
 
-2026-10-23。根已采纳A/B最终只读候选与下列范围。正式计划已提交`b5a0de271ce00d5456fbf840b6fbdc0c4dcf2af2`，根已同时授权现有A/B/C完整源码及合同实施，源码版本0.5.0；**所有R4测试、组件基准、实际GPU与窗口验收均未执行，尚无收益结果**。全部源码与合同READY后集中验收，不逐小改运行。
+2026-10-23。正式计划`b5a0de271ce00d5456fbf840b6fbdc0c4dcf2af2`后的18路径已完整实现；最终候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已有分源CPU/race、唯一实际GPU与生产构建，两组件结果保首轮来源。**Western代表门与保护验收均已完成，根判R4限定模块通过；完整V3及GUI seek未验项保持。**运行事实与首轮失败见[0.5验收报告](ACCEPTANCE-0.5.0.md)，不把窄复验冒最终来源全套重跑；提交及封存身份详见报告所指清单。下列第1–12节保原施工规格，具体门的执行状态以上述报告为准。
 
 ## 1. 起点、目标和范围
 
@@ -8,7 +8,7 @@
 
 本批完整链是：每次取得并验证真实当前输入 → A证明已支持主网格采样正文等价 → B复用自己拥有的成功不可变实例正文 → 每次重建新header、当前时间、原序可见队列/CRT和v2帧摘要 → 原冻结页与completion＋present。目标是减少实际模型准备冗余及改善编辑新帧成本，不能只用key小基准声称整帧变快。
 
-本批不提前cull、不用旧动态bounds或源extent跳过采样资格、不跳不可见clock、不降采样频率；保当前保守bounds、shader、排序、两队列Native10000前缀、flight和capture门。不新增用户cache开关或空状态代，不改C时钟/资源/作者/保存生产链。源码版本已设0.5.0；当前已验EXE仍是已封存0.4.0，不能把实施状态当新产物已验。
+本批不提前cull、不用旧动态bounds或源extent跳过采样资格、不跳不可见clock、不降采样频率；保当前保守bounds、shader、排序、两队列Native10000前缀、flight和capture门。不新增用户cache开关或空状态代，不改C时钟/资源/作者/保存生产链。源码、构建与本批限定验收为0.5.0；0.4封存历史保持，不能把本批结果扩大为完整War3/KKWE像素或调度等效。
 
 ## 2. 证据来源与原生边界
 
@@ -17,7 +17,7 @@
 | A最终设计 | [有效采样proof候选](../tmp/r4-20261023/a-research/sample-reuse-candidate-r0.md)，SHA256 `f35eb4eac4c4eac93e6e2725a084631166463411aad46b8a7939d6eb6577a252`；精确API、完整消费者、验证顺序、6路径与独立参考 |
 | B详细设计 | [正文/预算/hash/验收候选](../tmp/r4-20261023/b-research/renderer-snapshot-candidate-r0.md)，SHA256 `cd9a401f251b62d2254b4c59c5ba17b2da8748183ce023701dc72b7e26d9f7f0` |
 | B最终短补 | [最终接口与范围](../tmp/r4-20261023/b-research/renderer-snapshot-final-r0.md)，SHA256 `44d132d2cd840d7d00d9068bab33fcfff179a3b49252b3a05e5c5b7fb51c7604`；[设计回执](../tmp/r4-20261023/b-research/design-ready-r0.json)，SHA256 `053a2fb3f6b5b16537fc04690e71ae05368ff052078c761f1825168c725382e2` |
-| C直接接线核对 | [只读依赖](../tmp/r4-20261023/c-integration/c-dependencies-r0.json)：State整值复制r.Status，观察整值JSON，新增值类型统计无需C逻辑或fake改动；唯一产品改动拟为Version常量 |
+| C直接接线核对 | [只读依赖](../tmp/r4-20261023/c-integration/c-dependencies-r0.json)：State整值复制r.Status，观察整值JSON，新增值类型统计无需C逻辑或fake改动；唯一产品改动为Version常量0.5.0 |
 
 [work39原始可见表](../../../war3dll/work39_kkwe_terrain_placement/ida/n2-14-io.txt):44–62先清manager可见计数、扫描可视tile并去重；113–173经vt+396、vt+456包围输入及5ECDA0/5ECDF0接纳，175–179另有离屏卸载入口。[后续更新](../../../war3dll/work39_kkwe_terrain_placement/ida/n2-16-world.txt):19–37将dt换毫秒，只遍历该manager列表，依次568BC0、条件566570、466480，39–57另处理子对象。可见候选与后续更新分开已有静态依据；**vt114/566480包围来源、566570/4674F0完整时钟及不可见时钟语义仍未闭**，不能据列表直接实现“不可见动画冻结/不求值”。
 
@@ -113,7 +113,7 @@ C已核[`Controller.State`](../internal/app/controller.go):813–835直接复制
 
 ## 9. 新合同、负例与直接旧门
 
-下列为本批必须交付的合同，源码实施中、尚未执行。本批CPU/race只mdx/render改动及下列直接依赖，最终READY须给真实声明和精确名单，不用整仓或整目录大suite补数。
+下列为原计划要求的完整合同，已在A/B READY交付；实际首轮37主和后续窄复验按[0.5报告](ACCEPTANCE-0.5.0.md)分源记录。本批CPU/race只mdx/render改动及直接依赖，不用整仓或整目录大suite补数。
 
 | owner | 新主合同拟名 |
 | --- | --- |
@@ -132,7 +132,7 @@ B直接旧10主仅：`TestR3RendererClassicSampleFailureAndDesiredIdentity`、`T
 
 同设备两独立resource owner分别执行生产cache与未缓存固定cfb参考，参考仅经测试文件导出桥供外部render_test使用，不加产品选项；helper必须明确选择参考Prepare，不能被旧capture helper的自动生产Prepare覆盖。
 
-- cold → hit → 动态/step/World/LUT miss → 新header，两侧实际palette/normal/UV/uniform words、push/队列/纹理内容与完整身份精确核。相同输入同设备的cache/reference图像exact比较；原数值分析内点单draw1 code/双层2 code、2px事前边带保持，alpha分类exact，不能为命中改容差。
+- cold → hit → 动态/step/World/LUT miss → 新header，两侧实际palette/normal/UV/uniform words、push/队列/纹理内容与完整身份精确核。相同输入同设备的cache/reference图像exact比较；本轮实际门没有重新运行R3独立解析数值/alpha oracle，后者只沿0.4封存来源与原1/2 code、2px边带/exact分类规则，不能改容差或冒本轮原生像素对照。
 - 每侧各自覆盖实际交换链全部flight槽并记录真实submission/epoch/count及双门时间，不靠两侧并集凑覆盖。
 - 保留真实未提交旧packet，在新hit/替换/target后迟交，旧正文、uniform、身份与图像保持；排空新侧并冻结实际LastPresented完整基线后，迟回调不得倒退。capture的固定回执不能强求恒等正在播放的latest。
 - 同Doc恢复从空memo重建，保原clock、cp、完整tail和已接受作者；失败不重标旧body，资源仍走原归还/真实完成门。
@@ -159,3 +159,10 @@ B直接旧10主仅：`TestR3RendererClassicSampleFailureAndDesiredIdentity`、`T
 4. 根据实测计数/成本决定是否接受该限定检查点，维护来源及负结果；不把source READY或命中计数冒实际新帧/收益，也不写未执行的门。
 
 更完整的原生可编辑视口调度/安全提前可见性仍需闭合上述caller/时钟/包围证据。水、专用悬崖/坡道、岸浪、荒芜、FX/附件/灯、完整环境、共享RNG和其它原生编辑目标均继续总路线；单位/物品编辑、整游戏脚本不自动扩大。
+
+
+## 13. 实际交付与限定验收（2026-10-23）
+
+A六路径、B十一和C唯一Version常量已交付，根按模块保存开发检查点后完整源审；[C源审](../tmp/r4-20261023/c-review/review-r0.md)发现两GPU owner借同一Terrain.Points的问题，仅夹具在a58752e前修复。首轮CPU/race和实际GPU的失败集中收齐后，A修anchor-only无HANIM的错误预期，B修垂直相机及非法B4输入/实际LUT注入夹具；均测试文件，生产与benchmark正文保持。最终窄3主8子CPU/race、完整实际GPU已通过，完整计数、来源与所有组件正负成本见[验收记录](ACCEPTANCE-0.5.0.md)。
+
+候选EXE来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`、SHA256 `a9f90bebcd6141da42d80a4c143ffba888550ee83310ae9723044f036e7734fc`。Western实际播放/暂停、相机、暖编辑新帧、删除重挂与同Doc空cache恢复均有完整票据/PNG：暖变换/UndoRedo匹配sample各只1次Sample，冷恢复首sample则完整重建，不能省略其约14.270s代价。净0退出及25项保护保持，根已判限定模块通过；具体提交与封存身份详见[0.5报告](ACCEPTANCE-0.5.0.md)所指清单，不预填未知值。0.4保存/新PID与GUI seek未验项按原报告沿用；未额外运行原生客户端、完整保存或普通FPS。普通水资源/时基仅有后续只读候选，不因研究闭合自动获得产品施工授权。

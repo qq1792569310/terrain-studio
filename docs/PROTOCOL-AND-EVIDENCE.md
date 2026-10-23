@@ -1,14 +1,19 @@
 # V3协议与证据状态
 
-## R4 / 0.5.0施工证据状态（2026-10-23，已授权实施、未验证）
+## R4 / 0.5.0限定模块验收证据（2026-10-23）
 
-[R4模型正文快照计划](R4-MODEL-SNAPSHOT-PLAN.md)已收齐A/B只读设计与根裁决，正式计划b5a0de271ce00d5456fbf840b6fbdc0c4dcf2af2已保存，根已授权A/B/C完整源码及合同实施，源码版本0.5.0。当前已封存产品仍为cfb6116 / 0.4.0；R4测试、组件基准、实际GPU与窗口验收均未执行，尚无收益结果，计划和保护清单不计作运行证据。A有效输入proof＋B成功自有正文复用是V3等价后端策略；work39可见候选/后续更新分离已有静态依据，但vt114/566570及不可见clock完整链未闭，本批不据此提前cull或停不可见动画。
+[R4完整计划](R4-MODEL-SNAPSHOT-PLAN.md)及18路径源码/合同已交付。最终候选来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`已完成窄复验、唯一实际GPU和生产构建；**根已完成代表Western窗口与保护验收，并判R4限定模块通过；完整V3及GUI动作内定位未验项保持。**完整事实、全SHA、基准正负成本、窗口与原件链接见[0.5.0验收报告](ACCEPTANCE-0.5.0.md)。提交及封存身份按报告指向的最终清单绑定，不预填未知SHA。
 
-预定门为mdx/render新合同与直接旧门CPU/race、两个同完整工作边界组件基准、唯一受控cache/固定未缓存参考实际GPU、Western局部实际calls/reuse/copied及暖编辑新帧。全部源码/合同先齐，再由根集中执行并按实际来源保存；冷/动态miss负成本不能省略。无作者/保存生产变更，不重复整WPM、SaveAs或新PID，R3保存结论只能注明沿用。GUI seek未验仍保留，API不替代真实GUI。
+- 首轮来源`a58752e934e4ba3b3fb484dbf6932033938f4977`：CPU/race各35主通过、2主失败，86子通过/2子失败、0跳过；race warning为0。实际GPU已运行到B4 bit7非法输入被生产门拒绝，整门失败，不能据回执actualGPUExecuted=false写成未执行。
+- 6d9153e/e6b6ce7仅修测试夹具，不改生产或benchmark正文。最终来源CPU/race只复验3主8子且全通过/0跳过，未改域按首轮来源沿用，不加总为同SHA完整37主重跑。
+- 实际GPU复验唯一门通过/0跳过、来源保持；[回执](../tmp/verification/r4-gpu-r1/summary.json)SHA256 `ccd482de4334ad1b17d3f5a791b47f95173b6610a2d44c1c9f81036c7adb6a2f`。两owner各自覆盖全部3 flight，cache/固定旧V3像素与编码相等、迟交旧packet和同Doc恢复通过。Object LUT变化是测试注入，不是作者B4编辑；R3独立解析数值/alpha只沿0.4封存，未在本轮重跑原生oracle。
+- 两组件在首轮来源完整执行28叶/84行；[分析](../tmp/verification/r4-components-r0/analysis-r0.json)同时保完整Prepare/Capture暖约减少68–69%，Cold64增加51.18%、Continuous64增加39.95%、StepBoundary64增加44.21%。单CPU组件时间不是真实窗口延迟、GPU区间或普通FPS。
 
-`ModelSampleHash`拟切v2规范域，旧R3摘要与回执保原值；每次新header及本轮Sequence/FrameMS/global必须真实进入摘要，命中不能复用旧receipt。七个拟新增ModelFrameStats仅描述成功frame的实际probe/Sample/复用/复制及当前逻辑保留，原PaletteBytes与约7.66MB仍为CPU逻辑正文域，不能冒实际GPU上传/显存或收益。64MiB/65536只限当前cache逻辑保留，超界完整Sample旁路，不是总heap与旧flight资源上限。
+`ModelSampleHash`已切为v2规范域，旧R3回执保持原值；每次header及Sequence/FrameMS/global真实重写，命中不复用旧receipt。七个ModelFrameStats值只描述成功frame的实际probe/Sample/复用/复制及当前逻辑保留。原PaletteBytes和约7.66MB属全实例CPU逻辑正文域，GPU页仅编码队列draw，不能冒上传、显存或节省量；64MiB/65536也不是总heap/旧flight上限。
 
-事前[验收范围](../tmp/acceptance-0.5.0/scope-plan-r0.json)和[25项保护基线](../tmp/acceptance-0.5.0/protected-inputs-before-r0.json)均非运行结果。原21项沿紧邻R3验收后回执复核身份，本轮另登记0.4 EXE/manifest/保存副本/验收报告，不冒本次全量重读。正式运行事实以后按各来源追加，不预填通过或封存SHA。
+[窗口总表](../tmp/acceptance-0.5.0/window-summary-r0.json)SHA256 `72c8c248c6f8e3b771fccded97680e22333f609546e57c7ac6e2090079d259b7`绑定PID152624/同原图与局部相机：playing8样本calls4049–4068、reuse12252–12271；暂停稳态0/16320且CPU复制0。GUI Add有真实receipt但未捕首sample统计；Hit1450及暖变换/UndoRedo匹配sample均1次采样＋16320复用、CPU复制96B，完整PNG往返相同。同Doc恢复新Scene2首sample18074完整采样16321次，下一sample全命中，保paused×2/Birth36667/Timeline139426/作者rev7和完整PNG；外部约14.270s是冷资源恢复，不冒暖成本。最终撤本窗口两项作者编辑，rev9/Dirty=false/无Undo/17258行/PathingTouched=false，正常exit0/crash0。
+
+[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水下一步仍只读候选。
 
 ## R3 / 0.4.0已封存限定检查点：GUI动作内定位未验成
 
@@ -42,7 +47,7 @@ CPU/race不相加，窄8主包含原失败与直接旧夹具，不能与110主�
 
 暖API样本的外部单调耗时包含HTTP/轮询，GUI自动化观察额外UI开销不能作请求响应耗时；PNG另列，UTC差不冒单调duration，CPU/GPU包含项不相加。原生研究仍属静态依据，V2格式/资源回退仅为注明的补充来源，不冒本轮运行原PE。
 
-下方R2/R1/0.1保各阶段原语态与失败；它们的“后续/未实现”不是当前0.4能力清单。下一R4正文复用已按b5a0de2完整授权实施、尚未验证；更完整原生可见性/调度、水/崖/岸浪/FX/完整环境与共享RNG等继续总路线。
+下方R2/R1/0.1保各阶段原语态与失败；它们的“后续/未实现”不是当前0.4能力清单。R4正文复用已完成上方限定模块验收，详0.5报告；更完整原生可见性/调度、水/崖/岸浪/FX/完整环境与共享RNG等继续总路线。
 
 
 ## R2 / 0.3.0证据状态（2026-10-23）
