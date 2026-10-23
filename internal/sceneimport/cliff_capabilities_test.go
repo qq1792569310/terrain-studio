@@ -101,6 +101,9 @@ func TestR6SceneImportCliffHeightPolicyKeepsMaterialAndUnsafeConsumersBlocked(t 
 		}
 	}
 	// 0x20已是有条件作者域；用真实A候选核缺Blight资源，不能用texture Noop冒检查。
+	if m.BlightReady() {
+		t.Fatal("资源拒例必须保持Blight未准备前置")
+	}
 	resourceCalls := 0
 	blightDoc := r8PolicyDoc(t, seed, r8PolicyRules(seed.Terrain.GroundIDs), func(v editdoc.TerrainIntent) error {
 		if len(v.Points) != 0 {
@@ -119,8 +122,9 @@ func TestR6SceneImportCliffHeightPolicyKeepsMaterialAndUnsafeConsumersBlocked(t 
 		}
 		return m.CheckTerrain(v)
 	})
-	if _, e = r8PolicyStamp(t, blightDoc, "missing-resource", false); resourceCalls != 1 || !errors.Is(e, editdoc.ErrUnsupported) || !strings.Contains(e.Error(), "荒芜作者资源未完整准备") {
-		t.Fatal("纯20位未由真实候选命中未准备资源门", resourceCalls, e)
+	// 完整after先由邻点资格读到中心20位，合法地先于中心本点资源门拒绝。
+	if _, e = r8PolicyStamp(t, blightDoc, "missing-resource", false); resourceCalls != 1 || !errors.Is(e, editdoc.ErrUnsupported) || !strings.Contains(e.Error(), "荒芜作者消费者未闭或资源未准备") {
+		t.Fatal("真实荒芜完整邻域未按未准备资源拒绝", resourceCalls, e)
 	}
 	if state := blightDoc.State(); state.Revision != 1 || state.HistoryBytes != 0 || state.StrokeSequence != 0 || state.PathingTouched {
 		t.Fatal("资源拒例仍提交了作者或派生", state)

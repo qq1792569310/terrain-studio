@@ -296,8 +296,13 @@ func TestR8SceneImportHeightFullHaloAndResourceReadiness(t *testing.T) {
 		t.Fatal("nil冒实际NULL准备", err)
 	}
 	doc := r8PolicyDoc(t, plain, missing.Rules, blocked.CheckTerrain)
-	if _, err = r8PolicyStamp(t, doc, "blocked", false); !errors.Is(err, editdoc.ErrUnsupported) || !strings.Contains(err.Error(), "资源未完整准备") {
-		t.Fatal("仅规则对象开放20位", err)
+	beforeState := doc.State()
+	// row-major邻点的完整after资格包含中心20，资源未准备时允许在cell门先拒。
+	if _, err = r8PolicyStamp(t, doc, "blocked", false); !errors.Is(err, editdoc.ErrUnsupported) || !strings.Contains(err.Error(), "荒芜作者消费者未闭或资源未准备") {
+		t.Fatal("仅规则对象未被完整邻域资源门拒绝", err)
+	}
+	if doc.State() != beforeState {
+		t.Fatal("资源拒例改变了作者或派生状态", beforeState, doc.State())
 	}
 	waterSeed := r8PolicySeed(25)
 	waterSeed.Terrain.Points[(8*25+8)*7+4] = 0x60
