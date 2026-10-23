@@ -1,8 +1,16 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R2 / 0.3.0施工入口（2026-10-23，源码完整、首轮验收进行中）
+## R2 / 0.3.0施工入口（2026-10-23，冷定义兼容修复待集中验证）
 
-本批普通地表纹理连续笔刷、常驻四层寻路/footprint编辑保存及固定destructible bshd完整源码已保存，集中来源为532ccdb35592e51112c1750bdb94f9f560c8847f。CPU/race首轮各97主中95通过、2失败，116子通过；实际GPU单门与production r0构建通过。两项仅测试修复已提交8c71a3a0/5940fcbb，窄CPU/race复验待执行，GUI/SaveAs审计/新PID/最终保护未执行，详[0.3.0进行中验收](ACCEPTANCE-0.3.0.md)。当前已验封存产品仍33e03439/0.2.0；继续按完整批次收集修复后集中复验，不提前记整体完成。下方R1/0.1正文保留为历史，其当时拒绝门不是R2永久规则。
+本批完整源码及原两项测试修复已保存；532ccdb首轮CPU/race各95主通过、2主失败及116子通过，实际GPU单门通过。26ca3b29两项窄CPU/race已通过，production r1构建通过；首次真实Western Open在BTtw/6完整寻路定义门失败，未安装文档/场景、无编辑或SaveAs。C本次冷定义窄修源码/合同已齐、运行待根集中验证，详[0.3.0进行中验收](ACCEPTANCE-0.3.0.md)。当前已验封存产品仍33e03439/0.2.0；下方R1/0.1原正文保持历史身份，不提前记0.3整体完成。
+
+### 冷定义兼容修复（2026-10-23，本次有限范围）
+
+用户补充的[V2参考规则](../AGENTS.md)用于原生资料未提供闭合方案的格式/默认/资源适配。获准只读诊断完成512条profile：420 doodad、92 destructible；42个TypeID的86条walkable省略单元，另6条显式合法整数，所需列/行均存在、无坏非空值，W3B/W3D明确缺失。17种地表51整数、YSha height=-0.7/impassable=0、18项纹理权重与DeepLevelPathing=52均有效。见[全量原资料](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/cold-definitions.json)及[字段分类](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/required-fields-r0.json)，不将独立诊断当产品运行通过。
+
+本次只将“destructible行存在且walkable列已声明”的空/省略单元解释为零，非空严格int32；真缺行/列、坏非空/溢出分别拒绝，合法bwal整数覆盖优先、坏类型不退回零或祖先。V2的[SLK Get/GetFold](../../terrain-studio-kaiju-v2/internal/war3/slk/slk.go)（30–45行）与[相关数值字段零默认](../../terrain-studio-kaiju-v2/internal/gamedata/gamedata.go)（Destructables.Variations/TextureID，314–355行）是补充参考；未在V2发现本次完整四层pathing或walkable专用getter，不冒KKWE通用缺值实现已证。
+
+地图覆盖仍整表map-first，不按缺单元合并客户端。pathTex/pathTexDeath省略沿既有“声明列内空串→无图”适配，本次未变；原getter明确空/None/_无图与通用schema如何生成空值是两层证据，不能据此补称所有寻路默认均获原生证明。41条doodad shadow省略语义、Ground/Water必需整数及坏资源门不改。直接范围仅sceneimport三文件和本规则/证据维护；整批合同完成后由根集中相关CPU/race及真实Open，保存/重开仍待后续门。
 
 ### 模块、所有权与完整闭包
 

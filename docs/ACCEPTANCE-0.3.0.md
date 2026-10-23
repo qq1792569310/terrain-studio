@@ -1,6 +1,6 @@
 # 0.3.0 / R2验收记录（进行中）
 
-2026-10-23维护。本批普通地表纹理笔刷、四层pathing/footprint编辑保存及固定bshd链已完成整批源码开发并进入集中验收。**首轮CPU/race各有两项原失败，测试修复已提交、窄复验待执行；实际GPU单门与production构建通过，尚未执行GUI、SaveAs审计、新PID重开及最终保护核对，不构成0.3.0整体完成或封存交付。**当前已验封存版本仍为[0.2.0 / R1](ACCEPTANCE-0.2.0.md)。
+2026-10-23维护。本批普通地表纹理笔刷、四层pathing/footprint编辑保存及固定bshd链已完成整批源码开发并进入集中验收。**首轮CPU/race两项原失败已在26ca3b29窄复验通过；实际GPU单门与production r1构建通过，但首次真实Western Open在BTtw/6完整寻路定义门失败。C本次冷定义窄修源码/合同已齐、运行待验；尚未执行编辑、SaveAs审计、新PID重开及最终保护核对，不构成0.3.0整体完成或封存交付。**当前已验封存版本仍为[0.2.0 / R1](ACCEPTANCE-0.2.0.md)。
 
 ## 来源与源码交接
 
@@ -31,14 +31,24 @@ CPU与race是同组合同的两种运行方式，不相加为194个独立主合�
 
 | 原失败主合同 | 静态定位与当前状态 |
 |---|---|
-| `TestR2PathingArchiveWholeGridPreservesUnknown` | A定位未知成员夹具的路径分隔符与实际归档寻址不一致；仅测试夹具修复已提交`8c71a3a0daa64eb580d13bdebad5535840756614`。窄CPU/race复验待执行，首轮失败保持 |
-| `TestR2ShadowBitmapFailureFreezeAndRetirement` | B定位旧成功receipt仍应保留，原测试却期待nil；仅测试断言修复已提交`5940fcbb91880d4b4ebcaf58974db08e3eea6960`。窄CPU/race复验待执行，首轮失败保持 |
+| `TestR2PathingArchiveWholeGridPreservesUnknown` | A定位未知成员夹具的路径分隔符与实际归档寻址不一致；仅测试夹具修复已提交`8c71a3a0daa64eb580d13bdebad5535840756614`。已在26ca3b29窄CPU/race通过，首轮失败保持 |
+| `TestR2ShadowBitmapFailureFreezeAndRetirement` | B定位旧成功receipt仍应保留，原测试却期待nil；仅测试断言修复已提交`5940fcbb91880d4b4ebcaf58974db08e3eea6960`。已在26ca3b29窄CPU/race通过，首轮失败保持 |
 
-两项修复已由根源审并分别保存，生产代码未变；根仅计划复验这两个主合同的CPU/race，不重跑首轮95个已通过主合同及实际GPU。提交不等于运行通过，窄复验结果须另列来源，不覆盖首轮失败。
+两项修复已由根源审并分别保存，生产代码未变；26ca3b29只复验这两个主合同，CPU/race各2主2子通过、0失败/跳过、来源保持，见[CPU](../tmp/verification/r2-repair-cpu-r0/summary.json)/[race](../tmp/verification/r2-repair-race-r0/summary.json)。未重跑首轮95个已通过主合同及实际GPU，也不覆盖首轮失败。
+
+## 首次真实Open失败与本次冷定义修复
+
+来源26ca3b29、[production r1](../tmp/build/r2-production-r1/build-result.json)，EXE为15,503,360B，SHA256 `8e05b787257c6fdd662cd1b0061fa2391998419c0170cb55bab19a33b9336119`。PID156668实际打开原Western后报“完整寻路对象BTtw/6的类型/footprint/walkable定义未知”；[原状态/作业](../tmp/acceptance-0.3.0/gui-r0/cold-open-failure-r0.json)显示DocID空、rev0、无场景/编辑。窗口随后正常关闭，[exit.json](../tmp/acceptance-0.3.0/gui-r0/exit.json)为exit0/crash0；未SaveAs。
+
+获准只读[原资料诊断r1](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/cold-definitions.json)SHA256 `79b45160edb8f3d2713b27779e653aeba9ed55b8051edd07c0f61e7b8ad6d4f0`：512条完整扫描，原图及4客户端归档前后SHA保持，Errors=[]。地图覆盖DestructableData.slk为42,792B/SHA `e130aa2b7a77692c518f68e22511c2510051cdd6180e1c403a945e699ba59119`，walkable列存在而BTtw行省略单元，W3B/W3D明确缺失。92条destructible中86条（42个TypeID）同类省略、6条显式合法整数；420条doodad中41条shadow省略属原适配已接纳情况。未发现非空非法数字或所需列缺失。
+
+[其余required字段离线汇总](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/required-fields-r0.json)SHA256 `ab6b9754ecd96e020e796a1dd0c98dce0534a09a1c40c2f46cbb79303eb155cd`：17地表51整数、YSha height=-0.7/impassable=0、18纹理权重与DeepLevelPathing=52均有效。这只是原资料解析，不是修复版成功打开。诊断r0曾把Doodads/Doodads.slk误写为DoodadData.slk而未完成汇总，原件保留；r1仅校正独立助手路径，不冒产品故障。
+
+本次C仅对“destructible行存在且walkable列已声明”的空/省略单元采纳V2参考零默认；非空int32、合法覆盖优先、坏类型/缺列/坏读仍严格。pathTex/pathTexDeath与shadow省略的既有解释不变，没有整表merge或客户端补单元。源码和四个直接主合同已齐，尚未运行相关CPU/race、构建或新候选；真实新Open及后续门仍待根集中执行，来源边界见[施工计划](CONSTRUCTION-PLAN.md)。
 
 ## 尚未执行与完成边界
 
-下一集中门为两项修复复验、真实Western窗口/新纹理及对象编辑的新revision画面、UndoRedo、暖恢复与局部资源诊断、唯一新路径SaveAs、独立完整W3E/DOO/WPM写集审计、新PID重开及最终输入保护。原地图只读，SHA256基线为`62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`。
+下一集中门为本次冷定义修复相关CPU/race与新候选、真实Western窗口/新纹理及对象编辑的新revision画面、UndoRedo、暖恢复与局部资源诊断、唯一新路径SaveAs、独立完整W3E/DOO/WPM写集审计、新PID重开及最终输入保护。原地图只读，SHA256基线为`62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`。
 
 WPM期望须在保存前绑定DocID/revision冻结完整selector3纯cells；该值来自产品只读API，独立助手验证头部/整grid序列化和成员保全，不能冒独立原生重算算法。bshd保原3bit热历史，暖恢复和新文档冷重开可能有不同原生端点，不强制不同状态PNG相同；RuntimeAngle不作为DOO磁盘字段。规则详[协议与证据](PROTOCOL-AND-EVIDENCE.md)。
 
