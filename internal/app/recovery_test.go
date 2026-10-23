@@ -10,13 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
 func r2RecoveryPrepared() *sceneimport.Prepared {
-	texture, model, mask := render.AssetKey{1}, render.AssetKey{2}, render.AssetKey{3}
+	groundTexture, model, mask, modelTexture := render.AssetKey{1}, render.AssetKey{2}, render.AssetKey{3}, render.AssetKey{4}
 	profile := sceneimport.Profile{TypeID: [4]byte{'T', 'E', 'S', 'T'}, Kind: "destructible", Ready: true, Editable: true, DefinitionScale: 1, Asset: model, ShadowMask: mask}
 	p := &sceneimport.Prepared{Scene: render.InitialScene{DocID: "doc", Revision: 1}, Terrain: editdoc.TerrainSeed{Width: 5, Height: 5, GroundIDs: [][4]byte{{'T', '0', '0', '0'}}}, GroundBytes: make([]byte, 5*5*7), Placements: map[editdoc.Handle]editdoc.Placement{}, Profiles: []sceneimport.Profile{profile}}
 	p.Scene.Terrain = render.TerrainSource{Width: 5, Height: 5, Points: make([][7]byte, 25), GroundTiles: []uint32{1}}
@@ -24,14 +25,21 @@ func r2RecoveryPrepared() *sceneimport.Prepared {
 		p.Scene.Terrain.Points[n] = [7]byte{0, 0x20, 0, 0, 0, 0, 2}
 		copy(p.GroundBytes[n*7:], p.Scene.Terrain.Points[n][:])
 	}
-	p.Scene.Ground = []render.GroundTexture{{TileID: 1, Texture: texture, Columns: 4}}
-	p.Scene.Textures = []render.TextureAsset{{Key: texture}}
+	p.Scene.Ground = []render.GroundTexture{{TileID: 1, Texture: groundTexture, Columns: 4}}
+	// 地表单级clamp与经典模型Gx采样属于不同内容身份，即使像素同为白色也不能混用。
+	p.Scene.Textures = []render.TextureAsset{
+		{Key: groundTexture, Levels: []rendering.TextureMipRGBA{{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{255, 255, 255, 255}, 16)}}, Sampling: render.SamplingNativeGroundSingleLevel},
+		{Key: modelTexture, Levels: []rendering.TextureMipRGBA{
+			{Width: 2, Height: 2, Pixels: bytes.Repeat([]byte{255, 255, 255, 255}, 4)},
+			{Width: 1, Height: 1, Pixels: []byte{255, 255, 255, 255}},
+		}, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: 2},
+	}
 	p.Scene.ShadowMasks = []render.FixedShadowMask{{Key: mask, Width: 1, Height: 1, Mask: []byte{255}}}
 	p.Profiles[0].ModelSourceKey = render.LogicalSourceKey{2}
 	p.Profiles[0].DefinitionRGB = [3]byte{255, 255, 255}
 	profile = p.Profiles[0]
 	p.Scene.ModelState = render.ModelState{DocID: "doc", SimulationRevision: 1}
-	p.Scene.Models = []render.ModelAsset{{Key: model, SourceKey: profile.ModelSourceKey, Definition: r3TestDefinition(), Textures: []render.ModelTextureBinding{{TextureID: 0, Texture: texture, NativeSamplerFlags: 2, SourceKey: render.LogicalSourceKey{1}}}}}
+	p.Scene.Models = []render.ModelAsset{{Key: model, SourceKey: profile.ModelSourceKey, Definition: r3TestDefinition(), Textures: []render.ModelTextureBinding{{TextureID: 0, Texture: modelTexture, NativeSamplerFlags: 2, SourceKey: render.LogicalSourceKey{1}}}}}
 
 	for n := uint32(1); n <= 8; n++ {
 		v := editdoc.Placement{Handle: editdoc.Handle{Slot: n, Generation: 1}, TypeID: profile.TypeID, Life: 100, Position: [3]float32{32, 32, 0}, Scale: [3]float32{1, 1, 1}}

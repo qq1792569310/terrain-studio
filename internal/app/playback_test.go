@@ -409,6 +409,10 @@ func TestR3ControllerNoFrameAndFailedSampleRequestBoundedOwnerIdle(t *testing.T)
 
 func TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall(t *testing.T) {
 	p := r2RecoveryPrepared()
+	binding := p.Scene.Models[0].Textures[0]
+	if binding.Texture == p.Scene.Ground[0].Texture || len(p.Scene.Textures) != 2 || len(p.Scene.Textures[1].Levels) != 2 || !p.Scene.Textures[1].ModelSampler || p.Scene.Textures[1].NativeSamplerFlags != binding.NativeSamplerFlags || p.Scene.Textures[1].Sampling != render.SamplingExistingModel {
+		t.Fatal("冷恢复夹具没有保留地表与模型各自的实际像素/采样身份")
+	}
 	p.Scene.ModelState = render.ModelState{}
 	clock, model, shadow, err := prepareColdModelState(p)
 	if err != nil || clock == nil || model == nil || shadow == nil {
@@ -420,5 +424,28 @@ func TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall(t *testing.T) {
 	}
 	if p.Scene.ModelRecovery != nil || p.Scene.FixedShadowState != nil || len(p.Scene.PendingShadowChanges) != 0 {
 		t.Fatal("真实冷base被误当热恢复")
+	}
+	// 走与后台冷导入相同的完整入口；不能靠修夹具放松实际纹理声明与模型绑定的核对。
+	for _, test := range []struct {
+		name   string
+		mutate func(*render.InitialScene)
+	}{
+		{"missing-texture", func(s *render.InitialScene) { s.Textures = s.Textures[:1] }},
+		{"missing-model-sampler", func(s *render.InitialScene) { s.Textures[1].ModelSampler = false }},
+		{"different-gx-flags", func(s *render.InitialScene) { s.Textures[1].NativeSamplerFlags = 6 }},
+		{"ground-sampling-mode", func(s *render.InitialScene) { s.Textures[1].Sampling = render.SamplingNativeGroundSingleLevel }},
+		{"different-binding-flags", func(s *render.InitialScene) { s.Models[0].Textures[0].NativeSamplerFlags = 6 }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			bad := r2RecoveryPrepared()
+			test.mutate(&bad.Scene)
+			clock, model, shadow, err := prepareColdModelState(bad)
+			if !errors.Is(err, render.ErrConflict) || clock != nil || model != nil || shadow != nil {
+				t.Fatalf("不匹配的实际采样声明未被完整拒绝：clock=%v model=%v shadow=%v err=%v", clock, model, shadow, err)
+			}
+			if bad.Scene.ModelRecovery != nil || bad.Scene.FixedShadowState != nil || len(bad.Scene.PendingShadowChanges) != 0 {
+				t.Fatal("失败冷准备发布了部分恢复基线")
+			}
+		})
 	}
 }

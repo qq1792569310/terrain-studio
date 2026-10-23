@@ -101,7 +101,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 	}
 	for _, b := range model.Textures {
 		tex := i.textures[b.Texture]
-		if len(tex.Levels) != 3 || !tex.ModelSampler || tex.NativeSamplerFlags != 2 || b.SourceKey == (render.LogicalSourceKey{}) {
+		if len(tex.Levels) != 3 || !tex.ModelSampler || tex.Sampling != render.SamplingExistingModel || tex.NativeSamplerFlags != b.NativeSamplerFlags || b.NativeSamplerFlags != 2 || tex.RepeatU != (b.NativeSamplerFlags&4 != 0) || tex.RepeatV != (b.NativeSamplerFlags&8 != 0) || b.SourceKey == (render.LogicalSourceKey{}) {
 			t.Fatal("原mip/真实采样或逻辑身份丢失", b, tex)
 		}
 	}
