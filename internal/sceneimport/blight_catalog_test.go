@@ -159,7 +159,19 @@ func r7BlightColdFixture(t *testing.T, marked bool) (*importer, *Prepared, *clif
 		}
 	}
 	// 普通ground采用四行四列atlas；独立荒芜样本x.tga仍可为1×1。
-	i, _, _ := r6CliffImporter(resourceMap{"war3map.w3e": bytes.Clone(p.GroundBytes), `UI\WorldEditData.txt`: []byte("[TileSets]\nL=名称,x\n"), `grounddir\ground.tga`: r5WaterTGA(4, 4, []byte{1, 2, 3, 255}), "x.tga": r5WaterTGA(1, 1, []byte{4, 5, 6, 255})})
+	// 共享mock只规范查询名，夹具字典也必须直接保存小写反斜线键。
+	files := resourceMap{
+		"war3map.w3e":          bytes.Clone(p.GroundBytes),
+		`ui\worldeditdata.txt`: []byte("[TileSets]\nL=名称,x\n"),
+		`grounddir\ground.tga`: r5WaterTGA(4, 4, []byte{1, 2, 3, 255}),
+		"x.tga":                r5WaterTGA(1, 1, []byte{4, 5, 6, 255}),
+	}
+	for name := range files {
+		if name != normalizedResource(name) {
+			t.Fatalf("冷准备夹具资源键未规范化：%q", name)
+		}
+	}
+	i, _, _ := r6CliffImporter(files)
 	b, e := newCliffBuilder(i, p, 1<<20)
 	if e != nil {
 		t.Fatal(e)
