@@ -426,24 +426,48 @@ func TestR4ClassicKeyWorldCameraAndFloatBits(t *testing.T) {
 		}
 	})
 	for _, tc := range []struct {
-		name  string
-		flags uint32
+		name                  string
+		flags                 uint32
+		singleTrack, retained bool
+		eye, direction        bool
 	}{
-		{"independent", 0}, {"billboard", 8}, {"anchored", 0x80}, {"both", 0x88},
+		{"independent", 0, false, false, false, false},
+		{"billboard", 8, false, true, false, true},
+		{"anchored-no-hanim", 0x80, false, false, false, false},
+		{"anchored-with-hanim", 0x80, true, true, true, false},
+		{"both", 0x88, false, true, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := r4StaticModel()
 			m.Nodes[0].Flags = tc.flags
+			if tc.singleTrack {
+				// CameraAnchored单标志不保HANIM；单键TRS使本分支真正进入节点采样。
+				m.Nodes[0].Translation = r3Track(3, []int32{0}, [][4]float32{{}})
+			}
+			if tc.flags&0x80 != 0 {
+				m.Pivots[0] = [3]float32{0, 0, 10}
+			}
+			m.SourceNodes = append([]Node(nil), m.Nodes...)
 			d := r3Compile(t, m)
+			if info := d.Info(); info.HasAnimationHandle != tc.retained || info.CameraDependent != (tc.eye || tc.direction) {
+				t.Fatalf("夹具HANIM/相机资格不符：%+v", info)
+			}
 			a, b := r4Input(10), r4Input(90)
 			b.Camera.Target = [3]float32{1, 2, 3}
 			r4Pair(t, d, a, b, true)
 			b = a
 			b.Camera.Eye[0]++
-			r4Pair(t, d, a, b, tc.flags&0x80 == 0)
+			r4Pair(t, d, a, b, !tc.eye)
+			if tc.eye {
+				one, firstErr := d.NewSampler().sampleR3Reference(a)
+				two, secondErr := d.NewSampler().sampleR3Reference(b)
+				if firstErr != nil || secondErr != nil || reflect.DeepEqual(one.Groups, two.Groups) {
+					t.Fatalf("固定R3相机正文未实际改变：first=%v，second=%v", firstErr, secondErr)
+				}
+			}
 			b = a
 			b.Camera.Direction = [3]float32{0, 1, 0}
-			r4Pair(t, d, a, b, tc.flags&0x78 == 0)
+			r4Pair(t, d, a, b, !tc.direction)
 			if tc.flags == 8 {
 				b.Camera.Direction = [3]float32{}
 				// finite输入可先形成key，但不能由此授予数学成功；方向改变须miss。
