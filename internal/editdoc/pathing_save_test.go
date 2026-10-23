@@ -152,7 +152,7 @@ func TestR2PathingArchiveWholeGridPreservesUnknown(t *testing.T) {
 	}
 	unknown := []byte{0, 1, 0xff, 0x7f, 0x84}
 	originalWPM := r2WPM(32, 32, bytes.Repeat([]byte{0xee}, 1024))
-	for name, body := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": originalWPM, "unknown/opaque.bin": unknown} {
+	for name, body := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": originalWPM, "unknown\\opaque.bin": unknown} {
 		if err := a.Upsert(name, body); err != nil {
 			a.Close()
 			t.Fatal(err)
@@ -180,6 +180,10 @@ func TestR2PathingArchiveWholeGridPreservesUnknown(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer opened.Close()
+	// 先证明原夹具经同一公开入口可读，再判断保存是否保护未知正文。
+	if body, err := opened.ReadOriginalMember("unknown/opaque.bin"); err != nil || !bytes.Equal(body, unknown) {
+		t.Fatalf("保存前原夹具成员不符：%v", err)
+	}
 	r2Bind(t, opened, rules)
 	applyOK(t, opened, "height", Edit{Height: []HeightEdit{{[4]int{4, 4, 4, 4}, 256}}})
 	if _, err := opened.Undo(command(opened, "undo")); err != nil {
