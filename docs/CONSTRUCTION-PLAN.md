@@ -1,8 +1,8 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R2 / 0.3.0施工入口（2026-10-23，整批实施中、未验证）
+## R2 / 0.3.0施工入口（2026-10-23，源码完整、首轮验收进行中）
 
-本批范围已由根裁决：普通地表纹理连续笔刷、常驻四层寻路与footprint对象增删/变换/UndoRedo及WPM保存、固定destructible bshd冷建与局部显示/生命周期。计划7a79ead8已保存并授权各owner完整实施，源码与直接合同正在整批收口，尚未运行本批验证；当前已验产品仍33e03439/0.2.0。全部READY后根集中验证，集中收集问题并完整修复后复验。下方R1/0.1正文保留为历史，不能把其中当时的未实现/拒绝门当R2永久规则。
+本批普通地表纹理连续笔刷、常驻四层寻路/footprint编辑保存及固定destructible bshd完整源码已保存，集中来源为532ccdb35592e51112c1750bdb94f9f560c8847f。CPU/race首轮各97主中95通过、2失败，116子通过；实际GPU单门与production r0构建通过。两项仅测试修复已提交8c71a3a0/5940fcbb，窄CPU/race复验待执行，GUI/SaveAs审计/新PID/最终保护未执行，详[0.3.0进行中验收](ACCEPTANCE-0.3.0.md)。当前已验封存产品仍33e03439/0.2.0；继续按完整批次收集修复后集中复验，不提前记整体完成。下方R1/0.1正文保留为历史，其当时拒绝门不是R2永久规则。
 
 ### 模块、所有权与完整闭包
 
@@ -17,7 +17,7 @@ B精确白名单：修改internal/render/types.go、renderer.go、terrain.go、t
 
 C白名单随必要闭包增为18个Go文件：修改internal/sceneimport/import.go、capabilities.go、resources.go、r1_resources_test.go；新增internal/sceneimport/r2_resources.go、r2_resources_test.go；修改internal/app/types.go、controller.go、deltas.go、input.go、r1_contract_test.go；新增internal/app/r2_contract_test.go、recovery.go、recovery_test.go；修改internal/nativehost/ui_windows.go，新增internal/nativehost/r2_ui_windows_test.go；经根另授修改internal/war3/w3i/environment.go并新增environment_bounds_test.go；本轮六份docs维护。共享parser仅原位暴露W3I边界原字段，来源与布局不重猜，不改第三方。未闭输入仍不能猜值发布能力。A按根补授适配placement.go/query.go及直接合同，权威运行姿态统一由A持有；最终实际集合以各owner的READY为准。
 
-A最终源码集合为[30路径清单](../tmp/r2-20261023/a-edit/implementation-files-r0.json)，B为[15路径清单](../tmp/r2-20261023/b-render/implementation-ready-r0.json)；均只完成源码/gofmt与静态交接，不表示Go、GPU或实际保存通过。C最终清单和精确相关选择器随本批READY回执冻结。
+A最终源码见[30路径清单](../tmp/r2-20261023/a-edit/implementation-files-r0.json)及[最终交接](../tmp/r2-20261023/a-edit/implementation-ready-r0.md)，B见[最终源码/选择器r2](../tmp/r2-20261023/b-render/implementation-ready-r2.json)，C见[最终交接](../tmp/r2-20261023/c-integration/implementation-ready-r0.json)。开发提交分别为A 8be14eb、C ccfbfde、B a1eae82；源码READY与实际运行结果分开，集中回执按[0.3摘要](ACCEPTANCE-0.3.0.md)登记。
 
 ### 冻结行为与施工门
 
@@ -30,7 +30,7 @@ A最终源码集合为[30路径清单](../tmp/r2-20261023/a-edit/implementation-
 - 已闭冷输入包括完整原GroundID表的buildable/walkable/flyable、全DOO活/死pathTex与destructible walkable、特殊terrain表原身份及原尺寸RGBA；known-none特殊图保零贡献，未知/坏读不能填零。Water选主tileset+Sha，缺行才LSha；height乘128，DeepLevelPathing保持原配置单位。W3I三分支边界和真实CameraMargins/UnpathableMargins按原链构造；见接口。自动纹理保原18项权重/选择算法，但本批文档私有seed1是V3隔离设计，原进程GetTickCount初始化及共享rand生命周期留R3，不冒随机序列1:1。
 - 原62B420→62BA10的冷DOO角兼容仅由A在冷slot建立时处理一次，Placement.RuntimeAngle由A权威输出并随历史/查询/恢复保留；DOO Angle原值独立。PlacementTransform.SetAngle显式选择热弧度，或Angle位变化时按热弧度更新；GUI移动/缩放保raw Angle且false，旋转从RuntimeAngle加步长且true。C World、ChangeMask及恢复核验消费RuntimeAngle，不重做冷转换；runtime-only变更仍发布/可Undo，不伪造DOO净差。
 
-### 改动→集中验证映射（均待执行）
+### 改动→集中验证映射（首轮执行状态见验收摘要）
 
 | 改动 | 必要相关门 |
 |---|---|
