@@ -1,6 +1,17 @@
 # V3研究基线与证据裁决（2026-10-22）
 
-本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。2026-10-23的R2/0.3.0计划7a79ead8已保存并授权实施，当前为完整源码/合同收口，尚未运行本批验证；研究静态裁决不因此提升为原生实机真值。
+## 当前产品与R3新增证据（2026-10-23）
+
+已验产品为0.3.0/R2来源44a0718，维护165fa852，bin验收清单SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`。原r0/r1与66文件清单均保各自时间点，不称全研究库已读完。R3新增同SHA静态原链与明确后端/编辑器裁决见[R3规格](R3-CLASSIC-MODEL-PLAN.md)，本批没有新产品或测试结果。
+
+- [A经典定义/采样接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)及[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)：源节点序/视觉ID/Bone槽分域、原MTGC组核、全轨道和独立48B TXAN；纠正将4AD870误当TXAN writer，实际4AB900→4AB970已闭，type3空stub只限已知caller初值。
+- [B材质/原色/队列](../tmp/r3-20261023/b-research/facts-r1.md)、[必要上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)和[最终裁决r2](../tmp/r3-20261023/b-research/r3-interface-plan-r2.md)/[勘误](../tmp/r3-20261023/b-research/r3-interface-errata-r0.md)：定义RGB与Life分型无关；Object LUT/255→GEOA带偏置/256→opacity分域；effectiveScale的2^-20提示、SetMaterial及RS143/145/147不能用旧摘要替代。API后端normal、singular与容差另明确为本次映射，不冒原驱动现场精度。
+- [实际BTtw只读输入](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)绑定原资源SHA；Stand/Stand Hit/Death/Birth均flags1、Birth6667..66667，不统一loop/时长。V2颜色字段/一基Level/稀疏默认仅补充来源，严格坏值门不降格。
+
+R3是无FX经典动态主网格完整链，不是游戏状态机/RNG。此前“全进程随机留R3”调整为后续编辑随机一致性模块，仍保目标；最小化冻结、默认精确Stand/首Compiled、新运行体重启等明确为编辑器裁决。D-01/D-02当前状态已校正R2封存，历史表另标识。
+
+
+本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。R2/0.3.0已在44a0718完成限定验收，维护165fa852与119项bin清单封存，见[0.3报告](ACCEPTANCE-0.3.0.md)；旧研究输入身份不冒当前产品状态。R3/0.4.0目前仅计划文档，未实施/验证；研究静态裁决不因此提升为原生实机真值。
 
 ## R2新增输入与裁决（2026-10-23，实施依据、未验证）
 
@@ -15,7 +26,7 @@
 | V3-R17 dshd对象编辑 | [原对象Undo/Redo链](../tmp/r2-20261023/a-edit/undo-chain-refs-r0.txt)、[60CFD0](../tmp/r2-20261023/a-edit/leaf-60cfd0-r0.txt)、[60D020](../tmp/r2-20261023/a-edit/leaf-60d020-r0.txt)及加删变换原链不自动走560A20；原同SHA显式GenerateShadows唯一用户命令链仍有效 | 根准R2解除仅dshd=true的作者写拒绝，保SavedSHD/caster及receiver；bshd/footprint/FX/其它consumer独立。静态完整链裁决，不冒新原生运行对照 |
 | V3-R18 bshd热冷端点 | [固定bitmap合同:68–107](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)及新加删/变换/Undo原链无额外clear/rebuild；8重叠删1热236，剩7冷建238，Undo238 | 保原3bit操作，不改宽计数强迫warm/cold一致。0/1/7/8、旧先remove再add及真实资格分开验；对象主mesh不Ready不能导致合格固定影子静默消失 |
 
-R2普通texture、全图pathing资源与fixed bshd依赖见[D-02](EDIT-SAVE-DEPENDENCIES.md)/[接口](INTERFACES.md)。5E7BC0/54A650旧含义已纠正，不把旧缺口复述成永久阻断；后续原始leaf已补Water行/单位、Bounds三分支/实际margin、特殊known-none与DOO层归属，C适配已落源码但尚未运行。62B420→62BA10另证冷DOO角兼容，A统一保RuntimeAngle，作者Angle不改；同Doc恢复不重新冷转换。证据位于本项目[tmp/a-edit原始leaf](../tmp/r2-20261023/a-edit/)，不修改外部研究摘要。原生完整渲染/WE编辑目标不删，研究补证不是产品验收。
+R2普通texture、全图pathing资源与fixed bshd依赖见[D-02](EDIT-SAVE-DEPENDENCIES.md)/[接口](INTERFACES.md)。5E7BC0/54A650旧含义已纠正，不把旧缺口复述成永久阻断；后续原始leaf已补Water行/单位、Bounds三分支/实际margin、特殊known-none与DOO层归属，C适配已落源码并取得R2限定验证/实际Open与保存重开证据，范围按0.3验收报告。62B420→62BA10另证冷DOO角兼容，A统一保RuntimeAngle，作者Angle不改；同Doc恢复不重新冷转换。证据位于本项目[tmp/a-edit原始leaf](../tmp/r2-20261023/a-edit/)，不修改外部研究摘要。原生完整渲染/WE编辑目标不删，研究补证不是产品验收。
 
 ## 固定输入与适用范围
 
@@ -57,6 +68,6 @@ R2普通texture、全图pathing资源与fixed bshd依赖见[D-02](EDIT-SAVE-DEPE
 
 运行清单、最终像素和同端点耗时不能纯静态闭合。它们不阻止按资料充分规则开展完整模块，也不允许提前宣布1:1交付。对照值未形成前不捏造性能阈值，不自动扩展单位/物品编辑或整游戏UI/脚本模拟。
 
-0.1历史r4因研究转向中止，当时未完成真实快捷键/SaveAs/重开；当前0.2/R1限定闭环已真实完成，不能继续沿用“最近仍0.1/0.2未验收”的旧口径。R2仍须完整源码/合同齐备后由根集中相关验收，不提前填0.3通过，也不把0.2产品窗口冒Game.dll/KKWE对照oracle。
+0.1历史r4因研究转向中止，当时未完成真实快捷键/SaveAs/重开；当前0.2/R1限定闭环已真实完成，不能继续沿用“最近仍0.1/0.2未验收”的旧口径。R2已完成其限定验收，R3仍须整批源码/合同齐备后集中验证；不得提前填0.4通过，也不把任一V3产品窗口冒Game.dll/KKWE对照oracle。
 
 补充高度规格：[原初始化静态常量r1](../tmp/research-adoption-20261022/normal-kernel/slope-initializer-constants-r1.json)将原float32 PI与1/180相乘后存为bits0x3C8EFA36，A按此计算MaxSlope梯度。它不是执行样本；r0错误operand查询保留，不能代替r1。C读取实际[Terrain]MaxSlope和完整资源身份，不硬编研究样本值。

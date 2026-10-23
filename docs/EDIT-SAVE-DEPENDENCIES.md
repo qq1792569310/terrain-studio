@@ -1,8 +1,19 @@
 # D-02：V3编辑与保存依赖表
 
-## R2 / 0.3.0作者与保存闭包（2026-10-23，整批实施、未验证）
+## R3 / 0.4.0运行态与作者保存边界（计划）
 
-根已定普通texture连续笔刷、四层pathing/footprint对象全事务、固定bshd消费者，各owner正在完整源码收口，尚无R2运行验收；R1真实已验范围仍见[0.2报告](ACCEPTANCE-0.2.0.md)，源码不冒已开放实图能力。
+当前已封存0.3.0，以下[R3详细规格](R3-CLASSIC-MODEL-PLAN.md)尚未实施/验证。模型动作、播放/暂停/倍率/seek只修改C运行态，采用独立SimulationRevision与冻结SampleSerial；不得调用作者Apply、增Undo项、改Dirty/SavedRevision或写DOO/W3E/WPM。RuntimeAngle仍由A权威持有，播放不重做冷角解释。
+
+动态资产真正开放后，暖Add/移旋缩/删除/UndoRedo仍按原局部作者delta、ObjectEvents与R2 footprint/bshd规则走完整编辑保存链；每帧动作不重复登记贡献，也不改变作者Life或对象Z。无完整支持的实际消费者仍拒绝，不能只删动画/FX放行。
+
+同Doc渲染恢复保clock/稀疏锚点、模型token与R2暖计数/checkpoint/有序tail，不重Bind寻路规则。新Doc重开才冷建模型时钟；播放相位不是存盘内容，运行中跨PID PNG不强求一致，定帧核对必须显式pause/seek。根集中验证需另证播放操作前后Dirty/历史/保存字节不变，以及动态对象暖编辑的实际新姿态与有限资源变化。
+
+项目主线是地形预览＋编辑；WPM只维护编辑后阻挡/可通行派生与保存一致性。本批不扩单位路径规划、导航或游戏脚本。地形全进程共享RNG的原一致性并非本批sampler依赖，作为后续编辑随机一致性范围调整保留，不声称本R3已覆盖。
+
+
+## R2 / 0.3.0作者与保存闭包（2026-10-23，已验封存）
+
+普通texture连续笔刷、四层阻挡/可通行派生与footprint全事务、固定bshd已在44a0718完成限定验证/Western编辑/真实SaveAs/独立WPM及归档审计/新PID重开，维护165fa852与bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下表保原规则；这不是单位导航或游戏模拟。R3/0.4当前只计划，未实施。
 
 | 单元 | 完整作者/派生规则 | 保存边界与必须关闭的门 |
 |---|---|---|
@@ -11,18 +22,18 @@
 | bshd | 原固定bitmap同对象前后数据原子更新；只Position/Definition移旧加新，Rotation/Scale不触计数；真实生命/资格/资源未知不得放行；全部DOO合格贡献独立于主mesh是否Ready，ShadowOnly同ID事务明确不画mesh | bshd是运行贡献，不写SavedSHD。原3bit热饱和与冷重开可能不同，分别按原端点核，不为图一致改原生 |
 | dshd | 同SHA完整普通Add/Delete/变换/UndoRedo链没有自动GenerateShadows；保持caster位和SavedSHD、局部receiver，R2不再仅因bool=true拒所有对象写 | 原SHD不变直接合同；不把手动bake按钮未实现冒自动编辑硬依赖。pathing/bshd/FX/材质等其它consumer门仍生效 |
 
-冷WPM资源闭包覆盖全图原有水/崖/坡道及对应helper、terrain表/阈值、特殊terrain footprint、全部DOO alive/death pathTex及类型/flags；不得只遍历R1可编辑安全格或19条profile。原始getter、Water选行/height单位、W3I三分支Bounds及特殊known-none输入已闭并由C写入资源适配，见[接口](INTERFACES.md)；实际资源缺项/坏读仍在任何依赖写入口前失败，不猜常量、不静默跳过。原图及客户端始终只读，完整cold kernel及保存门待根集中验证。
+冷WPM资源闭包覆盖全图原有水/崖/坡道及对应helper、terrain表/阈值、特殊terrain footprint、全部DOO alive/death pathTex及类型/flags；不得只遍历R1可编辑安全格或19条profile。原始getter、Water选行/height单位、W3I三分支Bounds及特殊known-none输入已闭并由C写入资源适配，见[接口](INTERFACES.md)；实际资源缺项/坏读仍在任何依赖写入口前失败，不猜常量、不静默跳过。原图及客户端始终只读，完整cold kernel及保存门已有R2限定验收，按0.3报告分源解释，不冒原生重算oracle。
 
 资源/贡献rules由C受信冷准备，A复制/校验并一次绑定，外部HTTP无rules上传。作者全部拟变更＋实际halo＋pathing增量先预检，再一次发布作者/空间桶/历史；renderer失败不回滚作者或套旧画面。A/C只把已支持真实consumer写成能力，不凭Ready/合并ConsumerReason清除模型实际Unsupported。保存、UndoRedo、真实GUI、观察共用同一命令队列。
 
-恢复不重绑同Document四层规则/暖计数/PathingTouched/DerivedDirty；renderer checkpoint与未Apply尾部另保bshd操作史。Placement.RuntimeAngle由A保冷兼容与热姿态，SetAngle表达显式热旋转；作者DOO Angle保持原值，runtime-only历史不误写DOO。自动variation文档私有seed1仅V3隔离设计，原全进程随机生命周期留R3。保存前完整API selector3冻结及独立WPM编码审计只验证保存一致性，不冒原生重算算法oracle。
+恢复不重绑同Document四层规则/暖计数/PathingTouched/DerivedDirty；renderer checkpoint与未Apply尾部另保bshd操作史。Placement.RuntimeAngle由A保冷兼容与热姿态，SetAngle表达显式热旋转；作者DOO Angle保持原值，runtime-only历史不误写DOO。自动variation文档私有seed1仅V3隔离设计，原全进程随机生命周期仍列后续编辑随机一致性模块；本次R3无RNG主网格采样不覆盖该目标。保存前完整API selector3冻结及独立WPM编码审计只验证保存一致性，不冒原生重算算法oracle。
 
 后续完整palette事务、荒芜、水/崖/坡道工具、动态模型与完整影子保留总路线。R2 pathing对全图输入的需求不扩大单位/物品编辑或游戏脚本范围；它只是保证本批派生成员生成时不丢原有贡献。
 
 
 2026-10-23维护。长期目标为WE编辑，冲突优先KKWE可编辑渲染。本表描述作者字段→局部派生→呈现→历史→保存，不把旧V2行为当原生标准。0.1历史SaveAs/新PID重开未验收；0.2 / R1最终产品33e03439已经完成限定模块相关验证、真实GUI SaveAs/独立审计及重开，见[验收报告](ACCEPTANCE-0.2.0.md)。后续工具/完整派生仍在路线，不将本批安全域扩大为全图任意编辑。
 
-## 作者操作与依赖
+## 0.1/R1作者操作与阶段历史表（当前R2增量以上方为准）
 
 | ID | 操作及作者状态 | 需要联动的派生/显示 | 保存与历史边界 | 阶段 |
 |---|---|---|---|---|
@@ -73,5 +84,5 @@ SaveAs仅新bin路径，拒绝原地图及受保护归档；失败不标saved，
 
 ## 后续模块的实质缺口（不是用户取消）
 
-- **WPM贡献合并**：原始[n4-15:111–137](../../../war3dll/work43_v3_kkwe_readiness/ida/n4-15-w3d-row-wpm-w3i.txt)是四个三元entry按selector门控折叠，不能写成已证“三组来源”。R1时实际selector/mask/shift及Save3启用项未闭，本轮已由原始常量/写者补齐；5E7BC0是分配清零，54A650是区域对象通知，不能继续说通用WPM重算。全图cold kernel各分支仍须按上方R2施工门闭合。codec和显式字节patch不等于能消除对象贡献而不误清手绘路径。故R1不开放texture涂刷或含footprint对象写入。
+- **WPM贡献合并**：原始[n4-15:111–137](../../../war3dll/work43_v3_kkwe_readiness/ida/n4-15-w3d-row-wpm-w3i.txt)是四个三元entry按selector门控折叠，不能写成已证“三组来源”。R1时实际selector/mask/shift及Save3启用项未闭，本轮已由原始常量/写者补齐；5E7BC0是分配清零，54A650是区域对象通知，不能继续说通用WPM重算。全图cold kernel及实际资源已在R2闭合并通过限定验收；codec/显式patch本身与完整贡献维护仍须区别。R1当时不开放texture或footprint，属于历史限制，不是当前未完事项。
 - **荒芜**：旧摘要runtime位归类与writer有冲突；本轮5ED9E0已证bit2写者及writer disk0x20映射，bit6属其它伪id，5ED4C0的真实terrain palette最低项选图亦已补，不能再称这些入口全无原码。完整工具资格/选图及其余消费者仍须单独模块闭合。本批不把某个raw bit当已知荒芜语义，后续连作者、选图、派生、Undo和保存整体实现。

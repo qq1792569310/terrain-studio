@@ -1,8 +1,20 @@
-# V3首期接口约定
+# V3接口约定与阶段历史
 
-## R2 / 0.3.0冻结增量（整批实施中、未验证）
+## R3 / 0.4.0计划接口（产品尚未实现）
 
-当前已验运行合同仍来自0.2/33e03439。计划7a79ead8后的R2公共类型和接线正在各owner源码中完整实施，下列为本批冻结接口，尚无运行通过结论。保DocID＋CAS、同worker作者队列、完整before/after、真实completion＋present及owner线程；不加旧字段兼容别名，不把WPM交给renderer。
+详细Go声明、所有权和生命周期只在[R3规格](R3-CLASSIC-MODEL-PLAN.md)维护。本批依赖方向为C冷资源→A不可变ClassicDefinition；B每实例sampler/冻结frame，C唯一clock。A sampler无wallclock/RNG；B同步Prepare内借time resolver，返回后不得持closure或借用slice。
+
+- `ModelAsset.Definition`替代Stand烘焙；全部动作/材质/贴图可达资源冷驻留。LogicalSourceKey与内容AssetKey分域，GPU去重不能合并原逻辑排序身份。Object给字节DefinitionRGB/Opacity和原effectiveScale，保RuntimeAngle权威来源。
+- 单worker `Command.Action="playback"`＋typed PlaybackControl；DocID/作者CAS与ExpectedSimulationRevision独立，最多256对象，metadata每页128。精确Stand/首Compiled默认、真实flags、速度(0,8]、新增运行体Start/活变换保锚点、最小化/resize冻结均是根采纳的编辑器政策。
+- SetModelState只接desired头；Prepare全成功才发布自有header＋body。Frame/Receipt只增SimulationRevision和SampleSerial并回实际时间；不加无独立setter的ModelColorRevision/ResourceGeneration/ClockEpoch。capture预订一次精确sample后保冻结体，不追latest；completion＋present双门不变。
+- 同Doc保clock/锚点、模型token、R2影子checkpoint和完整有序作者tail；catalog hash变化明确拒绝，不热换源、不重Bind暖WPM。新Doc才冷建。所有播放控制不调用作者Apply，不写DOO/W3E/WPM或作者历史。
+
+上述为施工规格，不是现有HTTP/GPU能力。当前实际接口仍来自已封存0.3；旧接口块按各阶段阅读。
+
+
+## R2 / 0.3.0已验接口及冻结时记录
+
+R2公共类型、接线与来源闭包已在44a0718完成限定验收并封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下列保留其冻结时的规则与施工门表述；当时的输入门已按实际资源闭合，不代表当前R2仍未实现。保DocID＋CAS、同worker作者队列、完整before/after、真实completion＋present及owner线程；不加旧字段兼容别名，不把WPM交给renderer。
 
 A增BrushTexture="texture"；BrushBegin增Texture *TextureBrush；TextureBrush{GroundID [4]byte;Variation int32}，只有普通texture工具接受该payload。Variation=-1走原自动18项权重，0..31固定；只选原palette首次匹配index0..15，表不增排。ChangeSet仍Points完整7B，增Pathing []PathingChange；PathingChange{X,Y int;Before,After byte}只公开selector3磁盘编码；DirtyMask尾增DirtyPathing，不暴露可写raw counter或缺Units的假全域Runtime7。ReadPathing返回PathingView{DocID string;Revision uint64;Width,Height int;Rect [4]int;Cells []byte}，同样只selector3。新增受信冷BindPathingRules(PathingRules) error和有界版本绑定ReadPathing；PathingRules结构见下；源列/helper未定分支作为同批施工门，未闭不能发布成功能力，外部客户端不得上传rules。
 
@@ -21,7 +33,7 @@ TerrainPointChange继续Index/Before/After[7]byte，R2扩普通纹理/variation�
 冷pathing来源是完整W3E＋全部DOO真实footprint/terrain依赖，不能读原合成WPM来猜各层。war3mapUnits.doo仅落层4/临时8、不入Save3，本批不新读/编辑Units，不宣称完整单位runtime。原WPM独立保存；未相关dirty保原字节，R2真实非Noop高度也按原尾链触PathingTouched/local layer1；首次实际依赖变化后selector3整grid生成并SaveAs，因此可能替换原手工WPM，需独立完整grid期望。此行为与原地图只读/未知成员保全并存。
 
 固定影子原getter准入已静态闭合：CDoodads vtable76F5F0 slot80=54AD40，核类型516C20且非5495D0死态才503930取bshd名；slot81=54F710恒1，不能把+324门倒置为死态。5495D0要求destructible flag0x1000000且runtime rec+332 Life为0，runtime按原作者生命byte clamp0..100；不改作者原byte。无需主mesh Ready但未知类型/资格/坏资源不能冒空影子。无saved/boundary时0/1/7/8冷计数输出0/98/238/238，8重叠删1热236、剩7冷238、Undo238；按原热操作保存语义，不能宽计数或冷重放代替。
-资源准备成功后一次发布同Doc不可变manifest与受信rules；所有Apply/UndoRedo仍作者前预检，未知consumer/真实坏读不降为none。dshd解除仅针对显式bake链已闭的caster门，不抹模型实际Unsupported、pathing/bshd/FX资格。完整clock与SimulationTick/ResourceGeneration扩展留紧接R3，本批不接半个时钟；现Receipt身份不因texture/pathing/bshd变化放宽。
+资源准备成功后一次发布同Doc不可变manifest与受信rules；所有Apply/UndoRedo仍作者前预检，未知consumer/真实坏读不降为none。dshd解除仅针对显式bake链已闭的caster门，不抹模型实际Unsupported、pathing/bshd/FX资格。R2未接模型clock；本次R3只新增实际消费的SimulationRevision＋SampleSerial，不沿用旧SimulationTick/ResourceGeneration占位；现Receipt身份不因texture/pathing/bshd变化放宽。
 
 冷规则源已闭：Water.slk以MainTileset+Sha查行，缺行回LSha，Height为该行height×128世界偏移，Special为impassable!=0，DeepLevelPathing取实际合并Misc配置原值。destructible Walkable取walkable/bwal，普通doodad恒false；活/死pathTex分别解释，特殊terrain pathTex不拼variation后缀，known-none以零Image保全原表身份。图像去已给扩展后逐候选TGA→BLP、各自map-first，原尺寸RGBA不受renderer质量缩放。W3I parser只原样暴露CameraBounds/Complements/PlayableSize：flag0x400按原Left/Right/Bottom/Top补边与W3E中心/跨度构矩形；非零相机分支用CameraBounds[0]为min、[1]为max并扩实际CameraMargins×128；全abs<2^-22时用实际UnpathableMargins×128构默认最终矩形。所有值有限、矩形有效，缺键/坏读不猜0。
 
@@ -31,7 +43,7 @@ C的BrushSettings增加GroundID/TextureVariation，Snapshot.Grounds保完整冷�
 
 A的Placement新增只读RuntimeAngle float32，所有冷/热slot及history/seed/query持有该权威运行角。冷DOO只在A建立slot时执行62BA10兼容，热Add用弧度；作者Angle及DOO原字节独立。PlacementTransform末尾新增SetAngle bool：false且作者Angle位未变时移动/缩放保旧运行角；true或Angle位改变时将输入Angle按热弧度赋运行角。外部写正文不提供RuntimeAngle。GUI rotate以RuntimeAngle±15°并SetAngle=true，move/scale保原Angle且false；C对象World/旋转ChangeMask、完整恢复尾部校验用RuntimeAngle，不能重做冷转换。runtime-only变化仍是作者运行态事务和历史，不误算DOO持久净差。
 
-以下保留0.2及0.1来源接口；其中R1“只高度/无pathing”等是当时运行边界，不能解释成R2已实现。
+以下保留0.2及0.1来源接口；其中R1“只高度/无pathing”等是当时运行边界，不能据此否定上方已验R2增量。
 
 
 2026-10-23维护。前部保留0.1阶段源码合同及[历史验收](ACCEPTANCE-0.1.0.md)；后部为0.2.0 / R1实际接口，限定模块已按来源完成相关验证与真实窗口/保存/重开，见[0.2.0验收](ACCEPTANCE-0.2.0.md)。类型实现仍归各owner，后续路线字段不冒现有协议；本批通过不代表完整V3等效。

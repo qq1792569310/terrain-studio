@@ -1,8 +1,17 @@
 # V3协议与证据状态
 
+## R3 / 0.4.0证据状态：计划文档，未实施/验证
+
+已验基线为下方0.3.0封存记录。R3的[A接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)、[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)、[B材质事实](../tmp/r3-20261023/b-research/facts-r1.md)、[原色/normal上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)属于静态研究与设计，未运行原PE或本批产品。根采纳的时钟/default/最小化、逻辑token/排序后端映射与GPU容差必须按[R3规格](R3-CLASSIC-MODEL-PLAN.md)分清证据层，不冒原生像素oracle。
+
+本批计划的新协议仅为离散SimulationRevision＋每次准备SampleSerial及实际TimelineMS/global毫秒；作者/相机/环境身份继续独立。播放请求使用同worker/CAS，captured sample一次绑定后冻结到真正completion＋present。Job UTC事件只定位，暖编辑端到端耗时由根外部单调观察并说明HTTP/轮询；PNG另列，不混CPU/GPU或宣称FPS。
+
+集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。当前所有R3运行门均未执行。
+
+
 ## R2 / 0.3.0证据状态（2026-10-23）
 
-0.3.0 / R2限定模块已完成分源相关验证、Western真实编辑/新帧、唯一GUI SaveAs独立审计、同EXE新PID重开及14项保护，最终已验来源44a07187615ec5a618e91023344583370578db1c，详[0.3验收](ACCEPTANCE-0.3.0.md)。原97合同、两项仅测试修复及4新增资源合同按各SHA追溯，CPU/race不相加，也未把GPU或全部矩阵重跑在最终HEAD。完整V3未完成；旧0.2/0.1证据保持。根随后独立保存本文档并生成bin清单绑定同EXE，不改产品。
+0.3.0 / R2限定模块已完成分源相关验证、Western真实编辑/新帧、唯一GUI SaveAs独立审计、同EXE新PID重开及14项保护，最终已验来源44a07187615ec5a618e91023344583370578db1c，详[0.3验收](ACCEPTANCE-0.3.0.md)。原97合同、两项仅测试修复及4新增资源合同按各SHA追溯，CPU/race不相加，也未把GPU或全部矩阵重跑在最终HEAD。完整V3未完成；旧0.2/0.1证据保持。维护提交165fa852后已封存[119项证据清单](../bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/acceptance-manifest-r0.json)，SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`；产品未变。
 
 本次按用户新增[V2参考规则](../AGENTS.md)处理稀疏walkable：原地图覆盖列X18存在，BTtw行Y5省略单元，全部512条同类86条；只对已声明bool列的空/省略采用零默认，非空严格int32，合法W3B覆盖优先、坏类型/真缺列行/坏读仍拒。没有整表merge或客户端补单元，V2参考不是KKWE通用缺值getter已证。pathTex/pathTexDeath当前空串无图适配与dshd省略语义均未改，来源边界和[原资料分类](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/required-fields-r0.json)见[施工计划](CONSTRUCTION-PLAN.md)。4新＋3旧直连在44a0718的CPU/race各7主27子通过、0失败/跳过，随后真实冷Open成功；只读诊断与产品实际回执分层保留。
 
