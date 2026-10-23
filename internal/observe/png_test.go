@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"terrainstudiokaijuv3/internal/render"
 )
 
 func TestObservePNGHTTPFileAndLease(t *testing.T) {
@@ -66,5 +68,50 @@ func TestObservePNGHTTPFileAndLease(t *testing.T) {
 	s.captureMu.Unlock()
 	if retained != 0 {
 		t.Fatal("最后借用结束后没有退还预算")
+	}
+}
+
+func TestR5WaterPNGReceiptUsesCompletedHash(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		hash render.AssetKey
+	}{
+		{"water", render.AssetKey{0xab, 0xcd, 0x01, 0xfe}},
+		{"no-water", render.AssetKey{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, f := testServer(t)
+			acceptCapture(t, s, f, "water-image")
+			f.mu.Lock()
+			result := f.results["water-image"]
+			result.Receipt.WaterSampleHash = tc.hash
+			result.Receipt.ModelSampleHash = render.AssetKey{0x32}
+			f.results["water-image"] = result
+			f.state.Render.LastPresented = &render.Receipt{WaterSampleHash: render.AssetKey{0x99}, Identity: render.FrameIdentity{SampleSerial: 200}}
+			f.mu.Unlock()
+			want := fmt.Sprintf("%x", tc.hash)
+			w := call(s, "GET", "/v1/captures/water-image", nil)
+			var capture captureResponse
+			if err := json.Unmarshal(w.Body.Bytes(), &capture); err != nil || w.Code != 200 || capture.Receipt == nil || capture.Receipt.WaterSampleHash != tc.hash {
+				t.Fatal("capture没有透传实际完成水hash")
+			}
+			w = call(s, "GET", "/v1/captures/water-image/png", nil)
+			if w.Code != 200 || w.Header().Get("X-V3-Water-Sample-Hash") != want || len(want) != 64 {
+				t.Fatal("PNG头使用latest/model或省略无水零域", w.Code, w.Header())
+			}
+			w = call(s, "POST", "/v1/captures/water-image/png", map[string]string{"path": "acceptance/water.png"})
+			var receipt PNGReceipt
+			if err := json.Unmarshal(w.Body.Bytes(), &receipt); err != nil || w.Code != 201 || receipt.WaterSampleHash != want || receipt.SampleSerial != 1 {
+				t.Fatal("PNG文件回执不是同包实际完成状态")
+			}
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(w.Body.Bytes(), &fields); err != nil || string(fields["waterSampleHash"]) != fmt.Sprintf("%q", want) {
+				t.Fatal("JSON水hash字段缺失或格式不符")
+			}
+			w = call(s, "GET", "/v1/captures/water-image", nil)
+			if err := json.Unmarshal(w.Body.Bytes(), &capture); err != nil || capture.PNG == nil || capture.PNG.WaterSampleHash != want {
+				t.Fatal("缓存PNG元数据丢失实际hash")
+			}
+		})
 	}
 }

@@ -80,6 +80,7 @@ type PNGReceipt struct {
 	Environment        uint64 `json:"environmentRevision"`
 	SimulationRevision uint64 `json:"simulationRevision"`
 	SampleSerial       uint64 `json:"sampleSerial"`
+	WaterSampleHash    string `json:"waterSampleHash"`
 	Path               string `json:"path,omitempty"`
 	SHA256             string `json:"sha256"`
 	Bytes              int    `json:"bytes"`
