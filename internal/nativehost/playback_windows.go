@@ -25,22 +25,17 @@ func playbackMenuItems() []struct {
 	items := []struct {
 		id   int
 		text string
-	}{{menuPlaybackPause, "暂停 / 继续预览"}, {menuPlaybackSequence, "所选对象动作…"}, {menuPlaybackSeek, "所选动作定位毫秒（并暂停）…"}}
+	}{{menuPlaybackPause, "暂停 / 继续场景动画"}, {menuPlaybackSequence, "所选模型动作…"}, {menuPlaybackSeek, "所选模型动作定位毫秒（并暂停场景）…"}}
 	for n, v := range playbackSpeeds {
 		items = append(items, struct {
 			id   int
 			text string
-		}{menuPlaybackSpeedBase + n, fmt.Sprintf("速度 ×%g", v)})
+		}{menuPlaybackSpeedBase + n, fmt.Sprintf("模型速度 ×%g", v)})
 	}
 	return items
 }
 func (u *windowUI) playbackCommand(id int) bool {
-	var p app.PlaybackControl
-	switch {
-	case id == menuPlaybackPause:
-		v := !u.c.State().Playback.Paused
-		p.Paused = &v
-	case id == menuPlaybackSequence || id == menuPlaybackSeek:
+	if id == menuPlaybackSequence || id == menuPlaybackSeek {
 		mode := "sequence"
 		if id == menuPlaybackSeek {
 			mode = "seek"
@@ -49,13 +44,12 @@ func (u *windowUI) playbackCommand(id int) bool {
 			u.showError(err)
 		}
 		return true
-	case id >= menuPlaybackSpeedBase && id < menuPlaybackSpeedBase+len(playbackSpeeds):
-		v := playbackSpeeds[id-menuPlaybackSpeedBase]
-		p.Speed = &v
-	default:
+	}
+	control, ok := playbackControlForMenu(id, u.c.State().Playback)
+	if !ok {
 		return false
 	}
-	if _, err := u.c.MenuPlayback(p); err != nil {
+	if _, err := u.c.MenuPlayback(control); err != nil {
 		u.showError(err)
 	}
 	return true

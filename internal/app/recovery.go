@@ -279,6 +279,9 @@ func prepareModelRecovery(clock *playbackClock, checkpoint *render.ModelRecovery
 	if info.LastSampleSerial > next.lastSerial {
 		next.lastSerial = info.LastSampleSerial
 	}
+	if err := prepareWaterRecovery(next.water, fresh); err != nil {
+		return nil, err
+	}
 	next.dirty = true
 	next.readyRevision = 0
 	next.readySerial = 0
@@ -295,6 +298,10 @@ func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *ren
 	clock, err := newPlaybackClock(prepared.Scene)
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	clock.water, err = newWaterClock(prepared.Scene.Water)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("准备真实冷水基线：%w", err)
 	}
 	prepared.Scene.ModelState = render.ModelState{DocID: prepared.Scene.DocID, SimulationRevision: clock.revision}
 	model, err := render.NewModelRecoveryState(prepared.Scene)

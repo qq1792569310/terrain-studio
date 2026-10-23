@@ -259,11 +259,7 @@ func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
 		state = "画面恢复中，修改已保留；" + state
 	}
 	if s.Playback.DocID != "" {
-		mode := "播放"
-		if s.Playback.Paused || s.Playback.Suspended {
-			mode = "暂停"
-		}
-		title += fmt.Sprintf(" [%s ×%g]", mode, s.Playback.Speed)
+		title += " [" + previewAnimationTitle(s.Playback) + "]"
 	}
 	title += " | " + state
 	if s.Document.SourcePath != "" {
@@ -354,7 +350,7 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 		}{menuTextureVariationBase + n + 1, fmt.Sprintf("固定变化 %d", n)})
 	}
 	section("纹理变化", variationItems)
-	section("模型预览", playbackMenuItems())
+	section("预览动画", playbackMenuItems())
 	section("帮助", []struct {
 		id   int
 		text string
@@ -510,7 +506,7 @@ func (u *windowUI) command(id int) {
 			u.showError(err)
 		}
 	case menuHelp:
-		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；经典主网格动态预览，动作/暂停/速度/定位在模型预览菜单。\n水、专用悬崖、荒芜、粒子、附件、局部灯等复杂效果仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，阻挡/可通行派生网格按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
+		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；经典主网格与普通水动态预览，暂停冻结场景动画；模型速度和动作定位不改水相位，控制在预览动画菜单。\n水位/深浅水作者工具、岸浪、专用崖坡、荒芜、粒子、附件、局部灯与运行形变仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，阻挡/可通行派生网格按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
 	}
 }
 func (u *windowUI) author(action string) { u.authorPath(action, "") }

@@ -84,6 +84,7 @@ type Controller struct {
 	recovery                         *render.FixedShadowState
 	modelRecovery                    *render.ModelRecoveryState
 	playback                         *playbackClock
+	ownerNow                         time.Time
 	playbackMemos                    map[string]playbackMemo
 	playbackMemoOrder                []string
 }
@@ -533,7 +534,11 @@ func (c *Controller) Tick() error {
 	if c.host == nil {
 		return errors.New("宿主尚未接入")
 	}
-	if err := c.advanceModels(time.Now()); err != nil {
+	now := time.Now()
+	c.mu.Lock()
+	c.ownerNow = now
+	c.mu.Unlock()
+	if err := c.advanceModels(now); err != nil {
 		return err
 	}
 	for n := 0; n < 64; n++ {
@@ -729,8 +734,7 @@ func (c *Controller) install(e event) (result error) {
 	c.prepared = prepared
 	c.renderer = r
 	// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
-	clock.lastNow = time.Now()
-	clock.suspended = lifecycle != HostActive
+	clock.installed(c.ownerNow)
 	c.playback = clock
 	if !sameDoc {
 		c.playbackMemos = nil
@@ -745,6 +749,9 @@ func (c *Controller) install(e event) (result error) {
 	}
 	c.loading = false
 	c.stage = "已打开：地表与普通模型"
+	if prepared.Water != nil {
+		c.stage += "、普通水面"
+	}
 	c.lastError = ""
 	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
 	if !sameDoc {
@@ -815,6 +822,9 @@ func (c *Controller) State() Snapshot {
 	d, r, p := c.doc, c.renderer, c.prepared
 	blocked := c.renderBlocked
 	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
+	if c.playback != nil {
+		s.Water = c.playback.water.snapshot()
+	}
 	if c.selectedObject != nil {
 		v := *c.selectedObject
 		s.SelectedObject = &v

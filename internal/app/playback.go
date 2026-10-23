@@ -158,6 +158,21 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 	return patch, nil
 }
 
+// 只有暂停切换重置水wall基点；模型倍率、动作和seek不触碰水phase或其创建锚点。
+func applyPlaybackClockPatch(clock *playbackClock, patch playbackPatch, revision uint64) {
+	if !patch.changed {
+		return
+	}
+	if patch.paused != clock.paused {
+		clock.water.rebase(clock.lastNow, patch.paused || clock.suspended)
+	}
+	clock.paused, clock.speed, clock.globalOffset, clock.revision = patch.paused, patch.speed, patch.offset, revision
+	clock.dirty = true
+	for id, anchor := range patch.anchors {
+		clock.objects[id] = anchor
+	}
+}
+
 // worker等待owner接纳，不在HTTP/worker上做采样或GPU工作。
 func (c *Controller) queuePlayback(item work) {
 	reply := make(chan error, 1)
@@ -236,13 +251,7 @@ func (c *Controller) acceptPlayback(e event) error {
 		c.mu.Unlock()
 		return editdoc.ErrRevisionConflict
 	}
-	if patch.changed {
-		clock.paused, clock.speed, clock.globalOffset, clock.revision = patch.paused, patch.speed, patch.offset, next
-		clock.dirty = true
-		for id, a := range patch.anchors {
-			clock.objects[id] = a
-		}
-	}
+	applyPlaybackClockPatch(clock, patch, next)
 	receipt := PlaybackReceipt{SimulationRevision: clock.revision, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Noop: !patch.changed}
 	if c.playbackMemos == nil {
 		c.playbackMemos = map[string]playbackMemo{}
@@ -283,8 +292,12 @@ func (c *Controller) advanceModels(now time.Time) error {
 		pending = s.PresentationPending
 	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.playback.advance(now, c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending)
+	err := c.playback.advance(now, c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending)
+	c.mu.Unlock()
+	if err != nil {
+		c.blockRender()
+	}
+	return err
 }
 func (c *Controller) prepareModelFrame() error {
 	c.mu.Lock()
@@ -298,7 +311,7 @@ func (c *Controller) prepareModelFrame() error {
 		return errors.New("模型采样序号已用尽")
 	}
 	clock.lastSerial++
-	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: frozenModelTimes{clock, clock.timelineMS(), clock.globalMS()}}
+	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: frozenModelTimes{clock, clock.timelineMS(), clock.globalMS()}, Water: clock.water.input()}
 	c.mu.Unlock()
 	if err := r.PrepareModelFrame(input); err != nil {
 		c.blockRender()
@@ -312,7 +325,7 @@ func (c *Controller) prepareModelFrame() error {
 		}
 		c.mu.RUnlock()
 		for _, id := range ids {
-			c.fail(id, fmt.Errorf("模型完整采样失败，状态已保留：%w", err))
+			c.fail(id, fmt.Errorf("模型/普通水完整准备失败，状态已保留：%w", err))
 		}
 		return err
 	}
@@ -320,6 +333,7 @@ func (c *Controller) prepareModelFrame() error {
 	if c.playback == clock {
 		clock.readySerial = input.SampleSerial
 		clock.readyRevision = input.SimulationRevision
+		clock.water.markPrepared(input.SampleSerial)
 		clock.dirty = false
 		c.recordModelPreparedLocked(input)
 	}

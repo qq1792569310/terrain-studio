@@ -58,6 +58,7 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	Water        *PreparedWater
 	GameDir      string
 	Scene        render.InitialScene
 	Profiles     []Profile
@@ -154,6 +155,9 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if err != nil {
 		return nil, err
 	}
+	if !sameWaterCatalog(previous, fresh) {
+		return nil, errors.New("同文档恢复普通水定义/槽/来源目录改变")
+	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
 	}
@@ -219,6 +223,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	progress("准备原生地表环境与保存阴影")
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
+		return nil, err
+	}
+	if err = i.prepareWater(p, progress); err != nil {
 		return nil, err
 	}
 	progress("解析普通模型定义")
@@ -351,6 +358,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles)
 	if err != nil {
 		return nil, err
+	}
+	if p.Water != nil {
+		p.Manifest.stats.OrdinaryWaterPrepared = true
+		p.Manifest.stats.WaterFrameSlots = len(p.Water.Manifest.Frames)
+		p.Manifest.stats.WaterFallbackSlots = p.Water.Manifest.FallbackSlots
 	}
 	p.Sources = i.sourceList()
 	progress("资源准备完成，等待GPU登记")

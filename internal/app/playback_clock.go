@@ -27,6 +27,7 @@ type playbackAnchor struct {
 
 // 所有可变字段只在C owner改变；HTTP只在C短读锁下读取。
 type playbackClock struct {
+	water                   *waterClock
 	docID                   string
 	revision                uint64
 	lastSerial, readySerial uint64
@@ -75,7 +76,7 @@ func (c *playbackClock) snapshot(pending bool) PlaybackSnapshot {
 }
 
 // 每owner轮只积分一次；冻结期间仍更新walltime基点，恢复不追补隐藏dt。
-func (c *playbackClock) advance(now time.Time, suspended bool) error {
+func (c *playbackClock) advanceModel(now time.Time, suspended bool) error {
 	if c == nil {
 		return nil
 	}
@@ -99,6 +100,36 @@ func (c *playbackClock) advance(now time.Time, suspended bool) error {
 	c.fractionUS = value - float64(whole)
 	c.lastNow, c.suspended = now, false
 	return nil
+}
+
+// 模型与水共享一次wall输入；水失败不发布半次模型积分。
+func (c *playbackClock) advance(now time.Time, suspended bool) error {
+	if c == nil {
+		return nil
+	}
+	next := *c
+	if err := next.advanceModel(now, suspended); err != nil {
+		return err
+	}
+	if c.water != nil {
+		candidate := *c.water
+		changed, err := candidate.advance(now, suspended || c.paused)
+		if err != nil {
+			c.water.rejected = candidate.rejected
+			return err
+		}
+		next.water = &candidate
+		next.dirty = next.dirty || changed
+	}
+	*c = next
+	return nil
+}
+
+// 冷登记/恢复可能同步耗时；下一真实owner tick先换wall基点，再开始后续积分。
+// 使用本轮唯一now，不把登记耗时补入水或模型，也不重置已接纳的类型相位。
+func (c *playbackClock) installed(now time.Time) {
+	c.lastNow, c.suspended = now, true
+	c.water.rebase(now, true)
 }
 
 func sequenceByID(d playbackDefinition, id int32) (mdx.ClassicSequenceInfo, error) {
@@ -190,6 +221,7 @@ func (c *playbackClock) clone() *playbackClock {
 		return nil
 	}
 	v := *c
+	v.water = c.water.clone()
 	v.objects = make(map[render.ObjectID]playbackAnchor, len(c.objects))
 	for id, a := range c.objects {
 		v.objects[id] = a

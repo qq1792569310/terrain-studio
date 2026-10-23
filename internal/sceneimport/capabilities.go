@@ -15,6 +15,8 @@ import (
 )
 
 type CapabilityStats struct {
+	OrdinaryWaterPrepared                                       bool
+	WaterFrameSlots, WaterFallbackSlots                         int
 	SupportedCells, TotalCells, EditableProfiles, TotalProfiles int
 	Rejected                                                    map[string]int
 	SupportedExamples                                           [][2]int
@@ -28,6 +30,7 @@ type CapabilityManifest struct {
 	width, height int
 	groundCount   int
 	allowed       []bool
+	reasons       []string
 	profiles      map[profileKey]Profile
 	stats         CapabilityStats
 }
@@ -109,7 +112,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	if t.Width < 2 || t.Height < 2 || len(t.Points) != t.Width*t.Height*7 {
 		return nil, errors.New("能力清单地形长度无效")
 	}
-	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, groundCount: min(16, len(t.GroundIDs)), profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
+	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, groundCount: min(16, len(t.GroundIDs)), profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), reasons: make([]string, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
 	for _, p := range profiles {
 		m.profiles[profileKey{p.TypeID, p.Variation}] = p
 		if p.Editable {
@@ -129,7 +132,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 				case p[4]&w3e.BlightFlag != 0:
 					reason = "荒芜选图派生尚未支持"
 				case p[4]&w3e.WaterFlag != 0:
-					reason = "水/岸线派生尚未支持"
+					reason = "普通水可预览；该高度域仍需岸线/复杂水地形作者消费者"
 				case p[6]&15 != layer:
 					reason = "悬崖层边界尚未支持"
 				}
@@ -137,6 +140,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			if reason == "" {
 				m.allowed[y*(t.Width-1)+x] = true
 			} else {
+				m.reasons[y*(t.Width-1)+x] = reason
 				m.stats.Rejected[reason]++
 			}
 		}
@@ -185,6 +189,7 @@ func (m *CapabilityManifest) blockAll(reason string) {
 	for n, allowed := range m.allowed {
 		if allowed {
 			m.allowed[n] = false
+			m.reasons[n] = reason
 			m.stats.Rejected[reason]++
 		}
 	}
@@ -195,6 +200,7 @@ func (m *CapabilityManifest) blockRect(bounds [4]int, reason string) {
 			n := y*(m.width-1) + x
 			if m.allowed[n] {
 				m.allowed[n] = false
+				m.reasons[n] = reason
 				m.stats.Rejected[reason]++
 			}
 		}
@@ -263,7 +269,11 @@ func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
 		for y := max(0, y0); y <= min(m.height-2, y1); y++ {
 			for x := max(0, x0); x <= min(m.width-2, x1); x++ {
 				if !m.allowed[y*(m.width-1)+x] {
-					return fmt.Errorf("%w：实际高度/法线/阴影halo涉及未支持地块%d,%d", editdoc.ErrUnsupported, x, y)
+					reason := "未实现的作者派生消费者"
+					if index := y*(m.width-1) + x; index < len(m.reasons) && m.reasons[index] != "" {
+						reason = m.reasons[index]
+					}
+					return fmt.Errorf("%w：实际高度/法线/阴影halo涉及地块%d,%d：%s", editdoc.ErrUnsupported, x, y, reason)
 				}
 			}
 		}

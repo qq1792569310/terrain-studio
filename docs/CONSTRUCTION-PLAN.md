@@ -1,10 +1,10 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R5 / 0.6.0正式计划收口（2026-10-23，产品尚未授权）
+## R5 / 0.6.0源码实施（2026-10-23，尚未验证）
 
-详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。本次六文档完成后由根审查并保存计划，再分别授权三owner整批源码；尚无本批产品或运行结果，Version保持0.5.0。A11＋B27＋C24＝62个产品/合同/构建路径：唯一水数值/ground核与PNG实际水hash，完整资源/相位/共同24B/联合帧，及真实控件scope；不改作者editdoc/Save、FW或旧shader。
+详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存，根已授权三owner完整源码和合同实施；开发Version为0.6.0，最新已验产品仍0.5.0，尚无本批运行结果。A11＋B27＋C24＝62个授权产品/合同/构建路径，实际变更以各READY为准：唯一水数值/ground核与PNG实际水hash，完整资源/相位/共同24B/联合帧，及真实控件scope；不改作者editdoc/Save、FW或旧shader。
 
-完整数值缺坏显式诊断，Sha→LSha不泛化，所有声明槽完整；正常0x0E和已定位V2 NULL常量flags1逐槽入身份。静态layer/ramp完整计算，运行形变显式Inactive/UnsupportedActive，不按脚本猜。原两级active只新增水队列，保持现地表/shade可见路线；18位wrapper与直接ground索引分域，大图反向影响不只普通halo。
+完整数值缺坏显式诊断，Sha→LSha不泛化，所有声明槽完整；正常0x0E和已定位V2 NULL常量flags1逐槽入身份。静态layer/ramp完整计算，运行形变显式Inactive/UnsupportedActive，不按脚本猜。原两级active只新增水队列，保持现地表/shade可见路线；18位wrapper与直接ground索引分域，大图反向影响不只普通halo。实施期追加`GroundView.Patch`同步只读overlay，避免B候选局部patch强制复制整图；A仍核每个实际访问点，B完整核候选键域和事务。
 
 单owner同now、水累计毫秒anchor保亚ms余量、A唯一Advance；Pause冻场景，Speed仅模型，seek不重置水。同Doc保phase/catalog与原cp/tail，整model＋water成功后一次发布，不假呈现。普通水显示与水域作者资格分开，现合法height仍对完整实际水派生原子失效；岸线/崖坡等未知作者消费者继续准确拒绝，不把水面泛称未实现。
 

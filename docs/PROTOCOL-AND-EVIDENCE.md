@@ -1,8 +1,8 @@
 # V3协议与证据状态
 
-## R5 / 0.6.0事前范围（尚无运行结果）
+## R5 / 0.6.0源码实施状态（尚无运行结果）
 
-本轮只维护[R5正式计划](R5-WATER-PLAN.md)和入口，产品Version仍0.5.0；待根保存计划、明确授权、全批源码及合同READY后才集中运行。A11/B27/C24路径与原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以候选READY冒实现或验收。
+[R5正式计划](R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权完整源码及合同开发，Version源码为0.6.0；当前已验仍是封存0.5.0。全部手写源码及合同READY后才集中运行，尚无本批测试/构建/窗口结论。A11/B27/C24授权路径与原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以源码READY冒运行验收。实施期批准的`GroundView.Patch`仅同步只读overlay，完整键域预检/18位反向依赖不变。
 
 [30项施工前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json) SHA256 `7defcdd56fa3a0d928a07e15e8b50e2925a21e0f479b070d362b374c4e7c9172`只证明事前登记。后续原文/静态参考、CPU/race、shader、实际GPU、真实窗口各自记录；坏资源和原无防御数值不变默认成功。NULL槽的V2 8×8/flags1与TGA格式/mip补充明确标来源，不能冒原机新实测。
 
@@ -23,7 +23,7 @@ shader流程是全批手写源码＋合同READY→根统一编译/spirv-val至�
 
 [窗口总表](../tmp/acceptance-0.5.0/window-summary-r0.json)SHA256 `72c8c248c6f8e3b771fccded97680e22333f609546e57c7ac6e2090079d259b7`绑定PID152624/同原图与局部相机：playing8样本calls4049–4068、reuse12252–12271；暂停稳态0/16320且CPU复制0。GUI Add有真实receipt但未捕首sample统计；Hit1450及暖变换/UndoRedo匹配sample均1次采样＋16320复用、CPU复制96B，完整PNG往返相同。同Doc恢复新Scene2首sample18074完整采样16321次，下一sample全命中，保paused×2/Birth36667/Timeline139426/作者rev7和完整PNG；外部约14.270s是冷资源恢复，不冒暖成本。最终撤本窗口两项作者编辑，rev9/Dirty=false/无Undo/17258行/PathingTouched=false，正常exit0/crash0。
 
-[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水已形成上方R5正式文档计划，尚未授权产品施工。
+[25项最终保护](../tmp/acceptance-0.5.0/protected-inputs-after-r0.json)SHA256 `82c0e9238711e8ba6d9635103b7eadc7bbfe3a32a7bd27a1cb18e8e44ffbaad2`逐项保持，附V2只读mdx参考也保持；config只hash未读内容。事前范围/基线不与最终回执混同，原21项的基线来源保持其原说明。作者/保存生产未变，本批未重跑整WPM、SaveAs/新PID，相关存盘事实只按0.4来源沿用。work39可见候选/后续更新分离仍不足以关闭vt114/566570/不可见clock，本批不据此提前cull或停动画；普通水已按上方f798985计划进入源码实施，尚未验证。
 
 ## R3 / 0.4.0已封存限定检查点：GUI动作内定位未验成
 

@@ -1,6 +1,6 @@
 # R5 / 0.6.0 普通水完整模块施工计划
 
-2026-10-23。**本次只保存正式计划与接口，产品、测试、脚本及Version仍冻结，尚未获得源码施工授权，尚无本批运行或收益结果。** 根保存计划提交并明确通知A/B/C后，才完整实施；全部手写源码和直接合同齐备后集中生成shader、验证、修复与复验，禁止逐小改执行测试。
+2026-10-23。**计划已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权A/B/C完整源码和合同开发；开发Version为0.6.0，尚无本批测试、构建、运行或收益结果。** 全部手写源码和直接合同齐备后集中生成shader、验证、修复与复验，禁止逐小改执行测试。以下为已采纳的施工规格，源码交付仍须与实际运行证据分开。
 
 最新已验产品仍是0.5.0，来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`。[145项封存清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json) SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`；[0.5报告](ACCEPTANCE-0.5.0.md)与旧产物不追改。完整V3未完成，0.4真实GUI动作内定位未验项继续保留，API不能代替。
 
@@ -96,6 +96,7 @@ type GroundView struct {
     Width, Height uint32
     Points [][7]byte
     Deformation GroundDeformation
+    Patch map[uint32][7]byte // 实施期批准的可选同步只读overlay
 }
 type CornerSample struct { GroundZ, StaticZ, Depth float32; Wet bool }
 func CompileGround(GroundRules) (*GroundDefinition, error)
@@ -103,11 +104,11 @@ func (*GroundDefinition) GroundHeight(GroundView, uint32) (float32, error)
 func (*GroundDefinition) WaterCorner(GroundView, uint32, float32) (CornerSample, error)
 ```
 
-实际GroundDeformation常量名为`GroundDeformationUnknown`、`GroundDeformationInactive`、`GroundDeformationActive`。Definition私有不可变；GroundView仅同步只读借用、A不得保留。GroundZ供原bounds消费，不由Depth反推；Wet保原未落位ST0比较，StaticZ先f32后Depth，避免B自行拼近似。正常静态layer/ramp完整纳入，不改solid崖坡作者核。608930的ramp查询坐标来自`index & 0x3ffff`，但base/layer仍取原point记录；5EF710的Depth查询采用真实角坐标，两路不能合并。大于18位源点序号时必须覆盖索引别名的反向失效，不能只普通±2 halo；允许B对该域保守重算完整water/bounds，不重建全包/renderer。正常未别名域按原实际±2依赖，保边缘NULL与原3×3邻域序，不填虚构邻层。
+实际GroundDeformation常量名为`GroundDeformationUnknown`、`GroundDeformationInactive`、`GroundDeformationActive`。Definition私有不可变；GroundView仅同步只读借用、A不得保留。实施期根批准`Patch`增量：所有原点/邻点读取先核overlay，不写入或retain；B先验证完整patch键域/7B事务，A按维度/query及每次实际访问点做O(1)核验，不让每个水角扫描整patch。GroundZ供原bounds消费，不由Depth反推；Wet保原未落位ST0比较，StaticZ先f32后Depth，避免B自行拼近似。正常静态layer/ramp完整纳入，不改solid崖坡作者核。608930的ramp查询坐标来自`index & 0x3ffff`，但base/layer仍取原point记录；5EF710的Depth查询采用真实角坐标，两路不能合并。大于18位源点序号时必须覆盖索引别名的反向失效，不能只普通±2 halo；允许B对该域保守重算完整water/bounds，不重建全包/renderer。正常未别名域按原实际±2依赖，保边缘NULL与原3×3邻域序，不填虚构邻层。
 
 当前V3没有运行形变producer，C显式传Inactive；不按地图有脚本便猜活跃，也不把所有地图拒载。Unknown或Active而无实际provider明确unsupported，不能默认零。完整62F2B0效果生成仍留总路线。
 
-B公共候选统一如下，根计划保存后由B先落types供C对接：
+B公共DTO现已按下列冻结规格落types供C接线，尚未验证：
 
 ```go
 type WaterMotion struct { Min, Max, Rate [3]float32; ReverseUV [2]bool }
@@ -153,7 +154,7 @@ type WaterSource struct {
 // Receipt.WaterSampleHash AssetKey
 ```
 
-Deformation的0或UnsupportedActive拒绝；NoneInPreview对应A显式Inactive。WaterSource深复制，C真实MaxHeight传GroundRules；每个定义key、全槽profile和源目录形成WaterCatalogHash。C冷Prepared.Water自有A Phase/Depth定义、原始字段和来源manifest，热路无I/O。类型状态和UpdateSerial由C持有，不塞进A的纯核；B验证、复制并冻结，不调用Advance。
+Deformation的0或UnsupportedActive拒绝；NoneInPreview对应A显式Inactive。WaterSource深复制，C真实MaxHeight传GroundRules；每个定义key、全槽profile和源目录形成由`render.WaterCatalogHash(WaterSource)`唯一编码的catalog，排除Phase自身；C的WaterDefinition.Key覆盖typed定义及实际来源manifest，不能另造一套catalog算法。C冷Prepared.Water自有A Phase/Depth定义、原始字段和来源manifest，热路无I/O。类型状态和UpdateSerial由C持有，不塞进A的纯核；B验证、复制并冻结，不调用Advance。
 
 ## 5. 唯一wall输入与相位生命周期
 
@@ -180,7 +181,7 @@ A converter精确整数乘`8589935`后乘2^-33并一次RNE，不能先float64秒
 | 同Doc renderer恢复 | 保原state所有bits/UpdateSerial及是否已首update，核同catalog；成功重基点，安装不额外Advance0或追恢复耗时 |
 | 新Doc Open | 新phase；旧命令/capture不跨图，旧Doc未关闭前的候选失败仍保旧作者 |
 
-正常active实际update即使dt0也不可擅自省掉；每type按原序算私有候选，全部成功才接受一次并增各UpdateSerial。正常活跃阶段累计anchor不丢亚ms；暂停/恢复的显式重基点是生命周期策略。
+正常active实际update即使dt0也不可擅自省掉；每type按原序算私有候选，全部成功才接受一次并增各UpdateSerial。正常活跃阶段累计anchor不丢亚ms；暂停/恢复的显式重基点是生命周期策略。GPU安装使用本轮唯一now并标记下一实际tick先换基点，冷登记或恢复的同步耗时不补入动画；新Doc仍只在首个实际active更新执行一次dt0。
 
 作者Apply/UndoRedo只改相关静态水几何，不重建类型或补相位tick。恢复继续原FixedShadowState＋ModelRecoveryState和唯一完整PendingShadowChanges，保持四槽作者前置背压；不另造水作者tail或重Bind A暖pathing。首次GPU Open失败也保真实CPU base与冷phase，失败重试不消费这些输入。
 
@@ -223,7 +224,7 @@ A实际observe直通：PNGReceipt新增`WaterSampleHash string json:"waterSample
 
 ## 8. 精确owner与文件白名单
 
-仍使用现有Sol/max代理，无新子代理。根持Git/集中验收，A/B/C不跑验证、不改对方源，不改FW/gitlink或V2。所有产品路径须等本计划保存后再由根明确授权。
+仍使用现有Sol/max代理，无新子代理。根持Git/集中验收，A/B/C不跑验证、不改对方源，不改FW/gitlink或V2。所有产品路径已在f798985后获根明确授权；Git及全部运行仍归根。
 
 | owner | 修改/新增路径 | 完整职责 |
 | --- | --- | --- |
@@ -238,7 +239,7 @@ A实际observe直通：PNGReceipt新增`WaterSampleHash string json:"waterSample
 | C：12 app | M `internal/app/{types.go,controller.go,playback_clock.go,playback.go,recovery.go,playback_test.go,recovery_test.go}`；N `water_types.go,water_clock.go,water_clock_test.go,water_integration_test.go,water_recovery_test.go`均在同目录 | Version0.6、唯一tick/相位、联合Prepare/恢复、有界State及直接fixture |
 | C：5 nativehost | M `internal/nativehost/{playback_controls.go,playback_windows.go,ui_windows.go,playback_controls_test.go}`；N `internal/nativehost/water_playback_test.go` | 真实控件/标题scope，保既有输入/owner |
 
-产品/合同/构建合计A11＋B27＋C24＝62路径；本次正式文档仅AGENTS、README、本计划、CONSTRUCTION-PLAN、INTERFACES、PROTOCOL六路径。新增必要同域直接fake先登记根，跨owner由原owner改；不得借此扩作者工具、FX或其它模块。C复用V2只复制必要资源/格式规则并记源文件SHA/范围，不引旧mapdoc/service/terrain.Loader/nativerender。
+产品/合同/构建授权合计A11＋B27＋C24＝62路径；C实际为22个Go路径，既有`playback_test.go`和`recovery_test.go`保持原样，新增水合同直接复用它们的真实冷fixture。各owner最终实际集合以READY为准；本次正式文档仅AGENTS、README、本计划、CONSTRUCTION-PLAN、INTERFACES、PROTOCOL六路径。新增必要同域直接fake先登记根，跨owner由原owner改；不得借此扩作者工具、FX或其它模块。C复用V2只复制必要资源/格式规则并记源文件SHA/范围，不引旧mapdoc/service/terrain.Loader/nativerender。
 
 ## 9. 分阶段集中验证门
 
@@ -264,6 +265,14 @@ C直接旧合同候选：`TestR3ControllerClockRealFlagsPauseSpeedAndSuspend`、
 
 ## 10. 实施、修复和后续
 
-根先核六文档/来源身份、串行保存计划，再同时通知三owner完整实施。全部源码和合同READY后按上节统一shader/验证；失败集中收集，完整修完再集中复验。源码、离线参考、真实GPU、窗口、保存层分开，历史失败不抹除，不把局部通过冒完整V3。
+根已核六文档/来源身份并保存f798985，已同时授权三owner完整实施。全部源码和合同READY后按上节统一shader/验证；失败集中收集，完整修完再集中复验。源码、离线参考、真实GPU、窗口、保存层分开，历史失败不抹除，不把局部通过冒完整V3。
 
-0.6完成时才按实际回执更新README/能力；本次当前已验仍0.5.0，产品Version尚未改。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
+0.6集中验收后才按实际回执更新已验能力；当前已验仍0.5.0，开发Version已改0.6.0，尚未运行。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
+
+## 11. C源码交付范围与来源边界（未运行）
+
+C已写齐真实Water行/配置/地图颜色、全N槽与逐级来源、逐槽14/1及不可变catalog；单owner累计毫秒时基调用A唯一数值核，Pause全跳过、倍率/seek只模型。同Doc恢复保已接受phase及原作者cp/完整tail，初GPU失败也保真实CPU基线；State分accepted/prepared，实际呈现仍认原双门与WaterSampleHash。菜单只改清晰作用范围，没有新增水作者工具、保存写集或输入代。
+
+C完整输入使用256MiB冷解码/声明目录预算，超过时整组报错，不能截N帧或缩像素；这是V2参考的资源预算，不是原生格式上限或总heap上限。只复制必要的构造头判断、BLP派生选级视图、TGA外挂/24bpp输入和整数alpha缺级核、NULL常量规则，未移植旧Loader或应用链。[C复制来源清单](../tmp/r5-20261023/c-implementation/source-provenance-r0.json)逐项记源SHA、函数范围、实际导入处和本批严格坏读策略与V2差异。原构造NULL常量/缺级生成仍是注明来源的兼容补充，不冒原机新像素oracle。
+
+C新增主合同23项：sceneimport10、app11、nativehost2，沿`TestR5SceneImportWater`/`TestR5ControllerWater`/`TestR5NativeWater`三族；实际主名、18个直接旧主、22个Go及六文档SHA见[C源码READY清单](../tmp/r5-20261023/c-implementation/source-ready-r0.json)。已完成gofmt和静态源审；未运行类型检查、CPU/race、shader、GPU、构建、组件、窗口、API或Git，不能写成通过。A/B实际清单和后续集中结果由根另记。

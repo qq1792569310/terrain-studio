@@ -1,12 +1,12 @@
 # V3接口约定与阶段历史
 
-## R5 / 0.6.0计划接口（尚未授权产品）
+## R5 / 0.6.0实施接口（尚未验证）
 
-唯一完整声明与字段来源见[R5规格第4节](R5-WATER-PLAN.md#4-唯一a纯核与bc公共dto)。A新water包独占`CompilePhase/InitialState/Advance`、`SecondsFromMilliseconds`、`CompileDepth/Color/LUT`与`CompileGround/GroundHeight/WaterCorner`；全部不可变定义、按值state、同步只读GroundView，不复制数学到B/C。Ground的18位wrapper坐标与直接Depth坐标分域；当前无形变producer必须显式Inactive，Unknown/Active拒绝。
+计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存并获根授权完整实施，API源码接线不表示运行通过。唯一完整声明与字段来源见[R5规格第4节](R5-WATER-PLAN.md#4-唯一a纯核与bc公共dto)。A新water包独占`CompilePhase/InitialState/Advance`、`SecondsFromMilliseconds`、`CompileDepth/Color/LUT`与`CompileGround/GroundHeight/WaterCorner`；全部不可变定义、按值state、同步只读GroundView，不复制数学到B/C。实施期批准的可选`GroundView.Patch map[uint32][7]byte`只在同步调用内覆盖原点及邻点读取，不retain/写入；B预检全patch键域，不能缩掉18位别名的反向失效。Ground的18位wrapper坐标与直接Depth坐标分域；当前无形变producer必须显式Inactive，Unknown/Active拒绝。
 
-B计划`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。
+B实际DTO为`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。
 
-现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64位小写hex，无水64零，禁止读latest拼接。C State只增有界水accepted/prepared观察；实际present以原Receipt为准。Pause计划扩为场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策；当前产品仍0.5.0，以下R4接口是已验历史。
+现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64位小写hex，无水64零，禁止读latest拼接。C `Snapshot.Water`有界0/1类型，含CatalogHash、Deformation、ReadySampleSerial及Types中的TypeIndex/RowID/Accepted/Prepared；两套phase仅分别证明接受与完整Prepare，实际present仍以原Receipt为准。Pause控件明确场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策。开发Version为0.6.0但未验证，以下0.5接口是已验历史。
 
 ## R4 / 0.5.0已实现与限定验收增量
 

@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 type Options struct {
 	ProjectDir string
@@ -96,6 +96,7 @@ type Snapshot struct {
 	Render           render.Status
 	Camera           Camera
 	Playback         PlaybackSnapshot
+	Water            WaterSnapshot
 	Tool             string
 	SelectedProfile  int
 	SelectedObject   *editdoc.Handle

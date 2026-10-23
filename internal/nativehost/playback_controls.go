@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"terrainstudiokaijuv3/internal/app"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -22,4 +23,26 @@ func playbackSeekValue(text string, s mdx.ClassicSequenceInfo) (int32, error) {
 		return 0, errors.New("请输入当前动作真实区间内的整数毫秒")
 	}
 	return int32(v), nil
+}
+
+// 暂停范围是场景动画；倍率仅控制模型，避免将水原raw dt误读成同倍速。
+func previewAnimationTitle(s app.PlaybackSnapshot) string {
+	mode := "场景播放"
+	if s.Paused || s.Suspended {
+		mode = "场景暂停"
+	}
+	return fmt.Sprintf("%s | 模型速度 ×%g", mode, s.Speed)
+}
+
+// 菜单只产生既有typed控制；暂停是场景域，倍率只写模型Speed。
+func playbackControlForMenu(id int, state app.PlaybackSnapshot) (app.PlaybackControl, bool) {
+	if id == menuPlaybackPause {
+		value := !state.Paused
+		return app.PlaybackControl{Paused: &value}, true
+	}
+	if id >= menuPlaybackSpeedBase && id < menuPlaybackSpeedBase+len(playbackSpeeds) {
+		value := playbackSpeeds[id-menuPlaybackSpeedBase]
+		return app.PlaybackControl{Speed: &value}, true
+	}
+	return app.PlaybackControl{}, false
 }
