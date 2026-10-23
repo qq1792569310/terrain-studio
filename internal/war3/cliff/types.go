@@ -360,7 +360,7 @@ type NodeGeometry struct {
 	NormalLines *NormalGeometry
 }
 
-// 5808B0原表达式一次产生两端点；不额外规范化normal，gate=false时整个指针为nil。
+// 5808B0先按原归一/存储序生成辅助线端点，实体normal不改；gate=false时整个指针为nil。
 type NormalGeometry struct {
 	Position       []Vec3
 	Indices        []uint16

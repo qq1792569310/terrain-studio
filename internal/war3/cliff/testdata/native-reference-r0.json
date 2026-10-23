@@ -6,7 +6,7 @@
     {"width": 513, "origin": [-32768, -32768], "point": 512, "xy": [-32768, -32768]},
     {"width": 513, "origin": [-32768, -32768], "point": 262144, "xy": [-32640, 32640]}
   ],
-  "normalLine": {"position": [1, 2, 3], "normal": [2, -0.5, 0], "endpoint": [65, -14, 3]},
+  "normalLine": {"position": [1, 2, 3], "normal": [0, 0, 2], "endpoint": [1, 2, 35]},
   "receiver": {"span": [512, 512], "positionDelta": [256, 128], "uv": [0.5078125, 0.2734375]},
   "primitive": {"4": 3, "5": 4, "other": 0},
   "stripConnectorEven": [0, 1, 2, 3, 3, 4, 4, 5, 6, 7],

@@ -186,4 +186,65 @@ func TestR6CliffHeightWholeChunkNormalReference(t *testing.T) {
 	}
 	// 该点变化不影响远离它的原点normal，独立参考仍up；冷热normal差只来自原访问语义。
 	rbits(t, rnormal(9, 9, Vec2{}, s.View.Points, PointID(3*9+3)), Vec3{0, 0, 1})
+
+	// 独立平坦17×17：原四chunk完整写81点/候选100格，实际地表只变12格。
+	l, flat := rsnapshot(t, 17, 17, Vec2{})
+	surface, e := CompileSurface(SurfaceInput{l, flat, []FourCC{{'L', 'd', 'r', 't'}}, rlimits()})
+	if e != nil {
+		t.Fatal(e)
+	}
+	closure, e := surface.HeightDependencies().Query([]PointID{144})
+	if e != nil {
+		t.Fatal(e)
+	}
+	wantVisits := []ChunkID{5, 6, 9, 10}
+	var wantWrites []PointID
+	for row := 4; row <= 12; row++ {
+		for col := 4; col <= 12; col++ {
+			wantWrites = append(wantWrites, PointID(row*17+col))
+		}
+	}
+	var wantCandidates []CellID
+	for row := 3; row <= 12; row++ {
+		for col := 3; col <= 12; col++ {
+			wantCandidates = append(wantCandidates, CellID(row*16+col))
+		}
+	}
+	if !reflect.DeepEqual(closure.NativeVisits, wantVisits) || len(closure.ReverseVisits) != 0 || !reflect.DeepEqual(closure.Execution, wantVisits) || !reflect.DeepEqual(closure.PointNormalWrites, wantWrites) || !reflect.DeepEqual(closure.SurfaceCells, wantCandidates) {
+		t.Fatal("原完整访问/资格候选被实际值集合缩小", closure)
+	}
+	actual, e := HeightUpdate(surface, rupdate(t, surface, flat, []PointID{144}, 512))
+	if e != nil {
+		t.Fatal(e)
+	}
+	wantCells := []CellID{103, 104, 118, 119, 120, 121, 134, 135, 136, 137, 151, 152}
+	if !reflect.DeepEqual(actual.ChangedSurfaceCells, wantCells) || !reflect.DeepEqual(actual.NativeVisits, wantVisits) || len(actual.ReverseVisits) != 0 || !reflect.DeepEqual(actual.Touched, wantVisits) {
+		t.Fatal("实际12格与原四chunk访问未分域", actual.ChangedSurfaceCells, actual.NativeVisits, actual.ReverseVisits, actual.Touched)
+	}
+	var actualNormals []PointID
+	after := append([][7]byte(nil), flat.View.Points...)
+	rheight(&after[144], 8704)
+	for _, change := range actual.PointNormals {
+		actualNormals = append(actualNormals, change.Point)
+		rbits(t, change.Before, rnormal(17, 17, Vec2{}, flat.View.Points, change.Point))
+		rbits(t, change.After, rnormal(17, 17, Vec2{}, after, change.Point))
+	}
+	if !reflect.DeepEqual(actualNormals, []PointID{127, 143, 145, 161}) {
+		t.Fatal("实际轴邻normal集合不符", actualNormals)
+	}
+	point, e := actual.Next.Point(144)
+	if e != nil {
+		t.Fatal(e)
+	}
+	rbits(t, point.Position, Vec3{1024, 1024, 128})
+	var groundChunks []ChunkID
+	for _, id := range wantCells {
+		chunk := ChunkID((uint32(id)/16/4)*4 + uint32(id)%16/4)
+		if !containsChunk(groundChunks, chunk) {
+			groundChunks = append(groundChunks, chunk)
+		}
+	}
+	if !reflect.DeepEqual(groundChunks, wantVisits) {
+		t.Fatal("独立12格没有仅落四个地表chunk", groundChunks)
+	}
 }

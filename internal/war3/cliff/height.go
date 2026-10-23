@@ -2,6 +2,7 @@ package cliff
 
 import (
 	"math"
+	"sort"
 	"unsafe"
 )
 
@@ -89,6 +90,17 @@ func equalVec(a, b Vec3) bool {
 	}
 	return true
 }
+func equalGroundCell(a, b GroundCellPublication) bool {
+	if a.Cell != b.Cell || a.Visible != b.Visible || a.Reason != b.Reason || a.CornerIndices != b.CornerIndices || len(a.Layers) != len(b.Layers) {
+		return false
+	}
+	for i := range a.Layers {
+		if a.Layers[i] != b.Layers[i] {
+			return false
+		}
+	}
+	return true
+}
 func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	height, material, e := validateUpdate(old, in)
 	if e != nil {
@@ -102,11 +114,20 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	next.exportLimit = in.Limits.MaxExportBytes
 	out := HeightPatch{Next: next}
 	updates := map[uint32]pointValue{}
+	actualSurface := map[CellID]bool{}
+	markSurface := func(q PointID) {
+		for _, id := range old.layout.incident(q) {
+			actualSurface[id] = true
+		}
+	}
 	for _, q := range height {
 		v := pageGet(old.points, uint32(q))
 		p, e := PointSurface(old.layout, in.Before, q)
 		if e != nil {
 			return HeightPatch{}, e
+		}
+		if !equalVec(v.surface.Position, p) {
+			markSurface(q)
 		}
 		v.surface.Position = p
 		updates[uint32(q)] = v
@@ -132,7 +153,7 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 		out.NativeVisits = closure.NativeVisits
 		out.ReverseVisits = closure.ReverseVisits
 		out.Touched = closure.Execution
-		out.ChangedSurfaceCells = closure.SurfaceCells
+		// Query保完整原访问/资格上界；实际地表消费者另按位值变化收集，含正负零。
 		for _, q := range closure.PointNormalWrites {
 			v, ok := updates[uint32(q)]
 			if !ok {
@@ -144,6 +165,7 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 			}
 			if !equalVec(v.surface.Normal, normal) {
 				out.PointNormals = append(out.PointNormals, PointNormalChange{q, v.surface.Normal, normal})
+				markSurface(q)
 			}
 			v.surface.Normal = normal
 			updates[uint32(q)] = v
@@ -154,6 +176,30 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	// 只计本次分配的自有正文/页载荷，不把共享base、primitive和读计划再算为复制。
 	// 这是正文成本，非Go分配器/map桶或总heap计量。
 	out.CopiedBytes = copied
+	// material可独立于height；只比较其incident候选的真实有序发布记录，不把DisplayDelta当变化证明。
+	materialCells := map[CellID]bool{}
+	for _, q := range material {
+		for _, id := range old.layout.incident(q) {
+			materialCells[id] = true
+		}
+	}
+	for id := range materialCells {
+		before, e := old.GroundCell(id)
+		if e != nil {
+			return HeightPatch{}, e
+		}
+		after, e := next.GroundCell(id)
+		if e != nil {
+			return HeightPatch{}, e
+		}
+		if !equalGroundCell(before, after) {
+			actualSurface[id] = true
+		}
+	}
+	for id := range actualSurface {
+		out.ChangedSurfaceCells = append(out.ChangedSurfaceCells, id)
+	}
+	sort.Slice(out.ChangedSurfaceCells, func(i, j int) bool { return out.ChangedSurfaceCells[i] < out.ChangedSurfaceCells[j] })
 	for _, id := range closure.Execution {
 		c := pageGet(old.chunks, uint32(id))
 		if c == nil {

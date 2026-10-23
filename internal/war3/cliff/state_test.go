@@ -108,6 +108,37 @@ func TestR6CliffHeightMaterialAndStampCompatibility(t *testing.T) {
 	if !equalVec(got.Position, old.Position) || !equalVec(got.Normal, old.Normal) || got.Display.RuntimeGroundIndex != 1 {
 		t.Fatal(got)
 	}
+	if !reflect.DeepEqual(out.ChangedSurfaceCells, []CellID{0}) {
+		t.Fatal("纯material实际发布格漏门", out.ChangedSurfaceCells)
+	}
+	wantPublication := GroundCellPublication{Cell: 0, Visible: true, CornerIndices: [4]uint8{1, 0, 0, 0}, Layers: []GroundLayer{
+		{Ordinal: 0, RuntimeGroundIndex: 0, GroundID: FourCC{'L', 'd', 'r', 't'}, CornerMask: 15, Variation: 17},
+		{Ordinal: 1, RuntimeGroundIndex: 1, GroundID: FourCC{'L', 'g', 'r', 's'}, CornerMask: 2, Variation: 17},
+	}}
+	publication, e := out.Next.GroundCell(0)
+	if e != nil || !reflect.DeepEqual(publication, wantPublication) {
+		t.Fatal("纯material实际有序层/variation不符", publication, e)
+	}
+	// 清兼容位会有DisplayDelta但不改实际发布；不能据该回执无条件发布incident格。
+	clear := in
+	clear.Changes = []PointChange{{0, b, b}}
+	clear.Changes[0].After[4] &^= 32
+	clear.Before.View.Patch = map[uint32][7]byte{0: clear.Changes[0].After}
+	cleared, e := HeightUpdate(state, clear)
+	if e != nil || len(cleared.DisplayDelta) != 1 || len(cleared.ChangedSurfaceCells) != 0 || len(cleared.Touched) != 0 || len(cleared.PointNormals) != 0 {
+		t.Fatal("无实际发布变化的兼容位被当作地表变化", cleared, e)
+	}
+	// point1的variation只由cell1作起点消费，另一个incident cell0不能误发布。
+	variation := in
+	vb := s.View.Points[1]
+	va := vb
+	va[5] = 17
+	variation.Changes = []PointChange{{1, vb, va}}
+	variation.Before.View.Patch = map[uint32][7]byte{1: va}
+	varied, e := HeightUpdate(state, variation)
+	if e != nil || !reflect.DeepEqual(varied.ChangedSurfaceCells, []CellID{1}) || len(varied.Touched) != 0 || len(varied.PointNormals) != 0 {
+		t.Fatal("variation未按实际GroundCell消费者分域", varied, e)
+	}
 	for _, mutate := range []func(*UpdateInput){func(x *UpdateInput) { x.Changes = append(x.Changes, x.Changes[0]) }, func(x *UpdateInput) { x.Changes[0].Before[0]++ }, func(x *UpdateInput) { x.Next.SourceSHA[0]++ }, func(x *UpdateInput) { x.Before.View.Patch = map[uint32][7]byte{} }, func(x *UpdateInput) { x.Changes[0].After[4] |= 0x10; x.Before.View.Patch[0] = x.Changes[0].After }} {
 		bad := in
 		bad.Changes = append([]PointChange(nil), in.Changes...)
@@ -129,5 +160,30 @@ func TestR6CliffHeightMaterialAndStampCompatibility(t *testing.T) {
 	empty.Before.Ground = badRule
 	if _, e = EstimateHeightUpdate(state, empty); e == nil {
 		t.Fatal("空changes绕过规则身份")
+	}
+
+	// 同笔中心height和远端material必须并集，不能在height分支漏掉cell0。
+	wideLayout, wide := rsnapshot(t, 17, 17, Vec2{})
+	wideState, e := CompileSurface(SurfaceInput{wideLayout, wide, []FourCC{{'L', 'd', 'r', 't'}, {'L', 'g', 'r', 's'}}, rlimits()})
+	if e != nil {
+		t.Fatal(e)
+	}
+	combined := rupdate(t, wideState, wide, []PointID{144}, 512)
+	mb := wide.View.Points[0]
+	ma := mb
+	ma[4], ma[5] = 1, 17
+	combined.Changes = append(combined.Changes, PointChange{0, mb, ma})
+	combined.Before.View.Patch[0] = ma
+	mixed, e := HeightUpdate(wideState, combined)
+	if e != nil {
+		t.Fatal(e)
+	}
+	wantCombined := []CellID{0, 103, 104, 118, 119, 120, 121, 134, 135, 136, 137, 151, 152}
+	if !reflect.DeepEqual(mixed.ChangedSurfaceCells, wantCombined) || !reflect.DeepEqual(mixed.NativeVisits, []ChunkID{5, 6, 9, 10}) || !reflect.DeepEqual(mixed.Touched, []ChunkID{5, 6, 9, 10}) || len(mixed.PointNormals) != 4 || len(mixed.DisplayDelta) != 1 {
+		t.Fatal("height/material真实消费者并集不完整", mixed.ChangedSurfaceCells, mixed.Touched)
+	}
+	publication, e = mixed.Next.GroundCell(0)
+	if e != nil || !reflect.DeepEqual(publication, wantPublication) {
+		t.Fatal("混合事务漏实际material发布", publication, e)
 	}
 }
