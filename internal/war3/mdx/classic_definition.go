@@ -13,16 +13,17 @@ var ErrClassicUnsupported = errors.New("经典主网格执行分支尚未支持"
 
 // ClassicDefinition在冷编译结束后不再写入；所有公开切片出口都返回自有冷副本。
 type ClassicDefinition struct {
-	info      ClassicDefinitionInfo
-	geometry  ClassicGeometry
-	sequences []ClassicSequenceInfo
-	textures  []ClassicTextureRequirement
-	globals   []uint32
-	nodes     []classicNode
-	order     []int
-	geos      []classicGeo
-	layers    []classicLayerTracks
-	txans     []classicTRS
+	info       ClassicDefinitionInfo
+	geometry   ClassicGeometry
+	sequences  []ClassicSequenceInfo
+	textures   []ClassicTextureRequirement
+	globals    []uint32
+	nodes      []classicNode
+	order      []int
+	geos       []classicGeo
+	layers     []classicLayerTracks
+	txans      []classicTRS
+	samplePlan classicSamplePlan
 }
 
 type classicTRS struct{ translation, rotation, scaling *classicTrack }

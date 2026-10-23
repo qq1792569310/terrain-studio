@@ -216,6 +216,7 @@ func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options 
 	d.info.SourceNodeCount = uint32(len(sources))
 	d.info.VisualNodeCount = uint32(len(d.nodes))
 	d.info.BoneCount = uint32(len(d.geometry.BoneSlotToVisualNode))
+	d.buildSamplePlan()
 	d.info.RetainedBytes = classicRetainedBytes(d, sourceBytes)
 	return d, nil
 }

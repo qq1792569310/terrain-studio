@@ -44,25 +44,12 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 	}
 	s.valid = false
 	d := s.definition
-	if err := d.validateTime(input.Time); err != nil {
-		return ClassicSample{}, err
-	}
-	var instance [16]float64
-	for i, v := range input.InstanceWorld {
-		instance[i] = float64(v)
-	}
-	root, err := nativeNodePrepareRoot(instance)
+	root, err := d.prepareSampleInput(input)
 	if err != nil {
 		return ClassicSample{}, err
 	}
-	if d.info.CameraDependent && !input.Camera.Present {
-		return ClassicSample{}, fmt.Errorf("相机依赖节点缺少原War3相机")
-	}
 	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
 	if input.Camera.Present {
-		if !classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...) {
-			return ClassicSample{}, fmt.Errorf("相机输入非有限")
-		}
 		eye, target := [3]float64{}, [3]float64{}
 		for i := 0; i < 3; i++ {
 			eye[i] = float64(input.Camera.Eye[i])
