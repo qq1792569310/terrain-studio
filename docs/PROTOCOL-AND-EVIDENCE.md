@@ -1,28 +1,38 @@
 # V3协议与证据状态
 
-## R3 / 0.4.0证据状态：完整源码已交付，首轮失败修复待复验
+## R3 / 0.4.0限定检查点：GUI动作内定位未验成
 
-已验基线为下方0.3.0封存记录。R3的[A接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)、[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)、[B材质事实](../tmp/r3-20261023/b-research/facts-r1.md)、[原色/normal上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)属于静态研究与设计，未运行原PE；本批产品运行门另按下表登记。根采纳的时钟/default/最小化、逻辑token/排序后端映射与GPU容差必须按[R3规格](R3-CLASSIC-MODEL-PLAN.md)分清证据层，不冒原生像素oracle。
+最终产品来源`cfb61165d285a1e22562575edc1dbec41632f34a`，0.4.0已完成分源相关CPU/race、完整实际Vulkan、代表GUI/API动态播放与局部编辑、保存审计及同EXE新PID重开，详[0.4验收](ACCEPTANCE-0.4.0.md)。**GUI seek输入仍未验成；API与实际定帧PNG不能代替该GUI门。**该有边界的检查点不表示全部GUI或完整V3已完成。根随后生成bin封存清单，此处不预填未知身份。
 
-本批接线的新协议仅为离散SimulationRevision＋每次准备SampleSerial及实际TimelineMS/global毫秒；作者/相机/环境身份继续独立。播放请求使用同worker/CAS，captured sample一次绑定后冻结到真正completion＋present。Job UTC事件只定位，暖编辑端到端耗时由根外部单调观察并说明HTTP/轮询；PNG另列，不混CPU/GPU或宣称FPS。
+### 完整交付、失败与集中复验
 
-集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。首轮集中CPU/race与实际GPU已执行但未通过；真实窗口、暖编辑、SaveAs与新PID尚未执行。C已落`StateAcceptedUTC`及完整Prepare后的`ApplyAcceptedUTC`端点，动态播放页是desired时基元数据，静态序列页只绑完整冷来源；实际pose与sample时间仍以新双门Receipt为准。V2 TEXS最终标志/稀疏定义色补充来源及实际C接线见[R3第12节](R3-CLASSIC-MODEL-PLAN.md#12-c本批源码接线记录首轮集中验收未通过)。
+计划08e38e0、开发检查点2aa9359/1d67957/94d2fc7/ea2a1b6；A[完整21路径](../tmp/r3-20261023/a-research/source-ready-r1.json)、B[42路径/SPV](../tmp/r3-20261023/b-research/source-ready-r0.json)、C[完整29路径](../tmp/r3-20261023/c-integration/source-ready-r0.json)及其后的修复各自保留。FW7f68f14、libs14ec049未扩改。
 
+| 来源与门 | 实际结果及原件 |
+| --- | --- |
+| shader r0 / 37e806f r1 | r0两入口编译失败；修复全局const初始化后，两编译两校验exit0。[r0](../tmp/verification/r3-shader-r0/result.json)、[r1](../tmp/verification/r3-shader-r1/result.json) |
+| 37e806f 首CPU / race | 各110主106通过、4失败、0跳过，子项79通过/1失败；无race报告，来源保持。[CPU](../tmp/verification/r3-cpu-r0/summary.json)、[race](../tmp/verification/r3-race-r0/summary.json) |
+| 37e806f 实际GPU r0 | 1主失败/0跳过，真实提交/读回后旧帧断言失败。[回执](../tmp/verification/r3-gpu-r0/summary.json)/[原日志](../tmp/verification/r3-gpu-r0/go-test.stdout.log) |
+| 19969dc 修复CPU / race | 8主17子全部通过，0失败/跳过，仅修订及共用夹具直接合同。[CPU](../tmp/verification/r3-repair-cpu-r0/summary.json)、[race](../tmp/verification/r3-repair-race-r0/summary.json) |
+| 19969dc 实际GPU r1 | 1主失败/0跳过，alpha192真实边界失败。[回执](../tmp/verification/r3-gpu-r1/summary.json)/[原日志](../tmp/verification/r3-gpu-r1/go-test.stdout.log) |
+| cfb6116 alpha CPU / race | 实际push AlphaRef编码1主13子全部通过，0失败/跳过。[CPU](../tmp/verification/r3-alpha-cpu-r0/summary.json)、[race](../tmp/verification/r3-alpha-race-r0/summary.json)；[shader r2](../tmp/verification/r3-shader-r2/result.json)只重编/校验修改的fragment，两项exit0 |
+| cfb6116 完整实际GPU r2 | `TestR3RendererActualVulkanClassicPipeline` 1主通过、0跳过，含3 flight、真实读回、旧冻结帧/双门与新owner暖恢复。[回执](../tmp/verification/r3-gpu-r2/summary.json) |
 
-### 完整交付、首轮集中结果与本次修复
+CPU首四败中，A的DontInherit顺序期望及C三个恢复夹具问题只修合同：A[独立旧执行reference](../tmp/r3-20261023/a-research/repair-dni-r0.md)，C[地表/模型采样身份分离及五个拒绝反例](../tmp/r3-20261023/c-integration/app-sampler-repair-r0/ready-r0.json)。B的GPU r0[合同修复](../tmp/r3-20261023/b-research/gpu-repair-ready-r0.json)核真实排空后的完整LastPresented基线，不能令固定capture恒等正在播放的latest；原生产旧帧门未因该断言改动。GPU r1是[生产alpha修复](../tmp/r3-20261023/b-research/alpha-repair-ready-r0.json)：precise乘255回原整数AlphaRef域后GEQUAL，不加epsilon、round/floor或扩大原1/2 code固定夹具容差。两类修复不混淆。
 
-完整开发检查点为2aa9359、1d67957、94d2fc7、ea2a1b6；两模型shader修复后集中来源为`37e806f50c88b73bb501af3c1f55bec7bf75aaf7`，FW为7f68f14、libs为14ec049，来源前后保持。A[最终源码清单](../tmp/r3-20261023/a-research/source-ready-r1.json)、B[完整源码/SPV清单](../tmp/r3-20261023/b-research/source-ready-r0.json)、C[完整源码清单](../tmp/r3-20261023/c-integration/source-ready-r0.json)表示交付身份，不表示运行通过。
+CPU/race不相加，窄8主包含原失败与直接旧夹具，不能与110主相加冒独立覆盖；未变域沿原来源继承，未声称cfb6116全套重跑。GPU r0/r1回执actualGPUExecuted=false表示主门未通过，实际设备/提交/读回已执行，不能据字段误写“未运行”。
 
-| 门与来源 | 实际结果 | 证据与限制 |
-| --- | --- | --- |
-| 模型shader r0 / r1 | r0两入口编译失败；37e806f修复全局const初始化后，r1两次编译、两次SPIR-V校验均exit0 | [r0](../tmp/verification/r3-shader-r0/result.json)、[r1](../tmp/verification/r3-shader-r1/result.json)；只证明shader生成/静态校验 |
-| 37e806f CPU / race r0 | 各110主：106通过、4失败、0跳过；子项79通过、1失败；race未报告数据竞争，来源保持 | [CPU](../tmp/verification/r3-cpu-r0/summary.json)、[race](../tmp/verification/r3-race-r0/summary.json)；不将CPU与race相加，不把部分通过冒完整通过 |
-| 37e806f 实际Vulkan r0 | 1主失败、0跳过；真实提交/读回后在“迟到旧模型帧倒退新成功票据”断言失败 | [GPU回执](../tmp/verification/r3-gpu-r0/summary.json)、[原日志](../tmp/verification/r3-gpu-r0/go-test.stdout.log)；不能称实际GPU已通过 |
-| 真实窗口 / 动态暖编辑 / SaveAs / 新PID | 尚未执行 | 已封存0.3.0各门保持原范围，不移记为0.4.0成功 |
+### 当前消费身份与实际窗口边界
 
-CPU/race四个失败主合同分别是A的`TestR3ClassicSamplePivotDontInheritAndCameraAnchor`（dont-inherit子项），以及C的`TestR3ControllerModelRecoveryPreservesClockAndWholeTail`、`TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall`、`TestR2ControllerFirstGPUFailureRetainsRealBaseWithoutChangingOldDocument`。原日志保留，各owner完成同批修复后由根集中复验。
+当前协议实际使用DocID、作者Revision、Scene/Token/View/ViewEpoch、CameraRevision、EnvironmentRevision，再加SimulationRevision、SampleSerial与TimelineMS/GlobalElapsedMS/ModelSampleHash。离散控制使用同worker与作者/控制CAS，每tick不冲掉控制CAS；capture核接纳边界后的精确sample并持冻结正文到真实completion＋present，不追latest、不因截帧额外推进时钟。Job的StateAcceptedUTC/完整Prepare后的ApplyAcceptedUTC是UTC事件，实际新画面仍认双门Receipt。动态播放页与静态序列页身份不同，详[接口](INTERFACES.md)及[R3接线](R3-CLASSIC-MODEL-PLAN.md#12-c本批源码接线与分源验收记录)。
 
-C三个失败来自同一个手写恢复夹具：仅Key的纹理同时用作地表和flags=2的经典模型，却未声明实际模型采样身份。修复将两种资产分开、补真实mip/采样正文，并经完整冷基线入口核缺失纹理、未声明模型采样、错误Gx flags/地表模式仍返回冲突。生产`classicTexture`已按模型绑定同flags发布`SamplingExistingModel`、`ModelSampler=true`与完整mip，未改生产代码或放松B校验；[生产导入直接合同](../internal/sceneimport/classic_resources_test.go)补核实际Sampling/flags/wrap一致性。此修复源码已齐，运行复验尚未执行。
+[窗口汇总](../tmp/acceptance-0.4.0/window-summary-r0.json)SHA256 `a9bab4ebd85e1d7b78989d0fe6f281366d662991d1d5babc5f71a41cfb198b4d`分别登记GUI BTtw新增/选择/动作双击/暂停/×2/继续/最小化/另存，与API四动作定帧、暖变换/UndoRedo/删除、同Doc恢复。当前312/512 profile可编辑；同Doc恢复保clock/pose及作者，新Doc重建默认动作/独立clock。播放不写作者历史或存盘，唯一GUI SaveAs仅DOO一新行；原17258行、W3E/WPM/SHD及raw归档保持，新PID和两实例exit0/crash0有实际回执。该样本不替代KKWE像素oracle、FPS或全部地图/消费者。
+
+[GUI定位原记录](../tmp/acceptance-0.4.0/gui-r0/gui-seek-input-limit-r0.json)为目标1450、Edit仍1300，未提交。工具再次激活父窗导致文字未送达；[只读审查](../tmp/r3-20261023/c-integration/picker-focus-audit-r0/review-r0.md)未见产品逐帧抢焦点链，无证不编造故障/修复。此项显著保留待验，不能由API通过抹去。
+
+暖API样本的外部单调耗时包含HTTP/轮询，GUI自动化观察额外UI开销不能作请求响应耗时；PNG另列，UTC差不冒单调duration，CPU/GPU包含项不相加。原生研究仍属静态依据，V2格式/资源回退仅为注明的补充来源，不冒本轮运行原PE。
+
+下方R2/R1/0.1保各阶段原语态与失败；它们的“后续/未实现”不是当前0.4能力清单。下一视口调度/暂停复用仍只读候选，水/崖/岸浪/FX/完整环境与共享RNG等继续总路线。
 
 
 ## R2 / 0.3.0证据状态（2026-10-23）

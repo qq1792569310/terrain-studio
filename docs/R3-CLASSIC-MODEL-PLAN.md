@@ -1,8 +1,8 @@
-# R3经典动态主网格完整施工规格（0.4.0计划）
+# R3经典动态主网格施工规格与限定检查点（0.4.0）
 
-2026-10-23。计划08e38e0后的完整产品源码与直接合同已交付；37e806f首轮集中CPU/race及实际GPU已有失败，当前整批修复待复验，尚未完成0.4.0验收。已执行与未执行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)，不把本规格或源码READY当运行通过。文档维护与C修复过程中未自行运行测试、类型检查、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git。
+2026-10-23。计划08e38e0后的完整源码、集中修复和相关运行证据已形成cfb6116限定检查点，详[0.4验收](ACCEPTANCE-0.4.0.md)。GUI动作内毫秒定位输入未验成，不能称全部GUI门或完整V3已完成；本稿保留施工规格，实际通过范围按分源报告解释。文档维护未自行运行测试、类型检查、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git。
 
-## 1. 当前基线和本批完整模块
+## 1. 实施起点和本批完整模块
 
 R2 / 0.3.0已有限阶段验收并封存，产品来源`44a07187615ec5a618e91023344583370578db1c`，维护提交`165fa852d1a9d5ae01e8f182abbcc7f1a77fe5ed`。封存清单SHA256为`bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`，见[0.3验收报告][r2-acceptance]。不把R2历史失败当当前未解决问题，也不声称R2等于完整War3/KKWE。
 
@@ -158,7 +158,7 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 
 ## 8. 计划文件白名单与跨owner边界
 
-此处保留08e38e0保存后根授权的整批白名单；实际完整交付以A/B/C最终READY清单为准，首轮运行结果及修复另见协议证据。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B初定40路径及根登记的直接fixture增量见第11节，不能泛改地表shader或FW。
+此处保留08e38e0保存后根授权的整批白名单；完整交付以A/B/C最终READY清单为准，已执行结果、夹具修复和alpha生产修复按[0.4验收](ACCEPTANCE-0.4.0.md)追溯，不把所有合同冒称最终HEAD全跑。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B初定40路径及根登记的直接fixture增量见第11节，不能泛改地表shader或FW。
 
 | owner | 拟实际范围 |
 | --- | --- |
@@ -168,9 +168,9 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 | C 新增 | `internal/sceneimport/{classic_resources.go,definition_color.go,classic_resources_test.go}`；`internal/app/{playback_types.go,playback.go,playback_clock.go,playback_query.go,playback_test.go}`；`internal/nativehost/{playback_windows.go,playback_controls.go,playback_controls_test.go}` |
 | C 直接依赖 | 以上旧app/nativehost/sceneimport的真实fake/fixture与receipt适配按最终精确清单列出，不扩大旧全suite。若需其它低层格式源，先报根；不得跨A的mdx或B范围写 |
 
-本次正式文档已同步AGENTS新owner与计划入口，并将D-01/D-02/RESEARCH-BASELINE当前状态校正为已封存0.3、旧表标历史。产品完成和实际验收后再维护README的0.4能力及新验收报告；目前不得把这些计划接口写成已发布功能。
+08e38e0计划阶段的原施工门是：同步AGENTS新owner与计划入口，将D-01/D-02/RESEARCH-BASELINE校正为当时已封存0.3、旧表标历史，并在产品完成和实际验收后维护README及新报告，不把计划接口冒作已发布功能。当前该维护已完成，实际通过范围及GUI定位未验项按[0.4验收报告](ACCEPTANCE-0.4.0.md)阅读。
 
-## 9. 相关验收映射（首轮结果与未执行门见协议证据）
+## 9. 相关验收映射（实际结果及GUI未验项见0.4报告）
 
 | 门 | 应证明内容 |
 | --- | --- |
@@ -196,7 +196,7 @@ R2已过门仅按未变域来源沿用，不能声称所有旧矩阵在0.4最终
 
 ## 11. 绘制后端、恢复和事前验证域
 
-依据[B最终r2](../tmp/r3-20261023/b-research/r3-interface-plan-r2.md)（SHA256 `5aa744de768fb2161df346497466b4331a93f23702bce2da65cc020841b79b11`）及[短勘误](../tmp/r3-20261023/b-research/r3-interface-errata-r0.md)（SHA256 `2fbf2f0c2f48874cc828cf59dead585b82a8b7f5cb5f50cb5edb5812f4aeb7e8`）；勘误优先于r2残缺Go块和旧shader职责。下列为根采纳的施工规格，尚无本批运行结果。
+依据[B最终r2](../tmp/r3-20261023/b-research/r3-interface-plan-r2.md)（SHA256 `5aa744de768fb2161df346497466b4331a93f23702bce2da65cc020841b79b11`）及[短勘误](../tmp/r3-20261023/b-research/r3-interface-errata-r0.md)（SHA256 `2fbf2f0c2f48874cc828cf59dead585b82a8b7f5cb5f50cb5edb5812f4aeb7e8`）；勘误优先于r2残缺Go块和旧shader职责。下列保留根在08e38e0计划提交时采纳的施工规格；“尚无本批运行结果”仅指该计划时点，当前分源运行结果及限制见[0.4验收报告](ACCEPTANCE-0.4.0.md)。
 
 ### 11.1 完整公开输入
 
@@ -284,7 +284,7 @@ A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用�
 [destruct-meta]: ../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/03-Units_DestructableMetaData.slk:701
 [schema-query]: ../tmp/r2-20261023/a-edit/constants-schema-query-r0.txt:124
 
-## 12. C本批源码接线记录（首轮集中验收未通过）
+## 12. C本批源码接线与分源验收记录
 
 冷导入已按`CompileClassic`保全部可达定义/贴图，隐藏源层不删；逻辑模型先按DOO首次遇见登记，纹理按源TEXS序，GPU内容目录可独立排序。同Doc恢复重新读取后先恢复原逻辑模型序，再由B核catalog hash；不允许目录漂移。材质RenderMode/sphere等不支持主网格记录为明确不可预览/不可编辑，已资格固定影子仍保ShadowOnly。附带FX可保完整受支持主网格预览，编辑门保持拒绝；选择预览本身不授权对象写。冷死亡对象不引游戏状态机，本批保持其作者记录与原阶段可见边界。
 
@@ -292,4 +292,4 @@ A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用�
 
 冷模型时钟/模型与影子恢复基线在load worker完成后整体交owner；初始空场景或已阻断采样沿宿主16ms有界等待，避免FW无包早退忙转。C owner先用单调now推进唯一clock，再按序消费作者/typed播放事件，发布View后同步Prepare；resolver仅借当前不可变锚点视图，无I/O且不跨flight保留。新对象从默认Start，活变换保锚点；GUI动作、暂停、六档倍率和动作内毫秒定位已接同队列，GUI定位显式暂停。模型运行态不调用作者Apply。`StateAcceptedUTC`记录控制接纳，`ApplyAcceptedUTC`只在完整Prepare后记录，最终仍等新sample completion+present。旧失败Job不回填，原非致命帧错只有当前完整模型身份成功后才降历史。
 
-同Doc恢复在Close旧owner前导出同一作者代的模型/影子checkpoint，复用原完整tail；C时钟克隆按该tail重放，失败不消耗原锚点、checkpoint或tail。首次GPU Open失败亦保真实冷模型基线；成功换代后分配更高SampleSerial，不重新绑定A暖pathing。暂停/最小化/resize不补隐藏dt。上述是源码接线记录。首轮CPU/race的三个app失败共用旧恢复夹具：地表与模型误用仅Key的纹理声明，没有经典模型实际Gx采样身份；C修复夹具并补缺失/错模式/错flags仍拒绝的反例，生产导入与B严格身份校验不变，复验待根执行。窗口、暖编辑、存盘与新PID门仍未执行；精确交付与集中来源见协议证据。
+同Doc恢复在Close旧owner前导出同一作者代的模型/影子checkpoint，复用原完整tail；C时钟克隆按该tail重放，失败不消耗原锚点、checkpoint或tail。首次GPU Open失败亦保真实冷模型基线；成功换代后分配更高SampleSerial，不重新绑定A暖pathing。暂停/最小化/resize不补隐藏dt。首轮CPU/race的三个app失败共用旧恢复夹具：地表与模型误用仅Key声明；C分离采样身份并补五项严格拒绝反例，生产导入与B校验不变，19969dc的8主17子集中CPU/race已通过。cfb6116已实际证明BTtw动态播放、API暖变换/历史与同Doc恢复、唯一GUI SaveAs及新PID默认cold动作；GUI动作内定位仍未验成。完整来源、alpha数值域生产修复、先失败原件及通过限制见[0.4报告](ACCEPTANCE-0.4.0.md)，不能用API定位冒GUI输入通过。

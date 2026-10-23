@@ -1,6 +1,6 @@
 # V3接口约定与阶段历史
 
-## R3 / 0.4.0实施接口（08e38e0，未验证）
+## R3 / 0.4.0当前接口与有限验收边界
 
 详细Go声明、所有权和生命周期只在[R3规格](R3-CLASSIC-MODEL-PLAN.md)维护。本批依赖方向为C冷资源→A不可变ClassicDefinition；B每实例sampler/冻结frame，C唯一clock。A sampler无wallclock/RNG；B同步Prepare内借time resolver，返回后不得持closure或借用slice。
 
@@ -9,7 +9,7 @@
 - SetModelState只接desired头；Prepare全成功才发布自有header＋body。Frame/Receipt只增SimulationRevision和SampleSerial并回实际时间；不加无独立setter的ModelColorRevision/ResourceGeneration/ClockEpoch。capture预订一次精确sample后保冻结体，不追latest；completion＋present双门不变。
 - 同Doc保clock/锚点、模型token、R2影子checkpoint和完整有序作者tail；catalog hash变化明确拒绝，不热换源、不重Bind暖WPM。新Doc才冷建。所有播放控制不调用作者Apply，不写DOO/W3E/WPM或作者历史。
 
-上述接口按08e38e0授权正在接入源码，尚无R3运行通过结论；已验接口仍以0.3封存记录为准，旧接口块按各阶段阅读。
+上述接口已在cfb6116形成限定检查点：分源CPU/race、完整实际Vulkan及代表GUI/API播放/编辑、同Doc恢复、保存审计与新PID重开按[0.4验收](ACCEPTANCE-0.4.0.md)登记；GUI动作内定位输入未验成，API不能代替该GUI门。静态序列页只绑定Doc/Asset/SourceKey，动态播放页另核作者/SimulationRevision；capture绑定自己的精确未来sample并冻结，不要求正常播放时Receipt恒等latest。播放/seek/暂停不写作者历史或保存；新Doc默认clock与同Doc恢复保锚点分开。旧接口块按历史阶段阅读。
 
 
 ## R2 / 0.3.0已验接口及冻结时记录

@@ -2,20 +2,26 @@
 
 ## 当前交付与下一完整模块
 
-**已验产品仍为0.3.0；R3完整源码已交付，37e806f首轮集中CPU/race与实际GPU均收齐失败，当前完整修复待复验，0.4.0尚未验收。**具体来源及失败原件见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。[R3详细规格](docs/R3-CLASSIC-MODEL-PLAN.md)冻结完整无FX经典动态主网格/材质、全可达纹理、原矩阵组与模型排序、单一编辑器时钟/动作/暂停/seek及冻结sample身份；BTtw真实动态资产和暖编辑为代表闭环。0.3实测与限制保留下文，不能将计划接口当现有能力。
+**0.4.0 / R3已形成限定验收检查点；GUI“动作内毫秒定位”输入未验成，完整V3仍未完成。**最终来源`cfb61165d285a1e22562575edc1dbec41632f34a`，[验收记录](docs/ACCEPTANCE-0.4.0.md)分清CPU/race来源、实际Vulkan、真实GUI/API播放与编辑、唯一GUI SaveAs及新PID重开；API定位不能代替未通过的GUI输入门。根随后生成bin封存清单，不为文档重建产品。
 
 
-项目主要用于**地形预览＋编辑**。V3的长期目标是**完整复刻War3原生渲染与WE编辑**；冲突时优先KKWE可编辑渲染方式。允许从资料充分的完整模块分批实施，性能不能成为永久省略效果的理由。当前**0.3.0 / R2限定模块已验收闭环，完整V3尚未完成**。
+项目主要用于**地形预览＋编辑**。V3的长期目标是**完整复刻War3原生渲染与WE编辑**；冲突时优先KKWE可编辑渲染方式。允许从资料充分的完整模块分批实施，性能不能成为永久省略效果的理由。当前经典动态主网格限定链已实现，完整V3尚未完成。
 
-最新已验来源为`44a07187615ec5a618e91023344583370578db1c`。R2在R1基础上接通普通地表纹理连续笔刷、四层pathing/footprint与WPM保存、固定bshd贡献及暖恢复。Western已完成GUI纹理手势/UndoRedo、合格NOft对象GUI新增/旋转/移动与API删除/Undo、dshd-only对象API变换、已有固定影子接收面高度与GUI恢复；最终真实GUI SaveAs、独立归档审计及同EXE新PID重开通过。原失败和分源CPU/GPU回执见[0.3.0验收](docs/ACCEPTANCE-0.3.0.md)，不冒最终HEAD全套重跑、原生像素等效或FPS结论。旧[0.2.0](docs/ACCEPTANCE-0.2.0.md)与[0.1历史](docs/ACCEPTANCE-0.1.0.md)保留。
+0.4.0已接入完整经典冷定义/全可达贴图、节点/组矩阵/GEOA/TXAN/材质、模型队列、单clock与冻结sample身份。Western为312/512可编辑profile；真实GUI BTtw新增、动作列表、暂停/×2/继续和最小化恢复通过，API暖变换/UndoRedo保相位、同Doc恢复保pose；保存仅新增DOO一行，播放不改作者历史/存盘。支持范围、未实现消费者和GUI seek未验项见上述新报告。下一候选为真实KKWE可编辑视口调度/暂停复用，尚在只读准备。
+
+## 0.3.0历史封存记录
+
+当时最新已验来源为`44a07187615ec5a618e91023344583370578db1c`。R2在R1基础上接通普通地表纹理连续笔刷、四层pathing/footprint与WPM保存、固定bshd贡献及暖恢复。Western已完成GUI纹理手势/UndoRedo、合格NOft对象GUI新增/旋转/移动与API删除/Undo、dshd-only对象API变换、已有固定影子接收面高度与GUI恢复；最终真实GUI SaveAs、独立归档审计及同EXE新PID重开通过。原失败和分源CPU/GPU回执见[0.3.0验收](docs/ACCEPTANCE-0.3.0.md)，不冒最终HEAD全套重跑、原生像素等效或FPS结论。旧[0.2.0](docs/ACCEPTANCE-0.2.0.md)与[0.1历史](docs/ACCEPTANCE-0.1.0.md)保留。
 
 作者W3E/DOO及编辑派生的阻挡/可通行贡献常驻，热编辑只投递有限delta到持久renderer；实际依赖变化后SaveAs生成整份selector3 WPM，不以原WPM残差猜层。这条WPM链只维护编辑与保存一致性，不做单位导航或游戏模拟。完整四层内部状态不表示已覆盖地图单位的全域runtime，单位/物品成员不编辑。普通纹理仅选择冷Open原palette中首个可寻址项，不热增重排；自动变体的私有随机序列仍是阶段设计。连续手势一次外层Undo也是V3策略，不冒KKWE外层树已完全对齐。
 
-已封存0.3.0的模型为固定Stand主网格；0.4.0完整动态主网格正在实施，未作为已验能力发布。实际冷统计212441/230400格、186/512可编辑profile，未知消费者与完整halo仍预提交拒绝；数量不表示全部对象或任意笔刷范围可用。固定bshd的CPU/GPU和现有接收面已验，真实B004仍因动态模型不开放对象写；完整动态主网格/材质、clock及相应可编辑bshd资产闭环紧接R3。荒芜、完整模型阴影生成、FX/附件/灯、实时环境、水/岸浪、专用悬崖/坡道等继续总路线，未被取消。单位/物品编辑或整游戏UI/脚本模拟不自动加入。
+0.3.0当时的模型为固定Stand主网格，冷统计212441/230400格、186/512可编辑profile；固定bshd/接收面已验，当时B004仍因动态模型不开放对象写。该阶段的限制及紧接R3路线按历史阅读，0.4实际开放范围以上方新报告为准，不能据旧数量认定当前仍只有186条。未知消费者与完整halo始终预提交拒绝，格数不表示全部对象或任意笔刷范围可用。荒芜、完整模型阴影生成、FX/附件/灯、实时环境、水/岸浪、专用悬崖/坡道等继续总路线，未被取消。单位/物品编辑或整游戏UI/脚本模拟不自动加入。
+
+## 当前运行与构建
 
 显式预览配置为KKWEEditorD3D8、Quality2、BLP cap512、UV cache0、实际资源DNC两槽固定12:00和Fog=None，不冒现场默认或实时昼夜；FogOfWar/LUT与SHD另域。TGA保原尺寸/源mip0，不套BLP折叠。资料未提供闭合方案时可按[规则](AGENTS.md)参考V2既有格式/默认/资源回退，须标明来源与兼容裁决；不复制旧应用数据链，不把坏读降为缺失。
 
-- [施工计划](docs/CONSTRUCTION-PLAN.md)：R2验收状态、owner及后续完整模块路线。
+- [施工计划](docs/CONSTRUCTION-PLAN.md)：当前检查点、owner及后续完整模块路线。
 - [渲染行为 D-01](docs/RENDER-BEHAVIOR.md)、[编辑保存依赖 D-02](docs/EDIT-SAVE-DEPENDENCIES.md)：目标、阶段合同与裁决。
 - [研究基线](docs/RESEARCH-BASELINE-2026-10-22.md)、[接口](docs/INTERFACES.md)、[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)：来源分层与实际验收；旧研究输入时间点不冒当前产品状态。
 - [低层来源](docs/DEPENDENCY-IMPORTS.md)：独立导入范围和许可证。
@@ -26,4 +32,6 @@
 
 构建入口`scripts/build.ps1`，相关验证入口`scripts/verify-related.ps1`，工具从PATH/配置发现。EXE、冻结主包/PE资源、PNG与SaveAs副本只写`bin/`；日志、诊断和scratch只写`tmp/`，均忽略。内嵌DLL沿EXE邻接释放为V3私有持久资源。单EXE无源码时以安装目录为工作根，或用绝对`-project`指定；`--version`不释放DLL或创建工作目录。
 
-最新[构建回执](tmp/build/r2-production-r2/build-result.json)：CLI/PE 0.3.0，固定版本0.3.0.0，15,505,920B，EXE SHA256 `391f094b0e3ca9a294aecedf6f45eeb05bdc7bcd9180a896fa534820deb72a9c`。[产物](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/terrain-studio-kaiju-v3-0.3.0.exe)与旧版本分目录；已封存[验收清单](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/acceptance-manifest-r0.json)，SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`，绑定产品与维护提交165fa852；不为纯维护重建EXE。
+0.4.0[构建回执](tmp/build/r3-production-r1/build-result.json)：CLI/PE 0.4.0、固定版本0.4.0.0，15,864,320B，EXE SHA256 `313549e3eea956d247a202ca3a31c9840a1fe2aa534dbaf56249d75e7846892f`；[新产物](bin/0.4.0/cfb61165d285a1e22562575edc1dbec41632f34a/r3-production-r1/terrain-studio-kaiju-v3-0.4.0.exe)按来源独立存放，根在维护提交后生成本次bin封存清单。
+
+0.3.0历史[构建回执](tmp/build/r2-production-r2/build-result.json)：CLI/PE 0.3.0，固定版本0.3.0.0，15,505,920B，EXE SHA256 `391f094b0e3ca9a294aecedf6f45eeb05bdc7bcd9180a896fa534820deb72a9c`。[产物](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/terrain-studio-kaiju-v3-0.3.0.exe)与旧版本分目录；已封存[验收清单](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/acceptance-manifest-r0.json)，SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`，绑定产品与维护提交165fa852；不为纯维护重建EXE。

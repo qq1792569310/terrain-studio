@@ -1,19 +1,19 @@
 # D-02：V3编辑与保存依赖表
 
-## R3 / 0.4.0运行态与作者保存边界（计划）
+## R3 / 0.4.0运行态与作者保存边界（有限检查点）
 
-当前已封存0.3.0，根已保存08e38e0并授权按[R3详细规格](R3-CLASSIC-MODEL-PLAN.md)实施源码，尚未验证。模型动作、播放/暂停/倍率/seek只修改C运行态，采用独立SimulationRevision与冻结SampleSerial；不得调用作者Apply、增Undo项、改Dirty/SavedRevision或写DOO/W3E/WPM。RuntimeAngle仍由A权威持有，播放不重做冷角解释。
+当前0.4.0来源cfb6116已完成限定链的分源验证及代表窗口/保存重开，[0.4验收](ACCEPTANCE-0.4.0.md)显著保留GUI动作内定位未验项；0.3封存原件保持。模型动作、播放/暂停/倍率/seek只修改C运行态，采用独立SimulationRevision与冻结SampleSerial；不得调用作者Apply、增Undo项、改Dirty/SavedRevision或写DOO/W3E/WPM。RuntimeAngle仍由A权威持有，播放不重做冷角解释。
 
-动态资产真正开放后，暖Add/移旋缩/删除/UndoRedo仍按原局部作者delta、ObjectEvents与R2 footprint/bshd规则走完整编辑保存链；每帧动作不重复登记贡献，也不改变作者Life或对象Z。无完整支持的实际消费者仍拒绝，不能只删动画/FX放行。
+0.4已开放的合格经典动态资产，其暖Add/移旋缩/删除/UndoRedo仍按原局部作者delta、ObjectEvents与R2 footprint/bshd规则走完整编辑保存链；每帧动作不重复登记贡献，也不改变作者Life或对象Z。无完整支持的实际消费者仍拒绝，不能只删动画/FX放行。
 
-同Doc渲染恢复保clock/稀疏锚点、模型token与R2暖计数/checkpoint/有序tail，不重Bind寻路规则。新Doc重开才冷建模型时钟；播放相位不是存盘内容，运行中跨PID PNG不强求一致，定帧核对必须显式pause/seek。根集中验证需另证播放操作前后Dirty/历史/保存字节不变，以及动态对象暖编辑的实际新姿态与有限资源变化。
+同Doc渲染恢复保clock/稀疏锚点、模型token与R2暖计数/checkpoint/有序tail，不重Bind寻路规则。新Doc重开才冷建模型时钟；播放相位不是存盘内容，运行中跨PID PNG不强求一致，定帧核对必须显式pause/seek。cfb6116的代表实机已证暖变换/UndoRedo保持动作相位、删除Undo按新运行体回默认Stand、同Doc恢复保clock/pose；唯一GUI SaveAs仅新增DOO一行，保存后播放保持作者/Dirty/历史，原W3E/WPM/SHD及原17258行均保全。新PID首次观察已运行约24秒，不把默认nonloop End误写成恰好0ms。来源与API/GUI区分均见新验收报告，不扩大为所有消费者或原生像素一致。
 
 项目主线是地形预览＋编辑；WPM只维护编辑后阻挡/可通行派生与保存一致性。本批不扩单位路径规划、导航或游戏脚本。地形全进程共享RNG的原一致性并非本批sampler依赖，作为后续编辑随机一致性范围调整保留，不声称本R3已覆盖。
 
 
 ## R2 / 0.3.0作者与保存闭包（2026-10-23，已验封存）
 
-普通texture连续笔刷、四层阻挡/可通行派生与footprint全事务、固定bshd已在44a0718完成限定验证/Western编辑/真实SaveAs/独立WPM及归档审计/新PID重开，维护165fa852与bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下表保原规则；这不是单位导航或游戏模拟。R3/0.4按08e38e0进入源码实施，尚未验证。
+普通texture连续笔刷、四层阻挡/可通行派生与footprint全事务、固定bshd已在44a0718完成限定验证/Western编辑/真实SaveAs/独立WPM及归档审计/新PID重开，维护165fa852与bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下表保原规则；这不是单位导航或游戏模拟。其后R3进展按上方0.4检查点阅读，下表继续保R2规则与历史来源。
 
 | 单元 | 完整作者/派生规则 | 保存边界与必须关闭的门 |
 |---|---|---|
