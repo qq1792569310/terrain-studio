@@ -28,18 +28,29 @@ func TestR6GroundCliffBridgeKeepsFrozenReadDomains(t *testing.T) {
 	if e != nil || m != 14 {
 		t.Fatal(m, e)
 	}
+	// 前段24号点的第3层只用于H7分域；此处重新构造独立的2/2/3三点坡道。
+	// 中心不是邻域最高层，左右ramp层不同且全邻域层差为1，故rank1/class R。
+	rampLayers := [3]byte{2, 2, 3}
 	for x := 2; x <= 4; x++ {
 		v.Points[3*7+x][4] |= 16
+		v.Points[3*7+x][6] = v.Points[3*7+x][6]&0xf0 | rampLayers[x-2]
 	}
-	v.Points[3*7+4][6] = 3
+	reference := refTerrain{view: v, initial: 14}
+	if reference.upper(3, 3) || reference.rank(3, 3) != 1 {
+		t.Fatal("手写坡道没有形成非高端rank1中心")
+	}
 	for _, q := range []struct {
 		x     uint32
 		class byte
 	}{{2, 'L'}, {3, 'R'}, {4, 'H'}} {
 		got, e := d.RampClassAt(v, q.x, 3)
-		if e != nil || got != q.class {
+		if e != nil || got != q.class || reference.kind(int(q.x), 3) != q.class {
 			t.Fatal(q, got, e)
 		}
+	}
+	h, e = GroundSurfaceHeight(v, 24, d)
+	if e != nil || h != 64.25 {
+		t.Fatal("R中心须为raw0.25加64坡高", h, e)
 	}
 	if _, e = GroundSurfaceHeight(v, 24, nil); e == nil {
 		t.Fatal("ramp规则缺失未拒")
