@@ -356,7 +356,7 @@ type ObjectEvent struct {
 	ID   ObjectID
 }
 
-// 高度低十四位、已载原palette的地表/变体和清荒芜由完整7B前后值校验。
+// 高度低十四位、已载原palette的地表/变体和荒芜置清由完整7B前后值校验。
 type ChangeSet struct {
 	DocID                  string
 	BaseRevision, Revision uint64

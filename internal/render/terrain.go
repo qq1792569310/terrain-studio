@@ -363,7 +363,7 @@ func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, 
 		before[4], after[4] = before[4]&0xd0, after[4]&0xd0
 		before[5], after[5] = before[5]&0xe0, after[5]&0xe0
 		if before != after {
-			return out, fmt.Errorf("%w：本批仅支持高度低十四位和原地表/变体/荒芜清理位", ErrUnsupported)
+			return out, fmt.Errorf("%w：本批仅支持高度低十四位和原地表/变体/荒芜置清位", ErrUnsupported)
 		}
 		if int(p.After[4]&15) >= len(t.ground) {
 			return out, fmt.Errorf("%w：新地表低四位索引超出冷原表", ErrInvalidInput)
