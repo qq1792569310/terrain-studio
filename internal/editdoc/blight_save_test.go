@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/mpq"
@@ -152,7 +153,9 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 		}
 		members := map[string][]byte{"war3map.w3e": rawTerrain, "war3map.doo": template.rawDoodads, "war3map.wpm": originalWPM, "war3map.shd": shd, "war3mapMisc.txt": misc, "opaque/r8.bin": unknown}
 		for name, body := range members {
-			if err := a.Upsert(name, body); err != nil {
+			// 低层归档创建使用MPQ分隔符，逻辑名仍保正斜杠以覆盖公开读取规范化。
+			archiveName := strings.ReplaceAll(name, "/", "\\")
+			if err := a.Upsert(archiveName, body); err != nil {
 				a.Close()
 				t.Fatal(err)
 			}
@@ -179,6 +182,12 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer d.Close()
+		// 先证明全部原成员经同一公开入口可读，再判断编辑和保存的完整保护。
+		for name, want := range members {
+			if got, err := d.ReadOriginalMember(name); err != nil || !bytes.Equal(got, want) {
+				t.Fatal("保存前原夹具完整成员不符", name, err)
+			}
+		}
 		pathing.DocID, pathing.Revision = d.id, 1
 		r2Bind(t, d, pathing)
 		r8Begin(t, d, "paint", 1, BrushSquare)
