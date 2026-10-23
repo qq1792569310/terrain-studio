@@ -2,7 +2,7 @@
 
 ## R3 / 0.4.0运行态与作者保存边界（计划）
 
-当前已封存0.3.0，以下[R3详细规格](R3-CLASSIC-MODEL-PLAN.md)尚未实施/验证。模型动作、播放/暂停/倍率/seek只修改C运行态，采用独立SimulationRevision与冻结SampleSerial；不得调用作者Apply、增Undo项、改Dirty/SavedRevision或写DOO/W3E/WPM。RuntimeAngle仍由A权威持有，播放不重做冷角解释。
+当前已封存0.3.0，根已保存08e38e0并授权按[R3详细规格](R3-CLASSIC-MODEL-PLAN.md)实施源码，尚未验证。模型动作、播放/暂停/倍率/seek只修改C运行态，采用独立SimulationRevision与冻结SampleSerial；不得调用作者Apply、增Undo项、改Dirty/SavedRevision或写DOO/W3E/WPM。RuntimeAngle仍由A权威持有，播放不重做冷角解释。
 
 动态资产真正开放后，暖Add/移旋缩/删除/UndoRedo仍按原局部作者delta、ObjectEvents与R2 footprint/bshd规则走完整编辑保存链；每帧动作不重复登记贡献，也不改变作者Life或对象Z。无完整支持的实际消费者仍拒绝，不能只删动画/FX放行。
 
@@ -13,7 +13,7 @@
 
 ## R2 / 0.3.0作者与保存闭包（2026-10-23，已验封存）
 
-普通texture连续笔刷、四层阻挡/可通行派生与footprint全事务、固定bshd已在44a0718完成限定验证/Western编辑/真实SaveAs/独立WPM及归档审计/新PID重开，维护165fa852与bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下表保原规则；这不是单位导航或游戏模拟。R3/0.4当前只计划，未实施。
+普通texture连续笔刷、四层阻挡/可通行派生与footprint全事务、固定bshd已在44a0718完成限定验证/Western编辑/真实SaveAs/独立WPM及归档审计/新PID重开，维护165fa852与bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。下表保原规则；这不是单位导航或游戏模拟。R3/0.4按08e38e0进入源码实施，尚未验证。
 
 | 单元 | 完整作者/派生规则 | 保存边界与必须关闭的门 |
 |---|---|---|

@@ -5,13 +5,14 @@
 已验产品为0.3.0/R2来源44a0718，维护165fa852，bin验收清单SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`。原r0/r1与66文件清单均保各自时间点，不称全研究库已读完。R3新增同SHA静态原链与明确后端/编辑器裁决见[R3规格](R3-CLASSIC-MODEL-PLAN.md)，本批没有新产品或测试结果。
 
 - [A经典定义/采样接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)及[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)：源节点序/视觉ID/Bone槽分域、原MTGC组核、全轨道和独立48B TXAN；纠正将4AD870误当TXAN writer，实际4AB900→4AB970已闭，type3空stub只限已知caller初值。
+- [A KGRT caller补证](../tmp/r3-20261023/a-research/facts-kgrt-caller-r0.md)（SHA256 `023f5edf297fbe3c16cd1fb4eb6ac00714c0f5df4e16aaf8f0f871bf4aaf620f`）：普通KGRT的4AD4D0→4AD110每调用置identity，多键mode3没有写出分支；它与TXAN caller专用4AC460不是同一路。该静态闭合不等于运行原指令或原生像素验收，无BONE但有HANIM特殊构造仍保持准确unsupported。
 - [B材质/原色/队列](../tmp/r3-20261023/b-research/facts-r1.md)、[必要上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)和[最终裁决r2](../tmp/r3-20261023/b-research/r3-interface-plan-r2.md)/[勘误](../tmp/r3-20261023/b-research/r3-interface-errata-r0.md)：定义RGB与Life分型无关；Object LUT/255→GEOA带偏置/256→opacity分域；effectiveScale的2^-20提示、SetMaterial及RS143/145/147不能用旧摘要替代。API后端normal、singular与容差另明确为本次映射，不冒原驱动现场精度。
 - [实际BTtw只读输入](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)绑定原资源SHA；Stand/Stand Hit/Death/Birth均flags1、Birth6667..66667，不统一loop/时长。V2颜色字段/一基Level/稀疏默认仅补充来源，严格坏值门不降格。
 
 R3是无FX经典动态主网格完整链，不是游戏状态机/RNG。此前“全进程随机留R3”调整为后续编辑随机一致性模块，仍保目标；最小化冻结、默认精确Stand/首Compiled、新运行体重启等明确为编辑器裁决。D-01/D-02当前状态已校正R2封存，历史表另标识。
 
 
-本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。R2/0.3.0已在44a0718完成限定验收，维护165fa852与119项bin清单封存，见[0.3报告](ACCEPTANCE-0.3.0.md)；旧研究输入身份不冒当前产品状态。R3/0.4.0目前仅计划文档，未实施/验证；研究静态裁决不因此提升为原生实机真值。
+本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。R2/0.3.0已在44a0718完成限定验收，维护165fa852与119项bin清单封存，见[0.3报告](ACCEPTANCE-0.3.0.md)；旧研究输入身份不冒当前产品状态。R3/0.4.0计划08e38e0已保存，当前源码实施中、未验证；研究静态裁决不因此提升为原生实机真值。
 
 ## R2新增输入与裁决（2026-10-23，实施依据、未验证）
 

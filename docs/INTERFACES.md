@@ -1,15 +1,15 @@
 # V3接口约定与阶段历史
 
-## R3 / 0.4.0计划接口（产品尚未实现）
+## R3 / 0.4.0实施接口（08e38e0，未验证）
 
 详细Go声明、所有权和生命周期只在[R3规格](R3-CLASSIC-MODEL-PLAN.md)维护。本批依赖方向为C冷资源→A不可变ClassicDefinition；B每实例sampler/冻结frame，C唯一clock。A sampler无wallclock/RNG；B同步Prepare内借time resolver，返回后不得持closure或借用slice。
 
 - `ModelAsset.Definition`替代Stand烘焙；全部动作/材质/贴图可达资源冷驻留。LogicalSourceKey与内容AssetKey分域，GPU去重不能合并原逻辑排序身份。Object给字节DefinitionRGB/Opacity和原effectiveScale，保RuntimeAngle权威来源。
-- 单worker `Command.Action="playback"`＋typed PlaybackControl；DocID/作者CAS与ExpectedSimulationRevision独立，最多256对象，metadata每页128。精确Stand/首Compiled默认、真实flags、速度(0,8]、新增运行体Start/活变换保锚点、最小化/resize冻结均是根采纳的编辑器政策。
+- 单worker `Command.Action="playback"`＋typed PlaybackControl；DocID/作者CAS与ExpectedSimulationRevision独立，最多256对象，metadata每页128；动态播放页带Doc/author/SimulationRevision与desired/ready sample信息，静态序列页仅绑定Doc/AssetKey/LogicalSourceKey。精确Stand/首Compiled默认、真实flags、速度(0,8]、新增运行体Start/活变换保锚点、最小化/resize冻结均是根采纳的编辑器政策。
 - SetModelState只接desired头；Prepare全成功才发布自有header＋body。Frame/Receipt只增SimulationRevision和SampleSerial并回实际时间；不加无独立setter的ModelColorRevision/ResourceGeneration/ClockEpoch。capture预订一次精确sample后保冻结体，不追latest；completion＋present双门不变。
 - 同Doc保clock/锚点、模型token、R2影子checkpoint和完整有序作者tail；catalog hash变化明确拒绝，不热换源、不重Bind暖WPM。新Doc才冷建。所有播放控制不调用作者Apply，不写DOO/W3E/WPM或作者历史。
 
-上述为施工规格，不是现有HTTP/GPU能力。当前实际接口仍来自已封存0.3；旧接口块按各阶段阅读。
+上述接口按08e38e0授权正在接入源码，尚无R3运行通过结论；已验接口仍以0.3封存记录为准，旧接口块按各阶段阅读。
 
 
 ## R2 / 0.3.0已验接口及冻结时记录

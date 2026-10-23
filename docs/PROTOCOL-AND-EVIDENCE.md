@@ -1,12 +1,12 @@
 # V3协议与证据状态
 
-## R3 / 0.4.0证据状态：计划文档，未实施/验证
+## R3 / 0.4.0证据状态：08e38e0源码实施中，未验证
 
 已验基线为下方0.3.0封存记录。R3的[A接口r1](../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md)、[TXAN writer](../tmp/r3-20261023/a-research/facts-txan-writer-r0.md)、[B材质事实](../tmp/r3-20261023/b-research/facts-r1.md)、[原色/normal上游](../tmp/r3-20261023/b-research/upstream-r0/facts-upstream-r0.md)属于静态研究与设计，未运行原PE或本批产品。根采纳的时钟/default/最小化、逻辑token/排序后端映射与GPU容差必须按[R3规格](R3-CLASSIC-MODEL-PLAN.md)分清证据层，不冒原生像素oracle。
 
-本批计划的新协议仅为离散SimulationRevision＋每次准备SampleSerial及实际TimelineMS/global毫秒；作者/相机/环境身份继续独立。播放请求使用同worker/CAS，captured sample一次绑定后冻结到真正completion＋present。Job UTC事件只定位，暖编辑端到端耗时由根外部单调观察并说明HTTP/轮询；PNG另列，不混CPU/GPU或宣称FPS。
+本批接线的新协议仅为离散SimulationRevision＋每次准备SampleSerial及实际TimelineMS/global毫秒；作者/相机/环境身份继续独立。播放请求使用同worker/CAS，captured sample一次绑定后冻结到真正completion＋present。Job UTC事件只定位，暖编辑端到端耗时由根外部单调观察并说明HTTP/轮询；PNG另列，不混CPU/GPU或宣称FPS。
 
-集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。当前所有R3运行门均未执行。
+集中验收须覆盖真实BTtw不同SEQS/flags、暂停/seek/速度、动态暖新增/变换局部链、同Doc恢复和旧异步帧；播放只改运行态，Dirty/历史及保存字节必须保持。WPM是编辑后阻挡/可通行派生与保存依赖，非导航模拟，不因本批模型clock重跑无关全grid性能。当前所有R3运行门均未执行。C已落`StateAcceptedUTC`及完整Prepare后的`ApplyAcceptedUTC`端点，动态播放页是desired时基元数据，静态序列页只绑完整冷来源；实际pose与sample时间仍以新双门Receipt为准。V2 TEXS最终标志/稀疏定义色补充来源及实际C接线见[R3第12节](R3-CLASSIC-MODEL-PLAN.md#12-c本批源码接线记录尚未验证)。
 
 
 ## R2 / 0.3.0证据状态（2026-10-23）

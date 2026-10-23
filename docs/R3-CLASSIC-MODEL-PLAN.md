@@ -1,6 +1,6 @@
 # R3经典动态主网格完整施工规格（0.4.0计划）
 
-2026-10-23。根已审定本批范围、接口和编辑器政策；当前只授权完整正式文档，产品/测试/脚本仍冻结，须根保存计划并明确放行后三owner同时施工。版本0.4.0是计划，尚未实现或验证。本稿没有执行测试、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git操作。
+2026-10-23。根已审定本批范围、接口和编辑器政策；计划已由根保存为08e38e0，并明确授权A/B/C同时完成产品源码与直接合同；当前0.4.0源码实施中、所有运行门待集中验证。本稿没有执行测试、构建、产品、API、GUI、基准、原生程序、新worker、代理或Git操作。
 
 ## 1. 当前基线和本批完整模块
 
@@ -68,7 +68,7 @@ BTtw0..9的动态节点/GEOA与固定bshd需完整闭环才可开放；其它pro
 | 成功新Doc Open | 文档逻辑时间0、global0、速度1、未暂停；每实例默认动作Start。旧Doc可继续显示直到候选完整安装，失败不替换旧Doc/时钟 |
 | 默认动作 | Compiled序列中源顺序首个trim/case-insensitive精确名Stand；没有则首个Compiled；无有效SEQS为-1。由A Info.DefaultSequence表达，C不再另猜；不模糊选Stand Hit，不用rarity/RNG |
 | 普通播放 | 只一个owner单调时基与全局速度；每对象稀疏动作/局部帧锚点。A/B不读wallclock，不按capture次数积分 |
-| loop / nonloop | 按真实SEQS flags解析；nonloop到End停，loop按原区间长度折回。退化/越界序列在编译或命令预检给错误，不能除0；局部输出保signed int32绝对FrameMS |
+| loop / nonloop | 按真实SEQS flags解析；nonloop到End停，loop按原区间长度折回。倒置/越界序列在编译或命令预检给错误；Start=End单帧动作保持该端点，不除0；局部输出保signed int32绝对FrameMS |
 | 暖Add、Undo恢复删除、Redo再次Add | 作为新的运行体，从当前文档时刻的新默认动作Start开始；global继续。公开Handle可相同，但不假装旧malloc实例或旧播放相位仍存活；不保无界被删对象时钟墓碑 |
 | 移动/旋转/缩放及其Undo/Redo | 活对象保动作和锚点，只更新原RuntimeAngle/World、appearance与相关派生；不能重启Stand。definition实际变化才按新实例规则重建 |
 | 删除 | 移除活对象锚点/sampler；bshd与派生仍按原ObjectEvents发生，不因动态帧重复写作者/寻路/影子计数 |
@@ -108,7 +108,7 @@ type ObjectPlaybackControl struct {
 
 Job分别记录入队/运行态接纳/Apply或准备/完成/呈现的UTC事件；端到端耗时由根外部单调计时。播放Job完成必须有匹配Doc、author、Scene、view/camera/env、SimulationRevision的新sample双门receipt。后续控制/作者先显示使原目标未独立观察时，明确superseded，不能用另一状态票据补旧Job。
 
-`Snapshot`加小型Playback状态：SimulationRevision、最后SampleSerial、TimelineMS/GlobalElapsedMS、Paused/Speed、宿主冻结原因、desired是否待采样；不每帧复制全对象列表。A observe新增有界`GET /v1/playback`与`GET /v1/model-sequences`，对象页/序列页每页最多128并带实际Doc/author/SimulationRevision/sample身份；不能把跨sample页拼成一个原子历史快照。app窄查询签名可据上述页型最后冻结，仅读冷metadata/owner发布缓存，不I/O、矩阵大数组或base64。
+`Snapshot`加小型Playback状态：SimulationRevision、最后尝试LastSampleSerial与ReadySampleSerial、TimelineMS/GlobalElapsedMS、Paused/Speed、宿主冻结原因、desired是否待采样；不每帧复制全对象列表。A observe新增有界`GET /v1/playback`与`GET /v1/model-sequences`，两页均最多128。动态播放页绑定Doc、author、SimulationRevision及当时desired TimelineMS/global/最后尝试与ready sample；它不是已呈现pose，也不能把跨sample页拼成原子历史快照。静态序列页只绑定Doc/AssetKey/LogicalSourceKey，不附没有实际动态消费的sample代。实际窄签名为`ReadPlayback(docID string, expectedRevision, expectedSimulationRevision uint64, offset, limit int) (PlaybackPage,error)`及`ReadModelSequences(docID string, asset render.AssetKey, source render.LogicalSourceKey, offset, limit int) (ModelSequencePage,error)`；仅读冷metadata/owner发布缓存，不I/O、矩阵大数组或base64。作者已有未Apply尾部时动态页拒绝跨镜像版本。
 
 ## 6. B同步接口、最小身份与capture
 
@@ -158,14 +158,14 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 
 ## 8. 计划文件白名单与跨owner边界
 
-此处是整批计划白名单，尚非产品写授权；根保存计划并放行后才能改产品。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B精确40路径见第11节，不能泛改地表shader或FW。
+此处是08e38e0保存后根已授权的整批白名单；产品源码与合同正在实施，运行门尚未执行。原owner目录内直接消费新DTO的fake/fixture一并适配，新增路径向根登记，不能跨owner。A全mdx目录所有权转交，editdoc本批原则不改。B初定40路径及根登记的直接fixture增量见第11节，不能泛改地表shader或FW。
 
 | owner | 拟实际范围 |
 | --- | --- |
 | A | 整个`internal/war3/mdx/**`新不可变定义/经典sampler及直接合同；`internal/observe/**`播放/序列页/capture新身份与原fake适配。保持旧DNC解析API可用，不改editdoc作者模型 |
 | B | `internal/render/**`动态geometry/palette、原层材质、20B/24B队列、byte颜色、normal、bounds、冻结页/capture/recovery；0.4版本rc/build/verify按原owner。确切文件以B最终清单冻结 |
-| C 修改 | `internal/sceneimport/{assets.go,import.go,capabilities.go,resources.go}`；`internal/app/{types.go,controller.go,lifecycle.go,recovery.go,deltas.go,camera.go,frame_errors.go}`；`internal/nativehost/{host_windows.go,ui_windows.go}`；`cmd/terrain-studio/main.go`仅必要版本/接线 |
-| C 新增 | `internal/sceneimport/{classic_resources.go,definition_color.go,r3_classic_resources_test.go,r3_definition_color_test.go}`；`internal/app/{playback.go,playback_clock.go,playback_query.go,playback_test.go,playback_clock_test.go,playback_recovery_test.go}`；`internal/nativehost/{playback_windows.go,playback_test.go}` |
+| C 修改 | `internal/sceneimport/{assets.go,import.go,capabilities.go,resources.go}`；`internal/app/{types.go,controller.go,lifecycle.go,recovery.go,deltas.go,camera.go,frame_errors.go,operation_errors.go,input.go}`；`internal/nativehost/{host_windows.go,ui_windows.go}`；`cmd/terrain-studio/main.go`仅必要版本/接线 |
+| C 新增 | `internal/sceneimport/{classic_resources.go,definition_color.go,classic_resources_test.go}`；`internal/app/{playback_types.go,playback.go,playback_clock.go,playback_query.go,playback_test.go}`；`internal/nativehost/{playback_windows.go,playback_controls.go,playback_controls_test.go}` |
 | C 直接依赖 | 以上旧app/nativehost/sceneimport的真实fake/fixture与receipt适配按最终精确清单列出，不扩大旧全suite。若需其它低层格式源，先报根；不得跨A的mdx或B范围写 |
 
 本次正式文档已同步AGENTS新owner与计划入口，并将D-01/D-02/RESEARCH-BASELINE当前状态校正为已封存0.3、旧表标历史。产品完成和实际验收后再维护README的0.4能力及新验收报告；目前不得把这些计划接口写成已发布功能。
@@ -175,9 +175,9 @@ capture请求必绑Doc、author、camera、env、SimulationRevision；接受时�
 | 门 | 应证明内容 |
 | --- | --- |
 | C `TestR3SceneImport*` | 全动作隐藏GEOS/layer不丢、KMTF全可达、map-first/坏读区分、MDX/MDL与replaceable、完整纹理Key；typed定义色/Level/父链/缺省来源、实际effectiveScale与RuntimeAngle |
-| C `TestR3ControllerPlayback*` | 单一时基、全真实nonloop/loop区间、独立global/u32、同轮控制重基、暂停/seek/速度、Noop/重试/CAS/旧Doc、有限分页；播放不改作者Dirty/历史/保存正文 |
+| C `TestR3Controller*` | 单一时基、全真实nonloop/loop区间、独立global/u32、同轮控制重基、暂停/seek/速度、Noop/重试/CAS/旧Doc、有限分页；播放不改作者Dirty/历史/保存正文 |
 | C `TestR3ControllerModelRecovery*` | 同Doc保锚点与控制、cp+有序tail一次重放、首次GPU失败、catalog漂移拒绝、失败可重试、旧callback/旧capture不标新状态 |
-| C `TestR3NativePlayback*` | owner调度与最小化/resize/resume、真实默认动作列表/控制、输入切换不误走作者工具、非owner不触GPU/窗口 |
+| C `TestR3NativeUI*` | owner调度与最小化/resize/resume、真实默认动作列表/控制、输入切换不误走作者工具、非owner不触GPU/窗口 |
 | A/B | 按各自最终经典定义/group/track/TXAN、材质/producer/排序/边界/颜色与冻结页合同；必要实际GPU含旧packet延迟和sameDoc恢复，不以C resolver单测冒实际消费 |
 | 根实际窗口 | BTtw真实动作Stand/Stand Hit/Death/Birth的范围和显隐；有姿态变化的新sample与相机/作者/环境身份，暂停/seek/速度、最小化恢复、同Doc Recover；记录静态/动态资格原因，不能只看API成功 |
 | 根暖编辑 | 动态对象暖Add/变换/UndoRedo保持局部链；记录请求→作者→Apply/准备→completion→present分段及实际新姿态/资源变化，不做普通地形FPS矩阵或重跑整grid寻路性能 |
@@ -265,7 +265,7 @@ CPU/race族为TestR3RendererClassic/Material/Order/CRT/Pages/Bounds/Recovery；�
 | 既有直连合同6 | internal/render/{renderer_test.go,renderer_gpu_test.go,renderer_r2_gpu_test.go,renderer_recovery_test.go,terrain_shade_test.go,shadow_bitmap_test.go} |
 | 原构建owner3 | scripts/{verify-related.ps1,build.ps1}、build/windows/version.rc；只0.4及真实直接依赖，不改FW硬pin/封存保护 |
 
-A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用。A/C既有直接fake适配按各自owner列最终清单；额外路径根登记后实施，不能跨owner。当前尚未授权改这些产品文件。
+A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用。A/C既有直接fake适配按各自owner列最终清单；额外路径根登记后实施，不能跨owner。根已在08e38e0保存后授权本批对应owner实施；所有运行验证仍由根在全批源码/合同完整后集中执行。
 
 [r2-acceptance]: ACCEPTANCE-0.3.0.md
 [a-interface]: ../tmp/r3-20261023/a-research/interface-classic-runtime-r1.md
@@ -283,3 +283,13 @@ A全mdx所有权转交不表示大扫旧兼容API，C DNC等旧调用须可用�
 [doodad-meta]: ../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/02-Doodads_DoodadMetaData.slk:505
 [destruct-meta]: ../tmp/r2-20261023/c-integration/cold-definition-audit-r0/result-r1/03-Units_DestructableMetaData.slk:701
 [schema-query]: ../tmp/r2-20261023/a-edit/constants-schema-query-r0.txt:124
+
+## 12. C本批源码接线记录（尚未验证）
+
+冷导入已按`CompileClassic`保全部可达定义/贴图，隐藏源层不删；逻辑模型先按DOO首次遇见登记，纹理按源TEXS序，GPU内容目录可独立排序。同Doc恢复重新读取后先恢复原逻辑模型序，再由B核catalog hash；不允许目录漂移。材质RenderMode/sphere等不支持主网格记录为明确不可预览/不可编辑，已资格固定影子仍保ShadowOnly。附带FX可保完整受支持主网格预览，编辑门保持拒绝；选择预览本身不授权对象写。冷死亡对象不引游戏状态机，本批保持其作者记录与原阶段可见边界。
+
+模型纹理显式`ModelSampler=true`，`NativeSamplerFlags=2|(raw&1)<<2|(raw&2)<<2`；完整实际mip与该profile同入内容Key。该TEXS映射参考V2 `internal/terrain/model_texture_policy.go`（SHA256 `c37ca71f329ca95e2aaf9c0765b57ec3e53860060caf57ea19018923b411adbd`），不是本次原生现场。定义颜色实际SLK使用`vertR/G/B01..10`，W3D按一基Level，W3B按bvcr/g/b整数；父链与稀疏白色参考V2 `internal/terrain/doodad_color.go`（SHA256 `ddbda2617d3cd8451388ea0ed63c5f5c44c6eea78481e38c7172c1797e292205`），不复制其非补零列拼写到原表，也不把坏非空值改白色。所有读取仍为map-first；明确缺失才回退，坏读/坏正文不换候选掩盖。
+
+冷模型时钟/模型与影子恢复基线在load worker完成后整体交owner；初始空场景或已阻断采样沿宿主16ms有界等待，避免FW无包早退忙转。C owner先用单调now推进唯一clock，再按序消费作者/typed播放事件，发布View后同步Prepare；resolver仅借当前不可变锚点视图，无I/O且不跨flight保留。新对象从默认Start，活变换保锚点；GUI动作、暂停、六档倍率和动作内毫秒定位已接同队列，GUI定位显式暂停。模型运行态不调用作者Apply。`StateAcceptedUTC`记录控制接纳，`ApplyAcceptedUTC`只在完整Prepare后记录，最终仍等新sample completion+present。旧失败Job不回填，原非致命帧错只有当前完整模型身份成功后才降历史。
+
+同Doc恢复在Close旧owner前导出同一作者代的模型/影子checkpoint，复用原完整tail；C时钟克隆按该tail重放，失败不消耗原锚点、checkpoint或tail。首次GPU Open失败亦保真实冷模型基线；成功换代后分配更高SampleSerial，不重新绑定A暖pathing。暂停/最小化/resize不补隐藏dt。上述是源码实施记录，所有CPU/race、实际GPU、窗口、暖编辑、存盘和新PID门仍待根集中执行；最终精确路径与选择器以C READY回执为准。

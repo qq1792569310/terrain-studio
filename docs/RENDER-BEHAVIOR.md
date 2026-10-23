@@ -2,14 +2,14 @@
 
 ## R3计划入口与项目定位
 
-项目主要为地形预览＋编辑；R2阻挡/可通行贡献与WPM是编辑保存依赖，非单位导航/游戏模拟。当前产品为已封存0.3.0；0.4只完成[R3施工规格](R3-CLASSIC-MODEL-PLAN.md)，无新实现或验收。完整无FX经典动态主网格从冷定义/全部可达资源到时钟/材质/排序/冻结页与恢复整链实施，不能只给Stand烘焙加clock。
+项目主要为地形预览＋编辑；R2阻挡/可通行贡献与WPM是编辑保存依赖，非单位导航/游戏模拟。当前产品为已封存0.3.0；根已保存08e38e0并授权按[R3施工规格](R3-CLASSIC-MODEL-PLAN.md)实施0.4源码，未验证。完整无FX经典动态主网格从冷定义/全部可达资源到时钟/材质/排序/冻结页与恢复整链实施，不能只给Stand烘焙加clock。
 
 R3采纳A的源序/视觉节点/Bone槽分域和原组核、完整48B TXAN，B按真实packed色/opacity/normal提示和两队列生产；C读取原定义RGB/variation/effectiveScale及NativeCamera。Terrain DNC不改unlit，当前量化/vertex lighting不是新缺失。模型normal/singular与GPU误差域按详细规格的最终冻结条款，不把单/多组统一为cofactor，也不以负scale自动翻cull冒原生。以下R2事实及明确标识的0.1/R1历史表各按来源阅读。
 
 
 ## 当前R2事实与原生目标域裁决（2026-10-23，已验封存）
 
-R2/0.3.0普通texture局部材质、固定destructible bshd及编辑派生/保存链已在44a0718完成限定验收；维护165fa852与119项bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。R3/0.4.0完整经典动态主网格、材质/clock/排序为当前施工计划，尚未实施或验证；静态裁决与V3实测均不冒原生整帧像素对照。
+R2/0.3.0普通texture局部材质、固定destructible bshd及编辑派生/保存链已在44a0718完成限定验收；维护165fa852与119项bin清单已封存，见[0.3报告](ACCEPTANCE-0.3.0.md)。R3/0.4.0完整经典动态主网格、材质/clock/排序为当前已授权源码实施模块，尚未验证；静态裁决与V3实测均不冒原生整帧像素对照。
 
 - **Terrain DNC不关闭**：work37/11由“白材质、Game.dll没有SetLight”推unlit，跨了目标域。work18同SHA78b857…KKWE地形原状态LIGHTING137=1、Terrain/Unit分槽、Terrain灯包围普通地面/overlay，且新静态窗口闭合base mask0未关灯。C已有LIGHT静/动通道与byte量化，B当前在vertex算灯，不能当新缺失重复修。
 - **状态号另行纠错**：原work18摘要把145写成NORMALIZENORMALS有误；同域d3d8types-reference.h实际AMBIENT139、NORMALIZENORMALS143、DIFFUSEMATERIALSOURCE145。因此145=0证明材质来源Material，不证明禁normalize；work44按AMBIENT138扫描也不可沿用。此纠错不影响LIGHTING137及实际DNC反证；未据此宣称R1完整法线/颜色像素等效。
