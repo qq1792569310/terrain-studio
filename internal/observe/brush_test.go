@@ -73,7 +73,7 @@ func TestObserveKKWERevisionBoundedReads(t *testing.T) {
 func TestObserveKKWEEnvironmentCaptureIdentity(t *testing.T) {
 	s, f := testServer(t)
 	for _, env := range []uint64{0, 4} {
-		req := render.CaptureRequest{ID: "bad", DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: env}
+		req := render.CaptureRequest{ID: "bad", DocID: "doc-1", Revision: 2, CameraRevision: 3, EnvironmentRevision: env, SimulationRevision: 6}
 		w := call(s, "POST", "/v1/captures", req)
 		if env == 0 && w.Code != 400 || env == 4 && w.Code != 409 {
 			t.Fatal("缺失/过时环境截图被接纳")

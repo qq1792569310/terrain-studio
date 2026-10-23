@@ -23,7 +23,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "undo", "redo", "save", "recover", "camera", "capture", "png"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -54,6 +54,14 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	case "/v1/pathing":
 		if s.method(w, r, http.MethodGet) {
 			s.pathing(w, r)
+		}
+	case "/v1/playback":
+		if s.method(w, r, http.MethodGet) {
+			s.playback(w, r)
+		}
+	case "/v1/model-sequences":
+		if s.method(w, r, http.MethodGet) {
+			s.modelSequences(w, r)
 		}
 	case "/v1/commands":
 		if !s.method(w, r, http.MethodPost) || !s.query(w, r) {
@@ -273,7 +281,7 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("路径过长")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback":
 	default:
 		return fmt.Errorf("首期不支持该命令")
 	}
@@ -316,6 +324,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 	if err := validateBrushCommand(cmd); err != nil {
 		return err
 	}
+	if err := validatePlaybackCommand(cmd); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -333,6 +344,10 @@ func safeID(id string) bool {
 }
 
 func boundedJob(job app.Job) app.Job {
+	if job.Playback != nil {
+		v := *job.Playback
+		job.Playback = &v
+	}
 	if job.Delta != nil {
 		value := *job.Delta
 		if len(value.Added) > 256 {

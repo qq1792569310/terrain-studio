@@ -1,0 +1,120 @@
+package mdx
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"reflect"
+)
+
+// ErrClassicUnsupported区分未闭的执行分支与已证明损坏的索引/正文。
+var ErrClassicUnsupported = errors.New("经典主网格执行分支尚未支持")
+
+// ClassicDefinition在冷编译结束后不再写入；所有公开切片出口都返回自有冷副本。
+type ClassicDefinition struct {
+	info      ClassicDefinitionInfo
+	geometry  ClassicGeometry
+	sequences []ClassicSequenceInfo
+	textures  []ClassicTextureRequirement
+	globals   []uint32
+	nodes     []classicNode
+	order     []int
+	geos      []classicGeo
+	layers    []classicLayerTracks
+	txans     []classicTRS
+}
+
+type classicTRS struct{ translation, rotation, scaling *classicTrack }
+type classicNode struct {
+	parent int32
+	pivot  [3]float32
+	flags  uint32
+	trs    classicTRS
+}
+type classicGeo struct {
+	groups       [][]uint32
+	alpha, color *classicTrack
+	staticAlpha  float32
+	staticColor  [3]float32
+	colorEnabled bool
+}
+type classicLayerTracks struct{ alpha, texture *classicTrack }
+
+// CompileClassic只在冷路径解析一次，构造期间拥有全部输入，不借外部可写缓冲。
+func CompileClassic(source []byte, options ClassicCompileOptions) (*ClassicDefinition, error) {
+	if options.Target != ClassicKKWEEditorD3D8 {
+		return nil, fmt.Errorf("经典模型目标域无效：%d", options.Target)
+	}
+	owned := append([]byte(nil), source...)
+	var model *Model
+	var err error
+	switch options.Format {
+	case ClassicBinaryMDX:
+		model, err = ParseSource(owned)
+	case ClassicTextMDL:
+		model, err = ParseMDLSource(owned)
+	default:
+		return nil, fmt.Errorf("经典模型源格式无效：%d", options.Format)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return compileClassicModel(model, sha256.Sum256(owned), uint64(len(owned)), options)
+}
+
+func (d *ClassicDefinition) Info() ClassicDefinitionInfo { return d.info }
+func (d *ClassicDefinition) Sequences() []ClassicSequenceInfo {
+	return append([]ClassicSequenceInfo(nil), d.sequences...)
+}
+func (d *ClassicDefinition) TextureRequirements() []ClassicTextureRequirement {
+	out := append([]ClassicTextureRequirement(nil), d.textures...)
+	for i := range out {
+		out[i].ReferencedBy = append([]uint32(nil), out[i].ReferencedBy...)
+	}
+	return out
+}
+func (d *ClassicDefinition) ExportGeometry() ClassicGeometry { return cloneClassicGeometry(d.geometry) }
+
+func cloneClassicGeometry(in ClassicGeometry) ClassicGeometry {
+	out := in
+	out.Identities = append([]ClassicNodeIdentity(nil), in.Identities...)
+	out.BoneSlotToVisualNode = append([]uint32(nil), in.BoneSlotToVisualNode...)
+	out.Textures = append([]Texture(nil), in.Textures...)
+	out.Materials = append([]ClassicMaterial(nil), in.Materials...)
+	for i := range out.Materials {
+		out.Materials[i].Layers = append([]ClassicLayer(nil), in.Materials[i].Layers...)
+	}
+	out.Geosets = append([]ClassicGeoset(nil), in.Geosets...)
+	for i := range out.Geosets {
+		a, b := &out.Geosets[i], &in.Geosets[i]
+		a.Vertices = append([]float32(nil), b.Vertices...)
+		a.Normals = append([]float32(nil), b.Normals...)
+		a.GNDX = append([]byte(nil), b.GNDX...)
+		a.MTGC = append([]uint32(nil), b.MTGC...)
+		a.MATS = append([]uint32(nil), b.MATS...)
+		a.GroupBindBounds = append([]ClassicAABB(nil), b.GroupBindBounds...)
+		a.UVSets = make([][]float32, len(b.UVSets))
+		for j := range a.UVSets {
+			a.UVSets[j] = append([]float32(nil), b.UVSets[j]...)
+		}
+		a.Draws = append([]PrimitiveDraw(nil), b.Draws...)
+		for j := range a.Draws {
+			a.Draws[j].Indices = append([]uint16(nil), b.Draws[j].Indices...)
+			a.Draws[j].SourceGroups = append([]int(nil), b.Draws[j].SourceGroups...)
+		}
+	}
+	return out
+}
+
+func classicKey(source [32]byte, options ClassicCompileOptions) ClassicDefinitionKey {
+	var input [38]byte
+	copy(input[:32], source[:])
+	binary.LittleEndian.PutUint32(input[32:], ClassicCompilerABI)
+	input[36], input[37] = byte(options.Format), byte(options.Target)
+	return sha256.Sum256(input[:])
+}
+
+func classicRetainedBytes(d *ClassicDefinition, sourceBytes uint64) uint64 {
+	return sourceBytes + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
+}

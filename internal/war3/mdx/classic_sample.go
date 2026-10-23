@@ -1,0 +1,185 @@
+package mdx
+
+import (
+	"fmt"
+	"math"
+)
+
+// ClassicSampler只有实例私有scratch，不持时钟、不消耗RNG，也不写Definition。
+// 同一个sampler不能并发Sample；不同实例可以共享同一Definition并行采样。
+type ClassicSampler struct {
+	definition     *ClassicDefinition
+	stacks, worlds []nativeNodeMatrix
+	bones          []ClassicMatrix48
+	groups         []ClassicMatrix48
+	geos           []ClassicGeosetSample
+	layers         []ClassicLayerSample
+	textures       []ClassicTextureMatrixSample
+	valid          bool
+}
+
+func (d *ClassicDefinition) NewSampler() *ClassicSampler {
+	if d == nil {
+		return nil
+	}
+	s := &ClassicSampler{definition: d, stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), bones: make([]ClassicMatrix48, len(d.geometry.BoneSlotToVisualNode)), geos: make([]ClassicGeosetSample, len(d.geos)), layers: make([]ClassicLayerSample, len(d.layers)), textures: make([]ClassicTextureMatrixSample, len(d.txans))}
+	count := 0
+	for _, g := range d.geometry.Geosets {
+		count += len(g.GroupBindBounds)
+	}
+	s.groups = make([]ClassicMatrix48, count)
+	return s
+}
+
+// Reset使借用正文和成功资格失效；存储仍归本实例，调用者须在此前复制帧。
+func (s *ClassicSampler) Reset() {
+	if s != nil {
+		s.valid = false
+	}
+}
+
+func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error) {
+	if s == nil || s.definition == nil {
+		return ClassicSample{}, fmt.Errorf("经典采样器未初始化")
+	}
+	s.valid = false
+	d := s.definition
+	if err := d.validateTime(input.Time); err != nil {
+		return ClassicSample{}, err
+	}
+	var instance [16]float64
+	for i, v := range input.InstanceWorld {
+		instance[i] = float64(v)
+	}
+	root, err := nativeNodePrepareRoot(instance)
+	if err != nil {
+		return ClassicSample{}, err
+	}
+	if d.info.CameraDependent && !input.Camera.Present {
+		return ClassicSample{}, fmt.Errorf("相机依赖节点缺少原War3相机")
+	}
+	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
+	if input.Camera.Present {
+		if !classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...) {
+			return ClassicSample{}, fmt.Errorf("相机输入非有限")
+		}
+		eye, target := [3]float64{}, [3]float64{}
+		for i := 0; i < 3; i++ {
+			eye[i] = float64(input.Camera.Eye[i])
+			target[i] = float64(input.Camera.Target[i])
+			context.CameraDirection[i] = float64(input.Camera.Direction[i])
+		}
+		context.CameraPosition = &eye
+		context.CameraTarget = &target
+	}
+	for _, i := range d.order {
+		n := d.nodes[i]
+		parent, parentPivot := root.world, [3]float32{}
+		if n.parent >= 0 {
+			parent, parentPivot = s.stacks[n.parent], d.nodes[n.parent].pivot
+		}
+		t := n.trs.translation.vector(input.Time, d.sequences, d.globals, [3]float32{})
+		scale := n.trs.scaling.vector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1})
+		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		rotation := classicMatrix16(classicQuaternion48(q))
+		stack, world, e := nativeNodeTransformPrepared(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation)
+		if e != nil {
+			return ClassicSample{}, fmt.Errorf("视觉节点%d：%w", i, e)
+		}
+		s.stacks[i], s.worlds[i] = stack, world
+	}
+	for i, visual := range d.geometry.BoneSlotToVisualNode {
+		s.bones[i] = classicMatrix48(s.worlds[visual])
+	}
+	opacity := float32(float64(input.Opacity) * float64(math.Float32frombits(0x3b808081)))
+	first := 0
+	for i, state := range d.geos {
+		geo := d.geometry.Geosets[i]
+		raw := state.staticAlpha
+		color := state.staticColor
+		if state.alpha != nil && state.alpha.compiledCount > 0 {
+			raw = state.alpha.vector(input.Time, d.sequences, d.globals, [3]float32{1})[0]
+			raw = classicClamp(raw)
+		}
+		if !state.colorEnabled {
+			color = [3]float32{1, 1, 1}
+		} else if state.color != nil && state.color.compiledCount > 0 {
+			color = state.color.vector(input.Time, d.sequences, d.globals, [3]float32{})
+			for c := range color {
+				color[c] = classicClamp(color[c])
+			}
+		}
+		if !classicFinite(raw) || !classicFinite(color[:]...) {
+			return ClassicSample{}, fmt.Errorf("GEOS%d appearance非有限", geo.ID)
+		}
+		alpha := classicPackAlpha(raw, opacity)
+		packed := uint32(classicPackUnit(color[0])) | uint32(classicPackUnit(color[1]))<<8 | uint32(classicPackUnit(color[2]))<<16 | uint32(alpha)<<24
+		count := len(geo.GroupBindBounds)
+		if geo.SkinMode == ClassicNoAnimationTree {
+			s.groups[first] = classicMatrix48(root.world)
+		} else {
+			for j, members := range state.groups {
+				matrix, e := classicGroup(s.bones, members)
+				if e != nil {
+					return ClassicSample{}, fmt.Errorf("GEOS%d组%d：%w", geo.ID, j, e)
+				}
+				s.groups[first+j] = matrix
+			}
+		}
+		s.geos[i] = ClassicGeosetSample{GeosetID: geo.ID, SkinMode: geo.SkinMode, FirstGroup: uint32(first), GroupCount: uint32(count), PackedBGRA: packed, RawAlpha: raw, Visible: alpha != 0}
+		first += count
+	}
+	for _, mat := range d.geometry.Materials {
+		for _, layer := range mat.Layers {
+			state := d.layers[layer.ID]
+			alpha := layer.StaticAlpha
+			if state.alpha != nil && state.alpha.compiledCount > 0 {
+				alpha = classicClamp(state.alpha.vector(input.Time, d.sequences, d.globals, [3]float32{1})[0])
+			}
+			texture := state.texture.texture(input.Time, d.sequences, d.globals, layer.TextureID)
+			if !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
+				return ClassicSample{}, fmt.Errorf("层%d采样alpha/贴图无效", layer.ID)
+			}
+			s.layers[layer.ID] = ClassicLayerSample{LayerID: layer.ID, TextureID: texture, RawAlpha: alpha, Visibility: classicPackUnit(alpha), TextureAnimationID: layer.TextureAnimationID}
+		}
+	}
+	for i, trs := range d.txans {
+		matrix := d.sampleTextureMatrix(trs, input.Time)
+		if !classicFinite(matrix[:]...) {
+			return ClassicSample{}, fmt.Errorf("TXAN%d矩阵非有限", i)
+		}
+		s.textures[i] = ClassicTextureMatrixSample{TextureAnimationID: uint32(i), Matrix: matrix}
+	}
+	s.valid = true
+	return ClassicSample{Definition: d.info.Key, Time: input.Time, Groups: s.groups, Geosets: s.geos, Layers: s.layers, TextureMatrices: s.textures}, nil
+}
+
+func (d *ClassicDefinition) validateTime(t ClassicTime) error {
+	if d.info.CompiledSequenceCount == 0 {
+		if t.Sequence != -1 {
+			return fmt.Errorf("无有效SEQS只能使用Sequence=-1")
+		}
+		return nil
+	}
+	if t.Sequence < 0 || uint64(t.Sequence) >= uint64(d.info.CompiledSequenceCount) {
+		return fmt.Errorf("序列%d超出有效%d", t.Sequence, d.info.CompiledSequenceCount)
+	}
+	s := d.sequences[t.Sequence]
+	if t.FrameMS < s.Start || t.FrameMS > s.End {
+		return fmt.Errorf("序列%d帧%d不在%d..%d", t.Sequence, t.FrameMS, s.Start, s.End)
+	}
+	return nil
+}
+
+func classicClamp(v float32) float32 { return min(float32(1), max(float32(0), v)) }
+func classicPackUnit(v float32) uint8 {
+	product := float64(v) * 255
+	packed := float32(product + 512)
+	return uint8(math.Float32bits(packed) >> 14)
+}
+func classicPackAlpha(v, opacity float32) uint8 {
+	product := float64(v) * float64(opacity)
+	product = product * 255
+	packed := float32(product + 512)
+	return uint8(math.Float32bits(packed) >> 14)
+}

@@ -23,11 +23,12 @@ type Limits struct {
 	ConcurrentPNG, Add, Remove, Update, HeightEdits int
 	HeightPoints                                    int
 	PathingCells                                    int
+	PlaybackObjects, PlaybackPage                   int
 }
 
 var limits = Limits{RequestBytes: 1 << 20, JSONBytes: 2 << 20, ConcurrentRequests: 8, Connections: 32,
 	PageSize: 256, CaptureRequests: 8, CaptureIDs: 4096, CaptureBytes: 32 << 20, CaptureMemory: 128 << 20,
-	PNGBytes: 40 << 20, ConcurrentPNG: 2, Add: 128, Remove: 128, Update: 128, HeightEdits: 64, HeightPoints: 4096, PathingCells: 4096}
+	PNGBytes: 40 << 20, ConcurrentPNG: 2, Add: 128, Remove: 128, Update: 128, HeightEdits: 64, HeightPoints: 4096, PathingCells: 4096, PlaybackObjects: 256, PlaybackPage: 128}
 
 // 连接文件是唯一包含 Bearer 的公开产物，不用于日志或 HTTP 返回。
 type connection struct {
@@ -72,14 +73,16 @@ type captureResponse struct {
 }
 
 type PNGReceipt struct {
-	CaptureID   string `json:"captureId"`
-	DocID       string `json:"docId"`
-	Revision    uint64 `json:"revision"`
-	Camera      uint64 `json:"cameraRevision"`
-	Environment uint64 `json:"environmentRevision"`
-	Path        string `json:"path,omitempty"`
-	SHA256      string `json:"sha256"`
-	Bytes       int    `json:"bytes"`
-	Width       uint32 `json:"width"`
-	Height      uint32 `json:"height"`
+	CaptureID          string `json:"captureId"`
+	DocID              string `json:"docId"`
+	Revision           uint64 `json:"revision"`
+	Camera             uint64 `json:"cameraRevision"`
+	Environment        uint64 `json:"environmentRevision"`
+	SimulationRevision uint64 `json:"simulationRevision"`
+	SampleSerial       uint64 `json:"sampleSerial"`
+	Path               string `json:"path,omitempty"`
+	SHA256             string `json:"sha256"`
+	Bytes              int    `json:"bytes"`
+	Width              uint32 `json:"width"`
+	Height             uint32 `json:"height"`
 }

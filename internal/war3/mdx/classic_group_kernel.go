@@ -1,0 +1,77 @@
+package mdx
+
+import (
+	"fmt"
+	"math"
+)
+
+// classicGroup对齐466970；不能重排重复项或把三个不同原分支统一成高精平均。
+func classicGroup(bones []ClassicMatrix48, members []uint32) (ClassicMatrix48, error) {
+	var out ClassicMatrix48
+	if len(members) == 0 {
+		return out, fmt.Errorf("原矩阵核不接受零成员组")
+	}
+	for i, id := range members {
+		if uint64(id) >= uint64(len(bones)) {
+			return out, fmt.Errorf("矩阵成员%d Bone槽%d越界", i, id)
+		}
+	}
+	a := bones[members[0]]
+	switch len(members) {
+	case 1:
+		return a, nil
+	case 2:
+		b := bones[members[1]]
+		for i := range out {
+			sum := float64(b[i]) + float64(a[i])
+			out[i] = float32(sum * .5)
+		}
+	case 3:
+		b, c := bones[members[1]], bones[members[2]]
+		factor := float64(math.Float32frombits(0x3eaaaaaa))
+		for i := range out {
+			sum := float64(a[i]) + float64(c[i])
+			sum = sum + float64(b[i])
+			out[i] = float32(sum * factor)
+		}
+	default:
+		out = a
+		for _, id := range members[1:] {
+			for i := range out {
+				out[i] = float32(float64(out[i]) + float64(bones[id][i]))
+			}
+		}
+		divisor := float32(uint32(len(members)))
+		reciprocal := 1 / float64(divisor)
+		stored := float64(float32(reciprocal))
+		for i := range out {
+			r := stored
+			if i == 11 {
+				r = reciprocal
+			}
+			out[i] = float32(float64(out[i]) * r)
+		}
+	}
+	if !classicFinite(out[:]...) {
+		return ClassicMatrix48{}, fmt.Errorf("原矩阵组输出超出有限f32")
+	}
+	return out, nil
+}
+
+func classicMatrix48(m nativeNodeMatrix) (out ClassicMatrix48) {
+	for c := 0; c < 4; c++ {
+		for r := 0; r < 3; r++ {
+			out[c*3+r] = m[c*4+r]
+		}
+	}
+	return
+}
+func classicMatrix16(m ClassicMatrix48) (out nativeNodeMatrix) {
+	out = nativeNodeIdentity()
+	for c := 0; c < 4; c++ {
+		for r := 0; r < 3; r++ {
+			out[c*4+r] = m[c*3+r]
+		}
+	}
+	return
+}

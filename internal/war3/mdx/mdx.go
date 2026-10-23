@@ -125,6 +125,7 @@ type Model struct {
 	lightDeclared         bool
 	lightError            error
 	nativeTracksBound     bool
+	classicNormalError    error // 旧预览保修复；新经典定义不能把源NaN/缺正文伪成原法线。
 
 	// 按源顺序记录损坏/不能解析的PREM/RIBB以及未实现CORN，各tag一次。
 	// 完整解析且父链可用的经典功能不再误列为不支持；空chunk不代表发射器。
@@ -467,6 +468,9 @@ func parseGeosets(model *Model, body []byte) error {
 		if geo.VertexCount > 0 && geo.DrawableIndexCount() > 0 {
 			missingNormals := len(geo.Normals) == 0
 			if repaired, defaults := repairNormals(&geo); repaired > 0 {
+				if model.classicNormalError == nil {
+					model.classicNormalError = fmt.Errorf("GEOS%d源法线缺失或含非有限值", geo.ID)
+				}
 				reason := "非有限法线"
 				if missingNormals {
 					reason = "缺失法线（NRMS 为空）"

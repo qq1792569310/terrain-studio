@@ -9,13 +9,14 @@ import (
 )
 
 type captureEntry struct {
-	request  render.CaptureRequest
-	result   render.CaptureResult
-	png      *PNGReceipt
-	terminal bool
-	released bool
-	borrowed int
-	deleted  bool
+	request           render.CaptureRequest
+	result            render.CaptureResult
+	png               *PNGReceipt
+	terminal          bool
+	released          bool
+	borrowed          int
+	deleted           bool
+	afterSampleSerial uint64
 }
 
 func (s *Server) requestCapture(w http.ResponseWriter, r *http.Request) {
@@ -23,13 +24,13 @@ func (s *Server) requestCapture(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &request) {
 		return
 	}
-	if !safeID(request.ID) || request.DocID == "" || len(request.DocID) > 128 || request.Revision == 0 || request.CameraRevision == 0 || request.EnvironmentRevision == 0 || strings.Contains(request.ID, s.token) || strings.Contains(request.DocID, s.token) {
+	if !safeID(request.ID) || request.DocID == "" || len(request.DocID) > 128 || request.Revision == 0 || request.CameraRevision == 0 || request.EnvironmentRevision == 0 || request.SimulationRevision == 0 || strings.Contains(request.ID, s.token) || strings.Contains(request.DocID, s.token) {
 		s.fail(w, http.StatusBadRequest, "截图身份或版本无效")
 		return
 	}
 	state := s.controller.State()
-	if state.Document.DocID != request.DocID || state.Document.Revision != request.Revision || state.Camera.Revision != request.CameraRevision || state.Render.EnvironmentRevision != request.EnvironmentRevision {
-		s.fail(w, http.StatusConflict, "截图文档、作者、相机或环境版本已变化")
+	if state.Document.DocID != request.DocID || state.Document.Revision != request.Revision || state.Camera.Revision != request.CameraRevision || state.Render.EnvironmentRevision != request.EnvironmentRevision || state.Playback.DocID != request.DocID || state.Playback.SimulationRevision != request.SimulationRevision {
+		s.fail(w, http.StatusConflict, "截图文档、作者、相机、环境或运行态版本已变化")
 		return
 	}
 	s.captureMu.Lock()
@@ -46,7 +47,7 @@ func (s *Server) requestCapture(w http.ResponseWriter, r *http.Request) {
 		s.controllerError(w, err)
 		return
 	}
-	entry := &captureEntry{request: request, result: render.CaptureResult{ID: request.ID, State: render.CapturePending}}
+	entry := &captureEntry{request: request, result: render.CaptureResult{ID: request.ID, State: render.CapturePending}, afterSampleSerial: max(state.Playback.LastSampleSerial, state.Render.ReadySampleSerial)}
 	s.captures[request.ID] = entry
 	s.usedCaptures[request.ID] = struct{}{}
 	s.writeJSON(w, http.StatusAccepted, captureMetadata(entry))
@@ -169,7 +170,7 @@ func (s *Server) refreshCaptureLocked(entry *captureEntry) {
 	}
 	receipt := result.Receipt
 	identity := receipt.Identity
-	if identity.DocID != entry.request.DocID || identity.Revision != entry.request.Revision || identity.CameraRevision != entry.request.CameraRevision || identity.EnvironmentRevision != entry.request.EnvironmentRevision || identity.Scene == 0 || identity.Token == 0 || identity.View == 0 || identity.ViewEpoch == 0 || receipt.Submission == 0 || receipt.DeviceEpoch == 0 || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() {
+	if identity.DocID != entry.request.DocID || identity.Revision != entry.request.Revision || identity.CameraRevision != entry.request.CameraRevision || identity.EnvironmentRevision != entry.request.EnvironmentRevision || identity.SimulationRevision != entry.request.SimulationRevision || identity.SampleSerial <= entry.afterSampleSerial || identity.Scene == 0 || identity.Token == 0 || identity.View == 0 || identity.ViewEpoch == 0 || receipt.Submission == 0 || receipt.DeviceEpoch == 0 || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() {
 		s.failCaptureLocked(entry, "截图成功回执与请求身份或完成边沿不匹配")
 		return
 	}
