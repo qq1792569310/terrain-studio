@@ -137,12 +137,14 @@ func (c *Controller) renderAppliedLocked(d editdoc.ChangeSet) {
 	// 旧冷基线不能代表已经发生热操作的状态；只有显式Export才签发新的恢复checkpoint。
 	c.recovery = nil
 	c.modelRecovery = nil
+	c.cliffRecovery = nil
 	c.wakeRenderLocked()
 }
 
 func updatePreparedMirror(p *sceneimport.Prepared, d editdoc.ChangeSet) {
 	for _, v := range d.Points {
-		copy(p.GroundBytes[(v.Y*p.Terrain.Width+v.X)*7:], v.After[:])
+		index := v.Y*p.Terrain.Width + v.X
+		copy(p.GroundBytes[index*7:], v.After[:])
 	}
 	for _, v := range d.Removed {
 		delete(p.Placements, v.Handle)
@@ -219,11 +221,21 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 	if c.doc != nil || e.doc == nil || e.prepared == nil || e.modelClock == nil || e.modelRecovery == nil || e.modelRecovery.Info().Revision != e.prepared.Scene.Revision || checkpoint == nil || checkpoint.DocID != e.prepared.Scene.DocID || checkpoint.Revision != e.prepared.Scene.Revision {
 		return false
 	}
+	if e.prepared.Cliffs != nil && !coldCliffBaseMatches(e) {
+		return false
+	}
 	c.doc, c.prepared = e.doc, e.prepared
 	c.camera, c.cameraPending = camera, false
 	c.mirrorRevision = e.prepared.Scene.Revision
 	c.recovery = checkpoint
 	c.modelRecovery = e.modelRecovery
+	c.cliffRecovery, c.surfaceBase = e.cliffRecovery, e.surface
+	c.cliffCatalog = render.AssetKey{}
+	if e.cliffRecovery != nil {
+		c.cliffCatalog = e.cliffRecovery.Info().CatalogHash
+	}
+	// 初始GPU失败只保私有冷基底；尚无成功接纳的可拾取地表。
+	c.surface = nil
 	c.playback = e.modelClock
 	c.renderBlocked = true
 	c.loading = false

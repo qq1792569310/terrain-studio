@@ -1,19 +1,23 @@
 # V3接口约定与阶段历史
 
-## R6 / 0.7.0冻结设计接口（尚未实施）
+## R6 / 0.7.0实施接口（源码未验）
 
-完整签名/所有权、113路径和独立合同见[R6计划](R6-CLIFF-RAMP-PLAN.md)。当前产品仍0.6.0；以下是实施合同，不是当前二进制API已存在或测试通过。
+完整签名/所有权、113路径和独立合同见[R6计划](R6-CLIFF-RAMP-PLAN.md)。计划已独立提交bd3f55a并获根整批源码授权；C31路径/22新主已落并gofmt，源码目标0.7.0，已验EXE仍0.6.0。以下为源码实施合同，尚未Go/type/test/build/GPU/窗口验证。
 
 | 边界 | 唯一计划合同 |
 | --- | --- |
 | A raw source / cliff | mdx.CompileTerrainSource在Classic筛选/修复前保原GEOS/NRMS/全层UV/PTYP-PCNT-PVTX；cliff.CompileLayout/PlanSelection及有序存在机/CompileCold/HeightUpdate/immutable State共用，B/C不再复制数学 |
 | C资源 | 原CliffIDs全N、实际Fields按需严格SLK；原.mdl→.mdx连续存在与选中正文MDX优先分开；实际.mdl以初始MDLX魔数分派，无parse后换资源。map-first只真缺失才客户端，typed error保来源/attempt/实际SHA |
-| B scene / delta | InitialScene.Cliffs/CliffRecovery/PendingCliffChanges；CliffSource含State、Textures、Profile、RuntimeGround/RuntimeGroundObjects、实际需要的GroundFallback；ChangeSet.TerrainChanges准确HeightLow14/GroundMaterial净证，Dirty逐字段映射 |
+| B scene / delta | InitialScene.Cliffs/CliffRecovery/PendingCliffChanges；CliffSource含State、真实Ground、ColdCatalogBytes、Textures、Profile、RuntimeGround/RuntimeGroundObjects、实际需要的GroundFallback；ChangeSet.TerrainChanges准确HeightLow14/GroundMaterial净证，Dirty逐字段映射 |
 | 空间与地表 | A唯一AuthorOrigin/NativeOrigin/PointXY/ObjectCell/GroundCell/SurfaceTriangle；E仅回author、F仍15、真越目录stock0；surface命中Cell/tri/重心经AuthorBrushPoint回作者坐标。0-slot生产仍有State，不能省完整ground派生 |
 | 恢复与输入 | B TerrainState仅owner返回已applied O(1)Clone；C成功mirror边界接view/局部BVH。cliff checkpoint含同base canonical7B及热state，三checkpoint同base/全tail，作者后失败保历史/尾部与背压，不重cold seam |
 | 回执 | Receipt新增CliffSampleHash/TerrainDerivedHash；PNG JSON及X-V3-Cliff-Sample-Hash/X-V3-Terrain-Derived-Hash只转同completed receipt，不读latest。无prepared/completed scene才零域，0-slot真实State仍有DerivedKey/规范空draw hash |
 
+实施补全由根单独批准并在计划末尾登记：`CliffSource.Ground *water.GroundDefinition`由实际Rules.MaxHeight冷编译，dry无水图也传同一规则，恢复比较bound/minLayer等语义，不比指针、不猜默认；`State.Cost() cliff.Cost`为O(1)缓存getter，B在Export前核完整实例声明；`CliffSource.ColdCatalogBytes uint64`由C最终冷目录/BVH账本给出，非0且≤256MiB，纳B目录/恢复和真实状态统计，不由B倒猜私有资源。C源catalog key与B完整canonical catalog hash分域；后者由真实cold checkpoint签发缓存，恢复核同值。
+
 作者资格明确双表：新height仅完整准备dry普通崖坡且实际patch与NativeVisit∪ValueReverse完整闭包合格；material原门保持，special/shore/blight/active/unknown等仍拒，不新增作者位或路由。A低层0x2F bit5兼容不授blight权。GroundStamp为DocID+冷原W3E成员SHA+真实author revision，不每笔整图hash；空terrain对象事务可同步版本，真Noop不增代。
+
+实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
 
 冷目录256MiB/实例512MiB统一合计Owned+Export+108×(Layer+Receiver+NormalLine vertices)+4×对应indices，所有步骤预留先于分配。GPU计数是声明，状态统计是逻辑消费；暖Touched/CopiedBytes/几何创建复用退休不冒实际GPU字节/FPS。Undo/Redo作者精确，cold/hot PNG分参考；同Doc保hot，新PID核保存数据cold态。没有新增观察路由、空epoch或计时端点。
 
@@ -25,7 +29,7 @@ R5-r1冷资源/SLK/错误链接口已在7dc716a集中CPU/race通过；最终8f2c
 
 B实际DTO为`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。
 
-现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64字符小写hex，无水64零，禁止读latest拼接。C `Snapshot.Water`有界0/1类型，含CatalogHash、Deformation、ReadySampleSerial及Types中的TypeIndex/RowID/Accepted/Prepared；两套phase仅分别证明接受与完整Prepare，实际present仍以原Receipt为准。Pause控件明确场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策。0.6.0已按来源完成限定模块验收：真实GUI暂停/模型×2、API模型seek/global-offset保水phase、同Doc冷恢复与合法height/UndoRedo有对应新票据和PNG；GUI seek输入旧未验仍保留。以下0.5接口是封存历史；R6正式设计见上方，产品实现和运行验证尚未授权。
+现有capture请求无新字段或路由，仍订一次精确未来sample并等真实双门。A在PNGReceipt与GET PNG头`X-V3-Water-Sample-Hash`透传本capture实际completed receipt的64字符小写hex，无水64零，禁止读latest拼接。C `Snapshot.Water`有界0/1类型，含CatalogHash、Deformation、ReadySampleSerial及Types中的TypeIndex/RowID/Accepted/Prepared；两套phase仅分别证明接受与完整Prepare，实际present仍以原Receipt为准。Pause控件明确场景动画、Speed仅模型、模型seek不改水，是本批编辑器政策。0.6.0已按来源完成限定模块验收：真实GUI暂停/模型×2、API模型seek/global-offset保水phase、同Doc冷恢复与合法height/UndoRedo有对应新票据和PNG；GUI seek输入旧未验仍保留。以下0.5接口是封存历史；R6整批源码已授权，当前实施/未验状态见上方。
 
 ## R4 / 0.5.0已实现与限定验收增量
 

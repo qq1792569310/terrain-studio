@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.6.0"
+const Version = "0.7.0"
 
 type Options struct {
 	ProjectDir string
@@ -75,6 +75,7 @@ type PointerSample struct {
 	X, Y                                      float64
 	Pressed, Held, Released, Shift, Cancelled bool
 	world                                     [3]float64
+	authorWorld                               [2]float64
 	hit                                       bool
 	tool                                      string
 }

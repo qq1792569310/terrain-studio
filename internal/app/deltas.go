@@ -93,6 +93,11 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	if p == nil || d.DocID != p.Scene.DocID || d.BaseRevision != mirrorRevision || d.Revision != d.BaseRevision+1 {
 		return out, errors.New("作者delta与当前拾取/渲染基底不一致")
 	}
+	kinds, err := terrainChangeKinds(d.Points)
+	if err != nil {
+		return out, err
+	}
+	out.TerrainChanges = kinds
 	for _, v := range d.Points {
 		if v.X < 0 || v.Y < 0 || v.X >= p.Terrain.Width || v.Y >= p.Terrain.Height {
 			return out, errors.New("作者点索引越界")
@@ -113,11 +118,9 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if v.X < 0 || v.Y < 0 {
 			return out, errors.New("派生块越界")
 		}
-		// 真实水/岸线已由作者提交前的不可变policy拒绝；潜在Shoreline位不冒已存在消费者。
-		// Pathing是CPU作者派生，不能把其尾位误转为B的Normals位。
-		mask := render.DirtyMask(v.Mask &^ (editdoc.DirtyShoreline | editdoc.DirtyPathing))
-		if v.Mask&editdoc.DirtyGeometry != 0 {
-			mask |= render.DirtyNormals | render.DirtyShadeReceiver
+		mask, err := terrainDirty(v.Mask, p.Cliffs != nil)
+		if err != nil {
+			return out, err
 		}
 		if mask != 0 {
 			out.Dirty = append(out.Dirty, render.DirtyChunk{X: uint32(v.X), Y: uint32(v.Y), Mask: mask})
@@ -250,7 +253,7 @@ func (c *Controller) apply(e event) (err error) {
 		return err
 	}
 	c.mu.RLock()
-	r, p, revision, clock := c.renderer, c.prepared, c.mirrorRevision, c.playback
+	r, p, revision, clock, surface := c.renderer, c.prepared, c.mirrorRevision, c.playback, c.surface
 	c.mu.RUnlock()
 	if r == nil || p == nil {
 		return errors.New("作者已提交，但渲染器未就绪")
@@ -267,13 +270,26 @@ func (c *Controller) apply(e event) (err error) {
 	if err != nil {
 		return fmt.Errorf("作者版本%d已保留，模型运行体规划失败：%w", d.Revision, err)
 	}
+	surfacePlan, err := planTerrainDelta(surface, p, delta)
+	if err != nil {
+		return fmt.Errorf("作者版本%d已保留，地表索引候选失败：%w", d.Revision, err)
+	}
+	defer surfacePlan.abort()
 	status := r.Status()
 	if err = r.Apply(delta); err != nil {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
+	accepted := r.TerrainState()
 	c.mu.Lock()
 	clock.commit(clockPatch)
+	publishTerrainMirror(p, surfacePlan, accepted)
 	updatePreparedMirror(p, d)
+	for _, point := range d.Points {
+		index := point.Y*p.Terrain.Width + point.X
+		if index < len(p.Scene.Terrain.Points) {
+			p.Scene.Terrain.Points[index] = point.After
+		}
+	}
 	c.mirrorRevision = d.Revision
 	c.renderAppliedLocked(d)
 	if c.selectedObject != nil {

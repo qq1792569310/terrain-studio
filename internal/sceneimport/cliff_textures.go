@@ -1,0 +1,266 @@
+package sceneimport
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"path"
+	"strings"
+
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+type CliffTextureObject struct {
+	Object                       cliff.TextureObjectKey
+	Texture                      render.AssetKey
+	SourceKey                    render.LogicalSourceKey
+	Profile, Requested, Selected string
+	Flags                        uint32
+	Source                       ResourceSource
+	Attempts                     []CliffTextureAttempt
+	Levels                       []CliffMipSource
+}
+type cliffLoadedTexture struct {
+	object    cliff.TextureObjectKey
+	texture   render.AssetKey
+	sourceMip uint32
+}
+
+func cliffObjectIdentity(profile, locator string, source render.LogicalSourceKey, flags uint32) cliff.TextureObjectKey {
+	h := sha256.New()
+	h.Write([]byte("v3/cliff-object/v1\x00"))
+	h.Write([]byte(profile))
+	h.Write([]byte{0})
+	h.Write([]byte(locator))
+	h.Write([]byte{0})
+	h.Write(source[:])
+	_ = binary.Write(h, binary.LittleEndian, flags)
+	var out cliff.TextureObjectKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
+// sidecar原级也是实际资源闭包；完整source key保每级原路径/归档/SHA，不只hash首级文件。
+func (i *importer) cliffTextureSource(base render.LogicalSourceKey, levels []CliffMipSource) render.LogicalSourceKey {
+	w := cliffHashWriter{sha256.New()}
+	w.text("v3/cliff-texture-source/v1")
+	w.fixed(base)
+	w.fixed(uint64(len(levels)))
+	for _, s := range levels {
+		w.fixed(s.Level)
+		w.text(s.Kind)
+		w.text(s.Path)
+		w.text(s.SourceSHA256)
+		w.fixed(s.Width)
+		w.fixed(s.Height)
+		w.source(i.source(s.Path))
+	}
+	var out render.LogicalSourceKey
+	copy(out[:], w.h.Sum(nil))
+	return out
+}
+func cliffPhysicalIdentity(levels []rendering.TextureMipRGBA, flags uint32) render.AssetKey {
+	h := sha256.New()
+	h.Write([]byte("v3/native-cliff-image/v1\x00"))
+	_ = binary.Write(h, binary.LittleEndian, flags)
+	key := textureIdentity(levels, 0)
+	h.Write(key[:])
+	var out render.AssetKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64) (cliffLoadedTexture, error) {
+	ground := profile == "ground" || profile == "stock-ground"
+	object := cliffObjectIdentity(profile, normalizedResource(selected), sourceKey, flags)
+	if old, ok := b.objects[object]; ok {
+		b.budget.refund(charged)
+		return old, nil
+	}
+	var key render.AssetKey
+	var sourceMip uint32
+	if len(sources) > 0 {
+		sourceMip = sources[0].Level
+	}
+	if ground {
+		key = nativeGroundIdentity(levels[:1], sourceMip, b.prepared.Scene.GroundProfile)
+	} else {
+		key = cliffPhysicalIdentity(levels, flags)
+	}
+	if e := b.budget.reserve("texture-register", selected, uint64(160+len(request)+len(selected)+len(sources)*80+len(attempts)*112)); e != nil {
+		return cliffLoadedTexture{}, e
+	}
+	if _, ok := b.images[key]; ok {
+		b.budget.refund(charged)
+	} else {
+		b.budget.step("texture-register")
+		asset := render.TextureAsset{Key: key, Levels: levels, Sampling: render.SamplingNativeCliff, NativeSamplerFlags: flags, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0}
+		if ground {
+			asset.Levels = levels[:1]
+			asset.Sampling = render.SamplingNativeGroundSingleLevel
+			asset.NativeSamplerFlags = 0
+			asset.RepeatU, asset.RepeatV = false, false
+		}
+		b.importer.textures[key] = asset
+		b.images[key] = true
+	}
+	loaded := cliffLoadedTexture{object, key, sourceMip}
+	b.objects[object] = loaded
+	entry := CliffTextureObject{Object: object, Texture: key, SourceKey: sourceKey, Profile: profile, Requested: request, Selected: selected, Flags: flags, Source: b.importer.source(selected), Attempts: append([]CliffTextureAttempt(nil), attempts...), Levels: append([]CliffMipSource(nil), sources...)}
+	b.manifest.Objects = append(b.manifest.Objects, entry)
+	if !ground {
+		b.bindings = append(b.bindings, render.CliffTextureBinding{ObjectKey: object, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey})
+	}
+	return loaded, nil
+}
+
+func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error) {
+	color := [4]byte{0, 0, 0, 255}
+	packed := uint32(0xff000000)
+	switch id {
+	case 0:
+	case 2:
+		color = [4]byte{255, 0, 0, 255}
+		packed = 0xffff0000
+	case 12:
+		color = [4]byte{128, 128, 255, 255}
+		packed = 0xff8080ff
+	default:
+		return cliffLoadedTexture{}, errors.New("未声明stock对象")
+	}
+	profile := "stock-cliff"
+	if ground {
+		profile = "stock-ground"
+	}
+	flags := (packed &^ 63) ^ 1
+	locator := fmt.Sprintf("stock:%d/alpha3/argb:%08x", id, packed)
+	sourceKey := render.LogicalSourceKey(sha256.Sum256([]byte("native-stock/v1\x00" + locator)))
+	object := cliffObjectIdentity(profile, locator, sourceKey, flags)
+	if v, ok := b.objects[object]; ok {
+		return v, nil
+	}
+	if _, e := b.budget.rgba("stock-allocation", locator, 0, 8, 8); e != nil {
+		return cliffLoadedTexture{}, e
+	}
+	b.budget.step("stock-allocation")
+	pixels := make([]byte, 8*8*4)
+	for n := 0; n < len(pixels); n += 4 {
+		copy(pixels[n:n+4], color[:])
+	}
+	return b.registerTexture(profile, locator, locator, flags, sourceKey, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, []CliffMipSource{{Kind: "native-stock", Path: locator, Width: 8, Height: 8}}, nil, 256)
+}
+
+func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loaded cliffLoadedTexture, result error) {
+	if e := b.budget.reserve("texture-request-directory", request, uint64(384+len(request)*3)); e != nil {
+		if e != nil {
+			return loaded, cliffFailure("texture-register", request, candidate, source, attempts, e)
+		}
+		return loaded, nil
+	}
+	profile := "cliff"
+	if ground {
+		profile = "ground"
+	}
+	base := strings.ReplaceAll(request, `\`, "/")
+	base = strings.TrimSuffix(base, path.Ext(base))
+	var attempts []CliffTextureAttempt
+	defer func() {
+		if result == nil {
+			b.manifest.TextureRequests = append(b.manifest.TextureRequests, CliffTextureRequest{Requested: request, Flags: flags, Ground: ground, Object: loaded.object, Attempts: append([]CliffTextureAttempt(nil), attempts...)})
+		}
+	}()
+	for _, candidate := range []string{base + ".tga", base + ".blp"} {
+		raw, e := b.importer.cliffRead(candidate)
+		source := b.importer.source(candidate)
+		attempt := CliffTextureAttempt{Path: candidate, Source: source}
+		if e != nil {
+			attempt.Source = waterFailedReadSource(candidate, e)
+			attempt.Error = e.Error()
+			if errors.Is(e, ErrMissing) {
+				attempt.Stage = "missing"
+				attempts = append(attempts, attempt)
+				continue
+			}
+			attempt.Stage = "read-failed"
+			attempts = append(attempts, attempt)
+			return cliffLoadedTexture{}, cliffFailure("texture-read", request, candidate, attempt.Source, attempts, e)
+		}
+		if e = waterTextureProbe(candidate, raw); e != nil {
+			attempt.Stage, attempt.Error = "constructor-null", e.Error()
+			attempts = append(attempts, attempt)
+			continue
+		}
+		attempt.Stage = "constructor-selected"
+		attempts = append(attempts, attempt)
+		decl := fmt.Sprintf("profile=%s/fullflags=%08x/quality=2/cap512", profile, flags)
+		if ground {
+			decl += fmt.Sprintf("/ground=%v", b.prepared.Scene.GroundProfile)
+		}
+		sourceKey := b.importer.logicalSource("cliff-texture", candidate, candidate, decl)
+		object := cliffObjectIdentity(profile, normalizedResource(candidate), sourceKey, flags)
+		if old, ok := b.textureCache[object]; ok {
+			return old, nil
+		}
+		directoryBytes, e := cliffLevelDirectoryBytes(candidate, raw, ground)
+		if e != nil {
+			return cliffLoadedTexture{}, cliffFailure("texture-level-directory", request, candidate, source, attempts, e)
+		}
+		if e = b.budget.reserve("texture-level-directory", candidate, directoryBytes); e != nil {
+			return cliffLoadedTexture{}, cliffFailure("texture-level-directory", request, candidate, source, attempts, e)
+		}
+		before := b.budget.remaining
+		levels, sources, e := b.importer.cliffTextureLevels(candidate, raw, b.budget, ground)
+		if e != nil {
+			return cliffLoadedTexture{}, cliffFailure("selected-decode", request, candidate, source, attempts, e)
+		}
+		charged := before - b.budget.remaining
+		if ground && len(levels) > 1 {
+			var tail uint64
+			for _, v := range levels[1:] {
+				tail += uint64(len(v.Pixels))
+			}
+			b.budget.refund(tail)
+			charged -= tail
+			levels = levels[:1]
+			sources = sources[:1]
+		}
+		sourceKey = b.importer.cliffTextureSource(sourceKey, sources)
+		loaded, e = b.registerTexture(profile, request, candidate, flags, sourceKey, levels, sources, attempts, charged)
+		if e == nil {
+			if b.textureCache == nil {
+				b.textureCache = map[cliff.TextureObjectKey]cliffLoadedTexture{}
+			}
+			b.textureCache[object] = loaded
+		}
+		return loaded, e
+	}
+	if ground {
+		return cliffLoadedTexture{}, cliffFailure("ground-constructor-null", request, "", ResourceSource{Path: request}, attempts, ErrMissing)
+	}
+	loaded, result = b.stock(2, false)
+	if result != nil {
+		result = cliffFailure("texture-constructor-null", request, "", ResourceSource{Path: request}, attempts, result)
+	}
+	return loaded, result
+}
+
+func (b *cliffBuilder) ground(id [4]byte, dir, file string) (render.GroundTexture, cliff.TextureObjectKey, error) {
+	image, e := b.texture(strings.TrimRight(dir, `\/`)+`\`+file, 0, true)
+	if e != nil {
+		return render.GroundTexture{}, cliff.TextureObjectKey{}, e
+	}
+	level := b.importer.textures[image.texture].Levels[0]
+	columns := level.Width * 4 / level.Height
+	if level.Height%4 != 0 || level.Width*4%level.Height != 0 || (columns != 4 && columns != 8) {
+		cause := fmt.Errorf("地表%s尺寸不符合原4行4/8列", id)
+		for _, o := range b.manifest.Objects {
+			if o.Object == image.object {
+				return render.GroundTexture{}, cliff.TextureObjectKey{}, cliffFailure("ground-atlas", dir+`\`+file, o.Selected, o.Source, o.Attempts, cause)
+			}
+		}
+		return render.GroundTexture{}, cliff.TextureObjectKey{}, cause
+	}
+	return render.GroundTexture{TileID: binary.LittleEndian.Uint32(id[:]), Texture: image.texture, Columns: columns, SourceMip: image.sourceMip}, image.object, nil
+}

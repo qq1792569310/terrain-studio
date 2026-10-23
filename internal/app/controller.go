@@ -38,6 +38,8 @@ type event struct {
 	modelClock     *playbackClock
 	modelRecovery  *render.ModelRecoveryState
 	shadowRecovery *render.FixedShadowState
+	cliffRecovery  *render.CliffRecoveryState
+	surface        *terrainSurface
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -83,6 +85,9 @@ type Controller struct {
 	renderBlocked                    bool
 	recovery                         *render.FixedShadowState
 	modelRecovery                    *render.ModelRecoveryState
+	cliffRecovery                    *render.CliffRecoveryState
+	cliffCatalog                     render.AssetKey
+	surface, surfaceBase             *terrainSurface
 	playback                         *playbackClock
 	ownerNow                         time.Time
 	playbackMemos                    map[string]playbackMemo
@@ -492,7 +497,13 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP})
+	cliffCP, surface, err := prepareColdCliffState(prepared)
+	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, err)
+		return
+	}
+	c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -600,6 +611,10 @@ func (c *Controller) install(e event) (result error) {
 	previous, revision := c.prepared, c.mirrorRevision
 	checkpoint := c.recovery
 	modelCheckpoint, clock := c.modelRecovery, c.playback
+	cliffCheckpoint, surface, cliffCatalog := c.cliffRecovery, c.surface, c.cliffCatalog
+	if surface == nil {
+		surface = c.surfaceBase
+	}
 	tail := append([]renderTailEntry(nil), c.renderTail...)
 	previousCamera := c.camera
 	previousScene := c.scene
@@ -607,7 +622,9 @@ func (c *Controller) install(e event) (result error) {
 	prepared := e.prepared
 	sameDoc := oldDoc != nil && oldDoc == e.doc
 	baseMatchesAuthor := false
-	camera := FitCamera(prepared.Terrain)
+	camera := fitTerrainCamera(prepared, e.surface)
+	var surfacePlan terrainSurfacePlan
+	defer func() { surfacePlan.abort() }()
 	if sameDoc && previousCamera.Revision != 0 {
 		camera = previousCamera
 	}
@@ -638,9 +655,19 @@ func (c *Controller) install(e event) (result error) {
 			if modelValue == nil || modelValue.Info().Revision != value.Revision {
 				return errors.New("模型与影子checkpoint作者基底不同")
 			}
+			if previous.Cliffs != nil {
+				cliffValue, cliffErr := old.ExportCliffRecoveryState()
+				if cliffErr != nil {
+					return fmt.Errorf("导出原崖坡checkpoint：%w", cliffErr)
+				}
+				cliffCheckpoint = cliffValue
+				if cliffValue == nil || cliffValue.Info().Revision != value.Revision || cliffValue.Info().CatalogHash != cliffCatalog {
+					return errors.New("三checkpoint作者基底/目录不同")
+				}
+			}
 			checkpoint, modelCheckpoint = &value, modelValue
 			c.mu.Lock()
-			c.recovery, c.modelRecovery = checkpoint, modelCheckpoint
+			c.recovery, c.modelRecovery, c.cliffRecovery = checkpoint, modelCheckpoint, cliffCheckpoint
 			c.mu.Unlock()
 		}
 		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail); err != nil {
@@ -651,10 +678,23 @@ func (c *Controller) install(e event) (result error) {
 		if err != nil {
 			return err
 		}
+		surfacePlan, err = prepareCliffRecovery(previous, prepared, revision, cliffCheckpoint, surface, cliffCatalog)
+		if err != nil {
+			return err
+		}
 	} else {
 		if e.modelClock == nil || e.modelRecovery == nil || e.shadowRecovery == nil {
 			return errors.New("后台冷模型基线尚未完整准备")
 		}
+		if !coldCliffBaseMatches(e) {
+			return errors.New("后台冷崖坡/地表基线尚未完整准备")
+		}
+		cliffCheckpoint, surface = e.cliffRecovery, e.surface
+		cliffCatalog = render.AssetKey{}
+		if cliffCheckpoint != nil {
+			cliffCatalog = cliffCheckpoint.Info().CatalogHash
+		}
+		surfacePlan = terrainSurfacePlan{surface: surface}
 		clock, modelCheckpoint, checkpoint = e.modelClock, e.modelRecovery, e.shadowRecovery
 		info := modelCheckpoint.Info()
 		if info.DocID != prepared.Scene.DocID || info.Revision != prepared.Scene.Revision || info.SimulationRevision != clock.revision || checkpoint.DocID != info.DocID || checkpoint.Revision != info.Revision {
@@ -690,6 +730,8 @@ func (c *Controller) install(e event) (result error) {
 	prepared.Scene.FixedShadowState = nil
 	prepared.Scene.ModelRecovery = nil
 	prepared.Scene.PendingShadowChanges = nil
+	prepared.Scene.CliffRecovery = nil
+	prepared.Scene.PendingCliffChanges = nil
 	if old != nil && !sameDoc {
 		value, exportErr := old.ExportFixedShadowState()
 		if exportErr != nil {
@@ -705,8 +747,20 @@ func (c *Controller) install(e event) (result error) {
 			r.Close()
 			return errors.New("切图前两类checkpoint不一致")
 		}
+		var cliffValue *render.CliffRecoveryState
+		if previous.Cliffs != nil {
+			cliffValue, exportErr = old.ExportCliffRecoveryState()
+			if exportErr != nil {
+				r.Close()
+				return fmt.Errorf("切图前保留原崖坡状态：%w", exportErr)
+			}
+			if cliffValue == nil || cliffValue.Info().Revision != value.Revision {
+				r.Close()
+				return errors.New("切图前三checkpoint不一致")
+			}
+		}
 		c.mu.Lock()
-		c.recovery, c.modelRecovery = &value, modelValue
+		c.recovery, c.modelRecovery, c.cliffRecovery = &value, modelValue, cliffValue
 		c.mu.Unlock()
 	}
 	c.host.SetSceneFrameSource(nil)
@@ -720,7 +774,10 @@ func (c *Controller) install(e event) (result error) {
 			return fmt.Errorf("关闭旧渲染器失败，作者保留、需要冷恢复：%w", err)
 		}
 	}
+	acceptedTerrain := r.TerrainState()
 	c.mu.Lock()
+	publishTerrainMirror(prepared, surfacePlan, acceptedTerrain)
+	c.surface, c.surfaceBase, c.cliffCatalog = surface, nil, cliffCatalog
 	// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
 	for id, job := range c.jobs {
 		if job.Status == "author_committed" || job.Status == "state_accepted" {
@@ -752,6 +809,9 @@ func (c *Controller) install(e event) (result error) {
 	if prepared.Water != nil {
 		c.stage += "、普通水面"
 	}
+	if prepared.Cliffs != nil {
+		c.stage += "、普通崖坡"
+	}
 	c.lastError = ""
 	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
 	if !sameDoc {
@@ -768,6 +828,7 @@ func (c *Controller) install(e event) (result error) {
 	c.renderBlocked = false
 	c.recovery = nil
 	c.modelRecovery = nil
+	c.cliffRecovery = nil
 	c.wakeRenderLocked()
 	c.opts.GameDir = prepared.GameDir
 	if !sameDoc {
@@ -977,7 +1038,15 @@ func (c *Controller) SetTool(tool string) error {
 		return err
 	}
 	c.mu.Lock()
-	if brushTool(tool) && (c.prepared == nil || c.prepared.Manifest == nil || c.prepared.Manifest.Stats().SupportedCells == 0) {
+	available := true
+	if brushTool(tool) {
+		available = false
+		if c.prepared != nil && c.prepared.Manifest != nil {
+			stats := c.prepared.Manifest.Stats()
+			available = terrainToolAvailable(tool, stats.CliffsPrepared, stats.SupportedCells, stats.HeightSupportedCells)
+		}
+	}
+	if !available {
 		c.mu.Unlock()
 		return errors.New("当前资源没有可安全编辑的普通地块，请查看能力拒绝原因")
 	}

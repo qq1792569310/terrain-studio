@@ -29,7 +29,7 @@ type ResourceSource struct {
 }
 
 func SameResources(a, b *Prepared) bool {
-	if a == nil || b == nil || a.Rules != b.Rules || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+	if a == nil || b == nil || a.Rules != b.Rules || !sameCliffCatalog(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}
 	for n := range a.Sources {

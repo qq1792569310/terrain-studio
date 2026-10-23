@@ -1,0 +1,74 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+// 分类只认完整7B净证；Dirty、工具名和renderer支持均不能授权作者位。
+func terrainChangeKinds(points []editdoc.TerrainPointChange) (render.TerrainChangeMask, error) {
+	var out render.TerrainChangeMask
+	seen := map[[2]int]bool{}
+	for _, p := range points {
+		id := [2]int{p.X, p.Y}
+		if seen[id] {
+			return 0, errors.New("地形净证点重复")
+		}
+		seen[id] = true
+		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xf0 != 0 || (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
+			return 0, errors.New("地形净证改变low14/既有材质以外作者位")
+		}
+		if p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&63 != 0 {
+			out |= render.TerrainChangeHeightLow14
+		}
+		if (p.Before[4]^p.After[4])&15 != 0 || (p.Before[5]^p.After[5])&31 != 0 {
+			out |= render.TerrainChangeGroundMaterial
+		}
+	}
+	return out, nil
+}
+func terrainDirty(mask editdoc.DirtyMask, cliffs bool) (render.DirtyMask, error) {
+	const known = editdoc.DirtyGeometry | editdoc.DirtyGroundMaterial | editdoc.DirtyCliff | editdoc.DirtyWater | editdoc.DirtyShoreline | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyPathing
+	if mask&^known != 0 {
+		return 0, fmt.Errorf("未知作者dirty位%#x", mask&^known)
+	}
+	if !cliffs && mask&editdoc.DirtyCliff != 0 {
+		return 0, errors.New("旧场景没有完整崖坡派生")
+	}
+	var out render.DirtyMask
+	for _, p := range []struct {
+		from editdoc.DirtyMask
+		to   render.DirtyMask
+	}{{editdoc.DirtyGeometry, render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver}, {editdoc.DirtyGroundMaterial, render.DirtyGroundMaterial}, {editdoc.DirtyCliff, render.DirtyCliff}, {editdoc.DirtyWater, render.DirtyWater}, {editdoc.DirtyBounds, render.DirtyBounds}, {editdoc.DirtyGroundedObjects, render.DirtyGroundedObjects}} {
+		if mask&p.from != 0 {
+			out |= p.to
+		}
+	}
+	// Pathing仅CPU；Shoreline是已由不可变作者policy证明为空的潜在查询，不能转位。
+	return out, nil
+}
+func heightPointIDs(points []editdoc.TerrainPointChange, width int) []cliff.PointID {
+	var ids []cliff.PointID
+	for _, p := range points {
+		if p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&63 != 0 {
+			ids = append(ids, cliff.PointID(p.Y*width+p.X))
+		}
+	}
+	return ids
+}
+func terrainToolAvailable(tool string, prepared bool, supported, height int) bool {
+	if tool == "texture" {
+		return supported > 0
+	}
+	if brushTool(tool) {
+		if prepared {
+			return height > 0
+		}
+		return supported > 0
+	}
+	return true
+}

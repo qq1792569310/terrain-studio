@@ -7,6 +7,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -15,6 +16,42 @@ func FitCamera(t editdoc.TerrainSeed) Camera {
 	cx, cy := float64(t.CenterX)+float64(t.Width-1)*64, float64(t.CenterY)+float64(t.Height-1)*64
 	distance := math.Max(512, span*1.05)
 	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, distance * .8}, Target: [3]float64{cx, cy, 0}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: distance*6 + 10000}
+}
+
+// 冷首帧取实际发布地表的包围盒；同Doc恢复继续沿原camera，不重新Fit。
+func fitTerrainCamera(p *sceneimport.Prepared, s *terrainSurface) Camera {
+	if p == nil {
+		return Camera{}
+	}
+	if p.Cliffs == nil || s == nil {
+		return FitCamera(p.Terrain)
+	}
+	var lo, hi [3]float64
+	if s.root >= 0 {
+		b := s.nodes[s.root].bounds
+		lo, hi = surfaceVec64(b.Min), surfaceVec64(b.Max)
+	} else {
+		// 隐藏地面不造floor；仅冷首帧按A实际点域取景，热mousemove不走此全表遍历。
+		count := uint64(p.Terrain.Width) * uint64(p.Terrain.Height)
+		for n := uint64(0); n < count; n++ {
+			v, e := s.state.Point(cliff.PointID(n))
+			if e != nil {
+				continue
+			}
+			point := surfaceVec64(v.Position)
+			if n == 0 {
+				lo, hi = point, point
+			}
+			for axis := 0; axis < 3; axis++ {
+				lo[axis] = math.Min(lo[axis], point[axis])
+				hi[axis] = math.Max(hi[axis], point[axis])
+			}
+		}
+	}
+	cx, cy, cz := (lo[0]+hi[0])/2, (lo[1]+hi[1])/2, (lo[2]+hi[2])/2
+	span := math.Max(hi[0]-lo[0], hi[1]-lo[1])
+	distance := math.Max(512, span*1.05)
+	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, cz + distance*.8}, Target: [3]float64{cx, cy, cz}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: distance*6 + 10000}
 }
 func (c Camera) Validate() error {
 	for _, v := range append(append([]float64{}, c.Eye[:]...), append(c.Target[:], c.FOV, c.Near, c.Far)...) {
@@ -204,7 +241,18 @@ func heightBrushRect(x, y, width, height int) [4]int {
 	return [4]int{x, y, min(x+1, width-1), min(y+1, height-1)}
 }
 
-func groundHeight(p *sceneimport.Prepared, x, y float64) (float64, bool) {
+func groundHeight(p *sceneimport.Prepared, x, y float64, surfaces ...*terrainSurface) (float64, bool) {
+	if p.Cliffs != nil {
+		if len(surfaces) == 0 || surfaces[0] == nil || surfaces[0].root < 0 {
+			return 0, false
+		}
+		s := surfaces[0]
+		b := s.nodes[s.root].bounds
+		z := float64(b.Max[2]) + 1
+		distance := z - float64(b.Min[2]) + 1
+		hit, ok := s.ray([3]float64{x, y, z}, [3]float64{0, 0, -1}, distance)
+		return hit.world[2], ok
+	}
 	t := p.Terrain
 	u, v := (x-float64(t.CenterX))/128, (y-float64(t.CenterY))/128
 	if u < 0 || v < 0 || u > float64(t.Width-1) || v > float64(t.Height-1) {

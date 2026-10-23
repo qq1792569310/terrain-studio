@@ -69,6 +69,7 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	Cliffs       *PreparedCliffs
 	Water        *PreparedWater
 	GameDir      string
 	Scene        render.InitialScene
@@ -173,6 +174,9 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if !sameWaterCatalog(previous, fresh) {
 		return nil, errors.New("同文档恢复普通水定义/槽/来源目录改变")
 	}
+	if !sameCliffCatalog(previous, fresh) {
+		return nil, errors.New("同文档恢复崖坡原目录/格式/逻辑对象/规则改变")
+	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
 	}
@@ -213,6 +217,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		copy(p.Scene.Terrain.Points[n][:], t.Points[n*7:n*7+7])
 	}
 	progress("准备地表贴图")
+	cliffCold, err := newCliffBuilder(i, p, 256<<20)
+	if err != nil {
+		return nil, err
+	}
 	ground, err := i.table(`TerrainArt\Terrain.slk`)
 	if err != nil {
 		return nil, fmt.Errorf("地表定义：%w", err)
@@ -222,19 +230,14 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		if row == nil {
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}
-		path := strings.TrimRight(row["dir"], `\/`) + `\` + row["file"]
-		key, sourceMip, err := i.groundTexture(path, p.Scene.GroundProfile)
+		texture, object, err := cliffCold.ground(id, row["dir"], row["file"])
 		if err != nil {
 			return nil, fmt.Errorf("地表%s：%w", id, err)
 		}
-		image := i.textures[key].Levels[0]
-		columns := image.Width * 4 / image.Height
-		if image.Height%4 != 0 || image.Width*4%image.Height != 0 || (columns != 4 && columns != 8) {
-			return nil, fmt.Errorf("地表%s尺寸不符合4行4/8列", id)
-		}
 		n := binary.LittleEndian.Uint32(id[:])
 		p.Scene.Terrain.GroundTiles = append(p.Scene.Terrain.GroundTiles, n)
-		p.Scene.Ground = append(p.Scene.Ground, render.GroundTexture{TileID: n, Texture: key, Columns: columns, SourceMip: sourceMip})
+		p.Scene.Ground = append(p.Scene.Ground, texture)
+		cliffCold.baseGroundObjects = append(cliffCold.baseGroundObjects, object)
 	}
 	progress("准备原生地表环境与保存阴影")
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
@@ -338,6 +341,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err = i.prepareR2Resources(p, seed, ground, doodads, dmods); err != nil {
 		return nil, err
 	}
+	if err = i.prepareCliffs(p, ground, cliffCold, progress); err != nil {
+		return nil, fmt.Errorf("普通崖坡冷准备：%w", err)
+	}
 	for _, placement := range seed.Placements {
 		profile, _ := p.FindProfile(placement.TypeID, placement.Variation)
 		if placementShadow(placement, profile) != (render.AssetKey{}) && !validShadowPosition(placement.Position) {
@@ -370,7 +376,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
-	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles)
+	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, p.Cliffs)
 	if err != nil {
 		return nil, err
 	}

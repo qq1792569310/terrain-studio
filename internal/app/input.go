@@ -20,7 +20,7 @@ func (c *Controller) SamplePointer(x, y float64) PointerSample {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	s := PointerSample{X: x, Y: y, Revision: c.mirrorRevision, CameraRevision: c.camera.Revision, tool: c.tool}
-	if c.prepared == nil || c.loading || c.lifecycle != HostActive || x < 0 || y < 0 || x >= float64(c.width) || y >= float64(c.height) {
+	if c.prepared == nil || c.loading || c.renderBlocked || c.lifecycle != HostActive || x < 0 || y < 0 || x >= float64(c.width) || y >= float64(c.height) {
 		return s
 	}
 	s.DocID = c.prepared.Scene.DocID
@@ -34,7 +34,18 @@ func (c *Controller) SamplePointer(x, y float64) PointerSample {
 	}
 	nx, ny := 2*x/float64(c.width)-1, 2*y/float64(c.height)-1
 	near, far := swap(unproject(inv, nx, ny, 0)), swap(unproject(inv, nx, ny, 1))
-	s.world, s.hit = pickGround(c.prepared, near, normalize(sub(far, near)), c.camera.Far)
+	direction := normalize(sub(far, near))
+	if c.prepared.Cliffs != nil {
+		if c.surface == nil || c.surface.checkStamp(s.DocID, s.Revision) != nil {
+			return s
+		}
+		if hit, ok := c.surface.ray(near, direction, c.camera.Far); ok {
+			s.world, s.authorWorld, s.hit = hit.world, hit.author, true
+		}
+	} else {
+		s.world, s.hit = pickGround(c.prepared, near, direction, c.camera.Far)
+		s.authorWorld = [2]float64{s.world[0], s.world[1]}
+	}
 	return s
 }
 func (c *Controller) Pointer(s PointerSample) error {
@@ -107,7 +118,11 @@ func (c *Controller) pointer(s PointerSample) error {
 		if gesture.Ending {
 			return nil
 		}
-		stamp := editdoc.BrushStamp{StrokeID: gesture.StrokeID, Sequence: gesture.NextSequence, World: [2]float64{s.world[0], s.world[1]}, Shift: s.Shift}
+		authorWorld := s.authorWorld
+		if p.Cliffs == nil {
+			authorWorld = [2]float64{s.world[0], s.world[1]}
+		}
+		stamp := editdoc.BrushStamp{StrokeID: gesture.StrokeID, Sequence: gesture.NextSequence, World: authorWorld, Shift: s.Shift}
 		if _, err := c.SubmitGUI(Command{ID: NewID(), DocID: s.DocID, Action: "brush.stamp", BrushStamp: &stamp, cameraRevision: camera, pointerInput: s.InputID}); err != nil {
 			gesture.Ending, gesture.Cancelled = true, true
 			return err

@@ -1,8 +1,8 @@
 # V3协议与证据状态
 
-## R6 / 0.7.0正式计划与证据预登记（尚未实施）
+## R6 / 0.7.0源码实施与证据预登记（未验）
 
-[R6普通崖坡计划](R6-CLIFF-RAMP-PLAN.md)绑定A/B最终设计READY、C资源设计与原证；完整公共API、精确白名单和测试列表已统一。当前产品仍0.6.0，0.7.0仅规划；本轮无Go/type/test/build/shader/GPU/GUI/API或目标程序运行，不把静态原叶、设计哈希、fake或名字存在称为对应验证通过。
+[R6普通崖坡计划](R6-CLIFF-RAMP-PLAN.md)绑定A/B最终设计READY、C资源设计与原证；完整公共API、精确白名单和测试列表已统一。正式计划已独立提交bd3f55a并获根整批源码授权，C31路径及22新增主已落并gofmt；仍待A/B完整READY，由根统一启动验证。源码目标0.7.0，已验EXE仍0.6.0；尚无Go/type/test/build/shader/GPU/GUI/API或目标程序新运行，不把静态原叶、源码哈希、fake或名字存在称为对应验证通过。
 
 | 层 | 当前事实/后续计划 |
 | --- | --- |
@@ -12,7 +12,13 @@
 | 实际GPU | 唯一TestR6CliffActualVulkanCompositeAndLifetime待执行；事前固定字节/相机/UV/normal/phase/像素内点及容差，三真实flight/晚段失败/旧包/同Doc保hot，不冒原D3D8 oracle |
 | 真实窗口/保存 | Western普通崖坡/新dry GUI与API low14/新revision帧及PNG、UndoRedo/同Doc热恢复；仅一次本域SaveAs独立W3E/完整selector3 WPM/非写集审计及同EXE新PID，目前均未执行 |
 
+实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
+
+已有Western输入元信息来自封存`tmp/acceptance-0.3.0/gui-r1/save-audit-prepare-r0.json`（SHA256 `9983223d06ec9e908bc1d575c8a3318366ef1f3ad0f980224f620f158b174a69`），绑定原图`62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`：DOO specialBytes=8、specialSHA256=`af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`。根已核该SHA对应八个零字节（version0/count0），这是已存输入身份，非R6新解包或运行结果。实际新Open仍按全原记录计数。
+
 Undo/Redo作者7B/保存写集必须精确；cold seam→hot normal可有历史差异，事前独立参考区分，不能为冷PNG相等重cold seam或事后放宽。sameDoc保已接纳hot PNG，新PID核保存数据对应cold态。PathingTouched仍单调；WPM对冷派生baseline不变不等于原手工WPM byte恒等。暖height记录现有阶段/含轮询截图的外部单调边界与局部Touched/CopiedBytes/创建复用退休，冷Open/恢复另列，不冒纯GPU/鼠标到光子或FPS。
+
+保存期望的独立层次按根实施澄清：先冻结未编辑完整selector3冷基线，A独立dry低14热reference预定零delta；再比较编辑后全grid及SaveAs完整WPM。审计工具独立做WPM头/整格编码/归档保护，不称原生全图冷算法独立重算，也不从编辑后产品值反造expected。
 
 新两个PNG hash仅透传本completed receipt；0-slot已准备State仍有真实派生/空draw hash。根[36项施工前保护](../tmp/r6-20261023/root-coordination/protected-inputs-before-r0.json)SHA256 `132d8a344f148d6b0768bffb4fb27268f564151e55f38c8bec0c2bf26c21bcce`仅为保护基线，非运行验收。局部灯/anchor globals/FPCW现场开关、WESTRING挂载、特殊模型/G3及完整V3仍待后续。旧GUI seek输入未验保留，API不代替。
 
@@ -26,7 +32,7 @@ Undo/Redo作者7B/保存写集必须精确；cold seam→hot normal可有历史�
 
 合法干陆9点＋256raw，作者rev1→2→3→4→5的完整7B及PNG撤销重做精确；仅water bounds4块变化，geometry创建/退休0，不冒水作者或水深色改变。同Doc同PID scene1→2保rev4/history/phase/PNG，外部15.7917秒是冷恢复总观察，非暖编辑。清理Dirty=false/DerivedDirty=false/CanUndo=false/CanRedo=true，PathingTouched=true是单调保存资格；17258对象不变，原图未写且未SaveAs，最终正常exit0/crash0、剩余窗口0。
 
-[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后331项SEALED清单已封存，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6现仅上方正式设计，产品版本仍0.6.0，实施和运行验证待根另授权；R5报告/旧计划与封存原件不改。
+[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后331项SEALED清单已封存，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6当前已获整批源码授权、未验，源码目标0.7.0、已验二进制仍0.6.0；R5报告/旧计划与封存原件不改。
 
 ## R4 / 0.5.0限定模块验收证据（2026-10-23）
 

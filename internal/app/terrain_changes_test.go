@@ -1,0 +1,69 @@
+package app
+
+import (
+	"testing"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+)
+
+func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
+	base := [7]byte{1, 0xa0, 4, 5, 0x03, 0x64, 2}
+	for _, tc := range []struct {
+		name   string
+		change func(*[7]byte)
+		kind   render.TerrainChangeMask
+	}{{"height", func(p *[7]byte) { p[0]++ }, render.TerrainChangeHeightLow14}, {"texture", func(p *[7]byte) { p[4] ^= 1 }, render.TerrainChangeGroundMaterial}, {"variation", func(p *[7]byte) { p[5] ^= 1 }, render.TerrainChangeGroundMaterial}, {"mixed", func(p *[7]byte) { p[0]++; p[5] ^= 1 }, render.TerrainChangeHeightLow14 | render.TerrainChangeGroundMaterial}} {
+		t.Run(tc.name, func(t *testing.T) {
+			after := base
+			tc.change(&after)
+			point := editdoc.TerrainPointChange{Before: base, After: after}
+			kind, e := terrainChangeKinds([]editdoc.TerrainPointChange{point})
+			if e != nil || kind != tc.kind {
+				t.Fatal(kind, e)
+			}
+			p := &sceneimport.Prepared{Scene: render.InitialScene{DocID: "doc"}, Terrain: editdoc.TerrainSeed{Width: 2, Height: 2, GroundIDs: make([][4]byte, 16)}, GroundBytes: make([]byte, 28)}
+			copy(p.GroundBytes, base[:])
+			out, e := bridgeDelta(editdoc.ChangeSet{DocID: "doc", BaseRevision: 1, Revision: 2, Points: []editdoc.TerrainPointChange{point}}, p, 1)
+			if e != nil || out.TerrainChanges != tc.kind {
+				t.Fatal("桥没有按实际净证发类型", out, e)
+			}
+		})
+	}
+	for n := 0; n < 7; n++ {
+		after := base
+		bit := byte(0x80)
+		if n == 2 || n == 3 || n == 6 {
+			bit = 1
+		}
+		after[n] ^= bit
+		if n == 0 {
+			continue
+		}
+		if _, e := terrainChangeKinds([]editdoc.TerrainPointChange{{Before: base, After: after}}); e == nil {
+			t.Fatal("不支持作者位未拒", n)
+		}
+	}
+	mask, e := terrainDirty(editdoc.DirtyGeometry|editdoc.DirtyCliff|editdoc.DirtyWater|editdoc.DirtyPathing|editdoc.DirtyShoreline, true)
+	want := render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver | render.DirtyCliff | render.DirtyWater
+	if e != nil || mask != want {
+		t.Fatal("A/B整数位被强转", mask, e)
+	}
+	if _, e = terrainDirty(editdoc.DirtyMask(1<<31), true); e == nil {
+		t.Fatal("未知dirty未拒")
+	}
+	if _, e = terrainDirty(editdoc.DirtyCliff, false); e == nil {
+		t.Fatal("旧场景接纳未准备cliff域")
+	}
+}
+func TestR6ControllerToolEligibilitySeparatesHeightAndMaterial(t *testing.T) {
+	for _, tool := range []string{"raise", "lower", "plateau", "smooth"} {
+		if !terrainToolAvailable(tool, true, 0, 2) || terrainToolAvailable(tool, true, 2, 0) {
+			t.Fatal("高度工具仍绑定旧material表", tool)
+		}
+	}
+	if terrainToolAvailable("texture", true, 0, 100) || !terrainToolAvailable("texture", true, 2, 0) || terrainToolAvailable("raise", false, 0, 100) {
+		t.Fatal("material/legacy资格错误复用height统计")
+	}
+}

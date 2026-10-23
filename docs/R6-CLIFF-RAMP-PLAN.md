@@ -1209,3 +1209,18 @@ Undo/Redo的作者7B、原保留字段与保存写集必须精确；像素则按
 沿根选定Western真实地图及同SHA EXE：完整cold显示普通cliff/ramp、原水动画/暂停/隐藏恢复直接对照；根已采纳的新heightAllowed挑一处无shore/blight/special/unknown consumer的dry普通崖/坡邻域，经GUI与现有API只改raw low14并等新receipt/图，Undo/Redo保phase与hot normal。API成功/Ready/源码断言不能代替真实画面。
 
 新准入域只做一次SaveAs→独立W3E/selector3 WPM/非写集审计→同EXE新PID reopen。核原CliffIDs/GroundIDs、非low14字段、资源正文/未写地图成员不变；dry固定拓扑low14的selector3沿A独立参考保持与冷派生baseline一致，R2生产不改。暖height记录现有分阶段回执、外部单调观察耗时、局部Touched与geometry新建/复用/退休，cold/recover单列；不新端点、FPS或ABBA。无新layer/ramp/texture工具、无旧对象全矩阵或无关FPS。若无可达合法点/对象消费者仍未知，必须记录具体阻断与真实范围，不能拿人工调用renderer代替作者入口验收。
+
+
+## 实施澄清（2026-10-23，根逐项批准的追加记录）
+
+本节仅登记 `bd3f55af77ca1711700402ed5a29e8e9955fa002` 保存原审定计划后，开发中发现并获根明确批准的最小补全；不覆盖原设计/tmp冻结来源，不把追加字段冒成初始已具备。原计划SHA256为 `4199992176b6534a88e91d77510db4230a4c497252b3d6cbd7ba8bf89a0a8bf4`。113产品路径/158主CPU与唯一GPU范围不增加；源码目标0.7.0，完整实现后仍由根集中验证，本节不是通过回执。
+
+1. `render.CliffSource.Ground *water.GroundDefinition`：C传与冷State同次实际Rules.MaxHeight编译的不可变规则，解决dry无水ramp热H7不能从WaterSource取得规则的问题。不能nil后默认MaxHeight，不加作者字段；目录/恢复以bound及InitialMinLayer等真实语义核身份，不用地址。
+2. `(*cliff.State).Cost() cliff.Cost`：A提供O(1)只读缓存getter；B在任何Export/纹理GPU分配前核Owned+Export+108×(LayerVertexCount+ReceiverVertexCount+NormalLineVertexCount)+4×(IndexCount+ReceiverIndexCount+NormalLineIndexCount)≤512MiB，避免先Export后拒。
+3. `render.CliffSource.ColdCatalogBytes uint64`：C提供实际目录/唯一源/需解码RGBA/mip/冷BVH声明账本，B在Export/GPU前拒0或>256MiB，并纳完整catalog、恢复身份及状态统计。C不把声明账本称heap/GPU/瞬时峰值；B不倒猜私有资源或用0占位。C源catalog与B对全部handoff的canonical catalog各保独立身份。
+4. 保存独立期望：原save-audit-r2独立的是WPM头、整格编码与归档比较，cells来自公开selector3，不能称原生全图冷算法独立重算。本批在真实图任何临时修改前冻结完整selector3冷基线，A独立dry低14热reference预定零派生delta，再比较编辑后全grid与SaveAs完整WPM/非写集；不从编辑后产品值反造expected，不扩旧R2冷矩阵。PathingTouched照旧单调，冷派生不变不等原手工WPM字节相同。
+5. special高度准入的分层：5F3050通过5F29B0取得footprint矩形后改源base XY，再57EAD0→57F0C0逐真实模型vertex最终XY取5725A0/alias四角；完整体未把height读取裁剪到pathing footprint。已知footprint/KnownNone都不证明5F2FD0模型height消费者闭合。本批未加载这些special源，任意实际special记录时不增加新的dry普通cliff/ramp low14许可；同时根明确不以新资料追溯收紧R5原合法干陆height，回用旧表/原halo/dirty资格，material旧门不变。未知/坏footprint仍按已有R2冷错误处理，不降None。无special记录时才按完整prepared及NativeVisit∪ValueReverse资格开放本批新域。同一现有新资格主合同覆盖两分支，不增工具/矩阵。
+
+special直接冻结原叶：`tmp/r6-candidate/new-a-native-closure-r0/pass-r7/005f2fd0.asm:26–42`；`pass-r8/005f3050.asm:62,83–117`；`tmp/r2-20261023/a-edit/leaf-5f29b0-r0.txt:5–8`；同A包`pass-r0/0057ead0.asm:99`、`pass-r1/0057f0c0.asm:30–33,61–91`。这些是已存同SHA离线原叶，未新增目标执行或研究。
+
+根复用的实际Western旧输入证据：封存`tmp/acceptance-0.3.0/gui-r1/save-audit-prepare-r0.json`，SHA256 `9983223d06ec9e908bc1d575c8a3318366ef1f3ad0f980224f620f158b174a69`，原图SHA `62aa60a66f802d79567d9600913f75ee75a12af90f7e728340c426515404bfee`；DOO specialBytes=8，specialSHA256=`af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`。根只读核该SHA对应八个零字节，即version0/count0；不作为R6新Open/GUI通过，实际新打开仍核完整原记录。
