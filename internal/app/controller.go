@@ -27,12 +27,17 @@ type work struct {
 	ctx        context.Context
 }
 type event struct {
-	job        string
-	generation uint64
-	doc        *editdoc.Document
-	prepared   *sceneimport.Prepared
-	delta      *editdoc.ChangeSet
-	err        error
+	job            string
+	generation     uint64
+	doc            *editdoc.Document
+	prepared       *sceneimport.Prepared
+	delta          *editdoc.ChangeSet
+	err            error
+	playback       *work
+	reply          chan error
+	modelClock     *playbackClock
+	modelRecovery  *render.ModelRecoveryState
+	shadowRecovery *render.FixedShadowState
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -77,6 +82,10 @@ type Controller struct {
 	renderWake                       chan struct{}
 	renderBlocked                    bool
 	recovery                         *render.FixedShadowState
+	modelRecovery                    *render.ModelRecoveryState
+	playback                         *playbackClock
+	playbackMemos                    map[string]playbackMemo
+	playbackMemoOrder                []string
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -115,7 +124,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -126,6 +135,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
 	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
+	if err := clonePlaybackCommand(&cmd); err != nil {
+		return Job{}, err
+	}
 	if err := cloneBrushCommand(&cmd); err != nil {
 		return Job{}, err
 	}
@@ -142,7 +154,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	}
 	for len(c.jobOrder) >= 128 {
 		old := c.jobOrder[0]
-		if c.jobs[old].Status == "queued" || c.jobs[old].Status == "running" || c.jobs[old].Status == "author_committed" {
+		if c.jobs[old].Status == "queued" || c.jobs[old].Status == "running" || c.jobs[old].Status == "author_committed" || c.jobs[old].Status == "state_accepted" {
 			return Job{}, errors.New("作业保留窗口仍有未完成请求")
 		}
 		delete(c.jobs, old)
@@ -200,12 +212,12 @@ func (c *Controller) fail(id string, err error) {
 		j.Status, j.Error = "failed", err.Error()
 		c.jobs[id] = j
 		threshold := c.lastSuccess
-		if !j.AuthorCommittedUTC.IsZero() {
+		if !j.AuthorCommittedUTC.IsZero() || !j.StateAcceptedUTC.IsZero() {
 			threshold = c.lastPresentedSuccess
 		}
 		if j.generation == c.generation && j.order >= c.errorOrder && j.order >= threshold {
 			c.lastError, c.errorJob, c.errorOrder = err.Error(), id, j.order
-			c.errorNeedsPresentation = !j.AuthorCommittedUTC.IsZero()
+			c.errorNeedsPresentation = !j.AuthorCommittedUTC.IsZero() || !j.StateAcceptedUTC.IsZero()
 		}
 	}
 	c.mu.Unlock()
@@ -243,6 +255,10 @@ func (c *Controller) worker() {
 			c.mu.RUnlock()
 			if doc == nil {
 				c.rejectWork(item, errors.New("尚未打开地图"))
+				continue
+			}
+			if item.command.Action == "playback" {
+				c.queuePlayback(item)
 				continue
 			}
 			state := doc.State()
@@ -463,7 +479,19 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared})
+	// 完整冷CPU基线仍在后台准备；owner只接纳已冻结值，不在窗口线程复制所有定义。
+	c.mu.Lock()
+	if c.generation == item.generation {
+		c.stage = "准备模型时钟与恢复基线"
+	}
+	c.mu.Unlock()
+	clock, modelCP, shadowCP, err := prepareColdModelState(prepared)
+	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, err)
+		return
+	}
+	c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -505,6 +533,9 @@ func (c *Controller) Tick() error {
 	if c.host == nil {
 		return errors.New("宿主尚未接入")
 	}
+	if err := c.advanceModels(time.Now()); err != nil {
+		return err
+	}
 	for n := 0; n < 64; n++ {
 		select {
 		case value := <-c.events:
@@ -519,6 +550,17 @@ func (c *Controller) Tick() error {
 			if !eventStillCurrent(value, current, docID) {
 				c.closeCandidate(value.doc)
 				c.updateJob(value.job, func(j *Job) { j.Status = "failed"; j.Error = "打开结果已过期" })
+				if value.reply != nil {
+					value.reply <- errors.New("播放目标已过期")
+				}
+				continue
+			}
+			if value.playback != nil {
+				err := c.acceptPlayback(value)
+				if err != nil {
+					c.fail(value.job, err)
+				}
+				value.reply <- err
 				continue
 			}
 			if value.doc != nil {
@@ -540,7 +582,10 @@ func (c *Controller) Tick() error {
 			n = 64
 		}
 	}
-	return c.tickViewAndJobs()
+	if err := c.tickViewAndJobs(); err != nil {
+		return err
+	}
+	return c.prepareModelFrame()
 }
 
 func (c *Controller) install(e event) (result error) {
@@ -549,12 +594,14 @@ func (c *Controller) install(e event) (result error) {
 	width, height, lifecycle := c.width, c.height, c.lifecycle
 	previous, revision := c.prepared, c.mirrorRevision
 	checkpoint := c.recovery
+	modelCheckpoint, clock := c.modelRecovery, c.playback
 	tail := append([]renderTailEntry(nil), c.renderTail...)
 	previousCamera := c.camera
 	previousScene := c.scene
 	c.mu.RUnlock()
 	prepared := e.prepared
 	sameDoc := oldDoc != nil && oldDoc == e.doc
+	baseMatchesAuthor := false
 	camera := FitCamera(prepared.Terrain)
 	if sameDoc && previousCamera.Revision != 0 {
 		camera = previousCamera
@@ -567,7 +614,7 @@ func (c *Controller) install(e event) (result error) {
 			c.blockRender()
 			return
 		}
-		if oldDoc == nil && c.preserveInitialRenderBase(e, checkpoint, camera) {
+		if oldDoc == nil && baseMatchesAuthor && c.preserveInitialRenderBase(e, checkpoint, camera) {
 			return
 		}
 		c.closeCandidate(e.doc)
@@ -579,24 +626,41 @@ func (c *Controller) install(e event) (result error) {
 			if err != nil {
 				return fmt.Errorf("导出原暖影子checkpoint：%w", err)
 			}
-			checkpoint = &value
+			modelValue, modelErr := old.ExportModelState()
+			if modelErr != nil {
+				return fmt.Errorf("导出原模型checkpoint：%w", modelErr)
+			}
+			if modelValue == nil || modelValue.Info().Revision != value.Revision {
+				return errors.New("模型与影子checkpoint作者基底不同")
+			}
+			checkpoint, modelCheckpoint = &value, modelValue
 			c.mu.Lock()
-			c.recovery = checkpoint
+			c.recovery, c.modelRecovery = checkpoint, modelCheckpoint
 			c.mu.Unlock()
 		}
 		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail); err != nil {
 			return err
 		}
-	} else {
-		value, err := render.NewFixedShadowState(prepared.Scene)
+		var err error
+		clock, err = prepareModelRecovery(clock, modelCheckpoint, prepared, revision)
 		if err != nil {
-			return fmt.Errorf("准备真实冷影子基线：%w", err)
+			return err
 		}
-		checkpoint = &value
+	} else {
+		if e.modelClock == nil || e.modelRecovery == nil || e.shadowRecovery == nil {
+			return errors.New("后台冷模型基线尚未完整准备")
+		}
+		clock, modelCheckpoint, checkpoint = e.modelClock, e.modelRecovery, e.shadowRecovery
+		info := modelCheckpoint.Info()
+		if info.DocID != prepared.Scene.DocID || info.Revision != prepared.Scene.Revision || info.SimulationRevision != clock.revision || checkpoint.DocID != info.DocID || checkpoint.Revision != info.Revision {
+			return errors.New("后台冷基线与候选文档不一致")
+		}
+
 	}
 	if state := e.doc.State(); state.DocID != prepared.Scene.DocID || state.Revision != prepared.Scene.Revision {
 		return errors.New("登记前作者身份改变，恢复尾部未发布")
 	}
+	baseMatchesAuthor = true
 	// 候选GPU资源完整登记前，原renderer/作者/checkpoint/tail都保持可重试。
 	if previousScene == ^uint64(0) {
 		return errors.New("渲染会话版本已用尽")
@@ -619,6 +683,7 @@ func (c *Controller) install(e event) (result error) {
 	}
 	// B对checkpoint/tail只读借用；Open成功后不让Prepared长期保留恢复的大正文。
 	prepared.Scene.FixedShadowState = nil
+	prepared.Scene.ModelRecovery = nil
 	prepared.Scene.PendingShadowChanges = nil
 	if old != nil && !sameDoc {
 		value, exportErr := old.ExportFixedShadowState()
@@ -626,8 +691,17 @@ func (c *Controller) install(e event) (result error) {
 			r.Close()
 			return fmt.Errorf("切图前保留原暖影子状态：%w", exportErr)
 		}
+		modelValue, modelErr := old.ExportModelState()
+		if modelErr != nil {
+			r.Close()
+			return fmt.Errorf("切图前保留原模型状态：%w", modelErr)
+		}
+		if modelValue == nil || modelValue.Info().Revision != value.Revision {
+			r.Close()
+			return errors.New("切图前两类checkpoint不一致")
+		}
 		c.mu.Lock()
-		c.recovery = &value
+		c.recovery, c.modelRecovery = &value, modelValue
 		c.mu.Unlock()
 	}
 	c.host.SetSceneFrameSource(nil)
@@ -644,7 +718,7 @@ func (c *Controller) install(e event) (result error) {
 	c.mu.Lock()
 	// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
 	for id, job := range c.jobs {
-		if job.Status == "author_committed" {
+		if job.Status == "author_committed" || job.Status == "state_accepted" {
 			job.Status = "superseded"
 			job.Error = "渲染会话已换代，本状态未独立观察"
 			c.jobs[id] = job
@@ -654,6 +728,14 @@ func (c *Controller) install(e event) (result error) {
 	c.doc = e.doc
 	c.prepared = prepared
 	c.renderer = r
+	// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
+	clock.lastNow = time.Now()
+	clock.suspended = lifecycle != HostActive
+	c.playback = clock
+	if !sameDoc {
+		c.playbackMemos = nil
+		c.playbackMemoOrder = nil
+	}
 	c.scene = nextScene
 	if sameDoc {
 		c.cameraPending = c.camera != camera || c.width != width || c.height != height
@@ -678,6 +760,7 @@ func (c *Controller) install(e event) (result error) {
 	c.renderTail = nil
 	c.renderBlocked = false
 	c.recovery = nil
+	c.modelRecovery = nil
 	c.wakeRenderLocked()
 	c.opts.GameDir = prepared.GameDir
 	if !sameDoc {
@@ -731,7 +814,7 @@ func (c *Controller) State() Snapshot {
 	c.mu.RLock()
 	d, r, p := c.doc, c.renderer, c.prepared
 	blocked := c.renderBlocked
-	s := Snapshot{Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
+	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
 	if c.selectedObject != nil {
 		v := *c.selectedObject
 		s.SelectedObject = &v
@@ -777,6 +860,10 @@ func (c *Controller) Job(id string) (Job, bool) {
 		s := *j.Save
 		s.WrittenMembers = append([]string(nil), s.WrittenMembers...)
 		j.Save = &s
+	}
+	if j.Playback != nil {
+		v := *j.Playback
+		j.Playback = &v
 	}
 	if j.Receipt != nil {
 		v := *j.Receipt
@@ -825,13 +912,18 @@ func (c *Controller) SetCamera(camera Camera) error {
 }
 func (c *Controller) RequestCapture(req render.CaptureRequest) error {
 	c.mu.RLock()
-	r := c.renderer
-	c.mu.RUnlock()
-	if r == nil {
+	defer c.mu.RUnlock()
+	r, clock := c.renderer, c.playback
+	if r == nil || clock == nil {
 		return errors.New("渲染器尚未就绪")
 	}
+	if req.DocID != clock.docID || req.Revision != c.mirrorRevision || req.CameraRevision != c.camera.Revision || req.SimulationRevision != clock.revision || c.prepared == nil || req.EnvironmentRevision != c.prepared.Scene.Environment.Revision {
+		return fmt.Errorf("%w：截图目标不是当前作者/相机/环境/模型控制状态", render.ErrConflict)
+	}
+	// RequestCapture仅预订CPU冻结样本，不做GPU调用；短读锁防desired状态在此处被换代。
 	return r.RequestCapture(req)
 }
+
 func (c *Controller) CaptureResult(id string) (render.CaptureResult, bool) {
 	c.mu.RLock()
 	r := c.renderer

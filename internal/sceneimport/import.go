@@ -25,6 +25,9 @@ type Profile struct {
 	Variation                 int32
 	Name, Kind, Path          string
 	Asset                     render.AssetKey
+	ModelSourceKey            render.LogicalSourceKey
+	DefinitionRGB             [3]byte
+	ColorSource               string
 	DefinitionScale           float32
 	Flags, Life               byte
 	Ready                     bool
@@ -77,7 +80,8 @@ type importer struct {
 		Read(string) ([]byte, error)
 	}
 	textures      map[render.AssetKey]render.TextureAsset
-	models        map[render.AssetKey]render.ModelAsset
+	models        map[modelIdentity]render.ModelAsset
+	modelOrder    []modelIdentity
 	modelCache    map[string]render.ModelAsset
 	textureCache  map[string]render.AssetKey
 	sources       map[string]ResourceSource
@@ -146,7 +150,14 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if previous == nil {
 		return nil, errors.New("没有可恢复的资源清单")
 	}
-	return prepare(ctx, doc, previous.GameDir, nil, previous.Profiles)
+	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles)
+	if err != nil {
+		return nil, err
+	}
+	if err = retainModelSourceOrder(previous, fresh); err != nil {
+		return nil, err
+	}
+	return fresh, nil
 }
 func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile) (*Prepared, error) {
 	if progress == nil {
@@ -162,7 +173,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[render.AssetKey]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GroundBytes: append([]byte(nil), seed.Terrain.Points...), GamePaths: game.Paths()}
 	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
 	for _, v := range seed.Placements {
@@ -246,10 +257,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 					profile.Error = loadErr.Error()
 				} else {
 					profile.Asset = model.Key
+					profile.ModelSourceKey = model.SourceKey
 					profile.Ready = true
 					profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
 					qualifyProfile(&profile)
-					i.models[model.Key] = model
+					i.registerModel(model)
 				}
 			}
 			idx = len(p.Profiles)
@@ -260,7 +272,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		if !profile.Ready || placement.Life == 0 {
 			reason := profile.Error
 			if placement.Life == 0 {
-				reason = "首期固定Stand不显示死亡姿态"
+				reason = "本批不模拟死亡对象状态机，保留原作者死亡记录"
 			}
 			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(placement.TypeID[:]), Variation: placement.Variation, Count: 1, Reason: reason})
 			continue
@@ -269,7 +281,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		shadowReason := ""
 		switch {
 		case !profile.ShadowKnown:
-			shadowReason = "投影定义未知，保留固定主网格；相关编辑未开放"
+			shadowReason = "投影定义未知，保留已支持主网格；相关编辑未开放"
 		}
 		if shadowReason != "" {
 			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(profile.TypeID[:]), Variation: profile.Variation, Count: 1, Reason: shadowReason, MainMeshDisplayed: true})
@@ -290,10 +302,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 				profile.Error = loadErr.Error()
 			} else {
 				profile.Asset = model.Key
+				profile.ModelSourceKey = model.SourceKey
 				profile.Ready = true
 				profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
 				qualifyProfile(&profile)
-				i.models[model.Key] = model
+				i.registerModel(model)
 			}
 		}
 		profiles[key] = len(p.Profiles)
@@ -312,14 +325,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Scene.Objects = append(p.Scene.Objects, object)
 		}
 	}
-	// 排序只稳定资产登记和GUI目录，不改变作者摆放顺序或身份。
-	for _, v := range i.models {
-		p.Scene.Models = append(p.Scene.Models, v)
+	// 逻辑模型目录保DOO首次遇见序；只有GPU内容纹理目录按Key排序。
+	for _, identity := range i.modelOrder {
+		p.Scene.Models = append(p.Scene.Models, i.models[identity])
 	}
 	for _, v := range i.textures {
 		p.Scene.Textures = append(p.Scene.Textures, v)
 	}
-	sort.Slice(p.Scene.Models, func(a, b int) bool { return string(p.Scene.Models[a].Key[:]) < string(p.Scene.Models[b].Key[:]) })
 	sort.Slice(p.Scene.Textures, func(a, b int) bool { return string(p.Scene.Textures[a].Key[:]) < string(p.Scene.Textures[b].Key[:]) })
 	sort.Slice(p.Profiles, func(a, b int) bool {
 		aa, bb := p.Profiles[a], p.Profiles[b]
@@ -476,6 +488,11 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 			}
 		}
 	}
+	var colorErr error
+	p.DefinitionRGB, p.ColorSource, colorErr = definitionColor(row, mods, id, p.Kind, variation)
+	if colorErr != nil {
+		p.Error = colorErr.Error()
+	}
 	// 活/死寻路都属于派生闭包；先应用各自覆盖，再判断none，不让空覆盖留下旧贡献。
 	if p.Kind == "destructible" && !nonePath(deathPath) {
 		p.Pathing += "|" + deathPath
@@ -519,7 +536,7 @@ func finite(f float32) bool { return !math.IsNaN(float64(f)) && !math.IsInf(floa
 func ObjectFor(p editdoc.Placement, profile Profile) render.Object {
 	s, c := float32(math.Sin(float64(p.RuntimeAngle))), float32(math.Cos(float64(p.RuntimeAngle)))
 	sx, sy, sz := p.Scale[0]*profile.DefinitionScale, p.Scale[1]*profile.DefinitionScale, p.Scale[2]*profile.DefinitionScale
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ShadowMask: placementShadow(p, profile), World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}, Tint: [4]float32{1, 1, 1, 1}}
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
 }
 
 func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {
@@ -539,7 +556,7 @@ func sceneObjectFor(p editdoc.Placement, profile Profile) (render.Object, bool) 
 		return render.Object{}, false
 	}
 	// 只投影固定bitmap时不消费模型的零scale/材质等无关失败。
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, ShadowOnly: true, ShadowMask: shadow, World: [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p.Position[0], p.Position[2], p.Position[1], 1}, Tint: [4]float32{1, 1, 1, 1}}, true
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, ShadowOnly: true, ShadowMask: shadow, World: [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p.Position[0], p.Position[2], p.Position[1], 1}}, true
 }
 
 func (p *Prepared) FindProfile(id [4]byte, variation int32) (Profile, bool) {

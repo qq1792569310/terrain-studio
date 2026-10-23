@@ -1,0 +1,312 @@
+package sceneimport
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"kaijuengine.com/rendering"
+	"math"
+	"reflect"
+	"strings"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/obj"
+	"testing"
+)
+
+// 冷导入夹具直接写原chunk：初帧隐藏，未来动作/纹理仍必须完整准备。
+func r3SourceModel() []byte {
+	u32 := func(v uint32) []byte { var b [4]byte; binary.LittleEndian.PutUint32(b[:], v); return b[:] }
+	floats := func(vs ...float32) []byte {
+		b := []byte{}
+		for _, v := range vs {
+			b = append(b, u32(math.Float32bits(v))...)
+		}
+		return b
+	}
+	section := func(tag string, count uint32, body []byte) []byte {
+		return append(append([]byte(tag), u32(count)...), body...)
+	}
+	chunk := func(tag string, body []byte) []byte { return section(tag, uint32(len(body)), body) }
+	seq := make([]byte, 264)
+	copy(seq, "Stand")
+	copy(seq[132:], "Death")
+	for off, v := range map[int]uint32{80: 0, 84: 100, 92: 1, 212: 200, 216: 300, 224: 1} {
+		binary.LittleEndian.PutUint32(seq[off:], v)
+	}
+	tex := make([]byte, 268*3)
+	for n, name := range []string{"a.blp", "b.blp", "c.blp"} {
+		copy(tex[n*268+4:], name)
+	}
+	track := section("KMTF", 3, append(append(append(append(u32(0), u32(math.MaxUint32)...), u32(0)...), u32(0)...), append(append(append(u32(100), u32(1)...), u32(200)...), u32(2)...)...))
+	layer := []byte{}
+	for _, v := range []uint32{uint32(28 + len(track)), 0, 0, 0, math.MaxUint32, 0, 0} {
+		layer = append(layer, u32(v)...)
+	}
+	layer = append(layer, track...)
+	mat := append(make([]byte, 12), section("LAYS", 1, layer)...)
+	binary.LittleEndian.PutUint32(mat, uint32(len(mat)))
+	g := make([]byte, 4)
+	for _, part := range []struct {
+		tag  string
+		n    uint32
+		body []byte
+	}{{"VRTX", 3, floats(0, 0, 0, 1, 0, 0, 0, 1, 0)}, {"NRMS", 3, floats(0, 0, 1, 0, 0, 1, 0, 0, 1)}, {"PTYP", 1, u32(4)}, {"PCNT", 1, u32(3)}, {"PVTX", 3, []byte{0, 0, 1, 0, 2, 0}}, {"GNDX", 3, []byte{0, 0, 0}}, {"MTGC", 1, u32(1)}, {"MATS", 1, u32(0)}} {
+		g = append(g, section(part.tag, part.n, part.body)...)
+	}
+	g = append(g, make([]byte, 44)...)
+	g = append(g, section("UVAS", 1, section("UVBS", 3, floats(0, 0, 1, 0, 0, 1)))...)
+	binary.LittleEndian.PutUint32(g, uint32(len(g)))
+	bone := make([]byte, 104)
+	binary.LittleEndian.PutUint32(bone, 96)
+	copy(bone[4:], "root")
+	binary.LittleEndian.PutUint32(bone[88:], math.MaxUint32)
+	binary.LittleEndian.PutUint32(bone[92:], 0x100)
+	binary.LittleEndian.PutUint32(bone[96:], math.MaxUint32)
+	binary.LittleEndian.PutUint32(bone[100:], math.MaxUint32)
+	data := append([]byte("MDLX"), chunk("VERS", u32(800))...)
+	for _, c := range []struct {
+		tag  string
+		body []byte
+	}{{"SEQS", seq}, {"TEXS", tex}, {"MTLS", mat}, {"GEOS", g}, {"BONE", bone}, {"PIVT", make([]byte, 12)}} {
+		data = append(data, chunk(c.tag, c.body)...)
+	}
+	return data
+}
+func r3Importer(files resourceMap) (*importer, *resourceGame) {
+	game := &resourceGame{files: resourceMap{}}
+	return &importer{ctx: context.Background(), doc: files, game: game, textures: map[render.AssetKey]render.TextureAsset{}}, game
+}
+func r3ModelFiles() resourceMap {
+	return resourceMap{`models\tree.mdx`: r3SourceModel(), `a.blp`: fixtureMips(), `b.blp`: fixtureMips(), `c.blp`: fixtureMips()}
+}
+func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *testing.T) {
+	i, g := r3Importer(r3ModelFiles())
+	p := Profile{Path: `Models\Tree.MDX`, Variation: 0}
+	model, err := i.model(&p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := model.Definition.Info()
+	if info.GeosetCount != 1 || info.LayerCount != 1 || len(model.Textures) != 3 || info.DefaultSequence != 0 || len(model.Definition.ExportGeometry().Materials[0].Layers) != 1 {
+		t.Fatal(info, model.Textures)
+	}
+	geometry := model.Definition.ExportGeometry()
+	if geometry.Materials[0].Layers[0].StaticAlpha != 0 {
+		t.Fatal("隐藏源层被烘成初帧可见")
+	}
+	if len(i.textures) != 1 {
+		t.Fatal("相同像素未独立按GPU内容去重", len(i.textures))
+	}
+	for _, b := range model.Textures {
+		tex := i.textures[b.Texture]
+		if len(tex.Levels) != 3 || !tex.ModelSampler || tex.NativeSamplerFlags != 2 || b.SourceKey == (render.LogicalSourceKey{}) {
+			t.Fatal("原mip/真实采样或逻辑身份丢失", b, tex)
+		}
+	}
+	if model.Textures[0].SourceKey == model.Textures[1].SourceKey {
+		t.Fatal("相同像素合并了不同逻辑贴图源")
+	}
+	if g.reads != 0 {
+		t.Fatal("地图已有资源错误回退客户端")
+	}
+	reads := g.reads
+	for n := 0; n < 16; n++ {
+		ObjectFor(editdoc.Placement{Life: 255, Scale: [3]float32{1, 1, 1}}, Profile{Asset: model.Key, ModelSourceKey: model.SourceKey, DefinitionRGB: [3]byte{5, 6, 7}, DefinitionScale: 1})
+	}
+	if g.reads != reads {
+		t.Fatal("热对象转换读取资源")
+	}
+}
+func TestR3SceneImportLogicalSourcesKeepEncounterOrderAndRecoverCatalog(t *testing.T) {
+	files := r3ModelFiles()
+	files[`models\alias.mdx`] = append([]byte(nil), files[`models\tree.mdx`]...)
+	i, _ := r3Importer(files)
+	a := Profile{Path: `models\tree.mdx`}
+	b := Profile{Path: `models\alias.mdx`}
+	first, err := i.model(&a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := i.model(&b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Key != second.Key || first.SourceKey == second.SourceKey {
+		t.Fatal("源身份与GPU内容未分离")
+	}
+	i.registerModel(second)
+	i.registerModel(first)
+	i.registerModel(second)
+	if !reflect.DeepEqual(i.modelOrder, []modelIdentity{{second.Key, second.SourceKey}, {first.Key, first.SourceKey}}) {
+		t.Fatal("按哈希/重复登记改变源序")
+	}
+	previous := &Prepared{Scene: render.InitialScene{Models: []render.ModelAsset{second, first}}}
+	fresh := &Prepared{Scene: render.InitialScene{Models: []render.ModelAsset{first, second}}}
+	if err = retainModelSourceOrder(previous, fresh); err != nil || fresh.Scene.Models[0].SourceKey != second.SourceKey {
+		t.Fatal("恢复没保原源序", err)
+	}
+	fresh.Scene.Models[0].SourceKey = render.LogicalSourceKey{9}
+	if retainModelSourceOrder(previous, fresh) == nil {
+		t.Fatal("恢复静默接受catalog变化")
+	}
+}
+func TestR3SceneImportModelSamplingIdentityCoversWrapAndEveryMip(t *testing.T) {
+	levels, err := textureLevels("a.blp", fixtureMips())
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := map[render.AssetKey]bool{}
+	for raw := uint32(0); raw < 4; raw++ {
+		flags, e := classicSamplerFlags(raw)
+		if e != nil || flags != 2|(raw&1)<<2|(raw&2)<<2 {
+			t.Fatal(flags, e)
+		}
+		key := classicTextureIdentity(levels, flags)
+		if keys[key] {
+			t.Fatal("不同wrap被GPU身份合并")
+		}
+		keys[key] = true
+	}
+	if _, err = classicSamplerFlags(4); err == nil {
+		t.Fatal("未知TEXS采样声明未拒绝")
+	}
+	copyLevels := append([]rendering.TextureMipRGBA(nil), levels...)
+	copyLevels[2].Pixels = append([]byte(nil), copyLevels[2].Pixels...)
+	copyLevels[2].Pixels[0] ^= 1
+	if classicTextureIdentity(levels, 2) == classicTextureIdentity(copyLevels, 2) {
+		t.Fatal("模型key遗漏后级mip")
+	}
+	if classicTextureIdentity(levels, 2) == textureIdentity(levels, 2) {
+		t.Fatal("新旧采样profile没有独立身份")
+	}
+}
+func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
+	files := r3ModelFiles()
+	files[`a.tga`] = r2TGA(1, 1, []byte{12, 34, 56, 255})
+	i, _ := r3Importer(files)
+	key, _, err := i.classicTexture("a.BLP", 0, 2, 0)
+	if err != nil || i.textures[key].Levels[0].Width != 1 || i.textures[key].Levels[0].Pixels[0] != 12 {
+		t.Fatal("普通加载没有按TGA再BLP真实顺序", err)
+	}
+	files[`a.tga`] = []byte("broken")
+	i, _ = r3Importer(files)
+	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); err == nil {
+		t.Fatal("坏TGA被BLP掩盖")
+	}
+	delete(files, `a.tga`)
+	delete(files, `c.blp`)
+	i, _ = r3Importer(files)
+	p := Profile{Path: `models\tree.mdx`}
+	if _, err = i.model(&p); err == nil {
+		t.Fatal("缺未来KMTF纹理被Stand初始状态掩盖")
+	}
+	bad := errors.New("明确地图坏读")
+	game := &resourceGame{files: files}
+	i = &importer{ctx: context.Background(), doc: fakeMap{err: bad}, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
+	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || game.reads != 0 {
+		t.Fatal("坏地图覆盖被客户端掩盖", err)
+	}
+}
+func r3ColorMods(t *testing.T, entries []obj.Entry, leveled bool) *obj.Table {
+	t.Helper()
+	data, err := (&obj.Table{Version: 2, Leveled: leveled, Entries: entries}).Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := obj.ParsePreservingTail(data, leveled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return table
+}
+func TestR3SceneImportDefinitionColorUsesActualVariationAndTypedInheritance(t *testing.T) {
+	id := [4]byte{'T', 'E', 'S', 'T'}
+	child := [4]byte{'X', '0', '0', '0'}
+	grand := [4]byte{'X', '0', '0', '1'}
+	row := map[string]string{"vertr01": "10", "vertg01": "20", "vertb01": "30", "vertr02": "40", "vertg02": "50", "vertb02": "60"}
+	table := r3ColorMods(t, []obj.Entry{{OldID: id, NewID: child, Block: obj.CustomBlock, Mods: []obj.Modification{{FieldID: [4]byte{'d', 'v', 'r', '1'}, Type: obj.ValueInt, Level: 2, Value: 70}}}, {OldID: child, NewID: grand, Block: obj.CustomBlock, Mods: []obj.Modification{{FieldID: [4]byte{'d', 'v', 'b', '1'}, Type: obj.ValueInt, Level: 2, Value: 80}}}}, true)
+	rgb, source, err := definitionColor(row, table, grand, "doodad", 1)
+	if err != nil || rgb != [3]byte{70, 50, 80} || !strings.Contains(source, "覆盖") {
+		t.Fatal(rgb, source, err)
+	}
+	rgb, _, err = definitionColor(row, table, grand, "doodad", 0)
+	if err != nil || rgb != [3]byte{10, 20, 30} {
+		t.Fatal("variation覆盖误用到别的槽", rgb, err)
+	}
+	p := Profile{DefinitionRGB: [3]byte{70, 50, 80}, DefinitionScale: 2, Asset: render.AssetKey{1}, ModelSourceKey: render.LogicalSourceKey{2}}
+	o := ObjectFor(editdoc.Placement{Life: 1, Scale: [3]float32{1, 2, -3}}, p)
+	if o.Appearance.DefinitionRGB != p.DefinitionRGB || o.Appearance.Opacity != 255 || o.Appearance.EffectiveScale != [3]float32{2, 4, -6} {
+		t.Fatal("Life当透明度或有效scale丢失", o.Appearance)
+	}
+}
+func TestR3SceneImportDefinitionColorSparseDefaultsRejectMalformedValues(t *testing.T) {
+	id := [4]byte{'T', 'E', 'S', 'T'}
+	rgb, source, err := definitionColor(map[string]string{"colorr": "", "colorg": "_", "colorb": "-"}, nil, id, "destructible", 0)
+	if err != nil || rgb != [3]byte{255, 255, 255} || !strings.Contains(source, "V2") {
+		t.Fatal("稀疏参考默认来源丢失", rgb, source, err)
+	}
+	for _, value := range []string{"bad", "NaN", "Inf", "256", "-1", "1.5"} {
+		if _, _, err = definitionColor(map[string]string{"colorr": value}, nil, id, "destructible", 0); err == nil {
+			t.Fatal("坏颜色降级白色", value)
+		}
+	}
+	for _, typ := range []int32{obj.ValueReal, obj.ValueUnreal, obj.ValueString} {
+		table := r3ColorMods(t, []obj.Entry{{OldID: id, Block: obj.OriginalBlock, Mods: []obj.Modification{{FieldID: [4]byte{'b', 'v', 'c', 'r'}, Type: typ, Real: 50, String: "50"}}}}, false)
+		if _, _, err = definitionColor(nil, table, id, "destructible", 0); err == nil {
+			t.Fatal("坏typed颜色被接纳", typ)
+		}
+	}
+}
+func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		offset int
+		value  uint32
+	}{{"RenderMode", 8, 1}, {"Sphere", 28, 2}} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := r3SourceModel()
+			at := strings.Index(string(data), "MTLS")
+			if at < 0 {
+				t.Fatal("夹具")
+			}
+			binary.LittleEndian.PutUint32(data[at+8+tc.offset:], tc.value)
+			files := r3ModelFiles()
+			files[`models\tree.mdx`] = data
+			i, _ := r3Importer(files)
+			p := Profile{Path: `models\tree.mdx`}
+			if _, err := i.model(&p); err == nil {
+				t.Fatal("不支持主材质仍进入GPU目录")
+			}
+			if len(i.models) != 0 {
+				t.Fatal("失败留下半模型目录")
+			}
+		})
+	}
+}
+
+func TestR3SceneImportTextMDLFallbackKeepsActualFormat(t *testing.T) {
+	source := []byte(`Version { FormatVersion 800, }
+ Model "fallback" { NumGeosets 1, }
+ Textures 1 { Bitmap { Image "a.blp", } }
+ Materials 1 { Material { Layer { FilterMode None, static TextureID 0, } } }
+ Geoset {
+  Vertices 3 { {0,0,0}, {1,0,0}, {0,1,0}, }
+  Normals 3 { {0,0,1}, {0,0,1}, {0,0,1}, }
+  TVertices 3 { {0,0}, {1,0}, {0,1}, }
+  VertexGroup { 255,255,255, }
+  Faces 1 3 { Triangles { {0,1,2}, } }
+  Groups 1 1 { Matrices {0}, }
+  MaterialID 0, SelectionGroup 0,
+ }`)
+	i, _ := r3Importer(resourceMap{`models\text.mdl`: source, `a.blp`: fixtureMips()})
+	p := Profile{Path: `models\text.MDL`}
+	model, err := i.model(&p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if model.Definition.Info().Format != mdx.ClassicTextMDL || !strings.EqualFold(p.Path, "models/text.mdl") {
+		t.Fatal("把fallback格式或实际路径记成请求", model.Definition.Info(), p.Path)
+	}
+}

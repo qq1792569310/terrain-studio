@@ -16,6 +16,7 @@ import (
 	"terrainstudiokaijuv3/internal/app"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 var user32 = windows.NewLazySystemDLL("user32.dll")
@@ -127,6 +128,8 @@ type windowUI struct {
 	indices                                             []int
 	pickerMode                                          string
 	pickerDocID                                         string
+	playbackObject                                      app.PlaybackObject
+	playbackSequences                                   []mdx.ClassicSequenceInfo
 	modal, closed                                       bool
 	inputBarrier                                        bool
 	lastRefresh                                         time.Time
@@ -184,7 +187,7 @@ func (u *windowUI) pump() {
 			u.closePicker()
 			return
 		}
-		if message.Message == wmKeyDown && message.WParam == 13 && message.Window == u.list {
+		if message.Message == wmKeyDown && message.WParam == 13 && (message.Window == u.list || u.pickerMode == "seek" && message.Window == u.search) {
 			u.acceptPicker()
 			return
 		}
@@ -235,7 +238,7 @@ func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
 		switch job.Status {
 		case "queued", "running":
 			state = "正在处理操作"
-		case "author_committed":
+		case "author_committed", "state_accepted":
 			state = "修改已接纳，等待画面更新"
 		}
 	}
@@ -254,6 +257,13 @@ func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
 		state = "正在调整窗口，画面暂缓；" + state
 	} else if s.Render.PresentationPending {
 		state = "画面恢复中，修改已保留；" + state
+	}
+	if s.Playback.DocID != "" {
+		mode := "播放"
+		if s.Playback.Paused || s.Playback.Suspended {
+			mode = "暂停"
+		}
+		title += fmt.Sprintf(" [%s ×%g]", mode, s.Playback.Speed)
 	}
 	title += " | " + state
 	if s.Document.SourcePath != "" {
@@ -344,6 +354,7 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 		}{menuTextureVariationBase + n + 1, fmt.Sprintf("固定变化 %d", n)})
 	}
 	section("纹理变化", variationItems)
+	section("模型预览", playbackMenuItems())
 	section("帮助", []struct {
 		id   int
 		text string
@@ -383,6 +394,9 @@ func (u *windowUI) command(id int) {
 	u.clearIssue(uiLocalError)
 	if err := u.c.EndPointer(false); err != nil {
 		u.showError(err)
+		return
+	}
+	if u.playbackCommand(id) {
 		return
 	}
 	if tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuTexture: "texture", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]; ok {
@@ -496,7 +510,7 @@ func (u *windowUI) command(id int) {
 			u.showError(err)
 		}
 	case menuHelp:
-		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；普通对象固定Stand。\n水、专用悬崖、荒芜、动态模型和复杂效果仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，寻路按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
+		message(u.hwnd, "本阶段：普通地表与纹理涂绘、固定正午环境、保存阴影与固定影子；经典主网格动态预览，动作/暂停/速度/定位在模型预览菜单。\n水、专用悬崖、荒芜、粒子、附件、局部灯等复杂效果仍待后续完整模块。\n\n连续高度：升高/降低/平台/平滑，按住左键绘制；Shift反向，平台取第一笔高度。大小1–8、圆形/方形可选。\n纹理：先选择已载地表，自动加权或固定变化0–31，再按住左键涂绘。未支持地块或原表不可寻址项明确拒绝。\n一笔手势一次撤销；Esc或失焦结束并保留已修改部分，仍可撤销。\n对象只开放已载且完整派生资源已就绪、没有未支持消费者的类型，可增删移旋缩。\n高度、纹理或对象依赖改变后，阻挡/可通行派生网格按完整地形与对象重新生成，另存可能替换原手工寻路。原地图只读；编辑、历史和另存共用队列。")
 	}
 }
 func (u *windowUI) author(action string) { u.authorPath(action, "") }
@@ -572,8 +586,13 @@ func (u *windowUI) openPickerFor(mode string) error {
 	if mode == "texture" && len(u.c.State().Grounds) == 0 {
 		return errors.New("尚无已载地表目录")
 	}
-	if mode != "texture" && len(u.c.Profiles()) == 0 {
+	if mode == "model" && len(u.c.Profiles()) == 0 {
 		return errors.New("尚无已载装饰物目录")
+	}
+	if mode == "sequence" || mode == "seek" {
+		if err := u.preparePlaybackPicker(mode); err != nil {
+			return err
+		}
 	}
 	u.pickerMode = mode
 	u.pickerDocID = u.c.State().Document.DocID
@@ -583,6 +602,12 @@ func (u *windowUI) openPickerFor(mode string) error {
 	title := "选择已载装饰物（双击确认）"
 	if mode == "texture" {
 		title = "选择已载地表纹理（双击确认）"
+	}
+	if mode == "sequence" {
+		title = "选择所选对象动作（双击确认）"
+	}
+	if mode == "seek" {
+		title = "定位所选动作：输入毫秒后按Enter（并暂停）"
 	}
 	u.picker, _, _ = createWindowEx.Call(0x80, uintptr(unsafe.Pointer(wide(pickerClassName))), uintptr(unsafe.Pointer(wide(title))), 0x00cf0000|0x10000000|0x02000000|0x04000000, 100, 100, 620, 480, u.hwnd, 0, pickerInstance, 0)
 	if u.picker == 0 {
@@ -638,6 +663,9 @@ func (u *windowUI) openPickerFor(mode string) error {
 		return fmt.Errorf("接入模型选择器：%w", err)
 	}
 	u.layoutPicker()
+	if mode == "seek" {
+		setWindowText.Call(u.search, uintptr(unsafe.Pointer(wide(fmt.Sprintf("%d", u.playbackObject.FrameMS)))))
+	}
 	if err := u.fillPicker(); err != nil {
 		u.closePicker()
 		return err
@@ -650,12 +678,23 @@ func (u *windowUI) closePicker() {
 	h := u.picker
 	u.picker, u.search, u.list = 0, 0, 0
 	u.indices = nil
+	u.playbackSequences = nil
+	u.playbackObject = app.PlaybackObject{}
 	u.inputBarrier = true
 	if h != 0 {
 		destroyWindow.Call(h)
 	}
 }
 func (u *windowUI) acceptPicker() {
+	if u.pickerMode == "sequence" || u.pickerMode == "seek" {
+		if err := u.acceptPlaybackPicker(); err != nil {
+			u.showError(err)
+		} else {
+			u.clearIssue(uiLocalError)
+			u.closePicker()
+		}
+		return
+	}
 	row, _, _ := sendMessage.Call(u.list, 0x188, 0, 0)
 	if int(row) < 0 || int(row) >= len(u.indices) {
 		return
@@ -703,6 +742,9 @@ func (u *windowUI) fillPicker() error {
 	query := strings.ToLower(windows.UTF16ToString(text[:]))
 	sendMessage.Call(u.list, 0x184, 0, 0)
 	u.indices = u.indices[:0]
+	if u.pickerMode == "sequence" || u.pickerMode == "seek" {
+		return u.fillPlaybackPicker(query)
+	}
 	if u.pickerMode == "texture" {
 		for n, ground := range u.c.State().Grounds {
 			label := groundPickerLabel(ground)

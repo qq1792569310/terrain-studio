@@ -285,7 +285,7 @@ func (c *Controller) selectAt(world [3]float64) error {
 	var selected *editdoc.Handle
 	for _, row := range rows {
 		profile, ok := p.FindProfile(row.TypeID, row.Variation)
-		if !ok || !profile.Editable {
+		if !ok || !profile.Ready || row.Life == 0 {
 			continue
 		}
 		dx, dy := float64(row.Position[0])-world[0], float64(row.Position[1])-world[1]
@@ -297,7 +297,7 @@ func (c *Controller) selectAt(world [3]float64) error {
 		}
 	}
 	if selected == nil {
-		return errors.New("此处没有能力支持的普通对象")
+		return errors.New("此处没有可预览的已载普通对象")
 	}
 	c.mu.Lock()
 	c.selectedObject = selected

@@ -21,7 +21,7 @@ func currentRenderError(status render.Status) *render.FrameError {
 		return err
 	}
 	id := receipt.Identity
-	if id.DocID != status.DocID || id.Scene != status.Scene || id.Revision != status.AppliedRevision || id.CameraRevision != status.View.Revision || id.EnvironmentRevision != status.EnvironmentRevision ||
+	if id.DocID != status.DocID || id.Scene != status.Scene || id.Revision != status.AppliedRevision || id.CameraRevision != status.View.Revision || id.EnvironmentRevision != status.EnvironmentRevision || id.SimulationRevision == 0 || id.SimulationRevision != status.DesiredSimulationRevision || id.SampleSerial == 0 ||
 		id.DocID != err.Identity.DocID || id.Scene != err.Identity.Scene || id.Token <= err.Identity.Token || id.Token > status.LastToken || id.View == 0 || id.ViewEpoch == 0 ||
 		receipt.Width != status.View.Width || receipt.Height != status.View.Height || receipt.Submission == 0 || receipt.DeviceEpoch == 0 || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() {
 		return err

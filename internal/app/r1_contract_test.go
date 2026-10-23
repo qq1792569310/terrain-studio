@@ -104,9 +104,9 @@ func TestControllerTerrainAndObjectBridgeIsComplete(t *testing.T) {
 }
 func TestControllerPresentationNeedsFreshCompleteIdentity(t *testing.T) {
 	now := time.Now().UTC()
-	g := frameGoal{Scene: 8, AfterToken: 13, Camera: 3, Environment: 5}
+	g := frameGoal{Scene: 8, AfterToken: 13, Camera: 3, Environment: 5, Simulation: 1, AfterSample: 3}
 	j := Job{DocID: "doc", Revision: 7}
-	r := render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 8, Token: 14, Revision: 7, View: 1, ViewEpoch: 2, CameraRevision: 3, EnvironmentRevision: 5}, Submission: 6, DeviceEpoch: 2, FlightCount: 3, Width: 800, Height: 600, CompletedUTC: now, PresentedUTC: now}
+	r := render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 8, Token: 14, Revision: 7, View: 1, ViewEpoch: 2, CameraRevision: 3, EnvironmentRevision: 5, SimulationRevision: 1, SampleSerial: 4}, Submission: 6, DeviceEpoch: 2, FlightCount: 3, Width: 800, Height: 600, CompletedUTC: now, PresentedUTC: now}
 	if !goalMatches(g, j, &r, 800, 600) {
 		t.Fatal("匹配的双门票据被拒绝")
 	}

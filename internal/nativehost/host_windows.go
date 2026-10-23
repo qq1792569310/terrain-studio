@@ -194,7 +194,7 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		}
 		pending = pending[:0]
 		ui.refresh(time.Now())
-		if delay := ownerIdleDelay(state, swapchain.Pending); delay > 0 {
+		if delay := ownerIdleDelay(state, swapchain.Pending || controller.OwnerFramePending()); delay > 0 {
 			time.Sleep(delay)
 		}
 	}

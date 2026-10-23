@@ -136,6 +136,7 @@ func (c *Controller) renderAppliedLocked(d editdoc.ChangeSet) {
 	}
 	// 旧冷基线不能代表已经发生热操作的状态；只有显式Export才签发新的恢复checkpoint。
 	c.recovery = nil
+	c.modelRecovery = nil
 	c.wakeRenderLocked()
 }
 
@@ -215,13 +216,15 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.FixedShadowState, camera Camera) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.doc != nil || e.doc == nil || e.prepared == nil || checkpoint == nil || checkpoint.DocID != e.prepared.Scene.DocID || checkpoint.Revision != e.prepared.Scene.Revision {
+	if c.doc != nil || e.doc == nil || e.prepared == nil || e.modelClock == nil || e.modelRecovery == nil || e.modelRecovery.Info().Revision != e.prepared.Scene.Revision || checkpoint == nil || checkpoint.DocID != e.prepared.Scene.DocID || checkpoint.Revision != e.prepared.Scene.Revision {
 		return false
 	}
 	c.doc, c.prepared = e.doc, e.prepared
 	c.camera, c.cameraPending = camera, false
 	c.mirrorRevision = e.prepared.Scene.Revision
 	c.recovery = checkpoint
+	c.modelRecovery = e.modelRecovery
+	c.playback = e.modelClock
 	c.renderBlocked = true
 	c.loading = false
 	c.opts.GameDir = e.prepared.GameDir
@@ -242,4 +245,65 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 	}
 	c.wakeRenderLocked()
 	return true
+}
+
+// 模型与影子checkpoint必须对应同一已Apply作者基底；时钟沿原锚点重放完整tail。
+func prepareModelRecovery(clock *playbackClock, checkpoint *render.ModelRecoveryState, fresh *sceneimport.Prepared, revision uint64) (*playbackClock, error) {
+	if clock == nil || checkpoint == nil || fresh == nil {
+		return nil, errors.New("同文档恢复缺少模型时钟/checkpoint")
+	}
+	info := checkpoint.Info()
+	if info.DocID != clock.docID || info.DocID != fresh.Scene.DocID || info.Revision != revision || info.SimulationRevision != clock.revision {
+		return nil, errors.New("模型checkpoint与作者/控制代不一致")
+	}
+	next := clock.clone()
+	for _, delta := range fresh.Scene.PendingShadowChanges {
+		if err := next.apply(delta); err != nil {
+			return nil, fmt.Errorf("恢复模型tail版本%d：%w", delta.Revision, err)
+		}
+	}
+	expected := 0
+	for _, o := range fresh.Scene.Objects {
+		if o.ShadowOnly {
+			continue
+		}
+		expected++
+		a, ok := next.objects[o.ID]
+		if !ok || a.asset != (playbackAsset{o.Asset, o.ModelSourceKey}) {
+			return nil, errors.New("模型恢复tail没有到达完整最终运行体目录")
+		}
+	}
+	if len(next.objects) != expected {
+		return nil, errors.New("模型恢复遗留已删除运行体")
+	}
+	if info.LastSampleSerial > next.lastSerial {
+		next.lastSerial = info.LastSampleSerial
+	}
+	next.dirty = true
+	next.readyRevision = 0
+	next.readySerial = 0
+	fresh.Scene.ModelState = render.ModelState{DocID: clock.docID, SimulationRevision: clock.revision}
+	fresh.Scene.ModelRecovery = checkpoint
+	return next, nil
+}
+
+// 本函数不接触GPU/宿主；load worker在冷资源闭包完成后一次构造真实基线。
+func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *render.ModelRecoveryState, *render.FixedShadowState, error) {
+	if prepared == nil {
+		return nil, nil, nil, errors.New("冷模型基线缺少资源")
+	}
+	clock, err := newPlaybackClock(prepared.Scene)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	prepared.Scene.ModelState = render.ModelState{DocID: prepared.Scene.DocID, SimulationRevision: clock.revision}
+	model, err := render.NewModelRecoveryState(prepared.Scene)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("准备真实冷模型基线：%w", err)
+	}
+	shadow, err := render.NewFixedShadowState(prepared.Scene)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("准备真实冷影子基线：%w", err)
+	}
+	return clock, model, &shadow, nil
 }

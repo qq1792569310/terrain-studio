@@ -7,6 +7,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 func FitCamera(t editdoc.TerrainSeed) Camera {
@@ -46,7 +47,17 @@ func (c Camera) View(width, height int) (render.ViewState, error) {
 	v := [16]float32{float32(s[0]), float32(u[0]), float32(-f[0]), 0, float32(s[1]), float32(u[1]), float32(-f[1]), 0, float32(s[2]), float32(u[2]), float32(-f[2]), 0, float32(-dot(s, e)), float32(-dot(u, e)), float32(dot(f, e)), 1}
 	factor := 1 / math.Tan(c.FOV/2)
 	p := [16]float32{float32(factor * float64(height) / float64(width)), 0, 0, 0, 0, float32(-factor), 0, 0, 0, 0, float32(c.Far / (c.Near - c.Far)), -1, 0, 0, float32(c.Near * c.Far / (c.Near - c.Far)), 0}
-	return render.ViewState{Revision: c.Revision, Width: uint32(width), Height: uint32(height), View: v, Projection: p, Clear: [4]float32{.13, .16, .19, 1}}, nil
+	native := mdx.ClassicCamera{Present: true}
+	direction := normalize(sub(c.Target, c.Eye))
+	for n := 0; n < 3; n++ {
+		native.Eye[n] = float32(c.Eye[n])
+		native.Target[n] = float32(c.Target[n])
+		native.Direction[n] = float32(direction[n])
+		if math.IsInf(float64(native.Eye[n]), 0) || math.IsInf(float64(native.Target[n]), 0) {
+			return render.ViewState{}, errors.New("原生相机float32域溢出")
+		}
+	}
+	return render.ViewState{Revision: c.Revision, Width: uint32(width), Height: uint32(height), View: v, Projection: p, NativeCamera: native, Clear: [4]float32{.13, .16, .19, 1}}, nil
 }
 
 func swap(v [3]float64) [3]float64   { return [3]float64{v[0], v[2], v[1]} }

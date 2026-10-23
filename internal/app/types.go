@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 type Options struct {
 	ProjectDir string
@@ -35,6 +35,7 @@ type Command struct {
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd
+	Playback         *PlaybackControl
 	Path             string
 	GameDir          string
 	gui              bool
@@ -50,10 +51,12 @@ type Job struct {
 	DeltaTruncated                                              bool
 	QueuedUTC, StartedUTC, AuthorCommittedUTC, ApplyAcceptedUTC time.Time
 	CompletedUTC, PresentedUTC                                  time.Time
+	StateAcceptedUTC                                            time.Time
 	Delta                                                       *editdoc.ChangeSet
 	Save                                                        *editdoc.SaveReceipt
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
+	Playback                                                    *PlaybackReceipt
 	order, generation                                           uint64
 }
 
@@ -92,6 +95,7 @@ type Snapshot struct {
 	Document         editdoc.State
 	Render           render.Status
 	Camera           Camera
+	Playback         PlaybackSnapshot
 	Tool             string
 	SelectedProfile  int
 	SelectedObject   *editdoc.Handle
@@ -115,6 +119,8 @@ type Observation interface {
 	Placements([4]float32) []editdoc.Placement
 	ReadTerrain(docID string, expectedRevision uint64, rect [4]int) (editdoc.TerrainView, error)
 	ReadPathing(docID string, expectedRevision uint64, rect [4]int) (editdoc.PathingView, error)
+	ReadPlayback(docID string, expectedRevision, expectedSimulationRevision uint64, offset, limit int) (PlaybackPage, error)
+	ReadModelSequences(docID string, asset render.AssetKey, source render.LogicalSourceKey, offset, limit int) (ModelSequencePage, error)
 	SetCamera(Camera) error
 	RequestCapture(render.CaptureRequest) error
 	CaptureResult(string) (render.CaptureResult, bool)

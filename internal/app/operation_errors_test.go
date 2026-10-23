@@ -42,8 +42,8 @@ func TestControllerCommittedFailureNeedsActualPresentation(t *testing.T) {
 	if c.lastError == "" {
 		t.Fatal("空票据把失败改成成功")
 	}
-	r := render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 4, Token: 9, Revision: 7, View: 1, ViewEpoch: 1, CameraRevision: 2, EnvironmentRevision: 1}, Submission: 8, DeviceEpoch: 1, FlightCount: 3, Width: 800, Height: 600, CompletedUTC: now, PresentedUTC: now}
-	if !goalMatches(frameGoal{Scene: 4, AfterToken: 7, Camera: 2, Environment: 1}, c.jobs["frame"], &r, 800, 600) {
+	r := render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 4, Token: 9, Revision: 7, View: 1, ViewEpoch: 1, CameraRevision: 2, EnvironmentRevision: 1, SimulationRevision: 1, SampleSerial: 4}, Submission: 8, DeviceEpoch: 1, FlightCount: 3, Width: 800, Height: 600, CompletedUTC: now, PresentedUTC: now}
+	if !goalMatches(frameGoal{Scene: 4, AfterToken: 7, Camera: 2, Environment: 1, Simulation: 1, AfterSample: 3}, c.jobs["frame"], &r, 800, 600) {
 		t.Fatal("夹具不是真实双门身份")
 	}
 	c.updateJob("frame", func(j *Job) { j.Receipt = &r })

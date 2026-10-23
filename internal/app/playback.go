@@ -1,0 +1,356 @@
+package app
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"time"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+)
+
+type playbackMemo struct {
+	fingerprint [32]byte
+	receipt     PlaybackReceipt
+}
+type playbackPatch struct {
+	paused  bool
+	speed   float64
+	offset  uint32
+	anchors map[render.ObjectID]playbackAnchor
+	changed bool
+}
+
+func clonePlaybackCommand(cmd *Command) error {
+	if cmd.Action != "playback" {
+		if cmd.Playback != nil {
+			return errors.New("非播放操作携带播放正文")
+		}
+		return nil
+	}
+	if cmd.Playback == nil || len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update)+len(cmd.Edit.Height) != 0 || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil {
+		return errors.New("播放操作需要唯一typed正文")
+	}
+	p := *cmd.Playback
+	if len(p.Objects) > 256 {
+		return errors.New("播放控制一次最多256对象")
+	}
+	if p.Paused != nil {
+		v := *p.Paused
+		p.Paused = &v
+	}
+	if p.Speed != nil {
+		v := *p.Speed
+		if math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 || v > 8 {
+			return errors.New("播放速度必须为有限(0,8]")
+		}
+		p.Speed = &v
+	}
+	if p.GlobalElapsedMS != nil {
+		v := *p.GlobalElapsedMS
+		p.GlobalElapsedMS = &v
+	}
+	p.Objects = append([]ObjectPlaybackControl(nil), p.Objects...)
+	for n := range p.Objects {
+		o := &p.Objects[n]
+		if o.Sequence != nil {
+			v := *o.Sequence
+			o.Sequence = &v
+		}
+		if o.FrameMS != nil {
+			v := *o.FrameMS
+			o.FrameMS = &v
+		}
+		if o.Sequence == nil && o.FrameMS == nil {
+			return errors.New("对象播放控制没有动作或时间")
+		}
+	}
+	cmd.Playback = &p
+	return nil
+}
+
+func playbackFingerprint(cmd Command) ([32]byte, error) {
+	data, err := json.Marshal(struct {
+		Doc      string
+		Revision uint64
+		Control  *PlaybackControl
+	}{cmd.DocID, cmd.ExpectedRevision, cmd.Playback})
+	if err != nil {
+		return [32]byte{}, err
+	}
+	return sha256.Sum256(data), nil
+}
+
+func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
+	if c == nil {
+		return playbackPatch{}, errors.New("模型时钟尚未安装")
+	}
+	if p.ExpectedSimulationRevision != c.revision {
+		return playbackPatch{}, fmt.Errorf("%w：播放控制版本", editdoc.ErrRevisionConflict)
+	}
+	patch := playbackPatch{paused: c.paused, speed: c.speed, offset: c.globalOffset, anchors: map[render.ObjectID]playbackAnchor{}}
+	if p.Paused != nil {
+		patch.paused = *p.Paused
+		patch.changed = patch.changed || patch.paused != c.paused
+	}
+	if p.Speed != nil {
+		if math.IsNaN(*p.Speed) || math.IsInf(*p.Speed, 0) || *p.Speed <= 0 || *p.Speed > 8 {
+			return patch, errors.New("播放速度必须为有限(0,8]")
+		}
+		patch.speed = *p.Speed
+		patch.changed = patch.changed || patch.speed != c.speed
+	}
+	if p.GlobalElapsedMS != nil {
+		patch.offset = *p.GlobalElapsedMS - uint32(c.timelineMS())
+		patch.changed = patch.changed || patch.offset != c.globalOffset
+	}
+	if len(p.Objects) > 256 {
+		return patch, errors.New("播放对象预算超过256")
+	}
+	seen := map[render.ObjectID]bool{}
+	for _, o := range p.Objects {
+		id := render.ObjectID{Slot: o.Handle.Slot, Generation: o.Handle.Generation}
+		if seen[id] {
+			return patch, errors.New("播放对象重复")
+		}
+		seen[id] = true
+		a, ok := c.objects[id]
+		if !ok || a.asset.key != o.Asset {
+			return patch, errors.New("播放对象/generation/definition已过期")
+		}
+		if o.Sequence == nil && o.FrameMS == nil {
+			return patch, errors.New("对象播放控制为空")
+		}
+		d := c.assets[a.asset]
+		current, err := resolveAnchor(a, d, c.timelineMS(), c.globalMS())
+		if err != nil {
+			return patch, err
+		}
+		sequence := a.sequence
+		if o.Sequence != nil {
+			sequence = *o.Sequence
+		}
+		s, err := sequenceByID(d, sequence)
+		if err != nil {
+			return patch, err
+		}
+		frame := current.FrameMS
+		if sequence != a.sequence {
+			frame = s.Start
+		}
+		if o.FrameMS != nil {
+			frame = *o.FrameMS
+		}
+		if frame < s.Start || frame > s.End {
+			return patch, fmt.Errorf("动作%d seek %d不在%d..%d", sequence, frame, s.Start, s.End)
+		}
+		if sequence != a.sequence || frame != current.FrameMS {
+			patch.anchors[id] = playbackAnchor{a.asset, sequence, frame, c.timelineMS()}
+			patch.changed = true
+		}
+	}
+	if patch.changed && c.revision == math.MaxUint64 {
+		return patch, errors.New("播放控制版本已用尽")
+	}
+	return patch, nil
+}
+
+// worker等待owner接纳，不在HTTP/worker上做采样或GPU工作。
+func (c *Controller) queuePlayback(item work) {
+	reply := make(chan error, 1)
+	c.send(event{job: item.job, generation: item.generation, playback: &item, reply: reply})
+	select {
+	case <-reply:
+	case <-item.ctx.Done():
+		c.fail(item.job, item.ctx.Err())
+	}
+}
+
+func (c *Controller) acceptPlayback(e event) error {
+	cmd := e.playback.command
+	c.mu.Lock()
+	doc, clock, r := c.doc, c.playback, c.renderer
+	if c.closed || doc == nil || clock == nil || r == nil {
+		c.mu.Unlock()
+		return errors.New("播放所需文档/renderer尚未安装")
+	}
+	if cmd.gui {
+		cmd.ExpectedRevision = doc.State().Revision
+		p := *cmd.Playback
+		p.ExpectedSimulationRevision = clock.revision
+		cmd.Playback = &p
+	}
+	fingerprint, err := playbackFingerprint(cmd)
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	if memo, ok := c.playbackMemos[cmd.ID]; ok {
+		c.mu.Unlock()
+		if memo.fingerprint != fingerprint {
+			return editdoc.ErrCommandConflict
+		}
+		v := memo.receipt
+		v.Replayed = true
+		c.updateJob(e.job, func(j *Job) {
+			j.DocID = cmd.DocID
+			j.Revision = cmd.ExpectedRevision
+			j.Playback = &v
+			j.Replayed = true
+			j.Noop = v.Noop
+			j.Status = "completed"
+			j.CompletedUTC = utcNow()
+		})
+		return nil
+	}
+	state := doc.State()
+	if cmd.DocID != clock.docID || state.DocID != cmd.DocID || state.Revision != cmd.ExpectedRevision {
+		c.mu.Unlock()
+		return editdoc.ErrRevisionConflict
+	}
+	if c.renderBlocked {
+		c.mu.Unlock()
+		return errors.New("画面恢复前不能改变模型播放状态")
+	}
+	patch, err := planPlayback(clock, *cmd.Playback)
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	next := clock.revision
+	if patch.changed {
+		next++
+	}
+	c.mu.Unlock()
+	if patch.changed {
+		if err = r.SetModelState(render.ModelState{DocID: cmd.DocID, SimulationRevision: next}); err != nil {
+			return err
+		}
+	}
+	c.mu.Lock()
+	// 单worker等待本ack，owner期间不消费下一控制；GPU调用不持C锁。
+	if c.playback != clock || c.doc != doc {
+		c.mu.Unlock()
+		return editdoc.ErrRevisionConflict
+	}
+	if patch.changed {
+		clock.paused, clock.speed, clock.globalOffset, clock.revision = patch.paused, patch.speed, patch.offset, next
+		clock.dirty = true
+		for id, a := range patch.anchors {
+			clock.objects[id] = a
+		}
+	}
+	receipt := PlaybackReceipt{SimulationRevision: clock.revision, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Noop: !patch.changed}
+	if c.playbackMemos == nil {
+		c.playbackMemos = map[string]playbackMemo{}
+	}
+	for len(c.playbackMemoOrder) >= 1024 {
+		delete(c.playbackMemos, c.playbackMemoOrder[0])
+		c.playbackMemoOrder = c.playbackMemoOrder[1:]
+	}
+	c.playbackMemos[cmd.ID] = playbackMemo{fingerprint, receipt}
+	c.playbackMemoOrder = append(c.playbackMemoOrder, cmd.ID)
+	c.mu.Unlock()
+	c.updateJob(e.job, func(j *Job) {
+		j.DocID = cmd.DocID
+		j.Revision = state.Revision
+		j.Playback = &receipt
+		j.Noop = receipt.Noop
+		j.StateAcceptedUTC = utcNow()
+		j.Status = "state_accepted"
+		if receipt.Noop {
+			j.Status = "completed"
+			j.CompletedUTC = utcNow()
+		}
+	})
+	if patch.changed {
+		c.markFrameGoal(e.job, r.Status())
+	}
+	return nil
+}
+
+func (c *Controller) advanceModels(now time.Time) error {
+	c.mu.RLock()
+	r := c.renderer
+	c.mu.RUnlock()
+	fatal, pending := false, false
+	if r != nil {
+		s := r.Status()
+		fatal = s.LastError != nil && s.LastError.RecoverRequired
+		pending = s.PresentationPending
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.playback.advance(now, c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending)
+}
+func (c *Controller) prepareModelFrame() error {
+	c.mu.Lock()
+	r, clock := c.renderer, c.playback
+	if r == nil || clock == nil || c.lifecycle != HostActive || c.renderBlocked {
+		c.mu.Unlock()
+		return nil
+	}
+	if clock.lastSerial == math.MaxUint64 {
+		c.mu.Unlock()
+		return errors.New("模型采样序号已用尽")
+	}
+	clock.lastSerial++
+	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: frozenModelTimes{clock, clock.timelineMS(), clock.globalMS()}}
+	c.mu.Unlock()
+	if err := r.PrepareModelFrame(input); err != nil {
+		c.blockRender()
+		c.mu.RLock()
+		ids := []string{}
+		for id := range c.goals {
+			j := c.jobs[id]
+			if j.Status == "author_committed" || j.Status == "state_accepted" {
+				ids = append(ids, id)
+			}
+		}
+		c.mu.RUnlock()
+		for _, id := range ids {
+			c.fail(id, fmt.Errorf("模型完整采样失败，状态已保留：%w", err))
+		}
+		return err
+	}
+	c.mu.Lock()
+	if c.playback == clock {
+		clock.readySerial = input.SampleSerial
+		clock.readyRevision = input.SimulationRevision
+		clock.dirty = false
+		c.recordModelPreparedLocked(input)
+	}
+	c.mu.Unlock()
+	return nil
+}
+
+func (c *Controller) MenuPlayback(control PlaybackControl) (Job, error) {
+	if err := c.EndPointer(false); err != nil {
+		return Job{}, err
+	}
+	s := c.State()
+	control.ExpectedSimulationRevision = s.Playback.SimulationRevision
+	return c.Submit(Command{ID: NewID(), DocID: s.Document.DocID, ExpectedRevision: s.Document.Revision, Action: "playback", Playback: &control, gui: true})
+}
+
+// 只在B完整Prepare成功后记准备端点；不把它当completion或present。
+func (c *Controller) recordModelPreparedLocked(input render.ModelFrameInput) {
+	now := utcNow()
+	for id, g := range c.goals {
+		j, ok := c.jobs[id]
+		if ok && j.Status == "state_accepted" && j.DocID == input.DocID && j.Revision == c.mirrorRevision && g.Simulation == input.SimulationRevision && input.SampleSerial > g.AfterSample && j.ApplyAcceptedUTC.IsZero() {
+			j.ApplyAcceptedUTC = now
+			c.jobs[id] = j
+		}
+	}
+}
+
+// 宿主只取无包/失败标量，避免错误恢复或初始空场景沿FW无包早退忙转。
+func (c *Controller) OwnerFramePending() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.closed || c.renderer == nil || c.renderBlocked
+}

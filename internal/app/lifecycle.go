@@ -9,7 +9,7 @@ import (
 
 func utcNow() time.Time { return time.Now().UTC() }
 
-type frameGoal struct{ Scene, AfterToken, Camera, Environment uint64 }
+type frameGoal struct{ Scene, AfterToken, Camera, Environment, Simulation, AfterSample uint64 }
 
 func (c *Controller) markFrameGoal(id string, s render.Status) {
 	c.mu.Lock()
@@ -17,10 +17,16 @@ func (c *Controller) markFrameGoal(id string, s render.Status) {
 		c.goals = map[string]frameGoal{}
 	}
 	c.goals[id] = frameGoal{Scene: s.Scene, AfterToken: s.LastToken, Camera: c.camera.Revision, Environment: s.EnvironmentRevision}
+	if c.playback != nil {
+		g := c.goals[id]
+		g.Simulation = c.playback.revision
+		g.AfterSample = c.playback.lastSerial
+		c.goals[id] = g
+	}
 	c.mu.Unlock()
 }
 func goalMatches(g frameGoal, j Job, r *render.Receipt, width, height int) bool {
-	return r != nil && r.Submission > 0 && r.DeviceEpoch > 0 && r.Identity.View > 0 && r.Identity.ViewEpoch > 0 && r.FlightCount > 0 && r.FlightSlot < r.FlightCount && r.Identity.DocID == j.DocID && r.Identity.Revision == j.Revision && r.Identity.Scene == g.Scene && r.Identity.Token > g.AfterToken && r.Identity.CameraRevision == g.Camera && r.Identity.EnvironmentRevision == g.Environment && int(r.Width) == width && int(r.Height) == height && !r.CompletedUTC.IsZero() && !r.PresentedUTC.IsZero()
+	return r != nil && g.Simulation > 0 && r.Identity.SimulationRevision == g.Simulation && r.Identity.SampleSerial > g.AfterSample && r.Submission > 0 && r.DeviceEpoch > 0 && r.Identity.View > 0 && r.Identity.ViewEpoch > 0 && r.FlightCount > 0 && r.FlightSlot < r.FlightCount && r.Identity.DocID == j.DocID && r.Identity.Revision == j.Revision && r.Identity.Scene == g.Scene && r.Identity.Token > g.AfterToken && r.Identity.CameraRevision == g.Camera && r.Identity.EnvironmentRevision == g.Environment && int(r.Width) == width && int(r.Height) == height && !r.CompletedUTC.IsZero() && !r.PresentedUTC.IsZero()
 }
 func goalSuperseded(g frameGoal, j Job, r *render.Receipt) bool {
 	if r == nil || r.Submission == 0 || r.DeviceEpoch == 0 || r.CompletedUTC.IsZero() || r.PresentedUTC.IsZero() {
@@ -28,7 +34,7 @@ func goalSuperseded(g frameGoal, j Job, r *render.Receipt) bool {
 	}
 	id := r.Identity
 	return id.DocID == j.DocID && id.Scene == g.Scene && id.Token > g.AfterToken &&
-		(id.Revision > j.Revision || (id.Revision == j.Revision && (id.CameraRevision > g.Camera || id.EnvironmentRevision > g.Environment)))
+		(id.Revision > j.Revision || (id.Revision == j.Revision && (id.CameraRevision > g.Camera || id.EnvironmentRevision > g.Environment || id.SimulationRevision > g.Simulation)))
 }
 
 // HostState由窗口owner报告。最小化和交互resize保持作者与等待job，不能假发present。
@@ -94,7 +100,7 @@ func (c *Controller) tickViewAndJobs() error {
 		if receipt != nil {
 			c.mu.Lock()
 			for id, j := range c.jobs {
-				if j.Status != "author_committed" {
+				if j.Status != "author_committed" && j.Status != "state_accepted" {
 					continue
 				}
 				goal, ok := c.goals[id]

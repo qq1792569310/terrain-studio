@@ -188,7 +188,7 @@ func objectChangeMask(v editdoc.PlacementChange, before, after render.Object) re
 	if math.Float32bits(v.Before.RuntimeAngle) != math.Float32bits(v.After.RuntimeAngle) {
 		mask |= render.ObjectChangeRotation
 	}
-	if v.Before.TypeID != v.After.TypeID || v.Before.Variation != v.After.Variation || v.Before.Flags != v.After.Flags || v.Before.Life != v.After.Life || before.Asset != after.Asset || before.ShadowMask != after.ShadowMask || before.ShadowOnly != after.ShadowOnly {
+	if v.Before.TypeID != v.After.TypeID || v.Before.Variation != v.After.Variation || v.Before.Flags != v.After.Flags || v.Before.Life != v.After.Life || before.Asset != after.Asset || before.ModelSourceKey != after.ModelSourceKey || before.Appearance.DefinitionRGB != after.Appearance.DefinitionRGB || before.Appearance.Opacity != after.Appearance.Opacity || before.ShadowMask != after.ShadowMask || before.ShadowOnly != after.ShadowOnly {
 		mask |= render.ObjectChangeDefinition
 	}
 	return mask
@@ -250,7 +250,7 @@ func (c *Controller) apply(e event) (err error) {
 		return err
 	}
 	c.mu.RLock()
-	r, p, revision := c.renderer, c.prepared, c.mirrorRevision
+	r, p, revision, clock := c.renderer, c.prepared, c.mirrorRevision, c.playback
 	c.mu.RUnlock()
 	if r == nil || p == nil {
 		return errors.New("作者已提交，但渲染器未就绪")
@@ -260,11 +260,19 @@ func (c *Controller) apply(e event) (err error) {
 	if err != nil {
 		return fmt.Errorf("作者版本%d已保留，桥接失败：%w", d.Revision, err)
 	}
+	if clock == nil {
+		return errors.New("作者已提交，但模型时钟未就绪")
+	}
+	clockPatch, err := clock.plan(delta)
+	if err != nil {
+		return fmt.Errorf("作者版本%d已保留，模型运行体规划失败：%w", d.Revision, err)
+	}
 	status := r.Status()
 	if err = r.Apply(delta); err != nil {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
 	c.mu.Lock()
+	clock.commit(clockPatch)
 	updatePreparedMirror(p, d)
 	c.mirrorRevision = d.Revision
 	c.renderAppliedLocked(d)

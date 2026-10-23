@@ -10,8 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"kaijuengine.com/matrix"
-	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
@@ -29,7 +27,12 @@ func r2RecoveryPrepared() *sceneimport.Prepared {
 	p.Scene.Ground = []render.GroundTexture{{TileID: 1, Texture: texture, Columns: 4}}
 	p.Scene.Textures = []render.TextureAsset{{Key: texture}}
 	p.Scene.ShadowMasks = []render.FixedShadowMask{{Key: mask, Width: 1, Height: 1, Mask: []byte{255}}}
-	p.Scene.Models = []render.ModelAsset{{Key: model, Vertices: []rendering.Vertex{{Position: matrix.Vec3{0, 0, 0}}, {Position: matrix.Vec3{1, 0, 0}}, {Position: matrix.Vec3{0, 1, 0}}}, Indices: []uint32{0, 1, 2}, Parts: []render.ModelPart{{IndexCount: 3, Texture: texture, Alpha: 1}}}}
+	p.Profiles[0].ModelSourceKey = render.LogicalSourceKey{2}
+	p.Profiles[0].DefinitionRGB = [3]byte{255, 255, 255}
+	profile = p.Profiles[0]
+	p.Scene.ModelState = render.ModelState{DocID: "doc", SimulationRevision: 1}
+	p.Scene.Models = []render.ModelAsset{{Key: model, SourceKey: profile.ModelSourceKey, Definition: r3TestDefinition(), Textures: []render.ModelTextureBinding{{TextureID: 0, Texture: texture, NativeSamplerFlags: 2, SourceKey: render.LogicalSourceKey{1}}}}}
+
 	for n := uint32(1); n <= 8; n++ {
 		v := editdoc.Placement{Handle: editdoc.Handle{Slot: n, Generation: 1}, TypeID: profile.TypeID, Life: 100, Position: [3]float32{32, 32, 0}, Scale: [3]float32{1, 1, 1}}
 		p.Placements[v.Handle] = v
@@ -286,9 +289,17 @@ func TestR2ControllerFirstGPUFailureRetainsRealBaseWithoutChangingOldDocument(t 
 	if err != nil {
 		t.Fatal(err)
 	}
+	clock, err := newPlaybackClock(p.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modelCP, err := render.NewModelRecoveryState(p.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
 	doc := &editdoc.Document{}
 	c := &Controller{brush: BrushSettings{Size: 3, Shape: editdoc.BrushSquare}}
-	if !c.preserveInitialRenderBase(event{doc: doc, prepared: p}, &cp, Camera{Revision: 9}) || c.doc != doc || c.recovery != &cp || !c.renderBlocked || c.mirrorRevision != 1 || c.camera.Revision != 9 {
+	if !c.preserveInitialRenderBase(event{doc: doc, prepared: p, modelClock: clock, modelRecovery: modelCP}, &cp, Camera{Revision: 9}) || c.doc != doc || c.recovery != &cp || !c.renderBlocked || c.mirrorRevision != 1 || c.camera.Revision != 9 {
 		t.Fatal("首次GPU错误丢掉作者/真实冷基线")
 	}
 	if c.brush.Size != 3 || c.brush.Shape != editdoc.BrushSquare || c.brush.GroundID != p.Terrain.GroundIDs[0] {

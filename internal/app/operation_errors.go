@@ -26,7 +26,10 @@ func (c *Controller) operationSucceededLocked(j Job) {
 func (c *Controller) UIErrorScope() (string, uint64, uint64) {
 	c.mu.RLock()
 	doc, generation, scene, camera, revision, order, success := c.doc, c.generation, c.scene, c.camera.Revision, c.mirrorRevision, c.nextJob, c.lastSuccess
-	environment := uint64(0)
+	environment, simulation := uint64(0), uint64(0)
+	if c.playback != nil {
+		simulation = c.playback.revision
+	}
 	if c.prepared != nil {
 		environment = c.prepared.Scene.Environment.Revision
 	}
@@ -35,5 +38,5 @@ func (c *Controller) UIErrorScope() (string, uint64, uint64) {
 	if doc != nil {
 		docID = doc.State().DocID
 	}
-	return fmt.Sprintf("%d/%s/%d/%d/%d/%d", generation, docID, scene, revision, camera, environment), order, success
+	return fmt.Sprintf("%d/%s/%d/%d/%d/%d/%d", generation, docID, scene, revision, camera, environment, simulation), order, success
 }

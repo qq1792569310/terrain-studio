@@ -122,8 +122,8 @@ func TestControllerNavigationStableViewAllowsStrictFrameRecovery(t *testing.T) {
 	}
 	old := &render.FrameError{Stage: "presentation", Identity: render.FrameIdentity{DocID: "doc", Scene: 1, Token: 1137, Revision: 1, View: 1, ViewEpoch: 1, CameraRevision: 2, EnvironmentRevision: 1}, Message: "宿主未成功呈现此帧"}
 	original := *old
-	status := render.Status{DocID: "doc", Scene: 1, AppliedRevision: 1, EnvironmentRevision: 1, View: view, LastToken: 36002, LastError: old,
-		LastPresented: &render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 1, Token: 36002, Revision: 1, View: 1, ViewEpoch: 2, CameraRevision: view.Revision, EnvironmentRevision: 1}, Submission: 36002, DeviceEpoch: 1, FlightCount: 3, Width: 1707, Height: 869, CompletedUTC: time.Unix(2, 0).UTC(), PresentedUTC: time.Unix(3, 0).UTC()}}
+	status := render.Status{DocID: "doc", Scene: 1, AppliedRevision: 1, DesiredSimulationRevision: 1, EnvironmentRevision: 1, View: view, LastToken: 36002, LastError: old,
+		LastPresented: &render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 1, Token: 36002, Revision: 1, View: 1, ViewEpoch: 2, CameraRevision: view.Revision, EnvironmentRevision: 1, SimulationRevision: 1, SampleSerial: 5}, Submission: 36002, DeviceEpoch: 1, FlightCount: 3, Width: 1707, Height: 869, CompletedUTC: time.Unix(2, 0).UTC(), PresentedUTC: time.Unix(3, 0).UTC()}}
 	if currentRenderError(status) != nil || status.LastError != old || *old != original {
 		t.Fatal("稳定新身份的双门票据不能降级旧非致命帧错，或抹掉了原记录")
 	}

@@ -9,9 +9,9 @@ import (
 )
 
 func recoveredFrameFixture() render.Status {
-	return render.Status{DocID: "doc", Scene: 7, AppliedRevision: 3, LastToken: 22, View: render.ViewState{Revision: 4, Width: 800, Height: 600},
+	return render.Status{DocID: "doc", Scene: 7, AppliedRevision: 3, DesiredSimulationRevision: 1, LastToken: 22, View: render.ViewState{Revision: 4, Width: 800, Height: 600},
 		LastError:     &render.FrameError{Stage: "presentation", Identity: render.FrameIdentity{DocID: "doc", Scene: 7, Token: 1, Revision: 1, View: 1, ViewEpoch: 1, CameraRevision: 1}, Submission: 1, Message: "宿主未成功呈现此帧"},
-		LastPresented: &render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 7, Token: 20, Revision: 3, View: 1, ViewEpoch: 2, CameraRevision: 4}, Submission: 20, DeviceEpoch: 1, Width: 800, Height: 600, CompletedUTC: time.Unix(1, 0).UTC(), PresentedUTC: time.Unix(2, 0).UTC()}}
+		LastPresented: &render.Receipt{Identity: render.FrameIdentity{DocID: "doc", Scene: 7, Token: 20, Revision: 3, View: 1, ViewEpoch: 2, CameraRevision: 4, SimulationRevision: 1, SampleSerial: 5}, Submission: 20, DeviceEpoch: 1, Width: 800, Height: 600, CompletedUTC: time.Unix(1, 0).UTC(), PresentedUTC: time.Unix(2, 0).UTC()}}
 }
 
 func TestControllerFrameErrorNeedsCurrentSuccessfulReceipt(t *testing.T) {
