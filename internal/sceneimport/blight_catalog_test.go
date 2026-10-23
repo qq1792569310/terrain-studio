@@ -158,7 +158,8 @@ func r7BlightColdFixture(t *testing.T, marked bool) (*importer, *Prepared, *clif
 			p.GroundBytes[n*7+4] = 0x20
 		}
 	}
-	i, _, _ := r6CliffImporter(resourceMap{"war3map.w3e": bytes.Clone(p.GroundBytes), `UI\WorldEditData.txt`: []byte("[TileSets]\nL=名称,x\n"), `grounddir\ground.tga`: r5WaterTGA(1, 1, []byte{1, 2, 3, 255}), "x.tga": r5WaterTGA(1, 1, []byte{4, 5, 6, 255})})
+	// 普通ground采用四行四列atlas；独立荒芜样本x.tga仍可为1×1。
+	i, _, _ := r6CliffImporter(resourceMap{"war3map.w3e": bytes.Clone(p.GroundBytes), `UI\WorldEditData.txt`: []byte("[TileSets]\nL=名称,x\n"), `grounddir\ground.tga`: r5WaterTGA(4, 4, []byte{1, 2, 3, 255}), "x.tga": r5WaterTGA(1, 1, []byte{4, 5, 6, 255})})
 	b, e := newCliffBuilder(i, p, 1<<20)
 	if e != nil {
 		t.Fatal(e)

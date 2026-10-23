@@ -1,6 +1,14 @@
 # V3接口约定与阶段历史
 
-## R7 / 0.8.0精确接口与r1修复窗口（2026-10-24）
+## R7 / 0.8.0合同夹具r2待验（2026-10-24）
+
+r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](../tmp/verification/r7-cpu-r1/summary.json)/[race](../tmp/verification/r7-race-r1/summary.json)窄验各2主通过、1主失败，14子通过、2子失败、0跳过；恢复主及observe的terrain.view发现性已过。唯一失败是预算合同的普通ground 1×1夹具先被R6 ground-atlas拒绝，并未进入prepareBlight。r2仅把该合同输入改为有效四行四列4×4 atlas，独立blight 1×1与原数量/原子性断言保持；不改生产接口、四项显式上限、作者双表/7B门或工具。仅本人gofmt，等待根只该1主CPU/race复验、产品构建和真实GUI；已过域按各自来源沿用。
+
+[fixture r1工具](../tmp/verification/r7-fixture-r1/summary.json)已编译/生成/另次审计通过，原289点7B/9mask/六成员保持；[实际生成声明](../bin/0.8.0/acceptance/synthetic-r1/fixture-manifest-r0.json)冻结客户端Lords_Blight.blp的512×256、Extended=true、war3.mpq和SHA256 `29d7194683dd2346172b06cf9a0157b32548f825e98be5853b4e94cc9893d35d`。它不等于产品实际Open已选择该资源，仍须Snapshot.Blight、同Doc真实completed/presented Receipt、BlightSampleHash和PNG。r1源码/失败产物、R7初版及R6旧封存保持。
+
+## R7精确接口及r1交付时维护记录
+
+以下待验语态保留其r1交付时间点；后续运行结果以上方r2状态为准，冻结DTO和所有权约定保持。
 
 本节接口初版已随[R7计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`保存，60路径及fixture整批开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`（三模块`ebcf59e`/`8ed6023`/`d68b4cf`）。**根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过；唯一失败为恢复夹具显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次来源；真实GUI未验，最后已验产品仍0.7.0，源码版本0.8.0。** 新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
 

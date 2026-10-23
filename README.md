@@ -1,6 +1,14 @@
 # Terrain Studio Kaiju V3
 
-## R7 / 0.8.0首轮验证与集中修复
+## R7 / 0.8.0合同夹具r2待验
+
+r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](tmp/verification/r7-cpu-r1/summary.json)/[race](tmp/verification/r7-race-r1/summary.json)窄验各2主通过、1主失败，14子通过、2子失败、0跳过。恢复与terrain.view发现性已过；预算主的两个新正例在prepareBlight前被R6拒绝，因为夹具把普通ground造为1×1。r2仅将该合同夹具的ground改为四行四列4×4 atlas；独立荒芜1×1样本、数量与失败原子性断言、生产校验和工具保持。仅本人gofmt，待根串行保存后只复验该1主CPU/race，已过域沿原来源；产品构建和真实GUI仍待根，0.8未验收。
+
+[独立工具r1](tmp/verification/r7-fixture-r1/summary.json)已编译、生成、另次审计通过，[实际产物审计](bin/0.8.0/acceptance/synthetic-r1/fixture-independent-audit-r0.json)核289点原7B、9mask与六成员。生成前从真实客户端冻结的Lords_Blight.blp为512×256、Extended=true、war3.mpq，SHA256 `29d7194683dd2346172b06cf9a0157b32548f825e98be5853b4e94cc9893d35d`；它是输入声明，产品实际Open来源和同Doc真实completed/presented帧仍待GUI核。原源码、失败和产物保持，最后已验产品仍0.7.0。
+
+## R7初轮与r1交付时维护记录
+
+以下保留r1交付时的待验语态，后续结果及当前授权以上方r2状态为准；原规范和完整V3未完成目标保持。
 
 **R7正式计划提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的整批开发已保存为`d68b4cf92bb25739218c6870449f39cb50e828a1`，当前进入[集中修复r1](tmp/r7-20261024/root-coordination/repair-authorization-r1.md)。** 三模块来源`ebcf59e`/`8ed6023`/`d68b4cf`；根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过，唯一失败为恢复夹具的显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次开发来源。源码版本0.8.0，最后已验产品仍0.7.0；R7产品GUI尚未验收，无原D3D8整帧等效或普通FPS结论。
 

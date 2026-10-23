@@ -1,6 +1,16 @@
 # R7 / 0.8.0：现存荒芜地表冷预览与直接暖派生正式待施工计划
 
-## 首轮集中结果与r1修复追加记录（2026-10-24）
+## r1窄验结果与合同夹具r2追加记录（2026-10-24）
+
+r1修复已保存为`159693944b2c048971a3e9e15a12e69e52e67971`，根收齐3主窄[CPU](../tmp/verification/r7-cpu-r1/summary.json)/[race](../tmp/verification/r7-race-r1/summary.json)：各2主通过、1主失败，14子通过、2子失败、0跳过。`TestR7BlightRecoveryCatalogAndFullTail`及`TestR7TerrainViewCommandValidation`通过；唯一失败为预算主两个正例的前置ground夹具仅1×1，被R6 ground-atlas四行4/8列规格拒绝，尚未进入prepareBlight，随后increment仍0。初次失败与r1失败按各自实际来源保持，不据此放松生产门或伪记完整冷准备通过。
+
+根按[集中修复r2授权](../tmp/r7-20261024/root-coordination/repair-authorization-r2.md)仅授权C修改internal/sceneimport/blight_catalog_test.go及原六当前文档。r2将grounddir/ground.tga改为完整4×4四行四列atlas，独立荒芜x.tga仍为1×1；原25点/16quad上界、25点/零quad、联合目录恰好/差一字节、canonical形状拒绝及不发布半资源/作者修改断言保持。静态逐段核r6CliffPrepared的5×5/三份完整点数组、builder预算/目录、TGA完整正文与ground atlas、预装Ldrt runtime对象、平坦R6选择及cold State、同layout/同stamp的prepareBlight资源/显式数量/联合预算入口。该复核是源码层，运行结果仍待根；不改生产、工具或其它合同主名。
+
+独立fixture r1已由根[编译/生成/另次审计通过](../tmp/verification/r7-fixture-r1/summary.json)，productExecuted=false且前后来源保持1596939，产物在bin/0.8.0/acceptance/synthetic-r1；[独立审计](../bin/0.8.0/acceptance/synthetic-r1/fixture-independent-audit-r0.json)核原289点7B、9mask及六成员。工具从真实客户端冻结的[输入声明](../bin/0.8.0/acceptance/synthetic-r1/fixture-manifest-r0.json)为Lords_Blight.blp、512×256、Extended=true、war3.mpq、SHA256 `29d7194683dd2346172b06cf9a0157b32548f825e98be5853b4e94cc9893d35d`；不是产品实际Open已选来源，仍须Snapshot.Blight与同Doc真实completed/presented Receipt、BlightSampleHash及PNG。原r0失败、r1源码、全部产物及本计划初版/R6旧封存保持。
+
+当前r2修复源码已写，仅本人gofmt、尚未复验。根保存后按[一主冻结选择器](../tmp/acceptance-0.8.0/selection-r2.json)仅集中`TestR7BlightBudgetPreflightAtomicity`一主CPU/race；恢复与observe按1596939、其余未改已过合同及实际GPU按d68b4cf来源沿用，不冒最终SHA全套重跑。产品构建与真实GUI仍待根，0.8未验产品；完整V3、旧GUI seek、special/shore/FX/G3等长期未完成项保持。以下r1交付及初次实施记录保留当时待验语态，当前状态以本节为准，914728e初版正文身份保持。
+
+## 首轮与r1源码交付记录（该时点尚未窄复验）
 
 初版计划提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后，全组三模块已保存为`ebcf59e`、`8ed6023`、`d68b4cf`，初次完整开发来源`d68b4cf92bb25739218c6870449f39cb50e828a1`。下方“初次实施交付记录”保留源码交付时尚未运行的历史语态；当前状态以本节为准，914728e初版审定正文及R6报告、原计划、旧封存保持。源码版本0.8.0，最后已验产品仍0.7.0，R7真实GUI尚未执行。
 

@@ -1,6 +1,16 @@
 # V3协议与证据状态
 
-## R7 / 0.8.0首轮来源与r1待验协议（2026-10-24）
+## R7 / 0.8.0合同夹具r2待验（2026-10-24）
+
+r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的3主窄[CPU原件](../tmp/verification/r7-cpu-r1/summary.json)（SHA256 `66266e2fd428f477632824aeef36f195d2e54a4e51ec72b1a8b623b66fca1f43`）和[race原件](../tmp/verification/r7-race-r1/summary.json)（`cf9fe9daac54275e96e5490e9ab866a5611f65609eba0e6160421eb0116083a7`）均为2主通过、1主失败，14子通过、2子失败、0跳过。恢复主和terrain.view发现性通过；唯一失败为预算主两个新正例的ground夹具只有1×1，在prepareBlight前被R6四行4/8列atlas规格拒绝，随后increment仍0。原件及失败保持，不能写成实际冷准备正例已通过。
+
+根本次仅授权C改blight_catalog_test.go的普通ground为四行四列4×4有效atlas；独立blight 1×1、原25点/16quad及零quad、恰好/差一字节预算和失败不发布断言保持，不改生产校验、协议或工具。r2仅本人gofmt、尚未复验；根保存后仅`TestR7BlightBudgetPreflightAtomicity`一主CPU/race窄复验，其余按1596939或d68b4cf实际通过来源沿用。产品构建和真实GUI尚未执行，无已验0.8产物。
+
+[fixture r1工具回执](../tmp/verification/r7-fixture-r1/summary.json)（SHA256 `fb8d55827f83ccea66df892562c6cfd15e7b5b426128154f3ab96d3b1bf5a870`）已编译、生成及另次独立审计通过，productExecuted=false，前后来源保持1596939。[实际独立审计](../bin/0.8.0/acceptance/synthetic-r1/fixture-independent-audit-r0.json)核289点原7B、9个非零mask cell及六成员；地图SHA256 `75a7cdae47ddb0328178261ed5b42249fec2efe40018742f1ada31f517e23e58`。[生成前资源声明](../bin/0.8.0/acceptance/synthetic-r1/fixture-manifest-r0.json)冻结真实客户端Lords_Blight.blp、512×256、Extended=true、war3.mpq，源SHA256 `29d7194683dd2346172b06cf9a0157b32548f825e98be5853b4e94cc9893d35d`。这些是输入/归档层证据，产品Open后的Snapshot.Blight实际来源/profile及真实completed/presented帧仍须GUI另核；不由工具头或像素颜色冒实际已选资源。原r0失败、r1源码/产物和R6旧封存保持。
+
+## R7首轮及r1交付时维护记录（历史待验语态）
+
+以下待验表述保留其r1源码交付时点，后续事实和剩余门以上方r2节为准；协议规范与已注明的GPU统计分层保持。
 
 **[R7正式计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的初次完整开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`，三模块`ebcf59e`/`8ed6023`/`d68b4cf`。根已收齐首批CPU/race/GPU结果，当前按[r1授权](../tmp/r7-20261024/root-coordination/repair-authorization-r1.md)集中修复。源码版本0.8.0，最后已验产品仍0.7.0，R7真实GUI尚未执行。** 源码、静态源审、离线合同、实际GPU、真实GUI及保存证据分层；初次通过按实际来源沿用，不能标最终SHA全套重跑或限定模块已验。完整V3未完成，旧GUI seek输入未验项继续保留。
 
