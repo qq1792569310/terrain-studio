@@ -58,6 +58,18 @@ func TestTerrainKKWENormalKernelAndEdges(t *testing.T) {
 	if td.normal(0, 5, nil)[0] != 0 || td.normal(5, 0, nil)[2] != 0 {
 		t.Fatal("边沿丢失同轴缺邻闸门")
 	}
+	// packed的col510=32512、col512=-32768，差为-65280；平面法线随原叉积翻转，不能写死256。
+	fold := testScene(513)
+	fold.Terrain.Height = 3
+	fold.Terrain.Points = fold.Terrain.Points[:1539]
+	fold.Terrain.Center = [2]float32{-32768, -32768}
+	ft, err := newTerrain(fold.Terrain, fold.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := ft.normal(511, 1, nil); n[1] != -1 || n[0] != 0 || n[2] != 0 {
+		t.Fatal("折返跨度未消费packed邻点", n)
+	}
 }
 
 func TestTerrainKKWENormalSignedZeroInstructionOrder(t *testing.T) {

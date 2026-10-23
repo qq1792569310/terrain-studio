@@ -10,6 +10,7 @@ import (
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -196,8 +197,12 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 	x0, y0 := (index%t.columns)*4, (index/t.columns)*4
 	x1, y1 := min(x0+4, int(t.source.Width)-1), min(y0+4, int(t.source.Height)-1)
 	c := &waterChunk{index: index, geometry: make([]waterGeometry, len(w.types))}
-	c.min = [3]float32{t.source.Center[0] + float32(x0)*128 - 128, t.source.Center[1] + float32(y0)*128 - 128, float32(math.Inf(1))}
-	c.max = [3]float32{t.source.Center[0] + float32(x0)*128 + 512 + 128, t.source.Center[1] + float32(y0)*128 + 512 + 128, float32(math.Inf(-1))}
+	base, err := t.layout.NativeChunkBase(cliff.ChunkID(index))
+	if err != nil {
+		return nil, err
+	}
+	c.min = [3]float32{base[0] - 128, base[1] - 128, float32(math.Inf(1))}
+	c.max = [3]float32{base[0] + 640, base[1] + 640, float32(math.Inf(-1))}
 	for y := y0; y <= y1; y++ {
 		for x := x0; x <= x1; x++ {
 			at := uint32(y)*t.source.Width + uint32(x)
@@ -217,7 +222,7 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 			}
 		}
 	}
-	c.center = [3]float32{t.source.Center[0] + float32(x0)*128 + 256, t.source.Center[1] + float32(y0)*128 + 256, float32((float64(c.min[2]) + float64(c.max[2])) * .5)}
+	c.center = [3]float32{base[0] + 256, base[1] + 256, float32((float64(c.min[2]) + float64(c.max[2])) * .5)}
 	for ti, typ := range w.types {
 		geo := &c.geometry[ti]
 		for y := y0; y < y1; y++ {
@@ -239,7 +244,11 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 				base := uint32(len(geo.vertices))
 				for ci, corner := range corners {
 					px, py := x+corner[0], y+corner[1]
-					color, e := waterVertexColor(typ, samples[ci].Depth, waterObjectRGB(s, t.source.Center[0]+float32(px)*128, t.source.Center[1]+float32(py)*128, patch))
+					xy, e := t.layout.PointXY(cliff.PointID(py*int(t.source.Width) + px))
+					if e != nil {
+						return nil, e
+					}
+					color, e := waterVertexColor(typ, samples[ci].Depth, waterObjectRGB(s, xy[0], xy[1], patch))
 					if e != nil {
 						return nil, e
 					}
@@ -249,7 +258,7 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 					v := float32(float32(y%cell) * inv)
 					u = float32(u + float32(corner[0])*inv)
 					v = float32(v + float32(corner[1])*inv)
-					geo.vertices = append(geo.vertices, rendering.Vertex{Position: matrix.Vec3{t.source.Center[0] + float32(px)*128, samples[ci].StaticZ, t.source.Center[1] + float32(py)*128}, Normal: matrix.Vec3{0, 1, 0}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{float32(color[0]) / 255, float32(color[1]) / 255, float32(color[2]) / 255, float32(color[3]) / 255}})
+					geo.vertices = append(geo.vertices, rendering.Vertex{Position: matrix.Vec3{xy[0], samples[ci].StaticZ, xy[1]}, Normal: matrix.Vec3{0, 1, 0}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{float32(color[0]) / 255, float32(color[1]) / 255, float32(color[2]) / 255, float32(color[3]) / 255}})
 				}
 				// 原BL/BR/TL/TR的012,213经一次XZY反射换绕序，保宿主CW约定。
 				for _, i := range [6]uint32{0, 2, 1, 2, 3, 1} {

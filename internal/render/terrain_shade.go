@@ -4,9 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"math"
 
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 type shadeData struct {
@@ -194,6 +194,7 @@ func (p *shadowPatch) commit(r *Renderer) []rendering.SceneResourceRef {
 		if ref, ok := s.textures[key]; ok {
 			textures = append(textures, ref)
 			bindings = append(bindings, r.target.detachTextureBindings(key)...)
+			bindings = append(bindings, r.detachCliffTextureBindings(ref)...)
 			delete(s.textures, key)
 			delete(s.sampling, key)
 			p.stats.TextureRetired++
@@ -205,19 +206,19 @@ func (p *shadowPatch) commit(r *Renderer) []rendering.SceneResourceRef {
 
 // 按原5724D0的f32 magic65536量化，不用普通floor/nearest替代边沿半单位。
 func nativeObjectCell(position, origin float32) int {
-	shifted := float32(position - 64)
-	q := float32((float64(shifted)-float64(origin))/128 + .5)
-	negative := math.Float32bits(q)>>31 != 0
-	bits := math.Float32bits(float32(math.Abs(float64(q)) + 65536))
-	i := int32((bits >> 7) & 0x7fff)
-	if negative {
-		i = -i
+	layout, err := cliff.CompileLayout(cliff.GridInput{Width: 2, Height: 2, AuthorOrigin: cliff.Vec2{origin, origin}})
+	if err != nil {
+		return -1
 	}
-	return int(int16(i))
+	cell, err := layout.ObjectCell(cliff.Vec2{position, position})
+	if err != nil {
+		return -1
+	}
+	return int(cell[0])
 }
 
 func (s *shadeData) objectRGB(t *terrainData, o Object) [3]byte {
-	x, y := nativeObjectCell(o.World[12], t.source.Center[0]), nativeObjectCell(o.World[14], t.source.Center[1])
+	x, y := t.objectCell(o.World[12], o.World[14])
 	row, index := 2, 0
 	if x < 0 || y < 0 || x >= int(t.source.Width)-1 || y >= int(t.source.Height)-1 {
 		index = 255

@@ -36,6 +36,7 @@ type modelPacketPage struct {
 	storage       []modelStoragePage
 	bindings      map[nativeBindingKey]rendering.SceneResourceRef
 	waterBindings map[waterBindingKey]rendering.SceneResourceRef
+	cliffBindings map[cliffBindingKey]rendering.SceneResourceRef
 }
 type modelPageLease struct {
 	once               sync.Once
@@ -99,12 +100,16 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		for _, ref := range page.waterBindings {
 			refs = append(refs, ref)
 		}
+		for _, ref := range page.cliffBindings {
+			refs = append(refs, ref)
+		}
 		if err := r.retire(refs); err != nil {
 			r.releaseModelPage(page)
 			return nil, err
 		}
 		clear(page.bindings)
 		clear(page.waterBindings)
+		clear(page.cliffBindings)
 		page.epoch = r.target.epoch
 	}
 	if !page.uniform.Valid() {

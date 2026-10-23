@@ -48,6 +48,7 @@ type viewGPU struct {
 	refs            []rendering.SceneResourceRef
 	nativePipelines map[nativePipelineKey]rendering.SceneResourceRef
 	waterPipelines  map[uint32]rendering.SceneResourceRef
+	cliffPipelines  map[cliffPipelineKey]rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -220,6 +221,9 @@ func (v *viewGPU) allRefs() []rendering.SceneResourceRef {
 	for _, ref := range v.waterPipelines {
 		out = append(out, ref)
 	}
+	for _, ref := range v.cliffPipelines {
+		out = append(out, ref)
+	}
 	return out
 }
 
@@ -274,6 +278,9 @@ func (r *Renderer) retire(refs []rendering.SceneResourceRef) error {
 }
 
 func (r *Renderer) registerChunk(index int, chunk *terrainChunk, refs *[]rendering.SceneResourceRef, shade bool) error {
+	if chunk.err != nil {
+		return chunk.err
+	}
 	for i := range chunk.groups {
 		g := &chunk.groups[i]
 		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/chunk/%d/%d/%d", r.sceneID, index, r.nextGeometry, i), g.vertices, g.indices)
@@ -288,7 +295,7 @@ func (r *Renderer) registerChunk(index int, chunk *terrainChunk, refs *[]renderi
 		g.vertices = nil
 		g.indices = nil
 	}
-	if shade {
+	if shade && len(chunk.shadeIndices) != 0 {
 		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/shade-geometry/%d/%d", r.sceneID, index, r.nextGeometry), chunk.shadeVertices, chunk.shadeIndices)
 		if err != nil {
 			return err

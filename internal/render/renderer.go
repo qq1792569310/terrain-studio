@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"sync"
 
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_types"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 type sceneData struct {
@@ -20,6 +22,7 @@ type sceneData struct {
 	sampling                                 map[AssetKey]TextureSampling
 	shade                                    *shadeData
 	water                                    *waterData
+	cliffs                                   *cliffData
 	environment                              EnvironmentState
 	models                                   map[AssetKey]*modelGPU
 	modelSources                             map[modelSourceID]*modelSourceGPU
@@ -213,6 +216,10 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
+	derived, ground, catalog, e := prepareTerrainState(input)
+	if e != nil {
+		return e
+	}
 	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	var refs []rendering.SceneResourceRef
 	defer func() {
@@ -233,6 +240,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if t.ModelSampler {
 			levels, opts, e = modelTextureOptions(t)
 		}
+		if t.Sampling == SamplingNativeCliff && e == nil && (t.NativeSamplerFlags&3 <= 1 || t.NativeSamplerFlags&16 != 0) {
+			levels = levels[:1]
+		}
 		if e != nil {
 			return e
 		}
@@ -245,11 +255,19 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		s.sampling[t.Key] = t.Sampling
 		refs = append(refs, ref)
 	}
-	s.terrain, err = newTerrain(input.Terrain, input.Ground, s.textures)
+	s.terrain, err = newTerrain(input.Terrain, input.Ground, s.textures, derived)
 	if err != nil {
 		return err
 	}
 	s.terrain.profile = input.GroundProfile
+	s.terrain.groundDefinition = ground
+	s.terrain.catalog = catalog
+	s.terrain.sampling = s.sampling
+	s.terrain.cliffPreview = input.Cliffs != nil
+	s.terrain.waterPreview = input.Water != nil
+	if err = s.terrain.configureCliffGround(input.Cliffs); err != nil {
+		return err
+	}
 	for _, g := range input.Ground {
 		if s.sampling[g.Texture] != SamplingNativeGroundSingleLevel {
 			return fmt.Errorf("%w：地表纹理未显式采用原级单层合同", ErrInvalidInput)
@@ -270,6 +288,19 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if err = r.registerChunk(i, &s.chunks[i], &refs, s.shade.source.ShadowEnabled); err != nil {
 			return err
 		}
+	}
+	s.cliffs, err = newCliffs(input.Cliffs, s, input.Textures)
+	if err != nil {
+		return err
+	}
+	cliffCandidate, e := r.prepareCliffChunks(s.cliffs, derived, nil, derived.Cost(), &refs, s.shade.source.ShadowEnabled)
+	if e != nil {
+		return e
+	}
+	cliffCandidate.commit(s.cliffs)
+	if input.CliffRecovery != nil {
+		s.cliffs.lastUpdate.RestoreRevision = input.CliffRecovery.Info().Revision
+		s.cliffs.lastUpdate.ReplayCount = uint64(len(input.PendingCliffChanges))
 	}
 	unsupported := append([]UnsupportedFeature(nil), input.Unsupported...)
 	if err = r.registerClassicModels(s, input.Models, &refs); err != nil {
@@ -342,6 +373,8 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if s.water != nil {
 		geometryCount += s.water.lastUpdate.GeometryCreated
 	}
+	geometryCount += s.cliffs.geometryCount()
+	r.status.CliffUpdate = s.cliffs.lastUpdate
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
 	r.mu.Unlock()
 	return nil
@@ -371,6 +404,25 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err != nil {
 		return err
 	}
+	derived, cost, err := s.terrain.planDerived(delta, terrain.points)
+	if err != nil {
+		return err
+	}
+	groundChunks := make(map[int]bool, len(terrain.chunks))
+	for _, i := range terrain.chunks {
+		groundChunks[i] = true
+	}
+	for _, cell := range derived.ChangedSurfaceCells {
+		x, y := int(cell)%int(s.terrain.source.Width-1), int(cell)/int(s.terrain.source.Width-1)
+		i := (y/chunkTiles)*s.terrain.columns + x/chunkTiles
+		groundChunks[i] = true
+		terrain.receiver[i] = true
+	}
+	terrain.chunks = terrain.chunks[:0]
+	for i := range groundChunks {
+		terrain.chunks = append(terrain.chunks, i)
+	}
+	sort.Ints(terrain.chunks)
 	objects, err := planObjects(delta, s.objects, s.slots, s.models)
 	if err != nil {
 		return err
@@ -390,7 +442,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	chunks := make([]terrainChunk, len(terrain.chunks))
 	var refs []rendering.SceneResourceRef
 	for i, index := range terrain.chunks {
-		chunks[i] = s.terrain.buildChunk(index, terrain.points)
+		chunks[i] = s.terrain.buildDerivedChunk(index, derived.Next)
 		receiver := s.shade.source.ShadowEnabled && terrain.receiver[index]
 		if !receiver {
 			chunks[i].shadeGeometry, chunks[i].shadeCount = s.chunks[index].shadeGeometry, s.chunks[index].shadeCount
@@ -399,6 +451,15 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 			return errors.Join(err, r.retire(refs))
 		}
 	}
+	ids := make([]cliff.ChunkID, len(derived.Touched))
+	copy(ids, derived.Touched)
+	cliffCandidate, err := r.prepareCliffChunks(s.cliffs, derived.Next, ids, cost, &refs, s.shade.source.ShadowEnabled)
+	if err != nil {
+		return errors.Join(err, r.retire(refs))
+	}
+	cliffCandidate.stats.NativeVisits = uint64(len(derived.NativeVisits))
+	cliffCandidate.stats.ReverseVisits = uint64(len(derived.ReverseVisits))
+	cliffCandidate.stats.CopiedBytes = derived.CopiedBytes
 	createdGeometry := len(refs)
 	if err = shadow.stageTextures(r, &refs); err != nil {
 		return errors.Join(err, r.retire(refs))
@@ -430,6 +491,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		s.chunks[index] = chunks[i]
 	}
 	oldGeometry := len(old)
+	old = append(old, cliffCandidate.retire...)
+	oldGeometry += len(cliffCandidate.retire)
+	cliffCandidate.commit(s.cliffs)
 	if waterCandidate != nil {
 		old = append(old, waterCandidate.retire...)
 		oldGeometry += len(waterCandidate.retire)
@@ -440,6 +504,8 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	for index, p := range terrain.points {
 		s.terrain.source.Points[index] = p
 	}
+	s.terrain.state = derived.Next
+	s.terrain.stamp = derived.Next.Info().GroundStamp
 	s.publishObjectEvents(events)
 	// 只在Apply成功后撤销相关活体；旧冻结正文仍由原持有者只读拥有。
 	r.modelSnapshots.discard(events)
@@ -454,6 +520,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.status.Stats.ChangedChunks = uint64(len(terrain.chunks))
 	r.status.Stats.TextureAssets = uint64(len(s.textures))
 	r.status.ShadowUpdate = shadow.stats
+	r.status.CliffUpdate = cliffCandidate.stats
 	r.expireCapturesLocked()
 	r.mu.Unlock()
 	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。

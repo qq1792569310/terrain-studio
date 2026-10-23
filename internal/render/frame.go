@@ -44,7 +44,7 @@ func appendPush(out []byte, world [16]float32, tint [4]float32, alpha, cutoff fl
 	return out, offset
 }
 
-func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error) {
+func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPacket, ResourceStats, error) {
 	s, v := r.scene, r.target
 	pass := rendering.ScenePassPacket{Target: v.target, Profile: rendering.ScenePassProfile{Module: "v3", Stage: "main"}}
 	pass.Barriers = []rendering.SceneBarrier{{Resource: r.camera, Bytes: frameUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex | rendering.SceneStageFragment, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead}}
@@ -72,9 +72,24 @@ func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.geometry, IndexCount: g.indexCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 	}
+	var page *modelPacketPage
+	if len(pages) > 0 {
+		page = pages[0]
+	}
+	if r.modelFrame != nil && r.modelFrame.cliff != nil && len(r.modelFrame.cliff.entities) > 0 {
+		if page == nil {
+			return pass, stats, fmt.Errorf("%w：专用cliff缺冻结uniform页", ErrInvalidInput)
+		}
+		if err := r.appendCliffEntities(&pass, page); err != nil {
+			return pass, stats, err
+		}
+	}
 	if s.shade.source.ShadowEnabled {
 		for i, chunk := range s.chunks {
 			if !visible(chunk.box, vp) {
+				continue
+			}
+			if chunk.shadeCount == 0 {
 				continue
 			}
 			pipeline := v.pipelines[pipelineKey{shade: true, blend: BlendAlpha}]
@@ -86,6 +101,14 @@ func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error)
 			var offset uint32
 			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: chunk.shadeGeometry, IndexCount: chunk.shadeCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		}
+	}
+	if r.modelFrame != nil && r.modelFrame.cliff != nil && len(r.modelFrame.cliff.receivers) > 0 {
+		if page == nil {
+			return pass, stats, fmt.Errorf("%w：专用receiver缺冻结uniform页", ErrInvalidInput)
+		}
+		if err := r.appendCliffReceivers(&pass, page); err != nil {
+			return pass, stats, err
 		}
 	}
 	stats.VisibleObjects = r.modelFrame.visibleObjects
@@ -140,7 +163,7 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 			r.releaseModelPage(page)
 		}
 	}()
-	pass, stats, err := r.buildPass()
+	pass, stats, err := r.buildPass(page)
 	if err != nil {
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
@@ -172,6 +195,10 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color, receipt: Receipt{TimelineMS: sample.timeline, GlobalElapsedMS: sample.global, ModelSampleHash: sample.hash}}
 	if sample.water != nil {
 		f.receipt.WaterSampleHash = sample.water.hash
+	}
+	if sample.cliff != nil {
+		f.receipt.CliffSampleHash = sample.cliff.hash
+		f.receipt.TerrainDerivedHash = sample.cliff.derived
 	}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]

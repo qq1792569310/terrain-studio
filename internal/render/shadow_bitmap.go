@@ -47,6 +47,7 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 		word(uint64(math.Float32bits(n)))
 	}
 	h.Write(state.DefinitionHash[:])
+	h.Write(state.LayoutKey[:])
 	word(uint64(len(state.Runtime)))
 	h.Write(state.Runtime)
 	word(uint64(len(state.Objects)))
@@ -76,7 +77,7 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 
 func snapshotFixedShadow(s *sceneData) FixedShadowState {
 	t := s.terrain.source
-	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: t.Center, DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...)}
+	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: [2]float32(s.terrain.layout.NativeOrigin()), LayoutKey: AssetKey(s.terrain.layout.Info().Key), DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...)}
 	for _, id := range s.order {
 		state.Objects = append(state.Objects, s.objects[id].object)
 	}
@@ -108,10 +109,16 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 	for _, texture := range input.Textures {
 		textures[texture.Key] = rendering.SceneResourceRef{}
 	}
-	t, err := newTerrain(input.Terrain, input.Ground, textures)
+	state, ground, catalog, err := prepareTerrainState(input)
 	if err != nil {
 		return FixedShadowState{}, err
 	}
+	t, err := newTerrain(input.Terrain, input.Ground, textures, state)
+	if err != nil {
+		return FixedShadowState{}, err
+	}
+	t.groundDefinition = ground
+	t.catalog = catalog
 	shade, err := newShade(t, input.Shade)
 	if err != nil {
 		return FixedShadowState{}, err
@@ -161,7 +168,8 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		return s.shade.initializeFixed(s.terrain, input.Objects)
 	}
 	t := s.terrain.source
-	if cp.DocID != input.DocID || cp.Revision == 0 || cp.Revision > input.Revision || cp.Width != t.Width || cp.Height != t.Height || math.Float32bits(cp.Center[0]) != math.Float32bits(t.Center[0]) || math.Float32bits(cp.Center[1]) != math.Float32bits(t.Center[1]) || cp.DefinitionHash != s.shade.definitionHash || len(cp.Runtime) != len(s.shade.runtime) || shadowStateIntegrity(*cp) != cp.Integrity {
+	origin := s.terrain.layout.NativeOrigin()
+	if cp.DocID != input.DocID || cp.Revision == 0 || cp.Revision > input.Revision || cp.Width != t.Width || cp.Height != t.Height || math.Float32bits(cp.Center[0]) != math.Float32bits(origin[0]) || math.Float32bits(cp.Center[1]) != math.Float32bits(origin[1]) || cp.LayoutKey != AssetKey(s.terrain.layout.Info().Key) || cp.DefinitionHash != s.shade.definitionHash || len(cp.Runtime) != len(s.shade.runtime) || shadowStateIntegrity(*cp) != cp.Integrity {
 		return fmt.Errorf("%w：影子checkpoint的文档/版本/地图域/定义或完整性不匹配", ErrConflict)
 	}
 	for at, value := range cp.Runtime {
@@ -299,11 +307,12 @@ func fixedShadowOrigin(t *terrainData, o Object, m FixedShadowMask) (int64, int6
 		}
 		return int64(math.Trunc(q)) - int64(anchor), nil
 	}
-	x, err := axis(o.World[12], t.source.Center[0], t.source.Width-1, m.AnchorX)
+	origin := t.layout.NativeOrigin()
+	x, err := axis(o.World[12], origin[0], t.source.Width-1, m.AnchorX)
 	if err != nil {
 		return 0, 0, err
 	}
-	y, err := axis(o.World[14], t.source.Center[1], t.source.Height-1, m.AnchorY)
+	y, err := axis(o.World[14], origin[1], t.source.Height-1, m.AnchorY)
 	return x, y, err
 }
 

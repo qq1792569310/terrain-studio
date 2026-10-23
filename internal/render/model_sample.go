@@ -35,6 +35,7 @@ type classicFrame struct {
 	stats                                                      ModelFrameStats
 	visibleObjects, culledObjects                              uint64
 	water                                                      *waterFrame
+	cliff                                                      *cliffFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -85,6 +86,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	var pending []modelSnapshotUpdate
 	// 原调用序先收水，空chunk仍占共同24B前缀；最终同一CRT排序。
 	if err = r.prepareWaterFrame(input.Water, f); err != nil {
+		return err
+	}
+	if err = r.prepareCliffFrame(f); err != nil {
 		return err
 	}
 	for _, id := range r.scene.order {
@@ -172,6 +176,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.ReadySampleSerial = f.sample
 	r.status.Models = f.stats
 	r.status.Water = WaterFrameStats{}
+	r.status.Cliffs = f.cliff.stats
 	if f.water != nil {
 		r.status.Water = f.water.stats
 	}

@@ -35,7 +35,7 @@ func TestR2TerrainMaterialPatchLocalColdConsumerAndUndo(t *testing.T) {
 		if err := r.Apply(d); err != nil {
 			t.Fatal(err)
 		}
-		// 这是R1已存在、未修改的完整冷消费者，与本批局部patch闭包独立；原UV另由literal合同约束。
+		// 冷/热共用唯一A发布核，此处只核局部接线一致性；独立UV/首实际组另由字面合同约束。
 		cold, err := newTerrain(r.scene.terrain.source, s.Ground, r.scene.textures)
 		if err != nil {
 			t.Fatal(err)

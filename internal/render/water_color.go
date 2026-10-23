@@ -20,7 +20,7 @@ func waterVertexColor(t waterType, depth float32, object [3]byte) ([4]byte, erro
 // 使用原静态XY及Object行，不用water waveZ、地表shade贴图或bshd texel代替。
 func waterObjectRGB(s *sceneData, x, y float32, patch map[uint32][7]byte) [3]byte {
 	t := s.terrain
-	cx, cy := nativeObjectCell(x, t.source.Center[0]), nativeObjectCell(y, t.source.Center[1])
+	cx, cy := t.objectCell(x, y)
 	row, index := 2, 0
 	if cx < 0 || cy < 0 || cx >= int(t.source.Width)-1 || cy >= int(t.source.Height)-1 {
 		index = 255

@@ -130,6 +130,18 @@ func TestTerrainSavedSHDReferenceHaloLUTAndSeams(t *testing.T) {
 	if chunk.shadeVertices[0].UV0[0] != .0390625 || chunk.shadeVertices[0].UV0[1] != .0390625 || chunk.shadeVertices[len(chunk.shadeVertices)-1].UV0[0] != .9765625 || chunk.shadeVertices[len(chunk.shadeVertices)-1].UV0[1] != .9765625 {
 		t.Fatal("16像素chunk的原shade UV窗口不符")
 	}
+	partial := testScene(3)
+	partial.Terrain.Height = 2
+	partial.Terrain.Points = partial.Terrain.Points[:6]
+	partial.Terrain.Center = [2]float32{-1000.25, -513.75}
+	pt, err := newTerrain(partial.Terrain, partial.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc := pt.buildChunk(0, nil)
+	if pc.err != nil || len(pc.shadeVertices) != 8 || pc.shadeVertices[1].UV0[0] != .5078125 || pc.shadeVertices[2].UV0[1] != .9765625 || pc.shadeVertices[7].UV0[0] != .9765625 {
+		t.Fatal("2×1尾块receiver必须用实际宽高分母", pc.err, pc.shadeVertices)
+	}
 }
 
 func TestTerrainSavedSHDPresenceObjectDomainAndOwnership(t *testing.T) {

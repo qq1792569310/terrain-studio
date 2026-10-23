@@ -1,12 +1,15 @@
 package render
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"sort"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 const (
@@ -18,11 +21,23 @@ const (
 var corners = [4][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 
 type terrainData struct {
-	source        TerrainSource
-	ground        []GroundTexture
-	profile       GroundProfile
-	columns, rows int
-	waterPreview  bool
+	source           TerrainSource
+	ground           []GroundTexture
+	profile          GroundProfile
+	columns, rows    int
+	waterPreview     bool
+	cliffPreview     bool
+	layout           *cliff.GridLayout
+	state            *cliff.State
+	groundDefinition *water.GroundDefinition
+	stamp            cliff.GroundStamp
+	catalog          AssetKey
+	runtimeGround    []GroundTexture
+	runtimeObjects   []cliff.TextureObjectKey
+	groundFallback   *CliffTextureBinding
+	objectTokens     map[cliff.TextureObjectKey]uint32
+	textures         map[AssetKey]rendering.SceneResourceRef
+	sampling         map[AssetKey]TextureSampling
 }
 type terrainGroup struct {
 	texture    AssetKey
@@ -40,9 +55,10 @@ type terrainChunk struct {
 	shadeGeometry rendering.SceneResourceRef
 	shadeCount    uint32
 	box           bounds
+	err           error
 }
 
-func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef) (*terrainData, error) {
+func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef, prepared ...*cliff.State) (*terrainData, error) {
 	if s.Width < 2 || s.Height < 2 {
 		return nil, fmt.Errorf("%w：地形尺寸%d×%d，至少需要2×2格点", ErrInvalidInput, s.Width, s.Height)
 	}
@@ -72,13 +88,30 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 		}
 		byID[g.TileID] = g
 	}
-	t := &terrainData{source: s, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1}
-	for i, id := range s.GroundTiles {
+	layout, err := cliff.CompileLayout(cliff.GridInput{Width: s.Width, Height: s.Height, AuthorOrigin: cliff.Vec2(s.Center)})
+	if err != nil {
+		return nil, err
+	}
+	t := &terrainData{source: s, layout: layout, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1, objectTokens: make(map[cliff.TextureObjectKey]uint32), textures: textures}
+	t.stamp = cliff.GroundStamp{DocumentID: "legacy", Revision: 1, SourceSHA: legacyGroundSHA(s)}
+	if len(prepared) > 0 && prepared[0] != nil {
+		t.state = prepared[0].Clone()
+		t.layout = t.state.Layout()
+		t.stamp = t.state.Info().GroundStamp
+	}
+	for _, id := range s.GroundTiles {
 		g, ok := byID[id]
 		if !ok {
-			return nil, fmt.Errorf("%w：原地面表第%d项缺少fourcc %08x映射", ErrInvalidInput, i, id)
+			g.TileID = id
 		}
 		t.ground = append(t.ground, g)
+		var object cliff.TextureObjectKey
+		binary.LittleEndian.PutUint32(object[:4], id)
+		object[31] = 1
+		t.runtimeObjects = append(t.runtimeObjects, object)
+		if _, ok = t.objectTokens[object]; !ok {
+			t.objectTokens[object] = uint32(len(t.objectTokens) + 1)
+		}
 	}
 	for i, p := range s.Points {
 		index := int(p[4] & 15)
@@ -86,6 +119,7 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 			return nil, fmt.Errorf("%w：地形点%d（%d,%d）的低四位地面索引%d超出原表%d项（原byte4=%02x）", ErrInvalidInput, i, uint64(i)%uint64(s.Width), uint64(i)/uint64(s.Width), index, len(t.ground), p[4])
 		}
 	}
+	t.runtimeGround = t.ground
 	return t, nil
 }
 
@@ -99,122 +133,159 @@ func (t *terrainData) point(x, y int, patch map[uint32][7]byte) [7]byte {
 	return t.source.Points[i]
 }
 func (t *terrainData) height(x, y int, patch map[uint32][7]byte) float32 {
-	p := t.point(x, y, patch)
-	return (float32(binary.LittleEndian.Uint16(p[:2])&0x3fff)-8192)/4 + (float32(p[6]&15)-2)*128
+	p, err := cliff.PointSurface(t.layout, cliff.GroundSnapshot{Stamp: t.stamp, View: terrainGroundView(t.source, patch), Ground: t.groundDefinition}, cliff.PointID(y*int(t.source.Width)+x))
+	if err != nil {
+		return nonFiniteTerrain()
+	}
+	return p[2]
 }
 
-// 普通地表的角掩码与变体来自原层记录；每层独立执行原alpha/深度状态。
-// 专用悬崖、坡道拓扑、水面和荒芜替换尚未在此路径实现。
+// 普通地表只消费A最终发布层；专用崖坡和水各走独立实体管线。
 func (t *terrainData) layers(x, y int, patch map[uint32][7]byte) (keys [4]AssetKey, cells, cols [4]int, mask int) {
-	var slots [4]int
-	var order []int
-	for i, c := range corners {
-		p := t.point(x+c[0], y+c[1], patch)
-		slots[i] = int(p[4] & 15)
-		found := false
-		for _, v := range order {
-			found = found || v == slots[i]
-		}
-		if !found {
-			order = append(order, slots[i])
-		}
+	state, err := t.surfaceForPatch(patch)
+	if err != nil {
+		return
 	}
-	sort.Ints(order)
-	for i, s := range order {
-		g := t.ground[s]
-		keys[i] = g.Texture
-		cols[i] = int(g.Columns)
+	p, err := state.GroundCell(cliff.CellID(y*(int(t.source.Width)-1) + x))
+	if err != nil || !p.Visible {
+		return
+	}
+	for i, layer := range p.Layers {
+		if i >= 4 {
+			return [4]AssetKey{}, [4]int{}, [4]int{}, 0
+		}
+		g, _, e := t.groundBinding(layer)
+		if e != nil {
+			return [4]AssetKey{}, [4]int{}, [4]int{}, 0
+		}
+		keys[i], cols[i] = g.Texture, int(g.Columns)
 		mask |= 1 << i
-		if i == 0 {
-			p := t.point(x, y, patch)
-			v := int(p[5] & 31)
-			cells[i] = nativeGroundCell(int(g.Columns), v)
-			if s != 0 {
-				mask |= 16
-			}
+		if layer.Ordinal == 0 {
+			cells[i] = nativeGroundCell(int(g.Columns), int(layer.Variation))
 		} else {
-			bits := 0
-			for c, b := range [4]int{2, 1, 8, 4} {
-				if slots[c] == s {
-					bits |= b
-				}
-			}
-			cells[i] = (bits/4)*cols[i] + bits%4
+			cells[i] = int(layer.CornerMask/4)*int(g.Columns) + int(layer.CornerMask%4)
 		}
 	}
-	for i := len(order); i < 4; i++ {
-		keys[i] = keys[0]
-		cols[i] = cols[0]
+	for i := len(p.Layers); i < 4; i++ {
+		keys[i], cols[i] = keys[0], cols[0]
 	}
 	return
 }
 
 func (t *terrainData) layerOrder(x, y int, patch map[uint32][7]byte) []int {
-	var order []int
-	for _, c := range corners {
-		p := t.point(x+c[0], y+c[1], patch)
-		s := int(p[4] & 15)
-		found := false
-		for _, v := range order {
-			found = found || v == s
-		}
-		if !found {
-			order = append(order, s)
-		}
+	state, err := t.surfaceForPatch(patch)
+	if err != nil {
+		return nil
 	}
-	sort.Ints(order)
+	p, err := state.GroundCell(cliff.CellID(y*(int(t.source.Width)-1) + x))
+	if err != nil || !p.Visible {
+		return nil
+	}
+	order := make([]int, len(p.Layers))
+	for i, layer := range p.Layers {
+		order[i] = int(layer.RuntimeGroundIndex)
+	}
 	return order
 }
 
 func (t *terrainData) buildChunk(index int, patch map[uint32][7]byte) terrainChunk {
+	state, err := t.surfaceForPatch(patch)
+	if err != nil {
+		return terrainChunk{err: err}
+	}
+	return t.buildDerivedChunk(index, state)
+}
+
+type groundRecord struct {
+	order                        [24]byte
+	x, y, cell, columns, palette int
+	texture                      AssetKey
+	object                       cliff.TextureObjectKey
+}
+
+func (t *terrainData) buildDerivedChunk(index int, state *cliff.State) terrainChunk {
 	x0, y0 := (index%t.columns)*chunkTiles, (index/t.columns)*chunkTiles
 	var out terrainChunk
-	type groupKey struct {
-		key     AssetKey
-		palette int
+	x1, y1 := min(x0+chunkTiles, int(t.source.Width)-1), min(y0+chunkTiles, int(t.source.Height)-1)
+	for y := y0; y <= y1; y++ {
+		for x := x0; x <= x1; x++ {
+			p, err := state.Point(cliff.PointID(y*int(t.source.Width) + x))
+			if err != nil {
+				out.err = err
+				return out
+			}
+			out.box.add([3]float32{p.Position[0], p.Position[2], p.Position[1]})
+		}
 	}
-	groups := make(map[groupKey]int)
+	var records []groundRecord
 	for y := y0; y < min(y0+chunkTiles, int(t.source.Height)-1); y++ {
 		for x := x0; x < min(x0+chunkTiles, int(t.source.Width)-1); x++ {
-			keys, cells, cols, mask := t.layers(x, y, patch)
-			order := t.layerOrder(x, y, patch)
+			publication, err := state.GroundCell(cliff.CellID(y*(int(t.source.Width)-1) + x))
+			if err != nil {
+				out.err = err
+				return out
+			}
+			if !publication.Visible {
+				continue
+			}
 			var tile [4]rendering.Vertex
 			for ci, c := range corners {
 				px, py := x+c[0], y+c[1]
-				v := rendering.Vertex{Position: matrix.Vec3{t.source.Center[0] + float32(px)*128, t.height(px, py, patch), t.source.Center[1] + float32(py)*128}, Normal: t.normal(px, py, patch), Color: matrix.Color{1, 1, 1, 1}}
+				p, e := state.Point(cliff.PointID(py*int(t.source.Width) + px))
+				if e != nil {
+					out.err = e
+					return out
+				}
+				v := rendering.Vertex{Position: matrix.Vec3{p.Position[0], p.Position[2], p.Position[1]}, Normal: matrix.Vec3{p.Normal[0], p.Normal[2], p.Normal[1]}, Color: matrix.Color{1, 1, 1, 1}}
 				tile[ci] = v
-				out.box.add([3]float32(v.Position))
 			}
-			for layer := 0; layer < 4; layer++ {
-				if mask&(1<<layer) == 0 {
-					continue
+			for _, layer := range publication.Layers {
+				g, object, e := t.groundBinding(layer)
+				if e != nil {
+					out.err = e
+					return out
 				}
-				// 相同像素身份可被多个原表项引用，仍保留原表项的mode0/mode2边界。
-				palette := order[layer]
-				k := groupKey{keys[layer], palette}
-				at, ok := groups[k]
-				if !ok {
-					at = len(out.groups)
-					groups[k] = at
-					b := BlendAlpha
-					if palette == 0 {
-						b = BlendOpaque
+				cell := int(layer.CornerMask/4)*int(g.Columns) + int(layer.CornerMask%4)
+				if layer.Ordinal == 0 {
+					cell = nativeGroundCell(int(g.Columns), int(layer.Variation))
+				}
+				uvWord := uint32(layer.CornerMask)
+				if g.Columns == 8 {
+					if uvWord == 0 || uvWord == 15 {
+						v := uint32(layer.Variation) % 18
+						if v < 16 {
+							uvWord = v | 0x300
+						} else if v == 16 {
+							uvWord = 0x10f
+						} else {
+							uvWord = 0x100
+						}
+					} else {
+						uvWord |= 0x100
 					}
-					out.groups = append(out.groups, terrainGroup{texture: keys[layer], palette: palette, blend: b})
 				}
-				g := &out.groups[at]
-				base := uint32(len(g.vertices))
-				for ci, v := range tile {
-					v.UV0 = matrix.Vec2(nativeGroundUV(cells[layer], cols[layer], ci, int(t.profile.UVQualityCache)))
-					g.vertices = append(g.vertices, v)
+				palette := int(layer.RuntimeGroundIndex)
+				if layer.UsesStock0 {
+					palette = 255
 				}
-				for _, i := range [6]uint32{0, 2, 1, 2, 3, 1} {
-					g.indices = append(g.indices, base+i)
-				}
+				record := groundRecord{x: x, y: y, cell: cell, columns: int(g.Columns), palette: palette, texture: g.Texture, object: object}
+				binary.LittleEndian.PutUint32(record.order[:4], uint32(layer.Ordinal))
+				record.order[4] = byte(palette)
+				binary.LittleEndian.PutUint32(record.order[8:12], t.objectTokens[object])
+				binary.LittleEndian.PutUint32(record.order[12:16], uint32(x))
+				binary.LittleEndian.PutUint32(record.order[16:20], uint32(y))
+				binary.LittleEndian.PutUint32(record.order[20:24], uvWord)
+				records = append(records, record)
 			}
 			base := uint32(len(out.shadeVertices))
-			for _, v := range tile {
-				v.UV0 = matrix.Vec2{((v.Position[0]-t.source.Center[0])/128-float32(x0))/4*.9375 + .0390625, ((v.Position[2]-t.source.Center[1])/128-float32(y0))/4*.9375 + .0390625}
+			for ci, v := range tile {
+				c := corners[ci]
+				uv, e := t.layout.GroundReceiverUV(cliff.ChunkID(index), cliff.PointID((y+c[1])*int(t.source.Width)+x+c[0]))
+				if e != nil {
+					out.err = e
+					return out
+				}
+				v.UV0 = matrix.Vec2(uv)
 				out.shadeVertices = append(out.shadeVertices, v)
 			}
 			for _, i := range [6]uint32{0, 2, 1, 2, 3, 1} {
@@ -222,7 +293,31 @@ func (t *terrainData) buildChunk(index int, patch map[uint32][7]byte) terrainChu
 			}
 		}
 	}
-	sort.SliceStable(out.groups, func(i, j int) bool { return out.groups[i].palette < out.groups[j].palette })
+	sort.SliceStable(records, func(i, j int) bool { return bytes.Compare(records[i].order[:], records[j].order[:]) < 0 })
+	var previous cliff.TextureObjectKey
+	for i, record := range records {
+		if i == 0 || previous != record.object {
+			blend := BlendAlpha
+			if len(out.groups) == 0 {
+				blend = BlendOpaque
+			}
+			out.groups = append(out.groups, terrainGroup{texture: record.texture, palette: record.palette, blend: blend})
+			previous = record.object
+		}
+		g := &out.groups[len(out.groups)-1]
+		base := uint32(len(g.vertices))
+		for ci, c := range corners {
+			p, err := state.Point(cliff.PointID((record.y+c[1])*int(t.source.Width) + record.x + c[0]))
+			if err != nil {
+				out.err = err
+				return out
+			}
+			g.vertices = append(g.vertices, rendering.Vertex{Position: matrix.Vec3{p.Position[0], p.Position[2], p.Position[1]}, Normal: matrix.Vec3{p.Normal[0], p.Normal[2], p.Normal[1]}, UV0: matrix.Vec2(nativeGroundUV(record.cell, record.columns, ci, int(t.profile.UVQualityCache))), Color: matrix.Color{1, 1, 1, 1}})
+		}
+		for _, at := range [6]uint32{0, 2, 1, 2, 3, 1} {
+			g.indices = append(g.indices, base+at)
+		}
+	}
 	return out
 }
 
@@ -234,6 +329,9 @@ type terrainPatchPlan struct {
 
 // 旧私有入口仍供高度合同使用，实际发布同时区分材质与receiver几何。
 func (t *terrainData) planHeight(points []TerrainPointChange) (map[uint32][7]byte, []int, error) {
+	if actualTerrainKind(points)&TerrainChangeGroundMaterial != 0 {
+		return nil, nil, fmt.Errorf("%w：高度私有入口不能夹带材质", ErrUnsupported)
+	}
 	p, err := t.planPatch(points)
 	return p.points, p.chunks, err
 }
@@ -269,7 +367,7 @@ func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, 
 		}
 		x, y := int(p.Index%t.source.Width), int(p.Index/t.source.Width)
 		height := binary.LittleEndian.Uint16(p.Before[:2]) != binary.LittleEndian.Uint16(p.After[:2])
-		if height {
+		if height && !t.cliffPreview {
 			level := t.point(x, y, nil)[6] & 15
 			for yy := max(0, y-2); yy <= min(int(t.source.Height)-1, y+2); yy++ {
 				for xx := max(0, x-2); xx <= min(int(t.source.Width)-1, x+2); xx++ {
@@ -311,6 +409,9 @@ func (t *terrainData) validateDirty(dirty []DirtyChunk) error {
 	supported := DirtyGeometry | DirtyGroundMaterial | DirtyNormals | DirtyShoreline | DirtyBounds | DirtyGroundedObjects | DirtyShadeReceiver
 	if t.waterPreview {
 		supported |= DirtyWater
+	}
+	if t.cliffPreview {
+		supported |= DirtyCliff
 	}
 	seen := make(map[[2]uint32]bool, len(dirty))
 	for _, d := range dirty {

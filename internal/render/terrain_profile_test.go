@@ -46,7 +46,7 @@ func TestTerrainOriginalUVGoldenAndSampling(t *testing.T) {
 func TestTerrainIndependentLayerMaterialBoundaries(t *testing.T) {
 	s := testScene(2)
 	s.Terrain.GroundTiles = append(s.Terrain.GroundTiles, 123)
-	// 同一像素身份也不能把原表0的mode0和表1的mode2合并。
+	// 同像素的两个逻辑对象仍分组；blend取实际发布group ordinal。
 	s.Ground = append(s.Ground, GroundTexture{TileID: 123, Texture: AssetKey{1}, Columns: 4})
 	s.Terrain.Points[1][4] = 1
 	td, err := newTerrain(s.Terrain, s.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
@@ -61,6 +61,17 @@ func TestTerrainIndependentLayerMaterialBoundaries(t *testing.T) {
 		if len(g.indices) != 6 || len(g.vertices) != 4 {
 			t.Fatal("独立层不是独立4顶点/6索引")
 		}
+	}
+	for i := range s.Terrain.Points {
+		s.Terrain.Points[i][4] = 1
+	}
+	first, err := newTerrain(s.Terrain, s.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual := first.buildChunk(0, nil)
+	if len(actual.groups) != 1 || actual.groups[0].palette != 1 || actual.groups[0].blend != BlendOpaque {
+		t.Fatal("没有palette0时首实际组仍须mode0，不能按palette编号", actual.groups)
 	}
 	opaque := pipelineSettings(pipelineKey{terrain: true})
 	overlay := pipelineSettings(pipelineKey{terrain: true, blend: BlendAlpha})

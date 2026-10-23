@@ -18,6 +18,25 @@ func textureSampler(t TextureAsset) (rendering.TextureSamplerOptions, error) {
 	o := rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, MipmapLinear: true, RepeatU: t.RepeatU, RepeatV: t.RepeatV}
 	switch t.Sampling {
 	case SamplingExistingModel:
+	case SamplingNativeCliff:
+		if t.ModelSampler || len(t.Levels) == 0 {
+			return o, fmt.Errorf("%w：崖坡必须使用独立原生静态采样域", ErrInvalidInput)
+		}
+		mode := t.NativeSamplerFlags & 3
+		o.RepeatU, o.RepeatV = t.NativeSamplerFlags&4 != 0, t.NativeSamplerFlags&8 != 0
+		o.MipmapLinear = mode == 3
+		if mode == 0 {
+			o.MinFilter, o.MagFilter = gpu_types.FilterNearest, gpu_types.FilterNearest
+		}
+		for i, level := range t.Levels {
+			pixels := uint64(level.Width) * uint64(level.Height)
+			if level.Width == 0 || level.Height == 0 || pixels > ^uint64(0)/4 || pixels*4 != uint64(len(level.Pixels)) {
+				return o, fmt.Errorf("%w：崖坡mip%d真实像素尺寸", ErrInvalidInput, i)
+			}
+			if i > 0 && (level.Width != max(1, t.Levels[i-1].Width/2) || level.Height != max(1, t.Levels[i-1].Height/2)) {
+				return o, fmt.Errorf("%w：崖坡完整mip链不连续", ErrInvalidInput)
+			}
+		}
 	case SamplingNativeWater:
 		if t.ModelSampler || (t.NativeSamplerFlags != 14 && t.NativeSamplerFlags != 1) || len(t.Levels) == 0 {
 			return o, fmt.Errorf("%w：普通水实际槽采样合同", ErrInvalidInput)

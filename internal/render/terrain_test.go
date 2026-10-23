@@ -53,8 +53,10 @@ func TestTerrainFullPalettePreservesUnaddressedEntries(t *testing.T) {
 	if !reflect.DeepEqual(td.source.Points, beforePoints) || !reflect.DeepEqual(s.Points, beforePoints) || !reflect.DeepEqual(s.GroundTiles, beforeIDs) {
 		t.Fatal("渲染登记改写了原点或原地面表")
 	}
-	if _, err := newTerrain(s, mapping[:16], textures); !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "第16项") {
-		t.Fatal("未寻址尾项的映射缺失仍须明确拒绝，不能静默丢表", err)
+	// 未实际消费的原尾项只保raw，不因无关映射缺失拒图；实际层缺纹理仍由构建门拒绝。
+	tail, err := newTerrain(s, mapping[:16], textures)
+	if err != nil || len(tail.source.GroundTiles) != 17 || tail.source.GroundTiles[16] != beforeIDs[16] || len(tail.buildChunk(0, nil).groups) != 3 {
+		t.Fatal("未寻址尾项缺映射不应丢表或阻止已准备层", err)
 	}
 }
 

@@ -63,6 +63,7 @@ const (
 	SamplingNativeGroundSingleLevel
 	SamplingNativeShade
 	SamplingNativeWater
+	SamplingNativeCliff
 )
 
 // 普通槽与原NULL构造槽保独立来源；不能用定义的0x0E覆盖fallback的flags1。
@@ -162,6 +163,7 @@ type FixedShadowState struct {
 	Width, Height  uint32
 	Center         [2]float32
 	DefinitionHash AssetKey
+	LayoutKey      AssetKey
 	Runtime        []byte
 	Objects        []Object
 	Integrity      AssetKey
@@ -293,6 +295,9 @@ type InitialScene struct {
 	Models               []ModelAsset
 	Objects              []Object
 	Water                *WaterSource
+	Cliffs               *CliffSource
+	CliffRecovery        *CliffRecoveryState
+	PendingCliffChanges  []ChangeSet
 	Unsupported          []UnsupportedFeature
 }
 
@@ -353,6 +358,7 @@ type ChangeSet struct {
 	DocID                  string
 	BaseRevision, Revision uint64
 	Terrain                []TerrainPointChange
+	TerrainChanges         TerrainChangeMask
 	Dirty                  []DirtyChunk
 	Upsert                 []Object
 	Updated                []ObjectUpdate
@@ -390,6 +396,8 @@ type Receipt struct {
 	GlobalElapsedMS            uint32
 	ModelSampleHash            AssetKey
 	WaterSampleHash            AssetKey
+	CliffSampleHash            AssetKey
+	TerrainDerivedHash         AssetKey
 }
 
 // 仅为本次成功准备的逻辑消费，不能当GPU驻留字节或真实draw数量。
@@ -445,6 +453,8 @@ type Status struct {
 	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
 	Models                                                                ModelFrameStats
 	Water                                                                 WaterFrameStats
+	Cliffs                                                                CliffFrameStats
+	CliffUpdate                                                           CliffUpdateStats
 	LastPresented                                                         *Receipt
 	LastError                                                             *FrameError
 	Unsupported                                                           []UnsupportedFeature
