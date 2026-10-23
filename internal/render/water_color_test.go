@@ -31,19 +31,21 @@ func TestR5WaterColorDepthAndMaterial(t *testing.T) {
 	s := r5Scene(5, true)
 	r, _ := r4Open(t, s)
 	defer r.Close()
-	r.scene.shade.source.LUT[2][0] = [4]byte{11, 22, 33, 9}
-	r.scene.shade.source.LUT[2][255] = [4]byte{44, 55, 66, 7}
-	r.scene.shade.source.LUT[3][0] = [4]byte{77, 88, 99, 0}
-	if got := waterObjectRGB(r.scene, s.Terrain.Center[0], s.Terrain.Center[1], nil); got != ([3]byte{11, 22, 33}) {
+	// Object行检查独立持有shade值，不改变已Open场景的资源开关或LUT。
+	rgbFixture := sceneData{terrain: r.scene.terrain, shade: &shadeData{source: s.Shade}}
+	rgbFixture.shade.source.LUT[2][0] = [4]byte{11, 22, 33, 9}
+	rgbFixture.shade.source.LUT[2][255] = [4]byte{44, 55, 66, 7}
+	rgbFixture.shade.source.LUT[3][0] = [4]byte{77, 88, 99, 0}
+	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0], s.Terrain.Center[1], nil); got != ([3]byte{11, 22, 33}) {
 		t.Fatal("内部Object行不符", got)
 	}
-	if got := waterObjectRGB(r.scene, s.Terrain.Center[0]+512, s.Terrain.Center[1]+512, nil); got != ([3]byte{44, 55, 66}) {
+	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0]+512, s.Terrain.Center[1]+512, nil); got != ([3]byte{44, 55, 66}) {
 		t.Fatal("最后列/行未取masked endpoint", got)
 	}
 	p := s.Terrain.Points[0]
 	p[4] |= 0x80
-	r.scene.shade.source.ShadowEnabled = true
-	if got := waterObjectRGB(r.scene, s.Terrain.Center[0], s.Terrain.Center[1], map[uint32][7]byte{0: p}); got != ([3]byte{77, 88, 99}) {
+	rgbFixture.shade.source.ShadowEnabled = true
+	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0], s.Terrain.Center[1], map[uint32][7]byte{0: p}); got != ([3]byte{77, 88, 99}) {
 		t.Fatal("候选overlay未影响原Object S行", got)
 	}
 	for mode := uint32(0); mode <= 5; mode++ {
