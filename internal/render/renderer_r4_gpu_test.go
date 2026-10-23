@@ -257,7 +257,12 @@ func TestR4RendererActualVulkanSnapshotsAndFrozenPages(t *testing.T) {
 	for i := 0; i < 256; i++ {
 		input.Shade.LUT[3][i] = [4]byte{64, 128, 255, 255}
 	}
-	h := startGPUScene(t, input)
+	// 在Open前独立转交点正文，使实际renderer与各自Before证据同源，不跨owner共享可写点。
+	cachedInput := input
+	cachedInput.Terrain.Points = append([][7]byte(nil), input.Terrain.Points...)
+	referenceInput := input
+	referenceInput.Terrain.Points = append([][7]byte(nil), input.Terrain.Points...)
+	h := startGPUScene(t, cachedInput)
 	r, e := v3.New(h.device, 902)
 	if e != nil {
 		t.Fatal(e)
@@ -270,13 +275,10 @@ func TestR4RendererActualVulkanSnapshotsAndFrozenPages(t *testing.T) {
 	if e = r.SetView(h.view); e != nil {
 		t.Fatal(e)
 	}
-	if e = r.Open(input); e != nil {
+	if e = r.Open(referenceInput); e != nil {
 		t.Fatal(e)
 	}
-	ref := &gpuHarness{host: h.host, device: h.device, renderer: r, view: h.view, initial: input}
-	// 两个夹具保各自作者点，用同一已执行patch，不相互改写Before证据。
-	h.initial.Terrain.Points = append([][7]byte(nil), input.Terrain.Points...)
-	ref.initial.Terrain.Points = append([][7]byte(nil), input.Terrain.Points...)
+	ref := &gpuHarness{host: h.host, device: h.device, renderer: r, view: h.view, initial: referenceInput}
 	sides := []*r4GPUSide{{h: h, name: "snapshot"}, {h: ref, reference: true, name: "reference"}}
 	for _, side := range sides {
 		side.observer = &r3GPUObserver{h: side.h, frames: map[rendering.SceneFrameIdentity]*r3GPUObserved{}, packets: map[rendering.SceneFrameIdentity]rendering.SceneFramePacket{}}
