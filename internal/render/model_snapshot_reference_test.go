@@ -222,6 +222,25 @@ func PrepareR4ReferenceModelFrame(r *Renderer, input ModelFrameInput) error {
 	return prepareR4ReferenceModelFrame(r, input)
 }
 
+// 仅测试向当前owner注入按值Object LUT，不增加作者setter，也不撤缓存或改版本、时间。
+// 外部GPU夹具必须在同一owner线程调用，并保留相同冷输入供后续恢复使用。
+func SetR4TestObjectLUT(r *Renderer, docID string, revision uint64, rows [2][256][4]byte) error {
+	if r == nil {
+		return ErrInvalidInput
+	}
+	if err := r.ownerReady(); err != nil {
+		return err
+	}
+	if r.scene == nil || r.scene.shade == nil {
+		return ErrNotOpen
+	}
+	if docID != r.scene.docID || revision != r.scene.revision {
+		return ErrConflict
+	}
+	r.scene.shade.source.LUT[2], r.scene.shade.source.LUT[3] = rows[0], rows[1]
+	return nil
+}
+
 // 独立规范编码使用标准binary.Write，不调用产品快照/摘要编码或命中函数。
 // 同时可编码冻结旧路径的正文，因此不会把新缓存的自洽误当旧语义相同。
 func r4ReferenceBodyBytes(r *Renderer, geos []*sampledGeoset) []byte {

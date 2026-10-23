@@ -211,6 +211,18 @@ func TestR4RendererSnapshotReferenceBodiesAndQueues(t *testing.T) {
 			}
 			r, _ := r4Open(t, input)
 			old, _ := r4Open(t, input)
+			if kind == "camera" {
+				// WC3相机(0,-768,1024)看原点；XZY后同宿主翻right，矩阵与原相机同一真实斜视。
+				view := testView()
+				view.Revision++
+				view.View = [16]float32{0: 1, 5: .6, 6: .8, 9: .8, 10: -.6, 14: -1280, 15: 1}
+				view.NativeCamera = mdx.ClassicCamera{Present: true, Eye: [3]float32{0, -768, 1024}, Target: [3]float32{}, Direction: [3]float32{0, .6, -.8}}
+				for _, renderer := range []*Renderer{r, old} {
+					if e := renderer.SetView(view); e != nil {
+						t.Fatal(e)
+					}
+				}
+			}
 			for round, frame := range []int32{0, 250, 250, 1000} {
 				times := r4Times{assets: input.Models, frame: frame, global: uint32(round)}
 				in := r4Prepare(t, r, times)
@@ -257,7 +269,11 @@ func TestR4RendererSnapshotDependenciesAndRuntimeIdentity(t *testing.T) {
 			case "DefinitionRGB":
 				o.object.Appearance.DefinitionRGB[0] = 100
 			case "LUT":
-				r.scene.shade.source.LUT[2][0][0] = 11
+				rows := [2][256][4]byte{r.scene.shade.source.LUT[2], r.scene.shade.source.LUT[3]}
+				rows[0][0][0] = 11
+				if e := SetR4TestObjectLUT(r, input.DocID, input.Revision, rows); e != nil {
+					t.Fatal(e)
+				}
 			case "DefinitionPointer":
 				source.asset.Definition = r4Scene("static", 1).Models[0].Definition
 			case "RuntimeToken":

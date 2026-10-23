@@ -2,6 +2,7 @@ package render_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"strings"
 	"testing"
@@ -359,14 +360,30 @@ func TestR4RendererActualVulkanSnapshotsAndFrozenPages(t *testing.T) {
 	for _, side := range sides {
 		before := side.h.initial.Terrain.Points[40]
 		after := before
-		after[4] |= 0x80
+		word := binary.LittleEndian.Uint16(before[:2])
+		low := (word & 0x3fff) + 512
+		if low > 0x3fff {
+			t.Fatal("高度夹具超出原低十四位")
+		}
+		binary.LittleEndian.PutUint16(after[:2], word&0xc000|low)
 		s := side.h.renderer.Status()
 		if e := side.h.renderer.Apply(v3.ChangeSet{DocID: s.DocID, BaseRevision: s.AppliedRevision, Revision: s.AppliedRevision + 1, Terrain: []v3.TerrainPointChange{{Index: 40, Before: before, After: after}}}); e != nil {
 			t.Fatal(e)
 		}
 		side.h.initial.Terrain.Points[40] = after
 	}
-	pair("非Object事件的实际LUT失效", false)
+	pair("合法高度更新保模型正文hit", true)
+	for _, side := range sides {
+		// 此处明确测试注入实际Object LUT；作者Apply仍不开放B4 bit7。
+		lut := side.h.initial.Shade.LUT
+		lut[2][0] = [4]byte{64, 128, 255, 255}
+		s := side.h.renderer.Status()
+		if e := v3.SetR4TestObjectLUT(side.h.renderer, s.DocID, s.AppliedRevision, [2][256][4]byte{lut[2], lut[3]}); e != nil {
+			t.Fatal(e)
+		}
+		side.h.initial.Shade.LUT = lut
+	}
+	pair("测试注入Object LUT变化的实际miss", false)
 	for _, side := range sides {
 		v := side.h.view
 		v.Revision++
