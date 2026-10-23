@@ -34,7 +34,7 @@ func r8Preparation(t *testing.T, seed editdoc.SceneSeed) capabilityPreparation {
 	t.Helper()
 	c := capabilityPreparation{Rules: r8PolicyRules(seed.Terrain.GroundIDs), Cliffs: r6CapabilityState(t, seed)}
 	profile := render.DefaultBlightProfile(render.DefaultGroundProfile())
-	binding := render.BlightTextureBinding{Texture: render.AssetKey{61}, SourceKey: render.LogicalSourceKey{62}, NativeSamplerFlags: 1}
+	binding := render.BlightTextureBinding{Texture: render.AssetKey{61}, SourceKey: render.LogicalSourceKey{62}, NativeSamplerFlags: 0x80ff0001}
 	key, err := render.BlightResourceKey(binding, render.BlightNativeNullFallback, false, profile)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +79,8 @@ func r8PolicyDoc(t *testing.T, seed editdoc.SceneSeed, rules editdoc.BrushRules,
 	}
 	t.Cleanup(func() { _ = doc.Close() })
 	x0, y0, x1, y1 := tr.CenterX, tr.CenterY, tr.CenterX+float32(tr.Width-1)*128, tr.CenterY+float32(tr.Height-1)*128
-	pathing := editdoc.PathingRules{ID: "r8-policy-pathing", DocID: seed.DocID, Revision: 1, Bounds: [4][2]float32{{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}}}
+	// 本组合成合同明确给完整水规则，不把省略输入或原WPM当水资源fallback。
+	pathing := editdoc.PathingRules{ID: "r8-policy-pathing", DocID: seed.DocID, Revision: 1, Bounds: [4][2]float32{{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}}, Water: editdoc.WaterPathingRule{Present: true, Height: 0, DeepLevelPathing: 64, Special: 0}}
 	seen := map[[4]byte]bool{}
 	for _, id := range tr.GroundIDs {
 		if !seen[id] {
@@ -94,32 +95,77 @@ func r8PolicyDoc(t *testing.T, seed editdoc.SceneSeed, rules editdoc.BrushRules,
 }
 
 // 旧合同通过真实A候选回调借View，绝不在C构造租约或以nil先挡负例。
-func r8CheckTerrain(t *testing.T, seed editdoc.SceneSeed, m *CapabilityManifest, want editdoc.TerrainIntent) error {
-	return r8CheckTerrainWith(t, seed, want, m.CheckTerrain)
-}
-func r8CheckTerrainWith(t *testing.T, seed editdoc.SceneSeed, want editdoc.TerrainIntent, check editdoc.TerrainPolicy) error {
+func r8CheckTerrain(t *testing.T, seed editdoc.SceneSeed, m *CapabilityManifest, want editdoc.TerrainIntent, earlyAuthorGuard ...string) error {
 	t.Helper()
-	called := false
+	return r8CheckTerrainWith(t, seed, want, m.CheckTerrain, earlyAuthorGuard...)
+}
+func r8CheckTerrainWith(t *testing.T, seed editdoc.SceneSeed, want editdoc.TerrainIntent, check editdoc.TerrainPolicy, earlyAuthorGuard ...string) error {
+	t.Helper()
+	// 只有调用方明确声明的非法作者位合同可在真实View上另交恶意净证；必须先到指定门。
+	if len(earlyAuthorGuard) > 1 || len(earlyAuthorGuard) == 1 && earlyAuthorGuard[0] != "尚未支持的作者位" {
+		t.Fatal("合同只允许显式非法作者位早拒，不允许用净证不符替代目标")
+	}
+	guarded := len(earlyAuthorGuard) == 1
+	carrierDone := errors.New("受信合同已取得真实候选，停止载体事务")
+	calls := 0
 	var result error
 	policy := func(actual editdoc.TerrainIntent) error {
 		if len(actual.Points) == 0 && len(actual.DirtyChunks) == 0 {
 			return nil
 		}
-		called = true
-		candidate := want
-		candidate.View = actual.View
-		candidate.Points = append([]editdoc.TerrainPointChange(nil), want.Points...)
-		for n, p := range candidate.Points {
+		calls++
+		candidate := actual
+		candidate.Points = append([]editdoc.TerrainPointChange(nil), actual.Points...)
+		candidate.DirtyChunks = append([]editdoc.DirtyChunk(nil), actual.DirtyChunks...)
+		indices := map[[2]int]int{}
+		for n, p := range actual.Points {
+			before, after, err := actual.View.Point(p.X, p.Y)
+			if err != nil || before != p.Before || after != p.After {
+				t.Fatal("真实载体净证与借用View不一致", p, err)
+			}
+			indices[[2]int{p.X, p.Y}] = n
+		}
+		for _, p := range want.Points {
+			index, ok := indices[[2]int{p.X, p.Y}]
+			if !ok {
+				t.Fatal("目标点不在真实非空载体净证中", p)
+			}
 			if p.Before == ([7]byte{}) && p.After == ([7]byte{}) {
-				for _, net := range actual.Points {
-					if net.X == p.X && net.Y == p.Y {
-						candidate.Points[n] = net
-					}
+				continue
+			}
+			if guarded {
+				if p.Before != actual.Points[index].Before {
+					t.Fatal("非法位负例连真实Before也不相符", p)
 				}
+				candidate.Points[index] = p
+			} else if p != actual.Points[index] {
+				t.Fatal("普通目标净证未由真实作者载体产生，不能借净证错误通过", p, actual.Points[index])
+			}
+		}
+		// 保留实际完整dirty，再并入目标明确请求的额外资格域，不截掉载体尾部。
+		for _, requested := range want.DirtyChunks {
+			merged := false
+			for n := range candidate.DirtyChunks {
+				if candidate.DirtyChunks[n].X == requested.X && candidate.DirtyChunks[n].Y == requested.Y {
+					candidate.DirtyChunks[n].Mask |= requested.Mask
+					merged = true
+					break
+				}
+			}
+			if !merged {
+				candidate.DirtyChunks = append(candidate.DirtyChunks, requested)
 			}
 		}
 		result = check(candidate)
-		return result
+		if guarded {
+			if !errors.Is(result, editdoc.ErrUnsupported) || !strings.Contains(result.Error(), earlyAuthorGuard[0]) {
+				t.Fatal("非法作者位未先命中明确保护门", result)
+			}
+		} else if errors.Is(result, editdoc.ErrPolicyView) || result != nil && strings.Contains(result.Error(), "净证与实际作者View不符") {
+			t.Fatal("合同因View或净证不符失败，未到目标政策", result)
+		}
+		// 正负目标都在政策返回后中止载体，隔离后续pathing／history故障与作者提交。
+		return carrierDone
 	}
 	rules := r8PolicyRules(seed.Terrain.GroundIDs)
 	if len(seed.Terrain.GroundIDs) == 0 {
@@ -133,21 +179,31 @@ func r8CheckTerrainWith(t *testing.T, seed editdoc.SceneSeed, want editdoc.Terra
 	beforeRaw := int32(p.Before[0]) | int32(p.Before[1]&63)<<8
 	afterRaw := int32(p.After[0]) | int32(p.After[1]&63)<<8
 	material := (p.Before[4]^p.After[4])&0x2f != 0 || (p.Before[5]^p.After[5])&31 != 0
-	if material && beforeRaw == afterRaw && len(seed.Terrain.GroundIDs) > int(p.After[4]&15) {
+	var carrierErr error
+	if !guarded && material && beforeRaw == afterRaw && len(seed.Terrain.GroundIDs) > int(p.After[4]&15) {
 		_, err := doc.BeginBrush(editdoc.Meta{CommandID: "begin", ExpectedRevision: 1}, editdoc.BrushBegin{StrokeID: "carrier", Tool: editdoc.BrushTexture, Size: 1, Shape: editdoc.BrushSquare, RulesID: rules.ID, Texture: &editdoc.TextureBrush{GroundID: seed.Terrain.GroundIDs[p.After[4]&15], Variation: int32(p.After[5] & 31)}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, _ = doc.StampBrush(editdoc.Meta{CommandID: "stamp", ExpectedRevision: 1}, editdoc.BrushStamp{StrokeID: "carrier", Sequence: 1, World: [2]float64{float64(seed.Terrain.CenterX) + float64(p.X)*128, float64(seed.Terrain.CenterY) + float64(p.Y)*128}})
+		_, carrierErr = doc.StampBrush(editdoc.Meta{CommandID: "stamp", ExpectedRevision: 1}, editdoc.BrushStamp{StrokeID: "carrier", Sequence: 1, World: [2]float64{float64(seed.Terrain.CenterX) + float64(p.X)*128, float64(seed.Terrain.CenterY) + float64(p.Y)*128}})
 	} else {
 		delta := afterRaw - beforeRaw
-		if delta == 0 {
+		if guarded || delta == 0 {
 			delta = 1
+			if p.X >= 0 && p.Y >= 0 && p.X < seed.Terrain.Width && p.Y < seed.Terrain.Height {
+				offset := (p.Y*seed.Terrain.Width + p.X) * 7
+				if uint16(seed.Terrain.Points[offset])|uint16(seed.Terrain.Points[offset+1]&63)<<8 == 16383 {
+					delta = -1
+				}
+			}
 		}
-		_, _ = doc.Apply(editdoc.Meta{CommandID: "carrier", ExpectedRevision: 1}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{p.X, p.Y, p.X, p.Y}, DeltaRaw: delta}}})
+		_, carrierErr = doc.Apply(editdoc.Meta{CommandID: "carrier", ExpectedRevision: 1}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{p.X, p.Y, p.X, p.Y}, DeltaRaw: delta}}})
 	}
-	if !called {
-		t.Fatal("旧合同未进入真实作者policy候选")
+	if calls != 1 || !errors.Is(carrierErr, carrierDone) {
+		t.Fatal("载体前置失败、真实Noop或未正常到政策终止标记", calls, carrierErr)
+	}
+	if state := doc.State(); state.Revision != 1 || state.HistoryBytes != 0 || state.StrokeSequence != 0 || state.PathingTouched {
+		t.Fatal("政策载体在结束标记前提交了作者或派生", state)
 	}
 	return result
 }
@@ -161,8 +217,8 @@ func r8PolicyStamp(t *testing.T, doc *editdoc.Document, stroke string, shift boo
 	}
 	receipt, err := doc.StampBrush(editdoc.Meta{CommandID: stroke + "-stamp", ExpectedRevision: revision}, editdoc.BrushStamp{StrokeID: stroke, Sequence: 1, World: [2]float64{8 * 128, 8 * 128}, Shift: shift})
 	_, endErr := doc.EndBrush(editdoc.Meta{CommandID: stroke + "-end", ExpectedRevision: doc.State().Revision}, editdoc.BrushEnd{StrokeID: stroke, LastSequence: doc.State().StrokeSequence})
-	if err == nil {
-		err = endErr
+	if endErr != nil {
+		t.Fatal("真实合同手势结束失败，不能被stamp预期错误遮盖", endErr, err)
 	}
 	return receipt, err
 }

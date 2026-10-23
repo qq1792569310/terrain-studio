@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"errors"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -83,21 +84,46 @@ func TestR6SceneImportCliffHeightPolicyKeepsMaterialAndUnsafeConsumersBlocked(t 
 	material.After = before
 	material.After[4] = 1
 	intent.Points = []editdoc.TerrainPointChange{material}
-	if e = r8CheckTerrain(t, seed, m, intent); e == nil {
+	if e = r8CheckTerrain(t, seed, m, intent); e == nil || !strings.Contains(e.Error(), "悬崖层边界") {
 		t.Fatal("新高度资格放开旧材质复杂halo")
 	}
-	material.After[0]++
-	intent.Points[0] = material
-	if e = r8CheckTerrain(t, seed, m, intent); e == nil {
-		t.Fatal("mixed未查两表")
+	// 公开作者目前没有同点height＋material写入口；此处只验真实height View的双域资格。
+	dualDomain := editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{point}, DirtyChunks: []editdoc.DirtyChunk{{X: 3, Y: 3, Mask: editdoc.DirtyGeometry | editdoc.DirtyCliff | editdoc.DirtyPathing | editdoc.DirtyGroundMaterial}}}
+	if e = r8CheckTerrain(t, seed, m, dualDomain); e == nil || !strings.Contains(e.Error(), "悬崖层边界") {
+		t.Fatal("真实height候选加material dirty未查两域资格", e)
 	}
-	for _, change := range []func(*[7]byte){func(p *[7]byte) { p[1] ^= 0x40 }, func(p *[7]byte) { p[2]++ }, func(p *[7]byte) { p[4] ^= 0x10 }, func(p *[7]byte) { p[4] ^= 0x20 }, func(p *[7]byte) { p[5] ^= 0x20 }, func(p *[7]byte) { p[6]++ }} {
+	for _, change := range []func(*[7]byte){func(p *[7]byte) { p[1] ^= 0x40 }, func(p *[7]byte) { p[2]++ }, func(p *[7]byte) { p[3]++ }, func(p *[7]byte) { p[4] ^= 0x10 }, func(p *[7]byte) { p[5] ^= 0x20 }, func(p *[7]byte) { p[6]++ }} {
 		v := point
 		v.After = before
 		change(&v.After)
-		if e = r8CheckTerrain(t, seed, m, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{v}}); !errors.Is(e, editdoc.ErrUnsupported) {
+		if e = r8CheckTerrain(t, seed, m, editdoc.TerrainIntent{Points: []editdoc.TerrainPointChange{v}}, "尚未支持的作者位"); !errors.Is(e, editdoc.ErrUnsupported) || !strings.Contains(e.Error(), "尚未支持的作者位") {
 			t.Fatal("新准入写入非low14作者位", v, e)
 		}
+	}
+	// 0x20已是有条件作者域；用真实A候选核缺Blight资源，不能用texture Noop冒检查。
+	resourceCalls := 0
+	blightDoc := r8PolicyDoc(t, seed, r8PolicyRules(seed.Terrain.GroundIDs), func(v editdoc.TerrainIntent) error {
+		if len(v.Points) != 0 {
+			resourceCalls++
+			hasBlight := false
+			for _, p := range v.Points {
+				before, after, err := v.View.Point(p.X, p.Y)
+				if err != nil || before != p.Before || after != p.After {
+					t.Fatal("荒芜资源负例没有真实完整View", err)
+				}
+				hasBlight = hasBlight || (p.Before[4]^p.After[4])&0x20 != 0
+			}
+			if !hasBlight {
+				t.Fatal("荒芜资源负例成了非20位或Noop候选")
+			}
+		}
+		return m.CheckTerrain(v)
+	})
+	if _, e = r8PolicyStamp(t, blightDoc, "missing-resource", false); resourceCalls != 1 || !errors.Is(e, editdoc.ErrUnsupported) || !strings.Contains(e.Error(), "荒芜作者资源未完整准备") {
+		t.Fatal("纯20位未由真实候选命中未准备资源门", resourceCalls, e)
+	}
+	if state := blightDoc.State(); state.Revision != 1 || state.HistoryBytes != 0 || state.StrokeSequence != 0 || state.PathingTouched {
+		t.Fatal("资源拒例仍提交了作者或派生", state)
 	}
 	for _, flag := range []byte{0x20, 0x40} {
 		unsafe := seed
