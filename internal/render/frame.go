@@ -99,6 +99,9 @@ func (r *Renderer) buildPass() (rendering.ScenePassPacket, ResourceStats, error)
 	var transparent []transparentDraw
 	for _, id := range s.order {
 		o := s.objects[id]
+		if o.object.ShadowOnly {
+			continue
+		}
 		if o.object.Tint[3] == 0 || !visible(o.box, vp) {
 			stats.CulledObjects++
 			continue

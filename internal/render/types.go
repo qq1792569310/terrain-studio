@@ -69,13 +69,35 @@ type TextureAsset struct {
 	Sampling         TextureSampling
 }
 
-// ShadeSource 只描述SavedSHD接收子链，不包含bshd或动态投影贡献。
+// ShadeSource描述SavedSHD基础接收子链；固定bshd通过独立不可变mask和对象目录贡献。
 // LUT行0/1是Terrain，行2/3是Object；每个元素均为未预乘RGBA8。
 type ShadeSource struct {
 	SavedSHD                       []byte
 	SavedPresent                   bool
 	LUT                            [4][256][4]byte
 	ShadowEnabled, BoundaryEnabled bool
+}
+
+// FixedShadowMask已按原未预乘像素完成marker/alpha解码，正文保持源图顶部首行。
+// Key包含来源、尺寸、anchor和mask身份；资格由资源层按原destructible getter核定。
+type FixedShadowMask struct {
+	Key              AssetKey
+	Width, Height    uint32
+	AnchorX, AnchorY int32
+	Mask             []byte
+}
+
+// FixedShadowState只在冷准备/恢复时深拷贝，不在热Apply导出全图。
+// 输入checkpoint及有序tail均只读借用，Open失败不消耗它们，可完整重试。
+type FixedShadowState struct {
+	DocID          string
+	Revision       uint64
+	Width, Height  uint32
+	Center         [2]float32
+	DefinitionHash AssetKey
+	Runtime        []byte
+	Objects        []Object
+	Integrity      AssetKey
 }
 
 // Direction是Kaiju XZY世界坐标中光线传播方向，光照取dot(normal,-Direction)。
@@ -145,12 +167,15 @@ type ModelAsset struct {
 type Object struct {
 	ID    ObjectID
 	Asset AssetKey
+	// 主mesh不支持时仍可保留原固定影子贡献，不借alpha零伪装为可绘对象。
+	ShadowOnly bool
+	ShadowMask AssetKey
 	// World 为上述 Y向上坐标中的 P*WorldWar3*P，不能再在渲染器二次换轴。
 	World [16]float32
 	Tint  [4]float32
 }
 
-// Open 成功后接管这些独占切片；调用方不得再修改其正文。
+// Open成功后接管常规场景正文；checkpoint/tail是只读借用，成功或失败均不消耗它们。
 type InitialScene struct {
 	DocID         string
 	Revision      uint64
@@ -158,11 +183,15 @@ type InitialScene struct {
 	GroundProfile GroundProfile
 	Ground        []GroundTexture
 	Shade         ShadeSource
-	Environment   EnvironmentState
-	Textures      []TextureAsset
-	Models        []ModelAsset
-	Objects       []Object
-	Unsupported   []UnsupportedFeature
+	ShadowMasks   []FixedShadowMask
+	// 同文档恢复必须继承历史计数并重放未接纳tail；显式新图Open才不带checkpoint。
+	FixedShadowState     *FixedShadowState
+	PendingShadowChanges []ChangeSet
+	Environment          EnvironmentState
+	Textures             []TextureAsset
+	Models               []ModelAsset
+	Objects              []Object
+	Unsupported          []UnsupportedFeature
 }
 
 type TerrainPointChange struct {
@@ -188,9 +217,36 @@ type DirtyChunk struct {
 	X, Y uint32
 	Mask DirtyMask
 }
-type ObjectUpdate struct{ Before, After Object }
+type ObjectChangeMask uint8
 
-// 高度只允许改变 ground word 低十四位，其余原始位必须保持。
+const (
+	ObjectChangePosition   ObjectChangeMask = 1
+	ObjectChangeRotation   ObjectChangeMask = 2
+	ObjectChangeScale      ObjectChangeMask = 4
+	ObjectChangeDefinition ObjectChangeMask = 8
+)
+
+type ObjectUpdate struct {
+	Before, After Object
+	// 来自作者字段差异，含Z的位置变化也触固定位图拆挂；不能由投影XY猜事件。
+	ChangeMask ObjectChangeMask
+}
+
+type ObjectEventKind uint8
+
+const (
+	ObjectEventAdd    ObjectEventKind = 1
+	ObjectEventRemove ObjectEventKind = 2
+	ObjectEventUpdate ObjectEventKind = 3
+)
+
+// ObjectEvents引用下面三种正文，完整保留V3事务序；不是对KKWE多选外层次序的声明。
+type ObjectEvent struct {
+	Kind ObjectEventKind
+	ID   ObjectID
+}
+
+// 高度低十四位、已载原palette的地表/变体和清荒芜由完整7B前后值校验。
 type ChangeSet struct {
 	DocID                  string
 	BaseRevision, Revision uint64
@@ -199,6 +255,7 @@ type ChangeSet struct {
 	Upsert                 []Object
 	Updated                []ObjectUpdate
 	Remove                 []ObjectID
+	ObjectEvents           []ObjectEvent
 }
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。
@@ -238,23 +295,33 @@ type FrameError struct {
 // 统计只用于核对目录登记与实际消费，不是显存或帧率估算。
 // GeometryCreated/TextureAssets不代表GPU已热：FW在首次实际引用时才准备GPU后备。
 // Visible/Culled是CPU捕获计划的视锥/范围分类，不冒GPU实际执行的对象数。
+// Objects含ShadowOnly贡献目录；Visible/Culled只统计可画主mesh，不要求三者相加相等。
 type ResourceStats struct {
 	TerrainChunks, Objects, ModelAssets, TextureAssets         uint64
 	GeometryCreated, GeometryRetired, ChangedChunks            uint64
 	VisibleChunks, CulledChunks, VisibleObjects, CulledObjects uint64
 }
 
+// 只记录上次成功Apply的实际局部工作，不是累计、显存或普通帧性能计数。
+type ShadowUpdateStats struct {
+	Events, MaskPixels, TouchedCells, CombinedCells uint64
+	TouchedChunks, TextureCreated, TextureReused    uint64
+	TextureRetired                                  uint64
+}
+
 type Status struct {
-	DocID                             string
-	Scene, AppliedRevision, LastToken uint64
-	View                              ViewState
-	EnvironmentRevision               uint64
-	LastPresented                     *Receipt
-	LastError                         *FrameError
-	Unsupported                       []UnsupportedFeature
-	Stats                             ResourceStats
-	Closed                            bool
-	Suspended                         bool
+	DocID                                    string
+	Scene, AppliedRevision, LastToken        uint64
+	View                                     ViewState
+	EnvironmentRevision                      uint64
+	LastPresented                            *Receipt
+	LastError                                *FrameError
+	Unsupported                              []UnsupportedFeature
+	Stats                                    ResourceStats
+	ShadowUpdate                             ShadowUpdateStats
+	ShadowRestoreRevision, ShadowReplayCount uint64
+	Closed                                   bool
+	Suspended                                bool
 	// 与显式暂停分开：逻辑设备仍有效，但尚不能捕获具有真实drawable/交换链的帧。
 	PresentationPending bool
 }

@@ -39,11 +39,12 @@ type bindingKey struct {
 	textures [4]AssetKey
 }
 type viewGPU struct {
-	target, color rendering.SceneResourceRef
-	epoch         uint64
-	pipelines     map[pipelineKey]rendering.SceneResourceRef
-	bindings      map[bindingKey]rendering.SceneResourceRef
-	refs          []rendering.SceneResourceRef
+	target, color   rendering.SceneResourceRef
+	epoch           uint64
+	pipelines       map[pipelineKey]rendering.SceneResourceRef
+	bindings        map[bindingKey]rendering.SceneResourceRef
+	textureBindings map[AssetKey]map[bindingKey]bool
+	refs            []rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -82,7 +83,7 @@ func pipelineSettings(k pipelineKey) rendering.ShaderPipelineDataCompiled {
 }
 
 func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error) {
-	out = &viewGPU{epoch: epoch, pipelines: make(map[pipelineKey]rendering.SceneResourceRef), bindings: make(map[bindingKey]rendering.SceneResourceRef)}
+	out = &viewGPU{epoch: epoch, pipelines: make(map[pipelineKey]rendering.SceneResourceRef), bindings: make(map[bindingKey]rendering.SceneResourceRef), textureBindings: make(map[AssetKey]map[bindingKey]bool)}
 	candidate := out
 	defer func() {
 		if err != nil {
@@ -176,21 +177,83 @@ func (r *Renderer) binding(v *viewGPU, pipeline rendering.SceneResourceRef, keys
 	if ref, ok := v.bindings[k]; ok {
 		return ref, nil
 	}
+	ref, err := r.createBinding(pipeline, keys, func(key AssetKey) (rendering.SceneResourceRef, bool) { ref, ok := textures[key]; return ref, ok })
+	if err == nil {
+		v.rememberBinding(k, ref)
+	}
+	return ref, err
+}
+
+func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]AssetKey, texture func(AssetKey) (rendering.SceneResourceRef, bool)) (rendering.SceneResourceRef, error) {
 	images := make([]rendering.SceneImageBinding, 4)
 	for i, key := range keys {
-		ref, ok := textures[key]
+		ref, ok := texture(key)
 		if !ok {
 			return rendering.SceneResourceRef{}, fmt.Errorf("%w：绑定纹理不存在", ErrInvalidInput)
 		}
 		images[i] = rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
 	}
-	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}}, Images: images})
-	if err != nil {
-		return ref, err
+	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}}, Images: images})
+}
+
+func (v *viewGPU) rememberBinding(k bindingKey, ref rendering.SceneResourceRef) {
+	if v.textureBindings == nil {
+		v.textureBindings = make(map[AssetKey]map[bindingKey]bool)
 	}
-	v.refs = append(v.refs, ref)
 	v.bindings[k] = ref
-	return ref, nil
+	for _, key := range k.textures {
+		if v.textureBindings[key] == nil {
+			v.textureBindings[key] = make(map[bindingKey]bool)
+		}
+		v.textureBindings[key][k] = true
+	}
+}
+
+func (v *viewGPU) allRefs() []rendering.SceneResourceRef {
+	out := append([]rendering.SceneResourceRef(nil), v.refs...)
+	for _, ref := range v.bindings {
+		out = append(out, ref)
+	}
+	return out
+}
+
+// 反向目录仅访问此shade key的绑定；不为每个移动扫描或复制整view的历史refs。
+func (v *viewGPU) detachTextureBindings(key AssetKey) []rendering.SceneResourceRef {
+	var refs []rendering.SceneResourceRef
+	for k := range v.textureBindings[key] {
+		refs = append(refs, v.bindings[k])
+		delete(v.bindings, k)
+		for _, image := range k.textures {
+			delete(v.textureBindings[image], k)
+			if len(v.textureBindings[image]) == 0 {
+				delete(v.textureBindings, image)
+			}
+		}
+	}
+	return refs
+}
+
+func (p *shadowPatch) stageBinding(r *Renderer, keys [4]AssetKey, pipeline rendering.SceneResourceRef, refs *[]rendering.SceneResourceRef) error {
+	k := bindingKey{pipeline, keys}
+	if _, ok := r.target.bindings[k]; ok {
+		return nil
+	}
+	if _, ok := p.bindings[k]; ok {
+		return nil
+	}
+	ref, err := r.createBinding(pipeline, keys, func(key AssetKey) (rendering.SceneResourceRef, bool) {
+		if ref, ok := p.textures[key]; ok {
+			return ref, true
+		}
+		ref, ok := r.scene.textures[key]
+		return ref, ok
+	})
+	if err != nil {
+		return err
+	}
+	p.bindings[k] = ref
+	*refs = append(*refs, ref)
+	return nil
 }
 
 func (r *Renderer) retire(refs []rendering.SceneResourceRef) error {

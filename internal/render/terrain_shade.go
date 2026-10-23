@@ -14,15 +14,18 @@ type shadeData struct {
 	width, height     int
 	runtime, combined []byte
 	keys              []AssetKey
+	masks             map[AssetKey]FixedShadowMask
+	uses              map[AssetKey]int
+	definitionHash    AssetKey
 }
 
-// 仅保留SavedSHD的boolean贡献和边界位；不制造未实现的bshd/动态计数。
+// 冷基础保留SavedSHD boolean和边界位，固定位图随后按原DOO序逐对象叠加。
 func newShade(t *terrainData, source ShadeSource) (*shadeData, error) {
 	w, h := (int(t.source.Width)-1)*4, (int(t.source.Height)-1)*4
 	if source.SavedPresent && uint64(len(source.SavedSHD)) != uint64(w)*uint64(h) || !source.SavedPresent && len(source.SavedSHD) != 0 {
 		return nil, fmt.Errorf("%w：SavedSHD存在标记或正文尺寸不符", ErrInvalidInput)
 	}
-	s := &shadeData{source: source, width: w, height: h, runtime: make([]byte, w*h), keys: make([]AssetKey, t.columns*t.rows)}
+	s := &shadeData{source: source, width: w, height: h, runtime: make([]byte, w*h), keys: make([]AssetKey, t.columns*t.rows), uses: make(map[AssetKey]int)}
 	for y := 0; y < int(t.source.Height)-1; y++ {
 		for x := 0; x < int(t.source.Width)-1; x++ {
 			p := t.point(x, y, nil)
@@ -89,12 +92,9 @@ func (r *Renderer) registerShade(s *sceneData, refs *[]rendering.SceneResourceRe
 	}
 	for i := range s.shade.keys {
 		pixels := s.shade.chunkPixels(i, s.terrain.columns)
-		h := sha256.New()
-		h.Write([]byte("v3/SavedSHD/linearClamp/RGBA8/16x16\x00"))
-		h.Write(pixels)
-		var key AssetKey
-		copy(key[:], h.Sum(nil))
+		key := shadeTextureKey(pixels)
 		s.shade.keys[i] = key
+		s.shade.uses[key]++
 		if _, ok := s.textures[key]; ok {
 			if s.sampling[key] != SamplingNativeShade {
 				return fmt.Errorf("%w：shade资源身份与其他采样域冲突", ErrInvalidInput)
@@ -112,6 +112,95 @@ func (r *Renderer) registerShade(s *sceneData, refs *[]rendering.SceneResourceRe
 		*refs = append(*refs, ref)
 	}
 	return nil
+}
+
+func shadeTextureKey(pixels []byte) (key AssetKey) {
+	h := sha256.New()
+	h.Write([]byte("v3/SavedSHD/linearClamp/RGBA8/16x16\x00"))
+	h.Write(pixels)
+	copy(key[:], h.Sum(nil))
+	return
+}
+
+func (p *shadowPatch) stageTextures(r *Renderer, refs *[]rendering.SceneResourceRef) error {
+	s := r.scene
+	if !s.shade.source.ShadowEnabled {
+		return nil
+	}
+	for _, chunk := range p.chunks {
+		pixels := p.chunkPixels(s.shade, chunk, s.terrain.columns)
+		key := shadeTextureKey(pixels)
+		p.keys[chunk] = key
+		old := s.shade.keys[chunk]
+		if old != key {
+			p.uses[old]--
+			p.uses[key]++
+		}
+		if _, ok := s.textures[key]; ok {
+			if s.sampling[key] != SamplingNativeShade {
+				return fmt.Errorf("%w：局部shade内容与其他采样域冲突", ErrInvalidInput)
+			}
+			p.stats.TextureReused++
+		} else if _, ok := p.textures[key]; ok {
+			p.stats.TextureReused++
+		} else {
+			asset := TextureAsset{Key: key, Sampling: SamplingNativeShade, Levels: []rendering.TextureMipRGBA{{Width: 16, Height: 16, Pixels: pixels}}}
+			opts, _ := textureSampler(asset)
+			ref, err := r.resources.CreateTexture(fmt.Sprintf("v3/shade/%x", key), asset.Levels, opts)
+			if err != nil {
+				return err
+			}
+			p.textures[key] = ref
+			*refs = append(*refs, ref)
+			p.stats.TextureCreated++
+		}
+		if err := p.stageBinding(r, [4]AssetKey{key, key, key, key}, r.target.pipelines[pipelineKey{shade: true, blend: BlendAlpha}], refs); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// 所有候选资源准备完成后才局部写正文；旧冻结packet只持旧GPU Ref和自有push。
+func (p *shadowPatch) commit(r *Renderer) []rendering.SceneResourceRef {
+	s := r.scene
+	for at, value := range p.runtime {
+		s.shade.runtime[at] = value
+	}
+	for at, value := range p.combined {
+		s.shade.combined[at] = value
+	}
+	for chunk, key := range p.keys {
+		s.shade.keys[chunk] = key
+	}
+	for key, ref := range p.textures {
+		s.textures[key], s.sampling[key] = ref, SamplingNativeShade
+	}
+	for key, ref := range p.bindings {
+		r.target.rememberBinding(key, ref)
+	}
+	var textures, bindings []rendering.SceneResourceRef
+	for key, delta := range p.uses {
+		n := s.shade.uses[key] + delta
+		if n != 0 {
+			s.shade.uses[key] = n
+			continue
+		}
+		delete(s.shade.uses, key)
+		// 外部原资产的同key即使被shade复用，也不是此局部目录可退休的资源。
+		if s.sourceTextures[key] {
+			continue
+		}
+		if ref, ok := s.textures[key]; ok {
+			textures = append(textures, ref)
+			bindings = append(bindings, r.target.detachTextureBindings(key)...)
+			delete(s.textures, key)
+			delete(s.sampling, key)
+			p.stats.TextureRetired++
+		}
+	}
+	// retire按逆序处理，先解除bindings再退休images；真实GPU完成和lease仍由FW负责。
+	return append(textures, bindings...)
 }
 
 // 按原5724D0的f32 magic65536量化，不用普通floor/nearest替代边沿半单位。

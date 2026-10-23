@@ -10,19 +10,21 @@ import (
 )
 
 type sceneData struct {
-	docID       string
-	revision    uint64
-	terrain     *terrainData
-	chunks      []terrainChunk
-	textures    map[AssetKey]rendering.SceneResourceRef
-	sampling    map[AssetKey]TextureSampling
-	shade       *shadeData
-	environment EnvironmentState
-	models      map[AssetKey]*modelGPU
-	objects     map[ObjectID]*objectGPU
-	slots       map[uint32]ObjectID
-	order       []ObjectID
-	indices     map[ObjectID]int
+	docID                                    string
+	revision                                 uint64
+	terrain                                  *terrainData
+	chunks                                   []terrainChunk
+	textures                                 map[AssetKey]rendering.SceneResourceRef
+	sourceTextures                           map[AssetKey]bool
+	sampling                                 map[AssetKey]TextureSampling
+	shade                                    *shadeData
+	environment                              EnvironmentState
+	models                                   map[AssetKey]*modelGPU
+	objects                                  map[ObjectID]*objectGPU
+	slots                                    map[uint32]ObjectID
+	order                                    []ObjectID
+	indices                                  map[ObjectID]int
+	shadowRestoreRevision, shadowReplayCount uint64
 }
 
 type Renderer struct {
@@ -142,7 +144,7 @@ func (r *Renderer) SetView(v ViewState) error {
 		old := r.target
 		r.target = next
 		if old != nil {
-			r.pendingRetire = append(r.pendingRetire, old.refs...)
+			r.pendingRetire = append(r.pendingRetire, old.allRefs()...)
 		}
 	}
 	r.view = v
@@ -170,7 +172,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
-	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	var refs []rendering.SceneResourceRef
 	defer func() {
 		if err != nil {
@@ -194,6 +196,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 		s.textures[t.Key] = ref
+		s.sourceTextures[t.Key] = true
 		s.sampling[t.Key] = t.Sampling
 		refs = append(refs, ref)
 	}
@@ -211,9 +214,11 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err != nil {
 		return err
 	}
-	if err = r.registerShade(s, &refs); err != nil {
+	s.shade.masks, err = ownShadowMasks(input.ShadowMasks)
+	if err != nil {
 		return err
 	}
+	s.shade.definitionHash = shadowDefinitionHash(s.shade.masks)
 	s.chunks = make([]terrainChunk, s.terrain.columns*s.terrain.rows)
 	for i := range s.chunks {
 		s.chunks[i] = s.terrain.buildChunk(i, nil)
@@ -252,11 +257,18 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		s.indices[o.ID] = len(s.order)
 		s.order = append(s.order, o.ID)
 	}
+	if err = s.restoreFixedShadow(input); err != nil {
+		return err
+	}
+	if err = r.registerShade(s, &refs); err != nil {
+		return err
+	}
 	r.scene = s
 	r.mu.Lock()
 	r.status.DocID = s.docID
 	r.status.AppliedRevision = s.revision
 	r.status.EnvironmentRevision = s.environment.Revision
+	r.status.ShadowRestoreRevision, r.status.ShadowReplayCount = s.shadowRestoreRevision, s.shadowReplayCount
 	r.status.Unsupported = unsupported
 	r.status.LastError = nil
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: uint64(len(refs) - len(s.textures))}
@@ -284,7 +296,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err = s.terrain.validateDirty(delta.Dirty); err != nil {
 		return err
 	}
-	patch, dirty, err := s.terrain.planHeight(delta.Terrain)
+	terrain, err := s.terrain.planPatch(delta.Terrain)
 	if err != nil {
 		return err
 	}
@@ -292,46 +304,89 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err != nil {
 		return err
 	}
-	chunks := make([]terrainChunk, len(dirty))
+	events, err := planObjectEvents(delta, s.objects, objects)
+	if err != nil {
+		return err
+	}
+	shadow, err := s.shade.planFixed(s.terrain, events)
+	if err != nil {
+		return err
+	}
+	chunks := make([]terrainChunk, len(terrain.chunks))
 	var refs []rendering.SceneResourceRef
-	for i, index := range dirty {
-		chunks[i] = s.terrain.buildChunk(index, patch)
-		if err = r.registerChunk(index, &chunks[i], &refs, s.shade.source.ShadowEnabled); err != nil {
+	for i, index := range terrain.chunks {
+		chunks[i] = s.terrain.buildChunk(index, terrain.points)
+		receiver := s.shade.source.ShadowEnabled && terrain.receiver[index]
+		if !receiver {
+			chunks[i].shadeGeometry, chunks[i].shadeCount = s.chunks[index].shadeGeometry, s.chunks[index].shadeCount
+		}
+		if err = r.registerChunk(index, &chunks[i], &refs, receiver); err != nil {
 			return errors.Join(err, r.retire(refs))
+		}
+	}
+	createdGeometry := len(refs)
+	if err = shadow.stageTextures(r, &refs); err != nil {
+		return errors.Join(err, r.retire(refs))
+	}
+	for _, chunk := range chunks {
+		for _, g := range chunk.groups {
+			key := g.texture
+			if err = shadow.stageBinding(r, [4]AssetKey{key, key, key, key}, r.target.pipelines[pipelineKey{terrain: true, blend: g.blend}], &refs); err != nil {
+				return errors.Join(err, r.retire(refs))
+			}
 		}
 	}
 	// 以上均为私有候选；从此处起只做不失败的CPU目录发布。
 	var old []rendering.SceneResourceRef
-	for i, index := range dirty {
+	for i, index := range terrain.chunks {
 		for _, g := range s.chunks[index].groups {
 			old = append(old, g.geometry)
 		}
-		if s.chunks[index].shadeGeometry != (rendering.SceneResourceRef{}) {
+		if s.chunks[index].shadeGeometry != (rendering.SceneResourceRef{}) && s.chunks[index].shadeGeometry != chunks[i].shadeGeometry {
 			old = append(old, s.chunks[index].shadeGeometry)
 		}
 		s.chunks[index] = chunks[i]
 	}
-	for index, p := range patch {
+	oldGeometry := len(old)
+	old = append(old, shadow.commit(r)...)
+	for index, p := range terrain.points {
 		s.terrain.source.Points[index] = p
 	}
-	// 先删后加允许同slot换generation，且不会误删新对象的slot映射。
-	for id, v := range objects {
-		if v != nil {
+	s.publishObjectEvents(events)
+	s.revision = delta.Revision
+	r.mu.Lock()
+	r.status.AppliedRevision = s.revision
+	r.status.LastError = nil
+	r.status.Stats.Objects = uint64(len(s.objects))
+	r.status.Stats.GeometryCreated += uint64(createdGeometry)
+	r.status.Stats.GeometryRetired += uint64(oldGeometry)
+	r.status.Stats.ChangedChunks = uint64(len(terrain.chunks))
+	r.status.Stats.TextureAssets = uint64(len(s.textures))
+	r.status.ShadowUpdate = shadow.stats
+	r.expireCapturesLocked()
+	r.mu.Unlock()
+	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。
+	r.pendingRetire = append(r.pendingRetire, old...)
+	return nil
+}
+
+func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
+	for _, event := range events {
+		if event.kind == ObjectEventRemove {
+			id := event.before.object.ID
+			i := s.indices[id]
+			last := s.order[len(s.order)-1]
+			s.order[i], s.indices[last] = last, i
+			s.order = s.order[:len(s.order)-1]
+			delete(s.indices, id)
+			delete(s.objects, id)
+			if s.slots[id.Slot] == id {
+				delete(s.slots, id.Slot)
+			}
 			continue
 		}
-		i := s.indices[id]
-		last := s.order[len(s.order)-1]
-		s.order[i] = last
-		s.indices[last] = i
-		s.order = s.order[:len(s.order)-1]
-		delete(s.indices, id)
-		delete(s.objects, id)
-		delete(s.slots, id.Slot)
-	}
-	for id, v := range objects {
-		if v == nil {
-			continue
-		}
+		v := event.after
+		id := v.object.ID
 		if _, ok := s.objects[id]; !ok {
 			s.indices[id] = len(s.order)
 			s.order = append(s.order, id)
@@ -340,19 +395,6 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		v.shade = s.shade.objectRGB(s.terrain, v.object)
 		s.slots[id.Slot] = id
 	}
-	s.revision = delta.Revision
-	r.mu.Lock()
-	r.status.AppliedRevision = s.revision
-	r.status.LastError = nil
-	r.status.Stats.Objects = uint64(len(s.objects))
-	r.status.Stats.GeometryCreated += uint64(len(refs))
-	r.status.Stats.GeometryRetired += uint64(len(old))
-	r.status.Stats.ChangedChunks = uint64(len(dirty))
-	r.expireCapturesLocked()
-	r.mu.Unlock()
-	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。
-	r.pendingRetire = append(r.pendingRetire, old...)
-	return nil
 }
 
 // 最小化不产生冻结包；旧完成回调不可在恢复后重新发布为当前画面。

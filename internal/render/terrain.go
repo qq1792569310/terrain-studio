@@ -225,51 +225,85 @@ func (t *terrainData) buildChunk(index int, patch map[uint32][7]byte) terrainChu
 	return out
 }
 
+type terrainPatchPlan struct {
+	points   map[uint32][7]byte
+	chunks   []int
+	receiver map[int]bool
+}
+
+// 旧私有入口仍供高度合同使用，实际发布同时区分材质与receiver几何。
 func (t *terrainData) planHeight(points []TerrainPointChange) (map[uint32][7]byte, []int, error) {
+	p, err := t.planPatch(points)
+	return p.points, p.chunks, err
+}
+
+func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, error) {
+	out := terrainPatchPlan{points: make(map[uint32][7]byte, len(points)), receiver: make(map[int]bool)}
 	patch := make(map[uint32][7]byte, len(points))
 	dirty := make(map[int]bool)
 	for _, p := range points {
 		if uint64(p.Index) >= uint64(len(t.source.Points)) || t.source.Points[p.Index] != p.Before {
-			return nil, nil, fmt.Errorf("%w：高度旧点不匹配", ErrConflict)
+			return out, fmt.Errorf("%w：地形旧7B点不匹配", ErrConflict)
 		}
 		if _, ok := patch[p.Index]; ok {
-			return nil, nil, fmt.Errorf("%w：重复高度点", ErrInvalidInput)
+			return out, fmt.Errorf("%w：重复地形点", ErrInvalidInput)
 		}
 		before, after := p.Before, p.After
 		before[0], before[1] = 0, before[1]&0xc0
 		after[0], after[1] = 0, after[1]&0xc0
+		before[4], after[4] = before[4]&0xd0, after[4]&0xd0
+		before[5], after[5] = before[5]&0xe0, after[5]&0xe0
 		if before != after {
-			return nil, nil, fmt.Errorf("%w：只允许编辑高度低十四位", ErrUnsupported)
+			return out, fmt.Errorf("%w：本批仅支持高度低十四位和原地表/变体/荒芜清理位", ErrUnsupported)
+		}
+		if int(p.After[4]&15) >= len(t.ground) {
+			return out, fmt.Errorf("%w：新地表低四位索引超出冷原表", ErrInvalidInput)
 		}
 		patch[p.Index] = p.After
+	}
+	// 全量校验前后正文后才计算闭包，不能因输入点次序漏掉邻点的候选值。
+	for _, p := range points {
+		if p.Before == p.After {
+			continue
+		}
 		x, y := int(p.Index%t.source.Width), int(p.Index/t.source.Width)
-		// 资源层双policy负责bshd等冷消费者；渲染器仍独立拒绝原点可识别的复杂地形域。
-		level := t.point(x, y, nil)[6] & 15
-		for yy := max(0, y-2); yy <= min(int(t.source.Height)-1, y+2); yy++ {
-			for xx := max(0, x-2); xx <= min(int(t.source.Width)-1, x+2); xx++ {
-				q := t.point(xx, yy, nil)
-				if q[4]&0x70 != 0 || q[6]&15 != level {
-					return nil, nil, fmt.Errorf("%w：高度闭包触及未实现的荒芜/水/坡道/悬崖域", ErrUnsupported)
+		height := binary.LittleEndian.Uint16(p.Before[:2]) != binary.LittleEndian.Uint16(p.After[:2])
+		if height {
+			level := t.point(x, y, nil)[6] & 15
+			for yy := max(0, y-2); yy <= min(int(t.source.Height)-1, y+2); yy++ {
+				for xx := max(0, x-2); xx <= min(int(t.source.Width)-1, x+2); xx++ {
+					for _, q := range [2][7]byte{t.point(xx, yy, nil), t.point(xx, yy, patch)} {
+						if q[4]&0x70 != 0 || q[6]&15 != level {
+							return out, fmt.Errorf("%w：高度闭包触及未实现的荒芜/水/坡道/悬崖域", ErrUnsupported)
+						}
+					}
 				}
 			}
 		}
-		// 一阶法线使用左右/前后邻点，因此脏点外扩一顶点，再覆盖其相邻tile。
-		for yy := max(0, y-2); yy <= min(int(t.source.Height)-2, y+1); yy++ {
-			for xx := max(0, x-2); xx <= min(int(t.source.Width)-2, x+1); xx++ {
-				dirty[(yy/chunkTiles)*t.columns+xx/chunkTiles] = true
+		lo, hi := 1, 0
+		if height {
+			lo, hi = 2, 1
+		}
+		for yy := max(0, y-lo); yy <= min(int(t.source.Height)-2, y+hi); yy++ {
+			for xx := max(0, x-lo); xx <= min(int(t.source.Width)-2, x+hi); xx++ {
+				index := (yy/chunkTiles)*t.columns + xx/chunkTiles
+				dirty[index] = true
+				if height {
+					out.receiver[index] = true
+				}
 			}
 		}
 	}
-	indices := make([]int, 0, len(dirty))
 	for i := range dirty {
-		indices = append(indices, i)
+		out.chunks = append(out.chunks, i)
 	}
-	sort.Ints(indices)
-	return patch, indices, nil
+	sort.Ints(out.chunks)
+	out.points = patch
+	return out, nil
 }
 
 func (t *terrainData) validateDirty(dirty []DirtyChunk) error {
-	const supported = DirtyGeometry | DirtyNormals | DirtyShoreline | DirtyBounds | DirtyGroundedObjects | DirtyShadeReceiver
+	const supported = DirtyGeometry | DirtyGroundMaterial | DirtyNormals | DirtyShoreline | DirtyBounds | DirtyGroundedObjects | DirtyShadeReceiver
 	seen := make(map[[2]uint32]bool, len(dirty))
 	for _, d := range dirty {
 		k := [2]uint32{d.X, d.Y}

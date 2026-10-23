@@ -56,10 +56,6 @@ func validateObject(o Object, models map[AssetKey]*modelGPU) (*objectGPU, error)
 	if o.ID.Generation == 0 {
 		return nil, fmt.Errorf("%w：对象代为零", ErrInvalidInput)
 	}
-	m, ok := models[o.Asset]
-	if !ok {
-		return nil, fmt.Errorf("%w：对象引用未驻留模型", ErrUnsupported)
-	}
 	for _, v := range o.World {
 		if !finite(v) {
 			return nil, fmt.Errorf("%w：对象矩阵非有限", ErrInvalidInput)
@@ -73,7 +69,19 @@ func validateObject(o Object, models map[AssetKey]*modelGPU) (*objectGPU, error)
 			return nil, fmt.Errorf("%w：对象颜色", ErrInvalidInput)
 		}
 	}
-	b := m.box.world(o.World)
+	var b bounds
+	if o.ShadowOnly {
+		if o.ShadowMask == (AssetKey{}) {
+			return nil, fmt.Errorf("%w：仅影子对象缺少固定贡献", ErrInvalidInput)
+		}
+		b.add([3]float32{o.World[12], o.World[13], o.World[14]})
+	} else {
+		m, ok := models[o.Asset]
+		if !ok {
+			return nil, fmt.Errorf("%w：对象引用未驻留模型", ErrUnsupported)
+		}
+		b = m.box.world(o.World)
+	}
 	for i := 0; i < 3; i++ {
 		if !finite(b.min[i]) || !finite(b.max[i]) {
 			return nil, fmt.Errorf("%w：对象包围越界", ErrInvalidInput)
@@ -111,8 +119,21 @@ func planObjects(delta ChangeSet, current map[ObjectID]*objectGPU, slots map[uin
 		changes[o.ID] = v
 	}
 	for _, u := range delta.Updated {
-		if u.Before.ID != u.After.ID || u.Before.Asset != u.After.Asset {
-			return nil, fmt.Errorf("%w：Updated不能改变稳定身份或模型", ErrUnsupported)
+		if u.Before.ID != u.After.ID {
+			return nil, fmt.Errorf("%w：Updated不能改变稳定身份", ErrUnsupported)
+		}
+		const known = ObjectChangePosition | ObjectChangeRotation | ObjectChangeScale | ObjectChangeDefinition
+		if u.ChangeMask&^known != 0 {
+			return nil, fmt.Errorf("%w：未知对象变更位", ErrInvalidInput)
+		}
+		definition := u.Before.Asset != u.After.Asset || u.Before.ShadowOnly != u.After.ShadowOnly || u.Before.ShadowMask != u.After.ShadowMask
+		if definition && u.ChangeMask&ObjectChangeDefinition == 0 {
+			return nil, fmt.Errorf("%w：Updated定义变化缺少作者事件位", ErrUnsupported)
+		}
+		shadow := u.Before.ShadowMask != (AssetKey{}) || u.After.ShadowMask != (AssetKey{})
+		position := u.Before.World[12] != u.After.World[12] || u.Before.World[13] != u.After.World[13] || u.Before.World[14] != u.After.World[14]
+		if shadow && position && u.ChangeMask&ObjectChangePosition == 0 {
+			return nil, fmt.Errorf("%w：固定影子位置变化缺少作者事件位", ErrInvalidInput)
 		}
 		if _, ok := changes[u.Before.ID]; ok || newSlots[u.Before.ID.Slot] {
 			return nil, fmt.Errorf("%w：Updated与增删冲突或重复", ErrInvalidInput)
