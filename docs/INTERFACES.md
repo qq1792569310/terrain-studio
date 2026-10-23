@@ -2,6 +2,8 @@
 
 ## R5 / 0.6.0实施接口（尚未验证）
 
+R5-r1的C修复源码已接通，尚未复验：水私有冷路径将声明目录与完整RGBA资源共用的剩余预算前置到每次decode/生成/登记，不宣称总heap上限。SLK新增`CellKind/CellInfo`及只读`Table.Cell(id,column) (CellInfo,bool)`，旧Rows/Get/Row字符串语义保持，`K"123"`仍为合法texFile；MalformedQuote仅供水拒绝，不扩大共享Parse旧拒绝域。`WaterColdError`与`WaterBudgetError`可沿errors.As查来源/阶段/尝试/余额；`ResourceReadError`保失败当次归档和cause，未取到正文不借旧SHA。不扩State或路由。`water_mips.go`已迁至`water_texture_levels.go`。完整开发来源4173792首轮仅water包CPU/race各13主4子通过，其余五包build-fail；shader编译校验已过，GPU/build/GUI未执行。修复源码不等于复验通过，固定新三名Sol/max按既有owner实施。
+
 计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存并获根授权完整实施，API源码接线不表示运行通过。唯一完整声明与字段来源见[R5规格第4节](R5-WATER-PLAN.md#4-唯一a纯核与bc公共dto)。A新water包独占`CompilePhase/InitialState/Advance`、`SecondsFromMilliseconds`、`CompileDepth/Color/LUT`与`CompileGround/GroundHeight/WaterCorner`；全部不可变定义、按值state、同步只读GroundView，不复制数学到B/C。实施期批准的可选`GroundView.Patch map[uint32][7]byte`只在同步调用内覆盖原点及邻点读取，不retain/写入；B预检全patch键域，不能缩掉18位别名的反向失效。Ground的18位wrapper坐标与直接Depth坐标分域；当前无形变producer必须显式Inactive，Unknown/Active拒绝。
 
 B实际DTO为`InitialScene.Water *WaterSource`、`ModelFrameInput.Water *WaterFrameInput`和`Receipt.WaterSampleHash AssetKey`。WaterSource含完整Definitions、真实GroundRules、显式Deformation、冷/恢复phase；每声明Frames为`[]WaterTextureSlot{Texture,Profile}`，Ordinary0x0E与NullFallbackV2Flags1分开。WaterPhaseState字段为Definition/UpdateSerial/Offset[3]float32/Direction[3]int32/TextureTime float32/TextureIndex int32。无空WaterRevision或资源generation，现SimulationRevision＋SampleSerial冻结模型和水，同UpdateSerial正文不可变。

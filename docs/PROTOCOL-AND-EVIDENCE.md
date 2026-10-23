@@ -1,8 +1,10 @@
 # V3协议与证据状态
 
-## R5 / 0.6.0源码实施状态（尚无运行结果）
+## R5 / 0.6.0首轮与集中修复状态
 
-[R5正式计划](R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权完整源码及合同开发，Version源码为0.6.0；当前已验仍是封存0.5.0。全部手写源码及合同READY后才集中运行，尚无本批测试/构建/窗口结论。A11/B27/C24授权路径与原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以源码READY冒运行验收。实施期批准的`GroundView.Patch`仅同步只读overlay，完整键域预检/18位反向依赖不变。
+完整开发来源`4173792767b5bc00a138800bd315a491000eba14`首轮CPU/race各water包13主4子通过；其余五包因`water_mips.go`的GOARCH后缀匹配build-fail，相关主合同未执行，不能写成断言失败或源漂移。两水shader编译/spirv-val已通过，GPU、产品构建和真实窗口尚未执行。根授权R5-r1完整修复命名、预算前置、SLK原类型和冷错误来源；新增合同齐备后集中复验，原失败日志保留。固定新A/B/C三名Sol/max接手，旧三人退役，新三人不得继续派生。
+
+[R5正式计划](R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权完整源码及合同开发，Version源码为0.6.0；当前已验仍是封存0.5.0。A11/B27/C24为首轮授权路径，R5-r1增量见计划第12节；原两级active＋VP后端映射、静态ground/18位反向失效、逐槽资源profile、唯一tick/联合冻结及旧flight恢复范围均在计划，不以源码READY冒运行验收。实施期批准的`GroundView.Patch`仅同步只读overlay，完整键域预检/18位反向依赖不变。
 
 [30项施工前基线](../tmp/r5-20261023/root-coordination/protected-inputs-before-r0.json) SHA256 `7defcdd56fa3a0d928a07e15e8b50e2925a21e0f479b070d362b374c4e7c9172`只证明事前登记。后续原文/静态参考、CPU/race、shader、实际GPU、真实窗口各自记录；坏资源和原无防御数值不变默认成功。NULL槽的V2 8×8/flags1与TGA格式/mip补充明确标来源，不能冒原机新实测。
 

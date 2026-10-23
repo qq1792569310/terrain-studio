@@ -1,8 +1,10 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R5 / 0.6.0源码实施（2026-10-23，尚未验证）
+## R5 / 0.6.0集中修复（2026-10-23，未验收）
 
-详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存，根已授权三owner完整源码和合同实施；开发Version为0.6.0，最新已验产品仍0.5.0，尚无本批运行结果。A11＋B27＋C24＝62个授权产品/合同/构建路径，实际变更以各READY为准：唯一水数值/ground核与PNG实际水hash，完整资源/相位/共同24B/联合帧，及真实控件scope；不改作者editdoc/Save、FW或旧shader。
+详细规格只在[R5普通水计划](R5-WATER-PLAN.md)维护。计划`f798985b29fe598b1655d2bcc15fd64cd0617fba`已保存，完整开发来源`4173792767b5bc00a138800bd315a491000eba14`的两水shader编译/spirv-val已通过；首轮CPU/race各仅water包13主4子通过，其余五包因`water_mips.go`误匹配GOARCH而build-fail，主合同未执行。GPU、产品构建与窗口未执行，版本仍0.6.0，最新已验产品仍0.5.0。A11＋B27＋C24为首轮授权，R5-r1增量以计划第12节与各READY为准；不改作者editdoc/Save、FW或旧shader。
+
+R5-r1由固定新三名Sol/max继续同owner职责：A `v3_math_sol`、B `v3_render_sol`、C `v3_integration_sol`；旧三人退役，新三人不得继续派生。C完整修复文件名、预算前置、SLK原K元数据及冷错误来源，补小预算、513槽和原始K字节合同；共享SLK旧查询兼容，`import.go`仅保失败当次来源和cause。全部源码/合同READY后根统一复验，不能逐小改测试或把编译失败计为断言失败。
 
 完整数值缺坏显式诊断，Sha→LSha不泛化，所有声明槽完整；正常0x0E和已定位V2 NULL常量flags1逐槽入身份。静态layer/ramp完整计算，运行形变显式Inactive/UnsupportedActive，不按脚本猜。原两级active只新增水队列，保持现地表/shade可见路线；18位wrapper与直接ground索引分域，大图反向影响不只普通halo。实施期追加`GroundView.Patch`同步只读overlay，避免B候选局部patch强制复制整图；A仍核每个实际访问点，B完整核候选键域和事务。
 
@@ -151,7 +153,7 @@ WPM后续缺口是四个三元entry按selector门控折叠的实际常量、Save
 | F5 构建与集成 | B接管`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1`；C主包及app版本/文档，根执行构建/Git | 版本统一0.1.0，工具动态发现，bin冻结主包/资源、tmp日志/回执，输入前后身份；不在cmd散落syso，不重用旧配置/产物 |
 | F6 集中相关验收 | 根唯一执行，A/B/C按owner修复 | 全模块源码/合同完整后再集中运行，下表对应检查；失败原件保留，必要修复独立检查点 |
 
-A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一；C负责适配，不代写A/B类型。签名或所有权变化先报根，避免两边同时编辑共享文件。根只协调/验收/Git，现有Sol/max实际开发，不派子代理。
+A/B公开DTO和函数由各owner提供并在[接口约定](INTERFACES.md)统一；C负责适配，不代写A/B类型。签名或所有权变化先报根，避免两边同时编辑共享文件。根只协调/验收/Git；开发固定复用新A/B/C三名Sol/max，旧三人退役，新三人不继续派生。
 
 ## 0.1历史施工顺序与交付门
 

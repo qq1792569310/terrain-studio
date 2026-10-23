@@ -20,6 +20,17 @@ import (
 
 var ErrMissing = errors.New("资源明确缺失")
 
+// ResourceReadError保留失败当次已知来源；没有成功正文，不伪造内容SHA。
+type ResourceReadError struct {
+	Path, Source string
+	Cause        error
+}
+
+func (e *ResourceReadError) Error() string {
+	return fmt.Sprintf("资源%s（来源%s）坏读：%v", e.Path, e.Source, e.Cause)
+}
+func (e *ResourceReadError) Unwrap() error { return e.Cause }
+
 type Profile struct {
 	TypeID                    [4]byte
 	Variation                 int32
@@ -101,7 +112,7 @@ func (i *importer) read(name string) ([]byte, error) {
 		return b, nil
 	}
 	if !errors.Is(err, editdoc.ErrMemberNotFound) {
-		return nil, fmt.Errorf("地图成员%s：%w", name, err)
+		return nil, &ResourceReadError{Path: name, Source: "map", Cause: err}
 	}
 	if !i.game.Has(name) {
 		return nil, fmt.Errorf("%w：%s", ErrMissing, name)
@@ -112,12 +123,16 @@ func (i *importer) read(name string) ([]byte, error) {
 		data, origin, err := source.ReadSource(name)
 		if err == nil {
 			i.record(name, origin, data)
+		} else {
+			return data, &ResourceReadError{Path: name, Source: origin, Cause: err}
 		}
 		return data, err
 	}
 	data, err := i.game.Read(name)
 	if err == nil {
 		i.record(name, "client", data)
+	} else {
+		return data, &ResourceReadError{Path: name, Source: "client", Cause: err}
 	}
 	return data, err
 }

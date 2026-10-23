@@ -53,7 +53,7 @@ func TestR5SceneImportWaterConstructionNullAndPostDecodeFailure(t *testing.T) {
 	}
 	selected := r5WaterTGA(2, 2, []byte{1, 2, 3, 255})[:18]
 	i, _ = r5WaterImporter(resourceMap{`test.tga`: selected, `test.blp`: fixtureMips()})
-	if _, source, err = i.waterTexture("test", 0); err == nil || source.Selected != "test.tga" || len(source.Attempts) != 1 {
+	if _, source, err = i.waterTexture("test", 0); err == nil || source.Selected != "test.tga" || len(source.Attempts) != 2 || source.Attempts[1].Stage != "base-decode" {
 		t.Fatal("选中后的坏像素被换BLP/常量", source, err)
 	}
 	game := &resourceGame{files: resourceMap{`test.tga`: r5WaterTGA(1, 1, []byte{1, 2, 3, 4})}}
@@ -178,5 +178,86 @@ func TestR5SceneImportWaterBLPSelectedOriginalLevelsRemainWhole(t *testing.T) {
 	binary.LittleEndian.PutUint32(bad[28+2*4:], 0)
 	if _, _, err = i.waterTextureLevels("broken.blp", bad); err == nil {
 		t.Fatal("原mip半声明被忽略")
+	}
+}
+
+func TestR5SceneImportWaterBudgetRejectsBeforeDecodeAndGeneration(t *testing.T) {
+	for _, test := range []struct {
+		name, stage string
+		raw         []byte
+		files       resourceMap
+		limit, need uint64
+		level       uint32
+	}{
+		{"base", "base-decode", r5WaterTGA(2, 2, []byte{1, 2, 3, 255})[:18], nil, 15, 16, 0},
+		{"external", "external-decode", r5WaterTGA(2, 2, []byte{1, 2, 3, 255}), resourceMap{`test_mip1.tga`: r5WaterTGA(1, 1, []byte{1, 2, 3, 255})[:18]}, 16, 4, 1},
+		{"generated", "generated-mip", r5WaterTGA(2, 2, []byte{1, 2, 3, 255}), nil, 16, 4, 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			i, _ := r5WaterImporter(test.files)
+			budget := &waterDecodeBudget{remaining: test.limit}
+			levels, _, err := i.waterTextureLevelsBudget("test.tga", test.raw, budget)
+			var capacity *WaterBudgetError
+			if !errors.As(err, &capacity) || capacity.Stage != test.stage || capacity.Required != test.need || capacity.Level != test.level || levels != nil {
+				t.Fatal("超额步骤未被前置阻止", test.name, capacity, err)
+			}
+			// 首级与外挂只有头、没有像素：若先decode，返回的应是像素不足而非预算错误。
+			if test.name != "base" && budget.remaining != 0 {
+				t.Fatal("没有按前面实际级预留", budget.remaining)
+			}
+		})
+	}
+	i, _ := r5WaterImporter(nil)
+	// nil源会被真实生成核立即拒绝；先得到预算错误证明没有进入该核。
+	if _, err := i.waterGeneratedLevel(nil, "test.tga", 1, 1, 1, &waterDecodeBudget{}); err == nil {
+		t.Fatal("零预算仍进入生成")
+	} else {
+		var capacity *WaterBudgetError
+		if !errors.As(err, &capacity) || capacity.Stage != "generated-mip" {
+			t.Fatal("生成在预算检查前开始", err)
+		}
+	}
+	// 原1024×512 BLP选源级1，即512×256；缺像素也不能抢在容量预检前decode。
+	raw := make([]byte, 156)
+	copy(raw, "BLP1")
+	binary.LittleEndian.PutUint32(raw[12:], 1024)
+	binary.LittleEndian.PutUint32(raw[16:], 512)
+	binary.LittleEndian.PutUint32(raw[24:], 1)
+	binary.LittleEndian.PutUint32(raw[28+4:], 156)
+	binary.LittleEndian.PutUint32(raw[92+4:], 1)
+	_, _, err := i.waterTextureLevelsBudget("selected.blp", raw, &waterDecodeBudget{remaining: 1})
+	var capacity *WaterBudgetError
+	if !errors.As(err, &capacity) || capacity.Stage != "blp-decode" || capacity.Level != 1 || capacity.Required != 512*256*4 {
+		t.Fatal("BLP没有按真实选中级预检", capacity, err)
+	}
+	if _, err = waterRGBABytes(^uint64(0), 2); err == nil {
+		t.Fatal("RGBA字节乘法溢出未拒绝")
+	}
+	// 原NULL常量也先预留，不能用fallback越过整组余额。
+	i, _ = r5WaterImporter(nil)
+	if _, _, err = i.waterTextureBudget("missing", 0, &waterDecodeBudget{remaining: 255}); !errors.As(err, &capacity) || capacity.Stage != "null-allocation" || len(i.textures) != 0 {
+		t.Fatal("NULL常量先分配或登记再拒绝", err)
+	}
+}
+
+func TestR5SceneImportWaterBudgetRejectsNextSlotAtomically(t *testing.T) {
+	files := r5WaterFiles()
+	row := r5WaterRow()
+	row["numtex"] = "2"
+	files[`terrainart\water.slk`] = r5WaterSLK(map[string]map[string]string{"YSha": row}, "")
+	delete(files, `water\frame01.blp`)
+	files[`water\frame00.tga`] = r5WaterTGA(16, 16, []byte{1, 2, 3, 255})
+	files[`water\frame01.tga`] = r5WaterTGA(16, 16, []byte{4, 5, 6, 255})[:18]
+	before := bytes.Clone(files[`terrainart\water.slk`])
+	i, _ := r5WaterImporter(files)
+	p := r5WaterPrepared()
+	err := i.prepareWaterBudget(p, nil, 2000)
+	var capacity *WaterBudgetError
+	var cold *WaterColdError
+	if !errors.As(err, &capacity) || !errors.As(err, &cold) || capacity.Stage != "base-decode" || capacity.Required != 1024 || capacity.Remaining != 124 {
+		t.Fatal("已有槽未消耗同一声明目录/像素余额", capacity, err)
+	}
+	if cold.Frame == nil || cold.Frame.Index != 1 || cold.Frame.Selected != "Water/Frame01.tga" || p.Water != nil || p.Scene.Water != nil || len(i.textures) != 1 || !bytes.Equal(before, files[`terrainart\water.slk`]) {
+		t.Fatal("超额下一槽被登记/截帧，或部分Prepared被发布", cold, p.Water, len(i.textures))
 	}
 }

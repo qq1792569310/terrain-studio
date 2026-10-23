@@ -3,6 +3,7 @@ package sceneimport
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -314,5 +315,187 @@ func TestR5SceneImportWaterHeightGateKeepsActualUnsupportedConsumers(t *testing.
 	}
 	if !reflect.DeepEqual(m.stats.Rejected, map[string]int{"普通水可预览；该高度域仍需岸线/复杂水地形作者消费者": 1}) || m.stats.SupportedCells == 0 {
 		t.Fatal("地图有水被全图拒绝", m.stats)
+	}
+}
+
+func TestR5SceneImportWaterDeclared513SlotsRemainWhole(t *testing.T) {
+	files := r5WaterFiles()
+	row := r5WaterRow()
+	row["numtex"] = "513"
+	files[`terrainart\water.slk`] = r5WaterSLK(map[string]map[string]string{"YSha": row}, "")
+	i, _ := r5WaterImporter(files)
+	p := r5WaterPrepared()
+	if err := i.prepareWater(p, nil); err != nil {
+		t.Fatal(err)
+	}
+	frames := p.Water.Source.Definitions[0].Frames
+	if len(frames) != 513 || len(p.Water.Manifest.Frames) != 513 || p.Water.Manifest.FallbackSlots != 511 || p.Water.Manifest.Frames[512].Requested != `Water\Frame512` {
+		t.Fatal("完整N被512查看器旧上限截断", len(frames), p.Water.Manifest.FallbackSlots)
+	}
+	for n, frame := range p.Water.Manifest.Frames {
+		if frame.Index != n || frame.Requested != fmt.Sprintf(`Water\Frame%02d`, n) {
+			t.Fatal("声明序或十进制槽名被压缩", n, frame)
+		}
+	}
+}
+
+func TestR5SceneImportWaterTexFileTypedCellsAndMalformedQuotes(t *testing.T) {
+	for _, test := range []struct {
+		name, token, state, requested string
+	}{
+		{"number", "123", "invalid-type", ""},
+		{"true", "TRUE", "invalid-type", ""},
+		{"false", "FALSE", "invalid-type", ""},
+		{"unclosed", `"broken`, "malformed-quote", ""},
+		{"trailing", `"closed"tail`, "malformed-quote", ""},
+		{"numeric-string", `"123"`, "present", "12300"},
+		{"boolean-string", `"TRUE"`, "present", "TRUE00"},
+		{"empty-string", `""`, "empty", "00"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			files := r5WaterFiles()
+			row := r5WaterRow()
+			row["texfile"] = "__RAW_TEXFILE__"
+			raw := string(r5WaterSLK(map[string]map[string]string{"YSha": row}, ""))
+			files[`terrainart\water.slk`] = []byte(strings.Replace(raw, `K"__RAW_TEXFILE__"`, "K"+test.token, 1))
+			files[`12300.tga`] = r5WaterTGA(1, 1, []byte{1, 2, 3, 255})
+			files[`00.tga`] = r5WaterTGA(1, 1, []byte{1, 2, 3, 255})
+			if test.requested != "" {
+				files[strings.ToLower(test.requested)+".tga"] = r5WaterTGA(1, 1, []byte{1, 2, 3, 255})
+			}
+			i, _ := r5WaterImporter(files)
+			p := r5WaterPrepared()
+			err := i.prepareWater(p, nil)
+			if test.requested == "" {
+				var field *WaterResourceError
+				var cold *WaterColdError
+				if !errors.As(err, &field) || !errors.As(err, &cold) || field.Field.State != test.state || field.Field.Token != test.token || field.Field.Field != "texfile" || field.Field.Row != "YSha" || len(field.Field.SHA256) != 64 || p.Water != nil || p.Scene.Water != nil || len(i.textures) != 0 {
+					t.Fatal("原坏类型/坏引号降格为可用槽", field, cold, err)
+				}
+				return
+			}
+			if err != nil || p.Water == nil || p.Water.Manifest.Frames[0].Requested != test.requested || p.Water.Manifest.Frames[0].Selected != test.requested+".tga" || len(p.Water.Source.Definitions[0].Frames) != 3 {
+				t.Fatal("合法字符串prefix被数值外观误拒", test.name, err)
+			}
+			found := false
+			for _, field := range p.Water.Manifest.Fields {
+				if field.Field == "texfile" {
+					found = field.Token == test.token && field.State == test.state
+				}
+			}
+			if !found {
+				t.Fatal("原字符串token/空声明诊断丢失")
+			}
+		})
+	}
+	// 原省略与缺列门继续沿真实字节区别，不靠元数据制造默认声明。
+	for _, omitColumn := range []bool{false, true} {
+		files := r5WaterFiles()
+		row := r5WaterRow()
+		delete(row, "texfile")
+		column := ""
+		if omitColumn {
+			column = "texfile"
+		}
+		files[`terrainart\water.slk`] = r5WaterSLK(map[string]map[string]string{"YSha": row}, column)
+		i, _ := r5WaterImporter(files)
+		p := r5WaterPrepared()
+		err := i.prepareWater(p, nil)
+		if omitColumn {
+			var field *WaterResourceError
+			if !errors.As(err, &field) || field.Field.State != "missing-column" {
+				t.Fatal("缺列变成空prefix", err)
+			}
+		} else if err != nil || p.Water.Manifest.Frames[0].Requested != "00" {
+			t.Fatal("列内省略不再保原空请求", err)
+		}
+	}
+}
+
+type r5WaterReadSourceGame struct {
+	failure error
+	reads   int
+}
+
+func (*r5WaterReadSourceGame) Has(string) bool { return true }
+func (*r5WaterReadSourceGame) Read(string) ([]byte, error) {
+	return nil, errors.New("不应绕开带真实来源的读取入口")
+}
+func (g *r5WaterReadSourceGame) ReadSource(string) ([]byte, string, error) {
+	g.reads++
+	return nil, "fixture:patch.mpq", g.failure
+}
+
+func TestR5SceneImportWaterFailuresKeepTypedSourceContext(t *testing.T) {
+	for _, test := range []struct {
+		name, stage, resource string
+		mutate                func(resourceMap)
+	}{
+		{"bad-table", "table-parse", `terrainart\water.slk`, func(files resourceMap) { files[`terrainart\water.slk`] = []byte("不是SLK") }},
+		{"missing-rows", "row-missing", `terrainart\water.slk`, func(files resourceMap) {
+			files[`terrainart\water.slk`] = r5WaterSLK(map[string]map[string]string{"YDee": r5WaterRow()}, "")
+		}},
+		{"phase-domain", "phase-rules", `terrainart\water.slk`, func(files resourceMap) {
+			row := r5WaterRow()
+			row["minx"] = "300"
+			files[`terrainart\water.slk`] = r5WaterSLK(map[string]map[string]string{"YSha": row}, "")
+		}},
+		{"depth-domain", "depth-rules", `ui\miscdata.txt`, func(files resourceMap) { files[`war3mapmisc.txt`] = []byte("[Water]\nDeepLevel=10\n") }},
+		{"map-misc-parse", "misc-parse", "war3mapmisc.txt", func(files resourceMap) { files[`war3mapmisc.txt`] = []byte("[Water]\n坏赋值\n") }},
+		{"selected-pixels", "base-decode", `water\frame00.tga`, func(files resourceMap) { files[`water\frame00.tga`] = r5WaterTGA(2, 2, []byte{1, 2, 3, 255})[:18] }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			files := r5WaterFiles()
+			test.mutate(files)
+			i, game := r5WaterImporter(files)
+			p := r5WaterPrepared()
+			err := i.prepareWater(p, nil)
+			var cold *WaterColdError
+			wantSHA := fmt.Sprintf("%x", sha256.Sum256(files[test.resource]))
+			if !errors.As(err, &cold) || cold.Stage != test.stage || cold.Resource.Path != test.resource || cold.Resource.Source != "map" || cold.Resource.SHA256 != wantSHA || cold.RequestedRow != "YSha" || p.Water != nil || p.Scene.Water != nil || game.reads != 0 {
+				t.Fatal("失败来源/阶段丢失或被宽回退", cold, err)
+			}
+			if test.name == "missing-rows" && cold.Row != "LSha" {
+				t.Fatal("请求行/最后实际查询行混淆", cold)
+			}
+			if test.name == "phase-domain" || test.name == "depth-domain" {
+				if len(cold.Fields) == 0 {
+					t.Fatal("核数值域失败没有保留真实字段来源")
+				}
+			}
+			if test.name == "depth-domain" {
+				found := false
+				for _, field := range cold.Fields {
+					if field.Field == "DeepLevel" && field.Resource == "war3mapMisc.txt" && field.Source == "map" && field.Raw == "10" && len(field.SHA256) == 64 {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatal("depth错误丢地图逐键覆盖来源", cold.Fields)
+				}
+			}
+			if test.name == "selected-pixels" {
+				if cold.Frame == nil || cold.Frame.Selected != "Water/Frame00.tga" || len(cold.Frame.Attempts) != 2 || cold.Frame.Attempts[0].Stage != "constructor-selected" || cold.Frame.Attempts[1].Stage != "base-decode" || cold.Frame.Attempts[1].Source.SHA256 != wantSHA {
+					t.Fatal("已选对象后置失败丢掉真实尝试", cold.Frame)
+				}
+			}
+		})
+	}
+	i, game := r5WaterImporter(nil)
+	i.doc = fakeMap{err: errors.New("真实坏读尚未取得正文")}
+	_, frame, err := i.waterTexture("bad", 0)
+	var cold *WaterColdError
+	if !errors.As(err, &cold) || cold.Stage != "frame-read" || cold.Resource.Path != "bad.tga" || cold.Resource.SHA256 != "" || frame.Selected != "" || game.reads != 0 {
+		t.Fatal("坏读丢阶段、伪造SHA或客户端回退", cold, err)
+	}
+	// 同名曾成功读取也不能把旧SHA移记给当前失败；ReadSource给出的归档必须穿透。
+	broken := errors.New("最高优先归档CRC失败")
+	client := &r5WaterReadSourceGame{failure: broken}
+	i.doc, i.game = fakeMap{err: editdoc.ErrMemberNotFound}, client
+	i.record("client.tga", "旧来源", []byte("旧正文"))
+	_, _, err = i.waterTexture("client", 0)
+	var read *ResourceReadError
+	if !errors.As(err, &cold) || !errors.As(err, &read) || !errors.Is(err, broken) || cold.Resource.Source != "fixture:patch.mpq" || cold.Resource.SHA256 != "" || read.Source != cold.Resource.Source || client.reads != 1 {
+		t.Fatal("真实失败归档丢失、借旧SHA或继续下个来源", cold, read, err)
 	}
 }

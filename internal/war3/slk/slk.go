@@ -24,6 +24,63 @@ type Table struct {
 	ByID map[string]map[string]string
 	// ByIDFold 是不区分大小写的辅助索引（仅在确定不会撞键时使用）。
 	ByIDFold map[string]map[string]string
+	// 原K记号另存只读元数据；旧字符串查询不因调用者的类型政策改变。
+	cellInfo map[string]map[string]CellInfo
+}
+
+type CellKind uint8
+
+const (
+	CellUnknown CellKind = iota
+	CellString
+	CellNumber
+	CellBoolean
+)
+
+// CellInfo保留K后的原记号，MalformedQuote只报告词法问题，不扩大Parse拒绝域。
+type CellInfo struct {
+	Kind           CellKind
+	Token          string
+	MalformedQuote bool
+}
+
+// Cell返回精确ID/列的按值元数据；省略单元没有元数据，显式空字符串仍存在。
+func (t *Table) Cell(id, column string) (CellInfo, bool) {
+	if t == nil {
+		return CellInfo{}, false
+	}
+	v, ok := t.cellInfo[id][strings.ToLower(column)]
+	return v, ok
+}
+
+func cellInfo(token string) CellInfo {
+	out := CellInfo{Token: token}
+	if strings.ContainsRune(token, '"') {
+		out.MalformedQuote = true
+		if !strings.HasPrefix(token, `"`) {
+			return out
+		}
+		for n := 1; n < len(token); n++ {
+			if token[n] != '"' {
+				continue
+			}
+			if n+1 < len(token) && token[n+1] == '"' {
+				n++
+				continue
+			}
+			if n == len(token)-1 {
+				out.Kind, out.MalformedQuote = CellString, false
+			}
+			return out
+		}
+		return out
+	}
+	if strings.EqualFold(token, "TRUE") || strings.EqualFold(token, "FALSE") {
+		out.Kind = CellBoolean
+	} else if _, err := strconv.ParseFloat(token, 64); err == nil {
+		out.Kind = CellNumber
+	}
+	return out
 }
 
 // Get 返回指定 ID 的行的字段值（区分大小写）；不存在时返回空串。
@@ -83,6 +140,7 @@ func Parse(data []byte) (*Table, error) {
 		return nil, fmt.Errorf("slk: 文件超过预览器64 MiB预算")
 	}
 	rows := map[int]map[int]string{}
+	metadata := map[int]map[int]CellInfo{}
 	maxCol, cells := 0, 0
 	currentRow := 0
 	lines := strings.Split(string(data), "\n")
@@ -97,6 +155,7 @@ func Parse(data []byte) (*Table, error) {
 		fields := splitFields(line)
 		col := 0
 		value := ""
+		var info CellInfo
 		hasValue := false
 		for _, f := range fields[1:] {
 			if f == "" {
@@ -117,6 +176,7 @@ func Parse(data []byte) (*Table, error) {
 				currentRow = n
 			case 'K':
 				value = unquote(f[1:])
+				info = cellInfo(f[1:])
 				hasValue = true
 			}
 		}
@@ -125,12 +185,14 @@ func Parse(data []byte) (*Table, error) {
 		}
 		if rows[currentRow] == nil {
 			rows[currentRow] = map[int]string{}
+			metadata[currentRow] = map[int]CellInfo{}
 		}
 		cells++
 		if cells > maxCells {
 			return nil, fmt.Errorf("slk: 单元格记录超过预览器%d条预算", maxCells)
 		}
 		rows[currentRow][col] = value
+		metadata[currentRow][col] = info
 	}
 	// 行内最大列号。
 	for _, r := range rows {
@@ -144,7 +206,7 @@ func Parse(data []byte) (*Table, error) {
 		return nil, fmt.Errorf("slk: 没有可用的 C 记录")
 	}
 
-	t := &Table{ByID: map[string]map[string]string{}, ByIDFold: map[string]map[string]string{}}
+	t := &Table{ByID: map[string]map[string]string{}, ByIDFold: map[string]map[string]string{}, cellInfo: map[string]map[string]CellInfo{}}
 	header := rows[1]
 	if strings.TrimSpace(header[1]) == "" {
 		return nil, fmt.Errorf("slk: 缺少第1行的ID列名")
@@ -166,9 +228,11 @@ func Parse(data []byte) (*Table, error) {
 			continue
 		}
 		m := make(map[string]string, len(row))
+		info := make(map[string]CellInfo, len(row))
 		for c, v := range row {
 			if t.Columns[c] != "" {
 				m[t.Columns[c]] = v
+				info[t.Columns[c]] = metadata[r][c]
 			}
 		}
 		id := strings.TrimSpace(m[t.Columns[1]])
@@ -178,6 +242,7 @@ func Parse(data []byte) (*Table, error) {
 		t.Rows = append(t.Rows, m)
 		// 主索引保留原始大小写；折叠索引只在没有同键冲突时建立。
 		t.ByID[id] = m
+		t.cellInfo[id] = info
 		lower := strings.ToLower(id)
 		if _, exists := t.ByIDFold[lower]; !exists {
 			t.ByIDFold[lower] = m

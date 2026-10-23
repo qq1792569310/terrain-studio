@@ -1,6 +1,6 @@
 # R5 / 0.6.0 普通水完整模块施工计划
 
-2026-10-23。**计划已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权A/B/C完整源码和合同开发；开发Version为0.6.0，尚无本批测试、构建、运行或收益结果。** 全部手写源码和直接合同齐备后集中生成shader、验证、修复与复验，禁止逐小改执行测试。以下为已采纳的施工规格，源码交付仍须与实际运行证据分开。
+2026-10-23。**计划已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，完整开发来源`4173792767b5bc00a138800bd315a491000eba14`；开发Version为0.6.0。两水shader编译/spirv-val通过；首轮CPU/race各仅water包13主4子通过，其余五包因`water_mips.go`误匹配GOARCH而build-fail，相关主合同未执行；GPU、产品构建和窗口尚未执行。根现已授权第12节R5-r1集中修复。** 全部修复源码和直接合同齐备后集中复验，禁止逐小改执行测试。以下为已采纳的施工规格，源码交付仍须与实际运行证据分开。
 
 最新已验产品仍是0.5.0，来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`。[145项封存清单](../bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json) SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`；[0.5报告](ACCEPTANCE-0.5.0.md)与旧产物不追改。完整V3未完成，0.4真实GUI动作内定位未验项继续保留，API不能代替。
 
@@ -224,7 +224,7 @@ A实际observe直通：PNGReceipt新增`WaterSampleHash string json:"waterSample
 
 ## 8. 精确owner与文件白名单
 
-仍使用现有Sol/max代理，无新子代理。根持Git/集中验收，A/B/C不跑验证、不改对方源，不改FW/gitlink或V2。所有产品路径已在f798985后获根明确授权；Git及全部运行仍归根。
+按用户最新要求固定复用新三名Sol/max：A `v3_math_sol`、B `v3_render_sol`、C `v3_integration_sol`；不再使用或唤醒旧三人，新三人不得继续派生。根持Git/集中验收，A/B/C不跑验证、不改对方源，不改FW/gitlink或V2。所有产品路径已在f798985后获根明确授权，R5-r1增量见第12节；Git及全部运行仍归根。
 
 | owner | 修改/新增路径 | 完整职责 |
 | --- | --- | --- |
@@ -243,7 +243,7 @@ A实际observe直通：PNGReceipt新增`WaterSampleHash string json:"waterSample
 
 ## 9. 分阶段集中验证门
 
-下列全是计划，尚未执行。最终READY必须给真实主函数名、精确selector/文件SHA、未完边界；不能靠测试存根或只API声称GUI成功。
+下列为完整验证门，当前首轮实际结果见第12节；除明确列出的运行结果外仍待执行。最终READY必须给真实主函数名、精确selector/文件SHA、未完边界；不能靠测试存根或只API声称GUI成功。
 
 事前GPU口径固定：受控本Vulkan结果与独立参考比较，内点每通道≤1 code、双层合成≤2 code，边沿只按预先固定的2px带分域；原word、phase、整数颜色、queue字序/身份及alpha分类必须exact。不能在失败后扩大容差或边带，不能将这个后端控例冒成原D3D8 framebuffer对照。
 
@@ -267,12 +267,24 @@ C直接旧合同候选：`TestR3ControllerClockRealFlagsPauseSpeedAndSuspend`、
 
 根已核六文档/来源身份并保存f798985，已同时授权三owner完整实施。全部源码和合同READY后按上节统一shader/验证；失败集中收集，完整修完再集中复验。源码、离线参考、真实GPU、窗口、保存层分开，历史失败不抹除，不把局部通过冒完整V3。
 
-0.6集中验收后才按实际回执更新已验能力；当前已验仍0.5.0，开发Version已改0.6.0，尚未运行。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
+0.6集中验收后才按实际回执更新已验能力；当前已验仍0.5.0，开发Version已改0.6.0，尚未验收，首轮和修复状态见第12节。完整水作者链、岸浪/崖坡、运行形变/局部灯/完整环境/FX与原随机生命周期等下一完整模块仍在路线；本计划无永久取消，也不以性能为省略理由。
 
-## 11. C源码交付范围与来源边界（未运行）
+## 11. C首轮源码交付范围与来源边界（交付时未运行）
 
 C已写齐真实Water行/配置/地图颜色、全N槽与逐级来源、逐槽14/1及不可变catalog；单owner累计毫秒时基调用A唯一数值核，Pause全跳过、倍率/seek只模型。同Doc恢复保已接受phase及原作者cp/完整tail，初GPU失败也保真实CPU基线；State分accepted/prepared，实际呈现仍认原双门与WaterSampleHash。菜单只改清晰作用范围，没有新增水作者工具、保存写集或输入代。
 
 C完整输入使用256MiB冷解码/声明目录预算，超过时整组报错，不能截N帧或缩像素；这是V2参考的资源预算，不是原生格式上限或总heap上限。只复制必要的构造头判断、BLP派生选级视图、TGA外挂/24bpp输入和整数alpha缺级核、NULL常量规则，未移植旧Loader或应用链。[C复制来源清单](../tmp/r5-20261023/c-implementation/source-provenance-r0.json)逐项记源SHA、函数范围、实际导入处和本批严格坏读策略与V2差异。原构造NULL常量/缺级生成仍是注明来源的兼容补充，不冒原机新像素oracle。
 
-C新增主合同23项：sceneimport10、app11、nativehost2，沿`TestR5SceneImportWater`/`TestR5ControllerWater`/`TestR5NativeWater`三族；实际主名、18个直接旧主、22个Go及六文档SHA见[C源码READY清单](../tmp/r5-20261023/c-implementation/source-ready-r0.json)。已完成gofmt和静态源审；未运行类型检查、CPU/race、shader、GPU、构建、组件、窗口、API或Git，不能写成通过。A/B实际清单和后续集中结果由根另记。
+C首轮新增主合同23项：sceneimport10、app11、nativehost2，沿`TestR5SceneImportWater`/`TestR5ControllerWater`/`TestR5NativeWater`三族；实际主名、18个直接旧主、22个Go及六文档SHA见[C首轮源码READY清单](../tmp/r5-20261023/c-implementation/source-ready-r0.json)。当时只完成gofmt和静态源审，不能把该交付写成通过。根后续首轮实际结果与R5-r1见第12节，原READY及来源清单保持历史身份。
+
+## 12. R5-r1集中修复
+
+根在完整开发来源4173792首轮集中验证后授权本批。CPU/race各water包13主4子通过，其余五包因Go将`water_mips.go`视为MIPS限定而build-fail；没有相关断言结果。两水shader编译/spirv-val通过，实际GPU/build/GUI未执行。旧日志和0.5/0.4封存保持，不把局部结果写成R5或完整V3完成。
+
+C完整修复四项：将旧`internal/sceneimport/water_mips.go`删除并迁至`water_texture_levels.go`；整组剩余256MiB声明预算传入水私有冷路径，以真实header/选中BLP级的checked字节算术在每次decode/生成/登记前预留；SLK保原K类型/token，水拒绝非字符串texFile及坏引号，但合法`K"123"`、空串和列内省略保持；冷error链保留已有来源、typed阶段、尝试及所选路径，未取得bytes不伪SHA。外部mip坏读/坏尺寸/坏像素仍明确拒绝，不能因预算或可生成而换来源、缩图、截N或回NULL。
+
+C产品/合同白名单为`internal/sceneimport/{water_resources.go,water_textures.go,water_resources_test.go,water_textures_test.go}`、旧`water_mips.go`删除/新`water_texture_levels.go`，以及新增授权`internal/war3/slk/slk.go`与新`slk_test.go`。已启用条件授权的`sceneimport/import.go`：仅以ResourceReadError保留失败当次路径、实际已知来源及原cause，使ReadSource返回的归档名能穿透；成功读/优先级/明确缺失回退不变。共享SLK旧Rows/Get/Row读取语义和数值列解释保持；不扩共享texture/BLP/TGA API，不改app/nativehost、作者/Save、FW或V2配置。
+
+本轮C源码和合同已写齐并gofmt，尚未执行复验。声明目录与各声明槽RGBA共用同一余额，预检失败不开始对应decode/生成；这不是总heap/编码源bytes上限。SLK新增CellKind/CellInfo及Table.Cell只读元数据，旧查询保持；WaterColdError/WaterBudgetError与ResourceReadError保留来源/阶段/余额及原cause，失败不借同名旧SHA。
+
+新增最小直接合同七主：sceneimport的`TestR5SceneImportWaterBudgetRejectsBeforeDecodeAndGeneration`、`TestR5SceneImportWaterBudgetRejectsNextSlotAtomically`、`TestR5SceneImportWaterDeclared513SlotsRemainWhole`、`TestR5SceneImportWaterTexFileTypedCellsAndMalformedQuotes`、`TestR5SceneImportWaterFailuresKeepTypedSourceContext`，以及slk的`TestR5SLKCellMetadataPreservesLegacyValues`、`TestR5SLKMalformedQuoteMetadataPreservesLegacyAcceptance`。原10个水资源主保留，其中构造NULL/后置坏合同补失败尝试来源断言。主名已交B收口verify-related，所有owner READY后才由根集中相关CPU/race与唯一GPU/构建/窗口；开发代理不运行测试、Go/类型检查、shader、benchmark、GPU/GUI或Git。六当前文档同步首轮事实和固定新三人规则，版本仍0.6.0；完整文件身份与未验边界见[tmp交付清单](../tmp/r5-20261023/new-c-repair-r1/ready-manifest-r0.json)，该清单不是运行验收。

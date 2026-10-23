@@ -1,6 +1,6 @@
 # V3开发约定
 
-- 当前[R5 / 0.6.0普通水计划](docs/R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，根已授权三owner完整源码实施；开发Version为0.6.0，最新已验产品仍为封存0.5.0。本批尚无测试、构建或窗口通过结论。A唯一water纯核8路径＋observe水hash3路径，B24个render路径＋3构建入口，C授权24资源/app/控件路径；实际交付集合按各READY，不为凑路径改旧夹具。全部手写源码/合同READY后根统一编译与校验水shader，B核准导入两SPV，随后根集中相关CPU/race/GPU/构建/窗口。不得逐小改测试、改FW或跨owner写入。
+- 当前[R5 / 0.6.0普通水计划](docs/R5-WATER-PLAN.md)已保存为`f798985b29fe598b1655d2bcc15fd64cd0617fba`，完整开发来源为`4173792767b5bc00a138800bd315a491000eba14`；开发Version为0.6.0，最新已验产品仍为封存0.5.0。两水shader统一编译/spirv-val已通过；首轮CPU/race各只有water包13主4子通过，其余五包因`water_mips.go`误带GOARCH后缀而build-fail，主合同未执行，不是断言失败或来源漂移。GPU、产品构建与窗口尚未执行。根现授权R5-r1集中修复，全部owner源码/合同READY后才统一复验，不逐小改测试、改FW或跨owner写入。
 - R5冷资源必须真实有效数值/完整原N帧槽，数值缺坏不造默认；原Sha→LSha回退不泛化。普通槽Gx0x0E与原构造NULL槽采用的V2 8×8 RGBA(0,0,192,64)/flags1逐槽分型入hash；坏读/已选对象后置解码坏不换来源。静态ground/layer/ramp由A唯一核，Deformation显式NoneInPreview/UnsupportedActive，不按脚本存在推断。原双级active算法只用于新增水队列，保持现地表/shade可见路线，18位别名反向失效完整处理。实施期根批准`GroundView.Patch`同步只读overlay；B完整预检候选键域，A按每次实际访问点先读overlay，不以此省反向依赖。
 - R5控件兼容政策：暂停冻结场景模型＋水，速度仅模型，模型seek/global-offset不重置水。单owner同now，水用独立单调anchor累计毫秒tick相减保亚ms余量，调用A唯一ms转换/Advance；暂停不Advance(0)，同Doc恢复保phase，联合model＋water整帧成功才发布。水预览不解除岸线/崖坡等作者资格；现合法height的水派生必须局部原子一致，不新增水工具或改作者/保存核。
 
@@ -12,7 +12,7 @@
 - 用户允许先实现资料充分部分，按完整模块分批推进：先审定保存计划和接口，再完成本批全部源码及合同，最后由根集中执行改动及直接依赖的相关验证。验收发现集中收集，必要修复完整实施后再集中复验，禁止逐小改跑测试。资料中的静态候选、推测、矛盾与真实运行证据分开记录，原始转储优先于摘要，不能把“研究完成”当作所有结论均已闭合。
 - 性能与交互改进以实际作者变化及对应新revision画面为准，不以等待框、刷头或提前返回代替模型呈现。模拟、资源、相机及呈现状态与作者revision分别识别；最小化/恢复/resize不能把旧画面标为新状态。
 - 新增或修改的注释、维护说明、提交信息和标签说明使用中文；标识符、协议字段和第三方原文保持原格式，不追改历史。
-- 根代理只负责协调、验收和串行Git。实际开发由现有GPT-6.1 Sol/max代理完成，不创建子代理。R3已将`internal/war3/mdx/**`整目录明确转A独占，A同时保有`internal/editdoc/**`与`internal/observe/**`，本批原则不改editdoc；B独占`internal/render/**`及`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1`；C独占宿主、app、sceneimport、其余共享低层、根元文件和文档。跨边界接口先协调，类型实现仍归各owner；正式计划保存且根明确授权后才开始对应产品开发。
+- 根代理只负责协调、验收和串行Git。按用户最新要求，开发固定复用新三人GPT-6.1 Sol/max池：A `v3_math_sol`、B `v3_render_sol`、C `v3_integration_sol`；不再使用或唤醒旧三人，三名开发代理不得继续派生子代理。R3已将`internal/war3/mdx/**`整目录明确转A独占，A同时保有`internal/editdoc/**`与`internal/observe/**`，本批原则不改editdoc；B独占`internal/render/**`及`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1`；C独占宿主、app、sceneimport、其余共享低层、根元文件和文档。跨边界接口先协调，类型实现仍归各owner；正式计划保存且根明确授权后才开始对应产品开发。
 - 用户2026-10-23补充：格式解析、资源优先级与回退在War3/KKWE资料未提供闭合方案时，可以参考V2已有明确实现；注明原生证据、V2参考与本次兼容裁决各自范围，不把V2默认或回退冒作原生新实测。只吸收必要的格式/字段/资源规则，仍不复制旧应用数据链；明确缺失、稀疏单元与坏读/坏值必须区分，不因缺资料无限停工，也不把坏资源降格为缺失。
 - 不复制V2的`mapdoc`、`service`、`terrain.Loader`或`nativerender`作为新数据链。V2起点f3633f9及研究仓只读，用户`config.json`不读取内容、不修改、移动或删除。可复用的归档/格式代码须记录来源与导入范围，V3复制副本后独立维护。
 - 以下是0.1.0历史快照，“尚未实现”只指当时，不是当前0.4能力清单：0.1.0已实现W3E普通地表、DOO普通装饰物/可破坏物固定Stand主网格、局部升降高度、已载模型摆放、历史和基础宿主。基础光固定0.65环境＋0.35方向，不等于War3 DNC；雾、阴影、荒芜替换、水、岸浪、专用悬崖几何、动态骨骼、粒子、附件及局部灯等尚未实现，均是原生目标的未完成部分。原生渲染目标不等于已授权新增单位/物品编辑或整游戏UI/脚本模拟，未批准范围不得自动扩展。
