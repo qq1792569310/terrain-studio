@@ -1,14 +1,16 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R6 / 0.7.0分源集中结果与r2完整修复（2026-10-24）
+## R6 / 0.7.0的r2结果与r3范围（2026-10-24）
 
 唯一正式合同为[普通崖坡完整计划](R6-CLIFF-RAMP-PLAN.md)，原审定正文保留；根批准的新纠正及本批事实先落其末尾追加，再实施合同修复。r2不是重新设计或已通过验收。
 
-完整三方开发提交为A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。435bb13首轮CPU/race各35主15子通过、water桥1主失败，四包122主因C编译错误未执行。r1修复A `da30c926e1f2c6d39e3f308b45ce51357365e060`、C `5a7475fe3c3b96482c66c493f625fe5f3bebc998` 后，编译错误与water桥实际已过；该来源CPU/race原跑各87主88子过/9主2子败，render panic未到27主由同来源尾部各26主32子过/1主1子败收齐，合计各113主120子过、10主3子败、0skip。原35主15子通过仍沿435bb13，不冒最终SHA158主全重跑或全过。
+r2提交已保存：A `c0a8392`、B `1e93e4a`、最终C/完整来源 `a63a58061007da4dd08ba91c07f2ac3efd564c42`。根集中CPU/race各26主全部有终态，24主29子通过、2主1子失败、0skip，运行期间源码保持。失败为`TestR6CliffJointApplyFailureAndRetry`（含“cliff与water后绑定”子例）及`TestR2ShadowBitmapEventsAndShadowOnlyGuards`。
 
-两崖坡shader编译及各spirv-val共4步骤沿原来源通过。首次实际GPU已经执行：3flight、37次真实读回（14/14/9），主失败、2子过/10子败、0skip；client resize期望128×96而实际144×135，中止后续联合水/空间门。不能记GPU未运行、完整通过或已覆盖中止后的门。真实0.7产品构建、GUI/API作者编辑、新域保存审计及同EXE新PID重开仍待执行；已验EXE仍封存0.6.0，源码目标0.7.0。
+本批GPU真实设备/三flight及client128×96成立；serial=1/slot=0已完成fence并复制49152B。随后交换链重建导致`Present=false`，**CaptureCompleted双门回执为0，像素断言及后续门未执行**。原综合汇总“0完成读回”的不精确表述由[GPU分层澄清](../tmp/acceptance-0.7.0/gpu-r1-layer-clarification-r0.md)（SHA256 `4ed83afc65efd4dd072d3d3ede63875b1566e0e3953b718f7f4bb8a895d8ffe7`）更正，原件保持；不能称0 GPU读回，也不能把一次读回冒成画面通过。旧5a7475f/r1的37次失败读回独立保留。综合原件 `tmp/acceptance-0.7.0/combined-findings-r2.json` SHA256 `4afeee2b3cf99942329c505424f4f3f2164052352477c9ac1aec5224c1ab757e`。
 
-根已按 `tmp/acceptance-0.7.0/repair-authorization-r2.md`（SHA256 `c8ae6d663bb19a2a6c6306d11e38d26ae28af2dbd198dac7a6ff533133085aa0`）授权r2一次完整修复：A实际surface发布集和原5808B0辅助线归一，B专用raw管线CCW，C既存资源合同负例。最终A7+B12+C1共20产品/合同路径，另C维护当前六文档，总26路径（B新增renderer.go窄接线经下述追加澄清批准）；shader/SPV、版本、scripts、FW/gitlink和旧封存不改。C一主修复已落盘并gofmt，没有改reader或生产资格；本段不预记A/B完整READY、r2提交或通过。三方实际READY且根保存来源后，按已冻结 `repair-selectors-r2.json`（SHA256 `0a16491058d2990e9c35089af6cb0e471628468fa9f74312894035d662810201`）集中CPU/race4包26主及唯一完整GPU主，开发代理不运行验证/Git。
+根已按[r3整批授权](../tmp/acceptance-0.7.0/repair-authorization-r3.md)批准：B仅改`internal/render/`下`cliff_lifecycle_test.go`、`shadow_bitmap_test.go`、`renderer_r6_gpu_test.go`三个既有合同，C仅维护当前六文档，总9路径；A及所有生产、公共harness、FW、shader/SPV、版本和API保持。全部READY并由根保存来源后，按[两主选择器](../tmp/acceptance-0.7.0/repair-selectors-r3.json)集中CPU/race两个失败主及完整唯一GPU，不预记通过；已过且不受影响的结果保原来源。
+
+r3只修实际前提：晚绑定夹具先有真实水色变化/候选，ShadowOnly转drawable具合法Appearance；原回滚/退休/事件/GEOS资格保持。三次固定尺寸调整后显式RemakeSwapChain并核真实Extent/Images，新View/target身份建立后以无CaptureRequest的真实准备探针核同identity fence+Present。探针单独记录，不算PNG/42控点/三flight覆盖；失败即失败，不吞CaptureFailed或靠固定睡眠/失败截图重试。之后所有真实捕获仍严守CaptureCompleted双门及既定控点/容差。原失败、旧READY与R6历史全部保留，完整V3未完。
 
 三项真实生产纠正以原体及输入映射为依据：保完整Query/原访问/法线写集，仅实际Position/Normal位变点及GroundCellPublication改变发布surface，17×17中心仍只重建5/6/9/10；5808B0仅辅助线先按z²+y²+x²及原存储序归一，实体normal不变；专用原indices只做XZY而不换序，须CCW+BackCull，ground/Classic已有三角索引交换仍用公共CW。原冻结API“不归一”和专用CW映射假设的明确更正、完整坐标链及原证在R6末尾追加，旧冻结包保历史身份。
 
