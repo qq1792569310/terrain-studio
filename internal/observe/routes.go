@@ -281,7 +281,7 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("路径过长")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view":
 	default:
 		return fmt.Errorf("首期不支持该命令")
 	}
@@ -325,6 +325,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return err
 	}
 	if err := validatePlaybackCommand(cmd); err != nil {
+		return err
+	}
+	if err := validateTerrainViewCommand(cmd); err != nil {
 		return err
 	}
 	return nil

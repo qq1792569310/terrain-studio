@@ -155,3 +155,52 @@ func TestR6CliffPNGReceiptUsesCompletedHashes(t *testing.T) {
 		})
 	}
 }
+
+func TestR7BlightPNGReceiptUsesCompletedHash(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		hash render.AssetKey
+	}{
+		{"prepared", render.AssetKey{0xa7}},
+		{"prepared-empty", render.AssetKey{0xe7}},
+		{"prepared-closed", render.AssetKey{0xd7}},
+		{"no-prepared-scene", render.AssetKey{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, f := testServer(t)
+			acceptCapture(t, s, f, "blight-image")
+			f.mu.Lock()
+			result := f.results["blight-image"]
+			result.Receipt.BlightSampleHash = tc.hash
+			result.Receipt.CliffSampleHash = render.AssetKey{0xc1}
+			result.Receipt.TerrainDerivedHash = render.AssetKey{0xc2}
+			result.Receipt.WaterSampleHash = render.AssetKey{0xc3}
+			f.results["blight-image"] = result
+			f.state.Render.LastPresented = &render.Receipt{BlightSampleHash: render.AssetKey{0x99}, TerrainDerivedHash: render.AssetKey{0x98}, Identity: render.FrameIdentity{EnvironmentRevision: 99, SampleSerial: 200}}
+			f.mu.Unlock()
+			want := fmt.Sprintf("%x", tc.hash)
+			w := call(s, "GET", "/v1/captures/blight-image", nil)
+			var capture captureResponse
+			if e := json.Unmarshal(w.Body.Bytes(), &capture); e != nil || w.Code != 200 || capture.Receipt == nil || capture.Receipt.BlightSampleHash != tc.hash {
+				t.Fatal("capture不是同completed荒芜hash", e)
+			}
+			w = call(s, "GET", "/v1/captures/blight-image/png", nil)
+			if w.Code != 200 || w.Header().Get("X-V3-Blight-Sample-Hash") != want || w.Header().Get("X-V3-Terrain-Derived-Hash") != fmt.Sprintf("%x", render.AssetKey{0xc2}) || w.Header().Get("X-V3-Sample-Serial") != "1" || w.Header().Get("X-V3-Environment-Revision") != "5" {
+				t.Fatal("PNG头取了latest或篡改R6域", w.Code, w.Header())
+			}
+			w = call(s, "POST", "/v1/captures/blight-image/png", map[string]string{"path": "acceptance/r7-" + tc.name + ".png"})
+			var receipt PNGReceipt
+			if e := json.Unmarshal(w.Body.Bytes(), &receipt); e != nil || w.Code != 201 || receipt.BlightSampleHash != want || receipt.SampleSerial != 1 || receipt.Environment != 5 {
+				t.Fatal("PNG文件回执未透传同包荒芜身份", e, receipt)
+			}
+			var fields map[string]json.RawMessage
+			if e := json.Unmarshal(w.Body.Bytes(), &fields); e != nil || string(fields["blightSampleHash"]) != fmt.Sprintf("%q", want) {
+				t.Fatal("JSON荒芜hash缺失或格式错误", e)
+			}
+			w = call(s, "GET", "/v1/captures/blight-image", nil)
+			if e := json.Unmarshal(w.Body.Bytes(), &capture); e != nil || capture.PNG == nil || capture.PNG.BlightSampleHash != want || capture.Receipt.BlightSampleHash != tc.hash || capture.PNG.TerrainDerivedHash != fmt.Sprintf("%x", render.AssetKey{0xc2}) {
+				t.Fatal("PNG cache/JSON/header分属不同完成包", e)
+			}
+		})
+	}
+}

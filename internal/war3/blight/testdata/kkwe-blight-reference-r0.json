@@ -1,0 +1,27 @@
+{
+  "source": "R7冻结22个入口/7组常量中的5EE470、62D940、62DCB0及U/V原式；RNE/64参考环境、固定边表初值。以下为运行前手写整数分数和float32位，不取自产品输出。",
+  "cornerOrder": ["BL", "BR", "TL", "TR"],
+  "maskBits": [2, 1, 8, 4],
+  "indices": [0, 1, 2, 2, 1, 3],
+  "vectors": [
+    {"Mask": 15, "Variation": 0, "Quality": 0, "Extended": false, "Packed": 0, "BLBits": ["3b800000", "3e7c0000"]},
+    {"Mask": 15, "Variation": 1, "Quality": 0, "Extended": false, "Packed": 15, "BLBits": ["3f410000", "3f7f0000"]},
+    {"Mask": 15, "Variation": 0, "Quality": 0, "Extended": true, "Packed": 768, "BLBits": ["3f008000", "3e7c0000"]},
+    {"Mask": 15, "Variation": 16, "Quality": 0, "Extended": true, "Packed": 271, "BLBits": ["3ec10000", "3f7f0000"]},
+    {"Mask": 15, "Variation": 17, "Quality": 0, "Extended": true, "Packed": 256, "BLBits": ["3b000000", "3e7c0000"]},
+    {"Mask": 15, "Variation": 31, "Quality": 0, "Extended": true, "Packed": 781, "BLBits": ["3f208000", "3f7f0000"]},
+    {"Mask": 15, "Variation": 0, "Quality": 1, "Extended": false, "Packed": 0, "BLBits": ["3c000000", "3e780000"]},
+    {"Mask": 15, "Variation": 0, "Quality": 1, "Extended": true, "Packed": 768, "BLBits": ["3f010000", "3e780000"]},
+    {"Mask": 12, "Variation": 18, "Quality": 0, "Extended": false, "Packed": 12, "BLBits": ["3b800000", "3f7f0000"]},
+    {"Mask": 12, "Variation": 18, "Quality": 0, "Extended": true, "Packed": 268, "BLBits": ["3b000000", "3f7f0000"]}
+  ],
+  "fourPointFixture": {
+    "pointShape": [5, 5],
+    "blightPoints": [[2, 2], [3, 2], [2, 3], [3, 3]],
+    "xMajorCells": [5, 9, 13, 6, 10, 14, 7, 11, 15],
+    "rawMasks": [4, 5, 1, 12, 15, 3, 8, 10, 2],
+    "centerCell": 10,
+    "centerNonextendedEvenPacked": 0,
+    "centerStillHasQuad": true
+  }
+}
