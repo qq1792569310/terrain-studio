@@ -2,23 +2,27 @@
 
 ## R2 / 0.3.0证据状态（2026-10-23）
 
-R2完整源码A 8be14eb、C ccfbfde、B a1eae82已保存；532ccdb首轮CPU/race各95主通过、2主失败、116子通过，实际Vulkan单门通过。26ca3b29两项窄CPU/race与production r1构建已通过；首次真实Western Open在BTtw/6定义门失败，未安装文档/场景、无编辑或SaveAs。当前C冷定义修复源码/合同已齐、相关运行待根集中执行，详[0.3进行中验收](ACCEPTANCE-0.3.0.md)。当前已验封存产品仍0.2/33e03439；旧gui-r1授权收尾见[0.2补记](ACCEPTANCE-0.2.0.md)。
+0.3.0 / R2限定模块已完成分源相关验证、Western真实编辑/新帧、唯一GUI SaveAs独立审计、同EXE新PID重开及14项保护，最终已验来源44a07187615ec5a618e91023344583370578db1c，详[0.3验收](ACCEPTANCE-0.3.0.md)。原97合同、两项仅测试修复及4新增资源合同按各SHA追溯，CPU/race不相加，也未把GPU或全部矩阵重跑在最终HEAD。完整V3未完成；旧0.2/0.1证据保持。根随后独立保存本文档并生成bin清单绑定同EXE，不改产品。
 
-本次按用户新增[V2参考规则](../AGENTS.md)处理稀疏walkable：原地图覆盖列X18存在，BTtw行Y5省略单元，全部512条同类86条；只对已声明bool列的空/省略采用零默认，非空严格int32，合法W3B覆盖优先、坏类型/真缺列行/坏读仍拒。没有整表merge或客户端补单元，V2参考不是KKWE通用缺值getter已证。pathTex/pathTexDeath当前空串无图适配与dshd省略语义均未改，来源边界和[原资料分类](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/required-fields-r0.json)见[施工计划](CONSTRUCTION-PLAN.md)。四个新主合同源码已齐、未执行，不把只读诊断成功移记为产品通过。
+本次按用户新增[V2参考规则](../AGENTS.md)处理稀疏walkable：原地图覆盖列X18存在，BTtw行Y5省略单元，全部512条同类86条；只对已声明bool列的空/省略采用零默认，非空严格int32，合法W3B覆盖优先、坏类型/真缺列行/坏读仍拒。没有整表merge或客户端补单元，V2参考不是KKWE通用缺值getter已证。pathTex/pathTexDeath当前空串无图适配与dshd省略语义均未改，来源边界和[原资料分类](../tmp/r2-20261023/c-integration/cold-definition-audit-r0/required-fields-r0.json)见[施工计划](CONSTRUCTION-PLAN.md)。4新＋3旧直连在44a0718的CPU/race各7主27子通过、0失败/跳过，随后真实冷Open成功；只读诊断与产品实际回执分层保留。
 
 新增研究身份见[66文件比较清单](../tmp/r2-20261023/c-integration/research-inputs-r0.json)，SHA256为2bd40a18ae6ac1fd432bcc10cd8b65d9107b5cf7d2da22c0ac816a0f8f1966b1；其中只有列明关键段落已读，不宣称研究全库全文审查。原r0/r1输入快照仍保原样。新work37/11是源码复查，不能据其摘要关KKWE Terrain DNC或把FX排序套全部模型；静态新增结论见[研究基线](RESEARCH-BASELINE-2026-10-22.md)。
 
 根额外授权一次独立BTtw只读消费者解析（非产品测试）。[r1报告](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)SHA256为98c8bede251e5ca50cf0b89db70b2cc6328fd79a054396dcf77233343eae50b3，绑定10原MDX的map-first选择与原图/客户端归档前后散列；模型均选war3.mpq。助手r0因MPQ路径斜杠读取失败保留，r1仅改助手规范路径后成功，不冒产品修复。模型共享3节点、节点TRS及2 GEOA alpha、4序列，无UV/layer动画或FX/附件/灯/事件；完整动态链留紧接R3，不据固定Stand消除能力门。
 
-[资格预测r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)基于旧512条profile＋variation：R1原19；仅静态裁决dshd门预计139；再完整WPM＋bshd预计186。它是模块全部完成后的预测上界，非实际新能力/物件数量；坏资源、模型Unsupported、FX/动态及其它真实消费者仍独立核，重叠拒绝数不得相加。
+[资格预测r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)基于旧512条profile＋variation：R1原19；仅静态裁决dshd门预计139；再完整WPM＋bshd预计186。它是当时的预测上界；最终真实冷开记录186/512与212441/230400地块，仍不表示全部物件或任意halo可编辑。坏资源、模型Unsupported、FX/动态及其它真实消费者仍独立核，重叠拒绝数不得相加。
 
 R2验收按[计划映射](CONSTRUCTION-PLAN.md)集中执行，端点仍为请求/作者/Apply/实际completion＋present；外部单调测量说明HTTP/轮询包含，PNG在主计时窗外。bshd按原热操作与冷重开端点分别建立期望，不强迫不同原生状态PNG相同。WPM未dirty保原成员；实际依赖变化后selector3整grid生成，可能替换原手工WPM，必须在Save前独立冻结整grid期望，不能只核编辑局部或以保存结果倒推期望。W3E/DOO/SHD/未知成员及前缀也按实际授权写集核，不把正常bshd显示或dshd编辑当SHD bake授权。
 
-同Doc设备/资源恢复是本批直接生命周期门：保暖bshd checkpoint与每笔完整未Apply有序尾部，失败重试不归一为最终集合；A暖四层、PathingTouched/DerivedDirty及保存checkpoint不重新绑定。C四槽在作者提交前背压，Job摘要不充当恢复日志；旧失败Job保留，恢复Job须新scene/token真实completion＋present。首次GPU登记失败也保真实冷base，只有新Doc重开才冷建。合同覆盖8重叠删1热236、同Doc仍236而新冷7为238、尾部丢失/重复/跨图拒绝；生命周期已纳首轮CPU/race与实际GPU门，具体覆盖见回执。首轮两个失败保留，测试修复已在26ca3b29窄CPU/race通过；真实冷导入失败及本次待复验另列，不由单门通过宣布整批通过。
+同Doc设备/资源恢复是本批直接生命周期门：保暖bshd checkpoint与每笔完整未Apply有序尾部，失败重试不归一为最终集合；A暖四层、PathingTouched/DerivedDirty及保存checkpoint不重新绑定。C四槽在作者提交前背压，Job摘要不充当恢复日志；旧失败Job保留，恢复Job须新scene/token真实completion＋present。首次GPU登记失败也保真实冷base，只有新Doc重开才冷建。合同覆盖8重叠删1热236、同Doc仍236而新冷7为238、尾部丢失/重复/跨图拒绝；生命周期已纳首轮CPU/race与实际GPU门，具体覆盖见回执。首轮两个失败保留，测试修复已在26ca3b29窄CPU/race通过；真实冷导入失败及后续窄修通过另列；GUI Recover已证同Doc/rev14的完整selector3与PNG保持、Scene1→2新票据。该实机样本无未Apply尾部，尾部及饱和热/冷控例仍按相应CPU/GPU来源解释。
 
-冷/热运行角的直接合同也在本批：A统一权威RuntimeAngle，C不重解释冷raw，GUI显式SetAngle及恢复保实际运行姿态；DOO审计仍只认原Angle floatbits。独立Save审计新源码见[tmp助手说明](../tmp/r2-20261023/c-integration/save-audit-r2/README.md)，schema3保W3E完整7B普通纹理/variation净差及已证尾链0x20单向清除（不可反置），包含完整5×5尾部实际净点；额外消费保存前绑定DocID/revision的完整selector3纯cells＋SHA，独立编码WPM头并逐字节核整grid。cells来源是产品API冻结，**不是独立原生重算oracle**；算法语义、实际SaveAs/新PID及画面另证。助手已[编译通过](../tmp/acceptance-0.3.0/save-audit-build-r0/build-receipt.json)，尚未执行prepare/audit；旧schema2工具及旧EXE保持。
+冷/热运行角的直接合同也在本批：A统一权威RuntimeAngle，C不重解释冷raw，GUI显式SetAngle及恢复保实际运行姿态；DOO审计仍只认原Angle floatbits。独立Save审计新源码见[tmp助手说明](../tmp/r2-20261023/c-integration/save-audit-r2/README.md)，schema3保W3E完整7B普通纹理/variation净差及已证尾链0x20单向清除（不可反置），包含完整5×5尾部实际净点；额外消费保存前绑定DocID/revision的完整selector3纯cells＋SHA，独立编码WPM头并逐字节核整grid。cells来源是产品API冻结，**不是独立原生重算oracle**；算法语义、实际SaveAs/新PID及画面另证。助手已[编译通过](../tmp/acceptance-0.3.0/save-audit-build-r0/build-receipt.json)并在真实GUI SaveAs前[prepare](../tmp/acceptance-0.3.0/gui-r1/save-audit-prepare-r0.json)、后[audit](../tmp/acceptance-0.3.0/gui-r1/save-audit-result-r0.json)均ok：W3E10纹理点、原17258DOO字节＋2新行、整3686400 WPM cells、3143非写项/512B前缀均核对。原SHD保全，dshd编辑不授权自动bake；旧schema2工具及旧EXE保持。
 
-下方记录保留0.2/0.1来源事实；R2按新摘要记录实际部分结果，不把单门通过提升为整体完成。
+R2首token1非致命presentation失败与后token2成功均保留，高层只在完整匹配的后续票据后降为历史，不能称零错误。单次NOft新增约28.5965ms是Job UTC事件差，不是FPS/输入到光子或外部单调耗时。真实B004木地板遮挡下抬高露出原地表是接收面产品观察，不冒KKWE像素oracle，动态B004对象写仍未开放。
+
+唯一SaveAs后rev=saved15、Dirty=false；新PID152588、新Doc/rev=saved1/history0、完整冷grid和两个视角PNG与保存状态相同，两个实例exit0/crash0。最终[14项保护](../tmp/acceptance-0.3.0/protected-inputs-after-r0.json)allPreserved=true/configContentRead=false。完整动态主网格/材质与clock、可编辑bshd真实资产等留紧接R3，未取消完整目标；本轮未做FPS、全原生像素对照或冷加载响应承诺。
+
+下方0.2/0.1来源事实保持历史，不回填新成功。
 
 
 2026-10-23维护。0.2.0 / R1限定模块已按各来源完成相关CPU/race、实际GPU、真实窗口、净编辑、独立SaveAs审计及同EXE新PID重开，详[0.2.0验收](ACCEPTANCE-0.2.0.md)；最终产品来源33e03439。0.1历史来源3186c26曾中止，真实快捷键/SaveAs/重开当时未完成，保留[原记录](ACCEPTANCE-0.1.0.md)，不回填后续成功。长期目标为完整原生渲染＋WE编辑，冲突优先KKWE；本批通过不等于全原生、像素oracle或FPS通过。

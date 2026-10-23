@@ -1,8 +1,8 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R2 / 0.3.0施工入口（2026-10-23，冷定义兼容修复待集中验证）
+## R2 / 0.3.0施工入口（2026-10-23，限定模块验收闭合）
 
-本批完整源码及原两项测试修复已保存；532ccdb首轮CPU/race各95主通过、2主失败及116子通过，实际GPU单门通过。26ca3b29两项窄CPU/race已通过，production r1构建通过；首次真实Western Open在BTtw/6完整寻路定义门失败，未安装文档/场景、无编辑或SaveAs。C本次冷定义窄修源码/合同已齐、运行待根集中验证，详[0.3.0进行中验收](ACCEPTANCE-0.3.0.md)。当前已验封存产品仍33e03439/0.2.0；下方R1/0.1原正文保持历史身份，不提前记0.3整体完成。
+0.3.0 / R2已完成完整开发、集中修复和限定阶段验收。最终来源44a07187615ec5a618e91023344583370578db1c，普通纹理GUI手势、合格footprint/dshd对象编辑、固定影子接收面高度及同Doc暖恢复、新帧、唯一GUI SaveAs/独立整WPM与归档审计、同EXE新PID重开及14项保护均已闭合，详[0.3.0验收](ACCEPTANCE-0.3.0.md)。原97合同、两项测试修复和4新增资源合同按各来源分域沿用，不冒最终HEAD全跑或零错误。产品保持0.3.0；根在独立维护提交后生成bin验收清单，不为纯文档重建。完整动态主网格/材质及相应可编辑bshd资产紧接R3，完整V3未完成；下方R1/0.1原正文仍是历史。
 
 ### 冷定义兼容修复（2026-10-23，本次有限范围）
 
@@ -10,7 +10,7 @@
 
 本次只将“destructible行存在且walkable列已声明”的空/省略单元解释为零，非空严格int32；真缺行/列、坏非空/溢出分别拒绝，合法bwal整数覆盖优先、坏类型不退回零或祖先。V2的[SLK Get/GetFold](../../terrain-studio-kaiju-v2/internal/war3/slk/slk.go)（30–45行）与[相关数值字段零默认](../../terrain-studio-kaiju-v2/internal/gamedata/gamedata.go)（Destructables.Variations/TextureID，314–355行）是补充参考；未在V2发现本次完整四层pathing或walkable专用getter，不冒KKWE通用缺值实现已证。
 
-地图覆盖仍整表map-first，不按缺单元合并客户端。pathTex/pathTexDeath省略沿既有“声明列内空串→无图”适配，本次未变；原getter明确空/None/_无图与通用schema如何生成空值是两层证据，不能据此补称所有寻路默认均获原生证明。41条doodad shadow省略语义、Ground/Water必需整数及坏资源门不改。直接范围仅sceneimport三文件和本规则/证据维护；整批合同完成后由根集中相关CPU/race及真实Open，保存/重开仍待后续门。
+地图覆盖仍整表map-first，不按缺单元合并客户端。pathTex/pathTexDeath省略沿既有“声明列内空串→无图”适配，本次未变；原getter明确空/None/_无图与通用schema如何生成空值是两层证据，不能据此补称所有寻路默认均获原生证明。41条doodad shadow省略语义、Ground/Water必需整数及坏资源门不改。直接范围仅sceneimport三文件和本规则/证据维护；44a0718的相关7主27子CPU/race及真实Open、保存/重开均已完成，按[分源回执](ACCEPTANCE-0.3.0.md)登记。
 
 ### 模块、所有权与完整闭包
 
@@ -38,7 +38,7 @@ A最终源码见[30路径清单](../tmp/r2-20261023/a-edit/implementation-files-
 - 已闭冷输入包括完整原GroundID表的buildable/walkable/flyable、全DOO活/死pathTex与destructible walkable、特殊terrain表原身份及原尺寸RGBA；known-none特殊图保零贡献，未知/坏读不能填零。Water选主tileset+Sha，缺行才LSha；height乘128，DeepLevelPathing保持原配置单位。W3I三分支边界和真实CameraMargins/UnpathableMargins按原链构造；见接口。自动纹理保原18项权重/选择算法，但本批文档私有seed1是V3隔离设计，原进程GetTickCount初始化及共享rand生命周期留R3，不冒随机序列1:1。
 - 原62B420→62BA10的冷DOO角兼容仅由A在冷slot建立时处理一次，Placement.RuntimeAngle由A权威输出并随历史/查询/恢复保留；DOO Angle原值独立。PlacementTransform.SetAngle显式选择热弧度，或Angle位变化时按热弧度更新；GUI移动/缩放保raw Angle且false，旋转从RuntimeAngle加步长且true。C World、ChangeMask及恢复核验消费RuntimeAngle，不重做冷转换；runtime-only变更仍发布/可Undo，不伪造DOO净差。
 
-### 改动→集中验证映射（首轮执行状态见验收摘要）
+### 改动→集中验证映射（已按分源回执闭合）
 
 | 改动 | 必要相关门 |
 |---|---|
@@ -47,12 +47,13 @@ A最终源码见[30路径清单](../tmp/r2-20261023/a-edit/implementation-files-
 | bshd与dshd分域 | B新TestR2ShadowBitmap/TestR2TerrainMaterialPatch，GPU唯一TestR2RendererLocalTexturesAndBitmapShadow；原mask/anchor/alpha/量化/clip、0/1/7/8热冷计数、完整对象ChangeMask、准备失败不部分发布、全部flight/延迟旧包；dshd对象编辑不自动bake且SHD成员保持 |
 | 真实代表闭环 | 同Western原图/客户端；新texture与确有新资格的普通对象可见、即时新revision、UndoRedo、必要高度回归；单SaveAs独立W3E/DOO/WPM写集与未知成员/前缀审计，新PID重开按正确热/冷状态核作者和新帧 |
 
-C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源、桥接、恢复、运行角与UI合同；最终主名和旧直接合同selector在源码READY时给根，不把整组旧测试混入。B精确设计/准入与热冷控例见[冻结稿](../tmp/r2-20261023/b-render/r2-render-plan-r0.md)，SHA256为5a79b778b7d5b1de3fa3682037e9a60bd4097f8c6420e8d197862913bde53d41。测试只新增模块及直接依赖；不跑无关Vulkan loader/完整FW/整仓/普通FPS矩阵，不预填数量/性能阈值。既有0.2结果按未变域来源沿用。研究输入与资格预测见[本轮C清单](../tmp/r2-20261023/c-integration/research-inputs-r0.json)、[组合上界r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)：预计186/512 profile（原19），是静态上界，非源码已实现或实图已开放；素材坏读、隐藏consumer与实际资格仍必须逐项核。
+C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源、桥接、恢复、运行角与UI合同；最终主名和旧直接合同selector在源码READY时给根，不把整组旧测试混入。B精确设计/准入与热冷控例见[冻结稿](../tmp/r2-20261023/b-render/r2-render-plan-r0.md)，SHA256为5a79b778b7d5b1de3fa3682037e9a60bd4097f8c6420e8d197862913bde53d41。测试只新增模块及直接依赖；不跑无关Vulkan loader/完整FW/整仓/普通FPS矩阵，不预填数量/性能阈值。既有0.2结果按未变域来源沿用。研究输入与资格预测见[本轮C清单](../tmp/r2-20261023/c-integration/research-inputs-r0.json)、[组合上界r1](../tmp/r2-20261023/c-integration/qualification-prediction-r1.json)：预计186/512 profile（原19），是当时静态上界；44a0718真实冷开也记录186/512，仍非全部对象开放。支持地块212441/230400、素材坏读、隐藏consumer与实际halo按权威规则逐项核。固定bshd实际门覆盖既有接收面/暖恢复，动态B004对象写未开放，不将其冒成实图CRUD通过。
 
 ### 紧接R3与完整目标路线
 
 完整动态主网格/材质定义及每实例运行体、clock/sequence/seek/隐藏恢复、扩展帧身份、KKWE模型排序和源色/光照精度列为紧接R3完整批。不能为开放BTtw把Stand冻结冒作动态支持；10个真实树模型已独立只读解析，具有TRS/GEOA且无FX，见[原始报告](../tmp/r2-20261023/c-integration/bttw-readonly-r1/bttw-consumers.json)。水/岸线/悬崖/坡道、荒芜、完整影子/灯雾天气、其它工具/全目录资源等继续总目标，未取消；单位物品编辑或整游戏脚本不自动扩大。
 
+本批实际净保存为10个纹理点＋2新DOO行＋整selector3 WPM，原17258行/SHD与未知成员保持；同EXE新PID两视角PNG和完整grid复核通过。GUI/API步骤、首token1可恢复暂态、单次UTC事件差及14项保护只按[最终验收报告](ACCEPTANCE-0.3.0.md)解释，不作原生像素或FPS结论。
 
 状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
