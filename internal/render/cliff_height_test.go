@@ -2,10 +2,11 @@ package render
 
 import (
 	"encoding/binary"
-	"kaijuengine.com/rendering"
+	"math"
 	"reflect"
 	"testing"
 
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -67,7 +68,7 @@ func TestR6CliffColdHotGeometryAndLocalClosure(t *testing.T) {
 	}
 	// Undo保hot数学历史；本断言只对该孤立不seam内点的独立Z，不将整图cold PNG当预期。
 	g, err := r.TerrainState().ExportChunks([]cliff.ChunkID{1})
-	if err != nil || g[0].Slots[0].Nodes[0].Position[0][2] != 32 {
+	if err != nil || math.Float32bits(g[0].Slots[0].Nodes[0].Position[0][2]) != 0x41ffffff {
 		t.Fatal("hot Undo独立参考不符", err)
 	}
 }
@@ -96,50 +97,51 @@ func TestR6CliffNativeVisitsReverseAliasesAndFullChunk(t *testing.T) {
 		}
 	}
 	t.Run("跨区实际值消费者", func(t *testing.T) {
-		base := testScene(257)
-		base.Terrain.Height = 1025
+		// 原writer的Y不mask；1025行旧夹具末行会令法线零长，不能造默认normal。
+		// 两行/262144列同时区别9位XY折返和真实ID18返回，保完整实际记录。
+		const width, height, point, remote = 262144, 2, 262403, 192
+		base := testScene(2)
+		base.Terrain.Width, base.Terrain.Height = width, height
 		base.Terrain.Center = [2]float32{-32768, -32768}
-		base.Terrain.Points = make([][7]byte, 257*1025)
+		base.Terrain.Points = make([][7]byte, width*height)
 		for i := range base.Terrain.Points {
 			binary.LittleEndian.PutUint16(base.Terrain.Points[i][:2], 8192)
 			base.Terrain.Points[i][6] = 2
 		}
-		large := r6CompileFixture(t, base, r6FixtureOptions{size: 257, layers: 1})
-		query, err := large.Cliffs.State.HeightDependencies().Query([]cliff.PointID{128})
+		large := r6CompileFixture(t, base, r6FixtureOptions{size: width, layers: 1, alias18: true})
+		query, err := large.Cliffs.State.HeightDependencies().Query([]cliff.PointID{point})
 		if err != nil {
 			t.Fatal(err)
 		}
-		found := false
-		for _, id := range query.ReverseVisits {
-			if id == 8223 {
-				found = true
-			}
-		}
-		if !found {
-			t.Fatal("预建cold/hot实际读反向表漏远端chunk8223", query.ReverseVisits)
+		if !reflect.DeepEqual(query.NativeVisits, []cliff.ChunkID{64, 65}) || !reflect.DeepEqual(query.ReverseVisits, []cliff.ChunkID{remote}) || !reflect.DeepEqual(query.Execution, []cliff.ChunkID{64, 65, remote}) {
+			t.Fatal("真实ID18完整访问/远端消费者不符独立表", query)
 		}
 		// 只将A真实导出交给生产B候选，不造opaque State；此子门不冒GPU执行。
 		fake := newFakeResources()
 		renderer := newRenderer(fake, 730)
-		data := &cliffData{profile: DefaultCliffProfile(), bindings: map[cliff.TextureObjectKey]CliffTextureBinding{{50}: {ObjectKey: cliff.TextureObjectKey{50}, Texture: AssetKey{100}}}, chunks: make([]*cliffChunkGPU, 64*256)}
+		data := &cliffData{profile: DefaultCliffProfile(), bindings: map[cliff.TextureObjectKey]CliffTextureBinding{{50}: {ObjectKey: cliff.TextureObjectKey{50}, Texture: AssetKey{100}}}, chunks: make([]*cliffChunkGPU, 65536)}
 		var refs []rendering.SceneResourceRef
-		candidate, err := renderer.prepareCliffChunks(data, large.Cliffs.State, []cliff.ChunkID{8223}, large.Cliffs.State.Cost(), &refs, false)
+		candidate, err := renderer.prepareCliffChunks(data, large.Cliffs.State, []cliff.ChunkID{remote}, large.Cliffs.State.Cost(), &refs, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if candidate.chunks[8223] == nil || len(candidate.chunks[8223].slots) != 4 || len(refs) == 0 {
-			t.Fatal("远端候选没有整4tile slot消费", candidate.stats, len(refs))
+		if candidate.chunks[remote] == nil || len(candidate.chunks[remote].slots) != 2 || len(refs) != 2 {
+			t.Fatal("远端候选未完整消费实际两slot", candidate.stats, len(refs))
 		}
 		candidate.commit(data)
-		coldChunk := data.chunks[8223]
+		coldChunk := data.chunks[remote]
 		coldRefs := append([]rendering.SceneResourceRef(nil), refs...)
-		before := large.Terrain.Points[128]
+		coldGeometry, err := large.Cliffs.State.ExportChunks([]cliff.ChunkID{remote})
+		if err != nil || len(coldGeometry) != 1 || len(coldGeometry[0].Slots) != 2 || len(coldGeometry[0].Slots[0].Nodes) != 1 || math.Float32bits(coldGeometry[0].Slots[0].Nodes[0].Position[0][0]) != 0x43a00001 || coldGeometry[0].Slots[0].Nodes[0].Position[0][2] != 0 {
+			t.Fatal("真实远端冷源没有区别cos残项和完整slot", coldGeometry, err)
+		}
+		before := large.Terrain.Points[point]
 		after := before
-		binary.LittleEndian.PutUint16(after[:2], 8208)
+		binary.LittleEndian.PutUint16(after[:2], 8320)
 		stamp := large.Cliffs.State.Info().GroundStamp
 		next := stamp
 		next.Revision++
-		input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: large.Cliffs.Ground, View: water.GroundView{Width: 257, Height: 1025, Points: large.Terrain.Points, Patch: map[uint32][7]byte{128: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: 128, Before: before, After: after}}, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+		input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: large.Cliffs.Ground, View: water.GroundView{Width: width, Height: height, Points: large.Terrain.Points, Patch: map[uint32][7]byte{point: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: point, Before: before, After: after}}, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
 		cost, err := cliff.EstimateHeightUpdate(large.Cliffs.State, input)
 		if err != nil {
 			t.Fatal(err)
@@ -148,12 +150,20 @@ func TestR6CliffNativeVisitsReverseAliasesAndFullChunk(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		hotGeometry, err := hot.Next.ExportChunks([]cliff.ChunkID{remote})
+		if err != nil || len(hotGeometry) != 1 || len(hotGeometry[0].Slots) != 2 {
+			t.Fatal("真实远端hot没有完整slot", hotGeometry, err)
+		}
+		// u=.5+2^-22、v=1+2^-11；取消ID18会变成41800004，差1/128。
+		if z := math.Float32bits(hotGeometry[0].Slots[0].Nodes[0].Position[0][2]); z != 0x41801004 || z == 0x41800004 || coldGeometry[0].Slots[0].Nodes[0].Position[0][2] != 0 || large.Terrain.Points[point] != before {
+			t.Fatal("远端只改访问表而未消费真实ID18值，或污染旧正文", z)
+		}
 		var newRefs []rendering.SceneResourceRef
-		updated, err := renderer.prepareCliffChunks(data, hot.Next, []cliff.ChunkID{8223}, cost, &newRefs, false)
+		updated, err := renderer.prepareCliffChunks(data, hot.Next, []cliff.ChunkID{remote}, cost, &newRefs, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if updated.chunks[8223] == coldChunk || len(updated.chunks[8223].slots) != 4 || len(newRefs) == 0 {
+		if updated.chunks[remote] == coldChunk || len(updated.chunks[remote].slots) != 2 || len(newRefs) != 2 {
 			t.Fatal("远端实际消费者未生成同版全slot hot geometry", updated.stats)
 		}
 		for _, ref := range newRefs {
@@ -161,6 +171,11 @@ func TestR6CliffNativeVisitsReverseAliasesAndFullChunk(t *testing.T) {
 				if ref == old {
 					t.Fatal("远端hot新建Ref冒旧值", ref)
 				}
+			}
+		}
+		for _, ref := range coldRefs {
+			if _, retired := fake.retired[ref]; retired {
+				t.Fatal("私有hot候选提前退休旧ref", ref)
 			}
 		}
 		_ = renderer.Close()

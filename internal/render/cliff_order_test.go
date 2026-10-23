@@ -65,9 +65,23 @@ func TestR6CliffNativeDrawOrderMaterialAndSampling(t *testing.T) {
 		state := pipeline.Pipeline
 		seen[state.InputAssembly.Topology] = true
 		b := state.ColorBlendAttachments[0]
-		if !state.DepthStencil.DepthWriteEnable || state.DepthStencil.DepthCompareOp != gpu_enums.CompareOpLessOrEqual || state.Rasterization.FrontFace != gpu_enums.FrontFaceClockwise || state.Rasterization.CullMode != gpu_enums.CullModeBackBit || b.SrcColorBlendFactor != gpu_enums.BlendFactorSrcAlpha || b.DstColorBlendFactor != gpu_enums.BlendFactorOneMinusSrcAlpha || b.SrcAlphaBlendFactor != b.SrcColorBlendFactor || b.DstAlphaBlendFactor != b.DstColorBlendFactor {
+		if !state.DepthStencil.DepthWriteEnable || state.DepthStencil.DepthCompareOp != gpu_enums.CompareOpLessOrEqual || state.Rasterization.FrontFace != gpu_enums.FrontFaceCounterClockwise || state.Rasterization.CullMode != gpu_enums.CullModeBackBit || b.SrcColorBlendFactor != gpu_enums.BlendFactorSrcAlpha || b.DstColorBlendFactor != gpu_enums.BlendFactorOneMinusSrcAlpha || b.SrcAlphaBlendFactor != b.SrcColorBlendFactor || b.DstAlphaBlendFactor != b.DstColorBlendFactor {
 			t.Fatal("blend2错误套用Classic或关深度", state)
 		}
+	}
+	// 原首tri旋转后约(-112,16),(-64,16),(-112,96)。输入VP与正viewport
+	// 得D=-180；原S32残项给面积扰动小于.01。反面/反射各变号，不能关cull。
+	front := [3][2]float64{{92, 51}, {80, 51}, {92, 66}}
+	area := func(p [3][2]float64) float64 {
+		return (p[1][0]-p[0][0])*(p[2][1]-p[0][1]) - (p[1][1]-p[0][1])*(p[2][0]-p[0][0])
+	}
+	back := [3][2]float64{front[0], front[2], front[1]}
+	reflected := back
+	for i := range reflected {
+		reflected[i][0] = 128 - reflected[i][0]
+	}
+	if area(front) != -180 || area(back) != 180 || area(reflected) != -180 {
+		t.Fatal("原索引/一次XZY/输入VP的正反面有向面积不符")
 	}
 	for _, typ := range []gpu_enums.PrimitiveTopology{gpu_enums.PrimitiveTopologyPointList, gpu_enums.PrimitiveTopologyLineList, gpu_enums.PrimitiveTopologyTriangleList, gpu_enums.PrimitiveTopologyTriangleStrip} {
 		if !seen[typ] {

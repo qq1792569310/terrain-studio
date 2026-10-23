@@ -39,11 +39,14 @@ func TestR6CliffLightingScopeAndNormalLines(t *testing.T) {
 	}
 	for i := 0; i < 4; i++ {
 		want := node.Position[i]
-		want[2] += 64
-		if line.Position[i+4] != want || line.Indices[i*2] != uint16(i) || line.Indices[i*2+1] != uint16(i+4) {
-			t.Fatal("非单位normal被归一或法线长度32表达式改写", i, line)
+		// 原辅助线先归一；实体normal保3fffffff，端点S32((32-2^-19)+32)=64。
+		want[2] = math.Float32frombits(0x42800000)
+		if math.Float32bits(node.Normal[i][2]) != 0x3fffffff || line.Position[i] != node.Position[i] || line.Position[i+4] != want || line.Indices[i*2] != uint16(i) || line.Indices[i*2+1] != uint16(i+4) {
+			t.Fatal("原辅助线归一/端点存储序或实体非单位normal错误", i, line)
 		}
 	}
+	// 三个源GEOS的Z32/48/64经M10=1-2^-24再落F32；归一辅助线长度32。
+	endpointBits := map[uint32][2]uint32{0x41ffffff: {0x42800000, 0x42000000}, 0x423fffff: {0x42a00000, 0x42000001}, 0x427fffff: {0x42c00000, 0x42000001}}
 	seen := false
 	for _, d := range rr.modelFrame.cliff.entities {
 		if !d.normal {
@@ -51,8 +54,17 @@ func TestR6CliffLightingScopeAndNormalLines(t *testing.T) {
 		}
 		seen = true
 		g := f.geometry[d.geometry]
-		if len(g.vertices) != 8 || g.vertices[4].Position[1]-g.vertices[0].Position[1] != 64 || d.object != (cliff.TextureObjectKey{60}) {
+		if len(g.vertices) != 8 || d.object != (cliff.TextureObjectKey{60}) {
 			t.Fatal("normal线没有真实上传/stock12身份", d, g)
+		}
+		want, ok := endpointBits[math.Float32bits(g.vertices[0].Position[1])]
+		if !ok {
+			t.Fatal("上传normal线首端不是独立源GEOS高度", g.vertices[0].Position)
+		}
+		for i := 0; i < 4; i++ {
+			if math.Float32bits(g.vertices[i+4].Position[1]) != want[0] || math.Float32bits(g.vertices[i+4].Position[1]-g.vertices[i].Position[1]) != want[1] || g.vertices[i+4].Position[0] != g.vertices[i].Position[0] || g.vertices[i+4].Position[2] != g.vertices[i].Position[2] {
+				t.Fatal("真实上传normal线端点/差值不是原FST32期望", i, g.vertices)
+			}
 		}
 	}
 	if !seen || cliffPush(DefaultCliffProfile(), true, true) != ([8]uint32{127, 0xffffffff, 1, 0, 2, 4, 1, 0}) || cliffPush(DefaultCliffProfile(), false, false) != ([8]uint32{126, 0xffffffff, 1, 0, 2, 4, 0, 0}) {

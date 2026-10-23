@@ -85,7 +85,8 @@ func TestR6CliffJointApplyFailureAndRetry(t *testing.T) {
 			if late {
 				before := r.scene.terrain.source.Points[0]
 				after := before
-				after[4] = 1
+				// 仅改material低nibble，原wet/保留高位必须保真。
+				after[4] = before[4]&0xf0 | 1
 				d.Terrain = append(d.Terrain, TerrainPointChange{Index: 0, Before: before, After: after})
 				d.TerrainChanges |= TerrainChangeGroundMaterial
 			}

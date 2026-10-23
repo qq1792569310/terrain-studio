@@ -380,6 +380,37 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	return nil
 }
 
+// 材质publication也会列入ChangedSurfaceCells；receiver只消费同一A三角的实际几何。
+func groundReceiverGeometryChanged(before, next *cliff.State, cell cliff.CellID) (bool, error) {
+	changed := false
+	for tri := uint8(0); tri < 2; tri++ {
+		old, oldErr := before.SurfaceTriangle(cell, tri)
+		after, nextErr := next.SurfaceTriangle(cell, tri)
+		var oldFault, nextFault *cliff.Error
+		oldAbsent := errors.As(oldErr, &oldFault) && oldFault.Code == cliff.NoSurface
+		nextAbsent := errors.As(nextErr, &nextFault) && nextFault.Code == cliff.NoSurface
+		if oldErr != nil && !oldAbsent {
+			return false, fmt.Errorf("旧receiver三角读取失败：%w", oldErr)
+		}
+		if nextErr != nil && !nextAbsent {
+			return false, fmt.Errorf("候选receiver三角读取失败：%w", nextErr)
+		}
+		if oldAbsent || nextAbsent {
+			changed = changed || oldAbsent != nextAbsent
+			continue
+		}
+		changed = changed || old.Points != after.Points
+		for vertex := range old.Position {
+			for axis := range old.Position[vertex] {
+				if math.Float32bits(old.Position[vertex][axis]) != math.Float32bits(after.Position[vertex][axis]) || math.Float32bits(old.Normal[vertex][axis]) != math.Float32bits(after.Normal[vertex][axis]) {
+					changed = true
+				}
+			}
+		}
+	}
+	return changed, nil
+}
+
 func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err = r.ownerReady(); err != nil {
 		return err
@@ -416,7 +447,13 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		x, y := int(cell)%int(s.terrain.source.Width-1), int(cell)/int(s.terrain.source.Width-1)
 		i := (y/chunkTiles)*s.terrain.columns + x/chunkTiles
 		groundChunks[i] = true
-		terrain.receiver[i] = true
+		geometryChanged, e := groundReceiverGeometryChanged(s.terrain.state, derived.Next, cell)
+		if e != nil {
+			return e
+		}
+		if geometryChanged {
+			terrain.receiver[i] = true
+		}
 	}
 	terrain.chunks = terrain.chunks[:0]
 	for i := range groundChunks {

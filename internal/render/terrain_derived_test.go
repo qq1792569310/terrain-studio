@@ -16,7 +16,7 @@ func TestR6TerrainSpatialLayoutGroundWaterShadeObjects(t *testing.T) {
 	s.Terrain.Center = [2]float32{-1000.25, -513.75}
 	s.Objects[0].World[12], s.Objects[0].World[13], s.Objects[0].World[14] = -872.25, 48, -385.75
 	authorWorld := s.Objects[0].World
-	r, _ := r6Open(t, s)
+	r, resources := r6Open(t, s)
 	td := r.scene.terrain
 	if r.scene.objects[s.Objects[0].ID].object.World != authorWorld || td.source.Center != s.Terrain.Center {
 		t.Fatal("packed空间接线平移了作者绝对world/origin")
@@ -30,8 +30,12 @@ func TestR6TerrainSpatialLayoutGroundWaterShadeObjects(t *testing.T) {
 	}
 	w := r.scene.water.chunks[0]
 	geo := w.geometry[0]
-	if geo.vertices[0].Position[0] != -1024 || geo.vertices[0].Position[2] != -640 || geo.vertices[0].Position[1] != 32 || geo.vertices[3].Position[0] != -896 || geo.vertices[3].Position[2] != -512 {
-		t.Fatal("水用author Center整数步长替代真实point XY", geo.vertices)
+	uploaded := resources.geometry[geo.ref].vertices
+	if len(uploaded) != 8 || geo.count != 12 {
+		t.Fatal("实际两格水上传正文不完整", len(uploaded), geo.count)
+	}
+	if uploaded[0].Position[0] != -1024 || uploaded[0].Position[2] != -640 || uploaded[0].Position[1] != 32 || uploaded[3].Position[0] != -896 || uploaded[3].Position[2] != -512 {
+		t.Fatal("水用author Center整数步长替代真实point XY", uploaded)
 	}
 	if w.min != ([3]float32{-1152, -768, 0}) || w.max != ([3]float32{-384, 0, 32}) || w.center != ([3]float32{-768, -384, 16}) {
 		t.Fatal("partial实际几何与原full4tile连续active footprint混同", w.min, w.max, w.center)
@@ -57,9 +61,12 @@ func TestR6TerrainSpatialLayoutGroundWaterShadeObjects(t *testing.T) {
 	big.Terrain.Center = [2]float32{-32768, -32768}
 	big.Models = nil
 	big.Objects = nil
-	large, _ := r6Open(t, big)
+	large, largeResources := r6Open(t, big)
 	last := large.scene.water.chunks[127]
-	vertices := last.geometry[0].vertices
+	vertices := largeResources.geometry[last.geometry[0].ref].vertices
+	if len(vertices) != 16 || last.geometry[0].count != 24 {
+		t.Fatal("实际四格水上传正文不完整", len(vertices), last.geometry[0].count)
+	}
 	if vertices[13].Position[0] != -32768 || vertices[12].Position[0] != 32640 || last.min[0] != 32128 || last.max[0] != 32896 {
 		t.Fatal("9位折返和water连续footprint被统一成另一bbox", vertices[12].Position, vertices[13].Position, last.min, last.max)
 	}

@@ -103,7 +103,11 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 			t.Fatal("9×9 tile没有保三行三列源块", len(partial.scene.water.chunks))
 		}
 		last := partial.scene.water.chunks[8]
-		if last.index != 8 || last.min != ([3]float32{320, 320, 0}) || last.max != ([3]float32{1088, 1088, 32}) || last.center != ([3]float32{704, 704, 16}) || last.geometry[0].count != 6 {
+		// 原writer截断(-576+32768)/128=251.5后解码为-640，不能沿author origin。
+		if [2]float32(partial.scene.terrain.layout.AuthorOrigin()) != ([2]float32{-576, -576}) || [2]float32(partial.scene.terrain.layout.NativeOrigin()) != ([2]float32{-640, -640}) {
+			t.Fatal("末块夹具没有区别author/native origin")
+		}
+		if last.index != 8 || last.min != ([3]float32{256, 256, 0}) || last.max != ([3]float32{1024, 1024, 32}) || last.center != ([3]float32{640, 640, 16}) || last.geometry[0].count != 6 {
 			t.Fatal("末1×1 tile错误缩小原4×4源footprint或中心", last)
 		}
 		vertices := resources.geometry[last.geometry[0].ref].vertices
@@ -111,7 +115,7 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 			t.Fatal("末真实短块没有完整quad", len(vertices))
 		}
 		for _, vertex := range vertices {
-			if vertex.Position[0] < 448 || vertex.Position[0] > 576 || vertex.Position[2] < 448 || vertex.Position[2] > 576 {
+			if vertex.Position[0] < 384 || vertex.Position[0] > 512 || vertex.Position[2] < 384 || vertex.Position[2] > 512 {
 				t.Fatal("源footprint扩展被错画成虚构几何", vertex.Position)
 			}
 		}

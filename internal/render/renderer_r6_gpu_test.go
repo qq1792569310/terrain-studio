@@ -1,3 +1,5 @@
+//go:build windows
+
 package render_test
 
 import (
@@ -9,7 +11,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
 	v3 "terrainstudiokaijuv3/internal/render"
@@ -17,6 +21,9 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
+
+const r6GPUBaseWidth, r6GPUBaseHeight = 128, 96
+const r6GPUResizeWidth, r6GPUResizeHeight = 192, 128
 
 type r6GPUOptions struct {
 	layers                                                                            int
@@ -368,6 +375,7 @@ func (s *r6GPUSide) record(t *testing.T) {
 func (s *r6GPUSide) capture(t *testing.T, name string) v3.CaptureResult {
 	t.Helper()
 	h := s.h
+	r6GPUAssertClient(t, h, int(h.view.Width), int(h.view.Height))
 	st := h.renderer.Status()
 	id := fmt.Sprintf("R6-%d-%s", st.Scene, name)
 	if err := h.renderer.RequestCapture(v3.CaptureRequest{ID: id, DocID: st.DocID, Revision: st.AppliedRevision, CameraRevision: st.View.Revision, EnvironmentRevision: st.EnvironmentRevision, SimulationRevision: st.DesiredSimulationRevision}); err != nil {
@@ -390,6 +398,10 @@ func (s *r6GPUSide) capture(t *testing.T, name string) v3.CaptureResult {
 		if c.State != v3.CaptureCompleted {
 			continue
 		}
+		if c.Width != h.view.Width || c.Height != h.view.Height {
+			t.Fatal("实际离屏目标/capture尺寸不同于固定输入View", c.Width, c.Height, h.view.Width, h.view.Height)
+		}
+		r6GPUAssertClient(t, h, int(h.view.Width), int(h.view.Height))
 		if c.Receipt == nil || c.Receipt.CliffSampleHash == (v3.AssetKey{}) || c.Receipt.TerrainDerivedHash == (v3.AssetKey{}) || c.Receipt.Identity.DocID != st.DocID || c.Receipt.Identity.Revision != st.AppliedRevision || c.Receipt.Identity.CameraRevision != st.View.Revision || c.Receipt.Identity.EnvironmentRevision != st.EnvironmentRevision || c.Receipt.Identity.SimulationRevision != st.DesiredSimulationRevision {
 			t.Fatal("实际完成回执缺R6联合完整身份", c.Receipt)
 		}
@@ -455,7 +467,10 @@ func r6GPUControl(t *testing.T, c v3.CaptureResult, v v3.ViewState, name string,
 			clip[row] += float64(v.Projection[col*4+row]) * eye[col]
 		}
 	}
-	x, y := int((clip[0]/clip[3]+1)*float64(c.Width)/2), int((clip[1]/clip[3]+1)*float64(c.Height)/2)
+	if c.Width != v.Width || c.Height != v.Height || clip[3] <= 0 {
+		t.Fatal("独立控点输入View/捕获尺寸或齐次范围错误", name, c.Width, c.Height, v.Width, v.Height, clip)
+	}
+	x, y := int((clip[0]/clip[3]+1)*float64(v.Width)/2), int((clip[1]/clip[3]+1)*float64(v.Height)/2)
 	r5GPUAssertPixel(t, name, c, x, y, want, tolerance)
 }
 
@@ -532,18 +547,60 @@ func r6GPUOccluder(s *v3.InitialScene, z float32) {
 	s.Objects = []v3.Object{o}
 }
 
-// Win32 SetSize消费外框尺寸；用既有窗口坐标换算补非客户区，不从GPU图像调整控例。
+type r6GPUWindowRect struct{ left, top, right, bottom int32 }
+
+var r6GPUUser32 = windows.NewLazySystemDLL("user32.dll")
+var r6GPUGetClientRect = r6GPUUser32.NewProc("GetClientRect")
+var r6GPUGetWindowRect = r6GPUUser32.NewProc("GetWindowRect")
+var r6GPUSetWindowPos = r6GPUUser32.NewProc("SetWindowPos")
+
+func r6GPUReadRect(t *testing.T, h *gpuHarness, client bool) r6GPUWindowRect {
+	t.Helper()
+	hwnd := uintptr(h.host.Window.PlatformWindow())
+	if hwnd == 0 {
+		t.Fatal("实际GPU夹具没有自有HWND")
+	}
+	proc := r6GPUGetWindowRect
+	if client {
+		proc = r6GPUGetClientRect
+	}
+	var rect r6GPUWindowRect
+	if ok, _, err := proc.Call(hwnd, uintptr(unsafe.Pointer(&rect))); ok == 0 {
+		t.Fatal("读取测试自有窗口矩形失败", client, err)
+	}
+	if rect.right <= rect.left || rect.bottom <= rect.top {
+		t.Fatal("测试自有窗口矩形无效", client, rect)
+	}
+	return rect
+}
+
+func r6GPUAssertClient(t *testing.T, h *gpuHarness, width, height int) {
+	t.Helper()
+	client := r6GPUReadRect(t, h, true)
+	if int(client.right-client.left) != width || int(client.bottom-client.top) != height || h.host.Window.Width() != width || h.host.Window.Height() != height {
+		t.Fatal("自有Win32 client/WM_SIZE缓存不同于事前固定尺寸", client, h.host.Window.Width(), h.host.Window.Height(), width, height)
+	}
+}
+
+// 仅操作本测试自有HWND；绕过SetSize同步WM_SIZE之后将outer参数覆写client缓存的旧行为。
 func r6GPUResize(t *testing.T, h *gpuHarness, width, height int) {
 	t.Helper()
 	h.device.WaitForSceneTeardown()
 	h.host.Window.Poll()
-	x, y := h.host.Window.ToScreenPosition(0, 0)
-	left, top := x-h.host.Window.X(), y-h.host.Window.Y()
-	h.host.Window.SetSize(width+2*left, height+top+left)
-	h.host.Window.Poll()
-	if h.host.Window.Width() != width || h.host.Window.Height() != height {
-		t.Fatal("真实宿主resize未达到事前固定client尺寸", h.host.Window.Width(), h.host.Window.Height(), width, height)
+	client, outer := r6GPUReadRect(t, h, true), r6GPUReadRect(t, h, false)
+	borderX := int(outer.right-outer.left) - int(client.right-client.left)
+	borderY := int(outer.bottom-outer.top) - int(client.bottom-client.top)
+	if width <= 0 || height <= 0 || borderX < 0 || borderY < 0 {
+		t.Fatal("自有client/outer差或固定目标非法", client, outer, width, height)
 	}
+	hwnd := uintptr(h.host.Window.PlatformWindow())
+	// SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE；尺寸是outer，目标client保持字面值。
+	if ok, _, err := r6GPUSetWindowPos.Call(hwnd, 0, 0, 0, uintptr(width+borderX), uintptr(height+borderY), 0x0002|0x0004|0x0010); ok == 0 {
+		t.Fatal("调整测试自有Win32 client失败", err)
+	}
+	h.host.Window.Poll()
+	r6GPUAssertClient(t, h, width, height)
+	t.Logf("事前固定client=%dx%d；实测client=%+v outer=%+v", width, height, r6GPUReadRect(t, h, true), r6GPUReadRect(t, h, false))
 }
 
 func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
@@ -553,8 +610,11 @@ func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
 	o := r6GPUDefaults()
 	input := r6GPUInput(t, o)
 	h := startGPUScene(t, input)
+	// 在首张R6图之前固定实际client，不把宿主96宽请求冒作已实现尺寸。
+	r6GPUResize(t, h, r6GPUBaseWidth, r6GPUBaseHeight)
 	view := h.view
 	view.Revision++
+	view.Width, view.Height = r6GPUBaseWidth, r6GPUBaseHeight
 	view.Projection[0] = 1.0 / 256
 	view.Projection[5] = -1.0 / 256
 	view.Clear = [4]float32{20.0 / 255, 40.0 / 255, 80.0 / 255, 1}
@@ -648,19 +708,21 @@ func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
 	}
 	h.view = v
 	point := s.capture(t, "原点primitive")
-	r5GPUAssertPixel(t, "native0点内部", point, 69, 34, [4]byte{100, 60, 60, 191}, 1)
-	r5GPUAssertPixel(t, "点外固定反例", point, 70, 34, bg, 1)
+	// 原首点经固定128×96输入VP及半像素偏移，中心约(92.5,51.5)。
+	r5GPUAssertPixel(t, "native0点内部", point, 92, 51, [4]byte{100, 60, 60, 191}, 1)
+	r5GPUAssertPixel(t, "点外固定反例", point, 93, 51, bg, 1)
 	p = r6GPUDefaults()
 	p.normal = [3]float32{2, 0, 0}
 	p.debug = true
 	s.install(t, r6GPUInput(t, p))
 	line := s.capture(t, "原normal线gate开")
-	r5GPUAssertPixel(t, "native1线内部", line, 69, 30, [4]byte{128, 128, 255, 255}, 1)
-	r5GPUAssertPixel(t, "线外固定反例", line, 70, 30, bg, 1)
+	// 5808B0先归一：worldY约16到-16；固定内部中点约(92.5,48.5)。
+	r5GPUAssertPixel(t, "native1线内部", line, 92, 48, [4]byte{128, 128, 255, 255}, 1)
+	r5GPUAssertPixel(t, "线外固定反例", line, 93, 48, bg, 1)
 	p.debug = false
 	s.install(t, r6GPUInput(t, p))
 	noLine := s.capture(t, "原normal线gate关")
-	r5GPUAssertPixel(t, "gate关同一像素", noLine, 69, 30, bg, 1)
+	r5GPUAssertPixel(t, "gate关同一像素", noLine, 92, 48, bg, 1)
 	v = h.view
 	v.Revision++
 	v.Projection[12], v.Projection[13] = 0, 0
@@ -897,22 +959,22 @@ func r6GPUHotAndLifetime(t *testing.T, s *r6GPUSide) {
 	}
 	v = h.view
 	v.Revision++
-	v.Width, v.Height = 128, 96
-	r6GPUResize(t, h, 128, 96)
+	v.Width, v.Height = r6GPUResizeWidth, r6GPUResizeHeight
+	r6GPUResize(t, h, r6GPUResizeWidth, r6GPUResizeHeight)
 	if err = h.renderer.SetView(v); err != nil {
 		t.Fatal(err)
 	}
 	h.view = v
 	resized := s.capture(t, "真实宿主与离屏目标resize")
-	if resized.Width != 128 || resized.Height != 96 || resized.Receipt.Identity.CameraRevision != v.Revision || resized.Receipt.TerrainDerivedHash != restored.Receipt.TerrainDerivedHash {
+	if resized.Width != r6GPUResizeWidth || resized.Height != r6GPUResizeHeight || resized.Receipt.Identity.CameraRevision != v.Revision || resized.Receipt.TerrainDerivedHash != restored.Receipt.TerrainDerivedHash {
 		t.Fatal("resize丢hot root或用了旧尺寸")
 	}
 	// 新图不得承接旧Doc热态；后续input重新走真实A冷选择，不以恢复结果伪冷。
 	v.Revision++
-	v.Width, v.Height = 96, 64
-	r6GPUResize(t, h, 96, 64)
-	v.View = gpuView(96, 64).View
-	v.NativeCamera = gpuView(96, 64).NativeCamera
+	v.Width, v.Height = r6GPUBaseWidth, r6GPUBaseHeight
+	r6GPUResize(t, h, r6GPUBaseWidth, r6GPUBaseHeight)
+	v.View = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).View
+	v.NativeCamera = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).NativeCamera
 	if err = h.renderer.SetView(v); err != nil {
 		t.Fatal(err)
 	}
@@ -973,8 +1035,8 @@ func r6GPUWaterAndSpaces(t *testing.T, s *r6GPUSide) {
 	// 可解析离轴透视/非方视口：near512/far2048，固定VP投影独立内点。
 	v := h.view
 	v.Revision++
-	v.View = gpuView(96, 64).View
-	v.NativeCamera = gpuView(96, 64).NativeCamera
+	v.View = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).View
+	v.NativeCamera = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).NativeCamera
 	v.Projection = [16]float32{0: 4, 5: -4, 8: .25, 9: -.125, 10: -4.0 / 3, 11: -1, 14: -2048.0 / 3}
 	if err = h.renderer.SetView(v); err != nil {
 		t.Fatal(err)
@@ -989,9 +1051,9 @@ func r6GPUWaterAndSpaces(t *testing.T, s *r6GPUSide) {
 	s.install(t, r6GPUInput(t, o))
 	v = h.view
 	v.Revision++
-	v.Projection = gpuView(96, 64).Projection
+	v.Projection = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).Projection
 	v.Projection[0], v.Projection[5] = 1.0/256, -1.0/256
-	v.View = gpuView(96, 64).View
+	v.View = gpuView(r6GPUBaseWidth, r6GPUBaseHeight).View
 	v.View[12], v.View[13] = -512, -128
 	v.NativeCamera = mdx.ClassicCamera{Present: true, Eye: [3]float32{-512, -128, 1000}, Direction: [3]float32{0, 0, -1}}
 	if err = h.renderer.SetView(v); err != nil {

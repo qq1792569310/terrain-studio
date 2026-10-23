@@ -21,6 +21,8 @@ func validateCliffProfile(p CliffProfile) error {
 
 func cliffPipelineSettings(k cliffPipelineKey) (rendering.ShaderPipelineDataCompiled, error) {
 	s := pipelineSettings(pipelineKey{terrain: true, blend: BlendAlpha})
+	// 专用raw索引保原序；一次XZY反射后与已交换索引的ground/Classic管线相反。
+	s.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
 	s.DepthStencil.DepthWriteEnable = k.flags&8 != 0
 	s.DepthStencil.DepthCompareOp = gpu_enums.CompareOpAlways
 	if k.flags&4 != 0 {

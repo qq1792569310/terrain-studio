@@ -16,8 +16,8 @@ import (
 )
 
 type r6FixtureOptions struct {
-	size, layers          int
-	mixed, debug, nothing bool
+	size, layers                   int
+	mixed, debug, nothing, alias18 bool
 }
 
 // 独立写原MDX数组，不借Classic修复、骨槽、Stand或生产导出的顶点制造源。
@@ -115,6 +115,49 @@ func r6SourceBytes(layers int, mixed bool) []byte {
 	return append(out, chunk("GEOS", geos)...)
 }
 
+// 两行真实大图的独立原MDX：非共线三点、原PTYP4/PVTX012，不借导出几何造源。
+func r6Alias18SourceBytes() []byte {
+	w := func(v uint32) []byte { return binary.LittleEndian.AppendUint32(nil, v) }
+	chunk := func(tag string, body []byte) []byte {
+		return append(append([]byte(tag), w(uint32(len(body)))...), body...)
+	}
+	part := func(tag string, count uint32, body []byte) []byte {
+		return append(append([]byte(tag), w(count)...), body...)
+	}
+	out := append([]byte("MDLX"), chunk("VERS", w(800))...)
+	texture := make([]byte, 268)
+	copy(texture[4:], "ordinary.blp")
+	out = append(out, chunk("TEXS", texture)...)
+	material := append(make([]byte, 8), []byte("LAYS")...)
+	material = append(material, w(1)...)
+	for _, v := range []uint32{28, 2, 0, 0, 0xffffffff, 0, 0x3f800000} {
+		material = append(material, w(v)...)
+	}
+	out = append(out, chunk("MTLS", append(w(uint32(len(material)+4)), material...))...)
+	var positions, normals []byte
+	for _, p := range [][3]float32{{-128.0625, 64, 0}, {-128.03125, 80, 0}, {-128.09375, 96, 0}} {
+		for _, v := range p {
+			positions = append(positions, w(math.Float32bits(v))...)
+		}
+		for _, v := range []uint32{0, 0, 0x3f800000} {
+			normals = append(normals, w(v)...)
+		}
+	}
+	body := part("VRTX", 3, positions)
+	body = append(body, part("NRMS", 3, normals)...)
+	body = append(body, part("PTYP", 1, w(4))...)
+	body = append(body, part("PCNT", 1, w(3))...)
+	body = append(body, part("PVTX", 3, []byte{0, 0, 1, 0, 2, 0})...)
+	body = append(body, part("GNDX", 3, make([]byte, 3))...)
+	body = append(body, part("MTGC", 0, nil)...)
+	body = append(body, part("MATS", 0, nil)...)
+	body = append(body, make([]byte, 4+8+32)...)
+	body = append(body, []byte("UVAS")...)
+	body = append(body, w(1)...)
+	body = append(body, part("UVBS", 3, make([]byte, 3*8))...)
+	return append(out, chunk("GEOS", append(w(uint32(len(body)+4)), body...))...)
+}
+
 func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialScene {
 	t.Helper()
 	s.Models = nil
@@ -126,7 +169,7 @@ func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialS
 		for x := 0; x < int(s.Terrain.Width); x++ {
 			i := y*int(s.Terrain.Width) + x
 			s.Terrain.Points[i][6] = 2
-			if x >= o.size/2 {
+			if !o.alias18 && x >= o.size/2 || o.alias18 && x == 771 {
 				s.Terrain.Points[i][6] = 3
 			}
 		}
@@ -157,6 +200,9 @@ func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialS
 	}
 	profile := cliff.KKWEEditorPreviewProfile()
 	profile.DebugNormals = o.debug
+	if o.alias18 {
+		profile.ColdSeam = false
+	}
 	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
 	plan, err := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, CliffIDs: []cliff.FourCC{{'C', 'l', 'f', '0'}}, Profile: profile, Limits: limits})
 	if err != nil {
@@ -188,6 +234,9 @@ func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialS
 		t.Fatal("probe未有界完成")
 	}
 	data := r6SourceBytes(o.layers, o.mixed)
+	if o.alias18 {
+		data = r6Alias18SourceBytes()
+	}
 	definition, err := mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
 	if err != nil {
 		t.Fatal(err)

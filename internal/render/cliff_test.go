@@ -35,8 +35,9 @@ func TestR6CliffStaticSourceLayersPrimitivesAndReplacement(t *testing.T) {
 	if !reflect.DeepEqual(node.Primitives[1].Indices, []uint16{0, 1, 2, 3}) {
 		t.Fatal("原strip被展开", node.Primitives[1])
 	}
-	// 这些坐标/normal是-90度原矩阵及平坦flags4的事前字面值。
-	if node.Position[0] != (cliff.Vec3{-112, -496, 32}) || node.Normal[0] != (cliff.Vec3{0, 0, 2}) {
+	// 原73E508先FST32(1-cos)使M10=3f7fffff；独立证书的原矩阵不是整数单位Z。
+	z, nz := math.Float32frombits(0x41ffffff), math.Float32frombits(0x3fffffff)
+	if node.Position[0] != (cliff.Vec3{-112, -496, z}) || node.Normal[0] != (cliff.Vec3{0, 0, nz}) {
 		t.Fatal("冷最终几何与独立内点期望不同", node.Position[0], node.Normal[0])
 	}
 	p := r6Packet(t, r)
@@ -49,7 +50,7 @@ func TestR6CliffStaticSourceLayersPrimitivesAndReplacement(t *testing.T) {
 			break
 		}
 	}
-	if first == nil || [3]float32(first.vertices[0].Position) != ([3]float32{-112, 32, -496}) || [3]float32(first.vertices[0].Normal) != ([3]float32{0, 2, 0}) || !reflect.DeepEqual(first.indices, []uint32{0, 1, 2, 2, 1, 3, 0, 1, 2, 3, 0, 3}) {
+	if first == nil || [3]float32(first.vertices[0].Position) != ([3]float32{-112, z, -496}) || [3]float32(first.vertices[0].Normal) != ([3]float32{0, nz, 0}) || !reflect.DeepEqual(first.indices, []uint32{0, 1, 2, 2, 1, 3, 0, 1, 2, 3, 0, 3}) {
 		t.Fatal("真实GPU登记输入没有保最终源序/一次换轴", first)
 	}
 	old := append([]byte(nil), p.Passes[0].Push...)

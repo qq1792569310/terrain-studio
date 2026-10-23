@@ -385,6 +385,7 @@ func TestR2ShadowBitmapEventsAndShadowOnlyGuards(t *testing.T) {
 	}
 	ready := o
 	ready.ShadowOnly, ready.Asset = false, AssetKey{3}
+	ready.ModelSourceKey = LogicalSourceKey{3}
 	if err := r.Apply(r2Update(r, o, ready, ObjectChangeDefinition)); err != nil {
 		t.Fatal("已载主mesh从ShadowOnly切换失败", err)
 	}
