@@ -1,8 +1,8 @@
 # D-02：V3编辑与保存依赖表
 
-## R2 / 0.3.0作者与保存闭包（2026-10-23，计划）
+## R2 / 0.3.0作者与保存闭包（2026-10-23，整批实施、未验证）
 
-根已定普通texture连续笔刷、四层pathing/footprint对象全事务、固定bshd消费者。尚无R2产品/验收；R1真实已验范围仍见[0.2报告](ACCEPTANCE-0.2.0.md)，不把后续计划当已开放能力。
+根已定普通texture连续笔刷、四层pathing/footprint对象全事务、固定bshd消费者，各owner正在完整源码收口，尚无R2运行验收；R1真实已验范围仍见[0.2报告](ACCEPTANCE-0.2.0.md)，源码不冒已开放实图能力。
 
 | 单元 | 完整作者/派生规则 | 保存边界与必须关闭的门 |
 |---|---|---|
@@ -11,9 +11,11 @@
 | bshd | 原固定bitmap同对象前后数据原子更新；只Position/Definition移旧加新，Rotation/Scale不触计数；真实生命/资格/资源未知不得放行；全部DOO合格贡献独立于主mesh是否Ready，ShadowOnly同ID事务明确不画mesh | bshd是运行贡献，不写SavedSHD。原3bit热饱和与冷重开可能不同，分别按原端点核，不为图一致改原生 |
 | dshd | 同SHA完整普通Add/Delete/变换/UndoRedo链没有自动GenerateShadows；保持caster位和SavedSHD、局部receiver，R2不再仅因bool=true拒所有对象写 | 原SHD不变直接合同；不把手动bake按钮未实现冒自动编辑硬依赖。pathing/bshd/FX/材质等其它consumer门仍生效 |
 
-冷WPM资源闭包必须覆盖全图原有水/崖/坡道及对应helper、terrain表/阈值、特殊cliff模型/footprint、全部DOO alive/death pathTex及类型/flags；不得只遍历R1可编辑安全格或19条profile。完整cold kernel分支与对象层归属作为本批施工门：未知明确报缺项，在任何依赖写入口前失败，不猜常量、不静默跳过未支持对象。原图及客户端始终只读。
+冷WPM资源闭包覆盖全图原有水/崖/坡道及对应helper、terrain表/阈值、特殊terrain footprint、全部DOO alive/death pathTex及类型/flags；不得只遍历R1可编辑安全格或19条profile。原始getter、Water选行/height单位、W3I三分支Bounds及特殊known-none输入已闭并由C写入资源适配，见[接口](INTERFACES.md)；实际资源缺项/坏读仍在任何依赖写入口前失败，不猜常量、不静默跳过。原图及客户端始终只读，完整cold kernel及保存门待根集中验证。
 
 资源/贡献rules由C受信冷准备，A复制/校验并一次绑定，外部HTTP无rules上传。作者全部拟变更＋实际halo＋pathing增量先预检，再一次发布作者/空间桶/历史；renderer失败不回滚作者或套旧画面。A/C只把已支持真实consumer写成能力，不凭Ready/合并ConsumerReason清除模型实际Unsupported。保存、UndoRedo、真实GUI、观察共用同一命令队列。
+
+恢复不重绑同Document四层规则/暖计数/PathingTouched/DerivedDirty；renderer checkpoint与未Apply尾部另保bshd操作史。Placement.RuntimeAngle由A保冷兼容与热姿态，SetAngle表达显式热旋转；作者DOO Angle保持原值，runtime-only历史不误写DOO。自动variation文档私有seed1仅V3隔离设计，原全进程随机生命周期留R3。保存前完整API selector3冻结及独立WPM编码审计只验证保存一致性，不冒原生重算算法oracle。
 
 后续完整palette事务、荒芜、水/崖/坡道工具、动态模型与完整影子保留总路线。R2 pathing对全图输入的需求不扩大单位/物品编辑或游戏脚本范围；它只是保证本批派生成员生成时不丢原有贡献。
 

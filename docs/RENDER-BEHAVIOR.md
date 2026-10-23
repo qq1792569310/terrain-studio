@@ -1,14 +1,15 @@
 # D-01：V3渲染行为表
 
-## R2计划与原生目标域裁决（2026-10-23，尚未实施）
+## R2实现与原生目标域裁决（2026-10-23，源码收口、未验证）
 
-R2/0.3.0接普通texture局部材质及固定destructible bshd完整贡献；完整动态模型/材质/clock与模型排序、源色精度紧接R3。当前已验0.2能力与下方历史表不变，静态裁决不冒原生整帧像素对照。
+R2/0.3.0普通texture局部材质、固定destructible bshd贡献及C冷资源/接线已落源码和合同，尚未运行本批验收；完整动态模型/材质/clock与模型排序、源色精度紧接R3。当前已验0.2能力与下方历史表不变，静态裁决不冒原生整帧像素对照。
 
 - **Terrain DNC不关闭**：work37/11由“白材质、Game.dll没有SetLight”推unlit，跨了目标域。work18同SHA78b857…KKWE地形原状态LIGHTING137=1、Terrain/Unit分槽、Terrain灯包围普通地面/overlay，且新静态窗口闭合base mask0未关灯。C已有LIGHT静/动通道与byte量化，B当前在vertex算灯，不能当新缺失重复修。
 - **状态号另行纠错**：原work18摘要把145写成NORMALIZENORMALS有误；同域d3d8types-reference.h实际AMBIENT139、NORMALIZENORMALS143、DIFFUSEMATERIALSOURCE145。因此145=0证明材质来源Material，不证明禁normalize；work44按AMBIENT138扫描也不可沿用。此纠错不影响LIGHTING137及实际DNC反证；未据此宣称R1完整法线/颜色像素等效。
 - **bshd与dshd不同**：destructible字段9给固定bitmap，按原RED anchor、alpha>128、原位置量化、clip及3bit热计数；保SavedSHD bit0/boundary，不与模型光照/ObjectLUT混域。doodad dshd布尔只提供显式GenerateShadows caster资格，完整普通加删变换及Undo链不自动bake，R2保SavedSHD并解除仅该bool的作者写拒绝。未实现bake按钮不能反推必须禁所有caster编辑。
 - **影子事务**：Object.ShadowMask/Upsert/Remove/Updated同一次准备发布；Position（含只Z变化）/Definition先移旧贡献再加新，纯Rotation/Scale不动bitmap。饱和7后删除与冷重建结果可能不同，原热/冷端点分别对照，禁止宽计数替换原语义或假装任意重开图相同。原handler资格/真实记录字段若未闭合，保明确失败，不凭路径放行未知消费者。
 - **动态与排序不偷改**：每顶点一矩阵索引不排除预合成group矩阵，矩阵生成者仍需裁决；模型20B与FX24B队列比较器不同。当前固定Stand不能显示未来隐藏部件/材质，R3须完整源定义＋每实例运行态，不加一个clock字段冒完成。
+- **恢复保原暖态**：同Doc用FixedShadowState及完整未Apply尾部顺序恢复，保8删1的热236，不从最终7集合冷成238；首次GPU登记失败也保真实base。ShadowOnly按原固定资格独立主mesh Ready，资源目录保全部已载mask。A的RuntimeAngle为对象World唯一运行角来源，冷兼容只发生一次；同Doc恢复直接带权威姿态，不重新解释作者raw角。以上仅为本批已写合同，未记运行通过。
 
 bshd范围是已证固定destructible handler；水/岸浪/专用悬崖/坡道、模型动态投影与完整环境等仍在总路线。正常地表texture输入仍限冷驻留原palette，R2不热增/重排。完整冷pathing依赖虽含未编辑复杂地形，并不等于这些域的渲染/作者工具已开放。
 

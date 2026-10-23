@@ -1,8 +1,8 @@
 # V3研究基线与证据裁决（2026-10-22）
 
-本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。2026-10-23进入R2/0.3.0计划整合，尚未实现或验证本批；研究静态裁决不因此提升为原生实机真值。
+本轮将work43/work44及直接引用材料纳入V3总路线。用户要求完整复刻War3原生渲染与WE编辑，冲突优先KKWE可编辑渲染；允许从资料充分部分分批完整实施，不表示允许永久省略效果。R1已完成限定模块分源验收，最终产品33e03439/0.2.0经真实编辑、独立SaveAs审计和新PID重开；见[0.2验收报告](ACCEPTANCE-0.2.0.md)。2026-10-23的R2/0.3.0计划7a79ead8已保存并授权实施，当前为完整源码/合同收口，尚未运行本批验证；研究静态裁决不因此提升为原生实机真值。
 
-## R2新增输入与裁决（2026-10-23，计划阶段）
+## R2新增输入与裁决（2026-10-23，实施依据、未验证）
 
 [本轮66份研究文件身份](../tmp/r2-20261023/c-integration/research-inputs-r0.json)SHA256为2bd40a18ae6ac1fd432bcc10cd8b65d9107b5cf7d2da22c0ac816a0f8f1966b1，包含work37最新[第11份复查](../../../war3dll/work37_native_vs_kaiju_render/docs/11-V3复查-2026-10-23.md)及第10份比较。相对旧r0/r1，53份匹配至少一旧快照、10份变化、3份未列入；这是限定目录盘点，不称全库读完。第11份自身只作源码/文档复查，未运行V3，0.77/0.81旧热点与当前0.2源码/验收不得混用。
 
@@ -15,7 +15,7 @@
 | V3-R17 dshd对象编辑 | [原对象Undo/Redo链](../tmp/r2-20261023/a-edit/undo-chain-refs-r0.txt)、[60CFD0](../tmp/r2-20261023/a-edit/leaf-60cfd0-r0.txt)、[60D020](../tmp/r2-20261023/a-edit/leaf-60d020-r0.txt)及加删变换原链不自动走560A20；原同SHA显式GenerateShadows唯一用户命令链仍有效 | 根准R2解除仅dshd=true的作者写拒绝，保SavedSHD/caster及receiver；bshd/footprint/FX/其它consumer独立。静态完整链裁决，不冒新原生运行对照 |
 | V3-R18 bshd热冷端点 | [固定bitmap合同:68–107](../../../war3dll/work18_boundary_oracle/shadowgate3-contract.md)及新加删/变换/Undo原链无额外clear/rebuild；8重叠删1热236，剩7冷建238，Undo238 | 保原3bit操作，不改宽计数强迫warm/cold一致。0/1/7/8、旧先remove再add及真实资格分开验；对象主mesh不Ready不能导致合格固定影子静默消失 |
 
-R2普通texture、全图pathing资源与fixed bshd依赖见[D-02](EDIT-SAVE-DEPENDENCIES.md)/[接口](INTERFACES.md)。5E7BC0/54A650旧含义已纠正，不把旧缺口复述成永久阻断；完整cold kernel未闭分支则明确施工门，不猜值。原生完整渲染/WE编辑目标不删，研究补证不是产品验收。
+R2普通texture、全图pathing资源与fixed bshd依赖见[D-02](EDIT-SAVE-DEPENDENCIES.md)/[接口](INTERFACES.md)。5E7BC0/54A650旧含义已纠正，不把旧缺口复述成永久阻断；后续原始leaf已补Water行/单位、Bounds三分支/实际margin、特殊known-none与DOO层归属，C适配已落源码但尚未运行。62B420→62BA10另证冷DOO角兼容，A统一保RuntimeAngle，作者Angle不改；同Doc恢复不重新冷转换。证据位于本项目[tmp/a-edit原始leaf](../tmp/r2-20261023/a-edit/)，不修改外部研究摘要。原生完整渲染/WE编辑目标不删，研究补证不是产品验收。
 
 ## 固定输入与适用范围
 

@@ -1,19 +1,19 @@
 # V3首期接口约定
 
-## R2 / 0.3.0拟冻结增量（产品尚未实施）
+## R2 / 0.3.0冻结增量（整批实施中、未验证）
 
-当前运行合同仍来自0.2/33e03439，下面是R2计划接口，不宣称源码已经存在。保DocID＋CAS、同worker作者队列、完整before/after、真实completion＋present及owner线程；不加旧字段兼容别名，不把WPM交给renderer。
+当前已验运行合同仍来自0.2/33e03439。计划7a79ead8后的R2公共类型和接线正在各owner源码中完整实施，下列为本批冻结接口，尚无运行通过结论。保DocID＋CAS、同worker作者队列、完整before/after、真实completion＋present及owner线程；不加旧字段兼容别名，不把WPM交给renderer。
 
 A增BrushTexture="texture"；BrushBegin增Texture *TextureBrush；TextureBrush{GroundID [4]byte;Variation int32}，只有普通texture工具接受该payload。Variation=-1走原自动18项权重，0..31固定；只选原palette首次匹配index0..15，表不增排。ChangeSet仍Points完整7B，增Pathing []PathingChange；PathingChange{X,Y int;Before,After byte}只公开selector3磁盘编码；DirtyMask尾增DirtyPathing，不暴露可写raw counter或缺Units的假全域Runtime7。ReadPathing返回PathingView{DocID string;Revision uint64;Width,Height int;Rect [4]int;Cells []byte}，同样只selector3。新增受信冷BindPathingRules(PathingRules) error和有界版本绑定ReadPathing；PathingRules结构见下；源列/helper未定分支作为同批施工门，未闭不能发布成功能力，外部客户端不得上传rules。
 
 A冷规则精确结构：PathingRules{DocID string;Revision uint64;ID string;Bounds [4][2]float32;Ground []GroundPathingRule;Water WaterPathingRule;Placements []PlacementPathingRule;TerrainDoodads []TerrainDoodadPathingRule}；GroundPathingRule{ID [4]byte;Buildable,Walkable,Flyable int32}；WaterPathingRule{Present bool;Height,DeepLevelPathing float32;Special int32}；FootprintImage{Width,Height int;RGBA []byte;SourceSHA256 string}；PlacementPathingRule{TypeID [4]byte;Variation int32;Kind string;Walkable bool;Alive,Dead *FootprintImage}；TerrainDoodadPathingRule{TypeID [4]byte;Variation uint32;X,Y int32;Image FootprintImage}。字段源列与完整cold helper未闭不能填假0；C提供带实际资源优先级/SHA的自有值，A深拷贝校验，同DocID/currentRevision且未写R2时一次绑定，失败不部分ready。
 
-BrushRules增TextureWeights [18]int32，取实际[TerrainCellRarity]00..17；PathingTouched/DerivedDirty与history cursor/author净diff分别追踪，Save冻结同revision已发布派生身份，不拿“作者净0”自动冒WPM从未dirty。ReadPathing公开selector3有界闭区间，与ReadTerrain一样双核DocID/revision；app.Observation桥预计ReadPathing(docID string, expectedRevision uint64, rect [4]int) (editdoc.PathingView,error)，具体观察路由由A/C同批冻结，不开放规则上传。
+BrushRules增TextureWeights [18]int32，取实际[TerrainCellRarity]00..17；PathingTouched/DerivedDirty与history cursor/author净diff分别追踪，Save冻结同revision已发布派生身份，不拿“作者净0”自动冒WPM从未dirty。ReadPathing公开selector3有界闭区间，与ReadTerrain一样双核DocID/revision；app.Observation.ReadPathing(docID string, expectedRevision uint64, rect [4]int) (editdoc.PathingView,error)，不开放规则上传。自动选择保原18项权重和半开随机算法；文档私有MSVCRT流初值1是本批V3隔离设计，非原进程GetTickCount初始化/共享rand序列，UndoRedo重放实际点不重抽。
 B增type ObjectChangeMask uint8，常量ObjectChangePosition=1、ObjectChangeRotation=2、ObjectChangeScale=4、ObjectChangeDefinition=8；ObjectUpdate新增ChangeMask。C从A真实作者字段前后生成，不能从World矩阵猜；Position含Z，Definition绑定type/variation/实际资源定义。bshd仅Position/Definition触发旧remove→新add，单旋转/scale不动计数，B核未知位/缺失必需位与资源一致性。
 
 B增FixedShadowMask{Key AssetKey;Width,Height uint32;AnchorX,AnchorY int32;Mask []byte}、InitialScene.ShadowMasks、Object.ShadowMask。零表示明确无或原getter未激活该固定consumer；非零绑定自有0/255 mask、anchor/尺寸和已核来源配置。Open接管独占正文；Upsert/Remove/Updated一次事务同时变对象与贡献，不增可漏同步的影子命令；dshd布尔不转为bitmap。Object另增ShadowOnly bool：原生合格固定影子不依赖主mesh Ready；ShadowOnly=true允许Asset零，核有限合法position/World及非零已资格ShadowMask，B明确跳主mesh验证/绘制，保同ID贡献及事务。普通对象默认false，不借alpha0伪装。
 
-B ChangeSet另增ObjectEvents []ObjectEvent；ObjectEventKind为uint8，ObjectEventAdd=1、ObjectEventRemove=2、ObjectEventUpdate=3；ObjectEvent{Kind ObjectEventKind;ID ObjectID}只引用原Upsert/Remove/Updated正文。带活bshd事务必须完整覆盖、无重复/遗漏，B逐事件Update先remove旧再add新，随后才处理下一对象，禁止all-remove/all-add。C必须消费A实际应用/历史事件索引；A侧精确命名由owner同批冻结，不允许用map迭代/排序冒原序。未闭KKWE多选外层顺序时，公开V3事务序须明确为设计，不能仅由单对象链推全外层相同。
+B ChangeSet另增ObjectEvents []ObjectEvent；ObjectEventKind为uint8，ObjectEventAdd=1、ObjectEventRemove=2、ObjectEventUpdate=3；ObjectEvent{Kind ObjectEventKind;ID ObjectID}只引用原Upsert/Remove/Updated正文。A对应PlacementEventKind的Add/Remove/Update值同为1/2/3，PlacementEvent{Kind;Handle}和ChangeSet.PlacementEvents恰覆盖各正文一次。Apply按Remove输入序→Add输入序→Update输入序，每个Update内部旧remove→新add；Undo逆事件序并交换Add/Remove和Update前后，Redo原序。C逐项映射，B禁止all-remove/all-add、重复/漏项及map排序。该外层顺序是V3公开事务设计，不冒整个KKWE多选外层树已证。
 
 B Status增ShadowUpdate ShadowUpdateStats，字段Events、MaskPixels、TouchedCells、CombinedCells、TouchedChunks、TextureCreated、TextureReused、TextureRetired均uint64；表示最后成功Apply这一笔，非累计/物理GPU内存。TouchedCells为唯一候选runtime单元，CombinedCells为唯一seam闭包计算单元；失败不发布成功计数，Cold Open不冒warm，普通帧不为统计扫全图。
 TerrainPointChange继续Index/Before/After[7]byte，R2扩普通纹理/variation与DirtyGroundMaterial；不把未知bit塞为荒芜。GroundTiles/纹理资源仍冷Open准备，热新增/重排须后续单独palette事务，不能低位截断。pathing四层/保存只在A/C，不把它伪成GPU已消费字段。
@@ -22,6 +22,14 @@ TerrainPointChange继续Index/Before/After[7]byte，R2扩普通纹理/variation�
 
 固定影子原getter准入已静态闭合：CDoodads vtable76F5F0 slot80=54AD40，核类型516C20且非5495D0死态才503930取bshd名；slot81=54F710恒1，不能把+324门倒置为死态。5495D0要求destructible flag0x1000000且runtime rec+332 Life为0，runtime按原作者生命byte clamp0..100；不改作者原byte。无需主mesh Ready但未知类型/资格/坏资源不能冒空影子。无saved/boundary时0/1/7/8冷计数输出0/98/238/238，8重叠删1热236、剩7冷238、Undo238；按原热操作保存语义，不能宽计数或冷重放代替。
 资源准备成功后一次发布同Doc不可变manifest与受信rules；所有Apply/UndoRedo仍作者前预检，未知consumer/真实坏读不降为none。dshd解除仅针对显式bake链已闭的caster门，不抹模型实际Unsupported、pathing/bshd/FX资格。完整clock与SimulationTick/ResourceGeneration扩展留紧接R3，本批不接半个时钟；现Receipt身份不因texture/pathing/bshd变化放宽。
+
+冷规则源已闭：Water.slk以MainTileset+Sha查行，缺行回LSha，Height为该行height×128世界偏移，Special为impassable!=0，DeepLevelPathing取实际合并Misc配置原值。destructible Walkable取walkable/bwal，普通doodad恒false；活/死pathTex分别解释，特殊terrain pathTex不拼variation后缀，known-none以零Image保全原表身份。图像去已给扩展后逐候选TGA→BLP、各自map-first，原尺寸RGBA不受renderer质量缩放。W3I parser只原样暴露CameraBounds/Complements/PlayableSize：flag0x400按原Left/Right/Bottom/Top补边与W3E中心/跨度构矩形；非零相机分支用CameraBounds[0]为min、[1]为max并扩实际CameraMargins×128；全abs<2^-22时用实际UnpathableMargins×128构默认最终矩形。所有值有限、矩形有效，缺键/坏读不猜0。
+
+恢复增量：FixedShadowState{DocID;Revision;Width,Height;Center;DefinitionHash;Runtime;Objects;Integrity}；InitialScene.FixedShadowState *FixedShadowState、PendingShadowChanges []ChangeSet。NewFixedShadowState(InitialScene)(FixedShadowState,error)纯CPU；(*Renderer).ExportFixedShadowState()(FixedShadowState,error)仅owner、Close前，可在已有RecoverRequired时导出。cp/tail只读借用，返回自有深拷贝，恢复严格核来源/地图域/SavedSHD与boundary底位/完整性、连续版本及最终对象目录；Runtime按原事件重放，失败不改输入。Status.ShadowRestoreRevision/ShadowReplayCount供核本次恢复来源，非呈现票据。C四槽在作者调用前预留，完整未Apply delta独立于Job256摘要；owner Apply释放，满时后台等槽不等present。首错新作者写背压，End/Save/Recover可继续；同Doc不重Bind pathing/policy。首次GPU Open失败保真实冷base，恢复失败保cp/tail可再试，旧失败Job不回填成功。
+
+C的BrushSettings增加GroundID/TextureVariation，Snapshot.Grounds保完整冷原表及不可涂原因；SetTexture只选首个可寻址ID并结束旧手势。GUI复用同一有界选择器、大小/形状与自动或固定变化0..31，输入仍同worker实际前态。A DirtyPathing仅CPU查询/保存域，C必须剥离后再转B DirtyMask，不能因bit7碰撞伪报Normals。
+
+A的Placement新增只读RuntimeAngle float32，所有冷/热slot及history/seed/query持有该权威运行角。冷DOO只在A建立slot时执行62BA10兼容，热Add用弧度；作者Angle及DOO原字节独立。PlacementTransform末尾新增SetAngle bool：false且作者Angle位未变时移动/缩放保旧运行角；true或Angle位改变时将输入Angle按热弧度赋运行角。外部写正文不提供RuntimeAngle。GUI rotate以RuntimeAngle±15°并SetAngle=true，move/scale保原Angle且false；C对象World/旋转ChangeMask、完整恢复尾部校验用RuntimeAngle，不能重做冷转换。runtime-only变化仍是作者运行态事务和历史，不误算DOO持久净差。
 
 以下保留0.2及0.1来源接口；其中R1“只高度/无pathing”等是当时运行边界，不能解释成R2已实现。
 
