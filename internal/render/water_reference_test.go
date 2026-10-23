@@ -45,3 +45,32 @@ func r5ReferenceActive(c *waterChunk, s waterScope) bool {
 func r5Rules(d WaterDefinition) water.PhaseRules {
 	return water.PhaseRules{Cells: int32(d.Cells), Min: d.Motion.Min, Max: d.Motion.Max, Rate: d.Motion.Rate, Reverse: d.Motion.ReverseUV, TextureCount: int32(len(d.Frames)), TextureOffset: d.TextureOffset, TextureRate: d.TextureRate}
 }
+
+// 非方128×64、离轴非对称透视：near512/far1024，光心为WC3(256,-128,1024)。
+// 以d=1024-z表示前向深度，直接得到clip=(-dx/2-d/4,dy-d/2,2d-1024,d)。
+func r5ReferencePerspectiveView() ViewState {
+	v := testView()
+	v.Revision, v.Width, v.Height = 2, 128, 64
+	v.View = [16]float32{0: -1, 6: 1, 9: -1, 12: 256, 13: -128, 14: -1024, 15: 1}
+	v.Projection = [16]float32{0: .5, 5: -1, 8: .25, 9: .5, 10: -2, 11: -1, 14: -1024}
+	v.NativeCamera.Eye = [3]float32{256, -128, 1024}
+	v.NativeCamera.Target = [3]float32{256, -128, 0}
+	v.NativeCamera.Direction = [3]float32{0, 0, -1}
+	return v
+}
+
+// 从上面的四个解析clip量独立解六个不等式；不调用生产矩阵乘法、反投或scope。
+// dx∈(-2.5d,1.5d)、dy∈(-.5d,1.5d)、d∈(512,1024)，八角XY范围如下。
+func r5ReferencePerspectiveScope() waterScope {
+	return waterScope{
+		rect: [4]float32{-2304, -640, 1792, 1408},
+		planes: [6][4]float32{
+			{.5, 0, .75, -896},
+			{-.5, 0, 1.25, -1152},
+			{0, -1, .5, -640},
+			{0, 1, 1.5, -1408},
+			{0, 0, 2, -1024},
+			{0, 0, -1, 0},
+		},
+	}
+}

@@ -21,7 +21,7 @@ if(!$run){$run='r5-related-'+$runMode+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'
 if($run -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'){throw 'RunName仅允许有界ASCII字母、数字、点、下划线和连字符'}
 $record=$verificationInput.RecordDirectory;if(!$record){$record=Join-Path $project ('tmp/verification/'+$run)}
 $record=[IO.Path]::GetFullPath($record,$project);New-V3RunDirectory $record (Join-Path $project 'tmp')
-$summary=[ordered]@{ready=$false;version='0.6.0';mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅R5普通水完整链及明确直接依赖合同；不运行作者保存、FW、旧地表/模型GPU矩阵或普通FPS','CPU/race不选择GPU函数且不接受skip；GPU仅普通水颜色/纹理/共同队列、局部高度、旧包/flight与同Doc恢复单门','原生依据为已登记KKWE静态原码与明确V2兼容补充；本Vulkan控例不冒KKWE现场像素oracle')}
+$summary=[ordered]@{ready=$false;version='0.6.0';mode=$runMode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;actualGPUExecuted=$false;limitations=@('仅R5-r1集中修复及原受阻五包的完整相关门；A首轮已过部分仅复验新增低18位ground主，不重phase/LUT','CPU/race不选择GPU函数且不接受skip；GPU仍唯一普通水复合/生命周期门，含固定二维V与跨高度Z控例','原生依据为已登记KKWE静态原码与明确V2兼容补充；本Vulkan控例不冒KKWE现场像素oracle')}
 $failure=$null;$phase='工具与来源'
 try {
   $ctx=New-V3Context $project $record $verificationInput.GoPath $verificationInput.CCPath $verificationInput.CXXPath $verificationInput.WindresPath
@@ -32,10 +32,11 @@ try {
   $renderOld=@('TestR3RendererOrderNativeProducerAndDistance','TestR3RendererOrderComparatorAndWholeLayerConsumer','TestR3RendererPagesOwnedUniformAndLeaseReuse','TestR3RendererPagesRangesLimitsAndFailedPreparation','TestR3RendererPagesCaptureReservationAndCompleteState','TestR4RendererSnapshotValidationAndAtomicFailure','TestR4RendererSnapshotHashCurrentHeaderAndTime','TestRendererTerrainShadeOrderLocalPublicationAndFailure','TestRendererEnvironmentOwnershipAndFrameIdentity','TestRendererUpdatedWarmObjectsAndSuspension','TestRendererCompletionPresentationAndRevisionIdentity','TestRendererApplyAtomicLocalAndWarmAssets')
   $renderNew=@('TestR5WaterDefinitionsProfilesAndOwnership','TestR5WaterGeometryCornersGroundAndLocalPatch','TestR5WaterColorDepthAndMaterial','TestR5WaterActivePredicatesAndCameraMapping','TestR5WaterSharedQueueNativePrefix','TestR5WaterAtomicFrameAndOwnership','TestR5WaterCompletionCaptureAndRecovery','TestR5WaterAliasInvalidationAndLocalBounds')
   $plans=@(
-    [ordered]@{path='./internal/war3/water';families=@('TestR5Water');exact=@()},
+    [ordered]@{path='./internal/war3/water';families=@();exact=@('TestR5WaterGroundLow18NestedOrientation')},
+    [ordered]@{path='./internal/war3/slk';families=@();exact=@('TestR5SLKCellMetadataPreservesLegacyValues','TestR5SLKMalformedQuoteMetadataPreservesLegacyAcceptance')},
     [ordered]@{path='./internal/observe';families=@();exact=@('TestR5WaterPNGReceiptUsesCompletedHash','TestObservePNGHTTPFileAndLease')},
     [ordered]@{path='./internal/render';families=@();exact=@($renderNew)+@($renderOld)},
-    [ordered]@{path='./internal/sceneimport';families=@('TestR5SceneImportWater');exact=@('TestSceneImportMapFailureCannotBecomeClientFallback','TestSceneImportKeepsOriginalMipsAndIdentity','TestSceneImportAcceptsValidatedOnePixelMipTail','TestSceneImportRejectsMalformedOnePixelMipTail','TestSceneImportPolicyHolderAndPartialCoverageAreHonest')},
+    [ordered]@{path='./internal/sceneimport';families=@('TestR5SceneImportWater');exact=@('TestSceneImportMapFailureCannotBecomeClientFallback','TestSceneImportKeepsOriginalMipsAndIdentity','TestSceneImportAcceptsValidatedOnePixelMipTail','TestSceneImportRejectsMalformedOnePixelMipTail','TestSceneImportPolicyHolderAndPartialCoverageAreHonest','TestR5SceneImportWaterBudgetRejectsBeforeDecodeAndGeneration','TestR5SceneImportWaterBudgetRejectsNextSlotAtomically','TestR5SceneImportWaterDeclared513SlotsRemainWhole','TestR5SceneImportWaterTexFileTypedCellsAndMalformedQuotes','TestR5SceneImportWaterFailuresKeepTypedSourceContext')},
     [ordered]@{path='./internal/app';families=@('TestR5ControllerWater');exact=@('TestR3ControllerClockRealFlagsPauseSpeedAndSuspend','TestR3ControllerClockFractionGlobalWrapAndSaturation','TestR3ControllerPlaybackValidationCASAndOwnedPayload','TestR3ControllerPlaybackNoopAndControlFingerprint','TestR3ControllerModelRecoveryPreservesClockAndWholeTail','TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall','TestR3ControllerFrameGoalsBindSimulationAndFreshSample','TestR3ControllerPlaybackPreparedEndpointIsNotPresentation','TestR3ControllerNoFrameAndFailedSampleRequestBoundedOwnerIdle','TestR2ControllerFirstGPUFailureRetainsRealBaseWithoutChangingOldDocument','TestR2ControllerRecoveryKeepsWarmSaturationAndRetriesWholeTail')},
     [ordered]@{path='./internal/nativehost';families=@('TestR5NativeWater');exact=@('TestR3NativeUIPlaybackLabelsAndSeekUseActualSequence','TestR3NativeUIPlaybackMenuAndTitleReflectPreviewState')}
   )
@@ -111,7 +112,12 @@ try {
   $preserved=($beforeGit|ConvertTo-Json -Compress) -ceq ($afterGit|ConvertTo-Json -Compress) -and (Get-V3Fingerprint $beforeFiles) -ceq (Get-V3Fingerprint $afterFiles)
   $summary.source['after']=$afterGit;$summary.source.preserved=$preserved
   if(!$preserved){throw '实际源码或依赖身份漂移，不能接受本次结果'}
-  if(@($runs|Where-Object {$_.exitCode -ne 0}).Count -or $main.fail -ne 0 -or $sub.fail -ne 0 -or $packages.fail -ne 0){throw '相关合同实际失败，保留各包原始日志与结束计数'}
+  # 来源复核完成后切回实际合同阶段；编译失败不能被记成来源守卫失败。
+  $phase='相关Go合同编译或执行结果'
+  $failedCommands=@(for($i=0;$i -lt $runs.Count;$i++){if($runs[$i].exitCode -ne 0){[ordered]@{package=$commands[$i].package;selector=$commands[$i].selector;exitCode=$runs[$i].exitCode;stdoutPath=$runs[$i].stdoutPath;stderrPath=$runs[$i].stderrPath}}})
+  $summary['failedCommands']=$failedCommands
+  if($failedCommands.Count -or $main.fail -ne 0 -or $sub.fail -ne 0 -or $packages.fail -ne 0){throw '相关Go合同编译或执行失败，保留各包非零退出、原始日志与结束计数'}
+  $phase='逐包逐主合同覆盖与零skip'
   if($coverageErrors.Count -or $main.pass -ne $expected.Count -or $packages.pass -ne $plans.Count -or $main.skip -ne 0 -or $sub.skip -ne 0 -or $packages.skip -ne 0){throw '逐包/逐主合同覆盖或零skip守卫不符'}
   if($runMode -ceq 'gpu' -and !$summary.actualGPUExecuted){throw 'R5实际Vulkan门没有完整执行通过'}
   $summary.ready=$true;$summary.exitCode=0

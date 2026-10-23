@@ -3,13 +3,62 @@ package render
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"reflect"
+	"strings"
 	"testing"
+
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
+
+var r5WaterGeometryFailure = errors.New("定向第二笔水候选几何失败")
+
+// 只包装本合同的资源拥有者；普通地面分配不能冒作水失败命中。
+type r5WaterFailResources struct {
+	*fakeResources
+	armed          bool
+	waterCalls     int
+	hitWater       bool
+	allocated      []rendering.SceneResourceRef
+	waterAllocated []rendering.SceneResourceRef
+}
+
+func (f *r5WaterFailResources) CreateGeometry(name string, vertices []rendering.Vertex, indices []uint32) (rendering.SceneResourceRef, error) {
+	water := strings.Contains(name, "/water/")
+	if f.armed && water {
+		f.waterCalls++
+		if f.waterCalls == 2 {
+			f.hitWater = true
+			return rendering.SceneResourceRef{}, r5WaterGeometryFailure
+		}
+	}
+	ref, err := f.fakeResources.CreateGeometry(name, vertices, indices)
+	if f.armed && err == nil {
+		f.allocated = append(f.allocated, ref)
+		if water {
+			f.waterAllocated = append(f.waterAllocated, ref)
+		}
+	}
+	return ref, err
+}
+
+type r5ResolvedTimes struct {
+	r4Times
+	resolved []ObjectID
+}
+
+func (s *r5ResolvedTimes) ResolveClassicTime(id ObjectID, key AssetKey) (mdx.ClassicTime, error) {
+	value, err := s.r4Times.ResolveClassicTime(id, key)
+	if err == nil {
+		s.resolved = append(s.resolved, id)
+	}
+	return value, err
+}
 
 func TestR5WaterAtomicFrameAndOwnership(t *testing.T) {
 	s := r5Scene(9, true)
-	r, fake := r4Open(t, s)
+	r, _ := r4Open(t, s)
 	defer r.Close()
 	r5Prepare(t, r, s, s.Water.Phase)
 	old := r.modelFrame
@@ -44,18 +93,108 @@ func TestR5WaterAtomicFrameAndOwnership(t *testing.T) {
 	if !bytes.Equal(push, p.Passes[0].Push) || !bytes.Equal(upload, p.Uploads[len(p.Uploads)-1].Source) || r.modelPages[0].uniform == r.modelPages[1].uniform {
 		t.Fatal("旧包或其相机/环境页被重用")
 	}
-	// 几何失败前值、chunk目录和phase保持；实际合法water height由renderer消费，作者门仍在上层。
-	before := r.scene.terrain.source.Points[40]
-	after := before
-	binary.LittleEndian.PutUint16(after[:2], 8208)
-	chunks := append([]*waterChunk(nil), r.scene.water.chunks...)
-	fake.failGeometry = fake.geometryCalls + 1
-	if e := r.Apply(ChangeSet{DocID: s.DocID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{40, before, after}}}); e == nil {
-		t.Fatal("几何定向失败未发生")
-	}
-	if r.scene.revision != 1 || r.scene.terrain.source.Points[40] != before || !reflect.DeepEqual(chunks, r.scene.water.chunks) {
-		t.Fatal("Apply失败污染原作者/水目录")
-	}
+	t.Run("第二笔水候选失败与同事务重试", func(t *testing.T) {
+		input := r5Scene(9, true)
+		// 真实深度变化必须改变共享四块的顶点色，避免仅改bounds而没有水分配。
+		input.Water.Definitions[0].DepthRGBA = [4][4]byte{{0, 0, 0, 255}, {128, 192, 224, 255}, {128, 192, 224, 255}, {255, 255, 255, 255}}
+		r5RefreshSource(input.Water)
+		candidate, base := r4Open(t, input)
+		defer candidate.Close()
+		r5Prepare(t, candidate, input, input.Water.Phase)
+		resources := &r5WaterFailResources{fakeResources: base, armed: true}
+		candidate.resources = resources
+		oldStatus, oldFrame := candidate.Status(), candidate.modelFrame
+		oldPoints := append([][7]byte(nil), candidate.scene.terrain.source.Points...)
+		oldPhase := append([]WaterPhaseState(nil), candidate.scene.water.lastPhase...)
+		oldWaterStats := candidate.scene.water.lastUpdate
+		oldPointers := append([]*waterChunk(nil), candidate.scene.water.chunks...)
+		oldChunks := make([]waterChunk, len(oldPointers))
+		for i, chunk := range oldPointers {
+			oldChunks[i] = *chunk
+			oldChunks[i].geometry = append([]waterGeometry(nil), chunk.geometry...)
+		}
+		before := oldPoints[40]
+		after := before
+		binary.LittleEndian.PutUint16(after[:2], 8256)
+		delta := ChangeSet{DocID: input.DocID, BaseRevision: 1, Revision: 2, Terrain: []TerrainPointChange{{40, before, after}}}
+		if err := candidate.Apply(delta); !errors.Is(err, r5WaterGeometryFailure) {
+			t.Fatal("未精确命中第二笔水候选分配", err)
+		}
+		if !resources.hitWater || resources.waterCalls != 2 || len(resources.waterAllocated) != 1 {
+			t.Fatal("失败被地面路径冒领，或缺首笔真实私有水分配", resources.hitWater, resources.waterCalls, resources.waterAllocated)
+		}
+		gotStatus := candidate.Status()
+		if candidate.scene.revision != 1 || !reflect.DeepEqual(oldPoints, candidate.scene.terrain.source.Points) || candidate.modelFrame != oldFrame || !reflect.DeepEqual(oldPhase, candidate.scene.water.lastPhase) || candidate.scene.water.lastUpdate != oldWaterStats || gotStatus.AppliedRevision != oldStatus.AppliedRevision || gotStatus.ReadySimulationRevision != oldStatus.ReadySimulationRevision || gotStatus.ReadySampleSerial != oldStatus.ReadySampleSerial || gotStatus.Stats != oldStatus.Stats || gotStatus.Water != oldStatus.Water || gotStatus.Models != oldStatus.Models || gotStatus.ShadowUpdate != oldStatus.ShadowUpdate {
+			t.Fatal("水候选失败发布了作者、phase、ready或统计的部分状态", gotStatus, oldStatus)
+		}
+		for i, chunk := range candidate.scene.water.chunks {
+			if chunk != oldPointers[i] || !reflect.DeepEqual(*chunk, oldChunks[i]) {
+				t.Fatal("失败原地改写旧水块或其Ref", i)
+			}
+			for _, geometry := range chunk.geometry {
+				if geometry.ref.Valid() {
+					if _, retired := base.retired[geometry.ref]; retired {
+						t.Fatal("失败错误退休了仍活的旧水几何", i, geometry.ref)
+					}
+				}
+			}
+		}
+		for _, ref := range resources.allocated {
+			if _, retired := base.retired[ref]; !retired {
+				t.Fatal("失败遗留本次私有候选资源", ref, resources.waterAllocated)
+			}
+		}
+		resources.armed = false
+		if err := candidate.Apply(delta); err != nil {
+			t.Fatal("同作者delta不能完整重试", err)
+		}
+		if candidate.scene.revision != 2 || candidate.scene.terrain.source.Points[40] != after || candidate.scene.water.lastUpdate.ChangedChunks != 4 || candidate.scene.water.lastUpdate.GeometryCreated != 4 || candidate.scene.water.lastUpdate.GeometryRetired != 4 || !reflect.DeepEqual(oldPhase, candidate.scene.water.lastPhase) {
+			t.Fatal("水失败重试未一次提交四个真实水候选", candidate.scene.water.lastUpdate)
+		}
+		r5Prepare(t, candidate, input, input.Water.Phase)
+		if candidate.modelFrame.author != 2 || candidate.Status().ReadySampleSerial <= oldStatus.ReadySampleSerial {
+			t.Fatal("合法重试没有产生新作者完整样本")
+		}
+	})
+	t.Run("后段模型失败不提交水与新缓存", func(t *testing.T) {
+		input := r4Scene("dynamic", 3)
+		wet := r5Scene(9, true)
+		input.Terrain, input.Water = wet.Terrain, wet.Water
+		input.Textures = append(input.Textures, wet.Textures[2:]...)
+		joint, _ := r4Open(t, input)
+		defer joint.Close()
+		r5Prepare(t, joint, input, input.Water.Phase)
+		previous, previousStatus := joint.modelFrame, joint.Status()
+		previousPhase := append([]WaterPhaseState(nil), joint.scene.water.lastPhase...)
+		previousBytes := joint.modelSnapshots.bytes
+		previousCache := make(map[ObjectID]*modelSnapshot, len(joint.modelSnapshots.entries))
+		for id, body := range joint.modelSnapshots.entries {
+			previousCache[id] = body
+		}
+		ahead := input.Water.Phase
+		ahead.Types = append([]WaterPhaseState(nil), ahead.Types...)
+		ahead.Types[0].UpdateSerial, ahead.Types[0].Offset[1] = 1, .375
+		times := &r5ResolvedTimes{r4Times: r4Times{assets: input.Models, frame: 250, fail: input.Objects[2].ID}}
+		request := r4Input(joint, times.r4Times)
+		request.Times, request.Water = times, &ahead
+		if err := joint.PrepareModelFrame(request); !errors.Is(err, r4ResolverError) {
+			t.Fatal("没有命中后段实例真实resolver失败", err)
+		}
+		if !reflect.DeepEqual(times.resolved, []ObjectID{input.Objects[0].ID, input.Objects[1].ID}) || joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || joint.modelSnapshots.bytes != previousBytes || len(joint.modelSnapshots.entries) != len(previousCache) || joint.Status().Models != previousStatus.Models || joint.Status().Water != previousStatus.Water || joint.Status().ReadySampleSerial != previousStatus.ReadySampleSerial {
+			t.Fatal("后段失败没有保留整个联合正文和实际缓存", times.resolved, joint.Status())
+		}
+		for id, body := range previousCache {
+			if joint.modelSnapshots.entries[id] != body {
+				t.Fatal("后段失败提前提交前实例的新缓存", id)
+			}
+		}
+		times.fail, times.resolved = ObjectID{}, nil
+		request = r4Input(joint, times.r4Times)
+		request.Times, request.Water = times, &ahead
+		if err := joint.PrepareModelFrame(request); err != nil || joint.Status().Models.SamplerCalls != 3 || !reflect.DeepEqual(joint.scene.water.lastPhase, ahead.Types) || joint.modelFrame == previous {
+			t.Fatal("后段失败后的合法新号未完整联合重试", err, joint.Status())
+		}
+	})
 }
 
 func TestR5WaterCompletionCaptureAndRecovery(t *testing.T) {

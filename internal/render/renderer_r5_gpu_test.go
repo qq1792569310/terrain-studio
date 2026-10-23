@@ -152,6 +152,52 @@ func r5GPUAssertPixel(t *testing.T, name string, c v3.CaptureResult, x, y int, w
 		}
 	}
 }
+
+// 相位期望是事前固定的IEEE位型；同时核对应真实完成packet的全部水push原word。
+// 这补充既有buffer传输读回，不把生产upload正文自身当作相位语义期望。
+func (s *r5GPUSide) assertVectorPhase(t *testing.T, c v3.CaptureResult, serial uint64, offsets [3]uint32, directions [3]int32, textureTime uint32) {
+	t.Helper()
+	if len(s.phase.Types) != 1 || c.Receipt == nil {
+		t.Fatal("向量控例缺完整单类型phase或实际回执")
+	}
+	phase := s.phase.Types[0]
+	if phase.Definition != s.h.initial.Water.Definitions[0].Key || phase.UpdateSerial != serial || phase.Direction != directions || phase.TextureIndex != 0 || math.Float32bits(phase.TextureTime) != textureTime {
+		t.Fatal("实际A输入不同于事前固定的相位身份/serial/时间/槽", phase, serial, textureTime)
+	}
+	for axis, want := range offsets {
+		if math.Float32bits(phase.Offset[axis]) != want {
+			t.Fatalf("相位分量%d原位不同 got=%08x want=%08x", axis, math.Float32bits(phase.Offset[axis]), want)
+		}
+	}
+	packet, ok := s.observer.packets[r3GPUIdentity(c.Receipt.Identity)]
+	if !ok {
+		t.Fatal("向量控例未找到同一真实完成packet")
+	}
+	wanted := [8]uint32{offsets[0], offsets[1], offsets[2], 0, 256, 1, 0, 0}
+	waterRuns := 0
+	for _, pass := range packet.Passes {
+		for _, run := range pass.Runs {
+			if run.PushBytes != 32 {
+				continue
+			}
+			waterRuns++
+			if uint64(run.PushOffset)+32 > uint64(len(pass.Push)) {
+				t.Fatal("水push范围越出本packet自有正文", run)
+			}
+			var actual [8]uint32
+			for word := range actual {
+				actual[word] = binary.LittleEndian.Uint32(pass.Push[int(run.PushOffset)+word*4:])
+			}
+			if actual != wanted {
+				t.Fatalf("完整水push原word不同 got=%08x want=%08x", actual, wanted)
+			}
+		}
+	}
+	if waterRuns != 4 {
+		t.Fatal("向量控例未保四个实际水源块", waterRuns)
+	}
+}
+
 func (s *r5GPUSide) install(t *testing.T, input v3.InitialScene) {
 	t.Helper()
 	h := s.h
@@ -381,6 +427,7 @@ func TestR5WaterActualVulkanCompositeAndLifetime(t *testing.T) {
 	uvInput.Water.Phase.CatalogHash = uvCatalog
 	s.install(t, uvInput)
 	u0 := s.capture(t, "实际纹理UV偏移前")
+	s.assertVectorPhase(t, u0, 0, [3]uint32{0, 0, 0}, [3]int32{1, 1, 1}, 0)
 	r5GPUAssertPixel(t, "UV蓝半图", u0, 4, 4, [4]byte{0, 0, 255, 255}, 1)
 	uvDef := uvInput.Water.Definitions[0]
 	uvPhase, err := water.CompilePhase(water.PhaseRules{Cells: int32(uvDef.Cells), Min: uvDef.Motion.Min, Max: uvDef.Motion.Max, Rate: uvDef.Motion.Rate, Reverse: uvDef.Motion.ReverseUV, TextureCount: 2, TextureOffset: 0, TextureRate: 4})
@@ -393,9 +440,91 @@ func TestR5WaterActualVulkanCompositeAndLifetime(t *testing.T) {
 	}
 	s.phase.Types[0] = v3.WaterPhaseState{Definition: uvDef.Key, UpdateSerial: 1, Offset: advanced.Offset, Direction: advanced.Direction, TextureTime: advanced.TextureTime, TextureIndex: advanced.TextureIndex}
 	u1 := s.capture(t, "实际纹理UV偏移后")
+	s.assertVectorPhase(t, u1, 1, [3]uint32{0xbf000000, 0xbf000000, 0x40000000}, [3]int32{1, 1, -1}, 0x43000000)
 	r5GPUAssertPixel(t, "UV平移到红半图", u1, 4, 4, [4]byte{255, 0, 0, 255}, 1)
 	if u0.Receipt.WaterSampleHash == u1.Receipt.WaterSampleHash || bytes.Equal(u0.RGBA, u1.RGBA) {
 		t.Fatal("UV实际输入未消费")
+	}
+	// 4×4四象限是二维非对称源；U/Z保持0，只有V从0前进3/8。
+	// 固定比例内点的原V约5/16，前后都在两行同色的平台内；负号或错轴不会得到黄色。
+	vInput := r5GPUInput(0, 255, 254)
+	quadrants := [4][4]byte{{255, 0, 0, 255}, {0, 0, 255, 255}, {0, 255, 0, 255}, {255, 255, 0, 255}}
+	vectorPixels := make([]byte, 4*4*4)
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			color := quadrants[(y/2)*2+x/2]
+			copy(vectorPixels[(y*4+x)*4:], color[:])
+		}
+	}
+	vOldTexture := vInput.Water.Definitions[0].Frames[0].Texture
+	vTexture := v3.AssetKey(sha256.Sum256(vectorPixels))
+	for i := range vInput.Textures {
+		if vInput.Textures[i].Key == vOldTexture {
+			vInput.Textures[i].Key = vTexture
+			vInput.Textures[i].Levels = []rendering.TextureMipRGBA{{Width: 4, Height: 4, Pixels: vectorPixels}}
+		}
+	}
+	vDefinition := &vInput.Water.Definitions[0]
+	vDefinition.Frames[0].Texture = vTexture
+	vDefinition.Motion = v3.WaterMotion{Min: [3]float32{-256, -256, 0}, Max: [3]float32{256, 256, 0}, Rate: [3]float32{0, 96, 0}}
+	vCatalog, err := v3.WaterCatalogHash(*vInput.Water)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vInput.Water.Phase.CatalogHash = vCatalog
+	s.install(t, vInput)
+	v0 := s.capture(t, "二维纹理V单轴构造态")
+	vX, vY := int(v0.Width)/16, 5*int(v0.Height)/64
+	r5GPUAssertPixel(t, "V单轴前右上蓝象限", v0, vX, vY, [4]byte{0, 0, 255, 255}, 1)
+	s.assertVectorPhase(t, v0, 0, [3]uint32{0, 0, 0}, [3]int32{1, 1, 1}, 0)
+	vPhase, err := water.CompilePhase(water.PhaseRules{Cells: 2, Min: vDefinition.Motion.Min, Max: vDefinition.Motion.Max, Rate: vDefinition.Motion.Rate, TextureCount: 2, TextureRate: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vAdvanced, err := vPhase.Advance(vPhase.InitialState(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.phase.Types[0] = v3.WaterPhaseState{Definition: vDefinition.Key, UpdateSerial: 1, Offset: vAdvanced.Offset, Direction: vAdvanced.Direction, TextureTime: vAdvanced.TextureTime, TextureIndex: vAdvanced.TextureIndex}
+	v1 := s.capture(t, "二维纹理V单轴三分之八")
+	s.assertVectorPhase(t, v1, 1, [3]uint32{0, 0x3ec00000, 0}, [3]int32{1, 1, 1}, 0x3f800000)
+	r5GPUAssertPixel(t, "V单轴后右下黄象限", v1, vX, vY, [4]byte{255, 255, 0, 255}, 1)
+	if v0.Receipt.WaterSampleHash == v1.Receipt.WaterSampleHash || bytes.Equal(v0.RGBA, v1.RGBA) {
+		t.Fatal("二维纹理V单轴没有形成不同实际消费")
+	}
+	// 固定不透明三角形原Z128，实例Y平移-80后为48；水静态Z32从其下方推进到64。
+	// 相机保持俯视，中心内点在三角形内；仅Z会改变两者深度顺序，U/V和纹理槽均固定。
+	zInput := r5GPUInput(0, 255, 254)
+	zDefinition := &zInput.Water.Definitions[0]
+	zDefinition.Motion = v3.WaterMotion{Min: [3]float32{-256, -256, 0}, Max: [3]float32{256, 256, 64}, Rate: [3]float32{0, 0, 32}}
+	zCatalog, err := v3.WaterCatalogHash(*zInput.Water)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zInput.Water.Phase.CatalogHash = zCatalog
+	zInput.Models = append(zInput.Models, gpuClassicAsset(v3.AssetKey{101}, v3.AssetKey{2}, false, false, false, 0, 1))
+	zOccluder := v3.Object{ID: v3.ObjectID{Slot: 9, Generation: 1}, Asset: v3.AssetKey{101}, ModelSourceKey: v3.LogicalSourceKey{101}, World: gpuIdentity(), Appearance: gpuAppearance()}
+	zOccluder.World[13] = -80
+	zInput.Objects = []v3.Object{zOccluder}
+	s.install(t, zInput)
+	z0 := s.capture(t, "水Z32低于固定遮挡48")
+	zX, zY := int(z0.Width)/2, int(z0.Height)/2
+	s.assertVectorPhase(t, z0, 0, [3]uint32{0, 0, 0}, [3]int32{1, 1, 1}, 0)
+	r5GPUAssertPixel(t, "Z推进前固定不透明遮挡", z0, zX, zY, [4]byte{220, 20, 30, 255}, 1)
+	zPhase, err := water.CompilePhase(water.PhaseRules{Cells: 2, Min: zDefinition.Motion.Min, Max: zDefinition.Motion.Max, Rate: zDefinition.Motion.Rate, TextureCount: 2, TextureRate: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	zAdvanced, err := zPhase.Advance(zPhase.InitialState(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.phase.Types[0] = v3.WaterPhaseState{Definition: zDefinition.Key, UpdateSerial: 1, Offset: zAdvanced.Offset, Direction: zAdvanced.Direction, TextureTime: zAdvanced.TextureTime, TextureIndex: zAdvanced.TextureIndex}
+	z1 := s.capture(t, "水Z64高于固定遮挡48")
+	s.assertVectorPhase(t, z1, 1, [3]uint32{0, 0, 0x42000000}, [3]int32{1, 1, 1}, 0x3f800000)
+	r5GPUAssertPixel(t, "Z推进后水越过固定高度", z1, zX, zY, [4]byte{180, 80, 40, 255}, 1)
+	if z0.Receipt.WaterSampleHash == z1.Receipt.WaterSampleHash || bytes.Equal(z0.RGBA, z1.RGBA) || h.renderer.Status().Models.Queue20Collected != 1 || h.renderer.Status().Models.Queue24Collected != 4 {
+		t.Fatal("Z控例缺实际深度交叉或固定模型/水队列", h.renderer.Status().Models)
 	}
 	// 非对称原byte色/全局色/ObjectLUT，再乘>1的Unit灯：先clamp灯和会明显失败。
 	colorInput := r5GPUInput(0, 255, 254)
