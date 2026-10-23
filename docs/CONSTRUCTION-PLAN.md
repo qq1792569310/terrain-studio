@@ -1,30 +1,24 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R6 / 0.7.0的r2结果与r3范围（2026-10-24）
+## R6 / 0.7.0限定普通崖坡模块已验收（2026-10-24）
 
-唯一正式合同为[普通崖坡完整计划](R6-CLIFF-RAMP-PLAN.md)，原审定正文保留；根批准的新纠正及本批事实先落其末尾追加，再实施合同修复。r2不是重新设计或已通过验收。
+根已判本批限定通过，产品来源 `b6721a2ea7985c6b23278584852378d2079736ca`、版本0.7.0；完整V3未完成。[验收报告](ACCEPTANCE-0.7.0.md)为当前事实入口，[原计划](R6-CLIFF-RAMP-PLAN.md)保审定正文及所有修复追加历史。根串行保存开发/修复来源并集中运行，开发代理没有逐改测。
 
-r2提交已保存：A `c0a8392`、B `1e93e4a`、最终C/完整来源 `a63a58061007da4dd08ba91c07f2ac3efd564c42`。根集中CPU/race各26主全部有终态，24主29子通过、2主1子失败、0skip，运行期间源码保持。失败为`TestR6CliffJointApplyFailureAndRetry`（含“cliff与water后绑定”子例）及`TestR2ShadowBitmapEventsAndShadowOnlyGuards`。
+A原数组/packed/layout/冷热数学与读取闭包、C严格冷资源/逻辑对象目录/双表/BVH/作者坐标、B独立崖坡与完整ground发布/receiver/flight/同Doc保hot链均已接齐。冷目录256MiB、实例512MiB为先预留后分配的声明预算，含receiver/normal线，不冒总heap/GPU峰值。作者已经提交后的GPU/Apply失败保完整历史、四槽尾部与背压，不能虚构CPU/GPU跨域回滚。
 
-本批GPU真实设备/三flight及client128×96成立；serial=1/slot=0已完成fence并复制49152B。随后交换链重建导致`Present=false`，**CaptureCompleted双门回执为0，像素断言及后续门未执行**。原综合汇总“0完成读回”的不精确表述由[GPU分层澄清](../tmp/acceptance-0.7.0/gpu-r1-layer-clarification-r0.md)（SHA256 `4ed83afc65efd4dd072d3d3ede63875b1566e0e3953b718f7f4bb8a895d8ffe7`）更正，原件保持；不能称0 GPU读回，也不能把一次读回冒成画面通过。旧5a7475f/r1的37次失败读回独立保留。综合原件 `tmp/acceptance-0.7.0/combined-findings-r2.json` SHA256 `4afeee2b3cf99942329c505424f4f3f2164052352477c9ac1aec5224c1ab757e`。
+| 已完成检查 | 实际边界 |
+| --- | --- |
+| 相关CPU/race | 各158主按最后实际来源逐名闭合；最终窄复验各2主9子通过，不称最终SHA158主重跑 |
+| shader / GPU / build | 原四步shader通过；完整唯一GPU1主12子通过，44次图像复制17/13/14、3准备probe另计；0.7生产构建ready且来源保持 |
+| Western暖height / 输入 | 实际干崖点+256raw、Undo/Redo7B及热图精确；GUI拖动5点、整笔Undo回API热图。原图RampFlag0，不冒真实ramp画面 |
+| 同Doc / 保存 / 重开 | Scene1→2保hot；原30s助手超时、未重发、Job36.962s成功。唯一GUI SaveAs仅W3E/WPM，独立审计及新PID冷态/保存点通过 |
+| 保护 / 退出 | 事前Rev1与Rev7及新PID完整selector3零差；两实例exit0/crash0、剩余0；460来源输入与36保护保持 |
 
-根已按[r3整批授权](../tmp/acceptance-0.7.0/repair-authorization-r3.md)批准：B仅改`internal/render/`下`cliff_lifecycle_test.go`、`shadow_bitmap_test.go`、`renderer_r6_gpu_test.go`三个既有合同，C仅维护当前六文档，总9路径；A及所有生产、公共harness、FW、shader/SPV、版本和API保持。全部READY并由根保存来源后，按[两主选择器](../tmp/acceptance-0.7.0/repair-selectors-r3.json)集中CPU/race两个失败主及完整唯一GPU，不预记通过；已过且不受影响的结果保原来源。
+准入为heightAllowed/materialAllowed双表：完整prepared dry普通cliff/ramp仅low14窄许可，实际patch及NativeVisit∪ValueReverse全资格闭包都合格；material仍旧表。任何special实际记录（含KnownNone）不开放本批新增许可，因源模型远端height消费者尚未闭；这不追溯收紧R5旧干陆许可。岸线/水、荒芜、active/unknown与所有layer/ramp/variation/palette写继续拒，不新增工具或保存生产路由；R2 pathing生产保持。
 
-r3只修实际前提：晚绑定夹具先有真实水色变化/候选，ShadowOnly转drawable具合法Appearance；原回滚/退休/事件/GEOS资格保持。三次固定尺寸调整后显式RemakeSwapChain并核真实Extent/Images，新View/target身份建立后以无CaptureRequest的真实准备探针核同identity fence+Present。探针单独记录，不算PNG/42控点/三flight覆盖；失败即失败，不吞CaptureFailed或靠固定睡眠/失败截图重试。之后所有真实捕获仍严守CaptureCompleted双门及既定控点/容差。原失败、旧READY与R6历史全部保留，完整V3未完。
+独立dry热reference在编辑前预定selector3零delta；冻结任何修改前完整冷基线，再比较编辑后全grid与保存WPM。此为归档/编码/完整期望审计，不是独立原生全图冷算法oracle；PathingTouched单调，非原手工WPM恒等。cold seam/hot normal按参考分层，同Doc保hot，新PID只核保存作者数据cold态。暖现有阶段/外部观察与局部工作量保留，冷打开/恢复另列，无FPS结论。
 
-三项真实生产纠正以原体及输入映射为依据：保完整Query/原访问/法线写集，仅实际Position/Normal位变点及GroundCellPublication改变发布surface，17×17中心仍只重建5/6/9/10；5808B0仅辅助线先按z²+y²+x²及原存储序归一，实体normal不变；专用原indices只做XZY而不换序，须CCW+BackCull，ground/Classic已有三角索引交换仍用公共CW。原冻结API“不归一”和专用CW映射假设的明确更正、完整坐标链及原证在R6末尾追加，旧冻结包保历史身份。
-
-C合同保合法无HANIM静态源CompileClassic成功对照；独立RenderMode=1与sphere Shading=2源同时要求专用raw保原字段、全部层/UV/法线/PTYP-PCNT-PVTX及实际 `i.model` 拒发布且无半登记。结构编译成功、ModelAsset.Unsupported的附带消费者说明与作者许可分层，不用nil error解除发布门；不增主或改B selector。
-
-完整范围为 W3E 普通 cliff/ramp 独立冷预览，ground normal/display、独立 geometry/normal/bounds、ground/cliff shade receiver 与 water 同版局部更新。A 唯一原数组/packed/layout/数学及冷热计划，C 严格原目录/来源/双表/BVH与作者坐标，B 独立 draw/完整 ground 发布/receiver、flight和恢复。冷目录256MiB含源/纹理/目录/BVH，实例512MiB含Owned/Export及三类GPU声明，不冒总heap/峰值。C已落完整资源链、真实Ground规则/账本handoff、双表完整7B桥、成功view与三checkpoint/tail；首轮sceneimport/app因编译错误未执行的历史保持；r1两包现已实际执行，C仅上述raw主失败，不冒R6全门通过。
-
-根已准完整prepared dry普通cliff/ramp raw low14窄扩展；实际patch与NativeVisit∪ValueReverse完整资格闭包都合格，material仍旧复杂halo，不解作者位/新工具。实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
-
-R2 pathing生产不改，A新增独立dry热reference。本域唯一SaveAs审计先冻结修改前完整selector3冷基线，独立dry热reference预定零派生delta，再比较编辑后全grid与完整保存WPM；旧审计只独立解WPM头/编码/归档，不冒原生全图冷算法重算。PathingTouched单调，不能称原手工WPM恒等。Undo/Redo作者7B精确；cold/hot PNG按独立参考，sameDoc保hot，新PID验保存数据cold。暖阶段/外部边界及Touched/CopiedBytes/geometry创建复用退休保留，cold/recover单列，不加FPS或计时端点。完整局部灯/FPCW/特殊模型/G3等继续总路线。
-
-根另只读统计冻结Western W3E原件：231361点中RampFlag=0、水10841、blight=0（`tmp/acceptance-0.7.0/western-flags-r0.json` SHA256 `ae91056660b43a5614facfb2b4efd93c317b5decc08f7cb5ccbdbcdc54243279`，原W3E成员SHA `2234e5573fec4243e0f960bfc5fc134ae0a7251a5a2aa45de3a96238057b32f5`）。`western-candidates-r0.json` SHA256 `bf85e336b0eb23f3a3bed36231f90ac98bee6e58b877bcb072bc1f8d26ae4470` 仅列保守干崖候选，首(260,102)，不授真实作者资格。此图后续只可证明实际可达的新dry cliff域；ramp按独立CPU/既定覆盖层分别记，不能冒Western真实ramp画面已验。这是原件输入事实，没有新解包、产品Open或GUI通过。
-
-根在r2验证前另批准 `tmp/acceptance-0.7.0/repair-authorization-r2-clarification-r0.md`（SHA256 `88152cf825b2ab51bfc1a1b8f99726e45868e30ac261e684d56ffbe0afc9152a`）：B追加第12路径 `internal/render/renderer.go` 窄接线。A的ChangedSurfaceCells保真实Position/Normal与材质发布差异并集，ground全部消费；保既有height receiver计划，额外receiver仅在旧/新既有SurfaceTriangle的Points身份、Position/Normal位模式（含正负零）或NoSurface可见性实际变化时更新。纯纹理/变体不变几何则复用，非NoSurface错误传播，比较与失败检查在资源分配前完成。不新增math/API，原26主名称及唯一完整GPU不扩大。
+[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7仍为只读候选，未获产品施工授权。
 
 ## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 
@@ -118,7 +112,7 @@ C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源�
 
 状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
-## 当前总路线与R1状态（限定模块已验，后续目标继续）
+## 总路线与R1历史（最新状态以上方R6验收为准）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 
@@ -140,13 +134,13 @@ C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源�
 
 最终相机修复33e03439：正drawable尺寸变化同锁递增；原生回调仅记录生命周期与取消，owner统一发布drawable。零增量导航与同值SetCamera不耗代，真实变化仍单调、饱和整次拒绝；B身份与严格receipt分类不改。相关两包CPU/race及[gui-r5](../tmp/acceptance-0.2.0/gui-r5/window-navigation-summary.json)最大化Camera3六次稳定、还原Camera4与原PNG相同、真实拖动Camera5和复位Camera6已证。后续高度点(340,110)+256raw及原D06Z row10071 X+32各有实际新帧，真实SaveAs仅DOO/W3E、独立审计及新PID重开均通过；不重复旧四笔刷或材质GPU矩阵。gui-r3和[gui-r4失败/还原原件](../tmp/acceptance-0.2.0/gui-r4/window-resize-summary.json)全部保留。
 
-作者纹理涂刷、荒芜、含footprint对象及WPM完整贡献合并、bshd/动态投影、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、专用悬崖/坡道、水/岸浪、区域/其余工具、全目录资源准备和原生整帧对照留在后续模块路线中，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
+R1时下列项属于后续路线；其中R2限定WPM贡献/bshd子链、R3/R4动态主网格、R5普通水及R6普通崖坡预览/干低14局部链现已分域验收。仍未闭的荒芜/含footprint对象完整作者、完整动态模型/附件/FX、实时昼夜/完整灯雾天气、岸浪、层坡水及区域其余作者工具、完整自定义资源和原生整帧对照继续后续路线，不永久排除。后续实现需成套定义/运行态/编辑/保存与显示，而非先塞未消费字段。单位/物品编辑及整游戏UI/脚本模拟没有因此自动获授权。
 
 B已取得[571CE0普通非ramp静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)及208条指令/PE同字节证据：只在同轴两邻都在时差分，边沿该轴零坡度，非ramp用raw ground高度。普通分支已纳入本批相关合同/GPU；首轮IEEE零符号失败后恢复原叉积运算顺序，不能省略零乘项。静态补证没有执行原指令/像素oracle，产品通过不改变该证据层；坡道/额外形变仍是后续域。
 
 R1阴影范围明确为SavedSHD receiver子链，不冒全部原生影子。bshd bitmap贡献与动态/模型投影暂未纳入完整合同，C对象policy拒绝相关未支持消费者；高度完整dirty若需要它们重算也预提交拒绝，保原字节，不凭路径造投影。
 
-WPM后续缺口是四个三元entry按selector门控折叠的实际常量、Save selector3选择项，以及5E7BC0冷建/54A650重算输入；不是只缺名称。荒芜还缺5ED8C0/5ED910/5ED9E0与纹理分配者链，runtime位归类和writer存在冲突，不凭单个位开放编辑。详[D-02](EDIT-SAVE-DEPENDENCIES.md)。
+R1时WPM后续缺口是四个三元entry按selector门控折叠的实际常量、Save selector3选择项，以及5E7BC0冷建/54A650重算输入；不是只缺名称。荒芜还缺5ED8C0/5ED910/5ED9E0与纹理分配者链，runtime位归类和writer存在冲突，不凭单个位开放编辑。详[D-02](EDIT-SAVE-DEPENDENCIES.md)。
 
 本批顺序：冻结规格/DTO/owner并保存计划→各owner完整实施全部生产路径和合同→根冻结来源并集中相关CPU/race/必要GPU/真实输入与保存门→集中收集失败、完整修复后复验→维护实际证据。只验证改动及直接影响，不跑旧全suite或普通FPS；不把早期逐项窄验的历史节奏延续为新批规则。
 

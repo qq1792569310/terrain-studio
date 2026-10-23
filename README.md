@@ -1,32 +1,18 @@
 # Terrain Studio Kaiju V3
 
-## R6 / 0.7.0的r2结果与r3合同修复待验
+## R6 / 0.7.0限定普通崖坡模块已验收
 
-[普通崖坡施工计划](docs/R6-CLIFF-RAMP-PLAN.md)已独立提交bd3f55a并获整批源码授权。当前为完整源码实施后的集中修复阶段，未判R6通过。
+**根已判本批限定模块通过；完整V3仍未完成，旧GUI动作内seek输入仍未验成。** 最终产品来源 `b6721a2ea7985c6b23278584852378d2079736ca`，版本0.7.0。范围、各次失败/修复及实际证据见[验收报告](docs/ACCEPTANCE-0.7.0.md)；[R6原计划](docs/R6-CLIFF-RAMP-PLAN.md)保留审定正文及追加历史。
 
-r2提交已保存：A `c0a8392`、B `1e93e4a`、最终C/完整来源 `a63a58061007da4dd08ba91c07f2ac3efd564c42`。根集中CPU/race各26主全部有终态，24主29子通过、2主1子失败、0skip，运行期间源码保持。失败为`TestR6CliffJointApplyFailureAndRetry`（含“cliff与water后绑定”子例）及`TestR2ShadowBitmapEventsAndShadowOnlyGuards`。
+现存普通cliff/ramp独立冷预览与ground normal/display、专用几何/normal/bounds、ground/cliff shade receiver、水直接依赖已接齐。完整prepared、干燥且实际patch与NativeVisit∪ValueReverse完整闭包合格的普通崖坡，仅由既有高度工具写low14；material保持旧复杂halo，special/岸线/荒芜/active/unknown等未闭域不因此开放，不新增工具、palette/拓扑作者位或保存路由。
 
-本批GPU真实设备/三flight及client128×96成立；serial=1/slot=0已完成fence并复制49152B。随后交换链重建导致`Present=false`，**CaptureCompleted双门回执为0，像素断言及后续门未执行**。原综合汇总“0完成读回”的不精确表述由[GPU分层澄清](tmp/acceptance-0.7.0/gpu-r1-layer-clarification-r0.md)（SHA256 `4ed83afc65efd4dd072d3d3ede63875b1566e0e3953b718f7f4bb8a895d8ffe7`）更正，原件保持；不能称0 GPU读回，也不能把一次读回冒成画面通过。旧5a7475f/r1的37次失败读回独立保留。综合原件 `tmp/acceptance-0.7.0/combined-findings-r2.json` SHA256 `4afeee2b3cf99942329c505424f4f3f2164052352477c9ac1aec5224c1ab757e`。
+CPU/race各158个相关主按逐名最后实际来源闭合，**不是最终SHA全套重跑**；最终窄复验各2主9子通过。完整唯一实际GPU主1主12子通过，44次图像fence复制的slot0/1/2为17/13/14；3个无截图准备probe另计，不冒像素/flight覆盖。两shader沿原编译/spirv-val四步通过来源。原失败及Present=false分层澄清均保留，无原D3D8像素等效或FPS结论。
 
-根已按[r3整批授权](tmp/acceptance-0.7.0/repair-authorization-r3.md)批准：B仅改`internal/render/`下`cliff_lifecycle_test.go`、`shadow_bitmap_test.go`、`renderer_r6_gpu_test.go`三个既有合同，C仅维护当前六文档，总9路径；A及所有生产、公共harness、FW、shader/SPV、版本和API保持。全部READY并由根保存来源后，按[两主选择器](tmp/acceptance-0.7.0/repair-selectors-r3.json)集中CPU/race两个失败主及完整唯一GPU，不预记通过；已过且不受影响的结果保原来源。
+真实Western仅含dry cliff样本（原图RampFlag=0）：点(260,102)+256raw及Undo/Redo完整7B精确、热PNG复现；GUI拖动确改5点，整笔Undo回API热图。同Doc Scene1→2保hot PNG；30秒外部助手超时后未重发，原Job36.962秒成功，此冷恢复与约209ms暖编辑外部观察分列。唯一GUI SaveAs仅写W3E/WPM，独立归档/写集审计通过；修改前、编辑后、新PID冷态的完整3686400格selector3零差。同EXE新PID重开保存作者数据及冷PNG已验，两PID均exit0/crash0、剩余0，460来源输入及36保护保持。初次呈现旧诊断仍保留，不称全程零错误。
 
-r3只修实际前提：晚绑定夹具先有真实水色变化/候选，ShadowOnly转drawable具合法Appearance；原回滚/退休/事件/GEOS资格保持。三次固定尺寸调整后显式RemakeSwapChain并核真实Extent/Images，新View/target身份建立后以无CaptureRequest的真实准备探针核同identity fence+Present。探针单独记录，不算PNG/42控点/三flight覆盖；失败即失败，不吞CaptureFailed或靠固定睡眠/失败截图重试。之后所有真实捕获仍严守CaptureCompleted双门及既定控点/容差。原失败、旧READY与R6历史全部保留，完整V3未完。
+[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7仅只读候选，尚无实施授权。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人不唤醒，新池不继续派生。
 
-三项真实生产纠正以原体及输入映射为依据：保完整Query/原访问/法线写集，仅实际Position/Normal位变点及GroundCellPublication改变发布surface，17×17中心仍只重建5/6/9/10；5808B0仅辅助线先按z²+y²+x²及原存储序归一，实体normal不变；专用原indices只做XZY而不换序，须CCW+BackCull，ground/Classic已有三角索引交换仍用公共CW。原冻结API“不归一”和专用CW映射假设的明确更正、完整坐标链及原证在R6末尾追加，旧冻结包保历史身份。
-
-C合同保合法无HANIM静态源CompileClassic成功对照；独立RenderMode=1与sphere Shading=2源同时要求专用raw保原字段、全部层/UV/法线/PTYP-PCNT-PVTX及实际 `i.model` 拒发布且无半登记。结构编译成功、ModelAsset.Unsupported的附带消费者说明与作者许可分层，不用nil error解除发布门；不增主或改B selector。
-
-本批完整接入现存普通 cliff/ramp 冷预览及现有高度工具的 ground normal/display、独立崖坡几何/法线/范围、ground/cliff 阴影接收面和 water 直接局部更新。完整准备、干燥且实际 patch 与 NativeVisit∪ValueReverse 全资格闭包合格时，仅原高度工具写 low14；纹理、岸线/水、荒芜、active/unknown 消费者和作者 palette/拓扑/保存路线不扩大。实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
-
-C 冷链保完整原 CliffIDs/GroundIDs、真实存在探测与唯一选中正文/格式、raw MDX 全静态层纹理及 runtime ground/stock0 逻辑对象；已接 Ground 规则与真实 ColdCatalogBytes，B 从 State.Cost 预检后再 Export/GPU。app 在成功 Apply/Open 边界接纳 TerrainState，BVH 只更新真实相关 ground 三角，命中 Cell/tri/重心经 A 回原作者坐标；三 checkpoint/完整四槽 tail 保已接纳 hot 状态，失败保作者和历史。
-
-本批真实窗口/保存验收待相关复验后由根集中执行：作者Undo/Redo 7B精确，cold seam/hot normal按事前独立参考区分，同Doc保hot PNG；唯一新域SaveAs先冻结未编辑selector3冷基线，再按独立dry热reference的零delta期望比较编辑后完整网格/WPM及非写集，同EXE新PID核保存数据cold态。暖局部工作量与冷Open/恢复分列，不冒FPS。完整局部灯、现场数值环境、特殊模型/G3和旧GUI seek未验项保留。
-
-根另只读统计冻结Western W3E原件：231361点中RampFlag=0、水10841、blight=0（`tmp/acceptance-0.7.0/western-flags-r0.json` SHA256 `ae91056660b43a5614facfb2b4efd93c317b5decc08f7cb5ccbdbcdc54243279`，原W3E成员SHA `2234e5573fec4243e0f960bfc5fc134ae0a7251a5a2aa45de3a96238057b32f5`）。`western-candidates-r0.json` SHA256 `bf85e336b0eb23f3a3bed36231f90ac98bee6e58b877bcb072bc1f8d26ae4470` 仅列保守干崖候选，首(260,102)，不授真实作者资格。此图后续只可证明实际可达的新dry cliff域；ramp按独立CPU/既定覆盖层分别记，不能冒Western真实ramp画面已验。这是原件输入事实，没有新解包、产品Open或GUI通过。
-
-根在r2验证前另批准 `tmp/acceptance-0.7.0/repair-authorization-r2-clarification-r0.md`（SHA256 `88152cf825b2ab51bfc1a1b8f99726e45868e30ac261e684d56ffbe0afc9152a`）：B追加第12路径 `internal/render/renderer.go` 窄接线。A的ChangedSurfaceCells保真实Position/Normal与材质发布差异并集，ground全部消费；保既有height receiver计划，额外receiver仅在旧/新既有SurfaceTriangle的Points身份、Position/Normal位模式（含正负零）或NoSurface可见性实际变化时更新。纯纹理/变体不变几何则复用，非NoSurface错误传播，比较与失败检查在资源分配前完成。不新增math/API，原26主名称及唯一完整GPU不扩大。
-
-## 当前0.6.0限定普通水模块已验收
+## 0.6.0限定普通水模块历史封存
 
 **根已判0.6.0 / R5限定普通水模块通过；完整V3仍未完成，GUI动作内毫秒定位输入仍未验成。**最终产品来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，完整来源、历史失败和限制见[0.6.0验收](docs/ACCEPTANCE-0.6.0.md)；原[施工规格](docs/R5-WATER-PLAN.md)及0.5/0.4封存保持。
 
@@ -34,7 +20,7 @@ C 冷链保完整原 CliffIDs/GroundIDs、真实存在探测与唯一选中正�
 
 CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc716a各70主179子通过、1主测试夹具失败；8f2c711只隔离该夹具并复验1主。唯一实际GPU门在7dc716a完整通过、38次flight；不能加成最终SHA全套已跑或原D3D8像素oracle。没有普通FPS、旧R4组件、无关WPM/SaveAs/新PID矩阵。真实YSha样本仅证纹理帧序，其UV/Z偏移均为0，V/Z消费另属GPU固定控例。
 
-暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6整批源码已获根授权，首轮集中发现及r1修复状态见上方，后续复验仍由根集中执行。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
+暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6的后续限定验收以上方0.7.0报告为准，R5封存身份保持。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
 
 ## 0.5.0及0.4.0历史封存检查点
 
@@ -70,6 +56,7 @@ CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc71
 
 构建入口`scripts/build.ps1`，相关验证入口`scripts/verify-related.ps1`，工具从PATH/配置发现。EXE、冻结主包/PE资源、PNG与SaveAs副本只写`bin/`；日志、诊断和scratch只写`tmp/`，均忽略。内嵌DLL沿EXE邻接释放为V3私有持久资源。单EXE无源码时以安装目录为工作根，或用绝对`-project`指定；`--version`不释放DLL或创建工作目录。
 
+0.7.0[构建回执](tmp/build/r6-production-r0/build-result.json)：来源`b6721a2ea7985c6b23278584852378d2079736ca`，CLI/PE 0.7.0、固定版本0.7.0.0，16,799,744B，EXE SHA256 `f3d58a418963c5a66ec048ecf42f2610cef3077f302fb68ea68a52bdc0c939f5`；[本次验收产品](bin/0.7.0/b6721a2ea7985c6b23278584852378d2079736ca/r6-production-r0/terrain-studio-kaiju-v3-0.7.0.exe)。维护提交与bin封存清单由根随后保存，当前不虚构其身份。
 0.6.0[构建回执](tmp/build/r5-production-r0/build-result.json)：来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，CLI/PE 0.6.0、固定版本0.6.0.0，16,139,264B，EXE SHA256 `b92abe26e8a2c33f90882756e8b28134955b6e5b11b380eb8b611f3bef95eee0`；[验收产物](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/terrain-studio-kaiju-v3-0.6.0.exe)用于上述真实窗口。验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后已封存[331项SEALED清单](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/acceptance-manifest-r0.json)，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`；本次仅维护入口，不重建或修改封存报告/产物。
 
 0.5.0[构建回执](tmp/build/r4-production-r0/build-result.json)：来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，CLI/PE 0.5.0、固定版本0.5.0.0，15,900,672B，EXE SHA256 `a9f90bebcd6141da42d80a4c143ffba888550ee83310ae9723044f036e7734fc`；[候选产物](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/terrain-studio-kaiju-v3-0.5.0.exe)已用于上述限定验收；本批不重复保存/新PID，GUI seek仍未验。提交及封存身份详见[清单](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json)，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`后145项已封存，清单SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`。

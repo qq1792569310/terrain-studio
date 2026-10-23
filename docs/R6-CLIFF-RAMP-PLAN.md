@@ -1290,3 +1290,14 @@ CPU两合同只补实际前提：晚绑定先形成真实浅水RGB梯度/候选�
 GPU三次固定client调整后显式RemakeSwapChain，核返回、正drawable、真实Extent/Images；新View/客户区/离屏目标身份建立后，无CaptureRequest提交真实准备探针并核同identity fence完成与Present成功。探针独立记录，不算PNG、42控点或三flight覆盖；失败立即失败，不用固定睡眠、吞CaptureFailed或失败截图重试。之后完整真实capture的双门、原MDX/控点/容差/phase/队列/旧包/恢复及联合空间门不变。一次GPU读回不冒双门画面成功。
 
 全部修复与文档READY、根提交并冻结来源后，按 `tmp/acceptance-0.7.0/repair-selectors-r3.json`（SHA256 `aa5547205987fbcf7d7c5bb53c4db31cab54a30713c009674e0e3d7b17dc0326`）集中CPU/race两主：`TestR6CliffJointApplyFailureAndRetry`、`TestR2ShadowBitmapEventsAndShadowOnlyGuards`，及完整唯一GPU主。已过且未受影响的24主及其它历史相关结果沿原来源，不拼成新来源全套重跑；当前不预记r3提交/通过。r2原件及GPU分层澄清、旧READY/事实稿/本计划全部历史保留，完整V3仍未完成，真实GUI/保存及旧seek未验边界保持。
+## R6 / 0.7.0限定模块最终分源验收（2026-10-24追加）
+
+根判本批限定模块通过，完整V3未完成。最终产品来源`b6721a2ea7985c6b23278584852378d2079736ca`、版本0.7.0、EXE16799744B/SHA256 `f3d58a418963c5a66ec048ecf42f2610cef3077f302fb68ea68a52bdc0c939f5`。[0.7验收报告](ACCEPTANCE-0.7.0.md)为本节完整事实入口；本计划原审定正文、实施澄清和r0/r1/r2/r3失败与授权全部保留，不反写历史。
+
+[最终逐名覆盖](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json) SHA256 `6fbbaf577cbcbf6e6648b2e13a303fdbc601d325f2946bed15de91ea3f1327f7`：CPU/race各158主按最后实际来源均闭合，不是最终SHA全套重跑。r3两主各2主9子全过；完整唯一GPU1主12子全过，44次图像fence复制slot0/1/2为17/13/14，3个无截图准备probe独立列记、不计像素/flight覆盖。两shader沿原四步通过来源；生产构建ready/source preserved。原失败保留，特别r2实际49152B读回但Present=false的独立澄清不能倒改成0GPU工作或通过。
+
+[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json) SHA256 `8368a3703c8d4be04bbc82df1ed963a4bfd61810e7bb7b4254e960fd64a11a90`绑定9张PNG的实际字节、新sample、双门和三派生hash。Western原RampFlag0，仅实际验dry cliff：(260,102)low14+256/Undo/Redo原7B与hotPNG精确；GUI拖动Rev4→6确改5点，brush.end Noop只封笔，Rev7整笔Undo回API热图。同Doc Scene1→2保hot；助手30s超时未重发，原Job36.962s成功，与约209ms暖外部含HTTP/轮询观察分列；Touched/CopiedBytes/新建复用退休详报告，不冒纯GPU/鼠标出光或FPS。
+
+唯一GUI SaveAs仅W3E/WPM，独立归档/写集/WPM审计通过；修改前Rev1、Rev7与新PID冷态完整3686400格selector3零差，期望在编辑前冻结。cells来自公开冷基线及独立dry热reference零delta，不冒原生全图冷算法oracle/原手工WPM byte恒等。新PID145384同EXE重开副本，保存SHA与点7B精确、作者clean/历史0、真实cold PNG通过；不要求它复现旧Doc热normal历史。两PIDexit0/crash0、剩余0，460来源输入/36保护保持。[最终保护](../tmp/acceptance-0.7.0/final-protection-r0.json) SHA256 `ca007c8e90e46c70d3aa72d794e44523e48ea7d8465bda57a13ea1f332d70877`。初次token1呈现旧诊断保留，成功按当前完整身份双门核定，不称全程零错误。
+
+完整V3与旧GUI动作内seek输入、局部灯/anchor globals/现场数值环境和开关、WESTRING自定义资源、特殊模型/岸浪/完整环境/G3等继续后续总路线。R7仅只读候选，尚未授权实施。本次仅维护七文档，不改产品/合同或重跑验证；根后续保存维护提交与bin封存清单，当前不虚构身份。R5及旧封存不改。

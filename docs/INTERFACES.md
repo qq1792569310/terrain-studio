@@ -1,41 +1,25 @@
 # V3接口约定与阶段历史
 
-## R6 / 0.7.0既有接口与r3合同修复边界
+## R6 / 0.7.0已验接口与直接依赖边界
 
-完整签名/所有权及原113路径/158主合同见[R6计划](R6-CLIFF-RAMP-PLAN.md)。本批签名/预算/作者路由不变，三项实际实现与错误旧注释/映射的纠正在计划末尾显式追加，不覆盖冻结设计。
+根判限定模块通过，产品source `b6721a2ea7985c6b23278584852378d2079736ca`；精确签名/所有权与原113路径/158主合同仍见[R6计划](R6-CLIFF-RAMP-PLAN.md)，实际分源运行、窗口和限制见[验收报告](ACCEPTANCE-0.7.0.md)。此次维护不改任何产品API、作者字段或路由。
 
-r2提交已保存：A `c0a8392`、B `1e93e4a`、最终C/完整来源 `a63a58061007da4dd08ba91c07f2ac3efd564c42`。根集中CPU/race各26主全部有终态，24主29子通过、2主1子失败、0skip，运行期间源码保持。失败为`TestR6CliffJointApplyFailureAndRetry`（含“cliff与water后绑定”子例）及`TestR2ShadowBitmapEventsAndShadowOnlyGuards`。
-
-本批GPU真实设备/三flight及client128×96成立；serial=1/slot=0已完成fence并复制49152B。随后交换链重建导致`Present=false`，**CaptureCompleted双门回执为0，像素断言及后续门未执行**。原综合汇总“0完成读回”的不精确表述由[GPU分层澄清](../tmp/acceptance-0.7.0/gpu-r1-layer-clarification-r0.md)（SHA256 `4ed83afc65efd4dd072d3d3ede63875b1566e0e3953b718f7f4bb8a895d8ffe7`）更正，原件保持；不能称0 GPU读回，也不能把一次读回冒成画面通过。旧5a7475f/r1的37次失败读回独立保留。综合原件 `tmp/acceptance-0.7.0/combined-findings-r2.json` SHA256 `4afeee2b3cf99942329c505424f4f3f2164052352477c9ac1aec5224c1ab757e`。
-
-根已按[r3整批授权](../tmp/acceptance-0.7.0/repair-authorization-r3.md)批准：B仅改`internal/render/`下`cliff_lifecycle_test.go`、`shadow_bitmap_test.go`、`renderer_r6_gpu_test.go`三个既有合同，C仅维护当前六文档，总9路径；A及所有生产、公共harness、FW、shader/SPV、版本和API保持。全部READY并由根保存来源后，按[两主选择器](../tmp/acceptance-0.7.0/repair-selectors-r3.json)集中CPU/race两个失败主及完整唯一GPU，不预记通过；已过且不受影响的结果保原来源。
-
-r3只修实际前提：晚绑定夹具先有真实水色变化/候选，ShadowOnly转drawable具合法Appearance；原回滚/退休/事件/GEOS资格保持。三次固定尺寸调整后显式RemakeSwapChain并核真实Extent/Images，新View/target身份建立后以无CaptureRequest的真实准备探针核同identity fence+Present。探针单独记录，不算PNG/42控点/三flight覆盖；失败即失败，不吞CaptureFailed或靠固定睡眠/失败截图重试。之后所有真实捕获仍严守CaptureCompleted双门及既定控点/容差。原失败、旧READY与R6历史全部保留，完整V3未完。
-
-三项真实生产纠正以原体及输入映射为依据：保完整Query/原访问/法线写集，仅实际Position/Normal位变点及GroundCellPublication改变发布surface，17×17中心仍只重建5/6/9/10；5808B0仅辅助线先按z²+y²+x²及原存储序归一，实体normal不变；专用原indices只做XZY而不换序，须CCW+BackCull，ground/Classic已有三角索引交换仍用公共CW。原冻结API“不归一”和专用CW映射假设的明确更正、完整坐标链及原证在R6末尾追加，旧冻结包保历史身份。
-
-C合同保合法无HANIM静态源CompileClassic成功对照；独立RenderMode=1与sphere Shading=2源同时要求专用raw保原字段、全部层/UV/法线/PTYP-PCNT-PVTX及实际 `i.model` 拒发布且无半登记。结构编译成功、ModelAsset.Unsupported的附带消费者说明与作者许可分层，不用nil error解除发布门；不增主或改B selector。
-
-| 边界 | 唯一计划合同 |
+| 边界 | 实际唯一合同 |
 | --- | --- |
-| A raw source / cliff | mdx.CompileTerrainSource在Classic筛选/修复前保原GEOS/NRMS/全层UV/PTYP-PCNT-PVTX；cliff.CompileLayout/PlanSelection及有序存在机/CompileCold/HeightUpdate/immutable State共用，B/C不再复制数学 |
-| C资源 | 原CliffIDs全N、实际Fields按需严格SLK；原.mdl→.mdx连续存在与选中正文MDX优先分开；实际.mdl以初始MDLX魔数分派，无parse后换资源。map-first只真缺失才客户端，typed error保来源/attempt/实际SHA |
-| B scene / delta | InitialScene.Cliffs/CliffRecovery/PendingCliffChanges；CliffSource含State、真实Ground、ColdCatalogBytes、Textures、Profile、RuntimeGround/RuntimeGroundObjects、实际需要的GroundFallback；ChangeSet.TerrainChanges准确HeightLow14/GroundMaterial净证，Dirty逐字段映射 |
-| 空间与地表 | A唯一AuthorOrigin/NativeOrigin/PointXY/ObjectCell/GroundCell/SurfaceTriangle；E仅回author、F仍15、真越目录stock0；surface命中Cell/tri/重心经AuthorBrushPoint回作者坐标。0-slot生产仍有State，不能省完整ground派生 |
-| 恢复与输入 | B TerrainState仅owner返回已applied O(1)Clone；C成功mirror边界接view/局部BVH。cliff checkpoint含同base canonical7B及热state，三checkpoint同base/全tail，作者后失败保历史/尾部与背压，不重cold seam |
-| 回执 | Receipt新增CliffSampleHash/TerrainDerivedHash；PNG JSON及X-V3-Cliff-Sample-Hash/X-V3-Terrain-Derived-Hash只转同completed receipt，不读latest。无prepared/completed scene才零域，0-slot真实State仍有DerivedKey/规范空draw hash |
+| A专用原源/数学 | CompileTerrainSource在Classic筛选/repair前保GEOS/NRMS/全部静态层UV/PTYP-PCNT-PVTX；唯一layout/按需selection/存在机/CompileCold/HeightUpdate/immutable State；结构编译成功不等于Classic发布资格 |
+| C冷资源 | CliffIDs全N/重复/尾项保持，仅真正消费Fields严格SLK；存在计数.mdl→.mdx与选中正文MDX优先分开。实际.mdl按初始MDLX魔数分派，不在失败后换parser/来源；map-first仅真缺失才客户端，typed错误保真实attempt/来源/SHA |
+| B源/版本 | CliffSource含State、真实Ground、ColdCatalogBytes、Textures/Profile、RuntimeGround/RuntimeGroundObjects及实际需要的GroundFallback；TerrainChanges逐7B净证/Dirty逐字段映射，不直接强转 |
+| 空间/输入 | A唯一AuthorOrigin/NativeOrigin/PointXY/GroundCell/SurfaceTriangle；E仅回author、F仍15、真越目录stock0。C成功applied State与局部BVH携Cell/tri/重心，经AuthorBrushPoint回作者坐标，不做世界除128猜格；对象绝对world不移动 |
+| 恢复/失败 | 三checkpoint同base canonical7B和完整tail，TerrainState只返回已applied O(1)Clone；同Doc保hot geometry/normal/readplan。作者前资格失败不提交；作者成功后Apply/GPU失败保历史/尾部/背压，不重cold seam或回滚作者 |
+| 观察 | CliffSampleHash/TerrainDerivedHash只透传本completed receipt，PNG/header不读latest。无prepared/completed scene才零；0-slot真实State仍有真实DerivedKey/规范空draw hash |
 
-实施补全由根单独批准并在计划末尾登记：`CliffSource.Ground *water.GroundDefinition`由实际Rules.MaxHeight冷编译，dry无水图也传同一规则，恢复比较bound/minLayer等语义，不比指针、不猜默认；`State.Cost() cliff.Cost`为O(1)缓存getter，B在Export前核完整实例声明；`CliffSource.ColdCatalogBytes uint64`由C最终冷目录/BVH账本给出，非0且≤256MiB，纳B目录/恢复和真实状态统计，不由B倒猜私有资源。C源catalog key与B完整canonical catalog hash分域；后者由真实cold checkpoint签发缓存，恢复核同值。
+CliffSource.Ground由真实Rules.MaxHeight/minLayer等语义编译，不猜默认或按指针比身份；ColdCatalogBytes由C实际目录/源/纹理/BVH账本传入，非0且≤256MiB。State.Cost为O(1)只读缓存，Export前预检实例512MiB完整Owned+Export+108×三类vertex+4×三类index（layer/receiver/normal线）；这些是声明预算，不冒瞬时heap/GPU总上限。根实施澄清与旧冻结设计分开登记。
 
-作者资格明确双表：新height仅完整准备dry普通崖坡且实际patch与NativeVisit∪ValueReverse完整闭包合格；material原门保持，special/shore/blight/active/unknown等仍拒，不新增作者位或路由。A低层0x2F bit5兼容不授blight权。GroundStamp为DocID+冷原W3E成员SHA+真实author revision，不每笔整图hash；空terrain对象事务可同步版本，真Noop不增代。
+高度/材质双表仍由C统一授权：仅完整prepared dry普通崖坡且实际patch与NativeVisit∪ValueReverse完整闭包合格时增low14许可；material沿旧表，内部兼容bit不授blight权。实际special记录阻止新增许可但不追溯收紧旧干陆。GroundStamp为DocID+冷原W3E成员SHA+真实author revision，空terrain对象net事务可同步版本，真正Noop不增代。`/v1/terrain`没有逐点heightAllowed字段，不能用DeltaRaw0/Noop充资格探针。
 
-实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
+实际surface只按Position/Normal位差与真实GroundCellPublication差异发布，ground完整消费；receiver保旧height计划，仅旧新Points/Position/Normal位值或NoSurface真变才额外更新，非NoSurface错误分配前传播。5808B0仅辅助线按原顺序归一，实体normal不额外归一；专用raw indices做XZY不换序而用CCW+原BackCull，Classic/ground已有换序仍CW。原计划错误注释/映射的更正与原证保留追加历史。
 
-冷目录256MiB/实例512MiB统一合计Owned+Export+108×(Layer+Receiver+NormalLine vertices)+4×对应indices，所有步骤预留先于分配。GPU计数是声明，状态统计是逻辑消费；暖Touched/CopiedBytes/几何创建复用退休不冒实际GPU字节/FPS。Undo/Redo作者精确，cold/hot PNG分参考；同Doc保hot，新PID核保存数据cold态。没有新增观察路由、空epoch或计时端点。
-
-根另只读统计冻结Western W3E原件：231361点中RampFlag=0、水10841、blight=0（`tmp/acceptance-0.7.0/western-flags-r0.json` SHA256 `ae91056660b43a5614facfb2b4efd93c317b5decc08f7cb5ccbdbcdc54243279`，原W3E成员SHA `2234e5573fec4243e0f960bfc5fc134ae0a7251a5a2aa45de3a96238057b32f5`）。`western-candidates-r0.json` SHA256 `bf85e336b0eb23f3a3bed36231f90ac98bee6e58b877bcb072bc1f8d26ae4470` 仅列保守干崖候选，首(260,102)，不授真实作者资格。此图后续只可证明实际可达的新dry cliff域；ramp按独立CPU/既定覆盖层分别记，不能冒Western真实ramp画面已验。这是原件输入事实，没有新解包、产品Open或GUI通过。
-
-根在r2验证前另批准 `tmp/acceptance-0.7.0/repair-authorization-r2-clarification-r0.md`（SHA256 `88152cf825b2ab51bfc1a1b8f99726e45868e30ac261e684d56ffbe0afc9152a`）：B追加第12路径 `internal/render/renderer.go` 窄接线。A的ChangedSurfaceCells保真实Position/Normal与材质发布差异并集，ground全部消费；保既有height receiver计划，额外receiver仅在旧/新既有SurfaceTriangle的Points身份、Position/Normal位模式（含正负零）或NoSurface可见性实际变化时更新。纯纹理/变体不变几何则复用，非NoSurface错误传播，比较与失败检查在资源分配前完成。不新增math/API，原26主名称及唯一完整GPU不扩大。
+本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7仅只读候选。
 
 ## R5 / 0.6.0接口与限定分源验收
 
