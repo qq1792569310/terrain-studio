@@ -18,6 +18,21 @@ func textureSampler(t TextureAsset) (rendering.TextureSamplerOptions, error) {
 	o := rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, MipmapLinear: true, RepeatU: t.RepeatU, RepeatV: t.RepeatV}
 	switch t.Sampling {
 	case SamplingExistingModel:
+	case SamplingNativeWater:
+		if t.ModelSampler || (t.NativeSamplerFlags != 14 && t.NativeSamplerFlags != 1) || len(t.Levels) == 0 {
+			return o, fmt.Errorf("%w：普通水实际槽采样合同", ErrInvalidInput)
+		}
+		o.RepeatU, o.RepeatV = t.NativeSamplerFlags&4 != 0, t.NativeSamplerFlags&8 != 0
+		o.MipmapLinear = false
+		for i, level := range t.Levels {
+			pixels := uint64(level.Width) * uint64(level.Height)
+			if level.Width == 0 || level.Height == 0 || pixels > ^uint64(0)/4 || pixels*4 != uint64(len(level.Pixels)) {
+				return o, fmt.Errorf("%w：水mip%d尺寸与真实像素不符", ErrInvalidInput, i)
+			}
+			if i > 0 && (level.Width != max(1, t.Levels[i-1].Width/2) || level.Height != max(1, t.Levels[i-1].Height/2)) {
+				return o, fmt.Errorf("%w：水完整mip链级序不符", ErrInvalidInput)
+			}
+		}
 	case SamplingNativeGroundSingleLevel, SamplingNativeShade:
 		if len(t.Levels) != 1 || t.RepeatU || t.RepeatV {
 			return o, fmt.Errorf("%w：原生地表/shade只能提供一个已选原级和Clamp寻址", ErrInvalidInput)

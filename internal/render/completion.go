@@ -119,6 +119,7 @@ func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 	}
 	f.completed = true
 	f.receipt.Identity = f.identity
+	// Model/Water hash均来自捕获时的完整冻结样本；完成时绝不读取latest phase重标。
 	f.receipt.Submission = value.Submission
 	f.receipt.DeviceEpoch = value.Flight.DeviceEpoch
 	f.receipt.FlightSlot = value.Flight.Slot

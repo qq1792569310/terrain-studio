@@ -170,6 +170,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, err
 	}
 	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color, receipt: Receipt{TimelineMS: sample.timeline, GlobalElapsedMS: sample.global, ModelSampleHash: sample.hash}}
+	if sample.water != nil {
+		f.receipt.WaterSampleHash = sample.water.hash
+	}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]
 		if c != nil && c.result.State == CapturePending && c.token == 0 && c.request.Revision == id.Revision && c.request.CameraRevision == id.CameraRevision && c.request.EnvironmentRevision == id.EnvironmentRevision && c.request.SimulationRevision == id.SimulationRevision && id.SampleSerial > c.minimumSampleSerial {

@@ -30,11 +30,12 @@ type modelStoragePage struct {
 	bytes uint64
 }
 type modelPacketPage struct {
-	busy     bool
-	epoch    uint64
-	uniform  rendering.SceneResourceRef
-	storage  []modelStoragePage
-	bindings map[nativeBindingKey]rendering.SceneResourceRef
+	busy          bool
+	epoch         uint64
+	uniform       rendering.SceneResourceRef
+	storage       []modelStoragePage
+	bindings      map[nativeBindingKey]rendering.SceneResourceRef
+	waterBindings map[waterBindingKey]rendering.SceneResourceRef
 }
 type modelPageLease struct {
 	once               sync.Once
@@ -95,11 +96,15 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		for _, ref := range page.bindings {
 			refs = append(refs, ref)
 		}
+		for _, ref := range page.waterBindings {
+			refs = append(refs, ref)
+		}
 		if err := r.retire(refs); err != nil {
 			r.releaseModelPage(page)
 			return nil, err
 		}
 		clear(page.bindings)
+		clear(page.waterBindings)
 		page.epoch = r.target.epoch
 	}
 	if !page.uniform.Valid() {
@@ -247,6 +252,7 @@ type modelExecutable struct {
 	geo       *sampledGeoset
 	layer     classicLayerDraw
 	primitive classicPrimitiveGPU
+	water     *waterDraw
 }
 
 func sharedLayerInputs(g *sampledGeoset) bool {
@@ -277,7 +283,7 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 				d.packed = d.packed&0xff000000 | 0xffffff
 			}
 		}
-		out = append(out, modelExecutable{g, d, p})
+		out = append(out, modelExecutable{geo: g, layer: d, primitive: p})
 	}
 	whole := func(g *sampledGeoset) {
 		var ids []int
@@ -314,7 +320,11 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 		}
 	}
 	for _, record := range f.q24 {
-		whole(record.geo)
+		if record.water != nil {
+			out = append(out, modelExecutable{water: record.water})
+		} else {
+			whole(record.geo)
+		}
 	}
 	return out
 }
@@ -334,6 +344,12 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 	var blobs [][]byte
 	var total uint64
 	for _, draw := range draws {
+		if draw.water != nil {
+			if err := r.appendWaterRun(pass, page, draw.water); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		g, d := draw.geo, draw.layer
 		bytes := uint64(len(g.groups))*48 + 144
 		if bytes > limit || total > modelPacketByteLimit-bytes {

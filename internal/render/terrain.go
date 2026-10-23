@@ -22,6 +22,7 @@ type terrainData struct {
 	ground        []GroundTexture
 	profile       GroundProfile
 	columns, rows int
+	waterPreview  bool
 }
 type terrainGroup struct {
 	texture    AssetKey
@@ -273,7 +274,11 @@ func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, 
 			for yy := max(0, y-2); yy <= min(int(t.source.Height)-1, y+2); yy++ {
 				for xx := max(0, x-2); xx <= min(int(t.source.Width)-1, x+2); xx++ {
 					for _, q := range [2][7]byte{t.point(xx, yy, nil), t.point(xx, yy, patch)} {
-						if q[4]&0x70 != 0 || q[6]&15 != level {
+						unsupported := byte(0x70)
+						if t.waterPreview {
+							unsupported &^= 0x40
+						}
+						if q[4]&unsupported != 0 || q[6]&15 != level {
 							return out, fmt.Errorf("%w：高度闭包触及未实现的荒芜/水/坡道/悬崖域", ErrUnsupported)
 						}
 					}
@@ -303,7 +308,10 @@ func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, 
 }
 
 func (t *terrainData) validateDirty(dirty []DirtyChunk) error {
-	const supported = DirtyGeometry | DirtyGroundMaterial | DirtyNormals | DirtyShoreline | DirtyBounds | DirtyGroundedObjects | DirtyShadeReceiver
+	supported := DirtyGeometry | DirtyGroundMaterial | DirtyNormals | DirtyShoreline | DirtyBounds | DirtyGroundedObjects | DirtyShadeReceiver
+	if t.waterPreview {
+		supported |= DirtyWater
+	}
 	seen := make(map[[2]uint32]bool, len(dirty))
 	for _, d := range dirty {
 		k := [2]uint32{d.X, d.Y}

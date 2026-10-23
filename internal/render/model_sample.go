@@ -34,6 +34,7 @@ type classicFrame struct {
 	q24                                                        []modelRecord24
 	stats                                                      ModelFrameStats
 	visibleObjects, culledObjects                              uint64
+	water                                                      *waterFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -82,6 +83,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	digest := newModelFrameDigest(r, f)
 	vp := multiply(r.view.Projection, r.view.View)
 	var pending []modelSnapshotUpdate
+	// 原调用序先收水，空chunk仍占共同24B前缀；最终同一CRT排序。
+	if err = r.prepareWaterFrame(input.Water, f); err != nil {
+		return err
+	}
 	for _, id := range r.scene.order {
 		o := r.scene.objects[id]
 		if o.object.ShadowOnly {
@@ -154,14 +159,22 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	f.stats.Queue20Truncated = f.stats.Queue20Collected - f.stats.Queue20Accepted
 	f.stats.Queue24Truncated = f.stats.Queue24Collected - f.stats.Queue24Accepted
 	f.hash = digest.finish()
+	r.finishWaterFrame(f)
 	// 之前任何实例失败都不触缓存；现在只有无错目录操作，与整frame一起发布。
 	r.modelSnapshots.commit(pending, &f.stats)
+	if f.water != nil {
+		r.scene.water.lastPhase = append([]WaterPhaseState(nil), f.water.phase...)
+	}
 	r.modelFrame = f
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.status.ReadySimulationRevision = f.simulation
 	r.status.ReadySampleSerial = f.sample
 	r.status.Models = f.stats
+	r.status.Water = WaterFrameStats{}
+	if f.water != nil {
+		r.status.Water = f.water.stats
+	}
 	if r.status.LastError != nil && r.status.LastError.Stage == "model-sample" {
 		r.status.LastError = nil
 	}

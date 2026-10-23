@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/water"
 
 	"kaijuengine.com/rendering"
 )
@@ -61,7 +62,68 @@ const (
 	SamplingExistingModel TextureSampling = iota
 	SamplingNativeGroundSingleLevel
 	SamplingNativeShade
+	SamplingNativeWater
 )
+
+// 普通槽与原NULL构造槽保独立来源；不能用定义的0x0E覆盖fallback的flags1。
+type WaterSlotProfile uint8
+
+const (
+	WaterSlotOrdinary       WaterSlotProfile = 1
+	WaterSlotNullFallbackV2 WaterSlotProfile = 2
+)
+
+type WaterTextureSlot struct {
+	Texture AssetKey
+	Profile WaterSlotProfile
+}
+type WaterMotion struct {
+	Min, Max, Rate [3]float32
+	ReverseUV      [2]bool
+}
+type WaterDefinition struct {
+	Key                           AssetKey
+	TypeIndex                     uint32
+	RowID                         string
+	Frames                        []WaterTextureSlot
+	HeightOffset                  float32
+	Cells                         uint32
+	TextureRate                   float32
+	TextureOffset                 int32
+	Motion                        WaterMotion
+	MinDepth, MaxDepth, DeepLevel float32
+	DepthRGBA                     [4][4]byte
+	GlobalRGBA                    [4]byte
+	Lighting                      bool
+	FilterMode                    uint32
+	NativeSamplerFlags            uint32
+}
+type WaterPhaseState struct {
+	Definition   AssetKey
+	UpdateSerial uint64
+	Offset       [3]float32
+	Direction    [3]int32
+	TextureTime  float32
+	TextureIndex int32
+}
+type WaterFrameInput struct {
+	CatalogHash AssetKey
+	Types       []WaterPhaseState
+}
+type WaterDeformationMode uint8
+
+const (
+	WaterDeformationNoneInPreview     WaterDeformationMode = 1
+	WaterDeformationUnsupportedActive WaterDeformationMode = 2
+)
+
+// 冷输入自有完整槽；相位只在同步Prepare期间借用，不能由renderer推进。
+type WaterSource struct {
+	Definitions []WaterDefinition
+	GroundRules water.GroundRules
+	Deformation WaterDeformationMode
+	Phase       WaterFrameInput
+}
 
 // Key 必须同时标识像素、mip 和采样方式，不能只标识路径。
 type TextureAsset struct {
@@ -177,6 +239,7 @@ type ModelFrameInput struct {
 	TimelineMS                       int64
 	GlobalElapsedMS                  uint32
 	Times                            ModelTimeSource
+	Water                            *WaterFrameInput
 }
 
 type ModelRecoveryInfo struct {
@@ -229,6 +292,7 @@ type InitialScene struct {
 	Textures             []TextureAsset
 	Models               []ModelAsset
 	Objects              []Object
+	Water                *WaterSource
 	Unsupported          []UnsupportedFeature
 }
 
@@ -325,6 +389,13 @@ type Receipt struct {
 	TimelineMS                 int64
 	GlobalElapsedMS            uint32
 	ModelSampleHash            AssetKey
+	WaterSampleHash            AssetKey
+}
+
+// 仅为本次成功准备的逻辑消费，不能当GPU驻留字节或真实draw数量。
+type WaterFrameStats struct {
+	Types, ActiveChunks, Quads, QueueCollected, QueueAccepted uint64
+	ChangedChunks, GeometryCreated, GeometryRetired           uint64
 }
 
 type FrameError struct {
@@ -373,6 +444,7 @@ type Status struct {
 	EnvironmentRevision                                                   uint64
 	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
 	Models                                                                ModelFrameStats
+	Water                                                                 WaterFrameStats
 	LastPresented                                                         *Receipt
 	LastError                                                             *FrameError
 	Unsupported                                                           []UnsupportedFeature

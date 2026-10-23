@@ -19,6 +19,7 @@ type sceneData struct {
 	sourceTextures                           map[AssetKey]bool
 	sampling                                 map[AssetKey]TextureSampling
 	shade                                    *shadeData
+	water                                    *waterData
 	environment                              EnvironmentState
 	models                                   map[AssetKey]*modelGPU
 	modelSources                             map[modelSourceID]*modelSourceGPU
@@ -301,6 +302,20 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = r.registerShade(s, &refs); err != nil {
 		return err
 	}
+	s.water, err = newWater(input.Water, s, input.Textures)
+	if err != nil {
+		return err
+	}
+	if s.water != nil {
+		s.terrain.waterPreview = true
+		var stats WaterFrameStats
+		for _, chunk := range s.water.chunks {
+			if err = r.registerWaterChunk(chunk, nil, &refs, &stats); err != nil {
+				return err
+			}
+		}
+		s.water.lastUpdate = stats
+	}
 	r.scene = s
 	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)
 	r.modelState = input.ModelState
@@ -323,6 +338,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	}
 	for _, model := range s.models {
 		geometryCount += uint64(len(model.geosets))
+	}
+	if s.water != nil {
+		geometryCount += s.water.lastUpdate.GeometryCreated
 	}
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
 	r.mu.Unlock()
@@ -385,6 +403,13 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err = shadow.stageTextures(r, &refs); err != nil {
 		return errors.Join(err, r.retire(refs))
 	}
+	var waterCandidate *waterPatch
+	if s.water != nil {
+		waterCandidate, err = s.water.planPatch(r, s, terrain.points, &refs)
+		if err != nil {
+			return errors.Join(err, r.retire(refs))
+		}
+	}
 	for _, chunk := range chunks {
 		for _, g := range chunk.groups {
 			key := g.texture
@@ -405,6 +430,12 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		s.chunks[index] = chunks[i]
 	}
 	oldGeometry := len(old)
+	if waterCandidate != nil {
+		old = append(old, waterCandidate.retire...)
+		oldGeometry += len(waterCandidate.retire)
+		createdGeometry += int(waterCandidate.stats.GeometryCreated)
+		waterCandidate.commit(s.water)
+	}
 	old = append(old, shadow.commit(r)...)
 	for index, p := range terrain.points {
 		s.terrain.source.Points[index] = p
