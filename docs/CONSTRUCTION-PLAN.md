@@ -1,5 +1,25 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## R7 / 0.8.0正式待施工入口（2026-10-24）
+
+完整规格见[R7荒芜计划](R7-BLIGHT-PLAN.md)，精确DTO见[接口](INTERFACES.md)，来源与运行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)。**本轮只授权新C维护六份正式文档，产品/合同/fixture工具源码与编译、测试、GPU、GUI运行仍冻结。** 根审定六文档并独立提交计划后，再另一次授权全批源码；计划落档不自动启动施工。当前产品仍0.7.0，0.8.0仅R7目标，尚无R7运行通过结论。
+
+本批闭包为现存v11荒芜独立地表冷显示、既有合法height/material的直接局部派生、ShowBlight视觉状态、同Doc暖恢复与实际completed hash。原作者双表、完整halo、app7B桥、pathing/保存核不变；新增显示不开放0x20作者或荒芜画笔。原mask/UV/全点几何由A唯一核；B独立fragment保BF004189与每chunk ordinary→blight、union bounds、旧flight及联合失败原子性；C按TileSets字段1物化资源，明确初始eager构造和成功锁源后错误边界。不改FW或普通ground UV。
+
+| 当前固定owner（均GPT-6.1 Sol/max） | 待施工产品/合同/构建路径 | 计划新增CPU主 | 直接旧主 |
+| --- | ---: | ---: | ---: |
+| A `v3_math_fresh_sol` | 19 | 9 | 7 |
+| B `v3_render_fresh_sol` | 24 | 8 | 27 |
+| C `v3_integration_fresh_sol` | 17 | 12 | 15 |
+
+合计60路径，六包CPU/race同选择器78主（29新、49直接旧），唯一实际GPU主另计；完整路径/目的、逐名覆盖及准确选择器均由[R7正式计划](R7-BLIGHT-PLAN.md)绑定冻结输入。新三人是用户最新要求的全新固定池，旧`v3_math_sol`/`v3_render_sol`/`v3_integration_sol`静态交付后退役，不再唤醒；不追改R6历史归属，新池不派生。根`/root`只协调、审定、集中执行和串行Git，跨owner先协调不代写。
+
+施工顺序固定为：根提交六文档计划→另授权三owner完整源码和fixture工具→三方全READY→根核声明和身份、保存开发来源→集中shader生成/spirv-val、相关CPU/race、唯一GPU、生产构建和小图真实GUI。发现失败先全组源审、完整修复再集中相关复验，不逐小改测、不跳主或放宽控点。受控SPV由根生成到bin，新B按授权同字节导入；手写源码与运行生成产物的READY分清。
+
+GUI输入采用明确合成身份的v11小图，C生成器源码待交于项目根`tmp/r7-20261024/c-acceptance-fixture-r0/`，当前未编写/生成。全组READY后根生成bin新产物并独立核完整7B/成员/mask，再验冷显示、真实菜单关/开新env与双门、作者不变、旧合法域编辑/拒绝域保护、同Doc保hot和正常退出。Western为blight0负例，不重开其全WPM/SaveAs/普通FPS；未读完整WPM不声称全WPM一致。
+
+基线维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`；R6的1189项seal SHA256 `3bf17b9d6a1fadc9e650c6b304154732ecc07c37ed245cfb4233415133832a13`保持。[54项计划前保护](../tmp/r7-candidate/root-coordination/protected-inputs-before-r0.json)SHA256 `d7a1a4297eaa0bba5fb74b2b1b7554123b308ed4001264141dd44415e8d2b200`，包括原地图、V2输入、研究原件和旧封存；V2 config只核元数据，不读内容。R6报告、R6原计划与旧封存不再追加。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG和G3等继续后续。
+
 ## R6 / 0.7.0限定普通崖坡模块已验收（2026-10-24）
 
 根已判本批限定通过，产品来源 `b6721a2ea7985c6b23278584852378d2079736ca`、版本0.7.0；完整V3未完成。[验收报告](ACCEPTANCE-0.7.0.md)为当前事实入口，[原计划](R6-CLIFF-RAMP-PLAN.md)保审定正文及所有修复追加历史。根串行保存开发/修复来源并集中运行，开发代理没有逐改测。
@@ -18,7 +38,7 @@ A原数组/packed/layout/冷热数学与读取闭包、C严格冷资源/逻辑�
 
 独立dry热reference在编辑前预定selector3零delta；冻结任何修改前完整冷基线，再比较编辑后全grid与保存WPM。此为归档/编码/完整期望审计，不是独立原生全图冷算法oracle；PathingTouched单调，非原手工WPM恒等。cold seam/hot normal按参考分层，同Doc保hot，新PID只核保存作者数据cold态。暖现有阶段/外部观察与局部工作量保留，冷打开/恢复另列，无FPS结论。
 
-[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7仍为只读候选，未获产品施工授权。
+[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7正式待施工状态见文首，产品未获施工授权。
 
 ## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 
@@ -112,7 +132,7 @@ C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源�
 
 状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
-## 总路线与R1历史（最新状态以上方R6验收为准）
+## 总路线与R1历史（当前已验状态以R6为准，R7待施工见文首）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 

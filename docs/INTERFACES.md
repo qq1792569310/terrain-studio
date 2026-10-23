@@ -1,5 +1,253 @@
 # V3接口约定与阶段历史
 
+## R7 / 0.8.0待施工精确接口（2026-10-24）
+
+本节仅冻结[R7正式待施工计划](R7-BLIGHT-PLAN.md)的接口，**不是当前0.7.0已有产品声明或编译结果**。本轮只授权六正式文档维护；根审定并独立提交计划后，才另授权60个产品/合同/构建路径和fixture工具源码。新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
+
+| 声明owner | 冻结参考文件 | 字节 / SHA256 |
+| --- | --- | --- |
+| A：blight纯核 | [最终API](../tmp/r7-candidate/a-native-closure-r0/api-blight-candidate-r0.go.txt) / [完整不变式](../tmp/r7-candidate/a-native-closure-r0/api-contracts-r0.md) | API6302B / `082620aee616f0f1fd345e466624117ce0ccc3a9fdaf64c8c71a04c9843fa06e`；合同10917B / `1690e203a47ddcd4d3432474a963b6009ee59537f3793d33eb474a8553e9d921` |
+| B：render消费与资源key | [最终API](../tmp/r7-candidate/b-native-closure-r0/api-render-blight-candidate-r0.go.txt) | 2409B / `7c3452145ca9ab79aee78eaffa224d78c38c7e6cbeb3d2c0b239334a684c4cdc` |
+| C：冷资源和app命令 | [最小DTO](../tmp/r7-candidate/c-integration-scope-r0/api-c-candidate-r0.go.txt) | 3021B / `eccfef506d97c313105ae45b54f7922ed7f1f6e9106ac42cec6514611a783a10` |
+
+以下只列待实施DTO和函数签名；不复制原反汇编、研究原叶或地图正文。A以最终082620ae版为准，B早期来源索引里的A在途指纹保留历史，不能据此换回旧API。类型实现各归owner，跨边界变更先协调。
+
+### A：独立blight纯核声明
+
+```go
+package blight
+
+import "terrainstudiokaijuv3/internal/war3/cliff"
+
+type Key [32]byte
+
+type Error = cliff.Error
+type ErrorCode = cliff.ErrorCode
+const (
+	InvalidInput = cliff.InvalidInput
+	IdentityMismatch = cliff.IdentityMismatch
+	UnsupportedDomain = cliff.UnsupportedDomain
+	MissingResource = cliff.MissingResource
+	MalformedResource = cliff.MalformedResource
+	CapacityExceeded = cliff.CapacityExceeded
+)
+
+type DefinitionInput struct {
+	ResourceKey Key
+	Extended bool
+	UVQualityCache uint8
+}
+type Definition struct { /* 不透明、不可变 */ }
+type DefinitionInfo struct {
+	Key, ResourceKey Key
+	Extended bool
+	UVQualityCache uint8
+}
+func CompileDefinition(DefinitionInput) (*Definition, error)
+func (*Definition) Info() DefinitionInfo
+
+type Limits struct {
+	MaxPoints, MaxQuads uint64
+	MaxOwnedBytes, MaxExportBytes uint64
+}
+type Cost struct {
+	OwnedBytes, ExportBytes uint64
+	QuadCount, VertexCount, IndexCount uint64
+}
+
+type ColdInput struct {
+	Definition *Definition
+	Ground cliff.GroundSnapshot
+	Surface *cliff.State
+	Limits Limits
+}
+type State struct { /* 不透明、不可变、局部COW；可保O(1) Surface.Clone */ }
+type StateInfo struct {
+	Key, DefinitionKey, DerivedKey Key
+	SurfaceKey, LayoutKey cliff.Key
+	GroundStamp cliff.GroundStamp
+	Cost Cost
+	ChunkCount uint64
+}
+func EstimateCold(ColdInput) (Cost, error)
+func CompileCold(ColdInput) (*State, error)
+func (*State) Info() StateInfo
+func (*State) Cost() Cost
+func (*State) Clone() *State
+
+type CellRecord struct {
+	Cell cliff.CellID
+	LocalTileIndex uint32
+	RawMask, Variation uint8
+	PackedUV uint32
+}
+type Bounds struct { Min, Max cliff.Vec3 }
+type ChunkGeometry struct {
+	Chunk cliff.ChunkID
+	Key, DefinitionKey Key
+	HasGeometry bool
+	NativeClass uint8
+	Records []CellRecord
+	Position, Normal []cliff.Vec3
+	UV []cliff.Vec2
+	Indices []uint16
+	Bounds Bounds
+}
+func (*State) ExportChunks(ids []cliff.ChunkID) ([]ChunkGeometry, error)
+
+type UpdateInput struct {
+	Before cliff.GroundSnapshot
+	Changes []cliff.PointChange
+	Surface cliff.HeightPatch
+	Limits Limits
+}
+type Patch struct {
+	Next *State
+	NativeVisits, ReverseVisits, ConsideredChunks []cliff.ChunkID
+	ChangedChunks, RemovedChunks []cliff.ChunkID
+	ChangedCells []cliff.CellID
+	CopiedBytes uint64
+	Cost Cost
+}
+func EstimateUpdate(*State, UpdateInput) (Cost, error)
+func Update(*State, UpdateInput) (Patch, error)
+```
+
+冷输入同步借当前canonical全7B和同Stamp/Layout的真实R6全点State，不保传入可变slice，不建立第二份可变7B。B先核canonical/完整净证并调用同笔R6 HeightUpdate，再将完整HeightPatch、Before和Changes交A；A核Stamp/Layout/SurfaceKey与紧凑元数据，公开HeightPatch字段本身不构成不可伪造的来源证明。原mask/variation/Extended/UV、记录x外y内顺序、row-major tile连接及Position/Normal位复制均由A唯一实现，不经SurfaceTriangle/GroundCell可见门，不加Z或重cold seam。
+
+纯0x20最多四邻cell、variation仅起点cell，height沿真实R6 NativeVisit∪ValueReverse全闭包；不能只看ChangedSurfaceCells漏直接消费者。Noop不造代，对象-only仅O(1)同步身份；暖Update和Prepare hash不扫描全图记录/7B。局部chunk页COW、增量key及缓存完整Count/Owned是硬合同。State.Cost/Info.Cost为完整恢复账，只有EstimateUpdate/Patch.Cost.ExportBytes收窄为本笔Changed/Removed导出；ExportChunks切片自有，冷/低频恢复可全量导出，二者不混记。
+
+### B：资源profile与最小scene声明
+
+```go
+package render
+
+import "terrainstudiokaijuv3/internal/war3/blight"
+
+type BlightTextureOutcome uint8
+const (
+	BlightOrdinary BlightTextureOutcome = 1
+	BlightNativeNullFallback BlightTextureOutcome = 2
+)
+
+type BlightSamplingImplementation uint8
+const BlightFragmentImplicitBiasV1 BlightSamplingImplementation = 1
+
+type BlightProfile struct {
+	Ground GroundProfile
+	LODBiasBits uint32 // 只接纳BF004189，不给任意bias旋钮。
+	Implementation BlightSamplingImplementation
+	FragmentShaderSHA AssetKey // 真实受控embed SPV身份，非路径或任意epoch。
+}
+
+type BlightTextureBinding struct {
+	Texture AssetKey
+	SourceKey LogicalSourceKey
+	NativeSamplerFlags uint32 // Ordinary=0000000E，NULL=80FF0001，保完整word。
+}
+
+type BlightSource struct {
+	Definition *blight.Definition
+	State *blight.State
+	Texture BlightTextureBinding
+	Outcome BlightTextureOutcome
+	Extended bool // 真实普通对象signed(width>height)，NULL不得按stock尺寸回推。
+	Profile BlightProfile
+}
+
+func DefaultBlightProfile(GroundProfile) BlightProfile
+func BlightResourceKey(BlightTextureBinding, BlightTextureOutcome, bool, BlightProfile) (blight.Key, error)
+```
+
+既有InitialScene增加`Blight *BlightSource`，TextureSampling增加独立`SamplingNativeBlight`，该TextureAsset的ModelSampler必须false；EnvironmentState增加`ShowBlight bool`，Receipt增加`BlightSampleHash AssetKey`。DefaultBlightProfile取实际受控embed SPV SHA、固定BF004189和片元实施位置；C在CompileDefinition前调用BlightResourceKey，B在Open/恢复复算，不接受任意epoch或猜测shaderSHA。正常flags0000000E保完整mips/linear min-mag/nearest mip/wrap；NULL flags80FF0001为原stock2/档1、8×8红RGBA(255,0,0,128)、单级linear/clamp，Extended冷false，原尺寸mode不得由折级或stock倒推。
+
+独立fragment用`texture(s,uv,uintBitsToFloat(0xBF004189u))`，FW物理sampler bias0，无aniso/2D一致隐式导数域；复用terrain.vert，不改FW、普通ground UV或旧shader。每可见chunk的ordinary groups后紧接该chunk blight；ordinary空组仍可有荒芜，独立bounds与ordinary bounds并集用于同chunk cull，保NativeChunkBase灯anchor和后续cliff→shade→q20→共同q24顺序。blend2、GEQUAL4、LEQUAL+depth-write、普通ground绕序/BackCull保持，不抬Z或关cull。
+
+目录联合256MiB最终仍经`CliffSource.ColdCatalogBytes`交R6+R7总账，不给BlightSource另加全额；实例联合512MiB，借用R6 Surface正文只计一次。checked预检先于decode/Export/GPU。blight并入现CliffRecoveryState，公开New/Export签名不变，仍同base三checkpoint及完整四槽tail；同Doc保hot，失败不发布新私有候选，作者已提交后的历史/尾部/背压保持。
+
+### C：冷资源声明与typed视觉命令
+
+```go
+package sceneimport
+
+import (
+ "terrainstudiokaijuv3/internal/render"
+ "terrainstudiokaijuv3/internal/war3/blight"
+)
+
+type BlightAttemptStage uint8
+const (
+ BlightMissing BlightAttemptStage = 1
+ BlightBadRead BlightAttemptStage = 2
+ BlightBadDecode BlightAttemptStage = 3
+ BlightConstructorSelected BlightAttemptStage = 4
+)
+type BlightTextureAttempt struct {
+ Candidate string
+ Stage BlightAttemptStage
+ Source ResourceSource
+ Message string
+}
+type BlightColdError struct {
+ Stage, Requested, Selected string
+ Source ResourceSource
+ Attempts []BlightTextureAttempt
+ Cause error
+}
+func (*BlightColdError) Error() string
+func (*BlightColdError) Unwrap() error
+
+type BlightFieldSource struct {
+ Resource ResourceSource
+ Section, Key string
+ Index uint32 // 恒为1。
+ State string // missing-section/key/field、empty、value、unresolved；不合成默认。
+ Raw, Value string
+}
+type BlightManifest struct {
+ Field BlightFieldSource
+ Requested, Selected string
+ Attempts []BlightTextureAttempt
+ Outcome render.BlightTextureOutcome
+ NativeObjectPresent bool // fallback时false，即使draw有stock资产。
+ OriginalWidth, OriginalHeight uint32
+ Extended bool
+ Mips []CliffMipSource // 是元数据副本；不借用可写slice，不引第二像素权威。
+ Binding render.BlightTextureBinding
+ Profile render.BlightProfile
+}
+type PreparedBlight struct {
+ CatalogHash render.AssetKey
+ Definition *blight.Definition
+ State *blight.State
+ Manifest BlightManifest
+ CatalogIncrementBytes uint64
+}
+```
+
+Prepared增加`Blight *PreparedBlight`，在prepareCliffs之后、Scene.Textures最终枚举前物化；生产零quad也提供真实Definition/State，旧内存夹具nil source仅表示模块未准备。SameResources核完整catalog，与当前ShowBlight值无关。C只做资源/桥接，不复制A数学；现heightAllowed/materialAllowed、完整halo、app7B桥、作者/pathing/保存核不改。
+
+TileSets按单byte key读第1字段，保raw/选中值/缺失类别/真实源SHA；缺字段仍尝试`.tga`→`.blp`。每suffix沿map-first/客户端优先，最高命中源BadRead/初始BadDecode保分类attempt后下一suffix，不换同路径低源。完整初始容器及首待用基级eager解码是明确V3适配；成功立即锁源，后置mip/外挂/生成/查询/容量/GPU错为硬失败。全NULL为显式NativeNullFallback，不把坏整配置、取消、预算或来源漂移降成Missing/stock；Extended取成功原逻辑尺寸signed(width)>signed(height)。
+
+app待增的准确控制声明为：
+
+```go
+type TerrainViewControl struct {
+    ExpectedEnvironmentRevision uint64
+    ShowBlight *bool
+}
+```
+
+Command增加`TerrainView *TerrainViewControl`并使用`Action="terrain.view"`，沿现POST `/v1/commands`和同worker；Snapshot增加TerrainView有界值，字段为`EnvironmentRevision uint64`、`ShowBlight bool`、`Pending bool`。C生产冷scene显式ShowBlight=true，不覆盖旧调用者明确false；无BlightSource的旧夹具仍为未prepared域。外部同时核DocID/作者ExpectedRevision/ExpectedEnvironmentRevision，拒nil bool/env0/未知字段/Edit、Brush、Playback、Path、GameDir混入；GUI仅在同worker绑定真实前态，不能把自动CAS暴露给外部。
+
+owner Tick克隆当前不可变EnvironmentState，仅改ShowBlight并EnvironmentRevision+1；同值Noop不耗代，不改作者/Camera/Simulation、History/Dirty、资源或几何，不新建epoch。SetEnvironment失败保旧desired/applied；已接纳后present失败保pending与真实错误；同Doc恢复保当前Show/env与hot态。完整命令及完成回执时序见[协议](PROTOCOL-AND-EVIDENCE.md)。
+
+### A observe薄接及集中验收边界
+
+A只在现commands白名单增加terrain.view并实施私有`func validateTerrainViewCommand(app.Command) error`，strict decode和现Observation接口保持。PNGReceipt仅新增并列blightSampleHash，HTTP头为`X-V3-Blight-Sample-Hash`；JSON/header/cache都取同CaptureResult.Receipt的completed hash，不读latest。prepared空批/关闭显示有规范空draw hash，未prepared/completed域才零；TerrainDerivedHash保持R6语义。相同作者revision的开关结果必须以新env、新sample和实际completed+presented双门证明。
+
+60路径A19/B24/C17、六包78个CPU/race主（29新、49直接旧）及唯一GPU主的精确列表见[R7计划](R7-BLIGHT-PLAN.md)和[冻结机器清单](../tmp/r7-candidate/c-integration-scope-r0/unified-paths-and-contracts-r0.json)。当前所有新增声明/合同未实施，未编译/测试/运行；新三方全READY后才由根集中验证。独立合成v11小图fixture源码也待整批授权；不重开Western全WPM/SaveAs或普通FPS。完整V3、旧GUI seek、special/shore/层坡水/FX/局部灯/现场数值环境/全局sort/共享RNG/G3等未闭项保留。
+
 ## R6 / 0.7.0已验接口与直接依赖边界
 
 根判限定模块通过，产品source `b6721a2ea7985c6b23278584852378d2079736ca`；精确签名/所有权与原113路径/158主合同仍见[R6计划](R6-CLIFF-RAMP-PLAN.md)，实际分源运行、窗口和限制见[验收报告](ACCEPTANCE-0.7.0.md)。此次维护不改任何产品API、作者字段或路由。
@@ -19,7 +267,7 @@ CliffSource.Ground由真实Rules.MaxHeight/minLayer等语义编译，不猜默�
 
 实际surface只按Position/Normal位差与真实GroundCellPublication差异发布，ground完整消费；receiver保旧height计划，仅旧新Points/Position/Normal位值或NoSurface真变才额外更新，非NoSurface错误分配前传播。5808B0仅辅助线按原顺序归一，实体normal不额外归一；专用raw indices做XZY不换序而用CCW+原BackCull，Classic/ground已有换序仍CW。原计划错误注释/映射的更正与原证保留追加历史。
 
-本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7仅只读候选。
+本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7正式待施工状态见文首，产品未获实施授权。
 
 ## R5 / 0.6.0接口与限定分源验收
 
@@ -103,7 +351,7 @@ C app ──→ A editdoc（权威作者状态、历史、局部patch）
                Kaiju SceneFrameSource / SceneResourceOwner
 ```
 
-A不导入B或Kaiju；B不导入A/V2 service/mapdoc；C只在边界转换DTO，不复制整份作者文档充当每帧输入。共享低层格式包无GUI/GPU依赖；接口新增必须避免循环导入。
+A纯核不导入B或Kaiju；B按正式接口消费A的只读纯核，不依赖A的作者服务或V2 service/mapdoc；C只在边界转换DTO，不复制整份作者文档充当每帧输入。共享低层格式包无GUI/GPU依赖；接口新增必须避免循环导入。
 
 ## 通用身份与所有权
 
