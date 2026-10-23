@@ -36,6 +36,7 @@ type classicFrame struct {
 	visibleObjects, culledObjects                              uint64
 	water                                                      *waterFrame
 	cliff                                                      *cliffFrame
+	blight                                                     *blightFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -89,6 +90,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	if err = r.prepareCliffFrame(f); err != nil {
+		return err
+	}
+	if err = r.prepareBlightFrame(f); err != nil {
 		return err
 	}
 	for _, id := range r.scene.order {
@@ -177,6 +181,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.Models = f.stats
 	r.status.Water = WaterFrameStats{}
 	r.status.Cliffs = f.cliff.stats
+	r.status.Blight = BlightFrameStats{}
+	if f.blight != nil {
+		r.status.Blight = f.blight.stats
+	}
 	if f.water != nil {
 		r.status.Water = f.water.stats
 	}

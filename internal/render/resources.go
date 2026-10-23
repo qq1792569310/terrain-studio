@@ -49,6 +49,7 @@ type viewGPU struct {
 	nativePipelines map[nativePipelineKey]rendering.SceneResourceRef
 	waterPipelines  map[uint32]rendering.SceneResourceRef
 	cliffPipelines  map[cliffPipelineKey]rendering.SceneResourceRef
+	blightPipeline  rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -170,6 +171,17 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 	}
 	out.refs = append(out.refs, ref)
 	out.pipelines[k] = ref
+	// 荒芜复用原地表vertex，独立fragment与固定四槽布局。
+	fs, e = shader("blight.frag")
+	if e != nil {
+		return nil, e
+	}
+	ref, e = r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: layout, Pipeline: blightPipelineSettings()})
+	if e != nil {
+		return nil, e
+	}
+	out.refs = append(out.refs, ref)
+	out.blightPipeline = ref
 	return out, nil
 }
 

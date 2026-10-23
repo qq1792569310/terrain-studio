@@ -18,6 +18,8 @@ func textureSampler(t TextureAsset) (rendering.TextureSamplerOptions, error) {
 	o := rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, MipmapLinear: true, RepeatU: t.RepeatU, RepeatV: t.RepeatV}
 	switch t.Sampling {
 	case SamplingExistingModel:
+	case SamplingNativeBlight:
+		return blightSampler(t)
 	case SamplingNativeCliff:
 		if t.ModelSampler || len(t.Levels) == 0 {
 			return o, fmt.Errorf("%w：崖坡必须使用独立原生静态采样域", ErrInvalidInput)

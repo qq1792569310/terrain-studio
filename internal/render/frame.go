@@ -50,8 +50,12 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 	pass.Barriers = []rendering.SceneBarrier{{Resource: r.camera, Bytes: frameUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex | rendering.SceneStageFragment, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead}}
 	var stats ResourceStats
 	vp := multiply(r.view.Projection, r.view.View)
-	for _, chunk := range s.chunks {
-		if !visible(chunk.box, vp) {
+	for index, chunk := range s.chunks {
+		isVisible := visible(chunk.box, vp)
+		if r.modelFrame != nil && r.modelFrame.blight != nil {
+			isVisible = r.modelFrame.blight.visible[index]
+		}
+		if !isVisible {
 			stats.CulledChunks++
 			continue
 		}
@@ -70,6 +74,10 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 			}
 			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, cutoff, false, false)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.geometry, IndexCount: g.indexCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		}
+		// 必须在该chunk普通组之后；普通组为空也保独立荒芜提交。
+		if err := r.appendBlightRun(&pass, index); err != nil {
+			return pass, stats, err
 		}
 	}
 	var page *modelPacketPage
@@ -199,6 +207,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	if sample.cliff != nil {
 		f.receipt.CliffSampleHash = sample.cliff.hash
 		f.receipt.TerrainDerivedHash = sample.cliff.derived
+	}
+	if sample.blight != nil {
+		f.receipt.BlightSampleHash = sample.blight.hash
 	}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]

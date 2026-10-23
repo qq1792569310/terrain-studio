@@ -17,6 +17,7 @@ type CliffRecoveryState struct {
 	points      [][7]byte
 	groundBound bool
 	groundMin   int32
+	blight      *BlightSource
 }
 
 func (s *CliffRecoveryState) Info() CliffRecoveryInfo {
@@ -52,16 +53,45 @@ func cliffRecoveryIntegrity(s *CliffRecoveryState) AssetKey {
 		b.Write(info.DerivedKey[:])
 		b.Write(info.GroundStamp.SourceSHA[:])
 	}
+	if s.blight != nil {
+		waterWord(&b, 1)
+		if s.blight.State == nil || s.blight.Definition == nil {
+			b.WriteString("荒芜checkpoint正文缺失")
+			return AssetKey(sha256.Sum256(b.Bytes()))
+		}
+		info := s.blight.State.Info()
+		definition := s.blight.Definition.Info()
+		b.Write(info.Key[:])
+		b.Write(info.DerivedKey[:])
+		b.Write(info.SurfaceKey[:])
+		b.Write(definition.Key[:])
+		key, err := BlightResourceKey(s.blight.Texture, s.blight.Outcome, s.blight.Extended, s.blight.Profile)
+		if err != nil {
+			b.WriteString("荒芜checkpoint资源无效")
+		} else {
+			b.Write(key[:])
+		}
+	} else {
+		waterWord(&b, 0)
+	}
 	return AssetKey(sha256.Sum256(b.Bytes()))
 }
 
-func newCliffCheckpoint(doc string, rev uint64, catalog AssetKey, state *cliff.State, points [][7]byte, ground *water.GroundDefinition) (*CliffRecoveryState, error) {
+func newCliffCheckpoint(doc string, rev uint64, catalog AssetKey, state *cliff.State, points [][7]byte, ground *water.GroundDefinition, blights ...*BlightSource) (*CliffRecoveryState, error) {
 	bound, minLayer, err := groundRuleIdentity(ground)
 	if err != nil {
 		return nil, err
 	}
 	info := state.Info()
 	out := &CliffRecoveryState{info: CliffRecoveryInfo{DocID: doc, Revision: rev, CatalogHash: catalog, LayoutKey: AssetKey(info.LayoutKey), StateKey: AssetKey(info.Key)}, state: state.Clone(), points: append([][7]byte(nil), points...), groundBound: bound, groundMin: minLayer}
+	if len(blights) > 0 && blights[0] != nil {
+		source := *blights[0]
+		if source.State == nil || source.Definition == nil || source.State.Info().SurfaceKey != info.Key || source.State.Info().GroundStamp != info.GroundStamp {
+			return nil, fmt.Errorf("%w：荒芜checkpoint不是同base", ErrConflict)
+		}
+		source.State = source.State.Clone()
+		out.blight = &source
+	}
 	out.info.Integrity = cliffRecoveryIntegrity(out)
 	return out, nil
 }
@@ -74,7 +104,17 @@ func NewCliffRecoveryState(input InitialScene) (*CliffRecoveryState, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newCliffCheckpoint(input.DocID, input.Revision, catalog, state, input.Terrain.Points, ground)
+	extra, err := prepareBlightState(input, state, ground)
+	if err != nil {
+		return nil, err
+	}
+	var source *BlightSource
+	if input.Blight != nil {
+		owned := *input.Blight
+		owned.State = extra
+		source = &owned
+	}
+	return newCliffCheckpoint(input.DocID, input.Revision, catalog, state, input.Terrain.Points, ground, source)
 }
 
 func (r *Renderer) ExportCliffRecoveryState() (*CliffRecoveryState, error) {
@@ -88,7 +128,11 @@ func (r *Renderer) ExportCliffRecoveryState() (*CliffRecoveryState, error) {
 		return nil, ErrNotOpen
 	}
 	s := r.scene
-	return newCliffCheckpoint(s.docID, s.revision, s.terrain.catalog, s.terrain.state, s.terrain.source.Points, s.terrain.groundDefinition)
+	var source *BlightSource
+	if s.blight != nil {
+		source = &s.blight.source
+	}
+	return newCliffCheckpoint(s.docID, s.revision, s.terrain.catalog, s.terrain.state, s.terrain.source.Points, s.terrain.groundDefinition, source)
 }
 
 func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.GroundDefinition, catalog AssetKey) (*cliff.State, error) {

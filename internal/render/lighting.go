@@ -65,6 +65,7 @@ func (r *Renderer) SetEnvironment(e EnvironmentState) error {
 	if next.Revision <= r.scene.environment.Revision {
 		return fmt.Errorf("%w：环境版本必须递增", ErrConflict)
 	}
+	// ShowBlight只随本不可变环境快照接纳；Prepare另冻draw，旧包保原回执。
 	r.scene.environment = next
 	r.mu.Lock()
 	r.status.EnvironmentRevision = next.Revision

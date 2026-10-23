@@ -23,6 +23,7 @@ type sceneData struct {
 	shade                                    *shadeData
 	water                                    *waterData
 	cliffs                                   *cliffData
+	blight                                   *blightData
 	environment                              EnvironmentState
 	models                                   map[AssetKey]*modelGPU
 	modelSources                             map[modelSourceID]*modelSourceGPU
@@ -220,6 +221,10 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
+	preparedBlight, e := prepareBlightState(input, derived, ground)
+	if e != nil {
+		return e
+	}
 	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	var refs []rendering.SceneResourceRef
 	defer func() {
@@ -298,6 +303,14 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		return e
 	}
 	cliffCandidate.commit(s.cliffs)
+	s.blight = newBlights(input.Blight, preparedBlight, len(s.chunks))
+	if s.blight != nil {
+		candidate, e := r.prepareBlightChunks(s.blight, preparedBlight, nil, derived.Cost(), preparedBlight.Cost(), &refs)
+		if e != nil {
+			return e
+		}
+		candidate.commit(s.blight)
+	}
 	if input.CliffRecovery != nil {
 		s.cliffs.lastUpdate.RestoreRevision = input.CliffRecovery.Info().Revision
 		s.cliffs.lastUpdate.ReplayCount = uint64(len(input.PendingCliffChanges))
@@ -374,6 +387,10 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		geometryCount += s.water.lastUpdate.GeometryCreated
 	}
 	geometryCount += s.cliffs.geometryCount()
+	if s.blight != nil {
+		geometryCount += s.blight.lastUpdate.GeometryCreated
+		r.status.BlightUpdate = s.blight.lastUpdate
+	}
 	r.status.CliffUpdate = s.cliffs.lastUpdate
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
 	r.mu.Unlock()
@@ -439,6 +456,10 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err != nil {
 		return err
 	}
+	blightMath, err := planBlightUpdate(s, delta, terrain.points, derived, cost)
+	if err != nil {
+		return err
+	}
 	groundChunks := make(map[int]bool, len(terrain.chunks))
 	for _, i := range terrain.chunks {
 		groundChunks[i] = true
@@ -497,6 +518,14 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	cliffCandidate.stats.NativeVisits = uint64(len(derived.NativeVisits))
 	cliffCandidate.stats.ReverseVisits = uint64(len(derived.ReverseVisits))
 	cliffCandidate.stats.CopiedBytes = derived.CopiedBytes
+	var blightCandidate *blightPatch
+	if s.blight != nil {
+		blightCandidate, err = r.prepareBlightChunks(s.blight, blightMath.Next, blightChangedIDs(blightMath), cost, blightMath.Cost, &refs)
+		if err != nil {
+			return errors.Join(err, r.retire(refs))
+		}
+		blightCandidate.stats.CopiedBytes = blightMath.CopiedBytes
+	}
 	createdGeometry := len(refs)
 	if err = shadow.stageTextures(r, &refs); err != nil {
 		return errors.Join(err, r.retire(refs))
@@ -516,6 +545,12 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 			}
 		}
 	}
+	if blightCandidate != nil && blightMath.Next.Cost().QuadCount > 0 {
+		key := s.blight.source.Texture.Texture
+		if err = shadow.stageBinding(r, [4]AssetKey{key, key, key, key}, r.target.blightPipeline, &refs); err != nil {
+			return errors.Join(err, r.retire(refs))
+		}
+	}
 	// 以上均为私有候选；从此处起只做不失败的CPU目录发布。
 	var old []rendering.SceneResourceRef
 	for i, index := range terrain.chunks {
@@ -531,6 +566,11 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	old = append(old, cliffCandidate.retire...)
 	oldGeometry += len(cliffCandidate.retire)
 	cliffCandidate.commit(s.cliffs)
+	if blightCandidate != nil {
+		old = append(old, blightCandidate.retire...)
+		oldGeometry += len(blightCandidate.retire)
+		blightCandidate.commit(s.blight)
+	}
 	if waterCandidate != nil {
 		old = append(old, waterCandidate.retire...)
 		oldGeometry += len(waterCandidate.retire)
@@ -558,6 +598,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.status.Stats.TextureAssets = uint64(len(s.textures))
 	r.status.ShadowUpdate = shadow.stats
 	r.status.CliffUpdate = cliffCandidate.stats
+	if blightCandidate != nil {
+		r.status.BlightUpdate = blightCandidate.stats
+	}
 	r.expireCapturesLocked()
 	r.mu.Unlock()
 	// 退休清理在下次捕获前监督，避免已发布后把清理故障伪装成可回滚的Apply失败。

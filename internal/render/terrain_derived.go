@@ -165,6 +165,7 @@ func prepareTerrainState(input InitialScene) (*cliff.State, *water.GroundDefinit
 	var ground *water.GroundDefinition
 	var err error
 	if input.Cliffs != nil {
+		// ColdCatalogBytes在R7仍是R6+荒芜的唯一联合目录声明。
 		if input.Cliffs.State == nil {
 			return nil, nil, AssetKey{}, fmt.Errorf("%w：崖坡State为空", ErrInvalidInput)
 		}

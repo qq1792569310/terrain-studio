@@ -157,7 +157,7 @@ if(!$RunName){$RunName='build-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]:
 if($RunName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'){throw 'RunName仅允许有界ASCII字母、数字、点、下划线和连字符'}
 if(!$RecordDirectory){$RecordDirectory=Join-Path $project ('tmp/build/'+$RunName)}
 $record=[IO.Path]::GetFullPath($RecordDirectory,$project);New-V3RunDirectory $record (Join-Path $project 'tmp')
-$result=[ordered]@{ready=$false;version='0.7.0';mode=$Mode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;artifact=$null;limitations=@('只编译与核CLI/PE，不启动GUI、不封存版本、不打标签或推送','实际渲染、编辑、保存重开须由根另行集中验收','主包路径因bin冻结目录变化；Go源码原字节与真实选源均记录','源码工作区若有维护改动如实记录，不能只用HEAD冒充整工作区字节')}
+$result=[ordered]@{ready=$false;version='0.8.0';mode=$Mode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;artifact=$null;limitations=@('只编译与核CLI/PE，不启动GUI、不封存版本、不打标签或推送','实际渲染、编辑、保存重开须由根另行集中验收','主包路径因bin冻结目录变化；Go源码原字节与真实选源均记录','源码工作区若有维护改动如实记录，不能只用HEAD冒充整工作区字节')}
 $failure=$null;$phase='工具与来源'
 try {
   $ctx=New-V3Context $project $record $GoPath $CCPath $CXXPath $WindresPath
@@ -166,16 +166,16 @@ try {
   $beforeFiles=@(Get-V3ProductInventory $project);Write-V3NewText (Join-Path $record 'product-inputs-before.json') ($beforeFiles|ConvertTo-Json -Depth 5)
   $result['source']=[ordered]@{sha=$sourceSHA;before=$beforeGit;fingerprint=Get-V3Fingerprint $beforeFiles;preserved=$false}
   $result['tools']=[ordered]@{go=$ctx.Go;goSHA256=Get-V3SHA $ctx.Go;goVersion=$ctx.GoVersion;compiler=$ctx.Compiler;cxx=$ctx.CXX;cxxSHA256=Get-V3SHA $ctx.CXX;windres=$ctx.Windres;windresSHA256=Get-V3SHA $ctx.Windres};$result['childEnvironment']=$ctx.GoEnvironment
-  $output=Join-Path $project ('bin/0.7.0/'+$sourceSHA+'/'+$RunName);New-V3RunDirectory $output (Join-Path $project 'bin')
+  $output=Join-Path $project ('bin/0.8.0/'+$sourceSHA+'/'+$RunName);New-V3RunDirectory $output (Join-Path $project 'bin')
   $mainDirectory=Join-Path $output 'main-package';[IO.Directory]::CreateDirectory($mainDirectory)|Out-Null
   $sourceMain=Join-Path $project 'cmd/terrain-studio';$sourceNames=@(Get-ChildItem -LiteralPath $sourceMain -File|Where-Object {$_.Name -like '*.go' -and $_.Name -notlike '*_test.go'}|Sort-Object Name)
   if(!$sourceNames.Count -or @($sourceNames|Where-Object {$_.Name -ceq 'main.go'}).Count -ne 1){throw '缺少真实main.go'}
   $unexpected=@(Get-ChildItem -LiteralPath $sourceMain -File|Where-Object {$_.Name -notlike '*.go'});if($unexpected.Count){throw '主包有未支持的非Go输入，须先明确冻结范围'}
   $mainSources=@(foreach($file in $sourceNames){$text=Get-Content -LiteralPath $file.FullName -Raw;if($text -notmatch '(?m)^package main\s*$' -or $text -match '//go:(embed|linkname|cgo_)' -or $text -match '(?m)^\s*(?:import\s+)?"C"\s*$' -or $text -match '"(?:\./|\.\./)'){throw ('主包出现未支持的embed/cgo/相对输入：'+$file.Name)};$frozen=Join-Path $mainDirectory $file.Name;Copy-V3NewFile $file.FullName $frozen;[ordered]@{source=$file.FullName;frozen=$frozen;bytes=$file.Length;sha256=Get-V3SHA $frozen}})
   $versionSource=Get-Content -LiteralPath (Join-Path $project 'internal/app/types.go') -Raw
-  if($versionSource -notmatch 'const Version = "0\.7\.0"'){throw '应用版本不是本阶段0.7.0'}
+  if($versionSource -notmatch 'const Version = "0\.8\.0"'){throw '应用版本不是本阶段0.8.0'}
   $resource=Join-Path $project 'build/windows/version.rc';$resourceText=Get-Content -LiteralPath $resource -Raw
-  if($resourceText -notmatch 'FILEVERSION\s+0,7,0,0' -or $resourceText -notmatch 'PRODUCTVERSION\s+0,7,0,0' -or !$resourceText.Contains('"FileVersion", "0.7.0\0"') -or !$resourceText.Contains('"ProductVersion", "0.7.0\0"')){throw 'PE资源版本与应用版本不一致'}
+  if($resourceText -notmatch 'FILEVERSION\s+0,8,0,0' -or $resourceText -notmatch 'PRODUCTVERSION\s+0,8,0,0' -or !$resourceText.Contains('"FileVersion", "0.8.0\0"') -or !$resourceText.Contains('"ProductVersion", "0.8.0\0"')){throw 'PE资源版本与应用版本不一致'}
   $resourceCopy=Join-Path $output 'version.rc';Copy-V3NewFile $resource $resourceCopy;$resourceSHA=Get-V3SHA $resource
   $syso=Join-Path $mainDirectory 'version_windows_amd64.syso';$phase='Windows版本资源'
   $resourceCheck=Invoke-V3Process $ctx $ctx.Windres @('--codepage=65001','-F','pe-x86-64','-i',$resourceCopy,'-O','coff','-o',$syso) 'windres'
@@ -185,6 +185,8 @@ try {
   if($mainCheck.exitCode -ne 0){throw '冻结主包选源查询失败'};$selectedMain=$mainCheck.stdout|ConvertFrom-Json
   if([IO.Path]::GetFullPath($selectedMain.Dir) -ine $mainDirectory -or $selectedMain.Name -cne 'main' -or @($selectedMain.GoFiles).Count -lt 1 -or !$selectedMain.PSObject.Properties['SysoFiles'] -or @($selectedMain.SysoFiles).Count -ne 1 -or $selectedMain.SysoFiles[0] -cne 'version_windows_amd64.syso' -or ($selectedMain.PSObject.Properties['CgoFiles'] -and @($selectedMain.CgoFiles).Count) -or ($selectedMain.PSObject.Properties['EmbedFiles'] -and @($selectedMain.EmbedFiles).Count)){throw '实际冻结主包输入与合同不符'}
   $runtimeBefore=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/thirdparty' 'go-runtime-before';$hostBefore=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/internal/nativehost' 'go-host-assets-before'
+  $renderBefore=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/internal/render' 'go-render-shaders-before'
+  foreach($required in @('assets/terrain.vert.spv','assets/blight.frag.spv')){if($renderBefore.embeddedFiles -cnotcontains $required){throw "R7实际render内嵌缺少受控输入：$required"}}
   foreach($required in @('vulkan-1.dll','licenses/Vulkan-Loader-LICENSE.txt','licenses/Vulkan-Loader-THIRD-PARTY-NOTICES.txt','licenses/Kaiju-Stock-LICENSE.txt')){if($runtimeBefore.embeddedFiles -cnotcontains $required){throw "实际runtime缺少固定输入：$required"}}
   $metadata=Get-Content -LiteralPath (Join-Path $project 'thirdparty/vulkan_loader.go') -Raw
   $loaderVersion=[regex]::Match($metadata,'VulkanLoaderVersion\s+string\s*=\s*"([0-9.]+)"').Groups[1].Value;$loaderSHA=[regex]::Match($metadata,'VulkanLoaderSHA256\s+string\s*=\s*"([0-9a-f]{64})"').Groups[1].Value;$loaderBytes=[regex]::Match($metadata,'(?m)^\s*VulkanLoaderBytes\s*=\s*([0-9]+)\s*$').Groups[1].Value
@@ -192,27 +194,30 @@ try {
   $loaderPE=Get-V3PE $loader[0].source;if($loaderPE.fixedFileVersion -cne $loaderVersion){throw 'loader实际PE版本与固定元数据不符'}
   $result['vulkanLoader']=[ordered]@{relativePath='vulkan-1.dll';version=$loaderVersion;bytes=$loader[0].bytes;sha256=$loaderSHA}
   $selectedBefore=@(Get-V3SelectedInputs $ctx $package 'go-dependencies-before');Write-V3NewText (Join-Path $record 'selected-inputs-before.json') ($selectedBefore|ConvertTo-Json -Depth 5)
-  $phase='唯一Go编译';$candidate=Join-Path $output 'terrain-studio.compiled.exe';$target=Join-Path $output 'terrain-studio-kaiju-v3-0.7.0.exe'
+  $phase='唯一Go编译';$candidate=Join-Path $output 'terrain-studio.compiled.exe';$target=Join-Path $output 'terrain-studio-kaiju-v3-0.8.0.exe'
   $ldflags='-linkmode=external';if($Mode -eq 'production'){$ldflags+=' -s -w -H=windowsgui'}
   $arguments=@('build','-trimpath','-buildvcs=false','-ldflags',$ldflags,'-o',$candidate,$package);$build=Invoke-V3Process $ctx $ctx.Go $arguments 'go-build';$result['command']=[ordered]@{executable=$ctx.Go;arguments=$arguments};$result['exitCode']=$build.exitCode
   if($build.exitCode -ne 0){throw "Go构建退出$($build.exitCode)；原日志保持"}
   $phase='CLI与PE身份';$pe=Get-V3PE $candidate
-  if($pe.fixedFileVersion -cne '0.7.0.0' -or $pe.fixedProductVersion -cne '0.7.0.0' -or $pe.fileVersion -cne '0.7.0' -or $pe.productVersion -cne '0.7.0'){throw '实际成品PE版本不是0.7.0'}
+  if($pe.fixedFileVersion -cne '0.8.0.0' -or $pe.fixedProductVersion -cne '0.8.0.0' -or $pe.fileVersion -cne '0.8.0' -or $pe.productVersion -cne '0.8.0'){throw '实际成品PE版本不是0.8.0'}
   $runtimePath=Join-Path $output 'terrain-studio-kaiju-v3-runtime';if(Test-Path -LiteralPath $runtimePath){throw 'CLI版本核验前出现未预期runtime提取'}
-  $cli=Invoke-V3Process $ctx $candidate @('--version') 'cli-version';if($cli.exitCode -ne 0 -or $cli.stdout.Trim() -cne 'terrain-studio-kaiju-v3 0.7.0' -or (Test-Path -LiteralPath $runtimePath)){throw '实际CLI版本或无初始化约定不符'}
+  $cli=Invoke-V3Process $ctx $candidate @('--version') 'cli-version';if($cli.exitCode -ne 0 -or $cli.stdout.Trim() -cne 'terrain-studio-kaiju-v3 0.8.0' -or (Test-Path -LiteralPath $runtimePath)){throw '实际CLI版本或无初始化约定不符'}
   $buildInfo=Invoke-V3Process $ctx $ctx.Go @('version','-m',$candidate) 'go-buildinfo';if($buildInfo.exitCode -ne 0){throw '成品Go buildinfo读取失败'}
   $phase='前后输入守卫';$afterGit=Get-V3GitState $ctx 'after';$afterFiles=@(Get-V3ProductInventory $project);$selectedAfter=@(Get-V3SelectedInputs $ctx $package 'go-dependencies-after')
   $runtimeAfter=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/thirdparty' 'go-runtime-after';$hostAfter=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/internal/nativehost' 'go-host-assets-after'
+  $renderAfter=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/internal/render' 'go-render-shaders-after'
   Write-V3NewText (Join-Path $record 'product-inputs-after.json') ($afterFiles|ConvertTo-Json -Depth 5);Write-V3NewText (Join-Path $record 'selected-inputs-after.json') ($selectedAfter|ConvertTo-Json -Depth 5)
   $preserved=($beforeGit|ConvertTo-Json -Compress) -ceq ($afterGit|ConvertTo-Json -Compress) -and (Get-V3Fingerprint $beforeFiles) -ceq (Get-V3Fingerprint $afterFiles) -and (Get-V3Fingerprint $selectedBefore) -ceq (Get-V3Fingerprint $selectedAfter)
   $runtimePreserved=(Get-V3Fingerprint $runtimeBefore.inputs) -ceq (Get-V3Fingerprint $runtimeAfter.inputs) -and (@($runtimeBefore.embeddedFiles)-join "`n") -ceq (@($runtimeAfter.embeddedFiles)-join "`n")
   $hostPreserved=(Get-V3Fingerprint $hostBefore.inputs) -ceq (Get-V3Fingerprint $hostAfter.inputs) -and (@($hostBefore.embeddedFiles)-join "`n") -ceq (@($hostAfter.embeddedFiles)-join "`n")
+  $renderPreserved=(Get-V3Fingerprint $renderBefore.inputs) -ceq (Get-V3Fingerprint $renderAfter.inputs) -and (@($renderBefore.embeddedFiles)-join "`n") -ceq (@($renderAfter.embeddedFiles)-join "`n")
   foreach($entry in $mainSources){if($entry.sha256 -cne (Get-V3SHA $entry.source) -or $entry.sha256 -cne (Get-V3SHA $entry.frozen)){$preserved=$false}}
   if($result.tools.goSHA256 -cne (Get-V3SHA $ctx.Go) -or $result.tools.compiler.sha256 -cne (Get-V3SHA $ctx.Compiler.path) -or $result.tools.cxxSHA256 -cne (Get-V3SHA $ctx.CXX) -or $result.tools.windresSHA256 -cne (Get-V3SHA $ctx.Windres)){$preserved=$false}
   if($resourceSHA -cne (Get-V3SHA $resource) -or $resourceSHA -cne (Get-V3SHA $resourceCopy)){$preserved=$false}
   $result.source['after']=$afterGit;$result.source.preserved=$preserved;$runtimeBefore['sourcePreserved']=$runtimePreserved;$hostBefore['sourcePreserved']=$hostPreserved;$result['runtimePackage']=$runtimeBefore;$result['hostAssets']=$hostBefore
   $result['mainPackage']=[ordered]@{path=$package;importPath=$selectedMain.ImportPath;sources=$mainSources;goFiles=@($selectedMain.GoFiles);sysoFiles=@($selectedMain.SysoFiles);sourcePreserved=$preserved};$result['resource']=[ordered]@{source=$resource;frozen=$resourceCopy;sha256=$resourceSHA;syso=$syso;sysoSHA256=Get-V3SHA $syso};$result['buildInfo']=$buildInfo.stdout;$result['cliVersion']=$cli.stdout.Trim()
-  if(!$preserved -or !$runtimePreserved -or !$hostPreserved){throw '源码、gitlink、实际选源或内嵌资源漂移；只保留候选，不发布目标'}
+  $renderBefore['sourcePreserved']=$renderPreserved;$result['renderAssets']=$renderBefore
+  if(!$preserved -or !$runtimePreserved -or !$hostPreserved -or !$renderPreserved){throw '源码、gitlink、实际选源或内嵌资源漂移；只保留候选，不发布目标'}
   $phase='CreateNew发布';Copy-V3NewFile $candidate $target;if((Get-V3SHA $candidate) -cne (Get-V3SHA $target)){throw '发布副本与唯一编译候选SHA不符'}
   $result['artifact']=[ordered]@{path=$target;bytes=(Get-Item -LiteralPath $target).Length;sha256=Get-V3SHA $target;pe=$pe;fileVersion=$pe.fileVersion;productVersion=$pe.productVersion};$result.ready=$true;$result.exitCode=0
 } catch {$failure=$_;$result.ready=$false;if($result.exitCode -eq 0){$result.exitCode=1};$result['failure']=[ordered]@{stage=$phase;message=$_.Exception.Message}}

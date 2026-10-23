@@ -64,6 +64,7 @@ const (
 	SamplingNativeShade
 	SamplingNativeWater
 	SamplingNativeCliff
+	SamplingNativeBlight
 )
 
 // 普通槽与原NULL构造槽保独立来源；不能用定义的0x0E覆盖fallback的flags1。
@@ -198,6 +199,7 @@ type EnvironmentState struct {
 	Terrain, Unit   LightingState
 	Fog             EnvironmentFog
 	LightingEnabled bool
+	ShowBlight      bool
 }
 
 type BlendMode uint8
@@ -296,6 +298,7 @@ type InitialScene struct {
 	Objects              []Object
 	Water                *WaterSource
 	Cliffs               *CliffSource
+	Blight               *BlightSource
 	CliffRecovery        *CliffRecoveryState
 	PendingCliffChanges  []ChangeSet
 	Unsupported          []UnsupportedFeature
@@ -397,6 +400,7 @@ type Receipt struct {
 	ModelSampleHash            AssetKey
 	WaterSampleHash            AssetKey
 	CliffSampleHash            AssetKey
+	BlightSampleHash           AssetKey
 	TerrainDerivedHash         AssetKey
 }
 
@@ -455,6 +459,8 @@ type Status struct {
 	Water                                                                 WaterFrameStats
 	Cliffs                                                                CliffFrameStats
 	CliffUpdate                                                           CliffUpdateStats
+	Blight                                                                BlightFrameStats
+	BlightUpdate                                                          BlightUpdateStats
 	LastPresented                                                         *Receipt
 	LastError                                                             *FrameError
 	Unsupported                                                           []UnsupportedFeature

@@ -58,6 +58,16 @@ type terrainChunk struct {
 	err           error
 }
 
+// ordinary范围保持供原receiver使用；荒芜只扩同chunk地表提交/capture范围。
+func (c terrainChunk) groundBounds(blight *blightChunkGPU) bounds {
+	out := c.box
+	if blight != nil && blight.box.valid {
+		out.add(blight.box.min)
+		out.add(blight.box.max)
+	}
+	return out
+}
+
 func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef, prepared ...*cliff.State) (*terrainData, error) {
 	if s.Width < 2 || s.Height < 2 {
 		return nil, fmt.Errorf("%w：地形尺寸%d×%d，至少需要2×2格点", ErrInvalidInput, s.Width, s.Height)
