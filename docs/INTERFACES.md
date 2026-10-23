@@ -1,10 +1,18 @@
 # V3接口约定与阶段历史
 
-## R6 / 0.7.0实施接口与首轮修复状态
+## R6 / 0.7.0实施接口与r2集中修复状态
 
-完整签名/所有权、113路径和独立合同见[R6计划](R6-CLIFF-RAMP-PLAN.md)。计划已独立提交bd3f55a并获根整批源码授权，完整三方READY及开发提交已保存：A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。源码目标0.7.0、已验EXE仍0.6.0。完整相关首轮来源为 `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。根集中CPU与race各35主/15子通过、1主water桥失败、0跳过；observe/sceneimport/app/render四包的122主因同一C编译错误均未执行。不是158主已经跑完断言，也不是四包122项断言失败。两崖坡shader的顶点/片元编译和各自spirv-val共4步骤均已真实通过；这只证明着色器编译校验，不是实际GPU执行。唯一GPU、产品构建、GUI/API新验收与本域保存/重开尚未运行。
+完整签名/所有权及原113路径/158主合同见[R6计划](R6-CLIFF-RAMP-PLAN.md)。本批签名/预算/作者路由不变，三项实际实现与错误旧注释/映射的纠正在计划末尾显式追加，不覆盖冻结设计。
 
-本批集中修复r1只由C改`internal/sceneimport/cliff_textures.go`预算失败错误作用域/阶段分型，A改water桥夹具；不删或弱化主合同。C预算前置拒绝尚无selected/实际来源/SHA，登记失败保实际selected/source/attempts及errors.As链。待A/C两方完整修复READY后，根拟集中复验water失败1主及前述四包122主，共5包123主；其余已过35主按435bb13原来源沿用，不冒后续最终SHA158主全重跑。
+完整三方开发提交为A `7730bb21486158ce478828d56c9492e01863a259`、B `350e9b68d3a6e67fea6f05b14601dc04dc07c3b1`、C `435bb131b4629584ea8e8b01724f526cb0f8e9ed`。435bb13首轮CPU/race各35主15子通过、water桥1主失败，四包122主因C编译错误未执行。r1修复A `da30c926e1f2c6d39e3f308b45ce51357365e060`、C `5a7475fe3c3b96482c66c493f625fe5f3bebc998` 后，编译错误与water桥实际已过；该来源CPU/race原跑各87主88子过/9主2子败，render panic未到27主由同来源尾部各26主32子过/1主1子败收齐，合计各113主120子过、10主3子败、0skip。原35主15子通过仍沿435bb13，不冒最终SHA158主全重跑或全过。
+
+两崖坡shader编译及各spirv-val共4步骤沿原来源通过。首次实际GPU已经执行：3flight、37次真实读回（14/14/9），主失败、2子过/10子败、0skip；client resize期望128×96而实际144×135，中止后续联合水/空间门。不能记GPU未运行、完整通过或已覆盖中止后的门。真实0.7产品构建、GUI/API作者编辑、新域保存审计及同EXE新PID重开仍待执行；已验EXE仍封存0.6.0，源码目标0.7.0。
+
+根已按 `tmp/acceptance-0.7.0/repair-authorization-r2.md`（SHA256 `c8ae6d663bb19a2a6c6306d11e38d26ae28af2dbd198dac7a6ff533133085aa0`）授权r2一次完整修复：A实际surface发布集和原5808B0辅助线归一，B专用raw管线CCW，C既存资源合同负例。最终A7+B12+C1共20产品/合同路径，另C维护当前六文档，总26路径（B新增renderer.go窄接线经下述追加澄清批准）；shader/SPV、版本、scripts、FW/gitlink和旧封存不改。C一主修复已落盘并gofmt，没有改reader或生产资格；本段不预记A/B完整READY、r2提交或通过。三方实际READY且根保存来源后，按已冻结 `repair-selectors-r2.json`（SHA256 `0a16491058d2990e9c35089af6cb0e471628468fa9f74312894035d662810201`）集中CPU/race4包26主及唯一完整GPU主，开发代理不运行验证/Git。
+
+三项真实生产纠正以原体及输入映射为依据：保完整Query/原访问/法线写集，仅实际Position/Normal位变点及GroundCellPublication改变发布surface，17×17中心仍只重建5/6/9/10；5808B0仅辅助线先按z²+y²+x²及原存储序归一，实体normal不变；专用原indices只做XZY而不换序，须CCW+BackCull，ground/Classic已有三角索引交换仍用公共CW。原冻结API“不归一”和专用CW映射假设的明确更正、完整坐标链及原证在R6末尾追加，旧冻结包保历史身份。
+
+C合同保合法无HANIM静态源CompileClassic成功对照；独立RenderMode=1与sphere Shading=2源同时要求专用raw保原字段、全部层/UV/法线/PTYP-PCNT-PVTX及实际 `i.model` 拒发布且无半登记。结构编译成功、ModelAsset.Unsupported的附带消费者说明与作者许可分层，不用nil error解除发布门；不增主或改B selector。
 
 | 边界 | 唯一计划合同 |
 | --- | --- |
@@ -22,6 +30,10 @@
 实施期根补充裁决：任意实际 special 记录（包括 KnownNone）都不据 pathing footprint 开放本批新增的 cliff/ramp height 许可；尚未加载 5F2FD0 源模型，不能证明远端 vertex/alias 读取范围。该补证不追溯收紧 R5 原合法干陆 height：有记录时回用旧高度表/halo/dirty 门；material 原门保持。实际打开必须核完整记录数，不能按样例猜零。
 
 冷目录256MiB/实例512MiB统一合计Owned+Export+108×(Layer+Receiver+NormalLine vertices)+4×对应indices，所有步骤预留先于分配。GPU计数是声明，状态统计是逻辑消费；暖Touched/CopiedBytes/几何创建复用退休不冒实际GPU字节/FPS。Undo/Redo作者精确，cold/hot PNG分参考；同Doc保hot，新PID核保存数据cold态。没有新增观察路由、空epoch或计时端点。
+
+根另只读统计冻结Western W3E原件：231361点中RampFlag=0、水10841、blight=0（`tmp/acceptance-0.7.0/western-flags-r0.json` SHA256 `ae91056660b43a5614facfb2b4efd93c317b5decc08f7cb5ccbdbcdc54243279`，原W3E成员SHA `2234e5573fec4243e0f960bfc5fc134ae0a7251a5a2aa45de3a96238057b32f5`）。`western-candidates-r0.json` SHA256 `bf85e336b0eb23f3a3bed36231f90ac98bee6e58b877bcb072bc1f8d26ae4470` 仅列保守干崖候选，首(260,102)，不授真实作者资格。此图后续只可证明实际可达的新dry cliff域；ramp按独立CPU/既定覆盖层分别记，不能冒Western真实ramp画面已验。这是原件输入事实，没有新解包、产品Open或GUI通过。
+
+根在r2验证前另批准 `tmp/acceptance-0.7.0/repair-authorization-r2-clarification-r0.md`（SHA256 `88152cf825b2ab51bfc1a1b8f99726e45868e30ac261e684d56ffbe0afc9152a`）：B追加第12路径 `internal/render/renderer.go` 窄接线。A的ChangedSurfaceCells保真实Position/Normal与材质发布差异并集，ground全部消费；保既有height receiver计划，额外receiver仅在旧/新既有SurfaceTriangle的Points身份、Position/Normal位模式（含正负零）或NoSurface可见性实际变化时更新。纯纹理/变体不变几何则复用，非NoSurface错误传播，比较与失败检查在资源分配前完成。不新增math/API，原26主名称及唯一完整GPU不扩大。
 
 ## R5 / 0.6.0接口与限定分源验收
 
