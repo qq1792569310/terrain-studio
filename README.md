@@ -1,5 +1,13 @@
 # Terrain Studio Kaiju V3
 
+## R6 / 0.7.0已形成正式设计，尚未实施
+
+[普通崖坡施工计划](docs/R6-CLIFF-RAMP-PLAN.md)已统一A/B/C接口、精确113产品/合同路径、预算和158主CPU/race＋唯一GPU预登记。当前产品仍0.6.0；根审定保存计划后才授权整批源码，不把静态原叶、DTO或测试名当验证通过。
+
+计划完整接入现存普通cliff/ramp冷预览及现有高度工具的ground normal/display、独立崖坡几何/法线/范围、ground/cliff阴影接收面和水直接局部更新。根已批准高度/材质双表：仅完整准备、干燥且实际patch与完整直接闭包合格的普通崖坡开放原工具low14；纹理资格仍旧门，special/水岸线/荒芜/未知消费者仍拒，不增加层/坡/水工具或作者palette/保存路线。空间、原数组与数值由A唯一核，资源保原palette及缺失/损坏分型，同Doc恢复保热态。
+
+本批计划保作者Undo/Redo精确，冷接缝与首次热normal图像分开独立参考；暖height记录现有阶段和局部Touched/新建复用，冷恢复单列。只新增一次该域SaveAs→独立W3E/完整selector3 WPM/非写集审计→同EXE新PID。完整局部灯、现场数值环境、特殊模型/G3等继续总路线；完整V3与旧GUI seek未验项保持。
+
 ## 当前0.6.0限定普通水模块已验收
 
 **根已判0.6.0 / R5限定普通水模块通过；完整V3仍未完成，GUI动作内毫秒定位输入仍未验成。**最终产品来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，完整来源、历史失败和限制见[0.6.0验收](docs/ACCEPTANCE-0.6.0.md)；原[施工规格](docs/R5-WATER-PLAN.md)及0.5/0.4封存保持。
@@ -8,7 +16,7 @@
 
 CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc716a各70主179子通过、1主测试夹具失败；8f2c711只隔离该夹具并复验1主。唯一实际GPU门在7dc716a完整通过、38次flight；不能加成最终SHA全套已跑或原D3D8像素oracle。没有普通FPS、旧R4组件、无关WPM/SaveAs/新PID矩阵。真实YSha样本仅证纹理帧序，其UV/Z偏移均为0，V/Z消费另属GPU固定控例。
 
-暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6只在tmp做窄门静态补证，下一普通崖坡专用预览和合法height更新尚未形成正式授权。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
+暂停冻结模型＋水，倍率仅模型，模型seek不重置水；水位/深浅水、岸浪、新cliff/ramp作者工具仍未开放。R6现已形成上述正式施工设计；产品实现与运行验证仍待根另行授权。开发固定复用新A/B/C三名GPT-6.1 Sol/max，旧三人退役，新三人不继续派生。
 
 ## 0.5.0及0.4.0历史封存检查点
 
@@ -44,7 +52,7 @@ CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc71
 
 构建入口`scripts/build.ps1`，相关验证入口`scripts/verify-related.ps1`，工具从PATH/配置发现。EXE、冻结主包/PE资源、PNG与SaveAs副本只写`bin/`；日志、诊断和scratch只写`tmp/`，均忽略。内嵌DLL沿EXE邻接释放为V3私有持久资源。单EXE无源码时以安装目录为工作根，或用绝对`-project`指定；`--version`不释放DLL或创建工作目录。
 
-0.6.0[构建回执](tmp/build/r5-production-r0/build-result.json)：来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，CLI/PE 0.6.0、固定版本0.6.0.0，16,139,264B，EXE SHA256 `b92abe26e8a2c33f90882756e8b28134955b6e5b11b380eb8b611f3bef95eee0`；[验收产物](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/terrain-studio-kaiju-v3-0.6.0.exe)用于上述真实窗口。验收维护提交和后续封存清单待根实际保存后登记，本次不预填身份。
+0.6.0[构建回执](tmp/build/r5-production-r0/build-result.json)：来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，CLI/PE 0.6.0、固定版本0.6.0.0，16,139,264B，EXE SHA256 `b92abe26e8a2c33f90882756e8b28134955b6e5b11b380eb8b611f3bef95eee0`；[验收产物](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/terrain-studio-kaiju-v3-0.6.0.exe)用于上述真实窗口。验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后已封存[331项SEALED清单](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/acceptance-manifest-r0.json)，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`；本次仅维护入口，不重建或修改封存报告/产物。
 
 0.5.0[构建回执](tmp/build/r4-production-r0/build-result.json)：来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，CLI/PE 0.5.0、固定版本0.5.0.0，15,900,672B，EXE SHA256 `a9f90bebcd6141da42d80a4c143ffba888550ee83310ae9723044f036e7734fc`；[候选产物](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/terrain-studio-kaiju-v3-0.5.0.exe)已用于上述限定验收；本批不重复保存/新PID，GUI seek仍未验。提交及封存身份详见[清单](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json)，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`后145项已封存，清单SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`。
 

@@ -1,5 +1,13 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## R6 / 0.7.0施工设计（2026-10-23，尚未实施）
+
+唯一正式合同为[普通崖坡完整计划](R6-CLIFF-RAMP-PLAN.md)：现存W3E普通cliff/ramp独立冷预览，完整ground normal/display、崖坡geometry/normal/bounds、ground/cliff shade receiver及water直接依赖局部更新。当前版本仍0.6.0；A/B/C已交设计READY，不代表产品READY或运行通过。根先审计划并独立提交，再另授权完整113路径源码/合同/两新shader，全部READY后集中CPU/race158主、唯一实际GPU与真实窗口。
+
+根最终采纳dry普通cliff/ramp窄low14准入：heightAllowed/materialAllowed双表；完整prepared、实际patch及NativeVisit∪ValueReverse全资格闭包均合格才现有height工具放行，material原复杂halo不松。special/shore/blight/active/unknown等保拒，所有layer/ramp/variation/palette/water作者位及新工具不开放。原R2 pathing生产不改，新增独立dry热reference；一次本域SaveAs完整W3E限定写集/selector3 WPM/非写集审计及同EXE新PID。不拿原手工WPM恒等代冷派生期望。
+
+A唯一packed/layout/原数组/数学与冷热计划，C严格来源/目录/双表/热拾取，B独立draw/ground真实发布/receiver/旧flight/恢复；冷目录256MiB与实例512MiB统一checked公式，完整包含receiver/normal线。Undo/Redo作者7B精确，cold/hot normal图像按事前独立参考；同Doc保hot，保存新PID核对应cold。暖height保现有阶段/外部边界及局部工作量，冷打开/恢复另列，不加FPS或计时端点。完整局部灯/现场FPCW/特殊模型/G3等仍列后续域。
+
 ## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 
 根已判本限定模块通过；完整V3仍未完成。详细规格沿[R5计划](R5-WATER-PLAN.md)，实际分源结果、Western窗口与限制以[0.6.0验收](ACCEPTANCE-0.6.0.md)为准。计划f798985后的完整开发4173792首轮CPU/race各13主4子通过、五包因_mips文件名build-fail；集中修复7dc716a各70主179子通过、1主颜色夹具失败。最终8f2c711仅隔离该测试的私有ShadeSource，生产/其余合同不变，该1主CPU/race通过。不是最终SHA全套重跑。
@@ -10,7 +18,7 @@ R5-r1完整修复了文件名、预算前置、SLK原K元数据和错误来源�
 
 实际事后[30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；未SaveAs、未写原图，PathingTouched=true仅保单调物化资格，Dirty/DerivedDirty均false。没有普通FPS、R4组件、无关WPM/SaveAs/新PID矩阵。0.4 GUI seek输入未验仍保留。
 
-固定复用新三名Sol/max及既有owner，旧三人退役，新三人不派生。R6目前仅tmp窄门静态补证；下一普通cliff/ramp专用预览＋既有合法height局部更新尚无正式计划/产品授权，新工具与完整V3不标完成。根完成验收提交后再登记真实封存身份，不为文档重建产品。
+固定复用新三名Sol/max及既有owner，旧三人退役，新三人不派生。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`和331项SEALED清单已保存，清单SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6当前仅上方正式设计，尚无产品实施/运行验证授权；新工具与完整V3不标完成。R5报告/旧计划与封存物不改，不为文档重建产品。
 
 ## R4 / 0.5.0限定模块已验收（2026-10-23）
 

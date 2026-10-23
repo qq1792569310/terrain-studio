@@ -1,5 +1,21 @@
 # V3协议与证据状态
 
+## R6 / 0.7.0正式计划与证据预登记（尚未实施）
+
+[R6普通崖坡计划](R6-CLIFF-RAMP-PLAN.md)绑定A/B最终设计READY、C资源设计与原证；完整公共API、精确白名单和测试列表已统一。当前产品仍0.6.0，0.7.0仅规划；本轮无Go/type/test/build/shader/GPU/GUI/API或目标程序运行，不把静态原叶、设计哈希、fake或名字存在称为对应验证通过。
+
+| 层 | 当前事实/后续计划 |
+| --- | --- |
+| 原证 | 同SHA KKWE离线指令/既存原叶闭路径、变体、原数组/材质/stock/draw/packed及数学消费；V2只补必要格式/资源并注明明确V3裁决，不冒原实测 |
+| 作者 | 根批准height/material双表的新dry普通崖坡low14窄域，实际patch+完整依赖闭包均需合格；material旧门及special/shore/blight/unknown等保持，不增工具/保存位 |
+| CPU/race | 9包各158主（57新+101直接旧），仅预登记；全批源码/合同及两受控SPV READY后根集中执行，skip0，失败来源保全，不跑无关旧整矩阵 |
+| 实际GPU | 唯一TestR6CliffActualVulkanCompositeAndLifetime待执行；事前固定字节/相机/UV/normal/phase/像素内点及容差，三真实flight/晚段失败/旧包/同Doc保hot，不冒原D3D8 oracle |
+| 真实窗口/保存 | Western普通崖坡/新dry GUI与API low14/新revision帧及PNG、UndoRedo/同Doc热恢复；仅一次本域SaveAs独立W3E/完整selector3 WPM/非写集审计及同EXE新PID，目前均未执行 |
+
+Undo/Redo作者7B/保存写集必须精确；cold seam→hot normal可有历史差异，事前独立参考区分，不能为冷PNG相等重cold seam或事后放宽。sameDoc保已接纳hot PNG，新PID核保存数据对应cold态。PathingTouched仍单调；WPM对冷派生baseline不变不等于原手工WPM byte恒等。暖height记录现有阶段/含轮询截图的外部单调边界与局部Touched/CopiedBytes/创建复用退休，冷Open/恢复另列，不冒纯GPU/鼠标到光子或FPS。
+
+新两个PNG hash仅透传本completed receipt；0-slot已准备State仍有真实派生/空draw hash。根[36项施工前保护](../tmp/r6-20261023/root-coordination/protected-inputs-before-r0.json)SHA256 `132d8a344f148d6b0768bffb4fb27268f564151e55f38c8bec0c2bf26c21bcce`仅为保护基线，非运行验收。局部灯/anchor globals/FPCW现场开关、WESTRING挂载、特殊模型/G3及完整V3仍待后续。旧GUI seek输入未验保留，API不代替。
+
 ## R5 / 0.6.0限定模块分源验收（2026-10-23）
 
 根判限定普通水模块通过，完整V3仍未完成。最终产品来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`与EXE身份、所有阶段结果见[0.6.0报告](ACCEPTANCE-0.6.0.md)。首轮4173792的CPU/race各13主4子通过、五包_mips文件名build-fail；r1的7dc716a各70主179子通过、1主颜色夹具失败。8f2c711仅隔离water_color_test.go私有ShadeSource，生产与其他合同保持；最终CPU/race仅该1主通过，无子/skip。原失败不抹除，不能加总为最终来源71主全跑。
@@ -10,7 +26,7 @@
 
 合法干陆9点＋256raw，作者rev1→2→3→4→5的完整7B及PNG撤销重做精确；仅water bounds4块变化，geometry创建/退休0，不冒水作者或水深色改变。同Doc同PID scene1→2保rev4/history/phase/PNG，外部15.7917秒是冷恢复总观察，非暖编辑。清理Dirty=false/DerivedDirty=false/CanUndo=false/CanRedo=true，PathingTouched=true是单调保存资格；17258对象不变，原图未写且未SaveAs，最终正常exit0/crash0、剩余窗口0。
 
-[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R6仅tmp窄门补证，未形成正式计划/接口/版本或开发授权。验收提交与后续bin封存身份待根实际保存，不预填。
+[事后30项保护](../tmp/acceptance-0.6.0/protected-inputs-after-r0.json)全部保持；V2 config只读长度/SHA，无内容。只引用gui-r0顶层公开JSON，session/observe连接凭据不入文档或清单。GUI动作内seek输入旧未验继续显著保留，API不代替。R5验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后331项SEALED清单已封存，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`。R6现仅上方正式设计，产品版本仍0.6.0，实施和运行验证待根另授权；R5报告/旧计划与封存原件不改。
 
 ## R4 / 0.5.0限定模块验收证据（2026-10-23）
 
