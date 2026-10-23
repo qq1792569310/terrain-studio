@@ -276,3 +276,84 @@ func TestR5WaterGroundLow18Coordinates(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestR5WaterGroundLow18NestedOrientation(t *testing.T) {
+	const (
+		width     = uint32(513)
+		height    = uint32(517)
+		index     = uint32(1<<18) + 2*width + 2
+		maxHeight = float32(1536)
+	)
+	x, y := int(index%width), int(index/width)
+	alias := index & 0x3ffff
+	ax, ay := int(alias%width), int(alias/width)
+	// 只写实际7B：两个相反象限抬一层，外侧两个低角清ramp。
+	// 中心3×3按原X外Y内分类为LRH/RSR/HRL；中心S，合法朝向半步64。
+	halfStep := func(v GroundView, cx, cy int) {
+		for dx := -2; dx <= 2; dx++ {
+			for dy := -2; dy <= 2; dy++ {
+				p := &v.Points[(cy+dy)*int(width)+cx+dx]
+				p[4], p[6] = 0x50, 1
+				if dx < 0 && dy > 0 || dx > 0 && dy < 0 {
+					p[6] = 2
+				}
+				if dx == -2 && dy == -2 || dx == 2 && dy == 2 {
+					p[4] &^= 0x10
+				}
+			}
+		}
+	}
+	halfKinds := [9]byte{'L', 'R', 'H', 'R', 'S', 'R', 'H', 'R', 'L'}
+	d := groundDefinition(t, maxHeight)
+	for _, tc := range []struct {
+		name       string
+		aliasSlope bool
+		want       CornerSample
+	}{
+		{"alias-A", false, CornerSample{GroundZ: -128, StaticZ: 0, Depth: 128, Wet: true}},
+		{"alias-S", true, CornerSample{GroundZ: -64, StaticZ: 0, Depth: 64, Wet: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := groundView(width, height)
+			for i := range v.Points {
+				v.Points[i][6] = 1
+			}
+			halfStep(v, x, y)
+			if tc.aliasSlope {
+				halfStep(v, ax, ay)
+			}
+			// 独立原叶分类核对真实S及其邻域，不注入生产memo。
+			r := refTerrain{view: v, initial: 14}
+			if r.rank(x, y) != 2 {
+				t.Fatal("真实7B中心没有进入S朝向分支")
+			}
+			var directKinds, aliasKinds [9]byte
+			for i := range directKinds {
+				directKinds[i] = r.kind(x+i/3-1, y+i%3-1)
+				aliasKinds[i] = r.kind(ax+i/3-1, ay+i%3-1)
+			}
+			wantAliasKinds := [9]byte{'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A'}
+			if tc.aliasSlope {
+				wantAliasKinds = halfKinds
+			}
+			if directKinds != halfKinds || aliasKinds != wantAliasKinds {
+				t.Fatalf("真实7B分类不符 direct=%q alias=%q", directKinds, aliasKinds)
+			}
+			// 原记录base/layer=-128。alias-A使两次查询的offset都为0；
+			// 若删orientation内部第二次mask，Depth会误用真实S的半步而变64。
+			// alias-S正对照使原两条查询都加64，GroundZ=-64且Depth=64。
+			reference := refGround(v, maxHeight, index, 0)
+			if cornerBits(reference) != cornerBits(tc.want) {
+				t.Fatalf("独立参考偏离手算期望 got=%+v want=%+v", reference, tc.want)
+			}
+			got, err := d.WaterCorner(v, index, 0)
+			if err != nil || cornerBits(got) != cornerBits(tc.want) || cornerBits(got) != cornerBits(reference) {
+				t.Fatalf("第二层低18位别名不符 got=%+v want=%+v reference=%+v err=%v", got, tc.want, reference, err)
+			}
+			ground, err := d.GroundHeight(v, index)
+			if err != nil || math.Float32bits(ground) != math.Float32bits(tc.want.GroundZ) {
+				t.Fatalf("公开ground入口与同原记录别名域不符 got=%g want=%g err=%v", ground, tc.want.GroundZ, err)
+			}
+		})
+	}
+}
