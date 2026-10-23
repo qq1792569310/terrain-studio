@@ -336,12 +336,13 @@ func r6GPUInput(t *testing.T, o r6GPUOptions) v3.InitialScene {
 }
 
 type r6GPUSide struct {
-	h        *gpuHarness
-	observer *r3GPUObserver
-	phase    *v3.WaterFrameInput
-	flights  map[uint32]int
-	seen     map[rendering.SceneFrameIdentity]bool
-	epoch    uint64
+	h           *gpuHarness
+	observer    *r3GPUObserver
+	phase       *v3.WaterFrameInput
+	flights     map[uint32]int
+	seen        map[rendering.SceneFrameIdentity]bool
+	epoch       uint64
+	readyTarget rendering.SceneResourceRef
 }
 
 func (s *r6GPUSide) prepare(t *testing.T) {
@@ -603,6 +604,140 @@ func r6GPUResize(t *testing.T, h *gpuHarness, width, height int) {
 	t.Logf("事前固定client=%dx%d；实测client=%+v outer=%+v", width, height, r6GPUReadRect(t, h, true), r6GPUReadRect(t, h, false))
 }
 
+// 独立的无截图探针只记录真实回调，不进入像素observer或三flight覆盖账。
+type r6GPUReadinessProbe struct {
+	renderer                             *v3.Renderer
+	directory                            *rendering.SceneResourceOwner
+	want                                 v3.Status
+	identity                             rendering.SceneFrameIdentity
+	target                               rendering.SceneResourceRef
+	completion                           rendering.SceneFrameCompletion
+	captured, completions, presentations int
+	presented                            bool
+	err                                  error
+}
+
+func (p *r6GPUReadinessProbe) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.SceneFramePacket, error) {
+	if p.captured != 0 {
+		return nil, fmt.Errorf("宿主准备探针不得重复提交")
+	}
+	if frame.Width != int32(p.want.View.Width) || frame.Height != int32(p.want.View.Height) {
+		return nil, fmt.Errorf("宿主准备探针drawable不同于新View：%dx%d", frame.Width, frame.Height)
+	}
+	packets, err := p.renderer.CaptureSceneFrame(frame)
+	if err != nil {
+		return packets, err
+	}
+	if len(packets) != 1 {
+		return packets, fmt.Errorf("宿主准备探针必须冻结一个真实packet，实际%d", len(packets))
+	}
+	packet := &packets[0]
+	p.captured++
+	p.identity, p.target = packet.Identity, packet.PresentTarget
+	packet.Completion = p
+	if p.identity.Scene != p.want.Scene || p.identity.Revision != p.want.AppliedRevision || p.identity.View != 1 || p.identity.Token == 0 || p.identity.ViewEpoch == 0 || !p.target.Valid() || len(packet.Passes) == 0 {
+		return packets, fmt.Errorf("宿主准备探针的真实packet身份/target不完整：%+v", p.identity)
+	}
+	if len(packet.ImageReadbacks) != 0 || len(packet.Readbacks) != 0 {
+		return packets, fmt.Errorf("宿主准备探针前不得有截图请求或观测读回")
+	}
+	desc, err := p.directory.TargetDescription(p.target)
+	if err != nil {
+		return packets, fmt.Errorf("读取宿主准备探针真实离屏target：%w", err)
+	}
+	if desc.Width != p.want.View.Width || desc.Height != p.want.View.Height || desc.Epoch != p.identity.ViewEpoch || !desc.PerFlight {
+		return packets, fmt.Errorf("宿主准备探针离屏target未跟随新View：%+v", desc)
+	}
+	for _, pass := range packet.Passes {
+		if pass.Target != p.target {
+			return packets, fmt.Errorf("宿主准备探针pass与呈现target不同")
+		}
+	}
+	return packets, nil
+}
+
+func (p *r6GPUReadinessProbe) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
+	p.completions++
+	p.completion = value
+	p.renderer.CompleteSceneFrame(value)
+}
+
+func (p *r6GPUReadinessProbe) SceneFramePresented(frame engine.RenderFrame, presented bool) {
+	p.presentations++
+	p.presented = presented
+	if len(frame.ScenePackets) != 1 || frame.ScenePackets[0].Identity != p.identity || frame.SceneError != nil {
+		p.err = fmt.Errorf("宿主准备探针的呈现回调不同于真实packet：%v", frame.SceneError)
+	}
+	p.renderer.SceneFramePresented(frame, presented)
+}
+
+// 新View已经建立后才准备WSI；失败即终止，不通过失败截图重试或固定sleep等待。
+func (s *r6GPUSide) presentationReady(t *testing.T, name string) {
+	t.Helper()
+	h := s.h
+	h.host.SetSceneFrameSource(nil)
+	defer h.host.SetSceneFrameSource(s.observer)
+	h.device.WaitForSceneTeardown()
+	if err := h.device.PollSceneCompletions(); err != nil {
+		t.Fatal("宿主准备前旧flight完成失败", name, err)
+	}
+	h.host.Window.Poll()
+	r6GPUAssertClient(t, h, int(h.view.Width), int(h.view.Height))
+	dw, dh := h.host.Window.GetDrawableSize()
+	st := h.renderer.Status()
+	instance := h.host.Window.GpuInstance
+	if dw <= 0 || dh <= 0 || uint32(dw) != h.view.Width || uint32(dh) != h.view.Height || st.View != h.view || instance == nil || !instance.IsValid() || len(instance.Devices) == 0 || instance.PrimaryDevice() != h.device || h.device.LogicalDevice.Handle == nil {
+		t.Fatal("宿主准备缺同版新View/正drawable/真实设备", name, dw, dh, st.View, h.view)
+	}
+	if err := h.device.LogicalDevice.RemakeSwapChain(h.host.Window, instance, h.device); err != nil {
+		t.Fatal("显式准备新客户区交换链失败", name, err)
+	}
+	chain := &h.device.LogicalDevice.SwapChain
+	if !chain.IsValid() || len(chain.Images) < 3 || chain.Extent.Width() != dw || chain.Extent.Height() != dh {
+		t.Fatal("交换链返回后未满足新客户区Extent/真实三图像条件", name, chain.IsValid(), len(chain.Images), chain.Extent, dw, dh)
+	}
+	// 只借现成只读TargetDescription，不创建或复制渲染器的目标/几何正文。
+	directory, err := rendering.NewSceneResourceOwner(h.device)
+	if err != nil {
+		t.Fatal("创建准备探针的目录只读视图失败", err)
+	}
+	defer func() {
+		if err := directory.Destroy(); err != nil {
+			t.Error("释放准备探针的空owner失败", err)
+		}
+	}()
+	s.prepare(t)
+	st = h.renderer.Status()
+	probe := &r6GPUReadinessProbe{renderer: h.renderer, directory: directory, want: st}
+	h.host.SetSceneFrameSource(probe)
+	h.host.Render()
+	if err := h.host.SceneFrameError(); err != nil {
+		t.Fatal("无截图宿主准备探针记录/提交失败", name, err)
+	}
+	h.device.WaitForSceneTeardown()
+	if err := h.device.PollSceneCompletions(); err != nil {
+		t.Fatal("无截图宿主准备探针fence完成失败", name, err)
+	}
+	value := probe.completion
+	if probe.err != nil || probe.captured != 1 || probe.completions != 1 || probe.presentations != 1 || !probe.presented || value.Status != rendering.SceneCompletionCompleted || value.Err != nil || value.Identity != probe.identity || value.Submission == 0 || value.Flight.Submission != value.Submission || value.Flight.DeviceEpoch == 0 || value.Flight.Count < 3 || value.Flight.Count != uint32(len(chain.Images)) || value.Flight.Slot >= value.Flight.Count {
+		t.Fatal("无截图宿主准备探针未同时真实完成与呈现", name, probe.err, probe.captured, probe.completions, probe.presentations, probe.presented, value)
+	}
+	finished := h.renderer.Status()
+	receipt := finished.LastPresented
+	if finished.LastError != nil || receipt == nil || r3GPUIdentity(receipt.Identity) != probe.identity || receipt.Identity.DocID != st.DocID || receipt.Identity.Revision != st.AppliedRevision || receipt.Identity.CameraRevision != st.View.Revision || receipt.Identity.EnvironmentRevision != st.EnvironmentRevision || receipt.Identity.SimulationRevision != st.DesiredSimulationRevision || receipt.Identity.SampleSerial != st.ReadySampleSerial || receipt.Submission != value.Submission || receipt.DeviceEpoch != value.Flight.DeviceEpoch || receipt.FlightCount != value.Flight.Count || receipt.FlightSlot != value.Flight.Slot || receipt.Width != h.view.Width || receipt.Height != h.view.Height || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() {
+		t.Fatal("无截图宿主准备回执缺新View/target的完整双门身份", name, finished.LastError, receipt)
+	}
+	if s.readyTarget.Valid() && probe.target == s.readyTarget {
+		t.Fatal("客户区resize未建立新的真实离屏target", name, probe.target)
+	}
+	s.readyTarget = probe.target
+	r6GPUAssertClient(t, h, int(h.view.Width), int(h.view.Height))
+	if !chain.IsValid() || len(chain.Images) < 3 || chain.Extent.Width() != dw || chain.Extent.Height() != dh || finished.View != h.view {
+		t.Fatal("无截图宿主准备后客户区/View/交换链不再同版", name)
+	}
+	t.Logf("无截图宿主准备通过 name=%s client=%dx%d target=%+v identity=%+v submission=%d flight=%+v completed=%s presented=%s；不计PNG/控点/三flight覆盖", name, dw, dh, probe.target, receipt.Identity, value.Submission, value.Flight, receipt.CompletedUTC, receipt.PresentedUTC)
+}
+
 func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
 		t.Fatal("唯一R6实际Vulkan门必须显式启用；不允许skip")
@@ -632,6 +767,7 @@ func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
 	bg := [4]byte{20, 40, 80, 255}
 	entity := [3]float64{-96, 40, 32}
 	empty := [3]float64{-32, 40, 32}
+	s.presentationReady(t, "初次128×96新View")
 	base := s.capture(t, "单层独立原RGBA")
 	r6GPUControl(t, base, h.view, "blend2单层", entity, [4]byte{100, 60, 60, 191}, 1)
 	r6GPUControl(t, base, h.view, "0-layer不造实体", empty, bg, 1)
@@ -965,6 +1101,7 @@ func r6GPUHotAndLifetime(t *testing.T, s *r6GPUSide) {
 		t.Fatal(err)
 	}
 	h.view = v
+	s.presentationReady(t, "放大192×128新View")
 	resized := s.capture(t, "真实宿主与离屏目标resize")
 	if resized.Width != r6GPUResizeWidth || resized.Height != r6GPUResizeHeight || resized.Receipt.Identity.CameraRevision != v.Revision || resized.Receipt.TerrainDerivedHash != restored.Receipt.TerrainDerivedHash {
 		t.Fatal("resize丢hot root或用了旧尺寸")
@@ -979,6 +1116,7 @@ func r6GPUHotAndLifetime(t *testing.T, s *r6GPUSide) {
 		t.Fatal(err)
 	}
 	h.view = v
+	s.presentationReady(t, "恢复128×96新View")
 }
 
 func r6GPUWaterAndSpaces(t *testing.T, s *r6GPUSide) {

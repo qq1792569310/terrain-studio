@@ -386,12 +386,34 @@ func TestR2ShadowBitmapEventsAndShadowOnlyGuards(t *testing.T) {
 	ready := o
 	ready.ShadowOnly, ready.Asset = false, AssetKey{3}
 	ready.ModelSourceKey = LogicalSourceKey{3}
+	// 固定影子的空外观不能代替主mesh的真实透明度与比例输入。
+	ready.Appearance = classicFixtureAppearance()
+	source := r.scene.modelSources[sourceID(ready)]
+	if source == nil || source.gpu == nil || !source.gpu.geometry.Valid() {
+		t.Fatal("恢复drawable缺原已载模型来源")
+	}
+	mesh, ok := f.geometry[source.gpu.geometry]
+	if !ok || len(mesh.vertices) != 3 || !reflect.DeepEqual(mesh.indices, []uint32{0, 2, 1}) {
+		t.Fatal("恢复drawable的原GEOS上传正文或Classic索引不同")
+	}
 	if err := r.Apply(r2Update(r, o, ready, ObjectChangeDefinition)); err != nil {
 		t.Fatal("已载主mesh从ShadowOnly切换失败", err)
 	}
 	packet = testFrame(t, r)
-	if len(packet.Passes[0].Runs) != 9 {
+	if len(packet.Passes[0].Runs) != 9 || r.Status().Stats.VisibleObjects != 1 {
 		t.Fatal("恢复drawable未消费原真实主mesh")
+	}
+	modelRuns := 0
+	for _, run := range packet.Passes[0].Runs {
+		if run.Geometry == source.gpu.geometry {
+			modelRuns++
+			if run.FirstIndex != 0 || run.IndexCount != 3 || run.InstanceCount != 1 || run.PushBytes != 96 || !run.Bindings.Valid() || !run.Pipeline.Valid() {
+				t.Fatal("恢复drawable没有消费原GEOS/材质run", run)
+			}
+		}
+	}
+	if modelRuns != 1 {
+		t.Fatal("恢复drawable必须恰好一次消费原已载主mesh", modelRuns)
 	}
 }
 

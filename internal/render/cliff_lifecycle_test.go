@@ -16,8 +16,9 @@ var r6AllocationFailure = errors.New("R6定向第二笔cliff候选失败")
 
 type r6FailureResources struct {
 	*fakeResources
-	armed, hitCliff, failBinding              bool
+	armed, hitCliff, failBinding, hitBinding  bool
 	cliffCalls, textures, waterCalls          int
+	bindingCliff, bindingWater                int
 	allocated, cliffAllocated, waterAllocated []rendering.SceneResourceRef
 }
 
@@ -50,6 +51,8 @@ func (f *r6FailureResources) CreateGeometry(n string, v []rendering.Vertex, i []
 }
 func (f *r6FailureResources) CreateBindings(d rendering.SceneBindingsDesc) (rendering.SceneResourceRef, error) {
 	if f.armed && f.failBinding {
+		f.hitBinding = true
+		f.bindingCliff, f.bindingWater = len(f.cliffAllocated), len(f.waterAllocated)
 		return rendering.SceneResourceRef{}, r6AllocationFailure
 	}
 	return f.fakeResources.CreateBindings(d)
@@ -59,6 +62,12 @@ func TestR6CliffJointApplyFailureAndRetry(t *testing.T) {
 	for _, late := range []bool{false, true} {
 		t.Run(map[bool]string{false: "第二笔真实cliff", true: "cliff与water后绑定"}[late], func(t *testing.T) {
 			base := r5Scene(9, true)
+			if late {
+				// 独立浅段梯度：split127，Depth32/20的index81/51给RGB162/102，alpha恒255。
+				base.Water.Definitions[0].DepthRGBA[0] = [4]byte{0, 0, 0, 255}
+				base.Water.Definitions[0].DepthRGBA[1] = [4]byte{255, 255, 255, 255}
+				r5RefreshSource(base.Water)
+			}
 			base.Terrain.GroundTiles = append(base.Terrain.GroundTiles, 123)
 			base.Ground = append(base.Ground, GroundTexture{TileID: 123, Texture: AssetKey{119}, Columns: 4})
 			base.Textures = append(base.Textures, TextureAsset{Key: AssetKey{119}, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{90, 80, 70, 255}}}})
@@ -77,6 +86,30 @@ func TestR6CliffJointApplyFailureAndRetry(t *testing.T) {
 			defer packet.Lease.Release()
 			oldState, oldFrame := r.scene.terrain.state, r.modelFrame
 			oldWater := r.scene.water.chunks[0]
+			waterColors := func(ref rendering.SceneResourceRef, want byte) fakeGeometry {
+				t.Helper()
+				g, ok := f.geometry[ref]
+				if !ok || len(g.vertices) <= 12 {
+					t.Fatal("真实水几何上传正文缺失", ref)
+				}
+				// q3是row0的cell2 BR与cell3 BL，不能用产品深度表生成期望。
+				for _, index := range []int{9, 12} {
+					for channel := 0; channel < 4; channel++ {
+						value := want
+						if channel == 3 {
+							value = 255
+						}
+						if g.vertices[index].Color[channel] != float32(value)/255 {
+							t.Fatal("实际水顶点色不同于独立162→102浅段预期", index, channel, g.vertices[index].Color, want)
+						}
+					}
+				}
+				return g
+			}
+			var oldWaterMesh fakeGeometry
+			if late {
+				oldWaterMesh = waterColors(oldWater.geometry[0].ref, 162)
+			}
 			oldStatus := r.Status()
 			oldPhase := append([]WaterPhaseState(nil), r.scene.water.lastPhase...)
 			raw := append([][7]byte(nil), r.scene.terrain.source.Points...)
@@ -95,8 +128,20 @@ func TestR6CliffJointApplyFailureAndRetry(t *testing.T) {
 			if err := r.Apply(d); !errors.Is(err, r6AllocationFailure) {
 				t.Fatal("精确定向失败未命中", err)
 			}
-			if !late && (!f.hitCliff || len(f.cliffAllocated) != 1) || late && (len(f.cliffAllocated) == 0 || len(f.waterAllocated) == 0) {
-				t.Fatal("失败前没有真实私有cliff/water分配", f.hitCliff, len(f.cliffAllocated), len(f.waterAllocated))
+			if !late && (!f.hitCliff || len(f.cliffAllocated) != 1) || late && (!f.hitBinding || f.bindingCliff == 0 || f.bindingWater == 0 || len(f.cliffAllocated) == 0 || len(f.waterAllocated) == 0) {
+				t.Fatal("失败前没有真实私有cliff/water分配或未命中后绑定", f.hitCliff, f.hitBinding, len(f.cliffAllocated), len(f.waterAllocated), f.bindingCliff, f.bindingWater)
+			}
+			if late {
+				candidate := waterColors(f.waterAllocated[0], 102)
+				if len(candidate.vertices) != len(oldWaterMesh.vertices) || !reflect.DeepEqual(candidate.indices, oldWaterMesh.indices) {
+					t.Fatal("深度变色不应改变原水quad或index")
+				}
+				for i, v := range candidate.vertices {
+					before := oldWaterMesh.vertices[i]
+					if v.Position != before.Position || v.Normal != before.Normal || v.UV0 != before.UV0 || i != 9 && i != 12 && v.Color != before.Color {
+						t.Fatal("晚绑定水候选改变了独立深度颜色之外的正文", i)
+					}
+				}
 			}
 			if r.scene.revision != 1 || r.scene.terrain.state != oldState || r.modelFrame != oldFrame || r.scene.water.chunks[0] != oldWater || r.scene.cliffs.chunks[0] != oldRefs || !reflect.DeepEqual(raw, r.scene.terrain.source.Points) || !reflect.DeepEqual(oldPhase, r.scene.water.lastPhase) || r.Status().ReadySampleSerial != oldStatus.ReadySampleSerial || r.Status().Stats != oldStatus.Stats || r.Status().CliffUpdate != oldStatus.CliffUpdate {
 				t.Fatal("失败污染旧revision/7B/state/ref/phase/ready/stats")
@@ -112,6 +157,13 @@ func TestR6CliffJointApplyFailureAndRetry(t *testing.T) {
 			}
 			if r.scene.revision != 2 || r.scene.terrain.source.Points[3] != d.Terrain[0].After {
 				t.Fatal("重试没有完整接纳")
+			}
+			if late {
+				nextWater := r.scene.water.chunks[0]
+				if nextWater == oldWater || nextWater.geometry[0].ref == oldWater.geometry[0].ref {
+					t.Fatal("同delta重试未接纳真实深度变色水候选")
+				}
+				waterColors(nextWater.geometry[0].ref, 102)
 			}
 		})
 	}
