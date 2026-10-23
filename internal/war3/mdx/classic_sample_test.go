@@ -214,9 +214,42 @@ func TestR3ClassicSamplePivotDontInheritAndCameraAnchor(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		// 子节点只恢复实例的平移/列长，不能继承父骨的10平移或2/3/4缩放。
-		if out.Groups[0] != (ClassicMatrix48{0: 1, 4: 1, 8: 1, 9: 100}) {
+		// 独立旧executionOriginalTransform的111..123行先清父平移，
+		// 再在尚为2/3/4的父列基下Translate(root.T)，最后恢复列长。
+		// 因此x平移为2*100=200；后续去缩放不会倒改已经写入的平移。
+		if out.Groups[0] != (ClassicMatrix48{0: 1, 4: 1, 8: 1, 9: 200}) {
 			t.Fatal(out.Groups[0])
+		}
+	})
+	t.Run("dont-inherit-order-reference", func(t *testing.T) {
+		// 直接控例取90度Z旋转的父列X=(0,2,0)、Y=(-3,0,0)、Z=(0,0,4)。
+		// 原旧参考先清平移再Translate，故root.T=(5,-7,11)生成
+		// (0*5-3*(-7), 2*5, 4*11)=(21,10,44)。预期为独立常量，
+		// 不从Classic采样结果或生产变换函数反推；所有值均可精确表示。
+		parent := [16]float64{1: 2, 4: -3, 10: 4, 12: 101, 13: -203, 14: 307, 15: 1}
+		before := parent
+		context := NativeNodeContext{Root: NativeNodeRootState{
+			World: [16]float64{0: 1, 5: 1, 10: 1, 12: 5, 13: -7, 14: 11, 15: 1},
+			Basis: [16]float64{0: 1, 5: 1, 10: 1, 15: 1}, Scale: [3]float32{1, 1, 1}, Translation: [3]float32{5, -7, 11},
+		}}
+		for _, tc := range []struct {
+			name  string
+			flags uint32
+			want  [16]float64
+		}{
+			{"translation-only", 1, [16]float64{1: 2, 4: -3, 10: 4, 12: 21, 13: 10, 14: 44, 15: 1}},
+			{"scale-only", 2, [16]float64{1: 1, 4: -1, 10: 1, 12: 101, 13: -203, 14: 307, 15: 1}},
+			{"translation-then-scale", 3, [16]float64{1: 1, 4: -1, 10: 1, 12: 21, 13: 10, 14: 44, 15: 1}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				stack, world, e := NativeNodeTransform(parent, [3]float32{}, [3]float32{}, [3]float32{}, [3]float32{1, 1, 1}, [4]float32{0, 0, 0, 1}, tc.flags, context)
+				if e != nil || stack != tc.want || world != tc.want {
+					t.Fatalf("flags%d stack=%v world=%v want=%v err=%v", tc.flags, stack, world, tc.want, e)
+				}
+				if parent != before {
+					t.Fatal("执行器改写输入父矩阵")
+				}
+			})
 		}
 	})
 	t.Run("camera-anchor", func(t *testing.T) {
