@@ -1,7 +1,7 @@
 // 模型专用96B原状态与自有冻结页；地表uniform布局和shader保持不变。
 layout(push_constant) uniform NativeDraw { uvec4 offsets; uvec4 material; uvec4 skin; uvec4 uv; uvec4 source; uvec4 reserved; } draw;
 
-const float byteScale=uintBitsToFloat(0x3b808081u);
+#define byteScale (uintBitsToFloat(0x3b808081u))
 vec4 packedColor(uint p) {return vec4(float((p>>16)&255u),float((p>>8)&255u),float(p&255u),float(p>>24))*byteScale;}
 
 // MATERIAL源：全局ambient采用明确profile黑色，DNC各灯Ambient仍参与。

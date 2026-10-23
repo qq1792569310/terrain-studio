@@ -14,7 +14,7 @@ layout(location=3) in float fog;
 layout(location=0) out vec4 color;
 
 void main() {
-    const float bias=uintBitsToFloat(0xbf004189u);
+    float bias=uintBitsToFloat(0xbf004189u);
     vec4 result=diffuse;
     if(draw.material.z!=0u) result=textureStage(draw.material.z,texture(texture0,uv0,bias),result);
     if(draw.material.w!=0u) result=textureStage(draw.material.w,texture(texture1,uv1,bias),result);
