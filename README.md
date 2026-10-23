@@ -1,14 +1,16 @@
 # Terrain Studio Kaiju V3
 
-## R7 / 0.8.0正式待施工计划
+## R7 / 0.8.0首轮验证与集中修复
 
-**R7正式计划已由根提交为`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`，并获[整批实施授权](tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)。** [完整规格](docs/R7-BLIGHT-PLAN.md)的60路径和C fixture工具正在按固定owner实施；C17源码、12新主和独立生成/审计工具源码已编写，只做本人Go格式化，未编译、测试或运行。源码版本目标0.8.0，最后已验产品仍0.7.0，当前没有R7运行通过结论。
+**R7正式计划提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的整批开发已保存为`d68b4cf92bb25739218c6870449f39cb50e828a1`，当前进入[集中修复r1](tmp/r7-20261024/root-coordination/repair-authorization-r1.md)。** 三模块来源`ebcf59e`/`8ed6023`/`d68b4cf`；根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过，唯一失败为恢复夹具的显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次开发来源。源码版本0.8.0，最后已验产品仍0.7.0；R7产品GUI尚未验收，无原D3D8整帧等效或普通FPS结论。
+
+C已在原三路径补真实R6布局的MaxPoints/MaxQuads，并在既有预算主加入实际prepareBlight全格、零quad、目录边界与失败不发布合同；A独占原observe两路径补terrain.view发现性，B源不动。修复源码仅本人gofmt，待根统一保存后复验变化/失败的3主CPU/race，再构建产品和验真实GUI，已过合同/GPU按初次实际来源沿用。根先前“blight_texture_levels.go缺render导入”源审判断已撤回，原文件实际有导入且首轮编译通过；shader工具r0的JSON DateTime字符串重解析曾误拒保护，原件未变，r1按原DateTime核54项通过；旧失败与历史提交保持。细节见[计划追加记录](docs/R7-BLIGHT-PLAN.md)。
 
 本批范围是现存W3E v11荒芜的独立冷预览、既有合法编辑的直接暖派生、ShowBlight显示开关、同Doc暖态恢复及真实completed BlightSampleHash。heightAllowed/materialAllowed双表、完整halo、7B作者门及pathing/保存核保持；显示荒芜不表示新增荒芜画笔。资源取TileSets字段1，TGA→BLP的初始构造失败与锁源后硬失败分层；原尺寸Extended、stock2/档1和独立fragment的原bias按计划保留，eager基级解码为明确V3适配。
 
-实际固定池为三名全新**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`；旧三个源审实例已退役，不再复用，新池不派生。根`/root`仅协调、验收和串行Git。待施工60路径（A19/B24/C17）、六包78个CPU/race主（29新、49直接旧）与唯一GPU主均在计划逐名冻结，未表示已实现或已通过。
+实际固定池为三名全新**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`；旧三个源审实例已退役，不再复用，新池不派生。根`/root`仅协调、验收和串行Git。60路径（A19/B24/C17）、六包78个CPU/race主（29新、49直接旧）与唯一GPU主均在计划逐名冻结，当前通过/失败按上述来源分列。
 
-基线R6验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`、报告、原计划、1189项seal及54项计划前保护保持。R7独立合成v11小图的工具源码已交，当前未执行或生成地图；全组三方READY后由根一次生成bin唯一产物并独立审计，不重开Western全WPM/SaveAs或普通FPS矩阵。实际资源摘要Snapshot.Blight只描述安装的CPU Prepared，验收仍须同Doc真实完成/呈现回执和PNG。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG及G3等目标继续保留。
+基线R6验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`、报告、原计划、1189项seal及54项计划前保护保持。独立合成v11小图工具r0编译成功，但首次生成因HasSource命中后ReadSource收到slash名而失败，未生成地图；r0和失败产物保留。[r1完整工具](tmp/r7-20261024/c-acceptance-fixture-r1/README.md)只统一两次I/O的反斜线传参，成员/原7B/九cell mask及相机声明保持，尚未编译、生成或审计。根后续在bin全新目录生成并独立审计，不重开Western全WPM/SaveAs或普通FPS矩阵。实际资源摘要Snapshot.Blight只描述安装的CPU Prepared，验收仍须同Doc真实完成/呈现回执和PNG。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG及G3等目标继续保留。
 
 ## R6 / 0.7.0限定普通崖坡模块已验收
 
@@ -20,7 +22,7 @@ CPU/race各158个相关主按逐名最后实际来源闭合，**不是最终SHA�
 
 真实Western仅含dry cliff样本（原图RampFlag=0）：点(260,102)+256raw及Undo/Redo完整7B精确、热PNG复现；GUI拖动确改5点，整笔Undo回API热图。同Doc Scene1→2保hot PNG；30秒外部助手超时后未重发，原Job36.962秒成功，此冷恢复与约209ms暖编辑外部观察分列。唯一GUI SaveAs仅写W3E/WPM，独立归档/写集审计通过；修改前、编辑后、新PID冷态的完整3686400格selector3零差。同EXE新PID重开保存作者数据及冷PNG已验，两PID均exit0/crash0、剩余0，460来源输入及36保护保持。初次呈现旧诊断仍保留，不称全程零错误。
 
-[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7实施期状态与当前固定池见文首，运行验收尚未执行。
+[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7首轮来源、当前固定池及r1修复状态见文首，窄复验和真实GUI尚未执行。
 
 ## 0.6.0限定普通水模块历史封存
 

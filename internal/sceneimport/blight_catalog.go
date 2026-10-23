@@ -120,7 +120,7 @@ func blightJointInstanceBytes(surface cliff.Cost, cost blight.Cost) (uint64, err
 }
 
 func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(string)) error {
-	if p == nil || b == nil || p.Cliffs == nil || p.Cliffs.State == nil || p.Scene.Cliffs == nil {
+	if p == nil || b == nil || p.Cliffs == nil || p.Cliffs.State == nil || p.Cliffs.State.Layout() == nil || p.Scene.Cliffs == nil {
 		return errors.New("荒芜没有真实R6全点冷基线")
 	}
 	if progress != nil {
@@ -157,7 +157,10 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	if e != nil {
 		return blightFailure("definition", m, i.source(m.Selected), e)
 	}
-	input := blight.ColdInput{Definition: definition, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Surface: p.Cliffs.State, Limits: blight.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	// 数量预算绑定已编译R6的真实布局；显式0上限不能当作无限容量。
+	layout := p.Cliffs.State.Layout().Info()
+	limits := blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	input := blight.ColdInput{Definition: definition, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Surface: p.Cliffs.State, Limits: limits}
 	cost, e := blight.EstimateCold(input)
 	if e != nil {
 		return blightFailure("estimate", m, i.source(m.Selected), e)

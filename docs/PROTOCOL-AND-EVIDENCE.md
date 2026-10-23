@@ -1,8 +1,19 @@
 # V3协议与证据状态
 
-## R7 / 0.8.0正式计划与待验协议（2026-10-24）
+## R7 / 0.8.0首轮来源与r1待验协议（2026-10-24）
 
-**[R7正式计划](R7-BLIGHT-PLAN.md)已由根提交为`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`，并已[授权整批实施](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)。C17源码/12新主及fixture工具源码已编写，仅格式化，未编译、测试或运行；源码版本目标0.8.0，最后已验产品仍0.7.0。** 源码存在、静态源审、离线合同、实际GPU、真实GUI及保存证据必须分开；三方全READY后才由根集中执行。完整V3未完成，旧GUI seek输入未验项继续保留。
+**[R7正式计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的初次完整开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`，三模块`ebcf59e`/`8ed6023`/`d68b4cf`。根已收齐首批CPU/race/GPU结果，当前按[r1授权](../tmp/r7-20261024/root-coordination/repair-authorization-r1.md)集中修复。源码版本0.8.0，最后已验产品仍0.7.0，R7真实GUI尚未执行。** 源码、静态源审、离线合同、实际GPU、真实GUI及保存证据分层；初次通过按实际来源沿用，不能标最终SHA全套重跑或限定模块已验。完整V3未完成，旧GUI seek输入未验项继续保留。
+
+| 首轮证据 | 实际来源与边界 |
+| --- | --- |
+| [CPU原件](../tmp/verification/r7-cpu-r0/summary.json) / [race原件](../tmp/verification/r7-race-r0/summary.json) | d68b4cf，各78主中77通过、1失败，2145子通过、0跳过；唯一失败`TestR7BlightRecoveryCatalogAndFullTail`，MaxPoints/MaxQuads缺省0。失败原件保持 |
+| [实际GPU原件](../tmp/verification/r7-gpu-r0/summary.json) | d68b4cf，唯一1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer；覆盖事前LOD/UV/wrap、alpha/depth、chunk顺序、空批/显示、暖态/完整tail、旧包/resize，不冒原D3D8整帧或普通FPS |
+| [fixture r0原件](../tmp/verification/r7-fixture-r0/summary.json) | 独立工具编译成功，首次生成因slash候选传ReadSource失败，尚未生成地图/运行产品GUI；工具接线错误不能当产品真实资源缺失 |
+| [shader r1原件](../tmp/verification/r7-shader-r1/result.json) | 根r0工具将JSON DateTime转字符串再Parse丢时区/亚秒而误拒保护；原件实际未变，r1按原DateTime核54项通过并生成/校验受控SPV，旧失败保留 |
+
+三份首轮summary的SHA256分别为CPU `94b686fe60262df7347be7ce7ba03fa7ebcb4f2d0de8378a6cb715e86603e973`、race `f0834ee68974bcb1afac8ca3ecfda8abe28efdaabba745044a94ac9fe099264e`、GPU `d2a35c98615cbe4ae9b8524e01f2b07d4f7fd990629de09c860b270537ca35ee`。图像fence复制29与observer成功完成12/13/11是不同统计；另2宿主准备probe用独立source，不纳observer计数。
+
+更正根源审：blight_texture_levels.go在原文件、READY及开发提交中实际已有render导入，首批实际编译通过；撤回“缺导入”判断，不改该文件，不改写此前提交信息。r1授权C仅三产品/合同路径补真实R6布局的显式点数/cell数上限；原`TestR7BlightBudgetPreflightAtomicity`补实际prepareBlight全格、零quad、目录恰好/差一字节及canonical形状拒绝。A独占observe两路径补terrain.view发现性，B源不动。修复源码当前只做本人gofmt，全部READY后由根串行保存，再集中CPU/race窄复验`TestR7TerrainViewCommandValidation`、`TestR7BlightBudgetPreflightAtomicity`、`TestR7BlightRecoveryCatalogAndFullTail`三主；其余已过合同/GPU沿初次来源。窄复验、产品构建及GUI尚未执行。
 
 按[实施期根裁决](../tmp/r7-20261024/root-coordination/implementation-clarification-r1.md)，现State计划内增加`Snapshot.Blight`自有有界摘要，取同锁下安装的CPU Prepared，含其DocID、CatalogHash、真实选中源/SHA、Outcome/NativeObjectPresent、fullflags、原宽高/Extended、完整Profile及PreparedQuadCount。stock源为空，未prepared、错Doc或loading为nil；不做I/O、不含pixels/mips、不加route/Observation方法或Applied字段、不进用户GUI流程。根GUI验收先核实际摘要，再与现Render.Status、同Doc真实completed/presented Receipt的BlightSampleHash及PNG关联；摘要不能证明GPU接纳或呈现，也不能由像素颜色猜资源。
 
@@ -12,15 +23,15 @@
 | --- | --- |
 | [C完整READY清单](../tmp/r7-candidate/c-integration-scope-r0/ready-manifest-r0.json) | 9项payload/130046B；清单SHA256 `8c03830d8ab4e25a97f7b52a5b864a232cc82d98954b742679c62c8da5c938ba`，只说明完整设计材料交付 |
 | [已审草案](../tmp/r7-candidate/c-integration-scope-r0/R7-BLIGHT-PLAN-draft-r0.md) | 27995B/SHA256 `135b7f58c181a09760cde8173b4b8dcac2e9b877d881d405da14a950acaf79eb`；正式计划承接，不改冻结原件 |
-| [完整路径/主名](../tmp/r7-candidate/c-integration-scope-r0/unified-paths-and-contracts-r0.json) / [选择器](../tmp/r7-candidate/c-integration-scope-r0/selectors-r0.json) | 60路径A19/B24/C17；六包78个CPU/race主（29新、49直接旧），唯一GPU另计。该源审快照中的29新增主当时未编写；当前C12主源码已写，所有R7运行门仍未执行 |
+| [完整路径/主名](../tmp/r7-candidate/c-integration-scope-r0/unified-paths-and-contracts-r0.json) / [选择器](../tmp/r7-candidate/c-integration-scope-r0/selectors-r0.json) | 60路径A19/B24/C17；六包78个CPU/race主（29新、49直接旧），唯一GPU另计。源审快照中的29新主当时未编写，当前已落源码并按上述d68b4cf首轮结果逐层解释；r1不增加主名 |
 | [来源索引](../tmp/r7-candidate/c-integration-scope-r0/source-index-r0.json) / [根静态复核](../tmp/r7-candidate/root-coordination/static-ready-review-r0.json) | 52项源身份；A采用最终082620ae API，不以B早期在途快照替代。A39项实际984974B的元数据更正和旧B指纹历史保留 |
 | [54项计划前保护](../tmp/r7-candidate/root-coordination/protected-inputs-before-r0.json) | SHA256 `d7a1a4297eaa0bba5fb74b2b1b7554123b308ed4001264141dd44415e8d2b200`；原图、研究原件、客户端与旧封存不改，V2 config仅元数据核对 |
 
 资源合同分清事实与适配：原TileSets字段1、单byte key、TGA→BLP首非NULL、原尺寸Extended和stock2/档1；V3沿map-first/客户端顺序，并明确采用完整初始容器及实际首待用基级eager构造。最高命中源BadRead/初始BadDecode保attempt后下一suffix；成功即锁源，其余mip/查询/预算/登记/GPU失败硬失败。NULL可见红alpha128/fullflags80FF0001，正常flags0E/完整mips/wrap；独立fragment的BF004189映射是有适用域的后端推导，不冒D3D8整帧像素oracle。精确API及冻结指纹见[接口](INTERFACES.md)和正式计划。
 
-### 待施工terrain.view与完成回执
+### terrain.view源码合同与完成回执
 
-计划沿现POST `/v1/commands`增加`Action="terrain.view"`与typed唯一正文，不增route或Observation方法。以下仅为待实施请求形状，不能作为当前0.7.0已支持的声明：
+0.8源码沿现POST `/v1/commands`支持`Action="terrain.view"`与typed唯一正文，不增route或Observation方法；r1补version发现性后仍待根窄复验。以下为源码请求形状，不作为0.7.0已有能力或0.8真实GUI通过声明：
 
 ```json
 {"ID":"唯一命令ID","DocID":"当前DocID","ExpectedRevision":1,"Action":"terrain.view","TerrainView":{"ExpectedEnvironmentRevision":1,"ShowBlight":false}}
@@ -30,13 +41,13 @@
 
 成功Job必须由当前env的实际completed+presented双门闭合；SetEnvironment失败保原desired/applied，已接纳后呈现失败保pending和真实错误，旧PNG不标新env。新env使旧未冻结capture失效，已完成旧PNG保原身份。`Receipt.BlightSampleHash`来自该冻结packet；PNG JSON、`X-V3-Blight-Sample-Hash`和缓存只透传同completed receipt，不取latest。prepared空批/关闭显示也有规范空draw hash，未prepared/completed域才零；`TerrainDerivedHash`仍R6 State含义。
 
-### 待执行验收门
+### 集中修复后的剩余验收门
 
-三方全源码/合同READY后，根才集中执行六包同选择器CPU/race、唯一`TestR7BlightActualVulkanCompositeAndLifetime`、受控shader生成/spirv-val和生产构建。GPU必须首轮前冻结多色mip/真实UV导数与bias跨级、stock alpha128、wrap/atlas、GEQUAL4/depth、每chunk顺序、零ordinary/bounds、旧flight/失败/恢复的独立期望；至少3真实flight，fence读回与Present双门，不从readback倒造期望、不skip或事后放宽容差。
+根已按首轮前冻结的多色mip/真实UV导数与bias跨级、stock alpha128、wrap/atlas、GEQUAL4/depth、每chunk顺序、零ordinary/bounds、旧flight/失败/恢复独立期望，执行六包CPU/race、唯一`TestR7BlightActualVulkanCompositeAndLifetime`及受控shader生成/spirv-val，实际结果以上方原件为准。r1全部READY后仅集中复验变化及失败的3主CPU/race，再构建产品；不把未改GPU在后续SHA冒成重跑，不从readback倒造期望或放宽容差。
 
-GUI正例为明确标识的独立合成v11小图，C生成/独立审计工具源码已编写，当前未执行或生成地图。四点/九cell与两mode PackedUV预声明绑定[根独立手算表](../tmp/r7-20261024/root-coordination/gui-mask-oracle-r0.json)，不调用A生产核或读回生成期望。全组READY后根生成bin唯一新产物并独立核原7B/成员/mask，再以实际Open的只读资源摘要核对来源/profile。真实窗口验冷显示、菜单关/开新env/new sample与作者不变、既有合法编辑和拒绝域保护、同Doc保hot及正常退出；私有0x20/variation热合同不冒GUI荒芜作者能力。Western的blight0只作负例，不重开其全WPM/SaveAs或普通FPS；未读完整WPM不声称全WPM一致。
+GUI正例为明确标识的独立合成v11小图，r0工具编译后的首次生成失败保持；[r1完整五文件](../tmp/r7-20261024/c-acceptance-fixture-r1/README.md)仅将HasSource/ReadSource统一传反斜线成员名，逻辑Requested/Selected与原members/7B/masks/相机保持，尚未编译、生成或独立审计。四点/九cell与两mode PackedUV预声明仍绑定[根独立手算表](../tmp/r7-20261024/root-coordination/gui-mask-oracle-r0.json)，不调用A生产核或读回生成期望。根后续生成bin唯一全新产物并独立核原7B/成员/mask，再以实际Open的只读资源摘要核对来源/profile。真实窗口验冷显示、菜单关/开新env/new sample与作者不变、既有合法编辑和拒绝域保护、同Doc保hot及正常退出；私有0x20/variation热合同不冒GUI荒芜作者能力。Western的blight0只作负例，不重开其全WPM/SaveAs或普通FPS；未读完整WPM不声称全WPM一致。
 
-R7当前已有C源码与独立合同/工具，尚无编译/测试、shader/GPU、GUI/API或已验新版本产物，不能标限定模块通过。special/shore/层坡水、完整FX/局部灯/anchor globals/现场FPCW与开关、全局sort/共享RNG、旧GUI seek和G3继续总目标。
+R7当前已有初次来源的CPU/race和实际GPU结果，r1修复源码待窄复验，产品构建及真实GUI/API正例未执行，无已验0.8产品，不能标限定模块通过。special/shore/层坡水、完整FX/局部灯/anchor globals/现场FPCW与开关、全局sort/共享RNG、旧GUI seek和G3继续总目标。
 
 ## R6 / 0.7.0限定模块分源验收（2026-10-24）
 
@@ -55,7 +66,7 @@ R7当前已有C源码与独立合同/工具，尚无编译/测试、shader/GPU�
 
 Western原RampFlag0，仅实证dry cliff：(260,102)low14+256，Undo/Redo原7B精确/热图复现；真实GUI拖动5点，brush.end Noop只封笔，Rev6独立新帧与Rev7整笔Undo证明编辑。Scene1→2保hotPNG；原助手30s超时后未重发，Job36.962s成功，不能与约209ms暖外部观察混作一项。修改前Rev1、Rev7与新PID完整3686400格selector3零差；独立dry热reference预定期望，非原生全图冷oracle/原手工WPM恒等。唯一GUI SaveAs审计及同EXE新PIDcold帧已通过，两PIDexit0/crash0、剩余0。
 
-原实例及新PID初次token1呈现暂态旧LastError保留；成功只按当前完整身份和真实双门，不能写全程零错误。无原D3D8像素oracle或普通FPS；逻辑统计不冒实际绘制量/GPU字节。旧GUI seek输入未验、完整局部灯/anchor globals/现场数值环境/特殊模型/岸浪/G3等仍后续；R7实施期状态见文首，运行验收尚未执行。R6维护提交9b69d14与1189项封存身份见文首，不改其历史报告或原计划。
+原实例及新PID初次token1呈现暂态旧LastError保留；成功只按当前完整身份和真实双门，不能写全程零错误。无原D3D8像素oracle或普通FPS；逻辑统计不冒实际绘制量/GPU字节。旧GUI seek输入未验、完整局部灯/anchor globals/现场数值环境/特殊模型/岸浪/G3等仍后续；R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行。R6维护提交9b69d14与1189项封存身份见文首，不改其历史报告或原计划。
 
 ## R5 / 0.6.0限定模块分源验收（2026-10-23）
 

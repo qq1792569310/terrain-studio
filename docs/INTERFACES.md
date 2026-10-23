@@ -1,8 +1,12 @@
 # V3接口约定与阶段历史
 
-## R7 / 0.8.0待施工精确接口（2026-10-24）
+## R7 / 0.8.0精确接口与r1修复窗口（2026-10-24）
 
-本节接口初版已随[R7计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`保存；现按[整批授权](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)实施60个产品/合同/构建路径及fixture工具。**C17源码和12新主已编写，仅格式化，尚未编译、测试或运行；最后已验产品仍0.7.0，源码版本目标0.8.0。** 新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
+本节接口初版已随[R7计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`保存，60路径及fixture整批开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`（三模块`ebcf59e`/`8ed6023`/`d68b4cf`）。**根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过；唯一失败为恢复夹具显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次来源；真实GUI未验，最后已验产品仍0.7.0，源码版本0.8.0。** 新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
+
+按[集中修复r1授权](../tmp/r7-20261024/root-coordination/repair-authorization-r1.md)，`blight.Limits`四项均为显式上限，0不表示无限；C生产冷准备和恢复夹具现以同份已编译R6 layout的Width×Height及CellWidth×CellHeight填MaxPoints/MaxQuads，字节与R6/R7联合预算保持。原预算主补实际prepareBlight全格/零quad、目录恰好/差一字节及canonical形状失败不发布合同。A仅在原observe两路径补version capabilities的terrain.view发现性，B源不动；没有新DTO或路由。当前修复源码仅本人gofmt，待根统一3主CPU/race窄复验、产品构建及真实GUI，未改已过域按初次来源沿用。
+
+独立fixture r0编译成功，但slash候选经HasSource命中后被ReadSource拒绝，未生成地图；[r1完整五文件](../tmp/r7-20261024/c-acceptance-fixture-r1/README.md)统一两次I/O的反斜线传参，保Requested/Selected逻辑名、成员/7B/mask及相机，尚未编译或生成，r0及失败产物保持。根“blight_texture_levels.go缺render导入”判断已撤回，原文件/READY/开发提交实际有导入，首轮实际编译通过，不改该文件或历史提交；shader工具r0误把JSON DateTime转字符串再Parse丢时区/亚秒，原件未变，r1按原DateTime核54项通过，旧失败均保留。
 
 实施期[根审定补充](../tmp/r7-20261024/root-coordination/implementation-clarification-r1.md)在C原17路径内增加`Snapshot.Blight *BlightResourceSnapshot`：字段为DocID、十六进制CatalogHash、Outcome、NativeObjectPresent、Requested/Selected、真实constructor-selected Source（stock为空）、NativeSamplerFlags、OriginalWidth/Height、Extended、完整BlightProfile和PreparedQuadCount。该自有有界值只在同State快照锁下复制已安装CPU Prepared；无prepared、错Doc、loading时nil，不含pixels/大mip列表、不增加route/Observation方法，不放入GUI流程，也没有Applied bool。GPU接纳/呈现仍须现Status与同Doc真实completed/presented Receipt及BlightSampleHash关联。摘要所有权、stock空源、错Doc/恢复分层子合同归原`TestR7TerrainViewCompletedFrameAndRestore`，不加主名或路径。
 
@@ -269,7 +273,7 @@ CliffSource.Ground由真实Rules.MaxHeight/minLayer等语义编译，不猜默�
 
 实际surface只按Position/Normal位差与真实GroundCellPublication差异发布，ground完整消费；receiver保旧height计划，仅旧新Points/Position/Normal位值或NoSurface真变才额外更新，非NoSurface错误分配前传播。5808B0仅辅助线按原顺序归一，实体normal不额外归一；专用raw indices做XZY不换序而用CCW+原BackCull，Classic/ground已有换序仍CW。原计划错误注释/映射的更正与原证保留追加历史。
 
-本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7实施期状态见文首，运行验收尚未执行。
+本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行。
 
 ## R5 / 0.6.0接口与限定分源验收
 

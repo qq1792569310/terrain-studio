@@ -1,6 +1,20 @@
 # R7 / 0.8.0：现存荒芜地表冷预览与直接暖派生正式待施工计划
 
-## 实施期追加记录（2026-10-24，尚未运行验证）
+## 首轮集中结果与r1修复追加记录（2026-10-24）
+
+初版计划提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后，全组三模块已保存为`ebcf59e`、`8ed6023`、`d68b4cf`，初次完整开发来源`d68b4cf92bb25739218c6870449f39cb50e828a1`。下方“初次实施交付记录”保留源码交付时尚未运行的历史语态；当前状态以本节为准，914728e初版审定正文及R6报告、原计划、旧封存保持。源码版本0.8.0，最后已验产品仍0.7.0，R7真实GUI尚未执行。
+
+根已集中收齐[CPU原件](../tmp/verification/r7-cpu-r0/summary.json)、[race原件](../tmp/verification/r7-race-r0/summary.json)及[实际GPU原件](../tmp/verification/r7-gpu-r0/summary.json)：CPU/race各78主中77通过、1失败，2145子通过、0跳过；唯一失败`TestR7BlightRecoveryCatalogAndFullTail`，原因是显式MaxPoints/MaxQuads缺省0。唯一实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer；LOD/二维UV/wrap、alpha/depth、逐chunk顺序、空批/显示、暖态/完整tail、旧包/resize按首轮前独立期望执行。以上均绑定d68b4cf，不冒后续SHA全套重跑、原D3D8整帧等效或普通FPS结论。
+
+根源审另确认生产prepareBlight也漏填数量上限，原资源合同只走loadBlight/算术而漏完整冷准备入口。现按[集中修复r1授权](../tmp/r7-20261024/root-coordination/repair-authorization-r1.md)，C仅修改blight_catalog.go、blight_catalog_test.go、app/blight_recovery_test.go三路径：以同份已编译R6 layout的Width×Height和CellWidth×CellHeight给显式MaxPoints/MaxQuads，0仍是实际0上限；原字节及R6/R7联合预算保持。在原`TestR7BlightBudgetPreflightAtomicity`补真实R6冷准备→实际prepareBlight的全25点/16quad上界、25点/零quad正例、联合目录恰好/差一字节、canonical形状拒绝及不发布半资源/目录/作者修改合同。A仅在原observe两路径补version capabilities的terrain.view发现性及原主子合同，B源不动，不加主名或路由。当前修复源码已写且只做本人gofmt，集中修复窗口尚未闭合。
+
+更正根源审记录：此前“blight_texture_levels.go缺render导入”判断不成立，原文件、READY及开发提交实际已有导入，首轮实际编译亦通过；撤回该项，不改该文件、不改写历史提交信息。根shader工具r0还曾将JSON自动解出的DateTime转字符串再Parse而丢时区/亚秒，错误拒绝保护检查；原件实际未变，[shader工具r1](../tmp/verification/r7-shader-r1/result.json)按原DateTime核54项通过并生成/校验受控SPV。旧工具失败与全部原件保持。
+
+[独立fixture r0](../tmp/verification/r7-fixture-r0/summary.json)已由根编译成功，但首次生成中HasSource规整slash后命中、ReadSource不规整收到slash候选而失败，尚未生成地图或运行产品GUI；这不是产品gamedata资源缺失。C完整复制五文件到[r1工具目录](../tmp/r7-20261024/c-acceptance-fixture-r1/README.md)，仅统一HasSource和ReadSource的反斜线成员名传参；Requested/Selected逻辑名、实际members、全部原7B、四点/九cell mask/UV事前期望、近远相机及clean作者点不变。[原expected-r0.json](../tmp/r7-20261024/c-acceptance-fixture-r1/expected-r0.json)保持同字节；r1未编译、生成或审计，r0源码/失败日志/bin失败目录不覆盖重用。
+
+全组修复READY后由根串行保存，再仅集中CPU/race窄复验变化或失败的`TestR7TerrainViewCommandValidation`、`TestR7BlightBudgetPreflightAtomicity`、`TestR7BlightRecoveryCatalogAndFullTail`三主；未改已过合同和实际GPU按d68b4cf来源沿用。根随后构建0.8产品，在bin全新目录运行独立工具/另次审计，再执行真实GUI冷显示、ShowBlight菜单关/开新env/new sample、原作者不变、既有合法域编辑/拒绝保护、同Doc保hot和正常退出。实际Open必须核Snapshot.Blight的CPU资源事实，再关联同Doc真实completed/presented Receipt与BlightSampleHash/PNG；不以离线预期代实际来源。上述窄复验、产品构建、r1生成/独立审计及GUI均尚未执行。Western全WPM/SaveAs/FPS不重开，完整V3、旧GUI seek和长期未完成项保持。
+
+## 初次实施交付记录（2026-10-24，该时点尚未运行验证）
 
 根已将以下1–12节初版审定计划保存为`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`，并以[整批实施授权](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)授权当前固定新A/B/C的60路径、C独立fixture工具及原六文档维护。以下初版的“仅文档授权/产品冻结/新主未编写”等表述保留其提交时历史；当前施工状态以本追加记录为准，原规范和未完成长期目标保持。源码版本目标0.8.0，最后已验产品仍0.7.0；没有已验0.8产物。
 
