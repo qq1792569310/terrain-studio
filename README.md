@@ -1,6 +1,18 @@
 # Terrain Studio Kaiju V3
 
-## R7 / 0.8.0合同夹具r2待验
+## R7 / 0.8.0限定现存荒芜模块已验收
+
+**根已判本批限定模块通过；完整V3仍未完成。** 产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`，版本0.8.0；完整来源、原失败和未验边界见[0.8验收](docs/ACCEPTANCE-0.8.0.md)。本批支持现存荒芜冷显示、既有合法地表编辑的直接暖派生、中文显示开关与同Doc热恢复，保持作者双表/完整halo/app7B及pathing/保存核，未开放荒芜置清画笔。
+
+CPU/race各78主按75@d68b4cf＋2@1596939＋1@380cd5b的最后实际通过来源闭合，首轮与r1/r2失败保留，不能写最终SHA整套重跑。实际GPU仍d68b4cf：1主18子，29图像复制8/11/10；36observer完成12/13/11含7次无复制，2次独立准备probe另计。[分源汇总](tmp/acceptance-0.8.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.8.0/window-summary-r0.json)分层记录，不冒D3D8整帧等效或FPS。
+
+真实可见PID181936完成12PNG与11次完整289点7B核对：实际来源Lords_Blight.blp、512×256、Extended=true及目录/profile已核；菜单Off/On、14,14高度+256raw及纹理variation1、UndoRedo原/热PNG、ShowOff同Doc恢复和ShowOn热PNG均过。实际恢复为RestoreRevision5/ReplayCount0，不能称GUI四尾回放。原13,13预选点失败和最终clean=false保留：前者漏计完整资格，后者是原全0WPM与native冷核不同导致首次物化义务；作者289点和PNG已精确回原，Dirty/DerivedDirty仍true。无SaveAs、完整WPM或保存后新PID重开。
+
+可见PID正常exit0/crash0、剩余0；隐藏助手exit-1、near-off绑定/退出UIA工具失败与初次token1旧呈现诊断分别保留。[最终保护](tmp/acceptance-0.8.0/final-protection-r0.json)核492产品输入、54原件/旧封存保持。固定新池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三人退役、不派生，根只协调/验收/串行Git。R8仅tmp规划/补证，未授权正式施工；完整V3及旧GUI seek、special/shore/层坡水/FX/局部灯/现场环境/全局sort/共享随机生命周期/G3目标继续保留。
+
+## R7 / 0.8.0合同夹具r2历史待验记录
+
+以下R7段落保留其当时“当前/待验”语态，现状以文首及0.8验收报告为准；不覆盖初版计划、失败或旧封存。
 
 r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](tmp/verification/r7-cpu-r1/summary.json)/[race](tmp/verification/r7-race-r1/summary.json)窄验各2主通过、1主失败，14子通过、2子失败、0跳过。恢复与terrain.view发现性已过；预算主的两个新正例在prepareBlight前被R6拒绝，因为夹具把普通ground造为1×1。r2仅将该合同夹具的ground改为四行四列4×4 atlas；独立荒芜1×1样本、数量与失败原子性断言、生产校验和工具保持。仅本人gofmt，待根串行保存后只复验该1主CPU/race，已过域沿原来源；产品构建和真实GUI仍待根，0.8未验收。
 
@@ -8,7 +20,7 @@ r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](tmp/verificatio
 
 ## R7初轮与r1交付时维护记录
 
-以下保留r1交付时的待验语态，后续结果及当前授权以上方r2状态为准；原规范和完整V3未完成目标保持。
+以下保留r1交付时的待验语态；r2结果见其历史段，当前状态以文首及0.8报告为准，原规范和完整V3未完成目标保持。
 
 **R7正式计划提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的整批开发已保存为`d68b4cf92bb25739218c6870449f39cb50e828a1`，当前进入[集中修复r1](tmp/r7-20261024/root-coordination/repair-authorization-r1.md)。** 三模块来源`ebcf59e`/`8ed6023`/`d68b4cf`；根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过，唯一失败为恢复夹具的显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次开发来源。源码版本0.8.0，最后已验产品仍0.7.0；R7产品GUI尚未验收，无原D3D8整帧等效或普通FPS结论。
 
@@ -30,7 +42,7 @@ CPU/race各158个相关主按逐名最后实际来源闭合，**不是最终SHA�
 
 真实Western仅含dry cliff样本（原图RampFlag=0）：点(260,102)+256raw及Undo/Redo完整7B精确、热PNG复现；GUI拖动确改5点，整笔Undo回API热图。同Doc Scene1→2保hot PNG；30秒外部助手超时后未重发，原Job36.962秒成功，此冷恢复与约209ms暖编辑外部观察分列。唯一GUI SaveAs仅写W3E/WPM，独立归档/写集审计通过；修改前、编辑后、新PID冷态的完整3686400格selector3零差。同EXE新PID重开保存作者数据及冷PNG已验，两PID均exit0/crash0、剩余0，460来源输入及36保护保持。初次呈现旧诊断仍保留，不称全程零错误。
 
-[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7首轮来源、当前固定池及r1修复状态见文首，窄复验和真实GUI尚未执行。
+[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7后续限定验收见文首及0.8报告，本段R6历史身份保持。
 
 ## 0.6.0限定普通水模块历史封存
 
@@ -76,7 +88,9 @@ CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc71
 
 构建入口`scripts/build.ps1`，相关验证入口`scripts/verify-related.ps1`，工具从PATH/配置发现。EXE、冻结主包/PE资源、PNG与SaveAs副本只写`bin/`；日志、诊断和scratch只写`tmp/`，均忽略。内嵌DLL沿EXE邻接释放为V3私有持久资源。单EXE无源码时以安装目录为工作根，或用绝对`-project`指定；`--version`不释放DLL或创建工作目录。
 
-0.7.0[构建回执](tmp/build/r6-production-r0/build-result.json)：来源`b6721a2ea7985c6b23278584852378d2079736ca`，CLI/PE 0.7.0、固定版本0.7.0.0，16,799,744B，EXE SHA256 `f3d58a418963c5a66ec048ecf42f2610cef3077f302fb68ea68a52bdc0c939f5`；[本次验收产品](bin/0.7.0/b6721a2ea7985c6b23278584852378d2079736ca/r6-production-r0/terrain-studio-kaiju-v3-0.7.0.exe)。验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`后已封存[1189项清单](bin/0.7.0/b6721a2ea7985c6b23278584852378d2079736ca/r6-production-r0/acceptance-manifest-r0.json)，SHA256 `3bf17b9d6a1fadc9e650c6b304154732ecc07c37ed245cfb4233415133832a13`；R7不更改其报告、原计划或封存产物。
+0.8.0[构建回执](tmp/build/r7-production-r0/build-result.json)：来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`，CLI/PE 0.8.0、固定版本0.8.0.0，17,067,008B，EXE SHA256 `1ddbe2c1687a16180e85260463c344580b52a6162577812c076fe5acd4e93afa`；[本批验收产品](bin/0.8.0/380cd5b10d0aef0901baf4c0136e3ec6dc885073/r7-production-r0/terrain-studio-kaiju-v3-0.8.0.exe)。本次仅维护七文档，不为文档重建产品；验收维护提交与后续封存身份由根另记。
+
+0.7.0[构建回执](tmp/build/r6-production-r0/build-result.json)：来源`b6721a2ea7985c6b23278584852378d2079736ca`，CLI/PE 0.7.0、固定版本0.7.0.0，16,799,744B，EXE SHA256 `f3d58a418963c5a66ec048ecf42f2610cef3077f302fb68ea68a52bdc0c939f5`；[历史验收产品](bin/0.7.0/b6721a2ea7985c6b23278584852378d2079736ca/r6-production-r0/terrain-studio-kaiju-v3-0.7.0.exe)。验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`后已封存[1189项清单](bin/0.7.0/b6721a2ea7985c6b23278584852378d2079736ca/r6-production-r0/acceptance-manifest-r0.json)，SHA256 `3bf17b9d6a1fadc9e650c6b304154732ecc07c37ed245cfb4233415133832a13`；R7不更改其报告、原计划或封存产物。
 0.6.0[构建回执](tmp/build/r5-production-r0/build-result.json)：来源`8f2c711206ac9c8e81130015c032cf2ad3361d30`，CLI/PE 0.6.0、固定版本0.6.0.0，16,139,264B，EXE SHA256 `b92abe26e8a2c33f90882756e8b28134955b6e5b11b380eb8b611f3bef95eee0`；[验收产物](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/terrain-studio-kaiju-v3-0.6.0.exe)用于上述真实窗口。验收维护提交`c9a983e1a4863bc14358b97681eb73bda26495e8`后已封存[331项SEALED清单](bin/0.6.0/8f2c711206ac9c8e81130015c032cf2ad3361d30/r5-production-r0/acceptance-manifest-r0.json)，SHA256 `1af5505b9ef61088d0e1c8d644221a715ffee4aa2df0b92e4a1ac0fb6d3ce39d`；本次仅维护入口，不重建或修改封存报告/产物。
 
 0.5.0[构建回执](tmp/build/r4-production-r0/build-result.json)：来源`e6b6ce753082cab4c2053fde657d66a3636fcb39`，CLI/PE 0.5.0、固定版本0.5.0.0，15,900,672B，EXE SHA256 `a9f90bebcd6141da42d80a4c143ffba888550ee83310ae9723044f036e7734fc`；[候选产物](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/terrain-studio-kaiju-v3-0.5.0.exe)已用于上述限定验收；本批不重复保存/新PID，GUI seek仍未验。提交及封存身份详见[清单](bin/0.5.0/e6b6ce753082cab4c2053fde657d66a3636fcb39/r4-production-r0/acceptance-manifest-r0.json)，验收维护提交`a0414fd58a69fdf310fa78e4b6b543b426175a1d`后145项已封存，清单SHA256 `e879573763da8bcd2cd8371cf8e52aa0bc608a1da8e4c69eecce2286f02811ff`。

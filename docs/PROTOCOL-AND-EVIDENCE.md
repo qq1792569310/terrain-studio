@@ -1,6 +1,26 @@
 # V3协议与证据状态
 
-## R7 / 0.8.0合同夹具r2待验（2026-10-24）
+## 当前R7 / 0.8.0限定验收证据（2026-10-24）
+
+根已判限定现存荒芜显示/合法地表直接派生/显示开关/同Doc热恢复通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`；完整V3未完成，详[0.8验收](ACCEPTANCE-0.8.0.md)。本次只维护七文档，不改变产品或旧封存，不重跑测试/构建/UI。
+
+| 权威根原件 | SHA256与口径 |
+| --- | --- |
+| [逐名分源覆盖](../tmp/acceptance-0.8.0/concentrated-results-final-r0.json) | `add7ae7c9ad27b0914ce9d926f8c7dc21ef4053995a021e606d30c43171c4f19`；CPU/race各78主=75@d68b4cf＋2@1596939＋1@380cd5b，非最终SHA整套重跑 |
+| [真实窗口](../tmp/acceptance-0.8.0/window-summary-r0.json) | `e82aed1e4077437fb934e8529db022310fb7bc961bd1b2aa831bcaeaeddb15d0`；12PNG、11次完整289点7B、实际来源/Profile及完成/呈现双门、可见PID181936正常exit0/crash0 |
+| [最终保护](../tmp/acceptance-0.8.0/final-protection-r0.json) | `c92f1134ae7c3bcf779749e6dee24e8ebc7c482bb8073de39acba251e24e9d4c`；492产品输入、54原件/旧封存保持，剩余进程0 |
+
+首轮CPU/race各77主过1败；r1补显式数量上限及terrain.view发现性后窄验各2过1败；r2普通ground改4×4后预算主仍因mock大写资源键失败；r3仅canonical小写反斜线键修复后该1主5子各过。首轮、r1、r2原失败及各自来源不删除。GPU仍d68的一主18子，**29图像复制8/11/10**与**36observer成功12/13/11（含7无复制帧）**分开，**2独立source无截图probe**另计，不冒36图像或新SHA重跑。
+
+真实Open的Snapshot.Blight只证明已安装CPU Prepared，实际为Ordinary、真实war3.mpq的Lords_Blight.blp512×256 Extended=true、flags0E、完整profile和9quad；再关联同Doc实际completed/presented Receipt、BlightSampleHash及PNG，不由离线资源预期或像素颜色代来源。菜单Off/On增env且保作者/目录/几何，On图精确回原；合法14,14高度+256raw、纹理variation1、UndoRedo原/热PNG及ShowOff同Doc热恢复、ShowOn热PNG均过。恢复Scene1→2、作者Rev5及env/派生hash/目录/PNG保持，但实际RestoreRevision5/ReplayCount0，GUI四尾回放未执行，CPU/GPU完整tail另证。
+
+原13,13预选clean点被完整R6资格触及cell3,2而拒绝，原失败保留，根另立[执行前续验声明](../tmp/acceptance-0.8.0/gui-sequence-continuation-r1.md)改14,14，不放宽作者门。最终作者全289点/原PNG精确还原，原clean预期仍实际失败：Dirty/DerivedDirty=true来自原全0WPM与native冷正文不同及首次touched物化义务，Undo不能恢复原WPM。只读两格Save3=40/ce与六Job Pathing=null用于解释，非完整WPM oracle；未为清脏新增SaveAs。marked/halo负例作者前拒绝，状态保持。
+
+隐藏助手PID179904 exit-1、near-off未声明绑定、退出UIA缓存失效与初次token1旧呈现诊断分别保留；正常退出只认可见PID181936外部watcher，不能称全程无失败。源审“缺render导入”判断已撤回，原文件实际有；shader工具r0 DateTime重解析误判亦保留，原54项实际未变，r1已按原DateTime核过。无SaveAs、完整WPM、保存后新PID重开、D3D8整帧等效或FPS。完整V3、旧GUI seek、special/shore/层坡水/完整FX/局部灯/现场环境/全局sort/共享随机/G3等仍未完成。固定新三人Sol/max池和owner保持，根串行Git；R8仅tmp规划/补证，尚未授权正式施工。
+
+## R7 / 0.8.0合同夹具r2历史待验记录（2026-10-24）
+
+以下R7历史段“当前/待验”均只指当时记录；当前结论以文首与0.8报告为准，原失败、初版规范及来源保留。
 
 r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的3主窄[CPU原件](../tmp/verification/r7-cpu-r1/summary.json)（SHA256 `66266e2fd428f477632824aeef36f195d2e54a4e51ec72b1a8b623b66fca1f43`）和[race原件](../tmp/verification/r7-race-r1/summary.json)（`cf9fe9daac54275e96e5490e9ab866a5611f65609eba0e6160421eb0116083a7`）均为2主通过、1主失败，14子通过、2子失败、0跳过。恢复主和terrain.view发现性通过；唯一失败为预算主两个新正例的ground夹具只有1×1，在prepareBlight前被R6四行4/8列atlas规格拒绝，随后increment仍0。原件及失败保持，不能写成实际冷准备正例已通过。
 
@@ -10,7 +30,7 @@ r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的3主窄[CPU原件](..
 
 ## R7首轮及r1交付时维护记录（历史待验语态）
 
-以下待验表述保留其r1源码交付时点，后续事实和剩余门以上方r2节为准；协议规范与已注明的GPU统计分层保持。
+以下待验表述保留其r1源码交付时点；r2结果见其历史段，当前事实以文首及0.8报告为准，协议规范与已注明的GPU统计分层保持。
 
 **[R7正式计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后的初次完整开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`，三模块`ebcf59e`/`8ed6023`/`d68b4cf`。根已收齐首批CPU/race/GPU结果，当前按[r1授权](../tmp/r7-20261024/root-coordination/repair-authorization-r1.md)集中修复。源码版本0.8.0，最后已验产品仍0.7.0，R7真实GUI尚未执行。** 源码、静态源审、离线合同、实际GPU、真实GUI及保存证据分层；初次通过按实际来源沿用，不能标最终SHA全套重跑或限定模块已验。完整V3未完成，旧GUI seek输入未验项继续保留。
 
@@ -76,7 +96,7 @@ R7当前已有初次来源的CPU/race和实际GPU结果，r1修复源码待窄�
 
 Western原RampFlag0，仅实证dry cliff：(260,102)low14+256，Undo/Redo原7B精确/热图复现；真实GUI拖动5点，brush.end Noop只封笔，Rev6独立新帧与Rev7整笔Undo证明编辑。Scene1→2保hotPNG；原助手30s超时后未重发，Job36.962s成功，不能与约209ms暖外部观察混作一项。修改前Rev1、Rev7与新PID完整3686400格selector3零差；独立dry热reference预定期望，非原生全图冷oracle/原手工WPM恒等。唯一GUI SaveAs审计及同EXE新PIDcold帧已通过，两PIDexit0/crash0、剩余0。
 
-原实例及新PID初次token1呈现暂态旧LastError保留；成功只按当前完整身份和真实双门，不能写全程零错误。无原D3D8像素oracle或普通FPS；逻辑统计不冒实际绘制量/GPU字节。旧GUI seek输入未验、完整局部灯/anchor globals/现场数值环境/特殊模型/岸浪/G3等仍后续；R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行。R6维护提交9b69d14与1189项封存身份见文首，不改其历史报告或原计划。
+原实例及新PID初次token1呈现暂态旧LastError保留；成功只按当前完整身份和真实双门，不能写全程零错误。无原D3D8像素oracle或普通FPS；逻辑统计不冒实际绘制量/GPU字节。旧GUI seek输入未验、完整局部灯/anchor globals/现场数值环境/特殊模型/岸浪/G3等仍后续；R7后续限定验收见文首及0.8报告，本段旧检查点身份保持。R6维护提交9b69d14与1189项封存身份见文首，不改其历史报告或原计划。
 
 ## R5 / 0.6.0限定模块分源验收（2026-10-23）
 

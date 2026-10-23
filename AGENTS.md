@@ -1,5 +1,17 @@
 # V3开发约定
 
+## 当前R7 / 0.8.0限定验收已闭合（2026-10-24）
+
+- 根已判[现存荒芜显示与直接暖派生限定模块](docs/ACCEPTANCE-0.8.0.md)通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`，版本0.8.0；完整V3仍未完成。产品冻结，本次仅维护AGENTS、README、CONSTRUCTION-PLAN、INTERFACES、PROTOCOL-AND-EVIDENCE、R7-BLIGHT-PLAN并新增ACCEPTANCE-0.8.0七文档，根审定后串行Git，不重建或重跑UI。
+- [逐名分源覆盖](tmp/acceptance-0.8.0/concentrated-results-final-r0.json)中CPU/race各78主按75@d68b4cf、2@1596939、1@380cd5b闭合；首轮及r1/r2失败、r3窄修保留，不冒最终SHA全套重跑。GPU仍原d68b4cf的1主18子：29次图像复制8/11/10，36次observer完成12/13/11含7次无复制帧，2次独立无截图probe另计。
+- [真实窗口](tmp/acceptance-0.8.0/window-summary-r0.json)核可见PID181936的12PNG、11次完整289点7B、真实Ordinary源/profile与新帧、中文显示关/开、合法14,14高度/纹理、UndoRedo及同Doc恢复；实际RestoreRevision5/ReplayCount0，不冒GUI四尾回放。PID181936 exit0/crash0、剩余0；隐藏助手exit-1、near-off绑定/退出UIA工具失败及token1旧呈现错误分别保留。
+- 原clean(13,13)因完整R6资格触及cell3,2而拒绝，另立事前续验点14,14；原最终clean=false也保留：作者289点/PNG精确还原，原全0WPM与冷native不同，首次物化义务使Dirty/DerivedDirty仍true。不得放宽作者门或新增SaveAs清脏；本批未验完整WPM、SaveAs、保存后新PID重开或FPS。[最终保护](tmp/acceptance-0.8.0/final-protection-r0.json)核492产品输入、54原件/旧封存保持；V2配置不读正文，R6报告/原计划及更早封存不改。
+- 固定新三人**GPT-6.1 Sol/max**池仍为A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧源审三人退役，新池不派生，根仅协调/验收/串行Git。R8仅tmp规划/补证，未授权产品或正式计划施工；完整V3、旧GUI seek、special/shore/层坡水/完整FX/局部灯/现场环境/全局sort/进程共享随机生命周期及G3等未完成域保持。
+
+## 旧检查点与修复期维护记录（保留当时语态）
+
+下列R7“当前/待验/最后已验0.7”等表述只指记录时点，后续事实以文首及0.8验收报告为准；技术边界继续有效，不追改历史提交或原封存。
+
 - 当前R7已按[正式计划](docs/R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`及[整批授权](tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)交付60路径（A19/B24/C17）和C独立fixture工具。初次完整开发来源`d68b4cf92bb25739218c6870449f39cb50e828a1`，三模块提交`ebcf59e`/`8ed6023`/`d68b4cf`；根首轮CPU/race各78主中77通过、1失败、2145子通过、0跳过，唯一失败为恢复夹具漏填显式数量上限。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer；结果绑定初次来源，不冒后续SHA全跑或原D3D8整帧/FPS。源码版本0.8.0，最后已验产品仍0.7.0，R7 GUI尚未执行。
 - r1修复已保存为`159693944b2c048971a3e9e15a12e69e52e67971`；根[CPU](tmp/verification/r7-cpu-r1/summary.json)/[race](tmp/verification/r7-race-r1/summary.json)窄验各2主通过、1主失败，14子通过、2子失败、0跳过。恢复主与terrain.view发现性已过；唯一失败为预算主的新前置夹具把普通ground造为1×1，在进入prepareBlight前被R6 ground-atlas拒绝，随后increment仍0。当前根仅授权C修改`internal/sceneimport/blight_catalog_test.go`及原六文档：ground输入改为四行四列4×4有效atlas，独立blight的1×1样本、数量/原子性断言保持，不改产品校验或工具。r2只本人gofmt，待根保存后仅该1主CPU/race复验；已过域按原来源沿用，产品构建和真实GUI仍待根执行。
 - [fixture r1工具](tmp/verification/r7-fixture-r1/summary.json)已由根编译、生成及另次独立审计通过，产物在[synthetic-r1](bin/0.8.0/acceptance/synthetic-r1/fixture-independent-audit-r0.json)：原289点7B、9个非零mask cell、六成员保持。工具冻结的真实客户端输入为Lords_Blight.blp、512×256、Extended=true、war3.mpq、SHA256 `29d7194683dd2346172b06cf9a0157b32548f825e98be5853b4e94cc9893d35d`；这是生成前输入声明，尚未替代产品实际Open的Snapshot.Blight或完成帧。r0失败、r1源码及全部产物不改；R7初版/R6旧封存保持。
@@ -11,9 +23,11 @@
 - R6按[原审定计划及追加历史](docs/R6-CLIFF-RAMP-PLAN.md)完成普通cliff/ramp冷预览及ground normal/display、专用几何/normal/bounds、ground/cliff shade receiver和water直接同版局部链。heightAllowed/materialAllowed双表仅对完整prepared dry普通崖坡、实际patch及NativeVisit∪ValueReverse全资格闭包合格时开放既有高度工具low14；material仍旧表，special/shore/blight/active/unknown不因此开放，不加工具、palette/拓扑作者位或保存路由。任意实际special记录（含KnownNone）阻止R6新增许可，但不追溯收紧R5旧干陆；不得把pathing footprint当源模型全部height读域。
 - 原7B与GroundIDs/CliffIDs全N保护、A唯一layout/raw源/数学、C严格资源/逻辑对象/BVH/作者坐标、B独立draw及保hot恢复保持。真实Ground/ColdCatalogBytes/State.Cost及目录256MiB/实例512MiB先预检，含receiver/normal线，是声明预算，不冒总heap/GPU峰值。作者前资格失败不提交；作者成功后的Apply/GPU失败保完整历史/四槽tail/背压，不造跨CPU/GPU事务或回滚作者。
 - 真实Western原RampFlag0，仅证明本次dry cliff：点(260,102)+256raw、Undo/Redo原7B精确及hotPNG；GUI拖动5点，整笔Undo回API热图。同Doc Scene1→2保hot；30s助手超时未重发，原Job36.962s成功，冷恢复与约209ms暖外部观察分列。唯一GUI SaveAs仅W3E/WPM，独立审计及新PID保存数据cold态通过；修改前、编辑后及重开完整selector3零差。两PIDexit0/crash0/剩余0，460输入及36保护保持。初次token1呈现旧错误保留，成功以当前身份双门判定，不称全程无错。
-- 原435bb13/5a7475f/a63a580全部编译、断言、GPU resize与Present=false失败、修复READY/授权和工具超时均保留，见[分源覆盖](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)。R6报告、原计划及1189项封存已完成，R7不再追加或更改；R5/0.6、0.5/0.4及更早验收、计划和封存不改。R5封存提交c9a983e与331项SEALED身份保留。R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行；完整局部灯/anchor globals/FPCW现场环境与开关、特殊模型/岸浪/完整FX和G3仍属后续目标，不因限定通过永久删去。
+- 原435bb13/5a7475f/a63a580全部编译、断言、GPU resize与Present=false失败、修复READY/授权和工具超时均保留，见[分源覆盖](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)。R6报告、原计划及1189项封存已完成，R7不再追加或更改；R5/0.6、0.5/0.4及更早验收、计划和封存不改。R5封存提交c9a983e与331项SEALED身份保留。R7后续限定验收见文首及0.8报告，本段旧检查点身份保持；完整局部灯/anchor globals/FPCW现场环境与开关、特殊模型/岸浪/完整FX和G3仍属后续目标，不因限定通过永久删去。
 - R5冷资源必须真实有效数值/完整原N帧槽，数值缺坏不造默认；原Sha→LSha回退不泛化。普通槽Gx0x0E与原构造NULL槽采用的V2 8×8 RGBA(0,0,192,64)/flags1逐槽分型入hash；坏读/已选对象后置解码坏不换来源。静态ground/layer/ramp由A唯一核，Deformation显式NoneInPreview/UnsupportedActive，不按脚本存在推断。原双级active算法只用于新增水队列，保持现地表/shade可见路线，18位别名反向失效完整处理。实施期根批准`GroundView.Patch`同步只读overlay；B完整预检候选键域，A按每次实际访问点先读overlay，不以此省反向依赖。
 - R5控件兼容政策：暂停冻结场景模型＋水，速度仅模型，模型seek/global-offset不重置水。单owner同now，水用独立单调anchor累计毫秒tick相减保亚ms余量，调用A唯一ms转换/Advance；暂停不Advance(0)，同Doc恢复保phase，联合model＋water整帧成功才发布。水预览不解除岸线/崖坡等作者资格；现合法height的水派生必须局部原子一致，不新增水工具或改作者/保存核。
+
+## 持续有效的开发约定与历史来源边界
 
 - 项目主要用途是地形预览＋编辑。R2的四层阻挡/可通行贡献与WPM是编辑后派生状态及保存一致性的直接依赖，不是单位寻路、导航产品或游戏模拟；未取消既有完整编辑保存链。
 - 0.4.0 / R3历史封存来源cfb6116已形成[限定检查点验收](docs/ACCEPTANCE-0.4.0.md)，维护提交498e972后已封存[153项清单](bin/0.4.0/cfb61165d285a1e22562575edc1dbec41632f34a/r3-production-r1/acceptance-manifest-r0.json)，SHA256 `09af7ffd19c9e181e19dc29a85eb98221c35f1cf5672a28f20b166649628252b`。GUI动作内毫秒定位输入未验成，必须显著保留，不能称全部GUI门或完整V3完成；0.3.0及更早历史保持。无RNG主网格采样不覆盖原进程共享随机生命周期，后者保持后续编辑随机一致性待办。

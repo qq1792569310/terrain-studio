@@ -1,6 +1,18 @@
 # V3施工计划与阶段记录（2026-10-22）
 
-## R7 / 0.8.0合同夹具r2待验（2026-10-24）
+## 当前R7 / 0.8.0限定模块已验收（2026-10-24）
+
+根已判现存荒芜冷显示、合法地表编辑直接暖派生、显示开关与同Doc热恢复限定模块通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`；完整V3未完成。完整事实见[0.8验收报告](ACCEPTANCE-0.8.0.md)，[R7计划](R7-BLIGHT-PLAN.md)初版审定正文和各次历史保留，不以验收结论追改计划。
+
+初版914728e后A19/B24/C17整批60路径已实施。首轮d68b4cf的CPU/race各77主过1主败；1596939补显式点/cell上限与发现性后窄验各2过1败；c4c6954把普通ground夹具改4×4后，唯一预算主仍因mock资源键未规范而失败；380cd5b仅修该私有fixture为小写反斜线键，最后一主CPU/race各1主5子全过。最终78主各按75@d68、2@159、1@380闭合，原失败保持，不冒最终SHA全套重跑。实际GPU沿d68的一主18子，29图像复制8/11/10、36observer12/13/11含7无复制帧、2独立probe另计，详[分源汇总](../tmp/acceptance-0.8.0/concentrated-results-final-r0.json)。
+
+根独立fixture r1编译/生成/审计通过，真实17×17窗口12PNG、11次完整289点7B及实际来源/profile已核，菜单Off/On、合法14,14高度/纹理、UndoRedo、ShowOff热恢复及ShowOn热PNG通过。原13,13 clean预选失败与最终clean=false未删除：前者遗漏R6完整资格，后者保原全0WPM首次物化义务，作者/PNG净还原仍Dirty/DerivedDirty=true。实际恢复RestoreRevision5/ReplayCount0，不冒GUI四尾回放；四尾CPU/GPU另证。无SaveAs、完整WPM、保存后新PID重开或FPS。[窗口汇总](../tmp/acceptance-0.8.0/window-summary-r0.json)与[最终保护](../tmp/acceptance-0.8.0/final-protection-r0.json)记录可见PID181936 exit0/crash0、剩余0、492产品输入/54原件保持；助手和旧呈现失败分列。
+
+固定新三人仍为**GPT-6.1 Sol/max**的A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧源审三人退役，新池不派生，根仅协调/验收/串行Git。当前产品冻结，本次只维护原六当前文档并新增ACCEPTANCE-0.8.0七路径；R6及更早报告/计划/封存不动。R8只有tmp规划/补证，尚未授权产品或正式计划施工；候选不当已实现。完整V3、旧GUI seek、special/shore/层坡水/完整FX/局部灯/anchor globals/现场数值环境与开关/全局sort/进程共享随机生命周期及G3等仍列总路线。
+
+## R7 / 0.8.0合同夹具r2历史待验记录（2026-10-24）
+
+以下R7追加段保留当时“当前/待验”语态，现状以文首与0.8报告为准；各次失败、原计划及技术规范保持。
 
 r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`已完成3主窄[CPU](../tmp/verification/r7-cpu-r1/summary.json)/[race](../tmp/verification/r7-race-r1/summary.json)：各2主通过、1主失败，14子通过、2子失败、0跳过。恢复主与observe发现性通过；唯一失败为预算主的两个正例在prepareBlight前遇R6 ground-atlas拒绝，原因是C夹具用1×1普通ground，随后increment仍0。根本次仅授权C在blight_catalog_test.go将ground输入改为四行四列4×4有效atlas，并静态核r6CliffPrepared→builder→ground→prepareCliffs→prepareBlight前置；blight独立1×1、原数量/预算/不发布断言、生产与工具均保持。
 
@@ -8,7 +20,7 @@ r2源码仅本人gofmt、未复验；根保存后仅集中`TestR7BlightBudgetPre
 
 ## R7初轮与r1交付时记录（历史待验语态）
 
-以下保留r1源码交付时状态；后续结果与当前授权以上方r2节为准，技术规范保持。
+以下保留r1源码交付时状态；r2结果见其历史段，当前状态以文首及0.8报告为准，技术规范保持。
 
 完整规格见[R7荒芜计划](R7-BLIGHT-PLAN.md)，精确DTO见[接口](INTERFACES.md)，来源与运行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)。正式计划`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`后，初次整批源码已保存为`d68b4cf92bb25739218c6870449f39cb50e828a1`，三模块来源`ebcf59e`/`8ed6023`/`d68b4cf`。根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过，唯一失败为恢复夹具漏填显式数量上限；实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer。结果绑定初次来源，不冒后续SHA全跑或原D3D8整帧/FPS。源码版本0.8.0，最后已验产品仍0.7.0，真实GUI尚未执行。
 
@@ -50,7 +62,7 @@ A原数组/packed/layout/冷热数学与读取闭包、C严格冷资源/逻辑�
 
 独立dry热reference在编辑前预定selector3零delta；冻结任何修改前完整冷基线，再比较编辑后全grid与保存WPM。此为归档/编码/完整期望审计，不是独立原生全图冷算法oracle；PathingTouched单调，非原手工WPM恒等。cold seam/hot normal按参考分层，同Doc保hot，新PID只核保存作者数据cold态。暖现有阶段/外部观察与局部工作量保留，冷打开/恢复另列，无FPS结论。
 
-[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行。
+[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7后续限定验收见文首及0.8报告，本段旧检查点身份保持。
 
 ## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 
@@ -144,7 +156,7 @@ C新TestR2SceneImport/TestR2Controller/TestR2NativeUI/TestR2W3I仅对应资源�
 
 状态：**0.2.0 / R1限定模块已完成完整开发、集中修复与相关验收闭环。最终产品来源33e03439，导航两包CPU/race各17主35子通过、0失败/跳过；gui-r5最大化/还原/真实浏览拖动稳定，两项净编辑经真实GUI SaveAs、独立写集审计及同EXE新PID重开通过。旧矩阵按各自未变域来源沿用，并非全部在最终HEAD重跑；历史失败原件保持。**详[0.2.0验收报告](ACCEPTANCE-0.2.0.md)及[31项证据索引](../tmp/acceptance-0.2.0/acceptance-index-r0.json)。用户目标仍是完整War3原生渲染＋WE编辑，冲突优先KKWE可编辑渲染；固定Stand/固定环境不是最终范围。0.1.0历史来源与证据保留下文，不冒当前结果。
 
-## 总路线与R1历史（当前已验状态以R6为准，R7首轮与r1待验见文首）
+## 总路线与R1历史（当前限定验收以文首R7及0.8报告为准）
 
 [研究基线](RESEARCH-BASELINE-2026-10-22.md)绑定r0的59份输入和r1的170项历史合同/原始转储清单及裁决；[D-01](RENDER-BEHAVIOR.md)管理原生渲染行为，[D-02](EDIT-SAVE-DEPENDENCIES.md)管理作者/派生/保存依赖。原始转储优先于摘要，bit8消费者、Undo外层树和DOO版本等冲突不直接写成实现常量。
 

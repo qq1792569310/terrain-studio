@@ -1,5 +1,19 @@
 # R7 / 0.8.0：现存荒芜地表冷预览与直接暖派生正式待施工计划
 
+## 当前限定验收完成记录（2026-10-24）
+
+根已判本计划限定模块通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`、版本0.8.0，完整V3未完成；完整事实与未验门见[0.8验收报告](ACCEPTANCE-0.8.0.md)。原标题和下方914728e初版正文保留其计划身份，历史各段“当前/待验”只指各自记录时点，后续状态以本节为准。本次正式授权仅维护原六文档并新增ACCEPTANCE-0.8.0七路径，不重开产品施工或验证，R6及更早报告/计划/封存不动。
+
+初版计划提交914728e后，60路径按固定新A19/B24/C17完整实施，初次来源d68b4cf；r1来源1596939补真实R6 layout点/cell显式上限及terrain.view发现性，并在原预算主补实际prepareBlight全入口；r2来源c4c6954将该私有fixture普通ground修为4×4有效atlas；r3来源380cd5b再完整核资源链，修mock字典为规范小写反斜线键。原断言、主名、数量与原子性未放松，首轮及r1/r2失败均保留。[逐名汇总](../tmp/acceptance-0.8.0/concentrated-results-final-r0.json) SHA256 `add7ae7c9ad27b0914ce9d926f8c7dc21ef4053995a021e606d30c43171c4f19`：CPU/race各78主按75@d68、2@159、1@380最后实际通过闭合，不冒最终SHA全套重跑。GPU沿原d68一主18子：29次图像复制8/11/10；36次observer完成12/13/11含7无复制帧；2次独立无截图probe另计。
+
+独立fixture r1工具已编译/生成/另次审计，17×17真实Open已核Ordinary真实来源Lords_Blight.blp512×256 Extended=true及完整flags/Profile/CatalogHash、9quad；摘要CPU Prepared与同Doc实际completed/presented Receipt、BlightSampleHash及PNG分别对齐。[窗口汇总](../tmp/acceptance-0.8.0/window-summary-r0.json) SHA256 `e82aed1e4077437fb934e8529db022310fb7bc961bd1b2aa831bcaeaeddb15d0`：12PNG、11次完整289点7B，菜单关/开、合法14,14高度/纹理、UndoRedo、ShowOff热恢复与ShowOn热PNG通过。实际恢复为RestoreRevision5/ReplayCount0，未冒GUI四尾回放，完整tail沿CPU/GPU来源。
+
+原计划有两项验收预期失败并保留：clean(13,13)遗漏完整±129/H7资格闭包，首拒绝cell3,2；根执行前另存声明改14,14，不修改产品或旧fixture。最终原289点/PNG已精确还原但clean=false，Dirty/DerivedDirty=true来自原全0WPM与native冷核不同及首次物化义务，符合原R2合同；不能强改产品或新增SaveAs清脏。A/C只读诊断与两格Save3说明见报告，不称完整WPM oracle。原marked/halo负例作者前拒绝、作者保持。
+
+可见PID181936正常exit0/crash0、剩余0；隐藏助手exit-1、near-off绑定/退出UIA工具失败及初次token1旧呈现错误分列，非全程零错误。[最终保护](../tmp/acceptance-0.8.0/final-protection-r0.json) SHA256 `c92f1134ae7c3bcf779749e6dee24e8ebc7c482bb8073de39acba251e24e9d4c`核492产品输入、54原件/旧封存保持。根先前缺import误判及shader DateTime工具误判已澄清，实际原件保持，不追改提交。
+
+本批无SaveAs、完整WPM逐格oracle、保存后新PID重开、普通FPS或原D3D8整帧等效。固定新三人**GPT-6.1 Sol/max**仍为A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三人退役、不派生，根只协调/验收/串行Git。R8只有tmp规划/补证，尚未授权产品或正式计划施工；完整V3、旧GUI seek、special/shore/层坡水/完整FX/局部灯/anchor globals/现场数值环境与开关/全局sort/进程共享随机生命周期及G3等长期未完成项继续保持。
+
 ## r1窄验结果与合同夹具r2追加记录（2026-10-24）
 
 r1修复已保存为`159693944b2c048971a3e9e15a12e69e52e67971`，根收齐3主窄[CPU](../tmp/verification/r7-cpu-r1/summary.json)/[race](../tmp/verification/r7-race-r1/summary.json)：各2主通过、1主失败，14子通过、2子失败、0跳过。`TestR7BlightRecoveryCatalogAndFullTail`及`TestR7TerrainViewCommandValidation`通过；唯一失败为预算主两个正例的前置ground夹具仅1×1，被R6 ground-atlas四行4/8列规格拒绝，尚未进入prepareBlight，随后increment仍0。初次失败与r1失败按各自实际来源保持，不据此放松生产门或伪记完整冷准备通过。

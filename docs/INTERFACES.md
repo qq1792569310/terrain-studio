@@ -1,6 +1,18 @@
 # V3接口约定与阶段历史
 
-## R7 / 0.8.0合同夹具r2待验（2026-10-24）
+## 当前R7 / 0.8.0接口与限定验收（2026-10-24）
+
+根已判R7限定模块通过，产品来源`380cd5b10d0aef0901baf4c0136e3ec6dc885073`；实际边界见[0.8验收报告](ACCEPTANCE-0.8.0.md)。初版914728e接口及实施期有界摘要补充已实现；r1补冷prepareBlight及恢复夹具显式MaxPoints/MaxQuads，值来自同份R6 layout点数/cell数，0仍表示0上限。r2/r3只修预算主私有fixture的普通atlas及canonical键，不改API/生产校验。CPU/race各78主按75@d68、2@159、1@380最后来源闭合，唯一GPU沿d68；原失败及来源详[分源汇总](../tmp/acceptance-0.8.0/concentrated-results-final-r0.json)，不是最终SHA全套重跑。
+
+`Command.TerrainView *TerrainViewControl`仍通过现commands队列的`Action="terrain.view"`、真实作者ExpectedRevision与ExpectedEnvironmentRevision作typed CAS；ShowBlight默认true、同值Noop不耗代，显示变化只沿现EnvironmentRevision，不造新作者/资源epoch。完成回执BlightSampleHash由真实冻结packet给出，observe/PNG/header只薄转同completed receipt。实际中文菜单关/开与同Doc恢复已验，原作者/目录/几何保持；恢复实际RestoreRevision5/ReplayCount0，不能以四次作者变化冒GUI四尾回放。
+
+`Snapshot.Blight *BlightResourceSnapshot`仍只从同State锁复制当前Doc已安装CPU Prepared的自有有界事实：CatalogHash、Outcome/NativeObjectPresent、Requested/Selected、真实constructor-selected Source、fullflags、原宽高/Extended、完整Profile及PreparedQuadCount；stock空源、无prepared/错Doc/loading为nil，不做I/O、不含pixels/mips、不加route或Observation方法/Applied字段，不进入GUI流程。实际Open摘要与真实新completed/presented Receipt/BlightSampleHash/PNG分别核对；本次Ordinary来源Lords_Blight.blp512×256 Extended=true、flags0E、9quad已验，摘要不是GPU接纳证明。
+
+原13,13被完整R6资格触及cell3,2而拒，另立事前合法14,14续验；完整7B作者门未放宽。作者净Undo后289点与PNG精确回原，Dirty/DerivedDirty仍true来自原全0WPM对native冷核的首次物化义务，符合原pathing接口语义；六次作者Job公开Pathing增量均null，不以history游标清派生状态。无SaveAs/完整WPM/保存后新PID重开/FPS。固定新A/B/C仍为`v3_math_fresh_sol`/`v3_render_fresh_sol`/`v3_integration_fresh_sol`，均**GPT-6.1 Sol/max**，根仅协调验收和串行Git；旧池退役、不派生。完整V3及旧GUI seek等未完成域保持，R8只有tmp候选，未授权正式接口或产品施工。
+
+## R7 / 0.8.0合同夹具r2历史待验记录（2026-10-24）
+
+以下R7历史段的“当前/待验”只指其记录时点；当前验收见文首及0.8报告，冻结签名、所有权和失败原件保留。
 
 r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](../tmp/verification/r7-cpu-r1/summary.json)/[race](../tmp/verification/r7-race-r1/summary.json)窄验各2主通过、1主失败，14子通过、2子失败、0跳过；恢复主及observe的terrain.view发现性已过。唯一失败是预算合同的普通ground 1×1夹具先被R6 ground-atlas拒绝，并未进入prepareBlight。r2仅把该合同输入改为有效四行四列4×4 atlas，独立blight 1×1与原数量/原子性断言保持；不改生产接口、四项显式上限、作者双表/7B门或工具。仅本人gofmt，等待根只该1主CPU/race复验、产品构建和真实GUI；已过域按各自来源沿用。
 
@@ -8,7 +20,7 @@ r1修复来源`159693944b2c048971a3e9e15a12e69e52e67971`的[CPU](../tmp/verifica
 
 ## R7精确接口及r1交付时维护记录
 
-以下待验语态保留其r1交付时间点；后续运行结果以上方r2状态为准，冻结DTO和所有权约定保持。
+以下待验语态保留其r1交付时间点；r2结果见其历史段，当前事实以文首及0.8报告为准，冻结DTO和所有权约定保持。
 
 本节接口初版已随[R7计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`保存，60路径及fixture整批开发来源为`d68b4cf92bb25739218c6870449f39cb50e828a1`（三模块`ebcf59e`/`8ed6023`/`d68b4cf`）。**根首轮CPU/race各78主中77通过、1失败，2145子通过、0跳过；唯一失败为恢复夹具显式数量上限0。实际GPU1主18子通过、0跳过，observer三flight成功完成12/13/11（含不复制图像的帧）；实际图像fence复制29次，slot0/1/2为8/11/10，另2次独立source无截图宿主准备probe不计observer，均绑定初次来源；真实GUI未验，最后已验产品仍0.7.0，源码版本0.8.0。** 新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
 
@@ -281,7 +293,7 @@ CliffSource.Ground由真实Rules.MaxHeight/minLayer等语义编译，不猜默�
 
 实际surface只按Position/Normal位差与真实GroundCellPublication差异发布，ground完整消费；receiver保旧height计划，仅旧新Points/Position/Normal位值或NoSurface真变才额外更新，非NoSurface错误分配前传播。5808B0仅辅助线按原顺序归一，实体normal不额外归一；专用raw indices做XZY不换序而用CCW+原BackCull，Classic/ground已有换序仍CW。原计划错误注释/映射的更正与原证保留追加历史。
 
-本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7首轮来源与r1修复状态见文首，窄复验和真实GUI尚未执行。
+本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7后续限定验收见文首及0.8报告，本段旧检查点身份保持。
 
 ## R5 / 0.6.0接口与限定分源验收
 
