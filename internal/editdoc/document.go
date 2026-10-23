@@ -17,6 +17,7 @@ import (
 
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 )
 
@@ -113,7 +114,8 @@ type Document struct {
 	placementPolicy PlacementPolicy
 	stroke          *brushSession
 	pathing         *pathingState
-	textureRandom   uint32
+	random          *kkwerand.Process
+	blightGround    byte
 
 	readMu sync.Mutex
 	reader originalReader
@@ -144,6 +146,11 @@ func normalizeOptions(opts OpenOptions) (OpenOptions, error) {
 	if opts.BrushRules != nil {
 		copyRules := *opts.BrushRules
 		if err := validateBrushRules(copyRules); err != nil {
+			return opts, err
+		}
+		var err error
+		copyRules.Blight, err = cloneBlightRules(copyRules.Blight)
+		if err != nil {
 			return opts, err
 		}
 		opts.BrushRules = &copyRules
@@ -222,6 +229,10 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 	if err != nil {
 		return nil, err
 	}
+	blightGround, err := blightPalette(opts.BrushRules, terrain.GroundIDs)
+	if err != nil {
+		return nil, err
+	}
 	f := &doo.File{Version: doo.DefaultVersion, SubVersion: doo.DefaultSubVersion}
 	if dooPresent {
 		f, err = doo.Parse(rawDoodads)
@@ -243,7 +254,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		historyLimit: opts.HistoryBytes, memos: make(map[string]commandMemo),
 		logf: opts.Logf, saver: saveArchive,
 		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
-		textureRandom: 1,
+		random: opts.Random, blightGround: blightGround,
 	}
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))

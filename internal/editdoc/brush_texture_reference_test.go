@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"testing"
+
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
 // 固定于原55EBE0/55EE30的普通纹理写点和遍历顺序。
@@ -94,8 +96,8 @@ func TestR2TextureIndependentPointReference(t *testing.T) {
 					t.Fatal(err)
 				}
 				after, _ := d.InitialScene()
-				if !bytes.Equal(want, after.Terrain.Points) || d.textureRandom != random {
-					t.Fatal("写点/固定variation/私有随机遍历与独立参考不同")
+				if !bytes.Equal(want, after.Terrain.Points) || r8PeekRandom(t, d.random) != r8RawAfterState(random) {
+					t.Fatal("写点/固定variation/共享随机遍历与独立参考不同")
 				}
 				for _, c := range got.Change.Points {
 					if c.Before == c.After {
@@ -122,7 +124,7 @@ func TestR2TextureIndependentPointReference(t *testing.T) {
 					t.Fatal(err)
 				}
 				replayed, _ := d.InitialScene()
-				if !bytes.Equal(replayed.Terrain.Points, after.Terrain.Points) || d.textureRandom != random {
+				if !bytes.Equal(replayed.Terrain.Points, after.Terrain.Points) || r8PeekRandom(t, d.random) != r8RawAfterState(random) {
 					t.Fatal("Redo重抽随机或改正文")
 				}
 			})
@@ -136,22 +138,36 @@ func TestR2TextureHalfOpenWeightedSelection(t *testing.T) {
 		weights[i] = 1
 	}
 	seed := uint32(1)
+	process, err := kkwerand.NewProcess(func() (uint32, error) { return seed, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
 	for n := 0; n < 1024; n++ {
 		before := seed
-		got, next, err := textureVariation(weights, before)
+		tx, err := process.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := textureVariation(weights, tx)
 		wantSeed := uint32(uint64(before)*214013 + 2531011)
 		want := int32((wantSeed / 65536) % 32768 % 17)
-		if err != nil || got != want || next != wantSeed || got == 17 {
+		tx.Commit()
+		if err != nil || got != want || r8PeekRandom(t, process) != r8RawAfterState(wantSeed) || got == 17 {
 			t.Fatal("半开[1,sum)或MSVCRT状态不同")
 		}
-		seed = next
+		seed = wantSeed
 	}
+	tx, _ := process.Begin()
+	defer tx.Abort()
 	weights = [18]int32{}
-	if v, next, err := textureVariation(weights, seed); err != nil || v != 0 || next != seed {
+	if v, err := textureVariation(weights, tx); err != nil || v != 0 {
 		t.Fatal("零权重原fallback不正确")
 	}
 	weights[4] = 1
-	if v, next, err := textureVariation(weights, seed); err != nil || v != 4 || next != seed {
+	if v, err := textureVariation(weights, tx); err != nil || v != 4 {
 		t.Fatal("单权重不应消费rand")
+	}
+	if v, err := tx.Next15(); err != nil || v != r8RawAfterState(seed) {
+		t.Fatal("零/单权重消费了进程随机", v, err)
 	}
 }

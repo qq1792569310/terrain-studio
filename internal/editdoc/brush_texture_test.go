@@ -20,7 +20,7 @@ func TestR2TextureAtomicPolicyBudgetRetryAndHistory(t *testing.T) {
 	r2Bind(t, d, rules)
 	r2BeginTexture(t, d, "paint", 2, -1)
 	before, _ := d.InitialScene()
-	state, seed := d.State(), d.textureRandom
+	state, nextRaw := d.State(), r8PeekRandom(t, d.random)
 	oldPage := d.pathing.pages[0]
 	denied := errors.New("实际点政策拒绝")
 	d.terrainPolicy = func(v TerrainIntent) error {
@@ -34,7 +34,7 @@ func TestR2TextureAtomicPolicyBudgetRetryAndHistory(t *testing.T) {
 	if _, err := d.StampBrush(meta, request); !errors.Is(err, denied) {
 		t.Fatal(err)
 	}
-	if got, _ := d.InitialScene(); !reflect.DeepEqual(got, before) || d.State() != state || d.textureRandom != seed || &d.pathing.pages[0][0] != &oldPage[0] {
+	if got, _ := d.InitialScene(); !reflect.DeepEqual(got, before) || d.State() != state || r8PeekRandom(t, d.random) != nextRaw || &d.pathing.pages[0][0] != &oldPage[0] {
 		t.Fatal("政策失败污染作者/页/历史/随机")
 	}
 	d.terrainPolicy = func(TerrainIntent) error { return nil }
@@ -43,7 +43,7 @@ func TestR2TextureAtomicPolicyBudgetRetryAndHistory(t *testing.T) {
 	if _, err := d.StampBrush(meta, request); !errors.Is(err, ErrHistoryBudget) {
 		t.Fatalf("预算失败=%v", err)
 	}
-	if d.textureRandom != seed || d.State() != state {
+	if r8PeekRandom(t, d.random) != nextRaw || d.State() != state {
 		t.Fatal("预算失败仍推进")
 	}
 	d.historyLimit = limit
@@ -71,8 +71,8 @@ func TestR2TextureAtomicPolicyBudgetRetryAndHistory(t *testing.T) {
 	if !bytes.Equal(after.Terrain.Points, before.Terrain.Points) {
 		t.Fatal("手势Undo不完整")
 	}
-	lastSeed := d.textureRandom
-	if _, err := d.Redo(command(d, "redo")); err != nil || d.textureRandom != lastSeed {
+	lastRaw := r8PeekRandom(t, d.random)
+	if _, err := d.Redo(command(d, "redo")); err != nil || r8PeekRandom(t, d.random) != lastRaw {
 		t.Fatal("Redo重新抽variation")
 	}
 }

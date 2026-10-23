@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 )
 
@@ -65,6 +66,14 @@ func fixtureDocument(t testing.TB, width, height, count int, opts OpenOptions) *
 
 // 纯CPU夹具明确提供全允许政策；缺失政策的失败关闭由R1专门合同检查。
 func testOptions(opts OpenOptions) OpenOptions {
+	// 固定seed只属于受信CPU夹具；生产Open没有隐式随机来源。
+	if opts.Random == nil {
+		var err error
+		opts.Random, err = kkwerand.NewProcess(func() (uint32, error) { return 1, nil })
+		if err != nil {
+			panic(err)
+		}
+	}
 	if opts.TerrainPolicy == nil {
 		opts.TerrainPolicy = func(TerrainIntent) error { return nil }
 	}
@@ -72,6 +81,25 @@ func testOptions(opts OpenOptions) OpenOptions {
 		opts.PlacementPolicy = func(PlacementIntent) error { return nil }
 	}
 	return opts
+}
+
+// 只窥看候选下一raw后Abort，不暴露或改写产品进程状态。
+func r8PeekRandom(t testing.TB, process *kkwerand.Process) uint32 {
+	t.Helper()
+	tx, err := process.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Abort()
+	v, err := tx.Next15()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func r8RawAfterState(state uint32) uint32 {
+	return uint32((uint64(state)*214013+2531011)%(uint64(1)<<32)/65536) % 32768
 }
 
 func command(d *Document, id string) Meta { return Meta{id, d.State().Revision} }

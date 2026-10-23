@@ -1,7 +1,11 @@
 // Package editdoc 管理常驻作者数据、局部编辑事务、历史和原包保护保存。
 package editdoc
 
-import "errors"
+import (
+	"errors"
+
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
+)
 
 var (
 	ErrMemberNotFound   = errors.New("editdoc: 原包没有该成员")
@@ -28,6 +32,7 @@ type OpenOptions struct {
 	BrushRules      *BrushRules
 	TerrainPolicy   TerrainPolicy
 	PlacementPolicy PlacementPolicy
+	Random          *kkwerand.Process
 }
 
 // Handle 只在所属文档内有效，不等于 DOO 创建编号或磁盘记录序号。
@@ -79,8 +84,8 @@ type Edit struct {
 	Update []PlacementTransform
 }
 
-// TerrainPointChange 保留完整磁盘点。R2写高度低14位、普通地表低4位、
-// variation低5位及原纹理尾链实际清除的blight位，其他字节原样保留。
+// TerrainPointChange保留完整磁盘点。作者写域为高度低14位、普通地表低4位、
+// variation低5位、荒芜0x20及原纹理完整清位尾链，其他字节原样保留。
 type TerrainPointChange struct {
 	X, Y          int
 	Before, After [7]byte
@@ -134,11 +139,13 @@ type PlacementIntent struct {
 }
 type PlacementPolicy func(PlacementIntent) error
 
-// TerrainIntent仅在政策调用期间只读借用；不得修改、保留、执行I/O或重入文档。
+// TerrainIntent及其完整before/after视图仅在政策调用期间只读借用；
+// 不得修改、保留、执行I/O或重入文档，未改halo仍能通过View读取。
 // 两项政策都由宿主的不可变能力清单提供，缺失时写操作失败关闭。
 type TerrainIntent struct {
 	Points      []TerrainPointChange
 	DirtyChunks []DirtyChunk
+	View        *TerrainPolicyView
 }
 type TerrainPolicy func(TerrainIntent) error
 
@@ -150,6 +157,7 @@ const (
 	BrushPlateau BrushTool = "plateau"
 	BrushSmooth  BrushTool = "smooth"
 	BrushTexture BrushTool = "texture"
+	BrushBlight  BrushTool = "blight"
 )
 
 type BrushShape string
@@ -165,6 +173,7 @@ type BrushRules struct {
 	MaxSlope                    float32
 	SmoothNormal, SmoothReverse [2]float32
 	TextureWeights              [18]int32
+	Blight                      *BlightBrushRules
 }
 type TextureBrush struct {
 	GroundID  [4]byte

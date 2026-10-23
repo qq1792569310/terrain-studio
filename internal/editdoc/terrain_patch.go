@@ -22,6 +22,18 @@ func (p *pointPlan) point(index int) [7]byte {
 	}
 	return p.d.pointValue(index)
 }
+
+// 临时覆盖也服从局部历史预算；同值访问仍由调用者完成随机消费。
+func (p *pointPlan) setValue(index int, value [7]byte) error {
+	if p.point(index) == value {
+		return nil
+	}
+	if _, ok := p.values[index]; !ok && int64(len(p.values)+1) > p.d.historyLimit/32 {
+		return ErrHistoryBudget
+	}
+	p.values[index] = value
+	return nil
+}
 func (p *pointPlan) setHeight(index int, height float64) (bool, error) {
 	raw := math.Trunc((height + 2048) * 4)
 	if math.IsNaN(raw) || math.IsInf(raw, 0) || raw < 0 || raw > 16383 {
@@ -58,11 +70,11 @@ func (p *pointPlan) changes() []TerrainPointChange {
 // 政策必须在实际松弛点、纹理完整chunk尾点和法线/派生halo全部可见后执行。
 // 不能删掉未支持域的实际点来通过政策；失败不动作者、贡献页或历史游标。
 func (d *Document) checkPolicies(points []TerrainPointChange, dirty []DirtyChunk, added, removed []Placement, updated []PlacementChange) error {
-	if len(points) != 0 {
+	if len(points) != 0 || len(dirty) != 0 {
 		if d.terrainPolicy == nil {
 			return fmt.Errorf("%w：地形能力清单未就绪", ErrUnsupported)
 		}
-		if err := d.terrainPolicy(TerrainIntent{points, dirty}); err != nil {
+		if err := d.checkTerrainPolicy(points, dirty); err != nil {
 			return err
 		}
 	}

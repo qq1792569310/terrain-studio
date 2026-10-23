@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"math"
 	"sort"
+
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
 type brushSession struct {
@@ -82,11 +84,21 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		if d.pathing == nil {
 			return BrushReceipt{}, fmt.Errorf("%w：完整冷寻路规则未就绪", ErrUnsupported)
 		}
+	case BrushBlight:
+		if request.Texture != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+		if d.brushRules == nil || d.brushRules.Blight == nil || d.pathing == nil {
+			return BrushReceipt{}, fmt.Errorf("%w：荒芜完整冷规则未就绪", ErrUnsupported)
+		}
 	default:
 		return BrushReceipt{}, ErrUnsupported
 	}
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
+	}
+	if (request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1) && !d.random.Ready() {
+		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
 		return BrushReceipt{}, err
@@ -117,10 +129,21 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		return BrushReceipt{}, ErrStrokeSequence
 	}
 	var points []TerrainPointChange
-	anchor, random := s.anchor, d.textureRandom
-	if s.begin.Tool == BrushTexture {
-		points, random, err = d.planTexture(s, request)
-	} else {
+	anchor := s.anchor
+	var random *kkwerand.Transaction
+	if s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 {
+		random, err = d.random.Begin()
+		if err != nil {
+			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
+		}
+		defer random.Abort()
+	}
+	switch s.begin.Tool {
+	case BrushTexture:
+		points, err = d.planTexture(s, request, random)
+	case BrushBlight:
+		points, err = d.planBlight(s, request, random)
+	default:
 		points, anchor, err = d.planBrush(s, request)
 	}
 	if err != nil {
@@ -186,7 +209,6 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		d.installPathing(pathing)
 		d.revision++
 	}
-	d.textureRandom = random
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, len(points) == 0
@@ -195,6 +217,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		receipt.Change.Pathing = pathing.changes()
 	}
 	d.rememberBrush(receipt, f)
+	random.Commit()
 	d.publishState()
 	return receipt, nil
 }
