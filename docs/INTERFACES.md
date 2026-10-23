@@ -1,6 +1,16 @@
 # V3接口约定与阶段历史
 
-## R3 / 0.4.0当前接口与有限验收边界
+## R4 / 0.5.0拟实施增量（当前尚无产品实现）
+
+完整声明、消费键、所有权及负例只在[R4计划](R4-MODEL-SNAPSHOT-PLAN.md)维护；本节是计划，不把下列API或统计写成当前0.4已具备。A仅新增不透明值`ClassicSampleKey`、`(*ClassicDefinition).PrepareSampleKey(ClassicSampleInput) (ClassicSampleKey,error)`与`ClassicSampleKey.Equivalent(ClassicSampleKey) bool`。完整Time→World/root→Camera输入验证仍执行；Prepare不是Sample尝试、不终结旧借用，实际Sample尝试/失败及Reset借用边界不变。
+
+B只能在A充分proof与完整定义/来源、Object/World/外观、活体逻辑token、实际LUT均匹配时复用自己拥有的成功正文；每次仍取本轮resolver Time、重建当前header/原序可见队列与CRT。整frame成功才原子发布cache变更；未知或预算不足完整Sample旁路。默认64MiB当前逻辑正文/元数据和65536活entry、每实例一份，不是总heap/旧flight或GPU内存上限；同Doc新renderer从空cache开始，保原clock/cp/tail，不把cache写入保存或恢复正文。
+
+ModelSampleHash明确变为`instance-body/v2`＋每次`model-frame/v2`规范域；当前Sequence/FrameMS/global与完整header每轮真实重写，digest不替代命中证明。现Doc/作者/Scene/View/相机/环境/SimulationRevision/SampleSerial身份及精确capture冻结双门保持，不增加空代、播放端点或用户开关。
+
+现有ModelFrameStats拟增七个uint64：`SnapshotProbeCount`、`SamplerCalls`、`ReusedSnapshots`、`PaletteCopiedBytes`、`SnapshotCacheEntries`、`SnapshotCacheBytes`、`SnapshotBudgetBypasses`。成功frame有`SampledInstances = SnapshotProbeCount = SamplerCalls + ReusedSnapshots`；原PaletteBytes仍是全实例逻辑正文，CopiedBytes不是GPU上传。C State/观察整值复制已能承载新增标量，无需app/nativehost/observe逻辑或fake变更；唯一C产品改动为后续Version常量。
+
+## R3 / 0.4.0已封存接口与有限验收边界
 
 详细Go声明、所有权和生命周期只在[R3规格](R3-CLASSIC-MODEL-PLAN.md)维护。本批依赖方向为C冷资源→A不可变ClassicDefinition；B每实例sampler/冻结frame，C唯一clock。A sampler无wallclock/RNG；B同步Prepare内借time resolver，返回后不得持closure或借用slice。
 
