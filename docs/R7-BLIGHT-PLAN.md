@@ -1,5 +1,17 @@
 # R7 / 0.8.0：现存荒芜地表冷预览与直接暖派生正式待施工计划
 
+## 实施期追加记录（2026-10-24，尚未运行验证）
+
+根已将以下1–12节初版审定计划保存为`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`，并以[整批实施授权](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)授权当前固定新A/B/C的60路径、C独立fixture工具及原六文档维护。以下初版的“仅文档授权/产品冻结/新主未编写”等表述保留其提交时历史；当前施工状态以本追加记录为准，原规范和未完成长期目标保持。源码版本目标0.8.0，最后已验产品仍0.7.0；没有已验0.8产物。
+
+C17生产/合同路径、12个新主及独立合成图生成/审计工具源码现已编写；仅格式化本人Go，未运行Go/type/test/build/vet/list、shader/GPU/GUI/API或目标/IDA/CRT。A/B按各自owner实施，C不代签全组三方READY。工具源码及事前期望见[夹具说明](../tmp/r7-20261024/c-acceptance-fixture-r0/README.md)和[完整独立声明](../tmp/r7-20261024/c-acceptance-fixture-r0/expected-r0.json)，当前未执行或生成地图。其四点/九cell与两mode PackedUV绑定[根事前手算表](../tmp/r7-20261024/root-coordination/gui-mask-oracle-r0.json)，SHA256 `4c107e5a37e39014f17e089d7cef9ec78482dfca436af5cb538d35df7bfdf326`；所有实际原尺寸/客户端源与SPV SHA必须在根生成阶段从真实输入冻结，再由真实Open资源摘要核对。
+
+根另已审定[实际资源只读摘要补充](../tmp/r7-20261024/root-coordination/implementation-clarification-r1.md)，SHA256 `f10f4dbe191b6835d48997a0d2775e060e7a36f0442df124042cfd0ac1973d58`。在C原17路径内增加`Snapshot.Blight *BlightResourceSnapshot`：所属DocID、十六进制CatalogHash、Outcome、NativeObjectPresent、Requested/Selected、实际constructor-selected ResourceSource（stock为空）、完整NativeSamplerFlags、OriginalWidth/Height、Extended、完整BlightProfile及PreparedQuadCount。该自有有界摘要只复制同State锁下已安装CPU Prepared；无prepared、错Doc或loading为nil，不做I/O、不含pixels/大mip列表、不加route/Observation方法、不进入用户GUI流程，也不另造Applied bool。它不是GPU接纳/呈现证明，根仍须另关联现Render.Status、同Doc实际completed/presented Receipt、BlightSampleHash及PNG。所有权/stock空源/错Doc与恢复分层子合同加入原`TestR7TerrainViewCompletedFrameAndRestore`，60路径和78主数量不变。
+
+根仍只协调、审定、集中验收和串行Git。C交付后冻结本人文件等待根审定；全组三方READY后由根集中shader生成/val、相关CPU/race、唯一GPU、构建、夹具生成/独立审计和真实GUI。R6报告、原R6计划、原图/V2 config/研究原件及旧封存不改；本追加记录不将源码完成写成运行通过。
+
+## 914728e初版审定正文
+
 2026-10-24。本计划由已审冻结草案正式落档；**本轮只获六份正式文档维护授权，仍未授权产品实现、版本更改、fixture工具编写或运行验证。** 产品仍为已封存0.7.0，产品来源`b6721a2ea7985c6b23278584852378d2079736ca`；0.8.0只为R7目标。根审定六文档并独立提交计划后，才另一次授权全部精确白名单实施；新A/B/C全部生产和合同READY后，由根集中执行相关验证，不逐改测。本文中的产品签名、路径、新测试和验收步骤均为待施工约定。文内`tmp/`、`bin/`和源码路径均以项目根为基准；可点击相对引用已按本文件位于`docs/`修正。
 
 ## 1. 基线、目标与边界

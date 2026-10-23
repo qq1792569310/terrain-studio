@@ -2,7 +2,7 @@
 
 ## R7 / 0.8.0正式待施工入口（2026-10-24）
 
-完整规格见[R7荒芜计划](R7-BLIGHT-PLAN.md)，精确DTO见[接口](INTERFACES.md)，来源与运行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)。**本轮只授权新C维护六份正式文档，产品/合同/fixture工具源码与编译、测试、GPU、GUI运行仍冻结。** 根审定六文档并独立提交计划后，再另一次授权全批源码；计划落档不自动启动施工。当前产品仍0.7.0，0.8.0仅R7目标，尚无R7运行通过结论。
+完整规格见[R7荒芜计划](R7-BLIGHT-PLAN.md)，精确DTO见[接口](INTERFACES.md)，来源与运行门见[协议与证据](PROTOCOL-AND-EVIDENCE.md)。**根已提交正式计划`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`并[授权整批源码与fixture工具](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)。** C17源码/12新主及独立工具源码已编写，A/B各按自身owner实施，三方未全READY前不运行验证。源码版本目标0.8.0，最后已验产品仍0.7.0；本轮仅做本人Go格式化，无R7编译、测试或运行通过结论。
 
 本批闭包为现存v11荒芜独立地表冷显示、既有合法height/material的直接局部派生、ShowBlight视觉状态、同Doc暖恢复与实际completed hash。原作者双表、完整halo、app7B桥、pathing/保存核不变；新增显示不开放0x20作者或荒芜画笔。原mask/UV/全点几何由A唯一核；B独立fragment保BF004189与每chunk ordinary→blight、union bounds、旧flight及联合失败原子性；C按TileSets字段1物化资源，明确初始eager构造和成功锁源后错误边界。不改FW或普通ground UV。
 
@@ -16,7 +16,7 @@
 
 施工顺序固定为：根提交六文档计划→另授权三owner完整源码和fixture工具→三方全READY→根核声明和身份、保存开发来源→集中shader生成/spirv-val、相关CPU/race、唯一GPU、生产构建和小图真实GUI。发现失败先全组源审、完整修复再集中相关复验，不逐小改测、不跳主或放宽控点。受控SPV由根生成到bin，新B按授权同字节导入；手写源码与运行生成产物的READY分清。
 
-GUI输入采用明确合成身份的v11小图，C生成器源码待交于项目根`tmp/r7-20261024/c-acceptance-fixture-r0/`，当前未编写/生成。全组READY后根生成bin新产物并独立核完整7B/成员/mask，再验冷显示、真实菜单关/开新env与双门、作者不变、旧合法域编辑/拒绝域保护、同Doc保hot和正常退出。Western为blight0负例，不重开其全WPM/SaveAs/普通FPS；未读完整WPM不声称全WPM一致。
+GUI输入采用明确合成身份的v11小图，C独立生成/审计工具源码已写于项目根`tmp/r7-20261024/c-acceptance-fixture-r0/`，当前未执行或生成。四点/九cell预声明绑定[根独立手算表](../tmp/r7-20261024/root-coordination/gui-mask-oracle-r0.json)；全组READY后根生成bin新产物并独立核完整7B/成员/mask，再验冷显示、真实菜单关/开新env与双门、作者不变、旧合法域编辑/拒绝域保护、同Doc保hot和正常退出。按[实施期裁决](../tmp/r7-20261024/root-coordination/implementation-clarification-r1.md)，Snapshot.Blight提供真实CPU资源摘要，不代GPU接纳/呈现证据。Western为blight0负例，不重开其全WPM/SaveAs/普通FPS；未读完整WPM不声称全WPM一致。
 
 基线维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`；R6的1189项seal SHA256 `3bf17b9d6a1fadc9e650c6b304154732ecc07c37ed245cfb4233415133832a13`保持。[54项计划前保护](../tmp/r7-candidate/root-coordination/protected-inputs-before-r0.json)SHA256 `d7a1a4297eaa0bba5fb74b2b1b7554123b308ed4001264141dd44415e8d2b200`，包括原地图、V2输入、研究原件和旧封存；V2 config只核元数据，不读内容。R6报告、R6原计划与旧封存不再追加。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG和G3等继续后续。
 
@@ -38,7 +38,7 @@ A原数组/packed/layout/冷热数学与读取闭包、C严格冷资源/逻辑�
 
 独立dry热reference在编辑前预定selector3零delta；冻结任何修改前完整冷基线，再比较编辑后全grid与保存WPM。此为归档/编码/完整期望审计，不是独立原生全图冷算法oracle；PathingTouched单调，非原手工WPM恒等。cold seam/hot normal按参考分层，同Doc保hot，新PID只核保存作者数据cold态。暖现有阶段/外部观察与局部工作量保留，冷打开/恢复另列，无FPS结论。
 
-[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7正式待施工状态见文首，产品未获施工授权。
+[分源汇总](../tmp/acceptance-0.7.0/concentrated-results-final-r0.json)及[真实窗口汇总](../tmp/acceptance-0.7.0/window-summary-r0.json)保所有历史失败；初始token1呈现旧诊断不冒“全程零错误”。旧GUI seek、完整局部灯/anchor globals/现场FPCW与开关、特殊模型/岸浪/完整环境及G3继续总路线。R7实施期状态见文首，运行验收尚未执行。
 
 ## R5 / 0.6.0限定普通水模块已验收（2026-10-23）
 

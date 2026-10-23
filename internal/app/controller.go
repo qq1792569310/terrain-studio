@@ -34,6 +34,7 @@ type event struct {
 	delta          *editdoc.ChangeSet
 	err            error
 	playback       *work
+	terrainView    *work
 	reply          chan error
 	modelClock     *playbackClock
 	modelRecovery  *render.ModelRecoveryState
@@ -92,6 +93,8 @@ type Controller struct {
 	ownerNow                         time.Time
 	playbackMemos                    map[string]playbackMemo
 	playbackMemoOrder                []string
+	terrainViewMemos                 map[string]terrainViewMemo
+	terrainViewMemoOrder             []string
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -130,7 +133,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback":
+	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -141,6 +144,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
 	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
+	if err := cloneTerrainViewCommand(&cmd); err != nil {
+		return Job{}, err
+	}
 	if err := clonePlaybackCommand(&cmd); err != nil {
 		return Job{}, err
 	}
@@ -265,6 +271,10 @@ func (c *Controller) worker() {
 			}
 			if item.command.Action == "playback" {
 				c.queuePlayback(item)
+				continue
+			}
+			if item.command.Action == "terrain.view" {
+				c.queueTerrainView(item)
 				continue
 			}
 			state := doc.State()
@@ -579,6 +589,14 @@ func (c *Controller) Tick() error {
 				value.reply <- err
 				continue
 			}
+			if value.terrainView != nil {
+				err := c.acceptTerrainView(value)
+				if err != nil {
+					c.fail(value.job, err)
+				}
+				value.reply <- err
+				continue
+			}
 			if value.doc != nil {
 				if err := c.install(value); err != nil {
 					c.fail(value.job, err)
@@ -642,6 +660,9 @@ func (c *Controller) install(e event) (result error) {
 		c.closeCandidate(e.doc)
 	}()
 	if sameDoc {
+		if err := restoreTerrainView(previous, prepared); err != nil {
+			return err
+		}
 		// 只在恢复时导出完整暖CPU态；不可在热Apply后全图复制，也不从最终集合归一。
 		if old != nil {
 			value, err := old.ExportFixedShadowState()
@@ -796,6 +817,8 @@ func (c *Controller) install(e event) (result error) {
 	if !sameDoc {
 		c.playbackMemos = nil
 		c.playbackMemoOrder = nil
+		c.terrainViewMemos = nil
+		c.terrainViewMemoOrder = nil
 	}
 	c.scene = nextScene
 	if sameDoc {
@@ -811,6 +834,9 @@ func (c *Controller) install(e event) (result error) {
 	}
 	if prepared.Cliffs != nil {
 		c.stage += "、普通崖坡"
+	}
+	if prepared.Blight != nil {
+		c.stage += "、现存荒芜"
 	}
 	c.lastError = ""
 	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
@@ -891,6 +917,12 @@ func (c *Controller) State() Snapshot {
 		s.SelectedObject = &v
 	}
 	if p != nil {
+		if p.Blight != nil {
+			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight}
+		}
+		if d != nil {
+			s.Blight = blightResourceSnapshot(p, d.State().DocID, c.loading)
+		}
 		s.Profiles = len(p.Profiles)
 		s.Grounds = p.GroundChoices()
 		if p.Manifest != nil {
@@ -905,6 +937,9 @@ func (c *Controller) State() Snapshot {
 	if r != nil {
 		s.Render = r.Status()
 		s.LastError = snapshotError(s.LastError, s.Render)
+	}
+	if s.TerrainView.EnvironmentRevision != 0 {
+		s.TerrainView.Pending = blocked || !terrainViewPresented(s.TerrainView, s.Render)
 	}
 	if blocked {
 		if s.LastError != "" {

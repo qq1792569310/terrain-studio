@@ -2,7 +2,9 @@
 
 ## R7 / 0.8.0待施工精确接口（2026-10-24）
 
-本节仅冻结[R7正式待施工计划](R7-BLIGHT-PLAN.md)的接口，**不是当前0.7.0已有产品声明或编译结果**。本轮只授权六正式文档维护；根审定并独立提交计划后，才另授权60个产品/合同/构建路径和fixture工具源码。新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
+本节接口初版已随[R7计划](R7-BLIGHT-PLAN.md)提交`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`保存；现按[整批授权](../tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)实施60个产品/合同/构建路径及fixture工具。**C17源码和12新主已编写，仅格式化，尚未编译、测试或运行；最后已验产品仍0.7.0，源码版本目标0.8.0。** 新固定池均为**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，旧三名源审实例退役，新池不派生；根`/root`只协调、审定、集中验收和串行Git。历史R6归属及已验API保持。
+
+实施期[根审定补充](../tmp/r7-20261024/root-coordination/implementation-clarification-r1.md)在C原17路径内增加`Snapshot.Blight *BlightResourceSnapshot`：字段为DocID、十六进制CatalogHash、Outcome、NativeObjectPresent、Requested/Selected、真实constructor-selected Source（stock为空）、NativeSamplerFlags、OriginalWidth/Height、Extended、完整BlightProfile和PreparedQuadCount。该自有有界值只在同State快照锁下复制已安装CPU Prepared；无prepared、错Doc、loading时nil，不含pixels/大mip列表、不增加route/Observation方法，不放入GUI流程，也没有Applied bool。GPU接纳/呈现仍须现Status与同Doc真实completed/presented Receipt及BlightSampleHash关联。摘要所有权、stock空源、错Doc/恢复分层子合同归原`TestR7TerrainViewCompletedFrameAndRestore`，不加主名或路径。
 
 | 声明owner | 冻结参考文件 | 字节 / SHA256 |
 | --- | --- | --- |
@@ -10,7 +12,7 @@
 | B：render消费与资源key | [最终API](../tmp/r7-candidate/b-native-closure-r0/api-render-blight-candidate-r0.go.txt) | 2409B / `7c3452145ca9ab79aee78eaffa224d78c38c7e6cbeb3d2c0b239334a684c4cdc` |
 | C：冷资源和app命令 | [最小DTO](../tmp/r7-candidate/c-integration-scope-r0/api-c-candidate-r0.go.txt) | 3021B / `eccfef506d97c313105ae45b54f7922ed7f1f6e9106ac42cec6514611a783a10` |
 
-以下只列待实施DTO和函数签名；不复制原反汇编、研究原叶或地图正文。A以最终082620ae版为准，B早期来源索引里的A在途指纹保留历史，不能据此换回旧API。类型实现各归owner，跨边界变更先协调。
+以下保留914728e初版冻结DTO和函数签名；源码实现各归owner，签名存在不代表编译或运行通过。不复制原反汇编、研究原叶或地图正文。A以最终082620ae版为准，B早期来源索引里的A在途指纹保留历史，不能据此换回旧API；跨边界变更先协调。
 
 ### A：独立blight纯核声明
 
@@ -246,7 +248,7 @@ owner Tick克隆当前不可变EnvironmentState，仅改ShowBlight并Environment
 
 A只在现commands白名单增加terrain.view并实施私有`func validateTerrainViewCommand(app.Command) error`，strict decode和现Observation接口保持。PNGReceipt仅新增并列blightSampleHash，HTTP头为`X-V3-Blight-Sample-Hash`；JSON/header/cache都取同CaptureResult.Receipt的completed hash，不读latest。prepared空批/关闭显示有规范空draw hash，未prepared/completed域才零；TerrainDerivedHash保持R6语义。相同作者revision的开关结果必须以新env、新sample和实际completed+presented双门证明。
 
-60路径A19/B24/C17、六包78个CPU/race主（29新、49直接旧）及唯一GPU主的精确列表见[R7计划](R7-BLIGHT-PLAN.md)和[冻结机器清单](../tmp/r7-candidate/c-integration-scope-r0/unified-paths-and-contracts-r0.json)。当前所有新增声明/合同未实施，未编译/测试/运行；新三方全READY后才由根集中验证。独立合成v11小图fixture源码也待整批授权；不重开Western全WPM/SaveAs或普通FPS。完整V3、旧GUI seek、special/shore/层坡水/FX/局部灯/现场数值环境/全局sort/共享RNG/G3等未闭项保留。
+60路径A19/B24/C17、六包78个CPU/race主（29新、49直接旧）及唯一GPU主的精确列表见[R7计划](R7-BLIGHT-PLAN.md)和[冻结机器清单](../tmp/r7-candidate/c-integration-scope-r0/unified-paths-and-contracts-r0.json)。C声明/合同与独立合成图工具源码已写，当前未编译/测试/运行；新三方全READY后才由根集中验证。不重开Western全WPM/SaveAs或普通FPS。完整V3、旧GUI seek、special/shore/层坡水/FX/局部灯/现场数值环境/全局sort/共享RNG/G3等未闭项保留。
 
 ## R6 / 0.7.0已验接口与直接依赖边界
 
@@ -267,7 +269,7 @@ CliffSource.Ground由真实Rules.MaxHeight/minLayer等语义编译，不猜默�
 
 实际surface只按Position/Normal位差与真实GroundCellPublication差异发布，ground完整消费；receiver保旧height计划，仅旧新Points/Position/Normal位值或NoSurface真变才额外更新，非NoSurface错误分配前传播。5808B0仅辅助线按原顺序归一，实体normal不额外归一；专用raw indices做XZY不换序而用CCW+原BackCull，Classic/ground已有换序仍CW。原计划错误注释/映射的更正与原证保留追加历史。
 
-本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7正式待施工状态见文首，产品未获实施授权。
+本批实际点height、真实GUI笔画、Undo/Redo、同Doc保hot、唯一SaveAs/完整WPM和新PID冷态均已验；不能以GUI brush.end的封笔Noop否认前序两stamp实际编辑，也不能拿保存Job（无帧回执）代替PNG。完整selector3先冻冷基线、独立dry热reference预定零delta，审计不冒原生冷oracle。暖局部计数/含HTTP轮询边界与冷恢复分列；旧GUI seek、完整环境局部灯/特殊模型/岸浪/G3仍待后续，R7实施期状态见文首，运行验收尚未执行。
 
 ## R5 / 0.6.0接口与限定分源验收
 

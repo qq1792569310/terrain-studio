@@ -69,6 +69,7 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	Blight       *PreparedBlight
 	Cliffs       *PreparedCliffs
 	Water        *PreparedWater
 	GameDir      string
@@ -176,6 +177,9 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	}
 	if !sameCliffCatalog(previous, fresh) {
 		return nil, errors.New("同文档恢复崖坡原目录/格式/逻辑对象/规则改变")
+	}
+	if !sameBlightCatalog(previous, fresh) {
+		return nil, errors.New("同文档恢复荒芜目录/来源/profile改变")
 	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
@@ -343,6 +347,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	if err = i.prepareCliffs(p, ground, cliffCold, progress); err != nil {
 		return nil, fmt.Errorf("普通崖坡冷准备：%w", err)
+	}
+	if err = i.prepareBlight(p, cliffCold, progress); err != nil {
+		return nil, fmt.Errorf("荒芜冷准备：%w", err)
 	}
 	for _, placement := range seed.Placements {
 		profile, _ := p.FindProfile(placement.TypeID, placement.Variation)

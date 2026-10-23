@@ -30,6 +30,8 @@ var appendMenu = user32.NewProc("AppendMenuW")
 var setMenu = user32.NewProc("SetMenu")
 var destroyMenu = user32.NewProc("DestroyMenu")
 var drawMenuBar = user32.NewProc("DrawMenuBar")
+var checkBlightMenuItem = user32.NewProc("CheckMenuItem")
+var enableBlightMenuItem = user32.NewProc("EnableMenuItem")
 var createWindowEx = user32.NewProc("CreateWindowExW")
 var destroyWindow = user32.NewProc("DestroyWindow")
 var showWindow = user32.NewProc("ShowWindow")
@@ -351,6 +353,10 @@ func newWindowUI(c *app.Controller, options Options, quit func()) (*windowUI, er
 	}
 	section("纹理变化", variationItems)
 	section("预览动画", playbackMenuItems())
+	section("地表显示", []struct {
+		id   int
+		text string
+	}{{menuShowBlight, "显示荒芜"}})
 	section("帮助", []struct {
 		id   int
 		text string
@@ -393,6 +399,12 @@ func (u *windowUI) command(id int) {
 		return
 	}
 	if u.playbackCommand(id) {
+		return
+	}
+	if control, ok := blightViewControlForMenu(id, u.c.State().TerrainView); ok {
+		if _, err := u.c.MenuTerrainView(*control.ShowBlight); err != nil {
+			u.showError(err)
+		}
 		return
 	}
 	if tool, ok := map[int]string{menuBrowse: "browse", menuRaise: "raise", menuLower: "lower", menuPlateau: "plateau", menuSmooth: "smooth", menuTexture: "texture", menuPlace: "place", menuSelect: "select", menuMove: "move", menuRotate: "rotate", menuScale: "scale"}[id]; ok {
@@ -548,6 +560,17 @@ func (u *windowUI) blocksInput(x, y float64) bool {
 	return x < 0 || y < 0 || x >= float64(r.Right) || y >= float64(r.Bottom)
 }
 func (u *windowUI) refresh(now time.Time) {
+	view := u.c.State().TerrainView
+	checked := uintptr(0)
+	if view.ShowBlight {
+		checked = 8
+	}
+	checkBlightMenuItem.Call(u.menu, menuShowBlight, checked)
+	enabled := uintptr(0)
+	if view.EnvironmentRevision == 0 {
+		enabled = 1
+	}
+	enableBlightMenuItem.Call(u.menu, menuShowBlight, enabled)
 	if now.Sub(u.lastRefresh) < 200*time.Millisecond {
 		return
 	}

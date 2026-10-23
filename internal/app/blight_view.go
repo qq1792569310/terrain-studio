@@ -1,0 +1,261 @@
+package app
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+)
+
+type TerrainViewControl struct {
+	ExpectedEnvironmentRevision uint64
+	ShowBlight                  *bool
+}
+type TerrainViewSnapshot struct {
+	EnvironmentRevision uint64
+	ShowBlight          bool
+	Pending             bool
+}
+
+// 只描述已安装CPU准备事实；实际GPU与呈现必须另核同Doc完成回执。
+type BlightResourceSnapshot struct {
+	DocID                         string
+	CatalogHash                   string
+	Outcome                       render.BlightTextureOutcome
+	NativeObjectPresent           bool
+	Requested, Selected           string
+	Source                        sceneimport.ResourceSource
+	NativeSamplerFlags            uint32
+	OriginalWidth, OriginalHeight uint32
+	Extended                      bool
+	Profile                       render.BlightProfile
+	PreparedQuadCount             uint64
+}
+
+func blightResourceSnapshot(p *sceneimport.Prepared, docID string, loading bool) *BlightResourceSnapshot {
+	if loading || p == nil || p.Blight == nil || p.Scene.Blight == nil || p.Scene.DocID == "" || p.Scene.DocID != docID {
+		return nil
+	}
+	b := p.Blight
+	m := b.Manifest
+	s := &BlightResourceSnapshot{DocID: p.Scene.DocID, CatalogHash: hex.EncodeToString(b.CatalogHash[:]), Outcome: m.Outcome, NativeObjectPresent: m.NativeObjectPresent, Requested: m.Requested, Selected: m.Selected, NativeSamplerFlags: m.Binding.NativeSamplerFlags, OriginalWidth: m.OriginalWidth, OriginalHeight: m.OriginalHeight, Extended: m.Extended, Profile: m.Profile}
+	if m.Outcome == render.BlightOrdinary {
+		for _, a := range m.Attempts {
+			if a.Stage == sceneimport.BlightConstructorSelected && a.Candidate == m.Selected {
+				s.Source = a.Source
+				break
+			}
+		}
+	}
+	if b.State != nil {
+		s.PreparedQuadCount = b.State.Cost().QuadCount
+	}
+	return s
+}
+
+type terrainViewMemo struct {
+	fingerprint [32]byte
+	job         string
+}
+
+func cloneTerrainViewCommand(cmd *Command) error {
+	if cmd.Action != "terrain.view" {
+		if cmd.TerrainView != nil {
+			return errors.New("非地表显示操作携带TerrainView正文")
+		}
+		return nil
+	}
+	p := cmd.TerrainView
+	if p == nil || p.ShowBlight == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
+		return errors.New("地表显示操作需要唯一bool正文和非零环境版本")
+	}
+	owned := *p
+	value := *p.ShowBlight
+	owned.ShowBlight = &value
+	cmd.TerrainView = &owned
+	return nil
+}
+func cloneTerrainEnvironment(e render.EnvironmentState) render.EnvironmentState {
+	e.Terrain.Directional = append([]render.DirectionalLight(nil), e.Terrain.Directional...)
+	e.Unit.Directional = append([]render.DirectionalLight(nil), e.Unit.Directional...)
+	return e
+}
+func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.EnvironmentState, bool, error) {
+	if p.ShowBlight == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
+		return e, false, fmt.Errorf("%w：地表显示环境版本", editdoc.ErrRevisionConflict)
+	}
+	if *p.ShowBlight == e.ShowBlight {
+		return e, false, nil
+	}
+	if e.Revision == math.MaxUint64 {
+		return e, false, errors.New("环境版本已用尽")
+	}
+	next := cloneTerrainEnvironment(e)
+	next.ShowBlight = *p.ShowBlight
+	next.Revision++
+	return next, true, nil
+}
+func restoreTerrainView(previous, fresh *sceneimport.Prepared) error {
+	if previous == nil || fresh == nil {
+		return errors.New("地表显示恢复缺少资源目录")
+	}
+	if (previous.Blight == nil) != (fresh.Blight == nil) {
+		return errors.New("恢复荒芜prepared域改变")
+	}
+	if previous.Blight != nil && (previous.Blight.CatalogHash != fresh.Blight.CatalogHash || previous.Scene.Environment.Revision == 0) {
+		return errors.New("恢复荒芜目录/视觉身份漂移")
+	}
+	fresh.Scene.Environment = cloneTerrainEnvironment(previous.Scene.Environment)
+	return nil
+}
+func terrainViewPresented(view TerrainViewSnapshot, status render.Status) bool {
+	r := status.LastPresented
+	return r != nil && status.EnvironmentRevision == view.EnvironmentRevision && r.BlightSampleHash != (render.AssetKey{}) && r.Submission > 0 && r.DeviceEpoch > 0 && r.FlightCount > 0 && r.FlightSlot < r.FlightCount && r.Identity.View > 0 && r.Identity.ViewEpoch > 0 && r.Identity.EnvironmentRevision == view.EnvironmentRevision && r.Identity.DocID == status.DocID && r.Identity.Scene == status.Scene && r.Identity.Revision == status.AppliedRevision && r.Identity.CameraRevision == status.View.Revision && r.Identity.SimulationRevision == status.DesiredSimulationRevision && r.Identity.SampleSerial > 0 && !r.CompletedUTC.IsZero() && !r.PresentedUTC.IsZero()
+}
+
+// 受信GUI只在同worker绑定真实前态，外部正文始终保显式CAS。
+func (c *Controller) queueTerrainView(item work) {
+	c.mu.RLock()
+	doc, p := c.doc, c.prepared
+	if doc == nil || p == nil || p.Blight == nil {
+		c.mu.RUnlock()
+		c.fail(item.job, errors.New("荒芜显示模块尚未准备"))
+		return
+	}
+	if item.command.gui {
+		state := doc.State()
+		if item.command.DocID != state.DocID {
+			c.mu.RUnlock()
+			c.fail(item.job, editdoc.ErrRevisionConflict)
+			return
+		}
+		item.command.ExpectedRevision = state.Revision
+		control := *item.command.TerrainView
+		control.ExpectedEnvironmentRevision = p.Scene.Environment.Revision
+		item.command.TerrainView = &control
+	}
+	c.mu.RUnlock()
+	reply := make(chan error, 1)
+	c.send(event{job: item.job, generation: item.generation, terrainView: &item, reply: reply})
+	select {
+	case <-reply:
+	case <-item.ctx.Done():
+		c.fail(item.job, item.ctx.Err())
+	}
+}
+func (c *Controller) acceptTerrainView(e event) error {
+	cmd := e.terrainView.command
+	data, err := json.Marshal(struct {
+		Doc      string
+		Revision uint64
+		Control  *TerrainViewControl
+	}{cmd.DocID, cmd.ExpectedRevision, cmd.TerrainView})
+	if err != nil {
+		return err
+	}
+	fingerprint := sha256.Sum256(data)
+	c.mu.Lock()
+	doc, p, r := c.doc, c.prepared, c.renderer
+	if c.closed || doc == nil || p == nil || p.Blight == nil || r == nil {
+		c.mu.Unlock()
+		return errors.New("荒芜显示所需文档/renderer未安装")
+	}
+	if memo, ok := c.terrainViewMemos[cmd.ID]; ok {
+		if memo.fingerprint != fingerprint {
+			c.mu.Unlock()
+			return editdoc.ErrCommandConflict
+		}
+		old, ok := c.jobs[memo.job]
+		goal, hasGoal := c.goals[memo.job]
+		if !ok {
+			c.mu.Unlock()
+			return errors.New("地表显示重试的原作业已退出保留窗口")
+		}
+		if hasGoal {
+			c.goals[e.job] = goal
+		}
+		c.mu.Unlock()
+		c.updateJob(e.job, func(j *Job) {
+			j.DocID = old.DocID
+			j.Revision = old.Revision
+			j.Replayed = true
+			j.Noop = old.Noop
+			j.Status = old.Status
+			j.Error = old.Error
+			j.StateAcceptedUTC = old.StateAcceptedUTC
+			j.ApplyAcceptedUTC = old.ApplyAcceptedUTC
+			j.CompletedUTC = old.CompletedUTC
+			j.PresentedUTC = old.PresentedUTC
+			if old.Receipt != nil {
+				receipt := *old.Receipt
+				j.Receipt = &receipt
+			}
+		})
+		return nil
+	}
+	state := doc.State()
+	if cmd.DocID != state.DocID || cmd.ExpectedRevision != state.Revision {
+		c.mu.Unlock()
+		return editdoc.ErrRevisionConflict
+	}
+	if c.renderBlocked {
+		c.mu.Unlock()
+		return errors.New("画面恢复前不能改变地表显示状态")
+	}
+	next, changed, err := planTerrainView(p.Scene.Environment, *cmd.TerrainView)
+	c.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if changed {
+		if err = r.SetEnvironment(next); err != nil {
+			return err
+		}
+	}
+	c.mu.Lock()
+	if c.doc != doc || c.prepared != p || c.renderer != r {
+		c.mu.Unlock()
+		return editdoc.ErrRevisionConflict
+	}
+	if changed {
+		p.Scene.Environment = next
+	}
+	if c.terrainViewMemos == nil {
+		c.terrainViewMemos = map[string]terrainViewMemo{}
+	}
+	for len(c.terrainViewMemoOrder) >= 1024 {
+		delete(c.terrainViewMemos, c.terrainViewMemoOrder[0])
+		c.terrainViewMemoOrder = c.terrainViewMemoOrder[1:]
+	}
+	c.terrainViewMemos[cmd.ID] = terrainViewMemo{fingerprint, e.job}
+	c.terrainViewMemoOrder = append(c.terrainViewMemoOrder, cmd.ID)
+	c.mu.Unlock()
+	c.updateJob(e.job, func(j *Job) {
+		j.DocID = state.DocID
+		j.Revision = state.Revision
+		j.Noop = !changed
+		j.StateAcceptedUTC = utcNow()
+		j.Status = "state_accepted"
+		if !changed {
+			j.Status = "completed"
+			j.CompletedUTC = utcNow()
+		}
+	})
+	if changed {
+		c.markFrameGoal(e.job, r.Status())
+	}
+	return nil
+}
+func (c *Controller) MenuTerrainView(show bool) (Job, error) {
+	if err := c.EndPointer(false); err != nil {
+		return Job{}, err
+	}
+	s := c.State()
+	return c.Submit(Command{ID: NewID(), DocID: s.Document.DocID, ExpectedRevision: s.Document.Revision, Action: "terrain.view", TerrainView: &TerrainViewControl{ExpectedEnvironmentRevision: s.TerrainView.EnvironmentRevision, ShowBlight: &show}, gui: true})
+}

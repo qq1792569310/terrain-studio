@@ -2,13 +2,13 @@
 
 ## R7 / 0.8.0正式待施工计划
 
-**R7已整理为[正式待施工计划](docs/R7-BLIGHT-PLAN.md)，本轮仅授权六份正式文档维护；产品仍为已验0.7.0，0.8.0只有目标。** 根审定并提交计划后，才另授权完整产品/合同和fixture工具；当前没有R7编译、测试、GPU或GUI运行结果。
+**R7正式计划已由根提交为`914728e0fe392490c3d8729b611ceb6b0a1fc6ae`，并获[整批实施授权](tmp/r7-20261024/root-coordination/implementation-authorization-r0.md)。** [完整规格](docs/R7-BLIGHT-PLAN.md)的60路径和C fixture工具正在按固定owner实施；C17源码、12新主和独立生成/审计工具源码已编写，只做本人Go格式化，未编译、测试或运行。源码版本目标0.8.0，最后已验产品仍0.7.0，当前没有R7运行通过结论。
 
 本批范围是现存W3E v11荒芜的独立冷预览、既有合法编辑的直接暖派生、ShowBlight显示开关、同Doc暖态恢复及真实completed BlightSampleHash。heightAllowed/materialAllowed双表、完整halo、7B作者门及pathing/保存核保持；显示荒芜不表示新增荒芜画笔。资源取TileSets字段1，TGA→BLP的初始构造失败与锁源后硬失败分层；原尺寸Extended、stock2/档1和独立fragment的原bias按计划保留，eager基级解码为明确V3适配。
 
 实际固定池为三名全新**GPT-6.1 Sol/max**：A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`；旧三个源审实例已退役，不再复用，新池不派生。根`/root`仅协调、验收和串行Git。待施工60路径（A19/B24/C17）、六包78个CPU/race主（29新、49直接旧）与唯一GPU主均在计划逐名冻结，未表示已实现或已通过。
 
-当前基线为R6验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`；R6报告、原计划、1189项seal及54项计划前保护保持。R7采用明确标识的独立合成v11小图作GUI正例，fixture工具仍待整批实施授权，不重开Western全WPM/SaveAs或普通FPS矩阵。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG及G3等目标继续保留。
+基线R6验收维护提交`9b69d14aeeeafa94f69031bce8bf6e046bb1664d`、报告、原计划、1189项seal及54项计划前保护保持。R7独立合成v11小图的工具源码已交，当前未执行或生成地图；全组三方READY后由根一次生成bin唯一产物并独立审计，不重开Western全WPM/SaveAs或普通FPS矩阵。实际资源摘要Snapshot.Blight只描述安装的CPU Prepared，验收仍须同Doc真实完成/呈现回执和PNG。完整V3、旧GUI seek、special/shore/层坡水、完整FX/局部灯/现场数值环境/全局sort/共享RNG及G3等目标继续保留。
 
 ## R6 / 0.7.0限定普通崖坡模块已验收
 
@@ -20,7 +20,7 @@ CPU/race各158个相关主按逐名最后实际来源闭合，**不是最终SHA�
 
 真实Western仅含dry cliff样本（原图RampFlag=0）：点(260,102)+256raw及Undo/Redo完整7B精确、热PNG复现；GUI拖动确改5点，整笔Undo回API热图。同Doc Scene1→2保hot PNG；30秒外部助手超时后未重发，原Job36.962秒成功，此冷恢复与约209ms暖编辑外部观察分列。唯一GUI SaveAs仅写W3E/WPM，独立归档/写集审计通过；修改前、编辑后、新PID冷态的完整3686400格selector3零差。同EXE新PID重开保存作者数据及冷PNG已验，两PID均exit0/crash0、剩余0，460来源输入及36保护保持。初次呈现旧诊断仍保留，不称全程零错误。
 
-[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7正式待施工状态与当前固定池见文首，产品尚无实施授权。
+[分源覆盖汇总](tmp/acceptance-0.7.0/concentrated-results-final-r0.json)与[窗口汇总](tmp/acceptance-0.7.0/window-summary-r0.json)分别绑定真实运行和9张PNG。暖局部Touched/CopiedBytes/新建复用退休及冷恢复边界见报告。完整局部灯/现场数值环境/特殊模型/岸浪/G3等继续总路线；R7实施期状态与当前固定池见文首，运行验收尚未执行。
 
 ## 0.6.0限定普通水模块历史封存
 

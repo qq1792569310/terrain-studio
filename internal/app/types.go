@@ -9,7 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
-const Version = "0.7.0"
+const Version = "0.8.0"
 
 type Options struct {
 	ProjectDir string
@@ -36,6 +36,7 @@ type Command struct {
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd
 	Playback         *PlaybackControl
+	TerrainView      *TerrainViewControl
 	Path             string
 	GameDir          string
 	gui              bool
@@ -98,6 +99,8 @@ type Snapshot struct {
 	Camera           Camera
 	Playback         PlaybackSnapshot
 	Water            WaterSnapshot
+	TerrainView      TerrainViewSnapshot
+	Blight           *BlightResourceSnapshot
 	Tool             string
 	SelectedProfile  int
 	SelectedObject   *editdoc.Handle
