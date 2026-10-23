@@ -29,8 +29,10 @@ func pngReceipt(entry *captureEntry, result render.CaptureResult, data []byte) P
 	return PNGReceipt{CaptureID: entry.request.ID, DocID: entry.request.DocID, Revision: entry.request.Revision, Camera: entry.request.CameraRevision,
 		Environment:        entry.request.EnvironmentRevision,
 		SimulationRevision: result.Receipt.Identity.SimulationRevision, SampleSerial: result.Receipt.Identity.SampleSerial,
-		WaterSampleHash: fmt.Sprintf("%x", result.Receipt.WaterSampleHash),
-		SHA256:          fmt.Sprintf("%x", sha256.Sum256(data)), Bytes: len(data), Width: result.Width, Height: result.Height}
+		WaterSampleHash:    fmt.Sprintf("%x", result.Receipt.WaterSampleHash),
+		CliffSampleHash:    fmt.Sprintf("%x", result.Receipt.CliffSampleHash),
+		TerrainDerivedHash: fmt.Sprintf("%x", result.Receipt.TerrainDerivedHash),
+		SHA256:             fmt.Sprintf("%x", sha256.Sum256(data)), Bytes: len(data), Width: result.Width, Height: result.Height}
 }
 
 func (s *Server) pngSlot(w http.ResponseWriter) bool {
@@ -78,6 +80,8 @@ func (s *Server) pngHTTP(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("X-V3-Simulation-Revision", strconv.FormatUint(receipt.SimulationRevision, 10))
 	w.Header().Set("X-V3-Sample-Serial", strconv.FormatUint(receipt.SampleSerial, 10))
 	w.Header().Set("X-V3-Water-Sample-Hash", receipt.WaterSampleHash)
+	w.Header().Set("X-V3-Cliff-Sample-Hash", receipt.CliffSampleHash)
+	w.Header().Set("X-V3-Terrain-Derived-Hash", receipt.TerrainDerivedHash)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }

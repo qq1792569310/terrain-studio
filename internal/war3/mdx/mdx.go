@@ -84,6 +84,7 @@ type ModelExtent struct {
 }
 
 type Model struct {
+	terrainSource         bool // 专用静态读取在Classic发布和法线修复之前分域。
 	Version               uint32
 	SourceVersion         uint32       // 二进制源声明；文本规范编码保留内部Version和真实SourceVersion的区别。
 	RootExtent            *ModelExtent // MODL作者包围盒，不以GEOS/变形顶点替代。
@@ -465,6 +466,11 @@ func parseGeosets(model *Model, body []byte) error {
 		}
 		geo.ID = model.geosetCount
 		model.geosetCount++
+		if model.terrainSource {
+			model.Geosets = append(model.Geosets, geo)
+			off = geoEnd
+			continue
+		}
 		if geo.VertexCount > 0 && geo.DrawableIndexCount() > 0 {
 			missingNormals := len(geo.Normals) == 0
 			if repaired, defaults := repairNormals(&geo); repaired > 0 {
@@ -549,6 +555,9 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 		return geo, ferr
 	}
 	if tag, _, _, err = readSection(); err != nil || tag != "NRMS" {
+		if model.terrainSource {
+			return geo, &TerrainNormalFault{GeosetID: uint32(model.geosetCount), Missing: true}
+		}
 		return geo, fmt.Errorf("几何体子块应为 NRMS（得到 %q，%v）", tag, err)
 	}
 	geo.Normals, ferr = readFloatsBack("NRMS", body, &off, elemSize, 3)
@@ -558,6 +567,9 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 	// Classic client assets such as PillarsRuined and selection circles contain
 	// an explicitly empty NRMS section. Rebuild those normals after validation.
 	if len(geo.Normals) != 0 && len(geo.Normals) != len(geo.Vertices) {
+		if model.terrainSource {
+			return geo, &TerrainNormalFault{GeosetID: uint32(model.geosetCount), Missing: true}
+		}
 		return geo, fmt.Errorf("NRMS 数量与 VRTX 不一致")
 	}
 	primitiveOff := off
@@ -612,17 +624,19 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 			geo.PrimitiveGroups[i].Indices = indices[position : position+count]
 			position += count
 		}
-		geo.PrimitivePlan, err = BuildGeosetPrimitives(len(geo.Vertices)/3, geo.PrimitiveGroups)
-		if err != nil {
-			if !errors.Is(err, ErrUnpublishedGeoset) {
-				return geo, err
+		if !model.terrainSource {
+			geo.PrimitivePlan, err = BuildGeosetPrimitives(len(geo.Vertices)/3, geo.PrimitiveGroups)
+			if err != nil {
+				if !errors.Is(err, ErrUnpublishedGeoset) {
+					return geo, err
+				}
+				publicationError = err
 			}
-			publicationError = err
-		}
-		if geo.PrimitivePlan != nil {
-			for _, draw := range geo.PrimitivePlan.Draws {
-				if draw.Topology == PrimitiveTriangles {
-					geo.Indices = append(geo.Indices, draw.Indices[:int(draw.PrimitiveCount)*3]...)
+			if geo.PrimitivePlan != nil {
+				for _, draw := range geo.PrimitivePlan.Draws {
+					if draw.Topology == PrimitiveTriangles {
+						geo.Indices = append(geo.Indices, draw.Indices[:int(draw.PrimitiveCount)*3]...)
+					}
 				}
 			}
 		}
@@ -700,6 +714,9 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 		if tag == "UVAS" {
 			off = start
 			remaining := count
+			if model.terrainSource && remaining == 0 && geo.VertexCount == 0 && off == len(body) {
+				return geo, nil
+			}
 			if remaining <= 0 || remaining > (len(body)-off)/8 {
 				return geo, fmt.Errorf("UVAS 数量 %d 非法", remaining)
 			}
@@ -732,7 +749,7 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 				off = uvStart + uvCount*8
 			}
 			geo.UVs = geo.UVSets[0]
-			if len(geo.UVs) == 0 {
+			if len(geo.UVs) == 0 && !(model.terrainSource && geo.VertexCount == 0) {
 				return geo, fmt.Errorf("几何体缺少 UVBS")
 			}
 			if off != len(body) {

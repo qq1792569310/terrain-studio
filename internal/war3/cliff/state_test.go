@@ -1,0 +1,133 @@
+package cliff
+
+import (
+	"reflect"
+	"testing"
+
+	"terrainstudiokaijuv3/internal/war3/water"
+)
+
+func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
+	p := KKWEEditorPreviewProfile()
+	p.ColdSeam = false
+	state, s := rcliff(t, 65, 65, Vec2{}, p, []Vec3{{-64, 64, 0}}, []Vec3{{0, 1, 0}}, 1)
+	checkpoint := state.Clone()
+	beforeInfo := state.Info()
+	before, e := state.ExportChunks([]ChunkID{0, 16})
+	if e != nil {
+		t.Fatal(e)
+	}
+	in := rupdate(t, state, s, []PointID{2*65 + 2}, 32)
+	patch, e := HeightUpdate(state, in)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if patch.Next == state || patch.Next.Info().Key == beforeInfo.Key || patch.CopiedBytes == 0 || patch.CopiedBytes >= patch.OwnedBytes {
+		t.Fatal("没有局部COW成本/新状态", patch.CopiedBytes, patch.OwnedBytes)
+	}
+	if state.Info() != beforeInfo || checkpoint.Info() != beforeInfo {
+		t.Fatal("旧状态身份被写")
+	}
+	after, e := checkpoint.ExportChunks([]ChunkID{0, 16})
+	if e != nil || !reflect.DeepEqual(before, after) {
+		t.Fatal("checkpoint被候选覆盖", e)
+	}
+	// 借用输入和公开副本在调用返回后都可改，不会回写任何旧/新状态。
+	point, _ := patch.Next.Point(2*65 + 2)
+	s.View.Points[2*65+2][0] = 0
+	in.Before.View.Patch[2*65+2] = [7]byte{}
+	after[0].Slots[0].Nodes[0].Position[0][2] = 999
+	got, _ := patch.Next.Point(2*65 + 2)
+	if !equalVec(got.Position, point.Position) {
+		t.Fatal("retain作者slice")
+	}
+	restored := patch.Next.Clone()
+	a, e := restored.ExportChunks(patch.Touched)
+	if e != nil {
+		t.Fatal(e)
+	}
+	b, e := patch.Next.ExportChunks(patch.Touched)
+	if e != nil || !reflect.DeepEqual(a, b) {
+		t.Fatal("热checkpoint需冷重建", e)
+	}
+	bad := rupdate(t, state, s, []PointID{10}, 4)
+	bad.Changes[0].After[6]++
+	bad.Before.View.Patch[10] = bad.Changes[0].After
+	if out, e := HeightUpdate(state, bad); e == nil || out.Next != nil {
+		t.Fatal("拓扑失败发布部分候选", e)
+	}
+	if state.Info() != beforeInfo {
+		t.Fatal("失败修改旧state")
+	}
+	bad = rupdate(t, state, s, []PointID{10}, 4)
+	bad.Limits.MaxOwnedBytes = 1
+	if out, e := HeightUpdate(state, bad); e == nil || out.Next != nil {
+		t.Fatal("预算失败不原子", e)
+	}
+	if _, e = state.ExportChunks([]ChunkID{0, 0}); e == nil {
+		t.Fatal("重复导出未拒")
+	}
+}
+func TestR6CliffHeightMaterialAndStampCompatibility(t *testing.T) {
+	l, s := rsnapshot(t, 9, 9, Vec2{})
+	state, e := CompileSurface(SurfaceInput{l, s, []FourCC{{'L', 'd', 'r', 't'}, {'L', 'g', 'r', 's'}}, rlimits()})
+	if e != nil {
+		t.Fatal(e)
+	}
+	old, _ := state.Point(0)
+	derived := state.Info().DerivedKey
+	in := rupdate(t, state, s, nil, 0)
+	in.Before.View.Patch = map[uint32][7]byte{}
+	out, e := HeightUpdate(state, in)
+	if e != nil || out.Next.Info().GroundStamp.Revision != 2 || out.Next.Info().DerivedKey != derived || out.Next.Info().Key == state.Info().Key || out.CopiedBytes != 0 {
+		t.Fatal("对象事务版本对齐", e)
+	}
+	in.Next = in.Before.Stamp
+	out, e = HeightUpdate(state, in)
+	if e != nil || out.Next.Info().Key != state.Info().Key {
+		t.Fatal("Noop产生新可观察身份", e)
+	}
+	b := s.View.Points[0]
+	b[4] |= 32
+	s.View.Points[0] = b
+	state, e = CompileSurface(SurfaceInput{l, s, []FourCC{{'L', 'd', 'r', 't'}, {'L', 'g', 'r', 's'}}, rlimits()})
+	if e != nil {
+		t.Fatal(e)
+	}
+	a := b
+	a[4] = a[4]&^byte(32) | 1
+	a[5] = 17
+	in = UpdateInput{Before: s, Next: s.Stamp, Changes: []PointChange{{0, b, a}}, Limits: rlimits()}
+	in.Next.Revision++
+	in.Before.View.Patch = map[uint32][7]byte{0: a}
+	out, e = HeightUpdate(state, in)
+	if e != nil || len(out.Touched) != 0 || len(out.PointNormals) != 0 || len(out.DisplayDelta) != 1 {
+		t.Fatal("material误走height", e)
+	}
+	got, _ := out.Next.Point(0)
+	if !equalVec(got.Position, old.Position) || !equalVec(got.Normal, old.Normal) || got.Display.RuntimeGroundIndex != 1 {
+		t.Fatal(got)
+	}
+	for _, mutate := range []func(*UpdateInput){func(x *UpdateInput) { x.Changes = append(x.Changes, x.Changes[0]) }, func(x *UpdateInput) { x.Changes[0].Before[0]++ }, func(x *UpdateInput) { x.Next.SourceSHA[0]++ }, func(x *UpdateInput) { x.Before.View.Patch = map[uint32][7]byte{} }, func(x *UpdateInput) { x.Changes[0].After[4] |= 0x10; x.Before.View.Patch[0] = x.Changes[0].After }} {
+		bad := in
+		bad.Changes = append([]PointChange(nil), in.Changes...)
+		bad.Before.View.Patch = map[uint32][7]byte{0: a}
+		mutate(&bad)
+		if _, e = HeightUpdate(state, bad); e == nil {
+			t.Fatal("完整净证预检漏门")
+		}
+	}
+	// 空Changes也先核真实规则语义；等价min-layer规则可共享，非指针比较。
+	empty := UpdateInput{Before: s, Next: s.Stamp, Limits: rlimits()}
+	empty.Before.View.Patch = nil
+	eq, _ := water.CompileGround(water.GroundRules{MaxHeight: 1536.25})
+	empty.Before.Ground = eq
+	if _, e = EstimateHeightUpdate(state, empty); e != nil {
+		t.Fatal("等价规则被指针拒绝", e)
+	}
+	badRule, _ := water.CompileGround(water.GroundRules{MaxHeight: 1280})
+	empty.Before.Ground = badRule
+	if _, e = EstimateHeightUpdate(state, empty); e == nil {
+		t.Fatal("空changes绕过规则身份")
+	}
+}

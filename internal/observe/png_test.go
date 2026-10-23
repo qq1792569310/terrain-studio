@@ -115,3 +115,43 @@ func TestR5WaterPNGReceiptUsesCompletedHash(t *testing.T) {
 		})
 	}
 }
+
+func TestR6CliffPNGReceiptUsesCompletedHashes(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		cliff, derived render.AssetKey
+	}{{"prepared", render.AssetKey{0xa1}, render.AssetKey{0xb2}}, {"prepared-empty-draw", render.AssetKey{0xe1}, render.AssetKey{0xe2}}, {"no-prepared-scene", render.AssetKey{}, render.AssetKey{}}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, f := testServer(t)
+			acceptCapture(t, s, f, "cliff-image")
+			f.mu.Lock()
+			result := f.results["cliff-image"]
+			result.Receipt.CliffSampleHash = tc.cliff
+			result.Receipt.TerrainDerivedHash = tc.derived
+			result.Receipt.ModelSampleHash = render.AssetKey{0x31}
+			result.Receipt.WaterSampleHash = render.AssetKey{0x41}
+			f.results["cliff-image"] = result
+			f.state.Render.LastPresented = &render.Receipt{CliffSampleHash: render.AssetKey{0x99}, TerrainDerivedHash: render.AssetKey{0x98}, Identity: render.FrameIdentity{SampleSerial: 200}}
+			f.mu.Unlock()
+			wantCliff, wantDerived := fmt.Sprintf("%x", tc.cliff), fmt.Sprintf("%x", tc.derived)
+			w := call(s, "GET", "/v1/captures/cliff-image/png", nil)
+			if w.Code != 200 || w.Header().Get("X-V3-Cliff-Sample-Hash") != wantCliff || w.Header().Get("X-V3-Terrain-Derived-Hash") != wantDerived {
+				t.Fatal("PNG头未取实际完成包", w.Code, w.Header())
+			}
+			w = call(s, "POST", "/v1/captures/cliff-image/png", map[string]string{"path": "acceptance/cliff.png"})
+			var receipt PNGReceipt
+			if e := json.Unmarshal(w.Body.Bytes(), &receipt); e != nil || w.Code != 201 || receipt.CliffSampleHash != wantCliff || receipt.TerrainDerivedHash != wantDerived || receipt.SampleSerial != 1 {
+				t.Fatal("PNG文件回执错误", receipt, e)
+			}
+			var fields map[string]json.RawMessage
+			if e := json.Unmarshal(w.Body.Bytes(), &fields); e != nil || string(fields["cliffSampleHash"]) != fmt.Sprintf("%q", wantCliff) || string(fields["terrainDerivedHash"]) != fmt.Sprintf("%q", wantDerived) {
+				t.Fatal("JSON完成hash丢失", e)
+			}
+			w = call(s, "GET", "/v1/captures/cliff-image", nil)
+			var capture captureResponse
+			if e := json.Unmarshal(w.Body.Bytes(), &capture); e != nil || capture.PNG == nil || capture.PNG.CliffSampleHash != wantCliff || capture.PNG.TerrainDerivedHash != wantDerived || capture.Receipt.CliffSampleHash != tc.cliff || capture.Receipt.TerrainDerivedHash != tc.derived {
+				t.Fatal("PNG缓存/capture不是同包身份", e)
+			}
+		})
+	}
+}

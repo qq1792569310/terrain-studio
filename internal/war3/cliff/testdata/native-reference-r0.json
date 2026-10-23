@@ -1,0 +1,14 @@
+{
+  "scope": "手写固定夹具；RNE64及已证f32落点，不是原机FPCW或FSIN动态oracle",
+  "angleCertificate": {"piBits": "40490fdb", "degreeUnitBits": "3bb60b61", "angleBits": "bfc90fdc", "m10Bits": "3f7fffff", "method": "独立256位160项Taylor，角绝对值小于2，截尾小于2^-1800，含算术误差的区间半径2^-230；运行合同检查两个区间端点RNE64相同", "source": "57EAD0 / 73E460 / 73E508 / 73D450 / 73D830"},
+  "writer": [
+    {"width": 3, "origin": [0.25, -0.25], "point": 0, "xy": [0, -128]},
+    {"width": 513, "origin": [-32768, -32768], "point": 512, "xy": [-32768, -32768]},
+    {"width": 513, "origin": [-32768, -32768], "point": 262144, "xy": [-32640, 32640]}
+  ],
+  "normalLine": {"position": [1, 2, 3], "normal": [2, -0.5, 0], "endpoint": [65, -14, 3]},
+  "receiver": {"span": [512, 512], "positionDelta": [256, 128], "uv": [0.5078125, 0.2734375]},
+  "primitive": {"4": 3, "5": 4, "other": 0},
+  "stripConnectorEven": [0, 1, 2, 3, 3, 4, 4, 5, 6, 7],
+  "stripConnectorOdd": [0, 1, 2, 2, 3, 3, 3, 4, 5]
+}

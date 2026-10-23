@@ -10,6 +10,15 @@ type MDLCompilation struct {
 	Warnings      []string
 }
 
+// compileTerrainMDL只复用严格文本桥；源SHA仍由调用方保原文本字节身份。
+func compileTerrainMDL(data []byte) ([]byte, uint32, error) {
+	c, err := CompileMDL(data)
+	if err != nil {
+		return nil, 0, err
+	}
+	return c.Binary, c.FormatVersion, nil
+}
+
 func ParseMDLSource(data []byte) (*Model, error) {
 	compiled, err := CompileMDL(data)
 	if err != nil {
