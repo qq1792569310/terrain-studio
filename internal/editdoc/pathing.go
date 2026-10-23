@@ -1,0 +1,259 @@
+package editdoc
+
+import (
+	"encoding/binary"
+	"fmt"
+	"sort"
+)
+
+const pathingPageCells = 1024
+
+// 四个字节分别由 selector1/2/4/8 选择；后两层不在公开 Save3 查询里。
+// 两个计数字分别服务 selector2、selector4，每类六个五位槽。
+type pathingCell struct {
+	layers uint32
+	counts [2]uint32
+}
+
+type pathingState struct {
+	rules         PathingRules
+	profiles      map[pathingProfileKey]PlacementPathingRule
+	ground        map[[4]byte]GroundPathingRule
+	special       map[int]int
+	width, height int
+	pages         [][]pathingCell
+	saved         []byte
+	headerDiff    bool
+	diff          int
+	touched       bool
+}
+
+type pathingPlan struct {
+	source  *pathingState
+	pages   map[int][]pathingCell
+	before  map[int]byte
+	touched bool
+	limit   int
+	cold    bool
+}
+
+func (p *pathingState) cell(index int) pathingCell {
+	return p.pages[index/pathingPageCells][index%pathingPageCells]
+}
+func (p *pathingPlan) cell(index int) pathingCell {
+	if page := p.pages[index/pathingPageCells]; page != nil {
+		return page[index%pathingPageCells]
+	}
+	return p.source.cell(index)
+}
+
+func newPathingPlan(s *pathingState, limit int) *pathingPlan {
+	return &pathingPlan{source: s, pages: make(map[int][]pathingCell), before: make(map[int]byte), limit: limit}
+}
+
+func (p *pathingPlan) set(index int, next pathingCell) error {
+	if p.cell(index) == next {
+		return nil
+	}
+	if p.cold {
+		p.source.pages[index/pathingPageCells][index%pathingPageCells] = next
+		return nil
+	}
+	if _, ok := p.before[index]; !ok {
+		if len(p.before) >= p.limit {
+			return fmt.Errorf("%w：寻路局部事务超过单笔预算", ErrHistoryBudget)
+		}
+		p.before[index] = pathingDisk(p.source.cell(index).layers, 3)
+	}
+	pi := index / pathingPageCells
+	page := p.pages[pi]
+	if page == nil {
+		page = append([]pathingCell(nil), p.source.pages[pi]...)
+		p.pages[pi] = page
+	}
+	page[index%pathingPageCells] = next
+	return nil
+}
+
+// 5E7F50 只折叠被 selector 选择的层；任一选中层带40即跳过地形层。
+func pathingMerged(layers uint32, selector byte) byte {
+	skipGround := false
+	for i := 0; i < 4; i++ {
+		if selector&(1<<i) != 0 && byte(layers>>uint(i*8))&0x40 != 0 {
+			skipGround = true
+		}
+	}
+	var out byte
+	for i := 0; i < 4; i++ {
+		if selector&(1<<i) != 0 && !(i == 0 && skipGround) {
+			out |= byte(layers >> uint(i*8))
+		}
+	}
+	return out
+}
+
+// 5E91C0 的六位磁盘投影，控制位40/辅助位80不直接写入 WPM。
+func pathingDisk(layers uint32, selector byte) byte {
+	v := pathingMerged(layers, selector)
+	var out byte
+	for i, bit := range [...]byte{2, 4, 8, 32, 64, 128} {
+		if v&(1<<i) != 0 {
+			out |= bit
+		}
+	}
+	return out
+}
+
+func (p *pathingPlan) replaceLayer(index, layer int, value byte) error {
+	c := p.cell(index)
+	shift := uint(layer * 8)
+	c.layers = c.layers&^(uint32(255)<<shift) | uint32(value)<<shift
+	return p.set(index, c)
+}
+
+// 5E8140 到31后加减都保持31。这是原暖态历史，不能恢复旧计数快照来伪造可逆。
+func (p *pathingPlan) count(index, layer int, mask byte, add bool) error {
+	c := p.cell(index)
+	ci := 0
+	if layer != 1 {
+		ci = 1
+	}
+	word := c.counts[ci]
+	for i, flag := range [...]byte{1, 4, 2, 0x10, 0x20, 0x40} {
+		if mask&flag == 0 {
+			continue
+		}
+		shift := uint(i * 5)
+		value := (word >> shift) & 31
+		if value < 31 {
+			if add {
+				value++
+			} else if value != 0 {
+				value--
+			}
+		}
+		word = word&^(uint32(31)<<shift) | value<<shift
+	}
+	c.counts[ci] = word
+	flags := byte(c.layers>>uint(layer*8)) & 0x88
+	for i, flag := range [...]byte{1, 4, 2, 0x10, 0x20, 0x40} {
+		if (word>>uint(i*5))&31 != 0 {
+			flags |= flag
+		}
+	}
+	c.layers = c.layers&^(uint32(255)<<uint(layer*8)) | uint32(flags)<<uint(layer*8)
+	return p.set(index, c)
+}
+
+func (p *pathingPlan) changes() []PathingChange {
+	indices := make([]int, 0, len(p.before))
+	for index, before := range p.before {
+		if pathingDisk(p.cell(index).layers, 3) != before {
+			indices = append(indices, index)
+		}
+	}
+	sort.Ints(indices)
+	out := make([]PathingChange, 0, len(indices))
+	for _, index := range indices {
+		out = append(out, PathingChange{index % p.source.width, index / p.source.width, p.before[index], pathingDisk(p.cell(index).layers, 3)})
+	}
+	return out
+}
+
+func (d *Document) derivedDirty() bool {
+	p := d.pathing
+	return p != nil && p.touched && (p.headerDiff || p.diff != 0)
+}
+
+func (d *Document) installPathing(p *pathingPlan) {
+	if p == nil {
+		return
+	}
+	s := p.source
+	for index, before := range p.before {
+		after := pathingDisk(p.cell(index).layers, 3)
+		if before != s.saved[index] {
+			s.diff--
+		}
+		if after != s.saved[index] {
+			s.diff++
+		}
+	}
+	for index, page := range p.pages {
+		s.pages[index] = page
+	}
+	s.touched = s.touched || p.touched
+}
+
+func (p *pathingState) serialize() []byte {
+	out := make([]byte, 16+p.width*p.height)
+	copy(out, "MP3W")
+	binary.LittleEndian.PutUint32(out[4:], 0)
+	binary.LittleEndian.PutUint32(out[8:], uint32(p.width))
+	binary.LittleEndian.PutUint32(out[12:], uint32(p.height))
+	for i := range out[16:] {
+		out[16+i] = pathingDisk(p.cell(i).layers, 3)
+	}
+	return out
+}
+
+// 完整作者结果和对象事件顺序都已固定后才建立局部COW计划；失败不发布任何页。
+func (d *Document) planPathing(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent) (*pathingPlan, error) {
+	if len(points)+len(events) == 0 {
+		return nil, nil
+	}
+	if d.pathing == nil {
+		return nil, fmt.Errorf("%w：完整寻路冷规则未就绪", ErrUnsupported)
+	}
+	p := newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+	if len(points) != 0 {
+		p.touched = true
+		view := pointPlan{d: d, values: make(map[int][7]byte, len(points))}
+		for _, c := range points {
+			view.values[c.Y*int(d.terrain.Width)+c.X] = c.After
+		}
+		if err := p.rebuildTerrain(&view, points); err != nil {
+			return nil, err
+		}
+	}
+	adds := make(map[Handle]Placement, len(added))
+	removes := make(map[Handle]Placement, len(removed))
+	updates := make(map[Handle]PlacementChange, len(updated))
+	for _, v := range added {
+		adds[v.Handle] = v
+	}
+	for _, v := range removed {
+		removes[v.Handle] = v
+	}
+	for _, v := range updated {
+		updates[v.After.Handle] = v
+	}
+	for _, event := range events {
+		switch event.Kind {
+		case PlacementEventRemove:
+			v := removes[event.Handle]
+			if err := p.footprint(d, v, false); err != nil {
+				return nil, err
+			}
+		case PlacementEventAdd:
+			v := adds[event.Handle]
+			if err := p.footprint(d, v, true); err != nil {
+				return nil, err
+			}
+		case PlacementEventUpdate:
+			v := updates[event.Handle]
+			// 原565BA0/565C60仅位置、角度、定义变化拆挂footprint；缩放不缩放此贴图。
+			if footprintTransformChanged(v.Before, v.After) {
+				if err := p.footprint(d, v.Before, false); err != nil {
+					return nil, err
+				}
+				if err := p.footprint(d, v.After, true); err != nil {
+					return nil, err
+				}
+			}
+		default:
+			return nil, fmt.Errorf("%w：对象事件种类无效", ErrInvalidEdit)
+		}
+	}
+	return p, nil
+}

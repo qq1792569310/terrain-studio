@@ -22,11 +22,12 @@ type Limits struct {
 	CaptureBytes, CaptureMemory, PNGBytes           int
 	ConcurrentPNG, Add, Remove, Update, HeightEdits int
 	HeightPoints                                    int
+	PathingCells                                    int
 }
 
 var limits = Limits{RequestBytes: 1 << 20, JSONBytes: 2 << 20, ConcurrentRequests: 8, Connections: 32,
 	PageSize: 256, CaptureRequests: 8, CaptureIDs: 4096, CaptureBytes: 32 << 20, CaptureMemory: 128 << 20,
-	PNGBytes: 40 << 20, ConcurrentPNG: 2, Add: 128, Remove: 128, Update: 128, HeightEdits: 64, HeightPoints: 4096}
+	PNGBytes: 40 << 20, ConcurrentPNG: 2, Add: 128, Remove: 128, Update: 128, HeightEdits: 64, HeightPoints: 4096, PathingCells: 4096}
 
 // 连接文件是唯一包含 Bearer 的公开产物，不用于日志或 HTTP 返回。
 type connection struct {

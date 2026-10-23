@@ -55,7 +55,8 @@ func (p *pointPlan) changes() []TerrainPointChange {
 	return out
 }
 
-// 政策必须在实际松弛点和法线/派生halo全部可见后执行；失败不动历史游标。
+// 政策必须在实际松弛点、纹理完整chunk尾点和法线/派生halo全部可见后执行。
+// 不能删掉未支持域的实际点来通过政策；失败不动作者、贡献页或历史游标。
 func (d *Document) checkPolicies(points []TerrainPointChange, dirty []DirtyChunk, added, removed []Placement, updated []PlacementChange) error {
 	if len(points) != 0 {
 		if d.terrainPolicy == nil {

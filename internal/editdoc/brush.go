@@ -72,6 +72,16 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	}
 	switch request.Tool {
 	case BrushRaise, BrushLower, BrushPlateau, BrushSmooth:
+		if request.Texture != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+	case BrushTexture:
+		if _, err := d.textureIndex(request.Texture); err != nil {
+			return BrushReceipt{}, err
+		}
+		if d.pathing == nil {
+			return BrushReceipt{}, fmt.Errorf("%w：完整冷寻路规则未就绪", ErrUnsupported)
+		}
 	default:
 		return BrushReceipt{}, ErrUnsupported
 	}
@@ -80,6 +90,10 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
 		return BrushReceipt{}, err
+	}
+	if request.Texture != nil {
+		copyTexture := *request.Texture
+		request.Texture = &copyTexture
 	}
 	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
@@ -102,12 +116,22 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.Sequence == 0 || request.Sequence == math.MaxUint64 || request.Sequence != s.sequence+1 {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
-	points, anchor, err := d.planBrush(s, request)
+	var points []TerrainPointChange
+	anchor, random := s.anchor, d.textureRandom
+	if s.begin.Tool == BrushTexture {
+		points, random, err = d.planTexture(s, request)
+	} else {
+		points, anchor, err = d.planBrush(s, request)
+	}
 	if err != nil {
 		return BrushReceipt{}, err
 	}
 	dirty := d.dirtyChunks(points)
 	if err := d.checkPolicies(points, dirty, nil, nil, nil); err != nil {
+		return BrushReceipt{}, err
+	}
+	pathing, err := d.planPathing(points, nil, nil, nil, nil)
+	if err != nil {
 		return BrushReceipt{}, err
 	}
 	count := len(s.points)
@@ -159,12 +183,17 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			}
 			d.setPoint(change)
 		}
+		d.installPathing(pathing)
 		d.revision++
 	}
+	d.textureRandom = random
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, len(points) == 0
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
+	if pathing != nil {
+		receipt.Change.Pathing = pathing.changes()
+	}
 	d.rememberBrush(receipt, f)
 	d.publishState()
 	return receipt, nil

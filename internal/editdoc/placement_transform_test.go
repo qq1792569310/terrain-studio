@@ -18,7 +18,7 @@ func TestKKWEPlacementTransformAndPolicy(t *testing.T) {
 	entry := d.slots[old.Handle.Slot].entry.Clone()
 	var intents []PlacementIntent
 	d.placementPolicy = func(p PlacementIntent) error { intents = append(intents, p); return nil }
-	next := PlacementTransform{old.Handle, [3]float32{5000, -2000, 128}, 1.25, [3]float32{2, 0.5, -1}}
+	next := PlacementTransform{old.Handle, [3]float32{5000, -2000, 128}, 1.25, [3]float32{2, 0.5, -1}, false}
 	change := applyOK(t, d, "transform", Edit{Update: []PlacementTransform{next}})
 	if len(change.Updated) != 1 || change.Updated[0].Before.Handle != old.Handle || len(intents) != 1 || !intents[0].BeforePresent || !intents[0].AfterPresent {
 		t.Fatal("变换意图或身份错误")
@@ -68,7 +68,7 @@ func TestKKWEPoliciesFailClosedAndHistoryAtomic(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer d.Close()
-	for _, edit := range []Edit{{Height: []HeightEdit{{[4]int{4, 4, 4, 4}, 1}}}, {Add: []PlacementSpec{simplePlacement(0, 0)}}, {Remove: []Handle{{0, 1}}}, {Update: []PlacementTransform{{Handle{0, 1}, [3]float32{1, 2, 3}, 1, [3]float32{1, 1, 1}}}}} {
+	for _, edit := range []Edit{{Height: []HeightEdit{{[4]int{4, 4, 4, 4}, 1}}}, {Add: []PlacementSpec{simplePlacement(0, 0)}}, {Remove: []Handle{{0, 1}}}, {Update: []PlacementTransform{{Handle{0, 1}, [3]float32{1, 2, 3}, 1, [3]float32{1, 1, 1}, false}}}} {
 		if _, err := d.Apply(command(d, "deny"), edit); !errors.Is(err, ErrUnsupported) || d.State().Revision != 1 {
 			t.Fatalf("缺失policy未拒绝：%v", err)
 		}
@@ -99,7 +99,7 @@ func TestKKWESaveCheckpointAndReopen(t *testing.T) {
 	d, output := fakeSaveDocument(t)
 	seed, _ := d.InitialScene()
 	p := seed.Placements[0]
-	applyOK(t, d, "transform", Edit{Update: []PlacementTransform{{p.Handle, [3]float32{100, 200, -32}, 0.75, [3]float32{1, 2, 3}}}})
+	applyOK(t, d, "transform", Edit{Update: []PlacementTransform{{p.Handle, [3]float32{100, 200, -32}, 0.75, [3]float32{1, 2, 3}, false}}})
 	var savedDOO []byte
 	d.saver = func(_, _ string, writes map[string][]byte, checks mpq.SaveChecks, _ mpq.Logf) error {
 		savedDOO = bytes.Clone(writes[doo.FileName])

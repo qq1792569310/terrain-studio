@@ -21,12 +21,13 @@ func saveArchive(source, output string, writes map[string][]byte, checks mpq.Sav
 }
 
 type saveData struct {
-	writes      map[string][]byte
-	expected    map[string][]byte
-	missing     []string
-	savedPoints [][7]byte
-	savedAlive  map[Handle]struct{}
-	savedValues map[Handle]Placement
+	writes       map[string][]byte
+	expected     map[string][]byte
+	missing      []string
+	savedPoints  [][7]byte
+	savedAlive   map[Handle]struct{}
+	savedValues  map[Handle]Placement
+	savedPathing []byte
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
@@ -58,6 +59,13 @@ func (d *Document) serialize() (saveData, error) {
 		out.expected[doo.FileName] = d.rawDoodads
 	} else {
 		out.missing = []string{doo.FileName}
+	}
+	// 冷WPM原字节与四层冷建分别保留；首次真实依赖编辑后，始终从本次暖态
+	// selector3整份生成，不能用作者净Undo或旧history游标跳过sticky31派生状态。
+	if d.pathing != nil && d.pathing.touched {
+		body := d.pathing.serialize()
+		out.writes["war3map.wpm"], out.expected["war3map.wpm"] = body, body
+		out.savedPathing = bytes.Clone(body[16:])
 	}
 	count := int(d.terrain.Width) * int(d.terrain.Height)
 	out.savedPoints = make([][7]byte, count)
@@ -189,6 +197,11 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	d.savedAlive = data.savedAlive
 	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues
 	d.heightDiff, d.placementDiff = 0, 0
+	if data.savedPathing != nil {
+		d.pathing.saved = data.savedPathing
+		d.pathing.diff = 0
+		d.pathing.headerDiff = false
+	}
 	d.savedRevision = receipt.Revision
 	d.publishState()
 	d.mu.Unlock()

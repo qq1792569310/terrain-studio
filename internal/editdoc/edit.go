@@ -11,6 +11,7 @@ type historyEntry struct {
 	added, removed []Handle
 	points         []TerrainPointChange
 	updated        []PlacementChange
+	events         []PlacementEvent
 	cost           int64
 }
 
@@ -61,6 +62,11 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		put(uint64(math.Float32bits(p.Angle)))
 		for _, v := range p.Scale {
 			put(uint64(math.Float32bits(v)))
+		}
+		if p.SetAngle {
+			put(1)
+		} else {
+			put(0)
 		}
 	}
 	put(uint64(len(edit.Height)))
@@ -156,10 +162,15 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		d.remember(result, fingerprint)
 		return result, nil
 	}
+	result.PlacementEvents = placementEvents(placements.added, placements.removed, placements.updated)
+	pathing, err := d.planPathing(points, placements.added, placements.removed, placements.updated, result.PlacementEvents)
+	if err != nil {
+		return ChangeSet{}, err
+	}
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
-	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), cost: 128 + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256}
+	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), events: append([]PlacementEvent(nil), result.PlacementEvents...), cost: 128 + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256 + int64(len(result.PlacementEvents))*16}
 	retained := d.historyUsed
 	for _, old := range d.history[d.cursor:] {
 		retained -= old.cost
@@ -177,18 +188,11 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	d.installPlacements(placements)
 	d.dropRedo()
 	d.retainHistory(entry)
-	for _, p := range placements.removed {
-		d.setAlive(p.Handle, false)
-	}
-	for _, p := range placements.added {
-		d.setAlive(p.Handle, true)
-	}
+	d.applyPlacementEvents(result.PlacementEvents, placements.updated)
 	for _, change := range points {
 		d.setPoint(change)
 	}
-	for _, change := range placements.updated {
-		d.setPlacement(change.After)
-	}
+	d.installPathing(pathing)
 	d.history = append(d.history, entry)
 	d.cursor++
 	d.historyUsed += entry.cost
@@ -199,6 +203,9 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	result.Points = append([]TerrainPointChange(nil), points...)
 	result.Updated = placements.updated
 	result.DirtyChunks = dirty
+	if pathing != nil {
+		result.Pathing = pathing.changes()
+	}
 	d.remember(result, fingerprint)
 	d.publishState()
 	return result, nil
@@ -273,6 +280,20 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
+	result.PlacementEvents = append([]PlacementEvent(nil), entry.events...)
+	if !redo {
+		for i, j := 0, len(result.PlacementEvents)-1; i < j; i, j = i+1, j-1 {
+			result.PlacementEvents[i], result.PlacementEvents[j] = result.PlacementEvents[j], result.PlacementEvents[i]
+		}
+		for i := range result.PlacementEvents {
+			switch result.PlacementEvents[i].Kind {
+			case PlacementEventAdd:
+				result.PlacementEvents[i].Kind = PlacementEventRemove
+			case PlacementEventRemove:
+				result.PlacementEvents[i].Kind = PlacementEventAdd
+			}
+		}
+	}
 	added, removed := entry.added, entry.removed
 	if !redo {
 		added, removed = removed, added
@@ -296,7 +317,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 			change.Before, change.After = change.After, change.Before
 		}
 		slot, ok := d.slot(change.Before.Handle)
-		if !ok || !slot.alive || !samePlacement(slot.placement, change.Before) {
+		if !ok || !slot.alive || !sameRuntimePlacement(slot.placement, change.Before) {
 			return ChangeSet{}, fmt.Errorf("%w：历史对象变换状态不匹配", ErrInvalidEdit)
 		}
 		result.Updated = append(result.Updated, change)
@@ -314,18 +335,18 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if err := d.checkPolicies(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated); err != nil {
 		return ChangeSet{}, err
 	}
-	for _, p := range result.Removed {
-		d.setAlive(p.Handle, false)
+	pathing, err := d.planPathing(result.Points, result.Added, result.Removed, result.Updated, result.PlacementEvents)
+	if err != nil {
+		return ChangeSet{}, err
 	}
-	for _, p := range result.Added {
-		d.setAlive(p.Handle, true)
+	if pathing != nil {
+		result.Pathing = pathing.changes()
 	}
+	d.applyPlacementEvents(result.PlacementEvents, result.Updated)
 	for _, change := range result.Points {
 		d.setPoint(change)
 	}
-	for _, change := range result.Updated {
-		d.setPlacement(change.After)
-	}
+	d.installPathing(pathing)
 	if redo {
 		d.cursor++
 	} else {
@@ -336,4 +357,36 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	d.remember(result, fingerprint)
 	d.publishState()
 	return result, nil
+}
+
+// 分组正文保原调用顺序，事件序才是贡献和作者提交的唯一应用顺序。
+// 这是V3公开事务设计，不推断KKWE外层多选历史的未证排列。
+func placementEvents(added, removed []Placement, updated []PlacementChange) []PlacementEvent {
+	var out []PlacementEvent
+	for _, p := range removed {
+		out = append(out, PlacementEvent{PlacementEventRemove, p.Handle})
+	}
+	for _, p := range added {
+		out = append(out, PlacementEvent{PlacementEventAdd, p.Handle})
+	}
+	for _, p := range updated {
+		out = append(out, PlacementEvent{PlacementEventUpdate, p.After.Handle})
+	}
+	return out
+}
+func (d *Document) applyPlacementEvents(events []PlacementEvent, updated []PlacementChange) {
+	values := make(map[Handle]Placement, len(updated))
+	for _, p := range updated {
+		values[p.After.Handle] = p.After
+	}
+	for _, event := range events {
+		switch event.Kind {
+		case PlacementEventAdd:
+			d.setAlive(event.Handle, true)
+		case PlacementEventRemove:
+			d.setAlive(event.Handle, false)
+		case PlacementEventUpdate:
+			d.setPlacement(values[event.Handle])
+		}
+	}
 }

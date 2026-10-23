@@ -18,6 +18,16 @@ func validateBrushRules(r BrushRules) error {
 			}
 		}
 	}
+	var sum int64
+	for _, v := range r.TextureWeights {
+		if v < 0 {
+			return fmt.Errorf("%w：纹理权重为负", ErrInvalidEdit)
+		}
+		sum += int64(v)
+	}
+	if sum > math.MaxInt32 {
+		return fmt.Errorf("%w：纹理权重总数溢出", ErrInvalidEdit)
+	}
 	return nil
 }
 

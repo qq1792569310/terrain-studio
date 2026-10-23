@@ -96,3 +96,49 @@ func TestObserveKKWEEnvironmentCaptureIdentity(t *testing.T) {
 		t.Fatal("PNG未绑定环境版本")
 	}
 }
+
+func TestR2TextureIngressAndBoundedDeltas(t *testing.T) {
+	s, f := testServer(t)
+	begin := editdoc.BrushBegin{StrokeID: "texture", Tool: editdoc.BrushTexture, Size: 8, Shape: editdoc.BrushSquare, RulesID: "cold-rules", Texture: &editdoc.TextureBrush{GroundID: [4]byte{'L', 'd', 'r', 't'}, Variation: -1}}
+	cmd := app.Command{ID: "texture-begin", DocID: "doc-1", ExpectedRevision: 2, Action: "brush.begin", BrushBegin: &begin}
+	if got := call(s, "POST", "/v1/commands", cmd); got.Code != 202 || len(f.commands) != 1 || f.commands[0].BrushBegin.Texture.Variation != -1 {
+		t.Fatal("纹理未入共同队列", got.Code)
+	}
+	for _, variation := range []int32{-2, 32} {
+		badBegin := begin
+		v := *begin.Texture
+		v.Variation = variation
+		badBegin.Texture = &v
+		bad := cmd
+		bad.BrushBegin = &badBegin
+		if got := call(s, "POST", "/v1/commands", bad); got.Code != 400 {
+			t.Fatal("越界variation通过", got.Code)
+		}
+	}
+	badBegin := begin
+	badBegin.Texture = nil
+	bad := cmd
+	bad.BrushBegin = &badBegin
+	if got := call(s, "POST", "/v1/commands", bad); got.Code != 400 {
+		t.Fatal("无纹理payload通过")
+	}
+	badBegin = begin
+	badBegin.Tool = editdoc.BrushRaise
+	if got := call(s, "POST", "/v1/commands", bad); got.Code != 400 {
+		t.Fatal("高度混纹理payload通过")
+	}
+	cmd.DocID = "old"
+	if got := call(s, "POST", "/v1/commands", cmd); got.Code != 409 {
+		t.Fatal("纹理跨图重放通过")
+	}
+	points := make([]editdoc.PathingChange, 300)
+	events := make([]editdoc.PlacementEvent, 300)
+	delta := editdoc.ChangeSet{Pathing: points, PlacementEvents: events}
+	bounded := boundedJob(app.Job{Delta: &delta, Brush: &editdoc.BrushReceipt{Change: delta}})
+	if !bounded.DeltaTruncated || len(bounded.Delta.Pathing) != 256 || len(bounded.Delta.PlacementEvents) != 256 || len(bounded.Brush.Change.Pathing) != 256 || len(bounded.Brush.Change.PlacementEvents) != 256 {
+		t.Fatal("新增诊断切片未共同限额")
+	}
+	if len(delta.Pathing) != 300 || len(delta.PlacementEvents) != 300 {
+		t.Fatal("裁剪污染作者原header")
+	}
+}

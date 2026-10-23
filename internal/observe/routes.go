@@ -23,7 +23,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "undo", "redo", "save", "recover", "camera", "capture", "png"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "undo", "redo", "save", "recover", "camera", "capture", "png"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -50,6 +50,10 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	case "/v1/terrain":
 		if s.method(w, r, http.MethodGet) {
 			s.terrain(w, r)
+		}
+	case "/v1/pathing":
+		if s.method(w, r, http.MethodGet) {
+			s.pathing(w, r)
 		}
 	case "/v1/commands":
 		if !s.method(w, r, http.MethodPost) || !s.query(w, r) {
@@ -349,6 +353,14 @@ func boundedJob(job app.Job) app.Job {
 		}
 		if len(value.DirtyChunks) > 256 {
 			value.DirtyChunks = value.DirtyChunks[:256]
+			job.DeltaTruncated = true
+		}
+		if len(value.PlacementEvents) > 256 {
+			value.PlacementEvents = value.PlacementEvents[:256]
+			job.DeltaTruncated = true
+		}
+		if len(value.Pathing) > 256 {
+			value.Pathing = value.Pathing[:256]
 			job.DeltaTruncated = true
 		}
 		job.Delta = &value

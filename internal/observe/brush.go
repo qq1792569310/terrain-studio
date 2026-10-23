@@ -29,6 +29,13 @@ func validateBrushCommand(cmd app.Command) error {
 		}
 		switch v.Tool {
 		case editdoc.BrushRaise, editdoc.BrushLower, editdoc.BrushPlateau, editdoc.BrushSmooth:
+			if v.Texture != nil {
+				return fmt.Errorf("高度笔刷不接受纹理参数")
+			}
+		case editdoc.BrushTexture:
+			if v.Texture == nil || v.Texture.GroundID == ([4]byte{}) || v.Texture.Variation < -1 || v.Texture.Variation > 31 {
+				return fmt.Errorf("纹理笔刷参数无效")
+			}
 		default:
 			return fmt.Errorf("未开放该笔刷")
 		}

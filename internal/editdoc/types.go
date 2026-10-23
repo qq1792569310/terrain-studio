@@ -50,6 +50,8 @@ type Placement struct {
 	Scale     [3]float32
 	Flags     byte
 	Life      byte
+	// RuntimeAngle由文档持有，只读；冷DOO兼容与作者原Angle分开，不能由客户端上传。
+	RuntimeAngle float32
 }
 
 // PlacementSpec 由宿主预先核实资源资格，本文档不在编辑热路加载模型。
@@ -77,7 +79,8 @@ type Edit struct {
 	Update []PlacementTransform
 }
 
-// TerrainPointChange 保留完整磁盘点；R1只允许低14位地面高度变化。
+// TerrainPointChange 保留完整磁盘点。R2写高度低14位、普通地表低4位、
+// variation低5位及原纹理尾链实际清除的blight位，其他字节原样保留。
 type TerrainPointChange struct {
 	X, Y          int
 	Before, After [7]byte
@@ -93,6 +96,7 @@ const (
 	DirtyShoreline
 	DirtyBounds
 	DirtyGroundedObjects
+	DirtyPathing
 )
 
 type DirtyChunk struct {
@@ -105,8 +109,25 @@ type PlacementTransform struct {
 	Position [3]float32
 	Angle    float32
 	Scale    [3]float32
+	// SetAngle允许显式将与作者raw相同的值作为热弧度重新赋给运行姿态。
+	SetAngle bool
 }
 type PlacementChange struct{ Before, After Placement }
+
+// PlacementEvents 给出作者事务的实际对象顺序；正文仍由分组切片独占。
+// 更新事件内部先卸旧贡献再挂新贡献，不能把所有对象先卸完再一起挂载。
+type PlacementEventKind uint8
+
+const (
+	PlacementEventAdd    PlacementEventKind = 1
+	PlacementEventRemove PlacementEventKind = 2
+	PlacementEventUpdate PlacementEventKind = 3
+)
+
+type PlacementEvent struct {
+	Kind   PlacementEventKind
+	Handle Handle
+}
 type PlacementIntent struct {
 	Before, After               Placement
 	BeforePresent, AfterPresent bool
@@ -128,6 +149,7 @@ const (
 	BrushLower   BrushTool = "lower"
 	BrushPlateau BrushTool = "plateau"
 	BrushSmooth  BrushTool = "smooth"
+	BrushTexture BrushTool = "texture"
 )
 
 type BrushShape string
@@ -142,6 +164,11 @@ type BrushRules struct {
 	MinHeight, MaxHeight        float32
 	MaxSlope                    float32
 	SmoothNormal, SmoothReverse [2]float32
+	TextureWeights              [18]int32
+}
+type TextureBrush struct {
+	GroundID  [4]byte
+	Variation int32
 }
 type BrushBegin struct {
 	StrokeID string
@@ -149,6 +176,7 @@ type BrushBegin struct {
 	Size     uint8
 	Shape    BrushShape
 	RulesID  string
+	Texture  *TextureBrush
 }
 type BrushStamp struct {
 	StrokeID string
@@ -176,20 +204,80 @@ type TerrainView struct {
 	Points           [][7]byte
 }
 
+// PathingRules 只由宿主冷准备提供；Bind 时复制图像，不接受客户端规则上传。
+// Bounds 为原规则最终扩边矩形，依次左下、右下、左上、右上。
+// Water.Height 是 Water.slk 的 height 乘128后的世界偏移。
+type PathingRules struct {
+	DocID          string
+	Revision       uint64
+	ID             string
+	Bounds         [4][2]float32
+	Ground         []GroundPathingRule
+	Water          WaterPathingRule
+	Placements     []PlacementPathingRule
+	TerrainDoodads []TerrainDoodadPathingRule
+}
+type GroundPathingRule struct {
+	ID                           [4]byte
+	Buildable, Walkable, Flyable int32
+}
+type WaterPathingRule struct {
+	Present                  bool
+	Height, DeepLevelPathing float32
+	Special                  int32
+}
+type FootprintImage struct {
+	Width, Height int
+	RGBA          []byte
+	SourceSHA256  string
+}
+type PlacementPathingRule struct {
+	TypeID      [4]byte
+	Variation   int32
+	Kind        string
+	Walkable    bool
+	Alive, Dead *FootprintImage
+}
+
+// TerrainDoodads 是原特殊地形装饰物表的全量冷输入，不是普通 DOO 行的筛选子集。
+// X/Y 为地形格起点；Image 为对应未经对象缩放的寻路贴图。
+// 零尺寸图仅表示宿主已证原pathTex为none；未知或加载失败不得冒用此值。
+type TerrainDoodadPathingRule struct {
+	TypeID    [4]byte
+	Variation uint32
+	X, Y      int32
+	Image     FootprintImage
+}
+type PathingChange struct {
+	X, Y          int
+	Before, After byte
+}
+
+// Cells 为闭矩形中行主序的 selector3 磁盘编码，不暴露内部计数和单位层查询。
+type PathingView struct {
+	DocID         string
+	Revision      uint64
+	Width, Height int
+	Rect          [4]int
+	Cells         []byte
+}
+
 // ChangeSet 的切片由调用方独占，可跨帧保留或修改，不引用文档正文。
 // 重试结果只返回原命令的身份和版本元数据，不重复发送原变更。
 type ChangeSet struct {
-	DocID        string
-	CommandID    string
-	BaseRevision uint64
-	Revision     uint64
-	Replayed     bool
-	Noop         bool
-	Added        []Placement
-	Removed      []Placement
-	Points       []TerrainPointChange
-	DirtyChunks  []DirtyChunk
-	Updated      []PlacementChange
+	DocID           string
+	CommandID       string
+	BaseRevision    uint64
+	Revision        uint64
+	Replayed        bool
+	Noop            bool
+	Added           []Placement
+	Removed         []Placement
+	Points          []TerrainPointChange
+	DirtyChunks     []DirtyChunk
+	Updated         []PlacementChange
+	PlacementEvents []PlacementEvent
+	Pathing         []PathingChange
 }
 
 type TerrainSeed struct {
@@ -231,6 +319,10 @@ type State struct {
 	HistoryBytes   int64
 	ActiveStrokeID string
 	StrokeSequence uint64
+	PathingReady   bool
+	// PathingTouched为本Doc单调物化资格，保存成功也不清除；DerivedDirty才比较最近checkpoint。
+	PathingTouched bool
+	DerivedDirty   bool
 }
 
 type SaveReceipt struct {

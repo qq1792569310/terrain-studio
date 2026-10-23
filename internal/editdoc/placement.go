@@ -13,7 +13,7 @@ const bucketWorldSize = 512
 func placementValue(handle Handle, entry doo.Entry) Placement {
 	return Placement{Handle: handle, TypeID: entry.TypeID, Variation: entry.Variation,
 		Position: [3]float32{entry.X, entry.Y, entry.Z}, Angle: entry.Angle,
-		Scale: [3]float32{entry.ScaleX, entry.ScaleY, entry.ScaleZ}, Flags: entry.Flags, Life: entry.Life}
+		Scale: [3]float32{entry.ScaleX, entry.ScaleY, entry.ScaleZ}, Flags: entry.Flags, Life: entry.Life, RuntimeAngle: entry.Angle}
 }
 
 func (d *Document) slot(handle Handle) (*placementSlot, bool) {
@@ -181,10 +181,13 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 		}
 		next := slot.placement
 		next.Position, next.Angle, next.Scale = update.Position, update.Angle, update.Scale
+		if update.SetAngle || math.Float32bits(update.Angle) != math.Float32bits(slot.placement.Angle) {
+			next.RuntimeAngle = nativePlacementAngle(update.Angle, false)
+		}
 		if !validSpec(PlacementSpec{TypeID: next.TypeID, Variation: next.Variation, Position: next.Position, Angle: next.Angle, Scale: next.Scale, Flags: next.Flags, Life: next.Life}) {
 			return plan, fmt.Errorf("%w：对象变换参数无效", ErrInvalidEdit)
 		}
-		if !samePlacement(slot.placement, next) {
+		if !sameRuntimePlacement(slot.placement, next) {
 			plan.updated = append(plan.updated, PlacementChange{slot.placement, next})
 		}
 	}
@@ -217,7 +220,9 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 			ScaleX: spec.Scale[0], ScaleY: spec.Scale[1], ScaleZ: spec.Scale[2],
 			Flags: spec.Flags, Life: spec.Life, ItemTable: -1, UniqueID: int32(d.nextCreation + int64(index))}
 		plan.entries = append(plan.entries, entry)
-		plan.added = append(plan.added, placementValue(handle, entry))
+		value := placementValue(handle, entry)
+		value.RuntimeAngle = nativePlacementAngle(entry.Angle, false)
+		plan.added = append(plan.added, value)
 	}
 	return plan, nil
 }
@@ -282,6 +287,7 @@ func (d *Document) setAlive(handle Handle, alive bool) {
 	d.placementDiff += d.savedPlacementDiff(slot) - beforeDiff
 }
 
+// 持久值比较不能把冷/热兼容导致的运行角差异算作DOO原行修改。
 func samePlacement(a, b Placement) bool {
 	if a.Handle != b.Handle || a.TypeID != b.TypeID || a.Variation != b.Variation || a.Flags != b.Flags || a.Life != b.Life || math.Float32bits(a.Angle) != math.Float32bits(b.Angle) {
 		return false
@@ -292,6 +298,9 @@ func samePlacement(a, b Placement) bool {
 		}
 	}
 	return true
+}
+func sameRuntimePlacement(a, b Placement) bool {
+	return samePlacement(a, b) && math.Float32bits(a.RuntimeAngle) == math.Float32bits(b.RuntimeAngle)
 }
 func (d *Document) savedPlacementDiff(slot *placementSlot) int {
 	saved, exists := d.savedValues[slot.placement.Handle]

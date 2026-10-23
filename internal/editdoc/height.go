@@ -118,19 +118,26 @@ func pointDifference(a, b [7]byte) int {
 }
 
 func (d *Document) dirtyChunks(changes []TerrainPointChange) []DirtyChunk {
-	chunks := make(map[[2]int]struct{})
+	chunks := make(map[[2]int]DirtyMask)
 	width, height := int(d.terrain.Width), int(d.terrain.Height)
 	for _, p := range changes {
+		mask := DirtyPathing
+		if p.Before[0] != p.After[0] || p.Before[1] != p.After[1] {
+			mask |= DirtyGeometry | DirtyBounds | DirtyGroundedObjects | DirtyShoreline
+		}
+		if p.Before[4] != p.After[4] || p.Before[5] != p.After[5] {
+			mask |= DirtyGroundMaterial | DirtyGroundedObjects
+		}
 		// 一个点影响邻接单元，法线再向外一层；边界格点须同时覆盖两侧块。
 		for y := max(0, p.Y-2); y <= min(height-2, p.Y+1); y++ {
 			for x := max(0, p.X-2); x <= min(width-2, p.X+1); x++ {
-				chunks[[2]int{x / 4, y / 4}] = struct{}{}
+				chunks[[2]int{x / 4, y / 4}] |= mask
 			}
 		}
 	}
 	out := make([]DirtyChunk, 0, len(chunks))
-	for chunk := range chunks {
-		out = append(out, DirtyChunk{X: chunk[0], Y: chunk[1], Mask: DirtyGeometry | DirtyBounds | DirtyGroundedObjects | DirtyShoreline})
+	for chunk, mask := range chunks {
+		out = append(out, DirtyChunk{X: chunk[0], Y: chunk[1], Mask: mask})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Y < out[j].Y || out[i].Y == out[j].Y && out[i].X < out[j].X

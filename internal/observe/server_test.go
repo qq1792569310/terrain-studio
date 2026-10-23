@@ -64,6 +64,14 @@ func (f *fakeController) ReadTerrain(id string, revision uint64, rect [4]int) (e
 	v := editdoc.TerrainView{DocID: id, Revision: revision, Width: 128, Height: 128, Rect: rect, Points: make([][7]byte, (rect[2]-rect[0]+1)*(rect[3]-rect[1]+1))}
 	return v, nil
 }
+func (f *fakeController) ReadPathing(id string, revision uint64, rect [4]int) (editdoc.PathingView, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if id != f.state.Document.DocID || revision != f.state.Document.Revision {
+		return editdoc.PathingView{}, editdoc.ErrRevisionConflict
+	}
+	return editdoc.PathingView{DocID: id, Revision: revision, Width: 512, Height: 512, Rect: rect, Cells: make([]byte, (rect[2]-rect[0]+1)*(rect[3]-rect[1]+1))}, nil
+}
 func (f *fakeController) SetCamera(camera app.Camera) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

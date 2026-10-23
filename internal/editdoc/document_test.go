@@ -23,7 +23,8 @@ func fixtureMembers(t testing.TB, width, height, count int) ([]byte, []byte) {
 		binary.LittleEndian.PutUint16(p[2:], w3e.ZeroHeight)
 		p[4], p[5], p[6] = 0x80, byte(index%16), 0x02
 	}
-	file := doo.File{Version: 8, SubVersion: 11, Special: []byte{0xfa, 0x81, 0, 9, 3}}
+	// R2需要解释完整特殊表才能重生成WPM；不明尾的拒绝另由R2合同覆盖。
+	file := doo.File{Version: 8, SubVersion: 11, Special: make([]byte, 8)}
 	for index := 0; index < count; index++ {
 		entry := doo.Entry{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, X: float32(index*513 - 1024), Y: float32(index%3*512 - 512),
 			ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: 2, Life: 255, ItemTable: -1, UniqueID: int32(index%3) - 1}
@@ -53,6 +54,7 @@ func fixtureDocument(t testing.TB, width, height, count int, opts OpenOptions) *
 	if err != nil {
 		t.Fatal(err)
 	}
+	prepareFixturePathing(t, d)
 	t.Cleanup(func() {
 		if err := d.Close(); err != nil {
 			t.Error(err)
@@ -80,11 +82,34 @@ func simplePlacement(x, y float32) PlacementSpec {
 
 func applyOK(t testing.TB, d *Document, id string, edit Edit) ChangeSet {
 	t.Helper()
+	prepareFixturePathing(t, d)
 	result, err := d.Apply(command(d, id), edit)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return result
+}
+
+// 原R1纯CPU夹具显式冷准备一个无footprint的已知域，不依赖真实资源或MPQ。
+// 这只建立旧合同的先决条件；R2原算法对照与Bind失败合同不以此生成预期值。
+func prepareFixturePathing(t testing.TB, d *Document) {
+	t.Helper()
+	if d.pathing != nil {
+		return
+	}
+	if d.brushRules == nil {
+		d.brushRules = &BrushRules{ID: "fixture-rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 85, SmoothNormal: [2]float32{0.8, 0.2}, SmoothReverse: [2]float32{1, 0.05}}
+	}
+	x0, y0 := d.terrain.CenterX, d.terrain.CenterY
+	x1, y1 := x0+float32(d.terrain.Width-1)*128, y0+float32(d.terrain.Height-1)*128
+	rules := PathingRules{DocID: d.id, Revision: d.revision, ID: "fixture-pathing", Bounds: [4][2]float32{{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}}, Ground: []GroundPathingRule{{ID: [4]byte{'L', 'd', 'r', 't'}, Buildable: 1, Walkable: 1, Flyable: 1}}, Placements: []PlacementPathingRule{{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, Kind: "doodad"}}}
+	p, err := d.buildPathingState(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.saved = append([]byte(nil), p.serialize()[16:]...)
+	d.pathing = p
+	d.publishState()
 }
 
 func TestResidentEnvelopeAndOwnedViews(t *testing.T) {
@@ -310,7 +335,7 @@ func TestResidentSerializePreservesUntouchedRecordsAndNetUndo(t *testing.T) {
 	original, _ := doo.Parse(originalDoodads)
 	change := applyOK(t, d, "mixed", Edit{Add: []PlacementSpec{simplePlacement(7, 8)}, Remove: []Handle{{1, 1}}, Height: []HeightEdit{{[4]int{2, 2, 2, 2}, 512}}})
 	data, err := d.serialize()
-	if err != nil || len(data.writes) != 2 {
+	if err != nil || len(data.writes) != 3 {
 		t.Fatalf("保存写集异常：%v", err)
 	}
 	file, err := doo.Parse(data.writes[doo.FileName])
@@ -329,7 +354,7 @@ func TestResidentSerializePreservesUntouchedRecordsAndNetUndo(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, err = d.serialize()
-	if err != nil || len(data.writes) != 0 || !bytes.Equal(data.expected[doo.FileName], originalDoodads) || !bytes.Equal(data.expected["war3map.w3e"], originalTerrain) {
+	if err != nil || len(data.writes) != 1 || data.writes["war3map.wpm"] == nil || !bytes.Equal(data.expected[doo.FileName], originalDoodads) || !bytes.Equal(data.expected["war3map.w3e"], originalTerrain) {
 		t.Fatalf("净Undo仍写成员：%v", err)
 	}
 }

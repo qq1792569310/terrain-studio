@@ -112,6 +112,8 @@ type Document struct {
 	terrainPolicy   TerrainPolicy
 	placementPolicy PlacementPolicy
 	stroke          *brushSession
+	pathing         *pathingState
+	textureRandom   uint32
 
 	readMu sync.Mutex
 	reader originalReader
@@ -241,6 +243,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		historyLimit: opts.HistoryBytes, memos: make(map[string]commandMemo),
 		logf: opts.Logf, saver: saveArchive,
 		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
+		textureRandom: 1,
 	}
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))
@@ -260,6 +263,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		}
 		h := Handle{Slot: uint32(index), Generation: 1}
 		p := placementValue(h, entry)
+		p.RuntimeAngle = nativePlacementAngle(entry.Angle, true)
 		d.nextStableID++
 		d.nextOrder++
 		d.slots = append(d.slots, placementSlot{entry: entry, placement: p, originalValue: p, stableID: d.nextStableID, order: d.nextOrder, alive: true, original: true})
@@ -278,9 +282,12 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0,
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0 || d.derivedDirty(),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
+	state.PathingReady = d.pathing != nil
+	state.PathingTouched = d.pathing != nil && d.pathing.touched
+	state.DerivedDirty = d.derivedDirty()
 	if d.stroke != nil {
 		state.ActiveStrokeID, state.StrokeSequence = d.stroke.begin.StrokeID, d.stroke.sequence
 		state.HistoryBytes += d.stroke.cost
@@ -332,6 +339,7 @@ func (d *Document) Close() error {
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
 	d.stroke, d.brushRules = nil, nil
+	d.pathing = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
