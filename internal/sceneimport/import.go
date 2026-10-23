@@ -37,6 +37,7 @@ type Profile struct {
 	PathingAlive, PathingDead string
 	Walkable                  bool
 	WalkableKnown             bool
+	WalkableReason            string
 	PathingPrepared           bool
 	Shadow                    string
 	ShadowMask                render.AssetKey
@@ -400,9 +401,12 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 	p.WalkableKnown = p.Kind == "doodad"
 	if p.Kind == "destructible" {
 		p.PathingKnown = p.PathingKnown && tableHasColumn(table, "pathtexdeath")
-		value, err := strictSLKInt(row, "walkable")
-		p.WalkableKnown = tableHasColumn(table, "walkable") && err == nil
-		p.Walkable = err == nil && value != 0
+		value, err := destructibleWalkable(table, row)
+		p.WalkableKnown = err == nil
+		p.Walkable = err == nil && value
+		if err != nil {
+			p.WalkableReason = err.Error()
+		}
 	}
 	// 同名SLK列并不同ABI：dshd是bool，bshd是shadowTexture字符串。
 	// bool资格必须保留，不能拿"1"当位图路径，也不能把它抹成none。
@@ -442,6 +446,10 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 			if v, ok := findModification(mods, id, "bwal"); ok {
 				p.WalkableKnown = v.Type == obj.ValueInt
 				p.Walkable = v.Type == obj.ValueInt && v.Value != 0
+				p.WalkableReason = ""
+				if !p.WalkableKnown {
+					p.WalkableReason = fmt.Sprintf("bwal覆盖类型%d不是整数", v.Type)
+				}
 			}
 		}
 		if v, ok := findModification(mods, id, prefix+"shd"); ok {

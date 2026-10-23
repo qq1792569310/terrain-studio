@@ -110,6 +110,26 @@ func strictSLKInt(row map[string]string, key string) (int32, error) {
 	return int32(value), nil
 }
 
+// 仅对已声明的destructible bool列接纳稀疏空值，参考V2的稀疏SLK查询与数值零默认。
+// 这不是KKWE通用缺值getter已证结论；非空坏值、缺列及坏资源仍拒绝，不合并客户端表。
+func destructibleWalkable(table *slk.Table, row map[string]string) (bool, error) {
+	if row == nil {
+		return false, errors.New("缺少destructible定义行")
+	}
+	if !tableHasColumn(table, "walkable") {
+		return false, errors.New("destructible表未声明walkable列")
+	}
+	raw := strings.TrimSpace(row["walkable"])
+	if raw == "" {
+		return false, nil
+	}
+	value, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil {
+		return false, fmt.Errorf("walkable非空单元%q不是int32整数", raw)
+	}
+	return value != 0, nil
+}
+
 func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, ground, doodads *slk.Table, dmods *obj.Table) error {
 	rules := editdoc.PathingRules{DocID: seed.DocID, Revision: seed.Revision}
 	seenGround := map[[4]byte]bool{}
@@ -139,8 +159,15 @@ func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, groun
 	for n := range p.Profiles {
 		v := &p.Profiles[n]
 		// 资源定义独立于主mesh能否解析；完整DOO贡献不能只取可编辑目录。
-		if !v.PathingKnown || !v.WalkableKnown {
-			return fmt.Errorf("完整寻路对象%s/%d的类型/footprint/walkable定义未知", v.TypeID, v.Variation)
+		if !v.PathingKnown {
+			return fmt.Errorf("完整寻路对象%s/%d的类型/活死footprint定义未知", v.TypeID, v.Variation)
+		}
+		if !v.WalkableKnown {
+			reason := v.WalkableReason
+			if reason == "" {
+				reason = "没有已核对的类型/walkable定义"
+			}
+			return fmt.Errorf("完整寻路对象%s/%d：%s", v.TypeID, v.Variation, reason)
 		}
 		alive, err := i.footprint(v.PathingAlive)
 		if err != nil {

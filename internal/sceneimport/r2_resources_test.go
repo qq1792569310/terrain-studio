@@ -327,3 +327,213 @@ func TestR2SceneImportTextureWeightsAndPolicyDoNotWeakenOtherConsumers(t *testin
 		t.Fatal("GUI目录暴露原表可写别名")
 	}
 }
+
+// 复现实际覆盖表的列号和BTtw行形态：声明X18/36/37，但行内可不写这些C记录。
+func r2SparseDestructibleBytes(walkableLiteral string, present bool) []byte {
+	data := "ID;PWXL;N;E\nB;X39;Y5;D0\n" +
+		"C;X1;Y1;K\"DestructableID\"\nC;X5;K\"file\"\nC;X18;K\"walkable\"\n" +
+		"C;X36;K\"pathTex\"\nC;X37;K\"pathTexDeath\"\nC;X39;K\"shadow\"\n" +
+		"C;X1;Y5;K\"BTtw\"\nC;X5;K\"Tree.mdx\"\nC;X39;K\"None\"\n"
+	if present {
+		data += "C;X18;K" + walkableLiteral + "\n"
+	}
+	return []byte(data + "E\n")
+}
+
+func TestR2SceneImportWalkableSparseSLKCellsClassified(t *testing.T) {
+	id := [4]byte{'B', 'T', 't', 'w'}
+	cases := []struct {
+		name, literal         string
+		present, known, value bool
+	}{
+		{"省略单元", "", false, true, false},
+		{"显式空串", `""`, true, true, false},
+		{"显式空白", `"   "`, true, true, false},
+		{"数值零", "0", true, true, false},
+		{"字符串零", `"0"`, true, true, false},
+		{"数值一", "1", true, true, true},
+		{"负数非零", "-1", true, true, true},
+		{"正号非零", "+2", true, true, true},
+		{"最大int32", "2147483647", true, true, true},
+		{"最小int32", "-2147483648", true, true, true},
+		{"小数", "1.5", true, false, false},
+		{"文字布尔", `"false"`, true, false, false},
+		{"下划线", `"_"`, true, false, false},
+		{"非数", `"NaN"`, true, false, false},
+		{"十六进制", `"0x1"`, true, false, false},
+		{"前缀数字", `"1tail"`, true, false, false},
+		{"正溢出", "2147483648", true, false, false},
+		{"负溢出", "-2147483649", true, false, false},
+		{"无符号越界", "4294967295", true, false, false},
+		{"指数", "1e0", true, false, false},
+	}
+	accepted, rejected := 0, 0
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			table, err := slk.Parse(r2SparseDestructibleBytes(test.literal, test.present))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, cellPresent := table.Row("BTtw")["walkable"]
+			if cellPresent != test.present || !tableHasColumn(table, "walkable") {
+				t.Fatal("夹具没有保留声明列与省略单元的区别")
+			}
+			p := resolveProfile(id, 6, nil, table, nil, nil)
+			if p.Kind != "destructible" || p.WalkableKnown != test.known || p.Walkable != test.value || (p.WalkableReason == "") != test.known {
+				t.Fatalf("稀疏/显式空/合法数值/非法非空分类不符：%+v", p)
+			}
+			if !p.PathingKnown || !nonePath(p.PathingAlive) || !nonePath(p.PathingDead) {
+				t.Fatal("walkable修复改变了既有声明路径列的空值解释")
+			}
+			if test.known {
+				accepted++
+			} else {
+				rejected++
+				if !strings.Contains(p.WalkableReason, "非空单元") {
+					t.Fatal("坏非空值没有独立诊断")
+				}
+			}
+		})
+	}
+	if accepted != 10 || rejected != 10 {
+		t.Fatal("20种真实SLK单元分类未完整执行", accepted, rejected)
+	}
+}
+
+func TestR2SceneImportWalkableTypedOverridesRemainStrict(t *testing.T) {
+	id, customID := [4]byte{'B', 'T', 't', 'w'}, [4]byte{'B', '0', '0', '1'}
+	field := [4]byte{'b', 'w', 'a', 'l'}
+	parse := func(entries ...obj.Entry) *obj.Table {
+		t.Helper()
+		body, err := (&obj.Table{Version: 2, Entries: entries}).Build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		mods, err := obj.ParsePreservingTail(body, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mods
+	}
+	base, err := slk.Parse(r2SparseDestructibleBytes(`"bad"`, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name  string
+		mod   obj.Modification
+		known bool
+		value bool
+	}{
+		{"整数零", obj.Modification{Type: obj.ValueInt}, true, false},
+		{"整数一", obj.Modification{Type: obj.ValueInt, Value: 1}, true, true},
+		{"整数负值", obj.Modification{Type: obj.ValueInt, Value: -1}, true, true},
+		{"字符串数字", obj.Modification{Type: obj.ValueString, String: "0"}, false, false},
+		{"字符串空", obj.Modification{Type: obj.ValueString}, false, false},
+		{"real零", obj.Modification{Type: obj.ValueReal}, false, false},
+		{"unreal零", obj.Modification{Type: obj.ValueUnreal}, false, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			test.mod.FieldID = field
+			mods := parse(obj.Entry{OldID: id, Block: obj.OriginalBlock, Mods: []obj.Modification{test.mod}})
+			if _, ok := mods.Find(id); !ok {
+				t.Fatal("W3B夹具没有经过生产解析索引")
+			}
+			p := resolveProfile(id, 6, nil, base, nil, mods)
+			if p.WalkableKnown != test.known || p.Walkable != test.value || (p.WalkableReason == "") != test.known {
+				t.Fatalf("typed覆盖被坏基值挡住或被零默认吞掉：%+v", p)
+			}
+		})
+	}
+	parent := obj.Entry{OldID: id, Block: obj.OriginalBlock, Mods: []obj.Modification{{FieldID: field, Type: obj.ValueInt, Value: 1}}}
+	child := obj.Entry{OldID: id, NewID: customID, Block: obj.CustomBlock}
+	if p := resolveProfile(customID, 0, nil, base, nil, parse(parent, child)); !p.WalkableKnown || !p.Walkable {
+		t.Fatal("合法祖先整数覆盖没有优先于SLK坏值")
+	}
+	child.Mods = []obj.Modification{{FieldID: field, Type: obj.ValueString, String: "0"}}
+	if p := resolveProfile(customID, 0, nil, base, nil, parse(parent, child)); p.WalkableKnown || !strings.Contains(p.WalkableReason, "bwal覆盖类型") {
+		t.Fatal("非法子项类型退到了祖先整数或稀疏默认")
+	}
+	child.Mods[0] = obj.Modification{FieldID: field, Type: obj.ValueInt}
+	if p := resolveProfile(customID, 0, nil, base, nil, parse(parent, child)); !p.WalkableKnown || p.Walkable {
+		t.Fatal("子项显式零没有覆盖祖先非零")
+	}
+	missingColumn, err := slk.Parse(bytes.Replace(r2SparseDestructibleBytes("", false), []byte(`K"walkable"`), []byte(`K"other"`), 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := resolveProfile(id, 0, nil, missingColumn, nil, parse(parent)); !p.WalkableKnown || !p.Walkable || p.WalkableReason != "" {
+		t.Fatal("合法显式bwal没有独立提供原基表缺列的值")
+	}
+}
+
+func TestR2SceneImportWalkableMissingDefinitionsStayDistinct(t *testing.T) {
+	id := [4]byte{'B', 'T', 't', 'w'}
+	table, err := slk.Parse(r2SparseDestructibleBytes("", false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = destructibleWalkable(table, nil); err == nil || !strings.Contains(err.Error(), "定义行") {
+		t.Fatal("缺行与省略单元混为零默认")
+	}
+	missingColumn, err := slk.Parse(bytes.Replace(r2SparseDestructibleBytes("", false), []byte(`K"walkable"`), []byte(`K"other"`), 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := resolveProfile(id, 6, nil, missingColumn, nil, nil)
+	if p.WalkableKnown || !strings.Contains(p.WalkableReason, "未声明walkable列") {
+		t.Fatal("缺列与已声明的省略单元混为一类")
+	}
+	// 通用地表/水整数仍须真实单元，不能顺手扩散此bool字段的兼容规则。
+	for _, key := range []string{"buildable", "walkable", "flyable", "impassable"} {
+		for _, row := range []map[string]string{nil, {}, {key: ""}, {key: "bad"}} {
+			if _, err = strictSLKInt(row, key); err == nil {
+				t.Fatal("字段窄默认泄漏到其他必需定义", key)
+			}
+		}
+	}
+	// 冷资源门报告具体缺列；未ready的profile不能进入已完成派生规则。
+	i, _ := ruleImporter()
+	prepared := &Prepared{Profiles: []Profile{p}}
+	if err = i.prepareR2Resources(prepared, ordinarySeed(), nil, nil, nil); err == nil || !strings.Contains(err.Error(), "BTtw/6") || !strings.Contains(err.Error(), "未声明walkable列") || prepared.Profiles[0].PathingPrepared {
+		t.Fatal("冷资源门丢失缺列身份或发布了未知输入", err)
+	}
+}
+
+func TestR2SceneImportSparseMapDefinitionsDoNotMergeClientTable(t *testing.T) {
+	i, game := ruleImporter()
+	const name = `units\destructabledata.slk`
+	mapFiles := resourceMap{name: r2SparseDestructibleBytes("", false), `war3map.w3i`: r2W3I()}
+	i.doc = mapFiles
+	// 同名客户端表刻意有不同非空值；地图已有覆盖绝不能按缺单元进行merge/fallback。
+	game.files[name] = r2SLK([]string{"ID", "file", "walkable", "pathTex", "pathTexDeath", "shadow"}, []string{"BTtw", "Other.mdx", "1", "MissingAlive.tga", "MissingDead.tga", "None"})
+	game.files[`terrainart\water.slk`] = r2SLK([]string{"ID", "height", "impassable"}, []string{"YSha", "-.7", "0"})
+	game.files[`ui\miscdata.txt`] = append(game.files[`ui\miscdata.txt`], []byte("[Water]\nDeepLevelPathing=64\n")...)
+	table, err := i.table(name)
+	if err != nil || game.reads != 0 {
+		t.Fatal("已有地图表读取时访问了客户端补列", err)
+	}
+	profile := resolveProfile([4]byte{'B', 'T', 't', 'w'}, 6, nil, table, nil, nil)
+	if !profile.WalkableKnown || profile.Walkable || profile.Path != "Tree.mdx" || profile.PathingAlive != "" || profile.PathingDead != "" {
+		t.Fatal("稀疏原行被客户端不同定义替换", profile)
+	}
+	seed := ordinarySeed()
+	seed.Terrain.MainTileset = 'Y'
+	prepared := &Prepared{Profiles: []Profile{profile}}
+	if err = i.prepareR2Resources(prepared, seed, nil, nil, nil); err != nil {
+		t.Fatal("真实稀疏形态仍卡在完整寻路冷门", err)
+	}
+	if len(prepared.PathingRules.Placements) != 1 || prepared.PathingRules.Placements[0].Walkable || prepared.PathingRules.Placements[0].Alive != nil || prepared.PathingRules.Placements[0].Dead != nil || !prepared.Profiles[0].PathingPrepared {
+		t.Fatal("省略值没有按本次窄规则形成零walkable/无图的冷规则")
+	}
+	for _, source := range i.sourceList() {
+		if source.Path == name && source.Source != "map" {
+			t.Fatal("真实来源丢失或伪造了base-table merge")
+		}
+	}
+	game.reads = 0
+	mapFiles[name] = []byte("损坏地图SLK")
+	if _, err = i.table(name); err == nil || game.reads != 0 {
+		t.Fatal("地图坏表被当缺单元并退回客户端")
+	}
+}
