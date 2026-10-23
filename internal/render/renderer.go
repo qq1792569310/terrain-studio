@@ -52,6 +52,7 @@ type Renderer struct {
 	suspended           bool
 	modelState          ModelState
 	modelFrame          *classicFrame
+	modelSnapshots      *modelSnapshotCache
 	lastSampleSerial    uint64
 	// mu保护请求接受边界；正在进行的Sample不能在接受请求后冒作新Sample。
 	sampleBoundary uint64
@@ -84,7 +85,7 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 }
 
 func newRenderer(owner resourceOwner, sceneID uint64) *Renderer {
-	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool), modelLeases: make(map[uint64]*modelPageLease)}
+	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool), modelLeases: make(map[uint64]*modelPageLease), modelSnapshots: newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)}
 }
 
 func (r *Renderer) ownerReady() error {
@@ -301,6 +302,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		return err
 	}
 	r.scene = s
+	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)
 	r.modelState = input.ModelState
 	r.lastSampleSerial = lastSample
 	r.sampleBoundary = lastSample
@@ -408,6 +410,8 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		s.terrain.source.Points[index] = p
 	}
 	s.publishObjectEvents(events)
+	// 只在Apply成功后撤销相关活体；旧冻结正文仍由原持有者只读拥有。
+	r.modelSnapshots.discard(events)
 	s.modelTokens = tokens
 	s.revision = delta.Revision
 	r.mu.Lock()
@@ -580,6 +584,8 @@ func (r *Renderer) Close() error {
 	r.mu.Unlock()
 	err := r.resources.Destroy()
 	r.scene = nil
+	r.modelFrame = nil
+	r.modelSnapshots = nil
 	r.target = nil
 	return err
 }

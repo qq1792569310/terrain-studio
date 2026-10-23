@@ -358,6 +358,12 @@ type ModelFrameStats struct {
 	Queue20Collected, Queue20Accepted, Queue20Truncated uint64
 	Queue24Collected, Queue24Accepted, Queue24Truncated uint64
 	NormalFallbackMatrices                              uint64
+	// 逻辑SampledInstances/PaletteBytes不变；以下分别计真实probe、完整Sample和正文复用。
+	SnapshotProbeCount, SamplerCalls, ReusedSnapshots uint64
+	// 只计从Sample复制的group字节，不能当GPU上传或所有Go分配。
+	PaletteCopiedBytes uint64
+	// 当前缓存逻辑owned计账，不是堆/RSS/显存；旧frame与原在途编码页另属其寿命域。
+	SnapshotCacheEntries, SnapshotCacheBytes, SnapshotBudgetBypasses uint64
 }
 
 type Status struct {
