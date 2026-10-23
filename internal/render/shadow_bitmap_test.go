@@ -258,6 +258,8 @@ func TestR2ShadowBitmapFailureFreezeAndRetirement(t *testing.T) {
 	o := r2ShadowObject(1, AssetKey{31}, -32, -32)
 	s.Objects = []Object{o}
 	r, f := openR2(t, s)
+	frozen := r.Status()
+	oldIdentity := FrameIdentity{DocID: s.DocID, Scene: frozen.Scene, Token: frozen.LastToken + 1, Revision: s.Revision, View: 1, ViewEpoch: r.target.epoch, CameraRevision: frozen.View.Revision, EnvironmentRevision: frozen.EnvironmentRevision}
 	old := testFrame(t, r)
 	oldRuns := append([]rendering.SceneDrawRun(nil), old.Passes[0].Runs...)
 	oldPush := append([]byte(nil), old.Passes[0].Push...)
@@ -288,10 +290,37 @@ func TestR2ShadowBitmapFailureFreezeAndRetirement(t *testing.T) {
 	if !bytes.Equal(oldPush, old.Passes[0].Push) || !reflect.DeepEqual(oldRuns, old.Passes[0].Runs) {
 		t.Fatal("尚未提交的旧包被Apply改写")
 	}
+	assertPresented := func(stage string, want FrameIdentity, applied uint64) Receipt {
+		t.Helper()
+		status := r.Status()
+		got := status.LastPresented
+		// 提交和flight沿本文件复用的完成夹具核定，不能只凭非nil判成新作者成功。
+		if status.AppliedRevision != applied || got == nil || got.Identity != want || got.Submission != want.Token || got.DeviceEpoch != 77 || got.FlightCount != 3 || got.FlightSlot != uint32(want.Token%3) || got.Width != frozen.View.Width || got.Height != frozen.View.Height || got.CompletedUTC.IsZero() || got.PresentedUTC.IsZero() {
+			t.Fatalf("%s完整呈现身份不符：applied=%d wantApplied=%d got=%+v wantIdentity=%+v oldPacket=%+v", stage, status.AppliedRevision, applied, got, want, old.Identity)
+		}
+		return *got
+	}
+	completeTestFrame(r, old)
+	if status := r.Status(); status.LastPresented != nil || status.AppliedRevision != d.Revision {
+		t.Fatalf("旧包仅完成就提前发布或改了作者版本：applied=%d wantApplied=%d receipt=%+v oldIdentity=%+v", status.AppliedRevision, d.Revision, status.LastPresented, oldIdentity)
+	}
+	presentTestFrame(r, old)
+	// 旧包确已完成并呈现，必须保留它自己的旧身份；AppliedRevision仍为本次新作者版本。
+	oldReceipt := assertPresented("旧包双门", oldIdentity, d.Revision)
+	current := testFrame(t, r)
+	currentIdentity := oldIdentity
+	currentIdentity.Token++
+	currentIdentity.Revision = d.Revision
+	completeTestFrame(r, current)
+	if status := r.Status(); status.LastPresented == nil || *status.LastPresented != oldReceipt || status.AppliedRevision != d.Revision {
+		t.Fatalf("新包仅完成就覆写旧成功票据：applied=%d wantApplied=%d got=%+v oldReceipt=%+v newIdentity=%+v", status.AppliedRevision, d.Revision, status.LastPresented, oldReceipt, currentIdentity)
+	}
+	presentTestFrame(r, current)
+	currentReceipt := assertPresented("新包双门", currentIdentity, d.Revision)
 	completeTestFrame(r, old)
 	presentTestFrame(r, old)
-	if r.Status().LastPresented != nil {
-		t.Fatal("旧revision完成被重标为新作者版本")
+	if status := r.Status(); status.LastPresented == nil || *status.LastPresented != currentReceipt || status.AppliedRevision != d.Revision {
+		t.Fatalf("迟到旧包回调倒退或改写成功身份：applied=%d wantApplied=%d got=%+v newReceipt=%+v oldIdentity=%+v", status.AppliedRevision, d.Revision, status.LastPresented, currentReceipt, oldIdentity)
 	}
 	for i := 0; i < 40; i++ {
 		before, after := next, o
