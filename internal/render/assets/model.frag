@@ -18,6 +18,8 @@ void main() {
     vec4 result=diffuse;
     if(draw.material.z!=0u) result=textureStage(draw.material.z,texture(texture0,uv0,bias),result);
     if(draw.material.w!=0u) result=textureStage(draw.material.w,texture(texture1,uv1,bias),result);
-    if(draw.material.y<=255u && result.a<float(draw.material.y)*byteScale) discard;
+    // 原AlphaRef是整数；乘精确255回该数值域，避免ref乘近似倒数将192阈值抬高一ULP。
+    precise float alphaCode=result.a*255.0;
+    if(draw.material.y<=255u && alphaCode<float(draw.material.y)) discard;
     color=vec4(mix(frame.fogColor.rgb,result.rgb,fog),result.a);
 }

@@ -1,7 +1,10 @@
 package render
 
 import (
+	"encoding/binary"
+	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -9,6 +12,72 @@ import (
 	"kaijuengine.com/rendering/gpu_types"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
+
+func TestR3RendererMaterialAlphaReferenceEncoding(t *testing.T) {
+	// 原4C5070整数表和opacity提升规则作独立期望，不调用生产descriptor/阈值helper造期望。
+	cases := []struct {
+		filter, ref, blend uint32
+		opacity            byte
+	}{
+		{0, 256, 0, 255}, {1, 192, 1, 255}, {2, 4, 2, 255},
+		{3, 4, 3, 255}, {4, 4, 3, 255}, {5, 4, 4, 255}, {6, 4, 5, 255},
+		{0, 4, 2, 3}, {0, 4, 2, 4}, {0, 4, 2, 191},
+		{1, 4, 2, 3}, {1, 4, 2, 4}, {1, 4, 2, 191},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("filter%d-opacity%d", tc.filter, tc.opacity), func(t *testing.T) {
+			input := testScene(9)
+			asset := classicFixtureAsset(AssetKey{3}, AssetKey{2}, 48, 1, tc.filter, false)
+			// 透明源显式声明原排序中心，不以缺extent的容错夹具绕过真实准备链。
+			source := strings.Replace(classicFixtureSource(48, 1, tc.filter, false, false), "MaterialID 0,", "MaterialID 0, MinimumExtent {-48,-48,128}, MaximumExtent {48,48,128},", 1)
+			asset.Definition = classicDefinition(source)
+			input.Models = []ModelAsset{asset}
+			input.Objects[0].Appearance.Opacity = tc.opacity
+			f := newFakeResources()
+			r := newRenderer(f, 44)
+			r.camera = f.ref()
+			t.Cleanup(func() {
+				if err := r.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := r.SetView(testView()); err != nil {
+				t.Fatal(err)
+			}
+			if err := r.Open(input); err != nil {
+				t.Fatal(err)
+			}
+			packet := testFrame(t, r)
+			defer packet.Lease.Release()
+			geometry := r.scene.models[asset.Key].geosets[0].geometry
+			modelRuns := 0
+			for _, pass := range packet.Passes {
+				for _, run := range pass.Runs {
+					if run.Geometry != geometry {
+						continue
+					}
+					modelRuns++
+					start := uint64(run.PushOffset)
+					end := start + uint64(run.PushBytes)
+					if run.PushBytes != 96 || end > uint64(len(pass.Push)) {
+						t.Fatal("实际模型push范围错误", run, len(pass.Push))
+					}
+					push := pass.Push[int(start):int(end)]
+					packed := binary.LittleEndian.Uint32(push[16:])
+					ref := binary.LittleEndian.Uint32(push[20:])
+					blend := binary.LittleEndian.Uint32(push[68:])
+					wantPacked := uint32(0xffffff) | uint32(tc.opacity)<<24
+					if ref != tc.ref || blend != tc.blend || packed != wantPacked {
+						t.Fatalf("真实采样/冻结push不同：ref=%d want=%d blend=%d want=%d packed=%08x want=%08x", ref, tc.ref, blend, tc.blend, packed, wantPacked)
+					}
+				}
+			}
+			if modelRuns != 1 {
+				t.Fatal("没有唯一实际模型run，不能以空执行证明整数ref", modelRuns)
+			}
+		})
+	}
+}
 
 func TestR3RendererMaterialPackedAndNativeState(t *testing.T) {
 	for filter := uint32(0); filter <= 7; filter++ {

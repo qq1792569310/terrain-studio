@@ -164,11 +164,13 @@ func gpuR3Interior(c v3.CaptureResult, warX, warY float64) [4]byte {
 	at := (y*int(c.Width) + x) * 4
 	return [4]byte(c.RGBA[at : at+4])
 }
-func gpuR3AssertColor(t *testing.T, got [4]byte, want [4]int, tolerance int) {
+func gpuR3AssertColor(t *testing.T, id string, got [4]byte, want [4]int, tolerance int) {
 	t.Helper()
 	for ch, n := range got {
 		if int(math.Abs(float64(int(n)-want[ch]))) > tolerance {
-			t.Fatalf("预定内点颜色越固定%d code域：got=%v want=%v", tolerance, got, want)
+			// 颜色差异不破坏下一控例的资源/身份前提，整门保失败并继续收集后续数值。
+			t.Errorf("控例%s预定内点颜色越固定%d code域：got=%v want=%v", id, tolerance, got, want)
+			return
 		}
 	}
 }
@@ -180,6 +182,11 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 		key := v3.AssetKey{byte(10 + i)}
 		input.Textures = append(input.Textures, v3.TextureAsset{Key: key, ModelSampler: true, NativeSamplerFlags: 2, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, alpha}}}})
 		input.Models = append(input.Models, gpuClassicAsset(v3.AssetKey{byte(6 + i)}, key, false, false, false, 1, 1))
+	}
+	for i, alpha := range []byte{3, 4} {
+		key := v3.AssetKey{byte(20 + i)}
+		input.Textures = append(input.Textures, v3.TextureAsset{Key: key, ModelSampler: true, NativeSamplerFlags: 2, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{220, 20, 30, alpha}}}})
+		input.Models = append(input.Models, gpuClassicAsset(v3.AssetKey{byte(13 + i)}, key, false, false, false, 2, 1))
 	}
 	// 相同非单位节点scale：一组保API逆转置，多组走原软件3x3，不开启作者scale提示。
 	for _, multi := range []bool{false, true} {
@@ -246,7 +253,7 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 		if c.Receipt.DeviceEpoch != epoch || c.Receipt.FlightCount != uint32(count) {
 			t.Fatal("flight代或实际配置变化")
 		}
-		gpuR3AssertColor(t, gpuR3Interior(c, 0, -24), [4]int{165, 15, 23, 255}, 1)
+		gpuR3AssertColor(t, c.ID, gpuR3Interior(c, 0, -24), [4]int{165, 15, 23, 255}, 1)
 		// 首个storage的原12float应为本次identity WORLD48，不用新helper造期望。
 		packet := observer.packets[r3GPUIdentity(c.Receipt.Identity)]
 		if len(packet.Uploads) < 3 {
@@ -270,8 +277,8 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 	h.frameMS = 1000
 	moved := h.capture(t, "R3-动画终点")
 	observer.verify(t, moved)
-	gpuR3AssertColor(t, gpuR3Interior(moved, 256, -24), [4]int{165, 15, 23, 255}, 1)
-	gpuR3AssertColor(t, gpuR3Interior(moved, 0, -24), [4]int{20, 180, 30, 255}, 1)
+	gpuR3AssertColor(t, moved.ID, gpuR3Interior(moved, 256, -24), [4]int{165, 15, 23, 255}, 1)
+	gpuR3AssertColor(t, moved.ID, gpuR3Interior(moved, 0, -24), [4]int{20, 180, 30, 255}, 1)
 	words := observer.packets[r3GPUIdentity(moved.Receipt.Identity)].Uploads[2].Source
 	if binary.LittleEndian.Uint32(words[9*4:]) != math.Float32bits(256) {
 		t.Fatal("实际动画palette平移word未到原终点")
@@ -386,6 +393,7 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	// opacity<255把原cutout提升blend2(ref4)，独立验证真实producer变成24队列。
 	c := h.capture(t, "R3-opacity材质分类")
 	observer.verify(t, c)
+	gpuR3AssertColor(t, c.ID, gpuR3Interior(c, 0, -24), [4]int{170, 60, 30, 207}, 1)
 	if h.renderer.Status().Models.Queue24Accepted != 1 || h.renderer.Status().Models.Queue20Accepted != 0 {
 		t.Fatal("opacity提升未改变原队列")
 	}
@@ -401,7 +409,7 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	c = h.capture(t, "R3-双层固定容差")
 	observer.verify(t, c)
 	// 两个alpha255的blend2层均覆盖目标；本例有效Unit总光=1，期望原纹理数字。
-	gpuR3AssertColor(t, gpuR3Interior(c, 0, -24), [4]int{220, 20, 30, 255}, 2)
+	gpuR3AssertColor(t, c.ID, gpuR3Interior(c, 0, -24), [4]int{220, 20, 30, 255}, 2)
 	if h.renderer.Status().Models.Queue24Accepted != 1 {
 		t.Fatal("两层GEOS错误拆成24B两个record")
 	}
@@ -410,7 +418,7 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	h.upsert(t, o)
 	packed := h.capture(t, "R3-packed-BGRA实际材质")
 	observer.verify(t, packed)
-	gpuR3AssertColor(t, gpuR3Interior(packed, 0, -24), [4]int{44, 12, 24, 255}, 1)
+	gpuR3AssertColor(t, packed.ID, gpuR3Interior(packed, 0, -24), [4]int{44, 12, 24, 255}, 1)
 	packet := observer.packets[r3GPUIdentity(packed.Receipt.Identity)]
 	last := packet.Passes[0].Runs[len(packet.Passes[0].Runs)-1]
 	if binary.LittleEndian.Uint32(packet.Passes[0].Push[last.PushOffset+16:]) != 0xff3399cc {
@@ -421,12 +429,31 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	h.upsert(t, o)
 	below := h.capture(t, "R3-alpha191拒绝")
 	observer.verify(t, below)
-	gpuR3AssertColor(t, gpuR3Interior(below, 0, -24), [4]int{20, 180, 30, 255}, 1)
+	gpuR3AssertColor(t, below.ID, gpuR3Interior(below, 0, -24), [4]int{20, 180, 30, 255}, 1)
 	o.Asset = v3.AssetKey{7}
 	h.upsert(t, o)
 	at := h.capture(t, "R3-alpha192接纳")
 	observer.verify(t, at)
-	gpuR3AssertColor(t, gpuR3Interior(at, 0, -24), [4]int{171, 60, 30, 208}, 1)
+	gpuR3AssertColor(t, at.ID, gpuR3Interior(at, 0, -24), [4]int{171, 60, 30, 208}, 1)
+	// ref4控例的alpha通道与背景差3/4code，固定1code不能把错误接纳/拒绝藏在近背景RGB中。
+	for _, tc := range []struct {
+		id      string
+		asset   v3.AssetKey
+		opacity byte
+		want    [4]int
+	}{
+		{"R3-ref4纹理alpha3拒绝", v3.AssetKey{13}, 255, [4]int{20, 180, 30, 255}},
+		{"R3-ref4纹理alpha4接纳", v3.AssetKey{14}, 255, [4]int{23, 177, 30, 251}},
+		{"R3-ref4源opacity3拒绝", v3.AssetKey{4}, 3, [4]int{20, 180, 30, 255}},
+		{"R3-ref4源opacity4接纳", v3.AssetKey{4}, 4, [4]int{23, 177, 30, 251}},
+	} {
+		o.Asset = tc.asset
+		o.Appearance.Opacity = tc.opacity
+		h.upsert(t, o)
+		edge := h.capture(t, tc.id)
+		observer.verify(t, edge)
+		gpuR3AssertColor(t, edge.ID, gpuR3Interior(edge, 0, -24), tc.want, 1)
+	}
 }
 
 func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) v3.CaptureResult {
@@ -444,25 +471,25 @@ func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) v3.C
 	h.frameMS = 0
 	single := h.capture(t, "R3-single原normal分支")
 	observer.verify(t, single)
-	gpuR3AssertColor(t, gpuR3Interior(single, 0, -24), [4]int{110, 10, 15, 255}, 1)
+	gpuR3AssertColor(t, single.ID, gpuR3Interior(single, 0, -24), [4]int{110, 10, 15, 255}, 1)
 	o.Asset = v3.AssetKey{8}
 	h.upsert(t, o)
 	multi := h.capture(t, "R3-multi原normal分支")
 	observer.verify(t, multi)
 	// 原顶点diffuse先将(.25+.5*2)限幅为1，再乘纹理；不能先乘纹理后限幅。
-	gpuR3AssertColor(t, gpuR3Interior(multi, 0, -24), [4]int{220, 20, 30, 255}, 1)
+	gpuR3AssertColor(t, multi.ID, gpuR3Interior(multi, 0, -24), [4]int{220, 20, 30, 255}, 1)
 	// 原scale提示开启时normalize；TwoSided/负det不能在shader偷偷翻normal。
 	o.Appearance.EffectiveScale = [3]float32{2, 2, 2}
 	h.upsert(t, o)
 	normalized := h.capture(t, "R3-RS143提示")
 	observer.verify(t, normalized)
-	gpuR3AssertColor(t, gpuR3Interior(normalized, 0, -24), [4]int{165, 15, 23, 255}, 1)
+	gpuR3AssertColor(t, normalized.ID, gpuR3Interior(normalized, 0, -24), [4]int{165, 15, 23, 255}, 1)
 	o.Appearance = gpuAppearance()
 	o.Asset = v3.AssetKey{12}
 	h.upsert(t, o)
 	singular := h.capture(t, "R3-singular零normal保环境色")
 	observer.verify(t, singular)
-	gpuR3AssertColor(t, gpuR3Interior(singular, 0, -24), [4]int{55, 5, 8, 255}, 1)
+	gpuR3AssertColor(t, singular.ID, gpuR3Interior(singular, 0, -24), [4]int{55, 5, 8, 255}, 1)
 	if h.renderer.Status().Models.NormalFallbackMatrices != 1 {
 		t.Fatal("singular实际消费未计数")
 	}
@@ -478,24 +505,24 @@ func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) v3.C
 	h.upsert(t, o)
 	two := h.capture(t, "R3-镜像双面保持原normal")
 	observer.verify(t, two)
-	gpuR3AssertColor(t, gpuR3Interior(two, 0, -24), [4]int{220, 20, 30, 255}, 1)
+	gpuR3AssertColor(t, two.ID, gpuR3Interior(two, 0, -24), [4]int{220, 20, 30, 255}, 1)
 	o.Asset = v3.AssetKey{3}
 	h.upsert(t, o)
 	culled := h.capture(t, "R3-镜像单面固定cull")
 	observer.verify(t, culled)
-	gpuR3AssertColor(t, gpuR3Interior(culled, 0, -24), [4]int{20, 180, 30, 255}, 1)
+	gpuR3AssertColor(t, culled.ID, gpuR3Interior(culled, 0, -24), [4]int{20, 180, 30, 255}, 1)
 	o.World = gpuIdentity()
 	o.Appearance = gpuAppearance()
 	o.Asset = v3.AssetKey{10}
 	h.upsert(t, o)
 	shifted := h.capture(t, "R3-TXAN48实际UV")
 	observer.verify(t, shifted)
-	gpuR3AssertColor(t, gpuR3Interior(shifted, 0, -24), [4]int{10, 20, 200, 255}, 1)
+	gpuR3AssertColor(t, shifted.ID, gpuR3Interior(shifted, 0, -24), [4]int{10, 20, 200, 255}, 1)
 	o.Asset = v3.AssetKey{11}
 	h.upsert(t, o)
 	reset := h.capture(t, "R3-TXANreset实际UV")
 	observer.verify(t, reset)
-	gpuR3AssertColor(t, gpuR3Interior(reset, 0, -24), [4]int{200, 10, 20, 255}, 1)
+	gpuR3AssertColor(t, reset.ID, gpuR3Interior(reset, 0, -24), [4]int{200, 10, 20, 255}, 1)
 	return reset
 }
 
