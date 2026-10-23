@@ -91,8 +91,12 @@ type r3GPUObserved struct {
 }
 type r3GPUObserver struct {
 	h       *gpuHarness
-	frames  map[uint64]*r3GPUObserved
-	packets map[uint64]rendering.SceneFramePacket
+	frames  map[rendering.SceneFrameIdentity]*r3GPUObserved
+	packets map[rendering.SceneFrameIdentity]rendering.SceneFramePacket
+}
+
+func r3GPUIdentity(v v3.FrameIdentity) rendering.SceneFrameIdentity {
+	return rendering.SceneFrameIdentity{Scene: v.Scene, Token: v.Token, Revision: v.Revision, View: v.View, ViewEpoch: v.ViewEpoch}
 }
 
 func (s *r3GPUObserver) CaptureSceneFrame(f engine.RenderFrame) ([]rendering.SceneFramePacket, error) {
@@ -114,8 +118,8 @@ func (s *r3GPUObserver) CaptureSceneFrame(f engine.RenderFrame) ([]rendering.Sce
 			p.Passes[len(p.Passes)-1].AfterBarriers = append(p.Passes[len(p.Passes)-1].AfterBarriers, rendering.SceneBarrier{Resource: upload.Target.Resource, Bytes: upload.Target.Bytes, SourceStage: rendering.SceneStageAll, SourceAccess: rendering.SceneAccessTransferWrite, TargetStage: rendering.SceneStageTransfer, TargetAccess: rendering.SceneAccessTransferRead})
 		}
 		p.Completion = s
-		s.frames[p.Identity.Token] = entry
-		s.packets[p.Identity.Token] = *p
+		s.frames[p.Identity] = entry
+		s.packets[p.Identity] = *p
 	}
 	return packets, nil
 }
@@ -123,7 +127,7 @@ func (s *r3GPUObserver) SceneFramePresented(f engine.RenderFrame, ok bool) {
 	s.h.renderer.SceneFramePresented(f, ok)
 }
 func (s *r3GPUObserver) CompleteSceneFrame(c rendering.SceneFrameCompletion) {
-	if entry := s.frames[c.Identity.Token]; entry != nil {
+	if entry := s.frames[c.Identity]; entry != nil {
 		entry.seen = true
 		entry.result = c
 	}
@@ -131,8 +135,12 @@ func (s *r3GPUObserver) CompleteSceneFrame(c rendering.SceneFrameCompletion) {
 }
 func (s *r3GPUObserver) verify(t *testing.T, c v3.CaptureResult) {
 	t.Helper()
-	entry := s.frames[c.Receipt.Identity.Token]
-	if entry == nil || !entry.seen || entry.result.Status != rendering.SceneCompletionCompleted || entry.result.Submission != c.Receipt.Submission || entry.result.Flight.Count != c.Receipt.FlightCount {
+	if c.Receipt == nil {
+		t.Fatal("实际GPU字段读回缺完整截图回执", c.ID, c.State, c.Error)
+	}
+	identity := r3GPUIdentity(c.Receipt.Identity)
+	entry := s.frames[identity]
+	if entry == nil || !entry.seen || entry.result.Status != rendering.SceneCompletionCompleted || entry.result.Err != nil || entry.result.Identity != identity || entry.result.Submission != c.Receipt.Submission || entry.result.Flight.Submission != c.Receipt.Submission || entry.result.Flight.DeviceEpoch != c.Receipt.DeviceEpoch || entry.result.Flight.Slot != c.Receipt.FlightSlot || entry.result.Flight.Count != c.Receipt.FlightCount || c.Receipt.CompletedUTC.IsZero() || c.Receipt.PresentedUTC.IsZero() {
 		t.Fatal("实际GPU字段读回缺同一完成/flight", entry, c.Receipt)
 	}
 	found := map[uint64]bool{}
@@ -222,7 +230,7 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 	input.Environment.Unit.Ambient = [3]float32{.25, .25, .25}
 	input.Environment.Unit.Directional = []v3.DirectionalLight{{Direction: [3]float32{0, -1, 0}, Diffuse: [3]float32{.5, .5, .5}}}
 	h := startGPUScene(t, input)
-	observer := &r3GPUObserver{h: h, frames: map[uint64]*r3GPUObserved{}, packets: map[uint64]rendering.SceneFramePacket{}}
+	observer := &r3GPUObserver{h: h, frames: map[rendering.SceneFrameIdentity]*r3GPUObserved{}, packets: map[rendering.SceneFrameIdentity]rendering.SceneFramePacket{}}
 	h.host.SetSceneFrameSource(observer)
 	count := len(h.device.LogicalDevice.SwapChain.Images)
 	slots := map[uint32]int{}
@@ -240,7 +248,7 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 		}
 		gpuR3AssertColor(t, gpuR3Interior(c, 0, -24), [4]int{165, 15, 23, 255}, 1)
 		// 首个storage的原12float应为本次identity WORLD48，不用新helper造期望。
-		packet := observer.packets[c.Receipt.Identity.Token]
+		packet := observer.packets[r3GPUIdentity(c.Receipt.Identity)]
 		if len(packet.Uploads) < 3 {
 			t.Fatal("模型字段没有实际上传")
 		}
@@ -264,7 +272,7 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 	observer.verify(t, moved)
 	gpuR3AssertColor(t, gpuR3Interior(moved, 256, -24), [4]int{165, 15, 23, 255}, 1)
 	gpuR3AssertColor(t, gpuR3Interior(moved, 0, -24), [4]int{20, 180, 30, 255}, 1)
-	words := observer.packets[moved.Receipt.Identity.Token].Uploads[2].Source
+	words := observer.packets[r3GPUIdentity(moved.Receipt.Identity)].Uploads[2].Source
 	if binary.LittleEndian.Uint32(words[9*4:]) != math.Float32bits(256) {
 		t.Fatal("实际动画palette平移word未到原终点")
 	}
@@ -280,8 +288,8 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 	}
 	r3DelayedModelPacket(t, h, observer, seek)
 	r3AlphaAndLayers(t, h, observer)
-	r3NormalsAndTXAN(t, h, observer)
-	r3RecoverModels(t, h, observer)
+	last := r3NormalsAndTXAN(t, h, observer)
+	r3RecoverModels(t, h, observer, last)
 }
 
 func r3DelayedModelPacket(t *testing.T, h *gpuHarness, observer *r3GPUObserver, previous v3.CaptureResult) {
@@ -292,6 +300,8 @@ func r3DelayedModelPacket(t *testing.T, h *gpuHarness, observer *r3GPUObserver, 
 		t.Fatal(e)
 	}
 	h.prepare(t)
+	prepared := h.renderer.Status()
+	oldFrameMS := h.frameMS
 	frame := engine.RenderFrame{Width: int32(h.view.Width), Height: int32(h.view.Height)}
 	packets, e := observer.CaptureSceneFrame(frame)
 	if e != nil || len(packets) != 1 {
@@ -299,6 +309,10 @@ func r3DelayedModelPacket(t *testing.T, h *gpuHarness, observer *r3GPUObserver, 
 	}
 	old := packets[0]
 	defer old.Lease.Release()
+	oldIdentity := v3.FrameIdentity{DocID: s.DocID, Scene: old.Identity.Scene, Token: old.Identity.Token, Revision: old.Identity.Revision, View: old.Identity.View, ViewEpoch: old.Identity.ViewEpoch, CameraRevision: s.View.Revision, EnvironmentRevision: s.EnvironmentRevision, SimulationRevision: s.DesiredSimulationRevision, SampleSerial: prepared.ReadySampleSerial}
+	if previous.Receipt == nil || oldIdentity.Scene != s.Scene || oldIdentity.Revision != s.AppliedRevision || oldIdentity.SampleSerial <= previous.Receipt.Identity.SampleSerial || previous.Receipt.TimelineMS != int64(oldFrameMS) || previous.Receipt.GlobalElapsedMS != 0 {
+		t.Fatalf("延迟旧包前置文档/源采样时间不一致：old=%+v previous=%+v frameMS=%d", oldIdentity, previous.Receipt, oldFrameMS)
+	}
 	// 未提交旧包时准备另一视图/环境/动作并提交新页，禁止覆写旧上传或描述符。
 	view := h.view
 	view.Revision++
@@ -317,6 +331,21 @@ func r3DelayedModelPacket(t *testing.T, h *gpuHarness, observer *r3GPUObserver, 
 	h.frameMS = 1000
 	newer := h.capture(t, "R3-新页先实际消费")
 	observer.verify(t, newer)
+	// capture可在等待前一截图完成时又提交普通帧；先排空新侧，再冻结真实最新双门回执。
+	h.device.WaitForSceneTeardown()
+	if e = h.device.PollSceneCompletions(); e != nil {
+		t.Fatal(e)
+	}
+	latestState := h.renderer.Status()
+	if latestState.LastPresented == nil {
+		t.Fatal("新页实际消费后没有最新成功票据", newer.Receipt, latestState)
+	}
+	latest := *latestState.LastPresented
+	if latest.Identity.Token < newer.Receipt.Identity.Token || latest.Identity.Token <= old.Identity.Token || latest.Identity.DocID != s.DocID || latest.Identity.Scene != s.Scene || latest.Identity.Revision != s.AppliedRevision || latest.Identity.View != newer.Receipt.Identity.View || latest.Identity.ViewEpoch != newer.Receipt.Identity.ViewEpoch || latest.Identity.CameraRevision != view.Revision || latest.Identity.EnvironmentRevision != env.Revision || latest.Identity.SimulationRevision != s.DesiredSimulationRevision || latest.Identity.SampleSerial < newer.Receipt.Identity.SampleSerial || latest.TimelineMS != 1000 || latest.GlobalElapsedMS != 0 {
+		t.Fatalf("新侧最新回执不是本次真实状态：old=%+v capture=%+v latest=%+v", oldIdentity, newer.Receipt, latest)
+	}
+	observer.verify(t, v3.CaptureResult{Receipt: &latest})
+	t.Logf("迟交前真实基线：旧包token=%d，捕获token=%d，排空后最新token=%d/sample=%d/submission=%d", old.Identity.Token, newer.Receipt.Identity.Token, latest.Identity.Token, latest.Identity.SampleSerial, latest.Submission)
 	h.host.SetSceneFrameSource(&oldPacketSource{renderer: h.renderer, packet: old})
 	h.host.Render()
 	if e = h.host.SceneFrameError(); e != nil {
@@ -327,13 +356,22 @@ func r3DelayedModelPacket(t *testing.T, h *gpuHarness, observer *r3GPUObserver, 
 		t.Fatal(e)
 	}
 	c, ok := h.renderer.CaptureResult(id)
-	if !ok || c.State != v3.CaptureCompleted || c.Receipt.Identity.SimulationRevision != previous.Receipt.Identity.SimulationRevision || c.Receipt.Identity.SampleSerial <= previous.Receipt.Identity.SampleSerial || c.Receipt.Identity.CameraRevision != previous.Receipt.Identity.CameraRevision || c.Receipt.Identity.EnvironmentRevision != previous.Receipt.Identity.EnvironmentRevision || !bytes.Equal(c.RGBA, previous.RGBA) {
-		t.Fatal("旧未提交模型页/环境/身份被后来采样与resize覆写", c.Receipt, c.Error)
+	if !ok || c.State != v3.CaptureCompleted || c.Receipt == nil || c.Receipt.Identity != oldIdentity || c.Receipt.TimelineMS != int64(oldFrameMS) || c.Receipt.GlobalElapsedMS != 0 || c.Receipt.Submission <= latest.Submission || c.Receipt.DeviceEpoch != latest.DeviceEpoch || c.Width != previous.Width || c.Height != previous.Height || !bytes.Equal(c.RGBA, previous.RGBA) {
+		t.Fatal("旧未提交模型页/环境/身份被后来采样与target换代覆写", c.Receipt, c.Error)
 	}
 	observer.verify(t, c)
-	if h.renderer.Status().LastPresented.Identity.Token != newer.Receipt.Identity.Token {
-		t.Fatal("迟到旧模型帧倒退新成功票据")
+	assertLatest := func(stage string) {
+		t.Helper()
+		actual := h.renderer.Status()
+		if actual.LastPresented == nil || *actual.LastPresented != latest || actual.AppliedRevision != s.AppliedRevision || actual.View.Revision != view.Revision || actual.EnvironmentRevision != env.Revision || actual.DesiredSimulationRevision != s.DesiredSimulationRevision {
+			t.Fatalf("%s迟到旧模型帧改变真实最新完整票据：old=%+v capture=%+v want=%+v got=%+v state=%+v", stage, c.Receipt, newer.Receipt, latest, actual.LastPresented, actual)
+		}
 	}
+	assertLatest("首次真实完成后")
+	// 只重送本包已实际取得的回调，不伪造完成或额外提交；相同旧双门也不能倒退最新值。
+	observer.CompleteSceneFrame(observer.frames[old.Identity].result)
+	h.renderer.SceneFramePresented(engine.RenderFrame{ScenePackets: []rendering.SceneFramePacket{old}}, true)
+	assertLatest("重送真实旧回调后")
 	h.renderer.ReleaseCapture(id)
 	h.host.SetSceneFrameSource(observer)
 }
@@ -373,7 +411,7 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	packed := h.capture(t, "R3-packed-BGRA实际材质")
 	observer.verify(t, packed)
 	gpuR3AssertColor(t, gpuR3Interior(packed, 0, -24), [4]int{44, 12, 24, 255}, 1)
-	packet := observer.packets[packed.Receipt.Identity.Token]
+	packet := observer.packets[r3GPUIdentity(packed.Receipt.Identity)]
 	last := packet.Passes[0].Runs[len(packet.Passes[0].Runs)-1]
 	if binary.LittleEndian.Uint32(packet.Passes[0].Push[last.PushOffset+16:]) != 0xff3399cc {
 		t.Fatal("独立原packed byte没有进入实际push")
@@ -391,7 +429,7 @@ func r3AlphaAndLayers(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	gpuR3AssertColor(t, gpuR3Interior(at, 0, -24), [4]int{171, 60, 30, 208}, 1)
 }
 
-func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
+func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) v3.CaptureResult {
 	t.Helper()
 	env := h.initial.Environment
 	env.Revision++
@@ -411,7 +449,8 @@ func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	h.upsert(t, o)
 	multi := h.capture(t, "R3-multi原normal分支")
 	observer.verify(t, multi)
-	gpuR3AssertColor(t, gpuR3Interior(multi, 0, -24), [4]int{255, 25, 38, 255}, 1)
+	// 原顶点diffuse先将(.25+.5*2)限幅为1，再乘纹理；不能先乘纹理后限幅。
+	gpuR3AssertColor(t, gpuR3Interior(multi, 0, -24), [4]int{220, 20, 30, 255}, 1)
 	// 原scale提示开启时normalize；TwoSided/负det不能在shader偷偷翻normal。
 	o.Appearance.EffectiveScale = [3]float32{2, 2, 2}
 	h.upsert(t, o)
@@ -457,9 +496,10 @@ func r3NormalsAndTXAN(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	reset := h.capture(t, "R3-TXANreset实际UV")
 	observer.verify(t, reset)
 	gpuR3AssertColor(t, gpuR3Interior(reset, 0, -24), [4]int{200, 10, 20, 255}, 1)
+	return reset
 }
 
-func r3RecoverModels(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
+func r3RecoverModels(t *testing.T, h *gpuHarness, observer *r3GPUObserver, previous v3.CaptureResult) {
 	t.Helper()
 	model, e := h.renderer.ExportModelState()
 	if e != nil {
@@ -503,7 +543,7 @@ func r3RecoverModels(t *testing.T, h *gpuHarness, observer *r3GPUObserver) {
 	}
 	c := h.capture(t, "R3-同DocGPU资源恢复")
 	observer.verify(t, c)
-	if c.Receipt.Identity.Scene != s.Scene+1 || c.Receipt.Identity.SimulationRevision != s.DesiredSimulationRevision || c.Receipt.Identity.SampleSerial <= model.Info().LastSampleSerial {
-		t.Fatal("实际恢复丢sample/token/clock身份", c.Receipt)
+	if previous.Receipt == nil || c.Receipt.Identity.DocID != s.DocID || c.Receipt.Identity.Scene != s.Scene+1 || c.Receipt.Identity.Revision != s.AppliedRevision || c.Receipt.Identity.CameraRevision != s.View.Revision || c.Receipt.Identity.EnvironmentRevision != s.EnvironmentRevision || c.Receipt.Identity.SimulationRevision != s.DesiredSimulationRevision || c.Receipt.Identity.SampleSerial <= model.Info().LastSampleSerial || c.Receipt.TimelineMS != previous.Receipt.TimelineMS || c.Receipt.GlobalElapsedMS != previous.Receipt.GlobalElapsedMS || c.Width != previous.Width || c.Height != previous.Height || !bytes.Equal(c.RGBA, previous.RGBA) {
+		t.Fatalf("实际恢复丢定义/原时刻图像或完整身份：before=%+v checkpoint=%+v after=%+v", previous.Receipt, model.Info(), c.Receipt)
 	}
 }
