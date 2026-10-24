@@ -129,6 +129,35 @@ func sameBlightSource(a, b *BlightSource) bool {
 	return a != nil && b != nil && a.Definition != nil && b.Definition != nil && a.Definition.Info() == b.Definition.Info() && a.Texture == b.Texture && a.Outcome == b.Outcome && a.Extended == b.Extended && a.Profile == b.Profile
 }
 
+func validateTerrainPlanStates(delta ChangeSet, surface *cliff.State, extra *blight.State, terrain TerrainSource, overlay map[uint32][7]byte, ground *water.GroundDefinition) error {
+	p := delta.TerrainPlan
+	if p == nil || surface == nil || extra == nil || surface.TopologyCatalogKey() == (cliff.Key{}) {
+		return ErrConflict
+	}
+	i := p.Info()
+	if i.BeforeBlightKey != extra.Info().Key || i.BeforeSurfaceKey != surface.Info().Key || i.CatalogKey != surface.TopologyCatalogKey() {
+		return ErrConflict
+	}
+	if err := CheckTerrainPlanBudget(p); err != nil {
+		return err
+	}
+	changes := make([]cliff.PointChange, len(delta.Terrain))
+	for index, point := range delta.Terrain {
+		changes[index] = cliff.PointChange{Index: cliff.PointID(point.Index), Before: point.Before, After: point.After}
+	}
+	stamp := surface.Info().GroundStamp
+	next := stamp
+	next.Revision = delta.Revision
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, overlay), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	if err := p.Validate(surface, extra, in, surface.TopologyCatalogKey()); err != nil {
+		return err
+	}
+	if p.AfterSurface() == nil || p.AfterBlight() == nil || p.AfterSurface().Info().Key != i.AfterSurfaceKey || p.AfterBlight().Info().Key != i.AfterBlightKey || p.AfterBlight().Info().SurfaceKey != p.AfterSurface().Info().Key {
+		return ErrConflict
+	}
+	return nil
+}
+
 // 只在低频恢复沿原同base的R6逐笔产物重放；不能由最终7B重冷法线。
 func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *water.GroundDefinition) (*blight.State, error) {
 	cp := input.CliffRecovery
@@ -140,6 +169,10 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 		return nil, fmt.Errorf("%w：荒芜checkpoint不是同一R6 base", ErrConflict)
 	}
 	points := append([][7]byte(nil), cp.points...)
+	boundary, err := terrainRecoveryBase(input)
+	if err != nil {
+		return nil, err
+	}
 	for _, delta := range input.PendingCliffChanges {
 		terrain := input.Terrain
 		terrain.Points = points
@@ -156,6 +189,20 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 			changes[i] = cliff.PointChange{Index: cliff.PointID(p.Index), Before: p.Before, After: p.After}
 		}
 		stamp := surface.Info().GroundStamp
+		boundary, err = validateTerrainEvent(delta, input.DocID, stamp.Revision, boundary)
+		if err != nil {
+			return nil, err
+		}
+		if delta.TerrainPlan != nil {
+			if err := validateTerrainPlanStates(delta, surface, state, terrain, patch, ground); err != nil {
+				return nil, err
+			}
+			surface, state = delta.TerrainPlan.AfterSurface(), delta.TerrainPlan.AfterBlight()
+			for at, value := range patch {
+				points[at] = value
+			}
+			continue
+		}
 		if delta.DocID != input.DocID || delta.BaseRevision != stamp.Revision || delta.Revision != stamp.Revision+1 || delta.Revision == 0 {
 			return nil, fmt.Errorf("%w：荒芜tail不连续", ErrConflict)
 		}
@@ -208,6 +255,19 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 }
 
 func planBlightUpdate(s *sceneData, delta ChangeSet, overlay map[uint32][7]byte, surface cliff.HeightPatch, r6cost cliff.Cost) (blight.Patch, error) {
+	if delta.TerrainPlan != nil {
+		if s.blight == nil {
+			return blight.Patch{}, ErrConflict
+		}
+		if err := validateTerrainPlanStates(delta, s.terrain.state, s.blight.source.State, s.terrain.source, overlay, s.terrain.groundDefinition); err != nil {
+			return blight.Patch{}, err
+		}
+		out := delta.TerrainPlan.BlightPatch()
+		if out.Next == nil || out.Next.Info().Key != delta.TerrainPlan.Info().AfterBlightKey || out.Next.Info().SurfaceKey != surface.Next.Info().Key || out.Cost != delta.TerrainPlan.Info().BlightCost {
+			return blight.Patch{}, ErrConflict
+		}
+		return out, nil
+	}
 	if s.blight == nil {
 		return blight.Patch{}, nil
 	}

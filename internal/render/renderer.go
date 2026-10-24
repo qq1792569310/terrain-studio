@@ -34,6 +34,7 @@ type sceneData struct {
 	order                                    []ObjectID
 	indices                                  map[ObjectID]int
 	shadowRestoreRevision, shadowReplayCount uint64
+	terrainBoundary                          terrainBoundary
 }
 
 type Renderer struct {
@@ -225,7 +226,12 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
+	boundary, e := terrainRecoveryFinal(input)
+	if e != nil {
+		return e
+	}
 	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	s.terrainBoundary = boundary
 	var refs []rendering.SceneResourceRef
 	defer func() {
 		if err != nil {
@@ -442,13 +448,14 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 			r.setError("apply", id, 0, err, false)
 		}
 	}()
-	if delta.DocID != s.docID || delta.BaseRevision != s.revision || delta.Revision != delta.BaseRevision+1 || delta.Revision == 0 {
-		return ErrConflict
+	nextBoundary, eventErr := validateTerrainEvent(delta, s.docID, s.revision, s.terrainBoundary)
+	if eventErr != nil {
+		return eventErr
 	}
 	if err = s.terrain.validateDirty(delta.Dirty); err != nil {
 		return err
 	}
-	terrain, err := s.terrain.planPatch(delta.Terrain)
+	terrain, err := s.terrain.planPatch(delta.Terrain, delta.TerrainPlan != nil)
 	if err != nil {
 		return err
 	}
@@ -588,6 +595,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.modelSnapshots.discard(events)
 	s.modelTokens = tokens
 	s.revision = delta.Revision
+	s.terrainBoundary = nextBoundary
 	r.mu.Lock()
 	r.status.AppliedRevision = s.revision
 	r.status.LastError = nil

@@ -8,9 +8,169 @@ import (
 	"math"
 	"sort"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
+
+// 两个固定字只描述现有队列的实际前缀，不是公开epoch。
+type terrainBoundary struct{ mode, order uint64 }
+
+// TerrainPlanBinding只封装同体计划及现有job.order；不持GPU或可写作者。
+type TerrainPlanBinding struct {
+	plan                    *editdoc.TerrainPlan
+	beforeOrder, afterOrder uint64
+	seal                    AssetKey
+}
+
+func terrainBindingSeal(p *editdoc.TerrainPlan, before, after uint64) AssetKey {
+	return AssetKey(sha256.Sum256([]byte(fmt.Sprintf("v3/terrain-binding/1/%#v/%d/%d", p.Info(), before, after))))
+}
+
+func BindTerrainPlan(p *editdoc.TerrainPlan, beforeOrder, afterOrder uint64) (*TerrainPlanBinding, error) {
+	if p == nil || afterOrder <= beforeOrder {
+		return nil, ErrInvalidInput
+	}
+	i := p.Info()
+	if i.DocID == "" || i.CommandID == "" || i.BaseRevision == 0 || i.Revision == 0 || i.CatalogKey == (cliff.Key{}) || p.AfterSurface() == nil || p.AfterBlight() == nil {
+		return nil, ErrInvalidInput
+	}
+	// 每个真实job只首次签发一次由C的有界队列保证；这里不设永久Plan表。
+	return &TerrainPlanBinding{p, beforeOrder, afterOrder, terrainBindingSeal(p, beforeOrder, afterOrder)}, nil
+}
+
+func AttachTerrainPlan(delta ChangeSet, binding *TerrainPlanBinding) (ChangeSet, error) {
+	if delta.terrainBinding != nil || binding == nil || binding.plan == nil || delta.TerrainPlan != binding.plan || binding.afterOrder <= binding.beforeOrder || binding.seal != terrainBindingSeal(binding.plan, binding.beforeOrder, binding.afterOrder) {
+		return ChangeSet{}, ErrConflict
+	}
+	i := binding.plan.Info()
+	if delta.DocID != i.DocID || delta.BaseRevision != i.BaseRevision || delta.Revision != i.Revision {
+		return ChangeSet{}, ErrConflict
+	}
+	delta.terrainBinding = binding
+	return delta, nil
+}
+
+func CheckTerrainPlanBudget(p *editdoc.TerrainPlan) error {
+	if p == nil || p.AfterSurface() == nil || p.AfterBlight() == nil {
+		return ErrInvalidInput
+	}
+	i := p.Info()
+	total, err := jointTerrainInstanceBytes(i.SurfaceCost, i.BlightCost)
+	if err != nil {
+		return err
+	}
+	// A额外声明已含TopologyPlan；B只加自己的capsule及delta两个引用。
+	for _, n := range []uint64{i.RetainedBytes, i.ExportBytes, 72} {
+		if total > math.MaxUint64-n {
+			return fmt.Errorf("%w：计划联合账溢出", ErrInvalidInput)
+		}
+		total += n
+	}
+	if total > cliff.InstanceBudgetBytes {
+		return fmt.Errorf("%w：计划联合实例声明%d超过%d", ErrUnsupported, total, cliff.InstanceBudgetBytes)
+	}
+	return nil
+}
+
+func terrainInputMode(input InitialScene) uint64 {
+	if input.Cliffs != nil && input.Cliffs.State != nil && input.Cliffs.State.TopologyCatalogKey() != (cliff.Key{}) {
+		return 1
+	}
+	return 0
+}
+
+func validateTerrainEvent(delta ChangeSet, doc string, rev uint64, before terrainBoundary) (terrainBoundary, error) {
+	if delta.DocID != doc || delta.BaseRevision != rev || delta.Revision == 0 {
+		return before, ErrConflict
+	}
+	if before.mode == 0 {
+		if before.order != 0 || delta.TerrainPlan != nil || delta.terrainBinding != nil || rev == math.MaxUint64 || delta.Revision != rev+1 {
+			return before, ErrConflict
+		}
+		return before, nil
+	}
+	b := delta.terrainBinding
+	if before.mode != 1 || b == nil || b.plan == nil || b.plan != delta.TerrainPlan || b.beforeOrder != before.order || b.afterOrder <= b.beforeOrder || b.seal != terrainBindingSeal(b.plan, b.beforeOrder, b.afterOrder) {
+		return before, ErrConflict
+	}
+	i := b.plan.Info()
+	if i.DocID != doc || i.BaseRevision != rev || i.Revision != delta.Revision {
+		return before, ErrConflict
+	}
+	if delta.Revision == rev {
+		if i.AuthorChanged || !i.RuntimeChanged && !i.NativeMaintenance {
+			return before, ErrConflict
+		}
+	} else if rev == math.MaxUint64 || delta.Revision != rev+1 {
+		return before, ErrConflict
+	}
+	return terrainBoundary{1, b.afterOrder}, nil
+}
+
+func TerrainCheckpointOrder(shadow *FixedShadowState, model *ModelRecoveryState, surface *CliffRecoveryState) (uint64, error) {
+	if shadow == nil || model == nil || surface == nil || surface.state == nil || shadow.DocID != model.info.DocID || shadow.DocID != surface.info.DocID || shadow.Revision != model.info.Revision || shadow.Revision != surface.info.Revision || shadow.Integrity != shadowStateIntegrity(*shadow) || model.info.Integrity != modelRecoveryIntegrity(model) || surface.info.Integrity != cliffRecoveryIntegrity(surface) {
+		return 0, ErrConflict
+	}
+	b := surface.terrainBoundary
+	if b.mode > 1 || b.mode == 0 && b.order != 0 || b != shadow.terrainBoundary || b != model.terrainBoundary {
+		return 0, ErrConflict
+	}
+	return b.order, nil
+}
+
+func terrainRecoveryBase(input InitialScene) (terrainBoundary, error) {
+	b := terrainBoundary{mode: terrainInputMode(input)}
+	if b.mode == 1 && (input.FixedShadowState != nil || input.ModelRecovery != nil || input.CliffRecovery != nil) {
+		order, err := TerrainCheckpointOrder(input.FixedShadowState, input.ModelRecovery, input.CliffRecovery)
+		if err != nil {
+			return b, err
+		}
+		if input.CliffRecovery.terrainBoundary.mode != 1 {
+			return b, ErrConflict
+		}
+		b.order = order
+	} else if b.mode == 0 {
+		if input.FixedShadowState != nil && input.FixedShadowState.terrainBoundary != b || input.ModelRecovery != nil && input.ModelRecovery.terrainBoundary != b || input.CliffRecovery != nil && input.CliffRecovery.terrainBoundary != b {
+			return b, ErrConflict
+		}
+	}
+	if b.mode == 1 && (len(input.PendingCliffChanges) > 4 || len(input.PendingShadowChanges) > 4) {
+		return b, ErrUnsupported
+	}
+	return b, nil
+}
+
+func terrainRecoveryFinal(input InitialScene) (terrainBoundary, error) {
+	b, err := terrainRecoveryBase(input)
+	if err != nil || b.mode == 0 {
+		return b, err
+	}
+	if len(input.PendingCliffChanges) != len(input.PendingShadowChanges) {
+		return b, ErrConflict
+	}
+	for i := range input.PendingCliffChanges {
+		a, c := input.PendingCliffChanges[i], input.PendingShadowChanges[i]
+		if a.terrainBinding == nil || a.terrainBinding != c.terrainBinding || a.TerrainPlan != c.TerrainPlan {
+			return b, ErrConflict
+		}
+	}
+	rev := input.Revision
+	if input.CliffRecovery != nil {
+		rev = input.CliffRecovery.info.Revision
+	}
+	for _, delta := range input.PendingCliffChanges {
+		b, err = validateTerrainEvent(delta, input.DocID, rev, b)
+		if err != nil {
+			return b, err
+		}
+		rev = delta.Revision
+	}
+	if rev != input.Revision {
+		return b, ErrConflict
+	}
+	return b, nil
+}
 
 func legacyGroundSHA(s TerrainSource) [32]byte {
 	var b bytes.Buffer
@@ -97,8 +257,16 @@ func cliffCatalogKey(source *CliffSource, state *cliff.State, ground *water.Grou
 	b.WriteString("v3/cliff-catalog/v1\x00")
 	info := state.Info()
 	b.Write(info.LayoutKey[:])
-	b.Write(info.SelectionKey[:])
-	b.Write(info.ResourceKey[:])
+	topology := state.TopologyCatalogKey()
+	if topology != (cliff.Key{}) {
+		b.Reset()
+		b.WriteString("v3/cliff-catalog/v2\x00")
+		b.Write(info.LayoutKey[:])
+		b.Write(topology[:])
+	} else {
+		b.Write(info.SelectionKey[:])
+		b.Write(info.ResourceKey[:])
+	}
 	if bound {
 		waterWord(&b, 1)
 	} else {
@@ -125,16 +293,29 @@ func cliffCatalogKey(source *CliffSource, state *cliff.State, ground *water.Grou
 		waterWord(&b, t.NativeSamplerFlags)
 		b.Write(t.SourceKey[:])
 	}
-	waterWord(&b, uint32(len(source.RuntimeGround)))
-	if len(source.RuntimeGround) != len(source.RuntimeGroundObjects) {
-		return AssetKey{}, fmt.Errorf("%w：runtime ground对象目录不同长", ErrInvalidInput)
-	}
-	for i, g := range source.RuntimeGround {
-		waterWord(&b, g.TileID)
-		b.Write(g.Texture[:])
-		waterWord(&b, g.Columns)
-		waterWord(&b, g.SourceMip)
-		b.Write(source.RuntimeGroundObjects[i][:])
+	if topology != (cliff.Key{}) {
+		waterWord(&b, uint32(len(source.TopologyGroundPool)))
+		for _, binding := range source.TopologyGroundPool {
+			g := binding.Ground
+			waterWord(&b, g.TileID)
+			b.Write(g.Texture[:])
+			waterWord(&b, g.Columns)
+			waterWord(&b, g.SourceMip)
+			b.Write(binding.ObjectKey[:])
+			b.Write(binding.SourceKey[:])
+		}
+	} else {
+		waterWord(&b, uint32(len(source.RuntimeGround)))
+		if len(source.RuntimeGround) != len(source.RuntimeGroundObjects) {
+			return AssetKey{}, fmt.Errorf("%w：runtime ground对象目录不同长", ErrInvalidInput)
+		}
+		for i, g := range source.RuntimeGround {
+			waterWord(&b, g.TileID)
+			b.Write(g.Texture[:])
+			waterWord(&b, g.Columns)
+			waterWord(&b, g.SourceMip)
+			b.Write(source.RuntimeGroundObjects[i][:])
+		}
 	}
 	if source.GroundFallback != nil {
 		waterWord(&b, 1)
@@ -251,8 +432,11 @@ func actualTerrainKind(points []TerrainPointChange) TerrainChangeMask {
 		if binary.LittleEndian.Uint16(p.Before[:2])&0x3fff != binary.LittleEndian.Uint16(p.After[:2])&0x3fff {
 			kind |= TerrainChangeHeightLow14
 		}
-		if p.Before[4] != p.After[4] || p.Before[5] != p.After[5] {
+		if p.Before[4] != p.After[4] || p.Before[5]&31 != p.After[5]&31 {
 			kind |= TerrainChangeGroundMaterial
+		}
+		if p.Before[5]&0xe0 != p.After[5]&0xe0 || p.Before[6] != p.After[6] {
+			kind |= TerrainChangeTopology
 		}
 	}
 	return kind
@@ -260,8 +444,23 @@ func actualTerrainKind(points []TerrainPointChange) TerrainChangeMask {
 
 func (t *terrainData) planDerived(delta ChangeSet, patch map[uint32][7]byte) (cliff.HeightPatch, cliff.Cost, error) {
 	kind := actualTerrainKind(delta.Terrain)
-	if delta.TerrainChanges&^(TerrainChangeHeightLow14|TerrainChangeGroundMaterial) != 0 || delta.TerrainChanges != 0 && delta.TerrainChanges != kind || t.cliffPreview && delta.TerrainChanges != kind {
+	if delta.TerrainChanges&^(TerrainChangeHeightLow14|TerrainChangeGroundMaterial|TerrainChangeTopology) != 0 || delta.TerrainChanges != 0 && delta.TerrainChanges != kind || t.cliffPreview && delta.TerrainChanges != kind {
 		return cliff.HeightPatch{}, cliff.Cost{}, fmt.Errorf("%w：TerrainChanges与完整7B净证不同", ErrInvalidInput)
+	}
+	if delta.TerrainPlan != nil {
+		p := delta.TerrainPlan
+		info := p.Info()
+		if t.state.TopologyCatalogKey() == (cliff.Key{}) || info.CatalogKey != t.state.TopologyCatalogKey() || info.BeforeSurfaceKey != t.state.Info().Key {
+			return cliff.HeightPatch{}, cliff.Cost{}, ErrConflict
+		}
+		if err := CheckTerrainPlanBudget(p); err != nil {
+			return cliff.HeightPatch{}, cliff.Cost{}, err
+		}
+		out := p.SurfacePatch()
+		if out.Next == nil || out.Next.Info().Key != info.AfterSurfaceKey || out.Next.Info().GroundStamp.Revision != delta.Revision {
+			return cliff.HeightPatch{}, cliff.Cost{}, ErrConflict
+		}
+		return out, info.SurfaceCost, nil
 	}
 	changes := make([]cliff.PointChange, len(delta.Terrain))
 	for i, p := range delta.Terrain {
@@ -365,10 +564,55 @@ func (t *terrainData) configureCliffGround(source *CliffSource) error {
 			t.objectTokens[g.ObjectKey] = uint32(len(t.objectTokens) + 1)
 		}
 	}
+	if t.state != nil && t.state.TopologyCatalogKey() != (cliff.Key{}) {
+		// 完整冷池的对象序稳定；不能让恢复时已append的运行索引改变材质对象排序。
+		t.objectTokens = make(map[cliff.TextureObjectKey]uint32)
+		t.topologyGround = make(map[uint32]TopologyGroundBinding, len(source.TopologyGroundPool))
+		for _, item := range source.TopologyGroundPool {
+			g := item.Ground
+			if _, ok := t.topologyGround[g.TileID]; ok {
+				return fmt.Errorf("%w：拓扑地面池重复ID", ErrInvalidInput)
+			}
+			if item.ObjectKey == (cliff.TextureObjectKey{}) || item.SourceKey == (LogicalSourceKey{}) || g.Texture == (AssetKey{}) || g.Columns != 4 && g.Columns != 8 {
+				return ErrInvalidInput
+			}
+			if _, ok := t.textures[g.Texture]; !ok {
+				return ErrInvalidInput
+			}
+			if t.sampling != nil && t.sampling[g.Texture] != SamplingNativeGroundSingleLevel {
+				return ErrInvalidInput
+			}
+			t.topologyGround[g.TileID] = item
+			if _, ok := t.objectTokens[item.ObjectKey]; !ok {
+				if uint64(len(t.objectTokens)) >= math.MaxUint32 {
+					return ErrUnsupported
+				}
+				t.objectTokens[item.ObjectKey] = uint32(len(t.objectTokens) + 1)
+			}
+		}
+		for i := uint32(0); i < t.state.RuntimeGroundCount(); i++ {
+			entry, err := t.state.RuntimeGround(i)
+			if err != nil {
+				return err
+			}
+			if _, ok := t.topologyGround[binary.LittleEndian.Uint32(entry.ID[:])]; !ok {
+				return fmt.Errorf("%w：实际运行ground缺完整池", ErrInvalidInput)
+			}
+		}
+		if t.groundFallback != nil {
+			key := t.groundFallback.ObjectKey
+			if _, ok := t.objectTokens[key]; !ok {
+				if uint64(len(t.objectTokens)) >= math.MaxUint32 {
+					return ErrUnsupported
+				}
+				t.objectTokens[key] = uint32(len(t.objectTokens) + 1)
+			}
+		}
+	}
 	return nil
 }
 
-func (t *terrainData) groundBinding(layer cliff.GroundLayer) (GroundTexture, cliff.TextureObjectKey, error) {
+func (t *terrainData) groundBinding(layer cliff.GroundLayer, prepared ...*cliff.State) (GroundTexture, cliff.TextureObjectKey, error) {
 	if layer.UsesStock0 {
 		if t.groundFallback == nil {
 			return GroundTexture{}, cliff.TextureObjectKey{}, fmt.Errorf("%w：实际越界ground consumer缺stock0", ErrInvalidInput)
@@ -379,6 +623,21 @@ func (t *terrainData) groundBinding(layer cliff.GroundLayer) (GroundTexture, cli
 		return GroundTexture{Texture: t.groundFallback.Texture, Columns: 4}, t.groundFallback.ObjectKey, nil
 	}
 	i := layer.RuntimeGroundIndex
+	state := t.state
+	if len(prepared) != 0 {
+		state = prepared[0]
+	}
+	if state != nil && state.TopologyCatalogKey() != (cliff.Key{}) {
+		entry, err := state.RuntimeGround(i)
+		if err != nil || entry.ID != layer.GroundID {
+			return GroundTexture{}, cliff.TextureObjectKey{}, ErrConflict
+		}
+		binding, ok := t.topologyGround[binary.LittleEndian.Uint32(entry.ID[:])]
+		if !ok {
+			return GroundTexture{}, cliff.TextureObjectKey{}, fmt.Errorf("%w：拓扑ground未预装", ErrInvalidInput)
+		}
+		return binding.Ground, binding.ObjectKey, nil
+	}
 	if uint64(i) >= uint64(len(t.runtimeGround)) || uint64(i) >= uint64(len(t.runtimeObjects)) {
 		return GroundTexture{}, cliff.TextureObjectKey{}, fmt.Errorf("%w：runtime ground消费者索引%d", ErrInvalidInput, i)
 	}

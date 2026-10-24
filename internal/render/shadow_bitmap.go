@@ -38,6 +38,11 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 	h := sha256.New()
 	h.Write([]byte("v3/fixed-shadow-state/v1\x00"))
 	word := func(n uint64) { var b [8]byte; binary.LittleEndian.PutUint64(b[:], n); h.Write(b[:]) }
+	if state.terrainBoundary != (terrainBoundary{}) {
+		h.Write([]byte("terrain-order/1"))
+		word(state.terrainBoundary.mode)
+		word(state.terrainBoundary.order)
+	}
 	word(uint64(len(state.DocID)))
 	h.Write([]byte(state.DocID))
 	word(state.Revision)
@@ -77,7 +82,7 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 
 func snapshotFixedShadow(s *sceneData) FixedShadowState {
 	t := s.terrain.source
-	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: [2]float32(s.terrain.layout.NativeOrigin()), LayoutKey: AssetKey(s.terrain.layout.Info().Key), DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...)}
+	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: [2]float32(s.terrain.layout.NativeOrigin()), LayoutKey: AssetKey(s.terrain.layout.Info().Key), DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...), terrainBoundary: s.terrainBoundary}
 	for _, id := range s.order {
 		state.Objects = append(state.Objects, s.objects[id].object)
 	}
@@ -129,6 +134,10 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 	}
 	shade.definitionHash = shadowDefinitionHash(shade.masks)
 	s := &sceneData{docID: input.DocID, revision: input.Revision, terrain: t, shade: shade, models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	s.terrainBoundary, err = terrainRecoveryFinal(input)
+	if err != nil {
+		return FixedShadowState{}, err
+	}
 	for _, model := range input.Models {
 		b, err := validateModel(model, textures)
 		if err != nil {
@@ -226,9 +235,14 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		work.order = append(work.order, o.ID)
 	}
 	revision := cp.Revision
+	boundary, err := terrainRecoveryBase(input)
+	if err != nil {
+		return err
+	}
 	for _, delta := range input.PendingShadowChanges {
-		if delta.DocID != input.DocID || delta.BaseRevision != revision || delta.Revision != revision+1 || delta.Revision == 0 {
-			return fmt.Errorf("%w：未接纳影子tail版本遗漏、重复或乱序", ErrConflict)
+		boundary, err = validateTerrainEvent(delta, input.DocID, revision, boundary)
+		if err != nil {
+			return fmt.Errorf("未接纳影子tail版本遗漏、重复或乱序：%w", err)
 		}
 		changes, err := planObjects(delta, work.objects, work.slots, work.models)
 		if err != nil {

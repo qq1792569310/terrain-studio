@@ -6,18 +6,20 @@ import (
 	"fmt"
 	"reflect"
 
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // 仅低频checkpoint拥有完整base7B；A常驻State不持第二套可写作者正文。
 type CliffRecoveryState struct {
-	info        CliffRecoveryInfo
-	state       *cliff.State
-	points      [][7]byte
-	groundBound bool
-	groundMin   int32
-	blight      *BlightSource
+	info            CliffRecoveryInfo
+	state           *cliff.State
+	points          [][7]byte
+	groundBound     bool
+	groundMin       int32
+	blight          *BlightSource
+	terrainBoundary terrainBoundary
 }
 
 func (s *CliffRecoveryState) Info() CliffRecoveryInfo {
@@ -30,6 +32,13 @@ func (s *CliffRecoveryState) Info() CliffRecoveryInfo {
 func cliffRecoveryIntegrity(s *CliffRecoveryState) AssetKey {
 	var b bytes.Buffer
 	b.WriteString("v3/cliff-recovery/v1\x00")
+	if s.terrainBoundary != (terrainBoundary{}) {
+		b.WriteString("terrain-order/1")
+		waterWord(&b, uint32(s.terrainBoundary.mode))
+		waterWord(&b, uint32(s.terrainBoundary.mode>>32))
+		waterWord(&b, uint32(s.terrainBoundary.order))
+		waterWord(&b, uint32(s.terrainBoundary.order>>32))
+	}
 	waterWord(&b, uint32(len(s.info.DocID)))
 	b.WriteString(s.info.DocID)
 	waterWord(&b, uint32(s.info.Revision))
@@ -84,6 +93,9 @@ func newCliffCheckpoint(doc string, rev uint64, catalog AssetKey, state *cliff.S
 	}
 	info := state.Info()
 	out := &CliffRecoveryState{info: CliffRecoveryInfo{DocID: doc, Revision: rev, CatalogHash: catalog, LayoutKey: AssetKey(info.LayoutKey), StateKey: AssetKey(info.Key)}, state: state.Clone(), points: append([][7]byte(nil), points...), groundBound: bound, groundMin: minLayer}
+	if state.TopologyCatalogKey() != (cliff.Key{}) {
+		out.terrainBoundary.mode = 1
+	}
 	if len(blights) > 0 && blights[0] != nil {
 		source := *blights[0]
 		if source.State == nil || source.Definition == nil || source.State.Info().SurfaceKey != info.Key || source.State.Info().GroundStamp != info.GroundStamp {
@@ -114,7 +126,16 @@ func NewCliffRecoveryState(input InitialScene) (*CliffRecoveryState, error) {
 		owned.State = extra
 		source = &owned
 	}
-	return newCliffCheckpoint(input.DocID, input.Revision, catalog, state, input.Terrain.Points, ground, source)
+	out, err := newCliffCheckpoint(input.DocID, input.Revision, catalog, state, input.Terrain.Points, ground, source)
+	if err != nil {
+		return nil, err
+	}
+	out.terrainBoundary, err = terrainRecoveryFinal(input)
+	if err != nil {
+		return nil, err
+	}
+	out.info.Integrity = cliffRecoveryIntegrity(out)
+	return out, nil
 }
 
 func (r *Renderer) ExportCliffRecoveryState() (*CliffRecoveryState, error) {
@@ -132,7 +153,13 @@ func (r *Renderer) ExportCliffRecoveryState() (*CliffRecoveryState, error) {
 	if s.blight != nil {
 		source = &s.blight.source
 	}
-	return newCliffCheckpoint(s.docID, s.revision, s.terrain.catalog, s.terrain.state, s.terrain.source.Points, s.terrain.groundDefinition, source)
+	out, err := newCliffCheckpoint(s.docID, s.revision, s.terrain.catalog, s.terrain.state, s.terrain.source.Points, s.terrain.groundDefinition, source)
+	if err != nil {
+		return nil, err
+	}
+	out.terrainBoundary = s.terrainBoundary
+	out.info.Integrity = cliffRecoveryIntegrity(out)
+	return out, nil
 }
 
 func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.GroundDefinition, catalog AssetKey) (*cliff.State, error) {
@@ -153,9 +180,18 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 	points := append([][7]byte(nil), cp.points...)
 	state := cp.state.Clone()
 	rev := cp.info.Revision
+	boundary, err := terrainRecoveryBase(input)
+	if err != nil {
+		return nil, err
+	}
+	var extra *blight.State
+	if cp.blight != nil {
+		extra = cp.blight.State
+	}
 	for _, delta := range input.PendingCliffChanges {
-		if delta.DocID != input.DocID || delta.BaseRevision != rev || delta.Revision != rev+1 || delta.Revision == 0 {
-			return nil, fmt.Errorf("%w：崖坡恢复tail不连续", ErrConflict)
+		boundary, err = validateTerrainEvent(delta, input.DocID, rev, boundary)
+		if err != nil {
+			return nil, fmt.Errorf("崖坡恢复tail边界：%w", err)
 		}
 		patch := make(map[uint32][7]byte, len(delta.Terrain))
 		changes := make([]cliff.PointChange, len(delta.Terrain))
@@ -174,6 +210,17 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 		}
 		terrain := input.Terrain
 		terrain.Points = points
+		if delta.TerrainPlan != nil {
+			if err := validateTerrainPlanStates(delta, state, extra, terrain, patch, ground); err != nil {
+				return nil, err
+			}
+			state, extra = delta.TerrainPlan.AfterSurface(), delta.TerrainPlan.AfterBlight()
+			for at, value := range patch {
+				points[at] = value
+			}
+			rev = delta.Revision
+			continue
+		}
 		stamp := state.Info().GroundStamp
 		next := stamp
 		next.Revision = delta.Revision

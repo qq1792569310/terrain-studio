@@ -18,9 +18,10 @@ type recoveredModelInstance struct {
 
 // 正文私有、独立拥有；导出只用于低频恢复，Open不消费输入，失败可以重试。
 type ModelRecoveryState struct {
-	info      ModelRecoveryInfo
-	tokens    modelTokens
-	instances []recoveredModelInstance
+	info            ModelRecoveryInfo
+	tokens          modelTokens
+	instances       []recoveredModelInstance
+	terrainBoundary terrainBoundary
 }
 
 func (s *ModelRecoveryState) Info() ModelRecoveryInfo {
@@ -63,6 +64,11 @@ func modelRecoveryIntegrity(s *ModelRecoveryState) (out AssetKey) {
 	h.Write(s.info.CatalogHash[:])
 	var word [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(word[:], v); h.Write(word[:]) }
+	if s.terrainBoundary != (terrainBoundary{}) {
+		h.Write([]byte("terrain-order/1"))
+		put(s.terrainBoundary.mode)
+		put(s.terrainBoundary.order)
+	}
 	put(s.info.Revision)
 	put(s.info.SimulationRevision)
 	put(s.info.LastSampleSerial)
@@ -111,7 +117,7 @@ func modelRecoveryIntegrity(s *ModelRecoveryState) (out AssetKey) {
 	return
 }
 func snapshotModelRecovery(s *sceneData, state ModelState, serial uint64) *ModelRecoveryState {
-	out := &ModelRecoveryState{info: ModelRecoveryInfo{DocID: s.docID, Revision: s.revision, SimulationRevision: state.SimulationRevision, LastSampleSerial: serial, CatalogHash: s.catalogHash()}, tokens: s.modelTokens.clone()}
+	out := &ModelRecoveryState{info: ModelRecoveryInfo{DocID: s.docID, Revision: s.revision, SimulationRevision: state.SimulationRevision, LastSampleSerial: serial, CatalogHash: s.catalogHash()}, tokens: s.modelTokens.clone(), terrainBoundary: s.terrainBoundary}
 	// clone中的正文也独立，不能借活目录的切片给恢复调用方。
 	for k, v := range out.tokens.geos {
 		out.tokens.geos[k] = append([]uint32(nil), v...)
@@ -147,6 +153,11 @@ func coldModelCPU(input InitialScene) (*sceneData, error) {
 		return nil, err
 	}
 	s := &sceneData{docID: input.DocID, revision: input.Revision, models: make(map[AssetKey]*modelGPU), modelSources: make(map[modelSourceID]*modelSourceGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int), modelTokens: newModelTokens(), modelCatalog: modelCatalogHash(input.Models)}
+	var boundaryErr error
+	s.terrainBoundary, boundaryErr = terrainRecoveryFinal(input)
+	if boundaryErr != nil {
+		return nil, boundaryErr
+	}
 	textures := make(map[AssetKey]rendering.SceneResourceRef)
 	for _, t := range input.Textures {
 		textures[t.Key] = rendering.SceneResourceRef{}
@@ -267,9 +278,14 @@ func (s *sceneData) restoreModels(input InitialScene) (uint64, error) {
 		work.order = append(work.order, o.ID)
 	}
 	revision := info.Revision
+	boundary, err := terrainRecoveryBase(input)
+	if err != nil {
+		return 0, err
+	}
 	for _, delta := range input.PendingShadowChanges {
-		if delta.DocID != input.DocID || delta.BaseRevision != revision || delta.Revision != revision+1 || delta.Revision == 0 {
-			return 0, fmt.Errorf("%w：模型tail遗漏/重复/乱序", ErrConflict)
+		boundary, err = validateTerrainEvent(delta, input.DocID, revision, boundary)
+		if err != nil {
+			return 0, fmt.Errorf("模型tail遗漏/重复/乱序：%w", err)
 		}
 		changes, err := planObjects(delta, work.objects, work.slots, work.models)
 		if err != nil {

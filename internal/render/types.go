@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/water"
 
@@ -159,15 +160,16 @@ type FixedShadowMask struct {
 // FixedShadowState只在冷准备/恢复时深拷贝，不在热Apply导出全图。
 // 输入checkpoint及有序tail均只读借用，Open失败不消耗它们，可完整重试。
 type FixedShadowState struct {
-	DocID          string
-	Revision       uint64
-	Width, Height  uint32
-	Center         [2]float32
-	DefinitionHash AssetKey
-	LayoutKey      AssetKey
-	Runtime        []byte
-	Objects        []Object
-	Integrity      AssetKey
+	DocID           string
+	Revision        uint64
+	Width, Height   uint32
+	Center          [2]float32
+	DefinitionHash  AssetKey
+	LayoutKey       AssetKey
+	Runtime         []byte
+	Objects         []Object
+	Integrity       AssetKey
+	terrainBoundary terrainBoundary
 }
 
 // Direction是Kaiju XZY世界坐标中光线传播方向，光照取dot(normal,-Direction)。
@@ -367,6 +369,8 @@ type ChangeSet struct {
 	Updated                []ObjectUpdate
 	Remove                 []ObjectID
 	ObjectEvents           []ObjectEvent
+	TerrainPlan            *editdoc.TerrainPlan `json:"-"`
+	terrainBinding         *TerrainPlanBinding
 }
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。

@@ -38,6 +38,7 @@ type terrainData struct {
 	objectTokens     map[cliff.TextureObjectKey]uint32
 	textures         map[AssetKey]rendering.SceneResourceRef
 	sampling         map[AssetKey]TextureSampling
+	topologyGround   map[uint32]TopologyGroundBinding
 }
 type terrainGroup struct {
 	texture    AssetKey
@@ -164,7 +165,7 @@ func (t *terrainData) layers(x, y int, patch map[uint32][7]byte) (keys [4]AssetK
 		if i >= 4 {
 			return [4]AssetKey{}, [4]int{}, [4]int{}, 0
 		}
-		g, _, e := t.groundBinding(layer)
+		g, _, e := t.groundBinding(layer, state)
 		if e != nil {
 			return [4]AssetKey{}, [4]int{}, [4]int{}, 0
 		}
@@ -250,7 +251,7 @@ func (t *terrainData) buildDerivedChunk(index int, state *cliff.State) terrainCh
 				tile[ci] = v
 			}
 			for _, layer := range publication.Layers {
-				g, object, e := t.groundBinding(layer)
+				g, object, e := t.groundBinding(layer, state)
 				if e != nil {
 					out.err = e
 					return out
@@ -339,14 +340,14 @@ type terrainPatchPlan struct {
 
 // 旧私有入口仍供高度合同使用，实际发布同时区分材质与receiver几何。
 func (t *terrainData) planHeight(points []TerrainPointChange) (map[uint32][7]byte, []int, error) {
-	if actualTerrainKind(points)&TerrainChangeGroundMaterial != 0 {
+	if actualTerrainKind(points)&(TerrainChangeGroundMaterial|TerrainChangeTopology) != 0 {
 		return nil, nil, fmt.Errorf("%w：高度私有入口不能夹带材质", ErrUnsupported)
 	}
 	p, err := t.planPatch(points)
 	return p.points, p.chunks, err
 }
 
-func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, error) {
+func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...bool) (terrainPatchPlan, error) {
 	out := terrainPatchPlan{points: make(map[uint32][7]byte, len(points)), receiver: make(map[int]bool)}
 	patch := make(map[uint32][7]byte, len(points))
 	dirty := make(map[int]bool)
@@ -362,6 +363,9 @@ func (t *terrainData) planPatch(points []TerrainPointChange) (terrainPatchPlan, 
 		after[0], after[1] = 0, after[1]&0xc0
 		before[4], after[4] = before[4]&0xd0, after[4]&0xd0
 		before[5], after[5] = before[5]&0xe0, after[5]&0xe0
+		if len(trustedTopology) != 0 && trustedTopology[0] {
+			before[5], after[5], before[6], after[6] = 0, 0, 0, 0
+		}
 		if before != after {
 			return out, fmt.Errorf("%w：本批仅支持高度低十四位和原地表/变体/荒芜置清位", ErrUnsupported)
 		}
