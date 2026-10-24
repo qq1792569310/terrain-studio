@@ -75,7 +75,11 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	p.Terrain.Points = bytes.Clone(p.GroundBytes)
 	p.Rules.MinHeight = -2048
 	p.Rules.MaxSlope = 85
-	p.Rules.Blight = &editdoc.BlightBrushRules{DCT: editdoc.BuildBlightDCT(0, 0, 0, 0, 0), Ground: []editdoc.BlightGroundRule{{ID: p.Terrain.GroundIDs[0], Present: true, Priority: 1}}}
+	// 冷规则逐项对应完整原表；重复ID仍占原位置，不按可显示范围截断。
+	p.Rules.Blight = &editdoc.BlightBrushRules{DCT: editdoc.BuildBlightDCT(0, 0, 0, 0, 0), Ground: make([]editdoc.BlightGroundRule, len(p.Terrain.GroundIDs))}
+	for n, id := range p.Terrain.GroundIDs {
+		p.Rules.Blight.Ground[n] = editdoc.BlightGroundRule{ID: id, Present: true, Priority: 1}
+	}
 	for n := range p.Rules.TextureWeights {
 		p.Rules.TextureWeights[n] = 1
 	}

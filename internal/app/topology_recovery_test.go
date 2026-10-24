@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -195,7 +196,12 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 }
 
 func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
-	p, d := r11Fixture(t)
+	// 冷构造只接未执行初根；首个真实维护也必须保在完整恢复尾中。
+	p, d := r10AppFixtureKind(t, false, true)
+	cold := p.Cliffs.State.ScheduleInfo()
+	if !p.Cliffs.State.LogicalCold() || cold.Order != 0 || cold.Tick != 0 || cold.ResidentCount != 0 || p.Cliffs.State.Info().SlotCount != 0 || p.Blight.State.Cost().QuadCount != 0 {
+		t.Fatal("冷checkpoint种子已执行维护", cold)
+	}
 	cp, err := render.NewCliffRecoveryState(p.Scene)
 	if err != nil {
 		t.Fatal(err)
@@ -205,14 +211,20 @@ func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
 		t.Fatal(err)
 	}
 	baseOrder, err := render.TerrainCheckpointOrder(shadow, model, cp)
-	if err != nil || baseOrder != p.Cliffs.State.ScheduleInfo().Order {
+	if err != nil || baseOrder != 0 || baseOrder != cold.Order {
 		t.Fatal("三CP缺同一真实前驱", err)
 	}
 	fresh := r10Clone(p)
 	var tail []renderTailEntry
 	add := func(change editdoc.ChangeSet) {
 		t.Helper()
+		if change.Terrain == nil {
+			t.Fatal("完整恢复尾缺同体Plan")
+		}
 		info := change.Terrain.Info()
+		if info.BeforeOrder != baseOrder+uint64(len(tail)) || info.AfterOrder != info.BeforeOrder+1 {
+			t.Fatal("完整恢复尾真实前驱断链", info)
+		}
 		binding, err := render.BindTerrainPlan(change.Terrain, info.BeforeOrder, info.AfterOrder)
 		if err != nil {
 			t.Fatal(err)
@@ -221,10 +233,17 @@ func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
 		tail = append(tail, renderTailEntry{job: change.CommandID, delta: &copy, binding: binding, beforeOrder: info.BeforeOrder, afterOrder: info.AfterOrder})
 		r11Publish(t, fresh, change)
 	}
+	first := r11Maintain(t, fresh, d, "scope1", 7)
+	if first.Terrain == nil || first.Terrain.Info().EventKind != editdoc.TerrainEventMaintenance || first.Terrain.Info().BeforeSchedule.Tick != 0 || first.Terrain.Info().AfterSchedule.Tick != 1 || len(first.Terrain.SurfacePatch().ChangedSurfaceCells) == 0 {
+		t.Fatal("恢复尾未保真实首维护")
+	}
+	add(first)
+	if _, err = render.NewCliffRecoveryState(fresh.Scene); !errors.Is(err, render.ErrConflict) {
+		t.Fatal("首维护后的暖态仍可冒冷checkpoint", err)
+	}
 	id := [4]byte{'L', 'd', 'r', 'o'}
 	variation := int32(7)
 	add(r11Brush(t, fresh, d, "ramp", &editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &id, Variation: &variation}, false))
-	add(r11Maintain(t, fresh, d, "scope1", 7))
 	undo, err := d.Undo(editdoc.Meta{CommandID: "undo", ExpectedRevision: d.State().Revision})
 	if err != nil {
 		t.Fatal(err)
@@ -243,6 +262,9 @@ func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
 		t.Fatal(err)
 	}
 	add(last)
+	if len(tail) != 4 || tail[0].delta.Terrain != first.Terrain || tail[1].delta.Terrain.Info().EventKind != editdoc.TerrainEventAuthor || tail[2].delta.Terrain != undo.Terrain || tail[3].delta.Terrain != last.Terrain || last.Terrain.Info().AfterOrder != baseOrder+4 {
+		t.Fatal("冷三CP后的四条真实完整尾错误")
+	}
 	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
 	before := bytes.Clone(p.GroundBytes)
 	state := p.Cliffs.State
