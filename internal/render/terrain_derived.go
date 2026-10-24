@@ -9,6 +9,7 @@ import (
 	"sort"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -67,6 +68,28 @@ func CheckTerrainPlanBudget(p *editdoc.TerrainPlan) error {
 		return ErrInvalidInput
 	}
 	i := p.Info()
+	if p.AfterSurface().Scheduled() {
+		before, after := p.BudgetBeforeCosts(), p.BudgetAfterCosts()
+		if before.SurfaceOwnedBytes == 0 || before.BlightOwnedBytes == 0 || after.SurfaceOwnedBytes != p.AfterSurface().Cost().OwnedBytes || after.BlightOwnedBytes != p.AfterBlight().Cost().OwnedBytes {
+			return fmt.Errorf("%w：计划封存的前后成本不完整", ErrConflict)
+		}
+		// R已含After新增页；必要下界只从合法Before出发。Doc构造峰值由C另账。
+		var held terrainByteBudget
+		held.add(before.SurfaceOwnedBytes, 1)
+		held.add(before.BlightOwnedBytes, 1)
+		held.add(max(before.DocumentOwnedBytes, after.DocumentOwnedBytes), 1)
+		held.add(i.RetainedBytes, 1)
+		held.add(i.ExportBytes, 1)
+		held.add(72, 1)
+		if err := held.check("计划Before及真实新增保留/导出"); err != nil {
+			return err
+		}
+		var root terrainByteBudget
+		root.add(after.SurfaceOwnedBytes, 1)
+		root.add(after.BlightOwnedBytes, 1)
+		root.add(after.DocumentOwnedBytes, 1)
+		return root.check("计划After独立根")
+	}
 	total, err := jointTerrainInstanceBytes(i.SurfaceCost, i.BlightCost)
 	if err != nil {
 		return err
@@ -82,6 +105,50 @@ func CheckTerrainPlanBudget(p *editdoc.TerrainPlan) error {
 		return fmt.Errorf("%w：计划联合实例声明%d超过%d", ErrUnsupported, total, cliff.InstanceBudgetBytes)
 	}
 	return nil
+}
+
+// 逻辑字节账在乘加前核溢出；它不代表Go heap或GPU分配。
+type terrainByteBudget struct {
+	bytes uint64
+	err   error
+}
+
+func (b *terrainByteBudget) add(count, size uint64) {
+	if b.err != nil {
+		return
+	}
+	if size != 0 && count > math.MaxUint64/size || b.bytes > math.MaxUint64-count*size {
+		b.err = fmt.Errorf("%w：地形预算乘加溢出", ErrInvalidInput)
+		return
+	}
+	b.bytes += count * size
+}
+
+func (b terrainByteBudget) check(stage string) error {
+	if b.err != nil {
+		return b.err
+	}
+	if b.bytes > cliff.InstanceBudgetBytes {
+		return fmt.Errorf("%w：%s声明%d超过%d", ErrUnsupported, stage, b.bytes, cliff.InstanceBudgetBytes)
+	}
+	return nil
+}
+
+func validateTerrainBudgetBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
+	if p == nil || surface == nil || extra == nil {
+		return ErrInvalidInput
+	}
+	i := p.Info()
+	if i.BeforeSurfaceKey != surface.Info().Key || i.BeforeBlightKey != extra.Info().Key {
+		return fmt.Errorf("%w：预算不是实际已接纳前驱", ErrConflict)
+	}
+	if surface.Scheduled() {
+		before := p.BudgetBeforeCosts()
+		if before.SurfaceOwnedBytes != surface.Cost().OwnedBytes || before.BlightOwnedBytes != extra.Cost().OwnedBytes {
+			return fmt.Errorf("%w：预算前驱成本与实际根不符", ErrConflict)
+		}
+	}
+	return CheckTerrainPlanBudget(p)
 }
 
 func terrainInputMode(input InitialScene) uint64 {
@@ -490,6 +557,9 @@ func (t *terrainData) planDerived(delta ChangeSet, patch map[uint32][7]byte) (cl
 		info := p.Info()
 		if t.state.TopologyCatalogKey() == (cliff.Key{}) || info.CatalogKey != t.state.TopologyCatalogKey() || info.BeforeSurfaceKey != t.state.Info().Key {
 			return cliff.HeightPatch{}, cliff.Cost{}, ErrConflict
+		}
+		if t.state.Scheduled() && p.BudgetBeforeCosts().SurfaceOwnedBytes != t.state.Cost().OwnedBytes {
+			return cliff.HeightPatch{}, cliff.Cost{}, fmt.Errorf("%w：实际地表前驱成本不同", ErrConflict)
 		}
 		if err := CheckTerrainPlanBudget(p); err != nil {
 			return cliff.HeightPatch{}, cliff.Cost{}, err

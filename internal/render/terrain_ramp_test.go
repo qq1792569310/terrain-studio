@@ -25,6 +25,12 @@ import (
 
 func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.Document, InitialScene, *kkwerand.Process) {
 	t.Helper()
+	return r11SizedFixture(t, paletteCount, override, 17)
+}
+
+// 33点受控平面只验规模/预算，不替换真实主图及其独立几何金值。
+func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) (*editdoc.Document, InitialScene, *kkwerand.Process) {
+	t.Helper()
 	maintenance := false
 	var native map[string][]byte
 	if os.Getenv("TERRAIN_V3_GPU_TEST") == "1" {
@@ -36,10 +42,25 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 		}
 		return r11ModelPresent(p)
 	}
-	w, h := 17, 17
+	w, h := size, size
 	ids := []string{"CLdi"}
 	raw := r11TerrainBytes(t, paletteCount, override)
-	header := len(raw) - 7*w*h
+	header := len(raw) - 7*17*17
+	if size != 17 {
+		if size != 33 || override != nil {
+			t.Fatal("规模合同只允许独立33点平面")
+		}
+		raw = append([]byte(nil), raw[:header]...)
+		binary.LittleEndian.PutUint32(raw[header-16:], uint32(w))
+		binary.LittleEndian.PutUint32(raw[header-12:], uint32(h))
+		for i := 0; i < w*h; i++ {
+			var p [7]byte
+			binary.LittleEndian.PutUint16(p[:], 8192)
+			binary.LittleEndian.PutUint16(p[2:], 8192)
+			p[6] = 0xf2
+			raw = append(raw, p[:]...)
+		}
+	}
 	if header < 37 {
 		t.Fatal("固定W3E头无效")
 	}
@@ -122,7 +143,7 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 	}
 	image := bytes.Repeat([]byte{0, 0, 255, 0}, 64)
 	record := special.RawRecord{TypeID: special.FourCC{'Y', 'C', 'x', '1'}, DiskValue: 0xdeadbeef, X: 2, Y: 3}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: 17, Height: 17}, CapturedRevision: 1, Points: points, Height: height, Records: []special.RawRecord{record}, Footprints: []special.FootprintInput{{Kind: special.PathTexImage, FieldSourceKey: special.Key{11, 92}, ImageSourceKey: special.Key{11, 93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}}, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: []special.RawRecord{record}, Footprints: []special.FootprintInput{{Kind: special.PathTexImage, FieldSourceKey: special.Key{11, 92}, ImageSourceKey: special.Key{11, 93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}}, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -572,6 +593,17 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 		t.Fatal(e)
 	}
 	base := cp.Info()
+	var checkpointWater bytes.Buffer
+	for _, c := range cp.waterBody {
+		waterRecoveryBytes(&checkpointWater, c)
+	}
+	quoteBefore, e := r.QuoteTerrainRecovery()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if quoteBefore.RecoveryPeakBytes <= quoteBefore.RecoveryRetainedBytes {
+		t.Fatal("三CP报价缺新owner/完整性阶段")
+	}
 	var tail []ChangeSet
 	for i := 0; i < 2; i++ {
 		kind := editdoc.RampGround
@@ -584,6 +616,34 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 		}
 		tail = append(tail, c)
 		tail = append(tail, R11TestMaintain(t, d, r))
+	}
+	warmQuote, e := r.QuoteTerrainRecovery()
+	if e != nil {
+		t.Fatal(e)
+	}
+	frame := r.modelFrame
+	r.modelFrame = nil
+	withoutFrame, e := r.QuoteTerrainRecovery()
+	r.modelFrame = frame
+	if e != nil || warmQuote.TerrainOwnedBytes <= withoutFrame.TerrainOwnedBytes {
+		t.Fatal("旧准备帧仍借water/地形目录却提前退账", e)
+	}
+	if warmQuote.Identity.Order != tail[3].TerrainPlan.Info().AfterOrder || warmQuote.Identity.Order <= quoteBefore.Identity.Order {
+		t.Fatal("暖报价借旧owner/order")
+	}
+	// 旧CP仍独立持退休页；union不能只按AfterOwned猜，也不能按引用数重算共享页。
+	current := editdoc.TerrainBudgetRoot{Surface: r.scene.terrain.state, Blight: r.scene.blight.source.State}
+	only, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current})
+	if e != nil {
+		t.Fatal(e)
+	}
+	both, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current, {Surface: cp.state, Blight: cp.blight.State}})
+	if e != nil || both <= only {
+		t.Fatal("旧CP退休页/旧根小头未计", only, both, e)
+	}
+	dup, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current, current})
+	if e != nil || dup != only {
+		t.Fatal("同根重复引用被重复收费", only, dup, e)
 	}
 	fresh := R11TestFresh(t, d, s, sh, mo, cp, tail)
 	bare := fresh
@@ -606,6 +666,13 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 	}
 	if cp.Info() != base || cp.materials.PaletteKey == r.scene.terrainMaterials.state.PaletteKey || len(cp.materials.GroundIDs) != 1 {
 		t.Fatal("恢复消耗/改写原CP表")
+	}
+	var stillWater bytes.Buffer
+	for _, c := range cp.waterBody {
+		waterRecoveryBytes(&stillWater, c)
+	}
+	if !bytes.Equal(checkpointWater.Bytes(), stillWater.Bytes()) {
+		t.Fatal("暖恢复/报价改写原CP water正文")
 	}
 	for _, badTail := range [][]ChangeSet{tail[1:], append(append([]ChangeSet(nil), tail...), tail[3]), {tail[1], tail[0], tail[2], tail[3]}} {
 		bad := fresh
