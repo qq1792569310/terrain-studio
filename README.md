@@ -1,3 +1,15 @@
+# 当前0.12.0集中首轮未通过，三处测试修复完整待复验（2026-10-25）
+
+实际来源`15ead782d43646c018472ac398cede5e8f799aec`的[集中结果](tmp/r11-20261024/root-coordination/schedule-first-concentrated-results-r0.json)已收齐：CPU/race本轮各74主为**39过／1失败／34因测试编译阻断未执行／0skip**，子89过／1失败／0skip；40主实际运行，34项不改称运行失败。根逐64份race日志未见DATA RACE，仍有功能失败。A首次seed子例缺完整原N的Ldro规则；B未定义groundID和C的W3E尺寸类型阻断测试编译，没有据此判生产源码失败。
+
+0.12.0产品在15ead已成功构建：18701312B／SHA256 `5419427a667b912830f85849d16b8fb3e85cdbdc400a993f3ef94d2c431d4d7b`；r2独立工具build／generate／audit-original均成功。根在首次产品GPU前已[冻结独立输入](tmp/r11-20261024/root-coordination/frozen-independent-gpu-inputs-r0.json)（111原模型、52控制点／20copy，4nocapture另门），[原DLL及四归档身份](tmp/r11-20261024/root-coordination/schedule-reader-inputs-preserved-r0.json)保持。**产品GPU、HTTP/MCP编辑、新PNG、唯一保存／独立保存审计与同EXE新PID尚未执行，0.12.0未验收。** 原失败及旧`source.preserved=false`不反改，详[分层来源](tmp/r11-20261024/c-schedule-test-repair-r0/results-and-provenance-r0.json)。
+
+依[本批测试修复授权](tmp/r11-20261024/root-coordination/schedule-test-repair-authorization-r0.md)，[A最终READY](tmp/r11-20261024/a-schedule-test-repair-r0/ready-manifest-r0.json)、[B最终READY](tmp/r11-20261024/b-schedule-test-repair-r0/ready-manifest-r0.json)及[C交付](tmp/r11-20261024/c-schedule-test-repair-r0/handoff-r0.md)现完整：只补A局部完整原N规则、B同表palette首项和C测试`w3e.Terrain.Width/Height`的int32转换，生产、r2工具、独立金值及原始记录保持。C[实际影响](tmp/r11-20261024/c-schedule-test-repair-r0/related-checks-r0.json)分13共享夹具调用与23原编译阻断主；根拟按A1＋B11＋C23集中复验35主／3包，尚未运行，余39过保15ead，既有未影响74保旧来源。不机械全74／148复测。严格仅测试／文档变化，继续沿15ead实际EXE，不为新维护SHA重建。
+
+本修复仅gofmt／文本／声明／身份静态核，**未修复后编译、CPU/race、工具或产品运行，不作修复通过**；根独占集中验收和串行中文Git，不预填提交／复验SHA。固定同一Sol/max三人池继续复用，不派生／换池。仅收口0.12.0，已知问题修复、相关验收通过并正式提交后由根暂停目标，不开展0.13；完整V3和原生1:1仍未完成，取消的GUI编辑不恢复。以下旧全文字节／语态／顺序保持。
+
+## 本轮测试修复前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前0.12.0调度内存完整修复待根集中验证（2026-10-25）
 
 [唯一追加施工计划](docs/R11-SCHEDULE-MEMORY-REPAIR.md)已实际提交为`1c9478d7266cbc12cacfd11422d80a9a2fb517f7`。依[实施授权](tmp/r11-20261024/root-coordination/schedule-implementation-authorization-r0.md)，固定A/B/C完整源码及直接合同现已静态交付：[A最终READY](tmp/r11-20261024/a-schedule-implementation-r0/ready-manifest-r0.json)、[B最终r1 READY](tmp/r11-20261024/b-schedule-implementation-r0/ready-manifest-r1.json)、[C代码READY](tmp/r11-20261024/c-schedule-implementation-r1/code-ready-r0.json)；B本地r0只保形成时原件。**仅gofmt／文本／声明／长度SHA静态核，未本批Go解析／类型／编译、CPU/race、工具、产品、HTTP／GPU、PNG或保存冷开；不是修复通过。** 不预填开发／验收提交或未来EXE身份。
