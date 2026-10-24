@@ -31,7 +31,7 @@ type PreparedRamp struct {
 }
 
 func (p *Prepared) RampReady() bool {
-	return p.TopologyReady() && p.Ramp != nil && p.Ramp.Universe != nil && p.Scene.TerrainMaterials != nil && p.Scene.TerrainMaterials.Universe == p.Ramp.Universe
+	return p.TopologyReady() && p.Cliffs.Topology.WaterReady && p.Ramp != nil && p.Ramp.Universe != nil && p.Scene.TerrainMaterials != nil && p.Scene.TerrainMaterials.Universe == p.Ramp.Universe
 }
 
 // Terrain表本身也先扣parse目录，不在完整包分叉之后留一个无账的SLK。

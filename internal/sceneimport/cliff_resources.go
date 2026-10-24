@@ -367,7 +367,11 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	}
 	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
 	selectionInput := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: specialRuntime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits}
-	plan, e := cliff.PlanSelection(selectionInput)
+	planSelection := cliff.PlanSelection
+	if i.logicalCold {
+		planSelection = cliff.PlanLogicalSelection
+	}
+	plan, e := planSelection(selectionInput)
 	if e != nil {
 		return e
 	}
@@ -422,34 +426,40 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		return e
 	}
 	input := cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selection, Resources: resources, Limits: limits}
-	cost, e := cliff.EstimateCold(input)
+	estimate, compile := cliff.EstimateCold, cliff.CompileCold
+	if i.logicalCold {
+		estimate, compile = cliff.EstimateLogicalCold, cliff.CompileLogicalCold
+	}
+	cost, e := estimate(input)
 	if e != nil {
 		return e
 	}
 	if e = checkCliffInstance(cost); e != nil {
 		return e
 	}
-	progress("编译普通崖坡完整冷几何与冷热依赖")
-	state, e := cliff.CompileCold(input)
+	if i.logicalCold {
+		progress("建立原N／无实例的逻辑冷根，实际派生等待首维护")
+	} else {
+		progress("编译旧无调度预览的冷几何与冷热依赖")
+	}
+	state, e := compile(input)
 	if e != nil {
 		return e
 	}
 	var runtime []render.GroundTexture
 	var runtimeObjects []cliff.TextureObjectKey
-	for _, g := range selection.RuntimeGrounds() {
-		if uint64(g.Index) != uint64(len(runtime)) {
-			return errors.New("runtime地表目录不连续")
-		}
+	for _, id := range state.GroundIDs() {
+		index := len(runtime)
 		var texture render.GroundTexture
 		var object cliff.TextureObjectKey
-		if int(g.Index) < len(p.Scene.Ground) && p.Terrain.GroundIDs[g.Index] == [4]byte(g.ID) {
-			texture, object = p.Scene.Ground[g.Index], b.baseGroundObjects[g.Index]
+		if index < len(p.Scene.Ground) && p.Terrain.GroundIDs[index] == [4]byte(id) {
+			texture, object = p.Scene.Ground[index], b.baseGroundObjects[index]
 		} else {
-			row := groundTable.Row(string(g.ID[:]))
+			row := groundTable.Row(string(id[:]))
 			if row == nil {
-				return &CliffColdError{Stage: "runtime-ground", Row: string(g.ID[:]), Field: "dir/file", Resource: i.source(`TerrainArt\Terrain.slk`), Cause: errors.New("实际运行地表行缺失")}
+				return &CliffColdError{Stage: "runtime-ground", Row: string(id[:]), Field: "dir/file", Resource: i.source(`TerrainArt\Terrain.slk`), Cause: errors.New("实际运行地表行缺失")}
 			}
-			texture, object, e = b.ground([4]byte(g.ID), row["dir"], row["file"])
+			texture, object, e = b.ground([4]byte(id), row["dir"], row["file"])
 			if e != nil {
 				return e
 			}
@@ -458,7 +468,8 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		runtimeObjects = append(runtimeObjects, object)
 	}
 	var fallback *render.CliffTextureBinding
-	for id, total := uint64(0), uint64(p.Terrain.Width-1)*uint64(p.Terrain.Height-1); id < total; id++ {
+	// 未执行的逻辑格不调用旧全图primitive扫描；未来stock0由完整目录无条件预备。
+	for id, total := uint64(0), uint64(p.Terrain.Width-1)*uint64(p.Terrain.Height-1); !i.logicalCold && id < total; id++ {
 		cell, err := state.GroundCell(cliff.CellID(id))
 		if err != nil {
 			return err

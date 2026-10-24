@@ -187,6 +187,7 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 	files[`terrainart\water.slk`] = []byte(body + fmt.Sprintf("C;X%d;Y1;K\"impassable\"\nC;X%d;Y2;K\"0\"\nE\n", column, column))
 	files[`ui\miscdata.txt`] = append(files[`ui\miscdata.txt`], []byte("\n[Water]\nMinDepth=10\nMaxDepth=74\nDeepLevel=42\n")...)
 	i, b, ground, doodads := r9ColdSetup(t, files, p)
+	i.logicalCold = true
 	if err := i.prepareSpecial(p, r9Seed(p), doodads, nil, b, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -196,10 +197,7 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 	if err := i.prepareR2Resources(p, r9Seed(p), ground, doodads, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := i.prepareCliffs(p, ground, b, nil); err != nil {
-		t.Fatal(err)
-	}
-	if err := i.prepareBlight(p, b, nil); err != nil {
+	if err := i.prepareTerrainCold(p, ground, b, nil); err != nil {
 		t.Fatal(err)
 	}
 	var err error

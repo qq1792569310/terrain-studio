@@ -2,6 +2,7 @@ package sceneimport
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -9,12 +10,18 @@ import (
 )
 
 func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
-	p, i, b, _ := r10ColdFixture(t, func(files resourceMap, _ *Prepared) {
+	p, i, b, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
 		files[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"ldrt", "grounddir", "ground", "0", "1", "1", "3"}, []string{"Ldro", "grounddir", "ground", "1", "1", "1", "1"}, []string{"GILB", "grounddir", "ground", "1", "1", "1", "4"})
 	})
 	if !p.RampReady() {
 		t.Fatal(p.Cliffs.TopologyPreparation)
 	}
+	waterReady := p.Cliffs.Topology.WaterReady
+	p.Cliffs.Topology.WaterReady = false
+	if p.RampReady() {
+		t.Fatal("普通水消费者未齐也签完整RampReady")
+	}
+	p.Cliffs.Topology.WaterReady = waterReady
 	rows := p.Ramp.Universe.Rows()
 	if len(rows) != 4 || len(p.Ramp.Bindings) != 4 || len(p.PathingRules.Ground) != 4 {
 		t.Fatal("完整Master被截或按大小写折叠", rows)
@@ -64,12 +71,88 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 	if p.Cliffs.State != before || len(b.objects) != objects || len(i.textures) != textures {
 		t.Fatal("拒绝污染原包")
 	}
-	bad, _, _, _ := r10ColdFixture(t, func(fs resourceMap, _ *Prepared) {
+	bad, _, _, _ := r11ColdFixture(t, func(fs resourceMap, _ *Prepared) {
 		fs[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Ldro", "missing", "image", "1", "1", "1", "1"})
 	})
 	if bad.RampReady() || bad.Ramp != nil || bad.Scene.TerrainMaterials != nil || bad.Cliffs.State == nil {
 		t.Fatal("未来缺材质发布半份目录", bad.Cliffs.TopologyPreparation)
 	}
+	t.Run("未来缺源先丢私候选再一次旧预览", func(t *testing.T) {
+		preview, loader, builder, table, _ := r11LogicalInput(t, func(fs resourceMap, _ *Prepared) {
+			fs[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Ldro", "future", "one", "1", "1", "1", "1"}, []string{"Lgrs", "missing", "image", "1", "1", "1", "1"})
+			fs[`future\one.tga`] = r5WaterTGA(4, 4, []byte{37, 38, 39, 255})
+		})
+		discarded, fallback := 0, 0
+		builder.budget.started = func(stage string) {
+			if stage == "logical-cold-discarded" {
+				discarded++
+			}
+			if stage == "legacy-preview-fallback" {
+				fallback++
+				if discarded != 1 || preview.Cliffs != nil || preview.Ramp != nil || preview.Scene.TerrainMaterials != nil || loader.source(`future\one.tga`).SHA256 != "" {
+					t.Fatal("回退前未释放私有根／源目录，或半表已经泄漏")
+				}
+			}
+		}
+		if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
+			t.Fatal("合法旧预览被完整包缺源拖垮", err)
+		}
+		if discarded != 1 || fallback != 1 || preview.RampReady() || preview.TopologyReady() || preview.Ramp != nil || preview.Scene.TerrainMaterials != nil || preview.Cliffs.State.LogicalCold() || preview.Cliffs.State.ScheduleInfo().BootstrapKey != ([32]byte{}) || preview.Cliffs.TopologyPreparation.State != "unavailable" || preview.Cliffs.TopologyPreparation.Stage == "" {
+			t.Fatal("回退次数／来源阶段／无调度能力不准确", discarded, fallback, preview.Cliffs.TopologyPreparation)
+		}
+		if loader.source(`future\one.tga`).SHA256 != "" || len(preview.Cliffs.State.GroundIDs()) != len(preview.Terrain.GroundIDs) {
+			t.Fatal("失败完整包的未来资源或追加表混入旧preview")
+		}
+	})
+	t.Run("完整包预算拒绝仍只回退一次", func(t *testing.T) {
+		preview, loader, builder, table, _ := r11LogicalInput(t, nil)
+		used := builder.budget.limit - builder.budget.remaining
+		builder.budget.limit, builder.budget.remaining = used+(1<<20), 1<<20
+		fallback := 0
+		builder.budget.started = func(stage string) {
+			if stage == "legacy-preview-fallback" {
+				fallback++
+			}
+		}
+		if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
+			t.Fatal("旧预览自身在该有界预算内不应失败", err)
+		}
+		fact := preview.Cliffs.TopologyPreparation
+		if fallback != 1 || preview.RampReady() || preview.TopologyReady() || preview.Ramp != nil || preview.Scene.TerrainMaterials != nil || preview.Cliffs.State.LogicalCold() || fact.State != "unavailable" || !strings.Contains(fact.Reason, "预算") || !strings.HasPrefix(fact.Stage, "topology-") {
+			t.Fatal("预算失败丢失具体阶段或反复完整包尝试", fallback, fact)
+		}
+	})
+	t.Run("选中地图坏读不换客户端同名源", func(t *testing.T) {
+		preview, loader, builder, table, _ := r11LogicalInput(t, func(fs resourceMap, _ *Prepared) {
+			fs[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Ldro", "future", "one", "1", "1", "1", "1"})
+		})
+		broken := errors.New("受控地图覆盖坏读")
+		loader.doc.(*r6CliffMap).bad = map[string]error{`future\one.tga`: broken}
+		client := loader.game.(*r6CliffGame)
+		client.files[`future\one.tga`] = r5WaterTGA(4, 4, []byte{37, 38, 39, 255})
+		if err := loader.prepareTerrainCold(preview, table, builder, nil); err != nil {
+			t.Fatal(err)
+		}
+		fact := preview.Cliffs.TopologyPreparation
+		if preview.RampReady() || fact.Stage != "resource-read" || fact.Source.Source != "map" || !strings.Contains(fact.Reason, broken.Error()) || client.reads != 0 {
+			t.Fatal("坏覆盖被低来源抹平", fact, client.reads)
+		}
+	})
+	t.Run("旧预览必需源也坏则返回Open错误", func(t *testing.T) {
+		preview, loader, builder, table, _ := r11LogicalInput(t, nil)
+		broken := errors.New("受控荒芜必需源坏读")
+		loader.doc.(*r6CliffMap).bad = map[string]error{`ui\worldeditdata.txt`: broken}
+		fallback := 0
+		builder.budget.started = func(stage string) {
+			if stage == "legacy-preview-fallback" {
+				fallback++
+			}
+		}
+		err := loader.prepareTerrainCold(preview, table, builder, nil)
+		if !errors.Is(err, broken) || fallback != 1 || preview.Ramp != nil || preview.Scene.TerrainMaterials != nil {
+			t.Fatal("旧preview失败仍发布半编辑包或无限重试", fallback, err)
+		}
+	})
 	// 冷发布后的来源保全；授权查询不再读归档，Grant失配必须拒。
 	snap := p.Scene.TerrainMaterials
 	grant, err := p.Ramp.Universe.Grant(p.Scene.DocID, snap.PaletteKey, [4]byte{'L', 'd', 'r', 'o'})

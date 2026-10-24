@@ -26,7 +26,13 @@ func r10AppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document) {
 }
 func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
-	p := r6AppPrepared(t, 17, 17, [2]float32{-1024, -1024})
+	logicalCold := len(ramp) > 0 && ramp[0]
+	var p *sceneimport.Prepared
+	if logicalCold {
+		p = r11UnbuiltFixture()
+	} else {
+		p = r6AppPrepared(t, 17, 17, [2]float32{-1024, -1024})
+	}
 	p.Terrain.CliffIDs = [][4]byte{{'C', 'L', 'I', 'F'}}
 	for n := range p.Scene.Terrain.Points {
 		p.Scene.Terrain.Points[n][5] = 11
@@ -80,7 +86,11 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: 17, Height: 17, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
-	in := cliff.SelectionInput{Layout: p.Cliffs.State.Layout(), Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(p.Terrain.GroundIDs[0])}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
+	layout, e := cliff.CompileLayout(cliff.GridInput{Width: 17, Height: 17, AuthorOrigin: cliff.Vec2{-1024, -1024}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	in := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(p.Terrain.GroundIDs[0])}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
 	in.GroundIDs = nil
 	for _, id := range p.Terrain.GroundIDs {
 		in.GroundIDs = append(in.GroundIDs, cliff.FourCC(id))
@@ -88,7 +98,11 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	for _, id := range p.Terrain.CliffIDs {
 		in.CliffIDs = append(in.CliffIDs, cliff.FourCC(id))
 	}
-	selectionPlan, e := cliff.PlanSelection(in)
+	planSelection, compileCold := cliff.PlanSelection, cliff.CompileCold
+	if logicalCold {
+		planSelection, compileCold = cliff.PlanLogicalSelection, cliff.CompileLogicalCold
+	}
+	selectionPlan, e := planSelection(in)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -107,7 +121,7 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	if e != nil || selected.Selection == nil {
 		t.Fatal(e)
 	}
-	state, e := cliff.CompileCold(cliff.ColdInput{Layout: in.Layout, Snapshot: snapshot, Selection: selected.Selection, Limits: limits})
+	state, e := compileCold(cliff.ColdInput{Layout: in.Layout, Snapshot: snapshot, Selection: selected.Selection, Limits: limits})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -136,12 +150,22 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	if e != nil {
 		t.Fatal(e)
 	}
+	if logicalCold {
+		state, e = cliff.ColdSchedule(state, limits)
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
 	p.Cliffs.State, p.Cliffs.Ground = state, height.Ground()
 	p.Scene.Cliffs.State, p.Scene.Cliffs.Ground = state, height.Ground()
 	pool := []render.TopologyGroundBinding{{Ground: p.Scene.Ground[0], ObjectKey: cliff.TextureObjectKey{2}, SourceKey: render.LogicalSourceKey{3}}}
 	p.Cliffs.Topology = &sceneimport.PreparedTopology{Catalog: catalog, GroundPool: pool, Height: height, SourceKey: cliff.Key{14}}
 	p.Scene.Cliffs.TopologyGroundPool = pool
-	r7RecoveryBlight(t, p)
+	if logicalCold {
+		r11LogicalBlight(t, p)
+	} else {
+		r7RecoveryBlight(t, p)
+	}
 	doo := make([]byte, 24)
 	copy(doo, "W3do")
 	doo[4], doo[8] = 8, 11

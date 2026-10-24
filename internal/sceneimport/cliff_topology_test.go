@@ -12,6 +12,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/slk"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -32,6 +33,48 @@ func r10ColdFixture(t *testing.T, change func(resourceMap, *Prepared)) (*Prepare
 	}
 	files["war3map.w3e"] = (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: int32(p.Terrain.Width), Height: int32(p.Terrain.Height), CenterX: p.Terrain.CenterX, CenterY: p.Terrain.CenterY, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
 	i, b := r9CompleteCold(t, files, p, nil)
+	return p, i, b, files
+}
+
+// 沿生产入口构造真正逻辑初根；原R9/R10默认fixture仍走明确的旧无调度兼容分支。
+func r11LogicalInput(t *testing.T, change func(resourceMap, *Prepared)) (*Prepared, *importer, *cliffBuilder, *slk.Table, resourceMap) {
+	t.Helper()
+	files, p := r9ColdFiles(t, nil)
+	p.Terrain.CliffIDs = p.Terrain.CliffIDs[:1]
+	for n := range p.Scene.Terrain.Points {
+		p.Scene.Terrain.Points[n][5] = 11
+		p.GroundBytes[n*7+5], p.Terrain.Points[n*7+5] = 11, 11
+	}
+	if change != nil {
+		change(files, p)
+	}
+	files["war3map.w3e"] = r10TerrainBody(p)
+	i, b, ground, doodads := r9ColdSetup(t, files, p)
+	i.logicalCold = true
+	if err := i.prepareSpecial(p, r9Seed(p), doodads, nil, b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.prepareR2Resources(p, r9Seed(p), ground, doodads, nil); err != nil {
+		t.Fatal(err)
+	}
+	return p, i, b, ground, files
+}
+
+func r11ColdFixture(t *testing.T, change func(resourceMap, *Prepared)) (*Prepared, *importer, *cliffBuilder, resourceMap) {
+	t.Helper()
+	p, i, b, ground, files := r11LogicalInput(t, change)
+	if err := i.prepareTerrainCold(p, ground, b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if p.Special != nil {
+		p.Special.freezeColdFacts(p.Cliffs)
+	}
+	var err error
+	p.Manifest, err = i.newCapabilityManifest(r9Seed(p), nil, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Sources = i.sourceList()
 	return p, i, b, files
 }
 
@@ -406,7 +449,7 @@ func TestR10SceneImportTopologyCatalogStableAcrossSelectionAndRuntime(t *testing
 }
 
 func TestR11SceneImportRampCatalogWholeDomain(t *testing.T) {
-	p, i, _, _ := r10ColdFixture(t, nil)
+	p, i, _, _ := r11ColdFixture(t, nil)
 	if !p.RampReady() {
 		t.Fatal("完整Ramp/Universe未就绪", p.Cliffs.TopologyPreparation)
 	}
@@ -438,5 +481,24 @@ func TestR11SceneImportRampCatalogWholeDomain(t *testing.T) {
 	}
 	if p.Scene.TerrainMaterials.Universe != p.Ramp.Universe || len(p.Ramp.Bindings) != int(p.Ramp.Universe.Info().MaterialCount) {
 		t.Fatal("目录同体丢失")
+	}
+	state := p.Cliffs.State
+	info, schedule := state.Info(), state.ScheduleInfo()
+	if !state.LogicalCold() || schedule.BootstrapKey == (cliff.Key{}) || schedule.Tick != 0 || schedule.ResidentCount != 0 || info.SlotCount != 0 || info.LayerCount != 0 || p.Blight.State.Cost().QuadCount != 0 {
+		t.Fatal("资源齐备被冒为已执行的PN／实例／荒芜", info, schedule)
+	}
+	if got := state.GroundIDs(); len(got) != len(p.Terrain.GroundIDs) || len(p.Scene.Cliffs.RuntimeGround) != len(got) {
+		t.Fatal("逻辑初根提前扩了完整作者表", got)
+	}
+	for _, chunk := range state.ScheduleChunks() {
+		if chunk.Flags != 0 || chunk.Dirty != 0x8000 || chunk.LastUse != 0 || chunk.CachePresent || chunk.BuiltPaletteKey != (cliff.Key{}) || chunk.ExecutedWPMKey != (cliff.Key{}) {
+			t.Fatal("未执行块夹带cache／旧执行身份", chunk)
+		}
+	}
+	for id := cliff.CellID(0); uint64(id) < uint64(p.Terrain.Width-1)*uint64(p.Terrain.Height-1); id++ {
+		cell, err := state.GroundCell(id)
+		if err != nil || cell.Visible || len(cell.Layers) != 0 {
+			t.Fatal("未执行格提前发布primitive", id, cell, err)
+		}
 	}
 }

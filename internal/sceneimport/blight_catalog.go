@@ -161,7 +161,11 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	layout := p.Cliffs.State.Layout().Info()
 	limits := blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
 	input := blight.ColdInput{Definition: definition, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Surface: p.Cliffs.State, Limits: limits}
-	cost, e := blight.EstimateCold(input)
+	estimate, compile := blight.EstimateCold, blight.CompileCold
+	if p.Cliffs.State.LogicalCold() {
+		estimate, compile = blight.EstimateLogicalCold, blight.CompileLogicalCold
+	}
+	cost, e := estimate(input)
 	if e != nil {
 		return blightFailure("estimate", m, i.source(m.Selected), e)
 	}
@@ -172,7 +176,7 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	if n > cliff.InstanceBudgetBytes {
 		return blightFailure("instance-preflight", m, i.source(m.Selected), &CliffBudgetError{"blight-joint-instance", m.Selected, n, cliff.InstanceBudgetBytes})
 	}
-	state, e := blight.CompileCold(input)
+	state, e := compile(input)
 	if e != nil {
 		return blightFailure("compile", m, i.source(m.Selected), e)
 	}

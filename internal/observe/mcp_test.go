@@ -227,7 +227,13 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc-1", Revision: 1, SourceSHA: sha256.Sum256(body)}, Ground: height.Ground(), View: water.GroundView{Width: width, Height: width, Points: points, Deformation: water.GroundDeformationInactive}}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
 	input := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(groundID)}, CliffIDs: []cliff.FourCC{cliff.FourCC(cliffID)}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
-	plan, e := cliff.PlanSelection(input)
+	planSelection, compileCold := cliff.PlanSelection, cliff.CompileCold
+	compileBlight := blight.CompileCold
+	logicalCold := len(ramp) > 0 && ramp[0]
+	if logicalCold {
+		planSelection, compileCold, compileBlight = cliff.PlanLogicalSelection, cliff.CompileLogicalCold, blight.CompileLogicalCold
+	}
+	plan, e := planSelection(input)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -246,7 +252,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	if e != nil || selected.Selection == nil {
 		t.Fatal(e)
 	}
-	surface, e := cliff.CompileCold(cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selected.Selection, Limits: limits})
+	surface, e := compileCold(cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selected.Selection, Limits: limits})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -274,11 +280,17 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if logicalCold {
+		surface, e = cliff.ColdSchedule(surface, limits)
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
 	definition, e := blight.CompileDefinition(blight.DefinitionInput{ResourceKey: blight.Key{3}, UVQualityCache: 1})
 	if e != nil {
 		t.Fatal(e)
 	}
-	bstate, e := blight.CompileCold(blight.ColdInput{Definition: definition, Surface: surface, Ground: snapshot, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256, MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	bstate, e := compileBlight(blight.ColdInput{Definition: definition, Surface: surface, Ground: snapshot, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256, MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

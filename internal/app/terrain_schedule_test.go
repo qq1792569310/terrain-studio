@@ -10,6 +10,25 @@ import (
 )
 
 func TestR11ControllerRampScheduleOwnerInputAndScopeQueue(t *testing.T) {
+	t.Run("逻辑初根无发布且首维护才激活局部BVH", func(t *testing.T) {
+		p, d := r10AppFixtureKind(t, false, true)
+		state := p.Cliffs.State
+		if !state.LogicalCold() || state.ScheduleInfo().Tick != 0 || state.Info().SlotCount != 0 || p.Blight.State.Cost().QuadCount != 0 {
+			t.Fatal("初根先eager再伪装调度", state.Info(), state.ScheduleInfo())
+		}
+		surface, err := newTerrainSurface(p)
+		if err != nil || surface == nil || surface.root < 0 || surface.nodes[surface.root].padding[0] != 0 {
+			t.Fatal("未执行ground被提前纳入拾取", err)
+		}
+		maintenance := r11Maintain(t, p, d, "first-real-maintenance", 1)
+		if maintenance.Terrain == nil || maintenance.Terrain.Info().BeforeSchedule.Tick != 0 || maintenance.Terrain.Info().AfterSchedule.Tick != 1 || len(maintenance.Terrain.SurfacePatch().ChangedSurfaceCells) == 0 {
+			t.Fatal("首维护没有真实执行发布域")
+		}
+		r10PublishAccepted(t, p, surface, maintenance)
+		if surface.state != maintenance.Terrain.AfterSurface() || surface.nodes[surface.root].padding[0] == 0 || p.Cliffs.State.ScheduleInfo().VisibleExecutedThroughOrder < maintenance.Terrain.Info().AfterSchedule.RequiredAuthorOrder {
+			t.Fatal("接纳后没有按真实局部域激活／覆盖")
+		}
+	})
 	p, d := r11Fixture(t)
 	before := d.State()
 	if err := terrainInstanceAllowance(p, nil, 0, cliff.InstanceBudgetBytes); err != editdoc.ErrHistoryBudget {

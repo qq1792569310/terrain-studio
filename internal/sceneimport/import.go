@@ -106,6 +106,7 @@ type importer struct {
 	modelConsumer       map[string]string
 	blightRulesEvidence *BlightBrushRulesEvidence
 	topologyDisabled    bool
+	logicalCold         bool
 	rampTableParseBytes uint64
 	rampTerrainSource   ResourceSource
 }
@@ -217,6 +218,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	defer game.Close()
 	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	i.topologyDisabled = previous != nil && !previous.TopologyReady()
+	i.logicalCold = !i.topologyDisabled
 	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}
 	p.Scene = render.InitialScene{DocID: seed.DocID, Revision: seed.Revision}
 	p.Scene.GroundProfile = render.DefaultGroundProfile()
@@ -405,11 +407,8 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			i.textures[texture.Key] = texture
 		}
 	} else {
-		if err = i.prepareCliffs(p, ground, cliffCold, progress); err != nil {
-			return nil, fmt.Errorf("普通崖坡冷准备：%w", err)
-		}
-		if err = i.prepareBlight(p, cliffCold, progress); err != nil {
-			return nil, fmt.Errorf("荒芜冷准备：%w", err)
+		if err = i.prepareTerrainCold(p, ground, cliffCold, progress); err != nil {
+			return nil, fmt.Errorf("地形完整冷准备／预览回退：%w", err)
 		}
 	}
 	for _, placement := range seed.Placements {

@@ -90,6 +90,7 @@ func topologyForkBytes(i *importer, p *Prepared, b *cliffBuilder) (uint64, error
 		{uint64(len(b.manifest.TextureRequests)), 2 * uint64(unsafe.Sizeof(CliffTextureRequest{}))},
 		{uint64(len(b.manifest.Fields)), 2 * uint64(unsafe.Sizeof(CliffFieldSource{}))},
 		{uint64(len(b.manifest.Probes)), 2 * uint64(unsafe.Sizeof(CliffPresenceSource{}))},
+		{uint64(len(p.Scene.Unsupported)) + 1, 2 * uint64(unsafe.Sizeof(render.UnsupportedFeature{}))},
 	}
 	if p.Special != nil {
 		parts = append(parts, topologyMemoryPart{1, uint64(unsafe.Sizeof(*p.Special))}, topologyMapPart(len(p.Special.modelTextures), unsafe.Sizeof(uint32(0)), unsafe.Sizeof([]specialTextureReference(nil))))
@@ -195,8 +196,10 @@ func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepar
 	for k, v := range i.sources {
 		fi.sources[k] = v
 	}
-	fc := *p.Cliffs
-	fp.Cliffs = &fc
+	if p.Cliffs != nil {
+		fc := *p.Cliffs
+		fp.Cliffs = &fc
+	}
 	if p.Special != nil {
 		fs := *p.Special
 		fs.modelTextures = make(map[uint32][]specialTextureReference, len(p.Special.modelTextures))
@@ -205,8 +208,11 @@ func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepar
 		}
 		fp.Special = &fs
 	}
-	source := *p.Scene.Cliffs
-	fp.Scene.Cliffs = &source
+	if p.Scene.Cliffs != nil {
+		source := *p.Scene.Cliffs
+		fp.Scene.Cliffs = &source
+	}
+	fp.Scene.Unsupported = append([]render.UnsupportedFeature(nil), p.Scene.Unsupported...)
 	fb.importer, fb.prepared = &fi, &fp
 	fb.objects = make(map[cliff.TextureObjectKey]cliffLoadedTexture, len(b.objects))
 	for k, v := range b.objects {
@@ -237,6 +243,107 @@ func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepar
 	return &fi, &fp, &fb, nil
 }
 
+// 候选没有GPU或外部句柄；断开全部自有目录／根后再进预览，绝不保留半份表或Grant。
+func discardTopologyCandidate(i *importer, p *Prepared, b *cliffBuilder) {
+	if p != nil {
+		*p = Prepared{}
+	}
+	if b != nil {
+		*b = cliffBuilder{}
+	}
+	if i != nil {
+		*i = importer{}
+	}
+}
+
+func topologyFailureFact(err error) TopologyPreparationFact {
+	fact := TopologyPreparationFact{State: "unavailable", Stage: "optional-bundle", Reason: err.Error()}
+	var ce *CliffColdError
+	if errors.As(err, &ce) {
+		fact.Stage, fact.Requested, fact.Selected, fact.Source = ce.Stage, ce.Requested, ce.Selected, ce.Resource
+	}
+	var blight *BlightColdError
+	if errors.As(err, &blight) {
+		fact.Stage, fact.Requested, fact.Selected, fact.Source = "blight-"+blight.Stage, blight.Requested, blight.Selected, blight.Source
+	}
+	var field *CliffFieldError
+	if errors.As(err, &field) {
+		fact.Stage, fact.Requested, fact.Source = "cliff-field", field.Field.ID+"."+field.Field.Field, field.Field.Resource
+	}
+	var budget *CliffBudgetError
+	if errors.As(err, &budget) {
+		fact.Stage, fact.Requested = budget.Stage, budget.Path
+	}
+	var read *ResourceReadError
+	if errors.As(err, &read) {
+		fact.Stage, fact.Requested = "resource-read", read.Path
+		fact.Source = ResourceSource{Path: read.Path, Source: read.Source}
+	}
+	return fact
+}
+
+// 完整编辑包成功之前只拥有私有逻辑根；旧预览只作为明确的一次失败回退。
+func (i *importer) prepareTerrainCold(p *Prepared, ground *slk.Table, b *cliffBuilder, progress func(string)) error {
+	if !i.logicalCold || i.topologyDisabled {
+		if err := i.prepareCliffs(p, ground, b, progress); err != nil {
+			return err
+		}
+		return i.prepareBlight(p, b, progress)
+	}
+	fact, err := i.tryLogicalTerrainCold(p, ground, b, progress)
+	if err == nil {
+		return nil
+	}
+	if cancelled := i.ctx.Err(); cancelled != nil {
+		return cancelled
+	}
+	// try已经释放候选拥有引用；原目录与原作者N从未被写入，回退不再尝试完整包。
+	b.budget.step("logical-cold-discarded")
+	logical, disabled := i.logicalCold, i.topologyDisabled
+	i.logicalCold, i.topologyDisabled = false, true
+	defer func() { i.logicalCold, i.topologyDisabled = logical, disabled }()
+	b.budget.step("legacy-preview-fallback")
+	if previewErr := i.prepareCliffs(p, ground, b, progress); previewErr != nil {
+		return fmt.Errorf("完整编辑包不可用（%s：%s）；旧预览也失败：%w", fact.Stage, fact.Reason, previewErr)
+	}
+	if previewErr := i.prepareBlight(p, b, progress); previewErr != nil {
+		return fmt.Errorf("完整编辑包不可用（%s：%s）；旧预览荒芜失败：%w", fact.Stage, fact.Reason, previewErr)
+	}
+	p.Cliffs.Topology, p.Ramp, p.Scene.TerrainMaterials = nil, nil, nil
+	p.Cliffs.TopologyPreparation = fact
+	return nil
+}
+
+func (i *importer) tryLogicalTerrainCold(p *Prepared, ground *slk.Table, b *cliffBuilder, progress func(string)) (fact TopologyPreparationFact, err error) {
+	fi, fp, fb, err := forkTopology(i, p, b)
+	if err != nil {
+		return topologyFailureFact(err), err
+	}
+	defer func() {
+		if err != nil {
+			discardTopologyCandidate(fi, fp, fb)
+		}
+	}()
+	if err = fi.prepareCliffs(fp, ground, fb, progress); err != nil {
+		return topologyFailureFact(err), err
+	}
+	if !fp.RampReady() {
+		fact = fp.Cliffs.TopologyPreparation
+		if fp.TopologyReady() && !fp.Cliffs.Topology.WaterReady {
+			fact = TopologyPreparationFact{State: "unavailable", Stage: "ramp-water-consumer", Reason: "现存普通水缺少完整真实消费者"}
+		}
+		return fact, fmt.Errorf("完整逻辑冷包未就绪：%s", fact.Reason)
+	}
+	if err = fi.prepareBlight(fp, fb, progress); err != nil {
+		return topologyFailureFact(err), err
+	}
+	// 所有资源、真实逻辑冷状态与紧凑荒芜都完整后，才一次交出候选所有权。
+	*p, *b = *fp, *fb
+	i.textures, i.sources = fi.textures, fi.sources
+	b.importer, b.prepared = i, p
+	return TopologyPreparationFact{State: "complete", Stage: "logical-cold-bound"}, nil
+}
+
 func (i *importer) prepareOptionalTopology(p *Prepared, ground *slk.Table, b *cliffBuilder, initial cliff.SelectionInput, selection *cliff.Selection, progress func(string)) {
 	p.Cliffs.Topology = nil
 	if i.topologyDisabled {
@@ -251,29 +358,8 @@ func (i *importer) prepareOptionalTopology(p *Prepared, ground *slk.Table, b *cl
 		err = fi.compileTopology(fp, ground, fb, initial, selection)
 	}
 	if err != nil {
-		fact := TopologyPreparationFact{State: "unavailable", Stage: "optional-bundle", Reason: err.Error()}
-		var ce *CliffColdError
-		if errors.As(err, &ce) {
-			fact.Stage, fact.Requested, fact.Selected, fact.Source = ce.Stage, ce.Requested, ce.Selected, ce.Resource
-		}
-		var field *CliffFieldError
-		if errors.As(err, &field) {
-			fact.Stage = "cliff-field"
-			fact.Requested = field.Field.ID + "." + field.Field.Field
-			fact.Source = field.Field.Resource
-		}
-		var budget *CliffBudgetError
-		if errors.As(err, &budget) {
-			fact.Stage = budget.Stage
-			fact.Requested = budget.Path
-		}
-		var read *ResourceReadError
-		if errors.As(err, &read) {
-			fact.Stage = "resource-read"
-			fact.Requested = read.Path
-			fact.Source = ResourceSource{Path: read.Path, Source: read.Source}
-		}
-		p.Cliffs.TopologyPreparation = fact
+		p.Cliffs.TopologyPreparation = topologyFailureFact(err)
+		discardTopologyCandidate(fi, fp, fb)
 		return
 	}
 	// 只有全部资源、层状态和目录校验通过才交出分叉所有权。
@@ -313,7 +399,11 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		}
 		_ = hs // 完整来源已经写入importer，原值进入Height语义Key。
 		initial.Snapshot.Ground = height.Ground()
-		plan, e := cliff.PlanSelection(initial)
+		planSelection := cliff.PlanSelection
+		if i.logicalCold {
+			planSelection = cliff.PlanLogicalSelection
+		}
+		plan, e := planSelection(initial)
 		if e != nil {
 			return e
 		}
@@ -422,7 +512,11 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 				base.Textures = append(base.Textures, r)
 			}
 		}
-		candidate, e := cliff.CompileCold(cliff.ColdInput{Layout: initial.Layout, Snapshot: initial.Snapshot, Selection: selected, Resources: base, Limits: initial.Limits})
+		compile := cliff.CompileCold
+		if i.logicalCold {
+			compile = cliff.CompileLogicalCold
+		}
+		candidate, e := compile(cliff.ColdInput{Layout: initial.Layout, Snapshot: initial.Snapshot, Selection: selected, Resources: base, Limits: initial.Limits})
 		if e != nil {
 			return e
 		}
@@ -445,16 +539,13 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	if err = b.budget.reserve("topology-runtime-ground-directory", "", runtimeBytes); err != nil {
 		return err
 	}
-	// 此时才按真实初始Selection填运行前缀，pool排序永不分配运行index。
+	// 只用实际状态的完整表；逻辑冷根保持原N，pool排序永不分配运行index。
 	var runtime []render.GroundTexture
 	var runtimeObjects []cliff.TextureObjectKey
-	for _, g := range selected.RuntimeGrounds() {
-		if g.Index != uint32(len(runtime)) {
-			return errors.New("真实初始运行Ground前缀不连续")
-		}
+	for _, id := range p.Cliffs.State.GroundIDs() {
 		found := false
 		for _, binding := range pool {
-			if binding.Ground.TileID == binary.LittleEndian.Uint32(g.ID[:]) {
+			if binding.Ground.TileID == binary.LittleEndian.Uint32(id[:]) {
 				runtime = append(runtime, binding.Ground)
 				runtimeObjects = append(runtimeObjects, binding.ObjectKey)
 				found = true
@@ -530,6 +621,12 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	state, err := cliff.BindTopology(p.Cliffs.State, cliff.TopologyBindInput{Catalog: compiled, Layers: layers, Snapshot: initial.Snapshot, Limits: initial.Limits})
 	if err != nil {
 		return err
+	}
+	if i.logicalCold {
+		state, err = cliff.ColdSchedule(state, initial.Limits)
+		if err != nil {
+			return err
+		}
 	}
 	if err = checkCliffInstance(state.Cost()); err != nil {
 		return err

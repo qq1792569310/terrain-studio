@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -8,11 +9,61 @@ import (
 	"testing"
 	"time"
 
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
+
+// 只有作者／纹理／有界目录，不借旧fixture先跑全图PN或旧冷几何。
+func r11UnbuiltFixture() *sceneimport.Prepared {
+	id := [4]byte{'T', 'E', 'S', 'T'}
+	p := &sceneimport.Prepared{Terrain: editdoc.TerrainSeed{Width: 17, Height: 17, CenterX: -1024, CenterY: -1024, GroundIDs: [][4]byte{id}}, GroundBytes: make([]byte, 289*7), Placements: map[editdoc.Handle]editdoc.Placement{}, Rules: editdoc.BrushRules{ID: "fixture-rules", MaxHeight: 1234}}
+	p.Scene = render.InitialScene{DocID: "doc", Revision: 1, ModelState: render.ModelState{DocID: "doc", SimulationRevision: 1}, GroundProfile: render.DefaultGroundProfile(), Terrain: render.TerrainSource{Width: 17, Height: 17, Center: [2]float32{-1024, -1024}, GroundTiles: []uint32{binary.LittleEndian.Uint32(id[:])}, Points: make([][7]byte, 289)}}
+	for n := range p.Scene.Terrain.Points {
+		p.Scene.Terrain.Points[n] = [7]byte{0, 0x20, 0, 0, 0, 0, 2}
+		copy(p.GroundBytes[n*7:], p.Scene.Terrain.Points[n][:])
+	}
+	p.Terrain.Points = bytes.Clone(p.GroundBytes)
+	texture := render.AssetKey{1}
+	p.Scene.Textures = []render.TextureAsset{{Key: texture, Sampling: render.SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{255, 255, 255, 255}, 16)}}}}
+	p.Scene.Ground = []render.GroundTexture{{TileID: binary.LittleEndian.Uint32(id[:]), Texture: texture, Columns: 4}}
+	cells := uint64(16 * 16)
+	nodes := cells*4 - 1
+	surfaceBytes := nodes*80 + cells*8 + 128
+	catalogBytes := surfaceBytes + 64 + 256
+	key := render.AssetKey{91}
+	p.Cliffs = &sceneimport.PreparedCliffs{CatalogHash: key, CatalogBytes: catalogBytes, SurfaceIndexBytes: surfaceBytes, SurfaceNodeCapacity: uint32(nodes)}
+	p.Scene.Cliffs = &render.CliffSource{Key: key, ColdCatalogBytes: catalogBytes, Profile: render.DefaultCliffProfile(), RuntimeGround: append([]render.GroundTexture(nil), p.Scene.Ground...), RuntimeGroundObjects: []cliff.TextureObjectKey{{2}}}
+	return p
+}
+
+// 明示人工资源身份的紧凑荒芜；R11 fixture不先生成全图几何再转调度根。
+func r11LogicalBlight(t *testing.T, p *sceneimport.Prepared) {
+	t.Helper()
+	profile := render.DefaultBlightProfile(p.Scene.GroundProfile)
+	binding := render.BlightTextureBinding{Texture: render.AssetKey{97}, SourceKey: render.LogicalSourceKey{98}, NativeSamplerFlags: 14}
+	key, err := render.BlightResourceKey(binding, render.BlightOrdinary, false, profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition, err := blight.CompileDefinition(blight.DefinitionInput{ResourceKey: key, UVQualityCache: p.Scene.GroundProfile.UVQualityCache})
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout := p.Cliffs.State.Layout().Info()
+	state, err := blight.CompileLogicalCold(blight.ColdInput{Definition: definition, Surface: p.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: 1 << 24, MaxExportBytes: 1 << 24}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Scene.Blight = &render.BlightSource{Definition: definition, State: state, Texture: binding, Outcome: render.BlightOrdinary, Profile: profile}
+	p.Scene.Environment = render.EnvironmentState{Revision: 7, ShowBlight: false}
+	p.Blight = &sceneimport.PreparedBlight{CatalogHash: render.AssetKey{99}, Definition: definition, State: state, Manifest: sceneimport.BlightManifest{Binding: binding, Outcome: render.BlightOrdinary, Profile: profile}}
+	p.Scene.Textures = append(p.Scene.Textures, render.TextureAsset{Key: binding.Texture, Sampling: render.SamplingNativeBlight, NativeSamplerFlags: 14, RepeatU: true, RepeatV: true, Levels: []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{255, 255, 255, 255}}}})
+}
 
 // 有界受信CPU夹具；人工源键明确不承担真实客户端资产/GPU证据。
 func r11InstallFixtureMaterials(t *testing.T, p *sceneimport.Prepared) {
