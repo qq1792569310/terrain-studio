@@ -1,3 +1,21 @@
+# 当前R11／0.12.0完整实现待根集中验证（2026-10-24）
+
+[R11完整计划](R11-RAMP-EDITING-PLAN.md)已由根实际提交为`3435ebf302cd64cda20f871d0ba10cc9f85b75a0`，并获[整批实现授权](../tmp/r11-20261024/root-coordination/implementation-authorization-r0.md)。A/B/C源码与直接合同、B九份独立工具现完整交付；[A最终实施READY](../tmp/r11-20261024/a-implementation-r1/ready-manifest-r0.json)、[B最终实施READY](../tmp/r11-20261024/b-implementation-r0/ready-manifest-r0.json)及[C37与六文档READY](../tmp/r11-20261024/c-implementation-r1/ready-manifest-r1.json)保实际长度／SHA和完整差异。**当前仅gofmt／文本／声明／身份静态核，未编译、未类型检查、未运行CPU/race、产品HTTP/MCP、GPU、GUI、地图生成或保存冷开验证。** 0.12.0只是源码目标，实际已验仍0.11.0／480aab6；不预填开发、修复、验收或封存SHA。
+
+[当前精确实施白名单](../tmp/r11-20261024/root-coordination/scope-implementation-r2.json)为111路径＝A45/B29/C37，按正式108→一次字段增补109→两个真实首冷入口111形成；CPU/race仍各142唯一主／9包＝32新＋110旧，执行归属A62/B31/C49。158建议去重16，不采用158主／7包。唯一GPU计划20copy＋4nocapture＝24observer；HTTP/MCP15阶段／12新PNG、全289点／4096WPM、唯一SaveReceipt／独立审计及同EXE新PID均待根实做。独立像素oracle须在首次产品GPU前生成并经根冻结，不能取产品got反推。
+
+Job接纳、作者提交、因果Maintenance覆盖和真实Receipt完成／呈现分别证明时间边界。作者Order100可由维护101完成，frame.Order取真实101；同Required的后续维护可推进Schedule／Coverage，不机械等于capture前ScheduleKey。Receipt.Required须精确等目标Required，不能借后继作者或同revision有效空事务的帧。轮询／分析停顿不算产品耗时，不新增FPS矩阵或原生速度达标声明。
+
+依[真冷收口授权](../tmp/r11-20261024/root-coordination/cold-initialization-authorization-r1.md)，成功路径从最早PlanLogicalSelection／CompileLogicalCold保完整原N、顺序和重复项；只有位置与明示PN-up／bounds的V3 bootstrap，不冒原客户端PN内存现场证据。资源目录齐备不等于已执行实例：冷根无ordinary/ramp/special槽、ground publication、cache及blight几何；BindTopology后才建真实冷调度，首个实际Maintenance按原序消费。完整包不可用时释放私有逻辑候选，再从原作者输入只走一次旧无调度preview，不继承半表／Grant、不发RampReady并保具体失败stage；旧preview必需源也失败才报Open错误，旧已打开文档保持。选中坏读不改用低优先级源。
+
+依[实施裁定](../tmp/r11-20261024/root-coordination/implementation-clarification-r0.md)，无作者正文变化的Maintenance可同revision；运行display实际扩当前同表／保存头须同Plan AuthorChanged、revision++和头dirty。Open未发布私根保初始revision，但本次成功初根不先全图append／PN／实例再清空。Open在首维护接纳后冻结实际初次可用版本，仍等当前scope对应completed／presented新帧才解除loading；普通brush目标不重绑。详[实际接口与账域](../tmp/r11-20261024/c-implementation-r1/interface-actual-r1.md)。
+
+原N首次解码、Master maps/slices、全域解码、atlas／双副本、私有冷分叉与恢复比较目录均在相关构造前预扣；冷256MiB、实例512MiB独立，32MiB候选由A构造前强制门及C尾账共同约束，声明不冒实测heap峰值。CurrentPalette、每块BuiltPalette、ExecutedWPM与旧Ref分开，append不eager全图重绑，Save3不flush。四个原生整数哨兵按小端字节拒绝ordinary，仍保完整表和资源事实。
+
+本批唯一另授YCx1原encoded MDX只读取证已单次exit0，3419B／SHA256 `02a0cfc1c1cf6b77f2d37a4a64ba6d355290753fa2481635dd015e7a0522e825`，前后五输入身份保持；未解析模型或运行产品，不作R11验收结论。旧A/C r0、合同、READY和源审问题记录保持；R10封存1430 proofs＋7文档、3713保护项及旧候选保持。固定三人池继续复用；完整V3和原生1:1仍未完成，WPM仅直接派生／保存，不扩单位导航，取消的GUI编辑不恢复为待办。
+
+## 本轮实施前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前R11／0.12.0完整坡道正式计划待根提交（2026-10-24）
 
 [完整施工计划](R11-RAMP-EDITING-PLAN.md)给出全部路径、接口、独立参考与验收门。
