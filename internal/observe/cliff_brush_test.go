@@ -30,13 +30,26 @@ func TestR10ObserveTopologyBrushIngressAndDiscovery(t *testing.T) {
 			t.Fatal("参数/权限被适配器改造")
 		}
 	}
+	for _, tool := range []editdoc.BrushTool{editdoc.BrushRaise, editdoc.BrushTexture, editdoc.BrushBlight} {
+		begin := &editdoc.BrushBegin{StrokeID: "typed-" + string(tool), RulesID: "rules", Tool: tool, Size: 1, Shape: editdoc.BrushSquare}
+		if tool == editdoc.BrushTexture {
+			begin.Texture = &editdoc.TextureBrush{GroundID: [4]byte{'L', 'd', 'r', 't'}, Variation: 0}
+		}
+		cmd := app.Command{ID: "typed-" + string(tool), Action: "brush.begin", DocID: "doc-1", ExpectedRevision: 2, BrushBegin: begin}
+		if w := call(s, "POST", "/v1/commands", cmd); w.Code != 202 {
+			t.Fatal("正常Go Marshal旧工具未入同一入口", tool, w.Code, w.Body.String())
+		}
+	}
+	if len(f.commands) != 8 {
+		t.Fatal("typed新旧工具未各一次真实透传")
+	}
 	// MCP完整真实作者文档＋队列贯通由独立两个主证明；本主只证REST严格薄接线。
 }
 
 func TestR10ObserveTopologyStrictBodiesAndPublicDeltaOwnership(t *testing.T) {
 	s, f := testServer(t)
 	base := `{"ID":"bad","Action":"brush.begin","DocID":"doc-1","ExpectedRevision":2,"BrushBegin":{"StrokeID":"x","Tool":"cliff","RulesID":"rules","Size":1,"Shape":"square","Cliff":%s%s}}`
-	for _, tail := range []string{`{"CliffID":[67,76,100],"Operation":3}`, `{"CliffID":[67,76,100,105,1],"Operation":3}`, `{"CliffID":[67,76,100,105],"Operation":5}`, `{"CliffID":[67,76,100,105],"Operation":-1}`, `{"CliffID":[67,76,100,105]}`, `{"CliffID":[67,76,100,105],"Operation":null}`, `{"CliffID":[67,76,100,105],"Operation":3,"Variation":1}`, `{"CliffID":[67,76,100,105],"Operation":3,"seed":1}`, `null`} {
+	for _, tail := range []string{`{"CliffID":[67,76,100],"Operation":3}`, `{"CliffID":[67,76,100,105,1],"Operation":3}`, `{"CliffID":[67,76,100,105],"Operation":5}`, `{"CliffID":[67,76,100,105],"Operation":-1}`, `{"CliffID":[67,76,100,105]}`, `{"CliffID":[67,76,100,105],"Operation":null}`, `{"CliffID":[67,76,null,105],"Operation":3}`, `{"CliffID":[67,76,100,105],"cliffid":[1,2,3,4,5],"Operation":3}`, `{"CliffID":[67,76,100,105],"CliffID":[1,2,3,4],"Operation":3}`, `{"CliffID":[67,76,100,105],"Operation":3,"Variation":1}`, `{"CliffID":[67,76,100,105],"Operation":3,"seed":1}`, `null`} {
 		raw := json.RawMessage(fmt.Sprintf(base, tail, ""))
 		if w := call(s, "POST", "/v1/commands", raw); w.Code != 400 {
 			t.Fatal("非法cliff正文未拒", string(raw), w.Code)
@@ -45,6 +58,12 @@ func TestR10ObserveTopologyStrictBodiesAndPublicDeltaOwnership(t *testing.T) {
 	for _, suffix := range []string{`,"Texture":null`, `,"Texture":{"GroundID":[1,2,3,4],"Variation":0}`, `,"TerrainPlan":{}`} {
 		if w := call(s, "POST", "/v1/commands", json.RawMessage(fmt.Sprintf(base, `{"CliffID":[67,76,100,105],"Operation":3}`, suffix))); w.Code != 400 {
 			t.Fatal("混合/私有正文未拒", suffix)
+		}
+	}
+	for _, world := range []string{`[null,32]`, `[32,null]`, `[null,null]`, `[1,2],"World":[3,4]`, `[1,2],"world":[3,4,5]`} {
+		raw := json.RawMessage(`{"ID":"bad-world","Action":"brush.stamp","DocID":"doc-1","ExpectedRevision":2,"BrushStamp":{"StrokeID":"x","Sequence":1,"World":` + world + `}}`)
+		if w := call(s, "POST", "/v1/commands", raw); w.Code != 400 {
+			t.Fatal("元素null/重复World未拒", string(raw), w.Code)
 		}
 	}
 	if len(f.commands) != 0 {

@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"terrainstudiokaijuv3/internal/app"
@@ -49,6 +50,77 @@ type mcpText struct {
 }
 type cliffChoiceReader interface {
 	ReadCliffChoices(string, uint64, int, int) (app.CliffChoicesSnapshot, error)
+}
+
+// 与Go结构体字段的Unicode大小写折叠等价；先拒重复，避免两次解码看到不同正文。
+func mcpFieldIdentity(name string) string {
+	var out strings.Builder
+	for _, r := range name {
+		first := r
+		for next := unicode.SimpleFold(r); next != r; next = unicode.SimpleFold(next) {
+			first = min(first, next)
+		}
+		out.WriteRune(first)
+	}
+	return out.String()
+}
+
+const commandJSONMaxDepth = 64
+
+// 唯一性只约束实际Command，capabilities/_meta等RawMessage对象保持各自协议语义。
+func commandUniqueFields(raw json.RawMessage) error {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var value func(int) error
+	value = func(depth int) error {
+		token, err := d.Token()
+		if err != nil {
+			return err
+		}
+		if delimiter, ok := token.(json.Delim); ok && (delimiter == '{' || delimiter == '[') && depth >= commandJSONMaxDepth {
+			return fmt.Errorf("Command JSON嵌套超过%d层", commandJSONMaxDepth)
+		}
+		switch token {
+		case json.Delim('{'):
+			seen := map[string]bool{}
+			for d.More() {
+				key, err := d.Token()
+				if err != nil {
+					return err
+				}
+				name, ok := key.(string)
+				if !ok {
+					return errors.New("JSON对象字段名无效")
+				}
+				folded := mcpFieldIdentity(name)
+				if seen[folded] {
+					return errors.New("JSON对象含同名或大小写重复字段")
+				}
+				seen[folded] = true
+				if err := value(depth + 1); err != nil {
+					return err
+				}
+			}
+			_, err = d.Token()
+			return err
+		case json.Delim('['):
+			for d.More() {
+				if err := value(depth + 1); err != nil {
+					return err
+				}
+			}
+			_, err = d.Token()
+			return err
+		}
+		return nil
+	}
+	if err := value(0); err != nil {
+		return err
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return errors.New("只接受单个JSON值")
+	}
+	return nil
 }
 
 func mcpDecode(raw json.RawMessage, out any) error {
@@ -355,6 +427,9 @@ func mcpTools() []mcpTool {
 // REST和MCP共同解码命令；固定数组不能由encoding/json静默丢弃多余CliffID元素。
 func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	var cmd app.Command
+	if err := commandUniqueFields(raw); err != nil {
+		return cmd, err
+	}
 	if err := mcpDecode(raw, &cmd); err != nil {
 		return cmd, err
 	}
@@ -375,10 +450,17 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 		if e := json.Unmarshal(find(outer, "BrushStamp"), &stamp); e != nil {
 			return cmd, e
 		}
-		var world []float64
-		if e := json.Unmarshal(find(stamp, "World"), &world); e != nil || len(world) != 2 {
+		var elements []json.RawMessage
+		if e := json.Unmarshal(find(stamp, "World"), &elements); e != nil || len(elements) != 2 {
 			return cmd, errors.New("World必须恰好两个数")
 		}
+		var world [2]float64
+		for n, element := range elements {
+			if err := mcpDecode(element, &world[n]); err != nil {
+				return cmd, errors.New("World元素必须为非null数值")
+			}
+		}
+		cmd.BrushStamp.World = world
 	}
 	if cmd.BrushBegin == nil {
 		return cmd, nil
@@ -402,9 +484,15 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	if err := json.Unmarshal(find(begin, "Cliff"), &cliff); err != nil {
 		return cmd, err
 	}
-	var id []uint8
-	if err := json.Unmarshal(find(cliff, "CliffID"), &id); err != nil || len(id) != 4 {
+	var elements []json.RawMessage
+	if err := json.Unmarshal(find(cliff, "CliffID"), &elements); err != nil || len(elements) != 4 {
 		return cmd, errors.New("CliffID必须恰好四个byte")
+	}
+	var id [4]byte
+	for n, element := range elements {
+		if err := mcpDecode(element, &id[n]); err != nil {
+			return cmd, errors.New("CliffID元素必须为非null byte")
+		}
 	}
 	var operation uint8
 	op := find(cliff, "Operation")
@@ -414,6 +502,8 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	if err := json.Unmarshal(op, &operation); err != nil || operation > 4 {
 		return cmd, errors.New("Operation必须显式为0..4")
 	}
+	cmd.BrushBegin.Cliff.CliffID = id
+	cmd.BrushBegin.Cliff.Operation = editdoc.CliffOperation(operation)
 	return cmd, nil
 }
 func (s *Server) decodeCommand(w http.ResponseWriter, r *http.Request) (app.Command, bool) {

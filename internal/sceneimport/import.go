@@ -420,19 +420,8 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
-	if previous != nil && previous.TopologyReady() {
-		p.Manifest = previous.Manifest
-	} else {
-		p.Special.freezeColdFacts(p.Cliffs)
-		p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
-		if err != nil {
-			return nil, err
-		}
-	}
-	if p.Water != nil {
-		p.Manifest.stats.OrdinaryWaterPrepared = true
-		p.Manifest.stats.WaterFrameSlots = len(p.Water.Manifest.Frames)
-		p.Manifest.stats.WaterFallbackSlots = p.Water.Manifest.FallbackSlots
+	if err = i.prepareCapabilities(p, seed, previous); err != nil {
+		return nil, err
 	}
 	p.Sources = i.sourceList()
 	if previous == nil || !previous.TopologyReady() {
@@ -443,6 +432,26 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	progress("资源准备完成，等待GPU登记")
 	return p, nil
+}
+
+// 完整恢复沿原不可变policy；水统计只能在首次私有Manifest发布前写入。
+func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, previous *Prepared) error {
+	if previous != nil && previous.TopologyReady() {
+		p.Manifest = previous.Manifest
+		return nil
+	}
+	p.Special.freezeColdFacts(p.Cliffs)
+	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+	if err != nil {
+		return err
+	}
+	if p.Water != nil {
+		manifest.stats.OrdinaryWaterPrepared = true
+		manifest.stats.WaterFrameSlots = len(p.Water.Manifest.Frames)
+		manifest.stats.WaterFallbackSlots = p.Water.Manifest.FallbackSlots
+	}
+	p.Manifest = manifest
+	return nil
 }
 
 func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Table) Profile {

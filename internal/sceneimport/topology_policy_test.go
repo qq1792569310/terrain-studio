@@ -78,9 +78,13 @@ func TestR10SceneImportTopologySpecialRuntimePreservationIsNative(t *testing.T) 
 	files, p := r9ColdFiles(t, []doo.SpecialDoodad{{TypeID: r9Type, Variation: 123, X: 2, Y: 2}, {TypeID: [4]byte{'N', 'O', 'N', 'E'}, Variation: 77, X: 4, Y: 4}})
 	p.Terrain.CliffIDs = p.Terrain.CliffIDs[:1]
 	files["war3map.w3e"] = r10TerrainBody(p)
-	r9CompleteCold(t, files, p, nil)
+	i, _ := r9CompleteCold(t, files, p, nil)
 	if !p.TopologyReady() {
 		t.Fatal(p.Cliffs.TopologyPreparation)
+	}
+	r10AssertGroundSources(t, p, i)
+	if p.Special.Definition.Info().RuntimeCount != 1 || len(p.Cliffs.Manifest.Models) == 0 || p.Cliffs.Manifest.Models[0].ID != 0 || p.Cliffs.Manifest.Models[0].Requested != `models\floor.mdl` || p.Cliffs.Manifest.Models[0].Selected != `models\floor.mdx` || len(p.Special.modelTextures[0]) == 0 || len(p.Cliffs.Topology.Manifest.Resources.Models) == 0 || p.Cliffs.Topology.Manifest.Resources.Models[0].ID != 0 {
+		t.Fatal("初始special实际ModelID前缀/替换纹理被完整未来目录重编号")
 	}
 	doc := r10BoundSceneDoc(t, files, p, p.Manifest.CheckTerrain)
 	definition := p.Special.Definition

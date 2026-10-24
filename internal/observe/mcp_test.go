@@ -168,7 +168,7 @@ func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
 	if e = archive.Close(); e != nil {
 		t.Fatal(e)
 	}
-	rules := editdoc.BrushRules{ID: "mcp-real-rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 50, Blight: &editdoc.BlightBrushRules{Ground: []editdoc.BlightGroundRule{{ID: groundID, Present: true, Priority: 1}}}}
+	rules := editdoc.BrushRules{ID: "mcp-real-rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 50, Blight: &editdoc.BlightBrushRules{DCT: editdoc.BuildBlightDCT(0, 0, 0, 0, 0), Ground: []editdoc.BlightGroundRule{{ID: groundID, Present: true, Priority: 1}}}}
 	for n := range rules.TextureWeights {
 		rules.TextureWeights[n] = 1
 	}
@@ -384,6 +384,36 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 func TestR10MCPStrictEnvelopeSessionAndBoundedResults(t *testing.T) {
 	s, q := r10MCPServer(t)
 	initial := q.doc.State()
+	// Token遍历有自己的64层门；不等待之后typed Decode的更大内部scanner上限。
+	nested := strings.Repeat("[", commandJSONMaxDepth) + "0" + strings.Repeat("]", commandJSONMaxDepth)
+	deepCommand := `{"ID":"deep","Action":"edit","Edit":` + nested + `}`
+	if _, err := decodeRawCommand(json.RawMessage(deepCommand)); err == nil || !strings.Contains(err.Error(), "嵌套超过64层") {
+		t.Fatal("共同Command遍历未在小型明确嵌套上限拒绝", err)
+	}
+	deepReply := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"v3_command","arguments":`+deepCommand+`}}`)
+	if deepReply.Code != 200 || !bytes.Contains(deepReply.Body.Bytes(), []byte(`"isError":true`)) || !bytes.Contains(deepReply.Body.Bytes(), []byte("嵌套超过64层")) {
+		t.Fatal("实际MCP Command未保嵌套业务拒绝", deepReply.Code, deepReply.Body.String())
+	}
+	// 这些是原协议保留的任意RawMessage正文，不采用Go Command字段的折叠语义。
+	metaInitialize := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"Mode":1,"mode":2},"clientInfo":{"name":"test"},"_meta":{"World":1,"world":2}}}`)
+	if metaInitialize.Code != 200 || bytes.Contains(metaInitialize.Body.Bytes(), []byte(`"error"`)) {
+		t.Fatal("Command唯一性误约束initialize RawMessage", metaInitialize.Body.String())
+	}
+	metaPing := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"ping","params":{"_meta":{"World":1,"world":2,"nested":`+nested+`}}}`)
+	if metaPing.Code != 200 || bytes.Contains(metaPing.Body.Bytes(), []byte(`"error"`)) {
+		t.Fatal("Command唯一性或64层门泄入_meta", metaPing.Body.String())
+	}
+	for _, arguments := range []string{
+		`{"ID":"bad-null","Action":"brush.stamp","DocID":"doc-1","ExpectedRevision":1,"BrushStamp":{"StrokeID":"x","Sequence":1,"World":[null,32]}}`,
+		`{"ID":"bad-null-id","Action":"brush.begin","DocID":"doc-1","ExpectedRevision":1,"BrushBegin":{"StrokeID":"x","Tool":"cliff","Size":1,"Shape":"square","RulesID":"mcp-real-rules","Cliff":{"CliffID":[67,76,null,105],"Operation":3}}}`,
+		`{"ID":"bad-duplicate","Action":"brush.stamp","DocID":"doc-1","ExpectedRevision":1,"BrushStamp":{"StrokeID":"x","Sequence":1,"World":[1,2],"world":[3,4,5]}}`,
+		`{"ID":"bad-duplicate-id","Action":"brush.begin","DocID":"doc-1","ExpectedRevision":1,"BrushBegin":{"StrokeID":"x","Tool":"cliff","Size":1,"Shape":"square","RulesID":"mcp-real-rules","Cliff":{"CliffID":[67,76,100,105],"cliffid":[1,2,3,4,5],"Operation":3}}}`,
+	} {
+		w := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"v3_command","arguments":`+arguments+`}}`)
+		if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"error"`)) && !bytes.Contains(w.Body.Bytes(), []byte(`"isError":true`)) {
+			t.Fatal("共同解码未拒元素null/重复字段", w.Code, w.Body.String())
+		}
+	}
 	for _, body := range []string{`[]`, `{"jsonrpc":"2.0","id":null,"method":"ping"}`, `{"jsonrpc":"1.0","id":1,"method":"ping"}`, `{"jsonrpc":"2.0","id":1,"method":"ping","unknown":1}`, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"cursor":"more"}}`, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"not_a_tool","arguments":{}}}`} {
 		w := r10MCPCall(s, body)
 		if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"error"`)) {

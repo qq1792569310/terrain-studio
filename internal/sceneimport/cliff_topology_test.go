@@ -2,11 +2,15 @@ package sceneimport
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -56,8 +60,38 @@ func r10InitialSelection(t *testing.T, p *Prepared) (cliff.SelectionInput, *clif
 	return in, step.Selection
 }
 
+func r10AssertGroundSources(t *testing.T, p *Prepared, i *importer) {
+	t.Helper()
+	for _, binding := range p.Scene.Cliffs.TopologyGroundPool {
+		found := false
+		for _, object := range p.Cliffs.Manifest.Objects {
+			if object.Object == binding.ObjectKey {
+				found = object.Texture == binding.Ground.Texture && object.SourceKey == binding.SourceKey && object.SourceKey != (render.LogicalSourceKey{}) && object.Profile == "ground" && object.Flags == 0
+			}
+		}
+		asset, ok := i.textures[binding.Ground.Texture]
+		if !found || !ok || asset.Sampling != render.SamplingNativeGroundSingleLevel {
+			t.Fatal("完整冷pool未沿同一实际ground对象/来源/原级采样", binding)
+		}
+	}
+	fallback := p.Scene.Cliffs.GroundFallback
+	if fallback == nil || fallback.SourceKey == (render.LogicalSourceKey{}) || fallback.NativeSamplerFlags != 0xff000001 {
+		t.Fatal("stock-ground真实fallback未绑定")
+	}
+	found := false
+	for _, object := range p.Cliffs.Manifest.Objects {
+		if object.Object == fallback.ObjectKey {
+			found = object.Profile == "stock-ground" && object.Texture == fallback.Texture && object.SourceKey == fallback.SourceKey && object.Flags == fallback.NativeSamplerFlags
+		}
+	}
+	asset, ok := i.textures[fallback.Texture]
+	if !found || !ok || len(asset.Levels) != 1 || asset.Levels[0].Width != 8 || asset.Levels[0].Height != 8 || !bytes.Equal(asset.Levels[0].Pixels, bytes.Repeat([]byte{0, 0, 0, 255}, 64)) {
+		t.Fatal("stock0来源或独立黑不透明8×8正文错误")
+	}
+}
+
 func TestR10SceneImportTopologyCatalogCoversFiniteDomainAndFullN(t *testing.T) {
-	p, _, _, _ := r10ColdFixture(t, func(_ resourceMap, p *Prepared) {
+	p, i, _, _ := r10ColdFixture(t, func(_ resourceMap, p *Prepared) {
 		for len(p.Terrain.CliffIDs) < 17 {
 			p.Terrain.CliffIDs = append(p.Terrain.CliffIDs, p.Terrain.CliffIDs[0])
 		}
@@ -65,6 +99,7 @@ func TestR10SceneImportTopologyCatalogCoversFiniteDomainAndFullN(t *testing.T) {
 	if !p.TopologyReady() {
 		t.Fatal("真实冷入口未完成", p.Cliffs.TopologyPreparation)
 	}
+	r10AssertGroundSources(t, p, i)
 	seen := map[string]bool{}
 	for _, probe := range p.Cliffs.Manifest.Probes {
 		seen[strings.TrimSuffix(strings.TrimSuffix(probe.Path, ".mdl"), ".mdx")] = true
@@ -136,6 +171,94 @@ func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testin
 		t.Fatal("分叉失败污染源/预算")
 	}
 	b.budget.remaining = remaining
+	t.Run("私有目录逐项前置与正文共享", func(t *testing.T) {
+		need, err := topologyForkBytes(i, p, b)
+		if err != nil || need == 0 {
+			t.Fatal(need, err)
+		}
+		b.budget.remaining = need - 1
+		started := 0
+		b.budget.started = func(stage string) {
+			if stage == "topology-private-fork" {
+				started++
+			}
+		}
+		_, _, _, err = forkTopology(i, p, b)
+		var capacity *CliffBudgetError
+		if !errors.As(err, &capacity) || capacity.Stage != "topology-private-fork" || started != 0 || p.Cliffs.State != preview || b.budget.remaining != need-1 {
+			t.Fatal("私有目录超额先复制或污染原包", err)
+		}
+		b.budget.remaining, b.budget.started = remaining, nil
+		fi, fp, fb, err := forkTopology(i, p, b)
+		if err != nil || fp.Cliffs == p.Cliffs || fb.budget == b.budget {
+			t.Fatal("分叉未私有", err)
+		}
+		for key, asset := range i.textures {
+			copyAsset := fi.textures[key]
+			if len(asset.Levels) > 0 && len(asset.Levels[0].Pixels) > 0 && &asset.Levels[0].Pixels[0] != &copyAsset.Levels[0].Pixels[0] {
+				t.Fatal("不可变像素被无声明重复制")
+			}
+			delete(fi.textures, key)
+			if _, ok := i.textures[key]; !ok {
+				t.Fatal("私有注册表改了原表")
+			}
+			break
+		}
+	})
+	t.Run("raw0表和pool构造前拒绝", func(t *testing.T) {
+		si, _, _ := r6CliffImporter(resourceMap{`terrainart\clifftypes.slk`: []byte("坏SLK正文")})
+		sb := &cliffBuilder{budget: newCliffBudget(0)}
+		started := 0
+		sb.budget.started = func(string) { started++ }
+		_, err := si.topologyCliffTable(sb, "topology-initial-table")
+		var capacity *CliffBudgetError
+		if !errors.As(err, &capacity) || capacity.Stage != "topology-initial-table" || started != 0 {
+			t.Fatal("raw0坏表先Parse而非预算前拒", err)
+		}
+		_, err = sb.topologyGroundPool(nil, []cliff.FourCC{{'L', 'd', 'r', 't'}})
+		if !errors.As(err, &capacity) || capacity.Stage != "topology-ground-pool" || started != 0 {
+			t.Fatal("pool在扣账前已创建或读row", err)
+		}
+	})
+	t.Run("目录Export临时正文单独前检", func(t *testing.T) {
+		full, importer, builder, _ := r10ColdFixture(t, func(files resourceMap, _ *Prepared) {
+			files[`doodads\terrain\cliffs\cliffsaaab0.mdx`] = r6TerrainModel()
+		})
+		if !full.TopologyReady() || len(full.Cliffs.Topology.Manifest.Resources.Models) != 1 {
+			t.Fatal("独立单源夹具未闭", full.Cliffs.TopologyPreparation)
+		}
+		resources := full.Cliffs.Topology.Manifest.Resources
+		want := resources.Models[0].Source.Info().RetainedBytes
+		doubled := resources
+		doubled.Models = append(append([]cliff.ModelResource(nil), resources.Models...), resources.Models[0])
+		if n, err := topologyExportBytes(doubled); err != nil || n != 2*want || want == 0 {
+			t.Fatal("同源别名Export调用被漏算临时拷贝", n, want, err)
+		}
+		fi, fp, fb, err := forkTopology(importer, full, builder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in, selected := r10InitialSelection(t, full)
+		table, err := fi.table(`TerrainArt\Terrain.slk`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		exported := 0
+		fb.budget.started = func(stage string) {
+			if stage == "topology-catalog-metadata" {
+				fb.budget.remaining = want - 1
+			}
+			if stage == "topology-export-workspace" {
+				exported++
+			}
+		}
+		state, hash := full.Cliffs.State, full.Cliffs.CatalogHash
+		err = fi.compileTopology(fp, table, fb, in, selected)
+		var capacity *CliffBudgetError
+		if !errors.As(err, &capacity) || capacity.Stage != "topology-export-workspace" || exported != 0 || full.Cliffs.State != state || full.Cliffs.CatalogHash != hash {
+			t.Fatal("额外Export预算不足仍调用或发布", err)
+		}
+	})
 	// 受信夹具故意令Rules不同于直接Terrain源；正常生产Rules也读取Terrain节。
 	files, q := r9ColdFiles(t, nil)
 	q.Terrain.CliffIDs = q.Terrain.CliffIDs[:1]
@@ -232,10 +355,37 @@ func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testin
 }
 
 func TestR10SceneImportTopologyCatalogStableAcrossSelectionAndRuntime(t *testing.T) {
-	p, _, _, files := r10ColdFixture(t, nil)
+	p, i, _, files := r10ColdFixture(t, nil)
 	if !p.TopologyReady() {
 		t.Fatal(p.Cliffs.TopologyPreparation)
 	}
+	t.Run("恢复只借原Manifest不写水统计", func(t *testing.T) {
+		manifest, before := p.Manifest, p.Manifest.Stats()
+		fresh := *p
+		fresh.Water = &PreparedWater{Manifest: WaterManifest{Frames: make([]WaterFrameSource, 3), FallbackSlots: 2}}
+		var readers sync.WaitGroup
+		readers.Add(1)
+		go func() {
+			defer readers.Done()
+			for n := 0; n < 128; n++ {
+				if !reflect.DeepEqual(manifest.Stats(), before) {
+					t.Error("发布后Manifest被后台恢复写入")
+				}
+			}
+		}()
+		for n := 0; n < 32; n++ {
+			if err := i.prepareCapabilities(&fresh, r9Seed(p), p); err != nil || fresh.Manifest != manifest {
+				t.Error("完整恢复换policy身份", err)
+			}
+		}
+		readers.Wait()
+		if !reflect.DeepEqual(manifest.Stats(), before) {
+			t.Fatal("原Manifest统计变化")
+		}
+		if err := i.prepareCapabilities(&fresh, r9Seed(p), nil); err != nil || fresh.Manifest == manifest || !fresh.Manifest.Stats().OrdinaryWaterPrepared || fresh.Manifest.Stats().WaterFrameSlots != 3 || fresh.Manifest.Stats().WaterFallbackSlots != 2 || !reflect.DeepEqual(manifest.Stats(), before) {
+			t.Fatal("首次冷私有Manifest未独立写水统计", err)
+		}
+	})
 	cat, key, source := p.Cliffs.Topology.Catalog, p.Cliffs.CatalogHash, p.Cliffs.Topology.SourceKey
 	d := r10BoundSceneDoc(t, files, p, p.Manifest.CheckTerrain)
 	change := r10SceneStamp(t, d, p, "first", editdoc.CliffRaiseOne, [2]float64{32, 32})
