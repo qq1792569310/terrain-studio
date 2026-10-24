@@ -535,7 +535,8 @@ func TestR9SpecialSparseDeltaCandidateAndFlightLifetime(t *testing.T) {
 			}
 			push := append([]byte(nil), old.Passes[0].Push...)
 			uniform := append([]byte(nil), old.Uploads[1].Source...)
-			oldState := r.TerrainState()
+			oldState := r.scene.terrain.state
+			oldStateInfo := oldState.Info()
 			oldChunk := r.scene.cliffs.chunks[0]
 			oldGround := r.scene.chunks[3]
 			// 快照深复制正文，避免与活chunk共用切片而掩盖原地污染；完整Ref值保持原样。
@@ -597,8 +598,29 @@ func TestR9SpecialSparseDeltaCandidateAndFlightLifetime(t *testing.T) {
 			if !late && !f.hitCliff || late && !f.hitBinding || len(f.cliffAllocated) == 0 {
 				t.Fatal("失败没有经过真实special候选分配")
 			}
-			if r.TerrainState() != oldState || r.scene.cliffs.chunks[0] != oldChunk || !reflect.DeepEqual(r.scene.chunks[3], groundSnapshot) || r.Status().AppliedRevision != 1 || r.Status().ReadySampleSerial != oldStats.ReadySampleSerial || !reflect.DeepEqual(r.scene.terrain.source.Points, oldRaw) || !reflect.DeepEqual(r.scene.water.lastPhase, oldPhase) || !bytes.Equal(push, old.Passes[0].Push) || !bytes.Equal(uniform, old.Uploads[1].Source) {
-				t.Fatal("失败污染旧state/ref/完整作者镜像/phase/冻结页")
+			statusAfterFailure := r.Status()
+			var changed []string
+			for _, check := range []struct {
+				name      string
+				unchanged bool
+			}{
+				{"真实内部State身份", r.scene.terrain.state == oldState},
+				{"State完整Info", r.scene.terrain.state.Info() == oldStateInfo},
+				{"特殊chunk身份", r.scene.cliffs.chunks[0] == oldChunk},
+				{"未触ground完整内容和Ref", reflect.DeepEqual(r.scene.chunks[3], groundSnapshot)},
+				{"作者接纳版本", statusAfterFailure.AppliedRevision == 1},
+				{"ready采样序号", statusAfterFailure.ReadySampleSerial == oldStats.ReadySampleSerial},
+				{"完整81点7B镜像", reflect.DeepEqual(r.scene.terrain.source.Points, oldRaw)},
+				{"water phase", reflect.DeepEqual(r.scene.water.lastPhase, oldPhase)},
+				{"旧packet push正文", bytes.Equal(push, old.Passes[0].Push)},
+				{"旧packet uniform正文", bytes.Equal(uniform, old.Uploads[1].Source)},
+			} {
+				if !check.unchanged {
+					changed = append(changed, check.name)
+				}
+			}
+			if len(changed) != 0 {
+				t.Fatal("失败污染旧state/ref/完整作者镜像/phase/冻结页", changed)
 			}
 			checkGroundResources("完整候选失败后")
 			for _, ref := range f.allocated {
