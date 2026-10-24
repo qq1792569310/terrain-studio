@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
+	"strings"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"unsafe"
 )
@@ -19,6 +20,9 @@ type TopologyWork struct {
 	PrimaryDisplayChunks, DirtyRebuildChunks, HeightChunks []ChunkID
 	PathingPoints, QualificationPoints                     []PointID
 	TraceKey                                               Key
+	Ramp, RampFailure, History, Deferred                   bool
+	GroundIDs                                              []FourCC
+	AuthorAppendCount                                      uint32
 }
 type TopologyInput struct {
 	UpdateInput
@@ -144,7 +148,10 @@ func (s *State) appendRuntime(id FourCC) error {
 	return nil
 }
 func (s *State) topologyBytes() uint64 {
-	b := pageOwned(s.runtimePages) + pageOwned(s.runtimeLookup) + pageOwned(s.authorPages) + pageOwned(s.topologySelection)
+	b := pageOwned(s.runtimePages) + pageOwned(s.runtimeLookup) + pageOwned(s.authorPages) + pageOwned(s.topologySelection) + pageOwned(s.groundPublications) + s.groundOwned + pageOwned(s.executedWPM)
+	if s.schedule != nil {
+		b += pageOwned(s.schedule.chunks) + pageOwned(s.schedule.pendingPages) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(s.schedule.resident))*4
+	}
 	for _, p := range s.fallbackPages {
 		b += pageOwned(p)
 	}
@@ -325,7 +332,11 @@ func validateTopologyNet(s *State, in UpdateInput) error {
 		for i := range d {
 			d[i] = c.Before[i] ^ c.After[i]
 		}
-		if d[1]&0xc0 != 0 || d[2] != 0 || d[3] != 0 || d[4]&^byte(0x2f) != 0 {
+		mask := byte(0x2f)
+		if s.Scheduled() {
+			mask = 0xbf
+		}
+		if d[1]&0xc0 != 0 || d[2] != 0 || d[3] != 0 || d[4]&^mask != 0 {
 			return fault(UnsupportedDomain, "topology-net", "夹带水/坡/保留位")
 		}
 	}
@@ -337,32 +348,52 @@ func (c *TopologyCatalog) displayPlan(s GroundSnapshot, q PointID) (displayPlan,
 	x, y := int(uint32(q)%l.info.Width), int(uint32(q)/l.info.Width)
 	chosen := -1
 	upper := false
+	var around []CellID
 	for _, d := range [4][2]int{{0, 0}, {-1, 0}, {0, -1}, {-1, -1}} {
 		nx, ny := x+d[0], y+d[1]
-		if nx < 0 || ny < 0 || nx >= int(l.info.CellWidth) || ny >= int(l.info.CellHeight) {
-			continue
+		if nx >= 0 && ny >= 0 && nx < int(l.info.CellWidth) && ny < int(l.info.CellHeight) {
+			around = append(around, CellID(ny*int(l.info.CellWidth)+nx))
 		}
-		id := CellID(ny*int(l.info.CellWidth) + nx)
-		pts, _ := l.cellPoints(id)
-		lo := c.height.Info().MaxLayer
-		first := rawPoint(s, pts[0])[6] & 15
-		different := false
-		for _, p := range pts {
-			v := rawPoint(s, p)
-			if v[4]&16 != 0 {
-				return displayPlan{}, fault(UnsupportedDomain, "topology-display", "真实读域进入ramp")
+	}
+	anyRamp := false
+	for _, cell := range around {
+		v, e := classes(l, s, cell)
+		if e != nil {
+			return displayPlan{}, e
+		}
+		if hasRamp(v) {
+			anyRamp = true
+			if rampScore(v) > 1 {
+				continue
 			}
-			lo = min(lo, int32(v[6]&15))
-			different = different || v[6]&15 != first
-		}
-		if different {
-			t, _ := ordinaryType(l, s, id)
+			t, e := rampType(l, s, cell)
+			if e != nil {
+				return displayPlan{}, e
+			}
 			chosen = int(t)
-			upper = int32(rawPoint(s, q)[6]&15) != lo
 			break
 		}
 	}
-	if chosen < 0 && c.special != nil {
+	if !anyRamp {
+		for _, cell := range around {
+			pts, _ := l.cellPoints(cell)
+			lo := c.height.Info().MaxLayer
+			first := rawPoint(s, pts[0])[6] & 15
+			different := false
+			for _, p := range pts {
+				v := rawPoint(s, p)[6] & 15
+				lo = min(lo, int32(v))
+				different = different || v != first
+			}
+			if different {
+				t, _ := ordinaryType(l, s, cell)
+				chosen = int(t)
+				upper = int32(rawPoint(s, q)[6]&15) != lo
+				break
+			}
+		}
+	}
+	if !anyRamp && chosen < 0 && c.special != nil {
 		ok, e := c.special.TouchesPoint(int32(x), int32(y))
 		if e != nil {
 			return displayPlan{}, e
@@ -399,18 +430,50 @@ func (c *TopologyCatalog) chunkPlans(s GroundSnapshot, id ChunkID, old *chunkSta
 			if covered {
 				continue
 			}
+
+			cls, e := classes(l, s, cell)
+			if e != nil {
+				return nil, nil, e
+			}
 			pts, _ := l.cellPoints(cell)
 			lo, hi := c.height.Info().MaxLayer, int32(0)
 			var v [4]int32
 			for i, p := range pts {
-				raw := rawPoint(s, p)
-				if raw[4]&16 != 0 {
-					return nil, nil, fault(UnsupportedDomain, "topology-select", "实际拓扑读域含ramp")
-				}
-				v[i] = int32(raw[6] & 15)
+				v[i] = int32(rawPoint(s, p)[6] & 15)
 				lo = min(lo, v[i])
 				hi = max(hi, v[i])
 			}
+			if hasRamp(cls) {
+				pattern := rampPattern(cls)
+				if pattern < 0 || rampScore(cls) > 1 {
+					continue
+				}
+				typ, e := rampType(l, s, cell)
+				if e != nil {
+					return nil, nil, e
+				}
+				if typ == 15 {
+					typ = 0
+				}
+				if int(typ) >= len(c.cliff) {
+					continue
+				}
+				entry := rampEntries[pattern]
+				r2, c2 := int64(y)+int64(entry.dr), int64(x)+int64(entry.dc)
+				if r2 < 0 || c2 < 0 || r2 >= int64(l.info.CellHeight) || c2 >= int64(l.info.CellWidth) {
+					return nil, nil, fault(UnsupportedDomain, "ramp-range", "第二端点越界")
+				}
+				key := strings.ReplaceAll(quadKey(cls), "R", "L")
+				row := c.rows[typ]
+				path := fmt.Sprintf("Doodads\\Terrain\\%s%s0.mdl", row.RampStem, key)
+				model, ok := c.modelIDs[catalogModelKey{typ, path, true, false}]
+				if !ok {
+					continue
+				}
+				out = append(out, slotPlan{cell: cell, chunk: id, typ: typ, ramp: true, pattern: pattern, key: key, minimum: lo, range4: [4]uint32{y, x, uint32(r2), uint32(c2)}, model: model})
+				continue
+			}
+
 			if hi == lo || min(hi, lo+2) > c.height.Info().MaxLayer {
 				continue
 			}
@@ -440,12 +503,9 @@ func (c *TopologyCatalog) chunkPlans(s GroundSnapshot, id ChunkID, old *chunkSta
 			out = append(out, slotPlan{cell: cell, chunk: id, typ: typ, key: key, variation: variation, minimum: lo, range4: [4]uint32{y, x, y, x}, model: model})
 		}
 	}
-	if old != nil {
-		for _, slot := range old.slots {
-			if !slot.plan.special {
-				continue
-			}
-			sp := slot.plan
+	if len(c.specialPlans[id]) != 0 {
+		for _, template := range c.specialPlans[id] {
+			sp := template
 			origin := uint32(sp.cell)/l.info.CellWidth*l.info.Width + uint32(sp.cell)%l.info.CellWidth
 			typ := uint32(rawPoint(s, PointID(origin))[6] >> 4)
 			if typ == 15 {
@@ -599,6 +659,23 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 	next.stamp = in.Next
 	next.layerState = in.Layers
 	next.exportLimit = in.Limits.MaxExportBytes
+	if len(in.Work.GroundIDs) > 0 {
+		if len(in.Work.GroundIDs) < int(before.runtimeCount) {
+			return nil, fault(IdentityMismatch, "palette", "完整表不得缩小")
+		}
+		for i, id := range in.Work.GroundIDs {
+			if i < int(before.runtimeCount) {
+				old, _ := before.RuntimeGround(uint32(i))
+				if old.ID != id {
+					return nil, fault(IdentityMismatch, "palette", "旧表前缀不符")
+				}
+			} else {
+				if e := next.appendRuntime(id); e != nil {
+					return nil, e
+				}
+			}
+		}
+	}
 	p := &TopologyPlan{after: next, changes: append([]PointChange(nil), in.Changes...)}
 	p.patch.Next = next
 	p.info = TopologyPlanInfo{CatalogKey: in.Catalog.info.Key, BeforeKey: before.key, TraceKey: in.Work.TraceKey, Before: before.stamp, Next: in.Next, NativeMaintenance: len(in.Work.DirtyRebuildChunks)+len(in.Work.HeightChunks) > 0}
@@ -621,11 +698,19 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		if !equalVec(v.surface.Position, pos) {
 			mark(q)
 		}
-		v.surface.Position = pos
-		v.variation = change.After[5] & 31
-		v.surface.Display.AuthorGroundIndex = change.After[4] & 15
-		v.surface.Display = next.resolveDisplay(v.surface.Display)
-		pointUpdates[uint32(q)] = v
+		if !in.Work.Deferred {
+			v.surface.Position = pos
+		}
+		if !in.Work.Deferred {
+			v.variation = change.After[5] & 31
+			v.surface.Display.AuthorGroundIndex = change.After[4] & 15
+		}
+		if !in.Work.Deferred {
+			v.surface.Display = next.resolveDisplay(v.surface.Display)
+		}
+		if !in.Work.Deferred {
+			pointUpdates[uint32(q)] = v
+		}
 		rawUpdates[uint32(q)] = change.After
 		mark(q)
 	}
@@ -674,8 +759,8 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 				}
 			}
 			d = next.resolveDisplay(d)
-			v.variation = raw[5] & 31
-			if v.surface.Display != d {
+			if v.surface.Display != d || v.variation != raw[5]&31 {
+				v.variation = raw[5] & 31
 				v.surface.Display = d
 				next.noteFallback(q, d)
 				updates[uint32(q)] = v
@@ -691,6 +776,17 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		updates := map[uint32]pointValue{}
 		for _, q := range points {
 			v := pageGet(next.points, uint32(q))
+			if next.Scheduled() {
+				pos, e := PointSurface(l, in.Before, q)
+				if e != nil {
+					return e
+				}
+				if !equalVec(v.surface.Position, pos) {
+					v.surface.Position = pos
+					updates[uint32(q)] = v
+					mark(q)
+				}
+			}
 			n, e := PointNormal(l, in.Before, q)
 			if e != nil {
 				return e
@@ -787,7 +883,7 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		base, _ := l.NativeChunkBase(id)
 		c := &chunkState{geometry: ChunkGeometry{Chunk: id, NativeBase: base}}
 		changed[id] = c
-		// 原逐chunk清旧、逐slot造新并即时接缝；尚未轮到的邻chunk仍为旧体。
+		// 原逐chunk先完成全部普通/坡道及special槽，再逐槽接缝；未来chunk仍为旧体。
 		for _, plan := range plans[id] {
 			nodes, b, e := instanceNodes(plan, sources)
 			if e != nil {
@@ -805,7 +901,9 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 				return nil, e
 			}
 			c.slots = append(c.slots, slot)
-			if e := seam(&c.slots[len(c.slots)-1]); e != nil {
+		}
+		for i := range c.slots {
+			if e := seam(&c.slots[i]); e != nil {
 				return nil, e
 			}
 		}
@@ -823,8 +921,10 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		if e != nil {
 			return nil, e
 		}
-		if e := normals(hot.PointNormalWrites); e != nil {
-			return nil, e
+		if !before.Scheduled() {
+			if e := normals(hot.PointNormalWrites); e != nil {
+				return nil, e
+			}
 		}
 	}
 	hotOrder := append([]ChunkID(nil), in.Work.HeightChunks...)
@@ -834,6 +934,11 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 	for _, id := range hotOrder {
 		if dirty[id] {
 			continue
+		}
+		if before.Scheduled() {
+			if e := normals(l.chunkPoints(id)); e != nil {
+				return nil, e
+			}
 		}
 		c := cloneChunk(id)
 		for i := range c.slots {
@@ -848,7 +953,7 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		surfaceCandidates[CellID(id)] = true
 	}
 	// 运行表只增不删；此前stock0的低编号最多16个，追加命中时局部重解原display。
-	if next.runtimeCount > before.runtimeCount {
+	if !before.Scheduled() && next.runtimeCount > before.runtimeCount {
 		for index := before.runtimeCount; index < min(next.runtimeCount, 16); index++ {
 			visitFallback(next.fallbackPages[index], 0, 24, func(q PointID) {
 				v := pageGet(next.points, uint32(q))
@@ -914,6 +1019,18 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		full.OwnedBytes -= before.deps.bytes - next.deps.bytes
 	}
 	next.cost = full
+	if next.Scheduled() && !in.Work.Deferred {
+		for _, id := range in.Work.DirtyRebuildChunks {
+			if e := next.publishGroundChunk(id); e != nil {
+				return nil, e
+			}
+		}
+		for _, id := range in.Work.PrimaryDisplayChunks {
+			if e := next.publishGroundChunk(id); e != nil {
+				return nil, e
+			}
+		}
+	}
 	next.refreshTopologyCost()
 	next.sealTopologySelection()
 	next.seal()
@@ -993,6 +1110,9 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		p.qualification = mergeQualification(a, b)
 	}
 	p.patch.NativeVisits = append([]ChunkID(nil), in.Work.DirtyRebuildChunks...)
+	for _, id := range in.Work.HeightChunks {
+		p.patch.NativeVisits = appendUnique(p.patch.NativeVisits, id)
+	}
 	for _, id := range hot.NativeVisits {
 		p.patch.NativeVisits = appendUnique(p.patch.NativeVisits, id)
 	}
@@ -1027,4 +1147,88 @@ func EstimateTopology(before *State, in TopologyInput) (Cost, error) {
 		return Cost{}, e
 	}
 	return p.info.Cost, nil
+}
+
+// 作者只执行成功尾的display；槽、PN与GPU cache由以后真实维护消费。
+func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan, SchedulePatch, error) {
+	if !before.Scheduled() || order <= before.schedule.order {
+		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-order", "前驱未调度或Order非后继")
+	}
+	original := in.Work
+	in.Work.Deferred = true
+	in.Work.DirtyRebuildChunks = nil
+	in.Work.HeightChunks = nil
+	if original.RampFailure || original.History {
+		in.Work.PrimaryDisplayChunks = nil
+	}
+	p, e := PrepareTopology(before, in)
+	if e != nil {
+		return nil, SchedulePatch{}, e
+	}
+	n := p.after
+	if n.runtimeCount > before.runtimeCount && n.stamp.Revision == before.stamp.Revision {
+		if n.stamp.Revision == ^uint64(0) {
+			return nil, SchedulePatch{}, fault(CapacityExceeded, "author-revision", "作者版本溢出")
+		}
+		n.stamp.Revision++
+		p.info.Next = n.stamp
+	}
+	r := *before.schedule
+	r.copied = 0
+	r.resident = append([]ChunkID(nil), before.schedule.resident...)
+	r.order = order
+	r.required = order
+	updates := map[uint32]ChunkSchedule{}
+	mark := func(id ChunkID, bits uint16) {
+		v, ok := updates[uint32(id)]
+		if !ok {
+			v = pageGet(r.chunks, uint32(id))
+		}
+		v.Dirty |= bits
+		v.PendingAuthorOrder = order
+		updates[uint32(id)] = v
+	}
+	for _, id := range original.DirtyRebuildChunks {
+		mark(id, 0x8008)
+	}
+	for _, id := range original.HeightChunks {
+		mark(id, 0x000b)
+	}
+	if len(original.DirtyRebuildChunks)+len(original.HeightChunks) == 0 {
+		for _, change := range in.Changes {
+			bits := uint16(0)
+			d := change.Before
+			v := change.After
+			if d[0] != v[0] || (d[1]^v[1])&63 != 0 {
+				bits |= 0x000b
+			}
+			if (d[4]^v[4])&0x9f != 0 || d[5] != v[5] || d[6] != v[6] {
+				bits |= 0x801c
+			}
+			if (d[4]^v[4])&32 != 0 {
+				bits |= 0x0018
+			}
+			for _, cell := range n.layout.incident(change.Index) {
+				mark(n.layout.cellChunk(cell), bits)
+			}
+		}
+	}
+	for _, id := range original.PrimaryDisplayChunks {
+		if !original.RampFailure && !original.History {
+			mark(id, 0x0004)
+		}
+	}
+	for _, v := range updates {
+		scheduleSet(&r, v)
+	}
+	r.seal(n.layout)
+	n.schedule = &r
+	n.refreshTopologyCost()
+	n.seal()
+	p.info.AfterKey = n.key
+	p.info.RuntimeChanged = n.derived != before.derived
+	p.patch.Next = n
+	p.info.Cost = n.cost
+	sp := SchedulePatch{Next: n, Before: before.ScheduleInfo(), After: n.ScheduleInfo(), Surface: p.Patch(), CopiedBytes: r.copied}
+	return p, sp, nil
 }

@@ -70,7 +70,17 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 			return BrushReceipt{}, ErrStrokeSequence
 		}
 	}
-	if request.StrokeID == "" || len(request.StrokeID) > 128 || request.Size < 1 || request.Size > 8 || (request.Shape != BrushCircle && request.Shape != BrushSquare) {
+	if request.StrokeID == "" || len(request.StrokeID) > 128 {
+		return BrushReceipt{}, ErrInvalidEdit
+	}
+	if request.Tool == BrushRamp {
+		if request.Size != 0 || request.Shape != "" || request.Texture != nil || request.Cliff != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+		if e := d.validateRampGrant(request.Ramp, request.MaterialGrant); e != nil {
+			return BrushReceipt{}, e
+		}
+	} else if request.Size < 1 || request.Size > 8 || (request.Shape != BrushCircle && request.Shape != BrushSquare) || request.Ramp != nil || request.MaterialGrant != nil {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
 	switch request.Tool {
@@ -95,6 +105,8 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		if d.brushRules == nil || d.brushRules.Blight == nil || d.pathing == nil {
 			return BrushReceipt{}, fmt.Errorf("%w：荒芜完整冷规则未就绪", ErrUnsupported)
 		}
+	case BrushRamp:
+		// 原独立ramp不消费size/shape。
 	case BrushCliff:
 		if request.Texture != nil {
 			return BrushReceipt{}, ErrInvalidEdit
@@ -111,7 +123,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
 	}
-	if (request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1) && !d.random.Ready() {
+	if (request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
@@ -125,6 +137,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		copyCliff := *request.Cliff
 		request.Cliff = &copyCliff
 	}
+	request.Ramp = cloneRamp(request.Ramp)
 	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
 	d.rememberBrush(receipt, f)
@@ -149,7 +162,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var points []TerrainPointChange
 	anchor := s.anchor
 	var random *kkwerand.Transaction
-	if s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 {
+	if s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
 		random, err = d.random.Begin()
 		if err != nil {
 			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
@@ -167,6 +180,13 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			work = &v
 			draws = author.draws
 		}
+	case BrushRamp:
+		var ramp *rampAuthor
+		points, ramp, err = d.planRamp(s, request, random)
+		if ramp != nil && !ramp.core.invalidTarget {
+			v := ramp.work()
+			work = &v
+		}
 	case BrushTexture:
 		points, err = d.planTexture(s, request, random)
 	case BrushBlight:
@@ -182,7 +202,8 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if work != nil {
 		dirty = d.dirtyWithWork(dirty, *work)
 	}
-	terrain, err := d.planTerrain(meta, points, len(points) != 0, work, draws)
+	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0
+	terrain, err := d.planTerrain(meta, points, authorChanged, work, draws)
 	if err != nil {
 		return BrushReceipt{}, err
 	}
@@ -192,6 +213,12 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	pathing, err := d.planPathingWork(points, nil, nil, nil, nil, work)
 	if err != nil {
 		return BrushReceipt{}, err
+	}
+	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
+		return BrushReceipt{}, e
+	}
+	if terrain != nil {
+		authorChanged = terrain.info.AuthorChanged
 	}
 	count := len(s.points)
 	for _, change := range points {
@@ -218,7 +245,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if cost > d.historyLimit-retained {
 		return BrushReceipt{}, ErrHistoryBudget
 	}
-	if len(points) != 0 && d.revision == math.MaxUint64 {
+	if authorChanged && d.revision == math.MaxUint64 {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
 	// 之后只有无错发布；无变化事件仍接受序号，但不清已有Redo分支。
@@ -242,13 +269,15 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			}
 			d.setPoint(change)
 		}
+	}
+	if authorChanged {
 		d.revision++
 	}
 	d.installPathing(pathing)
 	d.installTerrain(terrain)
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
-	receipt.Change.Revision, receipt.Change.Noop = d.revision, len(points) == 0
+	receipt.Change.Revision, receipt.Change.Noop = d.revision, !authorChanged
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
 	receipt.Change.Terrain = terrain
 	if pathing != nil {

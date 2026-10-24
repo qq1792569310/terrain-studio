@@ -76,18 +76,19 @@ type Document struct {
 	revision, savedRevision           uint64
 	saving                            bool
 
-	terrain      *w3e.Terrain
-	pointOffset  int
-	pointPages   [][]byte
-	rawTerrain   []byte
-	rawDoodads   []byte
-	dooPresent   bool
-	dooVersion   int32
-	dooSub       int32
-	dooSpecial   []byte
-	savedPoints  [][7]byte
-	heightDiff   int
-	originalDiff int
+	terrain                           *w3e.Terrain
+	pointOffset                       int
+	pointPages                        [][]byte
+	rawTerrain                        []byte
+	rawDoodads                        []byte
+	dooPresent                        bool
+	dooVersion                        int32
+	dooSub                            int32
+	dooSpecial                        []byte
+	savedPoints                       [][7]byte
+	heightDiff                        int
+	originalDiff                      int
+	originalGroundIDs, savedGroundIDs [][4]byte
 
 	slots           []placementSlot
 	free            []uint32
@@ -256,6 +257,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		logf: opts.Logf, saver: saveArchive,
 		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
 		random: opts.Random, blightGround: blightGround,
+		originalGroundIDs: append([][4]byte(nil), terrain.GroundIDs...), savedGroundIDs: append([][4]byte(nil), terrain.GroundIDs...),
 	}
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))
@@ -294,7 +296,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0 || d.derivedDirty(),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0 || d.derivedDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
 	state.PathingReady = d.pathing != nil
@@ -355,6 +357,7 @@ func (d *Document) Close() error {
 	// 仅解除Doc私有根；已发布的不可变Plan/State仍由原持有者保活。
 	d.terrainRuntime = nil
 	d.savedPoints, d.savedValues = nil, nil
+	d.originalGroundIDs, d.savedGroundIDs = nil, nil
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
 	d.publishState()

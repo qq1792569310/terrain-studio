@@ -219,27 +219,46 @@ func CompileCold(in ColdInput) (*State, error) {
 		base, _ := in.Layout.NativeChunkBase(id)
 		chunks[id] = &chunkState{geometry: ChunkGeometry{Chunk: id, NativeBase: base}}
 	}
-	for _, plan := range in.Selection.slots {
-		nodes, base, e := instanceNodes(plan, sources)
-		if e != nil {
-			return nil, e
+	for _, chunkID := range in.Layout.ColdChunkOrder() {
+		for _, plan := range in.Selection.slots {
+			if plan.chunk != chunkID {
+				continue
+			}
+			nodes, base, e := instanceNodes(plan, sources)
+			if e != nil {
+				return nil, e
+			}
+			anchor, e := slotAnchor(in.Layout, plan)
+			if e != nil {
+				return nil, e
+			}
+			c := chunks[plan.chunk]
+			slot := slotState{plan: plan, anchor: anchor, base: base, geometry: SlotGeometry{SlotID: uint32(len(c.slots)), Range: plan.range4, Ramp: plan.ramp, Nodes: nodes}}
+			if e := deformSlot(&slot, s, in.Snapshot, true); e != nil {
+				return nil, e
+			}
+			c.slots = append(c.slots, slot)
 		}
-		anchor, e := slotAnchor(in.Layout, plan)
-		if e != nil {
-			return nil, e
+		if s.profile.ColdSeam {
+			c := chunks[chunkID]
+			for i := range c.slots {
+				a := &c.slots[i]
+				r := a.geometry.Range
+				for _, xy := range [2][2]int{{int(r[1]) - 1, int(r[0])}, {int(r[1]), int(r[0]) - 1}} {
+					b, e := specialSlotLookup(s.layout, chunks, s.special, xy[0], xy[1])
+					if e != nil {
+						return nil, e
+					}
+					if b != nil && b != a {
+						if e := seamPair(a, b); e != nil {
+							return nil, e
+						}
+					}
+				}
+			}
 		}
-		c := chunks[plan.chunk]
-		slot := slotState{plan: plan, anchor: anchor, base: base, geometry: SlotGeometry{SlotID: uint32(len(c.slots)), Range: plan.range4, Ramp: plan.ramp, Nodes: nodes}}
-		if e := deformSlot(&slot, s, in.Snapshot, true); e != nil {
-			return nil, e
-		}
-		c.slots = append(c.slots, slot)
 	}
-	if s.profile.ColdSeam {
-		if e := coldSeams(s.layout, chunks, s.special); e != nil {
-			return nil, e
-		}
-	}
+
 	merge, e := s.profile.MergeSingleLayer()
 	if e != nil {
 		return nil, e

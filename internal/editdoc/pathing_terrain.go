@@ -13,6 +13,7 @@ var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 // 原5E8540的六类许可分别反置到内部1/2/4/8/10/20位。
 type terrainPathingKernel struct {
 	view         *pointPlan
+	palette      [][4]byte
 	s            *pathingState
 	classes      map[int]byte
 	ranks        map[int]int
@@ -24,7 +25,14 @@ type terrainPathingKernel struct {
 }
 
 func newTerrainPathingKernel(view *pointPlan, s *pathingState) *terrainPathingKernel {
-	k := &terrainPathingKernel{view: view, s: s, classes: make(map[int]byte), ranks: make(map[int]int), high: make(map[int]bool), water: make(map[int]int), physical: make(map[int]bool), waterCorners: make(map[int]int), special: s.special}
+	k := &terrainPathingKernel{view: view, s: s, classes: make(map[int]byte), ranks: make(map[int]int), high: make(map[int]bool), water: make(map[int]int), physical: make(map[int]bool), waterCorners: make(map[int]int), special: s.special, palette: view.d.terrain.GroundIDs}
+	return k
+}
+func newTerrainPathingKernelPalette(view *pointPlan, s *pathingState, ids [][4]byte) *terrainPathingKernel {
+	k := newTerrainPathingKernel(view, s)
+	if ids != nil {
+		k.palette = ids
+	}
 	return k
 }
 func (k *terrainPathingKernel) point(x, y int) [7]byte {
@@ -367,13 +375,13 @@ func (k *terrainPathingKernel) allowed(px, py, category int) bool {
 		}
 	}
 	idx := int(k.point(nx, ny)[4] & 15)
-	if idx >= len(k.view.d.terrain.GroundIDs) {
+	if idx >= len(k.palette) {
 		return false
 	}
-	if len(k.view.d.terrain.GroundIDs) == 0 {
+	if len(k.palette) == 0 {
 		return false
 	}
-	r := k.s.ground[k.view.d.terrain.GroundIDs[idx]]
+	r := k.s.ground[k.palette[idx]]
 	switch category {
 	case 0:
 		return r.Walkable != 0
@@ -395,7 +403,7 @@ func (k *terrainPathingKernel) flags(x, y int) byte {
 	return out
 }
 func (p *pathingPlan) rebuildAllTerrain(view *pointPlan) error {
-	k := newTerrainPathingKernel(view, p.source)
+	k := newTerrainPathingKernelPalette(view, p.source, p.palette)
 	for y := 0; y < p.source.height; y++ {
 		for x := 0; x < p.source.width; x++ {
 			if err := p.replaceLayer(y*p.source.width+x, 0, k.flags(x, y)); err != nil {
@@ -422,7 +430,7 @@ func pointChunks(points []TerrainPointChange, w, h int) [][2]int {
 	return out
 }
 func (p *pathingPlan) rebuildTerrain(view *pointPlan, points []TerrainPointChange) error {
-	k := newTerrainPathingKernel(view, p.source)
+	k := newTerrainPathingKernelPalette(view, p.source, p.palette)
 	for _, c := range pointChunks(points, int(view.d.terrain.Width), int(view.d.terrain.Height)) {
 		for y := c[1] * 16; y < min(p.source.height, (c[1]+1)*16); y++ {
 			for x := c[0] * 16; x < min(p.source.width, (c[0]+1)*16); x++ {
@@ -437,7 +445,7 @@ func (p *pathingPlan) rebuildTerrain(view *pointPlan, points []TerrainPointChang
 
 func (k *terrainPathingKernel) canBlight(x, y int) bool {
 	idx := int(k.point(x, y)[4] & 15)
-	if idx < len(k.view.d.terrain.GroundIDs) && k.s.ground[k.view.d.terrain.GroundIDs[idx]].Buildable == 0 {
+	if idx < len(k.palette) && k.s.ground[k.palette[idx]].Buildable == 0 {
 		return false
 	}
 	if k.waterAbove(x, y) {
@@ -462,7 +470,7 @@ func (k *terrainPathingKernel) canBlight(x, y int) bool {
 }
 
 func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.ChunkID) error {
-	k := newTerrainPathingKernel(view, p.source)
+	k := newTerrainPathingKernelPalette(view, p.source, p.palette)
 	cw := (int(view.d.terrain.Width) + 2) / 4
 	for _, id := range chunks {
 		cx, cy := int(id)%cw, int(id)/cw

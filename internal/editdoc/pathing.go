@@ -43,6 +43,7 @@ func (s *pathingState) terrainSpecial(x, y int) (int, bool) {
 
 type pathingPlan struct {
 	source  *pathingState
+	palette [][4]byte
 	pages   map[int][]pathingCell
 	before  map[int]byte
 	touched bool
@@ -212,6 +213,9 @@ func (p *pathingState) serialize() []byte {
 
 // 完整作者结果和对象事件顺序都已固定后才建立局部COW计划；失败不发布任何页。
 func (d *Document) planPathing(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent) (*pathingPlan, error) {
+	return d.planPathingMode(points, added, removed, updated, events, nil, false)
+}
+func (d *Document) planPathingMode(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent, palette [][4]byte, skipTerrain bool) (*pathingPlan, error) {
 	if len(points)+len(events) == 0 {
 		return nil, nil
 	}
@@ -219,7 +223,8 @@ func (d *Document) planPathing(points []TerrainPointChange, added, removed []Pla
 		return nil, fmt.Errorf("%w：完整寻路冷规则未就绪", ErrUnsupported)
 	}
 	p := newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
-	if len(points) != 0 {
+	p.palette = palette
+	if len(points) != 0 && !skipTerrain {
 		p.touched = true
 		view := pointPlan{d: d, values: make(map[int][7]byte, len(points))}
 		for _, c := range points {
@@ -273,8 +278,16 @@ func (d *Document) planPathing(points []TerrainPointChange, added, removed []Pla
 
 // 原十三尾可在净7B为空时重建地形层；物化资格不由最终公开Save3 delta决定。
 func (d *Document) planPathingWork(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent, work *cliff.TopologyWork) (*pathingPlan, error) {
-	p, e := d.planPathing(points, added, removed, updated, events)
-	if e != nil || work == nil || len(work.PrimaryDisplayChunks) == 0 {
+	var palette [][4]byte
+	skip := false
+	if work != nil {
+		for _, id := range work.GroundIDs {
+			palette = append(palette, [4]byte(id))
+		}
+		skip = work.Ramp || work.History
+	}
+	p, e := d.planPathingMode(points, added, removed, updated, events, palette, skip)
+	if e != nil || work == nil || work.RampFailure || work.History || len(work.PrimaryDisplayChunks) == 0 {
 		return p, e
 	}
 	if d.pathing == nil {
@@ -283,6 +296,7 @@ func (d *Document) planPathingWork(points []TerrainPointChange, added, removed [
 	if p == nil {
 		p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
 	}
+	p.palette = palette
 	p.touched = true
 	view := pointPlan{d: d, values: map[int][7]byte{}}
 	for _, c := range points {

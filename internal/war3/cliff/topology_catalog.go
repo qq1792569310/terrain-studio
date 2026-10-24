@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
+	"strings"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"unsafe"
 )
@@ -26,10 +27,17 @@ type TopologyCatalogPlan struct {
 	required []CliffTypeRequirement
 	domain   Key
 }
+type catalogProbeGroup struct {
+	typ   uint32
+	key   string
+	count uint8
+	ramp  bool
+}
+
 type TopologyCatalogCursor struct {
 	plan    *TopologyCatalogPlan
 	rows    map[uint32]CliffTypeRow
-	groups  []probeGroup
+	groups  []catalogProbeGroup
 	at      int
 	variant uint8
 	mdx     bool
@@ -39,7 +47,7 @@ type TopologyCatalogCursor struct {
 type TopologyCatalogSelection struct {
 	plan          *TopologyCatalogPlan
 	rows          map[uint32]CliffTypeRow
-	groups        []probeGroup
+	groups        []catalogProbeGroup
 	models        []ModelRequest
 	specialModels []ModelID
 	ground        []FourCC
@@ -82,6 +90,7 @@ type TopologyCatalog struct {
 	special       *special.Definition
 	specialRules  []special.ModelRule
 	groundSet     map[FourCC]bool
+	specialPlans  map[ChunkID][]slotPlan
 }
 
 func (p *TopologyCatalogPlan) RequiredCliffTypes() []CliffTypeRequirement {
@@ -192,7 +201,7 @@ func PlanTopologyCatalog(in TopologyCatalogInput) (*TopologyCatalogPlan, error) 
 	for _, t := range p.types {
 		req[t] |= NeedGroundTile | NeedUpperTile | NeedTexture
 		if len(p.keys) != 0 {
-			req[t] |= NeedModelStem
+			req[t] |= NeedModelStem | NeedRampStem
 		}
 	}
 	var order []uint32
@@ -208,8 +217,9 @@ func PlanTopologyCatalog(in TopologyCatalogInput) (*TopologyCatalogPlan, error) 
 		return nil, fault(CapacityExceeded, "topology-catalog", "有限请求元数据超预算")
 	}
 	h := sha256.New()
-	h.Write([]byte("R10/TopologyDomain/1"))
+	h.Write([]byte("R11/TopologyDomain/1"))
 	h.Write(in.SourceKey[:])
+	h.Write([]byte(fmt.Sprint(rampEntries)))
 	hi := in.Height.Info()
 	h.Write(hi.Key[:])
 	h.Write(p0.layout.info.Key[:])
@@ -243,7 +253,20 @@ func BeginTopologyCatalog(p *TopologyCatalogPlan, rows []CliffTypeRow) (Topology
 	c := &TopologyCatalogCursor{plan: p, rows: r}
 	for _, t := range p.types {
 		for _, k := range p.keys {
-			c.groups = append(c.groups, probeGroup{typ: t, key: k})
+			c.groups = append(c.groups, catalogProbeGroup{typ: t, key: k})
+		}
+	}
+	for _, t := range p.types {
+		if p.input.Height.Info().MaxLayer == 0 {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, entry := range rampEntries {
+			key := strings.ReplaceAll(entry.key, "R", "L")
+			if !seen[key] {
+				seen[key] = true
+				c.groups = append(c.groups, catalogProbeGroup{typ: t, key: key, ramp: true})
+			}
 		}
 	}
 	return topologyCatalogStep(c)
@@ -254,7 +277,11 @@ func (c *TopologyCatalogCursor) probe() ModelProbe {
 	if c.mdx {
 		ext = ".mdx"
 	}
-	return ModelProbe{c.serial, fmt.Sprintf("Doodads\\Terrain\\%s%s%d%s", c.rows[g.typ].ModelStem, g.key, c.variant, ext)}
+	stem := c.rows[g.typ].ModelStem
+	if g.ramp {
+		stem = c.rows[g.typ].RampStem
+	}
+	return ModelProbe{c.serial, fmt.Sprintf("Doodads\\Terrain\\%s%s%d%s", stem, g.key, c.variant, ext)}
 }
 func AdvanceTopologyCatalog(c *TopologyCatalogCursor, a ModelPresence) (TopologyCatalogStep, error) {
 	if c == nil || c.at >= len(c.groups) {
@@ -265,7 +292,7 @@ func AdvanceTopologyCatalog(c *TopologyCatalogCursor, a ModelPresence) (Topology
 		return TopologyCatalogStep{}, fault(IdentityMismatch, "topology-probe", "探针原序/路径不符")
 	}
 	n := *c
-	n.groups = append([]probeGroup(nil), c.groups...)
+	n.groups = append([]catalogProbeGroup(nil), c.groups...)
 	n.serial++
 	h := sha256.New()
 	h.Write(n.proof[:])
@@ -281,7 +308,7 @@ func AdvanceTopologyCatalog(c *TopologyCatalogCursor, a ModelPresence) (Topology
 		n.groups[n.at].count++
 		n.variant++
 		n.mdx = false
-		if n.variant == 4 {
+		if n.variant == 4 || n.groups[n.at].ramp {
 			n.at++
 			n.variant = 0
 		}
@@ -298,7 +325,7 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 	if c.at < len(c.groups) {
 		return TopologyCatalogStep{Cursor: c, Probes: []ModelProbe{c.probe()}}, nil
 	}
-	s := &TopologyCatalogSelection{plan: c.plan, rows: c.rows, groups: append([]probeGroup(nil), c.groups...), proof: c.proof}
+	s := &TopologyCatalogSelection{plan: c.plan, rows: c.rows, groups: append([]catalogProbeGroup(nil), c.groups...), proof: c.proof}
 	s.models = append([]ModelRequest(nil), c.plan.input.InitialSelection.models...)
 	s.specialModels = append([]ModelID(nil), c.plan.input.InitialSelection.specialModels...)
 	add := func(path string, typ uint32, ramp, sp bool, v uint8) {
@@ -315,7 +342,11 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 	}
 	for _, g := range c.groups {
 		for v := uint8(0); v < g.count; v++ {
-			add(fmt.Sprintf("Doodads\\Terrain\\%s%s%d.mdl", c.rows[g.typ].ModelStem, g.key, v), g.typ, false, false, v)
+			stem := c.rows[g.typ].ModelStem
+			if g.ramp {
+				stem = c.rows[g.typ].RampStem
+			}
+			add(fmt.Sprintf("Doodads\\Terrain\\%s%s%d.mdl", stem, g.key, v), g.typ, g.ramp, false, v)
 		}
 	}
 	if c.plan.input.Initial.SpecialRuntime != nil {
@@ -371,6 +402,12 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 		return nil, fault(MissingResource, "topology-resources", "完整可达模型没有全部准备")
 	}
 	c := &TopologyCatalog{layout: s.plan.input.Initial.Layout, stamp: s.plan.input.Initial.Snapshot.Stamp, profile: s.plan.input.Initial.Profile, height: s.plan.input.Height, ground: append([]FourCC(nil), s.plan.input.Initial.GroundIDs...), cliff: append([]FourCC(nil), s.plan.input.Initial.CliffIDs...), rows: s.rows, counts: map[catalogGroupKey]uint8{}, modelIDs: map[catalogModelKey]ModelID{}, models: map[ModelID]ModelResource{}, textures: map[[2]uint32]TextureObjectKey{}, line: in.Resources.NormalLineTexture, initialKey: s.plan.input.InitialSelection.Key(), special: s.plan.input.Initial.SpecialRuntime, specialRules: append([]special.ModelRule(nil), s.plan.input.Initial.SpecialModels...), groundSet: map[FourCC]bool{}}
+	c.specialPlans = map[ChunkID][]slotPlan{}
+	for _, plan := range s.plan.input.InitialSelection.slots {
+		if plan.special {
+			c.specialPlans[plan.chunk] = append(c.specialPlans[plan.chunk], plan)
+		}
+	}
 	for _, id := range in.GroundIDs {
 		c.groundSet[id] = true
 	}
@@ -437,7 +474,9 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 	copy(c.info.ResourceKey[:], h.Sum(nil))
 	c.info.DomainKey = s.plan.domain
 	for _, g := range s.groups {
-		c.counts[catalogGroupKey{g.typ, g.key}] = g.count
+		if !g.ramp {
+			c.counts[catalogGroupKey{g.typ, g.key}] = g.count
+		}
 	}
 	h = sha256.New()
 	h.Write([]byte("R10/TopologyCatalog/1"))

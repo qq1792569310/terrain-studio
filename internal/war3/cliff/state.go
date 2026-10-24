@@ -111,6 +111,10 @@ type State struct {
 	topologySelection         *pageNode[Key]
 	topologyOwned             uint64
 	fallbackPages             [16]*pageNode[bool]
+	groundOwned               uint64
+	schedule                  *scheduleRoot
+	groundPublications        *pageNode[*GroundCellPublication]
+	executedWPM               *pageNode[Key]
 }
 
 func (s *State) Info() StateInfo {
@@ -215,11 +219,15 @@ func (s *State) seal() {
 	h.Write(s.resourceKey[:])
 	if s.catalog != nil {
 		h.Write(s.catalog.info.Key[:])
-		if s.layerState != nil {
+		if s.schedule == nil && s.layerState != nil {
 			i := s.layerState.Info()
 			h.Write(i.Key[:])
 		}
-		for _, k := range []Key{pageKey(s.runtimePages), pageKey(s.authorPages), pageKey(s.topologySelection)} {
+		keys := []Key{pageKey(s.topologySelection), pageKey(s.groundPublications), pageKey(s.executedWPM)}
+		if s.schedule == nil {
+			keys = append(keys, pageKey(s.runtimePages), pageKey(s.authorPages))
+		}
+		for _, k := range keys {
 			h.Write(k[:])
 		}
 	}
@@ -239,6 +247,11 @@ func (s *State) seal() {
 	copy(s.derived[:], h.Sum(nil))
 	h = sha256.New()
 	h.Write(s.derived[:])
+	if s.schedule != nil {
+		a := s.AuthorKey()
+		h.Write(a[:])
+		h.Write(s.schedule.key[:])
+	}
 	h.Write([]byte(s.stamp.DocumentID))
 	h.Write(s.stamp.SourceSHA[:])
 	h.Write(binary.LittleEndian.AppendUint64(nil, s.stamp.Revision))
@@ -339,4 +352,27 @@ func pageOwned[T any](n *pageNode[T]) uint64 {
 		return 0
 	}
 	return n.owned
+}
+
+// 作者身份不借用显示cache；完整表和7B页即使没有点差也参与根身份。
+func (s *State) AuthorKey() Key {
+	if s == nil {
+		return Key{}
+	}
+	h := sha256.New()
+	h.Write([]byte("R11/Author/1"))
+	p := pageKey(s.authorPages)
+	h.Write(p[:])
+	p = s.PaletteKey()
+	h.Write(p[:])
+	h.Write([]byte(s.stamp.DocumentID))
+	h.Write(s.stamp.SourceSHA[:])
+	h.Write(binary.LittleEndian.AppendUint64(nil, s.stamp.Revision))
+	if s.layerState != nil {
+		v := s.layerState.Info()
+		h.Write(v.Key[:])
+	}
+	var out Key
+	copy(out[:], h.Sum(nil))
+	return out
 }

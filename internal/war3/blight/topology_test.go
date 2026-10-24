@@ -16,7 +16,7 @@ func r10BlightTopologyFixture(t *testing.T) (*State, cliff.GroundSnapshot, *clif
 		t.Fatal(e)
 	}
 	snap.Ground = height.Ground()
-	row := cliff.CliffTypeRow{ID: cliff.FourCC{'C', 'L', 'd', 'i'}, ModelStem: "Cliffs\\Cliff0", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: cliff.FourCC{'L', 'd', 'r', 't'}}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}}
+	row := cliff.CliffTypeRow{ID: cliff.FourCC{'C', 'L', 'd', 'i'}, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: cliff.FourCC{'L', 'd', 'r', 't'}}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}}
 	in := cliff.SelectionInput{Layout: l, Snapshot: snap, GroundIDs: []cliff.FourCC{{'L', 'd', 'r', 't'}}, CliffIDs: []cliff.FourCC{row.ID}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: r7CliffLimits()}
 	p, e := cliff.PlanSelection(in)
 	if e != nil {

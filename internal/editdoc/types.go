@@ -45,6 +45,8 @@ type Handle struct {
 type Meta struct {
 	CommandID        string
 	ExpectedRevision uint64
+	// 只由唯一worker提供；零值由Doc真实已提交前驱分配，公网不可上传。
+	TerrainOrder uint64 `json:"-"`
 }
 
 type Placement struct {
@@ -161,6 +163,7 @@ const (
 	BrushTexture BrushTool = "texture"
 	BrushBlight  BrushTool = "blight"
 	BrushCliff   BrushTool = "cliff"
+	BrushRamp    BrushTool = "ramp"
 )
 
 type BrushShape string
@@ -186,11 +189,42 @@ type TextureBrush struct {
 type BrushBegin struct {
 	StrokeID string
 	Tool     BrushTool
-	Size     uint8
-	Shape    BrushShape
+	Size     uint8      `json:"Size,omitempty"`
+	Shape    BrushShape `json:"Shape,omitempty"`
 	RulesID  string
 	Texture  *TextureBrush `json:"Texture,omitempty"`
 	Cliff    *CliffBrush   `json:"Cliff,omitempty"`
+	Ramp     *RampBrush    `json:"Ramp,omitempty"`
+	// Grant来自已准备Universe，指针正文不可变，不参与公网指纹。
+	MaterialGrant *TerrainMaterialGrant `json:"-"`
+}
+
+type RampEntry string
+
+const (
+	RampNative    RampEntry = "native"
+	RampComposite RampEntry = "composite"
+)
+
+type RampMaterialKind string
+
+const (
+	RampKeep      RampMaterialKind = "keep"
+	RampGround    RampMaterialKind = "ground"
+	RampBlight    RampMaterialKind = "blight"
+	RampNothing   RampMaterialKind = "nothing"
+	RampUnnothing RampMaterialKind = "unnothing"
+)
+
+type RampBrush struct {
+	Entry    RampEntry
+	Material *RampMaterial `json:"Material,omitempty"`
+}
+
+type RampMaterial struct {
+	Kind      RampMaterialKind
+	GroundID  *[4]byte `json:"GroundID,omitempty"`
+	Variation *int32   `json:"Variation,omitempty"`
 }
 type BrushStamp struct {
 	StrokeID string

@@ -21,13 +21,14 @@ func saveArchive(source, output string, writes map[string][]byte, checks mpq.Sav
 }
 
 type saveData struct {
-	writes       map[string][]byte
-	expected     map[string][]byte
-	missing      []string
-	savedPoints  [][7]byte
-	savedAlive   map[Handle]struct{}
-	savedValues  map[Handle]Placement
-	savedPathing []byte
+	writes         map[string][]byte
+	expected       map[string][]byte
+	missing        []string
+	savedPoints    [][7]byte
+	savedAlive     map[Handle]struct{}
+	savedValues    map[Handle]Placement
+	savedPathing   []byte
+	savedGroundIDs [][4]byte
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
@@ -35,7 +36,18 @@ type saveData struct {
 func (d *Document) serialize() (saveData, error) {
 	out := saveData{writes: make(map[string][]byte), expected: make(map[string][]byte), savedAlive: make(map[Handle]struct{}, d.aliveCount), savedValues: make(map[Handle]Placement, d.aliveCount)}
 	terrain := d.rawTerrain
-	if d.originalDiff != 0 {
+	if !sameGroundIDs(d.terrain.GroundIDs, d.originalGroundIDs) {
+		current := *d.terrain
+		current.Points = make([]byte, 0, int(d.terrain.Width)*int(d.terrain.Height)*7)
+		for _, page := range d.pointPages {
+			current.Points = append(current.Points, page...)
+		}
+		terrain = current.Build()
+		// 旧editdoc envelope允许的不解释尾只按原位置保全；主v11夹具无此尾。
+		end := d.pointOffset + int(d.terrain.Width)*int(d.terrain.Height)*7
+		terrain = append(terrain, d.rawTerrain[end:]...)
+		out.writes["war3map.w3e"] = terrain
+	} else if d.originalDiff != 0 {
 		terrain = bytes.Clone(d.rawTerrain)
 		offset := d.pointOffset
 		for _, page := range d.pointPages {
@@ -72,6 +84,7 @@ func (d *Document) serialize() (saveData, error) {
 	for index := range out.savedPoints {
 		out.savedPoints[index] = d.pointValue(index)
 	}
+	out.savedGroundIDs = append([][4]byte(nil), d.terrain.GroundIDs...)
 	for index := range d.slots {
 		if slot := &d.slots[index]; slot.alive {
 			out.savedAlive[slot.placement.Handle] = struct{}{}
@@ -194,6 +207,7 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 		return SaveReceipt{}, fmt.Errorf("保存未返回有效的已发布字节身份")
 	}
 	d.mu.Lock()
+	d.savedGroundIDs = data.savedGroundIDs
 	d.savedAlive = data.savedAlive
 	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues
 	d.heightDiff, d.placementDiff = 0, 0

@@ -85,7 +85,11 @@ func validateUpdateMode(s *State, in UpdateInput, topology bool) (map[uint32]poi
 		for i := range delta {
 			delta[i] = c.Before[i] ^ c.After[i]
 		}
-		if delta[1]&0xc0 != 0 || delta[2] != 0 || delta[3] != 0 || delta[4]&^byte(0x2f) != 0 || (!topology && (delta[5]&^byte(0x1f) != 0 || delta[6] != 0)) {
+		mask := byte(0x2f)
+		if topology && s.surface.Scheduled() {
+			mask = 0xbf
+		}
+		if delta[1]&0xc0 != 0 || delta[2] != 0 || delta[3] != 0 || delta[4]&^mask != 0 || (!topology && (delta[5]&^byte(0x1f) != 0 || delta[6] != 0)) {
 			return nil, fault(UnsupportedDomain, "update", "净证超出既有low14/material兼容域")
 		}
 		if v := pointMetadata(c.After); v != s.meta.get(uint32(c.Index)) {

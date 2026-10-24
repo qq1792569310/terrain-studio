@@ -172,6 +172,9 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err != nil {
 		return ChangeSet{}, err
 	}
+	if err := d.bindTerrainPathing(terrain, pathing, nil); err != nil {
+		return ChangeSet{}, err
+	}
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
@@ -350,9 +353,12 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if err := d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
 		return ChangeSet{}, err
 	}
-	pathing, err := d.planPathing(result.Points, result.Added, result.Removed, result.Updated, result.PlacementEvents)
+	pathing, err := d.planPathingWork(result.Points, result.Added, result.Removed, result.Updated, result.PlacementEvents, work)
 	if err != nil {
 		return ChangeSet{}, err
+	}
+	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
+		return ChangeSet{}, e
 	}
 	if pathing != nil {
 		result.Pathing = pathing.changes()

@@ -19,6 +19,14 @@ const (
 	TerrainPlanHeightMaterial TerrainPlanKind = iota + 1
 	TerrainPlanTopology
 	TerrainPlanStampOnly
+	TerrainPlanRamp
+)
+
+type TerrainEventKind uint8
+
+const (
+	TerrainEventAuthor TerrainEventKind = iota + 1
+	TerrainEventMaintenance
 )
 
 type TerrainPlanInfo struct {
@@ -34,6 +42,13 @@ type TerrainPlanInfo struct {
 	SurfaceCost                                      cliff.Cost
 	BlightCost                                       blight.Cost
 	RandomDraws, RetainedBytes, ExportBytes          uint64
+	EventKind                                        TerrainEventKind
+	BeforeOrder, AfterOrder                          uint64
+	BeforeAuthorKey, AfterAuthorKey                  cliff.Key
+	BeforePaletteKey, AfterPaletteKey                cliff.Key
+	MaterialUniverseKey, CommittedScopeKey           cliff.Key
+	BeforeSchedule, AfterSchedule                    cliff.ScheduleSummary
+	Ramp                                             bool
 }
 type TerrainPlan struct {
 	info         TerrainPlanInfo
@@ -45,6 +60,33 @@ type TerrainPlan struct {
 	points       []cliff.PointID
 	cells        []cliff.CellID
 	chunks       []cliff.ChunkID
+	palette      TerrainPaletteDelta
+	schedule     cliff.SchedulePatch
+}
+
+func (p *TerrainPlan) PaletteDelta() TerrainPaletteDelta {
+	if p == nil {
+		return TerrainPaletteDelta{}
+	}
+	return clonePaletteDelta(p.palette)
+}
+
+func (p *TerrainPlan) SchedulePatch() cliff.SchedulePatch {
+	if p == nil {
+		return cliff.SchedulePatch{}
+	}
+	v := p.schedule
+	v.Executions = append([]cliff.ScheduleExecution(nil), v.Executions...)
+	v.Surface = p.SurfacePatch()
+	v.Rebuilt = append([]cliff.ChunkID(nil), v.Rebuilt...)
+	v.Destroyed = append([]cliff.ChunkID(nil), v.Destroyed...)
+	v.CacheCreated = append([]cliff.ChunkID(nil), v.CacheCreated...)
+	v.CacheRetired = append([]cliff.ChunkID(nil), v.CacheRetired...)
+	v.Touched = append([]cliff.ChunkID(nil), v.Touched...)
+	v.PathingChunks = append([]cliff.ChunkID(nil), v.PathingChunks...)
+	v.BlightChunks = append([]cliff.ChunkID(nil), v.BlightChunks...)
+	v.Actions = append([]cliff.ScheduleAction(nil), v.Actions...)
+	return v
 }
 
 func (p *TerrainPlan) Info() TerrainPlanInfo {
@@ -142,6 +184,12 @@ func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, 
 	if p.info.AfterSurfaceKey != p.surface.Next.Info().Key || p.info.AfterBlightKey != p.blight.Next.Info().Key || p.blight.Next.Info().SurfaceKey != p.surface.Next.Info().Key {
 		return fmt.Errorf("%w：TerrainPlan派生正文不符", ErrInvalidEdit)
 	}
+	if before.Scheduled() {
+		i := p.info
+		if i.BeforeOrder != before.ScheduleInfo().Order || i.BeforeAuthorKey != before.AuthorKey() || i.BeforePaletteKey != before.PaletteKey() || p.schedule.Next != p.surface.Next || p.schedule.Before != i.BeforeSchedule || p.schedule.After != i.AfterSchedule || i.AfterSchedule != p.surface.Next.ScheduleInfo() || i.AfterOrder <= i.BeforeOrder || i.AfterAuthorKey != p.surface.Next.AuthorKey() || i.AfterPaletteKey != p.surface.Next.PaletteKey() {
+			return fmt.Errorf("%w：TerrainPlan调度/作者/完整表边界不符", ErrInvalidEdit)
+		}
+	}
 	if p.topology != nil {
 		return p.topology.Validate(before, in, catalog)
 	}
@@ -167,6 +215,12 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	r := d.terrainRuntime
 	if r == nil {
 		return nil, nil
+	}
+	if r.surface.Scheduled() && len(points) == 0 && !authorChanged && work == nil {
+		return nil, nil
+	}
+	if e := d.preflightTerrainCandidate(points, work, false); e != nil {
+		return nil, e
 	}
 	lim := r.limits
 	if uint64(len(points)) > lim.MaxWorkSteps || uint64(len(points))*uint64(unsafe.Sizeof(cliff.PointChange{})) > lim.MaxTraceBytes {
@@ -194,6 +248,9 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	}
 	if work != nil {
 		kind = TerrainPlanTopology
+		if work.Ramp {
+			kind = TerrainPlanRamp
+		}
 	}
 	p := &TerrainPlan{before: in.Before.Stamp, next: next, changes: append([]cliff.PointChange(nil), in.Changes...)}
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: next.Revision, Kind: kind, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, BeforeBlightKey: r.blight.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AuthorChanged: authorChanged, RandomDraws: draws, TraceKey: terrainTrace(in.Changes, kind)}
@@ -202,7 +259,52 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		queries = append(queries, c.Index)
 	}
 	var e error
-	if work != nil {
+	if r.surface.Scheduled() {
+		w := cliff.TopologyWork{TraceKey: cliff.Key(p.info.TraceKey)}
+		if work != nil {
+			w = *work
+		}
+		if len(w.GroundIDs) == 0 {
+			w.GroundIDs = r.surface.GroundIDs()
+		}
+		lc := make([]special.LayerChange, len(in.Changes))
+		for i, c := range in.Changes {
+			lc[i] = special.LayerChange{Index: uint32(c.Index), Before: c.Before, After: c.After}
+		}
+		layer, e := special.PreserveLayers(r.surface.LayerState(), special.LayerUpdate{Changes: lc, Point: func(q uint32) ([7]byte, error) {
+			if uint64(q) >= uint64(len(r.author)) {
+				return [7]byte{}, ErrInvalidEdit
+			}
+			if v, ok := in.Before.View.Patch[q]; ok {
+				return v, nil
+			}
+			return r.author[q], nil
+		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
+		if e != nil {
+			return nil, e
+		}
+		order := r.surface.ScheduleInfo().Order + 1
+		if meta.TerrainOrder != 0 {
+			order = meta.TerrainOrder
+		}
+		if order <= r.surface.ScheduleInfo().Order {
+			return nil, ErrInvalidEdit
+		}
+		p.topology, p.schedule, e = cliff.PrepareAuthor(r.surface, cliff.TopologyInput{UpdateInput: in, Catalog: r.catalog, Layers: layer.Next, Work: w}, order)
+		if e != nil {
+			return nil, e
+		}
+		p.surface = p.topology.Patch()
+		p.info.SurfaceCost = p.topology.Info().Cost
+		p.info.NativeMaintenance = true
+		p.info.Ramp = w.Ramp
+		p.blight, e = blight.DeferTopology(r.blight, blight.UpdateInput{Before: in.Before, Changes: in.Changes, Surface: p.surface, Limits: d.blightLimits()})
+		if work != nil {
+			queries = append(queries, work.QualificationPoints...)
+			queries = append(queries, work.PathingPoints...)
+			work.GroundIDs = p.surface.Next.GroundIDs()
+		}
+	} else if work != nil {
 		lc := make([]special.LayerChange, len(in.Changes))
 		for i, c := range in.Changes {
 			lc[i] = special.LayerChange{Index: uint32(c.Index), Before: c.Before, After: c.After}
@@ -246,9 +348,14 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		return nil, e
 	}
 	p.info.BlightCost = p.blight.Cost
+	p.next = p.surface.Next.Info().GroundStamp
+	p.info.Revision = p.next.Revision
 	p.info.AfterSurfaceKey = p.surface.Next.Info().Key
 	p.info.AfterBlightKey = p.blight.Next.Info().Key
 	p.info.AfterLayerKey = p.surface.Next.LayerState().Info().Key
+	if e := d.completeTerrainIdentity(p, meta, work); e != nil {
+		return nil, e
+	}
 	p.info.RuntimeChanged = p.surface.Next.Info().DerivedKey != r.surface.Info().DerivedKey || p.blight.Next.Info().DerivedKey != r.blight.Info().DerivedKey
 	seen := map[cliff.PointID]bool{}
 	unique := queries[:0]
@@ -289,10 +396,11 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	if p.topology != nil {
 		own += p.topology.Info().PlanBytes
 	}
+	own += p.surface.CopiedBytes + p.blight.CopiedBytes + p.schedule.CopiedBytes + uint64(len(p.palette.AfterGroundIDs))*4 + uint64(len(p.palette.Appended))*uint64(unsafe.Sizeof(TerrainPaletteAppend{})) + uint64(len(p.palette.Grants))*uint64(unsafe.Sizeof(TerrainMaterialGrant{}))
 	p.info.RetainedBytes = own
 	// Getter只复制实际patch目录；不会再次导出Topology正文/资格ID或共享State。
 	p.info.ExportBytes = uint64(len(p.surface.NativeVisits)+len(p.surface.ReverseVisits)+len(p.surface.Touched)+len(p.surface.ChangedSurfaceCells)+len(p.blight.NativeVisits)+len(p.blight.ReverseVisits)+len(p.blight.ConsideredChunks)+len(p.blight.ChangedChunks)+len(p.blight.RemovedChunks)+len(p.blight.ChangedCells))*4 + uint64(len(p.surface.PointNormals))*uint64(unsafe.Sizeof(cliff.PointNormalChange{})) + uint64(len(p.surface.DisplayDelta))*uint64(unsafe.Sizeof(cliff.DisplayTile{}))
-	docExtra := uint64(len(r.author))*7 + uint64(unsafe.Sizeof(*r))
+	docExtra := uint64(len(r.author))*7 + uint64(unsafe.Sizeof(*r)) + uint64(len(p.palette.AfterGroundIDs))*4
 	if p.info.SurfaceCost.OwnedBytes > lim.MaxOwnedBytes || p.info.BlightCost.OwnedBytes > lim.MaxOwnedBytes-p.info.SurfaceCost.OwnedBytes || docExtra > lim.MaxOwnedBytes-p.info.SurfaceCost.OwnedBytes-p.info.BlightCost.OwnedBytes {
 		return nil, ErrHistoryBudget
 	}
@@ -308,6 +416,16 @@ func (d *Document) installTerrain(p *TerrainPlan) {
 	}
 	r := d.terrainRuntime
 	r.surface, r.blight = p.surface.Next, p.blight.Next
+	r.order = p.info.AfterOrder
+	if d.stroke != nil && d.stroke.begin.MaterialGrant != nil && r.materials != nil {
+		id := d.stroke.begin.MaterialGrant.info.GroundID
+		grant, _ := r.materials.Grant(d.id, r.surface.PaletteKey(), id)
+		d.stroke.begin.MaterialGrant = grant
+	}
+	if p.palette.AfterGroundIDs != nil {
+		d.terrain.GroundIDs = append([][4]byte(nil), p.palette.AfterGroundIDs...)
+		d.rebindBlightPalette(r.materials)
+	}
 	for _, c := range p.changes {
 		r.author[c.Index] = c.After
 	}
@@ -335,6 +453,9 @@ func (d *Document) checkPoliciesTerrain(points []TerrainPointChange, dirty []Dir
 }
 func (d *Document) historyTopology(points []TerrainPointChange) *cliff.TopologyWork {
 	changed := false
+	if d.terrainRuntime != nil && d.terrainRuntime.surface.Scheduled() && len(points) > 0 {
+		changed = true
+	}
 	for _, c := range points {
 		if c.Before[6] != c.After[6] || (c.Before[5]^c.After[5])&0xe0 != 0 {
 			changed = true
@@ -356,6 +477,14 @@ func (d *Document) historyTopology(points []TerrainPointChange) *cliff.TopologyW
 		a.pathing[id] = true
 	}
 	w := a.work()
+	if d.terrainRuntime != nil && d.terrainRuntime.surface.Scheduled() {
+		w.History = true
+		for _, c := range points {
+			if (c.Before[4]^c.After[4])&0x90 != 0 {
+				w.Ramp = true
+			}
+		}
+	}
 	w.TraceKey = cliff.Key(terrainTrace(toCliffChanges(points, int(d.terrain.Width)), TerrainPlanTopology))
 	return &w
 }
@@ -365,4 +494,79 @@ func toCliffChanges(p []TerrainPointChange, width int) []cliff.PointChange {
 		v[i] = cliff.PointChange{Index: cliff.PointID(c.Y*width + c.X), Before: c.Before, After: c.After}
 	}
 	return v
+}
+
+func (d *Document) blightLimits() blight.Limits {
+	r := d.terrainRuntime
+	return blight.Limits{MaxPoints: uint64(len(r.author)), MaxQuads: uint64(d.terrain.Width-1) * uint64(d.terrain.Height-1), MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}
+}
+func (d *Document) completeTerrainIdentity(p *TerrainPlan, meta Meta, work *cliff.TopologyWork) error {
+	r := d.terrainRuntime
+	p.info.EventKind = TerrainEventAuthor
+	p.info.BeforeOrder = r.surface.ScheduleInfo().Order
+	p.info.AfterOrder = p.surface.Next.ScheduleInfo().Order
+	p.info.BeforeAuthorKey = r.surface.AuthorKey()
+	p.info.AfterAuthorKey = p.surface.Next.AuthorKey()
+	p.info.BeforePaletteKey = r.surface.PaletteKey()
+	p.info.AfterPaletteKey = p.surface.Next.PaletteKey()
+	p.info.BeforeSchedule = r.surface.ScheduleInfo()
+	p.info.AfterSchedule = p.surface.Next.ScheduleInfo()
+	p.info.CommittedScopeKey = p.info.AfterSchedule.ScopeKey
+	if r.materials == nil {
+		return nil
+	}
+	p.info.MaterialUniverseKey = cliff.Key(r.materials.info.Key)
+	authorCount := uint32(0)
+	if work != nil {
+		authorCount = work.AuthorAppendCount
+	}
+	delta, e := d.paletteDelta(r.surface, p.surface.Next, authorCount)
+	if e != nil {
+		return e
+	}
+	p.palette = delta
+	p.info.AuthorChanged = p.info.AuthorChanged || len(delta.Appended) > 0
+	if r.surface.Scheduled() {
+		p.schedule.Next = p.surface.Next
+		p.schedule.Surface = p.surface
+		p.schedule.Before = p.info.BeforeSchedule
+		p.schedule.After = p.info.AfterSchedule
+	}
+	return nil
+}
+func (d *Document) paletteDelta(before, after *cliff.State, authorCount uint32) (TerrainPaletteDelta, error) {
+	u := d.terrainRuntime.materials
+	lim := d.terrainRuntime.limits
+	if uint64(after.RuntimeGroundCount()) > lim.MaxExportBytes/4 || uint64(after.RuntimeGroundCount()) > lim.MaxTraceBytes/12 {
+		return TerrainPaletteDelta{}, ErrHistoryBudget
+	}
+	old, ids := before.GroundIDs(), after.GroundIDs()
+	delta := TerrainPaletteDelta{UniverseKey: u.info.Key, BeforePaletteKey: before.PaletteKey(), AfterPaletteKey: after.PaletteKey(), BeforeCount: uint32(len(old)), AfterGroundIDs: make([][4]byte, len(ids))}
+	if len(ids) < len(old) || authorCount > uint32(len(ids)-len(old)) {
+		return delta, ErrInvalidEdit
+	}
+	for i, id := range ids {
+		delta.AfterGroundIDs[i] = [4]byte(id)
+		if i < len(old) {
+			if id != old[i] {
+				return delta, ErrInvalidEdit
+			}
+			continue
+		}
+		row, ok := u.Rule([4]byte(id))
+		if !ok {
+			return delta, ErrInvalidEdit
+		}
+		reason := PaletteAppendDisplay
+		if uint32(i-len(old)) < authorCount {
+			reason = PaletteAppendAuthor
+		}
+		grant, e := u.Grant(d.id, before.PaletteKey(), [4]byte(id))
+		if e != nil {
+			return delta, e
+		}
+		delta.Appended = append(delta.Appended, TerrainPaletteAppend{FullIndex: uint32(i), GroundID: [4]byte(id), Reason: reason, SourceKey: row.SourceKey, ObjectKey: row.ObjectKey, TextureKey: row.TextureKey, ProfileKey: row.ProfileKey})
+		delta.Grants = append(delta.Grants, grant)
+	}
+	return delta, nil
 }

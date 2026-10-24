@@ -130,7 +130,12 @@ func TestR10TopologyCatalogDomainAndNativePresence(t *testing.T) {
 		keys int
 	}{{0, 0}, {1, 14}, {14, 64}} {
 		s, _, cat := r10TopologyFixture(t, 17, 17, c.max, false, 3)
-		if len(topologyKeys(c.max)) != c.keys || cat.Info().ModelCount != uint64(c.keys*3) || s.Info().SlotCount != 0 {
+		if len(topologyKeys(c.max)) != c.keys || cat.Info().ModelCount != uint64(c.keys*3+func() int {
+			if c.max > 0 {
+				return 16
+			}
+			return 0
+		}()) || s.Info().SlotCount != 0 {
 			t.Fatal("有限域/完整目录与当前槽混淆", cat.Info())
 		}
 		if cat.Info().Key == (Key{}) || s.TopologyCatalogKey() != cat.Info().Key || cat.Info().ResourceKey == s.Info().SelectionKey {

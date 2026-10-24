@@ -19,20 +19,24 @@ type CliffBrushRules struct {
 }
 type TerrainRuntimeLimits struct{ MaxOwnedBytes, MaxExportBytes, MaxWorkSteps, MaxTraceBytes uint64 }
 type TerrainRuntimeBinding struct {
-	DocID      string
-	Revision   uint64
-	Catalog    *cliff.TopologyCatalog
-	Surface    *cliff.State
-	Blight     *blight.State
-	CliffRules CliffBrushRules
-	Limits     TerrainRuntimeLimits
+	DocID           string
+	Revision        uint64
+	Catalog         *cliff.TopologyCatalog
+	Surface         *cliff.State
+	Blight          *blight.State
+	CliffRules      CliffBrushRules
+	Limits          TerrainRuntimeLimits
+	Materials       *MaterialUniverse
+	ScheduleEnabled bool
 }
 type TerrainRuntimeSnapshot struct {
-	DocID    string
-	Revision uint64
-	Catalog  *cliff.TopologyCatalog
-	Surface  *cliff.State
-	Blight   *blight.State
+	DocID     string
+	Revision  uint64
+	Catalog   *cliff.TopologyCatalog
+	Surface   *cliff.State
+	Blight    *blight.State
+	Materials *MaterialUniverse
+	Schedule  cliff.ScheduleSummary
 }
 type terrainRuntime struct {
 	catalog *cliff.TopologyCatalog
@@ -41,7 +45,9 @@ type terrainRuntime struct {
 	rules   CliffBrushRules
 	limits  TerrainRuntimeLimits
 	// 唯一Doc同步借用基底；提交点更新此数组，任何Plan都不保留它。
-	author [][7]byte
+	author    [][7]byte
+	materials *MaterialUniverse
+	order     uint64
 }
 
 func terrainLimits(l TerrainRuntimeLimits) error {
@@ -105,8 +111,47 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 	r := in.CliffRules
 	copyRules := *d.brushRules
 	copyRules.Cliff = &r
+	if in.ScheduleEnabled && in.Materials == nil {
+		return fmt.Errorf("%w：调度分支缺完整材质Universe", ErrInvalidEdit)
+	}
+	if in.Materials != nil {
+		if in.Materials.info.RulesID != copyRules.ID {
+			return fmt.Errorf("%w：材质Universe与作者规则不同源", ErrInvalidEdit)
+		}
+		ids := in.Surface.GroundIDs()
+		if len(ids) < len(d.terrain.GroundIDs) {
+			return fmt.Errorf("%w：当前同表不能截掉原N", ErrInvalidEdit)
+		}
+		for j, id := range ids {
+			if j < len(d.terrain.GroundIDs) && [4]byte(id) != d.terrain.GroundIDs[j] {
+				return fmt.Errorf("%w：同表原序被改写", ErrInvalidEdit)
+			}
+			if _, ok := in.Materials.Rule([4]byte(id)); !ok {
+				return fmt.Errorf("%w：当前表材质未完整准备", ErrInvalidEdit)
+			}
+		}
+		if in.ScheduleEnabled && !in.Surface.Scheduled() {
+			var e error
+			in.Surface, e = cliff.ColdSchedule(in.Surface, cliff.Limits{MaxOwnedBytes: in.Limits.MaxOwnedBytes, MaxExportBytes: in.Limits.MaxExportBytes})
+			if e != nil {
+				return e
+			}
+			in.Blight = blight.RebindSurface(in.Blight, in.Surface)
+		}
+		d.terrain.GroundIDs = make([][4]byte, len(ids))
+		for j, id := range ids {
+			d.terrain.GroundIDs[j] = [4]byte(id)
+		}
+	}
 	d.brushRules = &copyRules
-	d.terrainRuntime = &terrainRuntime{catalog: in.Catalog, surface: in.Surface, blight: in.Blight, rules: r, limits: in.Limits, author: author}
+	if in.Materials != nil {
+		for _, row := range in.Materials.rows {
+			d.pathing.ground[row.ID] = GroundPathingRule{ID: row.ID, Buildable: row.Buildable, Walkable: row.Walkable, Flyable: row.Flyable}
+		}
+		d.rebindBlightPalette(in.Materials)
+	}
+	d.terrainRuntime = &terrainRuntime{catalog: in.Catalog, surface: in.Surface, blight: in.Blight, rules: r, limits: in.Limits, author: author, materials: in.Materials}
+	d.publishState()
 	return nil
 }
 func (d *Document) TerrainRuntime(expectedDocID string, expectedRevision uint64) (TerrainRuntimeSnapshot, error) {
@@ -125,5 +170,5 @@ func (d *Document) TerrainRuntime(expectedDocID string, expectedRevision uint64)
 	if r == nil {
 		return TerrainRuntimeSnapshot{}, ErrUnsupported
 	}
-	return TerrainRuntimeSnapshot{d.id, d.revision, r.catalog, r.surface, r.blight}, nil
+	return TerrainRuntimeSnapshot{DocID: d.id, Revision: d.revision, Catalog: r.catalog, Surface: r.surface, Blight: r.blight, Materials: r.materials, Schedule: r.surface.ScheduleInfo()}, nil
 }

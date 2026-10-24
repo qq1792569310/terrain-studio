@@ -239,6 +239,7 @@ type GroundLayer struct {
 	UsesStock0         bool
 	// 原62D6D0层记录：首层按起点variation低位给0/F，后层按四角mask。
 	CornerMask, Variation uint8
+	PackedMaterialByte    uint8
 }
 type GroundCellPublication struct {
 	Cell    CellID

@@ -55,3 +55,20 @@ func blightPalette(r *BrushRules, ids [][4]byte) (byte, error) {
 	}
 	return byte(selected), nil
 }
+
+// 同一冷Universe只重投影当前完整表，旧RulesID和原配置来源不升级。
+func (d *Document) rebindBlightPalette(u *MaterialUniverse) {
+	if d.brushRules == nil || d.brushRules.Blight == nil || u == nil {
+		return
+	}
+	copyRules := *d.brushRules
+	r := *copyRules.Blight
+	r.Ground = make([]BlightGroundRule, len(d.terrain.GroundIDs))
+	for i, id := range d.terrain.GroundIDs {
+		v, ok := u.Rule(id)
+		r.Ground[i] = BlightGroundRule{ID: id, Present: ok, Priority: v.BlightPriority}
+	}
+	copyRules.Blight = &r
+	d.brushRules = &copyRules
+	d.blightGround, _ = blightPalette(&copyRules, d.terrain.GroundIDs)
+}
