@@ -102,7 +102,9 @@ func r8RawAfterState(state uint32) uint32 {
 	return uint32((uint64(state)*214013+2531011)%(uint64(1)<<32)/65536) % 32768
 }
 
-func command(d *Document, id string) Meta { return Meta{id, d.State().Revision} }
+func command(d *Document, id string) Meta {
+	return Meta{CommandID: id, ExpectedRevision: d.State().Revision}
+}
 
 func simplePlacement(x, y float32) PlacementSpec {
 	return PlacementSpec{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, Position: [3]float32{x, y, 0}, Scale: [3]float32{1, 1, 1}, Flags: 2, Life: 255}
@@ -192,7 +194,7 @@ func TestResidentMixedTransactionRollbackAndNoop(t *testing.T) {
 	if !noop.Noop || noop.Revision != state.Revision || d.State() != state || !d.State().CanRedo {
 		t.Fatal("净空操作改变版本或清除重做")
 	}
-	_, err = d.Apply(Meta{"cas", 1}, Edit{Add: []PlacementSpec{simplePlacement(2, 3)}})
+	_, err = d.Apply(Meta{CommandID: "cas", ExpectedRevision: 1}, Edit{Add: []PlacementSpec{simplePlacement(2, 3)}})
 	if !errors.Is(err, ErrRevisionConflict) || d.State() != state {
 		t.Fatal("CAS失败改变状态")
 	}
@@ -414,7 +416,7 @@ func TestResidentMissingDoodadsAndClosedContract(t *testing.T) {
 	if err := d.Close(); err != nil || !d.State().Closed {
 		t.Fatalf("关闭不幂等：%v", err)
 	}
-	if _, err := d.Apply(Meta{"closed", 1}, Edit{}); !errors.Is(err, ErrClosed) {
+	if _, err := d.Apply(Meta{CommandID: "closed", ExpectedRevision: 1}, Edit{}); !errors.Is(err, ErrClosed) {
 		t.Fatal("关闭后仍能写")
 	}
 	if _, err := d.InitialScene(); !errors.Is(err, ErrClosed) {

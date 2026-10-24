@@ -1,6 +1,7 @@
 package blight
 
 import (
+	"errors"
 	"reflect"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"testing"
@@ -13,6 +14,15 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 		t.Fatal(e)
 	}
 	old = RebindSurface(old, surface)
+	empty, e := old.ExportChunks(nil)
+	if e != nil || len(empty) != 16 || old.Cost().QuadCount != 0 {
+		t.Fatal("真冷空头不能导出", e)
+	}
+	for _, chunk := range empty {
+		if chunk.HasGeometry || chunk.NativeClass != 0xf0 || len(chunk.Records)+len(chunk.Position)+len(chunk.Normal)+len(chunk.UV)+len(chunk.Indices) != 0 {
+			t.Fatal("空头夹带未执行几何", chunk.Chunk)
+		}
+	}
 	before := snap.View.Points[144]
 	after := before
 	after[4] |= 0x30
@@ -41,11 +51,21 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	// nil仍是目录损坏；合法空头不授权吞掉缺页，失败也不得写穿前驱。
+	broken := deferred.Next.Clone()
+	broken.chunks, _ = broken.chunks.apply(map[uint32]*chunkData{5: nil}, encodeChunk)
+	broken.seal()
+	brokenKey := broken.Info().Key
+	_, rejected := Scheduled(broken, UpdateInput{Before: snap, Surface: maint.Surface, Limits: r7Limits()}, []cliff.ChunkID{5, 6, 9, 10})
+	var identity *Error
+	if !errors.As(rejected, &identity) || identity.Code != IdentityMismatch || broken.Info().Key != brokenKey {
+		t.Fatal("损坏nil被当合法空头接纳或失败改根", rejected)
+	}
 	actual, e := Scheduled(deferred.Next, UpdateInput{Before: snap, Surface: maint.Surface, Limits: r7Limits()}, []cliff.ChunkID{5, 6, 9, 10})
 	if e != nil || actual.Next.Cost().QuadCount != 4 || actual.Next.Cost().VertexCount != 16 || !reflect.DeepEqual(actual.ChangedChunks, []cliff.ChunkID{5, 6, 9, 10}) {
 		t.Fatal("ramp仍应保原四邻mask和完整R7几何", e, actual.Cost)
 	}
-	if old.Info().GroundStamp != surface.Info().GroundStamp {
+	if old.Cost().QuadCount != 0 || old.Info().GroundStamp != surface.Info().GroundStamp {
 		t.Fatal("新派生写穿旧态")
 	}
 }

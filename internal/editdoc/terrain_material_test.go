@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"testing"
 )
@@ -105,6 +106,14 @@ func TestR11RampPaletteAppendStickyHistoryAndFullHeader(t *testing.T) {
 		input := MaterialUniverseInput{RulesID: "rules", SourceKey: [32]byte{8}, Rows: []GroundMaterialRule{row}, MaxOwnedBytes: 1}
 		if _, e := NewMaterialUniverse(input); !errors.Is(e, ErrHistoryBudget) {
 			t.Fatal("目录分配前预算门", e)
+		}
+		input.MaxOwnedBytes = cliff.CatalogBudgetBytes + 1
+		if _, e := NewMaterialUniverse(input); !errors.Is(e, ErrInvalidEdit) {
+			t.Fatal("完整Master超过256MiB上限未拒", e)
+		}
+		input.MaxOwnedBytes = cliff.CatalogBudgetBytes
+		if _, e := NewMaterialUniverse(input); e != nil {
+			t.Fatal("既有256MiB上限被误收紧", e)
 		}
 		input.MaxOwnedBytes = 1 << 20
 		u, e := NewMaterialUniverse(input)

@@ -37,7 +37,7 @@ type MaterialUniverse struct {
 }
 
 func NewMaterialUniverse(in MaterialUniverseInput) (*MaterialUniverse, error) {
-	if in.RulesID == "" || in.SourceKey == ([32]byte{}) || len(in.Rows) == 0 || uint64(len(in.Rows)) > uint64(^uint32(0)) || in.MaxOwnedBytes == 0 || in.MaxOwnedBytes > cliff.ColdBudgetBytes {
+	if in.RulesID == "" || in.SourceKey == ([32]byte{}) || len(in.Rows) == 0 || uint64(len(in.Rows)) > uint64(^uint32(0)) || in.MaxOwnedBytes == 0 || in.MaxOwnedBytes > cliff.CatalogBudgetBytes {
 		return nil, fmt.Errorf("%w：完整材质目录来源或预算无效", ErrInvalidEdit)
 	}
 	owned := uint64(unsafe.Sizeof(MaterialUniverse{})) + uint64(len(in.RulesID)) + uint64(len(in.Rows))*(uint64(unsafe.Sizeof(GroundMaterialRule{}))+48)

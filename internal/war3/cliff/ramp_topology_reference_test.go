@@ -259,7 +259,32 @@ func TestR11RampSpecialGroundStageIndependentBits(t *testing.T) {
 	definition := r9Definition(t, l, snap, []special.RawRecord{{TypeID: special.FourCC{'Y', 'C', 'x', '1'}, DiskValue: 0xdeadbeef, X: 2, Y: 3}}, []special.FootprintInput{r9Footprint(8, 8)})
 	profile := KKWEEditorPreviewProfile()
 	profile.ColdSeam = false
-	before, selection, _ := r9Cold(t, l, snap, definition, profile, src)
+	selection := r9Select(t, l, snap, definition, profile)
+	// 专用41点源只属于YCx1；普通墙明确使用受控1格CPU夹具，不冒真实ABBA资源。
+	ordinary, e := mdx.CompileTerrainSource([]byte(r10WallSource), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	resources := Resources{NormalLineTexture: TextureObjectKey{12}}
+	specialCount := 0
+	for _, request := range selection.ModelRequests() {
+		chosen := ordinary
+		if specialModel(selection.specialModels, request.ID) {
+			chosen = src
+			specialCount++
+		}
+		resources.Models = append(resources.Models, ModelResource{ID: request.ID, Source: chosen})
+		for n := range chosen.Export().Textures {
+			resources.Textures = append(resources.Textures, TextureBinding{Model: request.ID, TextureID: uint32(n), Object: TextureObjectKey{byte(n + 1)}})
+		}
+	}
+	if specialCount != 1 || ordinary.Info().Key == src.Info().Key {
+		t.Fatal("special/普通受控源分域错误")
+	}
+	before, e := CompileCold(ColdInput{Layout: l, Snapshot: snap, Selection: selection, Resources: resources, Limits: rlimits()})
+	if e != nil {
+		t.Fatal(e)
+	}
 	var specialPlan slotPlan
 	for _, p := range selection.slots {
 		if p.special {
