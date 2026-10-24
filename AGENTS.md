@@ -1,3 +1,13 @@
+# 0.12.0本版相关验收通过；本检查点后暂停（2026-10-25）
+
+[最终验收报告](docs/ACCEPTANCE-0.12.0.md)及[根实际汇总](tmp/r11-20261024/root-coordination/material-tag-final-concentrated-results-r0.json)确认本版已知阻断关闭：CPU/race本轮各6主／6子／3包全过，保143旧实际来源合并149唯一主；不是本SHA全149重跑。唯一GPU20copy＋4nocapture、HTTP15阶段／12PNG、一次Save／独立审计／同EXE新PID均通过，产品实际来源0cab8fb及精确身份见报告。
+
+保存逻辑写集以P13 SaveReceipt为据，离线字节审计另核八非写成员与512B前缀；其层次声明false不等于失败。当前八文档仅短前置，以下历史正文按形成时保留，不据旧“待验”段落否定本次结果；原像／字节后缀及Git LF说明见[C交付](tmp/r11-20261024/c-final-acceptance-r1/handoff-r1.md)。
+
+本报告随正式验收提交保存；按用户要求，该检查点后由根暂停目标，不开展0.13；实际暂停状态由任务记录确认。固定三人池保持、不派生。完整V3／原生1:1仍未完成，旧路线属于暂停后范围，不作当前待办，取消的GUI编辑不恢复。本次文档维护不重建或重跑产品。
+
+## 本次最终验收维护前形成时原文（以下完整字节与顺序保持）
+
 # 当前0.12.0水／receiver夹具与HTTP助手修复待集中复验（2026-10-25）
 
 来源`bca70c39e0e58317689004ddfaf3c00857999945`的[真实结果](tmp/r11-20261024/root-coordination/render-contract-concentrated-results-r0.json)为CPU/race各3主**2过／1失败／0skip**；按实际来源合并148主为147过／1水断言失败，不冒本SHA全148重跑，54份race日志未见DATA RACE。唯一GPU已真实执行G00提交／完成／3993600B图像复制后因白色像素不符失败，不能写成未执行或整主通过；20copy＋4nocapture全矩阵尚未闭合。
