@@ -1,5 +1,15 @@
 # V3接口约定与阶段历史
 
+## 当前R9 / 0.10.0接口计划待根提交（2026-10-24）
+
+**接口未实施，产品未开工／未验证。** [正式计划](R9-SPECIAL-TERRAIN-PLAN.md)绑定冻结A/C精确声明：A新增special纯规则／Height／raw到runtime与冷路径核，一次Compile的Definition共用pathing和cliff；恢复核完整语义／源后在新State前复用原体，Doc不rebind。现ModelRequest和B DTO保形，NeedTexture只要求实际ID11域；C独立解析typed字段／来源、完整动态View与halo、SameResources深语义，不用CellNumber冒I或坏K冒0。
+
+拟新增Snapshot.Special仅为同Doc已安装CPU冷Prepared有界事实：数组32、token/值256 UTF-8字节、path/source/profile1024字节、文本总32KiB，保完整原SHA／bytes／typed值并标截断；State不I/O或重hash长文本，无新route／Observation方法／Applied／epoch。暖几何／hash及呈现另核实际完成帧，同Doc保hot与新PID独立cold分层。完整签名、C所有权及对应47主／整批103主见正式计划，现有0.9产品接口和R8封存保持。
+
+## R8及更早阶段历史（以下原文及顺序保持）
+
+以下接口“当前／待实施／待封存”等均保其形成时语态；当前R9仅正式计划维护，不改既有产品或R8原报告／计划。
+
 ## 当前R8 / 0.9.0接口限定验收通过（2026-10-24）
 
 共享Process单次真实GetTickCount注入、五DCT原缺0/给定token转换、fullN来源与RulesID/SameResources深语义、真实调用期View完整halo、两处d0/完整尾及真实Blight准备门已在[0.9验收](ACCEPTANCE-0.9.0.md)范围内核。0/回绕有效，无seed1或公开seed；INI producer全语法/现场locale和同点混合作者仍未验，不因合同修复改变生产门或排序。

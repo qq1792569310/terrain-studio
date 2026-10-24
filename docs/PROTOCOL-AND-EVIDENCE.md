@@ -1,5 +1,15 @@
 # V3协议与证据状态
 
+## 当前R9 / 0.10.0证据计划待根提交（2026-10-24）
+
+**产品未开工／未验证。** [正式计划](R9-SPECIAL-TERRAIN-PLAN.md)绑定根审定48路径／103相关主／8包及138项冻结候选；原静态字节、既有数学／ABI推论、V3 SYLK／直接W3D兼容裁决、独立实物与待执行合同／GPU／窗口／存盘分层。根[1143项施工前保护](../tmp/r9-candidate/root-coordination/protected-inputs-before-r0.json) SHA256 `472f1787bcb913db32ac1f8115956b4371ae7e2b2b6c817f450ee1eb99b37922`只证明身份保持，不是产品验证。
+
+B唯一GPU权威r1为1GEOS／3点／2层、PVTX021、6捕获请求＋2独立probe；C真实41点小图另核原生按已接受序号累计、固定API+256、完整289点／4096格、唯一SaveAs及新PID独立cold，实际GUI回放不移记GPU3/4。冷Prepared摘要不代热帧，不先要求cold/hot PNG相同。当前已验产品仍9930b9f／0.9.0，R8验收提交948d5ca，[实际933项封存](../bin/0.9.0/9930b9f928d04ec98af78dcfd9bb912189d6e492/r8-production-r0/acceptance-manifest-r0.json) SHA256 `dc0f6f24e40c1e6805fcb006a3b9394669df27c852ef511bd322d58a86047c9a`及七冻结文档保持；原生Shift组合、同点混合作者、producer／现场环境／G3和完整V3未闭。
+
+## R8及更早阶段历史（以下原文及顺序保持）
+
+下方旧“当前／未产生／待提交／待封存”属于当时记录，R8实际封存身份见文首；不追改旧失败、验收事实或证据原件。
+
 ## 当前R8 / 0.9.0限定验收证据已闭合（2026-10-24）
 
 根判限定模块通过，详[0.9验收报告](ACCEPTANCE-0.9.0.md)。[逐主分源汇总](../tmp/acceptance-0.9.0/concentrated-results-final-r2.json) SHA256 `c9226ea1203c43bb15807ea62ad42bfada62bb8c8b5652896f9c8822d77d40fe`：CPU/race各89=79@0fe9baa＋8@9930b9f＋2@bee4363，原失败与两次窄修保留。实际产品沿9930b9f EXE，后续只修两个合同文件，1987编译输入保持。
