@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"terrainstudiokaijuv3/internal/war3/special"
 )
 
 type rampEntry struct {
@@ -62,17 +63,21 @@ func rampScore(c [4]byte) int {
 }
 
 type slotPlan struct {
-	cell      CellID
-	chunk     ChunkID
-	typ       uint32
-	ramp      bool
-	pattern   int
-	key       string
-	variation uint8
-	minimum   int32
-	range4    [4]uint32
-	model     ModelID
-	anchor    Vec3
+	cell                            CellID
+	chunk                           ChunkID
+	typ                             uint32
+	ramp                            bool
+	pattern                         int
+	key                             string
+	variation                       uint8
+	minimum                         int32
+	range4                          [4]uint32
+	model                           ModelID
+	anchor                          Vec3
+	special                         bool
+	rawOrdinal, runtimeIndex        uint32
+	footprintWidth, footprintHeight uint32
+	specialPath                     string
 }
 type displayPlan struct {
 	typ   int32
@@ -92,6 +97,7 @@ type SelectionPlan struct {
 	profile       Profile
 	limits        Limits
 	key           Key
+	special       *special.Definition
 }
 type probeGroup struct {
 	typ   uint32
@@ -108,12 +114,13 @@ type SelectionCursor struct {
 	serial  uint32
 }
 type Selection struct {
-	plan    *SelectionPlan
-	key     Key
-	slots   []slotPlan
-	models  []ModelRequest
-	runtime []RuntimeGround
-	display []DisplayTile
+	plan          *SelectionPlan
+	key           Key
+	slots         []slotPlan
+	models        []ModelRequest
+	runtime       []RuntimeGround
+	display       []DisplayTile
+	specialModels []ModelID
 }
 
 func (p Profile) MergeSingleLayer() (bool, error) {
@@ -235,6 +242,10 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 		return nil, fault(CapacityExceeded, "selection", "选择事实预算不足")
 	}
 	p := &SelectionPlan{layout: l, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, ground: append([]FourCC(nil), in.GroundIDs...), cliff: append([]FourCC(nil), in.CliffIDs...), profile: in.Profile, limits: in.Limits, display: make([]displayPlan, n), low: make([]uint8, n), reasons: make([]GroundSkipReason, uint64(l.info.CellWidth)*uint64(l.info.CellHeight))}
+	if e := validateSpecialInput(in, m); e != nil {
+		return nil, e
+	}
+	p.special = in.SpecialRuntime
 	for i := range p.display {
 		p.display[i].typ = -1
 		p.low[i] = rawPoint(in.Snapshot, PointID(i))[4] & 15
@@ -253,6 +264,30 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 				specialPoints[PointID(y*int64(l.info.Width)+x)] = true
 				if x < int64(l.info.CellWidth) && y < int64(l.info.CellHeight) {
 					special[CellID(y*int64(l.info.CellWidth)+x)] = true
+				}
+			}
+		}
+	}
+	if p.special != nil {
+		for y := uint32(0); y < l.info.CellHeight; y++ {
+			for x := uint32(0); x < l.info.CellWidth; x++ {
+				_, ok, e := p.special.FirstAtCell(int32(x), int32(y))
+				if e != nil {
+					return nil, e
+				}
+				if ok {
+					special[CellID(y*l.info.CellWidth+x)] = true
+				}
+			}
+		}
+		for y := uint32(0); y < l.info.Height; y++ {
+			for x := uint32(0); x < l.info.Width; x++ {
+				ok, e := p.special.TouchesPoint(int32(x), int32(y))
+				if e != nil {
+					return nil, e
+				}
+				if ok {
+					specialPoints[PointID(y*l.info.Width+x)] = true
 				}
 			}
 		}
@@ -333,6 +368,9 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 			}
 		}
 	}
+	if e := p.appendSpecialSlots(in, addReq); e != nil {
+		return nil, e
+	}
 	// 5804E0按点选择周边真实cliff/ramp格；首命中和upper门不读取raw高度。
 	for x := uint32(0); x < l.info.Width; x++ {
 		for y := uint32(0); y < l.info.Height; y++ {
@@ -410,6 +448,15 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 	}
 	h := sha256.New()
 	h.Write(l.info.Key[:])
+	if p.special != nil {
+		info := p.special.Info()
+		h.Write(info.Key[:])
+		for _, rule := range in.SpecialModels {
+			h.Write(rule.TypeID[:])
+			h.Write(rule.FileSourceKey[:])
+			h.Write(rule.NumVarSourceKey[:])
+		}
+	}
 	h.Write([]byte(fmt.Sprint(p.profile, p.minimum)))
 	for _, v := range p.ground {
 		h.Write(v[:])
@@ -452,7 +499,7 @@ func BeginSelection(p *SelectionPlan, rows []CliffTypeRow) (SelectionStep, error
 		}
 	}
 	for _, sp := range p.slots {
-		if sp.ramp {
+		if sp.ramp || sp.special {
 			continue
 		}
 		found := false
@@ -516,6 +563,24 @@ func finishSelection(c *SelectionCursor) (*Selection, error) {
 		s.runtime = append(s.runtime, RuntimeGround{uint32(i), id})
 	}
 	for _, sp := range p.slots {
+		if sp.special {
+			found := -1
+			for i, m := range s.models {
+				if m.CliffTypeIndex == sp.typ && m.RequestedPath == sp.specialPath && specialModel(s.specialModels, m.ID) {
+					found = i
+					break
+				}
+			}
+			if found < 0 {
+				sp.model = ModelID(len(s.models))
+				s.models = append(s.models, ModelRequest{sp.model, sp.specialPath, sp.typ, false, 0})
+				s.specialModels = append(s.specialModels, sp.model)
+			} else {
+				sp.model = s.models[found].ID
+			}
+			s.slots = append(s.slots, sp)
+			continue
+		}
 		row := c.rows[sp.typ]
 		stem := row.ModelStem
 		if sp.ramp {
@@ -536,7 +601,7 @@ func finishSelection(c *SelectionCursor) (*Selection, error) {
 		path := fmt.Sprintf("Doodads\\Terrain\\%s%s%d.mdl", stem, sp.key, sp.variation)
 		found := -1
 		for i, m := range s.models {
-			if m.CliffTypeIndex == sp.typ && m.RequestedPath == path && m.Ramp == sp.ramp {
+			if m.CliffTypeIndex == sp.typ && m.RequestedPath == path && m.Ramp == sp.ramp && !specialModel(s.specialModels, m.ID) {
 				found = i
 				break
 			}

@@ -2,6 +2,7 @@ package cliff
 
 import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -131,6 +132,8 @@ type SelectionInput struct {
 	Special             []SpecialTerrain
 	Profile             Profile
 	Limits              Limits
+	SpecialRuntime      *special.Definition
+	SpecialModels       []special.ModelRule
 }
 type CliffFieldMask uint8
 
@@ -139,6 +142,7 @@ const (
 	NeedRampStem
 	NeedGroundTile
 	NeedUpperTile
+	NeedTexture
 )
 
 type CliffTypeRequirement struct {

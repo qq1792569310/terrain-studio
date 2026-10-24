@@ -201,6 +201,7 @@ func CompileCold(in ColdInput) (*State, error) {
 	s.profile = in.Selection.plan.profile
 	s.line = sources.line
 	s.runtime = append([]RuntimeGround(nil), in.Selection.runtime...)
+	s.special = in.Selection.plan.special
 	updates := map[uint32]pointValue{}
 	for i, d := range in.Selection.display {
 		v := pageGet(s.points, uint32(i))
@@ -235,7 +236,7 @@ func CompileCold(in ColdInput) (*State, error) {
 		c.slots = append(c.slots, slot)
 	}
 	if s.profile.ColdSeam {
-		if e := coldSeams(s.layout, chunks); e != nil {
+		if e := coldSeams(s.layout, chunks, s.special); e != nil {
 			return nil, e
 		}
 	}

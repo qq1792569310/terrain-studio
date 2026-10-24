@@ -10,6 +10,7 @@ import (
 	"math"
 
 	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/special"
 )
 
 type pathingProfileKey struct {
@@ -109,6 +110,20 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 		}
 	}
 	var imageBytes int64
+	if input.SpecialRuntime != nil {
+		identity := special.Identity{DocumentID: d.id, W3ESHA: special.Key(sha256.Sum256(d.rawTerrain)), DOOTailSHA: special.Key(sha256.Sum256(d.dooSpecial)), Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height)}
+		if err := input.SpecialRuntime.ValidateBinding(identity); err != nil {
+			return nil, fmt.Errorf("%w：特殊runtime源身份：%w", ErrInvalidEdit, err)
+		}
+		info := input.SpecialRuntime.Info()
+		if info.CapturedRevision != d.revision {
+			return nil, fmt.Errorf("%w：初次特殊runtime不是本冷文档版本", ErrRevisionConflict)
+		}
+		imageBytes = int64(info.Cost.OwnedBytes)
+		if imageBytes > 256<<20 {
+			return nil, fmt.Errorf("%w：特殊目录超过共享冷预算", ErrUnsupported)
+		}
+	}
 	images := make(map[[32]byte]*FootprintImage)
 	cloneImage := func(src *FootprintImage) (*FootprintImage, error) {
 		if src == nil {
@@ -170,11 +185,31 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 	if len(specials) != len(input.TerrainDoodads) {
 		return nil, fmt.Errorf("%w：特殊地形装饰物冷输入不完整", ErrUnsupported)
 	}
+	if input.SpecialRuntime != nil && input.SpecialRuntime.Info().RawCount != uint32(len(specials)) {
+		return nil, fmt.Errorf("%w：特殊runtime原记录数不符", ErrInvalidEdit)
+	}
 	s.rules.TerrainDoodads = make([]TerrainDoodadPathingRule, len(specials))
 	for i, record := range specials {
 		r := input.TerrainDoodads[i]
 		if r.TypeID != record.TypeID || r.Variation != record.Variation || r.X != record.X || r.Y != record.Y {
 			return nil, fmt.Errorf("%w：特殊DOO冷输入身份不匹配", ErrInvalidEdit)
+		}
+		if input.SpecialRuntime != nil {
+			fact, err := input.SpecialRuntime.Raw(uint32(i))
+			if err != nil {
+				return nil, err
+			}
+			if fact.Record.TypeID != special.FourCC(record.TypeID) || fact.Record.DiskValue != record.Variation || fact.Record.X != record.X || fact.Record.Y != record.Y {
+				return nil, fmt.Errorf("%w：特殊runtime原序正文不符", ErrInvalidEdit)
+			}
+			if r.Image.Width != 0 || r.Image.Height != 0 || len(r.Image.RGBA) != 0 || r.Image.SourceSHA256 != "" {
+				return nil, fmt.Errorf("%w：R9不得混入legacy特殊图像", ErrInvalidEdit)
+			}
+			if fact.HasOriginLayer && d.pointValue(int(record.Y)*int(d.terrain.Width) + int(record.X))[6]&15 != fact.OriginLayer {
+				return nil, fmt.Errorf("%w：特殊准入origin层不是实际作者前态", ErrInvalidEdit)
+			}
+			s.rules.TerrainDoodads[i] = r
+			continue
 		}
 		if r.Image.Width != 0 || r.Image.Height != 0 || len(r.Image.RGBA) != 0 {
 			img, err := cloneImage(&r.Image)

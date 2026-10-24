@@ -1,21 +1,14 @@
 package cliff
 
-import "math/big"
+import (
+	"math/big"
+	"terrainstudiokaijuv3/internal/war3/special"
+)
 
-func coldSeams(l *GridLayout, chunks map[ChunkID]*chunkState) error {
-	lookup := func(x, y int) *slotState {
-		if x < 0 || y < 0 || x >= int(l.info.CellWidth) || y >= int(l.info.CellHeight) {
-			return nil
-		}
-		id := l.cellChunk(CellID(y*int(l.info.CellWidth) + x))
-		c := chunks[id]
-		for i := range c.slots {
-			r := c.slots[i].geometry.Range
-			if uint32(x) >= min(r[1], r[3]) && uint32(x) <= max(r[1], r[3]) && uint32(y) >= min(r[0], r[2]) && uint32(y) <= max(r[0], r[2]) {
-				return &c.slots[i]
-			}
-		}
-		return nil
+func coldSeams(l *GridLayout, chunks map[ChunkID]*chunkState, definitions ...*special.Definition) error {
+	var runtime *special.Definition
+	if len(definitions) > 0 {
+		runtime = definitions[0]
 	}
 	for _, id := range l.ColdChunkOrder() {
 		c := chunks[id]
@@ -23,7 +16,10 @@ func coldSeams(l *GridLayout, chunks map[ChunkID]*chunkState) error {
 			a := &c.slots[i]
 			r := a.geometry.Range
 			for _, xy := range [2][2]int{{int(r[1]) - 1, int(r[0])}, {int(r[1]), int(r[0]) - 1}} {
-				b := lookup(xy[0], xy[1])
+				b, e := specialSlotLookup(l, chunks, runtime, xy[0], xy[1])
+				if e != nil {
+					return e
+				}
 				if b != nil && b != a {
 					if e := seamPair(a, b); e != nil {
 						return e

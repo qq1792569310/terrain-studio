@@ -19,13 +19,25 @@ type pathingState struct {
 	rules         PathingRules
 	profiles      map[pathingProfileKey]PlacementPathingRule
 	ground        map[[4]byte]GroundPathingRule
-	special       map[int]int
+	special       map[int]int // 仅legacy；R9直接查询同一不可变Definition。
 	width, height int
 	pages         [][]pathingCell
 	saved         []byte
 	headerDiff    bool
 	diff          int
 	touched       bool
+}
+
+func (s *pathingState) terrainSpecial(x, y int) (int, bool) {
+	if s.rules.SpecialRuntime != nil {
+		r, ok, err := s.rules.SpecialRuntime.FirstAtCell(int32(x), int32(y))
+		if err != nil {
+			return -1, true
+		}
+		return int(r.Index), ok
+	}
+	i, ok := s.special[y*((s.width/4)+1)+x]
+	return i, ok
 }
 
 type pathingPlan struct {

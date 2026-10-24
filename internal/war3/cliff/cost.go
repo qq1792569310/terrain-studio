@@ -194,6 +194,7 @@ func EstimateCold(in ColdInput) (Cost, error) {
 func chunkOwned(c *chunkState) uint64 {
 	n := uint64(unsafe.Sizeof(chunkState{})) + uint64(len(c.slots))*uint64(unsafe.Sizeof(slotState{})) + uint64(len(c.geometry.Slots))*uint64(unsafe.Sizeof(SlotGeometry{}))
 	for _, s := range c.slots {
+		n += uint64(len(s.plan.specialPath))
 		n += uint64(len(s.base)+len(s.cold)+len(s.hot))*24 + uint64(len(s.geometry.Nodes))*uint64(unsafe.Sizeof(NodeGeometry{}))
 		for i, v := range s.geometry.Nodes {
 			n += uint64(len(v.Position)+len(v.Normal)+len(s.base[i]))*12 + uint64(len(v.ShadeUV))*8

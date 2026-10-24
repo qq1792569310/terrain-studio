@@ -323,13 +323,28 @@ func (k *terrainPathingKernel) allowed(px, py, category int) bool {
 			return false
 		}
 	}
-	if i, ok := k.special[y*int(k.view.d.terrain.Width)+x]; ok {
-		r := k.s.rules.TerrainDoodads[i]
-		ix, iy := px-int(r.X)*4, int(r.Y)*4-py+r.Image.Height-1
-		if ix < 0 || iy < 0 || ix >= r.Image.Width || iy >= r.Image.Height {
-			return true
+	if i, ok := k.s.terrainSpecial(x, y); ok {
+		if i < 0 {
+			return false
 		}
-		v := r.Image.RGBA[(iy*r.Image.Width+ix)*4:]
+		var v [4]byte
+		if runtime := k.s.rules.SpecialRuntime; runtime != nil {
+			pixel, inside, err := runtime.PathingPixel(uint32(i), int32(px), int32(py))
+			if err != nil {
+				return false
+			}
+			if !inside {
+				return true
+			}
+			v = pixel
+		} else {
+			r := k.s.rules.TerrainDoodads[i]
+			ix, iy := px-int(r.X)*4, int(r.Y)*4-py+r.Image.Height-1
+			if ix < 0 || iy < 0 || ix >= r.Image.Width || iy >= r.Image.Height {
+				return true
+			}
+			copy(v[:], r.Image.RGBA[(iy*r.Image.Width+ix)*4:])
+		}
 		switch category {
 		case 0, 4, 5:
 			return v[0] != 255
@@ -436,7 +451,7 @@ func (k *terrainPathingKernel) canBlight(x, y int) bool {
 		r, good := k.isRampTile(tx, ty)
 		anyRamp = anyRamp || r
 		badRamp = badRamp || r && !good
-		_, special := k.special[ty*int(k.view.d.terrain.Width)+tx]
+		_, special := k.s.terrainSpecial(tx, ty)
 		cliffOrSpecial = cliffOrSpecial || k.cliffTile(tx, ty) || special
 	}
 	if anyRamp {

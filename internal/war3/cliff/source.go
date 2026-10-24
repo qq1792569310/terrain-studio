@@ -66,7 +66,11 @@ func instanceNodes(plan slotPlan, r resourceSet) ([]NodeGeometry, [][]Vec3, erro
 		n := NodeGeometry{NodeID: uint32(ordinal), SourceModel: plan.model, SourceGEOS: g.ID, Position: make([]Vec3, len(g.Position)), Normal: make([]Vec3, len(g.Normal))}
 		b := make([]Vec3, len(g.Position))
 		for i, p := range g.Position {
-			b[i] = Vec3(p)
+			var e error
+			b[i], e = specialBase(Vec3(p), plan)
+			if e != nil {
+				return nil, nil, e
+			}
 		}
 		for i, p := range g.Normal {
 			n.Normal[i] = Vec3(p)

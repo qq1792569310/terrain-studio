@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/special"
 )
 
 var (
@@ -225,6 +226,8 @@ type PathingRules struct {
 	Water          WaterPathingRule
 	Placements     []PlacementPathingRule
 	TerrainDoodads []TerrainDoodadPathingRule
+	// R9只读冷准入事实由pathing与cliff共用；非nil时TerrainDoodads.Image必须为空。
+	SpecialRuntime *special.Definition
 }
 type GroundPathingRule struct {
 	ID                           [4]byte

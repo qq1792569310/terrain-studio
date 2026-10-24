@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"unsafe"
 )
 
@@ -94,6 +95,7 @@ type State struct {
 	cost                      Cost
 	slots, nodes, layers      uint64
 	derived, key              Key
+	special                   *special.Definition
 }
 
 func (s *State) Info() StateInfo {
@@ -196,6 +198,10 @@ func (s *State) seal() {
 	h.Write(s.layout.info.Key[:])
 	h.Write(s.selectionKey[:])
 	h.Write(s.resourceKey[:])
+	if s.special != nil {
+		info := s.special.Info()
+		h.Write(info.Key[:])
+	}
 	if s.points != nil {
 		h.Write(s.points.key[:])
 	}
