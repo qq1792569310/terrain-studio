@@ -1,5 +1,15 @@
 # V3接口约定与阶段历史
 
+## 当前 R9 / 0.10.0 接口限定验收已完成（2026-10-24）
+
+真实 typed 字段/独立来源、MaxHeight、active-only 模型、共用 Definition、完整动态 View/halo 政策及恢复接线已在 R9 限定范围验收，详[0.10.0 报告](ACCEPTANCE-0.10.0.md)。恢复在新 State 前核完整源/语义并复用原 Definition；实际产品沿 41c7f5e，最终合同为 25915fd，1996 编译输入保持。
+
+`Snapshot.Special`仍只表示所属 Doc 已安装的有界 CPU 冷 Prepared 事实；暖几何/派生 hash 与呈现另核真实完成帧。41 点数值由 CPU 真实 prepare 合同核独立表，窗口不逐顶点读回；跨新 Doc 不强求目录 key 或一般冷暖 PNG 相同。typed F/覆盖 producer、特殊顶部拾取、新作者及现场环境/G3 等支持边界保持，未新增协议或将本批扩大为完整 V3。
+
+## R9 实施、修复与计划形成时历史（以下原文及顺序保持）
+
+以下“当前/待验证”描述属于记录形成时点；现状以本节和验收报告为准。
+
 ## 当前 R9 / 0.10.0 开发完成，待根集中验证（2026-10-24）
 
 [正式计划](R9-SPECIAL-TERRAIN-PLAN.md)已由根提交为 `b11620cb40d8998f596246ba2d168668cd45d3ee`，并获[整批实施授权](../tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)。A22、B5、C21 共 48 路径及 B 独立工具均已完整交付源码；相关 CPU/race 各 103 主/8 包、GPU 6 捕获请求＋2 独立 probe 均待根执行，尚无本批通过结论。0.10.0 为已写版本常量，尚未构建新产品。
