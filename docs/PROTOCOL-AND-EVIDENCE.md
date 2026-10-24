@@ -1,3 +1,23 @@
+# 当前R11首轮未通过，完整首修待根集中复验（2026-10-24）
+
+实际首轮来源`22c33fc6715b3fca13cfd8eccfbfecac464a35f1`的[首轮完整结果](../tmp/r11-20261024/root-coordination/first-concentrated-results-r0.json)已收齐（29841B／SHA256 `796d5bc9fd63877ac431595244fafa5e69cb5b5165d1690b77cfdcb0e51518ce`）：CPU142主为**26过／2失败／114因依赖编译阻断未执行／0skip**，子10过／0失败／0skip。两个已跑失败为`TestR11RampBlightFourNeighborNativeReference`和`TestR11RampSpecialGroundStageIndependentBits`；C49主均尚未执行，未计作运行失败。
+
+产品build exit1，原因为A引用不存在的`cliff.ColdBudgetBytes`，**无产品EXE**；旧Meta三个无名literal另阻断测试包。独立工具build exit0生成6498304B工具EXE，generate随后因真实Lords_Dirt.blp四组件JPEG缺Adobe APP14元数据而exit1，**没有fixture输出目录**。race、产品GPU、HTTP/MCP、PNG、保存／独立原图和保存审计、同EXE新PID重开均未执行；没有新的产品、像素、实时编辑或保存通过结论。
+
+依[首修授权](../tmp/r11-20261024/root-coordination/repair-authorization-r1.md)，[当前唯一修复范围](../tmp/r11-20261024/root-coordination/scope-repair-r4.json)为112路径＝A46/B29/C37；只增归A的`internal/editdoc/document_test.go`原三处Meta literal，CPU/race仍各142唯一主／9包，C49＝11新38旧，唯一GPU20copy＋4nocapture和HTTP15阶段／12PNG计划保持。九独立工具改在全新`tmp/r11-20261024/b-acceptance-fixture-r1/`（[新r1独立工具入口](../tmp/r11-20261024/b-acceptance-fixture-r1/README.md)），原r0九文件、原READY、工具构建与generate失败记录均保留；r3为形成中范围，明确仅r4有效。
+
+全程唯一CPU集合仍142主；[根后续相关复验入口](../tmp/acceptance-0.12.0/verify-repair-r2.ps1)最终拟仅复验116主／7包＝原114编译阻断＋2实际失败，保原全部26过@22c33fc来源。A实际修复仅影响compact逻辑冷ctor及独立R11夹具，已过legacy blight4／其余cliff17无影响，不重复旧137提案中的这21主；原137助手只静态未执行并留原件。race尚未执行，首次仍拟142主／9包，GPU／HTTP另门。该助手只有语法静态核、未运行，不能写成最终来源全142重跑或已通过。
+
+[A完整首修READY](../tmp/r11-20261024/a-first-repair-r1/ready-manifest-r0.json)、[B完整首修READY](../tmp/r11-20261024/b-first-repair-r1/ready-manifest-r1.json)和[C只读复核与六文档READY](../tmp/r11-20261024/c-first-repair-r1/ready-manifest-r0.json)已完整交付。**本批仅gofmt／文本／声明／身份静态核，尚未修复后编译、类型检查、CPU/race、产品/API/GPU或独立工具复验；不是修复通过。** C37未改源，详[C接口静态复核](../tmp/r11-20261024/c-first-repair-r1/source-review-r0.md)；首轮原始失败与依赖未执行事实不隐去、不重标为通过。见[逐层结果与实际来源](../tmp/r11-20261024/c-first-repair-r1/first-results-and-provenance-r0.json)。
+
+CPU26过／2失败与114依赖编译阻断未执行是不同事实；0skip不能把114变成已跑。工具build exit0只证明独立工具可编译，generate exit1没有fixture、像素oracle或产品通过。race／真实GPU／HTTP／PNG／save／审计／新PID仍未执行；本次修复只静态交付，独立像素参考仍须先生成并根审冻，再运行产品GPU。
+
+原真logical成功路径、明示V3 PN-up／bounds bootstrap、完整包不可用一次legacy preview、运行display真实扩表revision++及Open首维护／因果覆盖／对应新帧门继续保持；不以本次错误修复放宽来源、冷预算、nil损坏门或原41点独立金值。根统一集中复验，局部通过只按实际层和来源记录。
+
+本六文档只前置本轮事实，旧全文字节、语态和顺序准确保留；旧C r0/r1、A/B交付、三路合同、R10封存1430 proofs＋7文档和3713保护项保持。原DLL＋四归档在首轮generate失败后由[根核五个reader输入保持回执](../tmp/r11-20261024/root-coordination/first-reader-inputs-preserved-r0.json)核长度／SHA／mtime保持（2062B／SHA256 `3420c620d0b18546dd3e63e983d589c6223ded20bc6c186fc5d09ebc78fa961a`），本C不重跑reader。固定三人池继续复用；WPM仍仅直接派生／保存，不扩单位导航，取消的GUI编辑不恢复为待办。
+
+## 首轮验证前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前R11／0.12.0完整实现待根集中验证（2026-10-24）
 
 [R11完整计划](R11-RAMP-EDITING-PLAN.md)已由根实际提交为`3435ebf302cd64cda20f871d0ba10cc9f85b75a0`，并获[整批实现授权](../tmp/r11-20261024/root-coordination/implementation-authorization-r0.md)。A/B/C源码与直接合同、B九份独立工具现完整交付；[A最终实施READY](../tmp/r11-20261024/a-implementation-r1/ready-manifest-r0.json)、[B最终实施READY](../tmp/r11-20261024/b-implementation-r0/ready-manifest-r0.json)及[C37与六文档READY](../tmp/r11-20261024/c-implementation-r1/ready-manifest-r1.json)保实际长度／SHA和完整差异。**当前仅gofmt／文本／声明／身份静态核，未编译、未类型检查、未运行CPU/race、产品HTTP/MCP、GPU、GUI、地图生成或保存冷开验证。** 0.12.0只是源码目标，实际已验仍0.11.0／480aab6；不预填开发、修复、验收或封存SHA。
