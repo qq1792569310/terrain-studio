@@ -43,7 +43,11 @@ func TestR10ObserveTopologyBrushIngressAndDiscovery(t *testing.T) {
 	if len(f.commands) != 8 {
 		t.Fatal("typed新旧工具未各一次真实透传")
 	}
-	// MCP完整真实作者文档＋队列贯通由独立两个主证明；本主只证REST严格薄接线。
+	ramp := app.Command{ID: "separate-ramp", DocID: "doc-1", ExpectedRevision: 2, Action: "brush.begin", BrushBegin: &editdoc.BrushBegin{StrokeID: "separate-ramp", RulesID: "rules", Tool: editdoc.BrushRamp, Ramp: &editdoc.RampBrush{Entry: editdoc.RampNative}}}
+	if w := call(s, "POST", "/v1/commands", ramp); w.Code != 202 || len(f.commands) != 9 || f.commands[8].BrushBegin.Cliff != nil {
+		t.Fatal("独立Ramp被塞入旧Cliff五算子")
+	}
+	// MCP真实作者文档＋受信队列另核；本主只证REST严格薄接线。
 }
 
 func TestR10ObserveTopologyStrictBodiesAndPublicDeltaOwnership(t *testing.T) {

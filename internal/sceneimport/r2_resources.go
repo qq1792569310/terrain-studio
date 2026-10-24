@@ -443,3 +443,18 @@ func (i *importer) pathingWater(t editdoc.TerrainSeed) (editdoc.WaterPathingRule
 	}
 	return result, nil
 }
+
+// 原pathing资源身份和完整Master共同签名；规则值来自同次成功冷目录。
+func bindRampPathingRules(p *Prepared, rows []editdoc.GroundMaterialRule) {
+	ground := make([]editdoc.GroundPathingRule, len(rows))
+	for j, r := range rows {
+		ground[j] = editdoc.GroundPathingRule{ID: r.ID, Buildable: r.Buildable, Walkable: r.Walkable, Flyable: r.Flyable}
+	}
+	h := sha256.New()
+	h.Write([]byte("v3/ramp-pathing-rules/1\x00"))
+	h.Write([]byte(p.PathingRules.ID))
+	key := p.Ramp.Universe.Info().Key
+	h.Write(key[:])
+	p.PathingRules.ID = hex.EncodeToString(h.Sum(nil))
+	p.PathingRules.Ground = ground
+}

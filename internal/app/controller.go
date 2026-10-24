@@ -44,6 +44,7 @@ type event struct {
 	surface         *terrainSurface
 	recoveryCapture bool
 	recoveryOrder   uint64
+	maintenance     bool
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -88,6 +89,9 @@ type Controller struct {
 	renderWake                               chan struct{}
 	renderBlocked                            bool
 	terrainQueuedOrder, terrainAcceptedOrder uint64
+	schedulePending                          *terrainScheduleWork
+	scheduleWake                             chan struct{}
+	bootstrapJob                             string
 	recovery                                 *render.FixedShadowState
 	modelRecovery                            *render.ModelRecoveryState
 	cliffRecovery                            *render.CliffRecoveryState
@@ -119,7 +123,7 @@ func New(ctx context.Context, options Options) (*Controller, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle, TextureVariation: -1}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
+	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), scheduleWake: make(chan struct{}, 1), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle, TextureVariation: -1}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
 	go c.worker()
 	return c, nil
 }
@@ -263,6 +267,8 @@ func (c *Controller) worker() {
 		select {
 		case <-c.ctx.Done():
 			return
+		case <-c.scheduleWake:
+			c.runTerrainSchedule(c.takeTerrainSchedule())
 		case item := <-c.queue:
 			c.updateJob(item.job, func(j *Job) { j.Status = "running"; j.StartedUTC = time.Now().UTC() })
 			if item.command.Action == "open" {
@@ -379,6 +385,9 @@ func (c *Controller) worker() {
 			case "redo":
 				delta, err = doc.Redo(meta)
 			case "brush.begin":
+				if err = prepareRampBegin(doc, prepared, item.command.BrushBegin, state.Revision); err != nil {
+					break
+				}
 				v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
 				brush = &v
 				err = e
@@ -643,7 +652,11 @@ func (c *Controller) Tick() error {
 			}
 			if value.delta != nil {
 				if err := c.apply(value); err != nil {
-					c.fail(value.job, err)
+					if value.maintenance {
+						c.scheduleFailure(err)
+					} else {
+						c.fail(value.job, err)
+					}
 				}
 			}
 		default:
@@ -867,7 +880,12 @@ func (c *Controller) install(e event) (result error) {
 		c.camera = camera
 		c.cameraPending = false
 	}
-	c.loading = false
+	c.loading = prepared.RampReady()
+	c.bootstrapJob = ""
+	if c.loading {
+		c.bootstrapJob = e.job
+	}
+	c.schedulePending = nil
 	c.stage = "已打开：地表与普通模型"
 	if prepared.Water != nil {
 		c.stage += "、普通水面"
@@ -937,7 +955,9 @@ func (c *Controller) install(e event) (result error) {
 		j.Status = "author_committed"
 		j.ApplyAcceptedUTC = time.Now().UTC()
 	})
-	c.markFrameGoal(e.job, r.Status())
+	if !prepared.RampReady() {
+		c.markFrameGoal(e.job, r.Status())
+	}
 	caps := prepared.Manifest.Stats()
 	c.log("冷能力清单：支持地块=%d/%d 可编辑profile=%d/%d 拒绝分类=%v", caps.SupportedCells, caps.TotalCells, caps.EditableProfiles, caps.TotalProfiles, caps.Rejected)
 	c.log("地图资源登记完成：文档=%s 作者代=%d 普通对象=%d 未支持分类=%d", prepared.Scene.DocID, prepared.Scene.Revision, len(prepared.Scene.Objects), len(prepared.Unsupported))

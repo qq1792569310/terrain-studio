@@ -313,7 +313,14 @@ func (c *Controller) prepareModelFrame() error {
 	clock.lastSerial++
 	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: frozenModelTimes{clock, clock.timelineMS(), clock.globalMS()}, Water: clock.water.input()}
 	c.mu.Unlock()
-	if err := r.PrepareModelFrame(input); err != nil {
+	return c.finishModelFrame(clock, input, r.PrepareModelFrame(input))
+}
+
+func (c *Controller) finishModelFrame(clock *playbackClock, input render.ModelFrameInput, err error) error {
+	if err != nil {
+		if errors.Is(err, render.ErrTerrainScopePending) {
+			return nil
+		}
 		c.blockRender()
 		c.mu.RLock()
 		ids := []string{}

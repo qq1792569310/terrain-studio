@@ -34,14 +34,15 @@ type r10MCPWork struct {
 // 真实作者文档＋受信测试有界队列的适配合同；不是Controller/GPU接纳或真实呈现证据。
 type r10MCPQueue struct {
 	*fakeController
-	doc      *editdoc.Document
-	rules    string
-	cliff    [4]byte
-	queue    chan r10MCPWork
-	done     chan struct{}
-	lock     sync.Mutex
-	jobs     map[string]app.Job
-	accepted int
+	doc       *editdoc.Document
+	rules     string
+	cliff     [4]byte
+	queue     chan r10MCPWork
+	done      chan struct{}
+	lock      sync.Mutex
+	jobs      map[string]app.Job
+	accepted  int
+	materials *editdoc.MaterialUniverse
 }
 
 func (q *r10MCPQueue) State() app.Snapshot {
@@ -82,6 +83,22 @@ func (q *r10MCPQueue) Submit(cmd app.Command) (app.Job, error) {
 			c := *v.Cliff
 			v.Cliff = &c
 		}
+		if v.Ramp != nil {
+			r := *v.Ramp
+			if r.Material != nil {
+				m := *r.Material
+				if m.GroundID != nil {
+					x := *m.GroundID
+					m.GroundID = &x
+				}
+				if m.Variation != nil {
+					x := *m.Variation
+					m.Variation = &x
+				}
+				r.Material = &m
+			}
+			v.Ramp = &r
+		}
 		cmd.BrushBegin = &v
 	}
 	q.accepted++
@@ -105,7 +122,16 @@ func (q *r10MCPQueue) run() {
 		var e error
 		switch cmd.Action {
 		case "brush.begin":
-			receipt, e = q.doc.BeginBrush(meta, *cmd.BrushBegin)
+			if cmd.BrushBegin.Tool == editdoc.BrushRamp && cmd.BrushBegin.Ramp != nil && cmd.BrushBegin.Ramp.Entry == editdoc.RampComposite && cmd.BrushBegin.Ramp.Material != nil && cmd.BrushBegin.Ramp.Material.Kind == editdoc.RampGround {
+				snap, err := q.doc.ReadTerrainPalette(cmd.ExpectedRevision)
+				e = err
+				if e == nil {
+					cmd.BrushBegin.MaterialGrant, e = q.materials.Grant(cmd.DocID, snap.CurrentPaletteKey, *cmd.BrushBegin.Ramp.Material.GroundID)
+				}
+			}
+			if e == nil {
+				receipt, e = q.doc.BeginBrush(meta, *cmd.BrushBegin)
+			}
 		case "brush.stamp":
 			receipt, e = q.doc.StampBrush(meta, *cmd.BrushStamp)
 		case "brush.end":
@@ -133,12 +159,21 @@ func (q *r10MCPQueue) run() {
 	}
 }
 
-func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
+func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	t.Helper()
 	const width = 17
 	groundID := [4]byte{'L', 'd', 'r', 't'}
 	cliffID := [4]byte{'C', 'L', 'd', 'i'}
 	raw := bytes.Repeat([]byte{0, 32, 0, 0, 0, 11, 0xf2}, 289)
+	if len(ramp) > 0 && ramp[0] {
+		for j := 0; j < 289; j++ {
+			raw[j*7+5] = 0
+			raw[j*7+6] = 2
+			if j%17 >= 5 {
+				raw[j*7+6] = 3
+			}
+		}
+	}
 	points := make([][7]byte, 289)
 	for n := range points {
 		copy(points[n][:], raw[n*7:n*7+7])
@@ -196,7 +231,18 @@ func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	selected, e := cliff.BeginSelection(plan, nil)
+	var initialRows []cliff.CliffTypeRow
+	for _, r := range plan.RequiredCliffTypes() {
+		initialRows = append(initialRows, cliff.CliffTypeRow{PaletteIndex: r.PaletteIndex, ID: r.ID, ModelStem: `Cliffs\Cliffs`, RampStem: `CliffTrans\CliffTrans`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}})
+	}
+	selected, e := cliff.BeginSelection(plan, initialRows)
+	for e == nil && selected.Selection == nil {
+		answers := make([]cliff.ModelPresence, len(selected.Probes))
+		for j, probe := range selected.Probes {
+			answers[j] = cliff.ModelPresence{ProbeID: probe.ID, Path: probe.Path}
+		}
+		selected, e = cliff.AdvanceSelection(selected.Cursor, answers)
+	}
 	if e != nil || selected.Selection == nil {
 		t.Fatal(e)
 	}
@@ -208,7 +254,7 @@ func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	step, e := cliff.BeginTopologyCatalog(full, []cliff.CliffTypeRow{{ID: input.CliffIDs[0], ModelStem: `Cliffs\Cliffs`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}}})
+	step, e := cliff.BeginTopologyCatalog(full, []cliff.CliffTypeRow{{ID: input.CliffIDs[0], ModelStem: `Cliffs\Cliffs`, RampStem: `CliffTrans\CliffTrans`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}}})
 	for e == nil && step.Selection == nil {
 		p := step.Probes[0]
 		step, e = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: p.ID, Path: p.Path})
@@ -239,10 +285,21 @@ func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
 	if e = doc.BindPathingRules(editdoc.PathingRules{DocID: "doc-1", Revision: 1, ID: "mcp-pathing", Bounds: [4][2]float32{{-1024, -1024}, {1024, -1024}, {-1024, 1024}, {1024, 1024}}, Ground: []editdoc.GroundPathingRule{{ID: groundID, Buildable: 1, Walkable: 1, Flyable: 1}}, Water: editdoc.WaterPathingRule{Present: true, DeepLevelPathing: 64}}); e != nil {
 		t.Fatal(e)
 	}
-	if e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: "doc-1", Revision: 1, Catalog: catalog, Surface: surface, Blight: bstate, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{2}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}}); e != nil {
+	var materials *editdoc.MaterialUniverse
+	if len(ramp) > 0 && ramp[0] {
+		rows := []editdoc.GroundMaterialRule{}
+		for _, id := range [][4]byte{groundID, {'L', 'd', 'r', 'o'}} {
+			rows = append(rows, editdoc.GroundMaterialRule{ID: id, Buildable: 1, Walkable: 1, Flyable: 1, BlightPriority: 1, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}})
+		}
+		materials, e = editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: rules.ID, SourceKey: [32]byte{5}, Rows: rows, MaxOwnedBytes: 1 << 20})
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{Materials: materials, ScheduleEnabled: materials != nil, DocID: "doc-1", Revision: 1, Catalog: catalog, Surface: surface, Blight: bstate, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{2}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}}); e != nil {
 		t.Fatal(e)
 	}
-	q := &r10MCPQueue{fakeController: newFakeController(), doc: doc, rules: rules.ID, cliff: cliffID, queue: make(chan r10MCPWork, 8), done: make(chan struct{}), jobs: map[string]app.Job{}}
+	q := &r10MCPQueue{fakeController: newFakeController(), doc: doc, materials: materials, rules: rules.ID, cliff: cliffID, queue: make(chan r10MCPWork, 8), done: make(chan struct{}), jobs: map[string]app.Job{}}
 	go q.run()
 	t.Cleanup(func() { close(q.queue); <-q.done; _ = doc.Close() })
 	s, e := Start(q, Options{ProjectDir: testProject(t)})
@@ -328,12 +385,12 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 			Tools []mcpTool `json:"tools"`
 		} `json:"result"`
 	}
-	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 5 {
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 6 {
 		t.Fatal(w.Body.String())
 	}
-	for n, name := range []string{"v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job"} {
+	for n, name := range []string{"v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices"} {
 		if list.Result.Tools[n].Name != name {
-			t.Fatal("五工具顺序/发现不符")
+			t.Fatal("六工具顺序/发现不符")
 		}
 	}
 	state := r10Tool(t, s, "v3_state", map[string]any{})
@@ -467,6 +524,77 @@ func TestR10MCPStrictEnvelopeSessionAndBoundedResults(t *testing.T) {
 		b, _ := json.Marshal(tool)
 		if len(b) > 64<<10 || bytes.Contains(b, []byte(s.token)) || bytes.Contains(b, []byte(`"required":null`)) {
 			t.Fatal("schema越界/泄密/非法空required")
+		}
+	}
+}
+
+// MCP薄适配只核typed发现/CAS；完整生产分页所有权另由app主验证。
+func (q *r10MCPQueue) ReadTerrainChoices(doc string, rev uint64, subject string, offset, limit int) (app.TerrainChoicesSnapshot, error) {
+	snap, err := q.doc.ReadTerrainPalette(rev)
+	if err != nil {
+		return app.TerrainChoicesSnapshot{}, err
+	}
+	if doc != snap.DocID || offset < 0 || limit < 1 || limit > 256 {
+		return app.TerrainChoicesSnapshot{}, editdoc.ErrRevisionConflict
+	}
+	out := app.TerrainChoicesSnapshot{DocID: doc, Revision: rev, RulesID: snap.RulesID, Subject: subject, Ready: true, MaterialUniverseKey: cliff.Key(snap.UniverseKey), CurrentPaletteKey: snap.CurrentPaletteKey, Offset: uint32(offset), Choices: []app.TerrainChoice{}}
+	if subject == "ramp_entries" {
+		values := []app.TerrainChoice{{Entry: editdoc.RampNative}, {Entry: editdoc.RampComposite, MaterialKinds: []editdoc.RampMaterialKind{editdoc.RampKeep, editdoc.RampGround, editdoc.RampBlight, editdoc.RampNothing, editdoc.RampUnnothing}}}
+		out.Total = 2
+		if offset > 2 {
+			return out, editdoc.ErrInvalidEdit
+		}
+		out.Choices = values[offset:min(2, offset+limit)]
+		return out, nil
+	}
+	if subject != "ramp_materials" {
+		return out, editdoc.ErrInvalidEdit
+	}
+	rows := q.materials.Rows()
+	out.Total = uint32(len(rows))
+	if offset > len(rows) {
+		return out, editdoc.ErrInvalidEdit
+	}
+	for _, row := range rows[offset:min(len(rows), offset+limit)] {
+		id := row.ID
+		out.Choices = append(out.Choices, app.TerrainChoice{GroundID: &id, GroundSelectable: !editdoc.RampGroundReserved(id), SourceKey: row.SourceKey, ObjectKey: row.ObjectKey, TextureKey: row.TextureKey, ProfileKey: row.ProfileKey})
+	}
+	return out, nil
+}
+
+func TestR11MCPRampDiscoveryAndCommandsUseRealQueue(t *testing.T) {
+	s, q := r10MCPServer(t, true)
+	raw := r10Tool(t, s, "v3_terrain_choices", map[string]any{"docId": "doc-1", "expectedRevision": 1, "subject": "ramp_entries", "offset": 0, "limit": 2})
+	var entries app.TerrainChoicesSnapshot
+	if json.Unmarshal(raw, &entries) != nil || len(entries.Choices) != 2 || len(entries.Choices[1].MaterialKinds) != 5 || entries.CurrentPaletteKey == (cliff.Key{}) {
+		t.Fatal("真实Doc目录无法发现", string(raw))
+	}
+	if w := call(s, "GET", "/v1/terrain-choices?docId=doc-1&expectedRevision=1&subject=ramp_materials&offset=0&limit=2", nil); w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"Ready":true`)) {
+		t.Fatal("REST/MCP未同typed来源", w.Body.String())
+	}
+	begin := app.Command{ID: "r11-b", Action: "brush.begin", DocID: "doc-1", ExpectedRevision: 1, BrushBegin: &editdoc.BrushBegin{StrokeID: "r11", Tool: editdoc.BrushRamp, RulesID: q.rules, Ramp: &editdoc.RampBrush{Entry: editdoc.RampNative}}}
+	if j := r10QueueJob(t, s, q, begin); j.Status != "completed" || j.Receipt != nil {
+		t.Fatal("Begin被冒真实帧", j)
+	}
+	cmd := app.Command{ID: "r11-s", Action: "brush.stamp", DocID: "doc-1", ExpectedRevision: 1, BrushStamp: &editdoc.BrushStamp{StrokeID: "r11", Sequence: 1, World: [2]float64{-480, -480}}}
+	stamp := r10QueueJob(t, s, q, cmd)
+	if stamp.Revision != 2 || stamp.Status != "author_committed" || stamp.Delta == nil || len(stamp.Delta.Points) != 3 || stamp.Receipt != nil {
+		t.Fatal("真实作者队列未执行或冒Controller/GPU", stamp)
+	}
+	for _, point := range stamp.Delta.Points {
+		if point.Y != 4 || point.X < 3 || point.X > 5 || point.After[4]&31 != 31 {
+			t.Fatal("独立native0/F三点错误", point)
+		}
+	}
+	replay := r10QueueJob(t, s, q, cmd)
+	if !replay.Replayed || q.doc.State().Revision != 2 {
+		t.Fatal("重放再抽/再执行", replay)
+	}
+	r10QueueJob(t, s, q, app.Command{ID: "r11-e", Action: "brush.end", DocID: "doc-1", ExpectedRevision: 2, BrushEnd: &editdoc.BrushEnd{StrokeID: "r11", LastSequence: 1}})
+	for _, args := range []string{`{"docId":"doc-1","expectedRevision":1,"subject":"ramp_entries","offset":0,"limit":1}`, `{"docId":"doc-1","expectedRevision":2,"subject":"ramp_entries","limit":1}`, `{"docId":"doc-1","expectedRevision":2,"subject":"ramp_entries","offset":0,"limit":1,"resident":[1]}`} {
+		w := r10MCPCall(s, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"v3_terrain_choices","arguments":`+args+`}}`)
+		if !bytes.Contains(w.Body.Bytes(), []byte(`"isError":true`)) {
+			t.Fatal("CAS/完整参数/私有字段未拒", w.Body.String())
 		}
 	}
 }

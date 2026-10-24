@@ -25,7 +25,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "blight", "cliff", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "blight", "cliff", "ramp", "terrain-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -52,6 +52,10 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	case "/v1/terrain":
 		if s.method(w, r, http.MethodGet) {
 			s.terrain(w, r)
+		}
+	case "/v1/terrain-choices":
+		if s.method(w, r, http.MethodGet) {
+			s.terrainChoices(w, r)
 		}
 	case "/v1/pathing":
 		if s.method(w, r, http.MethodGet) {

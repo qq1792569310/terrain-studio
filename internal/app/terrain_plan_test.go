@@ -24,13 +24,29 @@ import (
 func r10AppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document) {
 	return r10AppFixtureKind(t, false)
 }
-func r10AppFixtureKind(t *testing.T, maintenance bool) (*sceneimport.Prepared, *editdoc.Document) {
+func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
 	p := r6AppPrepared(t, 17, 17, [2]float32{-1024, -1024})
 	p.Terrain.CliffIDs = [][4]byte{{'C', 'L', 'I', 'F'}}
 	for n := range p.Scene.Terrain.Points {
 		p.Scene.Terrain.Points[n][5] = 11
 		p.Scene.Terrain.Points[n][6] = 0xf2
+	}
+	if len(ramp) > 1 && ramp[1] {
+		id := p.Terrain.GroundIDs[0]
+		p.Terrain.GroundIDs = make([][4]byte, 16)
+		for j := range p.Terrain.GroundIDs {
+			p.Terrain.GroundIDs[j] = id
+		}
+	}
+	if len(ramp) > 0 && ramp[0] {
+		for n := range p.Scene.Terrain.Points {
+			p.Scene.Terrain.Points[n][5] = 0
+			p.Scene.Terrain.Points[n][6] = 2
+			if n%17 >= 5 {
+				p.Scene.Terrain.Points[n][6] = 3
+			}
+		}
 	}
 	if maintenance {
 		p.Terrain.CliffIDs = make([][4]byte, 17)
@@ -65,6 +81,10 @@ func r10AppFixtureKind(t *testing.T, maintenance bool) (*sceneimport.Prepared, *
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: 17, Height: 17, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
 	in := cliff.SelectionInput{Layout: p.Cliffs.State.Layout(), Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(p.Terrain.GroundIDs[0])}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
+	in.GroundIDs = nil
+	for _, id := range p.Terrain.GroundIDs {
+		in.GroundIDs = append(in.GroundIDs, cliff.FourCC(id))
+	}
 	for _, id := range p.Terrain.CliffIDs {
 		in.CliffIDs = append(in.CliffIDs, cliff.FourCC(id))
 	}
@@ -72,7 +92,18 @@ func r10AppFixtureKind(t *testing.T, maintenance bool) (*sceneimport.Prepared, *
 	if e != nil {
 		t.Fatal(e)
 	}
-	selected, e := cliff.BeginSelection(selectionPlan, nil)
+	var initialRows []cliff.CliffTypeRow
+	for _, req := range selectionPlan.RequiredCliffTypes() {
+		initialRows = append(initialRows, cliff.CliffTypeRow{PaletteIndex: req.PaletteIndex, ID: req.ID, ModelStem: `Cliffs\Cliffs`, RampStem: `CliffTrans\CliffTrans`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}})
+	}
+	selected, e := cliff.BeginSelection(selectionPlan, initialRows)
+	for e == nil && selected.Selection == nil {
+		answers := make([]cliff.ModelPresence, len(selected.Probes))
+		for j, probe := range selected.Probes {
+			answers[j] = cliff.ModelPresence{ProbeID: probe.ID, Path: probe.Path}
+		}
+		selected, e = cliff.AdvanceSelection(selected.Cursor, answers)
+	}
 	if e != nil || selected.Selection == nil {
 		t.Fatal(e)
 	}
@@ -84,7 +115,7 @@ func r10AppFixtureKind(t *testing.T, maintenance bool) (*sceneimport.Prepared, *
 	if e != nil {
 		t.Fatal(e)
 	}
-	rows := []cliff.CliffTypeRow{{PaletteIndex: 0, ID: in.CliffIDs[0], ModelStem: `Cliffs\Cliffs`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}}}
+	rows := []cliff.CliffTypeRow{{PaletteIndex: 0, ID: in.CliffIDs[0], ModelStem: `Cliffs\Cliffs`, RampStem: `CliffTrans\CliffTrans`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.GroundIDs[0]}}}
 	step, e := cliff.BeginTopologyCatalog(cp, rows)
 	for e == nil && step.Selection == nil {
 		probe := step.Probes[0]
@@ -145,6 +176,9 @@ func r10AppFixtureKind(t *testing.T, maintenance bool) (*sceneimport.Prepared, *
 		t.Fatal(e)
 	}
 	p.PathingRules = pr
+	if len(ramp) > 0 && ramp[0] {
+		r11InstallFixtureMaterials(t, p)
+	}
 	if e = bindPreparedTerrain(doc, p); e != nil {
 		t.Fatal(e)
 	}

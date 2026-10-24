@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 // 槽位在作者提交前预留，完整delta最多四笔；后台worker等Apply，不等独立present。
@@ -66,6 +68,10 @@ func (c *Controller) reserveRenderSlot(ctx context.Context, docID string, genera
 			return err
 		}
 		if len(c.renderTail)+c.renderReserved < maxRenderTail {
+			if err := terrainInstanceAllowance(c.prepared, c.renderTail, c.renderReserved+1, 0); err != nil {
+				c.mu.Unlock()
+				return err
+			}
 			c.renderReserved++
 			c.mu.Unlock()
 			return nil
@@ -104,8 +110,17 @@ func (c *Controller) queueRenderDelta(job string, generation uint64, delta *edit
 	}
 	entry := renderTailEntry{job: job, generation: generation, delta: delta}
 	if delta.Terrain != nil {
-		entry.beforeOrder, entry.afterOrder = c.terrainQueuedOrder, c.jobs[job].order
-		entry.binding, entry.bindingError = render.BindTerrainPlan(delta.Terrain, entry.beforeOrder, entry.afterOrder)
+		info := delta.Terrain.Info()
+		entry.beforeOrder, entry.afterOrder = info.BeforeOrder, info.AfterOrder
+		if info.MaterialUniverseKey == ([32]byte{}) {
+			entry.beforeOrder, entry.afterOrder = c.terrainQueuedOrder, c.jobs[job].order
+		}
+		if entry.beforeOrder != c.terrainQueuedOrder {
+			entry.bindingError = editdoc.ErrRevisionConflict
+		}
+		if entry.bindingError == nil {
+			entry.binding, entry.bindingError = render.BindTerrainPlan(delta.Terrain, entry.beforeOrder, entry.afterOrder)
+		}
 		if entry.bindingError == nil {
 			c.terrainQueuedOrder = entry.afterOrder
 		}
@@ -191,6 +206,13 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 	if previous == nil || fresh == nil || checkpoint == nil || checkpoint.DocID != previous.Scene.DocID || checkpoint.Revision != revision || fresh.Scene.DocID != checkpoint.DocID {
 		return errors.New("同文档恢复缺少与已Apply基底一致的checkpoint")
 	}
+	workspace, err := terrainRecoveryWorkspace(previous, fresh, len(tail))
+	if err != nil {
+		return err
+	}
+	if err = terrainInstanceAllowance(previous, tail, 0, workspace); err != nil {
+		return err
+	}
 	mirror := *previous
 	mirror.GroundBytes = bytes.Clone(previous.GroundBytes)
 	mirror.Scene.Terrain.Points = append([][7]byte(nil), previous.Scene.Terrain.Points...)
@@ -246,6 +268,9 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 			mirror.Cliffs.State = d.Terrain.AfterSurface()
 			mirror.Scene.Cliffs.State = mirror.Cliffs.State
 			mirror.Scene.Blight.State = d.Terrain.AfterBlight()
+			if mirror.RampReady() {
+				publishPreparedPalette(&mirror, d.Terrain.PaletteDelta().AfterGroundIDs)
+			}
 			order = entry.afterOrder
 		}
 		revision = d.Revision
@@ -259,6 +284,11 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 	for id, old := range mirror.Placements {
 		if value, ok := fresh.Placements[id]; !ok || !samePlacementBits(old, value) {
 			return errors.New("恢复尾部与当前作者对象floatbits不一致")
+		}
+	}
+	if previous.RampReady() {
+		if !fresh.RampReady() || mirror.Ramp.Universe != fresh.Ramp.Universe || mirror.Scene.TerrainMaterials.PaletteKey != fresh.Scene.TerrainMaterials.PaletteKey || !samePalette(mirror.Scene.TerrainMaterials.GroundIDs, fresh.Scene.TerrainMaterials.GroundIDs) || mirror.Cliffs.State.Info().Key != fresh.Cliffs.State.Info().Key || mirror.Cliffs.State.ScheduleInfo() != fresh.Cliffs.State.ScheduleInfo() {
+			return errors.New("恢复尾部没有到达完整Universe/作者表/执行调度根")
 		}
 	}
 	fresh.Scene.FixedShadowState = checkpoint
@@ -378,4 +408,71 @@ func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *ren
 		return nil, nil, nil, fmt.Errorf("准备真实冷影子基线：%w", err)
 	}
 	return clock, model, &shadow, nil
+}
+
+func samePalette(a, b [][4]byte) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for j, id := range a {
+		if id != b[j] {
+			return false
+		}
+	}
+	return true
+}
+
+// A的RetainedBytes含增量COW及自有表；不把每个AfterState完整根重复相加。
+// 32MiB是本绑定Plan上界，属于前置保守声明，不是Go heap实测。
+func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, reserved int, extra uint64) error {
+	if p == nil || !p.RampReady() {
+		return nil
+	}
+	limit := uint64(cliff.InstanceBudgetBytes)
+	owned := p.Cliffs.State.Cost().OwnedBytes
+	add := func(n uint64) bool {
+		if n > limit || owned > limit-n {
+			return false
+		}
+		owned += n
+		return true
+	}
+	if p.Blight == nil || p.Blight.State == nil || !add(p.Blight.State.Info().Cost.OwnedBytes) {
+		return editdoc.ErrHistoryBudget
+	}
+	for _, entry := range tail {
+		if entry.delta == nil || entry.delta.Terrain == nil || !add(entry.delta.Terrain.Info().RetainedBytes) {
+			return editdoc.ErrHistoryBudget
+		}
+	}
+	if reserved < 0 || uint64(reserved) > limit/(32<<20) || !add(uint64(reserved)*(32<<20)) || !add(extra) {
+		return editdoc.ErrHistoryBudget
+	}
+	return nil
+}
+
+func terrainRecoveryWorkspace(previous, fresh *sceneimport.Prepared, tails int) (uint64, error) {
+	if previous == nil || fresh == nil || !previous.RampReady() {
+		return 0, nil
+	}
+	if tails < 0 || tails > maxRenderTail {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	var n uint64
+	add := func(count, stride uint64) bool {
+		if count != 0 && stride > math.MaxUint64/count {
+			return false
+		}
+		v := count * stride
+		if n > math.MaxUint64-v {
+			return false
+		}
+		n += v
+		return true
+	}
+	palette := max(len(previous.Terrain.GroundIDs), len(fresh.Terrain.GroundIDs))
+	if !add(uint64(len(previous.GroundBytes)), 1) || !add(uint64(len(previous.Scene.Terrain.Points)), 7) || !add(uint64(len(previous.Placements)), 2*(uint64(unsafe.Sizeof(editdoc.Handle{}))+uint64(unsafe.Sizeof(editdoc.Placement{}))+64)) || !add(uint64(palette), uint64(tails)*12) || !add(uint64(tails), uint64(unsafe.Sizeof(render.ChangeSet{}))+uint64(unsafe.Sizeof(renderTailEntry{}))) {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	return n, nil
 }

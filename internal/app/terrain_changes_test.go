@@ -10,6 +10,27 @@ import (
 
 func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 	base := [7]byte{1, 0xa0, 4, 5, 0x03, 0x64, 2}
+	t.Run("R11受信Ramp与隐藏位独立分类", func(t *testing.T) {
+		for _, entry := range []struct {
+			bit  byte
+			kind render.TerrainChangeMask
+		}{{0x10, render.TerrainChangeRamp}, {0x80, render.TerrainChangeGroundMaterial}, {0x90, render.TerrainChangeRamp | render.TerrainChangeGroundMaterial}} {
+			after := base
+			after[4] ^= entry.bit
+			point := []editdoc.TerrainPointChange{{Before: base, After: after}}
+			if _, err := terrainChangeKinds(point); err == nil {
+				t.Fatal("旧门放未知作者位")
+			}
+			if got, err := terrainChangeKinds(point, true); err != nil || got != entry.kind {
+				t.Fatal("真Ramp净证分类错误", got, err)
+			}
+		}
+		after := base
+		after[4] ^= 0x40
+		if _, err := terrainChangeKinds([]editdoc.TerrainPointChange{{Before: base, After: after}}, true); err == nil {
+			t.Fatal("受信Ramp改水作者位")
+		}
+	})
 	for _, tc := range []struct {
 		name   string
 		change func(*[7]byte)

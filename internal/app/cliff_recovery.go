@@ -134,4 +134,12 @@ func publishTerrainMirror(p *sceneimport.Prepared, plan terrainSurfacePlan, acce
 	plan.publish(accepted)
 	p.Cliffs.State = accepted
 	p.Scene.Cliffs.State = accepted
+	if p.RampReady() && accepted != nil {
+		raw := accepted.GroundIDs()
+		ids := make([][4]byte, len(raw))
+		for j, id := range raw {
+			ids[j] = [4]byte(id)
+		}
+		publishPreparedPalette(p, ids)
+	}
 }

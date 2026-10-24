@@ -10,8 +10,9 @@ import (
 )
 
 // 分类只认完整7B净证；Dirty、工具名和renderer支持均不能授权作者位。
-func terrainChangeKinds(points []editdoc.TerrainPointChange) (render.TerrainChangeMask, error) {
+func terrainChangeKinds(points []editdoc.TerrainPointChange, trustedRamp ...bool) (render.TerrainChangeMask, error) {
 	var out render.TerrainChangeMask
+	ramp := len(trustedRamp) == 1 && trustedRamp[0]
 	seen := map[[2]int]bool{}
 	for _, p := range points {
 		id := [2]int{p.X, p.Y}
@@ -19,8 +20,15 @@ func terrainChangeKinds(points []editdoc.TerrainPointChange) (render.TerrainChan
 			return 0, errors.New("地形净证点重复")
 		}
 		seen[id] = true
-		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xd0 != 0 {
+		blocked := byte(0xd0)
+		if ramp {
+			blocked = 0x40
+		}
+		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&blocked != 0 {
 			return 0, errors.New("地形净证改变高度低14位、地表材质或荒芜以外作者位")
+		}
+		if (p.Before[4]^p.After[4])&0x10 != 0 {
+			out |= render.TerrainChangeRamp
 		}
 		if (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
 			out |= render.TerrainChangeTopology
@@ -28,7 +36,7 @@ func terrainChangeKinds(points []editdoc.TerrainPointChange) (render.TerrainChan
 		if p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&63 != 0 {
 			out |= render.TerrainChangeHeightLow14
 		}
-		if (p.Before[4]^p.After[4])&0x2f != 0 || (p.Before[5]^p.After[5])&31 != 0 {
+		if (p.Before[4]^p.After[4])&0xaf != 0 || (p.Before[5]^p.After[5])&31 != 0 {
 			out |= render.TerrainChangeGroundMaterial
 		}
 	}

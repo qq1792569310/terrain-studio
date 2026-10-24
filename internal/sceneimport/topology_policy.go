@@ -30,6 +30,10 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 	if m.specialRequired && !m.specialReady {
 		return fail("完整special消费者未准备")
 	}
+	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
+	if ramp && (m.materials == nil || !m.waterReady || i.MaterialUniverseKey != cliff.Key(m.materials.Info().Key)) {
+		return fail("完整Ramp材质/普通水消费者未准备或不同源")
+	}
 	seen := map[[2]int]bool{}
 	for _, point := range in.Points {
 		xy := [2]int{point.X, point.Y}
@@ -44,13 +48,17 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 		if a != point.Before || b != point.After {
 			return fail("净证与真实View不符")
 		}
-		if (a[1]^b[1])&0xc0 != 0 || a[2] != b[2] || a[3] != b[3] || (a[4]^b[4])&0xd0 != 0 {
+		blocked := byte(0xd0)
+		if ramp {
+			blocked = 0x40
+		}
+		if (a[1]^b[1])&0xc0 != 0 || a[2] != b[2] || a[3] != b[3] || (a[4]^b[4])&blocked != 0 {
 			return fail("尚未支持的作者位")
 		}
-		if i.Kind != editdoc.TerrainPlanTopology && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
+		if i.Kind != editdoc.TerrainPlanTopology && !ramp && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
 			return fail("普通计划不能伪装层级作者位")
 		}
-		if (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
+		if !ramp && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
 			return fail("作者纹理不在原表")
 		}
 	}
@@ -62,7 +70,11 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 		if index >= len(m.heightAllowed) || index >= len(m.heightReasons) {
 			return fail("完整静态消费者域未准备")
 		}
-		if !m.heightAllowed[index] {
+		if ramp {
+			if index >= len(m.rampAllowed) || !m.rampAllowed[index] {
+				return fail("Ramp静态消费者未闭")
+			}
+		} else if !m.heightAllowed[index] {
 			return fail("静态消费者未闭：" + m.heightReasons[index])
 		}
 		x, y := index%(m.width-1), index/(m.width-1)
@@ -71,13 +83,13 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 			if e != nil {
 				return e
 			}
-			if (a[4]|b[4])&w3e.WaterFlag != 0 {
+			if !ramp && (a[4]|b[4])&w3e.WaterFlag != 0 {
 				return fail("普通水/岸线层级作者消费者未闭")
 			}
-			if i.Kind == editdoc.TerrainPlanTopology && (a[4]|b[4])&w3e.RampFlag != 0 {
+			if !ramp && i.Kind == editdoc.TerrainPlanTopology && (a[4]|b[4])&w3e.RampFlag != 0 {
 				return fail("本批只开放无ramp干陆层级作者")
 			}
-			if i.Kind != editdoc.TerrainPlanTopology && (a[4]|b[4])&0x20 != 0 {
+			if !ramp && i.Kind != editdoc.TerrainPlanTopology && (a[4]|b[4])&0x20 != 0 {
 				// 原高度作者门保持；纯材质不因此被永久冷表烙印。
 				for _, net := range in.Points {
 					if net.Before[0] != net.After[0] || (net.Before[1]^net.After[1])&63 != 0 {

@@ -27,6 +27,8 @@ type PreparedTopology struct {
 	Manifest               TopologyCatalogManifest
 	ColdFacts              *CliffCatalogFacts
 	InitialBlightQuadCount uint64
+	Materials              *editdoc.MaterialUniverse
+	WaterReady             bool
 }
 
 func (p *Prepared) TopologyReady() bool {
@@ -244,7 +246,7 @@ func (i *importer) prepareOptionalTopology(p *Prepared, ground *slk.Table, b *cl
 	fi, fp, fb, err := forkTopology(i, p, b)
 	if err == nil {
 		if progress != nil {
-			progress("准备干陆层级作者有限可达资源包")
+			progress("准备完整坡道、材质及层级作者有限可达资源包")
 		}
 		err = fi.compileTopology(fp, ground, fb, initial, selection)
 	}
@@ -339,7 +341,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	b.manifest.MaxHeightBits = height.Info().ValueBits
 	source := topologySource(p)
 	// 只作有限域容量上界：四角各至多三差值、四位类型；不重算A的原生选择。
-	groups := uint64(81 * 16)
+	groups := uint64((81 + 16) * 16)
 	planBytes, err := topologyMemoryBytes(topologyMemoryPart{groups, 512}, topologyMemoryPart{uint64(len(initial.GroundIDs)) + uint64(len(initial.CliffIDs)), 16}, topologyMemoryPart{1, 4096})
 	if err != nil {
 		return err
@@ -366,7 +368,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	}
 	maxPath := uint64(64)
 	for _, row := range rows {
-		maxPath = max(maxPath, uint64(len(row.ModelStem))+64)
+		maxPath = max(maxPath, uint64(len(row.ModelStem))+64, uint64(len(row.RampStem))+64)
 	}
 	for _, rule := range initial.SpecialModels {
 		maxPath = max(maxPath, uint64(len(rule.File))+64)
@@ -428,11 +430,14 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		p.Scene.Cliffs.State, p.Scene.Cliffs.Ground = candidate, height.Ground()
 		b.manifest.InitialMinLayer = height.Info().MaxLayer
 	}
-	ids := step.Selection.RequiredGroundIDs()
-	pool, err := b.topologyGroundPool(table, ids)
-	if err != nil {
+	if err = i.prepareRampMaterials(p, table, b); err != nil {
 		return err
 	}
+	ids := make([]cliff.FourCC, 0, len(p.Ramp.Sources))
+	for _, row := range p.Ramp.Sources {
+		ids = append(ids, cliff.FourCC(row.Rule.ID))
+	}
+	pool := p.Ramp.Bindings
 	runtimeBytes, err := cliffArrayBytes(uint64(len(initial.GroundIDs))+uint64(len(rows))*2, 2*(uint64(unsafe.Sizeof(render.GroundTexture{}))+uint64(unsafe.Sizeof(cliff.TextureObjectKey{}))))
 	if err != nil {
 		return err
@@ -490,6 +495,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	b.budget.step("topology-export-workspace")
 	w := cliffHashWriter{sha256.New()}
 	w.fixed(source)
+	w.fixed(p.Ramp.Universe.Info().Key)
 	w.fixed(cliffCatalogIdentity(b.manifest))
 	for _, binding := range pool {
 		w.fixed(binding.Ground)
@@ -530,13 +536,20 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	}
 	b.manifest.CatalogBytes = b.budget.limit - b.budget.remaining - temporary
 	hash := cliffCatalogIdentity(b.manifest)
-	p.Cliffs.Topology = &PreparedTopology{Catalog: compiled, SourceKey: source, GroundPool: pool, Height: height, Manifest: TopologyCatalogManifest{DomainKey: compiled.Info().DomainKey, Resources: resources, GroundPool: pool, Fields: b.manifest.Fields, Probes: b.manifest.Probes, Models: b.manifest.Models, Objects: b.manifest.Objects, GroundIDs: b.manifest.GroundIDs, CliffIDs: b.manifest.CliffIDs, CatalogBytes: b.manifest.CatalogBytes}}
+	p.Cliffs.Topology = &PreparedTopology{Catalog: compiled, SourceKey: source, GroundPool: pool, Height: height, Materials: p.Ramp.Universe, WaterReady: p.Scene.Water != nil || !rampHasWater(p.Terrain.Points), Manifest: TopologyCatalogManifest{DomainKey: compiled.Info().DomainKey, Resources: resources, GroundPool: pool, Fields: b.manifest.Fields, Probes: b.manifest.Probes, Models: b.manifest.Models, Objects: b.manifest.Objects, GroundIDs: b.manifest.GroundIDs, CliffIDs: b.manifest.CliffIDs, CatalogBytes: b.manifest.CatalogBytes}}
 	p.Cliffs.TopologyPreparation = TopologyPreparationFact{State: "complete", Stage: "bound"}
 	p.Cliffs.State, p.Cliffs.Manifest, p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes = state, b.manifest, hash, b.manifest.CatalogBytes
 	p.Scene.Cliffs.State, p.Scene.Cliffs.Key, p.Scene.Cliffs.ColdCatalogBytes = state, hash, b.manifest.CatalogBytes
 	p.Scene.Cliffs.Textures = append([]render.CliffTextureBinding(nil), b.bindings...)
 	p.Scene.Cliffs.TopologyGroundPool = pool
 	p.Scene.Cliffs.RuntimeGround, p.Scene.Cliffs.RuntimeGroundObjects = runtime, runtimeObjects
+	material := *p.Scene.TerrainMaterials
+	material.GroundIDs = make([][4]byte, 0, state.RuntimeGroundCount())
+	for _, id := range state.GroundIDs() {
+		material.GroundIDs = append(material.GroundIDs, [4]byte(id))
+	}
+	material.PaletteKey = state.PaletteKey()
+	p.Scene.TerrainMaterials = &material
 	return nil
 }
 
@@ -576,6 +589,15 @@ func (i *importer) restoreTopology(p, old *Prepared, runtime editdoc.TerrainRunt
 	bs := *old.Scene.Blight
 	bs.State = runtime.Blight
 	p.Scene.Blight = &bs
+	if old.Ramp != nil {
+		p.Ramp = old.Ramp
+		materials := *old.Scene.TerrainMaterials
+		materials.GroundIDs = append([][4]byte(nil), p.Terrain.GroundIDs...)
+		materials.PaletteKey = rampPaletteKey(materials.GroundIDs)
+		p.Scene.TerrainMaterials = &materials
+		p.PathingRules.Ground = append([]editdoc.GroundPathingRule(nil), old.PathingRules.Ground...)
+		p.PathingRules.ID = old.PathingRules.ID
+	}
 	return nil
 }
 

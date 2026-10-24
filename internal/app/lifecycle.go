@@ -12,6 +12,9 @@ func utcNow() time.Time { return time.Now().UTC() }
 type frameGoal struct {
 	Scene, AfterToken, Camera, Environment, Simulation, AfterSample uint64
 	Order                                                           uint64
+	ScheduleRequired                                                bool
+	RequiredAuthorOrder                                             uint64
+	AuthorKey, PaletteKey, ScopeKey                                 render.AssetKey
 	ExpectedDerived                                                 render.AssetKey
 }
 
@@ -25,6 +28,16 @@ func (c *Controller) markFrameGoal(id string, s render.Status) {
 	g.Order = c.terrainAcceptedOrder
 	if c.prepared != nil && c.prepared.Cliffs != nil && c.prepared.Cliffs.State != nil {
 		g.ExpectedDerived = render.AssetKey(c.prepared.Cliffs.State.Info().DerivedKey)
+		if c.prepared.RampReady() {
+			surface := c.prepared.Cliffs.State
+			g.ScheduleRequired = true
+			g.AuthorKey = render.AssetKey(surface.AuthorKey())
+			g.PaletteKey = render.AssetKey(surface.PaletteKey())
+			g.RequiredAuthorOrder = surface.ScheduleInfo().RequiredAuthorOrder
+			if s.View.Revision == g.Camera {
+				g.ScopeKey = s.TerrainScope.DesiredScopeKey
+			}
+		}
 	}
 	c.goals[id] = g
 	if c.playback != nil {
@@ -36,21 +49,31 @@ func (c *Controller) markFrameGoal(id string, s render.Status) {
 	c.mu.Unlock()
 }
 func goalMatches(g frameGoal, j Job, r *render.Receipt, width, height int) bool {
-	if r != nil && g.ExpectedDerived != (render.AssetKey{}) && r.TerrainDerivedHash != g.ExpectedDerived {
+	if g.ScheduleRequired {
+		if r == nil {
+			return false
+		}
+		id := r.Identity
+		if g.ScopeKey == (render.AssetKey{}) || id.ScopeKey != g.ScopeKey || id.AuthorKey != g.AuthorKey || id.PaletteKey != g.PaletteKey || id.CoverageKey == (render.AssetKey{}) || id.ScheduleKey == (render.AssetKey{}) || id.DerivedKey == (render.AssetKey{}) || id.DerivedKey != r.TerrainDerivedHash || id.RequiredAuthorOrder != g.RequiredAuthorOrder || id.VisibleExecutedThroughOrder < g.RequiredAuthorOrder || id.Order < g.RequiredAuthorOrder || id.Order == 0 {
+			return false
+		}
+	} else if r != nil && g.ExpectedDerived != (render.AssetKey{}) && r.TerrainDerivedHash != g.ExpectedDerived {
 		return false
 	}
 	return r != nil && g.Simulation > 0 && r.Identity.SimulationRevision == g.Simulation && r.Identity.SampleSerial > g.AfterSample && r.Submission > 0 && r.DeviceEpoch > 0 && r.Identity.View > 0 && r.Identity.ViewEpoch > 0 && r.FlightCount > 0 && r.FlightSlot < r.FlightCount && r.Identity.DocID == j.DocID && r.Identity.Revision == j.Revision && r.Identity.Scene == g.Scene && r.Identity.Token > g.AfterToken && r.Identity.CameraRevision == g.Camera && r.Identity.EnvironmentRevision == g.Environment && int(r.Width) == width && int(r.Height) == height && !r.CompletedUTC.IsZero() && !r.PresentedUTC.IsZero()
 }
 func goalOrderSuperseded(g frameGoal, accepted uint64) bool {
-	return g.Order != 0 && g.Order < accepted
+	return !g.ScheduleRequired && g.Order != 0 && g.Order < accepted
 }
 func goalSuperseded(g frameGoal, j Job, r *render.Receipt) bool {
 	if r == nil || r.Submission == 0 || r.DeviceEpoch == 0 || r.CompletedUTC.IsZero() || r.PresentedUTC.IsZero() {
 		return false
 	}
 	id := r.Identity
+	// 同作者正文的有效空事务也有独立 Required；后继事务的覆盖不能借给旧目标。
+	scheduleSuperseded := g.ScheduleRequired && id.Revision == j.Revision && id.RequiredAuthorOrder > g.RequiredAuthorOrder
 	return id.DocID == j.DocID && id.Scene == g.Scene && id.Token > g.AfterToken &&
-		(id.Revision > j.Revision || (id.Revision == j.Revision && (id.CameraRevision > g.Camera || id.EnvironmentRevision > g.Environment || id.SimulationRevision > g.Simulation)))
+		(id.Revision > j.Revision || scheduleSuperseded || (id.Revision == j.Revision && (id.CameraRevision > g.Camera || id.EnvironmentRevision > g.Environment || id.SimulationRevision > g.Simulation)))
 }
 
 // HostState由窗口owner报告。最小化和交互resize保持作者与等待job，不能假发present。
@@ -109,6 +132,9 @@ func (c *Controller) tickViewAndJobs() error {
 			return err
 		}
 	}
+	if err := c.freezeOwnerTerrainSchedule(r); err != nil {
+		return err
+	}
 	if time.Since(c.lastFramePoll) >= 20*time.Millisecond {
 		c.lastFramePoll = time.Now()
 		status := r.Status()
@@ -128,7 +154,7 @@ func (c *Controller) tickViewAndJobs() error {
 					j.Error = "后继实际队列前缀已接纳，本状态未独立观察"
 					c.jobs[id] = j
 					delete(c.goals, id)
-				} else if goalMatches(goal, j, receipt, w, h) {
+				} else if goalMatches(goal, j, receipt, w, h) && (id != c.bootstrapJob || c.bootstrapReceiptCurrentLocked(receipt, status)) {
 					j.Status = "completed"
 					copy := *receipt
 					j.Receipt = &copy
@@ -136,11 +162,19 @@ func (c *Controller) tickViewAndJobs() error {
 					j.PresentedUTC = receipt.PresentedUTC
 					c.jobs[id] = j
 					c.operationSucceededLocked(j)
+					if id == c.bootstrapJob {
+						c.loading = false
+						c.bootstrapJob = ""
+					}
 					delete(c.goals, id)
 				} else if goalSuperseded(goal, j, receipt) {
 					j.Status = "superseded"
 					j.Error = "后续作者或可见状态已呈现，本状态未独立观察"
 					c.jobs[id] = j
+					if id == c.bootstrapJob {
+						c.loading = false
+						c.bootstrapJob = ""
+					}
 					delete(c.goals, id)
 				}
 			}

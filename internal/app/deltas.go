@@ -23,6 +23,23 @@ func cloneBrushCommand(cmd *Command) error {
 			value := *v.Cliff
 			v.Cliff = &value
 		}
+		if v.Ramp != nil {
+			r := *v.Ramp
+			if r.Material != nil {
+				m := *r.Material
+				if m.GroundID != nil {
+					id := *m.GroundID
+					m.GroundID = &id
+				}
+				if m.Variation != nil {
+					value := *m.Variation
+					m.Variation = &value
+				}
+				r.Material = &m
+			}
+			v.Ramp = &r
+		}
+		v.MaterialGrant = nil
 		cmd.BrushBegin = &v
 		n++
 	}
@@ -102,7 +119,12 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		return out, err
 	}
 	out.TerrainPlan = d.Terrain
-	kinds, err := terrainChangeKinds(d.Points)
+	if d.Terrain != nil && p.RampReady() {
+		palette := d.Terrain.PaletteDelta()
+		out.TerrainMaterials = &palette
+	}
+	ramp := trustedRampPlan(d.Terrain)
+	kinds, err := terrainChangeKinds(d.Points, ramp)
 	if err != nil {
 		return out, err
 	}
@@ -115,13 +137,17 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !bytes.Equal(p.GroundBytes[index*7:index*7+7], v.Before[:]) {
 			return out, errors.New("作者完整7B净证与镜像不一致")
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xd0 != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
+		blocked := byte(0xd0)
+		if ramp {
+			blocked = 0x40
+		}
+		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
 			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")
 		}
 		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
 			return out, errors.New("荒芜作者delta缺少同文档完整准备资源")
 		}
-		if (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
+		if !ramp && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
 			return out, errors.New("纹理净证不在原已驻留palette内")
 		}
 		out.Terrain = append(out.Terrain, render.TerrainPointChange{Index: uint32(index), Before: v.Before, After: v.After})
@@ -325,7 +351,11 @@ func (c *Controller) apply(e event) (err error) {
 		}
 	}
 	c.mu.Unlock()
-	c.markFrameGoal(e.job, status)
+	if !e.maintenance {
+		c.markFrameGoal(e.job, status)
+	} else {
+		c.armBootstrapGoal(e, status)
+	}
 	c.updateJob(e.job, func(j *Job) { j.ApplyAcceptedUTC = utcNow() })
 	c.log("局部编辑已接纳：文档=%s 作者代=%d 点=%d 新增=%d 删除=%d 变换=%d", d.DocID, d.Revision, len(delta.Terrain), len(delta.Upsert), len(delta.Remove), len(delta.Updated))
 	return nil

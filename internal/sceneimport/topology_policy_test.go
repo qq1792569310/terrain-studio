@@ -3,6 +3,8 @@ package sceneimport
 import (
 	"bytes"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -154,5 +156,90 @@ func TestR10SceneImportTopologyColdBindingAndHeatHaveNoResourceIO(t *testing.T) 
 	}
 	if _, e = doc.TerrainRuntime("wrong", doc.State().Revision); !errors.Is(e, editdoc.ErrRevisionConflict) {
 		t.Fatal("错Doc读成功", e)
+	}
+}
+
+func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
+	files, p := r9ColdFiles(t, []doo.SpecialDoodad{{TypeID: r9Type, Variation: 0, X: 2, Y: 3}})
+	p.Terrain.CliffIDs = p.Terrain.CliffIDs[:1]
+	for n := range p.Scene.Terrain.Points {
+		v := [7]byte{0, 32, 0, 0, 0, 0, 2}
+		if n%17 >= 5 {
+			v[6] = 3
+		}
+		if n == 4*17+4 {
+			v[2], v[3], v[4] = 128, 32, 0x60
+		}
+		p.Scene.Terrain.Points[n] = v
+		copy(p.GroundBytes[n*7:], v[:])
+	}
+	p.Terrain.Points = bytes.Clone(p.GroundBytes)
+	files["war3map.w3e"] = r10TerrainBody(p)
+	for k, v := range r5WaterFiles() {
+		if strings.HasPrefix(k, `water\`) {
+			files[k] = v
+		}
+	}
+	row := r5WaterRow()
+	row["height"] = "0"
+	body := strings.TrimSuffix(string(r5WaterSLK(map[string]map[string]string{"LSha": row}, "")), "E\n")
+	column := len(row) + 2
+	files[`terrainart\water.slk`] = []byte(body + fmt.Sprintf("C;X%d;Y1;K\"impassable\"\nC;X%d;Y2;K\"0\"\nE\n", column, column))
+	files[`ui\miscdata.txt`] = append(files[`ui\miscdata.txt`], []byte("\n[Water]\nMinDepth=10\nMaxDepth=74\nDeepLevel=42\n")...)
+	i, b, ground, doodads := r9ColdSetup(t, files, p)
+	if err := i.prepareSpecial(p, r9Seed(p), doodads, nil, b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.prepareWater(p, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.prepareR2Resources(p, r9Seed(p), ground, doodads, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.prepareCliffs(p, ground, b, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.prepareBlight(p, b, nil); err != nil {
+		t.Fatal(err)
+	}
+	var err error
+	p.Manifest, err = i.newCapabilityManifest(r9Seed(p), nil, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+	if err != nil || !p.RampReady() {
+		t.Fatal(err, p.Cliffs.TopologyPreparation)
+	}
+	d := r9OpenColdDocument(t, files, p, p.Manifest.CheckTerrain)
+	if err = d.BindPathingRules(p.PathingRules); err != nil {
+		t.Fatal(err)
+	}
+	topo := p.Cliffs.Topology
+	if err = d.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: 1, Catalog: topo.Catalog, Surface: p.Cliffs.State, Blight: p.Blight.State, Materials: p.Ramp.Universe, ScheduleEnabled: true, CliffRules: editdoc.CliffBrushRules{CatalogKey: topo.Catalog.Info().Key, Height: topo.Height, SourceKey: [32]byte(topo.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}}); err != nil {
+		t.Fatal(err)
+	}
+	before := d.State()
+	rawDOO := bytes.Clone(files["war3map.doo"])
+	definition := p.Special.Definition
+	_, err = d.BeginBrush(editdoc.Meta{CommandID: "mixed-b", ExpectedRevision: 1}, editdoc.BrushBegin{StrokeID: "mixed", Tool: editdoc.BrushRamp, RulesID: p.Rules.ID, Ramp: &editdoc.RampBrush{Entry: editdoc.RampComposite, Material: &editdoc.RampMaterial{Kind: editdoc.RampKeep}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := d.StampBrush(editdoc.Meta{CommandID: "mixed-s", ExpectedRevision: 1}, editdoc.BrushStamp{StrokeID: "mixed", Sequence: 1, World: [2]float64{-480, -480}})
+	if err != nil || result.Change.Terrain == nil || !result.Change.Terrain.Info().Ramp {
+		t.Fatal("原混合域被沿旧水门总拒", err)
+	}
+	if result.Change.Terrain.AfterSurface().SpecialRuntime() != definition || !bytes.Equal(files["war3map.doo"], rawDOO) {
+		t.Fatal("Ramp尾删除/重高了DOO作者")
+	}
+	for _, point := range result.Change.Points {
+		if point.Before[2] != point.After[2] || point.Before[3] != point.After[3] || (point.Before[4]^point.After[4])&0x40 != 0 {
+			t.Fatal("普通水作者正文被改", point)
+		}
+	}
+	if _, err = d.EndBrush(editdoc.Meta{CommandID: "mixed-e", ExpectedRevision: d.State().Revision}, editdoc.BrushEnd{StrokeID: "mixed", LastSequence: 1}); err != nil {
+		t.Fatal(err)
+	}
+	current := d.State()
+	_, err = d.Apply(editdoc.Meta{CommandID: "old-height", ExpectedRevision: current.Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{4, 4, 4, 4}, DeltaRaw: 1}}})
+	if !errors.Is(err, editdoc.ErrUnsupported) || d.State() != current || before.Revision != 1 {
+		t.Fatal("Ramp开放误放普通水高度旧命令", err)
 	}
 }

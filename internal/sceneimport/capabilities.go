@@ -40,6 +40,10 @@ type CapabilityManifest struct {
 	heightReasons      []string
 	heightDependencies *cliff.HeightDependencies
 	topologyCatalog    *cliff.TopologyCatalog
+	materials          *editdoc.MaterialUniverse
+	rampAllowed        []bool
+	rampReasons        []string
+	waterReady         bool
 	blightReady        bool
 	specialRequired    bool
 	specialReady       bool
@@ -137,6 +141,15 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	if ready != nil {
 		if ready.Topology != nil {
 			m.topologyCatalog = ready.Topology.Catalog
+			m.materials = ready.Topology.Materials
+			m.waterReady = ready.Topology.WaterReady
+			if m.materials != nil {
+				m.rampAllowed = make([]bool, len(m.allowed))
+				m.rampReasons = make([]string, len(m.allowed))
+				for j := range m.rampAllowed {
+					m.rampAllowed[j] = true
+				}
+			}
 		}
 		if ready.State == nil || ready.Ground == nil || ready.State.Info().GroundStamp.DocumentID != seed.DocID || ready.State.Info().GroundStamp.Revision != seed.Revision {
 			return nil, errors.New("height准入缺少同版完整崖坡准备")
@@ -286,6 +299,10 @@ func (m *CapabilityManifest) blockRect(bounds [4]int, reason string) {
 	for y := max(0, bounds[1]); y <= min(m.height-2, bounds[3]); y++ {
 		for x := max(0, bounds[0]); x <= min(m.width-2, bounds[2]); x++ {
 			n := y*(m.width-1) + x
+			if len(m.rampAllowed) > n {
+				m.rampAllowed[n] = false
+				m.rampReasons[n] = reason
+			}
 			if len(m.heightAllowed) > n {
 				m.heightAllowed[n] = false
 				m.heightReasons[n] = reason
@@ -299,6 +316,10 @@ func (m *CapabilityManifest) blockRect(bounds [4]int, reason string) {
 	}
 }
 func (m *CapabilityManifest) blockHeightAll(reason string) {
+	for n := range m.rampAllowed {
+		m.rampAllowed[n] = false
+		m.rampReasons[n] = reason
+	}
 	for n := range m.heightAllowed {
 		m.heightAllowed[n] = false
 		m.heightReasons[n] = reason

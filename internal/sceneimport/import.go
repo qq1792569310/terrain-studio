@@ -14,6 +14,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/gamedata"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/obj"
 	"terrainstudiokaijuv3/internal/war3/slk"
 )
@@ -69,6 +70,7 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	Ramp                *PreparedRamp
 	Special             *PreparedSpecial
 	Blight              *PreparedBlight
 	Cliffs              *PreparedCliffs
@@ -104,6 +106,8 @@ type importer struct {
 	modelConsumer       map[string]string
 	blightRulesEvidence *BlightBrushRulesEvidence
 	topologyDisabled    bool
+	rampTableParseBytes uint64
+	rampTerrainSource   ResourceSource
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -213,48 +217,68 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	defer game.Close()
 	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	i.topologyDisabled = previous != nil && !previous.TopologyReady()
-	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GroundBytes: append([]byte(nil), seed.Terrain.Points...), GamePaths: game.Paths()}
-	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
-	for _, v := range seed.Placements {
-		p.Placements[v.Handle] = v
-	}
+	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}
 	p.Scene = render.InitialScene{DocID: seed.DocID, Revision: seed.Revision}
 	p.Scene.GroundProfile = render.DefaultGroundProfile()
-	p.Rules, err = i.brushRules()
-	if err != nil {
-		return nil, fmt.Errorf("连续高度规则：%w", err)
-	}
-	p.BlightRulesEvidence = i.blightRulesEvidence
 	t := seed.Terrain
 	if t.Width < 2 || t.Height < 2 || uint64(len(t.Points)) != uint64(t.Width)*uint64(t.Height)*7 {
 		return nil, errors.New("地形格点正文长度无效")
-	}
-	p.Scene.Terrain = render.TerrainSource{Width: uint32(t.Width), Height: uint32(t.Height), Center: [2]float32{t.CenterX, t.CenterY}, Points: make([][7]byte, t.Width*t.Height)}
-	for n := range p.Scene.Terrain.Points {
-		copy(p.Scene.Terrain.Points[n][:], t.Points[n*7:n*7+7])
 	}
 	progress("准备地表贴图")
 	cliffCold, err := newCliffBuilder(i, p, 256<<20)
 	if err != nil {
 		return nil, err
 	}
-	ground, err := i.table(`TerrainArt\Terrain.slk`)
+	mirrorBytes, err := rampColdMirrorBytes(seed)
+	if err != nil {
+		return nil, err
+	}
+	if err = cliffCold.budget.reserve("ramp-cold-author-mirrors", "", mirrorBytes); err != nil {
+		return nil, err
+	}
+	cliffCold.budget.step("ramp-cold-author-mirrors")
+	p.GroundBytes = append([]byte(nil), seed.Terrain.Points...)
+	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
+	for _, v := range seed.Placements {
+		p.Placements[v.Handle] = v
+	}
+	p.Scene.Terrain = render.TerrainSource{Width: uint32(t.Width), Height: uint32(t.Height), Center: [2]float32{t.CenterX, t.CenterY}, Points: make([][7]byte, t.Width*t.Height), GroundTiles: make([]uint32, len(t.GroundIDs))}
+	for n := range p.Scene.Terrain.Points {
+		copy(p.Scene.Terrain.Points[n][:], t.Points[n*7:n*7+7])
+	}
+	p.Scene.Ground = make([]render.GroundTexture, len(t.GroundIDs))
+	cliffCold.baseGroundObjects = make([]cliff.TextureObjectKey, len(t.GroundIDs))
+	ground, err := i.rampTerrainTable(cliffCold)
 	if err != nil {
 		return nil, fmt.Errorf("地表定义：%w", err)
 	}
-	for _, id := range t.GroundIDs {
+	// 作者工具规则也读Terrain表：与已解析Master并存的第二份parse工作区先扣。
+	if err = cliffCold.budget.reserve("ramp-tool-rules-terrain-copy", "TerrainArt/Terrain.slk", i.rampTableParseBytes); err != nil {
+		return nil, err
+	}
+	p.Rules, err = i.brushRules()
+	if err != nil {
+		return nil, fmt.Errorf("连续高度规则：%w", err)
+	}
+	if i.source(`TerrainArt\Terrain.slk`) != i.rampTerrainSource {
+		return nil, errors.New("打开期间完整Terrain表来源改变")
+	}
+	p.BlightRulesEvidence = i.blightRulesEvidence
+	cliffCold.manifest.GroundRulesID = p.Rules.ID
+	cliffCold.manifest.MaxHeightBits = math.Float32bits(p.Rules.MaxHeight)
+	for index, id := range t.GroundIDs {
 		row := ground.Row(string(id[:]))
 		if row == nil {
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}
-		texture, object, err := cliffCold.ground(id, row["dir"], row["file"])
+		texture, object, err := cliffCold.rampPreviewGround(id, row["dir"], row["file"])
 		if err != nil {
 			return nil, fmt.Errorf("地表%s：%w", id, err)
 		}
 		n := binary.LittleEndian.Uint32(id[:])
-		p.Scene.Terrain.GroundTiles = append(p.Scene.Terrain.GroundTiles, n)
-		p.Scene.Ground = append(p.Scene.Ground, texture)
-		cliffCold.baseGroundObjects = append(cliffCold.baseGroundObjects, object)
+		p.Scene.Terrain.GroundTiles[index] = n
+		p.Scene.Ground[index] = texture
+		cliffCold.baseGroundObjects[index] = object
 	}
 	progress("准备原生地表环境与保存阴影")
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {

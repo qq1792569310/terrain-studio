@@ -51,6 +51,9 @@ type mcpText struct {
 type cliffChoiceReader interface {
 	ReadCliffChoices(string, uint64, int, int) (app.CliffChoicesSnapshot, error)
 }
+type terrainChoiceReader interface {
+	ReadTerrainChoices(string, uint64, string, int, int) (app.TerrainChoicesSnapshot, error)
+}
 
 // 与Go结构体字段的Unicode大小写折叠等价；先拒重复，避免两次解码看到不同正文。
 func mcpFieldIdentity(name string) string {
@@ -267,7 +270,7 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 			Meta   json.RawMessage `json:"_meta,omitempty"`
 		}
 		if len(e.Params) != 0 && mcpDecode(e.Params, &p) != nil || p.Cursor != "" {
-			s.mcpReply(w, e.ID, nil, -32602, "固定五工具不接受非空cursor或未知参数")
+			s.mcpReply(w, e.ID, nil, -32602, "固定六工具不接受非空cursor或未知参数")
 			return
 		}
 		value = struct {
@@ -373,6 +376,22 @@ func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 			return nil, fmt.Errorf("%w：控制器无只读悬崖分页", editdoc.ErrUnsupported)
 		}
 		return reader.ReadCliffChoices(p.DocID, p.Revision, p.Offset, p.Limit)
+	case "v3_terrain_choices":
+		var p struct {
+			DocID    string `json:"docId"`
+			Revision uint64 `json:"expectedRevision"`
+			Subject  string `json:"subject"`
+			Offset   *int   `json:"offset"`
+			Limit    *int   `json:"limit"`
+		}
+		if err := mcpDecode(raw, &p); err != nil || p.DocID == "" || len(p.DocID) > 128 || p.Revision == 0 || p.Offset == nil || p.Limit == nil || *p.Offset < 0 || *p.Limit < 1 || *p.Limit > limits.PageSize || p.Subject != "ramp_entries" && p.Subject != "ramp_materials" {
+			return nil, errors.New("地形选择需要同Doc/版本及有效subject/offset/limit")
+		}
+		reader, ok := s.controller.(terrainChoiceReader)
+		if !ok {
+			return nil, fmt.Errorf("%w：控制器无完整地形选择", editdoc.ErrUnsupported)
+		}
+		return reader.ReadTerrainChoices(p.DocID, p.Revision, p.Subject, *p.Offset, *p.Limit)
 	case "v3_terrain_read":
 		var p struct {
 			DocID    string `json:"docId"`
@@ -414,6 +433,14 @@ func mcpTools() []mcpTool {
 	}
 	cliff := mcpObject(map[string]any{"CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Operation": map[string]any{"type": "integer", "enum": []int{0, 1, 2, 3, 4}}}, "CliffID", "Operation")
 	begin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "smooth", "texture", "blight", "cliff"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Texture": mcpObject(map[string]any{"GroundID": array(integer, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "GroundID", "Variation"), "Cliff": cliff}, "StrokeID", "Tool", "Size", "Shape", "RulesID")
+	materialBranches := []any{}
+	for _, kind := range []string{"keep", "blight", "nothing", "unnothing"} {
+		materialBranches = append(materialBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": kind}}, "Kind"))
+	}
+	materialBranches = append(materialBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": "ground"}, "GroundID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "Kind", "GroundID", "Variation"))
+	rampBody := map[string]any{"oneOf": []any{mcpObject(map[string]any{"Entry": map[string]any{"const": "native"}}, "Entry"), mcpObject(map[string]any{"Entry": map[string]any{"const": "composite"}, "Material": map[string]any{"oneOf": materialBranches}}, "Entry", "Material")}}
+	rampBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "ramp"}, "RulesID": str, "Ramp": rampBody}, "StrokeID", "Tool", "RulesID", "Ramp")
+	begin = map[string]any{"oneOf": []any{begin, rampBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	return []mcpTool{
 		{"v3_state", "读取当前文档、真实BrushRulesID与有界准备/作业/渲染状态", mcpObject(map[string]any{})},
@@ -421,6 +448,7 @@ func mcpTools() []mcpTool {
 		{"v3_terrain_read", "按实际Doc/CAS读取最多4096点完整7B；不执行作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "rect": array(integer, 4)}, "docId", "expectedRevision", "rect")},
 		{"v3_command", "严格原Command进入唯一队列；只接纳Job，需查询真实完成/呈现", command},
 		{"v3_job", "读取原Job；不重放命令、不重抽随机", mcpObject(map[string]any{"id": str}, "id")},
+		{"v3_terrain_choices", "按当前完整作者表读取坡道入口/材质小页；保重复、首匹配与真实可达来源，不加载资源或改作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "subject": map[string]any{"type": "string", "enum": []string{"ramp_entries", "ramp_materials"}}, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "subject", "offset", "limit")},
 	}
 }
 
@@ -469,6 +497,63 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	if err := json.Unmarshal(find(outer, "BrushBegin"), &begin); err != nil {
 		return cmd, err
 	}
+	if raw := find(begin, "Ramp"); len(raw) > 0 && cmd.BrushBegin.Tool != editdoc.BrushRamp {
+		return cmd, errors.New("非ramp工具不得携Ramp字段")
+	}
+	if raw := find(begin, "Texture"); len(raw) > 0 && cmd.BrushBegin.Tool != editdoc.BrushTexture {
+		return cmd, errors.New("非texture工具不得携Texture字段")
+	}
+	if cmd.BrushBegin.Tool == editdoc.BrushRamp {
+		if len(find(begin, "Size")) > 0 || len(find(begin, "Shape")) > 0 || len(find(begin, "Texture")) > 0 || len(find(begin, "Cliff")) > 0 || cmd.BrushBegin.Ramp == nil {
+			return cmd, errors.New("ramp必须唯一Ramp正文且不得出现Size/Shape/Texture/Cliff")
+		}
+		var ramp, material map[string]json.RawMessage
+		if err := mcpDecode(find(begin, "Ramp"), &ramp); err != nil {
+			return cmd, err
+		}
+		r := cmd.BrushBegin.Ramp
+		if r.Entry == "native" {
+			if len(find(ramp, "Material")) > 0 {
+				return cmd, errors.New("native不得出现Material，包括null")
+			}
+		} else if r.Entry == "composite" {
+			if r.Material == nil {
+				return cmd, errors.New("composite需要明确Material")
+			}
+			if err := mcpDecode(find(ramp, "Material"), &material); err != nil {
+				return cmd, err
+			}
+			if r.Material.Kind == "ground" {
+				id, err := decodeCommandFourCC(find(material, "GroundID"))
+				if err != nil {
+					return cmd, err
+				}
+				if r.Material.GroundID == nil || r.Material.Variation == nil || len(find(material, "Variation")) == 0 || rampReservedGround(id) || id == ([4]byte{}) {
+					return cmd, errors.New("ground需要明确非零非保留四字ID及变体")
+				}
+				*r.Material.GroundID = id
+			} else if len(find(material, "GroundID")) > 0 || len(find(material, "Variation")) > 0 {
+				return cmd, errors.New("非ground材质不得出现GroundID/Variation，包括null")
+			}
+		} else {
+			return cmd, errors.New("Ramp.Entry必须显式为native/composite")
+		}
+		return cmd, nil
+	}
+	if cmd.BrushBegin.Tool == editdoc.BrushTexture {
+		var texture map[string]json.RawMessage
+		if err := mcpDecode(find(begin, "Texture"), &texture); err != nil {
+			return cmd, err
+		}
+		id, err := decodeCommandFourCC(find(texture, "GroundID"))
+		if err != nil {
+			return cmd, err
+		}
+		if v := find(texture, "Variation"); bytes.Equal(bytes.TrimSpace(v), []byte("null")) {
+			return cmd, errors.New("Variation不得为null")
+		}
+		cmd.BrushBegin.Texture.GroundID = id
+	}
 	if raw := find(begin, "Cliff"); len(raw) > 0 && cmd.BrushBegin.Tool != editdoc.BrushCliff {
 		return cmd, errors.New("非cliff工具不得携Cliff字段")
 	}
@@ -505,6 +590,20 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	cmd.BrushBegin.Cliff.CliffID = id
 	cmd.BrushBegin.Cliff.Operation = editdoc.CliffOperation(operation)
 	return cmd, nil
+}
+
+func decodeCommandFourCC(raw json.RawMessage) ([4]byte, error) {
+	var id [4]byte
+	var elements []json.RawMessage
+	if err := json.Unmarshal(raw, &elements); err != nil || len(elements) != 4 {
+		return id, errors.New("GroundID必须恰好四个非null byte")
+	}
+	for n, element := range elements {
+		if err := mcpDecode(element, &id[n]); err != nil {
+			return id, errors.New("GroundID元素必须为非null byte")
+		}
+	}
+	return id, nil
 }
 func (s *Server) decodeCommand(w http.ResponseWriter, r *http.Request) (app.Command, bool) {
 	var raw json.RawMessage

@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -447,5 +448,61 @@ func TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall(t *testing.T) {
 				t.Fatal("失败冷准备发布了部分恢复基线")
 			}
 		})
+	}
+}
+
+func TestR11ControllerRampScopePendingDoesNotAdvanceReadyState(t *testing.T) {
+	clock := r3ClockFixture()
+	clock.readySerial = 7
+	clock.readyRevision = clock.revision
+	clock.dirty = true
+	c := &Controller{playback: clock, jobs: map[string]Job{"goal": {ID: "goal", Status: "author_committed"}}, goals: map[string]frameGoal{"goal": {}}, renderWake: make(chan struct{})}
+	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: 9}
+	if err := c.finishModelFrame(clock, input, fmt.Errorf("等待：%w", render.ErrTerrainScopePending)); err != nil || c.renderBlocked || clock.readySerial != 7 || !clock.dirty || c.jobs["goal"].Status != "author_committed" {
+		t.Fatal("正常等待误成失败/准备完成", err)
+	}
+	now := time.Now().UTC()
+	g := frameGoal{Scene: 1, AfterToken: 7, AfterSample: 9, Camera: 2, Environment: 3, Simulation: 4, Order: 100, ScheduleRequired: true, RequiredAuthorOrder: 100, AuthorKey: render.AssetKey{1}, PaletteKey: render.AssetKey{2}, ScopeKey: render.AssetKey{3}}
+	job := Job{DocID: "doc", Revision: 5}
+	r := render.Receipt{Submission: 1, DeviceEpoch: 1, FlightCount: 2, Width: 80, Height: 60, CompletedUTC: now, PresentedUTC: now, TerrainDerivedHash: render.AssetKey{4}}
+	r.Identity = render.FrameIdentity{DocID: "doc", Revision: 5, Scene: 1, Token: 8, View: 1, ViewEpoch: 1, CameraRevision: 2, EnvironmentRevision: 3, SimulationRevision: 4, SampleSerial: 10, Order: 101, RequiredAuthorOrder: 100, VisibleExecutedThroughOrder: 100, AuthorKey: g.AuthorKey, PaletteKey: g.PaletteKey, ScopeKey: g.ScopeKey, CoverageKey: render.AssetKey{5}, ScheduleKey: render.AssetKey{6}, DerivedKey: r.TerrainDerivedHash}
+	if !goalMatches(g, job, &r, 80, 60) || goalOrderSuperseded(g, 101) {
+		t.Fatal("作者100被因果维护101永久pending")
+	}
+	r.Identity.Order = 102
+	r.Identity.ScheduleKey[0]++
+	r.Identity.CoverageKey[0]++
+	if !goalMatches(g, job, &r, 80, 60) {
+		t.Fatal("同作者后续真实维护被请求前ScheduleKey误拒")
+	}
+	r.Identity.RequiredAuthorOrder = 101
+	r.Identity.VisibleExecutedThroughOrder = 101
+	if goalMatches(g, job, &r, 80, 60) || !goalSuperseded(g, job, &r) {
+		t.Fatal("同revision的后继有效空事务借给旧目标，或原目标永久等待")
+	}
+	r.Identity.RequiredAuthorOrder = 100
+	r.Identity.VisibleExecutedThroughOrder = 100
+	if goalSuperseded(g, job, &r) {
+		t.Fatal("纯维护推进Order错误终结同一作者目标")
+	}
+	r.Identity.AuthorKey[0]++
+	if goalMatches(g, job, &r, 80, 60) {
+		t.Fatal("后继作者借旧目标帧")
+	}
+	r.Identity.AuthorKey = g.AuthorKey
+	r.Identity.ScopeKey[0]++
+	if goalMatches(g, job, &r, 80, 60) {
+		t.Fatal("旧scope冒当前帧")
+	}
+	r.Identity.ScopeKey = g.ScopeKey
+	r.Identity.VisibleExecutedThroughOrder = 99
+	if goalMatches(g, job, &r, 80, 60) {
+		t.Fatal("scope相同但无作者覆盖")
+	}
+	r.Identity.VisibleExecutedThroughOrder = 100
+	// 维护自身display扩头的目标可由自身真实覆盖帧完成，不强制再虚增Order。
+	r.Identity.Order = 100
+	if !goalMatches(g, job, &r, 80, 60) {
+		t.Fatal("维护自身Required覆盖帧被误拒")
 	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/binary"
 	"fmt"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -14,14 +15,19 @@ import (
 
 // 仅小型值摘要；不把Plan、GEOS、完整运行表或借用暴露给HTTP。
 type TerrainRuntimeSnapshot struct {
-	Kind                                             editdoc.TerrainPlanKind
-	CatalogKey                                       cliff.Key
-	AuthorChanged, RuntimeChanged, NativeMaintenance bool
-	BeforeSurfaceKey, AfterSurfaceKey                cliff.Key
-	BeforeBlightKey, AfterBlightKey                  blight.Key
-	BeforeLayerKey, AfterLayerKey                    special.Key
-	TraceKey                                         [32]byte
-	RandomDraws, RetainedBytes, ExportBytes          uint64
+	EventKind                                                                                                  editdoc.TerrainEventKind
+	Ramp                                                                                                       bool
+	BeforeOrder, AfterOrder                                                                                    uint64
+	BeforeAuthorKey, AfterAuthorKey, BeforePaletteKey, AfterPaletteKey, MaterialUniverseKey, CommittedScopeKey cliff.Key
+	BeforeSchedule, AfterSchedule                                                                              cliff.ScheduleSummary
+	Kind                                                                                                       editdoc.TerrainPlanKind
+	CatalogKey                                                                                                 cliff.Key
+	AuthorChanged, RuntimeChanged, NativeMaintenance                                                           bool
+	BeforeSurfaceKey, AfterSurfaceKey                                                                          cliff.Key
+	BeforeBlightKey, AfterBlightKey                                                                            blight.Key
+	BeforeLayerKey, AfterLayerKey                                                                              special.Key
+	TraceKey                                                                                                   [32]byte
+	RandomDraws, RetainedBytes, ExportBytes                                                                    uint64
 }
 
 func terrainRuntimeSummary(p *editdoc.TerrainPlan) *TerrainRuntimeSnapshot {
@@ -29,7 +35,7 @@ func terrainRuntimeSummary(p *editdoc.TerrainPlan) *TerrainRuntimeSnapshot {
 		return nil
 	}
 	i := p.Info()
-	return &TerrainRuntimeSnapshot{Kind: i.Kind, CatalogKey: i.CatalogKey, AuthorChanged: i.AuthorChanged, RuntimeChanged: i.RuntimeChanged, NativeMaintenance: i.NativeMaintenance, BeforeSurfaceKey: i.BeforeSurfaceKey, AfterSurfaceKey: i.AfterSurfaceKey, BeforeBlightKey: i.BeforeBlightKey, AfterBlightKey: i.AfterBlightKey, BeforeLayerKey: i.BeforeLayerKey, AfterLayerKey: i.AfterLayerKey, TraceKey: i.TraceKey, RandomDraws: i.RandomDraws, RetainedBytes: i.RetainedBytes, ExportBytes: i.ExportBytes}
+	return &TerrainRuntimeSnapshot{EventKind: i.EventKind, Ramp: i.Ramp, BeforeOrder: i.BeforeOrder, AfterOrder: i.AfterOrder, BeforeAuthorKey: i.BeforeAuthorKey, AfterAuthorKey: i.AfterAuthorKey, BeforePaletteKey: i.BeforePaletteKey, AfterPaletteKey: i.AfterPaletteKey, MaterialUniverseKey: i.MaterialUniverseKey, CommittedScopeKey: i.CommittedScopeKey, BeforeSchedule: i.BeforeSchedule, AfterSchedule: i.AfterSchedule, Kind: i.Kind, CatalogKey: i.CatalogKey, AuthorChanged: i.AuthorChanged, RuntimeChanged: i.RuntimeChanged, NativeMaintenance: i.NativeMaintenance, BeforeSurfaceKey: i.BeforeSurfaceKey, AfterSurfaceKey: i.AfterSurfaceKey, BeforeBlightKey: i.BeforeBlightKey, AfterBlightKey: i.AfterBlightKey, BeforeLayerKey: i.BeforeLayerKey, AfterLayerKey: i.AfterLayerKey, TraceKey: i.TraceKey, RandomDraws: i.RandomDraws, RetainedBytes: i.RetainedBytes, ExportBytes: i.ExportBytes}
 }
 
 func terrainNeedsRender(d editdoc.ChangeSet) bool {
@@ -51,7 +57,28 @@ func bindPreparedTerrain(doc *editdoc.Document, p *sceneimport.Prepared) error {
 		return nil
 	}
 	t := p.Cliffs.Topology
-	return doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}})
+	err := doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Materials: terrainMaterialUniverse(p), ScheduleEnabled: p.RampReady(), Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}})
+	if err != nil {
+		return err
+	}
+	actual, err := doc.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
+	if err != nil {
+		return err
+	}
+	p.Cliffs.State = actual.Surface
+	p.Scene.Cliffs.State = actual.Surface
+	p.Scene.Blight.State = actual.Blight
+	if p.Blight != nil {
+		p.Blight.State = actual.Blight
+	}
+	if p.RampReady() {
+		snap, err := doc.ReadTerrainPalette(p.Scene.Revision)
+		if err != nil {
+			return err
+		}
+		publishPreparedPalette(p, snap.GroundIDs)
+	}
+	return nil
 }
 
 func validateAuthorTerrainPlan(d editdoc.ChangeSet, p *sceneimport.Prepared, revision uint64) error {
@@ -118,5 +145,32 @@ func attachQueuedPlan(d render.ChangeSet, b *render.TerrainPlanBinding) (render.
 
 func (c *Controller) recoveryCaptureValidLocked(e event) bool {
 	j, ok := c.jobs[e.job]
-	return ok && e.recoveryCapture && c.loading && e.doc == c.doc && e.generation == c.generation && j.generation == e.generation && j.Action == "recover" && j.order > e.recoveryOrder && e.recoveryOrder == c.terrainQueuedOrder && c.renderReserved == 0
+	return ok && e.recoveryCapture && c.loading && e.doc == c.doc && e.generation == c.generation && j.generation == e.generation && j.Action == "recover" && e.recoveryOrder == c.terrainQueuedOrder && c.renderReserved == 0
+}
+
+func terrainMaterialUniverse(p *sceneimport.Prepared) *editdoc.MaterialUniverse {
+	if p == nil || p.Ramp == nil {
+		return nil
+	}
+	return p.Ramp.Universe
+}
+
+// 仅成功绑定初根或B实际接纳后调用；不能用作者超前表覆盖旧渲染镜像。
+func publishPreparedPalette(p *sceneimport.Prepared, ids [][4]byte) {
+	if p == nil || p.Scene.TerrainMaterials == nil {
+		return
+	}
+	p.Terrain.GroundIDs = append([][4]byte(nil), ids...)
+	p.Scene.Terrain.GroundTiles = make([]uint32, len(ids))
+	for j, id := range ids {
+		p.Scene.Terrain.GroundTiles[j] = binary.LittleEndian.Uint32(id[:])
+	}
+	v := *p.Scene.TerrainMaterials
+	v.GroundIDs = append([][4]byte(nil), ids...)
+	v.PaletteKey = editdoc.TerrainPaletteKey(ids)
+	p.Scene.TerrainMaterials = &v
+}
+
+func trustedRampPlan(p *editdoc.TerrainPlan) bool {
+	return p != nil && (p.Info().Kind == editdoc.TerrainPlanRamp || p.Info().Ramp)
 }

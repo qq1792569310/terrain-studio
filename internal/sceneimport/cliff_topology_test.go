@@ -104,9 +104,9 @@ func TestR10SceneImportTopologyCatalogCoversFiniteDomainAndFullN(t *testing.T) {
 	for _, probe := range p.Cliffs.Manifest.Probes {
 		seen[strings.TrimSuffix(strings.TrimSuffix(probe.Path, ".mdl"), ".mdx")] = true
 	}
-	// 单类型64组，每组首个双缺均停止，仅variant0；不是27，也不探variant3。
-	if len(seen) != 64 || len(p.Cliffs.Manifest.Probes) != 128 {
-		t.Fatal("有限域/首孔不是64×2", len(seen), len(p.Cliffs.Manifest.Probes))
+	// 原64普通组加16条有限坡道组，双缺停止；不为坡道伪造普通变体。
+	if len(seen) != 80 || len(p.Cliffs.Manifest.Probes) != 160 {
+		t.Fatal("完整普通/坡道有限域首孔不是80×2", len(seen), len(p.Cliffs.Manifest.Probes))
 	}
 	total, choices, e := p.CliffChoices(0, 17)
 	if e != nil || total != 17 || len(choices) != 17 {
@@ -402,5 +402,41 @@ func TestR10SceneImportTopologyCatalogStableAcrossSelectionAndRuntime(t *testing
 	}
 	if len(change.Points) != 9 {
 		t.Fatal("完整作者尾不是九点", len(change.Points))
+	}
+}
+
+func TestR11SceneImportRampCatalogWholeDomain(t *testing.T) {
+	p, i, _, _ := r10ColdFixture(t, nil)
+	if !p.RampReady() {
+		t.Fatal("完整Ramp/Universe未就绪", p.Cliffs.TopologyPreparation)
+	}
+	r10AssertGroundSources(t, p, i)
+	expected := []string{"HLAA", "LHAA", "AALH", "AAHL", "AHLA", "ALHA", "HAAL", "LAAH", "HLAB", "LHBA", "BALH", "ABHL", "BHLA", "ALHB", "HBAL", "LABH"}
+	// 此处只用原16表R→L的字面集合，不由生产probe反推目标。
+	actual := map[string]bool{}
+	for _, probe := range p.Cliffs.Manifest.Probes {
+		name := strings.ToLower(probe.Path)
+		if strings.Contains(name, "clifftrans") {
+			actual[name] = true
+		}
+	}
+	if len(actual) != 32 {
+		t.Fatal("缺完整16坡道首孔双探针", len(actual))
+	}
+	for _, pattern := range expected {
+		for _, ext := range []string{".mdl", ".mdx"} {
+			key := `doodads\terrain\clifftrans\clifftrans` + strings.ToLower(pattern) + "0" + ext
+			if !actual[key] {
+				t.Fatal("原pattern丢失或误用secondary路径", key)
+			}
+		}
+	}
+	for _, probe := range p.Cliffs.Manifest.Probes {
+		if strings.Contains(strings.ToLower(probe.Path), "clifftrans") && !strings.HasSuffix(probe.Path, "0.mdl") && !strings.HasSuffix(probe.Path, "0.mdx") {
+			t.Fatal("坡道变体不应抽RNG或探1", probe)
+		}
+	}
+	if p.Scene.TerrainMaterials.Universe != p.Ramp.Universe || len(p.Ramp.Bindings) != int(p.Ramp.Universe.Info().MaterialCount) {
+		t.Fatal("目录同体丢失")
 	}
 }

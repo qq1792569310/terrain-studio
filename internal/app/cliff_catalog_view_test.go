@@ -9,6 +9,21 @@ import (
 )
 
 func TestR10ControllerTopologyCatalogSnapshotIsBoundedAndOwned(t *testing.T) {
+	t.Run("R11作者表领先时不冒已接纳冷摘要", func(t *testing.T) {
+		p, d := r11Fixture(t)
+		c := &Controller{prepared: p, doc: d}
+		key := p.Scene.TerrainMaterials.PaletteKey
+		id := [4]byte{'L', 'd', 'r', 'o'}
+		variation := int32(7)
+		change := r11Brush(t, p, d, "catalog-ahead", &editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &id, Variation: &variation}, false)
+		page, err := c.ReadTerrainChoices("doc", change.Revision, "ramp_materials", 0, 2)
+		if err != nil || page.CurrentPaletteKey == key || page.AcceptedPaletteKey != ([32]byte{}) || p.Scene.TerrainMaterials.PaletteKey != key {
+			t.Fatal("当前作者发现借旧Prepared或偷发接受", err)
+		}
+		if _, err = c.ReadCliffChoices("doc", change.Revision, 0, 1); err != nil {
+			t.Fatal("原Cliff目录CAS误绑渲染镜像", err)
+		}
+	})
 	p, doc := r9AppPrepared(t, 40, true)
 	c := &Controller{prepared: p, doc: doc}
 	s := c.State()

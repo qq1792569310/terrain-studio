@@ -193,3 +193,90 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 		t.Fatal("新Open更代未拒")
 	}
 }
+
+func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
+	p, d := r11Fixture(t)
+	cp, err := render.NewCliffRecoveryState(p.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, model, shadow, err := prepareColdModelState(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseOrder, err := render.TerrainCheckpointOrder(shadow, model, cp)
+	if err != nil || baseOrder != p.Cliffs.State.ScheduleInfo().Order {
+		t.Fatal("三CP缺同一真实前驱", err)
+	}
+	fresh := r10Clone(p)
+	var tail []renderTailEntry
+	add := func(change editdoc.ChangeSet) {
+		t.Helper()
+		info := change.Terrain.Info()
+		binding, err := render.BindTerrainPlan(change.Terrain, info.BeforeOrder, info.AfterOrder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		copy := change
+		tail = append(tail, renderTailEntry{job: change.CommandID, delta: &copy, binding: binding, beforeOrder: info.BeforeOrder, afterOrder: info.AfterOrder})
+		r11Publish(t, fresh, change)
+	}
+	id := [4]byte{'L', 'd', 'r', 'o'}
+	variation := int32(7)
+	add(r11Brush(t, fresh, d, "ramp", &editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &id, Variation: &variation}, false))
+	add(r11Maintain(t, fresh, d, "scope1", 7))
+	undo, err := d.Undo(editdoc.Meta{CommandID: "undo", ExpectedRevision: d.State().Revision})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add(undo)
+	snapshot, err := d.TerrainRuntime("doc", d.State().Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input, err := scheduleWorkerInput(snapshot, r11Request(snapshot.Surface, 99, 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := d.PlanMaintenance(editdoc.Meta{CommandID: "scope2", ExpectedRevision: d.State().Revision, TerrainOrder: input.AfterOrder}, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	add(last)
+	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
+	before := bytes.Clone(p.GroundBytes)
+	state := p.Cliffs.State
+	key := p.Scene.TerrainMaterials.PaletteKey
+	if err = prepareRenderRecovery(p, fresh, p.Scene.Revision, shadow, tail, last.Terrain.Info().AfterOrder); err != nil {
+		t.Fatal(err)
+	}
+	if len(fresh.Scene.PendingShadowChanges) != 4 || fresh.Scene.PendingShadowChanges[1].TerrainPlan != tail[1].delta.Terrain || fresh.Ramp.Universe != p.Ramp.Universe || len(fresh.Scene.TerrainMaterials.GroundIDs) != 2 {
+		t.Fatal("维护/撤销/完整sticky尾被截")
+	}
+	if _, err = prepareModelRecovery(clock, model, fresh, p.Scene.Revision); err != nil {
+		t.Fatal(err)
+	}
+	surface, err := newTerrainSurface(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := prepareCliffRecovery(p, fresh, p.Scene.Revision, cp, surface, cp.Info().CatalogHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate.abort()
+	if p.Cliffs.State != state || p.Scene.TerrainMaterials.PaletteKey != key || !bytes.Equal(before, p.GroundBytes) {
+		t.Fatal("恢复准备污染原owner")
+	}
+	bad := r10Clone(fresh)
+	materials := *bad.Scene.TerrainMaterials
+	materials.GroundIDs = append([][4]byte(nil), materials.GroundIDs...)
+	materials.GroundIDs[1] = [4]byte{'B', 'A', 'D', '!'}
+	bad.Scene.TerrainMaterials = &materials
+	if err = prepareRenderRecovery(p, bad, p.Scene.Revision, shadow, tail, last.Terrain.Info().AfterOrder); err == nil {
+		t.Fatal("7B同值但保存表漂移未拒")
+	}
+	if err = prepareRenderRecovery(p, fresh, p.Scene.Revision, shadow, tail[:3], last.Terrain.Info().AfterOrder); err == nil {
+		t.Fatal("漏最后scope维护仍冒Q")
+	}
+}

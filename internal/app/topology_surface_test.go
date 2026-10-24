@@ -78,6 +78,46 @@ func TestR10ControllerTopologySurfaceLeavesActivateRetireLocally(t *testing.T) {
 }
 
 func TestR10ControllerTopologyPickingPublishesOnlyAcceptedVersion(t *testing.T) {
+	t.Run("R11作者及随后维护分别局部发布", func(t *testing.T) {
+		p, d := r11Fixture(t)
+		surface, err := newTerrainSurface(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old := surface.state
+		nodes := append([]terrainSurfaceNode(nil), surface.nodes...)
+		author := r11Brush(t, p, d, "ramp-pick", &editdoc.RampMaterial{Kind: editdoc.RampKeep}, false)
+		converted, err := bridgeDelta(author, p, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate, err := planTerrainDelta(surface, p, converted)
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate.abort()
+		if surface.state != old || !reflect.DeepEqual(nodes, surface.nodes) {
+			t.Fatal("未接纳R位抢先污染BVH")
+		}
+		r11Publish(t, p, author)
+		maintenance := r11Maintain(t, p, d, "ramp-pick-maintain", 2)
+		converted, err = bridgeDelta(maintenance, p, p.Scene.Revision)
+		if err != nil {
+			t.Fatal(err)
+		}
+		current, err := newTerrainSurface(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate, err = planTerrainDelta(current, p, converted)
+		if err != nil {
+			t.Fatal(err)
+		}
+		candidate.publish(maintenance.Terrain.AfterSurface())
+		if current.state != maintenance.Terrain.AfterSurface() || current.state.ScheduleInfo().VisibleExecutedThroughOrder < author.Terrain.Info().AfterOrder || current.used != surface.used {
+			t.Fatal("维护未覆盖作者或重建固定拓扑")
+		}
+	})
 	p, doc := r10AppFixture(t)
 	s, e := newTerrainSurface(p)
 	if e != nil {
