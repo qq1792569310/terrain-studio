@@ -269,6 +269,47 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 }
 
 func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
+	t.Run("首次Open未绑定Doc先扣真实D与seed再导出", func(t *testing.T) {
+		p, bound := r10AppFixtureKind(t, false, true, true)
+		d, err := editdoc.Open(bound.State().SourcePath, editdoc.OpenOptions{DocumentID: "initial-seed", WorkDir: t.TempDir(), BrushRules: &p.Rules, Random: r8AppProcess(t)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer d.Close()
+		before := d.State()
+		if _, err = d.TerrainRuntime(before.DocID, before.Revision); !errors.Is(err, editdoc.ErrUnsupported) {
+			t.Fatal("本例必须是真正未绑定Runtime的首次Doc", err)
+		}
+		credit, err := quoteInitialTerrainSeed(d)
+		if err != nil || credit == nil || !credit.held || credit.documentOwned == 0 || credit.exported == 0 || credit.peak != credit.documentOwned+credit.exported || d.State() != before {
+			t.Fatal("首次getter前没有完整同CAS小量信用", err)
+		}
+		defer credit.release()
+		drift := *credit
+		drift.revision++
+		if err = drift.finish(d); !errors.Is(err, editdoc.ErrRevisionConflict) || !credit.held {
+			t.Fatal("首seed同CAS身份漂移被提前退款", err)
+		}
+		seed, err := d.InitialScene()
+		if err != nil || len(seed.Terrain.GroundIDs) != 16 || seed.Terrain.GroundIDs[0] != p.Terrain.GroundIDs[0] || len(seed.Terrain.CliffIDs) != len(p.Terrain.CliffIDs) || len(seed.Terrain.Points) != 17*17*7 || d.State() != before {
+			t.Fatal("首seed原N/CliffIDs/正文或导出不变性错误", err)
+		}
+		if err = credit.finish(d); err != nil || credit.held {
+			t.Fatal("Prepare对应阶段结束没有退seed暂存", err)
+		}
+		if err = credit.finish(d); !errors.Is(err, editdoc.ErrRevisionConflict) {
+			t.Fatal("已结束信用被重复当活票据使用", err)
+		}
+		if _, err = quoteInitialTerrainSeed(bound); !errors.Is(err, editdoc.ErrRevisionConflict) {
+			t.Fatal("已绑定/暖运行体借首次seed门", err)
+		}
+		if _, err = terrainInitialSeedBytes(cliff.InstanceBudgetBytes, 1); !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("初次导出前完整D与W漏相加", err)
+		}
+		if _, err = terrainInitialSeedBytes(^uint64(0), 1); !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("初次导出前乘加溢出漏拒", err)
+		}
+	})
 	t.Run("冷三CP先报价并在最后使用后降到保留量", func(t *testing.T) {
 		p, d := r10AppFixtureKind(t, false, true)
 		quoted, err := quoteColdTerrainBudget(d, p)

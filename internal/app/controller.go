@@ -561,6 +561,13 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
+	seedCredit, err := quoteInitialTerrainSeed(doc)
+	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("首次作者seed导出前预扣：%w", err))
+		return
+	}
+	defer seedCredit.release()
 	prepared, err := sceneimport.Prepare(item.ctx, doc, gameDir, func(stage string) {
 		c.mu.Lock()
 		if c.generation == item.generation {
@@ -571,6 +578,11 @@ func (c *Controller) load(item work) {
 	if err != nil {
 		doc.Close()
 		c.finishLoadError(item, err)
+		return
+	}
+	if err = seedCredit.finish(doc); err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("首次seed准备身份／信用结束：%w", err))
 		return
 	}
 	if prepared.Rules.ID != rules.ID {

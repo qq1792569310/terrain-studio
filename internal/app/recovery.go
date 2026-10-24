@@ -78,6 +78,65 @@ type terrainColdBudget struct {
 	clockFixed    uint64
 }
 
+// 首次Open的私有Doc尚未进入当前场景账；唯一load worker在首次getter前持此信用。
+// 只绑定小值，不持作者正文；Prepare返回后剩余镜像由冷资源及后续三CP联合门接替。
+type terrainInitialSeedCredit struct {
+	docID                   string
+	revision                uint64
+	documentOwned, exported uint64
+	peak                    uint64
+	held                    bool
+}
+
+func terrainInitialSeedBytes(documentOwned, exported uint64) (uint64, error) {
+	n, err := terrainMemoryBytes(terrainMemoryPart{1, documentOwned}, terrainMemoryPart{1, exported})
+	if err != nil || n > cliff.InstanceBudgetBytes {
+		return n, editdoc.ErrHistoryBudget
+	}
+	return n, nil
+}
+
+func quoteInitialTerrainSeed(d *editdoc.Document) (*terrainInitialSeedCredit, error) {
+	if d == nil {
+		return nil, editdoc.ErrRevisionConflict
+	}
+	s := d.State()
+	cost, err := d.TerrainBudgetCosts(s.DocID, s.Revision)
+	if err != nil {
+		return nil, err
+	}
+	if cost.SurfaceOwnedBytes != 0 || cost.BlightOwnedBytes != 0 || cost.DocumentOwnedBytes == 0 {
+		return nil, editdoc.ErrRevisionConflict
+	}
+	exported, err := d.TerrainSeedExportBytes(s.DocID, s.Revision)
+	if err != nil {
+		return nil, err
+	}
+	peak, err := terrainInitialSeedBytes(cost.DocumentOwnedBytes, exported)
+	if err != nil {
+		return nil, err
+	}
+	return &terrainInitialSeedCredit{docID: s.DocID, revision: s.Revision, documentOwned: cost.DocumentOwnedBytes, exported: exported, peak: peak, held: true}, nil
+}
+
+func (credit *terrainInitialSeedCredit) finish(d *editdoc.Document) error {
+	if credit == nil || !credit.held || d == nil {
+		return editdoc.ErrRevisionConflict
+	}
+	s := d.State()
+	if s.Closed || s.DocID != credit.docID || s.Revision != credit.revision {
+		return editdoc.ErrRevisionConflict
+	}
+	credit.release()
+	return nil
+}
+
+func (credit *terrainInitialSeedCredit) release() {
+	if credit != nil {
+		credit.held = false
+	}
+}
+
 type terrainMemoryPart struct{ count, stride uint64 }
 
 func terrainMemoryBytes(parts ...terrainMemoryPart) (uint64, error) {
