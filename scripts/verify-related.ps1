@@ -57,7 +57,7 @@ try {
     foreach($f in $oracleFiles){Assert-V3ChildPath $f.path $fixtureDir;$item=Get-Item -LiteralPath $f.path -Force;if($item.PSIsContainer -or $item.Length -gt 33554432 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-V3SHA $f.path) -cne $f.sha256){throw 'R11 GPU事前oracle身份/类型/长度不符'}}
     $summary['independentGPUInputs']=$oracleFiles
     $ctx.Environment.TERRAIN_V3_R11_FIXTURE_DIR=$fixtureDir;$ctx.Environment.TERRAIN_V3_R11_NATIVE_SHA256=$nativeSHA;$ctx.Environment.TERRAIN_V3_R11_PIXEL_SHA256=$pixelSHA
-    $ctx.Environment.TERRAIN_V3_GPU_TEST='1' 
+    $ctx.Environment.TERRAIN_V3_GPU_TEST='1'
   }
   $expected=@{};$requiredPackages=@{};$commands=@();$allLines=[Collections.Generic.List[string]]::new();$allErrors=[Collections.Generic.List[string]]::new();$runs=@();$runIndex=0
   # 每个包单独的-run，不能用另一个包同名前缀通过来掩盖遗漏。
