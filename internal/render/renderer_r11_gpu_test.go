@@ -259,8 +259,8 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	s.capture(t, 0, "coldBefore")
 	for i := 0; i < 8; i++ {
 		observers = append(observers, s.observer)
-		before, after := v3.R11TestAuthorCase(t, i)
-		d, in, _ := v3.R11TestFixture(t, 1, before)
+		_, after := v3.R11TestAuthorCase(t, i)
+		d, in, _ := v3.R11TestDirectionalFixture(t, i)
 		r11GPUSwitch(t, s, in, uint64(1200+i))
 		v3.R11TestMaintain(t, d, h.renderer)
 		change := v3.R11TestRampAt(t, d, fmt.Sprintf("方向%d", i), editdoc.RampKeep, false, false, v3.R11TestAuthorWorld(t, i))

@@ -28,8 +28,20 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 	return r11SizedFixture(t, paletteCount, override, 17)
 }
 
+// 八方向独立作者向量只核方向消费；不叠加主图固定位置的YCx1。
+func R11TestDirectionalFixture(t *testing.T, index int) (*editdoc.Document, InitialScene, *kkwerand.Process) {
+	t.Helper()
+	before, _ := R11TestAuthorCase(t, index)
+	return r11Fixture(t, 1, before, 17, false)
+}
+
 // 33点受控平面只验规模/预算，不替换真实主图及其独立几何金值。
 func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) (*editdoc.Document, InitialScene, *kkwerand.Process) {
+	t.Helper()
+	return r11Fixture(t, paletteCount, override, size, true)
+}
+
+func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withSpecial bool) (*editdoc.Document, InitialScene, *kkwerand.Process) {
 	t.Helper()
 	maintenance := false
 	var native map[string][]byte
@@ -76,6 +88,14 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 		t.Fatal(e)
 	}
 	doo := r11Hex(t, r11Members.DOO)
+	if !withSpecial {
+		// 方向专用归档保原DOO普通头和terrain版本，只将special记录数改为零。
+		if len(doo) != 40 || string(doo[:4]) != "W3do" || binary.LittleEndian.Uint32(doo[4:]) != 8 || binary.LittleEndian.Uint32(doo[8:]) != 11 || binary.LittleEndian.Uint32(doo[12:]) != 0 || binary.LittleEndian.Uint32(doo[16:]) != 0 || binary.LittleEndian.Uint32(doo[20:]) != 1 {
+			t.Fatal("方向专用DOO原模板不符")
+		}
+		doo = append([]byte(nil), doo[:24]...)
+		binary.LittleEndian.PutUint32(doo[20:], 0)
+	}
 	for _, m := range []struct {
 		name string
 		data []byte
@@ -143,9 +163,17 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 	}
 	image := bytes.Repeat([]byte{0, 0, 255, 0}, 64)
 	record := special.RawRecord{TypeID: special.FourCC{'Y', 'C', 'x', '1'}, DiskValue: 0xdeadbeef, X: 2, Y: 3}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: []special.RawRecord{record}, Footprints: []special.FootprintInput{{Kind: special.PathTexImage, FieldSourceKey: special.Key{11, 92}, ImageSourceKey: special.Key{11, 93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}}, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	records := []special.RawRecord{record}
+	footprints := []special.FootprintInput{{Kind: special.PathTexImage, FieldSourceKey: special.Key{11, 92}, ImageSourceKey: special.Key{11, 93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}}
+	if !withSpecial {
+		records, footprints = nil, nil
+	}
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
 	if e != nil {
 		t.Fatal(e)
+	}
+	if !withSpecial && (len(doo) != 24 || def.Info().RawCount != 0 || def.Info().RuntimeCount != 0 || len(def.ActiveTypes()) != 0) {
+		t.Fatal("方向专用空DOO与special定义不同体")
 	}
 	palette := r11Palette(paletteCount)
 	pr := editdoc.PathingRules{DocID: id, Revision: 1, ID: id + "路径", Bounds: [4][2]float32{{origin[0], origin[1]}, {origin[0] + float32(w-1)*128, origin[1]}, {origin[0], origin[1] + float32(h-1)*128}, {origin[0] + float32(w-1)*128, origin[1] + float32(h-1)*128}}, SpecialRuntime: def}
@@ -154,7 +182,9 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 		pr.Ground = append(pr.Ground, editdoc.GroundPathingRule{ID: [4]byte(tile), Buildable: 1, Walkable: 1, Flyable: 1})
 	}
 	pr.Water = editdoc.WaterPathingRule{Present: true, Height: 0, DeepLevelPathing: 16}
-	pr.TerrainDoodads = []editdoc.TerrainDoodadPathingRule{{TypeID: [4]byte(record.TypeID), Variation: record.DiskValue, X: record.X, Y: record.Y}}
+	if withSpecial {
+		pr.TerrainDoodads = []editdoc.TerrainDoodadPathingRule{{TypeID: [4]byte(record.TypeID), Variation: record.DiskValue, X: record.X, Y: record.Y}}
+	}
 	if e = doc.BindPathingRules(pr); e != nil {
 		t.Fatal(e)
 	}
@@ -256,6 +286,9 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
 	if e != nil {
 		t.Fatal(e)
+	}
+	if !withSpecial && (layers.Info().RuntimeCount != 0 || layers.Info().InconsistentCount != 0 || layers.Info().DefinitionKey != def.Info().Key) {
+		t.Fatal("方向专用空层态与special定义不同体")
 	}
 	state, e = cliff.BindTopology(state, cliff.TopologyBindInput{Catalog: catalog, Layers: layers, Snapshot: snapshot, Limits: limits})
 	if e != nil {
