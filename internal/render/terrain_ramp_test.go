@@ -393,22 +393,13 @@ func TestR11TerrainRampGeometryAndRawFPublication(t *testing.T) {
 				t.Fatal("Renderer穿透修改Open借入的C作者正文")
 			}
 			if native {
+				author := r11AuthorBytes(t, d)
 				for _, id := range []cliff.PointID{71, 72, 73} {
 					p, e := r.TerrainState().Point(id)
-					if e != nil || p.Display.RuntimeGroundIndex != 15 || !p.Display.UsesStock0 {
-						t.Fatal("原native0低F非当前短表stock", id, p, e)
+					// 55EDC0(0)先写作者低F；5804E0再按真实CLdi的Ldrt首项写display高0。
+					if e != nil || author[int(id)*7+4]&15 != 15 || p.Display.AuthorGroundIndex != 15 || p.Display.Code != 0 || p.Display.RuntimeGroundIndex != 0 || p.Display.UsesStock0 || p.Display.GroundID != (cliff.FourCC{'L', 'd', 'r', 't'}) || !p.Display.HasAllocation || p.Display.AllocatedRuntimeGroundIndex != 0 {
+						t.Fatal("native0作者低F与CLdi最终display覆盖不同", id, p, e)
 					}
-				}
-				stockDraw := false
-				for _, chunk := range r.scene.chunks {
-					for _, g := range chunk.groups {
-						if g.texture == s.Cliffs.GroundFallback.Texture && g.geometry.Valid() {
-							stockDraw = true
-						}
-					}
-				}
-				if !stockDraw {
-					t.Fatal("FF被错误泛跳或stock0没有真实登记")
 				}
 			}
 			if len(before.Passes[0].Push) == 0 || packet.Identity.Token == before.Identity.Token {
@@ -479,6 +470,15 @@ func TestR11TerrainPaletteAppendResourcesAndPureChange(t *testing.T) {
 	if e != nil || len(oldCell.Layers) == 0 || !oldCell.Layers[0].UsesStock0 || oldCell.Layers[0].PackedMaterialByte != 0xff {
 		t.Fatal("旧远F被新N重新解释", oldCell, e)
 	}
+	var oldStockRef rendering.SceneResourceRef
+	for _, g := range r.scene.chunks[14].groups {
+		if g.texture == s.Cliffs.GroundFallback.Texture && g.geometry.Valid() {
+			oldStockRef = g.geometry
+		}
+	}
+	if !oldStockRef.Valid() {
+		t.Fatal("短表FF没有实际登记stock0 geometry Ref")
+	}
 	rt, e := d.TerrainRuntime(d.State().DocID, d.State().Revision)
 	if e != nil {
 		t.Fatal(e)
@@ -493,9 +493,18 @@ func TestR11TerrainPaletteAppendResourcesAndPureChange(t *testing.T) {
 		t.Fatal(e)
 	}
 	R11TestMaintain(t, d, r)
-	newCell, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
-	if e != nil || len(newCell.Layers) == 0 || newCell.Layers[0].UsesStock0 || [4]byte(newCell.Layers[0].GroundID) != ([4]byte{'L', 'd', 'r', 'o'}) {
-		t.Fatal("真实执行重建未消费entry15", newCell, e)
+	stillOld, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
+	if e != nil || !reflect.DeepEqual(stillOld, oldCell) {
+		t.Fatal("原bit1只更新位置法线，不应重解旧stock材质", stillOld, e)
+	}
+	// 原bit4/8000才走display及primitive材质重造；显式奇数variation保FF可画。
+	material := R11TestRebuildRemoteMaterial(t, d, "远F真实材质重造")
+	if e = r.Apply(R11TestBridge(t, material)); e != nil {
+		t.Fatal(e)
+	}
+	maintained := R11TestMaintain(t, d, r)
+	if ref := R11TestRemoteMaterialRef(t, r, maintained); ref == oldStockRef {
+		t.Fatal("真实entry15重造仍复用旧stock geometry Ref")
 	}
 	undo, e := d.Undo(r9CPUMeta(d, "撤真实远dirty"))
 	if e != nil {
@@ -519,6 +528,84 @@ func TestR11TerrainPaletteAppendResourcesAndPureChange(t *testing.T) {
 			t.Fatal("不完整来源或假palette授信被接受")
 		}
 	}
+}
+
+// 冻结WPM是完整文件；公开ReadPathing只返回selector3的Cells正文。
+func r11ReferenceWPMCells(t *testing.T, encoded string) []byte {
+	t.Helper()
+	raw := r11Hex(t, encoded)
+	if len(raw) != 16+64*64 || string(raw[:4]) != "MP3W" || binary.LittleEndian.Uint32(raw[4:]) != 0 || binary.LittleEndian.Uint32(raw[8:]) != 64 || binary.LittleEndian.Uint32(raw[12:]) != 64 {
+		t.Fatal("冻结WPM完整头、版本、64x64或长度不同")
+	}
+	return raw[16:]
+}
+
+// 合法纹理作者只把远点同表entry15的variation由7改9；不改高度或材质索引。
+func R11TestRebuildRemoteMaterial(t *testing.T, d *editdoc.Document, name string) editdoc.ChangeSet {
+	t.Helper()
+	st := d.State()
+	rt, e := d.TerrainRuntime(st.DocID, st.Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ids := rt.Surface.GroundIDs()
+	if len(ids) != 16 || ids[15] != (cliff.FourCC{'L', 'd', 'r', 'o'}) {
+		t.Fatal("真实材质重造必须绑定已追加的同表entry15")
+	}
+	begin := editdoc.BrushBegin{StrokeID: name, Tool: editdoc.BrushTexture, Size: 1, Shape: editdoc.BrushCircle, RulesID: st.DocID + "规则", Texture: &editdoc.TextureBrush{GroundID: [4]byte(ids[15]), Variation: 9}}
+	if _, e = d.BeginBrush(r9CPUMeta(d, name+"开始"), begin); e != nil {
+		t.Fatal(e)
+	}
+	meta := r9CPUMeta(d, name+"落笔")
+	meta.TerrainOrder = rt.Surface.ScheduleInfo().Order + 1
+	stamp, e := d.StampBrush(meta, editdoc.BrushStamp{StrokeID: name, Sequence: 1, World: [2]float64{9 * 128, 13 * 128}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = d.EndBrush(r9CPUMeta(d, name+"结束"), editdoc.BrushEnd{StrokeID: name, LastSequence: 1}); e != nil {
+		t.Fatal(e)
+	}
+	if len(stamp.Change.Points) != 1 {
+		t.Fatal("远材质作者不是单点实际净变", stamp.Change.Points)
+	}
+	p := stamp.Change.Points[0]
+	want := p.Before
+	want[5] = want[5]&0xe0 | 9
+	if p.X != 9 || p.Y != 13 || p.Before[4]&15 != 15 || p.Before[5]&31 != 7 || p.After != want {
+		t.Fatal("远材质作者混入索引、高度或其他作者写集", p)
+	}
+	return stamp.Change
+}
+
+// CPU与唯一GPU共同核真实8000执行、FF语义及同表Ldro绑定，不从截图填期望。
+func R11TestRemoteMaterialRef(t *testing.T, r *Renderer, maintained ChangeSet) rendering.SceneResourceRef {
+	t.Helper()
+	rebuilt := false
+	for _, id := range maintained.TerrainPlan.SchedulePatch().Rebuilt {
+		rebuilt = rebuilt || id == cliff.ChunkID(14)
+	}
+	if !rebuilt {
+		t.Fatal("同表variation净变没有触发远块真实8000重建")
+	}
+	cell, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
+	ldro := [4]byte{'L', 'd', 'r', 'o'}
+	if e != nil || len(cell.Layers) == 0 || cell.Layers[0].UsesStock0 || cell.Layers[0].RuntimeGroundIndex != 15 || cell.Layers[0].PackedMaterialByte != 0xff || [4]byte(cell.Layers[0].GroundID) != ldro {
+		t.Fatal("真实执行重建未消费entry15/可画FF", cell, e)
+	}
+	if len(r.scene.terrainMaterials.state.GroundIDs) != 16 || r.scene.terrainMaterials.state.GroundIDs[15] != ldro {
+		t.Fatal("材质Ref不属于当前完整同表entry15")
+	}
+	binding, ok := r.scene.terrainMaterials.bindings[ldro]
+	if !ok || binding.Ground.TileID != binary.LittleEndian.Uint32(ldro[:]) {
+		t.Fatal("真实Ldro来源绑定缺失")
+	}
+	for _, g := range r.scene.chunks[14].groups {
+		if g.texture == binding.Ground.Texture && g.geometry.Valid() {
+			return g.geometry
+		}
+	}
+	t.Fatal("FF的entry15没有实际登记并绑定真实Ldro geometry Ref")
+	return rendering.SceneResourceRef{}
 }
 
 func TestR11TerrainRampFailureAtomicityAndFlights(t *testing.T) {

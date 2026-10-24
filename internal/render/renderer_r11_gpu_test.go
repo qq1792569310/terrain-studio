@@ -5,6 +5,7 @@ package render_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -336,17 +337,51 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	}
 	s.capture(t, 14, "")
 	r11GPUCompleteNoCopy(t, s.observer, n01)
-	shadow, model, cp := r10GPUCP(t, h.renderer, h.renderer.Status().TerrainScope.Order)
-	cpBefore, modelBefore, shadowBefore := cp.Info(), model.Info(), shadow.Integrity
-	var tail []v3.ChangeSet
 	r11GPUView(t, h, h.view.Revision+1, 1280, 780, false)
 	height, e = doc.Apply(r9GPUMeta(doc, "远F真正dirty后重建"), editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{9, 13, 9, 13}, DeltaRaw: 4}}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	tail = append(tail, r11GPUApply(t, h.renderer, height))
-	tail = append(tail, v3.R11TestMaintain(t, doc, h.renderer))
-	s.capture(t, 15, "")
+	r11GPUApply(t, h.renderer, height)
+	// 此完整前缀已接纳作者height，执行缓存仍合法为旧体；三CP同封这一pending边界。
+	boundary := doc.State()
+	boundRuntime, e := doc.TerrainRuntime(boundary.DocID, boundary.Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	accepted := h.renderer.TerrainState()
+	if h.renderer.Status().AppliedRevision != boundary.Revision || accepted.Info().Key != boundRuntime.Surface.Info().Key || accepted.AuthorKey() != boundRuntime.Surface.AuthorKey() || accepted.PaletteKey() != boundRuntime.Surface.PaletteKey() || accepted.ScheduleInfo().Order != height.Terrain.Info().AfterOrder {
+		t.Fatal("远height作者与Renderer已接纳根不在同一前缀")
+	}
+	cpCell, e := accepted.GroundCell(200)
+	if e != nil || len(cpCell.Layers) == 0 || !cpCell.Layers[0].UsesStock0 || cpCell.Layers[0].PackedMaterialByte != 0xff || accepted.ScheduleInfo().VisibleExecutedThroughOrder >= height.Terrain.Info().AfterOrder {
+		t.Fatal("三CP前应保旧FF/stock执行缓存及真实pending height", cpCell, e)
+	}
+	shadow, model, cp := r10GPUCP(t, h.renderer, h.renderer.Status().TerrainScope.Order)
+	cpBefore, modelBefore, shadowBefore := cp.Info(), model.Info(), shadow.Integrity
+	if cpBefore.StateKey != v3.AssetKey(accepted.Info().Key) || cpBefore.Revision != boundary.Revision || modelBefore.Revision != boundary.Revision || shadow.Revision != boundary.Revision {
+		t.Fatal("三CP没有冻结height后的完整已接纳作者/执行前缀")
+	}
+	var tail []v3.ChangeSet
+	material := v3.R11TestRebuildRemoteMaterial(t, doc, "GPU远F真实材质重造")
+	tail = append(tail, r11GPUApply(t, h.renderer, material))
+	m15 := v3.R11TestMaintain(t, doc, h.renderer)
+	tail = append(tail, m15)
+	remoteRef := v3.R11TestRemoteMaterialRef(t, h.renderer, m15)
+	g15Author := v3.R11TestRaw(t, doc)
+	if binary.LittleEndian.Uint16(g15Author[230*7:])&0x3fff != 8196 || g15Author[230*7+4]&15 != 15 || g15Author[230*7+5]&31 != 9 {
+		t.Fatal("G15必须保原远height并由真实7到9材质事件触发重造")
+	}
+	g15 := s.capture(t, 15, "")
+	remoteDraw := false
+	for _, pass := range s.observer.packets[r3GPUIdentity(g15.Receipt.Identity)].Passes {
+		for _, run := range pass.Runs {
+			remoteDraw = remoteDraw || run.Geometry == remoteRef
+		}
+	}
+	if !remoteDraw {
+		t.Fatal("G15实际draw未使用entry15真实CreateGeometry返回Ref")
+	}
 	request, e := h.renderer.FreezeTerrainSchedule()
 	if e != nil {
 		t.Fatal(e)
@@ -387,23 +422,43 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	s.submitFrozen(t, n03)
 	r10GPUWait(t, h)
 	r11GPUCompleteNoCopy(t, s.observer, n03)
-	u, e := doc.Undo(r9GPUMeta(doc, "GPU撤点保palette"))
+	u, e := doc.Undo(r9GPUMeta(doc, "GPU先撤真实材质variation"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	r11GPUApply(t, h.renderer, u)
+	u, e = doc.Undo(r9GPUMeta(doc, "GPU再撤远height保palette"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	r11GPUApply(t, h.renderer, u)
 	v3.R11TestMaintain(t, doc, h.renderer)
+	g18Author := v3.R11TestRaw(t, doc)
+	g18Expected := append([]byte(nil), g15Author...)
+	binary.LittleEndian.PutUint16(g18Expected[230*7:], 8192)
+	g18Expected[230*7+5] = g18Expected[230*7+5]&0xe0 | 7
+	if !bytes.Equal(g18Author, g18Expected) {
+		t.Fatal("G18没有依序只撤材质variation和远height")
+	}
 	s.capture(t, 18, "")
 	paletteBefore, e := doc.ReadTerrainPalette(doc.State().Revision)
 	if e != nil || len(paletteBefore.GroundIDs) != 16 {
 		t.Fatal("Undo删完整表", e)
 	}
-	u, e = doc.Redo(r9GPUMeta(doc, "GPU重做点"))
+	u, e = doc.Redo(r9GPUMeta(doc, "GPU先重做远height"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	r11GPUApply(t, h.renderer, u)
+	u, e = doc.Redo(r9GPUMeta(doc, "GPU再重做真实材质variation"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	r11GPUApply(t, h.renderer, u)
 	v3.R11TestMaintain(t, doc, h.renderer)
+	if !bytes.Equal(v3.R11TestRaw(t, doc), g15Author) {
+		t.Fatal("G19没有依序恢复原远height和真实材质variation")
+	}
 	redo := s.capture(t, 19, "")
 	if !bytes.Equal(restored.RGBA, redo.RGBA) {
 		t.Fatal("Redo未回原已知暖图")

@@ -371,7 +371,7 @@ func TestR11TerrainRampJointWaterBlightSpecialConsumers(t *testing.T) {
 	r, f := r11Open(t, s)
 	R11TestMaintain(t, d, r)
 	before, e := d.ReadPathing(d.State().Revision, [4]int{0, 0, 63, 63})
-	if e != nil || !bytes.Equal(before.Cells, r11Hex(t, r11Members.WPMBefore)) {
+	if e != nil || !bytes.Equal(before.Cells, r11ReferenceWPMCells(t, r11Members.WPMBefore)) {
 		t.Fatal("首维护完整4096不是独立原值", e)
 	}
 	if r.TerrainState().SpecialRuntime().Info().RuntimeCount != 1 {
@@ -387,7 +387,7 @@ func TestR11TerrainRampJointWaterBlightSpecialConsumers(t *testing.T) {
 	}
 	R11TestMaintain(t, d, r)
 	path, e := d.ReadPathing(d.State().Revision, [4]int{0, 0, 63, 63})
-	if e != nil || !bytes.Equal(path.Cells, r11Hex(t, r11Members.WPMKeep)) {
+	if e != nil || !bytes.Equal(path.Cells, r11ReferenceWPMCells(t, r11Members.WPMKeep)) {
 		t.Fatal("按真实原路径尾执行后的全4096不同", e)
 	}
 	view := r.scene.water.groundView(r.scene.terrain, nil)
