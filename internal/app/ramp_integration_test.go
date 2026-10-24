@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -19,10 +20,15 @@ import (
 )
 
 // 只有作者／纹理／有界目录，不借旧fixture先跑全图PN或旧冷几何。
-func r11UnbuiltFixture() *sceneimport.Prepared {
+func r11UnbuiltFixture(sizes ...int) *sceneimport.Prepared {
+	width := 17
+	if len(sizes) != 0 {
+		width = sizes[0]
+	}
+	origin := -float32(width-1) * 64
 	id := [4]byte{'T', 'E', 'S', 'T'}
-	p := &sceneimport.Prepared{Terrain: editdoc.TerrainSeed{Width: 17, Height: 17, CenterX: -1024, CenterY: -1024, GroundIDs: [][4]byte{id}}, GroundBytes: make([]byte, 289*7), Placements: map[editdoc.Handle]editdoc.Placement{}, Rules: editdoc.BrushRules{ID: "fixture-rules", MaxHeight: 1234}}
-	p.Scene = render.InitialScene{DocID: "doc", Revision: 1, ModelState: render.ModelState{DocID: "doc", SimulationRevision: 1}, GroundProfile: render.DefaultGroundProfile(), Terrain: render.TerrainSource{Width: 17, Height: 17, Center: [2]float32{-1024, -1024}, GroundTiles: []uint32{binary.LittleEndian.Uint32(id[:])}, Points: make([][7]byte, 289)}}
+	p := &sceneimport.Prepared{Terrain: editdoc.TerrainSeed{Width: width, Height: width, CenterX: origin, CenterY: origin, GroundIDs: [][4]byte{id}}, GroundBytes: make([]byte, width*width*7), Placements: map[editdoc.Handle]editdoc.Placement{}, Rules: editdoc.BrushRules{ID: "fixture-rules", MaxHeight: 1234}}
+	p.Scene = render.InitialScene{DocID: "doc", Revision: 1, ModelState: render.ModelState{DocID: "doc", SimulationRevision: 1}, GroundProfile: render.DefaultGroundProfile(), Terrain: render.TerrainSource{Width: uint32(width), Height: uint32(width), Center: [2]float32{origin, origin}, GroundTiles: []uint32{binary.LittleEndian.Uint32(id[:])}, Points: make([][7]byte, width*width)}}
 	for n := range p.Scene.Terrain.Points {
 		p.Scene.Terrain.Points[n] = [7]byte{0, 0x20, 0, 0, 0, 0, 2}
 		copy(p.GroundBytes[n*7:], p.Scene.Terrain.Points[n][:])
@@ -31,7 +37,7 @@ func r11UnbuiltFixture() *sceneimport.Prepared {
 	texture := render.AssetKey{1}
 	p.Scene.Textures = []render.TextureAsset{{Key: texture, Sampling: render.SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{255, 255, 255, 255}, 16)}}}}
 	p.Scene.Ground = []render.GroundTexture{{TileID: binary.LittleEndian.Uint32(id[:]), Texture: texture, Columns: 4}}
-	cells := uint64(16 * 16)
+	cells := uint64((width - 1) * (width - 1))
 	nodes := cells*4 - 1
 	surfaceBytes := nodes*80 + cells*8 + 128
 	catalogBytes := surfaceBytes + 64 + 256
@@ -239,6 +245,21 @@ func TestR11ControllerRampQueueBridgeAndAcceptedPublication(t *testing.T) {
 			t.Fatal("独立三点/深拷贝错误", point)
 		}
 	}
+	workspace, err := terrainBridgeWorkspace(*e.delta, p)
+	if err != nil || workspace < 2*e.delta.Terrain.Info().ExportBytes {
+		t.Fatal("规范E/真实发布表未在getter前计入", err)
+	}
+	if _, err = c.acquireTerrainWorkspace(cliff.InstanceBudgetBytes); !errors.Is(err, editdoc.ErrHistoryBudget) || p.Cliffs.State != before || len(c.renderTail) != 1 {
+		t.Fatal("超额桥接先构造或截断canonical尾", err)
+	}
+	credit, err := c.acquireTerrainWorkspace(workspace, terrainPreparedRoot(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer credit.release()
+	if err = c.retainTerrainPrefix(credit, c.renderTail); err != nil {
+		t.Fatal(err)
+	}
 	converted, err := bridgeDelta(*e.delta, p, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -255,10 +276,34 @@ func TestR11ControllerRampQueueBridgeAndAcceptedPublication(t *testing.T) {
 	if _, err = attachQueuedPlan(converted, tail.binding); err != nil {
 		t.Fatal(err)
 	}
+	second, err := c.acquireTerrainWorkspace(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.release()
+	copy, err := bridgeDelta(*e.delta, p, 1)
+	if err != nil || copy.TerrainPlan != converted.TerrainPlan || copy.TerrainMaterials == converted.TerrainMaterials {
+		t.Fatal("第二并存bundle未自有/借同体Plan", err)
+	}
+	c.mu.Lock()
+	withBoth, err := c.terrainInstanceBytesLocked(0, 0)
+	c.mu.Unlock()
+	if err != nil || withBoth < workspace*2 {
+		t.Fatal("只扣一次E许可重复并存", err)
+	}
 	r11Publish(t, p, *e.delta)
 	if p.Cliffs.State != e.delta.Terrain.AfterSurface() || p.Scene.TerrainMaterials.PaletteKey != p.Cliffs.State.PaletteKey() {
 		t.Fatal("成功边界未发布同一State/表")
 	}
+	c.mu.Lock()
+	c.mirrorRevision = e.delta.Revision
+	c.renderAppliedLocked(*e.delta)
+	if c.terrainBudget.baseRoot.Surface != before || len(c.renderTail) != 0 {
+		c.mu.Unlock()
+		t.Fatal("出队早于handler最后使用就重基")
+	}
+	c.mu.Unlock()
+	c.commitTerrainCredit(credit, p, render.TerrainRecoveryQuote{})
 }
 
 func TestR11ControllerRampPaletteOnlyKeepsExecutedCaches(t *testing.T) {

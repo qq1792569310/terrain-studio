@@ -72,26 +72,27 @@ func (c *Controller) runTerrainSchedule(w *terrainScheduleWork) {
 		ctx = context.Background()
 	}
 	if err := c.reserveRenderSlot(ctx, w.docID, w.generation); err != nil {
+		c.scheduleWorkFailure(w, fmt.Errorf("维护候选预扣阶段：%w", err))
 		return
 	}
 	state := d.State()
 	snapshot, err := d.TerrainRuntime(w.docID, state.Revision)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleFailure(err)
+		c.scheduleWorkFailure(w, err)
 		return
 	}
 	input, err := scheduleWorkerInput(snapshot, w.request)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleFailure(err)
+		c.scheduleWorkFailure(w, err)
 		return
 	}
 	id := "maintenance-" + NewID()
 	delta, err := d.PlanMaintenance(editdoc.Meta{CommandID: id, ExpectedRevision: state.Revision, TerrainOrder: input.AfterOrder}, input)
 	if err != nil {
 		c.releaseRenderReservation()
-		c.scheduleFailure(err)
+		c.scheduleWorkFailure(w, err)
 		return
 	}
 	if !terrainNeedsRender(delta) {
@@ -102,8 +103,20 @@ func (c *Controller) runTerrainSchedule(w *terrainScheduleWork) {
 	c.send(event{job: id, generation: w.generation, delta: &delta, maintenance: true})
 }
 
+func (c *Controller) scheduleWorkFailure(w *terrainScheduleWork, err error) {
+	if errors.Is(err, editdoc.ErrRevisionConflict) {
+		c.mu.RLock()
+		superseded := w == nil || w.generation != c.generation || c.prepared == nil || c.prepared.Scene.DocID != w.docID
+		c.mu.RUnlock()
+		if superseded {
+			return
+		}
+	}
+	c.scheduleFailure(err)
+}
+
 func (c *Controller) scheduleFailure(err error) {
-	if errors.Is(err, editdoc.ErrClosed) || errors.Is(err, editdoc.ErrRevisionConflict) {
+	if errors.Is(err, editdoc.ErrClosed) {
 		return
 	}
 	c.blockRender()
@@ -128,6 +141,13 @@ func (c *Controller) freezeOwnerTerrainSchedule(r *render.Renderer) error {
 	c.mu.RUnlock()
 	if p == nil || !p.RampReady() || blocked {
 		return nil
+	}
+	quote, err := r.QuoteTerrainRecovery()
+	if err != nil {
+		return err
+	}
+	if err = c.cacheTerrainOwnerQuote(r, quote); err != nil {
+		return err
 	}
 	request, err := r.FreezeTerrainSchedule()
 	if err != nil {

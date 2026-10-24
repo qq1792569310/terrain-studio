@@ -2,12 +2,15 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 func r10Clone(p *sceneimport.Prepared) *sceneimport.Prepared {
@@ -141,6 +144,76 @@ func TestR10ControllerTopologyRecoveryKeepsMixedSameRevisionTail(t *testing.T) {
 }
 
 func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testing.T) {
+	t.Run("完整报价身份拒绝漂移且信用归还", func(t *testing.T) {
+		p, d := r10AppFixtureKind(t, false, true)
+		q, err := render.QuoteColdTerrainRecovery(p.Scene)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &Controller{doc: d, prepared: p, mirrorRevision: p.Scene.Revision, renderWake: make(chan struct{})}
+		if err = c.cacheTerrainOwnerQuote(nil, q); err != nil {
+			t.Fatal("真实冷小摘要不能作为同边界只读成本", err)
+		}
+		// 受控小摘要只模拟报价消费者边界，不冒该冷图实际需要如此大的恢复工作区。
+		future := q
+		future.RecoveryPeakBytes = cliff.InstanceBudgetBytes + 1
+		if err = c.cacheTerrainOwnerQuote(nil, future); err != nil {
+			t.Fatal("未来恢复报价的高Peak阻断当前已接纳成本读取", err)
+		}
+		current, err := c.acquireTerrainWorkspace(4096)
+		if err != nil {
+			t.Fatal("未来恢复不可用却拒绝当前小型桥接", err)
+		}
+		current.release()
+		if _, err = c.acquireTerrainWorkspace(future.RecoveryPeakBytes); !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("真正恢复申请没有执行完整预算门", err)
+		}
+		if err = c.cacheTerrainOwnerQuote(nil, q); err != nil {
+			t.Fatal(err)
+		}
+		for _, mutate := range []func(*render.TerrainRecoveryQuote){
+			func(v *render.TerrainRecoveryQuote) { v.Identity.DocID = "foreign" },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.Scene++ },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.Order++ },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.SurfaceKey[0] ^= 1 },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.BlightKey[0] ^= 1 },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.PaletteKey[0] ^= 1 },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.ScopeKey[0] ^= 1 },
+			func(v *render.TerrainRecoveryQuote) { v.Identity.WaterCatalog[0] ^= 1 },
+		} {
+			bad := q
+			mutate(&bad)
+			if err = c.cacheTerrainOwnerQuote(nil, bad); !errors.Is(err, editdoc.ErrRevisionConflict) || c.terrainBudget.owner != q {
+				t.Fatal("旧/foreign报价污染原owner成本", err)
+			}
+		}
+		credit, err := c.acquireTerrainWorkspace(4096, terrainPreparedRoot(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		credit.release()
+		credit.release()
+		for _, held := range c.terrainBudget.work {
+			if held != nil {
+				t.Fatal("失败/重复清理未归还临时信用")
+			}
+		}
+		// Clone保原页但有自己的小头；不能只凭同Key走单published对的快捷相加。
+		cloneRoot := editdoc.TerrainBudgetRoot{Surface: p.Cliffs.State.Clone(), Blight: p.Scene.Blight.State}
+		c.mu.Lock()
+		c.terrainBudget.baseRoot = cloneRoot
+		c.terrainBudget.rootCacheN = 0
+		_, err = c.terrainInstanceBytesLocked(0, 0)
+		got := c.terrainBudget.rootOwned
+		c.mu.Unlock()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{cloneRoot})
+		if err != nil || got != want || got <= p.Cliffs.State.Cost().OwnedBytes+p.Scene.Blight.State.Cost().OwnedBytes {
+			t.Fatal("clone小头/Blight仍借原根被按同Key漏算", got, want, err)
+		}
+	})
 	p, doc := r10MaintenanceBase(t)
 	cp, e := render.NewCliffRecoveryState(p.Scene)
 	if e != nil {
@@ -196,6 +269,51 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 }
 
 func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
+	t.Run("冷三CP先报价并在最后使用后降到保留量", func(t *testing.T) {
+		p, d := r10AppFixtureKind(t, false, true)
+		quoted, err := quoteColdTerrainBudget(d, p)
+		if err != nil || quoted == nil || quoted.quote.RecoveryPeakBytes < quoted.quote.RecoveryRetainedBytes {
+			t.Fatal("冷构造没有完整分配前报价", err)
+		}
+		c := &Controller{doc: d, prepared: p, renderWake: make(chan struct{})}
+		c.mu.Lock()
+		err = c.refreshTerrainDocumentLocked()
+		before, budgetErr := c.terrainInstanceBytesLocked(0, 0)
+		c.mu.Unlock()
+		if err != nil || budgetErr != nil {
+			t.Fatal(err, budgetErr)
+		}
+		credit, err := c.acquireTerrainWorkspace(quoted.quote.RecoveryPeakBytes, terrainPreparedRoot(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer credit.release()
+		cp, err := render.NewCliffRecoveryState(p.Scene)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, model, shadow, err := prepareColdModelState(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.cliffRecovery, c.modelRecovery, c.recovery = cp, model, shadow
+		c.checkpointTerrainCredit(credit, terrainPreparedRoot(p), quoted.quote.RecoveryRetainedBytes)
+		c.mu.Lock()
+		during, budgetErr := c.terrainInstanceBytesLocked(0, 0)
+		retained := c.terrainBudget.cpRetained
+		c.mu.Unlock()
+		if budgetErr != nil || during != before+quoted.quote.RecoveryPeakBytes || retained != 0 {
+			t.Fatal("Peak期间又额外加Retained或提前退款", before, during, retained, budgetErr)
+		}
+		credit.release()
+		c.mu.Lock()
+		after, budgetErr := c.terrainInstanceBytesLocked(0, 0)
+		retained = c.terrainBudget.cpRetained
+		c.mu.Unlock()
+		if budgetErr != nil || after != before+quoted.quote.RecoveryRetainedBytes || retained != quoted.quote.RecoveryRetainedBytes || c.terrainBudget.cpRoot != terrainPreparedRoot(p) {
+			t.Fatal("Export阶段结束没有保留实际三CP/借用根", before, after, retained, budgetErr)
+		}
+	})
 	// 冷构造只接未执行初根；首个真实维护也必须保在完整恢复尾中。
 	p, d := r10AppFixtureKind(t, false, true)
 	cold := p.Cliffs.State.ScheduleInfo()
@@ -301,4 +419,56 @@ func TestR11ControllerRampRecoveryKeepsCompleteTailAndCapability(t *testing.T) {
 	if err = prepareRenderRecovery(p, fresh, p.Scene.Revision, shadow, tail[:3], last.Terrain.Info().AfterOrder); err == nil {
 		t.Fatal("漏最后scope维护仍冒Q")
 	}
+	t.Run("Q到安装回执占有worker但不等待首帧", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		q := last.Terrain.Info().AfterOrder
+		c := &Controller{ctx: ctx, doc: d, prepared: p, mirrorRevision: p.Scene.Revision, loading: true, generation: 7, terrainQueuedOrder: q, renderTail: append([]renderTailEntry(nil), tail...), events: make(chan event, 1), renderWake: make(chan struct{}), jobs: map[string]Job{"recover": {Action: "recover", generation: 7, order: 200}}}
+		seed, err := terrainSeedWorkspace(d, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		credit, err := c.acquireTerrainWorkspace(seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer credit.release()
+			c.sendInstallation(event{job: "recover", generation: 7, doc: d, prepared: fresh, recoveryCapture: true, recoveryOrder: q, terrainCredit: credit})
+		}()
+		var install event
+		select {
+		case install = <-c.events:
+		case <-time.After(5 * time.Second):
+			t.Fatal("安装事件没有进入owner")
+		}
+		c.mu.Lock()
+		valid := c.recoveryCaptureValidLocked(install)
+		c.mu.Unlock()
+		if !valid || install.reply == nil {
+			t.Fatal("没有冻结实际Q/同generation安装回执")
+		}
+		select {
+		case <-done:
+			t.Fatal("只投递事件便释放唯一worker/seed")
+		case <-time.After(20 * time.Millisecond):
+		}
+		// 这里只模拟owner失败清理回执，不伪称运行过GPU安装或present。
+		c.finishInstallationEvent(&install, errors.New("受控安装拒绝"))
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatal("安装清理后还在等待首present，阻塞下一真实维护")
+		}
+		if install.doc != nil || install.prepared != nil || install.terrainCredit != nil || len(c.renderTail) != 4 || c.terrainQueuedOrder != q {
+			t.Fatal("失败清理漏正文/截尾/推进Q")
+		}
+		for _, held := range c.terrainBudget.work {
+			if held != nil {
+				t.Fatal("producer与owner最后使用后seed信用仍挂住")
+			}
+		}
+	})
 }

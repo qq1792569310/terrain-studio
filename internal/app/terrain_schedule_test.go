@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -9,7 +11,122 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
+// 只执行真实A/桥接/BVH与C信用发布；不冒GPU Apply、quote或frame证明。
+func r11AcceptCPUController(t *testing.T, c *Controller, surface *terrainSurface, e event) {
+	t.Helper()
+	bytes, err := terrainBridgeWorkspace(*e.delta, c.prepared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	credit, err := c.acquireTerrainWorkspace(bytes, terrainPreparedRoot(c.prepared))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer credit.release()
+	if err = c.retainTerrainPrefix(credit, c.renderTail[:1]); err != nil {
+		t.Fatal(err)
+	}
+	before := c.terrainBudget.baseRoot
+	r10PublishAccepted(t, c.prepared, surface, *e.delta)
+	c.mu.Lock()
+	c.mirrorRevision = e.delta.Revision
+	c.renderAppliedLocked(*e.delta)
+	if c.terrainBudget.baseRoot != before {
+		c.mu.Unlock()
+		t.Fatal("切片出队瞬间就退旧anchor/R")
+	}
+	if _, err = c.terrainInstanceBytesLocked(0, 0); err != nil {
+		c.mu.Unlock()
+		t.Fatal("handler仍活的完整前缀漏计或重复After+R", err)
+	}
+	c.mu.Unlock()
+	c.commitTerrainCredit(credit, c.prepared, render.TerrainRecoveryQuote{})
+}
+
 func TestR11ControllerRampScheduleOwnerInputAndScopeQueue(t *testing.T) {
+	for _, size := range []int{33, 65} {
+		t.Run(fmt.Sprintf("真逻辑冷%d点及连续clean维护", size), func(t *testing.T) {
+			p, d := r10AppFixtureSized(t, false, size, true)
+			count := uint32((size - 1) / 4 * ((size - 1) / 4))
+			if count != 64 && count != 256 || !p.Cliffs.State.LogicalCold() || p.Cliffs.State.ScheduleInfo().Tick != 0 {
+				t.Fatal("独立64/256物理块或初根不符")
+			}
+			surface, err := newTerrainSurface(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner := &Controller{ctx: context.Background(), doc: d, prepared: p, generation: 1, events: make(chan event, 4), jobs: map[string]Job{}, renderWake: make(chan struct{}), surface: surface, mirrorRevision: 1}
+			var cleanR uint64
+			for step := uint32(1); step <= 4; step++ {
+				request := r11Request(p.Cliffs.State, uint64(step)*7, 1)
+				request.Camera.Rect = [4]float32{-16384, -16384, 16384, 16384}
+				for face := range request.Camera.Planes {
+					request.Camera.Planes[face][3] = -16384
+				}
+				owner.runTerrainSchedule(&terrainScheduleWork{request: request, docID: "doc", generation: 1})
+				select {
+				case e := <-owner.events:
+					if e.delta == nil || e.delta.Terrain == nil || owner.renderBlocked {
+						t.Fatal("维护没有canonical完整Plan", owner.lastError)
+					}
+					i := e.delta.Terrain.Info()
+					schedule := e.delta.Terrain.SchedulePatch()
+					if i.BeforeOrder != uint64(step-1) || i.AfterOrder != uint64(step) || i.AfterSchedule.Tick != step || i.AfterSchedule.PhysicalCount != count || i.AfterSchedule.ResidentCount != count || i.RetainedBytes > terrainCandidateBytes {
+						t.Fatal("较大维护Order/Tick/真实物理域或正式预算不符", i)
+					}
+					for _, chunk := range e.delta.Terrain.AfterSurface().ScheduleChunks() {
+						if chunk.LastUse != step-1 || chunk.Flags&3 != 3 || !chunk.CachePresent {
+							t.Fatal("clean未保原LastUse/驻留/cache", chunk)
+						}
+					}
+					if step > 1 {
+						if len(schedule.Rebuilt)+len(schedule.Destroyed)+len(schedule.CacheCreated)+len(schedule.CacheRetired) != 0 || e.delta.Terrain.BudgetExportCosts().SurfaceOwnedBytes != 0 {
+							t.Fatal("clean伪造Build/导出")
+						}
+						if step > 2 && i.RetainedBytes != cleanR {
+							t.Fatal("累计Copied再次混入最终R", cleanR, i.RetainedBytes)
+						}
+						cleanR = i.RetainedBytes
+					}
+					r11AcceptCPUController(t, owner, surface, e)
+					if owner.terrainBudget.baseRoot.Surface != p.Cliffs.State || len(owner.renderTail) != 0 {
+						t.Fatal("最后使用结束未换真实accepted基底")
+					}
+				default:
+					t.Fatal(">27 active仍被固定收费/静默丢弃", owner.lastError)
+				}
+			}
+		})
+	}
+	t.Run("已开始维护的预算拒绝有明确阶段", func(t *testing.T) {
+		p, d := r11Fixture(t)
+		before := d.State()
+		order := p.Cliffs.State.ScheduleInfo().Order
+		owner := &Controller{ctx: context.Background(), doc: d, prepared: p, generation: 1, terrainQueuedOrder: order, terrainAcceptedOrder: order, events: make(chan event, 1), jobs: map[string]Job{}, renderWake: make(chan struct{})}
+		owner.terrainBudget.owner.TerrainOwnedBytes = cliff.InstanceBudgetBytes
+		owner.runTerrainSchedule(&terrainScheduleWork{request: r11Request(p.Cliffs.State, 7, 1), docID: "doc", generation: 1})
+		if !owner.renderBlocked || !strings.Contains(owner.lastError, "维护候选预扣") || d.State() != before || owner.terrainQueuedOrder != order || len(owner.events) != 0 {
+			t.Fatal("已开始维护被reserve失败静默吞掉或先改逻辑", owner.lastError)
+		}
+	})
+	t.Run("同Doc断前缀不能被CAS分类静默吞掉", func(t *testing.T) {
+		p, d := r11Fixture(t)
+		order := p.Cliffs.State.ScheduleInfo().Order
+		change := r11Brush(t, p, d, "uncovered-prefix", &editdoc.RampMaterial{Kind: editdoc.RampKeep}, false)
+		owner := &Controller{ctx: context.Background(), doc: d, prepared: p, generation: 1, terrainQueuedOrder: order, terrainAcceptedOrder: order, events: make(chan event, 1), jobs: map[string]Job{}, renderWake: make(chan struct{})}
+		before := d.State()
+		owner.runTerrainSchedule(&terrainScheduleWork{request: r11Request(p.Cliffs.State, 7, 1), docID: "doc", generation: 1})
+		if !owner.renderBlocked || !strings.Contains(owner.lastError, "维护候选预扣") || d.State() != before || change.Terrain == nil || owner.terrainQueuedOrder != order {
+			t.Fatal("同Doc真实断前缀未报阶段或尝试补抽/提交", owner.lastError)
+		}
+		owner.renderBlocked = false
+		owner.generation = 2
+		owner.lastError = ""
+		owner.runTerrainSchedule(&terrainScheduleWork{request: r11Request(p.Cliffs.State, 8, 1), docID: "doc", generation: 1})
+		if owner.renderBlocked || owner.lastError != "" || d.State() != before {
+			t.Fatal("已经更代的旧Doc机会反而污染新owner失败状态")
+		}
+	})
 	t.Run("逻辑初根无发布且首维护才激活局部BVH", func(t *testing.T) {
 		p, d := r10AppFixtureKind(t, false, true)
 		state := p.Cliffs.State

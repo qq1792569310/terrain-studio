@@ -45,6 +45,8 @@ type event struct {
 	recoveryCapture bool
 	recoveryOrder   uint64
 	maintenance     bool
+	terrainCredit   *terrainWorkspaceCredit
+	coldBudget      *terrainColdBudget
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -88,6 +90,7 @@ type Controller struct {
 	renderReserved                           int
 	renderWake                               chan struct{}
 	renderBlocked                            bool
+	terrainBudget                            terrainBudgetLedger
 	terrainQueuedOrder, terrainAcceptedOrder uint64
 	schedulePending                          *terrainScheduleWork
 	scheduleWake                             chan struct{}
@@ -332,23 +335,7 @@ func (c *Controller) worker() {
 					c.rejectWork(item, editdoc.ErrStrokeActive)
 					continue
 				}
-				c.mu.RLock()
-				captureOrder := c.terrainQueuedOrder
-				reserved := c.renderReserved
-				c.mu.RUnlock()
-				if reserved != 0 {
-					c.finishLoadError(item, errors.New("恢复捕获仍有作者预留"))
-					continue
-				}
-				fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
-				if err == nil && !sceneimport.SameResources(prepared, fresh) {
-					err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
-				}
-				if err != nil {
-					c.finishLoadError(item, err)
-				} else {
-					c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder})
-				}
+				c.recoverDocument(item, doc, prepared)
 				continue
 			}
 			var delta editdoc.ChangeSet
@@ -410,6 +397,16 @@ func (c *Controller) worker() {
 				c.fail(item.job, err)
 				continue
 			}
+			var jobCredit *terrainWorkspaceCredit
+			copyDelta := deltaSize(delta) <= 256
+			if copyDelta && deltaSize(delta) != 0 && prepared.RampReady() {
+				copyBytes, quoteErr := terrainDeltaOwned(&delta)
+				if quoteErr == nil {
+					jobCredit, quoteErr = c.acquireTerrainWorkspace(copyBytes)
+				}
+				// 小型公开摘要允许截断，不能为了摘要越预算或丢掉canonical已提交尾。
+				copyDelta = quoteErr == nil
+			}
 			c.updateJob(item.job, func(j *Job) {
 				j.TerrainRuntime = terrainRuntimeSummary(delta.Terrain)
 				j.DocID = delta.DocID
@@ -418,7 +415,7 @@ func (c *Controller) worker() {
 				j.Noop = delta.Noop
 				j.AuthorCommittedUTC = time.Now().UTC()
 				j.Status = "author_committed"
-				if deltaSize(delta) <= 256 {
+				if copyDelta {
 					copy := cloneDelta(delta)
 					j.Delta = &copy
 				} else {
@@ -434,6 +431,7 @@ func (c *Controller) worker() {
 					j.CompletedUTC = time.Now().UTC()
 				}
 			})
+			jobCredit.release()
 			if item.command.gui && item.command.Action == "brush.end" && brush != nil {
 				accepted := uint64(0)
 				if brush.NextSequence > 0 {
@@ -448,6 +446,66 @@ func (c *Controller) worker() {
 				c.releaseRenderReservation()
 			}
 		}
+	}
+}
+
+// 此函数占有唯一worker直到owner安装/失败清理回执；不等待首present。
+func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared *sceneimport.Prepared) {
+	c.mu.Lock()
+	captureOrder := c.terrainQueuedOrder
+	reserved := c.renderReserved
+	err := c.refreshTerrainDocumentLocked()
+	c.mu.Unlock()
+	if reserved != 0 || err != nil {
+		if err == nil {
+			err = errors.New("恢复捕获仍有作者预留")
+		}
+		c.finishLoadError(item, err)
+		return
+	}
+	seedBytes, err := terrainSeedWorkspace(doc, prepared)
+	if err != nil {
+		c.finishLoadError(item, err)
+		return
+	}
+	credit, err := c.acquireTerrainWorkspace(seedBytes)
+	if err != nil {
+		c.finishLoadError(item, fmt.Errorf("恢复InitialScene/fresh镜像预扣失败：%w", err))
+		return
+	}
+	defer credit.release()
+	fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
+	if err == nil && !sceneimport.SameResources(prepared, fresh) {
+		err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
+	}
+	if err != nil {
+		c.finishLoadError(item, err)
+		return
+	}
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit})
+}
+
+func (c *Controller) sendInstallation(e event) {
+	e.reply = make(chan error, 1)
+	e.terrainCredit.retain()
+	select {
+	case c.events <- e:
+		select {
+		case <-e.reply:
+		case <-c.ctx.Done():
+		}
+	case <-c.ctx.Done():
+		e.terrainCredit.release()
+		c.closeCandidate(e.doc)
+	}
+}
+
+func (c *Controller) finishInstallationEvent(e *event, err error) {
+	credit, reply := e.terrainCredit, e.reply
+	e.prepared, e.doc, e.modelClock, e.modelRecovery, e.shadowRecovery, e.cliffRecovery, e.surface, e.terrainCredit, e.coldBudget = nil, nil, nil, nil, nil, nil, nil, nil, nil
+	credit.release()
+	if reply != nil {
+		reply <- err
 	}
 }
 
@@ -544,6 +602,12 @@ func (c *Controller) load(item work) {
 		c.stage = "准备模型时钟与恢复基线"
 	}
 	c.mu.Unlock()
+	coldBudget, err := quoteColdTerrainBudget(doc, prepared)
+	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("首次三CP/私有场景构造预扣：%w", err))
+		return
+	}
 	clock, modelCP, shadowCP, err := prepareColdModelState(prepared)
 	if err != nil {
 		doc.Close()
@@ -556,7 +620,7 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -617,9 +681,12 @@ func (c *Controller) Tick() error {
 				docID = currentDoc.State().DocID
 			}
 			if !eventStillCurrent(value, current, docID) {
+				installation := value.doc != nil
 				c.closeCandidate(value.doc)
 				c.updateJob(value.job, func(j *Job) { j.Status = "failed"; j.Error = "打开结果已过期" })
-				if value.reply != nil {
+				if installation {
+					c.finishInstallationEvent(&value, errors.New("安装目标已过期"))
+				} else if value.reply != nil {
 					value.reply <- errors.New("播放目标已过期")
 				}
 				continue
@@ -641,13 +708,15 @@ func (c *Controller) Tick() error {
 				continue
 			}
 			if value.doc != nil {
-				if err := c.install(value); err != nil {
+				err := c.install(value)
+				if err != nil {
 					c.fail(value.job, err)
 					c.mu.Lock()
 					c.loading = false
 					c.stage = "GPU登记失败"
 					c.mu.Unlock()
 				}
+				c.finishInstallationEvent(&value, err)
 				continue
 			}
 			if value.delta != nil {
@@ -684,6 +753,8 @@ func (c *Controller) install(e event) (result error) {
 	previousCamera := c.camera
 	previousScene := c.scene
 	c.mu.RUnlock()
+	var installCredit *terrainWorkspaceCredit
+	defer func() { installCredit.release() }()
 	prepared := e.prepared
 	sameDoc := oldDoc != nil && oldDoc == e.doc
 	baseMatchesAuthor := false
@@ -712,6 +783,60 @@ func (c *Controller) install(e event) (result error) {
 		c.mu.RUnlock()
 		if prepared.TopologyReady() && !validCapture {
 			return errors.New("恢复seed/runtime不在原loading/FIFO/job/generation/Q边界")
+		}
+		var recoveryQuote render.TerrainRecoveryQuote
+		if previous.RampReady() {
+			var err error
+			if old != nil {
+				recoveryQuote, err = old.QuoteTerrainRecovery()
+				if err == nil {
+					err = c.cacheTerrainOwnerQuote(old, recoveryQuote)
+				}
+			} else {
+				recoveryQuote, err = render.QuoteColdTerrainRecovery(previous.Scene)
+			}
+			if err != nil {
+				return fmt.Errorf("恢复真实owner报价：%w", err)
+			}
+			if previous.Scene.Water != nil && recoveryQuote.Identity.WaterCatalog != previous.Scene.Water.Phase.CatalogHash {
+				return errors.New("恢复报价与原WaterCatalog不符")
+			}
+			comparison, err := terrainRecoveryWorkspace(previous, prepared, len(tail))
+			if err != nil {
+				return err
+			}
+			tailWork, err := terrainRecoveryTailWorkspace(previous, tail)
+			if err != nil {
+				return err
+			}
+			objects := max(len(previous.Placements), len(prepared.Placements))
+			for _, entry := range tail {
+				if entry.delta != nil {
+					objects += len(entry.delta.Added)
+				}
+			}
+			clockWork, err := terrainClockWorkspace(previous, objects)
+			if err != nil {
+				return err
+			}
+			oldMirror, err := terrainPreparedResident(previous)
+			if err != nil {
+				return err
+			}
+			work, err := terrainMemoryBytes(terrainMemoryPart{1, comparison}, terrainMemoryPart{1, tailWork}, terrainMemoryPart{1, clockWork}, terrainMemoryPart{1, oldMirror}, terrainMemoryPart{1, recoveryQuote.RecoveryPeakBytes})
+			if err != nil {
+				return err
+			}
+			c.mu.RLock()
+			cpRoot := c.terrainBudget.cpRoot
+			c.mu.RUnlock()
+			installCredit, err = c.acquireTerrainWorkspace(work, terrainPreparedRoot(previous), cpRoot)
+			if err != nil {
+				return fmt.Errorf("三CP/比较/候选Open分配前预扣：%w", err)
+			}
+			if err = c.retainTerrainPrefix(installCredit, tail); err != nil {
+				return err
+			}
 		}
 		if err := restoreTerrainView(previous, prepared); err != nil {
 			return err
@@ -743,6 +868,9 @@ func (c *Controller) install(e event) (result error) {
 			c.mu.Lock()
 			c.recovery, c.modelRecovery, c.cliffRecovery = checkpoint, modelCheckpoint, cliffCheckpoint
 			c.mu.Unlock()
+			if previous.RampReady() {
+				c.checkpointTerrainCredit(installCredit, terrainPreparedRoot(previous), recoveryQuote.RecoveryRetainedBytes)
+			}
 		}
 		prepared.Scene.ModelRecovery, prepared.Scene.CliffRecovery = modelCheckpoint, cliffCheckpoint
 		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail, e.recoveryOrder); err != nil {
@@ -758,6 +886,9 @@ func (c *Controller) install(e event) (result error) {
 			return err
 		}
 	} else {
+		if prepared.RampReady() && e.coldBudget == nil {
+			return errors.New("完整冷资源没有三CP/私有构造前置预算")
+		}
 		if e.modelClock == nil || e.modelRecovery == nil || e.shadowRecovery == nil {
 			return errors.New("后台冷模型基线尚未完整准备")
 		}
@@ -801,47 +932,50 @@ func (c *Controller) install(e event) (result error) {
 		r.Close()
 		return err
 	}
+	var installedQuote render.TerrainRecoveryQuote
+	if prepared.RampReady() {
+		installedQuote, err = r.QuoteTerrainRecovery()
+		if err != nil {
+			r.Close()
+			return err
+		}
+		root := terrainPreparedRoot(prepared)
+		if installedQuote.Identity.DocID != prepared.Scene.DocID || installedQuote.Identity.Revision != prepared.Scene.Revision || installedQuote.Identity.SurfaceKey != render.AssetKey(root.Surface.Info().Key) || installedQuote.Identity.BlightKey != render.AssetKey(root.Blight.Info().Key) || installedQuote.Identity.PaletteKey != render.AssetKey(root.Surface.PaletteKey()) || sameDoc && installedQuote.Identity.Order != e.recoveryOrder {
+			r.Close()
+			return errors.New("候选Open的实际接纳报价未到完整作者/Q边界")
+		}
+	}
 	// B对checkpoint/tail只读借用；Open成功后不让Prepared长期保留恢复的大正文。
 	prepared.Scene.FixedShadowState = nil
 	prepared.Scene.ModelRecovery = nil
 	prepared.Scene.PendingShadowChanges = nil
 	prepared.Scene.CliffRecovery = nil
 	prepared.Scene.PendingCliffChanges = nil
-	if old != nil && !sameDoc {
-		value, exportErr := old.ExportFixedShadowState()
-		if exportErr != nil {
-			r.Close()
-			return fmt.Errorf("切图前保留原暖影子状态：%w", exportErr)
-		}
-		modelValue, modelErr := old.ExportModelState()
-		if modelErr != nil {
-			r.Close()
-			return fmt.Errorf("切图前保留原模型状态：%w", modelErr)
-		}
-		if modelValue == nil || modelValue.Info().Revision != value.Revision {
-			r.Close()
-			return errors.New("切图前两类checkpoint不一致")
-		}
-		var cliffValue *render.CliffRecoveryState
-		if previous.Cliffs != nil {
-			cliffValue, exportErr = old.ExportCliffRecoveryState()
-			if exportErr != nil {
-				r.Close()
-				return fmt.Errorf("切图前保留原崖坡状态：%w", exportErr)
-			}
-			if cliffValue == nil || cliffValue.Info().Revision != value.Revision {
-				r.Close()
-				return errors.New("切图前三checkpoint不一致")
-			}
-		}
-		c.mu.Lock()
-		c.recovery, c.modelRecovery, c.cliffRecovery = &value, modelValue, cliffValue
-		c.mu.Unlock()
-	}
+	// 新候选尚未发布时旧owner本身就是完整基底；不为切图另造随后立即丢弃的三CP。
 	acceptedTerrain := r.TerrainState()
 	if prepared.TopologyReady() && (acceptedTerrain == nil || acceptedTerrain.Info().Key != prepared.Cliffs.State.Info().Key) {
 		r.Close()
 		return errors.New("真实三CP及完整尾未到作者捕获State")
+	}
+	var documentOwned, clockOwned, clockFixed uint64
+	if prepared.RampReady() {
+		costs, costErr := e.doc.TerrainBudgetCosts(prepared.Scene.DocID, prepared.Scene.Revision)
+		if costErr != nil {
+			r.Close()
+			return costErr
+		}
+		documentOwned = costs.DocumentOwnedBytes
+		clockOwned, err = terrainClockWorkspace(prepared, len(clock.objects))
+		if err != nil {
+			r.Close()
+			return err
+		}
+		objects, countErr := terrainClockObjects(len(clock.objects))
+		if countErr != nil || objects > clockOwned {
+			r.Close()
+			return editdoc.ErrHistoryBudget
+		}
+		clockFixed = clockOwned - objects
 	}
 	c.mu.Lock()
 	// GPU准备期间Open仍可更代；发布前同锁重核Q，冲突只关闭候选，旧owner保持。
@@ -864,6 +998,11 @@ func (c *Controller) install(e event) (result error) {
 	c.doc = e.doc
 	c.prepared = prepared
 	c.renderer = r
+	if !sameDoc {
+		c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
+	} else {
+		c.terrainBudget.documentOwned, c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = documentOwned, clockOwned, clockFixed
+	}
 	// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
 	clock.installed(c.ownerNow)
 	c.playback = clock
@@ -937,6 +1076,7 @@ func (c *Controller) install(e event) (result error) {
 		}
 	}
 	c.mu.Unlock()
+	c.commitTerrainCredit(installCredit, prepared, installedQuote)
 	c.host.SetSceneFrameSource(r)
 	if old != nil {
 		if err = old.Close(); err != nil {
@@ -1201,11 +1341,31 @@ func (c *Controller) Close() error {
 			if e.doc != nil && e.doc != d {
 				err = errors.Join(err, e.doc.Close())
 			}
+			if e.doc != nil {
+				c.finishInstallationEvent(&e, editdoc.ErrClosed)
+			}
 		default:
 			if d != nil {
 				err = errors.Join(err, d.Close())
 			}
 			c.closing.Wait()
+			c.mu.Lock()
+			// worker和安装事件均已退场，才解除完整尾/旧CP/阶段根的最后C持有。
+			for _, credit := range c.terrainBudget.work {
+				if credit != nil {
+					credit.roots = [2]editdoc.TerrainBudgetRoot{}
+					credit.retired = [maxRenderTail]renderTailEntry{}
+					credit.nextRoot, credit.cpRoot = editdoc.TerrainBudgetRoot{}, editdoc.TerrainBudgetRoot{}
+					credit.bytes, credit.holders = 0, 0
+				}
+			}
+			c.terrainBudget = terrainBudgetLedger{}
+			if c.prepared != nil && c.prepared.RampReady() {
+				c.renderTail, c.renderReserved = nil, 0
+				c.recovery, c.modelRecovery, c.cliffRecovery, c.surfaceBase = nil, nil, nil, nil
+				c.doc, c.prepared, c.renderer, c.surface, c.playback, c.schedulePending = nil, nil, nil, nil, nil, nil
+			}
+			c.mu.Unlock()
 			return err
 		}
 	}

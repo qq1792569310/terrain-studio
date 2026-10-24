@@ -12,11 +12,591 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 // 槽位在作者提交前预留，完整delta最多四笔；后台worker等Apply，不等独立present。
 // 首次失败后保留全部已提交尾部，新写入背压；End/Save/Recover仍可结束手势或保全作者。
 const maxRenderTail = 4
+
+const terrainCandidateBytes = uint64(32 << 20)
+const terrainLedgerBytes = uint64(16 << 10)
+
+// 固定八个同步阶段，票据只保预算和有限基底引用，不保getter或已释放阶段正文。
+type terrainBudgetLedger struct {
+	documentOwned uint64
+	baseRoot      editdoc.TerrainBudgetRoot
+	clockOwned    uint64
+	clockFixed    uint64
+	rootOwned     uint64
+	rootUpper     uint64
+	rootCache     [24]terrainRootIdentity
+	rootCacheN    int
+	owner         render.TerrainRecoveryQuote
+	cpRoot        editdoc.TerrainBudgetRoot
+	cpRetained    uint64
+	work          [8]*terrainWorkspaceCredit
+}
+
+// 缓存只有身份小值，绝不以缓存强引用保住已退休的正文。
+type terrainRootIdentity struct {
+	surface, blight       uintptr
+	surfaceKey, blightKey [32]byte
+}
+
+func terrainRootID(root editdoc.TerrainBudgetRoot) terrainRootIdentity {
+	var id terrainRootIdentity
+	if root.Surface != nil {
+		id.surface, id.surfaceKey = uintptr(unsafe.Pointer(root.Surface)), [32]byte(root.Surface.Info().Key)
+	}
+	if root.Blight != nil {
+		id.blight, id.blightKey = uintptr(unsafe.Pointer(root.Blight)), [32]byte(root.Blight.Info().Key)
+	}
+	return id
+}
+
+type terrainWorkspaceCredit struct {
+	controller *Controller
+	bytes      uint64
+	roots      [2]editdoc.TerrainBudgetRoot
+	rootCount  int
+	retired    [maxRenderTail]renderTailEntry
+	retiredN   int
+	committed  bool
+	nextRoot   editdoc.TerrainBudgetRoot
+	nextOwner  render.TerrainRecoveryQuote
+	checkpoint bool
+	cpRoot     editdoc.TerrainBudgetRoot
+	cpRetained uint64
+	holders    int
+}
+
+type terrainColdBudget struct {
+	quote         render.TerrainRecoveryQuote
+	documentOwned uint64
+	clockOwned    uint64
+	clockFixed    uint64
+}
+
+type terrainMemoryPart struct{ count, stride uint64 }
+
+func terrainMemoryBytes(parts ...terrainMemoryPart) (uint64, error) {
+	var n uint64
+	for _, p := range parts {
+		if p.count != 0 && p.stride > math.MaxUint64/p.count {
+			return 0, editdoc.ErrHistoryBudget
+		}
+		v := p.count * p.stride
+		if n > math.MaxUint64-v {
+			return 0, editdoc.ErrHistoryBudget
+		}
+		n += v
+	}
+	return n, nil
+}
+
+func terrainPreparedRoot(p *sceneimport.Prepared) editdoc.TerrainBudgetRoot {
+	if p == nil || p.Cliffs == nil || p.Scene.Blight == nil {
+		return editdoc.TerrainBudgetRoot{}
+	}
+	return editdoc.TerrainBudgetRoot{Surface: p.Cliffs.State, Blight: p.Scene.Blight.State}
+}
+
+func terrainDeltaOwned(d *editdoc.ChangeSet) (uint64, error) {
+	if d == nil {
+		return 0, nil
+	}
+	return terrainMemoryBytes(
+		terrainMemoryPart{1, uint64(unsafe.Sizeof(*d))},
+		terrainMemoryPart{uint64(cap(d.Points)), uint64(unsafe.Sizeof(editdoc.TerrainPointChange{}))},
+		terrainMemoryPart{uint64(cap(d.DirtyChunks)), uint64(unsafe.Sizeof(editdoc.DirtyChunk{}))},
+		terrainMemoryPart{uint64(cap(d.Pathing)), uint64(unsafe.Sizeof(editdoc.PathingChange{}))},
+		terrainMemoryPart{uint64(cap(d.Added) + cap(d.Removed)), uint64(unsafe.Sizeof(editdoc.Placement{}))},
+		terrainMemoryPart{uint64(cap(d.Updated)), uint64(unsafe.Sizeof(editdoc.PlacementChange{}))},
+		terrainMemoryPart{uint64(cap(d.PlacementEvents)), uint64(unsafe.Sizeof(editdoc.PlacementEvent{}))},
+	)
+}
+
+// 镜像和BVH为C常驻；源纹理/模型目录沿冷账，不把Source重新计入实例。
+func terrainPreparedResident(p *sceneimport.Prepared) (uint64, error) {
+	if p == nil || !p.RampReady() {
+		return 0, nil
+	}
+	parts := []terrainMemoryPart{
+		{1, terrainLedgerBytes + uint64(unsafe.Sizeof(*p))},
+		{uint64(cap(p.GroundBytes)), 1},
+		{uint64(cap(p.Scene.Terrain.Points)), 7},
+		{uint64(cap(p.Terrain.GroundIDs)), 4},
+		{uint64(cap(p.Scene.Terrain.GroundTiles)), 4},
+		{uint64(cap(p.Scene.Objects)), uint64(unsafe.Sizeof(render.Object{}))},
+		{uint64(len(p.Placements)), 2 * (uint64(unsafe.Sizeof(editdoc.Handle{})) + uint64(unsafe.Sizeof(editdoc.Placement{})) + 64)},
+		{1, p.Cliffs.SurfaceIndexBytes},
+	}
+	if len(p.Terrain.Points) != 0 && (len(p.GroundBytes) == 0 || unsafe.SliceData(p.Terrain.Points) != unsafe.SliceData(p.GroundBytes)) {
+		parts = append(parts, terrainMemoryPart{uint64(cap(p.Terrain.Points)), 1})
+	}
+	if p.Scene.TerrainMaterials != nil {
+		parts = append(parts, terrainMemoryPart{1, uint64(unsafe.Sizeof(*p.Scene.TerrainMaterials))}, terrainMemoryPart{uint64(cap(p.Scene.TerrainMaterials.GroundIDs)), 4})
+	}
+	return terrainMemoryBytes(parts...)
+}
+
+func terrainClockWorkspace(p *sceneimport.Prepared, objects int) (uint64, error) {
+	if p == nil || objects < 0 {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	parts := []terrainMemoryPart{
+		{1, uint64(unsafe.Sizeof(playbackClock{})) + uint64(unsafe.Sizeof(waterClock{})) + 4096},
+		{uint64(objects), 2 * (uint64(unsafe.Sizeof(render.ObjectID{})) + uint64(unsafe.Sizeof(playbackAnchor{})) + 64)},
+		{uint64(len(p.Scene.Models)), 2 * (uint64(unsafe.Sizeof(playbackAsset{})) + uint64(unsafe.Sizeof(playbackDefinition{})) + 64)},
+	}
+	for _, m := range p.Scene.Models {
+		if m.Definition == nil {
+			return 0, editdoc.ErrUnsupported
+		}
+		parts = append(parts, terrainMemoryPart{uint64(m.Definition.Info().SequenceCount), uint64(unsafe.Sizeof(mdx.ClassicSequenceInfo{}))})
+	}
+	if p.Scene.Water != nil {
+		parts = append(parts, terrainMemoryPart{uint64(len(p.Scene.Water.Definitions)), 2048})
+	}
+	return terrainMemoryBytes(parts...)
+}
+
+func terrainClockObjects(objects int) (uint64, error) {
+	if objects < 0 {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	return terrainMemoryBytes(terrainMemoryPart{uint64(objects), 2 * (uint64(unsafe.Sizeof(render.ObjectID{})) + uint64(unsafe.Sizeof(playbackAnchor{})) + 64)})
+}
+
+// Getter之前只看已有长度和opaque小摘要；两份规范bundle及发布时新旧表并存分别计。
+func terrainBridgeWorkspace(d editdoc.ChangeSet, p *sceneimport.Prepared) (uint64, error) {
+	if p == nil || !p.RampReady() {
+		return 0, nil
+	}
+	if d.Terrain == nil {
+		return 0, editdoc.ErrUnsupported
+	}
+	i := d.Terrain.Info()
+	points, events := uint64(len(d.Points)), uint64(len(d.Added)+len(d.Removed)+len(d.Updated)+len(d.PlacementEvents))
+	return terrainMemoryBytes(
+		terrainMemoryPart{2, i.ExportBytes},
+		terrainMemoryPart{uint64(d.Terrain.AfterSurface().RuntimeGroundCount()), 32},
+		terrainMemoryPart{points, 2 * (uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(unsafe.Sizeof(render.TerrainPointChange{})) + 2*(4+7+64))},
+		terrainMemoryPart{uint64(len(d.DirtyChunks)), 2 * uint64(unsafe.Sizeof(render.DirtyChunk{}))},
+		terrainMemoryPart{events, 4 * (uint64(unsafe.Sizeof(render.Object{})) + uint64(unsafe.Sizeof(render.ObjectUpdate{})) + uint64(unsafe.Sizeof(playbackAnchor{})) + 128)},
+		terrainMemoryPart{1, 4096},
+	)
+}
+
+// 只在唯一worker的真实边界刷新D和前缀；已开始候选由32MiB信用覆盖，不读半事务。
+func (c *Controller) refreshTerrainDocumentLocked() error {
+	if c.prepared == nil || !c.prepared.RampReady() || c.doc == nil || c.renderReserved != 0 {
+		return nil
+	}
+	state := c.doc.State()
+	runtime, err := c.doc.TerrainRuntime(state.DocID, state.Revision)
+	if err != nil {
+		return err
+	}
+	root := terrainPreparedRoot(c.prepared)
+	if len(c.renderTail) != 0 {
+		last := c.renderTail[len(c.renderTail)-1].delta
+		if last == nil || last.Terrain == nil {
+			return editdoc.ErrRevisionConflict
+		}
+		root = editdoc.TerrainBudgetRoot{Surface: last.Terrain.AfterSurface(), Blight: last.Terrain.AfterBlight()}
+	}
+	if root.Surface == nil || root.Blight == nil || runtime.Surface.Info().Key != root.Surface.Info().Key || runtime.Blight.Info().Key != root.Blight.Info().Key {
+		return fmt.Errorf("%w：Document当前根没有完整排队前缀", editdoc.ErrRevisionConflict)
+	}
+	cost, err := c.doc.TerrainBudgetCosts(state.DocID, state.Revision)
+	if err == nil {
+		c.terrainBudget.documentOwned = cost.DocumentOwnedBytes
+		if c.terrainBudget.baseRoot.Surface == nil {
+			c.terrainBudget.baseRoot = terrainPreparedRoot(c.prepared)
+		}
+	}
+	return err
+}
+
+// H只聚accepted和仍活旧CP/阶段基底，不聚tail.After再重复加R。
+func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, addedRoots ...editdoc.TerrainBudgetRoot) (uint64, error) {
+	p := c.prepared
+	if p == nil || !p.RampReady() {
+		return 0, nil
+	}
+	if reserved < 0 || reserved > maxRenderTail || len(addedRoots) > 2 {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	var storage [24]editdoc.TerrainBudgetRoot
+	roots := storage[:0]
+	appendRoot := func(root editdoc.TerrainBudgetRoot) {
+		if root.Surface != nil || root.Blight != nil {
+			for _, old := range roots {
+				if old == root {
+					return
+				}
+			}
+			roots = append(roots, root)
+		}
+	}
+	base := c.terrainBudget.baseRoot
+	if base.Surface == nil {
+		base = terrainPreparedRoot(p)
+	}
+	if base.Surface == nil || base.Blight == nil {
+		return 0, editdoc.ErrRevisionConflict
+	}
+	appendRoot(base)
+	appendRoot(c.terrainBudget.cpRoot)
+	resident, err := terrainPreparedResident(p)
+	if err != nil {
+		return 0, err
+	}
+	parts := []terrainMemoryPart{{1, resident}, {1, c.terrainBudget.documentOwned}, {1, c.terrainBudget.owner.TerrainOwnedBytes}, {1, c.terrainBudget.cpRetained}, {uint64(reserved), terrainCandidateBytes}, {1, extra}}
+	parts = append(parts, terrainMemoryPart{1, c.terrainBudget.clockOwned})
+	addDelta := func(delta *editdoc.ChangeSet) error {
+		if delta == nil || delta.Terrain == nil {
+			return editdoc.ErrRevisionConflict
+		}
+		body, e := terrainDeltaOwned(delta)
+		if e != nil {
+			return e
+		}
+		parts = append(parts, terrainMemoryPart{1, delta.Terrain.Info().RetainedBytes}, terrainMemoryPart{1, body})
+		return nil
+	}
+	for _, credit := range c.terrainBudget.work {
+		if credit != nil {
+			parts = append(parts, terrainMemoryPart{1, credit.bytes})
+			for j := 0; j < credit.rootCount; j++ {
+				appendRoot(credit.roots[j])
+			}
+			for j := 0; j < credit.retiredN; j++ {
+				delta := credit.retired[j].delta
+				queued := false
+				for _, entry := range c.renderTail {
+					queued = queued || entry.delta == delta
+				}
+				if !queued {
+					if err := addDelta(delta); err != nil {
+						return 0, err
+					}
+				}
+			}
+		}
+	}
+	for _, root := range addedRoots {
+		appendRoot(root)
+	}
+	for _, entry := range c.renderTail {
+		if err := addDelta(entry.delta); err != nil {
+			return 0, err
+		}
+	}
+	parts = append(parts, terrainMemoryPart{uint64(len(c.jobs)), uint64(unsafe.Sizeof(Job{})) + 512})
+	for _, job := range c.jobs {
+		if job.Delta != nil {
+			body, err := terrainDeltaOwned(job.Delta)
+			if err != nil {
+				return 0, err
+			}
+			parts = append(parts, terrainMemoryPart{1, body})
+		}
+	}
+	sameRoots := len(roots) == c.terrainBudget.rootCacheN
+	for j, root := range roots {
+		sameRoots = sameRoots && terrainRootID(root) == c.terrainBudget.rootCache[j]
+	}
+	owned := c.terrainBudget.rootOwned
+	if !sameRoots {
+		upper := c.terrainBudget.rootUpper
+		if upper == 0 {
+			upper, err = terrainMemoryBytes(terrainMemoryPart{1, base.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, base.Blight.Info().Cost.OwnedBytes})
+			if err != nil {
+				return 0, err
+			}
+		}
+		if len(roots) == 1 && base.Blight.SurfaceRoot() == base.Surface {
+			// 同一受信S/B对的Blight已排借用Surface，可直接用完整小摘要而无需目录。
+			owned, err = terrainMemoryBytes(terrainMemoryPart{1, base.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, base.Blight.Info().Cost.OwnedBytes})
+		} else {
+			if len(roots) == 1 && base.Blight.SurfaceRoot() != nil && base.Blight.SurfaceRoot() != base.Surface {
+				// clone小头可能与Blight借根不同；仅对目录预扣取完整保守上界，返回用真实并集。
+				upper, err = terrainMemoryBytes(terrainMemoryPart{1, upper}, terrainMemoryPart{1, base.Blight.SurfaceRoot().Cost().OwnedBytes})
+				if err != nil {
+					return 0, err
+				}
+			}
+			// 真实并集的有限目录先挂W；不先构造目录再测大小，也不把相似根整根相加。
+			quoted := append(parts, terrainMemoryPart{1, upper}, terrainMemoryPart{1, editdoc.TerrainRootsWorkspaceBytes})
+			peak, e := terrainMemoryBytes(quoted...)
+			if e != nil || peak > cliff.InstanceBudgetBytes {
+				return peak, editdoc.ErrHistoryBudget
+			}
+			owned, err = editdoc.TerrainRootsOwnedBytes(roots)
+		}
+		if err != nil {
+			return 0, err
+		}
+		c.terrainBudget.rootOwned, c.terrainBudget.rootUpper, c.terrainBudget.rootCacheN = owned, owned, len(roots)
+		c.terrainBudget.rootCache = [24]terrainRootIdentity{}
+		for j, root := range roots {
+			c.terrainBudget.rootCache[j] = terrainRootID(root)
+		}
+	}
+	parts = append(parts, terrainMemoryPart{1, owned})
+	n, err := terrainMemoryBytes(parts...)
+	if err != nil || n > cliff.InstanceBudgetBytes {
+		return n, editdoc.ErrHistoryBudget
+	}
+	return n, nil
+}
+
+func (c *Controller) acquireTerrainWorkspace(n uint64, roots ...editdoc.TerrainBudgetRoot) (*terrainWorkspaceCredit, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return nil, editdoc.ErrClosed
+	}
+	if c.prepared == nil || !c.prepared.RampReady() {
+		return nil, nil
+	}
+	if len(roots) > 2 {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	if err := c.refreshTerrainDocumentLocked(); err != nil {
+		return nil, err
+	}
+	for j, used := range c.terrainBudget.work {
+		if used == nil {
+			if _, err := c.terrainInstanceBytesLocked(c.renderReserved, n, roots...); err != nil {
+				return nil, err
+			}
+			credit := &terrainWorkspaceCredit{controller: c, bytes: n, rootCount: len(roots), holders: 1}
+			copy(credit.roots[:], roots)
+			c.terrainBudget.work[j] = credit
+			return credit, nil
+		}
+	}
+	return nil, editdoc.ErrHistoryBudget
+}
+
+func (credit *terrainWorkspaceCredit) release() {
+	if credit == nil || credit.controller == nil {
+		return
+	}
+	c := credit.controller
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for j, held := range c.terrainBudget.work {
+		if held == credit {
+			if credit.holders > 1 {
+				credit.holders--
+				return
+			}
+			if credit.committed {
+				upper := c.terrainBudget.rootUpper
+				for k := 0; k < credit.retiredN; k++ {
+					if p := credit.retired[k].delta; p != nil && p.Terrain != nil {
+						v, e := terrainMemoryBytes(terrainMemoryPart{1, upper}, terrainMemoryPart{1, p.Terrain.Info().RetainedBytes})
+						if e != nil {
+							upper = math.MaxUint64
+						} else {
+							upper = v
+						}
+					}
+				}
+				c.terrainBudget.rootUpper = upper
+				c.terrainBudget.baseRoot = credit.nextRoot
+				c.terrainBudget.owner = credit.nextOwner
+				c.terrainBudget.cpRoot = editdoc.TerrainBudgetRoot{}
+				c.terrainBudget.cpRetained = 0
+			} else if credit.checkpoint {
+				// 完整Export已签发且在失败后仍保留的CP，接替已结束的导出Peak。
+				c.terrainBudget.cpRoot, c.terrainBudget.cpRetained = credit.cpRoot, credit.cpRetained
+			}
+			// 最后持有者变化后作废无引用缓存，地址复用不能命中旧分配并集。
+			c.terrainBudget.rootCacheN = 0
+			c.terrainBudget.rootCache = [24]terrainRootIdentity{}
+			c.terrainBudget.work[j] = nil
+			credit.roots = [2]editdoc.TerrainBudgetRoot{}
+			credit.retired = [maxRenderTail]renderTailEntry{}
+			credit.nextRoot = editdoc.TerrainBudgetRoot{}
+			credit.nextOwner = render.TerrainRecoveryQuote{}
+			credit.cpRoot = editdoc.TerrainBudgetRoot{}
+			credit.retiredN, credit.cpRetained = 0, 0
+			credit.bytes, credit.rootCount, credit.holders = 0, 0, 0
+			c.wakeRenderLocked()
+			return
+		}
+	}
+}
+
+func (credit *terrainWorkspaceCredit) retain() {
+	if credit == nil || credit.controller == nil {
+		return
+	}
+	c := credit.controller
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	credit.holders++
+}
+
+func (c *Controller) retainTerrainPrefix(credit *terrainWorkspaceCredit, entries []renderTailEntry) error {
+	if credit == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if credit.controller != c || len(entries) > maxRenderTail {
+		return editdoc.ErrRevisionConflict
+	}
+	copy(credit.retired[:], entries)
+	credit.retiredN = len(entries)
+	return nil
+}
+
+// 发布后的旧anchor和R仍归此阶段；getter/handler最后使用后release才真正重基。
+func (c *Controller) commitTerrainCredit(credit *terrainWorkspaceCredit, p *sceneimport.Prepared, q render.TerrainRecoveryQuote) {
+	if credit == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	credit.committed, credit.nextRoot, credit.nextOwner = true, terrainPreparedRoot(p), q
+}
+
+func (c *Controller) checkpointTerrainCredit(credit *terrainWorkspaceCredit, root editdoc.TerrainBudgetRoot, retained uint64) {
+	if credit == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	credit.checkpoint, credit.cpRoot, credit.cpRetained = true, root, retained
+}
+
+func (c *Controller) cacheTerrainOwnerQuote(r *render.Renderer, q render.TerrainRecoveryQuote) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.renderer != r || c.prepared == nil || !c.prepared.RampReady() {
+		return editdoc.ErrRevisionConflict
+	}
+	root := terrainPreparedRoot(c.prepared)
+	waterCatalog := render.AssetKey{}
+	if c.prepared.Scene.Water != nil {
+		waterCatalog = c.prepared.Scene.Water.Phase.CatalogHash
+	}
+	if q.Identity.DocID != c.prepared.Scene.DocID || q.Identity.Revision != c.mirrorRevision || q.Identity.Scene != c.scene || q.Identity.Order != c.terrainAcceptedOrder || q.Identity.SurfaceKey != render.AssetKey(root.Surface.Info().Key) || q.Identity.BlightKey != render.AssetKey(root.Blight.Info().Key) || q.Identity.PaletteKey != render.AssetKey(root.Surface.PaletteKey()) || q.Identity.ScopeKey != render.AssetKey(root.Surface.ScheduleInfo().ScopeKey) || q.Identity.WaterCatalog != waterCatalog {
+		return editdoc.ErrRevisionConflict
+	}
+	c.terrainBudget.owner = q
+	c.wakeRenderLocked()
+	return nil
+}
+
+// InitialScene/fresh镜像分配前用缓存State及同CAS只读runtime计长度，不先导出正文。
+func terrainSeedWorkspace(d *editdoc.Document, p *sceneimport.Prepared) (uint64, error) {
+	if p == nil || !p.RampReady() {
+		return 0, nil
+	}
+	s := d.State()
+	if s.PlacementCount < 0 || s.TerrainWidth < 2 || s.TerrainHeight < 2 {
+		return 0, editdoc.ErrRevisionConflict
+	}
+	runtime, err := d.TerrainRuntime(s.DocID, s.Revision)
+	if err != nil {
+		return 0, err
+	}
+	points, err := terrainMemoryBytes(terrainMemoryPart{uint64(s.TerrainWidth), uint64(s.TerrainHeight)})
+	if err != nil {
+		return 0, err
+	}
+	return terrainMemoryBytes(
+		terrainMemoryPart{points, 7 * 4},
+		terrainMemoryPart{uint64(runtime.Surface.RuntimeGroundCount()), 4 * 12},
+		terrainMemoryPart{uint64(len(p.Terrain.CliffIDs)), 4 * 4},
+		terrainMemoryPart{uint64(s.PlacementCount), 8 * (uint64(unsafe.Sizeof(editdoc.Placement{})) + uint64(unsafe.Sizeof(render.Object{})) + 128)},
+		terrainMemoryPart{1, uint64(unsafe.Sizeof(*p)) + 16<<10},
+	)
+}
+
+func quoteColdTerrainBudget(d *editdoc.Document, p *sceneimport.Prepared) (*terrainColdBudget, error) {
+	if p == nil || !p.RampReady() {
+		return nil, nil
+	}
+	s := d.State()
+	costs, err := d.TerrainBudgetCosts(s.DocID, s.Revision)
+	if err != nil {
+		return nil, err
+	}
+	quote, err := render.QuoteColdTerrainRecovery(p.Scene)
+	if err != nil {
+		return nil, err
+	}
+	root := terrainPreparedRoot(p)
+	if quote.Identity.DocID != s.DocID || quote.Identity.Revision != s.Revision || quote.Identity.Order != 0 || quote.TerrainOwnedBytes != 0 || quote.Identity.SurfaceKey != render.AssetKey(root.Surface.Info().Key) || quote.Identity.BlightKey != render.AssetKey(root.Blight.Info().Key) {
+		return nil, editdoc.ErrRevisionConflict
+	}
+	resident, err := terrainPreparedResident(p)
+	if err != nil {
+		return nil, err
+	}
+	clock, err := terrainClockWorkspace(p, len(p.Scene.Objects))
+	if err != nil {
+		return nil, err
+	}
+	owned, err := terrainMemoryBytes(terrainMemoryPart{1, costs.SurfaceOwnedBytes}, terrainMemoryPart{1, costs.BlightOwnedBytes})
+	if err != nil {
+		return nil, err
+	}
+	total, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{1, costs.DocumentOwnedBytes}, terrainMemoryPart{1, resident}, terrainMemoryPart{1, clock}, terrainMemoryPart{1, quote.RecoveryPeakBytes})
+	if err != nil || total > cliff.InstanceBudgetBytes {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	objects, err := terrainClockObjects(len(p.Scene.Objects))
+	if err != nil || objects > clock {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	return &terrainColdBudget{quote: quote, documentOwned: costs.DocumentOwnedBytes, clockOwned: clock, clockFixed: clock - objects}, nil
+}
+
+// 每条尾的规范桥接正文会同时保在Pending；B转换/重放上界来自A封存的触达成本。
+func terrainRecoveryTailWorkspace(p *sceneimport.Prepared, tail []renderTailEntry) (uint64, error) {
+	if p == nil || !p.RampReady() {
+		return 0, nil
+	}
+	if len(tail) > maxRenderTail {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	waterTypes := uint64(0)
+	if p.Scene.Water != nil {
+		waterTypes = uint64(len(p.Scene.Water.Definitions))
+	}
+	if waterTypes > math.MaxUint32 {
+		return 0, editdoc.ErrHistoryBudget
+	}
+	var parts [maxRenderTail * 2]terrainMemoryPart
+	count := 0
+	for _, entry := range tail {
+		if entry.delta == nil || entry.delta.Terrain == nil {
+			return 0, editdoc.ErrRevisionConflict
+		}
+		bridge, err := terrainBridgeWorkspace(*entry.delta, p)
+		if err != nil {
+			return 0, err
+		}
+		peak, err := render.TerrainPlanWorkspaceBytes(entry.delta.Terrain, uint32(waterTypes))
+		if err != nil {
+			return 0, err
+		}
+		// B的Peak含其3E/Retained；这里不再额外添加同一份B E或R。
+		parts[count], parts[count+1] = terrainMemoryPart{1, bridge}, terrainMemoryPart{1, peak}
+		count += 2
+	}
+	return terrainMemoryBytes(parts[:count]...)
+}
 
 type renderTailEntry struct {
 	job                     string
@@ -62,19 +642,33 @@ func (c *Controller) renderWriteAllowed(docID string, generation uint64) error {
 
 func (c *Controller) reserveRenderSlot(ctx context.Context, docID string, generation uint64) error {
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		c.mu.Lock()
 		if err := c.renderWriteAllowedLocked(docID, generation); err != nil {
 			c.mu.Unlock()
 			return err
 		}
 		if len(c.renderTail)+c.renderReserved < maxRenderTail {
-			if err := terrainInstanceAllowance(c.prepared, c.renderTail, c.renderReserved+1, 0); err != nil {
+			if err := c.refreshTerrainDocumentLocked(); err != nil {
 				c.mu.Unlock()
 				return err
 			}
-			c.renderReserved++
-			c.mu.Unlock()
-			return nil
+			if _, err := c.terrainInstanceBytesLocked(c.renderReserved+1, 0); err == nil {
+				c.renderReserved++
+				c.mu.Unlock()
+				return nil
+			} else {
+				reclaimable := len(c.renderTail) != 0 || c.renderReserved != 0
+				for _, credit := range c.terrainBudget.work {
+					reclaimable = reclaimable || credit != nil
+				}
+				if !errors.Is(err, editdoc.ErrHistoryBudget) || !reclaimable {
+					c.mu.Unlock()
+					return fmt.Errorf("作者候选预扣未通过：%w", err)
+				}
+			}
 		}
 		if c.renderWake == nil {
 			c.renderWake = make(chan struct{})
@@ -126,6 +720,15 @@ func (c *Controller) queueRenderDelta(job string, generation uint64, delta *edit
 		}
 	}
 	c.renderTail = append(c.renderTail, entry)
+	if err := c.refreshTerrainDocumentLocked(); err != nil {
+		c.renderBlocked = true
+		c.renderTail[len(c.renderTail)-1].bindingError = err
+	}
+	if _, err := c.terrainInstanceBytesLocked(c.renderReserved, 0); err != nil {
+		// 已提交正文始终保留；实际候选越过受信声明时阻塞，不能删尾伪装成功。
+		c.renderBlocked = true
+		c.renderTail[len(c.renderTail)-1].bindingError = err
+	}
 	c.wakeRenderLocked()
 }
 
@@ -207,6 +810,14 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		return errors.New("同文档恢复缺少与已Apply基底一致的checkpoint")
 	}
 	workspace, err := terrainRecoveryWorkspace(previous, fresh, len(tail))
+	if err != nil {
+		return err
+	}
+	tailWorkspace, err := terrainRecoveryTailWorkspace(previous, tail)
+	if err != nil {
+		return err
+	}
+	workspace, err = terrainMemoryBytes(terrainMemoryPart{1, workspace}, terrainMemoryPart{1, tailWorkspace})
 	if err != nil {
 		return err
 	}
@@ -313,6 +924,9 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 	c.recovery = checkpoint
 	c.modelRecovery = e.modelRecovery
 	c.cliffRecovery, c.surfaceBase = e.cliffRecovery, e.surface
+	if e.coldBudget != nil {
+		c.terrainBudget = terrainBudgetLedger{documentOwned: e.coldBudget.documentOwned, clockOwned: e.coldBudget.clockOwned, clockFixed: e.coldBudget.clockFixed, baseRoot: terrainPreparedRoot(e.prepared), cpRoot: terrainPreparedRoot(e.prepared), cpRetained: e.coldBudget.quote.RecoveryRetainedBytes}
+	}
 	c.cliffCatalog = render.AssetKey{}
 	if e.cliffRecovery != nil {
 		c.cliffCatalog = e.cliffRecovery.Info().CatalogHash
@@ -390,6 +1004,16 @@ func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *ren
 	if prepared == nil {
 		return nil, nil, nil, errors.New("冷模型基线缺少资源")
 	}
+	if prepared.RampReady() {
+		// Controller已先核D/镜像/基底联合门；此直接辅助入口也先核真实冷构造门。
+		quote, err := render.QuoteColdTerrainRecovery(prepared.Scene)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if err = terrainInstanceAllowance(prepared, nil, 0, quote.RecoveryPeakBytes); err != nil {
+			return nil, nil, nil, err
+		}
+	}
 	clock, err := newPlaybackClock(prepared.Scene)
 	if err != nil {
 		return nil, nil, nil, err
@@ -422,14 +1046,21 @@ func samePalette(a, b [][4]byte) bool {
 	return true
 }
 
-// A的RetainedBytes含增量COW及自有表；不把每个AfterState完整根重复相加。
-// 32MiB是本绑定Plan上界，属于前置保守声明，不是Go heap实测。
+// 独立纯辅助入口的必要下界；生产Controller另含当前Doc D、旧CP和所有阶段信用。
+// 不把此无Doc参数的下界当全prefix授权，也不把After根和其新增R相加。
 func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, reserved int, extra uint64) error {
 	if p == nil || !p.RampReady() {
 		return nil
 	}
 	limit := uint64(cliff.InstanceBudgetBytes)
-	owned := p.Cliffs.State.Cost().OwnedBytes
+	root := terrainPreparedRoot(p)
+	if root.Surface == nil || root.Blight == nil {
+		return editdoc.ErrHistoryBudget
+	}
+	owned, err := terrainMemoryBytes(terrainMemoryPart{1, root.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, root.Blight.Info().Cost.OwnedBytes})
+	if err != nil {
+		return err
+	}
 	add := func(n uint64) bool {
 		if n > limit || owned > limit-n {
 			return false
@@ -437,15 +1068,12 @@ func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, r
 		owned += n
 		return true
 	}
-	if p.Blight == nil || p.Blight.State == nil || !add(p.Blight.State.Info().Cost.OwnedBytes) {
-		return editdoc.ErrHistoryBudget
-	}
 	for _, entry := range tail {
 		if entry.delta == nil || entry.delta.Terrain == nil || !add(entry.delta.Terrain.Info().RetainedBytes) {
 			return editdoc.ErrHistoryBudget
 		}
 	}
-	if reserved < 0 || uint64(reserved) > limit/(32<<20) || !add(uint64(reserved)*(32<<20)) || !add(extra) {
+	if reserved < 0 || uint64(reserved) > limit/terrainCandidateBytes || !add(uint64(reserved)*terrainCandidateBytes) || !add(extra) {
 		return editdoc.ErrHistoryBudget
 	}
 	return nil

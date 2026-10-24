@@ -297,6 +297,36 @@ func (c *Controller) apply(e event) (err error) {
 		return errors.New("作者已提交，但渲染器未就绪")
 	}
 	d := *e.delta
+	var ownerQuote render.TerrainRecoveryQuote
+	if p.RampReady() {
+		ownerQuote, err = r.QuoteTerrainRecovery()
+		if err != nil {
+			return err
+		}
+		if err = c.cacheTerrainOwnerQuote(r, ownerQuote); err != nil {
+			return err
+		}
+	}
+	workspace, err := terrainBridgeWorkspace(d, p)
+	if err != nil {
+		return err
+	}
+	credit, err := c.acquireTerrainWorkspace(workspace, terrainPreparedRoot(p))
+	if err != nil {
+		return fmt.Errorf("作者版本%d已保留，桥接首次getter预扣失败：%w", d.Revision, err)
+	}
+	var applyCredit *terrainWorkspaceCredit
+	defer func() {
+		// B暂存仍有信用时先完成C的最后使用和accepted重基，再退B的阶段峰值。
+		credit.release()
+		applyCredit.release()
+	}()
+	c.mu.RLock()
+	head := c.renderTail[0]
+	c.mu.RUnlock()
+	if err = c.retainTerrainPrefix(credit, []renderTailEntry{head}); err != nil {
+		return err
+	}
 	delta, err := bridgeDelta(d, p, revision)
 	if err != nil {
 		return fmt.Errorf("作者版本%d已保留，桥接失败：%w", d.Revision, err)
@@ -312,6 +342,17 @@ func (c *Controller) apply(e event) (err error) {
 	if clock == nil {
 		return errors.New("作者已提交，但模型时钟未就绪")
 	}
+	clockObjects, err := terrainClockObjects(len(clock.objects) + len(delta.Upsert))
+	if err != nil {
+		return err
+	}
+	c.mu.RLock()
+	clockFixed := c.terrainBudget.clockFixed
+	c.mu.RUnlock()
+	clockAfterOwned, err := terrainMemoryBytes(terrainMemoryPart{1, clockFixed}, terrainMemoryPart{1, clockObjects})
+	if err != nil {
+		return err
+	}
 	clockPatch, err := clock.plan(delta)
 	if err != nil {
 		return fmt.Errorf("作者版本%d已保留，模型运行体规划失败：%w", d.Revision, err)
@@ -322,6 +363,19 @@ func (c *Controller) apply(e event) (err error) {
 	}
 	defer surfacePlan.abort()
 	status := r.Status()
+	if p.RampReady() {
+		quote, quoteErr := r.QuoteTerrainApply(delta)
+		if quoteErr != nil {
+			return quoteErr
+		}
+		if quote.Identity != ownerQuote.Identity || quote.CommandID != d.CommandID || quote.AfterRevision != d.Revision || quote.AfterOrder != d.Terrain.Info().AfterOrder {
+			return errors.New("局部Apply报价不在同owner/原Plan终点")
+		}
+		applyCredit, err = c.acquireTerrainWorkspace(quote.PeakBytes)
+		if err != nil {
+			return fmt.Errorf("作者版本%d已保留，B局部工作区预扣失败：%w", d.Revision, err)
+		}
+	}
 	if err = r.Apply(delta); err != nil {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
@@ -329,8 +383,21 @@ func (c *Controller) apply(e event) (err error) {
 	if d.Terrain != nil && (accepted == nil || accepted.Info().Key != d.Terrain.AfterSurface().Info().Key) {
 		return errors.New("实际Apply接纳State与原同体Plan不符")
 	}
+	if p.RampReady() {
+		ownerQuote, err = r.QuoteTerrainRecovery()
+		if err != nil {
+			return err
+		}
+		i := d.Terrain.Info()
+		if ownerQuote.Identity.DocID != d.DocID || ownerQuote.Identity.Revision != d.Revision || ownerQuote.Identity.Order != i.AfterOrder || ownerQuote.Identity.SurfaceKey != render.AssetKey(i.AfterSurfaceKey) || ownerQuote.Identity.BlightKey != render.AssetKey(i.AfterBlightKey) || ownerQuote.Identity.PaletteKey != render.AssetKey(i.AfterPaletteKey) {
+			return errors.New("成功Apply的实际owner报价与After边界不符")
+		}
+	}
 	c.mu.Lock()
 	clock.commit(clockPatch)
+	if p.RampReady() {
+		c.terrainBudget.clockOwned = clockAfterOwned
+	}
 	publishTerrainMirror(p, surfacePlan, accepted)
 	if d.Terrain != nil {
 		p.Scene.Blight.State = d.Terrain.AfterBlight()
@@ -351,6 +418,7 @@ func (c *Controller) apply(e event) (err error) {
 		}
 	}
 	c.mu.Unlock()
+	c.commitTerrainCredit(credit, p, ownerQuote)
 	if !e.maintenance {
 		c.markFrameGoal(e.job, status)
 	} else {

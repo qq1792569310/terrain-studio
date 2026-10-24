@@ -25,11 +25,19 @@ func r10AppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document) {
 	return r10AppFixtureKind(t, false)
 }
 func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
+	return r10AppFixtureSized(t, maintenance, 17, ramp...)
+}
+
+// 只有本批规模子例选33/65；原13个共享调用者仍走原17点与原字面正文。
+func r10AppFixtureSized(t *testing.T, maintenance bool, width int, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
 	logicalCold := len(ramp) > 0 && ramp[0]
+	if width != 17 && (width != 33 && width != 65 || !logicalCold || maintenance) {
+		t.Fatal("规模fixture只允许明示33/65点真逻辑冷平地")
+	}
 	var p *sceneimport.Prepared
 	if logicalCold {
-		p = r11UnbuiltFixture()
+		p = r11UnbuiltFixture(width)
 	} else {
 		p = r6AppPrepared(t, 17, 17, [2]float32{-1024, -1024})
 	}
@@ -49,7 +57,7 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 		for n := range p.Scene.Terrain.Points {
 			p.Scene.Terrain.Points[n][5] = 0
 			p.Scene.Terrain.Points[n][6] = 2
-			if n%17 >= 5 {
+			if width == 17 && n%width >= 5 {
 				p.Scene.Terrain.Points[n][6] = 3
 			}
 		}
@@ -66,7 +74,7 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 			p.Scene.Terrain.Points[n][6] = 2
 		}
 		for n, v := range variation {
-			p.Scene.Terrain.Points[(n/9)*17+n%9][5] = v
+			p.Scene.Terrain.Points[(n/9)*width+n%9][5] = v
 		}
 	}
 	for n, v := range p.Scene.Terrain.Points {
@@ -83,14 +91,15 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	for n := range p.Rules.TextureWeights {
 		p.Rules.TextureWeights[n] = 1
 	}
-	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: 17, Height: 17, CenterX: -1024, CenterY: -1024, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
+	origin := p.Terrain.CenterX
+	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: uint32(width), Height: uint32(width), CenterX: origin, CenterY: origin, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
 	height, e := special.CompileHeight(special.HeightInput{Value: 1234, SourceKey: special.Key{13}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: 17, Height: 17, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
+	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: uint32(width), Height: uint32(width), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
-	layout, e := cliff.CompileLayout(cliff.GridInput{Width: 17, Height: 17, AuthorOrigin: cliff.Vec2{-1024, -1024}})
+	layout, e := cliff.CompileLayout(cliff.GridInput{Width: uint32(width), Height: uint32(width), AuthorOrigin: cliff.Vec2{origin, origin}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -146,7 +155,7 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(id uint32) ([7]byte, error) { return p.Scene.Terrain.Points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: uint32(width), Height: uint32(width), Point: func(id uint32) ([7]byte, error) { return p.Scene.Terrain.Points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -173,10 +182,11 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 	doo := make([]byte, 24)
 	copy(doo, "W3do")
 	doo[4], doo[8] = 8, 11
-	wpm := make([]byte, 4112)
+	wpmSide := uint32((width - 1) * 4)
+	wpm := make([]byte, 16+int(wpmSide)*int(wpmSide))
 	copy(wpm, "MP3W")
-	binary.LittleEndian.PutUint32(wpm[8:], 64)
-	binary.LittleEndian.PutUint32(wpm[12:], 64)
+	binary.LittleEndian.PutUint32(wpm[8:], wpmSide)
+	binary.LittleEndian.PutUint32(wpm[12:], wpmSide)
 	for n := 16; n < len(wpm); n++ {
 		wpm[n] = 0x40
 	}
@@ -199,7 +209,8 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { _ = doc.Close() })
-	pr := editdoc.PathingRules{ID: "r10-pathing", DocID: "doc", Revision: 1, Bounds: [4][2]float32{{-1024, -1024}, {1024, -1024}, {-1024, 1024}, {1024, 1024}}, Ground: []editdoc.GroundPathingRule{{ID: p.Terrain.GroundIDs[0], Buildable: 1, Walkable: 1, Flyable: 1}}, Water: editdoc.WaterPathingRule{Present: true, DeepLevelPathing: 64}}
+	edge := origin + float32(width-1)*128
+	pr := editdoc.PathingRules{ID: "r10-pathing", DocID: "doc", Revision: 1, Bounds: [4][2]float32{{origin, origin}, {edge, origin}, {origin, edge}, {edge, edge}}, Ground: []editdoc.GroundPathingRule{{ID: p.Terrain.GroundIDs[0], Buildable: 1, Walkable: 1, Flyable: 1}}, Water: editdoc.WaterPathingRule{Present: true, DeepLevelPathing: 64}}
 	if e = doc.BindPathingRules(pr); e != nil {
 		t.Fatal(e)
 	}
@@ -345,6 +356,52 @@ func TestR10ControllerTopologyRuntimeNoopJobsNeedFreshFrames(t *testing.T) {
 }
 
 func TestR10ControllerTopologyBackpressureBeforeRandomAndCandidate(t *testing.T) {
+	t.Run("完整prefix字节背压及最后使用释放唤醒", func(t *testing.T) {
+		p, d := r11Fixture(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		order := p.Cliffs.State.ScheduleInfo().Order
+		owner := &Controller{ctx: ctx, doc: d, prepared: p, generation: 1, jobs: map[string]Job{}, renderWake: make(chan struct{}), terrainQueuedOrder: order, terrainAcceptedOrder: order}
+		owner.mu.Lock()
+		err := owner.refreshTerrainDocumentLocked()
+		base, budgetErr := owner.terrainInstanceBytesLocked(0, 0)
+		owner.mu.Unlock()
+		if err != nil || budgetErr != nil || base >= cliff.InstanceBudgetBytes-(1<<20) || owner.terrainBudget.documentOwned == 0 {
+			t.Fatal("真实D/基底没有纳账", err, budgetErr, base)
+		}
+		credit, err := owner.acquireTerrainWorkspace(cliff.InstanceBudgetBytes - base - (1 << 20))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer credit.release()
+		before := d.State()
+		result := make(chan error, 1)
+		go func() { result <- owner.reserveRenderSlot(ctx, "doc", 1) }()
+		select {
+		case err := <-result:
+			t.Fatal("仍活workspace被当已释放", err)
+		case <-time.After(20 * time.Millisecond):
+		}
+		if d.State() != before || owner.renderReserved != 0 || owner.terrainQueuedOrder != order {
+			t.Fatal("字节等待前已提交作者/Order")
+		}
+		credit.release()
+		select {
+		case err := <-result:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("真实最后使用结束未唤醒字节等待")
+		}
+		owner.releaseRenderReservation()
+		if d.State() != before || owner.renderReserved != 0 {
+			t.Fatal("预留/释放偷偷改作者或重复退款")
+		}
+		if _, err := owner.acquireTerrainWorkspace(^uint64(0)); !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("溢出工作区未在分配前拒绝", err)
+		}
+	})
 	p, doc := r10AppFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
