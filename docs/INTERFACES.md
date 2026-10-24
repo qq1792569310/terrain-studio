@@ -1,3 +1,17 @@
+# 当前R11／0.12.0完整坡道正式计划待根提交（2026-10-24）
+
+[完整施工计划](R11-RAMP-EDITING-PLAN.md)给出全部路径、接口、独立参考与验收门。
+
+当前仅完成正式计划文档，**产品未获本轮实现授权，未运行Go／类型／CPU/race／GPU／HTTP或保存验证**。0.12.0是目标；实际已验仍0.11.0／480aab6，验收维护682a5cd，R10封存1430 proofs＋7文档及3713保护项保持。根审定提交本六文档后另授整批实现，不预填提交或后续通过/封存身份。
+
+精确范围108路径＝A44/B29/C35，CPU/race各142唯一主/9包＝32新＋110直接旧，执行归属A62/B31/C49；158建议去重16，旧158主/7包误估不采用。唯一GPU计划20 copy＋4 nocapture＝24 observer；HTTP/MCP15阶段/12新PNG、全289点/4096WPM、唯一SaveReceipt＋独立审计＋同EXE新PID。像素oracle在第一次产品GPU前由B独立工具生成、根审读冻结，不能跑后取色。
+
+固定A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`均为GPT-6.1 Sol/max，固定复用、不换池、不派生、不唤醒旧fresh池；根独占协调、源审、集中验收和串行中文Git检查点。已有GUI保留，地形编辑只经HTTP/MCP，取消的新GUI不恢复；WPM仅直接派生/保存，不扩单位导航。完整V3和原生1:1仍未完成。
+
+typed Ramp必需Entry native/composite，ground四哨兵按小端精确字节前置拒绝，保原表/Universe并给独立Kind，ASCII显示名不得误杀；A-owned[4]byte统一。Open完整Universe，Current/Built/Executed分层。worker开始冻结，scope_pending非fatal，同scope还要coverage；作者100由因果Maintenance101帧完成，不强等100、不嫁后继作者102/frame103。
+
+## R11正式计划前形成时原文（以下全文字节、语态与顺序保持）
+
 # V3接口约定与阶段历史
 
 ## 当前 R10／0.11.0 限定模块已验收（2026-10-24）
