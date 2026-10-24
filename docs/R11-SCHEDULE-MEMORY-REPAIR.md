@@ -1,3 +1,23 @@
+# 当前0.12.0调度内存完整修复待根集中验证（2026-10-25）
+
+[唯一追加施工计划](R11-SCHEDULE-MEMORY-REPAIR.md)已实际提交为`1c9478d7266cbc12cacfd11422d80a9a2fb517f7`。依[实施授权](../tmp/r11-20261024/root-coordination/schedule-implementation-authorization-r0.md)，固定A/B/C完整源码及直接合同现已静态交付：[A最终READY](../tmp/r11-20261024/a-schedule-implementation-r0/ready-manifest-r0.json)、[B最终r1 READY](../tmp/r11-20261024/b-schedule-implementation-r0/ready-manifest-r1.json)、[C代码READY](../tmp/r11-20261024/c-schedule-implementation-r1/code-ready-r0.json)；B本地r0只保形成时原件。**仅gofmt／文本／声明／长度SHA静态核，未本批Go解析／类型／编译、CPU/race、工具、产品、HTTP／GPU、PNG或保存冷开；不是修复通过。** 不预填开发／验收提交或未来EXE身份。
+
+[实际scope-r2](../tmp/r11-20261024/root-coordination/scope-schedule-repair-r2.json)为外层114＝A48/B29/C37，本批27＝17生产＋10测试；形成时112／25→HeightPatch.Owned必要一致性113／26→特殊层共享分配身份114／27依[追加裁定](../tmp/r11-20261024/root-coordination/schedule-implementation-clarification-r2.md)保原过程。32MiB／24＋8MiB／512MiB及冷资源门保持。A区分真实Allocated／Peak／最终R／规范E并按chunk冻结消费；B按实际Before／cache小计报价；C以真实基底并集＋当前D＋完整四尾及阶段信用接通，先预扣再getter／Apply／三CP／比较／安装，Q到安装reply不等首present。原生Order／Tick／LastUse／dirty／seam、新帧与失败原子性保持；这是实现声明，不冒heap或原生速度实测。
+
+[最低39主／5包候选](../tmp/r11-20261024/root-coordination/minimum-schedule-affected-mains-r0.json)全部保留。根按C[实际调用补件](../tmp/r11-20261024/c-schedule-implementation-r1/related-checks-r1.json)及A/B跨owner影响合并的[当前逐名候选](../tmp/r11-20261024/root-coordination/schedule-related-selection-candidate-r0.json)为74主／6包＝原142内68＋索引外已有声明6，仍待根按完整来源最终冻结，尚未执行；5个C子例承载、旧25／3和原142／9索引均不等于最终执行数。[根未来助手](../tmp/acceptance-0.12.0/verify-schedule-r0.ps1)仅静态准备，未执行。最近真实结果仍CPU102过14失败＋26旧来源、race128过14失败且未见DATA RACE；9825afe产品已构建但本版未验，因本批改生产须按实际修复来源新构建。原失败／`source.preserved=false`及旧原件不反改。
+
+固定同一GPT-6.1 Sol/max三人池继续复用，不派生／换池；根独占集中验收和串行中文Git。用户终点保持：**0.12.0已知问题修复、直接相关验收通过并正式提交后，根暂停当前目标，不开展0.13或未来模块。** 完整V3与原生1:1仍未完成，GUI编辑不恢复。本次只短前置，以下旧全文字节／语态／顺序保持。
+
+当前实际内部接口收口如下：A的`BudgetBeforeCosts/AfterCosts/ExportCosts`、当前Doc D及`TerrainRootsOwnedBytes`封键只读；并集目录W须在调用前扣`TerrainRootsWorkspaceBytes`，返回即退。`State.ChunkExportBytes`按真实cache、`BudgetRenderWork`按Ground/Water去重和cache过滤封存小计，覆盖built块重入`CacheCreated`，不以selected字节推全physical。HeightPatch只读真实Next.Owned，special共享层只读分配身份，不改数学。
+
+首次Open的seed门由根源审后同批补齐：未绑定`TerrainBudgetCosts`返回S/B=0与真实D，`TerrainSeedExportBytes`给同CAS完整原N／CliffIDs／7B append容量／orderedSlots及Placement副本上界。C在第一次`sceneimport.Prepare→InitialScene`前核`D + seed峰值`并持私有load信用，返回后交现冷资源及三CP门，不将后置冷镜像收费倒述成先getter；不把含WPM的整D乘倍估导出。C r0冻结包保原件，最终r1含两生产／一合同增量，无新路径或测试主。
+
+B仍三个Quote：Warm `RecoveryPeak = CP Retained + max(ExportScratch, accepted OpenWorkspace)`，Peak含Retained；纯QuoteRecovery只核真实结构／身份／溢出，不以未来恢复512准入阻断成功Apply后的成本读取，真正Export/Open仍先申请阶段信用。共用`TerrainPlanWorkspaceBytes(plan, waterTypeCount uint32)`供C完整四尾及B正常Apply，含B额外规范E／Retained、排A根/R及C桥接E；C不再重复加B3E或照抄转换倍数。water计数取同受信Catalog。
+
+C完整账包含当前D、C镜像／BVH／时钟／已保有公开小delta、B辅助CPU、旧CP自有输出、真实基底H、四尾R和活动W。出队不是最后使用；成功handler结束才重基，失败仍保整尾。真正同指针published S/B对可读完整小成本，clone借根或多基底走预扣后实际并集。报价到对应Export/Apply之间保持owner短屏障，恢复seed的producer和安装事件分别持有信用。CPU新增合同只证明该层，真实GPU/Ref租约及Open／暖恢复仍待根产品门。
+
+## 本轮实施前形成时原文（以下全文字节、语态与顺序保持）
+
 # R11／0.12.0调度内存与完整恢复前缀修复计划
 
 形成日期：2026-10-25。本文件是0.12.0当前已知生产缺陷的唯一追加施工计划；原[完整坡道计划](R11-RAMP-EDITING-PLAN.md)及其形成时正文保留。本次只获[七文档阶段授权](../tmp/r11-20261024/root-coordination/schedule-plan-document-authorization-r0.md)，**尚未授权本批产品修改，尚未执行本批修复或验证**。根审定并保存独立中文计划提交后，再授权固定三路整批实现。下文新增Go接口均是本批必须实现的内部合同，不能读成当前源码已具备。
