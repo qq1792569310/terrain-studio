@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -537,6 +538,50 @@ func TestR9SpecialSparseDeltaCandidateAndFlightLifetime(t *testing.T) {
 			oldState := r.TerrainState()
 			oldChunk := r.scene.cliffs.chunks[0]
 			oldGround := r.scene.chunks[3]
+			// 快照深复制正文，避免与活chunk共用切片而掩盖原地污染；完整Ref值保持原样。
+			groundSnapshot := oldGround
+			groundSnapshot.groups = slices.Clone(oldGround.groups)
+			groundSnapshot.shadeVertices = slices.Clone(oldGround.shadeVertices)
+			groundSnapshot.shadeIndices = slices.Clone(oldGround.shadeIndices)
+			groundGeometry := make(map[rendering.SceneResourceRef]fakeGeometry)
+			groundTextures := make(map[AssetKey]rendering.SceneResourceRef)
+			rememberGeometry := func(ref rendering.SceneResourceRef) {
+				if !ref.Valid() {
+					return
+				}
+				g, ok := f.geometry[ref]
+				if !ok {
+					t.Fatal("未触ground原真实geometry缺失", ref)
+				}
+				groundGeometry[ref] = fakeGeometry{vertices: slices.Clone(g.vertices), indices: slices.Clone(g.indices)}
+			}
+			for i, group := range oldGround.groups {
+				groundSnapshot.groups[i].vertices = slices.Clone(group.vertices)
+				groundSnapshot.groups[i].indices = slices.Clone(group.indices)
+				rememberGeometry(group.geometry)
+				ref, ok := r.scene.terrain.textures[group.texture]
+				if !ok || !ref.Valid() {
+					t.Fatal("未触ground原纹理Ref缺失", group.texture)
+				}
+				groundTextures[group.texture] = ref
+			}
+			rememberGeometry(oldGround.shadeGeometry)
+			checkGroundResources := func(stage string) {
+				for ref, want := range groundGeometry {
+					got, ok := f.geometry[ref]
+					_, retired := f.retired[ref]
+					if !ok || retired || !reflect.DeepEqual(got, want) {
+						t.Fatal("未触ground实际geometry/Ref保活被破坏", stage, ref)
+					}
+				}
+				for key, want := range groundTextures {
+					got, ok := r.scene.terrain.textures[key]
+					_, retired := f.retired[want]
+					if !ok || retired || got != want {
+						t.Fatal("未触ground实际纹理Ref身份被替换/退休", stage, key)
+					}
+				}
+			}
 			oldPhase := append([]WaterPhaseState(nil), r.scene.water.lastPhase...)
 			oldStats := r.Status()
 			oldRaw := append([][7]byte(nil), r.scene.terrain.source.Points...)
@@ -552,9 +597,10 @@ func TestR9SpecialSparseDeltaCandidateAndFlightLifetime(t *testing.T) {
 			if !late && !f.hitCliff || late && !f.hitBinding || len(f.cliffAllocated) == 0 {
 				t.Fatal("失败没有经过真实special候选分配")
 			}
-			if r.TerrainState() != oldState || r.scene.cliffs.chunks[0] != oldChunk || r.scene.chunks[3] != oldGround || r.Status().AppliedRevision != 1 || r.Status().ReadySampleSerial != oldStats.ReadySampleSerial || !reflect.DeepEqual(r.scene.terrain.source.Points, oldRaw) || !reflect.DeepEqual(r.scene.water.lastPhase, oldPhase) || !bytes.Equal(push, old.Passes[0].Push) || !bytes.Equal(uniform, old.Uploads[1].Source) {
+			if r.TerrainState() != oldState || r.scene.cliffs.chunks[0] != oldChunk || !reflect.DeepEqual(r.scene.chunks[3], groundSnapshot) || r.Status().AppliedRevision != 1 || r.Status().ReadySampleSerial != oldStats.ReadySampleSerial || !reflect.DeepEqual(r.scene.terrain.source.Points, oldRaw) || !reflect.DeepEqual(r.scene.water.lastPhase, oldPhase) || !bytes.Equal(push, old.Passes[0].Push) || !bytes.Equal(uniform, old.Uploads[1].Source) {
 				t.Fatal("失败污染旧state/ref/完整作者镜像/phase/冻结页")
 			}
+			checkGroundResources("完整候选失败后")
 			for _, ref := range f.allocated {
 				if _, ok := f.retired[ref]; !ok {
 					t.Fatal("失败候选漏退休", ref)
@@ -564,9 +610,10 @@ func TestR9SpecialSparseDeltaCandidateAndFlightLifetime(t *testing.T) {
 			if e := r.Apply(delta); e != nil {
 				t.Fatal("同完整delta不能重试", e)
 			}
-			if r.Status().CliffUpdate.ReverseVisits == 0 || r.scene.cliffs.chunks[0] == oldChunk || r.scene.chunks[3] != oldGround {
+			if r.Status().CliffUpdate.ReverseVisits == 0 || r.scene.cliffs.chunks[0] == oldChunk || !reflect.DeepEqual(r.scene.chunks[3], groundSnapshot) {
 				t.Fatal("footprint外实际reverse/未触chunk复用缺失", r.Status().CliffUpdate)
 			}
+			checkGroundResources("同完整delta成功重试后")
 			next := r6Packet(t, r)
 			defer next.Lease.Release()
 			if !bytes.Equal(push, old.Passes[0].Push) || !bytes.Equal(uniform, old.Uploads[1].Source) {
