@@ -49,14 +49,17 @@ try {
     $plans=@([ordered]@{path='./internal/render';families=@();exact=@($gpuName);expectedMain=1})
     # 输入必须先由独立工具生成，再由根按实际字节冻结；本入口绝不生成或补golden。
     $fixtureDir=[Environment]::GetEnvironmentVariable('TERRAIN_V3_R11_FIXTURE_DIR','Process')
+    $pixelDir=[Environment]::GetEnvironmentVariable('TERRAIN_V3_R11_PIXEL_DIR','Process')
     $nativeSHA=[Environment]::GetEnvironmentVariable('TERRAIN_V3_R11_NATIVE_SHA256','Process')
     $pixelSHA=[Environment]::GetEnvironmentVariable('TERRAIN_V3_R11_PIXEL_SHA256','Process')
-    if(!$fixtureDir -or ![IO.Path]::IsPathFullyQualified($fixtureDir) -or $nativeSHA -cnotmatch '^[0-9a-f]{64}$' -or $pixelSHA -cnotmatch '^[0-9a-f]{64}$'){throw 'R11 GPU缺事前冻结原模型/像素路径和两个实际SHA环境值'}
+    $visibilitySHA=[Environment]::GetEnvironmentVariable('TERRAIN_V3_R11_VISIBILITY_SHA256','Process')
+    if(!$fixtureDir -or ![IO.Path]::IsPathFullyQualified($fixtureDir) -or !$pixelDir -or ![IO.Path]::IsPathFullyQualified($pixelDir) -or $nativeSHA -cnotmatch '^[0-9a-f]{64}$' -or $pixelSHA -cnotmatch '^[0-9a-f]{64}$' -or $visibilitySHA -cnotmatch '^[0-9a-f]{64}$'){throw 'R11 GPU缺事前冻结原模型/新像素/可见性路径和三个实际SHA环境值'}
     $fixtureDir=[IO.Path]::GetFullPath($fixtureDir);Assert-V3ChildPath $fixtureDir (Join-Path $project 'bin/0.12.0')
-    $oracleFiles=@([ordered]@{path=(Join-Path $fixtureDir 'gpu-native-model-sources-r0.json');sha256=$nativeSHA},[ordered]@{path=(Join-Path $fixtureDir 'gpu-pixel-oracle-r0.json');sha256=$pixelSHA})
-    foreach($f in $oracleFiles){Assert-V3ChildPath $f.path $fixtureDir;$item=Get-Item -LiteralPath $f.path -Force;if($item.PSIsContainer -or $item.Length -gt 33554432 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-V3SHA $f.path) -cne $f.sha256){throw 'R11 GPU事前oracle身份/类型/长度不符'}}
+    $pixelDir=[IO.Path]::GetFullPath($pixelDir);Assert-V3ChildPath $pixelDir (Join-Path $project 'bin/0.12.0')
+    $oracleFiles=@([ordered]@{path=(Join-Path $fixtureDir 'gpu-native-model-sources-r0.json');root=$fixtureDir;sha256=$nativeSHA},[ordered]@{path=(Join-Path $pixelDir 'gpu-pixel-oracle-r1.json');root=$pixelDir;sha256=$pixelSHA},[ordered]@{path=(Join-Path $pixelDir 'visibility-proof-r1.json');root=$pixelDir;sha256=$visibilitySHA})
+    foreach($f in $oracleFiles){Assert-V3ChildPath $f.path $f.root;$item=Get-Item -LiteralPath $f.path -Force;if($item.PSIsContainer -or $item.Length -gt 33554432 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-V3SHA $f.path) -cne $f.sha256){throw 'R11 GPU事前oracle身份/类型/长度不符'}}
     $summary['independentGPUInputs']=$oracleFiles
-    $ctx.Environment.TERRAIN_V3_R11_FIXTURE_DIR=$fixtureDir;$ctx.Environment.TERRAIN_V3_R11_NATIVE_SHA256=$nativeSHA;$ctx.Environment.TERRAIN_V3_R11_PIXEL_SHA256=$pixelSHA
+    $ctx.Environment.TERRAIN_V3_R11_FIXTURE_DIR=$fixtureDir;$ctx.Environment.TERRAIN_V3_R11_NATIVE_SHA256=$nativeSHA;$ctx.Environment.TERRAIN_V3_R11_PIXEL_DIR=$pixelDir;$ctx.Environment.TERRAIN_V3_R11_PIXEL_SHA256=$pixelSHA;$ctx.Environment.TERRAIN_V3_R11_VISIBILITY_SHA256=$visibilitySHA
     $ctx.Environment.TERRAIN_V3_GPU_TEST='1'
   }
   $expected=@{};$requiredPackages=@{};$commands=@();$allLines=[Collections.Generic.List[string]]::new();$allErrors=[Collections.Generic.List[string]]::new();$runs=@();$runIndex=0

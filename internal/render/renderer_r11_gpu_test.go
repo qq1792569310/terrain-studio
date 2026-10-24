@@ -23,6 +23,7 @@ import (
 type r11PixelProof struct {
 	Schema                                                        int
 	ExpectedSHA256, CatalogSHA256, CaseSHA256, NativeSourceSHA256 string
+	VisibilitySHA256, OriginalPixelSHA256                         string
 	Cases                                                         []struct {
 		ID            string
 		Width, Height int
@@ -37,37 +38,67 @@ type r11PixelProof struct {
 
 func r11ReadPixels(t *testing.T) r11PixelProof {
 	t.Helper()
-	dir, want := os.Getenv("TERRAIN_V3_R11_FIXTURE_DIR"), os.Getenv("TERRAIN_V3_R11_PIXEL_SHA256")
-	if dir == "" || !filepath.IsAbs(dir) || len(want) != 64 {
+	dir, want := os.Getenv("TERRAIN_V3_R11_PIXEL_DIR"), os.Getenv("TERRAIN_V3_R11_PIXEL_SHA256")
+	visibilitySHA := os.Getenv("TERRAIN_V3_R11_VISIBILITY_SHA256")
+	if dir == "" || !filepath.IsAbs(dir) || len(want) != 64 || len(visibilitySHA) != 64 {
 		t.Fatal("第一次产品GPU前必须独立生成并经根冻结pixel oracle")
 	}
-	raw, e := os.ReadFile(v3.R11TestFixturePath(t, "gpu-pixel-oracle-r0.json"))
+	raw, e := os.ReadFile(filepath.Join(dir, "gpu-pixel-oracle-r1.json"))
 	if e != nil || len(raw) > 32<<20 || fmt.Sprintf("%x", sha256.Sum256(raw)) != want {
 		t.Fatal("事前像素原件身份不同", e)
 	}
 	var v r11PixelProof
-	if e = json.Unmarshal(raw, &v); e != nil || v.Schema != 1 || v.ExpectedSHA256 != "d7d44dfc85f0dd6eae94bbdab91bfcf1eb1571244f4a7eb5a91f7581e7de304d" || v.CatalogSHA256 != "714e91f37eef452651e37b9b07cf68d53315c9d35d2455fc92c52440c2ced7bf" || v.CaseSHA256 != "0715bba89d976db556bbd4d62b7ef62618119196ade4b792a4220102adf1de82" || v.NativeSourceSHA256 != os.Getenv("TERRAIN_V3_R11_NATIVE_SHA256") || len(v.Cases) != 20 {
+	if e = json.Unmarshal(raw, &v); e != nil || v.Schema != 2 || v.ExpectedSHA256 != "d7d44dfc85f0dd6eae94bbdab91bfcf1eb1571244f4a7eb5a91f7581e7de304d" || v.CatalogSHA256 != "714e91f37eef452651e37b9b07cf68d53315c9d35d2455fc92c52440c2ced7bf" || v.CaseSHA256 != "0715bba89d976db556bbd4d62b7ef62618119196ade4b792a4220102adf1de82" || v.NativeSourceSHA256 != os.Getenv("TERRAIN_V3_R11_NATIVE_SHA256") || v.VisibilitySHA256 != visibilitySHA || v.OriginalPixelSHA256 != "4cbcf44e41a3ba179be571ae5e044ecccc8d6141649b2351304cc005e93e8a4a" || len(v.Cases) != 20 {
 		t.Fatal("像素/原模型/独立输入不是同一事前冻结体", e)
 	}
+	proofRaw, e := os.ReadFile(filepath.Join(dir, "visibility-proof-r1.json"))
+	if e != nil || len(proofRaw) > 32<<20 || fmt.Sprintf("%x", sha256.Sum256(proofRaw)) != visibilitySHA {
+		t.Fatal("独立可见性证明身份不同", e)
+	}
+	var proof struct {
+		Schema, Controls, PreservedControls, ReplacedControls                              int
+		ExpectedSHA256, CatalogSHA256, CaseSHA256, NativeSourceSHA256, OriginalPixelSHA256 string
+		Cases                                                                              []struct {
+			ID       string
+			Controls []struct {
+				X, Y, CloserCount int
+				Primitive         string
+				Visible           bool
+			}
+		}
+	}
+	if e = json.Unmarshal(proofRaw, &proof); e != nil || proof.Schema != 1 || proof.Controls != 52 || proof.PreservedControls != 50 || proof.ReplacedControls != 2 || len(proof.Cases) != 20 || proof.ExpectedSHA256 != v.ExpectedSHA256 || proof.CatalogSHA256 != v.CatalogSHA256 || proof.CaseSHA256 != v.CaseSHA256 || proof.NativeSourceSHA256 != v.NativeSourceSHA256 || proof.OriginalPixelSHA256 != v.OriginalPixelSHA256 {
+		t.Fatal("全部52点可见性证明不齐或不同体", e)
+	}
+	controlCount := 0
 	for i, c := range v.Cases {
-		if c.ID != fmt.Sprintf("G%02d", i) || len(c.Controls) < 2 {
+		if c.ID != fmt.Sprintf("G%02d", i) || len(c.Controls) < 2 || proof.Cases[i].ID != c.ID || len(proof.Cases[i].Controls) != len(c.Controls) {
 			t.Fatal("事前20case像素不齐")
 		}
-		for _, p := range c.Controls {
+		for j, p := range c.Controls {
+			check := proof.Cases[i].Controls[j]
+			if !check.Visible || check.CloserCount != 0 || check.X != p.X || check.Y != p.Y || check.Primitive != p.Primitive {
+				t.Fatal("该像素没有同体最近可见primitive证", c.ID, p.Primitive)
+			}
+			controlCount++
 			if p.EdgeDistance < 2 || p.Primitive == "" || len(p.InputSHA256) != 64 || p.Tolerance != ([4]byte{2, 2, 2, 0}) {
 				t.Fatal("像素无独立primitive/安全边界/严格alpha")
 			}
 		}
 	}
+	if controlCount != 52 {
+		t.Fatal("独立像素数必须52", controlCount)
+	}
 	return v
 }
 
 type r11GPUSide struct {
-	h        *gpuHarness
-	observer *r9GPUObserver
-	watch    func(rendering.SceneFramePacket, string) []rendering.SceneResourceRef
-	proof    *r11PixelProof
-	copies   int
+	h               *gpuHarness
+	observer        *r9GPUObserver
+	watch           func(rendering.SceneFramePacket, string) []rendering.SceneResourceRef
+	proof           *r11PixelProof
+	copies          int
+	pixelMismatches int
 }
 
 func (s *r11GPUSide) prepare(t *testing.T) {
@@ -120,11 +151,16 @@ func (s *r11GPUSide) capture(t *testing.T, index int, stage string) v3.CaptureRe
 			t.Fatal("事前像素越界")
 		}
 		at := (p.Y*c.Width + p.X) * 4
+		mismatch := false
 		for a, want := range p.RGBA {
 			d := int(got.RGBA[at+a]) - int(want)
 			if d < -int(p.Tolerance[a]) || d > int(p.Tolerance[a]) {
-				t.Fatal("事前安全primitive像素不同", c.ID, p.Primitive, p.X, p.Y, a, got.RGBA[at:at+4], p.RGBA)
+				mismatch = true
 			}
+		}
+		if mismatch {
+			s.pixelMismatches++
+			t.Errorf("事前安全primitive像素不同 %s %s (%d,%d) got=%v want=%v tolerance=%v", c.ID, p.Primitive, p.X, p.Y, got.RGBA[at:at+4], p.RGBA, p.Tolerance)
 		}
 	}
 	s.h.renderer.ReleaseCapture(id)
@@ -369,8 +405,8 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	tail = append(tail, m15)
 	remoteRef := v3.R11TestRemoteMaterialRef(t, h.renderer, m15)
 	g15Author := v3.R11TestRaw(t, doc)
-	if binary.LittleEndian.Uint16(g15Author[230*7:])&0x3fff != 8196 || g15Author[230*7+4]&15 != 15 || g15Author[230*7+5]&31 != 9 {
-		t.Fatal("G15必须保原远height并由真实7到9材质事件触发重造")
+	if binary.LittleEndian.Uint16(g15Author[230*7:])&0x3fff != 8196 || g15Author[212*7+4]&15 != 15 || g15Author[212*7+5]&31 != 0 || g15Author[230*7+5]&31 != 7 {
+		t.Fatal("G15必须保230远height并由212真实7到0材质事件触发重造")
 	}
 	g15 := s.capture(t, 15, "")
 	remoteDraw := false
@@ -436,7 +472,7 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	g18Author := v3.R11TestRaw(t, doc)
 	g18Expected := append([]byte(nil), g15Author...)
 	binary.LittleEndian.PutUint16(g18Expected[230*7:], 8192)
-	g18Expected[230*7+5] = g18Expected[230*7+5]&0xe0 | 7
+	g18Expected[212*7+5] = g18Expected[212*7+5]&0xe0 | 7
 	if !bytes.Equal(g18Author, g18Expected) {
 		t.Fatal("G18没有依序只撤材质variation和远height")
 	}
@@ -489,5 +525,5 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	if reflect.DeepEqual(modelBefore, v3.ModelRecoveryInfo{}) {
 		t.Fatal("GPU恢复未保存真实模型边界")
 	}
-	t.Logf("R11唯一GPU实际完成 copy=%d nocapture=%d observer=%d；静态VB只核真实入参/返回Ref/DrawRef，未冒公开读回", copies, without, total)
+	t.Logf("R11唯一GPU实际完成 copy=%d nocapture=%d observer=%d 独立像素不符=%d；像素Errorf保持整主失败；静态VB未冒公开读回", copies, without, total, s.pixelMismatches)
 }

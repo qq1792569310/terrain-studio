@@ -536,7 +536,7 @@ func TestR11TerrainPaletteAppendResourcesAndPureChange(t *testing.T) {
 	if e != nil || !reflect.DeepEqual(stillOld, oldCell) {
 		t.Fatal("原bit1只更新位置法线，不应重解旧stock材质", stillOld, e)
 	}
-	// 原bit4/8000才走display及primitive材质重造；显式奇数variation保FF可画。
+	// 原bit4/8000才重造材质；目标格首角改偶数variation，直接覆盖合法0F误成F0的回归。
 	material := R11TestRebuildRemoteMaterial(t, d, "远F真实材质重造")
 	if e = r.Apply(R11TestBridge(t, material)); e != nil {
 		t.Fatal(e)
@@ -579,7 +579,7 @@ func r11ReferenceWPMCells(t *testing.T, encoded string) []byte {
 	return raw[16:]
 }
 
-// 合法纹理作者只把远点同表entry15的variation由7改9；不改高度或材质索引。
+// 合法纹理作者只把目标格首角212的同表entry15 variation由7改0；高度点230保持。
 func R11TestRebuildRemoteMaterial(t *testing.T, d *editdoc.Document, name string) editdoc.ChangeSet {
 	t.Helper()
 	st := d.State()
@@ -591,13 +591,13 @@ func R11TestRebuildRemoteMaterial(t *testing.T, d *editdoc.Document, name string
 	if len(ids) != 16 || ids[15] != (cliff.FourCC{'L', 'd', 'r', 'o'}) {
 		t.Fatal("真实材质重造必须绑定已追加的同表entry15")
 	}
-	begin := editdoc.BrushBegin{StrokeID: name, Tool: editdoc.BrushTexture, Size: 1, Shape: editdoc.BrushCircle, RulesID: st.DocID + "规则", Texture: &editdoc.TextureBrush{GroundID: [4]byte(ids[15]), Variation: 9}}
+	begin := editdoc.BrushBegin{StrokeID: name, Tool: editdoc.BrushTexture, Size: 1, Shape: editdoc.BrushCircle, RulesID: st.DocID + "规则", Texture: &editdoc.TextureBrush{GroundID: [4]byte(ids[15]), Variation: 0}}
 	if _, e = d.BeginBrush(r9CPUMeta(d, name+"开始"), begin); e != nil {
 		t.Fatal(e)
 	}
 	meta := r9CPUMeta(d, name+"落笔")
 	meta.TerrainOrder = rt.Surface.ScheduleInfo().Order + 1
-	stamp, e := d.StampBrush(meta, editdoc.BrushStamp{StrokeID: name, Sequence: 1, World: [2]float64{9 * 128, 13 * 128}})
+	stamp, e := d.StampBrush(meta, editdoc.BrushStamp{StrokeID: name, Sequence: 1, World: [2]float64{8 * 128, 12 * 128}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -609,14 +609,14 @@ func R11TestRebuildRemoteMaterial(t *testing.T, d *editdoc.Document, name string
 	}
 	p := stamp.Change.Points[0]
 	want := p.Before
-	want[5] = want[5]&0xe0 | 9
-	if p.X != 9 || p.Y != 13 || p.Before[4]&15 != 15 || p.Before[5]&31 != 7 || p.After != want {
+	want[5] &= 0xe0
+	if p.X != 8 || p.Y != 12 || p.Before[4]&15 != 15 || p.Before[5]&31 != 7 || p.After != want {
 		t.Fatal("远材质作者混入索引、高度或其他作者写集", p)
 	}
 	return stamp.Change
 }
 
-// CPU与唯一GPU共同核真实8000执行、FF语义及同表Ldro绑定，不从截图填期望。
+// CPU与唯一GPU共同核真实8000、独立mask0/正常tag0F及同表Ldro绑定，不从截图填期望。
 func R11TestRemoteMaterialRef(t *testing.T, r *Renderer, maintained ChangeSet) rendering.SceneResourceRef {
 	t.Helper()
 	rebuilt := false
@@ -628,8 +628,8 @@ func R11TestRemoteMaterialRef(t *testing.T, r *Renderer, maintained ChangeSet) r
 	}
 	cell, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
 	ldro := [4]byte{'L', 'd', 'r', 'o'}
-	if e != nil || len(cell.Layers) == 0 || cell.Layers[0].UsesStock0 || cell.Layers[0].RuntimeGroundIndex != 15 || cell.Layers[0].PackedMaterialByte != 0xff || [4]byte(cell.Layers[0].GroundID) != ldro {
-		t.Fatal("真实执行重建未消费entry15/可画FF", cell, e)
+	if e != nil || len(cell.Layers) == 0 || cell.Layers[0].UsesStock0 || cell.Layers[0].RuntimeGroundIndex != 15 || cell.Layers[0].PackedMaterialByte != 0x0f || cell.Layers[0].CornerMask != 0 || cell.Layers[0].Variation != 0 || [4]byte(cell.Layers[0].GroundID) != ldro {
+		t.Fatal("真实执行重建未消费entry15/tag0F/独立mask0", cell, e)
 	}
 	if len(r.scene.terrainMaterials.state.GroundIDs) != 16 || r.scene.terrainMaterials.state.GroundIDs[15] != ldro {
 		t.Fatal("材质Ref不属于当前完整同表entry15")
@@ -643,7 +643,7 @@ func R11TestRemoteMaterialRef(t *testing.T, r *Renderer, maintained ChangeSet) r
 			return g.geometry
 		}
 	}
-	t.Fatal("FF的entry15没有实际登记并绑定真实Ldro geometry Ref")
+	t.Fatal("合法tag0F/mask0的entry15没有实际登记并绑定真实Ldro geometry Ref")
 	return rendering.SceneResourceRef{}
 }
 
