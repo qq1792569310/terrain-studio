@@ -1,5 +1,17 @@
 # V3开发约定
 
+## 当前R8 / 0.9.0限定模块验收通过（2026-10-24）
+
+根已判[荒芜置清、共享随机、动态资格与直接派生/保存保护限定模块](docs/ACCEPTANCE-0.9.0.md)通过，完整V3仍未完成。CPU/race各89主按79@0fe9baa＋8@9930b9f＋2@bee4363最后实际来源闭合；首轮及r1失败保持，不能称最终SHA整89主重跑。真实产品沿9930b9f的0.9.0 EXE，后续仅合同断言变动，1987实际编译输入保持。
+
+实际GPU1主3子通过，8图像复制/9observer完成/2独立probe分别计；GPU恢复3/4与GUI实际8/0分开。真实窗口12PNG、13次全289点/4096格、9组资源/profile、唯一原生SaveAs和独立副本审计、同EXE新PID重开均已核，两PID正常exit0/crash0，受控剩余0。细节、工具失败和未验边界见报告，GUI Shift组合与同点混合作者仍未验，R9仅tmp静态候选。
+
+固定新池仍为A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`，均**GPT-6.1 Sol/max**；不派生、不唤醒旧池，根独占协调/源审/集中验收/串行Git。本次只维护七文档待根审定提交，源码/工具和R7更早封存保持，0.9封存身份由根随后生成，不预填。
+
+## R8实施与计划形成时历史（以下原文及顺序保留）
+
+下方“待验证／未开工”等语态属于形成时记录，当前状态以文首及0.9验收报告为准，不改写原失败或旧验收事实。
+
 ## 当前R8 / 0.9.0开发已完成，待根集中验证（2026-10-24）
 
 正式计划已提交`64c213cfa62ab5c1e1dc268134defe559ece412d`并获[整批实施授权](tmp/r8-20261024/root-coordination/implementation-authorization-r0.md)。固定A `v3_math_fresh_sol`、B `v3_render_fresh_sol`、C `v3_integration_fresh_sol`均为**GPT-6.1 Sol/max**；A20、B7源码已READY冻结，C25产品／合同源码与本六文档交根源审。根仍独占协调、集中验收及串行Git；不派生、不唤醒旧池。

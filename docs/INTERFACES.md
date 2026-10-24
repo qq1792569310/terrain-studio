@@ -1,5 +1,17 @@
 # V3接口约定与阶段历史
 
+## 当前R8 / 0.9.0接口限定验收通过（2026-10-24）
+
+共享Process单次真实GetTickCount注入、五DCT原缺0/给定token转换、fullN来源与RulesID/SameResources深语义、真实调用期View完整halo、两处d0/完整尾及真实Blight准备门已在[0.9验收](ACCEPTANCE-0.9.0.md)范围内核。0/回绕有效，无seed1或公开seed；INI producer全语法/现场locale和同点混合作者仍未验，不因合同修复改变生产门或排序。
+
+`Snapshot.Blight`仍仅是同Doc初始已安装CPU Prepared事实：本窗口冷PreparedQuadCount=0，置笔后实际热renderer为4；保存set态新Doc冷开可为4。source/fullflags/Profile绑定与9组实际资源核对分层，热quad和BlightSampleHash取实际完成帧，不增Applied/epoch。ShowBlight独立显示权限保持；GUI恢复实际RestoreRevision8/ReplayCount0，GPU独立门为3/4，不能互借回放数。
+
+完整来源与边界见报告：CPU/race各89按79@0fe＋8@993＋2@bee，真实产品沿993 EXE/1987编译输入保持；12PNG、13全状态、唯一SaveAs/独立审计/新PID与两正常退出已核。当前只维护七文档，R8初版及R7更早不改；GUI Shift组合/G3/完整V3未闭，R9仅tmp静态候选，无产品授权。
+
+## R8实施与计划形成时历史（以下原文及顺序保留）
+
+下方旧接口“待实施／未运行”保留形成时语态，当前结论以文首与0.9报告为准。
+
 ## 当前R8 / 0.9.0接口已落源，待集中验证（2026-10-24）
 
 `64c213c`后授权的共享Process／完整Blight规则／调用期View已按A最终签名接入：worker前一次真实GetTickCount注入，DWORD0／回绕有效，不以残留lastError判失败；全部Doc同指针，无seed1或公开seed。C读取真实五DCT／完整N priority，按原缺0及给定token规则转换；RulesID绑定冷来源，SameResources比较完整规则内容，nil与已准备空值不同。

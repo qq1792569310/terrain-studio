@@ -1,5 +1,17 @@
 # V3协议与证据状态
 
+## 当前R8 / 0.9.0限定验收证据已闭合（2026-10-24）
+
+根判限定模块通过，详[0.9验收报告](ACCEPTANCE-0.9.0.md)。[逐主分源汇总](../tmp/acceptance-0.9.0/concentrated-results-final-r2.json) SHA256 `c9226ea1203c43bb15807ea62ad42bfada62bb8c8b5652896f9c8822d77d40fe`：CPU/race各89=79@0fe9baa＋8@9930b9f＋2@bee4363，原失败与两次窄修保留。实际产品沿9930b9f EXE，后续只修两个合同文件，1987编译输入保持。
+
+[窗口汇总](../tmp/acceptance-0.9.0/window-summary-r0.json) SHA256 `dccabbbaad15030b3c67974ce90322ef6101c7820c5216765538d6eb4c7f1da6`：12PNG、13次全289点7B/4096格、9资源组；唯一原生SaveAs经独立完整审计、同EXE新PID冷重开，两PID正常exit0/crash0、剩余0。GUI实际恢复8/0；GPU沿0fe的1主3子，8复制2/4/2、9observer2/4/3含1无复制、2独立probe另计，GPU实际恢复3/4。
+
+[最终保护](../tmp/acceptance-0.9.0/final-protection-r0.json) SHA256 `2c5275ca5b5176b956f353514904208c6086d9dbb0ac2ae43f2aa2c17876fe2d`：513产品输入、1987实际编译输入及63原件保持，V2 config不读正文。Save UI缓存/根聚合Mode冲突是工具记录，set态高度为预期提交前拒绝，均与产品缺陷分列。冷Prepared不代热完成态；API Shift清除不冒真实GUI Shift组合，同点混合作者/producer/locale/G3/完整V3仍未闭。R9仅静态候选，本次七文档待根提交封存，不预填seal。
+
+## R8实施与计划形成时历史（以下原文及顺序保留）
+
+下方“未产生执行证据”等保留形成时语态，当前事实由文首与0.9报告更新，原失败和旧封存不改。
+
 ## 当前R8 / 0.9.0源码交付，执行证据待根集中产生（2026-10-24）
 
 正式计划已提交`64c213c`并授权整批实施；A20／B7已READY冻结，C25及六文档交源审。当前证据只到手写源码、本人gofmt、文本声明／链接／哈希核对，不能称CPU／race、GPU、构建或真实窗口通过。[正式计划实施记录](R8-BLIGHT-BRUSH-PLAN.md)绑定实际交付和两项实施澄清，独立生成／原图审计／保存审计工具按[r2](../tmp/r8-20261024/root-coordination/implementation-clarification-r2.md)交固定池B，尚无生成或审计运行事实。
