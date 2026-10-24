@@ -9,6 +9,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -34,14 +35,41 @@ func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurfa
 		changes[n] = cliff.PointChange{Index: cliff.PointID(v.Index), Before: v.Before, After: v.After}
 		patch[v.Index] = v.After
 	}
-	stamp := surface.state.Info().GroundStamp
+	oldSurface := surface.state.Info()
+	stamp := oldSurface.GroundStamp
+	if p.Scene.Blight == nil || p.Scene.Blight.State == nil || p.Scene.Terrain.Width < 2 || p.Scene.Terrain.Height < 2 {
+		plan.abort()
+		t.Fatal("受信夹具缺少同笔荒芜源或有效地形尺寸")
+	}
+	oldBlight := p.Scene.Blight.State
+	oldBlightInfo := oldBlight.Info()
+	if oldBlightInfo.SurfaceKey != oldSurface.Key || oldBlightInfo.LayoutKey != oldSurface.LayoutKey || oldBlightInfo.GroundStamp != stamp {
+		plan.abort()
+		t.Fatal("受信夹具两域旧base不同", oldBlightInfo, oldSurface)
+	}
+	before := cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}
 	next := stamp
 	next.Revision = d.Revision
-	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
 	if err != nil {
 		plan.abort()
 		t.Fatal(err)
 	}
+	// 与B真实Apply相同，荒芜消费同一Before/完整净证及刚完成的真实R6候选。
+	bp, err := blight.Update(oldBlight, blight.UpdateInput{Before: before, Changes: changes, Surface: u, Limits: blight.Limits{MaxPoints: uint64(len(p.Scene.Terrain.Points)), MaxQuads: uint64(p.Scene.Terrain.Width-1) * uint64(p.Scene.Terrain.Height-1), MaxOwnedBytes: 16 << 20, MaxExportBytes: 16 << 20}})
+	if err != nil || bp.Next == nil {
+		plan.abort()
+		t.Fatal("受信夹具荒芜候选失败", err)
+	}
+	newSurface, newBlight := u.Next.Info(), bp.Next.Info()
+	if newBlight.SurfaceKey != newSurface.Key || newBlight.LayoutKey != newSurface.LayoutKey || newBlight.GroundStamp != newSurface.GroundStamp || newBlight.GroundStamp != next || newBlight.DefinitionKey != oldBlightInfo.DefinitionKey {
+		plan.abort()
+		t.Fatal("受信夹具两域下一base或资源身份不同", newBlight, newSurface)
+	}
+	// 所有候选齐备后才发布；只换夹具Scene自有副本，不把Prepared冷摘要改成暖态。
+	sceneBlight := *p.Scene.Blight
+	sceneBlight.State = bp.Next
+	p.Scene.Blight = &sceneBlight
 	publishTerrainMirror(p, plan, u.Next)
 	for _, v := range delta.Terrain {
 		p.Scene.Terrain.Points[v.Index] = v.After
@@ -53,6 +81,7 @@ func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurfa
 func TestR9ControllerSpecialRecoveryKeepsCheckpointAndTail(t *testing.T) {
 	p, doc := r9AppPrepared(t, 1, false)
 	definition := p.Special.Definition
+	coldBlight, coldBlightInfo := p.Blight.State, p.Blight.State.Info()
 	_, surface, err := prepareColdCliffState(p)
 	if err != nil {
 		t.Fatal(err)
@@ -63,6 +92,9 @@ func TestR9ControllerSpecialRecoveryKeepsCheckpointAndTail(t *testing.T) {
 			t.Fatal(e)
 		}
 		r9AcceptAuthor(t, p, surface, d)
+	}
+	if p.Blight.State != coldBlight || p.Blight.State.Info() != coldBlightInfo || coldBlightInfo.GroundStamp.Revision != 1 {
+		t.Fatal("夹具暖发布污染了Prepared荒芜冷事实")
 	}
 	cp, err := render.NewCliffRecoveryState(p.Scene)
 	if err != nil {
