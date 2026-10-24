@@ -57,6 +57,9 @@ type CliffManifest struct {
 	CatalogBytes         uint64
 }
 type PreparedCliffs struct {
+	Topology                        *PreparedTopology
+	TopologyPreparation             TopologyPreparationFact
+	coldFacts                       *CliffCatalogFacts
 	CatalogHash                     render.AssetKey
 	Manifest                        CliffManifest
 	State                           *cliff.State
@@ -171,7 +174,12 @@ func (i *importer) cliffSelectedBody(request string) ([]byte, string, mdx.Classi
 	return nil, "", format, attempts, cliffFailure("selected-model-missing", request, "", ResourceSource{Path: request}, attempts, ErrMissing)
 }
 
-func (b *cliffBuilder) models(selection *cliff.Selection, catalog *cliffCatalog) (cliff.Resources, error) {
+type cliffModelSelection interface {
+	ModelRequests() []cliff.ModelRequest
+	SpecialModelIDs() []cliff.ModelID
+}
+
+func (b *cliffBuilder) models(selection cliffModelSelection, catalog *cliffCatalog) (cliff.Resources, error) {
 	var resources cliff.Resources
 	specialIDs := map[cliff.ModelID]bool{}
 	for _, id := range selection.SpecialModelIDs() {
@@ -358,7 +366,8 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		cliffIDs[n] = cliff.FourCC(id)
 	}
 	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
-	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: specialRuntime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits})
+	selectionInput := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: specialRuntime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits}
+	plan, e := cliff.PlanSelection(selectionInput)
 	if e != nil {
 		return e
 	}
@@ -480,6 +489,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	catalogHash := cliffCatalogIdentity(b.manifest)
 	p.Scene.Cliffs = &render.CliffSource{Key: catalogHash, State: state, Ground: ground, ColdCatalogBytes: b.budget.limit - b.budget.remaining, Textures: append([]render.CliffTextureBinding(nil), b.bindings...), Profile: b.manifest.DrawProfile, RuntimeGround: runtime, RuntimeGroundObjects: runtimeObjects, GroundFallback: fallback}
 	p.Cliffs = &PreparedCliffs{CatalogHash: catalogHash, Manifest: b.manifest, State: state, Ground: ground, CatalogBytes: b.budget.limit - b.budget.remaining, SurfaceIndexBytes: b.surfaceBytes, SurfaceNodeCapacity: b.surfaceNodes}
+	i.prepareOptionalTopology(p, groundTable, b, selectionInput, selection, progress)
 	return nil
 }
 

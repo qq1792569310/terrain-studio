@@ -43,11 +43,19 @@ func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 			bit = 1
 		}
 		after[n] ^= bit
-		if n == 0 {
+		if n == 0 || n == 5 || n == 6 {
 			continue
 		}
 		if _, e := terrainChangeKinds([]editdoc.TerrainPointChange{{Before: base, After: after}}); e == nil {
 			t.Fatal("不支持作者位未拒", n)
+		}
+	}
+	for _, index := range []int{5, 6} {
+		after := base
+		after[index] ^= 0x80
+		kind, e := terrainChangeKinds([]editdoc.TerrainPointChange{{Before: base, After: after}})
+		if e != nil || kind != render.TerrainChangeTopology {
+			t.Fatal("真实拓扑位未分类", index, kind, e)
 		}
 	}
 	mask, e := terrainDirty(editdoc.DirtyGeometry|editdoc.DirtyCliff|editdoc.DirtyWater|editdoc.DirtyPathing|editdoc.DirtyShoreline, true)

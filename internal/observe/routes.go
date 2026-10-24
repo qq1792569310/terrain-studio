@@ -17,13 +17,15 @@ import (
 
 func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
+	case "/mcp":
+		s.mcp(w, r)
 	case "/v1/version":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "blight", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "texture", "blight", "cliff", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -67,8 +69,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		if !s.method(w, r, http.MethodPost) || !s.query(w, r) {
 			return
 		}
-		var cmd app.Command
-		if !s.decode(w, r, &cmd) {
+		cmd, decoded := s.decodeCommand(w, r)
+		if !decoded {
 			return
 		}
 		if err := s.validateCommand(cmd); err != nil {
@@ -347,12 +349,17 @@ func safeID(id string) bool {
 }
 
 func boundedJob(job app.Job) app.Job {
+	if job.TerrainRuntime != nil {
+		v := *job.TerrainRuntime
+		job.TerrainRuntime = &v
+	}
 	if job.Playback != nil {
 		v := *job.Playback
 		job.Playback = &v
 	}
 	if job.Delta != nil {
 		value := *job.Delta
+		value.Terrain = nil
 		if len(value.Added) > 256 {
 			value.Added = value.Added[:256]
 			job.DeltaTruncated = true
@@ -381,6 +388,13 @@ func boundedJob(job app.Job) app.Job {
 			value.Pathing = value.Pathing[:256]
 			job.DeltaTruncated = true
 		}
+		value.Added = append([]editdoc.Placement(nil), value.Added...)
+		value.Removed = append([]editdoc.Placement(nil), value.Removed...)
+		value.Updated = append([]editdoc.PlacementChange(nil), value.Updated...)
+		value.Points = append([]editdoc.TerrainPointChange(nil), value.Points...)
+		value.DirtyChunks = append([]editdoc.DirtyChunk(nil), value.DirtyChunks...)
+		value.Pathing = append([]editdoc.PathingChange(nil), value.Pathing...)
+		value.PlacementEvents = append([]editdoc.PlacementEvent(nil), value.PlacementEvents...)
 		job.Delta = &value
 	}
 	if job.Brush != nil {

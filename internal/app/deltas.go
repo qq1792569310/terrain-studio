@@ -19,6 +19,10 @@ func cloneBrushCommand(cmd *Command) error {
 			texture := *v.Texture
 			v.Texture = &texture
 		}
+		if v.Cliff != nil {
+			value := *v.Cliff
+			v.Cliff = &value
+		}
 		cmd.BrushBegin = &v
 		n++
 	}
@@ -79,6 +83,7 @@ func deltaSize(d editdoc.ChangeSet) int {
 	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents)
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
+	d.Terrain = nil
 	d.Added = append([]editdoc.Placement(nil), d.Added...)
 	d.Removed = append([]editdoc.Placement(nil), d.Removed...)
 	d.Updated = append([]editdoc.PlacementChange(nil), d.Updated...)
@@ -90,9 +95,13 @@ func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 }
 func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision uint64) (render.ChangeSet, error) {
 	out := render.ChangeSet{DocID: d.DocID, BaseRevision: d.BaseRevision, Revision: d.Revision}
-	if p == nil || d.DocID != p.Scene.DocID || d.BaseRevision != mirrorRevision || d.Revision != d.BaseRevision+1 {
+	if p == nil || d.DocID != p.Scene.DocID || d.BaseRevision != mirrorRevision || (d.Revision != d.BaseRevision+1 && !(d.Terrain != nil && d.Revision == d.BaseRevision && terrainNeedsRender(d))) {
 		return out, errors.New("作者delta与当前拾取/渲染基底不一致")
 	}
+	if err := validateAuthorTerrainPlan(d, p, mirrorRevision); err != nil {
+		return out, err
+	}
+	out.TerrainPlan = d.Terrain
 	kinds, err := terrainChangeKinds(d.Points)
 	if err != nil {
 		return out, err
@@ -106,7 +115,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if !bytes.Equal(p.GroundBytes[index*7:index*7+7], v.Before[:]) {
 			return out, errors.New("作者完整7B净证与镜像不一致")
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xd0 != 0 || (v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6] {
+		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&0xd0 != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
 			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")
 		}
 		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
@@ -266,6 +275,14 @@ func (c *Controller) apply(e event) (err error) {
 	if err != nil {
 		return fmt.Errorf("作者版本%d已保留，桥接失败：%w", d.Revision, err)
 	}
+	binding, err := c.tailBinding(e)
+	if err != nil {
+		return err
+	}
+	delta, err = attachQueuedPlan(delta, binding)
+	if err != nil {
+		return err
+	}
 	if clock == nil {
 		return errors.New("作者已提交，但模型时钟未就绪")
 	}
@@ -283,9 +300,16 @@ func (c *Controller) apply(e event) (err error) {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
 	accepted := r.TerrainState()
+	if d.Terrain != nil && (accepted == nil || accepted.Info().Key != d.Terrain.AfterSurface().Info().Key) {
+		return errors.New("实际Apply接纳State与原同体Plan不符")
+	}
 	c.mu.Lock()
 	clock.commit(clockPatch)
 	publishTerrainMirror(p, surfacePlan, accepted)
+	if d.Terrain != nil {
+		p.Scene.Blight.State = d.Terrain.AfterBlight()
+		p.Blight.State = p.Scene.Blight.State
+	}
 	updatePreparedMirror(p, d)
 	for _, point := range d.Points {
 		index := point.Y*p.Terrain.Width + point.X

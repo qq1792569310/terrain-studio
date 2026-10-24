@@ -84,13 +84,15 @@ func newTerrainSurface(p *sceneimport.Prepared) (*terrainSurface, error) {
 		s.cells[cell] = [2]int32{-1, -1}
 		for tri := uint8(0); tri < 2; tri++ {
 			t, e := state.SurfaceTriangle(cliff.CellID(cell), tri)
-			if noGroundSurface(e) {
-				continue
-			}
-			if e != nil {
+			if e != nil && !noGroundSurface(e) {
 				return nil, e
 			}
-			s.nodes[s.used] = terrainSurfaceNode{bounds: surfaceTriangleBounds(t), left: -1, right: -1, parent: -1, cell: cliff.CellID(cell), triangle: tri}
+			node := terrainSurfaceNode{left: -1, right: -1, parent: -1, cell: cliff.CellID(cell), triangle: tri}
+			if e == nil {
+				node.bounds = surfaceTriangleBounds(t)
+				node.padding[0] = 1
+			}
+			s.nodes[s.used] = node
 			s.cells[cell][tri] = int32(s.used)
 			s.used++
 		}
@@ -105,7 +107,8 @@ func newTerrainSurface(p *sceneimport.Prepared) (*terrainSurface, error) {
 		left, right := build(lo, mid), build(mid, hi)
 		id := int32(s.used)
 		s.used++
-		s.nodes[id] = terrainSurfaceNode{bounds: surfaceUnion(s.nodes[left].bounds, s.nodes[right].bounds), left: left, right: right, parent: -1}
+		bounds, active := surfaceActiveUnion(s.nodes[left].bounds, s.nodes[left].padding[0], s.nodes[right].bounds, s.nodes[right].padding[0])
+		s.nodes[id] = terrainSurfaceNode{bounds: bounds, left: left, right: right, parent: -1, padding: [3]byte{active}}
 		s.nodes[left].parent = id
 		s.nodes[right].parent = id
 		return id
@@ -127,7 +130,7 @@ func (s *terrainSurface) mark(id int32) int {
 	}
 	n := s.count
 	s.count++
-	s.scratch[n] = terrainSurfaceUpdate{node: id, bounds: s.nodes[id].bounds}
+	s.scratch[n] = terrainSurfaceUpdate{node: id, bounds: s.nodes[id].bounds, padding: uint32(s.nodes[id].padding[0])}
 	s.marks[id] = uint32(n + 1)
 	return n
 }
@@ -136,6 +139,73 @@ func (s *terrainSurface) candidateBounds(id int32) cliff.AABB {
 		return s.scratch[v-1].bounds
 	}
 	return s.nodes[id].bounds
+}
+
+func surfaceActiveUnion(a cliff.AABB, aa byte, b cliff.AABB, ba byte) (cliff.AABB, byte) {
+	if aa == 0 {
+		return b, ba
+	}
+	if ba == 0 {
+		return a, aa
+	}
+	return surfaceUnion(a, b), 1
+}
+func (s *terrainSurface) candidateActive(id int32) byte {
+	if v := s.marks[id]; v != 0 {
+		return byte(s.scratch[v-1].padding)
+	}
+	return s.nodes[id].padding[0]
+}
+
+// 所有cell预留固定leaf，热路仅改本笔真实发布域及祖先；NoSurface可以出现或消失。
+func (s *terrainSurface) planAfter(after *cliff.State, cells []cliff.CellID) (plan terrainSurfacePlan, err error) {
+	if s == nil || after == nil || s.state == nil || after.Layout().Info().Key != s.state.Layout().Info().Key {
+		return plan, errors.New("局部surface候选没有同布局实际After")
+	}
+	s.clearPlan()
+	plan.surface = s
+	defer func() {
+		if err != nil {
+			s.clearPlan()
+		}
+	}()
+	for _, cell := range cells {
+		if uint64(cell) >= uint64(len(s.cells)) {
+			return plan, errors.New("局部surface cell越界")
+		}
+		for tri, leaf := range s.cells[cell] {
+			if leaf < 0 {
+				return plan, errors.New("预留surface leaf缺失")
+			}
+			t, e := after.SurfaceTriangle(cell, uint8(tri))
+			if e != nil && !noGroundSurface(e) {
+				return plan, e
+			}
+			n := s.mark(leaf)
+			s.scratch[n].padding = 0
+			s.scratch[n].bounds = cliff.AABB{}
+			if e == nil {
+				s.scratch[n].bounds = surfaceTriangleBounds(t)
+				s.scratch[n].padding = 1
+			}
+			for p := s.nodes[leaf].parent; p >= 0; p = s.nodes[p].parent {
+				s.mark(p)
+			}
+		}
+	}
+	sort.Slice(s.scratch[:s.count], func(a, b int) bool { return s.scratch[a].node < s.scratch[b].node })
+	for n := 0; n < s.count; n++ {
+		s.marks[s.scratch[n].node] = uint32(n + 1)
+	}
+	for n := 0; n < s.count; n++ {
+		node := s.nodes[s.scratch[n].node]
+		if node.left >= 0 {
+			b, a := surfaceActiveUnion(s.candidateBounds(node.left), s.candidateActive(node.left), s.candidateBounds(node.right), s.candidateActive(node.right))
+			s.scratch[n].bounds, s.scratch[n].padding = b, uint32(a)
+		}
+	}
+	plan.count = s.count
+	return plan, nil
 }
 
 // 在Apply前完成全部可失败查询/预留；只向A询问唯一H7，不复制变形或alias数学。
@@ -166,6 +236,9 @@ func (s *terrainSurface) plan(points []cliff.PointID, snapshot cliff.GroundSnaps
 				continue
 			}
 			t, e := s.state.SurfaceTriangle(cell, s.nodes[leaf].triangle)
+			if noGroundSurface(e) {
+				continue
+			}
 			if e != nil {
 				return plan, e
 			}
@@ -191,7 +264,8 @@ func (s *terrainSurface) plan(points []cliff.PointID, snapshot cliff.GroundSnaps
 	for n := 0; n < s.count; n++ {
 		node := s.nodes[s.scratch[n].node]
 		if node.left >= 0 {
-			s.scratch[n].bounds = surfaceUnion(s.candidateBounds(node.left), s.candidateBounds(node.right))
+			bounds, active := surfaceActiveUnion(s.candidateBounds(node.left), s.candidateActive(node.left), s.candidateBounds(node.right), s.candidateActive(node.right))
+			s.scratch[n].bounds, s.scratch[n].padding = bounds, uint32(active)
 		}
 	}
 	plan.count = s.count
@@ -210,6 +284,7 @@ func (p terrainSurfacePlan) publish(state *cliff.State) {
 	for n := 0; n < p.count; n++ {
 		u := s.scratch[n]
 		s.nodes[u.node].bounds = u.bounds
+		s.nodes[u.node].padding[0] = byte(u.padding)
 	}
 	s.state = state
 	s.clearPlan()
@@ -284,7 +359,7 @@ func (s *terrainSurface) ray(origin, direction [3]float64, far float64) (terrain
 		id := stack[count]
 		node := s.nodes[id]
 		hit.visited++
-		if !raySurfaceBox(origin, direction, node.bounds, best+surfaceDistanceTolerance(best, best)) {
+		if node.padding[0] == 0 || !raySurfaceBox(origin, direction, node.bounds, best+surfaceDistanceTolerance(best, best)) {
 			continue
 		}
 		if node.left >= 0 {

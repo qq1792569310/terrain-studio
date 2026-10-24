@@ -103,6 +103,7 @@ type importer struct {
 	sources             map[string]ResourceSource
 	modelConsumer       map[string]string
 	blightRulesEvidence *BlightBrushRulesEvidence
+	topologyDisabled    bool
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -171,7 +172,7 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if previous == nil {
 		return nil, errors.New("没有可恢复的资源清单")
 	}
-	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous.Special)
+	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous)
 	if err != nil {
 		return nil, err
 	}
@@ -190,9 +191,13 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
 	}
+	if previous.Cliffs != nil && fresh.Cliffs != nil && !previous.TopologyReady() {
+		fresh.Cliffs.TopologyPreparation = previous.Cliffs.TopologyPreparation
+		fresh.Cliffs.coldFacts = previous.Cliffs.coldFacts
+	}
 	return fresh, nil
 }
-func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previousSpecial *PreparedSpecial) (*Prepared, error) {
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared) (*Prepared, error) {
 	if progress == nil {
 		progress = func(string) {}
 	}
@@ -207,6 +212,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	}
 	defer game.Close()
 	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	i.topologyDisabled = previous != nil && !previous.TopologyReady()
 	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GroundBytes: append([]byte(nil), seed.Terrain.Points...), GamePaths: game.Paths()}
 	p.Placements = make(map[editdoc.Handle]editdoc.Placement, len(seed.Placements))
 	for _, v := range seed.Placements {
@@ -349,17 +355,38 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Profiles = append(p.Profiles, profile)
 	}
 	progress("准备完整寻路与固定阴影资源")
-	if err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, previousSpecial); err != nil {
-		return nil, fmt.Errorf("特殊地形冷准备：%w", err)
+	if previous != nil && previous.TopologyReady() {
+		p.Special = previous.Special
+	} else {
+		var old *PreparedSpecial
+		if previous != nil {
+			old = previous.Special
+		}
+		if err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, old); err != nil {
+			return nil, fmt.Errorf("特殊地形冷准备：%w", err)
+		}
 	}
 	if err = i.prepareR2Resources(p, seed, ground, doodads, dmods); err != nil {
 		return nil, err
 	}
-	if err = i.prepareCliffs(p, ground, cliffCold, progress); err != nil {
-		return nil, fmt.Errorf("普通崖坡冷准备：%w", err)
-	}
-	if err = i.prepareBlight(p, cliffCold, progress); err != nil {
-		return nil, fmt.Errorf("荒芜冷准备：%w", err)
+	if previous != nil && previous.TopologyReady() {
+		runtime, e := doc.TerrainRuntime(seed.DocID, seed.Revision)
+		if e != nil {
+			return nil, e
+		}
+		if err = i.restoreTopology(p, previous, runtime); err != nil {
+			return nil, err
+		}
+		for _, texture := range previous.Scene.Textures {
+			i.textures[texture.Key] = texture
+		}
+	} else {
+		if err = i.prepareCliffs(p, ground, cliffCold, progress); err != nil {
+			return nil, fmt.Errorf("普通崖坡冷准备：%w", err)
+		}
+		if err = i.prepareBlight(p, cliffCold, progress); err != nil {
+			return nil, fmt.Errorf("荒芜冷准备：%w", err)
+		}
 	}
 	for _, placement := range seed.Placements {
 		profile, _ := p.FindProfile(placement.TypeID, placement.Variation)
@@ -393,10 +420,14 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
-	p.Special.freezeColdFacts(p.Cliffs)
-	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
-	if err != nil {
-		return nil, err
+	if previous != nil && previous.TopologyReady() {
+		p.Manifest = previous.Manifest
+	} else {
+		p.Special.freezeColdFacts(p.Cliffs)
+		p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+		if err != nil {
+			return nil, err
+		}
 	}
 	if p.Water != nil {
 		p.Manifest.stats.OrdinaryWaterPrepared = true
@@ -404,6 +435,12 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Manifest.stats.WaterFallbackSlots = p.Water.Manifest.FallbackSlots
 	}
 	p.Sources = i.sourceList()
+	if previous == nil || !previous.TopologyReady() {
+		if p.TopologyReady() {
+			p.Cliffs.Topology.InitialBlightQuadCount = p.Blight.State.Cost().QuadCount
+		}
+		p.freezeCliffFacts()
+	}
 	progress("资源准备完成，等待GPU登记")
 	return p, nil
 }

@@ -28,74 +28,77 @@ type work struct {
 	ctx        context.Context
 }
 type event struct {
-	job            string
-	generation     uint64
-	doc            *editdoc.Document
-	prepared       *sceneimport.Prepared
-	delta          *editdoc.ChangeSet
-	err            error
-	playback       *work
-	terrainView    *work
-	reply          chan error
-	modelClock     *playbackClock
-	modelRecovery  *render.ModelRecoveryState
-	shadowRecovery *render.FixedShadowState
-	cliffRecovery  *render.CliffRecoveryState
-	surface        *terrainSurface
+	job             string
+	generation      uint64
+	doc             *editdoc.Document
+	prepared        *sceneimport.Prepared
+	delta           *editdoc.ChangeSet
+	err             error
+	playback        *work
+	terrainView     *work
+	reply           chan error
+	modelClock      *playbackClock
+	modelRecovery   *render.ModelRecoveryState
+	shadowRecovery  *render.FixedShadowState
+	cliffRecovery   *render.CliffRecoveryState
+	surface         *terrainSurface
+	recoveryCapture bool
+	recoveryOrder   uint64
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
 type Controller struct {
-	mu                               sync.RWMutex
-	inputMu                          sync.Mutex
-	ctx                              context.Context
-	cancel                           context.CancelFunc
-	opts                             Options
-	queue                            chan work
-	events                           chan event
-	done                             chan struct{}
-	closing                          sync.WaitGroup
-	doc                              *editdoc.Document
-	prepared                         *sceneimport.Prepared
-	renderer                         *render.Renderer
-	host                             *engine.Host
-	scene                            uint64
-	loading, closed                  bool
-	generation                       uint64
-	loadCancel                       context.CancelFunc
-	stage, lastError, tool, lastJob  string
-	nextJob, lastSuccess, errorOrder uint64
-	lastPresentedSuccess             uint64
-	errorJob                         string
-	errorNeedsPresentation           bool
-	selected                         int
-	selectedObject                   *editdoc.Handle
-	brush                            BrushSettings
-	lifecycle                        HostLifecycle
-	mirrorRevision                   uint64
-	gesture                          *pointerGesture
-	camera                           Camera
-	cameraPending                    bool
-	width, height                    int
-	lastFramePoll                    time.Time
-	jobs                             map[string]Job
-	jobOrder                         []string
-	goals                            map[string]frameGoal
-	renderTail                       []renderTailEntry
-	renderReserved                   int
-	renderWake                       chan struct{}
-	renderBlocked                    bool
-	recovery                         *render.FixedShadowState
-	modelRecovery                    *render.ModelRecoveryState
-	cliffRecovery                    *render.CliffRecoveryState
-	cliffCatalog                     render.AssetKey
-	surface, surfaceBase             *terrainSurface
-	playback                         *playbackClock
-	ownerNow                         time.Time
-	playbackMemos                    map[string]playbackMemo
-	playbackMemoOrder                []string
-	terrainViewMemos                 map[string]terrainViewMemo
-	terrainViewMemoOrder             []string
+	mu                                       sync.RWMutex
+	inputMu                                  sync.Mutex
+	ctx                                      context.Context
+	cancel                                   context.CancelFunc
+	opts                                     Options
+	queue                                    chan work
+	events                                   chan event
+	done                                     chan struct{}
+	closing                                  sync.WaitGroup
+	doc                                      *editdoc.Document
+	prepared                                 *sceneimport.Prepared
+	renderer                                 *render.Renderer
+	host                                     *engine.Host
+	scene                                    uint64
+	loading, closed                          bool
+	generation                               uint64
+	loadCancel                               context.CancelFunc
+	stage, lastError, tool, lastJob          string
+	nextJob, lastSuccess, errorOrder         uint64
+	lastPresentedSuccess                     uint64
+	errorJob                                 string
+	errorNeedsPresentation                   bool
+	selected                                 int
+	selectedObject                           *editdoc.Handle
+	brush                                    BrushSettings
+	lifecycle                                HostLifecycle
+	mirrorRevision                           uint64
+	gesture                                  *pointerGesture
+	camera                                   Camera
+	cameraPending                            bool
+	width, height                            int
+	lastFramePoll                            time.Time
+	jobs                                     map[string]Job
+	jobOrder                                 []string
+	goals                                    map[string]frameGoal
+	renderTail                               []renderTailEntry
+	renderReserved                           int
+	renderWake                               chan struct{}
+	renderBlocked                            bool
+	terrainQueuedOrder, terrainAcceptedOrder uint64
+	recovery                                 *render.FixedShadowState
+	modelRecovery                            *render.ModelRecoveryState
+	cliffRecovery                            *render.CliffRecoveryState
+	cliffCatalog                             render.AssetKey
+	surface, surfaceBase                     *terrainSurface
+	playback                                 *playbackClock
+	ownerNow                                 time.Time
+	playbackMemos                            map[string]playbackMemo
+	playbackMemoOrder                        []string
+	terrainViewMemos                         map[string]terrainViewMemo
+	terrainViewMemoOrder                     []string
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -323,6 +326,14 @@ func (c *Controller) worker() {
 					c.rejectWork(item, editdoc.ErrStrokeActive)
 					continue
 				}
+				c.mu.RLock()
+				captureOrder := c.terrainQueuedOrder
+				reserved := c.renderReserved
+				c.mu.RUnlock()
+				if reserved != 0 {
+					c.finishLoadError(item, errors.New("恢复捕获仍有作者预留"))
+					continue
+				}
 				fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
 				if err == nil && !sceneimport.SameResources(prepared, fresh) {
 					err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
@@ -330,7 +341,7 @@ func (c *Controller) worker() {
 				if err != nil {
 					c.finishLoadError(item, err)
 				} else {
-					c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh})
+					c.send(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder})
 				}
 				continue
 			}
@@ -391,6 +402,7 @@ func (c *Controller) worker() {
 				continue
 			}
 			c.updateJob(item.job, func(j *Job) {
+				j.TerrainRuntime = terrainRuntimeSummary(delta.Terrain)
 				j.DocID = delta.DocID
 				j.Revision = delta.Revision
 				j.Replayed = delta.Replayed
@@ -408,7 +420,7 @@ func (c *Controller) worker() {
 					b.Change = editdoc.ChangeSet{}
 					j.Brush = &b
 				}
-				if delta.Noop || delta.Replayed {
+				if !terrainNeedsRender(delta) {
 					j.Status = "completed"
 					j.CompletedUTC = time.Now().UTC()
 				}
@@ -420,7 +432,7 @@ func (c *Controller) worker() {
 				}
 				c.log("GUI笔刷作者终态：输入=%d 文档=%s 手势=%s 接纳stamp=%d 取消=%t 重放=%t", item.command.pointerInput, delta.DocID, brush.StrokeID, accepted, brush.Cancelled, delta.Replayed)
 			}
-			if !delta.Noop && !delta.Replayed {
+			if terrainNeedsRender(delta) {
 				c.queueRenderDelta(item.job, item.generation, &delta, reserved)
 				c.send(event{job: item.job, generation: item.generation, delta: &delta})
 			} else if reserved {
@@ -505,6 +517,11 @@ func (c *Controller) load(item work) {
 	if err = doc.BindPathingRules(prepared.PathingRules); err != nil {
 		doc.Close()
 		c.finishLoadError(item, fmt.Errorf("绑定完整寻路资源：%w", err))
+		return
+	}
+	if err = bindPreparedTerrain(doc, prepared); err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("绑定真实完整地形运行体：%w", err))
 		return
 	}
 	if err = policy.Publish(prepared.Manifest); err != nil {
@@ -677,6 +694,12 @@ func (c *Controller) install(e event) (result error) {
 		c.closeCandidate(e.doc)
 	}()
 	if sameDoc {
+		c.mu.RLock()
+		validCapture := c.recoveryCaptureValidLocked(e)
+		c.mu.RUnlock()
+		if prepared.TopologyReady() && !validCapture {
+			return errors.New("恢复seed/runtime不在原loading/FIFO/job/generation/Q边界")
+		}
 		if err := restoreTerrainView(previous, prepared); err != nil {
 			return err
 		}
@@ -708,7 +731,8 @@ func (c *Controller) install(e event) (result error) {
 			c.recovery, c.modelRecovery, c.cliffRecovery = checkpoint, modelCheckpoint, cliffCheckpoint
 			c.mu.Unlock()
 		}
-		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail); err != nil {
+		prepared.Scene.ModelRecovery, prepared.Scene.CliffRecovery = modelCheckpoint, cliffCheckpoint
+		if err := prepareRenderRecovery(previous, prepared, revision, checkpoint, tail, e.recoveryOrder); err != nil {
 			return err
 		}
 		var err error
@@ -801,19 +825,18 @@ func (c *Controller) install(e event) (result error) {
 		c.recovery, c.modelRecovery, c.cliffRecovery = &value, modelValue, cliffValue
 		c.mu.Unlock()
 	}
-	c.host.SetSceneFrameSource(nil)
-	if old != nil {
-		if err = old.Close(); err != nil {
-			r.Close()
-			c.mu.Lock()
-			c.renderer = nil
-			c.mu.Unlock()
-			c.blockRender()
-			return fmt.Errorf("关闭旧渲染器失败，作者保留、需要冷恢复：%w", err)
-		}
-	}
 	acceptedTerrain := r.TerrainState()
+	if prepared.TopologyReady() && (acceptedTerrain == nil || acceptedTerrain.Info().Key != prepared.Cliffs.State.Info().Key) {
+		r.Close()
+		return errors.New("真实三CP及完整尾未到作者捕获State")
+	}
 	c.mu.Lock()
+	// GPU准备期间Open仍可更代；发布前同锁重核Q，冲突只关闭候选，旧owner保持。
+	if e.generation != c.generation || sameDoc && prepared.TopologyReady() && !c.recoveryCaptureValidLocked(e) {
+		c.mu.Unlock()
+		r.Close()
+		return errors.New("登记期间generation/恢复实际Q改变，旧owner保持")
+	}
 	publishTerrainMirror(prepared, surfacePlan, acceptedTerrain)
 	c.surface, c.surfaceBase, c.cliffCatalog = surface, nil, cliffCatalog
 	// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
@@ -867,6 +890,11 @@ func (c *Controller) install(e event) (result error) {
 	}
 	c.gesture = nil
 	c.mirrorRevision = prepared.Scene.Revision
+	if !sameDoc {
+		c.terrainQueuedOrder, c.terrainAcceptedOrder = 0, 0
+	} else {
+		c.terrainAcceptedOrder = e.recoveryOrder
+	}
 	c.renderTail = nil
 	c.renderBlocked = false
 	c.recovery = nil
@@ -892,6 +920,11 @@ func (c *Controller) install(e event) (result error) {
 	}
 	c.mu.Unlock()
 	c.host.SetSceneFrameSource(r)
+	if old != nil {
+		if err = old.Close(); err != nil {
+			return fmt.Errorf("新owner已安装，关闭旧渲染器失败：%w", err)
+		}
+	}
 	if err = r.SetSuspended(lifecycle != HostActive); err != nil {
 		return err
 	}
@@ -938,7 +971,14 @@ func (c *Controller) State() Snapshot {
 			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight}
 		}
 		if d != nil {
+			if !c.loading && p.Scene.DocID == d.State().DocID && len(p.Rules.ID) <= 128 {
+				s.BrushRulesID = p.Rules.ID
+			}
+			s.CliffCatalog = cliffCatalogSnapshot(p, d.State().DocID, c.loading)
 			s.Blight = blightResourceSnapshot(p, d.State().DocID, c.loading)
+			if s.Blight != nil && p.TopologyReady() {
+				s.Blight.PreparedQuadCount = p.Cliffs.Topology.InitialBlightQuadCount
+			}
 			s.Special = specialResourceSnapshot(p, d.State().DocID, c.loading)
 		}
 		s.Profiles = len(p.Profiles)
@@ -988,6 +1028,10 @@ func (c *Controller) Job(id string) (Job, bool) {
 	if j.Playback != nil {
 		v := *j.Playback
 		j.Playback = &v
+	}
+	if j.TerrainRuntime != nil {
+		v := *j.TerrainRuntime
+		j.TerrainRuntime = &v
 	}
 	if j.Receipt != nil {
 		v := *j.Receipt

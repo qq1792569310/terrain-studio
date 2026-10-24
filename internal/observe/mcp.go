@@ -1,0 +1,430 @@
+package observe
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"terrainstudiokaijuv3/internal/app"
+	"terrainstudiokaijuv3/internal/editdoc"
+)
+
+const mcpProtocolVersion = "2025-11-25"
+
+type mcpEnvelope struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+type mcpResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Result  any             `json:"result,omitempty"`
+	Error   *mcpError       `json:"error,omitempty"`
+}
+type mcpError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+type mcpTool struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+}
+type mcpToolResult struct {
+	Content           []mcpText `json:"content"`
+	StructuredContent any       `json:"structuredContent,omitempty"`
+	IsError           bool      `json:"isError,omitempty"`
+}
+type mcpText struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+type cliffChoiceReader interface {
+	ReadCliffChoices(string, uint64, int, int) (app.CliffChoicesSnapshot, error)
+}
+
+func mcpDecode(raw json.RawMessage, out any) error {
+	if !utf8.Valid(raw) {
+		return errors.New("JSON必须为UTF-8")
+	}
+	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return errors.New("需要参数对象")
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(out); err != nil {
+		return err
+	}
+	if err := d.Decode(new(any)); err != io.EOF {
+		return errors.New("只接受单个JSON对象")
+	}
+	return nil
+}
+func mcpRequestID(raw json.RawMessage) bool {
+	if len(raw) == 0 || len(raw) > 160 {
+		return false
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return len(s) > 0 && len(s) <= 128
+	}
+	v := string(raw)
+	if len(v) > 20 {
+		return false
+	}
+	if strings.HasPrefix(v, "-") {
+		v = v[1:]
+	}
+	if v == "" {
+		return false
+	}
+	for _, b := range []byte(v) {
+		if b < '0' || b > '9' {
+			return false
+		}
+	}
+	return json.Valid(raw)
+}
+func (s *Server) mcpReply(w http.ResponseWriter, id json.RawMessage, result any, code int, message string) {
+	r := mcpResponse{JSONRPC: "2.0", ID: id, Result: result}
+	if len(r.ID) == 0 {
+		r.ID = json.RawMessage("null")
+	}
+	if code != 0 {
+		if len(message) > 2048 {
+			message = message[:2048]
+		}
+		r.Result, r.Error = nil, &mcpError{code, message}
+	}
+	s.writeJSON(w, http.StatusOK, r)
+}
+
+// 现serve先核本会话Host/Bearer/Origin及并发；不另外建立客户端初始化状态表。
+func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
+	if !s.method(w, r, http.MethodPost) || !s.query(w, r) {
+		return
+	}
+	accept := strings.ToLower(r.Header.Get("Accept"))
+	if !strings.Contains(accept, "application/json") || !strings.Contains(accept, "text/event-stream") {
+		s.fail(w, http.StatusNotAcceptable, "MCP需要Accept同时包含JSON与event-stream")
+		return
+	}
+	media, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" || params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
+		s.fail(w, http.StatusUnsupportedMediaType, "MCP需要UTF-8 application/json")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, int64(limits.RequestBytes))
+	defer r.Body.Close()
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		s.fail(w, http.StatusRequestEntityTooLarge, "MCP正文超过上限或读取失败")
+		return
+	}
+	var e mcpEnvelope
+	if err = mcpDecode(raw, &e); err != nil {
+		code := -32600
+		var syntax *json.SyntaxError
+		if errors.As(err, &syntax) || !json.Valid(raw) {
+			code = -32700
+		}
+		s.mcpReply(w, nil, nil, code, "MCP包络无效；不接受batch或未知字段")
+		return
+	}
+	if e.JSONRPC != "2.0" || e.Method == "" || len(e.Method) > 128 || len(e.ID) != 0 && !mcpRequestID(e.ID) {
+		s.mcpReply(w, nil, nil, -32600, "MCP版本、方法或请求ID无效")
+		return
+	}
+	if e.Method != "initialize" && r.Header.Get("MCP-Protocol-Version") != mcpProtocolVersion {
+		s.mcpReply(w, e.ID, nil, -32602, "需要已协商的MCP-Protocol-Version 2025-11-25")
+		return
+	}
+	if len(e.ID) == 0 {
+		if e.Method != "notifications/initialized" {
+			s.fail(w, http.StatusBadRequest, "不以通知执行工具或作者命令")
+			return
+		}
+		if len(e.Params) > 0 {
+			var p struct {
+				Meta json.RawMessage `json:"_meta,omitempty"`
+			}
+			if err := mcpDecode(e.Params, &p); err != nil {
+				s.fail(w, http.StatusBadRequest, "initialized参数无效")
+				return
+			}
+		}
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	var value any
+	switch e.Method {
+	case "initialize":
+		var p struct {
+			ProtocolVersion string          `json:"protocolVersion"`
+			Capabilities    json.RawMessage `json:"capabilities"`
+			ClientInfo      json.RawMessage `json:"clientInfo"`
+			Meta            json.RawMessage `json:"_meta,omitempty"`
+		}
+		if err = mcpDecode(e.Params, &p); err != nil || p.ProtocolVersion == "" || len(p.ProtocolVersion) > 64 || !mcpJSONObject(p.Capabilities) || !mcpJSONObject(p.ClientInfo) {
+			s.mcpReply(w, e.ID, nil, -32602, "initialize需要版本、capabilities和clientInfo对象")
+			return
+		}
+		value = map[string]any{"protocolVersion": mcpProtocolVersion, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]string{"name": "terrain-studio-kaiju-v3", "version": app.Version}}
+	case "ping":
+		if len(e.Params) > 0 {
+			var p struct {
+				Meta json.RawMessage `json:"_meta,omitempty"`
+			}
+			if err = mcpDecode(e.Params, &p); err != nil {
+				s.mcpReply(w, e.ID, nil, -32602, "ping参数无效")
+				return
+			}
+		}
+		value = map[string]any{}
+	case "tools/list":
+		var p struct {
+			Cursor string          `json:"cursor,omitempty"`
+			Meta   json.RawMessage `json:"_meta,omitempty"`
+		}
+		if len(e.Params) != 0 && mcpDecode(e.Params, &p) != nil || p.Cursor != "" {
+			s.mcpReply(w, e.ID, nil, -32602, "固定五工具不接受非空cursor或未知参数")
+			return
+		}
+		value = struct {
+			Tools []mcpTool `json:"tools"`
+		}{mcpTools()}
+	case "tools/call":
+		var p struct {
+			Name      string          `json:"name"`
+			Arguments json.RawMessage `json:"arguments"`
+			Meta      json.RawMessage `json:"_meta,omitempty"`
+		}
+		if err = mcpDecode(e.Params, &p); err != nil || p.Name == "" || len(p.Name) > 128 || !mcpJSONObject(p.Arguments) {
+			s.mcpReply(w, e.ID, nil, -32602, "tools/call参数或arguments对象无效")
+			return
+		}
+		var known bool
+		for _, tool := range mcpTools() {
+			known = known || tool.Name == p.Name
+		}
+		if !known {
+			s.mcpReply(w, e.ID, nil, -32602, "未知MCP工具")
+			return
+		}
+		value, err = s.callMCPTool(p.Name, p.Arguments)
+		if err != nil {
+			value = mcpToolResult{Content: []mcpText{{"text", mcpBoundedError(err)}}, IsError: true}
+		} else {
+			value = mcpToolResult{Content: []mcpText{{"text", "结果见structuredContent；作业接纳不代表已完成或呈现"}}, StructuredContent: value}
+		}
+	default:
+		s.mcpReply(w, e.ID, nil, -32601, "未实现的MCP方法")
+		return
+	}
+	s.mcpReply(w, e.ID, value, 0, "")
+}
+func mcpJSONObject(raw json.RawMessage) bool {
+	v := bytes.TrimSpace(raw)
+	return len(v) >= 2 && v[0] == '{' && json.Valid(v)
+}
+func mcpBoundedError(err error) string {
+	v := err.Error()
+	if len(v) > 2048 {
+		v = v[:2048]
+	}
+	return v
+}
+func boundedState(v app.Snapshot) stateResponse {
+	out := stateResponse{State: v, UnsupportedTotal: len(v.Unsupported), RenderUnsupportedTotal: len(v.Render.Unsupported)}
+	if len(v.Unsupported) > limits.PageSize {
+		out.State.Unsupported = v.Unsupported[:limits.PageSize]
+		out.UnsupportedTruncated = true
+	}
+	if len(v.Render.Unsupported) > limits.PageSize {
+		out.State.Render.Unsupported = v.Render.Unsupported[:limits.PageSize]
+		out.RenderUnsupportedTruncated = true
+	}
+	return out
+}
+func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
+	switch name {
+	case "v3_state":
+		if err := mcpDecode(raw, new(struct{})); err != nil {
+			return nil, err
+		}
+		return boundedState(s.controller.State()), nil
+	case "v3_command":
+		cmd, err := decodeRawCommand(raw)
+		if err != nil {
+			return nil, err
+		}
+		if err = s.validateCommand(cmd); err != nil {
+			return nil, err
+		}
+		job, err := s.controller.Submit(cmd)
+		if err != nil {
+			return nil, err
+		}
+		return boundedJob(job), nil
+	case "v3_job":
+		var p struct {
+			ID string `json:"id"`
+		}
+		if err := mcpDecode(raw, &p); err != nil || !safeID(p.ID) {
+			return nil, errors.New("Job ID无效")
+		}
+		v, ok := s.controller.Job(p.ID)
+		if !ok {
+			return nil, errors.New("未找到本会话Job")
+		}
+		return boundedJob(v), nil
+	case "v3_cliff_choices":
+		var p struct {
+			DocID    string `json:"docId"`
+			Revision uint64 `json:"expectedRevision"`
+			Offset   int    `json:"offset"`
+			Limit    int    `json:"limit"`
+		}
+		if err := mcpDecode(raw, &p); err != nil || p.DocID == "" || len(p.DocID) > 128 || p.Revision == 0 || p.Offset < 0 || p.Limit < 1 || p.Limit > limits.PageSize {
+			return nil, errors.New("悬崖分页需要同Doc/版本和有效offset/limit")
+		}
+		reader, ok := s.controller.(cliffChoiceReader)
+		if !ok {
+			return nil, fmt.Errorf("%w：控制器无只读悬崖分页", editdoc.ErrUnsupported)
+		}
+		return reader.ReadCliffChoices(p.DocID, p.Revision, p.Offset, p.Limit)
+	case "v3_terrain_read":
+		var p struct {
+			DocID    string `json:"docId"`
+			Revision uint64 `json:"expectedRevision"`
+			Rect     []int  `json:"rect"`
+		}
+		if err := mcpDecode(raw, &p); err != nil || p.DocID == "" || len(p.DocID) > 128 || p.Revision == 0 || len(p.Rect) != 4 {
+			return nil, errors.New("地形读取需要Doc、版本及四整数rect")
+		}
+		r := [4]int{p.Rect[0], p.Rect[1], p.Rect[2], p.Rect[3]}
+		if r[0] < 0 || r[1] < 0 || r[2] < r[0] || r[3] < r[1] || r[2]-r[0] >= limits.HeightPoints || r[3]-r[1] >= limits.HeightPoints || int64(r[2]-r[0]+1)*int64(r[3]-r[1]+1) > int64(limits.HeightPoints) {
+			return nil, errors.New("地形矩形超过4096点或无效")
+		}
+		v, err := s.controller.ReadTerrain(p.DocID, p.Revision, r)
+		if err != nil {
+			return nil, err
+		}
+		if v.DocID != p.DocID || v.Revision != p.Revision || v.Rect != r || len(v.Points) != (r[2]-r[0]+1)*(r[3]-r[1]+1) {
+			return nil, errors.New("读取返回的真实身份/点数不匹配")
+		}
+		return v, nil
+	}
+	return nil, errors.New("未知MCP工具")
+}
+
+func mcpObject(properties map[string]any, required ...string) map[string]any {
+	if required == nil {
+		required = []string{}
+	}
+	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
+}
+func mcpTools() []mcpTool {
+	str := map[string]any{"type": "string", "minLength": 1, "maxLength": 128}
+	u64 := map[string]any{"type": "integer", "minimum": 1}
+	integer := map[string]any{"type": "integer", "minimum": 0}
+	boolType := map[string]any{"type": "boolean"}
+	array := func(value any, n int) map[string]any {
+		return map[string]any{"type": "array", "items": value, "minItems": n, "maxItems": n}
+	}
+	cliff := mcpObject(map[string]any{"CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Operation": map[string]any{"type": "integer", "enum": []int{0, 1, 2, 3, 4}}}, "CliffID", "Operation")
+	begin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "smooth", "texture", "blight", "cliff"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Texture": mcpObject(map[string]any{"GroundID": array(integer, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "GroundID", "Variation"), "Cliff": cliff}, "StrokeID", "Tool", "Size", "Shape", "RulesID")
+	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
+	return []mcpTool{
+		{"v3_state", "读取当前文档、真实BrushRulesID与有界准备/作业/渲染状态", mcpObject(map[string]any{})},
+		{"v3_cliff_choices", "读取完整原CliffIDs的小页；不选择GUI工具或上传规则", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "offset", "limit")},
+		{"v3_terrain_read", "按实际Doc/CAS读取最多4096点完整7B；不执行作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "rect": array(integer, 4)}, "docId", "expectedRevision", "rect")},
+		{"v3_command", "严格原Command进入唯一队列；只接纳Job，需查询真实完成/呈现", command},
+		{"v3_job", "读取原Job；不重放命令、不重抽随机", mcpObject(map[string]any{"id": str}, "id")},
+	}
+}
+
+// REST和MCP共同解码命令；固定数组不能由encoding/json静默丢弃多余CliffID元素。
+func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
+	var cmd app.Command
+	if err := mcpDecode(raw, &cmd); err != nil {
+		return cmd, err
+	}
+	var outer map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &outer); err != nil {
+		return cmd, err
+	}
+	find := func(v map[string]json.RawMessage, name string) json.RawMessage {
+		for k, value := range v {
+			if strings.EqualFold(k, name) {
+				return value
+			}
+		}
+		return nil
+	}
+	if cmd.BrushStamp != nil {
+		var stamp map[string]json.RawMessage
+		if e := json.Unmarshal(find(outer, "BrushStamp"), &stamp); e != nil {
+			return cmd, e
+		}
+		var world []float64
+		if e := json.Unmarshal(find(stamp, "World"), &world); e != nil || len(world) != 2 {
+			return cmd, errors.New("World必须恰好两个数")
+		}
+	}
+	if cmd.BrushBegin == nil {
+		return cmd, nil
+	}
+	var begin, cliff map[string]json.RawMessage
+	if err := json.Unmarshal(find(outer, "BrushBegin"), &begin); err != nil {
+		return cmd, err
+	}
+	if raw := find(begin, "Cliff"); len(raw) > 0 && cmd.BrushBegin.Tool != editdoc.BrushCliff {
+		return cmd, errors.New("非cliff工具不得携Cliff字段")
+	}
+	if cmd.BrushBegin.Tool != editdoc.BrushCliff {
+		return cmd, nil
+	}
+	if raw := find(begin, "Texture"); len(raw) > 0 {
+		return cmd, errors.New("cliff不得携Texture字段")
+	}
+	if cmd.BrushBegin.Cliff == nil {
+		return cmd, errors.New("cliff需要唯一Cliff正文")
+	}
+	if err := json.Unmarshal(find(begin, "Cliff"), &cliff); err != nil {
+		return cmd, err
+	}
+	var id []uint8
+	if err := json.Unmarshal(find(cliff, "CliffID"), &id); err != nil || len(id) != 4 {
+		return cmd, errors.New("CliffID必须恰好四个byte")
+	}
+	var operation uint8
+	op := find(cliff, "Operation")
+	if len(op) == 0 || bytes.Equal(bytes.TrimSpace(op), []byte("null")) {
+		return cmd, errors.New("Operation必须显式为0..4")
+	}
+	if err := json.Unmarshal(op, &operation); err != nil || operation > 4 {
+		return cmd, errors.New("Operation必须显式为0..4")
+	}
+	return cmd, nil
+}
+func (s *Server) decodeCommand(w http.ResponseWriter, r *http.Request) (app.Command, bool) {
+	var raw json.RawMessage
+	if !s.decode(w, r, &raw) {
+		return app.Command{}, false
+	}
+	cmd, err := decodeRawCommand(raw)
+	if err != nil {
+		s.fail(w, http.StatusBadRequest, "命令JSON无效或含未知/错误长度参数")
+		return app.Command{}, false
+	}
+	return cmd, true
+}

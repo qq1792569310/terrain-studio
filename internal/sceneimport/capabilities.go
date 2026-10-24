@@ -39,6 +39,7 @@ type CapabilityManifest struct {
 	heightAllowed      []bool
 	heightReasons      []string
 	heightDependencies *cliff.HeightDependencies
+	topologyCatalog    *cliff.TopologyCatalog
 	blightReady        bool
 	specialRequired    bool
 	specialReady       bool
@@ -134,6 +135,9 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 		ready = prepared[0].Cliffs
 	}
 	if ready != nil {
+		if ready.Topology != nil {
+			m.topologyCatalog = ready.Topology.Catalog
+		}
 		if ready.State == nil || ready.Ground == nil || ready.State.Info().GroundStamp.DocumentID != seed.DocID || ready.State.Info().GroundStamp.Revision != seed.Revision {
 			return nil, errors.New("height准入缺少同版完整崖坡准备")
 		}

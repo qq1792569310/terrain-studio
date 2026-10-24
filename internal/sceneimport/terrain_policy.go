@@ -152,6 +152,9 @@ func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
 	if m == nil {
 		return fmt.Errorf("%w：能力清单未准备", editdoc.ErrUnsupported)
 	}
+	if intent.Terrain != nil {
+		return m.checkTerrainPlan(intent)
+	}
 	if len(intent.Points) == 0 && len(intent.DirtyChunks) == 0 {
 		return nil
 	}

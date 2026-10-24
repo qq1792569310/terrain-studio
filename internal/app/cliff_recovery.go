@@ -64,6 +64,25 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 	}
 	fresh.Scene.CliffRecovery = checkpoint
 	fresh.Scene.PendingCliffChanges = fresh.Scene.PendingShadowChanges
+	if fresh.TopologyReady() {
+		if _, err := render.TerrainCheckpointOrder(fresh.Scene.FixedShadowState, fresh.Scene.ModelRecovery, checkpoint); err != nil {
+			return plan, err
+		}
+		var cells []cliff.CellID
+		seen := map[cliff.CellID]bool{}
+		for _, d := range fresh.Scene.PendingCliffChanges {
+			if d.TerrainPlan == nil {
+				return plan, errors.New("恢复尾部缺同体Plan")
+			}
+			for _, id := range d.TerrainPlan.SurfacePatch().ChangedSurfaceCells {
+				if !seen[id] {
+					seen[id] = true
+					cells = append(cells, id)
+				}
+			}
+		}
+		return surface.planAfter(fresh.Cliffs.State, cells)
+	}
 	var points []cliff.PointID
 	seen := map[cliff.PointID]bool{}
 	for _, d := range fresh.Scene.PendingCliffChanges {
@@ -92,6 +111,9 @@ func planTerrainDelta(surface *terrainSurface, p *sceneimport.Prepared, d render
 	}
 	if e := surface.checkStamp(d.DocID, d.BaseRevision); e != nil {
 		return plan, e
+	}
+	if d.TerrainPlan != nil {
+		return surface.planAfter(d.TerrainPlan.AfterSurface(), d.TerrainPlan.SurfacePatch().ChangedSurfaceCells)
 	}
 	patch := make(map[uint32][7]byte, len(d.Terrain))
 	var points []cliff.PointID

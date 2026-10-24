@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.10.0"
+const Version = "0.11.0"
 
 type Options struct {
 	ProjectDir string
@@ -60,6 +60,7 @@ type Job struct {
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
 	Playback                                                    *PlaybackReceipt
+	TerrainRuntime                                              *TerrainRuntimeSnapshot
 	order, generation                                           uint64
 }
 
@@ -104,6 +105,8 @@ type Snapshot struct {
 	TerrainView      TerrainViewSnapshot
 	Blight           *BlightResourceSnapshot
 	Special          *SpecialResourceSnapshot
+	CliffCatalog     *CliffCatalogSnapshot
+	BrushRulesID     string
 	Tool             string
 	SelectedProfile  int
 	SelectedObject   *editdoc.Handle

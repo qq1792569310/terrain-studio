@@ -1,0 +1,442 @@
+package observe
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"terrainstudiokaijuv3/internal/app"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/mpq"
+	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/blight"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/w3e"
+	"terrainstudiokaijuv3/internal/war3/water"
+)
+
+type r10MCPWork struct {
+	id      string
+	command app.Command
+}
+
+// 真实作者文档＋受信测试有界队列的适配合同；不是Controller/GPU接纳或真实呈现证据。
+type r10MCPQueue struct {
+	*fakeController
+	doc      *editdoc.Document
+	rules    string
+	cliff    [4]byte
+	queue    chan r10MCPWork
+	done     chan struct{}
+	lock     sync.Mutex
+	jobs     map[string]app.Job
+	accepted int
+}
+
+func (q *r10MCPQueue) State() app.Snapshot {
+	s := q.fakeController.State()
+	s.Document = q.doc.State()
+	s.BrushRulesID = q.rules
+	return s
+}
+func (q *r10MCPQueue) ReadTerrain(doc string, rev uint64, rect [4]int) (editdoc.TerrainView, error) {
+	if doc != q.doc.State().DocID {
+		return editdoc.TerrainView{}, editdoc.ErrRevisionConflict
+	}
+	return q.doc.ReadTerrain(rev, rect)
+}
+func (q *r10MCPQueue) ReadCliffChoices(doc string, rev uint64, offset, limit int) (app.CliffChoicesSnapshot, error) {
+	s := q.doc.State()
+	if doc != s.DocID || rev != s.Revision {
+		return app.CliffChoicesSnapshot{}, editdoc.ErrRevisionConflict
+	}
+	if offset < 0 || offset > 1 || limit < 1 || limit > 256 {
+		return app.CliffChoicesSnapshot{}, editdoc.ErrInvalidEdit
+	}
+	page := app.CliffChoicesSnapshot{DocID: doc, Revision: rev, RulesID: q.rules, TopologyPrepared: true, Offset: uint32(offset), Total: 1}
+	if offset == 0 {
+		page.Choices = []sceneimport.CliffChoice{{ID: q.cliff, Selectable: true}}
+	}
+	return page, nil
+}
+func (q *r10MCPQueue) Submit(cmd app.Command) (app.Job, error) {
+	q.lock.Lock()
+	defer q.lock.Unlock()
+	if len(q.queue) == cap(q.queue) {
+		return app.Job{}, editdoc.ErrBusy
+	}
+	if cmd.BrushBegin != nil {
+		v := *cmd.BrushBegin
+		if v.Cliff != nil {
+			c := *v.Cliff
+			v.Cliff = &c
+		}
+		cmd.BrushBegin = &v
+	}
+	q.accepted++
+	job := app.Job{ID: fmt.Sprintf("real-%d", q.accepted), CommandID: cmd.ID, DocID: cmd.DocID, Status: "queued"}
+	q.jobs[job.ID] = job
+	q.queue <- r10MCPWork{job.ID, cmd}
+	return job, nil
+}
+func (q *r10MCPQueue) Job(id string) (app.Job, bool) {
+	q.lock.Lock()
+	defer q.lock.Unlock()
+	j, ok := q.jobs[id]
+	return boundedJob(j), ok
+}
+func (q *r10MCPQueue) run() {
+	defer close(q.done)
+	for work := range q.queue {
+		cmd := work.command
+		meta := editdoc.Meta{CommandID: cmd.ID, ExpectedRevision: cmd.ExpectedRevision}
+		var receipt editdoc.BrushReceipt
+		var e error
+		switch cmd.Action {
+		case "brush.begin":
+			receipt, e = q.doc.BeginBrush(meta, *cmd.BrushBegin)
+		case "brush.stamp":
+			receipt, e = q.doc.StampBrush(meta, *cmd.BrushStamp)
+		case "brush.end":
+			receipt, e = q.doc.EndBrush(meta, *cmd.BrushEnd)
+		default:
+			e = editdoc.ErrUnsupported
+		}
+		q.lock.Lock()
+		j := q.jobs[work.id]
+		if e != nil {
+			j.Status, j.Error = "failed", e.Error()
+		} else {
+			d := receipt.Change
+			d.Terrain = nil
+			receipt.Change = editdoc.ChangeSet{}
+			j.Delta, j.Brush = &d, &receipt
+			j.DocID, j.Revision, j.Noop, j.Replayed = d.DocID, d.Revision, d.Noop, d.Replayed
+			j.Status = "author_committed"
+			if d.Noop || d.Replayed {
+				j.Status = "completed"
+			}
+		}
+		q.jobs[work.id] = j
+		q.lock.Unlock()
+	}
+}
+
+func r10MCPServer(t *testing.T) (*Server, *r10MCPQueue) {
+	t.Helper()
+	const width = 17
+	groundID := [4]byte{'L', 'd', 'r', 't'}
+	cliffID := [4]byte{'C', 'L', 'd', 'i'}
+	raw := bytes.Repeat([]byte{0, 32, 0, 0, 0, 11, 0xf2}, 289)
+	points := make([][7]byte, 289)
+	for n := range points {
+		copy(points[n][:], raw[n*7:n*7+7])
+	}
+	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: width, Height: width, CenterX: -1024, CenterY: -1024, GroundIDs: [][4]byte{groundID}, CliffIDs: [][4]byte{cliffID}, Points: raw}).Build()
+	path := filepath.Join(t.TempDir(), "mcp.w3x")
+	archive, e := mpq.Create(path, 4096)
+	if e != nil {
+		t.Fatal(e)
+	}
+	doo := make([]byte, 24)
+	copy(doo, "W3do")
+	doo[4], doo[8] = 8, 11
+	wpm := make([]byte, 4112)
+	copy(wpm, "MP3W")
+	binary.LittleEndian.PutUint32(wpm[8:], 64)
+	binary.LittleEndian.PutUint32(wpm[12:], 64)
+	for n := 16; n < len(wpm); n++ {
+		wpm[n] = 0x40
+	}
+	for name, b := range map[string][]byte{"war3map.w3e": body, "war3map.doo": doo, "war3map.wpm": wpm} {
+		if e = archive.Upsert(name, b); e != nil {
+			_ = archive.Close()
+			t.Fatal(e)
+		}
+	}
+	if e = archive.Close(); e != nil {
+		t.Fatal(e)
+	}
+	rules := editdoc.BrushRules{ID: "mcp-real-rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 50, Blight: &editdoc.BlightBrushRules{Ground: []editdoc.BlightGroundRule{{ID: groundID, Present: true, Priority: 1}}}}
+	for n := range rules.TextureWeights {
+		rules.TextureWeights[n] = 1
+	}
+	random, e := kkwerand.NewProcess(func() (uint32, error) { return 1, nil })
+	if e != nil {
+		t.Fatal(e)
+	}
+	doc, e := editdoc.Open(path, editdoc.OpenOptions{DocumentID: "doc-1", WorkDir: t.TempDir(), BrushRules: &rules, Random: random, TerrainPolicy: func(editdoc.TerrainIntent) error { return nil }})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { _ = doc.Close() })
+	height, e := special.CompileHeight(special.HeightInput{Value: 1536, SourceKey: special.Key{1}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	layout, e := cliff.CompileLayout(cliff.GridInput{Width: width, Height: width, AuthorOrigin: cliff.Vec2{-1024, -1024}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc-1", Revision: 1, SourceSHA: sha256.Sum256(body)}, Ground: height.Ground(), View: water.GroundView{Width: width, Height: width, Points: points, Deformation: water.GroundDeformationInactive}}
+	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
+	input := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(groundID)}, CliffIDs: []cliff.FourCC{cliff.FourCC(cliffID)}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
+	plan, e := cliff.PlanSelection(input)
+	if e != nil {
+		t.Fatal(e)
+	}
+	selected, e := cliff.BeginSelection(plan, nil)
+	if e != nil || selected.Selection == nil {
+		t.Fatal(e)
+	}
+	surface, e := cliff.CompileCold(cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selected.Selection, Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	full, e := cliff.PlanTopologyCatalog(cliff.TopologyCatalogInput{Initial: input, InitialSelection: selected.Selection, Height: height, SourceKey: cliff.Key{2}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	step, e := cliff.BeginTopologyCatalog(full, []cliff.CliffTypeRow{{ID: input.CliffIDs[0], ModelStem: `Cliffs\Cliffs`, GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: input.GroundIDs[0]}}})
+	for e == nil && step.Selection == nil {
+		p := step.Probes[0]
+		step, e = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: p.ID, Path: p.Path})
+	}
+	if e != nil {
+		t.Fatal(e)
+	}
+	catalog, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{GroundIDs: step.Selection.RequiredGroundIDs(), SourceKey: cliff.Key{2}, OwnedBytes: 1 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	layers, e := special.CompileLayerState(special.LayerInput{Width: width, Height: width, Point: func(id uint32) ([7]byte, error) { return points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	surface, e = cliff.BindTopology(surface, cliff.TopologyBindInput{Catalog: catalog, Layers: layers, Snapshot: snapshot, Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	definition, e := blight.CompileDefinition(blight.DefinitionInput{ResourceKey: blight.Key{3}, UVQualityCache: 1})
+	if e != nil {
+		t.Fatal(e)
+	}
+	bstate, e := blight.CompileCold(blight.ColdInput{Definition: definition, Surface: surface, Ground: snapshot, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256, MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = doc.BindPathingRules(editdoc.PathingRules{DocID: "doc-1", Revision: 1, ID: "mcp-pathing", Bounds: [4][2]float32{{-1024, -1024}, {1024, -1024}, {-1024, 1024}, {1024, 1024}}, Ground: []editdoc.GroundPathingRule{{ID: groundID, Buildable: 1, Walkable: 1, Flyable: 1}}, Water: editdoc.WaterPathingRule{Present: true, DeepLevelPathing: 64}}); e != nil {
+		t.Fatal(e)
+	}
+	if e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: "doc-1", Revision: 1, Catalog: catalog, Surface: surface, Blight: bstate, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{2}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}}); e != nil {
+		t.Fatal(e)
+	}
+	q := &r10MCPQueue{fakeController: newFakeController(), doc: doc, rules: rules.ID, cliff: cliffID, queue: make(chan r10MCPWork, 8), done: make(chan struct{}), jobs: map[string]app.Job{}}
+	go q.run()
+	t.Cleanup(func() { close(q.queue); <-q.done; _ = doc.Close() })
+	s, e := Start(q, Options{ProjectDir: testProject(t)})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s, q
+}
+
+func r10MCPCall(s *Server, body string, change ...func(*http.Request)) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodPost, s.URL()+"/mcp", strings.NewReader(body))
+	r.RemoteAddr = "127.0.0.1:1234"
+	r.Header.Set("Authorization", "Bearer "+s.token)
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Accept", "application/json, text/event-stream")
+	r.Header.Set("MCP-Protocol-Version", mcpProtocolVersion)
+	for _, f := range change {
+		f(r)
+	}
+	w := httptest.NewRecorder()
+	s.serve(w, r)
+	return w
+}
+func r10Tool(t *testing.T, s *Server, name string, args any) json.RawMessage {
+	t.Helper()
+	body, e := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": "call", "method": "tools/call", "params": map[string]any{"name": name, "arguments": args}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	w := r10MCPCall(s, string(body))
+	var response struct {
+		Error  *mcpError `json:"error"`
+		Result struct {
+			Structured json.RawMessage `json:"structuredContent"`
+			IsError    bool            `json:"isError"`
+		} `json:"result"`
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &response) != nil || response.Error != nil || response.Result.IsError {
+		t.Fatal("MCP工具失败", w.Code, w.Body.String())
+	}
+	return response.Result.Structured
+}
+func r10QueueJob(t *testing.T, s *Server, q *r10MCPQueue, cmd app.Command) app.Job {
+	t.Helper()
+	raw := r10Tool(t, s, "v3_command", cmd)
+	var job app.Job
+	if json.Unmarshal(raw, &job) != nil || job.ID == "" {
+		t.Fatal("没有真实入队Job")
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		j, _ := q.Job(job.ID)
+		if j.Status != "queued" {
+			if j.Status == "failed" {
+				t.Fatal(j.Error)
+			}
+			var out app.Job
+			if json.Unmarshal(r10Tool(t, s, "v3_job", map[string]any{"id": job.ID}), &out) != nil || out.Status != j.Status {
+				t.Fatal("Job查询不沿真实执行")
+			}
+			return out
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("真实测试队列未完成")
+	return app.Job{}
+}
+
+func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
+	s, q := r10MCPServer(t)
+	w := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+	if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(mcpProtocolVersion)) {
+		t.Fatal(w.Body.String())
+	}
+	w = r10MCPCall(s, `{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	if w.Code != 202 || w.Body.Len() != 0 {
+		t.Fatal("initialized通知未202")
+	}
+	w = r10MCPCall(s, `{"jsonrpc":"2.0","id":"list","method":"tools/list","params":{}}`)
+	var list struct {
+		Result struct {
+			Tools []mcpTool `json:"tools"`
+		} `json:"result"`
+	}
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 5 {
+		t.Fatal(w.Body.String())
+	}
+	for n, name := range []string{"v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job"} {
+		if list.Result.Tools[n].Name != name {
+			t.Fatal("五工具顺序/发现不符")
+		}
+	}
+	state := r10Tool(t, s, "v3_state", map[string]any{})
+	if !bytes.Contains(state, []byte(q.rules)) {
+		t.Fatal("RulesID不能真实发现")
+	}
+	choices := r10Tool(t, s, "v3_cliff_choices", map[string]any{"docId": "doc-1", "expectedRevision": 1, "offset": 0, "limit": 1})
+	if !bytes.Contains(choices, []byte(`"TopologyPrepared":true`)) {
+		t.Fatal(string(choices))
+	}
+	read := func(rev uint64) editdoc.TerrainView {
+		var v editdoc.TerrainView
+		if json.Unmarshal(r10Tool(t, s, "v3_terrain_read", map[string]any{"docId": "doc-1", "expectedRevision": rev, "rect": []int{0, 0, 16, 16}}), &v) != nil {
+			t.Fatal("真实ReadTerrain解码失败")
+		}
+		return v
+	}
+	before := read(1)
+	r10QueueJob(t, s, q, app.Command{ID: "b", Action: "brush.begin", DocID: "doc-1", ExpectedRevision: 1, BrushBegin: &editdoc.BrushBegin{StrokeID: "stroke", Tool: editdoc.BrushCliff, RulesID: q.rules, Size: 1, Shape: editdoc.BrushSquare, Cliff: &editdoc.CliffBrush{CliffID: q.cliff, Operation: editdoc.CliffRaiseOne}}})
+	j := r10QueueJob(t, s, q, app.Command{ID: "s1", Action: "brush.stamp", DocID: "doc-1", ExpectedRevision: 1, BrushStamp: &editdoc.BrushStamp{StrokeID: "stroke", Sequence: 1, World: [2]float64{32, 32}}})
+	if j.Status != "author_committed" || j.Receipt != nil || j.Delta == nil || len(j.Delta.Points) != 9 {
+		t.Fatal("接纳冒呈现或真实九点未贯通", j)
+	}
+	after := read(2)
+	if len(before.Points) != 289 || after.Points[144][6] != 3 || before.Points[144][6] != 0xf2 {
+		t.Fatal("读前/后未沿真实作者")
+	}
+	for n, v := range after.Points {
+		x, y := n%17, n/17
+		inside := x >= 7 && x <= 9 && y >= 7 && y <= 9
+		if !inside && v != before.Points[n] {
+			t.Fatal("独立九点允许域外变化")
+		}
+		if inside && (v[0] != 0 || v[1] != 32 || v[2] != 0 || v[3] != 0 || v[4] != 0 || v[5]&31 != 11) {
+			t.Fatal("独立保留位失败")
+		}
+	}
+	j = r10QueueJob(t, s, q, app.Command{ID: "s2", Action: "brush.stamp", DocID: "doc-1", ExpectedRevision: 2, BrushStamp: &editdoc.BrushStamp{StrokeID: "stroke", Sequence: 2, World: [2]float64{32, 32}}})
+	if !j.Noop || j.Revision != 2 {
+		t.Fatal("同world无hit仍必须实发且Noop")
+	}
+	r10QueueJob(t, s, q, app.Command{ID: "e", Action: "brush.end", DocID: "doc-1", ExpectedRevision: 2, BrushEnd: &editdoc.BrushEnd{StrokeID: "stroke", LastSequence: 2}})
+	if q.accepted != 4 {
+		t.Fatal("没有恰好四次真实入队", q.accepted)
+	}
+}
+
+func TestR10MCPStrictEnvelopeSessionAndBoundedResults(t *testing.T) {
+	s, q := r10MCPServer(t)
+	initial := q.doc.State()
+	for _, body := range []string{`[]`, `{"jsonrpc":"2.0","id":null,"method":"ping"}`, `{"jsonrpc":"1.0","id":1,"method":"ping"}`, `{"jsonrpc":"2.0","id":1,"method":"ping","unknown":1}`, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"cursor":"more"}}`, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"not_a_tool","arguments":{}}}`} {
+		w := r10MCPCall(s, body)
+		if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"error"`)) {
+			t.Fatal("坏包络未协议错误", w.Code, w.Body.String())
+		}
+	}
+	for _, args := range []map[string]any{{"docId": "other", "expectedRevision": 1, "rect": []int{0, 0, 1, 1}}, {"docId": "doc-1", "expectedRevision": 2, "rect": []int{0, 0, 1, 1}}, {"docId": "doc-1", "expectedRevision": 1, "rect": []int{0, 0, 64, 64}}, {"docId": "doc-1", "expectedRevision": 1, "rect": []int{0, 0, 1}}} {
+		b, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": "v3_terrain_read", "arguments": args}})
+		w := r10MCPCall(s, string(b))
+		if !bytes.Contains(w.Body.Bytes(), []byte(`"isError":true`)) {
+			t.Fatal("边界/CAS未工具错误", w.Body.String())
+		}
+	}
+	for _, test := range []struct {
+		change func(*http.Request)
+		status int
+	}{{func(r *http.Request) { r.Header.Del("Authorization") }, 401}, {func(r *http.Request) { r.Header.Set("Origin", "null") }, 403}, {func(r *http.Request) { r.Method = "GET" }, 405}, {func(r *http.Request) { r.Header.Del("Accept") }, 406}} {
+		w := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"ping"}`, test.change)
+		if w.Code != test.status {
+			t.Fatal(w.Code, test.status)
+		}
+	}
+	w := r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"ping"}`, func(r *http.Request) { r.Header.Set("MCP-Protocol-Version", "wrong") })
+	if !bytes.Contains(w.Body.Bytes(), []byte(`"error"`)) {
+		t.Fatal("版本头未核")
+	}
+	// 无客户端session注册表；每次请求自行携带协商版本，可无状态处理正常生命周期。
+	w = r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"future","capabilities":{},"clientInfo":{"name":"test"}}}`)
+	if !bytes.Contains(w.Body.Bytes(), []byte(mcpProtocolVersion)) {
+		t.Fatal("未返回唯一支持版本")
+	}
+	w = r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+	if w.Code != 200 || bytes.Contains(w.Body.Bytes(), []byte(`"error"`)) {
+		t.Fatal("无状态正常ping失败")
+	}
+	if q.doc.State() != initial || q.accepted != 0 {
+		t.Fatal("只读/失败MCP改变作者或入队")
+	}
+	w = r10MCPCall(s, strings.Repeat(" ", limits.RequestBytes+1))
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatal("MCP正文没有共用1MiB门", w.Code)
+	}
+	q.fakeController.mu.Lock()
+	q.fakeController.state.LastError = strings.Repeat("界", limits.JSONBytes/2)
+	q.fakeController.mu.Unlock()
+	w = r10MCPCall(s, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"v3_state","arguments":{}}}`)
+	if w.Code != http.StatusRequestEntityTooLarge || w.Body.Len() > 4096 {
+		t.Fatal("MCP结果没有共用2MiB门", w.Code, w.Body.Len())
+	}
+	for _, tool := range mcpTools() {
+		b, _ := json.Marshal(tool)
+		if len(b) > 64<<10 || bytes.Contains(b, []byte(s.token)) || bytes.Contains(b, []byte(`"required":null`)) {
+			t.Fatal("schema越界/泄密/非法空required")
+		}
+	}
+}

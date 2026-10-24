@@ -9,7 +9,11 @@ import (
 
 func utcNow() time.Time { return time.Now().UTC() }
 
-type frameGoal struct{ Scene, AfterToken, Camera, Environment, Simulation, AfterSample uint64 }
+type frameGoal struct {
+	Scene, AfterToken, Camera, Environment, Simulation, AfterSample uint64
+	Order                                                           uint64
+	ExpectedDerived                                                 render.AssetKey
+}
 
 func (c *Controller) markFrameGoal(id string, s render.Status) {
 	c.mu.Lock()
@@ -17,6 +21,12 @@ func (c *Controller) markFrameGoal(id string, s render.Status) {
 		c.goals = map[string]frameGoal{}
 	}
 	c.goals[id] = frameGoal{Scene: s.Scene, AfterToken: s.LastToken, Camera: c.camera.Revision, Environment: s.EnvironmentRevision}
+	g := c.goals[id]
+	g.Order = c.terrainAcceptedOrder
+	if c.prepared != nil && c.prepared.Cliffs != nil && c.prepared.Cliffs.State != nil {
+		g.ExpectedDerived = render.AssetKey(c.prepared.Cliffs.State.Info().DerivedKey)
+	}
+	c.goals[id] = g
 	if c.playback != nil {
 		g := c.goals[id]
 		g.Simulation = c.playback.revision
@@ -26,7 +36,13 @@ func (c *Controller) markFrameGoal(id string, s render.Status) {
 	c.mu.Unlock()
 }
 func goalMatches(g frameGoal, j Job, r *render.Receipt, width, height int) bool {
+	if r != nil && g.ExpectedDerived != (render.AssetKey{}) && r.TerrainDerivedHash != g.ExpectedDerived {
+		return false
+	}
 	return r != nil && g.Simulation > 0 && r.Identity.SimulationRevision == g.Simulation && r.Identity.SampleSerial > g.AfterSample && r.Submission > 0 && r.DeviceEpoch > 0 && r.Identity.View > 0 && r.Identity.ViewEpoch > 0 && r.FlightCount > 0 && r.FlightSlot < r.FlightCount && r.Identity.DocID == j.DocID && r.Identity.Revision == j.Revision && r.Identity.Scene == g.Scene && r.Identity.Token > g.AfterToken && r.Identity.CameraRevision == g.Camera && r.Identity.EnvironmentRevision == g.Environment && int(r.Width) == width && int(r.Height) == height && !r.CompletedUTC.IsZero() && !r.PresentedUTC.IsZero()
+}
+func goalOrderSuperseded(g frameGoal, accepted uint64) bool {
+	return g.Order != 0 && g.Order < accepted
 }
 func goalSuperseded(g frameGoal, j Job, r *render.Receipt) bool {
 	if r == nil || r.Submission == 0 || r.DeviceEpoch == 0 || r.CompletedUTC.IsZero() || r.PresentedUTC.IsZero() {
@@ -107,7 +123,12 @@ func (c *Controller) tickViewAndJobs() error {
 				if !ok {
 					continue
 				}
-				if goalMatches(goal, j, receipt, w, h) {
+				if goalOrderSuperseded(goal, c.terrainAcceptedOrder) && receipt.Identity.DocID == j.DocID && receipt.Identity.Scene == goal.Scene && receipt.Identity.Token > goal.AfterToken && !receipt.CompletedUTC.IsZero() && !receipt.PresentedUTC.IsZero() {
+					j.Status = "superseded"
+					j.Error = "后继实际队列前缀已接纳，本状态未独立观察"
+					c.jobs[id] = j
+					delete(c.goals, id)
+				} else if goalMatches(goal, j, receipt, w, h) {
 					j.Status = "completed"
 					copy := *receipt
 					j.Receipt = &copy

@@ -19,8 +19,11 @@ func terrainChangeKinds(points []editdoc.TerrainPointChange) (render.TerrainChan
 			return 0, errors.New("地形净证点重复")
 		}
 		seen[id] = true
-		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xd0 != 0 || (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
+		if (p.Before[1]^p.After[1])&0xc0 != 0 || p.Before[2] != p.After[2] || p.Before[3] != p.After[3] || (p.Before[4]^p.After[4])&0xd0 != 0 {
 			return 0, errors.New("地形净证改变高度低14位、地表材质或荒芜以外作者位")
+		}
+		if (p.Before[5]^p.After[5])&0xe0 != 0 || p.Before[6] != p.After[6] {
+			out |= render.TerrainChangeTopology
 		}
 		if p.Before[0] != p.After[0] || (p.Before[1]^p.After[1])&63 != 0 {
 			out |= render.TerrainChangeHeightLow14

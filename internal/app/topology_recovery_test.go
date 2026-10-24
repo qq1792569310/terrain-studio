@@ -1,0 +1,195 @@
+package app
+
+import (
+	"bytes"
+	"testing"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+)
+
+func r10Clone(p *sceneimport.Prepared) *sceneimport.Prepared {
+	q := r6ClonePrepared(p)
+	if p.Scene.Blight != nil {
+		source := *p.Scene.Blight
+		q.Scene.Blight = &source
+		b := *p.Blight
+		q.Blight = &b
+	}
+	return q
+}
+
+// 已准备合法热前态，低14正反两笔都不抽RNG，保证V05从真实H3分支开始。
+func r10MaintenanceBase(t *testing.T) (*sceneimport.Prepared, *editdoc.Document) {
+	t.Helper()
+	p, d := r10AppFixtureKind(t, true)
+	surface, e := newTerrainSurface(p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for n, delta := range []int32{1, -1} {
+		change, e := d.Apply(editdoc.Meta{CommandID: string(rune('a' + n)), ExpectedRevision: d.State().Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{6, 6, 6, 6}, DeltaRaw: delta}}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		r10PublishAccepted(t, p, surface, change)
+	}
+	return p, d
+}
+func r10Maintenance(t *testing.T, p *sceneimport.Prepared, d *editdoc.Document) editdoc.ChangeSet {
+	t.Helper()
+	_, e := d.BeginBrush(editdoc.Meta{CommandID: "maintenance-begin", ExpectedRevision: d.State().Revision}, editdoc.BrushBegin{StrokeID: "maintenance", Tool: editdoc.BrushCliff, RulesID: p.Rules.ID, Size: 2, Shape: editdoc.BrushSquare, Cliff: &editdoc.CliffBrush{CliffID: p.Terrain.CliffIDs[16], Operation: editdoc.CliffFlatten}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	r, e := d.StampBrush(editdoc.Meta{CommandID: "maintenance-stamp", ExpectedRevision: d.State().Revision}, editdoc.BrushStamp{StrokeID: "maintenance", Sequence: 1, World: [2]float64{-640, -640}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	r10End(t, d, "maintenance", 1)
+	return r.Change
+}
+
+func r10Tail(t *testing.T, base *sceneimport.Prepared, doc *editdoc.Document, count int) (*sceneimport.Prepared, []renderTailEntry) {
+	t.Helper()
+	fresh := r10Clone(base)
+	surface, e := newTerrainSurface(fresh)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var tail []renderTailEntry
+	beforeOrder := uint64(0)
+	for n, order := range []uint64{101, 107, 129, 144} {
+		if n >= count {
+			break
+		}
+		var d editdoc.ChangeSet
+		switch n {
+		case 0:
+			d = r10Maintenance(t, fresh, doc)
+		case 1:
+			d, e = doc.Apply(editdoc.Meta{CommandID: "tail-height", ExpectedRevision: doc.State().Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{10, 10, 10, 10}, DeltaRaw: 1}}})
+		case 2:
+			d, e = doc.Undo(editdoc.Meta{CommandID: "tail-undo", ExpectedRevision: doc.State().Revision})
+		case 3:
+			d, e = doc.Redo(editdoc.Meta{CommandID: "tail-redo", ExpectedRevision: doc.State().Revision})
+		}
+		if e != nil {
+			t.Fatal(e)
+		}
+		binding, e := render.BindTerrainPlan(d.Terrain, beforeOrder, order)
+		if e != nil {
+			t.Fatal(e)
+		}
+		tail = append(tail, renderTailEntry{job: d.CommandID, delta: &d, binding: binding, beforeOrder: beforeOrder, afterOrder: order})
+		r10PublishAccepted(t, fresh, surface, d)
+		beforeOrder = order
+	}
+	return fresh, tail
+}
+
+func TestR10ControllerTopologyRecoveryKeepsMixedSameRevisionTail(t *testing.T) {
+	p, doc := r10MaintenanceBase(t)
+	surface, e := newTerrainSurface(p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	cp, e := render.NewCliffRecoveryState(p.Scene)
+	if e != nil {
+		t.Fatal(e)
+	}
+	clock, model, shadow, e := prepareColdModelState(p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	order, e := render.TerrainCheckpointOrder(shadow, model, cp)
+	if e != nil || order != 0 || cp.Info().Revision != 3 {
+		t.Fatal("真实CPU基底边界", order, e)
+	}
+	fresh, tail := r10Tail(t, p, doc, 4)
+	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
+	before := bytes.Clone(p.GroundBytes)
+	state := surface.state
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, tail, 144); e != nil {
+		t.Fatal(e)
+	}
+	if len(fresh.Scene.PendingShadowChanges) != 4 || fresh.Scene.PendingShadowChanges[0].Revision != 3 || fresh.Scene.PendingShadowChanges[0].TerrainPlan != tail[0].delta.Terrain {
+		t.Fatal("同rev维护或同体尾被截")
+	}
+	if _, e = prepareModelRecovery(clock, model, fresh, 3); e != nil {
+		t.Fatal(e)
+	}
+	plan, e := prepareCliffRecovery(p, fresh, 3, cp, surface, cp.Info().CatalogHash)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer plan.abort()
+	if fresh.Scene.CliffRecovery != cp || len(fresh.Scene.PendingCliffChanges) != 4 || surface.state != state || !bytes.Equal(p.GroundBytes, before) {
+		t.Fatal("恢复提前发布/换冷态/污染基底")
+	}
+	if tail[0].delta.Terrain.Info().RandomDraws != 81 || fresh.Scene.PendingCliffChanges[0].TerrainPlan != tail[0].delta.Terrain {
+		t.Fatal("恢复重抽或替换原计划")
+	}
+	// 实际队首只出一笔，不能因后两笔同rev而批删。
+	c := &Controller{renderTail: append([]renderTailEntry(nil), tail...), terrainQueuedOrder: 144}
+	c.renderAppliedLocked(*tail[0].delta)
+	if len(c.renderTail) != 3 || c.terrainAcceptedOrder != 101 || c.terrainQueuedOrder != 144 {
+		t.Fatal("按revision批弹了真实前缀")
+	}
+}
+
+func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testing.T) {
+	p, doc := r10MaintenanceBase(t)
+	cp, e := render.NewCliffRecoveryState(p.Scene)
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, model, shadow, e := prepareColdModelState(p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	fresh, tail := r10Tail(t, p, doc, 1)
+	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
+	if tail[0].delta.Revision != 3 || !tail[0].delta.Noop {
+		t.Fatal("未覆盖same-rev")
+	}
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, nil, 101); e == nil {
+		t.Fatal("同rev/key旧CP漏尾冒Q101")
+	}
+	bad := append([]renderTailEntry(nil), tail...)
+	bad[0].beforeOrder = 77
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, bad, 101); e == nil {
+		t.Fatal("错前驱接纳")
+	}
+	bad = append([]renderTailEntry(nil), tail...)
+	bad[0].binding = nil
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, bad, 101); e == nil {
+		t.Fatal("恢复重签替代缺失capsule")
+	}
+	bad = append([]renderTailEntry(nil), tail...)
+	bad = append(bad, bad[0])
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, bad, 101); e == nil {
+		t.Fatal("重复维护尾接纳")
+	}
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, tail, 102); e == nil {
+		t.Fatal("最终Q不等仍接纳")
+	}
+	if e = prepareRenderRecovery(p, fresh, 3, shadow, tail, 101); e != nil {
+		t.Fatal("原完整尾不可重试", e)
+	}
+	c := &Controller{doc: doc, loading: true, generation: 4, terrainQueuedOrder: 101, jobs: map[string]Job{"recover": {Action: "recover", generation: 4, order: 200}}}
+	capture := event{job: "recover", generation: 4, doc: doc, recoveryCapture: true, recoveryOrder: 101}
+	if !c.recoveryCaptureValidLocked(capture) {
+		t.Fatal("原loading/FIFO/Q切片无效")
+	}
+	c.terrainQueuedOrder = 102
+	if c.recoveryCaptureValidLocked(capture) {
+		t.Fatal("same-rev Q漂移未拒")
+	}
+	c.terrainQueuedOrder = 101
+	c.generation++
+	if c.recoveryCaptureValidLocked(capture) {
+		t.Fatal("新Open更代未拒")
+	}
+}

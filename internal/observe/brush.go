@@ -29,16 +29,20 @@ func validateBrushCommand(cmd app.Command) error {
 		}
 		switch v.Tool {
 		case editdoc.BrushRaise, editdoc.BrushLower, editdoc.BrushPlateau, editdoc.BrushSmooth:
-			if v.Texture != nil {
+			if v.Texture != nil || v.Cliff != nil {
 				return fmt.Errorf("高度笔刷不接受纹理参数")
 			}
 		case editdoc.BrushTexture:
-			if v.Texture == nil || v.Texture.GroundID == ([4]byte{}) || v.Texture.Variation < -1 || v.Texture.Variation > 31 {
+			if v.Cliff != nil || v.Texture == nil || v.Texture.GroundID == ([4]byte{}) || v.Texture.Variation < -1 || v.Texture.Variation > 31 {
 				return fmt.Errorf("纹理笔刷参数无效")
 			}
 		case editdoc.BrushBlight:
-			if v.Texture != nil {
+			if v.Texture != nil || v.Cliff != nil {
 				return fmt.Errorf("荒芜笔刷不接受纹理参数")
+			}
+		case editdoc.BrushCliff:
+			if v.Texture != nil || v.Cliff == nil || v.Cliff.CliffID == ([4]byte{}) || v.Cliff.Operation > editdoc.CliffRaiseTwo {
+				return fmt.Errorf("悬崖笔刷需要原四字ID和操作0..4，不接受纹理/变体参数")
 			}
 		default:
 			return fmt.Errorf("未开放该笔刷")
