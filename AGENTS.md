@@ -1,3 +1,17 @@
+# 当前0.12.0水／receiver夹具与HTTP助手修复待集中复验（2026-10-25）
+
+来源`bca70c39e0e58317689004ddfaf3c00857999945`的[真实结果](tmp/r11-20261024/root-coordination/render-contract-concentrated-results-r0.json)为CPU/race各3主**2过／1失败／0skip**；按实际来源合并148主为147过／1水断言失败，不冒本SHA全148重跑，54份race日志未见DATA RACE。唯一GPU已真实执行G00提交／完成／3993600B图像复制后因白色像素不符失败，不能写成未执行或整主通过；20copy＋4nocapture全矩阵尚未闭合。
+
+依[本批授权](tmp/r11-20261024/root-coordination/fixture-semantics-repair-authorization-r0.md)，[B两测试READY](tmp/b-r11-fixture-semantics-r0/ready-manifest-r0.json)准确核WaterFlag40／raw8320／Static32与Ground0、64、128，Depth32、−32、−96对应Wet为true、false、false；receiver LUT行0／1白RGB、alpha0，对象行2／3白RGB、alpha255，保ShadowEnabled及真实receiver几何／Ref／draw。旧“全白中性”解释在[B新说明](tmp/b-r11-fixture-semantics-r0/handoff-r0.md)订正，旧原件、生产与独立金值保持。根已保存B实际提交`dd4fb21264d0be887c84d3c13ca1b2df4fc0be09`，修后尚未运行。
+
+首次15ead EXE的blank PID193804已正常exit0／crashBytes0；HTTP助手因返回身份摘要而被当成含fs的完整上下文，在open前失败，实际0phase／0PNG／0open/edit/save。[全新r1助手READY](tmp/acceptance-0.12.0/http-helper-repair-r1/ready-manifest-r1.json)修完整h返回、P00失败记录边界及imports／结果名，三文件仅node --check与接口静态核，未导入或调用HTTP；[新CLI](tmp/acceptance-0.12.0/http-helper-repair-r1/handoff-r1.md)须由根在新blank PID及全新record／artifact执行。15phase／12PNG／一次Save、独立审计与同EXE新PID目标不扩展，当前地图HTTP编辑／保存冷开尚未完成。
+
+[共享夹具B9实际影响说明](tmp/b-r11-fixture-semantics-r0/related-checks-r0.json)已审，根定最小Joint一主CPU/race加唯一GPU复验，其余147过保各实际来源。产品仍沿15ead EXE，2018产品／853工具编译输入及已冻独立输入保持，不为测试或维护SHA重建。[本次七文档交付](tmp/r11-20261024/c-fixture-semantics-repair-r0/handoff-r0.md)仅短前置，旧全文字节／语态／顺序及失败证据保全；不填未来提交或修后通过。
+
+固定同一Sol/max三人池继续复用，根独占集中验收与串行中文Git。**0.12.0尚未验收；已知问题修复、相关验收通过并正式提交后暂停，不开展后续版本。** 完整V3及原生1:1仍未完成，取消的GUI编辑不恢复。
+
+## 本轮夹具语义与HTTP助手修复前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前0.12.0三处渲染测试合同修复待集中复验（2026-10-25）
 
 实际来源`eb885f8fc5ee7219960389d483bb683ec3ce9d38`的[本轮结果](tmp/r11-20261024/root-coordination/schedule-test-repair-concentrated-results-r0.json)为CPU/race各35主**32过／3失败／0skip、零编译阻断**，子40过／1失败／0skip；根逐58份race日志未见DATA RACE。合并原113过后，148唯一主现145过／3失败，按各实际来源保留，不冒本SHA全148重跑。
