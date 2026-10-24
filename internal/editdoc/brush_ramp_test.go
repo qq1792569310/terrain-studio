@@ -58,7 +58,7 @@ func r11Universe(t testing.TB, d *Document) *MaterialUniverse {
 	}
 	return u
 }
-func r11Open(t testing.TB, raw []byte, palette [][4]byte, mixed bool) *Document {
+func r11Open(t testing.TB, raw []byte, palette [][4]byte, mixed bool, displayGround ...[4]byte) *Document {
 	t.Helper()
 	terrain, rules, path := r8Input(17, 17, BuildBlightDCT(0, 0, 0, 0, 0))
 	terrain.Custom = 1
@@ -115,7 +115,7 @@ func r11Open(t testing.TB, raw []byte, palette [][4]byte, mixed bool) *Document 
 	}
 	path.DocID, path.Revision = d.id, d.revision
 	r2Bind(t, d, path)
-	r11BindDoc(t, d, 1)
+	r11BindDoc(t, d, 1, displayGround...)
 	return d
 }
 func r11Begin(t testing.TB, d *Document, id string, b RampBrush) {
@@ -164,7 +164,7 @@ func r11Maintain(t testing.TB, d *Document) ChangeSet {
 	}
 	return v
 }
-func r11BindDoc(t testing.TB, d *Document, count int) {
+func r11BindDoc(t testing.TB, d *Document, count int, displayGround ...[4]byte) {
 	t.Helper()
 	w, h := uint32(d.terrain.Width), uint32(d.terrain.Height)
 	points := make([][7]byte, w*h)
@@ -193,13 +193,18 @@ func r11BindDoc(t testing.TB, d *Document, count int) {
 			input.SpecialModels = append(input.SpecialModels, special.ModelRule{TypeID: id, File: "fixture", NumVar: 1, FileSourceKey: special.Key{1}, NumVarSourceKey: special.Key{2}})
 		}
 	}
-	plan, e := cliff.PlanSelection(input)
+	plan, e := cliff.PlanLogicalSelection(input)
 	if e != nil {
 		t.Fatal(e)
 	}
 	rows := make([]cliff.CliffTypeRow, len(types))
 	for i, id := range types {
 		rows[i] = cliff.CliffTypeRow{PaletteIndex: uint32(i), ID: id, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: ground[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}}
+	}
+	if len(displayGround) > 0 {
+		for i := range rows {
+			rows[i].GroundTile = cliff.CliffTileField{Kind: cliff.CliffTileID, ID: cliff.FourCC(displayGround[0])}
+		}
 	}
 	present := func(path string) bool {
 		at := len(path) - 5
@@ -248,7 +253,12 @@ func r11BindDoc(t testing.TB, d *Document, count int) {
 			t.Fatal(e)
 		}
 	}
-	cat, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: resources(step.Selection.ModelRequests()), GroundIDs: ground, SourceKey: cliff.Key{0x10, 3}, OwnedBytes: 8 << 20})
+	materials := r11Universe(t, d)
+	pool := make([]cliff.FourCC, 0, len(materials.rows))
+	for _, row := range materials.rows {
+		pool = append(pool, cliff.FourCC(row.ID))
+	}
+	cat, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: resources(step.Selection.ModelRequests()), GroundIDs: pool, SourceKey: cliff.Key{0x10, 3}, OwnedBytes: 8 << 20})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -264,11 +274,11 @@ func r11BindDoc(t testing.TB, d *Document, count int) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1), MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snap, Surface: initial, Limits: blight.Limits{MaxPoints: uint64(w) * uint64(h), MaxQuads: uint64(w-1) * uint64(h-1), MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = d.BindTerrainRuntime(TerrainRuntimeBinding{DocID: d.id, Revision: d.revision, Catalog: cat, Surface: initial, Blight: bs, CliffRules: CliffBrushRules{CatalogKey: cat.Info().Key, Height: height, SourceKey: [32]byte{0x10, 4}}, Limits: TerrainRuntimeLimits{512 << 20, 512 << 20, 1 << 24, 32 << 20}, Materials: r11Universe(t, d), ScheduleEnabled: true}); e != nil {
+	if e = d.BindTerrainRuntime(TerrainRuntimeBinding{DocID: d.id, Revision: d.revision, Catalog: cat, Surface: initial, Blight: bs, CliffRules: CliffBrushRules{CatalogKey: cat.Info().Key, Height: height, SourceKey: [32]byte{0x10, 4}}, Limits: TerrainRuntimeLimits{512 << 20, 512 << 20, 1 << 24, 32 << 20}, Materials: materials, ScheduleEnabled: true}); e != nil {
 		t.Fatal(e)
 	}
 }

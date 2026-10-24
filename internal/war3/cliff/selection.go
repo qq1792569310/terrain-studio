@@ -84,6 +84,7 @@ type displayPlan struct {
 	upper bool
 }
 type SelectionPlan struct {
+	logical       bool
 	layout        *GridLayout
 	stamp         GroundStamp
 	bound         bool
@@ -153,6 +154,10 @@ func (s *Selection) ModelRequests() []ModelRequest {
 	}
 	return append([]ModelRequest(nil), s.models...)
 }
+
+// LogicalCold只声明无实例冷选择；请求目录仍完整，未执行display不扩运行表。
+func (s *Selection) LogicalCold() bool { return s != nil && s.plan != nil && s.plan.logical }
+
 func (s *Selection) RuntimeGrounds() []RuntimeGround {
 	if s == nil {
 		return nil
@@ -470,6 +475,21 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 	copy(p.key[:], h.Sum(nil))
 	return p, nil
 }
+
+// 资源选择可以检查完整可达字段，但实际display/PN/实例留给首个维护。
+func PlanLogicalSelection(in SelectionInput) (*SelectionPlan, error) {
+	p, e := PlanSelection(in)
+	if e != nil {
+		return nil, e
+	}
+	p.logical = true
+	h := sha256.New()
+	h.Write([]byte("R11/LogicalSelection/1"))
+	h.Write(p.key[:])
+	copy(p.key[:], h.Sum(nil))
+	return p, nil
+}
+
 func BeginSelection(p *SelectionPlan, rows []CliffTypeRow) (SelectionStep, error) {
 	if p == nil {
 		return SelectionStep{}, fault(InvalidInput, "selection", "计划为空")
@@ -601,7 +621,7 @@ func finishSelection(c *SelectionCursor) (*Selection, error) {
 			i := y*p.layout.info.Width + x
 			pd := p.display[i]
 			d := DisplayTile{Point: PointID(i), AuthorGroundIndex: p.low[i], Code: 14, Kind: DisplayInvalid}
-			if pd.typ >= 0 {
+			if pd.typ >= 0 && !p.logical {
 				row := c.rows[uint32(pd.typ)]
 				tile := row.GroundTile
 				if pd.upper {

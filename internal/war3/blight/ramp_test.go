@@ -7,7 +7,7 @@ import (
 )
 
 func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
-	old, snap, cat := r10BlightTopologyFixture(t)
+	old, snap, cat := r10BlightTopologyFixture(t, true)
 	surface, e := cliff.ColdSchedule(old.surface, r7CliffLimits())
 	if e != nil {
 		t.Fatal(e)

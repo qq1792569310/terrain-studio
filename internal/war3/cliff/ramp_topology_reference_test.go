@@ -73,6 +73,14 @@ func TestR11RampCatalogAllPatternsAndDynamicSelection(t *testing.T) {
 
 }
 func TestR11RampTopologyDependenciesSurfaceAndCOW(t *testing.T) {
+	t.Run("拒已建预览伪冷", func(t *testing.T) {
+		legacy, _, _ := r10TopologyFixture(t, 17, 17, 14, false, 1)
+		identity := legacy.Info()
+		if _, e := ColdSchedule(legacy, rlimits()); e == nil || legacy.Info() != identity {
+			t.Fatal("完整legacy预览被清空冒逻辑冷根")
+		}
+	})
+
 	s, snap, cat := r11ScheduledFixture(t)
 	wall := r10WallInput(s, snap, cat)
 	p, sp, e := PrepareAuthor(s, wall, 1)

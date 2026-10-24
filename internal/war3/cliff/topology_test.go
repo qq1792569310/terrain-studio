@@ -19,7 +19,7 @@ Normals 4 { {0,0,1},{0,0,1},{0,0,1},{0,0,1}, }
 TVertices 4 { {0,0},{1,0},{0,1},{1,1}, } VertexGroup { 0,0,0,0, }
 Faces 1 6 { Triangles { {0,2,1},{1,2,3}, } } Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`
 
-func r10TopologyFixture(t *testing.T, w, h uint32, maxLayer int32, extra bool, count int) (*State, GroundSnapshot, *TopologyCatalog) {
+func r10TopologyFixture(t *testing.T, w, h uint32, maxLayer int32, extra bool, count int, logical ...bool) (*State, GroundSnapshot, *TopologyCatalog) {
 	t.Helper()
 	l, s := rsnapshot(t, w, h, Vec2{-1024, -1024})
 	height, e := special.CompileHeight(special.HeightInput{Value: float32(maxLayer*128 - 256), SourceKey: special.Key{0x10}})
@@ -38,7 +38,11 @@ func r10TopologyFixture(t *testing.T, w, h uint32, maxLayer int32, extra bool, c
 	}
 	row := CliffTypeRow{PaletteIndex: 0, ID: FourCC{'C', 'L', 'd', 'i'}, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: CliffTileField{Kind: CliffTileID, ID: tile}, UpperTile: CliffTileField{Kind: CliffTileNothing, Raw: "_"}}
 	input := SelectionInput{Layout: l, Snapshot: s, GroundIDs: ground, CliffIDs: []FourCC{row.ID}, Profile: KKWEEditorPreviewProfile(), Limits: rlimits()}
-	p, e := PlanSelection(input)
+	planSelection := PlanSelection
+	if len(logical) > 0 && logical[0] {
+		planSelection = PlanLogicalSelection
+	}
+	p, e := planSelection(input)
 	if e != nil {
 		t.Fatal(e)
 	}

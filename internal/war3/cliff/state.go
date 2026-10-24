@@ -85,6 +85,8 @@ type pointValue struct {
 	variation byte
 }
 type State struct {
+	logicalCold               bool
+	logicalPointKey           Key
 	layout                    *GridLayout
 	stamp                     GroundStamp
 	bound                     bool

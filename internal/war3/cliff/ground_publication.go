@@ -80,12 +80,17 @@ func cellReason(l *GridLayout, s GroundSnapshot, cell CellID, special map[CellID
 	return GroundPublished, nil
 }
 func (s *State) GroundCell(id CellID) (GroundCellPublication, error) {
-	if s != nil && s.Scheduled() {
+	if s != nil && (s.Scheduled() || s.logicalCold) {
 		if p := pageGet(s.groundPublications, uint32(id)); p != nil {
 			n := *p
 			n.Layers = append([]GroundLayer(nil), p.Layers...)
 			return n, nil
 		}
+		if _, e := s.layout.cellPoints(id); e != nil {
+			return GroundCellPublication{}, e
+		}
+		// 未执行块没有发布面，也不提前按最新作者/表构造primitive。
+		return GroundCellPublication{Cell: id}, nil
 	}
 	return s.currentGroundCell(id)
 }

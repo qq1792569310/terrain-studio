@@ -15,7 +15,7 @@ func r11ScheduleInput(s *State, rect [4]float32) ScheduleInput {
 }
 func r11ScheduledFixture(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog) {
 	t.Helper()
-	s, snap, cat := r10TopologyFixture(t, 17, 17, 14, false, 1)
+	s, snap, cat := r10TopologyFixture(t, 17, 17, 14, false, 1, true)
 	n, e := ColdSchedule(s, rlimits())
 	if e != nil {
 		t.Fatal(e)

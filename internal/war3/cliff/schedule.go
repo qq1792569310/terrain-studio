@@ -261,58 +261,49 @@ func ScheduleScopeKey(camera ScheduleCamera, policy SchedulePolicy) (Key, error)
 	return k, nil
 }
 
-// 这里只改变逻辑冷根，已编译的目录源不等于已驻留实例或GPU cache。
+// 只接受真正无实例初根；拒绝把已执行预览清空后伪装冷调度。
 func ColdSchedule(before *State, limits Limits) (*State, error) {
-	if before == nil || before.catalog == nil || before.schedule != nil {
-		return nil, fault(IdentityMismatch, "schedule-cold", "缺同体目录或重复绑定")
+	if before == nil || before.catalog == nil || !before.logicalCold || before.schedule != nil || before.stamp != before.catalog.stamp {
+		return nil, fault(IdentityMismatch, "schedule-cold", "缺初始同体目录或重复绑定")
 	}
 	if err := checkLimits(limits); err != nil {
 		return nil, err
 	}
+	if before.logicalPointKey != (pageKey(before.points)) || before.RuntimeGroundCount() != uint32(len(before.catalog.ground)) {
+		return nil, fault(IdentityMismatch, "schedule-cold", "初始PN/display页或原N被提前执行改写")
+	}
+	for i, id := range before.catalog.ground {
+		row, e := before.RuntimeGround(uint32(i))
+		if e != nil || row.ID != id {
+			return nil, fault(IdentityMismatch, "schedule-cold", "原表顺序被提前改写")
+		}
+	}
+	extra, e := logicalScheduleBytes(uint64(before.layout.info.ChunkWidth) * uint64(before.layout.info.ChunkHeight))
+	if e != nil {
+		return nil, e
+	}
+	if before.cost.OwnedBytes > limits.MaxOwnedBytes || extra > limits.MaxOwnedBytes-before.cost.OwnedBytes {
+		return nil, fault(CapacityExceeded, "schedule-cold", "调度整页构造前超额")
+	}
 	n := before.Clone()
+
+	if n.slots != 0 || n.chunks != nil || n.groundPublications != nil {
+		return nil, fault(IdentityMismatch, "schedule-cold", "逻辑初根夹带已执行体或发布")
+	}
 	r := &scheduleRoot{}
 	h := sha256.New()
-	h.Write([]byte("V3LogicalColdBounds1"))
-	h.Write(before.layout.info.Key[:])
-	for _, id := range before.layout.ColdChunkOrder() {
-		points := before.layout.chunkPoints(id)
-		bounds := AABB{Min: Vec3{float32(math.Inf(1)), float32(math.Inf(1)), float32(math.Inf(1))}, Max: Vec3{float32(math.Inf(-1)), float32(math.Inf(-1)), float32(math.Inf(-1))}}
-		for _, q := range points {
-			p := pageGet(before.points, uint32(q)).surface.Position
-			for axis := range p {
-				bounds.Min[axis] = min(bounds.Min[axis], p[axis])
-				bounds.Max[axis] = max(bounds.Max[axis], p[axis])
-			}
-		}
-		if old := pageGet(before.chunks, uint32(id)); old != nil {
-			n.cost.OwnedBytes -= chunkOwned(old)
-		}
-		v := ChunkSchedule{ID: id, Dirty: 0x8000, StoredBounds: bounds}
-		v.StoredBoundsKey = boundsKey(bounds)
+	h.Write([]byte("V3LogicalColdBounds1/PNUp1"))
+	h.Write(n.layout.info.Key[:])
+	for _, id := range n.layout.ColdChunkOrder() {
+		bounds := chunkStoredBounds(n, id)
+		v := ChunkSchedule{ID: id, Dirty: 0x8000, StoredBounds: bounds, StoredBoundsKey: boundsKey(bounds)}
 		h.Write(v.StoredBoundsKey[:])
 		scheduleSet(r, v)
 	}
 	copy(r.bootstrap[:], h.Sum(nil))
-	r.seal(before.layout)
-	for _, id := range before.layout.ColdChunkOrder() {
-		if err := n.publishGroundChunk(id); err != nil {
-			return nil, err
-		}
-	}
+	r.seal(n.layout)
 	n.schedule = r
 	n.refreshTopologyCost()
-	n.chunks = nil
-	oldDeps := n.deps.bytes
-	n.deps = buildDependencies(n).pagedCopy()
-	if n.deps.bytes >= oldDeps {
-		n.cost.OwnedBytes += n.deps.bytes - oldDeps
-	} else {
-		n.cost.OwnedBytes -= oldDeps - n.deps.bytes
-	}
-	n.slots, n.nodes, n.layers = 0, 0, 0
-	n.cost.ExportBytes, n.cost.LayerVertexCount, n.cost.IndexCount = 0, 0, 0
-	n.cost.ReceiverVertexCount, n.cost.ReceiverIndexCount, n.cost.NormalLineVertexCount, n.cost.NormalLineIndexCount = 0, 0, 0, 0
-
 	n.seal()
 	if err := costWithin(n.cost, limits); err != nil {
 		return nil, err

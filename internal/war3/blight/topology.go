@@ -80,3 +80,36 @@ func Scheduled(s *State, in UpdateInput, chunks []cliff.ChunkID) (Patch, error) 
 	}
 	return applyUpdatePlan(s, in, plan, true)
 }
+
+// 只建作者紧凑meta与空块目录，首次实际维护才物化荒芜几何。
+func EstimateLogicalCold(in ColdInput) (Cost, error) {
+	if in.Surface == nil || !in.Surface.LogicalCold() {
+		return Cost{}, fault(IdentityMismatch, "logical-cold", "表面不是真正逻辑初根")
+	}
+	layout, e := validateCold(in)
+	if e != nil {
+		return Cost{}, e
+	}
+	cost, e := fullCost(layout, 0, uint64(len(in.Ground.Stamp.DocumentID)))
+	if e != nil {
+		return Cost{}, e
+	}
+	cost.ExportBytes = 0
+	if e = within(cost, uint64(len(in.Ground.View.Points)), in.Limits); e != nil {
+		return Cost{}, e
+	}
+	return cost, nil
+}
+
+func CompileLogicalCold(in ColdInput) (*State, error) {
+	cost, e := EstimateLogicalCold(in)
+	if e != nil {
+		return nil, e
+	}
+	layout := in.Surface.Layout().Info()
+	s := &State{definition: in.Definition, surface: in.Surface.Clone(), layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
+	s.meta = newTable(uint64(len(in.Ground.View.Points)), func(id uint32) pointMeta { return pointMetadata(in.Ground.View.Points[id]) }, encodeMeta)
+	s.chunks = newTable(s.chunkCount(), func(uint32) *chunkData { return nil }, encodeChunk)
+	s.seal()
+	return s, nil
+}

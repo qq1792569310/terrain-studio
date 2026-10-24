@@ -8,7 +8,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/special"
 )
 
-func r10BlightTopologyFixture(t *testing.T) (*State, cliff.GroundSnapshot, *cliff.TopologyCatalog) {
+func r10BlightTopologyFixture(t *testing.T, logical ...bool) (*State, cliff.GroundSnapshot, *cliff.TopologyCatalog) {
 	t.Helper()
 	l, snap := r7Snapshot(t, 17, 17, cliff.Vec2{})
 	height, e := special.CompileHeight(special.HeightInput{Value: 1536, SourceKey: special.Key{1}})
@@ -18,7 +18,11 @@ func r10BlightTopologyFixture(t *testing.T) (*State, cliff.GroundSnapshot, *clif
 	snap.Ground = height.Ground()
 	row := cliff.CliffTypeRow{ID: cliff.FourCC{'C', 'L', 'd', 'i'}, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: cliff.FourCC{'L', 'd', 'r', 't'}}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}}
 	in := cliff.SelectionInput{Layout: l, Snapshot: snap, GroundIDs: []cliff.FourCC{{'L', 'd', 'r', 't'}}, CliffIDs: []cliff.FourCC{row.ID}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: r7CliffLimits()}
-	p, e := cliff.PlanSelection(in)
+	planSelection := cliff.PlanSelection
+	if len(logical) > 0 && logical[0] {
+		planSelection = cliff.PlanLogicalSelection
+	}
+	p, e := planSelection(in)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -57,6 +61,17 @@ func r10BlightTopologyFixture(t *testing.T) (*State, cliff.GroundSnapshot, *clif
 	surface, e = cliff.BindTopology(surface, cliff.TopologyBindInput{Catalog: cat, Layers: layers, Snapshot: snap, Limits: r7CliffLimits()})
 	if e != nil {
 		t.Fatal(e)
+	}
+	if len(logical) > 0 && logical[0] {
+		definition, e := CompileDefinition(DefinitionInput{ResourceKey: Key{0x71, 0x19}, Extended: true, UVQualityCache: 1})
+		if e != nil {
+			t.Fatal(e)
+		}
+		state, e := CompileLogicalCold(ColdInput{Definition: definition, Ground: snap, Surface: surface, Limits: r7Limits()})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return state, snap, cat
 	}
 	return r7Compile(t, snap, surface, true, 1), snap, cat
 }

@@ -114,6 +114,14 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 	if in.ScheduleEnabled && in.Materials == nil {
 		return fmt.Errorf("%w：调度分支缺完整材质Universe", ErrInvalidEdit)
 	}
+	if in.ScheduleEnabled && !in.Surface.Scheduled() {
+		var e error
+		in.Surface, e = cliff.ColdSchedule(in.Surface, cliff.Limits{MaxOwnedBytes: in.Limits.MaxOwnedBytes, MaxExportBytes: in.Limits.MaxExportBytes})
+		if e != nil {
+			return e
+		}
+		in.Blight = blight.RebindSurface(in.Blight, in.Surface)
+	}
 	if in.Materials != nil {
 		if in.Materials.info.RulesID != copyRules.ID {
 			return fmt.Errorf("%w：材质Universe与作者规则不同源", ErrInvalidEdit)
@@ -129,14 +137,6 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 			if _, ok := in.Materials.Rule([4]byte(id)); !ok {
 				return fmt.Errorf("%w：当前表材质未完整准备", ErrInvalidEdit)
 			}
-		}
-		if in.ScheduleEnabled && !in.Surface.Scheduled() {
-			var e error
-			in.Surface, e = cliff.ColdSchedule(in.Surface, cliff.Limits{MaxOwnedBytes: in.Limits.MaxOwnedBytes, MaxExportBytes: in.Limits.MaxExportBytes})
-			if e != nil {
-				return e
-			}
-			in.Blight = blight.RebindSurface(in.Blight, in.Surface)
 		}
 		d.terrain.GroundIDs = make([][4]byte, len(ids))
 		for j, id := range ids {
