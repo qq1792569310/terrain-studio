@@ -40,6 +40,8 @@ type CapabilityManifest struct {
 	heightReasons      []string
 	heightDependencies *cliff.HeightDependencies
 	blightReady        bool
+	specialRequired    bool
+	specialReady       bool
 	profiles           map[profileKey]Profile
 	stats              CapabilityStats
 }
@@ -145,6 +147,11 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	}
 	if len(prepared) > 0 {
 		m.blightReady = prepared[0].blightReady(seed)
+		m.specialRequired = prepared[0].Special != nil || ready != nil && ready.State.SpecialRuntime() != nil
+		m.specialReady = prepared[0].specialReady(seed)
+		if m.specialRequired && !m.specialReady {
+			return nil, fmt.Errorf("%w：特殊地形未以同一完整准备体接入能力清单", editdoc.ErrUnsupported)
+		}
 	}
 	for _, p := range profiles {
 		m.profiles[profileKey{p.TypeID, p.Variation}] = p
@@ -215,7 +222,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	}
 	// special的pathing footprint不裁剪5F2FD0真实模型XY读取；任意实际记录都不新增R6高度许可。
 	// 这项新资料不追溯收紧R5原合法干陆域：恢复原表、原完整halo和原dirty资格。
-	if ready != nil && len(ready.Manifest.Special) > 0 {
+	if ready != nil && len(ready.Manifest.Special) > 0 && !m.specialReady {
 		m.heightDependencies = nil
 		for n, allowed := range m.allowed {
 			m.heightAllowed[n] = allowed

@@ -1,5 +1,15 @@
 # R9现存特殊地形模型与高度派生施工计划
 
+## 当前 R9 / 0.10.0 开发完成，待根集中验证（2026-10-24）
+
+[正式计划](R9-SPECIAL-TERRAIN-PLAN.md)已由根提交为 `b11620cb40d8998f596246ba2d168668cd45d3ee`，并获[整批实施授权](../tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)。A22、B5、C21 共 48 路径及 B 独立工具均已完整交付源码；相关 CPU/race 各 103 主/8 包、GPU 6 捕获请求＋2 独立 probe 均待根执行，尚无本批通过结论。0.10.0 为已写版本常量，尚未构建新产品。
+
+真实 typed 字段/独立来源、MaxHeight、active-only 模型、完整动态 halo、恢复和有界摘要已落源；支持域与未闭事项仍以正式计划为准。
+
+C 只做本人 gofmt、文本/声明/链接和长度 SHA 静态核对；19 新＋28 直接旧主共 47 个声明齐备，不表示编译或运行通过。当前来源见[实施 READY](../tmp/r9-20261024/c-implementation-r0/ready-manifest-r0.json)。R8 原报告/计划和933项封存、R7更早证据保持；特殊顶部拾取、special作者、原生Shift组合、现场环境/G3及完整V3仍未闭。
+
+## b11620c 审定计划及更早形成时记录（以下原文保持）
+
 2026-10-24，目标版本 **0.10.0**。**计划待根提交，产品未开工／未验证。** 当前授权仅维护本计划及五份当前入口；根保存独立计划提交后，另给A/B/C整批产品、合同和独立fixture实施授权。本文件不授权提前改源码、版本常量、脚本或生成地图，不预填开发提交、测试通过或0.10封存身份。
 
 当前已验产品仍为`9930b9f928d04ec98af78dcfd9bb912189d6e492`的0.9.0，R8验收提交为`948d5ca67e360ec397842781973860596c23bdc8`。R8[实际封存清单](../bin/0.9.0/9930b9f928d04ec98af78dcfd9bb912189d6e492/r8-production-r0/acceptance-manifest-r0.json)的SHA256为`dc0f6f24e40c1e6805fcb006a3b9394669df27c852ef511bd322d58a86047c9a`，933项证明和七份冻结文档；[R8原计划](R8-BLIGHT-BRUSH-PLAN.md)、[0.9报告](ACCEPTANCE-0.9.0.md)、R7及更早原件和封存保持。当前入口以新增文首说明现状，下方历史原文、字节及顺序不追改。
@@ -522,3 +532,13 @@ B后续独立工具须有generate、audit、audit-save三条可单独运行入�
 特殊顶部／桥面拾取、special新增／删除／旋转、层／坡／水作者工具、岸线／形变／完整FX、局部灯／全局排序、旧GUI seek、同点混合作者、原生Shift＋鼠标组合、动态两层producer全语法／极端字符串、本地化挂载、原现场32位CRT／FPCW／locale及G3等继续列总路线，不因本模块限定而删除。SLK F当前Unsupported是明确支持域，非原生本来拒绝；V2格式参考不是原动态getter重实现。原D3D8像素等效、零售地图可运行和普通FPS没有本批承诺。
 
 当前完成范围仅六文档计划维护及文本／链接／身份静态核。R9产品／合同／版本资源／脚本／独立fixture均未开工，Go/gofmt/type/test/race/list/vet/build、shader、产品/API/GPU/GUI、原PE/CRT、地图生成／审计及Git均未在本维护批执行。既有A/B/C候选的静态补证与C独立只读资源记录保其自身事实，不移记产品实现。六文档READY后冻结，等根审定／提交，再另授权整批施工。
+
+## 12. b11620c 后整批实施记录（2026-10-24，未验证）
+
+根的[实施授权](../tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)之后，固定 A/B/C 已完整落地各自 22/5/21 路径；[A READY](../tmp/r9-20261024/a-implementation-r0/ready-manifest-r0.json) SHA256 `ba0c73655c71c37b366581539c51f8e855d4296b7e560174a0485f498d7018ea`、[B READY](../tmp/r9-20261024/b-implementation-r0/ready-manifest-r0.json) SHA256 `b6ae85d5dc4702fcf152c79e4dd81f9bd6c48fc26db4c033704b76e68e4df1ea`冻结。本记录追加实施事实，不改上方初版审定范围、原证/适配裁决或未闭边界。
+
+C 的 typed SLK 元数据、无歧义直接 W3D、pathTex 逐候选 eager 读取、真实 MaxHeight、active-only 模型及 ID11 替换域均接入联合目录预算。原全部 raw/盘第二 uint、runtime 激活和实际 GEOS 分层；一次 Definition 共用，恢复临时重核完整目录/语义后在新 selection/State 前复用旧体，不重 Bind Doc。完整动态 View/halo 和旧作者门保持。`Snapshot.Special`使用冷末端有界缓存与只读 `ColdFacts()`复制：raw/field/model各32、纹理总32、单token/值256 UTF-8字节、path/source/profile1024、展示文本总32KiB，原完整hash/bytes及类型/计数保留；不在 State 内I/O、hash长token或 Export GEOS。
+
+[19 新＋28 直接旧主的静态声明清单](../tmp/r9-20261024/c-implementation-r0/main-declarations-r0.json)及源码/文档身份见[C完整 READY](../tmp/r9-20261024/c-implementation-r0/ready-manifest-r0.json)。独立真实41点输入/位置期望只从冻结 C stage2与A独立表逐位转录到 C prepare 合同，不调用作者/special/planner倒造黄金，也不冒窗口数值读取或冷暖法线相同。B的[独立工具 READY](../tmp/r9-20261024/b-acceptance-fixture-r0/ready-manifest-r0.json) SHA256 `dec2e09221f33c79a1bb13aab2b6e91d89872eeb297f842682c8fb80d4f32a71`列 generate/audit/audit-save 源码；C不写或运行该工具。
+
+当前只完成源码、本人 gofmt 与静态核对。尚未 Go 编译/test/race/list/vet/type、shader、产品/API/GPU/GUI、原PE/CRT、地图生成/审计或 Git；6 GPU捕获请求＋2probe、实际回放数、真实原生输入序列 N、唯一 SaveAs及新PID独立冷态均未执行，不预填通过或 seal。三方交付冻结后由根按103主/8包集中验收；失败仍先整批收齐与诊断，再授权窄修。原生 Shift、同点混合作者、顶部拾取、producer/现场CRT与G3、完整V3待办不因本次源码交付删除。

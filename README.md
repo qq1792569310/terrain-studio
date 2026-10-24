@@ -1,5 +1,15 @@
 # Terrain Studio Kaiju V3
 
+## 当前 R9 / 0.10.0 开发完成，待根集中验证（2026-10-24）
+
+[正式计划](docs/R9-SPECIAL-TERRAIN-PLAN.md)已由根提交为 `b11620cb40d8998f596246ba2d168668cd45d3ee`，并获[整批实施授权](tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)。A22、B5、C21 共 48 路径及 B 独立工具均已完整交付源码；相关 CPU/race 各 103 主/8 包、GPU 6 捕获请求＋2 独立 probe 均待根执行，尚无本批通过结论。0.10.0 为已写版本常量，尚未构建新产品。
+
+真实 typed 字段/独立来源、MaxHeight、active-only 模型、完整动态 halo、恢复和有界摘要已落源；支持域与未闭事项仍以正式计划为准。
+
+C 只做本人 gofmt、文本/声明/链接和长度 SHA 静态核对；19 新＋28 直接旧主共 47 个声明齐备，不表示编译或运行通过。当前来源见[实施 READY](tmp/r9-20261024/c-implementation-r0/ready-manifest-r0.json)。R8 原报告/计划和933项封存、R7更早证据保持；特殊顶部拾取、special作者、原生Shift组合、现场环境/G3及完整V3仍未闭。
+
+## b11620c 审定计划及更早形成时记录（以下原文保持）
+
 ## 当前R9 / 0.10.0计划待根提交
 
 **产品未开工／未验证。** [正式计划](docs/R9-SPECIAL-TERRAIN-PLAN.md)拟接齐现存DOO特殊地形模型冷预览、既有low14高度的完整局部派生／UndoRedo／同文档恢复／保存保全；当前可运行产品仍是9930b9f的0.9.0。R8验收提交948d5ca、933项封存和七份冻结文档保持，0.10.0不是已发布版本。

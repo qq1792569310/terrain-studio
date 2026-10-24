@@ -69,6 +69,7 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	Special             *PreparedSpecial
 	Blight              *PreparedBlight
 	Cliffs              *PreparedCliffs
 	Water               *PreparedWater
@@ -162,7 +163,7 @@ func (i *importer) objects(name string, leveled bool) (*obj.Table, error) {
 
 // Prepare的所有输出在成功前均为私有；取消/出错由调用方关闭候选Document。
 func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string)) (*Prepared, error) {
-	return prepare(ctx, doc, gameDir, progress, nil)
+	return prepare(ctx, doc, gameDir, progress, nil, nil)
 }
 
 // 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
@@ -170,7 +171,7 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if previous == nil {
 		return nil, errors.New("没有可恢复的资源清单")
 	}
-	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles)
+	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous.Special)
 	if err != nil {
 		return nil, err
 	}
@@ -183,12 +184,15 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	if !sameBlightCatalog(previous, fresh) {
 		return nil, errors.New("同文档恢复荒芜目录/来源/profile改变")
 	}
+	if !sameSpecialResources(previous, fresh) {
+		return nil, errors.New("同文档恢复特殊地形原序/准入/实际资源改变")
+	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
 		return nil, err
 	}
 	return fresh, nil
 }
-func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile) (*Prepared, error) {
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previousSpecial *PreparedSpecial) (*Prepared, error) {
 	if progress == nil {
 		progress = func(string) {}
 	}
@@ -345,6 +349,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Profiles = append(p.Profiles, profile)
 	}
 	progress("准备完整寻路与固定阴影资源")
+	if err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, previousSpecial); err != nil {
+		return nil, fmt.Errorf("特殊地形冷准备：%w", err)
+	}
 	if err = i.prepareR2Resources(p, seed, ground, doodads, dmods); err != nil {
 		return nil, err
 	}
@@ -386,7 +393,8 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: fmt.Sprintf("%s/%d ×%d：%s", u.TypeID, u.Variation, u.Count, u.Reason)})
 	}
-	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight})
+	p.Special.freezeColdFacts(p.Cliffs)
+	p.Manifest, err = i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
 	if err != nil {
 		return nil, err
 	}

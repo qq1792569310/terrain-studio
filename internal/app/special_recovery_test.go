@@ -1,0 +1,214 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"testing"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
+)
+
+// 只模拟B成功接纳之后的C镜像发布；不将此受信CPU合同冒GPU接纳或实际呈现。
+func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurface, d editdoc.ChangeSet) {
+	t.Helper()
+	delta, err := bridgeDelta(d, p, p.Scene.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds, err := terrainChangeKinds(d.Points)
+	if err != nil || kinds != render.TerrainChangeHeightLow14 || delta.TerrainChanges != kinds || len(delta.Terrain) != len(d.Points) {
+		t.Fatal("两处完整7B桥分类/尾不一致", err)
+	}
+	plan, err := planTerrainDelta(surface, p, delta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := make([]cliff.PointChange, len(delta.Terrain))
+	patch := map[uint32][7]byte{}
+	for n, v := range delta.Terrain {
+		changes[n] = cliff.PointChange{Index: cliff.PointID(v.Index), Before: v.Before, After: v.After}
+		patch[v.Index] = v.After
+	}
+	stamp := surface.state.Info().GroundStamp
+	next := stamp
+	next.Revision = d.Revision
+	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	if err != nil {
+		plan.abort()
+		t.Fatal(err)
+	}
+	publishTerrainMirror(p, plan, u.Next)
+	for _, v := range delta.Terrain {
+		p.Scene.Terrain.Points[v.Index] = v.After
+		copy(p.GroundBytes[int(v.Index)*7:], v.After[:])
+	}
+	p.Scene.Revision = d.Revision
+}
+
+func TestR9ControllerSpecialRecoveryKeepsCheckpointAndTail(t *testing.T) {
+	p, doc := r9AppPrepared(t, 1, false)
+	definition := p.Special.Definition
+	_, surface, err := prepareColdCliffState(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n := 0; n < 2; n++ {
+		d, e := doc.Apply(editdoc.Meta{CommandID: string(rune('a' + n)), ExpectedRevision: doc.State().Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{10 + n, 10, 10 + n, 10}, DeltaRaw: 64}}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		r9AcceptAuthor(t, p, surface, d)
+	}
+	cp, err := render.NewCliffRecoveryState(p.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, model, shadow, err := prepareColdModelState(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cp.Info().Revision != 3 || surface.state.SpecialRuntime() != definition {
+		t.Fatal("未建立真实CP3特殊派生")
+	}
+	baseKey := surface.state.Info().Key
+	fresh := r6ClonePrepared(p)
+	var tail []renderTailEntry
+	for n := 0; n < 4; n++ {
+		meta := editdoc.Meta{CommandID: string(rune('k' + n)), ExpectedRevision: doc.State().Revision}
+		var d editdoc.ChangeSet
+		var e error
+		switch n {
+		case 0:
+			d, e = doc.Apply(meta, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{0, 0, 16, 16}, DeltaRaw: 1}}})
+		case 1:
+			d, e = doc.Undo(meta)
+		case 2:
+			d, e = doc.Redo(meta)
+		case 3:
+			d, e = doc.Apply(meta, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{10, 10, 10, 10}, DeltaRaw: 1}}})
+		}
+		if e != nil {
+			t.Fatal(e)
+		}
+		bridged, e := bridgeDelta(d, fresh, fresh.Scene.Revision)
+		if e != nil || len(bridged.Terrain) != len(d.Points) {
+			t.Fatal("尾经过C桥丢完整点", e)
+		}
+		for _, v := range d.Points {
+			index := v.Y*17 + v.X
+			fresh.Scene.Terrain.Points[index] = v.After
+			copy(fresh.GroundBytes[index*7:], v.After[:])
+		}
+		fresh.Scene.Revision = d.Revision
+		tail = append(tail, renderTailEntry{delta: &d})
+	}
+	if err = prepareRenderRecovery(p, fresh, 3, shadow, tail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = prepareModelRecovery(clock, model, fresh, 3); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := prepareCliffRecovery(p, fresh, 3, cp, surface, cp.Info().CatalogHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plan.abort()
+	if fresh.Scene.CliffRecovery != cp || len(fresh.Scene.PendingCliffChanges) != 4 || fresh.Scene.Revision != 7 || surface.state.Info().Key != baseKey || p.Special.Definition != definition || fresh.Cliffs.State.SpecialRuntime() != definition {
+		t.Fatal("恢复替换热CP/Definition或截tail")
+	}
+	for n, d := range fresh.Scene.PendingCliffChanges {
+		want := 1
+		if n < 3 {
+			want = 289
+		}
+		if len(d.Terrain) != want {
+			t.Fatal("受Job小摘要截断", n, len(d.Terrain), want)
+		}
+	}
+	if cp.Info().Revision != 3 || fresh.Scene.FixedShadowState.Revision != 3 || fresh.Scene.ModelRecovery.Info().Revision != 3 {
+		t.Fatal("三CP不是同一基底")
+	}
+	if doc.State().Revision != 7 {
+		t.Fatal("真实作者没有完整四尾")
+	}
+}
+
+func TestR9ControllerSpecialFailureKeepsAuthorAndRetry(t *testing.T) {
+	p, doc := r9AppPrepared(t, 1, false)
+	cp, surface, err := prepareColdCliffState(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, model, shadow, err := prepareColdModelState(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate := event{doc: doc, prepared: p, modelClock: clock, modelRecovery: model, cliffRecovery: cp, surface: surface}
+	c := &Controller{}
+	if !c.preserveInitialRenderBase(candidate, shadow, Camera{Revision: 1}) || c.doc != doc || !c.renderBlocked || c.surface != nil || c.surfaceBase != surface {
+		t.Fatal("初次GPU失败丢真实冷基底")
+	}
+	before := bytes.Clone(p.GroundBytes)
+	d, err := doc.Apply(editdoc.Meta{CommandID: "author-retained", ExpectedRevision: 1}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{10, 10, 10, 10}, DeltaRaw: 256}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.State().Revision != 2 || bytes.Equal(before, append([]byte(nil), p.GroundBytes...)) == false {
+		t.Fatal("作者提交提前污染冷镜像")
+	}
+	// 已完成队列首项核对之后才触发无renderer失败，不以先前blocked状态代替Apply门。
+	c.renderBlocked = false
+	c.renderTail = []renderTailEntry{{delta: &d}}
+	if err = c.apply(event{delta: &d}); err == nil || doc.State().Revision != 2 || !c.renderBlocked || !bytes.Equal(before, p.GroundBytes) {
+		t.Fatal("渲染失败回滚作者或半发布镜像", err)
+	}
+	fresh, err := sceneimport.PrepareRecovery(context.Background(), doc, p)
+	if err != nil {
+		t.Fatal("真实重读源恢复", err)
+	}
+	if fresh.Special.Definition != p.Special.Definition || !sceneimport.SameResources(p, fresh) {
+		t.Fatal("恢复重Bind/改变源规则")
+	}
+	for _, v := range d.Points {
+		index := v.Y*17 + v.X
+		fresh.Scene.Terrain.Points[index] = v.After
+		copy(fresh.GroundBytes[index*7:], v.After[:])
+	}
+	fresh.Scene.Revision = d.Revision
+	if err = prepareRenderRecovery(p, fresh, 1, shadow, []renderTailEntry{{delta: &d}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = prepareModelRecovery(clock, model, fresh, 1); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := prepareCliffRecovery(p, fresh, 1, cp, surface, cp.Info().CatalogHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.abort()
+	if surface.state.Info().GroundStamp.Revision != 1 || doc.State().Revision != 2 {
+		t.Fatal("候选abort破坏恢复原子性")
+	}
+	wrong := r6ClonePrepared(fresh)
+	wrong.Cliffs.CatalogHash[0]++
+	if sceneimport.SameResources(p, wrong) {
+		t.Fatal("真实目录漂移被放行")
+	}
+	if _, err = prepareCliffRecovery(p, wrong, 1, cp, surface, cp.Info().CatalogHash); err == nil {
+		t.Fatal("漂移资源仍接纳checkpoint")
+	}
+	if eventStillCurrent(event{delta: &editdoc.ChangeSet{DocID: "other"}, generation: 2}, 1, "doc") {
+		t.Fatal("错Doc/换代事件仍有效")
+	}
+	if err = doc.Close(); err != nil {
+		t.Fatal("正常关闭失败", err)
+	}
+	if _, err = doc.ReadTerrain(2, [4]int{0, 0, 0, 0}); !errors.Is(err, editdoc.ErrClosed) {
+		t.Fatal("关闭后仍可读作者", err)
+	}
+}

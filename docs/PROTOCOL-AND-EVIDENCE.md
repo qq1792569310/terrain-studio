@@ -1,5 +1,15 @@
 # V3协议与证据状态
 
+## 当前 R9 / 0.10.0 开发完成，待根集中验证（2026-10-24）
+
+[正式计划](R9-SPECIAL-TERRAIN-PLAN.md)已由根提交为 `b11620cb40d8998f596246ba2d168668cd45d3ee`，并获[整批实施授权](../tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)。A22、B5、C21 共 48 路径及 B 独立工具均已完整交付源码；相关 CPU/race 各 103 主/8 包、GPU 6 捕获请求＋2 独立 probe 均待根执行，尚无本批通过结论。0.10.0 为已写版本常量，尚未构建新产品。
+
+冷摘要与真实热帧严格分层；41 点位置由独立冻结表和 C 真实 prepare 合同核，窗口只核作者/WPM、准入/源/GEOS 摘要与完成新帧，不称窗口逐顶点读回或跨 PID 冷热 PNG 相同。
+
+C 只做本人 gofmt、文本/声明/链接和长度 SHA 静态核对；19 新＋28 直接旧主共 47 个声明齐备，不表示编译或运行通过。当前来源见[实施 READY](../tmp/r9-20261024/c-implementation-r0/ready-manifest-r0.json)。R8 原报告/计划和933项封存、R7更早证据保持；特殊顶部拾取、special作者、原生Shift组合、现场环境/G3及完整V3仍未闭。
+
+## b11620c 审定计划及更早形成时记录（以下原文保持）
+
 ## 当前R9 / 0.10.0证据计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](R9-SPECIAL-TERRAIN-PLAN.md)绑定根审定48路径／103相关主／8包及138项冻结候选；原静态字节、既有数学／ABI推论、V3 SYLK／直接W3D兼容裁决、独立实物与待执行合同／GPU／窗口／存盘分层。根[1143项施工前保护](../tmp/r9-candidate/root-coordination/protected-inputs-before-r0.json) SHA256 `472f1787bcb913db32ac1f8115956b4371ae7e2b2b6c817f450ee1eb99b37922`只证明身份保持，不是产品验证。

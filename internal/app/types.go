@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.9.0"
+const Version = "0.10.0"
 
 type Options struct {
 	ProjectDir string
@@ -103,6 +103,7 @@ type Snapshot struct {
 	Water            WaterSnapshot
 	TerrainView      TerrainViewSnapshot
 	Blight           *BlightResourceSnapshot
+	Special          *SpecialResourceSnapshot
 	Tool             string
 	SelectedProfile  int
 	SelectedObject   *editdoc.Handle

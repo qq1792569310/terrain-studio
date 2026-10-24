@@ -7,6 +7,7 @@ package slk
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -42,6 +43,46 @@ type CellInfo struct {
 	Kind           CellKind
 	Token          string
 	MalformedQuote bool
+	Numeric        NumericInfo
+}
+
+// NumericInfo是V3容器词法的typed补充；旧CellNumber与所有字符串查询保持。
+type NumericKind uint8
+
+const (
+	NumericAbsent NumericKind = iota
+	NumericInt32
+	NumericFloat32
+	NumericUnrepresentable
+)
+
+type NumericInfo struct {
+	Kind        NumericKind
+	Int32       int32
+	Float32Bits uint32
+}
+
+func numericInfo(token string) NumericInfo {
+	start := 0
+	if len(token) > 0 && (token[0] == '+' || token[0] == '-') {
+		start = 1
+	}
+	integer := start < len(token)
+	for n := start; n < len(token); n++ {
+		integer = integer && token[n] >= '0' && token[n] <= '9'
+	}
+	if integer {
+		v, err := strconv.ParseInt(token, 10, 32)
+		if err == nil {
+			return NumericInfo{Kind: NumericInt32, Int32: int32(v)}
+		}
+		return NumericInfo{Kind: NumericUnrepresentable}
+	}
+	v, err := strconv.ParseFloat(token, 32)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		return NumericInfo{Kind: NumericUnrepresentable}
+	}
+	return NumericInfo{Kind: NumericFloat32, Float32Bits: math.Float32bits(float32(v))}
 }
 
 // Cell返回精确ID/列的按值元数据；省略单元没有元数据，显式空字符串仍存在。
@@ -79,6 +120,7 @@ func cellInfo(token string) CellInfo {
 		out.Kind = CellBoolean
 	} else if _, err := strconv.ParseFloat(token, 64); err == nil {
 		out.Kind = CellNumber
+		out.Numeric = numericInfo(token)
 	}
 	return out
 }

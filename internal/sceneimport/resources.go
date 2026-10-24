@@ -29,7 +29,7 @@ type ResourceSource struct {
 }
 
 func SameResources(a, b *Prepared) bool {
-	if a == nil || b == nil || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+	if a == nil || b == nil || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}
 	for n := range a.Sources {

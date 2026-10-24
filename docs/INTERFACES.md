@@ -1,5 +1,15 @@
 # V3接口约定与阶段历史
 
+## 当前 R9 / 0.10.0 开发完成，待根集中验证（2026-10-24）
+
+[正式计划](R9-SPECIAL-TERRAIN-PLAN.md)已由根提交为 `b11620cb40d8998f596246ba2d168668cd45d3ee`，并获[整批实施授权](../tmp/r9-20261024/root-coordination/implementation-authorization-r0.md)。A22、B5、C21 共 48 路径及 B 独立工具均已完整交付源码；相关 CPU/race 各 103 主/8 包、GPU 6 捕获请求＋2 独立 probe 均待根执行，尚无本批通过结论。0.10.0 为已写版本常量，尚未构建新产品。
+
+同一 `special.Definition`已接入 pathing/cliff；恢复核完整源与语义后在新 State 前复用原体。`Snapshot.Special`经冷末端缓存和 `ColdFacts()`自有复制，只给有界 CPU 准备事实，不含 GEOS 正文，也不代表热 Applied 或完成帧。
+
+C 只做本人 gofmt、文本/声明/链接和长度 SHA 静态核对；19 新＋28 直接旧主共 47 个声明齐备，不表示编译或运行通过。当前来源见[实施 READY](../tmp/r9-20261024/c-implementation-r0/ready-manifest-r0.json)。R8 原报告/计划和933项封存、R7更早证据保持；特殊顶部拾取、special作者、原生Shift组合、现场环境/G3及完整V3仍未闭。
+
+## b11620c 审定计划及更早形成时记录（以下原文保持）
+
 ## 当前R9 / 0.10.0接口计划待根提交（2026-10-24）
 
 **接口未实施，产品未开工／未验证。** [正式计划](R9-SPECIAL-TERRAIN-PLAN.md)绑定冻结A/C精确声明：A新增special纯规则／Height／raw到runtime与冷路径核，一次Compile的Definition共用pathing和cliff；恢复核完整语义／源后在新State前复用原体，Doc不rebind。现ModelRequest和B DTO保形，NeedTexture只要求实际ID11域；C独立解析typed字段／来源、完整动态View与halo、SameResources深语义，不用CellNumber冒I或坏K冒0。

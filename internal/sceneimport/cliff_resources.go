@@ -17,6 +17,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/slk"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -41,6 +42,7 @@ type CliffManifest struct {
 	Fields               []CliffFieldSource
 	Probes               []CliffPresenceSource
 	Special              []cliff.SpecialTerrain
+	SpecialRuntime       *SpecialCatalogManifest
 	Models               []CliffModelSource
 	Objects              []CliffTextureObject
 	TextureRequests      []CliffTextureRequest
@@ -171,6 +173,10 @@ func (i *importer) cliffSelectedBody(request string) ([]byte, string, mdx.Classi
 
 func (b *cliffBuilder) models(selection *cliff.Selection, catalog *cliffCatalog) (cliff.Resources, error) {
 	var resources cliff.Resources
+	specialIDs := map[cliff.ModelID]bool{}
+	for _, id := range selection.SpecialModelIDs() {
+		specialIDs[id] = true
+	}
 	for _, request := range selection.ModelRequests() {
 		if e := b.budget.reserve("model-directory", request.RequestedPath, uint64(256+len(request.RequestedPath))); e != nil {
 			return resources, e
@@ -216,6 +222,16 @@ func (b *cliffBuilder) models(selection *cliff.Selection, catalog *cliffCatalog)
 		}
 		resources.Models = append(resources.Models, cliff.ModelResource{ID: request.ID, Source: definition})
 		b.manifest.Models = append(b.manifest.Models, CliffModelSource{request.ID, request.CliffTypeIndex, request.RequestedPath, actual, format, source, append([]CliffTextureAttempt(nil), attempts...), info})
+		var specialRefs []specialTextureReference
+		if specialIDs[request.ID] {
+			n, err := cliffArrayBytes(uint64(info.TextureCount), 40)
+			if err != nil {
+				return resources, err
+			}
+			if err = b.budget.reserve("special-model-bindings", actual, n); err != nil {
+				return resources, err
+			}
+		}
 		for _, requirement := range definition.TextureRequirements() {
 			var image cliffLoadedTexture
 			if requirement.Source.Path == "" {
@@ -242,6 +258,12 @@ func (b *cliffBuilder) models(selection *cliff.Selection, catalog *cliffCatalog)
 				}
 			}
 			resources.Textures = append(resources.Textures, cliff.TextureBinding{Model: request.ID, TextureID: requirement.TextureID, Object: image.object})
+			if specialIDs[request.ID] {
+				specialRefs = append(specialRefs, specialTextureReference{requirement.TextureID, [32]byte(image.object)})
+			}
+		}
+		if specialIDs[request.ID] {
+			b.prepared.Special.recordModelTextures(uint32(request.ID), specialRefs)
 		}
 	}
 	if b.manifest.GeometryProfile.DebugNormals {
@@ -284,7 +306,13 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		progress = func(string) {}
 	}
 	progress("准备普通崖坡原目录与地表空间")
-	ground, e := water.CompileGround(water.GroundRules{MaxHeight: p.Rules.MaxHeight})
+	var ground *water.GroundDefinition
+	var e error
+	if p.Special != nil {
+		ground = p.Special.Height.Ground()
+	} else {
+		ground, e = water.CompileGround(water.GroundRules{MaxHeight: p.Rules.MaxHeight})
+	}
 	if e != nil {
 		return e
 	}
@@ -303,14 +331,23 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	}
 	i.record("war3map.w3e", "map", raw)
 	sha := sha256.Sum256(raw)
-	if e = b.budget.reserve("special-directory", "", uint64(len(p.PathingRules.TerrainDoodads))*64); e != nil {
-		return e
+	var legacy []cliff.SpecialTerrain
+	var runtime *special.Definition
+	var modelRules []special.ModelRule
+	if p.Special != nil {
+		runtime, modelRules = p.Special.Definition, p.Special.Manifest.ModelRules
+		b.manifest.SpecialRuntime = &p.Special.Manifest
+		b.manifest.MaxHeightBits = p.Special.Height.Info().ValueBits
+	} else {
+		if e = b.budget.reserve("special-directory", "", uint64(len(p.PathingRules.TerrainDoodads))*64); e != nil {
+			return e
+		}
+		legacy, e = cliffSpecial(p.PathingRules.TerrainDoodads)
+		if e != nil {
+			return e
+		}
 	}
-	special, e := cliffSpecial(p.PathingRules.TerrainDoodads)
-	if e != nil {
-		return e
-	}
-	b.manifest.Special = special
+	b.manifest.Special = legacy
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: p.Scene.DocID, SourceSHA: sha, Revision: p.Scene.Revision}, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}, Ground: ground}
 	groundIDs := make([]cliff.FourCC, len(p.Terrain.GroundIDs))
 	for n, id := range p.Terrain.GroundIDs {
@@ -321,7 +358,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		cliffIDs[n] = cliff.FourCC(id)
 	}
 	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
-	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: special, Profile: b.manifest.GeometryProfile, Limits: limits})
+	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: runtime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits})
 	if e != nil {
 		return e
 	}
@@ -562,6 +599,9 @@ func cliffCatalogIdentity(m CliffManifest) render.AssetKey {
 		w.fixed(m.RuntimeGroundObjects[n])
 	}
 	var out render.AssetKey
+	if m.SpecialRuntime != nil {
+		writeSpecialManifest(w, *m.SpecialRuntime)
+	}
 	copy(out[:], w.h.Sum(nil))
 	return out
 }

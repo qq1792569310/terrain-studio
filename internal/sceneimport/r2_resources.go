@@ -198,7 +198,16 @@ func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, groun
 	}
 	// 特殊terrain表不按普通DOO或主mesh目录过滤，原variation不用于拼资源后缀。
 	body, err := i.doc.ReadOriginalMember(doo.FileName)
-	if err == nil {
+	if p.Special != nil {
+		if err != nil {
+			return fmt.Errorf("特殊terrain原DOO坏读：%w", err)
+		}
+		rules.SpecialRuntime = p.Special.Definition
+		for _, raw := range p.Special.Manifest.Raw {
+			v := raw.Record
+			rules.TerrainDoodads = append(rules.TerrainDoodads, editdoc.TerrainDoodadPathingRule{TypeID: [4]byte(v.TypeID), Variation: v.DiskValue, X: v.X, Y: v.Y})
+		}
+	} else if err == nil {
 		i.record(doo.FileName, "map", body)
 		file, err := doo.Parse(body)
 		if err != nil {
@@ -238,6 +247,9 @@ func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, groun
 	h := sha256.New()
 	for _, source := range i.sourceList() {
 		fmt.Fprintf(h, "%s\x00%s\x00%s\n", source.Path, source.Source, source.SHA256)
+	}
+	if p.Special != nil {
+		writeSpecialManifest(cliffHashWriter{h}, p.Special.Manifest)
 	}
 	rules.ID = hex.EncodeToString(h.Sum(nil))
 	p.PathingRules = rules

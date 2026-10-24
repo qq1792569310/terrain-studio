@@ -9,9 +9,26 @@ import (
 )
 
 type capabilityPreparation struct {
-	Rules  editdoc.BrushRules
-	Cliffs *PreparedCliffs
-	Blight *PreparedBlight
+	Rules   editdoc.BrushRules
+	Cliffs  *PreparedCliffs
+	Blight  *PreparedBlight
+	Special *PreparedSpecial
+}
+
+func (c capabilityPreparation) specialReady(seed editdoc.SceneSeed) bool {
+	s := c.Special
+	if s == nil || s.Definition == nil || s.Height == nil || c.Cliffs == nil || c.Cliffs.State == nil || c.Cliffs.State.SpecialRuntime() != s.Definition || c.Cliffs.Manifest.SpecialRuntime == nil {
+		return false
+	}
+	i := s.Definition.Info()
+	g := c.Cliffs.State.Info().GroundStamp
+	if i.Identity.DocumentID != seed.DocID || i.Identity.Width != uint32(seed.Terrain.Width) || i.Identity.Height != uint32(seed.Terrain.Height) || [32]byte(i.Identity.W3ESHA) != g.SourceSHA || i.Key != s.Manifest.DefinitionKey || i.Identity != s.Manifest.Identity || i.Height != s.Height.Info() || s.Height.Ground() != c.Cliffs.Ground {
+		return false
+	}
+	if i.RawCount != uint32(len(s.Manifest.Raw)) || i.RuntimeCount != uint32(len(s.Manifest.Runtime)) || i.RawCount == 0 {
+		return false
+	}
+	return c.Cliffs.Manifest.SpecialRuntime == &s.Manifest
 }
 
 func (c capabilityPreparation) blightReady(seed editdoc.SceneSeed) bool {
@@ -83,6 +100,9 @@ func (r *terrainPolicyRead) rect(x0, y0, x1, y1 int, height bool) error {
 }
 func (r *terrainPolicyRead) heightClosure(points []cliff.PointID) error {
 	m := r.m
+	if m.specialRequired && !m.specialReady {
+		return fmt.Errorf("%w：特殊地形完整派生/真实资源未准备", editdoc.ErrUnsupported)
+	}
 	if m.heightDependencies == nil {
 		for _, id := range points {
 			x, y := int(id)%m.width, int(id)/m.width

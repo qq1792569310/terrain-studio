@@ -939,6 +939,7 @@ func (c *Controller) State() Snapshot {
 		}
 		if d != nil {
 			s.Blight = blightResourceSnapshot(p, d.State().DocID, c.loading)
+			s.Special = specialResourceSnapshot(p, d.State().DocID, c.loading)
 		}
 		s.Profiles = len(p.Profiles)
 		s.Grounds = p.GroundChoices()
