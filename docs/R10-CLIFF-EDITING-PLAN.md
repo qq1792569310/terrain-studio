@@ -1,5 +1,20 @@
 # R10 干陆层级与悬崖HTTP/MCP编辑正式施工计划（目标 0.11.0）
 
+## 当前 R10／0.11.0 限定模块已验收（2026-10-24）
+
+根已判原完整 CliffIDs 内普通干陆五算子及 HTTP/MCP 编辑、局部派生、历史／恢复、真实新帧和保存冷开闭环通过，详[0.11.0 验收报告](ACCEPTANCE-0.11.0.md)。CPU/race 各180主、2326子按 **154@98fd520＋26@480aab6** 的最后实际来源闭合、0 skip；不是480aab6全180主重跑。[集中结果](../tmp/acceptance-0.11.0/concentrated-final-r1.json)保逐名来源和首轮失败，实际产品沿480aab6的0.11.0 EXE，17883136B／SHA256 `65dac609cf1999ac4414961d8e66438e83ead3bcd14596f9cc2b74cdb7bead74`，2009实际编译输入在根归纳时保持。
+
+[真实产品汇总](../tmp/acceptance-0.11.0/window-summary-r1.json)闭14阶段、12张真实completed／presented新PNG和15次全289点／4096WPM核；产品恢复10／0与隔离GPU3／4分开。实际GPU新执行1主通过，6图像fence复制＋2无图完成＝8observer，copy槽0／1／2两遍；几何为真实CreateGeometry CPU入参与Ref／draw核，不冒私有静态VB回读。唯一HTTP save、独立允许集合／保存审计及同EXE新PID冷开均完成，PID185240与151344正常exit0／crash0。已有GUI保留，本批无GUI地形编辑。
+
+三模块开发、首轮98fd520、修复A136c208／Bbc33e53／**C018ff191b16c83bffd762c4c3f1eec6bcf424598**及实际复验／EXE来源480aab6分别保留。480维护提交正文的“Cff”是记录文字错误，以实际C018ff19为准；不改写历史。首轮170过10失败、H00原无图／0编辑保存和三项验收助手订正均在报告留档，不能隐去或混作新通过来源。2374保护项无变化，旧R9及更早原件／94候选保持。
+
+固定新池A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`均为GPT-6.1 Sol/max，后续固定复用、不派生、不退役、不唤醒旧池；根独占协调、源审、集中验收和串行Git。C本次仅维护七文档并静态核原像／链接／长度SHA，没有重跑Go、构建、产品、API、GPU、GUI或地图工具。根后续独立形成验收维护提交及实际封存，不预填身份／proof数。
+
+本正式计划的实现／修复／限定验收已完成，原审定正文及当时待验语态保持。原oracle14状态／12PNG未重写，实际增加的是H12保存前后分别全核，共15次。完整V3与原视口／ramp／water／special新作者／FX灯排序／现场环境等未闭；取消GUI新控件及GUI编辑验收继续生效。
+
+## 本次验收前形成时原文（以下全文字节、语态与顺序保持）
+
+
 ## 当前 r1 协议源审已收口，最终 C r2 完整交付仍待集中复验（2026-10-24）
 
 共同Command入口的重复键检查现只遍历一次，并在每个对象／数组进入前限制64层嵌套；World／CliffID逐元素typed解码不重复遍历整包。initialize capabilities／clientInfo及_meta保持原RawMessage语义，未附加Go Command字段折叠或64层门；原MCP外层语法错误分类及业务准入保持。既有MCP主已补超深Command拒绝、任意元数据正例，未增主／包／路径。
