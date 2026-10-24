@@ -1,5 +1,43 @@
 # V3开发约定
 
+## 当前 R10／0.11.0 新固定三人池已接手，完整源码仍待根集中验证（2026-10-24）
+
+实际新固定池为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`，三名均为 **GPT-6.1 Sol/max**。旧 `v3_math_fresh_sol`／`v3_render_fresh_sol`／`v3_integration_fresh_sol` 已完整交付并退役；旧池不唤醒，新三名后续固定复用、不退役、不派生。根仍只协调、源审、集中验收和串行 Git。
+
+原三路源码／合同及 B 独立工具均已完整 READY，根已核对应载荷并分别保存三模块开发检查点；当前源码完整交付，**整批仍未编译、未类型检查、未执行 CPU/race、产品 HTTP/MCP、GPU、GUI、地图生成或保存审计**。已有记录仅 gofmt、文本／声明／长度 SHA 静态核；本批计划提交仍为 `d24941c6b844065be19e36a6e39aec5e122c9abb`，开发检查点不冒最终验收来源，六文档维护提交由根另行形成。现行已验基线仍为 R9／0.10.0，源码中的 0.11.0 不代表已验版本。
+
+[新 B 脚本 READY r1](tmp/r10-20261024/new-b-takeover-r0/ready-manifest-r1.json)已按[当前精确索引](tmp/r10-20261024/root-coordination/scope-implementation-r3.json)逐名收口 `scripts/verify-related.ps1`：CPU/race 各 **180 主／9 包＝40 新＋140 直接旧**，A89／B30／C61；77 路径为 A35／B14／C28。脚本 20077B、SHA256 `8a64aca4b62697e10a1c4ccdb2609c71f14d95431fd5c1eab9e7cda50c5d2f3f`；READY r1 为 3676B、SHA256 `76f3de3cd14d31cab6e9134a8f5f49f803c2e52ab8748b1267f92229afd4f3e3`。仅文本／逐名声明／PowerShell 语法解析，**没有运行通过结论**。原 177 字面选择器、唯一 GPU 主及 6 copy＋2 无图提交体保持；不含已取消的 nativehost GUI 集合。该目录 r0 是未公布的清单装配失败原件，明确以 r1 为准；旧 B READY 不重写。
+
+当前 ownership 以本节及 77 路径精确索引为准，覆盖下方形成时的旧池名称与 R7 归属文字；不据目录名扩大本批授权。
+
+| 当前唯一 owner | 本批范围与接手边界 |
+| --- | --- |
+| A `/root/v3_math_next_sol` | A35：原生纯核、作者文档、TopologyCatalog／LayerState／Plan、保存及 `kkwerand/process.go` 与原测试；本次只读接收 |
+| B `/root/v3_render_next_sol` | B14 与七份独立工具：渲染器、三 checkpoint、前驱与旧 flight、版本／构建／验证脚本；本次唯一源码收口是验证脚本 177/8→180/9 |
+| C `/root/v3_integration_next_sol` | C28 与本六当期文档：资源／policy、app 双桥／队列／局部 BVH／恢复、HTTP/MCP；observe 仅本批五路径，整个目录不泛转归属 |
+
+根已串行保存三模块开发提交：A `5a13ccaa825c08d5c0ae16c04cf77b82eae097ad`、B `406e1b633eb8675005635daaca7e55e3f403f079`、C `349fc1885e5d1cd9c65f0b0f7f5727e2b74cc7eb`；均仅保存已交源码，尚无编译或运行通过结论，整批最终验收来源未预填。
+
+本次 C 已先将六当前原像按原路径保存至 `tmp/r10-20261024/new-c-takeover-r0/before/`；只在六文档前置新状态，保原全文语态与顺序。C28 源码／合同保持旧 READY 身份，未代改 A/B 或既有生产链。后续根另授权完整失败修复后才施工。
+
+新 C 只读接收已将恢复复用 Manifest 后写统计、可选冷包预扣顺序及联合账覆盖、World null／大小写重复字段的解码歧义列入[静态待裁定清单](tmp/r10-20261024/new-c-takeover-r0/source-review-r0.md)。这些尚未运行；不写成峰值已验证、无风险或测试已失败。根将与首轮相关结果一起归并并授权新池完整修复。
+
+当前方向是 AI 经 HTTP 暴露 MCP 地形编辑，保留已有 GUI，本批不新增人工 GUI，也不以 GUI 编辑地形作验收。WPM 只服务直接编辑派生与保存一致性，不扩单位寻路。原完整计划、r1–r5 裁定、94 项候选、R9 及更早报告／封存保持原件。
+
+## 接手前形成时原文（以下全文语态与顺序保持）
+
+## 当前 R10 / 0.11.0 C开发完成，整批仍待收口与集中验证（2026-10-24）
+
+根已提交[正式计划](docs/R10-CLIFF-EDITING-PLAN.md)为 `d24941c6b844065be19e36a6e39aec5e122c9abb` 并授权整批实施。C现已写齐本人28份生产／合同、19新＋42直接旧主声明及本次六文档；仅本人gofmt和文本／声明／长度SHA核对，**未编译、未测试、未运行产品或HTTP/MCP**。当前精确范围为[A35/B14/C28＝77路径、180主/9包](tmp/r10-20261024/root-coordination/scope-implementation-r3.json)，不是原HTTP计划75/177/8或更早GUI78/180/9。
+
+用户最新换池要求覆盖原固定复用声明：当前 `v3_math_fresh_sol`、`v3_render_fresh_sol`、`v3_integration_fresh_sol`（GPT-6.1 Sol/max）各自完整交付后退役。B及其独立工具已READY并退役，A仍完成当前任务；C交本批完整READY后冻结退役。后续根新建恰三名Sol/max再固定复用，**实际名称尚未创建，不预填**。不派生、不唤醒旧池；根仍独占协调／源审／集中验收／串行Git。
+
+旧B验证脚本保持177主/8包，须由新B接手后收口180/9；未收口前不称整批验证入口已就绪。新增两条kkwerand路径和三个旧随机主归A，C仍28路径。[r5授权](tmp/r10-20261024/root-coordination/implementation-clarification-r5.md)、[C自含交接](tmp/r10-20261024/c-implementation-r0/handoff-r0.md)及[本批READY](tmp/r10-20261024/c-implementation-r0/ready-manifest-r0.json)为当前入口。已有GUI保留，本批仅HTTP/MCP地形编辑与真实呈现验收；旧报告、计划、封存与冻结候选不改。
+
+## d24941c 审定计划及更早形成时历史（以下原文及顺序保持）
+
+以下原文中的当前、未开工和待提交描述保留形成时语态；当前实施范围与未验证状态以文首为准。
+
 ## 当前 R10 / 0.11.0 HTTP/MCP计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](docs/R10-CLIFF-EDITING-PLAN.md)按最新目标仅新增AI经HTTP/MCP地形编辑能力；新cliff无人工GUI，已有GUI保留。准确A33/B14/C28＝75路径，CPU/race各177主/8包（40新137直接旧）。原78/180/9与GUI新增/验收安排为历史；根提交计划后另授整批源码及B独立工具，完整实现后集中验证。

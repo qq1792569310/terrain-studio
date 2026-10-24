@@ -1,5 +1,52 @@
 # R10 干陆层级与悬崖HTTP/MCP编辑正式施工计划（目标 0.11.0）
 
+## 当前 R10／0.11.0 新固定三人池已接手，完整源码仍待根集中验证（2026-10-24）
+
+实际新固定池为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`，三名均为 **GPT-6.1 Sol/max**。旧 `v3_math_fresh_sol`／`v3_render_fresh_sol`／`v3_integration_fresh_sol` 已完整交付并退役；旧池不唤醒，新三名后续固定复用、不退役、不派生。根仍只协调、源审、集中验收和串行 Git。
+
+原三路源码／合同及 B 独立工具均已完整 READY，根已核对应载荷并分别保存三模块开发检查点；当前源码完整交付，**整批仍未编译、未类型检查、未执行 CPU/race、产品 HTTP/MCP、GPU、GUI、地图生成或保存审计**。已有记录仅 gofmt、文本／声明／长度 SHA 静态核；本批计划提交仍为 `d24941c6b844065be19e36a6e39aec5e122c9abb`，开发检查点不冒最终验收来源，六文档维护提交由根另行形成。现行已验基线仍为 R9／0.10.0，源码中的 0.11.0 不代表已验版本。
+
+[新 B 脚本 READY r1](../tmp/r10-20261024/new-b-takeover-r0/ready-manifest-r1.json)已按[当前精确索引](../tmp/r10-20261024/root-coordination/scope-implementation-r3.json)逐名收口 `scripts/verify-related.ps1`：CPU/race 各 **180 主／9 包＝40 新＋140 直接旧**，A89／B30／C61；77 路径为 A35／B14／C28。脚本 20077B、SHA256 `8a64aca4b62697e10a1c4ccdb2609c71f14d95431fd5c1eab9e7cda50c5d2f3f`；READY r1 为 3676B、SHA256 `76f3de3cd14d31cab6e9134a8f5f49f803c2e52ab8748b1267f92229afd4f3e3`。仅文本／逐名声明／PowerShell 语法解析，**没有运行通过结论**。原 177 字面选择器、唯一 GPU 主及 6 copy＋2 无图提交体保持；不含已取消的 nativehost GUI 集合。该目录 r0 是未公布的清单装配失败原件，明确以 r1 为准；旧 B READY 不重写。
+
+本节仅前置本轮完成交付、实际换池与脚本收口事实，不改审定正文、原候选或 r1–r5。旧 A/B/C 最终 READY 与原交接仍保持形成时原文；下文“新池尚未创建”“A 尚未 READY”“脚本待收口”等现在是历史记录。新 C28、19 新＋42 直接旧主没有扩范围；原 HTTP oracle／唯一 GPU／保存新 PID 门与完整 V3 未闭域继续保持。
+
+新 C 只读接收已将恢复复用 Manifest 后写统计、可选冷包预扣顺序及联合账覆盖、World null／大小写重复字段的解码歧义列入[静态待裁定清单](../tmp/r10-20261024/new-c-takeover-r0/source-review-r0.md)。这些尚未运行；不写成峰值已验证、无风险或测试已失败。根将与首轮相关结果一起归并并授权新池完整修复。
+
+当前方向是 AI 经 HTTP 暴露 MCP 地形编辑，保留已有 GUI，本批不新增人工 GUI，也不以 GUI 编辑地形作验收。WPM 只服务直接编辑派生与保存一致性，不扩单位寻路。原完整计划、r1–r5 裁定、94 项候选、R9 及更早报告／封存保持原件。
+
+## 接手前形成时原文（以下全文语态与顺序保持）
+
+## 实施期当期记录（2026-10-24；审定正文保持）
+
+正式计划已由根于 `d24941c6b844065be19e36a6e39aec5e122c9abb` 提交并获[整批授权](../tmp/r10-20261024/root-coordination/implementation-authorization-r0.md)。C现完整写齐28份生产／合同、19新＋42直接旧主声明和六当期文档，仅本人gofmt及文本／声明／链接／长度SHA静态核；`app.Version` 已写0.11.0，**尚未编译、测试或运行产品／HTTP/MCP／GPU／独立图工具**。A仍完成现任务；B产品及B独立工具已完整READY并退役。这里不是整批开发完成或验证通过结论。
+
+用户在实施中要求换池：[当前A/B/C各自完整交付后退役](../tmp/r10-20261024/root-coordination/agent-transition-r1.md)，后续由根创建恰三名GPT-6.1 Sol/max固定复用，不派生、不唤醒本池，新实例名未创建不预填。C本批READY后冻结退役，后续修复交新C。根仍只协调、源审、集中验收、串行Git。
+
+### 当前范围、来源与执行前待收口
+
+[r5共用随机计数授权](../tmp/r10-20261024/root-coordination/implementation-clarification-r5.md)新增仅A的kkwerand/process.go、process_test.go及三个既有R8随机主；私有next统一计真实Next15/Range抽数，Draws只读，原流、Commit/Abort及锁序保持。当前权威[scope-implementation-r3.json](../tmp/r10-20261024/root-coordination/scope-implementation-r3.json)为28518B，SHA256 `98f9ff325516e5c9ed5f092576437343f519264a02b0bb10c4e52b53a9c7db0e`：**A35/B14/C28＝77路径；CPU/race各180主／9包＝40新140直接旧，A89/B30/C61**。原下方75/177/8保审定时原文；更早已取消GUI的78/180/9只是数量巧合，不能复用其nativehost集合。
+
+旧B的verify-related.ps1仍177主/8包并随其READY冻结，须新B接手后只更新该既有归属脚本至180/9；未收口前不称整批选择器已就绪。C路径和19新主不增。B产品[READY](../tmp/r10-20261024/b-implementation-r0/ready-manifest-r0.json)为5602B／`dcb2a7cc3275c33dd83a6d0adb1484aba67ea32bed6f1d746d6b1578e519d02d`；独立工具[READY](../tmp/r10-20261024/b-acceptance-fixture-r0/ready-manifest-r0.json)为4687B／`dedcde782cba14bf89f5b54b1fe713c960f35082b77c5b4b0a8ad5c8660b8b34`。只交源码未构建／生成／审计。audit-save明确另接 `-author` 保存前完整ReadTerrain正文，先独立核九点允许mask再作保存保全输入，不从保存后或产品planner倒造golden。
+
+### C已写实现与直接合同
+
+- 冷准备先保当前显示必需完整链，再以私有映射／manifest／纹理注册／预算分叉A唯一有限资源目录。原GEOS/像素只读共享一次，旧preview与候选重叠Owned先预留联合256MiB；失败不污染源或能力，最终Surface后重配Blight再一次Bind。全N与真实Ground池、首孔／锁源阶段及初始ModelID前缀保持，恢复核原源和原probe后复用原Catalog/Definition及同边界作者当前Surface/Blight，不能current7重编前缀或升级preview-only。
+- [r1实际接线](../tmp/r10-20261024/root-coordination/implementation-clarification-r1.md)：raw0私有候选采用直接Terrain.MaxHeight构造真实Height/Ground，可能重建尚未发布的Initial Selection/Surface；普通生产Rules本就从[Terrain]读值。C可选包主含受信Rules≠直接Terrain、真实Water同规则成功及未来坏源失败原子性子例；不改Water源码或水准入。
+- 纯政策读同体Plan完整Qualification三迭代与真实View/全Patch净证，不沿冷heightDependencies固定halo。作者前联合512MiB预算、16,777,216 WorkSteps和32MiB Trace为显式V3准入；作者提交后/B Apply前只规划局部BVH增删叶与祖先，实际Apply成功才同版发布。完整变化及same-rev真实维护不按Noop吞尾；对象同链，capsule首次每job一次签发，恢复复用，Q核真实三CP＋完整四尾到同边界，失败保作者和原尾。
+- HTTP World直接进入原snap/clamp，不依相机hit。唯一/mcp固定2025-11-25无SSE/无session注册表，五薄工具复用旧Observation/校验/CAS/Submit；真实RulesID/fullN页可发现。v3_terrain_read显式docId/expectedRevision/rect，4096点及2MiB同门；v3_job用id；v3_command沿原Command字段正文。Job/TerrainRuntime小值和冷目录事实有界、自有；公开clone不持大Plan，冷Prepared计数不冒暖render当前计数。
+
+准确28路径、61逐名主、实际API/测试分层及未测风险见[C交接](../tmp/r10-20261024/c-implementation-r0/handoff-r0.md)和[READY](../tmp/r10-20261024/c-implementation-r0/ready-manifest-r0.json)。两个MCP CPU主是“真实作者文档＋受信测试有界队列”的适配合同；app另含实际Controller.worker先背压后作者和capsule入尾源码合同。均未运行，不能冒真实Controller端到端/GPU/窗口事实。
+
+### 原证订正与观测层次
+
+[r3](../tmp/r10-20261024/root-coordination/implementation-clarification-r3.md)与新r1/r2原件闭下界min(Terrain.MinHeight,−256)：V03中心raw8704订正8192/worldZ−256，9净点/9抽/NextRaw保持，不能用旧V03冒真实高度尾写入。[r4](../tmp/r10-20261024/root-coordination/implementation-clarification-r4.md)闭高度尾固定30°、822840初始化3C8EFA36及abs(delta)/tan，并加V06独立真实low14正例；不泛化普通高度工具MaxSlope语义。均静态原证／参考订正，原冻结候选不改，V01四墙、B GPU和HTTP oracle不变，无原程序或产品执行。
+
+[r2观测裁定](../tmp/r10-20261024/root-coordination/implementation-clarification-r2.md)保唯一GPU6真实image copy＋2无图提交、真实Ref/draw/旧packet/三CP四尾与安全像素。测试透明核真正FW CreateGeometry委托入参与返回Ref及实际draw同Ref，属于产品CPU创建正文数值门；固定FW公开SceneReadback不能取静态Geometry私有VB/IB，本批不声称其逐位fence回读，不改FW、不造旁路buffer，也不把这列成新增产品待办。
+
+执行仍须新池收齐脚本后由根集中CPU/race180主/9包、唯一GPU、产品构建及真实HTTP/MCP14状态/12计划PNG、全289点/4096WPM、唯一HTTP save＋B独立audit-save＋同EXE新PID冷态。HTTP恢复真实CP/Replay据现场，不能移记隔离GPU3/4。取消GUI地形编辑不取消真实渲染效果；既有GUI保留，普通Stand不得替代原生语义。完整V3、ramp/water作者、special真实删除/新增/旋转、原视口驻留/延迟dirty/初建全时序、现场FP/CRT/locale/G3等仍未闭。R9原计划／报告／封存、旧保护2280和94候选保持，不预填R10验收或seal身份。
+
+## d24941c 原审定正文（以下字节与顺序保持）
+
 ## 1. 当前状态、最新目标与授权
 
 **计划待根提交，产品未开工／未验证。** 目标0.11.0，已验产品仍0.10.0。本次只维护五入口及本文；根提交正式计划后另授整批产品／合同／独立工具，全部实现READY后集中验证。

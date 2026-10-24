@@ -1,5 +1,33 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## 当前 R10／0.11.0 新固定三人池已接手，完整源码仍待根集中验证（2026-10-24）
+
+实际新固定池为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`，三名均为 **GPT-6.1 Sol/max**。旧 `v3_math_fresh_sol`／`v3_render_fresh_sol`／`v3_integration_fresh_sol` 已完整交付并退役；旧池不唤醒，新三名后续固定复用、不退役、不派生。根仍只协调、源审、集中验收和串行 Git。
+
+原三路源码／合同及 B 独立工具均已完整 READY，根已核对应载荷并分别保存三模块开发检查点；当前源码完整交付，**整批仍未编译、未类型检查、未执行 CPU/race、产品 HTTP/MCP、GPU、GUI、地图生成或保存审计**。已有记录仅 gofmt、文本／声明／长度 SHA 静态核；本批计划提交仍为 `d24941c6b844065be19e36a6e39aec5e122c9abb`，开发检查点不冒最终验收来源，六文档维护提交由根另行形成。现行已验基线仍为 R9／0.10.0，源码中的 0.11.0 不代表已验版本。
+
+[新 B 脚本 READY r1](../tmp/r10-20261024/new-b-takeover-r0/ready-manifest-r1.json)已按[当前精确索引](../tmp/r10-20261024/root-coordination/scope-implementation-r3.json)逐名收口 `scripts/verify-related.ps1`：CPU/race 各 **180 主／9 包＝40 新＋140 直接旧**，A89／B30／C61；77 路径为 A35／B14／C28。脚本 20077B、SHA256 `8a64aca4b62697e10a1c4ccdb2609c71f14d95431fd5c1eab9e7cda50c5d2f3f`；READY r1 为 3676B、SHA256 `76f3de3cd14d31cab6e9134a8f5f49f803c2e52ab8748b1267f92229afd4f3e3`。仅文本／逐名声明／PowerShell 语法解析，**没有运行通过结论**。原 177 字面选择器、唯一 GPU 主及 6 copy＋2 无图提交体保持；不含已取消的 nativehost GUI 集合。该目录 r0 是未公布的清单装配失败原件，明确以 r1 为准；旧 B READY 不重写。
+
+当前施工顺序为：新固定池只读接收并完成 B 脚本必要收口、C 六文档状态维护；随后由根按模块串行保存源码检查点，再集中执行精确相关验证。静态疑点不靠边改边测处置，不阻塞已完整交付源码的来源提交；运行结果及修复另保独立检查点。
+
+新 C 只读接收已将恢复复用 Manifest 后写统计、可选冷包预扣顺序及联合账覆盖、World null／大小写重复字段的解码歧义列入[静态待裁定清单](../tmp/r10-20261024/new-c-takeover-r0/source-review-r0.md)。这些尚未运行；不写成峰值已验证、无风险或测试已失败。根将与首轮相关结果一起归并并授权新池完整修复。
+
+当前方向是 AI 经 HTTP 暴露 MCP 地形编辑，保留已有 GUI，本批不新增人工 GUI，也不以 GUI 编辑地形作验收。WPM 只服务直接编辑派生与保存一致性，不扩单位寻路。原完整计划、r1–r5 裁定、94 项候选、R9 及更早报告／封存保持原件。
+
+## 接手前形成时原文（以下全文语态与顺序保持）
+
+## 当前 R10 / 0.11.0 C开发完成，整批仍待收口与集中验证（2026-10-24）
+
+[正式计划](R10-CLIFF-EDITING-PLAN.md)已由根提交为 `d24941c6b844065be19e36a6e39aec5e122c9abb`；[当前索引](../tmp/r10-20261024/root-coordination/scope-implementation-r3.json)与[r5增量](../tmp/r10-20261024/root-coordination/implementation-clarification-r5.md)为A35/B14/C28共77路径、180主/9包（40新140直接旧），只增A的真实随机抽数共用依赖。C28及19新主均落源，六当期文档维护完成；A当前任务未报最终READY，B14与独立图工具已READY退役，旧脚本177/8待新B收口180/9。当前三位各自交付后退役，新固定三名Sol/max由根创建后记录。
+
+冷阶段可选真Height分叉保原preview／水规则，最终Surface后准备Blight再一次Bind；热路消费A同体完整Plan，纯资格／联合预算在作者提交前，局部BVH在提交后/B Apply前计划并同版发布。资源缺坏与未来额外包失败分层、真实job.order四尾及三CP/Q门、同rev维护新帧门已写；[实施交接](../tmp/r10-20261024/c-implementation-r0/handoff-r0.md)列准确源码及未测风险。原正常Rules本就读[Terrain]，不把受信Rules差异夹具误称生产读错节。
+
+**尚未执行编译、CPU/race、GPU、产品HTTP/MCP、地图生成或保存审计。** 唯一GPU保6图像copy＋2无图提交；生产CPU CreateGeometry入参与实际Ref、真实图像/fence分层，不声称静态VB/IB逐位fence回读。根集中收口后才按HTTP/MCP14状态／12计划PNG、全289点／4096WPM、唯一HTTP save／独立audit-save／同EXE新PID验收。完整V3未闭域与旧历史保持。
+
+## d24941c 审定计划及更早形成时历史（以下原文及顺序保持）
+
+以下原文中的当前、未开工和待提交描述保留形成时语态；当前实施范围与未验证状态以文首为准。
+
 ## 当前 R10 / 0.11.0 HTTP/MCP计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](R10-CLIFF-EDITING-PLAN.md)绑定根scope-review-http-r2：A33/B14/C28＝75路径，CPU/race各177主/8包（40新137直接旧），附录逐项列owner/主名/理由/字面选择器。最新目标为AI通过HTTP/MCP编辑，取消新nativehost菜单/控件、input.go修改及GUI编辑验收，保已有GUI和必要局部发布/BVH。

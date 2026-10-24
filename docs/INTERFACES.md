@@ -1,5 +1,33 @@
 # V3接口约定与阶段历史
 
+## 当前 R10／0.11.0 新固定三人池已接手，完整源码仍待根集中验证（2026-10-24）
+
+实际新固定池为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`，三名均为 **GPT-6.1 Sol/max**。旧 `v3_math_fresh_sol`／`v3_render_fresh_sol`／`v3_integration_fresh_sol` 已完整交付并退役；旧池不唤醒，新三名后续固定复用、不退役、不派生。根仍只协调、源审、集中验收和串行 Git。
+
+原三路源码／合同及 B 独立工具均已完整 READY，根已核对应载荷并分别保存三模块开发检查点；当前源码完整交付，**整批仍未编译、未类型检查、未执行 CPU/race、产品 HTTP/MCP、GPU、GUI、地图生成或保存审计**。已有记录仅 gofmt、文本／声明／长度 SHA 静态核；本批计划提交仍为 `d24941c6b844065be19e36a6e39aec5e122c9abb`，开发检查点不冒最终验收来源，六文档维护提交由根另行形成。现行已验基线仍为 R9／0.10.0，源码中的 0.11.0 不代表已验版本。
+
+[新 B 脚本 READY r1](../tmp/r10-20261024/new-b-takeover-r0/ready-manifest-r1.json)已按[当前精确索引](../tmp/r10-20261024/root-coordination/scope-implementation-r3.json)逐名收口 `scripts/verify-related.ps1`：CPU/race 各 **180 主／9 包＝40 新＋140 直接旧**，A89／B30／C61；77 路径为 A35／B14／C28。脚本 20077B、SHA256 `8a64aca4b62697e10a1c4ccdb2609c71f14d95431fd5c1eab9e7cda50c5d2f3f`；READY r1 为 3676B、SHA256 `76f3de3cd14d31cab6e9134a8f5f49f803c2e52ab8748b1267f92229afd4f3e3`。仅文本／逐名声明／PowerShell 语法解析，**没有运行通过结论**。原 177 字面选择器、唯一 GPU 主及 6 copy＋2 无图提交体保持；不含已取消的 nativehost GUI 集合。该目录 r0 是未公布的清单装配失败原件，明确以 r1 为准；旧 B READY 不重写。
+
+接手保持 A 作者 `ChangeSet.Terrain` 与 B `ChangeSet.TerrainPlan` 同体；C 首次入尾每 job 只 Bind 一次，恢复只 Attach 原 capsule，三 checkpoint／实际前驱／Q、局部 BVH 发布与新帧门均待根执行。MCP 两个 CPU 主只是真实 Document＋受信测试队列的适配合同；app 的实际 Controller.worker 合同与最终同 EXE HTTP/MCP 另分层，不能互相冒证。
+
+新 C 只读接收已将恢复复用 Manifest 后写统计、可选冷包预扣顺序及联合账覆盖、World null／大小写重复字段的解码歧义列入[静态待裁定清单](../tmp/r10-20261024/new-c-takeover-r0/source-review-r0.md)。这些尚未运行；不写成峰值已验证、无风险或测试已失败。根将与首轮相关结果一起归并并授权新池完整修复。
+
+当前方向是 AI 经 HTTP 暴露 MCP 地形编辑，保留已有 GUI，本批不新增人工 GUI，也不以 GUI 编辑地形作验收。WPM 只服务直接编辑派生与保存一致性，不扩单位寻路。原完整计划、r1–r5 裁定、94 项候选、R9 及更早报告／封存保持原件。
+
+## 接手前形成时原文（以下全文语态与顺序保持）
+
+## 当前 R10 / 0.11.0 C开发完成，整批仍待收口与集中验证（2026-10-24）
+
+源码按[正式计划](R10-CLIFF-EDITING-PLAN.md)及[实施r1–r5裁定](../tmp/r10-20261024/root-coordination/implementation-clarification-r5.md)已写C28，当前77路径／180主／9包，**接口尚未编译或实测**。原审定正文保留；当前[A真实事务抽数增量](../tmp/r10-20261024/root-coordination/implementation-clarification-r5.md)只增只读Draws来源，不改C接口或随机提交语义。当前三人各自交付后退役，新池未创建，旧B选择器177/8待新B收口180/9。
+
+实际MCP源码在 `internal/observe/mcp.go`，唯一 `/mcp` 挂在原回环服务；固定2025-11-25、JSON响应、不实现SSE或session注册表，复用原认证／Origin／并发、1MiB正文与2MiB响应上限。初始化返回该固定版本，后续带MCP-Protocol-Version；不声称逐客户端initialize状态强制维护。五工具：v3_state参数{}，structuredContent为原state包装；v3_cliff_choices用docId/expectedRevision/offset/limit；v3_terrain_read用docId/expectedRevision/rect并复用真实ReadTerrain的CAS和4096点门；v3_job用id；v3_command参数为原Command正文（ID/DocID/ExpectedRevision/Action及BrushBegin等原字段），沿共同严格decode／validateCommand／Submit。成功或业务失败均按工具content／structuredContent／isError分层，Job接纳不冒呈现。
+
+作者 `ChangeSet.Terrain` 同体传 `render.ChangeSet.TerrainPlan`，原render.Terrain点列表保留；两处7B桥需真实Plan，净证同时带完整Patch overlay。首次入尾每job仅一次Bind，之后恢复／重试只Attach原capsule；冷mode/order0、真实前驱／三CP完整性和worker loading/FIFO/job.ID/generation/Q同边界约束保持。冷CliffCatalog／Blight／Special为有界准备事实；Job仅小值TerrainRuntime摘要，公开clone不持大Plan。完整实字段与测试分层见[C交接](../tmp/r10-20261024/c-implementation-r0/handoff-r0.md)。
+
+## d24941c 审定计划及更早形成时历史（以下原文及顺序保持）
+
+以下原文中的当前、未开工和待提交描述保留形成时语态；当前实施范围与未验证状态以文首为准。
+
 ## 当前 R10 / 0.11.0 HTTP/MCP接口计划待根提交（2026-10-24）
 
 **产品未开工／未验证。** [正式计划](R10-CLIFF-EDITING-PLAN.md)绑定原冻结API、HTTP补件与根五工具裁定：同回环服务/mcp，固定2025-11-25无SSE JSON响应，五薄工具v3_state/v3_cliff_choices/v3_terrain_read/v3_command/v3_job复用现只读/校验/CAS/队列。BrushRulesID从同Doc实际Prepared读取，fullN分页；terrain_read显式docId/expectedRevision/rect。无逐客户端initialize状态表，正常客户端生命周期/版本协商仍须实测，不广告未实现可选能力。
