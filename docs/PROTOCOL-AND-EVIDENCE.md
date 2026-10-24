@@ -316,3 +316,11 @@ C c3eb892/B fc5964e窗口修复的[CPU](../tmp/verification/r1-window-repair-cpu
 [最终窗口](../tmp/acceptance-0.2.0/gui-r5/window-navigation-summary.json)已证最大化Camera3/1707×869六次稳定、还原Camera4的PNG与原基线相同、真实browse拖动Camera5停止稳定和API复位Camera6图像相同；作者相机验收期间净0。之后两项净编辑各有真实新帧，GUI SaveAs到新副本、[独立审计](../tmp/acceptance-0.2.0/gui-r5/save-audit.json)和[新PID重开](../tmp/acceptance-0.2.0/reopen-r0/reopen-summary.json)已完成，两个最终实例均exit0/crash0。旧矩阵按来源沿用，不宣称在最终HEAD全套重跑；详[完整范围/保护/旧实例保留](ACCEPTANCE-0.2.0.md)。
 
 完整动态模块的SimulationTick/StateRevision/ResourceGeneration等仍属后续路线；当前作者加环境revision不能证明动态动画/水/昼夜已消费。原生同端点对照仍需真实运行身份与图像/状态，静态研究和V3本机窗口不相互冒充；不扩无关测试或FPS。
+
+## R9 首轮集中结果与 r1 修复记录（2026-10-24，待复验）
+
+根[首轮结果与修复授权](../tmp/r9-20261024/root-coordination/repair-authorization-r1.md)记录初次开发来源 `8409d295019da4d78b17a51fb3c9ab80b0982369`：CPU/race各103计划主中43通过、3失败、57因包编译失败未实际执行；GPU编译入口阻断而未执行，产品Go编译失败，没有可验新EXE。独立工具构建、9个真实资源前检、原图生成及另次完整审计已通过，工具/原图和旧失败产物保持；这些不能移记产品/GPU/窗口通过。
+
+按[符号零追加授权](../tmp/r9-20261024/root-coordination/repair-clarification-r1.md)，A的[完整四项独立参考订正](../tmp/r9-20261024/a-repair-r1/real-control-correction-r1.json)为62951B、SHA256 `77054f42a0b94a7a210158dc47fe48eb4a720cc46c39d48b3c0d6fcaf6c9d152`。第14点源(128,-128,0)偏移后全+0；保留m9*z与末尾anchor+0的完整求和后，Y及从属v应为`00000000`。164个冷XYZ/热Z项仅该Y一项订正、163项保持；全部41热Z、41组读域及126合成项保持。原r0参考、冻结候选和失败记录不改；这不是产品数学变更或现场CRT/FPCW新实测，也不放宽逐位门或归一所有零。
+
+C r1完整修复共2源码/合同路径：`cliff_resources.go`仅将特殊Definition私有runtime改为specialRuntime，既有ground runtime切片和接线保持；`special_integration_test.go`仅将同一第14点Y的`80000000`转录改为`00000000`，逐位比较及got/want诊断保持。准确身份见[本批READY](../tmp/r9-20261024/c-repair-r1b/ready-manifest-r1b.json)。六当期文档仅追加本记录，原审定正文/历史、C r1先前READY及旧封存保持。当前尚未修复复验；本人仅gofmt/文本/长度SHA静态核，未Go/type/test/race/build/list/vet、产品/API/GPU/GUI或Git。根等三路修齐后集中复验，真实窗口/保存/新PID仍未执行。

@@ -589,3 +589,11 @@ Job保留原失败；当前作者错误绑定同代作业顺序，较旧完成�
 PresentationPending由B报告空链/零drawable的暂态，不耗新token、不假capture/completion/present。C在实际owner帧Tick前，仅HostActive、正drawable、logical有效且交换链invalid/Images0时调用既有RemakeSwapChain；nil返回还须后验IsValid且Images非空。失败250ms起至2s有界退避，不改FW；暂停/resize/空链在消息与队列服务后无锁等待16ms，普通可呈现帧不加等待，避免无包早退时空转。实际格式、尺寸/epoch和票据仍由B核验。c3eb892/fc5964e已有相关CPU/race与代表最小化恢复证据，具体范围见[协议事实](PROTOCOL-AND-EVIDENCE.md)。
 
 Camera.Revision同时标识姿态和投影。HostState收到正尺寸实际变化时，与width/height在同锁内递增发布相机版本，保持姿态；重复正尺寸、零尺寸最小化、仅生命周期切换不递增。原生WM_SIZE/调整回调只记输入生命周期，实际owner帧是尺寸唯一发布者，始终用与renderer相同的drawable来源；客户区查询只用于暂停/调整和命中判断。SetCamera在同一锁内接续当前版本，不接受调用方自定代次；相同姿态/FOV/Near/Far请求幂等，不消耗版本，也不清掉已有cameraPending。uint64饱和后仍允许同值请求或同尺寸暂停/恢复，真实变化拒绝并保原状态，需要新会话才能继续发布。Navigate零dx/dy/wheel不执行三角运算或SetCamera，宿主也不派发零位移浏览；真实平移/环绕/滚轮保持原路径。B仍拒旧版本及同版本不同View，尺寸改变的target/ViewEpoch由B按原合同建立；只有新尺寸/相机身份的真实双门票据才是呈现事实。[尺寸合同](../internal/app/viewport_lifecycle_test.go)、[导航/稳定票据合同](../internal/app/navigation_test.go)与[原生回调合同](../internal/nativehost/viewport_windows_test.go)已在最终导航两包CPU/race范围通过；r5最大化/还原稳定相机、新帧与真实浏览拖动也已证。未扩未知Token0失败的降级规则，不将代表窗口扩大为所有环境的普遍保证。
+
+## R9 首轮集中结果与 r1 修复记录（2026-10-24，待复验）
+
+根[首轮结果与修复授权](../tmp/r9-20261024/root-coordination/repair-authorization-r1.md)记录初次开发来源 `8409d295019da4d78b17a51fb3c9ab80b0982369`：CPU/race各103计划主中43通过、3失败、57因包编译失败未实际执行；GPU编译入口阻断而未执行，产品Go编译失败，没有可验新EXE。独立工具构建、9个真实资源前检、原图生成及另次完整审计已通过，工具/原图和旧失败产物保持；这些不能移记产品/GPU/窗口通过。
+
+按[符号零追加授权](../tmp/r9-20261024/root-coordination/repair-clarification-r1.md)，A的[完整四项独立参考订正](../tmp/r9-20261024/a-repair-r1/real-control-correction-r1.json)为62951B、SHA256 `77054f42a0b94a7a210158dc47fe48eb4a720cc46c39d48b3c0d6fcaf6c9d152`。第14点源(128,-128,0)偏移后全+0；保留m9*z与末尾anchor+0的完整求和后，Y及从属v应为`00000000`。164个冷XYZ/热Z项仅该Y一项订正、163项保持；全部41热Z、41组读域及126合成项保持。原r0参考、冻结候选和失败记录不改；这不是产品数学变更或现场CRT/FPCW新实测，也不放宽逐位门或归一所有零。
+
+C r1完整修复共2源码/合同路径：`cliff_resources.go`仅将特殊Definition私有runtime改为specialRuntime，既有ground runtime切片和接线保持；`special_integration_test.go`仅将同一第14点Y的`80000000`转录改为`00000000`，逐位比较及got/want诊断保持。准确身份见[本批READY](../tmp/r9-20261024/c-repair-r1b/ready-manifest-r1b.json)。六当期文档仅追加本记录，原审定正文/历史、C r1先前READY及旧封存保持。当前尚未修复复验；本人仅gofmt/文本/长度SHA静态核，未Go/type/test/race/build/list/vet、产品/API/GPU/GUI或Git。根等三路修齐后集中复验，真实窗口/保存/新PID仍未执行。

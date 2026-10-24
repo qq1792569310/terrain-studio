@@ -332,10 +332,10 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	i.record("war3map.w3e", "map", raw)
 	sha := sha256.Sum256(raw)
 	var legacy []cliff.SpecialTerrain
-	var runtime *special.Definition
+	var specialRuntime *special.Definition
 	var modelRules []special.ModelRule
 	if p.Special != nil {
-		runtime, modelRules = p.Special.Definition, p.Special.Manifest.ModelRules
+		specialRuntime, modelRules = p.Special.Definition, p.Special.Manifest.ModelRules
 		b.manifest.SpecialRuntime = &p.Special.Manifest
 		b.manifest.MaxHeightBits = p.Special.Height.Info().ValueBits
 	} else {
@@ -358,7 +358,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		cliffIDs[n] = cliff.FourCC(id)
 	}
 	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
-	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: runtime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits})
+	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: specialRuntime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits})
 	if e != nil {
 		return e
 	}

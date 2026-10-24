@@ -149,3 +149,11 @@ CPU/race按来源分闭：4173792首轮仅13主4子及五包构建失败；7dc71
 0.4.0[构建回执](tmp/build/r3-production-r1/build-result.json)：CLI/PE 0.4.0、固定版本0.4.0.0，15,864,320B，EXE SHA256 `313549e3eea956d247a202ca3a31c9840a1fe2aa534dbaf56249d75e7846892f`；[新产物](bin/0.4.0/cfb61165d285a1e22562575edc1dbec41632f34a/r3-production-r1/terrain-studio-kaiju-v3-0.4.0.exe)按来源独立存放，已与上述验收维护提交一同封存，该历史产物仍对应上述0.4.0来源。
 
 0.3.0历史[构建回执](tmp/build/r2-production-r2/build-result.json)：CLI/PE 0.3.0，固定版本0.3.0.0，15,505,920B，EXE SHA256 `391f094b0e3ca9a294aecedf6f45eeb05bdc7bcd9180a896fa534820deb72a9c`。[产物](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/terrain-studio-kaiju-v3-0.3.0.exe)与旧版本分目录；已封存[验收清单](bin/0.3.0/44a07187615ec5a618e91023344583370578db1c/r2-production-r2/acceptance-manifest-r0.json)，SHA256 `bac1014e1a8bb1e7bfe2424dc80e62da32d76f84ae915bff2d69733bad804da6`，绑定产品与维护提交165fa852；不为纯维护重建EXE。
+
+## R9 首轮集中结果与 r1 修复记录（2026-10-24，待复验）
+
+根[首轮结果与修复授权](tmp/r9-20261024/root-coordination/repair-authorization-r1.md)记录初次开发来源 `8409d295019da4d78b17a51fb3c9ab80b0982369`：CPU/race各103计划主中43通过、3失败、57因包编译失败未实际执行；GPU编译入口阻断而未执行，产品Go编译失败，没有可验新EXE。独立工具构建、9个真实资源前检、原图生成及另次完整审计已通过，工具/原图和旧失败产物保持；这些不能移记产品/GPU/窗口通过。
+
+按[符号零追加授权](tmp/r9-20261024/root-coordination/repair-clarification-r1.md)，A的[完整四项独立参考订正](tmp/r9-20261024/a-repair-r1/real-control-correction-r1.json)为62951B、SHA256 `77054f42a0b94a7a210158dc47fe48eb4a720cc46c39d48b3c0d6fcaf6c9d152`。第14点源(128,-128,0)偏移后全+0；保留m9*z与末尾anchor+0的完整求和后，Y及从属v应为`00000000`。164个冷XYZ/热Z项仅该Y一项订正、163项保持；全部41热Z、41组读域及126合成项保持。原r0参考、冻结候选和失败记录不改；这不是产品数学变更或现场CRT/FPCW新实测，也不放宽逐位门或归一所有零。
+
+C r1完整修复共2源码/合同路径：`cliff_resources.go`仅将特殊Definition私有runtime改为specialRuntime，既有ground runtime切片和接线保持；`special_integration_test.go`仅将同一第14点Y的`80000000`转录改为`00000000`，逐位比较及got/want诊断保持。准确身份见[本批READY](tmp/r9-20261024/c-repair-r1b/ready-manifest-r1b.json)。六当期文档仅追加本记录，原审定正文/历史、C r1先前READY及旧封存保持。当前尚未修复复验；本人仅gofmt/文本/长度SHA静态核，未Go/type/test/race/build/list/vet、产品/API/GPU/GUI或Git。根等三路修齐后集中复验，真实窗口/保存/新PID仍未执行。

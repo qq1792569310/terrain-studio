@@ -314,3 +314,11 @@ r3已证标题恢复、近景拖拽/滚轮、选择器文字/筛选/双击/关�
 r4只取得预热木箱新增到rev2的新帧；用户转向研究后中止。cleanup Undo回rev3/dirty=false/count17258；最小化期间曾因drawable mismatch等待/报错，随后关闭前回执取得rev3/token58147成功票据。这是清理记录，不提升为快捷键/最小化恢复功能验收。r4监督取得exitCode=0、crashBytes=0，见[中止原因](../tmp/foundation-20261022/gui-r4/research-steering-checkpoint.json)、[清理终态](../tmp/foundation-20261022/gui-r4/cleanup-before-close.json)、[退出](../tmp/foundation-20261022/gui-r4/exit.json)。
 
 SaveAs独立审计、新PID首开及真实快捷键仍未执行通过，留待审定批次完成后的集中门，不在研究整合期间继续碎片测试。完整历史和r2小样本观察见[验收记录](ACCEPTANCE-0.1.0.md)。
+
+## R9 首轮集中结果与 r1 修复记录（2026-10-24，待复验）
+
+根[首轮结果与修复授权](../tmp/r9-20261024/root-coordination/repair-authorization-r1.md)记录初次开发来源 `8409d295019da4d78b17a51fb3c9ab80b0982369`：CPU/race各103计划主中43通过、3失败、57因包编译失败未实际执行；GPU编译入口阻断而未执行，产品Go编译失败，没有可验新EXE。独立工具构建、9个真实资源前检、原图生成及另次完整审计已通过，工具/原图和旧失败产物保持；这些不能移记产品/GPU/窗口通过。
+
+按[符号零追加授权](../tmp/r9-20261024/root-coordination/repair-clarification-r1.md)，A的[完整四项独立参考订正](../tmp/r9-20261024/a-repair-r1/real-control-correction-r1.json)为62951B、SHA256 `77054f42a0b94a7a210158dc47fe48eb4a720cc46c39d48b3c0d6fcaf6c9d152`。第14点源(128,-128,0)偏移后全+0；保留m9*z与末尾anchor+0的完整求和后，Y及从属v应为`00000000`。164个冷XYZ/热Z项仅该Y一项订正、163项保持；全部41热Z、41组读域及126合成项保持。原r0参考、冻结候选和失败记录不改；这不是产品数学变更或现场CRT/FPCW新实测，也不放宽逐位门或归一所有零。
+
+C r1完整修复共2源码/合同路径：`cliff_resources.go`仅将特殊Definition私有runtime改为specialRuntime，既有ground runtime切片和接线保持；`special_integration_test.go`仅将同一第14点Y的`80000000`转录改为`00000000`，逐位比较及got/want诊断保持。准确身份见[本批READY](../tmp/r9-20261024/c-repair-r1b/ready-manifest-r1b.json)。六当期文档仅追加本记录，原审定正文/历史、C r1先前READY及旧封存保持。当前尚未修复复验；本人仅gofmt/文本/长度SHA静态核，未Go/type/test/race/build/list/vet、产品/API/GPU/GUI或Git。根等三路修齐后集中复验，真实窗口/保存/新PID仍未执行。
