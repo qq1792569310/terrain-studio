@@ -126,9 +126,12 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 	if e != nil {
 		t.Fatal(e)
 	}
-	groundID := cliff.FourCC{'L', 'd', 'r', 't'}
 	palette := r11Palette(paletteCount)
-	pr := editdoc.PathingRules{DocID: id, Revision: 1, ID: id + "路径", Bounds: [4][2]float32{{origin[0], origin[1]}, {origin[0] + float32(w-1)*128, origin[1]}, {origin[0], origin[1] + float32(h-1)*128}, {origin[0] + float32(w-1)*128, origin[1] + float32(h-1)*128}}, Ground: []editdoc.GroundPathingRule{{ID: [4]byte(groundID), Buildable: 1, Walkable: 1, Flyable: 1}}, SpecialRuntime: def}
+	pr := editdoc.PathingRules{DocID: id, Revision: 1, ID: id + "路径", Bounds: [4][2]float32{{origin[0], origin[1]}, {origin[0] + float32(w-1)*128, origin[1]}, {origin[0], origin[1] + float32(h-1)*128}, {origin[0] + float32(w-1)*128, origin[1] + float32(h-1)*128}}, SpecialRuntime: def}
+	// 完整原N逐项提供受控规则；X填充ID不冒真实SLK来源。
+	for _, tile := range palette {
+		pr.Ground = append(pr.Ground, editdoc.GroundPathingRule{ID: [4]byte(tile), Buildable: 1, Walkable: 1, Flyable: 1})
+	}
 	pr.Water = editdoc.WaterPathingRule{Present: true, Height: 0, DeepLevelPathing: 16}
 	pr.TerrainDoodads = []editdoc.TerrainDoodadPathingRule{{TypeID: [4]byte(record.TypeID), Variation: record.DiskValue, X: record.X, Y: record.Y}}
 	if e = doc.BindPathingRules(pr); e != nil {
@@ -324,7 +327,7 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
-	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 16 << 20}, Materials: u, ScheduleEnabled: true})
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}, Materials: u, ScheduleEnabled: true})
 	if e != nil {
 		t.Fatal(e)
 	}
