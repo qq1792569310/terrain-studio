@@ -1,3 +1,15 @@
+# 当前0.12.0三处渲染测试合同修复待集中复验（2026-10-25）
+
+实际来源`eb885f8fc5ee7219960389d483bb683ec3ce9d38`的[本轮结果](tmp/r11-20261024/root-coordination/schedule-test-repair-concentrated-results-r0.json)为CPU/race各35主**32过／3失败／0skip、零编译阻断**，子40过／1失败／0skip；根逐58份race日志未见DATA RACE。合并原113过后，148唯一主现145过／3失败，按各实际来源保留，不冒本SHA全148重跑。
+
+依[更正与整批授权](tmp/r11-20261024/root-coordination/render-contract-repair-authorization-r0.md)，三处为测试合同错误：4112B完整WPM文件须严格验16B头后与4096B Cells比较；日志15是`AuthorGroundIndex`，真实最终显示为`RuntimeGroundIndex=0/Ldrt`，根原聚合误读保原件不覆盖；Height的bit1不重造材质，后续合法Texture同ID Ldro、variation7→9才触发真实8000。[B最终READY](tmp/r11-20261024/b-r11-final-contract-repair-r0/ready-manifest-r0.json)只改三个既有测试路径：G14不变；G15在原Height后／Texture前三CP，四尾为Texture、M、旧scope M、新scope M；G18按Texture→Height两次Undo后一次M，G19按Height→Texture两次Redo后一次M。[阶段说明](tmp/r11-20261024/b-r11-final-contract-repair-r0/gpu-stage-equivalence-r0.md)明确variation差异与纯色控制像素等价，不称作者体完全相同。20copy＋4nocapture、独立金值和生产门保持，修后尚未运行，不作通过结论。
+
+产品继续沿15ead实际0.12.0 EXE，[2018项产品／853项工具编译输入](tmp/r11-20261024/root-coordination/schedule-test-repair-build-inputs-preserved-r0.json)保持；r2独立工具build／generate／audit-original已成功，[独立GPU输入](tmp/r11-20261024/root-coordination/frozen-independent-gpu-inputs-r0.json)已事前冻结。根末次[3713项原件保护核验](tmp/r11-20261024/root-coordination/close-protected-inputs-r0.json)确认长度／SHA／原时间保持，只是只读身份核。**实际产品GPU、HTTP/MCP编辑、新PNG、唯一保存／独立保存审计及同EXE新PID冷开均尚未执行，0.12.0未验收。** [本次文档交付](tmp/r11-20261024/c-render-contract-repair-r0/handoff-r0.md)只短前置七入口，完整旧后缀字节／语态／顺序保持；[直接相关建议](tmp/r11-20261024/b-r11-final-contract-repair-r0/related-checks-r0.json)为原三失败CPU/race主／1包及唯一首次GPU，其余145过保分来源，最终由根冻结执行，不预填提交或通过SHA。
+
+固定同一Sol/max三人池继续复用，不派生／换池，根独占验收与串行中文Git。仅完成0.12.0已知问题、相关验收及正式提交后暂停，不开展后续版本；完整V3与原生1:1仍未完成，取消的GUI编辑不恢复。
+
+## 本轮渲染测试合同修订前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前0.12.0集中首轮未通过，三处测试修复完整待复验（2026-10-25）
 
 实际来源`15ead782d43646c018472ac398cede5e8f799aec`的[集中结果](tmp/r11-20261024/root-coordination/schedule-first-concentrated-results-r0.json)已收齐：CPU/race本轮各74主为**39过／1失败／34因测试编译阻断未执行／0skip**，子89过／1失败／0skip；40主实际运行，34项不改称运行失败。根逐64份race日志未见DATA RACE，仍有功能失败。A首次seed子例缺完整原N的Ldro规则；B未定义groundID和C的W3E尺寸类型阻断测试编译，没有据此判生产源码失败。
