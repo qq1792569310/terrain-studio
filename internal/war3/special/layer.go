@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"runtime"
 	"sort"
 	"unsafe"
 )
@@ -65,6 +66,87 @@ type LayerState struct {
 	reverse       map[uint32][]uint32
 	first         map[[2]int32]uint32
 	indexBytes    uint64
+}
+
+// 只读票据不泄漏可写指针，也不以相同内容键冒充共享分配。
+type LayerAllocation struct {
+	Identity uintptr
+	Bytes    uint64
+}
+
+const (
+	LayerOwnedHeader uint8 = 1
+	LayerOwnedIndex  uint8 = 2
+	LayerOwnedPages  uint8 = 4
+)
+
+func (s *LayerState) OwnershipIdentity() [4]uintptr {
+	if s == nil {
+		return [4]uintptr{}
+	}
+	// Go map值的只读header身份仅用于本进程票据比较，不解引用或持有正文。
+	return [4]uintptr{uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(s.root)), *(*uintptr)(unsafe.Pointer(&s.reverse)), *(*uintptr)(unsafe.Pointer(&s.first))}
+}
+func (s *LayerState) VisitOwnedAllocations(mask uint8, yield func(LayerAllocation) error) error {
+	if s == nil || yield == nil {
+		return fail(InvalidInput, "layer-owned", 0, "缺层根或只读接收器")
+	}
+	put := func(id uintptr, n uint64) error {
+		if id == 0 || n == 0 {
+			return nil
+		}
+		return yield(LayerAllocation{id, n})
+	}
+	if mask&LayerOwnedHeader != 0 {
+		if e := put(uintptr(unsafe.Pointer(s)), uint64(unsafe.Sizeof(*s))); e != nil {
+			return e
+		}
+	}
+	ids := s.OwnershipIdentity()
+	if mask&LayerOwnedIndex != 0 {
+		if e := put(ids[2], uint64(len(s.reverse))*48); e != nil {
+			return e
+		}
+		if e := put(ids[3], uint64(len(s.first))*24); e != nil {
+			return e
+		}
+		for _, v := range s.reverse {
+			if cap(v) > 0 {
+				if e := put(uintptr(unsafe.Pointer(unsafe.SliceData(v))), uint64(cap(v))*4); e != nil {
+					return e
+				}
+			}
+		}
+	}
+	var walk func(*layerNode) error
+	walk = func(n *layerNode) error {
+		if n == nil {
+			return nil
+		}
+		if e := put(uintptr(unsafe.Pointer(n)), uint64(unsafe.Sizeof(*n))); e != nil {
+			return e
+		}
+		if n.page != nil {
+			if e := put(uintptr(unsafe.Pointer(n.page)), uint64(unsafe.Sizeof(*n.page))); e != nil {
+				return e
+			}
+		}
+		if e := put(*(*uintptr)(unsafe.Pointer(&n.children)), uint64(len(n.children))*16); e != nil {
+			return e
+		}
+		for _, c := range n.children {
+			if e := walk(c); e != nil {
+				return e
+			}
+		}
+		return nil
+	}
+	var e error
+	if mask&LayerOwnedPages != 0 {
+		e = walk(s.root)
+	}
+	runtime.KeepAlive(s)
+	return e
 }
 
 func layerGet(n *layerNode, id uint32) layerValue {

@@ -73,6 +73,7 @@ func TestR11RampCatalogAllPatternsAndDynamicSelection(t *testing.T) {
 
 }
 func TestR11RampTopologyDependenciesSurfaceAndCOW(t *testing.T) {
+	t.Run("33和65平地真冷及连续clean", r11ScheduleScaleReference)
 	t.Run("拒已建预览伪冷", func(t *testing.T) {
 		legacy, _, _ := r10TopologyFixture(t, 17, 17, 14, false, 1)
 		identity := legacy.Info()
@@ -228,6 +229,7 @@ func r11RealSource(t *testing.T, raw json.RawMessage) *mdx.TerrainSourceDefiniti
 	return src
 }
 func TestR11RampSpecialGroundStageIndependentBits(t *testing.T) {
+	t.Run("冻结Stage与同步失败保前驱", r11ScheduleStagePins)
 	raw, e := os.ReadFile("testdata/r11_ycx1_ground_reference.json")
 	if e != nil {
 		t.Fatal(e)

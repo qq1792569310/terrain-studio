@@ -317,7 +317,7 @@ func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch,
 		return out, nil
 	}
 	next := s.Clone()
-	next.surface = in.Surface.Next.Clone()
+	next.surface = in.Surface.Next
 	next.stamp = in.Surface.Next.Info().GroundStamp
 	next.exportLimit = in.Limits.MaxExportBytes
 	next.cost = p.full
@@ -347,6 +347,14 @@ func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch,
 	next.chunks, copied = next.chunks.apply(chunks, encodeChunk)
 	out.CopiedBytes += copied
 	next.seal()
+	if next.surface.Scheduled() {
+		owned, e := OwnedUnionBytes([]*State{next})
+		if e != nil {
+			return Patch{}, e
+		}
+		next.cost.OwnedBytes = owned
+		out.Cost.OwnedBytes = owned
+	}
 	out.Next = next
 	out.NativeVisits = append([]cliff.ChunkID(nil), in.Surface.NativeVisits...)
 	out.ReverseVisits = append([]cliff.ChunkID(nil), in.Surface.ReverseVisits...)

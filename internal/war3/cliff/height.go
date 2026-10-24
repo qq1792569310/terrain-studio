@@ -251,7 +251,7 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 		next.refreshTopologyCost()
 		next.seal()
 	}
-	out.OwnedBytes = next.cost.OwnedBytes
+	out.OwnedBytes = next.Cost().OwnedBytes
 	return out, nil
 }
 

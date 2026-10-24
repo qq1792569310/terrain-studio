@@ -3,11 +3,17 @@ package editdoc
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"testing"
+	"unsafe"
 )
 
 func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
+	t.Run("首次Seed前的未绑定D及导出上界", r11DocUnboundSeedBudget)
+	t.Run("33和65全域维护真实保留及封键成本", r11DocScheduleScale)
 	t.Run("Doc首次维护扩头保Redo", r11DocMaintenanceDisplayAppend)
 
 	var ref struct {
@@ -30,6 +36,7 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	if d.stroke == nil || m0.Revision != 1 || m0.Terrain.Info().AfterSchedule.Tick != 1 {
 		t.Fatal("维护拒活动stroke或推进作者")
 	}
+	r11LayerOwnershipContract(t, d)
 	v := r11Stamp(t, d, "interleave", 1, [2]float64{544, 544}, false)
 	old := v.Change.Terrain.AfterSurface()
 	if v.Change.Terrain.SchedulePatch().Next != old {
@@ -54,6 +61,221 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	before := d.State()
 	if _, e := d.PlanMaintenance(command(d, "bad-tick"), input); e == nil || d.State() != before || s != d.terrainRuntime.surface {
 		t.Fatal("错tick/键前驱被接纳")
+	}
+}
+
+func r11DocUnboundSeedBudget(t *testing.T) {
+	raw, doodads := fixtureMembers(t, 33, 33, 3)
+	terrain, _, e := parseTerrainEnvelope(raw)
+	if e != nil {
+		t.Fatal(e)
+	}
+	terrain.GroundIDs = [][4]byte{{'L', 'd', 'r', 't'}, {'L', 'd', 'r', 'o'}, {'L', 'g', 'r', 's'}}
+	d, e := newFromMembers(terrain.Build(), doodads, true, testOptions(OpenOptions{DocumentID: "R11未绑定Seed"}))
+	if e != nil {
+		t.Fatal(e)
+	}
+	prepareFixturePathing(t, d)
+	t.Cleanup(func() {
+		if e := d.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	before := d.State()
+	cost, e := d.TerrainBudgetCosts(d.id, d.revision)
+	if e != nil || d.terrainRuntime != nil || cost.SurfaceOwnedBytes != 0 || cost.BlightOwnedBytes != 0 || cost.DocumentOwnedBytes == 0 {
+		t.Fatal("未绑定候选Doc不能在seed前核D", e, cost)
+	}
+	upper, e := d.TerrainSeedExportBytes(d.id, d.revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	seed, e := d.InitialScene()
+	actual := uint64(cap(seed.Terrain.Points)) + uint64(cap(seed.Terrain.GroundIDs)+cap(seed.Terrain.CliffIDs))*4 + uint64(cap(seed.Placements))*uint64(unsafe.Sizeof(Placement{})) + uint64(len(seed.Placements))*uint64(unsafe.Sizeof((*placementSlot)(nil)))
+	if e != nil || upper < actual || len(seed.Terrain.GroundIDs) != 3 || len(seed.Placements) != 3 || len(seed.Terrain.Points) != 33*33*7 || d.State() != before {
+		t.Fatal("首次seed丢完整原N/对象或报价漏真实导出容量", e, upper, actual)
+	}
+	after, e := d.TerrainBudgetCosts(d.id, d.revision)
+	if e != nil || after != cost {
+		t.Fatal("报价/seed写了Doc常驻", e)
+	}
+	if _, e = d.TerrainSeedExportBytes(d.id, d.revision+1); e == nil {
+		t.Fatal("首次seed报价允许错CAS")
+	}
+}
+
+func r11ScaleDocument(t *testing.T, edge int) *Document {
+	t.Helper()
+	terrain, rules, path := r8Input(edge, edge, BuildBlightDCT(0, 0, 0, 0, 0))
+	terrain.Custom = 1
+	terrain.GroundIDs = [][4]byte{{'L', 'd', 'r', 't'}}
+	terrain.CliffIDs = [][4]byte{{'C', 'L', 'd', 'i'}}
+	for q := 0; q < edge*edge; q++ {
+		copy(terrain.Points[q*7:], []byte{0, 32, 0, 32, 0, 0, 2})
+	}
+	rules.Blight.Ground = []BlightGroundRule{{ID: terrain.GroundIDs[0], Present: true, Priority: 2}}
+	path.Ground = []GroundPathingRule{{ID: terrain.GroundIDs[0], Buildable: 1, Walkable: 1, Flyable: 1}}
+	tail, e := doo.BuildSpecial(nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	body, e := (&doo.File{Version: 8, SubVersion: 11, Special: tail}).Build()
+	if e != nil {
+		t.Fatal(e)
+	}
+	d, e := newFromMembers(terrain.Build(), body, true, OpenOptions{DocumentID: fmt.Sprintf("R11规模%d", edge), BrushRules: rules, Random: r8Process(t, 1), TerrainPolicy: func(TerrainIntent) error { return nil }, PlacementPolicy: func(PlacementIntent) error { return nil }})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() {
+		if e := d.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	w := (edge - 1) * 4
+	d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": r2WPM(w, w, bytes.Repeat([]byte{0x40}, w*w))}}
+	path.DocID, path.Revision = d.id, d.revision
+	r2Bind(t, d, path)
+	r11BindDoc(t, d, 1)
+	return d
+}
+func r11DocScheduleScale(t *testing.T) {
+	for _, tc := range []struct{ edge, count int }{{33, 64}, {65, 256}} {
+		t.Run(fmt.Sprintf("%d点", tc.edge), func(t *testing.T) {
+			d := r11ScaleDocument(t, tc.edge)
+			cold := d.terrainRuntime.surface
+			old := cold.Info()
+			beforeD, e := d.TerrainBudgetCosts(d.id, d.revision)
+			if e != nil || beforeD.DocumentOwnedBytes == 0 {
+				t.Fatal(e)
+			}
+			first := r11Maintain(t, d)
+			p := first.Terrain
+			if p == nil || len(p.SchedulePatch().Executions) != 0 || len(p.SchedulePatch().Rebuilt) != tc.count || p.BudgetBeforeCosts() != beforeD || p.Info().AuthorChanged || d.State().CanUndo {
+				t.Fatal("真冷M或sealed Before成本错误")
+			}
+			current, e := d.TerrainBudgetCosts(d.id, d.revision)
+			if e != nil || current != p.BudgetAfterCosts() {
+				t.Fatal("Doc D不等opaque After", e, current, p.BudgetAfterCosts())
+			}
+			if p.BudgetExportCosts().SurfaceOwnedBytes == 0 || p.Info().ExportBytes == 0 {
+				t.Fatal("首M真实导出报价缺失")
+			}
+			initial := d.terrainRuntime.surface
+			initialInfo := initial.Info()
+			initialBP := d.terrainRuntime.blight
+			for i := 0; i < 3; i++ {
+				m := r11Maintain(t, d)
+				q := m.Terrain
+				if q == nil || q.Info().AfterOrder != uint64(i+2) || q.Info().AfterSchedule.Tick != uint32(i+2) || q.Info().Revision != 1 || q.Info().RetainedBytes > 4<<20 || len(q.SchedulePatch().Actions) != 0 {
+					t.Fatal("clean被固定预算拒绝/重造/改rev", q.Info())
+				}
+				if q.BudgetExportCosts().SurfaceOwnedBytes != 0 || q.BudgetExportCosts().BlightOwnedBytes != 0 {
+					t.Fatal("clean按完整After虚报导出")
+				}
+			}
+			if cold.Info() != old || initial.Info() != initialInfo || initialBP.Info().SurfaceKey != initialInfo.Key {
+				t.Fatal("新M写穿旧CP/BP pin")
+			}
+			local := r11DocMaintainRect(t, d, [4]float32{-1, -1, 512, 512})
+			if len(local.Terrain.SchedulePatch().CacheRetired) == 0 {
+				t.Fatal("退出scope没有退休cache")
+			}
+			resume := r11Maintain(t, d).Terrain
+			sp := resume.SchedulePatch()
+			work := resume.BudgetRenderWork()
+			if len(sp.CacheCreated) == 0 || len(sp.Rebuilt) != 0 || len(sp.Surface.Touched) != 0 || work.GroundChunks == 0 || work.SurfaceExportBytes == 0 || work.BlightExportBytes == 0 || work.WaterChunks == 0 {
+				t.Fatal("仅CacheCreated重入的真实报价遗漏", work)
+			}
+			roots := []TerrainBudgetRoot{{Surface: initial, Blight: initialBP}, {Surface: initial, Blight: initialBP}, {Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}}
+			u, e := TerrainRootsOwnedBytes(roots)
+			if e != nil || u > initial.Cost().OwnedBytes+initialBP.Cost().OwnedBytes+d.terrainRuntime.surface.Cost().OwnedBytes+d.terrainRuntime.blight.Cost().OwnedBytes {
+				t.Fatal("shared页被按引用数重复收费", e, u)
+			}
+			if tc.edge == 33 {
+				other := r11ScaleDocument(t, 17)
+				mixed := append(roots, TerrainBudgetRoot{Surface: other.terrainRuntime.surface, Blight: other.terrainRuntime.blight})
+				if _, e = TerrainRootsOwnedBytes(mixed); e == nil {
+					t.Fatal("根并集接受混Doc/布局/冷源")
+				}
+			}
+			state := d.State()
+			surface := d.terrainRuntime.surface
+			limits := d.terrainRuntime.limits
+			d.terrainRuntime.limits.MaxTraceBytes = 1024
+			if _, e := d.PlanMaintenance(command(d, "小候选拒绝"), cliff.ScheduleInput{}); e == nil || d.State() != state || d.terrainRuntime.surface != surface {
+				t.Fatal("预算拒绝发布部分Doc")
+			}
+			d.terrainRuntime.limits = limits
+			if _, e = d.TerrainBudgetCosts(d.id, d.revision+1); e == nil {
+				t.Fatal("D getter允许错CAS")
+			}
+		})
+	}
+}
+
+func r11DocMaintainRect(t *testing.T, d *Document, rect [4]float32) ChangeSet {
+	t.Helper()
+	s := d.terrainRuntime.surface
+	q := s.ScheduleInfo()
+	camera := r11AllCamera(d)
+	camera.Rect = rect
+	in := cliff.ScheduleInput{DocID: d.id, AuthorRevision: d.revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: s.Info().Key, BeforeScheduleKey: q.Key, CurrentPaletteKey: s.PaletteKey(), LayoutKey: s.Layout().Info().Key, Camera: camera, Policy: cliff.SchedulePolicy{Key: cliff.Key{3}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
+	v, e := d.PlanMaintenance(command(d, "局部scope维护"), in)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return v
+}
+func r11LayerOwnershipContract(t *testing.T, d *Document) {
+	t.Helper()
+	before := d.terrainRuntime.surface.LayerState()
+	points := append([][7]byte(nil), d.terrainRuntime.author...)
+	changes := make([]special.LayerChange, len(points))
+	for i, b := range points {
+		a := b
+		a[6] = a[6]&0xf0 | ((a[6] + 1) & 15)
+		points[i] = a
+		changes[i] = special.LayerChange{Index: uint32(i), Before: b, After: a}
+	}
+	p, e := special.PreserveLayers(before, special.LayerUpdate{Changes: changes, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	a, b := before.OwnershipIdentity(), p.Next.OwnershipIdentity()
+	if a[0] == b[0] || a[1] == b[1] || a[2] != b[2] || a[3] != b[3] {
+		t.Fatal("层COW未保真实共享索引/私有页身份")
+	}
+	parts := func(s *special.LayerState, mask uint8) map[uintptr]uint64 {
+		out := map[uintptr]uint64{}
+		if e := s.VisitOwnedAllocations(mask, func(v special.LayerAllocation) error { out[v.Identity] = v.Bytes; return nil }); e != nil {
+			t.Fatal(e)
+		}
+		return out
+	}
+	oldIndex, newIndex := parts(before, special.LayerOwnedIndex), parts(p.Next, special.LayerOwnedIndex)
+	if len(oldIndex) == 0 || len(oldIndex) != len(newIndex) {
+		t.Fatal("有效special索引票据缺失")
+	}
+	for id, n := range oldIndex {
+		if newIndex[id] != n {
+			t.Fatal("索引按内容键重造或复制")
+		}
+	}
+	allOld, allNew := parts(before, 7), parts(p.Next, 7)
+	var sum, union uint64
+	seen := map[uintptr]bool{}
+	for _, set := range []map[uintptr]uint64{allOld, allNew} {
+		for id, n := range set {
+			sum += n
+			if !seen[id] {
+				seen[id] = true
+				union += n
+			}
+		}
+	}
+	if union >= sum {
+		t.Fatal("真实共享索引没有进入唯一并集")
 	}
 }
 

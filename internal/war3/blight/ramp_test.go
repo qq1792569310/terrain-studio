@@ -68,4 +68,35 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 	if old.Cost().QuadCount != 0 || old.Info().GroundStamp != surface.Info().GroundStamp {
 		t.Fatal("新派生写穿旧态")
 	}
+	// 真实同步消费只pin最新阶段；旧BP所借Surface不能因下一块PN/schedule写而改变。
+	bp := deferred.Next
+	oldBP := bp.Info()
+	stages := 0
+	stream, e := cliff.PrepareScheduleConsumed(p.After(), input, snap, r7CliffLimits(), func(step cliff.ScheduleExecution) error {
+		prior := bp
+		identity := prior.Info()
+		stage := prior.SurfaceRoot()
+		stageInfo := stage.Info()
+		part, e := Scheduled(bp, UpdateInput{Before: snap, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: r7Limits()}, []cliff.ChunkID{step.Chunk})
+		if e != nil {
+			return e
+		}
+		if prior.Info() != identity || stage.Info() != stageInfo {
+			t.Fatal("下一荒芜阶段写穿上一BP pin")
+		}
+		bp = part.Next
+		stages++
+		return nil
+	})
+	if e != nil || stages != 16 || len(stream.Executions) != 0 {
+		t.Fatal("同步荒芜阶段不完整", e, stages)
+	}
+	bp = RebindSurface(bp, stream.Next)
+	if bp.SurfaceRoot() != stream.Next || bp.Cost().QuadCount != 4 || deferred.Next.Info() != oldBP {
+		t.Fatal("最终rebind丢四邻或保留可写Stage")
+	}
+	owned, e := OwnedUnionBytes([]*State{bp, bp})
+	if e != nil || owned != bp.Cost().OwnedBytes {
+		t.Fatal("荒芜union重算借用Surface或重复引用", e, owned, bp.Cost())
+	}
 }

@@ -94,6 +94,7 @@ type ScheduleExecution struct {
 
 type SchedulePatch struct {
 	CopiedBytes                                    uint64
+	AllocatedBytes, PeakBytes, RetainedBytes       uint64
 	Executions                                     []ScheduleExecution
 	Next                                           *State
 	Before, After                                  ScheduleSummary
@@ -112,7 +113,77 @@ type scheduleRoot struct {
 	key, pending, scope, bootstrap, coverage Key
 	tick                                     uint32
 	order, required, visible                 uint64
+	writer                                   *scheduleWriter
 }
+
+type ScheduleStageConsumer func(ScheduleExecution) error
+
+// writer只服务本笔私有schedule页；freeze撤销本epoch所有写权，旧pageSet完全不变。
+type scheduleWriter struct {
+	chunks    privatePageWriter[ChunkSchedule]
+	pending   privatePageWriter[Key]
+	allocated uint64
+}
+type privatePageWriter[T any] struct{ owned map[uintptr]bool }
+
+func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint, encode func(T) []byte) (*pageNode[T], uint64) {
+	var allocated uint64
+	if w.owned == nil {
+		w.owned = map[uintptr]bool{}
+	}
+	if n == nil || !w.owned[uintptr(unsafe.Pointer(n))] {
+		old := n
+		n = &pageNode[T]{}
+		if old != nil {
+			*n = *old
+		}
+		allocated += uint64(unsafe.Sizeof(*n))
+		w.owned[uintptr(unsafe.Pointer(n))] = true
+		if shift == 0 {
+			n.page = new([256]T)
+			if old != nil && old.page != nil {
+				*n.page = *old.page
+			}
+			allocated += uint64(unsafe.Sizeof(*n.page))
+		} else {
+			n.branches = make(map[byte]*pageNode[T])
+			if old != nil {
+				for k, c := range old.branches {
+					n.branches[k] = c
+				}
+			}
+			allocated += uint64(len(n.branches)+1) * 16
+		}
+	}
+	if shift == 0 {
+		n.page[byte(id)] = v
+	} else {
+		key := byte(id >> shift)
+		var a uint64
+		n.branches[key], a = w.set(n.branches[key], id, v, shift-8, encode)
+		allocated += a
+	}
+	h := sha256.New()
+	n.owned = uint64(unsafe.Sizeof(*n))
+	if shift == 0 {
+		for _, x := range n.page {
+			h.Write(encode(x))
+		}
+		n.owned += uint64(unsafe.Sizeof(*n.page))
+	} else {
+		n.owned += uint64(len(n.branches)) * 16
+		for i := 0; i < 256; i++ {
+			if p := n.branches[byte(i)]; p != nil {
+				h.Write([]byte{byte(i)})
+				h.Write(p.key[:])
+				n.owned += p.owned
+			}
+		}
+	}
+	copy(n.key[:], h.Sum(nil))
+	return n, allocated
+}
+func (w *scheduleWriter) freeze() { w.chunks.owned = nil; w.pending.owned = nil }
 
 func scheduleChunkBytes(v ChunkSchedule) []byte {
 	b := appendU32(appendU32(nil, uint32(v.ID)), uint32(v.Dirty))
@@ -173,6 +244,16 @@ func (s *State) ScheduleChunks() []ChunkSchedule {
 		out = append(out, pageGet(s.schedule.chunks, uint32(id)))
 	}
 	return out
+}
+func (s *State) ScheduleChunk(id ChunkID) (ChunkSchedule, error) {
+	if !s.Scheduled() || uint64(id) >= uint64(s.layout.info.ChunkWidth)*uint64(s.layout.info.ChunkHeight) {
+		return ChunkSchedule{}, fault(InvalidInput, "schedule-chunk", "无调度或块越界")
+	}
+	v := pageGet(s.schedule.chunks, uint32(id))
+	if v.ID != id {
+		return ChunkSchedule{}, fault(IdentityMismatch, "schedule-chunk", "块目录身份错位")
+	}
+	return v, nil
 }
 
 func (s *State) GroundIDs() []FourCC {
@@ -305,7 +386,7 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	n.schedule = r
 	n.refreshTopologyCost()
 	n.seal()
-	if err := costWithin(n.cost, limits); err != nil {
+	if err := costWithin(n.Cost(), limits); err != nil {
 		return nil, err
 	}
 	return n, nil
@@ -404,6 +485,14 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
 func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
+	return prepareSchedule(before, in, snapshot, limits, nil, true)
+}
+
+// consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
+func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
+	return prepareSchedule(before, in, snapshot, limits, consume, false)
+}
+func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, collect bool) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
 		return SchedulePatch{}, fault(IdentityMismatch, "schedule-input", "worker真实前驱、tick或冷根不符")
 	}
@@ -433,11 +522,71 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	n := before.Clone()
 	root := *before.schedule
+	writer := &scheduleWriter{}
+	root.writer = writer
 	root.copied = 0
 	root.resident = nil
 	root.order = order
 	n.schedule = &root
 	out := SchedulePatch{Before: before.ScheduleInfo()}
+	var pinned *State
+	var liveBound uint64
+	checkPeak := func(extra uint64) error {
+		states := []*State{n}
+		if pinned != nil {
+			states = append(states, pinned)
+		}
+		for _, step := range out.Executions {
+			states = append(states, step.Surface)
+		}
+		// 当前几何已由上一阶段信用构造；首次freeze只新增票据和schedule目录元数据。
+		pages := (uint64(n.layout.info.ChunkWidth)*uint64(n.layout.info.ChunkHeight) + 255) / 256
+		freezeOwned := 8192 + (pages*8+8)*512
+		freezeScratch := memoryUnionWorkspace(states, []*State{before}) + (pages*8+8)*16*64
+		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before)
+		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
+			return fault(CapacityExceeded, "schedule-freeze", "票据/目录freeze首次分配前信用不足")
+		}
+		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+freezeScratch)
+		n.freezeMemory()
+		workspace := memoryUnionWorkspace(states, []*State{before})
+		if workspace > cap || extra > cap-workspace {
+			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
+		}
+		live := memoryUnion(states, []*State{before})
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace
+		if live > cap || meta > cap-live || extra > cap-live-meta {
+			return fault(CapacityExceeded, "schedule-candidate", "真实held阶段/候选与本阶段分配前上界超过预留")
+		}
+		out.PeakBytes = max(out.PeakBytes, live+meta+extra)
+		// 下一重体操作在此上界内；下次freeze后以真实仍活分配重基，不能累计流量。
+		liveBound = live + extra
+		return nil
+	}
+	emit := func(kind ScheduleActionKind, id ChunkID) error {
+		if e := checkPeak(uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(root.resident))*4); e != nil {
+			return e
+		}
+		frozen := root
+		frozen.writer = nil
+		frozen.resident = append([]ChunkID(nil), root.resident...)
+		frozen.seal(n.layout)
+		stage := n.Clone()
+		stage.schedule = &frozen
+		stage.refreshTopologyCost()
+		stage.seal()
+		writer.freeze()
+		step := ScheduleExecution{Kind: kind, Chunk: id, Surface: stage}
+		if collect {
+			out.Executions = append(out.Executions, step)
+		} else if consume != nil {
+			if e := consume(step); e != nil {
+				return e
+			}
+			pinned = stage
+		}
+		return nil
+	}
 	out.Surface.Next = n
 	get := func(id ChunkID) ChunkSchedule { return pageGet(root.chunks, uint32(id)) }
 	set := func(v ChunkSchedule) { scheduleSet(&root, v) }
@@ -454,7 +603,14 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			action(ScheduleCacheRetire, id, v.Dirty)
 		}
 	}
-	destroy := func(id ChunkID) {
+	destroy := func(id ChunkID) error {
+		upper := scheduleMetadataReserve(n) + (256 << 10)
+		if c := pageGet(n.chunks, uint32(id)); c != nil {
+			upper += 16 * hotCopied(c)
+		}
+		if e := checkPeak(upper); e != nil {
+			return e
+		}
 		retire(id)
 		v := get(id)
 		if v.Flags&2 != 0 {
@@ -465,8 +621,20 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			out.Touched = appendUnique(out.Touched, id)
 			action(ScheduleDestroy, id, v.Dirty)
 		}
+		return nil
 	}
 	build := func(id ChunkID, kind ScheduleActionKind) error {
+		if e := checkPeak(scheduleStagePlanningBytes(n, id)); e != nil {
+			return e
+		}
+		upper, e := scheduleStageUpper(n, snapshot, id, kind)
+		if e != nil {
+			return e
+		}
+		upper += 2 * schedulePatchBytes(out)
+		if e = checkPeak(upper); e != nil {
+			return e
+		}
 		work := TopologyWork{TraceKey: scope, Ramp: true}
 		switch kind {
 		case ScheduleBuild:
@@ -506,22 +674,26 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		out.Touched = appendUnique(out.Touched, id)
 		action(kind, id, oldDirty)
-		out.Executions = append(out.Executions, ScheduleExecution{Kind: kind, Chunk: id, Surface: n.Clone()})
+		if kind == ScheduleBuild || kind == ScheduleHeight {
+			return emit(kind, id)
+		}
 		return nil
 	}
 	// 先对调用前bounds快照做rect，build后frustum仍用该快照。
 	for _, id := range n.layout.ColdChunkOrder() {
 		v := get(id)
 		saved := v.StoredBounds
+		// 无观察者的清位/复位合并一次；LastUse仍落旧tick，frustum仍读saved。
 		v.Flags &^= 1
-		set(v)
 		if scheduleRect(saved, in.Camera.Rect) {
 			if v.Flags&2 == 0 {
+				set(v)
 				if e := build(id, ScheduleBuild); e != nil {
 					return SchedulePatch{}, e
 				}
 			}
 			v = get(id)
+			v.Flags &^= 1
 			v.LastUse = root.tick
 			if scheduleFrustum(saved, in.Camera) {
 				v.Flags |= 1
@@ -529,7 +701,14 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			}
 			set(v)
 		} else if in.Policy.EvictInactiveEnabled && uint32(root.tick-v.LastUse) > 200 {
-			destroy(id)
+			if e := destroy(id); e != nil {
+				return SchedulePatch{}, e
+			}
+			v = get(id)
+			v.Flags &^= 1
+			set(v)
+		} else {
+			set(v)
 		}
 	}
 	root.tick++
@@ -571,7 +750,9 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			continue
 		}
 		if v.Dirty&0x8000 != 0 {
-			destroy(id)
+			if e := destroy(id); e != nil {
+				return SchedulePatch{}, e
+			}
 			if in.Policy.EditorPathingEnabled {
 				pathing(id)
 			}
@@ -598,7 +779,9 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			case 0x10:
 				out.BlightChunks = appendUnique(out.BlightChunks, id)
 				action(ScheduleBlight, id, v.Dirty)
-				out.Executions = append(out.Executions, ScheduleExecution{Kind: ScheduleBlight, Chunk: id, Surface: n.Clone()})
+				if e := emit(ScheduleBlight, id); e != nil {
+					return SchedulePatch{}, e
+				}
 			case 0x20:
 				action(ScheduleDiagnostic, id, v.Dirty)
 			case 2:
@@ -626,20 +809,28 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	root.scope = scope
 	root.visible = root.required
+	root.writer = nil
 	n.schedule = &root
 	n.refreshTopologyCost()
+	if e := checkPeak(0); e != nil {
+		return SchedulePatch{}, e
+	}
 	n.seal()
 	sealScheduleCoverage(n)
 	out.Next = n
 	out.After = n.ScheduleInfo()
 	out.CopiedBytes = root.copied
+	out.AllocatedBytes = root.copied + out.Surface.CopiedBytes
 	out.Surface.Next = n
-	out.Surface.OwnedBytes = n.cost.OwnedBytes
+	out.Surface.OwnedBytes = n.Cost().OwnedBytes
 	for _, id := range out.Touched {
 		out.Surface.Touched = appendUnique(out.Surface.Touched, id)
 	}
 	sort.Slice(out.Surface.Touched, func(i, j int) bool { return out.Surface.Touched[i] < out.Surface.Touched[j] })
 	sort.Slice(out.Surface.ChangedSurfaceCells, func(i, j int) bool { return out.Surface.ChangedSurfaceCells[i] < out.Surface.ChangedSurfaceCells[j] })
+	if e := checkPeak(uint64(len(out.Surface.PointNormals))*128 + uint64(len(out.Surface.DisplayDelta))*256); e != nil {
+		return SchedulePatch{}, e
+	}
 	// 同一点可在相邻块PN阶段重复写；出参只保最初before与最终after。
 	norms := map[PointID]PointNormalChange{}
 	for _, v := range out.Surface.PointNormals {
@@ -662,9 +853,17 @@ func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		out.Surface.DisplayDelta = append(out.Surface.DisplayDelta, v)
 	}
 	sort.Slice(out.Surface.DisplayDelta, func(i, j int) bool { return out.Surface.DisplayDelta[i].Point < out.Surface.DisplayDelta[j].Point })
-	if e := costWithin(n.cost, limits); e != nil {
+	if e := costWithin(n.Cost(), limits); e != nil {
 		return SchedulePatch{}, e
 	}
+	if e := checkPeak(0); e != nil {
+		return SchedulePatch{}, e
+	}
+	states := []*State{n}
+	for _, step := range out.Executions {
+		states = append(states, step.Surface)
+	}
+	out.RetainedBytes = memoryUnion(states, []*State{before}) + schedulePatchBytes(out)
 	return out, nil
 }
 func sealScheduleCoverage(s *State) {
@@ -703,9 +902,10 @@ func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
 	n.refreshTopologyCost()
 	sealScheduleCoverage(n)
 	p.CopiedBytes = root.copied
+	p.AllocatedBytes = p.CopiedBytes + p.Surface.CopiedBytes
 	p.Next = n
 	p.Surface.Next = n
-	p.Surface.OwnedBytes = n.cost.OwnedBytes
+	p.Surface.OwnedBytes = n.Cost().OwnedBytes
 	p.After = n.ScheduleInfo()
 	return p
 }
@@ -715,7 +915,6 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 	if old == v {
 		return
 	}
-	r.copied += pageDirectoryCopied(r.chunks, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(ChunkSchedule{})) + pageDirectoryCopied(r.pendingPages, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(Key{}))
 
 	if old.Dirty == 0 && v.Dirty != 0 {
 		r.pendingCount++
@@ -727,91 +926,108 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 	if v.Dirty != 0 {
 		key = sha256.Sum256(scheduleChunkBytes(v))
 	}
-	r.pendingPages = pageSet(r.pendingPages, uint32(v.ID), key, keyBytes)
-	r.chunks = pageSet(r.chunks, uint32(v.ID), v, scheduleChunkBytes)
+	if r.writer != nil {
+		var a, b uint64
+		if pageGet(r.pendingPages, uint32(v.ID)) != key {
+			r.pendingPages, a = r.writer.pending.set(r.pendingPages, uint32(v.ID), key, 24, keyBytes)
+		}
+		r.chunks, b = r.writer.chunks.set(r.chunks, uint32(v.ID), v, 24, scheduleChunkBytes)
+		r.copied += a + b
+		r.writer.allocated += a + b
+	} else {
+		r.copied += pageDirectoryCopied(r.chunks, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(ChunkSchedule{})) + pageDirectoryCopied(r.pendingPages, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(Key{}))
+		r.pendingPages = pageSet(r.pendingPages, uint32(v.ID), key, keyBytes)
+		r.chunks = pageSet(r.chunks, uint32(v.ID), v, scheduleChunkBytes)
+	}
 }
 
-// 只用固定原布局、当前dirty/bounds和冷目录info预检；不导出或构造任何模型正文。
+// 预扣目录/私有页的同时上界；实际模型和Stage在各自首次分配前另核。
 func preflightSchedule(s *State, in ScheduleInput, snapshot GroundSnapshot, cap uint64) error {
 	if cap == 0 || cap > 32<<20 {
 		return fault(CapacityExceeded, "schedule-candidate", "候选预算须在32MiB预留内")
 	}
-	used := uint64(unsafe.Sizeof(SchedulePatch{})) + uint64(s.runtimeCount)*32
-	charge := func(bytes uint64) error {
-		if bytes > cap-used {
-			return fault(CapacityExceeded, "schedule-candidate", "fork/实例/复制上界超过候选预留")
-		}
-		used += bytes
-		return nil
+	if scheduleMetadataReserve(s) > cap {
+		return fault(CapacityExceeded, "schedule-candidate", "有界工作目录超过候选预留")
 	}
-	if used > cap {
-		return fault(CapacityExceeded, "schedule-candidate", "完整表复制超过预留")
-	}
-	for index := uint32(0); index < s.layout.info.ChunkWidth*s.layout.info.ChunkHeight; index++ {
-		id := ChunkID(index)
-		v := pageGet(s.schedule.chunks, index)
-		inside := scheduleRect(v.StoredBounds, in.Camera.Rect)
-		resident := inside && scheduleFrustum(v.StoredBounds, in.Camera)
-		build := inside && v.Flags&2 == 0 || resident && v.Flags&2 != 0 && v.Dirty&0x8000 != 0
-		active := inside || v.Flags&1 != 0 || v.CachePresent || in.Policy.EditorPathingEnabled && v.Dirty&8 != 0 || !inside && in.Policy.EvictInactiveEnabled && uint32(in.Tick-v.LastUse) > 200 && v.Flags&2 != 0
-		if !active {
-			continue
-		}
-		page := pageDirectoryCopied(s.schedule.chunks, index) + 256*uint64(unsafe.Sizeof(ChunkSchedule{})) + pageDirectoryCopied(s.schedule.pendingPages, index) + 256*uint64(unsafe.Sizeof(Key{}))
-		if e := charge(16*page + 64<<10); e != nil {
-			return e
-		}
-		if build {
-			if uint64(len(s.catalog.specialPlans[id])+16)*uint64(unsafe.Sizeof(slotPlan{})) > cap-used {
-				return fault(CapacityExceeded, "schedule-plan", "槽目录分配前超额")
-			}
-			plans, _, e := s.catalog.chunkPlans(snapshot, id, pageGet(s.chunks, index))
-			if e != nil {
-				return e
-			}
-			if e = charge(uint64(len(plans)) * uint64(unsafe.Sizeof(slotPlan{}))); e != nil {
-				return e
-			}
-			for _, p := range plans {
-				source := s.catalog.models[p.model].Source
-				if source == nil {
-					return fault(MissingResource, "schedule-plan", "模型未冷准备")
-				}
-				if e = charge(source.Info().RetainedBytes*8 + 4096); e != nil {
-					return e
-				}
-				r := p.range4
-				for _, xy := range [2][2]int{{int(r[1]) - 1, int(r[0])}, {int(r[1]), int(r[0]) - 1}} {
-					x, y := xy[0], xy[1]
-					if x < 0 || y < 0 || x >= int(s.layout.info.CellWidth) || y >= int(s.layout.info.CellHeight) {
-						continue
-					}
-					if s.special != nil {
-						q, ok, e := s.special.FirstAtCell(int32(x), int32(y))
-						if e != nil {
-							return e
-						}
-						if ok {
-							x, y = int(q.X), int(q.Y)
-						}
-					}
-					neighbor := pageGet(s.chunks, uint32(s.layout.cellChunk(CellID(y*int(s.layout.info.CellWidth)+x))))
-					if neighbor != nil {
-						if e = charge(hotCopied(neighbor)); e != nil {
-							return e
-						}
-					}
-				}
-			}
-		} else if resident && v.Dirty&1 != 0 {
-			if c := pageGet(s.chunks, index); c != nil {
-				if e := charge(hotCopied(c) + 64<<10); e != nil {
-					return e
-				}
-			}
-		}
+	if memoryUnionWorkspace([]*State{s}, nil) > cap-scheduleMetadataReserve(s) {
+		return fault(CapacityExceeded, "schedule-freeze", "初始冻结目录工作区分配前超额")
 	}
 	return nil
+}
+func scheduleMetadataReserve(s *State) uint64 {
+	count := uint64(s.layout.info.ChunkWidth) * uint64(s.layout.info.ChunkHeight)
+	pages := (count + 255) / 256
+	// 同时有上一冻结页与当前writer页；按页收费，不按每个块/每次set累计收费。
+	return uint64(unsafe.Sizeof(SchedulePatch{})) + (1 << 19) + count*128 + pages*(256*uint64(unsafe.Sizeof(ChunkSchedule{}))+256*32+8*uint64(unsafe.Sizeof(pageNode[Key]{}))+4096)*2
+}
+func schedulePatchBytes(p SchedulePatch) uint64 {
+	n := uint64(unsafe.Sizeof(p)) + uint64(cap(p.Actions))*uint64(unsafe.Sizeof(ScheduleAction{})) + uint64(cap(p.Executions))*uint64(unsafe.Sizeof(ScheduleExecution{}))
+	n += uint64(cap(p.Rebuilt)+cap(p.Destroyed)+cap(p.CacheCreated)+cap(p.CacheRetired)+cap(p.Touched)+cap(p.PathingChunks)+cap(p.BlightChunks)) * 4
+	n += uint64(cap(p.Surface.NativeVisits)+cap(p.Surface.ReverseVisits)+cap(p.Surface.Touched)+cap(p.Surface.ChangedSurfaceCells))*4 + uint64(cap(p.Surface.PointNormals))*uint64(unsafe.Sizeof(PointNormalChange{})) + uint64(cap(p.Surface.DisplayDelta))*uint64(unsafe.Sizeof(DisplayTile{}))
+	return n
+}
+func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
+	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
+}
+func scheduleStageUpper(s *State, snapshot GroundSnapshot, id ChunkID, kind ScheduleActionKind) (uint64, error) {
+	n := scheduleStagePlanningBytes(s, id) + scheduleMetadataReserve(s)
+	// 只读实际最多25个点的页号；允许display、PN和旧BP pin同时保留，旧页本身不重收费。
+	pages := map[uint32]bool{}
+	for _, q := range s.layout.chunkPoints(id) {
+		pages[uint32(q)>>8] = true
+	}
+	n += uint64(len(pages)) * (256*uint64(unsafe.Sizeof(pointValue{})) + 4*uint64(unsafe.Sizeof(pageNode[pointValue]{})) + 128) * 3
+	n += 256*(uint64(unsafe.Sizeof(GroundSkipReason(0)))+uint64(unsafe.Sizeof((*GroundCellPublication)(nil)))+uint64(unsafe.Sizeof(Key{}))) + 32768
+	if kind == ScheduleBuild {
+		plans, _, e := s.catalog.chunkPlans(snapshot, id, pageGet(s.chunks, uint32(id)))
+		if e != nil {
+			return 0, e
+		}
+		neighbors := map[ChunkID]bool{}
+		for _, p := range plans {
+			src := s.catalog.models[p.model].Source
+			if src == nil {
+				return 0, fault(MissingResource, "schedule-plan", "模型未冷准备")
+			}
+			v, e := checkedMul(src.Info().RetainedBytes, 8)
+			if e != nil {
+				return 0, e
+			}
+			n, e = checkedAdd(n, v+4096)
+			if e != nil {
+				return 0, e
+			}
+			r := p.range4
+			for _, xy := range [2][2]int{{int(r[1]) - 1, int(r[0])}, {int(r[1]), int(r[0]) - 1}} {
+				x, y := xy[0], xy[1]
+				if x < 0 || y < 0 || x >= int(s.layout.info.CellWidth) || y >= int(s.layout.info.CellHeight) {
+					continue
+				}
+				if s.special != nil {
+					q, ok, e := s.special.FirstAtCell(int32(x), int32(y))
+					if e != nil {
+						return 0, e
+					}
+					if ok {
+						x, y = int(q.X), int(q.Y)
+					}
+				}
+				q := s.layout.cellChunk(CellID(y*int(s.layout.info.CellWidth) + x))
+				if neighbors[q] {
+					continue
+				}
+				neighbors[q] = true
+				if c := pageGet(s.chunks, uint32(q)); c != nil {
+					n += hotCopied(c) + 8192
+				}
+			}
+		}
+	} else if kind == ScheduleHeight {
+		if c := pageGet(s.chunks, uint32(id)); c != nil {
+			n += hotCopied(c) + 8192
+		}
+	}
+	return n, nil
 }
 
 func (s *State) SchedulePathingCount() uint32 {

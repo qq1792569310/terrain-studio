@@ -1,7 +1,10 @@
 package cliff
 
 import (
+	"errors"
+	"fmt"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -12,6 +15,118 @@ func r11ScheduleInput(s *State, rect [4]float32) ScheduleInput {
 		c.Planes[i][3] = -1
 	}
 	return ScheduleInput{DocID: s.stamp.DocumentID, AuthorRevision: s.stamp.Revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: s.key, BeforeScheduleKey: q.Key, CurrentPaletteKey: s.PaletteKey(), LayoutKey: s.layout.info.Key, Camera: c, Policy: SchedulePolicy{Key: Key{3}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
+}
+
+func r11ScheduleScaleReference(t *testing.T) {
+	for _, tc := range []struct {
+		edge  uint32
+		count int
+	}{{33, 64}, {65, 256}} {
+		t.Run(fmt.Sprintf("%d点", tc.edge), func(t *testing.T) {
+			s, snap, _ := r10TopologyFixture(t, tc.edge, tc.edge, 14, false, 1, true)
+			cold, e := ColdSchedule(s, rlimits())
+			if e != nil {
+				t.Fatal(e)
+			}
+			old := cold.Info()
+			oldChunks := cold.ScheduleChunks()
+			in := r11ScheduleInput(cold, [4]float32{-20000, -20000, 20000, 20000})
+			in.CandidateBytes = 24 << 20
+			calls := 0
+			p, e := PrepareScheduleConsumed(cold, in, snap, rlimits(), func(step ScheduleExecution) error {
+				calls++
+				if step.Kind != ScheduleBuild || step.Surface.ScheduleInfo().Tick != 0 {
+					t.Fatal("Stage不是原物理Build阶段")
+				}
+				return nil
+			})
+			if e != nil {
+				t.Fatal("正常全域首维护被固定收费拒绝", tc.edge, e)
+			}
+			if calls != tc.count || len(p.Rebuilt) != tc.count || len(p.Executions) != 0 || p.After.Tick != 1 || p.After.ResidentCount != uint32(tc.count) || p.PeakBytes > 24<<20 {
+				t.Fatal("全域逐块/峰值/同步消费错误", p.After, calls, p.PeakBytes)
+			}
+			for i := 0; i < 3; i++ {
+				before := p.Next
+				info := before.Info()
+				chunks := before.ScheduleChunks()
+				snap.Stamp = before.stamp
+				in = r11ScheduleInput(before, [4]float32{-20000, -20000, 20000, 20000})
+				in.CandidateBytes = 24 << 20
+				q, e := PrepareScheduleConsumed(before, in, snap, rlimits(), func(ScheduleExecution) error { t.Fatal("clean tick重建派生"); return nil })
+				if e != nil {
+					t.Fatal(e)
+				}
+				if q.After.Tick != uint32(i+2) || q.After.Order != uint64(i+2) || len(q.Actions) != 0 || len(q.Rebuilt) != 0 || len(q.Executions) != 0 || q.RetainedBytes > 4<<20 {
+					t.Fatal("clean未保真实Tick/Order或冒重体", q.After, q.RetainedBytes)
+				}
+				for _, c := range q.Next.ScheduleChunks() {
+					if c.LastUse != uint32(i+1) || c.Flags != 3 || c.Dirty != 0 || !c.CachePresent {
+						t.Fatal("原LastUse/resident/built/cache错误", c)
+					}
+				}
+				if before.Info() != info || !reflect.DeepEqual(before.ScheduleChunks(), chunks) {
+					t.Fatal("clean写穿旧CP")
+				}
+				p = q
+			}
+			if cold.Info() != old || !reflect.DeepEqual(cold.ScheduleChunks(), oldChunks) {
+				t.Fatal("首冷根被写穿")
+			}
+			owned, e := OwnedUnionBytes([]*State{p.Next, p.Next})
+			if e != nil || owned != p.Next.Cost().OwnedBytes {
+				t.Fatal("同一分配按引用数重复收费", e, owned, p.Next.Cost())
+			}
+		})
+	}
+}
+
+func r11ScheduleStagePins(t *testing.T) {
+	s, snap, _ := r11ScheduledFixture(t)
+	info := s.Info()
+	chunks := s.ScheduleChunks()
+	stop := errors.New("受控同步消费失败")
+	in := r11ScheduleInput(s, [4]float32{-4096, -4096, 8192, 8192})
+	in.CandidateBytes = 24 << 20
+	seen := 0
+	if _, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(ScheduleExecution) error {
+		seen++
+		if seen == 2 {
+			return stop
+		}
+		return nil
+	}); !errors.Is(e, stop) || s.Info() != info || !reflect.DeepEqual(s.ScheduleChunks(), chunks) {
+		t.Fatal("consumer失败发布半事务", e)
+	}
+	var last *State
+	var lastInfo StateInfo
+	var lastChunks []ChunkSchedule
+	p, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(step ScheduleExecution) error {
+		if last != nil && (last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks)) {
+			t.Fatal("上一BP pin的Stage被writer写穿")
+		}
+		last = step.Surface
+		lastInfo = last.Info()
+		lastChunks = last.ScheduleChunks()
+		return nil
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(p.Executions) != 0 || last == nil || last.ScheduleInfo().Tick != 0 || last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks) {
+		t.Fatal("最终封口写穿最后Stage或残留Execution")
+	}
+	collector, e := PrepareSchedule(s, in, snap, rlimits())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(collector.Executions) != 16 || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
+		t.Fatal("收集入口未冻结/未按真保留收费")
+	}
+	in.CandidateBytes = 1024
+	if _, e = PrepareScheduleConsumed(s, in, snap, rlimits(), nil); e == nil || s.Info() != info {
+		t.Fatal("分配前小预算拒绝未保原根")
+	}
 }
 func r11ScheduledFixture(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog) {
 	t.Helper()

@@ -44,6 +44,30 @@ type TopologyPlan struct {
 	changes       []PointChange
 	qualification HeightClosure
 }
+
+// 只在Doc未发布的候选内换同笔WPM封口；返回新小头，不改已公开Plan。
+func (p *TopologyPlan) RebindScheduledAfter(after *State) (*TopologyPlan, error) {
+	if p == nil || after == nil || !after.Scheduled() || after.AuthorKey() != p.after.AuthorKey() || after.PaletteKey() != p.after.PaletteKey() {
+		return nil, fault(IdentityMismatch, "topology-schedule", "维护封口不是同作者/表")
+	}
+	n := *p
+	n.after = after
+	n.patch.Next = after
+	n.patch.OwnedBytes = after.Cost().OwnedBytes
+	n.info.AfterKey = after.Info().Key
+	n.info.Cost.OwnedBytes = after.Cost().OwnedBytes
+	return &n, nil
+}
+func (p *TopologyPlan) RetainedMetadataBytes() uint64 {
+	if p == nil {
+		return 0
+	}
+	q := p.qualification
+	n := uint64(unsafe.Sizeof(*p)) + uint64(cap(p.changes))*uint64(unsafe.Sizeof(PointChange{})) + uint64(cap(p.patch.NativeVisits)+cap(p.patch.ReverseVisits)+cap(p.patch.Touched)+cap(p.patch.ChangedSurfaceCells))*4 + uint64(cap(p.patch.PointNormals))*uint64(unsafe.Sizeof(PointNormalChange{})) + uint64(cap(p.patch.DisplayDelta))*uint64(unsafe.Sizeof(DisplayTile{}))
+	n += uint64(cap(q.NativeVisits)+cap(q.ReverseVisits)+cap(q.Execution)+cap(q.PointNormalWrites)+cap(q.SurfaceCells)+cap(q.QualificationPoints)+cap(q.QualificationCells)+cap(q.QualificationChunks)) * 4
+	return n
+}
+
 type runtimeIndex struct {
 	index uint32
 	found bool
@@ -1126,10 +1150,10 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 			p.patch.ReverseVisits = append(p.patch.ReverseVisits, id)
 		}
 	}
-	p.patch.OwnedBytes = next.cost.OwnedBytes
+	p.patch.OwnedBytes = next.Cost().OwnedBytes
 	p.info.AfterKey = next.key
 	p.info.RuntimeChanged = next.derived != before.derived
-	p.info.Cost = next.cost
+	p.info.Cost = next.Cost()
 	p.info.Cost.ExportBytes = thisExport
 	p.info.CopiedBytes = p.patch.CopiedBytes
 	p.info.PlanBytes = uint64(unsafe.Sizeof(*p)) + uint64(len(p.changes))*uint64(unsafe.Sizeof(PointChange{})) + uint64(len(ids)+len(p.patch.NativeVisits)+len(p.patch.ReverseVisits)+len(p.qualification.QualificationPoints)+len(p.qualification.QualificationCells)+len(p.qualification.QualificationChunks))*4 + uint64(len(p.patch.DisplayDelta))*uint64(unsafe.Sizeof(DisplayTile{})) + uint64(len(p.patch.PointNormals))*uint64(unsafe.Sizeof(PointNormalChange{})) + uint64(len(p.patch.ChangedSurfaceCells))*4
@@ -1228,7 +1252,7 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	p.info.AfterKey = n.key
 	p.info.RuntimeChanged = n.derived != before.derived
 	p.patch.Next = n
-	p.info.Cost = n.cost
+	p.info.Cost = n.Cost()
 	sp := SchedulePatch{Next: n, Before: before.ScheduleInfo(), After: n.ScheduleInfo(), Surface: p.Patch(), CopiedBytes: r.copied}
 	return p, sp, nil
 }

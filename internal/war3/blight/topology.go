@@ -1,6 +1,10 @@
 package blight
 
-import "terrainstudiokaijuv3/internal/war3/cliff"
+import (
+	"runtime"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"unsafe"
+)
 
 type TopologyUpdateInput struct {
 	Before  cliff.GroundSnapshot
@@ -45,8 +49,13 @@ func RebindSurface(s *State, surface *cliff.State) *State {
 		return nil
 	}
 	n := s.Clone()
-	n.surface = surface.Clone()
+	n.surface = surface
 	n.stamp = surface.Info().GroundStamp
+	if surface.Scheduled() {
+		if owned, e := OwnedUnionBytes([]*State{n}); e == nil {
+			n.cost.OwnedBytes = owned
+		}
+	}
 	n.seal()
 	return n
 }
@@ -56,10 +65,15 @@ func DeferTopology(s *State, in UpdateInput) (Patch, error) {
 		return Patch{}, e
 	}
 	n := s.Clone()
-	n.surface = in.Surface.Next.Clone()
+	n.surface = in.Surface.Next
 	n.stamp = in.Surface.Next.Info().GroundStamp
 	var copied uint64
 	n.meta, copied = n.meta.apply(meta, encodeMeta)
+	if n.surface.Scheduled() {
+		if owned, e := OwnedUnionBytes([]*State{n}); e == nil {
+			n.cost.OwnedBytes = owned
+		}
+	}
 	n.seal()
 	cost := n.cost
 	cost.ExportBytes = 0
@@ -107,7 +121,7 @@ func CompileLogicalCold(in ColdInput) (*State, error) {
 		return nil, e
 	}
 	layout := in.Surface.Layout().Info()
-	s := &State{definition: in.Definition, surface: in.Surface.Clone(), layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
+	s := &State{definition: in.Definition, surface: in.Surface, layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
 	s.meta = newTable(uint64(len(in.Ground.View.Points)), func(id uint32) pointMeta { return pointMetadata(in.Ground.View.Points[id]) }, encodeMeta)
 	// fullCost(0)已计每块头；合法空头闭合Export/首次维护读口，不生成records或顶点。
 	s.chunks = newTable(s.chunkCount(), func(id uint32) *chunkData {
@@ -117,4 +131,175 @@ func CompileLogicalCold(in ColdInput) (*State, error) {
 	}, encodeChunk)
 	s.seal()
 	return s, nil
+}
+
+// Blight只拥有表/荒芜体；借用的Surface由跨根并集统一收费。
+func (s *State) SurfaceRoot() *cliff.State {
+	if s == nil {
+		return nil
+	}
+	return s.surface
+}
+
+type ownedPart struct {
+	address uintptr
+	bytes   uint64
+}
+type blightOwnership struct {
+	seen  map[ownedPart]bool
+	nodes map[uintptr]bool
+	total uint64
+}
+
+const OwnedUnionWorkspaceBytes uint64 = 2 << 20
+
+func ownershipWorkspace(states []*State) uint64 {
+	var n uint64
+	var roots [64]uintptr
+	count := 0
+	for _, s := range states {
+		if s == nil {
+			continue
+		}
+		n += 256
+		for i, id := range [2]uintptr{uintptr(unsafe.Pointer(s.meta.root)), uintptr(unsafe.Pointer(s.chunks.root))} {
+			seen := false
+			for _, v := range roots[:count] {
+				if v == id {
+					seen = true
+					break
+				}
+			}
+			if seen {
+				continue
+			}
+			if count == len(roots) {
+				return ^uint64(0)
+			}
+			roots[count] = id
+			count++
+			if i == 0 {
+				n += ((s.pointCount()+255)/256*4 + 64) * 64
+			} else {
+				n += (s.chunkCount()*10 + 64) * 64
+			}
+		}
+	}
+	return n
+}
+func (o *blightOwnership) add(address uintptr, bytes uint64, count bool) {
+	if address == 0 || bytes == 0 {
+		return
+	}
+	p := ownedPart{address, bytes}
+	if !o.seen[p] {
+		o.seen[p] = true
+		if count {
+			o.total += bytes
+		}
+	}
+}
+func addBlightSlice[T any](o *blightOwnership, v []T, count bool) {
+	if cap(v) > 0 {
+		o.add(uintptr(unsafe.Pointer(unsafe.SliceData(v))), uint64(cap(v))*uint64(unsafe.Sizeof(*new(T))), count)
+	}
+}
+func walkBlightTable[T any](o *blightOwnership, n *tableNode[T], count bool, body func(*blightOwnership, T, bool)) {
+	if n == nil {
+		return
+	}
+	id := uintptr(unsafe.Pointer(n))
+	if o.nodes[id] {
+		return
+	}
+	o.nodes[id] = true
+	o.add(id, uint64(unsafe.Sizeof(*n)), count)
+	if n.page != nil {
+		o.add(uintptr(unsafe.Pointer(n.page)), uint64(unsafe.Sizeof(*n.page)), count)
+		if body != nil {
+			for _, v := range n.page {
+				body(o, v, count)
+			}
+		}
+	}
+	walkBlightTable(o, n.left, count, body)
+	walkBlightTable(o, n.right, count, body)
+}
+func blightBody(o *blightOwnership, c *chunkData, count bool) {
+	if c == nil {
+		return
+	}
+	id := uintptr(unsafe.Pointer(c))
+	if o.nodes[id] {
+		return
+	}
+	o.nodes[id] = true
+	o.add(id, uint64(unsafe.Sizeof(*c)), count)
+	g := c.geometry
+	addBlightSlice(o, g.Records, count)
+	addBlightSlice(o, g.Position, count)
+	addBlightSlice(o, g.Normal, count)
+	addBlightSlice(o, g.UV, count)
+	addBlightSlice(o, g.Indices, count)
+}
+func walkBlightState(o *blightOwnership, s *State, count bool) {
+	if s == nil {
+		return
+	}
+	o.add(uintptr(unsafe.Pointer(s)), uint64(unsafe.Sizeof(*s)), count)
+	walkBlightTable(o, s.meta.root, count, (func(*blightOwnership, pointMeta, bool))(nil))
+	walkBlightTable(o, s.chunks.root, count, blightBody)
+	if len(s.stamp.DocumentID) > 0 {
+		o.add(uintptr(unsafe.Pointer(unsafe.StringData(s.stamp.DocumentID))), uint64(len(s.stamp.DocumentID)), count)
+	}
+}
+func OwnedUnionBytes(states []*State) (uint64, error) {
+	if len(states) > 16 || ownershipWorkspace(states) > OwnedUnionWorkspaceBytes {
+		return 0, fault(CapacityExceeded, "owned-union", "held根或有限目录超过预留")
+	}
+	o := blightOwnership{seen: map[ownedPart]bool{}, nodes: map[uintptr]bool{}}
+	for _, s := range states {
+		if s == nil || s.meta.root == nil || s.chunks.root == nil {
+			return 0, fault(IdentityMismatch, "owned-union", "缺冻结表")
+		}
+		walkBlightState(&o, s, true)
+	}
+	runtime.KeepAlive(states)
+	return o.total, nil
+}
+func NewOwnedBytes(before, after *State) uint64 {
+	if ownershipWorkspace([]*State{before, after}) > OwnedUnionWorkspaceBytes {
+		return ^uint64(0)
+	}
+	o := blightOwnership{seen: map[ownedPart]bool{}, nodes: map[uintptr]bool{}}
+	walkBlightState(&o, before, false)
+	walkBlightState(&o, after, true)
+	runtime.KeepAlive(before)
+	runtime.KeepAlive(after)
+	return o.total
+}
+
+func (s *State) SelectedExportBytes(ids []cliff.ChunkID) uint64 {
+	if s == nil {
+		return 0
+	}
+	var n uint64
+	for _, id := range ids {
+		c := s.chunks.get(uint32(id))
+		if c == nil {
+			continue
+		}
+		g := c.geometry
+		n += uint64(unsafe.Sizeof(g)) + uint64(len(g.Records))*uint64(unsafe.Sizeof(CellRecord{})) + uint64(len(g.Position)+len(g.Normal))*12 + uint64(len(g.UV))*8 + uint64(len(g.Indices))*2
+	}
+	return n
+}
+
+// 规划/物化前的真实单阶段上界，包含旧BP pin和新头/目录/最多16个quad的同时正文。
+func ScheduledPeakBytes(s *State, chunks []cliff.ChunkID) (uint64, error) {
+	if s == nil || s.surface == nil {
+		return 0, fault(InvalidInput, "scheduled-peak", "缺旧荒芜态")
+	}
+	n := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(cliff.State{})) + uint64(len(chunks))*(uint64(unsafe.Sizeof(chunkPlan{}))+uint64(unsafe.Sizeof(chunkData{}))+16*quadPayloadBytes()+256*uint64(unsafe.Sizeof((*chunkData)(nil)))+uint64(s.chunks.level+1)*uint64(unsafe.Sizeof(tableNode[*chunkData]{}))+2048)
+	return n, nil
 }
