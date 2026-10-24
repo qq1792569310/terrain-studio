@@ -1,5 +1,29 @@
 # V3施工计划与阶段记录（2026-10-22）
 
+## 当前 r1 协议源审已收口，最终 C r2 完整交付仍待集中复验（2026-10-24）
+
+共同Command入口的重复键检查现只遍历一次，并在每个对象／数组进入前限制64层嵌套；World／CliffID逐元素typed解码不重复遍历整包。initialize capabilities／clientInfo及_meta保持原RawMessage语义，未附加Go Command字段折叠或64层门；原MCP外层语法错误分类及业务准入保持。既有MCP主已补超深Command拒绝、任意元数据正例，未增主／包／路径。
+
+[最终边界依据](../tmp/r10-20261024/new-c-repair-r1/independent-basis-r2.md)覆盖下方及r1中间依据的形成时遍历说明；本目录r1 READY为追加源审前未报交付的装配原件，保持不改，最终入口为r2 READY。A/B/C修复源码／合同与六文档现完整齐备，仍仅gofmt／静态；没有修复后Go编译、类型检查、CPU/race、产品HTTP/MCP、GPU、GUI或工具通过结论。原首轮失败、H00无图／编辑保存0及独立oracle继续保持。
+
+## 追加源审前形成时原文（以下全文语态与顺序保持）
+
+## 当前 R10 首轮未通过，三路完整 r1 修复待根集中复验（2026-10-24）
+
+固定新池仍为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`（GPT-6.1 Sol/max），完成交付后继续复用，不退役、不派生、不唤醒旧池。根独占协调、源审、集中验收和串行 Git。
+
+首轮来源 `98fd5204d82fc297744f036f4281f536def99282` 的[完整结果](../tmp/r10-20261024/root-coordination/first-concentrated-results-r0.json)已收齐：CPU/race 各180主实际执行，170通过／10失败／0跳过，子2302通过／3失败／0跳过；日志未见 DATA RACE 警告。唯一实际GPU主、产品0.11.0构建、独立工具构建／生成及另次原包审计通过仍只属于该原来源。真实H00经MCP初始化／五工具发现后，HTTP open 作者rev1接纳但渲染输入无效；无H00图，H01–H13未执行，地形编辑／截图／保存均0，同EXE新PID重开未验。PID184324已正常exit0／crash0，没有GUI地形编辑。限定模块未通过。
+
+[r1完整修复授权](../tmp/r10-20261024/root-coordination/repair-authorization-r1.md)与唯一准确[scope-repair-r5](../tmp/r10-20261024/root-coordination/scope-repair-r5.json)为A35／B15／C28＝78路径；CPU/race仍各180主／9包。只新增B既选旧合同 `internal/render/terrain_derived_test.go` 的明确归属，不增主／包，也不恢复已取消GUI集合。r4是根未公布的ownerCounts装配失败原件，仅以r5为准。
+
+三路完整r1源码／合同现已齐：A[六路径READY](../tmp/r10-20261024/new-a-repair-r1/ready-manifest-r1.json)修两条原生递归根depth0→1、Close私有运行根及保原字段名omitempty，六原向量保持；B[三路径READY](../tmp/r10-20261024/new-b-repair-r1/ready-manifest-r1.json)保持来源准入并给具体原因，修旧kind合同与live删除／帧统计时点合同。C七路径完成共同JSON重复键与元素null拒绝、原25项DCT夹具、Manifest完整恢复只借不写、真实ground／stock来源绑定及冷分叉前置预算，现主补直接合同；六文档本次仅前置当期事实。**全批修复仅gofmt／文本／声明／长度SHA静态核，尚未编译、类型检查、CPU/race、产品HTTP/MCP、GPU、GUI或工具复验，不是修复通过。**
+
+C的[独立依据和账域](../tmp/r10-20261024/new-c-repair-r1/independent-basis-r1.md)说明H00零源的真实登记链、stock0与special初始ModelID前缀、逐项maps/slices声明、raw0实际CliffTypes Parse及pool构造前扣账、A Export临时深拷贝额外预留和退款；不把冷256MiB／实例512MiB机械相加，也不冒实际heap峰值已验证。API接纳仍不可替代真实新完成／呈现图。
+
+根按[逐名相关建议](../tmp/r10-20261024/new-c-repair-r1/reverify-plan-r1.json)与A/B直接影响合并后集中复验；未改通过域保原来源，修复后实际GPU是否重跑由根据影响裁定。真实新EXE的H00、HTTP/MCP后续14状态／12PNG、全289点／4096WPM、唯一save与同EXE新PID仍待实做。WPM仅直接编辑派生与保存，不扩单位寻路；已有GUI保留，本批不作GUI地形编辑验收。
+
+## r1 修复前形成时原文（以下全文语态与顺序保持）
+
 ## 当前 R10／0.11.0 新固定三人池已接手，完整源码仍待根集中验证（2026-10-24）
 
 实际新固定池为 A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`，三名均为 **GPT-6.1 Sol/max**。旧 `v3_math_fresh_sol`／`v3_render_fresh_sol`／`v3_integration_fresh_sol` 已完整交付并退役；旧池不唤醒，新三名后续固定复用、不退役、不派生。根仍只协调、源审、集中验收和串行 Git。
