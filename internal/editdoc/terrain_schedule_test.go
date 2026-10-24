@@ -75,7 +75,22 @@ func r11DocUnboundSeedBudget(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	prepareFixturePathing(t, d)
+	// 本子例的原N有三行；只在局部提供真实完整规则，不扩大公共单材质夹具。
+	d.brushRules = &BrushRules{ID: "fixture-rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 85, SmoothNormal: [2]float32{0.8, 0.2}, SmoothReverse: [2]float32{1, 0.05}}
+	x0, y0 := d.terrain.CenterX, d.terrain.CenterY
+	x1, y1 := x0+float32(d.terrain.Width-1)*128, y0+float32(d.terrain.Height-1)*128
+	rules := PathingRules{DocID: d.id, Revision: d.revision, ID: "fixture-pathing", Bounds: [4][2]float32{{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}}, Ground: []GroundPathingRule{
+		{ID: [4]byte{'L', 'd', 'r', 't'}, Buildable: 1, Walkable: 1, Flyable: 1},
+		{ID: [4]byte{'L', 'd', 'r', 'o'}, Buildable: 1, Walkable: 1, Flyable: 1},
+		{ID: [4]byte{'L', 'g', 'r', 's'}, Buildable: 1, Walkable: 1, Flyable: 1},
+	}, Placements: []PlacementPathingRule{{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, Kind: "doodad"}}}
+	p, e := d.buildPathingState(rules)
+	if e != nil {
+		t.Fatal(e)
+	}
+	p.saved = append([]byte(nil), p.serialize()[16:]...)
+	d.pathing = p
+	d.publishState()
 	t.Cleanup(func() {
 		if e := d.Close(); e != nil {
 			t.Error(e)
