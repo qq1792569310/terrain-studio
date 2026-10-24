@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 const pathingPageCells = 1024
@@ -266,6 +267,29 @@ func (d *Document) planPathing(points []TerrainPointChange, added, removed []Pla
 		default:
 			return nil, fmt.Errorf("%w：对象事件种类无效", ErrInvalidEdit)
 		}
+	}
+	return p, nil
+}
+
+// 原十三尾可在净7B为空时重建地形层；物化资格不由最终公开Save3 delta决定。
+func (d *Document) planPathingWork(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent, work *cliff.TopologyWork) (*pathingPlan, error) {
+	p, e := d.planPathing(points, added, removed, updated, events)
+	if e != nil || work == nil || len(work.PrimaryDisplayChunks) == 0 {
+		return p, e
+	}
+	if d.pathing == nil {
+		return nil, ErrUnsupported
+	}
+	if p == nil {
+		p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+	}
+	p.touched = true
+	view := pointPlan{d: d, values: map[int][7]byte{}}
+	for _, c := range points {
+		view.values[c.Y*int(d.terrain.Width)+c.X] = c.After
+	}
+	if e := p.rebuildTerrainChunks(&view, work.PrimaryDisplayChunks); e != nil {
+		return nil, e
 	}
 	return p, nil
 }

@@ -39,6 +39,9 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 		if in.Before.View.Points[c.Index] != c.Before {
 			return nil, nil, fault(IdentityMismatch, "height", "Before不匹配")
 		}
+		if s.catalog != nil && pageGet(s.authorPages, uint32(c.Index)) != c.Before {
+			return nil, nil, fault(IdentityMismatch, "height", "绑定作者页与真实Before不符")
+		}
 		p, ok := in.Before.View.Patch[uint32(c.Index)]
 		if !ok || p != c.After {
 			return nil, nil, fault(IdentityMismatch, "height", "After与overlay不匹配")
@@ -60,9 +63,20 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 	return height, material, nil
 }
 func EstimateHeightUpdate(s *State, in UpdateInput) (Cost, error) {
+	return estimateHeightUpdate(s, in, true)
+}
+func estimateHeightUpdate(s *State, in UpdateInput, coldCheck bool) (Cost, error) {
 	p, _, e := validateUpdate(s, in)
 	if e != nil {
 		return Cost{}, e
+	}
+	// 冷/恢复的公开零patch核完整输入；暖内部估算绝不借此扫描全图。
+	if coldCheck && s.catalog != nil && len(in.Changes) == 0 && in.Before.View.Patch == nil {
+		for i, p := range in.Before.View.Points {
+			if p != pageGet(s.authorPages, uint32(i)) {
+				return Cost{}, fault(IdentityMismatch, "height-cold-view", "完整当前作者与绑定运行体不符")
+			}
+		}
 	}
 	c := s.cost
 	c.ExportBytes = 0
@@ -106,7 +120,7 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	if e != nil {
 		return HeightPatch{}, e
 	}
-	if _, e = EstimateHeightUpdate(old, in); e != nil {
+	if _, e = estimateHeightUpdate(old, in, false); e != nil {
 		return HeightPatch{}, e
 	}
 	next := old.Clone()
@@ -140,7 +154,8 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 		raw := rawPoint(in.Before, q)
 		v.variation = raw[5] & 31
 		v.surface.Display.AuthorGroundIndex = raw[4] & 15
-		v.surface.Display = resolveDisplay(v.surface.Display, old.runtime)
+		v.surface.Display = old.resolveDisplay(v.surface.Display)
+		next.noteFallback(q, v.surface.Display)
 		updates[uint32(q)] = v
 		out.DisplayDelta = append(out.DisplayDelta, v.surface.Display)
 	}
@@ -173,6 +188,15 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	}
 	var copied uint64
 	next.points, copied = pageApply(old.points, updates, pointBytes)
+	if next.catalog != nil {
+		raw := map[uint32][7]byte{}
+		for _, c := range in.Changes {
+			raw[uint32(c.Index)] = c.After
+		}
+		var b uint64
+		next.authorPages, b = pageApply(old.authorPages, raw, rawBytes)
+		copied += b
+	}
 	// 只计本次分配的自有正文/页载荷，不把共享base、primitive和读计划再算为复制。
 	// 这是正文成本，非Go分配器/map桶或总heap计量。
 	out.CopiedBytes = copied
@@ -223,6 +247,10 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 		out.CopiedBytes += hotCopied(&n)
 	}
 	next.seal()
+	if next.catalog != nil {
+		next.refreshTopologyCost()
+		next.seal()
+	}
 	out.OwnedBytes = next.cost.OwnedBytes
 	return out, nil
 }

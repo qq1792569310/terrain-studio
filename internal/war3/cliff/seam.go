@@ -75,3 +75,19 @@ func seamPair(a, b *slotState) error {
 	return nil
 }
 func ni64Four() *big.Float { return ni(4) }
+
+// 热拓扑接缝只复制可写法线，旧slot/base/primitive保不可变共享。
+func copyChunkForNormals(c *chunkState) *chunkState {
+	if c == nil {
+		return nil
+	}
+	n := *c
+	n.slots = append([]slotState(nil), c.slots...)
+	for i := range n.slots {
+		n.slots[i].geometry.Nodes = append([]NodeGeometry(nil), c.slots[i].geometry.Nodes...)
+		for j := range n.slots[i].geometry.Nodes {
+			n.slots[i].geometry.Nodes[j].Normal = append([]Vec3(nil), c.slots[i].geometry.Nodes[j].Normal...)
+		}
+	}
+	return &n
+}

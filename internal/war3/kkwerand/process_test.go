@@ -49,9 +49,18 @@ func TestR8ProcessRandomMSVCRTAndSeedSource(t *testing.T) {
 		if err != nil || v != expected {
 			t.Fatalf("第%d抽=%d，期望%d：%v", n+1, v, expected, err)
 		}
+		if x.Draws() != uint64(n+1) {
+			t.Fatal("Next15真实抽数未统一累计")
+		}
 	}
 	x.Abort()
+	if x.Draws() != 26 {
+		t.Fatal("Abort擦除本事务诊断")
+	}
 	x, _ = p.Begin()
+	if x.Draws() != 0 {
+		t.Fatal("新事务继承旧抽数")
+	}
 	for _, bounds := range [][2]int32{{4, 4}, {4, -3}} {
 		if v, err := x.Range(bounds[0], bounds[1]); err != nil || v != bounds[0] {
 			t.Fatal("退化范围应不抽并返回min", v, err)
@@ -60,11 +69,17 @@ func TestR8ProcessRandomMSVCRTAndSeedSource(t *testing.T) {
 	if _, err := x.Range(math.MinInt32, math.MaxInt32); !errors.Is(err, ErrRange) {
 		t.Fatal("越已证差值未拒", err)
 	}
+	if x.Draws() != 0 {
+		t.Fatal("退化或非法Range增加抽数")
+	}
 	if v, err := x.Range(1, 100); err != nil || v != 42 {
 		t.Fatal("退化/超差范围误抽，或半开1..99不符", v, err)
 	}
 	if v, err := x.Range(-10, 0); err != nil || v != -3 {
 		t.Fatal("合法负min范围不符", v, err)
+	}
+	if x.Draws() != 2 {
+		t.Fatal("Range未经过唯一next计数")
 	}
 	x.Abort()
 	var nilProcess *Process
@@ -96,6 +111,9 @@ func TestR8ProcessRandomCandidateCommitAbortAndSharing(t *testing.T) {
 	if peek(t, blight) != 41 {
 		t.Fatal("Abort推进或终止重入复活")
 	}
+	if x.Draws() != 1 {
+		t.Fatal("幂等终止改变已抽计数")
+	}
 	x, _ = texture.Begin()
 	if v, _ := x.Next15(); v != 41 {
 		t.Fatal(v)
@@ -111,10 +129,14 @@ func TestR8ProcessRandomCandidateCommitAbortAndSharing(t *testing.T) {
 		t.Fatal("第二消费者相位不符", v)
 	}
 	y.Commit()
+	if x.Draws() != 1 || y.Draws() != 1 {
+		t.Fatal("两消费者事务计数混合")
+	}
 	if peek(t, texture) != 6334 {
 		t.Fatal("第二次提交不符")
 	}
 	for _, ended := range []*Transaction{nil, {}, x, y} {
+		count := ended.Draws()
 		if _, err := ended.Next15(); !errors.Is(err, ErrTransaction) {
 			t.Fatal("失效事务仍可抽", err)
 		}
@@ -123,6 +145,13 @@ func TestR8ProcessRandomCandidateCommitAbortAndSharing(t *testing.T) {
 		}
 		ended.Commit()
 		ended.Abort()
+		if ended.Draws() != count {
+			t.Fatal("失效调用增加真实抽数")
+		}
+	}
+	var empty *Transaction
+	if empty.Draws() != 0 {
+		t.Fatal("nil计数不是0")
 	}
 }
 
@@ -143,6 +172,9 @@ func TestR8ProcessRandomConcurrentTransactions(t *testing.T) {
 			}
 			failed.Next15()
 			failed.Abort()
+			if failed.Draws() != 1 {
+				errs <- errors.New("失败事务计数丢失")
+			}
 			committed, err := p.Begin()
 			if err != nil {
 				errs <- err
@@ -155,6 +187,9 @@ func TestR8ProcessRandomConcurrentTransactions(t *testing.T) {
 				return
 			}
 			committed.Commit()
+			if committed.Draws() != 1 {
+				errs <- errors.New("提交事务计数丢失")
+			}
 			failed.Commit()
 			failed.Abort()
 			got <- v

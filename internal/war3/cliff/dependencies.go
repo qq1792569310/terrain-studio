@@ -3,10 +3,14 @@ package cliff
 import "sort"
 
 type HeightDependencies struct {
-	layout      *GridLayout
-	raw, normal map[PointID][]ChunkID
-	reads       map[ChunkID][]PointID
-	bytes       uint64
+	layout                *GridLayout
+	raw, normal           map[PointID][]ChunkID
+	reads                 map[ChunkID][]PointID
+	bytes                 uint64
+	paged                 bool
+	rawPages, normalPages *pageNode[[]ChunkID]
+	readPages             *pageNode[[]PointID]
+	payloadBytes          uint64
 }
 
 func appendUnique[T comparable](v []T, x T) []T {
@@ -150,14 +154,14 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 	for _, q := range ordered {
 		for _, p := range l.normalCandidates(q) {
 			normals[p] = true
-			for _, id := range d.normal[p] {
+			for _, id := range d.normalAt(p) {
 				reverse[id] = true
 			}
 			for _, cell := range l.incident(p) {
 				reverse[l.cellChunk(cell)] = true
 			}
 		}
-		for _, id := range d.raw[q] {
+		for _, id := range d.rawAt(q) {
 			reverse[id] = true
 		}
 	}
@@ -182,7 +186,7 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 			normals[p] = true
 			qual[p] = true
 		}
-		for _, p := range d.reads[id] {
+		for _, p := range d.readAt(id) {
 			qual[p] = true
 		}
 	}
@@ -245,4 +249,127 @@ func (d *HeightDependencies) Query(ordered []PointID) (HeightClosure, error) {
 	sort.Slice(out.QualificationCells, func(i, j int) bool { return out.QualificationCells[i] < out.QualificationCells[j] })
 	sort.Slice(out.QualificationChunks, func(i, j int) bool { return out.QualificationChunks[i] < out.QualificationChunks[j] })
 	return out, nil
+}
+
+func chunkIDsBytes(v []ChunkID) []byte {
+	b := appendU32(nil, uint32(len(v)))
+	for _, x := range v {
+		b = appendU32(b, uint32(x))
+	}
+	return b
+}
+func pointIDsBytes(v []PointID) []byte {
+	b := appendU32(nil, uint32(len(v)))
+	for _, x := range v {
+		b = appendU32(b, uint32(x))
+	}
+	return b
+}
+func (d *HeightDependencies) rawAt(p PointID) []ChunkID {
+	if d.paged {
+		return pageGet(d.rawPages, uint32(p))
+	}
+	return d.raw[p]
+}
+func (d *HeightDependencies) normalAt(p PointID) []ChunkID {
+	if d.paged {
+		return pageGet(d.normalPages, uint32(p))
+	}
+	return d.normal[p]
+}
+func (d *HeightDependencies) readAt(p ChunkID) []PointID {
+	if d.paged {
+		return pageGet(d.readPages, uint32(p))
+	}
+	return d.reads[p]
+}
+func (d *HeightDependencies) refreshBytes() {
+	d.bytes = d.payloadBytes + pageOwned(d.rawPages) + pageOwned(d.normalPages) + pageOwned(d.readPages) + 128
+}
+func (d *HeightDependencies) pagedCopy() *HeightDependencies {
+	if d.paged {
+		return d
+	}
+	n := &HeightDependencies{layout: d.layout, paged: true}
+	for p, v := range d.raw {
+		n.rawPages = pageSet(n.rawPages, uint32(p), v, chunkIDsBytes)
+		n.payloadBytes += uint64(len(v)) * 4
+	}
+	for p, v := range d.normal {
+		n.normalPages = pageSet(n.normalPages, uint32(p), v, chunkIDsBytes)
+		n.payloadBytes += uint64(len(v)) * 4
+	}
+	for p, v := range d.reads {
+		n.readPages = pageSet(n.readPages, uint32(p), v, pointIDsBytes)
+		n.payloadBytes += uint64(len(v)) * 4
+	}
+	n.refreshBytes()
+	return n
+}
+func chunkDependencyLists(c *chunkState) (raw, normal, reads []PointID) {
+	if c == nil {
+		return
+	}
+	for _, slot := range c.slots {
+		for _, plans := range [][][]vertexRead{slot.cold, slot.hot} {
+			for _, node := range plans {
+				for _, r := range node {
+					reads = appendUnique(reads, r.origin)
+					for _, p := range r.points {
+						reads = appendUnique(reads, p)
+						if r.inside {
+							raw = appendUnique(raw, p)
+							if r.normal {
+								normal = appendUnique(normal, p)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return
+}
+func (d *HeightDependencies) updateChunks(chunks *pageNode[*chunkState], ids []ChunkID) *HeightDependencies {
+	n := *d.pagedCopy()
+	change := func(root **pageNode[[]ChunkID], q PointID, id ChunkID, add bool) {
+		old := pageGet(*root, uint32(q))
+		v := make([]ChunkID, 0, len(old)+1)
+		for _, x := range old {
+			if x != id {
+				v = append(v, x)
+			}
+		}
+		if add {
+			v = append(v, id)
+		}
+		sort.Slice(v, func(i, j int) bool { return v[i] < v[j] })
+		n.payloadBytes -= uint64(len(old)) * 4
+		n.payloadBytes += uint64(len(v)) * 4
+		*root = pageSet(*root, uint32(q), v, chunkIDsBytes)
+	}
+	for _, id := range ids {
+		previous := n.readAt(id)
+		raw, normal, reads := chunkDependencyLists(pageGet(chunks, uint32(id)))
+		rawSet, normalSet := map[PointID]bool{}, map[PointID]bool{}
+		for _, p := range raw {
+			rawSet[p] = true
+		}
+		for _, p := range normal {
+			normalSet[p] = true
+		}
+		all := append([]PointID(nil), previous...)
+		for _, p := range reads {
+			all = appendUnique(all, p)
+		}
+		for _, p := range all {
+			change(&n.rawPages, p, id, rawSet[p])
+			change(&n.normalPages, p, id, normalSet[p])
+		}
+		n.payloadBytes -= uint64(len(previous)) * 4
+		n.payloadBytes += uint64(len(reads)) * 4
+		n.readPages = pageSet(n.readPages, uint32(id), reads, pointIDsBytes)
+	}
+	n.refreshBytes()
+	return &n
 }

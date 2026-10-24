@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"math"
 	"sort"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
 var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
@@ -458,4 +459,20 @@ func (k *terrainPathingKernel) canBlight(x, y int) bool {
 		return !badRamp
 	}
 	return !cliffOrSpecial
+}
+
+func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.ChunkID) error {
+	k := newTerrainPathingKernel(view, p.source)
+	cw := (int(view.d.terrain.Width) + 2) / 4
+	for _, id := range chunks {
+		cx, cy := int(id)%cw, int(id)/cw
+		for y := cy * 16; y < min(p.source.height, (cy+1)*16); y++ {
+			for x := cx * 16; x < min(p.source.width, (cx+1)*16); x++ {
+				if e := p.replaceLayer(y*p.source.width+x, 0, k.flags(x, y)); e != nil {
+					return e
+				}
+			}
+		}
+	}
+	return nil
 }

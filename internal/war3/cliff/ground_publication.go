@@ -115,9 +115,10 @@ func (s *State) GroundCell(id CellID) (GroundCellPublication, error) {
 				}
 			}
 		}
-		layer := GroundLayer{Ordinal: uint8(j), RuntimeGroundIndex: uint32(index), UsesStock0: index >= len(s.runtime), CornerMask: mask, Variation: variation}
+		layer := GroundLayer{Ordinal: uint8(j), RuntimeGroundIndex: uint32(index), UsesStock0: uint64(index) >= uint64(s.RuntimeGroundCount()), CornerMask: mask, Variation: variation}
 		if !layer.UsesStock0 {
-			layer.GroundID = s.runtime[index].ID
+			r, _ := s.RuntimeGround(uint32(index))
+			layer.GroundID = r.ID
 		}
 		out.Layers = append(out.Layers, layer)
 	}

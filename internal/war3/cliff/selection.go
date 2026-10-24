@@ -474,30 +474,11 @@ func BeginSelection(p *SelectionPlan, rows []CliffTypeRow) (SelectionStep, error
 	if p == nil {
 		return SelectionStep{}, fault(InvalidInput, "selection", "计划为空")
 	}
-	c := &SelectionCursor{plan: p, rows: map[uint32]CliffTypeRow{}}
-	for _, r := range rows {
-		if _, ok := c.rows[r.PaletteIndex]; ok {
-			return SelectionStep{}, fault(InvalidInput, "rows", "重复类型行")
-		}
-		c.rows[r.PaletteIndex] = r
+	rowMap, e := validatedCliffRows(p.required, rows)
+	if e != nil {
+		return SelectionStep{}, e
 	}
-	for _, req := range p.required {
-		r, ok := c.rows[req.PaletteIndex]
-		if !ok || r.ID != req.ID {
-			return SelectionStep{}, fault(MissingResource, "rows", "实际消费类型行缺失或身份错")
-		}
-		if req.Fields&NeedModelStem != 0 && r.ModelStem == "" || req.Fields&NeedRampStem != 0 && r.RampStem == "" {
-			return SelectionStep{}, fault(MalformedResource, "rows", "实际模型stem为空")
-		}
-		for _, v := range []struct {
-			mask  CliffFieldMask
-			field CliffTileField
-		}{{NeedGroundTile, r.GroundTile}, {NeedUpperTile, r.UpperTile}} {
-			if req.Fields&v.mask != 0 && v.field.Kind != CliffTileID && v.field.Kind != CliffTileNothing {
-				return SelectionStep{}, fault(MalformedResource, "rows", "实际tile字段无效")
-			}
-		}
-	}
+	c := &SelectionCursor{plan: p, rows: rowMap}
 	for _, sp := range p.slots {
 		if sp.ramp || sp.special {
 			continue
@@ -665,4 +646,33 @@ func finishSelection(c *SelectionCursor) (*Selection, error) {
 	}
 	copy(s.key[:], h.Sum(nil))
 	return s, nil
+}
+
+// 冷选择与完整可达目录消费同一字段校验，不复制或放宽资源门。
+func validatedCliffRows(required []CliffTypeRequirement, rows []CliffTypeRow) (map[uint32]CliffTypeRow, error) {
+	result := map[uint32]CliffTypeRow{}
+	for _, r := range rows {
+		if _, ok := result[r.PaletteIndex]; ok {
+			return nil, fault(InvalidInput, "rows", "重复类型行")
+		}
+		result[r.PaletteIndex] = r
+	}
+	for _, req := range required {
+		r, ok := result[req.PaletteIndex]
+		if !ok || r.ID != req.ID {
+			return nil, fault(MissingResource, "rows", "实际消费类型行缺失或身份错")
+		}
+		if req.Fields&NeedModelStem != 0 && r.ModelStem == "" || req.Fields&NeedRampStem != 0 && r.RampStem == "" {
+			return nil, fault(MalformedResource, "rows", "实际模型stem为空")
+		}
+		for _, v := range []struct {
+			mask  CliffFieldMask
+			field CliffTileField
+		}{{NeedGroundTile, r.GroundTile}, {NeedUpperTile, r.UpperTile}} {
+			if req.Fields&v.mask != 0 && v.field.Kind != CliffTileID && v.field.Kind != CliffTileNothing {
+				return nil, fault(MalformedResource, "rows", "实际tile字段无效")
+			}
+		}
+	}
+	return result, nil
 }

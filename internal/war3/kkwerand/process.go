@@ -53,11 +53,23 @@ type Transaction struct {
 	mu    sync.Mutex
 	owner *Process
 	state uint32
+	draws uint64
 }
 
 func (t *Transaction) next() uint32 {
 	t.state = t.state*214013 + 2531011
+	t.draws++
 	return (t.state >> 16) & 0x7fff
+}
+
+// Draws只读本事务实际状态推进次数；nil为0，结束后仍保本事务诊断，不触进程锁。
+func (t *Transaction) Draws() uint64 {
+	if t == nil {
+		return 0
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.draws
 }
 
 func (t *Transaction) Next15() (uint32, error) {

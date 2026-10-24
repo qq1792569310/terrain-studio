@@ -100,3 +100,31 @@ func instanceNodes(plan slotPlan, r resourceSet) ([]NodeGeometry, [][]Vec3, erro
 	}
 	return nodes, base, nil
 }
+
+// 只导出本次真正新造槽读取的源；完整不可变定义仍由唯一冷目录持有。
+func (c *TopologyCatalog) instanceSources(ids []ModelID) (resourceSet, error) {
+	r := resourceSet{models: map[ModelID]mdx.TerrainSource{}, textures: c.textures, line: c.line, key: c.info.ResourceKey}
+	var upper uint64
+	for _, id := range ids {
+		if _, ok := r.models[id]; ok {
+			continue
+		}
+		m, ok := c.models[id]
+		if !ok || m.Source == nil {
+			return r, fault(MissingResource, "topology-source", "本笔实际ModelID没有准备")
+		}
+		var e error
+		upper, e = checkedAdd(upper, m.Source.Info().RetainedBytes)
+		if e != nil {
+			return r, e
+		}
+		if upper > CatalogBudgetBytes {
+			return r, fault(CapacityExceeded, "topology-source", "本笔源导出超额")
+		}
+		r.models[id] = mdx.TerrainSource{Info: m.Source.Info()}
+	}
+	for id := range r.models {
+		r.models[id] = c.models[id].Source.Export()
+	}
+	return r, nil
+}

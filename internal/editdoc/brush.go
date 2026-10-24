@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
@@ -74,10 +75,13 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	}
 	switch request.Tool {
 	case BrushRaise, BrushLower, BrushPlateau, BrushSmooth:
-		if request.Texture != nil {
+		if request.Texture != nil || request.Cliff != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 	case BrushTexture:
+		if request.Cliff != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
 		if _, err := d.textureIndex(request.Texture); err != nil {
 			return BrushReceipt{}, err
 		}
@@ -85,11 +89,21 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 			return BrushReceipt{}, fmt.Errorf("%w：完整冷寻路规则未就绪", ErrUnsupported)
 		}
 	case BrushBlight:
-		if request.Texture != nil {
+		if request.Texture != nil || request.Cliff != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 		if d.brushRules == nil || d.brushRules.Blight == nil || d.pathing == nil {
 			return BrushReceipt{}, fmt.Errorf("%w：荒芜完整冷规则未就绪", ErrUnsupported)
+		}
+	case BrushCliff:
+		if request.Texture != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+		if _, e := d.cliffIndex(request.Cliff); e != nil {
+			return BrushReceipt{}, e
+		}
+		if d.terrainRuntime == nil || d.brushRules == nil || d.brushRules.Cliff == nil || d.pathing == nil {
+			return BrushReceipt{}, fmt.Errorf("%w：悬崖完整冷包未就绪", ErrUnsupported)
 		}
 	default:
 		return BrushReceipt{}, ErrUnsupported
@@ -97,7 +111,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
 	}
-	if (request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1) && !d.random.Ready() {
+	if (request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
@@ -106,6 +120,10 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if request.Texture != nil {
 		copyTexture := *request.Texture
 		request.Texture = &copyTexture
+	}
+	if request.Cliff != nil {
+		copyCliff := *request.Cliff
+		request.Cliff = &copyCliff
 	}
 	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
@@ -131,14 +149,24 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var points []TerrainPointChange
 	anchor := s.anchor
 	var random *kkwerand.Transaction
-	if s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 {
+	if s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 {
 		random, err = d.random.Begin()
 		if err != nil {
 			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
 		}
 		defer random.Abort()
 	}
+	var author *cliffAuthor
+	var work *cliff.TopologyWork
+	var draws uint64
 	switch s.begin.Tool {
+	case BrushCliff:
+		points, anchor, author, err = d.planCliff(s, request, random)
+		if author != nil && !author.invalidTarget {
+			v := author.work()
+			work = &v
+			draws = author.draws
+		}
 	case BrushTexture:
 		points, err = d.planTexture(s, request, random)
 	case BrushBlight:
@@ -149,11 +177,19 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if err != nil {
 		return BrushReceipt{}, err
 	}
+	draws = random.Draws()
 	dirty := d.dirtyChunks(points)
-	if err := d.checkPolicies(points, dirty, nil, nil, nil); err != nil {
+	if work != nil {
+		dirty = d.dirtyWithWork(dirty, *work)
+	}
+	terrain, err := d.planTerrain(meta, points, len(points) != 0, work, draws)
+	if err != nil {
 		return BrushReceipt{}, err
 	}
-	pathing, err := d.planPathing(points, nil, nil, nil, nil)
+	if err := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); err != nil {
+		return BrushReceipt{}, err
+	}
+	pathing, err := d.planPathingWork(points, nil, nil, nil, nil, work)
 	if err != nil {
 		return BrushReceipt{}, err
 	}
@@ -206,13 +242,15 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			}
 			d.setPoint(change)
 		}
-		d.installPathing(pathing)
 		d.revision++
 	}
+	d.installPathing(pathing)
+	d.installTerrain(terrain)
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, len(points) == 0
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
+	receipt.Change.Terrain = terrain
 	if pathing != nil {
 		receipt.Change.Pathing = pathing.changes()
 	}

@@ -147,6 +147,7 @@ type TerrainIntent struct {
 	Points      []TerrainPointChange
 	DirtyChunks []DirtyChunk
 	View        *TerrainPolicyView
+	Terrain     *TerrainPlan `json:"-"`
 }
 type TerrainPolicy func(TerrainIntent) error
 
@@ -159,6 +160,7 @@ const (
 	BrushSmooth  BrushTool = "smooth"
 	BrushTexture BrushTool = "texture"
 	BrushBlight  BrushTool = "blight"
+	BrushCliff   BrushTool = "cliff"
 )
 
 type BrushShape string
@@ -175,6 +177,7 @@ type BrushRules struct {
 	SmoothNormal, SmoothReverse [2]float32
 	TextureWeights              [18]int32
 	Blight                      *BlightBrushRules
+	Cliff                       *CliffBrushRules
 }
 type TextureBrush struct {
 	GroundID  [4]byte
@@ -187,6 +190,7 @@ type BrushBegin struct {
 	Shape    BrushShape
 	RulesID  string
 	Texture  *TextureBrush
+	Cliff    *CliffBrush
 }
 type BrushStamp struct {
 	StrokeID string
@@ -290,6 +294,7 @@ type ChangeSet struct {
 	Updated         []PlacementChange
 	PlacementEvents []PlacementEvent
 	Pathing         []PathingChange
+	Terrain         *TerrainPlan `json:"-"`
 }
 
 type TerrainSeed struct {

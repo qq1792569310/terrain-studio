@@ -249,3 +249,16 @@ func geometryCost(c *chunkState) Cost {
 	}
 	return out
 }
+
+// 完整缓存账用实际删除/新增chunk的几何账增量维护。
+func topologyAddCost(dst *Cost, c Cost, remove bool) {
+	a := []*uint64{&dst.OwnedBytes, &dst.ExportBytes, &dst.LayerVertexCount, &dst.IndexCount, &dst.ReceiverVertexCount, &dst.ReceiverIndexCount, &dst.NormalLineVertexCount, &dst.NormalLineIndexCount}
+	b := []uint64{c.OwnedBytes, c.ExportBytes, c.LayerVertexCount, c.IndexCount, c.ReceiverVertexCount, c.ReceiverIndexCount, c.NormalLineVertexCount, c.NormalLineIndexCount}
+	for i := range a {
+		if remove {
+			*a[i] -= b[i]
+		} else {
+			*a[i] += b[i]
+		}
+	}
+}

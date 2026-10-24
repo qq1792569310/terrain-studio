@@ -154,7 +154,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	dirty := d.dirtyChunks(points)
-	if err := d.checkPolicies(points, dirty, placements.added, placements.removed, placements.updated); err != nil {
+	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0
+	terrain, err := d.planTerrain(meta, points, authorChanged, nil, 0)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	if err := d.checkPoliciesTerrain(points, dirty, placements.added, placements.removed, placements.updated, terrain); err != nil {
 		return ChangeSet{}, err
 	}
 	if len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) == 0 {
@@ -193,6 +198,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		d.setPoint(change)
 	}
 	d.installPathing(pathing)
+	d.installTerrain(terrain)
 	d.history = append(d.history, entry)
 	d.cursor++
 	d.historyUsed += entry.cost
@@ -203,6 +209,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	result.Points = append([]TerrainPointChange(nil), points...)
 	result.Updated = placements.updated
 	result.DirtyChunks = dirty
+	result.Terrain = terrain
 	if pathing != nil {
 		result.Pathing = pathing.changes()
 	}
@@ -332,7 +339,15 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		result.Points = append(result.Points, change)
 	}
 	result.DirtyChunks = d.dirtyChunks(result.Points)
-	if err := d.checkPolicies(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated); err != nil {
+	work := d.historyTopology(result.Points)
+	if work != nil {
+		result.DirtyChunks = d.dirtyWithWork(result.DirtyChunks, *work)
+	}
+	terrain, err := d.planTerrain(meta, result.Points, true, work, 0)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	if err := d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
 		return ChangeSet{}, err
 	}
 	pathing, err := d.planPathing(result.Points, result.Added, result.Removed, result.Updated, result.PlacementEvents)
@@ -347,6 +362,8 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		d.setPoint(change)
 	}
 	d.installPathing(pathing)
+	d.installTerrain(terrain)
+	result.Terrain = terrain
 	if redo {
 		d.cursor++
 	} else {

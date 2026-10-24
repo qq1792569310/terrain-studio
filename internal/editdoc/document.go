@@ -116,6 +116,7 @@ type Document struct {
 	pathing         *pathingState
 	random          *kkwerand.Process
 	blightGround    byte
+	terrainRuntime  *terrainRuntime
 
 	readMu sync.Mutex
 	reader originalReader

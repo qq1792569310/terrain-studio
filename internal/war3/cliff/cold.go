@@ -319,3 +319,27 @@ func CompileCold(in ColdInput) (*State, error) {
 	s.seal()
 	return s, nil
 }
+
+// 原cold=1构造与以后height读plan分开；拓扑局部重造复用同一个采样入口。
+func prepareHotReads(slot *slotState, l *GridLayout) error {
+	m, r, e := worldMatrix(slot.anchor)
+	if e != nil {
+		return e
+	}
+	slot.matrix, slot.rotation = m, r
+	slot.hot = make([][]vertexRead, len(slot.base))
+	for n, verts := range slot.base {
+		slot.hot[n] = make([]vertexRead, len(verts))
+		for j, v := range verts {
+			pos, e := transform(m, v)
+			if e != nil {
+				return e
+			}
+			slot.hot[n][j], e = planVertex(l, pos)
+			if e != nil {
+				return e
+			}
+		}
+	}
+	return nil
+}

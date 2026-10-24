@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 )
 
@@ -128,6 +129,9 @@ func (d *Document) dirtyChunks(changes []TerrainPointChange) []DirtyChunk {
 		if p.Before[4] != p.After[4] || p.Before[5] != p.After[5] {
 			mask |= DirtyGroundMaterial | DirtyGroundedObjects
 		}
+		if p.Before[6] != p.After[6] || (p.Before[5]^p.After[5])&0xe0 != 0 {
+			mask |= DirtyGeometry | DirtyCliff | DirtyGroundMaterial | DirtyBounds | DirtyShoreline | DirtyGroundedObjects
+		}
 		// 一个点影响邻接单元，法线再向外一层；边界格点须同时覆盖两侧块。
 		for y := max(0, p.Y-2); y <= min(height-2, p.Y+1); y++ {
 			for x := max(0, p.X-2); x <= min(width-2, p.X+1); x++ {
@@ -142,5 +146,29 @@ func (d *Document) dirtyChunks(changes []TerrainPointChange) []DirtyChunk {
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Y < out[j].Y || out[i].Y == out[j].Y && out[i].X < out[j].X
 	})
+	return out
+}
+
+// 原中间8000写即使最终回原仍保几何维护；由作者实际Work产生，不从工具名猜。
+func (d *Document) dirtyWithWork(v []DirtyChunk, w cliff.TopologyWork) []DirtyChunk {
+	cw := (int(d.terrain.Width) + 2) / 4
+	m := map[[2]int]DirtyMask{}
+	for _, c := range v {
+		m[[2]int{c.X, c.Y}] |= c.Mask
+	}
+	for _, id := range w.DirtyRebuildChunks {
+		m[[2]int{int(id) % cw, int(id) / cw}] |= DirtyGeometry | DirtyCliff | DirtyGroundMaterial | DirtyBounds | DirtyGroundedObjects | DirtyPathing | DirtyShoreline
+	}
+	for _, id := range w.HeightChunks {
+		m[[2]int{int(id) % cw, int(id) / cw}] |= DirtyGeometry | DirtyBounds | DirtyGroundedObjects | DirtyPathing
+	}
+	for _, id := range w.PrimaryDisplayChunks {
+		m[[2]int{int(id) % cw, int(id) / cw}] |= DirtyGroundMaterial | DirtyPathing
+	}
+	out := make([]DirtyChunk, 0, len(m))
+	for c, mask := range m {
+		out = append(out, DirtyChunk{c[0], c[1], mask})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Y < out[j].Y || out[i].Y == out[j].Y && out[i].X < out[j].X })
 	return out
 }

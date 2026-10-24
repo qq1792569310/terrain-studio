@@ -24,6 +24,9 @@ type updatePlan struct {
 }
 
 func validateUpdate(s *State, in UpdateInput) (map[uint32]pointMeta, error) {
+	return validateUpdateMode(s, in, false)
+}
+func validateUpdateMode(s *State, in UpdateInput, topology bool) (map[uint32]pointMeta, error) {
 	if s == nil || s.surface == nil || s.surface.Layout() == nil || s.meta.root == nil || s.chunks.root == nil || !validDefinition(s.definition) {
 		return nil, fault(InvalidInput, "update", "旧态未编译")
 	}
@@ -40,7 +43,7 @@ func validateUpdate(s *State, in UpdateInput) (map[uint32]pointMeta, error) {
 		return nil, fault(InvalidInput, "update", "缺同笔R6下一态")
 	}
 	before, next := s.surface.Info(), in.Surface.Next.Info()
-	if next.Key == (cliff.Key{}) || next.LayoutKey != s.layout.Key || in.Surface.Next.Layout().Info().Key != s.layout.Key || next.SelectionKey != before.SelectionKey || next.ResourceKey != before.ResourceKey || next.Profile != before.Profile || next.GroundStamp.DocumentID != s.stamp.DocumentID || next.GroundStamp.SourceSHA != s.stamp.SourceSHA || next.GroundStamp.Revision < s.stamp.Revision {
+	if next.Key == (cliff.Key{}) || next.LayoutKey != s.layout.Key || in.Surface.Next.Layout().Info().Key != s.layout.Key || (!topology && next.SelectionKey != before.SelectionKey) || next.ResourceKey != before.ResourceKey || next.Profile != before.Profile || next.GroundStamp.DocumentID != s.stamp.DocumentID || next.GroundStamp.SourceSHA != s.stamp.SourceSHA || next.GroundStamp.Revision < s.stamp.Revision {
 		return nil, fault(IdentityMismatch, "update", "R6布局/规则目录/版本漂移")
 	}
 	if len(in.Changes) > 0 && next.GroundStamp.Revision == s.stamp.Revision {
@@ -49,7 +52,7 @@ func validateUpdate(s *State, in UpdateInput) (map[uint32]pointMeta, error) {
 	if uint64(len(in.Changes)) > s.pointCount() || len(in.Before.View.Patch) != len(in.Changes) {
 		return nil, fault(InvalidInput, "update", "overlay与完整净证键不相等")
 	}
-	if len(in.Changes) == 0 {
+	if len(in.Changes) == 0 && !topology {
 		if next.DerivedKey != before.DerivedKey || (next.GroundStamp == s.stamp && next.Key != before.Key) {
 			return nil, fault(IdentityMismatch, "update", "空事务夹带R6几何变化")
 		}
@@ -82,7 +85,7 @@ func validateUpdate(s *State, in UpdateInput) (map[uint32]pointMeta, error) {
 		for i := range delta {
 			delta[i] = c.Before[i] ^ c.After[i]
 		}
-		if delta[1]&0xc0 != 0 || delta[2] != 0 || delta[3] != 0 || delta[4]&^byte(0x2f) != 0 || delta[5]&^byte(0x1f) != 0 || delta[6] != 0 {
+		if delta[1]&0xc0 != 0 || delta[2] != 0 || delta[3] != 0 || delta[4]&^byte(0x2f) != 0 || (!topology && (delta[5]&^byte(0x1f) != 0 || delta[6] != 0)) {
 			return nil, fault(UnsupportedDomain, "update", "净证超出既有low14/material兼容域")
 		}
 		if v := pointMetadata(c.After); v != s.meta.get(uint32(c.Index)) {
@@ -141,13 +144,16 @@ func equalCellDraw(old *chunkData, oldIndex int, r CellRecord, surface *cliff.St
 	return true, nil
 }
 func planUpdate(s *State, in UpdateInput) (updatePlan, error) {
-	meta, e := validateUpdate(s, in)
+	return planUpdateMode(s, in, false)
+}
+func planUpdateMode(s *State, in UpdateInput, topology bool) (updatePlan, error) {
+	meta, e := validateUpdateMode(s, in, topology)
 	if e != nil {
 		return updatePlan{}, e
 	}
 	p := updatePlan{meta: meta, full: s.cost, cost: s.cost}
 	p.cost.ExportBytes = 0
-	if len(in.Changes) == 0 {
+	if len(in.Changes) == 0 && !topology {
 		if e = within(p.cost, s.pointCount(), in.Limits); e != nil {
 			return updatePlan{}, e
 		}
@@ -297,8 +303,12 @@ func Update(s *State, in UpdateInput) (Patch, error) {
 	if e != nil {
 		return Patch{}, e
 	}
+	return applyUpdatePlan(s, in, p, false)
+}
+func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch, error) {
+	var e error
 	out := Patch{Cost: p.cost}
-	if len(in.Changes) == 0 && in.Surface.Next.Info().GroundStamp == s.stamp {
+	if !force && len(in.Changes) == 0 && in.Surface.Next.Info().GroundStamp == s.stamp {
 		out.Next = s
 		return out, nil
 	}

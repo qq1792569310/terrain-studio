@@ -13,6 +13,7 @@ type pageNode[T any] struct {
 	branches map[byte]*pageNode[T]
 	page     *[256]T
 	key      Key
+	owned    uint64
 }
 
 func pageGet[T any](r *pageNode[T], id uint32) T {
@@ -53,6 +54,7 @@ func pageSetAt[T any](r *pageNode[T], id uint32, value T, shift uint, encode fun
 			h.Write(encode(v))
 		}
 		copy(n.key[:], h.Sum(nil))
+		n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
 		return n
 	}
 	n.branches = make(map[byte]*pageNode[T])
@@ -71,6 +73,10 @@ func pageSetAt[T any](r *pageNode[T], id uint32, value T, shift uint, encode fun
 		}
 	}
 	copy(n.key[:], h.Sum(nil))
+	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
+	for _, c := range n.branches {
+		n.owned += c.owned
+	}
 	return n
 }
 
@@ -96,6 +102,15 @@ type State struct {
 	slots, nodes, layers      uint64
 	derived, key              Key
 	special                   *special.Definition
+	catalog                   *TopologyCatalog
+	layerState                *special.LayerState
+	runtimePages              *pageNode[RuntimeGround]
+	runtimeLookup             *pageNode[runtimeIndex]
+	runtimeCount              uint32
+	authorPages               *pageNode[[7]byte]
+	topologySelection         *pageNode[Key]
+	topologyOwned             uint64
+	fallbackPages             [16]*pageNode[bool]
 }
 
 func (s *State) Info() StateInfo {
@@ -198,6 +213,16 @@ func (s *State) seal() {
 	h.Write(s.layout.info.Key[:])
 	h.Write(s.selectionKey[:])
 	h.Write(s.resourceKey[:])
+	if s.catalog != nil {
+		h.Write(s.catalog.info.Key[:])
+		if s.layerState != nil {
+			i := s.layerState.Info()
+			h.Write(i.Key[:])
+		}
+		for _, k := range []Key{pageKey(s.runtimePages), pageKey(s.authorPages), pageKey(s.topologySelection)} {
+			h.Write(k[:])
+		}
+	}
 	if s.special != nil {
 		info := s.special.Info()
 		h.Write(info.Key[:])
@@ -277,6 +302,7 @@ func pageInstall[T any](r *pageNode[T], id uint32, arr *[256]T, shift uint, enco
 			h.Write(encode(v))
 		}
 		copy(n.key[:], h.Sum(nil))
+		n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
 		return n
 	}
 	n.branches = make(map[byte]*pageNode[T])
@@ -295,5 +321,22 @@ func pageInstall[T any](r *pageNode[T], id uint32, arr *[256]T, shift uint, enco
 		}
 	}
 	copy(n.key[:], h.Sum(nil))
+	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
+	for _, c := range n.branches {
+		n.owned += c.owned
+	}
 	return n
+}
+
+func pageKey[T any](n *pageNode[T]) Key {
+	if n == nil {
+		return Key{}
+	}
+	return n.key
+}
+func pageOwned[T any](n *pageNode[T]) uint64 {
+	if n == nil {
+		return 0
+	}
+	return n.owned
 }
