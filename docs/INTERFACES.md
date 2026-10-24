@@ -1,5 +1,17 @@
 # V3接口约定与阶段历史
 
+## 当前 R10 / 0.11.0 HTTP/MCP接口计划待根提交（2026-10-24）
+
+**产品未开工／未验证。** [正式计划](R10-CLIFF-EDITING-PLAN.md)绑定原冻结API、HTTP补件与根五工具裁定：同回环服务/mcp，固定2025-11-25无SSE JSON响应，五薄工具v3_state/v3_cliff_choices/v3_terrain_read/v3_command/v3_job复用现只读/校验/CAS/队列。BrushRulesID从同Doc实际Prepared读取，fullN分页；terrain_read显式docId/expectedRevision/rect。无逐客户端initialize状态表，正常客户端生命周期/版本协商仍须实测，不广告未实现可选能力。
+
+作者Terrain同体转`render.ChangeSet.TerrainPlan *editdoc.TerrainPlan`，原Terrain点切片保持；Doc当前运行分支、完整资格三迭代、最终Surface→Blight→一次Bind、same-rev真实job.order前驱/四尾/三CP及现loading/FIFO/job/gen/Q恢复均按正式计划。作者前纯政策/预算，作者后/B Apply前局部BVH计划，成功同版发布；对象StampOnly不得因Terrain空误判Noop。
+
+新cliff无SetCliff/BrushSettings/GUI输入；HTTP World经A原snap/clamp，不依相机/hit。冷CliffCatalog/Blight/Special与Job小值均有界，热派生/实际呈现另核真实票据和PNG；现行产品仍0.10.0，计划接口不是已有能力。
+
+## R9及更早形成时历史（以下原文及顺序保持）
+
+以下原接口与验收按当时语态保留；R9及更早原报告/计划/封存保持。
+
 ## 当前 R9 / 0.10.0 接口限定验收已完成（2026-10-24）
 
 真实 typed 字段/独立来源、MaxHeight、active-only 模型、共用 Definition、完整动态 View/halo 政策及恢复接线已在 R9 限定范围验收，详[0.10.0 报告](ACCEPTANCE-0.10.0.md)。恢复在新 State 前核完整源/语义并复用原 Definition；实际产品沿 41c7f5e，最终合同为 25915fd，1996 编译输入保持。
