@@ -568,19 +568,28 @@ func (t *terrainData) configureCliffGround(source *CliffSource) error {
 		// 完整冷池的对象序稳定；不能让恢复时已append的运行索引改变材质对象排序。
 		t.objectTokens = make(map[cliff.TextureObjectKey]uint32)
 		t.topologyGround = make(map[uint32]TopologyGroundBinding, len(source.TopologyGroundPool))
-		for _, item := range source.TopologyGroundPool {
+		for poolIndex, item := range source.TopologyGroundPool {
 			g := item.Ground
 			if _, ok := t.topologyGround[g.TileID]; ok {
-				return fmt.Errorf("%w：拓扑地面池重复ID", ErrInvalidInput)
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x重复", ErrInvalidInput, poolIndex, g.TileID)
 			}
-			if item.ObjectKey == (cliff.TextureObjectKey{}) || item.SourceKey == (LogicalSourceKey{}) || g.Texture == (AssetKey{}) || g.Columns != 4 && g.Columns != 8 {
-				return ErrInvalidInput
+			if item.ObjectKey == (cliff.TextureObjectKey{}) {
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x对象身份为空", ErrInvalidInput, poolIndex, g.TileID)
+			}
+			if item.SourceKey == (LogicalSourceKey{}) {
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x来源身份为空", ErrInvalidInput, poolIndex, g.TileID)
+			}
+			if g.Texture == (AssetKey{}) {
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x纹理身份为空", ErrInvalidInput, poolIndex, g.TileID)
+			}
+			if g.Columns != 4 && g.Columns != 8 {
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x图集列数%d不是4或8", ErrInvalidInput, poolIndex, g.TileID, g.Columns)
 			}
 			if _, ok := t.textures[g.Texture]; !ok {
-				return ErrInvalidInput
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x纹理未登记", ErrInvalidInput, poolIndex, g.TileID)
 			}
 			if t.sampling != nil && t.sampling[g.Texture] != SamplingNativeGroundSingleLevel {
-				return ErrInvalidInput
+				return fmt.Errorf("%w：拓扑地面池第%d项ID=%08x采样域%d不是原级单层地表", ErrInvalidInput, poolIndex, g.TileID, t.sampling[g.Texture])
 			}
 			t.topologyGround[g.TileID] = item
 			if _, ok := t.objectTokens[item.ObjectKey]; !ok {

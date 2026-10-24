@@ -2,6 +2,7 @@ package render
 
 import (
 	"encoding/binary"
+	"errors"
 	"reflect"
 	"testing"
 
@@ -131,10 +132,26 @@ func TestR6TerrainHeightKindAndQualification(t *testing.T) {
 		t.Fatal("无完整准备的旧halo资格被显示支持放开")
 	}
 	state := r.TerrainState()
+	root := r.scene.terrain.state
 	old := r.scene.terrain.source.Points[0]
 	bad := old
 	bad[6] ^= 1
-	if reflect.DeepEqual(old, bad) || actualTerrainKind([]TerrainPointChange{{Index: 0, Before: old, After: bad}}) != 0 || r.TerrainState().Info().Key != state.Info().Key {
-		t.Fatal("拓扑被误分类height或getter改变根")
+	topology := []TerrainPointChange{{Index: 0, Before: old, After: bad}}
+	if reflect.DeepEqual(old, bad) || actualTerrainKind(topology) != TerrainChangeTopology || actualTerrainKind(topology)&TerrainChangeHeightLow14 != 0 {
+		t.Fatal("拓扑没有独立分型或被误分类为height")
+	}
+	if _, _, err := r.scene.terrain.planHeight(topology); !errors.Is(err, ErrUnsupported) {
+		t.Fatal("高度私有入口接纳了独立拓扑字段", err)
+	}
+	// 独立分型只说明净证，旧场景没有合法Plan仍不得新增拓扑准入。
+	for _, kind := range []TerrainChangeMask{0, TerrainChangeTopology} {
+		calls := f.geometryCalls
+		delta := ChangeSet{DocID: s.DocID, BaseRevision: 2, Revision: 3, Terrain: topology, TerrainChanges: kind}
+		if err := r.Apply(delta); !errors.Is(err, ErrUnsupported) || f.geometryCalls != calls || r.scene.revision != 2 || r.scene.terrain.source.Points[0] != old {
+			t.Fatal("legacy无Plan的拓扑在候选前未严格拒绝", kind, err)
+		}
+	}
+	if r.scene.terrain.state != root || r.TerrainState().Info().Key != state.Info().Key || r.scene.terrainBoundary != (terrainBoundary{}) {
+		t.Fatal("拒绝或getter改变了旧派生根与legacy边界")
 	}
 }

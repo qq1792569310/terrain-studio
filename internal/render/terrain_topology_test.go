@@ -586,6 +586,65 @@ func TestR10TerrainTopologyKindPlanAndDomain(t *testing.T) {
 	}
 	d, s, _ := R10TestFixture(t, false, false)
 	r, _ := r6Open(t, s)
+	t.Run("冷地面池来源与真实消费门", func(t *testing.T) {
+		binding := s.Cliffs.TopologyGroundPool[0]
+		if binding.SourceKey != (LogicalSourceKey{10, 80}) || r.scene.terrain.topologyGround[binding.Ground.TileID] != binding {
+			t.Fatal("完整冷池没有保留事先声明的真实对象来源")
+		}
+		publication, e := r.TerrainState().GroundCell(0)
+		if e != nil || len(publication.Layers) != 1 {
+			t.Fatal("固定平地缺唯一实际ground层", e)
+		}
+		ground, object, e := r.scene.terrain.groundBinding(publication.Layers[0], r.scene.terrain.state)
+		if e != nil || ground != binding.Ground || object != binding.ObjectKey {
+			t.Fatal("实际ground索引没有消费同一已装冷池", e)
+		}
+		for _, test := range []struct {
+			name, reason string
+			mutate       func(*CliffSource, *terrainData)
+		}{
+			{"空对象", "对象身份为空", func(v *CliffSource, _ *terrainData) { v.TopologyGroundPool[0].ObjectKey = cliff.TextureObjectKey{} }},
+			{"空来源", "来源身份为空", func(v *CliffSource, _ *terrainData) { v.TopologyGroundPool[0].SourceKey = LogicalSourceKey{} }},
+			{"空纹理", "纹理身份为空", func(v *CliffSource, _ *terrainData) { v.TopologyGroundPool[0].Ground.Texture = AssetKey{} }},
+			{"非法图集", "图集列数1不是4或8", func(v *CliffSource, _ *terrainData) { v.TopologyGroundPool[0].Ground.Columns = 1 }},
+			{"纹理未登记", "纹理未登记", func(v *CliffSource, _ *terrainData) { v.TopologyGroundPool[0].Ground.Texture = AssetKey{222} }},
+			{"错误采样域", "不是原级单层地表", func(v *CliffSource, candidate *terrainData) {
+				candidate.sampling[v.TopologyGroundPool[0].Ground.Texture] = SamplingNativeCliff
+			}},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				source := *s.Cliffs
+				source.TopologyGroundPool = append([]TopologyGroundBinding(nil), s.Cliffs.TopologyGroundPool...)
+				candidate := *r.scene.terrain
+				candidate.sampling = make(map[AssetKey]TextureSampling, len(r.scene.sampling))
+				for key, sampling := range r.scene.sampling {
+					candidate.sampling[key] = sampling
+				}
+				test.mutate(&source, &candidate)
+				if e := candidate.configureCliffGround(&source); !errors.Is(e, ErrInvalidInput) || !strings.Contains(e.Error(), test.reason) {
+					t.Fatal("真实consumer没有保留精确拒绝原因", e)
+				}
+				if s.Cliffs.TopologyGroundPool[0] != binding || r.scene.terrain.topologyGround[binding.Ground.TileID] != binding {
+					t.Fatal("失败私有候选修改了已安装冷池")
+				}
+			})
+		}
+		bad := s
+		source := *s.Cliffs
+		source.TopologyGroundPool = append([]TopologyGroundBinding(nil), source.TopologyGroundPool...)
+		source.TopologyGroundPool[0].SourceKey = LogicalSourceKey{}
+		bad.Cliffs = &source
+		resources := newFakeResources()
+		candidate := newRenderer(resources, 1011)
+		candidate.camera = resources.ref()
+		defer candidate.Close()
+		if e := candidate.SetView(testView()); e != nil {
+			t.Fatal(e)
+		}
+		if e := candidate.Open(bad); !errors.Is(e, ErrInvalidInput) || !strings.Contains(e.Error(), "来源身份为空") || candidate.scene != nil {
+			t.Fatal("完整Open未在缺真实来源时保留typed原因与未发布状态", e)
+		}
+	})
 	c := R10TestCliff(t, d, "造墙", false)
 	delta := R10TestBridge(t, c, 0, 101)
 	for _, change := range []func(ChangeSet) ChangeSet{func(v ChangeSet) ChangeSet { v.terrainBinding = nil; return v }, func(v ChangeSet) ChangeSet { v.DocID += "异"; return v }, func(v ChangeSet) ChangeSet { v.TerrainChanges = TerrainChangeHeightLow14; return v }, func(v ChangeSet) ChangeSet {
@@ -621,6 +680,10 @@ func TestR10TerrainTopologyPublicationAndNativeRebuild(t *testing.T) {
 		t.Run(fmt.Sprint("全源", multi), func(t *testing.T) {
 			d, s, _ := R10TestFixture(t, false, multi)
 			s.Shade.ShadowEnabled = true
+			// 冻结主输入没有special原记录；本主的四槽均为本笔新增ordinary。
+			if s.Cliffs.State.Info().SlotCount != 0 || s.Cliffs.State.SpecialRuntime() == nil || s.Cliffs.State.SpecialRuntime().Info().RuntimeCount != 0 {
+				t.Fatal("四墙删除合同的初始special/ordinary域已改变")
+			}
 			r, f := r6Open(t, s)
 			r10Apply(t, r, R10TestCliff(t, d, "层作者", false), 0, 101)
 			if !multi {
@@ -628,6 +691,24 @@ func TestR10TerrainTopologyPublicationAndNativeRebuild(t *testing.T) {
 			}
 			packet := r6Packet(t, r)
 			defer packet.Lease.Release()
+			lease, ok := packet.Lease.(*modelPageLease)
+			if !ok || lease.released || !lease.page.busy {
+				t.Fatal("旧冻结包没有持有自己的页Lease")
+			}
+			oldIdentity := packet.Identity
+			oldPush := append([]byte(nil), packet.Passes[0].Push...)
+			oldDrawRefs := make([]rendering.SceneResourceRef, len(packet.Passes[0].Runs))
+			for i, run := range packet.Passes[0].Runs {
+				oldDrawRefs[i] = run.Geometry
+			}
+			oldUploads := make([][]byte, len(packet.Uploads))
+			oldUploadRefs := make([]rendering.SceneBufferRange, len(packet.Uploads))
+			for i, upload := range packet.Uploads {
+				oldUploads[i] = append([]byte(nil), upload.Source...)
+				oldUploadRefs[i] = upload.Target
+			}
+			oldWalls := make(map[rendering.SceneResourceRef]fakeGeometry)
+			preparedStats, preparedSample := r.Status().Cliffs, r.Status().ReadySampleSerial
 			if r.Status().Cliffs.Slots != 4 {
 				t.Fatal("真实四墙未发布", r.Status().Cliffs)
 			}
@@ -635,6 +716,13 @@ func TestR10TerrainTopologyPublicationAndNativeRebuild(t *testing.T) {
 				cg := r.scene.cliffs.chunks[cliff.ChunkID(id)]
 				if len(cg.slots) != 1 {
 					t.Fatal("owner槽归属")
+				}
+				for _, geometry := range cg.geometries {
+					body, ok := f.geometry[geometry.ref]
+					if !ok {
+						t.Fatal("四墙实际登记几何Ref缺失", geometry.ref)
+					}
+					oldWalls[geometry.ref] = fakeGeometry{vertices: append([]rendering.Vertex(nil), body.vertices...), indices: append([]uint32(nil), body.indices...)}
 				}
 				if multi && len(cg.receivers) != 12 {
 					t.Fatal("三GEOS含零层receiver应完整")
@@ -676,17 +764,73 @@ func TestR10TerrainTopologyPublicationAndNativeRebuild(t *testing.T) {
 					t.Fatal("隐藏格不能继续发布拾取三角", cell, e)
 				}
 			}
-			if len(f.geometry) == 0 {
-				t.Fatal("无真实登记几何")
+			if len(f.geometry) == 0 || len(oldWalls) == 0 {
+				t.Fatal("无完整四墙实际登记几何")
+			}
+			checkHeld := func(stage string) {
+				if lease.released || !lease.page.busy || packet.Identity != oldIdentity || !bytes.Equal(packet.Passes[0].Push, oldPush) {
+					t.Fatal("旧包Lease/完整身份/push改变", stage)
+				}
+				for i, run := range packet.Passes[0].Runs {
+					if run.Geometry != oldDrawRefs[i] {
+						t.Fatal("旧包完整draw Ref被替换", stage, i)
+					}
+				}
+				for i, upload := range packet.Uploads {
+					if upload.Target != oldUploadRefs[i] || !bytes.Equal(upload.Source, oldUploads[i]) {
+						t.Fatal("旧包完整上传Ref/自有正文改变", stage, i)
+					}
+				}
+				for ref, body := range oldWalls {
+					if got, ok := f.geometry[ref]; !ok || !reflect.DeepEqual(got, body) {
+						t.Fatal("旧墙登记正文被原地覆盖", stage, ref)
+					}
+				}
 			}
 			c, e := d.Undo(r9CPUMeta(d, "撤销层"))
 			if e != nil {
 				t.Fatal(e)
 			}
 			r10Apply(t, r, c, 101, 107)
-			if r.Status().Cliffs.Slots != 0 {
-				t.Fatal("删除到空未真实发布")
+			if r.scene.terrain.state.Info().SlotCount != 0 || r.scene.terrain.state.SpecialRuntime().Info().RuntimeCount != 0 {
+				t.Fatal("当前ordinary没有删除到初始空special状态")
 			}
+			for _, chunk := range r.scene.cliffs.chunks {
+				if chunk != nil && (len(chunk.slots) != 0 || len(chunk.receivers) != 0 || len(chunk.geometries) != 0) {
+					t.Fatal("当前已登记目录仍含删除的ordinary槽或receiver")
+				}
+			}
+			pending := make(map[rendering.SceneResourceRef]bool, len(r.pendingRetire))
+			for _, ref := range r.pendingRetire {
+				pending[ref] = true
+			}
+			for ref := range oldWalls {
+				_, retired := f.retired[ref]
+				if !pending[ref] || retired {
+					t.Fatal("旧墙未完整列入延后退休或在下次捕获前已退休", ref)
+				}
+			}
+			checkHeld("删除后未Prepare")
+			// Cliffs统计只在成功Prepare发布；此时保留旧四槽统计是接口原义。
+			if r.Status().Cliffs != preparedStats {
+				t.Fatal("Apply把未Prepare的状态冒成新frame统计")
+			}
+			deleted := r6Packet(t, r)
+			defer deleted.Lease.Release()
+			if r.Status().Cliffs.Slots != 0 || r.Status().ReadySampleSerial <= preparedSample || deleted.Identity.Revision != c.Revision || deleted.Identity.Token <= packet.Identity.Token {
+				t.Fatal("删除后新Prepare/冻结包没有发布零ordinary槽")
+			}
+			for _, run := range deleted.Passes[0].Runs {
+				if _, old := oldWalls[run.Geometry]; old {
+					t.Fatal("删除后的新包仍使用旧墙Ref")
+				}
+			}
+			for ref := range oldWalls {
+				if _, retired := f.retired[ref]; !retired {
+					t.Fatal("新包捕获未提交旧墙退休记录", ref)
+				}
+			}
+			checkHeld("删除后新包")
 			c, e = d.Redo(r9CPUMeta(d, "重做层"))
 			if e != nil {
 				t.Fatal(e)
@@ -695,6 +839,12 @@ func TestR10TerrainTopologyPublicationAndNativeRebuild(t *testing.T) {
 			if !multi {
 				R10TestBits(t, r.TerrainState())
 			}
+			redone := r6Packet(t, r)
+			defer redone.Lease.Release()
+			if r.scene.terrain.state.Info().SlotCount != 4 || r.Status().Cliffs.Slots != 4 || redone.Identity.Revision != c.Revision {
+				t.Fatal("重做后live目录和新Prepare没有恢复四ordinary槽")
+			}
+			checkHeld("重做后新包")
 		})
 	}
 }
