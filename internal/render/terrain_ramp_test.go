@@ -297,8 +297,14 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 	s.Shade.ShadowEnabled = true
 	s.Shade.BoundaryEnabled = false
 	for row := range s.Shade.LUT {
+		color := [4]byte{255, 255, 255, 255}
+		// mode2接收器不是乘白；透明白保持纯色中性，几何和draw仍真实保留。
+		if row < 2 {
+			color[3] = 0
+		}
+		// 对象RGB查询行2/3保持原白色。
 		for i := range s.Shade.LUT[row] {
-			s.Shade.LUT[row][i] = [4]byte{255, 255, 255, 255}
+			s.Shade.LUT[row][i] = color
 		}
 	}
 	s.Environment.LightingEnabled = true

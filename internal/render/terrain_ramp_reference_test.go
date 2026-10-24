@@ -391,10 +391,16 @@ func TestR11TerrainRampJointWaterBlightSpecialConsumers(t *testing.T) {
 		t.Fatal("按真实原路径尾执行后的全4096不同", e)
 	}
 	view := r.scene.water.groundView(r.scene.terrain, nil)
-	for i, id := range []uint32{71, 72, 73} {
-		sample, e := r.scene.water.ground.WaterCorner(view, id, 0)
-		if e != nil || sample.Depth != []float32{32, -32, -96}[i] || !sample.Wet {
-			t.Fatal("H7/水原raw保持且真实深度差异", id, sample, e)
+	// 原WaterFlag保40；5EF2D0的Wet另要求水面严格高于实际ground。
+	for _, want := range []struct {
+		id            uint32
+		ground, depth float32
+		wet           bool
+	}{{71, 0, 32, true}, {72, 64, -32, false}, {73, 128, -96, false}} {
+		raw := view.Points[want.id]
+		sample, e := r.scene.water.ground.WaterCorner(view, want.id, 0)
+		if e != nil || raw[4]&0x40 == 0 || binary.LittleEndian.Uint16(raw[2:4]) != 8320 || sample.GroundZ != want.ground || sample.StaticZ != 32 || sample.Depth != want.depth || sample.Wet != want.wet {
+			t.Fatal("H7/原水位标志及严格Wet语义不同", want.id, raw, sample, e)
 		}
 	}
 	p := r6Packet(t, r)
