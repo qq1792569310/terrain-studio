@@ -112,11 +112,28 @@ func TestR10CliffRecursiveAndHeightTailReference(t *testing.T) {
 		if d.pointValue(144)[6]&15 != 4 || len(first.Change.Points) != 9 || first.Change.Terrain.Info().RandomDraws != 9 {
 			t.Fatal("首target")
 		}
-		// 下一新手势再+2，中心6与原邻2相差4，八邻必须提升到4，并继续DFS检查外圈。
+		// 原57FEF0的depth1先保护center的stamp1，再由center立即DFS提升八邻。
+		// 完整逐步依据见本批独立原窗推导；原17抽/9净点期望保持。
 		r10Begin(t, d, "second", CliffRaiseTwo, 1)
 		s := r10Stamp(t, d, "second", 1, 8, 8)
 		if d.pointValue(144)[6]&15 != 6 || len(s.Change.Points) != 9 || s.Change.Terrain.Info().RandomDraws != 17 {
 			t.Fatal("递归主9抽加八邻实际升层8抽不符", len(s.Change.Points), s.Change.Terrain.Info().RandomDraws)
+		}
+		// seed1的全局10..18为主/八邻，19..26为按X外Y内立即DFS的八次升层。
+		// 这些完整7B由原抽样流和stamp门事前推导，不从产品got反写期望。
+		wantChanges := []TerrainPointChange{
+			{X: 7, Y: 7, Before: [7]byte{0, 0x20, 0, 0, 0, 0x4b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 4}},
+			{X: 8, Y: 7, Before: [7]byte{0, 0x20, 0, 0, 0, 0x4b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 4}},
+			{X: 9, Y: 7, Before: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 4}},
+			{X: 7, Y: 8, Before: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 4}},
+			{X: 8, Y: 8, Before: [7]byte{0, 0x20, 0, 0, 0, 0x4b, 4}, After: [7]byte{0, 0x20, 0, 0, 0, 0x4b, 6}},
+			{X: 9, Y: 8, Before: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 4}},
+			{X: 7, Y: 9, Before: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x0b, 4}},
+			{X: 8, Y: 9, Before: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x4b, 4}},
+			{X: 9, Y: 9, Before: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 2}, After: [7]byte{0, 0x20, 0, 0, 0, 0x2b, 4}},
+		}
+		if !reflect.DeepEqual(s.Change.Points, wantChanges) {
+			t.Fatalf("递归完整净7B/原序不符：got%+v want%+v", s.Change.Points, wantChanges)
 		}
 		for x := 7; x <= 9; x++ {
 			for y := 7; y <= 9; y++ {

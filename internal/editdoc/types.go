@@ -189,8 +189,8 @@ type BrushBegin struct {
 	Size     uint8
 	Shape    BrushShape
 	RulesID  string
-	Texture  *TextureBrush
-	Cliff    *CliffBrush
+	Texture  *TextureBrush `json:"Texture,omitempty"`
+	Cliff    *CliffBrush   `json:"Cliff,omitempty"`
 }
 type BrushStamp struct {
 	StrokeID string

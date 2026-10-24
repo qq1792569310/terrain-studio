@@ -296,7 +296,8 @@ func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transa
 			a.stamps[y*w+x] = 1
 		}
 	}
-	a.chunkPoints(a.primary, func(x, y int) { a.typeDFS(x, y, 0) })
+	// 原5801C0在5801FB同样从depth1开始，不能反写本轮stamp1源。
+	a.chunkPoints(a.primary, func(x, y int) { a.typeDFS(x, y, 1) })
 	clear(a.stamps)
 	// 显示、bounds、无效表和pathing尾的实际读取点由同一Work交给纯派生核。
 	a.chunkPoints(a.primary, func(x, y int) { a.point(x, y); a.pathing[cliff.PointID(y*w+x)] = true })

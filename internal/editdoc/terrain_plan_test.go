@@ -2,6 +2,7 @@ package editdoc
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
@@ -23,6 +24,55 @@ func r10PlanInput(d *Document, before *cliff.State, raw []byte, p *TerrainPlan) 
 }
 func TestR10TerrainPlanBindingAndAuthorAhead(t *testing.T) {
 	d := r10Fixture(t, 17, 17, 8192, false)
+	t.Run("可选笔刷正文保原名并省略nil", func(t *testing.T) {
+		texture := &TextureBrush{GroundID: [4]byte{'L', 'd', 'r', 't'}, Variation: -1}
+		wall := &CliffBrush{CliffID: [4]byte{'C', 'L', 'd', 'i'}, Operation: CliffLowerTwo}
+		for _, tc := range []struct {
+			name    string
+			tool    BrushTool
+			texture *TextureBrush
+			cliff   *CliffBrush
+		}{
+			{"height", BrushRaise, nil, nil},
+			{"texture", BrushTexture, texture, nil},
+			{"cliff", BrushCliff, nil, wall},
+			{"显式混合仍保两正文", BrushCliff, texture, wall},
+		} {
+			begin := BrushBegin{StrokeID: tc.name, Tool: tc.tool, Size: 1, Shape: BrushSquare, RulesID: d.brushRules.ID, Texture: tc.texture, Cliff: tc.cliff}
+			body, e := json.Marshal(begin)
+			if e != nil {
+				t.Fatal(e)
+			}
+			var fields map[string]json.RawMessage
+			if e = json.Unmarshal(body, &fields); e != nil {
+				t.Fatal(e)
+			}
+			for _, optional := range []struct {
+				name string
+				on   bool
+				body any
+			}{{"Texture", tc.texture != nil, tc.texture}, {"Cliff", tc.cliff != nil, tc.cliff}} {
+				got, present := fields[optional.name]
+				if present != optional.on {
+					t.Fatalf("%s/%s字段存在性不符：%s", tc.name, optional.name, body)
+				}
+				if optional.on {
+					want, e := json.Marshal(optional.body)
+					if e != nil || !bytes.Equal(got, want) || bytes.Equal(got, []byte("null")) {
+						t.Fatalf("%s/%s非空正文或原字段名改变：%s", tc.name, optional.name, body)
+					}
+				}
+			}
+			if _, ok := fields["StrokeID"]; !ok {
+				t.Fatal("原笔刷字段名改变")
+			}
+			if tc.texture != nil && tc.cliff != nil {
+				if _, e := d.BeginBrush(command(d, "mixed-begin"), begin); !errors.Is(e, ErrInvalidEdit) {
+					t.Fatal("显式混合正文被作者接纳", e)
+				}
+			}
+		}
+	})
 	rulesID := d.brushRules.ID
 	before := d.terrainRuntime.surface
 	beforeBlight := d.terrainRuntime.blight
@@ -88,6 +138,27 @@ func TestR10TerrainPlanBindingAndAuthorAhead(t *testing.T) {
 	object := applyOK(t, d, "object", Edit{Add: []PlacementSpec{{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, Position: [3]float32{768, 768, 0}, Scale: [3]float32{1, 1, 1}, Flags: 2, Life: 255}}})
 	if object.Terrain == nil || object.Noop || object.Terrain.Info().Kind != TerrainPlanStampOnly || object.Terrain.AfterSurface().Info().GroundStamp.Revision != oldStamp.Revision+1 || len(object.Terrain.SurfacePatch().Touched) != 0 || object.Terrain.Info().RandomDraws != 0 {
 		t.Fatal("对象StampOnly未推进真实版本")
+	}
+	// Close解除Doc私有根，持有旧Plan/State的消费者仍能读取原不可变正文。
+	heldSurface, heldBlight := object.Terrain.AfterSurface(), object.Terrain.AfterBlight()
+	heldSurfaceInfo, heldBlightInfo := heldSurface.Info(), heldBlight.Info()
+	heldChunks, e := heldSurface.ExportChunks([]cliff.ChunkID{5})
+	if e != nil {
+		t.Fatal(e)
+	}
+	closedRevision := d.revision
+	if e = d.Close(); e != nil || !d.State().Closed || d.terrainRuntime != nil {
+		t.Fatal("Close未解除Doc私有运行体根", e)
+	}
+	if _, e = d.TerrainRuntime(d.id, closedRevision); !errors.Is(e, ErrClosed) {
+		t.Fatal("关闭Doc仍允许运行体查询", e)
+	}
+	afterClose, e := heldSurface.ExportChunks([]cliff.ChunkID{5})
+	if e != nil || !reflect.DeepEqual(heldChunks, afterClose) || !reflect.DeepEqual(heldSurfaceInfo, heldSurface.Info()) || !reflect.DeepEqual(heldBlightInfo, heldBlight.Info()) {
+		t.Fatal("解除Doc根破坏已发布不可变State", e)
+	}
+	if e = p.Validate(before, beforeBlight, in, catalog); e != nil {
+		t.Fatal("Close破坏先前已发布Plan", e)
 	}
 }
 func TestR10TerrainPlanNoopMaintenanceAndHistory(t *testing.T) {

@@ -46,7 +46,8 @@ func (a *cliffAuthor) layerDFS(x, y, typ, depth int) {
 	}
 }
 func (a *cliffAuthor) layerTail(chunks []cliff.ChunkID, typ int) {
-	a.chunkPoints(chunks, func(x, y int) { a.layerDFS(x, y, typ, 0) })
+	// 原57FEF0在57FF2E传depth1，主核stamp1是本轮受保护源。
+	a.chunkPoints(chunks, func(x, y int) { a.layerDFS(x, y, typ, 1) })
 	clear(a.stamps)
 }
 func (a *cliffAuthor) physicalCliff(x, y int) bool {

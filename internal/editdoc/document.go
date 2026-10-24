@@ -352,6 +352,8 @@ func (d *Document) Close() error {
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
 	d.stroke, d.brushRules = nil, nil
 	d.pathing = nil
+	// 仅解除Doc私有根；已发布的不可变Plan/State仍由原持有者保活。
+	d.terrainRuntime = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
