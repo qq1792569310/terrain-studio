@@ -1,3 +1,23 @@
+# 当前R11首修仍未通过，完整第二修待根集中复验（2026-10-24）
+
+来源`9825afe5b2acbe277bc19e0776629948888bf2eb`的[首修完整集中结果](../tmp/r11-20261024/root-coordination/first-repair-concentrated-results-r0.json)已结束（11177B／SHA256 `08ab4e8229ad826a28bec40667f07b326ff2475e50d5c4feb5a19606b3a518f0`）。首修CPU实际复验116主为**102过／14失败／0skip**，子191过／5失败／0skip；原26过保`22c33fc6715b3fca13cfd8eccfbfecac464a35f1`来源，故全程唯一142主现128过／14失败，不是9825afe全142重跑。首次race在9825afe实际执行142主为**128过／14失败／0skip**，子201过／5失败／0skip；根逐日志未见`DATA RACE`警告，这不消除14项功能失败。详[逐层事实与来源](../tmp/r11-20261024/c-second-repair-r0/first-repair-results-and-source-r0.json)，首轮与首修失败原件均保持。
+
+产品0.12.0已在9825afe构建成功：18442240B／SHA256 `262d753bc1ba176aafda7baf4697a41f6cfdf01ee0aa58d6adcdea493969a076`；2018项实际产品编译输入由根再次核保持。**构建成功尚不是本模块产品验收**：本轮产品GPU、HTTP/MCP编辑、新PNG、唯一保存／独立审计及同EXE新PID仍未执行。第二批仅测试／维护文档及独立工具变化，产品继续沿该9825afe EXE，不为对齐新文档SHA重建。
+
+首修独立工具build exit0，generate因冻结primary原体来源身份比较失败而exit1，**无fixture目录、独立像素输出或原图审计**。原generate回执`source.preserved=false`表示失败后未完成尾核，保原值不改写true；根收集时Git清洁及三路只读身份保持是另项事实，不能倒填该失败回执。JPEG自检未获独立成功回执，也不能从后来来源比较失败推定整个解码／生成已成功。
+
+依[第二批完整修复授权](../tmp/r11-20261024/root-coordination/repair-authorization-r2.md)及[当前唯一scope-r5](../tmp/r11-20261024/root-coordination/scope-repair-r5.json)，112源码／合同＝A46/B29/C37、CPU/race全程唯一142主／9包、C49＝11新38旧保持。第二批只修四个既有测试夹具：A按原DOO序补mixed冷special身份；B改夹具为正式32MiB trace并补完整原N规则；C按完整原序和重复项补`Blight.Ground`，从真正未执行冷态建立三CP，把首个真实Maintenance纳入四条完整恢复尾，并保首维护后暖态不能再走冷构造的拒绝子例。生产预算／算法／准入门、接口、原41点及其他独立金值均未改。
+
+[全新r2九工具](../tmp/r11-20261024/b-acceptance-fixture-r2/README.md)完整九份来自原r1，只修资源比较两侧basename同语义和准确README；原r0/r1九工具、decoder／32项自核、三JSON、111模型范围及旧失败保持。[根已审r2工具清单](../tmp/r11-20261024/root-coordination/reviewed-fixture-inputs-r2.json)已由根静态审定，仍待另构建／生成；B唯一GPU20copy＋4nocapture、HTTP15阶段／12新PNG、全289点／4096WPM及保存／冷开计划不变。
+
+[A第二修READY](../tmp/r11-20261024/a-second-repair-r0/ready-manifest-r0.json)（4660B／SHA256 `dc00c0263670be67d3e88c815eecff3b60a7cf2c1c43c84772467a1718fc9703`）、[B第二修READY](../tmp/r11-20261024/b-second-repair-r0/ready-manifest-r0.json)（13311B／SHA256 `260ede166370a5ccb2eb2a7affb131e42370ef5774636a26a92995a240240b84`）和[C两夹具及六文档READY](../tmp/r11-20261024/c-second-repair-r0/ready-manifest-r0.json)现完整交付。**本批仅gofmt／文本／声明／身份静态核，尚未第二修后编译、CPU/race、独立工具生成或产品验证；不是修复通过。** [C全部共享helper调用者](../tmp/r11-20261024/c-second-repair-r0/related-checks-r1.json)共13主，含原两失败及11个共享夹具调用主，不能机械只选失败；根拟按实际分支与调用影响合并A3＋B9＋C13＝25主／3包。
+
+[根相关复验计划](../tmp/r11-20261024/root-coordination/second-repair-verification-plan-r0.json)与[25主CPU/race助手](../tmp/acceptance-0.12.0/verify-repair-r3.ps1)仅静态编写／解析、尚未执行，最终根仍按READY审定。其余117主保原实际来源：CPU为26@22c33fc＋91@9825afe，race为117@9825afe；不作本批全142重跑结论，不重复未受影响主。根独占集中验收与串行中文Git，本C不预填第二修提交或复验来源SHA。
+
+固定A `/root/v3_math_next_sol`、B `/root/v3_render_next_sol`、C `/root/v3_integration_next_sol`仍为GPT-6.1 Sol/max，继续复用，不换池、不派生、不唤醒旧池。完整V3及原生1:1仍未完成；WPM仅直接派生／保存，不扩单位导航，取消的GUI编辑不恢复为待办。六文档本次只前置已知事实，旧全文字节、语态和顺序保持；本批之外的新增只读源审不阻塞此次冻结，也不冒为执行结果。
+
+## 第二修前形成时原文（以下全文字节、语态与顺序保持）
+
 # 当前R11首轮未通过，完整首修待根集中复验（2026-10-24）
 
 实际首轮来源`22c33fc6715b3fca13cfd8eccfbfecac464a35f1`的[首轮完整结果](../tmp/r11-20261024/root-coordination/first-concentrated-results-r0.json)已收齐（29841B／SHA256 `796d5bc9fd63877ac431595244fafa5e69cb5b5165d1690b77cfdcb0e51518ce`）：CPU142主为**26过／2失败／114因依赖编译阻断未执行／0skip**，子10过／0失败／0skip。两个已跑失败为`TestR11RampBlightFourNeighborNativeReference`和`TestR11RampSpecialGroundStageIndependentBits`；C49主均尚未执行，未计作运行失败。
