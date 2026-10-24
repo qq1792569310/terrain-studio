@@ -124,6 +124,28 @@ func r9CPUAuthor(t *testing.T, w, h int, consistent bool) (*Document, PathingRul
 	return d, rules, height
 }
 
+// 公开读取仍受每次4096格限制；逐完整行分段，再按原行序组装全部字节。
+func r9ReadAllPathing(t testing.TB, d *Document, revision uint64, width, height int) []byte {
+	t.Helper()
+	if width <= 0 || width > 4096 || height <= 0 {
+		t.Fatalf("路径夹具尺寸无效：%d×%d", width, height)
+	}
+	rows := 4096 / width
+	full := make([]byte, 0, width*height)
+	for y := 0; y < height; y += rows {
+		rect := [4]int{0, y, width - 1, min(y+rows, height) - 1}
+		view, err := d.ReadPathing(revision, rect)
+		if err != nil || view.DocID != d.id || view.Revision != revision || view.Width != width || view.Height != height || view.Rect != rect || len(view.Cells) != width*(rect[3]-rect[1]+1) {
+			t.Fatalf("分段路径读取不符：rect=%v，revision=%d，返回身份/尺寸=%s/%d/%d×%d，cells=%d，错误=%v", rect, revision, view.DocID, view.Revision, view.Width, view.Height, len(view.Cells), err)
+		}
+		full = append(full, view.Cells...)
+	}
+	if len(full) != width*height {
+		t.Fatalf("完整路径读取不齐：got=%d want=%d", len(full), width*height)
+	}
+	return full
+}
+
 func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 	t.Run("实际共享与原序像素", func(t *testing.T) {
 		d, rules, height := r9CPUAuthor(t, 33, 33, true)
@@ -132,9 +154,13 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 			t.Fatal("仍铺全部raw或复制另一套准入")
 		}
 		want := r9PathingExpected(33, 33)
-		grid, e := d.ReadPathing(1, [4]int{0, 0, 127, 127})
-		if e != nil || !bytes.Equal(grid.Cells, want[16:]) || d.pathing.diff != 0 {
-			t.Fatal("完整路径不是独立40/08矩形", e)
+		beforeRead := d.State()
+		if _, err := d.ReadPathing(1, [4]int{0, 0, 127, 127}); !errors.Is(err, ErrInvalidEdit) || d.State() != beforeRead {
+			t.Fatal("公开4096格门没有拒绝整图超量读取或只读改变状态", err)
+		}
+		grid := r9ReadAllPathing(t, d, 1, 128, 128)
+		if !bytes.Equal(grid, want[16:]) || d.pathing.diff != 0 {
+			t.Fatal("完整16384格路径不是独立40/08矩形")
 		}
 		for i, r := range rules.TerrainDoodads {
 			if r.Image.Width != 0 || len(r.Image.RGBA) != 0 || d.pathing.rules.TerrainDoodads[i].Variation != r.Variation {
@@ -180,9 +206,9 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 		if _, e = d.Redo(command(d, "redo")); e != nil {
 			t.Fatal(e)
 		}
-		now, e := d.ReadPathing(d.revision, [4]int{0, 0, 127, 127})
-		if e != nil || !bytes.Equal(now.Cells, want[16:]) {
-			t.Fatal("低14历史误改真实特殊RGB派生", e)
+		now := r9ReadAllPathing(t, d, d.revision, 128, 128)
+		if !bytes.Equal(now, want[16:]) {
+			t.Fatal("低14历史误改真实特殊RGB派生的完整16384格")
 		}
 		before := d.State()
 		d.terrainPolicy = func(TerrainIntent) error { return ErrUnsupported }

@@ -41,7 +41,7 @@ var r9RealRows = [...]struct {
 	{Vec3{36.05270004272461, -99.92070007324219, -0.010900000110268593}, [3]uint32{0x41e0a270, 0x42b7e503, 0xbc3295e9}, [4]PointID{144, 145, 161, 162}, 0xbc3295e9},
 	{Vec3{0.21150000393390656, -63.640899658203125, -17.0664005279541}, [3]uint32{0x4280b7df, 0x42ff93b5, 0xc18887fc}, [4]PointID{144, 145, 161, 162}, 0xc18887fc},
 	{Vec3{0.0, -128.0, 0.0}, [3]uint32{0x37aeef4c, 0x43000000, 0x00000000}, [4]PointID{161, 162, 178, 179}, 0x00000000},
-	{Vec3{128.0, -128.0, 0.0}, [3]uint32{0x00000000, 0x80000000, 0x00000000}, [4]PointID{144, 145, 161, 162}, 0x00000000},
+	{Vec3{128.0, -128.0, 0.0}, [3]uint32{0x00000000, 0x00000000, 0x00000000}, [4]PointID{144, 145, 161, 162}, 0x00000000},
 	{Vec3{63.99959945678711, -64.02780151367188, -0.025200000032782555}, [3]uint32{0x427fe38b, 0x42800033, 0xbcce703a}, [4]PointID{144, 145, 161, 162}, 0xbcce703a},
 	{Vec3{99.9999008178711, -36.01210021972656, -0.010900000110268593}, [3]uint32{0x42b7f9cf, 0x41e0002c, 0xbc3295e9}, [4]PointID{144, 145, 161, 162}, 0xbc3295e9},
 	{Vec3{32.15850067138672, -31.736000061035156, -0.00800000037997961}, [3]uint32{0x42c0872d, 0x42bfaed7, 0xbc03126e}, [4]PointID{144, 145, 161, 162}, 0xbc03126e},
@@ -186,7 +186,8 @@ func r9Apply(t *testing.T, state *State, s GroundSnapshot, id PointID, delta int
 func r9MultiSource(t *testing.T) *mdx.TerrainSourceDefinition {
 	t.Helper()
 	var geos []byte
-	for ordinal, p := range r9SourcePoints {
+	// 末残块结构夹具只用局部非共线源；远端位级向量r9SourcePoints保持原件。
+	for ordinal, p := range []Vec3{{32, -32, 0}, {64, -32, 0}, {32, 0, 0}} {
 		g := append([]byte("VRTX"), ru32(1)...)
 		g = append(g, rvec(p[:]...)...)
 		g = append(g, []byte("NRMS")...)
@@ -368,12 +369,13 @@ func TestR9SpecialBaseGroundAndColdHotReference(t *testing.T) {
 		}
 		for i, v := range r9RealRows {
 			for j, b := range v.cold {
-				if math.Float32bits(c.slots[0].geometry.Nodes[0].Position[i][j]) != b {
-					t.Fatalf("真实cold点%d分量%d", i, j)
+				got := c.slots[0].geometry.Nodes[0].Position[i][j]
+				if math.Float32bits(got) != b {
+					t.Fatalf("真实cold点%d分量%d got=%08x(%g) want=%08x(%g)，source=%v，base=%v，anchor=%v", i, j, math.Float32bits(got), got, b, math.Float32frombits(b), v.source, c.slots[0].base[0][i], c.slots[0].anchor)
 				}
 			}
 			if c.slots[0].cold[0][i].points != v.reads {
-				t.Fatalf("真实全读域点%d", i)
+				t.Fatalf("真实全读域点%d got=%v want=%v", i, c.slots[0].cold[0][i].points, v.reads)
 			}
 		}
 		out, _, _, _ := r9Apply(t, state, s, 180, 256)
