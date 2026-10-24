@@ -92,7 +92,7 @@ func r10AppFixtureSized(t *testing.T, maintenance bool, width int, ramp ...bool)
 		p.Rules.TextureWeights[n] = 1
 	}
 	origin := p.Terrain.CenterX
-	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: uint32(width), Height: uint32(width), CenterX: origin, CenterY: origin, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
+	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: int32(width), Height: int32(width), CenterX: origin, CenterY: origin, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
 	height, e := special.CompileHeight(special.HeightInput{Value: 1234, SourceKey: special.Key{13}})
 	if e != nil {
 		t.Fatal(e)
