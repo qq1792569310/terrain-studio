@@ -112,8 +112,8 @@ func TestR6CliffHeightMaterialAndStampCompatibility(t *testing.T) {
 		t.Fatal("纯material实际发布格漏门", out.ChangedSurfaceCells)
 	}
 	wantPublication := GroundCellPublication{Cell: 0, Visible: true, CornerIndices: [4]uint8{1, 0, 0, 0}, Layers: []GroundLayer{
-		{Ordinal: 0, RuntimeGroundIndex: 0, GroundID: FourCC{'L', 'd', 'r', 't'}, CornerMask: 15, Variation: 17, PackedMaterialByte: 0x0f},
-		{Ordinal: 1, RuntimeGroundIndex: 1, GroundID: FourCC{'L', 'g', 'r', 's'}, CornerMask: 2, Variation: 17, PackedMaterialByte: 0x12},
+		{Ordinal: 0, RuntimeGroundIndex: 0, GroundID: FourCC{'L', 'd', 'r', 't'}, CornerMask: 15, Variation: 17, PackedMaterialByte: 0x00},
+		{Ordinal: 1, RuntimeGroundIndex: 1, GroundID: FourCC{'L', 'g', 'r', 's'}, CornerMask: 2, Variation: 17, PackedMaterialByte: 0x01},
 	}}
 	publication, e := out.Next.GroundCell(0)
 	if e != nil || !reflect.DeepEqual(publication, wantPublication) {

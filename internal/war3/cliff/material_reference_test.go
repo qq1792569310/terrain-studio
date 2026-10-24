@@ -33,7 +33,7 @@ func TestR11RampPaletteEpochAndDeferredFallbackReference(t *testing.T) {
 	}
 	n.seal()
 	before, e := n.GroundCell(0)
-	if e != nil || len(before.Layers) != 1 || !before.Layers[0].UsesStock0 || before.Layers[0].PackedMaterialByte != 0xff {
+	if e != nil || len(before.Layers) != 1 || !before.Layers[0].UsesStock0 || before.Layers[0].CornerMask != 15 || before.Layers[0].PackedMaterialByte != 0xff {
 		t.Fatal("旧N15 rawF必须stock0 FF", e)
 	}
 	oldKey := n.derived
@@ -50,14 +50,14 @@ func TestR11RampPaletteEpochAndDeferredFallbackReference(t *testing.T) {
 		t.Fatal(e)
 	}
 	now, e := after.GroundCell(0)
-	if e != nil || now.Layers[0].UsesStock0 || now.Layers[0].GroundID != (FourCC{'B', 'd', 'r', 't'}) || now.Layers[0].PackedMaterialByte != 0xff {
-		t.Fatal("真实重造未消费entry15/FF", e)
+	if e != nil || len(now.Layers) != 1 || now.Layers[0].UsesStock0 || now.Layers[0].RuntimeGroundIndex != 15 || now.Layers[0].GroundID != (FourCC{'B', 'd', 'r', 't'}) || now.Layers[0].CornerMask != 15 || now.Layers[0].Variation != 7 || now.Layers[0].PackedMaterialByte != 0x0f {
+		t.Fatal("真实重造未保entry15/tag0F与角mask15", now, e)
 	}
 	original, _ := n.GroundCell(0)
 	if !reflect.DeepEqual(original, before) {
 		t.Fatal("新publication写穿旧根")
 	}
-	// packed F0与FF是两种原记录，不可统一按index15省略。
+	// 正常index15的tag与角mask独立；mask为0也不能冒原空组F0。
 	changed := after.Clone()
 	for _, id := range []uint32{0, 1, 17, 18} {
 		v := pageGet(changed.points, id)
@@ -67,8 +67,8 @@ func TestR11RampPaletteEpochAndDeferredFallbackReference(t *testing.T) {
 	if e := changed.publishGroundChunk(0); e != nil {
 		t.Fatal(e)
 	}
-	f0, _ := changed.GroundCell(0)
-	if f0.Layers[0].PackedMaterialByte != 0xf0 {
-		t.Fatal("真实F0 skip字节缺失")
+	zeroMask, e := changed.GroundCell(0)
+	if e != nil || len(zeroMask.Layers) != 1 || zeroMask.Layers[0].UsesStock0 || zeroMask.Layers[0].RuntimeGroundIndex != 15 || zeroMask.Layers[0].GroundID != (FourCC{'B', 'd', 'r', 't'}) || zeroMask.Layers[0].CornerMask != 0 || zeroMask.Layers[0].Variation != 0 || zeroMask.Layers[0].PackedMaterialByte != 0x0f {
+		t.Fatal("正常entry15/mask0被误造为空组F0", zeroMask, e)
 	}
 }

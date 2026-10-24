@@ -239,7 +239,8 @@ type GroundLayer struct {
 	UsesStock0         bool
 	// 原62D6D0层记录：首层按起点variation低位给0/F，后层按四角mask。
 	CornerMask, Variation uint8
-	PackedMaterialByte    uint8
+	// 原材质排序tag：表内直接保index，stock0为FF；角mask独立，F0仅为原空组标记。
+	PackedMaterialByte uint8
 }
 type GroundCellPublication struct {
 	Cell    CellID

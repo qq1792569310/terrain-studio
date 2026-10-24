@@ -140,7 +140,7 @@ func (s *State) currentGroundCell(id CellID) (GroundCellPublication, error) {
 			r, _ := s.RuntimeGround(uint32(index))
 			layer.GroundID = r.ID
 		}
-		layer.PackedMaterialByte = uint8(index<<4) | mask
+		layer.PackedMaterialByte = uint8(index)
 		if layer.UsesStock0 {
 			layer.PackedMaterialByte = 0xff
 		}
