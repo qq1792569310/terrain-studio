@@ -43,6 +43,9 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 		word(state.terrainBoundary.mode)
 		word(state.terrainBoundary.order)
 	}
+	var terrain bytes.Buffer
+	writeTerrainBoundary(&terrain, state.terrainBoundary)
+	h.Write(terrain.Bytes())
 	word(uint64(len(state.DocID)))
 	h.Write([]byte(state.DocID))
 	word(state.Revision)

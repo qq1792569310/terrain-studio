@@ -50,9 +50,10 @@ type CliffSource struct {
 
 // 完整冷池按真实ID绑定源，不预分配作者运行索引。
 type TopologyGroundBinding struct {
-	Ground    GroundTexture
-	ObjectKey cliff.TextureObjectKey
-	SourceKey LogicalSourceKey
+	Ground     GroundTexture
+	ObjectKey  cliff.TextureObjectKey
+	SourceKey  LogicalSourceKey
+	ProfileKey LogicalSourceKey
 }
 
 type TerrainChangeMask uint8
@@ -61,6 +62,7 @@ const (
 	TerrainChangeHeightLow14 TerrainChangeMask = 1 << iota
 	TerrainChangeGroundMaterial
 	TerrainChangeTopology
+	TerrainChangeRamp
 )
 
 type CliffRecoveryInfo struct {

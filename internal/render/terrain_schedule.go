@@ -1,0 +1,459 @@
+package render
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"sort"
+
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+// 等待真实维护是正常背压，不是渲染故障；旧flight仍按原身份完成。
+var ErrTerrainScopePending = errors.New("地形等待同作用域的实际维护")
+
+// 此摘要只封已接纳前缀，不提供可写驻留表、几何全文或新的诊断端点。
+type TerrainScopeStatus struct {
+	DesiredScopeKey, AcceptedScopeKey                       AssetKey
+	AuthorKey, PaletteKey, MaterialUniverseKey              AssetKey
+	ScheduleKey, DerivedKey, PendingKey, CoverageKey        AssetKey
+	Order, RequiredAuthorOrder, VisibleExecutedThroughOrder uint64
+	Tick                                                    uint32
+	ResidentCount, PendingCount                             uint32
+	ScopePending                                            bool
+}
+
+func scheduleCamera(view ViewState, epoch uint64) (cliff.ScheduleCamera, error) {
+	var out cliff.ScheduleCamera
+	if epoch == 0 || view.Width == 0 || view.Height == 0 || !view.NativeCamera.Present {
+		return out, fmt.Errorf("%w：调度必须来自实际SetView的相机/视口", ErrInvalidInput)
+	}
+	out.ProfileKey = cliff.Key(sha256.Sum256([]byte("v3/view-projection-scope/1\x00")))
+	out.ViewRevision, out.CameraRevision, out.ViewEpoch = view.Revision, view.Revision, epoch
+	out.Width, out.Height = view.Width, view.Height
+	out.View, out.Projection = view.View, view.Projection
+	out.Eye, out.Target, out.Direction = view.NativeCamera.Eye, view.NativeCamera.Target, view.NativeCamera.Direction
+	m := multiply(view.Projection, view.View)
+	inv, ok := inverseWaterMatrix(m)
+	if !ok {
+		return out, fmt.Errorf("%w：地形调度相机不可逆", ErrInvalidInput)
+	}
+	var b bytes.Buffer
+	b.WriteString("v3/schedule-camera/1\x00")
+	b.Write(out.ProfileKey[:])
+	for _, n := range []uint64{out.ViewRevision, out.ViewEpoch, out.CameraRevision, uint64(out.Width), uint64(out.Height)} {
+		_ = binary.Write(&b, binary.LittleEndian, n)
+	}
+	for _, matrix := range [][16]float32{out.View, out.Projection} {
+		for _, n := range matrix {
+			if !finite(n) {
+				return out, ErrInvalidInput
+			}
+			waterFloat(&b, n)
+		}
+	}
+	for _, v := range [][3]float32{out.Eye, out.Target, out.Direction} {
+		for _, n := range v {
+			if !finite(n) {
+				return out, ErrInvalidInput
+			}
+			waterFloat(&b, n)
+		}
+	}
+	lo, hi := [2]float32{float32(math.Inf(1)), float32(math.Inf(1))}, [2]float32{float32(math.Inf(-1)), float32(math.Inf(-1))}
+	for i := 0; i < 8; i++ {
+		clip := [4]float64{-1, -1, 0, 1}
+		if i&1 != 0 {
+			clip[0] = 1
+		}
+		if i&2 != 0 {
+			clip[1] = 1
+		}
+		if i&4 != 0 {
+			clip[2] = 1
+		}
+		var p [4]float64
+		for row := 0; row < 4; row++ {
+			for col := 0; col < 4; col++ {
+				p[row] += inv[col*4+row] * clip[col]
+			}
+		}
+		if p[3] == 0 {
+			return out, fmt.Errorf("%w：地形调度远角非有限", ErrInvalidInput)
+		}
+		xyz := [3]float32{float32(p[0] / p[3]), float32(p[2] / p[3]), float32(p[1] / p[3])}
+		for _, n := range xyz {
+			if !finite(n) {
+				return out, ErrInvalidInput
+			}
+			waterFloat(&b, n)
+		}
+		for a := 0; a < 2; a++ {
+			lo[a] = min(lo[a], xyz[a])
+			hi[a] = max(hi[a], xyz[a])
+		}
+	}
+	out.Rect = [4]float32{lo[0], lo[1], hi[0], hi[1]}
+	for i := 0; i < 6; i++ {
+		var q [4]float32
+		for c := 0; c < 4; c++ {
+			switch i {
+			case 0:
+				q[c] = -(m[c*4+3] + m[c*4])
+			case 1:
+				q[c] = m[c*4] - m[c*4+3]
+			case 2:
+				q[c] = -(m[c*4+3] + m[c*4+1])
+			case 3:
+				q[c] = m[c*4+1] - m[c*4+3]
+			case 4:
+				q[c] = -m[c*4+2]
+			case 5:
+				q[c] = m[c*4+2] - m[c*4+3]
+			}
+		}
+		out.Planes[i] = [4]float32{q[0], q[2], q[1], q[3]}
+		for a, n := range out.Planes[i] {
+			if !finite(n) {
+				return out, ErrInvalidInput
+			}
+			waterFloat(&b, n)
+			if a < 3 && math.Signbit(float64(n)) {
+				out.CornerSelection[i][a] = 1
+			}
+		}
+	}
+	for _, n := range out.Rect {
+		waterFloat(&b, n)
+	}
+	for _, v := range out.CornerSelection {
+		b.Write(v[:])
+	}
+	out.SourceKey = cliff.Key(sha256.Sum256(b.Bytes()))
+	return out, nil
+}
+
+func schedulePolicy(bootstrap cliff.Key) cliff.SchedulePolicy {
+	var b bytes.Buffer
+	b.WriteString("v3/terrain-editor-policy/1\x00")
+	b.Write(bootstrap[:])
+	b.Write([]byte{1, 1})
+	return cliff.SchedulePolicy{Key: cliff.Key(sha256.Sum256(b.Bytes())), BootstrapKey: bootstrap, EditorPathingEnabled: true, EvictInactiveEnabled: true}
+}
+
+func (r *Renderer) desiredTerrainScope(view ViewState, epoch uint64) (cliff.Key, error) {
+	if r.scene == nil || r.scene.terrainMaterials == nil {
+		return cliff.Key{}, nil
+	}
+	c, e := scheduleCamera(view, epoch)
+	if e != nil {
+		return cliff.Key{}, e
+	}
+	return cliff.ScheduleScopeKey(c, schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey))
+}
+
+// 只由owner冻结机会；Order/Tick由唯一Document worker开始时取真实前驱并分配。
+func (r *Renderer) FreezeTerrainSchedule() (cliff.ScheduleRequest, error) {
+	var out cliff.ScheduleRequest
+	if e := r.ownerReady(); e != nil {
+		return out, e
+	}
+	if r.scene == nil {
+		return out, ErrNotOpen
+	}
+	if r.scene.terrainMaterials == nil {
+		return out, ErrUnsupported
+	}
+	if r.terrainCycle == math.MaxUint64 {
+		return out, ErrConflict
+	}
+	c, e := scheduleCamera(r.view, r.target.epoch)
+	if e != nil {
+		return out, e
+	}
+	r.terrainCycle++
+	out = cliff.ScheduleRequest{CycleSerial: r.terrainCycle, Camera: c, Policy: schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey)}
+	return out, nil
+}
+
+func (r *Renderer) terrainScopeStatus() TerrainScopeStatus {
+	if r.scene == nil || r.scene.terrainMaterials == nil {
+		return TerrainScopeStatus{}
+	}
+	s := r.scene.terrainMaterials.summary
+	b := r.scene.terrainBoundary
+	return TerrainScopeStatus{DesiredScopeKey: AssetKey(r.terrainDesired), AcceptedScopeKey: AssetKey(s.ScopeKey), AuthorKey: b.author, PaletteKey: b.palette, MaterialUniverseKey: b.universe, ScheduleKey: AssetKey(s.Key), DerivedKey: AssetKey(s.DerivedKey), PendingKey: AssetKey(s.PendingKey), CoverageKey: AssetKey(s.CoverageKey), Order: b.order, RequiredAuthorOrder: s.RequiredAuthorOrder, VisibleExecutedThroughOrder: s.VisibleExecutedThroughOrder, Tick: s.Tick, ResidentCount: s.ResidentCount, PendingCount: s.PendingCount, ScopePending: s.ScopeKey == (cliff.Key{}) || s.ScopeKey != r.terrainDesired || s.VisibleExecutedThroughOrder < s.RequiredAuthorOrder || s.CoverageKey == (cliff.Key{})}
+}
+
+func (r *Renderer) TerrainScopeReady() bool { return !r.terrainScopeStatus().ScopePending }
+
+func (r *Renderer) terrainResident(index int) bool {
+	if r.scene.terrainMaterials == nil {
+		return true
+	}
+	// 常驻小位表由成功Apply候选一次发布，不在帧中复制A调度正文。
+	return index >= 0 && index < len(r.scene.terrainMaterials.resident) && r.scene.terrainMaterials.resident[index]
+}
+
+func writeTerrainBoundary(b *bytes.Buffer, v terrainBoundary) {
+	if v.mode < 2 {
+		return
+	}
+	b.WriteString("terrain-boundary/2\x00")
+	for _, k := range []AssetKey{v.author, v.palette, v.universe, v.schedule, v.derived, v.pending, v.scope, v.bootstrap, v.coverage} {
+		b.Write(k[:])
+	}
+	for _, n := range []uint64{v.required, v.visible} {
+		_ = binary.Write(b, binary.LittleEndian, n)
+	}
+}
+
+func terrainBoundaryFromState(s *cliff.State, universe cliff.Key) terrainBoundary {
+	q := s.ScheduleInfo()
+	return terrainBoundary{mode: 2, order: q.Order, author: AssetKey(s.AuthorKey()), palette: AssetKey(s.PaletteKey()), universe: AssetKey(universe), schedule: AssetKey(q.Key), derived: AssetKey(q.DerivedKey), pending: AssetKey(q.PendingKey), scope: AssetKey(q.ScopeKey), bootstrap: AssetKey(q.BootstrapKey), coverage: AssetKey(q.CoverageKey), required: q.RequiredAuthorOrder, visible: q.VisibleExecutedThroughOrder}
+}
+
+func scheduledIDs(m map[int]bool, cache []bool) []cliff.ChunkID {
+	out := make([]cliff.ChunkID, 0, len(m))
+	for i := range m {
+		if i >= 0 && i < len(cache) && cache[i] {
+			out = append(out, cliff.ChunkID(i))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+func terrainChunkRefs(c terrainChunk) []rendering.SceneResourceRef {
+	out := make([]rendering.SceneResourceRef, 0, len(c.groups)+1)
+	for _, g := range c.groups {
+		if g.geometry.Valid() {
+			out = append(out, g.geometry)
+		}
+	}
+	if c.shadeGeometry.Valid() {
+		out = append(out, c.shadeGeometry)
+	}
+	return out
+}
+
+func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
+	s := r.scene
+	boundary, e := validateTerrainEvent(delta, s.docID, s.revision, s.terrainBoundary)
+	if e != nil {
+		return e
+	}
+	if e = s.terrain.validateDirty(delta.Dirty); e != nil {
+		return e
+	}
+	points, e := s.terrain.planPatch(delta.Terrain, true, delta.TerrainPlan.Info().Ramp)
+	if e != nil {
+		return e
+	}
+	surface, cost, e := s.terrain.planDerived(delta, points.points)
+	if e != nil {
+		return e
+	}
+	blightMath, e := planBlightUpdate(s, delta, points.points, surface, cost)
+	if e != nil {
+		return e
+	}
+	materials, e := s.terrainMaterials.plan(delta, surface.Next)
+	if e != nil {
+		return e
+	}
+	joint, e := jointTerrainInstanceBytes(cost, blightMath.Cost)
+	if e != nil {
+		return e
+	}
+	own := materials.candidateBytes(len(materials.state.GroundIDs), delta.TerrainPlan.Info().EventKind == editdoc.TerrainEventMaintenance) + uint64(len(s.terrain.source.Points))*7
+	if own > cliff.InstanceBudgetBytes || joint > cliff.InstanceBudgetBytes-own {
+		return fmt.Errorf("%w：材质表与同体派生联合实例预算", ErrUnsupported)
+	}
+	sp := delta.TerrainPlan.SchedulePatch()
+	if sp.After != delta.TerrainPlan.Info().AfterSchedule || sp.Before != delta.TerrainPlan.Info().BeforeSchedule || sp.Next != surface.Next {
+		return fmt.Errorf("%w：实际调度动作并非同体Plan", ErrConflict)
+	}
+	nextTerrain := *s.terrain
+	nextTerrain.state = surface.Next
+	nextTerrain.stamp = surface.Next.Info().GroundStamp
+	materials.installPalette(&nextTerrain)
+	objects, e := planObjects(delta, s.objects, s.slots, s.models)
+	if e != nil {
+		return e
+	}
+	events, e := planObjectEvents(delta, s.objects, objects)
+	if e != nil {
+		return e
+	}
+	tokens, e := s.stageModelInstances(events)
+	if e != nil {
+		return e
+	}
+	shadow, e := s.shade.planFixed(s.terrain, events)
+	if e != nil {
+		return e
+	}
+	groundSet, cliffSet, blightSet := map[int]bool{}, map[int]bool{}, map[int]bool{}
+	for _, i := range append(append([]cliff.ChunkID(nil), sp.Rebuilt...), sp.CacheCreated...) {
+		groundSet[int(i)] = true
+		cliffSet[int(i)] = true
+		blightSet[int(i)] = true
+	}
+	if delta.TerrainPlan.Info().EventKind == editdoc.TerrainEventMaintenance {
+		for _, cell := range surface.ChangedSurfaceCells {
+			x, y := int(cell)%int(s.terrain.source.Width-1), int(cell)/int(s.terrain.source.Width-1)
+			groundSet[y/4*s.terrain.columns+x/4] = true
+		}
+		for _, id := range surface.Touched {
+			cliffSet[int(id)] = true
+		}
+		for _, id := range blightChangedIDs(blightMath) {
+			blightSet[int(id)] = true
+		}
+		for _, id := range sp.BlightChunks {
+			blightSet[int(id)] = true
+		}
+	}
+	for _, a := range sp.Actions {
+		if a.Kind == cliff.ScheduleMaterial || a.Kind == cliff.ScheduleHeight {
+			groundSet[int(a.Chunk)] = true
+		}
+	}
+	var refs []rendering.SceneResourceRef
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, r.retire(refs))
+		}
+	}()
+	chunks := make(map[int]terrainChunk)
+	var retired []rendering.SceneResourceRef
+	for _, id := range scheduledIDs(groundSet, materials.cache) {
+		i := int(id)
+		c := nextTerrain.buildDerivedChunk(i, surface.Next)
+		if e = r.registerChunk(i, &c, &refs, s.shade.source.ShadowEnabled); e != nil {
+			return e
+		}
+		chunks[i] = c
+		retired = append(retired, terrainChunkRefs(s.chunks[i])...)
+	}
+	cp, e := r.prepareCliffChunks(s.cliffs, surface.Next, scheduledIDs(cliffSet, materials.cache), cost, &refs, s.shade.source.ShadowEnabled)
+	if e != nil {
+		return e
+	}
+	cp.stats.NativeVisits = uint64(len(surface.NativeVisits))
+	cp.stats.ReverseVisits = uint64(len(surface.ReverseVisits))
+	cp.stats.CopiedBytes = surface.CopiedBytes
+	bp, e := r.prepareBlightChunks(s.blight, blightMath.Next, scheduledIDs(blightSet, materials.cache), cost, blightMath.Cost, &refs)
+	if e != nil {
+		return e
+	}
+	var wp *waterPatch
+	if s.water != nil {
+		candidateScene := *s
+		candidateScene.terrain = &nextTerrain
+		candidateScene.terrainMaterials = materials
+		wp, e = s.water.planScheduled(r, &candidateScene, points.points, sp, materials.cache, &refs, cost, blightMath.Cost)
+		if e != nil {
+			return e
+		}
+	}
+	for _, id := range sp.CacheRetired {
+		i := int(id)
+		if i < 0 || i >= len(materials.cache) {
+			return ErrConflict
+		}
+		if materials.cache[i] {
+			continue
+		}
+		if _, ok := chunks[i]; !ok {
+			retired = append(retired, terrainChunkRefs(s.chunks[i])...)
+			chunks[i] = terrainChunk{}
+		}
+		if old := s.cliffs.chunks[i]; old != nil {
+			for _, g := range old.geometries {
+				cp.retire = append(cp.retire, g.ref)
+				cp.stats.GeometryRetired++
+			}
+			cp.chunks[i] = nil
+		}
+		if s.blight != nil && s.blight.chunks[i] != nil {
+			old := s.blight.chunks[i]
+			if old.geometry.Valid() {
+				bp.retire = append(bp.retire, old.geometry)
+				bp.stats.GeometryRetired++
+			}
+			bp.chunks[i] = nil
+		}
+	}
+	createdGeometry := len(refs)
+	if e = shadow.stageTextures(r, &refs); e != nil {
+		return e
+	}
+	for _, c := range chunks {
+		for _, g := range c.groups {
+			key := g.texture
+			if e = shadow.stageBinding(r, [4]AssetKey{key, key, key, key}, r.target.pipelines[pipelineKey{terrain: true, blend: g.blend}], &refs); e != nil {
+				return e
+			}
+		}
+	}
+	if bp != nil && bp.next.Cost().QuadCount > 0 {
+		key := s.blight.source.Texture.Texture
+		if e = shadow.stageBinding(r, [4]AssetKey{key, key, key, key}, r.target.blightPipeline, &refs); e != nil {
+			return e
+		}
+	}
+	// 全部候选已成功；接下来只发布只读目录，不执行可能失败的资源操作。
+	for i, c := range chunks {
+		s.chunks[i] = c
+	}
+	retired = append(retired, cp.retire...)
+	cp.commit(s.cliffs)
+	if bp != nil {
+		retired = append(retired, bp.retire...)
+		bp.commit(s.blight)
+	}
+	if wp != nil {
+		retired = append(retired, wp.retire...)
+		wp.commit(s.water)
+	}
+	retiredGeometry := len(retired)
+	retired = append(retired, shadow.commit(r)...)
+	for i, p := range points.points {
+		s.terrain.source.Points[i] = p
+	}
+	s.terrain.source.GroundTiles = nextTerrain.source.GroundTiles
+	s.terrain.ground = nextTerrain.ground
+	s.terrain.state = surface.Next
+	s.terrain.stamp = surface.Next.Info().GroundStamp
+	s.terrainMaterials = materials
+	s.terrainBoundary = boundary
+	s.revision = delta.Revision
+	s.publishObjectEvents(events)
+	r.modelSnapshots.discard(events)
+	s.modelTokens = tokens
+	r.pendingRetire = append(r.pendingRetire, retired...)
+	r.mu.Lock()
+	r.status.AppliedRevision = s.revision
+	r.status.LastError = nil
+	r.status.TerrainScope = r.terrainScopeStatus()
+	r.status.CliffUpdate = cp.stats
+	r.status.ShadowUpdate = shadow.stats
+	r.status.Stats.Objects = uint64(len(s.objects))
+	r.status.Stats.ChangedChunks = uint64(len(chunks))
+	r.status.Stats.GeometryCreated += uint64(createdGeometry)
+	r.status.Stats.GeometryRetired += uint64(retiredGeometry)
+	r.status.Stats.TextureAssets = uint64(len(s.textures))
+	if bp != nil {
+		r.status.BlightUpdate = bp.stats
+	}
+	r.expireCapturesLocked()
+	r.mu.Unlock()
+	return nil
+}

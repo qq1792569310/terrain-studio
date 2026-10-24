@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -120,7 +122,7 @@ func WaterCatalogHash(source WaterSource) (AssetKey, error) {
 func waterDepthRules(d WaterDefinition) water.DepthRules {
 	return water.DepthRules{MinDepth: d.MinDepth, MaxDepth: d.MaxDepth, DeepLevel: d.DeepLevel, SMin: d.DepthRGBA[0], SMax: d.DepthRGBA[1], DMin: d.DepthRGBA[2], DMax: d.DepthRGBA[3]}
 }
-func newWater(source *WaterSource, s *sceneData, textures []TextureAsset) (*waterData, error) {
+func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recovery ...InitialScene) (*waterData, error) {
 	if source == nil {
 		return nil, nil
 	}
@@ -179,7 +181,27 @@ func newWater(source *WaterSource, s *sceneData, textures []TextureAsset) (*wate
 		return nil, err
 	}
 	w.lastPhase = append([]WaterPhaseState(nil), source.Phase.Types...)
+	if s.terrainMaterials != nil {
+		total := s.terrain.state.Cost().OwnedBytes
+		for _, n := range []uint64{uint64(s.terrain.columns) * uint64(s.terrain.rows) * (uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + 8), func() uint64 {
+			if s.blight != nil {
+				return s.blight.source.State.Cost().OwnedBytes
+			}
+			return 0
+		}()} {
+			if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
+				return nil, ErrUnsupported
+			}
+			total += n
+		}
+	}
 	w.chunks = make([]*waterChunk, s.terrain.columns*s.terrain.rows)
+	if s.terrainMaterials != nil {
+		if len(recovery) != 1 {
+			return nil, ErrConflict
+		}
+		return w.restoreScheduledWater(s, recovery[0])
+	}
 	for i := range w.chunks {
 		w.chunks[i], err = w.buildChunk(s, i, nil)
 		if err != nil {
@@ -294,10 +316,10 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 	c.digest = AssetKey(sha256.Sum256(b.Bytes()))
 	return c, nil
 }
-func (r *Renderer) registerWaterChunk(c, old *waterChunk, refs *[]rendering.SceneResourceRef, stats *WaterFrameStats) error {
+func (r *Renderer) registerWaterChunk(c, old *waterChunk, refs *[]rendering.SceneResourceRef, stats *WaterFrameStats, retainCPU ...bool) error {
 	for i := range c.geometry {
 		g := &c.geometry[i]
-		if old != nil && old.geometry[i].digest == g.digest {
+		if old != nil && old.geometry[i].digest == g.digest && old.geometry[i].ref.Valid() {
 			g.ref = old.geometry[i].ref
 		} else if g.count != 0 {
 			ref, e := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/water/%d/%d/%d", r.sceneID, c.index, i, r.nextGeometry), g.vertices, g.indices)
@@ -309,8 +331,10 @@ func (r *Renderer) registerWaterChunk(c, old *waterChunk, refs *[]rendering.Scen
 			*refs = append(*refs, ref)
 			stats.GeometryCreated++
 		}
-		g.vertices = nil
-		g.indices = nil
+		if len(retainCPU) == 0 || !retainCPU[0] {
+			g.vertices = nil
+			g.indices = nil
+		}
 	}
 	return nil
 }
@@ -371,4 +395,378 @@ func (p *waterPatch) commit(w *waterData) {
 		w.chunks[i] = c
 	}
 	w.lastUpdate = p.stats
+}
+
+func copyWaterChunk(c *waterChunk, own, clear bool) *waterChunk {
+	if c == nil {
+		return nil
+	}
+	out := *c
+	out.geometry = append([]waterGeometry(nil), c.geometry...)
+	for i := range out.geometry {
+		g := &out.geometry[i]
+		if clear {
+			g.ref = rendering.SceneResourceRef{}
+		}
+		if own {
+			g.vertices = append([]rendering.Vertex(nil), g.vertices...)
+			g.indices = append([]uint32(nil), g.indices...)
+		}
+	}
+	return &out
+}
+
+func waterBodyBytes(c *waterChunk) uint64 {
+	if c == nil {
+		return 0
+	}
+	n := uint64(unsafe.Sizeof(*c)) + uint64(len(c.geometry))*uint64(unsafe.Sizeof(waterGeometry{}))
+	for _, g := range c.geometry {
+		n += uint64(len(g.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(g.indices))*4
+	}
+	return n
+}
+
+// checkpoint封CPU执行体，绝不序列化设备Ref或用最终作者7B重造旧缓存。
+func waterRecoveryBytes(b *bytes.Buffer, c *waterChunk) {
+	if c == nil {
+		waterWord(b, 0)
+		return
+	}
+	waterWord(b, 1)
+	waterWord(b, uint32(c.index))
+	waterKey(b, c.digest)
+	for _, v := range [][3]float32{c.min, c.max, c.center} {
+		for _, n := range v {
+			waterFloat(b, n)
+		}
+	}
+	waterWord(b, uint32(len(c.geometry)))
+	for _, g := range c.geometry {
+		waterWord(b, g.count)
+		waterKey(b, g.digest)
+		waterWord(b, uint32(len(g.vertices)))
+		_ = binary.Write(b, binary.LittleEndian, g.vertices)
+		waterWord(b, uint32(len(g.indices)))
+		for _, i := range g.indices {
+			waterWord(b, i)
+		}
+	}
+}
+
+func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*waterData, error) {
+	for i := range w.chunks {
+		w.chunks[i] = &waterChunk{index: i, geometry: make([]waterGeometry, len(w.types))}
+	}
+	cp := input.CliffRecovery
+	if cp == nil {
+		return w, nil
+	}
+	if cp.info.Integrity != cliffRecoveryIntegrity(cp) || cp.materials == nil || cp.waterCatalog != w.catalog || len(cp.waterBody) != 0 && len(cp.waterBody) != len(w.chunks) {
+		return nil, ErrConflict
+	}
+	if len(cp.waterBody) == 0 {
+		for _, c := range cp.state.ScheduleChunks() {
+			if c.Flags&2 != 0 || c.CachePresent {
+				return nil, fmt.Errorf("%w：已执行checkpoint缺水缓存正文", ErrConflict)
+			}
+		}
+	} else {
+		if e := checkCliffCheckpointBudget(cp.state, cp.blight, len(cp.points), cp.materials, cp.waterBody); e != nil {
+			return nil, e
+		}
+		total := uint64(0)
+		for i, c := range cp.waterBody {
+			if c == nil || c.index != i || len(c.geometry) != len(w.types) {
+				return nil, ErrConflict
+			}
+			n := waterBodyBytes(c)
+			if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
+				return nil, ErrUnsupported
+			}
+			total += n
+			for _, g := range c.geometry {
+				if len(g.indices) != int(g.count) || g.count != 0 && len(g.vertices) == 0 {
+					return nil, ErrConflict
+				}
+				for _, at := range g.indices {
+					if int(at) >= len(g.vertices) {
+						return nil, ErrConflict
+					}
+				}
+			}
+		}
+		for i, c := range cp.waterBody {
+			w.chunks[i] = copyWaterChunk(c, true, true)
+		}
+	}
+	points := append([][7]byte(nil), cp.points...)
+	for _, delta := range input.PendingCliffChanges {
+		if delta.TerrainPlan == nil {
+			return nil, ErrConflict
+		}
+		patch := make(map[uint32][7]byte, len(delta.Terrain))
+		for _, p := range delta.Terrain {
+			if uint64(p.Index) >= uint64(len(points)) || points[p.Index] != p.Before {
+				return nil, ErrConflict
+			}
+			patch[p.Index] = p.After
+		}
+		sp := delta.TerrainPlan.SchedulePatch()
+		build := map[int]bool{}
+		for _, a := range sp.Actions {
+			if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleHeight || a.Kind == cliff.ScheduleWater {
+				build[int(a.Chunk)] = true
+			}
+		}
+		for _, id := range sp.Rebuilt {
+			build[int(id)] = true
+		}
+		t := *s.terrain
+		t.source = s.terrain.source
+		t.source.Points = points
+		t.state = sp.Next
+		prefix := *s
+		prefix.terrain = &t
+		if e := w.checkScheduledWaterBudget(nil, &prefix, patch, build, delta.TerrainPlan.Info().SurfaceCost, delta.TerrainPlan.Info().BlightCost); e != nil {
+			return nil, e
+		}
+		ids := make([]int, 0, len(build))
+		for id := range build {
+			ids = append(ids, id)
+		}
+		sort.Ints(ids)
+		for _, id := range ids {
+			if id < 0 || id >= len(w.chunks) {
+				return nil, ErrConflict
+			}
+			c, e := w.buildChunk(&prefix, id, patch)
+			if e != nil {
+				return nil, e
+			}
+			w.chunks[id] = c
+		}
+		for _, id := range sp.Destroyed {
+			if !build[int(id)] {
+				if int(id) >= len(w.chunks) {
+					return nil, ErrConflict
+				}
+				old := w.chunks[id]
+				w.chunks[id] = &waterChunk{index: int(id), min: old.min, max: old.max, center: old.center, geometry: make([]waterGeometry, len(w.types))}
+			}
+		}
+		for id, p := range patch {
+			points[id] = p
+		}
+	}
+	if len(points) != len(input.Terrain.Points) {
+		return nil, ErrConflict
+	}
+	for i, p := range points {
+		if p != input.Terrain.Points[i] {
+			return nil, ErrConflict
+		}
+	}
+	return w, nil
+}
+
+// 在候选实际顶点分配前计算真实湿格数；不把当前作者全图冒已执行water缓存。
+func (w *waterData) checkScheduledWaterBudget(r *Renderer, s *sceneData, points map[uint32][7]byte, ids map[int]bool, cost cliff.Cost, extra blight.Cost) error {
+	total := uint64(0)
+	add := func(n uint64) error {
+		if n > cliff.InstanceBudgetBytes || total > cliff.InstanceBudgetBytes-n {
+			return fmt.Errorf("%w：水执行缓存/旧prepared/候选联合实例预算", ErrUnsupported)
+		}
+		total += n
+		return nil
+	}
+	joint, e := jointTerrainInstanceBytes(cost, extra)
+	if e != nil {
+		return e
+	}
+	if e = add(joint); e != nil {
+		return e
+	}
+	if e = add(uint64(len(s.terrain.source.Points)) * 7); e != nil {
+		return e
+	}
+	if s.terrainMaterials != nil {
+		if e = add(s.terrainMaterials.candidateBytes(len(s.terrainMaterials.state.GroundIDs), true)); e != nil {
+			return e
+		}
+	}
+	seen := map[*waterChunk]bool{}
+	for _, c := range w.chunks {
+		if c != nil {
+			seen[c] = true
+			if e := add(waterBodyBytes(c)); e != nil {
+				return e
+			}
+		}
+	}
+	if r != nil && r.modelFrame != nil && r.modelFrame.water != nil {
+		for _, c := range r.modelFrame.water.active {
+			if !seen[c] {
+				seen[c] = true
+				if e := add(waterBodyBytes(c)); e != nil {
+					return e
+				}
+			}
+		}
+	}
+	view := w.groundView(s.terrain, points)
+	for id := range ids {
+		if id < 0 || id >= len(w.chunks) {
+			return ErrConflict
+		}
+		x0, y0 := id%s.terrain.columns*4, id/s.terrain.columns*4
+		quads := uint64(0)
+		for y := y0; y < min(y0+4, int(s.terrain.source.Height)-1); y++ {
+			for x := x0; x < min(x0+4, int(s.terrain.source.Width)-1); x++ {
+				wet := false
+				for _, corner := range corners {
+					v, e := w.ground.WaterCorner(view, uint32(y+corner[1])*s.terrain.source.Width+uint32(x+corner[0]), w.types[0].definition.HeightOffset)
+					if e != nil {
+						return e
+					}
+					wet = wet || v.Wet
+				}
+				if wet {
+					quads++
+				}
+			}
+		}
+		n := uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + quads*uint64(len(w.types))*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+6*4)
+		if e := add(n); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+func (w *waterData) planScheduled(r *Renderer, s *sceneData, points map[uint32][7]byte, sp cliff.SchedulePatch, cache []bool, refs *[]rendering.SceneResourceRef, cost cliff.Cost, extra blight.Cost) (*waterPatch, error) {
+	out := &waterPatch{chunks: make(map[int]*waterChunk)}
+	build, all, destroyed := map[int]bool{}, map[int]bool{}, map[int]bool{}
+	for _, id := range sp.Destroyed {
+		destroyed[int(id)] = true
+		all[int(id)] = true
+	}
+	for _, a := range sp.Actions {
+		if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleHeight || a.Kind == cliff.ScheduleWater {
+			build[int(a.Chunk)] = true
+			all[int(a.Chunk)] = true
+		}
+	}
+	for _, id := range sp.Rebuilt {
+		build[int(id)] = true
+		all[int(id)] = true
+	}
+	for _, id := range sp.CacheCreated {
+		all[int(id)] = true
+	}
+	for _, id := range sp.CacheRetired {
+		all[int(id)] = true
+	}
+	if e := w.checkScheduledWaterBudget(r, s, points, build, cost, extra); e != nil {
+		return nil, e
+	}
+	order := make([]int, 0, len(all))
+	for i := range all {
+		order = append(order, i)
+	}
+	sort.Ints(order)
+	for _, i := range order {
+		if i < 0 || i >= len(w.chunks) || i >= len(cache) {
+			return nil, ErrConflict
+		}
+		old := w.chunks[i]
+		c := copyWaterChunk(old, false, false)
+		if destroyed[i] && !build[i] {
+			c = &waterChunk{index: i, min: old.min, max: old.max, center: old.center, geometry: make([]waterGeometry, len(w.types))}
+		}
+		var e error
+		if build[i] {
+			c, e = w.buildChunk(s, i, points)
+			if e != nil {
+				return nil, e
+			}
+		}
+		if c == nil {
+			return nil, ErrConflict
+		}
+		if cache[i] {
+			if e = r.registerWaterChunk(c, old, refs, &out.stats, true); e != nil {
+				return nil, e
+			}
+		} else {
+			for j := range c.geometry {
+				c.geometry[j].ref = rendering.SceneResourceRef{}
+			}
+		}
+		for j, g := range old.geometry {
+			if g.ref.Valid() && g.ref != c.geometry[j].ref {
+				out.retire = append(out.retire, g.ref)
+				out.stats.GeometryRetired++
+			}
+		}
+		out.chunks[i] = c
+		out.stats.ChangedChunks++
+	}
+	return out, nil
+}
+
+// R11实体只按已接纳的原resident/cache集合组包，仍保水相位和原24B排序前缀。
+func (r *Renderer) filterScheduledWaterFrame(f *classicFrame) error {
+	if r.scene.terrainMaterials == nil || f.water == nil {
+		return nil
+	}
+	w, wf := r.scene.water, f.water
+	f.stats.Queue24Collected -= wf.stats.QueueCollected
+	f.q24 = nil
+	wf.active = nil
+	wf.stats.QueueCollected, wf.stats.QueueAccepted, wf.stats.Quads = 0, 0, 0
+	for _, c := range w.chunks {
+		if r.terrainResident(c.index) && r.scene.terrainMaterials.cache[c.index] {
+			wf.active = append(wf.active, c)
+		}
+	}
+	wf.stats.ActiveChunks = uint64(len(wf.active))
+	eye := r.view.NativeCamera.Eye
+	for ti := len(w.types) - 1; ti >= 0; ti-- {
+		for _, c := range wf.active {
+			wf.stats.QueueCollected++
+			f.stats.Queue24Collected++
+			x, y, z := float64(c.center[0])-float64(eye[0]), float64(c.center[1])-float64(eye[1]), float64(c.center[2])-float64(eye[2])
+			distance := float32(z*z + x*x + y*y)
+			if !finite(distance) {
+				return ErrInvalidInput
+			}
+			wf.stats.Quads += uint64(c.geometry[ti].count / 6)
+			if len(f.q24) >= nativeQueueLimit {
+				continue
+			}
+			p := wf.phase[ti]
+			d := &waterDraw{chunk: c, typ: &w.types[ti], phase: p, texture: w.types[ti].definition.Frames[p.TextureIndex].Texture}
+			f.q24 = append(f.q24, modelRecord24{words: [6]uint32{5, 0xffffff9c, math.Float32bits(distance), 0x57415452, uint32(c.index + 1), uint32(ti)}, water: d})
+			wf.stats.QueueAccepted++
+		}
+	}
+	var hash bytes.Buffer
+	hash.WriteString("v3/scheduled-water-frame/1\x00")
+	hash.Write(w.catalog[:])
+	writeTerrainBoundary(&hash, r.scene.terrainBoundary)
+	for _, p := range wf.phase {
+		encodeWaterPhase(&hash, p)
+	}
+	for _, c := range wf.active {
+		waterWord(&hash, uint32(c.index))
+		hash.Write(c.digest[:])
+	}
+	for _, record := range f.q24 {
+		for _, word := range record.words {
+			waterWord(&hash, word)
+		}
+	}
+	wf.hash = AssetKey(sha256.Sum256(hash.Bytes()))
+	return nil
 }

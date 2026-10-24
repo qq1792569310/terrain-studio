@@ -31,6 +31,7 @@ func (r *Renderer) prepareCliffFrame(f *classicFrame) error {
 	b.WriteString("v3/cliff-frame/v1\x00")
 	b.Write(cf.derived[:])
 	b.Write(s.terrain.catalog[:])
+	writeTerrainBoundary(&b, s.terrainBoundary)
 	waterWord(&b, uint32(s.revision))
 	waterWord(&b, uint32(s.revision>>32))
 	for _, m := range [][16]float32{r.view.View, r.view.Projection} {
@@ -67,7 +68,7 @@ func (r *Renderer) prepareCliffFrame(f *classicFrame) error {
 				active.min[2] = s.water.chunks[i].min[2]
 				active.max[2] = s.water.chunks[i].max[2]
 			}
-			if !scope.accepts(&active) {
+			if s.terrainMaterials != nil && !r.terrainResident(i) || s.terrainMaterials == nil && !scope.accepts(&active) {
 				continue
 			}
 			cf.stats.ActiveChunks++
@@ -88,7 +89,7 @@ func (r *Renderer) prepareCliffFrame(f *classicFrame) error {
 	if s.shade.source.ShadowEnabled {
 		vp := multiply(r.view.Projection, r.view.View)
 		for i, chunk := range c.chunks {
-			if chunk == nil || !visible(s.chunks[i].box, vp) {
+			if chunk == nil || s.terrainMaterials != nil && !r.terrainResident(i) || s.terrainMaterials == nil && !visible(s.chunks[i].box, vp) {
 				continue
 			}
 			for _, d := range chunk.receivers {

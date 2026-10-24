@@ -1,0 +1,804 @@
+package render
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"kaijuengine.com/rendering"
+	"math"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strconv"
+	"strings"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/mpq"
+	"terrainstudiokaijuv3/internal/war3/blight"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
+	"testing"
+)
+
+func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.Document, InitialScene, *kkwerand.Process) {
+	t.Helper()
+	maintenance := false
+	var native map[string][]byte
+	if os.Getenv("TERRAIN_V3_GPU_TEST") == "1" {
+		native = r11NativeBodies(t)
+	}
+	present := func(p string) bool {
+		if native != nil {
+			return r11NativeModelPresent(native, p)
+		}
+		return r11ModelPresent(p)
+	}
+	w, h := 17, 17
+	ids := []string{"CLdi"}
+	raw := r11TerrainBytes(t, paletteCount, override)
+	header := len(raw) - 7*w*h
+	if header < 37 {
+		t.Fatal("固定W3E头无效")
+	}
+	points := make([][7]byte, w*h)
+	for i := range points {
+		copy(points[i][:], raw[header+7*i:header+7*(i+1)])
+	}
+	origin := [2]float32{math.Float32frombits(binary.LittleEndian.Uint32(raw[header-8:])), math.Float32frombits(binary.LittleEndian.Uint32(raw[header-4:]))}
+	dir := r9CPUWork(t)
+	mapPath := filepath.Join(dir, "r11-author.w3x")
+	archive, e := mpq.Create(mapPath, 4096)
+	if e != nil {
+		t.Fatal(e)
+	}
+	doo := r11Hex(t, r11Members.DOO)
+	for _, m := range []struct {
+		name string
+		data []byte
+	}{{"war3map.w3e", raw}, {"war3map.doo", doo}} {
+		if e = archive.Upsert(m.name, m.data); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e = archive.Close(); e != nil {
+		t.Fatal(e)
+	}
+	archive, e = mpq.Open(mapPath)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, m := range []struct {
+		name string
+		data []byte
+	}{{"war3map.w3e", raw}, {"war3map.doo", doo}} {
+		got, e := archive.Read(m.name)
+		if e != nil || !bytes.Equal(got, m.data) {
+			t.Fatal("完整原成员前置读回", m.name, e)
+		}
+	}
+	if e = archive.Close(); e != nil {
+		t.Fatal(e)
+	}
+	process, e := kkwerand.NewProcess(func() (uint32, error) { return 1, nil })
+	if e != nil {
+		t.Fatal(e)
+	}
+	id := "R11原槽调度受控合同"
+	if maintenance {
+		id = "R10真实零净维护"
+	}
+	rules := editdoc.BrushRules{ID: id + "规则", MinHeight: -512, MaxHeight: 1536, MaxSlope: 60, SmoothNormal: [2]float32{1, 1}, SmoothReverse: [2]float32{1, 1}}
+	rules.TextureWeights[0] = 1
+	rules.TextureWeights[1] = 2
+	doc, e := editdoc.Open(mapPath, editdoc.OpenOptions{DocumentID: id, WorkDir: dir, Random: process, BrushRules: &rules, TerrainPolicy: func(in editdoc.TerrainIntent) error {
+		if in.View == nil {
+			if len(in.Points) == 0 && len(in.DirtyChunks) == 0 && in.Terrain == nil {
+				return nil
+			}
+			return errors.New("缺完整政策View")
+		}
+		for _, p := range in.Points {
+			b, a, e := in.View.Point(p.X, p.Y)
+			if e != nil || b != p.Before || a != p.After {
+				return errors.New("View与完整净证不符")
+			}
+		}
+		return nil
+	}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() {
+		if e := doc.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	height, e := special.CompileHeight(special.HeightInput{Value: 1536, SourceKey: special.Key{10, 1}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	image := bytes.Repeat([]byte{0, 0, 255, 0}, 64)
+	record := special.RawRecord{TypeID: special.FourCC{'Y', 'C', 'x', '1'}, DiskValue: 0xdeadbeef, X: 2, Y: 3}
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: 17, Height: 17}, CapturedRevision: 1, Points: points, Height: height, Records: []special.RawRecord{record}, Footprints: []special.FootprintInput{{Kind: special.PathTexImage, FieldSourceKey: special.Key{11, 92}, ImageSourceKey: special.Key{11, 93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}}, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	groundID := cliff.FourCC{'L', 'd', 'r', 't'}
+	palette := r11Palette(paletteCount)
+	pr := editdoc.PathingRules{DocID: id, Revision: 1, ID: id + "路径", Bounds: [4][2]float32{{origin[0], origin[1]}, {origin[0] + float32(w-1)*128, origin[1]}, {origin[0], origin[1] + float32(h-1)*128}, {origin[0] + float32(w-1)*128, origin[1] + float32(h-1)*128}}, Ground: []editdoc.GroundPathingRule{{ID: [4]byte(groundID), Buildable: 1, Walkable: 1, Flyable: 1}}, SpecialRuntime: def}
+	pr.Water = editdoc.WaterPathingRule{Present: true, Height: 0, DeepLevelPathing: 16}
+	pr.TerrainDoodads = []editdoc.TerrainDoodadPathingRule{{TypeID: [4]byte(record.TypeID), Variation: record.DiskValue, X: record.X, Y: record.Y}}
+	if e = doc.BindPathingRules(pr); e != nil {
+		t.Fatal(e)
+	}
+	layout, e := cliff.CompileLayout(cliff.GridInput{Width: uint32(w), Height: uint32(h), AuthorOrigin: cliff.Vec2(origin)})
+	if e != nil {
+		t.Fatal(e)
+	}
+	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
+	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	var cliffIDs []cliff.FourCC
+	for _, s := range ids {
+		if len(s) != 4 {
+			t.Fatal("固定CliffID无效")
+		}
+		var v cliff.FourCC
+		copy(v[:], s)
+		cliffIDs = append(cliffIDs, v)
+	}
+	var specialModels []special.ModelRule
+	if len(def.ActiveTypes()) != 0 {
+		specialModels = []special.ModelRule{{TypeID: record.TypeID, File: "models/floor", NumVar: 1, FileSourceKey: special.Key{11, 95}, NumVarSourceKey: special.Key{11, 96}}}
+	}
+	initial := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: palette, CliffIDs: cliffIDs, Profile: cliff.KKWEEditorPreviewProfile(), SpecialRuntime: def, SpecialModels: specialModels, Limits: limits}
+	plan, e := cliff.PlanLogicalSelection(initial)
+	if e != nil {
+		t.Fatal(e)
+	}
+	row := func(req []cliff.CliffTypeRequirement) []cliff.CliffTypeRow {
+		var rows []cliff.CliffTypeRow
+		for _, r := range req {
+			stem := "R11\\Wall"
+			if maintenance {
+				stem = "Same\\Same"
+			}
+			rows = append(rows, cliff.CliffTypeRow{PaletteIndex: r.PaletteIndex, ID: r.ID, ModelStem: stem, RampStem: "R11\\Ramp", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: groundID}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing}, TexturePath: "fixture.blp"})
+		}
+		return rows
+	}
+	selection, e := cliff.BeginSelection(plan, row(plan.RequiredCliffTypes()))
+	if e != nil {
+		t.Fatal(e)
+	}
+	for selection.Selection == nil {
+		if len(selection.Probes) != 1 {
+			t.Fatal("初始探测形状")
+		}
+		p := selection.Probes[0]
+		selection, e = cliff.AdvanceSelection(selection.Cursor, []cliff.ModelPresence{{ProbeID: p.ID, Path: p.Path, Present: present(p.Path)}})
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	state, e := cliff.CompileLogicalCold(cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selection.Selection, Resources: r11Resources(t, selection.Selection.ModelRequests()), Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	cp, e := cliff.PlanTopologyCatalog(cliff.TopologyCatalogInput{Initial: initial, InitialSelection: selection.Selection, Height: height, SourceKey: cliff.Key{10, 2}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	step, e := cliff.BeginTopologyCatalog(cp, row(cp.RequiredCliffTypes()))
+	if e != nil {
+		t.Fatal(e)
+	}
+	count := 1
+	if maintenance {
+		count = 1
+	}
+	for n := 0; step.Selection == nil; n++ {
+		if n > 40000 || len(step.Probes) != 1 {
+			t.Fatal("有限目录未闭合")
+		}
+		p := step.Probes[0]
+		base := strings.TrimSuffix(strings.TrimSuffix(p.Path, ".mdl"), ".mdx")
+		variant, e := strconv.Atoi(base[len(base)-1:])
+		if e != nil {
+			t.Fatal(e)
+		}
+		exists := strings.HasSuffix(p.Path, ".mdx") && variant < count
+		if native != nil {
+			exists = present(p.Path)
+		}
+		step, e = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: p.ID, Path: p.Path, Present: exists})
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	modelBytes := r11Hex(t, r11ABBAHex)
+	res := r11Resources(t, step.Selection.ModelRequests())
+	catalog, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: res, GroundIDs: step.Selection.RequiredGroundIDs(), SourceKey: cliff.Key{10, 3}, OwnedBytes: uint64(len(modelBytes)) + (4 << 20)})
+	if e != nil {
+		t.Fatal(e)
+	}
+	layers, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: uint32(w), Height: uint32(h), Point: func(i uint32) ([7]byte, error) {
+		if int(i) >= len(points) {
+			return [7]byte{}, errors.New("点越界")
+		}
+		return points[i], nil
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	state, e = cliff.BindTopology(state, cliff.TopologyBindInput{Catalog: catalog, Layers: layers, Snapshot: snapshot, Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s := testScene(w)
+	s.DocID = id
+	s.ModelState.DocID = id
+	s.Models = nil
+	s.Objects = nil
+	s.Terrain = TerrainSource{Width: uint32(w), Height: uint32(h), Center: origin, Points: points, GroundTiles: r11PaletteWords(palette)}
+	s.Textures = nil
+	s.Ground = nil
+	var bindings []TopologyGroundBinding
+	var rows []editdoc.GroundMaterialRule
+	all := append(append([]cliff.FourCC(nil), palette...), cliff.FourCC{'L', 'd', 'r', 'o'})
+	seen := map[cliff.FourCC]bool{}
+	for i, tile := range all {
+		if seen[tile] {
+			continue
+		}
+		seen[tile] = true
+		g, asset, binding, row := r11Ground(t, tile, i, s.GroundProfile)
+		s.Ground = append(s.Ground, g)
+		found := false
+		for _, old := range s.Textures {
+			found = found || old.Key == asset.Key
+		}
+		if !found {
+			s.Textures = append(s.Textures, asset)
+		}
+		bindings = append(bindings, binding)
+		rows = append(rows, row)
+	}
+	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: id + "规则", SourceKey: [32]byte{11, 44}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s.Shade.ShadowEnabled = true
+	s.Shade.BoundaryEnabled = false
+	for row := range s.Shade.LUT {
+		for i := range s.Shade.LUT[row] {
+			s.Shade.LUT[row][i] = [4]byte{255, 255, 255, 255}
+		}
+	}
+	s.Environment.LightingEnabled = true
+	s.Environment.Terrain = LightingState{Ambient: [3]float32{1, 1, 1}}
+	s.Environment.Unit = s.Environment.Terrain
+	s.Environment.ShowBlight = true
+	s.Cliffs = &CliffSource{Key: AssetKey{11, 4}, State: state, Ground: height.Ground(), ColdCatalogBytes: 32 << 20, Profile: DefaultCliffProfile(), RuntimeGround: append([]GroundTexture(nil), s.Ground[:len(palette)]...), TopologyGroundPool: bindings}
+	for i := range palette {
+		s.Cliffs.RuntimeGroundObjects = append(s.Cliffs.RuntimeGroundObjects, bindings[i].ObjectKey)
+	}
+	for i, color := range [][4]byte{{224, 80, 32, 255}, {96, 160, 224, 255}} {
+		key := AssetKey{byte(100 + i)}
+		flags := uint32(14)
+		if i == 0 {
+			flags = 11
+		}
+		s.Textures = append(s.Textures, TextureAsset{Key: key, Sampling: SamplingNativeCliff, NativeSamplerFlags: flags, Levels: r10Mips(color, 4)})
+		s.Cliffs.Textures = append(s.Cliffs.Textures, CliffTextureBinding{ObjectKey: cliff.TextureObjectKey{byte(50 + i)}, Texture: key, NativeSamplerFlags: flags, SourceKey: LogicalSourceKey{byte(100 + i)}})
+	}
+	stock := AssetKey{119}
+	s.Textures = append(s.Textures, TextureAsset{Key: stock, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: bytes.Repeat([]byte{0, 0, 0, 255}, 64)}}})
+	s.Cliffs.GroundFallback = &CliffTextureBinding{ObjectKey: cliff.TextureObjectKey{119}, SourceKey: LogicalSourceKey{119}, Texture: stock, NativeSamplerFlags: 0xff000001}
+	wet := r5Scene(17, false)
+	s.Water = wet.Water
+	s.Water.GroundRules.MaxHeight = 1536
+	s.Water.Definitions[0].DepthRGBA = [4][4]byte{{255, 255, 255, 255}, {255, 255, 255, 255}, {255, 255, 255, 255}, {255, 255, 255, 255}}
+	r5RefreshSource(s.Water)
+	for _, asset := range wet.Textures {
+		if asset.Sampling == SamplingNativeWater {
+			s.Textures = append(s.Textures, asset)
+		}
+	}
+	key := AssetKey{120}
+	s.Textures = append(s.Textures, TextureAsset{Key: key, Sampling: SamplingNativeBlight, NativeSamplerFlags: 14, Levels: r10Mips([4]byte{96, 48, 144, 255}, 4)})
+	profile := DefaultBlightProfile(s.GroundProfile)
+	bt := BlightTextureBinding{Texture: key, SourceKey: LogicalSourceKey{120}, NativeSamplerFlags: 14}
+	resource, e := BlightResourceKey(bt, BlightOrdinary, false, profile)
+	if e != nil {
+		t.Fatal(e)
+	}
+	bd, e := blight.CompileDefinition(blight.DefinitionInput{ResourceKey: resource, UVQualityCache: 0})
+	if e != nil {
+		t.Fatal(e)
+	}
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1)), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 16 << 20}, Materials: u, ScheduleEnabled: true})
+	if e != nil {
+		t.Fatal(e)
+	}
+	rt, e := doc.TerrainRuntime(id, doc.State().Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	s.Cliffs.State = rt.Surface
+	s.Blight.State = rt.Blight
+	s.TerrainMaterials = &TerrainMaterialState{Universe: u, PaletteKey: rt.Surface.PaletteKey(), GroundIDs: r11PaletteIDs(rt.Surface.GroundIDs()), Bindings: bindings}
+	s.Terrain.GroundTiles = r11PaletteWords(rt.Surface.GroundIDs())
+	return doc, s, process
+}
+
+func TestR11TerrainRampGeometryAndRawFPublication(t *testing.T) {
+	for _, native := range []bool{false, true} {
+		t.Run(fmt.Sprint("native0-", native), func(t *testing.T) {
+			d, s, _ := R11TestFixture(t, 1, nil)
+			sourceBefore := append([][7]byte(nil), s.Terrain.Points...)
+			r, f := r11Open(t, s)
+			R11TestMaintain(t, d, r)
+			before := r6Packet(t, r)
+			defer before.Lease.Release()
+			r11CheckUploadedMain(t, r, f, false)
+			c := R11TestRamp(t, d, "真实三点", editdoc.RampKeep, native, false)
+			i := c.Terrain.Info()
+			calls := f.geometryCalls
+			if e := r.Apply(R11TestBridge(t, c)); e != nil {
+				t.Fatal(e)
+			}
+			if r.TerrainScopeReady() || f.geometryCalls != calls || r.Status().TerrainScope.RequiredAuthorOrder != i.AfterOrder {
+				t.Fatal("作者提前登记GPU或借旧维护覆盖")
+			}
+			if !native && !bytes.Equal(r11AuthorBytes(t, d), r11Hex(t, r11Members.Keep)) {
+				t.Fatal("keep全289作者偏离独立原体")
+			}
+			R11TestMaintain(t, d, r)
+			packet := r6Packet(t, r)
+			defer packet.Lease.Release()
+			r11CheckUploadedMain(t, r, f, true)
+			if !reflect.DeepEqual(sourceBefore, s.Terrain.Points) {
+				t.Fatal("Renderer穿透修改Open借入的C作者正文")
+			}
+			if native {
+				for _, id := range []cliff.PointID{71, 72, 73} {
+					p, e := r.TerrainState().Point(id)
+					if e != nil || p.Display.RuntimeGroundIndex != 15 || !p.Display.UsesStock0 {
+						t.Fatal("原native0低F非当前短表stock", id, p, e)
+					}
+				}
+				stockDraw := false
+				for _, chunk := range r.scene.chunks {
+					for _, g := range chunk.groups {
+						if g.texture == s.Cliffs.GroundFallback.Texture && g.geometry.Valid() {
+							stockDraw = true
+						}
+					}
+				}
+				if !stockDraw {
+					t.Fatal("FF被错误泛跳或stock0没有真实登记")
+				}
+			}
+			if len(before.Passes[0].Push) == 0 || packet.Identity.Token == before.Identity.Token {
+				t.Fatal("未冻结独立新包")
+			}
+		})
+	}
+	t.Run("NOTH和NOTR只由受信RampPlan开放bit80", func(t *testing.T) {
+		d, in, _ := R11TestFixture(t, 1, nil)
+		r, _ := r11Open(t, in)
+		R11TestMaintain(t, d, r)
+		for j, kind := range []editdoc.RampMaterialKind{editdoc.RampNothing, editdoc.RampUnnothing} {
+			c := R11TestRamp(t, d, fmt.Sprintf("隐藏位%d", j), kind, false, false)
+			if c.Terrain == nil || !c.Terrain.Info().Ramp || actualTerrainKind(R11TestBridge(t, c).Terrain)&TerrainChangeGroundMaterial == 0 {
+				t.Fatal("真实隐藏位净证未归入ground material")
+			}
+			if e := r.Apply(R11TestBridge(t, c)); e != nil {
+				t.Fatal("opaque ramp Plan合法bit80被旧门误拒", e)
+			}
+			R11TestMaintain(t, d, r)
+			for _, at := range []int{71, 72, 73} {
+				if (r.scene.terrain.source.Points[at][4]&0x80 != 0) != (j == 0) || r.scene.terrain.source.Points[at][4]&0x40 != in.Terrain.Points[at][4]&0x40 {
+					t.Fatal("NOTH/NOTR未保原water位", at)
+				}
+			}
+		}
+	})
+	// 精确F0过滤与FF保留由独立packed字节门判，不由颜色或missing纹理替换。
+	s := testScene(3)
+	p := s.Terrain.Points[0]
+	a := p
+	a[4] |= 0x10
+	if actualTerrainKind([]TerrainPointChange{{Before: p, After: a}}) != TerrainChangeRamp {
+		t.Fatal("ramp位缺独立净证分型")
+	}
+}
+
+func TestR11TerrainPaletteAppendResourcesAndPureChange(t *testing.T) {
+	t.Run("维护真实扩头可由自身执行覆盖", r11MaintenanceDisplayHeaderConsumer)
+	body := R11TestPurePaletteBody(t)
+	d, s, _ := R11TestFixture(t, 15, body)
+	r, f := r11Open(t, s)
+	R11TestMaintain(t, d, r)
+	held := r6Packet(t, r)
+	defer held.Lease.Release()
+	before := r.scene.terrain.state
+	refs := append([]terrainChunk(nil), r.scene.chunks...)
+	calls := f.geometryCalls
+	raw := r11AuthorBytes(t, d)
+	c := R11TestRamp(t, d, "纯表第16项", editdoc.RampGround, false, false)
+	if len(c.Points) != 0 || !c.Terrain.Info().AuthorChanged || c.Revision != c.BaseRevision+1 || len(c.Terrain.PaletteDelta().Appended) != 1 {
+		t.Fatal("纯append必须独立作者版本且没有伪点净证", c.Terrain.Info())
+	}
+	if e := r.Apply(R11TestBridge(t, c)); e != nil {
+		t.Fatal(e)
+	}
+	if f.geometryCalls != calls || !reflect.DeepEqual(refs, r.scene.chunks) || !bytes.Equal(raw, r11AuthorBytes(t, d)) {
+		t.Fatal("纯palette提前重绑远处旧stock缓存")
+	}
+	R11TestMaintain(t, d, r)
+	if f.geometryCalls != calls || !reflect.DeepEqual(refs, r.scene.chunks) || !r.TerrainScopeReady() {
+		t.Fatal("无真实dirty的维护冒全图重建")
+	}
+	if len(r.scene.terrainMaterials.state.GroundIDs) != 16 || r.scene.terrainMaterials.state.GroundIDs[15] != ([4]byte{'L', 'd', 'r', 'o'}) || before.PaletteKey() == r.TerrainState().PaletteKey() {
+		t.Fatal("完整同表第15索引/新身份未接纳")
+	}
+	oldCell, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
+	if e != nil || len(oldCell.Layers) == 0 || !oldCell.Layers[0].UsesStock0 || oldCell.Layers[0].PackedMaterialByte != 0xff {
+		t.Fatal("旧远F被新N重新解释", oldCell, e)
+	}
+	rt, e := d.TerrainRuntime(d.State().DocID, d.State().Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	meta := r9CPUMeta(d, "真实远dirty")
+	meta.TerrainOrder = rt.Surface.ScheduleInfo().Order + 1
+	height, e := d.Apply(meta, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{9, 13, 9, 13}, DeltaRaw: 4}}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = r.Apply(R11TestBridge(t, height)); e != nil {
+		t.Fatal(e)
+	}
+	R11TestMaintain(t, d, r)
+	newCell, e := r.TerrainState().GroundCell(cliff.CellID(12*16 + 8))
+	if e != nil || len(newCell.Layers) == 0 || newCell.Layers[0].UsesStock0 || [4]byte(newCell.Layers[0].GroundID) != ([4]byte{'L', 'd', 'r', 'o'}) {
+		t.Fatal("真实执行重建未消费entry15", newCell, e)
+	}
+	undo, e := d.Undo(r9CPUMeta(d, "撤真实远dirty"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = r.Apply(R11TestBridge(t, undo)); e != nil {
+		t.Fatal(e)
+	}
+	if len(r.scene.terrainMaterials.state.GroundIDs) != 16 {
+		t.Fatal("Undo逆删sticky作者表")
+	}
+	for _, mutate := range []func(*InitialScene){func(v *InitialScene) {
+		m := *v.TerrainMaterials
+		m.Bindings = append([]TopologyGroundBinding(nil), m.Bindings...)
+		m.Bindings[0].SourceKey[0] ^= 1
+		v.TerrainMaterials = &m
+	}, func(v *InitialScene) { m := *v.TerrainMaterials; m.PaletteKey[0] ^= 1; v.TerrainMaterials = &m }} {
+		v := s
+		mutate(&v)
+		if _, e := prepareTerrainMaterials(v, s.Cliffs.State); e == nil {
+			t.Fatal("不完整来源或假palette授信被接受")
+		}
+	}
+}
+
+func TestR11TerrainRampFailureAtomicityAndFlights(t *testing.T) {
+	for _, late := range []bool{false, true} {
+		t.Run(fmt.Sprint("晚绑定-", late), func(t *testing.T) {
+			d, s, _ := R11TestFixture(t, 1, nil)
+			f := &r6FailureResources{fakeResources: newFakeResources()}
+			r := newRenderer(f, 1111)
+			r.camera = f.ref()
+			if e := r.SetView(R11TestView(t, 1, 1280, 780, false)); e != nil {
+				t.Fatal(e)
+			}
+			if e := r.Open(s); e != nil {
+				t.Fatal(e)
+			}
+			defer r.Close()
+			R11TestMaintain(t, d, r)
+			held := r6Packet(t, r)
+			defer held.Lease.Release()
+			push := append([]byte(nil), held.Passes[0].Push...)
+			c := R11TestRamp(t, d, "原作者先提交", editdoc.RampGround, false, false)
+			if e := r.Apply(R11TestBridge(t, c)); e != nil {
+				t.Fatal(e)
+			}
+			m := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
+			state, boundary := r.scene.terrain.state, r.scene.terrainBoundary
+			materials, water, extra := r.scene.terrainMaterials, r.scene.water.chunks, r.scene.blight.source.State
+			chunks := append([]terrainChunk(nil), r.scene.chunks...)
+			if late {
+				r.target.bindings = make(map[bindingKey]rendering.SceneResourceRef)
+			}
+			f.armed = true
+			f.failBinding = late
+			if e := r.Apply(m); e == nil {
+				t.Fatal("真实维护候选未触发定向失败")
+			}
+			if r.scene.terrain.state != state || r.scene.terrainBoundary != boundary || r.scene.terrainMaterials != materials || r.scene.blight.source.State != extra || !reflect.DeepEqual(water, r.scene.water.chunks) || !reflect.DeepEqual(chunks, r.scene.chunks) || !bytes.Equal(push, held.Passes[0].Push) {
+				t.Fatal("失败撕裂已接纳作者/执行/资源/旧lease")
+			}
+			for _, ref := range f.allocated {
+				if _, ok := f.retired[ref]; !ok {
+					t.Fatal("私候选漏退休", ref)
+				}
+			}
+			f.armed = false
+			if e := r.Apply(m); e != nil {
+				t.Fatal("原已提交维护应完整重试", e)
+			}
+			if !r.TerrainScopeReady() || r.scene.terrainBoundary.order != m.TerrainPlan.Info().AfterOrder || !bytes.Equal(push, held.Passes[0].Push) {
+				t.Fatal("重试丢作者或借用/改写旧包")
+			}
+		})
+	}
+}
+
+func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
+	d, s, _ := R11TestFixture(t, 1, nil)
+	r, _ := r11Open(t, s)
+	R11TestMaintain(t, d, r)
+	p := r6Packet(t, r)
+	p.Lease.Release()
+	sh, e := r.ExportFixedShadowState()
+	if e != nil {
+		t.Fatal(e)
+	}
+	mo, e := r.ExportModelState()
+	if e != nil {
+		t.Fatal(e)
+	}
+	cp, e := r.ExportCliffRecoveryState()
+	if e != nil {
+		t.Fatal(e)
+	}
+	base := cp.Info()
+	var tail []ChangeSet
+	for i := 0; i < 2; i++ {
+		kind := editdoc.RampGround
+		if i == 1 {
+			kind = editdoc.RampKeep
+		}
+		c := R11TestBridge(t, R11TestRamp(t, d, fmt.Sprintf("四尾作者%d", i), kind, false, i == 1))
+		if e = r.Apply(c); e != nil {
+			t.Fatal(e)
+		}
+		tail = append(tail, c)
+		tail = append(tail, R11TestMaintain(t, d, r))
+	}
+	fresh := R11TestFresh(t, d, s, sh, mo, cp, tail)
+	bare := fresh
+	bare.CliffRecovery, bare.FixedShadowState, bare.ModelRecovery = nil, nil, nil
+	bare.PendingCliffChanges, bare.PendingShadowChanges = nil, nil
+	if _, e = prepareBlightState(bare, r.TerrainState(), r.scene.terrain.groundDefinition); e == nil {
+		t.Fatal("暖LogicalCold来源缺CP时不得重置为冷空荒芜")
+	}
+	rr, _ := r11Open(t, fresh)
+	if rr.scene.terrainBoundary != r.scene.terrainBoundary || rr.TerrainState().Info() != r.TerrainState().Info() || !reflect.DeepEqual(rr.scene.terrainMaterials.state.GroundIDs, r.scene.terrainMaterials.state.GroundIDs) || rr.Status().CliffUpdate.ReplayCount != 4 {
+		t.Fatal("三CP没有同体恢复palette/执行调度及四尾")
+	}
+	for i, c := range r.scene.water.chunks {
+		var a, b bytes.Buffer
+		waterRecoveryBytes(&a, c)
+		waterRecoveryBytes(&b, rr.scene.water.chunks[i])
+		if !bytes.Equal(a.Bytes(), b.Bytes()) {
+			t.Fatal("恢复重冷水缓存", i)
+		}
+	}
+	if cp.Info() != base || cp.materials.PaletteKey == r.scene.terrainMaterials.state.PaletteKey || len(cp.materials.GroundIDs) != 1 {
+		t.Fatal("恢复消耗/改写原CP表")
+	}
+	for _, badTail := range [][]ChangeSet{tail[1:], append(append([]ChangeSet(nil), tail...), tail[3]), {tail[1], tail[0], tail[2], tail[3]}} {
+		bad := fresh
+		bad.PendingCliffChanges = badTail
+		bad.PendingShadowChanges = badTail
+		if _, _, _, e = prepareTerrainState(bad); e == nil {
+			t.Fatal("漏尾/超四尾/换序被CP接受")
+		}
+	}
+	bad := *cp
+	bad.terrainBoundary.coverage[0] ^= 1
+	bad.info.Integrity = cliffRecoveryIntegrity(&bad)
+	if _, e = TerrainCheckpointOrder(&sh, mo, &bad); e == nil {
+		t.Fatal("同rev不同coverage的三CP被接受")
+	}
+}
+
+func R11TestFresh(t *testing.T, d *editdoc.Document, s InitialScene, sh FixedShadowState, mo *ModelRecoveryState, cp *CliffRecoveryState, tail []ChangeSet) InitialScene {
+	t.Helper()
+	rt, e := d.TerrainRuntime(d.State().DocID, d.State().Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	v, e := d.ReadTerrain(d.State().Revision, [4]int{0, 0, 16, 16})
+	if e != nil {
+		t.Fatal(e)
+	}
+	fresh := s
+	fresh.Revision = d.State().Revision
+	fresh.Terrain = s.Terrain
+	fresh.Terrain.Points = v.Points
+	fresh.Terrain.GroundTiles = r11PaletteWords(rt.Surface.GroundIDs())
+	cl := *s.Cliffs
+	cl.State = rt.Surface
+	fresh.Cliffs = &cl
+	bs := *s.Blight
+	bs.State = rt.Blight
+	fresh.Blight = &bs
+	m := *s.TerrainMaterials
+	m.PaletteKey = rt.Surface.PaletteKey()
+	m.GroundIDs = r11PaletteIDs(rt.Surface.GroundIDs())
+	fresh.TerrainMaterials = &m
+	fresh.FixedShadowState = &sh
+	fresh.ModelRecovery = mo
+	fresh.CliffRecovery = cp
+	fresh.PendingCliffChanges = tail
+	fresh.PendingShadowChanges = tail
+	return fresh
+}
+
+// 此子例只用公开纯核构造合法维护State，再核B完整表和帧边界消费；不伪造Doc opaque Plan。
+func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
+	t.Helper()
+	const doc = "R11维护扩头消费"
+	points := make([][7]byte, 289)
+	for i := range points {
+		binary.LittleEndian.PutUint16(points[i][:], 8192)
+		binary.LittleEndian.PutUint16(points[i][2:], 8192)
+		points[i][5] = 11
+		points[i][6] = 0xf2
+	}
+	layout, e := cliff.CompileLayout(cliff.GridInput{Width: 17, Height: 17})
+	if e != nil {
+		t.Fatal(e)
+	}
+	height, e := special.CompileHeight(special.HeightInput{Value: 1536, SourceKey: special.Key{11, 71}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	snap := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: doc, Revision: 1, SourceSHA: cliff.Key{11, 72}}, View: water.GroundView{Width: 17, Height: 17, Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
+	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	ldrt, lgrs := cliff.FourCC{'L', 'd', 'r', 't'}, cliff.FourCC{'L', 'g', 'r', 's'}
+	row := cliff.CliffTypeRow{PaletteIndex: 0, ID: cliff.FourCC{'C', 'L', 'd', 'i'}, ModelStem: "R11\\Wall", RampStem: "R11\\Ramp", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: lgrs}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing}}
+	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: []cliff.FourCC{ldrt}, CliffIDs: []cliff.FourCC{row.ID}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
+	sel, e := cliff.PlanLogicalSelection(input)
+	if e != nil {
+		t.Fatal(e)
+	}
+	chosen, e := cliff.BeginSelection(sel, []cliff.CliffTypeRow{row})
+	if e != nil || chosen.Selection == nil {
+		t.Fatal("平地不应有当前模型请求", e)
+	}
+	cold, e := cliff.CompileLogicalCold(cliff.ColdInput{Layout: layout, Snapshot: snap, Selection: chosen.Selection, Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	plan, e := cliff.PlanTopologyCatalog(cliff.TopologyCatalogInput{Initial: input, InitialSelection: chosen.Selection, Height: height, SourceKey: cliff.Key{11, 73}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	cs, e := cliff.BeginTopologyCatalog(plan, []cliff.CliffTypeRow{row})
+	if e != nil {
+		t.Fatal(e)
+	}
+	for cs.Selection == nil {
+		p := cs.Probes[0]
+		cs, e = cliff.AdvanceTopologyCatalog(cs.Cursor, cliff.ModelPresence{ProbeID: p.ID, Path: p.Path, Present: r11ModelPresent(p.Path)})
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	cat, e := cliff.CompileTopologyCatalog(cs.Selection, cliff.TopologyCatalogResources{Resources: r11Resources(t, cs.Selection.ModelRequests()), GroundIDs: cs.Selection.RequiredGroundIDs(), SourceKey: cliff.Key{11, 74}, OwnedBytes: 4 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(i uint32) ([7]byte, error) { return points[i], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	cold, e = cliff.BindTopology(cold, cliff.TopologyBindInput{Catalog: cat, Layers: layers, Snapshot: snap, Limits: limits})
+	if e != nil {
+		t.Fatal(e)
+	}
+	cold, e = cliff.ColdSchedule(cold, limits)
+	if e != nil {
+		t.Fatal(e)
+	}
+	before, after := points[144], points[144]
+	after[6] = after[6]&0xf0 | 3
+	snapshot := snap
+	snapshot.View.Patch = map[uint32][7]byte{144: after}
+	lp, e := special.PreserveLayers(layers, special.LayerUpdate{Changes: []special.LayerChange{{Index: 144, Before: before, After: after}}, Point: func(i uint32) ([7]byte, error) {
+		if i == 144 {
+			return after, nil
+		}
+		return points[i], nil
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	next := snap.Stamp
+	next.Revision = 2
+	author, _, e := cliff.PrepareAuthor(cold, cliff.TopologyInput{UpdateInput: cliff.UpdateInput{Before: snapshot, Next: next, Changes: []cliff.PointChange{{Index: 144, Before: before, After: after}}, Limits: limits}, Catalog: cat, Layers: lp.Next, Work: cliff.TopologyWork{History: true, DirtyRebuildChunks: []cliff.ChunkID{5, 6, 9, 10}, TraceKey: cliff.Key{11, 75}}}, 1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	state := author.After()
+	if len(state.GroundIDs()) != 1 {
+		t.Fatal("延迟历史错误提前扩显示表")
+	}
+	points = append([][7]byte(nil), points...)
+	points[144] = after
+	snapshot.View.Points = points
+	snapshot.View.Patch = nil
+	snapshot.Stamp = state.Info().GroundStamp
+	camera, e := scheduleCamera(R11TestView(t, 1, 1280, 780, false), 1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	sum := state.ScheduleInfo()
+	executed, e := cliff.PrepareSchedule(state, cliff.ScheduleInput{DocID: doc, AuthorRevision: 2, BeforeOrder: sum.Order, AfterOrder: 2, Tick: sum.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: sum.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: layout.Info().Key, Camera: camera, Policy: schedulePolicy(sum.BootstrapKey)}, snapshot, limits)
+	if e != nil {
+		t.Fatal(e)
+	}
+	state = executed.Next
+	sum = state.ScheduleInfo()
+	if state.Info().GroundStamp.Revision != 3 || len(state.GroundIDs()) != 2 || state.GroundIDs()[1] != lgrs || sum.RequiredAuthorOrder != 2 || sum.VisibleExecutedThroughOrder != 2 {
+		t.Fatal("维护扩头必须真实新revision且自身覆盖", state.Info(), sum)
+	}
+	scene := testScene(17)
+	scene.DocID = doc
+	scene.Revision = 3
+	scene.Models = nil
+	scene.Objects = nil
+	scene.ModelState = ModelState{DocID: doc, SimulationRevision: 1}
+	scene.Terrain = TerrainSource{Width: 17, Height: 17, Points: points, GroundTiles: r11PaletteWords(state.GroundIDs())}
+	scene.Textures = nil
+	scene.Ground = nil
+	var bindings []TopologyGroundBinding
+	var rules []editdoc.GroundMaterialRule
+	for i, id := range []cliff.FourCC{ldrt, lgrs} {
+		g, a, b, r := r11Ground(t, id, i, scene.GroundProfile)
+		scene.Ground = append(scene.Ground, g)
+		found := false
+		for _, old := range scene.Textures {
+			found = found || old.Key == a.Key
+		}
+		if !found {
+			scene.Textures = append(scene.Textures, a)
+		}
+		bindings = append(bindings, b)
+		rules = append(rules, r)
+	}
+	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: doc, SourceKey: [32]byte{11, 76}, Rows: rules, MaxOwnedBytes: 16 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	scene.TerrainMaterials = &TerrainMaterialState{Universe: u, PaletteKey: state.PaletteKey(), GroundIDs: r11PaletteIDs(state.GroundIDs()), Bindings: bindings}
+	texture := AssetKey{111, 71}
+	scene.Textures = append(scene.Textures, TextureAsset{Key: texture, Sampling: SamplingNativeCliff, NativeSamplerFlags: 11, Levels: r10Mips([4]byte{224, 80, 32, 255}, 4)})
+	scene.Cliffs = &CliffSource{Key: AssetKey{11, 77}, State: state, Ground: height.Ground(), ColdCatalogBytes: 32 << 20, Profile: DefaultCliffProfile(), TopologyGroundPool: bindings, RuntimeGround: scene.Ground[:1], RuntimeGroundObjects: []cliff.TextureObjectKey{bindings[0].ObjectKey}, Textures: []CliffTextureBinding{{ObjectKey: cliff.TextureObjectKey{50}, Texture: texture, NativeSamplerFlags: 11, SourceKey: LogicalSourceKey{11, 78}}}}
+	renderer, _ := r11Open(t, scene)
+	packet := r6Packet(t, renderer)
+	defer packet.Lease.Release()
+	identity := R10TestFrozenReceipt(t, renderer, packet.Identity).Identity
+	if identity.Revision != 3 || identity.Order != 2 || identity.RequiredAuthorOrder != 2 || identity.VisibleExecutedThroughOrder != 2 || identity.PaletteKey != AssetKey(state.PaletteKey()) {
+		t.Fatal("维护新头的真实帧边界不能强制等旧作者Order", identity)
+	}
+}

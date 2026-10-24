@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
+	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
@@ -39,6 +40,7 @@ type terrainData struct {
 	textures         map[AssetKey]rendering.SceneResourceRef
 	sampling         map[AssetKey]TextureSampling
 	topologyGround   map[uint32]TopologyGroundBinding
+	rampPreview      bool
 }
 type terrainGroup struct {
 	texture    AssetKey
@@ -70,6 +72,7 @@ func (c terrainChunk) groundBounds(blight *blightChunkGPU) bounds {
 }
 
 func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef, prepared ...*cliff.State) (*terrainData, error) {
+	scheduled := len(prepared) > 0 && prepared[0] != nil && prepared[0].Scheduled()
 	if s.Width < 2 || s.Height < 2 {
 		return nil, fmt.Errorf("%w：地形尺寸%d×%d，至少需要2×2格点", ErrInvalidInput, s.Width, s.Height)
 	}
@@ -80,7 +83,7 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 	if len(s.GroundTiles) == 0 {
 		return nil, fmt.Errorf("%w：原地面表项数为0", ErrInvalidInput)
 	}
-	if len(s.GroundTiles) > maxGroundPaletteEntries {
+	if len(s.GroundTiles) > maxGroundPaletteEntries && !scheduled {
 		return nil, fmt.Errorf("%w：原地面表%d项超过首期输入预算%d项", ErrUnsupported, len(s.GroundTiles), maxGroundPaletteEntries)
 	}
 	if !finite(s.Center[0]) || !finite(s.Center[1]) {
@@ -103,7 +106,23 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 	if err != nil {
 		return nil, err
 	}
+	// 同步Open只借输入；后续Apply写自己的7B镜像，不穿透C正文或旧恢复输入。
+	if scheduled {
+		bytes, e := cliffInstanceBytes(prepared[0].Cost())
+		if e != nil {
+			return nil, e
+		}
+		// 初始完整N的映射/对象键和随后palette安装的候选副本也在分配前预留。
+		perPalette := uint64(8) + 2*uint64(unsafe.Sizeof(GroundTexture{})) + uint64(unsafe.Sizeof(cliff.TextureObjectKey{})) + 64
+		owned := uint64(len(s.Points))*7 + uint64(len(s.GroundTiles))*perPalette
+		if owned > cliff.InstanceBudgetBytes || bytes > cliff.InstanceBudgetBytes-owned {
+			return nil, fmt.Errorf("%w：作者镜像与派生联合实例预算", ErrUnsupported)
+		}
+	}
+	s.Points = append([][7]byte(nil), s.Points...)
+	s.GroundTiles = append([]uint32(nil), s.GroundTiles...)
 	t := &terrainData{source: s, layout: layout, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1, objectTokens: make(map[cliff.TextureObjectKey]uint32), textures: textures}
+	t.rampPreview = scheduled
 	t.stamp = cliff.GroundStamp{DocumentID: "legacy", Revision: 1, SourceSHA: legacyGroundSHA(s)}
 	if len(prepared) > 0 && prepared[0] != nil {
 		t.state = prepared[0].Clone()
@@ -126,7 +145,7 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 	}
 	for i, p := range s.Points {
 		index := int(p[4] & 15)
-		if index >= len(t.ground) {
+		if index >= len(t.ground) && !scheduled {
 			return nil, fmt.Errorf("%w：地形点%d（%d,%d）的低四位地面索引%d超出原表%d项（原byte4=%02x）", ErrInvalidInput, i, uint64(i)%uint64(s.Width), uint64(i)/uint64(s.Width), index, len(t.ground), p[4])
 		}
 	}
@@ -162,6 +181,9 @@ func (t *terrainData) layers(x, y int, patch map[uint32][7]byte) (keys [4]AssetK
 		return
 	}
 	for i, layer := range p.Layers {
+		if layer.PackedMaterialByte == 0xf0 {
+			continue
+		}
 		if i >= 4 {
 			return [4]AssetKey{}, [4]int{}, [4]int{}, 0
 		}
@@ -251,6 +273,9 @@ func (t *terrainData) buildDerivedChunk(index int, state *cliff.State) terrainCh
 				tile[ci] = v
 			}
 			for _, layer := range publication.Layers {
+				if layer.PackedMaterialByte == 0xf0 {
+					continue
+				}
 				g, object, e := t.groundBinding(layer, state)
 				if e != nil {
 					out.err = e
@@ -281,7 +306,7 @@ func (t *terrainData) buildDerivedChunk(index int, state *cliff.State) terrainCh
 				}
 				record := groundRecord{x: x, y: y, cell: cell, columns: int(g.Columns), palette: palette, texture: g.Texture, object: object}
 				binary.LittleEndian.PutUint32(record.order[:4], uint32(layer.Ordinal))
-				record.order[4] = byte(palette)
+				record.order[4] = layer.PackedMaterialByte
 				binary.LittleEndian.PutUint32(record.order[8:12], t.objectTokens[object])
 				binary.LittleEndian.PutUint32(record.order[12:16], uint32(x))
 				binary.LittleEndian.PutUint32(record.order[16:20], uint32(y))
@@ -365,11 +390,15 @@ func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...
 		before[5], after[5] = before[5]&0xe0, after[5]&0xe0
 		if len(trustedTopology) != 0 && trustedTopology[0] {
 			before[5], after[5], before[6], after[6] = 0, 0, 0, 0
+			if t.rampPreview && len(trustedTopology) > 1 && trustedTopology[1] {
+				before[4] &^= 0x90
+				after[4] &^= 0x90
+			}
 		}
 		if before != after {
 			return out, fmt.Errorf("%w：本批仅支持高度低十四位和原地表/变体/荒芜置清位", ErrUnsupported)
 		}
-		if int(p.After[4]&15) >= len(t.ground) {
+		if int(p.After[4]&15) >= len(t.ground) && !(t.rampPreview && len(trustedTopology) != 0 && trustedTopology[0]) {
 			return out, fmt.Errorf("%w：新地表低四位索引超出冷原表", ErrInvalidInput)
 		}
 		patch[p.Index] = p.After

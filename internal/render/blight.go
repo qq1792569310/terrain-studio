@@ -1,6 +1,8 @@
 package render
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"math"
 	"sort"
@@ -106,7 +108,16 @@ func prepareBlightState(input InitialScene, surface *cliff.State, ground *water.
 		return nil, fmt.Errorf("%w：荒芜State与canonical R6身份不同", ErrConflict)
 	}
 	cold := blight.ColdInput{Definition: source.Definition, Ground: cliff.GroundSnapshot{Stamp: surface.Info().GroundStamp, View: terrainGroundView(input.Terrain, nil), Ground: ground}, Surface: surface, Limits: blightLimits(input.Terrain)}
-	cost, err := blight.EstimateCold(cold)
+	estimate, compile := blight.EstimateCold, blight.CompileCold
+	if surface.LogicalCold() {
+		q := surface.ScheduleInfo()
+		if q.Order != 0 || q.Tick != 0 || q.ResidentCount != 0 || q.ScopeKey != (cliff.Key{}) || surface.Info().SlotCount != 0 || source.State.Cost().QuadCount != 0 {
+			return nil, fmt.Errorf("%w：已执行逻辑来源的荒芜必须从真实checkpoint和完整tail恢复", ErrConflict)
+		}
+		// 逻辑冷根只核紧凑作者页；实际维护前不得预建全图荒芜几何。
+		estimate, compile = blight.EstimateLogicalCold, blight.CompileLogicalCold
+	}
+	cost, err := estimate(cold)
 	if err != nil {
 		return nil, err
 	}
@@ -114,8 +125,8 @@ func prepareBlightState(input InitialScene, surface *cliff.State, ground *water.
 	if err != nil {
 		return nil, err
 	}
-	// 冷入口核C给出的不可变State确实来自本canonical；暖路不走这次全量核。
-	actual, err := blight.CompileCold(cold)
+	// 冷入口核C给出的不可变State来自同一canonical；暖路由完整checkpoint恢复。
+	actual, err := compile(cold)
 	if err != nil {
 		return nil, err
 	}
@@ -319,7 +330,7 @@ func (r *Renderer) prepareBlightChunks(data *blightData, next *blight.State, ids
 			return nil, fmt.Errorf("%w：荒芜chunk范围", ErrInvalidInput)
 		}
 		old := data.chunks[i]
-		if old != nil && old.key == AssetKey(g.Key) {
+		if old != nil && old.key == AssetKey(g.Key) && (!g.HasGeometry || old.geometry.Valid()) {
 			out.chunks[i] = old
 			if old.geometry.Valid() {
 				out.stats.GeometryReused++
@@ -398,4 +409,30 @@ func blightChangedIDs(p blight.Patch) []cliff.ChunkID {
 	ids = append(ids, p.RemovedChunks...)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
+}
+
+func (r *Renderer) filterScheduledBlightFrame(f *classicFrame) {
+	if r.scene.terrainMaterials == nil || f.blight == nil {
+		return
+	}
+	b, bf := r.scene.blight, f.blight
+	bf.stats.Draws, bf.stats.Quads = 0, 0
+	var key bytes.Buffer
+	key.WriteString("v3/scheduled-blight-frame/1\x00")
+	key.Write(bf.hash[:])
+	writeTerrainBoundary(&key, r.scene.terrainBoundary)
+	for i, c := range b.chunks {
+		bf.visible[i] = r.terrainResident(i)
+		bf.draws[i] = nil
+		if !bf.visible[i] || !r.scene.terrainMaterials.cache[i] || !r.scene.environment.ShowBlight || c == nil || !c.geometry.Valid() || c.count == 0 {
+			continue
+		}
+		bf.draws[i] = c
+		bf.stats.Draws++
+		bf.stats.Quads += uint64(c.count / 6)
+		waterWord(&key, uint32(i))
+		key.Write(c.key[:])
+		waterWord(&key, c.count)
+	}
+	bf.hash = AssetKey(sha256.Sum256(key.Bytes()))
 }

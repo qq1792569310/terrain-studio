@@ -35,6 +35,7 @@ type sceneData struct {
 	indices                                  map[ObjectID]int
 	shadowRestoreRevision, shadowReplayCount uint64
 	terrainBoundary                          terrainBoundary
+	terrainMaterials                         *terrainMaterialData
 }
 
 type Renderer struct {
@@ -64,6 +65,8 @@ type Renderer struct {
 	sampleBoundary uint64
 	modelPages     []*modelPacketPage
 	modelLeases    map[uint64]*modelPageLease
+	terrainDesired cliff.Key
+	terrainCycle   uint64
 }
 
 // New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
@@ -174,6 +177,17 @@ func (r *Renderer) SetView(v ViewState) error {
 	if r.view == v {
 		return nil
 	}
+	nextEpoch := uint64(1)
+	if r.target != nil {
+		nextEpoch = r.target.epoch
+		if v.Width != r.view.Width || v.Height != r.view.Height || v.Clear != r.view.Clear {
+			nextEpoch++
+		}
+	}
+	desired, scopeErr := r.desiredTerrainScope(v, nextEpoch)
+	if scopeErr != nil {
+		return scopeErr
+	}
 	if r.target == nil || v.Width != r.view.Width || v.Height != r.view.Height || v.Clear != r.view.Clear {
 		epoch := uint64(1)
 		if r.target != nil {
@@ -191,8 +205,10 @@ func (r *Renderer) SetView(v ViewState) error {
 		}
 	}
 	r.view = v
+	r.terrainDesired = desired
 	r.mu.Lock()
 	r.status.View = v
+	r.status.TerrainScope = r.terrainScopeStatus()
 	r.expireCapturesLocked()
 	r.mu.Unlock()
 	return nil
@@ -230,8 +246,24 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
+	materials, e := prepareTerrainMaterials(input, derived)
+	if e != nil {
+		return e
+	}
+	var desired cliff.Key
+	if materials != nil {
+		camera, e := scheduleCamera(r.view, r.target.epoch)
+		if e != nil {
+			return e
+		}
+		desired, e = cliff.ScheduleScopeKey(camera, schedulePolicy(materials.summary.BootstrapKey))
+		if e != nil {
+			return e
+		}
+	}
 	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	s.terrainBoundary = boundary
+	s.terrainMaterials = materials
 	var refs []rendering.SceneResourceRef
 	defer func() {
 		if err != nil {
@@ -279,6 +311,12 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = s.terrain.configureCliffGround(input.Cliffs); err != nil {
 		return err
 	}
+	if materials != nil {
+		materials.installPalette(s.terrain)
+		if err = materials.bindTerrain(s.terrain); err != nil {
+			return err
+		}
+	}
 	for _, g := range input.Ground {
 		if s.sampling[g.Texture] != SamplingNativeGroundSingleLevel {
 			return fmt.Errorf("%w：地表纹理未显式采用原级单层合同", ErrInvalidInput)
@@ -295,6 +333,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	s.shade.definitionHash = shadowDefinitionHash(s.shade.masks)
 	s.chunks = make([]terrainChunk, s.terrain.columns*s.terrain.rows)
 	for i := range s.chunks {
+		if materials != nil && !materials.cache[i] {
+			continue
+		}
 		s.chunks[i] = s.terrain.buildChunk(i, nil)
 		if err = r.registerChunk(i, &s.chunks[i], &refs, s.shade.source.ShadowEnabled); err != nil {
 			return err
@@ -304,14 +345,23 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err != nil {
 		return err
 	}
-	cliffCandidate, e := r.prepareCliffChunks(s.cliffs, derived, nil, derived.Cost(), &refs, s.shade.source.ShadowEnabled)
+	var initialCache []cliff.ChunkID
+	if materials != nil {
+		initialCache = make([]cliff.ChunkID, 0)
+		for i, present := range materials.cache {
+			if present {
+				initialCache = append(initialCache, cliff.ChunkID(i))
+			}
+		}
+	}
+	cliffCandidate, e := r.prepareCliffChunks(s.cliffs, derived, initialCache, derived.Cost(), &refs, s.shade.source.ShadowEnabled)
 	if e != nil {
 		return e
 	}
 	cliffCandidate.commit(s.cliffs)
 	s.blight = newBlights(input.Blight, preparedBlight, len(s.chunks))
 	if s.blight != nil {
-		candidate, e := r.prepareBlightChunks(s.blight, preparedBlight, nil, derived.Cost(), preparedBlight.Cost(), &refs)
+		candidate, e := r.prepareBlightChunks(s.blight, preparedBlight, initialCache, derived.Cost(), preparedBlight.Cost(), &refs)
 		if e != nil {
 			return e
 		}
@@ -352,7 +402,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = r.registerShade(s, &refs); err != nil {
 		return err
 	}
-	s.water, err = newWater(input.Water, s, input.Textures)
+	s.water, err = newWater(input.Water, s, input.Textures, input)
 	if err != nil {
 		return err
 	}
@@ -360,13 +410,17 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		s.terrain.waterPreview = true
 		var stats WaterFrameStats
 		for _, chunk := range s.water.chunks {
-			if err = r.registerWaterChunk(chunk, nil, &refs, &stats); err != nil {
+			if materials != nil && !materials.cache[chunk.index] {
+				continue
+			}
+			if err = r.registerWaterChunk(chunk, nil, &refs, &stats, materials != nil); err != nil {
 				return err
 			}
 		}
 		s.water.lastUpdate = stats
 	}
 	r.scene = s
+	r.terrainDesired = desired
 	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)
 	r.modelState = input.ModelState
 	r.lastSampleSerial = lastSample
@@ -398,6 +452,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		r.status.BlightUpdate = s.blight.lastUpdate
 	}
 	r.status.CliffUpdate = s.cliffs.lastUpdate
+	r.status.TerrainScope = r.terrainScopeStatus()
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
 	r.mu.Unlock()
 	return nil
@@ -448,6 +503,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 			r.setError("apply", id, 0, err, false)
 		}
 	}()
+	if s.terrainMaterials != nil {
+		return r.applyScheduledTerrain(delta)
+	}
 	nextBoundary, eventErr := validateTerrainEvent(delta, s.docID, s.revision, s.terrainBoundary)
 	if eventErr != nil {
 		return eventErr

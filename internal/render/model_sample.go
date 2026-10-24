@@ -37,10 +37,11 @@ type classicFrame struct {
 	water                                                      *waterFrame
 	cliff                                                      *cliffFrame
 	blight                                                     *blightFrame
+	terrain                                                    terrainBoundary
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
-	return f != nil && r.scene != nil && r.target != nil && f.author == r.scene.revision && f.camera == r.view.Revision && f.environment == r.scene.environment.Revision && f.simulation == r.modelState.SimulationRevision && f.viewEpoch == r.target.epoch
+	return f != nil && r.scene != nil && r.target != nil && f.author == r.scene.revision && f.camera == r.view.Revision && f.environment == r.scene.environment.Revision && f.simulation == r.modelState.SimulationRevision && f.viewEpoch == r.target.epoch && f.terrain == r.scene.terrainBoundary && r.TerrainScopeReady()
 }
 
 func (r *Renderer) SetModelState(next ModelState) error {
@@ -68,6 +69,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if r.scene == nil {
 		return ErrNotOpen
 	}
+	if !r.TerrainScopeReady() {
+		return ErrTerrainScopePending
+	}
 	if r.target == nil || input.DocID != r.scene.docID || input.SimulationRevision != r.modelState.SimulationRevision || input.SampleSerial == 0 || input.SampleSerial <= r.lastSampleSerial || input.Times == nil {
 		return fmt.Errorf("%w：模型准备状态/采样序号/时基", ErrConflict)
 	}
@@ -81,12 +85,15 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			r.setError("model-sample", FrameIdentity{DocID: input.DocID, Scene: r.sceneID, Revision: r.scene.revision, SimulationRevision: input.SimulationRevision, SampleSerial: input.SampleSerial}, 0, err, false)
 		}
 	}()
-	f := &classicFrame{author: r.scene.revision, camera: r.view.Revision, environment: r.scene.environment.Revision, simulation: input.SimulationRevision, sample: input.SampleSerial, viewEpoch: r.target.epoch, timeline: input.TimelineMS, global: input.GlobalElapsedMS, uniform: r.encodeFrameUniform()}
+	f := &classicFrame{author: r.scene.revision, camera: r.view.Revision, environment: r.scene.environment.Revision, simulation: input.SimulationRevision, sample: input.SampleSerial, viewEpoch: r.target.epoch, timeline: input.TimelineMS, global: input.GlobalElapsedMS, uniform: r.encodeFrameUniform(), terrain: r.scene.terrainBoundary}
 	digest := newModelFrameDigest(r, f)
 	vp := multiply(r.view.Projection, r.view.View)
 	var pending []modelSnapshotUpdate
 	// 原调用序先收水，空chunk仍占共同24B前缀；最终同一CRT排序。
 	if err = r.prepareWaterFrame(input.Water, f); err != nil {
+		return err
+	}
+	if err = r.filterScheduledWaterFrame(f); err != nil {
 		return err
 	}
 	if err = r.prepareCliffFrame(f); err != nil {
@@ -95,6 +102,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.prepareBlightFrame(f); err != nil {
 		return err
 	}
+	r.filterScheduledBlightFrame(f)
 	for _, id := range r.scene.order {
 		o := r.scene.objects[id]
 		if o.object.ShadowOnly {

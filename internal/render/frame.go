@@ -52,7 +52,9 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 	vp := multiply(r.view.Projection, r.view.View)
 	for index, chunk := range s.chunks {
 		isVisible := visible(chunk.box, vp)
-		if r.modelFrame != nil && r.modelFrame.blight != nil {
+		if s.terrainMaterials != nil {
+			isVisible = r.terrainResident(index)
+		} else if r.modelFrame != nil && r.modelFrame.blight != nil {
 			isVisible = r.modelFrame.blight.visible[index]
 		}
 		if !isVisible {
@@ -94,7 +96,7 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 	}
 	if s.shade.source.ShadowEnabled {
 		for i, chunk := range s.chunks {
-			if !visible(chunk.box, vp) {
+			if s.terrainMaterials != nil && !r.terrainResident(i) || s.terrainMaterials == nil && !visible(chunk.box, vp) {
 				continue
 			}
 			if chunk.shadeCount == 0 {
@@ -132,6 +134,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, nil
 	}
 	if r.suspended {
+		return nil, nil
+	}
+	if !r.TerrainScopeReady() {
 		return nil, nil
 	}
 	ready, err := presentationDeviceReady(r.device)
@@ -187,6 +192,19 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	r.token++
 	sample := r.modelFrame
 	id := FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Token: r.token, Revision: sample.author, View: 1, ViewEpoch: sample.viewEpoch, CameraRevision: sample.camera, EnvironmentRevision: sample.environment, SimulationRevision: sample.simulation, SampleSerial: sample.sample}
+	if sample.terrain.mode == 2 {
+		b := sample.terrain
+		id.Order = b.order
+		id.AuthorKey = b.author
+		id.PaletteKey = b.palette
+		id.MaterialUniverseKey = b.universe
+		id.DerivedKey = b.derived
+		id.ScheduleKey = b.schedule
+		id.ScopeKey = b.scope
+		id.CoverageKey = b.coverage
+		id.RequiredAuthorOrder = b.required
+		id.VisibleExecutedThroughOrder = b.visible
+	}
 	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}, Source: append([]byte(nil), sample.uniform...), Revision: id.Token}}
 	uploads = append(uploads, modelUploads...)
 	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: uploads, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}

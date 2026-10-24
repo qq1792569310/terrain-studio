@@ -303,6 +303,7 @@ type InitialScene struct {
 	Blight               *BlightSource
 	CliffRecovery        *CliffRecoveryState
 	PendingCliffChanges  []ChangeSet
+	TerrainMaterials     *TerrainMaterialState
 	Unsupported          []UnsupportedFeature
 }
 
@@ -371,6 +372,7 @@ type ChangeSet struct {
 	ObjectEvents           []ObjectEvent
 	TerrainPlan            *editdoc.TerrainPlan `json:"-"`
 	terrainBinding         *TerrainPlanBinding
+	TerrainMaterials       *editdoc.TerrainPaletteDelta `json:"-"`
 }
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。
@@ -390,6 +392,9 @@ type FrameIdentity struct {
 	Scene, Token, Revision, View, ViewEpoch, CameraRevision uint64
 	EnvironmentRevision                                     uint64
 	SimulationRevision, SampleSerial                        uint64
+	Order, RequiredAuthorOrder, VisibleExecutedThroughOrder uint64
+	AuthorKey, PaletteKey, MaterialUniverseKey              AssetKey
+	DerivedKey, ScheduleKey, ScopeKey, CoverageKey          AssetKey
 }
 
 // Receipt 只在同包真实 fence 完成且宿主报告成功呈现后发布。
@@ -465,6 +470,7 @@ type Status struct {
 	CliffUpdate                                                           CliffUpdateStats
 	Blight                                                                BlightFrameStats
 	BlightUpdate                                                          BlightUpdateStats
+	TerrainScope                                                          TerrainScopeStatus
 	LastPresented                                                         *Receipt
 	LastError                                                             *FrameError
 	Unsupported                                                           []UnsupportedFeature

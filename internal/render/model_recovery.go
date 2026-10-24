@@ -69,6 +69,9 @@ func modelRecoveryIntegrity(s *ModelRecoveryState) (out AssetKey) {
 		put(s.terrainBoundary.mode)
 		put(s.terrainBoundary.order)
 	}
+	var terrain bytes.Buffer
+	writeTerrainBoundary(&terrain, s.terrainBoundary)
+	h.Write(terrain.Bytes())
 	put(s.info.Revision)
 	put(s.info.SimulationRevision)
 	put(s.info.LastSampleSerial)
