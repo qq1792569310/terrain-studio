@@ -112,6 +112,14 @@ func r11Open(t testing.TB, raw []byte, palette [][4]byte, mixed bool, displayGro
 			t.Fatal(e)
 		}
 		path.SpecialRuntime = definition
+		records, e := doo.ParseSpecial(d.dooSpecial)
+		if e != nil {
+			t.Fatal(e)
+		}
+		// 身份行保原DOO顺序；footprint仍由SpecialRuntime消费，不混入legacy Image。
+		for _, record := range records {
+			path.TerrainDoodads = append(path.TerrainDoodads, TerrainDoodadPathingRule{TypeID: record.TypeID, Variation: record.Variation, X: record.X, Y: record.Y})
+		}
 	}
 	path.DocID, path.Revision = d.id, d.revision
 	r2Bind(t, d, path)
