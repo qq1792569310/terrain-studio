@@ -56,7 +56,12 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("准备进程共享随机：%w", err)
 	}
-	controller, err := app.New(ctx, app.Options{ProjectDir: root, WorkDir: *work, GameDir: *game, MapPath: *mapPath, Random: random})
+	logicalOwner, err := app.NewProcessRuntime(random)
+	if err != nil {
+		return fmt.Errorf("准备唯一进程逻辑owner：%w", err)
+	}
+	defer logicalOwner.Close()
+	controller, err := app.New(ctx, app.Options{ProjectDir: root, WorkDir: *work, GameDir: *game, MapPath: *mapPath, Random: random, Runtime: logicalOwner})
 	if err != nil {
 		return err
 	}

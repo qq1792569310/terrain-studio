@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.13.0"
+const Version = "0.14.0"
 
 type Options struct {
 	ProjectDir string
@@ -19,6 +19,7 @@ type Options struct {
 	GameDir    string
 	Logf       func(string, ...any)
 	Random     *kkwerand.Process
+	Runtime    *ProcessRuntime
 }
 
 // Camera的公开坐标为War3 XYZ/Z-up；内部唯一转换至Kaiju XZY/Y-up。
@@ -41,6 +42,7 @@ type Command struct {
 	TerrainView      *TerrainViewControl
 	Path             string
 	GameDir          string
+	EditorProfileID  string `json:"EditorProfileID,omitempty"`
 	gui              bool
 	cameraRevision   uint64
 	pointerInput     uint64
@@ -102,6 +104,8 @@ type Snapshot struct {
 	Camera           Camera
 	Playback         PlaybackSnapshot
 	Water            WaterSnapshot
+	Effects          EffectSnapshot
+	EditorProfile    *sceneimport.EditorProfileInfo
 	TerrainView      TerrainViewSnapshot
 	Blight           *BlightResourceSnapshot
 	Special          *SpecialResourceSnapshot

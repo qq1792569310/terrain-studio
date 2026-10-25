@@ -1,0 +1,244 @@
+package mdx
+
+import (
+	"math"
+	"strings"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
+)
+
+// SelectClassicStand保5F49F0的前缀候选、原指数归权及4D7050半开抽样；不公开seed。
+// 序列为空返回-1；有序列而无候选/权重未命中时保原fallback slot0。
+func SelectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transaction) (int32, error) {
+	if random == nil {
+		return -1, p2err("Stand选择缺原共享事务")
+	}
+	count := 0
+	type choice struct {
+		index  int32
+		weight int32
+	}
+	choices := []choice{}
+	total := int32(0)
+	for i, seq := range sequences {
+		if !seq.Compiled {
+			continue
+		}
+		if seq.Index != uint32(i) {
+			return -1, p2err("Stand序列元数据乱序")
+		}
+		count++
+		if len(seq.Name) < 5 || !strings.EqualFold(seq.Name[:5], "stand") {
+			continue
+		}
+		weight, err := p2sequenceWeight(seq.Rarity)
+		if err != nil {
+			return -1, err
+		}
+		integer, err := p2trunc(p2mul(p2f(weight), p2f(100)))
+		if err != nil {
+			return -1, err
+		}
+		choices = append(choices, choice{int32(seq.Index), integer})
+		total = int32(uint32(total) + uint32(integer))
+	}
+	if count == 0 {
+		return -1, nil
+	}
+	if len(choices) == 0 {
+		return 0, nil
+	}
+	picked, err := random.Range(1, total)
+	if err != nil {
+		return -1, err
+	}
+	sum := int32(0)
+	for _, c := range choices {
+		sum = int32(uint32(sum) + uint32(c.weight))
+		if picked <= sum {
+			return c.index, nil
+		}
+	}
+	return 0, nil
+}
+func PRE2SelectStand(definition *PRE2Definition, random *kkwerand.Transaction) (int32, error) {
+	if definition == nil {
+		return -1, p2err("Stand定义为空")
+	}
+	return SelectClassicStand(definition.sequences, random)
+}
+
+func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix, error) {
+	if !nativeNodeFinite(input.ModelWorld[:]...) {
+		return nil, p2err("发布实例WORLD非有限")
+	}
+	if input.ModelWorld[3] != 0 || input.ModelWorld[7] != 0 || input.ModelWorld[11] != 0 || input.ModelWorld[15] != 1 {
+		return nil, p2err("发布实例WORLD不是仿射")
+	}
+	if input.Time.Sequence < -1 || input.Time.Sequence >= int32(d.info.CompiledSequenceCount) {
+		return nil, p2err("发布序列不在原编译目录")
+	}
+	if input.Time.Sequence >= 0 {
+		seq := d.sequences[input.Time.Sequence]
+		if input.Time.FrameMS < seq.Start || input.Time.FrameMS > seq.End {
+			return nil, p2err("发布帧不在选定序列")
+		}
+	}
+	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.ModelWorld)))
+	if err != nil {
+		return nil, err
+	}
+	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
+	if input.Camera.Present {
+		if !nativeNodeFinite(input.Camera.Eye[:]...) || !nativeNodeFinite(input.Camera.Target[:]...) || !nativeNodeFinite(input.Camera.Direction[:]...) {
+			return nil, p2err("发布相机不是有限值")
+		}
+		eye, target := [3]float64{}, [3]float64{}
+		for i := 0; i < 3; i++ {
+			eye[i] = float64(input.Camera.Eye[i])
+			target[i] = float64(input.Camera.Target[i])
+			context.CameraDirection[i] = float64(input.Camera.Direction[i])
+		}
+		context.CameraPosition = &eye
+		context.CameraTarget = &target
+	}
+	stacks := make([]nativeNodeMatrix, len(d.nodes))
+	for i, n := range d.nodes {
+		parent, parentPivot := root.world, [3]float32{}
+		if n.parent >= 0 {
+			parent, parentPivot = stacks[n.parent], d.nodes[n.parent].pivot
+		}
+		t := n.trs.translation.vector(input.Time, d.sequences, d.globals, [3]float32{})
+		scale := n.trs.scaling.vector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1})
+		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		rotation := classicMatrix16(classicQuaternion48(q))
+		stack, _, e := nativeNodeTransformPrepared(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation)
+		if e != nil {
+			return nil, e
+		}
+		stacks[i] = stack
+	}
+	return stacks, nil
+}
+func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
+	source := e.definition.emitters[e.ordinal]
+	p := source.properties
+	d := e.definition
+	static := [8]float32{p.Speed, p.Variation, p.Latitude, p.Gravity, p.EmissionRate, p.Length, p.Width, 1}
+	var values [8]float32
+	for i, t := range source.tracks {
+		values[i] = t.vector(input.Time, d.sequences, d.globals, [3]float32{static[i]})[0]
+		if !p2finite(values[i]) {
+			return p2err("发布发射轨道超过有限f32")
+		}
+	}
+	// 原visibility只决定连续门；Squirt另由rate的0→正转换触发一次burst。
+	e.flags &^= 1
+	if values[7] > 0 && p.Squirt == 0 {
+		e.flags |= 1
+	}
+	e.parameters.variation, e.parameters.speed = values[1], values[0]
+	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
+		e.flags |= 0x20
+	}
+	e.parameters.rate = max(values[4], 0)
+	e.parameters.gravity, e.parameters.latitude = values[3], p2latitude(values[2])
+	e.parameters.width, e.parameters.length = values[6], values[5]
+	return nil
+}
+func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) error {
+	if s == nil {
+		return p2err("系统未构造")
+	}
+	m := s.models[key]
+	if m == nil || m.retired {
+		return p2err("发布模型不在实际目录")
+	}
+	if len(input.Deltas) != len(m.emitters) {
+		return p2err("发布delta数量不完整")
+	}
+	for i, v := range input.Deltas {
+		if v.SourceOrdinal != uint32(i) || !p2finite(v.Seconds) {
+			return p2err("发布delta乱序或非有限")
+		}
+	}
+	newActive := 0
+	for ordinal, id := range m.emitters {
+		if s.emitters[id] == nil {
+			return p2err("模型物理slot已释放")
+		}
+		if s.emitters[id].flags&0x800 == 0 && math.Abs(float64(input.Deltas[ordinal].Seconds)) >= math.Ldexp(1, -22) {
+			newActive++
+		}
+	}
+	if err := s.reserveDirectory(&s.active, newActive); err != nil {
+		return err
+	}
+	if err := s.checkBudget(0, 0, uint64(len(m.definition.nodes))*64+4096); err != nil {
+		return err
+	}
+	stacks, err := m.definition.sampleNodes(input)
+	if err != nil {
+		return err
+	}
+	angle := p2store(p2mul(p2f(math.Float32frombits(0x40490fdb)), p2f(.5)))
+	rotation, err := p2zRotation(angle)
+	if err != nil {
+		return err
+	}
+	for _, ordinal := range m.definition.publicationOrder {
+		e := s.emitters[m.emitters[ordinal]]
+		if e == nil {
+			return p2err("模型物理slot已释放")
+		}
+		if err = e.publishProperties(input); err != nil {
+			return err
+		}
+		pivotStack := classicMatrix48(stacks[m.definition.plan.groups[ordinal][0]])
+		e.world = p2multiply48(pivotStack, rotation)
+		e.sortCenter = p2sortCenter(classicMatrix48(nativeNodeMatrix(input.ModelWorld)), m.definition.emitters[ordinal].public.SourcePivot)
+		delta := input.Deltas[ordinal].Seconds
+		if math.Abs(float64(delta)) < math.Ldexp(1, -22) {
+			e.flags |= 0x80
+			continue
+		}
+		e.flags |= 0x40
+		if err = s.stepEmitter(e, delta); err != nil {
+			return err
+		}
+		if e.flags&0x800 == 0 {
+			e.flags |= 0x800
+			s.held = p2remove(s.held, e.id)
+			s.active = append(s.active, e.id)
+		}
+	}
+	m.time = input.Time
+	m.published = true
+	return s.checkBudget(0, 0, 0)
+}
+
+func p2zRotation(angle float32) (ClassicMatrix48, error) {
+	sin, cos, err := p2sincos(angle)
+	if err != nil {
+		return ClassicMatrix48{}, err
+	}
+	oneMinusCos := p2store(p2sub(p2f(1), cos))
+	return ClassicMatrix48{p2store(cos), p2store(sin), 0, -p2store(sin), p2store(cos), 0, 0, 0, p2store(p2add(p2f(oneMinusCos), cos))}, nil
+}
+
+// ShoreModelWorld沿5F13E0→466F30→4661D0→4BAAD0的单位scale模型WORLD。
+// 这里只作原坐标数学，摄像机和Kaiju换轴仍由实际消费者各执行一次。
+func ShoreModelWorld(position [3]float32, zRotation float32) ([16]float32, error) {
+	if !nativeNodeFinite(position[:]...) || !p2finite(zRotation) {
+		return [16]float32{}, p2err("岸浪模型WORLD输入非有限")
+	}
+	world := classicIdentity48()
+	world[9], world[10], world[11] = position[0], position[1], position[2]
+	if math.Abs(float64(zRotation)) >= float64(math.Float32frombits(0x34800000)) {
+		rotation, err := p2zRotation(zRotation)
+		if err != nil {
+			return [16]float32{}, err
+		}
+		world = p2multiply48(world, rotation)
+	}
+	return [16]float32(classicMatrix16(world)), nil
+}

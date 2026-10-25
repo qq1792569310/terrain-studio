@@ -2,23 +2,23 @@
 
 独立的 Warcraft III 地形预览与编辑器。目标是完整 War3 真实渲染 1:1 与 KKWE 真实编辑，冲突时优先 KKWE 可编辑渲染方式。
 
-2026-10-25 已恢复推进。最新已验版本是 **0.13.0**；[R12 Noise完整编辑闭环](docs/R12-NOISE-EDITING-PLAN.md)已在受支持域通过相关验收。地形编辑通过 HTTP/MCP，已有 GUI 保留。
+2026-10-25 已恢复推进。最新已验版本是 **0.14.0**；[R13真实岸浪及必要PRE2](docs/R13-SHORE-PRE2-PLAN.md)与既有五height水域闭环已在受支持域通过相关验收。地形编辑通过 HTTP/MCP，已有 GUI 保留。
 
 ## 最新已验范围
 
-[0.13.0 验收报告](docs/ACCEPTANCE-0.13.0.md)确认Noise高度作者、直接派生、历史/恢复、HTTP/MCP新帧及保存冷开闭环通过。本版EXE SHA256为 `a83478a7b2ad3733daedd1b07821743baafb7594302309018732cb3fb759a48c`；实际来源绑定基线HEAD加本批工作树的2019项编译输入，维护提交不代替编译来源。
+[0.14.0 验收报告](docs/ACCEPTANCE-0.14.0.md)确认岸浪、必要通用PRE2、两Enforce profile、合法高度编辑的局部生灭、历史/暖恢复和保存冷开通过。本版EXE SHA256为 `7154a86b529fbd1e5ff98d0e5ca5ec041236a9404f953c18557a3597c4de3a6d`；实际来源绑定基线`c354c8f`加本批工作树的2046项编译选源，维护提交不代替编译来源。
 
 | 已有能力 | 范围与限制 |
 |---|---|
-| 地形作者 | Raise/Lower/Plateau/Smooth/Noise、普通纹理、干陆荒芜置清、普通干陆五种层级算子、native/composite 坡道；各工具仍核实际消费者与完整影响域 |
+| 地形作者 | Raise/Lower/Plateau/Smooth/Noise含水/邻水135约束、普通纹理、干陆荒芜置清、普通干陆五种层级算子、native/composite坡道；raw高度与cliff水尾边界保持 |
 | 材质与调度 | 完整作者表、真实可达材质准备、合法 append、逐块 BuiltPalette/执行态、延迟维护及同 Doc 恢复；作者表与运行缓存分开 |
-| 地形显示 | 普通地面、SavedSHD receiver、固定 bshd、普通水、普通 cliff/ramp、荒芜、现存 DOO 特殊地形模型及已支持的局部派生 |
-| 模型与宿主 | 合格经典动态主网格、实例时钟/材质、资源缓存、后台加载、相机/窗口生命周期与有身份的新帧 |
+| 地形显示 | 普通地面、SavedSHD receiver、固定bshd、普通水及真实岸浪、普通cliff/ramp、荒芜、现存DOO特殊地形和已支持的局部派生 |
+| 模型与宿主 | 合格经典动态主网格、纯效果/混合模型PRE2共同消费者、实例时钟/材质、有限资源缓存、后台加载和有身份的新帧 |
 | 编辑与保存 | 同一作者队列、CAS/幂等/历史、W3E/DOO/WPM 按真实改动写出、原包保护、独立审计与同 EXE 新 PID 重开 |
 
-0.13.0 CPU/race每模式32主99子、四包通过，按23首轮＋8 render-r1＋1 receiver-r2的实际来源闭合，未在最后源码全32重跑；race无DATA RACE。唯一GPU为5copy＋1nocapture、8控制点，HTTP/MCP为8阶段/6PNG、唯一Save及新PID冷开。SaveReceipt逻辑写W3E/WPM，独立审计只有W3E字节变化、原WPM保持；精确身份、容差与失败关闭依据见报告，先前模块见[阶段索引](docs/CONSTRUCTION-PLAN.md)。
+0.14.0有效CPU/race各96唯一主、0 skip，按逐名真实来源合并，未在最终源码全套重跑。唯一GPU实际5copy＋1nocapture/9控制点；HTTP主八阶段5PNG、冷开1PNG及off2PNG通过，Save请求恰1。逻辑写集与独立字节改变均为W3E/WPM，前缀和其它成员保持。测试进程均受控Stop，未把它写成正常GUI退出验收；精确来源和限制见报告。
 
-完整 V3、零售客户端逐帧 1:1、完整 FX/附件/局部灯/环境、岸浪、水位/深浅水作者、special 增删旋转及顶部空间语义等仍未完成。水和 special 参与当前直接派生不等于开放其独立完整作者工具；性能不能成为永久省略效果的理由。
+完整V3、零售客户端逐帧1:1、PREM/丝带/附件/局部灯/环境、水位/深浅水新作者、普通cliff水尾产品接线、special增删旋转及顶部空间语义仍未完成。VIEW法线光照桥、缓存归一及NaN primitive安全消费为明确V3裁决；水作者已有后续原PE静态补证，仍须完整实施验收。性能不能成为永久省略效果的理由。
 
 ## 使用与构建
 

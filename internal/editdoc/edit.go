@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"unsafe"
 )
 
 type historyEntry struct {
@@ -13,7 +14,10 @@ type historyEntry struct {
 	updated        []PlacementChange
 	events         []PlacementEvent
 	cost           int64
+	terrainSource  TerrainHistorySource
 }
+
+const historyEntryBaseCost = int64(unsafe.Sizeof(historyEntry{}))
 
 type commandMemo struct {
 	fingerprint      [32]byte
@@ -178,7 +182,10 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
-	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), events: append([]PlacementEvent(nil), result.PlacementEvents...), cost: 128 + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256 + int64(len(result.PlacementEvents))*16}
+	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), events: append([]PlacementEvent(nil), result.PlacementEvents...), cost: historyEntryBaseCost + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256 + int64(len(result.PlacementEvents))*16}
+	if len(points) != 0 {
+		entry.terrainSource = TerrainHistoryRawHeight
+	}
 	retained := d.historyUsed
 	for _, old := range d.history[d.cursor:] {
 		retained -= old.cost
@@ -349,6 +356,10 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	terrain, err := d.planTerrain(meta, result.Points, true, work, 0)
 	if err != nil {
 		return ChangeSet{}, err
+	}
+	if terrain != nil {
+		// 只借已入栈原作者类别；work.History与净7B都不能证明原操作类型。
+		terrain.info.History, terrain.info.HistorySource = true, entry.terrainSource
 	}
 	if err := d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
 		return ChangeSet{}, err

@@ -172,7 +172,7 @@ func TestR8BlightStrokeHistoryAndBudget(t *testing.T) {
 			t.Fatal("活动手势允许历史移动", err)
 		}
 		set := r8Stamp(t, d, "gesture", 1, 3, 3, false)
-		if set.Change.Revision != 2 || len(set.Change.Points) != 1 || d.State().CanUndo || d.State().HistoryBytes != 160 {
+		if set.Change.Revision != 2 || len(set.Change.Points) != 1 || d.State().CanUndo || d.State().HistoryBytes != historyEntryBaseCost+32 {
 			t.Fatal("stamp未即时发布或提前封历史")
 		}
 		clear := r8Stamp(t, d, "gesture", 2, 3, 3, true)

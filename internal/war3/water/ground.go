@@ -65,15 +65,24 @@ func (d *GroundDefinition) WaterCorner(view GroundView, index uint32, typeHeight
 }
 
 type groundKernel struct {
-	view    GroundView
-	minimum int
-	highs   map[uint32]bool
-	ranks   map[uint32]int
-	classes map[uint32]byte
+	view      GroundView
+	read      func(uint32) ([7]byte, error)
+	readError error
+	minimum   int
+	highs     map[uint32]bool
+	ranks     map[uint32]int
+	classes   map[uint32]byte
 }
 
 func (k *groundKernel) point(index uint32) [7]byte {
 	if value, ok := k.view.Patch[index]; ok {
+		return value
+	}
+	if k.read != nil {
+		value, err := k.read(index)
+		if err != nil && k.readError == nil {
+			k.readError = err
+		}
 		return value
 	}
 	return k.view.Points[index]

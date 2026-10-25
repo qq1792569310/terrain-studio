@@ -1,6 +1,8 @@
 # V3 当前接口与所有权
 
-2026-10-25 更新。最新已验接口基线为[0.13.0](ACCEPTANCE-0.13.0.md)，[R12 Noise](R12-NOISE-EDITING-PLAN.md)复用既有高度DTO、队列、同体计划和保存接口，完整受支持闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
+2026-10-25 更新。最新已验接口基线为[0.14.0](ACCEPTANCE-0.14.0.md)，[R13](R13-SHORE-PRE2-PLAN.md)岸浪、必要PRE2、水域高度/profile及历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
+
+普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有，深浅水新作者与普通cliff水尾尚未接入产品。
 
 ## 依赖方向与 owner
 
@@ -21,6 +23,7 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 - Meta为CommandID与ExpectedRevision；app另核DocID。成功/Noop命令先memo后CAS，同请求重放不重放delta；失败不消费成功memo。
 - TerrainPointChange保存完整Before/After [7]byte；DirtyMask描述类型化潜在派生域，不授予写位权限。对象Updated保存前后正文，ObjectEvents保实际拆挂顺序。
 - 一个手势分多Stamp即时发布，外层一次历史；取消只终止输入、保已提交可Undo。历史预算整事务预检，不能截断既有历史。
+- `HistorySource`在接纳作者入栈时封存，Undo/Redo只回放既有net；scheduled的Topology维护Kind不能代替原操作来源。仅HeightMaterial来源且完整7B合法可获水高度消费者资格，Topology/Ramp/RawHeight/Unknown不获该例外。
 - Apply/Undo/Redo在任何作者页、历史游标、随机状态或贡献发布前，完整核意图、实际点、全部halo、政策与预算；未支持真实消费者整事务拒绝。
 - 作者稳定Handle与运行slot/generation分别表达。RuntimeAngle为权威运行角，冷兼容只做一次；运行态角变化不冒DOO作者字段变化。
 
@@ -44,17 +47,25 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 
 Profile只有实际主网格/全部消费者、pathing/footprint与固定shadow已知且完整准备后才Editable；不再沿用R1“只能pathing=none”的旧限制。unknown和未支持FX继续明确拒绝。Special pathing footprint不能替代实际模型XY读取范围。
 
-冷摘要是来源事实，不是当前热几何全文。普通水当前按原WaterFlag创建完整首类型；干图首次加水尚需新模块完成资源准备。水/shore/special作者资格只按其完整实现授信，不随现有RampReady自动泛化。
+冷摘要是来源事实，不是当前热几何全文。R13把潜在完整水/shore资源预冷与真实类型创建分开；count0不读无用模型stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断干陆工具。干图首次水型激活及水word/special新作者仍须后续完整模块。
+
+R13实际桥见[实施接口收口](../tmp/r13-20261025/c-native-facts/runtime-api-contract-r1-implementation.md)：独立PRE2Definition允许纯效果；逐emitter纹理保源TextureID/TEXS/ownID，真实profile替换保sampler。RuntimeSourceKey与AssetKey、LogicalSourceKey分域，当前缓存归一和最后Doc owner释放属明确V3策略，不能冒原缓存完全1:1。
+
+PRE2固定VIEW法线经相机正交转置到Unit light域为V3光照桥，原Gx传输未完整闭证；合法零段NaN保原sample/quad/hash后由shader安全裁去非有限primitive。两者不以产品控制点通过替代原D3D像素对照。
 
 ## app、renderer 与宿主
 
 [app.Command/Job/Snapshot/Observation](../internal/app/types.go)是唯一公开桥；队列64、Job元数据128，公开delta最多256项并标截断，作者事务正文保持完整。观察协议和六MCP工具见[协议](PROTOCOL-AND-EVIDENCE.md)，类型实现仍归A的observe。
 
-worker持有作者顺序并执行Open/Save/恢复；宿主owner线程执行renderer安装/Apply/绘制/GPU操作。冷候选按load generation接纳，过期独立候选可丢弃，同Doc恢复不得误关仍被当前使用的Document。
+worker执行Open/Save/恢复；R13由[ProcessRuntime](../internal/app/process_runtime.go)统一串行作者和FX CPU事件，宿主线程保GPU安装/Apply/绘制。原序为GlobalStep旧参数→实际Schedule建退→water/shorepose→对象pose→Snapshot；Publish可按原立即Step，重试不再推进。冷候选按generation接纳，同Doc恢复保现运行体和完整尾。
+
+Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；State给ID/值/来源，RulesID绑定同值。raw `edit.Height`保原干陆/完整halo入口，宿主仅在真正新Apply政策期标记，Document的memo/CAS/Noop优先级保持；Brush五工具走135，Undo/Redo不包raw标记。
+
+只读PRE2 Snapshot绑定Doc/Revision/TerrainOrder、SimulationRevision/SampleSerial、两phase与CameraRevision；`PRE2DrawModels`明确本帧可提交集合，非resident Active不因仍活就全图Draw。实际完成包`Receipt.PRE2SampleHash`直通PNG，State逻辑Effects/SystemDigest与它分域。
 
 [render.InitialScene/ChangeSet/FrameIdentity/Receipt](../internal/render/types.go)区分DocID、作者revision、Scene/Token/View/ViewEpoch、相机、环境、SimulationRevision/SampleSerial。ApplyAccepted不等于完成；真实completion和present齐全且身份匹配才发布新帧。共享backing仍由旧flight/lease持有时不可覆盖。
 
-模型/水时钟、当前Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause不Advance(0)重置相位，模型seek/倍率不改水相位；联合sample整帧成功后发布。
+模型/水时钟、PRE2系统及shore实例、Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause跳过FX Step，不以Step(0)冒冻结；模型seek/倍率不改水相位，联合sample整帧成功后发布。
 
 ## 保存与生命周期
 
@@ -66,4 +77,4 @@ W3E以完整作者7B和原表序列化；DOO保版本、未编辑行与Special�
 
 ## 当前证据边界
 
-0.13相关CPU/race每模式32主99子、四包，唯一GPU 5copy＋1nocapture/8控制点，HTTP/MCP 8阶段/6PNG、唯一保存/独立审计和同EXE新PID冷开均通过；精确分源与未重跑域见[验收报告](ACCEPTANCE-0.13.0.md)。SaveReceipt逻辑写W3E/WPM而独立字节改变仅W3E，不能互换两层证据。这不是全量V3、完整KKWE编辑语义、原D3D8/零售客户端整帧等效或真实heap峰值结论。历史接口与失败不反写，阶段入口见[施工索引](CONSTRUCTION-PLAN.md)。
+0.14有效CPU/race各96唯一主按实际来源合并；唯一GPU5copy＋1nocapture/9控制点，HTTP主八阶段5PNG、冷开1PNG、off2PNG及唯一保存独立审计通过，见[验收报告](ACCEPTANCE-0.14.0.md)。本版SaveReceipt逻辑写集和独立字节改变均为W3E/WPM，仍分层核验。测试进程为受控Stop，不冒正常GUI关闭或宿主析构验收；原D3D8/零售整帧等效、完整目标与真实heap峰值均未完成。历史接口和失败不反写。

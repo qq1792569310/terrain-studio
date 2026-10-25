@@ -1,0 +1,348 @@
+package render
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"unsafe"
+
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+const pre2RenderByteLimit uint64 = 64 << 20
+
+type pre2Draw struct {
+	emitter    mdx.PRE2EmitterSnapshot
+	definition mdx.PRE2EmitterDefinition
+	source     *modelSourceGPU
+	binding    ModelTextureBinding
+	descriptor nativeDescriptor
+	vertices   []rendering.Vertex
+	indices    []uint32
+	hash       AssetKey
+	collected  bool
+	token      uint32
+}
+type pre2Frame struct {
+	info        mdx.PRE2SnapshotInfo
+	draws       []*pre2Draw
+	byModel     map[uint64][]*pre2Draw
+	stats       PRE2FrameStats
+	hash        AssetKey
+	projection  [16]float32
+	normalWorld [3]float32
+	eligible    map[derivedModelKey]bool
+}
+type derivedModelKey struct{ id, generation uint64 }
+
+func (r *Renderer) pre2HeldBytes() uint64 {
+	var n uint64
+	if r.modelFrame != nil && r.modelFrame.pre2 != nil {
+		n = r.modelFrame.pre2.stats.OwnedBytes
+	}
+	for _, p := range r.modelPages {
+		n += p.pre2Bytes
+	}
+	return n
+}
+func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) error {
+	if input.PRE2 == nil {
+		if len(input.DerivedModels) != 0 {
+			for _, d := range input.DerivedModels {
+				if s := r.scene.modelSources[modelSourceID{d.Asset, d.SourceKey}]; s != nil && s.asset.PRE2 != nil {
+					return fmt.Errorf("%w：派生PRE2模型缺少快照", ErrConflict)
+				}
+			}
+		}
+		for _, id := range r.scene.order {
+			o := r.scene.objects[id]
+			if o.object.ShadowOnly {
+				continue
+			}
+			if s := r.scene.modelSources[sourceID(o.object)]; s != nil && s.asset.PRE2 != nil {
+				return fmt.Errorf("%w：对象PRE2缺少逻辑快照", ErrConflict)
+			}
+		}
+		return nil
+	}
+	info := input.PRE2.Info()
+	if info.DocID != input.DocID || info.Revision != r.scene.revision || info.TerrainOrder != r.scene.terrainBoundary.order {
+		return ErrTerrainScopePending
+	}
+	if info.SimulationRevision != input.SimulationRevision || info.SampleSerial != input.SampleSerial || info.CameraRevision != r.view.Revision || input.PRE2Bindings == nil || input.PRE2DrawModels == nil || !r.view.NativeCamera.Present {
+		return fmt.Errorf("%w：PRE2采样/相机/绑定/提交目录身份", ErrConflict)
+	}
+	n := input.PRE2.EmitterCount()
+	if n < 0 || uint64(n) > pre2RenderByteLimit/uint64(unsafe.Sizeof(pre2Draw{})) {
+		return fmt.Errorf("%w：PRE2发射器目录预算", ErrUnsupported)
+	}
+	owned := uint64(unsafe.Sizeof(pre2Frame{})) + 1024 + uint64(n)*(uint64(unsafe.Sizeof(pre2Draw{}))+1024)
+	held := r.pre2HeldBytes()
+	if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || len(input.PRE2DrawModels) > n {
+		return fmt.Errorf("%w：PRE2完整目录与旧flight同时峰值", ErrUnsupported)
+	}
+	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, eligible: make(map[derivedModelKey]bool)}
+	for _, id := range input.PRE2DrawModels {
+		k := derivedModelKey{id.ModelInstanceID, id.Generation}
+		if k.id == 0 || k.generation == 0 || p.eligible[k] {
+			return fmt.Errorf("%w：PRE2提交目录重复/空代", ErrConflict)
+		}
+		p.eligible[k] = true
+	}
+	seen := make(map[uint64]bool, n)
+	view := pre2View(r.view.View)
+	textureTokens := make(map[LogicalSourceKey]uint32)
+	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
+	var definitionWork uint64
+	for i := 0; i < n; i++ {
+		e, err := input.PRE2.Emitter(i)
+		if err != nil {
+			return err
+		}
+		if e.ModelInstanceID == 0 || e.EmitterInstanceID == 0 || e.Generation == 0 || seen[e.EmitterInstanceID] {
+			return fmt.Errorf("%w：PRE2实例身份重复或为空", ErrConflict)
+		}
+		seen[e.EmitterInstanceID] = true
+		a, k, err := input.PRE2Bindings.ResolvePRE2Binding(e.ModelInstanceID)
+		if err != nil {
+			return err
+		}
+		s := r.scene.modelSources[modelSourceID{a, k}]
+		if s == nil || s.asset.PRE2 == nil || s.asset.PRE2.Info().Key != e.DefinitionKey {
+			return fmt.Errorf("%w：PRE2定义或实际来源不匹配", ErrConflict)
+		}
+		defs, knownDefinition := definitions[s]
+		if !knownDefinition {
+			bytes := uint64(s.asset.PRE2.Info().EmitterCount) * uint64(unsafe.Sizeof(mdx.PRE2EmitterDefinition{}))
+			if bytes > pre2RenderByteLimit || definitionWork > pre2RenderByteLimit-bytes {
+				return fmt.Errorf("%w：PRE2定义getter完整工作区", ErrUnsupported)
+			}
+			definitionWork += bytes
+			if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || definitionWork > pre2RenderByteLimit-held-owned {
+				return fmt.Errorf("%w：PRE2getter与旧flight同时峰值", ErrUnsupported)
+			}
+			defs = s.asset.PRE2.PRE2Emitters()
+			definitions[s] = defs
+		}
+		var d *mdx.PRE2EmitterDefinition
+		for j := range defs {
+			if defs[j].SourceOrdinal == e.SourceOrdinal {
+				d = &defs[j]
+				break
+			}
+		}
+		b, ok := s.pre2Textures[e.SourceOrdinal]
+		if d == nil || !ok || d.TextureID < 0 || b.TextureID != uint32(d.TextureID) || d.Material.GXBlendMode < 1 || d.Material.GXBlendMode > 5 {
+			return fmt.Errorf("%w：PRE2源/材质/纹理身份", ErrInvalidInput)
+		}
+		for _, v := range e.NodeWorld {
+			if !finite(v) {
+				return ErrInvalidInput
+			}
+		}
+		for _, v := range e.SortCenter {
+			if !finite(v) {
+				return ErrInvalidInput
+			}
+		}
+		count := uint64(0)
+		if e.RuntimeFlags&4 != 0 {
+			count++
+		}
+		if e.RuntimeFlags&8 != 0 {
+			count++
+		}
+		workspace := uint64(8)
+		if e.RuntimeFlags&0x10 != 0 {
+			workspace += uint64(unsafe.Sizeof(pre2Depth{}))
+		}
+		bytes := uint64(len(e.Live)) * (uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{})) + workspace + count*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+24))
+		if bytes > pre2RenderByteLimit || owned > pre2RenderByteLimit-bytes {
+			return fmt.Errorf("%w：PRE2完整quad超过预算", ErrUnsupported)
+		}
+		owned += bytes
+		if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || definitionWork > pre2RenderByteLimit-held-owned {
+			return fmt.Errorf("%w：PRE2候选与旧flight同时峰值", ErrUnsupported)
+		}
+		for _, l := range e.Live {
+			for _, v := range l.Particle.Position {
+				if !finite(v) {
+					return ErrInvalidInput
+				}
+			}
+			for _, v := range l.Particle.Velocity {
+				if !finite(v) {
+					return ErrInvalidInput
+				}
+			}
+			if !finite(l.Particle.Age) {
+				return ErrInvalidInput
+			}
+		}
+		textureToken, known := textureTokens[b.SourceKey]
+		if !known {
+			textureToken = uint32(len(textureTokens) + 1)
+			textureTokens[b.SourceKey] = textureToken
+		}
+		draw := &pre2Draw{emitter: e, definition: *d, source: s, binding: b, token: uint32(i + 1), descriptor: nativeDescriptor{d.Material.DisableFlags, 1, 0, textureToken, 0, d.Material.GXBlendMode}}
+		p.stats.Emitters++
+		p.stats.LiveParticles += uint64(len(e.Live))
+		if e.Retired {
+			// 706330仅养尾与回收；46DBC0/46F100只遍历当前模型数组，没有系统退休目录提交。
+			p.stats.RetiredEmitters++
+		} else {
+			draw.vertices, draw.indices, err = pre2QuadGeometry(*d, e, view)
+			if err != nil {
+				return err
+			}
+			p.byModel[e.ModelInstanceID] = append(p.byModel[e.ModelInstanceID], draw)
+		}
+		draw.hash = pre2DrawHash(draw)
+		p.draws = append(p.draws, draw)
+	}
+	for _, list := range p.byModel {
+		sort.Slice(list, func(i, j int) bool { return list[i].emitter.SourceOrdinal < list[j].emitter.SourceOrdinal })
+		for i := 1; i < len(list); i++ {
+			if list[i-1].emitter.SourceOrdinal == list[i].emitter.SourceOrdinal {
+				return fmt.Errorf("%w：同模型重复PRE2源", ErrConflict)
+			}
+		}
+	}
+	for k := range p.eligible {
+		list := p.byModel[k.id]
+		if len(list) == 0 || list[0].emitter.Generation != k.generation {
+			return fmt.Errorf("%w：PRE2提交目录没有同代活动快照", ErrConflict)
+		}
+	}
+	p.stats.OwnedBytes = owned
+	f.pre2 = p
+	return nil
+}
+
+func pre2DrawHash(d *pre2Draw) AssetKey {
+	w := newSnapshotDigest("v3/pre2-draw/v1\x00")
+	e := d.emitter
+	w.bytes(e.DefinitionKey[:])
+	w.u64(e.ModelInstanceID)
+	w.u64(e.EmitterInstanceID)
+	w.u64(e.Generation)
+	w.u32(e.SourceOrdinal)
+	w.u32(e.RuntimeFlags)
+	w.flag(e.Retired)
+	w.matrix(e.NodeWorld)
+	for _, n := range e.SortCenter {
+		w.f32(n)
+	}
+	w.bytes(d.source.asset.Key[:])
+	w.bytes(d.source.asset.SourceKey[:])
+	w.bytes(d.source.asset.RuntimeSourceKey[:])
+	w.bytes(d.binding.Texture[:])
+	w.bytes(d.binding.SourceKey[:])
+	w.u32(d.binding.TextureID)
+	w.u32(d.binding.NativeSamplerFlags)
+	b := d.descriptor.bytes()
+	w.bytes(b[:])
+	w.u64(uint64(len(e.Live)))
+	for _, l := range e.Live {
+		w.u32(l.PoolSlot)
+		for _, n := range l.Particle.Position {
+			w.f32(n)
+		}
+		w.u32(l.Particle.Stage)
+		for _, n := range l.Particle.Velocity {
+			w.f32(n)
+		}
+		w.f32(l.Particle.Age)
+	}
+	w.u64(uint64(len(d.vertices)))
+	for _, v := range d.vertices {
+		for _, n := range v.Position {
+			w.f32(n)
+		}
+		for _, n := range v.Normal {
+			w.f32(n)
+		}
+		for _, n := range v.UV0 {
+			w.f32(n)
+		}
+		for _, n := range v.Color {
+			w.f32(n)
+		}
+	}
+	w.u64(uint64(len(d.indices)))
+	for _, n := range d.indices {
+		w.u32(n)
+	}
+	var out AssetKey
+	copy(out[:], w.hash.Sum(nil))
+	return out
+}
+
+func (r *Renderer) appendPRE2Model(f *classicFrame, model, generation uint64, source modelSourceID) error {
+	if f.pre2 == nil {
+		return nil
+	}
+	if !f.pre2.eligible[derivedModelKey{model, generation}] {
+		return fmt.Errorf("%w：实际PRE2模型未在本帧可信提交目录", ErrConflict)
+	}
+	for _, d := range f.pre2.byModel[model] {
+		if d.emitter.Generation != generation || (modelSourceID{d.source.asset.Key, d.source.asset.SourceKey}) != source || d.collected {
+			return fmt.Errorf("%w：PRE2模型/代/收集身份", ErrConflict)
+		}
+		d.collected = true
+		c, eye := d.emitter.SortCenter, r.view.NativeCamera.Eye
+		distance := pre2Distance(c, eye)
+		f.stats.Queue24Collected++
+		f.pre2.stats.Collected++
+		if len(f.q24) < nativeQueueLimit {
+			f.q24 = append(f.q24, modelRecord24{words: [6]uint32{2, uint32(d.definition.PriorityPlane), math.Float32bits(distance), d.token, 0, 0}, pre2: d})
+			f.pre2.stats.Accepted++
+		}
+	}
+	return nil
+}
+
+func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
+	if f.pre2 == nil {
+		return nil
+	}
+	w := newSnapshotDigest("v3/pre2-completed-packet/v1\x00")
+	i := f.pre2.info
+	w.bytes([]byte(i.DocID))
+	w.u64(i.Revision)
+	w.u64(i.TerrainOrder)
+	w.u64(i.SimulationRevision)
+	w.u64(i.SampleSerial)
+	w.u64(i.StepSerial)
+	w.u64(i.PosePublishSerial)
+	w.u64(i.CameraRevision)
+	w.bytes(i.Digest[:])
+	w.bytes(f.uniform)
+	for _, v := range r.view.Projection {
+		w.f32(v)
+	}
+	for _, d := range f.pre2.draws {
+		if !d.emitter.Retired && f.pre2.eligible[derivedModelKey{d.emitter.ModelInstanceID, d.emitter.Generation}] && !d.collected {
+			return fmt.Errorf("%w：PRE2提交目录内没有实际模型消费者", ErrConflict)
+		}
+		w.bytes(d.hash[:])
+		w.flag(d.collected)
+	}
+	// 完整共同24B接受顺序参与绑定；被前缀截掉的FX不能冒作实际draw。
+	for _, q := range f.q24 {
+		b := q.bytes()
+		w.bytes(b[:])
+		if q.pre2 != nil {
+			w.bytes(q.pre2.hash[:])
+			if len(q.pre2.indices) != 0 {
+				f.pre2.stats.Draws++
+				f.pre2.stats.Vertices += uint64(len(q.pre2.vertices))
+				f.pre2.stats.Indices += uint64(len(q.pre2.indices))
+			}
+		}
+	}
+	f.pre2.stats.Truncated = f.pre2.stats.Collected - f.pre2.stats.Accepted
+	copy(f.pre2.hash[:], w.hash.Sum(nil))
+	return nil
+}

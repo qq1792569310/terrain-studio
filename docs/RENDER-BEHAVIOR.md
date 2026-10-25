@@ -1,6 +1,6 @@
 # D-01：当前渲染行为矩阵
 
-2026-10-25 更新；本轮已恢复推进，最新已验为[0.13.0](ACCEPTANCE-0.13.0.md)，[R12 Noise](R12-NOISE-EDITING-PLAN.md)直接高度消费者、真实GPU、新帧、历史/恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染。表内“已验”仅指报告支持域，不等于原生整帧等效；研究时点旧状态不代表当前产品。
+2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪、必要通用PRE2、水域高度局部消费者、真实GPU/HTTP新帧、历史/暖恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染。表内“已验”仅指报告支持域，不等于原生整帧等效。
 
 ## 当前能力与缺口
 
@@ -10,9 +10,10 @@
 | 材质表与调度 | 完整MaterialUniverse、合法append、每块BuiltPalette/执行态、logical cold/延迟维护/Scope与同Doc恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表变化不强迫全图重绑；维护合同不等于原生速度或Go heap峰值 |
 | 荒芜 | 现存荒芜选图/显示及干陆置清、暖派生/显示开关/历史/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | 任意荒芜高度、复杂混合域未统一开放；ShowBlight仅显示状态 |
 | cliff/ramp | 普通专用几何/法线/bounds/receiver、五干陆层级算子、native/composite坡道及直接派生；[0.7](ACCEPTANCE-0.7.0.md)/[0.11](ACCEPTANCE-0.11.0.md)/[0.12](ACCEPTANCE-0.12.0.md) | 仍核完整资源和资格，不由坡道工具推出全部水/层/组合作者语义 |
-| 普通水 | 真实Water.slk与全声明帧槽、ground/layer/ramp深度、颜色、UV/Z/纹理相位、联合sample/暂停/恢复和已支持局部依赖；[0.6](ACCEPTANCE-0.6.0.md)/[0.12](ACCEPTANCE-0.12.0.md) | 岸浪、完整多类型生命周期、运行形变、水位/深浅水作者未闭 |
+| 普通水 | 真实Water.slk与全声明帧槽、ground/layer/ramp深度、颜色、UV/Z/纹理相位、联合sample/暂停/恢复及水域高度局部派生；[0.6](ACCEPTANCE-0.6.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | 首次水型激活、完整水作者及低18写身份、运行形变仍未完成；无大图冷加载alias结论 |
+| 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 现存DOO特殊模型冷预览、实际XY读取与合法low14高度局部派生；[0.10](ACCEPTANCE-0.10.0.md) | special新增/删除/旋转、顶部/桥面空间语义未闭，pathing footprint不裁剪模型读取 |
-| 经典模型 | 完整合格经典主网格定义、TRS/GEOA/材质/TXAN、实例时钟、两队列与暖快照缓存；[0.4](ACCEPTANCE-0.4.0.md)/[0.5](ACCEPTANCE-0.5.0.md) | 无FX支持域不冒全部MDX；PREM/PRE2、丝带、附件、其余分支和全局排序仍待完整模块 |
+| 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | PREM、丝带、附件、其余分支和完整场景排序仍待后续模块，不能由PRE2推出全部FX |
 | 环境与影子 | 实际DNC Terrain/Unit两槽固定12:00、Fog=None、FogOfWar/LUT、SavedSHD receiver及固定destructible bshd；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md) | 实时昼夜、局部灯、完整雾/天气、动态投影及显式GenerateShadows未实现 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
@@ -41,4 +42,6 @@ V3-R04/05/06/10/17/18的作者、派生、写集和热冷影子约束见[D-02](E
 
 作者、相机、环境、SimulationRevision/SampleSerial及Scene/Token/View/ViewEpoch分别识别；模型、水与地形派生hash绑定真实sample。Pause冻结场景，模型seek/倍率不重置水；capture/失败重试不推进两次。恢复保暖饱和计数、Surface/Blight/Palette、scope/schedule、模型/水时钟及完整有序尾，不从最终集合冷建冒同Doc状态。
 
-源码/离线参考/产品CPU/race/真实GPU/真实PNG/原生对照分层。[0.13唯一GPU](../tmp/verification/r12-noise-gpu-r0/summary.json)通过5copy＋1nocapture、8控制点，RGB±2、alpha严格；HTTP另有6张新票据PNG，不称所有通道绝对零差或完整原生framebuffer等效。后续新功能完整实现后由根集中验证直接相关范围，地形编辑走HTTP/MCP，不恢复已取消GUI编辑验收。
+源码/离线参考/产品CPU/race/真实GPU/真实PNG/原生对照分层。[0.14唯一GPU](../tmp/verification/r13-pre2-gpu-r0/summary.json)通过5copy＋1nocapture、9控制点，RGB±2、alpha严格，保原r1输入来源；HTTP以新r2独立图完成主/冷开6张及off2张PNG。根实际看图核岛升退和岸浪泡沫，未单凭计数/hash证明清晰完整岸线像素1:1。
+
+固定VIEW法线经相机正交转置到Unit light域是V3桥，原Gx光照传输尚未完整闭证。合法零段保NaN sample/quad/hash，shader裁非有限primitive与有限实际源缓存Doc释放政策同属明确V3裁决，不冒原生逐像素或缓存完全等效。后续原水尾已有静态补证，产品接线仍待完整模块；不把18个Sha行类推为同时多类型要求。地形编辑继续走HTTP/MCP。

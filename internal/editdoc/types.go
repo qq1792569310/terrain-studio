@@ -178,6 +178,7 @@ type BrushRules struct {
 	ID                          string
 	MinHeight, MaxHeight        float32
 	MaxSlope                    float32
+	EnforceWaterLimits          bool
 	SmoothNormal, SmoothReverse [2]float32
 	TextureWeights              [18]int32
 	Blight                      *BlightBrushRules

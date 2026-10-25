@@ -210,10 +210,11 @@ func terrainClockWorkspace(p *sceneimport.Prepared, objects int) (uint64, error)
 		{uint64(len(p.Scene.Models)), 2 * (uint64(unsafe.Sizeof(playbackAsset{})) + uint64(unsafe.Sizeof(playbackDefinition{})) + 64)},
 	}
 	for _, m := range p.Scene.Models {
-		if m.Definition == nil {
-			return 0, editdoc.ErrUnsupported
+		_, count, err := modelPlaybackDefinition(m)
+		if err != nil {
+			return 0, err
 		}
-		parts = append(parts, terrainMemoryPart{uint64(m.Definition.Info().SequenceCount), uint64(unsafe.Sizeof(mdx.ClassicSequenceInfo{}))})
+		parts = append(parts, terrainMemoryPart{uint64(count), uint64(unsafe.Sizeof(mdx.ClassicSequenceInfo{}))})
 	}
 	if p.Scene.Water != nil {
 		parts = append(parts, terrainMemoryPart{uint64(len(p.Scene.Water.Definitions)), 2048})
@@ -977,6 +978,7 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 		return false
 	}
 	c.doc, c.prepared = e.doc, e.prepared
+	c.authorPolicy = e.authorPolicy
 	c.camera, c.cameraPending = camera, false
 	c.mirrorRevision = e.prepared.Scene.Revision
 	c.terrainAcceptedOrder, c.terrainQueuedOrder = 0, 0

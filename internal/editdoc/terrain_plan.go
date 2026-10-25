@@ -29,6 +29,17 @@ const (
 	TerrainEventMaintenance
 )
 
+// TerrainHistorySource只由已接纳作者入栈时封存，不能从回放净位或调度Kind推断。
+type TerrainHistorySource uint8
+
+const (
+	TerrainHistoryUnknown TerrainHistorySource = iota
+	TerrainHistoryHeightMaterial
+	TerrainHistoryTopology
+	TerrainHistoryRamp
+	TerrainHistoryRawHeight
+)
+
 type TerrainPlanInfo struct {
 	DocID, CommandID                                 string
 	BaseRevision, Revision                           uint64
@@ -49,6 +60,9 @@ type TerrainPlanInfo struct {
 	MaterialUniverseKey, CommittedScopeKey           cliff.Key
 	BeforeSchedule, AfterSchedule                    cliff.ScheduleSummary
 	Ramp                                             bool
+	// HistorySource保原作者类别；History只说明正在回放，零来源保持保守。
+	History       bool
+	HistorySource TerrainHistorySource
 }
 type TerrainPlan struct {
 	info              TerrainPlanInfo

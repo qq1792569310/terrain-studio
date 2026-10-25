@@ -199,7 +199,9 @@ func sameBrushRules(a, b editdoc.BrushRules) bool {
 
 func (i *importer) brushRulesIdentity(rules editdoc.BrushRules) string {
 	h := cliffHashWriter{sha256.New()}
-	h.text("R8-brush-rules-v1")
+	h.text("R13-brush-rules-v1")
+	h.text(i.profileInfo().ID)
+	h.fixed(rules.EnforceWaterLimits)
 	h.fixed(rules.MinHeight)
 	h.fixed(rules.MaxHeight)
 	h.fixed(rules.MaxSlope)

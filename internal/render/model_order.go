@@ -21,6 +21,7 @@ type modelRecord24 struct {
 	words [6]uint32
 	geo   *sampledGeoset
 	water *waterDraw
+	pre2  *pre2Draw
 }
 
 func (r modelRecord20) bytes() (b [20]byte) {

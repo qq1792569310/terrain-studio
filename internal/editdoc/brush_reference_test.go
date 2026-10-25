@@ -154,6 +154,30 @@ func referenceHeightStampInput(seed TerrainSeed, rules BrushRules, begin BrushBe
 				}
 			}
 		}
+		if rules.EnforceWaterLimits {
+			found := false
+			floor := float32(0)
+			if a[i][4]&64 != 0 {
+				found = true
+				floor = -64
+			} else {
+				for xx := max(0, x-1); xx <= min(w-1, x+1) && !found; xx++ {
+					for yy := max(0, y-1); yy <= min(h-1, y+1); yy++ {
+						if a[yy*w+xx][4]&64 != 0 {
+							floor = float32(-6.400000095367432 / 2)
+							found = true
+							break
+						}
+					}
+				}
+			}
+			if found && floor > low {
+				low = floor
+			}
+			if low > high {
+				high = float32(float64(low) + 6.400000095367432)
+			}
+		}
 		if low > high {
 			low, high = high, low
 		}

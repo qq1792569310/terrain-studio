@@ -219,6 +219,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		return nil, err
 	}
 	f := &frameProgress{identity: id, width: r.view.Width, height: r.view.Height, image: r.target.color, receipt: Receipt{TimelineMS: sample.timeline, GlobalElapsedMS: sample.global, ModelSampleHash: sample.hash}}
+	if sample.pre2 != nil {
+		f.receipt.PRE2SampleHash = sample.pre2.hash
+	}
 	if sample.water != nil {
 		f.receipt.WaterSampleHash = sample.water.hash
 	}

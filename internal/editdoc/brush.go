@@ -234,7 +234,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	cost := int64(0)
 	if count != 0 {
-		cost = 128 + int64(count)*32
+		cost = historyEntryBaseCost + int64(count)*32
 	}
 	retained := d.historyUsed
 	if !s.branched {
@@ -309,7 +309,7 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 			indices = append(indices, index)
 		}
 		sort.Ints(indices)
-		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices))}
+		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool)}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
 		}
@@ -323,4 +323,18 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	d.rememberBrush(receipt, f)
 	d.publishState()
 	return receipt, nil
+}
+
+// 原作者类别来自已验证并固定的Tool，即使净位仅剩高度也保cliff/ramp身份。
+func brushTerrainHistorySource(tool BrushTool) TerrainHistorySource {
+	switch tool {
+	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth, BrushTexture, BrushBlight:
+		return TerrainHistoryHeightMaterial
+	case BrushCliff:
+		return TerrainHistoryTopology
+	case BrushRamp:
+		return TerrainHistoryRamp
+	default:
+		return TerrainHistoryUnknown
+	}
 }

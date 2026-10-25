@@ -70,11 +70,14 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	EditorProfile       EditorProfile
 	Ramp                *PreparedRamp
 	Special             *PreparedSpecial
 	Blight              *PreparedBlight
 	Cliffs              *PreparedCliffs
 	Water               *PreparedWater
+	Shore               *PreparedShore
+	WaterPreparation    PreparationFact
 	GameDir             string
 	Scene               render.InitialScene
 	Profiles            []Profile
@@ -91,9 +94,10 @@ type Prepared struct {
 }
 
 type importer struct {
-	ctx  context.Context
-	doc  interface{ ReadOriginalMember(string) ([]byte, error) }
-	game interface {
+	editorProfile EditorProfile
+	ctx           context.Context
+	doc           interface{ ReadOriginalMember(string) ([]byte, error) }
+	game          interface {
 		Has(string) bool
 		Read(string) ([]byte, error)
 	}
@@ -172,6 +176,13 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	return prepare(ctx, doc, gameDir, progress, nil, nil)
 }
 
+func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string)) (*Prepared, error) {
+	if !profile.valid() {
+		return nil, errors.New("冷准备缺少登记的编辑器profile")
+	}
+	return prepare(ctx, doc, gameDir, progress, nil, nil, profile)
+}
+
 // 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
 func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared) (*Prepared, error) {
 	if previous == nil {
@@ -202,7 +213,20 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	}
 	return fresh, nil
 }
-func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared) (*Prepared, error) {
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, editorProfiles ...EditorProfile) (*Prepared, error) {
+	profile, _ := ResolveEditorProfile("")
+	if previous != nil && previous.EditorProfile.valid() {
+		profile = previous.EditorProfile
+	}
+	if len(editorProfiles) > 1 {
+		return nil, errors.New("冷准备不能同时选择多个编辑器profile")
+	}
+	if len(editorProfiles) == 1 {
+		if !editorProfiles[0].valid() {
+			return nil, errors.New("冷准备编辑器profile无效")
+		}
+		profile = editorProfiles[0]
+	}
 	if progress == nil {
 		progress = func(string) {}
 	}
@@ -216,10 +240,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	i.topologyDisabled = previous != nil && !previous.TopologyReady()
 	i.logicalCold = !i.topologyDisabled
-	p := &Prepared{GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}
+	p := &Prepared{EditorProfile: profile, GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}
 	p.Scene = render.InitialScene{DocID: seed.DocID, Revision: seed.Revision}
 	p.Scene.GroundProfile = render.DefaultGroundProfile()
 	t := seed.Terrain
@@ -286,7 +310,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
 		return nil, err
 	}
-	if err = i.prepareWater(p, progress); err != nil {
+	if err = i.prepareWaterAndShore(p, progress); err != nil {
 		return nil, err
 	}
 	progress("解析普通模型定义")
@@ -464,7 +488,7 @@ func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, prev
 		return nil
 	}
 	p.Special.freezeColdFacts(p.Cliffs)
-	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore})
 	if err != nil {
 		return err
 	}

@@ -27,6 +27,7 @@ type waterClock struct {
 	anchor           time.Time
 	previousMS       uint64
 	first, frozen    bool
+	lastDeltaMS      uint32
 	rejected         *waterRejectedStep
 }
 
@@ -95,6 +96,7 @@ func (w *waterClock) rebase(now time.Time, frozen bool) {
 	w.anchor = now
 	w.previousMS = 0
 	w.frozen = frozen
+	w.lastDeltaMS = 0
 }
 func (w *waterClock) reject(delta uint64, err error) error {
 	if w.rejected == nil {
@@ -108,6 +110,7 @@ func (w *waterClock) advance(now time.Time, frozen bool) (bool, error) {
 	if w == nil {
 		return false, nil
 	}
+	w.lastDeltaMS = 0
 	if w.rejected != nil {
 		if frozen {
 			w.rebase(now, true)
@@ -159,6 +162,7 @@ func (w *waterClock) advance(now time.Time, frozen bool) (bool, error) {
 		w.anchor = now
 	}
 	w.previousMS = elapsed
+	w.lastDeltaMS = uint32(delta)
 	w.first = false
 	w.states = next
 	return true, nil

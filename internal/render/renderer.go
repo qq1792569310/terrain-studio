@@ -29,6 +29,7 @@ type sceneData struct {
 	modelSources                             map[modelSourceID]*modelSourceGPU
 	modelTokens                              modelTokens
 	modelCatalog                             AssetKey
+	derived                                  map[derivedModelKey]*objectGPU
 	objects                                  map[ObjectID]*objectGPU
 	slots                                    map[uint32]ObjectID
 	order                                    []ObjectID

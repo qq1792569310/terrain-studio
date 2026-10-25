@@ -29,7 +29,7 @@ type ResourceSource struct {
 }
 
 func SameResources(a, b *Prepared) bool {
-	if a == nil || b == nil || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+	if a == nil || b == nil || a.EditorProfile.Info() != b.EditorProfile.Info() || !sameShoreResources(a.Shore, b.Shore) || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}
 	for n := range a.Sources {
@@ -149,6 +149,7 @@ func iniPair(p ini, section, key string) ([2]float32, error) {
 }
 func (i *importer) brushRules() (editdoc.BrushRules, error) {
 	var rules editdoc.BrushRules
+	rules.EnforceWaterLimits = i.profileInfo().EnforceWaterLimits
 	misc, selected, err := i.miscWithBlightSources()
 	if err != nil {
 		return rules, err
@@ -219,6 +220,14 @@ func (a archiveReader) ReadOriginalMember(name string) ([]byte, error) {
 // ReadOpenRules在作者Open前只读准备配置。随后Prepare在作者原包副本重读并核ID，
 // 两次读取不一致则拒绝发布候选，政策本身永不执行磁盘I/O。
 func ReadOpenRules(ctx context.Context, mapPath, gameDir, workDir string) (editdoc.BrushRules, error) {
+	profile, _ := ResolveEditorProfile("")
+	return ReadOpenRulesWithProfile(ctx, mapPath, gameDir, workDir, profile)
+}
+
+func ReadOpenRulesWithProfile(ctx context.Context, mapPath, gameDir, workDir string, profile EditorProfile) (editdoc.BrushRules, error) {
+	if !profile.valid() {
+		return editdoc.BrushRules{}, errors.New("打开缺少登记的编辑器profile")
+	}
 	a, err := mpq.OpenWithTemporaryDirectory(mapPath, workDir)
 	if err != nil {
 		return editdoc.BrushRules{}, err
@@ -229,7 +238,7 @@ func ReadOpenRules(ctx context.Context, mapPath, gameDir, workDir string) (editd
 		return editdoc.BrushRules{}, err
 	}
 	defer g.Close()
-	i := &importer{ctx: ctx, doc: archiveReader{a}, game: g}
+	i := &importer{ctx: ctx, doc: archiveReader{a}, game: g, editorProfile: profile}
 	return i.brushRules()
 }
 

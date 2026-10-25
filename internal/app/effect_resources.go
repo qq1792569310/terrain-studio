@@ -1,0 +1,341 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"sort"
+	"unsafe"
+
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/water"
+)
+
+const effectColdLimit uint64 = 256 << 20
+
+type effectColdRecord struct {
+	asset             render.ModelAsset
+	runtimeDefinition *mdx.PRE2Definition
+	textures          []render.TextureAsset
+}
+
+func preparedEffectCatalog(p *sceneimport.Prepared) (map[playbackAsset]render.ModelAsset, map[render.AssetKey]render.TextureAsset) {
+	assets := make(map[playbackAsset]render.ModelAsset, len(p.Scene.Models))
+	textures := map[render.AssetKey]render.TextureAsset{}
+	needed := map[render.AssetKey]bool{}
+	for _, asset := range p.Scene.Models {
+		assets[playbackAsset{asset.Key, asset.SourceKey}] = asset
+		for key := range modelTextureKeys(asset) {
+			needed[key] = true
+		}
+	}
+	for _, texture := range p.Scene.Textures {
+		if needed[texture.Key] {
+			textures[texture.Key] = texture
+		}
+	}
+	return assets, textures
+}
+
+func modelTextureKeys(asset render.ModelAsset) map[render.AssetKey]bool {
+	keys := map[render.AssetKey]bool{}
+	for _, binding := range asset.Textures {
+		keys[binding.Texture] = true
+	}
+	for _, binding := range asset.PRE2Textures {
+		keys[binding.Binding.Texture] = true
+	}
+	return keys
+}
+
+func (d *effectDocument) coldRecord(binding effectBinding) effectColdRecord {
+	asset := d.assets[binding.asset]
+	record := effectColdRecord{asset: asset, runtimeDefinition: binding.definition}
+	for key := range modelTextureKeys(asset) {
+		if texture, ok := d.textures[key]; ok {
+			record.textures = append(record.textures, texture)
+		}
+	}
+	return record
+}
+
+// 物理仍持有的同内容副本按指针分别计；内容hash相同不能掩盖跨Doc重复分配。
+type effectColdCounter struct {
+	bytes   uint64
+	classic map[*mdx.ClassicDefinition]bool
+	pre2    map[*mdx.PRE2Definition]bool
+	pixels  map[*byte]bool
+}
+
+func (c *effectColdCounter) add(n uint64) error {
+	if n > effectColdLimit || c.bytes > effectColdLimit-n {
+		return mdx.ErrPRE2Budget
+	}
+	c.bytes += n
+	return nil
+}
+func (c *effectColdCounter) definition(d *mdx.PRE2Definition) error {
+	if d != nil && !c.pre2[d] {
+		if err := c.add(d.Info().RetainedBytes); err != nil {
+			return err
+		}
+		c.pre2[d] = true
+	}
+	return nil
+}
+func (c *effectColdCounter) record(record effectColdRecord) error {
+	asset := record.asset
+	if asset.Definition != nil && !c.classic[asset.Definition] {
+		if err := c.add(asset.Definition.Info().RetainedBytes); err != nil {
+			return err
+		}
+		c.classic[asset.Definition] = true
+	}
+	if err := c.definition(asset.PRE2); err != nil {
+		return err
+	}
+	if err := c.definition(record.runtimeDefinition); err != nil {
+		return err
+	}
+	for _, texture := range record.textures {
+		for _, level := range texture.Levels {
+			pointer := unsafe.SliceData(level.Pixels)
+			if pointer != nil && !c.pixels[pointer] {
+				if err := c.add(uint64(cap(level.Pixels)) + 128); err != nil {
+					return err
+				}
+				c.pixels[pointer] = true
+			}
+		}
+	}
+	return c.add(uint64(unsafe.Sizeof(record)) + uint64(cap(record.textures))*uint64(unsafe.Sizeof(render.TextureAsset{})) + 128)
+}
+
+func (r *ProcessRuntime) currentColdCounter() (*effectColdCounter, error) {
+	c := &effectColdCounter{classic: map[*mdx.ClassicDefinition]bool{}, pre2: map[*mdx.PRE2Definition]bool{}, pixels: map[*byte]bool{}}
+	for _, doc := range r.documents {
+		wanted := map[playbackAsset]effectBinding{}
+		for _, binding := range doc.bindings {
+			wanted[binding.asset] = binding
+		}
+		for _, binding := range wanted {
+			if err := c.record(doc.coldRecord(binding)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, record := range r.retained {
+		if err := c.record(record); err != nil {
+			return nil, err
+		}
+	}
+	for _, prototype := range r.prototypes {
+		if err := c.definition(prototype.Definition); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+func (r *ProcessRuntime) coldQuote(additional *sceneimport.Prepared) (uint64, error) {
+	c, err := r.currentColdCounter()
+	if err != nil {
+		return 0, err
+	}
+	if additional != nil {
+		textures := map[render.AssetKey]render.TextureAsset{}
+		for _, texture := range additional.Scene.Textures {
+			textures[texture.Key] = texture
+		}
+		wanted, err := preparedEffectModels(additional)
+		if err != nil {
+			return 0, err
+		}
+		for _, asset := range additional.Scene.Models {
+			if !wanted[playbackAsset{asset.Key, asset.SourceKey}] {
+				continue
+			}
+			record := effectColdRecord{asset: asset}
+			for key := range modelTextureKeys(asset) {
+				texture, ok := textures[key]
+				if !ok {
+					return 0, errors.New("冷模型绑定缺少实际纹理正文")
+				}
+				record.textures = append(record.textures, texture)
+			}
+			if err := c.record(record); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return c.bytes, nil
+}
+
+// 新FX门只预扣当前真实模型/shore所需候选；无关Classic及未消费潜在岸浪沿原Prepared冷账。
+func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, error) {
+	wanted := map[playbackAsset]bool{}
+	byAsset := map[playbackAsset]render.ModelAsset{}
+	for _, asset := range p.Scene.Models {
+		byAsset[playbackAsset{asset.Key, asset.SourceKey}] = asset
+	}
+	for _, object := range p.Scene.Objects {
+		key := playbackAsset{object.Asset, object.ModelSourceKey}
+		if byAsset[key].PRE2 != nil && !object.ShadowOnly {
+			wanted[key] = true
+		}
+	}
+	s := p.Shore
+	if p.Scene.Water != nil && s != nil && s.Rules.TypeCreated && s.Rules.Enabled && (s.Rules.CliffShore || s.Rules.RollingShore) {
+		if !s.BaseReady() {
+			return nil, errors.New("当前实际水岸门缺少完整基础资源")
+		}
+		view := water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}
+		for y := uint32(0); y < view.Height-1; y++ {
+			for x := uint32(0); x < view.Width-1; x++ {
+				selection, err := s.Ground.ShoreCell(view, x, y, s.Rules)
+				if err != nil {
+					return nil, err
+				}
+				if selection.Present {
+					family := int(selection.Family)
+					if s.FamilyFacts[family].State != "complete" {
+						return nil, errors.New("当前实际岸浪所需族未准备")
+					}
+					for _, asset := range s.Families[family] {
+						wanted[playbackAsset{asset.Key, asset.SourceKey}] = true
+					}
+				}
+			}
+		}
+	}
+	return wanted, nil
+}
+
+func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]plannedShore, objects []render.Object) error {
+	quoted, err := r.currentColdCounter()
+	if err != nil {
+		return err
+	}
+	seen := map[playbackAsset]bool{}
+	add := func(asset render.ModelAsset) error {
+		key := playbackAsset{asset.Key, asset.SourceKey}
+		if seen[key] {
+			return nil
+		}
+		seen[key] = true
+		return quoted.record(d.coldRecord(effectBinding{asset: key}))
+	}
+	for _, plan := range plans {
+		for _, cell := range plan {
+			for _, asset := range cell.family {
+				if err = add(asset); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for _, object := range objects {
+		asset := d.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
+		if asset.PRE2 != nil {
+			if err = add(asset); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// 这是受信V3有限owner缓存政策，不把实际源归一键/最后释放冒成尚未闭的KKWE原cache。
+func (r *ProcessRuntime) releaseUnusedPrototypes(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, additional, removed *effectDocument) error {
+	keep := map[render.LogicalSourceKey]bool{}
+	add := func(d *effectDocument) {
+		if d != nil {
+			for _, asset := range d.assets {
+				if asset.PRE2 != nil {
+					keep[asset.RuntimeSourceKey] = true
+				}
+			}
+		}
+	}
+	for _, doc := range r.documents {
+		if doc != removed {
+			add(doc)
+		}
+	}
+	add(additional)
+	type entry struct {
+		key       render.LogicalSourceKey
+		prototype effectPrototype
+	}
+	var expired []entry
+	for key, prototype := range directory {
+		if !keep[key] {
+			expired = append(expired, entry{key, prototype})
+		}
+	}
+	sort.Slice(expired, func(i, j int) bool { return expired[i].prototype.ID < expired[j].prototype.ID })
+	for _, old := range expired {
+		if err := system.ReleasePrototype(old.prototype.ID); err != nil {
+			return err
+		}
+		delete(directory, old.key)
+	}
+	return nil
+}
+
+func (r *ProcessRuntime) retainClosing(system *mdx.PRE2System, d *effectDocument) {
+	for id, binding := range d.bindings {
+		key := mdx.PRE2ModelKey{DocID: d.docID, ModelInstanceID: id, Generation: binding.generation}
+		if system.ModelReferences(key) > 0 {
+			r.retained[key] = d.coldRecord(binding)
+		}
+	}
+}
+func (r *ProcessRuntime) pruneCold(system *mdx.PRE2System) {
+	for key := range r.retained {
+		if system.ModelReferences(key) == 0 {
+			delete(r.retained, key)
+		}
+	}
+}
+
+func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) error {
+	if d == nil {
+		return nil
+	}
+	return r.run(ctx, func() error {
+		if r.documents[d.docID] != d {
+			return nil
+		}
+		candidate, err := r.system.BeginStep(mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial})
+		if err != nil {
+			return err
+		}
+		for _, id := range orderedEffectObjects(d.objects) {
+			model := d.objects[id]
+			if d.assets[model.asset].PRE2 != nil {
+				if err = candidate.RetireInstance(model.key); err != nil {
+					return err
+				}
+			}
+		}
+		for _, index := range orderedShoreChunks(d.chunks) {
+			for _, model := range d.chunks[index] {
+				if d.assets[model.asset].PRE2 != nil {
+					if err = candidate.RetireInstance(model.key); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		directory := clonePrototypes(r.prototypes)
+		if err = r.releaseUnusedPrototypes(candidate, directory, nil, d); err != nil {
+			return err
+		}
+		r.retainClosing(candidate, d)
+		delete(r.documents, d.docID)
+		r.system, r.prototypes = candidate, directory
+		r.pruneCold(candidate)
+		return nil
+	})
+}

@@ -10,7 +10,8 @@ import (
 )
 
 // 纯政策只消费A同体Plan和调用期View；不在Document/Process锁内查资源或规划宿主BVH。
-func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
+func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy ...bool) error {
+	legacyHeight := len(legacy) == 1 && legacy[0]
 	fail := func(text string) error { return fmt.Errorf("%w：%s", editdoc.ErrUnsupported, text) }
 	p := in.Terrain
 	if p == nil || m.topologyCatalog == nil || !m.blightReady {
@@ -31,6 +32,12 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 		return fail("完整special消费者未准备")
 	}
 	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
+	heightMaterialHistory := i.History && i.HistorySource == editdoc.TerrainHistoryHeightMaterial
+	if heightMaterialHistory && ramp {
+		return fail("高度/材质历史不能携带Ramp作者来源")
+	}
+	// scheduled历史用Topology计划维护派生；准入仍核文档封存的原作者来源及真实7B。
+	cliffAuthor := i.Kind == editdoc.TerrainPlanTopology && !heightMaterialHistory
 	if ramp && (m.materials == nil || !m.waterReady || i.MaterialUniverseKey != cliff.Key(m.materials.Info().Key)) {
 		return fail("完整Ramp材质/普通水消费者未准备或不同源")
 	}
@@ -55,7 +62,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 		if (a[1]^b[1])&0xc0 != 0 || a[2] != b[2] || a[3] != b[3] || (a[4]^b[4])&blocked != 0 {
 			return fail("尚未支持的作者位")
 		}
-		if i.Kind != editdoc.TerrainPlanTopology && !ramp && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
+		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !ramp && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
 			return fail("普通计划不能伪装层级作者位")
 		}
 		if !ramp && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
@@ -83,13 +90,13 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 			if e != nil {
 				return e
 			}
-			if !ramp && (a[4]|b[4])&w3e.WaterFlag != 0 {
-				return fail("普通水/岸线层级作者消费者未闭")
+			if (a[4]|b[4])&w3e.WaterFlag != 0 && (legacyHeight || !m.waterHeightReady || !ramp && cliffAuthor) {
+				return fail("水/岸浪消费者未准备或普通cliff水尾尚未开放")
 			}
-			if !ramp && i.Kind == editdoc.TerrainPlanTopology && (a[4]|b[4])&w3e.RampFlag != 0 {
+			if !ramp && cliffAuthor && (a[4]|b[4])&w3e.RampFlag != 0 {
 				return fail("本批只开放无ramp干陆层级作者")
 			}
-			if !ramp && i.Kind != editdoc.TerrainPlanTopology && (a[4]|b[4])&0x20 != 0 {
+			if !ramp && !cliffAuthor && (a[4]|b[4])&0x20 != 0 {
 				// 原高度作者门保持；纯材质不因此被永久冷表烙印。
 				for _, net := range in.Points {
 					if net.Before[0] != net.After[0] || (net.Before[1]^net.After[1])&63 != 0 {
@@ -98,7 +105,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent) error {
 				}
 			}
 		}
-		return nil
+		return m.checkShoreSelection(in.View, x, y)
 	}
 	if e = p.QualificationCells(checkCell); e != nil {
 		return e

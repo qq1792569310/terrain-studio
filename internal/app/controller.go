@@ -47,6 +47,7 @@ type event struct {
 	maintenance     bool
 	terrainCredit   *terrainWorkspaceCredit
 	coldBudget      *terrainColdBudget
+	authorPolicy    *sceneimport.PolicyHolder
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -106,11 +107,24 @@ type Controller struct {
 	playbackMemoOrder                        []string
 	terrainViewMemos                         map[string]terrainViewMemo
 	terrainViewMemoOrder                     []string
+	runtime                                  *ProcessRuntime
+	fx                                       *effectDocument
+	effects                                  EffectSnapshot
+	authorPolicy                             *sceneimport.PolicyHolder
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
 	if options.Random == nil || !options.Random.Ready() {
 		return nil, fmt.Errorf("启动缺少唯一进程随机对象：%w", kkwerand.ErrUninitialized)
+	}
+	if options.Runtime == nil {
+		var err error
+		options.Runtime, err = NewProcessRuntime(options.Random)
+		if err != nil {
+			return nil, err
+		}
+	} else if options.Runtime.random != options.Random {
+		return nil, errors.New("逻辑owner与作者Process身份不同")
 	}
 	if !filepath.IsAbs(options.ProjectDir) || !filepath.IsAbs(options.WorkDir) {
 		return nil, errors.New("项目及工作目录必须是绝对路径")
@@ -127,6 +141,7 @@ func New(ctx context.Context, options Options) (*Controller, error) {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	c := &Controller{ctx: ctx, cancel: cancel, opts: options, queue: make(chan work, 64), events: make(chan event, 64), scheduleWake: make(chan struct{}, 1), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, tool: "browse", selected: -1, brush: BrushSettings{Size: 2, Shape: editdoc.BrushCircle, TextureVariation: -1}, lifecycle: HostActive, stage: "等待打开地图", width: 1280, height: 800}
+	c.runtime = options.Runtime
 	go c.worker()
 	return c, nil
 }
@@ -153,6 +168,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	}
 	if cmd.Action != "open" && cmd.DocID == "" {
 		return Job{}, errors.New("作者操作缺少目标文档身份")
+	}
+	if cmd.Action != "open" && cmd.EditorProfileID != "" || cmd.EditorProfileID != "" && !ValidEditorProfileID(cmd.EditorProfileID) {
+		return Job{}, errors.New("编辑器profile只能在Open选择登记ID")
 	}
 	cmd.Edit.Add = append([]editdoc.PlacementSpec(nil), cmd.Edit.Add...)
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
@@ -279,7 +297,7 @@ func (c *Controller) worker() {
 				continue
 			}
 			c.mu.RLock()
-			doc, prepared := c.doc, c.prepared
+			doc, prepared, authorPolicy := c.doc, c.prepared, c.authorPolicy
 			c.mu.RUnlock()
 			if doc == nil {
 				c.rejectWork(item, errors.New("尚未打开地图"))
@@ -355,41 +373,49 @@ func (c *Controller) worker() {
 					continue
 				}
 			}
-			switch item.command.Action {
-			case "edit":
-				for _, v := range item.command.Edit.Add {
-					p, ok := prepared.FindProfile(v.TypeID, v.Variation)
-					if !ok || !p.Editable || v.Flags != p.Flags || v.Life != p.Life {
-						err = fmt.Errorf("%s/%d不是已准备的普通模型或作者profile不符", v.TypeID, v.Variation)
+			err = c.runtime.run(item.ctx, func() error {
+				switch item.command.Action {
+				case "edit":
+					for _, v := range item.command.Edit.Add {
+						p, ok := prepared.FindProfile(v.TypeID, v.Variation)
+						if !ok || !p.Editable || v.Flags != p.Flags || v.Life != p.Life {
+							err = fmt.Errorf("%s/%d不是已准备的普通模型或作者profile不符", v.TypeID, v.Variation)
+							break
+						}
+					}
+					if err == nil {
+						apply := func() error { delta, err = doc.Apply(meta, item.command.Edit); return err }
+						if len(item.command.Edit.Height) > 0 && authorPolicy != nil {
+							err = authorPolicy.WithLegacyHeight(apply)
+						} else {
+							err = apply()
+						}
+					}
+				case "undo":
+					delta, err = doc.Undo(meta)
+				case "redo":
+					delta, err = doc.Redo(meta)
+				case "brush.begin":
+					if err = prepareRampBegin(doc, prepared, item.command.BrushBegin, state.Revision); err != nil {
 						break
 					}
+					v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
+					brush = &v
+					err = e
+					delta = v.Change
+				case "brush.stamp":
+					v, e := doc.StampBrush(meta, *item.command.BrushStamp)
+					brush = &v
+					err = e
+					delta = v.Change
+				case "brush.end":
+					v, e := doc.EndBrush(meta, *item.command.BrushEnd)
+					brush = &v
+					err = e
+					delta = v.Change
 				}
-				if err == nil {
-					delta, err = doc.Apply(meta, item.command.Edit)
-				}
-			case "undo":
-				delta, err = doc.Undo(meta)
-			case "redo":
-				delta, err = doc.Redo(meta)
-			case "brush.begin":
-				if err = prepareRampBegin(doc, prepared, item.command.BrushBegin, state.Revision); err != nil {
-					break
-				}
-				v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
-				brush = &v
-				err = e
-				delta = v.Change
-			case "brush.stamp":
-				v, e := doc.StampBrush(meta, *item.command.BrushStamp)
-				brush = &v
-				err = e
-				delta = v.Change
-			case "brush.end":
-				v, e := doc.EndBrush(meta, *item.command.BrushEnd)
-				brush = &v
-				err = e
-				delta = v.Change
-			}
+				return err
+			})
 			if err != nil {
 				if reserved {
 					c.releaseRenderReservation()
@@ -534,6 +560,11 @@ func (c *Controller) authorOpenOptions(work string, paths []string, rules *editd
 }
 
 func (c *Controller) load(item work) {
+	profile, err := sceneimport.ResolveEditorProfile(item.command.EditorProfileID)
+	if err != nil {
+		c.finishLoadError(item, err)
+		return
+	}
 	gameDir := item.command.GameDir
 	if gameDir == "" {
 		c.mu.RLock()
@@ -550,7 +581,7 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	rules, err := sceneimport.ReadOpenRules(item.ctx, item.command.Path, gameDir, private)
+	rules, err := sceneimport.ReadOpenRulesWithProfile(item.ctx, item.command.Path, gameDir, private, profile)
 	if err != nil {
 		c.finishLoadError(item, fmt.Errorf("准备连续工具规则：%w", err))
 		return
@@ -568,7 +599,7 @@ func (c *Controller) load(item work) {
 		return
 	}
 	defer seedCredit.release()
-	prepared, err := sceneimport.Prepare(item.ctx, doc, gameDir, func(stage string) {
+	prepared, err := sceneimport.PrepareWithProfile(item.ctx, doc, gameDir, profile, func(stage string) {
 		c.mu.Lock()
 		if c.generation == item.generation {
 			c.stage = stage
@@ -632,7 +663,7 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget, authorPolicy: policy})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -757,6 +788,7 @@ func (c *Controller) install(e event) (result error) {
 	previous, revision := c.prepared, c.mirrorRevision
 	checkpoint := c.recovery
 	modelCheckpoint, clock := c.modelRecovery, c.playback
+	oldEffects := c.fx
 	cliffCheckpoint, surface, cliffCatalog := c.cliffRecovery, c.surface, c.cliffCatalog
 	if surface == nil {
 		surface = c.surfaceBase
@@ -944,6 +976,7 @@ func (c *Controller) install(e event) (result error) {
 		r.Close()
 		return err
 	}
+	fxTail := prepared.Scene.PendingShadowChanges
 	var installedQuote render.TerrainRecoveryQuote
 	if prepared.RampReady() {
 		installedQuote, err = r.QuoteTerrainRecovery()
@@ -989,105 +1022,130 @@ func (c *Controller) install(e event) (result error) {
 		}
 		clockFixed = clockOwned - objects
 	}
-	c.mu.Lock()
-	// GPU准备期间Open仍可更代；发布前同锁重核Q，冲突只关闭候选，旧owner保持。
-	if e.generation != c.generation || sameDoc && prepared.TopologyReady() && !c.recoveryCaptureValidLocked(e) {
-		c.mu.Unlock()
-		r.Close()
-		return errors.New("登记期间generation/恢复实际Q改变，旧owner保持")
-	}
-	publishTerrainMirror(prepared, surfacePlan, acceptedTerrain)
-	c.surface, c.surfaceBase, c.cliffCatalog = surface, nil, cliffCatalog
-	// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
-	for id, job := range c.jobs {
-		if job.Status == "author_committed" || job.Status == "state_accepted" {
-			job.Status = "superseded"
-			job.Error = "渲染会话已换代，本状态未独立观察"
-			c.jobs[id] = job
-			delete(c.goals, id)
+	commitInstallation := func(effects *effectDocument, commitFX func()) error {
+		c.mu.Lock()
+		// GPU准备期间Open仍可更代；发布前同锁重核Q，冲突只关闭候选，旧owner保持。
+		if e.generation != c.generation || sameDoc && prepared.TopologyReady() && !c.recoveryCaptureValidLocked(e) {
+			c.mu.Unlock()
+			return errors.New("登记期间generation/恢复实际Q改变，旧owner保持")
 		}
-	}
-	c.doc = e.doc
-	c.prepared = prepared
-	c.renderer = r
-	if !sameDoc {
-		c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
-	} else {
-		c.terrainBudget.documentOwned, c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = documentOwned, clockOwned, clockFixed
-	}
-	// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
-	clock.installed(c.ownerNow)
-	c.playback = clock
-	if !sameDoc {
-		c.playbackMemos = nil
-		c.playbackMemoOrder = nil
-		c.terrainViewMemos = nil
-		c.terrainViewMemoOrder = nil
-	}
-	c.scene = nextScene
-	if sameDoc {
-		c.cameraPending = c.camera != camera || c.width != width || c.height != height
-	} else {
-		c.camera = camera
-		c.cameraPending = false
-	}
-	c.loading = prepared.RampReady()
-	c.bootstrapJob = ""
-	if c.loading {
-		c.bootstrapJob = e.job
-	}
-	c.schedulePending = nil
-	c.stage = "已打开：地表与普通模型"
-	if prepared.Water != nil {
-		c.stage += "、普通水面"
-	}
-	if prepared.Cliffs != nil {
-		c.stage += "、普通崖坡"
-	}
-	if prepared.Blight != nil {
-		c.stage += "、现存荒芜"
-	}
-	c.lastError = ""
-	c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
-	if !sameDoc {
-		c.selected = -1
-		c.selectedObject = nil
-	} else if c.selectedObject != nil {
-		if _, exists := prepared.Placements[*c.selectedObject]; !exists {
+		commitFX()
+		publishTerrainMirror(prepared, surfacePlan, acceptedTerrain)
+		c.surface, c.surfaceBase, c.cliffCatalog = surface, nil, cliffCatalog
+		// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
+		for id, job := range c.jobs {
+			if job.Status == "author_committed" || job.Status == "state_accepted" {
+				job.Status = "superseded"
+				job.Error = "渲染会话已换代，本状态未独立观察"
+				c.jobs[id] = job
+				delete(c.goals, id)
+			}
+		}
+		c.doc = e.doc
+		if !sameDoc {
+			c.authorPolicy = e.authorPolicy
+		}
+		c.prepared = prepared
+		c.renderer = r
+		if !sameDoc {
+			c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
+		} else {
+			c.terrainBudget.documentOwned, c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = documentOwned, clockOwned, clockFixed
+		}
+		// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
+		clock.installed(c.ownerNow)
+		c.playback = clock
+		c.fx = effects
+		if !sameDoc {
+			c.playbackMemos = nil
+			c.playbackMemoOrder = nil
+			c.terrainViewMemos = nil
+			c.terrainViewMemoOrder = nil
+		}
+		c.scene = nextScene
+		if sameDoc {
+			c.cameraPending = c.camera != camera || c.width != width || c.height != height
+		} else {
+			c.camera = camera
+			c.cameraPending = false
+		}
+		c.loading = prepared.RampReady()
+		c.bootstrapJob = ""
+		if c.loading {
+			c.bootstrapJob = e.job
+		}
+		c.schedulePending = nil
+		c.stage = "已打开：地表与普通模型"
+		if prepared.Scene.Water != nil {
+			c.stage += "、普通水面"
+		}
+		if prepared.Cliffs != nil {
+			c.stage += "、普通崖坡"
+		}
+		if prepared.Blight != nil {
+			c.stage += "、现存荒芜"
+		}
+		c.lastError = ""
+		c.errorJob, c.errorOrder, c.errorNeedsPresentation = "", 0, false
+		if !sameDoc {
+			c.selected = -1
 			c.selectedObject = nil
+		} else if c.selectedObject != nil {
+			if _, exists := prepared.Placements[*c.selectedObject]; !exists {
+				c.selectedObject = nil
+			}
 		}
+		c.gesture = nil
+		c.mirrorRevision = prepared.Scene.Revision
+		if !sameDoc {
+			c.terrainQueuedOrder, c.terrainAcceptedOrder = 0, 0
+		} else {
+			c.terrainAcceptedOrder = e.recoveryOrder
+		}
+		c.renderTail = nil
+		c.renderBlocked = false
+		c.recovery = nil
+		c.modelRecovery = nil
+		c.cliffRecovery = nil
+		c.wakeRenderLocked()
+		c.opts.GameDir = prepared.GameDir
+		if !sameDoc {
+			c.brush.GroundID = [4]byte{}
+			c.brush.TextureVariation = -1
+			for _, choice := range prepared.GroundChoices() {
+				if choice.Editable {
+					c.brush.GroundID = choice.ID
+					break
+				}
+			}
+			for n, p := range prepared.Profiles {
+				if p.Ready && p.Editable {
+					c.selected = n
+					break
+				}
+			}
+		}
+		c.mu.Unlock()
+		return nil
 	}
-	c.gesture = nil
-	c.mirrorRevision = prepared.Scene.Revision
-	if !sameDoc {
-		c.terrainQueuedOrder, c.terrainAcceptedOrder = 0, 0
+	if c.runtime != nil {
+		if sameDoc && oldEffects != nil {
+			for _, change := range fxTail {
+				if err = c.runtime.maintainEffects(c.ctx, oldEffects, change); err != nil {
+					break
+				}
+			}
+		}
+		if err == nil {
+			_, err = c.runtime.installEffects(c.ctx, prepared, oldEffects, commitInstallation)
+		}
 	} else {
-		c.terrainAcceptedOrder = e.recoveryOrder
+		err = commitInstallation(nil, func() {})
 	}
-	c.renderTail = nil
-	c.renderBlocked = false
-	c.recovery = nil
-	c.modelRecovery = nil
-	c.cliffRecovery = nil
-	c.wakeRenderLocked()
-	c.opts.GameDir = prepared.GameDir
-	if !sameDoc {
-		c.brush.GroundID = [4]byte{}
-		c.brush.TextureVariation = -1
-		for _, choice := range prepared.GroundChoices() {
-			if choice.Editable {
-				c.brush.GroundID = choice.ID
-				break
-			}
-		}
-		for n, p := range prepared.Profiles {
-			if p.Ready && p.Editable {
-				c.selected = n
-				break
-			}
-		}
+	if err != nil {
+		r.Close()
+		return fmt.Errorf("真实FX逻辑安装/暖尾未接纳：%w", err)
 	}
-	c.mu.Unlock()
 	c.commitTerrainCredit(installCredit, prepared, installedQuote)
 	c.host.SetSceneFrameSource(r)
 	if old != nil {
@@ -1131,6 +1189,7 @@ func (c *Controller) State() Snapshot {
 	d, r, p := c.doc, c.renderer, c.prepared
 	blocked := c.renderBlocked
 	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
+	s.Effects = c.effects
 	if c.playback != nil {
 		s.Water = c.playback.water.snapshot()
 	}
@@ -1139,6 +1198,8 @@ func (c *Controller) State() Snapshot {
 		s.SelectedObject = &v
 	}
 	if p != nil {
+		profile := p.EditorProfile.Info()
+		s.EditorProfile = &profile
 		if p.Blight != nil {
 			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight}
 		}
@@ -1357,11 +1418,16 @@ func (c *Controller) Close() error {
 				c.finishInstallationEvent(&e, editdoc.ErrClosed)
 			}
 		default:
+			if c.runtime != nil && c.fx != nil {
+				err = errors.Join(err, c.runtime.retireEffects(context.Background(), c.fx))
+			}
 			if d != nil {
 				err = errors.Join(err, d.Close())
 			}
 			c.closing.Wait()
 			c.mu.Lock()
+			c.fx = nil
+			c.effects = EffectSnapshot{}
 			// worker和安装事件均已退场，才解除完整尾/旧CP/阶段根的最后C持有。
 			for _, credit := range c.terrainBudget.work {
 				if credit != nil {

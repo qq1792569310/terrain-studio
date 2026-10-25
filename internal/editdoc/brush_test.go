@@ -137,7 +137,7 @@ func TestKKWEPlateauAnchorAndFailureRetry(t *testing.T) {
 func TestKKWEStrokeAtomicBudgetAndHistory(t *testing.T) {
 	t.Run("budget", func(t *testing.T) {
 		d := brushFixture(t, 17, 17, 85)
-		d.historyLimit = 160
+		d.historyLimit = historyEntryBaseCost + 32
 		beginOK(t, d, "budget", BrushRaise, 1)
 		stampOK(t, d, "budget", 1, 4, 4)
 		before, _ := d.InitialScene()

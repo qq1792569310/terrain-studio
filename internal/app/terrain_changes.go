@@ -54,12 +54,12 @@ func terrainDirty(mask editdoc.DirtyMask, cliffs bool) (render.DirtyMask, error)
 	for _, p := range []struct {
 		from editdoc.DirtyMask
 		to   render.DirtyMask
-	}{{editdoc.DirtyGeometry, render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver}, {editdoc.DirtyGroundMaterial, render.DirtyGroundMaterial}, {editdoc.DirtyCliff, render.DirtyCliff}, {editdoc.DirtyWater, render.DirtyWater}, {editdoc.DirtyBounds, render.DirtyBounds}, {editdoc.DirtyGroundedObjects, render.DirtyGroundedObjects}} {
+	}{{editdoc.DirtyGeometry, render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver}, {editdoc.DirtyGroundMaterial, render.DirtyGroundMaterial}, {editdoc.DirtyCliff, render.DirtyCliff}, {editdoc.DirtyWater, render.DirtyWater}, {editdoc.DirtyShoreline, render.DirtyShoreline}, {editdoc.DirtyBounds, render.DirtyBounds}, {editdoc.DirtyGroundedObjects, render.DirtyGroundedObjects}} {
 		if mask&p.from != 0 {
 			out |= p.to
 		}
 	}
-	// Pathing仅CPU；Shoreline是已由不可变作者policy证明为空的潜在查询，不能转位。
+	// Pathing仅CPU；Shoreline由同体资格证明真实消费者，按实际潜在范围转交。
 	return out, nil
 }
 func heightPointIDs(points []editdoc.TerrainPointChange, width int) []cliff.PointID {

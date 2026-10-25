@@ -1,19 +1,20 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-25 更新；本轮已恢复，最新已验为[0.13.0](ACCEPTANCE-0.13.0.md)，[R12 Noise](R12-NOISE-EDITING-PLAN.md)完整受支持作者、直接派生、HTTP/MCP新帧、历史/恢复、保存审计及新PID冷开通过。本文描述当前作者→派生→呈现→历史→保存边界；原生源码、V3策略、产品合同与真实运行证据分别识别，不用R1/R2旧限制冒当前能力。
+2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪/必要PRE2、水域高度、两profile、历史/恢复、HTTP新帧及保存冷开闭环通过。本文描述作者→派生→呈现→历史→保存边界，原生源码、V3策略、产品合同与真实运行证据分别识别。
 
 ## 当前作者矩阵
 
 | 操作 | 当前完整链与已验来源 | 保存及未闭边界 |
 |---|---|---|
 | 连续手势 | Begin固定设置，Stamp有序即时发布，End/取消结束，一手势一外层历史；[0.2](ACCEPTANCE-0.2.0.md)及后续工具 | CommandID幂等/CAS、StrokeID/Sequence、Noop/Redo分支/预算整事务；外层粒度是V3设计，不冒KKWE完整Ctrl+Z树已证 |
-| Raise/Lower/Plateau/Smooth/Noise | low14高度、松弛/完整halo、shared corner/法线/bounds/receiver/贴地与已支持cliff/water/special直接派生；[0.2](ACCEPTANCE-0.2.0.md)/[0.7](ACCEPTANCE-0.7.0.md)/[0.10](ACCEPTANCE-0.10.0.md)/[0.13](ACCEPTANCE-0.13.0.md) | 完整7B before/after、无关位保持；仍核实际消费者资格。Noise每选点一次共享随机、忽略Shift；其它未覆盖组合仍后续闭合 |
+| Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md) | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
+| raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级 | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
 | 普通texture | 原palette普通纹理与variation、地表及四层pathing联动；[0.3](ACCEPTANCE-0.3.0.md) | GroundID按完整原表首匹配，固定variation0..31或-1随机；不再把普通纹理列未实现 |
 | 荒芜 | 干陆置清、真实选图/完整7B/局部显示/pathing/历史/恢复/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | ShowBlight仅显示，不改作者；任意荒芜高度与未闭混合域仍拒绝 |
 | 普通cliff五算子 | 原CliffIDs内降两层/降一层/匹配/升一层/升两层，完整作者/派生/HTTP/MCP/历史/保存；[0.11](ACCEPTANCE-0.11.0.md) | 本身是普通干陆支持域，不泛化为水/任意复杂域 |
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
-| 水、special、区域等 | 原水/special显示和支持的直接派生已验 | 水位/深浅水及岸浪、special增删旋转/顶部空间、区域等独立作者工具未闭，不能只开字段称完成 |
+| 水、special、区域等 | 原水/special显示及合法高度触发的真实岸浪/PRE2派生已验 | 水位/深浅水、普通cliff水尾、special增删旋转/顶部空间及区域独立作者尚未接产品；岸浪是运行实例，不新增DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 
@@ -21,7 +22,9 @@ WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整
 
 A唯一管理作者正文、历史、原包、派生与保存，C后台准备受信规则和CapabilityManifest并适配B。完整拟变更、实际松弛/halo、pathing增量、随机事务和预算先规划/预检，再一次发布作者页、贡献和历史。Apply/Undo/Redo都受相同政策约束，公网无rules上传或bool授权。
 
-TerrainPolicy消费同Doc实际调用期View和同体TerrainPlan，不保留借用、不重入Doc、不做I/O；B独立核完整7B净证和派生闭包。DirtyShoreline是潜在查询域，不代表岸浪已实现；缺必需消费者在作者提交前明确拒绝。来源未知、坏资源和未准备不降成无消费者。
+TerrainPolicy消费同Doc实际调用期View和同体TerrainPlan，不保留借用、不重入Doc、不做I/O；B独立核完整7B净证和派生闭包。DirtyShoreline仅描述潜在查询域，真实岸浪建退沿有序SchedulePatch.Actions，H7读取核前后实际所需族；缺必需消费者在作者提交前拒绝，无关潜在坏资源不误卡合法干图。
+
+scheduled历史的Topology维护Kind不代替原笔画身份。Document封存HeightMaterial/Topology/Ramp/RawHeight/Unknown来源，Undo/Redo只回放既有net；仅高度/材质来源且完整7B合法可走水高度消费者，cliff历史即使净低14也不获水尾例外。Plateau首stamp同高仍走原松弛尾，不是只采样；135可合法归一化未标水邻点，Shift不能绕过该尾。
 
 进程共享KKWE随机事务已在0.9/后续工具接入，失败不消费随机，成功原序消费；不再沿用旧文档私有seed1说明。公网无seed后门，不能由实际结果倒造golden；跨PID绝对随机相位及现场种子值不属于已验保证。
 
@@ -46,7 +49,7 @@ TerrainPolicy消费同Doc实际调用期View和同体TerrainPlan，不保留借�
 
 A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作者State锁执行大图I/O；活动手势拒绝，忙状态ErrBusy。C提供ProtectedPaths，拒原地图、客户端归档和文档基底，失败不标saved。验收副本只写bin新路径，scratch只写tmp，不覆盖既有产物。
 
-[0.13 P06](ACCEPTANCE-0.13.0.md)运行时SaveReceipt为WrittenMembers=W3E/WPM、PathingTouched=true；独立审计核完整作者/表/289点/4096格WPM、其它成员与512B前缀，ByteChangedMembers只有W3E，原4112B WPM逐字节保持。逻辑写集与内容改变集是两层，离线字节相等不能证明运行时未写。唯一保存后同EXE新PID新Doc冷开作者、WPM及真实新帧分别通过。
+[0.14 P07](ACCEPTANCE-0.14.0.md)保存前Document.PathingTouched=true，真实SaveReceipt.WrittenMembers为W3E/WPM；独立ByteChangedMembers也为W3E/WPM。完整289点、selector3全4096格、其它成员及512B前缀均核对，唯一保存后同EXE新PID新Doc冷开通过。逻辑写集与内容改变集仍分层，不能互相替代；shore/PRE2不新增DOO/W3I/SHD写集。
 
 ## 持续有效的原生纠错
 
@@ -63,6 +66,6 @@ A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作
 
 ## 后续完成判据
 
-每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和实际写集整体实现，再由根集中验证直接相关合同、真实GPU/HTTP编辑、新帧、独立审计和新PID冷开。Noise已按R12完成其受支持闭环；后续水作者不能只改water位，special作者不能只改footprint。
+每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise与R13岸浪/PRE2/水域高度已完成受支持闭环；深浅水/普通cliff水尾虽已有[后续静态原证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)，仍未接产品，不能只改water位。special作者不能只改footprint。
 
 原报告与原计划保形成时失败、未执行门和关闭依据，不反写通过；历史入口见[施工索引](CONSTRUCTION-PLAN.md)。本次最终九文档维护只做静态核对，不把资料或文档维护冒产品实现。

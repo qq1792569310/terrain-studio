@@ -147,10 +147,14 @@ func (i *importer) prepareWater(p *Prepared, progress func(string)) error {
 }
 
 func (i *importer) prepareWaterBudget(p *Prepared, progress func(string), limit uint64) (err error) {
+	return i.prepareWaterBudgetMode(p, progress, limit, false)
+}
+
+func (i *importer) prepareWaterBudgetMode(p *Prepared, progress func(string), limit uint64, potential bool) (err error) {
 	if p == nil {
 		return errors.New("普通水冷准备缺少场景")
 	}
-	if !waterFlagsPresent(p.Scene.Terrain.Points) {
+	if !potential && !waterFlagsPresent(p.Scene.Terrain.Points) {
 		return nil
 	}
 	if progress == nil {

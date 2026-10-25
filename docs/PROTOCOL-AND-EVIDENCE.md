@@ -1,6 +1,8 @@
 # V3 当前协议与证据
 
-2026-10-25 更新；本轮已恢复，最新已验为[0.13.0](ACCEPTANCE-0.13.0.md)。[R12 Noise](R12-NOISE-EDITING-PLAN.md)在受支持域内完成HTTP/MCP作者、新帧、历史/恢复、唯一保存和新PID冷开闭环。原计划与验收报告保历史原件，当前协议以源码和本文为入口。
+2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)。[R13岸浪及必要PRE2](R13-SHORE-PRE2-PLAN.md)、既有五height水域/profile、HTTP/MCP新帧、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。原计划与验收报告保历史原件，当前协议以源码和本文为入口。
+
+R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来源；最终HTTP以新fixture-r2/HTTP-r3闭合。深浅水新作者与普通cliff水尾尚未接产品，后续原PE核心静态补证不计本版功能；完整War3/KKWE目标未完成。
 
 ## 连接与身份
 
@@ -29,6 +31,12 @@ MCP 有六工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_com
 
 ## 命令与完成语义
 
+R13 Open可省略`EditorProfileID`采用`kkwe-water-limits-on`，或显式选on/off；非Open出现该字段（含空/null）拒绝，未知ID不进入作者队列。State只读ID/值/来源，Brush不上传Enforce bool。raw `edit.Height`继续限制干陆/完整局部halo，五原height笔刷才进入135水约束；memo/CAS/Noop仍先由Document处理。
+
+`Camera.FOV`沿既有接口使用弧度；独立fixture的48度声明由[r3助手](../tmp/r13-20261025/c-http-acceptance-r3/README.md)在请求处转换，旧冻结输入不改。scheduled历史维护计划不能仅按`Kind=Topology`判成cliff；本次修复以Document封存的原始`HistorySource`和真实7B资格分类，仅HeightMaterial来源获既有水高度消费者资格，RawHeight/Topology/Ramp/Unknown不获该例外。完整资源与实际所需岸浪族仍须准备，历史不重算作者。
+
+commands/captures POST精确为202，PNG POST落盘为201，DELETE capture为204，成功GET为200。R13助手保持这些路由状态码，不接受任意2xx。
+
 - `CommandID` 由 app 的 `ID` 传入作者 Meta；最近1024成功/Noop命令先做幂等 memo 再 CAS。同 ID 同请求可返回 Replayed，有限 delta 为空，不重投 renderer；同 ID 不同请求冲突。外部不能因旧 ExpectedRevision 一律提前否决合法 memo。
 - Begin 仅固定手势；Stamp 携 StrokeID 与连续 Sequence，即时发布有限变化；一手势一个外层历史，取消结束但保已提交可 Undo。这是 V3 策略，不冒 KKWE 外层 Ctrl+Z 树已完整实测。
 - 入口格式/未知或重复字段/非法分支同步拒绝；未来或旧 CAS 等执行态冲突可能先返回202，再由原 Job failed 表达。调用方须读取终态，不能把同步 HTTP 状态当全部作者结果。
@@ -39,6 +47,10 @@ MCP 有六工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_com
 ## 帧与运行态
 
 有效呈现必须核 DocID、作者 revision、Scene/Token/View/ViewEpoch、CameraRevision、EnvironmentRevision、SimulationRevision/SampleSerial，以及匹配的真实 completion＋present。模型、水、崖坡、荒芜和地形派生摘要分别绑定实际采样；冷 Prepared 来源摘要不代替热 Applied 内容。
+
+R13新增实际完成包`PRE2SampleHash`，PNG JSON的`pre2SampleHash`与`X-V3-PRE2-Sample-Hash`必须匹配同一Receipt。State的Effects/SystemDigest是逻辑系统身份，不能冒完成图；动态Undo/Redo和冷开核拓扑、合法phase与新票据，不要求历史PNG字节或随机世代相同。
+
+固定VIEW法线经相机正交转置到Unit light域是V3光照桥，原Gx传输尚未完整闭证。合法零时长段保NaN sample/quad/hash后由shader安全裁非有限primitive；RuntimeSourceKey缓存归一与最后Doc资源owner释放也属明确V3策略，原缓存Doc卸载精确门仍未闭。这些均不由当前GPU通过推出原D3D逐像素等效。
 
 场景暂停冻模型和水；模型倍率/seek不重置水相位。作者、运行时钟、显示环境、相机和 viewport 分开识别。最小化/恢复/resize保原作者与作业，不把旧相机、旧尺寸或旧 sample 图标为新结果。
 
@@ -52,10 +64,12 @@ renderer capture最多4 pending/8保留/会话4096 ID；观察 capture最多8、
 
 ## 验收层次与最新事实
 
-R12的[根最终汇总](../tmp/r12-20261025/root-coordination/final-concentrated-results-r0.json)和[逐名覆盖](../tmp/r12-20261025/root-coordination/cpu-race-final-coverage-r0.json)闭合CPU/race每模式32主99子、四包全过，race无DATA RACE；按23首轮＋8 render-r1＋1 receiver-r2实际来源组合，不冒最后源码全32重跑。实际产品绑定基线HEAD加工作树2019项编译输入，测试/助手修复未改生产或重建EXE/工具。
+R13的[有效覆盖r2](../tmp/r13-20261025/root-coordination/cpu-race-effective-coverage-r2.json)为CPU/race每模式96唯一主、0 skip：前驱79加本次23中的新增17／替换6，23主各54子通过，未冒最后全套96重跑；[唯一Vulkan主](../tmp/verification/r13-pre2-gpu-r0/summary.json)实际执行通过，保r1独立输入来源。历史修复后真实HTTP P01通过，off旧输入亦有两PNG，中心on−64/off−97.25；不把计数或局部泡沫当完整岸线像素1:1证明。
 
-[唯一GPU](../tmp/verification/r12-noise-gpu-r0/summary.json)实际执行并通过5copy＋1nocapture/8控制点，RGB±2、alpha严格，独立输入事前冻结。HTTP/MCP完成8阶段/6PNG、真实begin REST/stamp MCP/end REST、重放/CAS、历史/恢复和新票据；唯一Save后独立审计及同EXE新PID新Doc冷开通过。SaveReceipt为WrittenMembers=W3E/WPM、PathingTouched=true，独立ByteChangedMembers只有W3E，原4112B WPM保持；不能用内容不变否认逻辑写入。
+[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)核[r2产品](../tmp/r13-20261025/root-coordination/production-r2/build-result.json)与2046编译选源保持；新fixture-r2先独立生成/原图审计及冻结，最终main八阶段5PNG、冷开1PNG、off2PNG通过。独立扫描六个实际HTTP进程，Save恰1次；真实WrittenMembers和独立ByteChangedMembers均为W3E/WPM，完整289点/4096格、512B前缀及其它成员匹配，见[0.14报告](ACCEPTANCE-0.14.0.md)。
+
+本版六个HTTP临时PID均受控Stop、exitCode=-1/crashBytes=0，未记正常GUI退出或宿主析构验收。42旧保护文件、14旧独立输入、8新输入与产品来源保持。暖恢复PNG与Redo实际相同；冷开核合法冷phase及拓扑，计数/hash不替代根实际看图或原机对照。
 
 证据分为原生源码/字节、独立离线参考、产品 CPU/race、真实 GPU、HTTP/MCP 作者/新帧/PNG、保存逻辑写集、独立字节审计和同 EXE 新 PID 冷开。任何一层都不替代其余层；原生整帧等效还需要匹配目标二进制/后端/资源/输入的真实对照。
 
-本版身份、图像、写集及失败关闭依据见[0.13报告](ACCEPTANCE-0.13.0.md)。r0助手拒绝正确的PNG POST 201，已有真实F00但尚未发Noise/Save；原失败保留，r1仅精确修状态码后用新PID/新输出完成。历次测试/助手失败和分源沿用均按报告保留，本轮文档维护不重跑功能。历史入口见[阶段索引](CONSTRUCTION-PLAN.md)，旧暂停/待验文字不作为当前工作状态。
+本版真实历史误拒及fixture39点前提修复均保原始失败；前版Noise等身份与写集差异见[0.13报告](ACCEPTANCE-0.13.0.md)及[阶段索引](CONSTRUCTION-PLAN.md)。本次维护不重跑功能，不把旧“当前待验”正文继续嵌套为现状。

@@ -38,6 +38,7 @@ type classicFrame struct {
 	cliff                                                      *cliffFrame
 	blight                                                     *blightFrame
 	terrain                                                    terrainBoundary
+	pre2                                                       *pre2Frame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -72,7 +73,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if !r.TerrainScopeReady() {
 		return ErrTerrainScopePending
 	}
-	if r.target == nil || input.DocID != r.scene.docID || input.SimulationRevision != r.modelState.SimulationRevision || input.SampleSerial == 0 || input.SampleSerial <= r.lastSampleSerial || input.Times == nil {
+	if r.target == nil || input.DocID != r.scene.docID || input.SimulationRevision != r.modelState.SimulationRevision || input.SampleSerial == 0 || input.SampleSerial <= r.lastSampleSerial {
 		return fmt.Errorf("%w：模型准备状态/采样序号/时基", ErrConflict)
 	}
 	// 尝试即占号；正文命中也必须是本次真实Prepare，不借旧Time或票据。
@@ -103,14 +104,30 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	r.filterScheduledBlightFrame(f)
+	if err = r.preparePRE2Frame(input, f); err != nil {
+		return err
+	}
+	derived, tokens, err := r.prepareDerivedModels(input, f, digest)
+	if err != nil {
+		return err
+	}
 	for _, id := range r.scene.order {
 		o := r.scene.objects[id]
 		if o.object.ShadowOnly {
 			continue
 		}
 		source := r.scene.modelSources[sourceID(o.object)]
-		if source == nil || o.sampler == nil {
+		if source == nil {
 			return fmt.Errorf("%w：实例未接入经典运行体", ErrInvalidInput)
+		}
+		if source.asset.Definition == nil {
+			if err = r.appendObjectPRE2(input, f, id, source); err != nil {
+				return err
+			}
+			continue
+		}
+		if o.sampler == nil || input.Times == nil {
+			return fmt.Errorf("%w：主网格缺少经典运行体或时基", ErrInvalidInput)
 		}
 		if !r.view.NativeCamera.Present {
 			return fmt.Errorf("%w：可画模型缺少同版原相机", ErrInvalidInput)
@@ -167,9 +184,15 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		} else {
 			f.culledObjects++
 		}
+		if err = r.appendObjectPRE2(input, f, id, source); err != nil {
+			return err
+		}
 	}
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
+	if err = r.finishPRE2Frame(f); err != nil {
+		return err
+	}
 	f.stats.Queue20Accepted = uint64(len(f.q20))
 	f.stats.Queue24Accepted = uint64(len(f.q24))
 	f.stats.Queue20Truncated = f.stats.Queue20Collected - f.stats.Queue20Accepted
@@ -178,6 +201,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.finishWaterFrame(f)
 	// 之前任何实例失败都不触缓存；现在只有无错目录操作，与整frame一起发布。
 	r.modelSnapshots.commit(pending, &f.stats)
+	r.scene.derived, r.scene.modelTokens = derived, tokens
 	if f.water != nil {
 		r.scene.water.lastPhase = append([]WaterPhaseState(nil), f.water.phase...)
 	}
@@ -187,6 +211,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.ReadySimulationRevision = f.simulation
 	r.status.ReadySampleSerial = f.sample
 	r.status.Models = f.stats
+	r.status.PRE2 = PRE2FrameStats{}
+	if f.pre2 != nil {
+		r.status.PRE2 = f.pre2.stats
+	}
 	r.status.Water = WaterFrameStats{}
 	r.status.Cliffs = f.cliff.stats
 	r.status.Blight = BlightFrameStats{}

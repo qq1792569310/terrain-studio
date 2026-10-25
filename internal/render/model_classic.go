@@ -28,14 +28,16 @@ type classicGeometryGPU struct {
 	uvMax        [][2]float64
 }
 type modelSourceGPU struct {
-	asset    ModelAsset
-	gpu      *modelGPU
-	textures map[uint32]ModelTextureBinding
+	asset        ModelAsset
+	gpu          *modelGPU
+	textures     map[uint32]ModelTextureBinding
+	pre2Textures map[uint32]ModelTextureBinding
 }
 
 func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 	actual := make(map[AssetKey]TextureAsset, len(textures))
 	models := make(map[LogicalSourceKey]AssetKey)
+	runtimes := make(map[LogicalSourceKey]mdx.ClassicDefinitionKey)
 	type textureSource struct {
 		key   AssetKey
 		flags uint32
@@ -45,6 +47,16 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 		actual[t.Key] = t
 	}
 	for _, a := range assets {
+		if a.PRE2 != nil {
+			key := a.PRE2.Info().Key
+			if a.RuntimeSourceKey == (LogicalSourceKey{}) {
+				return fmt.Errorf("%w：PRE2 runtime源为空", ErrInvalidInput)
+			}
+			if old, ok := runtimes[a.RuntimeSourceKey]; ok && old != key {
+				return fmt.Errorf("%w：同runtime来源绑定不同PRE2定义", ErrConflict)
+			}
+			runtimes[a.RuntimeSourceKey] = key
+		}
 		if key, ok := models[a.SourceKey]; ok && key != a.Key {
 			return fmt.Errorf("%w：同一模型逻辑来源对应不同内容", ErrConflict)
 		}
@@ -57,6 +69,18 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 			source := textureSource{binding.Texture, binding.NativeSamplerFlags}
 			if old, ok := sources[binding.SourceKey]; ok && old != source {
 				return fmt.Errorf("%w：同一贴图逻辑来源对应不同内容或采样", ErrConflict)
+			}
+			sources[binding.SourceKey] = source
+		}
+		for _, p := range a.PRE2Textures {
+			binding := p.Binding
+			t, ok := actual[binding.Texture]
+			if !ok || !t.ModelSampler || t.NativeSamplerFlags != binding.NativeSamplerFlags || t.Sampling != SamplingExistingModel || binding.SourceKey == (LogicalSourceKey{}) {
+				return fmt.Errorf("%w：PRE2源%d实际Gx采样身份", ErrConflict, p.SourceOrdinal)
+			}
+			source := textureSource{binding.Texture, binding.NativeSamplerFlags}
+			if old, ok := sources[binding.SourceKey]; ok && old != source {
+				return fmt.Errorf("%w：PRE2同纹理来源身份冲突", ErrConflict)
 			}
 			sources[binding.SourceKey] = source
 		}
@@ -108,10 +132,10 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 	}
 	t.models[s.asset.SourceKey] = n
 	// 原TEXS序，不按GPU内容Key或并发解析完成序。
-	for _, req := range s.asset.Definition.TextureRequirements() {
-		b, ok := s.textures[req.TextureID]
+	for _, textureID := range modelTextureIDs(s.asset) {
+		b, ok := s.textures[textureID]
 		if !ok {
-			return fmt.Errorf("%w：原TextureID %d缺少绑定", ErrInvalidInput, req.TextureID)
+			return fmt.Errorf("%w：原TextureID %d缺少绑定", ErrInvalidInput, textureID)
 		}
 		if _, ok = t.textures[b.SourceKey]; !ok {
 			n, e = t.alloc()
@@ -119,6 +143,21 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 				return e
 			}
 			t.textures[b.SourceKey] = n
+		}
+	}
+	if s.asset.PRE2 != nil {
+		for _, d := range s.asset.PRE2.PRE2Emitters() {
+			b, ok := s.pre2Textures[d.SourceOrdinal]
+			if !ok {
+				return fmt.Errorf("%w：PRE2原源绑定缺失", ErrInvalidInput)
+			}
+			if _, ok = t.textures[b.SourceKey]; !ok {
+				n, e = t.alloc()
+				if e != nil {
+					return e
+				}
+				t.textures[b.SourceKey] = n
+			}
 		}
 	}
 	geos := make([]uint32, len(s.gpu.data.Geosets))
@@ -129,7 +168,7 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 		}
 	}
 	t.geos[s.asset.SourceKey] = geos
-	descriptors := make([]uint32, s.asset.Definition.Info().LayerCount)
+	descriptors := make([]uint32, modelLayerCount(s.asset))
 	for i := range descriptors {
 		descriptors[i], e = t.alloc()
 		if e != nil {
@@ -145,8 +184,9 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 	if _, err := validateModel(a, textures); err != nil {
 		return nil, err
 	}
-	out := &modelSourceGPU{asset: a, gpu: gpu, textures: make(map[uint32]ModelTextureBinding)}
+	out := &modelSourceGPU{asset: a, gpu: gpu, textures: make(map[uint32]ModelTextureBinding), pre2Textures: make(map[uint32]ModelTextureBinding)}
 	out.asset.Textures = append([]ModelTextureBinding(nil), a.Textures...)
+	out.asset.PRE2Textures = append([]PRE2TextureBinding(nil), a.PRE2Textures...)
 	out.asset.Unsupported = append([]UnsupportedFeature(nil), a.Unsupported...)
 	for _, b := range a.Textures {
 		if _, ok := out.textures[b.TextureID]; ok {
@@ -154,10 +194,33 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 		}
 		out.textures[b.TextureID] = b
 	}
-	for _, req := range a.Definition.TextureRequirements() {
-		if _, ok := out.textures[req.TextureID]; !ok {
-			return nil, fmt.Errorf("%w：原TextureID %d缺失", ErrInvalidInput, req.TextureID)
+	for _, textureID := range modelTextureIDs(a) {
+		if _, ok := out.textures[textureID]; !ok {
+			return nil, fmt.Errorf("%w：原TextureID %d缺失", ErrInvalidInput, textureID)
 		}
+	}
+	for _, p := range a.PRE2Textures {
+		if _, ok := out.pre2Textures[p.SourceOrdinal]; ok {
+			return nil, fmt.Errorf("%w：重复PRE2源绑定", ErrInvalidInput)
+		}
+		if _, ok := textures[p.Binding.Texture]; !ok || p.Binding.SourceKey == (LogicalSourceKey{}) || p.Binding.NativeSamplerFlags > 63 {
+			return nil, fmt.Errorf("%w：PRE2纹理未登记或采样无效", ErrInvalidInput)
+		}
+		out.pre2Textures[p.SourceOrdinal] = p.Binding
+	}
+	if a.PRE2 != nil {
+		defs := a.PRE2.PRE2Emitters()
+		if len(defs) != len(out.pre2Textures) {
+			return nil, fmt.Errorf("%w：PRE2逐源绑定数量", ErrInvalidInput)
+		}
+		for _, d := range defs {
+			p, ok := out.pre2Textures[d.SourceOrdinal]
+			if !ok || d.TextureID < 0 || p.TextureID != uint32(d.TextureID) {
+				return nil, fmt.Errorf("%w：PRE2原TextureID/源索引绑定", ErrConflict)
+			}
+		}
+	} else if len(out.pre2Textures) != 0 {
+		return nil, fmt.Errorf("%w：无PRE2定义却带绑定", ErrInvalidInput)
 	}
 	return out, nil
 }
@@ -171,7 +234,7 @@ func (r *Renderer) registerClassicModels(s *sceneData, assets []ModelAsset, refs
 			return fmt.Errorf("%w：重复模型来源", ErrInvalidInput)
 		}
 		gpu := s.models[a.Key]
-		if gpu != nil && (a.Definition == nil || gpu.definition.Info().Key != a.Definition.Info().Key) {
+		if gpu != nil && !sameModelDefinitions(gpu, a) {
 			return fmt.Errorf("%w：相同模型内容Key对应不同定义", ErrConflict)
 		}
 		if gpu == nil {
@@ -196,7 +259,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 	if err != nil {
 		return nil, err
 	}
-	g := a.Definition.ExportGeometry()
+	g := modelGeometry(a)
 	for _, material := range g.Materials {
 		if material.RenderMode != 0 {
 			return nil, fmt.Errorf("%w：模型RenderMode %#x未闭合", ErrUnsupported, material.RenderMode)
@@ -207,7 +270,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			}
 		}
 	}
-	out := &modelGPU{definition: a.Definition, data: g, box: b}
+	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, data: g, box: b}
 	for _, geo := range g.Geosets {
 		if len(geo.Vertices) == 0 || len(geo.Vertices)%3 != 0 || len(geo.Normals) != len(geo.Vertices) {
 			return nil, fmt.Errorf("%w：GEOS %d顶点/normal正文", ErrInvalidInput, geo.ID)
@@ -326,7 +389,9 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 				return modelTokens{}, err
 			}
 		}
-		next.sampler = source.asset.Definition.NewSampler()
+		if source.asset.Definition != nil {
+			next.sampler = source.asset.Definition.NewSampler()
+		}
 		next.descTokens = append([]uint32(nil), tokens.descriptors[source.asset.SourceKey]...)
 		if next.object.Appearance.Opacity > 0 && next.object.Appearance.Opacity < 255 {
 			for i := range next.descTokens {
@@ -341,5 +406,5 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 }
 
 func sameSourceDefinition(a, b ModelAsset) bool {
-	return a.Definition != nil && b.Definition != nil && a.Definition.Info().Key == b.Definition.Info().Key && bytes.Equal(a.Key[:], b.Key[:])
+	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2}, b) && bytes.Equal(a.Key[:], b.Key[:])
 }

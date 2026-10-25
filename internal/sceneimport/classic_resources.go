@@ -57,9 +57,16 @@ func (i *importer) registerModel(model render.ModelAsset) {
 }
 
 func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
+	return i.modelRequest(profile, false)
+}
+
+func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
 	base := modelBasename(request)
 	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
+	if exact {
+		candidates = []string{base + ".mdx", base + ".mdl"}
+	}
 	var data []byte
 	var err error
 	actual := ""
@@ -86,25 +93,46 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 	if strings.EqualFold(path.Ext(actual), ".mdl") {
 		format = mdx.ClassicTextMDL
 	}
-	definition, err := mdx.CompileClassic(data, mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8})
-	if err != nil {
+	options := mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8}
+	definition, err := mdx.CompileClassic(data, options)
+	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
 		return render.ModelAsset{}, fmt.Errorf("模型%s完整定义：%w", actual, err)
 	}
-	info := definition.Info()
-	if info.GeosetCount == 0 {
-		return render.ModelAsset{}, errors.New("模型没有经典主网格；纯效果不冒可画普通对象")
+	var particle *mdx.PRE2Definition
+	var dependencies mdx.ClassicDependencies
+	var definitionKey mdx.ClassicDefinitionKey
+	var compilerABI uint32
+	if definition != nil {
+		info := definition.Info()
+		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 	}
-	result := render.ModelAsset{Definition: definition}
-	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, info.CompilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
+	if definition == nil || dependencies.PRE2 {
+		particle, err = mdx.CompilePRE2(data, options)
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
+		}
+		info := particle.Info()
+		if definition == nil {
+			if info.EmitterCount == 0 {
+				return render.ModelAsset{}, errors.New("模型既无主网格也无合格PRE2消费者")
+			}
+			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+		}
+	}
+	result := render.ModelAsset{Definition: definition, PRE2: particle, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
+	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
-	d := info.Dependencies
-	if d.PRE2 || d.PREM || d.RIBB || d.Attachments || d.LocalLights || d.Events || d.Sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PRE2=%t PREM=%t RIBB=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；仅完整主网格预览", d.PRE2, d.PREM, d.RIBB, d.Attachments, d.LocalLights, d.Events, d.Sounds))
+	d := dependencies
+	if d.PREM || d.RIBB || d.Attachments || d.LocalLights || d.Events || d.Sounds {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t RIBB=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.RIBB, d.Attachments, d.LocalLights, d.Events, d.Sounds))
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
-	geometry := definition.ExportGeometry()
+	var geometry mdx.ClassicGeometry
+	if definition != nil {
+		geometry = definition.ExportGeometry()
+	}
 	for _, material := range geometry.Materials {
 		if material.RenderMode != 0 {
 			return render.ModelAsset{}, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
@@ -117,12 +145,22 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 	}
 	// 所有编译local/GLBS的KMTF可达集均冷载；不按Stand当前TextureID取子集。
 	var canonical bytes.Buffer
-	canonical.Write(info.Key[:])
-	binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
-	for _, requirement := range definition.TextureRequirements() {
+	canonical.Write(definitionKey[:])
+	binary.Write(&canonical, binary.LittleEndian, compilerABI)
+	var requirements []mdx.ClassicTextureRequirement
+	if definition != nil {
+		requirements = definition.TextureRequirements()
+	}
+	if particle != nil {
+		info := particle.Info()
+		canonical.Write(info.Key[:])
+		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
+	}
+	preparedTextures := map[uint32]render.ModelTextureBinding{}
+	for _, requirement := range requirements {
 		tex := requirement.Source
 		name := tex.Path
-		if name == "" && profile.TextureFile != "" && profile.TextureID == tex.ReplaceableID {
+		if modelTextureOverride(profile) && profile.TextureID == tex.ReplaceableID {
 			name = profile.TextureFile
 		}
 		if name == "" {
@@ -143,10 +181,24 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 		if err != nil {
 			return render.ModelAsset{}, fmt.Errorf("模型%s可达贴图%d：%w", actual, requirement.TextureID, err)
 		}
-		result.Textures = append(result.Textures, render.ModelTextureBinding{TextureID: requirement.TextureID, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey})
+		binding := render.ModelTextureBinding{TextureID: requirement.TextureID, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey}
+		if previous, exists := preparedTextures[requirement.TextureID]; exists {
+			if previous != binding {
+				return render.ModelAsset{}, fmt.Errorf("模型%s纹理%d的主网格/PRE2实际绑定冲突", actual, requirement.TextureID)
+			}
+			continue
+		}
+		preparedTextures[requirement.TextureID] = binding
+		result.Textures = append(result.Textures, binding)
 		binary.Write(&canonical, binary.LittleEndian, requirement.TextureID)
 		canonical.Write(key[:])
 		binary.Write(&canonical, binary.LittleEndian, flags)
+	}
+	if particle != nil {
+		result.PRE2Textures, err = i.pre2Textures(particle, profile, &canonical)
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s PRE2纹理：%w", actual, err)
+		}
 	}
 	result.Key = render.AssetKey(sha256.Sum256(canonical.Bytes()))
 	for n := range result.Unsupported {

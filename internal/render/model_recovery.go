@@ -15,12 +15,17 @@ type recoveredModelInstance struct {
 	token             uint32
 	geos, descriptors []uint32
 }
+type recoveredDerivedModel struct {
+	key      derivedModelKey
+	instance recoveredModelInstance
+}
 
 // 正文私有、独立拥有；导出只用于低频恢复，Open不消费输入，失败可以重试。
 type ModelRecoveryState struct {
 	info            ModelRecoveryInfo
 	tokens          modelTokens
 	instances       []recoveredModelInstance
+	derived         []recoveredDerivedModel
 	terrainBoundary terrainBoundary
 }
 
@@ -44,7 +49,22 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			h.Write(info.Key[:])
 			put(uint64(info.CompilerABI))
 		}
+		if a.PRE2 != nil {
+			info := a.PRE2.Info()
+			h.Write([]byte("pre2/1\x00"))
+			h.Write(info.Key[:])
+			put(uint64(info.CompilerABI))
+			h.Write(a.RuntimeSourceKey[:])
+		}
 		for _, b := range a.Textures {
+			put(uint64(b.TextureID))
+			h.Write(b.Texture[:])
+			h.Write(b.SourceKey[:])
+			put(uint64(b.NativeSamplerFlags))
+		}
+		for _, p := range a.PRE2Textures {
+			put(uint64(p.SourceOrdinal))
+			b := p.Binding
 			put(uint64(b.TextureID))
 			h.Write(b.Texture[:])
 			h.Write(b.SourceKey[:])
@@ -116,6 +136,23 @@ func modelRecoveryIntegrity(s *ModelRecoveryState) (out AssetKey) {
 			}
 		}
 	}
+	if len(s.derived) != 0 {
+		h.Write([]byte("derived-models/1\x00"))
+		put(uint64(len(s.derived)))
+		for _, d := range s.derived {
+			put(d.key.id)
+			put(d.key.generation)
+			v := shadowStateIntegrity(FixedShadowState{Objects: []Object{d.instance.object}})
+			h.Write(v[:])
+			put(uint64(d.instance.token))
+			for _, list := range [][]uint32{d.instance.geos, d.instance.descriptors} {
+				put(uint64(len(list)))
+				for _, n := range list {
+					put(uint64(n))
+				}
+			}
+		}
+	}
 	copy(out[:], h.Sum(nil))
 	return
 }
@@ -131,6 +168,20 @@ func snapshotModelRecovery(s *sceneData, state ModelState, serial uint64) *Model
 	for _, id := range s.order {
 		o := s.objects[id]
 		out.instances = append(out.instances, recoveredModelInstance{o.object, o.token, append([]uint32(nil), o.geoTokens...), append([]uint32(nil), o.descTokens...)})
+	}
+	keys := make([]derivedModelKey, 0, len(s.derived))
+	for k := range s.derived {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].id != keys[j].id {
+			return keys[i].id < keys[j].id
+		}
+		return keys[i].generation < keys[j].generation
+	})
+	for _, k := range keys {
+		o := s.derived[k]
+		out.derived = append(out.derived, recoveredDerivedModel{k, recoveredModelInstance{o.object, o.token, append([]uint32(nil), o.geoTokens...), append([]uint32(nil), o.descTokens...)}})
 	}
 	out.info.Integrity = modelRecoveryIntegrity(out)
 	return out
@@ -167,7 +218,7 @@ func coldModelCPU(input InitialScene) (*sceneData, error) {
 	}
 	for _, a := range input.Models {
 		gpu := s.models[a.Key]
-		if gpu != nil && (a.Definition == nil || gpu.definition.Info().Key != a.Definition.Info().Key) {
+		if gpu != nil && !sameModelDefinitions(gpu, a) {
 			return nil, ErrConflict
 		}
 		if gpu == nil {
@@ -175,7 +226,7 @@ func coldModelCPU(input InitialScene) (*sceneData, error) {
 			if err != nil {
 				return nil, err
 			}
-			gpu = &modelGPU{definition: a.Definition, data: a.Definition.ExportGeometry(), box: b}
+			gpu = &modelGPU{definition: a.Definition, pre2: a.PRE2, data: modelGeometry(a), box: b}
 			s.models[a.Key] = gpu
 		}
 		source, err := ownClassicSource(a, gpu, textures)
@@ -246,6 +297,34 @@ func (s *sceneData) restoreModels(input InitialScene) (uint64, error) {
 		return 0, fmt.Errorf("%w：模型/影子checkpoint端点不同", ErrConflict)
 	}
 	work := &sceneData{models: s.models, modelSources: s.modelSources, modelTokens: cp.tokens.clone(), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	work.derived = make(map[derivedModelKey]*objectGPU, len(cp.derived))
+	for _, d := range cp.derived {
+		if d.key.id == 0 || d.key.generation == 0 || work.derived[d.key] != nil {
+			return 0, ErrConflict
+		}
+		v, err := validateObject(d.instance.object, work.models)
+		if err != nil {
+			return 0, err
+		}
+		source := work.modelSources[sourceID(v.object)]
+		if source == nil || len(d.instance.geos) != len(source.gpu.data.Geosets) || len(d.instance.descriptors) != int(modelLayerCount(source.asset)) {
+			return 0, ErrConflict
+		}
+		v.token = d.instance.token
+		v.geoTokens = append([]uint32(nil), d.instance.geos...)
+		v.descTokens = append([]uint32(nil), d.instance.descriptors...)
+		for _, list := range [][]uint32{{v.token}, v.geoTokens, v.descTokens} {
+			for _, n := range list {
+				if n == 0 || n > work.modelTokens.next {
+					return 0, ErrConflict
+				}
+			}
+		}
+		if source.asset.Definition != nil {
+			v.sampler = source.asset.Definition.NewSampler()
+		}
+		work.derived[d.key] = v
+	}
 	for i, instance := range cp.instances {
 		if instance.object != input.FixedShadowState.Objects[i] {
 			return 0, fmt.Errorf("%w：模型/影子冷base对象不同", ErrConflict)
@@ -263,7 +342,7 @@ func (s *sceneData) restoreModels(input InitialScene) (uint64, error) {
 		v.descTokens = append([]uint32(nil), instance.descriptors...)
 		if !o.ShadowOnly {
 			source := work.modelSources[sourceID(o)]
-			if source == nil || len(v.geoTokens) != len(source.gpu.data.Geosets) || len(v.descTokens) != int(source.asset.Definition.Info().LayerCount) {
+			if source == nil || len(v.geoTokens) != len(source.gpu.data.Geosets) || len(v.descTokens) != int(modelLayerCount(source.asset)) {
 				return 0, ErrConflict
 			}
 			for _, list := range [][]uint32{{v.token}, v.geoTokens, v.descTokens} {
@@ -273,7 +352,9 @@ func (s *sceneData) restoreModels(input InitialScene) (uint64, error) {
 					}
 				}
 			}
-			v.sampler = source.asset.Definition.NewSampler()
+			if source.asset.Definition != nil {
+				v.sampler = source.asset.Definition.NewSampler()
+			}
 		}
 		work.objects[o.ID] = v
 		work.slots[o.ID.Slot] = o.ID
@@ -316,5 +397,6 @@ func (s *sceneData) restoreModels(input InitialScene) (uint64, error) {
 		}
 	}
 	s.objects, s.slots, s.order, s.indices, s.modelTokens = work.objects, work.slots, work.order, work.indices, work.modelTokens
+	s.derived = work.derived
 	return info.LastSampleSerial, nil
 }

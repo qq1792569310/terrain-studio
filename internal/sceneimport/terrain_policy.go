@@ -6,6 +6,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 type capabilityPreparation struct {
@@ -13,6 +14,8 @@ type capabilityPreparation struct {
 	Cliffs  *PreparedCliffs
 	Blight  *PreparedBlight
 	Special *PreparedSpecial
+	Water   *PreparedWater
+	Shore   *PreparedShore
 }
 
 func (c capabilityPreparation) specialReady(seed editdoc.SceneSeed) bool {
@@ -53,9 +56,10 @@ func (c capabilityPreparation) blightReady(seed editdoc.SceneSeed) bool {
 }
 
 type terrainPolicyRead struct {
-	m      *CapabilityManifest
-	view   *editdoc.TerrainPolicyView
-	points map[[2]int][2][7]byte
+	m            *CapabilityManifest
+	view         *editdoc.TerrainPolicyView
+	points       map[[2]int][2][7]byte
+	legacyHeight bool
 }
 
 func (r *terrainPolicyRead) point(x, y int) ([7]byte, [7]byte, error) {
@@ -84,6 +88,39 @@ func (r *terrainPolicyRead) cell(x, y int, height bool) error {
 		}
 		if (before[4]|after[4])&0x20 != 0 && (height || !r.m.blightReady) {
 			return fmt.Errorf("%w：地块%d,%d：荒芜作者消费者未闭或资源未准备", editdoc.ErrUnsupported, x, y)
+		}
+		if (before[4]|after[4])&0x40 != 0 && (r.legacyHeight || !r.m.waterHeightReady) {
+			return fmt.Errorf("%w：地块%d,%d水/岸浪完整消费者未准备", editdoc.ErrUnsupported, x, y)
+		}
+	}
+	return r.m.checkShoreSelection(r.view, x, y)
+}
+
+// 冷目录完整性、当前实际所需族和干图无依赖是三层；只按实时作者View读取真正H7 stencil。
+func (m *CapabilityManifest) checkShoreSelection(view *editdoc.TerrainPolicyView, x, y int) error {
+	s := m.shore
+	if s == nil || !s.Rules.TypeCreated || !s.Rules.Enabled || !s.Rules.CliffShore && !s.Rules.RollingShore {
+		return nil
+	}
+	if !s.BaseReady() {
+		return fmt.Errorf("%w：岸浪基础目录未准备", editdoc.ErrUnsupported)
+	}
+	for _, after := range []bool{false, true} {
+		selection, err := s.Ground.ShoreCellRead(water.GroundView{Width: uint32(m.width), Height: uint32(m.height), Deformation: water.GroundDeformationInactive}, uint32(x), uint32(y), s.Rules, func(index uint32) ([7]byte, error) {
+			a, b, e := view.Point(int(index)%m.width, int(index)/m.width)
+			if after {
+				return b, e
+			}
+			return a, e
+		})
+		if err != nil {
+			return fmt.Errorf("%w：实际岸浪资格：%w", editdoc.ErrUnsupported, err)
+		}
+		if selection.Present {
+			family := int(selection.Family)
+			if family < 0 || family >= len(s.FamilyFacts) || s.FamilyFacts[family].State != "complete" {
+				return fmt.Errorf("%w：实际岸浪所需族%d未准备", editdoc.ErrUnsupported, family)
+			}
 		}
 	}
 	return nil
@@ -149,11 +186,14 @@ func (r *terrainPolicyRead) heightClosure(points []cliff.PointID) error {
 func (m *CapabilityManifest) BlightReady() bool { return m != nil && m.blightReady }
 
 func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
+	return m.checkTerrain(intent, false)
+}
+func (m *CapabilityManifest) checkTerrain(intent editdoc.TerrainIntent, legacyHeight bool) error {
 	if m == nil {
 		return fmt.Errorf("%w：能力清单未准备", editdoc.ErrUnsupported)
 	}
 	if intent.Terrain != nil {
-		return m.checkTerrainPlan(intent)
+		return m.checkTerrainPlan(intent, legacyHeight)
 	}
 	if len(intent.Points) == 0 && len(intent.DirtyChunks) == 0 {
 		return nil
@@ -165,7 +205,7 @@ func (m *CapabilityManifest) CheckTerrain(intent editdoc.TerrainIntent) error {
 	if info.DocID != m.docID || info.Width != m.width || info.Height != m.height || info.BaseRevision == 0 {
 		return fmt.Errorf("%w：作者View身份或尺寸不符", editdoc.ErrUnsupported)
 	}
-	r := terrainPolicyRead{m: m, view: intent.View, points: map[[2]int][2][7]byte{}}
+	r := terrainPolicyRead{m: m, view: intent.View, points: map[[2]int][2][7]byte{}, legacyHeight: legacyHeight}
 	allowedMask := editdoc.DirtyGeometry | editdoc.DirtyGroundMaterial | editdoc.DirtyPathing | editdoc.DirtyBounds | editdoc.DirtyGroundedObjects | editdoc.DirtyShoreline
 	if m.heightDependencies != nil {
 		allowedMask |= editdoc.DirtyCliff | editdoc.DirtyWater

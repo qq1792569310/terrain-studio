@@ -147,12 +147,12 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 			return FixedShadowState{}, err
 		}
 		if _, ok := s.models[model.Key]; ok {
-			if s.models[model.Key].definition.Info().Key != model.Definition.Info().Key {
+			if !sameModelDefinitions(s.models[model.Key], model) {
 				return FixedShadowState{}, fmt.Errorf("%w：模型内容身份冲突", ErrConflict)
 			}
 			continue
 		}
-		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition}
+		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition, pre2: model.PRE2}
 	}
 	for _, o := range input.Objects {
 		if _, ok := s.slots[o.ID.Slot]; ok {

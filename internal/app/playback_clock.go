@@ -49,14 +49,15 @@ func newPlaybackClock(scene render.InitialScene) (*playbackClock, error) {
 		return nil, errors.New("模型时钟缺少文档身份")
 	}
 	for _, model := range scene.Models {
-		if model.Definition == nil {
-			return nil, errors.New("已载模型缺少不可变经典定义")
+		metadata, _, err := modelPlaybackDefinition(model)
+		if err != nil {
+			return nil, err
 		}
 		id := playbackAsset{model.Key, model.SourceKey}
 		if _, exists := c.assets[id]; exists {
 			return nil, errors.New("模型时钟目录源身份重复")
 		}
-		c.assets[id] = playbackDefinition{model.Definition.Sequences(), model.Definition.Info().DefaultSequence}
+		c.assets[id] = metadata
 	}
 	for _, object := range scene.Objects {
 		if err := c.add(object); err != nil {
@@ -310,6 +311,13 @@ func (c *playbackClock) plan(delta render.ChangeSet) (map[render.ObjectID]*playb
 }
 func (c *playbackClock) commit(changes map[render.ObjectID]*playbackAnchor) {
 	c.dirty = true
+	if len(changes) > 0 {
+		objects := make(map[render.ObjectID]playbackAnchor, len(c.objects)+len(changes))
+		for id, anchor := range c.objects {
+			objects[id] = anchor
+		}
+		c.objects = objects
+	}
 	for id, a := range changes {
 		if a == nil {
 			delete(c.objects, id)

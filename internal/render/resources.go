@@ -47,6 +47,7 @@ type viewGPU struct {
 	textureBindings map[AssetKey]map[bindingKey]bool
 	refs            []rendering.SceneResourceRef
 	nativePipelines map[nativePipelineKey]rendering.SceneResourceRef
+	pre2Pipelines   map[nativePipelineKey]rendering.SceneResourceRef
 	waterPipelines  map[uint32]rendering.SceneResourceRef
 	cliffPipelines  map[cliffPipelineKey]rendering.SceneResourceRef
 	blightPipeline  rendering.SceneResourceRef
@@ -228,6 +229,9 @@ func (v *viewGPU) allRefs() []rendering.SceneResourceRef {
 		out = append(out, ref)
 	}
 	for _, ref := range v.nativePipelines {
+		out = append(out, ref)
+	}
+	for _, ref := range v.pre2Pipelines {
 		out = append(out, ref)
 	}
 	for _, ref := range v.waterPipelines {

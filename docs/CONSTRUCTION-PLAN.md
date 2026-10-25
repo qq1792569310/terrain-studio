@@ -1,10 +1,12 @@
 # V3 施工计划与当前路线
 
-2026-10-25：用户已恢复完整 War3 真实渲染 1:1 与 KKWE 真实编辑工作，旧暂停及“不开展 0.13”指令已被本轮授权覆盖。最新已验为[0.13.0／R12 Noise高度工具完整编辑闭环](ACCEPTANCE-0.13.0.md)，[阶段计划](R12-NOISE-EDITING-PLAN.md)、实现、修复及实际验收结果一起提交，完整目标仍有下列缺口。
+2026-10-25：用户已恢复完整War3真实渲染1:1与KKWE真实编辑工作，旧暂停及“不开展0.13”已被覆盖。最新已验为[0.14.0／R13真实岸浪及必要PRE2闭环](ACCEPTANCE-0.14.0.md)，[阶段计划](R13-SHORE-PRE2-PLAN.md)、实现、修复及实际验收结果一起提交，完整目标仍有下列缺口。
+
+[R13](R13-SHORE-PRE2-PLAN.md)已完成通用PRE2模拟/材质/排序、既有五height水/邻水约束与两profile、真实HTTP岸浪生灭、历史/暖恢复、唯一保存/独立审计与新PID冷开。下一完整阶段继续深浅水作者及普通cliff水尾产品接线；已有原PE静态补证，不把它写成产品已实施。
 
 ## 当前基线
 
-0.13.0在既有坡道/材质及调度合同上补齐Noise受支持高度工具。实际EXE为18702336B，SHA256 `a83478a7b2ad3733daedd1b07821743baafb7594302309018732cb3fb759a48c`；基线HEAD `e97ac19`与本批工作树共同构成实际编译来源，2019项产品输入及830项独立工具输入保持，不把维护提交冒编译来源。
+0.14.0实际EXE为19168768B，SHA256 `7154a86b529fbd1e5ff98d0e5ca5ec041236a9404f953c18557a3597c4de3a6d`；基线`c354c8f`与本批工作树共同构成2046项真实编译选源，653产品文件指纹与保护核对见[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)。有效CPU/race各96主分源合并，不冒最终源码全套重跑；唯一GPU及HTTP/保存各保实际输入来源。
 
 已验能力及限制以 [D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md) 和各版报告共同阅读。完整 V3 与原生整帧等效仍未完成；原资料中的规则、产品合同、真实图像和零售客户端对照分别记账。
 
@@ -16,7 +18,7 @@
 4. 根集中收集失败，各 owner 完整修复后再集中复验。计划、实现和修复结果按阶段一起用中文提交；无需先单独提交计划，不运行无关全量套件。
 5. 维护准确的实际结果与未完成事项，由根串行 Git 保存已验证检查点；不 push/tag、不改写历史或覆盖封存产物。
 
-R12的[根最终汇总](../tmp/r12-20261025/root-coordination/final-concentrated-results-r0.json)闭合CPU/race每模式32主99子、四包（23首轮＋8 render-r1＋1 receiver-r2实际来源），唯一GPU 5copy＋1nocapture/8控制点，HTTP/MCP 8阶段/6PNG、唯一Save、独立审计及同EXE新PID冷开。测试与助手修复未改生产或重建EXE/工具；原编译阻断、receiver合同失败及PNG状态码助手失败保原件和关闭依据，不冒最后源码全32重跑。
+R13的[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)闭合有效CPU/race各96主、唯一GPU5copy＋1nocapture/9控制点、HTTP主/冷开6PNG及off2PNG、唯一Save、独立审计和同EXE新PID。历史来源修复23主各54子；全部来源分开，旧失败保持。测试进程受控Stop不算正常GUI关闭/宿主析构验收，具体限制以[0.14报告](ACCEPTANCE-0.14.0.md)为准。
 
 ## 所有权与跨层闭包
 
@@ -38,9 +40,9 @@ R12的[根最终汇总](../tmp/r12-20261025/root-coordination/final-concentrated
 | 范围 | 当前边界与实施门 |
 |---|---|
 | 其余地形工具与组合 | 完整528F30组合及未覆盖的混合作者语义仍需完整模块。当前已有含Noise的五种高度工具、干陆层级、荒芜和坡道不重复列为未实现 |
-| 岸浪与水作者 | 普通水预览、相位与直接局部依赖已验；岸浪、完整水类型生命周期、水位/深浅水作者未闭。须核同目标原链和真实资源，不能把 Game 的岸浪/PRE2规则直接当 KKWE；干图首次加水还需完整预冷资源 |
+| 水作者与组合 | R13岸浪/PRE2及水域高度已验；新深浅水三段、普通cliff水尾/首次加水与低18等完整作者仍须后续产品接线。[5F0990等原PE补证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)已静态闭核心，未实施 |
 | 特殊地形作者 | 现存 DOO 特殊地形与合法高度派生已验；新增/删除/旋转、顶部与桥面空间语义及其写集尚未闭 |
-| 模型与完整场景 | 已支持经典动态主网格；PREM/PRE2、丝带、附件、局部灯、其余动画分支和全场景排序/剔除/拾取仍需按完整消费者推进 |
+| 模型与完整场景 | 经典动态主网格、必要通用PRE2及纯效果已验。PREM、丝带、附件、局部灯、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
 | 原生对照 | 原目标二进制/后端/资源身份、现场 FP/CRT/locale、零售逐帧 1:1 与配对性能仍需独立真实证据；现有 GPU 合同不是完整原生 oracle |
 
@@ -63,5 +65,6 @@ R12的[根最终汇总](../tmp/r12-20261025/root-coordination/final-concentrated
 | [0.11.0](ACCEPTANCE-0.11.0.md) | R10 普通干陆五算子 HTTP/MCP 编辑闭环 | [R10](R10-CLIFF-EDITING-PLAN.md) |
 | [0.12.0](ACCEPTANCE-0.12.0.md) | R11 坡道、材质、调度/恢复与保存冷开 | [R11](R11-RAMP-EDITING-PLAN.md)、[调度修复](R11-SCHEDULE-MEMORY-REPAIR.md)、[tag 修复](R11-MATERIAL-TAG-VISIBILITY-REPAIR.md) |
 | [0.13.0](ACCEPTANCE-0.13.0.md) | R12 Noise受支持作者、全部直接局部派生、历史/恢复与保存冷开 | [R12](R12-NOISE-EDITING-PLAN.md) |
+| [0.14.0](ACCEPTANCE-0.14.0.md) | R13真实岸浪、必要PRE2、水域高度/profile、历史/暖恢复与保存冷开 | [R13](R13-SHORE-PRE2-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

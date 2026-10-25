@@ -103,6 +103,11 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	s, t := r.scene, r.scene.terrain
 	var b terrainByteBudget
 	b.add(1, uint64(unsafe.Sizeof(*t)))
+	terrainMapBytes(&b, len(s.derived), uint64(unsafe.Sizeof(derivedModelKey{})), uint64(unsafe.Sizeof((*objectGPU)(nil))))
+	for _, o := range s.derived {
+		b.add(1, uint64(unsafe.Sizeof(objectGPU{})))
+		b.add(uint64(cap(o.geoTokens)+cap(o.descTokens)), 4)
+	}
 	b.add(uint64(cap(t.source.Points)), 7)
 	b.add(uint64(cap(t.source.GroundTiles)), 4)
 	b.add(uint64(cap(t.ground)), uint64(unsafe.Sizeof(GroundTexture{})))
@@ -133,6 +138,9 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 		// 页上的地形descriptor目录仍等CPU Release和真实finished；这里只记CPU小目录。
 		terrainMapBytes(&b, len(page.waterBindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
 		terrainMapBytes(&b, len(page.cliffBindings), uint64(unsafe.Sizeof(cliffBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		terrainMapBytes(&b, len(page.pre2Bindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		terrainMapBytes(&b, len(page.pre2Geometry), 32, uint64(unsafe.Sizeof(pre2GeometryRef{})))
+		b.add(page.pre2Bytes, 1)
 	}
 	b.add(uint64(cap(s.chunks)), uint64(unsafe.Sizeof(terrainChunk{})))
 	for _, c := range s.chunks {
@@ -179,6 +187,9 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 		}
 	}
 	if f := r.modelFrame; withFrame && f != nil {
+		if f.pre2 != nil {
+			b.add(f.pre2.stats.OwnedBytes, 1)
+		}
 		if f.cliff != nil {
 			b.add(1, uint64(unsafe.Sizeof(*f.cliff)))
 			b.add(uint64(cap(f.cliff.entities)+cap(f.cliff.receivers)), uint64(unsafe.Sizeof(cliffDraw{})))
@@ -270,6 +281,10 @@ func (r *Renderer) QuoteTerrainRecovery() (TerrainRecoveryQuote, error) {
 	held.add(uint64(len(s.shade.runtime)), 2)
 	// 两个append式对象目录按2N上界计；私有token切片逐项拥有。
 	held.add(uint64(len(s.order)), 2*(uint64(unsafe.Sizeof(Object{}))+uint64(unsafe.Sizeof(recoveredModelInstance{}))))
+	held.add(uint64(len(s.derived)), 2*uint64(unsafe.Sizeof(recoveredDerivedModel{})))
+	for _, o := range s.derived {
+		held.add(uint64(len(o.geoTokens)+len(o.descTokens)), 8)
+	}
 	terrainTokenBytes(&held, s.modelTokens)
 	for _, id := range s.order {
 		o := s.objects[id]
@@ -396,8 +411,14 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 	}
 	for _, m := range s.models {
-		if m == nil || m.definition == nil {
+		if m == nil || m.definition == nil && m.pre2 == nil {
 			return 0, ErrConflict
+		}
+		if m.pre2 != nil {
+			b.add(m.pre2.Info().RetainedBytes, 2)
+		}
+		if m.definition == nil {
+			continue
 		}
 		i := m.definition.Info()
 		// bind GEOS、interleaved、UV/descriptor与validate导出均从已编译Info给界。
@@ -410,12 +431,28 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 		if !o.object.ShadowOnly {
 			m := s.models[o.object.Asset]
-			if m == nil || m.definition == nil {
+			if m == nil || m.definition == nil && m.pre2 == nil {
 				return 0, ErrConflict
 			}
-			b.add(m.definition.Info().RetainedBytes, 2)
+			if m.definition != nil {
+				b.add(m.definition.Info().RetainedBytes, 2)
+			}
 		}
 		b.add(1, uint64(unsafe.Sizeof(objectGPU{}))+256)
+	}
+	for _, o := range s.derived {
+		if o == nil {
+			return 0, ErrConflict
+		}
+		m := s.models[o.object.Asset]
+		if m == nil {
+			return 0, ErrConflict
+		}
+		b.add(1, uint64(unsafe.Sizeof(objectGPU{}))+256)
+		b.add(uint64(len(o.geoTokens)+len(o.descTokens)), 8)
+		if m.definition != nil {
+			b.add(m.definition.Info().RetainedBytes, 2)
+		}
 	}
 	terrainTokenBytes(&b, s.modelTokens)
 	b.add(8192, 1)
@@ -459,11 +496,20 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	terrainMapBytes(&held, len(input.Models), 32, 24)
 	textureCount := terrainByteBudget{}
 	for _, m := range input.Models {
-		if m.Definition == nil {
+		if m.Definition == nil && m.PRE2 == nil {
 			return TerrainRecoveryQuote{}, ErrInvalidInput
 		}
+		textureCount.add(uint64(len(m.Textures)+len(m.PRE2Textures)), 1)
+		if m.PRE2 != nil {
+			i := m.PRE2.Info()
+			held.add(i.RetainedBytes, 1)
+			work.add(i.RetainedBytes, 2)
+			work.add(uint64(i.EmitterCount), 256)
+		}
+		if m.Definition == nil {
+			continue
+		}
 		i := m.Definition.Info()
-		textureCount.add(uint64(len(m.Textures)), 1)
 		held.add(uint64(i.GeosetCount)+uint64(i.LayerCount), 4)
 		// 冷Model持GEOS副本；校验Export、纹理requirements、sampler及临时目录保守合并。
 		work.add(i.RetainedBytes, 4)

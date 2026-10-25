@@ -1,0 +1,177 @@
+package render
+
+import (
+	"fmt"
+	"math"
+	"math/bits"
+
+	"kaijuengine.com/matrix"
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+// 70A240输出在原VIEW域，Gx随后用单位WORLD/VIEW画；保留此域避免逆矩阵二次舍入。
+// 宿主View吃Kaiju XZY，输入粒子仍是War3 XYZ，故这里只重排输入列一次。
+func pre2View(v [16]float32) (out mdx.ClassicMatrix48) {
+	for c, src := range [4]int{0, 2, 1, 3} {
+		for a := 0; a < 3; a++ {
+			out[c*3+a] = v[src*4+a]
+		}
+	}
+	return
+}
+
+func pre2Multiply(a, b mdx.ClassicMatrix48) (out mdx.ClassicMatrix48) {
+	return mdx.PRE2MultiplyMatrices(a, b)
+}
+func pre2Vector(m mdx.ClassicMatrix48, v [3]float32) (out [3]float32) {
+	return mdx.PRE2TransformDirection(m, v)
+}
+
+func pre2Atlas(cell, rows, cols uint32) (uv [4][2]float32, err error) {
+	if rows == 0 || cols == 0 {
+		return uv, fmt.Errorf("%w：PRE2 atlas零维", ErrInvalidInput)
+	}
+	du, dv := float32(1/float64(cols)), float32(1/float64(rows))
+	// 70AC60/70A492：列取mask、行取有符号SAR，非二幂列也不能改成整除。
+	u := float32(float64(cell&(cols-1)) * float64(du))
+	v := float32(float64(int32(cell)>>uint(bits.Len32(cols)-1)) * float64(dv))
+	for i, p := range [4][2]float32{{0, 0}, {0, 1}, {1, 0}, {1, 1}} {
+		uv[i] = [2]float32{float32(float64(u) + float64(p[0]*du)), float32(float64(v) + float64(p[1]*dv))}
+	}
+	return
+}
+
+type pre2Depth struct {
+	index int
+	depth float32
+}
+
+// 70BB10/70BBA0的1基最大堆：相等插入上浮、相等子节点选右，不能用稳定sort替换。
+func pre2ParticleOrder(live []mdx.PRE2LiveParticle, m mdx.ClassicMatrix48, sortDepth bool) []int {
+	out := make([]int, len(live))
+	if !sortDepth {
+		for i := range out {
+			out[i] = i
+		}
+		return out
+	}
+	h := make([]pre2Depth, 1, len(live)+1)
+	for i, l := range live {
+		p := l.Particle.Position
+		e := pre2Depth{i, pre2DepthValue(m, p)}
+		h = append(h, e)
+		at := len(h) - 1
+		for at > 1 && e.depth >= h[at/2].depth {
+			h[at] = h[at/2]
+			at /= 2
+		}
+		h[at] = e
+	}
+	for i := range out {
+		out[i] = h[1].index
+		last := h[len(h)-1]
+		h = h[:len(h)-1]
+		if len(h) <= 1 {
+			continue
+		}
+		at, n := 1, len(h)-1
+		for child := 2; child <= n; child = at * 2 {
+			if child < n && h[child+1].depth >= h[child].depth {
+				child++
+			}
+			if last.depth >= h[child].depth {
+				break
+			}
+			h[at] = h[child]
+			at = child
+		}
+		h[at] = last
+	}
+	return out
+}
+
+func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48) ([]rendering.Vertex, []uint32, error) {
+	m := view
+	if e.RuntimeFlags&0x200 != 0 {
+		m = pre2Multiply(view, e.NodeWorld)
+	}
+	count := 0
+	if e.RuntimeFlags&4 != 0 {
+		count++
+	}
+	if e.RuntimeFlags&8 != 0 {
+		count++
+	}
+	if count == 0 {
+		return nil, nil, fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
+	}
+	vertices := make([]rendering.Vertex, 0, len(e.Live)*count*4)
+	indices := make([]uint32, 0, len(e.Live)*count*6)
+	for _, at := range pre2ParticleOrder(e.Live, m, e.RuntimeFlags&0x10 != 0) {
+		p := e.Live[at].Particle
+		if p.Stage >= 2 {
+			return nil, nil, fmt.Errorf("%w：PRE2 stage越界", ErrInvalidInput)
+		}
+		s, err := mdx.SamplePRE2Stage(d.Stages[p.Stage], p.Age)
+		if err != nil {
+			return nil, nil, err
+		}
+		center := mdx.PRE2TransformDrawPoint(m, p.Position)
+		color := matrix.Color{float32((s.PackedARGB>>16)&255) * math.Float32frombits(0x3b808081), float32((s.PackedARGB>>8)&255) * math.Float32frombits(0x3b808081), float32(s.PackedARGB&255) * math.Float32frombits(0x3b808081), float32(s.PackedARGB>>24) * math.Float32frombits(0x3b808081)}
+		appendQuad := func(pos [4][3]float32, uv [4][2]float32) error {
+			base := uint32(len(vertices))
+			for i, q := range pos {
+				vertices = append(vertices, rendering.Vertex{Position: matrix.Vec3(q), Normal: matrix.Vec3{0, 0, 1}, UV0: matrix.Vec2(uv[i]), Color: color})
+			}
+			// 原0x84索引是WORD，完整保留原溢出取低16位，不截粒子或扩成另一数学。
+			for _, i := range [6]uint32{0, 1, 2, 3, 2, 1} {
+				indices = append(indices, uint32(uint16(base+i)))
+			}
+			return nil
+		}
+		if e.RuntimeFlags&4 != 0 {
+			uv, err := pre2Atlas(s.HeadCell, d.Rows, d.Columns)
+			if err != nil {
+				return nil, nil, err
+			}
+			var q [4][3]float32
+			if e.RuntimeFlags&0x400 == 0 {
+				// MDX路径原+148由构造置0，初始化/轨道发布均不写，不造angular可写入口。
+				for i, corner := range [4][2]float32{{-1, 1}, {-1, -1}, {1, 1}, {1, -1}} {
+					q[i] = [3]float32{float32(float64(center[0]) + float64(s.Scale)*float64(corner[0])), float32(float64(center[1]) + float64(s.Scale)*float64(corner[1])), center[2]}
+				}
+			} else {
+				y := pre2Vector(m, [3]float32{p.Velocity[0], p.Velocity[1], 0})
+				x := pre2Vector(m, [3]float32{p.Velocity[1], -p.Velocity[0], 0})
+				if !pre2Finite3(y) || pre2Square(y, [3]int{0, 2, 1}).Cmp(pre2Float(math.Float32frombits(0x34800000))) >= 0 {
+					y = pre2Normalize(y, [3]int{0, 2, 1})
+					x = pre2Normalize(x, [3]int{0, 2, 1})
+				}
+				for i, c := range [4][2]float32{{-1, 1}, {-1, -1}, {1, 1}, {1, -1}} {
+					q[i] = pre2XYCorner(center, x, y, s.Scale, c[0], c[1])
+				}
+			}
+			if err = appendQuad(q, uv); err != nil {
+				return nil, nil, err
+			}
+		}
+		if e.RuntimeFlags&8 != 0 {
+			uv, err := pre2Atlas(s.TailCell, d.Rows, d.Columns)
+			if err != nil {
+				return nil, nil, err
+			}
+			v := pre2Vector(m, [3]float32{-p.Velocity[0], -p.Velocity[1], -p.Velocity[2]})
+			var delta [3]float32
+			for a := range v {
+				delta[a] = float32(float64(v[a]) * float64(d.TailLength))
+			}
+			// 70A852先vx*r，70A859再vy*r；宽向量为(-vy,+vx)。
+			q := pre2TailCorners(center, delta, s.Scale)
+			if err = appendQuad(q, uv); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	return vertices, indices, nil
+}

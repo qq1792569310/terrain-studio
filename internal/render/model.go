@@ -12,6 +12,7 @@ type modelGPU struct {
 	geometry   rendering.SceneResourceRef
 	box        bounds
 	definition *mdx.ClassicDefinition
+	pre2       *mdx.PRE2Definition
 	data       mdx.ClassicGeometry
 	geosets    []classicGeometryGPU
 }
@@ -27,8 +28,14 @@ type objectGPU struct {
 
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
 	var b bounds
-	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || m.Definition == nil || m.Definition.Info().GeosetCount == 0 {
-		return b, fmt.Errorf("%w：模型没有有效主网格", ErrInvalidInput)
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) {
+		return b, fmt.Errorf("%w：模型没有主网格或PRE2消费者", ErrInvalidInput)
+	}
+	if m.Definition != nil && m.PRE2 != nil && (m.Definition.Info().SourceSHA != m.PRE2.Info().SourceSHA || m.Definition.Info().Target != m.PRE2.Info().Target) {
+		return b, fmt.Errorf("%w：主网格与PRE2不是同源同目标定义", ErrConflict)
+	}
+	if m.PRE2 != nil && m.RuntimeSourceKey == (LogicalSourceKey{}) {
+		return b, fmt.Errorf("%w：PRE2缺少受信runtime来源身份", ErrInvalidInput)
 	}
 	for _, binding := range m.Textures {
 		if binding.SourceKey == (LogicalSourceKey{}) || binding.NativeSamplerFlags > 63 {
@@ -37,6 +44,10 @@ func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRe
 		if _, ok := textures[binding.Texture]; !ok {
 			return b, fmt.Errorf("%w：模型纹理未登记", ErrInvalidInput)
 		}
+	}
+	if m.Definition == nil {
+		b.add([3]float32{})
+		return b, nil
 	}
 	for _, g := range m.Definition.ExportGeometry().Geosets {
 		for i := 0; i+2 < len(g.Vertices); i += 3 {

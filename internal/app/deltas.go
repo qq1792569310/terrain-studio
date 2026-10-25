@@ -292,6 +292,7 @@ func (c *Controller) apply(e event) (err error) {
 	}
 	c.mu.RLock()
 	r, p, revision, clock, surface := c.renderer, c.prepared, c.mirrorRevision, c.playback, c.surface
+	fx := c.fx
 	c.mu.RUnlock()
 	if r == nil || p == nil {
 		return errors.New("作者已提交，但渲染器未就绪")
@@ -374,6 +375,11 @@ func (c *Controller) apply(e event) (err error) {
 		applyCredit, err = c.acquireTerrainWorkspace(quote.PeakBytes)
 		if err != nil {
 			return fmt.Errorf("作者版本%d已保留，B局部工作区预扣失败：%w", d.Revision, err)
+		}
+	}
+	if c.runtime != nil && fx != nil {
+		if err = c.runtime.maintainEffects(c.ctx, fx, delta); err != nil {
+			return fmt.Errorf("作者版本%d已保留，真实岸浪维护待恢复：%w", d.Revision, err)
 		}
 	}
 	if err = r.Apply(delta); err != nil {

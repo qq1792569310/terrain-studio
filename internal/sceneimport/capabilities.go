@@ -44,6 +44,8 @@ type CapabilityManifest struct {
 	rampAllowed        []bool
 	rampReasons        []string
 	waterReady         bool
+	waterHeightReady   bool
+	shore              *PreparedShore
 	blightReady        bool
 	specialRequired    bool
 	specialReady       bool
@@ -53,7 +55,8 @@ type CapabilityManifest struct {
 
 // PolicyHolder一份Document只发布一次；恢复重新准备渲染资源不会偷换其作者规则。
 type PolicyHolder struct {
-	value atomic.Pointer[CapabilityManifest]
+	value        atomic.Pointer[CapabilityManifest]
+	legacyHeight atomic.Bool
 }
 
 func (h *PolicyHolder) Publish(m *CapabilityManifest) error {
@@ -67,7 +70,20 @@ func (h *PolicyHolder) Terrain(v editdoc.TerrainIntent) error {
 	if m == nil {
 		return fmt.Errorf("%w：资源能力尚未准备", editdoc.ErrUnsupported)
 	}
-	return m.CheckTerrain(v)
+	return m.checkTerrain(v, h.legacyHeight.Load())
+}
+
+// 仅宿主FIFO包围真实Apply；memo/CAS/Noop仍先由Document处理，政策只检查真正新候选。
+// 该标记不进入公众DTO或规则，不包围Undo/Redo，也不改变已发布manifest。
+func (h *PolicyHolder) WithLegacyHeight(apply func() error) error {
+	if h == nil {
+		return apply()
+	}
+	if !h.legacyHeight.CompareAndSwap(false, true) {
+		return editdoc.ErrBusy
+	}
+	defer h.legacyHeight.Store(false)
+	return apply()
 }
 func (h *PolicyHolder) Placement(v editdoc.PlacementIntent) error {
 	m := h.value.Load()
@@ -136,6 +152,8 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	m := &CapabilityManifest{docID: seed.DocID, width: t.Width, height: t.Height, groundCount: min(16, len(t.GroundIDs)), profiles: map[profileKey]Profile{}, allowed: make([]bool, (t.Width-1)*(t.Height-1)), reasons: make([]string, (t.Width-1)*(t.Height-1)), stats: CapabilityStats{TotalCells: (t.Width - 1) * (t.Height - 1), TotalProfiles: len(profiles), Rejected: map[string]int{}}}
 	var ready *PreparedCliffs
 	if len(prepared) > 0 {
+		m.waterHeightReady = prepared[0].Water != nil && prepared[0].Shore.RuntimeReady()
+		m.shore = prepared[0].Shore
 		ready = prepared[0].Cliffs
 	}
 	if ready != nil {
@@ -184,7 +202,7 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			layer := point(x, y)[6] & 15
 			for _, xy := range [][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
 				p := point(xy[0], xy[1])
-				if p[4]&w3e.WaterFlag != 0 {
+				if p[4]&w3e.WaterFlag != 0 && !m.waterHeightReady {
 					heightReason = "水/岸线作者门保持，仅允许干陆高度及普通水派生"
 				}
 				switch {

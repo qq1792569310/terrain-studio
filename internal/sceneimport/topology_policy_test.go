@@ -191,8 +191,12 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 	if err := i.prepareSpecial(p, r9Seed(p), doodads, nil, b, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := i.prepareWater(p, nil); err != nil {
+	if err := i.prepareWaterAndShore(p, nil); err != nil {
 		t.Fatal(err)
+	}
+	// 原混合夹具的W3I两岸门都关闭；仍以真实冷准备证明此域不需要岸浪模型。
+	if p.Water == nil || p.Shore == nil || !p.Shore.GatesKnown || p.Shore.Rules.CliffShore || p.Shore.Rules.RollingShore || !p.Shore.RuntimeReady() {
+		t.Fatal("原混合域缺少真实普通水或原图岸浪门身份")
 	}
 	if err := i.prepareR2Resources(p, r9Seed(p), ground, doodads, nil); err != nil {
 		t.Fatal(err)
@@ -201,11 +205,15 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	var err error
-	p.Manifest, err = i.newCapabilityManifest(r9Seed(p), nil, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special})
+	p.Manifest, err = i.newCapabilityManifest(r9Seed(p), nil, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore})
 	if err != nil || !p.RampReady() {
 		t.Fatal(err, p.Cliffs.TopologyPreparation)
 	}
-	d := r9OpenColdDocument(t, files, p, p.Manifest.CheckTerrain)
+	holder := &PolicyHolder{}
+	if err = holder.Publish(p.Manifest); err != nil {
+		t.Fatal(err)
+	}
+	d := r9OpenColdDocument(t, files, p, holder.Terrain)
 	if err = d.BindPathingRules(p.PathingRules); err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +244,10 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	current := d.State()
-	_, err = d.Apply(editdoc.Meta{CommandID: "old-height", ExpectedRevision: current.Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{4, 4, 4, 4}, DeltaRaw: 1}}})
+	err = holder.WithLegacyHeight(func() error {
+		_, applyErr := d.Apply(editdoc.Meta{CommandID: "old-height", ExpectedRevision: current.Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{4, 4, 4, 4}, DeltaRaw: 1}}})
+		return applyErr
+	})
 	if !errors.Is(err, editdoc.ErrUnsupported) || d.State() != current || before.Revision != 1 {
 		t.Fatal("Ramp开放误放普通水高度旧命令", err)
 	}

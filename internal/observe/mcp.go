@@ -442,6 +442,8 @@ func mcpTools() []mcpTool {
 	rampBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "ramp"}, "RulesID": str, "Ramp": rampBody}, "StrokeID", "Tool", "RulesID", "Ramp")
 	begin = map[string]any{"oneOf": []any{begin, rampBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
+	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
+	command["allOf"] = []any{map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}}}
 	return []mcpTool{
 		{"v3_state", "读取当前文档、真实BrushRulesID与有界准备/作业/渲染状态", mcpObject(map[string]any{})},
 		{"v3_cliff_choices", "读取完整原CliffIDs的小页；不选择GUI工具或上传规则", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "offset", "limit")},
@@ -472,6 +474,11 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 			}
 		}
 		return nil
+	}
+	if value := find(outer, "EditorProfileID"); len(value) != 0 {
+		if cmd.Action != "open" || bytes.Equal(bytes.TrimSpace(value), []byte("null")) || !app.ValidEditorProfileID(cmd.EditorProfileID) {
+			return cmd, errors.New("EditorProfileID只允许open显式登记值，不接受空或null")
+		}
 	}
 	if cmd.BrushStamp != nil {
 		var stamp map[string]json.RawMessage

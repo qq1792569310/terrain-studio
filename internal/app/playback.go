@@ -10,6 +10,7 @@ import (
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 type playbackMemo struct {
@@ -168,6 +169,13 @@ func applyPlaybackClockPatch(clock *playbackClock, patch playbackPatch, revision
 	}
 	clock.paused, clock.speed, clock.globalOffset, clock.revision = patch.paused, patch.speed, patch.offset, revision
 	clock.dirty = true
+	if len(patch.anchors) > 0 {
+		objects := make(map[render.ObjectID]playbackAnchor, len(clock.objects))
+		for id, anchor := range clock.objects {
+			objects[id] = anchor
+		}
+		clock.objects = objects
+	}
 	for id, anchor := range patch.anchors {
 		clock.objects[id] = anchor
 	}
@@ -292,8 +300,17 @@ func (c *Controller) advanceModels(now time.Time) error {
 		pending = s.PresentationPending
 	}
 	c.mu.Lock()
-	err := c.playback.advance(now, c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending)
-	c.mu.Unlock()
+	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending
+	var err error
+	if c.runtime != nil && c.fx != nil && c.playback != nil {
+		stamp := mdx.PRE2ClockStamp{DocID: c.fx.docID, Revision: c.fx.revision, TerrainOrder: c.fx.terrainOrder, SimulationRevision: c.playback.revision, SampleSerial: c.playback.lastSerial, CameraRevision: c.camera.Revision}
+		paused := frozen || c.playback.paused
+		c.mu.Unlock()
+		err = c.runtime.globalStep(c.ctx, now, paused, stamp)
+	} else {
+		err = c.playback.advance(now, frozen)
+		c.mu.Unlock()
+	}
 	if err != nil {
 		c.blockRender()
 	}
@@ -305,6 +322,33 @@ func (c *Controller) prepareModelFrame() error {
 	if r == nil || clock == nil || c.lifecycle != HostActive || c.renderBlocked {
 		c.mu.Unlock()
 		return nil
+	}
+	if c.runtime != nil && c.fx != nil {
+		// 普通tick只复制小型标量与水phase；对象锚点采用局部事件COW，不复制整个对象表。
+		candidate := *clock
+		candidate.water = clock.water.clone()
+		now := c.ownerNow
+		camera, width, height, fx := c.camera, c.width, c.height, c.fx
+		c.mu.Unlock()
+		status := r.Status()
+		frozen := status.PresentationPending || status.LastError != nil && status.LastError.RecoverRequired
+		if err := candidate.advance(now, frozen); err != nil {
+			return err
+		}
+		view, err := camera.View(max(width, 1), max(height, 1))
+		if err != nil {
+			return err
+		}
+		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, view, now)
+		if err != nil {
+			c.blockRender()
+			return err
+		}
+		c.mu.Lock()
+		c.playback = &candidate
+		c.effects = effects
+		c.mu.Unlock()
+		return c.finishModelFrame(&candidate, input, r.PrepareModelFrame(input))
 	}
 	if clock.lastSerial == math.MaxUint64 {
 		c.mu.Unlock()

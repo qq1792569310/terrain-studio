@@ -37,6 +37,9 @@ type modelPacketPage struct {
 	bindings      map[nativeBindingKey]rendering.SceneResourceRef
 	waterBindings map[waterBindingKey]rendering.SceneResourceRef
 	cliffBindings map[cliffBindingKey]rendering.SceneResourceRef
+	pre2Bindings  map[waterBindingKey]rendering.SceneResourceRef
+	pre2Geometry  map[AssetKey]pre2GeometryRef
+	pre2Bytes     uint64
 }
 type modelPageLease struct {
 	once               sync.Once
@@ -103,6 +106,9 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		for _, ref := range page.cliffBindings {
 			refs = append(refs, ref)
 		}
+		for _, ref := range page.pre2Bindings {
+			refs = append(refs, ref)
+		}
 		if err := r.retire(refs); err != nil {
 			r.releaseModelPage(page)
 			return nil, err
@@ -110,6 +116,7 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		clear(page.bindings)
 		clear(page.waterBindings)
 		clear(page.cliffBindings)
+		clear(page.pre2Bindings)
 		page.epoch = r.target.epoch
 	}
 	if !page.uniform.Valid() {
@@ -258,6 +265,7 @@ type modelExecutable struct {
 	layer     classicLayerDraw
 	primitive classicPrimitiveGPU
 	water     *waterDraw
+	pre2      *pre2Draw
 }
 
 func sharedLayerInputs(g *sampledGeoset) bool {
@@ -327,6 +335,8 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 	for _, record := range f.q24 {
 		if record.water != nil {
 			out = append(out, modelExecutable{water: record.water})
+		} else if record.pre2 != nil {
+			out = append(out, modelExecutable{pre2: record.pre2})
 		} else {
 			whole(record.geo)
 		}
@@ -344,11 +354,20 @@ func appendMatrix48(dst []byte, m mdx.ClassicMatrix48) []byte {
 
 func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *modelPacketPage) ([]rendering.SceneUpload, error) {
 	f := r.modelFrame
+	if err := r.preparePRE2Page(page, f); err != nil {
+		return nil, err
+	}
 	draws := nativeExecutables(f)
 	limit := r.modelStorageLimit()
 	var blobs [][]byte
 	var total uint64
 	for _, draw := range draws {
+		if draw.pre2 != nil {
+			if err := r.appendPRE2Run(pass, page, draw.pre2, f.pre2); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if draw.water != nil {
 			if err := r.appendWaterRun(pass, page, draw.water); err != nil {
 				return nil, err

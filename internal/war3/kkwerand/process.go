@@ -39,7 +39,8 @@ func NewProcess(source SeedSource) (*Process, error) {
 // Ready只读取构造后不再改变的身份，不等待正在进行的随机事务。
 func (p *Process) Ready() bool { return p != nil && p.ready }
 
-// Begin的调用者须先持有文档写锁，事务中不能执行I/O或等待渲染。
+// Begin由共同逻辑owner串行借用；作者仍先持文档写锁，FX构造不伪造文档锁。
+// 事务中不能执行I/O、等待GPU或重入另一笔同进程随机事务。
 func (p *Process) Begin() (*Transaction, error) {
 	if !p.Ready() {
 		return nil, ErrUninitialized

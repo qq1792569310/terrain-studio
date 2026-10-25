@@ -25,7 +25,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "noise", "texture", "blight", "cliff", "ramp", "terrain-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "editor-profile", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "noise", "texture", "blight", "cliff", "ramp", "terrain-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -308,6 +308,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 	}
 	if cmd.Action != "open" && cmd.GameDir != "" {
 		return fmt.Errorf("该命令不接受GameDir")
+	}
+	if cmd.EditorProfileID != "" && (cmd.Action != "open" || !app.ValidEditorProfileID(cmd.EditorProfileID)) {
+		return fmt.Errorf("EditorProfileID只允许open的已登记编辑profile")
 	}
 	edit := cmd.Edit
 	if cmd.Action != "edit" && (len(edit.Add)+len(edit.Remove)+len(edit.Height)+len(edit.Update) != 0) {

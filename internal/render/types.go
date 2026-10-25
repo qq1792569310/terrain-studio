@@ -246,6 +246,29 @@ type ModelFrameInput struct {
 	GlobalElapsedMS                  uint32
 	Times                            ModelTimeSource
 	Water                            *WaterFrameInput
+	PRE2                             *mdx.PRE2RenderSnapshot
+	PRE2Bindings                     PRE2BindingSource
+	PRE2ObjectInstances              map[ObjectID]uint64
+	PRE2DrawModels                   []PRE2ModelIdentity
+	DerivedModels                    []DerivedModelFrame
+}
+
+type PRE2ModelIdentity struct{ ModelInstanceID, Generation uint64 }
+
+// 派生模型与作者DOO分域；World沿Object的Kaiju坐标，时基已由逻辑owner冻结。
+type DerivedModelFrame struct {
+	ModelInstanceID, Generation uint64
+	Asset                       AssetKey
+	SourceKey                   LogicalSourceKey
+	World                       [16]float32
+	Appearance                  ModelAppearance
+	Time                        mdx.ClassicTime
+	DrawOrdinal                 uint32
+}
+
+// 只在同步Prepare内借用；解析器不得I/O、重入或推进逻辑状态。
+type PRE2BindingSource interface {
+	ResolvePRE2Binding(modelInstanceID uint64) (AssetKey, LogicalSourceKey, error)
 }
 
 type ModelRecoveryInfo struct {
@@ -261,11 +284,20 @@ type UnsupportedFeature struct {
 
 // Definition成功后只读；渲染器只在冷登记时导出bind几何，帧中不重编模型。
 type ModelAsset struct {
-	Key         AssetKey
-	SourceKey   LogicalSourceKey
-	Definition  *mdx.ClassicDefinition
-	Textures    []ModelTextureBinding
-	Unsupported []UnsupportedFeature
+	Key              AssetKey
+	SourceKey        LogicalSourceKey
+	RuntimeSourceKey LogicalSourceKey
+	Definition       *mdx.ClassicDefinition
+	PRE2             *mdx.PRE2Definition
+	PRE2Textures     []PRE2TextureBinding
+	Textures         []ModelTextureBinding
+	Unsupported      []UnsupportedFeature
+}
+
+// emitter自身ReplaceableID可覆盖同一TEXS，不能并入主网格TextureID目录。
+type PRE2TextureBinding struct {
+	SourceOrdinal uint32
+	Binding       ModelTextureBinding
 }
 
 type Object struct {
@@ -407,6 +439,7 @@ type Receipt struct {
 	TimelineMS                 int64
 	GlobalElapsedMS            uint32
 	ModelSampleHash            AssetKey
+	PRE2SampleHash             AssetKey
 	WaterSampleHash            AssetKey
 	CliffSampleHash            AssetKey
 	BlightSampleHash           AssetKey
@@ -458,6 +491,12 @@ type ModelFrameStats struct {
 	SnapshotCacheEntries, SnapshotCacheBytes, SnapshotBudgetBypasses uint64
 }
 
+type PRE2FrameStats struct {
+	Emitters, RetiredEmitters, LiveParticles uint64
+	Collected, Accepted, Truncated, Draws    uint64
+	Vertices, Indices, OwnedBytes            uint64
+}
+
 type Status struct {
 	DocID                                                                 string
 	Scene, AppliedRevision, LastToken                                     uint64
@@ -465,6 +504,7 @@ type Status struct {
 	EnvironmentRevision                                                   uint64
 	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
 	Models                                                                ModelFrameStats
+	PRE2                                                                  PRE2FrameStats
 	Water                                                                 WaterFrameStats
 	Cliffs                                                                CliffFrameStats
 	CliffUpdate                                                           CliffUpdateStats

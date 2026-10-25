@@ -211,7 +211,16 @@ func (p *pointPlan) relax(chunks [][2]int) error {
 							}
 						}
 					}
-					// R1不实现水位条件分支；完整结果与halo将由政策拒绝未支持消费者。
+					if r.EnforceWaterLimits {
+						// 原5A6020只按WaterFlag存在性限raw高度，不按水深或类型height反推。
+						if floor, present := p.waterHeightFloor(v.x, v.y); present && floor > lower {
+							lower = floor
+						}
+						// 原开启135时即使本点无水，也先处理相互冲突的坡度上下界。
+						if lower > upper {
+							upper = float32(float64(lower) + float64(math.Float32frombits(0x40cccccd)))
+						}
+					}
 					if upper < lower {
 						upper, lower = lower, upper
 					}
@@ -237,4 +246,20 @@ func (p *pointPlan) relax(chunks [][2]int) error {
 		}
 	}
 	return nil
+}
+
+// 原5F08B0/5F0920：本点优先，否则按X外Y内3×3找首个有效WaterFlag。
+func (p *pointPlan) waterHeightFloor(x, y int) (float32, bool) {
+	w, h := int(p.d.terrain.Width), int(p.d.terrain.Height)
+	if p.point(y*w + x)[4]&0x40 != 0 {
+		return -64, true
+	}
+	for nx := max(0, x-1); nx <= min(w-1, x+1); nx++ {
+		for ny := max(0, y-1); ny <= min(h-1, y+1); ny++ {
+			if p.point(ny*w + nx)[4]&0x40 != 0 {
+				return -math.Float32frombits(0x40cccccd) * 0.5, true
+			}
+		}
+	}
+	return 0, false
 }
