@@ -393,6 +393,10 @@ func (s *State) AuthorKey() Key {
 		v := s.layerState.Info()
 		h.Write(v.Key[:])
 	}
+	if s.special != nil && s.special.ResourceUniverse() != nil {
+		v := s.special.AuthorKey()
+		h.Write(v[:])
+	}
 	var out Key
 	copy(out[:], h.Sum(nil))
 	return out
@@ -672,6 +676,9 @@ func (s *State) freezeMemory() {
 		}
 		r.child(m.layerIndex)
 		r.child(m.layerPages)
+	}
+	if s.special != nil && s.special.ResourceUniverse() != nil {
+		_ = s.special.VisitOwnedAllocations(func(p special.LayerAllocation) error { r.add(memoryAllocation{p.Identity, p.Bytes}); return nil })
 	}
 	r.add(sliceAllocation(s.runtime))
 	r.add(allocationOf(m))

@@ -17,6 +17,9 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		return nil, nil, ErrInvalidEdit
 	}
 	changed := forceAuthor || len(a.points) != 0 || len(a.cliffDelta.Appended) != 0
+	if t := d.specialPending; t != nil && t.structural {
+		changed = changed || d.effectiveSpecialTailKey(t.beforeCanonical, [32]byte(t.before.AuthorKey())) != d.effectiveSpecialTailKey(true, [32]byte(t.after.AuthorKey()))
+	}
 	next := originalRuntime.surface.Info().GroundStamp
 	if changed {
 		if next.Revision == math.MaxUint64 {
@@ -54,6 +57,10 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 	outer := &TerrainPlan{nativeBefore: originalNative, nativeAfter: a.stages[len(a.stages)-1].native, cliffPalette: a.cliffDelta, catalogBefore: originalRuntime.catalog, changes: toCliffChanges(a.points, int(d.terrain.Width)), ensures: append([]TerrainWaterEnsure(nil), a.ensures...)}
 	combinedPath := newPathingPlan(originalPath, max(1, int(min(d.historyLimit/16, 1<<20))))
 	for i, stage := range a.stages {
+		if t := d.specialPending; t != nil {
+			t.planAfter = stage.special
+			t.planEvents = stage.events
+		}
 		d.pendingNative = stage.native
 		d.pendingNativeErr = nil
 		d.pendingCliff = TerrainCliffPaletteDelta{}
@@ -127,6 +134,11 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 	outer.schedule.Before = first.schedule.Before
 	outer.schedule.Surface = outer.surface
 	outer.catalogAfter = last.catalogAfter
+	if t := d.specialPending; t != nil {
+		if e := d.sealSpecialTransition(outer, t.before, t.after, t.events); e != nil {
+			return nil, nil, e
+		}
+	}
 	outer.palette = last.palette
 	if first.palette.AfterGroundIDs != nil {
 		outer.palette.BeforePaletteKey = first.palette.BeforePaletteKey

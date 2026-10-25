@@ -392,6 +392,13 @@ func (t *terrainData) planHeight(points []TerrainPointChange) (map[uint32][7]byt
 }
 
 func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...bool) (terrainPatchPlan, error) {
+	return t.planPatchWithSpecial(points, nil, trustedTopology...)
+}
+
+func (t *terrainData) planPatchWithSpecial(points []TerrainPointChange, proof *terrainSpecialProof, trustedTopology ...bool) (terrainPatchPlan, error) {
+	if proof != nil && !proof.matches(t) {
+		return terrainPatchPlan{}, fmt.Errorf("%w：特殊点位权限不是实际已校核前驱", ErrConflict)
+	}
 	out := terrainPatchPlan{points: make(map[uint32][7]byte, len(points)), receiver: make(map[int]bool)}
 	patch := make(map[uint32][7]byte, len(points))
 	dirty := make(map[int]bool)
@@ -416,6 +423,11 @@ func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...
 			if t.rampPreview && len(trustedTopology) > 1 && trustedTopology[1] {
 				before[4] &^= 0x90
 				after[4] &^= 0x90
+			}
+			// 热整地只清ramp；历史沿opaque原登记恢复，均不开放shadow或水。
+			if proof.allowsRampChange(t, p) {
+				before[4] &^= 0x10
+				after[4] &^= 0x10
 			}
 			if len(trustedTopology) > 2 && trustedTopology[2] {
 				before[2], after[2] = 0, 0

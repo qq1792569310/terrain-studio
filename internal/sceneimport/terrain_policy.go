@@ -10,18 +10,34 @@ import (
 )
 
 type capabilityPreparation struct {
-	Rules   editdoc.BrushRules
-	Cliffs  *PreparedCliffs
-	Blight  *PreparedBlight
-	Special *PreparedSpecial
-	Water   *PreparedWater
-	Shore   *PreparedShore
-	Native  *water.NativePointView
+	Rules           editdoc.BrushRules
+	Cliffs          *PreparedCliffs
+	Blight          *PreparedBlight
+	Special         *PreparedSpecial
+	SpecialUniverse *PreparedSpecialUniverse
+	Water           *PreparedWater
+	Shore           *PreparedShore
+	Native          *water.NativePointView
 }
 
 func (c capabilityPreparation) specialReady(seed editdoc.SceneSeed) bool {
 	s := c.Special
-	if s == nil || s.Definition == nil || s.Height == nil || c.Cliffs == nil || c.Cliffs.State == nil || c.Cliffs.State.SpecialRuntime() != s.Definition || c.Cliffs.Manifest.SpecialRuntime == nil {
+	if s == nil || s.Definition == nil || s.Height == nil || c.Cliffs == nil || c.Cliffs.State == nil || c.Cliffs.Manifest.SpecialRuntime == nil {
+		return false
+	}
+	current := c.Cliffs.State.SpecialRuntime()
+	if current == nil {
+		return false
+	}
+	if u := c.SpecialUniverse; u != nil {
+		if !u.sealed || u.Universe == nil || current.ResourceUniverse() != u.Universe || c.Cliffs.Topology != nil && c.Cliffs.Topology.Catalog.Info().UniverseKey != u.ResourceUniverseKey() {
+			return false
+		}
+		g := c.Cliffs.State.Info().GroundStamp
+		i := current.Info()
+		return i.Identity.DocumentID == seed.DocID && i.Identity.Width == uint32(seed.Terrain.Width) && i.Identity.Height == uint32(seed.Terrain.Height) && [32]byte(i.Identity.W3ESHA) == g.SourceSHA && i.Identity == s.Manifest.Identity && i.Height == s.Height.Info() && s.Height.Ground() == c.Cliffs.Ground && c.Cliffs.Manifest.SpecialRuntime == &s.Manifest
+	}
+	if current != s.Definition {
 		return false
 	}
 	i := s.Definition.Info()

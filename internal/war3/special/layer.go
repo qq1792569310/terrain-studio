@@ -306,6 +306,7 @@ func (s *LayerState) check(r RuntimeInfo, point func(uint32) ([7]byte, error)) (
 			}
 			if int32(p[6]&15) != base+d {
 				v.bad = true
+				return v, nil
 			}
 		}
 	}

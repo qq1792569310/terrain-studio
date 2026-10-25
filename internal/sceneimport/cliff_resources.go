@@ -186,92 +186,8 @@ func (b *cliffBuilder) models(selection cliffModelSelection, catalog *cliffCatal
 		specialIDs[id] = true
 	}
 	for _, request := range selection.ModelRequests() {
-		if e := b.budget.reserve("model-directory", request.RequestedPath, uint64(256+len(request.RequestedPath))); e != nil {
-			return resources, e
-		}
-		data, actual, format, attempts, e := b.importer.cliffSelectedBody(request.RequestedPath)
-		if e != nil {
-			return resources, e
-		}
-		source := b.importer.source(actual)
-		identity := fmt.Sprintf("%d/%s", format, source.SHA256)
-		definition, ok := b.definitions[identity]
-		if !ok {
-			if uint64(len(data)) > b.budget.remaining {
-				return resources, cliffFailure("source-input", request.RequestedPath, actual, source, attempts, &CliffBudgetError{"source-input", actual, uint64(len(data)), b.budget.remaining})
-			}
-			b.budget.step("source-compile")
-			definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: b.budget.remaining, MaxRetainedBytes: b.budget.remaining}})
-			if e != nil {
-				return resources, cliffFailure("source-compile", request.RequestedPath, actual, source, attempts, e)
-			}
-			if e = b.budget.reserve("source-retained", actual, definition.Info().RetainedBytes); e != nil {
-				return resources, cliffFailure("source-retained", request.RequestedPath, actual, source, attempts, e)
-			}
-			b.definitions[identity] = definition
-		}
-		info := definition.Info()
-		requirementsBytes, e := cliffArrayBytes(uint64(info.TextureCount), 80)
-		if e == nil {
-			var refs uint64
-			refs, e = cliffMul(uint64(info.GeosetCount), uint64(info.LayerCount))
-			if e == nil {
-				refs, e = cliffMul(refs, 12)
-				if e == nil {
-					requirementsBytes, e = cliffAdd(requirementsBytes, refs)
-				}
-			}
-		}
-		if e != nil {
-			return resources, e
-		}
-		if e = b.budget.reserve("source-requirement-directory", actual, requirementsBytes); e != nil {
-			return resources, cliffFailure("source-requirement-directory", request.RequestedPath, actual, source, attempts, e)
-		}
-		resources.Models = append(resources.Models, cliff.ModelResource{ID: request.ID, Source: definition})
-		b.manifest.Models = append(b.manifest.Models, CliffModelSource{request.ID, request.CliffTypeIndex, request.RequestedPath, actual, format, source, append([]CliffTextureAttempt(nil), attempts...), info})
-		var specialRefs []specialTextureReference
-		if specialIDs[request.ID] {
-			n, err := cliffArrayBytes(uint64(info.TextureCount), 40)
-			if err != nil {
-				return resources, err
-			}
-			if err = b.budget.reserve("special-model-bindings", actual, n); err != nil {
-				return resources, err
-			}
-		}
-		for _, requirement := range definition.TextureRequirements() {
-			var image cliffLoadedTexture
-			if requirement.Source.Path == "" {
-				image, e = b.stock(2, false)
-			} else {
-				image, e = b.texture(requirement.Source.Path, 14, false)
-			}
-			if e != nil {
-				return resources, cliffFailure("source-texture", request.RequestedPath, actual, source, attempts, e)
-			}
-			if requirement.Source.ReplaceableID == 11 {
-				if uint64(request.CliffTypeIndex) >= uint64(len(b.prepared.Terrain.CliffIDs)) {
-					return resources, errors.New("模型类型不在原CliffIDs表")
-				}
-				id := cliff.FourCC(b.prepared.Terrain.CliffIDs[request.CliffTypeIndex])
-				name, err := catalog.texture(request.CliffTypeIndex, id)
-				if err != nil {
-					return resources, err
-				}
-				flags := ((request.CliffTypeIndex & 0xffffffd0) ^ 1) | 0x10
-				image, e = b.texture(name, flags, false)
-				if e != nil {
-					return resources, e
-				}
-			}
-			resources.Textures = append(resources.Textures, cliff.TextureBinding{Model: request.ID, TextureID: requirement.TextureID, Object: image.object})
-			if specialIDs[request.ID] {
-				specialRefs = append(specialRefs, specialTextureReference{requirement.TextureID, [32]byte(image.object)})
-			}
-		}
-		if specialIDs[request.ID] {
-			b.prepared.Special.recordModelTextures(uint32(request.ID), specialRefs)
+		if err := b.appendCliffModel(&resources, request, specialIDs[request.ID], catalog); err != nil {
+			return resources, err
 		}
 	}
 	if b.manifest.GeometryProfile.DebugNormals {
@@ -282,6 +198,103 @@ func (b *cliffBuilder) models(selection cliffModelSelection, catalog *cliffCatal
 		resources.NormalLineTexture = image.object
 	}
 	return resources, nil
+}
+
+func (b *cliffBuilder) appendCliffModel(resources *cliff.Resources, request cliff.ModelRequest, isSpecial bool, catalog *cliffCatalog) error {
+	if b.prepared.SpecialUniverse != nil && b.prepared.SpecialUniverse.sealed {
+		return b.appendPooledCliffModel(resources, request, isSpecial)
+	}
+	if e := b.budget.reserve("model-directory", request.RequestedPath, uint64(256+len(request.RequestedPath))); e != nil {
+		return e
+	}
+	data, actual, format, attempts, inputHeld, e := b.modelBody(request.RequestedPath)
+	if e != nil {
+		return e
+	}
+	if inputHeld != 0 {
+		defer b.budget.refund(inputHeld)
+	}
+	source := b.importer.source(actual)
+	identity := fmt.Sprintf("%d/%s", format, source.SHA256)
+	definition, ok := b.definitions[identity]
+	if !ok {
+		if uint64(len(data)) > b.budget.remaining {
+			return cliffFailure("source-input", request.RequestedPath, actual, source, attempts, &CliffBudgetError{"source-input", actual, uint64(len(data)), b.budget.remaining})
+		}
+		b.budget.step("source-compile")
+		definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(data)), MaxRetainedBytes: b.budget.remaining}})
+		if e != nil {
+			return cliffFailure("source-compile", request.RequestedPath, actual, source, attempts, e)
+		}
+		if e = b.budget.reserve("source-retained", actual, definition.Info().RetainedBytes); e != nil {
+			return cliffFailure("source-retained", request.RequestedPath, actual, source, attempts, e)
+		}
+		b.definitions[identity] = definition
+	}
+	info := definition.Info()
+	requirementsBytes, e := cliffArrayBytes(uint64(info.TextureCount), 80)
+	if e == nil {
+		var refs uint64
+		refs, e = cliffMul(uint64(info.GeosetCount), uint64(info.LayerCount))
+		if e == nil {
+			refs, e = cliffMul(refs, 12)
+			if e == nil {
+				requirementsBytes, e = cliffAdd(requirementsBytes, refs)
+			}
+		}
+	}
+	if e != nil {
+		return e
+	}
+	if e = b.budget.reserve("source-requirement-directory", actual, requirementsBytes); e != nil {
+		return cliffFailure("source-requirement-directory", request.RequestedPath, actual, source, attempts, e)
+	}
+	resources.Models = append(resources.Models, cliff.ModelResource{ID: request.ID, Source: definition})
+	b.manifest.Models = append(b.manifest.Models, CliffModelSource{request.ID, request.CliffTypeIndex, request.RequestedPath, actual, format, source, append([]CliffTextureAttempt(nil), attempts...), info})
+	var specialRefs []specialTextureReference
+	if isSpecial {
+		n, err := cliffArrayBytes(uint64(info.TextureCount), 40)
+		if err != nil {
+			return err
+		}
+		if err = b.budget.reserve("special-model-bindings", actual, n); err != nil {
+			return err
+		}
+	}
+	for _, requirement := range definition.TextureRequirements() {
+		var image cliffLoadedTexture
+		if requirement.Source.Path == "" {
+			image, e = b.stock(2, false)
+		} else {
+			image, e = b.texture(requirement.Source.Path, 14, false)
+		}
+		if e != nil {
+			return cliffFailure("source-texture", request.RequestedPath, actual, source, attempts, e)
+		}
+		if requirement.Source.ReplaceableID == 11 {
+			if uint64(request.CliffTypeIndex) >= uint64(len(b.prepared.Terrain.CliffIDs)) {
+				return errors.New("模型类型不在原CliffIDs表")
+			}
+			id := cliff.FourCC(b.prepared.Terrain.CliffIDs[request.CliffTypeIndex])
+			name, err := catalog.texture(request.CliffTypeIndex, id)
+			if err != nil {
+				return err
+			}
+			flags := ((request.CliffTypeIndex & 0xffffffd0) ^ 1) | 0x10
+			image, e = b.texture(name, flags, false)
+			if e != nil {
+				return e
+			}
+		}
+		resources.Textures = append(resources.Textures, cliff.TextureBinding{Model: request.ID, TextureID: requirement.TextureID, Object: image.object})
+		if isSpecial {
+			specialRefs = append(specialRefs, specialTextureReference{requirement.TextureID, [32]byte(image.object)})
+		}
+	}
+	if isSpecial {
+		b.prepared.Special.recordModelTextures(uint32(request.ID), specialRefs)
+	}
+	return nil
 }
 
 func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBuilder, progress func(string)) (err error) {
@@ -378,22 +391,10 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	catalog := &cliffCatalog{}
 	needs := plan.RequiredCliffTypes()
 	if len(needs) > 0 {
-		body, err := i.cliffRead(`TerrainArt\CliffTypes.slk`)
+		var err error
+		catalog, err = i.topologyCliffTable(b, "cliff-table-directory")
 		if err != nil {
 			return cliffFailure("cliff-table-read", `TerrainArt\CliffTypes.slk`, "", waterFailedReadSource(`TerrainArt\CliffTypes.slk`, err), nil, err)
-		}
-		// SYLK的行/单元/token索引在Parse前保守计费，未用表不读。
-		n, err := cliffArrayBytes(uint64(len(body)), 16)
-		if err != nil {
-			return err
-		}
-		if err = b.budget.reserve("cliff-table-directory", `TerrainArt\CliffTypes.slk`, n); err != nil {
-			return err
-		}
-		catalog.table, e = slk.Parse(body)
-		catalog.resource = i.source(`TerrainArt\CliffTypes.slk`)
-		if e != nil {
-			return cliffFailure("cliff-table-parse", `TerrainArt\CliffTypes.slk`, `TerrainArt\CliffTypes.slk`, catalog.resource, nil, e)
 		}
 	}
 	rows, e := catalog.rows(needs)

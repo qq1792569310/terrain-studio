@@ -78,6 +78,7 @@ type slotPlan struct {
 	rawOrdinal, runtimeIndex        uint32
 	footprintWidth, footprintHeight uint32
 	specialPath                     string
+	specialHandle                   special.Handle
 }
 type displayPlan struct {
 	typ   int32

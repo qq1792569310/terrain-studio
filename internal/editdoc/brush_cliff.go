@@ -317,6 +317,7 @@ func (d *Document) planCliffAt(s *brushSession, req BrushStamp, r *kkwerand.Tran
 	}
 	a.layerTail(a.primary, typ)
 	a.clearInvalidRamps()
+	a.clearSpecial()
 	a.chunkPoints(a.primary, func(x, y int) { a.repairWater(x, y) })
 	a.layerTail(a.primary, typ)
 	k := newTerrainPathingKernel(&a.p, d.pathing)

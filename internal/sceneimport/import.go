@@ -17,6 +17,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/obj"
 	"terrainstudiokaijuv3/internal/war3/slk"
+	"terrainstudiokaijuv3/internal/war3/special"
 )
 
 var ErrMissing = errors.New("资源明确缺失")
@@ -73,6 +74,8 @@ type Prepared struct {
 	EditorProfile       EditorProfile
 	Ramp                *PreparedRamp
 	Special             *PreparedSpecial
+	SpecialUniverse     *PreparedSpecialUniverse
+	specialCurrent      *special.Definition
 	Blight              *PreparedBlight
 	Cliffs              *PreparedCliffs
 	Water               *PreparedWater
@@ -114,6 +117,7 @@ type importer struct {
 	logicalCold         bool
 	rampTableParseBytes uint64
 	rampTerrainSource   ResourceSource
+	specialCliffTable   *cliffCatalog
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -277,6 +281,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		runtime, e := doc.TerrainRuntime(seed.DocID, seed.Revision)
 		if e == nil && runtime.NativePoints != nil {
 			p.Scene.NativePoints = runtime.NativePoints
+			if runtime.Surface != nil {
+				p.specialCurrent = runtime.Surface.SpecialRuntime()
+			}
 			created := runtime.WaterCreated
 			p.waterWarmCreated = &created
 		} else if previous.Scene.NativePoints != nil {
@@ -424,6 +431,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	progress("准备完整寻路与固定阴影资源")
 	if previous != nil && previous.TopologyReady() {
 		p.Special = previous.Special
+		p.SpecialUniverse = previous.SpecialUniverse
+		if p.SpecialUniverse != nil && p.SpecialUniverse.classKey != (special.Key{}) {
+			key, e := i.specialClassC(cliffCold.budget)
+			if e != nil || key != p.SpecialUniverse.classKey {
+				return nil, fmt.Errorf("恢复编辑器全局C分类来源漂移：%w", errors.Join(e, errSpecialSourceIdentity))
+			}
+		}
 	} else {
 		var old *PreparedSpecial
 		if previous != nil {
@@ -505,7 +519,7 @@ func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, prev
 		return nil
 	}
 	p.Special.freezeColdFacts(p.Cliffs)
-	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore, Native: p.Scene.NativePoints})
+	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, SpecialUniverse: p.SpecialUniverse, Water: p.Water, Shore: p.Shore, Native: p.Scene.NativePoints})
 	if err != nil {
 		return err
 	}

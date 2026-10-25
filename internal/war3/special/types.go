@@ -53,6 +53,8 @@ type Input struct {
 	Records          []RawRecord
 	Footprints       []FootprintInput
 	Limits           Limits
+	Native           *water.NativePointView
+	validationOnly   bool
 }
 type Cost struct{ OwnedBytes, ImagePixels, ValidationPoints uint64 }
 type RawState uint8
@@ -143,16 +145,26 @@ type imagePage struct {
 	rgba     []byte
 }
 type Definition struct {
-	info         Info
-	height       *HeightDefinition
-	raw          []RawInfo
-	runtime      []RuntimeInfo
-	diagnostics  []Diagnostic
-	images       []imagePage
-	runtimeImage []uint32
-	coverage     map[uint64]uint32
-	types        []FourCC
+	info              Info
+	height            *HeightDefinition
+	raw               []RawInfo
+	runtime           []RuntimeInfo
+	diagnostics       []Diagnostic
+	images            []imagePage
+	runtimeImage      []uint32
+	coverage          map[uint64]uint32
+	types             []FourCC
+	universe          *ResourceUniverse
+	handles           []Handle
+	nextHandle        uint32
+	authorKey         Key
+	candidateUniverse *ResourceUniverse
+	inactiveRawCount  uint32
+	provenance        *Definition
 }
+
+// Handle与runtime下标、原raw ordinal分域；swap不改变逻辑身份。
+type Handle struct{ Slot, Generation uint32 }
 type ModelRule struct {
 	TypeID                         FourCC
 	File                           string

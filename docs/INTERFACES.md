@@ -2,6 +2,16 @@
 
 2026-10-26 更新。最新已验接口基线为[0.15.0](ACCEPTANCE-0.15.0.md)：深浅水、普通cliff水尾、首水、Cliff头、Native已证域及全部直接历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
 
+[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；本页新增签名均是已接源码的施工合同，根整批类型静态已过、功能未验，最新已验仍为0.15。
+
+## R15冻结接口与所有权（静态已交付/功能未验）
+
+完整声明见[A exact r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)和[C跨层合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)。Action为`special.edit`，`Command.Special.Steps`有序且每步唯一Place/Remove/Reset：Place{TypeID,World[2]}、Remove{Handle}、Reset{Handle,TargetTypeID,World[2]}，不加Angle/Scale/Z/seed/raw+4。Place拒绝/None是Noop不flip；Reset失败整笔回滚，公有Remove/Reset只授当前原生首origin Handle。
+
+A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`TerrainPlan.SpecialTransition()`，C实现固定完整cold universe和`SpecialCatalogProvider`三法（ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog）、同FIFO桥和纯DOO encoder；B沿同体Plan验证/Quote/Build/CP，不增平行SpecialPlan或普通Object链。cold先纯admission探测实际active，再准备资源与唯一CompileCold；不把热C类门反加旧冷尾，也不从盘补Native未知。
+
+只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO及observe路由，C实现controller；分页绑Doc/revision/TerrainOrder。A在同一Doc State头新增只读TerrainOrder，C透传，客户端先读`state.Document.TerrainOrder`；作者已提交/GPU失败时不拿落后的render scope或LastJob猜ExpectedOrder。GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`/`v3_special_choices`已接源码、尚未验收，旧Snapshot.Special仍保冷事实。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA；Doc effective/saved尾键另域，纯canonical规范化可作者变版而B两键未变。普通B桥top/完整GUI射线/全图offset继续全局待办，不新增SurfaceQuery。
+
 普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 
 ## 依赖方向与 owner
@@ -27,7 +37,7 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 - Apply/Undo/Redo在任何作者页、历史游标、随机状态或贡献发布前，完整核意图、实际点、全部halo、政策与预算；未支持真实消费者整事务拒绝。
 - 作者稳定Handle与运行slot/generation分别表达。RuntimeAngle为权威运行角，冷兼容只做一次；运行态角变化不冒DOO作者字段变化。
 
-已验工具为五height、texture/blight、cliff五算子/ramp及deep/shallow。Noise复用low14/共享随机事务并忽略Shift，无公开强度/seed；deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag，普通cliff水尾亦核真实Origin。独立special作者仍无入口，renderer能力不自行授写位。
+已验工具为五height、texture/blight、cliff五算子/ramp及deep/shallow。Noise复用low14/共享随机事务并忽略Shift，无公开强度/seed；deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag，普通cliff水尾亦核真实Origin。当前0.15独立special作者无入口；R15已接源码待集中验收，renderer能力不自行授写位。
 
 ## 同体地形计划与暖态
 

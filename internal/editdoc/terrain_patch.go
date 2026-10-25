@@ -13,6 +13,7 @@ func (d *Document) pointValue(index int) (value [7]byte) { copy(value[:], d.poin
 
 // pointPlan只保存局部覆盖，不写作者页。核与递归松弛均读取此覆盖后的当前值。
 type pointPlan struct {
+	before       *water.NativePointView
 	d            *Document
 	values       map[int][7]byte
 	native       *water.NativePointView
@@ -102,6 +103,9 @@ func (p *pointPlan) setValue(index int, value [7]byte) error {
 			p.values = map[int][7]byte{}
 		}
 		p.nativeWrites++
+		if e := p.d.captureSpecialPoint(water.NativePointWrite{SourceSlot: uint32(index), TargetSlot: uint32(target), Before: old, After: after}); e != nil {
+			return e
+		}
 		p.records[target] = after
 		p.values[target] = value
 		return nil
@@ -168,6 +172,9 @@ func (p *pointPlan) changes() []TerrainPointChange {
 	return out
 }
 func (p *pointPlan) beforePoint(index int) ([7]byte, error) {
+	if p.before != nil {
+		return p.before.AuthorPoint(uint32(index))
+	}
 	if p.nativeBase() != nil {
 		return p.nativeBase().AuthorPoint(uint32(index))
 	}

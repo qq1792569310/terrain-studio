@@ -28,6 +28,11 @@ func validateCliffPrefixPlan(p *editdoc.TerrainPlan, before *cliff.State, expect
 	if p == nil || before == nil {
 		return nil
 	}
+	if p.SpecialTransition() != nil {
+		// A证明真实prefix中间目录到special最终目录的组合，不以presence放宽旧门。
+		_, err := validateSpecialTerrainPlan(p, before, expectedUniverse)
+		return err
+	}
 	d := p.CliffPaletteDelta()
 	if d.Transition == nil {
 		if len(d.Appended) != 0 || d.BeforeCatalogKey != (cliff.Key{}) && d.BeforeCatalogKey != d.AfterCatalogKey {
@@ -56,6 +61,10 @@ func validateCliffPrefixPlan(p *editdoc.TerrainPlan, before *cliff.State, expect
 func planBeforeCatalogMatches(p *editdoc.TerrainPlan, before *cliff.State) bool {
 	if p == nil || before == nil {
 		return false
+	}
+	if transition := p.SpecialTransition(); transition != nil {
+		i := transition.Info()
+		return i.BeforeCatalogKey == before.TopologyCatalogKey() && p.AfterSurface() != nil && i.AfterCatalogKey == p.AfterSurface().TopologyCatalogKey()
 	}
 	if p.Info().CatalogKey == before.TopologyCatalogKey() {
 		return true

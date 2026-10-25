@@ -115,10 +115,14 @@ func (b *cliffBuilder) topologyGroundObject(object cliff.TextureObjectKey, textu
 }
 
 func (i *importer) topologyCliffTable(b *cliffBuilder, stage string) (*cliffCatalog, error) {
-	raw, err := i.cliffRead(`TerrainArt\CliffTypes.slk`)
+	if i.specialCliffTable != nil {
+		return &cliffCatalog{table: i.specialCliffTable.table, resource: i.specialCliffTable.resource}, nil
+	}
+	raw, inputHeld, err := i.cliffBudgetRead(`TerrainArt\CliffTypes.slk`, b.budget)
 	if err != nil {
 		return nil, err
 	}
+	defer b.budget.refund(inputHeld)
 	parseBytes, err := cliffArrayBytes(uint64(len(raw)), 16)
 	if err != nil {
 		return nil, err
@@ -443,6 +447,9 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	}
 	b.budget.step("topology-plan-workspace")
 	catalogInput := cliff.TopologyCatalogInput{Initial: initial, InitialSelection: selected, Height: height, SourceKey: source}
+	if p.SpecialUniverse != nil && p.SpecialUniverse.sealed {
+		catalogInput.UniverseKey = p.SpecialUniverse.pool.Key
+	}
 	plan, err := cliff.PlanTopologyCatalog(catalogInput)
 	if err != nil {
 		return err
@@ -597,7 +604,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		w.fixed(binding.SourceKey)
 	}
 	copy(source[:], w.h.Sum(nil))
-	compiled, err := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.catalogBytes(temporary)})
+	compiled, err := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{UniverseKey: catalogInput.UniverseKey, Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.catalogBytes(temporary)})
 	if err != nil {
 		return err
 	}
@@ -606,7 +613,11 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	var universe *PreparedCliffUniverse
 	universeFact := PreparationFact{State: "unavailable", Stage: "cliff-universe"}
 	forkBytes, universeErr := topologyForkBytes(i, p, b)
-	if universeErr == nil {
+	if p.SpecialUniverse != nil && p.SpecialUniverse.sealed {
+		// 首次Surface之前已备实际共同源；这里仅接逻辑头，不能重建第二个universe。
+		universe = p.SpecialUniverse.pool
+		universeErr = nil
+	} else if universeErr == nil {
 		var fi *importer
 		var fp *Prepared
 		var fb *cliffBuilder

@@ -270,7 +270,7 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 			Meta   json.RawMessage `json:"_meta,omitempty"`
 		}
 		if len(e.Params) != 0 && mcpDecode(e.Params, &p) != nil || p.Cursor != "" {
-			s.mcpReply(w, e.ID, nil, -32602, "固定六工具不接受非空cursor或未知参数")
+			s.mcpReply(w, e.ID, nil, -32602, "固定八工具不接受非空cursor或未知参数")
 			return
 		}
 		value = struct {
@@ -331,6 +331,12 @@ func boundedState(v app.Snapshot) stateResponse {
 }
 func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 	switch name {
+	case "v3_special_read", "v3_special_choices":
+		q, e := specialQueryRaw(raw)
+		if e != nil {
+			return nil, e
+		}
+		return s.specialRead(q, name == "v3_special_choices")
 	case "v3_state":
 		if err := mcpDecode(raw, new(struct{})); err != nil {
 			return nil, err
@@ -444,8 +450,15 @@ func mcpTools() []mcpTool {
 	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
-	command["allOf"] = []any{map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}}}
+	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = []string{"open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}
+	command["properties"].(map[string]any)["Special"] = specialCommandSchema()
+	command["allOf"] = []any{
+		map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}},
+		map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "special.edit"}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{"Special"}, "not": map[string]any{"anyOf": []any{map[string]any{"required": []string{"Edit"}}, map[string]any{"required": []string{"BrushBegin"}}, map[string]any{"required": []string{"BrushStamp"}}, map[string]any{"required": []string{"BrushEnd"}}, map[string]any{"required": []string{"Playback"}}, map[string]any{"required": []string{"TerrainView"}}}}}, "else": map[string]any{"not": map[string]any{"required": []string{"Special"}}}},
+	}
 	return []mcpTool{
+		{"v3_special_read", "读取同Doc/revision/order的当前特殊地形与真实Native已知摘要", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
+		{"v3_special_choices", "读取受信热C候选及明确不可用原因", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
 		{"v3_state", "读取当前文档、真实BrushRulesID与有界准备/作业/渲染状态", mcpObject(map[string]any{})},
 		{"v3_cliff_choices", "读取完整原CliffIDs的小页；不选择GUI工具或上传规则", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "offset", "limit")},
 		{"v3_terrain_read", "按实际Doc/CAS读取最多4096点完整7B；不执行作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "rect": array(integer, 4)}, "docId", "expectedRevision", "rect")},
@@ -475,6 +488,25 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 			}
 		}
 		return nil
+	}
+	if r := find(outer, "Special"); len(r) > 0 {
+		if cmd.Action != "special.edit" {
+			return cmd, errors.New("非special.edit不得出现Special，包括null")
+		}
+		v, e := decodeSpecialEdit(r)
+		if e != nil {
+			return cmd, e
+		}
+		cmd.Special = v
+	} else if cmd.Action == "special.edit" {
+		return cmd, errors.New("special.edit需要显式Special")
+	}
+	if cmd.Action == "special.edit" {
+		for _, name := range []string{"Edit", "BrushBegin", "BrushStamp", "BrushEnd", "Playback", "TerrainView"} {
+			if len(find(outer, name)) > 0 {
+				return cmd, errors.New("special.edit不接受其它作者正文，包括null")
+			}
+		}
 	}
 	if value := find(outer, "EditorProfileID"); len(value) != 0 {
 		if cmd.Action != "open" || bytes.Equal(bytes.TrimSpace(value), []byte("null")) || !app.ValidEditorProfileID(cmd.EditorProfileID) {

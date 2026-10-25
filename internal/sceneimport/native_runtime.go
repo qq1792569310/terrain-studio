@@ -57,3 +57,33 @@ func preparedLayerPoint(p *Prepared, index uint32) ([7]byte, error) {
 	}
 	return preparedPoint(p, index)
 }
+
+func nativeSpecialGroundView(view *water.NativePointView) water.GroundView {
+	if view == nil {
+		return water.GroundView{}
+	}
+	info := view.Info()
+	return water.GroundView{Width: info.Width, Height: info.Height, Native: view, Deformation: water.GroundDeformationInactive}
+}
+
+// 仅在唯一CompileCold成功后安装它实际生产的根；空cold不补coverage Known0。
+// 调用者已预留原根和完整候选峰值，这里只转移最终根的存活信用。
+func installSpecialColdNative(p *Prepared, b *cliffBudget, view *water.NativePointView) error {
+	if p == nil || b == nil || view == nil || p.Scene.NativePoints == nil {
+		return errors.New("特殊冷构造缺少原生前后根")
+	}
+	old, next := p.Scene.NativePoints.Info(), view.Info()
+	if old.SourceSHA != next.SourceSHA || old.Width != next.Width || old.Height != next.Height {
+		return errors.New("特殊冷构造改变原Native来源或尺寸")
+	}
+	if next.OwnedBytes > old.OwnedBytes {
+		if err := b.reserve("special-native-final-root", "", next.OwnedBytes-old.OwnedBytes); err != nil {
+			return err
+		}
+	} else {
+		b.refund(old.OwnedBytes - next.OwnedBytes)
+	}
+	b.nativeRootBytes = b.nativeRootBytes - old.OwnedBytes + next.OwnedBytes
+	p.Scene.NativePoints = view
+	return nil
+}

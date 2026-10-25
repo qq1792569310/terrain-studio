@@ -2,6 +2,8 @@
 
 2026-10-26 更新。用户已恢复推进完整 War3 真实渲染 1:1 与 KKWE 真实编辑；旧检查点后的暂停与“不开展 0.13”不再是当前指令。最新已验版本为 [0.15.0](docs/ACCEPTANCE-0.15.0.md)：[R14完整深浅水作者](docs/R14-WATER-AUTHOR-PLAN.md)、普通cliff水尾、真实CliffID追加、首水与Native已证域的HTTP/MCP作者、直接派生、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。完整目标仍按下列边界推进。
 
+当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局待办，当前不新增SurfaceQuery或GUI编辑验收。
+
 ## 目标与当前边界
 
 - 本项目是独立的 Terrain Studio Kaiju V3，主要用于地形预览与编辑。渲染与编辑要求冲突时，优先 KKWE 可编辑渲染方式；性能不能成为永久省略效果的理由。

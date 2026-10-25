@@ -30,22 +30,14 @@ func ParseSpecial(data []byte) ([]SpecialDoodad, error) {
 	return entries, nil
 }
 
-// BuildSpecial explicitly creates a version-0 table. File.Build never calls it
-// implicitly, so loading/saving an absent or opaque tail does not invent data.
+// BuildSpecial显式创建version0尾；File.Build不隐式调用，旧缺尾或opaque尾不被补造。
 func BuildSpecial(entries []SpecialDoodad) ([]byte, error) {
 	if len(entries) > math.MaxInt32 || len(entries) > (int(^uint(0)>>1)-8)/16 {
 		return nil, fmt.Errorf("doo: 特殊构件数量超出范围")
 	}
-	out := make([]byte, 8+len(entries)*16)
-	binary.LittleEndian.PutUint32(out[4:], uint32(len(entries)))
-	for i, entry := range entries {
-		offset := 8 + i*16
-		copy(out[offset:], entry.TypeID[:])
-		binary.LittleEndian.PutUint32(out[offset+4:], entry.Variation)
-		binary.LittleEndian.PutUint32(out[offset+8:], uint32(entry.X))
-		binary.LittleEndian.PutUint32(out[offset+12:], uint32(entry.Y))
-	}
-	return out, nil
+	return EncodeSpecialProjection(uint32(len(entries)), func(i uint32) (SpecialDoodad, error) {
+		return entries[i], nil
+	}, uint64(8)+uint64(len(entries))*16)
 }
 
 // CountSpecial validates the version-0 special terrain doodad tail. Unlike

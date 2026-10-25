@@ -212,7 +212,10 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 			if r.Image.Width != 0 || r.Image.Height != 0 || len(r.Image.RGBA) != 0 || r.Image.SourceSHA256 != "" {
 				return nil, fmt.Errorf("%w：R9不得混入legacy特殊图像", ErrInvalidEdit)
 			}
-			layerPoint := d.pointValue(int(record.Y)*int(d.terrain.Width) + int(record.X))
+			var layerPoint [7]byte
+			if fact.HasOriginLayer && d.nativePoints == nil {
+				layerPoint = d.pointValue(int(record.Y)*int(d.terrain.Width) + int(record.X))
+			}
 			if fact.HasOriginLayer && d.nativePoints != nil {
 				var e error
 				layerPoint, e = d.nativePoints.ProjectAuthor(uint32(record.Y)*uint32(d.terrain.Width)+uint32(record.X), [7]byte{0, 0, 0, 0, 0, 0, 15})

@@ -285,8 +285,37 @@ func (d *Document) planPathingWork(points []TerrainPointChange, added, removed [
 			palette = append(palette, [4]byte(id))
 		}
 		skip = work.Ramp || work.History || work.Water
+		if d.specialPending != nil && d.specialPending.explicit {
+			skip = true
+		}
 	}
 	p, e := d.planPathingMode(points, added, removed, updated, events, palette, skip)
+	// 特殊依赖变化物化当前selector贡献是V3缓存/保存策略，不冒原5804E0或即时WPM调用。
+	if e == nil && work != nil && d.specialPending != nil && d.specialPending.structural {
+		if p == nil {
+			p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+		}
+		p.palette = palette
+		p.touched = true
+		view := pointPlan{d: d, native: d.pendingNative, values: map[int][7]byte{}}
+		for _, c := range points {
+			view.values[c.Y*int(d.terrain.Width)+c.X] = c.After
+		}
+		set := map[cliff.ChunkID]bool{}
+		w, h := int(d.terrain.Width), int(d.terrain.Height)
+		cw := (w + 2) / 4
+		for _, id := range work.PathingPoints {
+			x, y := int(id)%w, int(id)/w
+			for nx := max(0, x-1); nx <= min(w-2, x); nx++ {
+				for ny := max(0, y-1); ny <= min(h-2, y); ny++ {
+					set[cliff.ChunkID((ny/4)*cw+nx/4)] = true
+				}
+			}
+		}
+		if e = p.rebuildTerrainChunks(&view, sortedCliffChunks(set)); e != nil {
+			return nil, e
+		}
+	}
 	if e != nil || work == nil || work.RampFailure || work.History || len(work.PrimaryDisplayChunks) == 0 {
 		return p, e
 	}

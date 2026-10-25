@@ -604,6 +604,9 @@ func (t *terrainData) planDerived(delta ChangeSet, patch map[uint32][7]byte) (cl
 		if t.state.Scheduled() && p.BudgetBeforeCosts().SurfaceOwnedBytes != t.state.Cost().OwnedBytes {
 			return cliff.HeightPatch{}, cliff.Cost{}, fmt.Errorf("%w：实际地表前驱成本不同", ErrConflict)
 		}
+		if _, err := validateSpecialTerrainPlan(p, t.state, t.cliffResources); err != nil {
+			return cliff.HeightPatch{}, cliff.Cost{}, err
+		}
 		if err := CheckTerrainPlanBudget(p); err != nil {
 			return cliff.HeightPatch{}, cliff.Cost{}, err
 		}

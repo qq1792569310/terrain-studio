@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"reflect"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"unsafe"
 )
 
@@ -138,7 +139,10 @@ func (c *TopologyCatalog) PrefixCompatible(other *TopologyCatalog) bool {
 	if len(a.cliff) > len(b.cliff) {
 		a, b = b, a
 	}
-	if a.info.UniverseKey == (Key{}) || a.info.UniverseKey != b.info.UniverseKey || !reflect.DeepEqual(a.cliff, b.cliff[:len(a.cliff)]) || a.layout.info.Key != b.layout.info.Key || a.profile != b.profile || a.height.Info().Key != b.height.Info().Key || a.special != b.special || a.line != b.line {
+	if len(a.cliff) == len(b.cliff) && len(a.models) > len(b.models) {
+		a, b = b, a
+	}
+	if a.info.UniverseKey == (Key{}) || a.info.UniverseKey != b.info.UniverseKey || !reflect.DeepEqual(a.cliff, b.cliff[:len(a.cliff)]) || a.layout.info.Key != b.layout.info.Key || a.profile != b.profile || a.height.Info().Key != b.height.Info().Key || a.special != b.special && !a.SpecialCompatible(b) || a.line != b.line {
 		return false
 	}
 	for id, row := range a.rows {
@@ -176,6 +180,10 @@ func (c *TopologyCatalog) MetadataBytes() uint64 {
 	}
 	for k := range c.modelIDs {
 		n += uint64(len(k.path))
+	}
+	n += uint64(cap(c.specialRules)) * uint64(unsafe.Sizeof(special.ModelRule{}))
+	for _, plans := range c.specialPlans {
+		n += 64 + uint64(cap(plans))*uint64(unsafe.Sizeof(slotPlan{}))
 	}
 	return n
 }

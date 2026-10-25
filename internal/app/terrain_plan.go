@@ -96,6 +96,9 @@ func bindPreparedTerrain(doc *editdoc.Document, p *sceneimport.Prepared) error {
 	if err != nil {
 		return err
 	}
+	if err = bindPreparedSpecial(doc, p); err != nil {
+		return err
+	}
 	actual, err := doc.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
 	if err != nil {
 		return err

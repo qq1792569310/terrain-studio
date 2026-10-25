@@ -11,9 +11,28 @@ import (
 
 // 分类只认完整7B净证；Dirty、工具名和renderer支持均不能授权作者位。
 func terrainChangeKinds(points []editdoc.TerrainPointChange, trusted ...bool) (render.TerrainChangeMask, error) {
-	var out render.TerrainChangeMask
 	ramp := len(trusted) > 0 && trusted[0]
 	water := len(trusted) > 1 && trusted[1]
+	special := len(trusted) > 2 && trusted[2]
+	return terrainChangeKindsChecked(points, ramp, water, func(p editdoc.TerrainPointChange) bool {
+		return special && p.Before[4]&0x10 != 0 && p.After[4]&0x10 == 0
+	})
+}
+
+func terrainChangeKindsFromPlan(points []editdoc.TerrainPointChange, plan *editdoc.TerrainPlan, ramp, water bool) (render.TerrainChangeMask, error) {
+	return terrainChangeKindsChecked(points, ramp, water, func(p editdoc.TerrainPointChange) bool { return specialRampAllowed(plan, p) })
+}
+
+func specialRampAllowed(plan *editdoc.TerrainPlan, p editdoc.TerrainPointChange) bool {
+	if plan == nil || plan.SpecialTransition() == nil || plan.NativeAfter() == nil || p.X < 0 || p.Y < 0 {
+		return false
+	}
+	width := plan.NativeAfter().Info().Width
+	return plan.SpecialTransition().AllowsRampChange(cliff.PointChange{Index: cliff.PointID(uint32(p.Y)*width + uint32(p.X)), Before: p.Before, After: p.After})
+}
+
+func terrainChangeKindsChecked(points []editdoc.TerrainPointChange, ramp, water bool, allowSpecial func(editdoc.TerrainPointChange) bool) (render.TerrainChangeMask, error) {
+	var out render.TerrainChangeMask
 	seen := map[[2]int]bool{}
 	for _, p := range points {
 		id := [2]int{p.X, p.Y}
@@ -27,6 +46,9 @@ func terrainChangeKinds(points []editdoc.TerrainPointChange, trusted ...bool) (r
 		}
 		if water {
 			blocked = 0
+		}
+		if allowSpecial != nil && allowSpecial(p) {
+			blocked &^= 0x10
 		}
 		if (p.Before[1]^p.After[1])&0xc0 != 0 || (p.Before[3]^p.After[3])&0xc0 != 0 || !water && (p.Before[2] != p.After[2] || p.Before[3] != p.After[3]) || (p.Before[4]^p.After[4])&blocked != 0 {
 			return 0, errors.New("地形净证改变高度低14位、地表材质或荒芜以外作者位")

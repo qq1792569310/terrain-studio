@@ -27,6 +27,14 @@ type terrainPathingKernel struct {
 }
 
 func newTerrainPathingKernel(view *pointPlan, s *pathingState) *terrainPathingKernel {
+	if view.d.specialPending != nil {
+		copyState := *s
+		copyState.rules.SpecialRuntime = view.d.currentSpecial()
+		if view.d.specialPending.planAfter != nil {
+			copyState.rules.SpecialRuntime = view.d.specialPending.planAfter
+		}
+		s = &copyState
+	}
 	k := &terrainPathingKernel{view: view, s: s, classes: make(map[int]byte), ranks: make(map[int]int), high: make(map[int]bool), water: make(map[int]int), physical: make(map[int]bool), waterCorners: make(map[int]int), special: s.special, palette: view.d.terrain.GroundIDs}
 	if view.d.brushRules != nil {
 		g, e := water.CompileGround(water.GroundRules{MaxHeight: view.d.brushRules.MaxHeight})

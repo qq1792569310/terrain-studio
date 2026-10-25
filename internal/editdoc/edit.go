@@ -5,11 +5,13 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
 type historyEntry struct {
+	special        *specialHistoryGroup
 	native         []water.NativePointWrite
 	waterOrigin    TerrainWaterOrigin
 	added, removed []Handle
@@ -148,7 +150,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	}
 	defer d.unlockWrite()
 	d.resetNativeCandidate()
-	defer d.resetNativeCandidate()
+	defer func() { d.resetNativeCandidate(); d.specialPending = nil }()
 	result, fingerprint, replayed, err := d.begin(meta, 'a', edit)
 	if err != nil || replayed {
 		return result, err
@@ -298,7 +300,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	defer d.unlockWrite()
 	d.resetNativeCandidate()
-	defer d.resetNativeCandidate()
+	defer func() { d.resetNativeCandidate(); d.specialPending = nil }()
 	kind := byte('u')
 	if redo {
 		kind = 'r'
@@ -323,8 +325,34 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
-	if e := d.prepareNativeHistory(entry, redo); e != nil {
-		return ChangeSet{}, e
+	var specialWork *cliff.TopologyWork
+	if entry.special != nil {
+		growth := specialHistoryGrowth(entry.special, redo)
+		if growth > uint64(^uint32(0)-d.currentSpecial().Info().RuntimeCount) {
+			return ChangeSet{}, ErrHistoryBudget
+		}
+		t, e := d.beginSpecialCandidate(d.currentSpecial().Info().RuntimeCount + uint32(growth))
+		if e != nil {
+			return ChangeSet{}, e
+		}
+		t.history = true
+		a := d.newCliffAuthor(nil, 0, d.nativePoints)
+		a.p.before = d.nativePoints
+		if e = d.replaySpecial(entry.special, redo, a); e != nil {
+			return ChangeSet{}, e
+		}
+		result.Points = a.p.changes()
+		if a.p.err != nil {
+			return ChangeSet{}, a.p.err
+		}
+		w := a.work()
+		w.History = true
+		specialWork = &w
+	}
+	if entry.special == nil {
+		if e := d.prepareNativeHistory(entry, redo); e != nil {
+			return ChangeSet{}, e
+		}
 	}
 	result.PlacementEvents = append([]PlacementEvent(nil), entry.events...)
 	if !redo {
@@ -369,6 +397,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		result.Updated = append(result.Updated, change)
 	}
 	for _, change := range entry.points {
+		if entry.special != nil {
+			break
+		}
 		if !redo {
 			change.Before, change.After = change.After, change.Before
 		}
@@ -383,6 +414,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	result.DirtyChunks = d.dirtyChunks(result.Points)
 	work := d.historyTopology(result.Points)
+	if specialWork != nil {
+		work = specialWork
+	}
 	if work != nil {
 		result.DirtyChunks = d.dirtyWithWork(result.DirtyChunks, *work)
 	}

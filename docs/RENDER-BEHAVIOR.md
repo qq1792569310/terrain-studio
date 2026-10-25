@@ -2,6 +2,8 @@
 
 2026-10-26 更新；最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)，深浅水/普通cliff水尾、首水、Cliff头、Native已证域与全部直接水/岸浪/PRE2消费者、历史/恢复和保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染。表内“已验”仅指报告支持域，不等于原生整帧等效。
 
+[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15。新特殊热作者须由真实dirty WORD0x8000延迟Build贯通普通槽/水/岸浪/PRE2，不只替footprint或即时伪造构造；当前尚无该新功能通过结论。
+
 [R14](R14-WATER-AUTHOR-PLAN.md)受支持闭环已验；真实岸浪仅由Build/Water/Shore调度，Height不虚构构造。Deferred作者保display更新而不抢PN，Native normal沿原维护生成；未知字段继续明确拒绝实际所需访问。
 
 ## 当前能力与缺口
@@ -14,7 +16,8 @@
 | cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略 |
 | 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效 |
 | 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
-| 特殊地形 | 现存DOO特殊模型冷预览、实际XY读取与合法low14高度局部派生；[0.10](ACCEPTANCE-0.10.0.md) | special新增/删除/旋转、顶部/桥面空间语义未闭，pathing footprint不裁剪模型读取 |
+| 特殊地形 | 现存DOO特殊模型冷预览、实际XY读取与合法low14高度局部派生；[0.10](ACCEPTANCE-0.10.0.md) | R15真实C类置放/删除/显式TypeID重置、原子位移/层清退及全部直接Build已静态交付，根类型静态已过/功能未验；pathing footprint不裁剪模型读取，特殊尾不存普通Angle |
+| 顶部/桥面与全图offset | 原ground SurfaceTriangle/BVH不等于任意模型顶部 | 普通B类walkable桥top、完整GUI射线与全图偏移仍属独立全局缺口；本阶段不新增SurfaceQuery，不用普通桥Angle代special方向语义 |
 | 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | PREM、丝带、附件、其余分支和完整场景排序仍待后续模块，不能由PRE2推出全部FX |
 | 环境与影子 | 实际DNC Terrain/Unit两槽固定12:00、Fog=None、FogOfWar/LUT、SavedSHD receiver及固定destructible bshd；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md) | 实时昼夜、局部灯、完整雾/天气、动态投影及显式GenerateShadows未实现 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |

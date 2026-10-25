@@ -363,6 +363,7 @@ type SceneSeed struct {
 
 // State 为无切片的缓存值。读取它不获取保存操作锁或等待归档 I/O。
 type State struct {
+	TerrainOrder   uint64
 	DocID          string
 	Revision       uint64
 	SavedRevision  uint64

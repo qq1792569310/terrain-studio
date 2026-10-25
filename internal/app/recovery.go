@@ -727,7 +727,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "edit" || action == "special.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {
@@ -1005,6 +1005,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		if d.Terrain != nil {
 			mirror.Cliffs.State = d.Terrain.AfterSurface()
 			mirror.Scene.Cliffs.State = mirror.Cliffs.State
+			publishSpecialCatalog(&mirror, mirror.Cliffs.State)
 			mirror.Scene.Blight.State = d.Terrain.AfterBlight()
 			if mirror.RampReady() {
 				publishPreparedPalette(&mirror, d.Terrain.PaletteDelta().AfterGroundIDs)

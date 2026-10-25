@@ -397,12 +397,12 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 			Tools []mcpTool `json:"tools"`
 		} `json:"result"`
 	}
-	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 6 {
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 8 {
 		t.Fatal(w.Body.String())
 	}
-	for n, name := range []string{"v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices"} {
+	for n, name := range []string{"v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices"} {
 		if list.Result.Tools[n].Name != name {
-			t.Fatal("六工具顺序/发现不符")
+			t.Fatal("八工具顺序/发现不符")
 		}
 	}
 	state := r10Tool(t, s, "v3_state", map[string]any{})

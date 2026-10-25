@@ -12,6 +12,9 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/slk"
+	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 type cliffUniverseModelKey struct {
@@ -21,6 +24,7 @@ type cliffUniverseModelKey struct {
 type cliffUniverseModel struct {
 	Source   *mdx.TerrainSourceDefinition
 	Textures []cliff.TextureBinding
+	Fact     CliffModelSource
 }
 
 // 一次冷资源正文独立于运行头；热前缀只复用已解析模型/纹理及存在探针。
@@ -75,7 +79,7 @@ func cliffProbeOriginBytes(p *Prepared, request string) uint64 {
 	return n
 }
 
-func (u *PreparedCliffUniverse) capture(ids []cliff.FourCC, requests []cliff.ModelRequest, resources cliff.Resources, budget *cliffBudget) error {
+func (u *PreparedCliffUniverse) capture(ids []cliff.FourCC, requests []cliff.ModelRequest, resources cliff.Resources, budget *cliffBudget, facts ...[]CliffModelSource) error {
 	work, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 96}, topologyMemoryPart{uint64(len(requests)), uint64(unsafe.Sizeof(cliffUniverseModelKey{})) + uint64(unsafe.Sizeof(cliffUniverseModel{})) + 512})
 	if err != nil {
 		return err
@@ -138,6 +142,14 @@ func (u *PreparedCliffUniverse) capture(ids []cliff.FourCC, requests []cliff.Mod
 			continue
 		}
 		v := cliffUniverseModel{Source: source}
+		for _, list := range facts {
+			for _, fact := range list {
+				if fact.ID == request.ID && fact.Requested == request.RequestedPath && fact.Info.Key == source.Info().Key {
+					v.Fact = fact
+					break
+				}
+			}
+		}
 		for _, b := range resources.Textures {
 			if b.Model == request.ID {
 				b.Model = 0
@@ -593,6 +605,269 @@ func cliffUniverseRenderKey(u *PreparedCliffUniverse) render.AssetKey {
 		return render.AssetKey{}
 	}
 	return render.AssetKey(u.Key)
+}
+
+// 2x2仅是有限目录枚举输入，绝不作为真实地图Native、Surface或保存正文。
+func specialResourceEnumeration(id [4]byte, height *special.HeightDefinition, profile cliff.Profile) (cliff.TopologyCatalogInput, error) {
+	layout, err := cliff.CompileLayout(cliff.GridInput{Width: 2, Height: 2})
+	if err != nil {
+		return cliff.TopologyCatalogInput{}, err
+	}
+	points := [][7]byte{{0, 32, 0, 0, 15, 0, 2}, {0, 32, 0, 0, 15, 0, 2}, {0, 32, 0, 0, 15, 0, 2}, {0, 32, 0, 0, 15, 0, 2}}
+	source := sha256.Sum256([]byte("R15/resource-enumeration-only/" + string(id[:])))
+	in := cliff.SelectionInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "R15/resource-enumeration-only", SourceSHA: source, Revision: 1}, View: water.GroundView{Width: 2, Height: 2, Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}, CliffIDs: []cliff.FourCC{cliff.FourCC(id)}, Profile: profile, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	plan, err := cliff.PlanSelection(in)
+	if err != nil {
+		return cliff.TopologyCatalogInput{}, err
+	}
+	step, err := cliff.BeginSelection(plan, nil)
+	if err != nil || step.Selection == nil {
+		return cliff.TopologyCatalogInput{}, errors.Join(err, errors.New("无special纯目录初选未结束"))
+	}
+	return cliff.TopologyCatalogInput{Initial: in, InitialSelection: step.Selection, Height: height, SourceKey: cliff.Key(source)}, nil
+}
+
+func (i *importer) prewarmSpecialOrdinaryPool(p *Prepared, b *cliffBuilder, height *special.HeightDefinition) error {
+	u := p.SpecialUniverse.pool
+	body, src, held, err := i.specialRead(`TerrainArt\CliffTypes.slk`, b.budget)
+	if err != nil {
+		return err
+	}
+	parse, err := cliffMul(uint64(len(body)), 16)
+	if err != nil {
+		b.budget.refund(held)
+		return err
+	}
+	if err = b.budget.reserve("special-fixed-cliff-table", "TerrainArt/CliffTypes.slk", parse); err != nil {
+		b.budget.refund(held)
+		return err
+	}
+	table, err := slk.Parse(body)
+	b.budget.refund(held)
+	if err != nil {
+		return err
+	}
+	i.specialCliffTable = &cliffCatalog{table: table, resource: src}
+	if len(table.Columns) < 2 {
+		return errors.New("固定Cliff表缺首ID列")
+	}
+	dir, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(table.Rows)), 2048}, topologyMemoryPart{1, 4096})
+	if err != nil {
+		return err
+	}
+	if err = b.budget.reserve("special-fixed-cliff-row-directory", "", dir); err != nil {
+		return err
+	}
+	u.OwnedBytes += dir
+	seen := map[[4]byte]bool{}
+	column := strings.ToLower(table.Columns[1])
+	for _, row := range table.Rows {
+		text := row[column]
+		if len(text) != 4 {
+			continue
+		}
+		var id [4]byte
+		copy(id[:], text)
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		u.IDs = append(u.IDs, id)
+		if i.ctx != nil && i.ctx.Err() != nil {
+			return i.ctx.Err()
+		}
+		if err = i.prewarmSpecialOrdinaryRow(p, b, id); err != nil {
+			u.Failures[id] = specialShortReason(err)
+		}
+	}
+	// 完整材质的实际RGBA也先准备；坏unused只记候选，旧实际地表已在前面严格加载。
+	ground, err := i.rampTerrainTable(b)
+	if err != nil {
+		return err
+	}
+	if len(ground.Columns) > 1 {
+		col := strings.ToLower(ground.Columns[1])
+		seenGround := map[[4]byte]bool{}
+		for _, row := range ground.Rows {
+			name := row[col]
+			if len(name) != 4 {
+				continue
+			}
+			var id [4]byte
+			copy(id[:], name)
+			if seenGround[id] {
+				continue
+			}
+			seenGround[id] = true
+			u.GroundIDs = append(u.GroundIDs, cliff.FourCC(id))
+			fi, fp, fb, e := forkTopology(i, p, b)
+			if e != nil {
+				continue
+			}
+			fork, e := topologyForkBytes(i, p, b)
+			if e != nil {
+				return e
+			}
+			_, _, e = fb.rampPreviewGround(id, row["dir"], row["file"])
+			if e == nil {
+				fb.budget.refund(fork)
+				oldModels := b.manifest.Models
+				*b = *fb
+				b.importer, b.prepared = i, p
+				b.manifest.Models = oldModels
+				i.textures, i.sources = fi.textures, fi.sources
+				_ = fp
+			}
+		}
+	}
+	for _, stock := range []struct {
+		index  uint32
+		ground bool
+	}{{0, true}, {2, false}} {
+		if _, err = b.stock(stock.index, stock.ground); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (i *importer) prewarmSpecialOrdinaryRow(p *Prepared, b *cliffBuilder, id [4]byte) error {
+	u := p.SpecialUniverse.pool
+	input, err := specialResourceEnumeration(id, p.SpecialUniverse.height, b.manifest.GeometryProfile)
+	if err != nil {
+		return err
+	}
+	plan, err := cliff.PlanTopologyCatalog(input)
+	if err != nil {
+		return err
+	}
+	catalog := &cliffCatalog{}
+	if i.specialCliffTable != nil {
+		catalog.table, catalog.resource = i.specialCliffTable.table, i.specialCliffTable.resource
+	}
+	rows, err := catalog.rows(plan.RequiredCliffTypes())
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		u.Rows[id] = row
+	}
+	pathUpper := uint64(64)
+	for _, row := range rows {
+		pathUpper = max(pathUpper, uint64(len(row.ModelStem)+len(row.RampStem))+64)
+	}
+	workspace, err := topologyMemoryBytes(topologyMemoryPart{97 * 4, 2 * (uint64(unsafe.Sizeof(cliff.ModelRequest{})) + pathUpper + 128)}, topologyMemoryPart{97, 512})
+	if err != nil {
+		return err
+	}
+	if err = b.budget.reserve("special-resource-only-selection", "", workspace); err != nil {
+		return err
+	}
+	defer b.budget.refund(workspace)
+	step, err := cliff.BeginTopologyCatalog(plan, rows)
+	for err == nil && step.Selection == nil {
+		if step.Cursor == nil || len(step.Probes) != 1 {
+			return errors.New("纯目录潜在模型没有唯一探针")
+		}
+		probe := step.Probes[0]
+		key := universePath(probe.Path)
+		present, known := u.Presence[key]
+		if !known {
+			var origin string
+			present, origin, err = i.cliffPresence(probe.Path)
+			_ = origin
+			if err != nil {
+				return err
+			}
+			if err = b.budget.reserve("special-fixed-presence-directory", probe.Path, uint64(128+2*len(key))); err != nil {
+				return err
+			}
+			u.Presence[key] = present
+		}
+		step, err = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: probe.ID, Path: probe.Path, Present: present})
+	}
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, request := range step.Selection.ModelRequests() {
+		if err = i.prewarmFixedModel(p, b, id, request, catalog); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+// 单模型分叉失败不污染已备池，也不让其它成功的实际required资源被一并丢掉。
+func (i *importer) prewarmFixedModel(p *Prepared, b *cliffBuilder, id [4]byte, request cliff.ModelRequest, catalog *cliffCatalog) error {
+	u := p.SpecialUniverse.pool
+	key := cliffUniverseModelKey{id, universePath(request.RequestedPath)}
+	if _, ok := u.Models[key]; ok {
+		return nil
+	}
+	fi, fp, fb, err := forkTopology(i, p, b)
+	if err != nil {
+		return err
+	}
+	fork, err := topologyForkBytes(i, p, b)
+	if err != nil {
+		return err
+	}
+	fp.Terrain.CliffIDs = [][4]byte{id}
+	request.CliffTypeIndex = 0
+	resources, err := fb.models(universeModelSelection{request}, catalog)
+	if err != nil {
+		return err
+	}
+	if err = u.capture([]cliff.FourCC{cliff.FourCC(id)}, []cliff.ModelRequest{request}, resources, fb.budget, fb.manifest.Models); err != nil {
+		return err
+	}
+	fb.budget.refund(fork)
+	oldModels := b.manifest.Models
+	*b = *fb
+	b.importer, b.prepared = i, p
+	b.manifest.Models = oldModels
+	i.textures, i.sources = fi.textures, fi.sources
+	return nil
+}
+
+func (i *importer) prewarmSpecialModel(p *Prepared, b *cliffBuilder, rule special.ModelRule, required bool) error {
+	requestPath, err := special.ColdModelPath(rule)
+	if err != nil {
+		return err
+	}
+	ids := append([][4]byte(nil), p.Terrain.CliffIDs...)
+	if !required {
+		for _, id := range p.SpecialUniverse.pool.IDs {
+			exists := false
+			for _, old := range ids {
+				exists = exists || old == id
+			}
+			if !exists {
+				ids = append(ids, id)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return fmt.Errorf("%w：特殊模型没有真实CliffID域", editdoc.ErrUnsupported)
+	}
+	catalog := &cliffCatalog{}
+	if i.specialCliffTable != nil {
+		catalog.table, catalog.resource = i.specialCliffTable.table, i.specialCliffTable.resource
+	}
+	for _, id := range ids {
+		err = i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 1, RequestedPath: requestPath}, catalog)
+		if err != nil {
+			actual := false
+			for _, old := range p.Terrain.CliffIDs {
+				actual = actual || id == old
+			}
+			if actual {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (p *Prepared) CliffChoicesFor(ids [][4]byte, offset, limit int) (uint32, []CliffChoice, error) {

@@ -21,6 +21,7 @@ func saveArchive(source, output string, writes map[string][]byte, checks mpq.Sav
 }
 
 type saveData struct {
+	savedSpecialTailKey  [32]byte
 	writes               map[string][]byte
 	expected             map[string][]byte
 	missing              []string
@@ -61,14 +62,29 @@ func (d *Document) serialize() (saveData, error) {
 		out.writes["war3map.w3e"] = terrain
 	}
 	out.expected["war3map.w3e"] = terrain
-	if d.originalRemoved != 0 || d.newAlive != 0 || d.originalUpdated != 0 {
-		file := doo.File{Version: d.dooVersion, SubVersion: d.dooSub, Special: d.dooSpecial, Entries: make([]doo.Entry, 0, d.aliveCount)}
+	out.savedSpecialTailKey = d.specialPersistenceInfo().CurrentTailKey
+	specialRewrite := d.specialCanonical && out.savedSpecialTailKey != d.specialPersistenceInfo().OriginalTailKey
+	if d.originalRemoved != 0 || d.newAlive != 0 || d.originalUpdated != 0 || specialRewrite {
+		tail, e := d.encodeCurrentSpecial()
+		if e != nil {
+			return saveData{}, e
+		}
+		file := doo.File{Version: d.dooVersion, SubVersion: d.dooSub, Special: tail, Entries: make([]doo.Entry, 0, d.aliveCount)}
 		for _, slot := range d.orderedSlots() {
 			file.Entries = append(file.Entries, slot.entry)
 		}
 		data, err := file.Build()
 		if err != nil {
 			return saveData{}, fmt.Errorf("序列化摆放表：%w", err)
+		}
+		if d.dooPresent && d.originalRemoved == 0 && d.newAlive == 0 && d.originalUpdated == 0 {
+			prefix := len(d.rawDoodads) - len(d.dooSpecial)
+			if prefix < 16 {
+				return saveData{}, ErrInvalidEdit
+			}
+			data = make([]byte, prefix+len(tail))
+			copy(data, d.rawDoodads[:prefix])
+			copy(data[prefix:], tail)
 		}
 		out.writes[doo.FileName], out.expected[doo.FileName] = data, data
 	} else if d.dooPresent {
@@ -222,6 +238,7 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	d.mu.Lock()
 	d.savedGroundIDs = data.savedGroundIDs
 	d.savedCliffIDs = data.savedCliffIDs
+	d.specialSavedTailKey = data.savedSpecialTailKey
 	d.nativeSavedAuthorKey = data.savedNativeAuthorKey
 	d.savedAlive = data.savedAlive
 	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues

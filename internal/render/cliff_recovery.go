@@ -25,6 +25,7 @@ type TerrainBudgetIdentity struct {
 	NativePointsKey                             AssetKey
 	CliffPaletteKey, CliffCatalogKey            AssetKey
 	CliffResourceUniverse                       AssetKey
+	SpecialRuntimeKey, SpecialAuthorKey         AssetKey
 	SimulationRevision, SampleSerial            uint64
 }
 
@@ -60,6 +61,7 @@ func (r *Renderer) terrainBudgetIdentity() (TerrainBudgetIdentity, error) {
 	}
 	id.NativePointsKey = nativePointsKey(s.terrain.native)
 	id.CliffPaletteKey, id.CliffCatalogKey, id.CliffResourceUniverse = cliffStateIdentities(s.terrain.state)
+	id.SpecialRuntimeKey, id.SpecialAuthorKey = specialStateKeys(s.terrain.state)
 	return id, nil
 }
 
@@ -498,6 +500,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	}
 	q.Identity.NativePointsKey = nativePointsKey(input.NativePoints)
 	q.Identity.CliffPaletteKey, q.Identity.CliffCatalogKey, q.Identity.CliffResourceUniverse = cliffStateIdentities(s)
+	q.Identity.SpecialRuntimeKey, q.Identity.SpecialAuthorKey = specialStateKeys(s)
 	var held, work terrainByteBudget
 	held.add(1, uint64(unsafe.Sizeof(CliffRecoveryState{}))+uint64(unsafe.Sizeof(ModelRecoveryState{}))+uint64(unsafe.Sizeof(FixedShadowState{}))+uint64(unsafe.Sizeof(cliff.State{}))+uint64(unsafe.Sizeof(blight.State{}))+uint64(unsafe.Sizeof(BlightSource{}))+uint64(unsafe.Sizeof(TerrainMaterialState{})))
 	held.add(uint64(len(input.Terrain.Points)), 14)
@@ -623,6 +626,7 @@ func (s *CliffRecoveryState) bindRuntimeIdentity(native *water.NativePointView, 
 		s.info.WaterPreparedCatalog = binding.info.CatalogHash
 	}
 	s.info.CliffPaletteKey, s.info.CliffCatalogKey, s.info.CliffResourceUniverse = cliffStateIdentities(s.state)
+	s.info.SpecialRuntimeKey, s.info.SpecialAuthorKey = specialStateKeys(s.state)
 }
 
 func cliffRecoveryIntegrity(s *CliffRecoveryState) AssetKey {
@@ -652,6 +656,14 @@ func cliffRecoveryIntegrity(s *CliffRecoveryState) AssetKey {
 		} else {
 			waterWord(&b, 0)
 		}
+	}
+	if s.state != nil && s.state.SpecialRuntime() != nil || s.info.SpecialRuntimeKey != (AssetKey{}) || s.info.SpecialAuthorKey != (AssetKey{}) {
+		b.WriteString("special/runtime-canonical/1")
+		waterKey(&b, s.info.SpecialRuntimeKey)
+		waterKey(&b, s.info.SpecialAuthorKey)
+		runtime, author := specialStateKeys(s.state)
+		waterKey(&b, runtime)
+		waterKey(&b, author)
 	}
 	if s.terrainBoundary.mode == 2 {
 		b.Write(s.waterCatalog[:])
@@ -734,6 +746,7 @@ func newCliffCheckpoint(doc string, rev uint64, catalog AssetKey, state *cliff.S
 	}
 	info := state.Info()
 	out := &CliffRecoveryState{info: CliffRecoveryInfo{DocID: doc, Revision: rev, CatalogHash: catalog, LayoutKey: AssetKey(info.LayoutKey), StateKey: AssetKey(info.Key)}, state: state.Clone(), points: append([][7]byte(nil), points...), groundBound: bound, groundMin: minLayer}
+	out.info.SpecialRuntimeKey, out.info.SpecialAuthorKey = specialStateKeys(out.state)
 	if state.TopologyCatalogKey() != (cliff.Key{}) {
 		out.terrainBoundary.mode = 1
 	}
@@ -964,6 +977,10 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 	if cp == nil || cp.state == nil || cp.info.DocID != input.DocID || cp.info.Revision == 0 || cp.info.Revision > input.Revision || !catalogMatches || cp.info.LayoutKey != AssetKey(fresh.Info().LayoutKey) || cp.info.StateKey != AssetKey(cp.state.Info().Key) || cp.info.Integrity != cliffRecoveryIntegrity(cp) || cp.groundBound != bound || cp.groundMin != minLayer || len(cp.points) != len(input.Terrain.Points) || cp.state.Info().GroundStamp.SourceSHA != fresh.Info().GroundStamp.SourceSHA || cp.info.NativePointsKey != nativePointsKey(cp.nativePoints) || cp.info.WaterPreparedCatalog != prepared {
 		return nil, fmt.Errorf("%w：崖坡checkpoint目录/布局/规则/正文身份", ErrConflict)
 	}
+	actualRuntime, actualAuthor := specialStateKeys(cp.state)
+	if cp.info.SpecialRuntimeKey != actualRuntime || cp.info.SpecialAuthorKey != actualAuthor {
+		return nil, fmt.Errorf("%w：special checkpoint两键不是实际强根", ErrConflict)
+	}
 	if input.FixedShadowState != nil && input.FixedShadowState.Revision != cp.info.Revision || input.ModelRecovery != nil && input.ModelRecovery.Info().Revision != cp.info.Revision {
 		return nil, fmt.Errorf("%w：三checkpoint不在同base", ErrConflict)
 	}
@@ -1007,6 +1024,9 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 			return nil, e
 		}
 		if e = validateNativeNet(delta.Terrain, native, afterNative); e != nil {
+			return nil, e
+		}
+		if _, e = validateSpecialTerrainPlan(delta.TerrainPlan, state, cp.info.CliffResourceUniverse); e != nil {
 			return nil, e
 		}
 		if e = validateCliffPrefixPlan(delta.TerrainPlan, state, cp.info.CliffResourceUniverse); e != nil {
@@ -1097,6 +1117,11 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 	}
 	if nativePointsKey(native) != nativePointsKey(input.NativePoints) || created != (input.Water != nil) {
 		return nil, fmt.Errorf("%w：Native/暖Created恢复未到同体终点", ErrConflict)
+	}
+	finalRuntime, finalAuthor := specialStateKeys(state)
+	expectedRuntime, expectedAuthor := specialStateKeys(fresh)
+	if finalRuntime != expectedRuntime || finalAuthor != expectedAuthor {
+		return nil, fmt.Errorf("%w：special恢复未到同Doc真实动态终点", ErrConflict)
 	}
 	finalCatalog, e := cliffCatalogKey(input.Cliffs, state, ground)
 	if e != nil || finalCatalog != catalog {

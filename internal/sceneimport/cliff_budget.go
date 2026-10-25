@@ -21,12 +21,14 @@ func (e *CliffBudgetError) Error() string {
 type cliffBudget struct {
 	limit, remaining uint64
 	// 冷构造期间保Native的并存信用；发布后正文归Document D/旧根并集，不再冒冷资源目录。
-	nativeRootBytes uint64
-	started         func(string)
+	nativeRootBytes  uint64
+	specialRootBytes uint64
+	fixedInputs      bool
+	started          func(string)
 }
 
 func (b *cliffBudget) catalogBytes(temporary uint64) uint64 {
-	return b.limit - b.remaining - b.nativeRootBytes - temporary
+	return b.limit - b.remaining - b.nativeRootBytes - b.specialRootBytes - temporary
 }
 
 func newCliffBudget(limit uint64) *cliffBudget { return &cliffBudget{limit: limit, remaining: limit} }

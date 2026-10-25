@@ -291,7 +291,12 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 		n += uint64(len(p.profiles))*uint64(unsafe.Sizeof(pathingProfileKey{})+unsafe.Sizeof(PlacementPathingRule{})) + uint64(len(p.ground))*uint64(4+unsafe.Sizeof(GroundPathingRule{})) + uint64(len(p.special))*uint64(2*unsafe.Sizeof(int(0)))
 	}
 	n += uint64(cap(d.originalCliffIDs)+cap(d.savedCliffIDs)) * 4
+	n += uint64(cap(d.specialOriginalTail))
+	for _, h := range d.history {
+		n += specialHistoryBytes(h.special)
+	}
 	if d.stroke != nil {
+		n += specialHistoryBytes(d.stroke.specialBuffered)
 		n += uint64(unsafe.Sizeof(*d.stroke)) + uint64(len(d.stroke.points))*64 + uint64(len(d.stroke.nativeRecords))*(uint64(nativeHistoryRecordBytes)+48)
 		if p := d.stroke.begin.CliffPrefix; p != nil {
 			n += p.RetainedMetadataBytes()

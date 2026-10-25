@@ -55,7 +55,7 @@ func preflight(in Input) (inputPlan, error) {
 	if err != nil {
 		return p, err
 	}
-	if points > math.MaxUint32 || points != uint64(len(in.Points)) || len(in.Records) != len(in.Footprints) || uint64(len(in.Records)) > math.MaxUint32 {
+	if points > math.MaxUint32 || !in.validationOnly && in.Native == nil && points != uint64(len(in.Points)) || in.Native != nil && (in.Native.Info().Width != id.Width || in.Native.Info().Height != id.Height || in.Native.Info().SourceSHA != [32]byte(id.W3ESHA)) || len(in.Records) != len(in.Footprints) || uint64(len(in.Records)) > math.MaxUint32 {
 		return p, fail(InvalidInput, "input", 0, "点正文或完整原记录/footprint数量不符")
 	}
 	if uint64(len(in.Records)) > lim.MaxRecords {
@@ -204,7 +204,15 @@ func compile(in Input, own bool) (*Definition, error) {
 			r.State = NoRuntimeBounds
 			if validRange(in.Identity, r.Range) {
 				r.HasOriginLayer = true
-				r.OriginLayer = in.Points[uint64(record.Y)*uint64(in.Identity.Width)+uint64(record.X)][6] & 15
+				if in.Native != nil {
+					v, e := in.Native.ProjectAuthor(uint32(record.Y)*in.Identity.Width+uint32(record.X), [7]byte{0, 0, 0, 0, 0, 0, 15})
+					if e != nil {
+						return nil, e
+					}
+					r.OriginLayer = v[6] & 15
+				} else {
+					r.OriginLayer = in.Points[uint64(record.Y)*uint64(in.Identity.Width)+uint64(record.X)][6] & 15
+				}
 				r.State = RuntimeActive
 				for x := int64(r.Range.X0); x <= int64(r.Range.X1)+1 && r.State == RuntimeActive; x++ {
 					for y := int64(r.Range.Y0); y <= int64(r.Range.Y1)+1; y++ {
@@ -237,6 +245,7 @@ func compile(in Input, own bool) (*Definition, error) {
 					r.RuntimeIndex = uint32(len(d.runtime))
 					d.runtime = append(d.runtime, RuntimeInfo{r.RuntimeIndex, uint32(i), record.TypeID, 0, record.X, record.Y, f.Width, f.Height, r.Range, r.OriginLayer})
 					d.runtimeImage = append(d.runtimeImage, p.rawImages[i])
+					d.handles = append(d.handles, Handle{uint32(i), 1})
 					if !types[record.TypeID] {
 						types[record.TypeID] = true
 						d.types = append(d.types, record.TypeID)
@@ -253,9 +262,13 @@ func compile(in Input, own bool) (*Definition, error) {
 			}
 		}
 		d.raw[i] = r
+		if r.State != RuntimeActive {
+			d.inactiveRawCount++
+		}
 	}
 	d.info.RuntimeCount, d.info.DiagnosticCount = uint32(len(d.runtime)), uint32(len(d.diagnostics))
-	owned := uint64(unsafe.Sizeof(Definition{})) + uint64(unsafe.Sizeof(HeightDefinition{})) + uint64(unsafe.Sizeof(*in.Height.ground)) + uint64(len(in.Identity.DocumentID)) + uint64(len(d.raw))*uint64(unsafe.Sizeof(RawInfo{})) + uint64(len(d.runtime))*uint64(unsafe.Sizeof(RuntimeInfo{})) + uint64(len(d.diagnostics))*uint64(unsafe.Sizeof(Diagnostic{})) + uint64(len(d.runtimeImage))*4 + uint64(len(d.types))*4 + uint64(len(d.images))*uint64(unsafe.Sizeof(imagePage{})) + uint64(len(d.coverage))*coverageEntryBytes
+	d.nextHandle = uint32(len(in.Records))
+	owned := uint64(unsafe.Sizeof(Definition{})) + uint64(unsafe.Sizeof(HeightDefinition{})) + uint64(unsafe.Sizeof(*in.Height.ground)) + uint64(len(in.Identity.DocumentID)) + uint64(len(d.raw))*uint64(unsafe.Sizeof(RawInfo{})) + uint64(len(d.runtime))*uint64(unsafe.Sizeof(RuntimeInfo{})) + uint64(len(d.handles))*uint64(unsafe.Sizeof(Handle{})) + uint64(len(d.diagnostics))*uint64(unsafe.Sizeof(Diagnostic{})) + uint64(len(d.runtimeImage))*4 + uint64(len(d.types))*4 + uint64(len(d.images))*uint64(unsafe.Sizeof(imagePage{})) + uint64(len(d.coverage))*coverageEntryBytes
 	for _, image := range d.images {
 		owned += uint64(len(image.rgba))
 	}
@@ -268,6 +281,9 @@ func compile(in Input, own bool) (*Definition, error) {
 		for i := range d.images {
 			d.images[i].rgba = bytes.Clone(d.images[i].rgba)
 		}
+	}
+	if e := d.sealCanonical(); e != nil {
+		return nil, e
 	}
 	return d, nil
 }
@@ -312,7 +328,9 @@ func (d *Definition) seal() {
 		h.Write(image.identity.encoded[:])
 		u(image.identity.width)
 		u(image.identity.height)
-		h.Write(image.rgba)
+		if d.universe == nil {
+			h.Write(image.rgba)
+		}
 	}
 	u(uint32(len(d.diagnostics)))
 	for _, q := range d.diagnostics {
@@ -321,6 +339,29 @@ func (d *Definition) seal() {
 		u(uint32(q.Y))
 		h.Write([]byte{q.Alpha})
 		u(uint32(q.ReturnedDelta))
+	}
+	for i, r := range d.runtime {
+		u(r.Index)
+		u(r.RawOrdinal)
+		h.Write(r.TypeID[:])
+		u(r.Variation)
+		u(uint32(r.X))
+		u(uint32(r.Y))
+		u(r.Width)
+		u(r.Height)
+		u(uint32(r.OriginLayer))
+		u(uint32(r.Range.X0))
+		u(uint32(r.Range.Y0))
+		u(uint32(r.Range.X1))
+		u(uint32(r.Range.Y1))
+		if i < len(d.handles) {
+			u(d.handles[i].Slot)
+			u(d.handles[i].Generation)
+		}
+	}
+	u(d.nextHandle)
+	if d.universe != nil {
+		h.Write(d.universe.info.Key[:])
 	}
 	copy(d.info.Key[:], h.Sum(nil))
 }

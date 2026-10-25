@@ -171,7 +171,7 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		}
 	}()
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
-		raw, e := b.importer.cliffRead(candidate)
+		raw, inputHeld, e := b.importer.cliffBudgetRead(candidate, b.budget)
 		source := b.importer.source(candidate)
 		attempt := CliffTextureAttempt{Path: candidate, Source: source}
 		if e != nil {
@@ -187,10 +187,12 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			return cliffLoadedTexture{}, cliffFailure("texture-read", request, candidate, attempt.Source, attempts, e)
 		}
 		if e = waterTextureProbe(candidate, raw); e != nil {
+			b.budget.refund(inputHeld)
 			attempt.Stage, attempt.Error = "constructor-null", e.Error()
 			attempts = append(attempts, attempt)
 			continue
 		}
+		defer b.budget.refund(inputHeld)
 		attempt.Stage = "constructor-selected"
 		attempts = append(attempts, attempt)
 		decl := fmt.Sprintf("profile=%s/fullflags=%08x/quality=2/cap512", profile, flags)

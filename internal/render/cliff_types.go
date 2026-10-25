@@ -78,6 +78,7 @@ type CliffRecoveryInfo struct {
 	NativePointsKey                             AssetKey
 	CliffPaletteKey, CliffCatalogKey            AssetKey
 	CliffResourceUniverse                       AssetKey
+	SpecialRuntimeKey, SpecialAuthorKey         AssetKey
 }
 
 // 统计只代表成功Prepare的逻辑消费，不能当GPU执行数、显存或FPS。

@@ -53,6 +53,8 @@ func (e *SpecialFieldError) Unwrap() error { return e.Cause }
 
 func specialFieldName(field string) (column string, id [4]byte) {
 	switch strings.ToLower(field) {
+	case "category":
+		return "category", [4]byte{'d', 'c', 'a', 't'}
 	case "file":
 		return "file", [4]byte{'d', 'f', 'i', 'l'}
 	case "numvar":

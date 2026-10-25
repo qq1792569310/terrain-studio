@@ -49,3 +49,43 @@ func (c *Client) HasSource(name string) (bool, string, error) {
 	}
 	return false, "", nil
 }
+
+// SizeSource只向真实胜出归档查询未压缩尺寸，坏覆盖不回退或读取正文。
+func (c *Client) SizeSource(name string) (uint64, string, error) {
+	if c == nil {
+		return 0, "", os.ErrClosed
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	name = strings.ReplaceAll(name, "/", `\`)
+	if name == "" || strings.ContainsRune(name, 0) {
+		return 0, "", &PresenceError{Path: name, Cause: fmt.Errorf("成员名为空或含NUL")}
+	}
+	open := false
+	for _, archive := range c.archives {
+		if archive == nil {
+			continue
+		}
+		open = true
+		present, err := mpq.HasNamedMember(archive, name)
+		if err != nil {
+			return 0, archive.Path(), &PresenceError{Path: name, Source: archive.Path(), Cause: err}
+		}
+		if !present {
+			continue
+		}
+		sized, ok := archive.(interface{ Size(string) (uint32, error) })
+		if !ok {
+			return 0, archive.Path(), &PresenceError{Path: name, Source: archive.Path(), Cause: fmt.Errorf("胜出归档没有只读尺寸接口")}
+		}
+		n, err := sized.Size(name)
+		if err != nil {
+			return 0, archive.Path(), &PresenceError{Path: name, Source: archive.Path(), Cause: err}
+		}
+		return uint64(n), archive.Path(), nil
+	}
+	if !open {
+		return 0, "", os.ErrClosed
+	}
+	return 0, "", fmt.Errorf("gamedata: 客户端归档中没有 %s: %w", name, os.ErrNotExist)
+}

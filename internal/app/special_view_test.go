@@ -18,7 +18,7 @@ import (
 )
 
 // 真实公开Prepare的独立小容器，所有字节由格式声明构造，产品不参与黄金计算。
-func r9AppPrepared(t *testing.T, count int, longToken bool) (*sceneimport.Prepared, *editdoc.Document) {
+func r9AppPrepared(t *testing.T, count int, longToken bool, changes ...func(map[string][]byte, map[string][]byte)) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
 	files := map[string][]byte{}
 	points := bytes.Repeat([]byte{0, 32, 0, 0, 0, 0, 0xf2}, 289)
@@ -115,6 +115,10 @@ Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`)
 	chunk("VERS", []byte{32, 3, 0, 0})
 	chunk("SEQS", seq)
 	files["light.mdx"] = light
+	gameFiles := map[string][]byte{}
+	for _, change := range changes {
+		change(files, gameFiles)
+	}
 	mapPath := filepath.Join(t.TempDir(), "r9.w3x")
 	archive, err := mpq.Create(mapPath, 4096)
 	if err != nil {
@@ -133,6 +137,12 @@ Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`)
 	archive, err = mpq.Create(filepath.Join(gameDir, "war3.mpq"), 4096)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for name, body := range gameFiles {
+		if err = archive.Upsert(name, body); err != nil {
+			_ = archive.Close()
+			t.Fatal(err)
+		}
 	}
 	if err = archive.Close(); err != nil {
 		t.Fatal(err)
@@ -153,6 +163,11 @@ Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`)
 	}
 	if err = doc.BindPathingRules(p.PathingRules); err != nil {
 		t.Fatal(err)
+	}
+	if len(changes) > 0 {
+		if err = bindPreparedTerrain(doc, p); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err = holder.Publish(p.Manifest); err != nil {
 		t.Fatal(err)

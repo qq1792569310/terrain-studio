@@ -12,10 +12,10 @@ func (v *NativePointView) Changes(before *NativePointView, limits NativePointLim
 	}
 	var count, work uint64
 	for i, p := range v.pages {
-		if p == before.pages[i] {
+		if p == before.pages[i] && v.specialCoverage == before.specialCoverage {
 			continue
 		}
-		for j, r := range p.records {
+		for j := range p.records {
 			slot := uint32(i*256 + j)
 			if slot >= v.info.PointCount {
 				break
@@ -24,7 +24,9 @@ func (v *NativePointView) Changes(before *NativePointView, limits NativePointLim
 			if work > limits.MaxWorkSteps {
 				return nil, fmt.Errorf("%w：原生记录差分工作超限", ErrUnsupported)
 			}
-			if r != before.pages[i].records[j] {
+			r, _ := v.Record(slot)
+			old, _ := before.Record(slot)
+			if r != old {
 				count++
 			}
 		}
@@ -39,15 +41,16 @@ func (v *NativePointView) Changes(before *NativePointView, limits NativePointLim
 	}
 	out := make([]NativePointWrite, 0, count)
 	for i, p := range v.pages {
-		if p == before.pages[i] {
+		if p == before.pages[i] && v.specialCoverage == before.specialCoverage {
 			continue
 		}
-		for j, r := range p.records {
+		for j := range p.records {
 			slot := uint32(i*256 + j)
 			if slot >= v.info.PointCount {
 				break
 			}
-			old := before.pages[i].records[j]
+			r, _ := v.Record(slot)
+			old, _ := before.Record(slot)
 			if r != old {
 				out = append(out, NativePointWrite{SourceSlot: slot, TargetSlot: slot, Before: old, After: r})
 			}
@@ -99,6 +102,26 @@ func (v *NativePointView) Apply(writes []NativePointWrite, limits NativePointLim
 			after.Words[2] = after.Words[2]&0x00ffffff | before.Words[2]&0xff000000
 			after.KnownMask[2] = after.KnownMask[2]&0x00ffffff | before.KnownMask[2]&0xff000000
 		}
+		if before.KnownMask[3]&0x08 != 0 {
+			n.specialKnown--
+			if before.Words[3]&0x08 != 0 {
+				n.specialCovered--
+			}
+		}
+		if after.KnownMask[3]&0x08 != 0 {
+			n.specialKnown++
+			if after.Words[3]&0x08 != 0 {
+				n.specialCovered++
+			}
+		}
+		if n.specialCoverage != nil {
+			p := n.pages[page]
+			if p.coverageGeneration != n.specialGeneration {
+				p.coverageGeneration = n.specialGeneration
+				p.coverageOverride = [4]uint64{}
+			}
+			p.coverageOverride[byte(w.TargetSlot)>>6] |= uint64(1) << (w.TargetSlot & 63)
+		}
 		n.pages[page].records[byte(w.TargetSlot)] = after
 	}
 	for page := range changed {
@@ -126,6 +149,18 @@ func NativePointsOwnedBytes(roots []*NativePointView) (uint64, error) {
 			continue
 		}
 		bytes += uint64(unsafe.Sizeof(*r)) + uint64(cap(r.pages))*8
+		if r.specialCoverage != nil {
+			seen := false
+			for _, q := range roots[:i] {
+				if q != nil && q.specialCoverage == r.specialCoverage {
+					seen = true
+					break
+				}
+			}
+			if !seen {
+				bytes += nativeSpecialCoverageBytes(r.specialCoverage)
+			}
+		}
 		// 私有Compile/Apply只在固定下标共享页，不会跨下标重排同一物理页。
 		for j, p := range r.pages {
 			seen := false

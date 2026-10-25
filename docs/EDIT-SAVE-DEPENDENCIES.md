@@ -2,6 +2,8 @@
 
 2026-10-26 更新；最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)，深浅水、普通cliff水尾、CliffID追加/首水/Native已证域及全部直接派生、两profile、历史/暖恢复和保存冷开通过。本文区分作者→派生→呈现→历史→保存，原生源码、V3策略、产品合同与真实运行证据分别识别。
 
+[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；下面已验矩阵仍以0.15为准。本批special canonical写出、自动层清退和有序作者已接源码，不写成已验功能。
+
 ## 当前作者矩阵
 
 | 操作 | 当前完整链与已验来源 | 保存及未闭边界 |
@@ -15,7 +17,8 @@
 | deep/shallow | 原三缓存/三段有序作者、单外层revision与Order span、完整7B/WPM/水/shore/PRE2、历史/恢复/保存；[0.15](ACCEPTANCE-0.15.0.md) | Water正文仅CliffID，无任意水位/WaterID/seed；首次ensure与最终flag分域，暖Undo全干保Created/phase |
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
-| special、区域及其余组合 | 原special显示及合法高度触发的直接派生已验 | special增删旋转/顶部空间、区域独立作者和其余水组合仍未完成；岸浪是运行实例，不新增DOO作者 |
+| special热作者 | 原special显示及合法高度触发的直接派生已验；R15已整批静态交付，根类型静态已过/功能未验 | C类place/remove/reset、显式TargetTypeID/V3原子位移、全层自动清退与尾保存整体交付；特殊尾无普通Angle/Scale/Z |
+| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、完整GUI射线、全图offset、区域独立作者与其余组合继续全局待办；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 
@@ -42,10 +45,12 @@ scheduled历史的Topology维护Kind不代替原笔画身份。Document封存Hei
 
 ## 保存写集与保护
 
+R15源码采用已审V3 sticky canonical：未触真实special结构时保原尾；首次真实结构接纳后按5F39E0当前runtime原序/count/type/+4/XY写标准尾，inactive不写回，latch不Undo。Place原准入拒绝/None为Noop不flip，Reset目标拒绝整笔回滚；失败/CAS/prepare/memo不翻模式。Definition.AuthorKey是runtime canonical编码键，Doc有效尾键在PreserveRaw仍为原tail，SavedTailKey只随成功Save推进；三者不能混名或据渲染键净差判作者Noop。以上已静态交付，根类型静态已过，尚待集中功能验收，DOO纯encoder归C，Document保存选择/历史/Dirty归A。
+
 | 成员 | 当前写出规则 |
 |---|---|
 | W3E | 在支持的标准布局内保完整头/作者表及7B未改位；合法append改变表头/长度，不写28B运行结构或法线/point id；未知尾部布局拒绝编辑 |
-| DOO | 只有实际对象作者改动才写，保原版本、未编辑行、掉落/未知字段与Special尾；RuntimeAngle不自动改作者Angle |
+| DOO | 0.15只有实际普通对象作者改动才写，保原版本、未编辑行、掉落/未知字段与Special原尾；RuntimeAngle不自动改作者Angle。R15新增有效特殊尾差异写入已静态交付/功能未验，普通原entry/其它成员仍须保全 |
 | WPM | 首次真实依赖变化后从暖selector3序列化完整grid；原WPM与冷贡献保持可区分 |
 | SHD及其它成员 | 未获对应编辑/派生授权时保原字节；不能因“地形编辑”泛化全部writer |
 | 未知成员与512B前缀 | 原包保全，写集外独立审计；不丢用户数据或用新包重建替代保全 |

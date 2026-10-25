@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.15.0"
+const Version = "0.16.0"
 
 type Options struct {
 	ProjectDir string
@@ -35,6 +35,7 @@ type Command struct {
 	ExpectedRevision uint64
 	Action           string // 作者、连续笔刷、历史与保存均进入同一队列。
 	Edit             editdoc.Edit
+	Special          *editdoc.SpecialEdit `json:"Special,omitempty"`
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd

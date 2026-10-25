@@ -21,6 +21,7 @@ const (
 	TerrainPlanStampOnly
 	TerrainPlanRamp
 	TerrainPlanWater
+	TerrainPlanSpecial
 )
 
 type TerrainEventKind uint8
@@ -40,6 +41,7 @@ const (
 	TerrainHistoryRamp
 	TerrainHistoryRawHeight
 	TerrainHistoryWater
+	TerrainHistorySpecial
 )
 
 type TerrainPlanInfo struct {
@@ -68,6 +70,7 @@ type TerrainPlanInfo struct {
 	HistorySource TerrainHistorySource
 }
 type TerrainPlan struct {
+	specialTransition           *SpecialTransition
 	ground                      *water.GroundDefinition
 	stages                      []*TerrainPlan
 	nativeBefore, nativeAfter   *water.NativePointView
@@ -348,6 +351,11 @@ func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, 
 	if p.info.AfterSurfaceKey != p.surface.Next.Info().Key || p.info.AfterBlightKey != p.blight.Next.Info().Key || p.blight.Next.Info().SurfaceKey != p.surface.Next.Info().Key {
 		return ErrInvalidEdit
 	}
+	if p.specialTransition != nil {
+		if e := p.specialTransition.Validate(before, before.TopologyCatalog().Info().UniverseKey); e != nil {
+			return e
+		}
+	}
 	if before.Scheduled() {
 		i := p.info
 		if p.budgetBefore.SurfaceOwnedBytes != before.Cost().OwnedBytes || p.budgetBefore.BlightOwnedBytes != beforeBlight.Cost().OwnedBytes || p.budgetAfter.SurfaceOwnedBytes != p.surface.Next.Cost().OwnedBytes || p.budgetAfter.BlightOwnedBytes != p.blight.Next.Cost().OwnedBytes {
@@ -398,7 +406,14 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	if r == nil {
 		return nil, nil
 	}
-	if r.surface.Scheduled() && len(points) == 0 && !authorChanged && work == nil {
+	if t := d.specialPending; t != nil && t.structural {
+		after := t.after
+		if t.planAfter != nil {
+			after = t.planAfter
+		}
+		authorChanged = authorChanged || d.effectiveSpecialTailKey(t.beforeCanonical, [32]byte(r.surface.SpecialRuntime().AuthorKey())) != d.effectiveSpecialTailKey(true, [32]byte(after.AuthorKey()))
+	}
+	if r.surface.Scheduled() && len(points) == 0 && !authorChanged && work == nil && (d.specialPending == nil || !d.specialPending.structural) {
 		return nil, nil
 	}
 	if e := d.preflightTerrainCandidate(points, work, false); e != nil {
@@ -477,17 +492,31 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		for i, c := range in.Changes {
 			lc[i] = special.LayerChange{Index: uint32(c.Index), Before: c.Before, After: c.After}
 		}
-		layer, e := special.PreserveLayers(r.surface.LayerState(), special.LayerUpdate{Changes: lc, Point: func(q uint32) ([7]byte, error) {
-			if uint64(q) >= uint64(len(r.author)) {
-				return [7]byte{}, ErrInvalidEdit
-			}
-			for _, c := range in.Changes {
-				if uint32(c.Index) == q {
-					return in.Before.View.Point(q)
+		layer, e := func() (special.LayerPatch, error) {
+			if d.specialPending != nil {
+				base := r.catalog
+				if p.cliffPalette.Transition != nil {
+					base = p.cliffPalette.Transition.AfterCatalog()
 				}
+				c, l, e := d.specialCandidateCatalog(base, in.Before)
+				if e != nil {
+					return special.LayerPatch{}, e
+				}
+				p.catalogAfter = c
+				return special.LayerPatch{Next: l}, nil
 			}
-			return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
-		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
+			return special.PreserveLayers(r.surface.LayerState(), special.LayerUpdate{Changes: lc, Point: func(q uint32) ([7]byte, error) {
+				if uint64(q) >= uint64(len(r.author)) {
+					return [7]byte{}, ErrInvalidEdit
+				}
+				for _, c := range in.Changes {
+					if uint32(c.Index) == q {
+						return in.Before.View.Point(q)
+					}
+				}
+				return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
+			}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
+		}()
 		if e != nil {
 			return nil, e
 		}
@@ -501,6 +530,9 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		catalog := r.catalog
 		if p.cliffPalette.Transition != nil {
 			catalog = p.cliffPalette.Transition.AfterCatalog()
+		}
+		if p.catalogAfter != nil {
+			catalog = p.catalogAfter
 		}
 		ti := cliff.TopologyInput{UpdateInput: in, Catalog: catalog, Layers: layer.Next, Work: w, Prefix: p.cliffPalette.Transition}
 		if d.terrainBatch != nil {
@@ -577,6 +609,15 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	}
 	p.info.RuntimeChanged = p.surface.Next.Info().DerivedKey != r.surface.Info().DerivedKey || p.blight.Next.Info().DerivedKey != r.blight.Info().DerivedKey
 	d.bindPlanNative(p, nativeDelta)
+	if t := d.specialPending; t != nil {
+		events := t.events
+		if t.planAfter != nil {
+			events = t.planEvents
+		}
+		if e := d.sealSpecialTransition(p, r.surface.SpecialRuntime(), p.surface.Next.SpecialRuntime(), events); e != nil {
+			return nil, e
+		}
+	}
 	seen := map[cliff.PointID]bool{}
 	unique := queries[:0]
 	for _, q := range queries {
@@ -624,6 +665,12 @@ func (d *Document) installTerrain(p *TerrainPlan) {
 	}
 	r := d.terrainRuntime
 	r.surface, r.blight = p.surface.Next, p.blight.Next
+	if p.specialTransition != nil {
+		d.specialCanonical = d.specialCanonical || p.specialTransition.info.AfterCanonical
+		if d.pathing != nil {
+			d.pathing.rules.SpecialRuntime = p.specialTransition.after
+		}
+	}
 	if p.catalogAfter != nil {
 		r.catalog = p.catalogAfter
 		r.rules.CatalogKey = r.catalog.Info().Key
@@ -863,6 +910,16 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		}
 		afterDoc = afterDoc - oldHead + uint64(len(p.cliffPalette.AfterCliffIDs))*4
 	}
+	if p.specialTransition != nil && p.catalogAfter != nil {
+		old := r.catalog.MetadataBytes()
+		if p.cliffPalette.Transition != nil {
+			old = p.cliffPalette.Transition.AfterCatalog().MetadataBytes()
+		}
+		if old > afterDoc {
+			return ErrHistoryBudget
+		}
+		afterDoc = afterDoc - old + p.catalogAfter.MetadataBytes()
+	}
 	p.budgetAfter = TerrainBudgetCosts{SurfaceOwnedBytes: p.info.SurfaceCost.OwnedBytes, BlightOwnedBytes: p.info.BlightCost.OwnedBytes, DocumentOwnedBytes: afterDoc}
 	if p.nativeAfter != nil {
 		p.budgetAfter.NativeOwnedBytes = p.nativeAfter.Info().OwnedBytes
@@ -874,6 +931,7 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	if p.topology != nil {
 		meta += p.topology.RetainedMetadataBytes()
 	}
+	meta += p.specialTransition.retainedBytes()
 	snew := cliff.NewOwnedBytes(r.surface, p.surface.Next)
 	if !p.blightBudgetReady {
 		p.blightNewBytes = blight.NewOwnedBytes(r.blight, p.blight.Next)

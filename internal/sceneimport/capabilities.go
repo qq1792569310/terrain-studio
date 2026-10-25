@@ -50,6 +50,7 @@ type CapabilityManifest struct {
 	blightReady        bool
 	specialRequired    bool
 	specialReady       bool
+	specialUniverseKey cliff.Key
 	profiles           map[profileKey]Profile
 	stats              CapabilityStats
 }
@@ -188,6 +189,9 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 		m.blightReady = prepared[0].blightReady(seed)
 		m.specialRequired = prepared[0].Special != nil || ready != nil && ready.State.SpecialRuntime() != nil
 		m.specialReady = prepared[0].specialReady(seed)
+		if prepared[0].SpecialUniverse != nil {
+			m.specialUniverseKey = prepared[0].SpecialUniverse.ResourceUniverseKey()
+		}
 		if m.specialRequired && !m.specialReady {
 			return nil, fmt.Errorf("%w：特殊地形未以同一完整准备体接入能力清单", editdoc.ErrUnsupported)
 		}

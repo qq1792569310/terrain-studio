@@ -7,6 +7,7 @@ import (
 	"math"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -15,6 +16,8 @@ type waterBrushAnchor struct {
 	ground, water float32
 }
 type waterAuthorStage struct {
+	special *special.Definition
+	events  []specialTraceEvent
 	points  []TerrainPointChange
 	native  *water.NativePointView
 	work    cliff.TopologyWork
@@ -294,7 +297,10 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	work := a.work()
 	work.PrimaryDisplayChunks = nil
 	work.Water = true
-	out.stages = append(out.stages, waterAuthorStage{first, n, work, [32]byte(work.TraceKey), nil})
+	out.stages = append(out.stages, waterAuthorStage{points: first, native: n, work: work, trace: [32]byte(work.TraceKey)})
+	if t := d.specialPending; t != nil {
+		out.stages[len(out.stages)-1].special = t.after
+	}
 	for _, ev := range a.ensures {
 		out.ensures = append(out.ensures, ev)
 	}
@@ -311,6 +317,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	plateau.anchor = float64(anchor.ground)
 	oldNative := d.pendingInputNative
 	d.pendingInputNative = n
+	if t := d.specialPending; t != nil {
+		t.registerPointGroup()
+	}
 	points, _, e := d.planBrush(&plateau, BrushStamp{StrokeID: req.StrokeID, Sequence: req.Sequence, World: req.World}, nil)
 	d.pendingInputNative = oldNative
 	if e != nil {
@@ -343,7 +352,10 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	pathingChunks := append([]cliff.ChunkID(nil), ph.primary...)
 	pw.PrimaryDisplayChunks = nil
 	pw.Water = true
-	out.stages = append(out.stages, waterAuthorStage{points, plateauNative, pw, [32]byte(pw.TraceKey), pathingChunks})
+	out.stages = append(out.stages, waterAuthorStage{points: points, native: plateauNative, work: pw, trace: [32]byte(pw.TraceKey), pathing: pathingChunks})
+	if t := d.specialPending; t != nil {
+		out.stages[len(out.stages)-1].special = t.after
+	}
 	child := *s
 	child.begin = s.begin
 	child.begin.Tool = BrushCliff
@@ -351,6 +363,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	child.begin.Cliff = &CliffBrush{CliffID: s.begin.Water.CliffID, Operation: CliffFlatten}
 	child.hasAnchor = true
 	child.anchor = float64(anchor.layer)
+	if t := d.specialPending; t != nil {
+		t.registerPointGroup()
+	}
 	cliffPoints, _, ca, e := d.planCliffAt(&child, req, random, typ, plateauNative, out.created)
 	if e != nil {
 		return nil, e
@@ -362,7 +377,11 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 		if e != nil {
 			return nil, e
 		}
-		out.stages = append(out.stages, waterAuthorStage{cliffPoints, cn, cw, [32]byte(cw.TraceKey), nil})
+		out.stages = append(out.stages, waterAuthorStage{points: cliffPoints, native: cn, work: cw, trace: [32]byte(cw.TraceKey)})
+		if t := d.specialPending; t != nil {
+			out.stages[len(out.stages)-1].special = t.after
+			out.stages[len(out.stages)-1].events = t.events
+		}
 		for _, ev := range ca.ensures {
 			ev.Stage = 2
 			out.ensures = append(out.ensures, ev)
@@ -396,6 +415,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 func (d *Document) newCliffAuthor(random *kkwerand.Transaction, typ int, native *water.NativePointView) *cliffAuthor {
 	a := &cliffAuthor{p: pointPlan{d: d, native: native, values: map[int][7]byte{}}, random: random, typ: typ, maxLayer: int(d.brushRules.Cliff.Height.Info().MaxLayer), stamps: map[int]byte{}, primarySet: map[cliff.ChunkID]bool{}, dirty: map[cliff.ChunkID]bool{}, height: map[cliff.ChunkID]bool{}, reads: map[cliff.PointID]bool{}, pathing: map[cliff.PointID]bool{}, trace: sha256.New()}
 	a.trace.Write([]byte("R14/NativeAuthor/1"))
+	if d.specialPending != nil {
+		a.p.before = a.p.nativeBase()
+	}
 	if d.terrainRuntime != nil {
 		a.waterCreated = d.terrainRuntime.waterCreated
 	}

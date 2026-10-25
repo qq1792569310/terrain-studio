@@ -14,6 +14,9 @@ func validateTerrainBatch(p *editdoc.TerrainPlan, surface *cliff.State, extra *b
 	if p == nil || p.StageCount() == 0 {
 		return nil
 	}
+	if _, err := validateSpecialTerrainPlan(p, surface, universe); err != nil {
+		return err
+	}
 	root := p.Info()
 	if root.Kind != editdoc.TerrainPlanWater || root.StagesKey == ([32]byte{}) || p.StageCount() > 3 || native == nil || nativePointsKey(native) != nativePointsKey(p.NativeBefore()) {
 		return fmt.Errorf("%w：水阶段束缺受信外层/真实Native前驱", ErrConflict)
@@ -27,6 +30,9 @@ func validateTerrainBatch(p *editdoc.TerrainPlan, surface *cliff.State, extra *b
 		i := stage.Info()
 		if i.DocID != root.DocID || i.Revision != root.Revision || i.BeforeOrder != order || order == ^uint64(0) || i.AfterOrder != order+1 || surface == nil || extra == nil || i.BeforeSurfaceKey != surface.Info().Key || i.BeforeBlightKey != extra.Info().Key || nativePointsKey(stage.NativeBefore()) != nativePointsKey(native) || stage.NativeAfter() == nil {
 			return fmt.Errorf("%w：水子阶段%d前驱/Order断开", ErrConflict, ordinal)
+		}
+		if _, err = validateSpecialTerrainPlan(stage, surface, universe); err != nil {
+			return err
 		}
 		if err = validateCliffPrefixPlan(stage, surface, universe); err != nil {
 			return err

@@ -41,14 +41,19 @@ type NativePointColdInput struct {
 	Limits                     NativePointLimits
 }
 type nativePointPage struct {
-	records   [256]NativePointRecord
-	key       [32]byte
-	authorKey [32]byte
+	records            [256]NativePointRecord
+	key                [32]byte
+	authorKey          [32]byte
+	coverageGeneration uint64
+	coverageOverride   [4]uint64
 }
 type NativePointView struct {
-	authorKey [32]byte
-	info      NativePointViewInfo
-	pages     []*nativePointPage
+	specialGeneration            uint64
+	authorKey                    [32]byte
+	info                         NativePointViewInfo
+	pages                        []*nativePointPage
+	specialCoverage              *nativeSpecialCoverage
+	specialKnown, specialCovered uint32
 }
 type NativePointWrite struct {
 	SourceSlot, TargetSlot uint32
@@ -104,6 +109,7 @@ func CompileNativePoints(in NativePointColdInput) (*NativePointView, error) {
 		r.Words[3] = nativeFlags(p)
 		v.pages[r.Slot>>8].records[byte(r.Slot)] = r
 	}
+	v.specialKnown = uint32(min(n, uint64(1<<18)))
 	var b [20]byte
 	binary.LittleEndian.PutUint32(b[:], in.Width)
 	binary.LittleEndian.PutUint32(b[4:], in.Height)
@@ -190,10 +196,22 @@ func (v *NativePointView) seal() {
 	for _, p := range v.pages {
 		h.Write(p.key[:])
 		ah.Write(p.authorKey[:])
+		if v.specialCoverage != nil {
+			var mask [32]byte
+			if p.coverageGeneration == v.specialGeneration {
+				for i, w := range p.coverageOverride {
+					binary.LittleEndian.PutUint64(mask[i*8:], w)
+				}
+			}
+			h.Write(mask[:])
+		}
+	}
+	if v.specialCoverage != nil {
+		h.Write(v.specialCoverage.key[:])
 	}
 	copy(v.info.Key[:], h.Sum(nil))
 	copy(v.authorKey[:], ah.Sum(nil))
-	v.info.OwnedBytes = nativePointBytes(uint64(len(v.pages)))
+	v.info.OwnedBytes = nativePointBytes(uint64(len(v.pages))) + nativeSpecialCoverageBytes(v.specialCoverage)
 }
 func (v *NativePointView) Info() NativePointViewInfo {
 	if v == nil {
@@ -205,7 +223,16 @@ func (v *NativePointView) Record(slot uint32) (NativePointRecord, error) {
 	if v == nil || slot >= v.info.PointCount {
 		return NativePointRecord{}, invalid("原生物理点越界")
 	}
-	return v.pages[slot>>8].records[byte(slot)], nil
+	p := v.pages[slot>>8]
+	r := p.records[byte(slot)]
+	if c := v.specialCoverage; c != nil && (p.coverageGeneration != v.specialGeneration || p.coverageOverride[byte(slot)>>6]&(uint64(1)<<(slot&63)) == 0) {
+		r.Words[3] &^= 0x08
+		if c.covered(slot) {
+			r.Words[3] |= 0x08
+		}
+		r.KnownMask[3] |= 0x08
+	}
+	return r, nil
 }
 func (v *NativePointView) Require(slot uint32, mask [7]uint32) (NativePointRecord, error) {
 	r, e := v.Record(slot)

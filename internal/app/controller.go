@@ -162,7 +162,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view":
+	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -176,6 +176,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
 	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
+	if err := cloneSpecialCommand(&cmd); err != nil {
+		return Job{}, err
+	}
 	if err := cloneTerrainViewCommand(&cmd); err != nil {
 		return Job{}, err
 	}
@@ -375,6 +378,8 @@ func (c *Controller) worker() {
 			}
 			err = c.runtime.run(item.ctx, func() error {
 				switch item.command.Action {
+				case "special.edit":
+					delta, err = doc.ApplySpecial(meta, *item.command.Special)
 				case "edit":
 					for _, v := range item.command.Edit.Add {
 						p, ok := prepared.FindProfile(v.TypeID, v.Variation)

@@ -29,7 +29,7 @@ type SpecialResourceSnapshot struct {
 }
 
 func specialResourceSnapshot(p *sceneimport.Prepared, docID string, loading bool) *SpecialResourceSnapshot {
-	if loading || p == nil || p.Special == nil || p.Special.Definition == nil || p.Scene.DocID != docID || p.Cliffs == nil || p.Cliffs.State == nil || p.Cliffs.State.SpecialRuntime() != p.Special.Definition {
+	if loading || p == nil || p.Special == nil || p.Special.Definition == nil || p.Scene.DocID != docID || p.Cliffs == nil || p.Cliffs.State == nil || p.Cliffs.State.SpecialRuntime() == nil {
 		return nil
 	}
 	f := p.Special.ColdFacts()

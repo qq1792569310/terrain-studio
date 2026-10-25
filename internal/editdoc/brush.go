@@ -13,6 +13,8 @@ import (
 )
 
 type brushSession struct {
+	special             *specialHistoryGroup
+	specialBuffered     *specialHistoryGroup
 	nativeRecords       map[uint32]water.NativePointWrite
 	waterOrigin         TerrainWaterOrigin
 	waterAnchor         waterBrushAnchor
@@ -183,7 +185,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	defer d.unlockWrite()
 	d.resetNativeCandidate()
 	d.pendingCliff = TerrainCliffPaletteDelta{}
-	defer func() { d.resetNativeCandidate(); d.pendingCliff = TerrainCliffPaletteDelta{} }()
+	defer func() { d.resetNativeCandidate(); d.pendingCliff = TerrainCliffPaletteDelta{}; d.specialPending = nil }()
 	receipt, f, replay, err := d.beginBrushCommand(meta, 's', request)
 	if err != nil || replay {
 		return receipt, err
@@ -191,6 +193,13 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	s := d.stroke
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.Sequence == 0 || request.Sequence == math.MaxUint64 || request.Sequence != s.sequence+1 {
 		return BrushReceipt{}, ErrStrokeSequence
+	}
+	if d.specialUniverse != nil {
+		if _, e := d.beginSpecialCandidate(d.currentSpecial().Info().RuntimeCount); e != nil {
+			return BrushReceipt{}, e
+		}
+		d.nativeHeld[0] = d.nativePoints
+		d.nativeHeldCount = 1
 	}
 	var points []TerrainPointChange
 	anchor := s.anchor
@@ -337,6 +346,22 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if cost > d.historyLimit-retained {
 		return BrushReceipt{}, ErrHistoryBudget
 	}
+	if t := d.specialPending; t != nil && t.structural || s.special != nil {
+		extra := specialHistoryBytes(s.specialBuffered)
+		if d.specialPending != nil {
+			extra += specialHistoryBytes(d.specialPending.group)
+		}
+		if extra > uint64(d.historyLimit-retained) || cost > d.historyLimit-retained-int64(extra) {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+		cost += int64(extra)
+		if count == 0 {
+			cost += historyEntryBaseCost
+		}
+		if cost > d.historyLimit-retained {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+	}
 	if authorChanged && d.revision == math.MaxUint64 {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
@@ -382,6 +407,19 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if authorChanged {
 		d.revision++
 	}
+	if t := d.specialPending; t != nil {
+		if s.specialBuffered == nil {
+			s.specialBuffered = &specialHistoryGroup{}
+		}
+		s.specialBuffered.actions = append(s.specialBuffered.actions, specialHistoryAction{child: t.group})
+		if t.structural || s.special != nil {
+			s.special = s.specialBuffered
+			if !s.branched && authorChanged {
+				d.dropRedo()
+				s.branched = true
+			}
+		}
+	}
 	d.installPathing(pathing)
 	d.installTerrain(terrain)
 	if native != nil {
@@ -425,13 +463,13 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.LastSequence != s.sequence {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
-	if len(s.points) != 0 {
+	if len(s.points) != 0 || s.special != nil {
 		indices := make([]int, 0, len(s.points))
 		for index := range s.points {
 			indices = append(indices, index)
 		}
 		sort.Ints(indices)
-		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin}
+		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
 		}

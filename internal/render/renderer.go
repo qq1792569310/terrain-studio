@@ -535,8 +535,12 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err = validateCliffPrefixPlan(delta.TerrainPlan, s.terrain.state, s.terrain.cliffResources); err != nil {
 		return err
 	}
+	specialProof, err := validateSpecialTerrainPlan(delta.TerrainPlan, s.terrain.state, s.terrain.cliffResources)
+	if err != nil {
+		return err
+	}
 	ramp := delta.TerrainPlan != nil && delta.TerrainPlan.Info().Ramp
-	terrain, err := s.terrain.planPatch(delta.Terrain, delta.TerrainPlan != nil, ramp, waterPlanAllowsWrite(delta.TerrainPlan))
+	terrain, err := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, delta.TerrainPlan != nil, ramp, waterPlanAllowsWrite(delta.TerrainPlan))
 	if err != nil {
 		return err
 	}

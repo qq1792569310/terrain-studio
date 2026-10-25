@@ -203,6 +203,9 @@ func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, groun
 			return fmt.Errorf("特殊terrain原DOO坏读：%w", err)
 		}
 		rules.SpecialRuntime = p.Special.Definition
+		if p.specialCurrent != nil {
+			rules.SpecialRuntime = p.specialCurrent
+		}
 		for _, raw := range p.Special.Manifest.Raw {
 			v := raw.Record
 			rules.TerrainDoodads = append(rules.TerrainDoodads, editdoc.TerrainDoodadPathingRule{TypeID: [4]byte(v.TypeID), Variation: v.DiskValue, X: v.X, Y: v.Y})

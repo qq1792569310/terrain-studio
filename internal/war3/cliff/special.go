@@ -67,7 +67,7 @@ func validateSpecialInput(in SelectionInput, minimum int32) error {
 			return fault(MissingResource, "special", "缺active类型模型规则")
 		}
 	}
-	for n := uint32(0); n < i.RawCount; n++ {
+	for n := uint32(0); in.SpecialRuntime.ResourceUniverse() == nil && n < i.RawCount; n++ {
 		r, e := in.SpecialRuntime.Raw(n)
 		if e != nil {
 			return e
@@ -120,7 +120,11 @@ func (p *SelectionPlan) appendSpecialSlots(in SelectionInput, addReq func(uint32
 		}
 		cell := CellID(uint32(r.Y)*p.layout.info.CellWidth + uint32(r.X))
 		chunk := p.layout.cellChunk(cell)
-		typ := uint32(rawPoint(in.Snapshot, PointID(uint32(r.Y)*p.layout.info.Width+uint32(r.X)))[6] >> 4)
+		origin, e := in.Snapshot.View.Project(uint32(r.Y)*p.layout.info.Width+uint32(r.X), [7]byte{0, 0, 0, 0, 0, 0, 0xf0})
+		if e != nil {
+			return e
+		}
+		typ := uint32(origin[6] >> 4)
 		if typ == 15 {
 			typ = 0
 		}
@@ -131,7 +135,11 @@ func (p *SelectionPlan) appendSpecialSlots(in SelectionInput, addReq func(uint32
 		for x := min(r.Range.X0, r.Range.X1); x <= max(r.Range.X0, r.Range.X1); x++ {
 			for y := min(r.Range.Y0, r.Range.Y1); y <= max(r.Range.Y0, r.Range.Y1); y++ {
 				for _, d := range [4][2]uint32{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
-					minimum = min(minimum, int32(rawPoint(in.Snapshot, PointID((uint32(y)+d[1])*p.layout.info.Width+uint32(x)+d[0]))[6]&15))
+					v, e := in.Snapshot.View.Project((uint32(y)+d[1])*p.layout.info.Width+uint32(x)+d[0], [7]byte{0, 0, 0, 0, 0, 0, 15})
+					if e != nil {
+						return e
+					}
+					minimum = min(minimum, int32(v[6]&15))
 				}
 			}
 		}
@@ -140,6 +148,10 @@ func (p *SelectionPlan) appendSpecialSlots(in SelectionInput, addReq func(uint32
 			return fault(MissingResource, "special", "active路径缺失")
 		}
 		sp := slotPlan{cell: cell, chunk: chunk, typ: typ, minimum: minimum, range4: [4]uint32{uint32(r.Range.Y0), uint32(r.Range.X0), uint32(r.Range.Y1), uint32(r.Range.X1)}, special: true, rawOrdinal: r.RawOrdinal, runtimeIndex: r.Index, footprintWidth: r.Width, footprintHeight: r.Height, specialPath: path}
+		sp.specialHandle, e = p.special.RuntimeHandle(n)
+		if e != nil {
+			return e
+		}
 		additional[chunk] = append(additional[chunk], sp)
 		addReq(typ, NeedTexture)
 	}

@@ -35,6 +35,19 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 	if m.specialRequired && !m.specialReady {
 		return fail("完整special消费者未准备")
 	}
+	specialProof := false
+	if transition := p.SpecialTransition(); transition != nil {
+		t := transition.Info()
+		a, b := p.BeforeCatalog(), p.AfterCatalog()
+		if !m.specialReady || m.specialUniverseKey == (cliff.Key{}) || t.UniverseKey != m.specialUniverseKey || a == nil || b == nil || t.DocID != i.DocID || t.CommandID != i.CommandID || t.BaseRevision != i.BaseRevision || t.Revision != i.Revision || t.BeforeOrder != i.BeforeOrder || t.AfterOrder != i.AfterOrder || t.BeforeCatalogKey != a.Info().Key || t.AfterCatalogKey != b.Info().Key || p.NativeBefore() == nil || p.NativeAfter() == nil || t.BeforeNativeKey != p.NativeBefore().Info().Key || t.AfterNativeKey != p.NativeAfter().Info().Key {
+			return fail("special唯一同体transition的目录/Native/事件身份不符")
+		}
+		specialProof = true
+	}
+	specialAuthor := i.Kind == editdoc.TerrainPlanSpecial || i.History && i.HistorySource == editdoc.TerrainHistorySpecial
+	if specialAuthor && !specialProof {
+		return fail("special作者没有不可伪造transition")
+	}
 	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
 	wi, hasWater := p.WaterInfo()
 	waterAuthor := hasWater && wi.CatalogKey != ([32]byte{}) && (wi.Origin == editdoc.TerrainWaterOriginDeepShallow || wi.Origin == editdoc.TerrainWaterOriginCliffTail)
@@ -49,7 +62,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		return fail("高度/材质历史不能携带Ramp作者来源")
 	}
 	// scheduled历史用Topology计划维护派生；准入仍核文档封存的原作者来源及真实7B。
-	cliffAuthor := i.Kind == editdoc.TerrainPlanTopology && !heightMaterialHistory
+	cliffAuthor := i.Kind == editdoc.TerrainPlanTopology && !heightMaterialHistory && !specialAuthor
 	if ramp && (m.materials == nil || !m.waterReady || i.MaterialUniverseKey != cliff.Key(m.materials.Info().Key)) {
 		return fail("完整Ramp材质/普通水消费者未准备或不同源")
 	}
@@ -74,10 +87,14 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		if waterAuthor {
 			blocked = 0
 		}
-		if (a[1]^b[1])&0xc0 != 0 || (a[3]^b[3])&0xc0 != 0 || !waterAuthor && (a[2] != b[2] || a[3] != b[3]) || (a[4]^b[4])&blocked != 0 {
+		changedBlocked := (a[4] ^ b[4]) & blocked
+		if specialProof && p.SpecialTransition().AllowsRampChange(cliff.PointChange{Index: cliff.PointID(point.Y*m.width + point.X), Before: a, After: b}) {
+			changedBlocked &^= 0x10
+		}
+		if (a[1]^b[1])&0xc0 != 0 || (a[3]^b[3])&0xc0 != 0 || !waterAuthor && (a[2] != b[2] || a[3] != b[3]) || changedBlocked != 0 {
 			return fail("尚未支持的作者位")
 		}
-		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
+		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !specialAuthor && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
 			return fail("普通计划不能伪装层级作者位")
 		}
 		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {

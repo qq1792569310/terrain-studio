@@ -28,6 +28,7 @@ type TerrainApplyQuote struct {
 	CandidateWaterTypeCount                          uint32
 	AfterNativePointsKey                             AssetKey
 	AfterCliffPaletteKey, AfterCliffCatalogKey       AssetKey
+	AfterSpecialRuntimeKey, AfterSpecialAuthorKey    AssetKey
 	RetainedBytes                                    uint64
 	// 含Retained，排C桥接bundle、A共享根及Plan.R。
 	PeakBytes uint64
@@ -64,6 +65,9 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	if delta.DocID != id.DocID || delta.BaseRevision != id.Revision || delta.Revision != i.Revision || i.BeforeOrder != id.Order || delta.terrainBinding.beforeOrder != id.Order || delta.terrainBinding.afterOrder != i.AfterOrder || i.BeforeAuthorKey != s.terrain.state.AuthorKey() || i.BeforePaletteKey != s.terrain.state.PaletteKey() || i.BeforeSchedule != s.terrain.state.ScheduleInfo() {
 		return q, ErrConflict
 	}
+	if _, e = validateSpecialTerrainPlan(p, s.terrain.state, s.terrain.cliffResources); e != nil {
+		return q, e
+	}
 	if e = validateTerrainBudgetBefore(p, s.terrain.state, s.blight.source.State); e != nil {
 		return q, e
 	}
@@ -86,6 +90,7 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	}
 	q.AfterNativePointsKey = nativePointsKey(native)
 	q.AfterCliffPaletteKey, q.AfterCliffCatalogKey, _ = cliffStateIdentities(p.AfterSurface())
+	q.AfterSpecialRuntimeKey, q.AfterSpecialAuthorKey = specialStateKeys(p.AfterSurface())
 	var types uint32
 	types = q.CandidateWaterTypeCount
 	retained, peak, e := terrainPlanWorkspace(p, types)
@@ -472,7 +477,11 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e = s.terrain.validateDirty(delta.Dirty); e != nil {
 		return e
 	}
-	points, e := s.terrain.planPatch(delta.Terrain, true, delta.TerrainPlan.Info().Ramp, waterPlanAllowsWrite(delta.TerrainPlan))
+	specialProof, e := validateSpecialTerrainPlan(delta.TerrainPlan, s.terrain.state, s.terrain.cliffResources)
+	if e != nil {
+		return e
+	}
+	points, e := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, true, delta.TerrainPlan.Info().Ramp, waterPlanAllowsWrite(delta.TerrainPlan))
 	if e != nil {
 		return e
 	}

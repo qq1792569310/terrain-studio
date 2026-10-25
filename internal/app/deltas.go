@@ -137,7 +137,14 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	}
 	ramp := trustedRampPlan(d.Terrain)
 	water := trustedWaterPlan(d.Terrain)
+	special, err := trustedSpecialPlan(d.Terrain, p)
+	if err != nil {
+		return out, err
+	}
 	kinds, err := terrainChangeKinds(d.Points, ramp, water)
+	if special {
+		kinds, err = terrainChangeKindsFromPlan(d.Points, d.Terrain, ramp, water)
+	}
 	if err != nil {
 		return out, err
 	}
@@ -164,6 +171,9 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		}
 		if water {
 			blocked = 0
+		}
+		if special && specialRampAllowed(d.Terrain, v) {
+			blocked &^= 0x10
 		}
 		if (v.Before[1]^v.After[1])&0xc0 != 0 || (v.Before[3]^v.After[3])&0xc0 != 0 || !water && (v.Before[2] != v.After[2] || v.Before[3] != v.After[3]) || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
 			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")

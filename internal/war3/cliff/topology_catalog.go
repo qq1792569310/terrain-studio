@@ -83,24 +83,25 @@ type catalogGroupKey struct {
 	key string
 }
 type TopologyCatalog struct {
-	prefixInput   *TopologyCatalogInput
-	info          TopologyCatalogInfo
-	layout        *GridLayout
-	stamp         GroundStamp
-	profile       Profile
-	height        *special.HeightDefinition
-	ground, cliff []FourCC
-	rows          map[uint32]CliffTypeRow
-	counts        map[catalogGroupKey]uint8
-	modelIDs      map[catalogModelKey]ModelID
-	models        map[ModelID]ModelResource
-	textures      map[[2]uint32]TextureObjectKey
-	line          TextureObjectKey
-	initialKey    Key
-	special       *special.Definition
-	specialRules  []special.ModelRule
-	groundSet     map[FourCC]bool
-	specialPlans  map[ChunkID][]slotPlan
+	specialBaseKey Key
+	prefixInput    *TopologyCatalogInput
+	info           TopologyCatalogInfo
+	layout         *GridLayout
+	stamp          GroundStamp
+	profile        Profile
+	height         *special.HeightDefinition
+	ground, cliff  []FourCC
+	rows           map[uint32]CliffTypeRow
+	counts         map[catalogGroupKey]uint8
+	modelIDs       map[catalogModelKey]ModelID
+	models         map[ModelID]ModelResource
+	textures       map[[2]uint32]TextureObjectKey
+	line           TextureObjectKey
+	initialKey     Key
+	special        *special.Definition
+	specialRules   []special.ModelRule
+	groundSet      map[FourCC]bool
+	specialPlans   map[ChunkID][]slotPlan
 }
 
 func (p *TopologyCatalogPlan) RequiredCliffTypes() []CliffTypeRequirement {

@@ -116,11 +116,17 @@ func equalSpecial(a, b *PreparedSpecial) bool {
 	return a.Definition != nil && b.Definition != nil && a.Height != nil && b.Height != nil && a.Definition.Info().Key == b.Definition.Info().Key && a.Height.Info() == b.Height.Info() && reflect.DeepEqual(a.Manifest, b.Manifest)
 }
 func sameSpecialResources(a, b *Prepared) bool {
-	return a != nil && b != nil && equalSpecial(a.Special, b.Special)
+	if a == nil || b == nil || !equalSpecial(a.Special, b.Special) {
+		return false
+	}
+	if a.SpecialUniverse == nil || b.SpecialUniverse == nil {
+		return a.SpecialUniverse == b.SpecialUniverse
+	}
+	return a.SpecialUniverse.ResourceUniverseKey() == b.SpecialUniverse.ResourceUniverseKey() && a.SpecialUniverse.Universe.Info().Key == b.SpecialUniverse.Universe.Info().Key
 }
 
 // 初次只编译一体；恢复临时重核等价后，在创建新selection/State前复用原体。
-func (i *importer) prepareSpecial(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *PreparedSpecial) error {
+func (i *importer) prepareSpecialLegacy(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *PreparedSpecial) error {
 	start := b.budget.remaining
 	body, err := i.doc.ReadOriginalMember(doo.FileName)
 	if errors.Is(err, editdoc.ErrMemberNotFound) {

@@ -19,6 +19,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -121,6 +122,13 @@ type Document struct {
 	random                                        *kkwerand.Process
 	blightGround                                  byte
 	terrainRuntime                                *terrainRuntime
+	specialUniverse                               *special.ResourceUniverse
+	specialCatalogs                               SpecialCatalogProvider
+	specialCanonical                              bool
+	specialSavedTailKey                           [32]byte
+	specialOriginalTailKey                        [32]byte
+	specialOriginalTail                           []byte
+	specialPending                                *specialTransaction
 	batchRetained                                 uint64
 	nativeHeld                                    [4]*water.NativePointView
 	nativeHeldCount                               int
@@ -274,6 +282,11 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		originalGroundIDs: append([][4]byte(nil), terrain.GroundIDs...), savedGroundIDs: append([][4]byte(nil), terrain.GroundIDs...),
 		originalCliffIDs: append([][4]byte(nil), terrain.CliffIDs...), savedCliffIDs: append([][4]byte(nil), terrain.CliffIDs...),
 	}
+	if dooPresent {
+		d.specialOriginalTail = bytes.Clone(f.Special)
+	}
+	d.specialOriginalTailKey = sha256.Sum256(d.specialOriginalTail)
+	d.specialSavedTailKey = d.specialOriginalTailKey
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))
 		d.pointPages = append(d.pointPages, terrain.Points[start:end:end])
@@ -311,12 +324,15 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.derivedDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
 	state.PathingReady = d.pathing != nil
 	state.PathingTouched = d.pathing != nil && d.pathing.touched
 	state.DerivedDirty = d.derivedDirty()
+	if d.terrainRuntime != nil {
+		state.TerrainOrder = d.terrainRuntime.surface.ScheduleInfo().Order
+	}
 	if d.stroke != nil {
 		state.ActiveStrokeID, state.StrokeSequence = d.stroke.begin.StrokeID, d.stroke.sequence
 		state.HistoryBytes += d.stroke.cost
@@ -371,6 +387,10 @@ func (d *Document) Close() error {
 	d.pathing = nil
 	// 仅解除Doc私有根；已发布的不可变Plan/State仍由原持有者保活。
 	d.terrainRuntime = nil
+	d.specialUniverse = nil
+	d.specialCatalogs = nil
+	d.specialPending = nil
+	d.specialOriginalTail = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.originalGroundIDs, d.savedGroundIDs = nil, nil
 	d.originalCliffIDs, d.savedCliffIDs = nil, nil

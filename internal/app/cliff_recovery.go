@@ -63,6 +63,10 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 	if fresh.Scene.Cliffs.ResourceUniverseKey != (render.AssetKey{}) {
 		catalogMatches = catalogMatches && previous.Scene.Cliffs != nil && previous.Scene.Cliffs.ResourceUniverseKey == fresh.Scene.Cliffs.ResourceUniverseKey && info.CliffResourceUniverse == fresh.Scene.Cliffs.ResourceUniverseKey && surface.state.TopologyCatalog() != nil && info.CliffCatalogKey == render.AssetKey(surface.state.TopologyCatalogKey()) && info.CliffPaletteKey == render.AssetKey(surface.state.TopologyCatalog().Info().CliffPaletteKey)
 		current := surface.state.TopologyCatalog()
+		currentState := surface.state
+		if d := currentState.SpecialRuntime(); d != nil && (info.SpecialRuntimeKey != render.AssetKey(d.Info().Key) || info.SpecialAuthorKey != render.AssetKey(d.AuthorKey())) {
+			return plan, errors.New("special checkpoint运行/规范尾键漂移")
+		}
 		if current == nil {
 			return plan, errors.New("恢复前缀缺少原CP逻辑目录")
 		}
@@ -71,6 +75,11 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 				return plan, errors.New("恢复尾部Cliff目录没有同一真实前驱")
 			}
 			change := delta.TerrainPlan.CliffPaletteDelta()
+			if transition := delta.TerrainPlan.SpecialTransition(); transition != nil {
+				if err := transition.Validate(currentState, cliff.Key(fresh.Scene.Cliffs.ResourceUniverseKey)); err != nil {
+					return plan, err
+				}
+			}
 			if change.Transition != nil {
 				beforeIDs := make([]cliff.FourCC, int(change.BeforeCount))
 				if len(change.AfterCliffIDs) < len(beforeIDs) {
@@ -84,6 +93,7 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 				}
 			}
 			current = delta.TerrainPlan.AfterCatalog()
+			currentState = delta.TerrainPlan.AfterSurface()
 			if current == nil {
 				return plan, errors.New("恢复尾部缺少真实AfterCatalog")
 			}
@@ -175,6 +185,7 @@ func publishTerrainMirror(p *sceneimport.Prepared, plan terrainSurfacePlan, acce
 	plan.publish(accepted)
 	p.Cliffs.State = accepted
 	p.Scene.Cliffs.State = accepted
+	publishSpecialCatalog(p, accepted)
 	if p.RampReady() && accepted != nil {
 		raw := accepted.GroundIDs()
 		ids := make([][4]byte, len(raw))

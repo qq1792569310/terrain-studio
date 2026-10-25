@@ -33,6 +33,16 @@ func (e *SpecialResourceError) Unwrap() error { return e.Cause }
 
 var errSpecialSourceIdentity = errors.New("特殊地形实际来源身份改变")
 
+// 固定池所有编码输入沿同一尺寸票据；旧nil池继续原有读取语义。
+func (i *importer) cliffBudgetRead(name string, b *cliffBudget) ([]byte, uint64, error) {
+	if b == nil || !b.fixedInputs {
+		body, err := i.cliffRead(name)
+		return body, 0, err
+	}
+	body, _, held, err := i.specialRead(name, b)
+	return body, held, err
+}
+
 // 先锁候选实际源；同suffix坏地图覆盖不偷换客户端，同名两次读取也不能漂移。
 func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSource, uint64, error) {
 	name = strings.ReplaceAll(name, "/", `\`)
@@ -43,6 +53,46 @@ func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSou
 	if !found {
 		return nil, ResourceSource{Path: name}, 0, ErrMissing
 	}
+	var size uint64
+	if origin == "map" {
+		reader, ok := i.doc.(interface{ OriginalMemberSize(string) (uint64, error) })
+		if !ok {
+			return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：原包没有只读尺寸接口", errSpecialSourceIdentity)
+		}
+		size, err = reader.OriginalMemberSize(name)
+	} else {
+		reader, ok := i.game.(interface {
+			SizeSource(string) (uint64, string, error)
+		})
+		if !ok {
+			return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：客户端没有同源尺寸接口", errSpecialSourceIdentity)
+		}
+		var selected string
+		size, selected, err = reader.SizeSource(name)
+		if selected != origin {
+			return nil, ResourceSource{Path: name, Source: selected}, 0, errSpecialSourceIdentity
+		}
+	}
+	if err != nil {
+		return nil, ResourceSource{Path: name, Source: origin}, 0, &ResourceReadError{Path: name, Source: origin, Cause: err}
+	}
+	// map读取的base/cache/返回副本可同时存活；先保这一读取峰值，解码结束才退款。
+	inputBytes := size
+	if origin == "map" {
+		inputBytes, err = cliffMul(size, 3)
+		if err != nil {
+			return nil, ResourceSource{Path: name, Source: origin}, 0, err
+		}
+	}
+	if err = b.reserve("special-source-input-peak", name, inputBytes); err != nil {
+		return nil, ResourceSource{Path: name, Source: origin}, 0, err
+	}
+	accepted := false
+	defer func() {
+		if !accepted {
+			b.refund(inputBytes)
+		}
+	}()
 	var body []byte
 	if origin == "map" {
 		body, err = i.doc.ReadOriginalMember(name)
@@ -60,18 +110,17 @@ func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSou
 	if err != nil {
 		return nil, ResourceSource{Path: name, Source: origin}, 0, &ResourceReadError{Path: name, Source: origin, Cause: err}
 	}
-	n := uint64(len(body))
-	if err = b.reserve("special-image-input", name, n); err != nil {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, err
+	if uint64(len(body)) != size {
+		return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：已选成员尺寸在读取间改变", errSpecialSourceIdentity)
 	}
 	prior := i.source(name)
 	i.record(name, origin, body)
 	actual := i.source(name)
 	if prior.SHA256 != "" && prior != actual {
-		b.refund(n)
 		return nil, actual, 0, errSpecialSourceIdentity
 	}
-	return body, actual, n, nil
+	accepted = true
+	return body, actual, inputBytes, nil
 }
 func specialHardFailure(err error) bool {
 	var capacity *CliffBudgetError

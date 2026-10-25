@@ -36,10 +36,11 @@ func (p *Prepared) RampReady() bool {
 
 // Terrain表本身也先扣parse目录，不在完整包分叉之后留一个无账的SLK。
 func (i *importer) rampTerrainTable(b *cliffBuilder) (*slk.Table, error) {
-	raw, err := i.cliffRead(`TerrainArt\Terrain.slk`)
+	raw, inputHeld, err := i.cliffBudgetRead(`TerrainArt\Terrain.slk`, b.budget)
 	if err != nil {
 		return nil, err
 	}
+	defer b.budget.refund(inputHeld)
 	// 行/单元格上界不依赖未解析的坐标：每条C行最多新增一个row与cell。
 	// 含原字符串、lines/fields、两层中间map、最终四个索引和CellInfo；稀疏X4096另扣。
 	records := uint64(bytes.Count(raw, []byte("\n")) + 1)
@@ -71,7 +72,7 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 	base := strings.TrimSuffix(strings.ReplaceAll(strings.TrimRight(dir, `\/`)+`\`+file, `\`, "/"), path.Ext(file))
 	for _, ext := range []string{".tga", ".blp"} {
 		name := base + ext
-		raw, err := b.importer.cliffRead(name)
+		raw, inputHeld, err := b.importer.cliffBudgetRead(name, b.budget)
 		if errors.Is(err, ErrMissing) {
 			continue
 		}
@@ -79,8 +80,10 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 			return 0, 0, err
 		}
 		if waterTextureProbe(name, raw) != nil {
+			b.budget.refund(inputHeld)
 			continue
 		}
+		defer b.budget.refund(inputHeld)
 		var w, h uint64
 		if ext == ".blp" {
 			w, h = uint64(binary.LittleEndian.Uint32(raw[12:])), uint64(binary.LittleEndian.Uint32(raw[16:]))

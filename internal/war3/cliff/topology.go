@@ -188,6 +188,9 @@ func (s *State) topologyBytes() uint64 {
 	if s.layerState != nil {
 		b += s.layerState.Info().OwnedBytes
 	}
+	if s.special != nil && s.special.ResourceUniverse() != nil {
+		b += s.special.DynamicOwnedBytes()
+	}
 	return b
 }
 func (s *State) refreshTopologyCost() {
@@ -642,6 +645,7 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 		return nil, e
 	}
 	originalBefore := before
+	var specialMetadata []ChunkID
 	if in.Prefix != nil {
 		var e error
 		before, e = before.RebindCliffPrefix(in.Prefix)
@@ -649,7 +653,14 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 			return nil, e
 		}
 	}
-	if in.Catalog == nil || in.Catalog.info.Key != before.TopologyCatalogKey() || in.Layers == nil || in.Layers.Info().DefinitionKey != specialDefinitionKey(before.special) || in.Layers.Info().InconsistentCount != 0 {
+	if in.Catalog != nil && in.Catalog.info.Key != before.TopologyCatalogKey() && in.Catalog.specialBaseKey == before.TopologyCatalogKey() {
+		var e error
+		before, specialMetadata, e = before.rebindSpecialCatalog(in.Catalog, in.Layers)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if in.Catalog == nil || in.Catalog.info.Key != before.TopologyCatalogKey() || in.Layers == nil || in.Layers.Info().DefinitionKey != specialDefinitionKey(before.special) || in.Layers.Info().InconsistentCount != 0 && (before.special == nil || before.special.ResourceUniverse() == nil) {
 		return nil, fault(IdentityMismatch, "topology-input", "目录/当前层态未准备或不一致")
 	}
 	for i, v := range [][]ChunkID{in.Work.PrimaryDisplayChunks, in.Work.DirtyRebuildChunks, in.Work.HeightChunks} {
@@ -722,7 +733,7 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 	next := before.Clone()
 	next.stamp = in.Next
 	next.native = in.Before.View.Native
-	if !in.Work.Deferred && len(in.Changes) == 0 && before.native != nil && next.native != nil && before.native.AuthorKey() == next.native.AuthorKey() {
+	if !in.Work.Deferred && len(in.Changes) == 0 && before.native != nil && next.native != nil && before.native.Info().Key == next.native.Info().Key {
 		next.native = before.native
 	}
 	next.layerState = in.Layers
@@ -1222,6 +1233,10 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 		p.patch.NativeVisits = appendUnique(p.patch.NativeVisits, id)
 	}
 	p.patch.Touched = ids
+	for _, id := range specialMetadata {
+		p.patch.Touched = appendUnique(p.patch.Touched, id)
+	}
+	sort.Slice(p.patch.Touched, func(i, j int) bool { return p.patch.Touched[i] < p.patch.Touched[j] })
 	for _, id := range ids {
 		present := false
 		for _, n := range p.patch.NativeVisits {
@@ -1294,7 +1309,11 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		updates[uint32(id)] = v
 	}
 	for _, id := range original.DirtyRebuildChunks {
-		mark(id, 0x8008)
+		bits := uint16(0x8008)
+		if in.Catalog != nil && in.Catalog.specialBaseKey == before.TopologyCatalogKey() && len(original.PrimaryDisplayChunks) == 0 {
+			bits = 0x8000
+		}
+		mark(id, bits)
 	}
 	for _, id := range original.HeightChunks {
 		mark(id, 0x000b)
