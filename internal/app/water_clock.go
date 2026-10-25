@@ -27,6 +27,8 @@ type waterClock struct {
 	anchor           time.Time
 	previousMS       uint64
 	first, frozen    bool
+	created          bool
+	acceptedOrder    uint64
 	lastDeltaMS      uint32
 	rejected         *waterRejectedStep
 }
@@ -45,7 +47,7 @@ func newWaterClock(source *render.WaterSource) (*waterClock, error) {
 	if hash != source.Phase.CatalogHash {
 		return nil, errors.New("水clock冷目录hash不匹配")
 	}
-	w := &waterClock{catalog: hash, deformation: source.Deformation, first: true}
+	w := &waterClock{catalog: hash, deformation: source.Deformation, first: true, created: true}
 	for n, d := range source.Definitions {
 		if d.TypeIndex != uint32(n) || d.Cells == 0 || d.Cells > math.MaxInt32 || len(d.Frames) == 0 || uint64(len(d.Frames)) > math.MaxInt32 {
 			return nil, errors.New("水clock类型/帧数超出原int32域")
@@ -111,6 +113,20 @@ func (w *waterClock) advance(now time.Time, frozen bool) (bool, error) {
 		return false, nil
 	}
 	w.lastDeltaMS = 0
+	if !w.created {
+		// Dormant只消费同宿主整数tick游标；首ensure之后沿此前驱接续，不累计Open以来假phase。
+		if frozen || w.anchor.IsZero() || w.frozen {
+			w.rebase(now, frozen)
+		} else {
+			elapsed := now.Sub(w.anchor) / time.Millisecond
+			if elapsed < 0 || uint64(elapsed) < w.previousMS {
+				return false, w.reject(0, errors.New("Dormant水毫秒tick倒退"))
+			}
+			w.previousMS = uint64(elapsed)
+		}
+		w.first = false
+		return false, nil
+	}
 	if w.rejected != nil {
 		if frozen {
 			w.rebase(now, true)
@@ -168,13 +184,13 @@ func (w *waterClock) advance(now time.Time, frozen bool) (bool, error) {
 	return true, nil
 }
 func (w *waterClock) input() *render.WaterFrameInput {
-	if w == nil {
+	if w == nil || !w.created {
 		return nil
 	}
 	return &render.WaterFrameInput{CatalogHash: w.catalog, Types: append([]render.WaterPhaseState(nil), w.states...)}
 }
 func (w *waterClock) markPrepared(serial uint64) {
-	if w == nil {
+	if w == nil || !w.created {
 		return
 	}
 	w.readySerial = serial
@@ -183,6 +199,9 @@ func (w *waterClock) markPrepared(serial uint64) {
 func (w *waterClock) snapshot() WaterSnapshot {
 	if w == nil {
 		return WaterSnapshot{}
+	}
+	if !w.created {
+		return WaterSnapshot{CatalogHash: w.catalog, Deformation: w.deformation}
 	}
 	out := WaterSnapshot{Present: true, CatalogHash: w.catalog, Deformation: w.deformation, ReadySampleSerial: w.readySerial, Types: make([]WaterTypeSnapshot, len(w.states))}
 	if w.rejected != nil {
@@ -208,20 +227,30 @@ func prepareWaterRecovery(clock *waterClock, fresh *sceneimport.Prepared) error 
 		}
 		return nil
 	}
-	if fresh.Scene.Water == nil {
-		return errors.New("同Doc恢复丢失水目录")
+	resource := fresh.Scene.Water
+	if fresh.Water != nil {
+		resource = &fresh.Water.Source
 	}
-	hash, err := render.WaterCatalogHash(*fresh.Scene.Water)
+	if resource == nil {
+		return errors.New("同Doc恢复丢失预备水目录")
+	}
+	hash, err := render.WaterCatalogHash(*resource)
 	if err != nil {
 		return err
 	}
-	if hash != clock.catalog || fresh.Scene.Water.Phase.CatalogHash != clock.catalog {
+	if hash != clock.catalog || resource.Phase.CatalogHash != clock.catalog {
 		return errors.New("同Doc恢复水定义/槽/profile目录改变")
 	}
 	if clock.rejected != nil {
 		return fmt.Errorf("水未接纳的更新仍待处理，不能通过恢复丢弃deltaMS=%d：%s", clock.rejected.DeltaMS, clock.rejected.Reason)
 	}
-	source := *fresh.Scene.Water
+	if !clock.created {
+		if fresh.Scene.Water != nil {
+			return errors.New("Dormant恢复不能抢先创建类型")
+		}
+		return nil
+	}
+	source := *resource
 	source.Phase = *clock.input()
 	fresh.Scene.Water = &source
 	clock.prepared = nil

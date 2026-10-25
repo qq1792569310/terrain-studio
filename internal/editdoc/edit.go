@@ -5,10 +5,13 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
 type historyEntry struct {
+	native         []water.NativePointWrite
+	waterOrigin    TerrainWaterOrigin
 	added, removed []Handle
 	points         []TerrainPointChange
 	updated        []PlacementChange
@@ -16,6 +19,8 @@ type historyEntry struct {
 	cost           int64
 	terrainSource  TerrainHistorySource
 }
+
+const nativeHistoryRecordBytes = int64(unsafe.Sizeof(water.NativePointWrite{}))
 
 const historyEntryBaseCost = int64(unsafe.Sizeof(historyEntry{}))
 
@@ -142,6 +147,8 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	defer d.unlockWrite()
+	d.resetNativeCandidate()
+	defer d.resetNativeCandidate()
 	result, fingerprint, replayed, err := d.begin(meta, 'a', edit)
 	if err != nil || replayed {
 		return result, err
@@ -156,6 +163,11 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	points, err := d.planHeights(edit.Height)
 	if err != nil {
 		return ChangeSet{}, err
+	}
+	if delta, e := d.nativeDelta(points); e != nil {
+		return ChangeSet{}, e
+	} else if delta != nil {
+		d.pendingNative = delta.after
 	}
 	dirty := d.dirtyChunks(points)
 	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0
@@ -182,7 +194,15 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
+	native, err := d.nativeDelta(points)
+	if err != nil {
+		return ChangeSet{}, err
+	}
 	entry := historyEntry{points: points, updated: append([]PlacementChange(nil), placements.updated...), events: append([]PlacementEvent(nil), result.PlacementEvents...), cost: historyEntryBaseCost + int64(len(points))*32 + int64(len(placements.added)+len(placements.removed))*160 + int64(len(placements.updated))*256 + int64(len(result.PlacementEvents))*16}
+	if native != nil {
+		entry.native = append([]water.NativePointWrite(nil), native.writes...)
+		entry.cost += int64(len(entry.native)) * nativeHistoryRecordBytes
+	}
 	if len(points) != 0 {
 		entry.terrainSource = TerrainHistoryRawHeight
 	}
@@ -209,6 +229,10 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	}
 	d.installPathing(pathing)
 	d.installTerrain(terrain)
+	if native != nil {
+		d.nativePoints = native.after
+		result.Native = native
+	}
 	d.history = append(d.history, entry)
 	d.cursor++
 	d.historyUsed += entry.cost
@@ -273,6 +297,8 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	defer d.unlockWrite()
+	d.resetNativeCandidate()
+	defer d.resetNativeCandidate()
 	kind := byte('u')
 	if redo {
 		kind = 'r'
@@ -297,6 +323,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
+	if e := d.prepareNativeHistory(entry, redo); e != nil {
+		return ChangeSet{}, e
+	}
 	result.PlacementEvents = append([]PlacementEvent(nil), entry.events...)
 	if !redo {
 		for i, j := 0, len(result.PlacementEvents)-1; i < j; i, j = i+1, j-1 {
@@ -343,7 +372,11 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		if !redo {
 			change.Before, change.After = change.After, change.Before
 		}
-		if d.pointValue(change.Y*int(d.terrain.Width)+change.X) != change.Before {
+		old, e := d.pointKnown(change.Y*int(d.terrain.Width) + change.X)
+		if e != nil {
+			return ChangeSet{}, e
+		}
+		if old != change.Before {
 			return ChangeSet{}, fmt.Errorf("%w：历史高度状态不匹配", ErrInvalidEdit)
 		}
 		result.Points = append(result.Points, change)
@@ -353,6 +386,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if work != nil {
 		result.DirtyChunks = d.dirtyWithWork(result.DirtyChunks, *work)
 	}
+	if work != nil && (entry.waterOrigin == TerrainWaterOriginDeepShallow || entry.waterOrigin == TerrainWaterOriginCliffTail) {
+		work.Water = true
+	}
 	terrain, err := d.planTerrain(meta, result.Points, true, work, 0)
 	if err != nil {
 		return ChangeSet{}, err
@@ -360,6 +396,13 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if terrain != nil {
 		// 只借已入栈原作者类别；work.History与净7B都不能证明原操作类型。
 		terrain.info.History, terrain.info.HistorySource = true, entry.terrainSource
+		if terrain.waterInfo != nil {
+			terrain.waterInfo.Origin = entry.waterOrigin
+		}
+	}
+	native, eNative := d.nativeDelta(result.Points)
+	if eNative != nil {
+		return ChangeSet{}, eNative
 	}
 	if err := d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
 		return ChangeSet{}, err
@@ -381,6 +424,10 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	d.installPathing(pathing)
 	d.installTerrain(terrain)
 	result.Terrain = terrain
+	if native != nil {
+		d.nativePoints = native.after
+		result.Native = native
+	}
 	if redo {
 		d.cursor++
 	} else {

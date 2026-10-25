@@ -33,22 +33,25 @@ type effectModel struct {
 
 // 正文仅进程FIFO可写；快照、resolver和DerivedModels均在成功事件末尾另行冻结。
 type effectDocument struct {
-	docID                  string
-	profileID              string
-	revision, terrainOrder uint64
-	width, height          uint32
-	points                 [][7]byte
-	assets                 map[playbackAsset]render.ModelAsset
-	textures               map[render.AssetKey]render.TextureAsset
-	shore                  *sceneimport.PreparedShore
-	schedule               *cliff.State
-	objects                map[render.ObjectID]effectModel
-	chunks                 map[uint32][]effectModel
-	bindings               map[uint64]effectBinding
-	nativeAnchor           time.Time
-	poseSuspended          bool
-	lastSnapshot           *mdx.PRE2RenderSnapshot
-	frozenBytes            uint64
+	docID                     string
+	profileID                 string
+	revision, terrainOrder    uint64
+	width, height             uint32
+	points                    [][7]byte
+	native                    *water.NativePointView
+	assets                    map[playbackAsset]render.ModelAsset
+	textures                  map[render.AssetKey]render.TextureAsset
+	shore                     *sceneimport.PreparedShore
+	schedule                  *cliff.State
+	objects                   map[render.ObjectID]effectModel
+	chunks                    map[uint32][]effectModel
+	bindings                  map[uint64]effectBinding
+	nativeAnchor              time.Time
+	poseSuspended             bool
+	lastSnapshot              *mdx.PRE2RenderSnapshot
+	frozenBytes               uint64
+	shoreMaintenance          []ShoreMaintenanceEvent
+	shoreMaintenanceTruncated bool
 }
 
 type effectBinding struct {
@@ -73,10 +76,12 @@ type plannedShore struct {
 type shoreOperation struct {
 	index   uint32
 	destroy bool
+	kind    cliff.ScheduleActionKind
+	ordinal uint32
 }
 
 func (d *effectDocument) groundView() water.GroundView {
-	return water.GroundView{Width: d.width, Height: d.height, Points: d.points, Deformation: water.GroundDeformationInactive}
+	return water.GroundView{Width: d.width, Height: d.height, Points: d.points, Native: d.native, Deformation: water.GroundDeformationInactive}
 }
 
 func (d *effectDocument) planChunk(index uint32) ([]plannedShore, error) {
@@ -181,7 +186,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		if _, err = r.coldQuote(p); err != nil {
 			return err
 		}
-		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
+		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
 		if p.Cliffs != nil {
 			d.schedule = p.Cliffs.State
@@ -363,8 +368,38 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			return errors.New("FX维护作者/Order前态不符")
 		}
 		for _, point := range change.Terrain {
-			if uint64(point.Index) >= uint64(len(d.points)) || d.points[point.Index] != point.Before {
+			if uint64(point.Index) >= uint64(len(d.points)) {
+				return errors.New("FX维护完整7B点越界")
+			}
+			before := d.points[point.Index]
+			if d.native != nil {
+				var err error
+				before, err = d.native.AuthorPoint(point.Index)
+				if err != nil {
+					return err
+				}
+			}
+			if before != point.Before {
 				return errors.New("FX维护完整7B前态不符")
+			}
+		}
+		oldNative, oldShore := d.native, d.shore
+		if change.NativePoints != nil {
+			if change.NativePoints.Before() != d.native {
+				return errors.New("FX维护Native前驱不符")
+			}
+			d.native = change.NativePoints.After()
+		} else if change.TerrainPlan != nil && change.TerrainPlan.NativeAfter() != nil {
+			if change.TerrainPlan.NativeBefore() != d.native {
+				return errors.New("FX维护Plan Native前驱不符")
+			}
+			d.native = change.TerrainPlan.NativeAfter()
+		}
+		if change.TerrainPlan != nil && d.shore != nil {
+			if wi, ok := change.TerrainPlan.WaterInfo(); ok {
+				copy := *d.shore
+				copy.Rules.TypeCreated = wi.AfterCreated
+				d.shore = &copy
 			}
 		}
 		for _, point := range change.Terrain {
@@ -373,6 +408,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		committed := false
 		defer func() {
 			if !committed {
+				d.native, d.shore = oldNative, oldShore
 				for _, point := range change.Terrain {
 					d.points[point.Index] = point.Before
 				}
@@ -386,12 +422,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			scheduled = change.TerrainPlan.AfterSurface()
 		}
 		if scheduled != nil && scheduled.Scheduled() {
-			for _, action := range change.TerrainPlan.SchedulePatch().Actions {
+			for ordinal, action := range change.TerrainPlan.SchedulePatch().Actions {
 				switch action.Kind {
-				case cliff.ScheduleBuild, cliff.ScheduleHeight, cliff.ScheduleWater:
-					operations = append(operations, shoreOperation{index: uint32(action.Chunk)})
+				case cliff.ScheduleBuild, cliff.ScheduleWater, cliff.ScheduleShore:
+					operations = append(operations, shoreOperation{index: uint32(action.Chunk), kind: action.Kind, ordinal: uint32(ordinal)})
 				case cliff.ScheduleDestroy:
-					operations = append(operations, shoreOperation{index: uint32(action.Chunk), destroy: true})
+					operations = append(operations, shoreOperation{index: uint32(action.Chunk), destroy: true, kind: action.Kind, ordinal: uint32(ordinal)})
 				}
 			}
 		} else {
@@ -431,7 +467,11 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		if err != nil {
 			return err
 		}
-		additional, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{uint64(len(operations))*16 + uint64(len(change.Upsert)), uint64(unsafe.Sizeof(effectModel{})) + 512})
+		traceRows := uint64(0)
+		if len(operations) != 0 {
+			traceRows = maxShoreMaintenance
+		}
+		additional, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{uint64(len(operations))*16 + uint64(len(change.Upsert)), uint64(unsafe.Sizeof(effectModel{})) + 512}, terrainMemoryPart{traceRows, uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
 		if err != nil {
 			return err
 		}
@@ -513,6 +553,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			objects[event.ID] = m
 		}
 		chunks := map[uint32][]effectModel{}
+		trace := d.shoreMaintenance
+		truncated := d.shoreMaintenanceTruncated
+		if len(operations) != 0 {
+			trace = make([]ShoreMaintenanceEvent, 0, maxShoreMaintenance)
+			trace = append(trace, d.shoreMaintenance...)
+		}
 		for _, operation := range operations {
 			index := operation.index
 			previous, seen := chunks[index]
@@ -528,6 +574,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			}
 			if operation.destroy {
 				chunks[index] = nil
+				trace, truncated = appendShoreMaintenance(trace, truncated, ShoreMaintenanceEvent{Order: order, ActionOrdinal: operation.ordinal, Kind: operation.kind, Chunk: index})
 				continue
 			}
 			models, err := r.constructShore(candidate, directory, &nextPrototype, &nextModel, d, plans[index], tx)
@@ -535,10 +582,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 				return err
 			}
 			chunks[index] = models
+			trace, truncated = appendShoreMaintenance(trace, truncated, ShoreMaintenanceEvent{Order: order, ActionOrdinal: operation.ordinal, Kind: operation.kind, Chunk: index, Created: d.shore != nil && d.shore.Rules.TypeCreated, Cells: uint32(len(plans[index]))})
 		}
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
 		d.objects = objects
+		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))
 		for id, binding := range d.bindings {
 			bindings[id] = binding
@@ -564,6 +613,15 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		committed = true
 		return nil
 	})
+}
+
+func appendShoreMaintenance(trace []ShoreMaintenanceEvent, truncated bool, event ShoreMaintenanceEvent) ([]ShoreMaintenanceEvent, bool) {
+	if len(trace) == maxShoreMaintenance {
+		copy(trace, trace[1:])
+		trace = trace[:maxShoreMaintenance-1]
+		truncated = true
+	}
+	return append(trace, event), truncated
 }
 
 func orderedEffectObjects(models map[render.ObjectID]effectModel) []render.ObjectID {

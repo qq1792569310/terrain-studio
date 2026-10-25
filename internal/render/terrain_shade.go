@@ -28,7 +28,14 @@ func newShade(t *terrainData, source ShadeSource) (*shadeData, error) {
 	s := &shadeData{source: source, width: w, height: h, runtime: make([]byte, w*h), keys: make([]AssetKey, t.columns*t.rows), uses: make(map[AssetKey]int)}
 	for y := 0; y < int(t.source.Height)-1; y++ {
 		for x := 0; x < int(t.source.Width)-1; x++ {
-			p := t.point(x, y, nil)
+			if t.native != nil && !source.ShadowEnabled {
+				// 没有实际shade消费者时不为未来用途要求未知边界位。
+				continue
+			}
+			p, err := t.nativeGroundView(nil).Project(uint32(y*int(t.source.Width)+x), [7]byte{0, 0, 0, 0x40, 0x80})
+			if err != nil {
+				return nil, err
+			}
 			if binary.LittleEndian.Uint16(p[2:4])&0x4000 == 0 && p[4]&0x80 == 0 {
 				continue
 			}
@@ -218,6 +225,14 @@ func nativeObjectCell(position, origin float32) int {
 }
 
 func (s *shadeData) objectRGB(t *terrainData, o Object) [3]byte {
+	v, err := s.objectRGBChecked(t, o)
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func (s *shadeData) objectRGBChecked(t *terrainData, o Object) ([3]byte, error) {
 	x, y := t.objectCell(o.World[12], o.World[14])
 	row, index := 2, 0
 	if x < 0 || y < 0 || x >= int(t.source.Width)-1 || y >= int(t.source.Height)-1 {
@@ -225,15 +240,33 @@ func (s *shadeData) objectRGB(t *terrainData, o Object) [3]byte {
 	} else {
 		// 原corner id有低18位别名，明确按已知查询域消费而不混成SHD像素。
 		at := (x + y*int(t.source.Width)) & 0x3ffff
-		if at >= len(t.source.Points) {
+		if uint64(at) >= t.nativeGroundView(nil).PointCount() {
 			index = 255
-		} else {
-			p := t.source.Points[at]
-			if s.source.ShadowEnabled && (p[4]&0x80 != 0 || binary.LittleEndian.Uint16(p[2:4])&0x4000 != 0) {
+		} else if s.source.ShadowEnabled {
+			p, err := t.nativeGroundView(nil).Project(uint32(at), [7]byte{0, 0, 0, 0x40, 0x80})
+			if err != nil {
+				return [3]byte{}, err
+			}
+			if p[4]&0x80 != 0 || binary.LittleEndian.Uint16(p[2:4])&0x4000 != 0 {
 				row = 3
 			}
 		}
 	}
 	v := s.source.LUT[row][index]
-	return [3]byte{v[0], v[1], v[2]}
+	return [3]byte{v[0], v[1], v[2]}, nil
+}
+
+// 颜色的Native资格在资源创建和目录发布前核完，发布阶段不再引入可失败读取。
+func prepareObjectShades(events []plannedObjectEvent, t *terrainData, s *shadeData) error {
+	for _, event := range events {
+		if event.after == nil {
+			continue
+		}
+		v, err := s.objectRGBChecked(t, event.after.object)
+		if err != nil {
+			return err
+		}
+		event.after.shade = v
+	}
+	return nil
 }

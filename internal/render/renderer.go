@@ -22,6 +22,7 @@ type sceneData struct {
 	sampling                                 map[AssetKey]TextureSampling
 	shade                                    *shadeData
 	water                                    *waterData
+	waterResources                           *TerrainWaterBinding
 	cliffs                                   *cliffData
 	blight                                   *blightData
 	environment                              EnvironmentState
@@ -299,7 +300,14 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		s.sampling[t.Key] = t.Sampling
 		refs = append(refs, ref)
 	}
-	s.terrain, err = newTerrain(input.Terrain, input.Ground, s.textures, derived)
+	s.waterResources, err = terrainWaterResources(input)
+	if err != nil {
+		return err
+	}
+	if err = s.waterResources.validateAssets(input.Textures); err != nil {
+		return err
+	}
+	s.terrain, err = newTerrainWithNative(input.Terrain, input.Ground, s.textures, input.NativePoints, derived)
 	if err != nil {
 		return err
 	}
@@ -388,7 +396,10 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 		s.objects[o.ID] = v
-		v.shade = s.shade.objectRGB(s.terrain, o)
+		v.shade, err = s.shade.objectRGBChecked(s.terrain, o)
+		if err != nil {
+			return err
+		}
 		s.slots[o.ID.Slot] = o.ID
 		s.indices[o.ID] = len(s.order)
 		s.order = append(s.order, o.ID)
@@ -514,7 +525,18 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err = s.terrain.validateDirty(delta.Dirty); err != nil {
 		return err
 	}
-	terrain, err := s.terrain.planPatch(delta.Terrain, delta.TerrainPlan != nil)
+	afterNative, err := nativeAfterChange(delta, s.terrain.native)
+	if err != nil {
+		return err
+	}
+	if err = validateNativeNet(delta.Terrain, s.terrain.native, afterNative); err != nil {
+		return err
+	}
+	if err = validateCliffPrefixPlan(delta.TerrainPlan, s.terrain.state, s.terrain.cliffResources); err != nil {
+		return err
+	}
+	ramp := delta.TerrainPlan != nil && delta.TerrainPlan.Info().Ramp
+	terrain, err := s.terrain.planPatch(delta.Terrain, delta.TerrainPlan != nil, ramp, waterPlanAllowsWrite(delta.TerrainPlan))
 	if err != nil {
 		return err
 	}
@@ -522,7 +544,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err != nil {
 		return err
 	}
-	blightMath, err := planBlightUpdate(s, delta, terrain.points, derived, cost)
+	blightMath, err := planBlightUpdate(s, delta, terrain.points, derived, cost, afterNative)
 	if err != nil {
 		return err
 	}
@@ -564,9 +586,15 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		return err
 	}
 	chunks := make([]terrainChunk, len(terrain.chunks))
+	nextTerrain := *s.terrain
+	nextTerrain.state, nextTerrain.native = derived.Next, afterNative
+	nextTerrain.catalog = s.terrain.afterCliffCatalog(delta.TerrainPlan)
+	if err = prepareObjectShades(events, &nextTerrain, s.shade); err != nil {
+		return err
+	}
 	var refs []rendering.SceneResourceRef
 	for i, index := range terrain.chunks {
-		chunks[i] = s.terrain.buildDerivedChunk(index, derived.Next)
+		chunks[i] = nextTerrain.buildDerivedChunk(index, derived.Next)
 		receiver := s.shade.source.ShadowEnabled && terrain.receiver[index]
 		if !receiver {
 			chunks[i].shadeGeometry, chunks[i].shadeCount = s.chunks[index].shadeGeometry, s.chunks[index].shadeCount
@@ -598,7 +626,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	}
 	var waterCandidate *waterPatch
 	if s.water != nil {
-		waterCandidate, err = s.water.planPatch(r, s, terrain.points, &refs)
+		candidateScene := *s
+		candidateScene.terrain = &nextTerrain
+		waterCandidate, err = s.water.planPatch(r, &candidateScene, terrain.points, &refs)
 		if err != nil {
 			return errors.Join(err, r.retire(refs))
 		}
@@ -645,9 +675,12 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	}
 	old = append(old, shadow.commit(r)...)
 	for index, p := range terrain.points {
-		s.terrain.source.Points[index] = p
+		if s.terrain.native == nil {
+			s.terrain.source.Points[index] = p
+		}
 	}
 	s.terrain.state = derived.Next
+	s.terrain.native, s.terrain.catalog = afterNative, nextTerrain.catalog
 	s.terrain.stamp = derived.Next.Info().GroundStamp
 	s.publishObjectEvents(events)
 	// 只在Apply成功后撤销相关活体；旧冻结正文仍由原持有者只读拥有。
@@ -700,9 +733,6 @@ func (s *sceneData) publishObjectEvents(events []plannedObjectEvent) {
 			s.order = append(s.order, id)
 		}
 		s.objects[id] = v
-		if s.shade != nil {
-			v.shade = s.shade.objectRGB(s.terrain, v.object)
-		}
 		s.slots[id.Slot] = id
 	}
 }

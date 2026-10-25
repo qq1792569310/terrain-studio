@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
@@ -17,6 +18,7 @@ type TopologyBindInput struct {
 	Limits   Limits
 }
 type TopologyWork struct {
+	Water                                                  bool
 	PrimaryDisplayChunks, DirtyRebuildChunks, HeightChunks []ChunkID
 	PathingPoints, QualificationPoints                     []PointID
 	TraceKey                                               Key
@@ -25,6 +27,7 @@ type TopologyWork struct {
 	AuthorAppendCount                                      uint32
 }
 type TopologyInput struct {
+	Prefix *CliffPrefixTransition
 	UpdateInput
 	Catalog *TopologyCatalog
 	Layers  *special.LayerState
@@ -38,6 +41,9 @@ type TopologyPlanInfo struct {
 	CopiedBytes, PlanBytes                    uint64
 }
 type TopologyPlan struct {
+	prefix        *CliffPrefixTransition
+	permit        *authorBatchPermit
+	water         bool
 	info          TopologyPlanInfo
 	after         *State
 	patch         HeightPatch
@@ -212,7 +218,7 @@ func (s *State) sealTopologySelection() {
 	copy(s.selectionKey[:], h.Sum(nil))
 }
 
-func BindTopology(before *State, in TopologyBindInput) (*State, error) {
+func bindTopologyNative(before *State, in TopologyBindInput) (*State, error) {
 	if before == nil || in.Catalog == nil || in.Layers == nil {
 		return nil, fault(InvalidInput, "topology-bind", "缺初始State/目录/层态")
 	}
@@ -232,7 +238,7 @@ func BindTopology(before *State, in TopologyBindInput) (*State, error) {
 	if len(in.Snapshot.View.Patch) != 0 {
 		return nil, fault(InvalidInput, "topology-bind", "初冷不接受overlay")
 	}
-	upper := uint64(len(in.Snapshot.View.Points))*16 + uint64(len(before.runtime))*64 + in.Layers.Info().OwnedBytes
+	upper := in.Snapshot.View.PointCount()*16 + uint64(len(before.runtime))*64 + in.Layers.Info().OwnedBytes
 	if upper > in.Limits.MaxOwnedBytes || before.cost.OwnedBytes > in.Limits.MaxOwnedBytes-upper {
 		return nil, fault(CapacityExceeded, "topology-bind", "完整运行元数据预检失败")
 	}
@@ -251,11 +257,15 @@ func BindTopology(before *State, in TopologyBindInput) (*State, error) {
 	}
 	next.runtime = nil
 	updates := map[uint32][7]byte{}
-	for i, p := range in.Snapshot.View.Points {
+	for i := uint32(0); uint64(i) < in.Snapshot.View.PointCount(); i++ {
+		if in.Snapshot.View.Native != nil {
+			continue
+		}
+		p := snapshotPoint(in.Snapshot, PointID(i))
 		updates[uint32(i)] = p
 	}
 	next.authorPages, _ = pageApply(next.authorPages, updates, rawBytes)
-	for i := range in.Snapshot.View.Points {
+	for i := uint32(0); uint64(i) < in.Snapshot.View.PointCount(); i++ {
 		v := pageGet(next.points, uint32(i))
 		next.noteFallback(PointID(i), v.surface.Display)
 	}
@@ -267,6 +277,7 @@ func BindTopology(before *State, in TopologyBindInput) (*State, error) {
 	}
 	next.deps = before.deps.pagedCopy()
 	next.cost.OwnedBytes += next.deps.bytes - before.deps.bytes
+
 	next.refreshTopologyCost()
 	next.sealTopologySelection()
 	next.seal()
@@ -310,12 +321,21 @@ func (p *TopologyPlan) Patch() HeightPatch {
 	return cloneHeightPatch(p.patch)
 }
 func (p *TopologyPlan) Validate(before *State, in UpdateInput, catalog Key) error {
+	if p != nil {
+		in.batch = p.permit
+		in.nativeWater = p.water
+	}
 	if p == nil || before == nil || p.after == nil || catalog == (Key{}) || catalog != p.info.CatalogKey || before.key != p.info.BeforeKey || in.Before.Stamp != p.info.Before || in.Next != p.info.Next || len(in.Changes) != len(p.changes) {
 		return fault(IdentityMismatch, "topology-plan", "完整before/目录/版本不符")
 	}
 	for i, c := range in.Changes {
 		if c != p.changes[i] {
 			return fault(IdentityMismatch, "topology-plan", "净7B证明不符")
+		}
+	}
+	if p.prefix != nil {
+		if e := p.prefix.Validate(before.catalog, before.catalog.cliff); e != nil {
+			return e
 		}
 	}
 	return validateTopologyNet(before, in)
@@ -330,7 +350,7 @@ func validateTopologyNet(s *State, in UpdateInput) error {
 	if e := checkLimits(in.Limits); e != nil {
 		return e
 	}
-	if len(in.Before.View.Patch) != len(in.Changes) {
+	if !snapshotOverlayCount(in) {
 		return fault(InvalidInput, "topology-net", "overlay键与净证不同")
 	}
 	bound, m, e := ruleIdentity(in.Before.Ground)
@@ -346,10 +366,18 @@ func validateTopologyNet(s *State, in UpdateInput) error {
 			return fault(InvalidInput, "topology-net", "重复/越界/非净点")
 		}
 		seen[c.Index] = true
-		if in.Next.Revision == s.stamp.Revision {
+		if in.Next.Revision == s.stamp.Revision && !validAuthorBatch(s, in) {
 			return fault(IdentityMismatch, "topology-net", "净变化未推进版本")
 		}
-		if in.Before.View.Points[c.Index] != c.Before || pageGet(s.authorPages, uint32(c.Index)) != c.Before || in.Before.View.Patch[uint32(c.Index)] != c.After {
+		old, e := snapshotBefore(s, in, c.Index)
+		if e != nil {
+			return e
+		}
+		after, e := snapshotAfter(in, c.Index)
+		if e != nil {
+			return e
+		}
+		if old != c.Before || s.native == nil && pageGet(s.authorPages, uint32(c.Index)) != c.Before || after != c.After {
 			return fault(IdentityMismatch, "topology-net", "真实before/after不符")
 		}
 		var d [7]byte
@@ -360,7 +388,10 @@ func validateTopologyNet(s *State, in UpdateInput) error {
 		if s.Scheduled() {
 			mask = 0xbf
 		}
-		if d[1]&0xc0 != 0 || d[2] != 0 || d[3] != 0 || d[4]&^mask != 0 {
+		if in.nativeWater && s.native != nil && in.Before.View.Native != nil {
+			mask |= 0x40
+		}
+		if d[1]&0xc0 != 0 || (!in.nativeWater && (d[2] != 0 || d[3] != 0)) || d[3]&0xc0 != 0 || d[4]&^mask != 0 {
 			return fault(UnsupportedDomain, "topology-net", "夹带水/坡/保留位")
 		}
 	}
@@ -605,9 +636,18 @@ func mergeQualification(a, b HeightClosure) HeightClosure {
 	sort.Slice(a.QualificationChunks, func(i, j int) bool { return a.QualificationChunks[i] < a.QualificationChunks[j] })
 	return a
 }
-func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
+func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, error) {
+	in.nativeWater = in.Work.Water && before != nil && before.native != nil && in.Before.View.Native != nil
 	if e := validateTopologyNet(before, in.UpdateInput); e != nil {
 		return nil, e
+	}
+	originalBefore := before
+	if in.Prefix != nil {
+		var e error
+		before, e = before.RebindCliffPrefix(in.Prefix)
+		if e != nil {
+			return nil, e
+		}
 	}
 	if in.Catalog == nil || in.Catalog.info.Key != before.TopologyCatalogKey() || in.Layers == nil || in.Layers.Info().DefinitionKey != specialDefinitionKey(before.special) || in.Layers.Info().InconsistentCount != 0 {
 		return nil, fault(IdentityMismatch, "topology-input", "目录/当前层态未准备或不一致")
@@ -681,6 +721,10 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 	}
 	next := before.Clone()
 	next.stamp = in.Next
+	next.native = in.Before.View.Native
+	if !in.Work.Deferred && len(in.Changes) == 0 && before.native != nil && next.native != nil && before.native.AuthorKey() == next.native.AuthorKey() {
+		next.native = before.native
+	}
 	next.layerState = in.Layers
 	next.exportLimit = in.Limits.MaxExportBytes
 	if len(in.Work.GroundIDs) > 0 {
@@ -700,9 +744,9 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 			}
 		}
 	}
-	p := &TopologyPlan{after: next, changes: append([]PointChange(nil), in.Changes...)}
+	p := &TopologyPlan{after: next, changes: append([]PointChange(nil), in.Changes...), permit: in.batch, water: in.nativeWater, prefix: in.Prefix}
 	p.patch.Next = next
-	p.info = TopologyPlanInfo{CatalogKey: in.Catalog.info.Key, BeforeKey: before.key, TraceKey: in.Work.TraceKey, Before: before.stamp, Next: in.Next, NativeMaintenance: len(in.Work.DirtyRebuildChunks)+len(in.Work.HeightChunks) > 0}
+	p.info = TopologyPlanInfo{CatalogKey: originalBefore.TopologyCatalogKey(), BeforeKey: originalBefore.key, TraceKey: in.Work.TraceKey, Before: originalBefore.stamp, Next: in.Next, NativeMaintenance: len(in.Work.DirtyRebuildChunks)+len(in.Work.HeightChunks) > 0}
 	pointUpdates := map[uint32]pointValue{}
 	rawUpdates := map[uint32][7]byte{}
 	surfaceCandidates := map[CellID]bool{}
@@ -796,6 +840,7 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 		p.patch.CopiedBytes += b
 		return nil
 	}
+	nativeNormals := map[uint32][3]float32{}
 	normals := func(points []PointID) error {
 		updates := map[uint32]pointValue{}
 		for _, q := range points {
@@ -814,6 +859,9 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 			n, e := PointNormal(l, in.Before, q)
 			if e != nil {
 				return e
+			}
+			if next.native != nil {
+				nativeNormals[uint32(q)] = [3]float32(n)
 			}
 			if !equalVec(v.surface.Normal, n) {
 				v.surface.Normal = n
@@ -1055,6 +1103,34 @@ func PrepareTopology(before *State, in TopologyInput) (*TopologyPlan, error) {
 			}
 		}
 	}
+	if next.native != nil && len(nativeNormals) > 0 {
+		ids := make([]uint32, 0, len(nativeNormals))
+		for id := range nativeNormals {
+			ids = append(ids, id)
+		}
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		writes := make([]water.NativePointNormal, 0, len(ids))
+		for _, id := range ids {
+			writes = append(writes, water.NativePointNormal{Slot: id, Normal: nativeNormals[id]})
+		}
+		var e error
+		nativeLimit := in.Limits.MaxOwnedBytes
+		if in.Before.View.Native != nil {
+			owned, err := water.NativePointsOwnedBytes([]*water.NativePointView{next.native, in.Before.View.Native})
+			if err != nil {
+				return nil, err
+			}
+			extra := owned - next.native.Info().OwnedBytes
+			if extra >= nativeLimit {
+				return nil, fault(CapacityExceeded, "native-normal", "旧采样根与候选峰值不足")
+			}
+			nativeLimit -= extra
+		}
+		next.native, e = next.native.WithNormals(writes, water.NativePointLimits{MaxOwnedBytes: nativeLimit, MaxWorkSteps: uint64(len(ids)) + 1})
+		if e != nil {
+			return nil, e
+		}
+	}
 	next.refreshTopologyCost()
 	next.sealTopologySelection()
 	next.seal()
@@ -1190,7 +1266,7 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		return nil, SchedulePatch{}, e
 	}
 	n := p.after
-	if n.runtimeCount > before.runtimeCount && n.stamp.Revision == before.stamp.Revision {
+	if n.runtimeCount > before.runtimeCount && n.stamp.Revision == before.stamp.Revision && in.batch == nil {
 		if n.stamp.Revision == ^uint64(0) {
 			return nil, SchedulePatch{}, fault(CapacityExceeded, "author-revision", "作者版本溢出")
 		}

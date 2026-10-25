@@ -44,7 +44,7 @@ func (d *GroundDefinition) ShoreCellRead(view GroundView, x, y uint32, rules Sho
 	if d == nil || !d.compiled || view.Width < 2 || view.Height < 2 || count > math.MaxUint32 || x >= view.Width-1 || y >= view.Height-1 || view.Deformation != GroundDeformationInactive {
 		return out, invalid("岸浪定义、单格或ground状态无效")
 	}
-	if point == nil && count != uint64(len(view.Points)) {
+	if point == nil && count != view.PointCount() {
 		return out, invalid("岸浪ground正文长度无效")
 	}
 	if !finite(rules.TypeHeight) || !finite(rules.WavesDepth) || !finite(rules.CenterX) || !finite(rules.CenterY) {
@@ -57,7 +57,7 @@ func (d *GroundDefinition) ShoreCellRead(view GroundView, x, y uint32, rules Sho
 	indices := [4]uint32{y*view.Width + x, y*view.Width + x + 1, (y+1)*view.Width + x, (y+1)*view.Width + x + 1}
 	var pts [4][7]byte
 	for i, id := range indices {
-		pts[i] = k.point(id)
+		pts[i] = k.project(id, [7]byte{0, 0, 0, 0, 0x40, 0, 15})
 	}
 	if k.readError != nil {
 		return out, k.readError
@@ -75,8 +75,9 @@ func (d *GroundDefinition) ShoreCellRead(view GroundView, x, y uint32, rules Sho
 		if p[4]&0x40 == 0 {
 			continue
 		}
-		alias := id & 0x3ffff
+		alias := k.alias(id)
 		ground := k.height(id, int(alias%view.Width), int(alias/view.Width))
+		p = k.project(id, [7]byte{0, 0, 255, 63, 0x40})
 		water := nativeAdd(native32(float32(binary.LittleEndian.Uint16(p[2:4])&0x3fff)*.25-2048), native32(rules.TypeHeight))
 		if nativeSub(water, native32(ground)).Cmp(native32(rules.WavesDepth)) > 0 {
 			out.Mask |= [4]uint8{2, 1, 8, 4}[i]
@@ -96,6 +97,9 @@ func (d *GroundDefinition) ShoreCellRead(view GroundView, x, y uint32, rules Sho
 	out.Family = ShoreFamily(family)
 	out.Present = true
 	xy, err := shorePointXY(x, y, rules)
+	if view.Native != nil {
+		xy, err = view.Native.PackedXY(indices[0])
+	}
 	if err != nil {
 		return ShoreCellSelection{}, err
 	}
@@ -141,11 +145,11 @@ func (d *GroundDefinition) ShorePose(view GroundView, selection ShoreCellSelecti
 	}
 	index := (uint32(coords[1])*view.Width + uint32(coords[0])) & 0x3ffff
 	k := groundKernel{view: view}
-	p := k.point(index)
+	p := k.project(index, [7]byte{0, 0, 255, 63})
 	water := nativeAdd(native32(float32(binary.LittleEndian.Uint16(p[2:4])&0x3fff)*.25-2048), native32(rules.TypeHeight))
 	water = nativeAdd(water, native32(phaseZ))
 	water = nativeAdd(water, native32(math.Float32frombits(0x3dcccccd)))
 	out := selection.Position
 	out[2] = nativeStore(water)
-	return out, nil
+	return out, k.readError
 }

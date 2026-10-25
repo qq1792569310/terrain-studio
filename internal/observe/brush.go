@@ -28,7 +28,7 @@ func validateBrushCommand(cmd app.Command) error {
 			return fmt.Errorf("笔刷开始参数无效")
 		}
 		if v.Tool == editdoc.BrushRamp {
-			if v.Size != 0 || v.Shape != "" || v.Texture != nil || v.Cliff != nil || v.Ramp == nil {
+			if v.Water != nil || v.Size != 0 || v.Shape != "" || v.Texture != nil || v.Cliff != nil || v.Ramp == nil {
 				return fmt.Errorf("坡道只接受独立Ramp正文，不接受Size/Shape/Texture/Cliff")
 			}
 			r := v.Ramp
@@ -59,6 +59,9 @@ func validateBrushCommand(cmd app.Command) error {
 		if v.Ramp != nil || v.Size < 1 || v.Size > 8 || (v.Shape != editdoc.BrushCircle && v.Shape != editdoc.BrushSquare) {
 			return fmt.Errorf("普通笔刷形状/尺寸或混合Ramp正文无效")
 		}
+		if v.Water != nil && v.Tool != editdoc.BrushDeep && v.Tool != editdoc.BrushShallow {
+			return fmt.Errorf("此工具不得携Water")
+		}
 		switch v.Tool {
 		case editdoc.BrushRaise, editdoc.BrushLower, editdoc.BrushPlateau, editdoc.BrushNoise, editdoc.BrushSmooth:
 			if v.Texture != nil || v.Cliff != nil {
@@ -71,6 +74,10 @@ func validateBrushCommand(cmd app.Command) error {
 		case editdoc.BrushBlight:
 			if v.Texture != nil || v.Cliff != nil {
 				return fmt.Errorf("荒芜笔刷不接受纹理参数")
+			}
+		case editdoc.BrushDeep, editdoc.BrushShallow:
+			if v.Water == nil || v.Water.CliffID == ([4]byte{}) || v.Texture != nil || v.Cliff != nil {
+				return fmt.Errorf("深浅水需要唯一Water.CliffID，不接受自由水型/水位/随机规则")
 			}
 		case editdoc.BrushCliff:
 			if v.Texture != nil || v.Cliff == nil || v.Cliff.CliffID == ([4]byte{}) || v.Cliff.Operation > editdoc.CliffRaiseTwo {

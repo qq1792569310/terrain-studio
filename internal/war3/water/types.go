@@ -62,9 +62,44 @@ const (
 type GroundView struct {
 	Width, Height uint32
 	Points        [][7]byte
+	// Native非nil时是唯一运行记录来源；旧Points仅保明确dense独立调用。
+	Native *NativePointView
 	// Patch由调用方一次预检所有键域；核只同步借用，原点及邻点均先读overlay。
 	Patch       map[uint32][7]byte
 	Deformation GroundDeformation
+}
+
+func (v GroundView) PointCount() uint64 {
+	if v.Native != nil {
+		return uint64(v.Native.Info().PointCount)
+	}
+	return uint64(len(v.Points))
+}
+func (v GroundView) Point(index uint32) ([7]byte, error) {
+	return v.Project(index, [7]byte{255, 255, 255, 255, 255, 255, 255})
+}
+func (v GroundView) Project(index uint32, mask [7]byte) ([7]byte, error) {
+	if uint64(index) >= uint64(v.Width)*uint64(v.Height) {
+		return [7]byte{}, invalid("ground点越界")
+	}
+	if v.Native != nil {
+		i := v.Native.Info()
+		if i.Width != v.Width || i.Height != v.Height || len(v.Patch) != 0 {
+			return [7]byte{}, invalid("Native维度或外部overlay无效")
+		}
+		return v.Native.ProjectAuthor(index, mask)
+	}
+	if uint64(index) >= uint64(len(v.Points)) {
+		return [7]byte{}, invalid("ground正文不全")
+	}
+	p, ok := v.Patch[index]
+	if !ok {
+		p = v.Points[index]
+	}
+	for i := range p {
+		p[i] &= mask[i]
+	}
+	return p, nil
 }
 
 // GroundDefinition 仅持规则，不借用网格或共享可变邻域memo。

@@ -70,7 +70,11 @@ func (d *Document) planHeights(edits []HeightEdit) ([]TerrainPointChange, error)
 					if int64(len(changes)) >= d.historyLimit/24 {
 						return nil, ErrHistoryBudget
 					}
-					old := w3e.GroundHeight(d.point(index))
+					known, e := d.pointKnown(index)
+					if e != nil {
+						return nil, e
+					}
+					old := w3e.GroundHeight(known[:])
 					value = heightValue{old, old}
 				}
 				next := int64(value.after) + int64(edit.DeltaRaw)
@@ -92,7 +96,10 @@ func (d *Document) planHeights(edits []HeightEdit) ([]TerrainPointChange, error)
 	out := make([]TerrainPointChange, 0, len(indices))
 	for _, index := range indices {
 		value := changes[index]
-		before := d.pointValue(index)
+		before, e := d.pointKnown(index)
+		if e != nil {
+			return nil, e
+		}
 		after := before
 		w3e.SetGroundHeight(after[:], value.after)
 		out = append(out, TerrainPointChange{index % width, index / width, before, after})

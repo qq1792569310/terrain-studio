@@ -18,6 +18,17 @@ import (
 
 const effectMetadataLimit uint64 = 64 << 20
 const effectFrozenLimit uint64 = 64 << 20
+const maxShoreMaintenance = 256
+
+// 只记录成功逻辑维护的真实调用输入；不含种子、随机值或可写控制。
+type ShoreMaintenanceEvent struct {
+	Order         uint64
+	ActionOrdinal uint32
+	Kind          cliff.ScheduleActionKind
+	Chunk         uint32
+	Created       bool
+	Cells         uint32
+}
 
 type EffectSnapshot struct {
 	Present                                               bool
@@ -30,6 +41,8 @@ type EffectSnapshot struct {
 	Runtime                                               mdx.PRE2Cost
 	MetadataBytes, FrozenBytes                            uint64
 	ColdRetainedBytes                                     uint64
+	ShoreMaintenance                                      []ShoreMaintenanceEvent
+	ShoreMaintenanceTruncated                             bool
 }
 
 // 上界只读小型计数，不枚举粒子getter或为预算先复制整个运行目录。
@@ -42,6 +55,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 		return 0, nil
 	}
 	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(*d)) + 4096}, {uint64(cap(d.points)), 7}, {uint64(len(d.assets)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, {uint64(len(d.objects)), uint64(unsafe.Sizeof(effectModel{})) + 128}, {uint64(len(d.bindings)), uint64(unsafe.Sizeof(effectBinding{})) + 96}, {uint64(len(d.chunks)), 128}}
+	parts = append(parts, terrainMemoryPart{uint64(cap(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
 	for _, m := range d.objects {
 		parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 	}
@@ -235,6 +249,10 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if err != nil {
 			return err
 		}
+		quote, err = terrainMemoryBytes(terrainMemoryPart{1, quote}, terrainMemoryPart{uint64(len(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
+		if err != nil {
+			return err
+		}
 		retained := uint64(0)
 		for _, doc := range r.documents {
 			if doc.frozenBytes > effectFrozenLimit || retained > effectFrozenLimit-doc.frozenBytes {
@@ -259,6 +277,8 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels}
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: quote, ColdRetainedBytes: cold}
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
+		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
+		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated
 		return nil
 	})
 	return input, status, err

@@ -45,7 +45,11 @@ func (c *Controller) ReadCliffChoices(doc string, expected uint64, offset, limit
 	if s.DocID != doc || s.Revision != expected || p.Scene.DocID != doc {
 		return out, editdoc.ErrRevisionConflict
 	}
-	total, choices, err := p.CliffChoices(offset, limit)
+	palette, err := c.doc.ReadTerrainCliffPalette(expected)
+	if err != nil {
+		return out, err
+	}
+	total, choices, err := p.CliffChoicesFor(palette.CliffIDs, offset, limit)
 	if err != nil {
 		return out, err
 	}

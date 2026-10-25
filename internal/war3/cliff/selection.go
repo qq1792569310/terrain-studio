@@ -224,7 +224,7 @@ func rampType(l *GridLayout, s GroundSnapshot, cell CellID) (uint32, error) {
 	}
 	return typ, nil
 }
-func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
+func planSelectionNative(in SelectionInput) (*SelectionPlan, error) {
 	if e := validateSnapshot(in.Layout, in.Snapshot); e != nil {
 		return nil, e
 	}
@@ -477,7 +477,7 @@ func PlanSelection(in SelectionInput) (*SelectionPlan, error) {
 }
 
 // 资源选择可以检查完整可达字段，但实际display/PN/实例留给首个维护。
-func PlanLogicalSelection(in SelectionInput) (*SelectionPlan, error) {
+func planLogicalSelectionNative(in SelectionInput) (*SelectionPlan, error) {
 	p, e := PlanSelection(in)
 	if e != nil {
 		return nil, e

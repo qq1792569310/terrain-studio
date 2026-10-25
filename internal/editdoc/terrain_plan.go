@@ -20,6 +20,7 @@ const (
 	TerrainPlanTopology
 	TerrainPlanStampOnly
 	TerrainPlanRamp
+	TerrainPlanWater
 )
 
 type TerrainEventKind uint8
@@ -38,9 +39,11 @@ const (
 	TerrainHistoryTopology
 	TerrainHistoryRamp
 	TerrainHistoryRawHeight
+	TerrainHistoryWater
 )
 
 type TerrainPlanInfo struct {
+	StagesKey                                        [32]byte
 	DocID, CommandID                                 string
 	BaseRevision, Revision                           uint64
 	Kind                                             TerrainPlanKind
@@ -65,22 +68,29 @@ type TerrainPlanInfo struct {
 	HistorySource TerrainHistorySource
 }
 type TerrainPlan struct {
-	info              TerrainPlanInfo
-	before, next      cliff.GroundStamp
-	surface           cliff.HeightPatch
-	blight            blight.Patch
-	topology          *cliff.TopologyPlan
-	changes           []cliff.PointChange
-	points            []cliff.PointID
-	cells             []cliff.CellID
-	chunks            []cliff.ChunkID
-	palette           TerrainPaletteDelta
-	schedule          cliff.SchedulePatch
-	budgetBefore      TerrainBudgetCosts
-	budgetAfter       TerrainBudgetCosts
-	blightNewBytes    uint64
-	blightBudgetReady bool
-	renderBudget      TerrainRenderBudget
+	ground                      *water.GroundDefinition
+	stages                      []*TerrainPlan
+	nativeBefore, nativeAfter   *water.NativePointView
+	waterInfo                   *TerrainWaterPlanInfo
+	ensures                     []TerrainWaterEnsure
+	cliffPalette                TerrainCliffPaletteDelta
+	catalogBefore, catalogAfter *cliff.TopologyCatalog
+	info                        TerrainPlanInfo
+	before, next                cliff.GroundStamp
+	surface                     cliff.HeightPatch
+	blight                      blight.Patch
+	topology                    *cliff.TopologyPlan
+	changes                     []cliff.PointChange
+	points                      []cliff.PointID
+	cells                       []cliff.CellID
+	chunks                      []cliff.ChunkID
+	palette                     TerrainPaletteDelta
+	schedule                    cliff.SchedulePatch
+	budgetBefore                TerrainBudgetCosts
+	budgetAfter                 TerrainBudgetCosts
+	blightNewBytes              uint64
+	blightBudgetReady           bool
+	renderBudget                TerrainRenderBudget
 }
 type TerrainRenderBudget struct{ GroundChunks, WaterChunks, SurfaceExportBytes, BlightExportBytes, RetireReferenceCount uint64 }
 
@@ -93,14 +103,16 @@ func (p *TerrainPlan) BudgetRenderWork() TerrainRenderBudget {
 
 // 成本小值与opaque计划的真实前后键一起封存，不持有旧根或接收客户端填值。
 type TerrainBudgetCosts struct {
+	NativeOwnedBytes   uint64
 	SurfaceOwnedBytes  uint64
 	BlightOwnedBytes   uint64
 	DocumentOwnedBytes uint64
 }
 
 type TerrainBudgetRoot struct {
-	Surface *cliff.State
-	Blight  *blight.State
+	NativePoints *water.NativePointView
+	Surface      *cliff.State
+	Blight       *blight.State
 }
 
 // 调用方在并集函数之前持有此有限目录信用，返回即释放，不进入R或Owned正文。
@@ -134,33 +146,59 @@ func TerrainRootsOwnedBytes(roots []TerrainBudgetRoot) (uint64, error) {
 	}
 	s := make([]*cliff.State, 0, len(roots))
 	b := make([]*blight.State, 0, len(roots))
+	native := make([]*water.NativePointView, 0, len(roots)*2)
 	var stamp cliff.GroundStamp
 	var layout, catalog cliff.Key
-	for i, r := range roots {
+	firstSurface := true
+	for _, r := range roots {
+		if r.NativePoints != nil {
+			native = append(native, r.NativePoints)
+		}
+		if r.Surface == nil && r.Blight == nil && r.NativePoints != nil {
+			continue
+		}
 		if r.Surface == nil || r.Blight == nil || r.Blight.Info().SurfaceKey != r.Surface.Info().Key {
 			return 0, ErrInvalidEdit
 		}
 		info := r.Surface.Info()
-		if i == 0 {
+		if firstSurface {
+			firstSurface = false
 			stamp, layout, catalog = info.GroundStamp, info.LayoutKey, r.Surface.TopologyCatalogKey()
-		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || r.Surface.TopologyCatalogKey() != catalog {
+		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || (r.Surface.TopologyCatalogKey() != catalog && !s[0].TopologyCatalog().PrefixCompatible(r.Surface.TopologyCatalog())) {
 			return 0, ErrInvalidEdit
 		}
 		s = append(s, r.Surface, r.Blight.SurfaceRoot())
+		if r.Surface.NativePoints() != nil {
+			native = append(native, r.Surface.NativePoints())
+		}
 		b = append(b, r.Blight)
 	}
-	x, e := cliff.OwnedUnionBytes(s)
+	var x uint64
+	var e error
+	if len(s) > 0 {
+		x, e = cliff.OwnedUnionBytes(s)
+	}
 	if e != nil {
 		return 0, e
 	}
-	y, e := blight.OwnedUnionBytes(b)
+	var y uint64
+	if len(b) > 0 {
+		y, e = blight.OwnedUnionBytes(b)
+	}
 	if e != nil {
 		return 0, e
 	}
 	if x > ^uint64(0)-y {
 		return 0, ErrHistoryBudget
 	}
-	return x + y, nil
+	n, e := water.NativePointsOwnedBytes(native)
+	if e != nil {
+		return 0, e
+	}
+	if n > ^uint64(0)-x-y {
+		return 0, ErrHistoryBudget
+	}
+	return x + y + n, nil
 }
 
 func (p *TerrainPlan) PaletteDelta() TerrainPaletteDelta {
@@ -272,25 +310,52 @@ func (p *TerrainPlan) QualificationChunks(yield func(cliff.ChunkID) error) error
 	return nil
 }
 func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, in cliff.UpdateInput, catalog cliff.Key) error {
-	if p == nil || before == nil || beforeBlight == nil || p.surface.Next == nil || p.blight.Next == nil || catalog == (cliff.Key{}) || catalog != p.info.CatalogKey || before.TopologyCatalogKey() != catalog || before.Info().Key != p.info.BeforeSurfaceKey || beforeBlight.Info().Key != p.info.BeforeBlightKey || in.Before.Stamp != p.before || in.Next != p.next || len(in.Changes) != len(p.changes) || len(in.Before.View.Patch) != len(p.changes) {
+	if p == nil || before == nil || beforeBlight == nil || p.surface.Next == nil || p.blight.Next == nil || catalog == (cliff.Key{}) || catalog != p.info.CatalogKey || before.TopologyCatalogKey() != catalog || before.Info().Key != p.info.BeforeSurfaceKey || beforeBlight.Info().Key != p.info.BeforeBlightKey || in.Before.Stamp != p.before || in.Next != p.next || len(in.Changes) != len(p.changes) {
 		return fmt.Errorf("%w：TerrainPlan完整前驱不符", ErrInvalidEdit)
 	}
+	if p.nativeBefore != nil {
+		if before.NativePoints() == nil || before.NativePoints().Info().Key != p.nativeBefore.Info().Key || in.Before.View.Native == nil || in.Before.View.Native.Info().Key != p.nativeAfter.Info().Key || len(in.Before.View.Patch) != 0 {
+			return fmt.Errorf("%w：Native首尾或候选不符", ErrInvalidEdit)
+		}
+	} else if len(in.Before.View.Patch) != len(p.changes) {
+		return ErrInvalidEdit
+	}
 	for i, c := range p.changes {
-		if c != in.Changes[i] || uint64(c.Index) >= uint64(len(in.Before.View.Points)) || in.Before.View.Points[c.Index] != c.Before || in.Before.View.Patch[uint32(c.Index)] != c.After {
-			return fmt.Errorf("%w：TerrainPlan净7B证明不符", ErrInvalidEdit)
+		if c != in.Changes[i] || uint64(c.Index) >= in.Before.View.PointCount() {
+			return ErrInvalidEdit
+		}
+		var old [7]byte
+		var e error
+		if p.nativeBefore != nil {
+			old, e = p.nativeBefore.AuthorPoint(uint32(c.Index))
+		} else {
+			old = in.Before.View.Points[c.Index]
+		}
+		if e != nil {
+			return e
+		}
+		after, e := in.Before.View.Point(uint32(c.Index))
+		if e != nil {
+			return e
+		}
+		if old != c.Before || after != c.After {
+			return fmt.Errorf("%w：TerrainPlan完整7B净证不符", ErrInvalidEdit)
 		}
 	}
 	if p.info.AfterSurfaceKey != p.surface.Next.Info().Key || p.info.AfterBlightKey != p.blight.Next.Info().Key || p.blight.Next.Info().SurfaceKey != p.surface.Next.Info().Key {
-		return fmt.Errorf("%w：TerrainPlan派生正文不符", ErrInvalidEdit)
+		return ErrInvalidEdit
 	}
 	if before.Scheduled() {
 		i := p.info
 		if p.budgetBefore.SurfaceOwnedBytes != before.Cost().OwnedBytes || p.budgetBefore.BlightOwnedBytes != beforeBlight.Cost().OwnedBytes || p.budgetAfter.SurfaceOwnedBytes != p.surface.Next.Cost().OwnedBytes || p.budgetAfter.BlightOwnedBytes != p.blight.Next.Cost().OwnedBytes {
-			return fmt.Errorf("%w：TerrainPlan成本不是同体前后根", ErrInvalidEdit)
+			return ErrInvalidEdit
 		}
 		if i.BeforeOrder != before.ScheduleInfo().Order || i.BeforeAuthorKey != before.AuthorKey() || i.BeforePaletteKey != before.PaletteKey() || p.schedule.Next != p.surface.Next || p.schedule.Before != i.BeforeSchedule || p.schedule.After != i.AfterSchedule || i.AfterSchedule != p.surface.Next.ScheduleInfo() || i.AfterOrder <= i.BeforeOrder || i.AfterAuthorKey != p.surface.Next.AuthorKey() || i.AfterPaletteKey != p.surface.Next.PaletteKey() {
-			return fmt.Errorf("%w：TerrainPlan调度/作者/完整表边界不符", ErrInvalidEdit)
+			return fmt.Errorf("%w：TerrainPlan调度边界不符", ErrInvalidEdit)
 		}
+	}
+	if len(p.stages) > 0 {
+		return p.validateStages(before, beforeBlight)
 	}
 	if p.topology != nil {
 		return p.topology.Validate(before, in, catalog)
@@ -329,20 +394,43 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		return nil, ErrHistoryBudget
 	}
 	next := r.surface.Info().GroundStamp
-	if authorChanged {
+	if d.terrainBatch != nil {
+		next = d.terrainBatchNext
+	} else if authorChanged {
 		if next.Revision == ^uint64(0) {
 			return nil, ErrInvalidEdit
 		}
 		next.Revision++
 	}
 	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Deformation: water.GroundDeformationInactive, Patch: map[uint32][7]byte{}}}, Next: next, Limits: cliff.Limits{MaxOwnedBytes: lim.MaxOwnedBytes, MaxExportBytes: lim.MaxExportBytes}}
+	nativeDelta, eNative := d.nativeDelta(points)
+	if eNative != nil {
+		return nil, eNative
+	}
+	if nativeDelta != nil {
+		in.Before.View.Native = nativeDelta.after
+		in.Before.View.Patch = nil
+	}
 	for _, c := range points {
 		q := uint32(c.Y*int(d.terrain.Width) + c.X)
-		if uint64(q) >= uint64(len(r.author)) || r.author[q] != c.Before {
+		if uint64(q) >= uint64(len(r.author)) {
+			return nil, ErrInvalidEdit
+		}
+		old := r.author[q]
+		if nativeDelta != nil {
+			var e error
+			old, e = nativeDelta.before.AuthorPoint(q)
+			if e != nil {
+				return nil, e
+			}
+		}
+		if old != c.Before {
 			return nil, ErrInvalidEdit
 		}
 		in.Changes = append(in.Changes, cliff.PointChange{Index: cliff.PointID(q), Before: c.Before, After: c.After})
-		in.Before.View.Patch[q] = c.After
+		if nativeDelta == nil {
+			in.Before.View.Patch[q] = c.After
+		}
 	}
 	kind := TerrainPlanHeightMaterial
 	if len(points) == 0 && authorChanged {
@@ -354,7 +442,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 			kind = TerrainPlanRamp
 		}
 	}
-	p := &TerrainPlan{before: in.Before.Stamp, next: next, changes: append([]cliff.PointChange(nil), in.Changes...)}
+	p := &TerrainPlan{before: in.Before.Stamp, next: next, changes: append([]cliff.PointChange(nil), in.Changes...), cliffPalette: d.pendingCliff, ground: r.rules.Height.Ground()}
 	p.budgetBefore = d.terrainBudgetCosts()
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: next.Revision, Kind: kind, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, BeforeBlightKey: r.blight.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AuthorChanged: authorChanged, RandomDraws: draws, TraceKey: terrainTrace(in.Changes, kind)}
 	var queries []cliff.PointID
@@ -378,10 +466,12 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 			if uint64(q) >= uint64(len(r.author)) {
 				return [7]byte{}, ErrInvalidEdit
 			}
-			if v, ok := in.Before.View.Patch[q]; ok {
-				return v, nil
+			for _, c := range in.Changes {
+				if uint32(c.Index) == q {
+					return in.Before.View.Point(q)
+				}
 			}
-			return r.author[q], nil
+			return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
 		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
 		if e != nil {
 			return nil, e
@@ -393,7 +483,16 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		if order <= r.surface.ScheduleInfo().Order {
 			return nil, ErrInvalidEdit
 		}
-		p.topology, p.schedule, e = cliff.PrepareAuthor(r.surface, cliff.TopologyInput{UpdateInput: in, Catalog: r.catalog, Layers: layer.Next, Work: w}, order)
+		catalog := r.catalog
+		if p.cliffPalette.Transition != nil {
+			catalog = p.cliffPalette.Transition.AfterCatalog()
+		}
+		ti := cliff.TopologyInput{UpdateInput: in, Catalog: catalog, Layers: layer.Next, Work: w, Prefix: p.cliffPalette.Transition}
+		if d.terrainBatch != nil {
+			p.topology, p.schedule, e = d.terrainBatch.Prepare(ti, order)
+		} else {
+			p.topology, p.schedule, e = cliff.PrepareAuthor(r.surface, ti, order)
+		}
 		if e != nil {
 			return nil, e
 		}
@@ -416,10 +515,12 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 			if uint64(q) >= uint64(len(r.author)) {
 				return [7]byte{}, ErrInvalidEdit
 			}
-			if p, ok := in.Before.View.Patch[q]; ok {
-				return p, nil
+			for _, c := range in.Changes {
+				if uint32(c.Index) == q {
+					return in.Before.View.Point(q)
+				}
 			}
-			return r.author[q], nil
+			return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
 		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
 		if e != nil {
 			return nil, e
@@ -460,6 +561,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		return nil, e
 	}
 	p.info.RuntimeChanged = p.surface.Next.Info().DerivedKey != r.surface.Info().DerivedKey || p.blight.Next.Info().DerivedKey != r.blight.Info().DerivedKey
+	d.bindPlanNative(p, nativeDelta)
 	seen := map[cliff.PointID]bool{}
 	unique := queries[:0]
 	for _, q := range queries {
@@ -507,6 +609,22 @@ func (d *Document) installTerrain(p *TerrainPlan) {
 	}
 	r := d.terrainRuntime
 	r.surface, r.blight = p.surface.Next, p.blight.Next
+	if p.catalogAfter != nil {
+		r.catalog = p.catalogAfter
+		r.rules.CatalogKey = r.catalog.Info().Key
+		if d.brushRules.Cliff != nil {
+			d.brushRules.Cliff.CatalogKey = r.rules.CatalogKey
+		}
+	}
+	if p.nativeAfter != nil {
+		d.nativePoints = p.nativeAfter
+	}
+	if p.waterInfo != nil {
+		r.waterCreated = p.waterInfo.AfterCreated
+	}
+	if p.cliffPalette.AfterCliffIDs != nil {
+		d.terrain.CliffIDs = append([][4]byte(nil), p.cliffPalette.AfterCliffIDs...)
+	}
 	r.order = p.info.AfterOrder
 	if d.stroke != nil && d.stroke.begin.MaterialGrant != nil && r.materials != nil {
 		id := d.stroke.begin.MaterialGrant.info.GroundID
@@ -534,6 +652,7 @@ func (d *Document) checkPoliciesTerrain(points []TerrainPointChange, dirty []Dir
 		overlay[p.Y*int(d.terrain.Width)+p.X] = p.After
 	}
 	v := &TerrainPolicyView{active: true, info: TerrainPolicyInfo{DocID: d.id, BaseRevision: d.revision, Width: int(d.terrain.Width), Height: int(d.terrain.Height)}, point: d.pointValue, overlay: overlay}
+	v.nativeBefore, v.nativeAfter = plan.nativeBefore, plan.nativeAfter
 	e := func() error {
 		defer v.expire()
 		return d.terrainPolicy(TerrainIntent{Points: points, DirtyChunks: dirty, View: v, Terrain: plan})
@@ -707,8 +826,33 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		}
 		afterDoc += uint64(len(p.palette.AfterGroundIDs)) * 4
 	}
+	if p.cliffPalette.Transition != nil {
+		held := p.cliffPalette.Transition.RetainedMetadataBytes()
+		if d.stroke != nil && d.stroke.begin.CliffPrefix == p.cliffPalette.Transition {
+			if held > afterDoc {
+				return ErrHistoryBudget
+			}
+			afterDoc -= held
+		}
+		oldMeta := r.catalog.MetadataBytes()
+		if oldMeta > afterDoc {
+			return ErrHistoryBudget
+		}
+		afterDoc = afterDoc - oldMeta + p.cliffPalette.Transition.AfterCatalog().MetadataBytes()
+		oldHead := uint64(cap(d.terrain.CliffIDs)) * 4
+		if oldHead > afterDoc {
+			return ErrHistoryBudget
+		}
+		afterDoc = afterDoc - oldHead + uint64(len(p.cliffPalette.AfterCliffIDs))*4
+	}
 	p.budgetAfter = TerrainBudgetCosts{SurfaceOwnedBytes: p.info.SurfaceCost.OwnedBytes, BlightOwnedBytes: p.info.BlightCost.OwnedBytes, DocumentOwnedBytes: afterDoc}
-	meta := uint64(unsafe.Sizeof(*p)) + uint64(cap(p.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(p.points)+cap(p.cells)+cap(p.chunks))*4 + surfacePatchBytes(p.surface) + blightPatchBytes(p.blight) + paletteBytes(p.palette) + scheduleListBytes(p.schedule)
+	if p.nativeAfter != nil {
+		p.budgetAfter.NativeOwnedBytes = p.nativeAfter.Info().OwnedBytes
+	}
+	meta := uint64(unsafe.Sizeof(*p)) + uint64(cap(p.cliffPalette.AfterCliffIDs))*4 + uint64(cap(p.cliffPalette.Appended))*uint64(unsafe.Sizeof(TerrainCliffPaletteAppend{})) + uint64(cap(p.ensures))*uint64(unsafe.Sizeof(TerrainWaterEnsure{})) + uint64(cap(p.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(p.points)+cap(p.cells)+cap(p.chunks))*4 + surfacePatchBytes(p.surface) + blightPatchBytes(p.blight) + paletteBytes(p.palette) + scheduleListBytes(p.schedule)
+	if p.waterInfo != nil {
+		meta += uint64(unsafe.Sizeof(*p.waterInfo))
+	}
 	if p.topology != nil {
 		meta += p.topology.RetainedMetadataBytes()
 	}
@@ -721,14 +865,28 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	if snew > r.limits.MaxTraceBytes || bnew > r.limits.MaxTraceBytes-snew || meta > r.limits.MaxTraceBytes-snew-bnew {
 		return ErrHistoryBudget
 	}
-	p.info.RetainedBytes = snew + bnew + meta
+	nativeExtra := uint64(0)
+	if p.nativeBefore != nil && p.nativeAfter != nil {
+		n, e := water.NativePointsOwnedBytes([]*water.NativePointView{p.nativeBefore, p.nativeAfter})
+		if e != nil {
+			return e
+		}
+		if n < p.nativeBefore.Info().OwnedBytes {
+			return ErrInvalidEdit
+		}
+		nativeExtra = n - p.nativeBefore.Info().OwnedBytes
+	}
+	if nativeExtra > r.limits.MaxTraceBytes-snew-bnew-meta {
+		return ErrHistoryBudget
+	}
+	p.info.RetainedBytes = snew + bnew + meta + nativeExtra
 	// 一个规范bundle容纳两个palette、两个Surface及一个嵌套Schedule/Blight getter；几何转换另由B报价。
 	p.info.ExportBytes = 3*surfacePatchBytes(p.surface) + 2*paletteBytes(p.palette) + 2*scheduleListBytes(p.schedule) + blightPatchBytes(p.blight) + uint64(unsafe.Sizeof(cliff.SchedulePatch{})) + uint64(unsafe.Sizeof(cliff.HeightPatch{})) + uint64(unsafe.Sizeof(blight.Patch{})) + uint64(cap(p.changes))*(uint64(unsafe.Sizeof(cliff.PointChange{}))+128)
 	lim := r.limits
 	before := p.budgetBefore
 	after := p.budgetAfter
 	var bound uint64
-	for _, n := range []uint64{before.SurfaceOwnedBytes, before.BlightOwnedBytes, max(before.DocumentOwnedBytes, after.DocumentOwnedBytes), p.info.RetainedBytes, p.info.ExportBytes} {
+	for _, n := range []uint64{before.SurfaceOwnedBytes, before.BlightOwnedBytes, max(before.DocumentOwnedBytes, after.DocumentOwnedBytes), max(before.NativeOwnedBytes, after.NativeOwnedBytes), p.info.RetainedBytes, p.info.ExportBytes} {
 		if n > lim.MaxOwnedBytes-bound {
 			return ErrHistoryBudget
 		}
@@ -775,7 +933,7 @@ func (d *Document) sealTerrainRenderBudget(p *TerrainPlan) error {
 			g[a.Chunk] = true
 		}
 		switch a.Kind {
-		case cliff.ScheduleBuild, cliff.ScheduleHeight, cliff.ScheduleWater:
+		case cliff.ScheduleBuild, cliff.ScheduleWater:
 			w[a.Chunk] = true
 		}
 	}

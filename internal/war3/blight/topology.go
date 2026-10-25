@@ -109,7 +109,7 @@ func EstimateLogicalCold(in ColdInput) (Cost, error) {
 		return Cost{}, e
 	}
 	cost.ExportBytes = 0
-	if e = within(cost, uint64(len(in.Ground.View.Points)), in.Limits); e != nil {
+	if e = within(cost, in.Ground.View.PointCount(), in.Limits); e != nil {
 		return Cost{}, e
 	}
 	return cost, nil
@@ -122,7 +122,7 @@ func CompileLogicalCold(in ColdInput) (*State, error) {
 	}
 	layout := in.Surface.Layout().Info()
 	s := &State{definition: in.Definition, surface: in.Surface, layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
-	s.meta = newTable(uint64(len(in.Ground.View.Points)), func(id uint32) pointMeta { return pointMetadata(in.Ground.View.Points[id]) }, encodeMeta)
+	s.meta = newTable(in.Ground.View.PointCount(), func(id uint32) pointMeta { return nativePointMetadata(in.Ground.View, id) }, encodeMeta)
 	// fullCost(0)已计每块头；合法空头闭合Export/首次维护读口，不生成records或顶点。
 	s.chunks = newTable(s.chunkCount(), func(id uint32) *chunkData {
 		c := &chunkData{geometry: ChunkGeometry{Chunk: cliff.ChunkID(id), DefinitionKey: in.Definition.info.Key, NativeClass: 0xf0}}

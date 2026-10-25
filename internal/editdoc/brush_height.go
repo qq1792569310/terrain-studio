@@ -69,7 +69,11 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 	y0, y1 := max(0, cy-size+1), min(h-1, cy+size-1)
 	anchor := s.anchor
 	if !s.hasAnchor {
-		anchor = rawHeight(d.pointValue(cy*w + cx))
+		q, e := d.pointKnown(cy*w + cx)
+		if e != nil {
+			return nil, 0, e
+		}
+		anchor = rawHeight(q)
 	}
 	p := pointPlan{d: d, values: make(map[int][7]byte)}
 	selected := make([]int, 0, (x1-x0+1)*(y1-y0+1))
@@ -98,14 +102,14 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 				for ny := ny0; ny <= min(h-1, y+1); ny++ {
 					for nx := nx0; nx <= min(w-1, x+1); nx++ {
 						weight := kernel[(ny-ny0)*3+nx-nx0]
-						sum += rawHeight(d.pointValue(ny*w+nx)) * weight
+						sum += rawHeight(p.project(ny*w+nx, [7]byte{255, 63})) * weight
 						total += weight
 					}
 				}
 				if total == 0 {
 					return nil, 0, fmt.Errorf("%w：平滑邻域没有有效权重", ErrUnsupported)
 				}
-				scratch = append(scratch, float32(sum/total*float64(weights[1])+rawHeight(d.pointValue(index))*float64(weights[0])))
+				scratch = append(scratch, float32(sum/total*float64(weights[1])+rawHeight(p.project(index, [7]byte{255, 63}))*float64(weights[0])))
 			}
 		}
 	}
@@ -158,7 +162,11 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 	if err := p.relax(chunks); err != nil {
 		return nil, 0, err
 	}
-	return p.changes(), anchor, nil
+	changes := p.changes()
+	if p.err != nil {
+		return nil, 0, p.err
+	}
+	return changes, anchor, nil
 }
 
 // 原5A65A0/5A6710以深度优先访问八邻点；用显式栈保顺序，避免Go调用栈随地图扩大。
@@ -200,7 +208,7 @@ func (p *pointPlan) relax(chunks [][2]int) error {
 									distance *= 1.41421
 								}
 								limit := distance * float64(gradient)
-								neighbor := rawHeight(p.point(ny*w + nx))
+								neighbor := rawHeight(p.project(ny*w+nx, [7]byte{255, 63}))
 								up := float32(neighbor + limit)
 								if up < upper {
 									upper = up
@@ -245,18 +253,18 @@ func (p *pointPlan) relax(chunks [][2]int) error {
 			}
 		}
 	}
-	return nil
+	return p.err
 }
 
 // 原5F08B0/5F0920：本点优先，否则按X外Y内3×3找首个有效WaterFlag。
 func (p *pointPlan) waterHeightFloor(x, y int) (float32, bool) {
 	w, h := int(p.d.terrain.Width), int(p.d.terrain.Height)
-	if p.point(y*w + x)[4]&0x40 != 0 {
+	if p.project(y*w+x, [7]byte{0, 0, 0, 0, 0x40})[4]&0x40 != 0 {
 		return -64, true
 	}
 	for nx := max(0, x-1); nx <= min(w-1, x+1); nx++ {
 		for ny := max(0, y-1); ny <= min(h-1, y+1); ny++ {
-			if p.point(ny*w + nx)[4]&0x40 != 0 {
+			if p.project(ny*w+nx, [7]byte{0, 0, 0, 0, 0x40})[4]&0x40 != 0 {
 				return -math.Float32frombits(0x40cccccd) * 0.5, true
 			}
 		}

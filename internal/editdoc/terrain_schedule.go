@@ -26,7 +26,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	if meta.TerrainOrder != 0 && in.AfterOrder != meta.TerrainOrder {
 		return ChangeSet{}, ErrInvalidEdit
 	}
-	snapshot := cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Deformation: water.GroundDeformationInactive}}
+	snapshot := cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Native: d.nativePoints, Deformation: water.GroundDeformationInactive}}
 	if e := d.preflightTerrainCandidate(nil, nil, true); e != nil {
 		return ChangeSet{}, e
 	}
@@ -105,6 +105,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	p.blightNewBytes = bpLive
 	p.blightBudgetReady = true
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: after.GroundStamp.Revision, Kind: TerrainPlanTopology, EventKind: TerrainEventMaintenance, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, AfterSurfaceKey: after.Key, BeforeBlightKey: r.blight.Info().Key, AfterBlightKey: bp.Next.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AfterLayerKey: sp.Next.LayerState().Info().Key, TraceKey: [32]byte(sp.After.Key), AuthorChanged: len(delta.Appended) > 0, RuntimeChanged: r.surface.Info().DerivedKey != after.DerivedKey || r.blight.Info().DerivedKey != bp.Next.Info().DerivedKey, NativeMaintenance: true, SurfaceCost: sp.Next.Cost(), BlightCost: bp.Cost, BeforeOrder: sp.Before.Order, AfterOrder: sp.After.Order, BeforeAuthorKey: r.surface.AuthorKey(), AfterAuthorKey: sp.Next.AuthorKey(), BeforePaletteKey: r.surface.PaletteKey(), AfterPaletteKey: sp.Next.PaletteKey(), MaterialUniverseKey: cliff.Key(r.materials.info.Key), CommittedScopeKey: sp.After.ScopeKey, BeforeSchedule: sp.Before, AfterSchedule: sp.After, Ramp: true}
+	d.bindPlanNative(p, &NativePointDelta{before: d.nativePoints, after: sp.Next.NativePoints()})
 	p.budgetBefore = d.terrainBudgetCosts()
 	p.info.SurfaceCost.ExportBytes = sp.Next.SelectedExportBytes(sp.Surface.Touched)
 	for _, id := range sp.Touched {
@@ -255,7 +256,7 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 	if cap > 32<<20 {
 		return ErrHistoryBudget
 	}
-	doc := uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + blight.OwnedUnionWorkspaceBytes
+	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + blight.OwnedUnionWorkspaceBytes
 	chunks := uint64(0)
 	if work != nil {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
@@ -297,6 +298,10 @@ func (d *Document) pathingWorkspaceUpper(chunks uint64) uint64 {
 
 func (d *Document) preflightDocWorkspace(live, extra uint64) error {
 	cap := d.terrainRuntime.limits.MaxTraceBytes / 4
+	if d.batchRetained > cap {
+		return ErrHistoryBudget
+	}
+	cap -= d.batchRetained
 	if live > cap || extra > cap-live {
 		return ErrHistoryBudget
 	}

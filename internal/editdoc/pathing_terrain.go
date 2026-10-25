@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
@@ -12,20 +13,29 @@ var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 // 冷核覆盖原水/坡道/悬崖/特殊terrain区域；是否允许新编辑这些区域仍由显示政策决定。
 // 原5E8540的六类许可分别反置到内部1/2/4/8/10/20位。
 type terrainPathingKernel struct {
-	view         *pointPlan
-	palette      [][4]byte
-	s            *pathingState
-	classes      map[int]byte
-	ranks        map[int]int
-	high         map[int]bool
-	water        map[int]int
-	physical     map[int]bool
-	waterCorners map[int]int
-	special      map[int]int
+	groundDefinition *water.GroundDefinition
+	view             *pointPlan
+	palette          [][4]byte
+	s                *pathingState
+	classes          map[int]byte
+	ranks            map[int]int
+	high             map[int]bool
+	water            map[int]int
+	physical         map[int]bool
+	waterCorners     map[int]int
+	special          map[int]int
 }
 
 func newTerrainPathingKernel(view *pointPlan, s *pathingState) *terrainPathingKernel {
 	k := &terrainPathingKernel{view: view, s: s, classes: make(map[int]byte), ranks: make(map[int]int), high: make(map[int]bool), water: make(map[int]int), physical: make(map[int]bool), waterCorners: make(map[int]int), special: s.special, palette: view.d.terrain.GroundIDs}
+	if view.d.brushRules != nil {
+		g, e := water.CompileGround(water.GroundRules{MaxHeight: view.d.brushRules.MaxHeight})
+		if e != nil {
+			view.err = e
+		} else {
+			k.groundDefinition = g
+		}
+	}
 	return k
 }
 func newTerrainPathingKernelPalette(view *pointPlan, s *pathingState, ids [][4]byte) *terrainPathingKernel {
@@ -36,8 +46,15 @@ func newTerrainPathingKernelPalette(view *pointPlan, s *pathingState, ids [][4]b
 	return k
 }
 func (k *terrainPathingKernel) point(x, y int) [7]byte {
-	return k.view.point(y*int(k.view.d.terrain.Width) + x)
+	index := y*int(k.view.d.terrain.Width) + x
+	q := k.view.project(index, [7]byte{255, 63, 0, 0, 255, 0, 15})
+	if q[4]&0x40 != 0 && k.s != nil && k.s.rules.Water.Present {
+		v := k.view.project(index, [7]byte{0, 0, 255, 63})
+		q[2], q[3] = v[2], v[3]
+	}
+	return q
 }
+
 func (k *terrainPathingKernel) valid(x, y int) bool {
 	return x >= 0 && y >= 0 && x < int(k.view.d.terrain.Width) && y < int(k.view.d.terrain.Height)
 }
@@ -216,6 +233,17 @@ func (k *terrainPathingKernel) rampOffset(x, y int) float64 {
 	return 0
 }
 func (k *terrainPathingKernel) visualHeight(x, y int) float64 {
+	if k.view.nativeBase() != nil {
+		if k.groundDefinition == nil {
+			k.view.err = ErrUnsupported
+			return 0
+		}
+		z, e := k.groundDefinition.GroundHeightRecords(uint32(k.view.d.terrain.Width), uint32(k.view.d.terrain.Height), uint32(y*int(k.view.d.terrain.Width)+x), func(i uint32) (water.NativePointRecord, error) { return k.view.record(int(i)) })
+		if e != nil {
+			k.view.err = e
+		}
+		return float64(z)
+	}
 	return rawHeight(k.point(x, y)) + float64(k.layer(x, y))*128 - 256 + k.rampOffset(x, y)
 }
 func (k *terrainPathingKernel) waterClass(x, y int) int {
@@ -411,7 +439,7 @@ func (p *pathingPlan) rebuildAllTerrain(view *pointPlan) error {
 			}
 		}
 	}
-	return nil
+	return view.err
 }
 func pointChunks(points []TerrainPointChange, w, h int) [][2]int {
 	set := make(map[[2]int]struct{})
@@ -440,7 +468,7 @@ func (p *pathingPlan) rebuildTerrain(view *pointPlan, points []TerrainPointChang
 			}
 		}
 	}
-	return nil
+	return view.err
 }
 
 func (k *terrainPathingKernel) canBlight(x, y int) bool {
@@ -482,5 +510,5 @@ func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.Chunk
 			}
 		}
 	}
-	return nil
+	return view.err
 }

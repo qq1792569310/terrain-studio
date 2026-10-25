@@ -22,7 +22,7 @@ func (d *GroundDefinition) check(view GroundView, index uint32) error {
 		return invalid("ground定义未编译")
 	}
 	count := uint64(view.Width) * uint64(view.Height)
-	if view.Width == 0 || view.Height == 0 || count > uint64(^uint32(0)) || count != uint64(len(view.Points)) || uint64(index) >= count {
+	if view.Width == 0 || view.Height == 0 || count > uint64(^uint32(0)) || count != view.PointCount() || uint64(index) >= count || view.Native != nil && len(view.Patch) != 0 {
 		return invalid("ground维度、正文或查询索引无效")
 	}
 	if view.Deformation != GroundDeformationInactive {
@@ -37,8 +37,9 @@ func (d *GroundDefinition) GroundHeight(view GroundView, index uint32) (float32,
 		return 0, err
 	}
 	k := groundKernel{view: view, minimum: int(d.initialMinLayer)}
-	alias := index & 0x3ffff
-	return k.height(index, int(alias%view.Width), int(alias/view.Width)), nil
+	alias := k.alias(index)
+	z := k.height(index, int(alias%view.Width), int(alias/view.Width))
+	return z, k.readError
 }
 
 // WaterCorner 分别保5EF2D0与5EF710的坐标和舍入域，不由Depth反推GroundZ。
@@ -50,8 +51,8 @@ func (d *GroundDefinition) WaterCorner(view GroundView, index uint32, typeHeight
 		return CornerSample{}, invalid("类型水高不是有限数")
 	}
 	k := groundKernel{view: view, minimum: int(d.initialMinLayer)}
-	p := k.point(index)
-	alias := index & 0x3ffff
+	p := k.project(index, [7]byte{0, 0, 255, 63, 0x40})
+	alias := k.alias(index)
 	ground := k.height(index, int(alias%view.Width), int(alias/view.Width))
 	direct := k.height(index, int(index%view.Width), int(index/view.Width))
 	water := nativeAdd(native32(float32(binary.LittleEndian.Uint16(p[2:4])&0x3fff)*0.25-2048), native32(typeHeight))
@@ -61,20 +62,62 @@ func (d *GroundDefinition) WaterCorner(view GroundView, index uint32, typeHeight
 		return CornerSample{}, invalid("水高或深度float32存储溢出")
 	}
 	return CornerSample{GroundZ: ground, StaticZ: static, Depth: depth,
-		Wet: p[4]&0x40 != 0 && nativeSub(water, native32(ground)).Sign() > 0}, nil
+		Wet: p[4]&0x40 != 0 && nativeSub(water, native32(ground)).Sign() > 0}, k.readError
 }
 
 type groundKernel struct {
-	view      GroundView
-	read      func(uint32) ([7]byte, error)
-	readError error
-	minimum   int
-	highs     map[uint32]bool
-	ranks     map[uint32]int
-	classes   map[uint32]byte
+	recordRead func(uint32) (NativePointRecord, error)
+	view       GroundView
+	read       func(uint32) ([7]byte, error)
+	readError  error
+	minimum    int
+	highs      map[uint32]bool
+	ranks      map[uint32]int
+	classes    map[uint32]byte
 }
 
 func (k *groundKernel) point(index uint32) [7]byte {
+	return k.project(index, [7]byte{255, 63, 0, 0, 0x10, 0, 15})
+}
+func (k *groundKernel) alias(index uint32) uint32 {
+	if k.recordRead != nil {
+		r, e := k.recordRead(index)
+		if e == nil && r.KnownMask[1]&0x3ffff != 0x3ffff {
+			e = &NativePointUnknownError{index, [7]uint32{0, 0x3ffff}, r.KnownMask}
+		}
+		if e != nil && k.readError == nil {
+			k.readError = e
+		}
+		return r.Words[1] & 0x3ffff
+	}
+	if k.view.Native != nil {
+		q, e := k.view.Native.WriterID(index)
+		if e != nil && k.readError == nil {
+			k.readError = e
+		}
+		return q
+	}
+	return index & 0x3ffff
+}
+func (k *groundKernel) project(index uint32, mask [7]byte) [7]byte {
+	if k.recordRead != nil {
+		r, e := k.recordRead(index)
+		var q [7]byte
+		if e == nil {
+			q, e = ProjectNativeAuthor(r, mask)
+		}
+		if e != nil && k.readError == nil {
+			k.readError = e
+		}
+		return q
+	}
+	if k.view.Native != nil {
+		v, e := k.view.Project(index, mask)
+		if e != nil && k.readError == nil {
+			k.readError = e
+		}
+		return v
+	}
 	if value, ok := k.view.Patch[index]; ok {
 		return value
 	}
@@ -86,6 +129,17 @@ func (k *groundKernel) point(index uint32) [7]byte {
 		return value
 	}
 	return k.view.Points[index]
+}
+
+// 作者私有COW覆盖只借record读取器，查询期间不物化整张运行图。
+func (d *GroundDefinition) GroundHeightRecords(width, height, index uint32, read func(uint32) (NativePointRecord, error)) (float32, error) {
+	if d == nil || !d.compiled || read == nil || width == 0 || height == 0 || uint64(index) >= uint64(width)*uint64(height) {
+		return 0, invalid("原运行H7读取器无效")
+	}
+	k := groundKernel{view: GroundView{Width: width, Height: height, Deformation: GroundDeformationInactive}, minimum: int(d.initialMinLayer), recordRead: read}
+	id := k.alias(index)
+	z := k.height(index, int(id%width), int(id/width))
+	return z, k.readError
 }
 func (k *groundKernel) valid(x, y int) bool {
 	return x >= 0 && y >= 0 && uint64(x) < uint64(k.view.Width) && uint64(y) < uint64(k.view.Height)

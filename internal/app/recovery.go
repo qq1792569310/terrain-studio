@@ -13,6 +13,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // 槽位在作者提交前预留，完整delta最多四笔；后台worker等Apply，不等独立present。
@@ -24,24 +25,27 @@ const terrainLedgerBytes = uint64(16 << 10)
 
 // 固定八个同步阶段，票据只保预算和有限基底引用，不保getter或已释放阶段正文。
 type terrainBudgetLedger struct {
-	documentOwned uint64
-	baseRoot      editdoc.TerrainBudgetRoot
-	clockOwned    uint64
-	clockFixed    uint64
-	rootOwned     uint64
-	rootUpper     uint64
-	rootCache     [24]terrainRootIdentity
-	rootCacheN    int
-	owner         render.TerrainRecoveryQuote
-	cpRoot        editdoc.TerrainBudgetRoot
-	cpRetained    uint64
-	work          [8]*terrainWorkspaceCredit
+	documentOwned   uint64
+	documentNative  *water.NativePointView
+	documentCatalog *cliff.TopologyCatalog
+	initialCatalog  terrainCatalogIdentity
+	baseRoot        editdoc.TerrainBudgetRoot
+	clockOwned      uint64
+	clockFixed      uint64
+	rootOwned       uint64
+	rootUpper       uint64
+	rootCache       [24]terrainRootIdentity
+	rootCacheN      int
+	owner           render.TerrainRecoveryQuote
+	cpRoot          editdoc.TerrainBudgetRoot
+	cpRetained      uint64
+	work            [8]*terrainWorkspaceCredit
 }
 
 // 缓存只有身份小值，绝不以缓存强引用保住已退休的正文。
 type terrainRootIdentity struct {
-	surface, blight       uintptr
-	surfaceKey, blightKey [32]byte
+	surface, blight, native          uintptr
+	surfaceKey, blightKey, nativeKey [32]byte
 }
 
 func terrainRootID(root editdoc.TerrainBudgetRoot) terrainRootIdentity {
@@ -51,6 +55,9 @@ func terrainRootID(root editdoc.TerrainBudgetRoot) terrainRootIdentity {
 	}
 	if root.Blight != nil {
 		id.blight, id.blightKey = uintptr(unsafe.Pointer(root.Blight)), [32]byte(root.Blight.Info().Key)
+	}
+	if root.NativePoints != nil {
+		id.native, id.nativeKey = uintptr(unsafe.Pointer(root.NativePoints)), root.NativePoints.Info().Key
 	}
 	return id
 }
@@ -158,7 +165,7 @@ func terrainPreparedRoot(p *sceneimport.Prepared) editdoc.TerrainBudgetRoot {
 	if p == nil || p.Cliffs == nil || p.Scene.Blight == nil {
 		return editdoc.TerrainBudgetRoot{}
 	}
-	return editdoc.TerrainBudgetRoot{Surface: p.Cliffs.State, Blight: p.Scene.Blight.State}
+	return editdoc.TerrainBudgetRoot{Surface: p.Cliffs.State, Blight: p.Scene.Blight.State, NativePoints: p.Scene.NativePoints}
 }
 
 func terrainDeltaOwned(d *editdoc.ChangeSet) (uint64, error) {
@@ -218,6 +225,8 @@ func terrainClockWorkspace(p *sceneimport.Prepared, objects int) (uint64, error)
 	}
 	if p.Scene.Water != nil {
 		parts = append(parts, terrainMemoryPart{uint64(len(p.Scene.Water.Definitions)), 2048})
+	} else if p.Scene.WaterResources != nil {
+		parts = append(parts, terrainMemoryPart{uint64(p.Scene.WaterResources.Info().TypeCount), 2048})
 	}
 	return terrainMemoryBytes(parts...)
 }
@@ -265,14 +274,16 @@ func (c *Controller) refreshTerrainDocumentLocked() error {
 		if last == nil || last.Terrain == nil {
 			return editdoc.ErrRevisionConflict
 		}
-		root = editdoc.TerrainBudgetRoot{Surface: last.Terrain.AfterSurface(), Blight: last.Terrain.AfterBlight()}
+		root = editdoc.TerrainBudgetRoot{Surface: last.Terrain.AfterSurface(), Blight: last.Terrain.AfterBlight(), NativePoints: last.Terrain.NativeAfter()}
 	}
-	if root.Surface == nil || root.Blight == nil || runtime.Surface.Info().Key != root.Surface.Info().Key || runtime.Blight.Info().Key != root.Blight.Info().Key {
+	if root.Surface == nil || root.Blight == nil || runtime.Surface.Info().Key != root.Surface.Info().Key || runtime.Blight.Info().Key != root.Blight.Info().Key || runtime.NativePoints != nil && (root.NativePoints == nil || runtime.NativePoints.Info().Key != root.NativePoints.Info().Key) {
 		return fmt.Errorf("%w：Document当前根没有完整排队前缀", editdoc.ErrRevisionConflict)
 	}
 	cost, err := c.doc.TerrainBudgetCosts(state.DocID, state.Revision)
 	if err == nil {
 		c.terrainBudget.documentOwned = cost.DocumentOwnedBytes
+		c.terrainBudget.documentNative = runtime.NativePoints
+		c.terrainBudget.documentCatalog = runtime.Catalog
 		if c.terrainBudget.baseRoot.Surface == nil {
 			c.terrainBudget.baseRoot = terrainPreparedRoot(c.prepared)
 		}
@@ -292,7 +303,7 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 	var storage [24]editdoc.TerrainBudgetRoot
 	roots := storage[:0]
 	appendRoot := func(root editdoc.TerrainBudgetRoot) {
-		if root.Surface != nil || root.Blight != nil {
+		if root.Surface != nil || root.Blight != nil || root.NativePoints != nil {
 			for _, old := range roots {
 				if old == root {
 					return
@@ -309,6 +320,9 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 		return 0, editdoc.ErrRevisionConflict
 	}
 	appendRoot(base)
+	if c.terrainBudget.documentNative != nil {
+		appendRoot(editdoc.TerrainBudgetRoot{Surface: base.Surface, Blight: base.Blight, NativePoints: c.terrainBudget.documentNative})
+	}
 	appendRoot(c.terrainBudget.cpRoot)
 	resident, err := terrainPreparedResident(p)
 	if err != nil {
@@ -355,6 +369,11 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 			return 0, err
 		}
 	}
+	catalogHeld, err := c.terrainHeldCatalogBytesLocked(roots)
+	if err != nil {
+		return 0, err
+	}
+	parts = append(parts, terrainMemoryPart{1, catalogHeld})
 	parts = append(parts, terrainMemoryPart{uint64(len(c.jobs)), uint64(unsafe.Sizeof(Job{})) + 512})
 	for _, job := range c.jobs {
 		if job.Delta != nil {
@@ -378,7 +397,38 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 				return 0, err
 			}
 		}
-		if len(roots) == 1 && base.Blight.SurfaceRoot() == base.Surface {
+		// Native根不属于Surface/Blight正文；新旧页并集目录建立前先保住各强根上界。
+		var nativeRoots [48]*water.NativePointView
+		nativeN := 0
+		addNative := func(v *water.NativePointView) error {
+			if v == nil {
+				return nil
+			}
+			for i := 0; i < nativeN; i++ {
+				if nativeRoots[i] == v {
+					return nil
+				}
+			}
+			if nativeN == len(nativeRoots) {
+				return editdoc.ErrHistoryBudget
+			}
+			nativeRoots[nativeN] = v
+			nativeN++
+			var e error
+			upper, e = terrainMemoryBytes(terrainMemoryPart{1, upper}, terrainMemoryPart{1, v.Info().OwnedBytes})
+			return e
+		}
+		for _, root := range roots {
+			if err = addNative(root.NativePoints); err != nil {
+				return 0, err
+			}
+			if root.Surface != nil {
+				if err = addNative(root.Surface.NativePoints()); err != nil {
+					return 0, err
+				}
+			}
+		}
+		if len(roots) == 1 && base.Blight.SurfaceRoot() == base.Surface && base.NativePoints == nil && base.Surface.NativePoints() == nil {
 			// 同一受信S/B对的Blight已排借用Surface，可直接用完整小摘要而无需目录。
 			owned, err = terrainMemoryBytes(terrainMemoryPart{1, base.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, base.Blight.Info().Cost.OwnedBytes})
 		} else {
@@ -551,6 +601,15 @@ func (c *Controller) cacheTerrainOwnerQuote(r *render.Renderer, q render.Terrain
 	if q.Identity.DocID != c.prepared.Scene.DocID || q.Identity.Revision != c.mirrorRevision || q.Identity.Scene != c.scene || q.Identity.Order != c.terrainAcceptedOrder || q.Identity.SurfaceKey != render.AssetKey(root.Surface.Info().Key) || q.Identity.BlightKey != render.AssetKey(root.Blight.Info().Key) || q.Identity.PaletteKey != render.AssetKey(root.Surface.PaletteKey()) || q.Identity.ScopeKey != render.AssetKey(root.Surface.ScheduleInfo().ScopeKey) || q.Identity.WaterCatalog != waterCatalog {
 		return editdoc.ErrRevisionConflict
 	}
+	if q.Identity.WaterPreparedCatalog != preparedWaterCatalog(c.prepared) || q.Identity.WaterCreated != (c.prepared.Scene.Water != nil) {
+		return editdoc.ErrRevisionConflict
+	}
+	if c.prepared.Scene.NativePoints != nil && q.Identity.NativePointsKey != render.AssetKey(c.prepared.Scene.NativePoints.Info().Key) {
+		return editdoc.ErrRevisionConflict
+	}
+	if c.prepared.Scene.Cliffs != nil && (q.Identity.CliffResourceUniverse != c.prepared.Scene.Cliffs.ResourceUniverseKey || q.Identity.CliffCatalogKey != render.AssetKey(c.prepared.Cliffs.Topology.Catalog.Info().Key) || q.Identity.CliffPaletteKey != render.AssetKey(editdoc.TerrainCliffPaletteKey(c.prepared.Terrain.CliffIDs))) {
+		return editdoc.ErrRevisionConflict
+	}
 	c.terrainBudget.owner = q
 	c.wakeRenderLocked()
 	return nil
@@ -607,7 +666,7 @@ func quoteColdTerrainBudget(d *editdoc.Document, p *sceneimport.Prepared) (*terr
 	if err != nil {
 		return nil, err
 	}
-	owned, err := terrainMemoryBytes(terrainMemoryPart{1, costs.SurfaceOwnedBytes}, terrainMemoryPart{1, costs.BlightOwnedBytes})
+	owned, err := terrainMemoryBytes(terrainMemoryPart{1, costs.SurfaceOwnedBytes}, terrainMemoryPart{1, costs.BlightOwnedBytes}, terrainMemoryPart{1, costs.NativeOwnedBytes})
 	if err != nil {
 		return nil, err
 	}
@@ -766,7 +825,7 @@ func (c *Controller) queueRenderDelta(job string, generation uint64, delta *edit
 	if delta.Terrain != nil {
 		info := delta.Terrain.Info()
 		entry.beforeOrder, entry.afterOrder = info.BeforeOrder, info.AfterOrder
-		if info.MaterialUniverseKey == ([32]byte{}) {
+		if info.AfterOrder == 0 {
 			entry.beforeOrder, entry.afterOrder = c.terrainQueuedOrder, c.jobs[job].order
 		}
 		if entry.beforeOrder != c.terrainQueuedOrder {
@@ -834,6 +893,9 @@ func (c *Controller) renderAppliedLocked(d editdoc.ChangeSet) {
 }
 
 func updatePreparedMirror(p *sceneimport.Prepared, d editdoc.ChangeSet) {
+	if d.Native != nil {
+		p.Scene.NativePoints = d.Native.After()
+	}
 	for _, v := range d.Points {
 		index := v.Y*p.Terrain.Width + v.X
 		copy(p.GroundBytes[index*7:], v.After[:])
@@ -889,6 +951,10 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 	mirror.Scene.Terrain.Points = append([][7]byte(nil), previous.Scene.Terrain.Points...)
 	if previous.Cliffs != nil {
 		v := *previous.Cliffs
+		if previous.Cliffs.Topology != nil {
+			topology := *previous.Cliffs.Topology
+			v.Topology = &topology
+		}
 		mirror.Cliffs = &v
 		source := *previous.Scene.Cliffs
 		mirror.Scene.Cliffs = &source
@@ -935,6 +1001,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		}
 		pending = append(pending, converted)
 		updatePreparedMirror(&mirror, d)
+		publishWaterMirror(&mirror, nil, d.Terrain)
 		if d.Terrain != nil {
 			mirror.Cliffs.State = d.Terrain.AfterSurface()
 			mirror.Scene.Cliffs.State = mirror.Cliffs.State
@@ -961,6 +1028,12 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		if !fresh.RampReady() || mirror.Ramp.Universe != fresh.Ramp.Universe || mirror.Scene.TerrainMaterials.PaletteKey != fresh.Scene.TerrainMaterials.PaletteKey || !samePalette(mirror.Scene.TerrainMaterials.GroundIDs, fresh.Scene.TerrainMaterials.GroundIDs) || mirror.Cliffs.State.Info().Key != fresh.Cliffs.State.Info().Key || mirror.Cliffs.State.ScheduleInfo() != fresh.Cliffs.State.ScheduleInfo() {
 			return errors.New("恢复尾部没有到达完整Universe/作者表/执行调度根")
 		}
+	}
+	if fresh.Scene.NativePoints != nil && (mirror.Scene.NativePoints == nil || mirror.Scene.NativePoints.Info().Key != fresh.Scene.NativePoints.Info().Key) {
+		return errors.New("恢复尾部没有到达同一Native运行根")
+	}
+	if !samePalette(mirror.Terrain.CliffIDs, fresh.Terrain.CliffIDs) {
+		return errors.New("恢复尾部没有到达完整sticky Cliff头")
 	}
 	fresh.Scene.FixedShadowState = checkpoint
 	fresh.Scene.PendingShadowChanges = pending
@@ -1028,6 +1101,9 @@ func prepareModelRecovery(clock *playbackClock, checkpoint *render.ModelRecovery
 	}
 	next := clock.clone()
 	for _, delta := range fresh.Scene.PendingShadowChanges {
+		if err := acceptWaterTransition(next, fresh, delta.TerrainPlan); err != nil {
+			return nil, fmt.Errorf("恢复真实ensure版本%d：%w", delta.Revision, err)
+		}
 		if err := next.apply(delta); err != nil {
 			return nil, fmt.Errorf("恢复模型tail版本%d：%w", delta.Revision, err)
 		}
@@ -1079,7 +1155,7 @@ func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *ren
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	clock.water, err = newWaterClock(prepared.Scene.Water)
+	clock.water, err = newPreparedWaterClock(prepared)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("准备真实冷水基线：%w", err)
 	}
@@ -1118,7 +1194,7 @@ func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, r
 	if root.Surface == nil || root.Blight == nil {
 		return editdoc.ErrHistoryBudget
 	}
-	owned, err := terrainMemoryBytes(terrainMemoryPart{1, root.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, root.Blight.Info().Cost.OwnedBytes})
+	owned, err := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{root})
 	if err != nil {
 		return err
 	}

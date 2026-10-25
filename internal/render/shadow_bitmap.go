@@ -121,7 +121,7 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 	if err != nil {
 		return FixedShadowState{}, err
 	}
-	t, err := newTerrain(input.Terrain, input.Ground, textures, state)
+	t, err := newTerrainWithNative(input.Terrain, input.Ground, textures, input.NativePoints, state)
 	if err != nil {
 		return FixedShadowState{}, err
 	}

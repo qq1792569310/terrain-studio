@@ -16,6 +16,7 @@ type capabilityPreparation struct {
 	Special *PreparedSpecial
 	Water   *PreparedWater
 	Shore   *PreparedShore
+	Native  *water.NativePointView
 }
 
 func (c capabilityPreparation) specialReady(seed editdoc.SceneSeed) bool {
@@ -82,7 +83,7 @@ func (r *terrainPolicyRead) cell(x, y int, height bool) error {
 		return nil
 	}
 	for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
-		before, after, err := r.point(xy[0], xy[1])
+		before, after, err := r.view.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
 		if err != nil {
 			return err
 		}
@@ -97,16 +98,48 @@ func (r *terrainPolicyRead) cell(x, y int, height bool) error {
 }
 
 // 冷目录完整性、当前实际所需族和干图无依赖是三层；只按实时作者View读取真正H7 stencil。
-func (m *CapabilityManifest) checkShoreSelection(view *editdoc.TerrainPolicyView, x, y int) error {
+func (m *CapabilityManifest) checkShoreSelection(view *editdoc.TerrainPolicyView, x, y int, plans ...*editdoc.TerrainPlan) error {
 	s := m.shore
-	if s == nil || !s.Rules.TypeCreated || !s.Rules.Enabled || !s.Rules.CliffShore && !s.Rules.RollingShore {
+	if s == nil {
+		return nil
+	}
+	rules := s.Rules
+	if len(plans) == 1 && plans[0] != nil {
+		if wi, ok := plans[0].WaterInfo(); ok {
+			rules.TypeCreated = wi.AfterCreated
+		}
+	}
+	if !rules.TypeCreated || !rules.Enabled || !rules.CliffShore && !rules.RollingShore {
 		return nil
 	}
 	if !s.BaseReady() {
 		return fmt.Errorf("%w：岸浪基础目录未准备", editdoc.ErrUnsupported)
 	}
 	for _, after := range []bool{false, true} {
-		selection, err := s.Ground.ShoreCellRead(water.GroundView{Width: uint32(m.width), Height: uint32(m.height), Deformation: water.GroundDeformationInactive}, uint32(x), uint32(y), s.Rules, func(index uint32) ([7]byte, error) {
+		phaseRules := rules
+		if len(plans) == 1 && plans[0] != nil {
+			if wi, ok := plans[0].WaterInfo(); ok {
+				phaseRules.TypeCreated = wi.BeforeCreated
+				if after {
+					phaseRules.TypeCreated = wi.AfterCreated
+				}
+			}
+		}
+		if !phaseRules.TypeCreated {
+			continue
+		}
+		ground := water.GroundView{Width: uint32(m.width), Height: uint32(m.height), Deformation: water.GroundDeformationInactive}
+		ground.Native = view.NativeBefore()
+		if after {
+			ground.Native = view.NativeAfter()
+		}
+		if len(plans) == 1 && plans[0] != nil {
+			ground.Native = plans[0].NativeBefore()
+			if after {
+				ground.Native = plans[0].NativeAfter()
+			}
+		}
+		selection, err := s.Ground.ShoreCellRead(ground, uint32(x), uint32(y), phaseRules, func(index uint32) ([7]byte, error) {
 			a, b, e := view.Point(int(index)%m.width, int(index)/m.width)
 			if after {
 				return b, e

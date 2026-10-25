@@ -30,9 +30,12 @@ type terrainData struct {
 	cliffPreview     bool
 	layout           *cliff.GridLayout
 	state            *cliff.State
+	native           *water.NativePointView
 	groundDefinition *water.GroundDefinition
 	stamp            cliff.GroundStamp
 	catalog          AssetKey
+	cliffUniverse    AssetKey
+	cliffResources   AssetKey
 	runtimeGround    []GroundTexture
 	runtimeObjects   []cliff.TextureObjectKey
 	groundFallback   *CliffTextureBinding
@@ -72,6 +75,10 @@ func (c terrainChunk) groundBounds(blight *blightChunkGPU) bounds {
 }
 
 func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef, prepared ...*cliff.State) (*terrainData, error) {
+	return newTerrainWithNative(s, mapping, textures, nil, prepared...)
+}
+
+func newTerrainWithNative(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]rendering.SceneResourceRef, native *water.NativePointView, prepared ...*cliff.State) (*terrainData, error) {
 	scheduled := len(prepared) > 0 && prepared[0] != nil && prepared[0].Scheduled()
 	if s.Width < 2 || s.Height < 2 {
 		return nil, fmt.Errorf("%w：地形尺寸%d×%d，至少需要2×2格点", ErrInvalidInput, s.Width, s.Height)
@@ -121,7 +128,10 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 	}
 	s.Points = append([][7]byte(nil), s.Points...)
 	s.GroundTiles = append([]uint32(nil), s.GroundTiles...)
-	t := &terrainData{source: s, layout: layout, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1, objectTokens: make(map[cliff.TextureObjectKey]uint32), textures: textures}
+	if err := validateNativeSource(native, s); err != nil {
+		return nil, err
+	}
+	t := &terrainData{source: s, native: native, layout: layout, columns: (int(s.Width)-2)/chunkTiles + 1, rows: (int(s.Height)-2)/chunkTiles + 1, objectTokens: make(map[cliff.TextureObjectKey]uint32), textures: textures}
 	t.rampPreview = scheduled
 	t.stamp = cliff.GroundStamp{DocumentID: "legacy", Revision: 1, SourceSHA: legacyGroundSHA(s)}
 	if len(prepared) > 0 && prepared[0] != nil {
@@ -144,6 +154,10 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 		}
 	}
 	for i, p := range s.Points {
+		if native != nil {
+			// 原盘不是Native运行值；实际消费时由同根精确Known门验证地材。
+			break
+		}
 		index := int(p[4] & 15)
 		if index >= len(t.ground) && !scheduled {
 			return nil, fmt.Errorf("%w：地形点%d（%d,%d）的低四位地面索引%d超出原表%d项（原byte4=%02x）", ErrInvalidInput, i, uint64(i)%uint64(s.Width), uint64(i)/uint64(s.Width), index, len(t.ground), p[4])
@@ -154,16 +168,21 @@ func newTerrain(s TerrainSource, mapping []GroundTexture, textures map[AssetKey]
 }
 
 func (t *terrainData) point(x, y int, patch map[uint32][7]byte) [7]byte {
+	p, err := t.pointChecked(x, y, patch)
+	if err != nil {
+		panic(err)
+	}
+	return p
+}
+
+func (t *terrainData) pointChecked(x, y int, patch map[uint32][7]byte) ([7]byte, error) {
 	x = max(0, min(int(t.source.Width)-1, x))
 	y = max(0, min(int(t.source.Height)-1, y))
 	i := uint32(y*int(t.source.Width) + x)
-	if p, ok := patch[i]; ok {
-		return p
-	}
-	return t.source.Points[i]
+	return t.pointValue(i, patch)
 }
 func (t *terrainData) height(x, y int, patch map[uint32][7]byte) float32 {
-	p, err := cliff.PointSurface(t.layout, cliff.GroundSnapshot{Stamp: t.stamp, View: terrainGroundView(t.source, patch), Ground: t.groundDefinition}, cliff.PointID(y*int(t.source.Width)+x))
+	p, err := cliff.PointSurface(t.layout, cliff.GroundSnapshot{Stamp: t.stamp, View: t.nativeGroundView(patch), Ground: t.groundDefinition}, cliff.PointID(y*int(t.source.Width)+x))
 	if err != nil {
 		return nonFiniteTerrain()
 	}
@@ -365,7 +384,7 @@ type terrainPatchPlan struct {
 
 // 旧私有入口仍供高度合同使用，实际发布同时区分材质与receiver几何。
 func (t *terrainData) planHeight(points []TerrainPointChange) (map[uint32][7]byte, []int, error) {
-	if actualTerrainKind(points)&(TerrainChangeGroundMaterial|TerrainChangeTopology) != 0 {
+	if actualTerrainKind(points)&(TerrainChangeGroundMaterial|TerrainChangeTopology|TerrainChangeWaterRaw|TerrainChangeWaterFlag) != 0 {
 		return nil, nil, fmt.Errorf("%w：高度私有入口不能夹带材质", ErrUnsupported)
 	}
 	p, err := t.planPatch(points)
@@ -377,7 +396,11 @@ func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...
 	patch := make(map[uint32][7]byte, len(points))
 	dirty := make(map[int]bool)
 	for _, p := range points {
-		if uint64(p.Index) >= uint64(len(t.source.Points)) || t.source.Points[p.Index] != p.Before {
+		old, err := t.pointValue(p.Index, nil)
+		if err != nil {
+			return out, err
+		}
+		if uint64(p.Index) >= t.nativeGroundView(nil).PointCount() || old != p.Before {
 			return out, fmt.Errorf("%w：地形旧7B点不匹配", ErrConflict)
 		}
 		if _, ok := patch[p.Index]; ok {
@@ -393,6 +416,13 @@ func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...
 			if t.rampPreview && len(trustedTopology) > 1 && trustedTopology[1] {
 				before[4] &^= 0x90
 				after[4] &^= 0x90
+			}
+			if len(trustedTopology) > 2 && trustedTopology[2] {
+				before[2], after[2] = 0, 0
+				before[3] &= 0xc0
+				after[3] &= 0xc0
+				before[4] &^= 0x40
+				after[4] &^= 0x40
 			}
 		}
 		if before != after {
@@ -411,10 +441,23 @@ func (t *terrainData) planPatch(points []TerrainPointChange, trustedTopology ...
 		x, y := int(p.Index%t.source.Width), int(p.Index/t.source.Width)
 		height := binary.LittleEndian.Uint16(p.Before[:2]) != binary.LittleEndian.Uint16(p.After[:2])
 		if height && !t.cliffPreview {
-			level := t.point(x, y, nil)[6] & 15
+			at, err := t.pointValue(p.Index, nil)
+			if err != nil {
+				return out, err
+			}
+			level := at[6] & 15
 			for yy := max(0, y-2); yy <= min(int(t.source.Height)-1, y+2); yy++ {
 				for xx := max(0, x-2); xx <= min(int(t.source.Width)-1, x+2); xx++ {
-					for _, q := range [2][7]byte{t.point(xx, yy, nil), t.point(xx, yy, patch)} {
+					index := uint32(yy*int(t.source.Width) + xx)
+					old, err := t.pointValue(index, nil)
+					if err != nil {
+						return out, err
+					}
+					next, err := t.pointValue(index, patch)
+					if err != nil {
+						return out, err
+					}
+					for _, q := range [2][7]byte{old, next} {
 						unsupported := byte(0x70)
 						if t.waterPreview {
 							unsupported &^= 0x40

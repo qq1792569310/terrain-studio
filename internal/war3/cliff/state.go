@@ -6,6 +6,7 @@ import (
 	"math"
 	"runtime"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
@@ -86,6 +87,7 @@ type pointValue struct {
 	variation byte
 }
 type State struct {
+	native                    *water.NativePointView
 	logicalCold               bool
 	logicalPointKey           Key
 	layout                    *GridLayout
@@ -258,6 +260,10 @@ func (s *State) seal() {
 	copy(s.derived[:], h.Sum(nil))
 	h = sha256.New()
 	h.Write(s.derived[:])
+	if s.native != nil {
+		k := s.native.Info().Key
+		h.Write(k[:])
+	}
 	if s.schedule != nil {
 		a := s.AuthorKey()
 		h.Write(a[:])
@@ -372,6 +378,10 @@ func (s *State) AuthorKey() Key {
 	}
 	h := sha256.New()
 	h.Write([]byte("R11/Author/1"))
+	if s.native != nil {
+		k := s.native.AuthorKey()
+		h.Write(k[:])
+	}
 	p := pageKey(s.authorPages)
 	h.Write(p[:])
 	p = s.PaletteKey()

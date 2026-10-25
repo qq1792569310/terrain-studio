@@ -1,6 +1,6 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪/必要PRE2、水域高度、两profile、历史/恢复、HTTP新帧及保存冷开闭环通过。本文描述作者→派生→呈现→历史→保存边界，原生源码、V3策略、产品合同与真实运行证据分别识别。
+2026-10-26 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪/必要PRE2、水域高度、两profile、历史/恢复、HTTP新帧及保存冷开闭环通过。本文描述作者→派生→呈现→历史→保存边界，原生源码、V3策略、产品合同与真实运行证据分别识别。
 
 ## 当前作者矩阵
 
@@ -14,9 +14,11 @@
 | 普通cliff五算子 | 原CliffIDs内降两层/降一层/匹配/升一层/升两层，完整作者/派生/HTTP/MCP/历史/保存；[0.11](ACCEPTANCE-0.11.0.md) | 本身是普通干陆支持域，不泛化为水/任意复杂域 |
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
-| 水、special、区域等 | 原水/special显示及合法高度触发的真实岸浪/PRE2派生已验 | 水位/深浅水、普通cliff水尾、special增删旋转/顶部空间及区域独立作者尚未接产品；岸浪是运行实例，不新增DOO作者 |
+| 水、special、区域等 | 原水/special显示及合法高度触发的真实岸浪/PRE2派生已验 | 0.15候选深浅水与普通cliff水尾已实现、待集中验收；任意水位、special增删旋转/顶部空间及区域独立作者仍未完成；岸浪是运行实例，不新增DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
+
+[R14／0.15](R14-WATER-AUTHOR-PLAN.md)已完成三段作者、135完整cliff水尾、真实CliffID追加、Dormant激活、Native已证域及直接合同/助手；当前仅静态交付，尚无0.15功能通过。Cliff头采用V3 sticky-prefix，未知运行字段在实际Before/派生/保存需用时拒绝，不能借原盘保全填未知。
 
 ## 原子事务、资源与暖态
 
@@ -24,7 +26,7 @@ A唯一管理作者正文、历史、原包、派生与保存，C后台准备受
 
 TerrainPolicy消费同Doc实际调用期View和同体TerrainPlan，不保留借用、不重入Doc、不做I/O；B独立核完整7B净证和派生闭包。DirtyShoreline仅描述潜在查询域，真实岸浪建退沿有序SchedulePatch.Actions，H7读取核前后实际所需族；缺必需消费者在作者提交前拒绝，无关潜在坏资源不误卡合法干图。
 
-scheduled历史的Topology维护Kind不代替原笔画身份。Document封存HeightMaterial/Topology/Ramp/RawHeight/Unknown来源，Undo/Redo只回放既有net；仅高度/材质来源且完整7B合法可走水高度消费者，cliff历史即使净低14也不获水尾例外。Plateau首stamp同高仍走原松弛尾，不是只采样；135可合法归一化未标水邻点，Shift不能绕过该尾。
+scheduled历史的Topology维护Kind不代替原笔画身份。Document封存HeightMaterial/Topology/Ramp/RawHeight/Unknown来源；0.15另封真实Water来源及原Origin，Undo/Redo只回放既有net；仅高度/材质来源且完整7B合法可走水高度消费者，普通cliff历史须真实CliffTail Origin才授本批水尾，不能仅凭净低14或History bool放行。Plateau首stamp同高仍走原松弛尾，不是只采样；135可合法归一化未标水邻点，Shift不能绕过该尾。
 
 进程共享KKWE随机事务已在0.9/后续工具接入，失败不消费随机，成功原序消费；不再沿用旧文档私有seed1说明。公网无seed后门，不能由实际结果倒造golden；跨PID绝对随机相位及现场种子值不属于已验保证。
 
@@ -66,6 +68,6 @@ A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作
 
 ## 后续完成判据
 
-每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise与R13岸浪/PRE2/水域高度已完成受支持闭环；深浅水/普通cliff水尾虽已有[后续静态原证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)，仍未接产品，不能只改water位。special作者不能只改footprint。
+每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise与R13岸浪/PRE2/水域高度已完成受支持闭环；R14深浅水/普通cliff水尾已依[同SHA原证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)完成本批产品链及静态交付，尚待根集中验收，不能只凭water位或局部结果报通过。special作者不能只改footprint。
 
 原报告与原计划保形成时失败、未执行门和关闭依据，不反写通过；历史入口见[施工索引](CONSTRUCTION-PLAN.md)。本次最终九文档维护只做静态核对，不把资料或文档维护冒产品实现。

@@ -19,6 +19,7 @@ type CliffBrushRules struct {
 }
 type TerrainRuntimeLimits struct{ MaxOwnedBytes, MaxExportBytes, MaxWorkSteps, MaxTraceBytes uint64 }
 type TerrainRuntimeBinding struct {
+	Water           *TerrainWaterBinding
 	DocID           string
 	Revision        uint64
 	Catalog         *cliff.TopologyCatalog
@@ -30,20 +31,25 @@ type TerrainRuntimeBinding struct {
 	ScheduleEnabled bool
 }
 type TerrainRuntimeSnapshot struct {
-	DocID     string
-	Revision  uint64
-	Catalog   *cliff.TopologyCatalog
-	Surface   *cliff.State
-	Blight    *blight.State
-	Materials *MaterialUniverse
-	Schedule  cliff.ScheduleSummary
+	NativePoints *water.NativePointView
+	WaterCreated bool
+	WaterBinding *TerrainWaterBinding
+	DocID        string
+	Revision     uint64
+	Catalog      *cliff.TopologyCatalog
+	Surface      *cliff.State
+	Blight       *blight.State
+	Materials    *MaterialUniverse
+	Schedule     cliff.ScheduleSummary
 }
 type terrainRuntime struct {
-	catalog *cliff.TopologyCatalog
-	surface *cliff.State
-	blight  *blight.State
-	rules   CliffBrushRules
-	limits  TerrainRuntimeLimits
+	water        *TerrainWaterBinding
+	waterCreated bool
+	catalog      *cliff.TopologyCatalog
+	surface      *cliff.State
+	blight       *blight.State
+	rules        CliffBrushRules
+	limits       TerrainRuntimeLimits
 	// 唯一Doc同步借用基底；提交点更新此数组，任何Plan都不保留它。
 	author    [][7]byte
 	materials *MaterialUniverse
@@ -61,6 +67,11 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 		return e
 	}
 	defer d.unlockWrite()
+	if in.Water != nil {
+		if e := d.validateWaterBinding(in.Water); e != nil {
+			return e
+		}
+	}
 	if d.terrainRuntime != nil || d.stroke != nil || d.pathing == nil || d.brushRules == nil || in.DocID != d.id || in.Revision != d.revision || in.Revision == 0 {
 		return fmt.Errorf("%w：只允许同版冷准备绑定一次", ErrRevisionConflict)
 	}
@@ -95,11 +106,18 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 		return ErrHistoryBudget
 	}
 	// 完整复制和全7B配对仅此冷入口；热路只沿net点更新同步视图。
-	author := make([][7]byte, n)
-	for j := range author {
-		author[j] = d.pointValue(j)
+	native := d.nativePoints
+	if native == nil && in.Water != nil {
+		native = in.Water.NativePoints
 	}
-	snapshot := cliff.GroundSnapshot{Stamp: i.GroundStamp, Ground: in.CliffRules.Height.Ground(), View: water.GroundView{Width: g.Width, Height: g.Height, Points: author, Deformation: water.GroundDeformationInactive}}
+	// Native分支的旧数组只保有界长度目录；所有取值必须经过不可变Known视图。
+	author := make([][7]byte, n)
+	if native == nil {
+		for j := range author {
+			author[j] = d.pointValue(j)
+		}
+	}
+	snapshot := cliff.GroundSnapshot{Stamp: i.GroundStamp, Ground: in.CliffRules.Height.Ground(), View: water.GroundView{Width: g.Width, Height: g.Height, Points: author, Native: native, Deformation: water.GroundDeformationInactive}}
 	next := i.GroundStamp
 	if next.Revision == math.MaxUint64 {
 		return ErrInvalidEdit
@@ -151,6 +169,16 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 		d.rebindBlightPalette(in.Materials)
 	}
 	d.terrainRuntime = &terrainRuntime{catalog: in.Catalog, surface: in.Surface, blight: in.Blight, rules: r, limits: in.Limits, author: author, materials: in.Materials}
+	if in.Water != nil {
+		q := *in.Water
+		d.terrainRuntime.water = &q
+		d.terrainRuntime.waterCreated = q.InitiallyCreated
+	}
+	if d.nativePoints == nil && native != nil {
+		d.nativeOriginalAuthorKey = native.AuthorKey()
+		d.nativeSavedAuthorKey = d.nativeOriginalAuthorKey
+	}
+	d.nativePoints = native
 	d.publishState()
 	return nil
 }
@@ -170,7 +198,7 @@ func (d *Document) TerrainRuntime(expectedDocID string, expectedRevision uint64)
 	if r == nil {
 		return TerrainRuntimeSnapshot{}, ErrUnsupported
 	}
-	return TerrainRuntimeSnapshot{DocID: d.id, Revision: d.revision, Catalog: r.catalog, Surface: r.surface, Blight: r.blight, Materials: r.materials, Schedule: r.surface.ScheduleInfo()}, nil
+	return TerrainRuntimeSnapshot{DocID: d.id, Revision: d.revision, Catalog: r.catalog, Surface: r.surface, Blight: r.blight, Materials: r.materials, Schedule: r.surface.ScheduleInfo(), NativePoints: d.nativePoints, WaterCreated: r.waterCreated, WaterBinding: r.water}, nil
 }
 
 // D只计当前Doc地形持有；不把冷Universe、归档、Surface或Blight借页混入。
@@ -228,7 +256,7 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	var out TerrainBudgetCosts
 	var n uint64
 	if r != nil {
-		n += uint64(unsafe.Sizeof(*r)) + uint64(len(r.author))*7
+		n += uint64(unsafe.Sizeof(*r)) + uint64(len(r.author))*7 + r.catalog.MetadataBytes()
 		out.SurfaceOwnedBytes, out.BlightOwnedBytes = r.surface.Cost().OwnedBytes, r.blight.Cost().OwnedBytes
 	}
 	n += uint64(len(d.pointPages)) * uint64(unsafe.Sizeof([]byte{}))
@@ -262,7 +290,17 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 		}
 		n += uint64(len(p.profiles))*uint64(unsafe.Sizeof(pathingProfileKey{})+unsafe.Sizeof(PlacementPathingRule{})) + uint64(len(p.ground))*uint64(4+unsafe.Sizeof(GroundPathingRule{})) + uint64(len(p.special))*uint64(2*unsafe.Sizeof(int(0)))
 	}
+	n += uint64(cap(d.originalCliffIDs)+cap(d.savedCliffIDs)) * 4
+	if d.stroke != nil {
+		n += uint64(unsafe.Sizeof(*d.stroke)) + uint64(len(d.stroke.points))*64 + uint64(len(d.stroke.nativeRecords))*(uint64(nativeHistoryRecordBytes)+48)
+		if p := d.stroke.begin.CliffPrefix; p != nil {
+			n += p.RetainedMetadataBytes()
+		}
+	}
 	out.DocumentOwnedBytes = n
+	if d.nativePoints != nil {
+		out.NativeOwnedBytes = d.nativePoints.Info().OwnedBytes
+	}
 	return out
 }
 func (d *Document) currentPaletteShared() bool {

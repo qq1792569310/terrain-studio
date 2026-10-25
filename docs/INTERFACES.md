@@ -1,8 +1,8 @@
 # V3 当前接口与所有权
 
-2026-10-25 更新。最新已验接口基线为[0.14.0](ACCEPTANCE-0.14.0.md)，[R13](R13-SHORE-PRE2-PLAN.md)岸浪、必要PRE2、水域高度/profile及历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
+2026-10-26 更新。最新已验接口基线为[0.14.0](ACCEPTANCE-0.14.0.md)，[R13](R13-SHORE-PRE2-PLAN.md)岸浪、必要PRE2、水域高度/profile及历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
 
-普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有，深浅水新作者与普通cliff水尾尚未接入产品。
+普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有，R14／0.15候选已实现深浅水、普通cliff水尾、首水、Cliff头与Native链，尚待根集中验收。
 
 ## 依赖方向与 owner
 
@@ -27,7 +27,7 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 - Apply/Undo/Redo在任何作者页、历史游标、随机状态或贡献发布前，完整核意图、实际点、全部halo、政策与预算；未支持真实消费者整事务拒绝。
 - 作者稳定Handle与运行slot/generation分别表达。RuntimeAngle为权威运行角，冷兼容只做一次；运行态角变化不冒DOO作者字段变化。
 
-已验工具为Raise/Lower/Plateau/Smooth/Noise五高度、普通texture、blight、cliff五算子和ramp。Noise复用low14、共享随机事务、历史与原直接派生，忽略Shift，无公开强度或seed。水word/WaterFlag及独立special作者仍无授权入口；不能因renderer能消费原有数据而放开其写位。
+已验工具为Raise/Lower/Plateau/Smooth/Noise五高度、普通texture、blight、cliff五算子和ramp。Noise复用low14、共享随机事务、历史与原直接派生，忽略Shift，无公开强度或seed。0.15候选deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag；独立special作者仍无入口，renderer能力不自行授写位。
 
 ## 同体地形计划与暖态
 
@@ -39,6 +39,12 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 
 成本区分累计分配、同时峰值、返回后保留与导出；候选/实例限额、共享根并集、三checkpoint与四尾信用按真实生命周期预扣，不用提高限额或清空旧尾逃避。详细冻结合同与实测限制见[0.12报告](ACCEPTANCE-0.12.0.md)及其两份修复计划。
 
+R14具体实现桥见[运行API补订](../tmp/r14-20261025/c-runtime-api/runtime-api-contract-r1-implementation.md)：InitialScene统一持NativePoints与WaterResources；ChangeSet传A opaque NativeDelta，TerrainPlan含Native双根、Stage与连续Order、WaterInfo/Ensures和CliffPaletteDelta。Stage仅受信外层batch消费，不放宽普通same-rev维护门。TerrainWaterOrigin/原HistorySource与完整7B共同授位，Origin0 readonly信息不授位。
+
+完整Cliff头发现由既有v3_cliff_choices分页当前头＋Master缺项，给FromMaster/ExpectedAppendIndex/StoredType/ConsumedCliffID；资源universe与逻辑头分域。CompileCliffPrefix核真实旧头与ModelID/来源不改义；CP保自己的旧catalog/hash/native，tail逐前缀到最终目录，不用最终Catalog覆盖旧CP。
+
+Dormant clock仅保同宿主整数tick游标，真实ensure后沿原增量接续，暖全干不清相位。Native D/旧CP根物理页并集、活动prefix候选D、私有catalog元数据与共享冷GEOS/纹理分账；首次水Quote按AfterCreated type1预扣，旧flight引用保真实生命周期。
+
 ## 受信资源与能力
 
 [Prepare/PrepareRecovery](../internal/sceneimport/import.go)在后台准备独立候选；地图优先，明确缺失才进入客户端归档优先序，坏读/坏容器不换来源。每份已消费定义/纹理/模型保实际路径、来源、长度/SHA和字段状态；缺、空、稀疏、坏值不混淆。没有新模块消费者的未来字段不半接。
@@ -47,7 +53,7 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 
 Profile只有实际主网格/全部消费者、pathing/footprint与固定shadow已知且完整准备后才Editable；不再沿用R1“只能pathing=none”的旧限制。unknown和未支持FX继续明确拒绝。Special pathing footprint不能替代实际模型XY读取范围。
 
-冷摘要是来源事实，不是当前热几何全文。R13把潜在完整水/shore资源预冷与真实类型创建分开；count0不读无用模型stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断干陆工具。干图首次水型激活及水word/special新作者仍须后续完整模块。
+冷摘要是来源事实，不是当前热几何全文。R13把潜在完整水/shore资源预冷与真实类型创建分开；count0不读无用模型stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断干陆工具。0.15候选首水与水word作者已接完整链、尚待验；special新作者另属未完成模块。
 
 R13实际桥见[实施接口收口](../tmp/r13-20261025/c-native-facts/runtime-api-contract-r1-implementation.md)：独立PRE2Definition允许纯效果；逐emitter纹理保源TextureID/TEXS/ownID，真实profile替换保sampler。RuntimeSourceKey与AssetKey、LogicalSourceKey分域，当前缓存归一和最后Doc owner释放属明确V3策略，不能冒原缓存完全1:1。
 

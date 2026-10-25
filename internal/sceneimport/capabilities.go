@@ -44,6 +44,7 @@ type CapabilityManifest struct {
 	rampAllowed        []bool
 	rampReasons        []string
 	waterReady         bool
+	waterCatalog       [32]byte
 	waterHeightReady   bool
 	shore              *PreparedShore
 	blightReady        bool
@@ -153,6 +154,9 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 	var ready *PreparedCliffs
 	if len(prepared) > 0 {
 		m.waterHeightReady = prepared[0].Water != nil && prepared[0].Shore.RuntimeReady()
+		if prepared[0].Water != nil {
+			m.waterCatalog = [32]byte(prepared[0].Water.Source.Phase.CatalogHash)
+		}
 		m.shore = prepared[0].Shore
 		ready = prepared[0].Cliffs
 	}
@@ -194,14 +198,29 @@ func (i *importer) newCapabilityManifest(seed editdoc.SceneSeed, profiles []Prof
 			m.stats.EditableProfiles++
 		}
 	}
-	point := func(x, y int) []byte { return t.Points[(y*t.Width+x)*7 : (y*t.Width+x+1)*7] }
+	point := func(x, y int) ([7]byte, error) {
+		if len(prepared) != 0 && prepared[0].Native != nil {
+			return prepared[0].Native.ProjectAuthor(uint32(y*t.Width+x), [7]byte{0, 0, 0, 0, w3e.WaterFlag | w3e.RampFlag, 0, 15})
+		}
+		var p [7]byte
+		copy(p[:], t.Points[(y*t.Width+x)*7:(y*t.Width+x+1)*7])
+		return p, nil
+	}
 	for y := 0; y < t.Height-1; y++ {
 		for x := 0; x < t.Width-1; x++ {
 			reason := ""
 			heightReason := ""
-			layer := point(x, y)[6] & 15
+			first, firstErr := point(x, y)
+			layer := first[6] & 15
+			if firstErr != nil {
+				reason, heightReason = firstErr.Error(), firstErr.Error()
+			}
 			for _, xy := range [][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
-				p := point(xy[0], xy[1])
+				p, err := point(xy[0], xy[1])
+				if err != nil {
+					reason, heightReason = err.Error(), err.Error()
+					continue
+				}
 				if p[4]&w3e.WaterFlag != 0 && !m.waterHeightReady {
 					heightReason = "水/岸线作者门保持，仅允许干陆高度及普通水派生"
 				}

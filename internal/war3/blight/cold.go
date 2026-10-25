@@ -11,7 +11,7 @@ import (
 )
 
 func snapshotShape(layout cliff.GridInfo, ground cliff.GroundSnapshot) error {
-	if layout.Width < 2 || layout.Height < 2 || ground.View.Width != layout.Width || ground.View.Height != layout.Height || uint64(len(ground.View.Points)) != uint64(layout.Width)*uint64(layout.Height) {
+	if layout.Width < 2 || layout.Height < 2 || ground.View.Width != layout.Width || ground.View.Height != layout.Height || ground.View.PointCount() != uint64(layout.Width)*uint64(layout.Height) {
 		return fault(InvalidInput, "snapshot", "canonical形状与R6布局不一致")
 	}
 	if ground.View.Deformation != water.GroundDeformationInactive {
@@ -36,6 +36,13 @@ func validateCold(in ColdInput) (cliff.GridInfo, error) {
 	}
 	if len(in.Ground.View.Patch) != 0 {
 		return cliff.GridInfo{}, fault(InvalidInput, "cold", "冷输入不接受overlay")
+	}
+	if in.Ground.View.Native != nil {
+		for id := uint32(0); uint64(id) < in.Ground.View.PointCount(); id++ {
+			if _, e := in.Ground.View.Project(id, [7]byte{0, 0, 0, 0, 0x20, 31}); e != nil {
+				return cliff.GridInfo{}, e
+			}
+		}
 	}
 	return layout, nil
 }
@@ -88,10 +95,10 @@ func EstimateCold(in ColdInput) (Cost, error) {
 	if e != nil {
 		return Cost{}, e
 	}
-	if e = within(minimum, uint64(len(in.Ground.View.Points)), in.Limits); e != nil {
+	if e = within(minimum, in.Ground.View.PointCount(), in.Limits); e != nil {
 		return Cost{}, e
 	}
-	get := func(id uint32) pointMeta { return pointMetadata(in.Ground.View.Points[id]) }
+	get := func(id uint32) pointMeta { return nativePointMetadata(in.Ground.View, id) }
 	var quads uint64
 	for y := uint32(0); y < layout.CellHeight; y++ {
 		for x := uint32(0); x < layout.CellWidth; x++ {
@@ -104,7 +111,7 @@ func EstimateCold(in ColdInput) (Cost, error) {
 	if e != nil {
 		return Cost{}, e
 	}
-	if e = within(cost, uint64(len(in.Ground.View.Points)), in.Limits); e != nil {
+	if e = within(cost, in.Ground.View.PointCount(), in.Limits); e != nil {
 		return Cost{}, e
 	}
 	return cost, nil
@@ -116,7 +123,7 @@ func CompileCold(in ColdInput) (*State, error) {
 	}
 	layout := in.Surface.Layout().Info()
 	s := &State{definition: in.Definition, surface: in.Surface.Clone(), layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
-	s.meta = newTable(uint64(len(in.Ground.View.Points)), func(id uint32) pointMeta { return pointMetadata(in.Ground.View.Points[id]) }, encodeMeta)
+	s.meta = newTable(in.Ground.View.PointCount(), func(id uint32) pointMeta { return nativePointMetadata(in.Ground.View, id) }, encodeMeta)
 	var buildErr error
 	s.chunks = newTable(s.chunkCount(), func(id uint32) *chunkData {
 		if buildErr != nil {
@@ -242,4 +249,10 @@ func sealChunk(c *chunkData) {
 		hashU32(h, r.PackedUV)
 	}
 	copy(c.identity[:], h.Sum(nil))
+}
+
+// 冷元数据只消费荒芜旗和低5变体，完整Before另由作者净证检查。
+func nativePointMetadata(view water.GroundView, id uint32) pointMeta {
+	p, _ := view.Project(id, [7]byte{0, 0, 0, 0, 0x20, 31})
+	return pointMetadata(p)
 }

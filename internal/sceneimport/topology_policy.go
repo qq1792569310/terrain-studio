@@ -22,7 +22,11 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 	if e != nil {
 		return e
 	}
-	if v.DocID != m.docID || v.Width != m.width || v.Height != m.height || v.BaseRevision != i.BaseRevision || i.DocID != m.docID || i.CatalogKey != m.topologyCatalog.Info().Key || p.AfterSurface() == nil || p.AfterBlight() == nil {
+	catalogReady := i.CatalogKey == m.topologyCatalog.Info().Key
+	if current := p.BeforeCatalog(); current != nil && current.Info().Key == i.CatalogKey && current.Info().UniverseKey != (cliff.Key{}) && current.Info().UniverseKey == m.topologyCatalog.Info().UniverseKey {
+		catalogReady = true
+	}
+	if v.DocID != m.docID || v.Width != m.width || v.Height != m.height || v.BaseRevision != i.BaseRevision || i.DocID != m.docID || !catalogReady || p.AfterSurface() == nil || p.AfterBlight() == nil {
 		return fail("同体Plan/View/目录身份不符")
 	}
 	if e = render.CheckTerrainPlanBudget(p); e != nil {
@@ -32,6 +36,14 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		return fail("完整special消费者未准备")
 	}
 	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
+	wi, hasWater := p.WaterInfo()
+	waterAuthor := hasWater && wi.CatalogKey != ([32]byte{}) && (wi.Origin == editdoc.TerrainWaterOriginDeepShallow || wi.Origin == editdoc.TerrainWaterOriginCliffTail)
+	if waterAuthor && (!m.waterHeightReady || !m.waterReady || m.waterCatalog != wi.CatalogKey) {
+		return fail("原水作者/完整cliff水尾的同源普通水、岸浪消费者未准备")
+	}
+	if i.Kind == editdoc.TerrainPlanWater && !waterAuthor {
+		return fail("深浅水计划缺少真实水作者来源")
+	}
 	heightMaterialHistory := i.History && i.HistorySource == editdoc.TerrainHistoryHeightMaterial
 	if heightMaterialHistory && ramp {
 		return fail("高度/材质历史不能携带Ramp作者来源")
@@ -59,13 +71,16 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		if ramp {
 			blocked = 0x40
 		}
-		if (a[1]^b[1])&0xc0 != 0 || a[2] != b[2] || a[3] != b[3] || (a[4]^b[4])&blocked != 0 {
+		if waterAuthor {
+			blocked = 0
+		}
+		if (a[1]^b[1])&0xc0 != 0 || (a[3]^b[3])&0xc0 != 0 || !waterAuthor && (a[2] != b[2] || a[3] != b[3]) || (a[4]^b[4])&blocked != 0 {
 			return fail("尚未支持的作者位")
 		}
-		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !ramp && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
+		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
 			return fail("普通计划不能伪装层级作者位")
 		}
-		if !ramp && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
+		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
 			return fail("作者纹理不在原表")
 		}
 	}
@@ -86,14 +101,14 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		}
 		x, y := index%(m.width-1), index/(m.width-1)
 		for _, xy := range [4][2]int{{x, y}, {x + 1, y}, {x, y + 1}, {x + 1, y + 1}} {
-			a, b, e := in.View.Point(xy[0], xy[1])
+			a, b, e := in.View.Project(xy[0], xy[1], [7]byte{0, 0, 0, 0, 0x70, 0, 0})
 			if e != nil {
 				return e
 			}
-			if (a[4]|b[4])&w3e.WaterFlag != 0 && (legacyHeight || !m.waterHeightReady || !ramp && cliffAuthor) {
-				return fail("水/岸浪消费者未准备或普通cliff水尾尚未开放")
+			if (a[4]|b[4])&w3e.WaterFlag != 0 && (legacyHeight || !m.waterHeightReady || !ramp && cliffAuthor && !waterAuthor) {
+				return fail("水/岸浪消费者未准备或缺少完整cliff水尾来源")
 			}
-			if !ramp && cliffAuthor && (a[4]|b[4])&w3e.RampFlag != 0 {
+			if !ramp && cliffAuthor && !waterAuthor && (a[4]|b[4])&w3e.RampFlag != 0 {
 				return fail("本批只开放无ramp干陆层级作者")
 			}
 			if !ramp && !cliffAuthor && (a[4]|b[4])&0x20 != 0 {
@@ -105,7 +120,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 				}
 			}
 		}
-		return m.checkShoreSelection(in.View, x, y)
+		return m.checkShoreSelection(in.View, x, y, p)
 	}
 	if e = p.QualificationCells(checkCell); e != nil {
 		return e

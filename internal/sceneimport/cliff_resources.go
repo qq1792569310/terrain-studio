@@ -356,7 +356,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		}
 	}
 	b.manifest.Special = legacy
-	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: p.Scene.DocID, SourceSHA: sha, Revision: p.Scene.Revision}, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}, Ground: ground}
+	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: p.Scene.DocID, SourceSHA: sha, Revision: p.Scene.Revision}, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}, Ground: ground}
 	groundIDs := make([]cliff.FourCC, len(p.Terrain.GroundIDs))
 	for n, id := range p.Terrain.GroundIDs {
 		groundIDs[n] = cliff.FourCC(id)
@@ -496,10 +496,10 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	b.manifest.Fields = append([]CliffFieldSource(nil), catalog.fields...)
 	b.manifest.RuntimeGround = runtime
 	b.manifest.RuntimeGroundObjects = runtimeObjects
-	b.manifest.CatalogBytes = b.budget.limit - b.budget.remaining
+	b.manifest.CatalogBytes = b.budget.catalogBytes(0)
 	catalogHash := cliffCatalogIdentity(b.manifest)
-	p.Scene.Cliffs = &render.CliffSource{Key: catalogHash, State: state, Ground: ground, ColdCatalogBytes: b.budget.limit - b.budget.remaining, Textures: append([]render.CliffTextureBinding(nil), b.bindings...), Profile: b.manifest.DrawProfile, RuntimeGround: runtime, RuntimeGroundObjects: runtimeObjects, GroundFallback: fallback}
-	p.Cliffs = &PreparedCliffs{CatalogHash: catalogHash, Manifest: b.manifest, State: state, Ground: ground, CatalogBytes: b.budget.limit - b.budget.remaining, SurfaceIndexBytes: b.surfaceBytes, SurfaceNodeCapacity: b.surfaceNodes}
+	p.Scene.Cliffs = &render.CliffSource{Key: catalogHash, State: state, Ground: ground, ColdCatalogBytes: b.budget.catalogBytes(0), Textures: append([]render.CliffTextureBinding(nil), b.bindings...), Profile: b.manifest.DrawProfile, RuntimeGround: runtime, RuntimeGroundObjects: runtimeObjects, GroundFallback: fallback}
+	p.Cliffs = &PreparedCliffs{CatalogHash: catalogHash, Manifest: b.manifest, State: state, Ground: ground, CatalogBytes: b.budget.catalogBytes(0), SurfaceIndexBytes: b.surfaceBytes, SurfaceNodeCapacity: b.surfaceNodes}
 	i.prepareOptionalTopology(p, groundTable, b, selectionInput, selection, progress)
 	return nil
 }

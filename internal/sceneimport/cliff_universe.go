@@ -1,0 +1,600 @@
+package sceneimport
+
+import (
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"unsafe"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+type cliffUniverseModelKey struct {
+	ID   [4]byte
+	Path string
+}
+type cliffUniverseModel struct {
+	Source   *mdx.TerrainSourceDefinition
+	Textures []cliff.TextureBinding
+}
+
+// 一次冷资源正文独立于运行头；热前缀只复用已解析模型/纹理及存在探针。
+type PreparedCliffUniverse struct {
+	Key          cliff.Key
+	IDs          [][4]byte
+	Rows         map[[4]byte]cliff.CliffTypeRow
+	Failures     map[[4]byte]string
+	Presence     map[string]bool
+	Models       map[cliffUniverseModelKey]cliffUniverseModel
+	GroundIDs    []cliff.FourCC
+	Line         cliff.TextureObjectKey
+	OwnedBytes   uint64
+	CatalogBytes uint64
+	InitialCount uint32
+}
+
+type universeModelSelection []cliff.ModelRequest
+
+func (s universeModelSelection) ModelRequests() []cliff.ModelRequest { return s }
+func (s universeModelSelection) SpecialModelIDs() []cliff.ModelID    { return nil }
+
+func universePath(path string) string { return strings.ToLower(strings.ReplaceAll(path, "/", `\`)) }
+
+func (u *PreparedCliffUniverse) capture(ids []cliff.FourCC, requests []cliff.ModelRequest, resources cliff.Resources, budget *cliffBudget) error {
+	work, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 96}, topologyMemoryPart{uint64(len(requests)), uint64(unsafe.Sizeof(cliffUniverseModelKey{})) + uint64(unsafe.Sizeof(cliffUniverseModel{})) + 512})
+	if err != nil {
+		return err
+	}
+	if err = budget.reserve("cliff-universe-capture-workspace", "", work); err != nil {
+		return err
+	}
+	defer budget.refund(work)
+	models := make(map[cliff.ModelID]*mdx.TerrainSourceDefinition, len(resources.Models))
+	for _, m := range resources.Models {
+		models[m.ID] = m.Source
+	}
+	var retained uint64
+	for _, request := range requests {
+		var id [4]byte
+		if int(request.CliffTypeIndex) < len(ids) {
+			id = [4]byte(ids[request.CliffTypeIndex])
+		}
+		source := models[request.ID]
+		if source == nil {
+			return errors.New("Cliff universe缺少实际模型正文")
+		}
+		key := cliffUniverseModelKey{id, universePath(request.RequestedPath)}
+		if old, ok := u.Models[key]; ok {
+			if old.Source.Info().Key != source.Info().Key {
+				return errors.New("同源Cliff模型路径正文冲突")
+			}
+			continue
+		}
+		var textures uint64
+		for _, binding := range resources.Textures {
+			if binding.Model == request.ID {
+				textures++
+			}
+		}
+		n, e := topologyMemoryBytes(topologyMemoryPart{2, uint64(unsafe.Sizeof(key)) + uint64(unsafe.Sizeof(cliffUniverseModel{})) + 64}, topologyMemoryPart{uint64(len(key.Path)), 1}, topologyMemoryPart{textures, uint64(unsafe.Sizeof(cliff.TextureBinding{}))})
+		if e != nil {
+			return e
+		}
+		retained, e = cliffAdd(retained, n)
+		if e != nil {
+			return e
+		}
+	}
+	if err = budget.reserve("cliff-universe-model-directory", "", retained); err != nil {
+		return err
+	}
+	staged := make(map[cliffUniverseModelKey]cliffUniverseModel, len(requests))
+	for _, request := range requests {
+		var id [4]byte
+		if int(request.CliffTypeIndex) < len(ids) {
+			id = [4]byte(ids[request.CliffTypeIndex])
+		}
+		source := models[request.ID]
+		if source == nil {
+			return errors.New("Cliff universe缺少实际模型正文")
+		}
+		key := cliffUniverseModelKey{id, universePath(request.RequestedPath)}
+		if _, exists := u.Models[key]; exists {
+			continue
+		}
+		v := cliffUniverseModel{Source: source}
+		for _, b := range resources.Textures {
+			if b.Model == request.ID {
+				b.Model = 0
+				v.Textures = append(v.Textures, b)
+			}
+		}
+		if old, ok := u.Models[key]; ok && old.Source.Info().Key != source.Info().Key {
+			return errors.New("同源Cliff模型路径正文冲突")
+		}
+		staged[key] = v
+	}
+	for key, v := range staged {
+		u.Models[key] = v
+	}
+	u.OwnedBytes += retained
+	return nil
+}
+
+func (u *PreparedCliffUniverse) selection(in cliff.TopologyCatalogInput) (*cliff.TopologyCatalogSelection, error) {
+	plan, err := cliff.PlanTopologyCatalog(in)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]cliff.CliffTypeRow, 0, len(plan.RequiredCliffTypes()))
+	for _, need := range plan.RequiredCliffTypes() {
+		r, ok := u.Rows[[4]byte(need.ID)]
+		if !ok {
+			return nil, fmt.Errorf("%w：Cliff行%s未准备", editdoc.ErrUnsupported, need.ID)
+		}
+		r.PaletteIndex = need.PaletteIndex
+		rows = append(rows, r)
+	}
+	step, err := cliff.BeginTopologyCatalog(plan, rows)
+	for err == nil && step.Selection == nil {
+		if step.Cursor == nil || len(step.Probes) != 1 {
+			return nil, errors.New("Cliff候选没有唯一有限探针")
+		}
+		probe := step.Probes[0]
+		present, ok := u.Presence[universePath(probe.Path)]
+		if !ok {
+			return nil, fmt.Errorf("%w：Cliff潜在探针%s未冷准备", editdoc.ErrUnsupported, probe.Path)
+		}
+		step, err = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: probe.ID, Path: probe.Path, Present: present})
+	}
+	return step.Selection, err
+}
+
+func (u *PreparedCliffUniverse) resources(ids []cliff.FourCC, selection *cliff.TopologyCatalogSelection) (cliff.Resources, error) {
+	out := cliff.Resources{NormalLineTexture: u.Line}
+	for _, request := range selection.ModelRequests() {
+		var id [4]byte
+		if int(request.CliffTypeIndex) < len(ids) {
+			id = [4]byte(ids[request.CliffTypeIndex])
+		}
+		v, ok := u.Models[cliffUniverseModelKey{id, universePath(request.RequestedPath)}]
+		if !ok {
+			return out, fmt.Errorf("%w：Cliff模型%s尚未冷准备", editdoc.ErrUnsupported, request.RequestedPath)
+		}
+		out.Models = append(out.Models, cliff.ModelResource{ID: request.ID, Source: v.Source})
+		for _, b := range v.Textures {
+			b.Model = request.ID
+			out.Textures = append(out.Textures, b)
+		}
+	}
+	return out, nil
+}
+
+// 只在Open调用；每个潜在行的失败留在该行，不发布半行、不废原干陆能力。
+func (i *importer) prepareCliffUniverse(p *Prepared, b *cliffBuilder, input cliff.TopologyCatalogInput, selected *cliff.TopologyCatalogSelection, resources cliff.Resources, groundIDs []cliff.FourCC) (*PreparedCliffUniverse, error) {
+	table, err := i.topologyCliffTable(b, "water-cliff-master")
+	if err != nil {
+		return nil, err
+	}
+	directory, err := topologyMemoryBytes(topologyMemoryPart{1, uint64(unsafe.Sizeof(PreparedCliffUniverse{})) + 512}, topologyMemoryPart{uint64(len(table.table.Rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + 512)}, topologyMemoryPart{uint64(len(groundIDs)), 4}, topologyMemoryPart{uint64(len(b.manifest.Probes)), 2 * (uint64(unsafe.Sizeof(CliffPresenceSource{})) + maxPath + 64)})
+	if err != nil {
+		return nil, err
+	}
+	if err = b.budget.reserve("cliff-universe-base-directory", "", directory); err != nil {
+		return nil, err
+	}
+	u := &PreparedCliffUniverse{Rows: map[[4]byte]cliff.CliffTypeRow{}, Failures: map[[4]byte]string{}, Presence: map[string]bool{}, Models: map[cliffUniverseModelKey]cliffUniverseModel{}, GroundIDs: append([]cliff.FourCC(nil), groundIDs...), Line: resources.NormalLineTexture, InitialCount: uint32(len(input.Initial.CliffIDs)), OwnedBytes: directory}
+	if err = u.capture(input.Initial.CliffIDs, selected.ModelRequests(), resources, b.budget); err != nil {
+		return nil, err
+	}
+	for _, probe := range b.manifest.Probes {
+		u.Presence[universePath(probe.Path)] = probe.Present
+	}
+	basePlan, err := cliff.PlanTopologyCatalog(input)
+	if err != nil {
+		return nil, err
+	}
+	baseRows, err := table.rows(basePlan.RequiredCliffTypes())
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range baseRows {
+		u.Rows[[4]byte(row.ID)] = row
+	}
+	seen := map[[4]byte]bool{}
+	for _, row := range table.table.Rows {
+		if len(table.table.Columns) == 0 {
+			continue
+		}
+		name := row[strings.ToLower(table.table.Columns[0])]
+		if len(name) != 4 {
+			continue
+		}
+		var id [4]byte
+		copy(id[:], name)
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		u.IDs = append(u.IDs, id)
+		found := false
+		for _, old := range input.Initial.CliffIDs {
+			if [4]byte(old) == id {
+				found = true
+				break
+			}
+		}
+		// 原byte投影落旧槽或哨兵时，新增头行不会产生该行的新模型消费者。
+		if found || len(input.Initial.CliffIDs) >= 15 {
+			continue
+		}
+		if err = i.warmCliffUniverseRow(p, b, input, id, u); err != nil {
+			reason := err.Error()
+			if len(reason) > 1024 {
+				reason = reason[:1024] + "（后续省略）"
+			}
+			if e := b.budget.reserve("cliff-universe-failure-reason", "", uint64(len(reason))); e != nil {
+				reason = "该行资源不可用，诊断信用已耗尽"
+			} else {
+				u.OwnedBytes += uint64(len(reason))
+			}
+			u.Failures[id] = reason
+		}
+	}
+	w := cliffHashWriter{sha256.New()}
+	w.text("R14/cliff-resource-universe/1")
+	w.source(table.resource)
+	w.fixed(input.Initial.Layout.Info().Key)
+	w.fixed(input.Height.Info().Key)
+	w.fixed(input.Initial.Profile)
+	for _, id := range u.IDs {
+		w.fixed(id)
+		w.text(u.Failures[id])
+	}
+	keys := make([]cliffUniverseModelKey, 0, len(u.Models))
+	for key := range u.Models {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(a, b int) bool {
+		if keys[a].ID != keys[b].ID {
+			return string(keys[a].ID[:]) < string(keys[b].ID[:])
+		}
+		return keys[a].Path < keys[b].Path
+	})
+	for _, key := range keys {
+		v := u.Models[key]
+		w.fixed(key.ID)
+		w.text(key.Path)
+		w.fixed(v.Source.Info().Key)
+		for _, binding := range v.Textures {
+			w.fixed(binding)
+		}
+	}
+	copy(u.Key[:], w.h.Sum(nil))
+	return u, nil
+}
+
+func (i *importer) warmCliffUniverseRow(p *Prepared, b *cliffBuilder, input cliff.TopologyCatalogInput, id [4]byte, u *PreparedCliffUniverse) error {
+	forkBytes, err := topologyForkBytes(i, p, b)
+	if err != nil {
+		return err
+	}
+	fi, fp, fb, err := forkTopology(i, p, b)
+	if err != nil {
+		return err
+	}
+	work, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(input.Initial.CliffIDs) + 1), 2048}, topologyMemoryPart{97 * uint64(min(15, len(input.Initial.CliffIDs)+1)), 1024})
+	if err != nil {
+		return err
+	}
+	if err = fb.budget.reserve("cliff-universe-row-selection-workspace", "", work); err != nil {
+		return err
+	}
+	ids := append(append([]cliff.FourCC(nil), input.Initial.CliffIDs...), cliff.FourCC(id))
+	fp.Terrain.CliffIDs = make([][4]byte, len(ids))
+	for n, q := range ids {
+		fp.Terrain.CliffIDs[n] = [4]byte(q)
+	}
+	input.Initial.CliffIDs = ids
+	plan, err := cliff.PlanTopologyCatalog(input)
+	if err != nil {
+		return err
+	}
+	table, err := fi.topologyCliffTable(fb, "water-cliff-row")
+	if err != nil {
+		return err
+	}
+	rows, err := table.rows(plan.RequiredCliffTypes())
+	if err != nil {
+		return err
+	}
+	step, err := cliff.BeginTopologyCatalog(plan, rows)
+	probes := map[string]bool{}
+	for err == nil && step.Selection == nil {
+		if step.Cursor == nil || len(step.Probes) != 1 {
+			return errors.New("潜在Cliff行探针无效")
+		}
+		probe := step.Probes[0]
+		key := universePath(probe.Path)
+		present, known := u.Presence[key]
+		if !known {
+			if e := fb.budget.reserve("cliff-universe-probe", "", uint64(2*(len(key)+maxPath+128))); e != nil {
+				return e
+			}
+			var origin string
+			var e error
+			present, origin, e = fi.cliffPresence(probe.Path)
+			if e != nil {
+				return e
+			}
+			probes[key] = present
+			fb.manifest.Probes = append(fb.manifest.Probes, CliffPresenceSource{probe.ID, probe.Path, origin, present})
+		}
+		step, err = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: probe.ID, Path: probe.Path, Present: present})
+	}
+	if err != nil {
+		return err
+	}
+	var requests universeModelSelection
+	for _, request := range step.Selection.ModelRequests() {
+		if request.CliffTypeIndex == uint32(len(ids)-1) {
+			requests = append(requests, request)
+		}
+	}
+	loaded, err := fb.models(requests, table)
+	if err != nil {
+		return err
+	}
+	rowBytes, e := topologyMemoryBytes(topologyMemoryPart{uint64(len(rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + maxPath*3 + 64)}, topologyMemoryPart{uint64(len(probes)), 2 * (32 + maxPath + 64)})
+	if e != nil {
+		return e
+	}
+	if err = fb.budget.reserve("cliff-universe-row-directory", "", rowBytes); err != nil {
+		return err
+	}
+	if err = u.capture(ids, requests, loaded, fb.budget); err != nil {
+		return err
+	}
+	u.OwnedBytes += rowBytes
+	for _, row := range rows {
+		if [4]byte(row.ID) == id {
+			u.Rows[id] = row
+		}
+	}
+	for path, present := range probes {
+		u.Presence[path] = present
+	}
+	fb.budget.refund(forkBytes + work)
+	oldModels := b.manifest.Models
+	*b = *fb
+	b.importer, b.prepared = i, p
+	b.manifest.Models = oldModels
+	i.textures, i.sources = fi.textures, fi.sources
+	return nil
+}
+
+func (p *Prepared) CliffPrefix(before *cliff.TopologyCatalog, ids [][4]byte, target [4]byte) (*cliff.CliffPrefixTransition, error) {
+	if p == nil || p.Cliffs == nil || p.Cliffs.Topology == nil || p.Cliffs.Topology.Universe == nil || before == nil {
+		return nil, fmt.Errorf("%w：完整Cliff资源universe未准备", editdoc.ErrUnsupported)
+	}
+	u := p.Cliffs.Topology.Universe
+	for _, id := range ids {
+		if id == target {
+			return nil, nil
+		}
+	}
+	known := false
+	for _, id := range u.IDs {
+		if id == target {
+			known = true
+			break
+		}
+	}
+	if !known {
+		return nil, fmt.Errorf("%w：CliffTypes确无%s行", editdoc.ErrUnsupported, target)
+	}
+	if why := u.Failures[target]; why != "" {
+		return nil, fmt.Errorf("%w：CliffTypes[%s]未准备：%s", editdoc.ErrUnsupported, target, why)
+	}
+	quote, err := p.QuoteCliffPrefix(before, ids, target)
+	if err != nil {
+		return nil, err
+	}
+	if quote.CandidateBytes > cliff.CatalogBudgetBytes || quote.OldCatalogBytes > cliff.InstanceBudgetBytes || quote.AdditionalPeakBytes > cliff.InstanceBudgetBytes-quote.OldCatalogBytes {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	beforeIDs := make([]cliff.FourCC, len(ids))
+	for n, id := range ids {
+		beforeIDs[n] = cliff.FourCC(id)
+	}
+	afterIDs := append(append([]cliff.FourCC(nil), beforeIDs...), cliff.FourCC(target))
+	input, err := before.PrefixInput(afterIDs)
+	if err != nil {
+		return nil, err
+	}
+	input.UniverseKey = u.Key
+	selection, err := u.selection(input)
+	if err != nil {
+		return nil, err
+	}
+	resources, err := u.resources(afterIDs, selection)
+	if err != nil {
+		return nil, err
+	}
+	owned := quote.CandidateBytes
+	after, err := cliff.CompileTopologyCatalog(selection, cliff.TopologyCatalogResources{UniverseKey: u.Key, Resources: resources, GroundIDs: u.GroundIDs, SourceKey: input.SourceKey, OwnedBytes: owned})
+	if err != nil {
+		return nil, err
+	}
+	return cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: u.Key, Before: before, After: after, BeforeIDs: beforeIDs, AfterIDs: afterIDs, MaxOwnedBytes: cliff.CatalogBudgetBytes, MaxExportBytes: cliff.CatalogBudgetBytes})
+}
+
+// 只对实际缓存行/纹理计数；共享GEOS/纹理正文不复制、不按旧catalog总量冒新目录。
+type CliffPrefixQuote struct {
+	OldCatalogBytes, CandidateBytes, WorkspaceBytes, AdditionalPeakBytes uint64
+	ModelCountUpper, TextureBindingCountUpper, GroupCountUpper           uint64
+}
+
+func (p *Prepared) QuoteCliffPrefix(before *cliff.TopologyCatalog, ids [][4]byte, target [4]byte) (CliffPrefixQuote, error) {
+	var out CliffPrefixQuote
+	for _, id := range ids {
+		if id == target {
+			return out, nil
+		}
+	}
+	if p == nil || p.Cliffs == nil || p.Cliffs.Topology == nil || p.Cliffs.Topology.Universe == nil || before == nil {
+		return out, editdoc.ErrUnsupported
+	}
+	u := p.Cliffs.Topology.Universe
+	if before.Info().UniverseKey != u.Key {
+		return out, editdoc.ErrRevisionConflict
+	}
+	known := false
+	for _, id := range u.IDs {
+		if id == target {
+			known = true
+			break
+		}
+	}
+	if !known {
+		return out, editdoc.ErrUnsupported
+	}
+	if u.Failures[target] != "" {
+		return out, editdoc.ErrUnsupported
+	}
+	if uint64(len(ids)) >= uint64(^uint32(0)) {
+		return out, editdoc.ErrHistoryBudget
+	}
+	out.OldCatalogBytes = before.MetadataBytes()
+	for slot := 0; slot < min(15, len(ids)+1); slot++ {
+		id := target
+		if slot < len(ids) {
+			id = ids[slot]
+		}
+		for key, model := range u.Models {
+			if key.ID == id {
+				out.ModelCountUpper++
+				out.TextureBindingCountUpper += uint64(len(model.Textures))
+			}
+		}
+	}
+	// 特殊模型不属于Cliff行，但同目录前缀仍保它们及其纹理。
+	for key, model := range u.Models {
+		if key.ID == ([4]byte{}) {
+			out.ModelCountUpper++
+			out.TextureBindingCountUpper += uint64(len(model.Textures))
+		}
+	}
+	// 每个物理type完整81普通组与16条坡组；不是对地图点数的资格限制。
+	out.GroupCountUpper = uint64(min(15, len(ids)+1)) * 97
+	var err error
+	out.CandidateBytes, err = topologyMemoryBytes(
+		topologyMemoryPart{1, 4096}, topologyMemoryPart{uint64(len(ids)+1) + uint64(len(u.GroundIDs)), 8},
+		topologyMemoryPart{uint64(min(15, len(ids)+1)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + maxPath*3 + 96)},
+		topologyMemoryPart{out.GroupCountUpper, 2 * (64 + maxPath)},
+		topologyMemoryPart{out.ModelCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.ModelResource{})) + maxPath + 160)},
+		topologyMemoryPart{out.TextureBindingCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.TextureBinding{})) + 64)})
+	if err != nil {
+		return out, err
+	}
+	out.WorkspaceBytes, err = topologyMemoryBytes(
+		topologyMemoryPart{uint64(len(ids) + 1), 16}, topologyMemoryPart{out.GroupCountUpper, 512},
+		topologyMemoryPart{out.ModelCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.ModelRequest{})) + maxPath + 128)},
+		topologyMemoryPart{out.TextureBindingCountUpper, 2 * uint64(unsafe.Sizeof(cliff.TextureBinding{}))})
+	if err != nil {
+		return out, err
+	}
+	out.AdditionalPeakBytes, err = cliffAdd(out.CandidateBytes, out.WorkspaceBytes)
+	return out, err
+}
+
+func cliffUniverseRenderKey(u *PreparedCliffUniverse) render.AssetKey {
+	if u == nil {
+		return render.AssetKey{}
+	}
+	return render.AssetKey(u.Key)
+}
+
+func (p *Prepared) CliffChoicesFor(ids [][4]byte, offset, limit int) (uint32, []CliffChoice, error) {
+	if p == nil || p.Cliffs == nil || offset < 0 || limit < 1 || limit > 256 {
+		return 0, nil, editdoc.ErrUnsupported
+	}
+	var u *PreparedCliffUniverse
+	if p.Cliffs.Topology != nil {
+		u = p.Cliffs.Topology.Universe
+	}
+	masterCount := 0
+	if u != nil {
+		masterCount = len(u.IDs)
+	}
+	if uint64(len(ids))*68+uint64(masterCount)*256 > 32<<20 {
+		return 0, nil, fmt.Errorf("%w：Cliff完整查询工作区超过32MiB", editdoc.ErrHistoryBudget)
+	}
+	first := make(map[[4]byte]uint32, len(ids))
+	for n, id := range ids {
+		if _, ok := first[id]; !ok {
+			first[id] = uint32(n)
+		}
+	}
+	total := len(ids)
+	if u != nil {
+		for _, id := range u.IDs {
+			if _, ok := first[id]; !ok {
+				total++
+			}
+		}
+	}
+	if offset > total || uint64(total) > uint64(^uint32(0)) {
+		return 0, nil, editdoc.ErrUnsupported
+	}
+	out := make([]CliffChoice, 0, min(limit, total-offset))
+	ordinal := 0
+	add := func(id [4]byte, index uint32, master bool) {
+		defer func() { ordinal++ }()
+		if ordinal < offset || ordinal >= offset+limit {
+			return
+		}
+		v := CliffChoice{PaletteIndex: index, ID: id, FirstPaletteIndex: index, Selectable: p.TopologyReady(), FromMaster: master, StoredType: uint8(index) & 15}
+		if f, ok := first[id]; ok {
+			v.FirstPaletteIndex = f
+			v.StoredType = uint8(f) & 15
+		} else {
+			appendAt := uint32(len(ids))
+			v.ExpectedAppendIndex = &appendAt
+			if u == nil {
+				v.Selectable = false
+				v.Reason = "真实Cliff追加资源未准备"
+			} else if why := u.Failures[id]; why != "" {
+				v.Selectable = false
+				v.Reason = why
+			}
+		}
+		if !v.Selectable && v.Reason == "" {
+			v.Reason = "完整冷作者资源未安装"
+		}
+		if v.StoredType != 15 && int(v.StoredType) < len(ids) {
+			q := ids[v.StoredType]
+			v.ConsumedCliffID = &q
+		} else if v.StoredType != 15 && int(v.StoredType) == len(ids) {
+			q := id
+			v.ConsumedCliffID = &q
+		}
+		out = append(out, v)
+	}
+	for n, id := range ids {
+		add(id, uint32(n), false)
+	}
+	if u != nil {
+		for _, id := range u.IDs {
+			if _, ok := first[id]; !ok {
+				add(id, uint32(len(ids)), true)
+			}
+		}
+	}
+	return uint32(total), out, nil
+}

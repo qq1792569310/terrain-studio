@@ -107,7 +107,7 @@ func prepareBlightState(input InitialScene, surface *cliff.State, ground *water.
 	if info.SurfaceKey != surface.Info().Key || info.LayoutKey != surface.Info().LayoutKey || info.GroundStamp != surface.Info().GroundStamp {
 		return nil, fmt.Errorf("%w：荒芜State与canonical R6身份不同", ErrConflict)
 	}
-	cold := blight.ColdInput{Definition: source.Definition, Ground: cliff.GroundSnapshot{Stamp: surface.Info().GroundStamp, View: terrainGroundView(input.Terrain, nil), Ground: ground}, Surface: surface, Limits: blightLimits(input.Terrain)}
+	cold := blight.ColdInput{Definition: source.Definition, Ground: cliff.GroundSnapshot{Stamp: surface.Info().GroundStamp, View: terrainGroundView(input.Terrain, nil, input.NativePoints), Ground: ground}, Surface: surface, Limits: blightLimits(input.Terrain)}
 	estimate, compile := blight.EstimateCold, blight.CompileCold
 	if surface.LogicalCold() {
 		q := surface.ScheduleInfo()
@@ -140,13 +140,13 @@ func sameBlightSource(a, b *BlightSource) bool {
 	return a != nil && b != nil && a.Definition != nil && b.Definition != nil && a.Definition.Info() == b.Definition.Info() && a.Texture == b.Texture && a.Outcome == b.Outcome && a.Extended == b.Extended && a.Profile == b.Profile
 }
 
-func validateTerrainPlanStates(delta ChangeSet, surface *cliff.State, extra *blight.State, terrain TerrainSource, overlay map[uint32][7]byte, ground *water.GroundDefinition) error {
+func validateTerrainPlanStates(delta ChangeSet, surface *cliff.State, extra *blight.State, terrain TerrainSource, overlay map[uint32][7]byte, ground *water.GroundDefinition, native ...*water.NativePointView) error {
 	p := delta.TerrainPlan
 	if p == nil || surface == nil || extra == nil || surface.TopologyCatalogKey() == (cliff.Key{}) {
 		return ErrConflict
 	}
 	i := p.Info()
-	if i.BeforeBlightKey != extra.Info().Key || i.BeforeSurfaceKey != surface.Info().Key || i.CatalogKey != surface.TopologyCatalogKey() {
+	if i.BeforeBlightKey != extra.Info().Key || i.BeforeSurfaceKey != surface.Info().Key || !planBeforeCatalogMatches(p, surface) {
 		return ErrConflict
 	}
 	if err := CheckTerrainPlanBudget(p); err != nil {
@@ -159,7 +159,12 @@ func validateTerrainPlanStates(delta ChangeSet, surface *cliff.State, extra *bli
 	stamp := surface.Info().GroundStamp
 	next := stamp
 	next.Revision = delta.Revision
-	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, overlay), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	var after *water.NativePointView
+	if len(native) != 0 {
+		after = native[0]
+	}
+	after = planNativeAfter(p, after)
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, overlay, after), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
 	if err := p.Validate(surface, extra, in, surface.TopologyCatalogKey()); err != nil {
 		return err
 	}
@@ -180,17 +185,25 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 		return nil, fmt.Errorf("%w：荒芜checkpoint不是同一R6 base", ErrConflict)
 	}
 	points := append([][7]byte(nil), cp.points...)
+	native := cp.nativePoints
 	boundary, err := terrainRecoveryBase(input)
 	if err != nil {
 		return nil, err
 	}
 	for _, delta := range input.PendingCliffChanges {
+		afterNative, err := nativeAfterChange(delta, native)
+		if err != nil {
+			return nil, err
+		}
+		if err = validateNativeNet(delta.Terrain, native, afterNative); err != nil {
+			return nil, err
+		}
 		terrain := input.Terrain
 		terrain.Points = points
 		patch := make(map[uint32][7]byte, len(delta.Terrain))
 		changes := make([]cliff.PointChange, len(delta.Terrain))
 		for i, p := range delta.Terrain {
-			if uint64(p.Index) >= uint64(len(points)) || points[p.Index] != p.Before || p.Before == p.After {
+			if uint64(p.Index) >= uint64(len(points)) || native == nil && points[p.Index] != p.Before || p.Before == p.After {
 				return nil, fmt.Errorf("%w：荒芜tail完整7B净证", ErrConflict)
 			}
 			if _, ok := patch[p.Index]; ok {
@@ -205,10 +218,11 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 			return nil, err
 		}
 		if delta.TerrainPlan != nil {
-			if err := validateTerrainPlanStates(delta, surface, state, terrain, patch, ground); err != nil {
+			if err := validateTerrainPlanStates(delta, surface, state, terrain, patch, ground, afterNative); err != nil {
 				return nil, err
 			}
 			surface, state = delta.TerrainPlan.AfterSurface(), delta.TerrainPlan.AfterBlight()
+			native = afterNative
 			for at, value := range patch {
 				points[at] = value
 			}
@@ -219,7 +233,7 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 		}
 		next := stamp
 		next.Revision = delta.Revision
-		before := cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, patch), Ground: ground}
+		before := cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, patch, afterNative), Ground: ground}
 		r6input := cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
 		r6cost, err := cliff.EstimateHeightUpdate(surface, r6input)
 		if err != nil {
@@ -247,6 +261,7 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 			return nil, err
 		}
 		state, surface = result.Next, r6patch.Next
+		native = afterNative
 		for at, p := range patch {
 			points[at] = p
 		}
@@ -254,7 +269,13 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 	if surface.Info().Key != finalSurface.Info().Key || state.Info().GroundStamp != finalSurface.Info().GroundStamp {
 		return nil, fmt.Errorf("%w：荒芜tail未到同笔R6终点", ErrConflict)
 	}
+	if nativePointsKey(native) != nativePointsKey(input.NativePoints) {
+		return nil, fmt.Errorf("%w：荒芜恢复Native终点不同", ErrConflict)
+	}
 	for i, p := range points {
+		if native != nil {
+			break
+		}
 		if p != input.Terrain.Points[i] {
 			return nil, fmt.Errorf("%w：荒芜恢复终点7B不同%d", ErrConflict, i)
 		}
@@ -265,12 +286,12 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 	return state, nil
 }
 
-func planBlightUpdate(s *sceneData, delta ChangeSet, overlay map[uint32][7]byte, surface cliff.HeightPatch, r6cost cliff.Cost) (blight.Patch, error) {
+func planBlightUpdate(s *sceneData, delta ChangeSet, overlay map[uint32][7]byte, surface cliff.HeightPatch, r6cost cliff.Cost, native ...*water.NativePointView) (blight.Patch, error) {
 	if delta.TerrainPlan != nil {
 		if s.blight == nil {
 			return blight.Patch{}, ErrConflict
 		}
-		if err := validateTerrainPlanStates(delta, s.terrain.state, s.blight.source.State, s.terrain.source, overlay, s.terrain.groundDefinition); err != nil {
+		if err := validateTerrainPlanStates(delta, s.terrain.state, s.blight.source.State, s.terrain.source, overlay, s.terrain.groundDefinition, native...); err != nil {
 			return blight.Patch{}, err
 		}
 		out := delta.TerrainPlan.BlightPatch()
@@ -286,7 +307,11 @@ func planBlightUpdate(s *sceneData, delta ChangeSet, overlay map[uint32][7]byte,
 	for i, p := range delta.Terrain {
 		changes[i] = cliff.PointChange{Index: cliff.PointID(p.Index), Before: p.Before, After: p.After}
 	}
-	input := blight.UpdateInput{Before: cliff.GroundSnapshot{Stamp: s.terrain.stamp, View: terrainGroundView(s.terrain.source, overlay), Ground: s.terrain.groundDefinition}, Changes: changes, Surface: surface, Limits: blightLimits(s.terrain.source)}
+	var after *water.NativePointView
+	if len(native) != 0 {
+		after = native[0]
+	}
+	input := blight.UpdateInput{Before: cliff.GroundSnapshot{Stamp: s.terrain.stamp, View: terrainGroundView(s.terrain.source, overlay, after), Ground: s.terrain.groundDefinition}, Changes: changes, Surface: surface, Limits: blightLimits(s.terrain.source)}
 	cost, err := blight.EstimateUpdate(s.blight.source.State, input)
 	if err != nil {
 		return blight.Patch{}, err

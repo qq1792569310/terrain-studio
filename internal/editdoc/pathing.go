@@ -226,7 +226,7 @@ func (d *Document) planPathingMode(points []TerrainPointChange, added, removed [
 	p.palette = palette
 	if len(points) != 0 && !skipTerrain {
 		p.touched = true
-		view := pointPlan{d: d, values: make(map[int][7]byte, len(points))}
+		view := pointPlan{d: d, native: d.pendingNative, values: make(map[int][7]byte, len(points))}
 		for _, c := range points {
 			view.values[c.Y*int(d.terrain.Width)+c.X] = c.After
 		}
@@ -284,7 +284,7 @@ func (d *Document) planPathingWork(points []TerrainPointChange, added, removed [
 		for _, id := range work.GroundIDs {
 			palette = append(palette, [4]byte(id))
 		}
-		skip = work.Ramp || work.History
+		skip = work.Ramp || work.History || work.Water
 	}
 	p, e := d.planPathingMode(points, added, removed, updated, events, palette, skip)
 	if e != nil || work == nil || work.RampFailure || work.History || len(work.PrimaryDisplayChunks) == 0 {
@@ -298,7 +298,7 @@ func (d *Document) planPathingWork(points []TerrainPointChange, added, removed [
 	}
 	p.palette = palette
 	p.touched = true
-	view := pointPlan{d: d, values: map[int][7]byte{}}
+	view := pointPlan{d: d, native: d.pendingNative, values: map[int][7]byte{}}
 	for _, c := range points {
 		view.values[c.Y*int(d.terrain.Width)+c.X] = c.After
 	}

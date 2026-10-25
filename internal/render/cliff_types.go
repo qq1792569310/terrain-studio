@@ -36,6 +36,8 @@ type CliffTextureBinding struct {
 type CliffSource struct {
 	Key   AssetKey
 	State *cliff.State
+	// 实际预冷模型/纹理的固定资源域，逻辑CliffIDs追加不改变已有资源含义。
+	ResourceUniverseKey AssetKey
 	// 与冷State相同的真实不可变规则；dry场景也不能从水或默认值猜测。
 	Ground *water.GroundDefinition
 	// C完整冷目录/BVH声明；不是Go heap、GPU峰值或renderer推测值。
@@ -63,12 +65,19 @@ const (
 	TerrainChangeGroundMaterial
 	TerrainChangeTopology
 	TerrainChangeRamp
+	TerrainChangeWaterRaw
+	TerrainChangeWaterFlag
 )
 
 type CliffRecoveryInfo struct {
 	DocID                                       string
 	Revision                                    uint64
 	CatalogHash, LayoutKey, StateKey, Integrity AssetKey
+	WaterPreparedCatalog, WaterCatalog          AssetKey
+	WaterCreated                                bool
+	NativePointsKey                             AssetKey
+	CliffPaletteKey, CliffCatalogKey            AssetKey
+	CliffResourceUniverse                       AssetKey
 }
 
 // 统计只代表成功Prepare的逻辑消费，不能当GPU执行数、显存或FPS。

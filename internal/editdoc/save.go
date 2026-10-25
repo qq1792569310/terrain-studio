@@ -21,14 +21,16 @@ func saveArchive(source, output string, writes map[string][]byte, checks mpq.Sav
 }
 
 type saveData struct {
-	writes         map[string][]byte
-	expected       map[string][]byte
-	missing        []string
-	savedPoints    [][7]byte
-	savedAlive     map[Handle]struct{}
-	savedValues    map[Handle]Placement
-	savedPathing   []byte
-	savedGroundIDs [][4]byte
+	writes               map[string][]byte
+	expected             map[string][]byte
+	missing              []string
+	savedPoints          [][7]byte
+	savedAlive           map[Handle]struct{}
+	savedValues          map[Handle]Placement
+	savedPathing         []byte
+	savedGroundIDs       [][4]byte
+	savedCliffIDs        [][4]byte
+	savedNativeAuthorKey [32]byte
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
@@ -36,24 +38,26 @@ type saveData struct {
 func (d *Document) serialize() (saveData, error) {
 	out := saveData{writes: make(map[string][]byte), expected: make(map[string][]byte), savedAlive: make(map[Handle]struct{}, d.aliveCount), savedValues: make(map[Handle]Placement, d.aliveCount)}
 	terrain := d.rawTerrain
-	if !sameGroundIDs(d.terrain.GroundIDs, d.originalGroundIDs) {
+	pointRewrite := d.originalDiff != 0
+	if d.nativePoints != nil {
+		pointRewrite = d.nativePoints.AuthorKey() != d.nativeOriginalAuthorKey
+		out.savedNativeAuthorKey = d.nativePoints.AuthorKey()
+	}
+	rewrite := !sameGroundIDs(d.terrain.GroundIDs, d.originalGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.originalCliffIDs) || pointRewrite
+	if rewrite {
 		current := *d.terrain
-		current.Points = make([]byte, 0, int(d.terrain.Width)*int(d.terrain.Height)*7)
-		for _, page := range d.pointPages {
-			current.Points = append(current.Points, page...)
+		count := int(d.terrain.Width) * int(d.terrain.Height)
+		current.Points = make([]byte, count*7)
+		for i := 0; i < count; i++ {
+			p, e := d.pointKnown(i)
+			if e != nil {
+				return saveData{}, fmt.Errorf("保存原生点%d：%w", i, e)
+			}
+			copy(current.Points[i*7:], p[:])
 		}
 		terrain = current.Build()
-		// 旧editdoc envelope允许的不解释尾只按原位置保全；主v11夹具无此尾。
-		end := d.pointOffset + int(d.terrain.Width)*int(d.terrain.Height)*7
+		end := d.pointOffset + count*7
 		terrain = append(terrain, d.rawTerrain[end:]...)
-		out.writes["war3map.w3e"] = terrain
-	} else if d.originalDiff != 0 {
-		terrain = bytes.Clone(d.rawTerrain)
-		offset := d.pointOffset
-		for _, page := range d.pointPages {
-			copy(terrain[offset:], page)
-			offset += len(page)
-		}
 		out.writes["war3map.w3e"] = terrain
 	}
 	out.expected["war3map.w3e"] = terrain
@@ -82,9 +86,18 @@ func (d *Document) serialize() (saveData, error) {
 	count := int(d.terrain.Width) * int(d.terrain.Height)
 	out.savedPoints = make([][7]byte, count)
 	for index := range out.savedPoints {
-		out.savedPoints[index] = d.pointValue(index)
+		if rewrite {
+			p, e := d.pointKnown(index)
+			if e != nil {
+				return saveData{}, e
+			}
+			out.savedPoints[index] = p
+		} else {
+			out.savedPoints[index] = d.pointValue(index)
+		}
 	}
 	out.savedGroundIDs = append([][4]byte(nil), d.terrain.GroundIDs...)
+	out.savedCliffIDs = append([][4]byte(nil), d.terrain.CliffIDs...)
 	for index := range d.slots {
 		if slot := &d.slots[index]; slot.alive {
 			out.savedAlive[slot.placement.Handle] = struct{}{}
@@ -208,6 +221,8 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	}
 	d.mu.Lock()
 	d.savedGroundIDs = data.savedGroundIDs
+	d.savedCliffIDs = data.savedCliffIDs
+	d.nativeSavedAuthorKey = data.savedNativeAuthorKey
 	d.savedAlive = data.savedAlive
 	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues
 	d.heightDiff, d.placementDiff = 0, 0

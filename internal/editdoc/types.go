@@ -4,6 +4,7 @@ package editdoc
 import (
 	"errors"
 
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/special"
 )
@@ -165,6 +166,8 @@ const (
 	BrushBlight  BrushTool = "blight"
 	BrushCliff   BrushTool = "cliff"
 	BrushRamp    BrushTool = "ramp"
+	BrushDeep    BrushTool = "deep"
+	BrushShallow BrushTool = "shallow"
 )
 
 type BrushShape string
@@ -189,17 +192,20 @@ type TextureBrush struct {
 	Variation int32
 }
 type BrushBegin struct {
-	StrokeID string
-	Tool     BrushTool
-	Size     uint8      `json:"Size,omitempty"`
-	Shape    BrushShape `json:"Shape,omitempty"`
-	RulesID  string
-	Texture  *TextureBrush `json:"Texture,omitempty"`
-	Cliff    *CliffBrush   `json:"Cliff,omitempty"`
-	Ramp     *RampBrush    `json:"Ramp,omitempty"`
+	Water       *WaterBrush                  `json:"Water,omitempty"`
+	CliffPrefix *cliff.CliffPrefixTransition `json:"-"`
+	StrokeID    string
+	Tool        BrushTool
+	Size        uint8      `json:"Size,omitempty"`
+	Shape       BrushShape `json:"Shape,omitempty"`
+	RulesID     string
+	Texture     *TextureBrush `json:"Texture,omitempty"`
+	Cliff       *CliffBrush   `json:"Cliff,omitempty"`
+	Ramp        *RampBrush    `json:"Ramp,omitempty"`
 	// Grant来自已准备Universe，指针正文不可变，不参与公网指纹。
 	MaterialGrant *TerrainMaterialGrant `json:"-"`
 }
+type WaterBrush struct{ CliffID [4]byte }
 
 type RampEntry string
 
@@ -317,6 +323,7 @@ type PathingView struct {
 // ChangeSet 的切片由调用方独占，可跨帧保留或修改，不引用文档正文。
 // 重试结果只返回原命令的身份和版本元数据，不重复发送原变更。
 type ChangeSet struct {
+	Native          *NativePointDelta `json:"-"`
 	DocID           string
 	CommandID       string
 	BaseRevision    uint64

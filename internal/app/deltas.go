@@ -23,6 +23,11 @@ func cloneBrushCommand(cmd *Command) error {
 			value := *v.Cliff
 			v.Cliff = &value
 		}
+		if v.Water != nil {
+			value := *v.Water
+			v.Water = &value
+		}
+		v.CliffPrefix = nil
 		if v.Ramp != nil {
 			r := *v.Ramp
 			if r.Material != nil {
@@ -101,6 +106,7 @@ func deltaSize(d editdoc.ChangeSet) int {
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Terrain = nil
+	d.Native = nil
 	d.Added = append([]editdoc.Placement(nil), d.Added...)
 	d.Removed = append([]editdoc.Placement(nil), d.Removed...)
 	d.Updated = append([]editdoc.PlacementChange(nil), d.Updated...)
@@ -115,16 +121,23 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	if p == nil || d.DocID != p.Scene.DocID || d.BaseRevision != mirrorRevision || (d.Revision != d.BaseRevision+1 && !(d.Terrain != nil && d.Revision == d.BaseRevision && terrainNeedsRender(d))) {
 		return out, errors.New("作者delta与当前拾取/渲染基底不一致")
 	}
+	if d.Native != nil {
+		if err := d.Native.Validate(p.Scene.NativePoints); err != nil {
+			return out, err
+		}
+	}
 	if err := validateAuthorTerrainPlan(d, p, mirrorRevision); err != nil {
 		return out, err
 	}
 	out.TerrainPlan = d.Terrain
+	out.NativePoints = d.Native
 	if d.Terrain != nil && p.RampReady() {
 		palette := d.Terrain.PaletteDelta()
 		out.TerrainMaterials = &palette
 	}
 	ramp := trustedRampPlan(d.Terrain)
-	kinds, err := terrainChangeKinds(d.Points, ramp)
+	water := trustedWaterPlan(d.Terrain)
+	kinds, err := terrainChangeKinds(d.Points, ramp, water)
 	if err != nil {
 		return out, err
 	}
@@ -134,20 +147,31 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 			return out, errors.New("作者点索引越界")
 		}
 		index := v.Y*p.Terrain.Width + v.X
-		if !bytes.Equal(p.GroundBytes[index*7:index*7+7], v.Before[:]) {
+		before := p.GroundBytes[index*7 : index*7+7]
+		if p.Scene.NativePoints != nil {
+			point, e := p.Scene.NativePoints.AuthorPoint(uint32(index))
+			if e != nil {
+				return out, e
+			}
+			before = point[:]
+		}
+		if !bytes.Equal(before, v.Before[:]) {
 			return out, errors.New("作者完整7B净证与镜像不一致")
 		}
 		blocked := byte(0xd0)
 		if ramp {
 			blocked = 0x40
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || v.Before[2] != v.After[2] || v.Before[3] != v.After[3] || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
+		if water {
+			blocked = 0
+		}
+		if (v.Before[1]^v.After[1])&0xc0 != 0 || (v.Before[3]^v.After[3])&0xc0 != 0 || !water && (v.Before[2] != v.After[2] || v.Before[3] != v.After[3]) || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
 			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")
 		}
 		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
 			return out, errors.New("荒芜作者delta缺少同文档完整准备资源")
 		}
-		if !ramp && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
+		if !ramp && !water && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
 			return out, errors.New("纹理净证不在原已驻留palette内")
 		}
 		out.Terrain = append(out.Terrain, render.TerrainPointChange{Index: uint32(index), Before: v.Before, After: v.After})
@@ -377,6 +401,9 @@ func (c *Controller) apply(e event) (err error) {
 			return fmt.Errorf("作者版本%d已保留，B局部工作区预扣失败：%w", d.Revision, err)
 		}
 	}
+	if err = acceptWaterTransition(clock, p, d.Terrain); err != nil {
+		return fmt.Errorf("作者版本%d已保留，真实ensure待恢复：%w", d.Revision, err)
+	}
 	if c.runtime != nil && fx != nil {
 		if err = c.runtime.maintainEffects(c.ctx, fx, delta); err != nil {
 			return fmt.Errorf("作者版本%d已保留，真实岸浪维护待恢复：%w", d.Revision, err)
@@ -404,6 +431,7 @@ func (c *Controller) apply(e event) (err error) {
 	if p.RampReady() {
 		c.terrainBudget.clockOwned = clockAfterOwned
 	}
+	publishWaterMirror(p, clock, d.Terrain)
 	publishTerrainMirror(p, surfacePlan, accepted)
 	if d.Terrain != nil {
 		p.Scene.Blight.State = d.Terrain.AfterBlight()

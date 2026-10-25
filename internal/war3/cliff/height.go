@@ -10,7 +10,7 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 	if s == nil || in.Before.Stamp != s.stamp || in.Next.DocumentID != s.stamp.DocumentID || in.Next.SourceSHA != s.stamp.SourceSHA || in.Next.Revision < s.stamp.Revision {
 		return nil, nil, fault(IdentityMismatch, "height", "地形身份或版本不符")
 	}
-	if len(in.Changes) > 0 && in.Next.Revision == s.stamp.Revision {
+	if len(in.Changes) > 0 && in.Next.Revision == s.stamp.Revision && !validAuthorBatch(s, in) {
 		return nil, nil, fault(IdentityMismatch, "height", "真实变更未推进版本")
 	}
 	if e := validateSnapshot(s.layout, in.Before); e != nil {
@@ -26,7 +26,7 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 	if e := checkLimits(in.Limits); e != nil {
 		return nil, nil, e
 	}
-	if len(in.Before.View.Patch) != len(in.Changes) {
+	if !snapshotOverlayCount(in) {
 		return nil, nil, fault(InvalidInput, "height", "overlay与完整净证键不相等")
 	}
 	seen := map[PointID]bool{}
@@ -36,14 +36,21 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 			return nil, nil, fault(InvalidInput, "height", "重复或越界点")
 		}
 		seen[c.Index] = true
-		if in.Before.View.Points[c.Index] != c.Before {
+		old, e := snapshotBefore(s, in, c.Index)
+		if e != nil {
+			return nil, nil, e
+		}
+		if old != c.Before {
 			return nil, nil, fault(IdentityMismatch, "height", "Before不匹配")
 		}
-		if s.catalog != nil && pageGet(s.authorPages, uint32(c.Index)) != c.Before {
+		if s.catalog != nil && s.native == nil && pageGet(s.authorPages, uint32(c.Index)) != c.Before {
 			return nil, nil, fault(IdentityMismatch, "height", "绑定作者页与真实Before不符")
 		}
-		p, ok := in.Before.View.Patch[uint32(c.Index)]
-		if !ok || p != c.After {
+		p, e := snapshotAfter(in, c.Index)
+		if e != nil {
+			return nil, nil, e
+		}
+		if p != c.After {
 			return nil, nil, fault(IdentityMismatch, "height", "After与overlay不匹配")
 		}
 		var x [7]byte
@@ -63,7 +70,7 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 	return height, material, nil
 }
 func EstimateHeightUpdate(s *State, in UpdateInput) (Cost, error) {
-	return estimateHeightUpdate(s, in, true)
+	return guardNativeRead(func() (Cost, error) { return estimateHeightUpdate(s, in, true) })
 }
 func estimateHeightUpdate(s *State, in UpdateInput, coldCheck bool) (Cost, error) {
 	p, _, e := validateUpdate(s, in)
@@ -71,8 +78,9 @@ func estimateHeightUpdate(s *State, in UpdateInput, coldCheck bool) (Cost, error
 		return Cost{}, e
 	}
 	// 冷/恢复的公开零patch核完整输入；暖内部估算绝不借此扫描全图。
-	if coldCheck && s.catalog != nil && len(in.Changes) == 0 && in.Before.View.Patch == nil {
-		for i, p := range in.Before.View.Points {
+	if coldCheck && s.catalog != nil && s.native == nil && len(in.Changes) == 0 && in.Before.View.Patch == nil {
+		for i := uint32(0); uint64(i) < in.Before.View.PointCount(); i++ {
+			p := snapshotPoint(in.Before, PointID(i))
 			if p != pageGet(s.authorPages, uint32(i)) {
 				return Cost{}, fault(IdentityMismatch, "height-cold-view", "完整当前作者与绑定运行体不符")
 			}
@@ -115,7 +123,7 @@ func equalGroundCell(a, b GroundCellPublication) bool {
 	}
 	return true
 }
-func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
+func heightUpdateNative(old *State, in UpdateInput) (HeightPatch, error) {
 	height, material, e := validateUpdate(old, in)
 	if e != nil {
 		return HeightPatch{}, e
@@ -125,6 +133,7 @@ func HeightUpdate(old *State, in UpdateInput) (HeightPatch, error) {
 	}
 	next := old.Clone()
 	next.stamp = in.Next
+	next.native = in.Before.View.Native
 	next.exportLimit = in.Limits.MaxExportBytes
 	out := HeightPatch{Next: next}
 	updates := map[uint32]pointValue{}

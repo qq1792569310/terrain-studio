@@ -31,7 +31,7 @@ func (a *cliffAuthor) layerDFS(x, y, typ, depth int) {
 			continue
 		}
 		old := int(q[6] & 15)
-		next := max(0, min(a.maxLayer, max(f.layer-2, min(old, f.layer+2))))
+		next := max(a.wetMinimum(nx, ny), min(a.maxLayer, max(f.layer-2, min(old, f.layer+2))))
 		if next == old {
 			continue
 		}
@@ -42,12 +42,16 @@ func (a *cliffAuthor) layerDFS(x, y, typ, depth int) {
 		q[5] = q[5]&31 | a.roll()<<5
 		a.write(nx, ny, q, true)
 		a.stamps[id] = byte(f.depth + 1)
+		a.p.setStamp(id, byte(f.depth+1))
 		stack = append(stack, frame{nx, ny, next, f.depth + 1, 0})
 	}
 }
 func (a *cliffAuthor) layerTail(chunks []cliff.ChunkID, typ int) {
 	// 原57FEF0在57FF2E传depth1，主核stamp1是本轮受保护源。
 	a.chunkPoints(chunks, func(x, y int) { a.layerDFS(x, y, typ, 1) })
+	for id := range a.stamps {
+		a.p.setStamp(id, 0)
+	}
 	clear(a.stamps)
 }
 func (a *cliffAuthor) physicalCliff(x, y int) bool {
@@ -59,7 +63,11 @@ func (a *cliffAuthor) physicalCliff(x, y int) bool {
 	for _, p := range [4][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
 		q := a.point(x+p[0], y+p[1])
 		if q[4]&0x10 != 0 {
-			a.err = fmt.Errorf("%w：传播域包含坡道", ErrUnsupported)
+			k := newTerrainPathingKernel(&a.p, a.p.d.pathing)
+			any, _ := k.isRampTile(x, y)
+			if any {
+				return false
+			}
 		}
 		different = different || q[6]&15 != layer
 	}
@@ -143,6 +151,7 @@ func (a *cliffAuthor) typeDFS(x, y, depth int) {
 		q[6] = byte(f.typ<<4) | q[6]&15
 		a.write(nx, ny, q, true)
 		a.stamps[id] = byte(f.depth + 1)
+		a.p.setStamp(id, byte(f.depth+1))
 		stack = append(stack, frame{nx, ny, f.typ, f.depth + 1, 0})
 	}
 }
@@ -153,8 +162,7 @@ func (a *cliffAuthor) heightLimit(x, y int) {
 		return
 	}
 	rules := a.p.d.brushRules
-	q := a.point(x, y)
-	z := rawHeight(q) + float64(q[6]&15)*128 - 256
+	z := float64(a.ground(x, y))
 	lower, upper := math.Min(float64(rules.MinHeight), -256), float64(rules.MaxHeight)
 	delta := 0.0
 	if z > upper {
@@ -201,7 +209,7 @@ func (a *cliffAuthor) heightLimit(x, y int) {
 				return
 			}
 			step := ctStore(ctMul(ctMul(ctAdd(cos, ctInt(1)), ct32(df)), ct32(.5)))
-			full := rawHeight(p) + float64(p[6]&15)*128 - 256
+			full := float64(a.ground(nx, ny))
 			if full >= lower+float64(step) && full <= upper+float64(step) {
 				continue
 			}

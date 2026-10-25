@@ -317,6 +317,8 @@ type HeightClosure struct {
 	QualificationChunks                    []ChunkID
 }
 type UpdateInput struct {
+	batch       *authorBatchPermit
+	nativeWater bool
 	// Stamp为旧State的真实作者版本；View.Points是该版本完整base，Patch仅本次完整候选overlay。
 	Before  GroundSnapshot
 	Next    GroundStamp

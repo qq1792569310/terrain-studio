@@ -176,7 +176,7 @@ func deformSlot(slot *slotState, state *State, snapshot GroundSnapshot, cold boo
 
 // line对象由资源目录给出，单独存源身份，不从TEXS猜stock12。
 func stateLineKey(s *State) TextureObjectKey { return s.line }
-func CompileCold(in ColdInput) (*State, error) {
+func compileColdNative(in ColdInput) (*State, error) {
 	if in.Selection.LogicalCold() {
 		return CompileLogicalCold(in)
 	}
@@ -477,7 +477,7 @@ func logicalScheduleBytes(chunks uint64) (uint64, error) {
 	return checkedMul(pages, perPage)
 }
 
-func CompileLogicalCold(in ColdInput) (*State, error) {
+func compileLogicalColdNative(in ColdInput) (*State, error) {
 	if _, e := EstimateLogicalCold(in); e != nil {
 		return nil, e
 	}
@@ -512,7 +512,7 @@ func logicalColdSurface(l *GridLayout, snapshot GroundSnapshot, ids []FourCC, pr
 	if e != nil {
 		return nil, e
 	}
-	s := &State{logicalCold: true, layout: l, stamp: snapshot.Stamp, bound: bound, minimum: minimum, profile: profile, exportLimit: limits.MaxExportBytes}
+	s := &State{logicalCold: true, layout: l, stamp: snapshot.Stamp, bound: bound, minimum: minimum, profile: profile, exportLimit: limits.MaxExportBytes, native: snapshot.View.Native}
 	for i, id := range ids {
 		s.runtime = append(s.runtime, RuntimeGround{uint32(i), id})
 	}

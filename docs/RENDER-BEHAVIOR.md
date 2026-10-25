@@ -1,6 +1,8 @@
 # D-01：当前渲染行为矩阵
 
-2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪、必要通用PRE2、水域高度局部消费者、真实GPU/HTTP新帧、历史/暖恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染。表内“已验”仅指报告支持域，不等于原生整帧等效。
+2026-10-26 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)，真实岸浪、必要通用PRE2、水域高度局部消费者、真实GPU/HTTP新帧、历史/暖恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染。表内“已验”仅指报告支持域，不等于原生整帧等效。
+
+[R14／0.15](R14-WATER-AUTHOR-PLAN.md)当前为完整实现与静态交付、功能未验阶段；下表已验事实仍以0.14及原报告为准。真实岸浪调度入口在候选中按Build/Water/Shore修正，Height不虚构构造。
 
 ## 当前能力与缺口
 
@@ -10,7 +12,7 @@
 | 材质表与调度 | 完整MaterialUniverse、合法append、每块BuiltPalette/执行态、logical cold/延迟维护/Scope与同Doc恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表变化不强迫全图重绑；维护合同不等于原生速度或Go heap峰值 |
 | 荒芜 | 现存荒芜选图/显示及干陆置清、暖派生/显示开关/历史/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | 任意荒芜高度、复杂混合域未统一开放；ShowBlight仅显示状态 |
 | cliff/ramp | 普通专用几何/法线/bounds/receiver、五干陆层级算子、native/composite坡道及直接派生；[0.7](ACCEPTANCE-0.7.0.md)/[0.11](ACCEPTANCE-0.11.0.md)/[0.12](ACCEPTANCE-0.12.0.md) | 仍核完整资源和资格，不由坡道工具推出全部水/层/组合作者语义 |
-| 普通水 | 真实Water.slk与全声明帧槽、ground/layer/ramp深度、颜色、UV/Z/纹理相位、联合sample/暂停/恢复及水域高度局部派生；[0.6](ACCEPTANCE-0.6.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | 首次水型激活、完整水作者及低18写身份、运行形变仍未完成；无大图冷加载alias结论 |
+| 普通水 | 真实Water.slk与全声明帧槽、ground/layer/ramp深度、颜色、UV/Z/纹理相位、联合sample/暂停/恢复及水域高度局部派生；[0.6](ACCEPTANCE-0.6.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | 0.15候选已接首水、完整深浅水及低18已证身份，尚待集中验收；运行形变/未初始化heap仍未完成，不冒大图整域等效 |
 | 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 现存DOO特殊模型冷预览、实际XY读取与合法low14高度局部派生；[0.10](ACCEPTANCE-0.10.0.md) | special新增/删除/旋转、顶部/桥面空间语义未闭，pathing footprint不裁剪模型读取 |
 | 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | PREM、丝带、附件、其余分支和完整场景排序仍待后续模块，不能由PRE2推出全部FX |
@@ -44,4 +46,4 @@ V3-R04/05/06/10/17/18的作者、派生、写集和热冷影子约束见[D-02](E
 
 源码/离线参考/产品CPU/race/真实GPU/真实PNG/原生对照分层。[0.14唯一GPU](../tmp/verification/r13-pre2-gpu-r0/summary.json)通过5copy＋1nocapture、9控制点，RGB±2、alpha严格，保原r1输入来源；HTTP以新r2独立图完成主/冷开6张及off2张PNG。根实际看图核岛升退和岸浪泡沫，未单凭计数/hash证明清晰完整岸线像素1:1。
 
-固定VIEW法线经相机正交转置到Unit light域是V3桥，原Gx光照传输尚未完整闭证。合法零段保NaN sample/quad/hash，shader裁非有限primitive与有限实际源缓存Doc释放政策同属明确V3裁决，不冒原生逐像素或缓存完全等效。后续原水尾已有静态补证，产品接线仍待完整模块；不把18个Sha行类推为同时多类型要求。地形编辑继续走HTTP/MCP。
+固定VIEW法线经相机正交转置到Unit light域是V3桥，原Gx光照传输尚未完整闭证。合法零段保NaN sample/quad/hash，shader裁非有限primitive与有限实际源缓存Doc释放政策同属明确V3裁决，不冒原生逐像素或缓存完全等效。R14原水尾、首水与Native产品链已实现待集中验收；不把18个Sha行类推为同时多类型要求。地形编辑继续走HTTP/MCP。

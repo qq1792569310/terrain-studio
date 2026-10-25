@@ -16,9 +16,11 @@ import (
 	"sync/atomic"
 
 	"terrainstudiokaijuv3/internal/mpq"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/w3e"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 const (
@@ -89,35 +91,47 @@ type Document struct {
 	heightDiff                        int
 	originalDiff                      int
 	originalGroundIDs, savedGroundIDs [][4]byte
+	originalCliffIDs, savedCliffIDs   [][4]byte
 
-	slots           []placementSlot
-	free            []uint32
-	buckets         map[bucketKey]map[Handle]struct{}
-	nextCreation    int64
-	nextStableID    uint64
-	nextOrder       uint64
-	aliveCount      int
-	savedAlive      map[Handle]struct{}
-	savedValues     map[Handle]Placement
-	placementDiff   int
-	originalRemoved int
-	newAlive        int
-	originalUpdated int
-	history         []historyEntry
-	cursor          int
-	historyUsed     int64
-	historyLimit    int64
-	memos           map[string]commandMemo
-	memoOrder       []string
-	memoHead        int
-	brushRules      *BrushRules
-	terrainPolicy   TerrainPolicy
-	placementPolicy PlacementPolicy
-	stroke          *brushSession
-	pathing         *pathingState
-	random          *kkwerand.Process
-	blightGround    byte
-	terrainRuntime  *terrainRuntime
+	slots                                         []placementSlot
+	free                                          []uint32
+	buckets                                       map[bucketKey]map[Handle]struct{}
+	nextCreation                                  int64
+	nextStableID                                  uint64
+	nextOrder                                     uint64
+	aliveCount                                    int
+	savedAlive                                    map[Handle]struct{}
+	savedValues                                   map[Handle]Placement
+	placementDiff                                 int
+	originalRemoved                               int
+	newAlive                                      int
+	originalUpdated                               int
+	history                                       []historyEntry
+	cursor                                        int
+	historyUsed                                   int64
+	historyLimit                                  int64
+	memos                                         map[string]commandMemo
+	memoOrder                                     []string
+	memoHead                                      int
+	brushRules                                    *BrushRules
+	terrainPolicy                                 TerrainPolicy
+	placementPolicy                               PlacementPolicy
+	stroke                                        *brushSession
+	pathing                                       *pathingState
+	random                                        *kkwerand.Process
+	blightGround                                  byte
+	terrainRuntime                                *terrainRuntime
+	batchRetained                                 uint64
+	nativeHeld                                    [4]*water.NativePointView
+	nativeHeldCount                               int
+	nativePoints                                  *water.NativePointView
+	nativeOriginalAuthorKey, nativeSavedAuthorKey [32]byte
+	pendingNative                                 *water.NativePointView
+	pendingInputNative                            *water.NativePointView
+	terrainBatch                                  *cliff.AuthorBatch
+	terrainBatchNext                              cliff.GroundStamp
+	pendingCliff                                  TerrainCliffPaletteDelta
+	pendingNativeErr                              error
 
 	readMu sync.Mutex
 	reader originalReader
@@ -258,6 +272,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
 		random: opts.Random, blightGround: blightGround,
 		originalGroundIDs: append([][4]byte(nil), terrain.GroundIDs...), savedGroundIDs: append([][4]byte(nil), terrain.GroundIDs...),
+		originalCliffIDs: append([][4]byte(nil), terrain.CliffIDs...), savedCliffIDs: append([][4]byte(nil), terrain.CliffIDs...),
 	}
 	for start := 0; start < len(terrain.Points); {
 		end := min(start+heightPagePoints*w3e.TPBytes, len(terrain.Points))
@@ -296,7 +311,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.heightDiff != 0 || d.placementDiff != 0 || d.derivedDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.derivedDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
 	state.PathingReady = d.pathing != nil
@@ -358,6 +373,14 @@ func (d *Document) Close() error {
 	d.terrainRuntime = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.originalGroundIDs, d.savedGroundIDs = nil, nil
+	d.originalCliffIDs, d.savedCliffIDs = nil, nil
+	d.nativePoints = nil
+	d.resetNativeCandidate()
+	d.pendingInputNative = nil
+	d.terrainBatch = nil
+	d.batchRetained = 0
+	d.nativeOriginalAuthorKey = [32]byte{}
+	d.nativeSavedAuthorKey = [32]byte{}
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
 	d.publishState()

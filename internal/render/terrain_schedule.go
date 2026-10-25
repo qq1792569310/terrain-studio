@@ -23,6 +23,11 @@ type TerrainApplyQuote struct {
 	CommandID                                        string
 	AfterRevision, AfterOrder                        uint64
 	AfterSurfaceKey, AfterBlightKey, AfterPaletteKey AssetKey
+	AfterWaterCatalog                                AssetKey
+	AfterWaterCreated                                bool
+	CandidateWaterTypeCount                          uint32
+	AfterNativePointsKey                             AssetKey
+	AfterCliffPaletteKey, AfterCliffCatalogKey       AssetKey
 	RetainedBytes                                    uint64
 	// 含Retained，排C桥接bundle、A共享根及Plan.R。
 	PeakBytes uint64
@@ -63,13 +68,26 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 		return q, e
 	}
 	q = TerrainApplyQuote{Identity: id, CommandID: i.CommandID, AfterRevision: i.Revision, AfterOrder: i.AfterOrder, AfterSurfaceKey: AssetKey(i.AfterSurfaceKey), AfterBlightKey: AssetKey(i.AfterBlightKey), AfterPaletteKey: AssetKey(i.AfterPaletteKey)}
-	var types uint32
-	if s.water != nil {
-		if uint64(len(s.water.types)) > math.MaxUint32 {
-			return TerrainApplyQuote{}, ErrInvalidInput
-		}
-		types = uint32(len(s.water.types))
+	created, e := r.candidateWaterCreated(p)
+	if e != nil {
+		return q, e
 	}
+	q.AfterWaterCreated = created
+	if created {
+		if s.waterResources == nil {
+			return q, fmt.Errorf("%w：候选水类型缺潜在目录", ErrConflict)
+		}
+		q.AfterWaterCatalog = s.waterResources.info.CatalogHash
+		q.CandidateWaterTypeCount = 1
+	}
+	native, e := nativeAfterChange(delta, s.terrain.native)
+	if e != nil {
+		return q, e
+	}
+	q.AfterNativePointsKey = nativePointsKey(native)
+	q.AfterCliffPaletteKey, q.AfterCliffCatalogKey, _ = cliffStateIdentities(p.AfterSurface())
+	var types uint32
+	types = q.CandidateWaterTypeCount
 	retained, peak, e := terrainPlanWorkspace(p, types)
 	if e != nil {
 		return TerrainApplyQuote{}, e
@@ -119,6 +137,15 @@ func terrainPlanWorkspace(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64
 		return 0, 0, ErrInvalidInput
 	}
 	i := p.Info()
+	if waterTypeCount > 1 {
+		return 0, 0, ErrUnsupported
+	}
+	if info, ok := p.WaterInfo(); ok {
+		waterTypeCount = 0
+		if info.AfterCreated {
+			waterTypeCount = 1
+		}
+	}
 	var kept, work terrainByteBudget
 	palette := uint64(p.AfterSurface().RuntimeGroundCount())
 	kept.add(1, uint64(unsafe.Sizeof(terrainMaterialData{})))
@@ -130,6 +157,12 @@ func terrainPlanWorkspace(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64
 	// E已含净点128B转换目录及规范getter；B额外并存副本仍另计，排C已持那一份。
 	work.add(i.ExportBytes, 3)
 	work.add(4096, 1)
+	activation, e := waterActivationBytes(p, waterTypeCount)
+	if e != nil {
+		return 0, 0, e
+	}
+	kept.add(activation, 1)
+	work.add(activation, 1)
 	renderWork := p.BudgetRenderWork()
 	if renderWork.GroundChunks > uint64(i.AfterSchedule.PhysicalCount) || renderWork.WaterChunks > uint64(i.AfterSchedule.PhysicalCount) {
 		return 0, 0, ErrConflict
@@ -412,10 +445,24 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	lower.add(delta.TerrainPlan.Info().RetainedBytes, 1)
 	lower.add(delta.TerrainPlan.Info().ExportBytes, 1)
 	lower.add(max(delta.TerrainPlan.BudgetBeforeCosts().DocumentOwnedBytes, delta.TerrainPlan.BudgetAfterCosts().DocumentOwnedBytes), 1)
+	lower.add(max(delta.TerrainPlan.BudgetBeforeCosts().NativeOwnedBytes, delta.TerrainPlan.BudgetAfterCosts().NativeOwnedBytes), 1)
 	if lower.err != nil {
 		return lower.err
 	}
 	if e = r.checkTerrainOwnerBudget(owned, lower.bytes); e != nil {
+		return e
+	}
+	afterNative, e := nativeAfterChange(delta, s.terrain.native)
+	if e != nil {
+		return e
+	}
+	if e = validateNativeNet(delta.Terrain, s.terrain.native, afterNative); e != nil {
+		return e
+	}
+	if e = validateCliffPrefixPlan(delta.TerrainPlan, s.terrain.state, s.terrain.cliffResources); e != nil {
+		return e
+	}
+	if e = validateTerrainBatch(delta.TerrainPlan, s.terrain.state, s.blight.source.State, s.terrain.native, s.terrain.cliffResources); e != nil {
 		return e
 	}
 	boundary, e := validateTerrainEvent(delta, s.docID, s.revision, s.terrainBoundary)
@@ -425,7 +472,7 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e = s.terrain.validateDirty(delta.Dirty); e != nil {
 		return e
 	}
-	points, e := s.terrain.planPatch(delta.Terrain, true, delta.TerrainPlan.Info().Ramp)
+	points, e := s.terrain.planPatch(delta.Terrain, true, delta.TerrainPlan.Info().Ramp, waterPlanAllowsWrite(delta.TerrainPlan))
 	if e != nil {
 		return e
 	}
@@ -433,7 +480,7 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e != nil {
 		return e
 	}
-	blightMath, e := planBlightUpdate(s, delta, points.points, surface, cost)
+	blightMath, e := planBlightUpdate(s, delta, points.points, surface, cost, afterNative)
 	if e != nil {
 		return e
 	}
@@ -455,6 +502,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	}
 	nextTerrain := *s.terrain
 	nextTerrain.state = surface.Next
+	nextTerrain.native = afterNative
+	nextTerrain.catalog = s.terrain.afterCliffCatalog(delta.TerrainPlan)
+	nextTerrain.waterPreview = quote.AfterWaterCreated
 	nextTerrain.stamp = surface.Next.Info().GroundStamp
 	materials.installPalette(&nextTerrain)
 	objects, e := planObjects(delta, s.objects, s.slots, s.models)
@@ -463,6 +513,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	}
 	events, e := planObjectEvents(delta, s.objects, objects)
 	if e != nil {
+		return e
+	}
+	if e = prepareObjectShades(events, &nextTerrain, s.shade); e != nil {
 		return e
 	}
 	tokens := s.modelTokens
@@ -530,12 +583,20 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e != nil {
 		return e
 	}
+	candidateScene := *s
+	candidateScene.terrain = &nextTerrain
+	candidateScene.terrainMaterials = materials
+	waterNext := s.water
+	if waterNext == nil && quote.AfterWaterCreated {
+		waterNext, e = s.waterResources.activate(&candidateScene)
+		if e != nil {
+			return e
+		}
+	}
 	var wp *waterPatch
-	if s.water != nil {
-		candidateScene := *s
-		candidateScene.terrain = &nextTerrain
-		candidateScene.terrainMaterials = materials
-		wp, e = s.water.planScheduled(r, &candidateScene, points.points, sp, materials.cache, &refs, cost, blightMath.Cost)
+	if waterNext != nil {
+		candidateScene.water = waterNext
+		wp, e = waterNext.planScheduled(r, &candidateScene, points.points, sp, materials.cache, &refs, cost, blightMath.Cost)
 		if e != nil {
 			return e
 		}
@@ -598,16 +659,22 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	}
 	if wp != nil {
 		retired = append(retired, wp.retire...)
-		wp.commit(s.water)
+		wp.commit(waterNext)
 	}
+	s.water = waterNext
 	retiredGeometry := len(retired)
 	retired = append(retired, shadow.commit(r)...)
 	for i, p := range points.points {
-		s.terrain.source.Points[i] = p
+		if s.terrain.native == nil {
+			s.terrain.source.Points[i] = p
+		}
 	}
 	s.terrain.source.GroundTiles = nextTerrain.source.GroundTiles
 	s.terrain.ground = nextTerrain.ground
 	s.terrain.state = surface.Next
+	s.terrain.native = afterNative
+	s.terrain.catalog = nextTerrain.catalog
+	s.terrain.waterPreview = quote.AfterWaterCreated
 	s.terrain.stamp = surface.Next.Info().GroundStamp
 	s.terrainMaterials = materials
 	s.terrainBoundary = boundary

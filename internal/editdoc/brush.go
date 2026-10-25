@@ -9,9 +9,13 @@ import (
 
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 type brushSession struct {
+	nativeRecords       map[uint32]water.NativePointWrite
+	waterOrigin         TerrainWaterOrigin
+	waterAnchor         waterBrushAnchor
 	begin               BrushBegin
 	sequence            uint64
 	anchor              float64
@@ -74,7 +78,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		return BrushReceipt{}, ErrInvalidEdit
 	}
 	if request.Tool == BrushRamp {
-		if request.Size != 0 || request.Shape != "" || request.Texture != nil || request.Cliff != nil {
+		if request.Size != 0 || request.Shape != "" || request.Texture != nil || request.Cliff != nil || request.Water != nil || request.CliffPrefix != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 		if e := d.validateRampGrant(request.Ramp, request.MaterialGrant); e != nil {
@@ -83,13 +87,16 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	} else if request.Size < 1 || request.Size > 8 || (request.Shape != BrushCircle && request.Shape != BrushSquare) || request.Ramp != nil || request.MaterialGrant != nil {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
+	if request.Tool != BrushDeep && request.Tool != BrushShallow && request.Tool != BrushCliff && request.CliffPrefix != nil {
+		return BrushReceipt{}, ErrInvalidEdit
+	}
 	switch request.Tool {
 	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth:
-		if request.Texture != nil || request.Cliff != nil {
+		if request.Texture != nil || request.Cliff != nil || request.Water != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 	case BrushTexture:
-		if request.Cliff != nil {
+		if request.Cliff != nil || request.Water != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 		if _, err := d.textureIndex(request.Texture); err != nil {
@@ -99,7 +106,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 			return BrushReceipt{}, fmt.Errorf("%w：完整冷寻路规则未就绪", ErrUnsupported)
 		}
 	case BrushBlight:
-		if request.Texture != nil || request.Cliff != nil {
+		if request.Texture != nil || request.Cliff != nil || request.Water != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
 		if d.brushRules == nil || d.brushRules.Blight == nil || d.pathing == nil {
@@ -107,11 +114,24 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		}
 	case BrushRamp:
 		// 原独立ramp不消费size/shape。
-	case BrushCliff:
-		if request.Texture != nil {
+	case BrushDeep, BrushShallow:
+		if request.Water == nil || request.Water.CliffID == ([4]byte{}) || request.Texture != nil || request.Cliff != nil || request.Ramp != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
-		if _, e := d.cliffIndex(request.Cliff); e != nil {
+		if d.terrainRuntime == nil || d.terrainRuntime.water == nil || d.nativePoints == nil || !d.terrainRuntime.surface.Scheduled() {
+			return BrushReceipt{}, ErrUnsupported
+		}
+		if _, _, e := d.cliffCandidate(request.Water.CliffID, request.CliffPrefix); e != nil {
+			return BrushReceipt{}, e
+		}
+	case BrushCliff:
+		if request.Texture != nil || request.Water != nil {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+		if request.Cliff == nil || request.Cliff.Operation > CliffRaiseTwo {
+			return BrushReceipt{}, ErrInvalidEdit
+		}
+		if _, _, e := d.cliffCandidate(request.Cliff.CliffID, request.CliffPrefix); e != nil {
 			return BrushReceipt{}, e
 		}
 		if d.terrainRuntime == nil || d.brushRules == nil || d.brushRules.Cliff == nil || d.pathing == nil {
@@ -123,7 +143,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
 	}
-	if (request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
+	if (request.Tool == BrushDeep || request.Tool == BrushShallow || request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
@@ -137,7 +157,17 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		copyCliff := *request.Cliff
 		request.Cliff = &copyCliff
 	}
+	if request.Water != nil {
+		v := *request.Water
+		request.Water = &v
+	}
 	request.Ramp = cloneRamp(request.Ramp)
+	if request.CliffPrefix != nil {
+		q := request.CliffPrefix.Info()
+		if request.CliffPrefix.RetainedMetadataBytes() > uint64(d.historyLimit) || q.AfterCount < q.BeforeCount {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+	}
 	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
 	d.rememberBrush(receipt, f)
@@ -151,6 +181,9 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		return BrushReceipt{}, err
 	}
 	defer d.unlockWrite()
+	d.resetNativeCandidate()
+	d.pendingCliff = TerrainCliffPaletteDelta{}
+	defer func() { d.resetNativeCandidate(); d.pendingCliff = TerrainCliffPaletteDelta{} }()
 	receipt, f, replay, err := d.beginBrushCommand(meta, 's', request)
 	if err != nil || replay {
 		return receipt, err
@@ -162,23 +195,37 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var points []TerrainPointChange
 	anchor := s.anchor
 	var random *kkwerand.Transaction
-	if s.begin.Tool == BrushNoise || s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
+	if s.begin.Tool == BrushDeep || s.begin.Tool == BrushShallow || s.begin.Tool == BrushNoise || s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
 		random, err = d.random.Begin()
 		if err != nil {
 			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
 		}
 		defer random.Abort()
 	}
+	var waterAuthorPlan *waterAuthor
 	var author *cliffAuthor
 	var work *cliff.TopologyWork
 	var draws uint64
 	switch s.begin.Tool {
+	case BrushDeep, BrushShallow:
+		waterAuthorPlan, err = d.planWater(s, request, random)
+		if waterAuthorPlan != nil {
+			points = waterAuthorPlan.points
+			draws = waterAuthorPlan.draws
+		}
 	case BrushCliff:
 		points, anchor, author, err = d.planCliff(s, request, random)
+		if author != nil {
+			d.pendingCliff = author.cliffDelta
+		}
 		if author != nil && !author.invalidTarget {
 			v := author.work()
 			work = &v
 			draws = author.draws
+		}
+		if author != nil && author.invalidTarget && len(d.pendingCliff.Appended) > 0 {
+			v := cliff.TopologyWork{TraceKey: cliff.Key(sha256.Sum256([]byte("R14/CliffHeaderOnly/1"))), GroundIDs: d.terrainRuntime.surface.GroundIDs()}
+			work = &v
 		}
 	case BrushRamp:
 		var ramp *rampAuthor
@@ -202,21 +249,47 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if work != nil {
 		dirty = d.dirtyWithWork(dirty, *work)
 	}
-	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0
-	terrain, err := d.planTerrain(meta, points, authorChanged, work, draws)
+	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0 || terrain != nil && len(terrain.cliffPalette.Appended) > 0
+	var terrain *TerrainPlan
+	var pathing *pathingPlan
+	if waterAuthorPlan != nil {
+		terrain, pathing, err = d.planWaterTerrain(meta, waterAuthorPlan, false)
+	} else {
+		terrain, err = d.planTerrain(meta, points, authorChanged, work, draws)
+	}
 	if err != nil {
 		return BrushReceipt{}, err
 	}
-	if err := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); err != nil {
-		return BrushReceipt{}, err
+	if waterAuthorPlan == nil {
+		pathing, err = d.planPathingWork(points, nil, nil, nil, nil, work)
+		if err != nil {
+			return BrushReceipt{}, err
+		}
+		if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
+			return BrushReceipt{}, e
+		}
 	}
-	pathing, err := d.planPathingWork(points, nil, nil, nil, nil, work)
+	native, err := d.nativeDelta(points)
 	if err != nil {
 		return BrushReceipt{}, err
 	}
-	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
+	if terrain != nil && author != nil && !author.invalidTarget && d.terrainRuntime.water != nil && d.nativePoints != nil {
+		terrain.waterInfo.Origin = TerrainWaterOriginCliffTail
+		terrain.waterInfo.CliffID = s.begin.Cliff.CliffID
+		terrain.waterInfo.FullCliffIndex = int32(author.typ)
+		terrain.waterInfo.StoredCliffType = uint8(author.typ) & 15
+		terrain.waterInfo.AfterCreated = author.waterCreated
+		terrain.ensures = append([]TerrainWaterEnsure(nil), author.ensures...)
+		terrain.info.RuntimeChanged = terrain.info.RuntimeChanged || terrain.waterInfo.BeforeCreated != author.waterCreated || len(author.ensures) != 0
+		if e := d.sealTerrainBudget(terrain); e != nil {
+			return BrushReceipt{}, e
+		}
+	}
+
+	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
 		return BrushReceipt{}, e
 	}
+
 	if terrain != nil {
 		authorChanged = terrain.info.AuthorChanged
 	}
@@ -235,6 +308,20 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	cost := int64(0)
 	if count != 0 {
 		cost = historyEntryBaseCost + int64(count)*32
+		nativeCount := len(s.nativeRecords)
+		if native != nil {
+			for _, w := range native.writes {
+				old, ok := s.nativeRecords[w.TargetSlot]
+				if ok {
+					if old.Before == w.After {
+						nativeCount--
+					}
+				} else if w.Before != w.After {
+					nativeCount++
+				}
+			}
+		}
+		cost += int64(nativeCount) * nativeHistoryRecordBytes
 	}
 	retained := d.historyUsed
 	if !s.branched {
@@ -270,16 +357,46 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			d.setPoint(change)
 		}
 	}
+	if count != 0 && native != nil {
+		if s.nativeRecords == nil {
+			s.nativeRecords = map[uint32]water.NativePointWrite{}
+		}
+		for _, w := range native.writes {
+			old, ok := s.nativeRecords[w.TargetSlot]
+			if ok {
+				old.After = w.After
+				w = old
+			}
+			if w.Before == w.After {
+				delete(s.nativeRecords, w.TargetSlot)
+			} else {
+				s.nativeRecords[w.TargetSlot] = w
+			}
+		}
+	}
 	if authorChanged {
 		d.revision++
 	}
 	d.installPathing(pathing)
 	d.installTerrain(terrain)
+	if native != nil {
+		d.nativePoints = native.after
+	}
+	if terrain != nil && len(terrain.cliffPalette.Appended) > 0 {
+		s.begin.CliffPrefix = nil
+	}
+	if waterAuthorPlan != nil {
+		s.waterAnchor = waterAuthorPlan.anchor
+	}
+	if terrain != nil && terrain.waterInfo != nil && terrain.waterInfo.Origin != 0 {
+		s.waterOrigin = terrain.waterInfo.Origin
+	}
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, !authorChanged
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
 	receipt.Change.Terrain = terrain
+	receipt.Change.Native = native
 	if pathing != nil {
 		receipt.Change.Pathing = pathing.changes()
 	}
@@ -309,9 +426,17 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 			indices = append(indices, index)
 		}
 		sort.Ints(indices)
-		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool)}
+		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
+		}
+		nativeIDs := make([]int, 0, len(s.nativeRecords))
+		for id := range s.nativeRecords {
+			nativeIDs = append(nativeIDs, int(id))
+		}
+		sort.Ints(nativeIDs)
+		for _, id := range nativeIDs {
+			entry.native = append(entry.native, s.nativeRecords[uint32(id)])
 		}
 		d.history = append(d.history, entry)
 		d.cursor++
@@ -330,6 +455,8 @@ func brushTerrainHistorySource(tool BrushTool) TerrainHistorySource {
 	switch tool {
 	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth, BrushTexture, BrushBlight:
 		return TerrainHistoryHeightMaterial
+	case BrushDeep, BrushShallow:
+		return TerrainHistoryWater
 	case BrushCliff:
 		return TerrainHistoryTopology
 	case BrushRamp:

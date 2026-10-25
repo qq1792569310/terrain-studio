@@ -396,13 +396,49 @@ func (c *Controller) worker() {
 				case "redo":
 					delta, err = doc.Redo(meta)
 				case "brush.begin":
-					if err = prepareRampBegin(doc, prepared, item.command.BrushBegin, state.Revision); err != nil {
-						break
+					var prefixCredit *terrainWorkspaceCredit
+					if meta.ExpectedRevision == state.Revision && state.ActiveStrokeID == "" {
+						// 热发布会替换Shore/当前目录指针；只借同一短锁下的不可变资源视图，后续Doc读不持c.mu。
+						c.mu.RLock()
+						resourceView := *prepared
+						if prepared.Cliffs != nil {
+							cliffs := *prepared.Cliffs
+							resourceView.Cliffs = &cliffs
+							if cliffs.Topology != nil {
+								topology := *cliffs.Topology
+								cliffs.Topology = &topology
+							}
+						}
+						c.mu.RUnlock()
+						var quote uint64
+						quote, err = quoteWaterBeginWorkspace(doc, &resourceView, item.command.BrushBegin, state.Revision)
+						if err != nil {
+							break
+						}
+						if quote != 0 {
+							prefixCredit, err = c.acquireTerrainWorkspace(quote)
+							if err != nil {
+								break
+							}
+							defer prefixCredit.release()
+						}
+						if err = prepareWaterBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
+							break
+						}
+						if err = prepareRampBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
+							break
+						}
 					}
 					v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
 					brush = &v
 					err = e
 					delta = v.Change
+					if err == nil && prefixCredit != nil {
+						// Begin持有候选转入Document活动stroke的D账后，才退临时信用。
+						c.mu.Lock()
+						err = c.refreshTerrainDocumentLocked()
+						c.mu.Unlock()
+					}
 				case "brush.stamp":
 					v, e := doc.StampBrush(meta, *item.command.BrushStamp)
 					brush = &v
@@ -623,6 +659,11 @@ func (c *Controller) load(item work) {
 	}
 	if evidence := prepared.BlightRulesEvidence; evidence != nil {
 		c.log("荒芜作者冷规则：文档=%s RulesID=%s GroundCount=%d PriorityHash=%s 五键=%+v", prepared.Scene.DocID, evidence.RulesID, evidence.GroundCount, evidence.PriorityHash, evidence.Fields)
+	}
+	if err = bindPreparedNative(doc, prepared); err != nil {
+		doc.Close()
+		c.finishLoadError(item, fmt.Errorf("绑定原Native运行点：%w", err))
+		return
 	}
 	if err = doc.BindPathingRules(prepared.PathingRules); err != nil {
 		doc.Close()
@@ -904,13 +945,21 @@ func (c *Controller) install(e event) (result error) {
 					return fmt.Errorf("导出原崖坡checkpoint：%w", cliffErr)
 				}
 				cliffCheckpoint = cliffValue
-				if cliffValue == nil || cliffValue.Info().Revision != value.Revision || cliffValue.Info().CatalogHash != cliffCatalog {
+				catalogMatches := cliffValue != nil && cliffValue.Info().CatalogHash == cliffCatalog
+				if cliffValue != nil && previous.Scene.Cliffs != nil && previous.Scene.Cliffs.ResourceUniverseKey != (render.AssetKey{}) {
+					ci, qi := cliffValue.Info(), recoveryQuote.Identity
+					catalogMatches = ci.CatalogHash != (render.AssetKey{}) && ci.StateKey == qi.SurfaceKey && ci.CliffResourceUniverse == qi.CliffResourceUniverse && ci.CliffCatalogKey == qi.CliffCatalogKey && ci.CliffPaletteKey == qi.CliffPaletteKey && ci.NativePointsKey == qi.NativePointsKey && ci.WaterPreparedCatalog == qi.WaterPreparedCatalog && ci.WaterCreated == qi.WaterCreated && ci.WaterCatalog == qi.WaterCatalog
+				}
+				if cliffValue == nil || cliffValue.Info().Revision != value.Revision || !catalogMatches {
 					return errors.New("三checkpoint作者基底/目录不同")
 				}
+				// 保存真实导出CP自己的完整hash；后续恢复仍校旧头与逐尾前缀，不拿当前头替旧CP。
+				cliffCatalog = cliffValue.Info().CatalogHash
 			}
 			checkpoint, modelCheckpoint = &value, modelValue
 			c.mu.Lock()
 			c.recovery, c.modelRecovery, c.cliffRecovery = checkpoint, modelCheckpoint, cliffCheckpoint
+			c.cliffCatalog = cliffCatalog
 			c.mu.Unlock()
 			if previous.RampReady() {
 				c.checkpointTerrainCredit(installCredit, terrainPreparedRoot(previous), recoveryQuote.RecoveryRetainedBytes)
@@ -1049,8 +1098,17 @@ func (c *Controller) install(e event) (result error) {
 		c.renderer = r
 		if !sameDoc {
 			c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
+			if prepared.TopologyReady() {
+				c.terrainBudget.initialCatalog = catalogIdentity(prepared.Cliffs.Topology.Catalog)
+				c.terrainBudget.documentCatalog = prepared.Cliffs.Topology.Catalog
+				c.terrainBudget.documentNative = prepared.Scene.NativePoints
+			}
 		} else {
 			c.terrainBudget.documentOwned, c.terrainBudget.clockOwned, c.terrainBudget.clockFixed = documentOwned, clockOwned, clockFixed
+			if prepared.TopologyReady() {
+				c.terrainBudget.documentCatalog = prepared.Cliffs.Topology.Catalog
+				c.terrainBudget.documentNative = prepared.Scene.NativePoints
+			}
 		}
 		// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
 		clock.installed(c.ownerNow)
@@ -1190,6 +1248,13 @@ func (c *Controller) State() Snapshot {
 	blocked := c.renderBlocked
 	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
 	s.Effects = c.effects
+	if len(c.effects.ShoreMaintenance) <= maxShoreMaintenance {
+		// 查询只导出最多256个小值；不借可写正文给调用方。
+		s.Effects.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), c.effects.ShoreMaintenance...)
+	} else {
+		s.Effects.ShoreMaintenance = nil
+		s.Effects.ShoreMaintenanceTruncated = true
+	}
 	if c.playback != nil {
 		s.Water = c.playback.water.snapshot()
 	}

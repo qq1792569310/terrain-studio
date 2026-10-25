@@ -29,6 +29,8 @@ type PreparedTopology struct {
 	InitialBlightQuadCount uint64
 	Materials              *editdoc.MaterialUniverse
 	WaterReady             bool
+	Universe               *PreparedCliffUniverse
+	UniversePreparation    PreparationFact
 }
 
 func (p *Prepared) TopologyReady() bool {
@@ -440,7 +442,8 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		return err
 	}
 	b.budget.step("topology-plan-workspace")
-	plan, err := cliff.PlanTopologyCatalog(cliff.TopologyCatalogInput{Initial: initial, InitialSelection: selected, Height: height, SourceKey: source})
+	catalogInput := cliff.TopologyCatalogInput{Initial: initial, InitialSelection: selected, Height: height, SourceKey: source}
+	plan, err := cliff.PlanTopologyCatalog(catalogInput)
 	if err != nil {
 		return err
 	}
@@ -575,15 +578,15 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		return err
 	}
 	b.budget.step("topology-catalog-metadata")
-	exportBytes, err := topologyExportBytes(resources)
+	// 只读逐层纹理校核不复制GEOS；临时索引按真实模型/绑定目录预扣。
+	exportBytes, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 256}, topologyMemoryPart{uint64(len(resources.Textures)), 128})
 	if err != nil {
 		return err
 	}
-	// A编译目录会Export深拷贝；共享原源已计一次，此处只保额外临时正文，不进最终CatalogBytes。
-	if err = reserveTemporary("topology-export-workspace", exportBytes); err != nil {
+	if err = reserveTemporary("topology-texture-validation-workspace", exportBytes); err != nil {
 		return err
 	}
-	b.budget.step("topology-export-workspace")
+	b.budget.step("topology-texture-validation-workspace")
 	w := cliffHashWriter{sha256.New()}
 	w.fixed(source)
 	w.fixed(p.Ramp.Universe.Info().Key)
@@ -594,9 +597,43 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		w.fixed(binding.SourceKey)
 	}
 	copy(source[:], w.h.Sum(nil))
-	compiled, err := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.limit - b.budget.remaining - temporary})
+	compiled, err := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.catalogBytes(temporary)})
 	if err != nil {
 		return err
+	}
+	baseCatalog := compiled
+	// 潜在append资源整包分叉：失败只收回该能力，不污染已成功的原干陆目录。
+	var universe *PreparedCliffUniverse
+	universeFact := PreparationFact{State: "unavailable", Stage: "cliff-universe"}
+	forkBytes, universeErr := topologyForkBytes(i, p, b)
+	if universeErr == nil {
+		var fi *importer
+		var fp *Prepared
+		var fb *cliffBuilder
+		fi, fp, fb, universeErr = forkTopology(i, p, b)
+		if universeErr == nil {
+			universe, universeErr = fi.prepareCliffUniverse(fp, fb, catalogInput, step.Selection, resources, ids)
+			if universeErr == nil {
+				fb.budget.refund(forkBytes)
+				originalModels := b.manifest.Models
+				*b = *fb
+				b.importer, b.prepared, b.manifest.Models = i, p, originalModels
+				i.textures, i.sources = fi.textures, fi.sources
+				compiled, universeErr = cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{UniverseKey: universe.Key, Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.catalogBytes(temporary)})
+			}
+		}
+	}
+	if universeErr != nil {
+		universeFact.Reason = universeErr.Error()
+		universe = nil
+		compiled = baseCatalog
+		// 资源构造器失败不能抹去原已成功的目录正文。
+		if compiled == nil {
+			return universeErr
+		}
+	} else {
+		universeFact = PreparationFact{State: "complete", Stage: "resource-precooled"}
+		universe.CatalogBytes = compiled.Info().OwnedBytes
 	}
 	var definition *special.Definition
 	if p.Special != nil {
@@ -606,13 +643,13 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 		if int(id) >= len(p.Scene.Terrain.Points) {
 			return [7]byte{}, editdoc.ErrUnsupported
 		}
-		return p.Scene.Terrain.Points[id], nil
+		return preparedLayerPoint(p, id)
 	}, Limits: special.LayerLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxValidationPoints: 16777216}})
 	if err != nil {
 		return err
 	}
 	if layers.Info().InconsistentCount != 0 {
-		_, e := special.PreserveLayers(layers, special.LayerUpdate{Point: func(id uint32) ([7]byte, error) { return p.Scene.Terrain.Points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxValidationPoints: 16777216}})
+		_, e := special.PreserveLayers(layers, special.LayerUpdate{Point: func(id uint32) ([7]byte, error) { return preparedLayerPoint(p, id) }, Limits: special.LayerLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxValidationPoints: 16777216}})
 		if e != nil {
 			return &CliffColdError{Stage: "special-layer-consistency", Cause: e}
 		}
@@ -631,14 +668,15 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	if err = checkCliffInstance(state.Cost()); err != nil {
 		return err
 	}
-	b.manifest.CatalogBytes = b.budget.limit - b.budget.remaining - temporary
+	b.manifest.CatalogBytes = b.budget.catalogBytes(temporary)
 	hash := cliffCatalogIdentity(b.manifest)
-	p.Cliffs.Topology = &PreparedTopology{Catalog: compiled, SourceKey: source, GroundPool: pool, Height: height, Materials: p.Ramp.Universe, WaterReady: p.Scene.Water != nil || !rampHasWater(p.Terrain.Points), Manifest: TopologyCatalogManifest{DomainKey: compiled.Info().DomainKey, Resources: resources, GroundPool: pool, Fields: b.manifest.Fields, Probes: b.manifest.Probes, Models: b.manifest.Models, Objects: b.manifest.Objects, GroundIDs: b.manifest.GroundIDs, CliffIDs: b.manifest.CliffIDs, CatalogBytes: b.manifest.CatalogBytes}}
+	p.Cliffs.Topology = &PreparedTopology{Catalog: compiled, SourceKey: source, GroundPool: pool, Height: height, Materials: p.Ramp.Universe, WaterReady: p.Water != nil && p.WaterPreparation.State == "complete" || !rampHasWater(p.Terrain.Points), Universe: universe, UniversePreparation: universeFact, Manifest: TopologyCatalogManifest{DomainKey: compiled.Info().DomainKey, Resources: resources, GroundPool: pool, Fields: b.manifest.Fields, Probes: b.manifest.Probes, Models: b.manifest.Models, Objects: b.manifest.Objects, GroundIDs: b.manifest.GroundIDs, CliffIDs: b.manifest.CliffIDs, CatalogBytes: b.manifest.CatalogBytes}}
 	p.Cliffs.TopologyPreparation = TopologyPreparationFact{State: "complete", Stage: "bound"}
 	p.Cliffs.State, p.Cliffs.Manifest, p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes = state, b.manifest, hash, b.manifest.CatalogBytes
 	p.Scene.Cliffs.State, p.Scene.Cliffs.Key, p.Scene.Cliffs.ColdCatalogBytes = state, hash, b.manifest.CatalogBytes
 	p.Scene.Cliffs.Textures = append([]render.CliffTextureBinding(nil), b.bindings...)
 	p.Scene.Cliffs.TopologyGroundPool = pool
+	p.Scene.Cliffs.ResourceUniverseKey = cliffUniverseRenderKey(universe)
 	p.Scene.Cliffs.RuntimeGround, p.Scene.Cliffs.RuntimeGroundObjects = runtime, runtimeObjects
 	material := *p.Scene.TerrainMaterials
 	material.GroundIDs = make([][4]byte, 0, state.RuntimeGroundCount())
@@ -652,7 +690,10 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 
 // 核原目录的每个真实命中及每个存在探针；不从当前活动Selection重新编号。
 func (i *importer) restoreTopology(p, old *Prepared, runtime editdoc.TerrainRuntimeSnapshot) error {
-	if !old.TopologyReady() || runtime.Catalog != old.Cliffs.Topology.Catalog || runtime.DocID != p.Scene.DocID || runtime.Revision != p.Scene.Revision || runtime.Surface == nil || runtime.Blight == nil {
+	if !old.TopologyReady() || runtime.Catalog == nil || runtime.DocID != p.Scene.DocID || runtime.Revision != p.Scene.Revision || runtime.Surface == nil || runtime.Blight == nil {
+		return editdoc.ErrRevisionConflict
+	}
+	if runtime.Catalog != old.Cliffs.Topology.Catalog && (runtime.Catalog.Info().UniverseKey == (cliff.Key{}) || runtime.Catalog.Info().UniverseKey != old.Cliffs.Topology.Catalog.Info().UniverseKey) {
 		return editdoc.ErrRevisionConflict
 	}
 	for _, s := range old.Sources {
@@ -675,6 +716,9 @@ func (i *importer) restoreTopology(p, old *Prepared, runtime editdoc.TerrainRunt
 	}
 	c := *old.Cliffs
 	c.State = runtime.Surface
+	topology := *old.Cliffs.Topology
+	topology.Catalog = runtime.Catalog
+	c.Topology = &topology
 	p.Cliffs = &c
 	s := *old.Scene.Cliffs
 	s.State = runtime.Surface
@@ -715,11 +759,15 @@ type TopologyPreparationFact struct {
 	Reason                            string
 }
 type CliffChoice struct {
-	PaletteIndex      uint32
-	ID                [4]byte
-	FirstPaletteIndex uint32
-	Selectable        bool
-	Reason            string
+	PaletteIndex        uint32
+	ID                  [4]byte
+	FirstPaletteIndex   uint32
+	Selectable          bool
+	Reason              string
+	FromMaster          bool
+	ExpectedAppendIndex *uint32 `json:",omitempty"`
+	StoredType          uint8
+	ConsumedCliffID     *[4]byte `json:",omitempty"`
 }
 type CliffCatalogSourceFact struct {
 	Role                string

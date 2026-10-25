@@ -59,7 +59,38 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 	a, b := previous.Cliffs, fresh.Cliffs
 	info := checkpoint.Info()
 	state := surface.state.Info()
-	if a.CatalogHash != b.CatalogHash || a.CatalogBytes != b.CatalogBytes || info.CatalogHash != expectedCatalog || expectedCatalog == (render.AssetKey{}) || info.DocID != fresh.Scene.DocID || info.Revision != revision || info.StateKey != render.AssetKey(state.Key) || info.LayoutKey != render.AssetKey(state.LayoutKey) || state.GroundStamp.SourceSHA != b.State.Info().GroundStamp.SourceSHA || state.GroundStamp.Revision != revision || fresh.Scene.FixedShadowState == nil || fresh.Scene.FixedShadowState.Revision != revision || fresh.Scene.ModelRecovery == nil || fresh.Scene.ModelRecovery.Info().Revision != revision {
+	catalogMatches := a.CatalogHash == b.CatalogHash && a.CatalogBytes == b.CatalogBytes
+	if fresh.Scene.Cliffs.ResourceUniverseKey != (render.AssetKey{}) {
+		catalogMatches = catalogMatches && previous.Scene.Cliffs != nil && previous.Scene.Cliffs.ResourceUniverseKey == fresh.Scene.Cliffs.ResourceUniverseKey && info.CliffResourceUniverse == fresh.Scene.Cliffs.ResourceUniverseKey && surface.state.TopologyCatalog() != nil && info.CliffCatalogKey == render.AssetKey(surface.state.TopologyCatalogKey()) && info.CliffPaletteKey == render.AssetKey(surface.state.TopologyCatalog().Info().CliffPaletteKey)
+		current := surface.state.TopologyCatalog()
+		if current == nil {
+			return plan, errors.New("恢复前缀缺少原CP逻辑目录")
+		}
+		for _, delta := range fresh.Scene.PendingShadowChanges {
+			if delta.TerrainPlan == nil || delta.TerrainPlan.BeforeCatalog() == nil || delta.TerrainPlan.BeforeCatalog().Info().Key != current.Info().Key {
+				return plan, errors.New("恢复尾部Cliff目录没有同一真实前驱")
+			}
+			change := delta.TerrainPlan.CliffPaletteDelta()
+			if change.Transition != nil {
+				beforeIDs := make([]cliff.FourCC, int(change.BeforeCount))
+				if len(change.AfterCliffIDs) < len(beforeIDs) {
+					return plan, errors.New("恢复尾部Cliff前缀头长度无效")
+				}
+				for i := range beforeIDs {
+					beforeIDs[i] = cliff.FourCC(change.AfterCliffIDs[i])
+				}
+				if err := change.Transition.Validate(current, beforeIDs); err != nil {
+					return plan, err
+				}
+			}
+			current = delta.TerrainPlan.AfterCatalog()
+			if current == nil {
+				return plan, errors.New("恢复尾部缺少真实AfterCatalog")
+			}
+		}
+		catalogMatches = catalogMatches && b.Topology != nil && b.Topology.Catalog != nil && current.Info().Key == b.Topology.Catalog.Info().Key
+	}
+	if !catalogMatches || info.CatalogHash != expectedCatalog || expectedCatalog == (render.AssetKey{}) || info.DocID != fresh.Scene.DocID || info.Revision != revision || info.StateKey != render.AssetKey(state.Key) || info.LayoutKey != render.AssetKey(state.LayoutKey) || state.GroundStamp.SourceSHA != b.State.Info().GroundStamp.SourceSHA || state.GroundStamp.Revision != revision || fresh.Scene.FixedShadowState == nil || fresh.Scene.FixedShadowState.Revision != revision || fresh.Scene.ModelRecovery == nil || fresh.Scene.ModelRecovery.Info().Revision != revision {
 		return plan, errors.New("崖坡目录/空间/三checkpoint基底漂移")
 	}
 	fresh.Scene.CliffRecovery = checkpoint
@@ -96,7 +127,7 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 			}
 		}
 	}
-	return surface.plan(points, cliff.GroundSnapshot{Stamp: state.GroundStamp, Ground: b.Ground, View: water.GroundView{Width: fresh.Scene.Terrain.Width, Height: fresh.Scene.Terrain.Height, Points: fresh.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}})
+	return surface.plan(points, cliff.GroundSnapshot{Stamp: state.GroundStamp, Ground: b.Ground, View: water.GroundView{Width: fresh.Scene.Terrain.Width, Height: fresh.Scene.Terrain.Height, Points: fresh.Scene.Terrain.Points, Native: fresh.Scene.NativePoints, Deformation: water.GroundDeformationInactive}})
 }
 func planTerrainDelta(surface *terrainSurface, p *sceneimport.Prepared, d render.ChangeSet) (terrainSurfacePlan, error) {
 	var plan terrainSurfacePlan
@@ -123,7 +154,17 @@ func planTerrainDelta(surface *terrainSurface, p *sceneimport.Prepared, d render
 			points = append(points, cliff.PointID(v.Index))
 		}
 	}
-	return surface.plan(points, cliff.GroundSnapshot{Stamp: surface.state.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}})
+	native := p.Scene.NativePoints
+	if d.NativePoints != nil {
+		if err := d.NativePoints.Validate(native); err != nil {
+			return plan, err
+		}
+		native = d.NativePoints.After()
+	}
+	if native != nil {
+		patch = nil
+	}
+	return surface.plan(points, cliff.GroundSnapshot{Stamp: surface.state.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Native: native, Patch: patch, Deformation: water.GroundDeformationInactive}})
 }
 
 // getter只能来自B成功接纳边界；Prepared的冷State从不冒充应用后的热态。

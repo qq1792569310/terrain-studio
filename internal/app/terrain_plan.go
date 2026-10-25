@@ -28,6 +28,9 @@ type TerrainRuntimeSnapshot struct {
 	BeforeLayerKey, AfterLayerKey                                                                              special.Key
 	TraceKey                                                                                                   [32]byte
 	RandomDraws, RetainedBytes, ExportBytes                                                                    uint64
+	StagesKey, BeforeNativeKey, AfterNativeKey                                                                 [32]byte
+	StageCount                                                                                                 uint32
+	Water                                                                                                      *editdoc.TerrainWaterPlanInfo `json:",omitempty"`
 }
 
 func terrainRuntimeSummary(p *editdoc.TerrainPlan) *TerrainRuntimeSnapshot {
@@ -35,7 +38,17 @@ func terrainRuntimeSummary(p *editdoc.TerrainPlan) *TerrainRuntimeSnapshot {
 		return nil
 	}
 	i := p.Info()
-	return &TerrainRuntimeSnapshot{EventKind: i.EventKind, Ramp: i.Ramp, BeforeOrder: i.BeforeOrder, AfterOrder: i.AfterOrder, BeforeAuthorKey: i.BeforeAuthorKey, AfterAuthorKey: i.AfterAuthorKey, BeforePaletteKey: i.BeforePaletteKey, AfterPaletteKey: i.AfterPaletteKey, MaterialUniverseKey: i.MaterialUniverseKey, CommittedScopeKey: i.CommittedScopeKey, BeforeSchedule: i.BeforeSchedule, AfterSchedule: i.AfterSchedule, Kind: i.Kind, CatalogKey: i.CatalogKey, AuthorChanged: i.AuthorChanged, RuntimeChanged: i.RuntimeChanged, NativeMaintenance: i.NativeMaintenance, BeforeSurfaceKey: i.BeforeSurfaceKey, AfterSurfaceKey: i.AfterSurfaceKey, BeforeBlightKey: i.BeforeBlightKey, AfterBlightKey: i.AfterBlightKey, BeforeLayerKey: i.BeforeLayerKey, AfterLayerKey: i.AfterLayerKey, TraceKey: i.TraceKey, RandomDraws: i.RandomDraws, RetainedBytes: i.RetainedBytes, ExportBytes: i.ExportBytes}
+	out := &TerrainRuntimeSnapshot{EventKind: i.EventKind, Ramp: i.Ramp, BeforeOrder: i.BeforeOrder, AfterOrder: i.AfterOrder, BeforeAuthorKey: i.BeforeAuthorKey, AfterAuthorKey: i.AfterAuthorKey, BeforePaletteKey: i.BeforePaletteKey, AfterPaletteKey: i.AfterPaletteKey, MaterialUniverseKey: i.MaterialUniverseKey, CommittedScopeKey: i.CommittedScopeKey, BeforeSchedule: i.BeforeSchedule, AfterSchedule: i.AfterSchedule, Kind: i.Kind, CatalogKey: i.CatalogKey, AuthorChanged: i.AuthorChanged, RuntimeChanged: i.RuntimeChanged, NativeMaintenance: i.NativeMaintenance, BeforeSurfaceKey: i.BeforeSurfaceKey, AfterSurfaceKey: i.AfterSurfaceKey, BeforeBlightKey: i.BeforeBlightKey, AfterBlightKey: i.AfterBlightKey, BeforeLayerKey: i.BeforeLayerKey, AfterLayerKey: i.AfterLayerKey, TraceKey: i.TraceKey, RandomDraws: i.RandomDraws, RetainedBytes: i.RetainedBytes, ExportBytes: i.ExportBytes, StagesKey: i.StagesKey, StageCount: uint32(p.StageCount())}
+	if v, ok := p.WaterInfo(); ok {
+		out.Water = &v
+	}
+	if v := p.NativeBefore(); v != nil {
+		out.BeforeNativeKey = v.Info().Key
+	}
+	if v := p.NativeAfter(); v != nil {
+		out.AfterNativeKey = v.Info().Key
+	}
+	return out
 }
 
 func terrainNeedsRender(d editdoc.ChangeSet) bool {
@@ -52,12 +65,34 @@ func terrainNeedsRender(d editdoc.ChangeSet) bool {
 	return i.RuntimeChanged || i.NativeMaintenance
 }
 
+func bindPreparedNative(doc *editdoc.Document, p *sceneimport.Prepared) error {
+	if p.Scene.NativePoints != nil {
+		bound, err := doc.ReadNativePoints(p.Scene.DocID, p.Scene.Revision)
+		if err != nil {
+			return err
+		}
+		if bound != nil {
+			if bound.Info().Key != p.Scene.NativePoints.Info().Key {
+				return editdoc.ErrRevisionConflict
+			}
+			return nil
+		}
+		if err := doc.BindNativePoints(p.Scene.DocID, p.Scene.Revision, p.Scene.NativePoints); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func bindPreparedTerrain(doc *editdoc.Document, p *sceneimport.Prepared) error {
+	if err := bindPreparedNative(doc, p); err != nil {
+		return err
+	}
 	if !p.TopologyReady() {
 		return nil
 	}
 	t := p.Cliffs.Topology
-	err := doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Materials: terrainMaterialUniverse(p), ScheduleEnabled: p.RampReady(), Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}})
+	err := doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Water: preparedAuthorWaterBinding(p), Materials: terrainMaterialUniverse(p), ScheduleEnabled: p.RampReady(), Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}})
 	if err != nil {
 		return err
 	}
@@ -118,6 +153,12 @@ func validateAuthorTerrainPlan(d editdoc.ChangeSet, p *sceneimport.Prepared, rev
 		patch[uint32(change.Index)] = change.After
 	}
 	input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before, Ground: p.Cliffs.Ground, View: water.GroundView{Width: uint32(p.Terrain.Width), Height: uint32(p.Terrain.Height), Points: points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}
+	if native := plan.NativeAfter(); native != nil {
+		if p.Scene.NativePoints == nil || plan.NativeBefore() == nil || plan.NativeBefore().Info().Key != p.Scene.NativePoints.Info().Key {
+			return editdoc.ErrRevisionConflict
+		}
+		input.Before.View.Native, input.Before.View.Patch = native, nil
+	}
 	if e := plan.Validate(p.Cliffs.State, p.Scene.Blight.State, input, p.Cliffs.Topology.Catalog.Info().Key); e != nil {
 		return e
 	}

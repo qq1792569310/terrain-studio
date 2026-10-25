@@ -43,13 +43,13 @@ func validateUpdateMode(s *State, in UpdateInput, topology bool) (map[uint32]poi
 		return nil, fault(InvalidInput, "update", "缺同笔R6下一态")
 	}
 	before, next := s.surface.Info(), in.Surface.Next.Info()
-	if next.Key == (cliff.Key{}) || next.LayoutKey != s.layout.Key || in.Surface.Next.Layout().Info().Key != s.layout.Key || (!topology && next.SelectionKey != before.SelectionKey) || next.ResourceKey != before.ResourceKey || next.Profile != before.Profile || next.GroundStamp.DocumentID != s.stamp.DocumentID || next.GroundStamp.SourceSHA != s.stamp.SourceSHA || next.GroundStamp.Revision < s.stamp.Revision {
+	if next.Key == (cliff.Key{}) || next.LayoutKey != s.layout.Key || in.Surface.Next.Layout().Info().Key != s.layout.Key || (!topology && next.SelectionKey != before.SelectionKey) || (next.ResourceKey != before.ResourceKey && !sameCliffUniverse(s.surface, in.Surface.Next)) || next.Profile != before.Profile || next.GroundStamp.DocumentID != s.stamp.DocumentID || next.GroundStamp.SourceSHA != s.stamp.SourceSHA || next.GroundStamp.Revision < s.stamp.Revision {
 		return nil, fault(IdentityMismatch, "update", "R6布局/规则目录/版本漂移")
 	}
-	if len(in.Changes) > 0 && next.GroundStamp.Revision == s.stamp.Revision {
+	if len(in.Changes) > 0 && next.GroundStamp.Revision == s.stamp.Revision && !(topology && s.surface.NativePoints() != nil && in.Surface.Next.NativePoints() != nil) {
 		return nil, fault(IdentityMismatch, "update", "净变化未推进作者版本")
 	}
-	if uint64(len(in.Changes)) > s.pointCount() || len(in.Before.View.Patch) != len(in.Changes) {
+	if uint64(len(in.Changes)) > s.pointCount() || (in.Before.View.Native == nil && len(in.Before.View.Patch) != len(in.Changes) || in.Before.View.Native != nil && len(in.Before.View.Patch) != 0) {
 		return nil, fault(InvalidInput, "update", "overlay与完整净证键不相等")
 	}
 	if len(in.Changes) == 0 && !topology {
@@ -71,11 +71,24 @@ func validateUpdateMode(s *State, in UpdateInput, topology bool) (map[uint32]poi
 		if c.Before == c.After {
 			return nil, fault(InvalidInput, "update", "Before等于After不是净证")
 		}
-		if in.Before.View.Points[c.Index] != c.Before {
+		old := c.Before
+		if n := s.surface.NativePoints(); n != nil {
+			var e error
+			old, e = n.AuthorPoint(uint32(c.Index))
+			if e != nil {
+				return nil, e
+			}
+		} else {
+			old = in.Before.View.Points[c.Index]
+		}
+		if old != c.Before {
 			return nil, fault(IdentityMismatch, "update", "Before不匹配canonical")
 		}
-		after, ok := in.Before.View.Patch[uint32(c.Index)]
-		if !ok || after != c.After {
+		after, e := in.Before.View.Point(uint32(c.Index))
+		if e != nil {
+			return nil, e
+		}
+		if after != c.After {
 			return nil, fault(IdentityMismatch, "update", "After不匹配overlay")
 		}
 		if s.meta.get(uint32(c.Index)) != pointMetadata(c.Before) {
@@ -89,7 +102,11 @@ func validateUpdateMode(s *State, in UpdateInput, topology bool) (map[uint32]poi
 		if topology && s.surface.Scheduled() {
 			mask = 0xbf
 		}
-		if delta[1]&0xc0 != 0 || delta[2] != 0 || delta[3] != 0 || delta[4]&^mask != 0 || (!topology && (delta[5]&^byte(0x1f) != 0 || delta[6] != 0)) {
+		nativeWater := topology && s.surface.NativePoints() != nil && in.Surface.Next.NativePoints() != nil
+		if nativeWater {
+			mask |= 0x40
+		}
+		if delta[1]&0xc0 != 0 || (!nativeWater && (delta[2] != 0 || delta[3] != 0)) || delta[3]&0xc0 != 0 || delta[4]&^mask != 0 || (!topology && (delta[5]&^byte(0x1f) != 0 || delta[6] != 0)) {
 			return nil, fault(UnsupportedDomain, "update", "净证超出既有low14/material兼容域")
 		}
 		if v := pointMetadata(c.After); v != s.meta.get(uint32(c.Index)) {
@@ -363,4 +380,12 @@ func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch,
 	out.RemovedChunks = p.removed
 	out.ChangedCells = p.cells
 	return out, nil
+}
+
+func sameCliffUniverse(a, b *cliff.State) bool {
+	if a == nil || b == nil || a.TopologyCatalog() == nil || b.TopologyCatalog() == nil {
+		return false
+	}
+	x, y := a.TopologyCatalog().Info().UniverseKey, b.TopologyCatalog().Info().UniverseKey
+	return x != (cliff.Key{}) && x == y
 }

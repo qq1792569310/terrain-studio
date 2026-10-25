@@ -19,7 +19,11 @@ func (d *Document) ReadTerrain(expected uint64, rect [4]int) (TerrainView, error
 	v := TerrainView{DocID: d.id, Revision: d.revision, Width: w, Height: h, CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, Rect: rect, Points: make([][7]byte, 0, (rect[2]-rect[0]+1)*(rect[3]-rect[1]+1))}
 	for y := rect[1]; y <= rect[3]; y++ {
 		for x := rect[0]; x <= rect[2]; x++ {
-			v.Points = append(v.Points, d.pointValue(y*w+x))
+			p, e := d.pointKnown(y*w + x)
+			if e != nil {
+				return TerrainView{}, e
+			}
+			v.Points = append(v.Points, p)
 		}
 	}
 	return v, nil

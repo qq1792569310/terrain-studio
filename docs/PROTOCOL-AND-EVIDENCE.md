@@ -1,8 +1,8 @@
 # V3 当前协议与证据
 
-2026-10-25 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)。[R13岸浪及必要PRE2](R13-SHORE-PRE2-PLAN.md)、既有五height水域/profile、HTTP/MCP新帧、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。原计划与验收报告保历史原件，当前协议以源码和本文为入口。
+2026-10-26 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)。[R13岸浪及必要PRE2](R13-SHORE-PRE2-PLAN.md)、既有五height水域/profile、HTTP/MCP新帧、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。原计划与验收报告保历史原件，当前协议以源码和本文为入口。
 
-R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来源；最终HTTP以新fixture-r2/HTTP-r3闭合。深浅水新作者与普通cliff水尾尚未接产品，后续原PE核心静态补证不计本版功能；完整War3/KKWE目标未完成。
+R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来源；最终HTTP以新fixture-r2/HTTP-r3闭合。[R14／0.15](R14-WATER-AUTHOR-PLAN.md)已实现深浅水、普通cliff水尾、首水、Cliff头与Native已证域，源码/助手静态交付但功能尚待根集中验收；完整War3/KKWE目标未完成。
 
 ## 连接与身份
 
@@ -27,7 +27,7 @@ R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来�
 
 MCP 有六工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_command`、`v3_job`、`v3_terrain_choices`。工具声明和 REST 命令共用严格解码与验证，见 [mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)、[brush.go](../internal/observe/brush.go)。当前没有独立 REST cliff-choices 路由；不能从 MCP 名称推造端点。
 
-已验 BrushTool 为 raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp；noise沿同一高度DTO且忽略Shift，不提供强度或seed。水和special作者工具仍未开放。普通笔刷 Size=1..8、Shape=circle/square；cliff 操作0..4。Ramp 独立使用 native 或 composite 正文，不接受 Size/Shape/Texture/Cliff 混入；composite 显式选择 keep/ground/blight/nothing/unnothing，ground 必须给非保留四字 GroundID 和 variation。公网不上传规则、MaterialGrant、模型或资源来授予能力。
+已验 BrushTool 为 raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp；noise沿同一高度DTO且忽略Shift，不提供强度或seed。0.15候选增加deep/shallow，唯一Water正文为CliffID四字节并与Texture/Cliff/Ramp互斥，Size/Shape/RulesID复用；任意水位、WaterID和special新作者仍无入口。普通笔刷 Size=1..8、Shape=circle/square；cliff 操作0..4。Ramp 独立使用 native 或 composite 正文，不接受 Size/Shape/Texture/Cliff 混入；composite 显式选择 keep/ground/blight/nothing/unnothing，ground 必须给非保留四字 GroundID 和 variation。公网不上传规则、MaterialGrant、模型或资源来授予能力。
 
 ## 命令与完成语义
 
@@ -55,6 +55,16 @@ R13新增实际完成包`PRE2SampleHash`，PNG JSON的`pre2SampleHash`与`X-V3-P
 场景暂停冻模型和水；模型倍率/seek不重置水相位。作者、运行时钟、显示环境、相机和 viewport 分开识别。最小化/恢复/resize保原作者与作业，不把旧相机、旧尺寸或旧 sample 图标为新结果。
 
 Job/Receipt 的 UTC 时刻用于定位，不是公开单调 duration。端到端耗时可由外部 Stopwatch 测量，须说明 HTTP/轮询和 PNG 范围；inclusive CPU 项与独立 GPU 时间不相加。故障分类见 [frame_errors.go](../internal/app/frame_errors.go)，真实新帧可解除当前已恢复提示，原始 renderer 历史记录保持。
+
+## R14实现与待验交界
+
+0.15候选由原三缓存和水→ensure→扩展plateau→cliff形成单外层revision、连续既有TerrainOrder span；受信Origin和HistorySource授予实际水字/旗写位，readonly WaterInfo不授写。首笔真实Noop若有运行事件仍带Plan/Order与新帧目标；CommandID memo仍Replayed空delta/Terrain=nil，不再推进序号、CRT或ensure。
+
+WaterResources是潜在资源，Water只表示Created；干图预冷不构造实例/不抽CRT，首ensure激活，暖Undo全干保持类型/phase。Cliff完整N首匹配、真miss append及低4投影保留，头采用明确V3 sticky-prefix；未知原外层头Undo不冒等效。NativePointView保28B/known/source/packed身份，原盘保护不授运行未知，实际Before/派生/保存所需未知明确拒绝，不按点数一刀切拒整图。冷normal0与真实维护normal1为不同完整Native根，旧CP不回填最新normal。
+
+[真实dispatcher窄证](../tmp/r14-20261025/c-native-facts/shore-dispatch-r0.md)限定Build/Water/Shore触发岸浪，Height无伪调用；三作者内部不建shore。只读ShoreMaintenance最多256小值，含Order/ActionOrdinal/Kind/Chunk/Created/Cells及截断标志，仅真实逻辑接纳后发布，不提供seed或可写控制。独立首笔候选和第二笔完整7B分别在提交前冻结；第二笔共享流以实际维护输入推算，不冒独立整调度oracle。
+
+[独立工具](../tmp/r14-20261025/c-acceptance-fixture-r0/README.md)与[分段HTTP助手](../tmp/r14-20261025/c-http-acceptance-r0/README.md)已交付源码；动态启动窗/候选/作者/审计均tmp，静态地图/oracle/模型及PNG/SaveAs为新bin。当前没有0.15 CPU/race/GPU/HTTP/保存通过结论，仍须根首实现提交后集中执行直接集合。
 
 ## 有界预算
 

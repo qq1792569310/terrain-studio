@@ -67,7 +67,7 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 	if w <= 0 || h <= 0 || int64(w)*int64(h) > maxPathingCells {
 		return nil, fmt.Errorf("%w：寻路网格超过完整冷建预算", ErrUnsupported)
 	}
-	if int64(d.terrain.Width)*int64(d.terrain.Height) > 1<<18 {
+	if d.nativePoints == nil && int64(d.terrain.Width)*int64(d.terrain.Height) > 1<<18 {
 		return nil, fmt.Errorf("%w：原点身份的18位寻址范围不足以证明此图冷核", ErrUnsupported)
 	}
 	if !finite(d.terrain.CenterX) || !finite(d.terrain.CenterY) {
@@ -102,6 +102,13 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 	}
 	for i := 0; i < int(d.terrain.Width)*int(d.terrain.Height); i++ {
 		v := d.pointValue(i)
+		if d.nativePoints != nil {
+			var e error
+			v, e = d.nativePoints.ProjectAuthor(uint32(i), [7]byte{0, 0, 0, 0, 0x50})
+			if e != nil {
+				return nil, e
+			}
+		}
 		if v[4]&0x40 != 0 && !input.Water.Present {
 			return nil, fmt.Errorf("%w：原水域缺完整水寻路输入", ErrUnsupported)
 		}
@@ -205,7 +212,15 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 			if r.Image.Width != 0 || r.Image.Height != 0 || len(r.Image.RGBA) != 0 || r.Image.SourceSHA256 != "" {
 				return nil, fmt.Errorf("%w：R9不得混入legacy特殊图像", ErrInvalidEdit)
 			}
-			if fact.HasOriginLayer && d.pointValue(int(record.Y)*int(d.terrain.Width) + int(record.X))[6]&15 != fact.OriginLayer {
+			layerPoint := d.pointValue(int(record.Y)*int(d.terrain.Width) + int(record.X))
+			if fact.HasOriginLayer && d.nativePoints != nil {
+				var e error
+				layerPoint, e = d.nativePoints.ProjectAuthor(uint32(record.Y)*uint32(d.terrain.Width)+uint32(record.X), [7]byte{0, 0, 0, 0, 0, 0, 15})
+				if e != nil {
+					return nil, e
+				}
+			}
+			if fact.HasOriginLayer && layerPoint[6]&15 != fact.OriginLayer {
 				return nil, fmt.Errorf("%w：特殊准入origin层不是实际作者前态", ErrInvalidEdit)
 			}
 			s.rules.TerrainDoodads[i] = r

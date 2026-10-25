@@ -3,20 +3,25 @@ package cliff
 import (
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
 type TopologyCatalogInput struct {
+	UniverseKey      Key
 	Initial          SelectionInput
 	InitialSelection *Selection
 	Height           *special.HeightDefinition
 	SourceKey        Key
 }
 type TopologyCatalogInfo struct {
+	UniverseKey, CliffPaletteKey               Key
 	Key, DomainKey, ResourceKey                Key
 	OwnedBytes, ModelCount, GroundBindingCount uint64
 }
@@ -59,10 +64,11 @@ type TopologyCatalogStep struct {
 	Selection *TopologyCatalogSelection
 }
 type TopologyCatalogResources struct {
-	Resources  Resources
-	GroundIDs  []FourCC
-	SourceKey  Key
-	OwnedBytes uint64
+	UniverseKey Key
+	Resources   Resources
+	GroundIDs   []FourCC
+	SourceKey   Key
+	OwnedBytes  uint64
 }
 type catalogModelKey struct {
 	typ           uint32
@@ -74,6 +80,7 @@ type catalogGroupKey struct {
 	key string
 }
 type TopologyCatalog struct {
+	prefixInput   *TopologyCatalogInput
 	info          TopologyCatalogInfo
 	layout        *GridLayout
 	stamp         GroundStamp
@@ -146,7 +153,7 @@ func topologyKeys(maximum int32) []string {
 	}
 	return out
 }
-func PlanTopologyCatalog(in TopologyCatalogInput) (*TopologyCatalogPlan, error) {
+func planTopologyCatalogNative(in TopologyCatalogInput) (*TopologyCatalogPlan, error) {
 	if in.InitialSelection == nil || in.Height == nil || in.SourceKey == (Key{}) || in.Initial.Layout == nil {
 		return nil, fault(InvalidInput, "topology-catalog", "缺真实初始选择、规则或来源")
 	}
@@ -171,7 +178,20 @@ func PlanTopologyCatalog(in TopologyCatalogInput) (*TopologyCatalogPlan, error) 
 		return nil, fault(CapacityExceeded, "topology-catalog", "完整palette为空或超预算")
 	}
 	types := map[uint32]bool{0: true}
-	for _, q := range in.Initial.Snapshot.View.Points {
+	for i := uint32(0); uint64(i) < in.Initial.Snapshot.View.PointCount(); i++ {
+		var q [7]byte
+		if in.Initial.Snapshot.View.Native != nil {
+			var e error
+			q, e = in.Initial.Snapshot.View.Native.ProjectAuthor(i, [7]byte{0, 0, 0, 0, 0, 0, 0xf0})
+			if errors.Is(e, water.ErrNativePointUnknown) {
+				continue
+			}
+			if e != nil {
+				return nil, e
+			}
+		} else {
+			q = snapshotFields(in.Initial.Snapshot, PointID(i), [7]byte{0, 0, 0, 0, 0, 0, 0xf0})
+		}
 		t := uint32(q[6] >> 4)
 		if t != 15 {
 			types[t] = true
@@ -455,13 +475,13 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 		info := r.Source.Info()
 		h.Write(binary.LittleEndian.AppendUint32(nil, uint32(m.ID)))
 		h.Write(info.Key[:])
-		src := r.Source.Export()
-		for _, g := range src.Geosets {
-			for _, layer := range src.Materials[g.MaterialID].Layers {
-				if c.textures[[2]uint32{uint32(m.ID), uint32(layer.TextureID)}] == (TextureObjectKey{}) {
-					return nil, fault(MissingResource, "topology-texture", "完整层绑定缺失")
-				}
+		if e := r.Source.VisitLayerTextures(func(_ mdx.TerrainLayerID, textureID uint32) error {
+			if c.textures[[2]uint32{uint32(m.ID), textureID}] == (TextureObjectKey{}) {
+				return fault(MissingResource, "topology-texture", "完整层绑定缺失")
 			}
+			return nil
+		}); e != nil {
+			return nil, e
 		}
 		c.modelIDs[catalogModelKey{m.CliffTypeIndex, m.RequestedPath, m.Ramp, specialModel(s.specialModels, m.ID)}] = m.ID
 	}
@@ -498,6 +518,25 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 	}
 	copy(c.info.Key[:], h.Sum(nil))
 	c.info.OwnedBytes = in.OwnedBytes
+	c.info.UniverseKey = s.plan.input.UniverseKey
+	if in.UniverseKey != (Key{}) {
+		if c.info.UniverseKey != (Key{}) && c.info.UniverseKey != in.UniverseKey {
+			return nil, fault(IdentityMismatch, "cliff-universe", "输入与资源universe不一致")
+		}
+		c.info.UniverseKey = in.UniverseKey
+	}
+	c.info.CliffPaletteKey = CliffPaletteKey(c.cliff)
+	if c.info.UniverseKey != (Key{}) {
+		q := s.plan.input
+		q.UniverseKey = c.info.UniverseKey
+		c.prefixInput = &q
+		c.info.OwnedBytes += uint64(unsafe.Sizeof(q))
+		h := sha256.New()
+		h.Write(c.info.Key[:])
+		h.Write(c.info.UniverseKey[:])
+		h.Write(c.info.CliffPaletteKey[:])
+		copy(c.info.Key[:], h.Sum(nil))
+	}
 	c.info.ModelCount = uint64(len(c.models))
 	c.info.GroundBindingCount = uint64(len(c.groundSet))
 	return c, nil

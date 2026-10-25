@@ -1,7 +1,6 @@
 package editdoc
 
 import (
-	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"hash"
@@ -10,6 +9,7 @@ import (
 
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 type CliffOperation uint8
@@ -29,6 +29,9 @@ type CliffBrush struct {
 
 // 原临时stamp和所有中间写只进私有覆盖；净7B归原不擦掉已发生的dirty。
 type cliffAuthor struct {
+	cliffDelta                TerrainCliffPaletteDelta
+	waterCreated              bool
+	ensures                   []TerrainWaterEnsure
 	invalidTarget             bool
 	p                         pointPlan
 	random                    *kkwerand.Transaction
@@ -77,7 +80,11 @@ func (a *cliffAuthor) point(x, y int) [7]byte {
 	id := y*int(a.p.d.terrain.Width) + x
 	a.step('r', id)
 	a.reads[cliff.PointID(id)] = true
-	return a.p.point(id)
+	v := a.p.point(id)
+	if a.p.err != nil {
+		a.err = a.p.err
+	}
+	return v
 }
 func (a *cliffAuthor) roll() byte {
 	a.step('R', int(a.draws))
@@ -97,12 +104,28 @@ func (a *cliffAuthor) roll() byte {
 func (a *cliffAuthor) chunks(x, y, margin int) []cliff.ChunkID {
 	w, h := int(a.p.d.terrain.Width), int(a.p.d.terrain.Height)
 	cw, ch := (w+2)/4, (h+2)/4
+	px, py := float64(x*128), float64(y*128)
+	if a.p.nativeBase() != nil {
+		r, e := a.p.record(y*w + x)
+		if e != nil {
+			a.err = e
+			return nil
+		}
+		if r.KnownMask[0]&0xffffc000 != 0xffffc000 {
+			a.err = &water.NativePointUnknownError{Slot: uint32(y*w + x), Required: [7]uint32{0xffffc000}, KnownMask: r.KnownMask}
+			return nil
+		}
+		v := r.Words[0]
+		origin := a.p.d.terrainRuntime.surface.Layout().NativeOrigin()
+		px = float64(math.Float32frombits(0x47800000|(v>>9&0x7fc000)) - 98304 - origin[0])
+		py = float64(math.Float32frombits(0x47800000|(v&0x7fc000)) - 98304 - origin[1])
+	}
 	out := make([]cliff.ChunkID, 0, 4)
 	seen := map[cliff.ChunkID]bool{}
 	for _, dx := range []int{-margin*128 - 1, margin*128 + 1} {
 		for _, dy := range []int{-margin*128 - 1, margin*128 + 1} {
-			cx := int(math.Floor(float64(x*128+dx) / 512))
-			cy := int(math.Floor(float64(y*128+dy) / 512))
+			cx := int(math.Floor((px + float64(dx)) / 512))
+			cy := int(math.Floor((py + float64(dy)) / 512))
 			if cx < 0 || cy < 0 || cx >= cw || cy >= ch {
 				continue
 			}
@@ -130,19 +153,36 @@ func (a *cliffAuthor) write(x, y int, v [7]byte, topology bool) {
 		return
 	}
 	id := y*int(a.p.d.terrain.Width) + x
-	old := a.point(x, y)
+	target := id
+	if a.p.nativeBase() != nil {
+		r, e := a.p.record(id)
+		if e != nil {
+			a.err = e
+			return
+		}
+		if r.KnownMask[1]&0x3ffff != 0x3ffff {
+			a.err = &water.NativePointUnknownError{Slot: uint32(id), Required: [7]uint32{0, 0x3ffff}, KnownMask: r.KnownMask}
+			return
+		}
+		target = int(r.Words[1] & 0x3ffff)
+	}
+	old := a.p.point(target)
 	a.step('w', id)
-	if old == v {
+	if old == v && a.p.nativeBase() == nil {
 		return
 	}
+	nativeWrites := a.p.nativeWrites
 	if e := a.p.setValue(id, v); e != nil {
 		a.err = e
+		return
+	}
+	if a.p.nativeBase() != nil && a.p.nativeWrites == nativeWrites {
 		return
 	}
 	a.trace.Write(old[:])
 	a.trace.Write(v[:])
 	a.traceBytes += 14
-	a.pathing[cliff.PointID(id)] = true
+	a.pathing[cliff.PointID(target)] = true
 	for _, c := range a.chunks(x, y, 1) {
 		if topology {
 			a.dirty[c] = true
@@ -185,23 +225,32 @@ func sortedCliffChunks(m map[cliff.ChunkID]bool) []cliff.ChunkID {
 func (a *cliffAuthor) work() cliff.TopologyWork {
 	var k cliff.Key
 	copy(k[:], a.trace.Sum(nil))
-	return cliff.TopologyWork{PrimaryDisplayChunks: append([]cliff.ChunkID(nil), a.primary...), DirtyRebuildChunks: sortedCliffChunks(a.dirty), HeightChunks: sortedCliffChunks(a.height), PathingPoints: sortedCliffPoints(a.pathing), QualificationPoints: sortedCliffPoints(a.reads), TraceKey: k}
+	return cliff.TopologyWork{PrimaryDisplayChunks: append([]cliff.ChunkID(nil), a.primary...), DirtyRebuildChunks: sortedCliffChunks(a.dirty), HeightChunks: sortedCliffChunks(a.height), PathingPoints: sortedCliffPoints(a.pathing), QualificationPoints: sortedCliffPoints(a.reads), TraceKey: k, Water: a.waterDefinition() != nil && a.p.nativeBase() != nil}
 }
 func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transaction) ([]TerrainPointChange, float64, *cliffAuthor, error) {
 	if d.terrainRuntime == nil || d.brushRules == nil || d.brushRules.Cliff == nil || d.pathing == nil {
 		return nil, 0, nil, fmt.Errorf("%w：完整悬崖运行分支未绑定", ErrUnsupported)
 	}
-	typ, e := d.cliffIndex(s.begin.Cliff)
+	typ, delta, e := d.cliffCandidate(s.begin.Cliff.CliffID, s.begin.CliffPrefix)
 	if e != nil {
 		return nil, 0, nil, e
 	}
+	points, anchor, a, e := d.planCliffAt(s, req, r, typ, nil, d.terrainRuntime.waterCreated)
+	if a != nil {
+		a.cliffDelta = delta
+	}
+	return points, anchor, a, e
+}
+func (d *Document) planCliffAt(s *brushSession, req BrushStamp, r *kkwerand.Transaction, typ int, native *water.NativePointView, created bool) ([]TerrainPointChange, float64, *cliffAuthor, error) {
 	w, h := int(d.terrain.Width), int(d.terrain.Height)
 	cx, ok := brushPointIndex(req.World[0], d.terrain.CenterX, w)
 	cy, okY := brushPointIndex(req.World[1], d.terrain.CenterY, h)
 	if !ok || !okY {
 		return nil, 0, nil, ErrInvalidEdit
 	}
-	a := &cliffAuthor{p: pointPlan{d: d, values: map[int][7]byte{}}, random: r, typ: typ, maxLayer: int(d.brushRules.Cliff.Height.Info().MaxLayer), stamps: map[int]byte{}, primarySet: map[cliff.ChunkID]bool{}, dirty: map[cliff.ChunkID]bool{}, height: map[cliff.ChunkID]bool{}, reads: map[cliff.PointID]bool{}, pathing: map[cliff.PointID]bool{}, trace: sha256.New()}
+	a := d.newCliffAuthor(r, typ, native)
+	a.waterCreated = created
+	a.trace.Reset()
 	a.trace.Write([]byte("R10/57F870/1"))
 	target := int(s.anchor)
 	if !s.hasAnchor {
@@ -224,7 +273,8 @@ func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transa
 				continue
 			}
 			p := a.point(x, y)
-			if int(p[6]&15) == target && int(p[6]>>4) == typ {
+			targetAt := max(a.wetMinimum(x, y), target)
+			if int(p[6]&15) == targetAt && int(p[6]>>4) == typ {
 				continue
 			}
 			oldLayer := int(p[6] & 15)
@@ -233,10 +283,11 @@ func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transa
 			}
 			hist[oldLayer]++
 			count++
-			p[6] = byte(typ<<4) | byte(target)
+			p[6] = byte(typ<<4) | byte(targetAt)
 			p[5] = p[5]&31 | a.roll()<<5
 			a.write(x, y, p, true)
 			a.stamps[y*w+x] = 1
+			a.p.setStamp(y*w+x, 1)
 			for nx := x - 1; nx <= x+1; nx++ {
 				for ny := y - 1; ny <= y+1; ny++ {
 					if !a.valid(nx, ny) || (nx == x && ny == y) {
@@ -265,21 +316,8 @@ func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transa
 		}
 	}
 	a.layerTail(a.primary, typ)
-	// 干陆准入核对的是原尾真实读取域；不把水/坡悄悄当无事。
-	a.chunkPoints(a.primary, func(x, y int) {
-		p := a.point(x, y)
-		if p[4]&0x10 != 0 {
-			a.err = fmt.Errorf("%w：原坡道修复尾尚未开放", ErrUnsupported)
-		}
-		for nx := max(0, x-1); nx <= min(w-1, x+1); nx++ {
-			for ny := max(0, y-1); ny <= min(h-1, y+1); ny++ {
-				q := a.point(nx, ny)
-				if q[4]&0x40 != 0 {
-					a.err = fmt.Errorf("%w：原水修复尾尚未开放", ErrUnsupported)
-				}
-			}
-		}
-	})
+	a.clearInvalidRamps()
+	a.chunkPoints(a.primary, func(x, y int) { a.repairWater(x, y) })
 	a.layerTail(a.primary, typ)
 	k := newTerrainPathingKernel(&a.p, d.pathing)
 	a.chunkPoints(a.primary, func(x, y int) {
@@ -290,19 +328,30 @@ func (d *Document) planCliff(s *brushSession, req BrushStamp, r *kkwerand.Transa
 		}
 	})
 	a.chunkPoints(a.primary, func(x, y int) { a.heightLimit(x, y) })
+	for id := range a.stamps {
+		a.p.setStamp(id, 0)
+	}
 	clear(a.stamps)
 	for x := x0; x <= x1; x++ {
 		for y := y0; y <= y1; y++ {
 			a.stamps[y*w+x] = 1
+			a.p.setStamp(y*w+x, 1)
 		}
 	}
 	// 原5801C0在5801FB同样从depth1开始，不能反写本轮stamp1源。
 	a.chunkPoints(a.primary, func(x, y int) { a.typeDFS(x, y, 1) })
+	for id := range a.stamps {
+		a.p.setStamp(id, 0)
+	}
 	clear(a.stamps)
 	// 显示、bounds、无效表和pathing尾的实际读取点由同一Work交给纯派生核。
 	a.chunkPoints(a.primary, func(x, y int) { a.point(x, y); a.pathing[cliff.PointID(y*w+x)] = true })
 	if a.err != nil {
 		return nil, 0, nil, a.err
 	}
-	return a.p.changes(), float64(target), a, nil
+	points := a.p.changes()
+	if a.p.err != nil {
+		return nil, 0, nil, a.p.err
+	}
+	return points, float64(target), a, nil
 }

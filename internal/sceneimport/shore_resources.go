@@ -75,7 +75,10 @@ func (i *importer) acceptResourceFork(n *importer) {
 }
 
 func (i *importer) prepareWaterAndShore(p *Prepared, progress func(string)) error {
-	created := waterFlagsPresent(p.Scene.Terrain.Points)
+	created, createdErr := preparedWaterCreated(p)
+	if p.waterWarmCreated != nil {
+		created, createdErr = *p.waterWarmCreated, nil
+	}
 	n := i.resourceFork()
 	private := *p
 	private.Water, private.Scene.Water = nil, nil
@@ -88,6 +91,17 @@ func (i *importer) prepareWaterAndShore(p *Prepared, progress func(string)) erro
 	}
 	i.acceptResourceFork(n)
 	p.Water = private.Water
+	binding, err := render.NewTerrainWaterBinding(p.Water.Source)
+	if err != nil {
+		return err
+	}
+	p.Scene.WaterResources = binding
+	if createdErr != nil {
+		p.Scene.WaterResources = nil
+		p.WaterPreparation = PreparationFact{State: "unavailable", Stage: "water-native-created", Reason: createdErr.Error()}
+		p.Shore = i.prepareShore(p)
+		return nil
+	}
 	if created {
 		p.Scene.Water = private.Scene.Water
 	}
@@ -247,6 +261,8 @@ func (s *PreparedShore) RuntimeReady() bool {
 	return s != nil && (s.GatesKnown && (!s.Rules.Enabled || !s.Rules.CliffShore && !s.Rules.RollingShore) || s.BaseReady())
 }
 func shoreCatalogKey(s *PreparedShore) render.AssetKey {
+	rules := s.Rules
+	rules.TypeCreated = false
 	encoded, _ := json.Marshal(struct {
 		Requested, Row string
 		Rules          water.ShoreRules
@@ -255,15 +271,17 @@ func shoreCatalogKey(s *PreparedShore) render.AssetKey {
 		Models         []ShoreModelSource
 		Facts          [3]PreparationFact
 		Failure        PreparationFact
-	}{s.RequestedRow, s.OriginalRow, s.Rules, s.GatesKnown, s.Fields, s.Models, s.FamilyFacts, s.Failure})
-	return sha256.Sum256(append([]byte("R13-shore-catalog-v1\x00"), encoded...))
+	}{s.RequestedRow, s.OriginalRow, rules, s.GatesKnown, s.Fields, s.Models, s.FamilyFacts, s.Failure})
+	return sha256.Sum256(append([]byte("R14-shore-resources-v1\x00"), encoded...))
 }
 
 func sameShoreResources(a, b *PreparedShore) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if a.Key != b.Key || a.Rules != b.Rules || a.GatesKnown != b.GatesKnown || a.RequestedRow != b.RequestedRow || a.OriginalRow != b.OriginalRow || a.MinimapRGBA != b.MinimapRGBA || a.ShoreInFog != b.ShoreInFog || a.Impassable != b.Impassable || a.FamilyFacts != b.FamilyFacts || a.Failure != b.Failure || len(a.Fields) != len(b.Fields) || len(a.Models) != len(b.Models) {
+	ar, br := a.Rules, b.Rules
+	ar.TypeCreated, br.TypeCreated = false, false
+	if a.Key != b.Key || ar != br || a.GatesKnown != b.GatesKnown || a.RequestedRow != b.RequestedRow || a.OriginalRow != b.OriginalRow || a.MinimapRGBA != b.MinimapRGBA || a.ShoreInFog != b.ShoreInFog || a.Impassable != b.Impassable || a.FamilyFacts != b.FamilyFacts || a.Failure != b.Failure || len(a.Fields) != len(b.Fields) || len(a.Models) != len(b.Models) {
 		return false
 	}
 	for n := range a.Fields {

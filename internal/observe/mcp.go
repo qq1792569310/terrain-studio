@@ -440,7 +440,8 @@ func mcpTools() []mcpTool {
 	materialBranches = append(materialBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": "ground"}, "GroundID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "Kind", "GroundID", "Variation"))
 	rampBody := map[string]any{"oneOf": []any{mcpObject(map[string]any{"Entry": map[string]any{"const": "native"}}, "Entry"), mcpObject(map[string]any{"Entry": map[string]any{"const": "composite"}, "Material": map[string]any{"oneOf": materialBranches}}, "Entry", "Material")}}
 	rampBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "ramp"}, "RulesID": str, "Ramp": rampBody}, "StrokeID", "Tool", "RulesID", "Ramp")
-	begin = map[string]any{"oneOf": []any{begin, rampBegin}}
+	waterBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"deep", "shallow"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Water": mcpObject(map[string]any{"CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4)}, "CliffID")}, "StrokeID", "Tool", "Size", "Shape", "RulesID", "Water")
+	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
 	command["allOf"] = []any{map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}}}
@@ -503,6 +504,25 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	var begin, cliff map[string]json.RawMessage
 	if err := json.Unmarshal(find(outer, "BrushBegin"), &begin); err != nil {
 		return cmd, err
+	}
+	isWater := cmd.BrushBegin.Tool == editdoc.BrushDeep || cmd.BrushBegin.Tool == editdoc.BrushShallow
+	if raw := find(begin, "Water"); len(raw) > 0 && !isWater {
+		return cmd, errors.New("非深浅水工具不得出现Water，包括null")
+	}
+	if isWater {
+		if len(find(begin, "Cliff")) > 0 || len(find(begin, "Texture")) > 0 || len(find(begin, "Ramp")) > 0 || cmd.BrushBegin.Water == nil {
+			return cmd, errors.New("深浅水需要唯一Water正文")
+		}
+		var body map[string]json.RawMessage
+		if e := mcpDecode(find(begin, "Water"), &body); e != nil {
+			return cmd, e
+		}
+		id, e := decodeCommandFourCC(find(body, "CliffID"))
+		if e != nil || id == ([4]byte{}) {
+			return cmd, errors.New("Water.CliffID需要非零四字ID")
+		}
+		cmd.BrushBegin.Water.CliffID = id
+		return cmd, nil
 	}
 	if raw := find(begin, "Ramp"); len(raw) > 0 && cmd.BrushBegin.Tool != editdoc.BrushRamp {
 		return cmd, errors.New("非ramp工具不得携Ramp字段")

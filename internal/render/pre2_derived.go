@@ -67,7 +67,11 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 			if err != nil {
 				return nil, modelTokens{}, err
 			}
-			body, err := prepareModelSnapshot(o, source, tokens, r.scene.shade.objectRGB(r.scene.terrain, o.object), proof, sample)
+			lut, err := r.scene.shade.objectRGBChecked(r.scene.terrain, o.object)
+			if err != nil {
+				return nil, modelTokens{}, err
+			}
+			body, err := prepareModelSnapshot(o, source, tokens, lut, proof, sample)
 			if err != nil {
 				return nil, modelTokens{}, err
 			}

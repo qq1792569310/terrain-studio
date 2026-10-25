@@ -126,3 +126,18 @@ func (d *TerrainSourceDefinition) TextureRequirements() []TerrainTextureRequirem
 	}
 	return out
 }
+
+// VisitLayerTextures只借不可变层标识，不导出或复制GEOS/UV/索引正文。
+func (d *TerrainSourceDefinition) VisitLayerTextures(yield func(TerrainLayerID, uint32) error) error {
+	if d == nil || yield == nil {
+		return fmt.Errorf("地形层纹理遍历输入无效")
+	}
+	for _, g := range d.source.Geosets {
+		for _, l := range d.source.Materials[g.MaterialID].Layers {
+			if e := yield(TerrainLayerID{g.ID, g.MaterialID, l.Ordinal}, uint32(l.TextureID)); e != nil {
+				return e
+			}
+		}
+	}
+	return nil
+}

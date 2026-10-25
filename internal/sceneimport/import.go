@@ -91,6 +91,7 @@ type Prepared struct {
 	Sources             []ResourceSource
 	Manifest            *CapabilityManifest
 	Placements          map[editdoc.Handle]editdoc.Placement
+	waterWarmCreated    *bool
 }
 
 type importer struct {
@@ -271,6 +272,22 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	p.Scene.Terrain = render.TerrainSource{Width: uint32(t.Width), Height: uint32(t.Height), Center: [2]float32{t.CenterX, t.CenterY}, Points: make([][7]byte, t.Width*t.Height), GroundTiles: make([]uint32, len(t.GroundIDs))}
 	for n := range p.Scene.Terrain.Points {
 		copy(p.Scene.Terrain.Points[n][:], t.Points[n*7:n*7+7])
+	}
+	if previous != nil {
+		runtime, e := doc.TerrainRuntime(seed.DocID, seed.Revision)
+		if e == nil && runtime.NativePoints != nil {
+			p.Scene.NativePoints = runtime.NativePoints
+			created := runtime.WaterCreated
+			p.waterWarmCreated = &created
+		} else if previous.Scene.NativePoints != nil {
+			native, nativeErr := doc.ReadNativePoints(seed.DocID, seed.Revision)
+			if nativeErr != nil || native == nil {
+				return nil, fmt.Errorf("同Doc恢复缺少已接纳Native运行根：%w", errors.Join(e, nativeErr))
+			}
+			p.Scene.NativePoints = native
+		}
+	} else if err = i.prepareNativePoints(p, cliffCold.budget); err != nil {
+		return nil, err
 	}
 	p.Scene.Ground = make([]render.GroundTexture, len(t.GroundIDs))
 	cliffCold.baseGroundObjects = make([]cliff.TextureObjectKey, len(t.GroundIDs))
@@ -488,7 +505,7 @@ func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, prev
 		return nil
 	}
 	p.Special.freezeColdFacts(p.Cliffs)
-	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore})
+	manifest, err := i.newCapabilityManifest(seed, p.Profiles, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore, Native: p.Scene.NativePoints})
 	if err != nil {
 		return err
 	}

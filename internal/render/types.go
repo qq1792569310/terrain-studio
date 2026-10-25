@@ -331,12 +331,15 @@ type InitialScene struct {
 	Models               []ModelAsset
 	Objects              []Object
 	Water                *WaterSource
-	Cliffs               *CliffSource
-	Blight               *BlightSource
-	CliffRecovery        *CliffRecoveryState
-	PendingCliffChanges  []ChangeSet
-	TerrainMaterials     *TerrainMaterialState
-	Unsupported          []UnsupportedFeature
+	// 潜在首类型资源与实际Created分开；Native是唯一受信运行点根，Points保旧dense来源。
+	WaterResources      *TerrainWaterBinding
+	NativePoints        *water.NativePointView
+	Cliffs              *CliffSource
+	Blight              *BlightSource
+	CliffRecovery       *CliffRecoveryState
+	PendingCliffChanges []ChangeSet
+	TerrainMaterials    *TerrainMaterialState
+	Unsupported         []UnsupportedFeature
 }
 
 type TerrainPointChange struct {
@@ -402,7 +405,8 @@ type ChangeSet struct {
 	Updated                []ObjectUpdate
 	Remove                 []ObjectID
 	ObjectEvents           []ObjectEvent
-	TerrainPlan            *editdoc.TerrainPlan `json:"-"`
+	TerrainPlan            *editdoc.TerrainPlan      `json:"-"`
+	NativePoints           *editdoc.NativePointDelta `json:"-"`
 	terrainBinding         *TerrainPlanBinding
 	TerrainMaterials       *editdoc.TerrainPaletteDelta `json:"-"`
 }

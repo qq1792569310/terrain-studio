@@ -6,7 +6,7 @@ import (
 )
 
 func validateSnapshot(l *GridLayout, s GroundSnapshot) error {
-	if l == nil || s.View.Width != l.info.Width || s.View.Height != l.info.Height || uint64(len(s.View.Points)) != uint64(l.info.Width)*uint64(l.info.Height) {
+	if l == nil || s.View.Width != l.info.Width || s.View.Height != l.info.Height || s.View.PointCount() != uint64(l.info.Width)*uint64(l.info.Height) {
 		return fault(InvalidInput, "snapshot", "形状不一致")
 	}
 	if s.View.Deformation != water.GroundDeformationInactive {
@@ -23,7 +23,7 @@ func rawPoint(s GroundSnapshot, id PointID) [7]byte {
 	if p, ok := s.View.Patch[uint32(id)]; ok {
 		return p
 	}
-	return s.View.Points[id]
+	return snapshotFields(s, id, [7]byte{0, 0, 0, 0, 255, 255, 255})
 }
 func ruleIdentity(d *water.GroundDefinition) (bool, int32, error) {
 	if d == nil {
@@ -33,10 +33,14 @@ func ruleIdentity(d *water.GroundDefinition) (bool, int32, error) {
 	return true, m, e
 }
 func PointSurface(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
-	if l == nil || !l.validPoint(id) || s.View.Width != l.info.Width || s.View.Height != l.info.Height || uint64(len(s.View.Points)) != uint64(l.info.Width)*uint64(l.info.Height) {
+	if l == nil || !l.validPoint(id) || s.View.Width != l.info.Width || s.View.Height != l.info.Height || s.View.PointCount() != uint64(l.info.Width)*uint64(l.info.Height) {
 		return Vec3{}, fault(InvalidInput, "surface", "点形状不一致")
 	}
 	xy, e := l.PointXY(id)
+	if s.View.Native != nil {
+		p, err := s.View.Native.PackedXY(uint32(id))
+		xy, e = Vec2(p), err
+	}
 	if e != nil {
 		return Vec3{}, e
 	}
@@ -46,12 +50,12 @@ func PointSurface(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
 	}
 	return Vec3{xy[0], xy[1], z}, nil
 }
-func PointNormal(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
-	if l == nil || !l.validPoint(id) || s.View.Width != l.info.Width || s.View.Height != l.info.Height || uint64(len(s.View.Points)) != uint64(l.info.Width)*uint64(l.info.Height) || s.View.Deformation != water.GroundDeformationInactive {
+func pointNormalNative(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
+	if l == nil || !l.validPoint(id) || s.View.Width != l.info.Width || s.View.Height != l.info.Height || s.View.PointCount() != uint64(l.info.Width)*uint64(l.info.Height) || s.View.Deformation != water.GroundDeformationInactive {
 		return Vec3{}, fault(InvalidInput, "normal", "形状或索引不一致")
 	}
 	x, y := uint32(id)%l.info.Width, uint32(id)/l.info.Width
-	ramp := rawPoint(s, id)[4]&0x10 != 0
+	ramp := snapshotFields(s, id, [7]byte{0, 0, 0, 0, 0x10})[4]&0x10 != 0
 	height := func(p PointID) (*big.Float, error) {
 		r, e := water.GroundBaseHeight(s.View, uint32(p))
 		if e != nil {
@@ -60,7 +64,7 @@ func PointNormal(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
 		v := n32(r)
 		if ramp {
 			q := id
-			if rawPoint(s, p)[4]&0x10 != 0 {
+			if snapshotFields(s, p, [7]byte{0, 0, 0, 0, 0x10})[4]&0x10 != 0 {
 				q = p
 			}
 			z, e := water.GroundSurfaceHeight(s.View, uint32(q), s.Ground)
@@ -76,10 +80,21 @@ func PointNormal(l *GridLayout, s GroundSnapshot, id PointID) (Vec3, error) {
 			return 1, 0, nil
 		}
 		pa, e := l.PointXY(a)
+		if s.View.Native != nil {
+			q, err := s.View.Native.PackedXY(uint32(a))
+			pa, e = Vec2(q), err
+		}
 		if e != nil {
 			return 0, 0, e
 		}
-		pb, _ := l.PointXY(b)
+		pb, e := l.PointXY(b)
+		if s.View.Native != nil {
+			q, err := s.View.Native.PackedXY(uint32(b))
+			pb, e = Vec2(q), err
+		}
+		if e != nil {
+			return 0, 0, e
+		}
 		ha, e := height(a)
 		if e != nil {
 			return 0, 0, e
@@ -132,7 +147,7 @@ func compileSurface(in SurfaceInput) (*State, error) {
 	if e != nil {
 		return nil, e
 	}
-	s := &State{layout: in.Layout, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, profile: KKWEEditorPreviewProfile(), exportLimit: in.Limits.MaxExportBytes}
+	s := &State{layout: in.Layout, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, profile: KKWEEditorPreviewProfile(), exportLimit: in.Limits.MaxExportBytes, native: in.Snapshot.View.Native}
 	for i, g := range in.GroundIDs {
 		s.runtime = append(s.runtime, RuntimeGround{uint32(i), g})
 	}
@@ -181,4 +196,4 @@ func compileSurface(in SurfaceInput) (*State, error) {
 	s.seal()
 	return s, nil
 }
-func CompileSurface(in SurfaceInput) (*State, error) { return compileSurface(in) }
+func compileSurfaceNative(in SurfaceInput) (*State, error) { return compileSurface(in) }

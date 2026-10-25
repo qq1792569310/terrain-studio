@@ -77,6 +77,7 @@ const (
 	ScheduleBlight
 	ScheduleDiagnostic
 	ScheduleWater
+	ScheduleShore
 )
 
 type ScheduleAction struct {
@@ -484,13 +485,13 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 }
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
-func PrepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
+func prepareScheduleNative(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
 	return prepareSchedule(before, in, snapshot, limits, nil, true)
 }
 
 // consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
 func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
-	return prepareSchedule(before, in, snapshot, limits, consume, false)
+	return guardNativeRead(func() (SchedulePatch, error) { return prepareSchedule(before, in, snapshot, limits, consume, false) })
 }
 func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, collect bool) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
@@ -787,7 +788,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			case 2:
 				out.Touched = appendUnique(out.Touched, id)
 				action(ScheduleWater, id, v.Dirty)
-			case 0x40, 0x80:
+			case 0x40:
+				action(ScheduleShore, id, v.Dirty)
+			case 0x80:
 				action(ScheduleDiagnostic, id, v.Dirty)
 			}
 			v = get(id)

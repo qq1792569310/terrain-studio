@@ -41,6 +41,7 @@ type waterData struct {
 	chunks     []*waterChunk
 	lastPhase  []WaterPhaseState
 	lastUpdate WaterFrameStats
+	resources  *TerrainWaterBinding
 }
 type waterPatch struct {
 	chunks map[int]*waterChunk
@@ -124,6 +125,19 @@ func waterDepthRules(d WaterDefinition) water.DepthRules {
 }
 func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recovery ...InitialScene) (*waterData, error) {
 	if source == nil {
+		if len(recovery) == 1 && recovery[0].CliffRecovery != nil {
+			created := recovery[0].CliffRecovery.info.WaterCreated
+			for _, delta := range recovery[0].PendingCliffChanges {
+				var err error
+				created, err = planWaterCreated(delta.TerrainPlan, created)
+				if err != nil {
+					return nil, err
+				}
+			}
+			if created {
+				return nil, fmt.Errorf("%w：暖Created不能按最终无旗丢掉水输入", ErrConflict)
+			}
+		}
 		return nil, nil
 	}
 	catalog, err := WaterCatalogHash(*source)
@@ -134,9 +148,13 @@ func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recove
 		return nil, fmt.Errorf("%w：水目录hash不匹配", ErrConflict)
 	}
 	owned := *source
-	owned.Definitions = append([]WaterDefinition(nil), source.Definitions...)
+	if s.waterResources != nil && s.waterResources.info.CatalogHash == catalog {
+		owned.Definitions = s.waterResources.source.Definitions
+	} else {
+		owned.Definitions = append([]WaterDefinition(nil), source.Definitions...)
+	}
 	owned.Phase.Types = append([]WaterPhaseState(nil), source.Phase.Types...)
-	w := &waterData{source: owned, catalog: catalog}
+	w := &waterData{source: owned, catalog: catalog, resources: s.waterResources}
 	w.ground, err = water.CompileGround(source.GroundRules)
 	if err != nil {
 		return nil, err
@@ -146,9 +164,17 @@ func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recove
 		byKey[t.Key] = t
 	}
 	for i, d := range owned.Definitions {
-		d.Frames = append([]WaterTextureSlot(nil), d.Frames...)
-		w.source.Definitions[i] = d
-		depth, e := water.CompileDepth(waterDepthRules(d))
+		if w.resources == nil {
+			d.Frames = append([]WaterTextureSlot(nil), d.Frames...)
+			w.source.Definitions[i] = d
+		}
+		var depth *water.DepthDefinition
+		var e error
+		if w.resources != nil {
+			depth = w.resources.depth[i]
+		} else {
+			depth, e = water.CompileDepth(waterDepthRules(d))
+		}
 		if e != nil {
 			return nil, e
 		}
@@ -211,7 +237,7 @@ func newWater(source *WaterSource, s *sceneData, textures []TextureAsset, recove
 	return w, nil
 }
 func (w *waterData) groundView(t *terrainData, patch map[uint32][7]byte) water.GroundView {
-	return water.GroundView{Width: t.source.Width, Height: t.source.Height, Points: t.source.Points, Patch: patch, Deformation: water.GroundDeformationInactive}
+	return t.nativeGroundView(patch)
 }
 func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte) (*waterChunk, error) {
 	t := s.terrain
@@ -267,10 +293,18 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 				for ci, corner := range corners {
 					px, py := x+corner[0], y+corner[1]
 					xy, e := t.layout.PointXY(cliff.PointID(py*int(t.source.Width) + px))
+					if t.native != nil {
+						nativeXY, err := t.native.PackedXY(uint32(py*int(t.source.Width) + px))
+						xy, e = cliff.Vec2(nativeXY), err
+					}
 					if e != nil {
 						return nil, e
 					}
-					color, e := waterVertexColor(typ, samples[ci].Depth, waterObjectRGB(s, xy[0], xy[1], patch))
+					object, e := waterObjectRGBChecked(s, xy[0], xy[1], patch)
+					if e != nil {
+						return nil, e
+					}
+					color, e := waterVertexColor(typ, samples[ci].Depth, object)
 					if e != nil {
 						return nil, e
 					}
@@ -462,13 +496,15 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 	if cp == nil {
 		return w, nil
 	}
-	if cp.info.Integrity != cliffRecoveryIntegrity(cp) || cp.materials == nil || cp.waterCatalog != w.catalog || len(cp.waterBody) != 0 && len(cp.waterBody) != len(w.chunks) {
+	if cp.info.Integrity != cliffRecoveryIntegrity(cp) || cp.materials == nil || cp.info.WaterCreated && cp.waterCatalog != w.catalog || !cp.info.WaterCreated && cp.waterCatalog != (AssetKey{}) || cp.info.WaterPreparedCatalog != (AssetKey{}) && cp.info.WaterPreparedCatalog != w.catalog || len(cp.waterBody) != 0 && len(cp.waterBody) != len(w.chunks) {
 		return nil, ErrConflict
 	}
 	if len(cp.waterBody) == 0 {
-		for _, c := range cp.state.ScheduleChunks() {
-			if c.Flags&2 != 0 || c.CachePresent {
-				return nil, fmt.Errorf("%w：已执行checkpoint缺水缓存正文", ErrConflict)
+		if cp.info.WaterCreated {
+			for _, c := range cp.state.ScheduleChunks() {
+				if c.Flags&2 != 0 || c.CachePresent {
+					return nil, fmt.Errorf("%w：已执行checkpoint缺水缓存正文", ErrConflict)
+				}
 			}
 		}
 	} else {
@@ -501,21 +537,41 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 		}
 	}
 	points := append([][7]byte(nil), cp.points...)
+	native := cp.nativePoints
+	created := cp.info.WaterCreated
 	for _, delta := range input.PendingCliffChanges {
 		if delta.TerrainPlan == nil {
 			return nil, ErrConflict
 		}
+		afterNative, e := nativeAfterChange(delta, native)
+		if e != nil {
+			return nil, e
+		}
+		if e = validateNativeNet(delta.Terrain, native, afterNative); e != nil {
+			return nil, e
+		}
+		created, e = planWaterCreated(delta.TerrainPlan, created)
+		if e != nil {
+			return nil, e
+		}
 		patch := make(map[uint32][7]byte, len(delta.Terrain))
 		for _, p := range delta.Terrain {
-			if uint64(p.Index) >= uint64(len(points)) || points[p.Index] != p.Before {
+			if uint64(p.Index) >= uint64(len(points)) || native == nil && points[p.Index] != p.Before {
 				return nil, ErrConflict
 			}
 			patch[p.Index] = p.After
 		}
 		sp := delta.TerrainPlan.SchedulePatch()
+		if !created {
+			for at, point := range patch {
+				points[at] = point
+			}
+			native = afterNative
+			continue
+		}
 		build := map[int]bool{}
 		for _, a := range sp.Actions {
-			if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleHeight || a.Kind == cliff.ScheduleWater {
+			if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleWater {
 				build[int(a.Chunk)] = true
 			}
 		}
@@ -526,6 +582,7 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 		t.source = s.terrain.source
 		t.source.Points = points
 		t.state = sp.Next
+		t.native = afterNative
 		prefix := *s
 		prefix.terrain = &t
 		if e := w.checkScheduledWaterBudget(nil, &prefix, patch, build, delta.TerrainPlan.Info().SurfaceCost, delta.TerrainPlan.Info().BlightCost); e != nil {
@@ -558,11 +615,18 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 		for id, p := range patch {
 			points[id] = p
 		}
+		native = afterNative
+	}
+	if !created || nativePointsKey(native) != nativePointsKey(input.NativePoints) {
+		return nil, fmt.Errorf("%w：水恢复的Created/Native终点不同", ErrConflict)
 	}
 	if len(points) != len(input.Terrain.Points) {
 		return nil, ErrConflict
 	}
 	for i, p := range points {
+		if native != nil {
+			break
+		}
 		if p != input.Terrain.Points[i] {
 			return nil, ErrConflict
 		}
@@ -652,7 +716,7 @@ func (w *waterData) planScheduled(r *Renderer, s *sceneData, points map[uint32][
 		all[int(id)] = true
 	}
 	for _, a := range sp.Actions {
-		if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleHeight || a.Kind == cliff.ScheduleWater {
+		if a.Kind == cliff.ScheduleBuild || a.Kind == cliff.ScheduleWater {
 			build[int(a.Chunk)] = true
 			all[int(a.Chunk)] = true
 		}

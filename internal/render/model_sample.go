@@ -146,7 +146,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			return fmt.Errorf("模型%v：%w", id, e)
 		}
 		// 实际角点/LUT输入每次查询；别的对象或地形变化也可能改变当前源色。
-		lut := r.scene.shade.objectRGB(r.scene.terrain, o.object)
+		lut, e := r.scene.shade.objectRGBChecked(r.scene.terrain, o.object)
+		if e != nil {
+			return fmt.Errorf("模型%v：%w", id, e)
+		}
 		body := r.modelSnapshots.lookup(o, source, r.scene.modelTokens, lut, key)
 		if body != nil {
 			f.stats.ReusedSnapshots++
