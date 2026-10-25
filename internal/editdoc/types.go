@@ -159,6 +159,7 @@ const (
 	BrushRaise   BrushTool = "raise"
 	BrushLower   BrushTool = "lower"
 	BrushPlateau BrushTool = "plateau"
+	BrushNoise   BrushTool = "noise"
 	BrushSmooth  BrushTool = "smooth"
 	BrushTexture BrushTool = "texture"
 	BrushBlight  BrushTool = "blight"

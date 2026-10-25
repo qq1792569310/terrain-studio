@@ -11,6 +11,11 @@ import (
 // n1-19-core-pseudocode.txt的5A6020/5A65A0/5A6710，以及dec_0x5A6780.txt。
 // 参考独占完整小点阵并递归松弛，不调用产品核、pointPlan、dirty或量化辅助函数。
 func referenceHeightStamp(seed TerrainSeed, rules BrushRules, begin BrushBegin, req BrushStamp, anchor float64) []TerrainPointChange {
+	return referenceHeightStampInput(seed, rules, begin, req, anchor, nil)
+}
+
+// Noise的每次偏移由独立有理参考提供；旧四算子保持同一完整标量松弛参考。
+func referenceHeightStampInput(seed TerrainSeed, rules BrushRules, begin BrushBegin, req BrushStamp, anchor float64, noise func() float64) []TerrainPointChange {
 	w, h := seed.Width, seed.Height
 	a := make([][7]byte, w*h)
 	before := make([][7]byte, w*h)
@@ -94,6 +99,8 @@ func referenceHeightStamp(seed TerrainSeed, rules BrushRules, begin BrushBegin, 
 			value += delta
 		case BrushPlateau:
 			value = anchor
+		case BrushNoise:
+			value += noise()
 		case BrushSmooth:
 			value = float64(pending[index])
 		}

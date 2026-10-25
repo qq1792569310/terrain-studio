@@ -60,7 +60,7 @@ func validateBrushCommand(cmd app.Command) error {
 			return fmt.Errorf("普通笔刷形状/尺寸或混合Ramp正文无效")
 		}
 		switch v.Tool {
-		case editdoc.BrushRaise, editdoc.BrushLower, editdoc.BrushPlateau, editdoc.BrushSmooth:
+		case editdoc.BrushRaise, editdoc.BrushLower, editdoc.BrushPlateau, editdoc.BrushNoise, editdoc.BrushSmooth:
 			if v.Texture != nil || v.Cliff != nil {
 				return fmt.Errorf("高度笔刷不接受纹理参数")
 			}

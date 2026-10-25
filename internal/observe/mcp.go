@@ -432,7 +432,7 @@ func mcpTools() []mcpTool {
 		return map[string]any{"type": "array", "items": value, "minItems": n, "maxItems": n}
 	}
 	cliff := mcpObject(map[string]any{"CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Operation": map[string]any{"type": "integer", "enum": []int{0, 1, 2, 3, 4}}}, "CliffID", "Operation")
-	begin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "smooth", "texture", "blight", "cliff"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Texture": mcpObject(map[string]any{"GroundID": array(integer, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "GroundID", "Variation"), "Cliff": cliff}, "StrokeID", "Tool", "Size", "Shape", "RulesID")
+	begin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "noise", "smooth", "texture", "blight", "cliff"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Texture": mcpObject(map[string]any{"GroundID": array(integer, 4), "Variation": map[string]any{"type": "integer", "minimum": -1, "maximum": 31}}, "GroundID", "Variation"), "Cliff": cliff}, "StrokeID", "Tool", "Size", "Shape", "RulesID")
 	materialBranches := []any{}
 	for _, kind := range []string{"keep", "blight", "nothing", "unnothing"} {
 		materialBranches = append(materialBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": kind}}, "Kind"))

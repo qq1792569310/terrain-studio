@@ -29,7 +29,7 @@ func TestObserveKKWEBrushCommandsAndBounds(t *testing.T) {
 	}
 	bad = commands[0]
 	v := *bad.BrushBegin
-	v.Tool = "noise"
+	v.Tool = "unknown-height"
 	bad.BrushBegin = &v
 	if w := call(s, "POST", "/v1/commands", bad); w.Code != 400 {
 		t.Fatal("未完成工具开放入口")

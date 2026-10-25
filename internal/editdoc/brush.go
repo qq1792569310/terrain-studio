@@ -84,7 +84,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		return BrushReceipt{}, ErrInvalidEdit
 	}
 	switch request.Tool {
-	case BrushRaise, BrushLower, BrushPlateau, BrushSmooth:
+	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth:
 		if request.Texture != nil || request.Cliff != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
@@ -123,7 +123,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
 	}
-	if (request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
+	if (request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
@@ -162,7 +162,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var points []TerrainPointChange
 	anchor := s.anchor
 	var random *kkwerand.Transaction
-	if s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
+	if s.begin.Tool == BrushNoise || s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
 		random, err = d.random.Begin()
 		if err != nil {
 			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
@@ -192,7 +192,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	case BrushBlight:
 		points, err = d.planBlight(s, request, random)
 	default:
-		points, anchor, err = d.planBrush(s, request)
+		points, anchor, err = d.planBrush(s, request, random)
 	}
 	if err != nil {
 		return BrushReceipt{}, err

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 )
 
@@ -51,7 +52,7 @@ func brushPointIndex(world float64, center float32, count int) (int, bool) {
 }
 
 // 这是原5A54D0的普通高度分支；先冻结平滑输入，再按原X外/Y内顺序写覆盖页。
-func (d *Document) planBrush(s *brushSession, req BrushStamp) ([]TerrainPointChange, float64, error) {
+func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.Transaction) ([]TerrainPointChange, float64, error) {
 	w, h := int(d.terrain.Width), int(d.terrain.Height)
 	for _, v := range req.World {
 		if math.IsNaN(v) || math.IsInf(v, 0) {
@@ -128,6 +129,12 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp) ([]TerrainPointCha
 			next = old + step
 		case BrushPlateau:
 			next = anchor
+		case BrushNoise:
+			var err error
+			next, err = noiseHeight(random, old)
+			if err != nil {
+				return nil, 0, err
+			}
 		case BrushSmooth:
 			next = float64(scratch[i])
 		}
