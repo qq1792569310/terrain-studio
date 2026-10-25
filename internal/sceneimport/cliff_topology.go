@@ -618,6 +618,10 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 				originalModels := b.manifest.Models
 				*b = *fb
 				b.importer, b.prepared, b.manifest.Models = i, p, originalModels
+				// 此分叉只新增Cliff资源；当前完整Special仍由父Prepared唯一持有。
+				if p.Special != nil {
+					b.manifest.SpecialRuntime = &p.Special.Manifest
+				}
 				i.textures, i.sources = fi.textures, fi.sources
 				compiled, universeErr = cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{UniverseKey: universe.Key, Resources: resources, GroundIDs: ids, SourceKey: source, OwnedBytes: b.budget.catalogBytes(temporary)})
 			}

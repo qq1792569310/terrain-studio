@@ -1,7 +1,6 @@
 package app
 
 import (
-	"crypto/sha256"
 	"reflect"
 	"testing"
 	"time"
@@ -16,20 +15,13 @@ import (
 // 真Document/目录来自既有受控冷夹具，另开新Doc以按生产顺序绑定Native与水；不伪造opaque Plan。
 func r14WaterAppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
-	p, old := r10AppFixtureSized(t, false, 33, true)
-	raw, err := old.ReadOriginalMember("war3map.w3e")
-	if err != nil {
-		t.Fatal(err)
-	}
-	native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(raw), Width: 33, Height: 33, GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: p.Terrain.CenterX, CenterY: p.Terrain.CenterY, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 64 << 20, MaxWorkSteps: 4096}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.Scene.NativePoints = native
+	p, old := r10AppFixtureSizedNative(t, false, 33, true, true)
 	p.Rules.EnforceWaterLimits = true
 	r5AttachWater(t, p)
 	p.Water.Source.GroundRules.MaxHeight = p.Rules.MaxHeight
-	p.Water.Source.Definitions[0].DeepLevel = p.PathingRules.Water.DeepLevelPathing
+	// 本阶段受控Misc的完整深度配置；不借Pathing阈值覆盖旧表端点。
+	definition := &p.Water.Source.Definitions[0]
+	definition.MinDepth, definition.MaxDepth, definition.DeepLevel = 0, 128, 64
 	waterKey, err := render.WaterCatalogHash(p.Water.Source)
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +49,9 @@ func r14WaterAppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document)
 	if err = bindPreparedTerrain(doc, p); err != nil {
 		t.Fatal(err)
 	}
+	if p.Scene.NativePoints == nil || p.Cliffs.State.NativePoints() != p.Scene.NativePoints || p.Scene.Cliffs.State != p.Cliffs.State || p.Blight.State.SurfaceRoot() != p.Cliffs.State || p.Scene.Blight.State != p.Blight.State {
+		t.Fatal("冷Native/Surface/荒芜/Document未沿同一准备根")
+	}
 	return p, doc
 }
 
@@ -80,7 +75,12 @@ func TestR14ControllerWaterStagesActivationHistoryAndRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	baseOrder, err := render.TerrainCheckpointOrder(shadow, model, cp)
+	if err != nil || baseOrder != p.Cliffs.State.ScheduleInfo().Order {
+		t.Fatal("冷三CP没有同一真实Order", err)
+	}
 	before := p.Scene.NativePoints
+	coldSurface, coldBlight := p.Cliffs.State, p.Blight.State
 	begin := editdoc.BrushBegin{StrokeID: "water", Tool: editdoc.BrushShallow, Size: 2, Shape: editdoc.BrushSquare, RulesID: p.Rules.ID, Water: &editdoc.WaterBrush{CliffID: p.Terrain.CliffIDs[0]}}
 	if err = prepareWaterBegin(doc, p, &begin, 1); err != nil {
 		t.Fatal(err)
@@ -96,7 +96,7 @@ func TestR14ControllerWaterStagesActivationHistoryAndRecovery(t *testing.T) {
 	delta := result.Change
 	i := delta.Terrain.Info()
 	w, ok := delta.Terrain.WaterInfo()
-	if delta.Noop || delta.Revision != 2 || delta.Terrain.StageCount() < 2 || i.AfterOrder <= i.BeforeOrder || i.RandomDraws != 81 || !ok || w.BeforeCreated || !w.AfterCreated || w.Origin != editdoc.TerrainWaterOriginDeepShallow || delta.Terrain.NativeBefore() != before || delta.Terrain.NativeAfter() == before {
+	if delta.Noop || delta.Revision != 2 || delta.Terrain.StageCount() < 2 || i.BeforeOrder != baseOrder || i.AfterOrder <= i.BeforeOrder || i.RandomDraws != 81 || !ok || w.BeforeCreated || !w.AfterCreated || w.Origin != editdoc.TerrainWaterOriginDeepShallow || delta.Terrain.NativeBefore() != before || delta.Terrain.NativeAfter() == before {
 		t.Fatal("完整三段/一次作者版/81原抽/ensure/Native身份", i, w)
 	}
 	converted, err := bridgeDelta(delta, p, 1)
@@ -119,26 +119,30 @@ func TestR14ControllerWaterStagesActivationHistoryAndRecovery(t *testing.T) {
 	if err = acceptWaterTransition(clock, p, delta.Terrain); err != nil {
 		t.Fatal(err)
 	}
-	if err = clock.water.advance(start.Add(1100*time.Millisecond), false); err != nil {
+	if _, err = clock.water.advance(start.Add(1100*time.Millisecond), false); err != nil {
 		t.Fatal(err)
 	}
 	phase := clock.water.states[0]
 	if err = acceptWaterTransition(clock, p, delta.Terrain); err != nil || !sameWaterPhase(phase, clock.water.states[0]) {
 		t.Fatal("同Order重试重置phase", err)
 	}
-	fresh := r6ClonePrepared(p)
+	fresh := r10Clone(p)
 	topology := *p.Cliffs.Topology
 	fresh.Cliffs.Topology = &topology
 	publishWaterMirror(fresh, clock, delta.Terrain)
 	fresh.Cliffs.State = delta.Terrain.AfterSurface()
 	fresh.Scene.Cliffs.State = fresh.Cliffs.State
 	fresh.Scene.Blight.State = delta.Terrain.AfterBlight()
-	blightCopy := *fresh.Blight
-	blightCopy.State = delta.Terrain.AfterBlight()
-	fresh.Blight = &blightCopy
+	fresh.Blight.State = delta.Terrain.AfterBlight()
 	updatePreparedMirror(fresh, delta)
 	fresh.Scene.Revision = delta.Revision
-	if err = prepareRenderRecovery(p, fresh, 1, shadow, []renderTailEntry{{delta: &delta}}); err != nil {
+	binding, err := render.BindTerrainPlan(delta.Terrain, i.BeforeOrder, i.AfterOrder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tail := []renderTailEntry{{job: delta.CommandID, delta: &delta, binding: binding, beforeOrder: i.BeforeOrder, afterOrder: i.AfterOrder}}
+	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
+	if err = prepareRenderRecovery(p, fresh, 1, shadow, tail, i.AfterOrder); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = prepareModelRecovery(clock, model, fresh, 1); err != nil {
@@ -149,7 +153,7 @@ func TestR14ControllerWaterStagesActivationHistoryAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	candidate.abort()
-	if cp.Info().NativePointsKey != render.AssetKey(before.Info().Key) || fresh.Scene.NativePoints.Info().Key != delta.Terrain.NativeAfter().Info().Key {
+	if cp.Info().NativePointsKey != render.AssetKey(before.Info().Key) || fresh.Scene.NativePoints.Info().Key != delta.Terrain.NativeAfter().Info().Key || p.Scene.NativePoints != before || p.Cliffs.State != coldSurface || p.Blight.State != coldBlight || p.Scene.Blight.State != coldBlight {
 		t.Fatal("旧CP被最新normal/作者根倒写")
 	}
 	if _, err = doc.EndBrush(editdoc.Meta{CommandID: "end", ExpectedRevision: 2}, editdoc.BrushEnd{StrokeID: "water", LastSequence: 1}); err != nil {

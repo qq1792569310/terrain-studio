@@ -46,6 +46,31 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 	if old, _ := p.PackedXY(8*17 + 4); old[0] != -512 {
 		t.Fatal("旧record页被改写", old)
 	}
+	view := water.GroundView{Width: 17, Height: 17, Native: patch.Next, Deformation: water.GroundDeformationInactive}
+	flagged, err := patch.Next.AuthorPoint(8*17 + 4)
+	if err != nil || flagged[4]&0x40 == 0 || binary.LittleEndian.Uint16(flagged[:2]) != 8192 || binary.LittleEndian.Uint16(flagged[2:4]) != 8192 {
+		t.Fatal("等高对照缺真实水旗或原水/地字", flagged, err)
+	}
+	tie, err := s.WaterResources.ground.WaterCorner(view, 8*17+4, 0)
+	if err != nil || tie.Wet || tie.GroundZ != 0 || tie.StaticZ != 0 || tie.Depth != 0 {
+		t.Fatal("有旗但等高的角点不满足原严格正深度门", tie, err)
+	}
+	// rawG8064给地高-32、水高仍0，形成原5EF2D0/5EF710真正会写quad的正例。
+	wetBefore, err := patch.Next.Record(8*17 + 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wetAfter := wetBefore
+	wetAfter.Words[0] = wetAfter.Words[0]&^0x3fff | 8064
+	patch, err = patch.Next.Apply([]water.NativePointWrite{{SourceSlot: 8*17 + 4, TargetSlot: 8*17 + 4, Before: wetBefore, After: wetAfter}}, water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Native = patch.Next
+	wet, err := s.WaterResources.ground.WaterCorner(view, 8*17+4, 0)
+	if err != nil || !wet.Wet || wet.GroundZ != -32 || wet.StaticZ != 0 || wet.Depth != 32 {
+		t.Fatal("受控正例不是原严格湿角", wet, err)
+	}
 	candidate := *r.scene
 	topology := *r.scene.terrain
 	topology.native = patch.Next
@@ -55,12 +80,14 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := false
+	var indices uint32
 	for _, index := range []int{4, 5, 8, 9} {
 		chunk, e := w.buildChunk(&candidate, index, nil)
 		if e != nil {
 			t.Fatal(e)
 		}
 		for _, g := range chunk.geometry {
+			indices += g.count
 			for _, vertex := range g.vertices {
 				if vertex.Position == ([3]float32{-512, 0, 0}) {
 					t.Fatal("真实quad回读nominal slot XY")
@@ -69,8 +96,8 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 			}
 		}
 	}
-	if !seen {
-		t.Fatal("修改后的record packedXY没有进入实际quad")
+	if !seen || indices != 4*6 {
+		t.Fatal("修改后的record packedXY没有进入实际四quad", seen, indices)
 	}
 	large := make([][7]byte, 513*513)
 	for i := range large {

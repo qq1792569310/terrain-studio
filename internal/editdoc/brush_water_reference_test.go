@@ -15,7 +15,7 @@ import (
 )
 
 // 所有非随机输入事前固定：flat layer2、rawG/rawW8192、B5低5=7、原WaterHeight=-0.1。
-func waterDoc(t testing.TB) *Document {
+func waterDoc(t testing.TB, minHeight ...float32) *Document {
 	t.Helper()
 	terrain, rules, path := r8Input(17, 17, BuildBlightDCT(0, 0, 0, 0, 0))
 	terrain.CenterX, terrain.CenterY = -1024, -1024
@@ -25,6 +25,9 @@ func waterDoc(t testing.TB) *Document {
 	}
 	rules.MaxSlope = 85
 	rules.EnforceWaterLimits = true
+	if len(minHeight) > 0 {
+		rules.MinHeight = minHeight[0]
+	}
 	path.Water = WaterPathingRule{Present: true, Height: -0.1, DeepLevelPathing: 64}
 	path.Bounds = [4][2]float32{{-1024, -1024}, {1024, -1024}, {-1024, 1024}, {1024, 1024}}
 	d := r8OpenInput(t, terrain, rules, path, r8Process(t, 1), 0x40, "R14水作者独立输入")
@@ -244,7 +247,70 @@ func TestR14WaterHistoryAtomicCreatedAndSave(t *testing.T) {
 	r := stampOK(t, d, "water", 1, 8, 8)
 	after := d.nativePoints
 	endOK(t, d, "water", 1, false)
+	entry := d.history[d.cursor-1]
+	if len(entry.native) == 0 {
+		t.Fatal("水历史未封存物理记录")
+	}
+	records := make(map[uint32]water.NativePointWrite, len(entry.native))
+	for _, w := range entry.native {
+		got, e := after.Record(w.TargetSlot)
+		if e != nil || got != w.After {
+			t.Fatal("历史未封存真实28B后态", w.TargetSlot, e)
+		}
+		records[w.TargetSlot] = w
+	}
 	r11Maintain(t, d)
+	maintained := d.nativePoints
+	if maintained.AuthorKey() != after.AuthorKey() || maintained.Info().Key == after.Info().Key {
+		t.Fatal("维护未分开作者键与normal运行键")
+	}
+	outsideNormals := 0
+	for slot := uint32(0); slot < 289; slot++ {
+		before, e := after.Record(slot)
+		if e != nil {
+			t.Fatal(e)
+		}
+		current, e := maintained.Record(slot)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if before != current {
+			// 原571F70只在此维护生产+10/+14/+18；不能把其余28B差异冒normal。
+			projected := before
+			for word := 4; word <= 6; word++ {
+				projected.Words[word], projected.KnownMask[word] = current.Words[word], current.KnownMask[word]
+			}
+			if projected != current {
+				t.Fatal("维护改动了normal以外的物理记录", slot)
+			}
+			if _, ok := records[slot]; !ok {
+				outsideNormals++
+			}
+		}
+	}
+	flat, e := maintained.Record(0)
+	if e != nil || flat.Words[4] != 0 || flat.Words[5] != 0 || flat.Words[6] != 0x3f800000 || outsideNormals == 0 {
+		t.Fatal("夹具未实际生产历史集外的平地normal", flat, outsideNormals, e)
+	}
+	checkRecords := func(redo bool) {
+		t.Helper()
+		for slot := uint32(0); slot < 289; slot++ {
+			want, e := maintained.Record(slot)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if w, ok := records[slot]; ok {
+				want = w.Before
+				if redo {
+					want = w.After
+				}
+			}
+			got, e := d.nativePoints.Record(slot)
+			if e != nil || got != want {
+				t.Fatalf("28B历史回放slot%d redo=%v got%+v want%+v err%v", slot, redo, got, want, e)
+			}
+		}
+	}
 	u, e := d.Undo(command(d, "undo-water"))
 	if e != nil {
 		t.Fatal(e)
@@ -259,11 +325,21 @@ func TestR14WaterHistoryAtomicCreatedAndSave(t *testing.T) {
 			t.Fatal("28B撤销错误", e)
 		}
 	}
-	if _, e = d.Redo(command(d, "redo-water")); e != nil {
+	checkRecords(false)
+	undone := d.nativePoints
+	if u.Native.Before() != maintained || u.Native.After() != undone || u.Terrain.NativeAfter() != undone || u.Terrain.Info().RandomDraws != 0 {
+		t.Fatal("撤销未携同真实Native前后根或重新抽词")
+	}
+	redone, e := d.Redo(command(d, "redo-water"))
+	if e != nil {
 		t.Fatal(e)
 	}
-	if d.nativePoints.Info().Key != after.Info().Key {
-		t.Fatal("28B重做未恢复真实记录根")
+	checkRecords(true)
+	if redone.Native == nil || redone.Native.Before() != undone || redone.Native.After() != d.nativePoints || redone.Terrain.NativeAfter() != d.nativePoints || redone.Terrain.Info().RandomDraws != 0 || d.nativePoints.AuthorKey() != after.AuthorKey() || d.nativePoints.Info().Key == after.Info().Key {
+		t.Fatal("重做未恢复作者/真实记录集，或错误倒写历史集外normal")
+	}
+	if still, e := maintained.Record(0); e != nil || still != flat {
+		t.Fatal("回放写穿维护旧根", e)
 	}
 	saved, e := d.serialize()
 	if e != nil {
@@ -309,6 +385,104 @@ func TestR14NativeNormalMaintenancePreservesAuthorAndOldRoots(t *testing.T) {
 		t.Fatal("normal-only实际Plan不获完整前驱验证", e)
 	}
 }
+
+func TestR14WaterHistoryThenDeferredHeightNativeMaintenance(t *testing.T) {
+	// 事前放开浅层绝对下界，原135仍开启；不能把默认MinHeight=-128夹具的raw0底限当Lower。
+	d := waterDoc(t, -1024)
+	r11Maintain(t, d)
+	for _, s := range []struct {
+		id   string
+		tool BrushTool
+		x    int
+	}{{"shallow-root", BrushShallow, 4}, {"deep-root", BrushDeep, 12}} {
+		waterBegin(t, d, s.id, s.tool)
+		stampOK(t, d, s.id, 1, s.x, 8)
+		endOK(t, d, s.id, 1, false)
+		r11Maintain(t, d)
+	}
+	for _, step := range []struct {
+		id   string
+		redo bool
+	}{{"undo-deep-root", false}, {"undo-shallow-root", false}, {"redo-shallow-root", true}, {"redo-deep-root", true}} {
+		var e error
+		if step.redo {
+			_, e = d.Redo(command(d, step.id))
+		} else {
+			_, e = d.Undo(command(d, step.id))
+		}
+		if e != nil {
+			t.Fatal(e)
+		}
+		r11Maintain(t, d)
+	}
+	beforeSurface, beforeBlight, beforeNative := d.terrainRuntime.surface, d.terrainRuntime.blight, d.nativePoints
+	beforePoint, e := beforeSurface.Point(8*17 + 4)
+	if e != nil {
+		t.Fatal(e)
+	}
+	beforeKey := beforeSurface.Info().Key
+	beginOK(t, d, "lower-root", BrushLower, 1)
+	lower := stampOK(t, d, "lower-root", 1, 4, 8)
+	p := lower.Change.Terrain
+	if lower.Change.Noop || len(lower.Change.Points) != 1 || lower.Change.Points[0].After[0] != 230 || lower.Change.Points[0].After[1] != 31 || p == nil || p.NativeBefore() != beforeNative || p.NativeAfter() != d.nativePoints || p.AfterSurface().NativePoints() != p.NativeAfter() || len(p.SurfacePatch().PointNormals) != 0 || len(p.SurfacePatch().Touched) != 0 {
+		t.Fatal("原size1 Lower或递延作者/Native终点不符")
+	}
+	authorNative := d.nativePoints
+	for slot := uint32(0); slot < 289; slot++ {
+		old, e := beforeNative.Record(slot)
+		if e != nil {
+			t.Fatal(e)
+		}
+		next, e := authorNative.Record(slot)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for word := 4; word <= 6; word++ {
+			if old.Words[word] != next.Words[word] || old.KnownMask[word] != next.KnownMask[word] {
+				t.Fatal("递延作者提前生产normal", slot, word)
+			}
+		}
+	}
+	authorPoint, e := p.AfterSurface().Point(8*17 + 4)
+	if e != nil || authorPoint.Position != beforePoint.Position {
+		t.Fatal("递延作者提前改写已发布地表", e)
+	}
+	validate := func(plan *TerrainPlan, before *cliff.State, blightBefore *blight.State) error {
+		t.Helper()
+		view := water.GroundView{Width: 17, Height: 17, Native: plan.NativeAfter(), Deformation: water.GroundDeformationInactive}
+		return plan.Validate(before, blightBefore, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: before.Info().GroundStamp, Ground: d.brushRules.Cliff.Height.Ground(), View: view}, Next: plan.AfterSurface().Info().GroundStamp, Changes: plan.PointChanges(), Limits: cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}}, before.TopologyCatalogKey())
+	}
+	if e := validate(p, beforeSurface, beforeBlight); e != nil {
+		t.Fatal("真实Lower同体计划被拒", e)
+	}
+	for _, wrong := range []*water.NativePointView{beforeNative, nil} {
+		bad := *p
+		bad.nativeAfter = wrong
+		if e := validate(&bad, beforeSurface, beforeBlight); !errors.Is(e, ErrInvalidEdit) {
+			t.Fatal("消费者未拒错配Native终点", e)
+		}
+		if e := d.sealTerrainBudget(&bad); !errors.Is(e, ErrInvalidEdit) {
+			t.Fatal("候选封存未拒错配Native终点", e)
+		}
+	}
+	authorSurface, authorBlight, rev := d.terrainRuntime.surface, d.terrainRuntime.blight, d.revision
+	maintained := r11Maintain(t, d)
+	m := maintained.Terrain
+	if m == nil || d.revision != rev || m.Info().AuthorChanged || m.NativeBefore() != authorNative || m.NativeAfter() != d.nativePoints || m.AfterSurface().NativePoints() != m.NativeAfter() || m.NativeAfter().AuthorKey() != authorNative.AuthorKey() || m.NativeAfter().Info().Key == authorNative.Info().Key {
+		t.Fatal("后继实际PN未以同版同根发布")
+	}
+	if e := validate(m, authorSurface, authorBlight); e != nil {
+		t.Fatal("真实后继维护重现Native首尾拒绝", e)
+	}
+	if beforeSurface.Info().Key != beforeKey || beforeSurface.NativePoints() != beforeNative || authorSurface.NativePoints() != authorNative {
+		t.Fatal("维护写穿旧CP或作者根")
+	}
+	if held, e := beforeSurface.Point(8*17 + 4); e != nil || held != beforePoint {
+		t.Fatal("维护写穿旧发布点", e)
+	}
+	endOK(t, d, "lower-root", 1, false)
+}
+
 func TestR14NativeSaveUnknownAndKnownLocalEdit(t *testing.T) {
 	d := waterDoc(t)
 	old := d.nativePoints

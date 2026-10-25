@@ -1,8 +1,8 @@
 # V3 当前协议与证据
 
-2026-10-26 更新；最新已验为[0.14.0](ACCEPTANCE-0.14.0.md)。[R13岸浪及必要PRE2](R13-SHORE-PRE2-PLAN.md)、既有五height水域/profile、HTTP/MCP新帧、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。原计划与验收报告保历史原件，当前协议以源码和本文为入口。
+2026-10-26 更新；最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)：[R14深浅水作者](R14-WATER-AUTHOR-PLAN.md)、普通cliff水尾、首水、Cliff头、Native已证域和全部直接HTTP/MCP/派生/历史/恢复/保存链在受支持域内通过。原报告和失败保持，当前协议以源码和本文为入口。
 
-R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来源；最终HTTP以新fixture-r2/HTTP-r3闭合。[R14／0.15](R14-WATER-AUTHOR-PLAN.md)已实现深浅水、普通cliff水尾、首水、Cliff头与Native已证域，源码/助手静态交付但功能尚待根集中验收；完整War3/KKWE目标未完成。
+R14有效CPU/race各72唯一主按真实来源合并，本轮64主/98子加8个未变纯核原证；唯一GPU与真实客户端HTTP/保存分层，完整War3/KKWE目标仍未完成。总汇采用[根验收r1](../tmp/r14-20261025/root-coordination/acceptance-r14-r1/summary.json)，不引用未形成有效结论的r0元数据汇总。
 
 ## 连接与身份
 
@@ -27,7 +27,7 @@ R13有效CPU/race各96唯一主分源合并，唯一真实GPU保原r1输入来�
 
 MCP 有六工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_command`、`v3_job`、`v3_terrain_choices`。工具声明和 REST 命令共用严格解码与验证，见 [mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)、[brush.go](../internal/observe/brush.go)。当前没有独立 REST cliff-choices 路由；不能从 MCP 名称推造端点。
 
-已验 BrushTool 为 raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp；noise沿同一高度DTO且忽略Shift，不提供强度或seed。0.15候选增加deep/shallow，唯一Water正文为CliffID四字节并与Texture/Cliff/Ramp互斥，Size/Shape/RulesID复用；任意水位、WaterID和special新作者仍无入口。普通笔刷 Size=1..8、Shape=circle/square；cliff 操作0..4。Ramp 独立使用 native 或 composite 正文，不接受 Size/Shape/Texture/Cliff 混入；composite 显式选择 keep/ground/blight/nothing/unnothing，ground 必须给非保留四字 GroundID 和 variation。公网不上传规则、MaterialGrant、模型或资源来授予能力。
+已验 BrushTool 为 raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise沿同一高度DTO并忽略Shift，无强度/seed。deep/shallow唯一Water正文为CliffID四字节，与Texture/Cliff/Ramp互斥，Size/Shape/RulesID复用；任意水位、WaterID和special新作者无入口。普通笔刷 Size=1..8、Shape=circle/square，cliff操作0..4。Ramp独立使用native或composite正文，不接受Size/Shape/Texture/Cliff混入；composite选择keep/ground/blight/nothing/unnothing，ground须非保留四字GroundID与variation。公网不上传rules、MaterialGrant、模型或资源授予能力。
 
 ## 命令与完成语义
 
@@ -56,15 +56,17 @@ R13新增实际完成包`PRE2SampleHash`，PNG JSON的`pre2SampleHash`与`X-V3-P
 
 Job/Receipt 的 UTC 时刻用于定位，不是公开单调 duration。端到端耗时可由外部 Stopwatch 测量，须说明 HTTP/轮询和 PNG 范围；inclusive CPU 项与独立 GPU 时间不相加。故障分类见 [frame_errors.go](../internal/app/frame_errors.go)，真实新帧可解除当前已恢复提示，原始 renderer 历史记录保持。
 
-## R14实现与待验交界
+## R14同体作者与运行边界
 
-0.15候选由原三缓存和水→ensure→扩展plateau→cliff形成单外层revision、连续既有TerrainOrder span；受信Origin和HistorySource授予实际水字/旗写位，readonly WaterInfo不授写。首笔真实Noop若有运行事件仍带Plan/Order与新帧目标；CommandID memo仍Replayed空delta/Terrain=nil，不再推进序号、CRT或ensure。
+0.15由原三缓存和水→ensure→扩展plateau→cliff形成单外层revision、连续TerrainOrder span；受信Origin和HistorySource授实际水字/旗写位，readonly WaterInfo不授写。首笔真实Noop如有运行事件仍带Plan/Order与新帧目标；CommandID memo保持Replayed空delta/Terrain=nil，不再推进序号、CRT或ensure。
 
 WaterResources是潜在资源，Water只表示Created；干图预冷不构造实例/不抽CRT，首ensure激活，暖Undo全干保持类型/phase。Cliff完整N首匹配、真miss append及低4投影保留，头采用明确V3 sticky-prefix；未知原外层头Undo不冒等效。NativePointView保28B/known/source/packed身份，原盘保护不授运行未知，实际Before/派生/保存所需未知明确拒绝，不按点数一刀切拒整图。冷normal0与真实维护normal1为不同完整Native根，旧CP不回填最新normal。
 
 [真实dispatcher窄证](../tmp/r14-20261025/c-native-facts/shore-dispatch-r0.md)限定Build/Water/Shore触发岸浪，Height无伪调用；三作者内部不建shore。只读ShoreMaintenance最多256小值，含Order/ActionOrdinal/Kind/Chunk/Created/Cells及截断标志，仅真实逻辑接纳后发布，不提供seed或可写控制。独立首笔候选和第二笔完整7B分别在提交前冻结；第二笔共享流以实际维护输入推算，不冒独立整调度oracle。
 
-[独立工具](../tmp/r14-20261025/c-acceptance-fixture-r0/README.md)与[分段HTTP助手](../tmp/r14-20261025/c-http-acceptance-r0/README.md)已交付源码；动态启动窗/候选/作者/审计均tmp，静态地图/oracle/模型及PNG/SaveAs为新bin。当前没有0.15 CPU/race/GPU/HTTP/保存通过结论，仍须根首实现提交后集中执行直接集合。
+[独立工具r3](../tmp/r14-20261025/c-acceptance-fixture-r3/README.md)、[main/off助手r3](../tmp/r14-20261025/c-http-acceptance-r3/README.md)及[冷开助手r4](../tmp/r14-20261025/c-http-acceptance-r4/README.md)共同闭合本阶段。r0的CLgr前提失败、r1未知尾P00拒绝、r2真实Upper/PN缺陷和r3冷开助手wx重名均保原件。r2首Lower作者8已Apply，失败在后续维护；r3冷开亦已真实Open而未完成当时验收。修原语义和助手命名后集中复验通过，C桥接严门保持。
+
+[50A3B0来源及失败分层](../tmp/r14-20261025/c-repair-r5/display-getter-facts-r0.md)明确Upper已知空/首byte`_`递归Ground；Ground同空返回零，只有字面NOTH是Nothing，零ID55EDC0返回−1且不append/取纹理。资源与独立期望均保Raw/Effective/回退字段，修正旧`_`等同NOTH的错误；不改B真实F消费。新r3仍按原Primary预推两头/全部7B及81词，保512B MPQ前缀与其它成员，不用got补期望。动态启动窗/候选/作者/审计均tmp，静态地图/oracle/模型及PNG/SaveAs为新bin；未知W3E布局未获编辑支持。
 
 ## 有界预算
 
@@ -74,12 +76,12 @@ renderer capture最多4 pending/8保留/会话4096 ID；观察 capture最多8、
 
 ## 验收层次与最新事实
 
-R13的[有效覆盖r2](../tmp/r13-20261025/root-coordination/cpu-race-effective-coverage-r2.json)为CPU/race每模式96唯一主、0 skip：前驱79加本次23中的新增17／替换6，23主各54子通过，未冒最后全套96重跑；[唯一Vulkan主](../tmp/verification/r13-pre2-gpu-r0/summary.json)实际执行通过，保r1独立输入来源。历史修复后真实HTTP P01通过，off旧输入亦有两PNG，中心on−64/off−97.25；不把计数或局部泡沫当完整岸线像素1:1证明。
+R14有效72唯一主＝26新＋46直接旧；CPU/race本轮各64主/98子通过、0 skip，沿8个未变纯核原记录，不冒最终72主整体重跑或全仓验证。[唯一Vulkan](../tmp/verification/r14-water-gpu-r1/summary.json)为5copy＋1实际旧无图包/3内部控点，五张受控恒色图根已看；真实客户端main5＋冷开1＋off2共8图另由根查看。
 
-[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)核[r2产品](../tmp/r13-20261025/root-coordination/production-r2/build-result.json)与2046编译选源保持；新fixture-r2先独立生成/原图审计及冻结，最终main八阶段5PNG、冷开1PNG、off2PNG通过。独立扫描六个实际HTTP进程，Save恰1次；真实WrittenMembers和独立ByteChangedMembers均为W3E/WPM，完整289点/4096格、512B前缀及其它成员匹配，见[0.14报告](ACCEPTANCE-0.14.0.md)。
+main与独立off各有两次事前随机冻结，15Lower的raw地高解码值分别−64/−97.5（不含cliff层/水型偏移），完整7B不mask。Save恰1，逻辑WrittenMembers与独立ByteChangedMembers均W3E/WPM；[独立审计](../tmp/r14-20261025/independent-save-r3/audit.json)核完整两头/289×7B/4096格、512B前缀和其它成员。[0.15报告](ACCEPTANCE-0.15.0.md)绑定实际EXE与2064编译选源、685产品指纹和159旧原件保护，不用第二提交未来hash替代构建来源。
 
-本版六个HTTP临时PID均受控Stop、exitCode=-1/crashBytes=0，未记正常GUI退出或宿主析构验收。42旧保护文件、14旧独立输入、8新输入与产品来源保持。暖恢复PNG与Redo实际相同；冷开核合法冷phase及拓扑，计数/hash不替代根实际看图或原机对照。
+成功main/off/cold为PID202896/175556/185032；cold创建FILETIME为134374271184923705，与失败尝试虽数值PID相同，创建时间/session不同。所有测试进程按完整身份受控Stop，不列正常GUI关闭/析构或掉卡验收；冷phase/拓扑不要求暖PNG字节相同，实际看图和新帧票据分开。
 
 证据分为原生源码/字节、独立离线参考、产品 CPU/race、真实 GPU、HTTP/MCP 作者/新帧/PNG、保存逻辑写集、独立字节审计和同 EXE 新 PID 冷开。任何一层都不替代其余层；原生整帧等效还需要匹配目标二进制/后端/资源/输入的真实对照。
 
-本版真实历史误拒及fixture39点前提修复均保原始失败；前版Noise等身份与写集差异见[0.13报告](ACCEPTANCE-0.13.0.md)及[阶段索引](CONSTRUCTION-PLAN.md)。本次维护不重跑功能，不把旧“当前待验”正文继续嵌套为现状。
+前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。本次维护不重跑功能，历史失败不反写，旧“当前待验”不嵌套为现状。

@@ -809,6 +809,10 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 				if tile.Kind == CliffTileNothing {
 					d.Code = 15
 					d.Kind = DisplayNothing
+				} else if tile.Kind == CliffTileID && tile.ID == (FourCC{}) {
+					// 已知getter零值走55EDC0的早退；不查Ground池、不追加、不冒NOTH。
+					d.Code = 15
+					d.Kind = DisplayRuntimeGround
 				} else if tile.Kind == CliffTileID {
 					if !in.Catalog.groundSet[tile.ID] {
 						return fault(MissingResource, "topology-display", "真实Ground池缺项")
@@ -988,7 +992,8 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 		}
 	}
 	var hot HeightClosure
-	if len(heightPoints) != 0 {
+	// 作者递延阶段只留作者/dirty与display；真实PN及槽热变形属于后继维护。
+	if len(heightPoints) != 0 && !in.Work.Deferred {
 		hot, e = before.deps.Query(heightPoints)
 		if e != nil {
 			return nil, e

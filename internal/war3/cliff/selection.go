@@ -630,6 +630,10 @@ func finishSelection(c *SelectionCursor) (*Selection, error) {
 				if tile.Kind == CliffTileNothing {
 					d.Code = 15
 					d.Kind = DisplayNothing
+				} else if tile.Kind == CliffTileID && tile.ID == (FourCC{}) {
+					// 原55EDC0(0)直接返回-1；F投影不代表NOTH，也不分配零地材。
+					d.Code = 15
+					d.Kind = DisplayRuntimeGround
 				} else {
 					index := -1
 					for j, v := range s.runtime {

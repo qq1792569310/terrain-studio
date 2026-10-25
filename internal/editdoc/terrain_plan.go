@@ -313,6 +313,9 @@ func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, 
 	if p == nil || before == nil || beforeBlight == nil || p.surface.Next == nil || p.blight.Next == nil || catalog == (cliff.Key{}) || catalog != p.info.CatalogKey || before.TopologyCatalogKey() != catalog || before.Info().Key != p.info.BeforeSurfaceKey || beforeBlight.Info().Key != p.info.BeforeBlightKey || in.Before.Stamp != p.before || in.Next != p.next || len(in.Changes) != len(p.changes) {
 		return fmt.Errorf("%w：TerrainPlan完整前驱不符", ErrInvalidEdit)
 	}
+	if e := p.validateNativeEndpoints(); e != nil {
+		return e
+	}
 	if p.nativeBefore != nil {
 		if before.NativePoints() == nil || before.NativePoints().Info().Key != p.nativeBefore.Info().Key || in.Before.View.Native == nil || in.Before.View.Native.Info().Key != p.nativeAfter.Info().Key || len(in.Before.View.Patch) != 0 {
 			return fmt.Errorf("%w：Native首尾或候选不符", ErrInvalidEdit)
@@ -359,6 +362,18 @@ func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, 
 	}
 	if p.topology != nil {
 		return p.topology.Validate(before, in, catalog)
+	}
+	return nil
+}
+
+// 完整候选与消费者共享此门，防止作者NativeDelta和提前维护后的Surface分成两根。
+func (p *TerrainPlan) validateNativeEndpoints() error {
+	if p == nil || p.surface.Next == nil {
+		return ErrInvalidEdit
+	}
+	native := p.surface.Next.NativePoints()
+	if (p.nativeBefore == nil) != (p.nativeAfter == nil) || (native == nil) != (p.nativeAfter == nil) || native != nil && native.Info().Key != p.nativeAfter.Info().Key {
+		return fmt.Errorf("%w：Native终点与Surface不在同根", ErrInvalidEdit)
 	}
 	return nil
 }
@@ -806,6 +821,9 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	r := d.terrainRuntime
 	if p == nil || r == nil || p.surface.Next == nil || p.blight.Next == nil {
 		return ErrInvalidEdit
+	}
+	if e := p.validateNativeEndpoints(); e != nil {
+		return e
 	}
 	if p.budgetBefore == (TerrainBudgetCosts{}) {
 		p.budgetBefore = d.terrainBudgetCosts()

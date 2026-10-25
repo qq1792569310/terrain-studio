@@ -1,8 +1,8 @@
 # V3 当前接口与所有权
 
-2026-10-26 更新。最新已验接口基线为[0.14.0](ACCEPTANCE-0.14.0.md)，[R13](R13-SHORE-PRE2-PLAN.md)岸浪、必要PRE2、水域高度/profile及历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
+2026-10-26 更新。最新已验接口基线为[0.15.0](ACCEPTANCE-0.15.0.md)：深浅水、普通cliff水尾、首水、Cliff头、Native已证域及全部直接历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
 
-普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有，R14／0.15候选已实现深浅水、普通cliff水尾、首水、Cliff头与Native链，尚待根集中验收。
+普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 
 ## 依赖方向与 owner
 
@@ -27,7 +27,7 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 - Apply/Undo/Redo在任何作者页、历史游标、随机状态或贡献发布前，完整核意图、实际点、全部halo、政策与预算；未支持真实消费者整事务拒绝。
 - 作者稳定Handle与运行slot/generation分别表达。RuntimeAngle为权威运行角，冷兼容只做一次；运行态角变化不冒DOO作者字段变化。
 
-已验工具为Raise/Lower/Plateau/Smooth/Noise五高度、普通texture、blight、cliff五算子和ramp。Noise复用low14、共享随机事务、历史与原直接派生，忽略Shift，无公开强度或seed。0.15候选deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag；独立special作者仍无入口，renderer能力不自行授写位。
+已验工具为五height、texture/blight、cliff五算子/ramp及deep/shallow。Noise复用low14/共享随机事务并忽略Shift，无公开强度/seed；deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag，普通cliff水尾亦核真实Origin。独立special作者仍无入口，renderer能力不自行授写位。
 
 ## 同体地形计划与暖态
 
@@ -45,6 +45,8 @@ R14具体实现桥见[运行API补订](../tmp/r14-20261025/c-runtime-api/runtime
 
 Dormant clock仅保同宿主整数tick游标，真实ensure后沿原增量接续，暖全干不清相位。Native D/旧CP根物理页并集、活动prefix候选D、私有catalog元数据与共享冷GEOS/纹理分账；首次水Quote按AfterCreated type1预扣，旧flight引用保真实生命周期。
 
+Native只经opaque已知视图读取，原盘保全不补运行未知；Deferred高度作者不抢PN，Plan.AfterSurface.Native与NativeAfter封存/验证同体，后续维护再更新normal。原字段实际所需未知会typed拒绝，不由全图尺寸自证或拒绝。
+
 ## 受信资源与能力
 
 [Prepare/PrepareRecovery](../internal/sceneimport/import.go)在后台准备独立候选；地图优先，明确缺失才进入客户端归档优先序，坏读/坏容器不换来源。每份已消费定义/纹理/模型保实际路径、来源、长度/SHA和字段状态；缺、空、稀疏、坏值不混淆。没有新模块消费者的未来字段不半接。
@@ -53,7 +55,9 @@ Dormant clock仅保同宿主整数tick游标，真实ensure后沿原增量接续
 
 Profile只有实际主网格/全部消费者、pathing/footprint与固定shadow已知且完整准备后才Editable；不再沿用R1“只能pathing=none”的旧限制。unknown和未支持FX继续明确拒绝。Special pathing footprint不能替代实际模型XY读取范围。
 
-冷摘要是来源事实，不是当前热几何全文。R13把潜在完整水/shore资源预冷与真实类型创建分开；count0不读无用模型stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断干陆工具。0.15候选首水与水word作者已接完整链、尚待验；special新作者另属未完成模块。
+冷摘要是来源事实，不是当前热几何全文。潜在完整水/shore资源预冷与真实类型创建分开，count0不读无用stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断合法干陆工具；0.15首水及水word受支持链已验，special新作者仍未完成。
+
+[cliff getter](../internal/sceneimport/cliff_catalog.go)保Field/Raw/Effective及fallback-groundTile来源：Upper已知空/首byte`_`回Ground，Ground同空返回零，字面NOTH才标Nothing。55EDC0(0)返回−1且不append/取纹理，结果F与字段类型分域；缺、坏、模型stem与纹理严门不放宽。
 
 R13实际桥见[实施接口收口](../tmp/r13-20261025/c-native-facts/runtime-api-contract-r1-implementation.md)：独立PRE2Definition允许纯效果；逐emitter纹理保源TextureID/TEXS/ownID，真实profile替换保sampler。RuntimeSourceKey与AssetKey、LogicalSourceKey分域，当前缓存归一和最后Doc owner释放属明确V3策略，不能冒原缓存完全1:1。
 
@@ -77,10 +81,10 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 A.SaveAs管理原包、未知成员和实际写集，C提供ProtectedPaths并在后台调用。原地图及客户端归档只读；保存不持State锁做大I/O，State可读Saving，编辑可ErrBusy，活动手势先明确结束。
 
-W3E以完整作者7B和原表序列化；DOO保版本、未编辑行与Special尾；首次真实pathing依赖变化后由暖selector3生成完整WPM，不能净Undo后换回旧冷WPM。SHD未编辑保原字节。SaveReceipt报告逻辑WrittenMembers，独立审计另核实际内容和非写成员，两层不能互证。
+W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布局拒绝；DOO保版本、未编辑行与Special尾。首次真实pathing依赖变化后由暖selector3生成完整WPM，不能净Undo后换回旧冷WPM。SHD未编辑保原字节。SaveReceipt报告逻辑WrittenMembers，独立审计另核实际内容和非写成员，两层不能互证。
 
 新EXE/PNG/SaveAs验收副本写bin，日志/诊断/scratch写tmp，不覆盖旧产物。关闭先observe.Server.Close再Controller.Close，GPU资源由owner线程依真实flight退休。完整保护约定见[AGENTS](../AGENTS.md)。
 
 ## 当前证据边界
 
-0.14有效CPU/race各96唯一主按实际来源合并；唯一GPU5copy＋1nocapture/9控制点，HTTP主八阶段5PNG、冷开1PNG、off2PNG及唯一保存独立审计通过，见[验收报告](ACCEPTANCE-0.14.0.md)。本版SaveReceipt逻辑写集和独立字节改变均为W3E/WPM，仍分层核验。测试进程为受控Stop，不冒正常GUI关闭或宿主析构验收；原D3D8/零售整帧等效、完整目标与真实heap峰值均未完成。历史接口和失败不反写。
+0.15有效CPU/race各72唯一主＝26新＋46直接旧，本轮64主/98子并沿8个未变纯核原证；不冒最终72整体重跑。唯一GPU5copy＋1实际旧无图包/3内部控点与五图查看通过，实际客户端main5＋冷开1＋off2共8图及唯一保存独立审计通过，见[验收报告](ACCEPTANCE-0.15.0.md)。逻辑与独立字节改变均为W3E/WPM，仍分层核验。进程按PID/创建FILETIME/镜像SHA受控Stop，不冒正常关闭/析构；同数值PID的失败与成功冷开按创建身份区分。原生整帧等效、完整目标与真实heap峰值仍未完成，历史接口和失败不反写。

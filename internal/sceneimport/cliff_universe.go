@@ -45,6 +45,36 @@ func (s universeModelSelection) SpecialModelIDs() []cliff.ModelID    { return ni
 
 func universePath(path string) string { return strings.ToLower(strings.ReplaceAll(path, "/", `\`)) }
 
+func cliffRowTextBytes(row cliff.CliffTypeRow) uint64 {
+	return uint64(len(row.ModelStem) + len(row.RampStem) + len(row.GroundTile.Raw) + len(row.UpperTile.Raw))
+}
+
+// 目录报价沿已冷备的实际路径，不以固定路径常量代替实际数据上界。
+func (u *PreparedCliffUniverse) pathBytesUpper() uint64 {
+	var n uint64
+	for key := range u.Models {
+		n = max(n, uint64(len(key.Path)))
+	}
+	for path := range u.Presence {
+		n = max(n, uint64(len(path)))
+	}
+	for _, row := range u.Rows {
+		n = max(n, uint64(len(row.ModelStem)), uint64(len(row.RampStem)))
+	}
+	return n
+}
+
+func cliffProbeOriginBytes(p *Prepared, request string) uint64 {
+	n := uint64(len("client"))
+	if p != nil {
+		n = max(n, uint64(len(p.GameDir)+1+len(request)))
+		for _, path := range p.GamePaths {
+			n = max(n, uint64(len(path)))
+		}
+	}
+	return n
+}
+
 func (u *PreparedCliffUniverse) capture(ids []cliff.FourCC, requests []cliff.ModelRequest, resources cliff.Resources, budget *cliffBudget) error {
 	work, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 96}, topologyMemoryPart{uint64(len(requests)), uint64(unsafe.Sizeof(cliffUniverseModelKey{})) + uint64(unsafe.Sizeof(cliffUniverseModel{})) + 512})
 	if err != nil {
@@ -181,7 +211,24 @@ func (i *importer) prepareCliffUniverse(p *Prepared, b *cliffBuilder, input clif
 	if err != nil {
 		return nil, err
 	}
-	directory, err := topologyMemoryBytes(topologyMemoryPart{1, uint64(unsafe.Sizeof(PreparedCliffUniverse{})) + 512}, topologyMemoryPart{uint64(len(table.table.Rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + 512)}, topologyMemoryPart{uint64(len(groundIDs)), 4}, topologyMemoryPart{uint64(len(b.manifest.Probes)), 2 * (uint64(unsafe.Sizeof(CliffPresenceSource{})) + maxPath + 64)})
+	var textBytes uint64
+	for _, row := range table.table.Rows {
+		for _, value := range row {
+			var e error
+			textBytes, e = cliffAdd(textBytes, 2*uint64(len(value)))
+			if e != nil {
+				return nil, e
+			}
+		}
+	}
+	for _, probe := range b.manifest.Probes {
+		var e error
+		textBytes, e = cliffAdd(textBytes, 2*uint64(len(probe.Path)+len(probe.Source)))
+		if e != nil {
+			return nil, e
+		}
+	}
+	directory, err := topologyMemoryBytes(topologyMemoryPart{1, uint64(unsafe.Sizeof(PreparedCliffUniverse{})) + 512}, topologyMemoryPart{uint64(len(table.table.Rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + 512)}, topologyMemoryPart{uint64(len(groundIDs)), 4}, topologyMemoryPart{uint64(len(b.manifest.Probes)), 2 * (uint64(unsafe.Sizeof(CliffPresenceSource{})) + 64)}, topologyMemoryPart{1, textBytes})
 	if err != nil {
 		return nil, err
 	}
@@ -207,11 +254,13 @@ func (i *importer) prepareCliffUniverse(p *Prepared, b *cliffBuilder, input clif
 		u.Rows[[4]byte(row.ID)] = row
 	}
 	seen := map[[4]byte]bool{}
+	// SLK Columns与ByID均以首物理列1为ID，0槽是解析器保留项。
+	if len(table.table.Columns) < 2 || table.table.Columns[1] == "" {
+		return nil, errors.New("CliffTypes缺首物理ID列")
+	}
+	idColumn := strings.ToLower(table.table.Columns[1])
 	for _, row := range table.table.Rows {
-		if len(table.table.Columns) == 0 {
-			continue
-		}
-		name := row[strings.ToLower(table.table.Columns[0])]
+		name := row[idColumn]
 		if len(name) != 4 {
 			continue
 		}
@@ -323,7 +372,11 @@ func (i *importer) warmCliffUniverseRow(p *Prepared, b *cliffBuilder, input clif
 		key := universePath(probe.Path)
 		present, known := u.Presence[key]
 		if !known {
-			if e := fb.budget.reserve("cliff-universe-probe", "", uint64(2*(len(key)+maxPath+128))); e != nil {
+			probeBytes, quoteErr := topologyMemoryBytes(topologyMemoryPart{1, 2 * (uint64(len(key)+len(probe.Path)) + cliffProbeOriginBytes(fp, probe.Path) + 128)})
+			if quoteErr != nil {
+				return quoteErr
+			}
+			if e := fb.budget.reserve("cliff-universe-probe", "", probeBytes); e != nil {
 				return e
 			}
 			var origin string
@@ -350,7 +403,22 @@ func (i *importer) warmCliffUniverseRow(p *Prepared, b *cliffBuilder, input clif
 	if err != nil {
 		return err
 	}
-	rowBytes, e := topologyMemoryBytes(topologyMemoryPart{uint64(len(rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + maxPath*3 + 64)}, topologyMemoryPart{uint64(len(probes)), 2 * (32 + maxPath + 64)})
+	var rowText, probeText uint64
+	for _, row := range rows {
+		var e error
+		rowText, e = cliffAdd(rowText, 2*cliffRowTextBytes(row))
+		if e != nil {
+			return e
+		}
+	}
+	for path := range probes {
+		var e error
+		probeText, e = cliffAdd(probeText, 2*uint64(len(path)))
+		if e != nil {
+			return e
+		}
+	}
+	rowBytes, e := topologyMemoryBytes(topologyMemoryPart{uint64(len(rows)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + 64)}, topologyMemoryPart{uint64(len(probes)), 2 * (32 + 64)}, topologyMemoryPart{1, rowText}, topologyMemoryPart{1, probeText})
 	if e != nil {
 		return e
 	}
@@ -374,6 +442,9 @@ func (i *importer) warmCliffUniverseRow(p *Prepared, b *cliffBuilder, input clif
 	*b = *fb
 	b.importer, b.prepared = i, p
 	b.manifest.Models = oldModels
+	if p.Special != nil {
+		b.manifest.SpecialRuntime = &p.Special.Manifest
+	}
 	i.textures, i.sources = fi.textures, fi.sources
 	return nil
 }
@@ -492,12 +563,15 @@ func (p *Prepared) QuoteCliffPrefix(before *cliff.TopologyCatalog, ids [][4]byte
 	}
 	// 每个物理type完整81普通组与16条坡组；不是对地图点数的资格限制。
 	out.GroupCountUpper = uint64(min(15, len(ids)+1)) * 97
+	maxPath := u.pathBytesUpper()
 	var err error
 	out.CandidateBytes, err = topologyMemoryBytes(
 		topologyMemoryPart{1, 4096}, topologyMemoryPart{uint64(len(ids)+1) + uint64(len(u.GroundIDs)), 8},
 		topologyMemoryPart{uint64(min(15, len(ids)+1)), 2 * (uint64(unsafe.Sizeof(cliff.CliffTypeRow{})) + maxPath*3 + 96)},
 		topologyMemoryPart{out.GroupCountUpper, 2 * (64 + maxPath)},
 		topologyMemoryPart{out.ModelCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.ModelResource{})) + maxPath + 160)},
+		topologyMemoryPart{out.ModelCountUpper, uint64(unsafe.Sizeof(cliff.ModelRequest{})) + maxPath},
+		topologyMemoryPart{out.ModelCountUpper, uint64(unsafe.Sizeof(cliff.ModelID(0)))},
 		topologyMemoryPart{out.TextureBindingCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.TextureBinding{})) + 64)})
 	if err != nil {
 		return out, err
@@ -505,6 +579,7 @@ func (p *Prepared) QuoteCliffPrefix(before *cliff.TopologyCatalog, ids [][4]byte
 	out.WorkspaceBytes, err = topologyMemoryBytes(
 		topologyMemoryPart{uint64(len(ids) + 1), 16}, topologyMemoryPart{out.GroupCountUpper, 512},
 		topologyMemoryPart{out.ModelCountUpper, 2 * (uint64(unsafe.Sizeof(cliff.ModelRequest{})) + maxPath + 128)},
+		topologyMemoryPart{out.ModelCountUpper, uint64(unsafe.Sizeof(cliff.ModelID(0)))},
 		topologyMemoryPart{out.TextureBindingCountUpper, 2 * uint64(unsafe.Sizeof(cliff.TextureBinding{}))})
 	if err != nil {
 		return out, err

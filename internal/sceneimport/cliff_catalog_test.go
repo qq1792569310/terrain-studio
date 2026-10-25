@@ -142,7 +142,7 @@ func TestR6SceneImportCliffRowsPreservePaletteAndTypedFields(t *testing.T) {
 	ids := [][4]byte{{'C', 'L', 'I', 'F'}, {'C', 'L', 'I', 'F'}, {'B', 'A', 'D', '!'}}
 	before := append([][4]byte(nil), ids...)
 	rows, e := c.rows([]cliff.CliffTypeRequirement{{PaletteIndex: 1, ID: cliff.FourCC(ids[1]), Fields: cliff.NeedModelStem | cliff.NeedGroundTile | cliff.NeedUpperTile}})
-	if e != nil || len(rows) != 1 || rows[0].PaletteIndex != 1 || rows[0].GroundTile.ID != (cliff.FourCC{'L', 'd', 'r', 't'}) || rows[0].UpperTile.Kind != cliff.CliffTileNothing || !reflect.DeepEqual(ids, before) {
+	if e != nil || len(rows) != 1 || rows[0].PaletteIndex != 1 || rows[0].GroundTile.ID != (cliff.FourCC{'L', 'd', 'r', 't'}) || rows[0].UpperTile.Kind != cliff.CliffTileID || rows[0].UpperTile.ID != rows[0].GroundTile.ID || rows[0].UpperTile.Raw != "_" || !reflect.DeepEqual(ids, before) {
 		t.Fatal(rows, e)
 	}
 	// 未使用尾行/字段不读取；实际数字字符串合法，原数值token不合法。
@@ -185,10 +185,65 @@ func TestR6SceneImportCliffDirectoryStemsAndUnresolvedLocalization(t *testing.T)
 	}
 	a, _ := cliffTile("_")
 	b, _ := cliffTile("NOTH")
-	if a.Kind != b.Kind || a.Raw == b.Raw {
-		t.Fatal("Nothing兼容归一丢原token")
+	if a.Kind != cliff.CliffTileID || a.ID != (cliff.FourCC{}) || b.Kind != cliff.CliffTileNothing || a.Raw != "_" || b.Raw != "NOTH" {
+		t.Fatal("零FourCC和字面Nothing被误归一")
 	}
 	if _, e = cliffTile("123"); e == nil {
 		t.Fatal("非法四字ID被补齐")
 	}
+	t.Run("Upper原空值回Ground并保来源", func(t *testing.T) {
+		for _, upper := range []string{"", "_", "_unused"} {
+			c := &cliffCatalog{table: r6CliffTable(t, r2SLK([]string{"cliffID", "groundTile", "upperTile"}, []string{"CLIF", "Lgrs", upper}))}
+			rows, err := c.rows([]cliff.CliffTypeRequirement{{ID: cliff.FourCC{'C', 'L', 'I', 'F'}, Fields: cliff.NeedUpperTile}})
+			if err != nil || len(rows) != 1 || rows[0].UpperTile.Kind != cliff.CliffTileID || rows[0].UpperTile.ID != (cliff.FourCC{'L', 'g', 'r', 's'}) || rows[0].UpperTile.Raw != upper {
+				t.Fatal("Upper没有按原首byte回退", upper, rows, err)
+			}
+			if len(c.fields) != 2 || c.fields[0].Field != "upperTile" || c.fields[0].Raw != upper || c.fields[0].Effective != "Lgrs" || c.fields[0].State != "fallback-groundTile" || c.fields[1].Field != "groundTile" || c.fields[1].Raw != "Lgrs" {
+				t.Fatal("原值/实际值/回退字段来源混写", c.fields)
+			}
+		}
+	})
+	t.Run("Ground零和字面NOTH分域", func(t *testing.T) {
+		for _, raw := range []string{"", "_", "_unused"} {
+			c := &cliffCatalog{table: r6CliffTable(t, r2SLK([]string{"cliffID", "groundTile", "upperTile"}, []string{"CLIF", raw, "_"}))}
+			rows, err := c.rows([]cliff.CliffTypeRequirement{{ID: cliff.FourCC{'C', 'L', 'I', 'F'}, Fields: cliff.NeedGroundTile | cliff.NeedUpperTile}})
+			if err != nil || len(rows) != 1 || rows[0].GroundTile.Kind != cliff.CliffTileID || rows[0].GroundTile.ID != (cliff.FourCC{}) || rows[0].UpperTile.Kind != cliff.CliffTileID || rows[0].UpperTile.ID != (cliff.FourCC{}) || c.fields[0].State != "zero-fourcc" || c.fields[0].Effective != "\x00\x00\x00\x00" {
+				t.Fatal("Ground零被造为Nothing或有效地材", raw, rows, err)
+			}
+		}
+		for _, ground := range []string{"Lgrs", "NOTH"} {
+			c := &cliffCatalog{table: r6CliffTable(t, r2SLK([]string{"cliffID", "groundTile", "upperTile"}, []string{"CLIF", ground, "NOTH"}))}
+			rows, err := c.rows([]cliff.CliffTypeRequirement{{ID: cliff.FourCC{'C', 'L', 'I', 'F'}, Fields: cliff.NeedUpperTile}})
+			if err != nil || len(rows) != 1 || rows[0].UpperTile.Kind != cliff.CliffTileNothing || len(c.fields) != 1 {
+				t.Fatal("字面NOTH被回退或读取无用Ground", rows, err)
+			}
+		}
+	})
+	t.Run("回退不放宽缺坏字段", func(t *testing.T) {
+		base := r2SLK([]string{"cliffID", "groundTile", "upperTile"}, []string{"CLIF", "Lgrs", "_"})
+		missing := &cliffCatalog{table: r6CliffTable(t, base)}
+		_, err := missing.rows([]cliff.CliffTypeRequirement{{ID: cliff.FourCC{'B', 'A', 'D', '!'}, Fields: cliff.NeedUpperTile}})
+		var absent *CliffFieldError
+		if !errors.As(err, &absent) || absent.Field.State != "missing-row" {
+			t.Fatal("缺行被当空值回退", err)
+		}
+		for _, tc := range []struct {
+			name, state string
+			body        []byte
+		}{
+			{"missing-column", "missing-column", bytes.Replace(base, []byte("C;X2;Y1;K\"groundTile\"\n"), nil, 1)},
+			{"omitted", "omitted", bytes.Replace(base, []byte("C;X2;Y2;K\"Lgrs\"\n"), nil, 1)},
+			{"number", "invalid-type", bytes.Replace(base, []byte(`K"Lgrs"`), []byte(`K123`), 1)},
+			{"quote", "malformed-quote", bytes.Replace(base, []byte(`K"Lgrs"`), []byte(`K"Lgrs`), 1)},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				c := &cliffCatalog{table: r6CliffTable(t, tc.body)}
+				_, err := c.rows([]cliff.CliffTypeRequirement{{ID: cliff.FourCC{'C', 'L', 'I', 'F'}, Fields: cliff.NeedUpperTile}})
+				var field *CliffFieldError
+				if !errors.As(err, &field) || field.Field.Field != "groundTile" || field.Field.State != tc.state {
+					t.Fatal("回退缺坏单元被吞为零或Nothing", err)
+				}
+			})
+		}
+	})
 }

@@ -17,10 +17,21 @@ func R14TestWaterHash(r *Renderer) AssetKey {
 	return r.modelFrame.water.hash
 }
 
+// FW五字段只负责设备身份；维护前缀读取本包lease冻结的V3身份，不借latest补值。
+func r14FrozenPacketIdentity(t *testing.T, r *Renderer, packet rendering.SceneFramePacket) FrameIdentity {
+	t.Helper()
+	lease, ok := packet.Lease.(*modelPageLease)
+	if !ok || lease == nil || lease.renderer != r || !sameIdentity(lease.identity, packet.Identity) {
+		t.Fatal("冻结包lease与FW/V3身份非同体")
+	}
+	return lease.identity
+}
+
 // 验真实资源owner已登记的水Ref和当前完成包使用的draw，不把CPU点表当GPU消费证明。
 func R14TestInspectPacket(t *testing.T, r *Renderer, packet rendering.SceneFramePacket, wantWaterIndices uint32) {
 	t.Helper()
-	if packet.Identity.Order != r.scene.terrainBoundary.order || packet.Identity.Revision != r.scene.revision || !r.TerrainScopeReady() {
+	identity := r14FrozenPacketIdentity(t, r, packet)
+	if identity.Order != r.scene.terrainBoundary.order || identity.DocID != r.scene.docID || identity.Revision != r.scene.revision || !r.TerrainScopeReady() {
 		t.Fatal("冻结包没有覆盖当前真实作者/维护前缀")
 	}
 	refs := map[rendering.SceneResourceRef]uint32{}
@@ -61,6 +72,7 @@ func TestR14WaterPacketTypedResourcesAndFrozenOldFlight(t *testing.T) {
 	old := r6Packet(t, r)
 	defer old.Lease.Release()
 	R14TestInspectPacket(t, r, old, 0)
+	oldIdentity := r14FrozenPacketIdentity(t, r, old)
 	push := append([]byte(nil), old.Passes[0].Push...)
 	id := [4]byte{'C', 'L', 'g', 'r'}
 	prefix := R14TestPrefix(t, d, id)
@@ -75,7 +87,8 @@ func TestR14WaterPacketTypedResourcesAndFrozenOldFlight(t *testing.T) {
 	current := r6Packet(t, r)
 	defer current.Lease.Release()
 	R14TestInspectPacket(t, r, current, 16*6)
-	if R14TestWaterHash(r) == (AssetKey{}) || !bytes.Equal(push, old.Passes[0].Push) || old.Identity.Order >= current.Identity.Order || old.Identity.Revision >= current.Identity.Revision {
+	currentIdentity := r14FrozenPacketIdentity(t, r, current)
+	if R14TestWaterHash(r) == (AssetKey{}) || !bytes.Equal(push, old.Passes[0].Push) || r14FrozenPacketIdentity(t, r, old) != oldIdentity || oldIdentity.Order >= currentIdentity.Order || oldIdentity.Revision >= currentIdentity.Revision {
 		t.Fatal("首水样本/旧flight COW身份断开")
 	}
 	// 原5EF710只在Build/bit2；Height和bit40岸浪事件不能偷建普通水。

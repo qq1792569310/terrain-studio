@@ -116,7 +116,20 @@ func TestR14CliffHeaderOnlyInvalidLayerPreservesHistory(t *testing.T) {
 	if _, e := d.BeginBrush(command(d, "header-begin"), req); e != nil {
 		t.Fatal(e)
 	}
-	r := stampOK(t, d, "header", 1, 8, 8)
+	beforeNative := d.nativePoints
+	meta := command(d, "header-stamp")
+	stamp := BrushStamp{StrokeID: "header", Sequence: 1, World: pointWorld(d, 8, 8)}
+	r, e := d.StampBrush(meta, stamp)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if r.Change.Terrain == nil || !r.Change.Terrain.Info().AuthorChanged || r.Change.Terrain.Info().RandomDraws != 0 || len(r.Change.Terrain.CliffPaletteDelta().Appended) != 1 || r.Change.Terrain.NativeBefore() != beforeNative || r.Change.Terrain.NativeAfter().Info().Key != beforeNative.Info().Key {
+		t.Fatal("空点纯头候选未保留为一次作者提交，或伪造点/随机变化")
+	}
+	replayed, e := d.StampBrush(meta, stamp)
+	if e != nil || !replayed.Change.Replayed || replayed.Change.Terrain != nil || replayed.Change.Native != nil || replayed.NextSequence != 2 || d.revision != rev+1 || len(d.terrain.CliffIDs) != 2 {
+		t.Fatal("纯头memo重放再次追加、推进版本或转发Plan", e)
+	}
 	endOK(t, d, "header", 1, true)
 	if r.Change.Noop || len(r.Change.Points) != 0 || d.revision != rev+1 || d.cursor != cursor || len(d.history) != history || len(d.terrain.CliffIDs) != 2 || r.Change.Terrain.AfterCatalog().Info().Key != prefix.Info().AfterCatalogKey {
 		t.Fatal("首append不能被后段无效target丢弃或造空历史")

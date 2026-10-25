@@ -249,7 +249,12 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if work != nil {
 		dirty = d.dirtyWithWork(dirty, *work)
 	}
-	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0 || terrain != nil && len(terrain.cliffPalette.Appended) > 0
+	// Plan尚未生成：从原作者候选保留完整头追加，不能以空点集或后段无效layer丢弃。
+	cliffAppend := len(d.pendingCliff.Appended) > 0
+	if waterAuthorPlan != nil {
+		cliffAppend = len(waterAuthorPlan.cliffDelta.Appended) > 0
+	}
+	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0 || cliffAppend
 	var terrain *TerrainPlan
 	var pathing *pathingPlan
 	if waterAuthorPlan != nil {

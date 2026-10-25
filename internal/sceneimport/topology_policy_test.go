@@ -205,6 +205,9 @@ func TestR11SceneImportRampPolicyKeepsNativeMixedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	var err error
+	if p.Special == nil || p.Cliffs.Manifest.SpecialRuntime != &p.Special.Manifest || p.Cliffs.State.SpecialRuntime() != p.Special.Definition || p.Special.Manifest.Identity.DocumentID != p.Scene.DocID || p.Special.Definition.Info().CapturedRevision != p.Scene.Revision || p.Special.Manifest.DefinitionKey != p.Special.Definition.Info().Key || p.Special.Manifest.Identity != p.Special.Definition.Info().Identity {
+		t.Fatal("Cliff资源分叉没有接回当前完整Special指针与同版来源")
+	}
 	p.Manifest, err = i.newCapabilityManifest(r9Seed(p), nil, capabilityPreparation{Rules: p.Rules, Cliffs: p.Cliffs, Blight: p.Blight, Special: p.Special, Water: p.Water, Shore: p.Shore})
 	if err != nil || !p.RampReady() {
 		t.Fatal(err, p.Cliffs.TopologyPreparation)

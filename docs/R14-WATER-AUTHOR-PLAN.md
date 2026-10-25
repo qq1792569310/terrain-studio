@@ -1,8 +1,8 @@
 # R14／0.15.0：完整深浅水作者施工计划
 
-2026-10-26。**根已审定并授权整批实施；本批源码、直接合同与完整独立工具/助手已实现及静态交付，0.15尚待根集中功能验收。**[授权记录](../tmp/r14-20261025/root-coordination/implementation-authorization-r0.json)冻结本批范围；最新已验仍为[0.14.0](ACCEPTANCE-0.14.0.md)，基线`c61cf44af0a890ed529b648ceeb9e406de9ef863`。R13报告、工具和封存产物保持原件。
+2026-10-26。**本阶段已完成实施、修复及受支持范围的集中验收，最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)。**[原授权](../tmp/r14-20261025/root-coordination/implementation-authorization-r0.json)与[根验收r1](../tmp/r14-20261025/root-coordination/acceptance-r14-r1/summary.json)分别保施工/最终来源；起点为`c61cf44af0a890ed529b648ceeb9e406de9ef863`，R13及更早原件保持。完整目标仍未完成。
 
-用户已改后续节奏：计划与完整实现形成第一提交，修复与集中验收完成形成第二提交；不独立提交计划或维护说明。当前文档改动随未来第一提交，不修改0.14形成时的历史节奏。
+用户节奏为计划与完整实现一次提交、修复和验收完成再一次；不独立提交计划或维护。第一检查点`586672860757140681df6b934bac995ca1777a77`已形成；本计划及成果维护与修复/验收随第二检查点一并保存，提交身份以Git记录为准，不追改0.14历史节奏。
 
 根要求见[requirements-r0](../tmp/r14-20261025/root-coordination/requirements-r0.md)，具体接口草案见[运行API](../tmp/r14-20261025/c-runtime-api/runtime-api-contract-r0.md)。根只协调、源审、验收和串行Git；固定A/B/C三名Sol/max，不派生。
 
@@ -17,9 +17,9 @@
 - 大图低18冷loader/运行slot/writer目标按已证事实实现；不任意拒大图，不把未初始化域填零冒原生等效。
 - 不新增GUI编辑、自由WaterID/Dee、水位/seed/rules或保留作者位输入；不扩其它FX研究。
 
-## 2. 已闭原事实与剩余窄交界
+## 2. 已闭原事实与保留边界
 
-[A水尾原证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)与[身份/追加/时序原证](../tmp/r14-20261025/a-native-facts/water-identity-append-facts-r0.md)绑定同一4378714B PE、SHA256 `78b857d6962bb50e8ee7262cf13eef6c455c2cd4026b2adbdb68012f7be1789a`。[A具体Go声明](../tmp/r14-20261025/a-native-facts/water-author-api-r0.md)及[B必要渲染闭包](../tmp/r14-20261025/b-render-facts/water-author-render-closure-r0.md)区分原证、拟实施接口与现源码，不作功能通过结论。
+[A水尾原证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)与[身份/追加/时序原证](../tmp/r14-20261025/a-native-facts/water-identity-append-facts-r0.md)绑定同一4378714B PE、SHA256 `78b857d6962bb50e8ee7262cf13eef6c455c2cd4026b2adbdb68012f7be1789a`。[原Go声明](../tmp/r14-20261025/a-native-facts/water-author-api-r0.md)及[B渲染闭包](../tmp/r14-20261025/b-render-facts/water-author-render-closure-r0.md)保形成时设计，实际接线沿实施补订；原证不单独证明产品通过，功能结论以最终验收来源为准。
 
 | 已闭事实 | 实施约束 |
 |---|---|
@@ -62,7 +62,7 @@ A在写锁/共享CRT事务中产生完整候选：三缓存、原作者前缀、
 
 资源只采用一次有限、可验证的冷universe：预冷真正可达Master行/模型/纹理，逻辑头前缀候选借相同正文编译新TopologyCatalog；`CompileCliffPrefix`验证旧头前缀、universe和旧ModelID/来源不改义，经内部BrushBegin.CliffPrefix交A，首Stamp安装。`ResourceUniverseKey`排除逻辑CliffIDs头，旧CP/flight延寿；不另保逐append上传资源方案。已有ID先命中，不因Master缺行误当新append；坏潜在行不废原不消费它的合法干工具，目标水能力仍须其全部真实消费者准备齐。
 
-Cliff头采用明确V3 sticky-prefix策略：成功append保留，取消/Undo/Redo只回点，失败候选不append；不声称原全部外层头Undo已证。独立Cliff palette key、原/已存头、Dirty、SaveAs快照及预算同时维护，纯头追加不伪造空point历史或清已有Redo。保存保W3E未知尾、完整7B、selector3全WPM、DOO/其它非写成员及512B前缀。
+Cliff头采用明确V3 sticky-prefix策略：成功append保留，取消/Undo/Redo只回点，失败候选不append；不声称原全部外层头Undo已证。独立Cliff palette key、原/已存头、Dirty、SaveAs快照及预算同时维护，纯头追加不伪造空point历史或清已有Redo。保存核完整标准W3E头/7B、selector3全WPM、DOO/其它非写成员及512B MPQ前缀；未知W3E尾部布局仍由既有严格门拒绝，不列支持或验收范围。
 
 ## 6. Dormant→Created与时基
 
@@ -94,7 +94,7 @@ C已核必要既有路径：`internal/sceneimport/{import,water_resources,shore_
 
 ## 9. 有限验收闭包
 
-完整实现后owner仅做适用语法/格式核，根审源形成第一提交，再集中以下直接范围；全部名单在实际实现影响齐后逐名冻结。
+owner完成源码、合同、助手与语法后由根保存第一提交；根已按下列直接闭包集中验收，完整逐名来源见最终汇总。有效CPU/race各72主＝26新＋46直接旧，本轮各64主/98子通过、沿8个未变纯核原证，不冒最终整体重跑。
 
 | 层 | 必需直接验证 |
 |---|---|
@@ -112,8 +112,13 @@ HTTP/MCP至少一张全干且缺目标CliffID的独立图，真实deep/shallow�
 
 ## 10. 当前状态
 
-Stage、Cliff前缀、Dormant/Created与NativePointView已沿[实施API补订](../tmp/r14-20261025/c-runtime-api/runtime-api-contract-r1-implementation.md)接通，开发owner只做语法/格式检查，未自行Go构建、CPU/race、GPU、HTTP或Git。命令memo重放保持Replayed及空delta/Terrain=nil，不重进Order、sequence、CRT或ensure；首次真实Noop运行Plan与已接纳CP/tail恢复分开。第一提交前须所有生产、直接合同、独立输入/HTTP助手和语法齐，不把计划或局部功能当阶段完成。原件保护、新临时材料仅项目tmp，新候选仅bin/0.15.0，禁止项目外写入。
+Stage、Cliff前缀、Dormant/Created与NativePointView沿[实施API补订](../tmp/r14-20261025/c-runtime-api/runtime-api-contract-r1-implementation.md)接通并已验。命令memo仍Replayed空delta/Terrain=nil，不重进Order/sequence/CRT/ensure；首次真实Noop运行Plan与既有CP/tail恢复分开。owner只做语法/格式，功能、构建和Git均由根集中执行；本计划、修复与验收随第二检查点保存，封存沿已测EXE同字节manifest，功能结论与完整目标未完成边界分别保留。
 
-[独立输入/随机/审计工具](../tmp/r14-20261025/c-acceptance-fixture-r0/README.md)与[HTTP first/rest/reopen](../tmp/r14-20261025/c-http-acceptance-r0/README.md)均为新r0源码，原R13工具保持。静态全干缺CLgr输入与真实水型/模型元数据先冻结；首浅前以独立Win32启动窗枚举完整7B候选，首浅唯一匹配后用实际未截断ShoreMaintenance输入事前推算第二deep全部7B，严格保重复Actions与CRT。后者不冒独立整调度oracle；动态报告/作者JSON在tmp，静态UI输入与PNG/Save在bin。
+[独立输入/随机/审计r3](../tmp/r14-20261025/c-acceptance-fixture-r3/README.md)、[HTTP main/off r3](../tmp/r14-20261025/c-http-acceptance-r3/README.md)和[冷开r4](../tmp/r14-20261025/c-http-acceptance-r4/README.md)共同闭合，旧r0/r1/r2/r3失败均保持。完整标准W3E、全干缺CLgr、真实水/模型来源先冻结；首浅启动窗完整7B唯一匹配，第二deep在提交前以实际未截断ShoreMaintenance输入独立推全7B，保重复Actions/CRT。后半不冒独立整dispatcher oracle；动态材料tmp，静态UI输入/PNG/Save为bin。
 
-GPU唯一主按实际四尾上限：干CP/N00旧包→浅/维护G01→深/维护G02，旧干CP＋4tail暖恢复后Undo两笔到全干G03，再Redo两笔G04；5copy＋1nocapture，不扩大到8tail。HTTP同EXE分PID main/off/reopen，主八阶段5PNG、冷开1PNG、off2PNG为**待执行方案**，不预填结果；全局原生未知heap/完整外层Undo、既有VIEW/cache/NaN V3桥、运行形变与完整目标仍未完成。
+唯一GPU按真实四尾上限完成5copy＋1实际旧无图包/3内部控点与五图查看。实际客户端main P00–P07为5图，冷开1图，独立off2图，共8图均根看过；on/off15Lower的raw地高解码值为−64/−97.5，不含cliff层/水型偏移。唯一Save及独立完整两头/7B/WPM/512前缀/其它成员审计、新PID同EXE冷开通过。全局未知heap、完整外层Undo、VIEW/cache/NaN V3桥、运行形变与完整目标仍据实保留限制。
+
+
+实际构建为实现HEAD加已录dirty源，685项产品指纹`f5f27b8a7920b9e79097a7f594c3ea6c63cc075b4581ff5d576b09397f70f109`、2064编译选源，EXE SHA`64c69532685bbf2c3f238efab5cf504016efc702349e9e56d88e2d0170960ac6`；第二提交不代替编译来源。r0夹具前提、r1未知W3E尾拒绝、r2真实Upper/PN缺陷、r3仅冷开wx重名的原失败全部保留，分层见验收报告。
+
+本轮据[50A3B0 getter订正](../tmp/r14-20261025/c-repair-r5/display-getter-facts-r0.md)修Upper空/首byte`_`回Ground，Ground同空为零，字面NOTH才标Nothing；55EDC0(0)返回−1，无append/纹理，B真实F消费不改。Deferred作者不抢PN，Plan/Surface/Doc Native同根严门保留；r2首Lower确已Apply8，失败是随后维护，不反写成未执行。实际黑区同ROI25937→0已闭合，不推广原生整帧1:1；新期望不改SLK、不退已有ID、不用got补金值。

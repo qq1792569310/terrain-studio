@@ -1,16 +1,16 @@
 # V3 施工计划与当前路线
 
-2026-10-26：用户已恢复完整War3真实渲染1:1与KKWE真实编辑工作，旧暂停及“不开展0.13”已被覆盖。最新已验为[0.14.0／R13真实岸浪及必要PRE2闭环](ACCEPTANCE-0.14.0.md)，已封存为`c61cf44af0a890ed529b648ceeb9e406de9ef863`；[release](../tmp/r13-20261025/root-coordination/release-r0/summary.json)沿实际已验EXE原字节。完整目标仍有下列缺口。
+2026-10-26：最新已验为[0.15.0／R14完整深浅水作者受支持闭环](ACCEPTANCE-0.15.0.md)。用户恢复的完整War3真实渲染1:1与KKWE真实编辑目标继续推进，旧暂停及“不开展0.13”不是当前指令；完整目标仍有下列缺口。
 
-[R13](R13-SHORE-PRE2-PLAN.md)已完成通用PRE2模拟/材质/排序、水域高度/profile及保存冷开。[R14／0.15.0完整深浅水作者计划](R14-WATER-AUTHOR-PLAN.md)及运行接口已由根审定，本批源码、直接合同与完整独立输入/HTTP助手已实现并交静态核，涵盖三段有序作者、普通cliff水尾、CliffID追加、首次水型激活与低18已证身份域；0.15尚未集中功能验收。
+[R14](R14-WATER-AUTHOR-PLAN.md)已完成三段有序作者、普通cliff水尾/135、CliffID真实追加、Dormant首型激活、Native已证域及水/岸浪/PRE2全部直接消费者，历史/恢复与唯一保存冷开通过。实现第一提交为`586672860757140681df6b934bac995ca1777a77`；修复、验收与维护随第二检查点一并保存，提交身份以Git记录为准，封存以已测同字节manifest记录，不替代构建来源。
 
 ## 当前基线
 
-0.14.0实际EXE为19168768B，SHA256 `7154a86b529fbd1e5ff98d0e5ca5ec041236a9404f953c18557a3597c4de3a6d`；基线`c354c8f`与本批工作树共同构成2046项真实编译选源，653产品文件指纹与保护核对见[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)。有效CPU/race各96主分源合并，不冒最终源码全套重跑；唯一GPU及HTTP/保存各保实际输入来源。
+0.15.0实际EXE为19585024B，SHA256 `64c69532685bbf2c3f238efab5cf504016efc702349e9e56d88e2d0170960ac6`；实现HEAD加已录dirty源共同构成2064项真实编译选源，685项产品指纹`f5f27b8a7920b9e79097a7f594c3ea6c63cc075b4581ff5d576b09397f70f109`。来源与保护以[根验收r1](../tmp/r14-20261025/root-coordination/acceptance-r14-r1/summary.json)为准，不能仅用HEAD代替实际工作树。
 
 已验能力及限制以 [D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md) 和各版报告共同阅读。完整 V3 与原生整帧等效仍未完成；原资料中的规则、产品合同、真实图像和零售客户端对照分别记账。
 
-## 本轮施工顺序
+## 阶段施工与提交节奏
 
 1. 固定 A/B/C 只读审计原生证据、当前源码、直接依赖与资源，提出有限且完整的下一模块；现行入口先消除旧状态套叠。
 2. 落盘阶段计划，冻结来源、字段/运算、作者与运行态、跨 owner 接口、路径白名单和改动到验证映射，由根审定后整批实施。
@@ -18,7 +18,7 @@
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R13的[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r0/rollup.json)闭合有效CPU/race各96主、唯一GPU5copy＋1nocapture/9控制点、HTTP主/冷开6PNG及off2PNG、唯一Save、独立审计和同EXE新PID。历史来源修复23主各54子；全部来源分开，旧失败保持。测试进程受控Stop不算正常GUI关闭/宿主析构验收，具体限制以[0.14报告](ACCEPTANCE-0.14.0.md)为准。
+R14有效CPU/race各72唯一主，本轮各64主/98子通过并沿8个未变纯核原证，不冒最终整体重跑；唯一GPU5copy＋1实际旧无图包/3控点与五图查看通过。真实客户端main5＋冷开1＋off2共8图、唯一Save及独立审计通过。原失败分层保留，受控Stop不算正常GUI关闭/宿主析构验收，具体来源与限制见[0.15报告](ACCEPTANCE-0.15.0.md)。
 
 ## 所有权与跨层闭包
 
@@ -40,7 +40,7 @@ R13的[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r
 | 范围 | 当前边界与实施门 |
 |---|---|
 | 其余地形工具与组合 | 完整528F30组合及未覆盖的混合作者语义仍需完整模块。当前已有含Noise的五种高度工具、干陆层级、荒芜和坡道不重复列为未实现 |
-| 水作者与组合 | R13岸浪/PRE2及水域高度已验；R14／0.15已实现深浅水三段、普通cliff水尾、CliffID追加、首水及低18已证域，待集中验收；其余组合、运行形变和未知heap域仍未完成。[5F0990等原PE补证](../tmp/r14-20261025/a-native-facts/water-repair-facts-r0.md)已静态闭核心并接本批实现，尚未验收 |
+| 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 特殊地形作者 | 现存 DOO 特殊地形与合法高度派生已验；新增/删除/旋转、顶部与桥面空间语义及其写集尚未闭 |
 | 模型与完整场景 | 经典动态主网格、必要通用PRE2及纯效果已验。PREM、丝带、附件、局部灯、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
@@ -66,5 +66,6 @@ R13的[根最终汇总](../tmp/r13-20261025/root-coordination/final-acceptance-r
 | [0.12.0](ACCEPTANCE-0.12.0.md) | R11 坡道、材质、调度/恢复与保存冷开 | [R11](R11-RAMP-EDITING-PLAN.md)、[调度修复](R11-SCHEDULE-MEMORY-REPAIR.md)、[tag 修复](R11-MATERIAL-TAG-VISIBILITY-REPAIR.md) |
 | [0.13.0](ACCEPTANCE-0.13.0.md) | R12 Noise受支持作者、全部直接局部派生、历史/恢复与保存冷开 | [R12](R12-NOISE-EDITING-PLAN.md) |
 | [0.14.0](ACCEPTANCE-0.14.0.md) | R13真实岸浪、必要PRE2、水域高度/profile、历史/暖恢复与保存冷开 | [R13](R13-SHORE-PRE2-PLAN.md) |
+| [0.15.0](ACCEPTANCE-0.15.0.md) | R14深浅水、普通cliff水尾、真实CliffID追加、首水、Native已证域与全部直接闭环 | [R14](R14-WATER-AUTHOR-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

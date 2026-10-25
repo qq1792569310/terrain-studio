@@ -19,6 +19,9 @@ func TestR14SceneImportCliffUniverseAppendDiscoveryAndCredit(t *testing.T) {
 		t.Fatal("真实有限universe未完成", p.Cliffs.TopologyPreparation)
 	}
 	before := p.Cliffs.Topology.Catalog
+	if !reflect.DeepEqual(p.Cliffs.Topology.Universe.IDs, [][4]byte{{'C', 'L', 'I', 'F'}, target}) {
+		t.Fatal("真实首列Master顺序/缺ID发现为空或被排序", p.Cliffs.Topology.Universe.IDs)
+	}
 	oldKey := before.Info().Key
 	oldIDs := append([][4]byte(nil), p.Terrain.CliffIDs...)
 	oldBytes := bytes.Clone(files[`terrainart\clifftypes.slk`])

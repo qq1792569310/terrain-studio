@@ -172,7 +172,7 @@ func (c *TopologyCatalog) MetadataBytes() uint64 {
 	}
 	n := uint64(unsafe.Sizeof(*c)) + uint64(cap(c.ground)+cap(c.cliff))*4 + uint64(len(c.rows))*(uint64(unsafe.Sizeof(CliffTypeRow{}))+48) + uint64(len(c.counts))*64 + uint64(len(c.modelIDs))*80 + uint64(len(c.models))*(uint64(unsafe.Sizeof(ModelResource{}))+32) + uint64(len(c.textures))*64 + uint64(len(c.groundSet))*32
 	if c.prefixInput != nil {
-		n += uint64(unsafe.Sizeof(*c.prefixInput))
+		n += uint64(unsafe.Sizeof(*c.prefixInput)) + uint64(cap(c.prefixInput.prefixModels))*uint64(unsafe.Sizeof(ModelRequest{})) + uint64(cap(c.prefixInput.prefixSpecialModels))*uint64(unsafe.Sizeof(ModelID(0)))
 	}
 	for k := range c.modelIDs {
 		n += uint64(len(k.path))

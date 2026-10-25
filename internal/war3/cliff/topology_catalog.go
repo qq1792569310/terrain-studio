@@ -19,6 +19,9 @@ type TopologyCatalogInput struct {
 	InitialSelection *Selection
 	Height           *special.HeightDefinition
 	SourceKey        Key
+	// 仅PrefixInput可借出已封存请求；新目录不得重新编号旧ModelID。
+	prefixModels        []ModelRequest
+	prefixSpecialModels []ModelID
 }
 type TopologyCatalogInfo struct {
 	UniverseKey, CliffPaletteKey               Key
@@ -346,8 +349,12 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 		return TopologyCatalogStep{Cursor: c, Probes: []ModelProbe{c.probe()}}, nil
 	}
 	s := &TopologyCatalogSelection{plan: c.plan, rows: c.rows, groups: append([]catalogProbeGroup(nil), c.groups...), proof: c.proof}
-	s.models = append([]ModelRequest(nil), c.plan.input.InitialSelection.models...)
-	s.specialModels = append([]ModelID(nil), c.plan.input.InitialSelection.specialModels...)
+	models, specialModels := c.plan.input.InitialSelection.models, c.plan.input.InitialSelection.specialModels
+	if len(c.plan.input.prefixModels) != 0 {
+		models, specialModels = c.plan.input.prefixModels, c.plan.input.prefixSpecialModels
+	}
+	s.models = append([]ModelRequest(nil), models...)
+	s.specialModels = append([]ModelID(nil), specialModels...)
 	add := func(path string, typ uint32, ramp, sp bool, v uint8) {
 		for _, m := range s.models {
 			if m.RequestedPath == path && m.CliffTypeIndex == typ && m.Ramp == ramp && specialModel(s.specialModels, m.ID) == sp {
@@ -402,10 +409,10 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 	}
 	for _, r := range c.plan.required {
 		row := c.rows[r.PaletteIndex]
-		if r.Fields&NeedGroundTile != 0 && row.GroundTile.Kind == CliffTileID {
+		if r.Fields&NeedGroundTile != 0 && row.GroundTile.Kind == CliffTileID && row.GroundTile.ID != (FourCC{}) {
 			addGround(row.GroundTile.ID)
 		}
-		if r.Fields&NeedUpperTile != 0 && row.UpperTile.Kind == CliffTileID {
+		if r.Fields&NeedUpperTile != 0 && row.UpperTile.Kind == CliffTileID && row.UpperTile.ID != (FourCC{}) {
 			addGround(row.UpperTile.ID)
 		}
 	}
@@ -527,10 +534,19 @@ func CompileTopologyCatalog(s *TopologyCatalogSelection, in TopologyCatalogResou
 	}
 	c.info.CliffPaletteKey = CliffPaletteKey(c.cliff)
 	if c.info.UniverseKey != (Key{}) {
+		// 精确目录另持，不保前一catalog或临时cursor；路径字符串仍共享不可变正文。
+		prefixBytes := uint64(unsafe.Sizeof(TopologyCatalogInput{})) + uint64(len(s.models))*uint64(unsafe.Sizeof(ModelRequest{})) + uint64(len(s.specialModels))*uint64(unsafe.Sizeof(ModelID(0)))
+		if prefixBytes > CatalogBudgetBytes-c.info.OwnedBytes {
+			return nil, fault(CapacityExceeded, "cliff-prefix", "完整请求目录保活超预算")
+		}
 		q := s.plan.input
 		q.UniverseKey = c.info.UniverseKey
+		q.prefixModels = make([]ModelRequest, len(s.models))
+		copy(q.prefixModels, s.models)
+		q.prefixSpecialModels = make([]ModelID, len(s.specialModels))
+		copy(q.prefixSpecialModels, s.specialModels)
 		c.prefixInput = &q
-		c.info.OwnedBytes += uint64(unsafe.Sizeof(q))
+		c.info.OwnedBytes += prefixBytes
 		h := sha256.New()
 		h.Write(c.info.Key[:])
 		h.Write(c.info.UniverseKey[:])

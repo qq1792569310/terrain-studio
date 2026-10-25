@@ -30,6 +30,11 @@ func r10AppFixtureKind(t *testing.T, maintenance bool, ramp ...bool) (*sceneimpo
 
 // 只有本批规模子例选33/65；原13个共享调用者仍走原17点与原字面正文。
 func r10AppFixtureSized(t *testing.T, maintenance bool, width int, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
+	return r10AppFixtureSizedNative(t, maintenance, width, false, ramp...)
+}
+
+// Native模式在选择/Surface/荒芜前构造唯一冷根；旧入口保持明确dense来源。
+func r10AppFixtureSizedNative(t *testing.T, maintenance bool, width int, nativeRuntime bool, ramp ...bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
 	logicalCold := len(ramp) > 0 && ramp[0]
 	if width != 17 && (width != 33 && width != 65 || !logicalCold || maintenance) {
@@ -93,11 +98,18 @@ func r10AppFixtureSized(t *testing.T, maintenance bool, width int, ramp ...bool)
 	}
 	origin := p.Terrain.CenterX
 	body := (&w3e.Terrain{Version: 11, MainTileset: 'L', Custom: 1, Width: int32(width), Height: int32(width), CenterX: origin, CenterY: origin, GroundIDs: p.Terrain.GroundIDs, CliffIDs: p.Terrain.CliffIDs, Points: bytes.Clone(p.GroundBytes)}).Build()
+	if nativeRuntime {
+		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: uint32(width), Height: uint32(width), GroundCount: uint32(len(p.Terrain.GroundIDs)), CenterX: origin, CenterY: origin, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 64 << 20, MaxWorkSteps: 4096}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Scene.NativePoints = native
+	}
 	height, e := special.CompileHeight(special.HeightInput{Value: 1234, SourceKey: special.Key{13}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: uint32(width), Height: uint32(width), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
+	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(body), Revision: 1}, Ground: height.Ground(), View: water.GroundView{Width: uint32(width), Height: uint32(width), Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
 	layout, e := cliff.CompileLayout(cliff.GridInput{Width: uint32(width), Height: uint32(width), AuthorOrigin: cliff.Vec2{origin, origin}})
 	if e != nil {
@@ -155,7 +167,12 @@ func r10AppFixtureSized(t *testing.T, maintenance bool, width int, ramp ...bool)
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: uint32(width), Height: uint32(width), Point: func(id uint32) ([7]byte, error) { return p.Scene.Terrain.Points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: uint32(width), Height: uint32(width), Point: func(id uint32) ([7]byte, error) {
+		if p.Scene.NativePoints != nil {
+			return p.Scene.NativePoints.ProjectAuthor(id, [7]byte{0, 0, 0, 0, 0, 0, 15})
+		}
+		return p.Scene.Terrain.Points[id], nil
+	}, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
 	if e != nil {
 		t.Fatal(e)
 	}
