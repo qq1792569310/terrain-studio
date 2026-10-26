@@ -1,10 +1,12 @@
 # V3 当前接口与所有权
 
-R16／0.17.0 接口已落源、待集中验收：[A 最终 API](../tmp/r16-native-api-proposal-r0/api-r1.md)、[B 接口](../tmp/r16-render-api-proposal-r0/api-contract-r1.md)、[C 运行合同](../tmp/r16-integration-api-proposal-r0/runtime-api-contract-r1.md)与[预算机表](../tmp/r16-integration-api-proposal-r0/budgets-r1.json)共同定义唯一发布链。
+R16／0.17.0 接口已落源、待集中验收：[A 最终 API](../tmp/r16-native-api-proposal-r0/api-r1.md)、[B 接口](../tmp/r16-render-api-proposal-r0/api-contract-r1.md)、[C 运行合同](../tmp/r16-integration-api-proposal-r0/runtime-api-contract-r1.md)与[预算机表](../tmp/r16-integration-api-proposal-r0/budgets-r1.json)共同定义唯一发布链。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
 
-根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)通过五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，均为 `go test -c`。接口功能与全部 CPU/race、GPU、HTTP/MCP、生成、保存和新 PID 仍待集中验收。
+首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主为 A1＋B2＋C6（app2＋sceneimport4），现整批维修字节待集中复验。
 
-现 ModelFrameInput 带 Ribbon snapshot／bindings／object ID／draw 目录／ModelPublications；DerivedModelFrame 借同体 Publication。Classic key 仅封强验小值／Digest，不持大 publication；B frame／page／progress 只持自己几何／GPURef／小值 hash。C 对当前、旧缓存 Input 与候选按 A RibbonRootsOwnedBytes 计 128MiB model、64MiB publication／snapshot 联合银行；PRE2 BeginStep 可选预算仅相对最初配置收窄本事件，零继承有限配置，C 零剩余先拒。A 已源修预算 ceiling 保持，尚未功能验收。
+[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)已实际失败，原空目录与五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、GPU、HTTP/MCP、Save 和同 EXE 新 PID 尚未执行，维修及集中验收随第二检查点保存。
+
+现 ModelFrameInput 带 Ribbon snapshot／bindings／object ID／draw 目录／ModelPublications；DerivedModelFrame 借同体 Publication。Classic key 仅封强验小值／Digest，不持大 publication；B frame／page／progress 只持自己几何／GPURef／小值 hash。C 对当前、旧缓存 Input 与候选按 A RibbonRootsOwnedBytes 计 128MiB model、64MiB publication／snapshot 联合银行；PRE2 BeginStep 可选预算仅相对最初配置收窄本事件，零继承有限配置，C 零剩余先拒。预算 ceiling 保持已入首实现提交，实际合同结果按上列原记录分项读取。
 
 冷入口保末尾单一可选 ModelPreparationCredit，Size／同源 Read／quote／decode 前授信。Prepared.VisitModelColdAllocations 只读遍历稳定可比较 allocation，异 bytes 同 identity typed 拒绝；私有非零 leaf／收据不回指 bank／credit／Prepared，其目录入账。冷 holder 到对应 B Close 返回才退，跨 Doc 同 SHA 不是假共享。
 2026-10-26 更新。最新已验接口基线为[0.16.0](ACCEPTANCE-0.16.0.md)：R15有序特殊热作者、全部直接派生/原序历史/恢复/canonical尾保存冷开通过；此前R14接口继续有效。类型全文链接源码，旧声明及形成时差异由Git/原阶段计划追溯。
@@ -27,11 +29,11 @@ nativehost/observe调用app，app分别调用editdoc、sceneimport和render；ed
 
 | owner | 范围与接口入口 |
 |---|---|
-| A `/root/v3_native_sol_r16` | 原生纯核、[editdoc/types.go](../internal/editdoc/types.go)、[Document](../internal/editdoc/document.go)、[TerrainPlan](../internal/editdoc/terrain_plan.go)、[observe](../internal/observe/types.go) |
-| B `/root/v3_render_sol_r16` | [render/types.go](../internal/render/types.go)、局部 Apply/调度/恢复、GPU资源/旧flight与构建PE接口 |
-| C `/root/v3_integration_sol_r16` | [app/types.go](../internal/app/types.go)、[sceneimport.Prepared](../internal/sceneimport/import.go)、资源/能力/桥接/宿主及文档 |
+| A（停用） | 原生纯核、[editdoc/types.go](../internal/editdoc/types.go)、[Document](../internal/editdoc/document.go)、[TerrainPlan](../internal/editdoc/terrain_plan.go)、[observe](../internal/observe/types.go) |
+| B（停用） | [render/types.go](../internal/render/types.go)、局部 Apply/调度/恢复、GPU资源/旧flight与构建PE接口 |
+| C（停用） | [app/types.go](../internal/app/types.go)、[sceneimport.Prepared](../internal/sceneimport/import.go)、资源/能力/桥接/宿主及文档 |
 
-当前固定三 owner 均为 GPT-6.1 Sol/max，不派生；三个 Astra owner 已停止并退休，不恢复、联系或派发，历史交付来源保留。根只协调、源审、集中验收和串行 Git。新增跨界类型先冻结签名、所有权、错误和预算，再由类型 owner 实现；不从长期所有权推导本批授权。
+当前目标与计划已停止，所有 owner 均退休；仅在用户明确恢复后以 GPT-6.1 Sol/max 重新分配固定三角色，不使用 Astra、不恢复旧代理、不派生。最终状态见[停工交接](HANDOFF-2026-10-26-R16.md)，历史交付来源保留。根只协调、源审、集中验收和串行 Git。新增跨界类型先冻结签名、所有权、错误和预算，再由类型 owner 实现；不从长期所有权推导本批授权。
 
 ## 权威作者与历史
 

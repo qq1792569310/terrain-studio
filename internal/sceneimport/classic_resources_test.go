@@ -198,6 +198,21 @@ func TestR3SceneImportModelSamplingIdentityCoversWrapAndEveryMip(t *testing.T) {
 		t.Fatal("新旧采样profile没有独立身份")
 	}
 }
+// Size与Read为同一map故障源；尺寸可读不等于正文必定可读。
+type r3MapReadFailure struct {
+	sizeCalls, readCalls int
+	err                  error
+}
+
+func (m *r3MapReadFailure) OriginalMemberSize(string) (uint64, error) {
+	m.sizeCalls++
+	return 32, nil
+}
+func (m *r3MapReadFailure) ReadOriginalMember(string) ([]byte, error) {
+	m.readCalls++
+	return nil, m.err
+}
+
 func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	files := r3ModelFiles()
 	files[`a.tga`] = r2TGA(1, 1, []byte{12, 34, 56, 255})
@@ -220,8 +235,10 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	}
 	bad := errors.New("明确地图坏读")
 	game := &resourceGame{files: files}
-	i = &importer{ctx: context.Background(), doc: fakeMap{err: bad}, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
-	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || game.reads != 0 {
+	mapSource := &r3MapReadFailure{err: bad}
+	i = &importer{ctx: context.Background(), doc: mapSource, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
+	var readError *ResourceReadError
+	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.tga" || mapSource.sizeCalls != 1 || mapSource.readCalls != 1 || game.reads != 0 {
 		t.Fatal("坏地图覆盖被客户端掩盖", err)
 	}
 }

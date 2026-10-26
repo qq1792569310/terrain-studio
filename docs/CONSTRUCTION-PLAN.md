@@ -1,13 +1,17 @@
 # V3 施工计划与当前路线
 
-R16／0.17.0 当前为**生产与直接合同已落源、全批静态及根类型编译已过、功能待集中验收**，范围见 [R16 计划](R16-RIBB-PLAN.md)。根冻结 102 必需路径、B 4 条件路径，CPU 共 98 主／5 包，只验实际改动与直接影响。A 独占新 [a-http-fixture-r0](../tmp/r16-20261026/a-http-fixture-r0/README.md) 的输入生成与原包／保存独立审计，C 独占现行 [c-http-acceptance-r1](../tmp/r16-20261026/c-http-acceptance-r1/README.md) 驱动；根完成第一次计划＋实现提交后再集中验收，修复＋验收为第二提交。未执行的步骤不预写通过。
+**已停止执行。** 2026-10-26 用户要求停止目标与计划，自动目标为 `paused`，全部子代理退休，无当前施工待办。下文保留停工前范围和证据；步骤仅供用户明确恢复后参考，最终模型为 GPT-6.1 Sol／max。以[停工交接](HANDOFF-2026-10-26-R16.md)覆盖旧人员安排和继续施工指令。
 
-根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过含 A publication 峰值修复的五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果。均为 `go test -c`，98 主、race、GPU、HTTP/MCP、输入生成、产品构建、保存与新 PID 未执行。C 未用导入修复后的[依赖复编 r1b](../tmp/r16-20261026/root-coordination/typecheck-r1b/summary.json)仅保历史修复链；r1 助手清单字段失败发生在产品编译前，属于根诊断工具失败。A 峰值窄修与当前维护一并纳入首个“计划＋完整实现”检查点，不单独提交，功能仍待集中验收。
-2026-10-26：最新已验为[0.16.0／R15特殊地形热作者受支持闭环](ACCEPTANCE-0.16.0.md)。完整War3真实渲染1:1与KKWE真实编辑目标继续推进，旧暂停及“不开展0.13”不是当前指令；完整目标仍有下列缺口。
+R16／0.17.0 当前已暂停，停工前为**首轮集中验收失败后的整批修复，维修字节未集中复验**，范围见 [R16 计划](R16-RIBB-PLAN.md)。首个“计划＋完整实现”提交为 `6f0da4d2772c2c69b22be20869a9413f49634c84`；根冻结 102 必需路径、B 4 条件路径，CPU 共 98 主／5 包，只验实际改动与直接影响。A 独占 [a-http-fixture-r1](../tmp/r16-20261026/a-http-fixture-r1/README.md) 的输入生成与原包／保存独立审计修复，原 r0 保留；C 独占现行 [c-http-acceptance-r1](../tmp/r16-20261026/c-http-acceptance-r1/README.md) 驱动。整批修复＋集中验收为第二提交，不因人员切换创建零碎提交。
+
+首提交[五包类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)随后各实际执行 98 主，89 过／9 失败，子各 123 过／4 失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；当前维修不能沿用首提交字节的通过结论。
+
+[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)因投影函数名被路径变量遮蔽失败，[HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)因真实 MPQ member 路径读取不一致失败；空目录与五个部分源保留。完整输入／gold 尚未生成冻结，0.17 产品 EXE、GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。用户明确恢复后的接续关口为三方完整维修及适用静态 READY、根类型与受影响 CPU/race，再独立生成／源审冻结、真实 GPU／HTTP／保存重开。
+2026-10-26：最新已验为[0.16.0／R15特殊地形热作者受支持闭环](ACCEPTANCE-0.16.0.md)。完整War3真实渲染1:1与KKWE真实编辑目标尚未完成，现已按用户最新要求停止目标与计划；下列缺口仅保留交接参考，不在当前执行。
 
 [R14深浅水闭环](ACCEPTANCE-0.15.0.md)及更早已验范围继续有效，原计划/报告与封存材料保持形成时字节。
 
-当前 [R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已通过受支持闭环：真实category-C有序place/remove/reset、显式TypeID方向/V3原子位移、层变化自动清退、28B/Native/0x8000后继Build、水岸浪PRE2及历史/恢复/canonical尾保存。普通B桥top、完整GUI射线和全图offset仍为独立全局待办，本阶段不新增SurfaceQuery。
+当前 [R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已通过受支持闭环：真实category-C有序place/remove/reset、显式TypeID方向/V3原子位移、层变化自动清退、28B/Native/0x8000后继Build、水岸浪PRE2及历史/恢复/canonical尾保存。普通B桥top、完整GUI射线和全图offset仍为独立全局未完成范围（当前不执行），本阶段不新增SurfaceQuery。
 
 R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
 
@@ -16,6 +20,8 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 0.16.0已测EXE为20042752B、SHA256 `f1e5a11e903862e39966c8e82b35a9b83181d061aad612c7be91548c5e96eb11`；实际来源为实现HEAD`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复、2080项构建选源。功能执行指纹`207ac8c66f69ff21c6c673e217ee48ee0666cdb32b1ed08eca7a22db9ee81b8b`保持；提交前唯一verify脚本LF规范化后，最终716项指纹为`d75ce631f43ded0899f2320b48db5e1491047ae103cea91f4627c088f0cd91c5`，其余715项及全部构建选源原字节保持，见[等价证明](../tmp/r15-20261026/root-coordination/final-source-equivalence-r0/summary.json)。同字节封存manifest不替代原构建来源。
 
 已验能力及限制以 [D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md) 和各版报告共同阅读。完整 V3 与原生整帧等效仍未完成；原资料中的规则、产品合同、真实图像和零售客户端对照分别记账。
+
+当前停工与恢复约束以[停工交接](HANDOFF-2026-10-26-R16.md)为准，旧 Sol/Astra 来源不追改；人员切换 r2 只保留历史，不授予继续施工或 Astra 使用权限。
 
 ## 阶段施工与提交节奏
 
@@ -31,12 +37,12 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 
 | owner | 完整职责 |
 |---|---|
-| A `/root/v3_native_sol_r16` | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
-| B `/root/v3_render_sol_r16` | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
-| C `/root/v3_integration_sol_r16` | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
+| A（停用） | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
+| B（停用） | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
+| C（停用） | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-当前三 owner 按用户最新指令替换为 GPT-6.1 Sol/max，复用且不派生；三个 Astra owner 已停止并退休，不恢复、联系或派发，历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需白名单，跨界实现归类型 owner。
+当前全部 owner 已停止并退休。用户明确恢复后仅以 GPT-6.1 Sol/max 重新分配固定三角色，不恢复旧代理或使用 Astra，不派生；历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需白名单，跨界实现归类型 owner。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 

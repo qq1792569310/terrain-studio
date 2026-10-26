@@ -1,11 +1,15 @@
 # V3 开发约定
 
-R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)实施，当前为**全批静态及根类型编译已过、功能待集中验收**；最新已验仍是 0.16.0。102 必需路径与 B 4 条件路径、29 新／69 直接旧 CPU 主／5 包及唯一 GPU 保原边界；冷 allocation visitor 和独立工具分工见[补充 r0](tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)、[补充 r1](tmp/r16-20261026/root-coordination/implementation-amendment-r1.json)。历史人员名单由当前用户指令覆盖，冻结原件不追改。
+**当前停工。** 用户已要求停止目标与计划，自动目标为 `paused`，全部子代理已停止并退休；不存在正在执行的施工待办。最终状态以[停工交接](docs/HANDOFF-2026-10-26-R16.md)为准，旧模型切换记录不再授予施工或 Astra 使用权限。只有用户明确恢复后，才使用 **GPT-6.1 Sol／max** 开发子代理接续；本次没有创建新 Sol 代理。
 
-根最新[集中类型编译 r2](tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过 mdx／observe／render／app／sceneimport 五产品包，覆盖 A publication 峰值修复后的字节；独立 fixture 工具沿[类型编译 r0](tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，七文件与依赖未变。均为 `go test -c`，未执行测试主、产品或输入生成；CPU/race、唯一 GPU、HTTP/MCP、保存与新 PID 均待集中验收。C 删除唯一未用导入后的[依赖复编 r1b](tmp/r16-20261026/root-coordination/typecheck-r1b/summary.json)保留为历史修复链；r1 助手清单字段失败发生在产品编译前，属于根诊断工具失败，不记作产品失败。
-2026-10-26 更新。用户已恢复推进完整 War3 真实渲染 1:1 与 KKWE 真实编辑；旧检查点后的暂停与“不开展 0.13”不再是当前指令。最新已验版本为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)：R15受支持category-C特殊热作者、全部直接派生/历史/恢复、canonical尾保存与同EXE新PID冷开通过。此前R14深浅水及Native已证域继续有效；完整目标仍按下列边界推进。
+R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)实施，首个“计划＋完整实现”提交为 `6f0da4d2772c2c69b22be20869a9413f49634c84`，当前为**首轮集中验收失败后的整批修复，维修字节待集中复验**；最新已验仍是 0.16.0。102 必需路径与 B 4 条件路径、29 新／69 直接旧 CPU 主／5 包及唯一 GPU 保原边界；冷 allocation visitor 和独立工具分工见[补充 r0](tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)、[补充 r1](tmp/r16-20261026/root-coordination/implementation-amendment-r1.json)。历史人员名单由当前用户指令覆盖，冻结原件不追改。
 
-当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已完成受支持闭环，根类型、CPU/race各91主/118子、受控GPU六图、真实HTTP/MCP八图及唯一保存独立审计通过。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局待办，当前不新增SurfaceQuery或GUI编辑验收。
+首实现字节的[五包类型编译 r2](tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根随后实际执行 [CPU r0](tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](tmp/r16-20261026/root-coordination/race-r0/summary.json)，各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九个主失败按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；不能把通过的局部或首提交类型检查写成维修后通过。
+
+[GPU 独立输入生成 r0](tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立输入生成 r0](tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)均实际失败：前者投影函数被路径变量遮蔽，后者真实 MPQ member 路径读取不一致；空目录与五个部分源保留。完整输入／gold 尚未生成冻结，0.17 产品 EXE、唯一 GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。修复与真实验收维护一并进入第二检查点，不独立零碎提交。
+2026-10-26 更新。完整 War3 真实渲染 1:1 与 KKWE 真实编辑目标尚未完成，本次已按用户指令停止执行。最新已验版本为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)：R15受支持category-C特殊热作者、全部直接派生/历史/恢复、canonical尾保存与同EXE新PID冷开通过。此前R14深浅水及Native已证域继续有效；下列目标边界与流程仅在用户明确恢复后适用。
+
+当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已完成受支持闭环，根类型、CPU/race各91主/118子、受控GPU六图、真实HTTP/MCP八图及唯一保存独立审计通过。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局未完成范围（当前不执行），当前不新增SurfaceQuery或GUI编辑验收。
 
 ## 目标与当前边界
 
@@ -16,13 +20,13 @@ R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation
 
 ## 固定所有权
 
-根代理 `/root` 只负责协调、源审、集中验收和串行 Git。当前固定三名开发 owner 均为 GPT-6.1 Sol/max，按用户最新指令接续在途实现，复用且不得派生子代理。三个 Astra owner 已停止并退休，不恢复、联系或派发任务；旧交付的 Astra 来源和历史模型说明保留。
+根代理 `/root` 只负责协调、源审、集中验收和串行 Git。当前无活动开发 owner，所有既有代理均已退休。用户明确恢复时，仅以 GPT-6.1 Sol/max 重新分配下列固定角色，不使用或恢复 Astra，不派生子代理；历史交付来源和模型说明保留。停工期间根只整理本次交接和状态，不继续产品开发与验收。
 
 | owner | 当前独占范围 |
 |---|---|
-| A `/root/v3_native_sol_r16` | `internal/war3/mdx/**`、`cliff/**`、`blight/**`、`water/**`、`special/**`、编辑所需原生纯核，以及 `internal/editdoc/**`、`internal/observe/**` |
-| B `/root/v3_render_sol_r16` | `internal/render/**`、`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1` |
-| C `/root/v3_integration_sol_r16` | 宿主、`internal/app/**`、`internal/sceneimport/**`、其余共享低层、根元文件与文档 |
+| A（停用） | `internal/war3/mdx/**`、`cliff/**`、`blight/**`、`water/**`、`special/**`、编辑所需原生纯核，以及 `internal/editdoc/**`、`internal/observe/**` |
+| B（停用） | `internal/render/**`、`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1` |
+| C（停用） | 宿主、`internal/app/**`、`internal/sceneimport/**`、其余共享低层、根元文件与文档 |
 
 跨边界类型与接口先协调，由所属 owner 实现。阶段实际白名单由根冻结，不能用长期所有权扩大当批范围；根不代写产品源码或维护文档。
 

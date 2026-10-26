@@ -18,7 +18,9 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	p, doc := r9AppPrepared(t, 1, false, func(f, g map[string][]byte) {
 		f["ribbon.mdl"] = r16AppSource(true, true, true)
 		f["native.tga"] = bytes.Clone(f["pixel.tga"])
-		f["doodads\\doodads.slk"] = append(f["doodads\\doodads.slk"], []byte("C;X1;Y3;K\"R016\"\nC;X2;K\"ribbon\"\nC;X3;K1\nC;X4;K\"\"\n")...)
+		// 特殊尾公共夹具不需普通投影列；本普通doodad显式声明shadow布尔0。
+		table := bytes.Replace(f["doodads\\doodads.slk"], []byte("C;X4;K\"pathTex\"\n"), []byte("C;X4;K\"pathTex\"\nC;X5;K\"shadow\"\n"), 1)
+		f["doodads\\doodads.slk"] = append(table, []byte("C;X1;Y3;K\"R016\"\nC;X2;K\"ribbon\"\nC;X3;K1\nC;X4;K\"\"\nC;X5;K0\n")...)
 		d, e := doo.Parse(f["war3map.doo"])
 		if e != nil {
 			t.Fatal(e)

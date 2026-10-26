@@ -65,22 +65,31 @@ func TestR16RibbonControllerIntegerSequencePauseAndClone(t *testing.T) {
 	if err != nil || paused.controller.frame != 2 || paused.controller.lastMS != 500 {
 		t.Fatal("pause未更新last或错推进")
 	}
-	s.controller.flags = 0xc5
-	s.rings[0].lastTick = 77
-	s.controller.globals[0] = 13
-	clone, err := s.CloneNative(RibbonModelKey{"clone", 2, 1}, 333, r16Budget())
+	// 0-pose候选按合同共享不可变环；私有clone中间态必须用独立夹具，不能污染paused旧根。
+	cloneSource := *s
+	cloneSource.controller.globals = ribbonCopy(s.controller.globals)
+	cloneSource.rings = make([]*ribbonRing, len(s.rings))
+	for i, ring := range s.rings {
+		cloneSource.rings[i] = ring.clone()
+	}
+	cloneSource.controller.flags = 0xc5
+	cloneSource.rings[0].lastTick = 77
+	cloneSource.controller.globals[0] = 13
+	cloneSource.digest = cloneSource.hash()
+	clone, err := cloneSource.CloneNative(RibbonModelKey{"clone", 2, 1}, 333, r16Budget())
 	if err != nil || clone.controller.flags != 0x84 || clone.controller.lastMS != 333 || clone.rings[0].lastTick != 77 || clone.controller.globals[0] != 13 {
 		t.Fatal("native clone末端或双clock错误", err)
 	}
 	if s.WarmClone() != s {
 		t.Fatal("Warm不应native克隆或重基")
 	}
+	lastTick := paused.rings[0].lastTick
 	c = r16Candidate(t, paused, 3, 0)
 	future := uint32(1000)
 	if err = c.AdvanceAnimation(ModelAnimationInput{AnimationCurrentMS: &future}); err != nil {
 		t.Fatal(err)
 	}
-	if c.next.rings[0].lastTick != 0 {
+	if c.next.rings[0].lastTick != lastTick {
 		t.Fatal("无pose读ring clock")
 	}
 	c.Abort()

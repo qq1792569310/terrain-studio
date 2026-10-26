@@ -107,7 +107,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 	defer releaseSource()
 	profile.Path = actual
 	consumerKey := modelConsumerKey(*profile)
-	cacheKey := consumerKey + "|request=" + normalizedResource(request)
+	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
+	source := i.source(actual)
+	cacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes)
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, nil
 	}

@@ -1,8 +1,10 @@
 # D-02：当前编辑、派生与保存依赖
 
-R16／0.17.0 已实施待验的普通 RIBB 生命周期沿现 DOO Add／Transform／Remove／UndoRedo 与 CAS／memo。Transform 保同 model 代与已出生 world 带；销毁再 Undo 走新 clone。运行环／lastTick／F／GLBS 不进入作者历史或保存。保存只取实际作者写集，逻辑 Written 与独立 ByteChanged 分开；新 PID 只恢复作者／冷定义，新合法 phase 不要求旧暖图字节相同。
+R16／0.17.0 已实施待验的普通 RIBB 生命周期沿现 DOO Add／Transform／Remove／UndoRedo 与 CAS／memo。Transform 保同 model 代与已出生 world 带；销毁再 Undo 走新 clone。运行环／lastTick／F／GLBS 不进入作者历史或保存。保存只取实际作者写集，逻辑 Written 与独立 ByteChanged 分开；新 PID 只恢复作者／冷定义，新合法 phase 不要求旧暖图字节相同。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
 
-根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，仅完成 `go test -c`。作者功能、输入生成、HTTP/MCP、唯一保存与同 EXE 新 PID 冷开尚未执行。
+首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6（app2＋sceneimport4）分工；当前目标和计划已停止，全部 owner 退休，仅在用户明确恢复后使用 GPT-6.1 Sol/max。维修字节待集中复验，不能将首提交类型通过当维修后通过，最终状态见[停工交接](HANDOFF-2026-10-26-R16.md)。
+
+[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)均实际失败，原空目录与五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、GPU、真实 HTTP/MCP 作者、唯一 Save 及同 EXE 新 PID 冷开尚未执行。完整维修、保存审计和真实验收维护随第二检查点保存。
 
 通用 shore 用真实 Water.slk 族／variant、W3I 门和 wet mask；cliff／ramp／special 继续静态 GEOS 链。冷 256MiB 联合账按实际 definition／RGBA／目录 backing 与候选 encoded／workspace 并集计，信用保到对应 B Close 返回，暖旧新 Prepared 并存计账。原图／特殊尾／其它成员由 [A 独立审计工具](../tmp/r16-20261026/a-http-fixture-r0/README.md)覆盖，HTTP 驱动只消费事前冻结投影，不从 got 造 gold。
 2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)，R15受支持category-C热作者及全部直接派生、两profile、原序历史/暖恢复与canonical尾保存冷开通过。本文区分作者→派生→呈现→历史→保存，原生源码、V3策略、产品合同与实际运行证据分别识别。
@@ -25,7 +27,7 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
 | special热作者 | C类place/remove/reset、显式TargetTypeID/V3原子位移、层清退、原序历史/Build/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 非首origin公有句柄拒绝；Place拒绝/None为Noop，Reset失败整笔回滚；特殊尾无普通Angle/Scale/Z |
-| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、完整GUI射线、全图offset、区域独立作者与其余组合继续全局待办；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
+| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、完整GUI射线、全图offset、区域独立作者与其余组合继续全局未完成范围（当前不执行）；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 

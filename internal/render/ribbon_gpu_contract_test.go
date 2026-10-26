@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -93,15 +94,42 @@ func TestR16RibbonFlightsCompletionAndWarmRecovery(t *testing.T) {
 	dw := ds.Objects[0].World
 	ds.Objects = nil
 	derived, _ := r13Open(t, ds)
-	in := drt.Input(t, derived)
-	in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 101, Generation: 1, Asset: ds.Models[0].Key, SourceKey: ds.Models[0].SourceKey, World: dw, Appearance: classicFixtureAppearance(), DrawOrdinal: 3, Publication: drt.Publications[101]}}
-	in.RibbonDrawModels = []RibbonModelIdentity{{101, 1}}
+	derivedInput := func() ModelFrameInput {
+		in := drt.Input(t, derived)
+		in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 101, Generation: 1, Asset: ds.Models[0].Key, SourceKey: ds.Models[0].SourceKey, World: dw, Appearance: classicFixtureAppearance(), DrawOrdinal: 3, Publication: drt.Publications[101]}}
+		in.RibbonDrawModels = []RibbonModelIdentity{{101, 1}}
+		return in
+	}
+	beforeTokens := derived.scene.modelTokens.clone()
+	if len(beforeTokens.models) != 0 || len(beforeTokens.textures) != 0 {
+		t.Fatal("派生首用台架预先登记了普通实例令牌")
+	}
+	bad := derivedInput()
+	bad.DerivedModels[0].World[12]++
+	if e = derived.PrepareModelFrame(bad); !errors.Is(e, ErrTerrainScopePending) {
+		t.Fatal("派生首用无新pose仍冒当前World", e)
+	}
+	if !reflect.DeepEqual(derived.scene.modelTokens, beforeTokens) || len(derived.scene.derived) != 0 || derived.modelFrame != nil || derived.Status().ReadySampleSerial != 0 {
+		t.Fatal("失败派生候选泄漏令牌/目录/完成身份")
+	}
+	in := derivedInput()
 	if e = derived.PrepareModelFrame(in); e != nil {
 		t.Fatal(e)
 	}
 	if len(derived.scene.objects) != 0 || len(derived.scene.derived) != 1 || len(derived.modelFrame.geos) == 0 || derived.Status().Ribbon.LayerRuns != 2 {
 		t.Fatal("派生消费者不完整")
 	}
+	for _, layer := range derived.modelFrame.ribbon.models[derivedModelKey{101, 1}].draws[0].layers {
+		token, ok := derived.scene.modelTokens.textures[layer.binding.Binding.SourceKey]
+		if !ok || token == 0 || layer.descriptor[3] != token {
+			t.Fatal("派生全层descriptor未绑定同帧候选来源令牌")
+		}
+	}
+	packet := r13Freeze(t, derived)
+	R16TestInspectPacket(t, derived, packet)
+	completeTestFrame(derived, packet)
+	presentTestFrame(derived, packet)
+	packet.Lease.Release()
 }
 
 func TestR16RibbonBudgetAndGPUPrepareFailure(t *testing.T) {

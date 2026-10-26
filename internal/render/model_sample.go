@@ -226,7 +226,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.finishPRE2Frame(f); err != nil {
 		return err
 	}
-	if err = r.finishRibbonFrame(f); err != nil {
+	if err = r.finishRibbonFrame(f, tokens); err != nil {
 		return err
 	}
 	f.stats.Queue20Accepted = uint64(len(f.q20))

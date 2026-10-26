@@ -341,11 +341,8 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 					if !ok {
 						return ErrConflict
 					}
-					token, ok := r.scene.modelTokens.textures[b.Binding.SourceKey]
-					if !ok {
-						return ErrConflict
-					}
-					d.layers = append(d.layers, ribbonLayerDraw{l, b, layerDescriptor(l.Layer, token, 255)})
+					// 派生首用的令牌仍在本帧候选中；全层来源先核，descriptor在最终封装时绑定。
+					d.layers = append(d.layers, ribbonLayerDraw{source: l, binding: b})
 				}
 				if len(d.layers) != 0 && e.IndexCount != 0 {
 					bytes := uint64(e.VertexCount)*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(e.IndexCount)*4
@@ -361,7 +358,6 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 					}
 				}
 			}
-			d.hash = ribbonDrawHash(d, m.PublicationDigest)
 			mf.draws = append(mf.draws, d)
 		}
 		first += uint64(m.EmitterCount)
@@ -501,7 +497,7 @@ func ribbonDrawHash(d *ribbonDraw, pub [32]byte) AssetKey {
 	return w.finish()
 }
 
-func (r *Renderer) finishRibbonFrame(f *classicFrame) error {
+func (r *Renderer) finishRibbonFrame(f *classicFrame, tokens modelTokens) error {
 	if f.ribbon == nil {
 		return nil
 	}
@@ -520,6 +516,15 @@ func (r *Renderer) finishRibbonFrame(f *classicFrame) error {
 		w.bytes(m.value.PublicationDigest[:])
 		w.flag(m.collected)
 		for _, d := range m.draws {
+			for li := range d.layers {
+				l := &d.layers[li]
+				token, ok := tokens.textures[l.binding.Binding.SourceKey]
+				if !ok || token == 0 {
+					return fmt.Errorf("%w：RIBB完整层缺少本帧候选纹理令牌", ErrConflict)
+				}
+				l.descriptor = layerDescriptor(l.source.Layer, token, 255)
+			}
+			d.hash = ribbonDrawHash(d, m.value.PublicationDigest)
 			w.bytes(d.hash[:])
 		}
 	}

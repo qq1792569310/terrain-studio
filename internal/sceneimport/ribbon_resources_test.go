@@ -1,6 +1,7 @@
 package sceneimport
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"terrainstudiokaijuv3/internal/render"
@@ -61,10 +62,18 @@ func TestR16SceneImportRibbonPureMixedAndSpecializedSources(t *testing.T) {
 	if empty.Ribbon == nil || len(empty.RibbonTextures) != 0 {
 		t.Fatal("零层合法源被省掉")
 	}
+	// 007084D0把life钳到0.25；负life是合法原构造，不应充当坏源。
 	source := strings.Replace(string(r16ResourceSource(false, false, 1)), "LifeSpan 2", "LifeSpan -1", 1)
-	i, _ := r3Importer(r16ResourceFiles([]byte(source)))
-	if _, e := i.model(&Profile{Path: "ribbon.mdl"}); e == nil {
-		t.Fatal("坏冷源被当已实现")
+	files := r16ResourceFiles([]byte(source))
+	i, _ := r3Importer(files)
+	clamped, e := i.model(&Profile{Path: "ribbon.mdl"})
+	if e != nil || clamped.Ribbon == nil || clamped.Ribbon.Emitters()[0].LifeSpan != 0.25 {
+		t.Fatal("原life下限未保留", e)
+	}
+	// 同路径正文改坏仍须重核，不可命中先前同profile的冷缓存。
+	files["ribbon.mdl"] = []byte(strings.Replace(source, "Rows 1", "Rows 0", 1))
+	if _, e = i.model(&Profile{Path: "ribbon.mdl"}); !errors.Is(e, mdx.ErrRibbonInput) {
+		t.Fatal("坏冷源被旧定义缓存掩盖", e)
 	}
 }
 func TestR16SceneImportRibbonLayersReplacementMipsAndSourceIdentity(t *testing.T) {

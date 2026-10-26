@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"strings"
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -186,13 +187,38 @@ func TestR16ControllerRibbonPostorderTickAndMixedPublication(t *testing.T) {
 			t.Fatal(e)
 		}
 		before := ticks.calls
-		in, _ := r16AppFrame(t, r, d, r13EffectClock(t, p), time.Unix(100, 0))
+		clock := r13EffectClock(t, p)
+		in, _ := r16AppFrame(t, r, d, clock, time.Unix(100, 0))
 		if ticks.calls != before+4 {
 			t.Fatal("静态RIBB被SEQS门错误停钟", ticks.calls-before)
 		}
-		pub, _ := in.ModelPublications.ResolveModelPublication(p.Scene.Objects[0].ID, p.Scene.Models[0].Key)
-		if !pub.Info().FullControllerMode {
-			t.Fatal("source factory被C改为simple")
+		pub, e := in.ModelPublications.ResolveModelPublication(p.Scene.Objects[0].ID, p.Scene.Models[0].Key)
+		if e != nil || !pub.Info().FullControllerMode || pub.Info().Sequence != -1 || pub.Info().FrameMS != 0 {
+			t.Fatal("无SEQS的真实factory或控制状态改变", e)
+		}
+		// 默认省略Frame不授予公网越界seek；原无序列0..0门保持。
+		frame := int32(1)
+		id := p.Scene.Objects[0].ID
+		if _, e = planPlayback(clock, PlaybackControl{ExpectedSimulationRevision: clock.revision, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: p.Scene.Models[0].Key, FrameMS: &frame}}}); e == nil {
+			t.Fatal("无SEQS的显式非法seek被接纳")
+		}
+		// 通用shore的初次控制也只有Sequence=-1，真实每node仍读DWORD。
+		shoreTicks := &r16AppTicks{}
+		shoreOwner := r16AppOwner(t, shoreTicks)
+		shorePrepared := r16AppPrepared(t, "static-shore", false, false, false, true)
+		shore, e := shoreOwner.installEffects(context.Background(), shorePrepared, nil, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		before = shoreTicks.calls
+		shoreInput, _ := r16AppFrame(t, shoreOwner, shore, r13EffectClock(t, shorePrepared), time.Unix(100, 0))
+		if len(shoreInput.DerivedModels) == 0 || shoreTicks.calls != before+1+3*len(shoreInput.DerivedModels) {
+			t.Fatal("无SEQS通用shore未逐真实node取tick", shoreTicks.calls-before)
+		}
+		for _, model := range shoreInput.DerivedModels {
+			if model.Publication == nil || !model.Publication.Info().FullControllerMode || model.Publication.Info().Sequence != -1 || model.Publication.Info().FrameMS != 0 {
+				t.Fatal("无SEQS通用shore被假造局部帧或simple")
+			}
 		}
 	})
 }

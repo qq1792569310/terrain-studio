@@ -1,16 +1,22 @@
-# R16／0.17.0 普通模型 RIBB 完整施工计划（实施待验）
+# R16／0.17.0 普通模型 RIBB 施工计划（已停止，维修未复验）
 
-实施补充：[A 颜色 r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)明确 static wire→typed R/B 反序，KRCO key／tangent 保原向量与 FST，setter z/y/x 入 RGB；双 255 只作用旧 alpha。MDL 公共转换是 V3 兼容事实，未获原 KKWE 文本入口 1:1 证据。PRE2 单事件预算保最初 ceiling；两项已源修、未功能验收。
+**本计划已按用户要求停止执行，自动目标为 `paused`，没有当前执行待办。** 全部子代理退休；用户明确恢复后仅使用 GPT-6.1 Sol／max。最终状态以[停工交接](HANDOFF-2026-10-26-R16.md)为准；下文步骤只是停工前范围和接续参考，旧 Sol/Astra 交付保留形成时来源。
 
-首实现检查点前的 [A publication 峰值窄修](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)及[READY](../tmp/r16-20261026/a-frozen-peak-repair-r1/ready-r0.json)已静态交付。`QuoteUpdate` 对最大 pose 次数 0／1／至少 2，预扣同时存活的新 header／pose 正文分别为 1／0、2／1、2／2，叠加旧 publication 与未增加的原 512B 元数据裕量；第三次以后不累计历史正文。实际 header／矩阵／GLBS backing 上界及报价组合使用 checked 加乘，runtime／workspace 原银行归属不变。只改 A 原两文件和既定预算主，无新 API／路径／CPU 主；修复随首个“计划＋完整实现”检查点保存，尚未功能验收。
+实施补充：[A 颜色 r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)明确 static wire→typed R/B 反序，KRCO key／tangent 保原向量与 FST，setter z/y/x 入 RGB；双 255 只作用旧 alpha。MDL 公共转换是 V3 兼容事实，未获原 KKWE 文本入口 1:1 证据。PRE2 单事件预算保最初 ceiling；两项已入首实现提交，实际合同结果按本节 CPU/race 原记录分项读取。
+
+首实现检查点前的 [A publication 峰值窄修](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)及[READY](../tmp/r16-20261026/a-frozen-peak-repair-r1/ready-r0.json)已静态交付。`QuoteUpdate` 对最大 pose 次数 0／1／至少 2，预扣同时存活的新 header／pose 正文分别为 1／0、2／1、2／2，叠加旧 publication 与未增加的原 512B 元数据裕量；第三次以后不累计历史正文。实际 header／矩阵／GLBS backing 上界及报价组合使用 checked 加乘，runtime／workspace 原银行归属不变。只改 A 原两文件和既定预算主，无新 API／路径／CPU 主；已随首个“计划＋完整实现”检查点保存，首轮局部通过不能代替整批维修复验与真实图像验收。
 
 C host 轮只采一次 animation 缓存 DWORD，shore 增量来自该轮未乘 speed／未套 pause 的 wall delta，再经 f32 秒×1000／ftol。无 pose 但仍发生的 host 轮照常更新轮基点；真实无 host 轮长间隔进入下一轮，不按每个 model 距上次 pose 累积补时。这是有限 V3 外层政策，ring 每个真实 node 自读 DWORD。直接合同同主覆盖 warm installed、连续无 pose 轮恢复、真正无 host 轮长间隔，旧无 Ribbon 水／PRE2 保持。
 
-[冷 visitor 补充](../tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)已落，实际 backing 合并、同 identity 异 bytes typed 拒绝，非零 leaf 不回指整个 Prepared／bank。generate／audit-original／audit-save 由 [A 工具](../tmp/r16-20261026/a-http-fixture-r0/README.md)提供，现行 [C 驱动 r1 说明](../tmp/r16-20261026/c-http-acceptance-r1/README.md)及[执行脚本](../tmp/r16-20261026/c-http-acceptance-r1/run.py)只执行冻结动作／投影、现 HTTP／MCP 和根 launcher，独立审计调用已补齐 `--project`，旧 r0 原件保留。计划七张主图＋同 EXE 新 PID 一张冷开图，尚未生成或运行。
+[冷 visitor 补充](../tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)已落，实际 backing 合并、同 identity 异 bytes typed 拒绝，非零 leaf 不回指整个 Prepared／bank。generate／audit-original／audit-save 的维修由 [A 工具 r1](../tmp/r16-20261026/a-http-fixture-r1/README.md)提供，现行 [C 驱动 r1 说明](../tmp/r16-20261026/c-http-acceptance-r1/README.md)及[执行脚本](../tmp/r16-20261026/c-http-acceptance-r1/run.py)只执行冻结动作／投影、现 HTTP／MCP 和根 launcher，独立审计调用已补齐 `--project`，旧 r0 原件保留。计划七张主图＋同 EXE 新 PID 一张冷开图；r0 输入生成实际失败，完整输入／gold 尚未生成冻结，真实流程尚未执行。
 
-2026-10-26。基线 `410d05677afc8e19b0635b6255e707b8b4c52529`；最新已验仍为 [0.16.0](ACCEPTANCE-0.16.0.md)。根已按[实施冻结](../tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)授权全部模块，当前生产、直接合同与独立工具已完整静态交付，**五产品包加一个工具类型编译已过、功能待集中验收**。计划不独立提交，按“计划＋完整实现”与“修复＋验收”两检查点保存，第一检查点尚未提交。
+2026-10-26。起始基线 `410d05677afc8e19b0635b6255e707b8b4c52529`；首个“计划＋完整实现”提交已保存为 `6f0da4d2772c2c69b22be20869a9413f49634c84`，最新已验仍为 [0.16.0](ACCEPTANCE-0.16.0.md)。根已按[实施冻结](../tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)授权全部模块，当前为**首轮集中验收失败后的整批修复，维修字节待集中复验**。第二检查点统一保存完整修复与真实验收，不因人员切换或维护更新另建零碎提交。
 
-根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过含 A 峰值修复的 mdx／observe／render／app／sceneimport 五产品包，编译前后产品指纹均为 `ad18ca28ad8259603ea5f0148892ab771ece68902f95e254d14c37cbc5927af1`。七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果；均为 `go test -c`，未执行测试主、产品或输入生成，98 主 CPU/race、唯一 GPU、HTTP/MCP、产品构建、保存与新 PID 全部待验。C 删除 `model_budget.go` 唯一未用导入后的[依赖复编 r1b](../tmp/r16-20261026/root-coordination/typecheck-r1b/summary.json)保留为历史修复链，不作为当前产品字节最终编译来源；r1 助手清单字段失败发生在产品编译前，属于根诊断工具失败，不记作产品失败。
+首实现字节的[五包类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)通过，产品指纹为 `ad18ca28ad8259603ea5f0148892ab771ece68902f95e254d14c37cbc5927af1`。根随后实际执行 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)：各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；其中一个为旧坏读合同，其余八个为新增主。首提交类型与局部通过只属于已记录字节，不证明当前维修通过。
+
+[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)因 `project` 路径变量遮蔽投影函数失败；[HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)因真实 MPQ member 路径读取不一致失败。原空目录和五个部分源保留，完整输入／gold 尚未生成冻结。只构建过独立旧 r0 fixture 诊断工具，0.17 产品 EXE、唯一 GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。
+
+C 已接续普通／shore 默认 Sequence=-1 时省略 Frame、R016 显式 shadow 布尔列、负 LifeSpan 钳位 0.25 合法正例、Rows=0 真坏源、Source／SHA／Bytes 缓存身份，以及同源 Size→Read 坏读保 cause/map 路径／客户端零读。现 NoBone/HANIM 混合正例测试保持，原生资格尚未证闭；负 a3 已证来自 creation flags bit7 且会跳过 HANIM，不能等同 BoneCount=0。停工前 A 已报告有限源审线索，但未封最终原证 READY、未获根逐窗复核或产品裁定；最新线索与未授权的夹具处理候选见[停工交接](HANDOFF-2026-10-26-R16.md)。Classic 门和原无 Bone 夹具均未改。
 
 ## 1. 模块目标与边界
 
@@ -162,6 +168,6 @@ HTTP输入／模型／冻结像素参数／PNG／SaveAs在新bin/0.17.0；生成
 
 ## 10. 开工条件和完成定义
 
-当前已按根 freeze 与 amendment r0／r1 实施。A26／B28／C48 必要路径、B4 条件路径和 98 个 CPU 主保持；三开发 owner 按用户最新指令替换为 `/root/v3_native_sol_r16`、`/root/v3_render_sol_r16`、`/root/v3_integration_sol_r16`，均为 GPT-6.1 Sol/max 且不派生。三个 Astra owner 已停止并退休，不恢复、联系或派发；历史 Astra 交付来源不追改。源码、直接合同、独立工具已静态就绪，根五产品包加一个工具类型编译通过，全部功能仍待集中验收，不能把类型编译或静态 READY 称模块完成。
+停工前已按根 freeze 与 amendment r0／r1 实施。A26／B28／C48 必要路径、B4 条件路径和 98 个 CPU 主保持；当前全部开发 owner 已停止并退休，恢复时仅使用 GPT-6.1 Sol/max，不恢复旧代理、不使用 Astra、不派生。首提交已完成，首轮 CPU/race 和两生成器失败原件全部保留；部分维修静态 READY 与尚未执行的集中复验分开记录，当前不继续施工。
 
-模块完成须全部生产／直接合同／资源与独立工具齐、适用语法静态后交根；当前上述静态和根类型门已过，下一步由根保存第一计划实现提交，再集中 CPU/race／唯一 GPU／真实 HTTP／唯一 Save／新 PID。完整修复和真实验收摘要随第二检查点。报告实际来源、分批验证、V3 后端表示／宿主政策及未闭域，不预填未来 SHA、不把计划当交付或总目标完成。
+模块完成须全部生产／直接合同／资源与独立工具齐、适用语法静态后交根。下一步由根审定全批维修与有限原证，集中类型检查和必要受影响 CPU/race；再在新 bin 路径生成独立输入／gold、源审冻结，执行唯一 GPU／真实 HTTP／唯一 Save／同 EXE 新 PID。完整修复和真实验收摘要随第二检查点。报告实际来源、分批验证、V3 后端表示／宿主政策及未闭域，不预填未来 SHA、不把计划当交付或总目标完成。

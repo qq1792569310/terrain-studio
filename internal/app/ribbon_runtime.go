@@ -470,12 +470,19 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		}
 		if !m.ribbonAnchored || m.ribbonAnchor != anchor {
 			sequence, frame := anchor.sequence, anchor.frame
-			control.Sequence, control.FrameMS = &sequence, &frame
+			control.Sequence = &sequence
+			// 无SEQS没有局部帧；默认锚不能伪造一次FrameMS seek。
+			if sequence >= 0 {
+				control.FrameMS = &frame
+			}
 			m.ribbonAnchor = anchor
 		}
 	} else if !m.ribbonAnchored {
 		sequence, frame := m.sequence, m.sequenceStart
-		control.Sequence, control.FrameMS = &sequence, &frame
+		control.Sequence = &sequence
+		if sequence >= 0 {
+			control.FrameMS = &frame
+		}
 	}
 	if c.clock.ribbonGlobalRevision != m.ribbonGlobalRevision {
 		value := c.clock.ribbonGlobalValue

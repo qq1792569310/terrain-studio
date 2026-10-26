@@ -1,8 +1,10 @@
 # D-01：当前渲染行为矩阵
 
-R16／0.17.0 新消费者已落源、待验：实际含 RIBB 的普通模型与通用 shore 由单一 model-owned controller 发布 GEOS／PRE2／Ribbon；full 原后序逐 node，simple 零 Ribbon tick。普通动画读每 host 轮缓存 DWORD，shore 用该轮未乘倍率／未套暂停的 signed increment，经原 f32 秒×1000／ftol；每 Ribbon 节点独立读 DWORD。无 pose 保两个 last；0-pose 只换共同头并保真实 visual Frame／GLBS／World／Camera，不能冒新姿态。该 host 轮政策是 V3 有限外层适配，旧无 Ribbon 的水／PRE2 规则保持。
+R16／0.17.0 新消费者已落源、待验：实际含 RIBB 的普通模型与通用 shore 由单一 model-owned controller 发布 GEOS／PRE2／Ribbon；full 原后序逐 node，simple 零 Ribbon tick。普通动画读每 host 轮缓存 DWORD，shore 用该轮未乘倍率／未套暂停的 signed increment，经原 f32 秒×1000／ftol；每 Ribbon 节点独立读 DWORD。无 pose 保两个 last；0-pose 只换共同头并保真实 visual Frame／GLBS／World／Camera，不能冒新姿态。该 host 轮政策是 V3 有限外层适配，旧无 Ribbon 的水／PRE2 规则保持。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
 
-根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，均为 `go test -c`。CPU/race、唯一受控 GPU、实际 HTTP/MCP 与 PNG 尚未执行，渲染行为仍待集中验收。
+首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主为 A1＋B2＋C6（app2＋sceneimport4）；当前目标和计划已停止，全部 owner 退休，维修字节未集中复验。恢复约束见[停工交接](HANDOFF-2026-10-26-R16.md)，仅使用 GPT-6.1 Sol/max。
+
+[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)已实际失败，旧空目录和五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、唯一受控 GPU、实际 HTTP/MCP 与 PNG、Save 和同 EXE 新 PID 尚未执行。渲染主验收仍未完成，完整维修及验收记录随第二检查点保存。
 
 全原 MTLS 静态层、ReplaceableID／sampler 和全 2*cap 槽保留，WORD 仅逐值零扩 UInt32；共同前 10000 项后原 CRT 排序，empty／hidden／alpha0／零层仍占一项。B 状态是逻辑准备计数，实际完成来自匹配 flight 的 Receipt.RibbonSampleHash。[A 颜色 r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)明确 MDX static wire 0/2 交换成 typed RGB；KRCO key／tangent 保 raw 顺序，setter 最终 z/y/x 入 RGB。当前 MDL static 翻转与 KRCO 原向量是 V3 兼容事实，缺原 KKWE 文本入口证据，不称原生 MDL 文法或颜色 1:1。
 2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)。R15受支持category-C热作者、全部直接水/岸浪/PRE2和Native派生、历史/恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染；表内“已验”不等于原生整帧等效。

@@ -81,14 +81,13 @@ func TestR16RibbonCommonQueueAcceptanceAndSourceOrdinals(t *testing.T) {
 	if e := r.PrepareModelFrame(rt.Input(t, r)); e != nil {
 		t.Fatal(e)
 	}
-	f := r.modelFrame
-	f.q24 = nil
-	f.stats.Queue24Collected = 0
-	p := f.ribbon
-	m := p.models[derivedModelKey{101, 1}]
-	m.collected = false
-	m.draws = nil
-	p.stats.Collected, p.stats.Accepted = 0, 0
+	// 生产每次Prepare创建新候选，直接队列台架也不能继承已完成strip的统计。
+	original := r.modelFrame
+	key := derivedModelKey{101, 1}
+	prepared := original.ribbon.models[key]
+	m := &ribbonModelFrame{value: prepared.value, source: prepared.source}
+	p := &ribbonFrame{info: original.ribbon.info, models: map[derivedModelKey]*ribbonModelFrame{key: m}, order: []derivedModelKey{key}, eligible: map[derivedModelKey]bool{key: true}, stats: RibbonFrameStats{Models: 1, Emitters: 10001}}
+	f := &classicFrame{uniform: append([]byte(nil), original.uniform...), ribbon: p}
 	for i := 0; i < 10001; i++ {
 		e := mdx.RibbonEmitterSnapshot{ModelInstanceID: 101, Generation: 1, SourceOrdinal: uint32(i), PackedARGB: 0, RuntimeFlags: 0, Head: 0, Tail: 0}
 		m.draws = append(m.draws, &ribbonDraw{emitter: e, source: m.source, token: uint32(i + 1)})
@@ -109,11 +108,14 @@ func TestR16RibbonCommonQueueAcceptanceAndSourceOrdinals(t *testing.T) {
 	if len(f.q24) < nativeQueueLimit {
 		f.q24 = append(f.q24, late)
 	}
-	if e := r.finishRibbonFrame(f); e != nil {
+	if e := r.finishRibbonFrame(f, r.scene.modelTokens); e != nil {
 		t.Fatal(e)
 	}
-	if p.stats.Truncated != 1 || p.stats.LayerRuns != 0 {
+	if p.stats.Truncated != 1 || p.stats.NonEmptyStrips != 0 || p.stats.LayerRuns != 0 || p.stats.Vertices != 0 || p.stats.WordIndices != 0 {
 		t.Fatal("accepted与draw混淆", p.stats)
+	}
+	if r.modelFrame != original || original.ribbon.stats.NonEmptyStrips != 1 || original.ribbon.stats.LayerRuns != 2 {
+		t.Fatal("直接队列候选改写已完成全层frame")
 	}
 	q := sorted24(f.q24)
 	if len(q) != 10000 {
