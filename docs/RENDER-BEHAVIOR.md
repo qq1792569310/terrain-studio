@@ -1,5 +1,7 @@
 # D-01：当前渲染行为矩阵
 
+2026-10-27：[R21／0.17.3实施计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收；最新已验仍0.17.2兼容行为。render／sceneimport生产预计零改，仍只消费真实同步M封好的同体AfterSurface／AfterSchedule和执行根，保Scope／CP／tail／旧flight强门；不得在renderer另解0008／0100或重算WPM。计划只补恢复后1张必要PNG及直接CPU／race，不跑大GPU矩阵，不以图像代WPM真值。[R20维护正证](R20-NATIVE-CONSUMERS.md)只闭有限门／核，非全原生同构。
+
 2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为，渲染生产未改。高度推进几何／PN／bounds与scope，既有pending及历史M后仍能刷新。根实际查看四张1280×780图：H0平地→H中心隆起与明暗／投影变化，HR与H正文相等，T保隆起并出现绿色纹理；各图均匹配完成新帧。跨水面由规则／作者／WPM数值证明，不冒原机像素；[R19对象消费者纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史layer0即时时序差异推论，原生layer0等价仍未证。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：地表已发布tag为0选Opaque、非零选Alpha，object或blend改变即分组，保持原shader／pipeline／光照／采样。根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点通过，alpha3／4／128／255、tag0低alpha及后绘更远green深度见证的RGBA逐值等事前值，未放宽容差；HTTP单stamp＋Undo两新帧及三图实际查看通过。此为V3有限域，不是原机配对像素结论。

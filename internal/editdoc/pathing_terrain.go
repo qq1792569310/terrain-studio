@@ -13,6 +13,8 @@ var terrainCorners = [...][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}}
 // 冷核覆盖原水/坡道/悬崖/特殊terrain区域；是否允许新编辑这些区域仍由显示政策决定。
 // 原5E8540的六类许可分别反置到内部1/2/4/8/10/20位。
 type terrainPathingKernel struct {
+	// 只有维护核借用冻结阶段；即时作者核仍使用原pointPlan。
+	stage            *cliff.State
 	groundDefinition *water.GroundDefinition
 	view             *pointPlan
 	palette          [][4]byte
@@ -55,10 +57,21 @@ func newTerrainPathingKernelPalette(view *pointPlan, s *pathingState, ids [][4]b
 }
 func (k *terrainPathingKernel) point(x, y int) [7]byte {
 	index := y*int(k.view.d.terrain.Width) + x
-	q := k.view.project(index, [7]byte{255, 63, 0, 0, 255, 0, 15})
+	q := k.project(index, [7]byte{255, 63, 0, 0, 255, 0, 15})
 	if q[4]&0x40 != 0 && k.s != nil && k.s.rules.Water.Present {
-		v := k.view.project(index, [7]byte{0, 0, 255, 63})
+		v := k.project(index, [7]byte{0, 0, 255, 63})
 		q[2], q[3] = v[2], v[3]
+	}
+	return q
+}
+
+func (k *terrainPathingKernel) project(index int, mask [7]byte) [7]byte {
+	if k.stage == nil {
+		return k.view.project(index, mask)
+	}
+	q, e := k.stage.ProjectAuthorPoint(cliff.PointID(index), mask)
+	if e != nil {
+		k.view.err = e
 	}
 	return q
 }
@@ -376,6 +389,9 @@ func (k *terrainPathingKernel) allowed(px, py, category int) bool {
 		if runtime := k.s.rules.SpecialRuntime; runtime != nil {
 			pixel, inside, err := runtime.PathingPixel(uint32(i), int32(px), int32(py))
 			if err != nil {
+				if k.stage != nil {
+					k.view.err = err
+				}
 				return false
 			}
 			if !inside {
@@ -519,4 +535,74 @@ func (p *pathingPlan) rebuildTerrainChunks(view *pointPlan, chunks []cliff.Chunk
 		}
 	}
 	return view.err
+}
+
+// 维护只改六许可位；控制位、其它三层与两个计数属于既有暖态。
+func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage *cliff.State, id cliff.ChunkID) (cliff.SchedulePathingResult, error) {
+	var out cliff.SchedulePathingResult
+	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, p.source.width, p.source.height)
+	if e != nil || view == nil || view.d == nil {
+		if e != nil {
+			return out, e
+		}
+		return out, ErrInvalidEdit
+	}
+	g := stage.Layout().Info()
+	if g.Width != uint32(view.d.terrain.Width) || g.Height != uint32(view.d.terrain.Height) || g.AuthorOrigin != (cliff.Vec2{view.d.terrain.CenterX, view.d.terrain.CenterY}) {
+		return out, ErrInvalidEdit
+	}
+	// 即使Native=nil也由Stage getter读作者页，不向live Doc借用另一个作者根。
+	view.native = stage.NativePoints()
+	if (view.native == nil) != (view.d.nativePoints == nil) {
+		return out, ErrInvalidEdit
+	}
+	var palette [16][4]byte
+	n := min(uint32(len(palette)), stage.RuntimeGroundCount())
+	for i := uint32(0); i < n; i++ {
+		r, err := stage.RuntimeGround(i)
+		if err != nil {
+			return out, err
+		}
+		palette[i] = [4]byte(r.ID)
+	}
+	state := *p.source
+	state.rules.SpecialRuntime = stage.SpecialRuntime()
+	k := newTerrainPathingKernelPalette(view, &state, palette[:n])
+	k.s = &state
+	k.stage = stage
+	// 原矩形核第一坐标在外；反馈比较selector1，不是raw byte或Save3。
+	for x := x0; x < x1; x++ {
+		for y := y0; y < y1; y++ {
+			index := y*p.source.width + x
+			before := p.cell(index)
+			flags := k.flags(x, y)
+			if view.err != nil {
+				return out, view.err
+			}
+			after := before
+			after.layers = before.layers&^uint32(0x3f) | uint32(flags&0x3f)
+			if err := p.set(index, after); err != nil {
+				return out, err
+			}
+			out.VisitedCells++
+			out.Selector1Changed = out.Selector1Changed || pathingMerged(before.layers, 1) != pathingMerged(after.layers, 1)
+		}
+	}
+	p.touched = p.touched || out.VisitedCells != 0
+	return out, view.err
+}
+
+func maintenanceChunkRect(stage *cliff.State, id cliff.ChunkID, width, height int) (x0, y0, x1, y1 int, err error) {
+	if stage == nil || stage.Layout() == nil || width < 0 || height < 0 {
+		err = ErrInvalidEdit
+		return
+	}
+	g := stage.Layout().Info()
+	if g.ChunkWidth == 0 || uint64(id) >= uint64(g.ChunkWidth)*uint64(g.ChunkHeight) || uint64(width) != uint64(g.CellWidth)*4 || uint64(height) != uint64(g.CellHeight)*4 {
+		err = ErrInvalidEdit
+		return
+	}
+	x0, y0 = int(uint32(id)%g.ChunkWidth)*16, int(uint32(id)/g.ChunkWidth)*16
+	x1, y1 = min(x0+16, width), min(y0+16, height)
+	return
 }

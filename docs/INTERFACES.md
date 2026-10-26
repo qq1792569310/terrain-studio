@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+2026-10-27：[R21／0.17.3](R21-NATIVE-PATHING-PLAN.md)接口已由根冻结，整批实施中／未功能验收，最新已验仍0.17.2兼容行为。拟新增内部SchedulePathingResult／SchedulePathingConsumer与严格PrepareSchedulePathingConsumed；真实Pathing门遇nil consumer typed拒绝，不能假执行。Doc逐call借Stage并同步回传selector1结果、保最后实际执行键，末尾仅Bind；无新增公网DTO、history／Trace或预算架构。完整签名、所有权和31路径／29主边界以计划为准，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
+
 2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，内部HeightAuthor实现V3正向高度保暖WPM兼容策略，未新增公开字段、端点、history／Trace／预算架构。raw Height与五工具保原能力门，Undo／Redo仍完整Build／真实M后刷新；CPU按27＋2归并及race首次各29主45子、HTTP四图／两Save／新PID冷读通过。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)明确原CT523是manager this，54A650是对象桶扫描及条件虚回调；不能据此立原terrain layer0即时差异，原机新采与取消预检不恢复。
 
 C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[本版报告](ACCEPTANCE-0.17.2.md)。
@@ -111,6 +113,6 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
-[0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录本批CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
+[0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
 原机139／141／VIEW-normal末端、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。

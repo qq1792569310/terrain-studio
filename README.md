@@ -1,6 +1,8 @@
 # Terrain Studio Kaiju V3
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。新[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
+2026-10-27：[R21／0.17.3](docs/R21-NATIVE-PATHING-PLAN.md)为计划已由根冻结，整批实施中／未功能验收；拟完整对齐0100维护、同步selector1反馈与低6位写域及真实执行键／预算。直接29主、一次主HTTP／恢复后1PNG／Save1及新PID冷读均尚未运行，不把0.17.3候选当已发布版本。[R20事实收口](docs/R20-NATIVE-CONSUMERS.md)及[既有缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)已列明，最新已验仍0.17.2兼容行为。
+
+2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
 独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.2**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.2.md)；完整总目标仍未完成。
 
@@ -39,7 +41,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；本批C-1按[有限计划](docs/R18-C1-PLAN.md)使用临时四包29主直接入口，实际结果见[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)，不运行旧R16大集合或全仓套件。
+构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；前版C-1的临时四包29主及实际结果保[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)；R21按已冻结的[新计划](docs/R21-NATIVE-PATHING-PLAN.md)使用六包精确29主入口，不运行旧R16大集合或全仓套件。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 

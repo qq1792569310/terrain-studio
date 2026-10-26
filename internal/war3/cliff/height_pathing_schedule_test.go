@@ -48,20 +48,20 @@ func r18PendingPathing(s *State, id ChunkID, bits uint16) *State {
 	return n
 }
 
-func TestR18HeightOriginSchedulesGeometryWithoutNewPathing(t *testing.T) {
+func TestR21HeightOriginSchedulesNativePathing100(t *testing.T) {
 	for _, aliasMaterial := range []bool{false, true} {
 		t.Run(map[bool]string{false: "普通高度", true: "受信别名作者字段"}[aliasMaterial], func(t *testing.T) {
 			s, snap, cat := r11ScheduledFixture(t)
 			s = r11ScheduleMaintain(t, s, snap, [4]float32{-4096, -4096, 8192, 8192}).Next
 			held := s.ScheduleChunks()
 			before, _ := s.Point(PointID(8*17 + 8))
-			p, next := r18ForwardHeight(t, s, snap, cat, TopologyWork{HeightAuthor: true}, aliasMaterial)
+			p, next := r18ForwardHeight(t, s, snap, cat, TopologyWork{}, aliasMaterial)
 			var marked bool
 			for _, c := range p.Next.ScheduleChunks() {
-				if c.Dirty&0x8008 != 0 {
-					t.Fatal("受信正向高度新增寻路／Build位", c)
+				if c.Dirty&0x0008 != 0 || !aliasMaterial && c.Dirty&0x8000 != 0 {
+					t.Fatal("高度新增旧0008或伪造Build", c)
 				}
-				marked = marked || c.Dirty&3 != 0
+				marked = marked || c.Dirty&0x0103 == 0x0103
 				old, _ := s.ScheduleChunk(c.ID)
 				if c.ExecutedWPMKey != old.ExecutedWPMKey {
 					t.Fatal("作者输入身份强迫WPM键刷新", c.ID)
@@ -73,13 +73,13 @@ func TestR18HeightOriginSchedulesGeometryWithoutNewPathing(t *testing.T) {
 			m := r11ScheduleMaintain(t, p.Next, next, [4]float32{-4096, -4096, 8192, 8192})
 			var height bool
 			for _, a := range m.Actions {
-				if a.Kind == ScheduleBuild || a.Kind == SchedulePathing {
-					t.Fatal("正向高度被重分类为Build／WPM", a)
+				if !aliasMaterial && a.Kind == ScheduleBuild {
+					t.Fatal("纯高度被重分类为Build", a)
 				}
-				height = height || a.Kind == ScheduleHeight
+				height = height || a.Kind == ScheduleHeight || a.Kind == ScheduleBuild
 			}
 			after, _ := m.Next.Point(PointID(8*17 + 8))
-			if !height || len(m.PathingChunks) != 0 || after.Position[2] != before.Position[2]+0.25 || m.After.Tick != m.Before.Tick+1 || m.After.VisibleExecutedThroughOrder != m.After.RequiredAuthorOrder {
+			if !height || len(m.PathingChunks) == 0 || after.Position[2] != before.Position[2]+0.25 || m.After.Tick != m.Before.Tick+1 || m.After.VisibleExecutedThroughOrder != m.After.RequiredAuthorOrder {
 				t.Fatal("高度／维护／覆盖未真实完成", m.After, before, after)
 			}
 			if !reflect.DeepEqual(s.ScheduleChunks(), held) {
@@ -87,24 +87,24 @@ func TestR18HeightOriginSchedulesGeometryWithoutNewPathing(t *testing.T) {
 			}
 		})
 	}
-	// 零来源保持旧策略；同样净位不能自动授予高度来源。
+	// 同一实际点变化不再被延迟HeightAuthor区分；即时作者资格仍在Doc独立核。
 	s, snap, cat := r11ScheduledFixture(t)
 	s = r11ScheduleMaintain(t, s, snap, [4]float32{-4096, -4096, 8192, 8192}).Next
 	p, next := r18ForwardHeight(t, s, snap, cat, TopologyWork{}, false)
 	m := r11ScheduleMaintain(t, p.Next, next, [4]float32{-4096, -4096, 8192, 8192})
 	if len(m.PathingChunks) == 0 {
-		t.Fatal("净低14位冒充受信来源，改变未知作者原策略")
+		t.Fatal("真实高度变化未标记100")
 	}
 }
 
-func TestR18HeightOriginPreservesExistingPathingAndBuild(t *testing.T) {
-	for _, bits := range []uint16{0x0008, 0x8000} {
-		t.Run(map[uint16]string{0x0008: "已有物理寻路请求", 0x8000: "已有真实Build"}[bits], func(t *testing.T) {
+func TestR21HeightOriginPreservesPendingAndBuildOrder(t *testing.T) {
+	for _, bits := range []uint16{0x0100, 0x8000} {
+		t.Run(map[uint16]string{0x0100: "已有物理寻路请求", 0x8000: "已有真实Build"}[bits], func(t *testing.T) {
 			s, snap, cat := r11ScheduledFixture(t)
 			s = r11ScheduleMaintain(t, s, snap, [4]float32{-4096, -4096, 8192, 8192}).Next
 			old := s.ScheduleInfo()
 			s = r18PendingPathing(s, 5, bits)
-			p, next := r18ForwardHeight(t, s, snap, cat, TopologyWork{HeightAuthor: true}, false)
+			p, next := r18ForwardHeight(t, s, snap, cat, TopologyWork{}, false)
 			c, err := p.Next.ScheduleChunk(5)
 			if err != nil || c.Dirty&bits != bits {
 				t.Fatal("高度清除旧合法pending", c, err)
@@ -123,7 +123,7 @@ func TestR18HeightOriginPreservesExistingPathingAndBuild(t *testing.T) {
 		t.Run(map[bool]string{false: "真实水作者Work", true: "原8000历史域"}[history], func(t *testing.T) {
 			s, snap, cat := r11ScheduledFixture(t)
 			s = r11ScheduleMaintain(t, s, snap, [4]float32{-4096, -4096, 8192, 8192}).Next
-			work := TopologyWork{HeightAuthor: true, DirtyRebuildChunks: []ChunkID{5}, History: history, Water: !history}
+			work := TopologyWork{DirtyRebuildChunks: []ChunkID{5}, History: history, Water: !history}
 			p, next := r18ForwardHeight(t, s, snap, cat, work, false)
 			m := r11ScheduleMaintain(t, p.Next, next, [4]float32{-4096, -4096, 8192, 8192})
 			if len(m.PathingChunks) == 0 || len(m.Rebuilt) == 0 {

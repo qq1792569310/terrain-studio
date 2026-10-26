@@ -18,9 +18,7 @@ type TopologyBindInput struct {
 	Limits   Limits
 }
 type TopologyWork struct {
-	Water bool
-	// HeightAuthor只来自受信正向高度入口，不代表原mask或历史回放资格。
-	HeightAuthor                                           bool
+	Water                                                  bool
 	PrimaryDisplayChunks, DirtyRebuildChunks, HeightChunks []ChunkID
 	PathingPoints, QualificationPoints                     []PointID
 	TraceKey                                               Key
@@ -36,6 +34,18 @@ type TopologyInput struct {
 	Layers  *special.LayerState
 	Work    TopologyWork
 }
+
+// ProjectAuthorPoint只读本阶段作者根；原生视图仍按实际请求mask验证已知位。
+func (s *State) ProjectAuthorPoint(id PointID, mask [7]byte) ([7]byte, error) {
+	if s == nil || s.catalog == nil || s.layout == nil || !s.layout.validPoint(id) {
+		return [7]byte{}, fault(InvalidInput, "stage-author-point", "阶段作者根或点身份无效")
+	}
+	if s.native != nil {
+		return s.native.ProjectAuthor(uint32(id), mask)
+	}
+	return pageGet(s.authorPages, uint32(id)), nil
+}
+
 type TopologyPlanInfo struct {
 	CatalogKey, BeforeKey, AfterKey, TraceKey Key
 	Before, Next                              GroundStamp
@@ -1324,39 +1334,30 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		v.PendingAuthorOrder = order
 		updates[uint32(id)] = v
 	}
-	// V3正向高度兼容策略只新增几何维护；旧pending及真实其它作者Work保持各自刷新域。
-	heightAuthor := original.HeightAuthor && !original.History && !original.Water && !original.Ramp && !original.RampFailure && original.AuthorAppendCount == 0 && len(original.PrimaryDisplayChunks)+len(original.DirtyRebuildChunks) == 0
+	// 作者只累加原维护请求；特殊完整Build及纯调色板display仍保各自来源域。
 	for _, id := range original.DirtyRebuildChunks {
-		bits := uint16(0x8008)
+		bits := uint16(0x8100)
 		if in.Catalog != nil && in.Catalog.specialBaseKey == before.TopologyCatalogKey() && len(original.PrimaryDisplayChunks) == 0 {
 			bits = 0x8000
 		}
 		mark(id, bits)
 	}
 	for _, id := range original.HeightChunks {
-		bits := uint16(0x000b)
-		if heightAuthor {
-			bits = 0x0003
-		}
-		mark(id, bits)
+		mark(id, 0x0103)
 	}
 	if len(original.DirtyRebuildChunks)+len(original.HeightChunks) == 0 {
 		for _, change := range in.Changes {
 			bits := uint16(0)
 			d := change.Before
 			v := change.After
-			if heightAuthor {
-				bits = 0x0003
-			} else {
-				if d[0] != v[0] || (d[1]^v[1])&63 != 0 {
-					bits |= 0x000b
-				}
-				if (d[4]^v[4])&0x9f != 0 || d[5] != v[5] || d[6] != v[6] {
-					bits |= 0x801c
-				}
-				if (d[4]^v[4])&32 != 0 {
-					bits |= 0x0018
-				}
+			if d[0] != v[0] || (d[1]^v[1])&63 != 0 {
+				bits |= 0x0103
+			}
+			if (d[4]^v[4])&0x9f != 0 || d[5] != v[5] || d[6] != v[6] {
+				bits |= 0x8114
+			}
+			if (d[4]^v[4])&32 != 0 {
+				bits |= 0x0110
 			}
 			for _, cell := range n.layout.incident(change.Index) {
 				mark(n.layout.cellChunk(cell), bits)

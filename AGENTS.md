@@ -1,6 +1,8 @@
 # V3 开发约定
 
-2026-10-27：最新有限已验仍为[0.17.2／R18 C-1](docs/ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为及几何／恢复／保存链。CPU按27＋2分批归并29主45子、race首次29主45子、HTTP四图／两Save／新PID冷读均通过；EXE仍来自ef07aec加构建时三项dirty。本次[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)确认CT523为manager this指针、54A650直接消费对象桶及条件虚回调，撤回由此推出的原history调用内terrain layer0刷新差异和即时层0施工候选。0.17.2行为不冒原生layer0等价，完整总目标继续进行。
+2026-10-27：下一实际阶段为[R21／0.17.3维护计划](docs/R21-NATIVE-PATHING-PLAN.md)，已由根冻结，整批实施中／未功能验收。候选完整对齐0100维护门、同步selector1净变OR20、low6写域、逐call Stage执行键与预算；第一检查点31路径／直接29主，最终验收报告后置上限32。根已[冻结整批实施](tmp/r21-native-pathing-root/coordination-r0/implementation-freeze-r0.json)，owner完整实现后只交语法／结构静态；类型、输入生成和功能由根另行集中执行。最新已验仍为下述0.17.2兼容行为；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[已提缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)分域，PREM／CT523缺件不阻塞R21。
+
+2026-10-27：最新有限已验仍为[0.17.2／R18 C-1](docs/ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为及几何／恢复／保存链。CPU按27＋2分批归并29主45子、race首次29主45子、HTTP四图／两Save／新PID冷读均通过；EXE仍来自ef07aec加构建时三项dirty。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)确认CT523为manager this指针、54A650直接消费对象桶及条件虚回调，撤回由此推出的原history调用内terrain layer0刷新差异和即时层0施工候选。0.17.2行为不冒原生layer0等价，完整总目标继续进行。
 
 用户允许按需要只读复核既有规则附带汇编，须记录实际证据范围；不是每项规则强制前置。原R18根／A复核的[回放入口r1](tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)仅保入口指令／门事实；消费者语义以[R19补充](docs/R19-CALLBACK-DOMAIN-REVIEW.md)纠正，不能再从同步对象通知推出地形层0即时刷新。原软件一手新采和已取消预检仍不自动恢复；B-1仅Game-only源审候选、未实施。
 
@@ -8,7 +10,7 @@
 
 用户明确指向的既有已封报告属于可消费的交付证据，可在所指范围只读采纳，包括war3dll既有文字；禁止的是重回原软件／原PE／客户端重新取证。[已有证据入账](docs/R17-EXISTING-EVIDENCE-INTAKE.md)区分已知静态结论与待补现场数据，不重复索取已有结论。
 
-**2026-10-26 用户调整证据获取分工：原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据和既有已封事实，进行V3实现、修复与集中验收；缺证时提出[明确数据需求](docs/NATIVE-EVIDENCE-REQUEST-R17.md)，不自动重新取证或开发相关预检工具。原证／隔离／自建D3D8／driver预检施工已[撤销](tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划与部分源码只作历史保留，不清理、不续做。[当前协调状态](tmp/r18-c1-root/coordination-r0/current-state.json)记录本批有限验收与总目标仍在进行的状态；旧协调件只保形成时历史。总目标仍在进行，R16已验成果继续有效。
+**2026-10-26 用户调整证据获取分工：原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据和既有已封事实，进行V3实现、修复与集中验收；缺证时提出[明确数据需求](docs/NATIVE-EVIDENCE-REQUEST-R17.md)，不自动重新取证或开发相关预检工具。原证／隔离／自建D3D8／driver预检施工已[撤销](tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划与部分源码只作历史保留，不清理、不续做。[R18形成时协调记录](tmp/r18-c1-root/coordination-r0/current-state.json)保当时有限验收与总目标状态；旧协调件只保形成时历史。总目标仍在进行，R16已验成果继续有效。
 
 前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用基线：有限普通CModel／通用shore RIBB的完整冷资源、唯一controller、共同队列、作者／恢复／保存冷开闭环通过。以下R16数量、图像和构建来源均是前版形成时证据，本批未重跑R16。范围和完成记录见[R16计划](docs/R16-RIBB-PLAN.md)；A／B／C开发owner均为GPT-6.1 Sol／max，根只协调、源审、集中验收和串行Git，不派生孙代理。
 
@@ -48,7 +50,7 @@
 ## 实施、验证与提交
 
 - 先分析并落盘完整施工计划和接口，根审定后实施。后续每阶段按两次检查点提交：计划与实现完成后一次；修复和验收完成后一次。计划不单独提交，维护说明随相应检查点；不追改已封存阶段的提交节奏。
-- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；本次R19事实纠错与静态验收另随同一检查点保存，具体提交见Git日志，不把局部通过写成总目标完成。
+- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；R19事实纠错与静态验收已保存为977dbb7；R21已获整批实施授权，计划与完整实现同检查点保存，不单独提交计划，不把局部通过写成总目标完成。
 - 完成本批全部生产路径、直接合同与跨层接线后，先做适用的语法/格式静态核，再交根集中执行直接相关 CPU/race、必要 GPU、HTTP/MCP 真实编辑、新帧与保存重开。失败集中收集，完整修复后集中复验。
 - 只验证本批改动及直接影响；不跑旧整仓/完整 FW suite、无关大矩阵或普通 FPS 对比。开发 owner 不自行穿插功能测试或产品运行。
 - 每个实现/验收检查点用独立中文提交记录实际改动、验证范围和未完成事项；实现提交明确尚未完成验收，不能把局部通过写成完整目标完成。只有根有 Git 写入权，提交前逐项核暂存白名单，保留用户无关改动。

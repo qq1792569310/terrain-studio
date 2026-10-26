@@ -1,5 +1,7 @@
 # V3 当前协议与证据
 
+2026-10-27：[R21／0.17.3计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收；最新已验仍0.17.2兼容行为。计划的M必须逐SchedulePathing同步借当时Stage.Native／palette／special，返回真实selector1净变后清100／OR20再分派，禁止末尾批量重算。CPU核low6保c0／其它层／两计数、实际call／访问／执行键；HTTP只核H返回Pathing空与后继M公开Order／Tick／聚合根／全P1／touched及强receipt，不新增端点或把H completed冒M。来源与UNKNOWN见[R20](R20-NATIVE-CONSUMERS.md)，[PREM／CT523缺件](NATIVE-EVIDENCE-REQUEST-R20.md)不作本阶段前置。
+
 2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，限定V3正向高度保暖WPM兼容行为。CPU按27＋2归并／race首次各29主45子通过，CPU核四层／计数与执行；HTTP完整7B／selector3、Touched／Scope／Order和强receipt通过，四图／两Save／冷PC与原盘D0、暖P0、P1分域。原103／104及8014算式只闭合CT523 manager对象入口，不能推出terrain layer0刷新；[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史即时层0差异及实施依据，完整副作用仍UNKNOWN。
 
 C-1真实回执以Job.Delta为有界正文：worker先按合计256项裁剪，H49完整且不截断，T一作者点／832格超限时整体Delta=nil、DeltaTruncated=true；route层再有各数组256上限，不能把T假设为前256。Stamp后／End前按同Job.Revision、活动StrokeID读取全289点／4096格，精确核独立差集；公开Brush的Change刻意为空，只核StrokeID／NextSequence／Ended／Cancelled。capture以已接纳Render.TerrainScope.Order作下界、RequiredAuthorOrder精确、visible≥required，保Scope／Author／palette／universe及scene／camera／environment／simulation和完成flight／Present，不与前一次非原子GET的瞬时Doc维护Order强行相等。

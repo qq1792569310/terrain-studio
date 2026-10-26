@@ -3,6 +3,8 @@ package editdoc
 import (
 	"crypto/sha256"
 	"encoding/binary"
+	"io"
+	"math"
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -27,12 +29,15 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		return ChangeSet{}, ErrInvalidEdit
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: r.surface.Info().GroundStamp, Ground: r.rules.Height.Ground(), View: water.GroundView{Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Points: r.author, Native: d.nativePoints, Deformation: water.GroundDeformationInactive}}
-	if e := d.preflightTerrainCandidate(nil, nil, true); e != nil {
+	if e := d.preflightTerrainCandidate(nil, nil, &in); e != nil {
 		return ChangeSet{}, e
 	}
 	in.CandidateBytes = r.limits.MaxTraceBytes - r.limits.MaxTraceBytes/4
 	bp := blight.Patch{Next: r.blight}
 	var bpLive uint64
+	var pathing *pathingPlan
+	lastKeys := map[cliff.ChunkID]cliff.Key{}
+	pathingLive := func() uint64 { return maintenancePathingBytes(pathing, lastKeys) }
 	consume := func(step cliff.ScheduleExecution) error {
 		if step.Kind != cliff.ScheduleBuild && step.Kind != cliff.ScheduleHeight && step.Kind != cliff.ScheduleBlight {
 			return nil
@@ -42,7 +47,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e != nil {
 			return e
 		}
-		live := bpLive + blightPatchBytes(bp)
+		live := bpLive + blightPatchBytes(bp) + pathingLive()
 		if e = d.preflightDocWorkspace(live, upper+8192+blight.OwnedUnionWorkspaceBytes); e != nil {
 			return e
 		}
@@ -64,34 +69,48 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		bp.ChangedCells = appendCellUnique(bp.ChangedCells, part.ChangedCells...)
 		return nil
 	}
-	sp, e := cliff.PrepareScheduleConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume)
+	consumePathing := func(step cliff.ScheduleExecution) (cliff.SchedulePathingResult, error) {
+		if step.Kind != cliff.SchedulePathing || step.Surface == nil {
+			return cliff.SchedulePathingResult{}, ErrInvalidEdit
+		}
+		// 每块首次分配前合计BP与WPM，不能让两者各占满同一Doc信用。
+		upper := d.pathingWorkspaceUpper(1) + (128 << 10)
+		if e := d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), upper); e != nil {
+			return cliff.SchedulePathingResult{}, e
+		}
+		if pathing == nil {
+			pathing = newPathingPlan(d.pathing, max(1, int(min(r.limits.MaxWorkSteps, uint64(d.pathing.width*d.pathing.height)))))
+		}
+		view := pointPlan{d: d, native: step.Surface.NativePoints()}
+		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Surface, step.Chunk)
+		if e != nil {
+			return cliff.SchedulePathingResult{}, e
+		}
+		if feedback.VisitedCells != 0 {
+			key, err := d.executedPathingStageKey(step.Surface, pathing, step.Chunk)
+			if err != nil {
+				return cliff.SchedulePathingResult{}, err
+			}
+			lastKeys[step.Chunk] = key
+		}
+		if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), 0); e != nil {
+			return cliff.SchedulePathingResult{}, e
+		}
+		return feedback, nil
+	}
+	sp, e := cliff.PrepareSchedulePathingConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing)
 	if e != nil {
 		return ChangeSet{}, e
 	}
-	if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp), d.paletteWorkspaceUpper()); e != nil {
+	if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), d.paletteWorkspaceUpper()); e != nil {
 		return ChangeSet{}, e
 	}
 	delta, e := d.paletteDelta(r.surface, sp.Next, 0)
 	if e != nil {
 		return ChangeSet{}, e
 	}
-	var pathing *pathingPlan
-	if len(sp.PathingChunks) > 0 {
-		upper := d.pathingWorkspaceUpper(uint64(len(sp.PathingChunks))) + paletteBytes(delta) + uint64(len(sp.PathingChunks))*64
-		if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp), upper); e != nil {
-			return ChangeSet{}, e
-		}
-		pathing = newPathingPlan(d.pathing, max(1, int(min(r.limits.MaxWorkSteps, uint64(d.pathing.width*d.pathing.height)))))
-		pathing.palette = delta.AfterGroundIDs
-		pathing.touched = true
-		view := pointPlan{d: d}
-		for _, id := range sp.PathingChunks {
-			if e := pathing.rebuildTerrainChunks(&view, []cliff.ChunkID{id}); e != nil {
-				return ChangeSet{}, e
-			}
-		}
-	}
-	sp = cliff.BindSchedulePathing(sp, d.executedPathingKeys(pathing, sp.PathingChunks))
+	// 键已在每次真实callback内取当时输入与输出；末尾不再重算或借末根替代。
+	sp = cliff.BindSchedulePathing(sp, lastKeys)
 
 	if bp.Next == r.blight {
 		bpLive = uint64(unsafe.Sizeof(blight.State{}))
@@ -159,6 +178,122 @@ func (d *Document) executedPathingKeys(plan *pathingPlan, chunks []cliff.ChunkID
 		keys[id] = key
 	}
 	return keys
+}
+
+// 执行键只取该call实际输入与输出；不混入维护票据或结束后的另一个Surface。
+func (d *Document) executedPathingStageKey(stage *cliff.State, plan *pathingPlan, id cliff.ChunkID) (cliff.Key, error) {
+	if stage == nil || plan == nil || plan.source == nil || d.terrainRuntime == nil || len(d.id) > math.MaxUint32 || len(plan.source.rules.ID) > math.MaxUint32 {
+		return cliff.Key{}, ErrInvalidEdit
+	}
+	x0, y0, x1, y1, e := maintenanceChunkRect(stage, id, plan.source.width, plan.source.height)
+	if e != nil {
+		return cliff.Key{}, e
+	}
+	h := sha256.New()
+	h.Write([]byte("R21/ExecutedWPMStage/1"))
+	var b [4]byte
+	u32 := func(v uint32) { binary.LittleEndian.PutUint32(b[:], v); h.Write(b[:]) }
+	f32 := func(v float32) { u32(math.Float32bits(v)) }
+	u8 := func(v bool) {
+		if v {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+	}
+	text := func(v string) { u32(uint32(len(v))); io.WriteString(h, v) }
+	text(d.id)
+	text(plan.source.rules.ID)
+	h.Write(d.terrainRuntime.rules.SourceKey[:])
+	g := stage.Layout().Info()
+	h.Write(g.Key[:])
+	for _, v := range []uint32{g.Width, g.Height, g.CellWidth, g.CellHeight, g.ChunkWidth, g.ChunkHeight} {
+		u32(v)
+	}
+	for _, v := range []float32{g.AuthorOrigin[0], g.AuthorOrigin[1], g.NativeOrigin[0], g.NativeOrigin[1]} {
+		f32(v)
+	}
+	author := stage.AuthorKey()
+	h.Write(author[:])
+	var zero [32]byte
+	native := stage.NativePoints()
+	u8(native != nil)
+	if native != nil {
+		key := native.Info().Key
+		h.Write(key[:])
+	} else {
+		h.Write(zero[:])
+	}
+	palette := stage.PaletteKey()
+	h.Write(palette[:])
+	count := stage.RuntimeGroundCount()
+	u32(count)
+	prefix := min(count, 16)
+	h.Write([]byte{byte(prefix)})
+	for i := uint32(0); i < prefix; i++ {
+		runtime, err := stage.RuntimeGround(i)
+		if err != nil {
+			return cliff.Key{}, err
+		}
+		id := [4]byte(runtime.ID)
+		h.Write(id[:])
+		row, present := plan.source.ground[id]
+		u8(present)
+		u32(uint32(row.Buildable))
+		u32(uint32(row.Walkable))
+		u32(uint32(row.Flyable))
+	}
+	special := stage.SpecialRuntime()
+	u8(special != nil)
+	if special != nil {
+		key := special.Info().Key
+		h.Write(key[:])
+	} else {
+		h.Write(zero[:])
+	}
+	u8(d.brushRules != nil)
+	if d.brushRules != nil {
+		f32(d.brushRules.MaxHeight)
+	} else {
+		f32(0)
+	}
+	for _, corner := range plan.source.rules.Bounds {
+		f32(corner[0])
+		f32(corner[1])
+	}
+	water := plan.source.rules.Water
+	u8(water.Present)
+	f32(water.Height)
+	f32(water.DeepLevelPathing)
+	u32(uint32(water.Special))
+	for _, v := range []int{plan.source.width, plan.source.height, int(id), x0, y0, x1, y1} {
+		u32(uint32(v))
+	}
+	// 字节编码固定row-major；真实writer的x外y内访问序保持独立。
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			v := plan.cell(y*plan.source.width + x)
+			u32(v.layers)
+			u32(v.counts[0])
+			u32(v.counts[1])
+		}
+	}
+	var key cliff.Key
+	copy(key[:], h.Sum(nil))
+	return key, nil
+}
+
+// 只计本笔WPM候选及最后执行键的仍活私有分配；旧source由Doc已有预算持有。
+func maintenancePathingBytes(p *pathingPlan, keys map[cliff.ChunkID]cliff.Key) uint64 {
+	n := uint64(len(keys))*128 + 512
+	if p == nil {
+		return n
+	}
+	n += uint64(unsafe.Sizeof(*p)) + uint64(len(p.before))*96 + uint64(len(p.pages))*128 + uint64(cap(p.palette))*4 + 1024
+	for _, page := range p.pages {
+		n += uint64(cap(page)) * uint64(unsafe.Sizeof(pathingCell{}))
+	}
+	return n
 }
 
 // 作者即时WPM尾也封入同笔执行根，不把纯palette或失败尝试冒刷新。
@@ -247,7 +382,7 @@ func appendCellUnique(dst []cliff.CellID, src ...cliff.CellID) []cliff.CellID {
 }
 
 // 32MiB预留分为纯核最多3/4和Doc表/路径/导出最多1/4，重体分配前即拒绝。
-func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *cliff.TopologyWork, maintenance bool) error {
+func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *cliff.TopologyWork, maintenance *cliff.ScheduleInput) error {
 	r := d.terrainRuntime
 	if r == nil || !r.surface.Scheduled() {
 		return nil
@@ -262,15 +397,16 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
 		doc += uint64(len(work.PathingPoints)+len(work.QualificationPoints)) * 32
 	}
-	if maintenance {
-		doc += d.pathingWorkspaceUpper(uint64(r.surface.SchedulePathingCount()))
+	if maintenance != nil {
+		unique, calls := r.surface.SchedulePathingUpperBound(*maintenance)
+		doc += d.pathingWorkspaceUpper(uint64(unique)) + uint64(calls)*128
 	} else {
 		doc += chunks * (pathingPageCells*uint64(unsafe.Sizeof(pathingCell{})) + 8192)
 	}
 	if doc > cap/4 {
 		return ErrHistoryBudget
 	}
-	if !maintenance {
+	if maintenance == nil {
 		cow := uint64(len(points))*8192 + chunks*(256*512+64<<10)
 		if cow > cap*3/4 {
 			return ErrHistoryBudget

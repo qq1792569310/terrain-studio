@@ -1,5 +1,7 @@
 # D-02：当前编辑、派生与保存依赖
 
+2026-10-27：[R21／0.17.3实施计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收，最新已验仍0.17.2兼容行为。拟保正向height即时P0 guard；warm built实际0100 M同步更新后才核P1／touched，恢复／Save以该真实暖根为准，不能复用R18 H保P0或S0只写W3E的旧期望。计划Save1写W3E＋WPM、真新PID冷读独立规则、恢复后1PNG；H0和PC触及由实际Build／PathingChunks事前冻结，不硬设false。low6／selector1净变、Save3净差、touched和键执行分开；[R20正证与限制](R20-NATIVE-CONSUMERS.md)保原。
+
 2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)的V3兼容行为。正向高度保当前四层／计数／touched／diff／saved及最近实际WPM；已有dirty、纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。S0仅Written W3E并保原盘D0，S1 Written W3E＋WPM=P1，两份完整审计通过；暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1／touched=false，磁盘仍D0，Save0／PNG0。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回由同步对象回调推出原history即时层0的解释，不撤回这些真实保存／冷读结果，也不声称完整调用图没有WPM副作用。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。该版A-1未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。

@@ -1,0 +1,348 @@
+package editdoc
+
+import (
+	"bytes"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"terrainstudiokaijuv3/internal/mpq"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/doo"
+)
+
+// 输入及预期只来自声明点/原独立标量，不从产品暖页回填gold。
+func r21HeightDocument(t *testing.T, w, h int, raw uint16) (*Document, TerrainSeed, PathingRules) {
+	t.Helper()
+	terrain, brush, rules := r8Input(w, h, BuildBlightDCT(0, 0, 0, 0, 0))
+	terrain.Custom = 1
+	terrain.GroundIDs = [][4]byte{{'L', 'd', 'r', 't'}}
+	terrain.CliffIDs = [][4]byte{{'C', 'L', 'd', 'i'}}
+	for i := 0; i < w*h; i++ {
+		p := terrain.Points[i*7:][:7]
+		binary.LittleEndian.PutUint16(p, raw)
+		binary.LittleEndian.PutUint16(p[2:], 8192)
+		p[4], p[5], p[6] = 0x40, 0, 2
+	}
+	brush.Blight.Ground = []BlightGroundRule{{ID: terrain.GroundIDs[0], Present: true, Priority: 2}}
+	rules.Ground = []GroundPathingRule{{ID: terrain.GroundIDs[0], Buildable: 1, Walkable: 1, Flyable: 1}}
+	rules.Water = WaterPathingRule{Present: true, DeepLevelPathing: 64}
+	tail, e := doo.BuildSpecial(nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	body, e := (&doo.File{Version: 8, SubVersion: 11, Special: tail}).Build()
+	if e != nil {
+		t.Fatal(e)
+	}
+	d, e := newFromMembers(terrain.Build(), body, true, OpenOptions{DocumentID: fmt.Sprintf("R21-%dx%d-%d", w, h, raw), BrushRules: brush, Random: r8Process(t, 1), TerrainPolicy: func(TerrainIntent) error { return nil }, PlacementPolicy: func(PlacementIntent) error { return nil }})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() {
+		if e := d.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	seed := TerrainSeed{Version: 11, MainTileset: d.terrain.MainTileset, Width: w, Height: h, CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, GroundIDs: append([][4]byte(nil), terrain.GroundIDs...), Points: bytes.Clone(terrain.Points)}
+	d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": r2WPM((w-1)*4, (h-1)*4, bytes.Repeat([]byte{17}, (w-1)*(h-1)*16))}}
+	rules.DocID, rules.Revision = d.id, d.revision
+	r2Bind(t, d, rules)
+	r11BindDoc(t, d, 1)
+	return d, seed, rules
+}
+
+func r21ScalarCells(seed TerrainSeed, rules PathingRules) []pathingCell {
+	w, h := (seed.Width-1)*4, (seed.Height-1)*4
+	out := make([]pathingCell, w*h)
+	ref := r2ReferenceTerrain{seed: seed, rules: rules, maxHeight: 1536}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			out[y*w+x].layers = uint32(ref.flags(x, y))
+		}
+	}
+	return out
+}
+
+func r21CheckCells(t *testing.T, d *Document, want []pathingCell, touched bool) {
+	t.Helper()
+	for i, v := range want {
+		if got := d.pathing.cell(i); got != v {
+			t.Fatalf("全四层/两计数cell%d: got %+v want %+v", i, got, v)
+		}
+	}
+	if d.State().PathingTouched != touched {
+		t.Fatal("实际触及资格错误", d.State().PathingTouched, touched)
+	}
+}
+
+func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
+	for _, size := range [][2]int{{17, 17}, {18, 14}} {
+		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
+			d, seed, rules := r21HeightDocument(t, size[0], size[1], 8192)
+			r11Maintain(t, d)
+			before := r21ScalarCells(seed, rules)
+			r21CheckCells(t, d, before, false)
+			w, h := d.pathing.width, d.pathing.height
+			// 事前声明高位及其它三层/计数；layer1的40可遮Save3但不遮selector1。
+			for i := range before {
+				x, y := i%w, i/w
+				high := [4]uint32{0, 0x40, 0x80, 0xc0}[(x+3*y)%4]
+				before[i].layers |= high | 0x15404000
+				before[i].counts = [2]uint32{31, 0x01010101}
+				d.pathing.pages[i/pathingPageCells][i%pathingPageCells] = before[i]
+			}
+			held := make([][]pathingCell, len(d.pathing.pages))
+			for i, p := range d.pathing.pages {
+				held[i] = append([]pathingCell(nil), p...)
+			}
+			applyOK(t, d, "全图受控高度", Edit{Height: []HeightEdit{{Rect: [4]int{0, 0, size[0] - 1, size[1] - 1}, DeltaRaw: 1}}})
+			afterSeed := seed
+			afterSeed.Points = bytes.Clone(seed.Points)
+			for i := 0; i < size[0]*size[1]; i++ {
+				binary.LittleEndian.PutUint16(afterSeed.Points[i*7:], 8193)
+			}
+			afterScalar := r21ScalarCells(afterSeed, rules)
+			stage := d.terrainRuntime.surface
+			g := stage.Layout().Info()
+			id := cliff.ChunkID((g.ChunkHeight-1)*g.ChunkWidth + g.ChunkWidth - 1)
+			x0, y0 := int(g.ChunkWidth-1)*16, int(g.ChunkHeight-1)*16
+			x1, y1 := min(x0+16, w), min(y0+16, h)
+			if size == ([2]int{18, 14}) && (x0 != 64 || x1 != 68 || y0 != 48 || y1 != 52) {
+				t.Fatal("非4tile声明范围错误", g)
+			}
+			want := append([]pathingCell(nil), before...)
+			changed := false
+			for y := y0; y < y1; y++ {
+				for x := x0; x < x1; x++ {
+					i := y*w + x
+					want[i].layers = before[i].layers&^0x3f | afterScalar[i].layers&0x3f
+					// 独立selector1：本层含40时getter为0，不能用raw byte差代替。
+					old, new := byte(before[i].layers), byte(want[i].layers)
+					if old&0x40 != 0 {
+						old = 0
+					}
+					if new&0x40 != 0 {
+						new = 0
+					}
+					changed = changed || old != new
+				}
+			}
+			p := newPathingPlan(d.pathing, w*h)
+			view := pointPlan{d: d, values: map[int][7]byte{0: {0xff, 0xff}}}
+			got, e := p.rebuildTerrainMaintenanceChunk(&view, stage, id)
+			if e != nil || got.VisitedCells != uint32((x1-x0)*(y1-y0)) || got.Selector1Changed != changed || !p.touched {
+				t.Fatal("实际访问/selector1反馈错误", got, changed, e)
+			}
+			if !changed {
+				t.Fatal("声明源没有selector1变化判别")
+			}
+			for i, v := range want {
+				if p.cell(i) != v {
+					t.Fatal("访问越界/低6位或计数被破坏", i, p.cell(i), v)
+				}
+			}
+			for i, v := range held {
+				if !reflect.DeepEqual(d.pathing.pages[i], v) {
+					t.Fatal("私有候选写穿live/旧页", i)
+				}
+			}
+			key, e := d.executedPathingStageKey(stage, p, id)
+			if e != nil {
+				t.Fatal(e)
+			}
+			again, e := p.rebuildTerrainMaintenanceChunk(&pointPlan{d: d}, stage, id)
+			if e != nil || again.Selector1Changed || again.VisitedCells != got.VisitedCells {
+				t.Fatal("同值重复call被跳过或伪造净变", again, e)
+			}
+			key2, e := d.executedPathingStageKey(stage, p, id)
+			if e != nil || key2 != key {
+				t.Fatal("相同实际输入输出被nonce改键", e)
+			}
+			// live Doc进入新作者版本后，旧stage的key与点读仍不能借末根。
+			applyOK(t, d, "后继作者", Edit{Height: []HeightEdit{{Rect: [4]int{1, 1, 1, 1}, DeltaRaw: 1}}})
+			oldKey, e := d.executedPathingStageKey(stage, p, id)
+			if e != nil || oldKey != key {
+				t.Fatal("旧callback键被live末根改写", e)
+			}
+			newKey, e := d.executedPathingStageKey(d.terrainRuntime.surface, p, id)
+			if e != nil || newKey == key {
+				t.Fatal("真实Stage输入未进入键", e)
+			}
+			// 完整层0含40时，写入真实低6变化仍不能冒selector1净变。
+			masked := newPathingPlan(d.pathing, w*h)
+			for i := range before {
+				if i/w >= y0 && i/w < y1 && i%w >= x0 && i%w < x1 {
+					c := masked.cell(i)
+					c.layers = c.layers&^0x3f | 0x40
+					if e := masked.set(i, c); e != nil {
+						t.Fatal(e)
+					}
+				}
+			}
+			fb, e := masked.rebuildTerrainMaintenanceChunk(&pointPlan{d: d}, stage, id)
+			if e != nil || fb.Selector1Changed || fb.VisitedCells != got.VisitedCells || !masked.touched {
+				t.Fatal("40遮层反馈不遵守getter", fb, e)
+			}
+		})
+	}
+}
+
+func r21MaintenanceInput(d *Document) cliff.ScheduleInput {
+	s := d.terrainRuntime.surface
+	q := s.ScheduleInfo()
+	return cliff.ScheduleInput{DocID: d.id, AuthorRevision: d.revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: s.Info().Key, BeforeScheduleKey: q.Key, CurrentPaletteKey: s.PaletteKey(), LayoutKey: s.Layout().Info().Key, Camera: r11AllCamera(d), Policy: cliff.SchedulePolicy{Key: cliff.Key{3}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
+}
+
+func TestR21MaintenancePathingSaveRecoveryHistoryAndBudget(t *testing.T) {
+	seedDoc, seed, rules := r21HeightDocument(t, 17, 17, 7936)
+	dir := testDirectory(t)
+	bodyPath := filepath.Join(dir, "r21-body.mpq")
+	a, e := mpq.Create(bodyPath, 64)
+	if e != nil {
+		t.Fatal(e)
+	}
+	d0 := r2WPM(64, 64, bytes.Repeat([]byte{17}, 4096))
+	unknown := []byte{0x21, 0, 0xfe, 0xff, 0x3f, 0x80}
+	for name, body := range map[string][]byte{"war3map.w3e": seedDoc.rawTerrain, "war3map.doo": seedDoc.rawDoodads, "war3map.wpm": d0, "opaque\\r21.bin": unknown} {
+		if e = a.Upsert(name, body); e != nil {
+			a.Close()
+			t.Fatal(e)
+		}
+	}
+	if e = a.Close(); e != nil {
+		t.Fatal(e)
+	}
+	body, e := os.ReadFile(bodyPath)
+	if e != nil {
+		t.Fatal(e)
+	}
+	original := append(bytes.Repeat([]byte{0x21}, 512), body...)
+	source := filepath.Join(dir, "r21-source.w3x")
+	if e = os.WriteFile(source, original, 0600); e != nil {
+		t.Fatal(e)
+	}
+	d, e := Open(source, testOptions(OpenOptions{DocumentID: "r21-save-live", WorkDir: filepath.Join(dir, "live"), BrushRules: seedDoc.brushRules, TerrainPolicy: func(TerrainIntent) error { return nil }}))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer d.Close()
+	rules.DocID, rules.Revision = d.id, d.revision
+	r2Bind(t, d, rules)
+	r11BindDoc(t, d, 1)
+	p0 := r21ScalarCells(seed, rules)
+	r21CheckCells(t, d, p0, false)
+	r11Maintain(t, d)
+	r21CheckCells(t, d, p0, false)
+	oldSurface := d.terrainRuntime.surface
+	oldInfo := oldSurface.Info()
+	heldPages := append([][]pathingCell(nil), d.pathing.pages...)
+	held := make([][]pathingCell, len(heldPages))
+	for i, p := range heldPages {
+		held[i] = append([]pathingCell(nil), p...)
+	}
+	forward := applyOK(t, d, "r21-height", Edit{Height: []HeightEdit{{Rect: [4]int{8, 8, 8, 8}, DeltaRaw: 1}}})
+	if len(forward.Pathing) != 0 {
+		t.Fatal("作者即时策略被M维修改变", forward.Pathing)
+	}
+	r21CheckCells(t, d, p0, false)
+	nextSeed := seed
+	nextSeed.Points = bytes.Clone(seed.Points)
+	binary.LittleEndian.PutUint16(nextSeed.Points[(8*17+8)*7:], 7937)
+	p1 := r21ScalarCells(nextSeed, rules)
+	if reflect.DeepEqual(p0, p1) {
+		t.Fatal("独立阈值源无判别")
+	}
+	state, root, points, cursor := d.State(), d.terrainRuntime.surface, r8Points(t, d), d.cursor
+	policy := d.terrainPolicy
+	stop := errors.New("维护末政策受控拒绝")
+	d.terrainPolicy = func(TerrainIntent) error { return stop }
+	meta := command(d, "r21-M-retry")
+	in := r21MaintenanceInput(d)
+	if _, e = d.PlanMaintenance(meta, in); !errors.Is(e, stop) || d.State() != state || d.terrainRuntime.surface != root || d.cursor != cursor || !bytes.Equal(points, r8Points(t, d)) {
+		t.Fatal("回调后政策失败半安装", e)
+	}
+	r21CheckCells(t, d, p0, false)
+	d.terrainPolicy = policy
+	limits := d.terrainRuntime.limits
+	d.terrainRuntime.limits.MaxTraceBytes = 1024
+	if _, e = d.PlanMaintenance(meta, in); e == nil || d.State() != state || d.terrainRuntime.surface != root {
+		t.Fatal("小预算半发布", e)
+	}
+	d.terrainRuntime.limits = limits
+	m, e := d.PlanMaintenance(meta, in)
+	if e != nil {
+		t.Fatal("同命令失败后不能完整重试", e)
+	}
+	if len(m.Terrain.SchedulePatch().PathingChunks) == 0 || d.cursor != cursor {
+		t.Fatal("M未真实消费或篡改history")
+	}
+	r21CheckCells(t, d, p1, true)
+	for i, p := range heldPages {
+		if !reflect.DeepEqual(p, held[i]) {
+			t.Fatal("M写穿旧CP页", i)
+		}
+	}
+	if oldSurface.Info() != oldInfo {
+		t.Fatal("M写穿旧Surface CP")
+	}
+	for _, id := range m.Terrain.SchedulePatch().PathingChunks {
+		c, e := d.terrainRuntime.surface.ScheduleChunk(id)
+		if e != nil || c.ExecutedWPMKey == (cliff.Key{}) {
+			t.Fatal("实际执行键未绑定同体根", id, e)
+		}
+	}
+	// Undo只改作者/请求；真实M随后重算，不恢复旧WPM/计数快照。
+	if _, e = d.Undo(command(d, "r21-undo")); e != nil {
+		t.Fatal(e)
+	}
+	r21CheckCells(t, d, p1, true)
+	r11Maintain(t, d)
+	r21CheckCells(t, d, p0, true)
+	if _, e = d.Redo(command(d, "r21-redo")); e != nil {
+		t.Fatal(e)
+	}
+	r21CheckCells(t, d, p0, true)
+	r11Maintain(t, d)
+	r21CheckCells(t, d, p1, true)
+	clean := r11Maintain(t, d)
+	if len(clean.Terrain.SchedulePatch().PathingChunks) != 0 {
+		t.Fatal("clean M伪造额外寻路")
+	}
+	r21CheckCells(t, d, p1, true)
+	saved := filepath.Join(dir, "r21-saved.w3x")
+	receipt, e := d.SaveAs(saved)
+	if e != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.w3e", "war3map.wpm"}) {
+		t.Fatal("M后Save写集不符", receipt, e)
+	}
+	fresh, e := Open(saved, testOptions(OpenOptions{DocumentID: "r21-cold", WorkDir: filepath.Join(dir, "cold"), BrushRules: seedDoc.brushRules, TerrainPolicy: func(TerrainIntent) error { return nil }}))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer fresh.Close()
+	rules.DocID, rules.Revision = fresh.id, fresh.revision
+	r2Bind(t, fresh, rules)
+	r11BindDoc(t, fresh, 1)
+	r21CheckCells(t, fresh, p1, false)
+	member, e := fresh.ReadOriginalMember("opaque\\r21.bin")
+	if e != nil || !bytes.Equal(member, unknown) {
+		t.Fatal("未知成员正文未完整保护", e)
+	}
+	member, e = fresh.ReadOriginalMember("war3map.wpm")
+	if e != nil || len(member) != 4112 {
+		t.Fatal("保存WPM成员坏", e)
+	}
+	for i, c := range p1 {
+		want := (r2ReferenceCell{layers: [4]byte{byte(c.layers), byte(c.layers >> 8), byte(c.layers >> 16), byte(c.layers >> 24)}}).disk(3)
+		if member[16+i] != want {
+			t.Fatal("保存selector3未等独立完整预期", i)
+		}
+	}
+	if b, e := os.ReadFile(source); e != nil || !bytes.Equal(b, original) {
+		t.Fatal("原包被改写", e)
+	}
+}

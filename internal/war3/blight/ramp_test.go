@@ -47,7 +47,7 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 		c.Planes[i][3] = -1
 	}
 	input := cliff.ScheduleInput{DocID: next.DocumentID, AuthorRevision: next.Revision, BeforeOrder: sp.After.Order, Tick: sp.After.Tick, BeforeSurfaceKey: p.After().Info().Key, BeforeScheduleKey: sp.After.Key, CurrentPaletteKey: p.After().PaletteKey(), LayoutKey: p.After().Layout().Info().Key, Camera: c, Policy: cliff.SchedulePolicy{Key: cliff.Key{3}, BootstrapKey: sp.After.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
-	maint, e := cliff.PrepareSchedule(p.After(), input, snap, r7CliffLimits())
+	maint, e := cliff.PrepareSchedulePathingConsumed(p.After(), input, snap, r7CliffLimits(), nil, r21BlightPathingReference)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -72,7 +72,7 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 	bp := deferred.Next
 	oldBP := bp.Info()
 	stages := 0
-	stream, e := cliff.PrepareScheduleConsumed(p.After(), input, snap, r7CliffLimits(), func(step cliff.ScheduleExecution) error {
+	stream, e := cliff.PrepareSchedulePathingConsumed(p.After(), input, snap, r7CliffLimits(), func(step cliff.ScheduleExecution) error {
 		prior := bp
 		identity := prior.Info()
 		stage := prior.SurfaceRoot()
@@ -87,7 +87,7 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 		bp = part.Next
 		stages++
 		return nil
-	})
+	}, r21BlightPathingReference)
 	if e != nil || stages != 16 || len(stream.Executions) != 0 {
 		t.Fatal("同步荒芜阶段不完整", e, stages)
 	}
@@ -99,4 +99,14 @@ func TestR11RampBlightFourNeighborNativeReference(t *testing.T) {
 	if e != nil || owned != bp.Cost().OwnedBytes {
 		t.Fatal("荒芜union重算借用Surface或重复引用", e, owned, bp.Cost())
 	}
+}
+
+// 此Standalone只声明全零selector1参考格，BP的16几何阶段仍沿真实同步consumer。
+func r21BlightPathingReference(step cliff.ScheduleExecution) (cliff.SchedulePathingResult, error) {
+	if step.Kind != cliff.SchedulePathing || step.Surface == nil {
+		return cliff.SchedulePathingResult{}, errors.New("荒芜参考寻路阶段身份无效")
+	}
+	g := step.Surface.Layout().Info()
+	x, y := uint32(step.Chunk)%g.ChunkWidth*16, uint32(step.Chunk)/g.ChunkWidth*16
+	return cliff.SchedulePathingResult{VisitedCells: (min(x+16, g.CellWidth*4) - x) * (min(y+16, g.CellHeight*4) - y)}, nil
 }

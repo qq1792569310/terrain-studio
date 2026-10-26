@@ -270,7 +270,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if waterAuthorPlan != nil {
 		terrain, pathing, err = d.planWaterTerrain(meta, waterAuthorPlan, false)
 	} else {
-		terrain, err = d.planTerrainWithHeightAuthor(meta, points, authorChanged, work, draws, heightAuthor)
+		terrain, err = d.planTerrain(meta, points, authorChanged, work, draws)
 	}
 	if err != nil {
 		return BrushReceipt{}, err

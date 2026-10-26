@@ -564,7 +564,7 @@ func TestR11TerrainScheduleScopeRaceAndReplay(t *testing.T) {
 	}
 }
 
-// 只读实际已执行键；selector3正文来自正向操作前，不从新height重算期望。
+// 只读实际执行键作跨消费者核对；独立层0数值另由作者核合同约束。
 func r18ExecutedWPMKeys(t *testing.T, state *cliff.State) []cliff.Key {
 	t.Helper()
 	chunks := state.ScheduleChunks()
@@ -609,7 +609,7 @@ func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
 	r, resources := r11Open(t, source)
 	R11TestMaintain(t, d, r)
 	if !r.TerrainScopeReady() || r.TerrainState().ScheduleInfo().PendingCount != 0 {
-		t.Fatal("高度负合同必须从真正clean暖前态开始")
+		t.Fatal("高度维护合同必须从真正clean暖前态开始")
 	}
 	beforeState := r.TerrainState()
 	beforeCells, beforeKeys := r18HeightWPM(t, d)
@@ -662,27 +662,32 @@ func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
 		t.Fatal("正向高度没有实际作者净变化")
 	}
 	author := height.Terrain.Info()
-	assertNoPathing := func(name string, p *editdoc.TerrainPlan) {
+	assertNoPathing := func(name string, p *editdoc.TerrainPlan, wantCells []byte, wantKeys []cliff.Key, wantTouched bool) {
 		t.Helper()
 		sp := p.SchedulePatch()
 		if len(sp.PathingChunks) != 0 {
-			t.Fatal(name, "正向高度新增延迟WPM块", sp.PathingChunks)
+			t.Fatal(name, "无新原因的阶段新增WPM块", sp.PathingChunks)
 		}
 		for _, action := range sp.Actions {
 			if action.Kind == cliff.SchedulePathing {
-				t.Fatal(name, "正向高度新增真实WPM动作", action)
+				t.Fatal(name, "无新原因的阶段新增真实WPM动作", action)
 			}
 		}
 		cells, keys := r18HeightWPM(t, d)
-		if !bytes.Equal(cells, beforeCells) || !reflect.DeepEqual(keys, beforeKeys) || d.State().PathingTouched != beforeTouched {
-			t.Fatal(name, "正向高度改写最近实际WPM或物化资格")
+		if !bytes.Equal(cells, wantCells) || !reflect.DeepEqual(keys, wantKeys) || d.State().PathingTouched != wantTouched {
+			t.Fatal(name, "最近实际WPM或物化资格被无因改写")
 		}
 	}
-	assertNoPathing("作者", height.Terrain)
+	assertNoPathing("作者", height.Terrain, beforeCells, beforeKeys, beforeTouched)
+	pathingPending := false
 	for _, c := range height.Terrain.AfterSurface().ScheduleChunks() {
-		if c.Dirty&(8|0x8000) != 0 {
-			t.Fatal("clean前态的正向height引入WPM/完整Build原因", c)
+		if c.Dirty&0x8000 != 0 || c.Dirty&8 != 0 {
+			t.Fatal("clean前态的正向height误加完整Build或旧0008原因", c)
 		}
+		pathingPending = pathingPending || c.Dirty&0x100 != 0
+	}
+	if !pathingPending {
+		t.Fatal("正向height没有留下真实0100维护原因")
 	}
 	heightDelta := R11TestBridge(t, height)
 	if err = r.Apply(heightDelta); err != nil {
@@ -702,7 +707,19 @@ func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
 		t.Fatal("维护前恢复冒可画新帧", e)
 	}
 	maintenance := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
-	assertNoPathing("真实维护", maintenance.TerrainPlan)
+	pathingPatch := maintenance.TerrainPlan.SchedulePatch()
+	pathingAction := false
+	for _, action := range pathingPatch.Actions {
+		pathingAction = pathingAction || action.Kind == cliff.SchedulePathing
+	}
+	maintainedCells, maintainedKeys := r18HeightWPM(t, d)
+	maintainedTouched := d.State().PathingTouched
+	if len(pathingPatch.PathingChunks) == 0 || !pathingAction || !maintainedTouched || !reflect.DeepEqual(r18ExecutedWPMKeys(t, pathingPatch.Next), maintainedKeys) {
+		t.Fatal("warm0100没有经真实M消费并封入同体执行根")
+	}
+	if !reflect.DeepEqual(r18ExecutedWPMKeys(t, beforeState), beforeKeys) || checkpoint.Info() != checkpointInfo {
+		t.Fatal("真实层0维护追写了作者前旧根或CP")
+	}
 	heightAction := false
 	for _, action := range maintenance.TerrainPlan.SchedulePatch().Actions {
 		heightAction = heightAction || action.Kind == cliff.ScheduleHeight
@@ -714,13 +731,13 @@ func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
 		if err = owner.Apply(maintenance); err != nil {
 			t.Fatal(err)
 		}
-		if !owner.TerrainScopeReady() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, owner.TerrainState()), beforeKeys) {
-			t.Fatal("旧WPM键保持时不能完成真实scope")
+		if !owner.TerrainScopeReady() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, owner.TerrainState()), maintainedKeys) || owner.TerrainState().ScheduleInfo() != maintenance.TerrainPlan.Info().AfterSchedule {
+			t.Fatal("实际WPM执行根没有进入同体scope消费者")
 		}
 	}
 	tail = append(tail, maintenance)
 	clean := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
-	assertNoPathing("后续clean维护", clean.TerrainPlan)
+	assertNoPathing("后续clean维护", clean.TerrainPlan, maintainedCells, maintainedKeys, maintainedTouched)
 	for _, owner := range []*Renderer{r, pending} {
 		if err = owner.Apply(clean); err != nil {
 			t.Fatal(err)
@@ -778,10 +795,10 @@ func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
 	if presented := r.Status().LastPresented; presented == nil || presented.Identity != id {
 		t.Fatal("延迟旧flight把当前成功帧重标", presented)
 	}
-	// 维护后的三尾仍从相同CP恢复；正文键可变，最近实际WPM键必须保持。
+	// 维护后的三尾仍从相同CP恢复；最近实际M的执行根保持，不回到高度前旧键。
 	completedSource := R11TestFresh(t, d, source, shadow, model, checkpoint, tail)
 	restored, _ := r11Open(t, completedSource)
-	if !restored.TerrainScopeReady() || restored.TerrainState().Info() != after.Info() || restored.TerrainState().ScheduleInfo() != after.ScheduleInfo() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, restored.TerrainState()), beforeKeys) || checkpoint.Info() != checkpointInfo {
+	if !restored.TerrainScopeReady() || restored.TerrainState().Info() != after.Info() || restored.TerrainState().ScheduleInfo() != after.ScheduleInfo() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, restored.TerrainState()), maintainedKeys) || checkpoint.Info() != checkpointInfo {
 		t.Fatal("维护后暖恢复重冷或消耗原CP")
 	}
 	restoredPacket := r6Packet(t, restored)

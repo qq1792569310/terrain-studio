@@ -120,6 +120,13 @@ type scheduleRoot struct {
 
 type ScheduleStageConsumer func(ScheduleExecution) error
 
+// 寻路反馈只属于这次同步调用，不留入历史或公网载荷。
+type SchedulePathingResult struct {
+	VisitedCells     uint32
+	Selector1Changed bool
+}
+type SchedulePathingConsumer func(ScheduleExecution) (SchedulePathingResult, error)
+
 // writer只服务本笔私有schedule页；freeze撤销本epoch所有写权，旧pageSet完全不变。
 type scheduleWriter struct {
 	chunks    privatePageWriter[ChunkSchedule]
@@ -491,14 +498,23 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
 func prepareScheduleNative(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
-	return prepareSchedule(before, in, snapshot, limits, nil, true)
+	return prepareSchedule(before, in, snapshot, limits, nil, nil, true)
 }
 
 // consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
 func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
-	return guardNativeRead(func() (SchedulePatch, error) { return prepareSchedule(before, in, snapshot, limits, consume, false) })
+	return guardNativeRead(func() (SchedulePatch, error) {
+		return prepareSchedule(before, in, snapshot, limits, consume, nil, false)
+	})
 }
-func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, collect bool) (SchedulePatch, error) {
+
+// 生产Doc必须同步消费真实层0；nil不能冒作一次无净变化的执行。
+func PrepareSchedulePathingConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer) (SchedulePatch, error) {
+	return guardNativeRead(func() (SchedulePatch, error) {
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil)
+	})
+}
+func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, collect bool) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
 		return SchedulePatch{}, fault(IdentityMismatch, "schedule-input", "worker真实前驱、tick或冷根不符")
 	}
@@ -549,11 +565,15 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	n.schedule = &root
 	out := SchedulePatch{Before: before.ScheduleInfo()}
 	var pinned *State
+	var borrowed *State
 	var liveBound uint64
 	checkPeak := func(extra uint64) error {
 		states := []*State{n}
 		if pinned != nil {
 			states = append(states, pinned)
+		}
+		if borrowed != nil {
+			states = append(states, borrowed)
 		}
 		for _, step := range out.Executions {
 			states = append(states, step.Surface)
@@ -582,9 +602,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		liveBound = live + extra
 		return nil
 	}
-	emit := func(kind ScheduleActionKind, id ChunkID) error {
+	freezeStage := func(kind ScheduleActionKind, id ChunkID) (ScheduleExecution, error) {
 		if e := checkPeak(uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(root.resident))*4); e != nil {
-			return e
+			return ScheduleExecution{}, e
 		}
 		frozen := root
 		frozen.writer = nil
@@ -595,14 +615,20 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stage.refreshTopologyCost()
 		stage.seal()
 		writer.freeze()
-		step := ScheduleExecution{Kind: kind, Chunk: id, Surface: stage}
+		return ScheduleExecution{Kind: kind, Chunk: id, Surface: stage}, nil
+	}
+	emit := func(kind ScheduleActionKind, id ChunkID) error {
+		step, e := freezeStage(kind, id)
+		if e != nil {
+			return e
+		}
 		if collect {
 			out.Executions = append(out.Executions, step)
 		} else if consume != nil {
 			if e := consume(step); e != nil {
 				return e
 			}
-			pinned = stage
+			pinned = step.Surface
 		}
 		return nil
 	}
@@ -761,17 +787,44 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	for _, id := range root.resident {
 		create(id)
 	}
-	pathing := func(id ChunkID) {
+	pathing := func(id ChunkID) error {
+		if pathingConsumer == nil {
+			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
+		}
+		step, e := freezeStage(SchedulePathing, id)
+		if e != nil {
+			return e
+		}
+		// BP仍可持有上一几何Stage；短借寻路Stage必须另计，不能顶掉pinned。
+		borrowed = step.Surface
+		if e = checkPeak(2*schedulePatchBytes(out) + 256); e != nil {
+			borrowed = nil
+			return e
+		}
+		feedback, e := pathingConsumer(step)
+		borrowed = nil
+		if e != nil {
+			return e
+		}
+		if feedback.VisitedCells > 256 || feedback.VisitedCells == 0 && feedback.Selector1Changed {
+			return fault(IdentityMismatch, "schedule-pathing-feedback", "寻路反馈超出单块实际访问域")
+		}
 		v := get(id)
-		v.Dirty &^= 8
+		v.Dirty &^= 0x0100
+		if feedback.Selector1Changed {
+			v.Dirty |= 0x0020
+		}
 		set(v)
 		out.PathingChunks = append(out.PathingChunks, id)
 		action(SchedulePathing, id, v.Dirty)
+		return nil
 	}
 	if in.Policy.EditorPathingEnabled {
 		for _, id := range n.layout.ColdChunkOrder() {
-			if get(id).Dirty&8 != 0 {
-				pathing(id)
+			if get(id).Dirty&0x0100 != 0 {
+				if e := pathing(id); e != nil {
+					return SchedulePatch{}, e
+				}
 			}
 		}
 	}
@@ -785,7 +838,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 				return SchedulePatch{}, e
 			}
 			if in.Policy.EditorPathingEnabled {
-				pathing(id)
+				if e := pathing(id); e != nil {
+					return SchedulePatch{}, e
+				}
 			}
 			if e := build(id, ScheduleBuild); e != nil {
 				return SchedulePatch{}, e
@@ -1142,15 +1197,29 @@ func scheduleStageUpper(s *State, snapshot GroundSnapshot, id ChunkID, kind Sche
 	return n, nil
 }
 
-func (s *State) SchedulePathingCount() uint32 {
-	if !s.Scheduled() {
-		return 0
+// 上界只用于首次分配前信用，不替代真实顺序、访问或调用次数。
+func (s *State) SchedulePathingUpperBound(in ScheduleInput) (uniqueChunks, calls uint32) {
+	if !s.Scheduled() || !in.Policy.EditorPathingEnabled {
+		return 0, 0
 	}
-	var count uint32
+	var unique, total uint64
 	for index := uint32(0); index < s.layout.info.ChunkWidth*s.layout.info.ChunkHeight; index++ {
-		if pageGet(s.schedule.chunks, index).Dirty&8 != 0 {
-			count++
+		v := pageGet(s.schedule.chunks, index)
+		inside := scheduleRect(v.StoredBounds, in.Camera.Rect)
+		if inside && v.Flags&2 == 0 {
+			continue // 前置FullBuild真实清全WORD，不保留或补造100。
+		}
+		physical := v.Dirty&0x0100 != 0
+		resident := inside && v.Flags&2 != 0 && v.Dirty&0x8000 != 0 && scheduleFrustum(v.StoredBounds, in.Camera)
+		if physical || resident {
+			unique++
+		}
+		if physical {
+			total++
+		}
+		if resident {
+			total++
 		}
 	}
-	return count
+	return uint32(min(unique, uint64(math.MaxUint32))), uint32(min(total, uint64(math.MaxUint32)))
 }

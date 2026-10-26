@@ -215,7 +215,7 @@ func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
 			snap := s
 			snap.Stamp = state.Info().GroundStamp
 			snap.View.Native = state.NativePoints()
-			v, e := PrepareSchedule(state, ScheduleInput{DocID: snap.Stamp.DocumentID, AuthorRevision: snap.Stamp.Revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: q.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: state.Layout().Info().Key, Camera: camera, Policy: SchedulePolicy{Key: Key{15, 34}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}, snap, rlimits())
+			v, e := PrepareSchedulePathingConsumed(state, ScheduleInput{DocID: snap.Stamp.DocumentID, AuthorRevision: snap.Stamp.Revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: q.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: state.Layout().Info().Key, Camera: camera, Policy: SchedulePolicy{Key: Key{15, 34}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}, snap, rlimits(), nil, r21SchedulePathingReference)
 			if e != nil {
 				t.Fatal(e)
 			}

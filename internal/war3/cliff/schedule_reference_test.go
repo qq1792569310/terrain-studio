@@ -141,11 +141,21 @@ func r11ScheduleMaintain(t *testing.T, s *State, snap GroundSnapshot, rect [4]fl
 	t.Helper()
 	snap.Stamp = s.stamp
 	snap.View.Patch = nil
-	p, e := PrepareSchedule(s, r11ScheduleInput(s, rect), snap, rlimits())
+	p, e := PrepareSchedulePathingConsumed(s, r11ScheduleInput(s, rect), snap, rlimits(), nil, r21SchedulePathingReference)
 	if e != nil {
 		t.Fatal(e)
 	}
 	return p
+}
+
+// Standalone声明每格selector1前后均为0；只证调度/BP阶段，不冒Doc真实WPM规则。
+func r21SchedulePathingReference(step ScheduleExecution) (SchedulePathingResult, error) {
+	if step.Kind != SchedulePathing || step.Surface == nil {
+		return SchedulePathingResult{}, fault(IdentityMismatch, "reference-pathing", "参考阶段身份无效")
+	}
+	g := step.Surface.Layout().Info()
+	x, y := uint32(step.Chunk)%g.ChunkWidth*16, uint32(step.Chunk)/g.ChunkWidth*16
+	return SchedulePathingResult{VisitedCells: (min(x+16, g.CellWidth*4) - x) * (min(y+16, g.CellHeight*4) - y)}, nil
 }
 func r11ScheduleEdges(t *testing.T) {
 	t.Helper()

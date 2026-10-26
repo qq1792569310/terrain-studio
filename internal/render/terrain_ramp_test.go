@@ -849,6 +849,76 @@ func R11TestFresh(t *testing.T, d *editdoc.Document, s InitialScene, sh FixedSha
 	return fresh
 }
 
+// 只为下述平地两层夹具声明独立反馈：无水坡特殊贡献、两ground均许可；不是Doc实际WPM证明。
+func r21HeaderPathingReference(t *testing.T, points [][7]byte, width, height uint32) cliff.SchedulePathingConsumer {
+	t.Helper()
+	if width < 2 || height < 2 || uint64(len(points)) != uint64(width)*uint64(height) {
+		t.Fatal("表头参考consumer的声明点数量／尺寸不符")
+	}
+	w, h := int(width-1)*4, int(height-1)*4
+	cells := make([]byte, w*h)
+	flags := func(x, y int, read func(uint32) ([7]byte, error)) (byte, error) {
+		tx, ty := x/4, y/4
+		lo, hi := byte(15), byte(0)
+		for _, offset := range [4][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+			point, err := read(uint32((ty+offset[1])*int(width) + tx + offset[0]))
+			if err != nil {
+				return 0, err
+			}
+			if binary.LittleEndian.Uint16(point[:2])&0x3fff != 8192 || point[4]&0xf0 != 0 {
+				return 0, fmt.Errorf("表头参考consumer超出声明的平面／无水坡荒芜输入")
+			}
+			lo, hi = min(lo, point[6]&15), max(hi, point[6]&15)
+		}
+		if lo != hi {
+			return 5, nil
+		}
+		return 0, nil
+	}
+	// 初值取本夹具声明的cold点，不从运行中的层0或末尾Stage回填。
+	readCold := func(id uint32) ([7]byte, error) {
+		if uint64(id) >= uint64(len(points)) {
+			return [7]byte{}, fmt.Errorf("表头参考cold点越界")
+		}
+		return points[id], nil
+	}
+	for x := 0; x < w; x++ {
+		for y := 0; y < h; y++ {
+			value, err := flags(x, y, readCold)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cells[y*w+x] = value
+		}
+	}
+	return func(step cliff.ScheduleExecution) (cliff.SchedulePathingResult, error) {
+		if step.Kind != cliff.SchedulePathing || step.Surface == nil || step.Surface.Layout().Info().Width != width || step.Surface.Layout().Info().Height != height {
+			return cliff.SchedulePathingResult{}, fmt.Errorf("表头参考consumer的Stage／布局不符")
+		}
+		layout := step.Surface.Layout().Info()
+		if uint64(step.Chunk) >= uint64(layout.ChunkWidth)*uint64(layout.ChunkHeight) {
+			return cliff.SchedulePathingResult{}, fmt.Errorf("表头参考consumer的chunk越界")
+		}
+		cx, cy := int(step.Chunk)%int(layout.ChunkWidth), int(step.Chunk)/int(layout.ChunkWidth)
+		readStage := func(id uint32) ([7]byte, error) {
+			return step.Surface.ProjectAuthorPoint(cliff.PointID(id), [7]byte{255, 63, 0, 0, 0xf0, 0, 15})
+		}
+		var result cliff.SchedulePathingResult
+		for x := cx * 16; x < min(w, cx*16+16); x++ {
+			for y := cy * 16; y < min(h, cy*16+16); y++ {
+				value, err := flags(x, y, readStage)
+				if err != nil {
+					return cliff.SchedulePathingResult{}, err
+				}
+				result.Selector1Changed = result.Selector1Changed || cells[y*w+x] != value
+				cells[y*w+x] = value
+				result.VisitedCells++
+			}
+		}
+		return result, nil
+	}
+}
+
 // 此子例只用公开纯核构造合法维护State，再核B完整表和帧边界消费；不伪造Doc opaque Plan。
 func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 	t.Helper()
@@ -916,6 +986,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	pathingReference := r21HeaderPathingReference(t, points, 17, 17)
 	before, after := points[144], points[144]
 	after[6] = after[6]&0xf0 | 3
 	snapshot := snap
@@ -949,7 +1020,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 		t.Fatal(e)
 	}
 	sum := state.ScheduleInfo()
-	executed, e := cliff.PrepareSchedule(state, cliff.ScheduleInput{DocID: doc, AuthorRevision: 2, BeforeOrder: sum.Order, AfterOrder: 2, Tick: sum.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: sum.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: layout.Info().Key, Camera: camera, Policy: schedulePolicy(sum.BootstrapKey)}, snapshot, limits)
+	executed, e := cliff.PrepareSchedulePathingConsumed(state, cliff.ScheduleInput{DocID: doc, AuthorRevision: 2, BeforeOrder: sum.Order, AfterOrder: 2, Tick: sum.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: sum.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: layout.Info().Key, Camera: camera, Policy: schedulePolicy(sum.BootstrapKey)}, snapshot, limits, nil, pathingReference)
 	if e != nil {
 		t.Fatal(e)
 	}

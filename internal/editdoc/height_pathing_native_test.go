@@ -185,29 +185,38 @@ func TestR18HeightForwardAndReplayMaskDomains(t *testing.T) {
 	}
 }
 
-func TestR18HeightPathingPendingScheduleAndFailureAtomicity(t *testing.T) {
+func TestR21HeightPathingScheduleAndFailureAtomicity(t *testing.T) {
 	d := r11ScaleDocument(t, 17)
 	r11Maintain(t, d)
 	heldSurface := d.terrainRuntime.surface
 	heldPages := append([][]pathingCell(nil), d.pathing.pages...)
+	heldCopies := make([][]pathingCell, len(heldPages))
+	for i := range heldPages {
+		heldCopies[i] = append([]pathingCell(nil), heldPages[i]...)
+	}
 	v := applyOK(t, d, "scheduled-height", Edit{Height: []HeightEdit{{Rect: [4]int{8, 8, 8, 8}, DeltaRaw: 1}}})
 	if v.Terrain == nil || v.Terrain.Info().Kind != TerrainPlanHeightMaterial || d.State().PathingTouched {
 		t.Fatal("高度来源改变Kind或触及寻路")
 	}
+	var marked bool
 	for _, c := range d.terrainRuntime.surface.ScheduleChunks() {
 		if c.Dirty&0x8008 != 0 {
-			t.Fatal("正向height新增pathing／Build", c)
+			t.Fatal("正向height新增旧0008／Build", c)
 		}
+		marked = marked || c.Dirty&0x0100 != 0
 	}
-	r11Maintain(t, d)
+	if !marked {
+		t.Fatal("正向height没有100维护请求")
+	}
+	m := r11Maintain(t, d)
 	before, _ := heldSurface.Point(cliff.PointID(8*17 + 8))
 	after, _ := d.terrainRuntime.surface.Point(cliff.PointID(8*17 + 8))
-	if after.Position[2] != before.Position[2]+0.25 || d.State().PathingTouched {
-		t.Fatal("真实维护未更新高度或重推WPM", before, after)
+	if after.Position[2] != before.Position[2]+0.25 || !d.State().PathingTouched || len(m.Terrain.SchedulePatch().PathingChunks) == 0 {
+		t.Fatal("真实维护未更新高度或没有消费WPM", before, after)
 	}
 	for i := range heldPages {
-		if &heldPages[i][0] != &d.pathing.pages[i][0] {
-			t.Fatal("维护换写旧暖页", i)
+		if !reflect.DeepEqual(heldPages[i], heldCopies[i]) {
+			t.Fatal("维护写穿旧暖页", i)
 		}
 	}
 	state, points, surface := d.State(), r8Points(t, d), d.terrainRuntime.surface
@@ -224,7 +233,7 @@ func TestR18HeightPathingPendingScheduleAndFailureAtomicity(t *testing.T) {
 		t.Fatal("同命令失败后不能重试", err)
 	}
 
-	// 已有材质0x8000／0x0008请求不得被后续height清除。
+	// 已有材质0x8000／0x0100请求不得被后续height清除。
 	_, err := d.BeginBrush(command(d, "paint-begin"), BrushBegin{StrokeID: "paint", Tool: BrushTexture, Size: 1, Shape: BrushSquare, RulesID: d.brushRules.ID, Texture: &TextureBrush{GroundID: d.terrain.GroundIDs[0], Variation: 1}})
 	if err != nil {
 		t.Fatal(err)
@@ -233,7 +242,7 @@ func TestR18HeightPathingPendingScheduleAndFailureAtomicity(t *testing.T) {
 	endOK(t, d, "paint", 1, false)
 	var pending []cliff.ChunkID
 	for _, c := range d.terrainRuntime.surface.ScheduleChunks() {
-		if c.Dirty&0x8008 != 0 {
+		if c.Dirty&0x8100 != 0 {
 			pending = append(pending, c.ID)
 		}
 	}
@@ -243,7 +252,7 @@ func TestR18HeightPathingPendingScheduleAndFailureAtomicity(t *testing.T) {
 	applyOK(t, d, "height-after-paint", Edit{Height: []HeightEdit{{Rect: [4]int{8, 8, 8, 8}, DeltaRaw: 1}}})
 	for _, id := range pending {
 		c, e := d.terrainRuntime.surface.ScheduleChunk(id)
-		if e != nil || c.Dirty&0x8008 == 0 {
+		if e != nil || c.Dirty&0x8100 == 0 {
 			t.Fatal("height清除了合法pending", id, e)
 		}
 	}

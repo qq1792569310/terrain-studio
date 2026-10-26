@@ -402,11 +402,6 @@ func terrainTrace(points []cliff.PointChange, kind TerrainPlanKind) [32]byte {
 
 // 当前分支在Doc锁内建立；After借用不进宿主BVH，也不等待渲染或IO。
 func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorChanged bool, work *cliff.TopologyWork, draws uint64) (*TerrainPlan, error) {
-	return d.planTerrainWithHeightAuthor(meta, points, authorChanged, work, draws, false)
-}
-
-// 正向高度来源由已验证入口传入；历史、水和拓扑作者继续使用默认路径。
-func (d *Document) planTerrainWithHeightAuthor(meta Meta, points []TerrainPointChange, authorChanged bool, work *cliff.TopologyWork, draws uint64, heightAuthor bool) (*TerrainPlan, error) {
 	r := d.terrainRuntime
 	if r == nil {
 		return nil, nil
@@ -421,7 +416,7 @@ func (d *Document) planTerrainWithHeightAuthor(meta Meta, points []TerrainPointC
 	if r.surface.Scheduled() && len(points) == 0 && !authorChanged && work == nil && (d.specialPending == nil || !d.specialPending.structural) {
 		return nil, nil
 	}
-	if e := d.preflightTerrainCandidate(points, work, false); e != nil {
+	if e := d.preflightTerrainCandidate(points, work, nil); e != nil {
 		return nil, e
 	}
 	lim := r.limits
@@ -490,7 +485,6 @@ func (d *Document) planTerrainWithHeightAuthor(meta Meta, points []TerrainPointC
 		if work != nil {
 			w = *work
 		}
-		w.HeightAuthor = heightAuthor
 		if len(w.GroundIDs) == 0 {
 			w.GroundIDs = r.surface.GroundIDs()
 		}
