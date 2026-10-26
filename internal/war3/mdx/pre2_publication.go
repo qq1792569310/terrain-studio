@@ -1,0 +1,93 @@
+package mdx
+
+import "math"
+
+// 只接真实后序回调中的opaque token；不接可伪造setter正文或回放过期发布。
+func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublication) error {
+	if s == nil || node == nil || !node.active || node.consumed || node.candidate == nil || !node.candidate.busy || node.info.NativeKind != 5 {
+		return p2err("单node发布token不在真实同步调用域")
+	}
+	if key.DocID != node.info.Key.DocID || key.ModelInstanceID != node.info.Key.ModelInstanceID || key.Generation != node.info.Key.Generation {
+		return p2err("单node模型身份不符")
+	}
+	if s.stamp.DocID != node.info.DocID || s.stamp.Revision != node.info.Revision || s.stamp.TerrainOrder != node.info.TerrainOrder || s.stamp.SimulationRevision != node.info.SimulationRevision || s.stamp.SampleSerial != node.info.SampleSerial || s.stamp.CameraRevision != node.info.CameraRevision {
+		return p2err("单node不是PRE2候选的共同事件")
+	}
+	m := s.models[key]
+	if m == nil || m.retired || m.definition.info.SourceSHA != node.info.SourceSHA || m.definition.info.Format != node.definition.info.Format || m.definition.info.Target != node.definition.info.Target {
+		return p2err("单node源或实例不符")
+	}
+	ord := node.info.SourceOrdinal
+	if int(ord) >= len(m.emitters) || m.definition.emitters[ord].public.NodeIndex != node.info.SourceNode {
+		return p2err("单node源序不符")
+	}
+	e := s.emitters[m.emitters[ord]]
+	if e == nil {
+		return p2err("单node物理槽缺失")
+	}
+	if e.flags&0x800 == 0 && math.Abs(float64(node.delta)) >= math.Ldexp(1, -22) {
+		if err := s.reserveDirectory(&s.active, 1); err != nil {
+			return err
+		}
+	}
+	source := m.definition.emitters[ord]
+	p := source.properties
+	values := [8]float32{e.parameters.speed, e.parameters.variation, p.Latitude, e.parameters.gravity, e.parameters.rate, e.parameters.length, e.parameters.width, 0}
+	latitudeWrite := false
+	if e.flags&1 != 0 {
+		values[7] = 1
+	}
+	for i, t := range source.tracks {
+		if i == 7 && (t == nil || t.compiledCount == 0) {
+			values[i] = 1
+			continue
+		}
+		v, _, write := ribbonSample(t, node.sequence, node.frame, node.globals, m.definition.globals, m.definition.sequences, node.flags&1 != 0, false, &e.modelTrackCache[i])
+		if i == 2 {
+			latitudeWrite = write || t == nil || t.compiledCount == 0
+		}
+		if write {
+			values[i] = v[0]
+		} else if t == nil || t.compiledCount == 0 {
+			switch i {
+			case 0:
+				values[i] = p.Speed
+			case 1:
+				values[i] = p.Variation
+			case 2:
+				values[i] = p.Latitude
+			case 3:
+				values[i] = p.Gravity
+			case 4:
+				values[i] = p.EmissionRate
+			case 5:
+				values[i] = p.Length
+			case 6:
+				values[i] = p.Width
+			}
+		}
+		if !p2finite(values[i]) {
+			return p2err("单node参数非有限")
+		}
+	}
+	e.flags &^= 1
+	if values[7] > 0 && p.Squirt == 0 {
+		e.flags |= 1
+	}
+	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
+		e.flags |= 0x20
+	}
+	e.parameters.speed, e.parameters.variation = values[0], values[1]
+	if latitudeWrite {
+		e.parameters.latitude = p2latitude(values[2])
+	}
+	e.parameters.gravity, e.parameters.rate = values[3], max(values[4], 0)
+	e.parameters.length, e.parameters.width = values[5], values[6]
+	if err := s.publishNodeRuntime(e, node.world, node.sortCenter, node.delta); err != nil {
+		return err
+	}
+	m.time = ClassicTime{Sequence: node.sequence, FrameMS: node.frame}
+	m.published = true
+	node.consumed = true
+	return s.checkBudget(0, 0, 0)
+}

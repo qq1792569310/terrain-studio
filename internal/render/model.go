@@ -13,6 +13,7 @@ type modelGPU struct {
 	box        bounds
 	definition *mdx.ClassicDefinition
 	pre2       *mdx.PRE2Definition
+	ribbon     *mdx.RibbonDefinition
 	data       mdx.ClassicGeometry
 	geosets    []classicGeometryGPU
 }
@@ -28,8 +29,11 @@ type objectGPU struct {
 
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
 	var b bounds
-	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) {
-		return b, fmt.Errorf("%w：模型没有主网格或PRE2消费者", ErrInvalidInput)
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) {
+		return b, fmt.Errorf("%w：模型没有主网格、PRE2或RIBB消费者", ErrInvalidInput)
+	}
+	if err := validateRibbonAsset(m); err != nil {
+		return b, err
 	}
 	if m.Definition != nil && m.PRE2 != nil && (m.Definition.Info().SourceSHA != m.PRE2.Info().SourceSHA || m.Definition.Info().Target != m.PRE2.Info().Target) {
 		return b, fmt.Errorf("%w：主网格与PRE2不是同源同目标定义", ErrConflict)

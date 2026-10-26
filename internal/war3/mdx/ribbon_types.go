@@ -1,0 +1,169 @@
+package mdx
+
+import (
+	"errors"
+	"fmt"
+)
+
+const RibbonCompilerABI uint32 = 1
+
+var (
+	ErrRibbonInput       = errors.New("RIBB输入无效")
+	ErrRibbonUnsupported = errors.New("RIBB实际消费者尚未支持")
+	ErrRibbonBudget      = errors.New("RIBB完整候选超过预算")
+)
+
+func riberr(s string) error { return fmt.Errorf("%w：%s", ErrRibbonInput, s) }
+func ribbonCopy[T any](source []T) []T {
+	if source == nil {
+		return nil
+	}
+	out := make([]T, len(source))
+	copy(out, source)
+	return out
+}
+
+type RibbonDefinitionInfo struct {
+	Key, SourceSHA                                                                         ClassicDefinitionKey
+	CompilerABI                                                                            uint32
+	Format                                                                                 ClassicFormat
+	Target                                                                                 ClassicTarget
+	SourceVersion                                                                          uint32
+	EmitterCount, MaterialCount, LayerCount, SourceNodeCount, VisualNodeCount              uint32
+	SequenceCount, CompiledSequenceCount, GlobalSequenceCount, CompiledGlobalSequenceCount uint32
+	DefaultSequence                                                                        int32
+	HasAnimationHandle, FullControllerMode, CameraDependent                                bool
+	Dependencies                                                                           ClassicDependencies
+	RetainedBytes                                                                          uint64
+}
+type RibbonEmitterDefinition struct {
+	SourceOrdinal, NodeIndex                                         uint32
+	MaterialID                                                       int32
+	SourcePivot                                                      [3]float32
+	HeightAbove, HeightBelow, LifeSpan, Alpha, Gravity, EmissionRate float32
+	Color                                                            [3]float32
+	Rows, Columns, TextureSlot, Capacity                             uint32
+}
+type RibbonLayerDefinition struct {
+	SourceLayer                    uint32
+	Layer                          ClassicLayer
+	ReplaceableID, RawSamplerFlags uint32
+}
+type RibbonTextureRequirement struct {
+	SourceOrdinal, SourceLayer     uint32
+	TextureID                      int32
+	ReplaceableID, RawSamplerFlags uint32
+	Source                         Texture
+}
+type RibbonCompileBudget struct{ MaxWorkspaceBytes, MaxRetainedBytes, MaxWorkSteps uint64 }
+type RibbonCompileQuote struct {
+	SourceSHA                                                               ClassicDefinitionKey
+	SourceBytes, ParseWorkspaceUpper, TypedDefinitionsUpper                 uint64
+	WorkspacePeakUpper, RetainedUpper, WorkStepsUpper                       uint64
+	SourceNodeUpper, EmitterUpper, TrackKeyUpper, LayerUpper, CapacityUpper uint64
+}
+type RibbonModelKey struct {
+	DocID                       string
+	ModelInstanceID, Generation uint64
+}
+type RibbonFrameStamp struct {
+	DocID                                                                                       string
+	Revision, TerrainOrder, SimulationRevision, SampleSerial, PosePublishSerial, CameraRevision uint64
+}
+type RibbonBudget struct {
+	MaxModels, MaxEmitters, MaxPointCapacity, MaxWorkSteps, MaxRuntimeBytes, MaxSnapshotBytes uint64
+}
+type RibbonRuntimeCost struct{ ModelCount, EmitterCount, PointCapacity, LivePairs, MetadataBytes, OwnedBytes uint64 }
+type RibbonModelCreateInput struct {
+	Key    RibbonModelKey
+	Budget RibbonBudget
+}
+type RibbonUpdateQuote struct {
+	BeforeDigest                                                                                              [32]byte
+	MaxPoseCalls                                                                                              uint32
+	RetainedUpper, WorkspacePeakUpper, AdditionalPeakUpper, WorkStepsUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+}
+type RibbonModelQuote struct {
+	DefinitionKey                                                                                                            ClassicDefinitionKey
+	BeforeDigest                                                                                                             [32]byte
+	PointCapacity, RetainedUpper, WorkspacePeakUpper, AdditionalPeakUpper, WorkStepsUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+}
+type ModelPlaybackInput struct {
+	Sequence, FrameMS *int32
+	GlobalElapsedMS   *uint32
+	Speed             *float32
+	Paused            *bool
+}
+type ModelAnimationInput struct {
+	AnimationCurrentMS *uint32
+	IncrementMS        *int32
+}
+type ModelPoseInput struct {
+	InstanceWorld [16]float32
+	Camera        ClassicCamera
+}
+type RibbonTickReader func() (uint32, error)
+type ModelPublishHooks struct {
+	ReadRibbonTick  RibbonTickReader
+	PublishPRE2Node func(*ModelNodePublication) error
+}
+type ModelNodePublicationInfo struct {
+	RibbonFrameStamp
+	Key                            RibbonModelKey
+	SourceSHA, RibbonDefinitionKey ClassicDefinitionKey
+	SourceNode, SourceOrdinal      uint32
+	NativeKind                     uint8
+	CallOrdinal                    uint32
+	PublishSerial                  uint64
+}
+type ModelPublicationInfo struct {
+	RibbonFrameStamp
+	Key                                              RibbonModelKey
+	RibbonDefinitionKey, SourceSHA                   ClassicDefinitionKey
+	Format                                           ClassicFormat
+	Target                                           ClassicTarget
+	Sequence, FrameMS, VisualSequence, VisualFrameMS int32
+	LastPoseStamp                                    RibbonFrameStamp
+	Speed                                            float32
+	Paused                                           bool
+	PreviewGlobalElapsedMS                           uint32
+	FullControllerMode, PosePublished                bool
+	Digest, VisualKey, ClockDigest                   [32]byte
+	RetainedBytes                                    uint64
+}
+type RibbonVertex struct {
+	Position [3]float32
+	UV       [2]float32
+}
+type RibbonModelSnapshot struct {
+	Key                        RibbonModelKey
+	DefinitionKey              ClassicDefinitionKey
+	SubmitEnabled              bool
+	EmitterFirst, EmitterCount uint32
+	ModelWorld                 ClassicMatrix48
+	PublicationDigest          [32]byte
+}
+type RibbonEmitterSnapshot struct {
+	DefinitionKey                                                           ClassicDefinitionKey
+	ModelInstanceID, Generation                                             uint64
+	SourceOrdinal, NodeIndex                                                uint32
+	PivotWorld                                                              [3]float32
+	PackedARGB, RuntimeFlags, Capacity, Head, Tail, VertexCount, IndexCount uint32
+	PublishSerial                                                           uint64
+}
+type RibbonSnapshotInfo struct {
+	RibbonFrameStamp
+	Digest, ClockDigest [32]byte
+	RetainedBytes       uint64
+}
+type RibbonSnapshotInput struct{ Stamp RibbonFrameStamp }
+type RibbonSnapshotQuote struct {
+	ModelCount, EmitterCount                                                                       uint64
+	MetadataOwnedUpper, WorkspacePeakUpper, AdditionalPeakUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+}
+type RibbonBudgetRoot struct {
+	Model       *RibbonModelState
+	Publication *ModelPublication
+	Snapshot    *RibbonRenderSnapshot
+}
+type RibbonOwnedCost struct{ ModelBytes, PublicationBytes, SnapshotBytes, TotalBytes uint64 }

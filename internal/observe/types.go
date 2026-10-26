@@ -84,6 +84,7 @@ type PNGReceipt struct {
 	CliffSampleHash    string `json:"cliffSampleHash"`
 	BlightSampleHash   string `json:"blightSampleHash"`
 	PRE2SampleHash     string `json:"pre2SampleHash"`
+	RibbonSampleHash   string `json:"ribbonSampleHash"`
 	TerrainDerivedHash string `json:"terrainDerivedHash"`
 	Path               string `json:"path,omitempty"`
 	SHA256             string `json:"sha256"`

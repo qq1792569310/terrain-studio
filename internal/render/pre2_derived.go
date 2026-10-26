@@ -54,11 +54,21 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 			return nil, modelTokens{}, err
 		}
 		next[key] = o
+		var published mdx.ClassicSampleInput
+		if source.asset.Ribbon != nil {
+			published, err = r.ribbonInput(d.Publication, f, key, source, d.World, d.Appearance.Opacity)
+			if err != nil {
+				return nil, modelTokens{}, err
+			}
+		}
 		if source.asset.Definition != nil {
-			if d.Time.GlobalElapsedMS != input.GlobalElapsedMS || !r.view.NativeCamera.Present {
+			if source.asset.Ribbon == nil && d.Time.GlobalElapsedMS != input.GlobalElapsedMS || !r.view.NativeCamera.Present {
 				return nil, modelTokens{}, fmt.Errorf("%w：派生mesh时基/相机", ErrConflict)
 			}
 			in := mdx.ClassicSampleInput{Time: d.Time, InstanceWorld: war3World(d.World), Camera: r.view.NativeCamera, Opacity: d.Appearance.Opacity}
+			if source.asset.Ribbon != nil {
+				in = published
+			}
 			proof, err := source.asset.Definition.PrepareSampleKey(in)
 			if err != nil {
 				return nil, modelTokens{}, err
@@ -97,6 +107,11 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 		}
 		if source.asset.PRE2 != nil {
 			if err = r.appendPRE2Model(f, key.id, key.generation, modelSourceID{d.Asset, d.SourceKey}); err != nil {
+				return nil, modelTokens{}, err
+			}
+		}
+		if source.asset.Ribbon != nil {
+			if err = r.appendRibbonModel(f, key, modelSourceID{d.Asset, d.SourceKey}); err != nil {
 				return nil, modelTokens{}, err
 			}
 		}

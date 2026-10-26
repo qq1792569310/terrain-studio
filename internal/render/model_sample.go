@@ -39,6 +39,7 @@ type classicFrame struct {
 	blight                                                     *blightFrame
 	terrain                                                    terrainBoundary
 	pre2                                                       *pre2Frame
+	ribbon                                                     *ribbonFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -107,6 +108,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.preparePRE2Frame(input, f); err != nil {
 		return err
 	}
+	if err = r.prepareRibbonFrame(input, f); err != nil {
+		return err
+	}
 	derived, tokens, err := r.prepareDerivedModels(input, f, digest)
 	if err != nil {
 		return err
@@ -120,26 +124,47 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		if source == nil {
 			return fmt.Errorf("%w：实例未接入经典运行体", ErrInvalidInput)
 		}
+		var published mdx.ClassicSampleInput
+		if source.asset.Ribbon != nil {
+			published, err = r.objectRibbonInput(input, f, id, source)
+			if err != nil {
+				return err
+			}
+		}
 		if source.asset.Definition == nil {
 			if err = r.appendObjectPRE2(input, f, id, source); err != nil {
 				return err
 			}
+			if source.asset.Ribbon != nil {
+				if err = r.appendRibbonModel(f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, sourceID(o.object)); err != nil {
+					return err
+				}
+			}
 			continue
 		}
-		if o.sampler == nil || input.Times == nil {
+		if o.sampler == nil || input.Times == nil && source.asset.Ribbon == nil {
 			return fmt.Errorf("%w：主网格缺少经典运行体或时基", ErrInvalidInput)
 		}
 		if !r.view.NativeCamera.Present {
 			return fmt.Errorf("%w：可画模型缺少同版原相机", ErrInvalidInput)
 		}
-		time, e := input.Times.ResolveClassicTime(id, o.object.Asset)
-		if e != nil {
-			return e
+		var time mdx.ClassicTime
+		if source.asset.Ribbon != nil {
+			time = published.Time
+		} else {
+			var e error
+			time, e = input.Times.ResolveClassicTime(id, o.object.Asset)
+			if e != nil {
+				return e
+			}
 		}
-		if time.GlobalElapsedMS != input.GlobalElapsedMS {
+		if source.asset.Ribbon == nil && time.GlobalElapsedMS != input.GlobalElapsedMS {
 			return fmt.Errorf("%w：实例global域与本轮冻结输入不同", ErrConflict)
 		}
 		sampleInput := mdx.ClassicSampleInput{Time: time, InstanceWorld: war3World(o.object.World), Camera: r.view.NativeCamera, Opacity: o.object.Appearance.Opacity}
+		if source.asset.Ribbon != nil {
+			sampleInput = published
+		}
 		f.stats.SnapshotProbeCount++
 		key, e := source.asset.Definition.PrepareSampleKey(sampleInput)
 		if e != nil {
@@ -190,10 +215,18 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		if err = r.appendObjectPRE2(input, f, id, source); err != nil {
 			return err
 		}
+		if source.asset.Ribbon != nil {
+			if err = r.appendRibbonModel(f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, sourceID(o.object)); err != nil {
+				return err
+			}
+		}
 	}
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
 	if err = r.finishPRE2Frame(f); err != nil {
+		return err
+	}
+	if err = r.finishRibbonFrame(f); err != nil {
 		return err
 	}
 	f.stats.Queue20Accepted = uint64(len(f.q20))
@@ -215,6 +248,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.ReadySampleSerial = f.sample
 	r.status.Models = f.stats
 	r.status.PRE2 = PRE2FrameStats{}
+	r.status.Ribbon = RibbonFrameStats{}
+	if f.ribbon != nil {
+		r.status.Ribbon = f.ribbon.stats
+	}
 	if f.pre2 != nil {
 		r.status.PRE2 = f.pre2.stats
 	}

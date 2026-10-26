@@ -3,6 +3,7 @@ package mdx
 import (
 	"math"
 	"math/bits"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
@@ -11,19 +12,20 @@ type pre2Parameters struct {
 	speed, variation, latitude, longitude, gravity, rate, life, width, length float32
 }
 type pre2Emitter struct {
-	id          uint64
-	definition  *PRE2Definition
-	ordinal     uint32
-	model       PRE2ModelKey
-	prototype   PRE2PrototypeID
-	flags       uint32
-	random      pre2Random
-	parameters  pre2Parameters
-	accumulator float32
-	world       ClassicMatrix48
-	sortCenter  [3]float32
-	particles   []PRE2Particle
-	live, free  []uint32
+	modelTrackCache [8]int
+	id              uint64
+	definition      *PRE2Definition
+	ordinal         uint32
+	model           PRE2ModelKey
+	prototype       PRE2PrototypeID
+	flags           uint32
+	random          pre2Random
+	parameters      pre2Parameters
+	accumulator     float32
+	world           ClassicMatrix48
+	sortCenter      [3]float32
+	particles       []PRE2Particle
+	live, free      []uint32
 }
 type pre2Prototype struct {
 	definition *PRE2Definition
@@ -40,6 +42,7 @@ type pre2Model struct {
 // PRE2System由宿主共同逻辑owner独占；三个目录及aux属于进程，而非某个文档或渲染器。
 type PRE2System struct {
 	options               PRE2SystemOptions
+	configuredBudget      PRE2Budget
 	stamp                 PRE2ClockStamp
 	nextID                uint64
 	baseBytes             uint64
@@ -54,13 +57,42 @@ func NewPRE2System(options PRE2SystemOptions) (*PRE2System, error) {
 	if !p2finite(options.Density) || options.Density < 0 {
 		return nil, p2err("密度必须为有限非负值")
 	}
-	return &PRE2System{options: options, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, models: map[PRE2ModelKey]*pre2Model{}, emitters: map[uint64]*pre2Emitter{}}, nil
+	return &PRE2System{options: options, configuredBudget: options.Budget, aux: newPRE2Random(0), prototypes: map[PRE2PrototypeID]*pre2Prototype{}, models: map[PRE2ModelKey]*pre2Model{}, emitters: map[uint64]*pre2Emitter{}}, nil
 }
-func (s *PRE2System) BeginStep(stamp PRE2ClockStamp) (*PRE2System, error) {
+func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE2System, error) {
 	if s == nil || stamp.DocID == "" || len(stamp.DocID) > 128 {
 		return nil, p2err("候选或文档身份无效")
 	}
-	out, err := s.WarmClone()
+	if len(budget) > 1 {
+		return nil, p2err("事件预算超过一项")
+	}
+	source := s
+	if len(budget) == 1 {
+		ceiling := s.configuredBudget
+		effective := ceiling
+		requested := budget[0]
+		pairs := [][3]*uint64{{&requested.MaxEmitters, &ceiling.MaxEmitters, &effective.MaxEmitters}, {&requested.MaxParticles, &ceiling.MaxParticles, &effective.MaxParticles}, {&requested.MaxRuntimeBytes, &ceiling.MaxRuntimeBytes, &effective.MaxRuntimeBytes}, {&requested.MaxSnapshotBytes, &ceiling.MaxSnapshotBytes, &effective.MaxSnapshotBytes}}
+		for _, p := range pairs {
+			if *p[0] != 0 {
+				if *p[1] != 0 && *p[0] > *p[1] {
+					return nil, ErrPRE2Budget
+				}
+				*p[2] = *p[0]
+			}
+		}
+		if effective.MaxRuntimeBytes == 0 || effective.MaxSnapshotBytes == 0 {
+			return nil, ErrPRE2Budget
+		}
+		v := *s
+		v.options.Budget = effective
+		source = &v
+	} else if s.options.Budget != s.configuredBudget {
+		// 省略本事件预算恢复构造时天花板，前次候选的收窄不永久传播。
+		v := *s
+		v.options.Budget = s.configuredBudget
+		source = &v
+	}
+	out, err := source.WarmClone()
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +146,7 @@ func (s *PRE2System) Cost() PRE2Cost {
 	if s == nil {
 		return PRE2Cost{}
 	}
-	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters)), RuntimeBytes: 256 + uint64(cap(s.held)+cap(s.active)+cap(s.retired))*8}
+	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters)), RuntimeBytes: max(uint64(256), uint64(unsafe.Sizeof(*s))) + uint64(cap(s.held)+cap(s.active)+cap(s.retired))*8}
 	for _, e := range s.emitters {
 		c.AllocatedParticles += uint64(cap(e.particles))
 		c.LiveParticles += uint64(len(e.live))

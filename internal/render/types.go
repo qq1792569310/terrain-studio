@@ -251,6 +251,21 @@ type ModelFrameInput struct {
 	PRE2ObjectInstances              map[ObjectID]uint64
 	PRE2DrawModels                   []PRE2ModelIdentity
 	DerivedModels                    []DerivedModelFrame
+	Ribbon                           *mdx.RibbonRenderSnapshot
+	RibbonBindings                   RibbonBindingSource
+	RibbonObjectInstances            map[ObjectID]uint64
+	RibbonDrawModels                 []RibbonModelIdentity
+	ModelPublications                ModelPublicationSource
+}
+
+type RibbonModelIdentity struct{ ModelInstanceID, Generation uint64 }
+
+// 解析器仅同步借用同事件已冻结目录，不得I/O、重入或推进模拟。
+type RibbonBindingSource interface {
+	ResolveRibbonBinding(modelInstanceID uint64) (AssetKey, LogicalSourceKey, error)
+}
+type ModelPublicationSource interface {
+	ResolveModelPublication(ObjectID, AssetKey) (*mdx.ModelPublication, error)
 }
 
 type PRE2ModelIdentity struct{ ModelInstanceID, Generation uint64 }
@@ -264,6 +279,7 @@ type DerivedModelFrame struct {
 	Appearance                  ModelAppearance
 	Time                        mdx.ClassicTime
 	DrawOrdinal                 uint32
+	Publication                 *mdx.ModelPublication
 }
 
 // 只在同步Prepare内借用；解析器不得I/O、重入或推进逻辑状态。
@@ -290,6 +306,8 @@ type ModelAsset struct {
 	Definition       *mdx.ClassicDefinition
 	PRE2             *mdx.PRE2Definition
 	PRE2Textures     []PRE2TextureBinding
+	Ribbon           *mdx.RibbonDefinition
+	RibbonTextures   []RibbonTextureBinding
 	Textures         []ModelTextureBinding
 	Unsupported      []UnsupportedFeature
 }
@@ -298,6 +316,12 @@ type ModelAsset struct {
 type PRE2TextureBinding struct {
 	SourceOrdinal uint32
 	Binding       ModelTextureBinding
+}
+
+// LayerOrdinal是该emitter选中MTLS内部的源层序，不能按TEXS或像素合并。
+type RibbonTextureBinding struct {
+	SourceOrdinal, LayerOrdinal, ReplaceableID uint32
+	Binding                                    ModelTextureBinding
 }
 
 type Object struct {
@@ -444,6 +468,7 @@ type Receipt struct {
 	GlobalElapsedMS            uint32
 	ModelSampleHash            AssetKey
 	PRE2SampleHash             AssetKey
+	RibbonSampleHash           AssetKey
 	WaterSampleHash            AssetKey
 	CliffSampleHash            AssetKey
 	BlightSampleHash           AssetKey
@@ -501,6 +526,14 @@ type PRE2FrameStats struct {
 	Vertices, Indices, OwnedBytes            uint64
 }
 
+// 这是成功准备的逻辑消费，不冒GPU实际执行、显存或物理并发测量。
+type RibbonFrameStats struct {
+	Models, Emitters                  uint64
+	Collected, Accepted, Truncated    uint64
+	NonEmptyStrips, LayerRuns         uint64
+	Vertices, WordIndices, OwnedBytes uint64
+}
+
 type Status struct {
 	DocID                                                                 string
 	Scene, AppliedRevision, LastToken                                     uint64
@@ -509,6 +542,7 @@ type Status struct {
 	DesiredSimulationRevision, ReadySimulationRevision, ReadySampleSerial uint64
 	Models                                                                ModelFrameStats
 	PRE2                                                                  PRE2FrameStats
+	Ribbon                                                                RibbonFrameStats
 	Water                                                                 WaterFrameStats
 	Cliffs                                                                CliffFrameStats
 	CliffUpdate                                                           CliffUpdateStats

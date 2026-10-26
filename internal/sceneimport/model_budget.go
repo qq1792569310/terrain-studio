@@ -1,0 +1,579 @@
+package sceneimport
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path"
+	"reflect"
+	"strings"
+	"unsafe"
+
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/blp"
+)
+
+const ModelColdLimitBytes uint64 = 256 << 20
+const ModelCompileMaxWorkSteps uint64 = 1 << 26
+
+// 三项是本候选当前仍存活正文的绝对值，不是三个独立同额预算。
+type ModelPreparationCost struct{ EncodedBytes, WorkspaceBytes, RetainedBytes uint64 }
+type ModelPreparationCredit interface {
+	Set(ModelPreparationCost) error
+}
+type ModelPreparationBudgetError struct {
+	Stage           string
+	Required, Limit uint64
+}
+
+func (e *ModelPreparationBudgetError) Error() string {
+	return fmt.Sprintf("模型资源分配前预算拒绝：%s需%d，上限%d", e.Stage, e.Required, e.Limit)
+}
+
+type modelPreparationBudget struct {
+	credit      ModelPreparationCredit
+	cost        ModelPreparationCost
+	limit       uint64
+	billed      map[any]uint64
+	directories map[modelIdentity]*modelColdDirectory
+}
+type modelColdAllocation struct {
+	identity any
+	bytes    uint64
+}
+
+// 独立非零leaf只拥有本次真实目录，不回指bank、credit或Prepared。
+type modelColdDirectory struct {
+	asset   render.ModelAsset
+	sources []ResourceSource
+}
+
+func (p *Prepared) VisitModelColdAllocations(yield func(identity any, bytes uint64) error) error {
+	if p == nil || yield == nil {
+		return errors.New("模型冷分配收据/visitor无效")
+	}
+	for _, v := range p.modelColdAllocations {
+		if e := yield(v.identity, v.bytes); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func (i *importer) freezeModelColdReceipt(p *Prepared) error {
+	b := i.modelBank()
+	count := uint64(len(b.billed)) + 1
+	size, e := modelMul(count, uint64(unsafe.Sizeof(modelColdAllocation{})))
+	if e != nil {
+		return e
+	}
+	c := b.cost
+	c.RetainedBytes, e = modelSum(c.RetainedBytes, size)
+	if e != nil {
+		return e
+	}
+	if e = b.set(c); e != nil {
+		return e
+	}
+	rows := make([]modelColdAllocation, int(count))
+	n := 0
+	for id, v := range b.billed {
+		rows[n] = modelColdAllocation{id, v}
+		n++
+	}
+	rows[n] = modelColdAllocation{unsafe.SliceData(rows), size}
+	p.modelColdAllocations = rows
+	p.ModelPreparationCost = b.cost
+	return nil
+}
+
+type modelPreparationStage struct {
+	bank    *modelPreparationBudget
+	held    uint64
+	sources map[string]ResourceSource
+}
+type modelPreparedSourceKey struct{ Path, Source, SHA string }
+
+func (s *modelPreparationStage) add(n uint64) error {
+	c := s.bank.cost
+	v, e := modelSum(c.WorkspaceBytes, n)
+	if e != nil {
+		return e
+	}
+	c.WorkspaceBytes = v
+	if e = s.bank.set(c); e != nil {
+		return e
+	}
+	s.held += n
+	return nil
+}
+func (s *modelPreparationStage) release(n uint64) {
+	if n > s.held {
+		panic("模型临时信用重复归还")
+	}
+	s.held -= n
+	c := s.bank.cost
+	c.WorkspaceBytes -= n
+	_ = s.bank.set(c)
+}
+func modelSum(v ...uint64) (uint64, error) {
+	var n uint64
+	for _, x := range v {
+		if x > math.MaxUint64-n {
+			return 0, errors.New("模型资源成本加法溢出")
+		}
+		n += x
+	}
+	return n, nil
+}
+func modelMul(a, b uint64) (uint64, error) {
+	if b != 0 && a > math.MaxUint64/b {
+		return 0, errors.New("模型资源成本乘法溢出")
+	}
+	return a * b, nil
+}
+func modelCredit(values []ModelPreparationCredit) (*modelPreparationBudget, error) {
+	if len(values) > 1 {
+		return nil, errors.New("模型冷准备只能有一个受信信用owner")
+	}
+	b := &modelPreparationBudget{limit: ModelColdLimitBytes, billed: map[any]uint64{}, directories: map[modelIdentity]*modelColdDirectory{}}
+	if len(values) == 1 {
+		v := values[0]
+		if v == nil {
+			return nil, errors.New("模型冷信用不能显式为nil")
+		}
+		r := reflect.ValueOf(v)
+		if (r.Kind() == reflect.Pointer || r.Kind() == reflect.Interface || r.Kind() == reflect.Func || r.Kind() == reflect.Map || r.Kind() == reflect.Slice) && r.IsNil() {
+			return nil, errors.New("模型冷信用不能为typed nil")
+		}
+		b.credit = v
+	}
+	return b, nil
+}
+func (b *modelPreparationBudget) set(c ModelPreparationCost) error {
+	n, e := modelSum(c.EncodedBytes, c.WorkspaceBytes, c.RetainedBytes)
+	if e != nil {
+		return e
+	}
+	if n > b.limit {
+		return &ModelPreparationBudgetError{"联合encoded/workspace/retained", n, b.limit}
+	}
+	if b.credit != nil {
+		if e = b.credit.Set(c); e != nil {
+			return e
+		}
+	}
+	b.cost = c
+	return nil
+}
+func (i *importer) modelBank() *modelPreparationBudget {
+	if i.modelBudget == nil {
+		i.modelBudget, _ = modelCredit(nil)
+	}
+	return i.modelBudget
+}
+func (b *modelPreparationBudget) hold(kind string, n uint64) (func(), error) {
+	c := b.cost
+	var p *uint64
+	if kind == "encoded" {
+		p = &c.EncodedBytes
+	} else {
+		p = &c.WorkspaceBytes
+	}
+	v, e := modelSum(*p, n)
+	if e != nil {
+		return nil, e
+	}
+	*p = v
+	if e = b.set(c); e != nil {
+		return nil, e
+	}
+	live := true
+	return func() {
+		if live {
+			live = false
+			c := b.cost
+			if kind == "encoded" {
+				c.EncodedBytes -= n
+			} else {
+				c.WorkspaceBytes -= n
+			}
+			_ = b.set(c)
+		}
+	}, nil
+}
+func (b *modelPreparationBudget) restore(c ModelPreparationCost) { _ = b.set(c) }
+
+// 缺Size能力不得读正文探大小；尺寸和Read必须指向同一真实胜出源。
+func (i *importer) modelRead(name string) ([]byte, func(), error) {
+	name = strings.ReplaceAll(strings.TrimSpace(name), "/", `\`)
+	if i.ctx != nil {
+		if e := i.ctx.Err(); e != nil {
+			return nil, nil, e
+		}
+	}
+	sized, ok := i.doc.(interface{ OriginalMemberSize(string) (uint64, error) })
+	if !ok {
+		return nil, nil, fmt.Errorf("模型源%s没有地图只读尺寸能力", name)
+	}
+	n, e := sized.OriginalMemberSize(name)
+	origin := "map"
+	if errors.Is(e, editdoc.ErrMemberNotFound) {
+		if !i.game.Has(name) {
+			return nil, nil, fmt.Errorf("%w：%s", ErrMissing, name)
+		}
+		game, yes := i.game.(interface {
+			SizeSource(string) (uint64, string, error)
+		})
+		if !yes {
+			return nil, nil, fmt.Errorf("模型源%s没有客户端只读尺寸能力", name)
+		}
+		n, origin, e = game.SizeSource(name)
+		if errors.Is(e, os.ErrNotExist) {
+			return nil, nil, fmt.Errorf("%w：%s", ErrMissing, name)
+		}
+	}
+	if e != nil {
+		return nil, nil, &ResourceReadError{Path: name, Source: origin, Cause: e}
+	}
+	if n > uint64(^uint(0)>>1) {
+		return nil, nil, errors.New("模型源尺寸不能由本机int索引")
+	}
+	release, e := i.modelBank().hold("encoded", n)
+	if e != nil {
+		return nil, nil, e
+	}
+	if i.modelStage != nil {
+		if e = i.modelStage.add(uint64(unsafe.Sizeof(ResourceSource{})) + uint64(len(name)+len(origin))*2 + 320); e != nil {
+			release()
+			return nil, nil, e
+		}
+	}
+	data, e := i.read(name)
+	if e != nil {
+		release()
+		return nil, nil, e
+	}
+	actual := i.source(name)
+	if uint64(len(data)) != n || actual.Source != origin {
+		release()
+		return nil, nil, fmt.Errorf("模型资源%s在Size与Read之间来源/尺寸漂移：%s/%d→%s/%d", name, origin, n, actual.Source, len(data))
+	}
+	if i.modelStage != nil {
+		if i.modelStage.sources == nil {
+			i.modelStage.sources = map[string]ResourceSource{}
+		}
+		i.modelStage.sources[actual.Path] = actual
+	}
+	return data, release, nil
+}
+
+// 只计真实FX/通用shore的固定正文；纯Classic正文交还原有renderer目录预算。
+func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
+	b := i.modelBank()
+	additions := map[any]uint64{}
+	tracked := asset.PRE2 != nil || asset.Ribbon != nil || shore
+	if tracked && asset.Definition != nil {
+		additions[asset.Definition] = asset.Definition.Info().RetainedBytes
+	}
+	if asset.PRE2 != nil {
+		additions[asset.PRE2] = asset.PRE2.Info().RetainedBytes
+	}
+	if asset.Ribbon != nil {
+		additions[asset.Ribbon] = asset.Ribbon.Info().RetainedBytes
+	}
+	textures := map[render.AssetKey]bool{}
+	for _, v := range asset.Textures {
+		textures[v.Texture] = true
+	}
+	for _, v := range asset.PRE2Textures {
+		textures[v.Binding.Texture] = true
+	}
+	for _, v := range asset.RibbonTextures {
+		textures[v.Binding.Texture] = true
+	}
+	var directory *modelColdDirectory
+	if tracked {
+		for key := range textures {
+			t, ok := i.textures[key]
+			if !ok {
+				return errors.New("模型固定资源缺实际纹理正文")
+			}
+			if p := unsafe.SliceData(t.Levels); p != nil {
+				additions[p] = uint64(cap(t.Levels)) * uint64(unsafe.Sizeof(t.Levels[0]))
+			}
+			for _, l := range t.Levels {
+				if p := unsafe.SliceData(l.Pixels); p != nil {
+					additions[p] = uint64(cap(l.Pixels))
+				}
+			}
+		}
+		id := modelIdentity{asset.Key, asset.SourceKey}
+		directory = b.directories[id]
+		if directory == nil {
+			sourceCount := 0
+			if i.modelStage != nil {
+				sourceCount = len(i.modelStage.sources)
+			}
+			n, e := modelMul(uint64(sourceCount), uint64(unsafe.Sizeof(ResourceSource{})))
+			if e != nil {
+				return e
+			}
+			if i.modelStage != nil {
+				if e = i.modelStage.add(n + uint64(unsafe.Sizeof(modelColdDirectory{}))); e != nil {
+					return e
+				}
+			}
+			directory = &modelColdDirectory{asset: asset, sources: make([]ResourceSource, 0, sourceCount)}
+			if i.modelStage != nil {
+				for _, s := range i.modelStage.sources {
+					directory.sources = append(directory.sources, s)
+				}
+			}
+		}
+		additions[directory] = uint64(unsafe.Sizeof(*directory))
+		if p := unsafe.SliceData(directory.sources); p != nil {
+			additions[p] = uint64(cap(directory.sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
+		}
+		if p := unsafe.SliceData(asset.Textures); p != nil {
+			additions[p] = uint64(cap(asset.Textures)) * uint64(unsafe.Sizeof(render.ModelTextureBinding{}))
+		}
+		if p := unsafe.SliceData(asset.PRE2Textures); p != nil {
+			additions[p] = uint64(cap(asset.PRE2Textures)) * uint64(unsafe.Sizeof(render.PRE2TextureBinding{}))
+		}
+		if p := unsafe.SliceData(asset.RibbonTextures); p != nil {
+			additions[p] = uint64(cap(asset.RibbonTextures)) * uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))
+		}
+		if p := unsafe.SliceData(asset.Unsupported); p != nil {
+			additions[p] = uint64(cap(asset.Unsupported)) * uint64(unsafe.Sizeof(render.UnsupportedFeature{}))
+		}
+		for _, v := range asset.Unsupported {
+			for _, s := range []string{v.Feature, v.Detail} {
+				if len(s) > 0 {
+					additions[unsafe.StringData(s)] = uint64(len(s))
+				}
+			}
+		}
+		for _, v := range directory.sources {
+			for _, s := range []string{v.Path, v.Source, v.SHA256} {
+				if len(s) > 0 {
+					additions[unsafe.StringData(s)] = uint64(len(s))
+				}
+			}
+		}
+	}
+	c := b.cost
+	if i.modelStage != nil {
+		c.WorkspaceBytes -= i.modelStage.held
+	}
+	for k, n := range additions {
+		if old, ok := b.billed[k]; ok {
+			if old != n {
+				return &ModelPreparationBudgetError{"同分配身份尺寸漂移", n, old}
+			}
+		} else {
+			var e error
+			c.RetainedBytes, e = modelSum(c.RetainedBytes, n)
+			if e != nil {
+				return e
+			}
+		}
+	}
+	if e := b.set(c); e != nil {
+		return e
+	}
+	if i.modelStage != nil {
+		i.modelStage.held = 0
+	}
+	for k, n := range additions {
+		b.billed[k] = n
+	}
+	if directory != nil {
+		b.directories[modelIdentity{asset.Key, asset.SourceKey}] = directory
+	}
+	return nil
+}
+
+// 报价沿实际decoder分配域：较大JPEG再crop，不能只看BLP DIB尺寸。
+type modelTextureQuote struct{ Retained, Workspace uint64 }
+
+func modelJPEGQuote(header, scan []byte) (uint64, uint64, error) {
+	// 顺序解析两段，避免为预读SOF先拼整份JPEG。
+	at := func(p int) byte {
+		if p < len(header) {
+			return header[p]
+		}
+		return scan[p-len(header)]
+	}
+	size := len(header) + len(scan)
+	if size < 2 || at(0) != 255 || at(1) != 216 {
+		return 0, 0, errors.New("JPEG缺SOI")
+	}
+	var w, h, ncomp, maxH, maxV uint64
+	var hs, vs [4]uint64
+	for p := 2; p < size; {
+		if at(p) != 255 {
+			return 0, 0, errors.New("JPEG标记流非法")
+		}
+		for p < size && at(p) == 255 {
+			p++
+		}
+		if p >= size {
+			return 0, 0, errors.New("JPEG标记截断")
+		}
+		tag := at(p)
+		p++
+		if tag == 0xd9 || tag == 0xda {
+			break
+		}
+		if tag == 0xd8 || tag == 0x01 || tag >= 0xd0 && tag <= 0xd7 {
+			continue
+		}
+		if p+2 > size {
+			return 0, 0, errors.New("JPEG长度截断")
+		}
+		n := int(at(p))<<8 | int(at(p+1))
+		if n < 2 || n > size-p {
+			return 0, 0, errors.New("JPEG段越界")
+		}
+		if tag == 0xc0 || tag == 0xc1 || tag == 0xc2 {
+			if w != 0 || n < 8 || at(p+2) != 8 {
+				return 0, 0, errors.New("JPEG SOF不支持/重复")
+			}
+			h = uint64(at(p+3))<<8 | uint64(at(p+4))
+			w = uint64(at(p+5))<<8 | uint64(at(p+6))
+			ncomp = uint64(at(p + 7))
+			if w == 0 || h == 0 || w*h > 1<<24 || ncomp < 1 || ncomp > 4 || uint64(n) < 8+ncomp*3 {
+				return 0, 0, errors.New("JPEG SOF尺寸/分量无效")
+			}
+			maxH, maxV = 1, 1
+			for j := uint64(0); j < ncomp; j++ {
+				hv := at(p + 9 + int(j)*3)
+				hs[j], vs[j] = uint64(hv>>4), uint64(hv&15)
+				if hs[j] < 1 || hs[j] > 4 || vs[j] < 1 || vs[j] > 4 {
+					return 0, 0, errors.New("JPEG采样因子无效")
+				}
+				maxH = max(maxH, hs[j])
+				maxV = max(maxV, vs[j])
+			}
+		}
+		p += n
+	}
+	if w == 0 {
+		return 0, 0, errors.New("JPEG缺有效SOF")
+	}
+	pixels := w * h
+	rgba := pixels * 4
+	// 系数/分量/上采样/标准JPEG并存的保守实际域上界，不冒heap实测。
+	var blocks uint64
+	for j := uint64(0); j < ncomp; j++ {
+		bx := (w*hs[j] + maxH*8 - 1) / (maxH * 8)
+		by := (h*vs[j] + maxV*8 - 1) / (maxV * 8)
+		blocks += bx * by
+	}
+	work, e := modelSum(uint64(size)*2+32, blocks*64*8, pixels*(ncomp*3+8), 65536)
+	return rgba, work, e
+}
+func modelTextureHeaderQuote(name string, raw []byte, level int) (modelTextureQuote, error) {
+	q := modelTextureQuote{}
+	rawDecode := level < 0
+	if rawDecode {
+		level = 0
+	}
+	if !strings.EqualFold(path.Ext(name), ".blp") && path.Ext(name) != "" {
+		if level != 0 || len(raw) < 18 {
+			return q, errors.New("TGA头截断或级数无效")
+		}
+		w, h := uint64(binary.LittleEndian.Uint16(raw[12:])), uint64(binary.LittleEndian.Uint16(raw[14:]))
+		if w == 0 || h == 0 || w*h > 1<<26 {
+			return q, errors.New("TGA尺寸越界")
+		}
+		q.Retained = w * h * 4
+		if raw[2] == 9 || raw[2] == 10 {
+			q.Workspace = w*h*uint64(max(1, int(raw[16])/8)) + 128*4
+		}
+		return q, nil
+	}
+	info, e := blp.Probe(raw)
+	if e != nil {
+		return q, e
+	}
+	if info.Version != 1 || level < 0 || level >= 16 || len(raw) < 156 {
+		return q, errors.New("模型原mip仅接受BLP1")
+	}
+	w, h := uint64(info.Width), uint64(info.Height)
+	for j := 0; j < level; j++ {
+		w, h = max(uint64(1), w/2), max(uint64(1), h/2)
+	}
+	q.Retained = w * h * 4
+	off, n := uint64(binary.LittleEndian.Uint32(raw[28+level*4:])), uint64(binary.LittleEndian.Uint32(raw[92+level*4:]))
+	if off == 0 || n == 0 || off > uint64(len(raw)) || n > uint64(len(raw))-off {
+		return q, errors.New("BLP mip声明越界")
+	}
+	if info.Kind == blp.KindJPEG {
+		if len(raw) < 160 {
+			return q, errors.New("BLP共享JPEG头截断")
+		}
+		hn := uint64(binary.LittleEndian.Uint32(raw[156:]))
+		if hn > uint64(len(raw))-160 || off < 160+hn {
+			return q, errors.New("BLP共享JPEG头越界")
+		}
+		rgba, work, err := modelJPEGQuote(raw[160:160+hn], raw[off:off+n])
+		otherRGBA, otherWork, otherErr := modelJPEGQuote(nil, raw[off:off+n])
+		if err != nil {
+			rgba, work, err = otherRGBA, otherWork, otherErr
+		} else if otherErr == nil {
+			work, err = modelSum(work, otherWork)
+			rgba = max(rgba, otherRGBA)
+		}
+		if err != nil {
+			return q, err
+		}
+		if rawDecode {
+			q.Retained = rgba
+		}
+		q.Workspace, err = modelSum(work, rgba, q.Retained)
+		if err != nil {
+			return q, err
+		}
+	}
+	return q, nil
+}
+
+// 首分配前预留所选级的真实像素和解码临时；成功正文由调用方继续持信用。
+func (s *modelPreparationStage) textureLevel(name string, raw []byte, level int, decode func() (*blp.Image, error)) (*blp.Image, error) {
+	q, e := modelTextureHeaderQuote(name, raw, level)
+	if e != nil {
+		return nil, e
+	}
+	peak, e := modelSum(q.Retained, q.Workspace, 256)
+	if e != nil {
+		return nil, e
+	}
+	if e = s.add(peak); e != nil {
+		return nil, e
+	}
+	image, e := decode()
+	if e != nil {
+		s.release(peak)
+		return nil, e
+	}
+	actual := uint64(cap(image.Pix))
+	if actual > q.Retained {
+		s.release(peak)
+		return nil, errors.New("模型纹理实际像素超过分配前报价")
+	}
+	s.release(peak - actual)
+	return image, nil
+}
+
+// 固定的小目录在fork前报价；所有分支共用同一bank，失败回滚不泄漏半份资源。
+func (i *importer) forkModelCredit() (func(), error) {
+	n, e := modelMul(uint64(len(i.textures)+len(i.models)+len(i.modelCache)+len(i.textureCache)+len(i.sources)+len(i.modelConsumer)+len(i.modelOrder))+uint64(len(i.modelBank().billed)+len(i.modelBank().directories)), 512)
+	if e != nil {
+		return nil, e
+	}
+	return i.modelBank().hold("workspace", n+4096)
+}

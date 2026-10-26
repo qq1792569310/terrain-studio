@@ -48,6 +48,7 @@ type event struct {
 	terrainCredit   *terrainWorkspaceCredit
 	coldBudget      *terrainColdBudget
 	authorPolicy    *sceneimport.PolicyHolder
+	modelCredit     *modelColdCredit
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -111,6 +112,7 @@ type Controller struct {
 	fx                                       *effectDocument
 	effects                                  EffectSnapshot
 	authorPolicy                             *sceneimport.PolicyHolder
+	activeModelCredit                        *modelColdCredit
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -541,7 +543,13 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 		return
 	}
 	defer credit.release()
-	fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared)
+	modelCredit, err := c.runtime.newModelColdCredit(item.ctx)
+	if err != nil {
+		c.finishLoadError(item, err)
+		return
+	}
+	defer modelCredit.release()
+	fresh, err := sceneimport.PrepareRecovery(item.ctx, doc, prepared, modelCreditArgs(modelCredit)...)
 	if err == nil && !sceneimport.SameResources(prepared, fresh) {
 		err = errors.New("冷恢复资源来源已改变，请另行重新打开文档；作者修改保持")
 	}
@@ -549,12 +557,18 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 		c.finishLoadError(item, err)
 		return
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit, modelCredit: modelCredit})
 }
 
 func (c *Controller) sendInstallation(e event) {
 	e.reply = make(chan error, 1)
 	e.terrainCredit.retain()
+	if err := e.modelCredit.retain(); err != nil {
+		e.terrainCredit.release()
+		c.finishLoadError(work{job: e.job, generation: e.generation}, err)
+		c.closeCandidate(e.doc)
+		return
+	}
 	select {
 	case c.events <- e:
 		select {
@@ -562,6 +576,7 @@ func (c *Controller) sendInstallation(e event) {
 		case <-c.ctx.Done():
 		}
 	case <-c.ctx.Done():
+		e.modelCredit.release()
 		e.terrainCredit.release()
 		c.closeCandidate(e.doc)
 	}
@@ -569,6 +584,8 @@ func (c *Controller) sendInstallation(e event) {
 
 func (c *Controller) finishInstallationEvent(e *event, err error) {
 	credit, reply := e.terrainCredit, e.reply
+	e.modelCredit.release()
+	e.modelCredit = nil
 	e.prepared, e.doc, e.modelClock, e.modelRecovery, e.shadowRecovery, e.cliffRecovery, e.surface, e.terrainCredit, e.coldBudget = nil, nil, nil, nil, nil, nil, nil, nil, nil
 	credit.release()
 	if reply != nil {
@@ -640,13 +657,20 @@ func (c *Controller) load(item work) {
 		return
 	}
 	defer seedCredit.release()
+	modelCredit, err := c.runtime.newModelColdCredit(item.ctx)
+	if err != nil {
+		doc.Close()
+		c.finishLoadError(item, err)
+		return
+	}
+	defer modelCredit.release()
 	prepared, err := sceneimport.PrepareWithProfile(item.ctx, doc, gameDir, profile, func(stage string) {
 		c.mu.Lock()
 		if c.generation == item.generation {
 			c.stage = stage
 		}
 		c.mu.Unlock()
-	})
+	}, modelCreditArgs(modelCredit)...)
 	if err != nil {
 		doc.Close()
 		c.finishLoadError(item, err)
@@ -709,7 +733,7 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget, authorPolicy: policy})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget, authorPolicy: policy, modelCredit: modelCredit})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -755,6 +779,9 @@ func (c *Controller) Tick() error {
 	c.mu.Lock()
 	c.ownerNow = now
 	c.mu.Unlock()
+	if err := c.runtime.beginHostRound(c.ctx, now); err != nil {
+		return err
+	}
 	if err := c.advanceModels(now); err != nil {
 		return err
 	}
@@ -830,6 +857,7 @@ func (c *Controller) Tick() error {
 func (c *Controller) install(e event) (result error) {
 	c.mu.RLock()
 	old, oldDoc := c.renderer, c.doc
+	oldModelCredit := c.activeModelCredit
 	width, height, lifecycle := c.width, c.height, c.lifecycle
 	previous, revision := c.prepared, c.mirrorRevision
 	checkpoint := c.recovery
@@ -846,6 +874,17 @@ func (c *Controller) install(e event) (result error) {
 	var installCredit *terrainWorkspaceCredit
 	defer func() { installCredit.release() }()
 	prepared := e.prepared
+	coldKept := false
+	defer func() {
+		if coldKept {
+			c.mu.RLock()
+			installed := c.activeModelCredit == e.modelCredit
+			c.mu.RUnlock()
+			if !installed {
+				e.modelCredit.release()
+			}
+		}
+	}()
 	sameDoc := oldDoc != nil && oldDoc == e.doc
 	baseMatchesAuthor := false
 	camera := fitTerrainCamera(prepared, e.surface)
@@ -1015,6 +1054,10 @@ func (c *Controller) install(e event) (result error) {
 		return errors.New("渲染会话版本已用尽")
 	}
 	nextScene := previousScene + 1
+	if err := e.modelCredit.keep(prepared); err != nil {
+		return err
+	}
+	coldKept = e.modelCredit != nil
 	r, err := render.New(c.host.Window.GpuInstance.PrimaryDevice(), nextScene)
 	if err != nil {
 		return err
@@ -1100,6 +1143,7 @@ func (c *Controller) install(e event) (result error) {
 			c.authorPolicy = e.authorPolicy
 		}
 		c.prepared = prepared
+		c.activeModelCredit = e.modelCredit
 		c.renderer = r
 		if !sameDoc {
 			c.terrainBudget = terrainBudgetLedger{documentOwned: documentOwned, clockOwned: clockOwned, clockFixed: clockFixed, baseRoot: terrainPreparedRoot(prepared), owner: installedQuote}
@@ -1212,10 +1256,14 @@ func (c *Controller) install(e event) (result error) {
 	c.commitTerrainCredit(installCredit, prepared, installedQuote)
 	c.host.SetSceneFrameSource(r)
 	if old != nil {
-		if err = old.Close(); err != nil {
+		err = old.Close()
+		oldModelCredit.release()
+		oldModelCredit = nil
+		if err != nil {
 			return fmt.Errorf("新owner已安装，关闭旧渲染器失败：%w", err)
 		}
 	}
+	oldModelCredit.release()
 	if err = r.SetSuspended(lifecycle != HostActive); err != nil {
 		return err
 	}
@@ -1482,6 +1530,7 @@ func (c *Controller) Close() error {
 	c.wakeRenderLocked()
 	c.cancel()
 	r, d := c.renderer, c.doc
+	modelCredit := c.activeModelCredit
 	c.mu.Unlock()
 	if c.host != nil {
 		c.host.SetSceneFrameSource(nil)
@@ -1504,6 +1553,7 @@ func (c *Controller) Close() error {
 			if c.runtime != nil && c.fx != nil {
 				err = errors.Join(err, c.runtime.retireEffects(context.Background(), c.fx))
 			}
+			modelCredit.release()
 			if d != nil {
 				err = errors.Join(err, d.Close())
 			}

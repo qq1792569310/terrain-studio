@@ -136,6 +136,7 @@ type ClassicSampleInput struct {
 	InstanceWorld [16]float32
 	Camera        ClassicCamera
 	Opacity       uint8
+	Publication   *ModelPublication
 }
 
 // ClassicSample正文仅借用到下一次Sample尝试或Reset，失败也终结上次借用。

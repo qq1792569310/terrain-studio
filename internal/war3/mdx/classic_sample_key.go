@@ -8,9 +8,11 @@ import (
 // ClassicSampleKey只拥有经过验证的输入，不持成功资格或sampler借用正文。
 // 该值不可用Go ==比较；Equivalent给出正文等价的充分证明，不比较Time元数据。
 type ClassicSampleKey struct {
-	_          [0]func()
-	definition *ClassicDefinition
-	input      ClassicSampleInput
+	_                                    [0]func()
+	definition                           *ClassicDefinition
+	input                                ClassicSampleInput
+	hasPublication                       bool
+	publicationDigest, publicationVisual [32]byte
 }
 
 type classicSampleTrackKind uint8
@@ -43,7 +45,14 @@ func (d *ClassicDefinition) PrepareSampleKey(input ClassicSampleInput) (ClassicS
 	if _, err := d.prepareSampleInput(input); err != nil {
 		return ClassicSampleKey{}, err
 	}
-	return ClassicSampleKey{definition: d, input: input}, nil
+	key := ClassicSampleKey{definition: d, input: input}
+	if input.Publication != nil {
+		key.hasPublication = true
+		key.publicationDigest = input.Publication.info.Digest
+		key.publicationVisual = d.publicationProof(input)
+		key.input.Publication = nil
+	}
+	return key, nil
 }
 
 // Equivalent只覆盖Groups/Geosets/Layers/TextureMatrices，不返回旧Time。
@@ -54,6 +63,9 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 		return false
 	}
 	a, b := &key.input, &other.input
+	if key.hasPublication != other.hasPublication {
+		return false
+	}
 	if a.Opacity != b.Opacity || !classicSampleFloatBits(a.InstanceWorld[:], b.InstanceWorld[:]) {
 		return false
 	}
@@ -62,6 +74,9 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 	}
 	if d.samplePlan.cameraDirection && !classicSampleFloatBits(a.Camera.Direction[:], b.Camera.Direction[:]) {
 		return false
+	}
+	if key.hasPublication {
+		return key.publicationVisual == other.publicationVisual
 	}
 	if a.Time == b.Time {
 		return true
@@ -77,6 +92,11 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 // 验证仅返回按值根，不把相机局部数组的指针跨helper返回而增加逃逸。
 // Sample仍在验证前终结旧借用，proof查询则从不写sampler。
 func (d *ClassicDefinition) prepareSampleInput(input ClassicSampleInput) (nativeNodePreparedRoot, error) {
+	if input.Publication != nil {
+		if err := d.validatePublicationInput(input); err != nil {
+			return nativeNodePreparedRoot{}, err
+		}
+	}
 	if err := d.validateTime(input.Time); err != nil {
 		return nativeNodePreparedRoot{}, err
 	}

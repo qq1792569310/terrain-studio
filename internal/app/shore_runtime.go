@@ -29,6 +29,13 @@ type effectModel struct {
 	first                 bool
 	deltas                []mdx.PRE2EmitterDelta
 	definition            *mdx.PRE2Definition
+	ribbon                *mdx.RibbonModelState
+	publication           *mdx.ModelPublication
+	ordinary              bool
+	objectID              render.ObjectID
+	ribbonAnchor          playbackAnchor
+	ribbonAnchored        bool
+	ribbonGlobalRevision  uint64
 }
 
 // 正文仅进程FIFO可写；快照、resolver和DerivedModels均在成功事件末尾另行冻结。
@@ -49,6 +56,8 @@ type effectDocument struct {
 	nativeAnchor              time.Time
 	poseSuspended             bool
 	lastSnapshot              *mdx.PRE2RenderSnapshot
+	lastRibbonSnapshot        *mdx.RibbonRenderSnapshot
+	lastBundle                *effectFrameBundle
 	frozenBytes               uint64
 	shoreMaintenance          []ShoreMaintenanceEvent
 	shoreMaintenanceTruncated bool
@@ -148,6 +157,9 @@ func (r *ProcessRuntime) construct(system *mdx.PRE2System, directory map[render.
 			m.deltas[n].SourceOrdinal = uint32(n)
 		}
 	}
+	if err := r.constructRibbon(directory, nextPrototype, &m, asset); err != nil {
+		return m, err
+	}
 	return m, nil
 }
 
@@ -228,8 +240,23 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		if _, err = r.metadataQuote(d, plannedBytes); err != nil {
 			return err
 		}
+		assetsForQuote := make([]render.ModelAsset, 0, len(p.Scene.Objects)+int(plannedCount)*2)
+		for _, o := range p.Scene.Objects {
+			if !o.ShadowOnly {
+				assetsForQuote = append(assetsForQuote, d.assets[playbackAsset{o.Asset, o.ModelSourceKey}])
+			}
+		}
+		for _, plan := range plans {
+			for _, cell := range plan {
+				assetsForQuote = append(assetsForQuote, cell.family...)
+			}
+		}
+		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
+		if err != nil {
+			return err
+		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}
-		candidate, err := r.system.BeginStep(stamp)
+		candidate, err := r.beginEffects(stamp, reserveRuntime, reserveFrozen)
 		if err != nil {
 			return err
 		}
@@ -267,13 +294,14 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil {
 				continue
 			}
 			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
 			if err != nil {
 				return err
 			}
+			m.ordinary, m.objectID = true, object.ID
 			d.objects[object.ID] = m
 			d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 		}
@@ -478,8 +506,23 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		if _, err = r.metadataQuote(d, additional); err != nil {
 			return err
 		}
+		var assetsForQuote []render.ModelAsset
+		for _, o := range coldObjects {
+			assetsForQuote = append(assetsForQuote, d.assets[playbackAsset{o.Asset, o.ModelSourceKey}])
+		}
+		for _, operation := range operations {
+			if !operation.destroy {
+				for _, cell := range plans[operation.index] {
+					assetsForQuote = append(assetsForQuote, cell.family...)
+				}
+			}
+		}
+		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
+		if err != nil {
+			return err
+		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: change.Revision, TerrainOrder: order, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}
-		candidate, err := r.system.BeginStep(stamp)
+		candidate, err := r.beginEffects(stamp, reserveRuntime, reserveFrozen)
 		if err != nil {
 			return err
 		}
@@ -521,8 +564,10 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			}
 			if event.Kind == render.ObjectEventRemove || exists && (object.ShadowOnly || previous.asset != (playbackAsset{object.Asset, object.ModelSourceKey})) {
 				if exists {
-					if err = candidate.RetireInstance(previous.key); err != nil {
-						return err
+					if previous.definition != nil {
+						if err = candidate.RetireInstance(previous.key); err != nil {
+							return err
+						}
 					}
 					delete(objects, event.ID)
 				}
@@ -538,7 +583,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil {
 				continue
 			}
 			if exists {
@@ -550,6 +595,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			if err != nil {
 				return err
 			}
+			m.ordinary, m.objectID = true, object.ID
 			objects[event.ID] = m
 		}
 		chunks := map[uint32][]effectModel{}
@@ -684,10 +730,19 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 	}
 	for _, asset := range fresh.Scene.Models {
 		previous, ok := old.assets[playbackAsset{asset.Key, asset.SourceKey}]
-		if !ok || previous.RuntimeSourceKey != asset.RuntimeSourceKey || previous.PRE2 == nil != (asset.PRE2 == nil) {
+		if !ok || previous.RuntimeSourceKey != asset.RuntimeSourceKey || previous.PRE2 == nil != (asset.PRE2 == nil) || previous.Ribbon == nil != (asset.Ribbon == nil) {
 			return false
 		}
 		if asset.PRE2 != nil && asset.PRE2.Info() != previous.PRE2.Info() {
+			return false
+		}
+		if previous.Definition == nil != (asset.Definition == nil) {
+			return false
+		}
+		if asset.Definition != nil && asset.Definition.Info() != previous.Definition.Info() {
+			return false
+		}
+		if asset.Ribbon != nil && asset.Ribbon.Info() != previous.Ribbon.Info() {
 			return false
 		}
 	}

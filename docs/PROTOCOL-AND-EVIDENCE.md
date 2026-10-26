@@ -1,5 +1,12 @@
 # V3 当前协议与证据
 
+R16／0.17.0 当前已实施待验，复用 REST／MCP 同队列，无新增 tick／seed／flags／路径授信或 RIBB 写动作。Effects.Ribbon 是有界逻辑 Digest／ClockDigest／Runtime／Owned，Render.Ribbon 为准备计数；实际完成与 PNG 新增 RibbonSampleHash／ribbonSampleHash，必须来自匹配 flight，不以最新 CPU 摘要替代。ReadPlayback 对含 Ribbon 模型返回最近已接纳 controller 小值，visual 来源与 presented sample 另域。
+
+根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)通过 mdx／observe／render／app／sceneimport 五产品包，已含 A publication 峰值窄修；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果。均只做 `go test -c`，没有执行测试主或产品；98 主、race、GPU、HTTP/MCP、输入生成、产品构建、保存与新 PID 待集中验收。
+
+A [峰值修复说明](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)记录 `QuoteUpdate` 按最大 pose 次数 0／1／至少 2，分别预扣同时存活的新 header／pose 正文 1／0、2／1、2／2，另含旧 publication 和未增加的原 512B 元数据裕量。尺寸与报价组合使用 checked 加乘，第三次以后不累计历史正文；只在原两文件和既定预算主内窄修，随首个“计划＋完整实现”检查点保存，未取得功能通过证据。
+
+[A 独立输入与审计](../tmp/r16-20261026/a-http-fixture-r0/README.md)冻结普通作者、完整 7B／WPM／特殊尾与全成员；现行 [C HTTP 驱动 r1 说明](../tmp/r16-20261026/c-http-acceptance-r1/README.md)及[执行脚本](../tmp/r16-20261026/c-http-acceptance-r1/run.py)核投影、REST／MCP memo、新帧、pause／resume、暖恢复、唯一保存、同进程换 Doc 与同 EXE 新 PID 冷开，独立审计调用已补齐 `--project`，旧 r0 原件保留。计划主七图＋冷开一图尚未执行；受控 Vulkan 五图另域。原机 D3D、正常 Close、device-loss、heap／driver 峰值不由这些计划或静态检查证明。
 2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)：R15受支持category-C完整HTTP/MCP作者、全部直接派生/原序历史/恢复/canonical尾保存与新PID通过。原报告、旧失败和封存输入保持，当前协议以源码和本文为入口。
 
 0.15及以前的分批验证和限制保各版原报告，不以R15结果追改。完整War3/KKWE目标仍未完成；原生事实、V3兼容裁决、合同、实际GPU、真实客户端图像和独立保存审计分层。

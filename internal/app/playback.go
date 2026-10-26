@@ -18,6 +18,7 @@ type playbackMemo struct {
 	receipt     PlaybackReceipt
 }
 type playbackPatch struct {
+	global  *uint32
 	paused  bool
 	speed   float64
 	offset  uint32
@@ -105,8 +106,10 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 		patch.changed = patch.changed || patch.speed != c.speed
 	}
 	if p.GlobalElapsedMS != nil {
+		value := *p.GlobalElapsedMS
+		patch.global = &value
 		patch.offset = *p.GlobalElapsedMS - uint32(c.timelineMS())
-		patch.changed = patch.changed || patch.offset != c.globalOffset
+		patch.changed = patch.changed || patch.offset != c.globalOffset || len(c.ribbonPublished) != 0
 	}
 	if len(p.Objects) > 256 {
 		return patch, errors.New("播放对象预算超过256")
@@ -129,6 +132,9 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 		current, err := resolveAnchor(a, d, c.timelineMS(), c.globalMS())
 		if err != nil {
 			return patch, err
+		}
+		if published, ok := c.ribbonPublished[id]; ok && published.SimulationRevision == c.revision {
+			current.Sequence, current.FrameMS = published.Sequence, published.FrameMS
 		}
 		sequence := a.sequence
 		if o.Sequence != nil {
@@ -169,6 +175,10 @@ func applyPlaybackClockPatch(clock *playbackClock, patch playbackPatch, revision
 	}
 	clock.paused, clock.speed, clock.globalOffset, clock.revision = patch.paused, patch.speed, patch.offset, revision
 	clock.dirty = true
+	if patch.global != nil {
+		clock.ribbonGlobalRevision = revision
+		clock.ribbonGlobalValue = *patch.global
+	}
 	if len(patch.anchors) > 0 {
 		objects := make(map[render.ObjectID]playbackAnchor, len(clock.objects))
 		for id, anchor := range clock.objects {
@@ -348,7 +358,11 @@ func (c *Controller) prepareModelFrame() error {
 		c.playback = &candidate
 		c.effects = effects
 		c.mu.Unlock()
-		return c.finishModelFrame(&candidate, input, r.PrepareModelFrame(input))
+		prepareErr := r.PrepareModelFrame(input)
+		if err = c.runtime.modelFrameResult(c.ctx, fx, input, prepareErr); err != nil {
+			return err
+		}
+		return c.finishModelFrame(&candidate, input, prepareErr)
 	}
 	if clock.lastSerial == math.MaxUint64 {
 		c.mu.Unlock()

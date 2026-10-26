@@ -1,5 +1,8 @@
 # V3 施工计划与当前路线
 
+R16／0.17.0 当前为**生产与直接合同已落源、全批静态及根类型编译已过、功能待集中验收**，范围见 [R16 计划](R16-RIBB-PLAN.md)。根冻结 102 必需路径、B 4 条件路径，CPU 共 98 主／5 包，只验实际改动与直接影响。A 独占新 [a-http-fixture-r0](../tmp/r16-20261026/a-http-fixture-r0/README.md) 的输入生成与原包／保存独立审计，C 独占现行 [c-http-acceptance-r1](../tmp/r16-20261026/c-http-acceptance-r1/README.md) 驱动；根完成第一次计划＋实现提交后再集中验收，修复＋验收为第二提交。未执行的步骤不预写通过。
+
+根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过含 A publication 峰值修复的五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果。均为 `go test -c`，98 主、race、GPU、HTTP/MCP、输入生成、产品构建、保存与新 PID 未执行。C 未用导入修复后的[依赖复编 r1b](../tmp/r16-20261026/root-coordination/typecheck-r1b/summary.json)仅保历史修复链；r1 助手清单字段失败发生在产品编译前，属于根诊断工具失败。A 峰值窄修与当前维护一并纳入首个“计划＋完整实现”检查点，不单独提交，功能仍待集中验收。
 2026-10-26：最新已验为[0.16.0／R15特殊地形热作者受支持闭环](ACCEPTANCE-0.16.0.md)。完整War3真实渲染1:1与KKWE真实编辑目标继续推进，旧暂停及“不开展0.13”不是当前指令；完整目标仍有下列缺口。
 
 [R14深浅水闭环](ACCEPTANCE-0.15.0.md)及更早已验范围继续有效，原计划/报告与封存材料保持形成时字节。
@@ -28,12 +31,12 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 
 | owner | 完整职责 |
 |---|---|
-| A `/root/v3_native_sol` | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
-| B `/root/v3_render_sol` | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
-| C `/root/v3_integration_sol` | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
+| A `/root/v3_native_sol_r16` | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
+| B `/root/v3_render_sol_r16` | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
+| C `/root/v3_integration_sol_r16` | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-固定三 owner 均 GPT-6.1 Sol/max，复用且不派生。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需白名单，跨界实现归类型 owner。
+当前三 owner 按用户最新指令替换为 GPT-6.1 Sol/max，复用且不派生；三个 Astra owner 已停止并退休，不恢复、联系或派发，历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需白名单，跨界实现归类型 owner。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 

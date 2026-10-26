@@ -12,6 +12,7 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/texture"
+	"unsafe"
 )
 
 func (i *importer) texture(name string, flags uint32) (render.AssetKey, error) {
@@ -51,15 +52,47 @@ func (i *importer) texture(name string, flags uint32) (render.AssetKey, error) {
 }
 
 // 原BLP的连续有效mip逐层保留；缺失尾部合法，空洞/半声明/坏正文仍拒绝。
-func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error) {
-	first, err := texture.Decode(name, data)
+func textureLevels(name string, data []byte, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
+	if len(stages) > 1 {
+		return nil, errors.New("纹理解码只能有一个候选信用")
+	}
+	var stage *modelPreparationStage
+	if len(stages) == 1 {
+		stage = stages[0]
+	}
+	decode := func(level int, native bool) (*blp.Image, error) {
+		run := func() (*blp.Image, error) {
+			if native {
+				return blp.DecodeNativeMip(data, level)
+			}
+			return texture.Decode(name, data)
+		}
+		if stage == nil {
+			return run()
+		}
+		quoteLevel := level
+		if !native {
+			quoteLevel = -1
+		}
+		return stage.textureLevel(name, data, quoteLevel, run)
+	}
+	if stage != nil {
+		if err := stage.add(16*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + 256); err != nil {
+			return nil, err
+		}
+	}
+	first, err := decode(0, false)
 	if err != nil {
 		return nil, err
 	}
 	if len(data) >= 4 && string(data[:4]) == "BLP1" {
-		first, err = blp.DecodeNativeMip(data, 0)
+		previous := first
+		first, err = decode(0, true)
 		if err != nil {
 			return nil, err
+		}
+		if stage != nil {
+			stage.release(uint64(cap(previous.Pix)))
 		}
 	}
 	levels := []rendering.TextureMipRGBA{{Width: uint32(first.Width), Height: uint32(first.Height), Pixels: first.Pix}}
@@ -87,7 +120,7 @@ func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error)
 		if total+want > 128<<20 {
 			return nil, errors.New("普通纹理mip总正文超过128MiB")
 		}
-		image, err := blp.DecodeNativeMip(data, level)
+		image, err := decode(level, true)
 		if err != nil {
 			return nil, err
 		}
@@ -98,6 +131,9 @@ func textureLevels(name string, data []byte) ([]rendering.TextureMipRGBA, error)
 		// 仍完整解码校验这些尾项，但GPU级数止于首个1×1，不能上传冗余级
 		// 或用尾项覆盖有效终级。渲染身份只包含实际可采样的层。
 		if terminalTail {
+			if stage != nil {
+				stage.release(uint64(cap(image.Pix)))
+			}
 			continue
 		}
 		levels = append(levels, rendering.TextureMipRGBA{Width: uint32(width), Height: uint32(height), Pixels: image.Pix})

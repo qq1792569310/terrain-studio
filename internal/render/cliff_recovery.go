@@ -11,6 +11,7 @@ import (
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -154,6 +155,9 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 		terrainMapBytes(&b, len(page.pre2Bindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
 		terrainMapBytes(&b, len(page.pre2Geometry), 32, uint64(unsafe.Sizeof(pre2GeometryRef{})))
 		b.add(page.pre2Bytes, 1)
+		terrainMapBytes(&b, len(page.ribbonBindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		terrainMapBytes(&b, len(page.ribbonGeometry), 32, uint64(unsafe.Sizeof(ribbonGeometryRef{})))
+		b.add(page.ribbonBytes, 1)
 	}
 	b.add(uint64(cap(s.chunks)), uint64(unsafe.Sizeof(terrainChunk{})))
 	for _, c := range s.chunks {
@@ -202,6 +206,9 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	if f := r.modelFrame; withFrame && f != nil {
 		if f.pre2 != nil {
 			b.add(f.pre2.stats.OwnedBytes, 1)
+		}
+		if f.ribbon != nil {
+			b.add(f.ribbon.stats.OwnedBytes, 1)
 		}
 		if f.cliff != nil {
 			b.add(1, uint64(unsafe.Sizeof(*f.cliff)))
@@ -257,6 +264,10 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	}
 	if s.waterResources != nil {
 		b.add(s.waterResources.info.RetainedBytes, 1)
+	}
+	for _, source := range s.modelSources {
+		b.add(uint64(cap(source.asset.RibbonTextures)), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
+		terrainMapBytes(&b, len(source.ribbonTextures), uint64(unsafe.Sizeof(ribbonLayerKey{})), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 	}
 	// 这里只读拥有量；准入由使用该标量的构造阶段门决定。
 	return b.bytes, b.err
@@ -429,11 +440,14 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 	}
 	for _, m := range s.models {
-		if m == nil || m.definition == nil && m.pre2 == nil {
+		if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil {
 			return 0, ErrConflict
 		}
 		if m.pre2 != nil {
 			b.add(m.pre2.Info().RetainedBytes, 2)
+		}
+		if m.ribbon != nil {
+			b.add(ribbonSourceWorkspace(ModelAsset{Ribbon: m.ribbon}), 2)
 		}
 		if m.definition == nil {
 			continue
@@ -449,7 +463,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 		if !o.object.ShadowOnly {
 			m := s.models[o.object.Asset]
-			if m == nil || m.definition == nil && m.pre2 == nil {
+			if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil {
 				return 0, ErrConflict
 			}
 			if m.definition != nil {
@@ -522,10 +536,17 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	terrainMapBytes(&held, len(input.Models), 32, 24)
 	textureCount := terrainByteBudget{}
 	for _, m := range input.Models {
-		if m.Definition == nil && m.PRE2 == nil {
+		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil {
 			return TerrainRecoveryQuote{}, ErrInvalidInput
 		}
-		textureCount.add(uint64(len(m.Textures)+len(m.PRE2Textures)), 1)
+		textureCount.add(uint64(len(m.Textures)+len(m.PRE2Textures)+len(m.RibbonTextures)), 1)
+		if m.Ribbon != nil {
+			i := m.Ribbon.Info()
+			// 冷定义借C同一物理根；这里只算B getter/层目录与校核工作区。
+			held.add(uint64(len(m.RibbonTextures)), 2*uint64(unsafe.Sizeof(RibbonTextureBinding{}))+128)
+			work.add(uint64(i.EmitterCount), uint64(unsafe.Sizeof(mdx.RibbonEmitterDefinition{}))+256)
+			work.add(uint64(i.LayerCount), uint64(unsafe.Sizeof(mdx.RibbonLayerDefinition{}))+256)
+		}
 		if m.PRE2 != nil {
 			i := m.PRE2.Info()
 			held.add(i.RetainedBytes, 1)

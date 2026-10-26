@@ -61,6 +61,26 @@ func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
 }
 
 func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
+	candidate, err := i.resourceFork()
+	if err != nil {
+		return render.ModelAsset{}, err
+	}
+	defer candidate.discardResourceFork()
+	candidate.modelStage = &modelPreparationStage{bank: candidate.modelBank()}
+	copied := *profile
+	model, err := candidate.loadModelRequest(&copied, exact)
+	if err != nil {
+		return render.ModelAsset{}, err
+	}
+	if err = candidate.billModel(model, exact); err != nil {
+		return render.ModelAsset{}, err
+	}
+	i.acceptResourceFork(candidate)
+	*profile = copied
+	return model, nil
+}
+
+func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
 	base := modelBasename(request)
 	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
@@ -68,10 +88,11 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 		candidates = []string{base + ".mdx", base + ".mdl"}
 	}
 	var data []byte
+	var releaseSource func()
 	var err error
 	actual := ""
 	for _, candidate := range candidates {
-		data, err = i.read(candidate)
+		data, releaseSource, err = i.modelRead(candidate)
 		if err == nil {
 			actual = candidate
 			break
@@ -83,6 +104,7 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 	if actual == "" {
 		return render.ModelAsset{}, fmt.Errorf("模型缺失%s：%w", request, err)
 	}
+	defer releaseSource()
 	profile.Path = actual
 	consumerKey := modelConsumerKey(*profile)
 	cacheKey := consumerKey + "|request=" + normalizedResource(request)
@@ -94,11 +116,19 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 		format = mdx.ClassicTextMDL
 	}
 	options := mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8}
+	compileQuote, err := mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+	if err != nil {
+		return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+	}
+	if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
+		return render.ModelAsset{}, err
+	}
 	definition, err := mdx.CompileClassic(data, options)
 	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
 		return render.ModelAsset{}, fmt.Errorf("模型%s完整定义：%w", actual, err)
 	}
 	var particle *mdx.PRE2Definition
+	var ribbon *mdx.RibbonDefinition
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
@@ -106,27 +136,65 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 		info := definition.Info()
 		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 	}
-	if definition == nil || dependencies.PRE2 {
+	if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
+		ribbon, err = mdx.CompileRibbon(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
+		}
+		if definition == nil {
+			info := ribbon.Info()
+			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+		}
+	}
+	if dependencies.PRE2 || definition == nil && ribbon == nil {
 		particle, err = mdx.CompilePRE2(data, options)
 		if err != nil {
 			return render.ModelAsset{}, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
 		}
-		info := particle.Info()
-		if definition == nil {
-			if info.EmitterCount == 0 {
-				return render.ModelAsset{}, errors.New("模型既无主网格也无合格PRE2消费者")
-			}
+		if definition == nil && ribbon == nil {
+			info := particle.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 		}
 	}
-	result := render.ModelAsset{Definition: definition, PRE2: particle, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
+	if particle != nil && particle.Info().EmitterCount == 0 {
+		particle = nil
+		dependencies.PRE2 = false
+	}
+	if definition == nil && particle == nil && ribbon == nil {
+		return render.ModelAsset{}, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
+	}
+	actualTyped := uint64(0)
+	if definition != nil {
+		actualTyped += definition.Info().RetainedBytes
+	}
+	if particle != nil {
+		actualTyped += particle.Info().RetainedBytes
+	}
+	if ribbon != nil {
+		actualTyped += ribbon.Info().RetainedBytes
+	}
+	if actualTyped > compileQuote.WorkspacePeakUpper {
+		return render.ModelAsset{}, errors.New("模型typed正文超过编译前峰值报价")
+	}
+	i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
+	// ExportGeometry与三个需求getter均为自有副本；在调用前保其旧新同时上界。
+	exportUpper, quoteErr := modelMul(actualTyped, 2)
+	if quoteErr != nil {
+		return render.ModelAsset{}, quoteErr
+	}
+	if err = i.modelStage.add(exportUpper); err != nil {
+		return render.ModelAsset{}, err
+	}
+	defer i.modelStage.release(exportUpper)
+
+	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
 	d := dependencies
-	if d.PREM || d.RIBB || d.Attachments || d.LocalLights || d.Events || d.Sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PREM=%t RIBB=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.RIBB, d.Attachments, d.LocalLights, d.Events, d.Sounds))
+	if d.PREM || d.Attachments || d.LocalLights || d.Events || d.Sounds {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.Attachments, d.LocalLights, d.Events, d.Sounds))
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
@@ -153,6 +221,11 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 	}
 	if particle != nil {
 		info := particle.Info()
+		canonical.Write(info.Key[:])
+		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
+	}
+	if ribbon != nil {
+		info := ribbon.Info()
 		canonical.Write(info.Key[:])
 		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
 	}
@@ -200,6 +273,12 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 			return render.ModelAsset{}, fmt.Errorf("模型%s PRE2纹理：%w", actual, err)
 		}
 	}
+	if ribbon != nil {
+		result.RibbonTextures, err = i.ribbonTextures(ribbon, profile, &canonical)
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s RIBB全层纹理：%w", actual, err)
+		}
+	}
 	result.Key = render.AssetKey(sha256.Sum256(canonical.Bytes()))
 	for n := range result.Unsupported {
 		result.Unsupported[n].Asset = result.Key
@@ -233,10 +312,11 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		base = base[:len(base)-len(ext)]
 	}
 	var data []byte
+	var releaseSource func()
 	var err error
 	actual := ""
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
-		data, err = i.read(candidate)
+		data, releaseSource, err = i.modelRead(candidate)
 		if err == nil {
 			actual = candidate
 			break
@@ -248,11 +328,18 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if actual == "" {
 		return render.AssetKey{}, render.LogicalSourceKey{}, err
 	}
-	levels, err := textureLevels(actual, data)
+	defer releaseSource()
+	levels, err := textureLevels(actual, data, i.modelStage)
 	if err != nil {
 		return render.AssetKey{}, render.LogicalSourceKey{}, fmt.Errorf("贴图%s：%w", actual, err)
 	}
 	key := classicTextureIdentity(levels, flags)
+	if old, exists := i.textures[key]; exists {
+		for _, level := range levels {
+			i.modelStage.release(uint64(cap(level.Pixels)))
+		}
+		levels = old.Levels
+	}
 	i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
 	source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
 	return key, source, nil
@@ -290,6 +377,36 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		m, ok := byID[key]
 		if !ok {
 			return errors.New("同文档恢复模型内容/来源目录改变")
+		}
+		if old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
+			return errors.New("同文档恢复实际消费者目录改变")
+		}
+		if old.Definition != nil && old.Definition.Info() != m.Definition.Info() {
+			return errors.New("同文档恢复Classic定义改变")
+		}
+		if old.PRE2 != nil && old.PRE2.Info() != m.PRE2.Info() {
+			return errors.New("同文档恢复PRE2定义改变")
+		}
+		if old.Ribbon != nil && old.Ribbon.Info() != m.Ribbon.Info() {
+			return errors.New("同文档恢复Ribbon定义改变")
+		}
+		if len(old.Textures) != len(m.Textures) || len(old.PRE2Textures) != len(m.PRE2Textures) || len(old.RibbonTextures) != len(m.RibbonTextures) {
+			return errors.New("同文档恢复完整源层绑定数改变")
+		}
+		for n, v := range old.Textures {
+			if v != m.Textures[n] {
+				return errors.New("同文档恢复Classic绑定改变")
+			}
+		}
+		for n, v := range old.PRE2Textures {
+			if v != m.PRE2Textures[n] {
+				return errors.New("同文档恢复PRE2绑定改变")
+			}
+		}
+		for n, v := range old.RibbonTextures {
+			if v != m.RibbonTextures[n] {
+				return errors.New("同文档恢复Ribbon全层绑定改变")
+			}
 		}
 		ordered = append(ordered, m)
 		delete(byID, key)

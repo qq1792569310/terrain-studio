@@ -40,7 +40,7 @@ type PlaybackReceipt struct {
 	Replayed, Noop     bool
 }
 
-// 页中的FrameMS按所附desired时间解析；它不是已呈现sample的证明。
+// 无Ribbon沿desired锚点；含Ribbon返回最近已接纳controller小值，均非已呈现sample证明。
 type PlaybackObject struct {
 	Handle     editdoc.Handle
 	Asset      render.AssetKey

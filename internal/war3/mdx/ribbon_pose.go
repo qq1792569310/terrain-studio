@@ -1,0 +1,120 @@
+package mdx
+
+func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishHooks) error {
+	if err := c.valid(); err != nil {
+		return err
+	}
+	if c.calls >= c.quote.MaxPoseCalls {
+		return c.reject(ErrRibbonBudget)
+	}
+	d := c.next.definition
+	if d.info.Dependencies.Attachments || d.info.Dependencies.PREM || d.info.Dependencies.LocalLights || d.info.Dependencies.Events || d.info.Dependencies.Sounds {
+		return c.reject(ErrRibbonUnsupported)
+	}
+	if d.info.CameraDependent && !input.Camera.Present {
+		return c.reject(riberr("发布缺原相机"))
+	}
+	if input.Camera.Present && (!classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...)) {
+		return c.reject(riberr("相机非有限"))
+	}
+	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.InstanceWorld)))
+	if err != nil {
+		return c.reject(err)
+	}
+	c.busy = true
+	defer func() { c.busy = false }()
+	c.calls++
+	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes))}
+	p.info.VisualSequence = c.next.controller.sequence
+	p.info.VisualFrameMS = c.next.controller.frame
+	p.info.LastPoseStamp = c.next.stamp
+	p.info.PosePublished = true
+	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
+	if input.Camera.Present {
+		eye, target := [3]float64{}, [3]float64{}
+		for i := 0; i < 3; i++ {
+			eye[i] = float64(input.Camera.Eye[i])
+			target[i] = float64(input.Camera.Target[i])
+			context.CameraDirection[i] = float64(input.Camera.Direction[i])
+		}
+		context.CameraPosition = &eye
+		context.CameraTarget = &target
+	}
+	time := ClassicTime{Sequence: c.next.controller.sequence, FrameMS: c.next.controller.frame}
+	for _, i := range d.order {
+		n := d.nodes[i]
+		parent, pivot := root.world, [3]float32{}
+		if n.parent >= 0 {
+			parent, pivot = p.stacks[n.parent], d.nodes[n.parent].pivot
+		}
+		t := ribTrackTime(n.trs.translation, time, p.globals)
+		s := ribTrackTime(n.trs.scaling, time, p.globals)
+		r := ribTrackTime(n.trs.rotation, time, p.globals)
+		translation := n.trs.translation.vector(t, d.sequences, d.globals, [3]float32{})
+		scale := n.trs.scaling.vector(s, d.sequences, d.globals, [3]float32{1, 1, 1})
+		q := n.trs.rotation.rotation(r, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		rotation := classicMatrix16(classicQuaternion48(q))
+		stack, world, e := nativeNodeTransformPrepared(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation)
+		if e != nil {
+			return c.reject(e)
+		}
+		p.stacks[i], p.worlds[i] = stack, world
+	}
+	if c.next.controller.flags&0x80 != 0 {
+		if !c.ringsOwned {
+			for i, r := range c.next.rings {
+				c.next.rings[i] = r.clone()
+			}
+			c.ringsOwned = true
+		}
+		for call, node := range d.postorder {
+			if ordinal := d.pre2ByNode[node]; ordinal >= 0 {
+				if hooks.PublishPRE2Node == nil {
+					return c.reject(riberr("缺真实PRE2单node消费者"))
+				}
+				angle := p2store(p2mul(p2f(1.5707963705062866), p2f(1)))
+				rot, e := p2zRotation(angle)
+				if e != nil {
+					return c.reject(e)
+				}
+				token := &ModelNodePublication{info: ModelNodePublicationInfo{RibbonFrameStamp: c.next.stamp, Key: c.next.key, SourceSHA: d.info.SourceSHA, RibbonDefinitionKey: d.info.Key, SourceNode: uint32(node), SourceOrdinal: uint32(ordinal), NativeKind: 5, CallOrdinal: uint32(call), PublishSerial: c.next.stamp.PosePublishSerial}, candidate: c, definition: d, sequence: time.Sequence, frame: time.FrameMS, globals: p.globals, flags: c.next.controller.flags, delta: c.next.controller.pre2Delta, world: p2multiply48(classicMatrix48(p.stacks[node]), rot), sortCenter: p2sortCenter(classicMatrix48(root.world), d.nodes[node].pivot), active: true}
+				e = hooks.PublishPRE2Node(token)
+				token.active = false
+				token.candidate = nil
+				if e != nil {
+					return c.reject(e)
+				}
+				if !token.consumed {
+					return c.reject(riberr("PRE2回调未消费真实node"))
+				}
+			}
+			if ordinal := d.ribbonByNode[node]; ordinal >= 0 {
+				if hooks.ReadRibbonTick == nil {
+					return c.reject(riberr("缺真实Ribbon DWORD源"))
+				}
+				r := c.next.rings[ordinal]
+				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals)
+				r.world(classicMatrix48(p.stacks[node]))
+				r.pivotWorld = p2sortCenter(classicMatrix48(root.world), d.emitters[ordinal].public.SourcePivot)
+				tick, e := hooks.ReadRibbonTick()
+				if e != nil {
+					return c.reject(e)
+				}
+				if e = r.step(tick); e != nil {
+					return c.reject(e)
+				}
+			}
+		}
+	}
+	c.next.controller.flags |= 1
+	c.next.publication = p
+	return nil
+}
+
+// 只替换选中global槽的实际时刻；原Classic曲线/分母和nil分支不改。
+func ribTrackTime(t *classicTrack, time ClassicTime, globals []uint32) ClassicTime {
+	if t != nil && t.global >= 0 && int(t.global) < len(globals) {
+		time.GlobalElapsedMS = globals[t.global]
+	}
+	return time
+}

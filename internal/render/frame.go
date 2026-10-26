@@ -222,6 +222,9 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	if sample.pre2 != nil {
 		f.receipt.PRE2SampleHash = sample.pre2.hash
 	}
+	if sample.ribbon != nil {
+		f.receipt.RibbonSampleHash = sample.ribbon.hash
+	}
 	if sample.water != nil {
 		f.receipt.WaterSampleHash = sample.water.hash
 	}

@@ -60,6 +60,11 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		context.CameraTarget = &target
 	}
 	for _, i := range d.order {
+		if input.Publication != nil {
+			s.stacks[i] = input.Publication.stacks[i]
+			s.worlds[i] = input.Publication.worlds[i]
+			continue
+		}
 		n := d.nodes[i]
 		parent, parentPivot := root.world, [3]float32{}
 		if n.parent >= 0 {
@@ -85,13 +90,13 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		raw := state.staticAlpha
 		color := state.staticColor
 		if state.alpha != nil && state.alpha.compiledCount > 0 {
-			raw = state.alpha.vector(input.Time, d.sequences, d.globals, [3]float32{1})[0]
+			raw = d.publicationVector(state.alpha, input, [3]float32{1})[0]
 			raw = classicClamp(raw)
 		}
 		if !state.colorEnabled {
 			color = [3]float32{1, 1, 1}
 		} else if state.color != nil && state.color.compiledCount > 0 {
-			color = state.color.vector(input.Time, d.sequences, d.globals, [3]float32{})
+			color = d.publicationVector(state.color, input, [3]float32{})
 			for c := range color {
 				color[c] = classicClamp(color[c])
 			}
@@ -121,9 +126,9 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 			state := d.layers[layer.ID]
 			alpha := layer.StaticAlpha
 			if state.alpha != nil && state.alpha.compiledCount > 0 {
-				alpha = classicClamp(state.alpha.vector(input.Time, d.sequences, d.globals, [3]float32{1})[0])
+				alpha = classicClamp(d.publicationVector(state.alpha, input, [3]float32{1})[0])
 			}
-			texture := state.texture.texture(input.Time, d.sequences, d.globals, layer.TextureID)
+			texture := d.publicationTexture(state.texture, input, layer.TextureID)
 			if !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
 				return ClassicSample{}, fmt.Errorf("层%d采样alpha/贴图无效", layer.ID)
 			}
@@ -131,7 +136,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		}
 	}
 	for i, trs := range d.txans {
-		matrix := d.sampleTextureMatrix(trs, input.Time)
+		matrix := d.publicationTextureMatrix(trs, input)
 		if !classicFinite(matrix[:]...) {
 			return ClassicSample{}, fmt.Errorf("TXAN%d矩阵非有限", i)
 		}

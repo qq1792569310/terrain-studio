@@ -72,37 +72,45 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
-	EditorProfile       EditorProfile
-	Ramp                *PreparedRamp
-	Special             *PreparedSpecial
-	SpecialUniverse     *PreparedSpecialUniverse
-	specialCurrent      *special.Definition
-	Blight              *PreparedBlight
-	Cliffs              *PreparedCliffs
-	Water               *PreparedWater
-	Shore               *PreparedShore
-	WaterPreparation    PreparationFact
-	GameDir             string
-	Scene               render.InitialScene
-	Profiles            []Profile
-	Unsupported         []Unsupported
-	Terrain             editdoc.TerrainSeed
-	GroundBytes         []byte
-	GamePaths           []string
-	Rules               editdoc.BrushRules
-	BlightRulesEvidence *BlightBrushRulesEvidence
-	PathingRules        editdoc.PathingRules
-	Sources             []ResourceSource
-	Manifest            *CapabilityManifest
-	Placements          map[editdoc.Handle]editdoc.Placement
-	waterWarmCreated    *bool
+	ModelPreparationCost ModelPreparationCost
+	modelColdAllocations []modelColdAllocation
+	EditorProfile        EditorProfile
+	Ramp                 *PreparedRamp
+	Special              *PreparedSpecial
+	SpecialUniverse      *PreparedSpecialUniverse
+	specialCurrent       *special.Definition
+	Blight               *PreparedBlight
+	Cliffs               *PreparedCliffs
+	Water                *PreparedWater
+	Shore                *PreparedShore
+	WaterPreparation     PreparationFact
+	GameDir              string
+	Scene                render.InitialScene
+	Profiles             []Profile
+	Unsupported          []Unsupported
+	Terrain              editdoc.TerrainSeed
+	GroundBytes          []byte
+	GamePaths            []string
+	Rules                editdoc.BrushRules
+	BlightRulesEvidence  *BlightBrushRulesEvidence
+	PathingRules         editdoc.PathingRules
+	Sources              []ResourceSource
+	Manifest             *CapabilityManifest
+	Placements           map[editdoc.Handle]editdoc.Placement
+	waterWarmCreated     *bool
 }
 
 type importer struct {
-	editorProfile EditorProfile
-	ctx           context.Context
-	doc           interface{ ReadOriginalMember(string) ([]byte, error) }
-	game          interface {
+	modelBudget          *modelPreparationBudget
+	modelStage           *modelPreparationStage
+	modelForkCost        ModelPreparationCost
+	modelForkBilled      map[any]uint64
+	modelForkDirectories map[modelIdentity]*modelColdDirectory
+	modelForkFree        func()
+	editorProfile        EditorProfile
+	ctx                  context.Context
+	doc                  interface{ ReadOriginalMember(string) ([]byte, error) }
+	game                 interface {
 		Has(string) bool
 		Read(string) ([]byte, error)
 	}
@@ -179,22 +187,30 @@ func (i *importer) objects(name string, leveled bool) (*obj.Table, error) {
 
 // Prepare的所有输出在成功前均为私有；取消/出错由调用方关闭候选Document。
 func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string)) (*Prepared, error) {
-	return prepare(ctx, doc, gameDir, progress, nil, nil)
+	return prepare(ctx, doc, gameDir, progress, nil, nil, nil)
 }
 
-func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string)) (*Prepared, error) {
+func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string), credit ...ModelPreparationCredit) (*Prepared, error) {
 	if !profile.valid() {
 		return nil, errors.New("冷准备缺少登记的编辑器profile")
 	}
-	return prepare(ctx, doc, gameDir, progress, nil, nil, profile)
+	bank, err := modelCredit(credit)
+	if err != nil {
+		return nil, err
+	}
+	return prepare(ctx, doc, gameDir, progress, nil, nil, bank, profile)
 }
 
 // 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
-func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared) (*Prepared, error) {
+func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared, credit ...ModelPreparationCredit) (*Prepared, error) {
 	if previous == nil {
 		return nil, errors.New("没有可恢复的资源清单")
 	}
-	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous)
+	bank, err := modelCredit(credit)
+	if err != nil {
+		return nil, err
+	}
+	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous, bank)
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +288,7 @@ func previewCatalogDifference(a, b *Prepared) string {
 	return fmt.Sprintf("目录键%x→%x", a.Cliffs.CatalogHash, b.Cliffs.CatalogHash)
 }
 
-func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, editorProfiles ...EditorProfile) (*Prepared, error) {
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, bank *modelPreparationBudget, editorProfiles ...EditorProfile) (*Prepared, error) {
 	profile, _ := ResolveEditorProfile("")
 	if previous != nil && previous.EditorProfile.valid() {
 		profile = previous.EditorProfile
@@ -299,7 +315,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, err
 	}
 	defer game.Close()
-	i := &importer{ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	if bank == nil {
+		bank, _ = modelCredit(nil)
+	}
+	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	i.topologyDisabled = previous != nil && !previous.TopologyReady()
 	i.logicalCold = !i.topologyDisabled
 	p := &Prepared{EditorProfile: profile, GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}
@@ -573,6 +592,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Cliffs.Topology.InitialBlightQuadCount = p.Blight.State.Cost().QuadCount
 		}
 		p.freezeCliffFacts()
+	}
+	if err = i.freezeModelColdReceipt(p); err != nil {
+		return nil, err
 	}
 	progress("资源准备完成，等待GPU登记")
 	return p, nil

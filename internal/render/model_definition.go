@@ -40,5 +40,8 @@ func sameModelDefinitions(g *modelGPU, a ModelAsset) bool {
 	if (g.definition == nil) != (a.Definition == nil) || (g.pre2 == nil) != (a.PRE2 == nil) {
 		return false
 	}
+	if (g.ribbon == nil) != (a.Ribbon == nil) || a.Ribbon != nil && g.ribbon.Info().Key != a.Ribbon.Info().Key {
+		return false
+	}
 	return (a.Definition == nil || g.definition.Info().Key == a.Definition.Info().Key) && (a.PRE2 == nil || g.pre2.Info().Key == a.PRE2.Info().Key)
 }

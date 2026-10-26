@@ -1,5 +1,10 @@
 # D-02：当前编辑、派生与保存依赖
 
+R16／0.17.0 已实施待验的普通 RIBB 生命周期沿现 DOO Add／Transform／Remove／UndoRedo 与 CAS／memo。Transform 保同 model 代与已出生 world 带；销毁再 Undo 走新 clone。运行环／lastTick／F／GLBS 不进入作者历史或保存。保存只取实际作者写集，逻辑 Written 与独立 ByteChanged 分开；新 PID 只恢复作者／冷定义，新合法 phase 不要求旧暖图字节相同。
+
+根最新[集中类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已通过五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](../tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，仅完成 `go test -c`。作者功能、输入生成、HTTP/MCP、唯一保存与同 EXE 新 PID 冷开尚未执行。
+
+通用 shore 用真实 Water.slk 族／variant、W3I 门和 wet mask；cliff／ramp／special 继续静态 GEOS 链。冷 256MiB 联合账按实际 definition／RGBA／目录 backing 与候选 encoded／workspace 并集计，信用保到对应 B Close 返回，暖旧新 Prepared 并存计账。原图／特殊尾／其它成员由 [A 独立审计工具](../tmp/r16-20261026/a-http-fixture-r0/README.md)覆盖，HTTP 驱动只消费事前冻结投影，不从 got 造 gold。
 2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)，R15受支持category-C热作者及全部直接派生、两profile、原序历史/暖恢复与canonical尾保存冷开通过。本文区分作者→派生→呈现→历史→保存，原生源码、V3策略、产品合同与实际运行证据分别识别。
 
 [R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)的有序Place/Remove/Reset、显式TargetTypeID/V3原子位移、全层自动清退、真实后继Build与特殊尾写出已通过受支持闭环。此前已验工具继续有效，不把本阶段完成表述为完整War3/KKWE目标完成。

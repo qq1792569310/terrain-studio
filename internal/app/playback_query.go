@@ -49,10 +49,13 @@ func (c *Controller) ReadPlayback(docID string, expectedRevision, expectedSimula
 		a := clock.objects[id]
 		d := clock.assets[a.asset]
 		t, err := resolveAnchor(a, d, clock.timelineMS(), clock.globalMS())
+		if published, ok := clock.ribbonPublished[id]; ok {
+			t.Sequence, t.FrameMS = published.Sequence, published.FrameMS
+		}
 		if err != nil {
 			return PlaybackPage{}, err
 		}
-		s, err := sequenceByID(d, a.sequence)
+		s, err := sequenceByID(d, t.Sequence)
 		if err != nil {
 			return PlaybackPage{}, err
 		}
@@ -104,10 +107,13 @@ func (c *Controller) SelectedPlayback() (PlaybackObject, []mdx.ClassicSequenceIn
 	}
 	d := clock.assets[a.asset]
 	t, err := resolveAnchor(a, d, clock.timelineMS(), clock.globalMS())
+	if published, ok := clock.ribbonPublished[id]; ok {
+		t.Sequence, t.FrameMS = published.Sequence, published.FrameMS
+	}
 	if err != nil {
 		return PlaybackObject{}, nil, err
 	}
-	s, err := sequenceByID(d, a.sequence)
+	s, err := sequenceByID(d, t.Sequence)
 	if err != nil {
 		return PlaybackObject{}, nil, err
 	}

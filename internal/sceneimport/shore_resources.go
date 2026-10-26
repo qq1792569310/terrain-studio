@@ -39,8 +39,23 @@ type PreparedShore struct {
 }
 
 // 预冷候选只分享不可变已完成资源；失败不把半份未来资源装进当前场景。
-func (i *importer) resourceFork() *importer {
+func (i *importer) resourceFork() (*importer, error) {
+	bank := i.modelBank()
+	before := bank.cost
+	free, err := i.forkModelCredit()
+	if err != nil {
+		return nil, err
+	}
 	n := *i
+	n.modelForkCost, n.modelForkFree = before, free
+	n.modelForkBilled = make(map[any]uint64, len(bank.billed))
+	for key, value := range bank.billed {
+		n.modelForkBilled[key] = value
+	}
+	n.modelForkDirectories = make(map[modelIdentity]*modelColdDirectory, len(bank.directories))
+	for key, value := range bank.directories {
+		n.modelForkDirectories[key] = value
+	}
 	n.textures = make(map[render.AssetKey]render.TextureAsset, len(i.textures))
 	for k, v := range i.textures {
 		n.textures[k] = v
@@ -66,12 +81,29 @@ func (i *importer) resourceFork() *importer {
 	for k, v := range i.modelConsumer {
 		n.modelConsumer[k] = v
 	}
-	return &n
+	return &n, nil
 }
 
 func (i *importer) acceptResourceFork(n *importer) {
+	if n.modelForkFree != nil {
+		n.modelForkFree()
+		n.modelForkFree = nil
+	}
+	n.modelForkBilled, n.modelForkDirectories = nil, nil
 	i.textures, i.models, i.modelOrder = n.textures, n.models, n.modelOrder
 	i.modelCache, i.textureCache, i.sources, i.modelConsumer = n.modelCache, n.textureCache, n.sources, n.modelConsumer
+}
+
+// 未接纳的候选连同实际信用一起退回，绝不向原池泄漏半份资源。
+func (i *importer) discardResourceFork() {
+	if i.modelForkFree == nil {
+		return
+	}
+	i.modelForkFree = nil
+	i.modelBank().restore(i.modelForkCost)
+	i.modelBank().billed = i.modelForkBilled
+	i.modelBank().directories = i.modelForkDirectories
+	i.modelForkBilled, i.modelForkDirectories = nil, nil
 }
 
 func (i *importer) prepareWaterAndShore(p *Prepared, progress func(string)) error {
@@ -79,7 +111,11 @@ func (i *importer) prepareWaterAndShore(p *Prepared, progress func(string)) erro
 	if p.waterWarmCreated != nil {
 		created, createdErr = *p.waterWarmCreated, nil
 	}
-	n := i.resourceFork()
+	n, forkErr := i.resourceFork()
+	if forkErr != nil {
+		return forkErr
+	}
+	defer n.discardResourceFork()
 	private := *p
 	private.Water, private.Scene.Water = nil, nil
 	if err := n.prepareWaterBudgetMode(&private, progress, waterColdBudget, true); err != nil {
@@ -207,7 +243,11 @@ func (i *importer) prepareShore(p *Prepared) *PreparedShore {
 			s.FamilyFacts[family] = PreparationFact{State: "unavailable", Stage: "model-stem", Reason: "有声明变体但shoreDir/stem为空"}
 			continue
 		}
-		candidate := i.resourceFork()
+		candidate, forkErr := i.resourceFork()
+		if forkErr != nil {
+			s.FamilyFacts[family] = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: forkErr.Error()}
+			continue
+		}
 		var models []render.ModelAsset
 		var sources []ShoreModelSource
 		for variation := int32(0); variation < count; variation++ {
@@ -227,6 +267,7 @@ func (i *importer) prepareShore(p *Prepared) *PreparedShore {
 			sources = append(sources, ShoreModelSource{Family: uint32(family), Variation: uint32(variation), Requested: request, Selected: profile.Path, Asset: model.Key, Source: model.SourceKey})
 		}
 		if e != nil {
+			candidate.discardResourceFork()
 			s.FamilyFacts[family] = PreparationFact{State: "unavailable", Stage: "model-resource", Reason: e.Error()}
 			continue
 		}

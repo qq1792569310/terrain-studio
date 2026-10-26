@@ -78,6 +78,22 @@ func r3Importer(files resourceMap) (*importer, *resourceGame) {
 	game := &resourceGame{files: resourceMap{}}
 	return &importer{ctx: context.Background(), doc: files, game: game, textures: map[render.AssetKey]render.TextureAsset{}}, game
 }
+
+// 共享旧冷资源夹具提供与Read同源的只读尺寸，不用正文读取冒预算前Size。
+func (m resourceMap) OriginalMemberSize(name string) (uint64, error) {
+	v, ok := m[strings.ToLower(strings.ReplaceAll(name, "/", `\`))]
+	if !ok {
+		return 0, editdoc.ErrMemberNotFound
+	}
+	return uint64(len(v)), nil
+}
+func (g *resourceGame) SizeSource(name string) (uint64, string, error) {
+	if g.bad != nil {
+		return 0, "client/patch.mpq", g.bad
+	}
+	n, e := g.files.OriginalMemberSize(name)
+	return n, "client/patch.mpq", e
+}
 func r3ModelFiles() resourceMap {
 	return resourceMap{`models\tree.mdx`: r3SourceModel(), `a.blp`: fixtureMips(), `b.blp`: fixtureMips(), `c.blp`: fixtureMips()}
 }

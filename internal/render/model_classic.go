@@ -28,10 +28,11 @@ type classicGeometryGPU struct {
 	uvMax        [][2]float64
 }
 type modelSourceGPU struct {
-	asset        ModelAsset
-	gpu          *modelGPU
-	textures     map[uint32]ModelTextureBinding
-	pre2Textures map[uint32]ModelTextureBinding
+	asset          ModelAsset
+	gpu            *modelGPU
+	textures       map[uint32]ModelTextureBinding
+	pre2Textures   map[uint32]ModelTextureBinding
+	ribbonTextures map[ribbonLayerKey]RibbonTextureBinding
 }
 
 func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
@@ -85,7 +86,7 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 			sources[binding.SourceKey] = source
 		}
 	}
-	return nil
+	return validateRibbonSamplers(assets, textures)
 }
 
 // token仅依owner登记序分配；GPU内容去重不改变来源等价类。
@@ -160,6 +161,9 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 			}
 		}
 	}
+	if err := t.ribbonSource(s); err != nil {
+		return err
+	}
 	geos := make([]uint32, len(s.gpu.data.Geosets))
 	for i := range geos {
 		geos[i], e = t.alloc()
@@ -222,6 +226,9 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 	} else if len(out.pre2Textures) != 0 {
 		return nil, fmt.Errorf("%w：无PRE2定义却带绑定", ErrInvalidInput)
 	}
+	if err := ownRibbonSource(out, textures); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -270,7 +277,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			}
 		}
 	}
-	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, data: g, box: b}
+	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, data: g, box: b}
 	for _, geo := range g.Geosets {
 		if len(geo.Vertices) == 0 || len(geo.Vertices)%3 != 0 || len(geo.Normals) != len(geo.Vertices) {
 			return nil, fmt.Errorf("%w：GEOS %d顶点/normal正文", ErrInvalidInput, geo.ID)

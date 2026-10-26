@@ -41,6 +41,10 @@ type playbackClock struct {
 	lastNow                 time.Time
 	assets                  map[playbackAsset]playbackDefinition
 	objects                 map[render.ObjectID]playbackAnchor
+	// 仅显式GlobalElapsedMS命令改变代；常态逐GLBS余数由原controller推进。
+	ribbonGlobalRevision uint64
+	ribbonGlobalValue    uint32
+	ribbonPublished      map[render.ObjectID]mdx.ModelPublicationInfo
 }
 
 func newPlaybackClock(scene render.InitialScene) (*playbackClock, error) {

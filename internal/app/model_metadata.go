@@ -11,11 +11,15 @@ func modelPlaybackDefinition(model render.ModelAsset) (playbackDefinition, uint3
 		info := model.Definition.Info()
 		return playbackDefinition{model.Definition.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
 	}
+	if model.Ribbon != nil {
+		info := model.Ribbon.Info()
+		return playbackDefinition{model.Ribbon.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
+	}
 	if model.PRE2 != nil {
 		info := model.PRE2.Info()
 		return playbackDefinition{model.PRE2.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
 	}
-	return playbackDefinition{}, 0, errors.New("模型没有完整主网格或PRE2定义")
+	return playbackDefinition{}, 0, errors.New("模型没有完整主网格、PRE2或Ribbon定义")
 }
 
 func modelSequences(model render.ModelAsset) []mdx.ClassicSequenceInfo {

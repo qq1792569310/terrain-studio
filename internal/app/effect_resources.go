@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"reflect"
 	"sort"
 	"unsafe"
 
@@ -46,6 +47,9 @@ func modelTextureKeys(asset render.ModelAsset) map[render.AssetKey]bool {
 	for _, binding := range asset.PRE2Textures {
 		keys[binding.Binding.Texture] = true
 	}
+	for _, binding := range asset.RibbonTextures {
+		keys[binding.Binding.Texture] = true
+	}
 	return keys
 }
 
@@ -62,10 +66,8 @@ func (d *effectDocument) coldRecord(binding effectBinding) effectColdRecord {
 
 // 物理仍持有的同内容副本按指针分别计；内容hash相同不能掩盖跨Doc重复分配。
 type effectColdCounter struct {
-	bytes   uint64
-	classic map[*mdx.ClassicDefinition]bool
-	pre2    map[*mdx.PRE2Definition]bool
-	pixels  map[*byte]bool
+	bytes       uint64
+	allocations map[any]uint64
 }
 
 func (c *effectColdCounter) add(n uint64) error {
@@ -75,22 +77,37 @@ func (c *effectColdCounter) add(n uint64) error {
 	c.bytes += n
 	return nil
 }
-func (c *effectColdCounter) definition(d *mdx.PRE2Definition) error {
-	if d != nil && !c.pre2[d] {
-		if err := c.add(d.Info().RetainedBytes); err != nil {
-			return err
-		}
-		c.pre2[d] = true
+func (c *effectColdCounter) own(id any, n uint64) error {
+	if id == nil || !reflect.TypeOf(id).Comparable() || n == 0 {
+		return errors.New("冷分配身份无效")
 	}
+	if c.allocations == nil {
+		c.allocations = map[any]uint64{}
+	}
+	if old, present := c.allocations[id]; present {
+		if old != n {
+			return &sceneimport.ModelPreparationBudgetError{Stage: "同一冷分配身份尺寸漂移", Required: n, Limit: old}
+		}
+		return nil
+	}
+	if err := c.add(n); err != nil {
+		return err
+	}
+	c.allocations[id] = n
 	return nil
+}
+func (c *effectColdCounter) definition(d *mdx.PRE2Definition) error {
+	if d == nil {
+		return nil
+	}
+	return c.own(d, d.Info().RetainedBytes)
 }
 func (c *effectColdCounter) record(record effectColdRecord) error {
 	asset := record.asset
-	if asset.Definition != nil && !c.classic[asset.Definition] {
-		if err := c.add(asset.Definition.Info().RetainedBytes); err != nil {
+	if asset.Definition != nil {
+		if err := c.own(asset.Definition, asset.Definition.Info().RetainedBytes); err != nil {
 			return err
 		}
-		c.classic[asset.Definition] = true
 	}
 	if err := c.definition(asset.PRE2); err != nil {
 		return err
@@ -98,29 +115,111 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 	if err := c.definition(record.runtimeDefinition); err != nil {
 		return err
 	}
+	if asset.Ribbon != nil {
+		if err := c.own(asset.Ribbon, asset.Ribbon.Info().RetainedBytes); err != nil {
+			return err
+		}
+	}
 	for _, texture := range record.textures {
 		for _, level := range texture.Levels {
 			pointer := unsafe.SliceData(level.Pixels)
-			if pointer != nil && !c.pixels[pointer] {
-				if err := c.add(uint64(cap(level.Pixels)) + 128); err != nil {
+			if pointer != nil {
+				if err := c.own(pointer, uint64(cap(level.Pixels))); err != nil {
 					return err
 				}
-				c.pixels[pointer] = true
 			}
 		}
 	}
-	return c.add(uint64(unsafe.Sizeof(record)) + uint64(cap(record.textures))*uint64(unsafe.Sizeof(render.TextureAsset{})) + 128)
+	if p := unsafe.SliceData(record.textures); p != nil {
+		return c.own(p, uint64(cap(record.textures))*uint64(unsafe.Sizeof(render.TextureAsset{})))
+	}
+	return nil
+}
+
+func (c *effectColdCounter) asset(asset render.ModelAsset, definition *mdx.PRE2Definition, textures map[render.AssetKey]render.TextureAsset) error {
+	if e := c.record(effectColdRecord{asset: asset, runtimeDefinition: definition}); e != nil {
+		return e
+	}
+	visit := func(key render.AssetKey) error {
+		texture, ok := textures[key]
+		if !ok {
+			return errors.New("冷模型绑定缺少实际纹理正文")
+		}
+		if p := unsafe.SliceData(texture.Levels); p != nil {
+			if e := c.own(p, uint64(cap(texture.Levels))*uint64(unsafe.Sizeof(texture.Levels[0]))); e != nil {
+				return e
+			}
+		}
+		for _, l := range texture.Levels {
+			if p := unsafe.SliceData(l.Pixels); p != nil {
+				if e := c.own(p, uint64(cap(l.Pixels))); e != nil {
+					return e
+				}
+			}
+		}
+		return nil
+	}
+	for _, v := range asset.Textures {
+		if e := visit(v.Texture); e != nil {
+			return e
+		}
+	}
+	for _, v := range asset.PRE2Textures {
+		if e := visit(v.Binding.Texture); e != nil {
+			return e
+		}
+	}
+	for _, v := range asset.RibbonTextures {
+		if e := visit(v.Binding.Texture); e != nil {
+			return e
+		}
+	}
+	if p := unsafe.SliceData(asset.Textures); p != nil {
+		if e := c.own(p, uint64(cap(asset.Textures))*uint64(unsafe.Sizeof(render.ModelTextureBinding{}))); e != nil {
+			return e
+		}
+	}
+	if p := unsafe.SliceData(asset.PRE2Textures); p != nil {
+		if e := c.own(p, uint64(cap(asset.PRE2Textures))*uint64(unsafe.Sizeof(render.PRE2TextureBinding{}))); e != nil {
+			return e
+		}
+	}
+	if p := unsafe.SliceData(asset.RibbonTextures); p != nil {
+		if e := c.own(p, uint64(cap(asset.RibbonTextures))*uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 
 func (r *ProcessRuntime) currentColdCounter() (*effectColdCounter, error) {
-	c := &effectColdCounter{classic: map[*mdx.ClassicDefinition]bool{}, pre2: map[*mdx.PRE2Definition]bool{}, pixels: map[*byte]bool{}}
-	for _, doc := range r.documents {
-		wanted := map[playbackAsset]effectBinding{}
-		for _, binding := range doc.bindings {
-			wanted[binding.asset] = binding
+	entries := uint64(0)
+	for _, rows := range r.sceneCold {
+		entries += uint64(len(rows))
+	}
+	for _, d := range r.documents {
+		entries += uint64(len(d.bindings)) * 4
+		for _, t := range d.textures {
+			entries += uint64(len(t.Levels))
 		}
-		for _, binding := range wanted {
-			if err := c.record(doc.coldRecord(binding)); err != nil {
+	}
+	if entries > effectMetadataLimit/128 {
+		return nil, mdx.ErrPRE2Budget
+	}
+	if _, e := r.metadataQuote(nil, entries*128+4096); e != nil {
+		return nil, e
+	}
+	c := &effectColdCounter{allocations: make(map[any]uint64, int(entries))}
+	for _, rows := range r.sceneCold {
+		for _, v := range rows {
+			if err := c.own(v.identity, v.bytes); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, doc := range r.documents {
+		for _, binding := range doc.bindings {
+			if err := c.asset(doc.assets[binding.asset], binding.definition, doc.textures); err != nil {
 				return nil, err
 			}
 		}
@@ -134,6 +233,11 @@ func (r *ProcessRuntime) currentColdCounter() (*effectColdCounter, error) {
 		if err := c.definition(prototype.Definition); err != nil {
 			return nil, err
 		}
+		if prototype.RibbonDefinition != nil {
+			if err := c.own(prototype.RibbonDefinition, prototype.RibbonDefinition.Info().RetainedBytes); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return c, nil
 }
@@ -143,6 +247,9 @@ func (r *ProcessRuntime) coldQuote(additional *sceneimport.Prepared) (uint64, er
 		return 0, err
 	}
 	if additional != nil {
+		if e := additional.VisitModelColdAllocations(c.own); e != nil {
+			return 0, e
+		}
 		textures := map[render.AssetKey]render.TextureAsset{}
 		for _, texture := range additional.Scene.Textures {
 			textures[texture.Key] = texture
@@ -155,15 +262,7 @@ func (r *ProcessRuntime) coldQuote(additional *sceneimport.Prepared) (uint64, er
 			if !wanted[playbackAsset{asset.Key, asset.SourceKey}] {
 				continue
 			}
-			record := effectColdRecord{asset: asset}
-			for key := range modelTextureKeys(asset) {
-				texture, ok := textures[key]
-				if !ok {
-					return 0, errors.New("冷模型绑定缺少实际纹理正文")
-				}
-				record.textures = append(record.textures, texture)
-			}
-			if err := c.record(record); err != nil {
+			if err := c.asset(asset, nil, textures); err != nil {
 				return 0, err
 			}
 		}
@@ -180,7 +279,7 @@ func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, erro
 	}
 	for _, object := range p.Scene.Objects {
 		key := playbackAsset{object.Asset, object.ModelSourceKey}
-		if byAsset[key].PRE2 != nil && !object.ShadowOnly {
+		if (byAsset[key].PRE2 != nil || byAsset[key].Ribbon != nil) && !object.ShadowOnly {
 			wanted[key] = true
 		}
 	}
@@ -223,7 +322,7 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 			return nil
 		}
 		seen[key] = true
-		return quoted.record(d.coldRecord(effectBinding{asset: key}))
+		return quoted.asset(asset, nil, d.textures)
 	}
 	for _, plan := range plans {
 		for _, cell := range plan {
@@ -236,7 +335,7 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 	}
 	for _, object := range objects {
 		asset := d.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
-		if asset.PRE2 != nil {
+		if asset.PRE2 != nil || asset.Ribbon != nil {
 			if err = add(asset); err != nil {
 				return err
 			}
@@ -251,7 +350,7 @@ func (r *ProcessRuntime) releaseUnusedPrototypes(system *mdx.PRE2System, directo
 	add := func(d *effectDocument) {
 		if d != nil {
 			for _, asset := range d.assets {
-				if asset.PRE2 != nil {
+				if asset.PRE2 != nil || asset.Ribbon != nil {
 					keep[asset.RuntimeSourceKey] = true
 				}
 			}
@@ -275,8 +374,10 @@ func (r *ProcessRuntime) releaseUnusedPrototypes(system *mdx.PRE2System, directo
 	}
 	sort.Slice(expired, func(i, j int) bool { return expired[i].prototype.ID < expired[j].prototype.ID })
 	for _, old := range expired {
-		if err := system.ReleasePrototype(old.prototype.ID); err != nil {
-			return err
+		if old.prototype.ID != 0 {
+			if err := system.ReleasePrototype(old.prototype.ID); err != nil {
+				return err
+			}
 		}
 		delete(directory, old.key)
 	}
@@ -307,7 +408,7 @@ func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) e
 		if r.documents[d.docID] != d {
 			return nil
 		}
-		candidate, err := r.system.BeginStep(mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial})
+		candidate, err := r.beginEffects(mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}, 0, 0)
 		if err != nil {
 			return err
 		}

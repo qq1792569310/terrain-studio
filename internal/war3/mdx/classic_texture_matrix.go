@@ -63,23 +63,27 @@ func classicMultiply48(left, right ClassicMatrix48) (out ClassicMatrix48) {
 }
 
 func (d *ClassicDefinition) sampleTextureMatrix(trs classicTRS, time ClassicTime) (out ClassicMatrix48) {
+	return d.sampleTextureMatrixTimes(trs, time, time, time)
+}
+
+func (d *ClassicDefinition) sampleTextureMatrixTimes(trs classicTRS, rotationTime, scalingTime, translationTime ClassicTime) (out ClassicMatrix48) {
 	out = classicIdentity48()
 	center := [3]float32{.5, .5, 0}
 	negative := [3]float32{-.5, -.5, 0}
-	if _, _, _, count, _ := trs.rotation.pair(time, d.sequences, d.globals); count > 0 {
-		q := trs.rotation.rotation(time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+	if _, _, _, count, _ := trs.rotation.pair(rotationTime, d.sequences, d.globals); count > 0 {
+		q := trs.rotation.rotation(rotationTime, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
 		classicTranslate48(&out, center)
 		out = classicMultiply48(out, classicQuaternion48(q))
 		classicTranslate48(&out, negative)
 	}
-	if _, _, _, count, _ := trs.scaling.pair(time, d.sequences, d.globals); count > 0 {
-		s := trs.scaling.vector(time, d.sequences, d.globals, [3]float32{1, 1, 1})
+	if _, _, _, count, _ := trs.scaling.pair(scalingTime, d.sequences, d.globals); count > 0 {
+		s := trs.scaling.vector(scalingTime, d.sequences, d.globals, [3]float32{1, 1, 1})
 		classicTranslate48(&out, center)
 		classicScale48(&out, s)
 		classicTranslate48(&out, negative)
 	}
-	if _, _, _, count, _ := trs.translation.pair(time, d.sequences, d.globals); count > 0 {
-		t := trs.translation.vector(time, d.sequences, d.globals, [3]float32{})
+	if _, _, _, count, _ := trs.translation.pair(translationTime, d.sequences, d.globals); count > 0 {
+		t := trs.translation.vector(translationTime, d.sequences, d.globals, [3]float32{})
 		classicTranslate48(&out, t)
 	}
 	return

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"math"
 	"time"
 	"unsafe"
@@ -31,6 +30,7 @@ type ShoreMaintenanceEvent struct {
 }
 
 type EffectSnapshot struct {
+	Ribbon                                                RibbonRuntimeSnapshot
 	Present                                               bool
 	SystemDigest                                          [32]byte
 	Revision, TerrainOrder, StepSerial, PosePublishSerial uint64
@@ -56,6 +56,8 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 	}
 	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(*d)) + 4096}, {uint64(cap(d.points)), 7}, {uint64(len(d.assets)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, {uint64(len(d.objects)), uint64(unsafe.Sizeof(effectModel{})) + 128}, {uint64(len(d.bindings)), uint64(unsafe.Sizeof(effectBinding{})) + 96}, {uint64(len(d.chunks)), 128}}
 	parts = append(parts, terrainMemoryPart{uint64(cap(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
+	// 当前readonly controller页和bundle目录只保存小值；最多当前/旧候选同时持有。
+	parts = append(parts, terrainMemoryPart{uint64(len(d.objects)), uint64(unsafe.Sizeof(mdx.ModelPublicationInfo{})) + uint64(unsafe.Sizeof(render.ObjectID{})) + 128}, terrainMemoryPart{1, uint64(unsafe.Sizeof(effectFrameBundle{}))})
 	for _, m := range d.objects {
 		parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 	}
@@ -69,7 +71,14 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 }
 
 func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64) (uint64, error) {
-	total := extra
+	total, sumErr := terrainMemoryBytes(terrainMemoryPart{1, extra}, terrainMemoryPart{1, r.ownerWorkspace})
+	if sumErr != nil {
+		return 0, sumErr
+	}
+	total, sumErr = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{uint64(len(r.coldCredits) + len(r.sceneCold)), uint64(unsafe.Sizeof(modelColdCredit{})) + 128}, terrainMemoryPart{uint64(len(r.prototypes)), uint64(unsafe.Sizeof(effectPrototype{})) + 128}, terrainMemoryPart{uint64(len(r.retained)), uint64(unsafe.Sizeof(effectColdRecord{})) + 128})
+	if sumErr != nil {
+		return 0, sumErr
+	}
 	for id, d := range r.documents {
 		if replacement != nil && id == replacement.docID {
 			continue
@@ -107,26 +116,50 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if d.docID != clock.docID || view.Revision == 0 {
 			return errors.New("效果发布Doc/相机身份无效")
 		}
+		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
+		if b := d.lastBundle; b != nil && b.pending && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision {
+			input, status = b.input, b.status
+			*clock = *b.clock
+			return nil
+		}
 		if r.poseSerial == math.MaxUint64 || clock.lastSerial == math.MaxUint64 {
 			return errors.New("效果发布序号已用尽")
 		}
-		owned, err := d.metadataBytes()
-		if err != nil {
-			return err
+		owned, e := d.metadataBytes()
+		if e != nil {
+			return e
 		}
-		metadata, err := r.metadataQuote(d, owned)
-		if err != nil {
-			return err
+		metadata, e := r.metadataQuote(d, owned)
+		if e != nil {
+			return e
 		}
-		cold, err := r.coldQuote(nil)
-		if err != nil {
-			return err
+		cold, e := r.coldQuote(nil)
+		if e != nil {
+			return e
 		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial + 1, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial + 1, CameraRevision: view.Revision}
-		candidate, err := r.system.BeginStep(stamp)
-		if err != nil {
-			return err
+		plan, reserveRuntime, reserveFrozen, e := r.planRibbonFrame(d, clock, ribbonStamp(stamp), true)
+		if e != nil {
+			return e
 		}
+		// PRE2本事件仅发布属性，不增长粒子；先为其新冻结副本与C目录预留。
+		pre2Quote, e := effectFrozenQuote(r.system.Cost())
+		if e != nil {
+			return e
+		}
+		pre2Quote, e = terrainMemoryBytes(terrainMemoryPart{1, pre2Quote}, terrainMemoryPart{uint64(len(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))}, terrainMemoryPart{uint64(len(d.objects)), 256}, terrainMemoryPart{uint64(len(d.bindings)), 128})
+		if e != nil {
+			return e
+		}
+		totalReserve, e := terrainMemoryBytes(terrainMemoryPart{1, reserveFrozen}, terrainMemoryPart{1, pre2Quote})
+		if e != nil {
+			return e
+		}
+		candidate, e := r.beginEffects(stamp, reserveRuntime, totalReserve)
+		if e != nil {
+			return e
+		}
+		plan.system = candidate
 		objects := cloneEffectObjects(d.objects)
 		chunks := make(map[uint32][]effectModel, len(d.chunks))
 		anchor := d.nativeAnchor
@@ -142,65 +175,70 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		phaseZ := float32(0)
 		if clock.water != nil && len(clock.water.states) != 0 {
 			phaseZ = clock.water.states[0].Offset[2]
-			// 原5F13E0：传入f32秒×1000留扩展后_ftol，不直接复用整数delta。
 			value := float64(water.SecondsFromMilliseconds(clock.water.lastDeltaMS)) * 1000
 			if value < math.MinInt32 || value > math.MaxInt32 {
 				return errors.New("岸浪控制器增量超原int32域")
 			}
 			waterIncrement = int32(math.Trunc(value))
 		}
+		plan.waterIncrement = r.hostIncrementMS
 		derived := make([]render.DerivedModelFrame, 0)
-		// 岸浪在普通对象pose之前发布；每chunk保原cell提交次序。
 		ordinal := uint32(0)
 		for _, index := range orderedShoreChunks(d.chunks) {
+			pose, visible := true, true
 			if d.schedule != nil && d.schedule.Scheduled() {
 				state, e := d.schedule.ScheduleChunk(cliff.ChunkID(index))
 				if e != nil {
 					return e
 				}
-				if state.Flags&1 == 0 {
-					chunks[index] = d.chunks[index]
-					continue
-				}
+				pose = state.Flags&1 != 0
+				visible = pose && state.CachePresent
 			}
 			models := append([]effectModel(nil), d.chunks[index]...)
 			for n := range models {
 				model := models[n]
-				position, err := d.shore.Ground.ShorePose(d.groundView(), model.selection, d.shore.Rules, phaseZ)
-				if err != nil {
-					return err
-				}
-				model.world, err = mdx.ShoreModelWorld(position, model.selection.Rotation)
-				if err != nil {
-					return err
-				}
-				model.currentMS = int32(uint32(model.currentMS) + uint32(waterIncrement))
-				if !frozen {
-					model.sequenceElapsed += int64(waterIncrement)
-				}
 				asset := d.assets[model.asset]
-				metadata, _, err := modelPlaybackDefinition(asset)
-				if err != nil {
-					return err
+				if !pose {
+					if e = plan.publish(&model, view.NativeCamera, false); e != nil {
+						return e
+					}
+					models[n] = model
+					continue
 				}
-				modelTime, err := resolveAnchor(playbackAnchor{asset: model.asset, sequence: model.sequence, frame: model.sequenceStart}, metadata, model.sequenceElapsed, uint32(model.sequenceElapsed))
-				if err != nil {
-					return err
+				position, e := d.shore.Ground.ShorePose(d.groundView(), model.selection, d.shore.Rules, phaseZ)
+				if e != nil {
+					return e
 				}
-				if err = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen); err != nil {
-					return err
+				model.world, e = mdx.ShoreModelWorld(position, model.selection.Rotation)
+				if e != nil {
+					return e
 				}
-				models[n] = model
-				visible := true
-				if d.schedule != nil && d.schedule.Scheduled() {
-					state, e := d.schedule.ScheduleChunk(cliff.ChunkID(index))
+				modelTime := mdx.ClassicTime{}
+				if model.ribbon != nil {
+					if e = plan.publish(&model, view.NativeCamera, true); e != nil {
+						return e
+					}
+					modelTime = model.publication.ClassicInput(255).Time
+				} else {
+					model.currentMS = int32(uint32(model.currentMS) + uint32(waterIncrement))
+					if !frozen {
+						model.sequenceElapsed += int64(waterIncrement)
+					}
+					def, _, e := modelPlaybackDefinition(asset)
 					if e != nil {
 						return e
 					}
-					visible = state.CachePresent
+					modelTime, e = resolveAnchor(playbackAnchor{asset: model.asset, sequence: model.sequence, frame: model.sequenceStart}, def, model.sequenceElapsed, uint32(model.sequenceElapsed))
+					if e != nil {
+						return e
+					}
+					if e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen); e != nil {
+						return e
+					}
 				}
+				models[n] = model
 				if visible {
-					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal})
+					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal, Publication: model.publication})
 					ordinal++
 				}
 			}
@@ -208,27 +246,37 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		ids := make(map[render.ObjectID]uint64, len(objects))
 		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects)+len(derived))
-		times := frozenModelTimes{clock: clock, timeline: clock.timelineMS(), global: clock.globalMS()}
+		frozenClock := *clock
+		frozenClock.water = nil
+		frozenClock.ribbonPublished = nil
+		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
 		for _, id := range orderedEffectObjects(objects) {
 			model := objects[id]
-			model.currentMS = int32(absolute)
-			modelTime, err := times.ResolveClassicTime(id, model.asset.key)
-			if err != nil {
-				return err
-			}
-			if err = publishEffectModel(candidate, &model, d.assets[model.asset], modelTime, view.NativeCamera, frozen); err != nil {
-				return err
+			if model.ribbon != nil {
+				if e = plan.publish(&model, view.NativeCamera, true); e != nil {
+					return e
+				}
+			} else {
+				model.currentMS = int32(absolute)
+				modelTime, e := times.ResolveClassicTime(id, model.asset.key)
+				if e != nil {
+					return e
+				}
+				if e = publishEffectModel(candidate, &model, d.assets[model.asset], modelTime, view.NativeCamera, frozen); e != nil {
+					return e
+				}
 			}
 			objects[id] = model
-			ids[id] = model.key.ModelInstanceID
-			drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
+			if model.definition != nil {
+				ids[id] = model.key.ModelInstanceID
+				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
+			}
 		}
 		for _, model := range derived {
 			if d.assets[playbackAsset{model.Asset, model.SourceKey}].PRE2 != nil {
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
-		// 已退休模型不重新Draw；只有原系统引用归零才可解除其可信resolver。
 		bindings := make(frozenEffectBindings, len(d.bindings))
 		currentModels := map[uint64]bool{}
 		for _, model := range objects {
@@ -245,40 +293,64 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				bindings[id] = binding
 			}
 		}
-		quote, err := effectFrozenQuote(candidate.Cost())
-		if err != nil {
-			return err
+		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks)
+		if e != nil {
+			return e
 		}
-		quote, err = terrainMemoryBytes(terrainMemoryPart{1, quote}, terrainMemoryPart{uint64(len(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
-		if err != nil {
-			return err
-		}
-		retained := uint64(0)
-		for _, doc := range r.documents {
-			if doc.frozenBytes > effectFrozenLimit || retained > effectFrozenLimit-doc.frozenBytes {
-				return mdx.ErrPRE2Budget
+		for _, model := range derived {
+			if d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon != nil {
+				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
-			retained += doc.frozenBytes
 		}
-		if quote > effectFrozenLimit || retained > effectFrozenLimit-quote {
-			return fmt.Errorf("%w：新旧只读效果快照并存", mdx.ErrPRE2Budget)
-		}
-		snapshot, err := candidate.Snapshot(mdx.PRE2SnapshotInput{Stamp: stamp})
-		if err != nil {
-			return err
+		snapshot, e := candidate.Snapshot(mdx.PRE2SnapshotInput{Stamp: stamp})
+		if e != nil {
+			return e
 		}
 		info := snapshot.Info()
+		ribbonStatus := RibbonRuntimeSnapshot{}
+		if ribbon != nil {
+			ribbonInfo := ribbon.Info()
+			ribbonStatus.Present = true
+			ribbonStatus.Digest, ribbonStatus.ClockDigest = ribbonInfo.Digest, ribbonInfo.ClockDigest
+			ribbonStatus.Owned, e = r.ownedRibbonRoots([]mdx.RibbonBudgetRoot{{Snapshot: ribbon}})
+			if e != nil {
+				return e
+			}
+			add := func(m effectModel) {
+				if m.ribbon != nil {
+					v := m.ribbon.Cost()
+					ribbonStatus.Runtime.ModelCount += v.ModelCount
+					ribbonStatus.Runtime.EmitterCount += v.EmitterCount
+					ribbonStatus.Runtime.PointCapacity += v.PointCapacity
+					ribbonStatus.Runtime.LivePairs += v.LivePairs
+					ribbonStatus.Runtime.MetadataBytes += v.MetadataBytes
+					ribbonStatus.Runtime.OwnedBytes += v.OwnedBytes
+				}
+			}
+			for _, m := range objects {
+				add(m)
+			}
+			for _, models := range chunks {
+				for _, m := range models {
+					add(m)
+				}
+			}
+		}
+		// 所有候选、目录和两个快照完整成功后才一次接纳。
 		r.system = candidate
 		r.poseSerial++
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
 		d.poseSuspended = false
-		d.lastSnapshot, d.frozenBytes = snapshot, quote
+		d.lastSnapshot, d.lastRibbonSnapshot, d.frozenBytes = snapshot, ribbon, pre2Quote
 		clock.lastSerial = stamp.SampleSerial
-		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels}
-		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: quote, ColdRetainedBytes: cold}
+		clock.ribbonPublished = ribbonPlaybackReadout(objects)
+		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
+		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated
+		savedClock := *clock
+		d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &savedClock}
 		return nil
 	})
 	return input, status, err

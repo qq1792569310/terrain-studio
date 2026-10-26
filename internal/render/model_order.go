@@ -18,10 +18,11 @@ type modelRecord20 struct {
 	layer      int
 }
 type modelRecord24 struct {
-	words [6]uint32
-	geo   *sampledGeoset
-	water *waterDraw
-	pre2  *pre2Draw
+	words  [6]uint32
+	geo    *sampledGeoset
+	water  *waterDraw
+	pre2   *pre2Draw
+	ribbon *ribbonDraw
 }
 
 func (r modelRecord20) bytes() (b [20]byte) {

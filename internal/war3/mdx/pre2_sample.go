@@ -194,26 +194,35 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 			return err
 		}
 		pivotStack := classicMatrix48(stacks[m.definition.plan.groups[ordinal][0]])
-		e.world = p2multiply48(pivotStack, rotation)
-		e.sortCenter = p2sortCenter(classicMatrix48(nativeNodeMatrix(input.ModelWorld)), m.definition.emitters[ordinal].public.SourcePivot)
+		world := p2multiply48(pivotStack, rotation)
+		center := p2sortCenter(classicMatrix48(nativeNodeMatrix(input.ModelWorld)), m.definition.emitters[ordinal].public.SourcePivot)
 		delta := input.Deltas[ordinal].Seconds
-		if math.Abs(float64(delta)) < math.Ldexp(1, -22) {
-			e.flags |= 0x80
-			continue
-		}
-		e.flags |= 0x40
-		if err = s.stepEmitter(e, delta); err != nil {
+		if err = s.publishNodeRuntime(e, world, center, delta); err != nil {
 			return err
-		}
-		if e.flags&0x800 == 0 {
-			e.flags |= 0x800
-			s.held = p2remove(s.held, e.id)
-			s.active = append(s.active, e.id)
 		}
 	}
 	m.time = input.Time
 	m.published = true
 	return s.checkBudget(0, 0, 0)
+}
+
+// 两条发布入口只共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
+func (s *PRE2System) publishNodeRuntime(e *pre2Emitter, world ClassicMatrix48, center [3]float32, delta float32) error {
+	e.world, e.sortCenter = world, center
+	if math.Abs(float64(delta)) < math.Ldexp(1, -22) {
+		e.flags |= 0x80
+		return nil
+	}
+	e.flags |= 0x40
+	if err := s.stepEmitter(e, delta); err != nil {
+		return err
+	}
+	if e.flags&0x800 == 0 {
+		e.flags |= 0x800
+		s.held = p2remove(s.held, e.id)
+		s.active = append(s.active, e.id)
+	}
+	return nil
 }
 
 func p2zRotation(angle float32) (ClassicMatrix48, error) {

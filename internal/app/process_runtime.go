@@ -21,18 +21,28 @@ type ProcessRuntime struct {
 	next, serving            uint64
 	random                   *kkwerand.Process
 	system                   *mdx.PRE2System
+	ticks                    *ribbonTickSource
+	animationNow             uint32
+	animationCached          bool
+	hostWall                 time.Time
+	hostIncrementMS          int32
+	ownerWorkspace           uint64
 	prototypes               map[render.LogicalSourceKey]effectPrototype
 	nextPrototype, nextModel uint64
 	stepSerial, poseSerial   uint64
 	lastNow                  time.Time
 	documents                map[string]*effectDocument
 	retained                 map[mdx.PRE2ModelKey]effectColdRecord
+	coldCredits              map[*modelColdCredit]bool
+	sceneCold                map[*modelColdCredit][]modelColdAllocation
 	closed                   atomic.Bool
 }
 
 type effectPrototype struct {
-	ID         mdx.PRE2PrototypeID
-	Definition *mdx.PRE2Definition
+	ID               mdx.PRE2PrototypeID
+	Definition       *mdx.PRE2Definition
+	Ribbon           *mdx.RibbonModelState
+	RibbonDefinition *mdx.RibbonDefinition
 }
 
 var processRuntimes struct {
@@ -42,12 +52,21 @@ var processRuntimes struct {
 
 // 一个Process身份只建一次系统，多个Doc共享CRT、aux和原生membership目录。
 func NewProcessRuntime(random *kkwerand.Process) (*ProcessRuntime, error) {
+	return newProcessRuntimeWithTicks(random, processRibbonTicks)
+}
+func newProcessRuntimeWithTicks(random *kkwerand.Process, ticks *ribbonTickSource) (*ProcessRuntime, error) {
+	if ticks == nil || ticks.read == nil {
+		return nil, errors.New("进程Ribbon DWORD来源无效")
+	}
 	if random == nil || !random.Ready() {
 		return nil, kkwerand.ErrUninitialized
 	}
 	processRuntimes.Lock()
 	defer processRuntimes.Unlock()
 	if previous := processRuntimes.byRandom[random]; previous != nil {
+		if previous.ticks != ticks {
+			return nil, errors.New("同Process不能更换受信时钟来源")
+		}
 		if previous.closed.Load() {
 			return nil, errors.New("进程逻辑owner已结束，不能借旧Process重置aux")
 		}
@@ -57,7 +76,7 @@ func NewProcessRuntime(random *kkwerand.Process) (*ProcessRuntime, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &ProcessRuntime{random: random, system: system, prototypes: map[render.LogicalSourceKey]effectPrototype{}, documents: map[string]*effectDocument{}, retained: map[mdx.PRE2ModelKey]effectColdRecord{}}
+	r := &ProcessRuntime{ticks: ticks, random: random, system: system, prototypes: map[render.LogicalSourceKey]effectPrototype{}, documents: map[string]*effectDocument{}, retained: map[mdx.PRE2ModelKey]effectColdRecord{}}
 	r.wake = sync.NewCond(&r.mu)
 	if processRuntimes.byRandom == nil {
 		processRuntimes.byRandom = map[*kkwerand.Process]*ProcessRuntime{}
@@ -114,7 +133,7 @@ func (r *ProcessRuntime) globalStep(ctx context.Context, now time.Time, frozen b
 		}
 		seconds := float32(float64(now.Sub(r.lastNow)) / float64(time.Second))
 		stamp.StepSerial = r.stepSerial + 1
-		candidate, err := r.system.BeginStep(stamp)
+		candidate, err := r.beginEffects(stamp, 0, 0)
 		if err != nil {
 			return err
 		}
@@ -143,7 +162,7 @@ func (r *ProcessRuntime) Close() error {
 		return nil
 	}
 	return r.run(context.Background(), func() error {
-		if len(r.documents) != 0 {
+		if len(r.documents) != 0 || len(r.coldCredits) != 0 || len(r.sceneCold) != 0 {
 			return errors.New("仍有Doc资源owner，不能结束进程FX系统")
 		}
 		r.system = nil
@@ -168,7 +187,7 @@ func (r *ProcessRuntime) prototype(system *mdx.PRE2System, directory map[render.
 		return 0, errors.New("PRE2原型缺少可信独立实际源身份")
 	}
 	key := model.PRE2.Info().Key
-	if old, ok := directory[model.RuntimeSourceKey]; ok {
+	if old, ok := directory[model.RuntimeSourceKey]; ok && old.Definition != nil {
 		if old.Definition.Info().Key != key {
 			return 0, errors.New("同RuntimeSourceKey的PRE2定义改变")
 		}
@@ -182,6 +201,8 @@ func (r *ProcessRuntime) prototype(system *mdx.PRE2System, directory map[render.
 	if err := system.RegisterPrototype(id, model.PRE2, random); err != nil {
 		return 0, err
 	}
-	directory[model.RuntimeSourceKey] = effectPrototype{id, model.PRE2}
+	value := directory[model.RuntimeSourceKey]
+	value.ID, value.Definition = id, model.PRE2
+	directory[model.RuntimeSourceKey] = value
 	return id, nil
 }

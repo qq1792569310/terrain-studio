@@ -1,5 +1,9 @@
 # Terrain Studio Kaiju V3
 
+当前开发目标为 [R16／0.17.0](docs/R16-RIBB-PLAN.md)，状态为**静态及根类型编译已过、功能待集中验收**，最新已验仍为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)。本轮补普通 CModel／通用 shore 的纯 RIBB 与 GEOS／PRE2 混合消费者、全静态材质层、唯一 controller、共同队列与 flight 完成身份；原环和时钟不进入地图保存。State 逻辑摘要与实际 PNG 的 ribbonSampleHash 分层，完整 V3／零售逐帧 1:1 仍未完成。
+
+根最新[集中类型编译 r2](tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)通过五产品包；七文件与依赖未变的独立工具沿[类型编译 r0](tmp/r16-20261026/root-coordination/typecheck-r0/summary.json)通过结果，均只完成 `go test -c`。98 个 CPU 主声明、race、唯一 GPU、HTTP/MCP、输入生成、产品构建、保存与新 PID 尚未执行；当前负责人见[开发约定](AGENTS.md)，均为 GPT-6.1 Sol/max。
+
 独立的 Warcraft III 地形预览与编辑器。目标是完整 War3 真实渲染 1:1 与 KKWE 真实编辑，冲突时优先 KKWE 可编辑渲染方式。
 
 2026-10-26。最新已验版本是 **0.16.0**；[R15特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)的受支持category-C编辑、全部直接派生/历史/恢复、canonical尾保存与新PID冷开通过。地形编辑及验收通过 HTTP/MCP，已有 GUI 保留。
@@ -20,7 +24,7 @@
 
 0.16.0十包CPU/race各91主＝26新＋65直接旧、118子全部通过且0skip；唯一受控Vulkan六copy＋一次实际旧无图包/十控点与六图查看通过。实际客户端main五＋冷开一＋off二共八图通过且根逐张查看；on/off15Lower分别为raw地高解码值−64/−97.5，不含cliff层/水型偏移。Save恰一次，逻辑Written与独立ByteChanged均为DOO/W3E/WPM，仍分层核对完整7B/WPM/尾、普通DOO、512B前缀和其它成员。r4复用未改产品的r3 CPU/race/GPU及同EXE；测试进程受控Stop，不列正常GUI关闭/析构验收。
 
-完整V3、零售逐帧1:1、PREM/RIBB、附件/局部灯/完整环境、未覆盖地形组合仍未完成。特殊尾没有普通Angle/Scale/Z，方向由显式TargetTypeID表达；普通B类桥面top、完整GUI射线与全图offset仍为独立全局待办。VIEW法线光照桥、有限缓存归一、NaN primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持，不声称原heap峰值或整图1:1。下一RIBB仅只读候选，尚未授权实施。
+完整V3、零售逐帧1:1、PREM、RIBB真实验收、附件/局部灯/完整环境、未覆盖地形组合仍未完成。特殊尾没有普通Angle/Scale/Z，方向由显式TargetTypeID表达；普通B类桥面top、完整GUI射线与全图offset仍为独立全局待办。VIEW法线光照桥、有限缓存归一、NaN primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持，不声称原heap峰值或整图1:1。R16普通模型／通用shore RIBB已授权并落源，类型编译已过，仍待功能与真实图像验收。
 
 ## 使用与构建
 

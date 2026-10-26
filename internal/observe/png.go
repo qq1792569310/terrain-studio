@@ -33,6 +33,7 @@ func pngReceipt(entry *captureEntry, result render.CaptureResult, data []byte) P
 		CliffSampleHash:    fmt.Sprintf("%x", result.Receipt.CliffSampleHash),
 		BlightSampleHash:   fmt.Sprintf("%x", result.Receipt.BlightSampleHash),
 		PRE2SampleHash:     fmt.Sprintf("%x", result.Receipt.PRE2SampleHash),
+		RibbonSampleHash:   fmt.Sprintf("%x", result.Receipt.RibbonSampleHash),
 		TerrainDerivedHash: fmt.Sprintf("%x", result.Receipt.TerrainDerivedHash),
 		SHA256:             fmt.Sprintf("%x", sha256.Sum256(data)), Bytes: len(data), Width: result.Width, Height: result.Height}
 }
@@ -85,6 +86,7 @@ func (s *Server) pngHTTP(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("X-V3-Cliff-Sample-Hash", receipt.CliffSampleHash)
 	w.Header().Set("X-V3-Blight-Sample-Hash", receipt.BlightSampleHash)
 	w.Header().Set("X-V3-PRE2-Sample-Hash", receipt.PRE2SampleHash)
+	w.Header().Set("X-V3-Ribbon-Sample-Hash", receipt.RibbonSampleHash)
 	w.Header().Set("X-V3-Terrain-Derived-Hash", receipt.TerrainDerivedHash)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
