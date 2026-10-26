@@ -1,14 +1,14 @@
 # Terrain Studio Kaiju V3
 
-2026-10-27：[R18 C-1／0.17.2](docs/R18-C1-PLAN.md)正在按根冻结实施，尚未集中验收；最新已验仍为0.17.1。范围只含正向高度保暖WPM缓存及其真实几何／恢复／保存闭环，历史在实际维护后仍刷新；历史即时时序差异未闭。当前不新增原机取证任务，既有附带汇编可按需复核，记录实际范围。
+2026-10-27：最新有限已验为[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：正向高度保持暖WPM缓存，实际几何／恢复／保存闭环通过。分批CPU归并29主45子、首次race29主45子、四张HTTP新帧、两Save及新PID冷读通过，四图由根实际查看；历史在真实M后仍刷新，其原生即时时序差异未闭。当前不新增原机取证任务，既有附带汇编可按需复核并记录实际范围。
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-26最新已验为**0.17.1**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.1.md)。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.2**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.2.md)；完整总目标仍未完成。
 
-本批[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
+前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
 ## 本批与沿用范围
 
-前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用：普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。以下R16记录是前版形成时事实，本批未重跑其大集合、保存或冷开。
+前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用：普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。以下R16记录是前版形成时事实，本批未重跑R16大集合及其模型保存／冷开矩阵。
 
 根[原五包类型](tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
@@ -39,7 +39,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；本批A-1只按[有限计划](docs/R17-A1-PLAN.md)使用新的临时直接入口，由根在完整实施后集中验证，不运行旧R16大集合或全仓套件。
+构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；本批C-1按[有限计划](docs/R18-C1-PLAN.md)使用临时四包29主直接入口，实际结果见[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)，不运行旧R16大集合或全仓套件。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 

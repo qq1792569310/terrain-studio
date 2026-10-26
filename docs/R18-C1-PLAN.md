@@ -1,10 +1,10 @@
 # R18 C-1：正向高度与寻路缓存（0.17.2）
 
-2026-10-27。当前最新已验仍为[0.17.1](ACCEPTANCE-0.17.1.md)，基线为`5515efa88f0f72e07e8499ca1519cbc3ddbdf8e8`。根已按[统一冻结](../tmp/r18-c1-root/coordination-r0/implementation-freeze-r0.json)授权实施及语法静态，集中验收未运行。目标只修受信正向高度错误刷新WPM的两条路径，保真实几何、维护、恢复和保存链；不扩为原机逐帧1:1或整个产品完成。
+2026-10-27。本计划限定的[R18 C-1／0.17.2已通过修复和根集中验收](ACCEPTANCE-0.17.2.md)，[最终核对](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)ready=true；实施起点为5515efa，计划＋实现检查点为ef07aec。按[统一冻结](../tmp/r18-c1-root/coordination-r0/implementation-freeze-r0.json)只修受信正向高度错误刷新WPM的两条路径，保真实几何、维护、恢复和保存链。类型四包及维修两包、CPU分批归并29主45子、首次race29主45子、HTTP四图／两Save／真正新PID冷读均通过；不是原机逐帧1:1或整个产品完成。
 
 ## 依据、规则与边界
 
-- 已封KKWE高度工具mode3／松弛以`0x0103`进入更新，`mask & 0x8014`且CT523才走寻路；纹理mode4为`0x0104`。V3目前正向高度既即时重算，又在后续维护新增`0x0008`，是本批维修对象。`0x0008`是比特3，不能与原`0x0100`比特8混写。
+- 已封KKWE高度工具mode3／松弛以`0x0103`进入更新，`mask & 0x8014`且CT523才走寻路；纹理mode4为`0x0104`。维修前V3正向高度既即时重算，又在后续维护新增`0x0008`；本批已修正这两条误刷新路径。`0x0008`是比特3，不能与原`0x0100`比特8混写。
 - 根和A按用户新授权有限复核已有汇编附件：off_782560的两个33B回放入口607D40／607D70均push`0x8000`，经608B70→608AC0归一为`0x8100`，命中`0x8014`。采用[有效回放复核r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)，不采用有布尔笔误的r0。C消费根／A复核记录，本轮没有重新采集原软件或读取原PE。
 - **只修正向高度。Undo／Redo保现有完整Build和实际维护后的寻路刷新，不恢复旧WPM快照。** 原回放在调用内即可能54A7D0，V3 scheduled历史目前延至M；这个已知即时刷新时序差异尚未闭合，本批不冒称历史完全同构。原候选的纯height Undo保P0、私有history意图、Trace和预算扩展全部撤回。
 - raw `Edit.Height`与五高度工具采用一致的V3正向兼容决策，不声称原机有同名API。保五工具、水域／135限高、alias、normal／known-mask、随机、对象事件和已有合法dirty；不能以只接纳低14净差或只留干陆缩范围。
@@ -67,7 +67,7 @@ docs/INTERFACES.md
 docs/EDIT-SAVE-DEPENDENCIES.md
 ```
 
-最终报告只能在根实际集中门通过后新建。当前维护先记实施／未验，最新已验仍0.17.1，保R16／A-1历史和真实构建来源。`pathing_save_test.go`、`r6_height_pathing_test.go`及`terrain_history_source_test.go`本批只读，撤销旧候选可改权限；前两者在回放后的touched正控继续有效。
+根实际集中门通过后已新增[0.17.2正式报告](ACCEPTANCE-0.17.2.md)，当前有限已验更新为0.17.2；保R16／A-1历史和真实构建来源，修复＋验收随本报告同一检查点保存，具体提交见Git日志。`pathing_save_test.go`、`r6_height_pathing_test.go`及`terrain_history_source_test.go`本批只读，撤销旧候选可改权限；前两者在回放后的touched正控继续有效。
 
 ## 精确集中CPU／race：4包29主
 
@@ -124,7 +124,7 @@ A四层／两组计数合同独立核deep阈值7936→7937及水面8192→8193�
 
 ## 临时工具、输入与评审窗口
 
-只为V3验收制输入，不是原机取证工具。C精确新文件如下；当前先声明路径，不执行或生成输入：
+只为V3验收制输入，不是原机取证工具。C精确工具写集如下；开发owner不执行或生成输入，由根按冻结集中执行：
 
 | 新目录 | 文件 |
 |---|---|
@@ -132,7 +132,7 @@ A四层／两组计数合同独立核deep阈值7936→7937及水面8192→8193�
 | `tmp/r18-c1-c-http-r0/` | `run.py`、`README.md`、`check-static.py`、`ready-r0.json` |
 | `tmp/r18-c1-c-process-r0/` | `launch-http.ps1`、`stop-http.ps1`、`process-identity.ps1`、`clock-window.ps1`、`README.md` |
 
-A在`tmp/r18-c1-a-r0/`只追加`review-c-reference.md`和`review-c-gold.json`，不造第二套生成器。B新`tmp/r18-c1-b-r0/run-related.ps1`只含compile／cpu／race及适用静态记录。C方案／文档静态记录在`tmp/r18-c1-c-r0/`；根实际执行记录新建于`tmp/r18-c1-root/<RunName>/`，进程另存自己的launch／stop记录。
+A在`tmp/r18-c1-a-r0/`独立评审`review-c-reference.md`和`review-c-gold.json`，canonical维修后另存`review-c-reference-r2.md`与`review-c-gold-r1.json`，旧评审保留，不造第二套生成器。B新`tmp/r18-c1-b-r0/run-related.ps1`只含compile／cpu／race及适用静态记录。C方案／文档静态记录在`tmp/r18-c1-c-r0/`；根实际执行记录新建于`tmp/r18-c1-root/<RunName>/`，进程另存自己的launch／stop记录。
 
 工具EXE仅`bin/0.17.2/tools/<BuildRun>/`，产品仅`bin/0.17.2/<实际HEAD>/<BuildRun>/`，输入仅`bin/0.17.2/acceptance/<InputRun>/`，四PNG及S0／S1仅`bin/0.17.2/acceptance/<HTTPRun>/`。全部CreateNew，旧产物不覆盖；不读config、不计算文件hash、不外写。进程沿真实handle／PID／创建FILETIME／image／Windows与服务session／EXE大小mtime核身份，不按PID单独补清理；受控Stop不冒正常GUI Close或device-loss。
 
@@ -161,7 +161,7 @@ A在`tmp/r18-c1-a-r0/`只追加`review-c-reference.md`和`review-c-gold.json`，
 | 顺序 | 作者／维护及独立期望 | 图／保存 |
 |---|---|---|
 | H0 | 真正新PID首Open，固定相机／pause，等scope Ready；全初始7B／P0、touched=false、无额外pending。 | H0基线PNG |
-| H | 一次合法height Begin→单Stamp→End；真实高度和PN／bounds刷新、scope Ready。HTTP核完整selector3仍P0、touched=false；四层／counts和最近执行键保持另由A／B直接CPU合同核。 | H PNG；根对照H0核实际隆起／水面变化，不能只靠hash／revision证明新几何。 |
+| H | 一次合法height Begin→单Stamp→End；真实高度和PN／bounds刷新、scope Ready。HTTP核完整selector3仍P0、touched=false；四层／counts和最近执行键保持另由A／B直接CPU合同核。 | H PNG；根对照H0核实际隆起／明暗与投影变化，跨水面另由源规则／作者／WPM数值证明，不能只靠hash／revision证明新几何。 |
 | HR | 同Doc真实recover，完整typed tail／暖根／P0与相位保持，不重新冷Bind。 | HR PNG；事前无动态且已pause域下H／HR正文直接bytes相等，身份／sample仍各自新帧。 |
 | S0 | 在任何Undo前SaveAs，受控特殊尾canonical，无其它作者修改。 | Written恰`[war3map.w3e]`；W3E=H1，WPM仍D0，完整其它成员保持。 |
 | T | 一次真实净texture单stamp，Ldrt→Lgrs／固定Variation，命中0x104；两材质同寻路属性以隔离新高度刷新。真维护后全T1／P1，touched=true。 | T PNG；P1≠P0的独立差集必须匹配。 |
@@ -173,9 +173,15 @@ A在`tmp/r18-c1-a-r0/`只追加`review-c-reference.md`和`review-c-gold.json`，
 
 独立归档审计核完整成员集、512B前缀、W3E头与全7B、WPM头／正文、普通DOO／特殊尾及其它成员／未写metadata。MPQ容器可复用，不声称第二套独立解码器；已写attributes checksum只核布局，不声称CRC／MD5独立有效性。
 
-## 根集中命令与交付
+### 首次Open后的canonical输入资格维修
 
-完整工具静态READY后，根按新目录运行；以下是固定CLI合同，占位参数必须替换为实核绝对路径／事实，不是当前执行记录：
+根首次HTTP-main-r0仅Open失败，0作者／0PNG／Save0，PID22312已严格身份受控停止。22B未知尾由C编码器自行追加`R18-C1-preserve-tail\x00\xff`，不是R14或用户原数据。按[最小维修冻结](../tmp/r18-c1-root/coordination-r0/canonical-repair-freeze-r0.json)，只修新受控W3E配方为具名canonical v11／7B：2ground＋1cliff、49B头＋2023B点＝2072B／严格EOF0；原包、投影与S0／S1的独立格式门均拒任何多余尾。R14源及其它opaque成员原文、r0／r1失败输入和gold不覆盖，不在原图删除未知数据，不扩大生产未知W3E支持。
+
+既有SourceMatrix.R17Contract的MapFile／全文／W3E成员和InitialPoints提供合法1ground／45B头／2068B／EOF0格式来源，并登记该项目内原包SourceFact；不换R14整图基包，不改schema／spec／数值参考／HTTP／生产或测试。49点、832格、7.4185904059px和ROI[520,286,760,494]等全部保持。上述是形成时维修步骤，现已完成[A资格源审r2](../tmp/r18-c1-a-r0/review-c-reference-r2.md)→根新toolbuild-r2／input-r2→[A完整11阶段对等和EOF复审](../tmp/r18-c1-a-r0/review-c-gold-r1.json)→[输入冻结r1](../tmp/r18-c1-root/coordination-r0/input-freeze-r1.json)及[HTTP冻结r2](../tmp/r18-c1-root/coordination-r0/http-freeze-r2.json)。最终main-r2及真正新PID cold-r0均通过，见[正式报告](ACCEPTANCE-0.17.2.md)；不是由静态EOF预推Cold通过，未因输入资格维修重跑CPU／race或重建EXE。
+
+## 根集中命令与交付合同（已执行结果另见正式报告）
+
+以下保形成时固定CLI合同，占位参数必须替换为实核绝对路径／事实，不是可冒领的执行记录；本批实际目录、结果及维修历史以[正式报告](ACCEPTANCE-0.17.2.md)为准：
 
 ```text
 pwsh -NoProfile -File tmp/r18-c1-b-r0/run-related.ps1 -Mode compile -RunName NAME -RecordDirectory ABS_NEW_TMP -ExpectedSourceSHA COMMIT

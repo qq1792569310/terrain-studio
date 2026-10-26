@@ -263,7 +263,7 @@ func TestR18HeightPathingWarmSaveAndReopenPolicy(t *testing.T) {
 	}
 	unknown := []byte{0x18, 0xc1, 0, 0xff}
 	d0 := r2WPM(32, 32, g.disk)
-	for name, b := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": d0, "opaque/r18.bin": unknown} {
+	for name, b := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": d0, "opaque\\r18.bin": unknown} {
 		if e := a.Upsert(name, b); e != nil {
 			a.Close()
 			t.Fatal(e)
@@ -302,7 +302,7 @@ func TestR18HeightPathingWarmSaveAndReopenPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer fresh.Close()
-	for name, want := range map[string][]byte{"war3map.wpm": d0, "opaque/r18.bin": unknown} {
+	for name, want := range map[string][]byte{"war3map.wpm": d0, "opaque\\r18.bin": unknown} {
 		got, e := fresh.ReadOriginalMember(name)
 		if e != nil || !bytes.Equal(got, want) {
 			t.Fatal("冷开原成员被height改写", name, e)

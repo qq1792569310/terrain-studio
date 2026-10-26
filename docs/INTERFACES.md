@@ -1,10 +1,12 @@
 # V3 当前接口与所有权
 
-2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施、集中验收待执行，最新已验仍0.17.1。只以内部受信正向HeightAuthor区分本次pathing请求，不新增公网字段、端点、history／Trace／预算架构；raw Height和五高度工具保原能力门，HistorySource及Undo／Redo完整Build不变。原历史即时刷新与V3 M后刷新尚有时序差异。既有规则附带汇编可按需只读复核并记录范围，不自动恢复原机新采或取消预检。
+2026-10-27：最新有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)。内部受信正向HeightAuthor区分本次pathing请求，未新增公开字段、端点、history／Trace／预算架构；raw Height与五高度工具保原能力门，HistorySource及Undo／Redo完整Build不变。四包CPU分批归并／首次race各29主45子、HTTP四图／两Save／新PID冷读通过。原历史调用内与V3 M后刷新尚有时序差异。既有附带汇编按需只读复核并记录范围，原机新采与取消预检不自动恢复。
 
-最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，只修内部地表tag分档与object／blend分组；HTTP／MCP、渲染ABI和保存接口保持。根CPU／race各8主16子、120×64单scene单copy Vulkan及现有队列的一次texture单stamp＋Undo两新帧通过，完整289×7和4096 WPM匹配，Save0。实际EXE来自干净e7ad497，后续维护提交不替代构建来源。
+C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[本版报告](ACCEPTANCE-0.17.2.md)。
 
-前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)接口基线沿用，本批未重跑R16：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。该版修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；该版EXE实际来源为其报告记录的a75852e加构建时dirty，不以本轮0.17.1来源追改。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
+前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，只修内部地表tag分档与object／blend分组；HTTP／MCP、渲染ABI和保存接口保持。根CPU／race各8主16子、120×64单scene单copy Vulkan及现有队列的一次texture单stamp＋Undo两新帧通过，完整289×7和4096 WPM匹配，Save0。实际EXE来自干净e7ad497，后续维护提交不替代构建来源。
+
+前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)接口基线沿用，本批未重跑R16：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。该版修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；该版EXE实际来源为其报告记录的a75852e加构建时dirty，不以后版来源追改。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
 
 **原软件一手事实与原机取证由用户交付。** 代理只消费用户证据及既有已封事实做V3实现、修复与集中验收；缺证时提出[明确数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证。隔离／自建D3D8／driver原证预检已取消，旧tmp/bin计划与部分源码只作历史保留，不自动恢复。当前分工与约束见[AGENTS](../AGENTS.md)、[施工入口](CONSTRUCTION-PLAN.md)和[协议与证据](PROTOCOL-AND-EVIDENCE.md)；R16成果和总产品目标保留。
 
@@ -109,6 +111,6 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
-[0.17.1正式报告](ACCEPTANCE-0.17.1.md)记录本批一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。两版均不冒正常GUI Close／device-loss或完整V3验收。
+[0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录本批CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
 原机139／141／VIEW-normal末端、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。

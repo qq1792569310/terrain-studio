@@ -80,7 +80,7 @@ func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 		}
 	}
 	mask, e := terrainDirty(editdoc.DirtyGeometry|editdoc.DirtyCliff|editdoc.DirtyWater|editdoc.DirtyPathing|editdoc.DirtyShoreline, true)
-	want := render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver | render.DirtyCliff | render.DirtyWater
+	want := render.DirtyGeometry | render.DirtyNormals | render.DirtyShadeReceiver | render.DirtyCliff | render.DirtyWater | render.DirtyShoreline
 	if e != nil || mask != want {
 		t.Fatal("A/B整数位被强转", mask, e)
 	}

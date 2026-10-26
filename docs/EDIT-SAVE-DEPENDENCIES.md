@@ -1,8 +1,8 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施，尚未集中验收，最新已验仍0.17.1。正向高度保当前四层／计数／touched／diff／saved与最近实际WPM结果；此前合法dirty及后续纹理／历史真维护仍按当前高度刷新，不能按最后工具在Save writer省写。受控untouched前态S0预期只写W3E、后续净纹理S1预期写W3E＋WPM，均待独立审计；任意已touched文档仍沿现写集。暖恢复不重Bind，新PID冷PC与原盘D0分域。历史即时刷新时序未闭；既有附带汇编可按需复核，原机新采不恢复。
+2026-10-27：最新有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)。正向高度保当前四层／计数／touched／diff／saved与最近实际WPM结果；已有合法dirty、后续纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。真实untouched前态S0仅Written W3E并保原盘D0；净纹理后的S1 Written W3E＋WPM=P1，两份完整成员／metadata独立审计通过，任意已touched文档仍沿现写集。同Doc暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1且touched=false，磁盘仍D0，Save0／PNG0；不冒KKWE冷顺序。历史即时时序未闭，附带汇编按需复核，原机新采不恢复。
 
-最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。本批未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
+前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。该版A-1未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
 
 前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)作者与保存边界沿用，以下结果保其形成时事实，本批未重跑R16。普通RIBB生命周期沿现DOO Add／Transform／Remove／UndoRedo及CAS／memo；Transform保同model代与已出生world带，销毁再Undo走新clone。运行环／lastTick／F／GLBS不入作者历史或保存；新PID恢复作者／冷定义，不要求复现旧暖phase。
 
@@ -27,8 +27,8 @@
 | 操作 | 当前完整链与已验来源 | 保存及未闭边界 |
 |---|---|---|
 | 连续手势 | Begin固定设置，Stamp有序即时发布，End/取消结束，一手势一外层历史；[0.2](ACCEPTANCE-0.2.0.md)及后续工具 | CommandID幂等/CAS、StrokeID/Sequence、Noop/Redo分支/预算整事务；外层粒度是V3设计，不冒KKWE完整Ctrl+Z树已证 |
-| Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md) | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
-| raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级 | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
+| Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md)；[0.17.2](ACCEPTANCE-0.17.2.md)正向保暖WPM、真实M后历史刷新 | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
+| raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级；[0.17.2](ACCEPTANCE-0.17.2.md)正向同保暖WPM | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
 | 普通texture | 原palette普通纹理与variation、地表及四层pathing联动；[0.3](ACCEPTANCE-0.3.0.md)；[0.17.1](ACCEPTANCE-0.17.1.md)有限tag分档／局部笔画与Undo新帧 | GroundID按完整原表首匹配，固定variation0..31或-1随机；A-1未改作者格式或新增保存合同 |
 | 荒芜 | 干陆置清、真实选图/完整7B/局部显示/pathing/历史/恢复/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | ShowBlight仅显示，不改作者；任意荒芜高度与未闭混合域仍拒绝 |
 | 普通cliff五算子 | 降两层/降一层/匹配/升一层/升两层及完整水尾/湿层min/135；完整Cliff头首匹配/真append、作者/派生/历史/保存；[0.15](ACCEPTANCE-0.15.0.md) | 原资源universe与逻辑头分域，不按预冷资源预追加作者头；其余组合不由此泛化 |
