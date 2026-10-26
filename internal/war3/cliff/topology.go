@@ -1324,7 +1324,7 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		v.PendingAuthorOrder = order
 		updates[uint32(id)] = v
 	}
-	// 高度mode3只请求几何维护；旧pending及真实其它作者Work保持各自刷新域。
+	// V3正向高度兼容策略只新增几何维护；旧pending及真实其它作者Work保持各自刷新域。
 	heightAuthor := original.HeightAuthor && !original.History && !original.Water && !original.Ramp && !original.RampFailure && original.AuthorAppendCount == 0 && len(original.PrimaryDisplayChunks)+len(original.DirtyRebuildChunks) == 0
 	for _, id := range original.DirtyRebuildChunks {
 		bits := uint16(0x8008)

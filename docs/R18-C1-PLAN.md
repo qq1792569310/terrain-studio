@@ -1,12 +1,12 @@
-# R18 C-1：正向高度与寻路缓存（0.17.2）
+# R18 C-1：V3正向高度保暖WPM兼容行为（0.17.2）
 
-2026-10-27。本计划限定的[R18 C-1／0.17.2已通过修复和根集中验收](ACCEPTANCE-0.17.2.md)，[最终核对](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)ready=true；实施起点为5515efa，计划＋实现检查点为ef07aec。按[统一冻结](../tmp/r18-c1-root/coordination-r0/implementation-freeze-r0.json)只修受信正向高度错误刷新WPM的两条路径，保真实几何、维护、恢复和保存链。类型四包及维修两包、CPU分批归并29主45子、首次race29主45子、HTTP四图／两Save／真正新PID冷读均通过；不是原机逐帧1:1或整个产品完成。
+2026-10-27。本计划的[0.17.2有限验收](ACCEPTANCE-0.17.2.md)结果保留：[最终核对](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)ready，CPU按27＋2归并29主45子、race首次29主45子、四图／两Save／新PID冷读通过。计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad；实际EXE仍为EF07加当时三dirty。现按[R19事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)将本阶段限定为V3正向高度保暖WPM兼容行为，撤回原history调用内terrain layer0差异的已证解释；原生layer0等价未证，不更改已封工具／输入／gold或运行结果。
 
 ## 依据、规则与边界
 
-- 已封KKWE高度工具mode3／松弛以`0x0103`进入更新，`mask & 0x8014`且CT523才走寻路；纹理mode4为`0x0104`。维修前V3正向高度既即时重算，又在后续维护新增`0x0008`；本批已修正这两条误刷新路径。`0x0008`是比特3，不能与原`0x0100`比特8混写。
+- 已封高度工具mode3／松弛为`0x0103`，纹理mode4为`0x0104`；`0x0103 & 0x8014=0`、`0x0104 & 0x8014=4`的算式保留。但其非零门后把CT523指针载入ECX，具名消费者是manager对象入口54A7D0→54A650，不能单凭门推出地形层0策略。0.17.2实际抑制V3正向高度的即时terrain重算及延迟新增`0x0008`，属于已验兼容行为；`0x0008`是比特3，与原`0x0100`比特8分开。
 - 根和A按用户新授权有限复核已有汇编附件：off_782560的两个33B回放入口607D40／607D70均push`0x8000`，经608B70→608AC0归一为`0x8100`，命中`0x8014`。采用[有效回放复核r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)，不采用有布尔笔误的r0。C消费根／A复核记录，本轮没有重新采集原软件或读取原PE。
-- **只修正向高度。Undo／Redo保现有完整Build和实际维护后的寻路刷新，不恢复旧WPM快照。** 原回放在调用内即可能54A7D0，V3 scheduled历史目前延至M；这个已知即时刷新时序差异尚未闭合，本批不冒称历史完全同构。原候选的纯height Undo保P0、私有history意图、Trace和预算扩展全部撤回。
+- **本阶段只调整V3正向高度兼容策略。Undo／Redo保完整Build和真实M后的寻路刷新，不恢复旧WPM快照。** 回放在调用内进入54A7D0是已封调用事实，54A650实际直接域为对象桶／条件虚回调，不证明原terrain layer0调用内刷新；此前“原即时层0／V3延M”的差异推论及R19层0施工依据已撤回。原候选的纯height Undo保P0、私有history意图、Trace和预算扩展继续撤下。
 - raw `Edit.Height`与五高度工具采用一致的V3正向兼容决策，不声称原机有同名API。保五工具、水域／135限高、alias、normal／known-mask、随机、对象事件和已有合法dirty；不能以只接纳低14净差或只留干陆缩范围。
 - 用户交付的既有报告及规则附带汇编可按需要只读复核，记录本轮实际范围；这是许可而非每条规则必经前置。原软件一手新采由用户取得，已取消的隔离／自建D3D8／driver预检不恢复。B-1只保[本轮Game-only源审](../tmp/r18-b1-c-r0/audit.md)的域别和未实施状态，不扩大用户取证请求，也不阻塞已有明确规则的有限维修。
 
@@ -166,7 +166,7 @@ A在`tmp/r18-c1-a-r0/`独立评审`review-c-reference.md`和`review-c-gold.json`
 | S0 | 在任何Undo前SaveAs，受控特殊尾canonical，无其它作者修改。 | Written恰`[war3map.w3e]`；W3E=H1，WPM仍D0，完整其它成员保持。 |
 | T | 一次真实净texture单stamp，Ldrt→Lgrs／固定Variation，命中0x104；两材质同寻路属性以隔离新高度刷新。真维护后全T1／P1，touched=true。 | T PNG；P1≠P0的独立差集必须匹配。 |
 | S1 | 保存当前T1／P1，touched单调性保留。 | Written恰`[war3map.w3e,war3map.wpm]`，全成员独立审计。 |
-| 后置历史 | S1后Undo texture→Undo height→Redo height→Redo texture；各步按当前旧／新作者经真实M刷新，HTTP核独立全7B／selector3期望和新帧receipt，PathingChunks／执行键关系由A／B直接CPU合同核。 | 不新增PNG／Save；Undo同正文也需证真执行，不要求保持旧快照，不声称原机即时回放时序已闭。 |
+| 后置历史 | S1后Undo texture→Undo height→Redo height→Redo texture；各步按当前旧／新作者经真实M刷新，HTTP核独立全7B／selector3期望和新帧receipt，PathingChunks／执行键关系由A／B直接CPU合同核。 | 不新增PNG／Save；V3 Undo同正文也需证真执行，不要求保持旧快照，不从原对象通知推出terrain layer0时序。 |
 | 冷S0 | main严格Stop，同EXE真正新PID第一次Open S0；H1、按当前V3冷规则独立生成的PC、touched=false，磁盘D0保持。 | Save0／PNG0，终态后严格Stop；PC与P0／D0分域，不冒KKWE冷加载原证。 |
 
 每图和每作者终态必须绑定本Doc／revision／camera／environment／simulation、真实scene／token／view、sample／submission／device／flight及完成／Present时间；不把202、CPU提交或旧图当新帧。HTTP只核其实际公开的完整selector3／Touched／Scope／Order和强receipt；四层counts、逐chunk ExecutedWPMKey及PathingChunks由A／B直接CPU合同核，不新增端点或虚构公开字段。PNG落盘与服务body直接bytes核。H0→H由根逐图查看并核事前几何投影／ROI，H／HR相等不能临场因失败取消；任何场景静态性例外须输入生成冻结前解决。
@@ -199,4 +199,4 @@ compile只逐四包`go test -c`，不执行；CPU／race固定上述29主，显�
 
 进程工具保已验launch参数`-LaunchName -Executable -ExpectedBytes -ExpectedLastWriteTimeUtcTicks -GameDirectory -SourceRecord`，stop只认`-LaunchRecord -RecordName`；loopback根URL接受空path或`/`，其余scheme／host／port／userinfo／query／fragment仍严格。只启动本项目新构建V3，失败全保留，不自动换源、弱化门或按PID补杀。
 
-A／B／C先完整实现与适用gofmt／Go parser、PowerShell／Python AST、JSON／本地链接和白名单静态后交READY；开发owner不穿插产品／类型／功能运行。根源审后集中编译、CPU／race、生成冻结、新EXE及HTTP／保存／冷开，失败完整修复后按影响集中复验。两检查点分别记录“计划＋实现”和“修复＋实际验收”；正式报告只写实际来源HEAD＋当时dirty和真实分批结果，后续提交不能冒构建来源。原机1:1、历史即时刷新、全water／special／ramp回放、GUI／正常Close／device-loss及其它总目标仍按原边界保留。
+A／B／C先完整实现与适用gofmt／Go parser、PowerShell／Python AST、JSON／本地链接和白名单静态后交READY；开发owner不穿插产品／类型／功能运行。根源审后集中编译、CPU／race、生成冻结、新EXE及HTTP／保存／冷开，失败完整修复后按影响集中复验。两检查点分别记录“计划＋实现”和“修复＋实际验收”；正式报告只写实际来源HEAD＋当时dirty和真实分批结果，后续提交不能冒构建来源。原机1:1、未证的原生terrain layer0消费者／副作用、全water／special／ramp回放、GUI／正常Close／device-loss及其它总目标保原边界；不保留已撤回的history即时层0施工待办。

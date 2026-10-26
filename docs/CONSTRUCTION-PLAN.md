@@ -1,8 +1,8 @@
 # V3 施工计划与当前路线
 
-2026-10-27当前有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)：25路径，受信正向高度即时与延迟WPM误刷新已修，几何／PN／bounds继续更新。类型四包及维修两包、分批CPU归并29主45子、首次race29主45子、四图HTTP／两Save／新PID冷读全部通过。Undo／Redo保完整Build与M后按当前作者刷新；原回放调用内刷新、V3 scheduled延至M的时序差异仍是当前待办，不顺带扩全water／special／ramp历史。总产品目标仍在进行。
+2026-10-27当前有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)：25路径实现V3正向高度保暖WPM兼容策略，几何／PN／bounds继续更新。类型四包及维修两包、CPU按27＋2归并29主45子、race首次29主45子、四图HTTP／两Save／新PID冷读均通过。[R19事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回“原history同步terrain layer0而V3延M”的已证差异及即时层0方案；54A650直接对象域不证明地形层0策略，完整副作用仍UNKNOWN。该候选已移出当前待办，未立产品实施；完整目标继续进行。
 
-既有规则附带汇编可按用户许可按需只读复核，非每条规则强制重证；本轮实际范围为根／A[回放入口r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)。原软件一手新采、取消的预检不恢复。B-1仅Game普通loader与KKWE／专用factory分域审计，未实施，不增加用户取证清单。
+既有规则附带汇编可按用户许可按需只读复核，非每条规则强制重证；R18形成时实际范围为根／A[回放入口r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)，其原层0解释现由[R19消费者补充](R19-CALLBACK-DOMAIN-REVIEW.md)纠正。原软件一手新采、取消的预检不恢复。B-1仅Game普通loader与KKWE／专用factory分域审计，未实施，不增加用户取证清单。
 
 已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。A-1据已封规则和维修前V3源审完成地表tag分档／分组修复，[0.17.1有限验收](ACCEPTANCE-0.17.1.md)已通过：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧，Save0。剩余用户数据仍为KKWE实际139／141及继承来源、未闭PRE2 VIEW↔灯域传输与具体场景运行数据；不把这些缺口写成全局blocked，也不把静态语义或本批通过写成原机配对像素已验。
 
@@ -20,7 +20,7 @@
 
 ## 当前基线
 
-[本批实际构建](../tmp/r18-c1-root/product-build-r0/build-result.json)来源为`ef07aecbb5a4033073de44c6dae0d70ec1d76a2d`加当时三项dirty：PROTOCOL维护、app地形桥测试、editdoc高度合同测试。EXE20402176B、mtime UTC ticks639286338265074196、CLI／PE0.17.2。[最终复核](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)确认2103项生产选源及冻结数据／工具路径、大小、mtime保持；不计算文件hash，不拿后续验收提交冒构建来源。前版A-1的干净e7ad497／20401152B来源保[0.17.1报告](ACCEPTANCE-0.17.1.md)。
+[R18验收形成时实际构建](../tmp/r18-c1-root/product-build-r0/build-result.json)来源为`ef07aecbb5a4033073de44c6dae0d70ec1d76a2d`加当时三项dirty：PROTOCOL维护、app地形桥测试、editdoc高度合同测试。EXE20402176B、mtime UTC ticks639286338265074196、CLI／PE0.17.2。[R18最终复核](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)记录当时2103项生产选源及冻结数据／工具路径、大小、mtime保持。本次仅另修topology.go一行说明性注释，该文件大小／mtime随之变化；旧EXE不重建，不能将当时元信息保持扩写成当前仍全保持，静态证据见[R19纠错报告](R19-CALLBACK-DOMAIN-REVIEW.md)。不计算文件hash，不拿后续纠错提交冒构建来源。前版A-1的干净e7ad497／20401152B来源保[0.17.1报告](ACCEPTANCE-0.17.1.md)。
 
 前版R16的[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。其[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)保原形成时2103项事实，不计算文件hash，不以本轮来源追改。
 
@@ -38,7 +38,7 @@
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec已保存，[0.17.2有限验收](ACCEPTANCE-0.17.2.md)通过，修复＋验收随本报告同一检查点保存，具体提交见Git日志；不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；本次R19事实纠错与静态验收另随同一检查点保存，具体提交见Git日志，不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -91,6 +91,6 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | [0.16.0](ACCEPTANCE-0.16.0.md) | R15真实category-C热作者、层清退、原序历史/直接Build、水岸浪PRE2及canonical尾保存冷开 | [R15](R15-SPECIAL-AUTHOR-PLAN.md) |
 | [0.17.0](ACCEPTANCE-0.17.0.md) | R16普通CModel／通用shore RIBB、全层共同队列、作者／暖恢复、唯一Save与新PID冷开；原机1:1仍未闭 | [R16](R16-RIBB-PLAN.md) |
 | [0.17.1](ACCEPTANCE-0.17.1.md) | R17 A-1地表tag选档与object／blend分组；直接8主CPU／race、120×64五点单copy、HTTP单stamp＋Undo两新帧，Save0 | [A-1](R17-A1-PLAN.md) |
-| [0.17.2](ACCEPTANCE-0.17.2.md) | R18 C-1正向高度保暖WPM；分批CPU／首次race各29主45子，HTTP四图／两Save／新PID冷读；历史即时时序仍未闭 | [C-1](R18-C1-PLAN.md) |
+| [0.17.2](ACCEPTANCE-0.17.2.md) | R18 C-1正向高度保暖WPM；分批CPU／首次race各29主45子，HTTP四图／两Save／新PID冷读；原生layer0等价未证 | [C-1](R18-C1-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

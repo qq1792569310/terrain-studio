@@ -1,6 +1,6 @@
 # V3 当前接口与所有权
 
-2026-10-27：最新有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)。内部受信正向HeightAuthor区分本次pathing请求，未新增公开字段、端点、history／Trace／预算架构；raw Height与五高度工具保原能力门，HistorySource及Undo／Redo完整Build不变。四包CPU分批归并／首次race各29主45子、HTTP四图／两Save／新PID冷读通过。原历史调用内与V3 M后刷新尚有时序差异。既有附带汇编按需只读复核并记录范围，原机新采与取消预检不自动恢复。
+2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，内部HeightAuthor实现V3正向高度保暖WPM兼容策略，未新增公开字段、端点、history／Trace／预算架构。raw Height与五工具保原能力门，Undo／Redo仍完整Build／真实M后刷新；CPU按27＋2归并及race首次各29主45子、HTTP四图／两Save／新PID冷读通过。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)明确原CT523是manager this，54A650是对象桶扫描及条件虚回调；不能据此立原terrain layer0即时差异，原机新采与取消预检不恢复。
 
 C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[本版报告](ACCEPTANCE-0.17.2.md)。
 

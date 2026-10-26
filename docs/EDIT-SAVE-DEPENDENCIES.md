@@ -1,6 +1,6 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-27：最新有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)。正向高度保当前四层／计数／touched／diff／saved与最近实际WPM结果；已有合法dirty、后续纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。真实untouched前态S0仅Written W3E并保原盘D0；净纹理后的S1 Written W3E＋WPM=P1，两份完整成员／metadata独立审计通过，任意已touched文档仍沿现写集。同Doc暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1且touched=false，磁盘仍D0，Save0／PNG0；不冒KKWE冷顺序。历史即时时序未闭，附带汇编按需复核，原机新采不恢复。
+2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)的V3兼容行为。正向高度保当前四层／计数／touched／diff／saved及最近实际WPM；已有dirty、纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。S0仅Written W3E并保原盘D0，S1 Written W3E＋WPM=P1，两份完整审计通过；暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1／touched=false，磁盘仍D0，Save0／PNG0。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回由同步对象回调推出原history即时层0的解释，不撤回这些真实保存／冷读结果，也不声称完整调用图没有WPM副作用。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。该版A-1未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
 

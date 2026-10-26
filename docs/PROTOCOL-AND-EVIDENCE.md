@@ -1,10 +1,10 @@
 # V3 当前协议与证据
 
-2026-10-27：最新有限已验为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)。正向高度0x0103不命中0x8014，只抑制本次新增WPM请求，保已有0x0008／0x8000；Undo／Redo保持完整Build，真实M后刷新，原机调用内与V3延迟时序尚未闭。分批CPU及首次race各29主45子通过，CPU核四层／两组计数与逐块执行；HTTP独立完整7B／selector3、Touched／Scope／Order和强receipt通过，四图、两Save及新PID冷读按原盘D0／暖P0／刷新P1／冷PC分域验证，不从V3 got回填。
+2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，限定V3正向高度保暖WPM兼容行为。CPU按27＋2归并／race首次各29主45子通过，CPU核四层／计数与执行；HTTP完整7B／selector3、Touched／Scope／Order和强receipt通过，四图／两Save／冷PC与原盘D0、暖P0、P1分域。原103／104及8014算式只闭合CT523 manager对象入口，不能推出terrain layer0刷新；[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史即时层0差异及实施依据，完整副作用仍UNKNOWN。
 
 C-1真实回执以Job.Delta为有界正文：worker先按合计256项裁剪，H49完整且不截断，T一作者点／832格超限时整体Delta=nil、DeltaTruncated=true；route层再有各数组256上限，不能把T假设为前256。Stamp后／End前按同Job.Revision、活动StrokeID读取全289点／4096格，精确核独立差集；公开Brush的Change刻意为空，只核StrokeID／NextSequence／Ended／Cancelled。capture以已接纳Render.TerrainScope.Order作下界、RequiredAuthorOrder精确、visible≥required，保Scope／Author／palette／universe及scene／camera／environment／simulation和完成flight／Present，不与前一次非原子GET的瞬时Doc维护Order强行相等。
 
-用户许可既有规则附带汇编按需只读复核，非全部规则前置；本轮根／A实际有限复核记录为[回放r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)。原软件新采与取消预检仍不自动恢复。[B-1本轮审计](../tmp/r18-b1-c-r0/audit.md)仅指出Game-only已封普通loader与当前V3源路径的边界，不冒KKWE坏SNDS拒绝已证，不实施该候选或追加用户需求。
+用户许可既有规则附带汇编按需只读复核，非全部规则前置；R18根／A[回放r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)保指令与门事实；消费者解释现按[R19补充](R19-CALLBACK-DOMAIN-REVIEW.md)纠正，不从同步对象回调推层0。原软件新采与取消预检仍不自动恢复。[B-1本轮审计](../tmp/r18-b1-c-r0/audit.md)仅指出Game-only已封普通loader与当前V3源路径的边界，不冒KKWE坏SNDS拒绝已证，不实施该候选或追加用户需求。
 
 用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。Game.dll 1.27 D3D9／GL的静态路径不覆盖KKWE D3D8；Game绘制路径未见SetLight不能推出KKWE无光，Game的147恒COLOR1也不能覆盖同KKWE按format设置145／147的分支。R3有限静态范围未见139／141写入，不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
 

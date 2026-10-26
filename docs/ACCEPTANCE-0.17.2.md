@@ -1,14 +1,14 @@
-# 0.17.2／R18 C-1 正向高度与寻路缓存有限验收报告
+# 0.17.2／R18 C-1 正向高度保暖WPM兼容行为有限验收报告
 
-2026-10-27。**0.17.2在受信正向高度保持暖WPM缓存、实际几何更新及恢复／保存链的限定范围通过修复和根集中验收。** [最终核对](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)为ready：CPU分批归并29主45子、首次race29主45子、HTTP四张真实新帧、两份保存和同EXE新PID首开均通过。根实际查看四图；完整War3／KKWE逐帧1:1及整个产品目标仍未完成。前版范围保[0.17.1](ACCEPTANCE-0.17.1.md)与[0.17.0](ACCEPTANCE-0.17.0.md)，本批未重跑R16大集合。
+2026-10-27。**0.17.2通过的是V3正向高度保持暖WPM缓存、实际几何更新及恢复／保存链的有限兼容行为验收；原生terrain layer0等价尚未证明。** [最终核对](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)为ready：CPU按27＋2分批归并29主45子、race首次29主45子、HTTP四张真实新帧、两份保存及同EXE新PID首开均通过，根实际查看四图。其后[R19消费者事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回“同步对象回调即原history层0即时刷新”的推论，不撤回实际结果。完整目标仍在进行，前版范围保[0.17.1](ACCEPTANCE-0.17.1.md)与[0.17.0](ACCEPTANCE-0.17.0.md)，R18未重跑R16大集合。
 
 ## 实际改动与构建来源
 
 [正式计划](R18-C1-PLAN.md)及[实施冻结](../tmp/r18-c1-root/coordination-r0/implementation-freeze-r0.json)限定25路径、4包29主（7新／22直接旧）。受信正向高度沿内部HeightAuthor抑制本次即时地形pathing重算及延迟新增0x0008请求，保当前四层／计数、touched／diff／saved及最近实际WPM；几何／PN／bounds与scope照常推进，已有合法0x0008／0x8000和其它真实工作保留。raw Height与五高度工具沿原能力门；不改公开端点、冷绑定、保存架构、帧强门、渲染生产、历史Source／Trace／预算。Undo／Redo继续完整Build及真实维护M后按当时作者刷新。
 
-计划＋实现检查点为 **`ef07aecbb5a4033073de44c6dae0d70ec1d76a2d`**。[实际产品构建](../tmp/r18-c1-root/product-build-r0/build-result.json)来自该提交加构建时三项dirty：`docs/PROTOCOL-AND-EVIDENCE.md`、`internal/app/terrain_changes_test.go`、`internal/editdoc/height_pathing_native_test.go`。[已测EXE](../bin/0.17.2/ef07aecbb5a4033073de44c6dae0d70ec1d76a2d/c1-product-r0/terrain-studio-kaiju-v3-0.17.2.exe)为20402176B，mtime UTC ticks `639286338265074196`，CLI／PE版本均0.17.2。后续验收提交不能替代这个真实来源，修复＋验收随本报告同一检查点保存，具体提交见Git日志。
+计划＋实现检查点为 **`ef07aecbb5a4033073de44c6dae0d70ec1d76a2d`**。[实际产品构建](../tmp/r18-c1-root/product-build-r0/build-result.json)来自该提交加构建时三项dirty：`docs/PROTOCOL-AND-EVIDENCE.md`、`internal/app/terrain_changes_test.go`、`internal/editdoc/height_pathing_native_test.go`。[已测EXE](../bin/0.17.2/ef07aecbb5a4033073de44c6dae0d70ec1d76a2d/c1-product-r0/terrain-studio-kaiju-v3-0.17.2.exe)为20402176B，mtime UTC ticks `639286338265074196`，CLI／PE版本均0.17.2。后续提交不能替代这个真实来源；R18修复＋验收已保存为`e4e8daddc6e4cc9e5da3db16d2231db998df6b70`，本次R19事实纠错检查点另按Git日志记录。
 
-最终核对确认2103项生产选源以及冻结数据／工具的路径、大小、mtime保持，sourcePreserved=true。两份测试维修分别纠正C既有Shoreline桥旧断言的漏写want，以及A本阶段新测试夹具的MPQ名称，不改生产；未因后续输入／HTTP工具维修重跑未受影响CPU或重建EXE。不计算文件hash。
+R18验收形成时最终核对记录2103项生产选源以及冻结数据／工具的路径、大小、mtime保持，sourcePreserved=true。本次R19纠错另修topology.go一行说明性注释，文件大小／mtime因此变化；该历史元信息结论不冒当前全保持，旧EXE不重建，注释静态证据见[R19报告](R19-CALLBACK-DOMAIN-REVIEW.md)。两份测试维修分别纠正C既有Shoreline桥旧断言的漏写want，以及A本阶段新测试夹具的MPQ名称，不改生产；未因后续输入／HTTP工具维修重跑未受影响CPU或重建EXE。不计算文件hash。
 
 ## 根集中门
 
@@ -62,8 +62,8 @@ S0前不Undo，确保判别正向高度保暖P0及touched=false；S1后Undo text
 
 ## 尚未闭合的范围
 
-本批只闭合受信正向高度。根／A按用户许可有限复核[已有回放附件r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)：8000回放在原调用内可执行WPM，而V3 scheduled历史延至M，这个即时刷新时序仍未闭；全water／special／ramp回放未因此获得完整等效结论。未做独立GPU矩阵、GUI编辑、正常Close或device-loss验收。
+本批只验V3受信正向高度兼容行为。[R18回放附件r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)保8000→8100／8014门及同步调用事实；[R19补充](R19-CALLBACK-DOMAIN-REVIEW.md)已证明54A650直接消费对象桶并条件调用虚槽，不是地形细格循环。撤回“原history调用内层0刷新而V3延M”的已证差异及施工待办；完整虚调用副作用、现场类与60D7C0仍UNKNOWN，不能反称绝无WPM副作用。全water／special／ramp、原生layer0等价、GUI／正常Close／device-loss等未由此验成；本批未做独立GPU矩阵。
 
 原机139／141实际值、VIEW-normal末端、逐帧1:1、其它材质位／factory、PREM及完整环境等总目标继续保留。原软件一手新采由用户提供；既有交付报告与附带汇编可按需复核并记录范围，取消的预检不恢复。数据需求保[既有入口](NATIVE-EVIDENCE-REQUEST-R17.md)，B-1仍为分域候选而未实施，不将其或动态缺证写成全部V3工作的统一阻塞。
 
-本报告及九文档收口只依据已完成门记录结果；本轮修复＋验收检查点还包含前述一新一旧两份测试维修，由根核白名单串行保存，未知提交号不预填。没有重跑功能、改封存产物、计算文件hash或对外写入。
+R18修复＋验收检查点e4e8dad包含本报告及形成时九文档、一新一旧两份测试维修；上述真实结果和失败原件保持。本次消费者事实纠错、十文档与A的一行兼容策略注释静态验收另随同一检查点保存，具体提交见Git日志；没有重跑功能、改输入／gold／封存原件、计算文件hash或对外写入。
