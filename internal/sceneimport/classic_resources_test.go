@@ -198,6 +198,7 @@ func TestR3SceneImportModelSamplingIdentityCoversWrapAndEveryMip(t *testing.T) {
 		t.Fatal("新旧采样profile没有独立身份")
 	}
 }
+
 // Size与Read为同一map故障源；尺寸可读不等于正文必定可读。
 type r3MapReadFailure struct {
 	sizeCalls, readCalls int
@@ -293,11 +294,50 @@ func TestR3SceneImportDefinitionColorSparseDefaultsRejectMalformedValues(t *test
 	}
 }
 func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
+	t.Run("RenderMode1保完整冷层与可达采样", func(t *testing.T) {
+		plainImporter, _ := r3Importer(r3ModelFiles())
+		plain, err := plainImporter.model(&Profile{Path: `models\tree.mdx`})
+		if err != nil {
+			t.Fatal(err)
+		}
+		data := r3SourceModel()
+		at := strings.Index(string(data), "MTLS")
+		if at < 0 {
+			t.Fatal("夹具缺MTLS")
+		}
+		binary.LittleEndian.PutUint32(data[at+16:], 1)
+		files := r3ModelFiles()
+		files[`models\tree.mdx`] = data
+		i, client := r3Importer(files)
+		model, err := i.model(&Profile{Path: `models\tree.mdx`})
+		if err != nil {
+			t.Fatal("原父RenderMode1未进入完整普通冷链", err)
+		}
+		before, after := plain.Definition.ExportGeometry(), model.Definition.ExportGeometry()
+		if len(after.Materials) != 1 || after.Materials[0].RenderMode != 1 || after.Materials[0].PriorityPlane != before.Materials[0].PriorityPlane || len(after.Materials[0].Layers) != 1 || after.Materials[0].Layers[0].StaticAlpha != 0 || !reflect.DeepEqual(after.Materials[0].Layers, before.Materials[0].Layers) || !reflect.DeepEqual(after.Geosets, before.Geosets) {
+			t.Fatal("父word被归零、白化或篡改原隐藏层/GEOS", after)
+		}
+		if model.Key == plain.Key || model.SourceKey == plain.SourceKey || model.RuntimeSourceKey == plain.RuntimeSourceKey || len(model.Textures) != 3 || !reflect.DeepEqual(model.Textures, plain.Textures) || !reflect.DeepEqual(model.Definition.TextureRequirements(), plain.Definition.TextureRequirements()) || len(model.Unsupported) != 0 || client.reads != 0 {
+			t.Fatal("父word源身份、KMTF完整可达纹理或消费者资格丢失", model)
+		}
+		world := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+		baseline, flagged := plain.Definition.NewSampler(), model.Definition.NewSampler()
+		for _, sample := range []struct {
+			sequence, frame, texture int32
+		}{{0, 0, 0}, {0, 100, 1}, {1, 200, 2}} {
+			input := mdx.ClassicSampleInput{Time: mdx.ClassicTime{Sequence: sample.sequence, FrameMS: sample.frame}, InstanceWorld: world, Opacity: 255}
+			old, oldErr := baseline.Sample(input)
+			got, gotErr := flagged.Sample(input)
+			if oldErr != nil || gotErr != nil || len(got.Layers) != 1 || got.Layers[0].TextureID != sample.texture || !reflect.DeepEqual(got.Layers, old.Layers) || !reflect.DeepEqual(got.Geosets, old.Geosets) || !reflect.DeepEqual(got.Groups, old.Groups) {
+				t.Fatal("父word另造采样/颜色分支或遗漏未来KMTF", sample, got, oldErr, gotErr)
+			}
+		}
+	})
 	for _, tc := range []struct {
 		name   string
 		offset int
 		value  uint32
-	}{{"RenderMode", 8, 1}, {"Sphere", 28, 2}} {
+	}{{"RenderMode", 8, 2}, {"RenderMode组合", 8, 3}, {"Sphere", 28, 2}} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := r3SourceModel()
 			at := strings.Index(string(data), "MTLS")
@@ -312,8 +352,8 @@ func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
 			if _, err := i.model(&p); err == nil {
 				t.Fatal("不支持主材质仍进入GPU目录")
 			}
-			if len(i.models) != 0 {
-				t.Fatal("失败留下半模型目录")
+			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 {
+				t.Fatal("失败留下半模型/纹理/消费者目录")
 			}
 		})
 	}

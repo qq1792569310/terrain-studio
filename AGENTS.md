@@ -1,15 +1,20 @@
 # V3 开发约定
 
-**当前停工。** 用户已要求停止目标与计划，自动目标为 `paused`，全部子代理已停止并退休；不存在正在执行的施工待办。最终状态以[停工交接](docs/HANDOFF-2026-10-26-R16.md)为准，旧模型切换记录不再授予施工或 Astra 使用权限。只有用户明确恢复后，才使用 **GPT-6.1 Sol／max** 开发子代理接续；本次没有创建新 Sol 代理。
+2026-10-26。最新已验为[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)，有限普通CModel／通用shore RIBB的完整冷资源、唯一controller、共同队列、作者／恢复／保存冷开闭环通过。范围和完成记录见[R16计划](docs/R16-RIBB-PLAN.md)；本轮A／B／C开发owner均为GPT-6.1 Sol／max，根只协调、源审、集中验收和串行Git，不派生孙代理。
 
-R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)实施，首个“计划＋完整实现”提交为 `6f0da4d2772c2c69b22be20869a9413f49634c84`，当前为**首轮集中验收失败后的整批修复，维修字节待集中复验**；最新已验仍是 0.16.0。102 必需路径与 B 4 条件路径、29 新／69 直接旧 CPU 主／5 包及唯一 GPU 保原边界；冷 allocation visitor 和独立工具分工见[补充 r0](tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)、[补充 r1](tmp/r16-20261026/root-coordination/implementation-amendment-r1.json)。历史人员名单由当前用户指令覆盖，冻结原件不追改。
+根[原五包类型](tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
-首实现字节的[五包类型编译 r2](tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根随后实际执行 [CPU r0](tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](tmp/r16-20261026/root-coordination/race-r0/summary.json)，各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九个主失败按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；不能把通过的局部或首提交类型检查写成维修后通过。
+[唯一GPU r5](tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
 
-[GPU 独立输入生成 r0](tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立输入生成 r0](tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)均实际失败：前者投影函数被路径变量遮蔽，后者真实 MPQ member 路径读取不一致；空目录与五个部分源保留。完整输入／gold 尚未生成冻结，0.17 产品 EXE、唯一 GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。修复与真实验收维护一并进入第二检查点，不独立零碎提交。
-2026-10-26 更新。完整 War3 真实渲染 1:1 与 KKWE 真实编辑目标尚未完成，本次已按用户指令停止执行。最新已验版本为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)：R15受支持category-C特殊热作者、全部直接派生/历史/恢复、canonical尾保存与同EXE新PID冷开通过。此前R14深浅水及Native已证域继续有效；下列目标边界与流程仅在用户明确恢复后适用。
+[HTTP主r2](tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
 
-当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已完成受支持闭环，根类型、CPU/race各91主/118子、受控GPU六图、真实HTTP/MCP八图及唯一保存独立审计通过。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局未完成范围（当前不执行），当前不新增SurfaceQuery或GUI编辑验收。
+[build-session-r2](tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
+
+原102加两份授权直接旧测试共104必需路径，B4条件未启用。普通CModel父材质只准raw0／1、0x2及组合0x3仍typed拒绝；无BONE／有HANIM仍具名未支持，不把原生未定义读取写成安全拒绝。失败、具名正负源、作者双策略安装和gofmt空行等维修详见正式报告。
+
+接续起点[session-r1/initial](tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)为HEAD a75852e、启动10个dirty，七维护文件为接续基线。[0.16报告](docs/ACCEPTANCE-0.16.0.md)及[停工交接](docs/HANDOFF-2026-10-26-R16.md)保形成时事实，不再作为当前版本或暂停状态。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 目标与当前边界
 
@@ -20,13 +25,13 @@ R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation
 
 ## 固定所有权
 
-根代理 `/root` 只负责协调、源审、集中验收和串行 Git。当前无活动开发 owner，所有既有代理均已退休。用户明确恢复时，仅以 GPT-6.1 Sol/max 重新分配下列固定角色，不使用或恢复 Astra，不派生子代理；历史交付来源和模型说明保留。停工期间根只整理本次交接和状态，不继续产品开发与验收。
+根代理 `/root` 只负责协调、源审、集中验收和串行 Git。本轮下列固定角色均由新 GPT-6.1 Sol/max 开发 owner 接续，不复用退休代理、不使用 Astra、不派生孙代理；历史交付来源和模型说明保留。
 
 | owner | 当前独占范围 |
 |---|---|
-| A（停用） | `internal/war3/mdx/**`、`cliff/**`、`blight/**`、`water/**`、`special/**`、编辑所需原生纯核，以及 `internal/editdoc/**`、`internal/observe/**` |
-| B（停用） | `internal/render/**`、`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1` |
-| C（停用） | 宿主、`internal/app/**`、`internal/sceneimport/**`、其余共享低层、根元文件与文档 |
+| A | `internal/war3/mdx/**`、`cliff/**`、`blight/**`、`water/**`、`special/**`、编辑所需原生纯核，以及 `internal/editdoc/**`、`internal/observe/**` |
+| B | `internal/render/**`、`build/windows/version.rc`、`scripts/build.ps1`、`scripts/verify-related.ps1` |
+| C | 宿主、`internal/app/**`、`internal/sceneimport/**`、其余共享低层、根元文件与文档 |
 
 跨边界类型与接口先协调，由所属 owner 实现。阶段实际白名单由根冻结，不能用长期所有权扩大当批范围；根不代写产品源码或维护文档。
 
@@ -49,6 +54,7 @@ R16／0.17.0 已按[根冻结](tmp/r16-20261026/root-coordination/implementation
 - 临时工具、日志、诊断与 scratch 仅写本项目 `tmp/`；EXE、冻结主包/PE 资源、PNG 和 SaveAs 验收副本仅写 `bin/`。两目录忽略且不覆盖旧产物，不新增或修改项目外文件。
 - 内嵌 DLL 在 EXE 邻接的 V3 私有目录释放，作为持久运行资源；不共享 V2 配置、缓存或输出。工具从 PATH 或明确配置发现，文档不硬编码个人工具路径。
 - Kaiju/libs gitlink 由根固定，开发 owner 不改第三方工作树、依赖指针或 `.gitmodules`。
+- 本轮文件漂移与来源核对使用 Git 提交／路径／diff 及文件大小、mtime，不计算或比较文件 hash；原已封存记录保留。PNG 可逐字节核对实际冻结内容；作者期望必须事前冻结，不能从 got 回填。产品固有的来源、运行 Identity、Receipt.RibbonSampleHash 等协议摘要保持原语义，不以此禁令删改。
 
 ## 证据与历史
 

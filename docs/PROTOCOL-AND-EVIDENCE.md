@@ -1,19 +1,28 @@
 # V3 当前协议与证据
 
-R16／0.17.0 当前已实施待验，复用 REST／MCP 同队列，无新增 tick／seed／flags／路径授信或 RIBB 写动作。Effects.Ribbon 是有界逻辑 Digest／ClockDigest／Runtime／Owned，Render.Ribbon 为准备计数；实际完成与 PNG 新增 RibbonSampleHash／ribbonSampleHash，必须来自匹配 flight，不以最新 CPU 摘要替代。ReadPlayback 对含 Ribbon 模型返回最近已接纳 controller 小值，visual 来源与 presented sample 另域。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
+2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。复用REST／MCP同队列，无新增tick／seed／flags／路径授信或RIBB写动作。Effects.Ribbon是有界逻辑Digest／ClockDigest／Runtime／Owned，Render.Ribbon为准备计数；完成与PNG的RibbonSampleHash／ribbonSampleHash必须来自匹配flight，不以最新CPU摘要替代。ReadPlayback返回含Ribbon模型最近接纳的controller小值，visual来源与presented sample另域。
 
-首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)随后实际执行，各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6（app2＋sceneimport4）分工；当前目标和计划已停止，全部 owner 退休，维修字节尚未集中复验。用户明确恢复后仅用 GPT-6.1 Sol/max，以[停工交接](HANDOFF-2026-10-26-R16.md)为准。
+根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
-[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)因投影函数被路径变量遮蔽失败，[HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)因真实 MPQ member 路径读取不一致失败。原空目录和五个部分源保留，完整输入／gold 尚未生成冻结；0.17 产品 EXE、唯一 GPU、HTTP/MCP、Save 和同 EXE 新 PID 尚未执行。维修和集中验收随第二检查点保存，不因人员切换单独提交。
+[唯一GPU r5](../tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](../tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
 
-A [峰值修复说明](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)记录 `QuoteUpdate` 按最大 pose 次数 0／1／至少 2，分别预扣同时存活的新 header／pose 正文 1／0、2／1、2／2，另含旧 publication 和未增加的原 512B 元数据裕量。尺寸与报价组合使用 checked 加乘，第三次以后不累计历史正文；只在原两文件和既定预算主内窄修，已随首个“计划＋完整实现”检查点保存。实际合同结果按上列 CPU/race 原记录分项读取，不能由其中局部通过推导 R16 完成。
+[HTTP主r2](../tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](../tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
 
-[A 独立输入与审计 r1](../tmp/r16-20261026/a-http-fixture-r1/README.md)负责普通作者、完整 7B／WPM／特殊尾与全成员的生成和审计修复；现行 [C HTTP 驱动 r1 说明](../tmp/r16-20261026/c-http-acceptance-r1/README.md)及[执行脚本](../tmp/r16-20261026/c-http-acceptance-r1/run.py)核投影、REST／MCP memo、新帧、pause／resume、暖恢复、唯一保存、同进程换 Doc 与同 EXE 新 PID 冷开，独立审计调用已补齐 `--project`，旧 r0 原件保留。计划主七图＋冷开一图尚未执行；受控 Vulkan 五图另域。原机 D3D、正常 Close、device-loss、heap／driver 峰值不由这些计划或静态检查证明。
-2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)：R15受支持category-C完整HTTP/MCP作者、全部直接派生/原序历史/恢复/canonical尾保存与新PID通过。原报告、旧失败和封存输入保持，当前协议以源码和本文为入口。
+唯一Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；W3E完整7B恢复且未写，WPM正文原样但逻辑重写，DOO9条、普通字段／特殊尾／512B前缀／其它成员保真。R004已由冻结remove删除，最终冷目录必需7种；旧reopen错误要求8种的失败原件保留，c-http-r3只改两方法按initialProjection／finalProjection取事前必需集，R005仍实际Ready。attributes已写checksum仅消费布局，不声称独立有效性。
 
-0.15及以前的分批验证和限制保各版原报告，不以R15结果追改。完整War3/KKWE目标仍未完成；原生事实、V3兼容裁决、合同、实际GPU、真实客户端图像和独立保存审计分层。
+[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
 
-R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
+[父材质补充r2](../tmp/r16-resume-20261026/root-coordination/session-r1/material1-freeze-r2.json)只准普通CModel的rawRenderMode0／1，保原word、layer／GEOA／KMTF／KGAO，不加白化／Unshaded／Blend／排序分支；0x2及组合0x3仍typed拒绝。原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；不扩其它factory、父材质位或TerrainSource专用静态消费者。
+
+[c-process](../tmp/r16-resume-20261026/c-process/README.md)核真实创建FILETIME／镜像路径／系统及服务session和EXE大小／mtime，所有自启PID含192340／206760／203460／208248均受控停止；不冒正常GUI Close。PNG与服务冻结正文及重复读取直接bytes核对，不以协议sha作文件守卫。
+
+[c-http-r3](../tmp/r16-resume-20261026/c-http-r3/README.md)仅readonly_protocol／run两方法调整；main按事前initialProjection要求8种，reopen按finalProjection的9条ordinary去重7种。各项唯一Ready／Editable／零Unsupported、来源与完整序列可读，无SEQS合法；category-C独立核已有静态资格。R004作者已删除，R005仍必需，不能从got筛期望。A schema2／metadata-bytes-structure-r2保原包／源／投影原字节，attributes已写CRC／MD5仅布局消费。
+
+[A峰值说明](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)中QuoteUpdate按最大pose次数0／1／至少2，预扣同时存活header／pose正文1／0、2／1、2／2，另含旧publication与原512B裕量；checked运算及owned预算合同已随相关CPU／race核对，不冒heap／driver峰值。
+
+前版协议与保存来源保[0.16报告](ACCEPTANCE-0.16.0.md)；历次失败和[停工交接](HANDOFF-2026-10-26-R16.md)保持原件。原生事实、V3兼容裁决、合同、实际GPU／窗口图像和独立保存审计分层。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 连接与身份
 
@@ -40,7 +49,7 @@ R15当前MCP有八工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`�
 
 已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，公网不上传rules、MaterialGrant、模型或资源授予能力；既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
 
-## R15当前协议与保存裁决（受支持闭环已验）
+## 仍有效的R15协议与保存裁决（受支持闭环已验）
 
 原证、确切字段及owner见[正式计划](R15-SPECIAL-AUTHOR-PLAN.md)、[A API r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)、[C运行合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)。`special.edit`的Special载1..256个有序Steps，每步恰一个Place/Remove/Reset，FourCC恰4数值bytes，World恰2有限数；完整presence/重复字段/未知字段严格校验。C按原序进唯一worker，A按现CAS/memo优先级执行；无公网grant/路径/seed/raw+4，旧普通Edit/Brush不混装。
 

@@ -7,9 +7,64 @@ import (
 	"reflect"
 	"testing"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
+
+type r16CliffSourceCall struct {
+	operation, name string
+	bytes           uint64
+	present         bool
+	err             error
+}
+
+type r16CliffMapProbe struct {
+	*r6CliffMap
+	calls *[]r16CliffSourceCall
+	body  []byte
+}
+
+func (m *r16CliffMapProbe) OriginalMemberSize(name string) (uint64, error) {
+	n, e := m.r6CliffMap.OriginalMemberSize(name)
+	*m.calls = append(*m.calls, r16CliffSourceCall{"map-size", normalizedResource(name), n, e == nil, e})
+	return n, e
+}
+
+func (m *r16CliffMapProbe) ReadOriginalMember(name string) ([]byte, error) {
+	body, e := m.r6CliffMap.ReadOriginalMember(name)
+	*m.calls = append(*m.calls, r16CliffSourceCall{"map-read", normalizedResource(name), uint64(len(body)), e == nil, e})
+	m.body = bytes.Clone(body)
+	return body, e
+}
+
+type r16CliffGameProbe struct {
+	*r6CliffGame
+	calls *[]r16CliffSourceCall
+}
+
+func (g *r16CliffGameProbe) Has(name string) bool {
+	yes := g.r6CliffGame.Has(name)
+	*g.calls = append(*g.calls, r16CliffSourceCall{operation: "client-has", name: normalizedResource(name), present: yes})
+	return yes
+}
+
+func (g *r16CliffGameProbe) SizeSource(name string) (uint64, string, error) {
+	n, origin, e := g.r6CliffGame.SizeSource(name)
+	*g.calls = append(*g.calls, r16CliffSourceCall{"client-size", normalizedResource(name), n, e == nil, e})
+	return n, origin, e
+}
+
+func (g *r16CliffGameProbe) Read(name string) ([]byte, error) {
+	body, _, e := g.ReadSource(name)
+	return body, e
+}
+
+func (g *r16CliffGameProbe) ReadSource(name string) ([]byte, string, error) {
+	body, origin, e := g.r6CliffGame.ReadSource(name)
+	*g.calls = append(*g.calls, r16CliffSourceCall{"client-read", normalizedResource(name), uint64(len(body)), e == nil, e})
+	return body, origin, e
+}
 
 func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 	source := r6TerrainModel()
@@ -80,7 +135,8 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 		value         uint32
 		mode, shading uint32
 	}{
-		{"RenderMode", "模型models/r6-unsupported.mdx material=0的RenderMode=1尚未支持", 8, 1, 1, 0},
+		{"RenderMode", "模型models/r6-unsupported.mdx material=0的RenderMode=2尚未支持", 8, 2, 2, 0},
+		{"RenderMode组合", "模型models/r6-unsupported.mdx material=0的RenderMode=3尚未支持", 8, 3, 3, 0},
 		{"Sphere", "模型models/r6-unsupported.mdx layer=0的filter=5/shading=0x2尚未支持", 28, 2, 0, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,16 +154,27 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 			if _, err = mdx.CompileClassic(candidate, mdx.ClassicCompileOptions{Target: mdx.ClassicKKWEEditorD3D8, Format: mdx.ClassicBinaryMDX}); err != nil {
 				t.Fatal("把实际材质发布资格错误当成结构编译失败", err)
 			}
-			i, original, _ := r6CliffImporter(resourceMap{`models\r6-unsupported.mdx`: candidate})
+			i, original, client := r6CliffImporter(resourceMap{`models\r6-unsupported.mdx`: candidate})
+			// 同名客户端保另一份合法源；map胜出及未读取缺失变体须由独立调用迹证明。
+			client.files[`models\r6-unsupported.mdx`] = bytes.Clone(source)
+			calls := []r16CliffSourceCall{}
+			mapProbe := &r16CliffMapProbe{r6CliffMap: original, calls: &calls}
+			i.doc, i.game = mapProbe, &r16CliffGameProbe{r6CliffGame: client, calls: &calls}
 			profile := Profile{Path: "models/r6-unsupported.mdx"}
 			if _, err = i.model(&profile); err == nil || err.Error() != tc.reason || profile.Path != "models/r6-unsupported.mdx" {
 				t.Fatal("未在真实普通材质发布门按原字段拒绝", profile.Path, err)
 			}
-			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 {
-				t.Fatal("拒绝后留下半模型或纹理登记", i.models, i.modelCache, i.textures)
+			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 || len(i.sources) != 0 || i.source(profile.Path) != (ResourceSource{}) || i.modelBank().cost != (ModelPreparationCost{}) || len(i.modelBank().billed) != 0 || len(i.modelBank().directories) != 0 {
+				t.Fatal("失败候选把半模型/纹理/来源/预算发布进父目录", i.models, i.modelCache, i.textures, i.sources, i.modelBank().cost)
 			}
-			if !reflect.DeepEqual(original.reads, []string{`models\r6-unsupported0.mdx`, `models\r6-unsupported.mdx`}) || i.source(profile.Path).Source != "map" {
-				t.Fatal("拒绝误由缺纹理/坏源或来源切换造成", original.reads, i.source(profile.Path))
+			wanted := []r16CliffSourceCall{
+				{operation: "map-size", name: `models\r6-unsupported0.mdx`, err: editdoc.ErrMemberNotFound},
+				{operation: "client-has", name: `models\r6-unsupported0.mdx`},
+				{operation: "map-size", name: `models\r6-unsupported.mdx`, bytes: uint64(len(candidate)), present: true},
+				{operation: "map-read", name: `models\r6-unsupported.mdx`, bytes: uint64(len(candidate)), present: true},
+			}
+			if !reflect.DeepEqual(calls, wanted) || !reflect.DeepEqual(original.reads, []string{`models\r6-unsupported.mdx`}) || len(original.probes) != 0 || client.reads != 0 || len(client.probes) != 0 || !bytes.Equal(mapProbe.body, candidate) {
+				t.Fatal("Size/Has门、map精确一次胜出读取或客户端零读不符", calls, original.reads, client.reads)
 			}
 		})
 	}

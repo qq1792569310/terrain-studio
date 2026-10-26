@@ -1,27 +1,24 @@
 # V3 施工计划与当前路线
 
-**已停止执行。** 2026-10-26 用户要求停止目标与计划，自动目标为 `paused`，全部子代理退休，无当前施工待办。下文保留停工前范围和证据；步骤仅供用户明确恢复后参考，最终模型为 GPT-6.1 Sol／max。以[停工交接](HANDOFF-2026-10-26-R16.md)覆盖旧人员安排和继续施工指令。
+2026-10-26。最新已验为[0.17.0／R16有限闭环](ACCEPTANCE-0.17.0.md)，计划与完成记录见[R16](R16-RIBB-PLAN.md)。A／B／C开发owner均为GPT-6.1 Sol／max，根负责协调、源审、集中验收和串行Git，不派生孙代理。
 
-R16／0.17.0 当前已暂停，停工前为**首轮集中验收失败后的整批修复，维修字节未集中复验**，范围见 [R16 计划](R16-RIBB-PLAN.md)。首个“计划＋完整实现”提交为 `6f0da4d2772c2c69b22be20869a9413f49634c84`；根冻结 102 必需路径、B 4 条件路径，CPU 共 98 主／5 包，只验实际改动与直接影响。A 独占 [a-http-fixture-r1](../tmp/r16-20261026/a-http-fixture-r1/README.md) 的输入生成与原包／保存独立审计修复，原 r0 保留；C 独占现行 [c-http-acceptance-r1](../tmp/r16-20261026/c-http-acceptance-r1/README.md) 驱动。整批修复＋集中验收为第二提交，不因人员切换创建零碎提交。
+根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
-首提交[五包类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)随后各实际执行 98 主，89 过／9 失败，子各 123 过／4 失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；当前维修不能沿用首提交字节的通过结论。
+[唯一GPU r5](../tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](../tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
 
-[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)因投影函数名被路径变量遮蔽失败，[HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)因真实 MPQ member 路径读取不一致失败；空目录与五个部分源保留。完整输入／gold 尚未生成冻结，0.17 产品 EXE、GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。用户明确恢复后的接续关口为三方完整维修及适用静态 READY、根类型与受影响 CPU/race，再独立生成／源审冻结、真实 GPU／HTTP／保存重开。
-2026-10-26：最新已验为[0.16.0／R15特殊地形热作者受支持闭环](ACCEPTANCE-0.16.0.md)。完整War3真实渲染1:1与KKWE真实编辑目标尚未完成，现已按用户最新要求停止目标与计划；下列缺口仅保留交接参考，不在当前执行。
+[HTTP主r2](../tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](../tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
 
-[R14深浅水闭环](ACCEPTANCE-0.15.0.md)及更早已验范围继续有效，原计划/报告与封存材料保持形成时字节。
-
-当前 [R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已通过受支持闭环：真实category-C有序place/remove/reset、显式TypeID方向/V3原子位移、层变化自动清退、28B/Native/0x8000后继Build、水岸浪PRE2及历史/恢复/canonical尾保存。普通B桥top、完整GUI射线和全图offset仍为独立全局未完成范围（当前不执行），本阶段不新增SurfaceQuery。
-
-R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
+唯一Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；W3E完整7B恢复且未写，WPM正文原样但逻辑重写，DOO9条、普通字段／特殊尾／512B前缀／其它成员保真。R004已由冻结remove删除，最终冷目录必需7种；旧reopen错误要求8种的失败原件保留，c-http-r3只改两方法按initialProjection／finalProjection取事前必需集，R005仍实际Ready。attributes已写checksum仅消费布局，不声称独立有效性。
 
 ## 当前基线
 
-0.16.0已测EXE为20042752B、SHA256 `f1e5a11e903862e39966c8e82b35a9b83181d061aad612c7be91548c5e96eb11`；实际来源为实现HEAD`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复、2080项构建选源。功能执行指纹`207ac8c66f69ff21c6c673e217ee48ee0666cdb32b1ed08eca7a22db9ee81b8b`保持；提交前唯一verify脚本LF规范化后，最终716项指纹为`d75ce631f43ded0899f2320b48db5e1491047ae103cea91f4627c088f0cd91c5`，其余715项及全部构建选源原字节保持，见[等价证明](../tmp/r15-20261026/root-coordination/final-source-equivalence-r0/summary.json)。同字节封存manifest不替代原构建来源。
+[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
 
-已验能力及限制以 [D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md) 和各版报告共同阅读。完整 V3 与原生整帧等效仍未完成；原资料中的规则、产品合同、真实图像和零售客户端对照分别记账。
+原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；100主＝29新／71直接旧，没有新增主声明。实现、修复与验收按原两检查点节奏保存；第二检查点身份以实际Git为准，不预填未来来源。
 
-当前停工与恢复约束以[停工交接](HANDOFF-2026-10-26-R16.md)为准，旧 Sol/Astra 来源不追改；人员切换 r2 只保留历史，不授予继续施工或 Astra 使用权限。
+历史R15特殊地形热作者及更早已验域保各版报告，最近前版为[0.16.0](ACCEPTANCE-0.16.0.md)。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场，本次接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 阶段施工与提交节奏
 
@@ -31,18 +28,18 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-本报告、修复与验收随第二检查点一并保存，提交身份以Git记录为准；封存使用已测EXE同字节并由manifest记录。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+本轮正式报告、修复与验收随第二检查点一并保存，提交身份以Git记录为准；封存使用已测EXE同字节并由manifest记录。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
 | owner | 完整职责 |
 |---|---|
-| A（停用） | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
-| B（停用） | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
-| C（停用） | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
+| A | 原生数学与纯核、editdoc 作者/历史/保存/派生计划、observe HTTP/MCP；受信规则和完整 before/after 的预提交检查 |
+| B | 渲染资源、局部 Apply、调度/旧 flight/恢复、真实帧身份与必要 GPU 合同；构建及版本 PE 接线 |
+| C | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-当前全部 owner 已停止并退休。用户明确恢复后仅以 GPT-6.1 Sol/max 重新分配固定三角色，不恢复旧代理或使用 Astra，不派生；历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需白名单，跨界实现归类型 owner。
+本轮三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需实际白名单，跨界实现归类型 owner。本轮文件漂移用 Git 与大小／mtime，禁止文件 hash 比较；产品运行 Identity 和协议摘要保原语义。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 
@@ -56,9 +53,9 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 顶部/桥面与全图变换 | 普通category-B walkable桥面top、完整GUI射线数值语义、全图offset及其它真实空间域仍未完成；不能把普通DOO Angle混进特殊尾，也不作为已审C类作者的虚构前置 |
-| 模型与完整场景 | 经典动态主网格、必要通用PRE2及纯效果已验。PREM、丝带、附件、局部灯、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
+| 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
-| 原生对照 | 原目标二进制/后端/资源身份、现场 FP/CRT/locale、零售逐帧 1:1 与配对性能仍需独立真实证据；现有 GPU 合同不是完整原生 oracle |
+| 原生对照 | 原目标二进制/后端/资源身份、现场 FP/CRT/locale、零售逐帧 1:1 与配对性能仍需独立真实证据；原机D3D139／141、VIEW-normal末端和完整零售对照仍未闭；现有 GPU 合同不是完整原生 oracle |
 
 单位/物品编辑、整游戏 UI/脚本模拟不自动扩入。已有 GUI 保留；地形作者与验收走 HTTP/MCP，已取消的新 GUI 编辑要求不恢复。0.4 GUI 动作内 seek 未验成按历史报告保留。
 
@@ -82,5 +79,6 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 | [0.14.0](ACCEPTANCE-0.14.0.md) | R13真实岸浪、必要PRE2、水域高度/profile、历史/暖恢复与保存冷开 | [R13](R13-SHORE-PRE2-PLAN.md) |
 | [0.15.0](ACCEPTANCE-0.15.0.md) | R14深浅水、普通cliff水尾、真实CliffID追加、首水、Native已证域与全部直接闭环 | [R14](R14-WATER-AUTHOR-PLAN.md) |
 | [0.16.0](ACCEPTANCE-0.16.0.md) | R15真实category-C热作者、层清退、原序历史/直接Build、水岸浪PRE2及canonical尾保存冷开 | [R15](R15-SPECIAL-AUTHOR-PLAN.md) |
+| [0.17.0](ACCEPTANCE-0.17.0.md) | R16普通CModel／通用shore RIBB、全层共同队列、作者／暖恢复、唯一Save与新PID冷开；原机1:1仍未闭 | [R16](R16-RIBB-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

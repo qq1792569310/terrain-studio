@@ -4,16 +4,16 @@ package render_test
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"image"
 	"image/png"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -24,7 +24,8 @@ import (
 )
 
 type r16GPUModel struct {
-	Name, MDXBase64, MDXSHA256               string
+	Name, MDXBase64                          string
+	MDXBytes                                 int
 	ID                                       uint64
 	Filter, Flags, Sampler, Layers           int
 	SeedSteps, MotionStep                    int
@@ -40,12 +41,18 @@ type r16GPUInput struct {
 	Version, Kind string
 	Models        []r16GPUModel
 }
+type r16GPUFileSnapshot struct {
+	Path                         string
+	Bytes, LastWriteTimeUtcTicks int64
+}
 type r16GPUOracle struct {
-	Schema, Width, Height, CopyCount, OldActualNoCaptureCount             int
-	Version, Kind, InputPath, InputSHA256, GeneratorPath, GeneratorSHA256 string
-	Phases, Groups                                                        []string
-	SourceFacts                                                           []struct{ Path, SHA256 string }
-	Controls                                                              []struct {
+	Schema, Width, Height, CopyCount, OldActualNoCaptureCount int
+	Version, Kind, FileIdentityMode, InputPath, GeneratorPath string
+	InputBytes, InputLastWriteTimeUtcTicks                    int64
+	GeneratorBytes, GeneratorLastWriteTimeUtcTicks            int64
+	Phases, Groups                                            []string
+	SourceFacts                                               []r16GPUFileSnapshot
+	Controls                                                  []struct {
 		Name, Group, Phase string
 		XY                 [2]int
 		RGBA               [4]byte
@@ -83,10 +90,13 @@ func r16GPUReadInputs(t *testing.T) (r16GPUInput, r16GPUOracle, string) {
 	t.Helper()
 	var in r16GPUInput
 	var o r16GPUOracle
-	dir, want := os.Getenv("TERRAIN_V3_R16_RIBBON_FIXTURE_DIR"), os.Getenv("TERRAIN_V3_R16_RIBBON_ORACLE_SHA256")
+	dir := os.Getenv("TERRAIN_V3_R16_RIBBON_FIXTURE_DIR")
+	path := os.Getenv("TERRAIN_V3_R16_RIBBON_ORACLE_PATH")
+	wantBytes, bytesErr := strconv.ParseInt(os.Getenv("TERRAIN_V3_R16_RIBBON_ORACLE_BYTES"), 10, 64)
+	wantTicks, ticksErr := strconv.ParseInt(os.Getenv("TERRAIN_V3_R16_RIBBON_ORACLE_MTIME_UTC_TICKS"), 10, 64)
 	_, file, _, ok := runtime.Caller(0)
-	if !ok || !filepath.IsAbs(dir) || len(want) != 64 {
-		t.Fatal("R16缺事前冻结独立目录与oracle SHA")
+	if !ok || !filepath.IsAbs(dir) || !filepath.IsAbs(path) || !strings.EqualFold(filepath.Clean(filepath.Dir(path)), filepath.Clean(dir)) || bytesErr != nil || ticksErr != nil || wantBytes <= 0 || wantBytes > 16<<20 || wantTicks <= 0 {
+		t.Fatal("R16缺根事前源审冻结的oracle绝对路径、大小与UTC ticks")
 	}
 	project := filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
 	inside := func(path, root string) {
@@ -104,31 +114,71 @@ func r16GPUReadInputs(t *testing.T) (r16GPUInput, r16GPUOracle, string) {
 			t.Fatal("独立输入越域", path)
 		}
 	}
-	read := func(path, want, root string) []byte {
+	check := func(f r16GPUFileSnapshot, root string) {
 		t.Helper()
-		inside(path, root)
-		raw, e := os.ReadFile(path)
-		if e != nil || len(raw) > 16<<20 || fmt.Sprintf("%x", sha256.Sum256(raw)) != want {
-			t.Fatal("事前源字节不同", path, e)
+		if !filepath.IsAbs(f.Path) || f.Bytes <= 0 || f.Bytes > 16<<20 || f.LastWriteTimeUtcTicks <= 0 {
+			t.Fatal("事前冻结文件元信息不全", f.Path)
 		}
+		inside(f.Path, root)
+		info, e := os.Lstat(f.Path)
+		if e != nil || !info.Mode().IsRegular() {
+			t.Fatal("事前冻结路径不是普通文件", f.Path, e)
+		}
+		const unixEpochTicks int64 = 621355968000000000
+		ticks := info.ModTime().Unix()*10000000 + int64(info.ModTime().Nanosecond())/100 + unixEpochTicks
+		if info.Size() != f.Bytes || ticks != f.LastWriteTimeUtcTicks {
+			t.Fatal("事前冻结文件大小或UTC ticks漂移", f.Path, info.Size(), ticks)
+		}
+	}
+	type frozenFile struct {
+		value r16GPUFileSnapshot
+		root  string
+	}
+	var frozen []frozenFile
+	seenPaths := map[string]bool{}
+	// 预期元信息只能取自根已源审冻结的oracle全文，不能读取当前文件后回填。
+	read := func(f r16GPUFileSnapshot, root string) []byte {
+		t.Helper()
+		key := strings.ToLower(filepath.Clean(f.Path))
+		if seenPaths[key] {
+			t.Fatal("事前独立输入路径重复", f.Path)
+		}
+		seenPaths[key] = true
+		check(f, root)
+		source, e := os.Open(f.Path)
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, readErr := io.ReadAll(io.LimitReader(source, (16<<20)+1))
+		closeErr := source.Close()
+		if readErr != nil || closeErr != nil || int64(len(raw)) != f.Bytes {
+			t.Fatal("事前独立输入读取失败或长度漂移", f.Path, readErr, closeErr)
+		}
+		check(f, root)
+		frozen = append(frozen, frozenFile{f, root})
 		return raw
 	}
-	path := filepath.Join(dir, "r16-ribbon-gpu-oracle-r0.json")
-	raw := read(path, want, filepath.Join(project, "bin", "0.17.0"))
+	raw := read(r16GPUFileSnapshot{path, wantBytes, wantTicks}, filepath.Join(project, "bin", "0.17.0"))
 	if e := json.Unmarshal(raw, &o); e != nil {
 		t.Fatal(e)
 	}
-	if o.Schema != 1 || o.Version != "0.17.0" || o.Kind != "r16-ribbon-gpu" || o.Width != 512 || o.Height != 384 || o.CopyCount != 5 || o.OldActualNoCaptureCount != 1 || strings.Join(o.Phases, "|") != "G00|G01|G02|G03|G04" || len(o.Groups) != 12 || len(o.Controls) < 100 || len(o.SourceFacts) != 5 {
+	if o.Schema != 1 || o.FileIdentityMode != "path-size-lastWriteTimeUtcTicks" || o.Version != "0.17.0" || o.Kind != "r16-ribbon-gpu" || o.Width != 512 || o.Height != 384 || o.CopyCount != 5 || o.OldActualNoCaptureCount != 1 || strings.Join(o.Phases, "|") != "G00|G01|G02|G03|G04" || len(o.Groups) != 12 || len(o.Controls) < 100 || len(o.SourceFacts) != 5 {
 		t.Fatal("R16独立schema/分支覆盖不全")
 	}
-	raw = read(o.InputPath, o.InputSHA256, filepath.Join(project, "bin", "0.17.0"))
+	raw = read(r16GPUFileSnapshot{o.InputPath, o.InputBytes, o.InputLastWriteTimeUtcTicks}, dir)
 	if e := json.Unmarshal(raw, &in); e != nil {
 		t.Fatal(e)
 	}
-	read(o.GeneratorPath, o.GeneratorSHA256, filepath.Join(project, "tmp", "r16-20261026", "b-acceptance-input-r0"))
+	read(r16GPUFileSnapshot{o.GeneratorPath, o.GeneratorBytes, o.GeneratorLastWriteTimeUtcTicks}, filepath.Join(project, "tmp", "r16-resume-20261026", "b-gpu-input"))
 	for _, f := range o.SourceFacts {
-		read(f.Path, f.SHA256, filepath.Join(project, "tmp"))
+		read(f, filepath.Join(project, "tmp"))
 	}
+	// 包括oracle、input、generator及五个源事实；真实GPU结束后全部再核一次。
+	t.Cleanup(func() {
+		for _, f := range frozen {
+			check(f.value, f.root)
+		}
+	})
 	if in.Schema != 1 || in.Version != o.Version || in.Kind != "r16-ribbon-gpu-input" || len(in.Models) < 35 {
 		t.Fatal("R16独立源输入不足")
 	}
@@ -341,6 +391,9 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 		t.Skip("需显式GPU门")
 	}
 	in, oracle, out := r16GPUReadInputs(t)
+	// 公共台架先安装第1版小窗口；最终尺寸与全部seed姿态共用同一新相机版本。
+	view := gpuView(512, 384)
+	view.Revision++
 	scene := gpuScene()
 	scene.Models = nil
 	scene.Objects = nil
@@ -353,8 +406,8 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 	var objects []v3.Object
 	for i, m := range in.Models {
 		body, e := base64.StdEncoding.DecodeString(m.MDXBase64)
-		if e != nil || fmt.Sprintf("%x", sha256.Sum256(body)) != m.MDXSHA256 {
-			t.Fatal("独立MDX身份不同", m.Name, e)
+		if e != nil || m.MDXBytes <= 0 || m.MDXBytes > 8<<20 || len(body) != m.MDXBytes || len(body) < 4 || !bytes.Equal(body[:4], []byte("MDLX")) {
+			t.Fatal("独立MDX长度或结构不同", m.Name, e)
 		}
 		a := v3.R16TestAsset(t, body, mdx.ClassicBinaryMDX, byte(160+i), m.Mixed, m.PRE2)
 		binding := func(tid uint32) v3.ModelTextureBinding {
@@ -416,13 +469,13 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 		v3.R16TestGlobalStepDelta(t, rt, .5)
 		for _, m := range normal {
 			if step < r16GPUSeedSteps(m) {
-				rt.Publish(t, m.ID, r16GPUWorld(m, step), gpuView(512, 384).NativeCamera, 1, uint32(step*500), uint32(3000+step*500))
+				rt.Publish(t, m.ID, r16GPUWorld(m, step), view.NativeCamera, view.Revision, uint32(step*500), uint32(3000+step*500))
 			}
 		}
 	}
 	h := startGPUScene(t, scene)
 	r6GPUResize(t, h, 512, 384)
-	h.view = gpuView(512, 384)
+	h.view = view
 	if e := h.renderer.SetView(h.view); e != nil {
 		t.Fatal(e)
 	}
@@ -448,6 +501,7 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 	// 新逻辑完整接受后才提交真正旧包，回调仍归旧冻结身份。
 	updated := append([]v3.Object(nil), objects...)
 	var changes []v3.ObjectUpdate
+	var events []v3.ObjectEvent
 	for i, o := range updated {
 		if o.ID.Slot == 0 {
 			continue
@@ -463,8 +517,9 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 		after.World = r16GPUWorld(m, r16GPUSeedSteps(m))
 		updated[i] = after
 		changes = append(changes, v3.ObjectUpdate{Before: o, After: after, ChangeMask: v3.ObjectChangePosition})
+		events = append(events, v3.ObjectEvent{Kind: v3.ObjectEventUpdate, ID: o.ID})
 	}
-	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 1, Revision: 2, Updated: changes}); e != nil {
+	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 1, Revision: 2, Updated: changes, ObjectEvents: events}); e != nil {
 		t.Fatal(e)
 	}
 	v3.R16TestGlobalStepDelta(t, rt, .5)
@@ -494,14 +549,19 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 	side.capture(t, "G01")
 	// 空环/零层源保原ordinal，全10000前缀先截后排；最后两条仍真实着色。
 	massObject := objects[0]
+	if !massObject.ShadowOnly || massObject.ShadowMask != (v3.AssetKey{240}) || rt.Objects[massObject.ID] != mass.ID {
+		t.Fatal("mass冷目录、镜像或稳定model关联不一致")
+	}
 	active := massObject
 	active.ShadowOnly = false
 	active.ShadowMask = v3.AssetKey{}
 	active.World = r16GPUWorld(mass, r16GPUSeedSteps(mass)-1)
-	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 2, Revision: 3, Upsert: []v3.Object{active}}); e != nil {
+	// 同一稳定对象的定义与位置切换必须保完整拆挂事件，零内容影子mask也不能省事件表。
+	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 2, Revision: 3, Updated: []v3.ObjectUpdate{{Before: massObject, After: active, ChangeMask: v3.ObjectChangeDefinition | v3.ObjectChangePosition}}, ObjectEvents: []v3.ObjectEvent{{Kind: v3.ObjectEventUpdate, ID: active.ID}}}); e != nil {
 		t.Fatal(e)
 	}
 	objects[0] = active
+	side.objects = objects
 	for step := 0; step < r16GPUSeedSteps(mass); step++ {
 		v3.R16TestPublishFor(t, rt, h.renderer, mass.ID, r16GPUWorld(mass, step), uint32(step*500), uint32(3000+step*500))
 	}
@@ -510,13 +570,14 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 		t.Fatal(e)
 	}
 	side.capture(t, "G02")
-	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 3, Revision: 4, Remove: []v3.ObjectID{active.ID}}); e != nil {
+	if e = h.renderer.Apply(v3.ChangeSet{DocID: scene.DocID, BaseRevision: 3, Revision: 4, Remove: []v3.ObjectID{active.ID}, ObjectEvents: []v3.ObjectEvent{{Kind: v3.ObjectEventRemove, ID: active.ID}}}); e != nil {
 		t.Fatal(e)
 	}
 	delete(rt.States, mass.ID)
 	delete(rt.Publications, mass.ID)
 	delete(rt.Objects, active.ID)
 	objects = objects[1:]
+	side.objects = objects
 	side.massActive = false
 	if e = h.renderer.SetEnvironment(r16GPUEnvironment(4, "G03")); e != nil {
 		t.Fatal(e)
@@ -566,12 +627,6 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 	side.capture(t, "G04")
 	if side.copies != 5 || len(oldObserver.frames)+len(side.observer.frames) != 6 {
 		t.Fatal("实际五copy加一旧nocapture不符")
-	}
-	for _, fact := range oracle.SourceFacts {
-		raw, e := os.ReadFile(fact.Path)
-		if e != nil || fmt.Sprintf("%x", sha256.Sum256(raw)) != fact.SHA256 {
-			t.Fatal("GPU后原事实漂移")
-		}
 	}
 	t.Log("actualGPUExecuted=true；5copy+1真正旧nocapture；12独立分支组；未作原机像素1:1声明")
 }

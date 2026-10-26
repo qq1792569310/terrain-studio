@@ -1,22 +1,34 @@
-# R16／0.17.0 普通模型 RIBB 施工计划（已停止，维修未复验）
+# R16／0.17.0 普通模型RIBB计划与完成记录
 
-**本计划已按用户要求停止执行，自动目标为 `paused`，没有当前执行待办。** 全部子代理退休；用户明确恢复后仅使用 GPT-6.1 Sol／max。最终状态以[停工交接](HANDOFF-2026-10-26-R16.md)为准；下文步骤只是停工前范围和接续参考，旧 Sol/Astra 交付保留形成时来源。
+2026-10-26。**本计划限定的R16域已完成修复与集中验收，最新已验为[0.17.0](ACCEPTANCE-0.17.0.md)。** A／B／C开发owner均为GPT-6.1 Sol／max，根只协调、源审、集中验收和串行Git，不派生孙代理。[停工交接](HANDOFF-2026-10-26-R16.md)保留形成时暂停和失败现场，不作为当前状态或复用退休代理授权。
 
-实施补充：[A 颜色 r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)明确 static wire→typed R/B 反序，KRCO key／tangent 保原向量与 FST，setter z/y/x 入 RGB；双 255 只作用旧 alpha。MDL 公共转换是 V3 兼容事实，未获原 KKWE 文本入口 1:1 证据。PRE2 单事件预算保最初 ceiling；两项已入首实现提交，实际合同结果按本节 CPU/race 原记录分项读取。
+## 0. 实际修复与验收记录
 
-首实现检查点前的 [A publication 峰值窄修](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)及[READY](../tmp/r16-20261026/a-frozen-peak-repair-r1/ready-r0.json)已静态交付。`QuoteUpdate` 对最大 pose 次数 0／1／至少 2，预扣同时存活的新 header／pose 正文分别为 1／0、2／1、2／2，叠加旧 publication 与未增加的原 512B 元数据裕量；第三次以后不累计历史正文。实际 header／矩阵／GLBS backing 上界及报价组合使用 checked 加乘，runtime／workspace 原银行归属不变。只改 A 原两文件和既定预算主，无新 API／路径／CPU 主；已随首个“计划＋完整实现”检查点保存，首轮局部通过不能代替整批维修复验与真实图像验收。
+根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
-C host 轮只采一次 animation 缓存 DWORD，shore 增量来自该轮未乘 speed／未套 pause 的 wall delta，再经 f32 秒×1000／ftol。无 pose 但仍发生的 host 轮照常更新轮基点；真实无 host 轮长间隔进入下一轮，不按每个 model 距上次 pose 累积补时。这是有限 V3 外层政策，ring 每个真实 node 自读 DWORD。直接合同同主覆盖 warm installed、连续无 pose 轮恢复、真正无 host 轮长间隔，旧无 Ribbon 水／PRE2 保持。
+[唯一GPU r5](../tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](../tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
 
-[冷 visitor 补充](../tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)已落，实际 backing 合并、同 identity 异 bytes typed 拒绝，非零 leaf 不回指整个 Prepared／bank。generate／audit-original／audit-save 的维修由 [A 工具 r1](../tmp/r16-20261026/a-http-fixture-r1/README.md)提供，现行 [C 驱动 r1 说明](../tmp/r16-20261026/c-http-acceptance-r1/README.md)及[执行脚本](../tmp/r16-20261026/c-http-acceptance-r1/run.py)只执行冻结动作／投影、现 HTTP／MCP 和根 launcher，独立审计调用已补齐 `--project`，旧 r0 原件保留。计划七张主图＋同 EXE 新 PID 一张冷开图；r0 输入生成实际失败，完整输入／gold 尚未生成冻结，真实流程尚未执行。
+[HTTP主r2](../tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](../tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
 
-2026-10-26。起始基线 `410d05677afc8e19b0635b6255e707b8b4c52529`；首个“计划＋完整实现”提交已保存为 `6f0da4d2772c2c69b22be20869a9413f49634c84`，最新已验仍为 [0.16.0](ACCEPTANCE-0.16.0.md)。根已按[实施冻结](../tmp/r16-20261026/root-coordination/implementation-freeze-r0/manifest.json)授权全部模块，当前为**首轮集中验收失败后的整批修复，维修字节待集中复验**。第二检查点统一保存完整修复与真实验收，不因人员切换或维护更新另建零碎提交。
+唯一Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；W3E完整7B恢复且未写，WPM正文原样但逻辑重写，DOO9条、普通字段／特殊尾／512B前缀／其它成员保真。R004已由冻结remove删除，最终冷目录必需7种；旧reopen错误要求8种的失败原件保留，c-http-r3只改两方法按initialProjection／finalProjection取事前必需集，R005仍实际Ready。attributes已写checksum仅消费布局，不声称独立有效性。
 
-首实现字节的[五包类型编译 r2](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)通过，产品指纹为 `ad18ca28ad8259603ea5f0148892ab771ece68902f95e254d14c37cbc5927af1`。根随后实际执行 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)：各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主按 A1＋B2＋C6 分工，C 为 app2＋sceneimport4；其中一个为旧坏读合同，其余八个为新增主。首提交类型与局部通过只属于已记录字节，不证明当前维修通过。
+[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
 
-[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)因 `project` 路径变量遮蔽投影函数失败；[HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)因真实 MPQ member 路径读取不一致失败。原空目录和五个部分源保留，完整输入／gold 尚未生成冻结。只构建过独立旧 r0 fixture 诊断工具，0.17 产品 EXE、唯一 GPU、HTTP/MCP、Save 与同 EXE 新 PID 尚未执行。
+[父材质补充r2](../tmp/r16-resume-20261026/root-coordination/session-r1/material1-freeze-r2.json)只准普通CModel的rawRenderMode0／1，保原word、layer／GEOA／KMTF／KGAO，不加白化／Unshaded／Blend／排序分支；0x2及组合0x3仍typed拒绝。原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；不扩其它factory、父材质位或TerrainSource专用静态消费者。
 
-C 已接续普通／shore 默认 Sequence=-1 时省略 Frame、R016 显式 shadow 布尔列、负 LifeSpan 钳位 0.25 合法正例、Rows=0 真坏源、Source／SHA／Bytes 缓存身份，以及同源 Size→Read 坏读保 cause/map 路径／客户端零读。现 NoBone/HANIM 混合正例测试保持，原生资格尚未证闭；负 a3 已证来自 creation flags bit7 且会跳过 HANIM，不能等同 BoneCount=0。停工前 A 已报告有限源审线索，但未封最终原证 READY、未获根逐窗复核或产品裁定；最新线索与未授权的夹具处理候选见[停工交接](HANDOFF-2026-10-26-R16.md)。Classic 门和原无 Bone 夹具均未改。
+根按真实PE section逐窗复核NoBone／HANIM：35窗3259指令和8项表。原无Bone源保具名ErrClassicUnsupported负合同，正源另具真实Bone slot0、visual／pivot／BoneSlotToVisualNode；classic_compile.go不改。父材质原证20窗2051指令和7项表、depth6窗547指令支持有限raw0／1资格，不推导其它位。
+
+C维修包括Sequence=-1省略伪Frame、shadow布尔列、Source／Bytes／SHA产品缓存身份、负LifeSpan合法钳位和Rows0真坏源、同源坏读保cause及客户端零读。作者夹具改用产品authorOpenOptions和同ProcessRuntime.random安装双策略，旧r9地形helper保持；旧Doc关闭和新Doc／Prepared／Manifest清理完整。旧R6断言按Size-before-Read和resourceFork全目录回滚修正，未让缺失也Read或发布失败source；另保classic_resources_test.go的一处gofmt空行。
+
+恢复起点为[session-r1/initial](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)：HEAD a75852e、启动10个dirty。原起点0.16和首实现／停工检查点由Git及[正式报告](ACCEPTANCE-0.17.0.md)承接；原CPU／race89主过／9失败、123子过／4失败，生成器r0失败、GPU各失败及旧reopen失败原件保留。最终结果分批收齐，不覆盖旧记录。
+
+[冷visitor补充](../tmp/r16-20261026/root-coordination/implementation-amendment-r0.json)按真实allocation identity／bytes去重，同identity异bytes拒绝，旧Prepared真正Close前保信用。[publication峰值修复](../tmp/r16-20261026/a-frozen-peak-repair-r1/repair-notes-r0.md)按最大pose次数0／1／至少2报价header／pose正文1／0、2／1、2／2，叠加旧publication与原512B裕量，checked运算；不冒Go heap／driver实测。
+
+本轮运行入口为[根run-stage-r1](../tmp/r16-resume-20261026/root-coordination/session-r1/run-stage-r1.ps1)、[c-http](../tmp/r16-resume-20261026/c-http/README.md)、[c-http-r3](../tmp/r16-resume-20261026/c-http-r3/README.md)和[c-process](../tmp/r16-resume-20261026/c-process/README.md)。A schema2／metadata-bytes-structure-r2；GPU以fixtureDir及ORACLE_PATH／BYTES／MTIME_UTC_TICKS冻结。PNG直接bytes，进程真实创建FILETIME／路径／系统及服务session／EXE大小mtime；产品协议摘要保语义，不计算文件hash。
+
+临时记录只新tmp，EXE／冻结输入／PNG／SaveAs只新bin，原地图和外部程序只读，用户config不读不改；正常Close／device-loss未发生，不声称通过。修复及正式报告随第二检查点交根核白名单串行Git，提交身份以实际记录为准，不预填未来身份。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 1. 模块目标与边界
 
@@ -118,7 +130,7 @@ B modelGPU／source强借A冷定义至scene Close；frame/page/progress不另pin
 
 ## 7. 实际stock与受控输入
 
-根实际同512集复核：同archive/path/size/SHA，旧366个EVTS假错经独立格式修正变0；82 RIBB／2纯／62GEOS混合／53PRE2混合。停止原因为达到512模型，不宣称扫描全客户端。当前候选每Ribbon均一层，没有多层/KMTF实库结论。
+根实际同512集复核：同archive/path/size/SHA，旧366个EVTS假错经独立格式修正变0；82 RIBB／2纯／62GEOS混合／53PRE2混合。停止原因为达到512模型，不宣称扫描全客户端。该次stock候选每Ribbon均一层，没有多层/KMTF实库结论；多层由独立受控源验证。
 
 | 源候选 | 实际组成 | 来源SHA前缀 | 验证用途 |
 | --- | --- | --- | --- |
@@ -128,7 +140,7 @@ B modelGPU／source强借A冷定义至scene Close；frame/page/progress不另pin
 | BanishTarget | 1PRE2＋3RIBB | fd101c212b0fc87a | PRE2／RIBB穿插与共同队列 |
 | NagaBirth | 3GEOS＋7PRE2＋2RIBB | 2cbac15f36007987 | 三类混合与gravity／长序列 |
 
-完整archive/path/size/SHA／静态／材质／六track在[真实复核原件](../tmp/r16-20261026/root-coordination/stock-probe-review-r1/summary.json)，候选不是Ready／非空strip已证。实施期间必须完整消费者资格和实际帧才验。
+完整archive/path/size/SHA／静态／材质／六track在[真实复核原件](../tmp/r16-20261026/root-coordination/stock-probe-review-r1/summary.json)，这份历史候选盘点本身不证明Ready／非空strip；最终五stock及三个受控profile的实际资格、HTTP新帧和GPU证据另见第0节及正式报告。
 
 独立受控源补全多层／不同filter与RepID／非方atlas、六轨道local与GLBS边界／F-no-write、postorder与source序差、unsigned tick wrap／首次uptime／高cap alias／全slot已知。受控源与stock分层，不伪造stock多层，不从产品got造gold。
 
@@ -136,38 +148,40 @@ B modelGPU／source强借A冷定义至scene Close；frame/page/progress不另pin
 
 ## 8. 当前所有权与冻结路径
 
-完整C确切候选及每个直接主理由由[路径与验证映射r1](../tmp/r16-integration-api-proposal-r0/path-and-validation-map-r1.json)维护，C当前27生产／6新合同文件、8新主／29直接旧候选，共48路径，已纳根完整冻结。原提案文件保形成时措辞，不追改历史。[C跨层合同r1](../tmp/r16-integration-api-proposal-r0/runtime-api-contract-r1.md)与[实际输入／HTTP方案](../tmp/r16-integration-api-proposal-r0/stock-and-http-verification-r0.md)记录确切资源信用、事件和保存边界。B候选与唯一GPU在[B机器表r1](../tmp/r16-render-api-proposal-r0/path-and-validation-map-r1.json)，[B最终接口r1](../tmp/r16-render-api-proposal-r0/api-contract-r1.md)列出getter／publication／旧flight和恢复；A最终typed／C适配已逐字段并表。
+完整C确切候选及每个直接主理由由[路径与验证映射r1](../tmp/r16-integration-api-proposal-r0/path-and-validation-map-r1.json)维护，C原冻结27生产／6新合同文件、8新主／29直接旧候选，共48路径，已纳原根冻结；父材质补充后C49／总104。原提案文件保形成时措辞，不追改历史。[C跨层合同r1](../tmp/r16-integration-api-proposal-r0/runtime-api-contract-r1.md)与[实际输入／HTTP方案](../tmp/r16-integration-api-proposal-r0/stock-and-http-verification-r0.md)记录确切资源信用、事件和保存边界。B候选与唯一GPU在[B机器表r1](../tmp/r16-render-api-proposal-r0/path-and-validation-map-r1.json)，[B最终接口r1](../tmp/r16-render-api-proposal-r0/api-contract-r1.md)列出getter／publication／旧flight和恢复；A最终typed／C适配已逐字段并表。
 
 A已封[最终typed API r1](../tmp/r16-native-api-proposal-r0/api-r1.md)，SHA `404fd3e65d16283ec07154babbba39f9a7c5a0fa037a298bfe0c85fe5c3edd7b`，及[READY](../tmp/r16-native-api-proposal-r0/proposal-ready-r1.json)／26路径／14新主／21直接旧候选。C已逐字段读核；0-pose只reheader，保LastPoseStamp与visual时间／相机，不冒新姿态；当前controller的Sequence／FrameMS另供readonly。B提交目录、ModelPublicationDigest和A snapshot强绑。
 
-B最终[READY r1](../tmp/r16-render-api-proposal-r0/ready-r1.json) SHA `9b6fbc805c2095877f1dfd0f27cc40457fda60f603d9202de2d243879ad78d17`，仍28必需／4条件路径、7新CPU／19核心旧／3条件旧及唯一GPU；条件项按实际落地影响由根决定，不预授权扩大。
+B最终[READY r1](../tmp/r16-render-api-proposal-r0/ready-r1.json) SHA `9b6fbc805c2095877f1dfd0f27cc40457fda60f603d9202de2d243879ad78d17`，原28必需／4条件路径，父材质补充后B29且4条件未启用、7新CPU／19核心旧／3条件旧及唯一GPU；条件项按实际落地影响由根决定，不预授权扩大。
 
 | owner | 必须完整交付 |
 | --- | --- |
-| A `/root/v3_native_sol_r16` | RibbonDefinition／modelcontroller／GLBS／六发布属性／真实postorder与PRE2单node桥／环clone／snapshot／成本、observe完成字段 |
-| B `/root/v3_render_sol_r16` | ModelAsset与联合Input／all-layer binding、q24kind3／WORLD strip／WORD零扩、独立shader／GPUflight／副本恢复、版本与相关选择器 |
-| C `/root/v3_integration_sol_r16` | sceneimport三typed同源资格／资源／size与peak、app唯一FIFO／tick／共同publication／bundle／owner、readonly／PNG接线、HTTP驱动／冻结投影消费与当期说明；独立fixture／原包和保存审计由A接手 |
+| A（GPT-6.1 Sol/max） | RibbonDefinition／modelcontroller／GLBS／六发布属性／真实postorder与PRE2单node桥／环clone／snapshot／成本、observe完成字段，以及 NoBone 原证与独立 HTTP 输入／审计 |
+| B（GPT-6.1 Sol/max） | ModelAsset与联合Input／all-layer binding、q24kind3／WORLD strip／WORD零扩、独立shader／GPUflight／副本恢复、版本与相关选择器，以及独立 GPU 输入 |
+| C（GPT-6.1 Sol/max） | sceneimport三typed同源资格／资源／size与peak、app唯一FIFO／tick／共同publication／bundle／owner、readonly／PNG接线、HTTP驱动及 launcher／stop／clock／冻结投影消费与当期说明 |
 
 现普通动画／PRE2共同桥的直接旧影响仅在真实含Ribbon实例；仍列Classic采样、PRE2发布、来源／恢复与scope相关旧合同，不机械沿R15的91主，不扩整仓／FWsuite。新旧逐名按最终actualdiff修订，不能用候选表冒已声明／已执行。
 
 ## 9. 有限完整验收闭包
 
-| 层 | 必须回答 | 计划证据 |
+| 层 | 必须回答 | 证据合同（实际结果见第0节） |
 | --- | --- | --- |
 | A纯核 | 原F／GLBS／六轨道／postorder／DWORD／clone／cap／WORD已知域 | 同PE原窗＋独立literal／边界，错误loop句已替代 |
 | C冷／宿主合同 | pure/mixed/shore资格、逐层source／sizebefore、FIFO混合发布、暂停／隐藏／失败／恢复／最后owner | 新C直接主与确切旧影响，差1／恰好信用 |
 | B消费合同 | common10000、空项／source序、全层GX、fullslot／WORD／uint32、receipt／旧flight | 新B直接主与相关旧主 |
 | 相关CPU/race | 实际修改及共同桥原义，失败集中后定向复验 | 根逐名去重，不称全仓／未来全通过 |
-| 唯一受控Vulkan | 独立材质／六轨道／clock输入，旧nocapture真正submit、恢复 | B拟5copy＋1实际旧包、12控制组；最终冻结后执行 |
+| 唯一受控Vulkan | 独立材质／六轨道／clock输入，旧nocapture真正submit、恢复 | GPU r5已5copy＋N00实际旧包、12控制组；使用事前input-freeze-r4 |
 | 实际stockHTTP/MCP | 冷pure/mixed、普通Add/Transform/Remove/UndoRedo、暖态与完成新帧 | before→事前冻结→after，accepted/strip/PNG三层分开 |
 | 保存／新PID | 唯一Save、完整普通DOO／特殊尾／地形/WPM／其它成员、新Doc冷开 | 独立audit；ring不落盘、新phase不伪旧PNG等同 |
 
 现有HTTP/MCP动作与读接口复用，不加tick setter。每捕获匹配Doc／rev／order／simulation／sample／camera／Receipt.RibbonSampleHash；MCP与REST进入同队列。只读不可推进clock/RNG，实际时序由root集中执行冻结输入；动态环对不可控wallclock用受证时间窗口和序列身份／拓扑不变量，精确数值由受控离线／GPU源验证，不能倒填got。
 
-HTTP输入／模型／冻结像素参数／PNG／SaveAs在新bin/0.17.0；生成源码／独立格式审计／时钟窗口／HTTP诊断仅新tmp。复用root有界launch器，强核PID＋FILETIME＋session＋EXESHA；不同尝试即使数值PID复用也不能混证。未发生正常关闭或device-loss不得写通过。
+HTTP输入／模型／冻结像素参数／PNG／SaveAs在新bin/0.17.0；生成源码／独立格式审计／时钟窗口／HTTP诊断仅新tmp。C 新有界 launcher 强核 PID＋真实创建 FILETIME＋path＋session＋EXE 大小／mtime；不同尝试即使数值 PID 复用也不能混证。未发生正常关闭或 device-loss 不得写通过。
 
-## 10. 开工条件和完成定义
+## 10. 完成定义与已验边界
 
-停工前已按根 freeze 与 amendment r0／r1 实施。A26／B28／C48 必要路径、B4 条件路径和 98 个 CPU 主保持；当前全部开发 owner 已停止并退休，恢复时仅使用 GPT-6.1 Sol/max，不恢复旧代理、不使用 Astra、不派生。首提交已完成，首轮 CPU/race 和两生成器失败原件全部保留；部分维修静态 READY 与尚未执行的集中复验分开记录，当前不继续施工。
+原freeze＋amendment r0／r1及父材质r2补充共104必需路径，B4条件未启用；100主＝29新／71直接旧，分批CPU／race最新各100主／140子全过、0skip／无DATA RACE。唯一GPU r5在事前r4输入上1pass／0fail／0skip，5copy＋N00实际旧包、46模型／280控制／12组／182面参考及五图查看完成；真实HTTP14动作、七图／唯一Save和同EXE新PID第八图完成。
 
-模块完成须全部生产／直接合同／资源与独立工具齐、适用语法静态后交根。下一步由根审定全批维修与有限原证，集中类型检查和必要受影响 CPU/race；再在新 bin 路径生成独立输入／gold、源审冻结，执行唯一 GPU／真实 HTTP／唯一 Save／同 EXE 新 PID。完整修复和真实验收摘要随第二检查点。报告实际来源、分批验证、V3 后端表示／宿主政策及未闭域，不预填未来 SHA、不把计划当交付或总目标完成。
+[正式验收报告](ACCEPTANCE-0.17.0.md)、[最终图像复核](../tmp/r16-resume-20261026/root-coordination/session-r1/final-visual-review-r1.json)及[2103项最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)共同记录有限闭环。根接续暂存白名单和串行Git保存第二检查点；本轮不编写后续阶段方案，不扩大本模块为完整War3／KKWE目标完成。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。

@@ -204,7 +204,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 		geometry = definition.ExportGeometry()
 	}
 	for _, material := range geometry.Materials {
-		if material.RenderMode != 0 {
+		// 已闭普通CModel原构造只保父word；仅准0/1，layer与GEOA仍沿各自消费者。
+		if material.RenderMode&^uint32(1) != 0 {
 			return render.ModelAsset{}, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
 		}
 		for _, layer := range material.Layers {

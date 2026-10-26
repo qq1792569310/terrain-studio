@@ -2,11 +2,14 @@ package render
 
 import (
 	"bytes"
+	"encoding/binary"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
 	"testing"
 
+	"kaijuengine.com/engine"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -129,6 +132,155 @@ func TestR3RendererClassicPersistentDefinitionAndSourceTokens(t *testing.T) {
 	}
 	if r.scene.objects[moved.ID].token <= next || r.scene.objects[moved.ID].sampler == first.sampler {
 		t.Fatal("Undo重加误复用已删除运行体")
+	}
+	materialInput := func(mode uint32) InitialScene {
+		parent := map[uint32]string{0: "", 1: "ConstantColor,", 2: "TwoSided,", 3: "ConstantColor, TwoSided,"}[mode]
+		// 父bit0与层Unshaded分域；非白GEOA、KGAO/KMTF/KMTA均有独立字面期望。
+		source := fmt.Sprintf(`Version { FormatVersion 800, }
+Sequences 1 { Anim "Stand" { Interval {0,1000}, NonLooping, } }
+Textures 2 { Bitmap { Image "a.blp", } Bitmap { Image "b.blp", } }
+Materials 1 { Material { %s PriorityPlane -7,
+ Layer { FilterMode Blend, Unshaded, TwoSided, Unfogged, NoDepthTest, NoDepthSet,
+  TextureID 2 { DontInterp, 0:0, 500:1, } Alpha 2 { DontInterp, 0:1, 500:0.5, } }
+ Layer { FilterMode Transparent, static TextureID 0, static Alpha 0.75, }
+} }
+Bone "Root" { ObjectId 0, GeosetId Multiple, GeosetAnimId None, }
+PivotPoints 1 { {0,0,0}, }
+Geoset {
+ Vertices 3 { {-48,-48,128}, {48,-48,128}, {0,48,128}, }
+ Normals 3 { {0,0,1}, {0,0,1}, {0,0,1}, }
+ TVertices 3 { {0,0}, {1,0}, {0,1}, } VertexGroup { 0,0,0, }
+ Faces 1 3 { Triangles { {0,1,2}, } } Groups 1 1 { Matrices {0}, }
+ MaterialID 0, MinimumExtent {-48,-48,128}, MaximumExtent {48,48,128},
+}
+GeosetAnim { GeosetId 0, static Color {0.25,0.5,0.75}, Alpha 2 { DontInterp, 0:0.5, 500:0.25, } }
+`, parent)
+		input := testScene(9)
+		second := input.Textures[1]
+		second.Key = AssetKey{4}
+		input.Textures = append(input.Textures, second)
+		input.Models = []ModelAsset{{Key: AssetKey{70}, SourceKey: LogicalSourceKey{71}, Definition: classicDefinition(source), Textures: []ModelTextureBinding{{TextureID: 0, Texture: AssetKey{2}, SourceKey: LogicalSourceKey{21}, NativeSamplerFlags: 2}, {TextureID: 1, Texture: AssetKey{4}, SourceKey: LogicalSourceKey{22}, NativeSamplerFlags: 2}}}}
+		input.Objects[0].Asset = input.Models[0].Key
+		input.Objects[0].ModelSourceKey = input.Models[0].SourceKey
+		input.Objects[0].Appearance.DefinitionRGB = [3]byte{128, 200, 64}
+		return input
+	}
+	for _, mode := range []uint32{0, 1} {
+		t.Run(fmt.Sprintf("父RenderMode%d保原完整消费者", mode), func(t *testing.T) {
+			input := materialInput(mode)
+			asset := input.Models[0]
+			cold := asset.Definition.ExportGeometry()
+			if len(cold.Materials) != 1 || cold.Materials[0].RenderMode != mode || cold.Materials[0].PriorityPlane != -7 || len(cold.Materials[0].Layers) != 2 || cold.Materials[0].Layers[0].Shading != 0xf1 || cold.Materials[0].Layers[1].Shading != 0 || len(asset.Definition.TextureRequirements()) != 2 {
+				t.Fatal("冷源父word/完整层/动画可达贴图未保留", cold.Materials)
+			}
+			r, _ := r4Open(t, input)
+			t.Cleanup(func() {
+				if err := r.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			source := r.scene.modelSources[sourceID(input.Objects[0])]
+			if source == nil || source.asset.Definition != asset.Definition || source.asset.SourceKey != (LogicalSourceKey{71}) || !reflect.DeepEqual(source.asset.Textures, asset.Textures) || !reflect.DeepEqual(source.gpu.data, cold) || r.scene.modelTokens.models[asset.SourceKey] == 0 || r.scene.modelTokens.textures[LogicalSourceKey{21}] == r.scene.modelTokens.textures[LogicalSourceKey{22}] {
+				t.Fatal("真实冷登记丢失定义/来源/逐层绑定或合并了纹理来源")
+			}
+			for _, sample := range []struct {
+				frame      int32
+				geoa       uint32
+				visibility byte
+				textureID  uint32
+				wantPacked [2]uint32
+			}{{0, 0x7f3f7fbf, 255, 0, [2]uint32{0x7f206430, 0x5f206430}}, {500, 0x3f3f7fbf, 127, 1, [2]uint32{0x1f206430, 0x2f206430}}} {
+				if err := r.PrepareModelFrame(r4Input(r, r4Times{assets: input.Models, frame: sample.frame})); err != nil {
+					t.Fatal(err)
+				}
+				if len(r.modelFrame.geos) != 1 {
+					t.Fatal("完整GEOA模型样本未进入本帧", sample.frame)
+				}
+				g := r.modelFrame.geos[0]
+				cached := r.modelSnapshots.entries[input.Objects[0].ID]
+				if g.material.RenderMode != mode || g.state.PackedBGRA != sample.geoa || len(g.layers) != 2 || g.layers[0].visibility != sample.visibility || g.layers[1].visibility != 191 || g.layers[0].draw.texture[0] != asset.Textures[sample.textureID].Texture || cached == nil || cached.source != source || cached.definition != asset.Definition.Info().Key || len(r.modelFrame.q24) != 1 || int32(r.modelFrame.q24[0].words[1]) != -7 {
+					t.Fatal("父bit0改变GEOA/KGAO/KMTF/KMTA、snapshot来源或共同队列", sample.frame)
+				}
+				for layer, alpha := range []byte{sample.visibility, 191} {
+					if referenceNativePacked(sample.geoa, [3]byte{128, 200, 64}, [3]byte{255, 255, 255}, alpha) != sample.wantPacked[layer] {
+						t.Fatal("独立字面packed与原生byte参考不一致")
+					}
+				}
+				packets, err := r.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64})
+				if err != nil || len(packets) != 1 {
+					t.Fatal("完整材质实际packet未冻结", err, len(packets))
+				}
+				packet := packets[0]
+				runs := 0
+				for _, pass := range packet.Passes {
+					for _, run := range pass.Runs {
+						if run.Geometry != source.gpu.geosets[0].geometry {
+							continue
+						}
+						if runs >= 2 || run.PushBytes != 96 || uint64(run.PushOffset)+96 > uint64(len(pass.Push)) {
+							t.Fatal("实际逐层run或push范围不全")
+						}
+						push := pass.Push[run.PushOffset : run.PushOffset+96]
+						want := [2][4]uint32{{4, 1, 1, 2}, {192, 31, 0, 1}}[runs]
+						if binary.LittleEndian.Uint32(push[16:]) != sample.wantPacked[runs] || binary.LittleEndian.Uint32(push[20:]) != want[0] || binary.LittleEndian.Uint32(push[44:]) != want[1] || binary.LittleEndian.Uint32(push[64:]) != want[2] || binary.LittleEndian.Uint32(push[68:]) != want[3] {
+							t.Fatal("实际push被父bit0白化或改写layer灯光/alpha/blend/depth状态", sample.frame, runs)
+						}
+						texture := asset.Textures[0].Texture
+						if runs == 0 {
+							texture = asset.Textures[sample.textureID].Texture
+						}
+						bound := false
+						for key, ref := range packet.Lease.(*modelPageLease).page.bindings {
+							if ref == run.Bindings && key.textures[0] == r.scene.textures[texture] {
+								bound = true
+							}
+						}
+						if !bound {
+							t.Fatal("实际packet未消费本时刻KMTF与原来源纹理", sample.frame, runs)
+						}
+						runs++
+					}
+				}
+				if runs != 2 {
+					t.Fatal("完整两层未进入实际packet", runs)
+				}
+				completeTestFrame(r, packet)
+				presentTestFrame(r, packet)
+				packet.Lease.Release()
+			}
+		})
+	}
+	for _, mode := range []uint32{2, 3} {
+		t.Run(fmt.Sprintf("RenderMode%d拒绝未批准位0x2", mode), func(t *testing.T) {
+			bad := materialInput(mode)
+			input := testScene(9)
+			input.Textures = bad.Textures
+			input.Models = append(input.Models, bad.Models[0])
+			f := newFakeResources()
+			r := newRenderer(f, 45)
+			r.camera = f.ref()
+			t.Cleanup(func() {
+				if err := r.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := r.SetView(testView()); err != nil {
+				t.Fatal(err)
+			}
+			if err := r.Open(input); !errors.Is(err, ErrUnsupported) {
+				t.Fatal("未批准/未闭合位0x2或其与bit0组合未typed拒绝", mode, err)
+			}
+			if r.scene != nil || r.modelFrame != nil || r.Status().DocID != "" || r.Status().ReadySampleSerial != 0 {
+				t.Fatal("后续坏材质让冷候选半发布", mode)
+			}
+			if err := r.Open(testScene(9)); err != nil {
+				t.Fatal("坏材质候选污染后续合法冷注册", err)
+			}
+			packet := testFrame(t, r)
+			completeTestFrame(r, packet)
+			presentTestFrame(r, packet)
+			packet.Lease.Release()
+		})
 	}
 }
 

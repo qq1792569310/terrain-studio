@@ -8,10 +8,53 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"testing"
 	"time"
 )
+
+func r16BootstrapAuthorDocument(t *testing.T, owner *ProcessRuntime, original *sceneimport.Prepared, previous *editdoc.Document) (*sceneimport.Prepared, *editdoc.Document) {
+	t.Helper()
+	// r9共享夹具只安装地形策略，服务其原特殊尾只读合同；普通作者另走产品双策略冷安装。
+	source, game, profile := previous.State().SourcePath, original.GameDir, original.EditorProfile
+	paths := append([]string(nil), original.GamePaths...)
+	if e := previous.Close(); e != nil {
+		t.Fatal(e)
+	}
+	ctx, work := context.Background(), t.TempDir()
+	rules, e := sceneimport.ReadOpenRulesWithProfile(ctx, source, game, work, profile)
+	if e != nil {
+		t.Fatal(e)
+	}
+	policy := new(sceneimport.PolicyHolder)
+	controller := &Controller{opts: Options{Random: owner.random, Runtime: owner}}
+	doc, e := editdoc.Open(source, controller.authorOpenOptions(work, paths, &rules, policy))
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { _ = doc.Close() })
+	prepared, e := sceneimport.PrepareWithProfile(ctx, doc, game, profile, nil)
+	if e != nil {
+		t.Fatal("普通作者真实冷资源准备", e)
+	}
+	if prepared.Rules.ID != rules.ID {
+		t.Fatal("普通作者冷安装期间规则来源变化")
+	}
+	if e = bindPreparedNative(doc, prepared); e != nil {
+		t.Fatal(e)
+	}
+	if e = doc.BindPathingRules(prepared.PathingRules); e != nil {
+		t.Fatal(e)
+	}
+	if e = bindPreparedTerrain(doc, prepared); e != nil {
+		t.Fatal(e)
+	}
+	if e = policy.Publish(prepared.Manifest); e != nil {
+		t.Fatal(e)
+	}
+	return prepared, doc
+}
 
 func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	var originalTail []byte
@@ -35,10 +78,21 @@ func TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary(t *testing.T) {
 	ctx := context.Background()
 	ticks := &r16AppTicks{}
 	owner := r16AppOwner(t, ticks)
+	t.Cleanup(func() {
+		if e := owner.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	p, doc = r16BootstrapAuthorDocument(t, owner, p, doc)
 	fx, e := owner.installEffects(ctx, p, nil, nil)
 	if e != nil {
 		t.Fatal(e)
 	}
+	t.Cleanup(func() {
+		if e := owner.retireEffects(ctx, fx); e != nil {
+			t.Error(e)
+		}
+	})
 	clock := r13EffectClock(t, p)
 	r16AppFrame(t, owner, fx, clock, time.Unix(100, 0))
 	apply := func(change editdoc.ChangeSet) {

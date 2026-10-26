@@ -1,19 +1,24 @@
 # D-01：当前渲染行为矩阵
 
-R16／0.17.0 新消费者已落源、待验：实际含 RIBB 的普通模型与通用 shore 由单一 model-owned controller 发布 GEOS／PRE2／Ribbon；full 原后序逐 node，simple 零 Ribbon tick。普通动画读每 host 轮缓存 DWORD，shore 用该轮未乘倍率／未套暂停的 signed increment，经原 f32 秒×1000／ftol；每 Ribbon 节点独立读 DWORD。无 pose 保两个 last；0-pose 只换共同头并保真实 visual Frame／GLBS／World／Camera，不能冒新姿态。该 host 轮政策是 V3 有限外层适配，旧无 Ribbon 的水／PRE2 规则保持。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
+2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。实际含RIBB的普通模型与通用shore由唯一model-owned controller发布GEOS／PRE2／Ribbon；full原children-first后序逐node，simple零Ribbon tick。普通动画用每host轮缓存DWORD，shore用该轮未乘倍率／未套暂停的signed increment经f32秒×1000／ftol，每Ribbon独立读DWORD。无pose保两个last；0-pose只换共同头并保真实visual Frame／GLBS／World／Camera；该host轮政策是有限V3适配，旧无Ribbon水／PRE2规则保持。
 
-首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主为 A1＋B2＋C6（app2＋sceneimport4）；当前目标和计划已停止，全部 owner 退休，维修字节未集中复验。恢复约束见[停工交接](HANDOFF-2026-10-26-R16.md)，仅使用 GPT-6.1 Sol/max。
+根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
-[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)已实际失败，旧空目录和五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、唯一受控 GPU、实际 HTTP/MCP 与 PNG、Save 和同 EXE 新 PID 尚未执行。渲染主验收仍未完成，完整维修及验收记录随第二检查点保存。
+[唯一GPU r5](../tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](../tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
 
-全原 MTLS 静态层、ReplaceableID／sampler 和全 2*cap 槽保留，WORD 仅逐值零扩 UInt32；共同前 10000 项后原 CRT 排序，empty／hidden／alpha0／零层仍占一项。B 状态是逻辑准备计数，实际完成来自匹配 flight 的 Receipt.RibbonSampleHash。[A 颜色 r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)明确 MDX static wire 0/2 交换成 typed RGB；KRCO key／tangent 保 raw 顺序，setter 最终 z/y/x 入 RGB。当前 MDL static 翻转与 KRCO 原向量是 V3 兼容事实，缺原 KKWE 文本入口证据，不称原生 MDL 文法或颜色 1:1。
-2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)。R15受支持category-C热作者、全部直接水/岸浪/PRE2和Native派生、历史/恢复与保存冷开通过。目标为完整War3真实渲染1:1，与编辑冲突时优先KKWE可编辑渲染；表内“已验”不等于原生整帧等效。
+[HTTP主r2](../tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](../tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
 
-[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)特殊热作者沿真实dirty WORD0x8000延迟Build贯通普通槽/水/岸浪/PRE2，不以footprint或即时伪造构造替代。实际HTTP/MCP与保存冷开均通过，未覆盖组合仍受完整消费者政策约束。
+[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
 
-[R14](R14-WATER-AUTHOR-PLAN.md)受支持闭环已验；真实岸浪仅由Build/Water/Shore调度，Height不虚构构造。Deferred作者保display更新而不抢PN，Native normal沿原维护生成；未知字段继续明确拒绝实际所需访问。
+[父材质补充r2](../tmp/r16-resume-20261026/root-coordination/session-r1/material1-freeze-r2.json)只准普通CModel的rawRenderMode0／1，保原word、layer／GEOA／KMTF／KGAO，不加白化／Unshaded／Blend／排序分支；0x2及组合0x3仍typed拒绝。原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；不扩其它factory、父材质位或TerrainSource专用静态消费者。
 
-R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
+原全MTLS静态层、ReplaceableID／sampler和2×cap物理槽保持，WORD逐值零扩UInt32；共同前10000项后CRT排序，empty／hidden／alpha0／零层仍占记录。真实完成取匹配flight的Receipt.RibbonSampleHash。[NoBone原证](../tmp/r16-resume-20261026/root-coordination/session-r1/native-window-review.json)支持有限门与具名正负源，Classic无Bone门不改，不称原生安全拒绝。
+
+[A颜色r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)保MDX static wire 0／2交换成typed RGB，KRCO key／tangent保raw，setter按z／y／x入RGB。MDL static翻转与KRCO原向量是V3兼容事实，缺原KKWE文本入口证据，不称原生MDL文法或颜色1:1。
+
+此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
+
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 当前能力与缺口
 
@@ -27,7 +32,7 @@ R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r
 | 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 顶部/桥面与全图offset | 原ground SurfaceTriangle/BVH不等于任意模型顶部 | 普通B类walkable桥top、完整GUI射线与全图偏移仍属独立全局缺口；本阶段不新增SurfaceQuery，不用普通桥Angle代special方向语义 |
-| 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md) | PREM、丝带、附件、其余分支和完整场景排序仍待后续模块，不能由PRE2推出全部FX |
+| 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2和R16 RIBB；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | R16受支持域已过唯一GPU／HTTP／保存冷开；PREM／附件／其余分支和完整排序仍未闭，不能由PRE2推出全部FX |
 | 环境与影子 | 实际DNC Terrain/Unit两槽固定12:00、Fog=None、FogOfWar/LUT、SavedSHD receiver及固定destructible bshd；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md) | 实时昼夜、局部灯、完整雾/天气、动态投影及显式GenerateShadows未实现 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |

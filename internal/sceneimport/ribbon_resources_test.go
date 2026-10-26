@@ -9,7 +9,8 @@ import (
 	"testing"
 )
 
-func r16ResourceSource(pre2, geometry bool, layers int) []byte {
+// r16ResourceNoBoneSource保留首轮无BONE的原夹具；GEOS的MATS{2}没有本模型palette生产者。
+func r16ResourceNoBoneSource(pre2, geometry bool, layers int) []byte {
 	s := `Version { FormatVersion 800, } Sequences 1 { Anim "Stand" { Interval {0,1000}, } } Textures 2 { Bitmap { Image "a.blp", ReplaceableId 31, WrapWidth, } Bitmap { Image "b.blp", ReplaceableId 32, WrapHeight, } } Materials 1 { Material {`
 	for n := 0; n < layers; n++ {
 		s += fmt.Sprintf("Layer { FilterMode Blend, Unshaded, static TextureID %d, static Alpha 0.25, }", n%2)
@@ -29,6 +30,40 @@ func r16ResourceSource(pre2, geometry bool, layers int) []byte {
 	s += "PivotPoints 3 { {0,0,0},{0,0,0},{0,0,0}, }"
 	return []byte(s)
 }
+
+// r16ResourceBoneSlotSource另建真实Bone槽正例，不改写原无Bone负源。
+func r16ResourceBoneSlotSource(pre2 bool, layers int) []byte {
+	s := string(r16ResourceNoBoneSource(pre2, true, layers))
+	s = strings.Replace(s, "Geoset {", `Bone "r16-bound" { ObjectId 3, GeosetId Multiple, GeosetAnimId None, } Geoset {`, 1)
+	s = strings.Replace(s, "Matrices {2}", "Matrices {0}", 1)
+	s = strings.Replace(s, "PivotPoints 3 { {0,0,0},{0,0,0},{0,0,0}, }", "PivotPoints 4 { {0,0,0},{0,0,0},{0,0,0},{3,5,7}, }", 1)
+	return []byte(s)
+}
+
+func r16ResourceSource(pre2, geometry bool, layers int) []byte {
+	if geometry {
+		return r16ResourceBoneSlotSource(pre2, layers)
+	}
+	return r16ResourceNoBoneSource(pre2, false, layers)
+}
+
+func r16AssertResourceBoneSlot(t *testing.T, source []byte, definition *mdx.ClassicDefinition) {
+	t.Helper()
+	parsed, e := mdx.ParseMDLSource(source)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(parsed.Nodes) != 4 || parsed.Nodes[3].Kind != "BONE" || parsed.Nodes[3].ObjectID != 3 || parsed.Nodes[3].ParentID != -1 || len(parsed.Pivots) != 4 || parsed.Pivots[3] != [3]float32{3, 5, 7} {
+		t.Fatal("合法正例的visual3与独立pivot未闭合", parsed.Nodes, parsed.Pivots)
+	}
+	g := definition.ExportGeometry()
+	if len(g.BoneSlotToVisualNode) != 1 || g.BoneSlotToVisualNode[0] != 3 || len(g.Geosets) != 1 || len(g.Geosets[0].MATS) != 1 || g.Geosets[0].MATS[0] != 0 || g.Geosets[0].SkinMode != mdx.ClassicRigidWorld {
+		t.Fatal("合法正例把MATS Bone槽误当visual ID", g.BoneSlotToVisualNode, g.Geosets)
+	}
+	if len(g.Identities) != 4 || g.Identities[3].Kind != "BONE" || g.Identities[3].VisualID != 3 || g.Identities[3].BoneSlot != 0 || g.Identities[3].FileObjectID != 3 {
+		t.Fatal("合法正例的源身份/visual/Bone槽未分域", g.Identities)
+	}
+}
 func r16ResourceFiles(source []byte) resourceMap {
 	return resourceMap{"ribbon.mdl": source, "a.blp": fixtureMips(), "b.blp": fixtureMips(), "replacement.tga": r5WaterTGA(1, 1, []byte{1, 19, 53, 255})}
 }
@@ -43,6 +78,19 @@ func r16ImportModel(t *testing.T, source []byte) (*importer, render.ModelAsset) 
 	return i, m
 }
 func TestR16SceneImportRibbonPureMixedAndSpecializedSources(t *testing.T) {
+	for _, pre2 := range []bool{false, true} {
+		t.Run(fmt.Sprint("无Bone原源MATS2未支持-", pre2), func(t *testing.T) {
+			source := r16ResourceNoBoneSource(pre2, true, 2)
+			options := mdx.ClassicCompileOptions{Format: mdx.ClassicTextMDL, Target: mdx.ClassicKKWEEditorD3D8}
+			if _, e := mdx.CompileClassic(source, options); !errors.Is(e, mdx.ErrClassicUnsupported) {
+				t.Fatal("原无Bone/HANIM源须保V3具名负合同，不冒原生安全拒绝", e)
+			}
+			i, _ := r3Importer(r16ResourceFiles(source))
+			if _, e := i.modelRequest(&Profile{Path: "ribbon.mdl"}, true); !errors.Is(e, mdx.ErrClassicUnsupported) {
+				t.Fatal("资源入口丢失原无Bone源的未支持原因", e)
+			}
+		})
+	}
 	for _, v := range []struct{ pre2, geometry bool }{{false, false}, {true, false}, {false, true}, {true, true}} {
 		t.Run(fmt.Sprint(v), func(t *testing.T) {
 			source := r16ResourceSource(v.pre2, v.geometry, 2)
@@ -51,6 +99,7 @@ func TestR16SceneImportRibbonPureMixedAndSpecializedSources(t *testing.T) {
 				t.Fatal("纯/混合消费者未闭", m)
 			}
 			if v.geometry {
+				r16AssertResourceBoneSlot(t, source, m.Definition)
 				d, e := mdx.CompileTerrainSource(source, mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(source)), MaxRetainedBytes: 16 << 20}})
 				if e != nil || d.Info().GeosetCount != 1 {
 					t.Fatal("专用静态GEOS链资格改变", e)

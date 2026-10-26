@@ -1,34 +1,33 @@
 # Terrain Studio Kaiju V3
 
-**2026-10-26：目标与施工计划已按用户要求停止，自动目标为 `paused`，全部子代理已退休。** 当前没有执行待办；状态、未验修复和恢复条件见[停工交接](docs/HANDOFF-2026-10-26-R16.md)。用户明确恢复后仅使用 GPT-6.1 Sol／max 开发子代理。
-
-停工前开发阶段为 [R16／0.17.0](docs/R16-RIBB-PLAN.md)，首个“计划＋完整实现”提交为 `6f0da4d2772c2c69b22be20869a9413f49634c84`，状态为**首轮集中验收失败后的整批修复，维修字节待集中复验**，最新已验仍为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)。本轮补普通 CModel／通用 shore 的纯 RIBB 与 GEOS／PRE2 混合消费者、全静态材质层、唯一 controller、共同队列与 flight 完成身份；原环和时钟不进入地图保存。State 逻辑摘要与实际 PNG 的 ribbonSampleHash 分层，完整 V3／零售逐帧 1:1 仍未完成。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](docs/HANDOFF-2026-10-26-R16.md)。
-
-根 [CPU r0](tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](tmp/r16-20261026/root-coordination/race-r0/summary.json)已实际执行，各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE；九主为 A1＋B2＋C6（app2＋sceneimport4）。首提交的[五包类型编译](tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)不能替代当前维修复验。全部既有负责人已退休，恢复时模型和职责以[开发约定](AGENTS.md)为准；旧 Sol/Astra 交付保历史来源。
-
-[GPU 输入生成](tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)与 [HTTP 输入生成](tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)的 r0 尝试均失败，旧空目录和五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、唯一 GPU、真实 HTTP/MCP、Save 与同 EXE 新 PID 尚未执行，整批修复和集中验收随第二检查点保存。
-
-独立的 Warcraft III 地形预览与编辑器。目标是完整 War3 真实渲染 1:1 与 KKWE 真实编辑，冲突时优先 KKWE 可编辑渲染方式。
-
-2026-10-26。最新已验版本是 **0.16.0**；[R15特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)的受支持category-C编辑、全部直接派生/历史/恢复、canonical尾保存与新PID冷开通过。地形编辑及验收通过 HTTP/MCP，已有 GUI 保留。
-
-本阶段实际来源、验证层次和限制见[0.16.0验收报告](docs/ACCEPTANCE-0.16.0.md)与[根最终汇总](tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。完整V3与原生逐帧1:1仍未完成。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-26最新已验为**0.17.0**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.0.md)。
 
 ## 最新已验范围
 
-[0.16.0验收报告](docs/ACCEPTANCE-0.16.0.md)确认有序Place/Remove/Reset、显式TypeID方向与V3原子位移、全部层变化自动清退、Native/28B原序历史、真实0x8000后继Build、水/岸浪/PRE2及保存冷开闭环。已测EXE为20042752B，SHA256 `f1e5a11e903862e39966c8e82b35a9b83181d061aad612c7be91548c5e96eb11`；实际构建来源为实现提交`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复，维护提交不替代编译来源。
+R16普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。
+
+根[原五包类型](tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
+
+[唯一GPU r5](tmp/r16-resume-20261026/root-coordination/gpu-session-r5/summary.json)ready=true、exit0，1主pass／0fail／0skip、sourcePreserved=true；使用事前[input-freeze-r4](tmp/r16-resume-20261026/root-coordination/session-r1/input-freeze-r4.json)的46模型／280控点／12组／182 FacingReferences，实际5copy＋N00旧nocapture包提交，G00–G04五图均由根逐张查看。仅两个背景控点XY调整，46源及全部物理槽／面参考保持；50个背景点均经独立闭面排除和至少2.5px边距核对，详见正式报告。
+
+[HTTP主r2](tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)PID206760完成初始8种profile全Ready／Editable（含R005）、14作者动作、7PNG、memo／CAS／暖恢复／跨Doc和Save1；[同EXE真正新PID冷开r3](tmp/r16-resume-20261026/root-coordination/http-reopen-session-r3/result.json)PID208248完成最终9条ordinary／7种、1PNG和Save0。8张图均1280×780且根逐张查看；原包和主／冷audit-save均通过。全部自启PID已严格身份受控停止，不冒正常GUI Close／device-loss。
+
+唯一Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；W3E完整7B恢复且未写，WPM正文原样但逻辑重写，DOO9条、普通字段／特殊尾／512B前缀／其它成员保真。R004已由冻结remove删除，最终冷目录必需7种；旧reopen错误要求8种的失败原件保留，c-http-r3只改两方法按initialProjection／finalProjection取事前必需集，R005仍实际Ready。attributes已写checksum仅消费布局，不声称独立有效性。
+
+[build-session-r2](tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
 
 | 已有能力 | 范围与限制 |
 |---|---|
-| 地形作者 | 五height水/邻水135约束、deep/shallow三段、普通cliff五算子及完整水尾、普通纹理/干陆荒芜、native/composite坡道；raw高度保干陆域 |
-| 材质与调度 | 完整作者表、真实可达材质准备、合法 append、逐块 BuiltPalette/执行态、延迟维护及同 Doc 恢复；作者表与运行缓存分开 |
-| 地形显示 | 普通地面、SavedSHD receiver、固定bshd、普通水与真实岸浪、cliff/ramp、荒芜及现存/热编辑特殊地形的直接局部派生 |
-| 模型与宿主 | 合格经典动态主网格、纯效果/混合模型PRE2共同消费者、实例时钟/材质、有限资源缓存、后台加载和有身份的新帧 |
-| 编辑与保存 | 同一作者队列、CAS/幂等/原序历史、特殊尾sticky canonical、按真实写集保存、独立审计与同EXE新PID重开 |
+| 地形作者 | 含Noise的五height水／邻水约束、deep／shallow、普通cliff五算子与完整水尾、texture／干陆荒芜、native／composite坡道 |
+| 地形显示与材质 | 真实作者表／可达材质／合法append、局部BuiltPalette与延迟维护；普通地面／水岸浪／cliff／荒芜和特殊地形直接派生 |
+| 模型与宿主 | 合格经典动态网格、PRE2与R16 RIBB共同消费者、实例时钟／材质／有限资源缓存、后台加载和有身份的新帧 |
+| 编辑与保存 | 单一队列、CAS／memo／原序历史、特殊尾sticky canonical、真实写集／独立审计和同EXE新PID |
 
-0.16.0十包CPU/race各91主＝26新＋65直接旧、118子全部通过且0skip；唯一受控Vulkan六copy＋一次实际旧无图包/十控点与六图查看通过。实际客户端main五＋冷开一＋off二共八图通过且根逐张查看；on/off15Lower分别为raw地高解码值−64/−97.5，不含cliff层/水型偏移。Save恰一次，逻辑Written与独立ByteChanged均为DOO/W3E/WPM，仍分层核对完整7B/WPM/尾、普通DOO、512B前缀和其它成员。r4复用未改产品的r3 CPU/race/GPU及同EXE；测试进程受控Stop，不列正常GUI关闭/析构验收。
+此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。普通CModel父材质仅raw0／1，0x2及组合0x3仍拒绝；不扩大其它factory或未覆盖材质位。
 
-完整V3、零售逐帧1:1、PREM、RIBB真实验收、附件/局部灯/完整环境、未覆盖地形组合仍未完成。特殊尾没有普通Angle/Scale/Z，方向由显式TargetTypeID表达；普通B类桥面top、完整GUI射线与全图offset仍为独立全局未完成范围（当前不执行）。VIEW法线光照桥、有限缓存归一、NaN primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持，不声称原heap峰值或整图1:1。R16普通模型／通用shore RIBB已落源，首轮CPU/race存在上述失败，整批修复与真实图像验收已暂停。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+
+VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 
 ## 使用与构建
 

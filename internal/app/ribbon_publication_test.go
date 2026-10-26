@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"strings"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -13,7 +14,8 @@ import (
 	"time"
 )
 
-func r16AppSource(mixed, geometry, animated bool) []byte {
+// r16AppNoBoneSource保留首轮原源；有GEOS时MATS{0}仍没有本模型Bone palette生产者。
+func r16AppNoBoneSource(mixed, geometry, animated bool) []byte {
 	s := "Version { FormatVersion 800, } "
 	if animated {
 		s += "Sequences 1 { Anim \"Stand\" { Interval {0,2000}, } } GlobalSequences 2 { Duration 700, Duration 1100, } "
@@ -42,6 +44,47 @@ func r16AppSource(mixed, geometry, animated bool) []byte {
 		s += "{0,0,0},"
 	}
 	return []byte(s + "}")
+}
+
+// r16AppBoneSlotSource的Bone接在真实RIBB/PRE2节点后，MATS始终引用Bone槽0。
+func r16AppBoneSlotSource(mixed, animated bool) []byte {
+	s := string(r16AppNoBoneSource(mixed, true, animated))
+	visual := 3
+	if mixed {
+		visual++
+	}
+	s = strings.Replace(s, "Geoset {", fmt.Sprintf(`Bone "r16-bound" { ObjectId %d, GeosetId Multiple, GeosetAnimId None, } Geoset {`, visual), 1)
+	s = strings.Replace(s, fmt.Sprintf("PivotPoints %d {", visual), fmt.Sprintf("PivotPoints %d {", visual+1), 1)
+	return []byte(strings.TrimSuffix(s, "}") + "{11,13,17},}")
+}
+
+func r16AppSource(mixed, geometry, animated bool) []byte {
+	if geometry {
+		return r16AppBoneSlotSource(mixed, animated)
+	}
+	return r16AppNoBoneSource(mixed, false, animated)
+}
+
+func r16AssertAppBoneSlot(t *testing.T, source []byte, definition *mdx.ClassicDefinition, mixed bool) {
+	t.Helper()
+	visual := 3
+	if mixed {
+		visual++
+	}
+	parsed, e := mdx.ParseMDLSource(source)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(parsed.Nodes) != visual+1 || parsed.Nodes[visual].Kind != "BONE" || parsed.Nodes[visual].ObjectID != int32(visual) || parsed.Nodes[visual].ParentID != -1 || len(parsed.Pivots) != visual+1 || parsed.Pivots[visual] != [3]float32{11, 13, 17} {
+		t.Fatal("合法正例的visual与独立pivot未闭合", parsed.Nodes, parsed.Pivots)
+	}
+	g := definition.ExportGeometry()
+	if len(g.BoneSlotToVisualNode) != 1 || g.BoneSlotToVisualNode[0] != uint32(visual) || len(g.Geosets) != 1 || len(g.Geosets[0].MATS) != 1 || g.Geosets[0].MATS[0] != 0 || g.Geosets[0].SkinMode != mdx.ClassicRigidWorld {
+		t.Fatal("合法正例把MATS Bone槽误当visual ID", g.BoneSlotToVisualNode, g.Geosets)
+	}
+	if len(g.Identities) != visual+1 || g.Identities[visual].Kind != "BONE" || g.Identities[visual].VisualID != int32(visual) || g.Identities[visual].BoneSlot != 0 || g.Identities[visual].FileObjectID != int32(visual) {
+		t.Fatal("合法正例的源身份/visual/Bone槽未分域", g.Identities)
+	}
 }
 func r16AppPrepared(t *testing.T, docID string, mixed, geometry, animated, shore bool) *sceneimport.Prepared {
 	t.Helper()
@@ -73,6 +116,7 @@ func r16AppPrepared(t *testing.T, docID string, mixed, geometry, animated, shore
 		if e != nil {
 			t.Fatal(e)
 		}
+		r16AssertAppBoneSlot(t, source, m.Definition, mixed)
 		m.Textures = []render.ModelTextureBinding{binding}
 	}
 	m.Key = sha256.Sum256(source)
@@ -130,6 +174,14 @@ func r16AppFrame(t *testing.T, r *ProcessRuntime, d *effectDocument, c *playback
 	return in, s
 }
 func TestR16ControllerRibbonPostorderTickAndMixedPublication(t *testing.T) {
+	for _, mixed := range []bool{false, true} {
+		t.Run(fmt.Sprint("无Bone原源MATS0未支持-", mixed), func(t *testing.T) {
+			source := r16AppNoBoneSource(mixed, true, true)
+			if _, e := mdx.CompileClassic(source, mdx.ClassicCompileOptions{Format: mdx.ClassicTextMDL, Target: mdx.ClassicKKWEEditorD3D8}); !errors.Is(e, mdx.ErrClassicUnsupported) {
+				t.Fatal("原无Bone/HANIM源须保V3具名负合同，不冒原生安全拒绝", e)
+			}
+		})
+	}
 	for _, mixed := range []bool{false, true} {
 		t.Run(fmt.Sprint("mixed-", mixed), func(t *testing.T) {
 			ticks := &r16AppTicks{values: []uint32{0, 0, 0, 0, 0, 0, 250, 500, 750}}
