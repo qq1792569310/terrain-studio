@@ -1,5 +1,7 @@
 # V3 当前协议与证据
 
+**原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据及既有已封事实做V3实现、修复与集中验收，缺证时提出[具体数据请求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证或制造相关预检工具。[原证／隔离／自建D3D8／driver预检已取消](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划和部分源码保留，不作当前待办。R16／0.17.0及总产品目标保留，不把证据分工调整写成整个目标暂停或完成。
+
 2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。复用REST／MCP同队列，无新增tick／seed／flags／路径授信或RIBB写动作。Effects.Ribbon是有界逻辑Digest／ClockDigest／Runtime／Owned，Render.Ribbon为准备计数；完成与PNG的RibbonSampleHash／ribbonSampleHash必须来自匹配flight，不以最新CPU摘要替代。ReadPlayback返回含Ribbon模型最近接纳的controller小值，visual来源与presented sample另域。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
