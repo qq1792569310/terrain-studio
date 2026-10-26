@@ -1,5 +1,7 @@
 # V3 施工计划与当前路线
 
+已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。剩余请求收窄到KKWE实际139／141及继承来源、尚未闭合的PRE2 VIEW↔灯域传输和具体场景运行数据；静态语义已知不等于现场取值或配对像素已验。work45为0.12快照，但A-1经B当前V3源审确认仍有差异，已封规则足以进入有限维修，尚未实施、待根另冻；不把这类可静态确定的产品维修全卡在139／141动态取值缺证上。
+
 **当前证据分工：原软件一手事实和原机取证由用户取得，代理消费交付证据及既有已封事实做V3实现／修复／验收。** 首批所需内容见[原机数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)。[用户撤销记录](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)已撤下原证／隔离／自建D3D8／driver预检施工；旧tmp/bin计划和四个部分源保留为历史，不再作为当前待办或自动恢复授权。总产品目标与R16成果保留，没有将整个目标置为暂停或完成。
 
 2026-10-26。最新已验为[0.17.0／R16有限闭环](ACCEPTANCE-0.17.0.md)，计划与完成记录见[R16](R16-RIBB-PLAN.md)。R16的A／B／C开发owner均为GPT-6.1 Sol／max，根负责协调、源审、集中验收和串行Git，不派生孙代理。
@@ -57,7 +59,7 @@ R16正式报告、修复与验收已随第二检查点保存，封存仍使用�
 | 顶部/桥面与全图变换 | 普通category-B walkable桥面top、完整GUI射线数值语义、全图offset及其它真实空间域仍未完成；不能把普通DOO Angle混进特殊尾，也不作为已审C类作者的虚构前置 |
 | 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
-| 原生对照 | 用户提供实际引擎／后端／资源与draw末端事实，代理按[数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)消费证据实现和配对验收。原机D3D139／141、VIEW-normal末端、现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭；现有GPU合同不是完整原生oracle，已取消的原证工具不列当前施工 |
+| 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户仅补[明确缺口](NATIVE-EVIDENCE-REQUEST-R17.md)：KKWE实际139／141、PRE2 VIEW灯域传输及同帧运行／rawRT数据；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
 单位/物品编辑、整游戏 UI/脚本模拟不自动扩入。已有 GUI 保留；地形作者与验收走 HTTP/MCP，已取消的新 GUI 编辑要求不恢复。0.4 GUI 动作内 seek 未验成按历史报告保留。
 

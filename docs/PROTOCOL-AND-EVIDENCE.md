@@ -1,5 +1,9 @@
 # V3 当前协议与证据
 
+用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。Game.dll 1.27 D3D9／GL的静态路径不覆盖KKWE D3D8；Game绘制路径未见SetLight不能推出KKWE无光，Game的147恒COLOR1也不能覆盖同KKWE按format设置145／147的分支。R3有限静态范围未见139／141写入，不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
+
+已封规则结合当前V3源审足以确定的产品问题可以进入维修；A-1当前仍有差异、尚未实施，见入账表。动态数据缺口限制相应运行／像素结论，不是所有后续实现的统一阻塞条件。
+
 **原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据及既有已封事实做V3实现、修复与集中验收，缺证时提出[具体数据请求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证或制造相关预检工具。[原证／隔离／自建D3D8／driver预检已取消](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划和部分源码保留，不作当前待办。R16／0.17.0及总产品目标保留，不把证据分工调整写成整个目标暂停或完成。
 
 2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。复用REST／MCP同队列，无新增tick／seed／flags／路径授信或RIBB写动作。Effects.Ribbon是有界逻辑Digest／ClockDigest／Runtime／Owned，Render.Ribbon为准备计数；完成与PNG的RibbonSampleHash／ribbonSampleHash必须来自匹配flight，不以最新CPU摘要替代。ReadPlayback返回含Ribbon模型最近接纳的controller小值，visual来源与presented sample另域。

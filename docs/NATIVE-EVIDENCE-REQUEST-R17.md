@@ -1,26 +1,35 @@
-# 原机数据需求：第一批模型末端事实
+# 原机数据需求：仅补尚缺的KKWE现场事实
 
-2026-10-26。按用户指令，原软件一手调研和原机取证由用户取得；代理据交付证据及既有已封事实进行V3实现／修复／验收。用户已给定位路径`E:\xlik\vendor\WE`，代理不自行读取或启动。已取消的原证／隔离／自建D3D8／driver预检不再施工，旧资料保留。R16已验`105c6fa`／0.17.0成果和完整产品目标继续有效。
+2026-10-26。用户指出的work37／21及其直接引用已封报告确有可复用结论，已见[证据入账表](R17-EXISTING-EVIDENCE-INTAKE.md)。先前清单混合了静态已知和运行数据，现删除重复请求。原软件新取证仍由用户取得；代理只读消费指定已有报告和交付证据，不读取或启动`E:\xlik\vendor\WE`，不恢复取消的原证／隔离／D3D8／driver预检。R16／0.17.0成果和总产品目标保留。
 
-## 第一批范围
+## 已有，无需重做
 
-优先 **Classic单组、Classic多组、PRE2 VIEW与RIBB WORLD**：同源素材，lit与Unshaded对照，非白材质／纹理、非单位缩放及两组非轴向相机。选能区分normal／VIEW／material／light的有限组合，不要求全状态笛卡尔积，不以静止白色无灯图替代这些域。地表（含overlays）／崖坡／水的Terrain与Unit灯域留作下一批，总目标仍为七类消费者。
+- 139／141／143／145／147枚举语义及147≠167纠错；Game和KKWE各自已封的材质来源分支。
+- Game 1.27 D3D9／GL的CPU刚性单矩阵／顶点、完整六项FVF／stride、唯一WORLD与TEXTURE0/1分域；同KKWE已封的单／多组normal消费路径。
+- 已封DNC Terrain／Unit两槽与水色链、Game帧尾clear／Present／D16／无MSAA／DEFAULT0≠IMMEDIATE，以及环境雾与战争迷雾分域。
 
-## 请提供的五组数据
+这些静态协议按各自PE／后端／factory使用；不请求重新推算法、完整FVF表、DNC公式或帧尾函数，也不把“字段语义已有”充作现场取值或像素已验。
 
-1. **适用身份与原始输入。** 实际引擎／模块版本、后端、adapter，实际路径／大小／mtime；源地图、MDX、纹理、DNC及quality／mip的实际来源和生效选择。注明适用PE与factory，不重做R16已封字段／预算；本批不需要DLL包或token／ACL资料。
-2. **真实draw末端状态。** 137／139／141／143／145／146／147／148等实际有效值，完整Material与启用Light；SetLight／SetTransform顺序，以及blend／depth／cull／fog／stage／sampler。保实际HRESULT、继承来源和未知项，不能把“未见setter”写成0。
-3. **实际提交属性与变换。** 顶点position／normal是否存在及缺省值、packed色／UV／stride／FVF／indices、原W／V／P和viewport。分别说明Classic单／多组normal分路与有效scale、PRE2 VIEW normal如何进入灯域、RIBB WORLD及默认normal，附相关地址或调用链。
-4. **同帧时间与FX历史。** sequence／FrameMS／GLBS／DNC，以及从instance出生前到该帧的真实tick、host增量、RNG初始状态与消耗、事件与World历史。拿不到完整trace就标缺证，不能仅靠Timeline或GlobalElapsedMS伪复造PRE2／RIBB历史。
-5. **该draw集合的真实图像。** 对应Present前原始RT颜色，format／pitch／row order／有效alpha／MSAA／gamma及原PNG；明确draw→frame→Present关联、真实返回结果，两组相机使用同源输入。窗口截图只作辅助，不能替代rawRT；每帧状态和图像必须能对应。
+## 优先补两项
 
-可先交最关键的 **139／141和VIEW-normal协议事实** 来指导实现，其余运行数据齐备后才可声称配对像素已验。原机gold应在V3比较前冻结，不从V3 got回填。
+1. **KKWE实际draw有效139／141。** 给出具体适用PE／factory、draw边界上的AMBIENT／COLORVERTEX实际值及写者／继承来源。无法闭合就标UNKNOWN；R3有限静态范围未见显式写入不等于0，Game结论不能代替KKWE现场。
+2. **尚未闭合的PRE2 VIEW↔灯域传输。** 原VIEW normal如何经原有效WORLD／VIEW、Light和Material进入光照，相关属性缺省与实际调用顺序。可先交这部分协议／传输事实指导实现，不强迫一次交全包。
+
+## 后续配对像素所需的具体场景数据
+
+第一批仍选Classic单组／多组、PRE2 VIEW与RIBB WORLD；lit／Unshaded对照、非白材质／纹理、非单位缩放和两组非轴向相机，有限可区分组合即可，不要求全状态笛卡尔积。地表（含overlays）／崖坡／水及Terrain／Unit灯域留下一批，总目标仍为七类。
+
+- **本次实际输入与draw。** 引擎／模块、后端／adapter及路径／大小／mtime；所选map／MDX／纹理／DNC／quality／mip来源。只需具体场景选中的FVF／stride／indices、实际position／normal及缺省、packed色／UV／顶点矩阵／W/V/P/viewport、Material／启用Light及相关137／143／145／146／147／148、blend／depth／cull／fog／stage／sampler实际值与HRESULT。保SetLight／SetTransform顺序和未知项，不再重推全表或算法定义。
+- **本次时间与FX历史。** 同帧sequence／FrameMS／GLBS／DNC；从instance出生前到目标帧的真实tick／host增量、RNG初态与消耗、事件／World历史。拿不到完整trace就标缺证，不靠单一Timeline／GlobalElapsedMS伪复造PRE2／RIBB历史。
+- **同帧原始RT与Present。** 两相机同源输入，各帧状态／draw集合对应Present前rawRT及原PNG，附format／pitch／row order／有效alpha／MSAA／gamma和实际draw→frame→Present关联／返回结果。已封Game帧尾函数不需重证，但不能推成本次KKWE现场；窗口截图只辅助，不代rawRT。
+
+原机gold在V3比较前冻结，不从V3 got回填。上述运行数据到齐并完成实际配对前，不声称像素已验；它们不阻止已有已封规则支持的V3维修，例如入账表中的A-1。
 
 ## 交付方式
 
-JSON／CSV加一份短事实报告即可，无需遵循已取消预检的复杂schema。报告标明“已证／未证、适用PE和factory、地址或调用链、实际采样范围”，每帧用一致ID关联状态／trace／图像，未知项直接列出。
+JSON／CSV加短事实报告即可，无需取消预检的复杂schema。标明“已证／未证、适用PE和factory、地址或调用链、实际采样范围”，用一致frame/draw ID关联数据；可分批先交关键缺口，不重复提供已经入账的结论。无须DLL包、token／ACL资料或重做R16字段／预算。
 
-- 报告、JSON和trace：建议`tmp/r17-user-native-evidence/<batch>/`。
-- rawRT、原PNG及冻结map／model／texture输入：建议`bin/r17-user-native-evidence/<batch>/`。
+- 报告／JSON／trace：建议`tmp/r17-user-native-evidence/<batch>/`。
+- rawRT／原PNG及冻结map／model／texture输入：建议`bin/r17-user-native-evidence/<batch>/`。
 
-只需路径、大小、mtime及必要直接原字节，不计算文件hash。以上是建议交付位置，不要求用户重新封装已有合适数据；不添加新GUI或其它阶段要求。既有受支持范围见[0.17.0验收报告](ACCEPTANCE-0.17.0.md)，当前分工见[开发约定](../AGENTS.md)。
+只用路径、大小、mtime及必要直接原字节，不文件hash、不强制重新封装已有合适数据。既有受支持范围见[0.17.0报告](ACCEPTANCE-0.17.0.md)，证据分工见[AGENTS](../AGENTS.md)；不新增GUI或其它阶段要求。
