@@ -1,5 +1,9 @@
 # V3 当前协议与证据
 
+2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施、未集中验收；最新已验仍0.17.1。正向高度0x0103不命中0x8014，维修只抑制本次新增WPM请求，保已有0x0008／0x8000；Undo／Redo保持完整Build，真实M后刷新，原机调用内与V3延迟时序尚未闭。HTTP只由事前独立完整7B／四层计数／selector3 gold及强新帧闭合，原盘D0、暖P0、刷新P1和新PID冷PC分域，不把文件hash或V3 got作为期望。
+
+用户许可既有规则附带汇编按需只读复核，非全部规则前置；本轮根／A实际有限复核记录为[回放r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)。原软件新采与取消预检仍不自动恢复。[B-1本轮审计](../tmp/r18-b1-c-r0/audit.md)仅指出Game-only已封普通loader与当前V3源路径的边界，不冒KKWE坏SNDS拒绝已证，不实施该候选或追加用户需求。
+
 用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。Game.dll 1.27 D3D9／GL的静态路径不覆盖KKWE D3D8；Game绘制路径未见SetLight不能推出KKWE无光，Game的147恒COLOR1也不能覆盖同KKWE按format设置145／147的分支。R3有限静态范围未见139／141写入，不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
 
 最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：已封规则结合维修前V3源审支持的地表tag分档与分组修复，CPU／race各8主16子、120×64单scene单copy Vulkan五点和HTTP单stamp＋Undo两新帧通过。沿用现有端点／队列，完整289×7及4096 WPM与事前投影匹配，PNG直接bytes及匹配flight／Present通过，Save0；不新增API、保存矩阵或GUI编辑。动态用户数据缺口仍限制对应原机像素结论，不是所有后续实现的统一阻塞条件。
@@ -128,7 +132,7 @@ main与独立off各有两次事前随机冻结，15Lower的raw地高解码值分
 
 证据分为原生源码/字节、独立离线参考、产品 CPU/race、真实 GPU、HTTP/MCP 作者/新帧/PNG、保存逻辑写集、独立字节审计和同 EXE 新 PID 冷开。任何一层都不替代其余层；原生整帧等效还需要匹配目标二进制/后端/资源/输入的真实对照。
 
-前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。本次维护不重跑功能，历史失败不反写，旧“当前待验”不嵌套为现状。
+前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。对应维护不追改历史失败，旧“当前待验”不嵌套为现状；当前C-1的集中执行仍依本轮冻结。
 
 
 R15实施细化：每Place单独保原登记层级和+B清理；纯special无即时5804E0/WPM/FX调用。结构接纳时物化新Definition/最终Native当前selector并置PathingTouched属于V3缓存/保存策略，后继实际8000 Build仍按原序。ramp前向只清，受信原28B历史由AllowsRampChange逐点允许恢复，不能借History放shadow/水。当前[独立工具r3](../tmp/r15-20261026/c-acceptance-fixture-r3/README.md)与[HTTP助手r3](../tmp/r15-20261026/c-http-acceptance-r3/README.md)已由根类型/生成/冻结并执行通过；其README形成时“尚未运行”不作为现验收状态，实际结果见[最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。

@@ -173,7 +173,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	}
 	dirty := d.dirtyChunks(points)
 	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0
-	terrain, err := d.planTerrain(meta, points, authorChanged, nil, 0)
+	terrain, err := d.planTerrainWithHeightAuthor(meta, points, authorChanged, nil, 0, len(points) != 0)
 	if err != nil {
 		return ChangeSet{}, err
 	}
@@ -186,7 +186,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return result, nil
 	}
 	result.PlacementEvents = placementEvents(placements.added, placements.removed, placements.updated)
-	pathing, err := d.planPathing(points, placements.added, placements.removed, placements.updated, result.PlacementEvents)
+	pathing, err := d.planPathingMode(points, placements.added, placements.removed, placements.updated, result.PlacementEvents, nil, len(points) != 0)
 	if err != nil {
 		return ChangeSet{}, err
 	}

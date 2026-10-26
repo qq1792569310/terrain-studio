@@ -84,6 +84,13 @@ func TestR6ControllerTerrainKindsMapActualSevenByteProof(t *testing.T) {
 	if e != nil || mask != want {
 		t.Fatal("A/B整数位被强转", mask, e)
 	}
+	// 正向高度不请求WPM仍须刷新几何；原先合法Pathing不能变成GPU脏位。
+	for _, dirty := range []editdoc.DirtyMask{editdoc.DirtyGeometry, editdoc.DirtyGeometry | editdoc.DirtyPathing} {
+		got, err := terrainDirty(dirty, true)
+		if err != nil || got != render.DirtyGeometry|render.DirtyNormals|render.DirtyShadeReceiver {
+			t.Fatal("高度与CPU寻路域污染实际几何刷新", dirty, got, err)
+		}
+	}
 	if _, e = terrainDirty(editdoc.DirtyMask(1<<31), true); e == nil {
 		t.Fatal("未知dirty未拒")
 	}

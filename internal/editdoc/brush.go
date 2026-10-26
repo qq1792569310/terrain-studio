@@ -266,16 +266,17 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	authorChanged := len(points) != 0 || work != nil && work.AuthorAppendCount > 0 || cliffAppend
 	var terrain *TerrainPlan
 	var pathing *pathingPlan
+	heightAuthor := isForwardHeightTool(s.begin.Tool)
 	if waterAuthorPlan != nil {
 		terrain, pathing, err = d.planWaterTerrain(meta, waterAuthorPlan, false)
 	} else {
-		terrain, err = d.planTerrain(meta, points, authorChanged, work, draws)
+		terrain, err = d.planTerrainWithHeightAuthor(meta, points, authorChanged, work, draws, heightAuthor)
 	}
 	if err != nil {
 		return BrushReceipt{}, err
 	}
 	if waterAuthorPlan == nil {
-		pathing, err = d.planPathingWork(points, nil, nil, nil, nil, work)
+		pathing, err = d.planPathingWorkWithHeightAuthor(points, nil, nil, nil, nil, work, heightAuthor)
 		if err != nil {
 			return BrushReceipt{}, err
 		}
@@ -491,6 +492,16 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	d.rememberBrush(receipt, f)
 	d.publishState()
 	return receipt, nil
+}
+
+// 正向高度不主动更新寻路；不能从净位相同的悬崖、水或历史回放推断来源。
+func isForwardHeightTool(tool BrushTool) bool {
+	switch tool {
+	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth:
+		return true
+	default:
+		return false
+	}
 }
 
 // 原作者类别来自已验证并固定的Tool，即使净位仅剩高度也保cliff/ramp身份。

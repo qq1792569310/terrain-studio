@@ -112,6 +112,8 @@ func TestR10ControllerTopologyRecoveryKeepsMixedSameRevisionTail(t *testing.T) {
 		t.Fatal("真实CPU基底边界", order, e)
 	}
 	fresh, tail := r10Tail(t, p, doc, 4)
+	// 冷准备者恢复完整typed尾时不得重新绑定作者规则或回滚暖寻路资格。
+	warmState := doc.State()
 	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cp
 	before := bytes.Clone(p.GroundBytes)
 	state := surface.state
@@ -131,6 +133,12 @@ func TestR10ControllerTopologyRecoveryKeepsMixedSameRevisionTail(t *testing.T) {
 	defer plan.abort()
 	if fresh.Scene.CliffRecovery != cp || len(fresh.Scene.PendingCliffChanges) != 4 || surface.state != state || !bytes.Equal(p.GroundBytes, before) {
 		t.Fatal("恢复提前发布/换冷态/污染基底")
+	}
+	if got := doc.State(); got != warmState {
+		t.Fatal("恢复准备重绑或改变真实作者与暖寻路状态", warmState, got)
+	}
+	if fresh.Scene.PendingCliffChanges[1].TerrainPlan != tail[1].delta.Terrain || fresh.Scene.PendingCliffChanges[2].TerrainPlan != tail[2].delta.Terrain || fresh.Scene.PendingCliffChanges[3].TerrainPlan != tail[3].delta.Terrain {
+		t.Fatal("高度与完整历史回放尾被合并或替换")
 	}
 	if tail[0].delta.Terrain.Info().RandomDraws != 81 || fresh.Scene.PendingCliffChanges[0].TerrainPlan != tail[0].delta.Terrain {
 		t.Fatal("恢复重抽或替换原计划")

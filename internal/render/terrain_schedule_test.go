@@ -1,14 +1,17 @@
 package render
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"strconv"
 	"testing"
 
 	"kaijuengine.com/engine"
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -558,5 +561,269 @@ func TestR11TerrainScheduleScopeRaceAndReplay(t *testing.T) {
 	}
 	if id.ScheduleKey == AssetKey(author.AfterSchedule.Key) {
 		t.Fatal("维护缺独立真实执行身份")
+	}
+}
+
+// 只读实际已执行键；selector3正文来自正向操作前，不从新height重算期望。
+func r18ExecutedWPMKeys(t *testing.T, state *cliff.State) []cliff.Key {
+	t.Helper()
+	chunks := state.ScheduleChunks()
+	keys := make([]cliff.Key, len(chunks))
+	for _, c := range chunks {
+		if uint64(c.ID) >= uint64(len(keys)) {
+			t.Fatal("实际WPM执行目录越界", c.ID)
+		}
+		keys[c.ID] = c.ExecutedWPMKey
+	}
+	return keys
+}
+
+func r18HeightWPM(t *testing.T, d *editdoc.Document) ([]byte, []cliff.Key) {
+	t.Helper()
+	s := d.State()
+	v, err := d.ReadPathing(s.Revision, [4]int{0, 0, (s.TerrainWidth-1)*4 - 1, (s.TerrainHeight-1)*4 - 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime, err := d.TerrainRuntime(s.DocID, s.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]byte(nil), v.Cells...), r18ExecutedWPMKeys(t, runtime.Surface)
+}
+
+func r18HeightMeta(t *testing.T, d *editdoc.Document, name string) editdoc.Meta {
+	t.Helper()
+	s := d.State()
+	runtime, err := d.TerrainRuntime(s.DocID, s.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := r9CPUMeta(d, name)
+	meta.TerrainOrder = runtime.Surface.ScheduleInfo().Order + 1
+	return meta
+}
+
+func TestR18HeightPathingScopeRecoveryAndOldFlight(t *testing.T) {
+	d, source, _ := R11TestFixture(t, 15, nil)
+	r, resources := r11Open(t, source)
+	R11TestMaintain(t, d, r)
+	if !r.TerrainScopeReady() || r.TerrainState().ScheduleInfo().PendingCount != 0 {
+		t.Fatal("高度负合同必须从真正clean暖前态开始")
+	}
+	beforeState := r.TerrainState()
+	beforeCells, beforeKeys := r18HeightWPM(t, d)
+	beforeTouched := d.State().PathingTouched
+	beforePoints := make([]cliff.SurfacePoint, 17*17)
+	for i := range beforePoints {
+		point, err := beforeState.Point(cliff.PointID(i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		beforePoints[i] = point
+	}
+	const pointID, chunkID = 13*17 + 9, 3*4 + 2
+	if len(r.scene.chunks[chunkID].groups) == 0 {
+		t.Fatal("独立height点缺真实地表组")
+	}
+	oldPacket := r6Packet(t, r)
+	t.Cleanup(oldPacket.Lease.Release)
+	if len(oldPacket.Passes) != 1 || len(oldPacket.Uploads) == 0 {
+		t.Fatal("缺实际冻结的旧packet")
+	}
+	oldPush := append([]byte(nil), oldPacket.Passes[0].Push...)
+	oldRuns := append([]rendering.SceneDrawRun(nil), oldPacket.Passes[0].Runs...)
+	oldUniform := append([]byte(nil), oldPacket.Uploads[0].Source...)
+	oldBodies := make(map[rendering.SceneResourceRef]fakeGeometry)
+	for _, run := range oldPacket.Passes[0].Runs {
+		if body, ok := resources.geometry[run.Geometry]; ok {
+			oldBodies[run.Geometry] = fakeGeometry{append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)}
+		}
+	}
+	oldReceipt := R10TestFrozenReceipt(t, r, oldPacket.Identity)
+	shadow, err := r.ExportFixedShadowState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := r.ExportModelState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpoint, err := r.ExportCliffRecoveryState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpointInfo := checkpoint.Info()
+	height, err := d.Apply(r18HeightMeta(t, d, "R18正向高度"), editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{9, 13, 9, 13}, DeltaRaw: 4}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if height.Noop || len(height.Points) == 0 || height.Terrain == nil || !height.Terrain.Info().AuthorChanged {
+		t.Fatal("正向高度没有实际作者净变化")
+	}
+	author := height.Terrain.Info()
+	assertNoPathing := func(name string, p *editdoc.TerrainPlan) {
+		t.Helper()
+		sp := p.SchedulePatch()
+		if len(sp.PathingChunks) != 0 {
+			t.Fatal(name, "正向高度新增延迟WPM块", sp.PathingChunks)
+		}
+		for _, action := range sp.Actions {
+			if action.Kind == cliff.SchedulePathing {
+				t.Fatal(name, "正向高度新增真实WPM动作", action)
+			}
+		}
+		cells, keys := r18HeightWPM(t, d)
+		if !bytes.Equal(cells, beforeCells) || !reflect.DeepEqual(keys, beforeKeys) || d.State().PathingTouched != beforeTouched {
+			t.Fatal(name, "正向高度改写最近实际WPM或物化资格")
+		}
+	}
+	assertNoPathing("作者", height.Terrain)
+	for _, c := range height.Terrain.AfterSurface().ScheduleChunks() {
+		if c.Dirty&(8|0x8000) != 0 {
+			t.Fatal("clean前态的正向height引入WPM/完整Build原因", c)
+		}
+	}
+	heightDelta := R11TestBridge(t, height)
+	if err = r.Apply(heightDelta); err != nil {
+		t.Fatal(err)
+	}
+	if r.TerrainScopeReady() || r.TerrainState().AuthorKey() == beforeState.AuthorKey() || r.Status().AppliedRevision != height.Revision {
+		t.Fatal("作者未推进或借旧可见几何提前Ready")
+	}
+	// 维护前的完整typed tail保留pending；恢复不能靠冷推WPM或跳过当前scope门。
+	tail := []ChangeSet{heightDelta}
+	pendingSource := R11TestFresh(t, d, source, shadow, model, checkpoint, tail)
+	pending, _ := r11Open(t, pendingSource)
+	if pending.TerrainScopeReady() || pending.TerrainState().Info() != r.TerrainState().Info() || pending.TerrainState().ScheduleInfo() != r.TerrainState().ScheduleInfo() {
+		t.Fatal("维护前恢复丢失真实pending根")
+	}
+	if packets, e := pending.CaptureSceneFrame(engine.RenderFrame{Width: 1280, Height: 780}); e != nil || len(packets) != 0 {
+		t.Fatal("维护前恢复冒可画新帧", e)
+	}
+	maintenance := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
+	assertNoPathing("真实维护", maintenance.TerrainPlan)
+	heightAction := false
+	for _, action := range maintenance.TerrainPlan.SchedulePatch().Actions {
+		heightAction = heightAction || action.Kind == cliff.ScheduleHeight
+	}
+	if !heightAction {
+		t.Fatal("正向高度没有真实Height维护")
+	}
+	for _, owner := range []*Renderer{r, pending} {
+		if err = owner.Apply(maintenance); err != nil {
+			t.Fatal(err)
+		}
+		if !owner.TerrainScopeReady() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, owner.TerrainState()), beforeKeys) {
+			t.Fatal("旧WPM键保持时不能完成真实scope")
+		}
+	}
+	tail = append(tail, maintenance)
+	clean := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
+	assertNoPathing("后续clean维护", clean.TerrainPlan)
+	for _, owner := range []*Renderer{r, pending} {
+		if err = owner.Apply(clean); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tail = append(tail, clean)
+	after := r.TerrainState()
+	point, err := after.Point(pointID)
+	if err != nil || point.Position[2] != beforePoints[pointID].Position[2]+1 {
+		t.Fatal("DeltaRaw4没有进入实际H7几何", point, err)
+	}
+	normalChanged := false
+	for i, before := range beforePoints {
+		current, e := after.Point(cliff.PointID(i))
+		if e != nil {
+			t.Fatal(e)
+		}
+		normalChanged = normalChanged || current.Normal != before.Normal
+	}
+	var newGeometry rendering.SceneResourceRef
+	for _, group := range r.scene.chunks[chunkID].groups {
+		for _, vertex := range resources.geometry[group.geometry].vertices {
+			if vertex.Position[0] == beforePoints[pointID].Position[0] && vertex.Position[1] == beforePoints[pointID].Position[2]+1 && vertex.Position[2] == beforePoints[pointID].Position[1] {
+				newGeometry = group.geometry
+			}
+		}
+	}
+	_, reusedOldBody := oldBodies[newGeometry]
+	if !normalChanged || !newGeometry.Valid() || reusedOldBody {
+		t.Fatal("Height/PN未进入实际登记几何")
+	}
+	currentPacket := r6Packet(t, r)
+	defer currentPacket.Lease.Release()
+	usesNewGeometry := false
+	for _, run := range currentPacket.Passes[0].Runs {
+		usesNewGeometry = usesNewGeometry || run.Geometry == newGeometry
+	}
+	currentReceipt := R10TestFrozenReceipt(t, r, currentPacket.Identity)
+	id := currentReceipt.Identity
+	if !usesNewGeometry || id.Revision != height.Revision || id.AuthorKey != AssetKey(author.AfterAuthorKey) || id.RequiredAuthorOrder != author.AfterOrder || id.VisibleExecutedThroughOrder < author.AfterOrder || id.Order != clean.TerrainPlan.Info().AfterOrder || id.CoverageKey == (AssetKey{}) {
+		t.Fatal("实际packet未消费本次新几何/完整因果维护", id)
+	}
+	if !bytes.Equal(oldPush, oldPacket.Passes[0].Push) || !bytes.Equal(oldUniform, oldPacket.Uploads[0].Source) || !reflect.DeepEqual(oldRuns, oldPacket.Passes[0].Runs) || R10TestFrozenReceipt(t, r, oldPacket.Identity).Identity != oldReceipt.Identity {
+		t.Fatal("新高度或维护改写了旧flight正文/身份")
+	}
+	for ref, body := range oldBodies {
+		if !reflect.DeepEqual(body, resources.geometry[ref]) {
+			t.Fatal("新高度或维护改写了旧flight几何正文", ref)
+		}
+	}
+	presentTestFrame(r, currentPacket)
+	completeTestFrame(r, currentPacket)
+	presentTestFrame(r, oldPacket)
+	completeTestFrame(r, oldPacket)
+	if presented := r.Status().LastPresented; presented == nil || presented.Identity != id {
+		t.Fatal("延迟旧flight把当前成功帧重标", presented)
+	}
+	// 维护后的三尾仍从相同CP恢复；正文键可变，最近实际WPM键必须保持。
+	completedSource := R11TestFresh(t, d, source, shadow, model, checkpoint, tail)
+	restored, _ := r11Open(t, completedSource)
+	if !restored.TerrainScopeReady() || restored.TerrainState().Info() != after.Info() || restored.TerrainState().ScheduleInfo() != after.ScheduleInfo() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, restored.TerrainState()), beforeKeys) || checkpoint.Info() != checkpointInfo {
+		t.Fatal("维护后暖恢复重冷或消耗原CP")
+	}
+	restoredPacket := r6Packet(t, restored)
+	defer restoredPacket.Lease.Release()
+	if receipt := R10TestFrozenReceipt(t, restored, restoredPacket.Identity); receipt.Identity.AuthorKey != id.AuthorKey || receipt.Identity.Order != id.Order {
+		t.Fatal("维护后恢复不能准备自己的新packet", receipt.Identity)
+	}
+	// 回放保原0x8000/实际M；不把M前旧值冒原机即时规则，也不要求同内容键必变。
+	for _, redo := range []bool{false, true} {
+		meta := r18HeightMeta(t, d, fmt.Sprintf("R18回放-%t", redo))
+		var history editdoc.ChangeSet
+		if redo {
+			history, err = d.Redo(meta)
+		} else {
+			history, err = d.Undo(meta)
+		}
+		if err != nil || history.Noop || history.Terrain == nil {
+			t.Fatal("真实高度回放失败", redo, err)
+		}
+		buildPending := false
+		for _, c := range history.Terrain.AfterSurface().ScheduleChunks() {
+			buildPending = buildPending || c.Dirty&0x8000 != 0
+		}
+		if !buildPending {
+			t.Fatal("高度回放被错误改成正向height门", redo)
+		}
+		if err = r.Apply(R11TestBridge(t, history)); err != nil {
+			t.Fatal(err)
+		}
+		maintained := R11TestMaintain(t, d, r)
+		sp := maintained.TerrainPlan.SchedulePatch()
+		pathingAction := false
+		for _, action := range sp.Actions {
+			pathingAction = pathingAction || action.Kind == cliff.SchedulePathing
+		}
+		_, executed := r18HeightWPM(t, d)
+		if len(sp.PathingChunks) == 0 || !pathingAction || !d.State().PathingTouched || !r.TerrainScopeReady() || !reflect.DeepEqual(r18ExecutedWPMKeys(t, r.TerrainState()), executed) {
+			t.Fatal("回放维护没有保真实WPM执行及同体消费者", redo)
+		}
+		packet := r6Packet(t, r)
+		packet.Lease.Release()
+		presentTestFrame(r, packet)
+		completeTestFrame(r, packet)
 	}
 }

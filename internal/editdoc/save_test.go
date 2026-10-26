@@ -77,7 +77,7 @@ func TestResidentSaveBusyReadersAndCheckpoint(t *testing.T) {
 	var once sync.Once
 	defer once.Do(func() { close(release) })
 	d.saver = func(source, target string, writes map[string][]byte, checks mpq.SaveChecks, logf mpq.Logf) error {
-		if source != d.basePath || target != output || len(writes) != 2 || writes["war3map.wpm"] == nil || !bytes.Equal(checks.Members["war3map.w3e"], writes["war3map.w3e"]) {
+		if source != d.basePath || target != output || len(writes) != 1 || writes["war3map.wpm"] != nil || !bytes.Equal(checks.Members["war3map.w3e"], writes["war3map.w3e"]) {
 			return fmt.Errorf("保存入参不匹配")
 		}
 		close(entered)
@@ -135,7 +135,7 @@ func TestResidentSaveBusyReadersAndCheckpoint(t *testing.T) {
 	}
 	once.Do(func() { close(release) })
 	result := <-finished
-	if result.err != nil || result.receipt.Revision != 2 || !reflect.DeepEqual(result.receipt.WrittenMembers, []string{"war3map.w3e", "war3map.wpm"}) || d.State().Saving || d.State().Dirty || d.State().SavedRevision != 2 {
+	if result.err != nil || result.receipt.Revision != 2 || !reflect.DeepEqual(result.receipt.WrittenMembers, []string{"war3map.w3e"}) || d.State().Saving || d.State().Dirty || d.State().SavedRevision != 2 {
 		t.Fatalf("保存checkpoint发布失败：%+v %v %+v", result.receipt, result.err, d.State())
 	}
 	if _, err := d.Undo(command(d, "undo-saved")); err != nil || !d.State().Dirty {

@@ -278,13 +278,18 @@ func (d *Document) planPathingMode(points []TerrainPointChange, added, removed [
 
 // 原十三尾可在净7B为空时重建地形层；物化资格不由最终公开Save3 delta决定。
 func (d *Document) planPathingWork(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent, work *cliff.TopologyWork) (*pathingPlan, error) {
+	return d.planPathingWorkWithHeightAuthor(points, added, removed, updated, events, work, false)
+}
+
+// 只省略正向高度额外的地形刷新；对象和真实其它作者尾仍执行各自更新。
+func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, added, removed []Placement, updated []PlacementChange, events []PlacementEvent, work *cliff.TopologyWork, heightAuthor bool) (*pathingPlan, error) {
 	var palette [][4]byte
-	skip := false
+	skip := heightAuthor
 	if work != nil {
 		for _, id := range work.GroundIDs {
 			palette = append(palette, [4]byte(id))
 		}
-		skip = work.Ramp || work.History || work.Water
+		skip = skip || work.Ramp || work.History || work.Water
 		if d.specialPending != nil && d.specialPending.explicit {
 			skip = true
 		}

@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施、集中验收待执行，最新已验仍0.17.1。只以内部受信正向HeightAuthor区分本次pathing请求，不新增公网字段、端点、history／Trace／预算架构；raw Height和五高度工具保原能力门，HistorySource及Undo／Redo完整Build不变。原历史即时刷新与V3 M后刷新尚有时序差异。既有规则附带汇编可按需只读复核并记录范围，不自动恢复原机新采或取消预检。
+
 最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，只修内部地表tag分档与object／blend分组；HTTP／MCP、渲染ABI和保存接口保持。根CPU／race各8主16子、120×64单scene单copy Vulkan及现有队列的一次texture单stamp＋Undo两新帧通过，完整289×7和4096 WPM匹配，Save0。实际EXE来自干净e7ad497，后续维护提交不替代构建来源。
 
 前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)接口基线沿用，本批未重跑R16：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。该版修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；该版EXE实际来源为其报告记录的a75852e加构建时dirty，不以本轮0.17.1来源追改。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。

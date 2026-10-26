@@ -1,5 +1,7 @@
 # D-01：当前渲染行为矩阵
 
+2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施，渲染生产零改动，尚未集中验收；最新已验仍0.17.1。受信正向高度需推进几何／PN／bounds与scope，暖WPM保最近实际结果；合法pending及历史完整Build仍能刷新。四张真实HTTP图H0／H／HR／T与新帧强门待根执行，不用新hash代替高度可见性或冒原机像素已验。历史即时时序差异保待办；附带汇编只按需复核，原机新采不恢复。
+
 最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：地表已发布tag为0选Opaque、非零选Alpha，object或blend改变即分组，保持原shader／pipeline／光照／采样。根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点通过，alpha3／4／128／255、tag0低alpha及后绘更远green深度见证的RGBA逐值等事前值，未放宽容差；HTTP单stamp＋Undo两新帧及三图实际查看通过。此为V3有限域，不是原机配对像素结论。
 
 前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)行为沿用，以下R16结果与构建来源保形成时事实，本批未重跑R16。实际含RIBB的普通模型与通用shore由唯一model-owned controller发布GEOS／PRE2／Ribbon；full原children-first后序逐node，simple零Ribbon tick。普通动画用每host轮缓存DWORD，shore用该轮未乘倍率／未套暂停的signed increment经f32秒×1000／ftol，每Ribbon独立读DWORD。无pose保两个last；0-pose只换共同头并保真实visual Frame／GLBS／World／Camera；该host轮政策是有限V3适配，旧无Ribbon水／PRE2规则保持。

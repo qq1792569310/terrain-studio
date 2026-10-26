@@ -15,7 +15,7 @@ func r2Entry(id [4]byte, x, y float32) doo.Entry {
 }
 
 func TestR2PathingBindingAndColdInputOwnership(t *testing.T) {
-	t.Run("未就绪拒写与真实高度尾链", func(t *testing.T) {
+	t.Run("未就绪拒写与正向高度保寻路", func(t *testing.T) {
 		d, rules := r2Document(t, 9, 9, nil)
 		if _, err := d.ReadPathing(1, [4]int{}); !errors.Is(err, ErrUnsupported) {
 			t.Fatal("未绑定读取未失败关闭")
@@ -30,8 +30,8 @@ func TestR2PathingBindingAndColdInputOwnership(t *testing.T) {
 			t.Fatal("Noop误物化WPM")
 		}
 		v = applyOK(t, d, "real", Edit{Height: []HeightEdit{{[4]int{2, 2, 2, 2}, 1}}})
-		if v.Noop || !d.State().PathingTouched {
-			t.Fatal("普通无水高度也必须触发原pathing尾链")
+		if v.Noop || d.State().PathingTouched || len(v.Pathing) != 0 {
+			t.Fatal("正向高度应改变作者但不主动刷新寻路")
 		}
 	})
 	t.Run("原WPM不是冷层残差", func(t *testing.T) {

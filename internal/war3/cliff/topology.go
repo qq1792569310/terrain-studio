@@ -18,7 +18,9 @@ type TopologyBindInput struct {
 	Limits   Limits
 }
 type TopologyWork struct {
-	Water                                                  bool
+	Water bool
+	// HeightAuthor只来自受信正向高度入口，不代表原mask或历史回放资格。
+	HeightAuthor                                           bool
 	PrimaryDisplayChunks, DirtyRebuildChunks, HeightChunks []ChunkID
 	PathingPoints, QualificationPoints                     []PointID
 	TraceKey                                               Key
@@ -1322,6 +1324,8 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		v.PendingAuthorOrder = order
 		updates[uint32(id)] = v
 	}
+	// 高度mode3只请求几何维护；旧pending及真实其它作者Work保持各自刷新域。
+	heightAuthor := original.HeightAuthor && !original.History && !original.Water && !original.Ramp && !original.RampFailure && original.AuthorAppendCount == 0 && len(original.PrimaryDisplayChunks)+len(original.DirtyRebuildChunks) == 0
 	for _, id := range original.DirtyRebuildChunks {
 		bits := uint16(0x8008)
 		if in.Catalog != nil && in.Catalog.specialBaseKey == before.TopologyCatalogKey() && len(original.PrimaryDisplayChunks) == 0 {
@@ -1330,21 +1334,29 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		mark(id, bits)
 	}
 	for _, id := range original.HeightChunks {
-		mark(id, 0x000b)
+		bits := uint16(0x000b)
+		if heightAuthor {
+			bits = 0x0003
+		}
+		mark(id, bits)
 	}
 	if len(original.DirtyRebuildChunks)+len(original.HeightChunks) == 0 {
 		for _, change := range in.Changes {
 			bits := uint16(0)
 			d := change.Before
 			v := change.After
-			if d[0] != v[0] || (d[1]^v[1])&63 != 0 {
-				bits |= 0x000b
-			}
-			if (d[4]^v[4])&0x9f != 0 || d[5] != v[5] || d[6] != v[6] {
-				bits |= 0x801c
-			}
-			if (d[4]^v[4])&32 != 0 {
-				bits |= 0x0018
+			if heightAuthor {
+				bits = 0x0003
+			} else {
+				if d[0] != v[0] || (d[1]^v[1])&63 != 0 {
+					bits |= 0x000b
+				}
+				if (d[4]^v[4])&0x9f != 0 || d[5] != v[5] || d[6] != v[6] {
+					bits |= 0x801c
+				}
+				if (d[4]^v[4])&32 != 0 {
+					bits |= 0x0018
+				}
 			}
 			for _, cell := range n.layout.incident(change.Index) {
 				mark(n.layout.cellChunk(cell), bits)

@@ -85,12 +85,12 @@ func TestR12NoiseSaveWholeGridAndUnknownMembers(t *testing.T) {
 	}
 	wantTerrain := bytes.Clone(rawTerrain)
 	copy(wantTerrain[d.pointOffset:], wantPoints)
-	if len(stamp.Change.Points) != 9 || !bytes.Equal(r8Points(t, d), wantPoints) || r8PeekRandom(t, process) != 24464 || !d.State().PathingTouched {
-		t.Fatal("真实作者、完整原点或依赖物化不符")
+	if len(stamp.Change.Points) != 9 || !bytes.Equal(r8Points(t, d), wantPoints) || r8PeekRandom(t, process) != 24464 || d.State().PathingTouched || len(stamp.Change.Pathing) != 0 {
+		t.Fatal("真实噪声作者、完整原点或正向寻路保持不符")
 	}
 	output := filepath.Join(dir, "saved.w3x")
 	receipt, err := d.SaveAs(output)
-	if err != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.w3e", "war3map.wpm"}) || d.State().Dirty || d.State().DerivedDirty || r8PeekRandom(t, process) != 24464 {
+	if err != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.w3e"}) || d.State().Dirty || d.State().DerivedDirty || r8PeekRandom(t, process) != 24464 {
 		t.Fatal("保存写集/checkpoint/随机不符", receipt, err)
 	}
 	saved, err := os.ReadFile(output)

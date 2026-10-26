@@ -1,5 +1,7 @@
 # D-02：当前编辑、派生与保存依赖
 
+2026-10-27：[R18 C-1／0.17.2](R18-C1-PLAN.md)已冻结实施，尚未集中验收，最新已验仍0.17.1。正向高度保当前四层／计数／touched／diff／saved与最近实际WPM结果；此前合法dirty及后续纹理／历史真维护仍按当前高度刷新，不能按最后工具在Save writer省写。受控untouched前态S0预期只写W3E、后续净纹理S1预期写W3E＋WPM，均待独立审计；任意已touched文档仍沿现写集。暖恢复不重Bind，新PID冷PC与原盘D0分域。历史即时刷新时序未闭；既有附带汇编可按需复核，原机新采不恢复。
+
 最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。本批未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
 
 前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)作者与保存边界沿用，以下结果保其形成时事实，本批未重跑R16。普通RIBB生命周期沿现DOO Add／Transform／Remove／UndoRedo及CAS／memo；Transform保同model代与已出生world带，销毁再Undo走新clone。运行环／lastTick／F／GLBS不入作者历史或保存；新PID恢复作者／冷定义，不要求复现旧暖phase。
