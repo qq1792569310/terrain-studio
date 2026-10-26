@@ -1,19 +1,18 @@
 # V3 当前接口与所有权
 
-R16／0.17.0 接口已落源、待集中验收：[A 最终 API](../tmp/r16-native-api-proposal-r0/api-r1.md)、[B 接口](../tmp/r16-render-api-proposal-r0/api-contract-r1.md)、[C 运行合同](../tmp/r16-integration-api-proposal-r0/runtime-api-contract-r1.md)与[预算机表](../tmp/r16-integration-api-proposal-r0/budgets-r1.json)共同定义唯一发布链。当前目标与计划已停止，全部子代理退休；恢复条件见[停工交接](HANDOFF-2026-10-26-R16.md)。
+2026-10-26。最新已验接口基线为[0.17.0／R16](ACCEPTANCE-0.17.0.md)：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；已测EXE实际来源仍为报告记录的a75852e加构建时dirty，维护提交不替代编译来源。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
 
-首实现提交 `6f0da4d2772c2c69b22be20869a9413f49634c84` 的[五包类型编译](../tmp/r16-20261026/root-coordination/typecheck-r2/summary.json)已过；根 [CPU r0](../tmp/r16-20261026/root-coordination/cpu-r0/summary.json)和 [race r0](../tmp/r16-20261026/root-coordination/race-r0/summary.json)各 89 主过／9 主失败、123 子过／4 子失败、0 skip，均 exit 1，未报告 DATA RACE。九主为 A1＋B2＋C6（app2＋sceneimport4），现整批维修字节待集中复验。
+**原软件一手事实与原机取证由用户交付。** 代理只消费用户证据及既有已封事实做V3实现、修复与集中验收；缺证时提出[明确数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证。隔离／自建D3D8／driver原证预检已取消，旧tmp/bin计划与部分源码只作历史保留，不自动恢复。当前分工与约束见[AGENTS](../AGENTS.md)、[施工入口](CONSTRUCTION-PLAN.md)和[协议与证据](PROTOCOL-AND-EVIDENCE.md)；R16成果和总产品目标保留。
 
-[GPU 独立生成 r0](../tmp/r16-20261026/root-coordination/gpu-input-generation-r0/summary.json)和 [HTTP 独立生成 r0](../tmp/r16-20261026/root-coordination/http-input-generation-r0/summary.json)已实际失败，原空目录与五个部分源保留；完整输入／gold 尚未生成冻结。0.17 产品 EXE、GPU、HTTP/MCP、Save 和同 EXE 新 PID 尚未执行，维修及集中验收随第二检查点保存。
+[ModelFrameInput／DerivedModelFrame](../internal/render/types.go)带Ribbon snapshot／bindings／object ID／draw目录／ModelPublications，派生模型借同体Publication。Classic key只封强验小值／Digest，不持大publication；B frame／page／progress只持自身几何／GPURef／小值摘要。当前、旧缓存Input及候选的共享根沿[A的RibbonRootsOwnedBytes消费桥](../internal/app/ribbon_runtime.go)计入128MiB model运行银行与64MiB publication／snapshot联合银行，实际所有权和生命周期不由最终可见集合代替。
 
-现 ModelFrameInput 带 Ribbon snapshot／bindings／object ID／draw 目录／ModelPublications；DerivedModelFrame 借同体 Publication。Classic key 仅封强验小值／Digest，不持大 publication；B frame／page／progress 只持自己几何／GPURef／小值 hash。C 对当前、旧缓存 Input 与候选按 A RibbonRootsOwnedBytes 计 128MiB model、64MiB publication／snapshot 联合银行；PRE2 BeginStep 可选预算仅相对最初配置收窄本事件，零继承有限配置，C 零剩余先拒。预算 ceiling 保持已入首实现提交，实际合同结果按上列原记录分项读取。
+冷准备使用[ModelPreparationCredit／ModelColdLimitBytes／VisitModelColdAllocations](../internal/sceneimport/model_budget.go)：256MiB联合信用覆盖编码源、编译工作区、实际保留正文、可达纹理／mip及目录。入口[PrepareWithProfile／PrepareRecovery](../internal/sceneimport/import.go)末尾单一可选credit，在Size／同源Read／quote／decode前授信；visitor按稳定allocation identity／bytes去重，同identity异bytes typed拒绝，私有非零leaf／收据不回指bank／credit／Prepared，目录入账。冷holder到对应B Close返回才退，跨Doc同SHA不假定共享。
 
-冷入口保末尾单一可选 ModelPreparationCredit，Size／同源 Read／quote／decode 前授信。Prepared.VisitModelColdAllocations 只读遍历稳定可比较 allocation，异 bytes 同 identity typed 拒绝；私有非零 leaf／收据不回指 bank／credit／Prepared，其目录入账。冷 holder 到对应 B Close 返回才退，跨 Doc 同 SHA 不是假共享。
-2026-10-26 更新。最新已验接口基线为[0.16.0](ACCEPTANCE-0.16.0.md)：R15有序特殊热作者、全部直接派生/原序历史/恢复/canonical尾保存冷开通过；此前R14接口继续有效。类型全文链接源码，旧声明及形成时差异由Git/原阶段计划追溯。
+[PRE2 BeginStep](../internal/war3/mdx/pre2_runtime.go)可选预算仅相对最初配置收窄本事件，零继承有限配置，C零剩余先拒。上述为显式owned预算，不冒Go heap／driver实测峰值或原机完全等效；产品Identity／Digest保原语义，文件来源不计算文件hash。
 
-[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)当前接口已通过根类型、91主CPU/race、受控GPU和真实HTTP/MCP/保存新PID闭环；验证层次与实际来源见[验收报告](ACCEPTANCE-0.16.0.md)，不扩为原生全流程1:1。
+此前[R15／0.16](ACCEPTANCE-0.16.0.md)的特殊热作者及更早受支持接口继续有效，形成时验证和限制保原报告，不作为当前版本或暂停状态。
 
-## R15当前接口与所有权（受支持闭环已验）
+## 仍有效的R15接口与所有权（受支持闭环已验）
 
 完整声明见[A exact r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)和[C跨层合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)。Action为`special.edit`，`Command.Special.Steps`有序且每步唯一Place/Remove/Reset：Place{TypeID,World[2]}、Remove{Handle}、Reset{Handle,TargetTypeID,World[2]}，不加Angle/Scale/Z/seed/raw+4。Place拒绝/None是Noop不flip；Reset失败整笔回滚，公有Remove/Reset只授当前原生首origin Handle。
 
@@ -27,13 +26,13 @@ A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`Terr
 
 nativehost/observe调用app，app分别调用editdoc、sceneimport和render；editdoc只依赖相应原生纯核，sceneimport可产出render DTO。observe只接app.Observation，app是宿主桥；editdoc不依赖render，原生纯核不读取资源或宿主状态。sceneimport提供受信冷定义、资源和能力，render只消费已准备输入。
 
-| owner | 范围与接口入口 |
+| V3职责 | 范围与接口入口 |
 |---|---|
-| A（停用） | 原生纯核、[editdoc/types.go](../internal/editdoc/types.go)、[Document](../internal/editdoc/document.go)、[TerrainPlan](../internal/editdoc/terrain_plan.go)、[observe](../internal/observe/types.go) |
-| B（停用） | [render/types.go](../internal/render/types.go)、局部 Apply/调度/恢复、GPU资源/旧flight与构建PE接口 |
-| C（停用） | [app/types.go](../internal/app/types.go)、[sceneimport.Prepared](../internal/sceneimport/import.go)、资源/能力/桥接/宿主及文档 |
+| A | 原生纯核、[editdoc/types.go](../internal/editdoc/types.go)、[Document](../internal/editdoc/document.go)、[TerrainPlan](../internal/editdoc/terrain_plan.go)、[observe](../internal/observe/types.go) |
+| B | [render/types.go](../internal/render/types.go)、局部 Apply/调度/恢复、GPU资源/旧flight与构建PE接口 |
+| C | [app/types.go](../internal/app/types.go)、[sceneimport.Prepared](../internal/sceneimport/import.go)、资源/能力/桥接/宿主及文档 |
 
-当前目标与计划已停止，所有 owner 均退休；仅在用户明确恢复后以 GPT-6.1 Sol/max 重新分配固定三角色，不使用 Astra、不恢复旧代理、不派生。最终状态见[停工交接](HANDOFF-2026-10-26-R16.md)，历史交付来源保留。根只协调、源审、集中验收和串行 Git。新增跨界类型先冻结签名、所有权、错误和预算，再由类型 owner 实现；不从长期所有权推导本批授权。
+此表只说明V3职责，不表示这些owner正在施工或获得本批写入／取证授权。根只协调、源审、集中验收和串行Git；实际阶段白名单另行冻结，新增跨界类型先定签名、所有权、错误和预算，再由所属owner实现。地形编辑及验收继续HTTP／MCP，不恢复取消的新GUI要求。
 
 ## 权威作者与历史
 
@@ -106,4 +105,6 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
-0.16十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一GPU六copy＋一实际旧无图包/十控点与六图查看通过；真实客户端main五＋新PID一＋off二共八图及唯一Save独立审计通过，见[报告](ACCEPTANCE-0.16.0.md)。逻辑Written与ByteChanged均DOO/W3E/WPM，仍分层；r4沿不变源复用r3 CPU/race/GPU及同EXE。三进程按PID/FILETIME/镜像SHA受控Stop，不冒正常Close/析构；原生整帧等效、完整目标与真实heap峰值未完成，历史失败不反写。
+[0.17.0正式报告](ACCEPTANCE-0.17.0.md)记录适用类型、分批CPU／race各100主／140子、唯一GPU五copy＋N00、真实HTTP14作者动作／八图、唯一Save与同EXE新PID冷开；各层实际来源和失败历史分别保留，不称重新全跑100或完整V3验收。Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；主Save1、冷开Save0。进程按真实handle身份、FILETIME／路径／会话及EXE大小mtime受控Stop，不冒正常GUI Close／device-loss。
+
+原机139／141／VIEW-normal末端、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。
