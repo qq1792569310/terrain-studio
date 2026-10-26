@@ -2,7 +2,7 @@
 
 2026-10-27。**本页归档根已向用户说明的PREM四段和CT523局部挂接，不是新增请求或重新取证授权。** 可直接交付现有封存文字／函数／表的路径或JSON／CSV加短事实报告；没有就标UNKNOWN。不索取DLL包、token／ACL或完整父流程，不要求重做已有六FVF、DNC、维护0100 reader及矩形。
 
-原软件一手新采仍由用户取得；代理可按需复核用户指定的既有规则附件，记录实际范围，不自动运行原软件、开PE／IDA或恢复已取消的原证／隔离／D3D8／driver工具。以下缺件**不阻塞[R21有限维护计划](R21-NATIVE-PATHING-PLAN.md)**；该计划已由根冻结、整批实施中／未功能验收，最新已验仍0.17.2兼容行为。
+原软件一手新采仍由用户取得；代理可按需复核用户指定的既有规则附件，记录实际范围，不自动运行原软件、开PE／IDA或恢复已取消的原证／隔离／D3D8／driver工具。最新有限已验为[R21／0.17.3](ACCEPTANCE-0.17.3.md)，维护模块已完成限定验收；以下缺件保持分域，不把完整目标统一置为blocked，也不恢复取证工具。
 
 ## PREM粒子1：已提出的四段
 
@@ -28,7 +28,7 @@
 
 ## 已收敛而不再索取的维护资料
 
-[R20消费者收口](R20-NATIVE-CONSUMERS.md)已入账56D8C0的global非零／physical0100 reader、56D980的built2／8000独立调用、572480的16格裁剪域、低6位写域／selector1净变OR20，以及56D260 FullBuild全WORD清0。它们足以支持R21的有限计划，不再向用户重复问这部分。this524通知、global实际配置、完整其它writer仍按UNKNOWN记边界，没有在本页追加请求。
+[R20消费者收口](R20-NATIVE-CONSUMERS.md)已入账56D8C0的global非零／physical0100 reader、56D980的built2／8000独立调用、572480的16格裁剪域、低6位写域／selector1净变OR20，以及56D260 FullBuild全WORD清0。它们已支持R21有限实现和验收，不再向用户重复问这部分。this524通知、global实际配置、完整其它writer仍按UNKNOWN记边界，没有在本页追加请求。
 
 ## 交付方式与既有需求的关系
 
@@ -37,4 +37,4 @@
 - 本批说明／JSON／trace可放`tmp/r20-user-native-evidence/<batch>/`；若已有其它项目内路径，保原路径即可。
 - 必要map／model／texture、rawRT／PNG副本可放`bin/r20-user-native-evidence/<batch>/`，不要求为这些静态挂接问题先做运行图。
 
-[R17现场／配对数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)仅保原有实际139／141、VIEW传输和同帧trace／rawRT边界；已有静态语义不重复索取。真实配对像素仍须用户事前交付gold，不因本页或受控Vulkan通过而自动获得原机1:1结论。完整目标继续进行，地形编辑和验收继续HTTP／MCP，不新增GUI要求。
+[R17现场／配对数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)仅保原有KKWE实际139／141、FX法线／灯域实际传输和同帧trace／rawRT边界，Game八灯／145147分支／+Z端点见[已更正入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不重复索取；已有静态语义不重复索取。真实配对像素仍须用户事前交付gold，不因本页或受控Vulkan通过而自动获得原机1:1结论。完整目标继续进行，地形编辑和验收继续HTTP／MCP，不新增GUI要求。

@@ -1,14 +1,14 @@
 # V3 当前协议与证据
 
-2026-10-27：[R21／0.17.3计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收；最新已验仍0.17.2兼容行为。计划的M必须逐SchedulePathing同步借当时Stage.Native／palette／special，返回真实selector1净变后清100／OR20再分派，禁止末尾批量重算。CPU核low6保c0／其它层／两计数、实际call／访问／执行键；HTTP只核H返回Pathing空与后继M公开Order／Tick／聚合根／全P1／touched及强receipt，不新增端点或把H completed冒M。来源与UNKNOWN见[R20](R20-NATIVE-CONSUMERS.md)，[PREM／CT523缺件](NATIVE-EVIDENCE-REQUEST-R20.md)不作本阶段前置。
+2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。SchedulePathing逐call同步借实际Stage，真实selector1净变后清100／OR20再分派，末尾只Bind。CPU核low6／高c0／其它层／两计数／实际访问和执行键；HTTP核H冻结49点／Pathing空与后继M的Order134／Tick133／Required99、同体根／全P1／touched及强receipt，恢复Scene2／LoadGeneration1，唯一HR图／Save1／新PID冷读通过。CPU是28＋1归并29主64子，race首次29主64子，无原机全链等价主张。
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，限定V3正向高度保暖WPM兼容行为。CPU按27＋2归并／race首次各29主45子通过，CPU核四层／计数与执行；HTTP完整7B／selector3、Touched／Scope／Order和强receipt通过，四图／两Save／冷PC与原盘D0、暖P0、P1分域。原103／104及8014算式只闭合CT523 manager对象入口，不能推出terrain layer0刷新；[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史即时层0差异及实施依据，完整副作用仍UNKNOWN。
+2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，限定V3正向高度保暖WPM兼容行为。CPU按27＋2归并／race首次各29主45子通过，CPU核四层／计数与执行；HTTP完整7B／selector3、Touched／Scope／Order和强receipt通过，四图／两Save／冷PC与原盘D0、暖P0、P1分域。原103／104及8014算式只闭合CT523 manager对象入口，不能推出terrain layer0刷新；[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史即时层0差异及实施依据，完整副作用仍UNKNOWN。
 
-C-1真实回执以Job.Delta为有界正文：worker先按合计256项裁剪，H49完整且不截断，T一作者点／832格超限时整体Delta=nil、DeltaTruncated=true；route层再有各数组256上限，不能把T假设为前256。Stamp后／End前按同Job.Revision、活动StrokeID读取全289点／4096格，精确核独立差集；公开Brush的Change刻意为空，只核StrokeID／NextSequence／Ended／Cancelled。capture以已接纳Render.TerrainScope.Order作下界、RequiredAuthorOrder精确、visible≥required，保Scope／Author／palette／universe及scene／camera／environment／simulation和完成flight／Present，不与前一次非原子GET的瞬时Doc维护Order强行相等。
+前版R18 C-1真实回执以Job.Delta为有界正文：worker先按合计256项裁剪，H49完整且不截断，T一作者点／832格超限时整体Delta=nil、DeltaTruncated=true；route层再有各数组256上限，不能把T假设为前256。Stamp后／End前按同Job.Revision、活动StrokeID读取全289点／4096格，精确核独立差集；公开Brush的Change刻意为空，只核StrokeID／NextSequence／Ended／Cancelled。capture以已接纳Render.TerrainScope.Order作下界、RequiredAuthorOrder精确、visible≥required，保Scope／Author／palette／universe及scene／camera／environment／simulation和完成flight／Present，不与前一次非原子GET的瞬时Doc维护Order强行相等。
 
 用户许可既有规则附带汇编按需只读复核，非全部规则前置；R18根／A[回放r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)保指令与门事实；消费者解释现按[R19补充](R19-CALLBACK-DOMAIN-REVIEW.md)纠正，不从同步对象回调推层0。原软件新采与取消预检仍不自动恢复。[B-1本轮审计](../tmp/r18-b1-c-r0/audit.md)仅指出Game-only已封普通loader与当前V3源路径的边界，不冒KKWE坏SNDS拒绝已证，不实施该候选或追加用户需求。
 
-用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。Game.dll 1.27 D3D9／GL的静态路径不覆盖KKWE D3D8；Game绘制路径未见SetLight不能推出KKWE无光，Game的147恒COLOR1也不能覆盖同KKWE按format设置145／147的分支。R3有限静态范围未见139／141写入，不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
+用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。[22及n10已封更正](R17-EXISTING-EVIDENCE-INTAKE.md)确认Game 1.27 D3D9有八槽SetLight／LightEnable（0xCC／51与0xD4／53），145／147按FVF是否DIFFUSE同切MATERIAL／COLOR1；该Game域不覆盖KKWE D3D8。Game所界引擎通道139／141／146／148零写入只保静态边界，不据此赋0／FALSE；R3有限范围未见139／141写也不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：已封规则结合维修前V3源审支持的地表tag分档与分组修复，CPU／race各8主16子、120×64单scene单copy Vulkan五点和HTTP单stamp＋Undo两新帧通过。沿用现有端点／队列，完整289×7及4096 WPM与事前投影匹配，PNG直接bytes及匹配flight／Present通过，Save0；不新增API、保存矩阵或GUI编辑。动态用户数据缺口仍限制对应原机像素结论，不是所有后续实现的统一阻塞条件。
 
@@ -36,7 +36,7 @@ C-1真实回执以Job.Delta为有界正文：worker先按合计256项裁剪，H4
 
 前版协议与保存来源保[0.16报告](ACCEPTANCE-0.16.0.md)；历次失败和[停工交接](HANDOFF-2026-10-26-R16.md)保持原件。原生事实、V3兼容裁决、合同、实际GPU／窗口图像和独立保存审计分层。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、KKWE实际139／141和FX法线／灯域传输、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 连接与身份
 
@@ -73,7 +73,7 @@ Place走真实热准入，拒绝/None未append是Noop、不flip；Reset为delete
 
 首次真正特殊结构接纳后sticky canonical写5F39E0当前runtime序/count/type/+4/XY，inactive不写回；未触结构仍保原尾。latch不Undo，失败/CAS/prepare/memo不flip；Doc effectiveTailKey与savedTailKey决定特殊Dirty，Save成功才推进saved/SavedRevision。Definition.AuthorKey和B SpecialAuthorKey仅runtime canonical SHA，PreserveRaw时Doc有效尾仍原tail，三键不得混名；纯规范化可持久变版而B键未变。该V3裁决已由[完整独立审计](../tmp/r15-20261026/root-coordination/audit-save-main-r4/audit-r0.json)和新PID核对。
 
-GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`、`v3_special_choices`已接入并通过直接CPU/race及真实P00；分页显式绑docId/expectedRevision/expectedTerrainOrder/offset/limit。旧Snapshot.Special保冷事实，当前列表与冷来源不混。普通桥top/完整GUI射线/全图offset仍为后续模块。
+GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`、`v3_special_choices`已接入并通过直接CPU/race及真实P00；分页显式绑docId/expectedRevision/expectedTerrainOrder/offset/limit。旧Snapshot.Special保冷事实，当前列表与冷来源不混。普通桥top/全图offset仍为后续模块。
 
 只对外`/v1/state`和MCP `v3_state`经optional `StateForRead()`捕获最近8个不同真实Doc/revision/order小值头；内部/GUI `State()`纯读，不挤占窗口。ExpectedOrder仍显式：过去正Order必须确实发出且当前revision、RequiredAuthorOrder、runtime/U/canonical、Native.AuthorKey、coverage和Persistence仍等价，返回捕获Info及`ReadFrozen=true`，不冒当前normal根；0仅实时0、未来/未发/驱逐头拒绝。同revision真实Noop作者也使旧头失效，memo没有新作者事件。正常M/Tick/LastUse继续，不加endpoint/epoch、不借RenderOrder、不pin大根。
 
@@ -102,7 +102,7 @@ commands/captures POST精确为202，PNG POST落盘为201，DELETE capture为204
 
 R13新增实际完成包`PRE2SampleHash`，PNG JSON的`pre2SampleHash`与`X-V3-PRE2-Sample-Hash`必须匹配同一Receipt。State的Effects/SystemDigest是逻辑系统身份，不能冒完成图；动态Undo/Redo和冷开核拓扑、合法phase与新票据，不要求历史PNG字节或随机世代相同。
 
-固定VIEW法线经相机正交转置到Unit light域是V3光照桥，原Gx传输尚未完整闭证。合法零时长段保NaN sample/quad/hash后由shader安全裁非有限primitive；RuntimeSourceKey缓存归一与最后Doc资源owner释放也属明确V3策略，原缓存Doc卸载精确门仍未闭。这些均不由当前GPU通过推出原D3D逐像素等效。
+固定VIEW法线经相机正交转置到Unit light域是V3光照桥。[已封Game D3D9端点](R17-EXISTING-EVIDENCE-INTAKE.md)的PRE2提交normal为常量+Z，RIBB缺normal时交错默认+Z，不能将VIEW称原生提交协议；KKWE对应factory的137／有效Light／矩阵与灯域实际传输仍UNKNOWN。合法零时长段保NaN sample/quad/hash后由shader安全裁非有限primitive；RuntimeSourceKey缓存归一与最后Doc资源owner释放也属明确V3策略，原缓存Doc卸载精确门仍未闭。这些均不由当前GPU通过推出原D3D逐像素等效。
 
 场景暂停冻模型和水；模型倍率/seek不重置水相位。作者、运行时钟、显示环境、相机和 viewport 分开识别。最小化/恢复/resize保原作者与作业，不把旧相机、旧尺寸或旧 sample 图标为新结果。
 
@@ -136,7 +136,7 @@ main与独立off各有两次事前随机冻结，15Lower的raw地高解码值分
 
 证据分为原生源码/字节、独立离线参考、产品 CPU/race、真实 GPU、HTTP/MCP 作者/新帧/PNG、保存逻辑写集、独立字节审计和同 EXE 新 PID 冷开。任何一层都不替代其余层；原生整帧等效还需要匹配目标二进制/后端/资源/输入的真实对照。
 
-前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。对应维护不追改历史失败，旧“当前待验”不嵌套为现状；当前C-1已按本轮冻结完成集中验收，见[0.17.2报告](ACCEPTANCE-0.17.2.md)。
+前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。对应维护不追改历史失败，旧“当前待验”不嵌套为现状；前版C-1形成时验收见[0.17.2报告](ACCEPTANCE-0.17.2.md)，当前R21结果见[0.17.3报告](ACCEPTANCE-0.17.3.md)。
 
 
 R15实施细化：每Place单独保原登记层级和+B清理；纯special无即时5804E0/WPM/FX调用。结构接纳时物化新Definition/最终Native当前selector并置PathingTouched属于V3缓存/保存策略，后继实际8000 Build仍按原序。ramp前向只清，受信原28B历史由AllowsRampChange逐点允许恢复，不能借History放shadow/水。当前[独立工具r3](../tmp/r15-20261026/c-acceptance-fixture-r3/README.md)与[HTTP助手r3](../tmp/r15-20261026/c-http-acceptance-r3/README.md)已由根类型/生成/冻结并执行通过；其README形成时“尚未运行”不作为现验收状态，实际结果见[最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。

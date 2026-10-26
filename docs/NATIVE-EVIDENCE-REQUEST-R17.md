@@ -1,6 +1,6 @@
 # 原机数据需求：仅补尚缺的KKWE现场事实
 
-2026-10-27维护：本页保R17已经提出的现场／配对数据边界；已向用户说明的PREM四段与CT523最小挂接另见[R20归档](NATIVE-EVIDENCE-REQUEST-R20.md)，本次不追加或重复请求。已有0100维护门／low6反馈／Build清位、六FVF／DNC不再索取；[R21实施计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结、整批实施中／未功能验收，继续有证据的维护工作不等这些缺件。既有规则附带汇编可按需复核，原软件一手新采和取消预检的分工不变。
+2026-10-27维护：最新有限已验为[R21／0.17.3](ACCEPTANCE-0.17.3.md)，0100维护闭环已完成；本页只保R17已经提出的现场／配对缺口。PREM四段和CT523最小挂接见[R20归档](NATIVE-EVIDENCE-REQUEST-R20.md)，本次不追加／重复请求，不重问已有0100门／low6／Build清位、六FVF／DNC。规则附件可按需只读复核，原软件一手新采仍由用户完成，取消预检不恢复；未知缺口不把完整目标统一置为blocked。
 
 2026-10-26。用户指出的work37／21及其直接引用已封报告确有可复用结论，已见[证据入账表](R17-EXISTING-EVIDENCE-INTAKE.md)。先前清单混合了静态已知和运行数据，现删除重复请求。原软件新取证仍由用户取得；代理只读消费指定已有报告、规则附件和交付证据，不自行读取或启动`E:\xlik\vendor\WE`，不恢复取消的原证／隔离／D3D8／driver预检。R16／0.17.0成果和总产品目标保留。
 
@@ -9,13 +9,14 @@
 - 139／141／143／145／147枚举语义及147≠167纠错；Game和KKWE各自已封的材质来源分支。
 - Game 1.27 D3D9／GL的CPU刚性单矩阵／顶点、完整六项FVF／stride、唯一WORLD与TEXTURE0/1分域；同KKWE已封的单／多组normal消费路径。
 - 已封DNC Terrain／Unit两槽与水色链、Game帧尾clear／Present／D16／无MSAA／DEFAULT0≠IMMEDIATE，以及环境雾与战争迷雾分域。
+- [22／n10补充入账](R17-EXISTING-EVIDENCE-INTAKE.md)：Game 1.27 D3D9八槽SetLight／LightEnable、145／147按FVF-DIFFUSE同切，以及PRE2常量+Z／RIBB缺normal默认+Z；不重复索取Game这些静态端点，也不采未校核的141默认值当现场事实。
 
 这些静态协议按各自PE／后端／factory使用；不请求重新推算法、完整FVF表、DNC公式或帧尾函数，也不把“字段语义已有”充作现场取值或像素已验。
 
 ## 优先补两项
 
 1. **KKWE实际draw有效139／141。** 给出具体适用PE／factory、draw边界上的AMBIENT／COLORVERTEX实际值及写者／继承来源。无法闭合就标UNKNOWN；R3有限静态范围未见显式写入不等于0，Game结论不能代替KKWE现场。
-2. **尚未闭合的PRE2 VIEW↔灯域传输。** 原VIEW normal如何经原有效WORLD／VIEW、Light和Material进入光照，相关属性缺省与实际调用顺序。可先交这部分协议／传输事实指导实现，不强迫一次交全包。
+2. **KKWE对应FX提交到灯域的实际传输。** 不预设VIEW为原生normal；Game的PRE2常量+Z／RIBB默认+Z端点已有。只补目标KKWE factory的实际normal／有效WORLD、VIEW、Light、Material与draw137及继承来源，缺证标UNKNOWN；可先交关键传输事实，不强迫全包。
 
 ## 后续配对像素所需的具体场景数据
 
@@ -34,4 +35,4 @@ JSON／CSV加短事实报告即可，无需取消预检的复杂schema。标明�
 - 报告／JSON／trace：建议`tmp/r17-user-native-evidence/<batch>/`。
 - rawRT／原PNG及冻结map／model／texture输入：建议`bin/r17-user-native-evidence/<batch>/`。
 
-只用路径、大小、mtime及必要直接原字节，不文件hash、不强制重新封装已有合适数据。当前有限已验范围见[0.17.2报告](ACCEPTANCE-0.17.2.md)，前版[0.17.0](ACCEPTANCE-0.17.0.md)保原范围；证据分工见[AGENTS](../AGENTS.md)。这些配对缺件不作R21统一前置，不新增GUI或其它阶段要求。
+只用路径、大小、mtime及必要直接原字节，不文件hash、不强制重新封装已有合适数据。当前有限已验范围见[0.17.3报告](ACCEPTANCE-0.17.3.md)，前版[0.17.2](ACCEPTANCE-0.17.2.md)保形成时兼容行为，前版[0.17.0](ACCEPTANCE-0.17.0.md)保原范围；证据分工见[AGENTS](../AGENTS.md)。这些缺件不否定R21有限验收，也不把完整目标统一置为blocked，不新增GUI或其它阶段要求。

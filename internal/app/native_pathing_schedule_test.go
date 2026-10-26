@@ -26,11 +26,39 @@ func TestR21ControllerPathingMaintenanceAndWarmTail(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, model, shadow, err := prepareColdModelState(p)
+			clock, model, shadow, err := prepareColdModelState(p)
 			if err != nil {
 				t.Fatal(err)
 			}
 			cpInfo := checkpoint.Info()
+			// 三checkpoint的基底与目标暖镜像分开；完整尾必须从原版本重放。
+			base := r10Clone(p)
+			baseSurface, err := newTerrainSurface(base)
+			if err != nil {
+				t.Fatal(err)
+			}
+			baseState, baseSchedule := base.Cliffs.State.Info(), base.Cliffs.State.ScheduleInfo()
+			// 旧legacy CPU helper未发布Plan.NativeAfter；这里沿生产顺序发布完整候选。
+			publishFull := func(change editdoc.ChangeSet) {
+				t.Helper()
+				converted, e := bridgeDelta(change, p, p.Scene.Revision)
+				if e != nil {
+					t.Fatal(e)
+				}
+				plan, e := planTerrainDelta(surface, p, converted)
+				if e != nil {
+					t.Fatal(e)
+				}
+				publishWaterMirror(p, nil, change.Terrain)
+				publishTerrainMirror(p, plan, change.Terrain.AfterSurface())
+				p.Scene.Blight.State = change.Terrain.AfterBlight()
+				p.Blight.State = p.Scene.Blight.State
+				updatePreparedMirror(p, change)
+				p.Scene.Revision = change.Revision
+				if after := change.Terrain.NativeAfter(); after != nil && (p.Scene.NativePoints == nil || p.Scene.NativePoints.Info().Key != after.Info().Key) {
+					t.Fatal("同体Plan的Native没有随完整发布推进")
+				}
+			}
 			var tail []renderTailEntry
 			appendPlan := func(change editdoc.ChangeSet, publish bool) {
 				t.Helper()
@@ -48,7 +76,7 @@ func TestR21ControllerPathingMaintenanceAndWarmTail(t *testing.T) {
 				copy := change
 				tail = append(tail, renderTailEntry{job: change.CommandID, delta: &copy, binding: binding, beforeOrder: i.BeforeOrder, afterOrder: i.AfterOrder})
 				if publish {
-					r10PublishAccepted(t, p, surface, change)
+					publishFull(change)
 				}
 			}
 			maintain := func(cycle uint64) editdoc.ChangeSet {
@@ -61,7 +89,33 @@ func TestR21ControllerPathingMaintenanceAndWarmTail(t *testing.T) {
 					if owner.renderBlocked || !e.maintenance || e.delta == nil || len(owner.renderTail) != 1 || owner.renderTail[0].delta.Terrain != e.delta.Terrain {
 						t.Fatal("worker未发布同体维护尾", owner.lastError)
 					}
-					r11AcceptCPUController(t, owner, surface, e)
+					workspace, err := terrainBridgeWorkspace(*e.delta, p)
+					if err != nil {
+						t.Fatal(err)
+					}
+					credit, err := owner.acquireTerrainWorkspace(workspace, terrainPreparedRoot(p))
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer credit.release()
+					if err = owner.retainTerrainPrefix(credit, owner.renderTail[:1]); err != nil {
+						t.Fatal(err)
+					}
+					beforeAnchor := owner.terrainBudget.baseRoot
+					publishFull(*e.delta)
+					owner.mu.Lock()
+					owner.mirrorRevision = e.delta.Revision
+					owner.renderAppliedLocked(*e.delta)
+					if owner.terrainBudget.baseRoot != beforeAnchor {
+						owner.mu.Unlock()
+						t.Fatal("出队时提前退休仍被handler持有的基底")
+					}
+					_, err = owner.terrainInstanceBytesLocked(0, 0)
+					owner.mu.Unlock()
+					if err != nil {
+						t.Fatal("完整Native发布后活并集计费失败", err)
+					}
+					owner.commitTerrainCredit(credit, p, render.TerrainRecoveryQuote{})
 					if len(owner.renderTail) != 0 || owner.terrainAcceptedOrder != e.delta.Terrain.Info().AfterOrder {
 						t.Fatal("真实发布未消费完整前缀与信用")
 					}
@@ -129,19 +183,25 @@ func TestR21ControllerPathingMaintenanceAndWarmTail(t *testing.T) {
 			warm, warmWPM := d.State(), readWPM()
 			fresh := r10Clone(p)
 			fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, checkpoint
-			if err = prepareRenderRecovery(p, fresh, 1, shadow, tail, info.AfterOrder); err != nil {
+			if err = prepareRenderRecovery(base, fresh, base.Scene.Revision, shadow, tail, info.AfterOrder); err != nil {
 				t.Fatal(err)
 			}
 			if len(fresh.Scene.PendingShadowChanges) != 3 || fresh.Scene.PendingShadowChanges[2].TerrainPlan != maintenance.Terrain || d.State() != warm || !bytes.Equal(readWPM(), warmWPM) || checkpoint.Info() != cpInfo {
 				t.Fatal("恢复丢同体尾／重绑暖WPM／消耗旧CP")
 			}
-			candidate, e := prepareCliffRecovery(p, fresh, 1, checkpoint, surface, cpInfo.CatalogHash)
+			if _, err = prepareModelRecovery(clock, model, fresh, base.Scene.Revision); err != nil {
+				t.Fatal(err)
+			}
+			candidate, e := prepareCliffRecovery(base, fresh, base.Scene.Revision, checkpoint, baseSurface, cpInfo.CatalogHash)
 			if e != nil {
 				t.Fatal(e)
 			}
 			candidate.abort()
 			if !reflect.DeepEqual(fresh.Scene.PendingCliffChanges[2].TerrainPlan.SchedulePatch().PathingChunks, patch.PathingChunks) || d.State() != warm {
 				t.Fatal("恢复准备替换实际维护")
+			}
+			if base.Cliffs.State.Info() != baseState || base.Cliffs.State.ScheduleInfo() != baseSchedule || baseSurface.state != base.Cliffs.State {
+				t.Fatal("恢复准备改写了原三checkpoint基底")
 			}
 			// 下面只模拟完成回执的小型值，检验原强门；不称实际present。
 			goal := frameGoal{Scene: 1, AfterToken: 1, Camera: 1, Environment: 1, Simulation: 1, AfterSample: 1, ScheduleRequired: true, RequiredAuthorOrder: info.AfterSchedule.RequiredAuthorOrder, AuthorKey: render.AssetKey(info.AfterAuthorKey), PaletteKey: render.AssetKey(info.AfterPaletteKey), ScopeKey: render.AssetKey(info.AfterSchedule.ScopeKey)}

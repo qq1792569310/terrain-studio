@@ -1,10 +1,10 @@
 # V3 当前接口与所有权
 
-2026-10-27：[R21／0.17.3](R21-NATIVE-PATHING-PLAN.md)接口已由根冻结，整批实施中／未功能验收，最新已验仍0.17.2兼容行为。拟新增内部SchedulePathingResult／SchedulePathingConsumer与严格PrepareSchedulePathingConsumed；真实Pathing门遇nil consumer typed拒绝，不能假执行。Doc逐call借Stage并同步回传selector1结果、保最后实际执行键，末尾仅Bind；无新增公网DTO、history／Trace或预算架构。完整签名、所有权和31路径／29主边界以计划为准，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
+2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。内部SchedulePathingResult／Consumer、严格PrepareSchedulePathingConsumed及Stage只读ProjectAuthorPoint已接线；真实Pathing门遇nil typed拒绝，逐call返回selector1与最后实际键，末尾仅Bind，合法legacy不回退live Doc。延迟HeightAuthor plumbing已退休，即时height/raw guard仍为V3兼容裁决；无新增公网DTO／history／Trace或预算架构。六包／29主、真实HTTP／恢复／Save与新PID门通过，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，内部HeightAuthor实现V3正向高度保暖WPM兼容策略，未新增公开字段、端点、history／Trace／预算架构。raw Height与五工具保原能力门，Undo／Redo仍完整Build／真实M后刷新；CPU按27＋2归并及race首次各29主45子、HTTP四图／两Save／新PID冷读通过。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)明确原CT523是manager this，54A650是对象桶扫描及条件虚回调；不能据此立原terrain layer0即时差异，原机新采与取消预检不恢复。
+2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，该版内部HeightAuthor当时实现V3正向高度保暖WPM兼容策略，未新增公开字段、端点、history／Trace／预算架构。raw Height与五工具保原能力门，Undo／Redo仍完整Build／真实M后刷新；CPU按27＋2归并及race首次各29主45子、HTTP四图／两Save／新PID冷读通过。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)明确原CT523是manager this，54A650是对象桶扫描及条件虚回调；不能据此立原terrain layer0即时差异，原机新采与取消预检不恢复。
 
-C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[本版报告](ACCEPTANCE-0.17.2.md)。
+前版R18 C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[该版报告](ACCEPTANCE-0.17.2.md)。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，只修内部地表tag分档与object／blend分组；HTTP／MCP、渲染ABI和保存接口保持。根CPU／race各8主16子、120×64单scene单copy Vulkan及现有队列的一次texture单stamp＋Undo两新帧通过，完整289×7和4096 WPM匹配，Save0。实际EXE来自干净e7ad497，后续维护提交不替代构建来源。
 
@@ -26,7 +26,7 @@ C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Br
 
 A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`TerrainPlan.SpecialTransition()`，C实现固定完整cold universe和`SpecialCatalogProvider`三法（ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog）、同FIFO桥和纯DOO encoder；B沿同体Plan验证/Quote/Build/CP，不增平行SpecialPlan或普通Object链。cold先纯admission探测实际active，再准备资源与唯一CompileCold；不把热C类门反加旧冷尾，也不从盘补Native未知。
 
-只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top/GUI射线/全图offset仍独立待办。
+只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top/全图offset仍独立待办。
 
 普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 
@@ -113,6 +113,8 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
+[0.17.3正式报告](ACCEPTANCE-0.17.3.md)记录R21六包类型、CPU28＋1归并29主64子、首次race29主64子、真实后继M全P1与touched、Scene换代但LoadGeneration同代、唯一恢复图／Save1和真新PID冷读。公开仍只有selector3／聚合Scope与匹配receipt，四层计数／逐call键由CPU核；没有为验收新增端点。
+
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
-原机139／141／VIEW-normal末端、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。
+KKWE实际139／141及FX法线／灯域实际传输、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。

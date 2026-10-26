@@ -1,14 +1,16 @@
 # Terrain Studio Kaiju V3
 
-2026-10-27：[R21／0.17.3](docs/R21-NATIVE-PATHING-PLAN.md)为计划已由根冻结，整批实施中／未功能验收；拟完整对齐0100维护、同步selector1反馈与低6位写域及真实执行键／预算。直接29主、一次主HTTP／恢复后1PNG／Save1及新PID冷读均尚未运行，不把0.17.3候选当已发布版本。[R20事实收口](docs/R20-NATIVE-CONSUMERS.md)及[既有缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)已列明，最新已验仍0.17.2兼容行为。
+2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
+2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.2**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.2.md)；完整总目标仍未完成。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.3**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.3.md)；完整总目标仍未完成。
 
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
 ## 本批与沿用范围
+
+R21保留作者即时height/raw的P0兼容边界，但真实0100维护逐call更新WPM及同步selector1反馈，暖恢复和Save消费最近实际P1，末尾不再批量重算。原FullBuild全清、legacy Stage、四层计数、预算和旧flight边界保持；[0.17.3报告](docs/ACCEPTANCE-0.17.3.md)只闭该维护模块。
 
 前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用：普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。以下R16记录是前版形成时事实，本批未重跑R16大集合及其模型保存／冷开矩阵。
 
@@ -31,7 +33,7 @@
 
 此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。普通CModel父材质仅raw0／1，0x2及组合0x3仍拒绝；不扩大其它factory或未覆盖材质位。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 
@@ -41,7 +43,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；前版C-1的临时四包29主及实际结果保[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)；R21按已冻结的[新计划](docs/R21-NATIVE-PATHING-PLAN.md)使用六包精确29主入口，不运行旧R16大集合或全仓套件。
+构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；前版C-1的临时四包29主及实际结果保[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)；R21已按[计划](docs/R21-NATIVE-PATHING-PLAN.md)完成六包精确29主验收（CPU28＋1归并／race首次），不运行旧R16大集合或全仓套件。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 

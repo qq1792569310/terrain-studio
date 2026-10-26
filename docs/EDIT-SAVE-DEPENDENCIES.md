@@ -1,8 +1,8 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-27：[R21／0.17.3实施计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收，最新已验仍0.17.2兼容行为。拟保正向height即时P0 guard；warm built实际0100 M同步更新后才核P1／touched，恢复／Save以该真实暖根为准，不能复用R18 H保P0或S0只写W3E的旧期望。计划Save1写W3E＋WPM、真新PID冷读独立规则、恢复后1PNG；H0和PC触及由实际Build／PathingChunks事前冻结，不硬设false。low6／selector1净变、Save3净差、touched和键执行分开；[R20正证与限制](R20-NATIVE-CONSUMERS.md)保原。
+2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。height/raw作者即时P0兼容guard保持，warm built真实0100 M同步到P1／touched；同Doc恢复保该暖根，Save1 Written及ByteChanged均W3E＋WPM，真新PIDPC=P1／touched=false、Save0／PNG0。H0／PC前态来自事前冷Build规则，未按got选择；low6／selector1反馈、Save3净差、触及与执行键分开。完整目标继续active，R18旧S0只W3E结论仅保前版历史。
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)的V3兼容行为。正向高度保当前四层／计数／touched／diff／saved及最近实际WPM；已有dirty、纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。S0仅Written W3E并保原盘D0，S1 Written W3E＋WPM=P1，两份完整审计通过；暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1／touched=false，磁盘仍D0，Save0／PNG0。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回由同步对象回调推出原history即时层0的解释，不撤回这些真实保存／冷读结果，也不声称完整调用图没有WPM副作用。
+2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)的V3兼容行为。正向高度保当前四层／计数／touched／diff／saved及最近实际WPM；已有dirty、纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。S0仅Written W3E并保原盘D0，S1 Written W3E＋WPM=P1，两份完整审计通过；暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1／touched=false，磁盘仍D0，Save0／PNG0。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回由同步对象回调推出原history即时层0的解释，不撤回这些真实保存／冷读结果，也不声称完整调用图没有WPM副作用。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。该版A-1未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
 
@@ -22,15 +22,15 @@
 
 此前category-C有序Place／Remove／Reset、显式TargetTypeID／V3原子位移、层清退、真实后继Build与特殊尾写出保[0.16报告](ACCEPTANCE-0.16.0.md)。R16失败／原证／具名夹具与r3冷开工具修复见正式报告；[停工交接](HANDOFF-2026-10-26-R16.md)保历史。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 当前作者矩阵
 
 | 操作 | 当前完整链与已验来源 | 保存及未闭边界 |
 |---|---|---|
 | 连续手势 | Begin固定设置，Stamp有序即时发布，End/取消结束，一手势一外层历史；[0.2](ACCEPTANCE-0.2.0.md)及后续工具 | CommandID幂等/CAS、StrokeID/Sequence、Noop/Redo分支/预算整事务；外层粒度是V3设计，不冒KKWE完整Ctrl+Z树已证 |
-| Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md)；[0.17.2](ACCEPTANCE-0.17.2.md)正向保暖WPM、真实M后历史刷新 | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
-| raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级；[0.17.2](ACCEPTANCE-0.17.2.md)正向同保暖WPM | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
+| Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md)；[0.17.3](ACCEPTANCE-0.17.3.md)作者即时P0、真实0100 M后刷新WPM；历史8000仍独立 | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
+| raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级；[0.17.3](ACCEPTANCE-0.17.3.md)作者即时同保P0、后继0100 M更新 | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
 | 普通texture | 原palette普通纹理与variation、地表及四层pathing联动；[0.3](ACCEPTANCE-0.3.0.md)；[0.17.1](ACCEPTANCE-0.17.1.md)有限tag分档／局部笔画与Undo新帧 | GroundID按完整原表首匹配，固定variation0..31或-1随机；A-1未改作者格式或新增保存合同 |
 | 荒芜 | 干陆置清、真实选图/完整7B/局部显示/pathing/历史/恢复/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | ShowBlight仅显示，不改作者；任意荒芜高度与未闭混合域仍拒绝 |
 | 普通cliff五算子 | 降两层/降一层/匹配/升一层/升两层及完整水尾/湿层min/135；完整Cliff头首匹配/真append、作者/派生/历史/保存；[0.15](ACCEPTANCE-0.15.0.md) | 原资源universe与逻辑头分域，不按预冷资源预追加作者头；其余组合不由此泛化 |
@@ -38,7 +38,7 @@
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复，以及普通RIBB完整作者闭环；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
 | special热作者 | C类place/remove/reset、显式TargetTypeID/V3原子位移、层清退、原序历史/Build/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 非首origin公有句柄拒绝；Place拒绝/None为Noop，Reset失败整笔回滚；特殊尾无普通Angle/Scale/Z |
-| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、完整GUI射线、全图offset、区域独立作者与其余组合继续全局未完成范围（当前不执行）；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
+| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、全图offset、区域独立作者与其余组合继续全局未完成范围（当前不执行）；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 

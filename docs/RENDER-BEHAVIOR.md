@@ -1,8 +1,8 @@
 # D-01：当前渲染行为矩阵
 
-2026-10-27：[R21／0.17.3实施计划](R21-NATIVE-PATHING-PLAN.md)已由根冻结，整批实施中／未功能验收；最新已验仍0.17.2兼容行为。render／sceneimport生产预计零改，仍只消费真实同步M封好的同体AfterSurface／AfterSchedule和执行根，保Scope／CP／tail／旧flight强门；不得在renderer另解0008／0100或重算WPM。计划只补恢复后1张必要PNG及直接CPU／race，不跑大GPU矩阵，不以图像代WPM真值。[R20维护正证](R20-NATIVE-CONSUMERS.md)只闭有限门／核，非全原生同构。
+2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。render／sceneimport生产零改，消费同步M封好的同体AfterSurface／AfterSchedule与执行根，Scope／CP／typed尾／旧flight强门保持。根已实际查看唯一1280×780恢复图，receipt Order187／Sample474，完成／Present匹配；不跑独立大GPU矩阵，也不以图像代WPM或原机像素真值。全P1／保存冷读等证据见报告，完整渲染目标仍active。
 
-2026-10-27：最新有限已验仍为[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为，渲染生产未改。高度推进几何／PN／bounds与scope，既有pending及历史M后仍能刷新。根实际查看四张1280×780图：H0平地→H中心隆起与明暗／投影变化，HR与H正文相等，T保隆起并出现绿色纹理；各图均匹配完成新帧。跨水面由规则／作者／WPM数值证明，不冒原机像素；[R19对象消费者纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史layer0即时时序差异推论，原生layer0等价仍未证。
+2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为，渲染生产未改。高度推进几何／PN／bounds与scope，既有pending及历史M后仍能刷新。根实际查看四张1280×780图：H0平地→H中心隆起与明暗／投影变化，HR与H正文相等，T保隆起并出现绿色纹理；各图均匹配完成新帧。跨水面由规则／作者／WPM数值证明，不冒原机像素；[R19对象消费者纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回原历史layer0即时时序差异推论，原生layer0等价仍未证。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：地表已发布tag为0选Opaque、非零选Alpha，object或blend改变即分组，保持原shader／pipeline／光照／采样。根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点通过，alpha3／4／128／255、tag0低alpha及后绘更远green深度见证的RGBA逐值等事前值，未放宽容差；HTTP单stamp＋Undo两新帧及三图实际查看通过。此为V3有限域，不是原机配对像素结论。
 
@@ -24,7 +24,7 @@
 
 此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、KKWE实际139／141和FX法线／灯域传输、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 当前能力与缺口
 
@@ -37,7 +37,7 @@
 | 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效 |
 | 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
-| 顶部/桥面与全图offset | 原ground SurfaceTriangle/BVH不等于任意模型顶部 | 普通B类walkable桥top、完整GUI射线与全图偏移仍属独立全局缺口；本阶段不新增SurfaceQuery，不用普通桥Angle代special方向语义 |
+| 顶部/桥面与全图offset | 原ground SurfaceTriangle/BVH不等于任意模型顶部 | 普通B类walkable桥top、全图偏移仍属独立全局缺口；本阶段不新增SurfaceQuery，不用普通桥Angle代special方向语义 |
 | 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2和R16 RIBB；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | R16受支持域已过唯一GPU／HTTP／保存冷开；PREM／附件／其余分支和完整排序仍未闭，不能由PRE2推出全部FX |
 | 环境与影子 | 实际DNC Terrain/Unit两槽固定12:00、Fog=None、FogOfWar/LUT、SavedSHD receiver及固定destructible bshd；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md) | 实时昼夜、局部灯、完整雾/天气、动态投影及显式GenerateShadows未实现 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
@@ -56,7 +56,7 @@
 | V3-R07/09 资源与目标域 | MDX位不直接当Gx位；缺失、坏读、回退与渲染降级分开。静态默认后端不等于实际进程，KKWE GL glFinish不等于Game提交端点；[采样](../../../war3dll/work44_v3_war3_readiness/notes/n6-war3-sampling-rebind.md)、[KKWE帧](../../../war3dll/work43_v3_kkwe_readiness/notes/n2-kkwe-frame-endpoints-identity.md) |
 | V3-R11 普通法线 | [571CE0静态规格](../tmp/research-adoption-20261022/normal-kernel/normal-spec-r0.md)：同轴两邻都在才差分，边沿该轴零坡度，非ramp用raw ground；保原叉积与零乘项顺序，不用实数代数简式消符号零。静态闭证与产品GPU不冒原指令/原生像素实测 |
 | V3-R12 Present | PresentationInterval=0只记静态值，不能推“无vsync”；[D3DPRESENT纠错依据](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dpresent)中的DEFAULT与IMMEDIATE不同，实际等待需现场证据 |
-| V3-R13/14 DNC与状态号 | [KKWE地面合同](../../../war3dll/work18_boundary_oracle/native-ground-contract.md)和[实际DNC色](../../../war3dll/work18_boundary_oracle/dnc-color-contract.md)闭合LIGHTING137与Terrain/Unit槽，不能由Game零SetLight或白材质推unlit。[枚举](../../../war3dll/work18_boundary_oracle/d3d8types-reference.h)实际AMBIENT139、NORMALIZENORMALS143、DIFFUSEMATERIALSOURCE145；145=0不证明禁normalize |
+| V3-R13/14 DNC与状态号 | [KKWE地面合同](../../../war3dll/work18_boundary_oracle/native-ground-contract.md)和[实际DNC色](../../../war3dll/work18_boundary_oracle/dnc-color-contract.md)闭合LIGHTING137与Terrain/Unit槽，Game D3D9已封八槽SetLight／LightEnable及145／147按DIFFUSE同切，见[更正入账](R17-EXISTING-EVIDENCE-INTAKE.md)；不据白材质缩为unlit，也不把Game域套KKWE。[枚举](../../../war3dll/work18_boundary_oracle/d3d8types-reference.h)实际AMBIENT139、NORMALIZENORMALS143、DIFFUSEMATERIALSOURCE145；145=0不证明禁normalize |
 | V3-R08 性能端点 | 旧600.8ms含capture，旧43MB/整代换场景来自旧V2；GPU计时关闭不等于无GPU。禁止推广为当前热点，禁止相加inclusive父子或独立CPU/GPU时间 |
 
 V3-R04/05/06/10/17/18的作者、派生、写集和热冷影子约束见[D-02](EDIT-SAVE-DEPENDENCIES.md)。Terrain DNC不关灯，模型Object LUT、GEOA与opacity保分域量化；alpha边界按precise×255回原整数AlphaRef域，不加epsilon或扩大容差。
@@ -71,4 +71,4 @@ V3-R04/05/06/10/17/18的作者、派生、写集和热冷影子约束见[D-02](E
 
 50A3B0的Upper空/首byte`_`回Ground，Ground同空为零；NOTH才标Nothing，55EDC0(0)返回−1而不append/取纹理。原值/有效值/回退来源保持，F结果与字段类型分开。修复后[同ROI](../tmp/r14-20261025/b-black-display-after-r0/comparison-r0.json)opaque black由25937降0，实际黑框消失；未改变真实F→stock0/packedFF消费，也不推广为全图像素1:1。
 
-固定VIEW法线经相机正交转置到Unit light域是V3桥，原Gx光照传输尚未完整闭证。合法零段保NaN sample/quad/hash，shader裁非有限primitive与有限实际源缓存Doc释放政策同属明确V3裁决，不冒原生逐像素或缓存完全等效。R14产品链已在受支持域通过，不把18个Sha行类推为同时多类型要求；其余组合与未知域继续按完整模块推进。地形编辑继续走HTTP/MCP。
+固定VIEW法线经相机正交转置到Unit light域是V3桥；[Game D3D9静态端点](R17-EXISTING-EVIDENCE-INTAKE.md)的PRE2为常量+Z、RIBB无normal时默认+Z，不把VIEW称原生协议。KKWE对应factory／该draw的137、有效灯、矩阵与法线到灯域传输仍UNKNOWN。合法零段保NaN sample/quad/hash，shader裁非有限primitive与有限实际源缓存Doc释放政策同属明确V3裁决，不冒原生逐像素或缓存完全等效。R14产品链已在受支持域通过，不把18个Sha行类推为同时多类型要求；其余组合与未知域继续按完整模块推进。地形编辑继续走HTTP/MCP。
