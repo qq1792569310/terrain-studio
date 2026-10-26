@@ -1,12 +1,12 @@
 # Terrain Studio Kaiju V3
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-26最新已验为**0.17.0**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.0.md)。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-26最新已验为**0.17.1**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.1.md)。
 
-当前源码按[R17 A-1计划](docs/R17-A1-PLAN.md)实施**0.17.1候选**，仅修地表tag选混合档位与分组，待根集中直接CPU／race、单scene单copy Vulkan和HTTP单stamp＋Undo两新帧验收；本批不扩保存矩阵或GUI编辑，尚不作为最新已验版本。
+本批[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
-## 最新已验范围
+## 本批与沿用范围
 
-R16普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。
+前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用：普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。以下R16记录是前版形成时事实，本批未重跑其大集合、保存或冷开。
 
 根[原五包类型](tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 

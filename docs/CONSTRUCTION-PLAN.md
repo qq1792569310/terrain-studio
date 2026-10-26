@@ -1,10 +1,10 @@
 # V3 施工计划与当前路线
 
-已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。剩余请求收窄到KKWE实际139／141及继承来源、尚未闭合的PRE2 VIEW↔灯域传输和具体场景运行数据；静态语义已知不等于现场取值或配对像素已验。work45为0.12快照，A-1经B当前V3源审确认差异后，现按[已冻结有限计划](R17-A1-PLAN.md)实施0.17.1候选；待根集中8个直接旧主CPU／race、单scene单copy Vulkan及HTTP单stamp＋Undo两新帧验收，不扩大保存／GUI矩阵。最新已验仍为0.17.0，不把可静态确定的维修全卡在139／141动态缺证上。
+已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。A-1据已封规则和维修前V3源审完成地表tag分档／分组修复，[0.17.1有限验收](ACCEPTANCE-0.17.1.md)已通过：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧，Save0。剩余用户数据仍为KKWE实际139／141及继承来源、未闭PRE2 VIEW↔灯域传输与具体场景运行数据；不把这些缺口写成全局blocked，也不把静态语义或本批通过写成原机配对像素已验。
 
 **当前证据分工：原软件一手事实和原机取证由用户取得，代理消费交付证据及既有已封事实做V3实现／修复／验收。** 首批所需内容见[原机数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)。[用户撤销记录](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)已撤下原证／隔离／自建D3D8／driver预检施工；旧tmp/bin计划和四个部分源保留为历史，不再作为当前待办或自动恢复授权。总产品目标与R16成果保留，没有将整个目标置为暂停或完成。
 
-2026-10-26。最新已验为[0.17.0／R16有限闭环](ACCEPTANCE-0.17.0.md)，计划与完成记录见[R16](R16-RIBB-PLAN.md)。R16的A／B／C开发owner均为GPT-6.1 Sol／max，根负责协调、源审、集中验收和串行Git，不派生孙代理。
+2026-10-26。最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，计划见[R17 A-1](R17-A1-PLAN.md)。前版[0.17.0／R16有限闭环](ACCEPTANCE-0.17.0.md)及以下R16记录沿用其形成时范围和来源，本批未重跑R16；完成记录见[R16](R16-RIBB-PLAN.md)。A／B／C开发owner均为GPT-6.1 Sol／max，根负责协调、源审、集中验收和串行Git，不派生孙代理。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
@@ -16,11 +16,13 @@
 
 ## 当前基线
 
-[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)的已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)的2103项路径／大小／mtime全未变，不计算文件hash；后续维护提交不能替代实际构建来源。
+[本批实际构建](../tmp/r17-a1-root/product-build-session-r0/build-result.json)来源为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`，EXE20401152B、mtime UTC ticks639286243088886128、CLI／PE0.17.1。[最终选源核对](../tmp/r17-a1-root/session-r0/final-product-input-review-r1.json)确认2103项路径／大小／mtime全保持；后续GPU测试夹具六处维修不在生产选源，不重建该EXE、不拿未来验收提交冒来源。
 
-原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；100主＝29新／71直接旧，没有新增主声明。R16修复与验收检查点已保存为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；已测EXE仍以上述真实构建来源为准。
+前版R16的[build-session-r2](../tmp/r16-resume-20261026/root-coordination/product-build-session-r2/build-result.json)已测EXE为20401152B、版本0.17.0，实际来源为`a75852e98c10deb784f0475536c6a8ef17c75738`加构建时已录18项dirty；首实现提交为`6f0da4d2772c2c69b22be20869a9413f49634c84`。其[最终生产选源核对](../tmp/r16-resume-20261026/root-coordination/session-r1/final-product-input-review-r1.json)保原形成时2103项事实，不计算文件hash，不以本轮来源追改。
 
-历史R15特殊地形热作者及更早已验域保各版报告，最近前版为[0.16.0](ACCEPTANCE-0.16.0.md)。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场，本次接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)。
+前版R16原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；100主＝29新／71直接旧，没有新增主声明。R16修复与验收检查点已保存为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；其已测EXE仍以R16真实构建来源为准。
+
+历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，本批A-1起点为f50b238、实施与实际构建检查点为e7ad497。
 
 完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／完整GUI射线／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
@@ -32,7 +34,7 @@
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16正式报告、修复与验收已随第二检查点保存，封存仍使用已测EXE实际来源；其后分工／数据需求及既有证据入账维护已保存。当前A-1按上述两次检查点执行，计划与完整实现一起保存、实际集中验收后再落0.17.1报告，不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497已保存，根集中门全部通过后，本次有限修复与[0.17.1正式报告](ACCEPTANCE-0.17.1.md)一并交根保存第二检查点；不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -84,5 +86,6 @@ R16正式报告、修复与验收已随第二检查点保存，封存仍使用�
 | [0.15.0](ACCEPTANCE-0.15.0.md) | R14深浅水、普通cliff水尾、真实CliffID追加、首水、Native已证域与全部直接闭环 | [R14](R14-WATER-AUTHOR-PLAN.md) |
 | [0.16.0](ACCEPTANCE-0.16.0.md) | R15真实category-C热作者、层清退、原序历史/直接Build、水岸浪PRE2及canonical尾保存冷开 | [R15](R15-SPECIAL-AUTHOR-PLAN.md) |
 | [0.17.0](ACCEPTANCE-0.17.0.md) | R16普通CModel／通用shore RIBB、全层共同队列、作者／暖恢复、唯一Save与新PID冷开；原机1:1仍未闭 | [R16](R16-RIBB-PLAN.md) |
+| [0.17.1](ACCEPTANCE-0.17.1.md) | R17 A-1地表tag选档与object／blend分组；直接8主CPU／race、120×64五点单copy、HTTP单stamp＋Undo两新帧，Save0 | [A-1](R17-A1-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

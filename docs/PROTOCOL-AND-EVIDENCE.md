@@ -2,11 +2,11 @@
 
 用户指向的[既有已封静态资料已入账](R17-EXISTING-EVIDENCE-INTAKE.md)：枚举语义、CPU刚性路径／FVF／矩阵分域、DNC及Game帧尾／雾分域不再重复索取。Game.dll 1.27 D3D9／GL的静态路径不覆盖KKWE D3D8；Game绘制路径未见SetLight不能推出KKWE无光，Game的147恒COLOR1也不能覆盖同KKWE按format设置145／147的分支。R3有限静态范围未见139／141写入，不等现场0。需求只补实际draw值／继承来源或UNKNOWN、未闭传输及同帧图像；21是汇总，work45是0.12代码快照，均不替代当前V3源码或运行证明。
 
-已封规则结合当前V3源审足以确定的产品问题可以进入维修；A-1现按[冻结计划](R17-A1-PLAN.md)实施0.17.1候选，仅地表tag分档与分组，待根集中直接CPU／race、单scene单copy Vulkan和HTTP单stamp＋Undo两新帧验收。沿用现有端点／队列和完整7B事前投影，不新增API、保存矩阵或GUI编辑；最新已验仍0.17.0。动态数据缺口限制相应运行／原机像素结论，不是所有后续实现的统一阻塞条件。
+最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：已封规则结合维修前V3源审支持的地表tag分档与分组修复，CPU／race各8主16子、120×64单scene单copy Vulkan五点和HTTP单stamp＋Undo两新帧通过。沿用现有端点／队列，完整289×7及4096 WPM与事前投影匹配，PNG直接bytes及匹配flight／Present通过，Save0；不新增API、保存矩阵或GUI编辑。动态用户数据缺口仍限制对应原机像素结论，不是所有后续实现的统一阻塞条件。
 
 **原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据及既有已封事实做V3实现、修复与集中验收，缺证时提出[具体数据请求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证或制造相关预检工具。[原证／隔离／自建D3D8／driver预检已取消](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划和部分源码保留，不作当前待办。R16／0.17.0及总产品目标保留，不把证据分工调整写成整个目标暂停或完成。
 
-2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。复用REST／MCP同队列，无新增tick／seed／flags／路径授信或RIBB写动作。Effects.Ribbon是有界逻辑Digest／ClockDigest／Runtime／Owned，Render.Ribbon为准备计数；完成与PNG的RibbonSampleHash／ribbonSampleHash必须来自匹配flight，不以最新CPU摘要替代。ReadPlayback返回含Ribbon模型最近接纳的controller小值，visual来源与presented sample另域。
+前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)协议沿用，以下R16结果与来源是前版形成时事实，本批未重跑其集合。REST／MCP同队列，无新增tick／seed／flags／路径授信或RIBB写动作。Effects.Ribbon是有界逻辑Digest／ClockDigest／Runtime／Owned，Render.Ribbon为准备计数；完成与PNG的RibbonSampleHash／ribbonSampleHash必须来自匹配flight，不以最新CPU摘要替代。ReadPlayback返回含Ribbon模型最近接纳的controller小值，visual来源与presented sample另域。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 

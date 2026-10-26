@@ -1,8 +1,8 @@
 # D-02：当前编辑、派生与保存依赖
 
-当前[R17 A-1／0.17.1候选](R17-A1-PLAN.md)实施中，地表blend与分组维修沿原局部texture派生和Undo接线；待根用一次单stamp笔画、完整7B恢复及两新帧集中验收。本批不改作者格式或保存写集，不跑SaveAs矩阵；最新已验仍为下述0.17.0。
+最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。本批未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
 
-2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。普通RIBB生命周期沿现DOO Add／Transform／Remove／UndoRedo及CAS／memo；Transform保同model代与已出生world带，销毁再Undo走新clone。运行环／lastTick／F／GLBS不入作者历史或保存；新PID恢复作者／冷定义，不要求复现旧暖phase。
+前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)作者与保存边界沿用，以下结果保其形成时事实，本批未重跑R16。普通RIBB生命周期沿现DOO Add／Transform／Remove／UndoRedo及CAS／memo；Transform保同model代与已出生world带，销毁再Undo走新clone。运行环／lastTick／F／GLBS不入作者历史或保存；新PID恢复作者／冷定义，不要求复现旧暖phase。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
@@ -27,7 +27,7 @@
 | 连续手势 | Begin固定设置，Stamp有序即时发布，End/取消结束，一手势一外层历史；[0.2](ACCEPTANCE-0.2.0.md)及后续工具 | CommandID幂等/CAS、StrokeID/Sequence、Noop/Redo分支/预算整事务；外层粒度是V3设计，不冒KKWE完整Ctrl+Z树已证 |
 | Raise/Lower/Plateau/Smooth/Noise | low14、松弛/完整halo、地表/法线/bounds/receiver/cliff/water/special直接派生；五工具含135水/邻水约束及真实岸浪生灭；[0.14](ACCEPTANCE-0.14.0.md) | Open登记on/off，规则和实际所需资源预提交核验；Noise每选点一次共享随机、忽略Shift；原水字/flag不由此开放 |
 | raw `edit.Height` | 保既有干陆/完整局部halo及memo/CAS/Noop优先级 | 不冒原5A6020工具，不借历史来源修复放宽水域写入 |
-| 普通texture | 原palette普通纹理与variation、地表及四层pathing联动；[0.3](ACCEPTANCE-0.3.0.md) | GroundID按完整原表首匹配，固定variation0..31或-1随机；不再把普通纹理列未实现 |
+| 普通texture | 原palette普通纹理与variation、地表及四层pathing联动；[0.3](ACCEPTANCE-0.3.0.md)；[0.17.1](ACCEPTANCE-0.17.1.md)有限tag分档／局部笔画与Undo新帧 | GroundID按完整原表首匹配，固定variation0..31或-1随机；A-1未改作者格式或新增保存合同 |
 | 荒芜 | 干陆置清、真实选图/完整7B/局部显示/pathing/历史/恢复/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | ShowBlight仅显示，不改作者；任意荒芜高度与未闭混合域仍拒绝 |
 | 普通cliff五算子 | 降两层/降一层/匹配/升一层/升两层及完整水尾/湿层min/135；完整Cliff头首匹配/真append、作者/派生/历史/保存；[0.15](ACCEPTANCE-0.15.0.md) | 原资源universe与逻辑头分域，不按预冷资源预追加作者头；其余组合不由此泛化 |
 | deep/shallow | 原三缓存/三段有序作者、单外层revision与Order span、完整7B/WPM/水/shore/PRE2、历史/恢复/保存；[0.15](ACCEPTANCE-0.15.0.md) | Water正文仅CliffID，无任意水位/WaterID/seed；首次ensure与最终flag分域，暖Undo全干保Created/phase |

@@ -24,6 +24,6 @@ R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是�
 
 **A-1维修前源审（HEAD 78616c9）：B的[专项源审](../tmp/r17-existing-evidence-intake-b-r0/audit.md)确认当时代码差异仍在。** 该快照的`terrain.go:328`已保存tag，`:354–357`仍按chunk首组取Opaque，`frame.go:65–78`消费该blend；当时既有测试也锁了全palette1唯一组Opaque。R11修tag不等于修blend。B仅承接work45§2.3限定KKWE排序路径的record+4规则；work45旧行号过期，核心源码线索在这次维修前源审中未过期，因此不再沿用21形成时的“未复核”。那次C只入账该结论、不改产品、不重新采原机像素；[B READY](../tmp/r17-existing-evidence-intake-b-r0/ready-r0.json)给出该次只读范围，旧行号与限制不作为本批维修后的当前源码结论。
 
-该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。根已按[R17 A-1计划](R17-A1-PLAN.md)冻结有限维修，当前实施0.17.1候选，待集中直接CPU／race、单scene单copy Vulkan与HTTP单stamp＋Undo两新帧验收；上述源审保其形成时事实，不冒施工或像素已经通过。无需用户重证这一已封规则，不将所有后续实现都阻塞在139／141动态取值缺证；完整场景和原机像素配对仍需用户数据。
+该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。A-1现已按[有限计划](R17-A1-PLAN.md)完成修复并通过[0.17.1集中验收](ACCEPTANCE-0.17.1.md)：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧及完整7B／WPM通过；上述维修前源审保形成时事实。本轮没有重新取得原机像素，不把V3有限通过写成原机配对已验。无需用户重证该已封规则，也不将所有后续实现都阻塞在139／141动态缺证；完整场景和原机像素配对仍需用户数据。
 
 第一批请求现收窄为KKWE实际139／141及继承来源、未闭PRE2 VIEW↔灯域传输，以及具体场景所选属性／矩阵／材质灯值、clock／RNG／出生World历史和同帧rawRT／Present绑定。允许先补关键项；原机gold在V3比较前冻结，不从V3 got回填。用户负责新取证，代理消费指定已有报告与交付证据。

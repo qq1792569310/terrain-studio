@@ -1,8 +1,8 @@
 # D-01：当前渲染行为矩阵
 
-当前[R17 A-1／0.17.1候选](R17-A1-PLAN.md)实施中：按地表已发布tag的零／非零选Opaque／Alpha，分组尊重object与blend；保持现有shader／pipeline／光照与采样。尚待根集中直接CPU／race及单scene单copy真实Vulkan判别，不预写像素通过；最新已验仍为下述0.17.0。
+最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)：地表已发布tag为0选Opaque、非零选Alpha，object或blend改变即分组，保持原shader／pipeline／光照／采样。根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点通过，alpha3／4／128／255、tag0低alpha及后绘更远green深度见证的RGBA逐值等事前值，未放宽容差；HTTP单stamp＋Undo两新帧及三图实际查看通过。此为V3有限域，不是原机配对像素结论。
 
-2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。实际含RIBB的普通模型与通用shore由唯一model-owned controller发布GEOS／PRE2／Ribbon；full原children-first后序逐node，simple零Ribbon tick。普通动画用每host轮缓存DWORD，shore用该轮未乘倍率／未套暂停的signed increment经f32秒×1000／ftol，每Ribbon独立读DWORD。无pose保两个last；0-pose只换共同头并保真实visual Frame／GLBS／World／Camera；该host轮政策是有限V3适配，旧无Ribbon水／PRE2规则保持。
+前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)行为沿用，以下R16结果与构建来源保形成时事实，本批未重跑R16。实际含RIBB的普通模型与通用shore由唯一model-owned controller发布GEOS／PRE2／Ribbon；full原children-first后序逐node，simple零Ribbon tick。普通动画用每host轮缓存DWORD，shore用该轮未乘倍率／未套暂停的signed increment经f32秒×1000／ftol，每Ribbon独立读DWORD。无pose保两个last；0-pose只换共同头并保真实visual Frame／GLBS／World／Camera；该host轮政策是有限V3适配，旧无Ribbon水／PRE2规则保持。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 

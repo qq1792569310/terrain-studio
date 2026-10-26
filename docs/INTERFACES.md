@@ -1,8 +1,8 @@
 # V3 当前接口与所有权
 
-当前[R17 A-1／0.17.1候选](R17-A1-PLAN.md)实施中，仅内部地表tag分档与分组；不改HTTP／MCP、渲染ABI或保存接口。HTTP验收限定现有队列的一次texture单stamp＋Undo和两匹配新帧，待根集中执行；最新已验接口基线仍0.17.0。
+最新已验为[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，只修内部地表tag分档与object／blend分组；HTTP／MCP、渲染ABI和保存接口保持。根CPU／race各8主16子、120×64单scene单copy Vulkan及现有队列的一次texture单stamp＋Undo两新帧通过，完整289×7和4096 WPM匹配，Save0。实际EXE来自干净e7ad497，后续维护提交不替代构建来源。
 
-2026-10-26。最新已验接口基线为[0.17.0／R16](ACCEPTANCE-0.17.0.md)：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；已测EXE实际来源仍为报告记录的a75852e加构建时dirty，维护提交不替代编译来源。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
+前版[0.17.0／R16](ACCEPTANCE-0.17.0.md)接口基线沿用，本批未重跑R16：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。该版修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；该版EXE实际来源为其报告记录的a75852e加构建时dirty，不以本轮0.17.1来源追改。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
 
 **原软件一手事实与原机取证由用户交付。** 代理只消费用户证据及既有已封事实做V3实现、修复与集中验收；缺证时提出[明确数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证。隔离／自建D3D8／driver原证预检已取消，旧tmp/bin计划与部分源码只作历史保留，不自动恢复。当前分工与约束见[AGENTS](../AGENTS.md)、[施工入口](CONSTRUCTION-PLAN.md)和[协议与证据](PROTOCOL-AND-EVIDENCE.md)；R16成果和总产品目标保留。
 
@@ -107,6 +107,6 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
-[0.17.0正式报告](ACCEPTANCE-0.17.0.md)记录适用类型、分批CPU／race各100主／140子、唯一GPU五copy＋N00、真实HTTP14作者动作／八图、唯一Save与同EXE新PID冷开；各层实际来源和失败历史分别保留，不称重新全跑100或完整V3验收。Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；主Save1、冷开Save0。进程按真实handle身份、FILETIME／路径／会话及EXE大小mtime受控Stop，不冒正常GUI Close／device-loss。
+[0.17.1正式报告](ACCEPTANCE-0.17.1.md)记录本批一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。两版均不冒正常GUI Close／device-loss或完整V3验收。
 
 原机139／141／VIEW-normal末端、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。

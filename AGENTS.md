@@ -1,12 +1,12 @@
 # V3 开发约定
 
-当前按[R17 A-1计划](docs/R17-A1-PLAN.md)实施0.17.1候选：只修地表已发布tag选混合档位和分组，待根集中8个直接旧主CPU／race、单scene单copy Vulkan及HTTP单stamp＋Undo两新帧验收。最新已验仍为0.17.0；不恢复原机取证或取消的预检，不增加保存／GUI矩阵。
+最新已验为[0.17.1／R17 A-1](docs/ACCEPTANCE-0.17.1.md)：地表按已发布tag选混合档位并按object／blend分组。根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo及两新帧通过，三图均实际查看，Save0。已测EXE来自干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`，2103项实际选源保持；后续验收提交不冒构建来源。原机取证和取消的预检不恢复，未扩保存／GUI矩阵。
 
 用户明确指向的既有已封报告属于可消费的交付证据，可在所指范围只读采纳，包括war3dll既有文字；禁止的是重回原软件／原PE／客户端重新取证。[已有证据入账](docs/R17-EXISTING-EVIDENCE-INTAKE.md)区分已知静态结论与待补现场数据，不重复索取已有结论。
 
 **2026-10-26 用户调整证据获取分工：原软件一手事实与原机取证由用户取得。** 代理只消费用户交付证据和既有已封事实，进行V3实现、修复与集中验收；缺证时提出[明确数据需求](docs/NATIVE-EVIDENCE-REQUEST-R17.md)，不自动重新取证或开发相关预检工具。原证／隔离／自建D3D8／driver预检施工已[撤销](tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)，旧tmp/bin计划与部分源码只作历史保留，不清理、不续做。[当前协调状态](tmp/r17-20261026/root-coordination/session-r0/current-state.json)不表示整个产品目标暂停或完成；R16已验成果继续有效。
 
-2026-10-26。最新已验为[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)，有限普通CModel／通用shore RIBB的完整冷资源、唯一controller、共同队列、作者／恢复／保存冷开闭环通过。范围和完成记录见[R16计划](docs/R16-RIBB-PLAN.md)；R16的A／B／C开发owner均为GPT-6.1 Sol／max，根只协调、源审、集中验收和串行Git，不派生孙代理。
+前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用基线：有限普通CModel／通用shore RIBB的完整冷资源、唯一controller、共同队列、作者／恢复／保存冷开闭环通过。以下R16数量、图像和构建来源均是前版形成时证据，本批未重跑R16。范围和完成记录见[R16计划](docs/R16-RIBB-PLAN.md)；A／B／C开发owner均为GPT-6.1 Sol／max，根只协调、源审、集中验收和串行Git，不派生孙代理。
 
 根[原五包类型](tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。
 
@@ -44,7 +44,7 @@
 ## 实施、验证与提交
 
 - 先分析并落盘完整施工计划和接口，根审定后实施。后续每阶段按两次检查点提交：计划与实现完成后一次；修复和验收完成后一次。计划不单独提交，维护说明随相应检查点；不追改已封存阶段的提交节奏。
-- 当前A-1按根[已冻结写集](tmp/r17-a1-root/session-r0/implementation-freeze-r0.json)实施，完整实现与适用静态检查后先保存“计划＋实现”检查点，实际功能仍待根集中验收；此前五文档证据入账维护已保存。未冻结范围不自动扩大，不预写有限维修或总目标已经通过。
+- A-1的“计划＋实现”检查点为e7ad497，根已完成[有限集中验收](docs/ACCEPTANCE-0.17.1.md)，本次修复与验收文档由根检查后保存第二检查点；GPU测试夹具六处维修一并归档，生产选源保持。后续阶段仍须另冻实际范围，不把本批通过写成总目标完成。
 - 完成本批全部生产路径、直接合同与跨层接线后，先做适用的语法/格式静态核，再交根集中执行直接相关 CPU/race、必要 GPU、HTTP/MCP 真实编辑、新帧与保存重开。失败集中收集，完整修复后集中复验。
 - 只验证本批改动及直接影响；不跑旧整仓/完整 FW suite、无关大矩阵或普通 FPS 对比。开发 owner 不自行穿插功能测试或产品运行。
 - 每个实现/验收检查点用独立中文提交记录实际改动、验证范围和未完成事项；实现提交明确尚未完成验收，不能把局部通过写成完整目标完成。只有根有 Git 写入权，提交前逐项核暂存白名单，保留用户无关改动。

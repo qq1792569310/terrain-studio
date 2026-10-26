@@ -211,12 +211,12 @@ func TestR17GroundTagActualVulkanAlphaDepth(t *testing.T) {
 			Controls      []gpuA1Control
 		}
 	}
-	if err := json.Unmarshal(body, &independent); err != nil || independent.Schema != 1 || independent.Version != "0.17.1" || independent.Kind != "r17-a1-ground-tag" || independent.GPU.Width != 96 || independent.GPU.Height != 64 || len(independent.GPU.Controls) != 5 {
+	if err := json.Unmarshal(body, &independent); err != nil || independent.Schema != 1 || independent.Version != "0.17.1" || independent.Kind != "r17-a1-ground-tag" || independent.GPU.Width != 120 || independent.GPU.Height != 64 || len(independent.GPU.Controls) != 5 {
 		t.Fatal("A1独立contract格式或GPU分域不符", err)
 	}
 	ids := [5]string{"NZ-A3", "NZ-A4", "NZ-A128", "NZ-A255", "Z-A3"}
 	tags, alphas := [5]byte{1, 1, 1, 1, 0}, [5]byte{3, 4, 128, 255, 3}
-	points := [5][2]int{{93, 2}, {81, 2}, {69, 2}, {57, 2}, {21, 50}}
+	points := [5][2]int{{117, 2}, {102, 2}, {87, 2}, {72, 2}, {27, 50}}
 	seen := make(map[[2]int]bool)
 	for i, c := range independent.GPU.Controls {
 		if c.ID != ids[i] || c.Tag != tags[i] || c.Alpha != alphas[i] || c.XY != points[i] || seen[c.XY] {
@@ -229,8 +229,8 @@ func TestR17GroundTagActualVulkanAlphaDepth(t *testing.T) {
 		t.Fatal("A1输出目录必须由根CreateNew冻结", err)
 	}
 	h := startGPUScene(t, gpuA1Scene(t))
-	if h.view.Width != 96 || h.view.Height != 64 {
-		t.Fatal("实际drawable不是事前96x64", h.view.Width, h.view.Height)
+	if h.view.Width != 120 || h.view.Height != 64 {
+		t.Fatal("实际drawable不是事前120x64", h.view.Width, h.view.Height)
 	}
 	h.view.Revision++
 	h.view.Clear = [4]float32{0, 0, 0, 1}
@@ -238,7 +238,7 @@ func TestR17GroundTagActualVulkanAlphaDepth(t *testing.T) {
 		t.Fatal(err)
 	}
 	capture := h.capture(t, "A1唯一实际颜色与深度读回")
-	if capture.Width != 96 || capture.Height != 64 || len(capture.RGBA) != 96*64*4 {
+	if capture.Width != 120 || capture.Height != 64 || len(capture.RGBA) != 120*64*4 {
 		t.Fatal("A1实际读回尺寸不符", capture.Width, capture.Height, len(capture.RGBA))
 	}
 	type observedControl struct {
