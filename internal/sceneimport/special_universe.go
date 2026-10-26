@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"reflect"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -18,6 +19,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/obj"
 	"terrainstudiokaijuv3/internal/war3/slk"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // 固定池与当前Definition分域；池只在Open准备，热provider不读资源或重编地图。
@@ -247,10 +249,40 @@ func (i *importer) prepareSpecial(p *Prepared, seed editdoc.SceneSeed, table *sl
 	if p.Scene.NativePoints == nil {
 		return i.prepareSpecialLegacy(p, seed, table, mods, b, previous)
 	}
-	return i.prepareSpecialNative(p, seed, table, mods, b)
+	return i.prepareSpecialNative(p, seed, table, mods, b, nil)
 }
 
-func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder) error {
+func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *Prepared) error {
+	// 暖预览保原cold provenance；只重核实际资源，不再重做5F3900的coverage生产。
+	var previousSpecial *PreparedSpecial
+	var previousUniverse *PreparedSpecialUniverse
+	if previous != nil && previous.Special != nil {
+		previousSpecial, previousUniverse = previous.Special, previous.SpecialUniverse
+		if previousSpecial.Definition == nil || previousSpecial.Height == nil || previous.Cliffs == nil || previousUniverse == nil || previousUniverse.pool == nil || previousUniverse.Universe == nil || !previousUniverse.sealed || previous.Scene.NativePoints == nil || p.Scene.NativePoints == nil || previous.Scene.DocID != seed.DocID || previousSpecial.Definition.ResourceUniverse() != previousUniverse.Universe {
+			return errors.New("预览恢复缺原special固定定义或同Doc Native")
+		}
+		roots, e := water.NativePointsOwnedBytes([]*water.NativePointView{previous.Scene.NativePoints, p.Scene.NativePoints})
+		if e != nil {
+			return e
+		}
+		currentNative := p.Scene.NativePoints.Info().OwnedBytes
+		if roots < currentNative {
+			return errors.New("预览恢复Native并集小于当前真实根")
+		}
+		extraNative := roots - currentNative
+		peak, e := cliffAdd(previous.Cliffs.CatalogBytes, previousSpecial.Definition.DynamicOwnedBytes())
+		if e == nil {
+			peak, e = cliffAdd(peak, extraNative)
+		}
+		if e != nil {
+			return e
+		}
+		if e = b.budget.reserve("special-preview-old-and-verification-peak", "", peak); e != nil {
+			return e
+		}
+		// 固定池成功分叉会替换b.budget；释放时必须归还当前接纳账本。
+		defer func() { b.budget.refund(peak) }()
+	}
 	var rawTail []byte
 	var raw []doo.SpecialDoodad
 	reader, ok := i.doc.(interface{ OriginalMemberSize(string) (uint64, error) })
@@ -268,7 +300,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		if e = b.budget.reserve("special-original-doo-parse", doo.FileName, peak); e != nil {
 			return e
 		}
-		defer b.budget.refund(peak)
+		defer func() { b.budget.refund(peak) }()
 		body, err = i.doc.ReadOriginalMember(doo.FileName)
 		if err == nil && uint64(len(body)) != n {
 			return errSpecialSourceIdentity
@@ -294,6 +326,9 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	}
 	classKey, classErr := i.specialClassC(b.budget)
 	if len(raw) == 0 && classErr != nil {
+		if previousSpecial != nil {
+			return errors.New("预览恢复原special尾或分类源消失")
+		}
 		return nil
 	}
 	countUpper := uint64(len(raw)) + 1
@@ -311,6 +346,9 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		return err
 	}
 	id := special.Identity{DocumentID: seed.DocID, W3ESHA: special.Key(p.Scene.NativePoints.Info().SourceSHA), DOOTailSHA: special.Key(sha256.Sum256(rawTail)), Width: uint32(seed.Terrain.Width), Height: uint32(seed.Terrain.Height)}
+	if previousSpecial != nil && (id != previousSpecial.Manifest.Identity || id != previousSpecial.Definition.Info().Identity) {
+		return errors.New("预览恢复原special尾/布局/Native盘源身份改变")
+	}
 	s := &PreparedSpecial{Height: height, Manifest: SpecialCatalogManifest{Identity: id, Height: hs}, modelTextures: map[uint32][]specialTextureReference{}}
 	u := &PreparedSpecialUniverse{height: height, classKey: classKey, pool: &PreparedCliffUniverse{Rows: map[[4]byte]cliff.CliffTypeRow{}, Failures: map[[4]byte]string{}, Presence: map[string]bool{}, Models: map[cliffUniverseModelKey]cliffUniverseModel{}}, owned: dir}
 	p.Special, p.SpecialUniverse = s, u
@@ -373,7 +411,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	if err = b.budget.reserve("special-cold-admission-probe", "", probeBytes); err != nil {
 		return err
 	}
-	defer b.budget.refund(probeBytes)
+	defer func() { b.budget.refund(probeBytes) }()
 	active := map[[4]byte]bool{}
 	for _, typ := range probe.ActiveTypes() {
 		active[[4]byte(typ)] = true
@@ -546,7 +584,32 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	}
 	remaining := credit - compiled.Info().OwnedBytes
 	limits.MaxOwnedBytes = remaining
-	definition, native, e := special.CompileCold(special.ColdInput{Identity: id, CapturedRevision: seed.Revision, AdmissionKey: probe.Info().Key, Native: p.Scene.NativePoints, Records: records, Universe: compiled, Limits: limits})
+	var definition *special.Definition
+	var native *water.NativePointView
+	if previousSpecial == nil {
+		definition, native, e = special.CompileCold(special.ColdInput{Identity: id, CapturedRevision: seed.Revision, AdmissionKey: probe.Info().Key, Native: p.Scene.NativePoints, Records: records, Universe: compiled, Limits: limits})
+	} else {
+		definition, native = previousSpecial.Definition, p.Scene.NativePoints
+		if height.Info() != previousSpecial.Height.Info() || u.pool.Key != previousUniverse.pool.Key || !reflect.DeepEqual(compiled.Info(), previousUniverse.Universe.Info()) || probe.Info().RuntimeCount != definition.Info().RuntimeCount || !reflect.DeepEqual(probe.ActiveTypes(), definition.ActiveTypes()) || uint32(len(records)) != definition.Info().RawCount {
+			e = errors.New("预览恢复原Height/固定资源U/准入集合改变")
+		}
+		for n, record := range records {
+			if e != nil {
+				break
+			}
+			old, readErr := definition.Raw(uint32(n))
+			if readErr != nil || old.Record != record || old.FieldSourceKey != feet[n].FieldSourceKey || old.ImageSourceKey != feet[n].ImageSourceKey || old.EncodedSHA != feet[n].EncodedSHA {
+				e = errors.Join(readErr, errors.New("预览恢复原raw/footprint实际来源改变"))
+				break
+			}
+			if old.HasOriginLayer {
+				point, readErr := native.ProjectAuthor(uint32(record.Y)*id.Width+uint32(record.X), [7]byte{0, 0, 0, 0, 0, 0, 15})
+				if readErr != nil || point[6]&15 != old.OriginLayer {
+					e = errors.Join(readErr, errors.New("预览恢复原cold origin layer改变"))
+				}
+			}
+		}
+	}
 	b.budget.refund(credit)
 	if e != nil {
 		return e
@@ -559,8 +622,10 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	}
 	// 动态定义（含始终强持的原cold provenance）归A的D/R并集；固定Universe/RGBA留冷账。
 	b.budget.specialRootBytes += definition.Info().Cost.OwnedBytes
-	if err = installSpecialColdNative(p, b.budget, native); err != nil {
-		return err
+	if previousSpecial == nil {
+		if err = installSpecialColdNative(p, b.budget, native); err != nil {
+			return err
+		}
 	}
 	s.Definition = definition
 	s.Manifest.DefinitionKey = definition.Info().Key
@@ -584,6 +649,14 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		if active[[4]byte(rule.TypeID)] {
 			s.Manifest.ModelRules = append(s.Manifest.ModelRules, rule)
 		}
+	}
+	if previousSpecial != nil {
+		if !equalSpecial(previousSpecial, s) {
+			return errors.New("预览恢复原special字段/来源/完整cold事实改变")
+		}
+		// 临时资源已经完整复核；旧不可变U/Definition继续强持，暖Native始终来自Doc。
+		s.Height, s.coldFacts = previousSpecial.Height, previousSpecial.coldFacts
+		p.SpecialUniverse = previousUniverse
 	}
 	return nil
 }

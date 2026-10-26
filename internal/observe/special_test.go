@@ -3,6 +3,7 @@ package observe
 import (
 	"encoding/json"
 	"strings"
+	"terrainstudiokaijuv3/internal/app"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"testing"
 )
@@ -50,7 +51,12 @@ func TestR15SpecialStrictProtocolAndDiscovery(t *testing.T) {
 
 type r15ReadController struct {
 	*fakeController
-	calls int
+	calls, bootstraps int
+}
+
+func (f *r15ReadController) StateForRead() app.Snapshot {
+	f.bootstraps++
+	return f.fakeController.State()
 }
 
 func (f *r15ReadController) ReadSpecial(q editdoc.SpecialQuery) (editdoc.SpecialView, error) {
@@ -59,7 +65,7 @@ func (f *r15ReadController) ReadSpecial(q editdoc.SpecialQuery) (editdoc.Special
 	if q.DocID != s.DocID || q.ExpectedRevision != s.Revision || q.ExpectedTerrainOrder != s.TerrainOrder {
 		return editdoc.SpecialView{}, editdoc.ErrRevisionConflict
 	}
-	return editdoc.SpecialView{Info: editdoc.SpecialViewInfo{DocID: q.DocID, Revision: s.Revision, TerrainOrder: s.TerrainOrder, Coverage: editdoc.SpecialCoverageInfo{PointCount: 300000, KnownFlagSlots: 262144}}, Offset: q.Offset, Total: 1, Rows: []editdoc.SpecialRow{}}, nil
+	return editdoc.SpecialView{Info: editdoc.SpecialViewInfo{DocID: q.DocID, Revision: s.Revision, TerrainOrder: s.TerrainOrder, ReadFrozen: f.bootstraps > 0, Coverage: editdoc.SpecialCoverageInfo{PointCount: 300000, KnownFlagSlots: 262144}}, Offset: q.Offset, Total: 1, Rows: []editdoc.SpecialRow{}}, nil
 }
 func (f *r15ReadController) ReadSpecialChoices(q editdoc.SpecialChoiceQuery) (editdoc.SpecialChoicePage, error) {
 	v, e := f.ReadSpecial(q)
@@ -90,4 +96,26 @@ func TestR15SpecialReadPagesOrderAndNativeKnown(t *testing.T) {
 	if len(f.commands) != 0 {
 		t.Fatal("只读推进作者")
 	}
+	t.Run("only-public-state-captures-frozen-head", func(t *testing.T) {
+		_ = s.controller.State()
+		if r.bootstraps != 0 {
+			t.Fatal("内部State占用读头")
+		}
+		if w := call(s, "GET", "/v1/state", nil); w.Code != 200 || r.bootstraps != 1 {
+			t.Fatal("REST未走有限读bootstrap", w.Code, r.bootstraps)
+		}
+		if _, err := s.callMCPTool("v3_state", json.RawMessage(`{}`)); err != nil || r.bootstraps != 2 {
+			t.Fatal("MCP未走同bootstrap", err, r.bootstraps)
+		}
+		w := call(s, "GET", path, nil)
+		var view editdoc.SpecialView
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &view) != nil || !view.Info.ReadFrozen || r.bootstraps != 2 {
+			t.Fatal("页未透传冻结身份或自行占头", w.Code, w.Body)
+		}
+		s.controller = f
+		if w := call(s, "GET", "/v1/state", nil); w.Code != 200 {
+			t.Fatal("旧controller未保State回退", w.Code)
+		}
+		s.controller = r
+	})
 }

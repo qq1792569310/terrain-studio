@@ -763,7 +763,8 @@ func (i *importer) prewarmSpecialOrdinaryRow(p *Prepared, b *cliffBuilder, id [4
 	if err = b.budget.reserve("special-resource-only-selection", "", workspace); err != nil {
 		return err
 	}
-	defer b.budget.refund(workspace)
+	// 每个成功模型都可能接纳新分叉账本，目录工作区也须释放到最后的接纳体。
+	defer func() { b.budget.refund(workspace) }()
 	step, err := cliff.BeginTopologyCatalog(plan, rows)
 	for err == nil && step.Selection == nil {
 		if step.Cursor == nil || len(step.Probes) != 1 {

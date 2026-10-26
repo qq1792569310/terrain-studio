@@ -49,7 +49,34 @@ func r15ClassifiedCold(t *testing.T, change func(resourceMap, *Prepared)) (*Prep
 	files, p := r9ColdFiles(t, raw)
 	p.Terrain.CliffIDs = p.Terrain.CliffIDs[:1]
 	r9RewriteAuthor(files, p)
-	files[`doodads\doodads.slk`] = r2SLK([]string{"ID", "file", "numVar", "pathTex", "category"}, []string{"SP01", `models\floor`, "1", "p.blp", "B"}, []string{"SC01", `models\floor`, "1", "p.blp", "C"}, []string{"SC02", `models\floor2`, "1", "q.blp", "C"}, []string{"NONE", "unused", "1", "_", "C"})
+	// SLK引号不采用Go转义；路径只含真实单反斜杠，numVar是原I值而非S数字。
+	files[`doodads\doodads.slk`] = []byte(`ID;PWXL;N;E
+C;X1;Y1;K"ID"
+C;X2;K"file"
+C;X3;K"numVar"
+C;X4;K"pathTex"
+C;X5;K"category"
+C;X1;Y2;K"SP01"
+C;X2;K"models\floor"
+C;X3;K1
+C;X4;K"p.blp"
+C;X5;K"B"
+C;X1;Y3;K"SC01"
+C;X2;K"models\floor"
+C;X3;K1
+C;X4;K"p.blp"
+C;X5;K"C"
+C;X1;Y4;K"SC02"
+C;X2;K"models\floor2"
+C;X3;K1
+C;X4;K"q.blp"
+C;X5;K"C"
+C;X1;Y5;K"NONE"
+C;X2;K"unused"
+C;X3;K1
+C;X4;K"_"
+C;X5;K"C"
+`)
 	files[`models\floor2.mdx`] = bytes.Clone(files[`models\floor.mdx`])
 	files["q.tga"] = r5WaterTGA(12, 8, []byte{1, 2, 3, 0})
 	if change != nil {
@@ -87,6 +114,14 @@ func r15ClassifiedCold(t *testing.T, change func(resourceMap, *Prepared)) (*Prep
 func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 	p, _, _, _ := r15ClassifiedCold(t, nil)
 	u := p.SpecialUniverse
+	for _, field := range p.Special.Manifest.Fields {
+		if field.Field == "numvar" && (field.ValueKind != "I" || field.Int32 != 1) {
+			t.Fatal("夹具未保真实I1字段", field)
+		}
+		if field.Field == "file" && field.TypeID == r9Type && field.StringValue != `models\floor` {
+			t.Fatal("夹具路径被重复转义", field)
+		}
+	}
 	if u == nil || u.ResourceUniverseKey() == ([32]byte{}) || p.Special.Definition.ResourceUniverse() != u.Universe || p.Scene.NativePoints != p.Cliffs.State.NativePoints() || p.Special.Definition.Info().RuntimeCount != 2 {
 		t.Fatal("唯一cold根/实际active非C失配")
 	}

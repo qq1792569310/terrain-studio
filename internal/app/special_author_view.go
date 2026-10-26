@@ -42,8 +42,6 @@ func (c *Controller) ReadSpecialChoices(q editdoc.SpecialChoiceQuery) (editdoc.S
 	if err != nil {
 		return out, err
 	}
-	if _, err = c.doc.ReadSpecialInfo(q); err != nil {
-		return out, err
-	}
+	// Info已在Doc读锁内校核同一已发头；固定U页只读，不再把后继M的live Order冒成二次CAS。
 	return editdoc.SpecialChoicePage{Info: info, Offset: q.Offset, Total: total, Choices: page}, nil
 }

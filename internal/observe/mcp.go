@@ -341,7 +341,7 @@ func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 		if err := mcpDecode(raw, new(struct{})); err != nil {
 			return nil, err
 		}
-		return boundedState(s.controller.State()), nil
+		return boundedState(s.stateForRead()), nil
 	case "v3_command":
 		cmd, err := decodeRawCommand(raw)
 		if err != nil {

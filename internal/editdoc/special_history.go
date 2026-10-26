@@ -636,16 +636,7 @@ func (d *Document) specialCandidateCatalog(base *cliff.TopologyCatalog, snapshot
 	} else if matched {
 		return base, layer, nil
 	}
-	ids := make([]cliff.FourCC, len(d.terrain.CliffIDs))
-	for i, id := range d.terrain.CliffIDs {
-		ids[i] = cliff.FourCC(id)
-	}
-	if d.pendingCliff.AfterCliffIDs != nil {
-		ids = make([]cliff.FourCC, len(d.pendingCliff.AfterCliffIDs))
-		for i, id := range d.pendingCliff.AfterCliffIDs {
-			ids[i] = cliff.FourCC(id)
-		}
-	}
+	ids := base.CliffIDs()
 	q := t.quote
 	if q.BeforeCatalogKey != d.terrainRuntime.catalog.Info().Key || q.CliffPaletteKey != cliff.CliffPaletteKey(ids) {
 		var e error

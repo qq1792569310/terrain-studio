@@ -1,6 +1,6 @@
 # R15／0.16 特殊地形热作者完整施工计划
 
-2026-10-26。R15／0.16已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15.0，基线`86d6c1d8377ee3ec81adc11bb872cd932e02c0bb`。源码、直接合同与独立工具已交付语法/格式静态记录，根整批类型静态已过、功能未验。本计划按真实记录域分开特殊热作者与普通桥面/GUI射线，不追改R9/R14封存资料。
+2026-10-26。R15／0.16受支持闭环已验，最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)。首实现检查点为`39c8ebbef6590e737bdb10324519cd9672c3d4c5`；根类型、CPU/race各91主/118子、唯一受控GPU六图及真实HTTP/MCP/唯一保存/新PID通过，见[最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。本计划保原记录域和实际实施收口，不追改R9/R14封存资料或把本阶段通过冒完整目标完成。
 
 ## 1. 本阶段完整范围
 
@@ -44,7 +44,7 @@ C 实现唯一 `SpecialCatalogProvider`，从固定冷池按 AfterDefinition／A
 
 只读 current list／choices 用 A 定义的有界分页 DTO，绑定 Doc／revision／TerrainOrder；C 实现 controller，A expose REST／MCP。旧 Snapshot.Special 仍仅冷事实。无新 SurfaceQuery／GUI 工作流。
 
-只读bootstrap由A `State.TerrainOrder uint64`提供Doc当前Surface.ScheduleInfo().Order，与DocID/revision同头，未绑定真0；C State透传，客户端先读`state.Document.TerrainOrder`。作者已提交/GPU失败后仍能按真实Doc Order读列表，不拿render scope/LastJob作替代，不取消ExpectedOrder显式要求。
+只对外`/v1/state`和MCP `v3_state`经optional `StateForRead()`捕获最近8个不同真实Doc/revision/order小值头；内部/GUI `State()`纯读，不挤占窗口。ExpectedOrder仍显式：过去正Order必须确实发出且当前revision、RequiredAuthorOrder、runtime/U/canonical、Native.AuthorKey、coverage和Persistence仍等价，返回捕获Info及`ReadFrozen=true`，不冒当前normal根；0仅实时0、未来/未发/驱逐头拒绝。同revision真实Noop作者也使旧头失效，memo没有新作者事件。正常M/Tick/LastUse继续，不加endpoint/epoch、不借RenderOrder、不pin大根。
 
 ## 5. 保存与历史：sticky canonical
 
@@ -96,9 +96,9 @@ DOO 重写需保普通 entries 原 bytes、普通 Angle／scale、版本／子�
 
 直接合同候选：新 `special_projection_test.go`、sceneimport `special_universe_test.go`／`special_catalog_provider_test.go`、app `special_author_test.go`／`special_author_view_test.go`；实际旧合同仅按影响修改，不预填通过。
 
-## 7. 独立实际输入与 HTTP 验收草稿
+## 7. 独立实际输入与 HTTP 验收范围
 
-新工具／脚本只放 `tmp/r15-20261026/` 后续全新版本目录；静态地图／oracle／PNG／SaveAs 放新 `bin/0.16.0/`。本轮不生成输入或运行工具。root 审声明并事前冻结后才集中执行。
+新工具／脚本只放 `tmp/r15-20261026/` 后续全新版本目录；静态地图／oracle／PNG／SaveAs 放新 `bin/0.16.0/`。新r3工具由根在声明/源身份审定后生成并事前冻结；owner不自行执行。
 
 输入为完整标准 W3E／DOO 特殊 version0：active raw 至少一条 +4=FEDCBA98、至少一真实 Bounds／Height inactive、两条原序重叠 active、普通原 entries／其它成员／512B 前缀。另有非空普通水、实际岸浪／PRE2，避免无水 GPU 代完整 C 宿主链。
 
@@ -122,18 +122,18 @@ B 唯一 GPU 候选为六 copy＋一次真实旧无图包，十个事前独立�
 
 ## 8. 施工顺序与两次提交
 
-1. 根已审计划、精确API和三路机器映射，冻结142路径并明确整批授权。当前0.16已整批静态交付、根类型静态已过/功能未验，最新已验0.15；额外必要路径先报根，不扩大为无关模块。
+1. 根已审计划、精确API和三路机器映射，实施/修复白名单沿真实依赖冻结；最终145路径中仅新增0.16验收报告，716项功能验收来源与提交前纯文本格式修复分层记录。当前受支持闭环已验，额外新模块仍须根另行授权。
 2. 三 owner 完成本批全部生产、直接合同、独立fixture／audit／HTTP入口；先各自语法／格式及源身份核，交完整 READY。禁止边写边自行功能测试。
 3. 根审源码、暂存白名单，把计划与完整实现保存第一检查点，明确功能未验；计划不单独提交，不独立 meta。
 4. 根集中直接CPU／race、唯一GPU、HTTP／MCP新帧／唯一保存／独立审计／新PID；收齐后owner整批修复，再根定向复验。修复与验收完成保存第二检查点。
 5. 维护文档逐项：`AGENTS.md` 仅当前事实／索引；`README.md`、`docs/CONSTRUCTION-PLAN.md`、`RENDER-BEHAVIOR.md`、`EDIT-SAVE-DEPENDENCIES.md`、`PROTOCOL-AND-EVIDENCE.md`、`INTERFACES.md`、新正式 R15 计划。拆清 C 类作者与 B 桥 top 全局待办，不把后者写成本阶段已接或前置。app版本C，rc／build／verify版本B。
-6. 只有真实结果齐后第二检查点新增 `docs/ACCEPTANCE-0.16.0.md` 并更新“最新已验”；旧0.15报告、R14计划及全部封存材料不改，不预填未来提交SHA，不推送／打标签／改写历史。
+6. 本报告、修复与验收随第二检查点一并保存，提交身份以Git记录为准；封存使用已测EXE同字节并由manifest记录，不替代原构建来源。旧0.15报告、R14计划及全部封存材料不改，不预填未来SHA，不推送／打标签／改写历史。
 
-语法和最终相关主名按真实完整实现冻结。当前候选新旧映射见本目录 JSON；不会为省事全量运行，也不会把局部通过表述成完整 War3／KKWE 总目标完成。
+最终相关集合为十包91主＝26新＋65直接旧，根CPU/race各118子全过；不运行整仓或把局部范围表述成完整War3／KKWE总目标完成。逐层来源见[0.16报告](ACCEPTANCE-0.16.0.md)。
 
 ## 9. 已审精确接口与冻结入口
 
-完整A声明见[api-r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)，A逐文件与直接合同见[白名单](../tmp/r15-20261026/a-interface-r1/whitelist-r1.json)、[合同映射](../tmp/r15-20261026/a-interface-r1/contracts-r1.md)；C具体签名与原28产品候选路径；实际必要纹理/mip/Terrain读取追加至31生产见[跨层合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)与[机器映射](../tmp/r15-20261026/c-audit-r1/path-and-validation-map-r1.json)。B精确[接口](../tmp/r15-20261026/b-audit-r1/api-r1.md)、[15路径白名单](../tmp/r15-20261026/b-audit-r1/whitelist-r1.json)、[4新/7旧候选映射](../tmp/r15-20261026/b-audit-r1/verification-map-r1.json)及[唯一GPU计划](../tmp/r15-20261026/b-audit-r1/gpu-plan-r1.md)已齐；A/B/C确认同一接口；根已以[implementation-freeze-r3](../tmp/r15-20261026/root-coordination/implementation-freeze-r3/summary.json)冻结142路径并整批授权，现已整批静态交付。
+完整A初始声明见[api-r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)，A逐文件/合同见[白名单](../tmp/r15-20261026/a-interface-r1/whitelist-r1.json)和[映射](../tmp/r15-20261026/a-interface-r1/contracts-r1.md)；C[跨层合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)/[机器映射](../tmp/r15-20261026/c-audit-r1/path-and-validation-map-r1.json)及B[接口](../tmp/r15-20261026/b-audit-r1/api-r1.md)/[唯一GPU计划](../tmp/r15-20261026/b-audit-r1/gpu-plan-r1.md)保形成时精确候选。实际冻结以根[r9授权](../tmp/r15-20261026/root-coordination/implementation-freeze-r9/authorization.json)及其继承白名单为准：145路径，A62/B18/C65，其中C32生产；本次仅九文档维护，产品Go/测试/版本/预算、独立工具和输入继续冻结，B另做verify脚本LF等价格式修复。
 
 | owner/入口 | 已审签名与语义 |
 | --- | --- |
@@ -142,20 +142,24 @@ B 唯一 GPU 候选为六 copy＋一次真实旧无图包，十个事前独立�
 | A绑定/目录桥 | `Document.BindSpecialUniverse(docID string,revision uint64,u *special.ResourceUniverse,catalogs SpecialCatalogProvider) error`；provider三法为ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog，完整Input/Quote由A定义、C实现 |
 | A唯一Plan | `TerrainPlan.SpecialTransition() *SpecialTransition`及`Validate(before *cliff.State,expectedUniverse cliff.Key) error`；child/outer同型，水原3段不变，组合prefix和最终特殊目录强核 |
 | C只读 | `Controller.ReadSpecial(editdoc.SpecialQuery) (editdoc.SpecialView,error)`、`ReadSpecialChoices(editdoc.SpecialChoiceQuery) (editdoc.SpecialChoicePage,error)`；Limit1..256、显式Doc/rev/order，当前列表与冷摘要分域 |
-| A/C读启动头 | A `State.TerrainOrder uint64`从Doc当前真实Surface.ScheduleInfo().Order封入同一State；C原样透传，未绑定真0。作者提交而GPU失败也从`state.Document.TerrainOrder`取ExpectedOrder，不取render scope/LastJob |
+| A/C读启动头 | `Document.StateForRead() State`、`Controller.StateForRead() Snapshot`仅对外捕8槽真实头，`ReadFrozen`响应捕获Info；内部State纯读，私有作者边界全核，0非通配 |
 | C纯编码 | `doo.MeasureSpecialProjection(count uint32,at SpecialRecordReader,maxBytes uint64) (SpecialProjectionInfo,error)`、`EncodeSpecialProjection(count,at,maxBytes) ([]byte,error)`；流式hash/先信用后分配，不持latch |
 | A/C输入尺寸 | A `Document.OriginalMemberSize(name string) (uint64,error)`；C `gamedata.Client.SizeSource(name string) (uint64,string,error)`，同winning source、不先Read假报价 |
 | B当前/恢复键 | BudgetIdentity/CliffRecoveryInfo新增SpecialRuntimeKey、SpecialAuthorKey，Quote新增After两键，类型render.AssetKey。AuthorKey仅runtime canonical编码；Doc effective/saved另域，旧CP与最终当前各自核键 |
 
-根已冻结路径/API并收到整批静态交付，[第三次类型静态检查](../tmp/r15-20261026/root-coordination/typecheck-r2/summary.json)已通过十个直接产品包及其测试、独立夹具工具包编译，退出码0、产品输入身份保持；`^$`未执行任何测试主函数或工具生成。功能/构建/Git仍仅根集中执行；实现/验收按两检查点保存，当前没有0.16功能通过结论。[首次Archive.Size接口错误](../tmp/r15-20261026/root-coordination/typecheck-r0/summary.json)及[第二次缺失slk导入](../tmp/r15-20261026/root-coordination/typecheck-r1/summary.json)均已修复，原记录仅保留过程来源。
+根已收到整批静态交付，最终[类型r6](../tmp/r15-20261026/root-coordination/types-r6/summary.json)通过十个直接产品/测试包及新工具编译；`^$`不执行测试主或工具生成，功能另由根集中执行。[早期Archive.Size错误](../tmp/r15-20261026/root-coordination/typecheck-r0/summary.json)和[缺失slk导入](../tmp/r15-20261026/root-coordination/typecheck-r1/summary.json)均已修复，原件保留过程来源，不是当前阻断。
 
 
-## 实施收口补充（源码已接，功能待验）
+## 实施与集中验收收口（受支持闭环已验）
 
-根最新冻结[r3](../tmp/r15-20261026/root-coordination/implementation-freeze-r3/summary.json)共142路径，A62/B18/C62；其中A生产45（含真实逐setter登记hook），C生产31。额外纹理、mip和Terrain表读取均只在固定池域采用同源尺寸预扣，nil旧入口/选源/constructor-null/坏覆盖/解码/flags/mip语义保持。普通与special实际纯资源在最终Surface之前前移：真实Native/raw/footprint/Height→纯Probe→资源目录枚举（2×2只作路径目录，不冒真实地图）→固定池实际模型/纹理源key→CompileUniverse→唯一CompileCold最终Native→真实Pathing/Selection/Surface。Provider仅构小目录，无热IO/CRT。Definition动态及唯一cold provenance归A D/R去重，固定U/RGBA留C冷账。
+固定池普通/special资源、size-before-read、预扣/分叉退款与Native/动态Definition分账已由直接CPU/race验证。cold保持真实Native/raw/footprint/Height→纯Probe→资源目录枚举→实际已备源key→CompileUniverse→唯一CompileCold最终Native→Pathing/Selection/Surface；provider无热IO/CRT。动态Definition及唯一cold provenance归A D/R，固定U/RGBA留C冷账，不能把临时峰值写入存活CatalogBytes。
 
-每Place独立原+B/真实margin0收集→该Place层尾→清+B，不能跨Steps合并执行。原纯special没有即时5804E0/WPM/FX调用；后继真实WORD8000 Build保序。结构接纳时按新Definition/最终Native局部物化当前selector贡献并置PathingTouched，是明确V3缓存/保存策略，不能冒原即时调用，Save也不能漏新footprint。
+每Place独立原+B/真实margin0收集→该Place层尾→清+B；纯special无即时5804E0/WPM/FX调用，后继WORD8000 Build保序。结构接纳时按新Definition/最终Native局部物化当前selector并置PathingTouched，是V3缓存/保存策略。ramp前向只清，受信原28B历史以不可伪造AllowsRampChange逐点证明恢复，不借History布尔放shadow/水。
 
-ramp前向只清；原28B历史可恢复原ramp1，C/B仅消费A不可伪造AllowsRampChange逐点证明，核private原登记/方向、完整parent点及双History，不用History布尔开shadow/水。
+最终输入为[fixture-r3](../tmp/r15-20261026/c-acceptance-fixture-r3/README.md)与[HTTP-r3](../tmp/r15-20261026/c-http-acceptance-r3/README.md)。标准v25 W3I、真实字面路径、x13..15/y13..15独立湿区满足非空water/shore/PRE2前置；原25旗低地保留，扩展plateau与135尾的五点on/off差异完整事前推导。r3地图和九个旧References与r2相同，只新增RedoPlace，根已独立生成/审计/冻结；旧r0/r1/r2和失败全部保留。
 
-独立工具源码：[夹具/整尾审计](../tmp/r15-20261026/c-acceptance-fixture-r0/README.md)、[HTTP/MCP主/冷开](../tmp/r15-20261026/c-http-acceptance-r0/README.md)。夹具设计采用实际客户端水/岸浪/PRE2与Map显式非对称YCx1/YCx2；含active FEDCBA98、重叠原序、Bounds inactive、合法非C冷型及完整普通DOO entry。计划P00–P03先place/reset/remove/history，deep前按独立启动窗及真实有界ShoreMaintenance冻结全7B候选；P04–P07自动清退/历史/135两profile/暖恢复/唯一Save，P08新进程冷开。共享流以实际调用为输入，不能冒整dispatcher独立oracle。保存逻辑与字节写集按真实结果分别记录。独立工具包已通过根`^$`类型编译，尚未生成输入或运行工具/HTTP；最新已验仍0.15。
+[原序Redo原窗](../tmp/r15-20261026/a-readonly-redo-r0/facts-r0.md)确认origin删除不按TypeID/Handle筛选：Place[C,N]→Undo[C,A,B]→Redo[C,B]。真实HTTP-r4严格核独立RedoPlace全7B/WPM/runtime/尾，再显式Place N2回[C,N2]，继续原跨TypeID Reset、Remove/Undo与deep自动清退；不是跳过Redo或修改产品迎合旧参考。
+
+根[最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)确认：CPU/race-r3各91主/118子/0skip，唯一gpu-r3六copy＋一次实际旧无图包/十控点及六图查看通过。HTTP-r4主八phase五图、新PID一图、off六phase两图全过且八图逐张查看；deep三段81词、两profile事前候选与15Lower通过，唯一Save及完整独立审计通过。
+
+实际构建为首实现`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复、2080项构建选源，功能验收716项指纹`207ac8c66f69ff21c6c673e217ee48ee0666cdb32b1ed08eca7a22db9ee81b8b`。独立引用修复未改产品，复用r3 CPU/race/GPU和同一EXE；提交前verify脚本仅LF规范化后，最终716项指纹为`d75ce631f43ded0899f2320b48db5e1491047ae103cea91f4627c088f0cd91c5`，其它715项和全部2080构建选源保持，见[等价证明](../tmp/r15-20261026/root-coordination/final-source-equivalence-r0/summary.json)。准确二进制、写集、受控Stop及未完成边界见[0.16报告](ACCEPTANCE-0.16.0.md)，不填未来提交身份或声称正常Close/原生逐帧1:1。

@@ -129,6 +129,7 @@ type Document struct {
 	specialOriginalTailKey                        [32]byte
 	specialOriginalTail                           []byte
 	specialPending                                *specialTransaction
+	specialReads                                  specialReadWindow
 	batchRetained                                 uint64
 	nativeHeld                                    [4]*water.NativePointView
 	nativeHeldCount                               int
@@ -343,6 +344,17 @@ func (d *Document) publishState() {
 
 func (d *Document) State() State { return *d.view.Load() }
 
+// StateForRead只供对外bootstrap捕获有限读头；内部及GUI State不占用读窗口。
+func (d *Document) StateForRead() State {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	state := d.State()
+	if !d.dead.Load() {
+		d.captureSpecialReadLocked()
+	}
+	return state
+}
+
 func (d *Document) InitialScene() (SceneSeed, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -390,6 +402,7 @@ func (d *Document) Close() error {
 	d.specialUniverse = nil
 	d.specialCatalogs = nil
 	d.specialPending = nil
+	d.specialReads = specialReadWindow{}
 	d.specialOriginalTail = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.originalGroundIDs, d.savedGroundIDs = nil, nil

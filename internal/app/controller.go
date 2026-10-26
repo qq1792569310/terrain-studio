@@ -1248,6 +1248,15 @@ func (c *Controller) install(e event) (result error) {
 }
 
 func (c *Controller) State() Snapshot {
+	return c.state(false)
+}
+
+// 外部HTTP/MCP读头捕获有界special窗口；内部与GUI继续纯State，避免高频挤掉已发头。
+func (c *Controller) StateForRead() Snapshot {
+	return c.state(true)
+}
+
+func (c *Controller) state(forRead bool) Snapshot {
 	c.mu.RLock()
 	d, r, p := c.doc, c.renderer, c.prepared
 	blocked := c.renderBlocked
@@ -1293,7 +1302,11 @@ func (c *Controller) State() Snapshot {
 	}
 	c.mu.RUnlock()
 	if d != nil {
-		s.Document = d.State()
+		if forRead {
+			s.Document = d.StateForRead()
+		} else {
+			s.Document = d.State()
+		}
 	}
 	if r != nil {
 		s.Render = r.Status()

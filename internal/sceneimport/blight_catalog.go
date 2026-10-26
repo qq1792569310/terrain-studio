@@ -3,6 +3,7 @@ package sceneimport
 import (
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"strings"
 
 	"kaijuengine.com/rendering"
@@ -123,6 +124,16 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	if p == nil || b == nil || p.Cliffs == nil || p.Cliffs.State == nil || p.Cliffs.State.Layout() == nil || p.Scene.Cliffs == nil {
 		return errors.New("荒芜没有真实R6全点冷基线")
 	}
+	native, surfaceNative := p.Scene.NativePoints, p.Cliffs.State.NativePoints()
+	if (native == nil) != (surfaceNative == nil) {
+		return fmt.Errorf("%w：荒芜Scene/Surface的Native根不在同一域", render.ErrConflict)
+	}
+	if native != nil {
+		a, s := native.Info(), surfaceNative.Info()
+		if a.Key != s.Key || a.SourceSHA != s.SourceSHA || a.SourceSHA != p.Cliffs.State.Info().GroundStamp.SourceSHA || a.Width != s.Width || a.Height != s.Height || a.Width != p.Scene.Terrain.Width || a.Height != p.Scene.Terrain.Height {
+			return fmt.Errorf("%w：荒芜Scene/Surface的Native键、盘源或尺寸不同", render.ErrConflict)
+		}
+	}
 	if progress != nil {
 		progress("准备现存荒芜地表与真实资源")
 	}
@@ -160,7 +171,7 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	// 数量预算绑定已编译R6的真实布局；显式0上限不能当作无限容量。
 	layout := p.Cliffs.State.Layout().Info()
 	limits := blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
-	input := blight.ColdInput{Definition: definition, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Surface: p.Cliffs.State, Limits: limits}
+	input := blight.ColdInput{Definition: definition, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Native: native, Deformation: water.GroundDeformationInactive}}, Surface: p.Cliffs.State, Limits: limits}
 	estimate, compile := blight.EstimateCold, blight.CompileCold
 	if p.Cliffs.State.LogicalCold() {
 		estimate, compile = blight.EstimateLogicalCold, blight.CompileLogicalCold
@@ -187,7 +198,8 @@ func (i *importer) prepareBlight(p *Prepared, b *cliffBuilder, progress func(str
 	p.Blight = &PreparedBlight{CatalogHash: blightCatalogIdentity(m), Definition: definition, State: state, Manifest: m, CatalogIncrementBytes: before - b.budget.remaining}
 	p.Scene.Blight = &render.BlightSource{Definition: definition, State: state, Texture: m.Binding, Outcome: m.Outcome, Extended: m.Extended, Profile: m.Profile}
 	p.Scene.Environment.ShowBlight = true
-	p.Cliffs.CatalogBytes = b.budget.limit - b.budget.remaining
+	// Native和动态special已转D/R根并集，联合荒芜收口不能再把它们混入稳定冷目录。
+	p.Cliffs.CatalogBytes = b.budget.catalogBytes(0)
 	p.Cliffs.Manifest.CatalogBytes = p.Cliffs.CatalogBytes
 	p.Cliffs.CatalogHash = cliffCatalogIdentity(p.Cliffs.Manifest)
 	p.Scene.Cliffs.Key = p.Cliffs.CatalogHash

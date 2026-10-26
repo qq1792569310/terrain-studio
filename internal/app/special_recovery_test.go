@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -48,6 +52,17 @@ func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurfa
 		t.Fatal("受信夹具两域旧base不同", oldBlightInfo, oldSurface)
 	}
 	before := cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}
+	if p.Scene.NativePoints != nil {
+		if d.Native == nil {
+			plan.abort()
+			t.Fatal("真实作者缺Native后继")
+		}
+		if err = d.Native.Validate(p.Scene.NativePoints); err != nil {
+			plan.abort()
+			t.Fatal("作者Native不是已接纳根的后继", err)
+		}
+		before.View.Native, before.View.Patch = d.Native.After(), nil
+	}
 	next := stamp
 	next.Revision = d.Revision
 	u, err := cliff.HeightUpdate(surface.state, cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
@@ -71,11 +86,11 @@ func r9AcceptAuthor(t *testing.T, p *sceneimport.Prepared, surface *terrainSurfa
 	sceneBlight.State = bp.Next
 	p.Scene.Blight = &sceneBlight
 	publishTerrainMirror(p, plan, u.Next)
-	for _, v := range delta.Terrain {
-		p.Scene.Terrain.Points[v.Index] = v.After
-		copy(p.GroundBytes[int(v.Index)*7:], v.After[:])
-	}
+	updatePreparedMirror(p, d)
 	p.Scene.Revision = d.Revision
+	if p.Scene.NativePoints != u.Next.NativePoints() {
+		t.Fatal("Surface与Scene未发布同一实际Native")
+	}
 }
 
 func TestR9ControllerSpecialRecoveryKeepsCheckpointAndTail(t *testing.T) {
@@ -131,13 +146,13 @@ func TestR9ControllerSpecialRecoveryKeepsCheckpointAndTail(t *testing.T) {
 		if e != nil || len(bridged.Terrain) != len(d.Points) {
 			t.Fatal("尾经过C桥丢完整点", e)
 		}
-		for _, v := range d.Points {
-			index := v.Y*17 + v.X
-			fresh.Scene.Terrain.Points[index] = v.After
-			copy(fresh.GroundBytes[index*7:], v.After[:])
-		}
+		updatePreparedMirror(fresh, d)
 		fresh.Scene.Revision = d.Revision
 		tail = append(tail, renderTailEntry{delta: &d})
+	}
+	native, err := doc.ReadNativePoints(doc.State().DocID, doc.State().Revision)
+	if err != nil || native == nil || native != fresh.Scene.NativePoints {
+		t.Fatal("完整四尾终点没有到达Document真实Native", err)
 	}
 	if err = prepareRenderRecovery(p, fresh, 3, shadow, tail); err != nil {
 		t.Fatal(err)
@@ -206,11 +221,85 @@ func TestR9ControllerSpecialFailureKeepsAuthorAndRetry(t *testing.T) {
 	if fresh.Special.Definition != p.Special.Definition || !sceneimport.SameResources(p, fresh) {
 		t.Fatal("恢复重Bind/改变源规则")
 	}
-	for _, v := range d.Points {
-		index := v.Y*17 + v.X
-		fresh.Scene.Terrain.Points[index] = v.After
-		copy(fresh.GroundBytes[index*7:], v.After[:])
+	if fresh.SpecialUniverse != p.SpecialUniverse || fresh.Special.Definition.ResourceUniverse() != p.SpecialUniverse.Universe || fresh.Cliffs.CatalogBytes != p.Cliffs.CatalogBytes || fresh.Cliffs.CatalogHash != p.Cliffs.CatalogHash || fresh.TopologyReady() {
+		t.Fatal("预览恢复重造固定U/冷目录或升级作者资格")
 	}
+	for _, target := range []string{"war3map.doo", "model0.mdl"} {
+		t.Run("真实单源篡改拒绝/"+target, func(t *testing.T) {
+			original, e := mpq.Open(doc.State().SourcePath)
+			if e != nil {
+				t.Fatal(e)
+			}
+			t.Cleanup(func() { _ = original.Close() })
+			names, e := original.Enumerate()
+			if e != nil {
+				t.Fatal(e)
+			}
+			newPath := filepath.Join(t.TempDir(), "single-source-change.w3x")
+			archive, e := mpq.Create(newPath, 4096)
+			if e != nil {
+				t.Fatal(e)
+			}
+			changed := false
+			for _, name := range names {
+				if strings.EqualFold(name, "(listfile)") || strings.EqualFold(name, "(attributes)") {
+					continue
+				}
+				body, e := original.Read(name)
+				if e != nil {
+					_ = archive.Close()
+					t.Fatal(e)
+				}
+				if strings.EqualFold(name, target) {
+					changed = true
+					if target == "war3map.doo" {
+						parsed, e := doo.Parse(body)
+						if e != nil || len(parsed.Special) < 24 {
+							_ = archive.Close()
+							t.Fatal("原特殊尾夹具无完整首行", e)
+						}
+						parsed.Special[12] ^= 1
+						body, e = parsed.Build()
+						if e != nil {
+							_ = archive.Close()
+							t.Fatal(e)
+						}
+					} else {
+						body = append(bytes.Clone(body), []byte("\n// 只改变实际模型来源正文，几何声明不变。\n")...)
+					}
+				}
+				if e = archive.Upsert(name, body); e != nil {
+					_ = archive.Close()
+					t.Fatal(e)
+				}
+			}
+			if e = archive.Close(); e != nil || !changed {
+				t.Fatal("没有实际改中单一原资源", e)
+			}
+			other, e := editdoc.Open(newPath, editdoc.OpenOptions{DocumentID: p.Scene.DocID, WorkDir: t.TempDir(), BrushRules: &p.Rules, Random: r8AppProcess(t)})
+			if e != nil {
+				t.Fatal(e)
+			}
+			t.Cleanup(func() { _ = other.Close() })
+			if e = bindPreparedNative(other, p); e != nil {
+				t.Fatal(e)
+			}
+			beforeNative, e := other.ReadNativePoints(other.State().DocID, other.State().Revision)
+			if e != nil {
+				t.Fatal(e)
+			}
+			candidate, e := sceneimport.PrepareRecovery(context.Background(), other, p)
+			afterNative, readErr := other.ReadNativePoints(other.State().DocID, other.State().Revision)
+			originalNative, originalErr := doc.ReadNativePoints(doc.State().DocID, doc.State().Revision)
+			if e == nil || candidate != nil || readErr != nil || originalErr != nil || beforeNative != afterNative || originalNative != d.Native.After() || p.Special.Definition != fresh.Special.Definition {
+				t.Fatal("真实source/raw变化未拒绝或候选污染Doc Native/provenance", e, readErr, originalErr)
+			}
+		})
+	}
+	if d.Native == nil || fresh.Scene.NativePoints != d.Native.After() {
+		t.Fatal("真实重读未接已提交作者Native")
+	}
+	updatePreparedMirror(fresh, d)
 	fresh.Scene.Revision = d.Revision
 	if err = prepareRenderRecovery(p, fresh, 1, shadow, []renderTailEntry{{delta: &d}}); err != nil {
 		t.Fatal(err)

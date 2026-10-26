@@ -25,6 +25,7 @@ type TopologyWork struct {
 	Ramp, RampFailure, History, Deferred                   bool
 	GroundIDs                                              []FourCC
 	AuthorAppendCount                                      uint32
+	nativeBaseline                                         *water.NativePointView
 }
 type TopologyInput struct {
 	Prefix *CliffPrefixTransition
@@ -1131,8 +1132,8 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 		}
 		var e error
 		nativeLimit := in.Limits.MaxOwnedBytes
-		if in.Before.View.Native != nil {
-			owned, err := water.NativePointsOwnedBytes([]*water.NativePointView{next.native, in.Before.View.Native})
+		if in.Before.View.Native != nil || in.Work.nativeBaseline != nil {
+			owned, err := water.NativePointsOwnedBytes([]*water.NativePointView{next.native, in.Before.View.Native, in.Work.nativeBaseline})
 			if err != nil {
 				return nil, err
 			}
@@ -1275,6 +1276,17 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-order", "前驱未调度或Order非后继")
 	}
 	original := in.Work
+	limits := in.Limits
+	oldOwned := before.Cost().OwnedBytes
+	if oldOwned > limits.MaxOwnedBytes {
+		return nil, SchedulePatch{}, fault(CapacityExceeded, "deferred-height", "前驱已超过作者候选信用")
+	}
+	heightSources, heightCopied, e := appendHeightSources(before.schedule.heightSources, in.Changes, limits.MaxOwnedBytes-oldOwned)
+	if e != nil {
+		return nil, SchedulePatch{}, e
+	}
+	// 新来源候选在纯拓扑构造期间也存活，不能让两者分别占满同一上限。
+	in.Limits.MaxOwnedBytes -= heightCopied
 	in.Work.Deferred = true
 	in.Work.DirtyRebuildChunks = nil
 	in.Work.HeightChunks = nil
@@ -1298,6 +1310,8 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	r.resident = append([]ChunkID(nil), before.schedule.resident...)
 	r.order = order
 	r.required = order
+	r.heightSources = heightSources
+	r.copied += heightCopied
 	updates := map[uint32]ChunkSchedule{}
 	mark := func(id ChunkID, bits uint16) {
 		v, ok := updates[uint32(id)]
@@ -1349,6 +1363,9 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	n.schedule = &r
 	n.refreshTopologyCost()
 	n.seal()
+	if e := costWithin(n.Cost(), limits); e != nil {
+		return nil, SchedulePatch{}, e
+	}
 	p.info.AfterKey = n.key
 	p.info.RuntimeChanged = n.derived != before.derived
 	p.patch.Next = n

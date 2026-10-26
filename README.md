@@ -2,25 +2,25 @@
 
 独立的 Warcraft III 地形预览与编辑器。目标是完整 War3 真实渲染 1:1 与 KKWE 真实编辑，冲突时优先 KKWE 可编辑渲染方式。
 
-2026-10-26。最新已验版本是 **0.15.0**；[R14深浅水作者](docs/R14-WATER-AUTHOR-PLAN.md)、普通cliff水尾、真实CliffID追加、首次水型激活及Native已证域已完成受支持闭环。地形编辑通过 HTTP/MCP，已有 GUI 保留。
+2026-10-26。最新已验版本是 **0.16.0**；[R15特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)的受支持category-C编辑、全部直接派生/历史/恢复、canonical尾保存与新PID冷开通过。地形编辑及验收通过 HTTP/MCP，已有 GUI 保留。
 
-[R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收。本批交付覆盖category-C置放/删除、显式TargetTypeID重置与V3原子位移、自动层清退及全部派生/历史/恢复/尾保存的源码、直接合同和独立工具；根整批类型静态已过，功能未验，不改变最新已验版本。
+本阶段实际来源、验证层次和限制见[0.16.0验收报告](docs/ACCEPTANCE-0.16.0.md)与[根最终汇总](tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。完整V3与原生逐帧1:1仍未完成。
 
 ## 最新已验范围
 
-[0.15.0验收报告](docs/ACCEPTANCE-0.15.0.md)确认完整作者、全部直接消费者、两profile、历史/暖恢复、唯一保存与同EXE新PID冷开通过。本版EXE为19585024B，SHA256 `64c69532685bbf2c3f238efab5cf504016efc702349e9e56d88e2d0170960ac6`；实际来源为实现提交`5866728`加已录dirty源、2064项真实编译选源，维护提交不代替编译来源。
+[0.16.0验收报告](docs/ACCEPTANCE-0.16.0.md)确认有序Place/Remove/Reset、显式TypeID方向与V3原子位移、全部层变化自动清退、Native/28B原序历史、真实0x8000后继Build、水/岸浪/PRE2及保存冷开闭环。已测EXE为20042752B，SHA256 `f1e5a11e903862e39966c8e82b35a9b83181d061aad612c7be91548c5e96eb11`；实际构建来源为实现提交`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复，维护提交不替代编译来源。
 
 | 已有能力 | 范围与限制 |
 |---|---|
 | 地形作者 | 五height水/邻水135约束、deep/shallow三段、普通cliff五算子及完整水尾、普通纹理/干陆荒芜、native/composite坡道；raw高度保干陆域 |
 | 材质与调度 | 完整作者表、真实可达材质准备、合法 append、逐块 BuiltPalette/执行态、延迟维护及同 Doc 恢复；作者表与运行缓存分开 |
-| 地形显示 | 普通地面、SavedSHD receiver、固定bshd、普通水及真实岸浪、普通cliff/ramp、荒芜、现存DOO特殊地形和已支持的局部派生 |
+| 地形显示 | 普通地面、SavedSHD receiver、固定bshd、普通水与真实岸浪、cliff/ramp、荒芜及现存/热编辑特殊地形的直接局部派生 |
 | 模型与宿主 | 合格经典动态主网格、纯效果/混合模型PRE2共同消费者、实例时钟/材质、有限资源缓存、后台加载和有身份的新帧 |
-| 编辑与保存 | 同一作者队列、CAS/幂等/历史、W3E/DOO/WPM 按真实改动写出、原包保护、独立审计与同 EXE 新 PID 重开 |
+| 编辑与保存 | 同一作者队列、CAS/幂等/原序历史、特殊尾sticky canonical、按真实写集保存、独立审计与同EXE新PID重开 |
 
-0.15.0有效CPU/race各72唯一主＝26新＋46直接旧：本轮各64主/98子通过，8个未受改动纯核沿原通过来源，不冒最终72主整体重跑。唯一GPU实际5copy＋1旧无图包/3内部控点；实际客户端main5＋冷开1＋off2共8PNG通过并由根看图。on15Lower为−64、独立off为−97.5，均为raw地高解码值，不含cliff层/水型偏移；Save恰1次，逻辑与独立字节改变均为W3E/WPM，完整头/7B/WPM、512B前缀和其它成员保持。测试进程受控Stop，不列正常GUI退出验收。
+0.16.0十包CPU/race各91主＝26新＋65直接旧、118子全部通过且0skip；唯一受控Vulkan六copy＋一次实际旧无图包/十控点与六图查看通过。实际客户端main五＋冷开一＋off二共八图通过且根逐张查看；on/off15Lower分别为raw地高解码值−64/−97.5，不含cliff层/水型偏移。Save恰一次，逻辑Written与独立ByteChanged均为DOO/W3E/WPM，仍分层核对完整7B/WPM/尾、普通DOO、512B前缀和其它成员。r4复用未改产品的r3 CPU/race/GPU及同EXE；测试进程受控Stop，不列正常GUI关闭/析构验收。
 
-完整V3、零售逐帧1:1、PREM/丝带/附件/局部灯/完整环境、任意水位/其余组合仍未完成。special热作者现列R15静态交付/功能待集中验收；特殊尾没有普通Angle，普通B类桥面top、完整GUI射线与全图offset另列全局待办，不混入本阶段作者字段或前置。VIEW法线光照桥、缓存归一及NaN primitive安全消费为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持，不声称原heap或整图1:1。性能不能成为永久省略效果的理由。
+完整V3、零售逐帧1:1、PREM/RIBB、附件/局部灯/完整环境、未覆盖地形组合仍未完成。特殊尾没有普通Angle/Scale/Z，方向由显式TargetTypeID表达；普通B类桥面top、完整GUI射线与全图offset仍为独立全局待办。VIEW法线光照桥、有限缓存归一、NaN primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持，不声称原heap峰值或整图1:1。下一RIBB仅只读候选，尚未授权实施。
 
 ## 使用与构建
 

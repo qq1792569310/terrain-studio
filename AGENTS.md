@@ -1,8 +1,8 @@
 # V3 开发约定
 
-2026-10-26 更新。用户已恢复推进完整 War3 真实渲染 1:1 与 KKWE 真实编辑；旧检查点后的暂停与“不开展 0.13”不再是当前指令。最新已验版本为 [0.15.0](docs/ACCEPTANCE-0.15.0.md)：[R14完整深浅水作者](docs/R14-WATER-AUTHOR-PLAN.md)、普通cliff水尾、真实CliffID追加、首水与Native已证域的HTTP/MCP作者、直接派生、历史/暖恢复、唯一保存和新PID冷开在受支持域内通过。完整目标仍按下列边界推进。
+2026-10-26 更新。用户已恢复推进完整 War3 真实渲染 1:1 与 KKWE 真实编辑；旧检查点后的暂停与“不开展 0.13”不再是当前指令。最新已验版本为 [0.16.0](docs/ACCEPTANCE-0.16.0.md)：R15受支持category-C特殊热作者、全部直接派生/历史/恢复、canonical尾保存与同EXE新PID冷开通过。此前R14深浅水及Native已证域继续有效；完整目标仍按下列边界推进。
 
-当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局待办，当前不新增SurfaceQuery或GUI编辑验收。
+当前 [R15／0.16特殊地形热作者](docs/R15-SPECIAL-AUTHOR-PLAN.md)已完成受支持闭环，根类型、CPU/race各91主/118子、受控GPU六图、真实HTTP/MCP八图及唯一保存独立审计通过。范围为真实category-C置放/删除、显式目标TypeID重置及V3原子位移、层变化自动清退、全部直接派生/历史/恢复与canonical尾保存；普通B类桥面top、完整GUI射线数值域和全图offset仍保留为独立全局待办，当前不新增SurfaceQuery或GUI编辑验收。
 
 ## 目标与当前边界
 

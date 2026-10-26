@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -201,7 +202,7 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 		return nil, errors.New("同文档恢复普通水定义/槽/来源目录改变")
 	}
 	if !sameCliffCatalog(previous, fresh) {
-		return nil, errors.New("同文档恢复崖坡原目录/格式/逻辑对象/规则改变")
+		return nil, fmt.Errorf("同文档恢复崖坡原目录/格式/逻辑对象/规则改变：%s", previewCatalogDifference(previous, fresh))
 	}
 	if !sameBlightCatalog(previous, fresh) {
 		return nil, errors.New("同文档恢复荒芜目录/来源/profile改变")
@@ -218,6 +219,59 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 	}
 	return fresh, nil
 }
+
+// 只报告受限的首项真实差异；不能用诊断代替完整目录相等门或放宽来源。
+func previewCatalogDifference(a, b *Prepared) string {
+	if a == nil || b == nil || a.Cliffs == nil || b.Cliffs == nil {
+		return "崖坡准备体缺失"
+	}
+	steps := 0
+	var visit func(reflect.Value, reflect.Value, string) string
+	visit = func(x, y reflect.Value, path string) string {
+		steps++
+		if steps > 4096 {
+			return path + "：首差异搜索达到4096项上限"
+		}
+		if reflect.DeepEqual(x.Interface(), y.Interface()) {
+			return ""
+		}
+		switch x.Kind() {
+		case reflect.Pointer:
+			if !x.IsNil() && !y.IsNil() {
+				return visit(x.Elem(), y.Elem(), path)
+			}
+		case reflect.Struct:
+			for n := 0; n < x.NumField(); n++ {
+				if x.Type().Field(n).PkgPath != "" {
+					continue
+				}
+				if found := visit(x.Field(n), y.Field(n), path+"."+x.Type().Field(n).Name); found != "" {
+					return found
+				}
+			}
+		case reflect.Slice, reflect.Array:
+			if x.Len() == y.Len() {
+				for n := 0; n < x.Len(); n++ {
+					if found := visit(x.Index(n), y.Index(n), fmt.Sprintf("%s[%d]", path, n)); found != "" {
+						return found
+					}
+				}
+			} else {
+				return fmt.Sprintf("%s长度%d→%d", path, x.Len(), y.Len())
+			}
+		}
+		if x.Kind() != reflect.String && x.Kind() != reflect.Bool && (x.Kind() < reflect.Int || x.Kind() > reflect.Float64) {
+			return fmt.Sprintf("%s（%s）不同", path, x.Kind())
+		}
+		text := fmt.Sprintf("%s %v→%v", path, x.Interface(), y.Interface())
+		return string([]rune(text)[:min(256, len([]rune(text)))])
+	}
+	if result := visit(reflect.ValueOf(a.Cliffs.Manifest), reflect.ValueOf(b.Cliffs.Manifest), "Manifest"); result != "" {
+		return result
+	}
+	return fmt.Sprintf("目录键%x→%x", a.Cliffs.CatalogHash, b.Cliffs.CatalogHash)
+}
+
 func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, editorProfiles ...EditorProfile) (*Prepared, error) {
 	profile, _ := ResolveEditorProfile("")
 	if previous != nil && previous.EditorProfile.valid() {
@@ -292,6 +346,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 				return nil, fmt.Errorf("同Doc恢复缺少已接纳Native运行根：%w", errors.Join(e, nativeErr))
 			}
 			p.Scene.NativePoints = native
+		}
+		if p.Scene.NativePoints != nil {
+			n := p.Scene.NativePoints.Info().OwnedBytes
+			if err = cliffCold.budget.reserve("native-warm-borrowed-root", "", n); err != nil {
+				return nil, err
+			}
+			cliffCold.budget.nativeRootBytes = n
 		}
 	} else if err = i.prepareNativePoints(p, cliffCold.budget); err != nil {
 		return nil, err
@@ -443,7 +504,12 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		if previous != nil {
 			old = previous.Special
 		}
-		if err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, old); err != nil {
+		if previous != nil && p.Scene.NativePoints != nil {
+			err = i.prepareSpecialNative(p, seed, doodads, dmods, cliffCold, previous)
+		} else {
+			err = i.prepareSpecial(p, seed, doodads, dmods, cliffCold, old)
+		}
+		if err != nil {
 			return nil, fmt.Errorf("特殊地形冷准备：%w", err)
 		}
 	}

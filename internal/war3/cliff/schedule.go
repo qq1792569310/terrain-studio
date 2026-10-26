@@ -111,6 +111,7 @@ type scheduleRoot struct {
 	pendingCount                             uint32
 	chunks                                   *pageNode[ChunkSchedule]
 	resident                                 []ChunkID
+	heightSources                            []PointID
 	key, pending, scope, bootstrap, coverage Key
 	tick                                     uint32
 	order, required, visible                 uint64
@@ -219,6 +220,10 @@ func (r *scheduleRoot) seal(l *GridLayout) {
 		h.Write(binary.LittleEndian.AppendUint64(nil, n))
 	}
 	for _, id := range r.resident {
+		h.Write(binary.LittleEndian.AppendUint32(nil, uint32(id)))
+	}
+	h.Write(binary.LittleEndian.AppendUint32(nil, uint32(len(r.heightSources))))
+	for _, id := range r.heightSources {
 		h.Write(binary.LittleEndian.AppendUint32(nil, uint32(id)))
 	}
 	copy(r.key[:], h.Sum(nil))
@@ -500,6 +505,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := validateSnapshot(before.layout, snapshot); e != nil {
 		return SchedulePatch{}, e
 	}
+	if (before.native == nil) != (snapshot.View.Native == nil) || before.native != nil && before.native.Info().Key != snapshot.View.Native.Info().Key {
+		return SchedulePatch{}, fault(IdentityMismatch, "schedule-native", "维护首snapshot与实际Native前驱不同")
+	}
 	if e := checkLimits(limits); e != nil {
 		return SchedulePatch{}, e
 	}
@@ -521,6 +529,14 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := preflightSchedule(before, in, snapshot, cap); e != nil {
 		return SchedulePatch{}, e
 	}
+	var heightTargets []ChunkID
+	var heightWorkspace uint64
+	if len(before.schedule.heightSources) != 0 {
+		heightTargets, heightWorkspace, e = before.deps.deferredHeightTargets(before.schedule.heightSources, cap-scheduleMetadataReserve(before))
+		if e != nil {
+			return SchedulePatch{}, e
+		}
+	}
 	n := before.Clone()
 	root := *before.schedule
 	writer := &scheduleWriter{}
@@ -528,6 +544,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	root.copied = 0
 	root.resident = nil
 	root.order = order
+	// 来源已转成此笔真实维护目标；未resident者会以下面的height dirty继续保留。
+	root.heightSources = nil
 	n.schedule = &root
 	out := SchedulePatch{Before: before.ScheduleInfo()}
 	var pinned *State
@@ -544,7 +562,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		pages := (uint64(n.layout.info.ChunkWidth)*uint64(n.layout.info.ChunkHeight) + 255) / 256
 		freezeOwned := 8192 + (pages*8+8)*512
 		freezeScratch := memoryUnionWorkspace(states, []*State{before}) + (pages*8+8)*16*64
-		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before)
+		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
 		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
 			return fault(CapacityExceeded, "schedule-freeze", "票据/目录freeze首次分配前信用不足")
 		}
@@ -555,7 +573,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
 		live := memoryUnion(states, []*State{before})
-		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace
 		if live > cap || meta > cap-live || extra > cap-live-meta {
 			return fault(CapacityExceeded, "schedule-candidate", "真实held阶段/候选与本阶段分配前上界超过预留")
 		}
@@ -589,6 +607,10 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		return nil
 	}
 	out.Surface.Next = n
+	heightDone := make(map[ChunkID]bool, len(heightTargets))
+	for _, id := range heightTargets {
+		heightDone[id] = false
+	}
 	get := func(id ChunkID) ChunkSchedule { return pageGet(root.chunks, uint32(id)) }
 	set := func(v ChunkSchedule) { scheduleSet(&root, v) }
 	action := func(kind ScheduleActionKind, id ChunkID, dirty uint16) {
@@ -636,7 +658,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if e = checkPeak(upper); e != nil {
 			return e
 		}
-		work := TopologyWork{TraceKey: scope, Ramp: true}
+		work := TopologyWork{TraceKey: scope, Ramp: true, nativeBaseline: snapshot.View.Native}
 		switch kind {
 		case ScheduleBuild:
 			work.DirtyRebuildChunks = []ChunkID{id}
@@ -645,7 +667,10 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		case ScheduleMaterial:
 			work.PrimaryDisplayChunks = []ChunkID{id}
 		}
-		p, e := PrepareTopology(n, TopologyInput{UpdateInput: UpdateInput{Before: snapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work})
+		// 每块沿上一真实维护的28B根继续；固定首snapshot不能抹掉先前块生产的normal。
+		stageSnapshot := snapshot
+		stageSnapshot.View.Native = n.native
+		p, e := PrepareTopology(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work})
 		if e != nil {
 			return e
 		}
@@ -668,6 +693,11 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			out.BlightChunks = appendUnique(out.BlightChunks, id)
 		} else {
 			v.BuiltPaletteKey = n.PaletteKey()
+		}
+		if kind == ScheduleBuild || kind == ScheduleHeight {
+			if _, target := heightDone[id]; target {
+				heightDone[id] = true
+			}
 		}
 		set(v)
 		for _, q := range p.patch.Touched {
@@ -802,6 +832,27 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			v.CacheKey = scheduleCacheKey(n, id)
 			set(v)
 		}
+	}
+	// 原生本地Actions先执行；反向读消费者在同一真实维护内只走Height，不造Build/shore。
+	for _, id := range heightTargets {
+		if heightDone[id] {
+			continue
+		}
+		v := get(id)
+		v.Dirty |= 1
+		set(v)
+		if v.Flags&3 != 3 {
+			continue
+		}
+		if e := build(id, ScheduleHeight); e != nil {
+			return SchedulePatch{}, e
+		}
+		v = get(id)
+		v.Dirty &^= 1
+		if v.CachePresent {
+			v.CacheKey = scheduleCacheKey(n, id)
+		}
+		set(v)
 	}
 	if n.runtimeCount > before.runtimeCount {
 		if n.stamp.Revision == ^uint64(0) {
@@ -971,6 +1022,64 @@ func schedulePatchBytes(p SchedulePatch) uint64 {
 }
 func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
 	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
+}
+
+func heightSourceChanged(c PointChange) bool {
+	return c.Before[0] != c.After[0] || (c.Before[1]^c.After[1])&63 != 0 || (c.Before[6]^c.After[6])&15 != 0 || (c.Before[4]^c.After[4])&0x10 != 0
+}
+
+// 只封存真实作者高度来源，不在作者阶段查询读依赖或执行PN。
+// 来源排序去重后跨连续作者/三段共享；旧CP持有的来源数组始终不可写。
+func appendHeightSources(old []PointID, changes []PointChange, maxBytes uint64) ([]PointID, uint64, error) {
+	count := 0
+	for _, c := range changes {
+		if heightSourceChanged(c) {
+			count++
+		}
+	}
+	if count == 0 {
+		return old, 0, nil
+	}
+	// 排序输入与完整候选同时存活，先核峰值；旧数组由调用方前驱账保留。
+	peak := (uint64(len(old)) + 2*uint64(count)) * 4
+	if peak > maxBytes {
+		return nil, 0, fault(CapacityExceeded, "deferred-height", "来源排序/候选分配前超额")
+	}
+	added := make([]PointID, 0, count)
+	for _, c := range changes {
+		if heightSourceChanged(c) {
+			added = append(added, c.Index)
+		}
+	}
+	sort.Slice(added, func(i, j int) bool { return added[i] < added[j] })
+	merged := func(yield func(PointID)) {
+		i, j := 0, 0
+		for i < len(old) || j < len(added) {
+			var q PointID
+			if j == len(added) || i < len(old) && old[i] < added[j] {
+				q = old[i]
+				i++
+			} else {
+				q = added[j]
+				j++
+			}
+			for i < len(old) && old[i] == q {
+				i++
+			}
+			for j < len(added) && added[j] == q {
+				j++
+			}
+			yield(q)
+		}
+	}
+	total := 0
+	merged(func(PointID) { total++ })
+	if total == len(old) {
+		return old, 0, nil
+	}
+	out := make([]PointID, 0, total)
+	merged(func(q PointID) { out = append(out, q) })
+	return out, uint64(cap(out)) * 4, nil
 }
 func scheduleStageUpper(s *State, snapshot GroundSnapshot, id ChunkID, kind ScheduleActionKind) (uint64, error) {
 	n := scheduleStagePlanningBytes(s, id) + scheduleMetadataReserve(s)

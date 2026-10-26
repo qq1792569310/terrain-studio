@@ -18,6 +18,14 @@ type specialReader interface {
 	ReadSpecialChoices(editdoc.SpecialChoiceQuery) (editdoc.SpecialChoicePage, error)
 }
 
+// 只有对外状态bootstrap占读头；旧独立controller保留纯State回退。
+func (s *Server) stateForRead() app.Snapshot {
+	if r, ok := s.controller.(interface{ StateForRead() app.Snapshot }); ok {
+		return r.StateForRead()
+	}
+	return s.controller.State()
+}
+
 func specialFind(v map[string]json.RawMessage, name string) json.RawMessage {
 	for k, r := range v {
 		if strings.EqualFold(k, name) {

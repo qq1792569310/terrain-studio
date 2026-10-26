@@ -30,7 +30,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
 		}
-		state := s.controller.State()
+		state := s.stateForRead()
 		result := stateResponse{State: state, UnsupportedTotal: len(state.Unsupported), RenderUnsupportedTotal: len(state.Render.Unsupported)}
 		if len(result.State.Unsupported) > limits.PageSize {
 			result.State.Unsupported = result.State.Unsupported[:limits.PageSize]

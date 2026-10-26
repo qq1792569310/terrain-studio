@@ -315,10 +315,21 @@ func TestR15SpecialCheckpointFourTailAndCatalogComposition(t *testing.T) {
 		before := r.TerrainState()
 		target := cliff.FourCC{'C', 'L', 'x', '2'}
 		prefix := r15Prefix(t, d, in, target)
-		c := R14TestWater(t, d, "水三段真实追加并清退", editdoc.BrushShallow, [2]float64{-512, -512}, prefix, [4]byte(target))
+		// 原点3的含末端顶点域为3..5；仅改2..4，保留末端5旧层，产生真实不连续。
+		c := R14TestWater(t, d, "水三段真实追加并清退", editdoc.BrushShallow, [2]float64{-640, -640}, prefix, [4]byte(target))
 		p := c.Terrain
-		if p == nil || p.StageCount() != 3 || p.SpecialTransition() == nil || p.SpecialTransition().Info().BeforeCatalogKey != before.TopologyCatalogKey() || p.SpecialTransition().Info().AfterCatalogKey != p.AfterSurface().TopologyCatalogKey() {
-			t.Fatal("水三段未封真实prefix/special最终链")
+		if p == nil {
+			t.Fatal("真实水作者缺Plan")
+		}
+		if p.StageCount() != 3 {
+			t.Fatal("水作者缺原三段", p.StageCount())
+		}
+		if p.SpecialTransition() == nil {
+			t.Fatal("部分层变化没有封原清退transition", before.SpecialRuntime().Info(), p.AfterSurface().SpecialRuntime().Info())
+		}
+		proof := p.SpecialTransition().Info()
+		if proof.BeforeCatalogKey != before.TopologyCatalogKey() || proof.AfterCatalogKey != p.AfterSurface().TopologyCatalogKey() {
+			t.Fatal("水三段真实prefix/special最终目录链不符", proof.BeforeCatalogKey, before.TopologyCatalogKey(), proof.AfterCatalogKey, p.AfterSurface().TopologyCatalogKey())
 		}
 		if p.AfterSurface().SpecialRuntime().Info().RuntimeCount >= before.SpecialRuntime().Info().RuntimeCount {
 			t.Fatal("水层变化没有真实清退特殊实例")

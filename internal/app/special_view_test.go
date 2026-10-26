@@ -161,6 +161,10 @@ Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`)
 	if err != nil {
 		t.Fatal("真实冷资源前置", err)
 	}
+	// 旧非Topology合同也沿生产Open绑定唯一冷Native，后继只用Document真实不可变根。
+	if err = bindPreparedNative(doc, p); err != nil {
+		t.Fatal(err)
+	}
 	if err = doc.BindPathingRules(p.PathingRules); err != nil {
 		t.Fatal(err)
 	}

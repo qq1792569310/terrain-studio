@@ -170,6 +170,11 @@ func TestR15ControllerSpecialLayerWaterBuildAndWarmRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 该构造器只签发真实Order0冷CP；热状态必须沿后继Plan而非重新冒冷构造。
+	cp, err := render.NewCliffRecoveryState(p.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
 	change, err := d.ApplySpecial(editdoc.Meta{CommandID: "place-then-build", ExpectedRevision: 1}, editdoc.SpecialEdit{Steps: []editdoc.SpecialStep{{Place: &editdoc.SpecialPlace{TypeID: [4]byte{'S', '0', '0', '0'}, World: [2]float32{-512, -512}}}}})
 	if err != nil {
 		t.Fatal(err)
@@ -185,10 +190,6 @@ func TestR15ControllerSpecialLayerWaterBuildAndWarmRecovery(t *testing.T) {
 		t.Fatal("没有真实WORD8000标记")
 	}
 	r15AcceptSpecialCPU(t, p, surface, change)
-	cp, err := render.NewCliffRecoveryState(p.Scene)
-	if err != nil {
-		t.Fatal(err)
-	}
 	request := r11Request(p.Cliffs.State, 7, 1)
 	snapshot, err := d.TerrainRuntime(d.State().DocID, d.State().Revision)
 	if err != nil {

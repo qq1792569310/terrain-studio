@@ -1,14 +1,16 @@
 # V3 施工计划与当前路线
 
-2026-10-26：最新已验为[0.15.0／R14完整深浅水作者受支持闭环](ACCEPTANCE-0.15.0.md)。用户恢复的完整War3真实渲染1:1与KKWE真实编辑目标继续推进，旧暂停及“不开展0.13”不是当前指令；完整目标仍有下列缺口。
+2026-10-26：最新已验为[0.16.0／R15特殊地形热作者受支持闭环](ACCEPTANCE-0.16.0.md)。完整War3真实渲染1:1与KKWE真实编辑目标继续推进，旧暂停及“不开展0.13”不是当前指令；完整目标仍有下列缺口。
 
-[R14](R14-WATER-AUTHOR-PLAN.md)已完成三段有序作者、普通cliff水尾/135、CliffID真实追加、Dormant首型激活、Native已证域及水/岸浪/PRE2全部直接消费者，历史/恢复与唯一保存冷开通过。实现第一提交为`586672860757140681df6b934bac995ca1777a77`；修复、验收与维护随第二检查点一并保存，提交身份以Git记录为准，封存以已测同字节manifest记录，不替代构建来源。
+[R14深浅水闭环](ACCEPTANCE-0.15.0.md)及更早已验范围继续有效，原计划/报告与封存材料保持形成时字节。
 
-当前 [R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15。源码范围为真实category-C热入口的有序place/remove/reset、显式TypeID方向选择与V3原子位移、所有层变化自动清退、28B/Native/0x8000后继Build、水岸浪PRE2及历史/恢复/canonical尾保存。普通B桥top、完整GUI射线和全图offset另属全局待办，本阶段不新增SurfaceQuery。
+当前 [R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已通过受支持闭环：真实category-C有序place/remove/reset、显式TypeID方向/V3原子位移、层变化自动清退、28B/Native/0x8000后继Build、水岸浪PRE2及历史/恢复/canonical尾保存。普通B桥top、完整GUI射线和全图offset仍为独立全局待办，本阶段不新增SurfaceQuery。
+
+R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
 
 ## 当前基线
 
-0.15.0实际EXE为19585024B，SHA256 `64c69532685bbf2c3f238efab5cf504016efc702349e9e56d88e2d0170960ac6`；实现HEAD加已录dirty源共同构成2064项真实编译选源，685项产品指纹`f5f27b8a7920b9e79097a7f594c3ea6c63cc075b4581ff5d576b09397f70f109`。来源与保护以[根验收r1](../tmp/r14-20261025/root-coordination/acceptance-r14-r1/summary.json)为准，不能仅用HEAD代替实际工作树。
+0.16.0已测EXE为20042752B、SHA256 `f1e5a11e903862e39966c8e82b35a9b83181d061aad612c7be91548c5e96eb11`；实际来源为实现HEAD`39c8ebbef6590e737bdb10324519cd9672c3d4c5`加已录32项dirty修复、2080项构建选源。功能执行指纹`207ac8c66f69ff21c6c673e217ee48ee0666cdb32b1ed08eca7a22db9ee81b8b`保持；提交前唯一verify脚本LF规范化后，最终716项指纹为`d75ce631f43ded0899f2320b48db5e1491047ae103cea91f4627c088f0cd91c5`，其余715项及全部构建选源原字节保持，见[等价证明](../tmp/r15-20261026/root-coordination/final-source-equivalence-r0/summary.json)。同字节封存manifest不替代原构建来源。
 
 已验能力及限制以 [D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md) 和各版报告共同阅读。完整 V3 与原生整帧等效仍未完成；原资料中的规则、产品合同、真实图像和零售客户端对照分别记账。
 
@@ -20,7 +22,7 @@
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R14有效CPU/race各72唯一主，本轮各64主/98子通过并沿8个未变纯核原证，不冒最终整体重跑；唯一GPU5copy＋1实际旧无图包/3控点与五图查看通过。真实客户端main5＋冷开1＋off2共8图、唯一Save及独立审计通过。原失败分层保留，受控Stop不算正常GUI关闭/宿主析构验收，具体来源与限制见[0.15报告](ACCEPTANCE-0.15.0.md)。
+本报告、修复与验收随第二检查点一并保存，提交身份以Git记录为准；封存使用已测EXE同字节并由manifest记录。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -43,7 +45,7 @@ R14有效CPU/race各72唯一主，本轮各64主/98子通过并沿8个未变纯�
 |---|---|
 | 其余地形工具与组合 | 完整528F30组合及未覆盖的混合作者语义仍需完整模块。当前已有含Noise的五种高度工具、干陆层级、荒芜和坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
-| 特殊地形热作者 | 现存DOO特殊地形与合法高度派生已验；[R15](R15-SPECIAL-AUTHOR-PLAN.md)置放/删除/显式TargetTypeID重置、原子位移、层清退与写回已整批静态交付，根类型静态已过/功能未验。特殊尾不新增Angle |
+| 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 顶部/桥面与全图变换 | 普通category-B walkable桥面top、完整GUI射线数值语义、全图offset及其它真实空间域仍未完成；不能把普通DOO Angle混进特殊尾，也不作为已审C类作者的虚构前置 |
 | 模型与完整场景 | 经典动态主网格、必要通用PRE2及纯效果已验。PREM、丝带、附件、局部灯、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
@@ -70,5 +72,6 @@ R14有效CPU/race各72唯一主，本轮各64主/98子通过并沿8个未变纯�
 | [0.13.0](ACCEPTANCE-0.13.0.md) | R12 Noise受支持作者、全部直接局部派生、历史/恢复与保存冷开 | [R12](R12-NOISE-EDITING-PLAN.md) |
 | [0.14.0](ACCEPTANCE-0.14.0.md) | R13真实岸浪、必要PRE2、水域高度/profile、历史/暖恢复与保存冷开 | [R13](R13-SHORE-PRE2-PLAN.md) |
 | [0.15.0](ACCEPTANCE-0.15.0.md) | R14深浅水、普通cliff水尾、真实CliffID追加、首水、Native已证域与全部直接闭环 | [R14](R14-WATER-AUTHOR-PLAN.md) |
+| [0.16.0](ACCEPTANCE-0.16.0.md) | R15真实category-C热作者、层清退、原序历史/直接Build、水岸浪PRE2及canonical尾保存冷开 | [R15](R15-SPECIAL-AUTHOR-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

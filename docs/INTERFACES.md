@@ -1,16 +1,16 @@
 # V3 当前接口与所有权
 
-2026-10-26 更新。最新已验接口基线为[0.15.0](ACCEPTANCE-0.15.0.md)：深浅水、普通cliff水尾、首水、Cliff头、Native已证域及全部直接历史/恢复/保存闭环通过。本文保当前依赖与协议约束，类型全文直接链接源码，旧声明与形成时差异由Git/原阶段计划追溯。
+2026-10-26 更新。最新已验接口基线为[0.16.0](ACCEPTANCE-0.16.0.md)：R15有序特殊热作者、全部直接派生/原序历史/恢复/canonical尾保存冷开通过；此前R14接口继续有效。类型全文链接源码，旧声明及形成时差异由Git/原阶段计划追溯。
 
-[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；本页新增签名均是已接源码的施工合同，根整批类型静态已过、功能未验，最新已验仍为0.15。
+[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)当前接口已通过根类型、91主CPU/race、受控GPU和真实HTTP/MCP/保存新PID闭环；验证层次与实际来源见[验收报告](ACCEPTANCE-0.16.0.md)，不扩为原生全流程1:1。
 
-## R15冻结接口与所有权（静态已交付/功能未验）
+## R15当前接口与所有权（受支持闭环已验）
 
 完整声明见[A exact r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)和[C跨层合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)。Action为`special.edit`，`Command.Special.Steps`有序且每步唯一Place/Remove/Reset：Place{TypeID,World[2]}、Remove{Handle}、Reset{Handle,TargetTypeID,World[2]}，不加Angle/Scale/Z/seed/raw+4。Place拒绝/None是Noop不flip；Reset失败整笔回滚，公有Remove/Reset只授当前原生首origin Handle。
 
 A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`TerrainPlan.SpecialTransition()`，C实现固定完整cold universe和`SpecialCatalogProvider`三法（ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog）、同FIFO桥和纯DOO encoder；B沿同体Plan验证/Quote/Build/CP，不增平行SpecialPlan或普通Object链。cold先纯admission探测实际active，再准备资源与唯一CompileCold；不把热C类门反加旧冷尾，也不从盘补Native未知。
 
-只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO及observe路由，C实现controller；分页绑Doc/revision/TerrainOrder。A在同一Doc State头新增只读TerrainOrder，C透传，客户端先读`state.Document.TerrainOrder`；作者已提交/GPU失败时不拿落后的render scope或LastJob猜ExpectedOrder。GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`/`v3_special_choices`已接源码、尚未验收，旧Snapshot.Special仍保冷事实。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA；Doc effective/saved尾键另域，纯canonical规范化可作者变版而B两键未变。普通B桥top/完整GUI射线/全图offset继续全局待办，不新增SurfaceQuery。
+只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top/GUI射线/全图offset仍独立待办。
 
 普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 
@@ -33,11 +33,11 @@ Document唯一持有DocID、作者Revision/SavedRevision、完整W3E 7B点/原�
 - Meta为CommandID与ExpectedRevision；app另核DocID。成功/Noop命令先memo后CAS，同请求重放不重放delta；失败不消费成功memo。
 - TerrainPointChange保存完整Before/After [7]byte；DirtyMask描述类型化潜在派生域，不授予写位权限。对象Updated保存前后正文，ObjectEvents保实际拆挂顺序。
 - 一个手势分多Stamp即时发布，外层一次历史；取消只终止输入、保已提交可Undo。历史预算整事务预检，不能截断既有历史。
-- `HistorySource`在接纳作者入栈时封存，Undo/Redo只回放既有net；scheduled的Topology维护Kind不能代替原操作来源。仅HeightMaterial来源且完整7B合法可获水高度消费者资格，Topology/Ramp/RawHeight/Unknown不获该例外。
+- `HistorySource`在接纳作者入栈时封存；普通点历史回放已封净记录，special按原父/子组的hot0原语和origin首匹配回放，不能只reverse最终写集。scheduled维护Kind不代替原作者来源；水高度/普通cliff水尾分别由可信来源、Origin和完整7B授位，不凭History布尔放行。
 - Apply/Undo/Redo在任何作者页、历史游标、随机状态或贡献发布前，完整核意图、实际点、全部halo、政策与预算；未支持真实消费者整事务拒绝。
 - 作者稳定Handle与运行slot/generation分别表达。RuntimeAngle为权威运行角，冷兼容只做一次；运行态角变化不冒DOO作者字段变化。
 
-已验工具为五height、texture/blight、cliff五算子/ramp及deep/shallow。Noise复用low14/共享随机事务并忽略Shift，无公开强度/seed；deep/shallow仅通过受信Water{CliffID}与opaque Origin授水word/WaterFlag，普通cliff水尾亦核真实Origin。当前0.15独立special作者无入口；R15已接源码待集中验收，renderer能力不自行授写位。
+已验工具为五height、texture/blight、cliff五算子/ramp、deep/shallow及独立`special.edit`。Noise复用low14/共享随机并忽略Shift，无强度/seed；deep/shallow仅经Water{CliffID}与opaque Origin授水word/WaterFlag，普通cliff水尾亦核真实Origin。special有序Steps不混普通Edit/Brush，renderer能力不自行授写位。
 
 ## 同体地形计划与暖态
 
@@ -65,7 +65,7 @@ Native只经opaque已知视图读取，原盘保全不补运行未知；Deferred
 
 Profile只有实际主网格/全部消费者、pathing/footprint与固定shadow已知且完整准备后才Editable；不再沿用R1“只能pathing=none”的旧限制。unknown和未支持FX继续明确拒绝。Special pathing footprint不能替代实际模型XY读取范围。
 
-冷摘要是来源事实，不是当前热几何全文。潜在完整水/shore资源预冷与真实类型创建分开，count0不读无用stem。作者政策按真实View的H7读取核当前所需族，无关潜在坏资源不阻断合法干陆工具；0.15首水及水word受支持链已验，special新作者仍未完成。
+冷摘要是来源事实，不是当前热几何全文。潜在完整水/shore资源预冷与实际类型创建分开，count0不读无用stem；无关潜在坏资源不阻合法干陆工具。special完整fixed universe包含legacy active与可作者C候选，热类门不反加旧冷尾；当前作者目录、冷provenance与按需typed unavailable分域，见[0.16](ACCEPTANCE-0.16.0.md)。
 
 [cliff getter](../internal/sceneimport/cliff_catalog.go)保Field/Raw/Effective及fallback-groundTile来源：Upper已知空/首byte`_`回Ground，Ground同空返回零，字面NOTH才标Nothing。55EDC0(0)返回−1且不append/取纹理，结果F与字段类型分域；缺、坏、模型stem与纹理严门不放宽。
 
@@ -75,7 +75,7 @@ PRE2固定VIEW法线经相机正交转置到Unit light域为V3光照桥，原Gx�
 
 ## app、renderer 与宿主
 
-[app.Command/Job/Snapshot/Observation](../internal/app/types.go)是唯一公开桥；队列64、Job元数据128，公开delta最多256项并标截断，作者事务正文保持完整。观察协议和六MCP工具见[协议](PROTOCOL-AND-EVIDENCE.md)，类型实现仍归A的observe。
+[app.Command/Job/Snapshot/Observation](../internal/app/types.go)是唯一公开桥；队列64、Job元数据128，公开delta最多256项并标截断，作者事务正文保持完整。观察协议和八MCP工具见[协议](PROTOCOL-AND-EVIDENCE.md)，类型实现仍归A的observe。
 
 worker执行Open/Save/恢复；R13由[ProcessRuntime](../internal/app/process_runtime.go)统一串行作者和FX CPU事件，宿主线程保GPU安装/Apply/绘制。原序为GlobalStep旧参数→实际Schedule建退→water/shorepose→对象pose→Snapshot；Publish可按原立即Step，重试不再推进。冷候选按generation接纳，同Doc恢复保现运行体和完整尾。
 
@@ -91,10 +91,10 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 A.SaveAs管理原包、未知成员和实际写集，C提供ProtectedPaths并在后台调用。原地图及客户端归档只读；保存不持State锁做大I/O，State可读Saving，编辑可ErrBusy，活动手势先明确结束。
 
-W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布局拒绝；DOO保版本、未编辑行与Special尾。首次真实pathing依赖变化后由暖selector3生成完整WPM，不能净Undo后换回旧冷WPM。SHD未编辑保原字节。SaveReceipt报告逻辑WrittenMembers，独立审计另核实际内容和非写成员，两层不能互证。
+W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布局拒绝；DOO保版本与未编辑普通行，special未触结构保原尾、触及后按有效canonical尾写出。首次pathing依赖变化后由暖selector3生成完整WPM，不能净Undo后换回旧冷WPM。SHD未编辑保原字节。SaveReceipt逻辑WrittenMembers与独立实际字节审计分层，不能互证。
 
 新EXE/PNG/SaveAs验收副本写bin，日志/诊断/scratch写tmp，不覆盖旧产物。关闭先observe.Server.Close再Controller.Close，GPU资源由owner线程依真实flight退休。完整保护约定见[AGENTS](../AGENTS.md)。
 
 ## 当前证据边界
 
-0.15有效CPU/race各72唯一主＝26新＋46直接旧，本轮64主/98子并沿8个未变纯核原证；不冒最终72整体重跑。唯一GPU5copy＋1实际旧无图包/3内部控点与五图查看通过，实际客户端main5＋冷开1＋off2共8图及唯一保存独立审计通过，见[验收报告](ACCEPTANCE-0.15.0.md)。逻辑与独立字节改变均为W3E/WPM，仍分层核验。进程按PID/创建FILETIME/镜像SHA受控Stop，不冒正常关闭/析构；同数值PID的失败与成功冷开按创建身份区分。原生整帧等效、完整目标与真实heap峰值仍未完成，历史接口和失败不反写。
+0.16十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一GPU六copy＋一实际旧无图包/十控点与六图查看通过；真实客户端main五＋新PID一＋off二共八图及唯一Save独立审计通过，见[报告](ACCEPTANCE-0.16.0.md)。逻辑Written与ByteChanged均DOO/W3E/WPM，仍分层；r4沿不变源复用r3 CPU/race/GPU及同EXE。三进程按PID/FILETIME/镜像SHA受控Stop，不冒正常Close/析构；原生整帧等效、完整目标与真实heap峰值未完成，历史失败不反写。

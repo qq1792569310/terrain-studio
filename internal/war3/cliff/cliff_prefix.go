@@ -104,6 +104,14 @@ func (s *State) TopologyCatalog() *TopologyCatalog {
 	}
 	return s.catalog
 }
+
+// CliffIDs返回该已封目录的完整逻辑头；水内部后继不能借Doc尚未安装的旧头。
+func (c *TopologyCatalog) CliffIDs() []FourCC {
+	if c == nil {
+		return nil
+	}
+	return append([]FourCC(nil), c.cliff...)
+}
 func (s *State) RebindCliffPrefix(p *CliffPrefixTransition) (*State, error) {
 	if s == nil || p == nil {
 		return nil, fault(InvalidInput, "cliff-prefix", "状态或前缀为空")

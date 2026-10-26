@@ -10,6 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/slk"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 func TestR7BlightCatalogLogicalIdentity(t *testing.T) {
@@ -49,6 +50,111 @@ func TestR7BlightCatalogLogicalIdentity(t *testing.T) {
 	}
 }
 func TestR7BlightBudgetPreflightAtomicity(t *testing.T) {
+	t.Run("同Native唯一读取及所需已知位", func(t *testing.T) {
+		for _, logical := range []bool{false, true} {
+			for _, requiredUnknown := range []bool{false, true} {
+				i, p, b := r7BlightColdFixture(t, true, true, logical)
+				before := bytes.Clone(p.GroundBytes)
+				// 作者dense镜像故意相反；Blight应只读同一真实Native中的旗。
+				for n := range p.Scene.Terrain.Points {
+					p.Scene.Terrain.Points[n][4] &^= 0x20
+				}
+				native := p.Scene.NativePoints
+				record, err := native.Record(0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				after := record
+				if requiredUnknown {
+					after.KnownMask[3] &^= 4
+				} else {
+					after.KnownMask[3] &^= 0x80
+				}
+				patch, err := native.Apply([]water.NativePointWrite{{Before: record, After: after}}, water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000})
+				if err != nil {
+					t.Fatal(err)
+				}
+				stamp := p.Cliffs.State.Info().GroundStamp
+				update, err := cliff.HeightUpdate(p.Cliffs.State, cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: 5, Height: 5, Native: patch.Next, Deformation: water.GroundDeformationInactive}}, Next: stamp, Limits: cliff.Limits{MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				p.Scene.NativePoints, p.Cliffs.State, p.Scene.Cliffs.State = patch.Next, update.Next, update.Next
+				err = i.prepareBlight(p, b, nil)
+				if requiredUnknown {
+					if !errors.Is(err, water.ErrNativePointUnknown) || p.Blight != nil || p.Scene.Blight != nil {
+						t.Fatal("必需Unknown未原样拒绝或错误发布", err)
+					}
+				} else {
+					want := uint64(16)
+					if logical {
+						want = 0
+					}
+					if err != nil || p.Blight == nil || p.Blight.State == nil || p.Blight.State.Cost().QuadCount != want {
+						t.Fatal("无关Unknown或相反dense污染唯一Native读取", logical, err)
+					}
+					// 普通CompileCold按既有合同Clone Surface头，逻辑冷口直借；两者都保同值及同Native。
+					root := p.Blight.State.SurfaceRoot()
+					if root == nil || root.Info() != update.Next.Info() || root.NativePoints() != patch.Next || logical && root != update.Next {
+						t.Fatal("荒芜未持有同一已知位/运行根或逻辑冷口改了借用身份", logical)
+					}
+				}
+				if p.Scene.NativePoints != patch.Next || p.Cliffs.State.NativePoints() != patch.Next || !bytes.Equal(before, p.GroundBytes) {
+					t.Fatal("荒芜冷准备重造Native或改变作者")
+				}
+			}
+		}
+	})
+	t.Run("Native错根与单侧nil在读取前拒绝", func(t *testing.T) {
+		for _, mode := range []string{"scene-nil", "surface-nil", "different-key", "different-source"} {
+			i, p, b := r7BlightColdFixture(t, true, mode != "surface-nil")
+			old := p.Scene.NativePoints
+			switch mode {
+			case "scene-nil":
+				p.Scene.NativePoints = nil
+			case "surface-nil":
+				p.Scene.NativePoints = mustR7Native(t, p, cliff.Key{91})
+			case "different-key":
+				r, _ := old.Record(0)
+				a := r
+				a.Words[4] ^= 1
+				n, err := old.Apply([]water.NativePointWrite{{Before: r, After: a}}, water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000})
+				if err != nil {
+					t.Fatal(err)
+				}
+				p.Scene.NativePoints = n.Next
+			case "different-source":
+				p.Scene.NativePoints = mustR7Native(t, p, cliff.Key{92})
+			}
+			reads, remaining := len(i.doc.(*r6CliffMap).reads), b.budget.remaining
+			err := i.prepareBlight(p, b, nil)
+			if !errors.Is(err, render.ErrConflict) || len(i.doc.(*r6CliffMap).reads) != reads || b.budget.remaining != remaining || p.Blight != nil || p.Scene.Blight != nil {
+				t.Fatal("错Native未在冷读取前拒绝", mode, err)
+			}
+		}
+	})
+	t.Run("Native旧根先付信用且不混联合冷目录", func(t *testing.T) {
+		var catalog render.AssetKey
+		var directory, increment uint64
+		for n, native := range []bool{false, true} {
+			i, p, b := r7BlightColdFixture(t, true, native)
+			if e := i.prepareBlight(p, b, nil); e != nil {
+				t.Fatal(e)
+			}
+			if native && (p.Scene.NativePoints == nil || b.budget.nativeRootBytes != p.Scene.NativePoints.Info().OwnedBytes || p.Cliffs.State.NativePoints() != p.Scene.NativePoints) {
+				t.Fatal("真实Native根没有先付信用或脱离Surface")
+			}
+			spent := b.budget.limit - b.budget.remaining
+			if p.Cliffs.CatalogBytes != b.budget.catalogBytes(0) || spent-p.Cliffs.CatalogBytes != b.budget.nativeRootBytes+b.budget.specialRootBytes {
+				t.Fatal("动态根被冷目录重复计费", spent, p.Cliffs.CatalogBytes, b.budget.nativeRootBytes, b.budget.specialRootBytes)
+			}
+			if n == 0 {
+				catalog, directory, increment = p.Cliffs.CatalogHash, p.Cliffs.CatalogBytes, p.Blight.CatalogIncrementBytes
+			} else if p.Cliffs.CatalogHash != catalog || p.Cliffs.CatalogBytes != directory || p.Blight.CatalogIncrementBytes != increment {
+				t.Fatal("同源目录受Native构造/借入方式污染")
+			}
+		}
+	})
 	var increment uint64
 	for _, tc := range []struct {
 		name   string
@@ -147,7 +253,7 @@ func TestR7BlightBudgetPreflightAtomicity(t *testing.T) {
 }
 
 // 先走真实R6冷准备，再由被测入口读取字段、构造资源、编译并安装荒芜。
-func r7BlightColdFixture(t *testing.T, marked bool) (*importer, *Prepared, *cliffBuilder) {
+func r7BlightColdFixture(t *testing.T, marked bool, native ...bool) (*importer, *Prepared, *cliffBuilder) {
 	t.Helper()
 	p := r6CliffPrepared()
 	p.Terrain.MainTileset = 'L'
@@ -176,6 +282,14 @@ func r7BlightColdFixture(t *testing.T, marked bool) (*importer, *Prepared, *clif
 	if e != nil {
 		t.Fatal(e)
 	}
+	if len(native) > 0 && native[0] {
+		if e = i.prepareNativePoints(p, b.budget); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if len(native) > 1 && native[1] {
+		i.logicalCold, i.topologyDisabled = true, true
+	}
 	ground, object, e := b.ground(p.Terrain.GroundIDs[0], "grounddir", "ground")
 	if e != nil {
 		t.Fatal(e)
@@ -186,4 +300,14 @@ func r7BlightColdFixture(t *testing.T, marked bool) (*importer, *Prepared, *clif
 		t.Fatal(e)
 	}
 	return i, p, b
+}
+
+// 只为错来源/单侧nil合同生成显式不同输入，不修改既有原生根。
+func mustR7Native(t *testing.T, p *Prepared, source cliff.Key) *water.NativePointView {
+	t.Helper()
+	n, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte(source), Width: 5, Height: 5, GroundCount: 1, DiskPoints: p.Scene.Terrain.Points, Limits: water.NativePointLimits{MaxOwnedBytes: 1 << 20, MaxWorkSteps: 10000}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

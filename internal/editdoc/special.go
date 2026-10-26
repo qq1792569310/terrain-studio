@@ -78,6 +78,7 @@ type SpecialPersistenceInfo struct {
 type SpecialViewInfo struct {
 	DocID                  string
 	Revision, TerrainOrder uint64
+	ReadFrozen             bool
 	UniverseKey            cliff.Key
 	AuthorKey, RuntimeKey  special.Key
 	RuntimeCount           uint32
@@ -118,6 +119,60 @@ type SpecialChoicePage struct {
 	Choices       []SpecialChoice
 }
 
+const specialReadSlots = 8
+
+type specialReadHead struct {
+	info          SpecialViewInfo
+	requiredOrder uint64
+	nativeAuthor  [32]byte
+	hasNative     bool
+	valid         bool
+}
+type specialReadWindow struct {
+	heads [specialReadSlots]specialReadHead
+	next  uint8
+}
+
+func (d *Document) specialReadHeadLocked() specialReadHead {
+	h := specialReadHead{valid: true}
+	h.info.DocID, h.info.Revision = d.id, d.revision
+	if d.terrainRuntime != nil {
+		s := d.terrainRuntime.surface.ScheduleInfo()
+		h.info.TerrainOrder, h.requiredOrder = s.Order, s.RequiredAuthorOrder
+	}
+	if d.specialUniverse != nil {
+		h.info.UniverseKey = cliff.Key(d.specialUniverse.Info().ResourceUniverseKey)
+	}
+	if def := d.currentSpecial(); def != nil {
+		h.info.RuntimeCount, h.info.RuntimeKey, h.info.AuthorKey = def.Info().RuntimeCount, def.Info().Key, def.AuthorKey()
+	}
+	if d.nativePoints != nil {
+		n := d.nativePoints.SpecialCoverageInfo()
+		h.info.Coverage = SpecialCoverageInfo{n.NativeKey, special.Key(n.CoverageKey), n.PointCount, n.KnownFlagSlots, n.KnownCoveredSlots}
+		h.hasNative, h.nativeAuthor = true, d.nativePoints.AuthorKey()
+	}
+	h.info.Persistence = d.specialPersistenceInfo()
+	return h
+}
+
+func (d *Document) captureSpecialReadLocked() {
+	h := d.specialReadHeadLocked()
+	for i, old := range d.specialReads.heads {
+		if old.valid && old.info.DocID == h.info.DocID && old.info.Revision == h.info.Revision && old.info.TerrainOrder == h.info.TerrainOrder {
+			d.specialReads.heads[i] = h
+			return
+		}
+	}
+	d.specialReads.heads[d.specialReads.next] = h
+	d.specialReads.next = (d.specialReads.next + 1) % specialReadSlots
+}
+
+func sameSpecialReadDomain(a, b specialReadHead) bool {
+	// normal、Tick和LastUse可以前进；真正作者Noop仍由requiredOrder严格失效。
+	x, y := a.info, b.info
+	return a.valid && b.valid && x.DocID == y.DocID && x.Revision == y.Revision && a.requiredOrder == b.requiredOrder && a.hasNative == b.hasNative && a.nativeAuthor == b.nativeAuthor && x.UniverseKey == y.UniverseKey && x.RuntimeKey == y.RuntimeKey && x.AuthorKey == y.AuthorKey && x.RuntimeCount == y.RuntimeCount && x.Coverage.CoverageKey == y.Coverage.CoverageKey && x.Coverage.PointCount == y.Coverage.PointCount && x.Coverage.KnownFlagSlots == y.Coverage.KnownFlagSlots && x.Coverage.KnownCoveredSlots == y.Coverage.KnownCoveredSlots && x.Persistence == y.Persistence
+}
+
 func (d *Document) currentSpecial() *special.Definition {
 	if d.specialPending != nil {
 		return d.specialPending.after
@@ -148,6 +203,7 @@ func (d *Document) BindSpecialUniverse(docID string, revision uint64, u *special
 	}
 	d.specialUniverse = u
 	d.specialCatalogs = catalogs
+	d.specialReads = specialReadWindow{}
 	d.publishState()
 	return nil
 }
@@ -159,31 +215,25 @@ func (d *Document) specialInfoLocked(q SpecialQuery) (SpecialViewInfo, error) {
 	if q.Limit < 1 || q.Limit > 256 {
 		return out, ErrInvalidEdit
 	}
-	order := uint64(0)
-	if d.terrainRuntime != nil {
-		order = d.terrainRuntime.surface.ScheduleInfo().Order
-	}
-	if q.DocID != d.id || q.ExpectedRevision != d.revision || q.ExpectedTerrainOrder != order {
+	current := d.specialReadHeadLocked()
+	order := current.info.TerrainOrder
+	if q.DocID != d.id || q.ExpectedRevision != d.revision || q.ExpectedTerrainOrder > order || q.ExpectedTerrainOrder == 0 && order != 0 {
 		return out, ErrRevisionConflict
 	}
-	out.DocID = d.id
-	out.Revision = d.revision
-	out.TerrainOrder = order
-	if d.specialUniverse != nil {
-		out.UniverseKey = cliff.Key(d.specialUniverse.Info().ResourceUniverseKey)
+	for _, h := range d.specialReads.heads {
+		if h.valid && h.info.DocID == q.DocID && h.info.Revision == q.ExpectedRevision && h.info.TerrainOrder == q.ExpectedTerrainOrder {
+			if !sameSpecialReadDomain(h, current) {
+				return out, ErrRevisionConflict
+			}
+			out = h.info
+			out.ReadFrozen = true
+			return out, nil
+		}
 	}
-	def := d.currentSpecial()
-	if def != nil {
-		out.RuntimeCount = def.Info().RuntimeCount
-		out.RuntimeKey = def.Info().Key
-		out.AuthorKey = def.AuthorKey()
+	if q.ExpectedTerrainOrder != order {
+		return out, ErrRevisionConflict
 	}
-	if d.nativePoints != nil {
-		n := d.nativePoints.SpecialCoverageInfo()
-		out.Coverage = SpecialCoverageInfo{n.NativeKey, special.Key(n.CoverageKey), n.PointCount, n.KnownFlagSlots, n.KnownCoveredSlots}
-	}
-	out.Persistence = d.specialPersistenceInfo()
-	return out, nil
+	return current.info, nil
 }
 func (d *Document) ReadSpecialInfo(q SpecialQuery) (SpecialViewInfo, error) {
 	d.mu.RLock()

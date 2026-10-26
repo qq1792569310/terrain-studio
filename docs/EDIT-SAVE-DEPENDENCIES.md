@@ -1,8 +1,10 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-26 更新；最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)，深浅水、普通cliff水尾、CliffID追加/首水/Native已证域及全部直接派生、两profile、历史/暖恢复和保存冷开通过。本文区分作者→派生→呈现→历史→保存，原生源码、V3策略、产品合同与真实运行证据分别识别。
+2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)，R15受支持category-C热作者及全部直接派生、两profile、原序历史/暖恢复与canonical尾保存冷开通过。本文区分作者→派生→呈现→历史→保存，原生源码、V3策略、产品合同与实际运行证据分别识别。
 
-[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；下面已验矩阵仍以0.15为准。本批special canonical写出、自动层清退和有序作者已接源码，不写成已验功能。
+[R15／0.16](R15-SPECIAL-AUTHOR-PLAN.md)的有序Place/Remove/Reset、显式TargetTypeID/V3原子位移、全层自动清退、真实后继Build与特殊尾写出已通过受支持闭环。此前已验工具继续有效，不把本阶段完成表述为完整War3/KKWE目标完成。
+
+R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
 
 ## 当前作者矩阵
 
@@ -17,7 +19,7 @@
 | deep/shallow | 原三缓存/三段有序作者、单外层revision与Order span、完整7B/WPM/水/shore/PRE2、历史/恢复/保存；[0.15](ACCEPTANCE-0.15.0.md) | Water正文仅CliffID，无任意水位/WaterID/seed；首次ensure与最终flag分域，暖Undo全干保Created/phase |
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
-| special热作者 | 原special显示及合法高度触发的直接派生已验；R15已整批静态交付，根类型静态已过/功能未验 | C类place/remove/reset、显式TargetTypeID/V3原子位移、全层自动清退与尾保存整体交付；特殊尾无普通Angle/Scale/Z |
+| special热作者 | C类place/remove/reset、显式TargetTypeID/V3原子位移、层清退、原序历史/Build/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 非首origin公有句柄拒绝；Place拒绝/None为Noop，Reset失败整笔回滚；特殊尾无普通Angle/Scale/Z |
 | 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、完整GUI射线、全图offset、区域独立作者与其余组合继续全局待办；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
@@ -30,7 +32,7 @@ A唯一管理作者正文、历史、原包、派生与保存，C后台准备受
 
 TerrainPolicy消费同Doc实际调用期View和同体TerrainPlan，不保留借用、不重入Doc、不做I/O；B独立核完整7B净证和派生闭包。DirtyShoreline仅描述潜在查询域，真实岸浪建退沿有序SchedulePatch.Actions，H7读取核前后实际所需族；缺必需消费者在作者提交前拒绝，无关潜在坏资源不误卡合法干图。
 
-scheduled历史的Topology维护Kind不代替原笔画身份。Document封存HeightMaterial/Topology/Ramp/RawHeight/Water/Unknown来源及真实Origin，Undo/Redo只回放既有net；仅高度/材质来源且完整7B合法可走水高度消费者，普通cliff历史须真实CliffTail Origin才授水尾，不能仅凭净低14或History bool放行。Plateau首stamp同高仍走原松弛尾，135可合法归一化未标水邻点，Shift不能绕过。Deferred作者不抢PN，Plan.NativeAfter与AfterSurface.Native同根，后续维护再生产normal。
+scheduled历史的Topology维护Kind不代替原笔画身份。Document封存HeightMaterial/Topology/Ramp/RawHeight/Water/Unknown来源及真实Origin，普通点历史回放已封记录，special按父/子组hot0原语和origin首匹配回放；仅高度/材质来源且完整7B合法可走水高度消费者，普通cliff历史须真实CliffTail Origin才授水尾，不能仅凭净低14或History bool放行。Plateau首stamp同高仍走原松弛尾，135可合法归一化未标水邻点，Shift不能绕过。Deferred作者不抢PN，Plan.NativeAfter与AfterSurface.Native同根，后续维护再生产normal。
 
 进程共享KKWE随机事务已在0.9/后续工具接入，失败不消费随机，成功原序消费；不再沿用旧文档私有seed1说明。公网无seed后门，不能由实际结果倒造golden；跨PID绝对随机相位及现场种子值不属于已验保证。
 
@@ -45,19 +47,19 @@ scheduled历史的Topology维护Kind不代替原笔画身份。Document封存Hei
 
 ## 保存写集与保护
 
-R15源码采用已审V3 sticky canonical：未触真实special结构时保原尾；首次真实结构接纳后按5F39E0当前runtime原序/count/type/+4/XY写标准尾，inactive不写回，latch不Undo。Place原准入拒绝/None为Noop不flip，Reset目标拒绝整笔回滚；失败/CAS/prepare/memo不翻模式。Definition.AuthorKey是runtime canonical编码键，Doc有效尾键在PreserveRaw仍为原tail，SavedTailKey只随成功Save推进；三者不能混名或据渲染键净差判作者Noop。以上已静态交付，根类型静态已过，尚待集中功能验收，DOO纯encoder归C，Document保存选择/历史/Dirty归A。
+R15采用V3 sticky canonical：未触真实special结构时保原尾；首次真实结构接纳后按5F39E0当前runtime原序/count/type/+4/XY写标准尾，inactive不写回，latch不Undo。Place原准入拒绝/None为Noop不flip，Reset失败整笔回滚；失败/CAS/prepare/memo不翻模式。Definition.AuthorKey是runtime canonical编码键，Doc有效尾键在PreserveRaw仍为原tail，SavedTailKey只随成功Save推进；三键不可混名。完整独立审计与新PID已核非零raw+4/重叠/非C冷记录及inactive不复活。DOO纯encoder归C，保存选择/历史/Dirty归A。
 
 | 成员 | 当前写出规则 |
 |---|---|
 | W3E | 在支持的标准布局内保完整头/作者表及7B未改位；合法append改变表头/长度，不写28B运行结构或法线/point id；未知尾部布局拒绝编辑 |
-| DOO | 0.15只有实际普通对象作者改动才写，保原版本、未编辑行、掉落/未知字段与Special原尾；RuntimeAngle不自动改作者Angle。R15新增有效特殊尾差异写入已静态交付/功能未验，普通原entry/其它成员仍须保全 |
+| DOO | 普通作者继续保原版本、未编辑行/掉落与未知字段；未触special结构保原尾，触及后按有效canonical尾写出。RuntimeAngle不自动改普通作者Angle，特殊尾也无Angle；[0.16独立审计](ACCEPTANCE-0.16.0.md)核整尾及普通entry保护 |
 | WPM | 首次真实依赖变化后从暖selector3序列化完整grid；原WPM与冷贡献保持可区分 |
 | SHD及其它成员 | 未获对应编辑/派生授权时保原字节；不能因“地形编辑”泛化全部writer |
 | 未知成员与512B前缀 | 原包保全，写集外独立审计；不丢用户数据或用新包重建替代保全 |
 
 A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作者State锁执行大图I/O；活动手势拒绝，忙状态ErrBusy。C提供ProtectedPaths，拒原地图、客户端归档和文档基底，失败不标saved。验收副本只写bin新路径，scratch只写tmp，不覆盖既有产物。
 
-[0.15 P07](ACCEPTANCE-0.15.0.md)真实SaveReceipt.WrittenMembers为W3E/WPM，独立ByteChangedMembers同为两者；完整两头、289×7B、selector3全4096格、其它成员及512B MPQ前缀均核对，唯一保存后同EXE新PID新Doc冷开通过。逻辑写集与内容改变集仍分层；shore/PRE2不新增DOO/W3I/SHD写集。
+[0.16独立审计](../tmp/r15-20261026/root-coordination/audit-save-main-r4/audit-r0.json)中，唯一Save逻辑WrittenMembers为DOO/W3E/WPM，独立ByteChangedMembers同为三者；逐层核完整头、289×7B、4096格selector3、完整特殊尾、普通DOO、其它成员和512B MPQ前缀，同EXE新PID新Doc冷开通过。shore/PRE2本身仍是运行实例，不因其维护新增DOO/W3I/SHD作者写集；本次DOO变化来自真实special作者。
 
 ## 持续有效的原生纠错
 
@@ -74,6 +76,6 @@ A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作
 
 ## 后续完成判据
 
-每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise、R13岸浪/PRE2/水域高度及R14深浅水/普通cliff水尾已完成各自受支持闭环，不能据此把完整目标写成完成。special作者不能只改footprint，未覆盖组合仍须真实直接依赖齐备。
+每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise、R13岸浪/PRE2/水域高度、R14深浅水/普通cliff水尾及R15特殊地形热作者已完成各自受支持闭环；未覆盖组合与完整目标仍未完成。
 
 原报告与原计划保形成时失败、未执行门和关闭依据，不反写通过；历史入口见[施工索引](CONSTRUCTION-PLAN.md)。文档维护只做静态核对，不冒产品实现或新增功能验证。

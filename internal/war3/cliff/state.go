@@ -647,6 +647,7 @@ func (s *State) freezeMemory() {
 		addMemoryPage(m, old, s.schedule.pendingPages, nil)
 		r.add(allocationOf(s.schedule))
 		r.add(sliceAllocation(s.schedule.resident))
+		r.add(sliceAllocation(s.schedule.heightSources))
 	} else {
 		addMemoryPage[ChunkSchedule](m, old, nil, nil)
 		addMemoryPage[Key](m, old, nil, nil)

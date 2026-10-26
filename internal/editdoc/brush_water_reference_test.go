@@ -376,6 +376,16 @@ func TestR14NativeNormalMaintenancePreservesAuthorAndOldRoots(t *testing.T) {
 	if e != nil || r.Words[6] != 0x3f800000 {
 		t.Fatal("实际571F70未更新物理normal", r, e)
 	}
+	for slot := uint32(0); slot < 289; slot++ {
+		current, e := d.nativePoints.Record(slot)
+		if e != nil || current.Words[4] != 0 || current.Words[5] != 0 || current.Words[6] != 0x3f800000 {
+			t.Fatal("多块维护未保此前平地normal", slot, current, e)
+		}
+		before, e := old.Record(slot)
+		if e != nil || before.Words[4] != 0 || before.Words[5] != 0 || before.Words[6] != 0 {
+			t.Fatal("连续维护写穿旧Native根", slot, before, e)
+		}
+	}
 	r, e = old.Record(8*17 + 8)
 	if e != nil || r.Words[6] != 0 || oldSurface.NativePoints() != old {
 		t.Fatal("旧CP/作者根被normal生产写穿")

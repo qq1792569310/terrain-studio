@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -31,6 +32,22 @@ type r15GPUOracle struct {
 		Schema              int
 		Rect                [4]int
 		MinimumMarginPixels float64
+	}
+	FacingReference struct {
+		Schema, FramebufferFrontAreaSign, TriangleCount, NonTriangleGEOSCount int
+		FrontFace, CullMode                                                   string
+		ProjectedXYDeterminant                                                float64
+		OldIndices, Indices                                                   []uint16
+		ValidatedStages, ValidatedModels                                      []string
+		Records                                                               []struct {
+			Phase, Model                      string
+			InstanceOrdinal, GEOS, SourceType int
+			World                             [][3]float64
+			Projected                         [][2]float64
+			Indices                           []uint16
+			TriangleArea2, OldTriangleArea2   []float64
+			CompleteLinePrimitiveCount        int
+		}
 	}
 	Controls []struct {
 		ID, Kind, Phase, Purpose                                                  string
@@ -72,7 +89,7 @@ func r15GPUInputs(t *testing.T) (v3.R15TestInput, r15GPUOracle, string) {
 			t.Fatal("R15输入越出新版本bin", p)
 		}
 	}
-	path := filepath.Join(dir, "r15-special-gpu-oracle-r0.json")
+	path := filepath.Join(dir, "r15-special-gpu-oracle-r1.json")
 	inside(path)
 	raw, e := os.ReadFile(path)
 	if e != nil || len(raw) > 1<<20 || fmt.Sprintf("%x", sha256.Sum256(raw)) != want {
@@ -81,7 +98,7 @@ func r15GPUInputs(t *testing.T) (v3.R15TestInput, r15GPUOracle, string) {
 	if e = json.Unmarshal(raw, &o); e != nil {
 		t.Fatal(e)
 	}
-	if o.Schema != 1 || o.Version != "0.16.0" || o.Kind != "r15-special-gpu" || o.Width != 512 || o.Height != 384 || o.CopyCount != 6 || o.OldActualNoCaptureCount != 1 || o.TailLimit != 4 || len(o.Phases) != 6 || len(o.Controls) != 10 || !reflect.DeepEqual(o.Tail, []string{"delete.author", "delete.maintenance", "undo.author", "undo.maintenance"}) {
+	if o.Schema != 2 || o.Version != "0.16.0" || o.Kind != "r15-special-gpu" || o.Width != 512 || o.Height != 384 || o.CopyCount != 6 || o.OldActualNoCaptureCount != 1 || o.TailLimit != 4 || len(o.Phases) != 6 || len(o.Controls) != 10 || !reflect.DeepEqual(o.Tail, []string{"delete.author", "delete.maintenance", "undo.author", "undo.maintenance"}) {
 		t.Fatal("R15独立oracle/schema不完整")
 	}
 	inside(o.InputPath)
@@ -92,8 +109,47 @@ func r15GPUInputs(t *testing.T) (v3.R15TestInput, r15GPUOracle, string) {
 	if e = json.Unmarshal(raw, &in); e != nil {
 		t.Fatal(e)
 	}
-	if in.Schema != 1 || in.Version != o.Version || len(in.Models) != 4 || len(in.Points) != 289 {
+	if in.Schema != 2 || in.Version != o.Version || len(in.Models) != 4 || len(in.Points) != 289 {
 		t.Fatal("R15独立源schema不符")
+	}
+	facing := o.FacingReference
+	if facing.Schema != 1 || facing.FrontFace != "CounterClockwise" || facing.CullMode != "Back" || facing.FramebufferFrontAreaSign != -1 || facing.ProjectedXYDeterminant != -.032 || !reflect.DeepEqual(facing.OldIndices, []uint16{0, 2, 1, 0, 3, 2}) || !reflect.DeepEqual(facing.Indices, []uint16{0, 1, 2, 0, 2, 3}) || !reflect.DeepEqual(facing.ValidatedStages, []string{"Cold", "Place-before-far-height", "G00", "G01", "G02", "G03", "G04", "G05"}) || !reflect.DeepEqual(facing.ValidatedModels, []string{"A", "B", "Cold", "Last"}) || len(facing.Records) != 44 || facing.TriangleCount != 56 || facing.NonTriangleGEOSCount != 16 {
+		t.Fatal("R15全部受控源与各声明阶段缺独立正面绕序证明")
+	}
+	triangles, nontriangles := 0, 0
+	facingSeen := map[string]bool{}
+	for _, record := range facing.Records {
+		key := fmt.Sprintf("%s/%d/%s/%d", record.Phase, record.InstanceOrdinal, record.Model, record.GEOS)
+		if facingSeen[key] || len(record.World) != len(record.Projected) || len(record.World) == 0 {
+			t.Fatal("R15绕序证明重复或顶点不完整", key)
+		}
+		facingSeen[key] = true
+		for i, world := range record.World {
+			for _, n := range []float64{world[0], world[1], world[2], record.Projected[i][0], record.Projected[i][1]} {
+				if math.IsNaN(n) || math.IsInf(n, 0) {
+					t.Fatal("R15声明阶段顶点非有限", key)
+				}
+			}
+		}
+		if record.SourceType == 4 {
+			if !reflect.DeepEqual(record.Indices, facing.Indices) || len(record.TriangleArea2) != 2 || len(record.OldTriangleArea2) != 2 || len(record.World) != 4 {
+				t.Fatal("R15三角源原索引或各期面积不完整", key)
+			}
+			for i, area := range record.TriangleArea2 {
+				if !(area < -1) || !(record.OldTriangleArea2[i] > 1) {
+					t.Fatal("R15新源正面/原错误背面反例不符", key)
+				}
+				triangles++
+			}
+		} else {
+			if record.SourceType != 1 || !reflect.DeepEqual(record.Indices, []uint16{0}) || len(record.TriangleArea2) != 0 || len(record.OldTriangleArea2) != 0 || len(record.World) != 1 || record.CompleteLinePrimitiveCount != 0 {
+				t.Fatal("R15单索引非三角退化源被冒成可栅格面", key)
+			}
+			nontriangles++
+		}
+	}
+	if triangles != facing.TriangleCount || nontriangles != facing.NonTriangleGEOSCount {
+		t.Fatal("R15逐GEOS绕序记录计数不完整")
 	}
 	if o.SHDDesign.Schema != 1 || o.SHDDesign.Rect != ([4]int{42, 16, 47, 31}) || o.SHDDesign.Rect != in.SavedSHD.Rect || o.SHDDesign.MinimumMarginPixels < 3 {
 		t.Fatal("R15 ID11/receiver未由独立SHD半body输入隔离")
@@ -271,11 +327,13 @@ func TestR15SpecialAuthorActualVulkanLifecycleAndRecovery(t *testing.T) {
 	}
 	d, input, _ := v3.R15TestFixture(t, in)
 	h := startGPUScene(t, input)
+	viewHistory := []v3.ViewState{h.view}
 	r6GPUResize(t, h, 512, 384)
 	h.view = v3.R15TestView(in, h.view.Revision+1)
 	if e = h.renderer.SetView(h.view); e != nil {
 		t.Fatal(e)
 	}
+	viewHistory = append(viewHistory, h.view)
 	h.device.WaitForSceneTeardown()
 	if e = h.device.PollSceneCompletions(); e != nil {
 		t.Fatal(e)
@@ -354,6 +412,10 @@ func TestR15SpecialAuthorActualVulkanLifecycleAndRecovery(t *testing.T) {
 		t.Fatal("真实作者/维护恢复尾不是四条")
 	}
 	fresh := v3.R14TestFresh(t, d, h.renderer, input, sh, mo, cp, tail)
+	warmScope, e := h.renderer.FreezeTerrainSchedule()
+	if e != nil {
+		t.Fatal(e)
+	}
 	previousObserver := side.observer
 	h.device.WaitForSceneTeardown()
 	if e = h.device.PollSceneCompletions(); e != nil {
@@ -368,11 +430,18 @@ func TestR15SpecialAuthorActualVulkanLifecycleAndRecovery(t *testing.T) {
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { h.host.SetSceneFrameSource(nil); _ = h.renderer.Close() })
-	if e = h.renderer.SetView(h.view); e != nil {
-		t.Fatal(e)
+	// 新目标先走同一公开SetView前驱序，保CP真实ViewEpoch；不伪造scope或追加第五条尾。
+	for _, view := range viewHistory {
+		if e = h.renderer.SetView(view); e != nil {
+			t.Fatal(e)
+		}
 	}
 	if e = h.renderer.Open(fresh); e != nil {
 		t.Fatal(e)
+	}
+	recoveredScope, e := h.renderer.FreezeTerrainSchedule()
+	if e != nil || recoveredScope.Camera != warmScope.Camera || recoveredScope.Policy != warmScope.Policy || !h.renderer.TerrainScopeReady() {
+		t.Fatal("暖端未保同一公开视口前驱与真实scope", e, recoveredScope.Camera, warmScope.Camera, h.renderer.Status().TerrainScope)
 	}
 	h.initial = fresh
 	side.observer = r9GPUNewObserver(h.renderer)

@@ -1,10 +1,10 @@
 # V3 当前协议与证据
 
-2026-10-26 更新；最新已验为[0.15.0](ACCEPTANCE-0.15.0.md)：[R14深浅水作者](R14-WATER-AUTHOR-PLAN.md)、普通cliff水尾、首水、Cliff头、Native已证域和全部直接HTTP/MCP/派生/历史/恢复/保存链在受支持域内通过。原报告和失败保持，当前协议以源码和本文为入口。
+2026-10-26 更新；最新已验为[0.16.0](ACCEPTANCE-0.16.0.md)：R15受支持category-C完整HTTP/MCP作者、全部直接派生/原序历史/恢复/canonical尾保存与新PID通过。原报告、旧失败和封存输入保持，当前协议以源码和本文为入口。
 
-R14有效CPU/race各72唯一主按真实来源合并，本轮64主/98子加8个未变纯核原证；唯一GPU与真实客户端HTTP/保存分层，完整War3/KKWE目标仍未完成。总汇采用[根验收r1](../tmp/r14-20261025/root-coordination/acceptance-r14-r1/summary.json)，不引用未形成有效结论的r0元数据汇总。
+0.15及以前的分批验证和限制保各版原报告，不以R15结果追改。完整War3/KKWE目标仍未完成；原生事实、V3兼容裁决、合同、实际GPU、真实客户端图像和独立保存审计分层。
 
-[R15／0.16特殊地形热作者](R15-SPECIAL-AUTHOR-PLAN.md)已整批静态交付，根类型静态已过，功能待集中验收；最新已验仍为0.15。以下R15约定是已接源码的施工合同，根整批类型静态已过、功能未验。根[第三次类型静态检查](../tmp/r15-20261026/root-coordination/typecheck-r2/summary.json)已通过十个直接产品包及其测试、独立夹具工具包编译，退出码0、产品输入身份保持；`^$`未执行任何测试主函数或工具生成。[首次Archive.Size接口错误](../tmp/r15-20261026/root-coordination/typecheck-r0/summary.json)及[第二次缺失slk导入](../tmp/r15-20261026/root-coordination/typecheck-r1/summary.json)均已修复，原记录仅保留过程来源。
+R15结果以[根最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)及[0.16.0验收报告](ACCEPTANCE-0.16.0.md)为准：十包CPU/race各91主（26新＋65直接旧）/118子、0skip，唯一受控Vulkan六copy＋一次实际旧无图包/十控点通过且六图已看。真实客户端main八phase五图、新PID一图、off六phase两图全部通过，根逐张看过八图；唯一Save与完整独立审计通过。r4只修独立引用/助手和维护，沿用未变产品源的r3 CPU/race/GPU与同一EXE，不虚构重跑。
 
 ## 连接与身份
 
@@ -27,11 +27,11 @@ R14有效CPU/race各72唯一主按真实来源合并，本轮64主/98子加8个�
 | GET/POST `/v1/captures/{id}/png` | PNG 读取/落盘，结果绑定完整新帧身份 |
 | `/mcp` | Streamable HTTP MCP，协议版本 `2025-11-25` |
 
-MCP 有六工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_command`、`v3_job`、`v3_terrain_choices`。工具声明和 REST 命令共用严格解码与验证，见 [mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)、[brush.go](../internal/observe/brush.go)。当前没有独立 REST cliff-choices 路由；不能从 MCP 名称推造端点。
+R15当前MCP有八工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_command`、`v3_job`、`v3_terrain_choices`、`v3_special_read`、`v3_special_choices`，真实P00已核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
 
-已验 BrushTool 为 raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise沿同一高度DTO并忽略Shift，无强度/seed。deep/shallow唯一Water正文为CliffID四字节，与Texture/Cliff/Ramp互斥，Size/Shape/RulesID复用；任意水位、WaterID和special新作者无入口。普通笔刷 Size=1..8、Shape=circle/square，cliff操作0..4。Ramp独立使用native或composite正文，不接受Size/Shape/Texture/Cliff混入；composite选择keep/ground/blight/nothing/unnothing，ground须非保留四字GroundID与variation。公网不上传rules、MaterialGrant、模型或资源授予能力。
+已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，公网不上传rules、MaterialGrant、模型或资源授予能力；既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
 
-## R15冻结协议与保存裁决（静态已交付/功能未验）
+## R15当前协议与保存裁决（受支持闭环已验）
 
 原证、确切字段及owner见[正式计划](R15-SPECIAL-AUTHOR-PLAN.md)、[A API r1](../tmp/r15-20261026/a-interface-r1/api-r1.md)、[C运行合同](../tmp/r15-20261026/c-audit-r1/runtime-api-contract-r1.md)。`special.edit`的Special载1..256个有序Steps，每步恰一个Place/Remove/Reset，FourCC恰4数值bytes，World恰2有限数；完整presence/重复字段/未知字段严格校验。C按原序进唯一worker，A按现CAS/memo优先级执行；无公网grant/路径/seed/raw+4，旧普通Edit/Brush不混装。
 
@@ -39,11 +39,15 @@ Place走真实热准入，拒绝/None未append是Noop、不flip；Reset为delete
 
 固定资源集为旧冷实际所需与全部可作者C候选并集；热category/C登记不反加冷尾，unused坏候选typed不可用而不破坏合法旧图。纯cold admission探测不写coverage/不产Definition/不I/O/CRT，最终同一不可变输入独立复核后唯一CompileCold。真实Native ramp mask0x02、coverage mask0x08与dirty WORD0x8000分开；空cold无真实clear不造Known0，后继Build才按原序建退水/shore/PRE2，不能每Step抢构造。
 
-首次真正特殊结构接纳后sticky canonical写5F39E0当前runtime序/count/type/+4/XY，inactive不写回；未触结构仍保原尾。latch不Undo，失败/CAS/prepare/memo不flip；Doc effectiveTailKey与savedTailKey决定特殊Dirty，Save成功才推进saved/SavedRevision。Definition.AuthorKey和B SpecialAuthorKey是runtime canonical编码SHA，Doc在PreserveRaw的有效尾仍是原tail，三键不能混名；纯规范化可持久变版而B键未变。该V3保存裁决须独立整尾/普通entry/7B/WPM/其它成员审计及新PID核对，当前不写成已验。
+首次真正特殊结构接纳后sticky canonical写5F39E0当前runtime序/count/type/+4/XY，inactive不写回；未触结构仍保原尾。latch不Undo，失败/CAS/prepare/memo不flip；Doc effectiveTailKey与savedTailKey决定特殊Dirty，Save成功才推进saved/SavedRevision。Definition.AuthorKey和B SpecialAuthorKey仅runtime canonical SHA，PreserveRaw时Doc有效尾仍原tail，三键不得混名；纯规范化可持久变版而B键未变。该V3裁决已由[完整独立审计](../tmp/r15-20261026/root-coordination/audit-save-main-r4/audit-r0.json)和新PID核对。
 
-拟新增GET `/v1/special`、`/v1/special/choices`及MCP `v3_special_read`、`v3_special_choices`，分页显式绑docId/expectedRevision/expectedTerrainOrder/offset/limit。旧Snapshot.Special仍是冷事实；当前六MCP工具不因此变成八个已上线工具。普通桥top/完整GUI射线/全图offset仍为完整目标后续模块。
+GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`、`v3_special_choices`已接入并通过直接CPU/race及真实P00；分页显式绑docId/expectedRevision/expectedTerrainOrder/offset/limit。旧Snapshot.Special保冷事实，当前列表与冷来源不混。普通桥top/完整GUI射线/全图offset仍为后续模块。
 
-R15在A同一Doc State头新增只读`TerrainOrder`，取当前真实Surface.ScheduleInfo().Order，未绑定真0，C原样透传。调用方先读GET `/v1/state`解封后的`state.Document.TerrainOrder`再提交显式expectedTerrainOrder；作者已提交但Apply/GPU失败的render scope可落后，不能据其或LastJob构造查询Order。该只读启动口已接源码/尚待集中验收，不新建端点或放宽Order核验。
+只对外`/v1/state`和MCP `v3_state`经optional `StateForRead()`捕获最近8个不同真实Doc/revision/order小值头；内部/GUI `State()`纯读，不挤占窗口。ExpectedOrder仍显式：过去正Order必须确实发出且当前revision、RequiredAuthorOrder、runtime/U/canonical、Native.AuthorKey、coverage和Persistence仍等价，返回捕获Info及`ReadFrozen=true`，不冒当前normal根；0仅实时0、未来/未发/驱逐头拒绝。同revision真实Noop作者也使旧头失效，memo没有新作者事件。正常M/Tick/LastUse继续，不加endpoint/epoch、不借RenderOrder、不pin大根。
+
+### R15独立Redo参考纠错
+
+[原序Redo原窗](../tmp/r15-20261026/a-readonly-redo-r0/facts-r0.md)，SHA256 `9b94f38159900ea802d1fbb8b97e367283232c326923a985bcd9d8b025fda909`，证明父group为AddN→PointChild→DeleteA→DeleteB，Undo逆、Redo正，608240重加hot0且删除只按origin首匹配。因此Place[C,N]→Undo[C,A,B]→Redo[C,B]。YCx2多覆盖pathing x24..27/y16..23的32格：无special为64，B透明足迹覆盖后为0。旧r2助手错误参考和失败保留；r3在真实HTTP-r4严格核独立RedoPlace完整7B/WPM/runtime/整尾，再显式Place N2回[C,N2]继续跨TypeID Reset及全部后续，现已通过，不改产品迎合旧gold。
 
 ## 命令与完成语义
 
@@ -80,7 +84,7 @@ WaterResources是潜在资源，Water只表示Created；干图预冷不构造实
 
 [真实dispatcher窄证](../tmp/r14-20261025/c-native-facts/shore-dispatch-r0.md)限定Build/Water/Shore触发岸浪，Height无伪调用；三作者内部不建shore。只读ShoreMaintenance最多256小值，含Order/ActionOrdinal/Kind/Chunk/Created/Cells及截断标志，仅真实逻辑接纳后发布，不提供seed或可写控制。独立首笔候选和第二笔完整7B分别在提交前冻结；第二笔共享流以实际维护输入推算，不冒独立整调度oracle。
 
-[独立工具r3](../tmp/r14-20261025/c-acceptance-fixture-r3/README.md)、[main/off助手r3](../tmp/r14-20261025/c-http-acceptance-r3/README.md)及[冷开助手r4](../tmp/r14-20261025/c-http-acceptance-r4/README.md)共同闭合本阶段。r0的CLgr前提失败、r1未知尾P00拒绝、r2真实Upper/PN缺陷和r3冷开助手wx重名均保原件。r2首Lower作者8已Apply，失败在后续维护；r3冷开亦已真实Open而未完成当时验收。修原语义和助手命名后集中复验通过，C桥接严门保持。
+[独立工具r3](../tmp/r14-20261025/c-acceptance-fixture-r3/README.md)、[main/off助手r3](../tmp/r14-20261025/c-http-acceptance-r3/README.md)及[冷开助手r4](../tmp/r14-20261025/c-http-acceptance-r4/README.md)共同闭合R14。r0的CLgr前提失败、r1未知尾P00拒绝、r2真实Upper/PN缺陷和r3冷开助手wx重名均保原件。r2首Lower作者8已Apply，失败在后续维护；r3冷开亦已真实Open而未完成当时验收。修原语义和助手命名后集中复验通过，C桥接严门保持。
 
 [50A3B0来源及失败分层](../tmp/r14-20261025/c-repair-r5/display-getter-facts-r0.md)明确Upper已知空/首byte`_`递归Ground；Ground同空返回零，只有字面NOTH是Nothing，零ID55EDC0返回−1且不append/取纹理。资源与独立期望均保Raw/Effective/回退字段，修正旧`_`等同NOTH的错误；不改B真实F消费。新r3仍按原Primary预推两头/全部7B及81词，保512B MPQ前缀与其它成员，不用got补期望。动态启动窗/候选/作者/审计均tmp，静态地图/oracle/模型及PNG/SaveAs为新bin；未知W3E布局未获编辑支持。
 
@@ -90,7 +94,7 @@ WaterResources是潜在资源，Water只表示Created；干图预冷不构造实
 
 renderer capture最多4 pending/8保留/会话4096 ID；观察 capture最多8、单图32MiB/总像素128MiB、PNG40MiB、编码并发2。PNG只写 `bin/` 新路径，终态释放上游像素，DELETE释放服务正文；超限明确拒绝。作者完整事务不因公开小delta上限被截断，响应超过256项以 DeltaTruncated表达。
 
-## 验收层次与最新事实
+## 历史R14验收来源
 
 R14有效72唯一主＝26新＋46直接旧；CPU/race本轮各64主/98子通过、0 skip，沿8个未变纯核原记录，不冒最终72主整体重跑或全仓验证。[唯一Vulkan](../tmp/verification/r14-water-gpu-r1/summary.json)为5copy＋1实际旧无图包/3内部控点，五张受控恒色图根已看；真实客户端main5＋冷开1＋off2共8图另由根查看。
 
@@ -103,4 +107,4 @@ main与独立off各有两次事前随机冻结，15Lower的raw地高解码值分
 前版历史误拒、fixture39点前提及Noise等身份/写集差异保原始来源，见[0.14报告](ACCEPTANCE-0.14.0.md)、[0.13报告](ACCEPTANCE-0.13.0.md)与[阶段索引](CONSTRUCTION-PLAN.md)。本次维护不重跑功能，历史失败不反写，旧“当前待验”不嵌套为现状。
 
 
-R15实施细化：每Place单独保原登记层级和+B清理；纯special无即时5804E0/WPM/FX调用。结构接纳时物化新Definition/最终Native的当前selector并标PathingTouched属于V3缓存/保存策略；后继实际8000 Build仍按原顺序。ramp前向只清，受信原28B历史由AllowsRampChange逐点允许原值恢复，不能借History放shadow/水。独立作者工具与真实HTTP助手见[当前计划](R15-SPECIAL-AUTHOR-PLAN.md)末节，未运行，不提前写通过。
+R15实施细化：每Place单独保原登记层级和+B清理；纯special无即时5804E0/WPM/FX调用。结构接纳时物化新Definition/最终Native当前selector并置PathingTouched属于V3缓存/保存策略，后继实际8000 Build仍按原序。ramp前向只清，受信原28B历史由AllowsRampChange逐点允许恢复，不能借History放shadow/水。当前[独立工具r3](../tmp/r15-20261026/c-acceptance-fixture-r3/README.md)与[HTTP助手r3](../tmp/r15-20261026/c-http-acceptance-r3/README.md)已由根类型/生成/冻结并执行通过；其README形成时“尚未运行”不作为现验收状态，实际结果见[最终汇总](../tmp/r15-20261026/root-coordination/acceptance-r4-final/summary.json)。

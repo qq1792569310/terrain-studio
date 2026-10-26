@@ -15,6 +15,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"testing"
+	"unsafe"
 )
 
 type r15Provider struct {
@@ -524,6 +525,87 @@ func TestR15SpecialLayerCleanupCliffWaterAndStrokeHistory(t *testing.T) {
 	}
 }
 func TestR15SpecialFirstRuntimeNoopAndBudgets(t *testing.T) {
+	t.Run("frozen-read-heads-actual-maintenance", func(t *testing.T) {
+		d, _ := r15Doc(t, []doo.SpecialDoodad{{TypeID: [4]byte{'C', '0', '0', '1'}, X: 2, Y: 2}})
+		r11Maintain(t, d)
+		base := d.StateForRead()
+		q := SpecialQuery{DocID: base.DocID, ExpectedRevision: base.Revision, ExpectedTerrainOrder: base.TerrainOrder, Limit: 256}
+		first, err := d.ReadSpecial(q)
+		if err != nil || !first.Info.ReadFrozen || len(first.Rows) != 1 {
+			t.Fatal("未捕获真实读头", first, err)
+		}
+		window, credit := d.specialReads, d.terrainBudgetCosts().DocumentOwnedBytes
+		for i := 0; i < 32; i++ {
+			_ = d.State()
+		}
+		if d.specialReads != window || uint64(unsafe.Sizeof(d.specialReads)) == 0 {
+			t.Fatal("内部State改写或遗漏固定读头")
+		}
+		r11Maintain(t, d)
+		unissued := d.State().TerrainOrder
+		r11Maintain(t, d)
+		got, err := d.ReadSpecial(q)
+		if err != nil || !got.Info.ReadFrozen || got.Info != first.Info || !reflect.DeepEqual(got.Rows, first.Rows) || d.State().TerrainOrder <= base.TerrainOrder {
+			t.Fatal("真实M后丢失捕获读版本", got, err)
+		}
+		got.Rows[0].RuntimeValue ^= 1
+		got.Info.Coverage.NativeKey[0] ^= 1
+		again, err := d.ReadSpecial(q)
+		if err != nil || again.Info != first.Info || !reflect.DeepEqual(again.Rows, first.Rows) {
+			t.Fatal("出参副本污染读头", err)
+		}
+		for _, order := range []uint64{0, unissued, d.State().TerrainOrder + 1} {
+			bad := q
+			bad.ExpectedTerrainOrder = order
+			if _, err := d.ReadSpecialInfo(bad); !errors.Is(err, ErrRevisionConflict) {
+				t.Fatal("0/未发/未来头未拒", order, err)
+			}
+		}
+		_ = d.StateForRead()
+		next := d.specialReads.next
+		_ = d.StateForRead()
+		if d.specialReads.next != next || d.terrainBudgetCosts().DocumentOwnedBytes != credit {
+			t.Fatal("去重捕获增长信用或挤槽")
+		}
+		for i := 0; i < specialReadSlots; i++ {
+			r11Maintain(t, d)
+			_ = d.StateForRead()
+		}
+		if _, err := d.ReadSpecial(q); !errors.Is(err, ErrRevisionConflict) {
+			t.Fatal("八槽驱逐后仍借旧头", err)
+		}
+	})
+	t.Run("frozen-head-same-revision-author-and-memo", func(t *testing.T) {
+		d, _ := r15Doc(t, nil)
+		r11Maintain(t, d)
+		base := d.StateForRead()
+		q := SpecialQuery{DocID: base.DocID, ExpectedRevision: base.Revision, ExpectedTerrainOrder: base.TerrainOrder, Limit: 1}
+		oldRequired := d.terrainRuntime.surface.ScheduleInfo().RequiredAuthorOrder
+		meta := command(d, "读头-noop作者")
+		edit := SpecialEdit{Steps: []SpecialStep{r15Place([4]byte{'C', '0', '0', '1'}, 8, 8), {Remove: &SpecialRemove{Handle: SpecialHandle{Slot: 0, Generation: 1}}}}}
+		r, err := d.ApplySpecial(meta, edit)
+		if err != nil || !r.Noop || r.Terrain == nil || d.revision != base.Revision || d.terrainRuntime.surface.ScheduleInfo().RequiredAuthorOrder <= oldRequired {
+			t.Fatal("真实同版作者未推进required", err)
+		}
+		if _, err := d.ReadSpecial(q); !errors.Is(err, ErrRevisionConflict) {
+			t.Fatal("同revision作者误沿旧读头", err)
+		}
+		current := d.specialReadHeadLocked()
+		fake := current
+		fake.requiredOrder = oldRequired
+		if sameSpecialReadDomain(fake, current) {
+			t.Fatal("仅required变化没有严格失效")
+		}
+		now := d.StateForRead()
+		q.ExpectedTerrainOrder = now.TerrainOrder
+		replayed, err := d.ApplySpecial(meta, edit)
+		if err != nil || !replayed.Replayed || replayed.Terrain != nil || d.State().TerrainOrder != now.TerrainOrder {
+			t.Fatal("memo推进读代次", err)
+		}
+		if v, err := d.ReadSpecial(q); err != nil || !v.Info.ReadFrozen {
+			t.Fatal("memo错误驱逐合法读头", err)
+		}
+	})
 	t.Run("net-zero-still-has-runtime-plan", func(t *testing.T) {
 		d, _ := r15Doc(t, nil)
 		before := d.State()

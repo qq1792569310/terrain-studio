@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
@@ -64,22 +65,66 @@ type R15TestInput struct {
 }
 
 type r15CatalogProvider struct {
-	u       cliff.Key
-	ground  *water.GroundDefinition
-	sources map[string]*mdx.TerrainSourceDefinition
+	u                                            cliff.Key
+	ground                                       *water.GroundDefinition
+	sources                                      map[string]*mdx.TerrainSourceDefinition
+	poolPaths, maxBindings, maxPathBytes, points uint64
 }
 
 func (p *r15CatalogProvider) ResourceUniverseKey() cliff.Key { return p.u }
 func (p *r15CatalogProvider) QuoteSpecialCatalog(in editdoc.SpecialCatalogQuoteInput) (editdoc.SpecialCatalogQuote, error) {
-	if in.Before == nil || in.Before.Info().UniverseKey != p.u || in.MaxOwnedBytes < 1<<20 {
-		return editdoc.SpecialCatalogQuote{}, errors.New("固定special目录信用不足")
+	if in.Before == nil || in.Before.Info().UniverseKey != p.u || len(in.CliffIDs) == 0 || p.poolPaths == 0 || p.maxBindings == 0 || p.maxPathBytes == 0 || p.points == 0 {
+		return editdoc.SpecialCatalogQuote{}, errors.New("固定special目录/实际预冷计数不完整")
 	}
-	q := editdoc.SpecialCatalogQuote{ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount, MetadataOwnedUpper: 8 << 20, WorkspacePeakUpper: 16 << 20}
+	// 此受控池的Wall/Ramp行共用相同单变体规则。按全部可达低4位域放大真实旧目录，
+	// 覆盖Before到真实prefix中间目录；完整Cliff头字节另外计，不把新目录误当净增。
+	domains := uint64(min(15, len(in.CliffIDs)))
+	runtime := uint64(in.MaxRuntimeCount)
+	var oldMeta, oldModels, poolModels, newBindings terrainByteBudget
+	oldMeta.add(in.Before.MetadataBytes(), domains)
+	oldModels.add(in.Before.Info().ModelCount, domains)
+	poolModels.add(p.poolPaths, domains)
+	if oldMeta.err != nil || oldModels.err != nil || poolModels.err != nil {
+		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
+	}
+	newModels := min(runtime, poolModels.bytes)
+	newBindings.add(newModels, p.maxBindings)
+	if newBindings.err != nil {
+		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
+	}
+	var retained, workspace terrainByteBudget
+	// 四倍旧小目录含克隆map/请求及路径容量，也盖住A的旧texture/modelIDs名义前闸；
+	// 512/model与2048/runtime另覆盖该前闸、slot分组/规则及append容量，模型/纹理正文只借固定池。
+	retained.add(oldMeta.bytes, 4)
+	retained.add(oldModels.bytes, 512)
+	retained.add(runtime, 512)
+	retained.add(newModels, 2*(uint64(unsafe.Sizeof(cliff.ModelResource{}))+uint64(unsafe.Sizeof(cliff.ModelRequest{}))+2*p.maxPathBytes+192))
+	retained.add(newBindings.bytes, 2*(uint64(unsafe.Sizeof(cliff.TextureBinding{}))+96))
+	retained.add(runtime, 2048)
+	retained.add(uint64(len(in.CliffIDs)), 16)
+	retained.add(1, uint64(unsafe.Sizeof(cliff.TopologyCatalog{}))+uint64(unsafe.Sizeof(cliff.TopologyCatalogInput{}))+8192)
+	// 临时请求/绑定、排序key与special选择的points*128预留均按真实计数封上界。
+	workspace.add(oldMeta.bytes, 2)
+	workspace.add(oldModels.bytes, 2*(uint64(unsafe.Sizeof(cliff.ModelRequest{}))+p.maxPathBytes+128))
+	workspace.add(newModels, 2*(uint64(unsafe.Sizeof(cliff.ModelRequest{}))+p.maxPathBytes+128))
+	workspace.add(newBindings.bytes, 2*uint64(unsafe.Sizeof(cliff.TextureBinding{})))
+	workspace.add(runtime, 512)
+	workspace.add(p.points, 128)
+	workspace.add(uint64(len(in.CliffIDs)), 16)
+	workspace.add(1, 8192)
+	if retained.err != nil || workspace.err != nil || retained.bytes > in.MaxOwnedBytes || workspace.bytes > in.MaxOwnedBytes-retained.bytes {
+		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
+	}
+	q := editdoc.SpecialCatalogQuote{ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount, MetadataOwnedUpper: retained.bytes, WorkspacePeakUpper: workspace.bytes}
 	h := sha256.New()
+	h.Write([]byte("R15/B/actual-special-catalog-quote/1"))
 	h.Write(p.u[:])
 	h.Write(q.BeforeCatalogKey[:])
 	h.Write(q.CliffPaletteKey[:])
 	h.Write(binary.LittleEndian.AppendUint32(nil, q.MaxRuntimeCount))
+	for _, n := range []uint64{q.MetadataOwnedUpper, q.WorkspacePeakUpper, p.poolPaths, p.maxBindings, p.maxPathBytes, p.points} {
+		h.Write(binary.LittleEndian.AppendUint64(nil, n))
+	}
 	copy(q.Key[:], h.Sum(nil))
 	return q, nil
 }
@@ -103,11 +148,33 @@ func (p *r15CatalogProvider) resolve(request cliff.ModelRequest, _ cliff.FourCC)
 	return model, bindings, nil
 }
 func (p *r15CatalogProvider) CompileSpecialCatalog(in editdoc.SpecialCatalogInput) (*cliff.TopologyCatalog, error) {
-	if in.Base == nil || in.Native == nil || in.Quote.ResourceUniverseKey != p.u {
+	if in.Before == nil || in.Base == nil || in.After == nil || in.Native == nil || in.Quote.ResourceUniverseKey != p.u || in.After.Info().RuntimeCount > in.Quote.MaxRuntimeCount {
 		return nil, errors.New("special固定目录非同体")
 	}
+	var credit terrainByteBudget
+	credit.add(in.Quote.MetadataOwnedUpper, 1)
+	credit.add(in.Quote.WorkspacePeakUpper, 1)
+	if credit.err != nil {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	expected, err := p.QuoteSpecialCatalog(editdoc.SpecialCatalogQuoteInput{Before: in.Before, CliffIDs: in.CliffIDs, MaxRuntimeCount: in.Quote.MaxRuntimeCount, MaxOwnedBytes: credit.bytes})
+	if err != nil {
+		return nil, err
+	}
+	if expected != in.Quote || in.Limits.MaxOwnedBytes < in.Quote.MetadataOwnedUpper {
+		return nil, editdoc.ErrHistoryBudget
+	}
 	snap := cliff.GroundSnapshot{Stamp: in.Stamp, Ground: p.ground, View: water.GroundView{Width: in.Native.Info().Width, Height: in.Native.Info().Height, Native: in.Native, Deformation: water.GroundDeformationInactive}}
-	return in.Base.CompileSpecialCatalog(cliff.SpecialCatalogCompileInput{After: in.After, Snapshot: snap, GroundIDs: in.GroundIDs, CliffIDs: in.CliffIDs, ResolveModel: p.resolve, Limits: in.Limits})
+	limits := in.Limits
+	limits.MaxOwnedBytes = in.Quote.MetadataOwnedUpper
+	catalog, err := in.Base.CompileSpecialCatalog(cliff.SpecialCatalogCompileInput{After: in.After, Snapshot: snap, GroundIDs: in.GroundIDs, CliffIDs: in.CliffIDs, ResolveModel: p.resolve, Limits: limits})
+	if err != nil {
+		return nil, err
+	}
+	if catalog.MetadataBytes() > in.Quote.MetadataOwnedUpper {
+		return nil, editdoc.ErrHistoryBudget
+	}
+	return catalog, nil
 }
 
 func r15Work(t *testing.T) string {
@@ -217,7 +284,8 @@ func r15ModelBytes(direction, compact bool) []byte {
 				}
 			}
 		}
-		indices := []uint16{0, 2, 1, 0, 3, 2}
+		// 专用源保原PVTX；本受控正面经一次XZY及显式VP后有向面积为负。
+		indices := []uint16{0, 1, 2, 0, 2, 3}
 		primitive := uint32(4)
 		if len(points) == 1 {
 			indices = []uint16{0}
@@ -378,7 +446,7 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	climits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
 	gids := []cliff.FourCC{cliff.FourCC(in.GroundIDs[0])}
 	cids := []cliff.FourCC{cliff.FourCC(in.CliffIDs[0]), cliff.FourCC(in.CliffIDs[1])}
-	provider := &r15CatalogProvider{u: cliff.Key(uinput.ResourceUniverseKey), ground: height.Ground(), sources: map[string]*mdx.TerrainSourceDefinition{}}
+	provider := &r15CatalogProvider{u: cliff.Key(uinput.ResourceUniverseKey), ground: height.Ground(), sources: map[string]*mdx.TerrainSourceDefinition{}, points: uint64(in.Width) * uint64(in.Height)}
 	for _, m := range in.Models {
 		body, e := base64.StdEncoding.DecodeString(m.MDXBase64)
 		if e != nil || fmt.Sprintf("%x", sha256.Sum256(body)) != m.MDXSHA256 {
@@ -389,12 +457,25 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 			t.Fatal(e)
 		}
 		provider.sources[strings.ToLower(m.RequestedPath)] = source
+		provider.poolPaths++
+		provider.maxPathBytes = max(provider.maxPathBytes, uint64(len(m.RequestedPath)))
+		provider.maxBindings = max(provider.maxBindings, uint64(len(source.TextureRequirements())))
 	}
 	ordinary, e := mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	provider.sources["ordinary"] = ordinary
+	// 固定池仍完整保留五型的四条真实源路径；冷active规则不能靠普通模型回退补齐。
+	if len(in.Models) != 4 || len(provider.sources) != 5 || len(u.ModelRules()) != 5 {
+		t.Fatal("R15完整latent资源池被冷active过滤或源路径重复")
+	}
+	for _, rule := range u.ModelRules() {
+		path, err := special.ColdModelPath(rule)
+		if err != nil || provider.sources[strings.ToLower(strings.ReplaceAll(path, "/", "\\"))] == nil {
+			t.Fatal("R15固定池缺真实特殊源，禁止借ordinary回退", rule.TypeID, path, err)
+		}
+	}
 	resources := func(requests []cliff.ModelRequest) cliff.Resources {
 		var out cliff.Resources
 		for _, r := range requests {
@@ -415,7 +496,16 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 		}
 		return out
 	}
-	initial := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: gids, CliffIDs: cids, Profile: cliff.KKWEEditorPreviewProfile(), SpecialRuntime: def, SpecialModels: u.ModelRules(), Limits: climits}
+	// 冷active TypeID与未来可Place/Reset的五型universe分域；同路径的C/D也各保一条规则。
+	var activeModels []special.ModelRule
+	for _, typ := range def.ActiveTypes() {
+		rule, err := def.ModelRule(typ)
+		if err != nil {
+			t.Fatal("R15冷active类型缺模型字段", typ, err)
+		}
+		activeModels = append(activeModels, rule)
+	}
+	initial := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: gids, CliffIDs: cids, Profile: cliff.KKWEEditorPreviewProfile(), SpecialRuntime: def, SpecialModels: activeModels, Limits: climits}
 	logical, e := cliff.PlanLogicalSelection(initial)
 	if e != nil {
 		t.Fatal(e)
@@ -460,6 +550,21 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	if e != nil {
 		t.Fatal(e)
 	}
+	// 同一受控目录的正报价、容量差一拒绝与Doc 1/4空间均保留，不能靠增大MaxTrace过门。
+	quoteInput := editdoc.SpecialCatalogQuoteInput{Before: catalog, CliffIDs: cids, MaxRuntimeCount: def.Info().RuntimeCount + 1, MaxOwnedBytes: 32 << 20}
+	quote, e := provider.QuoteSpecialCatalog(quoteInput)
+	if e != nil {
+		t.Fatal("R15实际小目录报价", e)
+	}
+	credit := quote.MetadataOwnedUpper + quote.WorkspacePeakUpper
+	if credit > quoteInput.MaxOwnedBytes/4 {
+		t.Fatal("受控目录真实上界不适配Doc1/4空间", credit, quote.MetadataOwnedUpper, quote.WorkspacePeakUpper, catalog.MetadataBytes(), catalog.Info().ModelCount)
+	}
+	quoteInput.MaxOwnedBytes = credit - 1
+	if _, e = provider.QuoteSpecialCatalog(quoteInput); !errors.Is(e, editdoc.ErrHistoryBudget) {
+		t.Fatal("小于已封元数据/临时上界的信用未拒绝", e)
+	}
+	t.Logf("R15实际quote beforeMeta=%d beforeModels=%d paths=%d maxBindings=%d maxPath=%d R=%d retainedUpper=%d workspaceUpper=%d Doc空间=%d", catalog.MetadataBytes(), catalog.Info().ModelCount, provider.poolPaths, provider.maxBindings, provider.maxPathBytes, quote.MaxRuntimeCount, quote.MetadataOwnedUpper, quote.WorkspacePeakUpper, uint64(32<<20)/4)
 	layers, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(i uint32) ([7]byte, error) {
 		return np.ProjectAuthor(i, [7]byte{255, 255, 255, 255, 255, 255, 255})
 	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
@@ -642,6 +747,28 @@ func R15TestApply(t *testing.T, r *Renderer, c editdoc.ChangeSet) ChangeSet {
 func TestR15SpecialTransitionAuthorityAndCanonicalIdentity(t *testing.T) {
 	in := r15CPUInput()
 	d, s, _ := R15TestFixture(t, in)
+	cold := s.Cliffs.State.SpecialRuntime()
+	wantTypes := []special.FourCC{{'Z', 'S', 'C', '0'}, {'Z', 'S', 'D', '0'}, {'Z', 'S', 'E', '0'}}
+	gotTypes := cold.ActiveTypes()
+	if len(gotTypes) != len(wantTypes) || len(cold.ResourceUniverse().ModelRules()) != 5 {
+		t.Fatal("冷三型/完整五型资源域混淆", gotTypes)
+	}
+	for i, typ := range wantTypes {
+		if gotTypes[i] != typ {
+			t.Fatal("原冷active类型顺序不符", gotTypes)
+		}
+	}
+	initial, err := s.Cliffs.State.TopologyCatalog().PrefixInput([]cliff.FourCC{cliff.FourCC(in.CliffIDs[0]), cliff.FourCC(in.CliffIDs[1])})
+	if err != nil || len(initial.Initial.SpecialModels) != 3 {
+		t.Fatal("初始目录未保冷active规则完整性", err)
+	}
+	for i, path := range []string{"R15\\Cold.mdl", "R15\\Cold.mdl", "R15\\Last.mdl"} {
+		rule := initial.Initial.SpecialModels[i]
+		got, err := special.ColdModelPath(rule)
+		if err != nil || rule.TypeID != wantTypes[i] || got != path {
+			t.Fatal("同源C/D规则被路径去重或latent规则流入冷目录", i, rule, got, err)
+		}
+	}
 	r, _ := r15Open(t, s, in)
 	R11TestMaintain(t, d, r)
 	before := r.scene.terrain.state
@@ -830,27 +957,10 @@ func TestR15SpecialFullBuildGeometryDependenciesAndReceivers(t *testing.T) {
 	if r.Status().Cliffs.ShadeRuns == 0 {
 		t.Fatal("非零SHD实际receiver未提交")
 	}
-	var farBefore fakeGeometry
-	var farRef rendering.SceneResourceRef
-	remote := false
 	zeroReceiver := false
 	for _, chunk := range r.scene.cliffs.chunks {
 		if chunk == nil {
 			continue
-		}
-		for _, slot := range chunk.slots {
-			for _, draw := range slot.entities {
-				g := f.geometry[draw.geometry]
-				allFar := len(g.vertices) == 4
-				for _, v := range g.vertices {
-					allFar = allFar && v.Position[2] > 512
-				}
-				if allFar {
-					remote = true
-					farBefore = g
-					farRef = draw.geometry
-				}
-			}
 		}
 		for _, draw := range chunk.receivers {
 			if g, ok := f.geometry[draw.geometry]; ok && len(g.vertices) == 1 {
@@ -858,8 +968,73 @@ func TestR15SpecialFullBuildGeometryDependenciesAndReceivers(t *testing.T) {
 			}
 		}
 	}
-	if !remote || !zeroReceiver {
-		t.Fatal("完整远端GEOS或零层receiver被footprint裁去", remote, zeroReceiver)
+	if !zeroReceiver {
+		t.Fatal("零层receiver被footprint裁去")
+	}
+	// 依同一实际chunk/slot与SourceGEOS锁定A远端node，不借另一个实例的相似坐标。
+	findFar := func() (fakeGeometry, rendering.SceneResourceRef, cliff.ModelID) {
+		t.Helper()
+		chunks, e := r.TerrainState().ExportChunks([]cliff.ChunkID{0})
+		if e != nil || len(chunks) != 1 || r.scene.cliffs.chunks[0] == nil {
+			t.Fatal("远端源的真实chunk缺失", e)
+		}
+		for si, slot := range chunks[0].Slots {
+			if slot.Range != ([4]uint32{3, 3, 4, 4}) {
+				continue
+			}
+			if len(slot.Nodes) != 4 || si >= len(r.scene.cliffs.chunks[0].slots) {
+				t.Fatal("新增A完整GEOS或实际slot缺失")
+			}
+			entity := 0
+			for _, node := range slot.Nodes {
+				for _, material := range node.Materials {
+					for _, primitive := range material.Primitives {
+						if len(primitive.Indices) == 0 {
+							continue
+						}
+						gpu := r.scene.cliffs.chunks[0].slots[si]
+						if entity >= len(gpu.entities) {
+							t.Fatal("同源node没有真实GPU实体run")
+						}
+						draw := gpu.entities[entity]
+						entity++
+						if node.SourceGEOS != 2 {
+							continue
+						}
+						g, ok := f.geometry[draw.geometry]
+						if !ok || len(g.vertices) != 4 || len(node.Position) != 4 {
+							t.Fatal("远端GEOS2没有完整实际geometry")
+						}
+						for i, v := range g.vertices {
+							if v.Position[0] != node.Position[i][0] || v.Position[1] != node.Position[i][2] || v.Position[2] != node.Position[i][1] || v.Position[2] <= 512 {
+								t.Fatal("同一源GEOS2未传入实际GPU顶点", i, v.Position, node.Position[i])
+							}
+						}
+						return g, draw.geometry, node.SourceModel
+					}
+				}
+			}
+		}
+		t.Fatal("源A的原点slot/远端GEOS2不存在")
+		return fakeGeometry{}, rendering.SceneResourceRef{}, 0
+	}
+	farBefore, farRef, farModel := findFar()
+	var heightPoints []cliff.PointID
+	for x := in.FarHeight.Rect[0]; x <= in.FarHeight.Rect[2]; x++ {
+		for y := in.FarHeight.Rect[1]; y <= in.FarHeight.Rect[3]; y++ {
+			heightPoints = append(heightPoints, cliff.PointID(y*17+x))
+		}
+	}
+	closure, e := r.TerrainState().HeightDependencies().Query(heightPoints)
+	if e != nil {
+		t.Fatal(e)
+	}
+	foundReverse := false
+	for _, id := range closure.ReverseVisits {
+		foundReverse = foundReverse || id == 0
+	}
+	if !foundReverse {
+		t.Fatal("已Built远端GEOS2缺真实逆向height读目录", closure.NativeVisits, closure.ReverseVisits)
 	}
 	meta := r9CPUMeta(d, "远端低14依赖")
 	rt, e := d.TerrainRuntime(d.State().DocID, d.State().Revision)
@@ -872,39 +1047,16 @@ func TestR15SpecialFullBuildGeometryDependenciesAndReceivers(t *testing.T) {
 		t.Fatal(e)
 	}
 	R15TestApply(t, r, c)
-	R11TestMaintain(t, d, r)
-	matched := false
-	for _, chunk := range r.scene.cliffs.chunks {
-		if chunk == nil {
-			continue
-		}
-		for _, slot := range chunk.slots {
-			for _, draw := range slot.entities {
-				g := f.geometry[draw.geometry]
-				if len(g.vertices) != len(farBefore.vertices) {
-					continue
-				}
-				sameXY := true
-				for i, v := range g.vertices {
-					sameXY = sameXY && v.Position[0] == farBefore.vertices[i].Position[0] && v.Position[2] == farBefore.vertices[i].Position[2]
-				}
-				if !sameXY {
-					continue
-				}
-				matched = true
-				if draw.geometry == farRef {
-					t.Fatal("远端高度仍借旧实际geometry Ref")
-				}
-				for i, v := range g.vertices {
-					if v.Position[1] != farBefore.vertices[i].Position[1]+64 {
-						t.Fatal("独立256/4高度增量未进实际远端顶点", i, v.Position, farBefore.vertices[i].Position)
-					}
-				}
-			}
-		}
+	maintenance = R11TestPlanMaintenance(t, d, r, nil)
+	R15TestApply(t, r, maintenance)
+	farAfter, nextRef, nextModel := findFar()
+	if nextModel != farModel || nextRef == farRef {
+		t.Fatal("远端高度未保同源并刷新实际geometry Ref", farModel, nextModel, farRef, nextRef, maintenance.Terrain.SchedulePatch().Actions)
 	}
-	if !matched {
-		t.Fatal("完整远端GEOS在热更新中丢失")
+	for i, v := range farAfter.vertices {
+		if v.Position[0] != farBefore.vertices[i].Position[0] || v.Position[2] != farBefore.vertices[i].Position[2] || v.Position[1] != farBefore.vertices[i].Position[1]+64 {
+			t.Fatal("独立256/4高度增量未进同源远端顶点，或XY被改", i, v.Position, farBefore.vertices[i].Position)
+		}
 	}
 	if r.scene.terrain.native != r.TerrainState().NativePoints() {
 		t.Fatal("Native和实际派生根分叉")

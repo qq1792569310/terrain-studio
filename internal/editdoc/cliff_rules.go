@@ -255,6 +255,8 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	r := d.terrainRuntime
 	var out TerrainBudgetCosts
 	var n uint64
+	// 固定八槽只存读头小值，不pinSurface、Definition或Native；整块只收费一次。
+	n += uint64(unsafe.Sizeof(d.specialReads))
 	if r != nil {
 		n += uint64(unsafe.Sizeof(*r)) + uint64(len(r.author))*7 + r.catalog.MetadataBytes()
 		out.SurfaceOwnedBytes, out.BlightOwnedBytes = r.surface.Cost().OwnedBytes, r.blight.Cost().OwnedBytes

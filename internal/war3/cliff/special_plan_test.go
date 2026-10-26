@@ -1,6 +1,7 @@
 package cliff
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -130,6 +131,14 @@ func TestR15SpecialCatalogTransitionPrefixAndDeferredBuild(t *testing.T) {
 		t.Fatal(e)
 	}
 	intermediate := r14PrefixCatalogFixture(t, input, old)
+	head := intermediate.CliffIDs()
+	if len(head) != 2 || head[0] != old.cliff[0] || head[1] != ids[1] {
+		t.Fatal("已接纳中间目录未提供完整逻辑头", head)
+	}
+	head[0] = FourCC{'X'}
+	if intermediate.CliffIDs()[0] != old.cliff[0] {
+		t.Fatal("只读Cliff头切片污染目录")
+	}
 	prefix, e := CompileCliffPrefix(CliffPrefixInput{UniverseKey: old.Info().UniverseKey, Before: old, After: intermediate, BeforeIDs: old.cliff, AfterIDs: ids, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20})
 	if e != nil {
 		t.Fatal(e)
@@ -182,6 +191,123 @@ func TestR15SpecialCatalogTransitionPrefixAndDeferredBuild(t *testing.T) {
 	}
 }
 func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
+	t.Run("deferred-height-sources-real-maintenance", func(t *testing.T) {
+		b, s, _, d, _ := r15Cliff(t)
+		src := rsource(t, []Vec3{{-1280, 0, 32}}, []Vec3{{0, 0, 1}}, 1, 4)
+		a, ok, err := d.Append(special.RawRecord{TypeID: special.FourCC{'C', '0', '0', '1'}, X: 3, Y: 3}, special.Handle{}, s.View.Native, true)
+		if err != nil || !ok {
+			t.Fatal(err)
+		}
+		cat, layers, s := r15CatalogAfter(t, b, s, a, src)
+		in := TopologyInput{UpdateInput: UpdateInput{Before: s, Next: s.Stamp, Limits: rlimits()}, Catalog: cat, Layers: layers, Work: TopologyWork{TraceKey: Key{15, 31}, DirtyRebuildChunks: []ChunkID{0}}}
+		in.Next.Revision++
+		p, _, err := PrepareAuthor(b, in, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		maintain := func(state *State) SchedulePatch {
+			t.Helper()
+			q := state.ScheduleInfo()
+			camera := ScheduleCamera{ProfileKey: Key{15, 32}, SourceKey: Key{15, 33}, Width: 64, Height: 64, Rect: [4]float32{-4096, -4096, 4096, 4096}}
+			for i := range camera.Planes {
+				camera.Planes[i][3] = -1
+			}
+			snap := s
+			snap.Stamp = state.Info().GroundStamp
+			snap.View.Native = state.NativePoints()
+			v, e := PrepareSchedule(state, ScheduleInput{DocID: snap.Stamp.DocumentID, AuthorRevision: snap.Stamp.Revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: state.Info().Key, BeforeScheduleKey: q.Key, CurrentPaletteKey: state.PaletteKey(), LayoutKey: state.Layout().Info().Key, Camera: camera, Policy: SchedulePolicy{Key: Key{15, 34}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}, snap, rlimits())
+			if e != nil {
+				t.Fatal(e)
+			}
+			return v
+		}
+		built := maintain(p.After()).Next
+		oldInfo, oldNative := built.Info(), built.NativePoints().Info().Key
+		var changes []PointChange
+		var writes []water.NativePointWrite
+		var points []PointID
+		for x := 2; x <= 5; x++ {
+			for y := 12; y <= 15; y++ {
+				id := PointID(y*17 + x)
+				v, e := built.NativePoints().AuthorPoint(uint32(id))
+				if e != nil {
+					t.Fatal(e)
+				}
+				after := v
+				after[0], after[1] = 0, 33 // 独立恒高halo：raw+256即世界高+64。
+				r, e := built.NativePoints().Record(uint32(id))
+				if e != nil {
+					t.Fatal(e)
+				}
+				writes = append(writes, water.NativePointWrite{SourceSlot: uint32(id), TargetSlot: uint32(id), Before: r, After: water.EncodeNativeAuthor(r, after)})
+				changes = append(changes, PointChange{id, v, after})
+				points = append(points, id)
+			}
+		}
+		closure, err := built.HeightDependencies().Query(points)
+		if err != nil || !containsChunk(closure.ReverseVisits, 0) {
+			t.Fatal("真实源没有远端依赖", closure.ReverseVisits, err)
+		}
+		native, err := built.NativePoints().Apply(writes, water.NativePointLimits{512 << 20, 1 << 24})
+		if err != nil {
+			t.Fatal(err)
+		}
+		visits, err := PlanNativeVisits(built.Layout(), points)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap := s
+		snap.Stamp = built.Info().GroundStamp
+		snap.View.Native = native.Next
+		next := snap.Stamp
+		next.Revision++
+		h, _, err := PrepareAuthor(built, TopologyInput{UpdateInput: UpdateInput{Before: snap, Next: next, Changes: changes, Limits: rlimits()}, Catalog: built.TopologyCatalog(), Layers: built.LayerState(), Work: TopologyWork{TraceKey: Key{15, 35}, HeightChunks: visits}}, built.ScheduleInfo().Order+1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(h.After().schedule.heightSources) != len(points) || len(built.schedule.heightSources) != 0 || pageGet(h.After().chunks, 0) != pageGet(built.chunks, 0) || built.Info() != oldInfo || built.NativePoints().Info().Key != oldNative {
+			t.Fatal("作者提前变形或污染旧CP/延迟来源")
+		}
+		heldSources := append([]PointID(nil), h.After().schedule.heightSources...)
+		m := maintain(h.After())
+		height := false
+		for _, action := range m.Actions {
+			if action.Chunk == 0 {
+				if action.Kind == ScheduleBuild || action.Kind == ScheduleWater || action.Kind == ScheduleShore {
+					t.Fatal("reverse Height冒建退或FX", action)
+				}
+				height = height || action.Kind == ScheduleHeight
+			}
+		}
+		if !height || len(m.Next.schedule.heightSources) != 0 || !reflect.DeepEqual(h.After().schedule.heightSources, heldSources) || built.Info() != oldInfo {
+			t.Fatal("实际维护未消费来源或回写CP", height)
+		}
+		if _, _, e := built.HeightDependencies().deferredHeightTargets(points, 8191); e == nil {
+			t.Fatal("依赖目录分配前差一信用未拒")
+		}
+		_, need, e := built.HeightDependencies().deferredHeightTargets(points, 1<<20)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, _, e = built.HeightDependencies().deferredHeightTargets(points, need-1); e == nil {
+			t.Fatal("实际目标信用差一未拒")
+		}
+	})
+	t.Run("source-merge-cow-and-peak", func(t *testing.T) {
+		old := []PointID{1, 5}
+		changes := []PointChange{{Index: 3, After: [7]byte{1}}, {Index: 5, After: [7]byte{1}}}
+		if _, _, e := appendHeightSources(old, changes, 23); e == nil {
+			t.Fatal("旧源/排序/候选同时峰值差一未拒")
+		}
+		n, copied, e := appendHeightSources(old, changes, 24)
+		if e != nil || !reflect.DeepEqual(n, []PointID{1, 3, 5}) || copied != 12 || !reflect.DeepEqual(old, []PointID{1, 5}) {
+			t.Fatal(n, copied, e)
+		}
+		n[0] = 9
+		if old[0] != 1 {
+			t.Fatal("旧来源数组被回写")
+		}
+	})
 	b, s, _, d, src := r15Cliff(t)
 	a, _, e := d.Append(special.RawRecord{TypeID: special.FourCC{'C', '0', '0', '1'}, X: 3, Y: 3}, special.Handle{}, s.View.Native, true)
 	if e != nil {
