@@ -2,6 +2,8 @@
 
 独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-26最新已验为**0.17.0**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.0.md)。
 
+当前源码按[R17 A-1计划](docs/R17-A1-PLAN.md)实施**0.17.1候选**，仅修地表tag选混合档位与分组，待根集中直接CPU／race、单scene单copy Vulkan和HTTP单stamp＋Undo两新帧验收；本批不扩保存矩阵或GUI编辑，尚不作为最新已验版本。
+
 ## 最新已验范围
 
 R16普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。
@@ -35,7 +37,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，相关验证入口为 [scripts/verify-related.ps1](scripts/verify-related.ps1)，工具从 PATH/配置发现。只有完整实施后由根集中执行适用的相关检查，不直接运行全仓套件。
+构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；本批A-1只按[有限计划](docs/R17-A1-PLAN.md)使用新的临时直接入口，由根在完整实施后集中验证，不运行旧R16大集合或全仓套件。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 

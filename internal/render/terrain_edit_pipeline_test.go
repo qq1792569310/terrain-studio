@@ -27,6 +27,65 @@ func rendererWithScene(t *testing.T, s InitialScene) (*Renderer, *fakeResources)
 }
 
 func TestRendererTerrainShadeOrderLocalPublicationAndFailure(t *testing.T) {
+	t.Run("A1实际tag包与Undo", func(t *testing.T) {
+		s := testScene(2)
+		s.Models, s.Objects = nil, nil
+		s.Terrain.GroundTiles = append(s.Terrain.GroundTiles, 123)
+		s.Ground = append(s.Ground, GroundTexture{TileID: 123, Texture: AssetKey{1}, Columns: 4})
+		for i := range s.Terrain.Points {
+			s.Terrain.Points[i][4] = 1
+		}
+		r, _ := rendererWithScene(t, s)
+		var packets []rendering.SceneFramePacket
+		t.Cleanup(func() {
+			for _, p := range packets {
+				p.Lease.Release()
+				completeTestFrame(r, p)
+			}
+			if err := r.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		capture := func(blend BlendMode, cutoff float32) rendering.SceneFramePacket {
+			p := testFrame(t, r)
+			packets = append(packets, p)
+			if len(p.Passes) != 1 || len(p.Passes[0].Runs) == 0 {
+				t.Fatal("缺实际地表提交")
+			}
+			run := p.Passes[0].Runs[0]
+			if run.Pipeline != r.target.pipelines[pipelineKey{terrain: true, blend: blend}] || run.PushBytes != 96 || int(run.PushOffset)+96 > len(p.Passes[0].Push) || run.IndexCount != 6 {
+				t.Fatal("tag分档未进入实际pipeline/run", run)
+			}
+			if bits := binary.LittleEndian.Uint32(p.Passes[0].Push[int(run.PushOffset)+84:]); bits != math.Float32bits(cutoff) {
+				t.Fatal("实际push的alpha门不符", math.Float32frombits(bits), cutoff)
+			}
+			return p
+		}
+		old := capture(BlendAlpha, 4.0/255)
+		oldPush := append([]byte(nil), old.Passes[0].Push...)
+		oldRuns := append([]rendering.SceneDrawRun(nil), old.Passes[0].Runs...)
+		var paint []TerrainPointChange
+		for i, before := range s.Terrain.Points {
+			after := before
+			after[4] = 0
+			paint = append(paint, TerrainPointChange{Index: uint32(i), Before: before, After: after})
+		}
+		if err := r.Apply(ChangeSet{DocID: s.DocID, BaseRevision: 1, Revision: 2, Terrain: paint, Dirty: []DirtyChunk{{X: 0, Y: 0, Mask: DirtyGroundMaterial}}}); err != nil {
+			t.Fatal(err)
+		}
+		capture(BlendOpaque, -1)
+		undo := make([]TerrainPointChange, len(paint))
+		for i, p := range paint {
+			undo[i] = TerrainPointChange{Index: p.Index, Before: p.After, After: p.Before}
+		}
+		if err := r.Apply(ChangeSet{DocID: s.DocID, BaseRevision: 2, Revision: 3, Terrain: undo, Dirty: []DirtyChunk{{X: 0, Y: 0, Mask: DirtyGroundMaterial}}}); err != nil {
+			t.Fatal(err)
+		}
+		capture(BlendAlpha, 4.0/255)
+		if !bytes.Equal(oldPush, old.Passes[0].Push) || !reflect.DeepEqual(oldRuns, old.Passes[0].Runs) {
+			t.Fatal("材质换档或Undo改写了旧在途包")
+		}
+	})
 	s := testScene(9)
 	s.Shade = ShadeSource{SavedPresent: true, SavedSHD: make([]byte, 1024), ShadowEnabled: true}
 	for i := range s.Shade.SavedSHD {

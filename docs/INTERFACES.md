@@ -1,5 +1,7 @@
 # V3 当前接口与所有权
 
+当前[R17 A-1／0.17.1候选](R17-A1-PLAN.md)实施中，仅内部地表tag分档与分组；不改HTTP／MCP、渲染ABI或保存接口。HTTP验收限定现有队列的一次texture单stamp＋Undo和两匹配新帧，待根集中执行；最新已验接口基线仍0.17.0。
+
 2026-10-26。最新已验接口基线为[0.17.0／R16](ACCEPTANCE-0.17.0.md)：普通CModel／通用shore的RIBB、GEOS／PRE2混合发布、全静态层、作者／暖恢复与保存冷开在受支持域通过。修复验收检查点为`105c6faed3b1e9d5b75cbf584f8e84bfcadea744`；已测EXE实际来源仍为报告记录的a75852e加构建时dirty，维护提交不替代编译来源。类型全文以下列V3源码链接为准，旧失败与阶段差异见正式报告和历史报告。
 
 **原软件一手事实与原机取证由用户交付。** 代理只消费用户证据及既有已封事实做V3实现、修复与集中验收；缺证时提出[明确数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)，不自行重新取证。隔离／自建D3D8／driver原证预检已取消，旧tmp/bin计划与部分源码只作历史保留，不自动恢复。当前分工与约束见[AGENTS](../AGENTS.md)、[施工入口](CONSTRUCTION-PLAN.md)和[协议与证据](PROTOCOL-AND-EVIDENCE.md)；R16成果和总产品目标保留。

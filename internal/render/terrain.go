@@ -351,11 +351,12 @@ func (t *terrainData) buildDerivedChunk(index int, state *cliff.State) terrainCh
 	sort.SliceStable(records, func(i, j int) bool { return bytes.Compare(records[i].order[:], records[j].order[:]) < 0 })
 	var previous cliff.TextureObjectKey
 	for i, record := range records {
-		if i == 0 || previous != record.object {
-			blend := BlendAlpha
-			if len(out.groups) == 0 {
-				blend = BlendOpaque
-			}
+		blend := BlendAlpha
+		if record.order[4] == 0 {
+			blend = BlendOpaque
+		}
+		// 原排序记录的tag决定档位；同对象也不能把异档记录并成一次draw。
+		if i == 0 || previous != record.object || out.groups[len(out.groups)-1].blend != blend {
 			out.groups = append(out.groups, terrainGroup{texture: record.texture, palette: record.palette, blend: blend})
 			previous = record.object
 		}

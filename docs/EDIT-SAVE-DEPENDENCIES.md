@@ -1,5 +1,7 @@
 # D-02：当前编辑、派生与保存依赖
 
+当前[R17 A-1／0.17.1候选](R17-A1-PLAN.md)实施中，地表blend与分组维修沿原局部texture派生和Undo接线；待根用一次单stamp笔画、完整7B恢复及两新帧集中验收。本批不改作者格式或保存写集，不跑SaveAs矩阵；最新已验仍为下述0.17.0。
+
 2026-10-26。最新已验为[0.17.0／R16](ACCEPTANCE-0.17.0.md)。普通RIBB生命周期沿现DOO Add／Transform／Remove／UndoRedo及CAS／memo；Transform保同model代与已出生world带，销毁再Undo走新clone。运行环／lastTick／F／GLBS不入作者历史或保存；新PID恢复作者／冷定义，不要求复现旧暖phase。
 
 根[原五包类型](../tmp/r16-resume-20261026/root-coordination/typecheck-session-r1/summary.json)和[补充两包类型](../tmp/r16-resume-20261026/root-coordination/material-types-session-r1/summary.json)通过；补充两包是原集合的受影响子集。[CPU／race最终归并](../tmp/r16-resume-20261026/root-coordination/session-r1/cpu-race-final-union-r1.json)各100主／140子全部最新pass、0skip、无DATA RACE，来源保持；按主Run重置旧子项后分批归并，不是重新一次全跑100或整仓测试。100主＝29新／71直接旧，原98加已有R6Cliff和FrozenPacket主，新增主声明0。

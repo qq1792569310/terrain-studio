@@ -22,8 +22,8 @@ R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是�
 
 21是汇总，不是本轮新增原机验证。[work45 A](../../../war3dll/work45_v3_consistency_audit/A-渲染-地形域.md)与[work45 B](../../../war3dll/work45_v3_consistency_audit/B-渲染-模型帧结构域.md)审计对象均为V3 **0.12／e97ac19**；其“当前代码”只指形成时快照。R3文字中cofactor／无条件normalize／额外背面灯等旧V3源码描述也不能原样套当前版本，不据旧文自动宣称当前缺陷。
 
-**A-1当前核对：B在HEAD 78616c9的[专项源审](../tmp/r17-existing-evidence-intake-b-r0/audit.md)确认代码差异仍在。** 当前`terrain.go:328`已保存tag，`:354–357`仍按chunk首组取Opaque，`frame.go:65–78`消费该blend；既有测试也锁了全palette1唯一组Opaque。R11修tag不等于修blend。B仅承接work45§2.3限定KKWE排序路径的record+4规则；旧行号过期，核心源码线索未过期，不再沿用21的“未复核”。本轮C只入账该结论，不改产品、不重新采原机像素；[B READY](../tmp/r17-existing-evidence-intake-b-r0/ready-r0.json)给出只读范围。
+**A-1维修前源审（HEAD 78616c9）：B的[专项源审](../tmp/r17-existing-evidence-intake-b-r0/audit.md)确认当时代码差异仍在。** 该快照的`terrain.go:328`已保存tag，`:354–357`仍按chunk首组取Opaque，`frame.go:65–78`消费该blend；当时既有测试也锁了全palette1唯一组Opaque。R11修tag不等于修blend。B仅承接work45§2.3限定KKWE排序路径的record+4规则；work45旧行号过期，核心源码线索在这次维修前源审中未过期，因此不再沿用21形成时的“未复核”。那次C只入账该结论、不改产品、不重新采原机像素；[B READY](../tmp/r17-existing-evidence-intake-b-r0/ready-r0.json)给出该次只读范围，旧行号与限制不作为本批维修后的当前源码结论。
 
-该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位；据此已有有限维修依据，尚未实施，待根另冻。无需用户重证这一已封规则，不将所有后续实现都阻塞在139／141动态取值缺证；完整场景和原机像素配对仍需用户数据。
+该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。根已按[R17 A-1计划](R17-A1-PLAN.md)冻结有限维修，当前实施0.17.1候选，待集中直接CPU／race、单scene单copy Vulkan与HTTP单stamp＋Undo两新帧验收；上述源审保其形成时事实，不冒施工或像素已经通过。无需用户重证这一已封规则，不将所有后续实现都阻塞在139／141动态取值缺证；完整场景和原机像素配对仍需用户数据。
 
 第一批请求现收窄为KKWE实际139／141及继承来源、未闭PRE2 VIEW↔灯域传输，以及具体场景所选属性／矩阵／材质灯值、clock／RNG／出生World历史和同帧rawRT／Present绑定。允许先补关键项；原机gold在V3比较前冻结，不从V3 got回填。用户负责新取证，代理消费指定已有报告与交付证据。

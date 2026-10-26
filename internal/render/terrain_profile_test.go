@@ -46,7 +46,7 @@ func TestTerrainOriginalUVGoldenAndSampling(t *testing.T) {
 func TestTerrainIndependentLayerMaterialBoundaries(t *testing.T) {
 	s := testScene(2)
 	s.Terrain.GroundTiles = append(s.Terrain.GroundTiles, 123)
-	// 同像素的两个逻辑对象仍分组；blend取实际发布group ordinal。
+	// 同像素的两个逻辑对象仍分组；blend取已发布材质tag，不能取chunk首组。
 	s.Ground = append(s.Ground, GroundTexture{TileID: 123, Texture: AssetKey{1}, Columns: 4})
 	s.Terrain.Points[1][4] = 1
 	td, err := newTerrain(s.Terrain, s.Ground, map[AssetKey]rendering.SceneResourceRef{{1}: {Slot: 1, Generation: 1, Epoch: 1}})
@@ -62,6 +62,12 @@ func TestTerrainIndependentLayerMaterialBoundaries(t *testing.T) {
 			t.Fatal("独立层不是独立4顶点/6索引")
 		}
 	}
+	// 冷目录允许同一逻辑纹理对象被不同palette记录引用；异档仍须分开。
+	td.runtimeObjects[1] = td.runtimeObjects[0]
+	aliased := td.buildChunk(0, nil)
+	if len(aliased.groups) != 2 || aliased.groups[0].blend != BlendOpaque || aliased.groups[1].blend != BlendAlpha || aliased.groups[0].palette != 0 || aliased.groups[1].palette != 1 {
+		t.Fatal("同对象的零/非零tag被合成同档，或原记录序改变", aliased.groups)
+	}
 	for i := range s.Terrain.Points {
 		s.Terrain.Points[i][4] = 1
 	}
@@ -70,8 +76,8 @@ func TestTerrainIndependentLayerMaterialBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	actual := first.buildChunk(0, nil)
-	if len(actual.groups) != 1 || actual.groups[0].palette != 1 || actual.groups[0].blend != BlendOpaque {
-		t.Fatal("没有palette0时首实际组仍须mode0，不能按palette编号", actual.groups)
+	if len(actual.groups) != 1 || actual.groups[0].palette != 1 || actual.groups[0].blend != BlendAlpha {
+		t.Fatal("没有tag0时，首实际组也必须消费非零tag的mode2", actual.groups)
 	}
 	opaque := pipelineSettings(pipelineKey{terrain: true})
 	overlay := pipelineSettings(pipelineKey{terrain: true, blend: BlendAlpha})
