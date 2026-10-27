@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-27） |
 |---|---|
-| 轮次 | 产品为[R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)；本次另为用户授权的规则与现行文档维护，不启动R25产品施工或验收。 |
-| 版本 | R25源码／版本声明为0.17.5，本次文档维护不升版；最近有限已验产品为[R24／0.17.4](ACCEPTANCE-0.17.4.md)。 |
-| 阶段 | R25计划与完整实现已保存，首CPU失败后六测试窄修已交，尚无本版限定验收结论。case6、真实M热尾及Mode1正常空rules域已交付，原三组与560280资料等待为0。本次纯文档维护独立保存检查点，静态核对结果以维护提交说明为准，不关闭R25。 |
-| 基线提交 | R25接续R24修复＋限定验收`db53f16054d073771c896d826f939558c05e505f`；计划＋完整实现检查点为`5d491905aee2ce1cc92ff3ea6ac043b80463a8ee`。本次在该HEAD及既有文档修改上修订，不预填未来维护提交SHA。 |
-| 允许的未提交改动 | 既有`AGENTS.md`、`docs/CONSTRUCTION-PLAN.md`修改作为本次基础保留；本次八文档应保存内容提交后不得遗漏。另保留六项R25测试窄修：`internal/app/history_budget_test.go`、`internal/editdoc/composite_save_test.go`、`internal/observe/composite_brush_test.go`、`internal/render/terrain_composite_test.go`、`internal/render/terrain_noth_marker_test.go`、`internal/war3/cliff/native_pathing_schedule_test.go`，不纳本次维护提交；维护提交后预期仍为这六项dirty，须以当时Git核对。 |
-| 本批白名单 | 本次仅`AGENTS.md`、`README.md`、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/PROTOCOL-AND-EVIDENCE.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`、`docs/R25-COMPOSITE-BRUSH-PLAN.md`八文档，见[授权与保护清单](../tmp/rules-review-20261027-09a921d2/scope.json)。R25产品的[r19实现范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)与[r30测试窄修范围](../tmp/r25-composite-root/coordination-r0/cpu-repair-scope-r30.json)不因本次维护扩权。 |
-| 下一步 | 先由R25负责人审定维护提交的来源衔接，更新适用授权及工具来源门，再从适用的新静态／类型门继续。[r32原授权](../tmp/r25-composite-root/coordination-r0/repair-execution-grant-r32.json)设计为8主／5包重测＋63旧pass复用，CPU71并集真正通过后才首次race71主／6包；其`expectedHead=5d49190…`及六测试source gate不能直接用于文档变更后的来源。后续产品构建／独立gold／真实HTTP与保存冷开按R25计划另过各门。 |
-| 禁做项 | 本次不运行Go／gofmt、测试、构建、产品、GPU／HTTP／PNG／Save／冷开，不触碰六测试、构建／验证工具、第三方或`config.json`，不新增跟踪文档、不改历史验收报告、不清理tmp、不新做原机／PE取证、不push／tag。禁止绕过来源门或以旧R16全套替代当轮入口。 |
-| 待证假设 | 本次不新增待证产品缺陷；既有未证域保当轮计划及D-01／D-02的具名边界。后续假设可列调查／验证计划，须在此记依据和验证门，不能直接当产品施工依据或验收结论。旧qualified普通DOO必然nilPlan的前提已撤回，不由未额外验该流重新立为必修。 |
-| 最近验证 | 修前[static-r4](../tmp/r25-composite-b-verification-r0/runs/r25-static-r4/summary.json)与[types-r3](../tmp/r25-composite-b-verification-r0/runs/r25-types-r3/summary.json)均ready=true／exit0，后者仅六包编译，不执行测试。[首CPU](../tmp/r25-composite-b-verification-r0/runs/r25-cpu-r0/summary.json)ready=false／exit1，71主为65pass／6fail，子项245pass／3fail／0skip，原失败保持。[repair-static-r1](../tmp/r25-composite-repair-verifier-c2-r1/runs/r25-repair-static-r1/summary.json)对当时六测试解析／格式6／6通过，ready=true／exit0、来源保持，但`actualTestsExecuted=false`、`typeChecked=false`。没有修后types／CPU／并集／race结果，也未构建R25产品或执行其HTTP／PNG／Save／冷开；上述回执只证形成时来源，不冒当前维护来源通过。 |
+| 轮次 | 用户本次明确接续的[R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)限定闭环运行门已通过；随后先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑，编辑阶段必要时可调整渲染与KKWE一致。 |
+| 版本 | 最近有限已验产品为[R25／0.17.5](ACCEPTANCE-0.17.5.md)，本次接续未另升版；历史[R24／0.17.4](ACCEPTANCE-0.17.4.md)范围保持。 |
+| 阶段 | R25限定验收报告已落，static／types、CPU并集、首次race、实际构建、独立gold、最终HTTP／MCP／新帧／PNG／Save审计及新PID冷开均已过门；[最终2111选源](../tmp/r25-resume-20261027/root/final-product-source-r0.json)保持。待根暂存核对与独立Git检查点。临时构建收口未完成，自动审批审查外部阻止，16个test.exe共398542121B及10槽保持，详[回执](../tmp/r25-resume-20261027/root/temporary-build-release-blocked-r0.json)；不混同产品验收失败。完整渲染／编辑总目标未完成。 |
+| 基线提交 | R25接续R24修复＋限定验收`db53f16054d073771c896d826f939558c05e505f`；计划＋完整实现检查点`5d491905aee2ce1cc92ff3ea6ac043b80463a8ee`。实际0.17.5产品构建来自`adee87e891630201f51a82396eaf3939aed9b0c8`加形成时四文档／六测试共10dirty，2111项选源保持，EXE20939776B；后续fixture／driver维护未重建产品，不以未来提交替换该来源。 |
+| 允许的未提交改动 | 六测试窄修保留：`internal/app/history_budget_test.go`、`internal/editdoc/composite_save_test.go`、`internal/observe/composite_brush_test.go`、`internal/render/terrain_composite_test.go`、`internal/render/terrain_noth_marker_test.go`、`internal/war3/cliff/native_pathing_schedule_test.go`；现行维护仅AGENTS／README／本表／R25计划及新增0.17.5报告。根按实际暂存白名单保存，不回滚无关改动。 |
+| 本批白名单 | 保[r19实现范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)与[r30测试窄修范围](../tmp/r25-composite-root/coordination-r0/cpu-repair-scope-r30.json)来源，本次收口不新增产品或编辑施工。维护原八件仅必要触点，加`docs/ACCEPTANCE-0.17.5.md`；tmp新证据归`tmp/r25-resume-20261027/`各owner槽，既有runner／freeze沿原合同目录。新增tmp证据／冻结／日志合计上限512MiB，既有共享tool-cache沿原所有权复用；旧失败、输入与现行引用证据不删，超预算先核实际用量与责任。A／B／C沿GPT-6.1 Sol／max，不派生孙代理；根协调、源审、集中验收与串行Git。 |
+| 下一步 | 根完成本检查点暂存／Git收口并如实交代临时释放外部阻止，不绕自动审批审查。随后按用户渲染优先顺序，只读检索消费`E:/_Project/war3/war3dll`多个work已有原生调研、当前V3源码及直接依赖，形成下一渲染轮范围。具体缺证才列需求；未经范围审定不广扩产品或新增编辑施工。 |
+| 禁做项 | owner不执行测试或启动产品；根按审定门集中执行。禁止扩大无关整仓／FW矩阵、沿旧R16入口替代当轮集合、越白名单广扩产品、修改第三方或读取／修改`config.json`、计算文件hash、改历史验收及旧封件、清理现行引用证据、新做原机／PE取证、push／tag。上次纯文档维护不运行的限制仅属其形成时范围，本次接续不沿用为禁令。 |
+| 待证假设 | 既有未证域保当轮计划及D-01／D-02的具名边界。R25之后的渲染路线先检索消费`E:/_Project/war3/war3dll`多个work已有原生调研与入账索引，具体缺证才列需求；不把渲染调查假设提前授为产品写入。旧qualified普通DOO必然nilPlan的前提已撤回，不由未额外验该流重新立为必修。 |
+| 最近验证 | 详[0.17.5正式报告](ACCEPTANCE-0.17.5.md)：新static／types ready／exit0，修CPU8主23子／5包全pass；63旧pass＋8新并集latest71主253子／6包全pass，累计79主run、superseded8，原首CPU失败保留；首次race新71主253子全pass、无DATA RACE。实际production build ready／exit0。最终main-r4 20作业／10强新帧、PNG1／Save1与独立全成员审计通过，cold-r0新PID 2动作／1强帧、Save0／PNG0通过，六个自启PID均Strict Stop。旧main-r3独立Save失败不回填，本次累计PNG2／Save2；两次fixture前提与A审漏、driver及根编排更正均分域保原件。 |
 
 ## 本次维护更正记录
 
@@ -92,13 +92,13 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | C | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-R25已批准的三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；本次纯文档维护由文档owner修改、根审查及提交，不改变R25产品分工。上表适用于明确启用或沿用的多人产品轮次；未启用时单代理承担所需职责，不默认派生代理，纯评审／文档维护按[AGENTS](../AGENTS.md#目标与分工)执行。每阶段仍需实际白名单，跨界实现归类型owner；历史交付来源不追改。文件漂移用Git与大小／mtime，禁止文件hash比较；产品运行Identity和协议摘要保原语义。
+R25已批准的三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；本次接续沿用产品分工。上表适用于明确启用或沿用的多人产品轮次；未启用时单代理承担所需职责，不默认派生代理，纯评审／文档维护按[AGENTS](../AGENTS.md#目标与分工)执行。每阶段仍需实际白名单，跨界实现归类型owner；历史交付来源不追改。文件漂移用Git与大小／mtime，禁止文件hash比较；产品运行Identity和协议摘要保原语义。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 
 ## 尚未完成的路线
 
-下列是当前缺口，不是对既有能力的重置；先后顺序由完整直接依赖核定，不机械沿用旧版本计划。
+下列是当前缺口，不是对既有能力的重置；推进顺序依[唯一状态表](#当前状态)与[目标规则](../AGENTS.md#目标与分工)，各域内部仍按完整直接依赖核定，不机械沿用旧版本计划。
 
 | 范围 | 当前边界与实施门 |
 |---|---|
@@ -137,5 +137,6 @@ R25已批准的三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或
 | [0.17.2](ACCEPTANCE-0.17.2.md) | R18 C-1正向高度保暖WPM；分批CPU／首次race各29主45子，HTTP四图／两Save／新PID冷读；原生layer0等价未证 | [C-1](R18-C1-PLAN.md) |
 | [0.17.3](ACCEPTANCE-0.17.3.md) | R210100同步维护／selector1反馈／low6／逐call键与预算；CPU28＋1归并及首次race各29主64子，HTTP一图／Save1／新PID冷读 | [R21](R21-NATIVE-PATHING-PLAN.md) |
 | [0.17.4](ACCEPTANCE-0.17.4.md) | R24全作者history容量／End租约／actual H和宿主owner窗口；CPU11＋3＋1归并及首次race各15主63子，HTTP四新帧／Save0／PNG0／冷重开0 | [R24](R24-HISTORY-BUDGET-PLAN.md) |
+| [0.17.5](ACCEPTANCE-0.17.5.md) | R25 case6组合笔刷／真实M／独立0008／Mode1空rules；CPU63旧＋8新并集71主253子、首次race71主253子，最终主10强帧／PNG1／Save1／独立审计／新PID冷开，累计PNG2／Save2含旧失败 | [R25](R25-COMPOSITE-BRUSH-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

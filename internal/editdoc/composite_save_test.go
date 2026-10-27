@@ -56,7 +56,9 @@ func TestR25CompositeArchiveSaveAndColdReopen(t *testing.T) {
 		t.Fatal(e)
 	}
 	opaque := []byte{0, 1, 0xfe, 0xff, 17}
-	for name, body := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": r2WPM(64, 64, bytes.Repeat([]byte{0x40}, 4096)), "opaque/unknown.bin": opaque} {
+	// 底层MPQ写入口保原名称；用经典反斜线名建夹具，Doc读取再核分隔符折叠。
+	const opaqueMember = "opaque\\unknown.bin"
+	for name, body := range map[string][]byte{"war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "war3map.wpm": r2WPM(64, 64, bytes.Repeat([]byte{0x40}, 4096)), opaqueMember: opaque} {
 		if e = archive.Upsert(name, body); e != nil {
 			archive.Close()
 			t.Fatal(e)
@@ -74,6 +76,9 @@ func TestR25CompositeArchiveSaveAndColdReopen(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer full.Close()
+	if originalOpaque, err := full.ReadOriginalMember("opaque/unknown.bin"); err != nil || !bytes.Equal(originalOpaque, opaque) {
+		t.Fatal("保存前原夹具未知成员不可读", err)
+	}
 	if e = full.BindNativePoints(full.id, full.revision, d.nativePoints); e != nil {
 		t.Fatal(e)
 	}
@@ -99,7 +104,7 @@ func TestR25CompositeArchiveSaveAndColdReopen(t *testing.T) {
 	if e != nil || value.Points[0][4]&0x80 == 0 {
 		t.Fatal("正式MPQ冷开作者丢失", e)
 	}
-	unknown, e := reopened.ReadOriginalMember("opaque/unknown.bin")
+	unknown, e := reopened.ReadOriginalMember(opaqueMember)
 	if e != nil || !bytes.Equal(unknown, opaque) {
 		t.Fatal("未知成员损坏", e)
 	}

@@ -14,6 +14,11 @@ import (
 // 仍用真实Doc/Native/运行绑定构造，不从测试包伪造私有seal。
 func r25Composite(t *testing.T, d *editdoc.Document, name string, structure editdoc.CompositeStructureKind, material editdoc.RampMaterialKind, height editdoc.BrushTool, prefix *cliff.CliffPrefixTransition, id [4]byte) editdoc.ChangeSet {
 	t.Helper()
+	return r25CompositeAt(t, d, name, structure, material, height, prefix, id, [2]float64{-512, 0})
+}
+
+func r25CompositeAt(t *testing.T, d *editdoc.Document, name string, structure editdoc.CompositeStructureKind, material editdoc.RampMaterialKind, height editdoc.BrushTool, prefix *cliff.CliffPrefixTransition, id [4]byte, world [2]float64) editdoc.ChangeSet {
+	t.Helper()
 	rt, err := d.TerrainRuntime(d.State().DocID, d.State().Revision)
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +48,7 @@ func r25Composite(t *testing.T, d *editdoc.Document, name string, structure edit
 	}
 	meta := r9CPUMeta(d, name+"落笔")
 	meta.TerrainOrder = rt.Surface.ScheduleInfo().Order + 1
-	receipt, err := d.StampBrush(meta, editdoc.BrushStamp{StrokeID: name, Sequence: 1, World: [2]float64{-512, 0}})
+	receipt, err := d.StampBrush(meta, editdoc.BrushStamp{StrokeID: name, Sequence: 1, World: world})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,9 +329,34 @@ func TestR25CompositeCheckpointTailAndFrozenOldFlight(t *testing.T) {
 	if q.Pending8Count == 0 || q.LastProducedCount == 0 {
 		t.Fatal("NOTH的独立0008生产元数据被吞")
 	}
-	R11TestMaintain(t, d, other)
-	q = r25Query(t, other.scene.terrain.state)
-	if q.Pending8Count != 0 || q.LastConsumedCount == 0 {
-		t.Fatal("独立0008消费未留实际有序元数据")
+	// n4/r17：本笔真实改点还生产dirtyRebuild，低位Build先清0；取消8不能冒5B1760消费。
+	pending := make(map[cliff.ChunkID]bool)
+	for _, chunk := range other.scene.terrain.state.ScheduleChunks() {
+		if chunk.Dirty&8 != 0 {
+			pending[chunk.ID] = false
+		}
+	}
+	if len(pending) != int(q.Pending8Count) {
+		t.Fatal("P描述符与真实dirty8目录不同体")
+	}
+	maintenance := R11TestMaintain(t, d, other)
+	for _, action := range maintenance.TerrainPlan.SchedulePatch().Actions {
+		if action.Kind == cliff.ScheduleTileQueryProduce || action.Kind == cliff.ScheduleTileQueryConsume {
+			t.Fatal("已被Build取消的8被冒生产或消费", action)
+		}
+		if action.Kind == cliff.ScheduleBuild && action.Dirty&8 != 0 {
+			if _, exists := pending[action.Chunk]; exists {
+				pending[action.Chunk] = true
+			}
+		}
+	}
+	for chunk, built := range pending {
+		if !built {
+			t.Fatal("pending8未由实际Build清零", chunk)
+		}
+	}
+	afterQuery := r25Query(t, other.scene.terrain.state)
+	if afterQuery.Pending8Count != 0 || afterQuery.Pending8Key != (cliff.Key{}) || afterQuery.LastConsumedCount != 0 || afterQuery.ConsumeTraceKey != q.ConsumeTraceKey || afterQuery.LastConsumeOrder != q.LastConsumeOrder || afterQuery.ProducerTraceKey != q.ProducerTraceKey || afterQuery.LastProducerOrder != q.LastProducerOrder || afterQuery.Order != maintenance.TerrainPlan.Info().AfterOrder {
+		t.Fatal("Build取消伪造消费或丢真实P来源/顺序", q, afterQuery)
 	}
 }

@@ -59,7 +59,7 @@ func TestR21NativeSchedulePathingProducerMatrix(t *testing.T) {
 			}
 		})
 	}
-	// 旧0008保持为未知pending，不能被新mark迁移或全局清掉。
+	// 作者只累加旧0008；独立P消费者在后继维护的low/build之后接管。
 	s, snap, cat := r11ScheduledFixture(t)
 	s = r11ScheduleMaintain(t, s, snap, [4]float32{-4096, -4096, 8192, 8192}).Next
 	s = r18PendingPathing(s, 5, 0x8088)
@@ -97,8 +97,13 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 	}{
 		{"非resident100", 0x0100, false, true, false, true, false, 1},
 		{"旧0008负控", 0x0008, false, false, false, false, false, 0},
+		{"100后独立消费0008", 0x0108, false, false, false, false, false, 1},
+		{"diagnostic后独立消费0008", 0x0028, false, false, false, false, false, 0},
+		{"policy关闭仍独立消费0008", 0x0108, false, false, true, false, false, 0},
 		{"policy关闭保100", 0x0100, false, false, true, false, false, 0},
 		{"前置完整Build合法全清", 0x8100, true, false, false, false, false, 0},
+		{"前置Build取消0008", 0x8108, true, false, false, false, false, 0},
+		{"residentBuild取消0008", 0x8008, false, false, false, false, false, 1},
 		{"policy关闭完整Build仍全清", 0x8100, true, false, true, false, false, 0},
 		{"独立8000", 0x8000, false, false, false, true, false, 1},
 		{"100及8000两call", 0x8100, false, false, false, true, false, 2},
@@ -122,6 +127,7 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 				t.Fatal("信用上界错误", unique, upper)
 			}
 			held, heldInfo := s.ScheduleChunks(), s.Info()
+			beforeP := s.NativeTileQueryInfo()
 			calls := 0
 			consumer := func(step ScheduleExecution) (SchedulePathingResult, error) {
 				if step.Chunk != 5 {
@@ -144,8 +150,10 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 			if tc.off && !tc.cold {
 				want = tc.dirty
 			}
-			if tc.dirty == 8 {
-				want = 8
+			// 5E54B0先维护low/build；其后独立P只消费仍在的8，不触发普通pathing。
+			wantConsume := tc.dirty&8 != 0 && !tc.cold && tc.dirty&0x8000 == 0
+			if wantConsume {
+				want &^= 8
 			}
 			if tc.outside && tc.changed {
 				want = 0x20
@@ -153,7 +161,7 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 			if c.Dirty != want {
 				t.Fatalf("清位/低位消费错：%#x want %#x", c.Dirty, want)
 			}
-			var paths, diagnostic, destroy, build []int
+			var paths, diagnostic, destroy, build, tileQuery []int
 			for i, a := range p.Actions {
 				if a.Chunk != 5 {
 					continue
@@ -170,7 +178,37 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 					destroy = append(destroy, i)
 				case ScheduleBuild:
 					build = append(build, i)
+				case ScheduleTileQueryConsume:
+					tileQuery = append(tileQuery, i)
+					if a.Dirty&8 != 0 {
+						t.Fatal("独立P消费后仍有0008", a)
+					}
 				}
+			}
+			consumeCount := uint32(0)
+			if wantConsume {
+				consumeCount = 1
+			}
+			afterP := p.Next.NativeTileQueryInfo()
+			if afterP.Representation != NativeTileQueryKnownUniform00 || afterP.QueryValue != 0 || afterP.TargetValue != 0 || afterP.Pending8Count != 0 || afterP.Pending8Key != (Key{}) || afterP.LastConsumedCount != consumeCount || len(tileQuery) != int(consumeCount) || afterP.ProducerTraceKey != beforeP.ProducerTraceKey || afterP.LastProducedCount != beforeP.LastProducedCount {
+				t.Fatal("独立P来源、消费或00身份错误", beforeP, afterP, p.Actions)
+			}
+			if wantConsume {
+				if afterP.LastConsumeOrder != in.AfterOrder || afterP.ConsumeTraceKey == beforeP.ConsumeTraceKey {
+					t.Fatal("独立P未封本次真实消费身份", afterP)
+				}
+				for _, earlier := range [][]int{paths, diagnostic, destroy, build} {
+					for _, index := range earlier {
+						if index >= tileQuery[0] {
+							t.Fatal("P提前到low/build之前", p.Actions)
+						}
+					}
+				}
+			} else if afterP.ConsumeTraceKey != beforeP.ConsumeTraceKey || afterP.LastConsumeOrder != beforeP.LastConsumeOrder {
+				t.Fatal("无P调用或Build取消pending却伪造消费身份", beforeP, afterP)
+			}
+			if tc.dirty&8 != 0 && !wantConsume && len(build) == 0 {
+				t.Fatal("取消0008的反例没有真实Build", p.Actions)
 			}
 			if tc.changed && tc.dirty == 0x100 && !tc.outside && (len(diagnostic) != 1 || diagnostic[0] <= paths[0]) {
 				t.Fatal("OR20未在resident低位分派前完成", p.Actions)

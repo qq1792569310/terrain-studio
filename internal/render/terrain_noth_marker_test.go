@@ -289,19 +289,54 @@ func TestR25NothingMarkerCheckpointTraceAndSourceKnown(t *testing.T) {
 		r, _ := r14Open(t, source)
 		R11TestMaintain(t, d, r)
 		old := append([]byte(nil), r.scene.shade.runtime...)
-		// 旧ramp内部material实际写C0而不冒立即560480；维护仍由后继M消费。
-		deferred := R11TestRampAt(t, d, "R25旧ramp延迟Nothing", editdoc.RampNothing, false, false, [2]float64{-512, 0})
-		if _, ok := deferred.Terrain.MarkerTraceInfo(); ok {
-			t.Fatal("旧deferred ramp被补即时marker")
+		countMarker := func(raw []byte) int {
+			n := 0
+			for _, value := range raw {
+				if value&16 != 0 {
+					n++
+				}
+			}
+			return n
 		}
-		if err := r.Apply(R14TestBridge(t, deferred)); err != nil {
+		if len(old) != 64*64 || countMarker(old) != 0 {
+			t.Fatal("有限角落夹具必须从无C0的64×64真实冷网格开始")
+		}
+		// R14是平地，不能借无效Ramp冒延迟C0；用真实角落热clear/set建立169→69。
+		corner := [2]float64{-832, -832}
+		marked := make(map[[2]uint32]uint32)
+		for row := uint32(0); row < 3; row++ {
+			for col := uint32(0); col < 3; col++ {
+				marked[[2]uint32{col, row}] = 0x40
+			}
+		}
+		expected := append([]byte(nil), old...)
+		r25MarkerReference(expected, 64, [4]uint32{0, 0, 5, 5}, marked)
+		nothing := r25CompositeAt(t, d, "R25角落Nothing基底", editdoc.CompositeNone, editdoc.RampNothing, "", nil, [4]byte{}, corner)
+		if err := r.Apply(R14TestBridge(t, nothing)); err != nil {
 			t.Fatal(err)
 		}
-		if !bytes.Equal(old, r.scene.shade.runtime) || !r.scene.shade.marker.known || r.scene.shade.marker.canonical {
+		if countMarker(expected) != 169 || !bytes.Equal(expected, r.scene.shade.runtime) {
+			t.Fatal("实际NOTH未命中事前完整169点marker参考")
+		}
+		R11TestMaintain(t, d, r)
+		if !bytes.Equal(expected, r.scene.shade.runtime) {
+			t.Fatal("NOTH后实际维护破坏相同C0的热参考")
+		}
+		r25MarkerReference(expected, 64, [4]uint32{0, 0, 5, 5}, nil)
+		unnothing := r25CompositeAt(t, d, "R25角落Unnothing基底", editdoc.CompositeNone, editdoc.RampUnnothing, "", nil, [4]byte{}, corner)
+		if err := r.Apply(R14TestBridge(t, unnothing)); err != nil {
+			t.Fatal(err)
+		}
+		if countMarker(expected) != 69 || !bytes.Equal(expected, r.scene.shade.runtime) || !r.scene.shade.marker.known || r.scene.shade.marker.canonical {
 			t.Fatal("warm与当前canonical被混同")
 		}
+		// 先结清真实改点的Build；它仍按局部inset3清除，不能把69边缘换成冷0。
+		R11TestMaintain(t, d, r)
+		if !bytes.Equal(expected, r.scene.shade.runtime) || r25Query(t, r.scene.terrain.state).Pending8Count != 0 || !r.TerrainScopeReady() {
+			t.Fatal("导出CP前真实改点维护未结清，或暖残留被冷重建")
+		}
 		cold, err := newShade(r.scene.terrain, source.Shade)
-		if err != nil || bytes.Equal(cold.runtime, r.scene.shade.runtime) {
+		if err != nil || countMarker(cold.runtime) != 0 || bytes.Equal(cold.runtime, r.scene.shade.runtime) {
 			t.Fatal("夹具未建立真实cold/warm差异", err)
 		}
 		sh, err := r.ExportFixedShadowState()
@@ -323,7 +358,12 @@ func TestR25NothingMarkerCheckpointTraceAndSourceKnown(t *testing.T) {
 			t.Fatal("CP被当前冷Native重建替换")
 		}
 		var tail []ChangeSet
-		c := R14TestBridge(t, r25Composite(t, d, "R25恢复后Unnothing", editdoc.CompositeNone, editdoc.RampUnnothing, "", nil, [4]byte{}))
+		// 同值UNNOTH仍真实produce8/refresh，且没有改点dirtyRebuild；独立P消费才可保留到后继。
+		author := r25CompositeAt(t, d, "R25恢复后同值Unnothing", editdoc.CompositeNone, editdoc.RampUnnothing, "", nil, [4]byte{}, corner)
+		if !author.Noop || author.Terrain == nil || author.Terrain.StageCount() != 1 || author.Terrain.Info().AuthorChanged {
+			t.Fatal("同值实际调用被冒改点或丢真实叶")
+		}
+		c := R14TestBridge(t, author)
 		if err = r.Apply(c); err != nil {
 			t.Fatal(err)
 		}
@@ -337,14 +377,18 @@ func TestR25NothingMarkerCheckpointTraceAndSourceKnown(t *testing.T) {
 		if q.Pending8Count != 0 || q.LastConsumedCount == 0 {
 			t.Fatal("逻辑P独立consume顺序丢失", q)
 		}
-		produced, consumed := false, false
+		produced, consumed, material := false, false, false
 		for _, action := range c.TerrainPlan.SchedulePatch().Actions {
 			produced = produced || action.Kind == cliff.ScheduleTileQueryProduce
 		}
 		for _, action := range tail[1].TerrainPlan.SchedulePatch().Actions {
+			if action.Kind == cliff.ScheduleBuild || action.Kind == cliff.ScheduleTileQueryProduce {
+				t.Fatal("无改点同值tail不应Build取消8或重发producer", action)
+			}
 			consumed = consumed || action.Kind == cliff.ScheduleTileQueryConsume
+			material = material || action.Kind == cliff.ScheduleMaterial
 		}
-		if !produced || !consumed || c.TerrainPlan.Info().AfterOrder >= tail[1].TerrainPlan.Info().AfterOrder || tail[1].TerrainPlan.Info().AfterOrder != q.Order {
+		if !produced || !consumed || !material || c.TerrainPlan.Info().AfterOrder >= tail[1].TerrainPlan.Info().AfterOrder || tail[1].TerrainPlan.Info().AfterOrder != q.Order || q.LastProducerOrder != c.TerrainPlan.Info().AfterOrder || q.LastConsumeOrder != q.Order {
 			t.Fatal("P生产与独立后继消费次序被折叠成假pass")
 		}
 		for _, badKind := range []string{"Native", "Order", "SavedSHD"} {

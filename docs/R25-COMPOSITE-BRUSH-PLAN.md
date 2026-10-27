@@ -1,6 +1,6 @@
 # R25／0.17.5：case6组合笔刷与真实M／P接线
 
-本文件维护R25冻结合同、产品分工及验证门；基线、实现／修复进度、当前授权和最近验证只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，不在本计划另存进度快照。阶段源码／版本声明不代表已测产品或验收结论，完整War3真实渲染1:1与KKWE真实编辑总目标继续active。
+本文件维护R25冻结合同、产品分工及验证门；基线、实现／修复进度、当前授权和最近验证只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，不在本计划另存进度快照。实际限定验证与构建来源见[0.17.5报告](ACCEPTANCE-0.17.5.md)；阶段源码／版本声明本身不授验收结论，完整War3真实渲染1:1与KKWE真实编辑总目标继续active。
 
 原三组资料、560480以及560280完整producer均已交。不恢复War3／KKWE／PE／IDA或原程序新采，不向用户重复索取已有资料；所有旧候选、失败和READY保形成时事实。当前规范依次采用[最终冻结r13](../tmp/r25-composite-root/coordination-r0/contract-freeze-r13.json)、[560280内向halo增量](../tmp/r25-560280-delivery-a2-r0/contract.md)、[顺序／恢复r17](../tmp/r25-composite-root/coordination-r0/order-and-restore-clarification-r17.json)与[r19范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)。A的[shared-abi.md](../tmp/r25-composite-core-a2-r1/shared-abi.md)是唯一共享Go字段声明，B的[abi-r2对齐](../tmp/r25-composite-render-b2-abi-r2/alignment.md)不另立字段集；后交n5补订覆盖旧ABI说明中的global-clip语句，不改已封原件。
 
@@ -84,15 +84,17 @@ A的三个窄hook捕获真实M callback Native时点及writer Source／Target／
 
 ## 直接验证与提交门
 
-[冻结有限集合r14](../tmp/r25-composite-root/coordination-r0/finite-verification-plan-r14.json)共71测试主＝50直接旧＋21新、6包；不是整仓测试或旧FW全矩阵。修复选择、旧pass复用、阶段授权和实际结果统一见[唯一状态表](CONSTRUCTION-PLAN.md#当前状态)，不预填子项、skip、pass、race或图像结果。真实修复工具入口为[run-related.ps1](../tmp/r25-composite-repair-verifier-c2-r1/run-related.ps1)，先读[README](../tmp/r25-composite-repair-verifier-c2-r1/README.md)及[grant-interface](../tmp/r25-composite-repair-verifier-c2-r1/grant-interface.md)的前置source gate；维护来源变化后须先审定衔接并更新适用授权／工具来源门，再从适用的新静态／类型门继续，不直接重用旧r32命令或静态结果。入口或门缺失／不适配即阻止相关验证，不能退回固定R16集合的`scripts/verify-related.ps1`或旧硬72入口。所有后续Go进程显式继承项目tmp下实际TEST_TELEMETRY_DIR与off，bin新槽承接buildwork；只读go env结果不能倒推更早目录已证。
+[冻结有限集合r14](../tmp/r25-composite-root/coordination-r0/finite-verification-plan-r14.json)共71测试主＝50直接旧＋21新、6包；不是整仓测试或旧FW全矩阵。修复选择、旧pass复用、阶段授权和实际结果见[唯一状态表](CONSTRUCTION-PLAN.md#当前状态)及其正式报告。原[run-related.ps1](../tmp/r25-composite-repair-verifier-c2-r1/run-related.ps1)、[README](../tmp/r25-composite-repair-verifier-c2-r1/README.md)与[grant-interface](../tmp/r25-composite-repair-verifier-c2-r1/grant-interface.md)保形成时source gate；本次接续按[新来源Grant](../tmp/r25-resume-20261027/root/source-transition-execution-grant.json)及[repair-verifier-r2](../tmp/r25-resume-20261027/b/repair-verifier-r2/ready.json)，采用新static／types、CPU8＋63有据复用并集、首次race71的门序，不直接重用旧r32命令或静态结果。入口或门缺失／不适配即阻止相关验证，不能退回固定R16集合的`scripts/verify-related.ps1`或旧硬72入口。Go进程显式继承项目tmp下实际TEST_TELEMETRY_DIR与off，bin新槽承接buildwork；只读go env结果不能倒推更早目录已证。
 
 C共17主＝14直接旧＋3新。新主分别为`TestR25ControllerCompositeCloneGrantAndAtomicHistory`、`TestR25ControllerCompositeRecoveryOwnerWindowAndBudget`、`TestR25SceneImportCompositeEveryPrefixQualification`，覆盖嵌套clone／真实grant、FIFO Water3＋Ground＋Height、严格root位证、单Replay／memo、Final整笔拒绝与原ID重试、真实同值运行Noop／空End、36identity与592B实计／错误return清引用、owner→End lease、三CP／四外层尾、每叶真实资格和四种合法手工flags。CPU renderer=nil只证作者／H／原语；直接B热operator为离线消费，不冒真实GUI／GPU或恢复新帧。
 
 旧C直接主保R10地形桥／Noop／背压三主、R10／R11 topology恢复三主、R5 water恢复两主、R10／R11 sceneimport政策三主、R24 H两主和R21暖尾一主；名称与去重以r14逐项列表为准。A独立参考／净零／特殊有序历史／保存与B真实M／P消费者另各守冻结用例，不把C局部测试冒完整case6。
 
-HTTP／MCP候选为一张canonical图、最多五叶、单Replay UndoRedo、NOTH／UNNOTH真实热operator、旧无refresh warm保持后sameDoc recover、匹配强Receipt的新帧、PNG1／Save1及同EXE真正新PID cold1。独立fixture／reference和runner先准备并过审，7B／palette／Native／marker／顺序expected由独立参考事前生成并审定，M遵n5内向halo，LUT两行可区分且无对象；private P／proof留CPU与源码，不扩公网debug口。保持root审批源码→root构建／生成→A审gold→root冻结→root运行的门序；执行授权和结果见唯一状态表，准备完成不能当产品通过。
+HTTP／MCP限定输入为一张canonical图、最多五叶、单Replay UndoRedo、NOTH／UNNOTH真实热operator、普通raise无即时refresh保持warm后sameDoc recover、匹配强Receipt的新帧、最终主实例PNG1／Save1及同EXE真正新PID cold1。独立fixture／reference和runner先准备并过审，7B／palette／Native／marker／顺序expected由独立参考事前生成并审定，M遵n5内向halo，LUT两行可区分且无对象；private P／proof留CPU与源码，不扩公网debug口。保持root审批源码→root构建／生成→A审gold→root冻结→root运行的门序；执行授权和结果见唯一状态表，准备完成不能当产品通过。旧失败实例的实际PNG／Save与最终主分列，不能称整轮唯一。
 
-独立reference工具／输入准备的形成时结果保[语法门](../tmp/r25-composite-root/reference-syntax-r0/summary.json)、[工具编译](../tmp/r25-composite-root/reference-build-r0/summary.json)与[原图独立审计](../tmp/r25-composite-root/original-audit-r0/audit.json)原件，只证明各自工具／独立输入范围；不能当0.17.5产品构建或CPU／race／HTTP／PNG／Save／冷开通过，上段产品流程及启动窗GF仍须依事前审冻门执行。
+最终参考输入的stage14为已有普通raise Size1／circle、World[-896,-896]的Begin／Stamp／End三请求，一次作者增版／StageCount0／OrderDelta1、0CRT；GH独立量化点18 raw8192→8217。旧raw能力门不变，净点干不能代替完整资格halo干。W3I走flags0x400且四CameraBoundsComplements=0的原补边分支，17×17／Center[-1024,-1024]导出最终Bounds[-1024,1024]²，256粗格及4096fine全在内，0x800／0x1000岸浪位仍0。[最终工具源](../tmp/r25-resume-20261027/c/http-reference-r3/ready.json)、[原图审计](../tmp/r25-resume-20261027/root/original-audit-r2/audit.json)及[A全候选／边界审核](../tmp/r25-resume-20261027/a/full-gold-r4/ready.json)绑定该前置；独立WPM六贡献算法不据got改变。旧raw资格与旧flags0失败、两次前审漏及driver更正只追加入报告，原件不追写。
+
+最初reference准备的[语法门](../tmp/r25-composite-root/reference-syntax-r0/summary.json)、[工具编译](../tmp/r25-composite-root/reference-build-r0/summary.json)与[原图审计](../tmp/r25-composite-root/original-audit-r0/audit.json)保形成时输入范围；最终新工具／输入及独立保存结果另见[0.17.5报告](ACCEPTANCE-0.17.5.md)。参考构建不冒产品构建，各次启动窗GF与金票只绑定其真实实例，不沿失败旧票授新进程。
 
 R25产品保持“计划与完整实现”“修复与限定验收”两个检查点，当前进度只见唯一状态表。root提交前核准当次实际暂存白名单、保既有无关改动，提交后核本任务应保存内容无遗漏，不push／tag、不改写历史或旧封件，不预填未来commit SHA。用户独立授权的纯文档维护可另存维护检查点，仅按其八文档白名单及静态核对收口，不改变本计划已批准的多人产品分工或授予产品写入／运行范围。
 

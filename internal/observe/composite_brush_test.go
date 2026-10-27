@@ -7,6 +7,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"terrainstudiokaijuv3/internal/app"
+	"terrainstudiokaijuv3/internal/editdoc"
 )
 
 func TestR25ObserveCompositeStrictBodiesAndCAS(t *testing.T) {
@@ -37,6 +41,12 @@ func TestR25ObserveCompositeStrictBodiesAndCAS(t *testing.T) {
 	}
 	s, q := r10MCPServer(t, true, true)
 	before := q.accepted
+	// Doc身份由REST共同门立即拒绝；版本CAS沿R11合同交给真实Doc worker。
+	wrongDoc := strings.Replace(fmt.Sprintf(base, valid), `"DocID":"doc-1"`, `"DocID":"old-doc"`, 1)
+	if w := call(s, http.MethodPost, "/v1/commands", json.RawMessage(wrongDoc)); w.Code != http.StatusConflict || q.accepted != before {
+		t.Fatal("REST错Doc身份未在入队前拒绝", w.Code, w.Body.String())
+	}
+	state := q.doc.State()
 	raw := strings.Replace(fmt.Sprintf(base, valid), `"ExpectedRevision":1`, `"ExpectedRevision":2`, 1)
 	r := httptest.NewRequest(http.MethodPost, s.URL()+"/v1/commands", strings.NewReader(raw))
 	r.RemoteAddr = "127.0.0.1:1234"
@@ -44,7 +54,26 @@ func TestR25ObserveCompositeStrictBodiesAndCAS(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	s.serve(w, r)
-	if w.Code != http.StatusConflict || q.accepted != before {
-		t.Fatal("REST CAS未在入队前拒绝", w.Code, w.Body.String())
+	if w.Code != http.StatusAccepted || q.accepted != before+1 {
+		t.Fatal("真实Doc测试队列未按既有边界接纳", w.Code, w.Body.String())
 	}
+	var job app.Job
+	if json.Unmarshal(w.Body.Bytes(), &job) != nil || job.ID == "" {
+		t.Fatal("CAS负例没有返回有界队列Job")
+	}
+	// mock Submit只表示接纳，不能凭它给产品增加另一套前端版本CAS。
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+		value, ok := q.Job(job.ID)
+		if ok && value.Status == "failed" {
+			if !strings.Contains(value.Error, editdoc.ErrRevisionConflict.Error()) || q.doc.State() != state || value.Brush != nil || value.Delta != nil {
+				t.Fatal("真实作者CAS未拒绝或污染作者状态", value)
+			}
+			return
+		}
+		if ok && value.Status != "queued" {
+			t.Fatal("旧CAS被冒为作者成功", value)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("真实Doc测试队列未完成CAS负例")
 }

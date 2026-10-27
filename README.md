@@ -2,9 +2,11 @@
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
+2026-10-27：[0.17.5／R25限定验收](docs/ACCEPTANCE-0.17.5.md)记录组合笔刷、真实M／P接线及历史／恢复／保存冷开的实际范围。CPU为63旧＋8新并集71主253子，首次race71主253子；最终HTTP／MCP主实例完成15阶段、10强新帧、PNG1／Save1，独立归档审计及同EXE新PID冷开通过。旧main-r3的PNG1／Save1及保存失败另保，所有尝试累计PNG2／Save2；普通raise成功不放宽旧raw能力门，WPM参考绑定flags400／零补边整图域。后续按用户顺序先做War3 1.27渲染一致，达成后再做KKWE真实编辑。
+
 2026-10-27：**[0.17.4／R24](docs/ACCEPTANCE-0.17.4.md)**完成其限定验收。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全当前作者的历史容量、redo正文和End转存租约，并接入实际H快照、TryLock／有限重试及owner窗口。CPU按11＋3＋1归并15主63子，首次race15主63子／3包和已冻高度流程的真实HTTP四阶段完整289×7B／四个新帧通过；Save0／PNG0／冷重开0。64MiB历史quota及512MiB原合格域保持，逻辑CPU上界不冒物理Go heap／driver峰值，完整War3渲染1:1与KKWE编辑目标仍active。
 
-560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。R24不含Composite；当前R25实现范围见上列计划。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
+560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。R24不含Composite；R25合同与限定验收范围见上列计划及报告。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
 
 2026-10-27：前版有限已验[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
@@ -12,7 +14,7 @@
 
 2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式；各版限定范围和真实来源见[验收索引](docs/CONSTRUCTION-PLAN.md#已验阶段与原件索引)，完整总目标仍未完成。
+独立的Warcraft III地形预览与编辑器。目标先使渲染实施与War3 1.27真实渲染一致，达成一致后再做KKWE真实编辑；进入编辑阶段后，必要时可调整渲染与KKWE一致。各版限定范围和真实来源见[验收索引](docs/CONSTRUCTION-PLAN.md#已验阶段与原件索引)，完整总目标仍未完成。
 
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
@@ -69,8 +71,8 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [渲染行为 D-01](docs/RENDER-BEHAVIOR.md)、[编辑保存依赖 D-02](docs/EDIT-SAVE-DEPENDENCIES.md)：当前已验矩阵和精确未闭边界。
 - [研究基线](docs/RESEARCH-BASELINE-2026-10-22.md)、[低层来源](docs/DEPENDENCY-IMPORTS.md)：历史研究裁决、导入范围与许可证；时点旧状态不作为当前产品结论。
 
-验证须先核当轮入口和适用范围。[scripts/verify-related.ps1](scripts/verify-related.ps1)硬编码R16的100主及其GPU合同，只适用于该范围。R25修复工具原件为[run-related.ps1](tmp/r25-composite-repair-verifier-c2-r1/run-related.ps1)，先读其[README](tmp/r25-composite-repair-verifier-c2-r1/README.md)和[grant-interface](tmp/r25-composite-repair-verifier-c2-r1/grant-interface.md)：旧r32固定HEAD为`5d49190…`，source gate只允许六测试变更。本次文档变更后的来源须由R25负责人先衔接并更新适用授权／工具来源门，不能直接照搬原件里的旧命令或复用旧静态回执。
+验证须先核当轮入口和适用范围。[scripts/verify-related.ps1](scripts/verify-related.ps1)硬编码R16的100主及其GPU合同，只适用于该范围。R25修复工具原件为[run-related.ps1](tmp/r25-composite-repair-verifier-c2-r1/run-related.ps1)，其[README](tmp/r25-composite-repair-verifier-c2-r1/README.md)和[grant-interface](tmp/r25-composite-repair-verifier-c2-r1/grant-interface.md)保形成时来源：旧r32固定HEAD为`5d49190…`，source gate只允许六测试变更。本次实际接续入口为[repair-verifier-r2](tmp/r25-resume-20261027/b/repair-verifier-r2/ready.json)，按新来源衔接Grant执行，真实命令及有限结果见[0.17.5报告](docs/ACCEPTANCE-0.17.5.md)；不能直接照搬旧r32命令或复用旧静态回执。
 
-上述链接用于定位真实入口与合同，不表示已适配当前HEAD；入口、授权或前置门缺失／不适配时，阻止相关验证，不替换成旧全套。本次纯文档维护只做适用静态核对，不借入口说明启动产品工作。
+上述链接用于定位真实入口与合同，不表示已适配当前HEAD；入口、授权或前置门缺失／不适配时，阻止相关验证，不替换成旧全套。实际运行范围依唯一状态表及根审定的当轮门执行。
 
 旧版验收、阶段计划与失败证据保原件。现行入口不再整篇嵌套旧“当前/暂停/待验”正文；历史文字可由 Git 和相应报告追溯。
