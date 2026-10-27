@@ -57,10 +57,17 @@ func (i *importer) registerModel(model render.ModelAsset) {
 }
 
 func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
-	return i.modelRequest(profile, false)
+	return i.modelRequestDomain(profile, false, mdx.ClassicMaterialGameD3D9)
 }
 
 func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
+	return i.modelRequestDomain(profile, exact, mdx.ClassicMaterialLegacy)
+}
+
+func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain) (render.ModelAsset, error) {
+	if domain != mdx.ClassicMaterialLegacy && domain != mdx.ClassicMaterialGameD3D9 {
+		return render.ModelAsset{}, errors.New("模型材质域无效")
+	}
 	candidate, err := i.resourceFork()
 	if err != nil {
 		return render.ModelAsset{}, err
@@ -68,7 +75,7 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 	defer candidate.discardResourceFork()
 	candidate.modelStage = &modelPreparationStage{bank: candidate.modelBank()}
 	copied := *profile
-	model, err := candidate.loadModelRequest(&copied, exact)
+	model, err := candidate.loadModelRequest(&copied, exact, domain)
 	if err != nil {
 		return render.ModelAsset{}, err
 	}
@@ -80,7 +87,7 @@ func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset
 	return model, nil
 }
 
-func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
+func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain) (render.ModelAsset, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
 	base := modelBasename(request)
 	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
@@ -109,9 +116,19 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 	consumerKey := modelConsumerKey(*profile)
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
-	cacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes)
+	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes)
+	cacheKey := legacyCacheKey
+	if domain == mdx.ClassicMaterialGameD3D9 {
+		cacheKey += "|material=game-d3d9"
+	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, nil
+	}
+	// 纯效果没有主网格材质；只有确认无Classic的旧缓存可跨域复用。
+	if domain == mdx.ClassicMaterialGameD3D9 {
+		if model, ok := i.modelCache[legacyCacheKey]; ok && model.Definition == nil {
+			return model, nil
+		}
 	}
 	format := mdx.ClassicBinaryMDX
 	if strings.EqualFold(path.Ext(actual), ".mdl") {
@@ -125,7 +142,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 	if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
 		return render.ModelAsset{}, err
 	}
-	definition, err := mdx.CompileClassic(data, options)
+	definition, err := mdx.CompileClassic(data, options, domain)
 	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
 		return render.ModelAsset{}, fmt.Errorf("模型%s完整定义：%w", actual, err)
 	}
@@ -191,6 +208,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 
 	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
+	if definition != nil && domain == mdx.ClassicMaterialGameD3D9 {
+		result.SourceKey = render.GameClassicMaterialSourceKey(result.SourceKey)
+	}
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
@@ -209,7 +229,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 			return render.ModelAsset{}, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
 		}
 		for _, layer := range material.Layers {
-			if layer.FilterMode > 6 || layer.Shading&2 != 0 || layer.Shading&^uint32(0xf3) != 0 {
+			if layer.FilterMode > 6 || layer.Shading&2 != 0 && domain == mdx.ClassicMaterialLegacy || layer.Shading&^uint32(0xf3) != 0 {
 				return render.ModelAsset{}, fmt.Errorf("模型%s layer=%d的filter=%d/shading=%#x尚未支持", actual, layer.ID, layer.FilterMode, layer.Shading)
 			}
 		}
@@ -294,6 +314,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool) (render.ModelA
 	}
 	if i.modelCache == nil {
 		i.modelCache = map[string]render.ModelAsset{}
+	}
+	if definition == nil {
+		cacheKey = legacyCacheKey
 	}
 	i.modelCache[cacheKey] = result
 	return result, nil

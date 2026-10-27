@@ -43,13 +43,16 @@ type classicGeo struct {
 type classicLayerTracks struct{ alpha, texture *classicTrack }
 
 // CompileClassic只在冷路径解析一次，构造期间拥有全部输入，不借外部可写缓冲。
-func CompileClassic(source []byte, options ClassicCompileOptions) (*ClassicDefinition, error) {
+func CompileClassic(source []byte, options ClassicCompileOptions, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
+	domain, err := classicMaterialDomain(materialDomain)
+	if err != nil {
+		return nil, err
+	}
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, fmt.Errorf("经典模型目标域无效：%d", options.Target)
 	}
 	owned := append([]byte(nil), source...)
 	var model *Model
-	var err error
 	switch options.Format {
 	case ClassicBinaryMDX:
 		model, err = ParseSource(owned)
@@ -61,7 +64,21 @@ func CompileClassic(source []byte, options ClassicCompileOptions) (*ClassicDefin
 	if err != nil {
 		return nil, err
 	}
-	return compileClassicModel(model, sha256.Sum256(owned), uint64(len(owned)), options)
+	return compileClassicModel(model, sha256.Sum256(owned), uint64(len(owned)), options, domain)
+}
+
+func classicMaterialDomain(domains []ClassicMaterialDomain) (ClassicMaterialDomain, error) {
+	if len(domains) > 1 {
+		return 0, fmt.Errorf("经典模型材质域参数只能有一个")
+	}
+	domain := ClassicMaterialLegacy
+	if len(domains) == 1 {
+		domain = domains[0]
+	}
+	if domain != ClassicMaterialLegacy && domain != ClassicMaterialGameD3D9 {
+		return 0, fmt.Errorf("经典模型材质域无效：%d", domain)
+	}
+	return domain, nil
 }
 
 func (d *ClassicDefinition) Info() ClassicDefinitionInfo { return d.info }
@@ -113,6 +130,17 @@ func classicKey(source [32]byte, options ClassicCompileOptions) ClassicDefinitio
 	copy(input[:32], source[:])
 	binary.LittleEndian.PutUint32(input[32:], ClassicCompilerABI)
 	input[36], input[37] = byte(options.Format), byte(options.Target)
+	return sha256.Sum256(input[:])
+}
+
+func classicMaterialKey(source [32]byte, options ClassicCompileOptions, domain ClassicMaterialDomain) ClassicDefinitionKey {
+	if domain == ClassicMaterialLegacy {
+		return classicKey(source, options)
+	}
+	var input [39]byte
+	copy(input[:32], source[:])
+	binary.LittleEndian.PutUint32(input[32:], ClassicCompilerABI)
+	input[36], input[37], input[38] = byte(options.Format), byte(options.Target), byte(domain)
 	return sha256.Sum256(input[:])
 }
 

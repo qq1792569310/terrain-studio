@@ -229,7 +229,7 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 			if ls.LayerID != layer.ID {
 				return nil, fmt.Errorf("%w：层身份", ErrInvalidInput)
 			}
-			if int(layer.CoordID) >= len(geo.UVSets) {
+			if !defaultClassicUV(source.asset, layer) && uint64(layer.CoordID) >= uint64(len(geo.UVSets)) {
 				return nil, fmt.Errorf("%w：UV套%d越界", ErrUnsupported, layer.CoordID)
 			}
 			draw, err := nativeLayerDraw(source, layer, ls, state.PackedBGRA, o.object, lut, tokens, &textureState, sample)
@@ -237,7 +237,10 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 				return nil, err
 			}
 			for stage, matrix := range draw.matrix {
-				uv := gpuGeo.uvMax[draw.coord[stage]]
+				var uv [2]float64
+				if draw.coord[stage] != math.MaxUint32 {
+					uv = gpuGeo.uvMax[draw.coord[stage]]
+				}
 				for axis := 0; axis < 3; axis++ {
 					bound := math.Abs(float64(matrix[axis]))*uv[0] + math.Abs(float64(matrix[3+axis]))*uv[1] + math.Abs(float64(matrix[9+axis]))
 					if bound > math.MaxFloat32/4 {

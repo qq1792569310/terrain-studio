@@ -85,6 +85,14 @@ type classicLayerDraw struct {
 
 func matrixIdentity48() mdx.ClassicMatrix48 { return mdx.ClassicMatrix48{0: 1, 4: 1, 8: 1} }
 
+func gameClassicMaterial(a ModelAsset) bool {
+	return a.Definition != nil && a.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9
+}
+
+func defaultClassicUV(a ModelAsset, layer mdx.ClassicLayer) bool {
+	return gameClassicMaterial(a) && (layer.Shading&2 != 0 || layer.CoordID == math.MaxUint32)
+}
+
 // 每stage显式模拟原write/reset缓存，再将有效值冻结，不依赖GPU上个packet的状态。
 type nativeTextureState struct {
 	matrix   [2]mdx.ClassicMatrix48
@@ -122,6 +130,18 @@ func nativeLayerDraw(source *modelSourceGPU, layer mdx.ClassicLayer, sampled mdx
 		return classicLayerDraw{}, fmt.Errorf("%w：贴图未依逻辑来源登记", ErrInvalidInput)
 	}
 	d := classicLayerDraw{source: layer, descriptor: layerDescriptor(layer, token, object.Appearance.Opacity), packed: packedMaterial(geoa, instancePacked(object.Appearance, lut), sampled.Visibility), texture: [2]AssetKey{b.Texture, b.Texture}, coord: [2]uint32{layer.CoordID, 0}}
+	if gameClassicMaterial(source.asset) {
+		// 快照只冻结候选；真实entry里的有效层才写stage，默认输入不解引用自身TXAN。
+		d.matrix = [2]mdx.ClassicMatrix48{matrixIdentity48(), matrixIdentity48()}
+		if defaultClassicUV(source.asset, layer) {
+			d.coord[0] = math.MaxUint32
+			return d, nil
+		}
+		var candidate nativeTextureState
+		var err error
+		d.matrix[0], err = candidate.resolve(0, sampled.TextureAnimationID, sample)
+		return d, err
+	}
 	var err error
 	d.matrix[0], err = textureState.resolve(0, sampled.TextureAnimationID, sample)
 	if err != nil {

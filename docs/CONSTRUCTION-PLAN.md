@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)限定验收通过；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | 实际构建并限定已验为[0.17.8／R28](ACCEPTANCE-0.17.8.md)；[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
-| 阶段 | 共同target D16请求、有限CPU／race与真实GPU、实际产品只读Open／同Doc恢复新帧已在[本轮范围](ACCEPTANCE-0.17.8.md)首轮通过；实现检查点已保存，本次独立检查点记录限定验收及实际来源，完整渲染／编辑总目标未完成。 |
-| 基线提交 | [R28实现检查点](../tmp/r28-native-depth-20261028/root/implementation-saved-r0.json)及实际0.17.8产品构建来源均为干净`6d30d013dce0f4045e20cb70f54fa06810400195`；2111项生产选源与EXE在产品运行／严格停止后的[末端复核](../tmp/r28-native-depth-20261028/root/final-product-source-r0/summary.json)保持。R27实际构建仍为`a93eef9d580dc59bced2e612328659fbd02ce7a2`加当时两项测试dirty，见[报告](ACCEPTANCE-0.17.7.md)；后续维护提交不替代真实来源。 |
-| 允许的未提交改动 | 仅[验收文档授予](../tmp/r28-native-depth-20261028/root/acceptance-grant-r0.json)的五个维护路径；用户既有无关改动按实际工作区保留。 |
-| 本批白名单 | 新增`docs/ACCEPTANCE-0.17.8.md`，仅更新本表、README、D-01报告入口，并在已封R28计划末尾追加日期结果；不改产品、测试、工具或历史报告。 |
-| 下一步 | [水候选资料](NATIVE-EVIDENCE-REQUEST-R28.md)、Birth／LITE／Z及雾等继续各按自身具名缺环和已有证据窄审，不设共同前置。达到War3 1.27渲染一致后再推进KKWE真实编辑。 |
-| 禁做项 | 验收文档阶段不重跑编译、测试、产品或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮未新尝试、不绕过。 |
-| 待证假设 | Game CT+780登记的`0x6F743B20`是否属于普通水、实际纹理flags／mip及bind到draw是否经过共享bias路径仍UNKNOWN，不先认定必修。普通DOO出生动画的完整切换／时间边界、[局部灯／DNC](../tmp/r27-native-snds-20261028/a/next-light-audit-r0.md)及其他Z消费各自缺环；声音播放、其他factory、世界根／FoW／visGroup、完整日时／雾天气、零售逐帧配对及正常Close等不作共同前置。 |
-| 最近验证 | 详[0.17.8正式报告](ACCEPTANCE-0.17.8.md)：两包compile-only；CPU／race各5主7子、零skip；唯一GPU现场D16请求及前后遮挡控点通过；原R16图只读Open、同Doc恢复与一张新PNG已实际查看，严格Stop；Save0／新PID保存副本冷开0。 |
+| 轮次 | [R29普通GEOS默认UV与纹理矩阵合同](R29-NATIVE-UV-PLAN.md)实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 本轮实施版本`0.17.9`；实际构建并限定已验仍为[0.17.8／R28](ACCEPTANCE-0.17.8.md)。[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
+| 阶段 | [整批实施已授予](../tmp/r29-native-uv-20261028/root/implementation-grant-r0.json)，A／B／C按白名单完整实施并做静态核对；本轮尚未执行类型编译、测试或产品。完整渲染／编辑总目标未完成。 |
+| 基线提交 | 本轮只读／规划基线为授予记录的干净`a58bfc4ef4cd180fb4a887f4cf6811c2930b88cc`。[R28实现检查点](../tmp/r28-native-depth-20261028/root/implementation-saved-r0.json)及实际0.17.8构建来源仍为干净`6d30d013dce0f4045e20cb70f54fa06810400195`；R27实际来源保[原报告](ACCEPTANCE-0.17.7.md)，后续维护提交不替代实际构建来源。 |
+| 允许的未提交改动 | 仅整批授予的24个跟踪路径及本轮具名tmp侧车；用户既有无关改动按实际工作区保留。 |
+| 本批白名单 | A4、B10、C5产品／测试／版本路径及5维护路径，逐项见[整批授予](../tmp/r29-native-uv-20261028/root/implementation-grant-r0.json)和[R29合同](R29-NATIVE-UV-PLAN.md#实施分工和精确跟踪路径)。 |
+| 下一步 | 各owner完成实现、静态核对和临时工具，根审源并保存完整实施检查点，再集中执行有限类型、CPU／race、GPU和公开作者／恢复／保存／新PID冷开门；水候选、Birth／LITE／Z及雾各按具名证据独立推进。 |
+| 禁做项 | owner不编译、测试、启动产品或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮不重试、不绕过。 |
+| 待证假设 | 源无UVAS的普通几何是否合法仍UNKNOWN，不因Game零坐标消费放开共享parser；Game CT+780／`0x6F743B20`水归属、普通DOO出生切换／时间、局部灯／DNC、雾及其他Z消费各保具名边界，均不作本轮共同前置。 |
+| 最近验证 | 已验范围仍详[0.17.8正式报告](ACCEPTANCE-0.17.8.md)：两包compile-only；CPU／race各5主7子、零skip；唯一GPU现场D16请求及前后遮挡控点通过；原R16图只读Open、同Doc恢复与一张新PNG已实际查看，严格Stop；Save0／新PID保存副本冷开0。本轮尚无验证结果。 |
 
 ## 本次维护更正记录
 

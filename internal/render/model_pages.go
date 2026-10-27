@@ -295,7 +295,7 @@ func sharedLayerInputs(g *sampledGeoset) bool {
 }
 func nativeExecutables(f *classicFrame) []modelExecutable {
 	var out []modelExecutable
-	emit := func(g *sampledGeoset, index int, p classicPrimitiveGPU, shared bool, first int) {
+	emit := func(g *sampledGeoset, index int, p classicPrimitiveGPU, shared bool, first int, state *[2]mdx.ClassicMatrix48) {
 		d := g.layers[index].draw
 		if shared {
 			d.matrix = g.layers[first].draw.matrix
@@ -304,9 +304,21 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 				d.packed = d.packed&0xff000000 | 0xffffff
 			}
 		}
+		if gameClassicMaterial(g.source.asset) {
+			input := g.layers[index].draw
+			if shared {
+				input = g.layers[first].draw
+			}
+			// Game AC00有效UV数为零时不写矩阵；状态只活在本次原生entry内。
+			if input.coord[0] != math.MaxUint32 {
+				*state = input.matrix
+			}
+			d.matrix = *state
+		}
 		out = append(out, modelExecutable{geo: g, layer: d, primitive: p})
 	}
-	whole := func(g *sampledGeoset) {
+	whole := func(g *sampledGeoset, queue24 bool) {
+		state := [2]mdx.ClassicMatrix48{matrixIdentity48(), matrixIdentity48()}
 		var ids []int
 		for i, l := range g.layers {
 			if l.visibility != 0 {
@@ -318,25 +330,30 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 		}
 		draws := g.source.gpu.geosets[g.index].draws
 		if sharedLayerInputs(g) {
+			// 仅24B A390共享路径在AC00前拒最终alpha0；20B A4A0没有该门。
+			if queue24 && gameClassicMaterial(g.source.asset) && g.layers[ids[0]].draw.packed>>24 == 0 {
+				return
+			}
 			for _, p := range draws {
 				for _, i := range ids {
-					emit(g, i, p, true, ids[0])
+					emit(g, i, p, true, ids[0], &state)
 				}
 			}
 		} else {
 			for _, i := range ids {
 				for _, p := range draws {
-					emit(g, i, p, false, ids[0])
+					emit(g, i, p, false, ids[0], &state)
 				}
 			}
 		}
 	}
 	for _, record := range f.q20 {
 		if record.words[1]&3 == 3 {
-			whole(record.geo)
+			whole(record.geo, false)
 		} else {
+			state := [2]mdx.ClassicMatrix48{matrixIdentity48(), matrixIdentity48()}
 			for _, p := range record.geo.source.gpu.geosets[record.geo.index].draws {
-				emit(record.geo, record.layer, p, false, record.layer)
+				emit(record.geo, record.layer, p, false, record.layer, &state)
 			}
 		}
 	}
@@ -348,7 +365,7 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 		} else if record.ribbon != nil {
 			out = append(out, modelExecutable{ribbon: record.ribbon})
 		} else {
-			whole(record.geo)
+			whole(record.geo, true)
 		}
 	}
 	return out
@@ -429,14 +446,26 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 			return nil, err
 		}
 		geo := g.source.gpu.geosets[g.index]
-		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: geo.uv, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: [2]rendering.SceneResourceRef{r.scene.textures[d.texture[0]], r.scene.textures[d.texture[1]]}}, geo.uvBytes)
+		// 只读已校验源目录，O(1)恢复原N和S；不扩作者UV，也不把4B占位当默认输入。
+		vertices := uint32(len(g.source.gpu.data.Geosets[g.index].Vertices) / 3)
+		uvRef := geo.uv
+		uvBytes := max(uint64(4), uint64(len(geo.uvMax))*uint64(vertices)*8)
+		uvOffsets := [2]uint32{d.coord[0] * vertices * 2, d.coord[1] * vertices * 2}
+		if gameClassicMaterial(g.source.asset) && d.coord[0] == math.MaxUint32 {
+			uvRef, uvBytes = geo.defaultUV, uint64(vertices)*8
+			uvOffsets = [2]uint32{}
+			if uvRef == (rendering.SceneResourceRef{}) || uvBytes == 0 {
+				return nil, fmt.Errorf("%w：默认UV资源未完整冷登记", ErrConflict)
+			}
+		}
+		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: [2]rendering.SceneResourceRef{r.scene.textures[d.texture[0]], r.scene.textures[d.texture[1]]}}, uvBytes)
 		if err != nil {
 			return nil, err
 		}
 		offset := uint32(len(pass.Push))
 		pass.Push = append(pass.Push, make([]byte, 96)...)
 		push := pass.Push[offset:]
-		words := [24]uint32{start, normal, tex0, tex1, d.packed, 0, d.descriptor[1], d.descriptor[2], uint32(g.state.SkinMode), uint32(len(g.groups)), 0, flags, d.coord[0] * geo.vertexCount * 2, d.coord[1] * geo.vertexCount * 2, geo.vertexCount, 0, d.source.Shading & 1, d.descriptor[5], 0, 0}
+		words := [24]uint32{start, normal, tex0, tex1, d.packed, 0, d.descriptor[1], d.descriptor[2], uint32(g.state.SkinMode), uint32(len(g.groups)), 0, flags, uvOffsets[0], uvOffsets[1], vertices, 0, d.source.Shading & 1, d.descriptor[5], 0, 0}
 		if g.normalize {
 			words[10] = 1
 		}

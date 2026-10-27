@@ -13,6 +13,14 @@ type ClassicTarget uint8
 const ClassicKKWEEditorD3D8 ClassicTarget = 1
 const ClassicCompilerABI uint32 = 1
 
+// ClassicMaterialDomain只限定普通GEOS材质消费，不改变共同节点和效果采样域。
+type ClassicMaterialDomain uint8
+
+const (
+	ClassicMaterialLegacy ClassicMaterialDomain = iota
+	ClassicMaterialGameD3D9
+)
+
 type ClassicCompileOptions struct {
 	Format ClassicFormat
 	Target ClassicTarget
@@ -21,10 +29,11 @@ type ClassicCompileOptions struct {
 type ClassicDefinitionKey [32]byte
 
 type ClassicDefinitionInfo struct {
-	Key, SourceSHA                                   ClassicDefinitionKey
+	Key, SharedKey, SourceSHA                        ClassicDefinitionKey
 	CompilerABI                                      uint32
 	Format                                           ClassicFormat
 	Target                                           ClassicTarget
+	MaterialDomain                                   ClassicMaterialDomain
 	SourceVersion                                    uint32
 	GeosetCount, MaterialCount, LayerCount           uint32
 	SourceNodeCount, VisualNodeCount, BoneCount      uint32
@@ -34,6 +43,7 @@ type ClassicDefinitionInfo struct {
 	HasAnimationHandle, CameraDependent              bool
 	Dependencies                                     ClassicDependencies
 	RetainedBytes                                    uint64
+	DefaultUVBytes                                   uint64
 }
 
 type ClassicDependencies struct {

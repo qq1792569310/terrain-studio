@@ -6,7 +6,11 @@ import (
 	"strings"
 )
 
-func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions) (*ClassicDefinition, error) {
+func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
+	domain, err := classicMaterialDomain(materialDomain)
+	if err != nil {
+		return nil, err
+	}
 	if m == nil {
 		return nil, fmt.Errorf("经典模型为空")
 	}
@@ -30,8 +34,8 @@ func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options 
 		return nil, err
 	}
 	d := &ClassicDefinition{}
-	d.info = ClassicDefinitionInfo{Key: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
-		Format: options.Format, Target: options.Target, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
+	d.info = ClassicDefinitionInfo{Key: classicMaterialKey(source, options, domain), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
+		Format: options.Format, Target: options.Target, MaterialDomain: domain, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
 		SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255)}
 	d.info.Dependencies = ClassicDependencies{PRE2: m.HasParticleEmitters2(), PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0,
 		Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}
@@ -134,7 +138,8 @@ func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options 
 			if tracks.texture, err = compile(l.TextureTrack, 1, true); err != nil {
 				return nil, fmt.Errorf("层%d KMTF：%w", id, err)
 			}
-			if l.TextureAnimationID < -1 || int64(l.TextureAnimationID) >= int64(len(m.TextureAnimations)) {
+			nullUV := domain == ClassicMaterialGameD3D9 && (l.Shading&2 != 0 || l.CoordID == math.MaxUint32)
+			if !nullUV && (l.TextureAnimationID < -1 || int64(l.TextureAnimationID) >= int64(len(m.TextureAnimations))) {
 				return nil, fmt.Errorf("层%d TXAN %d越界", id, l.TextureAnimationID)
 			}
 			if err = addTexture(l.TextureID, id); err != nil {
@@ -178,6 +183,17 @@ func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options 
 		out, state, e := compileClassicGeo(geo, m, d, compile, a, present)
 		if e != nil {
 			return nil, fmt.Errorf("GEOS%d：%w", geo.ID, e)
+		}
+		if domain == ClassicMaterialGameD3D9 {
+			for _, layer := range d.geometry.Materials[out.MaterialID].Layers {
+				if layer.Shading&2 != 0 || layer.CoordID == math.MaxUint32 {
+					d.info.DefaultUVBytes, e = classicDefaultUVBytes(d.info.DefaultUVBytes, uint64(len(out.Vertices)/3))
+					if e != nil {
+						return nil, fmt.Errorf("GEOS%d：%w", geo.ID, e)
+					}
+					break
+				}
+			}
 		}
 		d.geometry.Geosets = append(d.geometry.Geosets, out)
 		d.geos = append(d.geos, state)
@@ -267,7 +283,8 @@ func compileClassicGeo(g Geoset, m *Model, d *ClassicDefinition, compile func(*T
 		out.UVSets = append(out.UVSets, append([]float32(nil), uv...))
 	}
 	for _, l := range m.Materials[g.MaterialID].Layers {
-		if l.Shading&2 == 0 && uint64(l.CoordID) >= uint64(len(out.UVSets)) {
+		nullUV := d.info.MaterialDomain == ClassicMaterialGameD3D9 && (l.Shading&2 != 0 || l.CoordID == math.MaxUint32)
+		if !nullUV && l.Shading&2 == 0 && uint64(l.CoordID) >= uint64(len(out.UVSets)) {
 			return out, state, fmt.Errorf("UV集%d越界", l.CoordID)
 		}
 	}
@@ -349,6 +366,14 @@ func compileClassicGeo(g Geoset, m *Model, d *ClassicDefinition, compile func(*T
 		return out, state, err
 	}
 	return out, state, nil
+}
+
+// 只计未来可能消费的完整默认输入，不在模型定义中分配或重复持有GPU正文。
+func classicDefaultUVBytes(total, vertices uint64) (uint64, error) {
+	if vertices > math.MaxUint64/8 || total > math.MaxUint64-vertices*8 {
+		return 0, fmt.Errorf("默认UV字节数溢出")
+	}
+	return total + vertices*8, nil
 }
 
 func classicBoundsAdd(b *ClassicAABB, p [3]float32) {

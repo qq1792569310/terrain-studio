@@ -71,6 +71,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
+- [R29普通GEOS默认UV与纹理矩阵合同](docs/R29-NATIVE-UV-PLAN.md)：Game默认输入、队列entry矩阵动作与显式材质域；状态见唯一当前表。
 - [R28共同深度附件合同](docs/R28-NATIVE-DEPTH-PLAN.md)：0.17.8的Game D3D9深度请求、直接目标与验证边界；实施状态见唯一当前表。
 - [0.17.8／R28验收报告](docs/ACCEPTANCE-0.17.8.md)：实际构建、限定CPU／race、GPU及同Doc恢复证据和未覆盖范围。
 - [R27 SNDS计划](docs/R27-NATIVE-SNDS-PLAN.md)：共享MDX结构错误传播、普通资源／DNC分域与已批准验证门。

@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"math"
@@ -20,13 +21,22 @@ type classicPrimitiveGPU struct {
 	topology     mdx.PrimitiveTopology
 }
 type classicGeometryGPU struct {
-	geometry, uv rendering.SceneResourceRef
-	uvBytes      uint64
-	vertexCount  uint32
-	draws        []classicPrimitiveGPU
-	normalMax    [3]float64
-	uvMax        [][2]float64
+	geometry, uv, defaultUV rendering.SceneResourceRef
+	draws                   []classicPrimitiveGPU
+	normalMax               [3]float64
+	uvMax                   [][2]float64
 }
+
+// Game材质域仅派生完整逻辑声明，不合并不同请求、替换或实际来源。
+func GameClassicMaterialSourceKey(legacy LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-geos-material-source-v1\x00\x01"))
+	h.Write(legacy[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
 type modelSourceGPU struct {
 	asset          ModelAsset
 	gpu            *modelGPU
@@ -123,7 +133,7 @@ func (t modelTokens) clone() modelTokens {
 	}
 	return out
 }
-func (t *modelTokens) source(s *modelSourceGPU) error {
+func (t *modelTokens) source(s *modelSourceGPU, sources map[modelSourceID]*modelSourceGPU) error {
 	if _, ok := t.models[s.asset.SourceKey]; ok {
 		return nil
 	}
@@ -164,11 +174,17 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 	if err := t.ribbonSource(s); err != nil {
 		return err
 	}
-	geos := make([]uint32, len(s.gpu.data.Geosets))
-	for i := range geos {
-		geos[i], e = t.alloc()
-		if e != nil {
-			return e
+	geos, e := t.pairedSourceGeos(s, sources)
+	if e != nil {
+		return e
+	}
+	if geos == nil {
+		geos = make([]uint32, len(s.gpu.data.Geosets))
+		for i := range geos {
+			geos[i], e = t.alloc()
+			if e != nil {
+				return e
+			}
 		}
 	}
 	t.geos[s.asset.SourceKey] = geos
@@ -181,6 +197,50 @@ func (t *modelTokens) source(s *modelSourceGPU) error {
 	}
 	t.descriptors[s.asset.SourceKey] = descriptors
 	return nil
+}
+
+// 仅跨域的有向派生声明保留同一物理GEOS等价类；材质、descriptor和快照仍独立。
+func (t *modelTokens) pairedSourceGeos(s *modelSourceGPU, sources map[modelSourceID]*modelSourceGPU) ([]uint32, error) {
+	if s.asset.Definition == nil || s.asset.RuntimeSourceKey == (LogicalSourceKey{}) {
+		return nil, nil
+	}
+	i := s.asset.Definition.Info()
+	var matched []uint32
+	for _, p := range sources {
+		if p == s || p.asset.Definition == nil || p.asset.RuntimeSourceKey != s.asset.RuntimeSourceKey {
+			continue
+		}
+		pi := p.asset.Definition.Info()
+		if pi.MaterialDomain == i.MaterialDomain || pi.SharedKey != i.SharedKey {
+			continue
+		}
+		legacy, game := p.asset.SourceKey, s.asset.SourceKey
+		if i.MaterialDomain == mdx.ClassicMaterialLegacy {
+			legacy, game = s.asset.SourceKey, p.asset.SourceKey
+		}
+		if game != GameClassicMaterialSourceKey(legacy) {
+			continue
+		}
+		values, registered := t.geos[p.asset.SourceKey]
+		if !registered {
+			continue
+		}
+		if len(values) != len(s.gpu.data.Geosets) || len(p.gpu.data.Geosets) != len(values) {
+			return nil, fmt.Errorf("%w：跨材质域GEOS目录规模不同", ErrConflict)
+		}
+		for n, geo := range s.gpu.data.Geosets {
+			if geo.ID != p.gpu.data.Geosets[n].ID || values[n] == 0 || values[n] > t.next {
+				return nil, fmt.Errorf("%w：跨材质域GEOS序号/身份不同", ErrConflict)
+			}
+		}
+		if matched != nil {
+			return nil, fmt.Errorf("%w：跨材质域来源配对不唯一", ErrConflict)
+		}
+		// 每声明仍独立持有定长切片，沿用原token目录的逐项计费和恢复格式。
+		matched = make([]uint32, len(values))
+		copy(matched, values)
+	}
+	return matched, nil
 }
 func sourceID(o Object) modelSourceID { return modelSourceID{o.Asset, o.ModelSourceKey} }
 
@@ -273,7 +333,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			return nil, fmt.Errorf("%w：模型RenderMode %#x含未批准/未闭合位", ErrUnsupported, material.RenderMode)
 		}
 		for _, layer := range material.Layers {
-			if layer.Shading&2 != 0 {
+			if layer.Shading&2 != 0 && !gameClassicMaterial(a) {
 				return nil, fmt.Errorf("%w：模型sphere层%d", ErrUnsupported, layer.ID)
 			}
 		}
@@ -345,10 +405,43 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			return nil, e
 		}
 		*refs = append(*refs, uvRef)
+		var defaultUV rendering.SceneResourceRef
+		if gameClassicMaterial(a) {
+			for _, material := range g.Materials {
+				if material.ID != geo.MaterialID {
+					continue
+				}
+				for _, layer := range material.Layers {
+					if !defaultClassicUV(a, layer) {
+						continue
+					}
+					// Game D3D9的缺坐标输入为零；私有完整套不读取作者UV，也不按当前alpha裁剪。
+					n := uint64(count) * 8
+					if n > uint64(math.MaxInt) {
+						return nil, ErrInvalidInput
+					}
+					if caps, ok := r.resources.(interface {
+						Capabilities() rendering.SceneDeviceCapabilities
+					}); ok {
+						limit := caps.Capabilities().MaxStorageBufferRange
+						if limit != 0 && n > uint64(limit) {
+							return nil, fmt.Errorf("%w：默认UV超出storage范围", ErrUnsupported)
+						}
+					}
+					defaultUV, e = r.resources.CreateBufferInitialized(rendering.SceneBufferDesc{Bytes: n, Usage: rendering.SceneBufferStorage | rendering.SceneBufferTransferTarget}, make([]byte, int(n)))
+					if e != nil {
+						return nil, e
+					}
+					*refs = append(*refs, defaultUV)
+					break
+				}
+				break
+			}
+		}
 		if out.geometry == (rendering.SceneResourceRef{}) {
 			out.geometry = ref
 		}
-		out.geosets = append(out.geosets, classicGeometryGPU{geometry: ref, uv: uvRef, uvBytes: uint64(len(uv)), vertexCount: uint32(count), draws: draws, normalMax: normalMax, uvMax: uvMax})
+		out.geosets = append(out.geosets, classicGeometryGPU{geometry: ref, uv: uvRef, defaultUV: defaultUV, draws: draws, normalMax: normalMax, uvMax: uvMax})
 	}
 	return out, nil
 }
@@ -382,7 +475,7 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 			}
 			continue
 		}
-		if err := tokens.source(source); err != nil {
+		if err := tokens.source(source, s.modelSources); err != nil {
 			return modelTokens{}, err
 		}
 		var err error

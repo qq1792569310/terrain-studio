@@ -265,12 +265,31 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	if s.waterResources != nil {
 		b.add(s.waterResources.info.RetainedBytes, 1)
 	}
+	for _, m := range s.models {
+		if m != nil && m.definition != nil {
+			addDefaultUVBudget(&b, m.definition.Info(), false)
+		}
+	}
 	for _, source := range s.modelSources {
 		b.add(uint64(cap(source.asset.RibbonTextures)), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 		terrainMapBytes(&b, len(source.ribbonTextures), uint64(unsafe.Sizeof(ribbonLayerKey{})), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 	}
 	// 这里只读拥有量；准入由使用该标量的构造阶段门决定。
 	return b.bytes, b.err
+}
+
+// 独立默认UV的FW初值持续持有到Scene teardown；2D覆盖已核Go容量上界，2KiB/GEOS覆盖新增引用头。
+// 构造时再并存builder D；这只是逻辑信用上界，不冒heap或驱动实测。
+func addDefaultUVBudget(b *terrainByteBudget, info mdx.ClassicDefinitionInfo, construction bool) {
+	if info.DefaultUVBytes == 0 {
+		return
+	}
+	multiplier := uint64(2)
+	if construction {
+		multiplier++
+	}
+	b.add(info.DefaultUVBytes, multiplier)
+	b.add(uint64(info.GeosetCount), 2048)
 }
 
 func terrainTokenBytes(b *terrainByteBudget, t modelTokens) {
@@ -456,6 +475,8 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		// bind GEOS、interleaved、UV/descriptor与validate导出均从已编译Info给界。
 		b.add(i.RetainedBytes, 6)
 		b.add(uint64(i.GeosetCount)+uint64(i.LayerCount)+uint64(i.SourceNodeCount), 256)
+		// owned基数已有新owner的U，只补builder D，使此阶段新增U+D=P。
+		b.add(i.DefaultUVBytes, 1)
 	}
 	for _, o := range s.objects {
 		if o == nil {
@@ -535,6 +556,22 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	terrainMapBytes(&held, len(input.Models), 32, 24)
 	terrainMapBytes(&held, len(input.Models), 32, 24)
 	textureCount := terrainByteBudget{}
+	// 同Asset的多个逻辑来源复用同一GPU资源；逐项只读回看去重，不分配报价目录。
+	for n, m := range input.Models {
+		if m.Definition == nil || m.Definition.Info().DefaultUVBytes == 0 {
+			continue
+		}
+		first := true
+		for j := 0; j < n; j++ {
+			if input.Models[j].Key == m.Key {
+				first = false
+				break
+			}
+		}
+		if first {
+			addDefaultUVBudget(&work, m.Definition.Info(), true)
+		}
+	}
 	for _, m := range input.Models {
 		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil {
 			return TerrainRecoveryQuote{}, ErrInvalidInput

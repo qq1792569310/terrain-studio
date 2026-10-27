@@ -349,7 +349,13 @@ func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
 			files[`models\tree.mdx`] = data
 			i, _ := r3Importer(files)
 			p := Profile{Path: `models\tree.mdx`}
-			if _, err := i.model(&p); err == nil {
+			var err error
+			if tc.name == "Sphere" {
+				_, err = i.modelRequest(&p, false)
+			} else {
+				_, err = i.model(&p)
+			}
+			if err == nil {
 				t.Fatal("不支持主材质仍进入GPU目录")
 			}
 			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 {

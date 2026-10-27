@@ -102,7 +102,7 @@ func validateRibbonSamplers(assets []ModelAsset, textures []TextureAsset) error 
 		if a.RuntimeSourceKey != (LogicalSourceKey{}) {
 			current := runtimeDefinition{hasClassic: a.Definition != nil, hasPRE2: a.PRE2 != nil, hasRibbon: a.Ribbon != nil}
 			if a.Definition != nil {
-				current.classic = a.Definition.Info().Key
+				current.classic = a.Definition.Info().SharedKey
 			}
 			if a.PRE2 != nil {
 				current.pre2 = a.PRE2.Info().Key
