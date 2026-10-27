@@ -73,6 +73,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [R27 SNDS计划](docs/R27-NATIVE-SNDS-PLAN.md)：共享MDX结构错误传播、普通资源／DNC分域与已批准验证门。
 - [0.17.7／R27验收报告](docs/ACCEPTANCE-0.17.7.md)：实际构建、有限验证、失败与未覆盖范围。
+- [Game普通水候选资料需求](docs/NATIVE-EVIDENCE-REQUEST-R28.md)：确认指定回调的pass归属及必要的纹理flags、mip和bind到draw链。
 - [R26模型队列计划](docs/R26-NATIVE-MODEL-QUEUE-PLAN.md)：Game模型GEOS／队列次序的证据、已审定范围与验证门；当前状态见施工计划。
 - [0.17.6／R26验收报告](docs/ACCEPTANCE-0.17.6.md)：实际构建、有限验证、失败与未覆盖范围。
 - [接口](docs/INTERFACES.md)、[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)：当前源码入口与验收层次。

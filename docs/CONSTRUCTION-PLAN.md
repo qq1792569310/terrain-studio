@@ -8,13 +8,13 @@
 |---|---|
 | 轮次 | [R27共享MDX的SNDS计划](R27-NATIVE-SNDS-PLAN.md)限定验收通过；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
 | 版本 | 实际构建并限定已验为[0.17.7／R27](ACCEPTANCE-0.17.7.md)；前版[R26／0.17.6](ACCEPTANCE-0.17.6.md)和[R25／0.17.5](ACCEPTANCE-0.17.5.md)各保形成时报告。 |
-| 阶段 | 共享SNDS结构错误传播及普通profile／DNC分域已实施并通过本轮限定门；真实HTTP只读Open、新帧、PNG和严格Stop已验。两次CPU及输入工具失败原件保留，详见[报告](ACCEPTANCE-0.17.7.md)。修复与验收由根按白名单保存独立检查点；完整渲染／编辑总目标未完成。 |
-| 基线提交 | R27计划与完整实现检查点`a93eef9d580dc59bced2e612328659fbd02ce7a2`；实际0.17.7产品构建为该提交加当时两项新测试dirty，2111项生产选源保持，EXE20939264B。后续修复／维护提交不替代实际构建来源；前版来源见各历史报告。 |
-| 允许的未提交改动 | R27两项测试夹具修复和[验收文档grant](../tmp/r27-native-snds-20261028/root/acceptance-docs-grant-r0.json)所列五路径按实际工作区与白名单保存；用户既有无关改动保留。 |
-| 本批白名单 | 原实施范围见[R27计划](R27-NATIVE-SNDS-PLAN.md#分工与批准写集)及[实施授予](../tmp/r27-native-snds-20261028/root/implementation-grant-r0.json)，最终报告写入另依[文档授予](../tmp/r27-native-snds-20261028/root/acceptance-docs-grant-r0.json)。A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，根协调、集中验证与串行Git；本轮tmp上限128MiB，已测库存见[报告](ACCEPTANCE-0.17.7.md#预算与未覆盖范围)。 |
-| 下一步 | 根按白名单保存本轮修复与限定验收；A／B按现行源码与既有原生材料窄审具体渲染差异，分别核局部LITE／DNC和水callback缺环，再按证据立下一计划；尚未授下一产品批次。达到渲染一致后再推进KKWE真实编辑。 |
-| 禁做项 | 不越当轮白名单、不改第三方或历史封件，不启动原软件或做新原机／PE取证，不读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止；本轮未新尝试。 |
-| 待证假设 | 声音播放、其他factory、世界根／FoW／visGroup、完整日时／雾天气、零售逐帧配对、正常Close等未闭项按各模块具体依赖处理，不作为共同前置。R27坏DNC整准备失败不泛化为普通DOO单profile以外的隔离。 |
+| 阶段 | R27共享SNDS结构错误传播及普通profile／DNC分域已通过[限定验收](ACCEPTANCE-0.17.7.md)，修复与验收[独立检查点](../tmp/r27-native-snds-20261028/root/checkpoint-saved-r0.json)已保存。A／B后继渲染窄审完成，下一产品批次尚未授予；完整渲染／编辑总目标未完成。 |
+| 基线提交 | R27修复与限定验收检查点`9e409793fa070fd653977985e4a1af1e04a9499c`；计划与完整实现检查点`a93eef9d580dc59bced2e612328659fbd02ce7a2`。实际0.17.7产品构建仍为实现检查点加当时两项新测试dirty，2111项生产选源保持，EXE20939264B；验收／维护提交不替代实际构建来源。 |
+| 允许的未提交改动 | 本次仅[资料需求文档授予](../tmp/r27-native-snds-20261028/root/next-render-research-doc-grant-r0.json)所列三个维护路径；用户既有无关改动按实际工作区保留。 |
+| 本批白名单 | 新增`docs/NATIVE-EVIDENCE-REQUEST-R28.md`，只更新本当前表及README必要入口；属于单项说明性资料需求，不是R28产品计划或0.17.8实施。既有R27范围和库存按[报告](ACCEPTANCE-0.17.7.md)保形成时事实。 |
+| 下一步 | 补[Game普通水候选的具名回调与纹理消费链](NATIVE-EVIDENCE-REQUEST-R28.md)，先确认其pass归属，再依据有效flags／mip和bind到draw审定偏置候选；局部缺证不阻其他渲染点按各自证据推进。达到War3 1.27渲染一致后再推进KKWE真实编辑。 |
+| 禁做项 | 本次不改产品／测试／版本或已封历史，不运行编译、测试、产品、原软件或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，R27未新尝试。 |
+| 待证假设 | Game CT+780登记的`0x6F743B20`是否属于普通水、实际纹理flags／mip及bind到draw是否经过共享bias路径仍UNKNOWN，不先认定必修。[A局部灯／DNC](../tmp/r27-native-snds-20261028/a/next-light-audit-r0.md)与[B水链](../tmp/r27-native-snds-20261028/b/next-render-audit-r0.md)各保具名缺环；声音播放、其他factory、世界根／FoW／visGroup、完整日时／雾天气、零售逐帧配对及正常Close等不作共同前置。 |
 | 最近验证 | 详[0.17.7正式报告](ACCEPTANCE-0.17.7.md)：两包类型通过，CPU／race各9主34子、零skip；新双模型图经前后独立审计，真实HTTP保8条作者、核坏／好profile及playback，完成一新帧和一张根实际查看的PNG，严格Stop；Save0／新PID冷开0／独立GPU0。 |
 
 ## 本次维护更正记录
