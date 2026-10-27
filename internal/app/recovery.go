@@ -189,7 +189,7 @@ func terrainPreparedResident(p *sceneimport.Prepared) (uint64, error) {
 		return 0, nil
 	}
 	parts := []terrainMemoryPart{
-		{1, terrainLedgerBytes + uint64(unsafe.Sizeof(*p))},
+		{1, terrainLedgerBytes + uint64(unsafe.Sizeof(*p)) + historyBudgetMetadataBytes()},
 		{uint64(cap(p.GroundBytes)), 1},
 		{uint64(cap(p.Scene.Terrain.Points)), 7},
 		{uint64(cap(p.Terrain.GroundIDs)), 4},
@@ -329,6 +329,9 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 		return 0, err
 	}
 	parts := []terrainMemoryPart{{1, resident}, {1, c.terrainBudget.documentOwned}, {1, c.terrainBudget.owner.TerrainOwnedBytes}, {1, c.terrainBudget.cpRetained}, {uint64(reserved), terrainCandidateBytes}, {1, extra}}
+	if c.history.scope.active {
+		parts = append(parts, terrainMemoryPart{1, c.history.scope.credit})
+	}
 	parts = append(parts, terrainMemoryPart{1, c.terrainBudget.clockOwned})
 	addDelta := func(delta *editdoc.ChangeSet) error {
 		if delta == nil || delta.Terrain == nil {
@@ -1054,6 +1057,7 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 	c.doc, c.prepared = e.doc, e.prepared
 	c.activeModelCredit = e.modelCredit
 	c.authorPolicy = e.authorPolicy
+	c.installHistoryBindingLocked(e.historyBinding)
 	c.camera, c.cameraPending = camera, false
 	c.mirrorRevision = e.prepared.Scene.Revision
 	c.terrainAcceptedOrder, c.terrainQueuedOrder = 0, 0

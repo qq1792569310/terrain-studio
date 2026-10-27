@@ -893,7 +893,7 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	}
 	if p.cliffPalette.Transition != nil {
 		held := p.cliffPalette.Transition.RetainedMetadataBytes()
-		if d.stroke != nil && d.stroke.begin.CliffPrefix == p.cliffPalette.Transition {
+		if d.historyAttempt == nil && d.stroke != nil && d.stroke.begin.CliffPrefix == p.cliffPalette.Transition {
 			if held > afterDoc {
 				return ErrHistoryBudget
 			}
@@ -919,6 +919,16 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 			return ErrHistoryBudget
 		}
 		afterDoc = afterDoc - old + p.catalogAfter.MetadataBytes()
+	}
+	if a := d.historyAttempt; a != nil && a.projected {
+		if afterDoc < a.before.HistoryManagedBytes {
+			return ErrHistoryBudget
+		}
+		var e error
+		afterDoc, e = historyAdd(afterDoc-a.before.HistoryManagedBytes, a.finalManaged)
+		if e != nil {
+			return e
+		}
 	}
 	p.budgetAfter = TerrainBudgetCosts{SurfaceOwnedBytes: p.info.SurfaceCost.OwnedBytes, BlightOwnedBytes: p.info.BlightCost.OwnedBytes, DocumentOwnedBytes: afterDoc}
 	if p.nativeAfter != nil {

@@ -1,8 +1,14 @@
 # V3 施工计划与当前路线
 
+2026-10-27：当前施工为[R24／0.17.4历史容量补全](R24-HISTORY-BUDGET-PLAN.md)，已按25件白名单进入完整实现，尚待集中验收；最新有限已验仍是R21／0.17.3。A八核心、C三宿主、三版本、三新测试与八维护计划分别按冻结owner接线，固定10旧＋5新＝15主／3包。实现交齐后根统一parser、类型、CPU／race和有限HTTP，再单独形成修复验收检查点；当前没有R24验收通过或物理内存峰值结论。
+
+本轮只补history真实存储／End lease／纯值policy／owner窗口，不包含Composite。560480用户报告已交，A限定源审已封；marker外扩重同步、0008独立tile-byte消费者、NOTR descriptor／tile rawcode和F0 writer证据分域已入当前事实，不再列等待用户报告。它们的新编辑功能另阶段实施，R21已验保持。
+
+后继精确技术项是原RampReady DOO-only成功后的nil Terrain尾链：recovery的实例／桥接workspace／尾恢复要求Plan，deltas的scheduled Apply分支还无条件读Plan。R24只证legacy真实DOO成功和合格域H作者前拒绝，保现有行为，不笼统新增DOO拒绝；完整nilPlan成功渲染／恢复需独立闭合。
+
 2026-10-27：当前最新有限已验为[R21／0.17.3](ACCEPTANCE-0.17.3.md)，本模块不再列待办。[计划](R21-NATIVE-PATHING-PLAN.md)的31路径实现不变；后置报告及[补授既有intake纠错](../tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)累计33件，新增范围仅文档；直接29主＝24旧（含3更名）＋5新，六包类型、CPU28＋1归并29主64子、首次race29主64子和真实HTTP／恢复／一图／Save1／新PID冷读通过。0100／同步selector1反馈／low6／逐call键与预算已闭有限合同；FullBuild全WORD清0及原顺序保留，global820000／this524／其它writer等仍UNKNOWN，完整目标继续active。
 
-R22当前仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。没有生产／测试／版本／GUI施工；528F30完整组合仍仅候选。0.17.3／9a7c919及实际EXE来源保持，完整目标active。
+R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。没有生产／测试／版本／GUI施工；528F30完整组合仍仅候选。0.17.3／9a7c919及实际EXE来源保持，完整目标active。
 
 2026-10-27前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)：25路径实现V3正向高度保暖WPM兼容策略，几何／PN／bounds继续更新。类型四包及维修两包、CPU按27＋2归并29主45子、race首次29主45子、四图HTTP／两Save／新PID冷读均通过。[R19事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回“原history同步terrain layer0而V3延M”的已证差异及即时层0方案；54A650直接对象域不证明地形层0策略，完整副作用仍UNKNOWN。该候选已移出当前待办，未立产品实施；完整目标继续进行。
 

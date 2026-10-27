@@ -1,5 +1,9 @@
 # Terrain Studio Kaiju V3
 
+2026-10-27：当前开发版为 **0.17.4／R24，实现待集中验收**；最新有限已验仍是[0.17.3／R21](docs/ACCEPTANCE-0.17.3.md)。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全全部现作者的历史容量、redo正文和End转存租约，并用实际H快照接入宿主预算／有限重试。64MiB历史quota保原义，512MiB仍只属原合格域，不冒物理Go heap或driver峰值。类型、15主CPU／race及有限HTTP尚待根执行。
+
+560480资料已交并完成限定源审，不能继续写成等用户报告；marker／0008／NOTR／F0的事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)。本轮不实现Composite或新增native功能。RampReady下普通DOO-only的nilPlan成功尾链仍是具名后继技术项，本轮不声称该渲染／恢复流通过。
+
 2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
 2026-10-27 R22已收到[既有KKWE交付](docs/R22-KKWE-DELIVERED-EVIDENCE.md)：指定PE／D3D8样本的139／141／146／148和145／147、PRE2顶点、矩阵／灯／rawRT等已有数据，需求只保真实未覆盖项。本轮仅文档纠错，不改V3桥或版本，不冒新原机／像素验收；导入Center／非对齐映射已有，special全表偏移所属完整操作另列UNKNOWN。

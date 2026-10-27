@@ -1,5 +1,11 @@
 # V3 开发约定
 
+2026-10-27：R24／0.17.4 已按[正式计划](docs/R24-HISTORY-BUDGET-PLAN.md)进入完整实现，当前为实现待集中验收，最新有限已验仍为R21／0.17.3。范围为全作者历史cap存储、End租约、同锁actual快照、宿主TryLock／三attempt和Tick＋Capture owner窗口；不含Composite，不新增公网H字段或GPU矩阵。25件白名单、15主／3包由根冻结；开发owner只gofmt，全部交齐后根统一parser／类型／CPU／race／有限HTTP，当前不得把源码交付写成已验。Go内部构建work／.test.exe／对象在全新bin/0.17.4/verification/RunName/go-work，cache／log／诊断／手工scratch仍tmp。
+
+560480契约已经用户交付，根已全文消费A的[限定源审](tmp/r23-native-refresh-a-r1/audit.md)：marker外扩重同步、0008独立tile-byte消费者，NOTR descriptor与tile rawcode分域，F0正文无file writer证明。不再以等待该用户报告作当前待办；R24不实现这些新编辑功能，不撤销R21已验，也不恢复原软件／PE／IDA取证。
+
+当前另有具名技术项：RampReady域普通DOO-only成功后的nil Terrain尾／bridge／Apply／恢复尚未闭合，见[计划边界](docs/R24-HISTORY-BUDGET-PLAN.md)。本轮保原行为，A的全作者history hook覆盖不冒该成功渲染流已验；后继独立阶段推进，不以笼统拒绝DOO掩盖。
+
 2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)，0100维护、同步selector1反馈OR20、low6写域及逐call Stage键／预算已完成限定验收。CPU按28＋1归并29主64子、首次race29主64子／6包，真实HTTP恢复后1PNG／Save1与同EXE新PID冷读通过；完整总目标继续active。实现检查点600e82a，已测EXE来源为该提交加构建时单一宿主测试dirty，不以后续提交冒构建来源。完整范围见[计划](docs/R21-NATIVE-PATHING-PLAN.md)，global820000／this524／完整其它writer及PREM／CT523仍UNKNOWN；原height/raw即时guard仍属V3兼容裁决。 实现白名单31件保持；后置报告及[根补授的既有资料纠错](tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)使累计上限33件，R21收口时13MD不增加生产／测试或GUI施工。
 
 2026-10-27 R22仅维护事实：用户既有KKWE D3D8交付已给139=0／141=1／146=2／148=0及145／147成对、PRE2常量+Z、矩阵／灯／同帧RT和有限mip样本；按[交付证据报告](docs/R22-KKWE-DELIVERED-EVIDENCE.md)分样本入账，不重复索取已有大组，不由137与FVF相关或常量法线直接裁最终灯空间。导入Center／非对齐映射已在；special全表偏移完整父流程仍UNKNOWN，不发明地图平移。当前仍0.17.3／9a7c919有限已验，已测EXE实际来源600e82a＋构建时单一测试dirty保持；R22无生产／测试／版本／GUI施工，也不是原机重新复测。

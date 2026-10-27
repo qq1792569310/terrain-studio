@@ -294,15 +294,11 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	}
 	n += uint64(cap(d.originalCliffIDs)+cap(d.savedCliffIDs)) * 4
 	n += uint64(cap(d.specialOriginalTail))
-	for _, h := range d.history {
-		n += specialHistoryBytes(h.special)
-	}
-	if d.stroke != nil {
-		n += specialHistoryBytes(d.stroke.specialBuffered)
-		n += uint64(unsafe.Sizeof(*d.stroke)) + uint64(len(d.stroke.points))*64 + uint64(len(d.stroke.nativeRecords))*(uint64(nativeHistoryRecordBytes)+48)
-		if p := d.stroke.begin.CliffPrefix; p != nil {
-			n += p.RetainedMetadataBytes()
-		}
+	// 历史正文与End未兑换租约由同锁checked缓存统一拥有，不再叠加quota。
+	if extra, e := historyAdd(d.historyBudget.managed, uint64(unsafe.Sizeof(d.historyBudget))); e != nil || extra > math.MaxUint64-n {
+		n = math.MaxUint64
+	} else {
+		n += extra
 	}
 	out.DocumentOwnedBytes = n
 	if d.nativePoints != nil {

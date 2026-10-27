@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -13,17 +14,19 @@ import (
 )
 
 type brushSession struct {
-	special             *specialHistoryGroup
-	specialBuffered     *specialHistoryGroup
-	nativeRecords       map[uint32]water.NativePointWrite
-	waterOrigin         TerrainWaterOrigin
-	waterAnchor         waterBrushAnchor
-	begin               BrushBegin
-	sequence            uint64
-	anchor              float64
-	hasAnchor, branched bool
-	points              map[int]TerrainPointChange
-	cost                int64
+	special                               *specialHistoryGroup
+	specialBuffered                       *specialHistoryGroup
+	nativeRecords                         map[uint32]water.NativePointWrite
+	waterOrigin                           TerrainWaterOrigin
+	waterAnchor                           waterBrushAnchor
+	begin                                 BrushBegin
+	sequence                              uint64
+	anchor                                float64
+	hasAnchor, branched                   bool
+	points                                map[int]TerrainPointChange
+	cost                                  int64
+	historyPointSlots, historyNativeSlots uint64
+	endHistoryCredit                      uint64
 }
 
 func brushFingerprint(meta Meta, kind byte, value any) ([32]byte, error) {
@@ -148,7 +151,26 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if (request.Tool == BrushDeep || request.Tool == BrushShallow || request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
-	if err := d.terrainPolicy(TerrainIntent{}); err != nil {
+	hb, err := d.beginHistoryBudget(meta, HistoryBudgetBegin, request.StrokeID, 0)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	defer hb.close()
+	settings, err := historyBrushSettings(request)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	settings, err = historyAdd(settings, uint64(unsafe.Sizeof(brushSession{})))
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	if request.CliffPrefix != nil {
+		settings, err = historyAdd(settings, request.CliffPrefix.RetainedMetadataBytes())
+		if err != nil {
+			return BrushReceipt{}, err
+		}
+	}
+	if err = hb.hold(settings); err != nil {
 		return BrushReceipt{}, err
 	}
 	if request.Texture != nil {
@@ -170,7 +192,23 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 			return BrushReceipt{}, ErrHistoryBudget
 		}
 	}
-	d.stroke = &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
+	// 空End也需要同锁事务小头；只保障固定小头，不预造不存在的entry或目录。
+	endHeader := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
+	if err = hb.hold(endHeader); err != nil {
+		return BrushReceipt{}, err
+	}
+	stroke := &brushSession{begin: request, points: make(map[int]TerrainPointChange), endHistoryCredit: endHeader}
+	if err = hb.project(historyStorageView{entries: d.history, directory: d.history, stroke: stroke, lease: endHeader}, nil, false); err != nil {
+		return BrushReceipt{}, err
+	}
+	if err = d.terrainPolicy(TerrainIntent{}); err != nil {
+		return BrushReceipt{}, err
+	}
+	if err = hb.admitFinal(); err != nil {
+		return BrushReceipt{}, err
+	}
+	d.stroke = stroke
+	hb.commit()
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
 	d.rememberBrush(receipt, f)
 	d.publishState()
@@ -194,6 +232,11 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.Sequence == 0 || request.Sequence == math.MaxUint64 || request.Sequence != s.sequence+1 {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
+	hb, err := d.beginHistoryBudget(meta, HistoryBudgetStamp, request.StrokeID, request.Sequence)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	defer hb.close()
 	if d.specialUniverse != nil {
 		if _, e := d.beginSpecialCandidate(d.currentSpecial().Info().RuntimeCount); e != nil {
 			return BrushReceipt{}, e
@@ -301,10 +344,6 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		}
 	}
 
-	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
-		return BrushReceipt{}, e
-	}
-
 	if terrain != nil {
 		authorChanged = terrain.info.AuthorChanged
 	}
@@ -322,7 +361,6 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	cost := int64(0)
 	if count != 0 {
-		cost = historyEntryBaseCost + int64(count)*32
 		nativeCount := len(s.nativeRecords)
 		if native != nil {
 			for _, w := range native.writes {
@@ -336,7 +374,10 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 				}
 			}
 		}
-		cost += int64(nativeCount) * nativeHistoryRecordBytes
+		cost, err = historyQuotaCost(count, 0, 0, 0, nativeCount)
+		if err != nil {
+			return BrushReceipt{}, err
+		}
 	}
 	retained := d.historyUsed
 	if !s.branched {
@@ -348,15 +389,28 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		return BrushReceipt{}, ErrHistoryBudget
 	}
 	if t := d.specialPending; t != nil && t.structural || s.special != nil {
-		extra := specialHistoryBytes(s.specialBuffered)
+		extra, e := checkedSpecialHistoryBytes(s.specialBuffered, hb)
+		if e != nil {
+			return BrushReceipt{}, e
+		}
 		if d.specialPending != nil {
-			extra += specialHistoryBytes(d.specialPending.group)
+			v, e := checkedSpecialHistoryBytes(d.specialPending.group, hb)
+			if e != nil {
+				return BrushReceipt{}, e
+			}
+			extra, e = historyAdd(extra, v)
+			if e != nil {
+				return BrushReceipt{}, e
+			}
 		}
 		if extra > uint64(d.historyLimit-retained) || cost > d.historyLimit-retained-int64(extra) {
 			return BrushReceipt{}, ErrHistoryBudget
 		}
 		cost += int64(extra)
 		if count == 0 {
+			if cost > math.MaxInt64-historyEntryBaseCost {
+				return BrushReceipt{}, ErrHistoryBudget
+			}
 			cost += historyEntryBaseCost
 		}
 		if cost > d.historyLimit-retained {
@@ -365,6 +419,16 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	if authorChanged && d.revision == math.MaxUint64 {
 		return BrushReceipt{}, ErrInvalidEdit
+	}
+	nextHistory, err := hb.prepareStroke(s, points, native, count, terrain, authorChanged)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
+		return BrushReceipt{}, e
+	}
+	if err = hb.admitFinal(); err != nil {
+		return BrushReceipt{}, err
 	}
 	// 之后只有无错发布；无变化事件仍接受序号，但不清已有Redo分支。
 	if len(points) != 0 {
@@ -409,12 +473,9 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		d.revision++
 	}
 	if t := d.specialPending; t != nil {
-		if s.specialBuffered == nil {
-			s.specialBuffered = &specialHistoryGroup{}
-		}
-		s.specialBuffered.actions = append(s.specialBuffered.actions, specialHistoryAction{child: t.group})
+		s.specialBuffered = nextHistory.specialBuffered
 		if t.structural || s.special != nil {
-			s.special = s.specialBuffered
+			s.special = nextHistory.special
 			if !s.branched && authorChanged {
 				d.dropRedo()
 				s.branched = true
@@ -436,6 +497,8 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		s.waterOrigin = terrain.waterInfo.Origin
 	}
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
+	s.historyPointSlots, s.historyNativeSlots, s.endHistoryCredit = nextHistory.historyPointSlots, nextHistory.historyNativeSlots, nextHistory.endHistoryCredit
+	hb.commit()
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, !authorChanged
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
@@ -464,29 +527,81 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.LastSequence != s.sequence {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
+	hb, err := d.beginHistoryBudget(meta, HistoryBudgetEnd, request.StrokeID, request.LastSequence)
+	if err != nil {
+		return BrushReceipt{}, err
+	}
+	defer hb.close()
 	if len(s.points) != 0 || s.special != nil {
+		indexBytes, e := historyMul(uint64(len(s.points)), uint64(unsafe.Sizeof(int(0))))
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.hold(indexBytes); e != nil {
+			return BrushReceipt{}, e
+		}
 		indices := make([]int, 0, len(s.points))
 		for index := range s.points {
 			indices = append(indices, index)
 		}
 		sort.Ints(indices)
+		pointBytes, e := historyMul(uint64(len(indices)), uint64(unsafe.Sizeof(TerrainPointChange{})))
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.hold(pointBytes); e != nil {
+			return BrushReceipt{}, e
+		}
 		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
+		}
+		indexBytes, e = historyMul(uint64(len(s.nativeRecords)), uint64(unsafe.Sizeof(int(0))))
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.hold(indexBytes); e != nil {
+			return BrushReceipt{}, e
 		}
 		nativeIDs := make([]int, 0, len(s.nativeRecords))
 		for id := range s.nativeRecords {
 			nativeIDs = append(nativeIDs, int(id))
 		}
 		sort.Ints(nativeIDs)
+		nativeBytes, e := historyMul(uint64(len(nativeIDs)), uint64(nativeHistoryRecordBytes))
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.hold(nativeBytes); e != nil {
+			return BrushReceipt{}, e
+		}
+		entry.native = make([]water.NativePointWrite, 0, len(nativeIDs))
 		for _, id := range nativeIDs {
 			entry.native = append(entry.native, s.nativeRecords[uint32(id)])
 		}
-		d.history = append(d.history, entry)
+		historyPlan, e := hb.appendPlan(entry)
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.project(historyPlan.view(d), nil, false); e != nil {
+			return BrushReceipt{}, e
+		}
+		if e = hb.admitFinal(); e != nil {
+			return BrushReceipt{}, e
+		}
+		historyPlan.install(d)
 		d.cursor++
 		d.historyUsed += entry.cost
+	} else {
+		if err = hb.project(historyStorageView{entries: d.history, directory: d.history}, nil, false); err != nil {
+			return BrushReceipt{}, err
+		}
+		if err = hb.admitFinal(); err != nil {
+			return BrushReceipt{}, err
+		}
 	}
 	d.stroke = nil
+	hb.commit()
 	receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled = request.StrokeID, request.LastSequence+1, true, request.Cancelled
 	receipt.Change.Noop = true
 	d.rememberBrush(receipt, f)

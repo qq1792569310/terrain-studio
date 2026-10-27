@@ -111,6 +111,8 @@ type Document struct {
 	cursor                                        int
 	historyUsed                                   int64
 	historyLimit                                  int64
+	historyBudget                                 historyBudgetState
+	historyAttempt                                *historyBudgetAttempt
 	memos                                         map[string]commandMemo
 	memoOrder                                     []string
 	memoHead                                      int
@@ -283,6 +285,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		originalGroundIDs: append([][4]byte(nil), terrain.GroundIDs...), savedGroundIDs: append([][4]byte(nil), terrain.GroundIDs...),
 		originalCliffIDs: append([][4]byte(nil), terrain.CliffIDs...), savedCliffIDs: append([][4]byte(nil), terrain.CliffIDs...),
 	}
+	d.historyBudget.epoch = 1
 	if dooPresent {
 		d.specialOriginalTail = bytes.Clone(f.Special)
 	}
@@ -416,6 +419,7 @@ func (d *Document) Close() error {
 	d.nativeSavedAuthorKey = [32]byte{}
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
+	d.historyBudget, d.historyAttempt = historyBudgetState{}, nil
 	d.publishState()
 	d.mu.Unlock()
 	if d.ownedDir != "" {

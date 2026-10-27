@@ -318,7 +318,10 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	oldNative := d.pendingInputNative
 	d.pendingInputNative = n
 	if t := d.specialPending; t != nil {
-		t.registerPointGroup()
+		if e := t.registerPointGroup(); e != nil {
+			d.pendingInputNative = oldNative
+			return nil, e
+		}
 	}
 	points, _, e := d.planBrush(&plateau, BrushStamp{StrokeID: req.StrokeID, Sequence: req.Sequence, World: req.World}, nil)
 	d.pendingInputNative = oldNative
@@ -364,7 +367,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	child.hasAnchor = true
 	child.anchor = float64(anchor.layer)
 	if t := d.specialPending; t != nil {
-		t.registerPointGroup()
+		if e := t.registerPointGroup(); e != nil {
+			return nil, e
+		}
 	}
 	cliffPoints, _, ca, e := d.planCliffAt(&child, req, random, typ, plateauNative, out.created)
 	if e != nil {
