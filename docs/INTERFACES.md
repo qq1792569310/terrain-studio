@@ -2,6 +2,8 @@
 
 2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。内部SchedulePathingResult／Consumer、严格PrepareSchedulePathingConsumed及Stage只读ProjectAuthorPoint已接线；真实Pathing门遇nil typed拒绝，逐call返回selector1与最后实际键，末尾仅Bind，合法legacy不回退live Doc。延迟HeightAuthor plumbing已退休，即时height/raw guard仍为V3兼容裁决；无新增公网DTO／history／Trace或预算架构。六包／29主、真实HTTP／恢复／Save与新PID门通过，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
 
+R22只维护[既有交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)，无新增公有DTO／动作／版本。KKWE样本状态、矩阵／灯和rawRT已有，仍缺的资源绑定／完整FX历史等不扩大接口；现V3桥代码不改。导入Center与非对齐空间映射已实现，原5F37A0 special全表偏移所属完整父流程未证，不能据leaf发明地图平移命令。
+
 2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)，该版内部HeightAuthor当时实现V3正向高度保暖WPM兼容策略，未新增公开字段、端点、history／Trace／预算架构。raw Height与五工具保原能力门，Undo／Redo仍完整Build／真实M后刷新；CPU按27＋2归并及race首次各29主45子、HTTP四图／两Save／新PID冷读通过。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)明确原CT523是manager this，54A650是对象桶扫描及条件虚回调；不能据此立原terrain layer0即时差异，原机新采与取消预检不恢复。
 
 前版R18 C-1沿既有worker／cloneJob／boundedJob公开合同：Brush.Change清空，Brush仅返回笔画元信息；Job.Delta才是有界变化正文，T超worker合计256时为nil／true。HTTP验收在活动笔画同版本额外全读作者／selector3，不增加作者、Save或capture；End不虚构帧receipt，Save使用实际保存receipt，Recover使用新安装帧目标。接口未为测试扩展，完整数据流与完成门见[该版报告](ACCEPTANCE-0.17.2.md)。
@@ -26,7 +28,7 @@
 
 A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`TerrainPlan.SpecialTransition()`，C实现固定完整cold universe和`SpecialCatalogProvider`三法（ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog）、同FIFO桥和纯DOO encoder；B沿同体Plan验证/Quote/Build/CP，不增平行SpecialPlan或普通Object链。cold先纯admission探测实际active，再准备资源与唯一CompileCold；不把热C类门反加旧冷尾，也不从盘补Native未知。
 
-只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top/全图offset仍独立待办。
+只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top另域；Center导入／非对齐映射已有，special全表偏移完整父流程仍UNKNOWN。
 
 普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 

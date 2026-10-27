@@ -1,6 +1,6 @@
 # R17 已有封存证据入账
 
-2026-10-27更新。用户指定的work37／21曾提供静态资料；本次依据[22号更正汇总](../../../war3dll/work37_native_vs_kaiju_render/docs/22-R17静态回填与必须原机-2026-10-26.md)及其直接[n10正文](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md)，及时更正旧灯／材质来源／normal条目。[R21／0.17.3](ACCEPTANCE-0.17.3.md)已通过有限维护验收；这次模型证据仅入账纠错，不改产品或立R22实施。只读消费既有文字，未打开原PE／IDA／原软件，取消预检不恢复；[需求](NATIVE-EVIDENCE-REQUEST-R17.md)不再索取已封Game静态端点。
+2026-10-27 R22更新。当前有限已验仍[R21／0.17.3](ACCEPTANCE-0.17.3.md)；本页消费用户已交work37／25、24§7与work50现存资料，撤下“KKWE实际139／141尚须取证”等重复需求。完整来源、原始复核与矛盾裁决见[R22报告](R22-KKWE-DELIVERED-EVIDENCE.md)。早前22／n10的Game端点仍按该PE分域；R22不改产品／测试／版本或V3桥，不重新运行原机，不恢复取消预检。
 
 ## 已入账，不重复索取
 
@@ -8,18 +8,28 @@
 
 | 结论 | 适用引擎／后端 | 已封出处 | 当前可用于什么 | 还缺什么 |
 |---|---|---|---|---|
-| 139=AMBIENT、141=COLORVERTEX、143=NORMALIZENORMALS、145=DIFFUSEMATERIALSOURCE、147=AMBIENTMATERIALSOURCE；147不是167，167才是INDEXEDVERTEXBLENDENABLE | Game与KKWE各自枚举；写入分支另分域 | [21§3](../../../war3dll/work37_native_vs_kaiju_render/docs/21-V3丝带与取证分工-2026-10-26.md)、[Game n2§2.4](../../../war3dll/work44_v3_war3_readiness/notes/n2-war3-skinning-verdict.md)、[KKWE R3§4.3](../tmp/r3-20261023/b-research/facts-r1.md) | 修正状态号和字段解释，无需重推枚举 | KKWE具体draw有效139／141及继承来源；未知标UNKNOWN |
-| Game D3D9的145／147都随FVF是否带DIFFUSE同切：format0/2/4为MATERIAL，1/3/5为COLOR1；KKWE R3所封format分支另有同值规则 | Game.dll 1.27.0.52240 D3D9；KKWE指定PE／D3D8另域 | [n10§2.3](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:84)、[R3§4.3](../tmp/r3-20261023/b-research/facts-r1.md) | 以22／n10更正早期材质来源条目；不重推六项FVF | KKWE具体draw所选format、有效139／141、Material／顶点色／Light及继承来源 |
+| 139=AMBIENT、141=COLORVERTEX、143=NORMALIZENORMALS、145=DIFFUSEMATERIALSOURCE、147=AMBIENTMATERIALSOURCE；147不是167，167才是INDEXEDVERTEXBLENDENABLE | Game与KKWE各自枚举；写入分支另分域 | [21§3](../../../war3dll/work37_native_vs_kaiju_render/docs/21-V3丝带与取证分工-2026-10-26.md)、[Game n2§2.4](../../../war3dll/work44_v3_war3_readiness/notes/n2-war3-skinning-verdict.md)、[KKWE R3§4.3](../tmp/r3-20261023/b-research/facts-r1.md) | 修正状态号和字段解释，无需重推枚举 | 指定KKWE样本139=0／141=1及默认继承已交；未覆盖PE／factory不外推 |
+| Game D3D9的145／147都随FVF是否带DIFFUSE同切：format0/2/4为MATERIAL，1/3/5为COLOR1；KKWE R3所封format分支另有同值规则 | Game.dll 1.27.0.52240 D3D9；KKWE指定PE／D3D8另域 | [n10§2.3](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:84)、[R3§4.3](../tmp/r3-20261023/b-research/facts-r1.md) | 以22／n10更正早期材质来源条目；不重推六项FVF | KKWE实际FVF／状态／Material／灯样本已交；仍缺资源绑定、真实全VB／IB及未覆盖场景 |
 | CPU刚性路径每顶点一字节索引选一个矩阵，权重1；该geoset组0矩阵数大于1走CPU，否则走唯一WORLD，无硬件palette。六项FVF为0x12／0x52／0x112／0x152／0x212／0x252，对应stride24/28/32/36/40/44，无XYZB；两槽是TEXTURE0/1，不是第二WORLD | Game.dll 1.27 D3D9／GL的已封路径；KKWE单／多组末端另由R3§5约束 | [Game n2§1/3/6](../../../war3dll/work44_v3_war3_readiness/notes/n2-war3-skinning-verdict.md)、[10§5](../../../war3dll/work37_native_vs_kaiju_render/docs/10-V3对比-2026-10-22.md)、[R3§5](../tmp/r3-20261023/b-research/facts-r1.md) | 算法／布局已有，只取场景实际选项。KKWE多组normal直接3×3，单组走WORLD及实际RS143末端 | 实际顶点／矩阵／有效scale和最终normal／驱动精度，不据Game表推全部KKWE factory |
-| Game D3D9材质束具八槽SetLight／LightEnable端点，按dirty／缓存条件应用；0xCC为51，0xD4为53。KKWE已封灯链独立保留 | Game.dll 1.27 D3D9，不扩GL或KKWE factory | [22§3.1](../../../war3dll/work37_native_vs_kaiju_render/docs/22-R17静态回填与必须原机-2026-10-26.md)、[n10§3.1](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:128)、[R3§5](../tmp/r3-20261023/b-research/facts-r1.md) | 灯应用端点已有，不再拿白材质或旧漏扫缩为无光；不要求重证Game是否有setter | 实际各槽启用／参数、记录写入者／DNC到槽的挂接与KKWE实际draw灯值 |
-| PRE2提交36B顶点的normal为常量+Z；RIBB的20B源无normal流，交错器缺normal时默认+Z | Game.dll 1.27 D3D9的已封PRE2／RIBB端点 | [n10§5.3/5.4](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:213)、[22§3.3](../../../war3dll/work37_native_vs_kaiju_render/docs/22-R17静态回填与必须原机-2026-10-26.md) | 明确VIEW正交转置为V3光照桥，不能当Game原生提交协议；不把Game端点套KKWE | KKWE对应factory的实际提交／W/V/P与灯域传输；各draw137、有效灯、时钟历史及原图 |
+| Game D3D9材质束具八槽SetLight／LightEnable端点，按dirty／缓存条件应用；0xCC为51，0xD4为53。KKWE已封灯链独立保留 | Game.dll 1.27 D3D9，不扩GL或KKWE factory | [22§3.1](../../../war3dll/work37_native_vs_kaiju_render/docs/22-R17静态回填与必须原机-2026-10-26.md)、[n10§3.1](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:128)、[R3§5](../tmp/r3-20261023/b-research/facts-r1.md) | 灯应用端点已有，不再拿白材质或旧漏扫缩为无光；不要求重证Game是否有setter | Game DNC到通用八记录挂接仍未闭；KKWE有限灯0实值／顺序已交，不冒其它槽与完整环境 |
+| PRE2提交36B顶点的normal为常量+Z；RIBB的20B源无normal流，交错器缺normal时默认+Z | Game.dll 1.27 D3D9的已封PRE2／RIBB端点 | [n10§5.3/5.4](../../../war3dll/work37_native_vs_kaiju_render/notes/n10-r17-model-draw-endstate.md:213)、[22§3.3](../../../war3dll/work37_native_vs_kaiju_render/docs/22-R17静态回填与必须原机-2026-10-26.md) | 明确VIEW正交转置为V3光照桥，不能当Game原生提交协议；不把Game端点套KKWE | KKWE的PRE2+Z及有限W/V/P／137／灯／RT已交；最终灯域须可区分lit输入，完整出生／RNG历史仍缺 |
 | Terrain／Unit两独立DNC槽；21汇总水色链为深度LUT×全局水色×ObjectLUT后用Unit DNC | 按21汇总和10§6的Game／KKWE分域：Game CPU顶点色路径不等编辑器固定管线灯 | [21§3](../../../war3dll/work37_native_vs_kaiju_render/docs/21-V3丝带与取证分工-2026-10-26.md)、[10§6](../../../war3dll/work37_native_vs_kaiju_render/docs/10-V3对比-2026-10-22.md) | 接受已封两槽／水色定义，不再要求重推公式；本次未扩读更深引用 | 具体场景实际DNC样本／时刻、两槽值及同帧绑定，不能混用不同采样时刻 |
-| Clear(N+1)在Present(N)之后；清TARGET和ZBUFFER，D16无stencil，所封present参数无MSAA；Interval=0是DEFAULT，不是IMMEDIATE | Game.dll 1.27 D3D9帧尾路径，不外推KKWE | [Game n3§1/2](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md)、[10§5纠错](../../../war3dll/work37_native_vs_kaiju_render/docs/10-V3对比-2026-10-22.md) | 帧尾函数和语义已有，不重证；不由DEFAULT断言现场等待时长 | 本次实际backend／RT／MSAA、Present结果及rawRT的帧归属 |
-| 环境固定功能雾与战争迷雾mask／四组材质替换分域，所封代码未交叉 | Game.dll 1.27 D3D9／GL对应路径 | [Game n3§1/5](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md)、[21§3](../../../war3dll/work37_native_vs_kaiju_render/docs/21-V3丝带与取证分工-2026-10-26.md) | 接受两系统定义，不再笼统索取雾的重新分类 | 实际场景开关／输入和未封更新点；不能将Game行为直接覆盖KKWE |
+| Clear(N+1)在Present(N)之后；清TARGET和ZBUFFER，D16无stencil，所封present参数无MSAA；Interval=0是DEFAULT，不是IMMEDIATE | Game.dll 1.27 D3D9帧尾路径，不外推KKWE | [Game n3§1/2](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md)、[10§5纠错](../../../war3dll/work37_native_vs_kaiju_render/docs/10-V3对比-2026-10-22.md) | 帧尾函数和语义已有，不重证；不由DEFAULT断言现场等待时长 | KKWE实际D3D8／RT／MSAA／Present另见R22；不拿该样本覆盖Game实际运行 |
+| 环境固定功能雾与战争迷雾mask／四组材质替换分域，所封代码未交叉 | Game.dll 1.27 D3D9／GL对应路径 | [Game n3§1/5](../../../war3dll/work44_v3_war3_readiness/notes/n3-war3-frame-endpoints-identity.md)、[21§3](../../../war3dll/work37_native_vs_kaiju_render/docs/21-V3丝带与取证分工-2026-10-26.md) | 接受两系统定义，不再笼统索取雾的重新分类 | KKWE有限场景／fog数据已交；其它更新点仍未封，Game与KKWE不互相覆盖 |
 
-本次实际只读22全文及n10的状态／灯／normal相关正文，未沿链接重新取原PE或扫描原软件。Game引擎Gx通道在该报告界定范围内对139／141／146／148为零写入，不等运行有效值或所有第三方写者已穷尽；**本轮不采用未校核的API默认值，也不把141断为FALSE**。22／n10的SetLight序号说明有自相矛盾，本次按32位4B表项只登记0xCC／51与0xD4／53，不跟抄错误序号，原报告封存不改。
+R21入账形成时只读22全文及n10的状态／灯／normal相关正文，未沿链接重新取原PE或扫描原软件；本轮R22另消费上列用户KKWE交付。Game引擎Gx通道在该报告界定范围内对139／141／146／148为零写入，不等运行有效值或所有第三方写者已穷尽；**该Game静态范围不采用未校核API默认值，也不把141断为FALSE**；KKWE指定样本的141=TRUE／146=COLOR2现已另有运行交付。22／n10的SetLight序号说明有自相矛盾，本次按32位4B表项只登记0xCC／51与0xD4／53，不跟抄错误序号，原报告封存不改。
 
 R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是现场0，也不是已穷尽所有写者**。21§3的WEGeoset `FVF=0x112/stride32B`同样只承接汇总所指路径，不能外推全部消费者。静态已知仍不等实际HRESULT、输入流数值、FX历史或同帧像素已验。
+
+## 新入账的KKWE样本与冲突裁决
+
+[work37／25后段](../../../war3dll/work37_native_vs_kaiju_render/docs/25-KKWE静态回答139-141与PRE2-2026-10-27.md)、[24新增§7](../../../war3dll/work37_native_vs_kaiju_render/docs/24-V3修复A1与入账-2026-10-27.md:101)和[work50覆盖表](../../../war3dll/work50_kkwe_launch_modes/docs/02-R17覆盖对照.md)已交指定WorldEditKKWE.exe／D3D8运行数据：139=0、141=1、146=2、148=0，145／147成对；FVF／stride、W/V/P、Material／灯0／调用顺序、同帧rawRT与Present、部分顶点／clock／资源信息均已有。不能再把这些大组整体列为缺证，也不把引擎零写入直接等同默认值证明；后段设备实测和静态写口分别支持各自结论。
+
+- 25头表和n2早期“141默认FALSE／146默认MATERIAL”被后段141=TRUE／146=COLOR2更正；Game端点和KKWE实测按具体PE／后端分开。137由modeflag，捕获内与格式索引奇偶的相关不提升普遍因果。
+- [n2的PRE2生产链](../../../war3dll/work50_kkwe_launch_modes/notes/n2-kkwe-pre2-view-normal.md)及样本给常量+Z；这只定normal生产／提交端点，不定最终WORLD／VIEW／Light联合域。现V3 VIEW桥仍是显式策略，本轮不改代码、不称已同构或新bug。
+- 覆盖表把FVF82／28B黄色线归RIBB，与后段“yellow line”及静态RIBB fmt3=338／36B、源20B缺normal流冲突；不将黄色line当RIBB实测。索引3与编码338另分，实际82／274／338均为偶整数，不能混列。
+- [n12](../../../war3dll/work50_kkwe_launch_modes/notes/n12-isolated-draw-pixels.md)给draw54的512×512／10levels与draw119的256×256／9levels，早期UI样本1level不能外推模型／粒子或全部纹理；本轮不重查产品mip实现。
+- n12跳过其它DIP，仅是侵入式单draw贡献证据，与正常全帧／其它PID／其它frame分开；已交rawRT不是本轮V3配对像素验收。资源到draw、完整VB／IB、可区分lit FX及确需完整FX重放时的出生事件／RNG初态等未覆盖项按[R22报告](R22-KKWE-DELIVERED-EVIDENCE.md)收窄。
 
 ## 汇总与旧代码快照的边界
 
@@ -27,6 +37,6 @@ R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是�
 
 **A-1维修前源审（HEAD 78616c9）：B的[专项源审](../tmp/r17-existing-evidence-intake-b-r0/audit.md)确认当时代码差异仍在。** 该快照的`terrain.go:328`已保存tag，`:354–357`仍按chunk首组取Opaque，`frame.go:65–78`消费该blend；当时既有测试也锁了全palette1唯一组Opaque。R11修tag不等于修blend。B仅承接work45§2.3限定KKWE排序路径的record+4规则；work45旧行号过期，核心源码线索在这次维修前源审中未过期，因此不再沿用21形成时的“未复核”。那次C只入账该结论、不改产品、不重新采原机像素；[B READY](../tmp/r17-existing-evidence-intake-b-r0/ready-r0.json)给出该次只读范围，旧行号与限制不作为本批维修后的当前源码结论。
 
-该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。A-1现已按[有限计划](R17-A1-PLAN.md)完成修复并通过[0.17.1集中验收](ACCEPTANCE-0.17.1.md)：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧及完整7B／WPM通过；上述维修前源审保形成时事实。本轮没有重新取得原机像素，不把V3有限通过写成原机配对已验。无需用户重证该已封规则，也不将所有后续实现都阻塞在139／141动态缺证；完整场景和原机像素配对仍需用户数据。
+该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。A-1现已按[有限计划](R17-A1-PLAN.md)完成修复并通过[0.17.1集中验收](ACCEPTANCE-0.17.1.md)：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧及完整7B／WPM通过；上述维修前源审保形成时事实。当时C未重新采原机像素，不把V3有限通过写成原机配对已验；R22收到的用户图像也不自动形成V3配对通过。无需用户重证该已封规则；KKWE状态动态交付现已收到，完整场景与像素配对仅补R22列明的未覆盖项。
 
-第一批请求只保KKWE实际139／141及继承来源、对应PRE2／RIBB提交到灯域的实际传输（不预设VIEW为原生），以及具体场景所选属性／矩阵／材质灯值、clock／RNG／出生World历史和同帧rawRT／Present绑定。允许先补关键项；原机gold在V3比较前冻结，不从V3 got回填。用户负责新取证，代理消费指定已有报告与交付证据。
+当前请求只保[尚未覆盖的输入及配对事实](NATIVE-EVIDENCE-REQUEST-R17.md)，不再重复已有状态／矩阵／灯／RT大组。原机gold在V3比较前冻结，不从V3 got回填；用户负责新取证，代理只消费指定已有交付。

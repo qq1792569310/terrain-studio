@@ -2,11 +2,13 @@
 
 2026-10-27：当前最新有限已验为[R21／0.17.3](ACCEPTANCE-0.17.3.md)，本模块不再列待办。[计划](R21-NATIVE-PATHING-PLAN.md)的31路径实现不变；后置报告及[补授既有intake纠错](../tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)累计33件，新增范围仅文档；直接29主＝24旧（含3更名）＋5新，六包类型、CPU28＋1归并29主64子、首次race29主64子和真实HTTP／恢复／一图／Save1／新PID冷读通过。0100／同步selector1反馈／low6／逐call键与预算已闭有限合同；FullBuild全WORD清0及原顺序保留，global820000／this524／其它writer等仍UNKNOWN，完整目标继续active。
 
+R22当前仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。没有生产／测试／版本／GUI施工；528F30完整组合仍仅候选。0.17.3／9a7c919及实际EXE来源保持，完整目标active。
+
 2026-10-27前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)：25路径实现V3正向高度保暖WPM兼容策略，几何／PN／bounds继续更新。类型四包及维修两包、CPU按27＋2归并29主45子、race首次29主45子、四图HTTP／两Save／新PID冷读均通过。[R19事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回“原history同步terrain layer0而V3延M”的已证差异及即时层0方案；54A650直接对象域不证明地形层0策略，完整副作用仍UNKNOWN。该候选已移出当前待办，未立产品实施；完整目标继续进行。
 
 既有规则附带汇编可按用户许可按需只读复核，非每条规则强制重证；R18形成时实际范围为根／A[回放入口r1](../tmp/r18-current-audit/root-coordination/session-r0/attached-history-review-r1.json)，其原层0解释现由[R19消费者补充](R19-CALLBACK-DOMAIN-REVIEW.md)纠正。原软件一手新采、取消的预检不恢复。B-1仅Game普通loader与KKWE／专用factory分域审计，未实施，不增加用户取证清单。
 
-已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。A-1据已封规则和维修前V3源审完成地表tag分档／分组修复，[0.17.1有限验收](ACCEPTANCE-0.17.1.md)已通过：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧，Save0。剩余用户数据仍为KKWE实际139／141及继承来源、未闭PRE2 VIEW↔灯域传输与具体场景运行数据；不把这些缺口写成全局blocked，也不把静态语义或本批通过写成原机配对像素已验。
+已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。A-1据已封规则和维修前V3源审完成地表tag分档／分组修复，[0.17.1有限验收](ACCEPTANCE-0.17.1.md)已通过：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧，Save0。后续KKWE实测已按[R22](R22-KKWE-DELIVERED-EVIDENCE.md)入账；剩余只保资源到draw、真实顶点／索引、FX完整历史及可区分lit灯域等未覆盖项；不把这些缺口写成全局blocked，也不把静态语义或本批通过写成原机配对像素已验。
 
 **当前证据分工：原软件一手事实和原机取证由用户取得，代理消费交付证据及既有已封事实做V3实现／修复／验收。** 首批所需内容见[原机数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)。[用户撤销记录](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)已撤下原证／隔离／自建D3D8／driver预检施工；旧tmp/bin计划和四个部分源保留为历史，不再作为当前待办或自动恢复授权。总产品目标与R16成果保留，没有将整个目标置为暂停或完成。
 
@@ -32,7 +34,7 @@ R21实现检查点600e82aa9ff80e2730f0750d96700854203c961a；[实际产品构建
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 阶段施工与提交节奏
 
@@ -42,7 +44,7 @@ R21实现检查点600e82aa9ff80e2730f0750d96700854203c961a；[实际产品构建
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a已保存，全部限定门通过；修复＋限定验收随本版报告同一检查点保存，具体提交见Git日志，不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存，全部限定门通过，不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -66,10 +68,10 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | 其余地形工具与组合 | 完整528F30组合及未覆盖的混合作者语义仍需完整模块。当前已有含Noise的五种高度工具、干陆层级、荒芜和坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
-| 顶部/桥面与全图变换 | 普通category-B walkable桥面top、全图offset及其它真实空间域仍未完成；不能把普通DOO Angle混进特殊尾，也不作为已审C类作者的虚构前置 |
+| 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
-| 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户仅补[明确缺口](NATIVE-EVIDENCE-REQUEST-R17.md)：KKWE实际139／141、KKWE FX法线／灯域实际传输及同帧运行／rawRT数据；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
+| 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
 单位/物品编辑、整游戏 UI/脚本模拟不自动扩入。已有 GUI 保留；地形作者与验收走 HTTP/MCP，已取消的新 GUI 编辑要求不恢复。0.4 GUI 动作内 seek 未验成按历史报告保留。
 

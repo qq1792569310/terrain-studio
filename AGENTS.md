@@ -1,6 +1,8 @@
 # V3 开发约定
 
-2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)，0100维护、同步selector1反馈OR20、low6写域及逐call Stage键／预算已完成限定验收。CPU按28＋1归并29主64子、首次race29主64子／6包，真实HTTP恢复后1PNG／Save1与同EXE新PID冷读通过；完整总目标继续active。实现检查点600e82a，已测EXE来源为该提交加构建时单一宿主测试dirty，不以后续提交冒构建来源。完整范围见[计划](docs/R21-NATIVE-PATHING-PLAN.md)，global820000／this524／完整其它writer及PREM／CT523仍UNKNOWN；原height/raw即时guard仍属V3兼容裁决。 实现白名单31件保持；后置报告及[根补授的既有资料纠错](tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)使累计上限33件，本次13MD收口不增加生产／测试或GUI施工。
+2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)，0100维护、同步selector1反馈OR20、low6写域及逐call Stage键／预算已完成限定验收。CPU按28＋1归并29主64子、首次race29主64子／6包，真实HTTP恢复后1PNG／Save1与同EXE新PID冷读通过；完整总目标继续active。实现检查点600e82a，已测EXE来源为该提交加构建时单一宿主测试dirty，不以后续提交冒构建来源。完整范围见[计划](docs/R21-NATIVE-PATHING-PLAN.md)，global820000／this524／完整其它writer及PREM／CT523仍UNKNOWN；原height/raw即时guard仍属V3兼容裁决。 实现白名单31件保持；后置报告及[根补授的既有资料纠错](tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)使累计上限33件，R21收口时13MD不增加生产／测试或GUI施工。
+
+2026-10-27 R22仅维护事实：用户既有KKWE D3D8交付已给139=0／141=1／146=2／148=0及145／147成对、PRE2常量+Z、矩阵／灯／同帧RT和有限mip样本；按[交付证据报告](docs/R22-KKWE-DELIVERED-EVIDENCE.md)分样本入账，不重复索取已有大组，不由137与FVF相关或常量法线直接裁最终灯空间。导入Center／非对齐映射已在；special全表偏移完整父流程仍UNKNOWN，不发明地图平移。当前仍0.17.3／9a7c919有限已验，已测EXE实际来源600e82a＋构建时单一测试dirty保持；R22无生产／测试／版本／GUI施工，也不是原机重新复测。
 
 2026-10-27：前版已验[0.17.2／R18 C-1](docs/ACCEPTANCE-0.17.2.md)，范围是V3正向高度保暖WPM的兼容行为及几何／恢复／保存链。CPU按27＋2分批归并29主45子、race首次29主45子、HTTP四图／两Save／新PID冷读均通过；该版EXE来自ef07aec加构建时三项dirty。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)确认CT523为manager this指针、54A650直接消费对象桶及条件虚回调，撤回由此推出的原history调用内terrain layer0刷新差异和即时层0施工候选。0.17.2行为不冒原生layer0等价，完整总目标继续进行。
 
@@ -26,7 +28,7 @@
 
 接续起点[session-r1/initial](tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)为HEAD a75852e、启动10个dirty，七维护文件为接续基线。[0.16报告](docs/ACCEPTANCE-0.16.0.md)及[停工交接](docs/HANDOFF-2026-10-26-R16.md)保形成时事实，不再作为当前版本或暂停状态。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 目标与当前边界
 
@@ -50,7 +52,7 @@
 ## 实施、验证与提交
 
 - 先分析并落盘完整施工计划和接口，根审定后实施。后续每阶段按两次检查点提交：计划与实现完成后一次；修复和验收完成后一次。计划不单独提交，维护说明随相应检查点；不追改已封存阶段的提交节奏。
-- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现已保存为600e82a，修复＋限定验收随0.17.3报告同一检查点保存，具体提交见Git日志，不把局部通过写成总目标完成。
+- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现已保存为600e82a，修复＋限定验收已保存为9a7c919，不把局部通过写成总目标完成。
 - 完成本批全部生产路径、直接合同与跨层接线后，先做适用的语法/格式静态核，再交根集中执行直接相关 CPU/race、必要 GPU、HTTP/MCP 真实编辑、新帧与保存重开。失败集中收集，完整修复后集中复验。
 - 只验证本批改动及直接影响；不跑旧整仓/完整 FW suite、无关大矩阵或普通 FPS 对比。开发 owner 不自行穿插功能测试或产品运行。
 - 每个实现/验收检查点用独立中文提交记录实际改动、验证范围和未完成事项；实现提交明确尚未完成验收，不能把局部通过写成完整目标完成。只有根有 Git 写入权，提交前逐项核暂存白名单，保留用户无关改动。

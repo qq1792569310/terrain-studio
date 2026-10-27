@@ -2,6 +2,8 @@
 
 2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。height/raw作者即时P0兼容guard保持，warm built真实0100 M同步到P1／touched；同Doc恢复保该暖根，Save1 Written及ByteChanged均W3E＋WPM，真新PIDPC=P1／touched=false、Save0／PNG0。H0／PC前态来自事前冷Build规则，未按got选择；low6／selector1反馈、Save3净差、触及与执行键分开。完整目标继续active，R18旧S0只W3E结论仅保前版历史。
 
+R22只做[交付证据／offset分域纠错](R22-KKWE-DELIVERED-EVIDENCE.md)，不改作者、历史、保存、版本或GUI。W3E Center冷导入／非对齐映射及现有局部作者保存已在；5F37A0的special全表格偏移不能由普通DOO Transform／special.Reset替代，其完整父流程未知。没有新增全图地图平移API或对应HTTP验成。
+
 2026-10-27：前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)的V3兼容行为。正向高度保当前四层／计数／touched／diff／saved及最近实际WPM；已有dirty、纹理和历史真维护仍按当前高度刷新，未按最后工具在Save writer省写。S0仅Written W3E并保原盘D0，S1 Written W3E＋WPM=P1，两份完整审计通过；暖恢复保P0，新PID首开S0按现V3冷规则建PC=P1／touched=false，磁盘仍D0，Save0／PNG0。[R19纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回由同步对象回调推出原history即时层0的解释，不撤回这些真实保存／冷读结果，也不声称完整调用图没有WPM副作用。
 
 前版已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，地表blend与object／blend分组修复沿原局部texture派生和Undo接线。根真实HTTP一次单stamp使point36仅byte5由7变0，Undo恢复7；完整289×7及4096 WPM匹配，两次新帧通过，Save0。该版A-1未改作者格式／保存写集，未跑SaveAs或保存新PID矩阵；不以HTTP两张整PNG相等代表恢复。
@@ -22,7 +24,7 @@
 
 此前category-C有序Place／Remove／Reset、显式TargetTypeID／V3原子位移、层清退、真实后继Build与特殊尾写出保[0.16报告](ACCEPTANCE-0.16.0.md)。R16失败／原证／具名夹具与r3冷开工具修复见正式报告；[停工交接](HANDOFF-2026-10-26-R16.md)保历史。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 ## 当前作者矩阵
 
@@ -38,7 +40,7 @@
 | native/composite ramp与材质 | 原生0/-1、完整N、keep/ground/BLIG/NOTH/NOTR、合法append、logical cold/维护/Scope与恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表与BuiltPalette/执行缓存分开；append可纯表变更，作者revision/保存头变化但不造空历史；Undo不缩sticky表 |
 | 已载普通DOO对象 | 合格经典模型增删/位移/旋转/缩放、空间桶、footprint/bshd事务、实例时钟/恢复，以及普通RIBB完整作者闭环；[0.3](ACCEPTANCE-0.3.0.md)/[0.4](ACCEPTANCE-0.4.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | Profile须全部真实消费者准备且可编辑，不再限pathing=none；DOO保版本、原行/字段和Special尾。未支持FX/未知资格明确拒绝 |
 | special热作者 | C类place/remove/reset、显式TargetTypeID/V3原子位移、层清退、原序历史/Build/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 非首origin公有句柄拒绝；Place拒绝/None为Noop，Reset失败整笔回滚；特殊尾无普通Angle/Scale/Z |
-| 顶部/桥面、区域及其它组合 | 普通B类桥是普通DOO记录域，现ground树不代表桥面top | 普通桥top、全图offset、区域独立作者与其余组合继续全局未完成范围（当前不执行）；R15不新增SurfaceQuery。岸浪仍是运行实例，不写DOO作者 |
+| 桥面、原点与其它空间组合 | 普通B桥属于普通DOO，ground树不代表top；Center导入／非对齐映射已在 | 普通桥top、区域独立作者与未覆盖组合仍未闭；special全表格偏移的完整父流程UNKNOWN，不新增地图平移协议。R15不新增SurfaceQuery，岸浪不写DOO作者 |
 
 WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 

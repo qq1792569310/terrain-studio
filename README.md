@@ -2,6 +2,8 @@
 
 2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
+2026-10-27 R22已收到[既有KKWE交付](docs/R22-KKWE-DELIVERED-EVIDENCE.md)：指定PE／D3D8样本的139／141／146／148和145／147、PRE2顶点、矩阵／灯／rawRT等已有数据，需求只保真实未覆盖项。本轮仅文档纠错，不改V3桥或版本，不冒新原机／像素验收；导入Center／非对齐映射已有，special全表偏移所属完整操作另列UNKNOWN。
+
 2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
 独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.3**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.3.md)；完整总目标仍未完成。
@@ -33,7 +35,7 @@ R21保留作者即时height/raw的P0兼容边界，但真实0100维护逐call更
 
 此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。普通CModel父材质仅raw0／1，0x2及组合0x3仍拒绝；不扩大其它factory或未覆盖材质位。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、原机D3D139／141和VIEW-normal末端、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top／全图offset、Go heap／driver峰值与正常Close仍未闭合。地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 
