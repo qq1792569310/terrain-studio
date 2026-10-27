@@ -172,6 +172,9 @@ func sealTerrainStages(p *TerrainPlan) {
 }
 
 func (p *TerrainPlan) validateStages(before *cliff.State, beforeBlight *blight.State) error {
+	if p.composite != nil {
+		return p.validateCompositeStages(before, beforeBlight)
+	}
 	if p.info.Kind != TerrainPlanWater || len(p.stages) > 3 || p.waterInfo == nil || p.waterInfo.Origin != TerrainWaterOriginDeepShallow {
 		return ErrInvalidEdit
 	}

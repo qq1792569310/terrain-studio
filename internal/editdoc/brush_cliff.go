@@ -206,6 +206,17 @@ func (a *cliffAuthor) chunkPoints(chunks []cliff.ChunkID, fn func(int, int)) {
 		}
 	}
 }
+
+// 角色只在私有组合capture存活时有效，不改变旧核的写入和随机顺序。
+func (a *cliffAuthor) compositeRole(role TerrainCompositeWriteRole) func() {
+	c := a.p.d.compositeCapture
+	if c == nil {
+		return func() {}
+	}
+	old := c.role
+	c.role = role
+	return func() { c.role = old }
+}
 func sortedCliffPoints(m map[cliff.PointID]bool) []cliff.PointID {
 	v := make([]cliff.PointID, 0, len(m))
 	for q := range m {
@@ -296,7 +307,7 @@ func (d *Document) planCliffAt(s *brushSession, req BrushStamp, r *kkwerand.Tran
 					q := a.point(nx, ny)
 					q[6] = byte(typ<<4) | q[6]&15
 					q[5] = q[5]&31 | a.roll()<<5
-					a.write(nx, ny, q, true)
+					func() { defer a.compositeRole(TerrainCompositeCliffRepair)(); a.write(nx, ny, q, true) }()
 				}
 			}
 			a.primaryAt(x, y)
@@ -324,6 +335,7 @@ func (d *Document) planCliffAt(s *brushSession, req BrushStamp, r *kkwerand.Tran
 	a.chunkPoints(a.primary, func(x, y int) {
 		p := a.point(x, y)
 		if p[4]&0x20 != 0 && !k.canBlight(x, y) {
+			defer a.compositeRole(TerrainCompositeBlightCleanup)()
 			p[4] &^= 0x20
 			a.write(x, y, p, false)
 		}

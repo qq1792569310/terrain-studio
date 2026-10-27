@@ -22,6 +22,7 @@ const (
 	TerrainPlanRamp
 	TerrainPlanWater
 	TerrainPlanSpecial
+	TerrainPlanComposite
 )
 
 type TerrainEventKind uint8
@@ -42,6 +43,7 @@ const (
 	TerrainHistoryRawHeight
 	TerrainHistoryWater
 	TerrainHistorySpecial
+	TerrainHistoryComposite
 )
 
 type TerrainPlanInfo struct {
@@ -70,6 +72,8 @@ type TerrainPlanInfo struct {
 	HistorySource TerrainHistorySource
 }
 type TerrainPlan struct {
+	composite                   *terrainCompositeProof
+	markerTrace                 *terrainMarkerTrace
 	specialTransition           *SpecialTransition
 	ground                      *water.GroundDefinition
 	stages                      []*TerrainPlan
@@ -313,6 +317,16 @@ func (p *TerrainPlan) QualificationChunks(yield func(cliff.ChunkID) error) error
 	return nil
 }
 func (p *TerrainPlan) Validate(before *cliff.State, beforeBlight *blight.State, in cliff.UpdateInput, catalog cliff.Key) error {
+	if p != nil {
+		if e := p.ValidateMarkerTraceSeal(); e != nil {
+			return e
+		}
+		if p.composite != nil {
+			if e := p.ValidateCompositeSeal(); e != nil {
+				return e
+			}
+		}
+	}
 	if p == nil || before == nil || beforeBlight == nil || p.surface.Next == nil || p.blight.Next == nil || catalog == (cliff.Key{}) || catalog != p.info.CatalogKey || before.TopologyCatalogKey() != catalog || before.Info().Key != p.info.BeforeSurfaceKey || beforeBlight.Info().Key != p.info.BeforeBlightKey || in.Before.Stamp != p.before || in.Next != p.next || len(in.Changes) != len(p.changes) {
 		return fmt.Errorf("%w：TerrainPlan完整前驱不符", ErrInvalidEdit)
 	}
@@ -684,14 +698,25 @@ func (d *Document) installTerrain(p *TerrainPlan) {
 	if p.waterInfo != nil {
 		r.waterCreated = p.waterInfo.AfterCreated
 	}
+	if p.composite != nil {
+		r.waterCreated = p.composite.info.AfterCreated
+	}
 	if p.cliffPalette.AfterCliffIDs != nil {
 		d.terrain.CliffIDs = append([][4]byte(nil), p.cliffPalette.AfterCliffIDs...)
 	}
 	r.order = p.info.AfterOrder
 	if d.stroke != nil && d.stroke.begin.MaterialGrant != nil && r.materials != nil {
 		id := d.stroke.begin.MaterialGrant.info.GroundID
-		grant, _ := r.materials.Grant(d.id, r.surface.PaletteKey(), id)
+		grant := (*TerrainMaterialGrant)(nil)
+		if p.composite != nil {
+			grant = p.composite.nextGrant
+		} else {
+			grant, _ = r.materials.Grant(d.id, r.surface.PaletteKey(), id)
+		}
 		d.stroke.begin.MaterialGrant = grant
+		if p.composite != nil {
+			p.composite.nextGrant = nil
+		}
 	}
 	if p.palette.AfterGroundIDs != nil {
 		d.terrain.GroundIDs = make([][4]byte, len(p.palette.AfterGroundIDs))
@@ -708,6 +733,24 @@ func (d *Document) checkPoliciesTerrain(points []TerrainPointChange, dirty []Dir
 	}
 	if d.terrainPolicy == nil {
 		return ErrUnsupported
+	}
+	if plan.composite != nil {
+		// 政策的逐叶净证副本、seen目录和单点资格Query临时体单独走Doc workspace。
+		var upper uint64 = 8192
+		for _, s := range plan.stages {
+			for _, v := range []struct {
+				count uint64
+				size  uint64
+			}{{uint64(len(s.changes)), uint64(unsafe.Sizeof(cliff.PointChange{})) + 128}, {uint64(len(s.points) + len(s.cells) + len(s.chunks)), 64}} {
+				if v.count > (^uint64(0)-upper)/v.size {
+					return ErrHistoryBudget
+				}
+				upper += v.count * v.size
+			}
+		}
+		if e := d.preflightDocWorkspace(0, upper); e != nil {
+			return e
+		}
 	}
 	overlay := map[int][7]byte{}
 	for _, p := range points {
@@ -942,25 +985,63 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		meta += p.topology.RetainedMetadataBytes()
 	}
 	meta += p.specialTransition.retainedBytes()
+	meta += compositeProofMetadata(p.composite)
+	if p.composite != nil {
+		for _, s := range p.stages {
+			meta += terrainPlanMetadata(s)
+		}
+		meta += uint64(cap(p.stages)) * 8
+	}
+	if p.markerTrace != nil {
+		if e := p.sealMarkerTrace(); e != nil {
+			return e
+		}
+		meta += markerTraceMetadataBytes(p.markerTrace)
+	}
 	snew := cliff.NewOwnedBytes(r.surface, p.surface.Next)
+	if p.composite != nil {
+		states := []*cliff.State{r.surface}
+		for _, s := range p.stages {
+			states = append(states, s.surface.Next)
+		}
+		n, e := cliff.OwnedUnionBytes(states)
+		if e != nil {
+			return e
+		}
+		if n < r.surface.Cost().OwnedBytes {
+			return ErrInvalidEdit
+		}
+		snew = n - r.surface.Cost().OwnedBytes
+	}
 	if !p.blightBudgetReady {
 		p.blightNewBytes = blight.NewOwnedBytes(r.blight, p.blight.Next)
 		p.blightBudgetReady = true
 	}
 	bnew := p.blightNewBytes
+	if p.composite != nil {
+		states := []*blight.State{r.blight}
+		for _, s := range p.stages {
+			states = append(states, s.blight.Next)
+		}
+		n, e := blight.OwnedUnionBytes(states)
+		if e != nil {
+			return e
+		}
+		if n < r.blight.Info().Cost.OwnedBytes {
+			return ErrInvalidEdit
+		}
+		bnew = n - r.blight.Info().Cost.OwnedBytes
+	}
 	if snew > r.limits.MaxTraceBytes || bnew > r.limits.MaxTraceBytes-snew || meta > r.limits.MaxTraceBytes-snew-bnew {
 		return ErrHistoryBudget
 	}
 	nativeExtra := uint64(0)
 	if p.nativeBefore != nil && p.nativeAfter != nil {
-		n, e := water.NativePointsOwnedBytes([]*water.NativePointView{p.nativeBefore, p.nativeAfter})
+		var e error
+		nativeExtra, e = d.sealTerrainNativeBudget(p, snew+bnew+meta)
 		if e != nil {
 			return e
 		}
-		if n < p.nativeBefore.Info().OwnedBytes {
-			return ErrInvalidEdit
-		}
-		nativeExtra = n - p.nativeBefore.Info().OwnedBytes
 	}
 	if nativeExtra > r.limits.MaxTraceBytes-snew-bnew-meta {
 		return ErrHistoryBudget
@@ -968,6 +1049,17 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	p.info.RetainedBytes = snew + bnew + meta + nativeExtra
 	// 一个规范bundle容纳两个palette、两个Surface及一个嵌套Schedule/Blight getter；几何转换另由B报价。
 	p.info.ExportBytes = 3*surfacePatchBytes(p.surface) + 2*paletteBytes(p.palette) + 2*scheduleListBytes(p.schedule) + blightPatchBytes(p.blight) + uint64(unsafe.Sizeof(cliff.SchedulePatch{})) + uint64(unsafe.Sizeof(cliff.HeightPatch{})) + uint64(unsafe.Sizeof(blight.Patch{})) + uint64(cap(p.changes))*(uint64(unsafe.Sizeof(cliff.PointChange{}))+128)
+	if p.composite != nil {
+		p.info.ExportBytes += uint64(cap(p.ensures)) * uint64(unsafe.Sizeof(TerrainWaterEnsure{}))
+	}
+	if p.composite != nil {
+		for _, s := range p.stages {
+			if s.info.ExportBytes > ^uint64(0)-p.info.ExportBytes {
+				return ErrHistoryBudget
+			}
+			p.info.ExportBytes += s.info.ExportBytes
+		}
+	}
 	lim := r.limits
 	before := p.budgetBefore
 	after := p.budgetAfter

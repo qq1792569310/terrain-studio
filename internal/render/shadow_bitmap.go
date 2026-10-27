@@ -9,6 +9,8 @@ import (
 	"sort"
 
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 func shadowDefinitionHash(masks map[AssetKey]FixedShadowMask) (out AssetKey) {
@@ -58,6 +60,23 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 	h.Write(state.LayoutKey[:])
 	word(uint64(len(state.Runtime)))
 	h.Write(state.Runtime)
+	if m := state.markerBasis; m.present {
+		h.Write([]byte("marker-warm-basis/1"))
+		for _, key := range []AssetKey{m.native, m.last, m.chain, m.layout, m.profile, m.shade, m.tile, m.tileProfile, m.targetRole, m.queryRole} {
+			h.Write(key[:])
+		}
+		for _, flag := range []bool{m.known, m.canonical} {
+			if flag {
+				word(1)
+			} else {
+				word(0)
+			}
+		}
+		word(m.order)
+		word(uint64(m.width))
+		word(uint64(m.height))
+		word(uint64(m.stride))
+	}
 	word(uint64(len(state.Objects)))
 	for _, o := range state.Objects {
 		word(uint64(o.ID.Slot))
@@ -85,7 +104,7 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 
 func snapshotFixedShadow(s *sceneData) FixedShadowState {
 	t := s.terrain.source
-	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: [2]float32(s.terrain.layout.NativeOrigin()), LayoutKey: AssetKey(s.terrain.layout.Info().Key), DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...), terrainBoundary: s.terrainBoundary}
+	state := FixedShadowState{DocID: s.docID, Revision: s.revision, Width: t.Width, Height: t.Height, Center: [2]float32(s.terrain.layout.NativeOrigin()), LayoutKey: AssetKey(s.terrain.layout.Info().Key), DefinitionHash: s.shade.definitionHash, Runtime: append([]byte(nil), s.shade.runtime...), terrainBoundary: s.terrainBoundary, markerBasis: s.shade.marker}
 	for _, id := range s.order {
 		state.Objects = append(state.Objects, s.objects[id].object)
 	}
@@ -171,6 +190,17 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 	return snapshotFixedShadow(s), nil
 }
 
+func validateMarkerCheckpoint(b terrainMarkerBasis, t *terrainData) error {
+	if !b.present || t == nil || t.native == nil || t.state == nil || !t.state.Scheduled() || b.native != nativePointsKey(t.native) || b.layout != AssetKey(t.layout.Info().Key) || b.order != t.state.ScheduleInfo().Order || uint64(b.width) != uint64(t.source.Width-1)*4 || uint64(b.height) != uint64(t.source.Height-1)*4 || b.stride != b.width || b.chain == (AssetKey{}) || b.shade == (AssetKey{}) || b.known && b.last == (AssetKey{}) || b.canonical && (!b.known || b.last != b.native) {
+		return fmt.Errorf("%w：marker checkpoint实际warm来源不完整", ErrConflict)
+	}
+	q := t.state.NativeTileQueryInfo()
+	if b.tile != AssetKey(q.StateKey) || b.tileProfile != AssetKey(q.SourceProfileKey) || b.targetRole != AssetKey(q.TargetRoleKey) || b.queryRole != AssetKey(q.QueryRoleKey) {
+		return fmt.Errorf("%w：marker checkpoint逻辑query来源不同", ErrConflict)
+	}
+	return nil
+}
+
 func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 	cp := input.FixedShadowState
 	if cp == nil {
@@ -184,8 +214,28 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 	if cp.DocID != input.DocID || cp.Revision == 0 || cp.Revision > input.Revision || cp.Width != t.Width || cp.Height != t.Height || math.Float32bits(cp.Center[0]) != math.Float32bits(origin[0]) || math.Float32bits(cp.Center[1]) != math.Float32bits(origin[1]) || cp.LayoutKey != AssetKey(s.terrain.layout.Info().Key) || cp.DefinitionHash != s.shade.definitionHash || len(cp.Runtime) != len(s.shade.runtime) || shadowStateIntegrity(*cp) != cp.Integrity {
 		return fmt.Errorf("%w：影子checkpoint的文档/版本/地图域/定义或完整性不匹配", ErrConflict)
 	}
+	boundary, err := terrainRecoveryBase(input)
+	if err != nil {
+		return err
+	}
+	baseTerrain := *s.terrain
+	if input.CliffRecovery != nil {
+		baseTerrain.state, baseTerrain.native = input.CliffRecovery.state, input.CliffRecovery.nativePoints
+	}
+	if cp.markerBasis.present {
+		if input.CliffRecovery == nil || input.CliffRecovery.info.DocID != cp.DocID || input.CliffRecovery.info.Revision != cp.Revision {
+			return fmt.Errorf("%w：marker warm恢复缺同一Cliff checkpoint", ErrConflict)
+		}
+		if err = validateMarkerCheckpoint(cp.markerBasis, &baseTerrain); err != nil {
+			return err
+		}
+	}
+	mask := byte(17)
+	if cp.markerBasis.present {
+		mask = 1
+	}
 	for at, value := range cp.Runtime {
-		if value&17 != s.shade.runtime[at]&17 {
+		if value&mask != s.shade.runtime[at]&mask {
 			return fmt.Errorf("%w：影子checkpoint的SavedSHD/boundary基底改变", ErrConflict)
 		}
 		n := int((value>>1)&7) + int(value&1)
@@ -200,6 +250,16 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 	copy(s.shade.runtime, cp.Runtime)
 	copy(s.shade.combined, cp.Runtime)
 	smoothShadeIndices(s.shade.combined, s.shade.width, s.shade.height)
+	if cp.markerBasis.present {
+		s.shade.marker = cp.markerBasis
+		// LUT与手工开关可合法重绑；实际warm正文和其来源链仍来自CP。
+		s.shade.marker.shade = markerShadeKey(s.shade.source)
+	} else if baseTerrain.native != nil && baseTerrain.state != nil && baseTerrain.state.Scheduled() {
+		// 旧CP没有独立marker来源，不能因字节恰与冷结果相等补签已知warm。
+		s.shade.marker = coldTerrainMarkerBasis(&baseTerrain, s.shade.source)
+		s.shade.marker.known, s.shade.marker.canonical = false, false
+		s.shade.marker.last = AssetKey{}
+	}
 	historyModels := make(map[AssetKey]*modelGPU, len(s.models))
 	for key, model := range s.models {
 		historyModels[key] = model
@@ -222,7 +282,7 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 			rememberHistorical(update.After)
 		}
 	}
-	work := &sceneData{terrain: s.terrain, shade: s.shade, models: historyModels, objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	work := &sceneData{terrain: &baseTerrain, shade: s.shade, models: historyModels, objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	for _, o := range cp.Objects {
 		if _, ok := work.slots[o.ID.Slot]; ok {
 			return fmt.Errorf("%w：影子checkpoint对象slot重复", ErrInvalidInput)
@@ -238,10 +298,6 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		work.order = append(work.order, o.ID)
 	}
 	revision := cp.Revision
-	boundary, err := terrainRecoveryBase(input)
-	if err != nil {
-		return err
-	}
 	for _, delta := range input.PendingShadowChanges {
 		boundary, err = validateTerrainEvent(delta, input.DocID, revision, boundary)
 		if err != nil {
@@ -255,8 +311,15 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		if err != nil {
 			return err
 		}
-		patch, err := s.shade.planFixed(s.terrain, events)
+		afterNative, err := nativeAfterChange(delta, work.terrain.native)
 		if err != nil {
+			return err
+		}
+		patch, err := s.shade.planFixed(work.terrain, events)
+		if err != nil {
+			return err
+		}
+		if err = patch.planTerrainMarker(s.shade, work.terrain, delta.TerrainPlan); err != nil {
 			return err
 		}
 		for at, value := range patch.runtime {
@@ -264,6 +327,13 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		}
 		for at, value := range patch.combined {
 			s.shade.combined[at] = value
+		}
+		if patch.markerUpdated {
+			s.shade.marker = patch.marker
+		}
+		baseTerrain.native = afterNative
+		if delta.TerrainPlan != nil && delta.TerrainPlan.AfterSurface() != nil {
+			baseTerrain.state = delta.TerrainPlan.AfterSurface()
 		}
 		work.publishObjectEvents(events)
 		revision = delta.Revision
@@ -276,6 +346,9 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 		if !ok || other.object != object.object {
 			return fmt.Errorf("%w：影子恢复最终对象与作者冷准备不一致", ErrConflict)
 		}
+	}
+	if s.shade.marker.present && (s.shade.marker.native != nativePointsKey(s.terrain.native) || s.terrain.state == nil || s.shade.marker.order != s.terrain.state.ScheduleInfo().Order) {
+		return fmt.Errorf("%w：marker warm tail未覆盖最终Native/Order", ErrConflict)
 	}
 	// 保留既有运行目录顺序；不因资源重建把普通透明遍历偷偷换为冷DOO序。
 	s.order, s.indices, s.slots = work.order, work.indices, work.slots
@@ -465,6 +538,8 @@ type shadowPatch struct {
 	bindings          map[bindingKey]rendering.SceneResourceRef
 	uses              map[AssetKey]int
 	stats             ShadowUpdateStats
+	marker            terrainMarkerBasis
+	markerUpdated     bool
 }
 
 func (s *shadeData) planFixed(t *terrainData, events []plannedObjectEvent) (*shadowPatch, error) {
@@ -532,10 +607,160 @@ func (p *shadowPatch) raw(s *shadeData, at int) byte {
 	return s.runtime[at]
 }
 
+// 按原560280的实际矩形消费，不把热调用改写为最终Native的冷重建。
+func (p *shadowPatch) markerRefresh(s *shadeData, r editdoc.TerrainMarkerRefresh, native *water.NativePointView) error {
+	set, clearRect := r.SetSourceCellRect, r.ClearRawRect
+	if native == nil || native.Info().Key != r.ReadNativeKey || native.Info().Width != uint32(s.width/4)+1 || native.Info().Height != uint32(s.height/4)+1 || set[0] > set[2] || set[1] > set[3] || set[2] > uint32(s.width/4) || set[3] > uint32(s.height/4) {
+		return fmt.Errorf("%w：marker实际Native或Set矩形不符", ErrConflict)
+	}
+	var want [4]uint32
+	if int64(set[0])*4+3 < int64(set[2])*4-3 && int64(set[1])*4+3 < int64(set[3])*4-3 {
+		want = [4]uint32{set[0]*4 + 3, set[1]*4 + 3, set[2]*4 - 3, set[3]*4 - 3}
+	}
+	if clearRect != want {
+		return fmt.Errorf("%w：marker清域与真实热算子不符", ErrConflict)
+	}
+	// 关闭shade的合法旧输入不额外读取C0，也不将未取得的marker签成已知零图。
+	if !s.source.ShadowEnabled {
+		return nil
+	}
+	write := func(at int, value byte) {
+		if value == s.runtime[at] {
+			delete(p.runtime, at)
+		} else {
+			p.runtime[at] = value
+		}
+	}
+	for y := clearRect[1]; y < clearRect[3]; y++ {
+		for x := clearRect[0]; x < clearRect[2]; x++ {
+			at := int(y)*s.width + int(x)
+			write(at, p.raw(s, at)&^16)
+		}
+	}
+	for y := set[1]; y < set[3]; y++ {
+		for x := set[0]; x < set[2]; x++ {
+			point, err := native.Require(y*native.Info().Width+x, [7]uint32{0, 0, 0, 0xc0})
+			if err != nil {
+				return err
+			}
+			if point.Words[3]&0xc0 == 0 {
+				continue
+			}
+			// 四个边界开关只向Set内部长；空Clear也必须保留这一段。
+			x0, y0 := max(int(set[0])*4, int(x)*4-1), max(int(set[1])*4, int(y)*4-1)
+			x1, y1 := min(int(set[2])*4, int(x)*4+5), min(int(set[3])*4, int(y)*4+5)
+			for yy := y0; yy < y1; yy++ {
+				for xx := x0; xx < x1; xx++ {
+					at := yy*s.width + xx
+					write(at, p.raw(s, at)|16)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// BoundNative推进不等于刷新；旧height/M没有真实call时保留warm正文和最后刷新来源。
+func (p *shadowPatch) planTerrainMarker(s *shadeData, t *terrainData, plan *editdoc.TerrainPlan) error {
+	if plan == nil {
+		return nil
+	}
+	if err := validateTerrainConsumerSeals(plan); err != nil {
+		return err
+	}
+	before, after := t.native, planNativeAfter(plan, t.native)
+	state := plan.AfterSurface()
+	b := s.marker
+	if !b.present {
+		if _, ok := plan.MarkerTraceInfo(); !ok {
+			return nil
+		}
+		b = coldTerrainMarkerBasis(t, s.source)
+		// 不能凭临时生成的小值声称旧runtime来自冷Native。
+		b.known, b.canonical = false, false
+	}
+	if !b.present || before == nil || after == nil || state == nil || b.native != nativePointsKey(before) || b.layout != AssetKey(t.layout.Info().Key) || b.order != t.state.ScheduleInfo().Order || b.width != uint32(s.width) || b.height != uint32(s.height) || b.stride != b.width {
+		return fmt.Errorf("%w：marker warm前驱/布局/Order不符", ErrConflict)
+	}
+	info, ok := plan.MarkerTraceInfo()
+	if ok {
+		i := plan.Info()
+		if info.DocID != i.DocID || info.CommandID != i.CommandID || info.Kind != i.Kind || info.EventKind != i.EventKind || info.BaseRevision != i.BaseRevision || info.Revision != i.Revision || info.ParentStagesKey != i.StagesKey || info.BeforeOrder != i.BeforeOrder || info.AfterOrder != i.AfterOrder || info.BeforeNativeKey != before.Info().Key || info.AfterNativeKey != after.Info().Key || info.LayoutKey != [32]byte(b.layout) || info.CoordinateProfile != editdoc.TerrainMarkerNativeC0Shade4x || info.SourceProfileKey == ([32]byte{}) || info.TraceKey == ([32]byte{}) || info.VertexWidth != before.Info().Width || info.VertexHeight != before.Info().Height || info.CellWidth+1 != info.VertexWidth || info.CellHeight+1 != info.VertexHeight || uint64(info.CellWidth)*4 != uint64(info.GridWidth) || uint64(info.CellHeight)*4 != uint64(info.GridHeight) || info.GridWidth != b.width || info.GridHeight != b.height || info.RowStrideBytes != b.stride || info.RefreshCount == 0 || info.PrefixCount == 0 || info.PrefixCount > info.RefreshCount || b.profile != (AssetKey{}) && b.profile != AssetKey(info.SourceProfileKey) {
+			return fmt.Errorf("%w：marker trace父身份/坐标profile不符", ErrConflict)
+		}
+		var visits terrainByteBudget
+		priorRaw, priorChunks := uint64(len(p.runtime)), uint64(len(p.chunks))
+		var clearVisits, setVisits uint64
+		lastOrder := info.BeforeOrder
+		h := sha256.New()
+		h.Write([]byte("v3/marker-warm-refresh/1"))
+		h.Write(b.chain[:])
+		h.Write(info.TraceKey[:])
+		for ordinal := uint32(0); ordinal < info.RefreshCount; ordinal++ {
+			r, err := plan.MarkerRefreshAt(ordinal)
+			if err != nil {
+				return err
+			}
+			native, err := plan.MarkerRefreshNative(ordinal)
+			if err != nil {
+				return err
+			}
+			if r.Ordinal != ordinal || r.PrefixIndex >= info.PrefixCount || r.Source < editdoc.TerrainMarkerNothingImmediate || r.Source > editdoc.TerrainMarkerCompositeHistoryTarget || r.BeforeOrder < info.BeforeOrder || r.AfterOrder < r.BeforeOrder || r.AfterOrder < lastOrder || r.AfterOrder > info.AfterOrder || r.SourceTraceKey == ([32]byte{}) || native == nil || native.Info().Key != r.ReadNativeKey || native.Info().SourceSHA != before.Info().SourceSHA || native.Info().InitializationKey != before.Info().InitializationKey {
+				return fmt.Errorf("%w：marker真实call/prefix次序不符", ErrConflict)
+			}
+			if err = p.markerRefresh(s, r, native); err != nil {
+				return err
+			}
+			c, q := r.ClearRawRect, r.SetSourceCellRect
+			cv, sv := uint64(c[2]-c[0])*uint64(c[3]-c[1]), uint64(q[2]-q[0])*uint64(q[3]-q[1])
+			visits.add(cv, 1)
+			visits.add(sv, 36)
+			if visits.err != nil || clearVisits > ^uint64(0)-cv || setVisits > ^uint64(0)-sv {
+				return ErrUnsupported
+			}
+			clearVisits += cv
+			setVisits += sv
+			h.Write(r.SourceTraceKey[:])
+			h.Write(r.ReadNativeKey[:])
+			lastOrder = r.AfterOrder
+			if s.source.ShadowEnabled {
+				b.last = AssetKey(r.ReadNativeKey)
+			}
+		}
+		if clearVisits > info.ClearPixelVisitsUpper || setVisits > info.SetCellVisitsUpper || uint64(len(p.runtime)) > priorRaw+info.RawUniqueUpper {
+			return fmt.Errorf("%w：marker实际工作超过已封报价", ErrConflict)
+		}
+		if s.source.ShadowEnabled {
+			copy(b.chain[:], h.Sum(nil))
+		}
+		b.profile = AssetKey(info.SourceProfileKey)
+		// 热矩形仅承诺实际call；不能据局部刷新补造全图canonical证明。
+		b.canonical = false
+		p.stats.TouchedCells = uint64(len(p.runtime))
+		p.planCombined(s, t.columns)
+		if uint64(len(p.chunks)) > priorChunks+info.TextureChunkUpper {
+			return fmt.Errorf("%w：marker纹理块超过已封报价", ErrConflict)
+		}
+	} else if nativePointsKey(after) != b.native {
+		b.canonical = false
+	}
+	b.native, b.order = nativePointsKey(after), state.ScheduleInfo().Order
+	b.shade = markerShadeKey(s.source)
+	b.bindTile(state)
+	p.marker, p.markerUpdated = b, true
+	return nil
+}
+
 func (p *shadowPatch) planCombined(s *shadeData, columns int) {
+	clear(p.combined)
+	p.chunks = p.chunks[:0]
 	affected := make(map[int]bool, len(p.runtime)*4)
+	chunks := make(map[int]bool)
 	for at := range p.runtime {
 		x, y := at%s.width, at/s.width
+		if s.source.BoundaryEnabled && (p.runtime[at]^s.runtime[at])&16 != 0 {
+			chunks[y/16*columns+x/16] = true
+		}
 		ys := []int{y}
 		if peer, ok := seamPeer(y, s.height); ok {
 			ys = append(ys, peer)
@@ -554,7 +779,6 @@ func (p *shadowPatch) planCombined(s *shadeData, columns int) {
 		}
 		return a
 	}
-	chunks := make(map[int]bool)
 	for at := range affected {
 		x, y := at%s.width, at/s.width
 		v := yValue(x, y)

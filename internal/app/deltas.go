@@ -15,6 +15,17 @@ func cloneBrushCommand(cmd *Command) error {
 	n := 0
 	if cmd.BrushBegin != nil {
 		v := *cmd.BrushBegin
+		if v.Tool == editdoc.BrushComposite {
+			if v.Texture != nil || v.Cliff != nil || v.Water != nil || v.Ramp != nil {
+				return editdoc.ErrInvalidEdit
+			}
+			if err := editdoc.ValidateCompositeBrush(v.Composite); err != nil {
+				return err
+			}
+		} else if v.Composite != nil {
+			return editdoc.ErrInvalidEdit
+		}
+		v.Composite = editdoc.CloneCompositeBrush(v.Composite)
 		if v.Texture != nil {
 			texture := *v.Texture
 			v.Texture = &texture
@@ -126,6 +137,9 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 			return out, err
 		}
 	}
+	if err := validateHostTerrainProofs(d.Terrain); err != nil {
+		return out, err
+	}
 	if err := validateAuthorTerrainPlan(d, p, mirrorRevision); err != nil {
 		return out, err
 	}
@@ -137,13 +151,25 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	}
 	ramp := trustedRampPlan(d.Terrain)
 	water := trustedWaterPlan(d.Terrain)
-	special, err := trustedSpecialPlan(d.Terrain, p)
-	if err != nil {
-		return out, err
-	}
-	kinds, err := terrainChangeKinds(d.Points, ramp, water)
-	if special {
-		kinds, err = terrainChangeKindsFromPlan(d.Points, d.Terrain, ramp, water)
+	composite := d.Terrain != nil && d.Terrain.Info().Kind == editdoc.TerrainPlanComposite
+	var authority compositeTerrainAuthorization
+	var special bool
+	var err error
+	var kinds render.TerrainChangeMask
+	if composite {
+		authority, err = newCompositeTerrainAuthorization(d.Terrain)
+		if err == nil {
+			defer authority.clear()
+			kinds, err = compositeTerrainChangeKinds(d.Points, &authority)
+		}
+	} else {
+		special, err = trustedSpecialPlan(d.Terrain, p)
+		if err == nil {
+			kinds, err = terrainChangeKinds(d.Points, ramp, water)
+			if special {
+				kinds, err = terrainChangeKindsFromPlan(d.Points, d.Terrain, ramp, water)
+			}
+		}
 	}
 	if err != nil {
 		return out, err
@@ -175,13 +201,17 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if special && specialRampAllowed(d.Terrain, v) {
 			blocked &^= 0x10
 		}
-		if (v.Before[1]^v.After[1])&0xc0 != 0 || (v.Before[3]^v.After[3])&0xc0 != 0 || !water && (v.Before[2] != v.After[2] || v.Before[3] != v.After[3]) || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
+		if composite {
+			if err := authority.authorize(v); err != nil {
+				return out, err
+			}
+		} else if (v.Before[1]^v.After[1])&0xc0 != 0 || (v.Before[3]^v.After[3])&0xc0 != 0 || !water && (v.Before[2] != v.After[2] || v.Before[3] != v.After[3]) || (v.Before[4]^v.After[4])&blocked != 0 || (d.Terrain == nil && ((v.Before[5]^v.After[5])&0xe0 != 0 || v.Before[6] != v.After[6])) {
 			return out, errors.New("高度、纹理或荒芜delta改变了未支持的作者位")
 		}
 		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
 			return out, errors.New("荒芜作者delta缺少同文档完整准备资源")
 		}
-		if !ramp && !water && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
+		if !composite && !ramp && !water && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
 			return out, errors.New("纹理净证不在原已驻留palette内")
 		}
 		out.Terrain = append(out.Terrain, render.TerrainPointChange{Index: uint32(index), Before: v.Before, After: v.After})
@@ -437,11 +467,14 @@ func (c *Controller) apply(e event) (err error) {
 		}
 	}
 	c.mu.Lock()
+	if err = publishWaterMirror(p, clock, d.Terrain); err != nil {
+		c.mu.Unlock()
+		return err
+	}
 	clock.commit(clockPatch)
 	if p.RampReady() {
 		c.terrainBudget.clockOwned = clockAfterOwned
 	}
-	publishWaterMirror(p, clock, d.Terrain)
 	publishTerrainMirror(p, surfacePlan, accepted)
 	if d.Terrain != nil {
 		p.Scene.Blight.State = d.Terrain.AfterBlight()

@@ -74,7 +74,7 @@ func (c capabilityPreparation) blightReady(seed editdoc.SceneSeed) bool {
 
 type terrainPolicyRead struct {
 	m            *CapabilityManifest
-	view         *editdoc.TerrainPolicyView
+	view         terrainQualificationView
 	points       map[[2]int][2][7]byte
 	legacyHeight bool
 }
@@ -114,17 +114,23 @@ func (r *terrainPolicyRead) cell(x, y int, height bool) error {
 }
 
 // 冷目录完整性、当前实际所需族和干图无依赖是三层；只按实时作者View读取真正H7 stencil。
-func (m *CapabilityManifest) checkShoreSelection(view *editdoc.TerrainPolicyView, x, y int, plans ...*editdoc.TerrainPlan) error {
+func (m *CapabilityManifest) checkShoreSelection(view terrainQualificationView, x, y int, plans ...*editdoc.TerrainPlan) error {
 	s := m.shore
 	if s == nil {
 		return nil
 	}
 	rules := s.Rules
-	if len(plans) == 1 && plans[0] != nil {
+	beforeCreated, afterCreated := rules.TypeCreated, rules.TypeCreated
+	if prefix, ok := view.(interface{ waterCreated() (bool, bool, bool) }); ok {
+		if before, after, bound := prefix.waterCreated(); bound {
+			beforeCreated, afterCreated = before, after
+		}
+	} else if len(plans) == 1 && plans[0] != nil {
 		if wi, ok := plans[0].WaterInfo(); ok {
-			rules.TypeCreated = wi.AfterCreated
+			beforeCreated, afterCreated = wi.BeforeCreated, wi.AfterCreated
 		}
 	}
+	rules.TypeCreated = afterCreated
 	if !rules.TypeCreated || !rules.Enabled || !rules.CliffShore && !rules.RollingShore {
 		return nil
 	}
@@ -133,13 +139,9 @@ func (m *CapabilityManifest) checkShoreSelection(view *editdoc.TerrainPolicyView
 	}
 	for _, after := range []bool{false, true} {
 		phaseRules := rules
-		if len(plans) == 1 && plans[0] != nil {
-			if wi, ok := plans[0].WaterInfo(); ok {
-				phaseRules.TypeCreated = wi.BeforeCreated
-				if after {
-					phaseRules.TypeCreated = wi.AfterCreated
-				}
-			}
+		phaseRules.TypeCreated = beforeCreated
+		if after {
+			phaseRules.TypeCreated = afterCreated
 		}
 		if !phaseRules.TypeCreated {
 			continue

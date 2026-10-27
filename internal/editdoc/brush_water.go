@@ -16,13 +16,14 @@ type waterBrushAnchor struct {
 	ground, water float32
 }
 type waterAuthorStage struct {
-	special *special.Definition
-	events  []specialTraceEvent
-	points  []TerrainPointChange
-	native  *water.NativePointView
-	work    cliff.TopologyWork
-	trace   [32]byte
-	pathing []cliff.ChunkID
+	drawStart, drawEnd uint64
+	special            *special.Definition
+	events             []specialTraceEvent
+	points             []TerrainPointChange
+	native             *water.NativePointView
+	work               cliff.TopologyWork
+	trace              [32]byte
+	pathing            []cliff.ChunkID
 }
 type waterAuthor struct {
 	stages     []waterAuthorStage
@@ -116,6 +117,7 @@ func (a *cliffAuthor) wetMinimum(x, y int) int {
 	return max(0, int(q[6]&15)-(n+2))
 }
 func (a *cliffAuthor) repairWater(x, y int) {
+	defer a.compositeRole(TerrainCompositeCliffRepair)()
 	if a.err != nil || !a.p.d.brushRules.EnforceWaterLimits {
 		return
 	}
@@ -191,6 +193,7 @@ outer:
 	a.write(x, y, q, true)
 }
 func (a *cliffAuthor) clearInvalidRamps() {
+	defer a.compositeRole(TerrainCompositeCliffRepair)()
 	a.chunkPoints(a.primary, func(x, y int) {
 		q := a.point(x, y)
 		if q[4]&0x10 == 0 {
@@ -215,7 +218,12 @@ func (a *cliffAuthor) clearInvalidRamps() {
 }
 
 func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.Transaction) (*waterAuthor, error) {
+	if c := d.compositeCapture; c != nil {
+		c.source = TerrainCompositeWaterWrite
+		c.origin = TerrainWaterOriginDeepShallow
+	}
 	d.nativeHeld[0] = d.nativePoints
+	startDraw := random.Draws()
 	d.nativeHeldCount = 1
 	r := d.terrainRuntime
 	if r == nil || r.water == nil || d.nativePoints == nil || s.begin.Water == nil {
@@ -297,7 +305,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	work := a.work()
 	work.PrimaryDisplayChunks = nil
 	work.Water = true
-	out.stages = append(out.stages, waterAuthorStage{points: first, native: n, work: work, trace: [32]byte(work.TraceKey)})
+	out.stages = append(out.stages, waterAuthorStage{points: first, native: n, work: work, trace: [32]byte(work.TraceKey), drawStart: startDraw, drawEnd: random.Draws()})
 	if t := d.specialPending; t != nil {
 		out.stages[len(out.stages)-1].special = t.after
 	}
@@ -308,6 +316,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	d.nativeHeld[1] = n
 	d.nativeHeldCount = 2
 	// 内部plateau固定sample0/reverse0，size可达10，不受公网size8门影响。
+	if c := d.compositeCapture; c != nil {
+		c.source = TerrainCompositeWaterPlateau
+	}
 	plateau := *s
 	plateau.begin = s.begin
 	plateau.begin.Tool = BrushPlateau
@@ -355,7 +366,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 	pathingChunks := append([]cliff.ChunkID(nil), ph.primary...)
 	pw.PrimaryDisplayChunks = nil
 	pw.Water = true
-	out.stages = append(out.stages, waterAuthorStage{points: points, native: plateauNative, work: pw, trace: [32]byte(pw.TraceKey), pathing: pathingChunks})
+	out.stages = append(out.stages, waterAuthorStage{points: points, native: plateauNative, work: pw, trace: [32]byte(pw.TraceKey), pathing: pathingChunks, drawStart: random.Draws(), drawEnd: random.Draws()})
 	if t := d.specialPending; t != nil {
 		out.stages[len(out.stages)-1].special = t.after
 	}
@@ -371,6 +382,9 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 			return nil, e
 		}
 	}
+	if c := d.compositeCapture; c != nil {
+		c.source = TerrainCompositeWaterCliffFlatten
+	}
 	cliffPoints, _, ca, e := d.planCliffAt(&child, req, random, typ, plateauNative, out.created)
 	if e != nil {
 		return nil, e
@@ -382,7 +396,7 @@ func (d *Document) planWater(s *brushSession, req BrushStamp, random *kkwerand.T
 		if e != nil {
 			return nil, e
 		}
-		out.stages = append(out.stages, waterAuthorStage{points: cliffPoints, native: cn, work: cw, trace: [32]byte(cw.TraceKey)})
+		out.stages = append(out.stages, waterAuthorStage{points: cliffPoints, native: cn, work: cw, trace: [32]byte(cw.TraceKey), drawStart: startDraw, drawEnd: random.Draws()})
 		if t := d.specialPending; t != nil {
 			out.stages[len(out.stages)-1].special = t.after
 			out.stages[len(out.stages)-1].events = t.events

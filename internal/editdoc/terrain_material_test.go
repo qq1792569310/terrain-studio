@@ -168,3 +168,33 @@ func TestR11RampPaletteOnlyEndCancelPreservesHistory(t *testing.T) {
 		})
 	}
 }
+
+func TestR25CompositeAuthorityPrefixAndFold(t *testing.T) {
+	d := waterDoc(t)
+	id := [4]byte{'L', 'd', 'r', 'o'}
+	variation := int32(7)
+	b := CompositeBrush{Structure: CompositeStructure{Kind: CompositeNone}, Material: RampMaterial{Kind: RampGround, GroundID: &id, Variation: &variation}, Height: &CompositeHeight{Tool: BrushRaise}}
+	request := r25Begin(t, d, "grant", b, 1)
+	id[0] = 'X'
+	variation = 31
+	if d.stroke.begin.Composite.Material.GroundID[0] != 'L' || *d.stroke.begin.Composite.Material.Variation != 7 {
+		t.Fatal("Begin设置未深clone")
+	}
+	p := r25Stamp(t, d, "grant", 1, pointWorld(d, 8, 8), false).Change.Terrain
+	if len(p.palette.Grants) != 0 || len(p.palette.Appended) != 1 {
+		t.Fatal("根持有叶授位或丢fullN追加")
+	}
+	first, e := p.Stage(0)
+	if e != nil || len(first.palette.Grants) != 1 || first.palette.Grants[0].Info().BeforePaletteKey != first.info.BeforePaletteKey {
+		t.Fatal("leaf未绑定真实before palette", e)
+	}
+	if d.stroke.begin.MaterialGrant == request.MaterialGrant || d.stroke.begin.MaterialGrant.Info().BeforePaletteKey != p.info.AfterPaletteKey {
+		t.Fatal("Final后活动grant没有预封当前表")
+	}
+	q := *p
+	q.palette = p.palette
+	q.palette.Grants = first.palette.Grants
+	if q.ValidateCompositeSeal() == nil {
+		t.Fatal("root grant泛授权被接纳")
+	}
+}

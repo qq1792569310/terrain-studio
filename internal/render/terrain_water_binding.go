@@ -155,48 +155,105 @@ func terrainWaterResources(input InitialScene) (*TerrainWaterBinding, error) {
 	return b, nil
 }
 
+type terrainPlanWaterState struct {
+	catalog, definition               [32]byte
+	before, after, binding, composite bool
+	origin                            editdoc.TerrainWaterOrigin
+	ensures                           uint32
+}
+
+// 统一小值reader供热Apply和纯恢复报价使用，不能先导出ensures。
+func readTerrainPlanWaterState(p *editdoc.TerrainPlan) (terrainPlanWaterState, bool, error) {
+	if p == nil {
+		return terrainPlanWaterState{}, false, nil
+	}
+	if e := validateTerrainConsumerSeals(p); e != nil {
+		return terrainPlanWaterState{}, false, e
+	}
+	if i, ok := p.CompositeInfo(); ok {
+		return terrainPlanWaterState{catalog: i.WaterCatalogKey, definition: i.WaterDefinitionKey, before: i.BeforeCreated, after: i.AfterCreated, binding: i.HasWaterBinding, composite: true, ensures: i.EnsureCount}, true, nil
+	}
+	i, ok := p.WaterInfo()
+	if !ok {
+		return terrainPlanWaterState{}, false, nil
+	}
+	return terrainPlanWaterState{catalog: i.CatalogKey, definition: i.DefinitionKey, before: i.BeforeCreated, after: i.AfterCreated, binding: true, origin: i.Origin}, true, nil
+}
+
 func planWaterCreated(p *editdoc.TerrainPlan, current bool) (bool, error) {
 	if p == nil {
 		return current, nil
 	}
-	i, ok := p.WaterInfo()
+	i, ok, err := readTerrainPlanWaterState(p)
+	if err != nil {
+		return false, err
+	}
 	if !ok {
 		return current, nil
 	}
-	if i.BeforeCreated != current || current && !i.AfterCreated {
+	if i.before != current || current && !i.after {
 		return false, fmt.Errorf("%w：水ensure前驱或暖类型寿命不同", ErrConflict)
 	}
-	if i.Origin == 0 {
-		if i.AfterCreated != current || len(p.WaterEnsures()) != 0 {
+	if !i.composite && i.origin == 0 || i.composite && !i.binding {
+		if i.after != current || len(p.WaterEnsures()) != 0 {
 			return false, fmt.Errorf("%w：普通Plan不能制造ensure", ErrConflict)
 		}
 		return current, nil
 	}
-	if i.Origin != editdoc.TerrainWaterOriginDeepShallow && i.Origin != editdoc.TerrainWaterOriginCliffTail {
+	if !i.composite && i.origin != editdoc.TerrainWaterOriginDeepShallow && i.origin != editdoc.TerrainWaterOriginCliffTail {
 		return false, fmt.Errorf("%w：水作者来源未授信", ErrUnsupported)
 	}
 	created := current
-	for _, e := range p.WaterEnsures() {
+	ensures := p.WaterEnsures()
+	if i.composite {
+		if uint64(len(ensures)) != uint64(i.ensures) {
+			return false, fmt.Errorf("%w：组合ensure数量不同", ErrConflict)
+		}
+		cursor := uint32(0)
+		for ordinal := 0; ordinal < p.StageCount(); ordinal++ {
+			stage, e := p.CompositeStageInfo(ordinal)
+			if e != nil {
+				return false, e
+			}
+			end := uint64(stage.EnsureStart) + uint64(stage.EnsureCount)
+			if stage.EnsureStart != cursor || end > uint64(len(ensures)) {
+				return false, fmt.Errorf("%w：组合ensure阶段范围不同", ErrConflict)
+			}
+			for _, event := range ensures[stage.EnsureStart:uint32(end)] {
+				if event.Stage != uint32(ordinal) {
+					return false, fmt.Errorf("%w：组合ensure归属阶段不同", ErrConflict)
+				}
+			}
+			cursor = uint32(end)
+		}
+		if cursor != uint32(len(ensures)) {
+			return false, ErrConflict
+		}
+	}
+	for _, e := range ensures {
 		if e.BeforeCreated != created || created && !e.AfterCreated {
 			return false, fmt.Errorf("%w：水ensure事件链断开", ErrConflict)
 		}
 		created = e.AfterCreated
 	}
-	if created != i.AfterCreated {
+	if created != i.after {
 		return false, fmt.Errorf("%w：水创建结果缺原ensure事件", ErrConflict)
 	}
 	return created, nil
 }
 
 func (r *Renderer) candidateWaterCreated(p *editdoc.TerrainPlan) (bool, error) {
-	created, err := planWaterCreated(p, r.scene.water != nil)
-	if err != nil {
-		return false, err
-	}
-	if p != nil {
-		if info, ok := p.WaterInfo(); ok {
+	created := r.scene.water != nil
+	if info, ok, e := readTerrainPlanWaterState(p); e != nil {
+		return false, e
+	} else if ok {
+		if info.before != created || created && !info.after || !info.binding && info.after != created {
+			return false, fmt.Errorf("%w：水候选纯值前驱不同", ErrConflict)
+		}
+		created = info.after
+		if info.binding {
 			binding := r.scene.waterResources
-			if binding == nil || info.CatalogKey != [32]byte(binding.info.CatalogHash) || info.DefinitionKey != [32]byte(binding.source.Definitions[0].Key) {
+			if binding == nil || info.catalog != [32]byte(binding.info.CatalogHash) || info.definition != [32]byte(binding.source.Definitions[0].Key) {
 				return false, fmt.Errorf("%w：水作者没有同体潜在目录", ErrConflict)
 			}
 		}
@@ -211,8 +268,11 @@ func waterActivationBytes(p *editdoc.TerrainPlan, types uint32) (uint64, error) 
 	if p == nil {
 		return 0, nil
 	}
-	i, ok := p.WaterInfo()
-	if !ok || i.BeforeCreated || !i.AfterCreated {
+	i, ok, err := readTerrainPlanWaterState(p)
+	if err != nil {
+		return 0, err
+	}
+	if !ok || i.before || !i.after {
 		return 0, nil
 	}
 	var b terrainByteBudget
@@ -225,13 +285,17 @@ func waterPlanAllowsWrite(p *editdoc.TerrainPlan) bool {
 	if p == nil {
 		return false
 	}
-	i, ok := p.WaterInfo()
-	if !ok || i.CatalogKey == ([32]byte{}) || p.NativeBefore() == nil || p.NativeAfter() == nil {
+	i, ok, err := readTerrainPlanWaterState(p)
+	if err != nil || !ok || i.catalog == ([32]byte{}) || p.NativeBefore() == nil || p.NativeAfter() == nil {
 		return false
 	}
+	if i.composite {
+		// 整笔净写域必须已由private source/role/bit seal封口，不能以anyWater授权。
+		return i.binding
+	}
 	info := p.Info()
-	if i.Origin == editdoc.TerrainWaterOriginDeepShallow {
+	if i.origin == editdoc.TerrainWaterOriginDeepShallow {
 		return info.Kind == editdoc.TerrainPlanWater && !info.History || info.Kind == editdoc.TerrainPlanTopology && info.History && info.HistorySource == editdoc.TerrainHistoryWater
 	}
-	return i.Origin == editdoc.TerrainWaterOriginCliffTail && info.Kind == editdoc.TerrainPlanTopology && (!info.History || info.HistorySource == editdoc.TerrainHistoryTopology)
+	return i.origin == editdoc.TerrainWaterOriginCliffTail && info.Kind == editdoc.TerrainPlanTopology && (!info.History || info.HistorySource == editdoc.TerrainHistoryTopology)
 }

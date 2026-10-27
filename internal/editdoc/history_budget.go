@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 	"unsafe"
+
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 var ErrHistoryAdmissionBusy = errors.New("历史预算准入忙，请保持原命令重试")
@@ -284,6 +286,14 @@ func (v *historyInventory) special(g *specialHistoryGroup, depth int) error {
 	return nil
 }
 func (v *historyInventory) entry(h historyEntry) error {
+	if h.composite != nil {
+		if e := v.region(unsafe.Pointer(h.composite), 1, uint64(unsafe.Sizeof(*h.composite)), 9); e != nil {
+			return e
+		}
+		if e := historySlice(v, h.composite.points, 10); e != nil {
+			return e
+		}
+	}
 	if e := historySlice(v, h.points, 1); e != nil {
 		return e
 	}
@@ -328,6 +338,9 @@ func (v *historyInventory) collect(s historyStorageView) error {
 		}
 	}
 	if s.stroke != nil {
+		if e := historySlice(v, s.stroke.compositeProof, 10); e != nil {
+			return e
+		}
 		if e := v.special(s.stroke.specialBuffered, 0); e != nil {
 			return e
 		}
@@ -702,6 +715,12 @@ func (a *historyBudgetAttempt) endLease(points, native int, stroke *brushSession
 	if e != nil {
 		return 0, e
 	}
+	if stroke.begin.Tool == BrushComposite {
+		n, e = historyAdd(n, uint64(unsafe.Sizeof(compositeHistorySeal{})))
+		if e != nil {
+			return 0, e
+		}
+	}
 	if a.d.cursor >= cap(a.d.history) {
 		c, e := historyCapacity(cap(a.d.history), a.d.cursor+1)
 		if e != nil {
@@ -750,6 +769,41 @@ func (a *historyBudgetAttempt) endLease(points, native int, stroke *brushSession
 func historyBrushSettings(b BrushBegin) (uint64, error) {
 	var n uint64
 	add := func(v uint64) error { var e error; n, e = historyAdd(n, v); return e }
+	if b.Composite != nil {
+		if e := add(uint64(unsafe.Sizeof(*b.Composite))); e != nil {
+			return 0, e
+		}
+		if b.Composite.Structure.CliffID != nil {
+			if e := add(4); e != nil {
+				return 0, e
+			}
+		}
+		if b.Composite.Structure.Operation != nil {
+			if e := add(uint64(unsafe.Sizeof(CliffOperation(0)))); e != nil {
+				return 0, e
+			}
+		}
+		if b.Composite.Material.GroundID != nil {
+			if e := add(4); e != nil {
+				return 0, e
+			}
+		}
+		if b.Composite.Material.Variation != nil {
+			if e := add(4); e != nil {
+				return 0, e
+			}
+		}
+		if b.Composite.Height != nil {
+			if e := add(uint64(unsafe.Sizeof(*b.Composite.Height))); e != nil {
+				return 0, e
+			}
+		}
+	}
+	if b.Composite != nil && b.MaterialGrant != nil {
+		if e := add(uint64(unsafe.Sizeof(*b.MaterialGrant))); e != nil {
+			return 0, e
+		}
+	}
 	if b.Texture != nil {
 		if e := add(uint64(unsafe.Sizeof(*b.Texture))); e != nil {
 			return 0, e
@@ -792,6 +846,19 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 		return nil, e
 	}
 	next := *s
+	if p != nil && p.composite != nil {
+		upper := len(s.compositeProof) + len(p.composite.points)
+		bytes, e := historyMul(uint64(upper), uint64(compositeProofBytes))
+		if e != nil {
+			return nil, e
+		}
+		if e = a.hold(bytes); e != nil {
+			return nil, e
+		}
+		next.compositeProof = make([]TerrainCompositeReplayPoint, len(s.compositeProof), upper)
+		copy(next.compositeProof, s.compositeProof)
+		next.compositeProof = mergeCompositeProof(next.compositeProof, p.composite.points)
+	}
 	pointSlots := uint64(len(s.points))
 	for _, c := range points {
 		index := c.Y*int(a.d.terrain.Width) + c.X
@@ -801,11 +868,11 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	}
 	nativeCount := len(s.nativeRecords)
 	nativeSlots := uint64(nativeCount)
-	if count != 0 && native != nil {
+	if (count != 0 || s.begin.Tool == BrushComposite) && native != nil {
 		for _, w := range native.writes {
 			old, ok := s.nativeRecords[w.TargetSlot]
 			if ok {
-				if old.Before == w.After {
+				if old.Before == w.After || s.begin.Tool == BrushComposite && !compositeNativePayload([]water.NativePointWrite{{Before: old.Before, After: w.After}}) {
 					nativeCount--
 				}
 			} else if w.Before != w.After {
@@ -863,7 +930,7 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 		next.begin.CliffPrefix = nil
 	}
 	lease := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
-	if count != 0 || next.special != nil {
+	if count != 0 || next.special != nil || s.begin.Tool == BrushComposite && nativeCount != 0 {
 		lease, e = a.endLease(count, nativeCount, &next)
 		if e != nil {
 			return nil, e
@@ -877,7 +944,7 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	next.endHistoryCredit = lease
 	entries := a.d.history
 	t := a.d.specialPending
-	if !s.branched && (len(points) != 0 || t != nil && (t.structural || s.special != nil) && changed) {
+	if !s.branched && (len(points) != 0 || s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 || t != nil && (t.structural || s.special != nil) && changed) {
 		entries = entries[:a.d.cursor]
 	}
 	if e = a.project(historyStorageView{entries: entries, directory: a.d.history, stroke: &next, lease: lease}, p, changed); e != nil {

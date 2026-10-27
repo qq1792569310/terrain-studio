@@ -79,6 +79,7 @@ func (q *r10MCPQueue) Submit(cmd app.Command) (app.Job, error) {
 	}
 	if cmd.BrushBegin != nil {
 		v := *cmd.BrushBegin
+		v.Composite = editdoc.CloneCompositeBrush(v.Composite)
 		if v.Cliff != nil {
 			c := *v.Cliff
 			v.Cliff = &c
@@ -122,6 +123,13 @@ func (q *r10MCPQueue) run() {
 		var e error
 		switch cmd.Action {
 		case "brush.begin":
+			if b := cmd.BrushBegin.Composite; b != nil && b.Material.Kind == editdoc.RampGround {
+				snap, err := q.doc.ReadTerrainPalette(cmd.ExpectedRevision)
+				e = err
+				if e == nil {
+					cmd.BrushBegin.MaterialGrant, e = q.materials.Grant(cmd.DocID, snap.CurrentPaletteKey, *b.Material.GroundID)
+				}
+			}
 			if cmd.BrushBegin.Tool == editdoc.BrushRamp && cmd.BrushBegin.Ramp != nil && cmd.BrushBegin.Ramp.Entry == editdoc.RampComposite && cmd.BrushBegin.Ramp.Material != nil && cmd.BrushBegin.Ramp.Material.Kind == editdoc.RampGround {
 				snap, err := q.doc.ReadTerrainPalette(cmd.ExpectedRevision)
 				e = err
@@ -225,6 +233,17 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc-1", Revision: 1, SourceSHA: sha256.Sum256(body)}, Ground: height.Ground(), View: water.GroundView{Width: width, Height: width, Points: points, Deformation: water.GroundDeformationInactive}}
+	// R25独立full夹具显式绑定真实28B；旧legacy/ramp夹具原域保持。
+	if len(ramp) > 1 && ramp[1] {
+		native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: width, Height: width, CenterX: -1024, CenterY: -1024, GroundCount: 1, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = doc.BindNativePoints("doc-1", 1, native); e != nil {
+			t.Fatal(e)
+		}
+		snapshot.View.Native = native
+	}
 	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
 	input := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(groundID)}, CliffIDs: []cliff.FourCC{cliff.FourCC(cliffID)}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
 	planSelection, compileCold := cliff.PlanSelection, cliff.CompileCold
@@ -608,5 +627,32 @@ func TestR11MCPRampDiscoveryAndCommandsUseRealQueue(t *testing.T) {
 		if !bytes.Contains(w.Body.Bytes(), []byte(`"isError":true`)) {
 			t.Fatal("CAS/完整参数/私有字段未拒", w.Body.String())
 		}
+	}
+}
+
+func TestR25MCPCompositeDiscoveryAndCommandsUseRealQueue(t *testing.T) {
+	s, q := r10MCPServer(t, true, true)
+	tools := mcpTools()
+	if len(tools) != 8 {
+		t.Fatal("组合错误增加工具数量", len(tools))
+	}
+	schema, e := json.Marshal(tools)
+	if e != nil || !bytes.Contains(schema, []byte(`"const":"composite"`)) || !bytes.Contains(schema, []byte(`"Structure"`)) {
+		t.Fatal("MCP缺第四Begin arm", e)
+	}
+	begin := app.Command{ID: "r25-b", Action: "brush.begin", DocID: "doc-1", ExpectedRevision: 1, BrushBegin: &editdoc.BrushBegin{StrokeID: "r25", Tool: editdoc.BrushComposite, RulesID: q.rules, Size: 1, Shape: editdoc.BrushSquare, Composite: &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampNothing}}}}
+	r10QueueJob(t, s, q, begin)
+	stamp := app.Command{ID: "r25-s", Action: "brush.stamp", DocID: "doc-1", ExpectedRevision: 1, BrushStamp: &editdoc.BrushStamp{StrokeID: "r25", Sequence: 1, World: [2]float64{64, 64}}}
+	job := r10QueueJob(t, s, q, stamp)
+	if job.Revision != 2 || job.Noop {
+		t.Fatal("共同队列没有真正作者提交", job)
+	}
+	memo := r10QueueJob(t, s, q, stamp)
+	if !memo.Replayed || memo.Revision != 2 {
+		t.Fatal("真实memo重新执行", memo)
+	}
+	r10QueueJob(t, s, q, app.Command{ID: "r25-e", Action: "brush.end", DocID: "doc-1", ExpectedRevision: 2, BrushEnd: &editdoc.BrushEnd{StrokeID: "r25", LastSequence: 1}})
+	if !q.doc.State().CanUndo {
+		t.Fatal("公网真实组合没有一项history")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"math"
 	"sort"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
 )
 
@@ -106,6 +107,7 @@ type SchedulePatch struct {
 }
 
 type scheduleRoot struct {
+	tileQuery                                NativeTileQueryInfo
 	copied                                   uint64
 	pendingPages                             *pageNode[Key]
 	pendingCount                             uint32
@@ -119,6 +121,123 @@ type scheduleRoot struct {
 }
 
 type ScheduleStageConsumer func(ScheduleExecution) error
+
+// 返回现有不可变目录借用及其真实cap元数据；不得分配、重入文档或执行I/O。
+type ScheduleNativePrefixHolder func() ([]*water.NativePointView, uint64)
+
+// Native不在State物理页账内；独立信用保留上一真实并集和尚在构造的临时体。
+type scheduleNativeCredit struct {
+	current  *water.NativePointView
+	owned    uint64
+	building uint64
+}
+
+func scheduleNativeMarginal(before, after *water.NativePointView) (uint64, error) {
+	if before == after {
+		return 0, nil
+	}
+	var roots [2]*water.NativePointView
+	roots[0], roots[1] = before, after
+	owned, e := water.NativePointsOwnedBytes(roots[:])
+	if e != nil {
+		return 0, e
+	}
+	base, e := water.NativePointsOwnedBytes(roots[:1])
+	if e != nil || owned < base {
+		return 0, fault(CapacityExceeded, "schedule-native-credit", "双根边际不含前驱")
+	}
+	return owned - base, nil
+}
+
+func (c *scheduleNativeCredit) advance(current *water.NativePointView) error {
+	delta, e := scheduleNativeMarginal(c.current, current)
+	if e != nil {
+		return e
+	}
+	if delta > c.building || delta > math.MaxUint64-c.owned {
+		return fault(CapacityExceeded, "schedule-native-credit", "实际Native构造超出前置信用")
+	}
+	c.owned += delta
+	c.current = current
+	c.building = 0
+	return nil
+}
+
+func scheduleScratchFits(cap uint64, parts ...uint64) bool {
+	for _, n := range parts {
+		if n > cap {
+			return false
+		}
+		cap -= n
+	}
+	return true
+}
+
+func scheduleNativeScratchBytes(count uint64) (uint64, uint64, error) {
+	if count > uint64(int(^uint(0)>>1)) || count > math.MaxUint64/8 || count > math.MaxUint64/2 {
+		return 0, 0, fault(CapacityExceeded, "schedule-marker", "根目录尺寸溢出")
+	}
+	capacity := uint64(1)
+	for capacity < 2*count {
+		if capacity > math.MaxUint64/2 {
+			return 0, 0, fault(CapacityExceeded, "schedule-marker", "Many表尺寸溢出")
+		}
+		capacity *= 2
+	}
+	if capacity > uint64(int(^uint(0)>>1))/8 {
+		return 0, 0, fault(CapacityExceeded, "schedule-marker", "Many表超地址域")
+	}
+	return count * 8, capacity * 8, nil
+}
+
+func scheduleNativeStageUpper(s *State, id ChunkID, kind ScheduleActionKind) (uint64, error) {
+	if s.native == nil || kind != ScheduleBuild && kind != ScheduleHeight {
+		return 0, nil
+	}
+	// scheduled的两条normal分支均只写本块最多5×5点；页号目录留在栈上。
+	x, y, e := s.layout.chunk(id)
+	if e != nil {
+		return 0, e
+	}
+	var pageIDs [25]uint32
+	count, points := 0, uint64(0)
+	for row := y * 4; row <= min(y*4+4, s.layout.info.Height-1); row++ {
+		for col := x * 4; col <= min(x*4+4, s.layout.info.Width-1); col++ {
+			points++
+			page := (row*s.layout.info.Width + col) >> 8
+			seen := false
+			for _, q := range pageIDs[:count] {
+				seen = seen || q == page
+			}
+			if !seen {
+				pageIDs[count] = page
+				count++
+			}
+		}
+	}
+	// 对应nativePointPage的record/key/coverage字段；128覆盖104B元数据及对齐。
+	pageBytes := 256*uint64(unsafe.Sizeof(water.NativePointRecord{})) + 128
+	pages := (uint64(s.native.Info().PointCount) + 255) / 256
+	// Apply页目录和返回writes的append按已定Go1.26容量上界2N；两个Native map固定头共256B。
+	n := uint64(unsafe.Sizeof(water.NativePointView{}))
+	for _, term := range []struct{ count, size uint64 }{{pages, 16}, {uint64(count), pageBytes + 64}, {points, 3*uint64(unsafe.Sizeof(water.NativePointWrite{})) + uint64(unsafe.Sizeof(water.NativePointNormal{})) + 4 + 32}, {1, 256}} {
+		v, e := checkedMul(term.count, term.size)
+		if e != nil {
+			return 0, e
+		}
+		n, e = checkedAdd(n, v)
+		if e != nil {
+			return 0, e
+		}
+	}
+	return n, nil
+}
+
+func PrepareScheduleMarkerConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer, heldNative ScheduleNativePrefixHolder) (SchedulePatch, error) {
+	return guardNativeRead(func() (SchedulePatch, error) {
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil, heldNative)
+	})
+}
 
 // 寻路反馈只属于这次同步调用，不留入历史或公网载荷。
 type SchedulePathingResult struct {
@@ -214,11 +333,16 @@ func scheduleChunkBytes(v ChunkSchedule) []byte {
 }
 
 func (r *scheduleRoot) seal(l *GridLayout) {
+	if r.tileQuery.Representation != NativeTileQueryUnknown {
+		r.tileQuery.Order = r.order
+		sealNativeTileQuery(&r.tileQuery)
+	}
 	r.pending = pageKey(r.pendingPages)
 	h := sha256.New()
 	h.Write([]byte("R11/Schedule/1"))
 	key := pageKey(r.chunks)
 	h.Write(key[:])
+	h.Write(r.tileQuery.StateKey[:])
 	for _, k := range []Key{r.scope, r.bootstrap, r.pending, r.coverage} {
 		h.Write(k[:])
 	}
@@ -384,7 +508,7 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	if n.slots != 0 || n.chunks != nil || n.groundPublications != nil {
 		return nil, fault(IdentityMismatch, "schedule-cold", "逻辑初根夹带已执行体或发布")
 	}
-	r := &scheduleRoot{}
+	r := &scheduleRoot{tileQuery: newNativeTileQuery(n)}
 	h := sha256.New()
 	h.Write([]byte("V3LogicalColdBounds1/PNUp1"))
 	h.Write(n.layout.info.Key[:])
@@ -498,23 +622,23 @@ func destroyScheduledChunk(s *State, id ChunkID) {
 
 // 请求进入唯一worker以后才补齐这些前驱，当前desired相机不参与已冻结事务的重验。
 func prepareScheduleNative(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits) (SchedulePatch, error) {
-	return prepareSchedule(before, in, snapshot, limits, nil, nil, true)
+	return prepareSchedule(before, in, snapshot, limits, nil, nil, true, nil)
 }
 
 // consumer同步返回后只允许其最新BP继续pin该冻结Stage，不得把阶段发往队列或另留历史。
 func PrepareScheduleConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, nil, false)
+		return prepareSchedule(before, in, snapshot, limits, consume, nil, false, nil)
 	})
 }
 
 // 生产Doc必须同步消费真实层0；nil不能冒作一次无净变化的执行。
 func PrepareSchedulePathingConsumed(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathing SchedulePathingConsumer) (SchedulePatch, error) {
 	return guardNativeRead(func() (SchedulePatch, error) {
-		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil)
+		return prepareSchedule(before, in, snapshot, limits, consume, pathing, consume == nil, nil)
 	})
 }
-func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, collect bool) (SchedulePatch, error) {
+func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, limits Limits, consume ScheduleStageConsumer, pathingConsumer SchedulePathingConsumer, collect bool, heldNative ScheduleNativePrefixHolder) (SchedulePatch, error) {
 	if !before.Scheduled() || snapshot.Stamp != before.stamp || in.DocID != before.stamp.DocumentID || in.AuthorRevision != before.stamp.Revision || in.BeforeOrder != before.schedule.order || in.Tick != before.schedule.tick || in.BeforeSurfaceKey != before.key || in.BeforeScheduleKey != before.schedule.key || in.CurrentPaletteKey != before.PaletteKey() || in.LayoutKey != before.layout.info.Key || in.Policy.BootstrapKey != before.schedule.bootstrap {
 		return SchedulePatch{}, fault(IdentityMismatch, "schedule-input", "worker真实前驱、tick或冷根不符")
 	}
@@ -560,6 +684,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	root.copied = 0
 	root.resident = nil
 	root.order = order
+	root.tileQuery.LastConsumedCount = 0
 	// 来源已转成此笔真实维护目标；未resident者会以下面的height dirty继续保留。
 	root.heightSources = nil
 	n.schedule = &root
@@ -567,8 +692,112 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	var pinned *State
 	var borrowed *State
 	var liveBound uint64
-	checkPeak := func(extra uint64) error {
-		states := []*State{n}
+	nativeCredit := scheduleNativeCredit{current: before.native}
+	var beforeNative [1]*water.NativePointView
+	beforeNative[0] = before.native
+	nativeBase, e := water.NativePointsOwnedBytes(beforeNative[:])
+	if e != nil {
+		return SchedulePatch{}, e
+	}
+	checkPeak := func(extra uint64, nativeBuild ...uint64) error {
+		var markerExtra, nativeRequested uint64
+		if len(nativeBuild) > 1 {
+			return fault(CapacityExceeded, "schedule-native-credit", "构造信用重复")
+		}
+		if len(nativeBuild) == 1 {
+			nativeRequested = nativeBuild[0]
+		}
+		if nativeRequested > extra {
+			return fault(CapacityExceeded, "schedule-native-credit", "Native信用超过整段信用")
+		}
+		metadata := uint64(0)
+		if heldNative != nil {
+			if e := nativeCredit.advance(n.native); e != nil {
+				return e
+			}
+			held, heldMetadata := heldNative()
+			metadata = heldMetadata
+			count, e := checkedAdd(uint64(len(held)), 2)
+			if e != nil {
+				return e
+			}
+			count, e = checkedAdd(count, uint64(len(out.Executions)))
+			if e != nil {
+				return e
+			}
+			if pinned != nil {
+				count, e = checkedAdd(count, 1)
+				if e != nil {
+					return e
+				}
+			}
+			if borrowed != nil {
+				count, e = checkedAdd(count, 1)
+				if e != nil {
+					return e
+				}
+			}
+			dir, table, e := scheduleNativeScratchBytes(count)
+			if e != nil {
+				return e
+			}
+			baseMeta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+			if !scheduleScratchFits(cap, liveBound, nativeCredit.owned, metadata, baseMeta, dir, table) {
+				return fault(CapacityExceeded, "schedule-marker", "前缀目录首次分配前超信用")
+			}
+			roots := make([]*water.NativePointView, int(count))
+			copy(roots, held)
+			roots[len(held)], roots[len(held)+1] = before.native, n.native
+			index := len(held) + 2
+			if pinned != nil {
+				roots[index] = pinned.native
+				index++
+			}
+			if borrowed != nil {
+				roots[index] = borrowed.native
+				index++
+			}
+			for _, step := range out.Executions {
+				roots[index] = step.Surface.native
+				index++
+			}
+			limits := water.NativePointLimits{MaxOwnedBytes: InstanceBudgetBytes, MaxWorkSteps: 1 << 24}
+			workspace, e := water.NativePointsOwnedManyWorkspace(roots, limits)
+			if e != nil {
+				return e
+			}
+			if workspace > table {
+				return fault(CapacityExceeded, "schedule-marker", "Many实际scratch超过前报价")
+			}
+			if !scheduleScratchFits(cap, liveBound, nativeCredit.owned, metadata, baseMeta, dir, workspace) {
+				return fault(CapacityExceeded, "schedule-marker", "前缀并集目录首次分配前超信用")
+			}
+			out.PeakBytes = max(out.PeakBytes, liveBound+nativeCredit.owned+metadata+baseMeta+dir+workspace)
+			owned, e := water.NativePointsOwnedManyBytes(roots, limits)
+			if e != nil {
+				return e
+			}
+			if owned < nativeBase {
+				return fault(CapacityExceeded, "schedule-marker", "前缀并集不含当前基底")
+			}
+			nativeCredit.owned = owned - nativeBase
+			markerExtra = nativeCredit.owned + metadata
+			// 根目录和Many表只属上面的词法scratch；下个State目录窗口不再持有。
+			roots = nil
+		}
+		stateCount := 1 + len(out.Executions)
+		if pinned != nil {
+			stateCount++
+		}
+		if borrowed != nil {
+			stateCount++
+		}
+		stateDir := uint64(stateCount) * 8
+		if !scheduleScratchFits(cap, liveBound, markerExtra, schedulePatchBytes(out), scheduleMetadataReserve(before), heightWorkspace, stateDir) {
+			return fault(CapacityExceeded, "schedule-marker", "State目录首次分配前超信用")
+		}
+		states := make([]*State, 1, stateCount)
+		states[0] = n
 		if pinned != nil {
 			states = append(states, pinned)
 		}
@@ -582,7 +811,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		pages := (uint64(n.layout.info.ChunkWidth)*uint64(n.layout.info.ChunkHeight) + 255) / 256
 		freezeOwned := 8192 + (pages*8+8)*512
 		freezeScratch := memoryUnionWorkspace(states, []*State{before}) + (pages*8+8)*16*64
-		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + markerExtra + stateDir
 		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
 			return fault(CapacityExceeded, "schedule-freeze", "票据/目录freeze首次分配前信用不足")
 		}
@@ -593,13 +822,14 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
 		live := memoryUnion(states, []*State{before})
-		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace + markerExtra + stateDir
 		if live > cap || meta > cap-live || extra > cap-live-meta {
 			return fault(CapacityExceeded, "schedule-candidate", "真实held阶段/候选与本阶段分配前上界超过预留")
 		}
 		out.PeakBytes = max(out.PeakBytes, live+meta+extra)
 		// 下一重体操作在此上界内；下次freeze后以真实仍活分配重基，不能累计流量。
-		liveBound = live + extra
+		liveBound = live + extra - nativeRequested
+		nativeCredit.building = nativeRequested
 		return nil
 	}
 	freezeStage := func(kind ScheduleActionKind, id ChunkID) (ScheduleExecution, error) {
@@ -681,7 +911,18 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return e
 		}
 		upper += 2 * schedulePatchBytes(out)
-		if e = checkPeak(upper); e != nil {
+		nativeUpper := uint64(0)
+		if heldNative != nil {
+			nativeUpper, e = scheduleNativeStageUpper(n, id, kind)
+			if e != nil {
+				return e
+			}
+			upper, e = checkedAdd(upper, nativeUpper)
+			if e != nil {
+				return e
+			}
+		}
+		if e = checkPeak(upper, nativeUpper); e != nil {
 			return e
 		}
 		work := TopologyWork{TraceKey: scope, Ramp: true, nativeBaseline: snapshot.View.Native}
@@ -731,7 +972,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		out.Touched = appendUnique(out.Touched, id)
 		action(kind, id, oldDirty)
-		if kind == ScheduleBuild || kind == ScheduleHeight {
+		if kind == ScheduleBuild || kind == ScheduleHeight || kind == ScheduleMaterial && heldNative != nil {
 			return emit(kind, id)
 		}
 		return nil
@@ -909,6 +1150,16 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		set(v)
 	}
+	// 5E54B0先56D8C0低位/Build，再进入独立5B1F70；Build清0是取消pending，不冒一次消费。
+	for _, id := range n.layout.ColdChunkOrder() {
+		v := get(id)
+		if v.Dirty&8 != 0 {
+			consumeNativeTileQuery(&root, id)
+			v.Dirty &^= 8
+			set(v)
+			action(ScheduleTileQueryConsume, id, v.Dirty)
+		}
+	}
 	if n.runtimeCount > before.runtimeCount {
 		if n.stamp.Revision == ^uint64(0) {
 			return SchedulePatch{}, fault(CapacityExceeded, "schedule-revision", "作者版本溢出")
@@ -1020,6 +1271,20 @@ func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
 }
 
 func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
+	if r.tileQuery.Representation == NativeTileQueryKnownUniform00 {
+		old := pageGet(r.chunks, uint32(v.ID))
+		if old.Dirty&8 == 0 && v.Dirty&8 != 0 {
+			r.tileQuery.Pending8Count++
+		}
+		if old.Dirty&8 != 0 && v.Dirty&8 == 0 {
+			r.tileQuery.Pending8Count--
+		}
+		if r.tileQuery.Pending8Count == 0 {
+			r.tileQuery.Pending8Key = Key{}
+		} else {
+			r.tileQuery.Pending8Key = r.tileQuery.ProducerTraceKey
+		}
+	}
 	old := pageGet(r.chunks, uint32(v.ID))
 	if old == v {
 		return

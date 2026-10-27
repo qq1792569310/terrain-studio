@@ -152,6 +152,10 @@ func (d *Document) resetNativeCandidate() {
 	d.pendingNativeErr = nil
 	d.nativeHeld = [4]*water.NativePointView{}
 	d.nativeHeldCount = 0
+	d.nativeCompleted = nil
+	d.compositeCapture = nil
+	d.compositeReplay = nil
+	d.compositeGroundIndex = nil
 }
 func (d *Document) ReadNativePoints(docID string, revision uint64) (*water.NativePointView, error) {
 	d.mu.RLock()
@@ -168,13 +172,20 @@ func (d *Document) ReadNativePoints(docID string, revision uint64) (*water.Nativ
 // 作者三段同时保活的旧根先从Apply候选额度扣除，不能只报最后一个根。
 func (d *Document) nativeLimitsFor(base *water.NativePointView) water.NativePointLimits {
 	l := d.nativeLimits()
-	if base == nil || d.nativeHeldCount == 0 {
+	if base == nil || d.nativeHeldCount == 0 && len(d.nativeCompleted) == 0 {
 		return l
 	}
-	var roots [5]*water.NativePointView
+	var roots [16]*water.NativePointView
 	copy(roots[:], d.nativeHeld[:d.nativeHeldCount])
-	roots[d.nativeHeldCount] = base
-	n, e := water.NativePointsOwnedBytes(roots[:d.nativeHeldCount+1])
+	count := d.nativeHeldCount
+	if len(d.nativeCompleted) > len(roots)-count-1 {
+		l.MaxOwnedBytes = 0
+		return l
+	}
+	copy(roots[count:], d.nativeCompleted)
+	count += len(d.nativeCompleted)
+	roots[count] = base
+	n, e := water.NativePointsOwnedBytes(roots[:count+1])
 	if e != nil || n < base.Info().OwnedBytes {
 		l.MaxOwnedBytes = 0
 		return l

@@ -291,7 +291,15 @@ func (d *Document) planRamp(s *brushSession, req BrushStamp, random *kkwerand.Tr
 	}
 	if !valid {
 		for _, xy := range changed {
-			a.write(xy[0], xy[1], d.pointValue(xy[1]*w+xy[0]), true)
+			old := d.pointValue(xy[1]*w + xy[0])
+			if d.compositeCapture != nil && a.p.nativeBase() != nil {
+				var e error
+				old, e = a.p.nativeBase().AuthorPoint(uint32(xy[1]*w + xy[0]))
+				if e != nil {
+					return nil, nil, e
+				}
+			}
+			a.write(xy[0], xy[1], old, true)
 		}
 		r.failed = true
 		return a.p.changes(), r, a.err
@@ -346,7 +354,7 @@ func (d *Document) planRamp(s *brushSession, req BrushStamp, random *kkwerand.Tr
 			v[4] &^= 0x80
 		case RampKeep:
 		}
-		a.write(xy[0], xy[1], v, true)
+		func() { defer a.compositeRole(TerrainCompositeInternalMaterial)(); a.write(xy[0], xy[1], v, true) }()
 	}
 	// 5A8D10先收全首次角点，再统一置位，不能边扫描边递归修形。
 	var fill [][2]int
@@ -372,12 +380,13 @@ func (d *Document) planRamp(s *brushSession, req BrushStamp, random *kkwerand.Tr
 	for _, xy := range fill {
 		v := a.point(xy[0], xy[1])
 		v[4] |= 16
-		a.write(xy[0], xy[1], v, true)
+		func() { defer a.compositeRole(TerrainCompositeCliffRepair)(); a.write(xy[0], xy[1], v, true) }()
 	}
 	a.chunkPoints(a.primary, func(x, y int) {
 		v := a.point(x, y)
 		k := newTerrainPathingKernelPalette(&a.p, d.pathing, r.palette)
 		if v[4]&0x20 != 0 && !k.canBlight(x, y) {
+			defer a.compositeRole(TerrainCompositeBlightCleanup)()
 			v[4] &^= 0x20
 			a.write(x, y, v, false)
 		}

@@ -18,6 +18,8 @@ type TopologyBindInput struct {
 	Limits   Limits
 }
 type TopologyWork struct {
+	// 仅已证NOTH尾的独立0008请求；marker维护本身不生产该位。
+	TileQueryChunks                                        []ChunkID
 	Water                                                  bool
 	PrimaryDisplayChunks, DirtyRebuildChunks, HeightChunks []ChunkID
 	PathingPoints, QualificationPoints                     []PointID
@@ -1321,6 +1323,9 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	r.copied = 0
 	r.resident = append([]ChunkID(nil), before.schedule.resident...)
 	r.order = order
+	if len(original.TileQueryChunks) > 0 {
+		r.tileQuery.LastProducedCount = 0
+	}
 	r.required = order
 	r.heightSources = heightSources
 	r.copied += heightCopied
@@ -1369,6 +1374,10 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 			mark(id, 0x0004)
 		}
 	}
+	for _, id := range original.TileQueryChunks {
+		mark(id, 8)
+		produceNativeTileQuery(&r, id, original.TraceKey)
+	}
 	for _, v := range updates {
 		scheduleSet(&r, v)
 	}
@@ -1384,5 +1393,8 @@ func PrepareAuthor(before *State, in TopologyInput, order uint64) (*TopologyPlan
 	p.patch.Next = n
 	p.info.Cost = n.Cost()
 	sp := SchedulePatch{Next: n, Before: before.ScheduleInfo(), After: n.ScheduleInfo(), Surface: p.Patch(), CopiedBytes: r.copied}
+	for _, id := range original.TileQueryChunks {
+		sp.Actions = append(sp.Actions, ScheduleAction{Kind: ScheduleTileQueryProduce, Chunk: id, Dirty: 8})
+	}
 	return p, sp, nil
 }

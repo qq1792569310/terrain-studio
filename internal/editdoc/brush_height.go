@@ -69,7 +69,12 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 	y0, y1 := max(0, cy-size+1), min(h-1, cy+size-1)
 	anchor := s.anchor
 	if !s.hasAnchor {
-		q, e := d.pointKnown(cy*w + cx)
+		q, e := func() ([7]byte, error) {
+			if d.pendingInputNative != nil {
+				return d.pendingInputNative.AuthorPoint(uint32(cy*w + cx))
+			}
+			return d.pointKnown(cy*w + cx)
+		}()
 		if e != nil {
 			return nil, 0, e
 		}
@@ -171,6 +176,11 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 
 // 原5A65A0/5A6710以深度优先访问八邻点；用显式栈保顺序，避免Go调用栈随地图扩大。
 func (p *pointPlan) relax(chunks [][2]int) error {
+	if c := p.d.compositeCapture; c != nil {
+		old := c.role
+		c.role = TerrainCompositeHeightLimitRepair
+		defer func() { c.role = old }()
+	}
 	w, h := int(p.d.terrain.Width), int(p.d.terrain.Height)
 	r := p.d.brushRules
 	gradient := float32(0)

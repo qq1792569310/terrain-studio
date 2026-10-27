@@ -157,17 +157,18 @@ type TerrainPolicy func(TerrainIntent) error
 type BrushTool string
 
 const (
-	BrushRaise   BrushTool = "raise"
-	BrushLower   BrushTool = "lower"
-	BrushPlateau BrushTool = "plateau"
-	BrushNoise   BrushTool = "noise"
-	BrushSmooth  BrushTool = "smooth"
-	BrushTexture BrushTool = "texture"
-	BrushBlight  BrushTool = "blight"
-	BrushCliff   BrushTool = "cliff"
-	BrushRamp    BrushTool = "ramp"
-	BrushDeep    BrushTool = "deep"
-	BrushShallow BrushTool = "shallow"
+	BrushRaise     BrushTool = "raise"
+	BrushLower     BrushTool = "lower"
+	BrushPlateau   BrushTool = "plateau"
+	BrushNoise     BrushTool = "noise"
+	BrushSmooth    BrushTool = "smooth"
+	BrushTexture   BrushTool = "texture"
+	BrushBlight    BrushTool = "blight"
+	BrushCliff     BrushTool = "cliff"
+	BrushRamp      BrushTool = "ramp"
+	BrushDeep      BrushTool = "deep"
+	BrushShallow   BrushTool = "shallow"
+	BrushComposite BrushTool = "composite"
 )
 
 type BrushShape string
@@ -192,6 +193,7 @@ type TextureBrush struct {
 	Variation int32
 }
 type BrushBegin struct {
+	Composite   *CompositeBrush              `json:"Composite,omitempty"`
 	Water       *WaterBrush                  `json:"Water,omitempty"`
 	CliffPrefix *cliff.CliffPrefixTransition `json:"-"`
 	StrokeID    string

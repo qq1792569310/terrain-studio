@@ -1,8 +1,10 @@
 # V3 开发约定
 
+2026-10-27：当前[R25／0.17.5组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论；[static-r2](tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。最新有限已验仍是0.17.4。根已冻结case6的单队列、最多五实际叶、私有来源位证、单Replay历史、真实marker热尾与Mode1正常rules-null的双角色Uniform00域；原0008三组及560280完整契约均已交，不再列资料等待。以[最终合同](tmp/r25-composite-root/coordination-r0/contract-freeze-r13.json)、[内向halo补订](tmp/r25-560280-delivery-a2-r0/contract.md)、[顺序／恢复澄清](tmp/r25-composite-root/coordination-r0/order-and-restore-clarification-r17.json)和[r19写集](tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)为当前依据，旧封候选保形成时事实。R25共72路径上限（A43／B11／C18），未来有限候选71主／6包，未运行、不预填子项或通过。除[r22精确格式授权](tmp/r25-composite-root/coordination-r0/format-grant-r22.json)外，开发owner不运行Go／gofmt／产品，由根集中验收；实现及验收分两次检查点保存。
+
 2026-10-27：最新有限已验为[R24／0.17.4](docs/ACCEPTANCE-0.17.4.md)。[正式计划](docs/R24-HISTORY-BUDGET-PLAN.md)的全作者历史cap存储、End租约、同锁actual快照、TryLock／三attempt及owner窗口完成限定验收：根集中parser／类型通过，CPU按11＋3＋1逐主重置归并15主63子，首次race15主63子／3包通过；已冻高度Begin／Stamp／End→Undo→Redo的HTTP完整四阶段289×7B及四个完成新帧通过，Save0／PNG0／冷重开0，唯一实例已严格受控Stop。CPU的renderer=nil只证gate／lease／Process原语，真实Tick／Capture接线属源码复核，HTTP另证真实新帧；PNG0不冒0.17.4图像查看。不含Composite／新GPU矩阵，不新增公网H字段；完整1:1总目标仍active。已测EXE实际来源为46a06e35f833a69042fd09fd98c016de9ff1bedf加构建时两测试与build脚本dirty，2105项选源保持；后续维护提交不替换构建来源。
 
-560480契约已经用户交付，根已全文消费A的[限定源审](tmp/r23-native-refresh-a-r1/audit.md)：marker外扩重同步、0008独立tile-byte消费者，NOTR descriptor与tile rawcode分域，F0正文无file writer证明。不再以等待该用户报告作当前待办；R24不实现这些新编辑功能，不撤销R21已验，也不恢复原软件／PE／IDA取证。
+560480契约已经用户交付，根已全文消费A的[限定源审](tmp/r23-native-refresh-a-r1/audit.md)：marker外扩重同步、0008独立tile-byte消费者，NOTR descriptor与tile rawcode分域，F0正文无file writer证明。不再以等待该用户报告作当前待办；R24未实现这些新编辑功能，R25按上列限定合同接续，不撤销R21已验，也不恢复原软件／PE／IDA取证。
 
 旧“qualified普通DOO必然nilPlan、尾／bridge／恢复必须另修”的前提已由[根源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)及[A限定源审](tmp/r25-doo-qualified-a-r0/ready.json)撤回：RampReady包含TopologyReady，正式load先绑定runtime，DOO真实作者变化已有StampOnly Plan。早期Growth无Plan不能推出最终成功ChangeSet无Plan；本轮仅未额外验qualified普通DOO成功尾／呈现／恢复，不把此范围限制写成既定生产缺口或用户缺证。
 
@@ -58,7 +60,7 @@
 ## 实施、验证与提交
 
 - 先分析并落盘完整施工计划和接口，根审定后实施。后续每阶段按两次检查点提交：计划与实现完成后一次；修复和验收完成后一次。计划不单独提交，维护说明随相应检查点；不追改已封存阶段的提交节奏。
-- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现已保存为600e82a，修复＋限定验收检查点为9a7c919；R24计划＋完整实现为46a06e3，修复＋限定验收随本轮9MD／两测试／一build脚本形成第二检查点，具体提交由根保存，不预填SHA，不把有限通过写成总目标完成。
+- A-1的“计划＋实现”检查点为e7ad497，“修复＋验收”检查点为5515efa，[有限集中验收](docs/ACCEPTANCE-0.17.1.md)及GPU测试夹具六处维修已归档，生产选源保持。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](docs/ACCEPTANCE-0.17.2.md)保实际结果；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现已保存为600e82a，修复＋限定验收检查点为9a7c919；R24计划＋完整实现为46a06e3，修复＋限定验收为db53f16054d073771c896d826f939558c05e505f。R25由该基线接续，未来检查点尚未生成，不预填SHA，不把有限通过写成总目标完成。
 - 完成本批全部生产路径、直接合同与跨层接线后，先做适用的语法/格式静态核，再交根集中执行直接相关 CPU/race、必要 GPU、HTTP/MCP 真实编辑、新帧与保存重开。失败集中收集，完整修复后集中复验。
 - 只验证本批改动及直接影响；不跑旧整仓/完整 FW suite、无关大矩阵或普通 FPS 对比。开发 owner 不自行穿插功能测试或产品运行。
 - 每个实现/验收检查点用独立中文提交记录实际改动、验证范围和未完成事项；实现提交明确尚未完成验收，不能把局部通过写成完整目标完成。只有根有 Git 写入权，提交前逐项核暂存白名单，保留用户无关改动。

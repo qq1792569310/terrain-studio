@@ -170,6 +170,7 @@ type FixedShadowState struct {
 	Objects         []Object
 	Integrity       AssetKey
 	terrainBoundary terrainBoundary
+	markerBasis     terrainMarkerBasis
 }
 
 // Direction是Kaiju XZY世界坐标中光线传播方向，光照取dot(normal,-Direction)。

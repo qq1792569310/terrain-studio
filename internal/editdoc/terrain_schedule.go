@@ -37,8 +37,47 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	var bpLive uint64
 	var pathing *pathingPlan
 	lastKeys := map[cliff.ChunkID]cliff.Key{}
+	markerCalls := &terrainMarkerTrace{}
 	pathingLive := func() uint64 { return maintenancePathingBytes(pathing, lastKeys) }
+	docLive := func() (uint64, error) {
+		n, e := historyAdd(bpLive, blightPatchBytes(bp))
+		if e != nil {
+			return 0, e
+		}
+		n, e = historyAdd(n, pathingLive())
+		if e != nil {
+			return 0, e
+		}
+		return historyAdd(n, markerTraceMetadataBytes(markerCalls))
+	}
 	consume := func(step cliff.ScheduleExecution) error {
+		if (step.Kind == cliff.ScheduleBuild || step.Kind == cliff.ScheduleMaterial) && step.Surface.NativePoints() != nil {
+			upper, e := markerAppendUpper(markerCalls, step.Surface.NativePoints())
+			if e != nil {
+				return e
+			}
+			live, e := docLive()
+			if e != nil {
+				return e
+			}
+			if e = d.preflightDocWorkspace(live, upper); e != nil {
+				return e
+			}
+			l := step.Surface.Layout().Info()
+			x, y := uint32(step.Chunk)%l.ChunkWidth*4, uint32(step.Chunk)/l.ChunkWidth*4
+			rect, e := cliff.NormalizeMarkerRefresh(l.Width-1, l.Height-1, [4]int64{int64(y), int64(x), int64(min(y+4, l.Height-1)), int64(min(x+4, l.Width-1))})
+			if e != nil {
+				return e
+			}
+			source := TerrainMarkerScheduledBuild
+			if step.Kind == cliff.ScheduleMaterial {
+				source = TerrainMarkerScheduledMaterial
+			}
+			if e = appendMarkerRefresh(markerCalls, source, TerrainMarkerNoLeaf, in.BeforeOrder, step.Surface.ScheduleInfo().Order, [32]byte(step.Surface.ScheduleInfo().Key), step.Surface.NativePoints(), rect); e != nil {
+				return e
+			}
+			markerCalls.info.RetainedBytes = uint64(unsafe.Sizeof(*markerCalls)) + uint64(cap(markerCalls.refresh))*uint64(unsafe.Sizeof(TerrainMarkerRefresh{})) + uint64(cap(markerCalls.prefix))*8
+		}
 		if step.Kind != cliff.ScheduleBuild && step.Kind != cliff.ScheduleHeight && step.Kind != cliff.ScheduleBlight {
 			return nil
 		}
@@ -47,7 +86,10 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e != nil {
 			return e
 		}
-		live := bpLive + blightPatchBytes(bp) + pathingLive()
+		live, e := docLive()
+		if e != nil {
+			return e
+		}
 		if e = d.preflightDocWorkspace(live, upper+8192+blight.OwnedUnionWorkspaceBytes); e != nil {
 			return e
 		}
@@ -75,7 +117,11 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		}
 		// 每块首次分配前合计BP与WPM，不能让两者各占满同一Doc信用。
 		upper := d.pathingWorkspaceUpper(1) + (128 << 10)
-		if e := d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), upper); e != nil {
+		live, e := docLive()
+		if e != nil {
+			return cliff.SchedulePathingResult{}, e
+		}
+		if e := d.preflightDocWorkspace(live, upper); e != nil {
 			return cliff.SchedulePathingResult{}, e
 		}
 		if pathing == nil {
@@ -93,16 +139,26 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			}
 			lastKeys[step.Chunk] = key
 		}
-		if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), 0); e != nil {
+		live, e = docLive()
+		if e != nil {
+			return cliff.SchedulePathingResult{}, e
+		}
+		if e = d.preflightDocWorkspace(live, 0); e != nil {
 			return cliff.SchedulePathingResult{}, e
 		}
 		return feedback, nil
 	}
-	sp, e := cliff.PrepareSchedulePathingConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing)
+	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing, func() ([]*water.NativePointView, uint64) {
+		return markerCalls.prefix, markerTraceMetadataBytes(markerCalls)
+	})
 	if e != nil {
 		return ChangeSet{}, e
 	}
-	if e = d.preflightDocWorkspace(bpLive+blightPatchBytes(bp)+pathingLive(), d.paletteWorkspaceUpper()); e != nil {
+	live, e := docLive()
+	if e != nil {
+		return ChangeSet{}, e
+	}
+	if e = d.preflightDocWorkspace(live, d.paletteWorkspaceUpper()); e != nil {
 		return ChangeSet{}, e
 	}
 	delta, e := d.paletteDelta(r.surface, sp.Next, 0)
@@ -120,7 +176,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	bp.Cost.ExportBytes = bp.Next.SelectedExportBytes(bp.ChangedChunks) + bp.Next.SelectedExportBytes(bp.RemovedChunks)
 
 	after := sp.Next.Info()
-	p := &TerrainPlan{before: snapshot.Stamp, next: after.GroundStamp, surface: sp.Surface, blight: bp, palette: delta, schedule: sp}
+	p := &TerrainPlan{before: snapshot.Stamp, next: after.GroundStamp, surface: sp.Surface, blight: bp, palette: delta, schedule: sp, markerTrace: markerCalls}
 	p.blightNewBytes = bpLive
 	p.blightBudgetReady = true
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: after.GroundStamp.Revision, Kind: TerrainPlanTopology, EventKind: TerrainEventMaintenance, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, AfterSurfaceKey: after.Key, BeforeBlightKey: r.blight.Info().Key, AfterBlightKey: bp.Next.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AfterLayerKey: sp.Next.LayerState().Info().Key, TraceKey: [32]byte(sp.After.Key), AuthorChanged: len(delta.Appended) > 0, RuntimeChanged: r.surface.Info().DerivedKey != after.DerivedKey || r.blight.Info().DerivedKey != bp.Next.Info().DerivedKey, NativeMaintenance: true, SurfaceCost: sp.Next.Cost(), BlightCost: bp.Cost, BeforeOrder: sp.Before.Order, AfterOrder: sp.After.Order, BeforeAuthorKey: r.surface.AuthorKey(), AfterAuthorKey: sp.Next.AuthorKey(), BeforePaletteKey: r.surface.PaletteKey(), AfterPaletteKey: sp.Next.PaletteKey(), MaterialUniverseKey: cliff.Key(r.materials.info.Key), CommittedScopeKey: sp.After.ScopeKey, BeforeSchedule: sp.Before, AfterSchedule: sp.After, Ramp: true}

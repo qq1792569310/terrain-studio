@@ -447,7 +447,17 @@ func mcpTools() []mcpTool {
 	rampBody := map[string]any{"oneOf": []any{mcpObject(map[string]any{"Entry": map[string]any{"const": "native"}}, "Entry"), mcpObject(map[string]any{"Entry": map[string]any{"const": "composite"}, "Material": map[string]any{"oneOf": materialBranches}}, "Entry", "Material")}}
 	rampBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "ramp"}, "RulesID": str, "Ramp": rampBody}, "StrokeID", "Tool", "RulesID", "Ramp")
 	waterBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"type": "string", "enum": []string{"deep", "shallow"}}, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "RulesID": str, "Water": mcpObject(map[string]any{"CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4)}, "CliffID")}, "StrokeID", "Tool", "Size", "Shape", "RulesID", "Water")
-	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin}}
+	structureBranches := []any{}
+	for _, kind := range []string{"none", "ramp"} {
+		structureBranches = append(structureBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": kind}}, "Kind"))
+	}
+	for _, kind := range []string{"deep", "shallow"} {
+		structureBranches = append(structureBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": kind}, "CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4)}, "Kind", "CliffID"))
+	}
+	structureBranches = append(structureBranches, mcpObject(map[string]any{"Kind": map[string]any{"const": "cliff"}, "CliffID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Operation": map[string]any{"type": "integer", "enum": []int{0, 1, 2, 3, 4}}}, "Kind", "CliffID", "Operation"))
+	compositeBody := mcpObject(map[string]any{"Structure": map[string]any{"oneOf": structureBranches}, "Material": map[string]any{"oneOf": materialBranches}, "Height": mcpObject(map[string]any{"Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "noise", "smooth"}}}, "Tool")}, "Structure", "Material")
+	compositeBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "composite"}, "RulesID": str, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "Composite": compositeBody}, "StrokeID", "Tool", "RulesID", "Size", "Shape", "Composite")
+	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin, compositeBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
 	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = []string{"open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}
@@ -536,6 +546,20 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	var begin, cliff map[string]json.RawMessage
 	if err := json.Unmarshal(find(outer, "BrushBegin"), &begin); err != nil {
 		return cmd, err
+	}
+	if cmd.BrushBegin.Tool == editdoc.BrushComposite {
+		for _, name := range []string{"Texture", "Cliff", "Water", "Ramp"} {
+			if len(find(begin, name)) > 0 {
+				return cmd, errors.New("Composite不得携旧工具正文，包括null")
+			}
+		}
+		if err := decodeCompositeBegin(find(begin, "Composite"), cmd.BrushBegin.Composite); err != nil {
+			return cmd, err
+		}
+		return cmd, nil
+	}
+	if len(find(begin, "Composite")) > 0 {
+		return cmd, errors.New("旧工具不得携Composite，包括null")
 	}
 	isWater := cmd.BrushBegin.Tool == editdoc.BrushDeep || cmd.BrushBegin.Tool == editdoc.BrushShallow
 	if raw := find(begin, "Water"); len(raw) > 0 && !isWater {
@@ -649,6 +673,79 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	cmd.BrushBegin.Cliff.CliffID = id
 	cmd.BrushBegin.Cliff.Operation = editdoc.CliffOperation(operation)
 	return cmd, nil
+}
+
+func decodeCompositeBegin(raw json.RawMessage, b *editdoc.CompositeBrush) error {
+	if b == nil {
+		return errors.New("Composite必须显式为对象")
+	}
+	var body, structure, material map[string]json.RawMessage
+	if e := mcpDecode(raw, &body); e != nil {
+		return e
+	}
+	find := func(m map[string]json.RawMessage, name string) json.RawMessage {
+		for k, v := range m {
+			if strings.EqualFold(k, name) {
+				return v
+			}
+		}
+		return nil
+	}
+	if e := mcpDecode(find(body, "Structure"), &structure); e != nil || structure == nil {
+		return errors.New("Structure必须显式为对象")
+	}
+	if e := mcpDecode(find(body, "Material"), &material); e != nil || material == nil {
+		return errors.New("Material必须显式为对象")
+	}
+	for _, v := range []json.RawMessage{find(structure, "Kind"), find(material, "Kind")} {
+		if len(v) == 0 || bytes.Equal(bytes.TrimSpace(v), []byte("null")) {
+			return errors.New("Kind必须显式为非null字符串")
+		}
+	}
+	s := &b.Structure
+	switch s.Kind {
+	case editdoc.CompositeNone, editdoc.CompositeRamp:
+		if len(find(structure, "CliffID")) > 0 || len(find(structure, "Operation")) > 0 {
+			return errors.New("此结构不得出现CliffID/Operation，包括null")
+		}
+	case editdoc.CompositeCliff, editdoc.CompositeDeep, editdoc.CompositeShallow:
+		id, e := decodeCommandFourCC(find(structure, "CliffID"))
+		if e != nil || id == ([4]byte{}) || s.CliffID == nil {
+			return errors.New("结构需要非零四字CliffID")
+		}
+		*s.CliffID = id
+		if s.Kind == editdoc.CompositeCliff {
+			if len(find(structure, "Operation")) == 0 || bytes.Equal(bytes.TrimSpace(find(structure, "Operation")), []byte("null")) || s.Operation == nil {
+				return errors.New("cliff需要显式Operation0..4")
+			}
+		} else if len(find(structure, "Operation")) > 0 {
+			return errors.New("deep/shallow不得携Operation，包括null")
+		}
+	default:
+		return errors.New("结构Kind无效")
+	}
+	if b.Material.Kind == editdoc.RampGround {
+		id, e := decodeCommandFourCC(find(material, "GroundID"))
+		if e != nil || b.Material.GroundID == nil || b.Material.Variation == nil || len(find(material, "Variation")) == 0 || bytes.Equal(bytes.TrimSpace(find(material, "Variation")), []byte("null")) {
+			return errors.New("ground需要显式四字ID及Variation")
+		}
+		*b.Material.GroundID = id
+	} else if len(find(material, "GroundID")) > 0 || len(find(material, "Variation")) > 0 {
+		return errors.New("此材质不得携GroundID/Variation，包括null")
+	}
+	if v := find(body, "Height"); len(v) > 0 {
+		if b.Height == nil || bytes.Equal(bytes.TrimSpace(v), []byte("null")) {
+			return errors.New("Height只有省略才跳过，不接受null")
+		}
+		var height map[string]json.RawMessage
+		if e := mcpDecode(v, &height); e != nil {
+			return e
+		}
+		if len(find(height, "Tool")) == 0 {
+			return errors.New("Height需要Tool")
+		}
+	}
+	return editdoc.ValidateCompositeBrush(b)
 }
 
 func decodeCommandFourCC(raw json.RawMessage) ([4]byte, error) {

@@ -10,6 +10,7 @@ import (
 
 // 显式续帧保留原立即DFS返回点；depth的比较用int，写stamp才截byte。
 func (a *cliffAuthor) layerDFS(x, y, typ, depth int) {
+	defer a.compositeRole(TerrainCompositeCliffRepair)()
 	type frame struct{ x, y, layer, depth, next int }
 	stack := []frame{{x, y, int(a.point(x, y)[6] & 15), depth, 0}}
 	w := int(a.p.d.terrain.Width)
@@ -89,6 +90,7 @@ func (a *cliffAuthor) ordinaryType(x, y int) int {
 	return -1
 }
 func (a *cliffAuthor) majorityRepair(x, y, majority int) {
+	defer a.compositeRole(TerrainCompositeCliffRepair)()
 	found := -1
 outer:
 	for nx := x - 2; nx <= x+1; nx++ {
@@ -119,6 +121,7 @@ outer:
 	}
 }
 func (a *cliffAuthor) typeDFS(x, y, depth int) {
+	defer a.compositeRole(TerrainCompositeCliffRepair)()
 	w := int(a.p.d.terrain.Width)
 	if a.stamps[y*w+x] == 0 {
 		return
@@ -158,6 +161,7 @@ func (a *cliffAuthor) typeDFS(x, y, depth int) {
 
 // 5A6320：full flags7比较、f32修复幅度、固定30度tan半径和cos下降核，写回只替换低14。
 func (a *cliffAuthor) heightLimit(x, y int) {
+	defer a.compositeRole(TerrainCompositeHeightLimitRepair)()
 	if a.err != nil {
 		return
 	}

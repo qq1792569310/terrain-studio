@@ -62,7 +62,16 @@ func (d *Document) planBlight(s *brushSession, request BrushStamp, random *kkwer
 					}
 					if roll <= d.brushRules.Blight.DCT[(ny-y+2)*5+nx-x+2] {
 						value[4] = value[4]&0xf0 | d.blightGround&15
-						if err := p.setValue(neighbor, value); err != nil {
+						old := TerrainCompositeDirect
+						if c := d.compositeCapture; c != nil {
+							old = c.role
+							c.role = TerrainCompositeInternalMaterial
+						}
+						err := p.setValue(neighbor, value)
+						if c := d.compositeCapture; c != nil {
+							c.role = old
+						}
+						if err != nil {
 							return nil, err
 						}
 					}

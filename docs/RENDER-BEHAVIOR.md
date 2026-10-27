@@ -1,5 +1,11 @@
 # D-01：当前渲染行为矩阵
 
+2026-10-27：当前[R25／0.17.5](R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论；[static-r2](../tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](../tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](../tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
+
+560280的原输入是row／col／rowEnd／colEnd，先扩一tile再clamp；Set扫描expanded coarse矩形，Clear为fine两端inset3。halo只向SetFine矩形内部延一像素，既非仅全图clip，也非限回Clear；空Clear只跳清理，仍保Set与实际trace。NOTH／UNNOTH还生产独立dirty8；Build／Material有marker尾但不自动生产8，P pass在low/build后仅消费尚pending8，Build清8不能虚记consume。[用户完整交付与补订](../tmp/r25-560280-delivery-a2-r0/contract.md)已经闭合资料gate，没有以“等待420B”省略实现。
+
+Mode1正常rules-null的target621／query625数值恒00，P保真实来源／尺寸、不同角色和生产消费元数据，ValueBufferBytes=0；不引入无用时间模拟或两张数组，不声称原机现场mode。Shadow／Boundary手工选项与GeometryMode独立，不为Uniform00新限制合法组合。M的SourceKnownWarm与CanonicalProof分开：CP保实际Runtime／basis，无refresh旧height／M只推进bound Native／Order，保持marker正文、LastRefresh与链；unknown CP仍unknown，同Doc／layout／definition／Order强门保持，不以目标冷marker覆盖旧CP。
+
 2026-10-27：最新有限已验为[R24／0.17.4](ACCEPTANCE-0.17.4.md)，最近实际查看图像仍为R21／0.17.3。本轮[owner窗口](R24-HISTORY-BUDGET-PLAN.md)包Tick与真实Capture，按需刷新owner成本，等待不持Doc锁／c.mu／Process票／GPU锁。CPU renderer=nil只证gate／lease／Process原语，真实接线属源码复核，HTTP另证四个匹配强Receipt的新帧；PNG0不冒新视觉查看。B渲染Go、shader、ABI及图像算法未改，未新增GPU矩阵；逻辑CPU预算不冒driver／Go heap实测。
 
 旧qualified普通DOO必然nilPlan、需另修尾／bridge／恢复的前提已由[源码复核](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回：正式runtime绑定及StampOnly成功Plan已在；本轮只保qualified成功尾／呈现／恢复未额外验的范围，不能把源审冒该成功流已验。

@@ -141,6 +141,9 @@ func (m *terrainMaterialData) plan(delta ChangeSet, state *cliff.State) (*terrai
 		return nil, fmt.Errorf("%w：材质作用域必须有同体Plan/表证", ErrConflict)
 	}
 	want := delta.TerrainPlan.PaletteDelta()
+	if e := m.validateCompositePalette(delta.TerrainPlan, delta.DocID); e != nil {
+		return nil, e
+	}
 	got := delta.TerrainMaterials
 	if !paletteDeltaEqual(*got, want) || got.UniverseKey != m.state.Universe.Info().Key || got.BeforePaletteKey != m.state.PaletteKey || got.BeforeCount != uint32(len(m.state.GroundIDs)) || got.AfterPaletteKey != editdoc.TerrainPaletteKey(got.AfterGroundIDs) || !sameTerrainGroundIDs(got.AfterGroundIDs, state.GroundIDs()) || len(got.AfterGroundIDs) != len(m.state.GroundIDs)+len(got.Appended) || !slices.Equal(got.AfterGroundIDs[:len(m.state.GroundIDs)], m.state.GroundIDs) {
 		return nil, fmt.Errorf("%w：完整palette前驱/Plan/append序不同", ErrConflict)
@@ -184,6 +187,50 @@ func (m *terrainMaterialData) plan(delta ChangeSet, state *cliff.State) (*terrai
 		}
 	}
 	return &out, nil
+}
+
+// 根空grant和叶私有grant必须一起证明；完整头与append原序逐段严格折叠。
+func (m *terrainMaterialData) validateCompositePalette(p *editdoc.TerrainPlan, doc string) error {
+	if err := p.ValidateCompositeSeal(); err != nil {
+		return err
+	}
+	if _, ok := p.CompositeInfo(); !ok {
+		return nil
+	}
+	root := p.PaletteDelta()
+	if len(root.Grants) != 0 {
+		return fmt.Errorf("%w：组合根不得携叶grant", ErrConflict)
+	}
+	key, count, appended := m.state.PaletteKey, len(m.state.GroundIDs), 0
+	for ordinal := 0; ordinal < p.StageCount(); ordinal++ {
+		stage, err := p.Stage(ordinal)
+		if err != nil || stage == nil {
+			return ErrConflict
+		}
+		leaf := stage.PaletteDelta()
+		if leaf.UniverseKey != root.UniverseKey || leaf.BeforePaletteKey != key || leaf.BeforeCount != uint32(count) || len(leaf.AfterGroundIDs) != count+len(leaf.Appended) || len(leaf.AfterGroundIDs) > len(root.AfterGroundIDs) || !slices.Equal(leaf.AfterGroundIDs, root.AfterGroundIDs[:len(leaf.AfterGroundIDs)]) || leaf.AfterPaletteKey != editdoc.TerrainPaletteKey(leaf.AfterGroundIDs) {
+			return fmt.Errorf("%w：组合叶完整palette前驱/头不同", ErrConflict)
+		}
+		for _, grant := range leaf.Grants {
+			if err = validatePaletteGrant(grant, doc, m.state.Universe, key); err != nil {
+				return err
+			}
+		}
+		if len(leaf.Appended) != 0 && len(leaf.Grants) == 0 {
+			return fmt.Errorf("%w：组合叶append缺真实前缀grant", ErrConflict)
+		}
+		for _, item := range leaf.Appended {
+			if appended >= len(root.Appended) || item != root.Appended[appended] {
+				return fmt.Errorf("%w：组合append未精确折叠", ErrConflict)
+			}
+			appended++
+		}
+		key, count = leaf.AfterPaletteKey, len(leaf.AfterGroundIDs)
+	}
+	if key != root.AfterPaletteKey || count != len(root.AfterGroundIDs) || appended != len(root.Appended) {
+		return fmt.Errorf("%w：组合palette折叠末端不同", ErrConflict)
+	}
+	return nil
 }
 
 func paletteDeltaEqual(a, b editdoc.TerrainPaletteDelta) bool {

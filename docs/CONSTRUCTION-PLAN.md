@@ -1,14 +1,16 @@
 # V3 施工计划与当前路线
 
+2026-10-27：当前[R25／0.17.5](R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论。冻结的case6覆盖结构→材质→可选尾高度、最多五实际叶／基线加叶最多六逻辑状态、一次外层ChangeSet与单Replay历史、真实M热刷新、Mode1正常空rules的逻辑P双角色与原H／End lease／owner窗口。原三组与560280资料等待已清零。[r19实际范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)为A43＋B11＋C18＝72跟踪路径；A的Many仅为真实marker Native前缀作具名并集计量，不放宽五完成叶／旧端点帽或全局root限制。[static-r2](../tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](../tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](../tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。[候选71主／6包](../tmp/r25-composite-root/coordination-r0/finite-verification-plan-r14.json)不预填子项、通过结果或提交SHA。
+
 2026-10-27：最新有限已验为[R24／0.17.4历史容量补全](ACCEPTANCE-0.17.4.md)，[25件实现计划](R24-HISTORY-BUDGET-PLAN.md)的限定门全部通过。固定10旧＋5新＝15主／3包，CPU按11＋3＋1逐主重置归并15主63子，race首次15主63子；真实HTTP完整四阶段289×7B和四完成新帧通过，Save0／PNG0／冷重开0。parser／类型、实际构建及严格Stop已核，修复与限定验收由根保存第二检查点；不冒完整1:1或物理内存峰值。
 
-本轮只补history真实存储／End lease／纯值policy／owner窗口，不包含Composite。560480用户报告已交，A限定源审已封；marker外扩重同步、0008独立tile-byte消费者、NOTR descriptor／tile rawcode和F0 writer证据分域已入当前事实，不再列等待用户报告。它们的新编辑功能另阶段实施，R21已验保持。
+R24只补history真实存储／End lease／纯值policy／owner窗口，不包含Composite。560480用户报告已交，A限定源审已封；marker外扩重同步、0008独立tile-byte消费者、NOTR descriptor／tile rawcode和F0 writer证据分域已入当前事实，不再列等待用户报告。R25按已交27／n4及28／n5接续限定模块，R21已验保持。
 
 旧qualified普通DOO必然nilPlan而必须另修bridge／tail／恢复的前提，已由[根源码复核](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)及[A审计](../tmp/r25-doo-qualified-a-r0/ready.json)撤回：正式load绑定runtime，DOO真实作者变化已有StampOnly。早期Growth还无Plan不能推最终缺Plan；当前只保“R24未额外验qualified成功尾／呈现／恢复”的范围，不据此自动安排独立必修或新增用户取证。
 
 2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)，本模块不再列待办。[计划](R21-NATIVE-PATHING-PLAN.md)的31路径实现不变；后置报告及[补授既有intake纠错](../tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)累计33件，新增范围仅文档；直接29主＝24旧（含3更名）＋5新，六包类型、CPU28＋1归并29主64子、首次race29主64子和真实HTTP／恢复／一图／Save1／新PID冷读通过。0100／同步selector1反馈／low6／逐call键与预算已闭有限合同；FullBuild全WORD清0及原顺序保留，global820000／this524／其它writer等仍UNKNOWN，完整目标继续active。
 
-R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。没有生产／测试／版本／GUI施工；528F30完整组合仍仅候选。0.17.3／9a7c919及实际EXE来源保持，完整目标active。
+R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。该阶段没有生产／测试／版本／GUI施工，528F30组合形成时仅候选；其case6现由R25限定实施。R22的0.17.3／9a7c919及实际EXE来源保形成时事实，完整目标active。
 
 2026-10-27前版已验[R18 C-1／0.17.2](ACCEPTANCE-0.17.2.md)：25路径实现V3正向高度保暖WPM兼容策略，几何／PN／bounds继续更新。类型四包及维修两包、CPU按27＋2归并29主45子、race首次29主45子、四图HTTP／两Save／新PID冷读均通过。[R19事实纠错](R19-CALLBACK-DOMAIN-REVIEW.md)撤回“原history同步terrain layer0而V3延M”的已证差异及即时层0方案；54A650直接对象域不证明地形层0策略，完整副作用仍UNKNOWN。该候选已移出当前待办，未立产品实施；完整目标继续进行。
 
@@ -29,6 +31,8 @@ R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／2
 唯一Save逻辑Written为DOO／WPM，独立ByteChanged仅DOO；W3E完整7B恢复且未写，WPM正文原样但逻辑重写，DOO9条、普通字段／特殊尾／512B前缀／其它成员保真。R004已由冻结remove删除，最终冷目录必需7种；旧reopen错误要求8种的失败原件保留，c-http-r3只改两方法按initialProjection／finalProjection取事前必需集，R005仍实际Ready。attributes已写checksum仅消费布局，不声称独立有效性。
 
 ## 当前基线
+
+R25实现基线为R24修复＋限定验收提交`db53f16054d073771c896d826f939558c05e505f`。当前0.17.5为源码／版本声明，尚无本版已测EXE；不能用该基线或未来实现提交替换下列0.17.4真实构建来源。
 
 R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[实际产品构建](../tmp/r24-history-budget-root/product-build-session-r0/build-result.json)来自该提交加当时internal/app/history_budget_test.go、internal/editdoc/history_budget_test.go与scripts/build.ps1三项dirty；EXE20583424B／mtime UTC ticks639286736684159850，CLI／PE／RC／应用0.17.4，AMD64，2105项实际选源前后保持。真实go-work在全新bin验收槽且requested=actual；后续维护提交不替换实际构建来源，详见[0.17.4报告](ACCEPTANCE-0.17.4.md)。
 
@@ -52,7 +56,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存；R24计划＋完整实现46a06e3与本轮修复＋限定验收分开，第二检查点随9MD／两测试／一脚本由根保存，不预填SHA、不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存；R24计划＋完整实现46a06e3和修复＋限定验收db53f16已分开保存；R25后续检查点由根按当前门另存，不预填未来SHA、不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -73,7 +77,7 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 
 | 范围 | 当前边界与实施门 |
 |---|---|
-| 其余地形工具与组合 | 完整528F30组合及未覆盖的混合作者语义仍需完整模块。当前已有含Noise的五种高度工具、干陆层级、荒芜和坡道不重复列为未实现 |
+| 其余地形工具与组合 | R25正在实施528F30 case6的已冻组合、M热尾及Mode1正常空rules域，尚未验收；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |

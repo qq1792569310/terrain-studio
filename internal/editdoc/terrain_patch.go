@@ -96,6 +96,9 @@ func (p *pointPlan) setValue(index int, value [7]byte) error {
 		after.Slot = uint32(target)
 		after.Words[2] = after.Words[2]&0x00ffffff | old.Words[2]&0xff000000
 		after.KnownMask[2] = after.KnownMask[2]&0x00ffffff | old.KnownMask[2]&0xff000000
+		if e := p.d.captureCompositePoint(water.NativePointWrite{SourceSlot: uint32(index), TargetSlot: uint32(target), Before: old, After: after}); e != nil {
+			return e
+		}
 		if p.records == nil {
 			p.records = map[int]water.NativePointRecord{}
 		}

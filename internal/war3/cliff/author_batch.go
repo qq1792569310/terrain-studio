@@ -9,19 +9,29 @@ type AuthorBatch struct {
 	current *State
 	next    GroundStamp
 	used    uint32
+	limit   uint32
 }
 
 func BeginAuthorBatch(before *State, next GroundStamp) (*AuthorBatch, error) {
 	if before == nil || !before.Scheduled() || next.DocumentID != before.stamp.DocumentID || next.SourceSHA != before.stamp.SourceSHA || next.Revision < before.stamp.Revision || next.Revision-before.stamp.Revision > 1 {
 		return nil, fault(IdentityMismatch, "author-batch", "外层一次作者身份无效")
 	}
-	return &AuthorBatch{current: before, next: next}, nil
+	return &AuthorBatch{current: before, next: next, limit: 3}, nil
+}
+
+// 组合作者的五个真实叶共享一次Next，不改变旧Water三段许可。
+func BeginCompositeAuthorBatch(before *State, next GroundStamp) (*AuthorBatch, error) {
+	b, e := BeginAuthorBatch(before, next)
+	if e == nil {
+		b.limit = 5
+	}
+	return b, e
 }
 func validAuthorBatch(s *State, in UpdateInput) bool {
 	return s != nil && in.batch != nil && in.batch.before == s.key && in.batch.next == in.Next
 }
 func (b *AuthorBatch) Prepare(in TopologyInput, order uint64) (*TopologyPlan, SchedulePatch, error) {
-	if b == nil || b.used >= 3 || in.Next != b.next || in.Before.Stamp != b.current.stamp {
+	if b == nil || b.used >= b.limit || in.Next != b.next || in.Before.Stamp != b.current.stamp {
 		return nil, SchedulePatch{}, fault(IdentityMismatch, "author-batch", "内段顺序或版本无效")
 	}
 	in.batch = &authorBatchPermit{b.current.key, b.next}

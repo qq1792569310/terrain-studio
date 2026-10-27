@@ -1,5 +1,34 @@
 # V3 当前协议与证据
 
+2026-10-27：当前[R25／0.17.5](R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论；[static-r2](../tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](../tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](../tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。REST `/v1/commands`与MCP `v3_command`新增同一`Tool="composite"`第四正文arm，仍由原队列和CAS／memo裁决；既有工具的正文和限制保持。公开请求没有private leaf grant、来源位证、M trace、P状态或资源控制入口。原三组及560280用户资料已交；资料源审、CPU原语、真实热operator、实际新帧、PNG／保存冷读分层记录，互不冒充。
+
+组合Begin的`Composite`必须有`Structure`与`Material`：结构为none／cliff／deep／shallow／ramp；cliff带四字节CliffID和Operation0..4，deep／shallow仅带CliffID，none／ramp不带两者。材质为keep／ground／blight／nothing／unnothing，只有ground带GroundID与Variation−1..31。`Height`省略才跳尾高度，出现时只含raise／lower／plateau／noise／smooth的Tool，显式null拒绝；Size1..8、circle／square沿公共域。none＋keep＋无Height为空程序而拒绝。混入旧Texture／Cliff／Water／Ramp字段（含null）、未知／重复字段或客户端grant均拒绝；旧Ramp的native／composite入口不因此改变Size／Shape协议。
+
+下面是无需资源ID的请求形状，DocID、ExpectedRevision与RulesID须取当前状态；作业接纳仍不表示作者提交或新帧完成。
+
+```json
+{
+  "ID": "composite-begin-1",
+  "DocID": "current-doc",
+  "ExpectedRevision": 1,
+  "Action": "brush.begin",
+  "BrushBegin": {
+    "StrokeID": "composite-stroke-1",
+    "RulesID": "rules-from-current-state",
+    "Tool": "composite",
+    "Size": 2,
+    "Shape": "square",
+    "Composite": {
+      "Structure": { "Kind": "none" },
+      "Material": { "Kind": "nothing" },
+      "Height": { "Tool": "raise" }
+    }
+  }
+}
+```
+
+一次Stamp只有一个外层ChangeSet／job／尾槽，最多五实际叶；Water保三段，ramp内部执行材质而跳外层材质，尾Height仍继续。合法同值调用可保Stage／RuntimeChanged／NativeMaintenance与Order；无真实运行变化且无需NativeMaintenance的Noop不排渲染。合法memo不重放计划、CRT、H callback或新帧；Undo／Redo只产生一次HistoryReplay。未来限定验收为[71主／6包候选](../tmp/r25-composite-root/coordination-r0/finite-verification-plan-r14.json)，当前未运行；独立7B／palette／Native／marker／顺序gold须在got之前审定，公网不为验收增加私有debug字段。
+
 2026-10-27：最新有限已验[R24／0.17.4](ACCEPTANCE-0.17.4.md)。H按cap／实际backing／活动map高水位与未兑换End lease计受管逻辑CPU存储；HistoryBytes仍是旧quota，redo原已clear，不称指针泄漏。Doc纯值回调只TryLock；Growth严格增高水位，唯一Final在persistent commit前。Doc解锁后actual快照接回D并撤本H信用，CP／tail／render Peak仍按最后holder；CPU11＋3＋1归并15主63子及首次race15主63子／3包通过，不冒Go heap／GC／driver峰值。
 
 Tick与真实Capture全程同一owner窗口，按需刷新真实quote；worker在Process票外等，活动H期间owner无锁ctx等待归账后继续真实Capture，不以空packet冒present。证据分层保持：CPU的renderer=nil只证gate／lease／Process原语，正式Tick／Capture接线经源码复核；本次HTTP仅以已冻高度Begin／Stamp／End→Undo→Redo另证四阶段完整289×7B、后继M／Scope与强Receipt新token／sample，Save0／PNG0／冷重开0，唯一实例严格受控Stop。异步terrainOwned只减的已审范围不推广为全部CPU内存；PNG0没有0.17.4新图像查看结论。

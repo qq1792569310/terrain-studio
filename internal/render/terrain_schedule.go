@@ -61,6 +61,9 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	if s.terrainMaterials == nil || p == nil || s.blight == nil || s.blight.source.State == nil || delta.terrainBinding == nil || delta.terrainBinding.plan != p {
 		return q, ErrConflict
 	}
+	if e = validateTerrainConsumerSeals(p); e != nil {
+		return q, e
+	}
 	i := p.Info()
 	if delta.DocID != id.DocID || delta.BaseRevision != id.Revision || delta.Revision != i.Revision || i.BeforeOrder != id.Order || delta.terrainBinding.beforeOrder != id.Order || delta.terrainBinding.afterOrder != i.AfterOrder || i.BeforeAuthorKey != s.terrain.state.AuthorKey() || i.BeforePaletteKey != s.terrain.state.PaletteKey() || i.BeforeSchedule != s.terrain.state.ScheduleInfo() {
 		return q, ErrConflict
@@ -99,9 +102,20 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	}
 	var work terrainByteBudget
 	renderWork := p.BudgetRenderWork()
-	if renderWork.RetireReferenceCount != 0 || renderWork.WaterChunks != 0 {
+	marker, markerWork := p.MarkerTraceInfo()
+	if renderWork.RetireReferenceCount != 0 || renderWork.WaterChunks != 0 || markerWork && marker.TextureChunkUpper != 0 {
 		// 追加退休目录时旧buffer仍活；此owner实际前缀不属于纯Plan helper。
 		work.add(uint64(len(r.pendingRetire)), 2*uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+	}
+	if markerWork && marker.TextureChunkUpper != 0 && r.target != nil {
+		for _, bindings := range r.target.textureBindings {
+			work.add(uint64(len(bindings)), 4*uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		}
+		for _, page := range r.modelPages {
+			if page != nil {
+				work.add(uint64(len(page.cliffBindings)), 4*uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+			}
+		}
 	}
 	// 对象与固定影子事件可能与scheduled同笔；只为真实输入事件预扣，clean不复制全图。
 	events := max(len(delta.ObjectEvents), len(delta.Upsert)+len(delta.Updated)+len(delta.Remove))
@@ -141,17 +155,32 @@ func terrainPlanWorkspace(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64
 	if p == nil || p.AfterSurface() == nil || !p.AfterSurface().Scheduled() {
 		return 0, 0, ErrInvalidInput
 	}
+	if e := validateTerrainConsumerSeals(p); e != nil {
+		return 0, 0, e
+	}
 	i := p.Info()
 	if waterTypeCount > 1 {
 		return 0, 0, ErrUnsupported
 	}
-	if info, ok := p.WaterInfo(); ok {
+	if info, ok, e := readTerrainPlanWaterState(p); e != nil {
+		return 0, 0, e
+	} else if ok {
 		waterTypeCount = 0
-		if info.AfterCreated {
+		if info.after {
 			waterTypeCount = 1
 		}
 	}
 	var kept, work terrainByteBudget
+	if marker, ok := p.MarkerTraceInfo(); ok {
+		area := uint64(marker.GridWidth) * uint64(marker.GridHeight)
+		if marker.GridWidth == 0 || marker.GridHeight == 0 || marker.RowStrideBytes != marker.GridWidth || marker.RawUniqueUpper > area || marker.CombinedSeamUpper > area || marker.TextureChunkUpper > uint64(p.AfterSurface().ScheduleInfo().PhysicalCount) {
+			return 0, 0, fmt.Errorf("%w：marker纯值工作上界不符", ErrConflict)
+		}
+		work.add(marker.RawUniqueUpper, 256)
+		work.add(marker.CombinedSeamUpper, 256)
+		work.add(marker.TextureChunkUpper, 4096)
+		kept.add(marker.TextureChunkUpper, 2048)
+	}
 	palette := uint64(p.AfterSurface().RuntimeGroundCount())
 	kept.add(1, uint64(unsafe.Sizeof(terrainMaterialData{})))
 	kept.add(palette, 2*(4+4+uint64(unsafe.Sizeof(GroundTexture{}))))
@@ -470,6 +499,11 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e = validateTerrainBatch(delta.TerrainPlan, s.terrain.state, s.blight.source.State, s.terrain.native, s.terrain.cliffResources); e != nil {
 		return e
 	}
+	if created, e := planWaterCreated(delta.TerrainPlan, s.water != nil); e != nil {
+		return e
+	} else if created != quote.AfterWaterCreated {
+		return fmt.Errorf("%w：水候选与完整ensure消费不同", ErrConflict)
+	}
 	boundary, e := validateTerrainEvent(delta, s.docID, s.revision, s.terrainBoundary)
 	if e != nil {
 		return e
@@ -481,7 +515,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e != nil {
 		return e
 	}
-	points, e := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, true, delta.TerrainPlan.Info().Ramp, waterPlanAllowsWrite(delta.TerrainPlan))
+	_, compositeAuthor := delta.TerrainPlan.CompositeInfo()
+	// 私有组合seal已逐位校真来源；借旧局部patch入口接纳其C0/ramp域，不改写旧Kind/Ramp标量。
+	points, e := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, true, delta.TerrainPlan.Info().Ramp || compositeAuthor, waterPlanAllowsWrite(delta.TerrainPlan))
 	if e != nil {
 		return e
 	}
@@ -536,6 +572,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	}
 	shadow, e := s.shade.planFixed(s.terrain, events)
 	if e != nil {
+		return e
+	}
+	if e = shadow.planTerrainMarker(s.shade, s.terrain, delta.TerrainPlan); e != nil {
 		return e
 	}
 	groundSet, cliffSet, blightSet := map[int]bool{}, map[int]bool{}, map[int]bool{}

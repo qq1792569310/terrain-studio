@@ -2,6 +2,7 @@ package water
 
 import (
 	"fmt"
+	"math"
 	"unsafe"
 )
 
@@ -179,4 +180,144 @@ func NativePointsOwnedBytes(roots []*NativePointView) (uint64, error) {
 		}
 	}
 	return bytes, nil
+}
+
+// 目录使用一个可复用的开地址指针表；按页下标逐轮去重，工作量随实际访问数增长。
+// 返回目录首次分配上界，调用者须先合入命令候选信用。
+func NativePointsOwnedManyWorkspace(roots []*NativePointView, limits NativePointLimits) (uint64, error) {
+	if !validNativeLimits(limits) || uint64(len(roots)) > limits.MaxWorkSteps {
+		return 0, invalid("多前缀目录或工作界无效")
+	}
+	count := uint64(len(roots))
+	capacity := uint64(1)
+	if count > math.MaxUint64/2 {
+		return 0, invalid("多前缀目录溢出")
+	}
+	for capacity < 2*count {
+		if capacity > math.MaxUint64/2 {
+			return 0, invalid("多前缀目录溢出")
+		}
+		capacity *= 2
+	}
+	if capacity > uint64(int(^uint(0)>>1))/uint64(unsafe.Sizeof(unsafe.Pointer(nil))) {
+		return 0, invalid("多前缀目录超地址域")
+	}
+	maxPages := uint64(0)
+	for _, r := range roots {
+		if r != nil {
+			maxPages = max(maxPages, uint64(len(r.pages)))
+		}
+	}
+	if maxPages > math.MaxUint64-2 || count != 0 && maxPages+2 > limits.MaxWorkSteps/count {
+		return 0, invalid("多前缀扫描超工作界")
+	}
+	visits := count * (maxPages + 2)
+	if maxPages == math.MaxUint64 || maxPages+1 > math.MaxUint64/capacity || capacity*(maxPages+1) > limits.MaxWorkSteps-visits {
+		return 0, invalid("多前缀清目录超工作界")
+	}
+	bytes := capacity * uint64(unsafe.Sizeof(unsafe.Pointer(nil)))
+	if bytes > limits.MaxOwnedBytes {
+		return 0, invalid("多前缀目录分配超预算")
+	}
+	return bytes, nil
+}
+
+func NativePointsOwnedManyBytes(roots []*NativePointView, limits NativePointLimits) (uint64, error) {
+	workspace, e := NativePointsOwnedManyWorkspace(roots, limits)
+	if e != nil {
+		return 0, e
+	}
+	table := make([]unsafe.Pointer, int(workspace/uint64(unsafe.Sizeof(unsafe.Pointer(nil)))))
+	var owned, work uint64
+	insert := func(p unsafe.Pointer) (bool, error) {
+		if p == nil {
+			return false, nil
+		}
+		slot := (uint64(uintptr(p)>>3) * 0x9e3779b97f4a7c15) & uint64(len(table)-1)
+		for {
+			work++
+			if work > limits.MaxWorkSteps {
+				return false, invalid("多前缀指针表超工作界")
+			}
+			if table[slot] == p {
+				return false, nil
+			}
+			if table[slot] == nil {
+				table[slot] = p
+				return true, nil
+			}
+			slot = (slot + 1) & uint64(len(table)-1)
+		}
+	}
+	add := func(n uint64) error {
+		if n > math.MaxUint64-owned || n > limits.MaxOwnedBytes-workspace-owned {
+			return invalid("多前缀实际页并集超预算")
+		}
+		owned += n
+		return nil
+	}
+	maxPages := 0
+	for _, r := range roots {
+		if r == nil {
+			continue
+		}
+		fresh, e := insert(unsafe.Pointer(r))
+		if e != nil {
+			return 0, e
+		}
+		if fresh {
+			if uint64(cap(r.pages)) > math.MaxUint64/8 {
+				return 0, invalid("多前缀页目录溢出")
+			}
+			if e = add(uint64(unsafe.Sizeof(*r)) + uint64(cap(r.pages))*8); e != nil {
+				return 0, e
+			}
+		}
+		maxPages = max(maxPages, len(r.pages))
+	}
+	clearRound := func() error {
+		if uint64(len(table)) > limits.MaxWorkSteps-work {
+			return invalid("多前缀清目录超工作界")
+		}
+		work += uint64(len(table))
+		clear(table)
+		return nil
+	}
+	if e = clearRound(); e != nil {
+		return 0, e
+	}
+	for _, r := range roots {
+		if r == nil || r.specialCoverage == nil {
+			continue
+		}
+		fresh, e := insert(unsafe.Pointer(r.specialCoverage))
+		if e != nil {
+			return 0, e
+		}
+		if fresh {
+			if e = add(nativeSpecialCoverageBytes(r.specialCoverage)); e != nil {
+				return 0, e
+			}
+		}
+	}
+	for page := 0; page < maxPages; page++ {
+		if e = clearRound(); e != nil {
+			return 0, e
+		}
+		for _, r := range roots {
+			if r == nil || page >= len(r.pages) {
+				continue
+			}
+			fresh, e := insert(unsafe.Pointer(r.pages[page]))
+			if e != nil {
+				return 0, e
+			}
+			if fresh {
+				if e = add(uint64(unsafe.Sizeof(*r.pages[page]))); e != nil {
+					return 0, e
+				}
+			}
+		}
+	}
+	return owned, nil
 }

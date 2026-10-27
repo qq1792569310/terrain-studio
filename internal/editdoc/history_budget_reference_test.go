@@ -9,7 +9,8 @@ import (
 )
 
 func TestR24HistoryStorageIndependentCapAliasAndOverflowReference(t *testing.T) {
-	if unsafe.Sizeof(uintptr(0)) == 8 && (unsafe.Sizeof(historyEntry{}) != 176 || unsafe.Sizeof(Handle{}) != 8 || unsafe.Sizeof(PlacementEvent{}) != 12) {
+	// amd64：双指针16B、native切片24B、waterOrigin及对齐8B、五切片120B、cost8B、uint8来源及尾对齐8B，共184B。
+	if unsafe.Sizeof(uintptr(0)) == 8 && (unsafe.Sizeof(historyEntry{}) != 184 || unsafe.Sizeof(Handle{}) != 8 || unsafe.Sizeof(PlacementEvent{}) != 12) {
 		t.Fatal("64位独立DOO清单的字段对齐合同改变")
 	}
 	points := make([]TerrainPointChange, 2, 9)
@@ -70,5 +71,34 @@ func TestR24HistoryStorageIndependentCapAliasAndOverflowReference(t *testing.T) 
 	}
 	if e = inventory.region(nil, 1, 1, 1); !errors.Is(e, ErrHistoryBudget) {
 		t.Fatal("非零cap空指针未拒绝", e)
+	}
+}
+
+func TestR25CompositeHistoryCapAliasAndTransferReference(t *testing.T) {
+	proof := make([]TerrainCompositeReplayPoint, 1, 7)
+	seal := &compositeHistorySeal{points: proof}
+	history := make([]historyEntry, 2, 3)
+	history[0].composite = seal
+	history[1].composite = seal
+	got, e := historyStorageBytes(historyStorageView{entries: history, directory: history}, nil)
+	want := uint64(3)*uint64(unsafe.Sizeof(historyEntry{})) + uint64(unsafe.Sizeof(compositeHistorySeal{})) + 7*uint64(unsafe.Sizeof(TerrainCompositeReplayPoint{}))
+	if e != nil || got != want {
+		t.Fatal("来源seal/cap或共享身份计量错误", got, want, e)
+	}
+	distinct := &compositeHistorySeal{points: append([]TerrainCompositeReplayPoint(nil), proof...)}
+	history[1].composite = distinct
+	next, e := historyStorageBytes(historyStorageView{entries: history, directory: history}, nil)
+	extra := uint64(unsafe.Sizeof(compositeHistorySeal{})) + uint64(cap(distinct.points))*uint64(unsafe.Sizeof(TerrainCompositeReplayPoint{}))
+	if e != nil || next != want+extra {
+		t.Fatal("同内容不同真实分配漏账", next, want+extra, e)
+	}
+	d := waterDoc(t)
+	r25Begin(t, d, "transfer", r25Nothing(RampNothing), 1)
+	r25Stamp(t, d, "transfer", 1, r25World(d, 8, 8), false)
+	active := d.stroke.compositeProof
+	lease := d.stroke.endHistoryCredit
+	endOK(t, d, "transfer", 1, false)
+	if lease == 0 || len(d.history) != 1 || unsafe.SliceData(active) != unsafe.SliceData(d.history[0].composite.points) {
+		t.Fatal("End没有真实转移来源正文所有权")
 	}
 }

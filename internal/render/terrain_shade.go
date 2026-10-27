@@ -17,6 +17,70 @@ type shadeData struct {
 	masks             map[AssetKey]FixedShadowMask
 	uses              map[AssetKey]int
 	definitionHash    AssetKey
+	marker            terrainMarkerBasis
+}
+
+// 只保来源小值，不pin额外Native根；已知warm正文不等于当前cold的canonical。
+type terrainMarkerBasis struct {
+	present, known, canonical bool
+	native, last, chain       AssetKey
+	layout, profile, shade    AssetKey
+	tile, tileProfile         AssetKey
+	targetRole, queryRole     AssetKey
+	order                     uint64
+	width, height, stride     uint32
+}
+
+func markerShadeKey(source ShadeSource) (out AssetKey) {
+	h := sha256.New()
+	h.Write([]byte("v3/marker-shade-binding/1"))
+	for _, row := range source.LUT {
+		for _, color := range row {
+			h.Write(color[:])
+		}
+	}
+	var flags [2]byte
+	if source.ShadowEnabled {
+		flags[0] = 1
+	}
+	if source.BoundaryEnabled {
+		flags[1] = 1
+	}
+	h.Write(flags[:])
+	copy(out[:], h.Sum(nil))
+	return
+}
+
+func (b *terrainMarkerBasis) bindTile(s *cliff.State) {
+	if s == nil {
+		return
+	}
+	q := s.NativeTileQueryInfo()
+	b.tile, b.tileProfile = AssetKey(q.StateKey), AssetKey(q.SourceProfileKey)
+	b.targetRole, b.queryRole = AssetKey(q.TargetRoleKey), AssetKey(q.QueryRoleKey)
+}
+
+func coldTerrainMarkerBasis(t *terrainData, source ShadeSource) terrainMarkerBasis {
+	var b terrainMarkerBasis
+	if t == nil || t.native == nil || t.state == nil || !t.state.Scheduled() {
+		return b
+	}
+	b.present, b.known, b.canonical = true, source.ShadowEnabled, source.ShadowEnabled
+	b.native, b.layout = nativePointsKey(t.native), AssetKey(t.state.Info().LayoutKey)
+	b.order = t.state.ScheduleInfo().Order
+	b.width, b.height = (t.source.Width-1)*4, (t.source.Height-1)*4
+	b.stride, b.shade = b.width, markerShadeKey(source)
+	if b.known {
+		b.last = b.native
+	}
+	b.bindTile(t.state)
+	h := sha256.New()
+	h.Write([]byte("v3/marker-warm-cold/1"))
+	h.Write(b.native[:])
+	h.Write(b.layout[:])
+	h.Write(b.shade[:])
+	copy(b.chain[:], h.Sum(nil))
+	return b
 }
 
 // 冷基础保留SavedSHD boolean和边界位，固定位图随后按原DOO序逐对象叠加。
@@ -55,6 +119,7 @@ func newShade(t *terrainData, source ShadeSource) (*shadeData, error) {
 	s.combined = append([]byte(nil), s.runtime...)
 	// 编辑器运行FoW输入在本子域明确为0；平滑完整INDEX，先Y后X，不能先查RGBA。
 	smoothShadeIndices(s.combined, w, h)
+	s.marker = coldTerrainMarkerBasis(t, source)
 	return s, nil
 }
 
@@ -176,6 +241,9 @@ func (p *shadowPatch) commit(r *Renderer) []rendering.SceneResourceRef {
 	}
 	for at, value := range p.combined {
 		s.shade.combined[at] = value
+	}
+	if p.markerUpdated {
+		s.shade.marker = p.marker
 	}
 	for chunk, key := range p.keys {
 		s.shade.keys[chunk] = key

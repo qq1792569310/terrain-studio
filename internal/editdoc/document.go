@@ -133,6 +133,10 @@ type Document struct {
 	specialPending                                *specialTransaction
 	specialReads                                  specialReadWindow
 	batchRetained                                 uint64
+	compositeCapture                              *compositeWriteCapture
+	compositeReplay                               *compositeHistorySeal
+	compositeGroundIndex                          *int
+	nativeCompleted                               []*water.NativePointView
 	nativeHeld                                    [4]*water.NativePointView
 	nativeHeldCount                               int
 	nativePoints                                  *water.NativePointView

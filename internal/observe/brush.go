@@ -27,6 +27,15 @@ func validateBrushCommand(cmd app.Command) error {
 		if count != 1 || v == nil || !safeID(v.StrokeID) || v.RulesID == "" || len(v.RulesID) > 128 {
 			return fmt.Errorf("笔刷开始参数无效")
 		}
+		if v.Tool == editdoc.BrushComposite {
+			if v.Size < 1 || v.Size > 8 || v.Shape != editdoc.BrushCircle && v.Shape != editdoc.BrushSquare || v.Texture != nil || v.Cliff != nil || v.Water != nil || v.Ramp != nil {
+				return fmt.Errorf("组合笔刷只接受Composite及公共尺寸/形状")
+			}
+			return editdoc.ValidateCompositeBrush(v.Composite)
+		}
+		if v.Composite != nil {
+			return fmt.Errorf("旧工具不得携Composite")
+		}
 		if v.Tool == editdoc.BrushRamp {
 			if v.Water != nil || v.Size != 0 || v.Shape != "" || v.Texture != nil || v.Cliff != nil || v.Ramp == nil {
 				return fmt.Errorf("坡道只接受独立Ramp正文，不接受Size/Shape/Texture/Cliff")

@@ -181,23 +181,35 @@ func (c *Controller) ReadTerrainChoices(doc string, expected uint64, subject str
 
 // 只有worker在通过CAS后签发；Grant不来自公网或Prepared可能滞后的当前表。
 func prepareRampBegin(d *editdoc.Document, p *sceneimport.Prepared, b *editdoc.BrushBegin, revision uint64) error {
-	if b == nil || b.Tool != editdoc.BrushRamp {
+	if b == nil || b.Tool != editdoc.BrushRamp && b.Tool != editdoc.BrushComposite {
 		return nil
 	}
 	if p == nil || !p.RampReady() {
 		return fmt.Errorf("%w：完整Ramp冷目录未准备", editdoc.ErrUnsupported)
 	}
-	if b.Ramp == nil || b.Ramp.Entry != editdoc.RampComposite || b.Ramp.Material == nil || b.Ramp.Material.Kind != editdoc.RampGround {
+	var material *editdoc.RampMaterial
+	if b.Tool == editdoc.BrushComposite {
+		if err := editdoc.ValidateCompositeBrush(b.Composite); err != nil {
+			return err
+		}
+		material = &b.Composite.Material
+	} else {
+		if b.Ramp == nil || b.Ramp.Entry != editdoc.RampComposite || b.Ramp.Material == nil {
+			return nil
+		}
+		material = b.Ramp.Material
+	}
+	if material.Kind != editdoc.RampGround {
 		return nil
 	}
-	if b.Ramp.Material.GroundID == nil {
+	if material.GroundID == nil {
 		return editdoc.ErrInvalidEdit
 	}
 	snap, err := d.ReadTerrainPalette(revision)
 	if err != nil {
 		return err
 	}
-	grant, err := p.Ramp.Universe.Grant(snap.DocID, snap.CurrentPaletteKey, *b.Ramp.Material.GroundID)
+	grant, err := p.Ramp.Universe.Grant(snap.DocID, snap.CurrentPaletteKey, *material.GroundID)
 	if err != nil {
 		return err
 	}

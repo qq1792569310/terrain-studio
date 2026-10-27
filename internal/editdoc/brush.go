@@ -14,19 +14,21 @@ import (
 )
 
 type brushSession struct {
-	special                               *specialHistoryGroup
-	specialBuffered                       *specialHistoryGroup
-	nativeRecords                         map[uint32]water.NativePointWrite
-	waterOrigin                           TerrainWaterOrigin
-	waterAnchor                           waterBrushAnchor
-	begin                                 BrushBegin
-	sequence                              uint64
-	anchor                                float64
-	hasAnchor, branched                   bool
-	points                                map[int]TerrainPointChange
-	cost                                  int64
-	historyPointSlots, historyNativeSlots uint64
-	endHistoryCredit                      uint64
+	compositeProof                                  []TerrainCompositeReplayPoint
+	compositeHeightAnchor, compositeStructureAnchor float64
+	special                                         *specialHistoryGroup
+	specialBuffered                                 *specialHistoryGroup
+	nativeRecords                                   map[uint32]water.NativePointWrite
+	waterOrigin                                     TerrainWaterOrigin
+	waterAnchor                                     waterBrushAnchor
+	begin                                           BrushBegin
+	sequence                                        uint64
+	anchor                                          float64
+	hasAnchor, branched                             bool
+	points                                          map[int]TerrainPointChange
+	cost                                            int64
+	historyPointSlots, historyNativeSlots           uint64
+	endHistoryCredit                                uint64
 }
 
 func brushFingerprint(meta Meta, kind byte, value any) ([32]byte, error) {
@@ -82,7 +84,11 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if request.StrokeID == "" || len(request.StrokeID) > 128 {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
-	if request.Tool == BrushRamp {
+	if request.Tool == BrushComposite {
+		if e := d.validateCompositeBegin(request); e != nil {
+			return BrushReceipt{}, e
+		}
+	} else if request.Tool == BrushRamp {
 		if request.Size != 0 || request.Shape != "" || request.Texture != nil || request.Cliff != nil || request.Water != nil || request.CliffPrefix != nil {
 			return BrushReceipt{}, ErrInvalidEdit
 		}
@@ -92,10 +98,14 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	} else if request.Size < 1 || request.Size > 8 || (request.Shape != BrushCircle && request.Shape != BrushSquare) || request.Ramp != nil || request.MaterialGrant != nil {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
-	if request.Tool != BrushDeep && request.Tool != BrushShallow && request.Tool != BrushCliff && request.CliffPrefix != nil {
+	if request.Tool != BrushComposite && request.Composite != nil {
+		return BrushReceipt{}, ErrInvalidEdit
+	}
+	if request.Tool != BrushComposite && request.Tool != BrushDeep && request.Tool != BrushShallow && request.Tool != BrushCliff && request.CliffPrefix != nil {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
 	switch request.Tool {
+	case BrushComposite:
 	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth:
 		if request.Texture != nil || request.Cliff != nil || request.Water != nil {
 			return BrushReceipt{}, ErrInvalidEdit
@@ -148,7 +158,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if d.brushRules == nil || request.RulesID != d.brushRules.ID || d.terrainPolicy == nil || d.terrain.Width < 2 || d.terrain.Height < 2 {
 		return BrushReceipt{}, fmt.Errorf("%w：笔刷配置或能力清单未就绪", ErrUnsupported)
 	}
-	if (request.Tool == BrushDeep || request.Tool == BrushShallow || request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
+	if (request.Tool == BrushComposite && compositeNeedsRandom(request.Composite) || request.Tool == BrushDeep || request.Tool == BrushShallow || request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
 	hb, err := d.beginHistoryBudget(meta, HistoryBudgetBegin, request.StrokeID, 0)
@@ -186,6 +196,7 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 		request.Water = &v
 	}
 	request.Ramp = cloneRamp(request.Ramp)
+	request.Composite = CloneCompositeBrush(request.Composite)
 	if request.CliffPrefix != nil {
 		q := request.CliffPrefix.Info()
 		if request.CliffPrefix.RetainedMetadataBytes() > uint64(d.historyLimit) || q.AfterCount < q.BeforeCount {
@@ -247,7 +258,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var points []TerrainPointChange
 	anchor := s.anchor
 	var random *kkwerand.Transaction
-	if s.begin.Tool == BrushDeep || s.begin.Tool == BrushShallow || s.begin.Tool == BrushNoise || s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
+	if s.begin.Tool == BrushComposite && compositeNeedsRandom(s.begin.Composite) || s.begin.Tool == BrushDeep || s.begin.Tool == BrushShallow || s.begin.Tool == BrushNoise || s.begin.Tool == BrushCliff || s.begin.Tool == BrushBlight || s.begin.Tool == BrushTexture && s.begin.Texture.Variation == -1 || s.begin.Tool == BrushRamp && rampNeedsRandom(s.begin.Ramp) {
 		random, err = d.random.Begin()
 		if err != nil {
 			return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, err)
@@ -255,10 +266,16 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		defer random.Abort()
 	}
 	var waterAuthorPlan *waterAuthor
+	var compositeAuthorPlan *compositeAuthorResult
 	var author *cliffAuthor
 	var work *cliff.TopologyWork
 	var draws uint64
 	switch s.begin.Tool {
+	case BrushComposite:
+		compositeAuthorPlan, err = d.planComposite(s, request, meta, random)
+		if compositeAuthorPlan != nil {
+			points = compositeAuthorPlan.points
+		}
 	case BrushDeep, BrushShallow:
 		waterAuthorPlan, err = d.planWater(s, request, random)
 		if waterAuthorPlan != nil {
@@ -310,7 +327,9 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	var terrain *TerrainPlan
 	var pathing *pathingPlan
 	heightAuthor := isForwardHeightTool(s.begin.Tool)
-	if waterAuthorPlan != nil {
+	if compositeAuthorPlan != nil {
+		terrain, pathing = compositeAuthorPlan.terrain, compositeAuthorPlan.path
+	} else if waterAuthorPlan != nil {
 		terrain, pathing, err = d.planWaterTerrain(meta, waterAuthorPlan, false)
 	} else {
 		terrain, err = d.planTerrain(meta, points, authorChanged, work, draws)
@@ -318,7 +337,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if err != nil {
 		return BrushReceipt{}, err
 	}
-	if waterAuthorPlan == nil {
+	if waterAuthorPlan == nil && compositeAuthorPlan == nil {
 		pathing, err = d.planPathingWorkWithHeightAuthor(points, nil, nil, nil, nil, work, heightAuthor)
 		if err != nil {
 			return BrushReceipt{}, err
@@ -330,6 +349,15 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	native, err := d.nativeDelta(points)
 	if err != nil {
 		return BrushReceipt{}, err
+	}
+	if s.begin.Tool == BrushComposite && native != nil {
+		filtered := make([]water.NativePointWrite, 0, len(native.writes))
+		for _, w := range native.writes {
+			if compositeNativePayload([]water.NativePointWrite{w}) {
+				filtered = append(filtered, w)
+			}
+		}
+		native.writes = filtered
 	}
 	if terrain != nil && author != nil && !author.invalidTarget && d.terrainRuntime.water != nil && d.nativePoints != nil {
 		terrain.waterInfo.Origin = TerrainWaterOriginCliffTail
@@ -360,13 +388,13 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		}
 	}
 	cost := int64(0)
-	if count != 0 {
-		nativeCount := len(s.nativeRecords)
+	nativeCount := len(s.nativeRecords)
+	if count != 0 || s.begin.Tool == BrushComposite {
 		if native != nil {
 			for _, w := range native.writes {
 				old, ok := s.nativeRecords[w.TargetSlot]
 				if ok {
-					if old.Before == w.After {
+					if old.Before == w.After || s.begin.Tool == BrushComposite && !compositeNativePayload([]water.NativePointWrite{{Before: old.Before, After: w.After}}) {
 						nativeCount--
 					}
 				} else if w.Before != w.After {
@@ -374,7 +402,9 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 				}
 			}
 		}
-		cost, err = historyQuotaCost(count, 0, 0, 0, nativeCount)
+		if count != 0 || s.begin.Tool == BrushComposite && nativeCount != 0 {
+			cost, err = historyQuotaCost(count, 0, 0, 0, nativeCount)
+		}
 		if err != nil {
 			return BrushReceipt{}, err
 		}
@@ -424,6 +454,20 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if err != nil {
 		return BrushReceipt{}, err
 	}
+	if s.begin.Tool == BrushComposite && (count != 0 || nativeCount != 0 || nextHistory.special != nil) {
+		bytes, e := historyMul(uint64(len(nextHistory.compositeProof)), uint64(compositeProofBytes))
+		if e != nil {
+			return BrushReceipt{}, e
+		}
+		bytes, e = historyAdd(bytes, uint64(unsafe.Sizeof(compositeHistorySeal{})))
+		if e != nil || bytes > uint64(math.MaxInt64-cost) {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+		cost += int64(bytes)
+		if cost > d.historyLimit-retained {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+	}
 	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
 		return BrushReceipt{}, e
 	}
@@ -452,7 +496,11 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			d.setPoint(change)
 		}
 	}
-	if count != 0 && native != nil {
+	if s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 && !s.branched {
+		d.dropRedo()
+		s.branched = true
+	}
+	if (count != 0 || s.begin.Tool == BrushComposite) && native != nil {
 		if s.nativeRecords == nil {
 			s.nativeRecords = map[uint32]water.NativePointWrite{}
 		}
@@ -462,7 +510,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 				old.After = w.After
 				w = old
 			}
-			if w.Before == w.After {
+			if w.Before == w.After || s.begin.Tool == BrushComposite && !compositeNativePayload([]water.NativePointWrite{w}) {
 				delete(s.nativeRecords, w.TargetSlot)
 			} else {
 				s.nativeRecords[w.TargetSlot] = w
@@ -492,6 +540,12 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	if waterAuthorPlan != nil {
 		s.waterAnchor = waterAuthorPlan.anchor
+	}
+	if compositeAuthorPlan != nil {
+		s.compositeHeightAnchor = compositeAuthorPlan.heightAnchor
+		s.compositeStructureAnchor = compositeAuthorPlan.structureAnchor
+		s.waterAnchor = compositeAuthorPlan.waterAnchor
+		s.compositeProof = nextHistory.compositeProof
 	}
 	if terrain != nil && terrain.waterInfo != nil && terrain.waterInfo.Origin != 0 {
 		s.waterOrigin = terrain.waterInfo.Origin
@@ -532,7 +586,7 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 		return BrushReceipt{}, err
 	}
 	defer hb.close()
-	if len(s.points) != 0 || s.special != nil {
+	if len(s.points) != 0 || s.special != nil || s.begin.Tool == BrushComposite && len(s.nativeRecords) != 0 {
 		indexBytes, e := historyMul(uint64(len(s.points)), uint64(unsafe.Sizeof(int(0))))
 		if e != nil {
 			return BrushReceipt{}, e
@@ -553,6 +607,12 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 			return BrushReceipt{}, e
 		}
 		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
+		if s.begin.Tool == BrushComposite {
+			if e = hb.hold(uint64(unsafe.Sizeof(compositeHistorySeal{}))); e != nil {
+				return BrushReceipt{}, e
+			}
+			entry.composite = &compositeHistorySeal{points: s.compositeProof}
+		}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
 		}
@@ -622,6 +682,8 @@ func isForwardHeightTool(tool BrushTool) bool {
 // 原作者类别来自已验证并固定的Tool，即使净位仅剩高度也保cliff/ramp身份。
 func brushTerrainHistorySource(tool BrushTool) TerrainHistorySource {
 	switch tool {
+	case BrushComposite:
+		return TerrainHistoryComposite
 	case BrushRaise, BrushLower, BrushPlateau, BrushNoise, BrushSmooth, BrushTexture, BrushBlight:
 		return TerrainHistoryHeightMaterial
 	case BrushDeep, BrushShallow:

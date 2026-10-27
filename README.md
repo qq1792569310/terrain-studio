@@ -1,8 +1,10 @@
 # Terrain Studio Kaiju V3
 
+2026-10-27：**[R25／0.17.5组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论。** 新`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。原三组及560280已交，内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结。当前源码版本0.17.5不表示已测产品；最新有限已验及实际EXE来源仍见下列0.17.4报告。
+
 2026-10-27：最新有限已验为 **[0.17.4／R24](docs/ACCEPTANCE-0.17.4.md)**。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全当前作者的历史容量、redo正文和End转存租约，并接入实际H快照、TryLock／有限重试及owner窗口。CPU按11＋3＋1归并15主63子，首次race15主63子／3包和已冻高度流程的真实HTTP四阶段完整289×7B／四个新帧通过；Save0／PNG0／冷重开0。64MiB历史quota及512MiB原合格域保持，逻辑CPU上界不冒物理Go heap／driver峰值，完整War3渲染1:1与KKWE编辑目标仍active。
 
-560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。本轮不实现Composite或新native功能。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
+560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。R24不含Composite；当前R25实现范围见上列计划。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
 
 2026-10-27：前版有限已验[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
@@ -15,6 +17,8 @@
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
 ## 本批与沿用范围
+
+R25按[r19](tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)限定72跟踪路径；全体实现已交，[static-r2](tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。后续由根完成已冻71主／6包有限CPU与race，再审事前独立gold并冻结真实HTTP／新帧／Save／同EXE新PID冷读；当前没有本版图像或保存结果。Shadow／Boundary手工选项与GeometryMode保持独立；本期不把Mode0、非空外注rules或精确非零时间步列必修。
 
 R24已验范围是全作者history存储、End租约与宿主准入／归账。CPU owner用例的renderer=nil，只证gate／lease／Process原语；Tick／Capture真实接线经源码复核，HTTP另证真实后继M／Scope与四个完成新帧。本轮PNG0，最近实际查看图像仍属R21；未扩保存／冷开或正常Close矩阵。
 

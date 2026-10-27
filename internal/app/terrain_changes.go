@@ -3,11 +3,49 @@ package app
 import (
 	"errors"
 	"fmt"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 )
+
+// 两类私有证明先于任何导出；旧工具没有marker trace仍沿合法旧流。
+func validateHostTerrainProofs(plan *editdoc.TerrainPlan) error {
+	if plan == nil {
+		return nil
+	}
+	if plan.Info().Kind == editdoc.TerrainPlanComposite {
+		if err := plan.ValidateCompositeSeal(); err != nil {
+			return err
+		}
+	}
+	return plan.ValidateMarkerTraceSeal()
+}
+
+type compositeReplayChain struct{ first, last uint32 }
+
+func compositeReplayWorkspace(plan *editdoc.TerrainPlan) (uint64, error) {
+	if plan == nil || plan.Info().Kind != editdoc.TerrainPlanComposite {
+		return 0, nil
+	}
+	if err := plan.ValidateCompositeSeal(); err != nil {
+		return 0, err
+	}
+	i, ok := plan.CompositeInfo()
+	if !ok {
+		return 0, editdoc.ErrInvalidEdit
+	}
+	if i.Mode == editdoc.TerrainCompositeForward || i.ReplayProofCount == 0 {
+		return uint64(unsafe.Sizeof(compositeTerrainAuthorization{})), nil
+	}
+	// map沿项目声明模型计账，不把该声明冒Go heap实测；next仅存无根ordinal。
+	return terrainMemoryBytes(
+		terrainMemoryPart{1, uint64(unsafe.Sizeof(compositeTerrainAuthorization{}))},
+		terrainMemoryPart{1, uint64(unsafe.Sizeof(map[uint32]compositeReplayChain{}))},
+		terrainMemoryPart{uint64(i.ReplayProofCount), 2*(uint64(unsafe.Sizeof(uint32(0)))+uint64(unsafe.Sizeof(compositeReplayChain{}))) + 64 + uint64(unsafe.Sizeof(uint32(0)))},
+	)
+}
 
 // 分类只认完整7B净证；Dirty、工具名和renderer支持均不能授权作者位。
 func terrainChangeKinds(points []editdoc.TerrainPointChange, trusted ...bool) (render.TerrainChangeMask, error) {
@@ -20,6 +58,14 @@ func terrainChangeKinds(points []editdoc.TerrainPointChange, trusted ...bool) (r
 }
 
 func terrainChangeKindsFromPlan(points []editdoc.TerrainPointChange, plan *editdoc.TerrainPlan, ramp, water bool) (render.TerrainChangeMask, error) {
+	if plan != nil && plan.Info().Kind == editdoc.TerrainPlanComposite {
+		authority, err := newCompositeTerrainAuthorization(plan)
+		if err != nil {
+			return 0, err
+		}
+		defer authority.clear()
+		return compositeTerrainChangeKinds(points, &authority)
+	}
 	return terrainChangeKindsChecked(points, ramp, water, func(p editdoc.TerrainPointChange) bool { return specialRampAllowed(plan, p) })
 }
 
@@ -117,4 +163,251 @@ func terrainToolAvailable(tool string, prepared, blightReady bool, supported, he
 		return supported > 0
 	}
 	return true
+}
+
+const compositeReplayEnd = ^uint32(0)
+
+// 只在已持C桥信用的调用期保存纯ordinal索引，绝不把history数组借出Document。
+type compositeTerrainAuthorization struct {
+	plan       *editdoc.TerrainPlan
+	mode       editdoc.TerrainCompositeMode
+	stages     [5]*editdoc.TerrainPlan
+	stageCount int
+	heads      map[uint32]compositeReplayChain
+	next       []uint32
+}
+
+func (a *compositeTerrainAuthorization) clear() { *a = compositeTerrainAuthorization{} }
+
+func compositeSourceValid(source editdoc.TerrainCompositeSource) bool {
+	switch source {
+	case editdoc.TerrainCompositeCliff, editdoc.TerrainCompositeWaterWrite, editdoc.TerrainCompositeWaterPlateau,
+		editdoc.TerrainCompositeWaterCliffFlatten, editdoc.TerrainCompositeRamp, editdoc.TerrainCompositeGround,
+		editdoc.TerrainCompositeBlight, editdoc.TerrainCompositeNothing, editdoc.TerrainCompositeUnnothing,
+		editdoc.TerrainCompositeHeight:
+		return true
+	}
+	return false
+}
+
+func compositeNativeAuthorMasks() [7]uint32 {
+	return [7]uint32{0x3fff, 0xfffc0000, 0x00ffff0f, 0xd6}
+}
+
+func newCompositeTerrainAuthorization(plan *editdoc.TerrainPlan) (out compositeTerrainAuthorization, err error) {
+	if plan == nil || plan.Info().Kind != editdoc.TerrainPlanComposite {
+		return out, editdoc.ErrInvalidEdit
+	}
+	if err = validateHostTerrainProofs(plan); err != nil {
+		return out, err
+	}
+	info, ok := plan.CompositeInfo()
+	if !ok || plan.NativeBefore() == nil || plan.NativeAfter() == nil {
+		return out, editdoc.ErrInvalidEdit
+	}
+	out.plan, out.mode = plan, info.Mode
+	defer func() {
+		if err != nil {
+			out.clear()
+		}
+	}()
+	if info.Mode == editdoc.TerrainCompositeForward {
+		out.stageCount = plan.StageCount()
+		if out.stageCount < 1 || out.stageCount > len(out.stages) || uint32(out.stageCount) != info.ActualStageCount {
+			return out, editdoc.ErrInvalidEdit
+		}
+		for n := 0; n < out.stageCount; n++ {
+			stage, e := plan.Stage(n)
+			if e != nil {
+				return out, e
+			}
+			s, e := plan.CompositeStageInfo(n)
+			if e != nil {
+				return out, e
+			}
+			if stage == nil || !compositeSourceValid(s.Source) || s.Index != uint32(n) || s.ParentStagesKey != info.StagesKey ||
+				s.DocID != info.DocID || s.CommandID != info.CommandID || s.BaseRevision != info.BaseRevision || s.Revision != info.Revision ||
+				stage.NativeBefore() == nil || stage.NativeAfter() == nil || s.BeforeNativeKey != stage.NativeBefore().Info().Key || s.AfterNativeKey != stage.NativeAfter().Info().Key {
+				return out, editdoc.ErrInvalidEdit
+			}
+			out.stages[n] = stage
+		}
+		return out, nil
+	}
+	if info.Mode != editdoc.TerrainCompositeUndo && info.Mode != editdoc.TerrainCompositeRedo || plan.StageCount() != 1 {
+		return out, editdoc.ErrInvalidEdit
+	}
+	stageInfo, e := plan.CompositeStageInfo(0)
+	if e != nil || stageInfo.Source != editdoc.TerrainCompositeHistoryReplay {
+		if e != nil {
+			return out, e
+		}
+		return out, editdoc.ErrInvalidEdit
+	}
+	if info.ReplayProofCount == 0 {
+		return out, nil
+	}
+	out.heads = make(map[uint32]compositeReplayChain, info.ReplayProofCount)
+	out.next = make([]uint32, info.ReplayProofCount)
+	masks := compositeNativeAuthorMasks()
+	for ordinal := uint32(0); ordinal < info.ReplayProofCount; ordinal++ {
+		out.next[ordinal] = compositeReplayEnd
+		proof, e := plan.CompositeReplayPoint(ordinal)
+		if e != nil {
+			return out, e
+		}
+		if !compositeSourceValid(proof.SourceKind) || proof.WriteRole < editdoc.TerrainCompositeDirect || proof.WriteRole > editdoc.TerrainCompositeDerivedDisplay {
+			return out, editdoc.ErrInvalidEdit
+		}
+		for n, bits := range proof.ActualAuthorBits {
+			if bits&^masks[n] != 0 {
+				return out, editdoc.ErrInvalidEdit
+			}
+		}
+		if _, e = plan.NativeBefore().Record(proof.TargetSlot); e != nil {
+			return out, e
+		}
+		if _, e = plan.NativeAfter().Record(proof.TargetSlot); e != nil {
+			return out, e
+		}
+		chain, exists := out.heads[proof.TargetSlot]
+		if !exists {
+			out.heads[proof.TargetSlot] = compositeReplayChain{ordinal, ordinal}
+		} else {
+			out.next[chain.last] = ordinal
+			chain.last = ordinal
+			out.heads[proof.TargetSlot] = chain
+		}
+	}
+	return out, nil
+}
+
+func compositePointAuthorBits(point editdoc.TerrainPointChange) ([7]uint32, error) {
+	var bits [7]uint32
+	var changed [7]byte
+	for n := range changed {
+		changed[n] = point.Before[n] ^ point.After[n]
+	}
+	if changed[1]&0xc0 != 0 || changed[3]&0x80 != 0 {
+		return bits, editdoc.ErrUnsupported
+	}
+	bits[0] = uint32(changed[0]) | uint32(changed[1]&63)<<8
+	bits[1] = (uint32(changed[2]) | uint32(changed[3]&63)<<8) << 18
+	bits[2] = uint32(changed[4]&15) | uint32(changed[5])<<8 | uint32(changed[6])<<16
+	for _, pair := range [4][2]uint32{{0x10, 2}, {0x20, 4}, {0x40, 0x10}, {0x80, 0x40}} {
+		if uint32(changed[4])&pair[0] != 0 {
+			bits[3] |= pair[1]
+		}
+	}
+	if changed[3]&0x40 != 0 {
+		bits[3] |= 0x80
+	}
+	return bits, nil
+}
+
+func (a *compositeTerrainAuthorization) authorize(point editdoc.TerrainPointChange) error {
+	if a.plan == nil || point.X < 0 || point.Y < 0 {
+		return editdoc.ErrInvalidEdit
+	}
+	layout := a.plan.NativeBefore().Info()
+	if uint64(point.X) >= uint64(layout.Width) || uint64(point.Y) >= uint64(layout.Height) {
+		return editdoc.ErrInvalidEdit
+	}
+	slot := uint32(point.Y)*layout.Width + uint32(point.X)
+	before, err := a.plan.NativeBefore().AuthorPoint(slot)
+	if err != nil {
+		return err
+	}
+	after, err := a.plan.NativeAfter().AuthorPoint(slot)
+	if err != nil {
+		return err
+	}
+	if before != point.Before || after != point.After {
+		return editdoc.ErrInvalidEdit
+	}
+	wanted, err := compositePointAuthorBits(point)
+	if err != nil {
+		return err
+	}
+	var granted [7]uint32
+	if a.mode == editdoc.TerrainCompositeForward {
+		masks := compositeNativeAuthorMasks()
+		for n := 0; n < a.stageCount; n++ {
+			stage := a.stages[n]
+			b, e := stage.NativeBefore().Record(slot)
+			if e != nil {
+				return e
+			}
+			z, e := stage.NativeAfter().Record(slot)
+			if e != nil {
+				return e
+			}
+			// Source/内部WriteRole由私有seal校真；只取本叶该槽真正改变的作者位。
+			for word, mask := range masks {
+				granted[word] |= ((b.KnownMask[word] ^ z.KnownMask[word]) | ((b.Words[word] ^ z.Words[word]) & (b.KnownMask[word] | z.KnownMask[word]))) & mask
+			}
+		}
+	} else if chain, ok := a.heads[slot]; ok {
+		for ordinal := chain.first; ordinal != compositeReplayEnd; ordinal = a.next[ordinal] {
+			if ordinal >= uint32(len(a.next)) {
+				return editdoc.ErrInvalidEdit
+			}
+			proof, e := a.plan.CompositeReplayPoint(ordinal)
+			if e != nil {
+				return e
+			}
+			if proof.TargetSlot != slot {
+				return editdoc.ErrInvalidEdit
+			}
+			for word, bits := range proof.ActualAuthorBits {
+				granted[word] |= bits
+			}
+		}
+	}
+	for word, bits := range wanted {
+		if bits&^granted[word] != 0 {
+			return fmt.Errorf("%w：组合净证缺少slot=%d word=%d的真实来源位", editdoc.ErrUnsupported, slot, word)
+		}
+	}
+	return nil
+}
+
+func compositeTerrainChangeKinds(points []editdoc.TerrainPointChange, authority *compositeTerrainAuthorization) (render.TerrainChangeMask, error) {
+	var kinds render.TerrainChangeMask
+	seen := make(map[[2]int]bool, len(points))
+	for _, point := range points {
+		xy := [2]int{point.X, point.Y}
+		if seen[xy] {
+			return 0, editdoc.ErrInvalidEdit
+		}
+		seen[xy] = true
+		if err := authority.authorize(point); err != nil {
+			return 0, err
+		}
+		kinds |= terrainPointKinds(point)
+	}
+	return kinds, nil
+}
+
+func terrainPointKinds(point editdoc.TerrainPointChange) render.TerrainChangeMask {
+	var out render.TerrainChangeMask
+	if (point.Before[4]^point.After[4])&0x10 != 0 {
+		out |= render.TerrainChangeRamp
+	}
+	if point.Before[2] != point.After[2] || (point.Before[3]^point.After[3])&63 != 0 {
+		out |= render.TerrainChangeWaterRaw
+	}
+	if (point.Before[4]^point.After[4])&0x40 != 0 {
+		out |= render.TerrainChangeWaterFlag
+	}
+	if (point.Before[5]^point.After[5])&0xe0 != 0 || point.Before[6] != point.After[6] {
+		out |= render.TerrainChangeTopology
+	}
+	if point.Before[0] != point.After[0] || (point.Before[1]^point.After[1])&63 != 0 {
+		out |= render.TerrainChangeHeightLow14
+	}
+	if (point.Before[4]^point.After[4])&0xaf != 0 || (point.Before[5]^point.After[5])&31 != 0 || (point.Before[3]^point.After[3])&0x40 != 0 {
+		out |= render.TerrainChangeGroundMaterial
+	}
+	return out
 }

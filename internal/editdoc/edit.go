@@ -11,6 +11,7 @@ import (
 )
 
 type historyEntry struct {
+	composite      *compositeHistorySeal
 	special        *specialHistoryGroup
 	native         []water.NativePointWrite
 	waterOrigin    TerrainWaterOrigin
@@ -397,6 +398,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
+	if entry.composite != nil {
+		d.compositeReplay = entry.composite
+	}
 	var specialWork *cliff.TopologyWork
 	if entry.special != nil {
 		growth := specialHistoryGrowth(entry.special, redo)
@@ -429,7 +433,12 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		if e = hb.hold(n); e != nil {
 			return ChangeSet{}, e
 		}
-		if e := d.prepareNativeHistory(entry, redo); e != nil {
+		if e := func() error {
+			if entry.composite != nil {
+				return d.prepareCompositeNativeHistory(entry, redo)
+			}
+			return d.prepareNativeHistory(entry, redo)
+		}(); e != nil {
 			return ChangeSet{}, e
 		}
 		hb.release(n)
@@ -503,7 +512,19 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if work != nil && (entry.waterOrigin == TerrainWaterOriginDeepShallow || entry.waterOrigin == TerrainWaterOriginCliffTail) {
 		work.Water = true
 	}
-	terrain, err := d.planTerrain(meta, result.Points, true, work, 0)
+	changed := true
+	if entry.composite != nil {
+		work = d.compositeHistoryWork(entry, work)
+		delta, e := d.nativeDelta(result.Points)
+		if e != nil {
+			return ChangeSet{}, e
+		}
+		changed = len(result.Points) != 0 || delta != nil && compositeNativePayload(delta.writes)
+		if t := d.specialPending; t != nil {
+			changed = changed || d.effectiveSpecialTailKey(t.beforeCanonical, [32]byte(t.before.AuthorKey())) != d.effectiveSpecialTailKey(t.beforeCanonical || t.structural, [32]byte(t.after.AuthorKey()))
+		}
+	}
+	terrain, err := d.planTerrain(meta, result.Points, changed, work, 0)
 	if err != nil {
 		return ChangeSet{}, err
 	}
@@ -525,10 +546,17 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
 		return ChangeSet{}, e
 	}
+	if entry.composite != nil {
+		terrain, err = d.wrapCompositeHistory(meta, entry, redo, terrain)
+		if err != nil {
+			return ChangeSet{}, err
+		}
+		changed = terrain.info.AuthorChanged
+	}
 	if pathing != nil {
 		result.Pathing = pathing.changes()
 	}
-	if err = hb.project(historyStorageView{entries: d.history, directory: d.history}, terrain, true); err != nil {
+	if err = hb.project(historyStorageView{entries: d.history, directory: d.history}, terrain, changed); err != nil {
 		return ChangeSet{}, err
 	}
 	if err = d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
@@ -553,9 +581,12 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	} else {
 		d.cursor--
 	}
-	d.revision++
+	if changed {
+		d.revision++
+	}
 	hb.commit()
 	result.Revision = d.revision
+	result.Noop = !changed
 	d.remember(result, fingerprint)
 	d.publishState()
 	return result, nil

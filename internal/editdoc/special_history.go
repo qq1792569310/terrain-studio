@@ -309,6 +309,7 @@ func (a *cliffAuthor) specialAppend(record special.RawRecord, h special.Handle, 
 	return true, nil
 }
 func (a *cliffAuthor) clearSpecial() {
+	defer a.compositeRole(TerrainCompositeSpecialCleanup)()
 	t := a.p.d.specialPending
 	if t == nil || a.err != nil {
 		return
@@ -346,6 +347,12 @@ func (d *Document) replaySpecial(g *specialHistoryGroup, redo bool, a *cliffAuth
 				cur, e := a.p.record(int(w.TargetSlot))
 				if e != nil {
 					return e
+				}
+				if d.compositeReplay != nil {
+					w, e = compositeMaskedReplay(cur, w, d.compositeReplay)
+					if e != nil {
+						return e
+					}
 				}
 				for n, mask := range [4]uint32{0xffffffff, 0xffffffff, 0x00ffff0f, 0xd6} {
 					known := w.Before.KnownMask[n] & mask
@@ -524,6 +531,29 @@ func (p *TerrainPlan) validateSpecialCatalogLeaf(before *cliff.State, u cliff.Ke
 
 // 水外层只复核已封的三leaf原链，不把首尾兼容冒作中间前缀证明。
 func (p *TerrainPlan) validateSpecialCatalogChain(before *cliff.State, u cliff.Key) error {
+	if p.composite != nil {
+		if e := p.ValidateCompositeSeal(); e != nil {
+			return e
+		}
+		current := before
+		for _, child := range p.stages {
+			if child.info.BeforeSurfaceKey != current.Info().Key || child.catalogBefore != current.TopologyCatalog() {
+				return ErrInvalidEdit
+			}
+			if child.specialTransition != nil {
+				if e := child.specialTransition.Validate(current, u); e != nil {
+					return e
+				}
+			} else if e := child.validateSpecialCatalogLeaf(current, u); e != nil {
+				return e
+			}
+			current = child.surface.Next
+		}
+		if current != p.surface.Next || p.catalogBefore != before.TopologyCatalog() || p.catalogAfter != current.TopologyCatalog() {
+			return ErrInvalidEdit
+		}
+		return nil
+	}
 	if len(p.stages) == 0 {
 		return p.validateSpecialCatalogLeaf(before, u)
 	}
