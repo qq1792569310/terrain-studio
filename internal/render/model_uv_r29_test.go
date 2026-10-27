@@ -675,9 +675,14 @@ func TestR29GameDefaultUVTextureMatrixEntriesAndSnapshots(t *testing.T) {
 func r29DefaultUVQuote(t *testing.T) {
 	r29FWDefaultUVLayout(t)
 	_, base, _ := R11TestFixture(t, 1, nil)
-	with := r29Scene(t, R29TestDefaultUVSource(2))
-	normalSource := strings.ReplaceAll(R29TestDefaultUVSource(2), "CoordId 4294967295", "CoordId 0")
+	defaultSource := R29TestDefaultUVSource(2)
+	with := r29Scene(t, defaultSource)
+	// RetainedBytes含源长度；以合法空白补齐数值字段，保持完整源计费相等。
+	normalSource := strings.Replace(defaultSource, "CoordId 4294967295", "CoordId "+strings.Repeat(" ", 9)+"0", 1)
 	normalSource = strings.ReplaceAll(normalSource, "TVertexAnimId -2", "TVertexAnimId -1")
+	if len(normalSource) != len(defaultSource) {
+		t.Fatal("预算对照源长度不等")
+	}
 	normal := r29Scene(t, normalSource)
 	for _, target := range []*InitialScene{&with, &normal} {
 		target.DocID, target.Revision, target.ModelState = base.DocID, base.Revision, base.ModelState

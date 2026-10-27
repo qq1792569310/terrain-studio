@@ -8,7 +8,7 @@
 
 [R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)将实际SceneTarget深度请求从D32Sfloat对齐Game 1.27 D3D9主设备的D16请求，保持现有能力失败和全部目标／pipeline生命周期；[0.17.8报告](ACCEPTANCE-0.17.8.md)记录受限真实GPU和产品恢复证据，当前状态只见唯一当前表。该请求不证明原机物理深度恰为16位或近格像素一致，也不改变其他Game／KKWE分域。
 
-[R29普通GEOS默认UV与纹理矩阵合同](R29-NATIVE-UV-PLAN.md)限定Game 1.27 D3D9普通模型：Sphere与非Sphere `CoordID=UINT_MAX`共用已证默认UV入口，按实际队列entry、有效层和原setter／reset动作保矩阵；不以Game分支修改旧GL `ClassicLayerUV`、岸浪、PRE2／RIBB或专用TerrainSource合同。真实UVAS／UVBS解析门与其他材质资格保持；实施和验证状态只见唯一当前表。
+[R29普通GEOS默认UV与纹理矩阵合同](R29-NATIVE-UV-PLAN.md)限定Game 1.27 D3D9普通模型：Sphere与非Sphere `CoordID=UINT_MAX`共用已证默认UV入口，按实际队列entry、有效层和原setter／reset动作保矩阵；不以Game分支修改旧GL `ClassicLayerUV`、岸浪、PRE2／RIBB或专用TerrainSource合同。真实UVAS／UVBS解析门与其他材质资格保持；[0.17.9报告](ACCEPTANCE-0.17.9.md)记录限定CPU／race、GPU控点及作者／恢复／保存冷开证据，当前状态只见唯一当前表。
 
 560280的原输入是row／col／rowEnd／colEnd，先扩一tile再clamp；Set扫描expanded coarse矩形，Clear为fine两端inset3。halo只向SetFine矩形内部延一像素，既非仅全图clip，也非限回Clear；空Clear只跳清理，仍保Set与实际trace。NOTH／UNNOTH还生产独立dirty8；Build／Material有marker尾但不自动生产8，P pass在low/build后仅消费尚pending8，Build清8不能虚记consume。[用户完整交付与补订](../tmp/r25-560280-delivery-a2-r0/contract.md)已经闭合资料gate，没有以“等待420B”省略实现。
 

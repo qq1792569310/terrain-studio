@@ -117,3 +117,9 @@ B拟以[R28定向runner](../tmp/r28-native-depth-20261028/b/run-related.ps1)和`
 已有[R28实际summary](../tmp/r28-native-depth-20261028/b/runs/r28-types-r0/summary.json)的两次类型编译进程分别约8.118／6.219秒；其[CPU](../tmp/r28-native-depth-20261028/b/runs/r28-cpu-r0/summary.json)5旧主进程约3.278秒、[race](../tmp/r28-native-depth-20261028/b/runs/r28-race-r0/summary.json)约19.486秒，[GPU](../tmp/r28-native-depth-20261028/b/runs/r28-gpu-r0/summary.json)编译约2.439秒、测试进程约2.846秒；这些不是本批四包／12主或新GPU的预测。R16主会话真实排队到completed的transform／undo-transform／redo-transform／save分别约0.062／0.070／0.047／0.008秒，源见[原结果](../tmp/r16-resume-20261026/root-coordination/http-main-session-r2/result.json)，不包含完整新帧等待或本轮输入。B估本批render／两新测试约1.5–3小时、driver／版本约0.5–1小时；A估核心／测试／输入侧车约30–45分钟，均为形成时人工估算，C保存／冷开适配成本和本批真实运行耗时未知。复用依据是已有完整身份／合法输入与失败守卫，不声称已测节省时间。
 
 本轮`tmp/r29-native-uv-20261028/`全组上限128MiB；[之前只读调查](../tmp/r29-native-review-20261028/intake-and-scope-r0.json)的32MiB另计。新的实际EXE、测试程序、构建对象、go-work、派生图、保存副本及PNG放`bin/0.17.9/`对应新槽并分别记库存，不以tmp逻辑上限冒整个进程或driver峰值。原图与旧失败／封存原件保留；R25历史两次清理自动审批被阻，本轮不重试、不绕过。无原Game配对像素、其他factory、完整雾天气、音频或全目标完成声明。
+
+## 2026-10-28实际结果与形成后更正
+
+[0.17.9限定验收报告](ACCEPTANCE-0.17.9.md)记录真实来源和各项原件：完整实施检查点`c28f4bd5fe595d565714dbc12537dac079360dfc`；实际构建、CPU复验／race／GPU使用该提交加当时三件测试dirty，四包类型仅编译使用干净提交。首CPU的三个夹具前提失败保原，仅修正三件新测试，随后原12主CPU与首次race各12主69子通过；唯一GPU的七个控区共567点、一个scene及一次RGBA图像copy通过。公开作者变换／Undo／Redo、同Doc恢复、Save1独立审计、同EXE新PID保存副本冷开Save0及两张根查看的PNG通过，两个自启PID均严格受控停止。
+
+计划形成时对冷门的拒绝描述是实施前事实；本批Game普通入口已实现限定域，Legacy及其余分域保持。独立派生图总22成员含20正文／2内部，20正文为18原内容加两项新模型；Save逻辑Written及正文ByteChanged只有DOO，`(attributes)`内部变化单独审计。实际记录在[根汇总r1](../tmp/r29-native-uv-20261028/root/verification-summary-r1.json)，r1仅更正r0派生秒数的取整，不改原进程日志或重跑。完整Game渲染与KKWE编辑目标未完成，当前状态仍只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

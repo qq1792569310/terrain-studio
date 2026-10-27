@@ -99,10 +99,59 @@ func TestR29EffectsMaterialDomainCrossSourceAndWarmRecovery(t *testing.T) {
 	if _, err = owner.installEffects(ctx, &bad, doc, nil); err == nil || doc.objects[p.Scene.Objects[0].ID].ribbon != beforeFirst || doc.objects[second.ID].ribbon != beforeSecond || doc.lastBundle.input.Ribbon != beforeBundle || ticks.calls != beforeTicks || r8AppPeek(t, process) != beforeRandom {
 		t.Fatal("同Doc错域定义未拒绝或污染已接受状态：", err)
 	}
-	if err = owner.retireEffects(ctx, doc); err != nil || len(owner.prototypes) != 0 || owner.system.Cost().EmitterCount != 0 {
-		t.Fatal("最后效果owner未按原生命周期退休：", err)
+	// 已发布的Active实例先退休并保其冷正文，Held实例才同步释放。
+	published := make(map[uint64]mdx.PRE2EmitterSnapshot, frame.PRE2.EmitterCount())
+	for n := 0; n < frame.PRE2.EmitterCount(); n++ {
+		emitter, e := frame.PRE2.Emitter(n)
+		if e != nil || emitter.Retired || emitter.DefinitionKey != legacy.PRE2.Info().Key || published[emitter.ModelInstanceID].ModelInstanceID != 0 {
+			t.Fatal("退休前共同发布的实例身份不同：", e)
+		}
+		published[emitter.ModelInstanceID] = emitter
+	}
+	if err = owner.retireEffects(ctx, doc); err != nil {
+		t.Fatal("文档效果退休失败：", err)
+	}
+	if _, present := owner.documents[doc.docID]; present || len(owner.prototypes) != 0 || owner.system.Cost().PrototypeCount != 0 {
+		t.Fatal("最后文档退出后仍持有文档或原型目录")
+	}
+	active := uint64(0)
+	for _, model := range []effectModel{firstModel, secondModel} {
+		emitter, found := published[model.key.ModelInstanceID]
+		if !found || emitter.Generation != model.key.Generation {
+			t.Fatal("退休前发射器未绑定实际clone")
+		}
+		refs := owner.system.ModelReferences(model.key)
+		record, retained := owner.retained[model.key]
+		if emitter.RuntimeFlags&0x800 != 0 {
+			active++
+			if refs != 1 || !retained || record.asset.Key != model.asset.key || record.asset.SourceKey != model.asset.source || record.runtimeDefinition == nil || record.runtimeDefinition.Info().Key != legacy.PRE2.Info().Key || len(record.textures) == 0 {
+				t.Fatal("活动退休未保本实例真实来源和冷正文")
+			}
+		} else if refs != 0 || retained {
+			t.Fatal("未活动实例没有即时退休")
+		}
+	}
+	if cost := owner.system.Cost(); cost.EmitterCount != active || cost.ModelCount != active || uint64(len(owner.retained)) != active {
+		t.Fatal("退休引用与真实活动实例数不符：", cost, active)
+	}
+	// 进程全局步进承担Active尾部寿命，不能把Doc退出冒成立即清空系统。
+	now := time.Unix(100, 0)
+	stamp := mdx.PRE2ClockStamp{DocID: "r29-retirement"}
+	for n := 0; n <= 12; n++ {
+		if err = owner.globalStep(ctx, now.Add(time.Duration(n)*time.Second), false, stamp); err != nil {
+			t.Fatal("退休效果全局步进失败：", err)
+		}
+	}
+	if len(owner.retained) != 0 || owner.system.Cost().EmitterCount != 0 || owner.system.Cost().ModelCount != 0 || r8AppPeek(t, process) != beforeRandom {
+		t.Fatal("尾部寿命结束后未释放引用或改变CRT：", owner.system.Cost())
+	}
+	if bytes, e := owner.coldQuote(nil); e != nil || bytes != 0 {
+		t.Fatal("尾部释放后仍持有冷资源：", bytes, e)
 	}
 	if err = owner.Close(); err != nil {
 		t.Fatal(err)
+	}
+	if !owner.closed.Load() || owner.system != nil || owner.prototypes != nil || owner.retained != nil {
+		t.Fatal("进程owner结束时未释放系统")
 	}
 }

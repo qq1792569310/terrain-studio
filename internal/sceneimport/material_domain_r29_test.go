@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"maps"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -183,7 +185,22 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 		_, initial := r9ColdFiles(t, r9DefaultRaw())
 		files[`models\bad0.mdx`] = r29ImportLayer(t, 2, 99, ^uint32(1))
 		files[`models\good0.mdx`] = r29ImportLayer(t, 0, ^uint32(0), 3)
-		doc := r9OpenColdDocument(t, files, initial, nil)
+		// 正式宿主在Open前读取同一包的规则，再以该规则建立作者文档。
+		mapPath := filepath.Join(t.TempDir(), "r29-default-uv.w3x")
+		r8Archive(t, mapPath, files)
+		rules, err := ReadOpenRules(context.Background(), mapPath, gameDir, t.TempDir())
+		if err != nil {
+			t.Fatal("打开前读取真实规则：", err)
+		}
+		random, err := kkwerand.NewProcess(func() (uint32, error) { return 1, nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := editdoc.Open(mapPath, editdoc.OpenOptions{DocumentID: initial.Scene.DocID, WorkDir: t.TempDir(), BrushRules: &rules, Random: random})
+		if err != nil {
+			t.Fatal("以同源规则打开作者文档：", err)
+		}
+		t.Cleanup(func() { _ = doc.Close() })
 		beforeState := doc.State()
 		before := doc.QueryPlacements([4]float32{-2048, -2048, 2048, 2048})
 		if len(before) != 2 {
@@ -197,6 +214,9 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 		})
 		if !reached || err != nil || prepared == nil {
 			t.Fatal("真实普通Prepare未完成：", reached, err)
+		}
+		if prepared.Rules.ID != rules.ID {
+			t.Fatal("打开前规则与真实Prepare规则来源不同")
 		}
 		ids := [][4]byte{{'B', '0', '2', '7'}, {'G', '0', '2', '7'}}
 		for _, id := range ids {
