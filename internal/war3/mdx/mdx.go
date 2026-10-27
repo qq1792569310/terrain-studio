@@ -267,7 +267,7 @@ func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error
 			var err error
 			model.Sounds, err = ParseSoundDescriptors(data[body : body+size])
 			if err != nil {
-				model.Warnings = append(model.Warnings, err.Error()+"，声音描述不可用，视觉节点继续加载")
+				return nil, err
 			}
 		case "CORN":
 			// 原1.27 dispatcher跳过未知CORN；不能占经典ObjectID或污染后继PIVT/父链。
