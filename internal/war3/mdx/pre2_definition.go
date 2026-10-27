@@ -67,6 +67,15 @@ func (d *PRE2Definition) GlobalSequences() []uint32 {
 }
 
 func CompilePRE2(source []byte, options ClassicCompileOptions) (*PRE2Definition, error) {
+	return compilePRE2Source(source, options, false)
+}
+
+// CompilePRE2Game与旧入口共用全部效果和采样资格，只分Game源版本准入。
+func CompilePRE2Game(source []byte, options ClassicCompileOptions) (*PRE2Definition, error) {
+	return compilePRE2Source(source, options, true)
+}
+
+func compilePRE2Source(source []byte, options ClassicCompileOptions, gameSource bool) (*PRE2Definition, error) {
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, p2err("目标不是KKWE经典编辑器")
 	}
@@ -84,7 +93,11 @@ func CompilePRE2(source []byte, options ClassicCompileOptions) (*PRE2Definition,
 	if err != nil {
 		return nil, err
 	}
-	if m.Version != 800 {
+	if gameSource {
+		if err := m.gameSourceVersionError(options.Format); err != nil {
+			return nil, err
+		}
+	} else if m.Version != 800 {
 		return nil, fmt.Errorf("%w：版本%d", ErrPRE2Unsupported, m.Version)
 	}
 	rig, err := m.BuildParticleRig()

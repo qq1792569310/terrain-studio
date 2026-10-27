@@ -61,6 +61,7 @@ type RibbonCompileQuote struct {
 	SourceBytes, ParseWorkspaceUpper, TypedDefinitionsUpper                 uint64
 	WorkspacePeakUpper, RetainedUpper, WorkStepsUpper                       uint64
 	SourceNodeUpper, EmitterUpper, TrackKeyUpper, LayerUpper, CapacityUpper uint64
+	GameVersionAdmissible                                                   bool // 仅源声明/首LITE顺序门，不代表语法、结构或实际消费者已合格。
 }
 type RibbonModelKey struct {
 	DocID                       string

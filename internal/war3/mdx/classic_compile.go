@@ -7,6 +7,10 @@ import (
 )
 
 func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
+	return compileClassicModelSource(m, source, sourceBytes, options, false, materialDomain...)
+}
+
+func compileClassicModelSource(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
 	domain, err := classicMaterialDomain(materialDomain)
 	if err != nil {
 		return nil, err
@@ -14,7 +18,11 @@ func compileClassicModel(m *Model, source [32]byte, sourceBytes uint64, options 
 	if m == nil {
 		return nil, fmt.Errorf("经典模型为空")
 	}
-	if m.Version != 800 {
+	if gameSource {
+		if err := m.gameSourceVersionError(options.Format); err != nil {
+			return nil, err
+		}
+	} else if m.Version != 800 {
 		return nil, fmt.Errorf("经典主网格不支持版本%d", m.Version)
 	}
 	if m.nodeParseError != nil {

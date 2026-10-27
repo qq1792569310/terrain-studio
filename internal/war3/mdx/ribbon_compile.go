@@ -26,6 +26,8 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 		if len(source) < 4 || string(source[:4]) != "MDLX" {
 			return q, riberr("MDX头无效")
 		}
+		var version uint32
+		seenVersion, lightBeforeVersion := false, false
 		for p := 4; p < len(source); {
 			if len(source)-p < 8 {
 				return q, riberr("chunk头截断")
@@ -34,15 +36,32 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 			if sz > uint64(len(source)-p-8) {
 				return q, riberr("chunk跨度越界")
 			}
-			if err := counts.chunk(string(source[p:p+4]), source[p+8:p+8+int(sz)]); err != nil {
+			tag, body := string(source[p:p+4]), source[p+8:p+8+int(sz)]
+			if tag == "VERS" {
+				if sz != 4 {
+					return q, riberr("VERS长度不是4")
+				}
+				version = binary.LittleEndian.Uint32(body)
+				seenVersion = true
+			}
+			lightFixed := 44
+			if seenVersion && version < 700 {
+				lightFixed = 28
+			}
+			if tag == "LITE" && sz > 0 && !seenVersion {
+				lightBeforeVersion = true
+			}
+			if err := counts.chunk(tag, body, lightFixed); err != nil {
 				return q, err
 			}
 			p += 8 + int(sz)
 		}
+		q.GameVersionAdmissible = seenVersion && !lightBeforeVersion
 	case ClassicTextMDL:
 		if err := counts.text(source); err != nil {
 			return q, err
 		}
+		q.GameVersionAdmissible = true
 	default:
 		return q, riberr("源格式无效")
 	}
@@ -99,6 +118,15 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 }
 
 func CompileRibbon(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (*RibbonDefinition, error) {
+	return compileRibbonSource(source, options, budget, false)
+}
+
+// CompileRibbonGame保原预算、共同节点和实际发布资格，独立扩大Game源准入。
+func CompileRibbonGame(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (*RibbonDefinition, error) {
+	return compileRibbonSource(source, options, budget, true)
+}
+
+func compileRibbonSource(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget, gameSource bool) (*RibbonDefinition, error) {
 	q, err := QuoteRibbonCompile(source, options, budget.MaxWorkSteps)
 	if err != nil {
 		return nil, err
@@ -115,7 +143,11 @@ func CompileRibbon(source []byte, options ClassicCompileOptions, budget RibbonCo
 	if err != nil {
 		return nil, err
 	}
-	if m.Version != 800 {
+	if gameSource {
+		if err := m.gameSourceVersionError(options.Format); err != nil {
+			return nil, err
+		}
+	} else if m.Version != 800 {
 		return nil, fmt.Errorf("%w：版本%d", ErrRibbonUnsupported, m.Version)
 	}
 	if err = m.LegacyEffectError("RIBB"); err != nil {
@@ -319,7 +351,7 @@ func (c *ribbonCompileCounts) trackBytes(b []byte) error {
 	}
 	return nil
 }
-func (c *ribbonCompileCounts) chunk(tag string, b []byte) error {
+func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error {
 	switch tag {
 	case "SEQS":
 		if len(b)%132 != 0 {
@@ -348,7 +380,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte) error {
 			case "ATCH":
 				fixed = 264
 			case "LITE":
-				fixed = 44
+				fixed = lightFixed
 			}
 			base := 4 + int(node)
 			if uint64(base+fixed) > size {

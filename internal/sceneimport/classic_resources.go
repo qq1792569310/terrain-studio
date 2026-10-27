@@ -57,14 +57,14 @@ func (i *importer) registerModel(model render.ModelAsset) {
 }
 
 func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
-	return i.modelRequestDomain(profile, false, mdx.ClassicMaterialGameD3D9)
+	return i.modelRequestDomain(profile, false, mdx.ClassicMaterialGameD3D9, true)
 }
 
 func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
-	return i.modelRequestDomain(profile, exact, mdx.ClassicMaterialLegacy)
+	return i.modelRequestDomain(profile, exact, mdx.ClassicMaterialLegacy, false)
 }
 
-func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain) (render.ModelAsset, error) {
+func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool) (render.ModelAsset, error) {
 	if domain != mdx.ClassicMaterialLegacy && domain != mdx.ClassicMaterialGameD3D9 {
 		return render.ModelAsset{}, errors.New("模型材质域无效")
 	}
@@ -75,7 +75,7 @@ func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.C
 	defer candidate.discardResourceFork()
 	candidate.modelStage = &modelPreparationStage{bank: candidate.modelBank()}
 	copied := *profile
-	model, err := candidate.loadModelRequest(&copied, exact, domain)
+	model, err := candidate.loadModelRequest(&copied, exact, domain, gameSource)
 	if err != nil {
 		return render.ModelAsset{}, err
 	}
@@ -87,7 +87,7 @@ func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.C
 	return model, nil
 }
 
-func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain) (render.ModelAsset, error) {
+func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool) (render.ModelAsset, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
 	base := modelBasename(request)
 	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
@@ -114,9 +114,25 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	defer releaseSource()
 	profile.Path = actual
 	consumerKey := modelConsumerKey(*profile)
+	format := mdx.ClassicBinaryMDX
+	if strings.EqualFold(path.Ext(actual), ".mdl") {
+		format = mdx.ClassicTextMDL
+	}
+	options := mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8}
+	var compileQuote mdx.RibbonCompileQuote
+	if gameSource {
+		compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+		}
+		if !compileQuote.GameVersionAdmissible {
+			return render.ModelAsset{}, fmt.Errorf("模型%s的Game源缺有效VERS或在首版本前包含非空LITE", actual)
+		}
+	}
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
 	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes)
+	gameOnlyCacheKey := legacyCacheKey + "|source=game-only"
 	cacheKey := legacyCacheKey
 	if domain == mdx.ClassicMaterialGameD3D9 {
 		cacheKey += "|material=game-d3d9"
@@ -124,25 +140,30 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, nil
 	}
-	// 纯效果没有主网格材质；只有确认无Classic的旧缓存可跨域复用。
-	if domain == mdx.ClassicMaterialGameD3D9 {
+	// Game源先核自己的版本资格；无主网格时才借用对应纯效果槽。
+	if gameSource {
+		if model, ok := i.modelCache[gameOnlyCacheKey]; ok && model.Definition == nil {
+			return model, nil
+		}
 		if model, ok := i.modelCache[legacyCacheKey]; ok && model.Definition == nil {
 			return model, nil
 		}
 	}
-	format := mdx.ClassicBinaryMDX
-	if strings.EqualFold(path.Ext(actual), ".mdl") {
-		format = mdx.ClassicTextMDL
-	}
-	options := mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8}
-	compileQuote, err := mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
-	if err != nil {
-		return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+	if !gameSource {
+		compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+		if err != nil {
+			return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+		}
 	}
 	if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
 		return render.ModelAsset{}, err
 	}
-	definition, err := mdx.CompileClassic(data, options, domain)
+	var definition *mdx.ClassicDefinition
+	if gameSource {
+		definition, err = mdx.CompileClassicGame(data, options, domain)
+	} else {
+		definition, err = mdx.CompileClassic(data, options, domain)
+	}
 	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
 		return render.ModelAsset{}, fmt.Errorf("模型%s完整定义：%w", actual, err)
 	}
@@ -156,7 +177,12 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 	}
 	if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
-		ribbon, err = mdx.CompileRibbon(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
+		budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
+		if gameSource {
+			ribbon, err = mdx.CompileRibbonGame(data, options, budget)
+		} else {
+			ribbon, err = mdx.CompileRibbon(data, options, budget)
+		}
 		if err != nil {
 			return render.ModelAsset{}, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
 		}
@@ -166,7 +192,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	if dependencies.PRE2 || definition == nil && ribbon == nil {
-		particle, err = mdx.CompilePRE2(data, options)
+		if gameSource {
+			particle, err = mdx.CompilePRE2Game(data, options)
+		} else {
+			particle, err = mdx.CompilePRE2(data, options)
+		}
 		if err != nil {
 			return render.ModelAsset{}, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
 		}
@@ -316,7 +346,17 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		i.modelCache = map[string]render.ModelAsset{}
 	}
 	if definition == nil {
-		cacheKey = legacyCacheKey
+		legacyEligible := !gameSource || format == mdx.ClassicTextMDL
+		if !legacyEligible && particle != nil {
+			legacyEligible = particle.Info().SourceVersion == 800
+		} else if !legacyEligible && ribbon != nil {
+			legacyEligible = ribbon.Info().SourceVersion == 800
+		}
+		if legacyEligible {
+			cacheKey = legacyCacheKey
+		} else {
+			cacheKey = gameOnlyCacheKey
+		}
 	}
 	i.modelCache[cacheKey] = result
 	return result, nil

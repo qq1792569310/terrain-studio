@@ -44,6 +44,15 @@ type classicLayerTracks struct{ alpha, texture *classicTrack }
 
 // CompileClassic只在冷路径解析一次，构造期间拥有全部输入，不借外部可写缓冲。
 func CompileClassic(source []byte, options ClassicCompileOptions, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
+	return compileClassicSource(source, options, false, materialDomain...)
+}
+
+// CompileClassicGame只扩大已证Game源准入，材质域和共同动画域仍分别显式限定。
+func CompileClassicGame(source []byte, options ClassicCompileOptions, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
+	return compileClassicSource(source, options, true, materialDomain...)
+}
+
+func compileClassicSource(source []byte, options ClassicCompileOptions, gameSource bool, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
 	domain, err := classicMaterialDomain(materialDomain)
 	if err != nil {
 		return nil, err
@@ -64,7 +73,7 @@ func CompileClassic(source []byte, options ClassicCompileOptions, materialDomain
 	if err != nil {
 		return nil, err
 	}
-	return compileClassicModel(model, sha256.Sum256(owned), uint64(len(owned)), options, domain)
+	return compileClassicModelSource(model, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, domain)
 }
 
 func classicMaterialDomain(domains []ClassicMaterialDomain) (ClassicMaterialDomain, error) {

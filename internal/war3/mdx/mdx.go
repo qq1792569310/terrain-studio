@@ -85,6 +85,8 @@ type ModelExtent struct {
 
 type Model struct {
 	terrainSource         bool // 专用静态读取在Classic发布和法线修复之前分域。
+	sourceVersionSeen     bool // 当前二进制读取确曾消费合法VERS，不以数值0代替缺失。
+	lightBeforeVersion    bool // 首个VERS之前的非空LITE不在新增Game准入内。
 	Version               uint32
 	SourceVersion         uint32       // 二进制源声明；文本规范编码保留内部Version和真实SourceVersion的区别。
 	RootExtent            *ModelExtent // MODL作者包围盒，不以GEOS/变形顶点替代。
@@ -203,6 +205,7 @@ func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error
 			}
 			model.Version = binary.LittleEndian.Uint32(data[body:])
 			model.SourceVersion = model.Version
+			model.sourceVersionSeen = true
 		case "TEXS":
 			if err := parseTextures(model, data[body:body+size]); err != nil {
 				return nil, err
@@ -284,6 +287,7 @@ func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error
 		case "BONE", "HELP", "ATCH", "LITE", "PREM", "PRE2", "RIBB", "EVTS", "CLID", "SNEM":
 			if tag == "LITE" && size > 0 {
 				model.lightDeclared = true
+				model.lightBeforeVersion = model.lightBeforeVersion || !model.sourceVersionSeen
 			}
 			if tag == "PRE2" && size > 0 {
 				model.particleDeclared = true
@@ -354,6 +358,19 @@ func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error
 	model.UnsupportedEffectChunks = remaining
 	model.bindNativeTrackWindows()
 	return model, nil
+}
+
+// 文本沿原规范桥；二进制只扩已明确声明且不依赖未知初值的经典正文。
+func (m *Model) gameSourceVersionError(format ClassicFormat) error {
+	if format == ClassicBinaryMDX {
+		if !m.sourceVersionSeen {
+			return fmt.Errorf("mdx: Game二进制源缺少显式VERS")
+		}
+		if m.lightBeforeVersion {
+			return fmt.Errorf("mdx: Game二进制源首VERS前存在非空LITE")
+		}
+	}
+	return nil
 }
 
 const textureRecordSize = 268 // 可替换 ID(4) + 260 字节路径 + 标志(4)
