@@ -1,22 +1,24 @@
 # Terrain Studio Kaiju V3
 
-2026-10-27：当前开发版为 **0.17.4／R24，实现待集中验收**；最新有限已验仍是[0.17.3／R21](docs/ACCEPTANCE-0.17.3.md)。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全全部现作者的历史容量、redo正文和End转存租约，并用实际H快照接入宿主预算／有限重试。64MiB历史quota保原义，512MiB仍只属原合格域，不冒物理Go heap或driver峰值。类型、15主CPU／race及有限HTTP尚待根执行。
+2026-10-27：最新有限已验为 **[0.17.4／R24](docs/ACCEPTANCE-0.17.4.md)**。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全当前作者的历史容量、redo正文和End转存租约，并接入实际H快照、TryLock／有限重试及owner窗口。CPU按11＋3＋1归并15主63子，首次race15主63子／3包和已冻高度流程的真实HTTP四阶段完整289×7B／四个新帧通过；Save0／PNG0／冷重开0。64MiB历史quota及512MiB原合格域保持，逻辑CPU上界不冒物理Go heap／driver峰值，完整War3渲染1:1与KKWE编辑目标仍active。
 
-560480资料已交并完成限定源审，不能继续写成等用户报告；marker／0008／NOTR／F0的事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)。本轮不实现Composite或新增native功能。RampReady下普通DOO-only的nilPlan成功尾链仍是具名后继技术项，本轮不声称该渲染／恢复流通过。
+560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。本轮不实现Composite或新native功能。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
 
-2026-10-27：最新有限已验为[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
+2026-10-27：前版有限已验[R21／0.17.3](docs/ACCEPTANCE-0.17.3.md)：0100维护门、同步selector1反馈OR20、low6与实际Stage执行键／预算闭合。六包类型、CPU按28＋1归并29主64子、首次race29主64子通过；真实HTTP同Doc恢复后唯一1280×780图／Save1，新PID冷读Save0／PNG0。完整War3渲染1:1与KKWE编辑目标仍active，原机像素、PREM／CT523等未闭；[R20事实](docs/R20-NATIVE-CONSUMERS.md)与[缺件归档](docs/NATIVE-EVIDENCE-REQUEST-R20.md)保分域。
 
 2026-10-27 R22已收到[既有KKWE交付](docs/R22-KKWE-DELIVERED-EVIDENCE.md)：指定PE／D3D8样本的139／141／146／148和145／147、PRE2顶点、矩阵／灯／rawRT等已有数据，需求只保真实未覆盖项。本轮仅文档纠错，不改V3桥或版本，不冒新原机／像素验收；导入Center／非对齐映射已有，special全表偏移所属完整操作另列UNKNOWN。
 
 2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新已验为**0.17.3**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.3.md)；完整总目标仍未完成。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新有限已验为**0.17.4**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.4.md)；完整总目标仍未完成。
 
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
 ## 本批与沿用范围
 
-R21保留作者即时height/raw的P0兼容边界，但真实0100维护逐call更新WPM及同步selector1反馈，暖恢复和Save消费最近实际P1，末尾不再批量重算。原FullBuild全清、legacy Stage、四层计数、预算和旧flight边界保持；[0.17.3报告](docs/ACCEPTANCE-0.17.3.md)只闭该维护模块。
+R24已验范围是全作者history存储、End租约与宿主准入／归账。CPU owner用例的renderer=nil，只证gate／lease／Process原语；Tick／Capture真实接线经源码复核，HTTP另证真实后继M／Scope与四个完成新帧。本轮PNG0，最近实际查看图像仍属R21；未扩保存／冷开或正常Close矩阵。
+
+前版R21保留作者即时height/raw的P0兼容边界，但真实0100维护逐call更新WPM及同步selector1反馈，暖恢复和Save消费最近实际P1，末尾不再批量重算。原FullBuild全清、legacy Stage、四层计数、预算和旧flight边界保持；[0.17.3报告](docs/ACCEPTANCE-0.17.3.md)只闭该维护模块。
 
 前版[0.17.0／R16](docs/ACCEPTANCE-0.17.0.md)沿用：普通CModel／通用shore支持纯RIBB、GEOS＋RIBB、PRE2＋RIBB及三者混合；唯一model-owned controller、原后序与环时钟、全静态层和共同队列贯通普通DOO作者、历史／暖恢复及保存冷开。专用cliff／ramp／category-C静态链不注入RIBB，运行环和时钟不落保存。以下R16记录是前版形成时事实，本批未重跑R16大集合及其模型保存／冷开矩阵。
 
@@ -49,7 +51,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从 PATH/配置发现。[scripts/verify-related.ps1](scripts/verify-related.ps1)保R16历史相关集合；前版C-1的临时四包29主及实际结果保[0.17.2报告](docs/ACCEPTANCE-0.17.2.md)；R21已按[计划](docs/R21-NATIVE-PATHING-PLAN.md)完成六包精确29主验收（CPU28＋1归并／race首次），不运行旧R16大集合或全仓套件。
+构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从PATH/配置发现。R24修复正式build的GOTMPDIR至全新bin go-work，实际所请／所用路径相等；[已测EXE](docs/ACCEPTANCE-0.17.4.md)为20583424B，来源46a06e3加构建时两测试与一脚本dirty，2105选源保持。R24仅跑冻结15主／3包，CPU11＋3＋1归并及首次race，未跑整仓或旧R16大集合；历史集合与前版结果仍见对应报告。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 

@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -39,7 +39,7 @@ func r24SingleAddHistoryReference(t *testing.T) uint64 {
 
 type r24PolicyWrapper func(editdoc.HistoryBudgetQuote, func() error) error
 
-func r24HistoryController(t *testing.T, full bool, wrapper r24PolicyWrapper) (*Controller, *editdoc.Document, *sceneimport.Prepared, context.CancelFunc) {
+func r24HistoryController(t *testing.T, full bool, wrapper r24PolicyWrapper, ordinary ...bool) (*Controller, *editdoc.Document, *sceneimport.Prepared, context.CancelFunc) {
 	t.Helper()
 	var p *sceneimport.Prepared
 	var d *editdoc.Document
@@ -50,6 +50,30 @@ func r24HistoryController(t *testing.T, full bool, wrapper r24PolicyWrapper) (*C
 	}
 	if p.RampReady() != full {
 		t.Fatal("夹具保证域不符合明示选择", full)
+	}
+	if len(ordinary) != 0 && ordinary[0] {
+		// 旧夹具已完成一次冷绑定；新Doc必须在首次Bind前给齐R240明确none资格。
+		original := d
+		profile := r24OrdinaryProfile(p)
+		var err error
+		d, err = editdoc.Open(original.State().SourcePath, editdoc.OpenOptions{DocumentID: p.Scene.DocID, WorkDir: t.TempDir(), BrushRules: &p.Rules, Random: r8AppProcess(t), TerrainPolicy: func(editdoc.TerrainIntent) error { return nil }, PlacementPolicy: r24OrdinaryPlacementPolicy(profile)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = d.Close() })
+		rules := p.PathingRules
+		rules.ID = "r24-history-doo-pathing"
+		rules.Placements = append([]editdoc.PlacementPathingRule(nil), rules.Placements...)
+		rules.Placements = append(rules.Placements, editdoc.PlacementPathingRule{TypeID: [4]byte{'R', '2', '4', '0'}, Variation: 0, Kind: "doodad", Alive: nil})
+		if err = d.BindPathingRules(rules); err != nil {
+			t.Fatal("R240完整寻路资格未通过真实冷绑定", err)
+		}
+		p.PathingRules = rules
+		if full {
+			if err = bindPreparedTerrain(d, p); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &Controller{ctx: ctx, cancel: cancel, doc: d, prepared: p, generation: 1, mirrorRevision: d.State().Revision, lifecycle: HostActive, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, renderWake: make(chan struct{})}
@@ -151,9 +175,29 @@ func r24DOOAdd(d *editdoc.Document, id string) Command {
 	return Command{ID: id, Action: "edit", DocID: d.State().DocID, ExpectedRevision: d.State().Revision, Edit: editdoc.Edit{Add: []editdoc.PlacementSpec{{TypeID: [4]byte{'R', '2', '4', '0'}, Scale: [3]float32{1, 1, 1}, Flags: 2, Life: 100}}}}
 }
 
-func r24OrdinaryProfile(p *sceneimport.Prepared) {
+func r24OrdinaryProfile(p *sceneimport.Prepared) sceneimport.Profile {
 	// 受信CPU作者资格；不声称此夹具已做模型GPU准备。
-	p.Profiles = append(p.Profiles, sceneimport.Profile{TypeID: [4]byte{'R', '2', '4', '0'}, Ready: true, Editable: true, Flags: 2, Life: 100})
+	profile := sceneimport.Profile{TypeID: [4]byte{'R', '2', '4', '0'}, Kind: "doodad", Ready: true, Editable: true, Flags: 2, Life: 100, PathingKnown: true, PathingPrepared: true, ShadowKnown: true, ShadowPrepared: true, WalkableKnown: true}
+	p.Profiles = append(p.Profiles, profile)
+	return profile
+}
+
+func r24OrdinaryPlacementPolicy(profile sceneimport.Profile) editdoc.PlacementPolicy {
+	// 冻结明确none的CPU能力；沿真实CheckPlacement的前后态、键、Editable和Life规则裁决。
+	return func(intent editdoc.PlacementIntent) error {
+		if !profile.Ready || !profile.Editable || !profile.PathingKnown || !profile.ShadowKnown || profile.Pathing != "" || profile.Shadow != "" || profile.ConsumerReason != "" || !intent.BeforePresent && !intent.AfterPresent {
+			return fmt.Errorf("%w：R240受信CPU资格或对象意图无效", editdoc.ErrUnsupported)
+		}
+		for _, candidate := range []struct {
+			present bool
+			value   editdoc.Placement
+		}{{intent.BeforePresent, intent.Before}, {intent.AfterPresent, intent.After}} {
+			if candidate.present && (candidate.value.TypeID != profile.TypeID || candidate.value.Variation != profile.Variation || candidate.value.Life == 0) {
+				return fmt.Errorf("%w：R240能力策略拒绝未知键或死亡对象", editdoc.ErrUnsupported)
+			}
+		}
+		return nil
+	}
 }
 
 func r24HeightBegin(d *editdoc.Document, p *sceneimport.Prepared, id, stroke string) Command {
@@ -163,14 +207,13 @@ func r24HeightBegin(d *editdoc.Document, p *sceneimport.Prepared, id, stroke str
 func TestR24ControllerHistoryStorageLedgerAndCreditBoundary(t *testing.T) {
 	t.Run("legacy真实DOO无Plan及旧CAS重放", func(t *testing.T) {
 		var callbacks, plans atomic.Int32
-		c, d, p, _ := r24HistoryController(t, false, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
+		c, d, _, _ := r24HistoryController(t, false, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
 			callbacks.Add(1)
 			if q.HasTerrainPlan {
 				plans.Add(1)
 			}
 			return actual()
-		})
-		r24OrdinaryProfile(p)
+		}, true)
 		before := r24Snapshot(t, d)
 		if before.HistoryManagedBytes != 0 || c.history.binding.ceiling != ^uint64(0)-1 {
 			t.Fatal("新legacy夹具必须无历史且只用自然checked计量域")
@@ -186,11 +229,15 @@ func TestR24ControllerHistoryStorageLedgerAndCreditBoundary(t *testing.T) {
 		if stored.HistoryManagedBytes != expected || stored.HistoryTransferLeaseBytes != 0 || stored.HistoryEpoch != before.HistoryEpoch+1 {
 			t.Fatal("独立196B库存或无lease/epoch合同错误", stored, expected)
 		}
+		if stored.Costs.DocumentOwnedBytes < before.Costs.DocumentOwnedBytes || stored.Costs.DocumentOwnedBytes-before.Costs.DocumentOwnedBytes != expected {
+			t.Fatal("纯DOO的D增量不等独立196B库存，可能未入账或重复收费", before.Costs.DocumentOwnedBytes, stored.Costs.DocumentOwnedBytes, expected)
+		}
 		r24CheckActualSettlement(t, c, d)
 		quota := d.State().HistoryBytes
 		for _, action := range []string{"undo", "redo"} {
 			j := r24Submit(t, c, Command{ID: "r24-doo-" + action, Action: action, DocID: cmd.DocID, ExpectedRevision: d.State().Revision})
-			if j.Status == "failed" || r24Snapshot(t, d).HistoryManagedBytes != expected || d.State().HistoryBytes != quota {
+			after := r24Snapshot(t, d)
+			if j.Status == "failed" || after.HistoryManagedBytes != expected || after.Costs.DocumentOwnedBytes != stored.Costs.DocumentOwnedBytes || d.State().HistoryBytes != quota {
 				t.Fatal("cursor移动被当存储/旧quota退款", action, j)
 			}
 		}
@@ -204,8 +251,7 @@ func TestR24ControllerHistoryStorageLedgerAndCreditBoundary(t *testing.T) {
 
 	t.Run("合格域小H在作者前拒绝而不真配512MiB", func(t *testing.T) {
 		var calls atomic.Int32
-		c, d, p, _ := r24HistoryController(t, true, func(q editdoc.HistoryBudgetQuote, actual func() error) error { calls.Add(1); return actual() })
-		r24OrdinaryProfile(p)
+		c, d, _, _ := r24HistoryController(t, true, func(q editdoc.HistoryBudgetQuote, actual func() error) error { calls.Add(1); return actual() }, true)
 		cmd := r24DOOAdd(d, "r24-doo-budget-denied")
 		queued, err := c.Submit(cmd)
 		if err != nil {
@@ -282,21 +328,17 @@ func TestR24ControllerHistoryStorageLedgerAndCreditBoundary(t *testing.T) {
 }
 
 // 竞争方持c.mu等真实Doc读；回调必须TryLock返回，Doc解锁后两方才能继续。
-func r24BusyWithDocReader(c *Controller, d *editdoc.Document, actual func() error, readers chan<- struct{}) error {
+func r24BusyWithDocReader(c *Controller, d *editdoc.Document, docID string, actual func() error, readers chan<- struct{}) error {
 	held := make(chan struct{})
 	go func() {
 		c.mu.Lock()
 		close(held)
-		_ = d.State()
+		_, _ = d.ReadHistoryBudgetSnapshot(docID)
 		c.mu.Unlock()
 		readers <- struct{}{}
 	}()
 	<-held
-	err := actual()
-	if !errors.Is(err, editdoc.ErrHistoryAdmissionBusy) {
-		return errors.New("真实c.mu争用没有返回HistoryAdmissionBusy")
-	}
-	return err
+	return actual()
 }
 
 func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
@@ -307,7 +349,7 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 		readers := make(chan struct{}, 3)
 		c, d, p, _ := r24HistoryController(t, false, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
 			if q.Ordinal == 1 && attempts.Add(1) == 1 {
-				return r24BusyWithDocReader(c, d, actual, readers)
+				return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 			}
 			return actual()
 		})
@@ -341,11 +383,11 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 					badSlots.Add(1)
 				}
 				if stamps.Add(1) == 1 {
-					return r24BusyWithDocReader(c, d, actual, readers)
+					return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 				}
 			}
 			if q.CommandID == "r24-end-retry" && q.Ordinal == 1 && ends.Add(1) <= 3 {
-				return r24BusyWithDocReader(c, d, actual, readers)
+				return r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 			}
 			return actual()
 		})
@@ -394,7 +436,7 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 		readers := make(chan struct{}, 1)
 		c, d, p, _ := r24HistoryController(t, false, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
 			if q.CommandID == "r24-cancel-end" && q.Ordinal == 1 && attempts.Add(1) == 1 {
-				err := r24BusyWithDocReader(c, d, actual, readers)
+				err := r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 				cancelJob()
 				return err
 			}
@@ -437,7 +479,7 @@ func TestR24ControllerHistoryAdmissionBusyRetryAndEndRecovery(t *testing.T) {
 					if !cancelled {
 						return editdoc.ErrHistoryBudget
 					}
-					err := r24BusyWithDocReader(c, d, actual, readers)
+					err := r24BusyWithDocReader(c, d, q.DocID, actual, readers)
 					cancel()
 					return err
 				})

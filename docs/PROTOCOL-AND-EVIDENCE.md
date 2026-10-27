@@ -1,10 +1,10 @@
 # V3 当前协议与证据
 
-2026-10-27：R24／0.17.4为实现待集中验收，见[正式计划](R24-HISTORY-BUDGET-PLAN.md)。H按cap／实际backing／活动map高水位与未兑换Endlease计受管逻辑CPU存储；HistoryBytes仍是旧逻辑quota，redo原已clear，不称指针泄漏。Doc回调只传纯值，c.mu只TryLock；Growth严格增高水位、唯一Final在persistent commit前。actual快照在Doc解锁后接回D并撤本H信用，CP／tail／render Peak按原最后holder，不以getter较大冒准入证明。
+2026-10-27：最新有限已验[R24／0.17.4](ACCEPTANCE-0.17.4.md)。H按cap／实际backing／活动map高水位与未兑换End lease计受管逻辑CPU存储；HistoryBytes仍是旧quota，redo原已clear，不称指针泄漏。Doc纯值回调只TryLock；Growth严格增高水位，唯一Final在persistent commit前。Doc解锁后actual快照接回D并撤本H信用，CP／tail／render Peak仍按最后holder；CPU11＋3＋1归并15主63子及首次race15主63子／3包通过，不冒Go heap／GC／driver峰值。
 
-Tick与真实Capture全程用同一owner窗口；仅history准备需要时由owner刷新真实quote，worker在Process票外等待，活动H期间owner无锁ctx等待归账后执行真实Capture，不交空packet冒新present。异步terrainOwned只减的已审范围不推广为所有CPU内存。当前未运行R24类型／CPU／race／HTTP，不以源码或静态READY代运行实证。
+Tick与真实Capture全程同一owner窗口，按需刷新真实quote；worker在Process票外等，活动H期间owner无锁ctx等待归账后继续真实Capture，不以空packet冒present。证据分层保持：CPU的renderer=nil只证gate／lease／Process原语，正式Tick／Capture接线经源码复核；本次HTTP仅以已冻高度Begin／Stamp／End→Undo→Redo另证四阶段完整289×7B、后继M／Scope与强Receipt新token／sample，Save0／PNG0／冷重开0，唯一实例严格受控Stop。异步terrainOwned只减的已审范围不推广为全部CPU内存；PNG0没有0.17.4新图像查看结论。
 
-2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。SchedulePathing逐call同步借实际Stage，真实selector1净变后清100／OR20再分派，末尾只Bind。CPU核low6／高c0／其它层／两计数／实际访问和执行键；HTTP核H冻结49点／Pathing空与后继M的Order134／Tick133／Required99、同体根／全P1／touched及强receipt，恢复Scene2／LoadGeneration1，唯一HR图／Save1／新PID冷读通过。CPU是28＋1归并29主64子，race首次29主64子，无原机全链等价主张。
+2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。SchedulePathing逐call同步借实际Stage，真实selector1净变后清100／OR20再分派，末尾只Bind。CPU核low6／高c0／其它层／两计数／实际访问和执行键；HTTP核H冻结49点／Pathing空与后继M的Order134／Tick133／Required99、同体根／全P1／touched及强receipt，恢复Scene2／LoadGeneration1，唯一HR图／Save1／新PID冷读通过。CPU是28＋1归并29主64子，race首次29主64子，无原机全链等价主张。
 
 R22已消费用户既有[KKWE实测与静态交付](R22-KKWE-DELIVERED-EVIDENCE.md)。指定PE／D3D8样本139=0／141=1／146=2／148=0、145／147成对和有限PRE2／灯／矩阵／rawRT等已入账；状态写口零写入与实际默认继承由各自证据支持，不再当笼统缺件。137仍由modeflag，捕获内格式索引奇偶相关不是普遍因果；n12跳DIP仅侵入式单draw贡献，不能与别PID／帧拼正常全帧gold。本轮只文档静态，不重新运行原机或产品。
 

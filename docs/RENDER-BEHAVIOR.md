@@ -1,10 +1,10 @@
 # D-01：当前渲染行为矩阵
 
-2026-10-27：R24／0.17.4正在补history存储预算，当前实现待集中验收，最近有限已验图像仍为R21／0.17.3。[宿主窗口](R24-HISTORY-BUDGET-PLAN.md)包Tick和真实Capture，仅H准入需要时刷新owner成本；等待在Doc锁外且不持c.mu／Process票／GPU锁，之后真实Capture，不以空packet清屏或伪造新present。B渲染Go、shader、ABI及图像算法不改，本批不新增GPU矩阵。逻辑CPU成本不冒driver／Go heap实测。
+2026-10-27：最新有限已验为[R24／0.17.4](ACCEPTANCE-0.17.4.md)，最近实际查看图像仍为R21／0.17.3。本轮[owner窗口](R24-HISTORY-BUDGET-PLAN.md)包Tick与真实Capture，按需刷新owner成本，等待不持Doc锁／c.mu／Process票／GPU锁。CPU renderer=nil只证gate／lease／Process原语，真实接线属源码复核，HTTP另证四个匹配强Receipt的新帧；PNG0不冒新视觉查看。B渲染Go、shader、ABI及图像算法未改，未新增GPU矩阵；逻辑CPU预算不冒driver／Go heap实测。
 
-RampReady普通DOO-only的旧nilPlan尾／bridge／Apply／恢复完整成功流仍未闭合；R24的全作者H钩子不等于该渲染链已通过，具名后继范围见[计划](R24-HISTORY-BUDGET-PLAN.md)。
+旧qualified普通DOO必然nilPlan、需另修尾／bridge／恢复的前提已由[源码复核](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回：正式runtime绑定及StampOnly成功Plan已在；本轮只保qualified成功尾／呈现／恢复未额外验的范围，不能把源审冒该成功流已验。
 
-2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。render／sceneimport生产零改，消费同步M封好的同体AfterSurface／AfterSchedule与执行根，Scope／CP／typed尾／旧flight强门保持。根已实际查看唯一1280×780恢复图，receipt Order187／Sample474，完成／Present匹配；不跑独立大GPU矩阵，也不以图像代WPM或原机像素真值。全P1／保存冷读等证据见报告，完整渲染目标仍active。
+2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。render／sceneimport生产零改，消费同步M封好的同体AfterSurface／AfterSchedule与执行根，Scope／CP／typed尾／旧flight强门保持。根已实际查看唯一1280×780恢复图，receipt Order187／Sample474，完成／Present匹配；不跑独立大GPU矩阵，也不以图像代WPM或原机像素真值。全P1／保存冷读等证据见报告，完整渲染目标仍active。
 
 R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样本的139=0／141=1／146=2／148=0及145／147成对、PRE2常量+Z与有限矩阵／灯／rawRT已有；不改shader、V3法线桥或资源消费者。n12模型／粒子纹理10／9mip推翻早期UI样本“全部1级”的外推，限该资源样本；FVF82黄线不当RIBB，跳DIP隔离不当正常全帧oracle。
 

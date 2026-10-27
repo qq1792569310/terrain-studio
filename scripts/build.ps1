@@ -145,10 +145,17 @@ function Get-V3Fingerprint($Entries) {
   $hasher=[Security.Cryptography.SHA256]::Create()
   try {([BitConverter]::ToString($hasher.ComputeHash([Text.UTF8Encoding]::new($false).GetBytes($text)))).Replace('-','').ToLowerInvariant()} finally {$hasher.Dispose()}
 }
-function New-V3Context([string]$Project,[string]$Record,[string]$GoExplicit,[string]$CCExplicit,[string]$CXXExplicit,[string]$WindresExplicit) {
+function New-V3Context([string]$Project,[string]$Record,[string]$GoExplicit,[string]$CCExplicit,[string]$CXXExplicit,[string]$WindresExplicit,[string]$GoWorkDirectory='') {
   $scratch=Join-Path $Record 'process-temp';[IO.Directory]::CreateDirectory($scratch)|Out-Null
+  # 空参保持历史 LibraryOnly 调用；显式 Go work 只接纳全新 bin 内目录。
+  $goWork=$scratch
+  if($GoWorkDirectory){
+    if(![IO.Path]::IsPathFullyQualified($GoWorkDirectory)){throw 'Go work必须是项目bin内绝对路径'}
+    $goWork=[IO.Path]::GetFullPath($GoWorkDirectory)
+    New-V3RunDirectory $goWork (Join-Path $Project 'bin')
+  }
   $cache=Join-Path $Project 'tmp/tool-cache';Assert-V3ChildPath (Join-Path $cache 'go-build') (Join-Path $Project 'tmp')
-  $ctx=[pscustomobject]@{Project=$Project;Record=$Record;Go=Find-V3Tool $GoExplicit 'go';Git=Find-V3Tool '' 'git';Compiler=$null;CXX='';Windres='';GoVersion='';GoEnvironment=$null;Environment=@{TMP=$scratch;TEMP=$scratch;GOTMPDIR=$scratch;GOCACHE=(Join-Path $cache 'go-build');GOPATH=(Join-Path $cache 'gopath');GOMODCACHE=(Join-Path $cache 'gopath/pkg/mod');GOENV='off';GOTOOLCHAIN='local';GOWORK='off';GOOS='windows';GOARCH='amd64';GOAMD64='v1';GOEXPERIMENT='';CGO_ENABLED='1';GOFLAGS='-mod=readonly'}}
+  $ctx=[pscustomobject]@{Project=$Project;Record=$Record;Go=Find-V3Tool $GoExplicit 'go';Git=Find-V3Tool '' 'git';Compiler=$null;CXX='';Windres='';GoVersion='';GoEnvironment=$null;Environment=@{TMP=$scratch;TEMP=$scratch;GOTMPDIR=$goWork;GOCACHE=(Join-Path $cache 'go-build');GOPATH=(Join-Path $cache 'gopath');GOMODCACHE=(Join-Path $cache 'gopath/pkg/mod');GOENV='off';GOTOOLCHAIN='local';GOWORK='off';GOOS='windows';GOARCH='amd64';GOAMD64='v1';GOEXPERIMENT='';CGO_ENABLED='1';GOFLAGS='-mod=readonly'}}
   $candidates=if($CCExplicit){@(Find-V3Tool $CCExplicit 'gcc')}else{@(Get-Command gcc -All -CommandType Application -ErrorAction Stop|ForEach-Object {$_.Source}|Select-Object -Unique)}
   $valid=@();$i=0
   foreach($cc in $candidates){$file=Get-V3FileSnapshot $cc;$machine=Invoke-V3Process $ctx $cc @('-dumpmachine') ('gcc-'+$i+'-machine');$version=Invoke-V3Process $ctx $cc @('-dumpfullversion','-dumpversion') ('gcc-'+$i+'-version');$i++;Assert-V3FileSnapshot $file;if($machine.exitCode -eq 0 -and $machine.stdout.Trim() -ceq 'x86_64-w64-mingw32' -and $version.exitCode -eq 0){$valid+=[pscustomobject]@{path=[IO.Path]::GetFullPath($cc);machine=$machine.stdout.Trim();version=[version]$version.stdout.Trim();file=$file}}}
@@ -163,6 +170,7 @@ function New-V3Context([string]$Project,[string]$Record,[string]$GoExplicit,[str
   $envResult=Invoke-V3Process $ctx $ctx.Go @('env','-json','GOOS','GOARCH','GOAMD64','GOEXPERIMENT','CGO_ENABLED','GOVERSION','GOMOD','GOCACHE','GOMODCACHE','GOTMPDIR','GOTOOLCHAIN') 'go-environment'
   if($envResult.exitCode -ne 0){throw 'Go子进程环境查询失败'};$ctx.GoEnvironment=$envResult.stdout|ConvertFrom-Json
   if($ctx.GoEnvironment.GOOS -cne 'windows' -or $ctx.GoEnvironment.GOARCH -cne 'amd64' -or $ctx.GoEnvironment.CGO_ENABLED -cne '1' -or [IO.Path]::GetFullPath($ctx.GoEnvironment.GOMOD) -ine (Join-Path $Project 'go.mod')){throw 'Go实际目标或模块不是当前独立V3'}
+  if($GoWorkDirectory -and [IO.Path]::GetFullPath([string]$ctx.GoEnvironment.GOTMPDIR) -ine $goWork){throw 'Go实际GOTMPDIR与请求的工作目录不同'}
   $ctx
 }
 function Convert-V3GoStream([string]$Text) {
@@ -209,7 +217,14 @@ $record=[IO.Path]::GetFullPath($RecordDirectory,$project);New-V3RunDirectory $re
 $result=[ordered]@{ready=$false;version='0.17.4';mode=$Mode;recordDirectory=$record;startedUtc=[DateTime]::UtcNow.ToString('o');exitCode=1;artifact=$null;limitations=@('只编译与核CLI/PE，不启动GUI、不封存版本、不打标签或推送','实际渲染、编辑、保存重开须由根另行集中验收','主包路径因bin冻结目录变化；Go源码原字节与真实选源均记录','源码工作区若有维护改动如实记录，不能只用HEAD冒充整工作区字节')}
 $failure=$null;$phase='工具与来源'
 try {
-  $ctx=New-V3Context $project $record $GoPath $CCPath $CXXPath $WindresPath
+  # 正式构建独占 Go 内部对象目录；日志、缓存和普通进程临时文件仍留 tmp。
+  $goWorkRoot=Join-Path $project ('bin/0.17.4/verification/'+$RunName)
+  $goWorkDirectory=Join-Path $goWorkRoot 'go-work'
+  $result['goWork']=[ordered]@{directory=$goWorkRoot;requested=$goWorkDirectory;actual=$null;matchesRequested=$false}
+  New-V3RunDirectory $goWorkRoot (Join-Path $project 'bin')
+  $ctx=New-V3Context $project $record $GoPath $CCPath $CXXPath $WindresPath $goWorkDirectory
+  $result.goWork['actual']=[string]$ctx.GoEnvironment.GOTMPDIR
+  $result.goWork['matchesRequested']=([IO.Path]::GetFullPath([string]$ctx.GoEnvironment.GOTMPDIR) -ieq $goWorkDirectory)
   $beforeGit=Get-V3GitState $ctx 'before';$sourceSHA=$beforeGit.head
   if($ExpectedSourceSHA -and $ExpectedSourceSHA -cne $sourceSHA){throw '当前HEAD不是指定冻结来源'}
   $beforeFiles=@(Get-V3ProductInventory $project);Write-V3NewText (Join-Path $record 'product-inputs-before.json') ($beforeFiles|ConvertTo-Json -Depth 5)

@@ -1,12 +1,12 @@
 # V3 施工计划与当前路线
 
-2026-10-27：当前施工为[R24／0.17.4历史容量补全](R24-HISTORY-BUDGET-PLAN.md)，已按25件白名单进入完整实现，尚待集中验收；最新有限已验仍是R21／0.17.3。A八核心、C三宿主、三版本、三新测试与八维护计划分别按冻结owner接线，固定10旧＋5新＝15主／3包。实现交齐后根统一parser、类型、CPU／race和有限HTTP，再单独形成修复验收检查点；当前没有R24验收通过或物理内存峰值结论。
+2026-10-27：最新有限已验为[R24／0.17.4历史容量补全](ACCEPTANCE-0.17.4.md)，[25件实现计划](R24-HISTORY-BUDGET-PLAN.md)的限定门全部通过。固定10旧＋5新＝15主／3包，CPU按11＋3＋1逐主重置归并15主63子，race首次15主63子；真实HTTP完整四阶段289×7B和四完成新帧通过，Save0／PNG0／冷重开0。parser／类型、实际构建及严格Stop已核，修复与限定验收由根保存第二检查点；不冒完整1:1或物理内存峰值。
 
 本轮只补history真实存储／End lease／纯值policy／owner窗口，不包含Composite。560480用户报告已交，A限定源审已封；marker外扩重同步、0008独立tile-byte消费者、NOTR descriptor／tile rawcode和F0 writer证据分域已入当前事实，不再列等待用户报告。它们的新编辑功能另阶段实施，R21已验保持。
 
-后继精确技术项是原RampReady DOO-only成功后的nil Terrain尾链：recovery的实例／桥接workspace／尾恢复要求Plan，deltas的scheduled Apply分支还无条件读Plan。R24只证legacy真实DOO成功和合格域H作者前拒绝，保现有行为，不笼统新增DOO拒绝；完整nilPlan成功渲染／恢复需独立闭合。
+旧qualified普通DOO必然nilPlan而必须另修bridge／tail／恢复的前提，已由[根源码复核](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)及[A审计](../tmp/r25-doo-qualified-a-r0/ready.json)撤回：正式load绑定runtime，DOO真实作者变化已有StampOnly。早期Growth还无Plan不能推最终缺Plan；当前只保“R24未额外验qualified成功尾／呈现／恢复”的范围，不据此自动安排独立必修或新增用户取证。
 
-2026-10-27：当前最新有限已验为[R21／0.17.3](ACCEPTANCE-0.17.3.md)，本模块不再列待办。[计划](R21-NATIVE-PATHING-PLAN.md)的31路径实现不变；后置报告及[补授既有intake纠错](../tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)累计33件，新增范围仅文档；直接29主＝24旧（含3更名）＋5新，六包类型、CPU28＋1归并29主64子、首次race29主64子和真实HTTP／恢复／一图／Save1／新PID冷读通过。0100／同步selector1反馈／low6／逐call键与预算已闭有限合同；FullBuild全WORD清0及原顺序保留，global820000／this524／其它writer等仍UNKNOWN，完整目标继续active。
+2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)，本模块不再列待办。[计划](R21-NATIVE-PATHING-PLAN.md)的31路径实现不变；后置报告及[补授既有intake纠错](../tmp/r21-native-pathing-root/coordination-r0/docs-evidence-addendum-r1.json)累计33件，新增范围仅文档；直接29主＝24旧（含3更名）＋5新，六包类型、CPU28＋1归并29主64子、首次race29主64子和真实HTTP／恢复／一图／Save1／新PID冷读通过。0100／同步selector1反馈／low6／逐call键与预算已闭有限合同；FullBuild全WORD清0及原顺序保留，global820000／this524／其它writer等仍UNKNOWN，完整目标继续active。
 
 R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／25、24§7和work50既有样本已收到，不再将KKWE实际139／141或所有同帧数据笼统列为待取证。没有生产／测试／版本／GUI施工；528F30完整组合仍仅候选。0.17.3／9a7c919及实际EXE来源保持，完整目标active。
 
@@ -30,7 +30,9 @@ R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／2
 
 ## 当前基线
 
-R21实现检查点600e82aa9ff80e2730f0750d96700854203c961a；[实际产品构建](../tmp/r21-native-pathing-root/product-build-r0/build-result.json)为该提交加构建时唯一native_pathing_schedule_test.go dirty，EXE20417024B／mtime UTC ticks639286522964669187，CLI／PE0.17.3，2103选源路径／大小／mtime保持。后续修复验收提交不冒构建来源，详细结果见[0.17.3报告](ACCEPTANCE-0.17.3.md)。
+R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[实际产品构建](../tmp/r24-history-budget-root/product-build-session-r0/build-result.json)来自该提交加当时internal/app/history_budget_test.go、internal/editdoc/history_budget_test.go与scripts/build.ps1三项dirty；EXE20583424B／mtime UTC ticks639286736684159850，CLI／PE／RC／应用0.17.4，AMD64，2105项实际选源前后保持。真实go-work在全新bin验收槽且requested=actual；后续维护提交不替换实际构建来源，详见[0.17.4报告](ACCEPTANCE-0.17.4.md)。
+
+前版R21实现检查点600e82aa9ff80e2730f0750d96700854203c961a；[实际产品构建](../tmp/r21-native-pathing-root/product-build-r0/build-result.json)为该提交加构建时唯一native_pathing_schedule_test.go dirty，EXE20417024B／mtime UTC ticks639286522964669187，CLI／PE0.17.3，2103选源路径／大小／mtime保持；原结果保[0.17.3报告](ACCEPTANCE-0.17.3.md)。
 
 前版[R18验收形成时实际构建](../tmp/r18-c1-root/product-build-r0/build-result.json)来源为`ef07aecbb5a4033073de44c6dae0d70ec1d76a2d`加当时三项dirty：PROTOCOL维护、app地形桥测试、editdoc高度合同测试。EXE20402176B、mtime UTC ticks639286338265074196、CLI／PE0.17.2。[R18最终复核](../tmp/r18-c1-root/coordination-r0/final-verification-r0.json)记录当时2103项生产选源及冻结数据／工具路径、大小、mtime保持。R19仅另修topology.go一行说明性注释，该文件大小／mtime随之变化；旧EXE不重建，不能将当时元信息保持扩写成当前仍全保持，静态证据见[R19纠错报告](R19-CALLBACK-DOMAIN-REVIEW.md)。不计算文件hash，不拿后续纠错提交冒构建来源。前版A-1的干净e7ad497／20401152B来源保[0.17.1报告](ACCEPTANCE-0.17.1.md)。
 
@@ -50,7 +52,7 @@ R21实现检查点600e82aa9ff80e2730f0750d96700854203c961a；[实际产品构建
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
 5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存，全部限定门通过，不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存；R24计划＋完整实现46a06e3与本轮修复＋限定验收分开，第二检查点随9MD／两测试／一脚本由根保存，不预填SHA、不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -105,5 +107,6 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | [0.17.1](ACCEPTANCE-0.17.1.md) | R17 A-1地表tag选档与object／blend分组；直接8主CPU／race、120×64五点单copy、HTTP单stamp＋Undo两新帧，Save0 | [A-1](R17-A1-PLAN.md) |
 | [0.17.2](ACCEPTANCE-0.17.2.md) | R18 C-1正向高度保暖WPM；分批CPU／首次race各29主45子，HTTP四图／两Save／新PID冷读；原生layer0等价未证 | [C-1](R18-C1-PLAN.md) |
 | [0.17.3](ACCEPTANCE-0.17.3.md) | R210100同步维护／selector1反馈／low6／逐call键与预算；CPU28＋1归并及首次race各29主64子，HTTP一图／Save1／新PID冷读 | [R21](R21-NATIVE-PATHING-PLAN.md) |
+| [0.17.4](ACCEPTANCE-0.17.4.md) | R24全作者history容量／End租约／actual H和宿主owner窗口；CPU11＋3＋1归并及首次race各15主63子，HTTP四新帧／Save0／PNG0／冷重开0 | [R24](R24-HISTORY-BUDGET-PLAN.md) |
 
 报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

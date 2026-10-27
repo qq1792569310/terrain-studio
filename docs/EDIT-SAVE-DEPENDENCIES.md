@@ -1,10 +1,10 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-27：R24／0.17.4实现待集中验收。[历史预算](R24-HISTORY-BUDGET-PLAN.md)覆盖当前Apply／DOO／各笔刷／special／UndoRedo／End：普通history及redo正文按实际capacity计D，Stamp预留End maps＋目标slices／排序／新旧目录共存，End兑换lease不再双收；空Begin／净零也保固定End事务头lease，但不造不存在的entry／目录；失败保活动stroke和已提交Stamp、原quota／memo／RNG／Sequence。Undo仅移动cursor不退redo存储，原分支clear与64MiB quota语义保持。实际D/H归账不提前改accepted根或撤CP／tail Peak。
+2026-10-27：最新有限已验[R24／0.17.4](ACCEPTANCE-0.17.4.md)。[历史预算](R24-HISTORY-BUDGET-PLAN.md)覆盖当前Apply／DOO／笔刷／special／UndoRedo／End：普通history与redo正文按真实capacity计D；Stamp预留End maps／目标slices／排序／新旧目录共存，End兑换lease不双收。空Begin／净零保固定事务头lease但不造不存在entry／目录；失败保stroke与已提交Stamp、quota／memo／RNG／Sequence。Undo只移动cursor，不退redo存储，原分支clear与64MiB quota语义保持；actual D/H归账不提前改accepted根或撤CP／tail Peak。
 
-R24不改保存writer；有限HTTP预定原Height Begin／Stamp／End→Undo→Redo，完整7B事前投影H0→H_AUTHOR→H0→H_AUTHOR，逐阶段等真实后继M／Scope和强回执，默认Save0／PNG0／新PID0。WPM后继维护不冒新的作者7B真值，运行结果尚待根执行。RampReady DOO-only nilPlan成功尾／恢复仍具名未完成，不以H已计量冒该保存恢复链已验。
+R24未改保存writer；真实HTTP按原Height Begin／Stamp／End→Undo→Redo完成，完整289×7B事前投影H0→H_AUTHOR→H0→H_AUTHOR及四次后继M／Scope／强Receipt新帧通过，实际Save0／PNG0／冷重开0。后继WPM不冒新的作者7B真值，本轮没有新增保存／冷开或图像查看证明。旧qualified DOO必然nilPlan的必修前提已由[源审](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回，仅保该qualified成功尾／呈现／恢复本轮未额外验。
 
-2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。height/raw作者即时P0兼容guard保持，warm built真实0100 M同步到P1／touched；同Doc恢复保该暖根，Save1 Written及ByteChanged均W3E＋WPM，真新PIDPC=P1／touched=false、Save0／PNG0。H0／PC前态来自事前冷Build规则，未按got选择；low6／selector1反馈、Save3净差、触及与执行键分开。完整目标继续active，R18旧S0只W3E结论仅保前版历史。
+2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。height/raw作者即时P0兼容guard保持，warm built真实0100 M同步到P1／touched；同Doc恢复保该暖根，Save1 Written及ByteChanged均W3E＋WPM，真新PIDPC=P1／touched=false、Save0／PNG0。H0／PC前态来自事前冷Build规则，未按got选择；low6／selector1反馈、Save3净差、触及与执行键分开。完整目标继续active，R18旧S0只W3E结论仅保前版历史。
 
 R22只做[交付证据／offset分域纠错](R22-KKWE-DELIVERED-EVIDENCE.md)，不改作者、历史、保存、版本或GUI。W3E Center冷导入／非对齐映射及现有局部作者保存已在；5F37A0的special全表格偏移不能由普通DOO Transform／special.Reset替代，其完整父流程未知。没有新增全图地图平移API或对应HTTP验成。
 

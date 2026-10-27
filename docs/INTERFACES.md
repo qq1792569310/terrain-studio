@@ -2,9 +2,9 @@
 
 2026-10-27：R24／0.17.4新增内部Go `ReadHistoryBudgetSnapshot(docID)`、四参 `BindHistoryBudgetPolicy(docID, revision, workspaceCeilingBytes, policy)` 和纯值HistoryBudgetQuote，见[精确声明](R24-HISTORY-BUDGET-PLAN.md)。snapshot一次Doc锁返回实际DocID／Revision／HistoryEpoch、原四uint64 TerrainBudgetCosts、HistoryManagedBytes及HistoryTransferLeaseBytes；TransferLease已含Managed。没有新HTTP／MCP字段或B成本struct字段。所有新Doc绑定，原RampReady域K=512MiB，legacy只checked计量K=MaxUint64-1。
 
-旧CAS合法memo由Doc先裁决，baseline不提前拒绝；fresh quote再核实际基线／请求CAS，重放零callback／Final／epoch／新H信用。宿主同job至多3attempt，仅Busy在实际finally后1ms／4ms ctx退避，原写动作一槽、Begin／End零槽；中间不发布失败／authorCommitted／尾。当前为实现待验，未把源码接线冒公开接口验成。
+旧CAS合法memo由Doc先裁决，baseline不提前拒绝；fresh quote再核实际基线／请求CAS，重放零callback／Final／epoch／新H信用。宿主同job至多3attempt，仅Busy在实际finally后1ms／4ms ctx退避，原写动作一槽、Begin／End零槽；中间不发布失败／authorCommitted／尾。限定CPU11＋3＋1归并15主63子、首次race15主63子／3包及HTTP四完成新帧已通过，详见[0.17.4报告](ACCEPTANCE-0.17.4.md)。CPU owner夹具renderer=nil，真实Tick／Capture源码接线与HTTP新帧分别承证，不冒全部公开接口／qualified DOO成功流额外验成。
 
-2026-10-27：最新有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。内部SchedulePathingResult／Consumer、严格PrepareSchedulePathingConsumed及Stage只读ProjectAuthorPoint已接线；真实Pathing门遇nil typed拒绝，逐call返回selector1与最后实际键，末尾仅Bind，合法legacy不回退live Doc。延迟HeightAuthor plumbing已退休，即时height/raw guard仍为V3兼容裁决；无新增公网DTO／history／Trace或预算架构。六包／29主、真实HTTP／恢复／Save与新PID门通过，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
+2026-10-27：前版有限已验[R21／0.17.3](ACCEPTANCE-0.17.3.md)。内部SchedulePathingResult／Consumer、严格PrepareSchedulePathingConsumed及Stage只读ProjectAuthorPoint已接线；真实Pathing门遇nil typed拒绝，逐call返回selector1与最后实际键，末尾仅Bind，合法legacy不回退live Doc。延迟HeightAuthor plumbing已退休，即时height/raw guard仍为V3兼容裁决；无新增公网DTO／history／Trace或预算架构。六包／29主、真实HTTP／恢复／Save与新PID门通过，[R20分域](R20-NATIVE-CONSUMERS.md)不授PREM／对象重选。
 
 R22只维护[既有交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)，无新增公有DTO／动作／版本。KKWE样本状态、矩阵／灯和rawRT已有，仍缺的资源绑定／完整FX历史等不扩大接口；现V3桥代码不改。导入Center与非对齐空间映射已实现，原5F37A0 special全表偏移所属完整父流程未证，不能据leaf发明地图平移命令。
 

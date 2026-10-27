@@ -1,12 +1,12 @@
 # R24 全作者历史存储预算计划与实现边界
 
-本阶段已按根冻结25件白名单实施，开发版本0.17.4；最新有限已验仍为0.17.3／R21。本文件随完整实现保存，当前为实现待集中验收，尚未运行R24类型、CPU／race、HTTP／GPU，不把局部源码交付写成总目标完成。
+本阶段按根冻结25件白名单完成计划与实现，检查点46a06e35f833a69042fd09fd98c016de9ff1bedf；最新有限已验为[0.17.4／R24](ACCEPTANCE-0.17.4.md)。根限定parser／类型通过，CPU按11＋3＋1逐主重置归并15主63子、首次race15主63子／3包通过；真实HTTP完整四阶段289×7B及四完成新帧通过，Save0／PNG0／冷重开0、唯一实例严格Stop。本次修复／验收另成第二检查点，不冒完整1:1或物理内存峰值。
 
 核心接口以 [A 最终件](../tmp/r24-history-budget-a-r1/interface.json)为准；B 成本和异步边界以 [B 最终件](../tmp/r24-history-budget-b-r1/findings.json)为准。来源路径及size/mtime见[冻结合同](../tmp/r24-history-budget-plan-c-r1/contract.json)。R24 完全不含 Composite，也不以用户已交 560480 报告为前置。
 
 ## 修复口径
 
-当前 D 漏普通 history 各切片正文及 history backing 目录；C 实例没有另一永久 H 或 64MiB quota reserve，B/CP/tail 不替代清尾后的历史。h.cost/historyUsed 是独立逻辑 quota，不能再叠作 storage。redo 已 clear 后截 len，不称指针泄漏修复。
+修复前 D 漏普通 history 各切片正文及 history backing 目录；C 实例没有另一永久 H 或 64MiB quota reserve，B/CP/tail 不替代清尾后的历史。h.cost/historyUsed 是独立逻辑 quota，不能再叠作 storage。redo 已 clear 后截 len，不称指针泄漏修复。
 
 `H_stored=cap(history)目录+全部可Undo/Redo条目的真实unique backing+unique special树`；`H_active=stroke self+已持map模型高水位+特殊缓冲+CliffPrefix`；`H_managed=H_stored+H_active+未兑换End租约`；`D=D_nonHistory+H_managed`。替换原 special/stroke 子项。TransferLease 是 Managed 分项，不再相加。只按实际对象／有类型 backing 区间及 owner 转移去重，同内容不同分配分别计。所有乘加、目录、遍历工作区、Ordinal/K+1 checked；求成本不得先配未持信用的 inventory。此为受管逻辑 CPU 上界，不冒 Go heap、GC 或 driver 物理峰值。
 
@@ -42,11 +42,11 @@ Quote 为纯值，精确字段：DocID/CommandID/StrokeID string；BaseRevision/
 
 新增 `internal/app/history_budget.go` 承载私有 scope、有限 vector、policy、owner 请求和 FrameSource adapter。controller/recovery 只接线；不改 nativehost、playback、ProcessRuntime 或 B Go。
 
-真实增长窗口固定为 `Controller.Tick` 的完整 774–854（所有 Process 调用、Apply/Open、prepareModelFrame），以及 adapter 转发的完整 `Renderer.CaptureSceneFrame`。安装处以 adapter 替代直接 `host.SetSceneFrameSource(r)`；adapter 嵌入原 Renderer，保持其余接口转发及原 packet Completion/Lease 身份。只包 Tick 或 nativehost 的 frame 闭包均不足。
+真实增长窗口固定为 `Controller.Tick` 的完整 820–906（所有 Process 调用、Apply/Open、prepareModelFrame），以及 adapter 转发的完整 `Renderer.CaptureSceneFrame`。安装处以 adapter 替代直接 `host.SetSceneFrameSource(r)`；adapter 嵌入原 Renderer，保持其余接口转发及原 packet Completion/Lease 身份。只包 Tick 或 nativehost 的 frame 闭包均不足。
 
-同 c.mu 保护 `ownerBusy/windowEpoch`、一个 pending history preparation request、一个 H preparation/scope lease、quoteValid/quoteEpoch 和唤醒通道。窗口开始前仅短锁宣告，退出对所有早退均 defer 清理。H lease 活动时，Tick/Capture 在 owner 端、进入 ProcessRuntime/GPU/renderer 之前，释放 c.mu 后 ctx-aware 等待该 lease finally；正常恢复后执行真实 Tick/Capture，绝不返回空 packet 形成空白或假 present。取消只走原关闭／错误通道，不制造新帧身份。
+同 c.mu 保护 `ownerBusy/ownerEpoch`、一个 pending history preparation request、一个 H preparation/scope lease、quoteValid/quoteEpoch 和唤醒通道。窗口开始前仅短锁宣告，退出对所有早退均 defer 清理。H lease 活动时，Tick/Capture 在 owner 端、进入 ProcessRuntime/GPU/renderer 之前，释放 c.mu 后 ctx-aware 等待该 lease finally；正常恢复后执行真实 Tick/Capture，绝不返回空 packet 形成空白或假 present。取消只走原关闭／错误通道，不制造新帧身份。
 
-报价仅按需：worker 在任何 `runtime.run` 和 Doc 写锁之前登记当前 attempt 的准备请求并在锁外等待。owner 在 Tick 全部 Process 调用已返回或 Capture 已完成的安全出口，只有 pending H 请求才取一次真实 QuoteTerrainRecovery，校真实 renderer/Doc/generation/Q 后同锁发布报价并把 owner 窗口原子转交 H lease。若 windowEpoch 未变且仍有最近真 quote，可以原子复用该上界；每个 attempt 最多一次新报价，不每 Tick/Capture 无条件遍历。worker 不调用非线程安全 B getter。
+报价仅按需：worker 在任何 `runtime.run` 和 Doc 写锁之前登记当前 attempt 的准备请求并在锁外等待。owner 在 Tick 全部 Process 调用已返回或 Capture 已完成的安全出口，只有 pending H 请求才取一次真实 QuoteTerrainRecovery，校真实 renderer/Doc/generation/Q 后同锁发布报价并把 owner 窗口原子转交 H lease。若 ownerEpoch 未变且仍有最近真 quote，可以原子复用该上界；每个 attempt 最多一次新报价，不每 Tick/Capture 无条件遍历。worker 不调用非线程安全 B getter。
 
 B 已证 CompleteSceneFrame 与 modelPageLease.Release 只退 terrainOwned 相关引用／busy 状态，不扩地形/FX正文；H lease 内沿最近 owner 真 quote 的保守上界有效，不提前 free 原 flight 或其它 Peak。截图 pixels 仍归原 capture 域，不进 H，不泛称所有异步 CPU 内存只减。
 
@@ -84,11 +84,11 @@ Begin 每 attempt 从原深克隆公共请求重备 CliffPrefix/Grant，失败�
 
 ## 精确写集和验证
 
-冻结产品 14 件：A 八件为其最终 candidateProduction；C 行为三件为新 app/history_budget.go、controller.go、recovery.go；版本仅 app/types.go、build/windows/version.rc、scripts/build.ps1。三新测试文件是 A 两件和 app/history_budget_test.go。七当前维护加新 docs/R24-HISTORY-BUDGET-PLAN.md，共首检查点 25 件；验收报告另在真实门全过后授，届时最多 26。逐路径在[冻结合同](../tmp/r24-history-budget-plan-c-r1/contract.json)；当前按implementation-freeze-r3实施，白名单外仍须根另授。
+首检查点冻结产品14件：A八核心、C行为三件为app/history_budget.go／controller.go／recovery.go，版本三件为app/types.go／build/windows/version.rc／scripts/build.ps1。三新测试文件是A两件及app/history_budget_test.go；七当前维护加本计划，共25件实现检查点。修复阶段只在原白名单内修改两测试及同一build脚本的GoWork目录处理，未改生产Go；真实门通过后根已补授正式验收报告，累计最多26路径。逐路径见[冻结合同](../tmp/r24-history-budget-plan-c-r1/contract.json)及[维护授权](../tmp/r24-history-budget-root/coordination-r0/maintenance-grant-r22.json)，白名单外仍须根另授。
 
-全模块固定 10 旧+5新=15主／3包：editdoc 9、app 5、render 1；逐主及 regex 按[冻结合同](../tmp/r24-history-budget-plan-c-r1/contract.json)去重，不扩主。A 独立 inventory/cap/alias/overflow、所有现作者及 Growth/Final 拒绝；C 两新主以真实 Doc/worker、小逻辑 credit 阈值验证 TryLock、3次耗尽、取消、非 Busy 不重试、H/D 原子交接、无 Plan DOO、legacy、End 保态重试、合法旧 CAS memo；owner 真实窗口／报价按需／非 H vector 失效／无 FIFO 互等及不空 present 均作为这两主子项。使用本包受信夹具/接口同步，不新增仅为测试的产品故障钩子，不真实分配 512MiB。B 旧 quote 主只证其 Peak/Retained/身份/先报价/overflow，不冒 H 数值 oracle。
+全模块固定 10 旧+5新=15主／3包：editdoc 9、app 5、render 1；逐主及 regex 按[冻结合同](../tmp/r24-history-budget-plan-c-r1/contract.json)去重，不扩主。A 独立 inventory/cap/alias/overflow、所有现作者及 Growth/Final 拒绝；C 两新主以真实 Doc/worker、小逻辑 credit 阈值验证 TryLock、3次耗尽、取消、非 Busy 不重试、H/D 原子交接、无 Plan DOO、legacy、End 保态重试、合法旧 CAS memo；owner gate／lease／Process原语、报价按需及非H vector失效作为这两主子项；CPU renderer=nil，legacy DOO仅作者层，真实Tick／Capture接线属源码复核，HTTP只以已冻高度流程另证真实新帧。使用本包受信夹具/接口同步，不新增仅为测试的产品故障钩子，不真实分配 512MiB。B 旧 quote 主只证其 Peak/Retained/身份/先报价/overflow，不冒 H 数值 oracle。
 
-实现完整后 owner 仅语法／格式／结构静态，根统一直接类型、15主 CPU/race、必要有限 HTTP，不跑全量，不新增 GPU/shader/ABI矩阵。B另准备有限runner：GOTMPDIR 为全新 bin/0.17.4/verification/RunName/go-work，Go 内部 .test.exe／对象、compile -c 和语法工具 EXE 都为 bin 构建验收产物；cache／日志／诊断／手工 scratch 在项目 tmp，不覆盖旧产物，不读改 config，不做 file hash，保全部失败原件。
+实现完整后由根集中执行限定语法／类型／15主CPU与race及有限HTTP，结果见[正式报告](ACCEPTANCE-0.17.4.md)，未跑全量或新增GPU／shader／ABI矩阵。Go内部.test.exe／对象／语法工具EXE和正式build work均在全新bin验收槽；本次单脚本修复已核正式build的requested=actual GOTMPDIR，cache／日志／scratch仍tmp。后续Go／gofmt计数目录以TEST_TELEMETRY_DIR实际输入及off模式控制，不把只读go env同名变量当隔离证明，已核范围见[工具环境](../tmp/r24-history-budget-root/tool-environment-r0/ready.json)；不倒推更早CPU目录已证。
 
 ## 已冻 HTTP 投影
 
@@ -96,16 +96,16 @@ Begin 每 attempt 从原深克隆公共请求重备 CliffPrefix/Grant，失败�
 
 本 C 已解析真实 schema：fixture Schema=1、Actions.OpenProfileID=kkwe-water-limits-on；Actions.Height 为 Begin/Stamp/End 对象。Begin Tool=raise/Shape=circle/Size=5/StrokeID=r21-native-pathing-height，RulesID 解析真实 state.BrushRulesID；Stamp Sequence=1/Shift=false/World=[0,0]；End LastSequence=1/Cancelled=false。只替换本次真实 DocID/CAS/唯一 CommandID，原动作字段不重造。
 
-两 gold 顶层为 Name/Points/Runtime/Touched/TerrainBase64/WPMBase64/WrittenMembers。Points 是完整 289 个 row-major [7]byte；TerrainBase64 解码为2072B W3E，不是裸points。流程为 Open/ScopeReady、原 Height Begin/Stamp/End、Undo、Redo，完整作者7B按 H0→H_AUTHOR→H0→H_AUTHOR 对比；每阶段等真实后继 M/Scope及强回执的新 token/sample，后继 WPM 不冒新的作者7B变化。Runtime 的 Cells/Selector3/Saved 等不套用为本轮历史数值金值。默认 Save0/PNG0/新PID0，内部 D/H 与锁由 CPU/race 证；不从 got 生成 gold。当前只消费冻结输入，未造工具或运行产品。
+两 gold 顶层为 Name/Points/Runtime/Touched/TerrainBase64/WPMBase64/WrittenMembers。Points 是完整 289 个 row-major [7]byte；TerrainBase64 解码为2072B W3E，不是裸points。流程为 Open/ScopeReady、原 Height Begin/Stamp/End、Undo、Redo，完整作者7B按 H0→H_AUTHOR→H0→H_AUTHOR 对比；每阶段等真实后继 M/Scope及强回执的新 token/sample，后继 WPM 不冒新的作者7B变化。Runtime 的 Cells/Selector3/Saved 等不套用为本轮历史数值金值。默认 Save0/PNG0/新PID0，内部 D/H 与锁由 CPU/race 证；不从 got 生成 gold。本次实际由根以保持的冻结输入运行一实例：PID205060／Scene1／LoadGeneration1，四阶段完整289×7B及强Receipt新sample85／178／247／309通过，Save0／PNG0／冷重开0；实际记录见[报告](ACCEPTANCE-0.17.4.md)，未从got生成gold。
 
 ## 维护与停止点
 
 正式维护同步移除当前待办“等用户560480”旧表述：该契约已交，根已全文读 A 的 tmp/r23-native-refresh-a-r1；仅按已限事实记 marker 外扩重同步、0008 独立 tile-byte 消费者、NOTR descriptor 与 tile rawcode 分域、F0 正文无 file writer 证明。R24 不实现这些新增编辑功能，不撤销 R21 有限已验，也不恢复原软件/PE/IDA取证。
 
-计划与完整实现同一中文检查点保存；修复与限定验收第二检查点，根独占 Git，不单独提交本计划、不 push/tag/改历史。当前实现及直接用例待根统一集中验收；静态/源码不能代运行通过，HTTP工具与实际执行均按根独立授权。
+计划与完整实现已在46a06e3同一中文检查点保存；修复与限定验收随本轮九MD／两测试／一build脚本形成第二检查点，由根独占Git保存，不预填未来SHA、不push/tag/改历史。全部限定门及来源以[根验收门件](../tmp/r24-history-budget-root/coordination-r0/acceptance-gates-r21.json)与正式报告为准，失败原件保留；静态／源码不代运行实证。
 
-## 本轮成功流与后继技术项
+## 本轮成功流与额外验证边界
 
-A的全作者history容量／hook覆盖，与C成功流验收域分开：本轮C用例覆盖legacy普通DOO无Plan真实成功／UndoRedo／memo，原RampReady合格域只验证真实DOO的H在作者前拒绝。当前recovery.go的terrainBridgeWorkspace、实例尾、terrainRecoveryTailWorkspace、prepareRenderRecovery仍要求Plan/capsule；deltas.go的scheduled Apply分支还无条件取Plan.Info。完整DOO-only nilPlan成功尾／桥／Apply／恢复属于具名后继阶段，本轮保现有行为，不新增笼统DOO拒绝、不声称该流已验。原raw-height缺Plan强门也不借机放宽。
+A的全作者history容量／hook覆盖与C成功流范围分开：本轮legacy用例以renderer=nil／独立worker及明确无runtime的新Doc，仅验证作者层真实DOO无Plan提交／H／UndoRedo／memo；r24AwaitJob在author_committed即可返回，不代表渲染呈现／恢复全流，合格域用例仍绑定真实runtime并验证H在作者前拒绝。旧“qualified普通DOO必然nilPlan，因此尾／bridge／Apply／恢复必须另修”的前提由[根源码复核](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)及[A审计](../tmp/r25-doo-qualified-a-r0/ready.json)撤回：RampReady包含TopologyReady，正式load先绑定runtime；真实DOO作者变化已有StampOnly，早期Growth无Plan不能推最终成功无Plan，合法memo重放及无运行态变化、无需NativeMaintenance的Noop不排渲染。本轮仅未额外验qualified DOO成功尾／呈现／恢复，不由源码审查冒成功验收，不列既定生产缺口／独立必修或用户欠证。原raw-height缺Plan强门不放宽。
 
-空Begin／净零手势仍预留固定End事务小头lease，TransferLease可非零且已含Managed；没有真实entry时不造目标切片或history目录。End在该租约内兑换固定小头，可零Growth直接唯一Final；具体字节与兑换效果仍待集中验证。
+空Begin／净零手势仍预留固定End事务小头lease，TransferLease可非零且已含Managed；没有真实entry时不造目标切片或history目录。End在该租约内兑换固定小头，可零Growth直接唯一Final；固定头与lease兑换路径的限定直接CPU／race已通过；不将该逻辑计量换算成物理heap或driver峰值。
