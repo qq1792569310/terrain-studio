@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R26模型队列](R26-NATIVE-MODEL-QUEUE-PLAN.md)限定验收已封；现实施[R27共享MDX的SNDS计划](R27-NATIVE-SNDS-PLAN.md)，继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | R27实施版本0.17.7，尚未进行本轮构建或验收；最近实际构建并限定已验为[R26／0.17.6](ACCEPTANCE-0.17.6.md)。 |
-| 阶段 | [R27整批实施授予](../tmp/r27-native-snds-20261028/root/implementation-grant-r0.json)已形成，A／B／C完整实现及临时工具已定稿，只做格式／AST自检；本轮尚未类型编译、运行测试、生成输入、启动产品或HTTP。A执行前独立审定和根源审待收口。R26旧race／GPU／HTTP失败和实际验收按[报告](ACCEPTANCE-0.17.6.md)保形成时事实；R25同类临时释放两次被自动审批审查阻止，R26未再尝试，保[库存](../tmp/r26-native-render-20261027/root/temporary-build-and-budget-r1.json)。完整渲染／编辑总目标未完成。 |
-| 基线提交 | 根提供并核clean的R26修复与限定验收检查点`2423b3f20577c4a6a7b649e9fbf275258b5cb388`；实际0.17.6产品构建仍为`91f574d3a559e47b5335381698c19162b28e42c1`加当时唯一GPU测试dirty，2111项选源保持，EXE20939776B。后续计划／维护提交不替代实际来源。 |
-| 允许的未提交改动 | [批准写集](R27-NATIVE-SNDS-PLAN.md#分工与批准写集)内的R27产品、测试、版本与维护，以及本轮tmp工具／审计；用户既有无关改动按实际工作区保留。 |
-| 本批白名单 | 精确路径及owner见[计划](R27-NATIVE-SNDS-PLAN.md#分工与批准写集)与[grant](../tmp/r27-native-snds-20261028/root/implementation-grant-r0.json)：A共享reader及新测试，C新sceneimport测试／应用版本／四维护文件，B构建脚本／rc。`tmp/r27-native-snds-20261028/`全组新增上限128MiB；A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，根协调、源审、集中验收与串行Git。 |
-| 下一步 | A完成执行前独立审定并交根源审，根保存实现检查点，再以同一实际提交集中类型／9主CPU／race及真实产品只读HTTP新帧／PNG验收；独立输入先由A固定、根执行生成并核对。 |
-| 禁做项 | owner不运行类型编译、测试、产品或HTTP，不生成本轮输入；不启动原软件或做新原机／PE取证。不越白名单、改第三方、读改`config.json`、计算文件hash、改历史验收或封件、清理现行引用证据、push／tag。 |
-| 待证假设 | 新双模型图尚未生成，合法SNDS正例的实际Open／新帧与坏SNDS逐profile隔离待验证；坏DNC按既有环境链使Prepare失败，不泛化为单profile隔离。世界根／FoW／visGroup、其他factory、日时／雾天气等未闭事项按各模块具体依赖处理，不作为本批共同前置。 |
-| 最近验证 | 详[0.17.6正式报告](ACCEPTANCE-0.17.6.md)：CPU与fresh race各12主37子、零skip；真实GPU一场景一copy、两队列各10001→10000、四点零容差；真实产品HTTP只读Open、同身份新帧和一张PNG，根实际查看，Save0／冷开0，实例严格Stop。旧race／GPU／HTTP失败及实际构建来源分域保留，不等于完整原机1:1。 |
+| 轮次 | [R27共享MDX的SNDS计划](R27-NATIVE-SNDS-PLAN.md)限定验收通过；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 实际构建并限定已验为[0.17.7／R27](ACCEPTANCE-0.17.7.md)；前版[R26／0.17.6](ACCEPTANCE-0.17.6.md)和[R25／0.17.5](ACCEPTANCE-0.17.5.md)各保形成时报告。 |
+| 阶段 | 共享SNDS结构错误传播及普通profile／DNC分域已实施并通过本轮限定门；真实HTTP只读Open、新帧、PNG和严格Stop已验。两次CPU及输入工具失败原件保留，详见[报告](ACCEPTANCE-0.17.7.md)。修复与验收由根按白名单保存独立检查点；完整渲染／编辑总目标未完成。 |
+| 基线提交 | R27计划与完整实现检查点`a93eef9d580dc59bced2e612328659fbd02ce7a2`；实际0.17.7产品构建为该提交加当时两项新测试dirty，2111项生产选源保持，EXE20939264B。后续修复／维护提交不替代实际构建来源；前版来源见各历史报告。 |
+| 允许的未提交改动 | R27两项测试夹具修复和[验收文档grant](../tmp/r27-native-snds-20261028/root/acceptance-docs-grant-r0.json)所列五路径按实际工作区与白名单保存；用户既有无关改动保留。 |
+| 本批白名单 | 原实施范围见[R27计划](R27-NATIVE-SNDS-PLAN.md#分工与批准写集)及[实施授予](../tmp/r27-native-snds-20261028/root/implementation-grant-r0.json)，最终报告写入另依[文档授予](../tmp/r27-native-snds-20261028/root/acceptance-docs-grant-r0.json)。A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，根协调、集中验证与串行Git；本轮tmp上限128MiB，已测库存见[报告](ACCEPTANCE-0.17.7.md#预算与未覆盖范围)。 |
+| 下一步 | 根按白名单保存本轮修复与限定验收；A／B按现行源码与既有原生材料窄审具体渲染差异，分别核局部LITE／DNC和水callback缺环，再按证据立下一计划；尚未授下一产品批次。达到渲染一致后再推进KKWE真实编辑。 |
+| 禁做项 | 不越当轮白名单、不改第三方或历史封件，不启动原软件或做新原机／PE取证，不读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止；本轮未新尝试。 |
+| 待证假设 | 声音播放、其他factory、世界根／FoW／visGroup、完整日时／雾天气、零售逐帧配对、正常Close等未闭项按各模块具体依赖处理，不作为共同前置。R27坏DNC整准备失败不泛化为普通DOO单profile以外的隔离。 |
+| 最近验证 | 详[0.17.7正式报告](ACCEPTANCE-0.17.7.md)：两包类型通过，CPU／race各9主34子、零skip；新双模型图经前后独立审计，真实HTTP保8条作者、核坏／好profile及playback，完成一新帧和一张根实际查看的PNG，严格Stop；Save0／新PID冷开0／独立GPU0。 |
 
 ## 本次维护更正记录
 
@@ -138,5 +138,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.3](ACCEPTANCE-0.17.3.md) | R210100同步维护／selector1反馈／low6／逐call键与预算；CPU28＋1归并及首次race各29主64子，HTTP一图／Save1／新PID冷读 | [R21](R21-NATIVE-PATHING-PLAN.md) |
 | [0.17.4](ACCEPTANCE-0.17.4.md) | R24全作者history容量／End租约／actual H和宿主owner窗口；CPU11＋3＋1归并及首次race各15主63子，HTTP四新帧／Save0／PNG0／冷重开0 | [R24](R24-HISTORY-BUDGET-PLAN.md) |
 | [0.17.5](ACCEPTANCE-0.17.5.md) | R25 case6组合笔刷／真实M／独立0008／Mode1空rules；CPU63旧＋8新并集71主253子、首次race71主253子，最终主10强帧／PNG1／Save1／独立审计／新PID冷开，累计PNG2／Save2含旧失败 | [R25](R25-COMPOSITE-BRUSH-PLAN.md) |
+| [0.17.6](ACCEPTANCE-0.17.6.md) | R26普通及派生模型GEOS队列前缀；限定CPU／race、真实GPU与只读HTTP新帧／PNG | [R26](R26-NATIVE-MODEL-QUEUE-PLAN.md) |
+| [0.17.7](ACCEPTANCE-0.17.7.md) | R27共享MDX的SNDS错误传播与普通profile／DNC失败分域；限定CPU／race、只读HTTP新帧／PNG，Save0／新PID冷开0 | [R27](R27-NATIVE-SNDS-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

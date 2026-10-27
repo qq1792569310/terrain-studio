@@ -15,6 +15,7 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/slk"
 )
 
 // 声音块外层保持完整，仅以正文长度区分合法与结构错误。
@@ -66,15 +67,44 @@ func r27DirectionalBinary(t *testing.T) []byte {
 func r27ColdDocument(t *testing.T, light []byte) (*editdoc.Document, string, resourceMap) {
 	t.Helper()
 	files, initial := r9ColdFiles(t, r9DefaultRaw())
-	oldHeader := []byte("C;X4;Y1;K\"pathTex\"\n")
-	newHeader := []byte("C;X4;Y1;K\"pathTex\"\nC;X5;Y1;K\"shadow\"\n")
-	table := files[`doodads\doodads.slk`]
-	if bytes.Count(table, oldHeader) != 1 {
-		t.Fatal("冷地图定义缺唯一pathTex表头")
+	// R9的BAD!用于故意缺行的测试；此处只保留已有完整元数据的CLIF。
+	if len(initial.Terrain.CliffIDs) != 2 || initial.Terrain.CliffIDs[0] != ([4]byte{'C', 'L', 'I', 'F'}) || initial.Terrain.CliffIDs[1] != ([4]byte{'B', 'A', 'D', '!'}) {
+		t.Fatal("R9冷地形的原崖坡前置与预期不同")
 	}
-	table = bytes.Replace(table, oldHeader, newHeader, 1)
+	initial.Terrain.CliffIDs = initial.Terrain.CliffIDs[:1]
+	files["war3map.w3e"] = r10TerrainBody(initial)
+	table := bytes.Clone(files[`doodads\doodads.slk`])
+	originalTable, err := slk.Parse(table)
+	if err != nil || !tableHasColumn(originalTable, "pathTex") || tableHasColumn(originalTable, "shadow") {
+		t.Fatal("R9原定义没有预期列：", err)
+	}
+	// SLK记录按Y坐标寻址；原表头的Y1由前项继承，不依赖原始行文本拼写。
+	table = append(table, []byte("C;X5;Y1;K\"shadow\"\n")...)
 	table = append(table, []byte("C;X1;Y4;K\"B027\"\nC;X2;K\"models\\bad\"\nC;X3;K1\nC;X4;K\"_\"\nC;X5;K0\n")...)
 	table = append(table, []byte("C;X1;Y5;K\"G027\"\nC;X2;K\"models\\good\"\nC;X3;K1\nC;X4;K\"_\"\nC;X5;K0\n")...)
+	completeTable, err := slk.Parse(table)
+	if err != nil || !tableHasColumn(completeTable, "pathTex") || !tableHasColumn(completeTable, "shadow") {
+		t.Fatal("扩展后的冷地图定义列不可达：", err)
+	}
+	for _, id := range []string{"SP01", "NONE"} {
+		if originalTable.Row(id) == nil || completeTable.Row(id) == nil {
+			t.Fatal("扩展定义丢失原特殊对象：", id)
+		}
+		for _, column := range []string{"file", "numVar", "pathTex"} {
+			if originalTable.Get(id, column) != completeTable.Get(id, column) {
+				t.Fatal("扩展定义改写原特殊对象字段：", id, column)
+			}
+		}
+	}
+	for _, item := range []struct {
+		id   [4]byte
+		path string
+	}{{[4]byte{'B', '0', '2', '7'}, `models\bad`}, {[4]byte{'G', '0', '2', '7'}, `models\good`}} {
+		profile := resolveProfile(item.id, 0, completeTable, nil, nil, nil)
+		if profile.Error != "" || profile.Kind != "doodad" || profile.Path != item.path || !profile.PathingKnown || profile.PathingAlive != "_" || !profile.ShadowKnown || !profile.WalkableKnown {
+			t.Fatal("两模型的正式profile输入不可达：", profile)
+		}
+	}
 	files[`doodads\doodads.slk`] = table
 	file, err := doo.Parse(files["war3map.doo"])
 	if err != nil {
@@ -161,7 +191,15 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 		if len(before) != 2 {
 			t.Fatal("测试未建立两条作者记录：", before)
 		}
-		prepared, err := Prepare(context.Background(), doc, gameDir, nil)
+		reachedModels := false
+		prepared, err := Prepare(context.Background(), doc, gameDir, func(stage string) {
+			if stage == "解析普通模型定义" {
+				reachedModels = true
+			}
+		})
+		if !reachedModels {
+			t.Fatal("真实Prepare未到普通模型定义阶段：", err)
+		}
 		if err != nil || prepared == nil {
 			t.Fatal("普通模型坏SNDS不应拒绝整个地图：", err)
 		}
@@ -224,7 +262,16 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 		}
 		doc, gameDir, _ := r27ColdDocument(t, r27AppendSNDS(binary, 271))
 		before := doc.State()
-		if prepared, prepareErr := Prepare(context.Background(), doc, gameDir, nil); prepared != nil || prepareErr == nil || !strings.Contains(prepareErr.Error(), "DNC") || !strings.Contains(prepareErr.Error(), "SNDS") {
+		reachedEnvironment := false
+		prepared, prepareErr := Prepare(context.Background(), doc, gameDir, func(stage string) {
+			if stage == "准备原生地表环境与保存阴影" {
+				reachedEnvironment = true
+			}
+		})
+		if !reachedEnvironment {
+			t.Fatal("真实Prepare未到DNC环境阶段：", prepareErr)
+		}
+		if prepared != nil || prepareErr == nil || !strings.Contains(prepareErr.Error(), "DNC") || !strings.Contains(prepareErr.Error(), "SNDS") {
 			t.Fatal("坏DNC没有在整个正式准备边界报错：", prepared, prepareErr)
 		}
 		if doc.State() != before || len(doc.QueryPlacements([4]float32{-2048, -2048, 2048, 2048})) != 2 {

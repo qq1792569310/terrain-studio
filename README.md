@@ -2,6 +2,8 @@
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
+2026-10-28：[0.17.7／R27限定验收](docs/ACCEPTANCE-0.17.7.md)记录共享MDX的SNDS结构错误传播、普通模型和DNC不同失败域，以及有限CPU／race和真实产品只读HTTP新帧／PNG。合法SNDS的声音消费者仍未实现，Save／新PID冷开和独立GPU没有新增验证；完整War3渲染一致与KKWE真实编辑仍未完成。
+
 2026-10-28：[0.17.6／R26限定验收](docs/ACCEPTANCE-0.17.6.md)记录普通及派生GEOS队列前缀的CPU／race、唯一真实GPU及实际产品只读HTTP新帧与PNG；原失败、实际构建来源和未覆盖边界分别保留。该局部验收不代表完整War3原机逐帧一致或KKWE真实编辑完成。
 
 2026-10-27：[0.17.5／R25限定验收](docs/ACCEPTANCE-0.17.5.md)记录组合笔刷、真实M／P接线及历史／恢复／保存冷开的实际范围。CPU为63旧＋8新并集71主253子，首次race71主253子；最终HTTP／MCP主实例完成15阶段、10强新帧、PNG1／Save1，独立归档审计及同EXE新PID冷开通过。旧main-r3的PNG1／Save1及保存失败另保，所有尝试累计PNG2／Save2；普通raise成功不放宽旧raw能力门，WPM参考绑定flags400／零补边整图域。后续按用户顺序先做War3 1.27渲染一致，达成后再做KKWE真实编辑。
@@ -70,6 +72,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [R27 SNDS计划](docs/R27-NATIVE-SNDS-PLAN.md)：共享MDX结构错误传播、普通资源／DNC分域与已批准验证门。
+- [0.17.7／R27验收报告](docs/ACCEPTANCE-0.17.7.md)：实际构建、有限验证、失败与未覆盖范围。
 - [R26模型队列计划](docs/R26-NATIVE-MODEL-QUEUE-PLAN.md)：Game模型GEOS／队列次序的证据、已审定范围与验证门；当前状态见施工计划。
 - [0.17.6／R26验收报告](docs/ACCEPTANCE-0.17.6.md)：实际构建、有限验证、失败与未覆盖范围。
 - [接口](docs/INTERFACES.md)、[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)：当前源码入口与验收层次。

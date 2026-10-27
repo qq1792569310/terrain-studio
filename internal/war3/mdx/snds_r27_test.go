@@ -298,10 +298,14 @@ PivotPoints 1 { {0,0,0}, }`)
 		r27SNDSClassicSample(t, d)
 	})
 	t.Run("dedicated_terrain", func(t *testing.T) {
-		source := tsfixture(true, false)
+		source := r3BinaryMesh()
 		baseline, err := CompileTerrainSource(source, tsopts(ClassicBinaryMDX))
-		if err != nil {
+		if err != nil || baseline == nil || baseline.Info().GeosetCount != 1 {
 			t.Fatal("合法专用地形源基线失败", err)
+		}
+		parsed, err := ParseSource(source)
+		if err != nil || parsed == nil || len(parsed.Geosets) != 1 || parsed.Geosets[0].VertexCount != 3 || len(parsed.Geosets[0].UVSets) != 1 || len(parsed.Geosets[0].UVs) != 6 {
+			t.Fatal("同一合法几何源未到共享读入入口", err)
 		}
 		bad := r27SNDSAppend(source, make([]byte, 271))
 		d, err := CompileTerrainSource(bad, tsopts(ClassicBinaryMDX))
@@ -309,7 +313,7 @@ PivotPoints 1 { {0,0,0}, }`)
 			t.Fatal("普通SNDS门侵入独立地形factory", err)
 		}
 		want, got := baseline.Export(), d.Export()
-		if !reflect.DeepEqual(got.Geosets, want.Geosets) || !reflect.DeepEqual(got.Materials, want.Materials) || !reflect.DeepEqual(got.Textures, want.Textures) || d.Info().GeosetCount != 2 {
+		if !reflect.DeepEqual(got.Geosets, want.Geosets) || !reflect.DeepEqual(got.Materials, want.Materials) || !reflect.DeepEqual(got.Textures, want.Textures) || d.Info().GeosetCount != 1 {
 			t.Fatal("专用地形factory改变原几何或材质")
 		}
 		m, err := ParseSource(bad)

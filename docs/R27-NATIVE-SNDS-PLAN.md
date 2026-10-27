@@ -70,3 +70,11 @@ C在`tmp/r27-native-snds-20261028/c/http-r0/`沿[R26已修构造](../tmp/r26-nat
 B拟在`tmp/r27-native-snds-20261028/b/run-related.ps1`复用`build.ps1 -LibraryOnly`及R26 r2的工具、来源、路径／大小／mtime、逐主和零skip守卫，最小适配两个包与9个精确主，保旧件；同一实际提交上只提供compile／cpu／race，不做precommit二进制或跨HEAD复用分支，细节见[B只读审计](../tmp/r27-native-snds-20261028/b/build-verification-audit-r0.md)。不为少跑数秒另造拆分／结果合并框架。R16相关四个sceneimport旧主日志单主Elapsed均显示0，受日志精度限制，不能当真实零耗时；三旧mdx主没有对应单主历史计时。R26类型编译进程约4.10秒／墙钟9.05秒，CPU约27.55秒、fresh race约309.78秒含与R27无关的巨型前缀；这些数字不能外推本轮。B估最小两包runner适配约20–40分钟、两包类型约10–30秒、CPU约10–60秒、race约20–120秒，均未实际计时；A输入及C HTTP适配成本、R27真实编译／执行耗时尚未量化，不宣称复用节省时间。实际验证与临时库存按回执记。
 
 R25历史两次临时释放自动审批阻止及R26保留的test.exe／槽均按已封报告保留，本轮不重试绕过，不把历史阻止说成本轮新的拒绝。原软件／原PE取证、用户`config.json`、文件hash、远端推送、标签与历史重写均不在本批。
+
+## 2026-10-28形成后更正
+
+以上保留计划形成时的范围与工具设想；当前进度只见[唯一状态表](CONSTRUCTION-PLAN.md#当前状态)，实际结果见[0.17.7限定验收报告](ACCEPTANCE-0.17.7.md)。实际类型／CPU／race和产品构建来源为实现检查点`a93eef9d580dc59bced2e612328659fbd02ce7a2`加当时两项新测试dirty，并非计划中设想的干净同提交；2111项生产选源和EXE按实际记录前后保持，不能用后续验收提交代替。
+
+首次CPU的两个fixture前置问题及修后第二次CPU的`BAD!`崖坡缺行均按[报告](ACCEPTANCE-0.17.7.md#类型cpu与race)保失败和修复来源；最终两包类型通过，CPU／race各9主34子通过、零skip。A的[输入与C修复独立审核](../tmp/r27-native-snds-20261028/a/input-and-c-review-r2.md)不代替运行结果。
+
+实际输入工具[首次生成](../tmp/r27-native-snds-20261028/root/input-generate-r0/command.json)因报告槽越界被预写前拒，第二次因可写归档误用只读名称快照而失败，原input-r0部分副本保留。修复后的[A input-r1](../tmp/r27-native-snds-20261028/a/input-r1/README.md)使用全新`bin/0.17.7/acceptance/r27-http-input-r1/`，冻结schema及预期不变；C另用[HTTP r1](../tmp/r27-native-snds-20261028/c/http-r1/README.md)适配新输入槽，启动／Strict Stop继续复用原工具。根[前](../tmp/r27-native-snds-20261028/a/input-audit-before-r1.json)／[后](../tmp/r27-native-snds-20261028/a/input-audit-after-r1.json)审计均通过。[根首次HTTP命令](../tmp/r27-native-snds-20261028/root/http-command-r0.start-failure.json)在驱动启动前因Python路径选择失败；纠正命令后首次实际HTTP才运行，产品和侧车没有因此修复。真实帧、停止、预算与Save0／新PID冷开0／独立GPU0边界均以正式报告为准。
