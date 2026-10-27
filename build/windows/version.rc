@@ -1,10 +1,10 @@
 #include <windows.h>
 
-// R27共享MDX的SNDS结构错误传播版本；资源对象只由构建脚本生成到bin内冻结主包，不写回源码目录。
+// R28共同场景深度附件对齐Game D3D9的D16请求版本；资源对象只由构建脚本生成到bin内冻结主包，不写回源码目录。
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,17,7,0
- PRODUCTVERSION 0,17,7,0
+ FILEVERSION 0,17,8,0
+ PRODUCTVERSION 0,17,8,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -17,11 +17,11 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Terrain Studio\0"
    VALUE "FileDescription", "Terrain Studio Kaiju V3\0"
-   VALUE "FileVersion", "0.17.7\0"
+   VALUE "FileVersion", "0.17.8\0"
    VALUE "InternalName", "terrain-studio-kaiju-v3\0"
-   VALUE "OriginalFilename", "terrain-studio-kaiju-v3-0.17.7.exe\0"
+   VALUE "OriginalFilename", "terrain-studio-kaiju-v3-0.17.8.exe\0"
    VALUE "ProductName", "Terrain Studio Kaiju V3\0"
-   VALUE "ProductVersion", "0.17.7\0"
+   VALUE "ProductVersion", "0.17.8\0"
   END
  END
  BLOCK "VarFileInfo"

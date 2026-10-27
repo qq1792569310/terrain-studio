@@ -6,6 +6,8 @@
 
 [R27](R27-NATIVE-SNDS-PLAN.md)合同为共享MDX读入传播SNDS非272B整数倍的结构错误，合法描述字段保持；普通DOO坏模型按profile拒绝并保作者和其它合格实例，固定DNC坏模型则沿环境链使整个准备失败。专用TerrainSource、声音runtime及其它模型资格不扩改；实施和验证状态见唯一当前表，具体证据范围见[0.17.7报告](ACCEPTANCE-0.17.7.md)。
 
+[R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)将实际SceneTarget深度请求从D32Sfloat对齐Game 1.27 D3D9主设备的D16请求，保持现有能力失败和全部目标／pipeline生命周期；实施与验证状态只见唯一当前表。该请求不证明原机物理深度恰为16位或近格像素一致，也不改变其他Game／KKWE分域。
+
 560280的原输入是row／col／rowEnd／colEnd，先扩一tile再clamp；Set扫描expanded coarse矩形，Clear为fine两端inset3。halo只向SetFine矩形内部延一像素，既非仅全图clip，也非限回Clear；空Clear只跳清理，仍保Set与实际trace。NOTH／UNNOTH还生产独立dirty8；Build／Material有marker尾但不自动生产8，P pass在low/build后仅消费尚pending8，Build清8不能虚记consume。[用户完整交付与补订](../tmp/r25-560280-delivery-a2-r0/contract.md)已经闭合资料gate，没有以“等待420B”省略实现。
 
 Mode1正常rules-null的target621／query625数值恒00，P保真实来源／尺寸、不同角色和生产消费元数据，ValueBufferBytes=0；不引入无用时间模拟或两张数组，不声称原机现场mode。Shadow／Boundary手工选项与GeometryMode独立，不为Uniform00新限制合法组合。M的SourceKnownWarm与CanonicalProof分开：CP保实际Runtime／basis，无refresh旧height／M只推进bound Native／Order，保持marker正文、LastRefresh与链；unknown CP仍unknown，同Doc／layout／definition／Order强门保持，不以目标冷marker覆盖旧CP。
