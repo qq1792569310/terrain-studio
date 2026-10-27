@@ -84,6 +84,24 @@ func TestR26RendererGEOSPrefixActualVulkan(t *testing.T) {
 	if err := h.renderer.SetView(h.view); err != nil {
 		t.Fatal(err)
 	}
+	// 沿R16在唯一截图前准备新客户区WSI，不用失败capture消化resize。
+	h.device.WaitForSceneTeardown()
+	if err := h.device.PollSceneCompletions(); err != nil {
+		t.Fatal(err)
+	}
+	h.host.Window.Poll()
+	r6GPUAssertClient(t, h, 512, 512)
+	dw, dh := h.host.Window.GetDrawableSize()
+	if dw != 512 || dh != 512 {
+		t.Fatal("R26截图前真实drawable不是512×512", dw, dh)
+	}
+	if err := h.device.LogicalDevice.RemakeSwapChain(h.host.Window, h.host.Window.GpuInstance, h.device); err != nil {
+		t.Fatal(err)
+	}
+	chain := &h.device.LogicalDevice.SwapChain
+	if !chain.IsValid() || chain.Extent.Width() != dw || chain.Extent.Height() != dh {
+		t.Fatal("R26截图前交换链未匹配新drawable", chain.IsValid(), chain.Extent, dw, dh)
+	}
 	observer := &r26GPUObserver{r3GPUObserver: &r3GPUObserver{h: h, frames: map[rendering.SceneFrameIdentity]*r3GPUObserved{}, packets: map[rendering.SceneFrameIdentity]rendering.SceneFramePacket{}}, t: t, stats: map[rendering.SceneFrameIdentity]v3.ModelFrameStats{}}
 	h.host.SetSceneFrameSource(observer)
 	capture := h.capture(t, "R26唯一GEOS原前缀读回")

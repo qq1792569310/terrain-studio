@@ -87,3 +87,7 @@ TestR16RibbonCommonQueueAcceptanceAndSourceOrdinals
 本轮`tmp/r26-native-render-20261027/`新增报告、日志、夹具和scratch全组总额上限128MiB；已有共享tool-cache按原所有权复用。EXE、PNG及必要冻结源进新`bin/0.17.6/`槽，构建／测试对象只进同版本独立`verification`槽；不得覆盖旧产物。128MiB不冒包含bin中的test.exe／构建对象，也不把逻辑packet估值当物理峰值。
 
 owner不运行测试、产品或原软件，不读config.json、不算文件hash；完整实现与源审后由根集中执行批准的验证。未运行的矩阵和未验证的原生配对须在实际验收报告中明示。
+
+## 2026-10-28验收与执行更正
+
+原3分钟race整包在6主22子后超时、package失败；实际仅将时限延至10分钟重跑同12主，fresh race为12主37子通过。原GPU在真实submit／fence／copy后Present=false，根授权只补既有WSI前置后新GPU主通过；HTTP r0在首请求前因侧车构造失败，r1保同一blank实例与身份门后完成首Open。上述失败原件均保留，不回填。实际时间、构建dirty、独立四点、真实PNG与停止、预算和未覆盖边界见[0.17.6限定验收报告](ACCEPTANCE-0.17.6.md)；本段更正计划执行时的旧时限／夹具事实，不改变本批产品合同。

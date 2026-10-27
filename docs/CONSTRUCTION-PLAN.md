@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)限定验收及检查点已完成；现按已批准的[R26模型队列计划](R26-NATIVE-MODEL-QUEUE-PLAN.md)实施。继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | 本批实施版本0.17.6，尚未进行产品构建或验收；最近有限已验产品为[R25／0.17.5](ACCEPTANCE-0.17.5.md)。历史[R24／0.17.4](ACCEPTANCE-0.17.4.md)范围保持。 |
-| 阶段 | R26完整实现及直接夹具已定稿，[A独立源审](../tmp/r26-native-render-20261027/a/implementation-ready-r0.json)通过；[B的render类型编译](../tmp/r26-native-render-20261027/b/ready-r0.json)实际来源为`df46c6e423f12e29986cc7a3cfa04da5b37368e5`加当时12项dirty，compile-only、exit0，未执行测试。根待保存实现检查点并集中执行CPU／race／GPU／HTTP，尚未运行本批测试或产品。R25临时构建收口仍被自动审批审查阻止，16个test.exe共398542121B及10槽保持，详[回执](../tmp/r25-resume-20261027/root/temporary-build-release-blocked-r0.json)；不混同产品验收失败。完整渲染／编辑总目标未完成。 |
-| 基线提交 | R25限定验收检查点`df46c6e423f12e29986cc7a3cfa04da5b37368e5`；其实际0.17.5产品构建仍来自`adee87e891630201f51a82396eaf3939aed9b0c8`加形成时四文档／六测试共10dirty，2111项选源保持，EXE20939776B。后续维护提交不替换该来源。 |
-| 允许的未提交改动 | R26已授白名单内的产品、测试、版本与文档改动；用户已有无关改动按实际工作区保留，由根核对，不为清理工作区回滚或删除。 |
-| 本批白名单 | 精确跟踪路径及owner见[已授计划](R26-NATIVE-MODEL-QUEUE-PLAN.md#分工与批准写集)和[grant](../tmp/r26-native-render-20261027/root/implementation-grant-r0.json)：B两生产Go、三测试、build脚本与rc；C应用版本与四维护文件。`tmp/r26-native-render-20261027/`含独立oracle及本批必要定向工具，全组新增上限128MiB。A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，不派生代理；根协调、源审、集中验收与串行Git。 |
-| 下一步 | B仅在本轮tmp修正独立GPU运行目录适配；根核准暂存白名单并保存计划＋完整实现检查点，随后集中执行已冻12主CPU／race、唯一GPU、实际产品构建与HTTP有限门，不以类型编译冒测试通过。 |
+| 轮次 | [R26模型队列](R26-NATIVE-MODEL-QUEUE-PLAN.md)限定验收通过；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。R25限定范围保其[历史报告](ACCEPTANCE-0.17.5.md)。 |
+| 版本 | [R26／0.17.6](ACCEPTANCE-0.17.6.md)已实际构建并完成限定验收，不因后续候选预先升版；历史[R25／0.17.5](ACCEPTANCE-0.17.5.md)范围保持。 |
+| 阶段 | 根已审定R26有限CPU／race／GPU与真实产品HTTP通过，[A最终有限范围审计](../tmp/r26-native-render-20261027/a/final-scope-r0/ready.json)无阻塞；修复／验收检查点待根保存。旧race超时、GPU Present失败、HTTP构造失败分域保原件。R25临时构建收口此前两次被自动审批审查阻止，16个test.exe共398542121B及10槽保持；R26未再尝试删除，详[库存](../tmp/r26-native-render-20261027/root/temporary-build-and-budget-r1.json)。完整渲染／编辑总目标未完成。 |
+| 基线提交 | R26计划与完整实现检查点`91f574d3a559e47b5335381698c19162b28e42c1`；实际0.17.6产品构建为该提交加当时唯一`internal/render/renderer_r26_gpu_test.go` dirty，2111项选源保持，EXE20939776B。R25实际构建来源保其报告，不以后续维护提交替代。 |
+| 允许的未提交改动 | R26 GPU测试夹具修复和根另授的正式报告、当前表、README索引及计划必要更正，由根核对暂存并保存；用户已有无关改动按实际工作区保留。 |
+| 本批白名单 | 实施精确路径及owner见[计划](R26-NATIVE-MODEL-QUEUE-PLAN.md#分工与批准写集)和[grant](../tmp/r26-native-render-20261027/root/implementation-grant-r0.json)；[GPU夹具修复](../tmp/r26-native-render-20261027/root/gpu-fixture-repair-grant-r0.json)仅限既有测试函数，正式报告及必要维护另经根授权。`tmp/r26-native-render-20261027/`全组新增上限128MiB。A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，根集中验收及串行Git。 |
+| 下一步 | 继续先做渲染：普通共享MDX的[SNDS结构错误传播](../tmp/r26-native-render-20261027/a/native-model-audit-r0.md)是已源审的下一独立候选，尚未实施或授予下一批写入；世界根／FoW／visGroup、其他factory及日时／雾天气等未闭边界按各模块具体依赖处理。 |
 | 禁做项 | owner不执行测试或启动产品／原软件；不越白名单、改第三方、读取／修改`config.json`、计算文件hash、改历史验收或封件、清理现行引用证据、新做原机／PE取证、push／tag。根按审定门集中执行，禁止将已验R25来源回填为新构建。 |
-| 待证假设 | R26只承接work44 n4已封Game对象生产链及对应V3局部差异；世界根／FoW／visGroup、其他factory及完整场景一致未据此闭合。日时／游戏雾的具名缺证另属后续模块，不作为本批共同前置。旧qualified普通DOO必然nilPlan的前提已撤回，不另立为必修。 |
-| 最近验证 | 详[0.17.5正式报告](ACCEPTANCE-0.17.5.md)：新static／types ready／exit0，修CPU8主23子／5包全pass；63旧pass＋8新并集latest71主253子／6包全pass，累计79主run、superseded8，原首CPU失败保留；首次race新71主253子全pass、无DATA RACE。实际production build ready／exit0。最终main-r4 20作业／10强新帧、PNG1／Save1与独立全成员审计通过，cold-r0新PID 2动作／1强帧、Save0／PNG0通过，六个自启PID均Strict Stop。旧main-r3独立Save失败不回填，本次累计PNG2／Save2；两次fixture前提与A审漏、driver及根编排更正均分域保原件。 |
+| 待证假设 | R26只承接work44 n4已封Game对象生产链及对应V3局部差异；世界根／FoW／visGroup、其他factory及完整场景一致未据此闭合。日时／游戏雾的具名缺证另属后续模块，不作为共同前置。旧qualified普通DOO必然nilPlan的前提已撤回，不另立为必修。 |
+| 最近验证 | 详[0.17.6正式报告](ACCEPTANCE-0.17.6.md)：CPU与fresh race各12主37子、零skip；真实GPU一场景一copy、两队列各10001→10000、四点零容差；真实产品HTTP只读Open、同身份新帧和一张PNG，根实际查看，Save0／冷开0，实例严格Stop。旧race／GPU／HTTP失败及实际构建来源分域保留，不等于完整原机1:1。 |
 
 ## 本次维护更正记录
 
