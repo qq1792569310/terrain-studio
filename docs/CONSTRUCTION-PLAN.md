@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)已授整批实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | R28版本`0.17.8`实施中，尚未构建或验收；实际构建并限定已验仍为[0.17.7／R27](ACCEPTANCE-0.17.7.md)。[R26／0.17.6](ACCEPTANCE-0.17.6.md)和[R25／0.17.5](ACCEPTANCE-0.17.5.md)保形成时报告。 |
-| 阶段 | 根、A、B审定R28范围、独立GPU控点及公开同Doc恢复后已作[整批实施授予](../tmp/r28-native-depth-20261028/root/implementation-grant-r0.json)；完整实现及临时工具已定稿，[A执行前审阅](../tmp/r28-native-depth-20261028/a/pre-execution-review-r0.json)无阻塞，尚未类型编译、测试或运行产品。R27限定验收及[独立检查点](../tmp/r27-native-snds-20261028/root/checkpoint-saved-r0.json)保原，完整渲染／编辑总目标未完成。 |
-| 基线提交 | 根记录的本轮只读审计基线`44c8c8f10afebed626547f6582200b11792f4512`；R27修复／验收检查点`9e409793fa070fd653977985e4a1af1e04a9499c`。实际0.17.7产品构建仍来自实现检查点`a93eef9d580dc59bced2e612328659fbd02ce7a2`加当时两项新测试dirty，2111项生产选源保持，EXE20939264B；验收／维护提交不替代真实构建来源。 |
-| 允许的未提交改动 | 仅[整批实施授予](../tmp/r28-native-depth-20261028/root/implementation-grant-r0.json)的九个跟踪路径；用户既有无关改动按实际工作区保留。 |
-| 本批白名单 | `internal/render/resources.go`、`internal/render/renderer_r28_gpu_test.go`、`internal/app/types.go`、`scripts/build.ps1`、`build/windows/version.rc`及R28计划、本表、D-01、README共九路径；各owner临时工具限本轮tmp。既有R27范围和库存按[报告](ACCEPTANCE-0.17.7.md)保形成时事实。 |
-| 下一步 | 根保存完整实现检查点后集中执行两包类型、五旧主CPU／race、唯一GPU、实际产品只读Open／同Doc恢复与新帧；[水候选资料](NATIVE-EVIDENCE-REQUEST-R28.md)、Birth／LITE／Z等各按自身具名缺环推进，不设共同前置。达到War3 1.27渲染一致后再推进KKWE真实编辑。 |
-| 禁做项 | owner实施及静态核期间不运行编译、测试、产品、原软件或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。根在实现检查点后按合同集中运行；R25同类释放两次被自动审批审查阻止，后续不重试或绕过。 |
+| 轮次 | [R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)限定验收通过；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 实际构建并限定已验为[0.17.8／R28](ACCEPTANCE-0.17.8.md)；[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
+| 阶段 | 共同target D16请求、有限CPU／race与真实GPU、实际产品只读Open／同Doc恢复新帧已在[本轮范围](ACCEPTANCE-0.17.8.md)首轮通过；实现检查点已保存，本次独立检查点记录限定验收及实际来源，完整渲染／编辑总目标未完成。 |
+| 基线提交 | [R28实现检查点](../tmp/r28-native-depth-20261028/root/implementation-saved-r0.json)及实际0.17.8产品构建来源均为干净`6d30d013dce0f4045e20cb70f54fa06810400195`；2111项生产选源与EXE在产品运行／严格停止后的[末端复核](../tmp/r28-native-depth-20261028/root/final-product-source-r0/summary.json)保持。R27实际构建仍为`a93eef9d580dc59bced2e612328659fbd02ce7a2`加当时两项测试dirty，见[报告](ACCEPTANCE-0.17.7.md)；后续维护提交不替代真实来源。 |
+| 允许的未提交改动 | 仅[验收文档授予](../tmp/r28-native-depth-20261028/root/acceptance-grant-r0.json)的五个维护路径；用户既有无关改动按实际工作区保留。 |
+| 本批白名单 | 新增`docs/ACCEPTANCE-0.17.8.md`，仅更新本表、README、D-01报告入口，并在已封R28计划末尾追加日期结果；不改产品、测试、工具或历史报告。 |
+| 下一步 | [水候选资料](NATIVE-EVIDENCE-REQUEST-R28.md)、Birth／LITE／Z及雾等继续各按自身具名缺环和已有证据窄审，不设共同前置。达到War3 1.27渲染一致后再推进KKWE真实编辑。 |
+| 禁做项 | 验收文档阶段不重跑编译、测试、产品或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮未新尝试、不绕过。 |
 | 待证假设 | Game CT+780登记的`0x6F743B20`是否属于普通水、实际纹理flags／mip及bind到draw是否经过共享bias路径仍UNKNOWN，不先认定必修。普通DOO出生动画的完整切换／时间边界、[局部灯／DNC](../tmp/r27-native-snds-20261028/a/next-light-audit-r0.md)及其他Z消费各自缺环；声音播放、其他factory、世界根／FoW／visGroup、完整日时／雾天气、零售逐帧配对及正常Close等不作共同前置。 |
-| 最近验证 | 详[0.17.7正式报告](ACCEPTANCE-0.17.7.md)：两包类型通过，CPU／race各9主34子、零skip；新双模型图经前后独立审计，真实HTTP保8条作者、核坏／好profile及playback，完成一新帧和一张根实际查看的PNG，严格Stop；Save0／新PID冷开0／独立GPU0。 |
+| 最近验证 | 详[0.17.8正式报告](ACCEPTANCE-0.17.8.md)：两包compile-only；CPU／race各5主7子、零skip；唯一GPU现场D16请求及前后遮挡控点通过；原R16图只读Open、同Doc恢复与一张新PNG已实际查看，严格Stop；Save0／新PID保存副本冷开0。 |
 
 ## 本次维护更正记录
 
@@ -140,5 +140,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.5](ACCEPTANCE-0.17.5.md) | R25 case6组合笔刷／真实M／独立0008／Mode1空rules；CPU63旧＋8新并集71主253子、首次race71主253子，最终主10强帧／PNG1／Save1／独立审计／新PID冷开，累计PNG2／Save2含旧失败 | [R25](R25-COMPOSITE-BRUSH-PLAN.md) |
 | [0.17.6](ACCEPTANCE-0.17.6.md) | R26普通及派生模型GEOS队列前缀；限定CPU／race、真实GPU与只读HTTP新帧／PNG | [R26](R26-NATIVE-MODEL-QUEUE-PLAN.md) |
 | [0.17.7](ACCEPTANCE-0.17.7.md) | R27共享MDX的SNDS错误传播与普通profile／DNC失败分域；限定CPU／race、只读HTTP新帧／PNG，Save0／新PID冷开0 | [R27](R27-NATIVE-SNDS-PLAN.md) |
+| [0.17.8](ACCEPTANCE-0.17.8.md) | R28共同target的D16请求、限定CPU／race、真实GPU控点及只读Open／同Doc恢复PNG；Save0／新PID保存副本冷开0 | [R28](R28-NATIVE-DEPTH-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
