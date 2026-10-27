@@ -201,10 +201,13 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		anyVisible := false
 		for _, g := range body.geos {
 			f.geos = append(f.geos, g)
-			if g.state.Visible && visible(g.box, vp) {
-				anyVisible = true
-				f.stats.VisibleGeosets++
+			if g.state.Visible {
+				// 屏外GEOS仍占原队列前缀；AABB只保相机诊断，不决定入队资格。
 				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye)
+				if visible(g.box, vp) {
+					anyVisible = true
+					f.stats.VisibleGeosets++
+				}
 			}
 		}
 		if anyVisible {

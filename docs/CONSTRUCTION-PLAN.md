@@ -4,17 +4,17 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-10-27） |
+| 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | 用户本次明确接续的[R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)限定闭环运行门已通过；随后先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑，编辑阶段必要时可调整渲染与KKWE一致。 |
-| 版本 | 最近有限已验产品为[R25／0.17.5](ACCEPTANCE-0.17.5.md)，本次接续未另升版；历史[R24／0.17.4](ACCEPTANCE-0.17.4.md)范围保持。 |
-| 阶段 | R25限定验收报告已落，static／types、CPU并集、首次race、实际构建、独立gold、最终HTTP／MCP／新帧／PNG／Save审计及新PID冷开均已过门；[最终2111选源](../tmp/r25-resume-20261027/root/final-product-source-r0.json)保持。待根暂存核对与独立Git检查点。临时构建收口未完成，自动审批审查外部阻止，16个test.exe共398542121B及10槽保持，详[回执](../tmp/r25-resume-20261027/root/temporary-build-release-blocked-r0.json)；不混同产品验收失败。完整渲染／编辑总目标未完成。 |
-| 基线提交 | R25接续R24修复＋限定验收`db53f16054d073771c896d826f939558c05e505f`；计划＋完整实现检查点`5d491905aee2ce1cc92ff3ea6ac043b80463a8ee`。实际0.17.5产品构建来自`adee87e891630201f51a82396eaf3939aed9b0c8`加形成时四文档／六测试共10dirty，2111项选源保持，EXE20939776B；后续fixture／driver维护未重建产品，不以未来提交替换该来源。 |
-| 允许的未提交改动 | 六测试窄修保留：`internal/app/history_budget_test.go`、`internal/editdoc/composite_save_test.go`、`internal/observe/composite_brush_test.go`、`internal/render/terrain_composite_test.go`、`internal/render/terrain_noth_marker_test.go`、`internal/war3/cliff/native_pathing_schedule_test.go`；现行维护仅AGENTS／README／本表／R25计划及新增0.17.5报告。根按实际暂存白名单保存，不回滚无关改动。 |
-| 本批白名单 | 保[r19实现范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)与[r30测试窄修范围](../tmp/r25-composite-root/coordination-r0/cpu-repair-scope-r30.json)来源，本次收口不新增产品或编辑施工。维护原八件仅必要触点，加`docs/ACCEPTANCE-0.17.5.md`；tmp新证据归`tmp/r25-resume-20261027/`各owner槽，既有runner／freeze沿原合同目录。新增tmp证据／冻结／日志合计上限512MiB，既有共享tool-cache沿原所有权复用；旧失败、输入与现行引用证据不删，超预算先核实际用量与责任。A／B／C沿GPT-6.1 Sol／max，不派生孙代理；根协调、源审、集中验收与串行Git。 |
-| 下一步 | 根完成本检查点暂存／Git收口并如实交代临时释放外部阻止，不绕自动审批审查。随后按用户渲染优先顺序，只读检索消费`E:/_Project/war3/war3dll`多个work已有原生调研、当前V3源码及直接依赖，形成下一渲染轮范围。具体缺证才列需求；未经范围审定不广扩产品或新增编辑施工。 |
-| 禁做项 | owner不执行测试或启动产品；根按审定门集中执行。禁止扩大无关整仓／FW矩阵、沿旧R16入口替代当轮集合、越白名单广扩产品、修改第三方或读取／修改`config.json`、计算文件hash、改历史验收及旧封件、清理现行引用证据、新做原机／PE取证、push／tag。上次纯文档维护不运行的限制仅属其形成时范围，本次接续不沿用为禁令。 |
-| 待证假设 | 既有未证域保当轮计划及D-01／D-02的具名边界。R25之后的渲染路线先检索消费`E:/_Project/war3/war3dll`多个work已有原生调研与入账索引，具体缺证才列需求；不把渲染调查假设提前授为产品写入。旧qualified普通DOO必然nilPlan的前提已撤回，不由未额外验该流重新立为必修。 |
+| 轮次 | [R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)限定验收及检查点已完成；现按已批准的[R26模型队列计划](R26-NATIVE-MODEL-QUEUE-PLAN.md)实施。继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 本批实施版本0.17.6，尚未进行产品构建或验收；最近有限已验产品为[R25／0.17.5](ACCEPTANCE-0.17.5.md)。历史[R24／0.17.4](ACCEPTANCE-0.17.4.md)范围保持。 |
+| 阶段 | R26完整实现及直接夹具已定稿，[A独立源审](../tmp/r26-native-render-20261027/a/implementation-ready-r0.json)通过；[B的render类型编译](../tmp/r26-native-render-20261027/b/ready-r0.json)实际来源为`df46c6e423f12e29986cc7a3cfa04da5b37368e5`加当时12项dirty，compile-only、exit0，未执行测试。根待保存实现检查点并集中执行CPU／race／GPU／HTTP，尚未运行本批测试或产品。R25临时构建收口仍被自动审批审查阻止，16个test.exe共398542121B及10槽保持，详[回执](../tmp/r25-resume-20261027/root/temporary-build-release-blocked-r0.json)；不混同产品验收失败。完整渲染／编辑总目标未完成。 |
+| 基线提交 | R25限定验收检查点`df46c6e423f12e29986cc7a3cfa04da5b37368e5`；其实际0.17.5产品构建仍来自`adee87e891630201f51a82396eaf3939aed9b0c8`加形成时四文档／六测试共10dirty，2111项选源保持，EXE20939776B。后续维护提交不替换该来源。 |
+| 允许的未提交改动 | R26已授白名单内的产品、测试、版本与文档改动；用户已有无关改动按实际工作区保留，由根核对，不为清理工作区回滚或删除。 |
+| 本批白名单 | 精确跟踪路径及owner见[已授计划](R26-NATIVE-MODEL-QUEUE-PLAN.md#分工与批准写集)和[grant](../tmp/r26-native-render-20261027/root/implementation-grant-r0.json)：B两生产Go、三测试、build脚本与rc；C应用版本与四维护文件。`tmp/r26-native-render-20261027/`含独立oracle及本批必要定向工具，全组新增上限128MiB。A／B为GPT-6.1 Sol／max、C为GPT-6.1 Terra／max，不派生代理；根协调、源审、集中验收与串行Git。 |
+| 下一步 | B仅在本轮tmp修正独立GPU运行目录适配；根核准暂存白名单并保存计划＋完整实现检查点，随后集中执行已冻12主CPU／race、唯一GPU、实际产品构建与HTTP有限门，不以类型编译冒测试通过。 |
+| 禁做项 | owner不执行测试或启动产品／原软件；不越白名单、改第三方、读取／修改`config.json`、计算文件hash、改历史验收或封件、清理现行引用证据、新做原机／PE取证、push／tag。根按审定门集中执行，禁止将已验R25来源回填为新构建。 |
+| 待证假设 | R26只承接work44 n4已封Game对象生产链及对应V3局部差异；世界根／FoW／visGroup、其他factory及完整场景一致未据此闭合。日时／游戏雾的具名缺证另属后续模块，不作为本批共同前置。旧qualified普通DOO必然nilPlan的前提已撤回，不另立为必修。 |
 | 最近验证 | 详[0.17.5正式报告](ACCEPTANCE-0.17.5.md)：新static／types ready／exit0，修CPU8主23子／5包全pass；63旧pass＋8新并集latest71主253子／6包全pass，累计79主run、superseded8，原首CPU失败保留；首次race新71主253子全pass、无DATA RACE。实际production build ready／exit0。最终main-r4 20作业／10强新帧、PNG1／Save1与独立全成员审计通过，cold-r0新PID 2动作／1强帧、Save0／PNG0通过，六个自启PID均Strict Stop。旧main-r3独立Save失败不回填，本次累计PNG2／Save2；两次fixture前提与A审漏、driver及根编排更正均分域保原件。 |
 
 ## 本次维护更正记录
@@ -92,7 +92,7 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | C | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-R25已批准的三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；本次接续沿用产品分工。上表适用于明确启用或沿用的多人产品轮次；未启用时单代理承担所需职责，不默认派生代理，纯评审／文档维护按[AGENTS](../AGENTS.md#目标与分工)执行。每阶段仍需实际白名单，跨界实现归类型owner；历史交付来源不追改。文件漂移用Git与大小／mtime，禁止文件hash比较；产品运行Identity和协议摘要保原语义。
+R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B使用GPT-6.1 Sol／max、C使用GPT-6.1 Terra／max，均不派生代理。上表适用于明确启用或沿用的多人产品轮次；未启用时单代理承担所需职责，不默认派生代理，纯评审／文档维护按[AGENTS](../AGENTS.md#目标与分工)执行。每阶段仍需实际白名单，跨界实现归类型owner；历史交付来源不追改。文件漂移用Git与大小／mtime，禁止文件hash比较；产品运行Identity和协议摘要保原语义。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 

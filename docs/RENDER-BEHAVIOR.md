@@ -2,6 +2,8 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+[R26](R26-NATIVE-MODEL-QUEUE-PLAN.md)合同将普通实例和派生模型GEOS入队从相机AABB诊断门解耦，同时保持作者及层可见资格、Scene遇见序、20B／24B各自前10000项与原比较器；视锥可见统计仍为CPU诊断，GPU仍执行自身裁剪。Game已封对象生产链是此局部修正依据，不代表已实现整个Game目标、FoW／visGroup或所有factory一致。实施与验证状态只见唯一当前表。
+
 560280的原输入是row／col／rowEnd／colEnd，先扩一tile再clamp；Set扫描expanded coarse矩形，Clear为fine两端inset3。halo只向SetFine矩形内部延一像素，既非仅全图clip，也非限回Clear；空Clear只跳清理，仍保Set与实际trace。NOTH／UNNOTH还生产独立dirty8；Build／Material有marker尾但不自动生产8，P pass在low/build后仅消费尚pending8，Build清8不能虚记consume。[用户完整交付与补订](../tmp/r25-560280-delivery-a2-r0/contract.md)已经闭合资料gate，没有以“等待420B”省略实现。
 
 Mode1正常rules-null的target621／query625数值恒00，P保真实来源／尺寸、不同角色和生产消费元数据，ValueBufferBytes=0；不引入无用时间模拟或两张数组，不声称原机现场mode。Shadow／Boundary手工选项与GeometryMode独立，不为Uniform00新限制合法组合。M的SourceKnownWarm与CanonicalProof分开：CP保实际Runtime／basis，无refresh旧height／M只推进bound Native／Order，保持marker正文、LastRefresh与链；unknown CP仍unknown，同Doc／layout／definition／Order强门保持，不以目标冷marker覆盖旧CP。

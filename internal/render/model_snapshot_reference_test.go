@@ -13,6 +13,7 @@ import (
 // 独立冻结自cfb61165的model_sample.go，原字节SHA256为
 // 367d5b349b4987a2640667de9dabc691af1698d868cfe9c4b6bc3bd8196b8113。
 // 保原完整准备、v1摘要与发布；不调用R4 key、缓存、正文构造或v2摘要函数。
+// R26仅将入队移出额外相机门；上列SHA仍指历史原件，不是适配后的文件身份。
 func prepareR4ReferenceModelFrame(r *Renderer, input ModelFrameInput) (err error) {
 	if err = r.ownerReady(); err != nil {
 		return err
@@ -186,10 +187,12 @@ func prepareR4ReferenceModelFrame(r *Renderer, input ModelFrameInput) (err error
 					}
 				}
 			}
-			if state.Visible && visible(box, vp) {
-				anyVisible = true
-				f.stats.VisibleGeosets++
+			if state.Visible {
 				appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye)
+				if visible(box, vp) {
+					anyVisible = true
+					f.stats.VisibleGeosets++
+				}
 			}
 		}
 		if anyVisible {
