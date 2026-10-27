@@ -1,12 +1,12 @@
 # D-02：当前编辑、派生与保存依赖
 
-2026-10-27：当前[R25／0.17.5](R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论；[static-r2](../tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](../tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](../tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。最新有限已验及实际EXE来源仍为下列0.17.4报告。case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
+轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
 Stamp作者谓词与End正文谓词分开：root净7B、Native已知对／已知值的四作者mask、有效special尾或真实sticky Ground／Cliff append决定AuthorChanged／Noop和最多一次revision；中间叶触及不自行增版，各Stage用同一最终GroundStamp。End只保整stroke净points、真实Native作者差或实际有序special replay原语；header／Created／marker／RNG-only不造空entry，special有序树即使端点同态也不能仅靠端点删正文。Native-only扩展限新BrushComposite／其ordinary私有子程序，旧Water／Ramp不泛改。原H容量、active高水位、End lease、唯一Final与actual归账继续覆盖真实proof正文；M trace、P descriptor、Plan.R和B／C恢复内存分域，不拿H信用替代。
 
-保存仍写支持布局的完整W3E头／7B、真实DOO有效尾和已触及WPM；Native运行28B、marker warm正文、逻辑P与时钟不新增文件writer。NOTH实际热M与dirty8／后继独立consume用于显示／调度顺序，不能写成单位导航或PathModel覆盖。原三组与560280均已交，Mode1空rules按同源00值语义表示target／query，不把非空外注或Mode0精确时步列本期必修；本版未来Save1／PNG1／同EXE新PID冷读仅为候选，当前没有通过结果。
+保存仍写支持布局的完整W3E头／7B、真实DOO有效尾和已触及WPM；Native运行28B、marker warm正文、逻辑P与时钟不新增文件writer。NOTH实际热M与dirty8／后继独立consume用于显示／调度顺序，不能写成单位导航或PathModel覆盖。Mode1空rules按同源00值语义表示target／query，不把非空外注或Mode0精确时步列本期必修；R25的Save／PNG／同EXE新PID冷读须依其计划各过真实门，不能由源码合同推为已验。
 
-2026-10-27：最新有限已验[R24／0.17.4](ACCEPTANCE-0.17.4.md)。[历史预算](R24-HISTORY-BUDGET-PLAN.md)覆盖当前Apply／DOO／笔刷／special／UndoRedo／End：普通history与redo正文按真实capacity计D；Stamp预留End maps／目标slices／排序／新旧目录共存，End兑换lease不双收。空Begin／净零保固定事务头lease但不造不存在entry／目录；失败保stroke与已提交Stamp、quota／memo／RNG／Sequence。Undo只移动cursor，不退redo存储，原分支clear与64MiB quota语义保持；actual D/H归账不提前改accepted根或撤CP／tail Peak。
+2026-10-27：[R24／0.17.4](ACCEPTANCE-0.17.4.md)完成其限定验收。[历史预算](R24-HISTORY-BUDGET-PLAN.md)覆盖当前Apply／DOO／笔刷／special／UndoRedo／End：普通history与redo正文按真实capacity计D；Stamp预留End maps／目标slices／排序／新旧目录共存，End兑换lease不双收。空Begin／净零保固定事务头lease但不造不存在entry／目录；失败保stroke与已提交Stamp、quota／memo／RNG／Sequence。Undo只移动cursor，不退redo存储，原分支clear与64MiB quota语义保持；actual D/H归账不提前改accepted根或撤CP／tail Peak。
 
 R24未改保存writer；真实HTTP按原Height Begin／Stamp／End→Undo→Redo完成，完整289×7B事前投影H0→H_AUTHOR→H0→H_AUTHOR及四次后继M／Scope／强Receipt新帧通过，实际Save0／PNG0／冷重开0。后继WPM不冒新的作者7B真值，本轮没有新增保存／冷开或图像查看证明。旧qualified DOO必然nilPlan的必修前提已由[源审](../tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回，仅保该qualified成功尾／呈现／恢复本轮未额外验。
 
@@ -108,4 +108,4 @@ A.SaveAs在工作线程持操作锁，State/查询可并行读Saving，不持作
 
 每个新作者域须连同真实资源、全部子动作/随机顺序、消费者、局部渲染、历史/恢复和写集整体实施验收。R12 Noise、R13岸浪/PRE2/水域高度、R14深浅水/普通cliff水尾及R15特殊地形热作者及R16普通模型／通用shore RIBB已完成各自受支持闭环；未覆盖组合与完整目标仍未完成。
 
-原报告与原计划保形成时失败、未执行门和关闭依据，不反写通过；历史入口见[施工索引](CONSTRUCTION-PLAN.md)。文档维护只做静态核对，不冒产品实现或新增功能验证。
+历史报告与已封阶段计划保形成时失败、未执行门和关闭依据，不反写通过；当前未收口阶段计划维护合同及唯一状态表引用。历史入口见[施工索引](CONSTRUCTION-PLAN.md)。文档维护只做静态核对，不冒产品实现或新增功能验证。

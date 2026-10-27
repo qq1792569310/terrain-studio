@@ -1,8 +1,31 @@
 # V3 施工计划与当前路线
 
-2026-10-27：当前[R25／0.17.5](R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论。冻结的case6覆盖结构→材质→可选尾高度、最多五实际叶／基线加叶最多六逻辑状态、一次外层ChangeSet与单Replay历史、真实M热刷新、Mode1正常空rules的逻辑P双角色与原H／End lease／owner窗口。原三组与560280资料等待已清零。[r19实际范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)为A43＋B11＋C18＝72跟踪路径；A的Many仅为真实marker Native前缀作具名并集计量，不放宽五完成叶／旧端点帽或全局root限制。[static-r2](../tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](../tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](../tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。[候选71主／6包](../tmp/r25-composite-root/coordination-r0/finite-verification-plan-r14.json)不预填子项、通过结果或提交SHA。
+## 当前状态
 
-2026-10-27：最新有限已验为[R24／0.17.4历史容量补全](ACCEPTANCE-0.17.4.md)，[25件实现计划](R24-HISTORY-BUDGET-PLAN.md)的限定门全部通过。固定10旧＋5新＝15主／3包，CPU按11＋3＋1逐主重置归并15主63子，race首次15主63子；真实HTTP完整四阶段289×7B和四完成新帧通过，Save0／PNG0／冷重开0。parser／类型、实际构建及严格Stop已核，修复与限定验收由根保存第二检查点；不冒完整1:1或物理内存峰值。
+本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
+
+| 字段 | 唯一当前记录（2026-10-27） |
+|---|---|
+| 轮次 | 产品为[R25组合笔刷](R25-COMPOSITE-BRUSH-PLAN.md)；本次另为用户授权的规则与现行文档维护，不启动R25产品施工或验收。 |
+| 版本 | R25源码／版本声明为0.17.5，本次文档维护不升版；最近有限已验产品为[R24／0.17.4](ACCEPTANCE-0.17.4.md)。 |
+| 阶段 | R25计划与完整实现已保存，首CPU失败后六测试窄修已交，尚无本版限定验收结论。case6、真实M热尾及Mode1正常空rules域已交付，原三组与560280资料等待为0。本次纯文档维护独立保存检查点，静态核对结果以维护提交说明为准，不关闭R25。 |
+| 基线提交 | R25接续R24修复＋限定验收`db53f16054d073771c896d826f939558c05e505f`；计划＋完整实现检查点为`5d491905aee2ce1cc92ff3ea6ac043b80463a8ee`。本次在该HEAD及既有文档修改上修订，不预填未来维护提交SHA。 |
+| 允许的未提交改动 | 既有`AGENTS.md`、`docs/CONSTRUCTION-PLAN.md`修改作为本次基础保留；本次八文档应保存内容提交后不得遗漏。另保留六项R25测试窄修：`internal/app/history_budget_test.go`、`internal/editdoc/composite_save_test.go`、`internal/observe/composite_brush_test.go`、`internal/render/terrain_composite_test.go`、`internal/render/terrain_noth_marker_test.go`、`internal/war3/cliff/native_pathing_schedule_test.go`，不纳本次维护提交；维护提交后预期仍为这六项dirty，须以当时Git核对。 |
+| 本批白名单 | 本次仅`AGENTS.md`、`README.md`、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/PROTOCOL-AND-EVIDENCE.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`、`docs/R25-COMPOSITE-BRUSH-PLAN.md`八文档，见[授权与保护清单](../tmp/rules-review-20261027-09a921d2/scope.json)。R25产品的[r19实现范围](../tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)与[r30测试窄修范围](../tmp/r25-composite-root/coordination-r0/cpu-repair-scope-r30.json)不因本次维护扩权。 |
+| 下一步 | 先由R25负责人审定维护提交的来源衔接，更新适用授权及工具来源门，再从适用的新静态／类型门继续。[r32原授权](../tmp/r25-composite-root/coordination-r0/repair-execution-grant-r32.json)设计为8主／5包重测＋63旧pass复用，CPU71并集真正通过后才首次race71主／6包；其`expectedHead=5d49190…`及六测试source gate不能直接用于文档变更后的来源。后续产品构建／独立gold／真实HTTP与保存冷开按R25计划另过各门。 |
+| 禁做项 | 本次不运行Go／gofmt、测试、构建、产品、GPU／HTTP／PNG／Save／冷开，不触碰六测试、构建／验证工具、第三方或`config.json`，不新增跟踪文档、不改历史验收报告、不清理tmp、不新做原机／PE取证、不push／tag。禁止绕过来源门或以旧R16全套替代当轮入口。 |
+| 待证假设 | 本次不新增待证产品缺陷；既有未证域保当轮计划及D-01／D-02的具名边界。后续假设可列调查／验证计划，须在此记依据和验证门，不能直接当产品施工依据或验收结论。旧qualified普通DOO必然nilPlan的前提已撤回，不由未额外验该流重新立为必修。 |
+| 最近验证 | 修前[static-r4](../tmp/r25-composite-b-verification-r0/runs/r25-static-r4/summary.json)与[types-r3](../tmp/r25-composite-b-verification-r0/runs/r25-types-r3/summary.json)均ready=true／exit0，后者仅六包编译，不执行测试。[首CPU](../tmp/r25-composite-b-verification-r0/runs/r25-cpu-r0/summary.json)ready=false／exit1，71主为65pass／6fail，子项245pass／3fail／0skip，原失败保持。[repair-static-r1](../tmp/r25-composite-repair-verifier-c2-r1/runs/r25-repair-static-r1/summary.json)对当时六测试解析／格式6／6通过，ready=true／exit0、来源保持，但`actualTestsExecuted=false`、`typeChecked=false`。没有修后types／CPU／并集／race结果，也未构建R25产品或执行其HTTP／PNG／Save／冷开；上述回执只证形成时来源，不冒当前维护来源通过。 |
+
+## 本次维护更正记录
+
+2026-10-27：原规则把“提交前无未提交改动”与保留既有改动并列、同因失败默认归责harness、将假设排除出一切计划，并未区分多人产品轮次与纯评审／文档维护；六份现行入口还重复首CPU前旧状态。现改为暂存白名单与保存完整性检查、先定位失败责任层、允许具名调查／验证假设，并集中到顶部唯一状态表；多人产品分工与R25原批准范围保持。依据为用户本次授权、[本次范围原件](../tmp/rules-review-20261027-09a921d2/scope.json)、现有规则／脚本源码及上表验证回执。既有两文档修改已作为基础保留，六测试修复不入维护提交。
+
+受影响文件仅为`AGENTS.md`、`README.md`、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/PROTOCOL-AND-EVIDENCE.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`、`docs/R25-COMPOSITE-BRUSH-PLAN.md`。本次验证范围仅文档静态核对：检查规则一致性、状态原件关键字段、入口／链接与白名单及受保护改动；实际结果由维护提交说明记录，不预填通过数字，不产生产品验收结论。
+
+## 已验范围沿用说明
+
+2026-10-27：[R24／0.17.4历史容量补全](ACCEPTANCE-0.17.4.md)完成限定验收，[25件实现计划](R24-HISTORY-BUDGET-PLAN.md)的限定门全部通过。固定10旧＋5新＝15主／3包，CPU按11＋3＋1逐主重置归并15主63子，race首次15主63子；真实HTTP完整四阶段289×7B和四完成新帧通过，Save0／PNG0／冷重开0。parser／类型、实际构建及严格Stop已核，修复与限定验收由根保存第二检查点；不冒完整1:1或物理内存峰值。
 
 R24只补history真实存储／End lease／纯值policy／owner窗口，不包含Composite。560480用户报告已交，A限定源审已封；marker外扩重同步、0008独立tile-byte消费者、NOTR descriptor／tile rawcode和F0 writer证据分域已入当前事实，不再列等待用户报告。R25按已交27／n4及28／n5接续限定模块，R21已验保持。
 
@@ -18,7 +41,7 @@ R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／2
 
 已收到用户指向的work37／21及直接引用已封文字，状态枚举、刚性蒙皮／FVF、DNC／水色链、Game帧尾和雾分域等静态结论已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，不再广泛请求重推。A-1据已封规则和维修前V3源审完成地表tag分档／分组修复，[0.17.1有限验收](ACCEPTANCE-0.17.1.md)已通过：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧，Save0。后续KKWE实测已按[R22](R22-KKWE-DELIVERED-EVIDENCE.md)入账；剩余只保资源到draw、真实顶点／索引、FX完整历史及可区分lit灯域等未覆盖项；不把这些缺口写成全局blocked，也不把静态语义或本批通过写成原机配对像素已验。
 
-**当前证据分工：原软件一手事实和原机取证由用户取得，代理消费交付证据及既有已封事实做V3实现／修复／验收。** 首批所需内容见[原机数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)。[用户撤销记录](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)已撤下原证／隔离／自建D3D8／driver预检施工；旧tmp/bin计划和四个部分源保留为历史，不再作为当前待办或自动恢复授权。总产品目标与R16成果保留，没有将整个目标置为暂停或完成。
+现行证据分工统一见[AGENTS规则](../AGENTS.md#证据与历史)。 首批所需内容见[原机数据需求](NATIVE-EVIDENCE-REQUEST-R17.md)。[用户撤销记录](../tmp/r17-20261026/root-coordination/session-r0/user-cancellation-r0.json)已撤下原证／隔离／自建D3D8／driver预检施工；旧tmp/bin计划和四个部分源保留为历史，不再作为当前待办或自动恢复授权。总产品目标与R16成果保留，没有将整个目标置为暂停或完成。
 
 前版2026-10-26已验[0.17.1／R17 A-1](ACCEPTANCE-0.17.1.md)，计划见[R17 A-1](R17-A1-PLAN.md)。前版[0.17.0／R16有限闭环](ACCEPTANCE-0.17.0.md)及以下R16记录沿用其形成时范围和来源，本批未重跑R16；完成记录见[R16](R16-RIBB-PLAN.md)。A／B／C开发owner均为GPT-6.1 Sol／max，根负责协调、源审、集中验收和串行Git，不派生孙代理。
 
@@ -32,7 +55,7 @@ R22阶段仅做[交付证据纠错](R22-KKWE-DELIVERED-EVIDENCE.md)：work37／2
 
 ## 当前基线
 
-R25实现基线为R24修复＋限定验收提交`db53f16054d073771c896d826f939558c05e505f`。当前0.17.5为源码／版本声明，尚无本版已测EXE；不能用该基线或未来实现提交替换下列0.17.4真实构建来源。
+R25来源与执行状态只维护在[顶部状态表](#当前状态)。下列保留既有版本的真实构建来源，测试修复或文档维护提交不能替换这些历史来源。
 
 R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[实际产品构建](../tmp/r24-history-budget-root/product-build-session-r0/build-result.json)来自该提交加当时internal/app/history_budget_test.go、internal/editdoc/history_budget_test.go与scripts/build.ps1三项dirty；EXE20583424B／mtime UTC ticks639286736684159850，CLI／PE／RC／应用0.17.4，AMD64，2105项实际选源前后保持。真实go-work在全新bin验收槽且requested=actual；后续维护提交不替换实际构建来源，详见[0.17.4报告](ACCEPTANCE-0.17.4.md)。
 
@@ -50,13 +73,15 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 ## 阶段施工与提交节奏
 
+下列为产品开发节奏，root／A／B／C称谓仅用于已明确启用或沿用的多人轮次；单代理按AGENTS承担所需职责，纯评审／独立授权的文档维护只做适用步骤。
+
 1. 消费用户交付的原机证据与既有已封事实，核对V3当前源码、直接依赖与资源，列明缺证和受影响范围；不自行恢复原软件一手调研或造相关预检工具。
 2. 落盘阶段计划，冻结来源、字段/运算、作者与运行态、跨 owner 接口、路径白名单和改动到验证映射，由根审定后整批实施。
 3. owner 完成本批全部源码、合同、资源/宿主接线及适用语法/格式静态核；根审源并把计划与完整实现保存为第一提交，明确功能尚待集中验收，计划不单独提交。
 4. 根集中执行直接相关CPU/race、必要GPU、HTTP/MCP新帧、保存审计与重开；收齐失败后由各owner完整修复、再集中直接复验。修复与验收完成后保存第二提交，不穿插无关全量套件。
-5. 当前维护说明随相应实现/验收检查点提交，不独立meta提交；由根串行Git核暂存白名单，不push/tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
+5. 产品维护说明随相应实现／验收检查点提交；用户单独授权的纯文档维护可在适用静态核对后独立保存维护检查点，并记录更正及受影响清单。提交者核准暂存白名单、保既有无关改动，提交后核本任务应保存内容无遗漏；多人产品轮次由根串行Git，不push／tag、不改写历史或覆盖封存产物。此前已封存阶段保原形成时节奏。
 
-R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存；R24计划＋完整实现46a06e3和修复＋限定验收db53f16已分开保存；R25后续检查点由根按当前门另存，不预填未来SHA、不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
+R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7ad497与修复＋验收检查点5515efa已保存，[0.17.1正式报告](ACCEPTANCE-0.17.1.md)保形成时有限证据。C-1计划＋实现检查点ef07aec、修复＋验收检查点e4e8dad已保存，[0.17.2有限兼容行为验收](ACCEPTANCE-0.17.2.md)实际结果保留；R19事实纠错与静态验收已保存为977dbb7；R21计划＋完整实现600e82a及修复＋限定验收9a7c919已保存；R24计划＋完整实现46a06e3和修复＋限定验收db53f16已分开保存。R25检查点进度见[唯一状态表](#当前状态)，不预填未来SHA、不恢复取消的预检。历史R14的分批72主与原关闭限制仍见[0.15报告](ACCEPTANCE-0.15.0.md)，不以当前来源追改。
 
 ## 所有权与跨层闭包
 
@@ -67,7 +92,7 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | C | 冷资源及来源、能力清单、app 单一队列/桥接/生命周期、宿主、版本常量与现行文档 |
 | 根 `/root` | 范围/接口裁定、源审、集中验收与串行 Git；不代写开发或维护文件 |
 
-本轮三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；历史交付来源不追改。长期所有权见 [AGENTS](../AGENTS.md)，每阶段仍需实际白名单，跨界实现归类型 owner。本轮文件漂移用 Git 与大小／mtime，禁止文件 hash 比较；产品运行 Identity 和协议摘要保原语义。
+R25已批准的三个开发 owner 均为 GPT-6.1 Sol/max，不恢复旧代理或使用 Astra，不派生孙代理；本次纯文档维护由文档owner修改、根审查及提交，不改变R25产品分工。上表适用于明确启用或沿用的多人产品轮次；未启用时单代理承担所需职责，不默认派生代理，纯评审／文档维护按[AGENTS](../AGENTS.md#目标与分工)执行。每阶段仍需实际白名单，跨界实现归类型owner；历史交付来源不追改。文件漂移用Git与大小／mtime，禁止文件hash比较；产品运行Identity和协议摘要保原语义。
 
 完整模块必须闭合“资源与有效输入 → 作者事务 → 全部直接派生 → 局部渲染 → 历史/恢复 → 写集/独立审计/冷开”。作者已提交后渲染失败保作者；缺少必需消费者时在提交前明确拒绝，不用静态替身或删效果冒模块完成。
 
@@ -77,11 +102,11 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 
 | 范围 | 当前边界与实施门 |
 |---|---|
-| 其余地形工具与组合 | R25正在实施528F30 case6的已冻组合、M热尾及Mode1正常空rules域，尚未验收；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
+| 其余地形工具与组合 | R25限定528F30 case6的已冻组合、M热尾及Mode1正常空rules域，执行状态见[唯一状态表](#当前状态)；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
+| 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过；具体父材质／NoBone/HANIM能力边界查[R16验收报告](ACCEPTANCE-0.17.0.md)。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
 | 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
 | 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
@@ -113,4 +138,4 @@ R16及其后证据入账维护的检查点保留。A-1计划＋实现检查点e7
 | [0.17.3](ACCEPTANCE-0.17.3.md) | R210100同步维护／selector1反馈／low6／逐call键与预算；CPU28＋1归并及首次race各29主64子，HTTP一图／Save1／新PID冷读 | [R21](R21-NATIVE-PATHING-PLAN.md) |
 | [0.17.4](ACCEPTANCE-0.17.4.md) | R24全作者history容量／End租约／actual H和宿主owner窗口；CPU11＋3＋1归并及首次race各15主63子，HTTP四新帧／Save0／PNG0／冷重开0 | [R24](R24-HISTORY-BUDGET-PLAN.md) |
 
-报告、原计划、历次失败、tmp 原始回执和 bin 封存保持形成时原件；旧入口全文可由 Git 追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
+历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

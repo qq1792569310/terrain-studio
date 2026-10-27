@@ -1,8 +1,8 @@
 # Terrain Studio Kaiju V3
 
-2026-10-27：**[R25／0.17.5组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)全体源码完整交付，集中有限验收进行中，尚无本版限定验收结论。** 新`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。原三组及560280已交，内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结。当前源码版本0.17.5不表示已测产品；最新有限已验及实际EXE来源仍见下列0.17.4报告。
+轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
-2026-10-27：最新有限已验为 **[0.17.4／R24](docs/ACCEPTANCE-0.17.4.md)**。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全当前作者的历史容量、redo正文和End转存租约，并接入实际H快照、TryLock／有限重试及owner窗口。CPU按11＋3＋1归并15主63子，首次race15主63子／3包和已冻高度流程的真实HTTP四阶段完整289×7B／四个新帧通过；Save0／PNG0／冷重开0。64MiB历史quota及512MiB原合格域保持，逻辑CPU上界不冒物理Go heap／driver峰值，完整War3渲染1:1与KKWE编辑目标仍active。
+2026-10-27：**[0.17.4／R24](docs/ACCEPTANCE-0.17.4.md)**完成其限定验收。[R24计划](docs/R24-HISTORY-BUDGET-PLAN.md)补全当前作者的历史容量、redo正文和End转存租约，并接入实际H快照、TryLock／有限重试及owner窗口。CPU按11＋3＋1归并15主63子，首次race15主63子／3包和已冻高度流程的真实HTTP四阶段完整289×7B／四个新帧通过；Save0／PNG0／冷重开0。64MiB历史quota及512MiB原合格域保持，逻辑CPU上界不冒物理Go heap／driver峰值，完整War3渲染1:1与KKWE编辑目标仍active。
 
 560480资料已交并完成限定源审，事实与实现分域见[R24边界](docs/R24-HISTORY-BUDGET-PLAN.md)，不再列等待用户报告。R24不含Composite；当前R25实现范围见上列计划。旧qualified普通DOO必然nilPlan的生产必修前提已由[源码复核](tmp/r24-history-budget-root/coordination-r0/doo-noplan-premise-review-r15.json)撤回；R24仅未额外验该qualified成功尾／呈现／恢复，不由源码审查冒成功验收。
 
@@ -12,15 +12,15 @@
 
 2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
-独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式。2026-10-27最新有限已验为**0.17.4**，限定范围和真实来源见[验收报告](docs/ACCEPTANCE-0.17.4.md)；完整总目标仍未完成。
+独立的Warcraft III地形预览与编辑器。目标是完整War3真实渲染1:1与KKWE真实编辑，冲突时优先KKWE可编辑渲染方式；各版限定范围和真实来源见[验收索引](docs/CONSTRUCTION-PLAN.md#已验阶段与原件索引)，完整总目标仍未完成。
 
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
-## 本批与沿用范围
+## R25合同与沿用范围
 
-R25按[r19](tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)限定72跟踪路径；全体实现已交，[static-r2](tmp/r25-composite-b-verification-r0/runs/r25-static-r2/summary.json)对当时60个Go源码解析／格式、71主声明和来源保持通过；[types-r1](tmp/r25-composite-b-verification-r0/runs/r25-types-r1/summary.json)仅editdoc／cliff两包编译通过，另外四包因同一BeforeSurface误用未通过，该调用已[窄修](tmp/r25-composite-type-repair-c2-r0/ready.json)，待根新静态／类型复验。源审预算修复及直接测试补充完整交付，待根新static/types/有限功能；本版CPU／race／产品构建／HTTP尚未运行。后续由根完成已冻71主／6包有限CPU与race，再审事前独立gold并冻结真实HTTP／新帧／Save／同EXE新PID冷读；当前没有本版图像或保存结果。Shadow／Boundary手工选项与GeometryMode保持独立；本期不把Mode0、非空外注rules或精确非零时间步列必修。
+R25的[r19实现范围](tmp/r25-composite-root/coordination-r0/implementation-scope-r19.json)限定72跟踪路径，修复与验证授权另按[唯一状态表](docs/CONSTRUCTION-PLAN.md#当前状态)核定。有限CPU／race、事前独立gold、真实HTTP／新帧／Save／同EXE新PID冷读各有独立门，不从实现交付或静态核对推导通过。Shadow／Boundary手工选项与GeometryMode保持独立；本期不把Mode0、非空外注rules或精确非零时间步列必修。
 
-R24已验范围是全作者history存储、End租约与宿主准入／归账。CPU owner用例的renderer=nil，只证gate／lease／Process原语；Tick／Capture真实接线经源码复核，HTTP另证真实后继M／Scope与四个完成新帧。本轮PNG0，最近实际查看图像仍属R21；未扩保存／冷开或正常Close矩阵。
+R24已验范围是全作者history存储、End租约与宿主准入／归账。CPU owner用例的renderer=nil，只证gate／lease／Process原语；Tick／Capture真实接线经源码复核，HTTP另证真实后继M／Scope与四个完成新帧。R24为PNG0，未扩保存／冷开或正常Close矩阵；R21图像范围保其报告。
 
 前版R21保留作者即时height/raw的P0兼容边界，但真实0100维护逐call更新WPM及同步selector1反馈，暖恢复和Save消费最近实际P1，末尾不再批量重算。原FullBuild全清、legacy Stage、四层计数、预算和旧flight边界保持；[0.17.3报告](docs/ACCEPTANCE-0.17.3.md)只闭该维护模块。
 
@@ -63,10 +63,14 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 ## 开发与证据入口
 
-- [开发约定](AGENTS.md)：固定 owner、分层与保护规则。
-- [施工计划](docs/CONSTRUCTION-PLAN.md)：当前阶段、完整模块路线与历史报告索引。
+- [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
+- [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [接口](docs/INTERFACES.md)、[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)：当前源码入口与验收层次。
 - [渲染行为 D-01](docs/RENDER-BEHAVIOR.md)、[编辑保存依赖 D-02](docs/EDIT-SAVE-DEPENDENCIES.md)：当前已验矩阵和精确未闭边界。
 - [研究基线](docs/RESEARCH-BASELINE-2026-10-22.md)、[低层来源](docs/DEPENDENCY-IMPORTS.md)：历史研究裁决、导入范围与许可证；时点旧状态不作为当前产品结论。
+
+验证须先核当轮入口和适用范围。[scripts/verify-related.ps1](scripts/verify-related.ps1)硬编码R16的100主及其GPU合同，只适用于该范围。R25修复工具原件为[run-related.ps1](tmp/r25-composite-repair-verifier-c2-r1/run-related.ps1)，先读其[README](tmp/r25-composite-repair-verifier-c2-r1/README.md)和[grant-interface](tmp/r25-composite-repair-verifier-c2-r1/grant-interface.md)：旧r32固定HEAD为`5d49190…`，source gate只允许六测试变更。本次文档变更后的来源须由R25负责人先衔接并更新适用授权／工具来源门，不能直接照搬原件里的旧命令或复用旧静态回执。
+
+上述链接用于定位真实入口与合同，不表示已适配当前HEAD；入口、授权或前置门缺失／不适配时，阻止相关验证，不替换成旧全套。本次纯文档维护只做适用静态核对，不借入口说明启动产品工作。
 
 旧版验收、阶段计划与失败证据保原件。现行入口不再整篇嵌套旧“当前/暂停/待验”正文；历史文字可由 Git 和相应报告追溯。
