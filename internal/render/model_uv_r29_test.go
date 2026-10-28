@@ -158,7 +158,13 @@ func R29TestInspectUVPacket(r *Renderer, p rendering.SceneFramePacket) (R29UVPac
 	if r.modelFrame == nil || len(p.Passes) != 1 {
 		return out, ErrConflict
 	}
-	executables := nativeExecutables(r.modelFrame)
+	// UV旁录只计GEOS；完整原生队列中的PRE2、RIBB和water仍由各自消费者执行。
+	var executables []modelExecutable
+	for _, d := range nativeExecutables(r.modelFrame) {
+		if d.geo != nil {
+			executables = append(executables, d)
+		}
+	}
 	for _, model := range r.scene.models {
 		for i, geo := range model.geosets {
 			n := uint64(len(model.data.Geosets[i].Vertices) / 3)
