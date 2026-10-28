@@ -40,3 +40,38 @@ R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是�
 该已封KKWE排序规则为record+4等于0取mode0，否则取mode2，分组也须尊重档位。A-1现已按[有限计划](R17-A1-PLAN.md)完成修复并通过[0.17.1集中验收](ACCEPTANCE-0.17.1.md)：CPU／race各8主16子、120×64单scene单copy Vulkan五点、HTTP单stamp＋Undo两新帧及完整7B／WPM通过；上述维修前源审保形成时事实。当时C未重新采原机像素，不把V3有限通过写成原机配对已验；R22收到的用户图像也不自动形成V3配对通过。无需用户重证该已封规则；KKWE状态动态交付现已收到，完整场景与像素配对仅补R22列明的未覆盖项。
 
 当前请求只保[尚未覆盖的输入及配对事实](NATIVE-EVIDENCE-REQUEST-R17.md)，不再重复已有状态／矩阵／灯／RT大组。原机gold在V3比较前冻结，不从V3 got回填；用户负责新取证，代理只消费指定已有交付。
+
+## 2026-10-29附记：R37新增交付与KGRT候选分域
+
+前10830B保形成时事实。本附记依据[根裁定](../tmp/native-render-next-audit-20261029/root/audit-decision-r0.json)与[具名交付范围](../tmp/native-render-next-audit-20261029/root/intake-scope-r0.json)入账，研究库时点为a96eefc6；没有修改外部原文、重采原机或运行产品。当前进度只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，KGRT最小请求仅追加[既有需求页](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29附记r37补交已收仅补game-kgrt两叶)。
+
+### 正面已证与候选撤回
+
+- [52回应](../../../war3dll/work37_native_vs_kaiju_render/docs/52-R37回应-撤回镜像与t反向.md)与[Hermite寄存器图](../../../war3dll/work37_native_vs_kaiju_render/evidence/r37/vector-hermite-register-map.txt)确认实际项为A.Value×b0、A.Out×b1、B.In×b2、B.Value×b3并逐f32累加；旧“左右镜像／t反向”说撤回，与R37既有实现一致，不据标题改产品。
+- [53逐条确认](../../../war3dll/work37_native_vs_kaiju_render/docs/53-R37-A设计逐条确认.md)正面支持signed32 den为负时只加一次SEQS D、delta／den分别落f32及四mode。其第40行仅解释AD36的t=0；已有trace止AD2B且该附注未给完整AD36 mode处理，不能推出den0仍继续原mode。既有[77AAD0完整正文](../../../war3dll/work9_war3exe/game_dll/z11_idecomp_6f760000.txt:4313)在4313–4323行明确den0令v31(mode)=0、v32(t)=0，switch0复制左键。当前nodePair.step及三链／proof复制门正确，global_phase子已有合法den0覆盖；撤回这项候选，不改代码、不加新用例或缺证请求。
+- 53末尾“Horner待证”已由同页§4与[horner-sse-path](../../../war3dll/work37_native_vs_kaiju_render/evidence/r37/horner-sse-path.txt)闭合：`0x6F7897F3..0x6F789817`的19行SSE运算／store给出逐步路径，`0x6F78981C`的fld只承担返回。它支持R37既有落点，不再索同一尾部正文。
+
+这些是已交静态正文与当前合同的对照，不是新增原Game运行／配对像素验收。R37本轮的真实来源与限定功能门仍按[0.17.16报告](ACCEPTANCE-0.17.16.md)使用，不用本次维护替换0520产品／GPU／HTTP、33fd CPU／race或9292侧车来源。
+
+### KGRT补充检索的范围与十个JSON候选
+
+前回合结论只覆盖md／txt／asm七处命中，均为caller／digest／目录；不能把该格式范围写成穷尽所有原件。本次在54个work目录补查json／c／h／log得到十个JSON候选，根已按身份与完整性裁定，仍未取得两叶完整体。下表逐件说明，不把机器码字串当目标VA，不把KKWE或其它路径混作Game同地址证据。
+
+| 准确既有路径 | 本次命中归属及可用范围 |
+|---|---|
+| `work9_war3exe/game_dll/z12_feat_all.json` | Game：789780／789B40／789C20的callee与六条head，具名条目$[281]／[297]／[302]，不是883CA0／883FA0完整体。 |
+| `work9_war3exe/game_dll/z12_feat_0x6f78.json` | Game：同组caller／head候选，不以其callee列表代两叶正文。 |
+| `work9_war3exe/game_dll/z11_feat_6f760000.json` | Game：$[961]为77AE30，.c[3]／[4]给两callee；h／tl／mc不是两叶完整ASM。 |
+| `work9_war3exe/game_dll/dump_funcs.json` | Game：$[68329]／[68330]仅address／长度767或121／name目录。 |
+| `work24_mip_audit/static-stage09.json` | `references[21].window.bytes`机器码hex误命中。 |
+| `work25_ground_uv/stage13-kkwe.json` | `references[9].window.bytes`机器码hex误命中，另属KKWE。 |
+| `work25_ground_uv/stage03-kkwe.json` | `candidates[4].window.bytes`机器码hex误命中，另属KKWE。 |
+| `work20_water_oracle/water-original-disassembly.json` | `fragments[30].bytes`机器码hex误命中，归属WorldEditKKWE。 |
+| `work16_terrain_render/model-depth-offset-round33-01/numeric-static01.json` | `windows[1].rawBytes`机器码hex误命中。 |
+| `work16_terrain_render/depth-ground-round32-01/depth-static05.json` | `windows[0].rawBytes`机器码hex误命中。 |
+
+上述十件的完整外部路径、大小／mtime和时点已列在具名交付范围，直接复用，不为这次维护再扫外仓。后六项仅是跨机器码字节的目标字串，既不是目标地址／函数名称，也不是指向目标的call。
+
+Game `0x6F77AE30`完整体、mode0复制／mode3 identity已交，mode1／2调用`0x6F883CA0`／`0x6F883FA0`。剩余仅这两完整体及其实际必要ABI／比较／符号／短分支／插值归一化、舍入与常数／直接callee，不重复77AE30、九体、后端、Horner或已交大组。不先改ratio、不以vec3代KGRT，也不因此授产品。
+
+M18用户明确尚未交，不重问，不作KGRT、局部算术或整个目标的共同前置；其它Game渲染继续按各自已有资料独立审计。此次只是既有两台账的日期维护，不新建请求页、平行进度、产品轮次、版本、API或预算。完整目标active，KKWE阶段未启动；R37功能过而清理拒绝未闭的既有状态保持。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R37 Game KGTR／KGSC节点算术](R37-GAME-NODE-ARITHMETIC-PLAN.md)限定功能门已验证；[0.17.16报告](ACCEPTANCE-0.17.16.md)分列实际来源与未闭项。仍先War3真实渲染、后KKWE真实编辑。 |
-| 版本 | 实际产品0.17.16，EXE21127168B，CLI／PE AMD64与实际三SPV embed通过；不立下一版本。旧版报告保形成时事实。 |
-| 阶段 | [根功能汇总](../tmp/r37-game-node-arithmetic-20261029/root/functional-acceptance-r0.json)确认限定功能门通过；[清理自动审批拒绝](../tmp/r37-game-node-arithmetic-20261029/root/cleanup-blocked-r0.json)，26测试EXE／11空work保留、0删除，封口清理未闭，roundFullyClosed=false。完整目标active，KKWE未启动。 |
-| 基线提交 | 本次维护基线0520a2b1eaeeae8ac8819b3ff3693e45f4a67041；GPU／EXE／HTTP实际clean0520，CPU／race实际clean33fdc4a25d833e695e395ef939710423f3978497，侧车实际9292f28源。后置文档保存不替换实际执行来源。 |
-| 允许的未提交改动 | [本次四页维护](../tmp/r37-game-node-arithmetic-20261029/root/acceptance-docs-grant-r0.json)保存后跟踪未提交改动为0；产品／测试／工具／gold／旧页冻结，不因维护重跑构建或功能。 |
-| 本批白名单 | README只一报告入口；本文件只顶部十字段及本轮索引一条；新增ACCEPTANCE-0.17.16；R37计划只日期追加，原26975B及既封附记保全。 |
-| 下一步 | 清理按拒绝现状保留且不绕过；后续只沿已有资料继续原生渲染源审，不擅立新产品轮次／API／预算。 |
-| 禁做项 | 当前维护不执行Go／gofmt／编译／测试／产品／HTTP／GPU／侧车，不改源码／工具／gold／历史，不重试或变通绕过清理审批。不新原机／PE／IDA／客户端取证，不read／stat／scan配置或hash；rg显式排除config.json。owner不Git或清理；Git仅根串行，不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 本轮封口清理未闭；M18实际writer用户尚未交不重问，KGRT两叶及完整原机时间／像素、混合坏triangle整裁、GUI Close／device-loss等未验边界见报告。局部余项不作全项目共同前置。 |
-| 最近验证 | CPU／fresh race各24主84子／4包、26新子；唯一GPU405点；真实0.17.16 EXE、主冷HTTP、Save1／独立25成员审计／冷Save0、两产品PNG及两StrictStop均通过。26测试EXE共688661928B仍在，清理0删除，不称完整轮次已收口。 |
+| 轮次 | [R37／0.17.16限定功能门](ACCEPTANCE-0.17.16.md)保持；本次仅R17[入账](R17-EXISTING-EVIDENCE-INTAKE.md)／[请求](NATIVE-EVIDENCE-REQUEST-R17.md)及[R20归档](NATIVE-EVIDENCE-REQUEST-R20.md)同批日期维护，不立新产品轮次。仍先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 实际产品仍0.17.16，EXE21127168B，CLI／PE AMD64与三SPV embed已验；本次不改版本或产品。 |
+| 阶段 | [新增资料裁定](../tmp/native-render-next-audit-20261029/root/audit-decision-r0.json)支持R37、撤回den0弱附注候选、Horner尾部已交；[PREM桥裁定](../tmp/native-render-next-audit-20261029/root/prem-bridge-decision-r0.json)正面补loader／sourceRec／compiler输入，仅余注册到运行连接等独立边界。R37限定功能通过，[清理拒绝](../tmp/r37-game-node-arithmetic-20261029/root/cleanup-blocked-r0.json)未闭、0删除，roundFullyClosed=false；完整目标active，KKWE未启动。 |
+| 基线提交 | 本次纯维护基线e885c883d27a9b788ffc79767252ea89e52d11b3；实际GPU／EXE／HTTP仍clean0520a2b1eaeeae8ac8819b3ff3693e45f4a67041，CPU／race仍clean33fdc4a25d833e695e395ef939710423f3978497，侧车9292f28源；后置维护不替换实际来源。 |
+| 允许的未提交改动 | [原三页授予](../tmp/native-render-next-audit-20261029/root/docs-maintenance-grant-r0.json)与[R20补充](../tmp/native-render-next-audit-20261029/root/docs-maintenance-addendum-r1.json)同批四页维护保存后跟踪未提交改动为0；产品／测试／工具／gold／旧报告计划及外部原文冻结。 |
+| 本批白名单 | R17两页已封r0追加保持不再动；R20仅日期追加且原7116B逐字节保，本文件仅顶部十字段。原r0事实保留，r1只更新当前表／R20并继承两R17事实，不新增平行页。 |
+| 下一步 | 保清理拒绝状态且不绕过；沿已有资料独立审计其它Game渲染。KGRT两体与所选Game PREM注册／运行桥分别保精确余项，不强全包或重索M18，不擅立新产品／API／预算。 |
+| 禁做项 | 本次不Go／gofmt／编译／测试／产品／HTTP／GPU，不改产品／版本／工具／gold／旧页前缀／外部原文，不新原机／PE／IDA／客户端取证，不配置read／stat／scan或hash；rg显式排除config.json。owner不Git或清理，根串行Git不push／tag／改写历史；不绕过清理审批，不派子换模型。 |
+| 待证假设 | KGRT缺两Game叶完整体及实际必要上下文；PREM缺775850输出记录／kind4或slot注册到同实例所选Path运行连接，出生运动／RNG／clockWorld／draw／lifecycle其余仍未闭。M18未交不重问；各域不作全项目共同前置。 |
+| 最近验证 | 本次仅静态入账与同批四页维护：R17十JSON候选已分域，PREM loader／sourceRec／compiler输入边已收，0新功能。R37 CPU／race各24主84子、GPU405点、实际主冷保存功能门及清理0删除仍按原报告。 |
 
 ## 本次维护更正记录
 

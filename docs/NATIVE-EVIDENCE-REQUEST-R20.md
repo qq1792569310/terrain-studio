@@ -48,3 +48,19 @@
 旧四段的剩余内容仅按**所选Game可达资源分支**记录：PREM tag／compiled记录到case4及实际factory的身份桥；该分支必要的出生运动、RNG／容量、时间参数与World历史；再到实际draw、资源释放及生命周期的闭包。既有局部池、spawn循环、节点handler和通用队列各保原适用域，不据同父调用推完整资源桥或draw已闭。
 
 一个Game分支可独立审为有限候选，另一Path分支和附件不作共同前置；CT523局部挂接仍按原页独立归档，不追加问题。没有配对像素也不是普遍施工禁令，已有静态材料或受控GPU同样不冒原机逐像素一致。本次只收窄既有归档，未授产品、接口、版本或测试施工；灯光只读结论不要求更改现行合同。
+
+## 2026-10-29续记：Game PREM资源桥已收与第1段余项
+
+本续记只按[具名PREM桥裁定](../tmp/native-render-next-audit-20261029/root/prem-bridge-decision-r0.json)及[同批维护补充授权](../tmp/native-render-next-audit-20261029/root/docs-maintenance-addendum-r1.json)收窄原第1段，不重写前7116B，也不新增提问或产品授权。上一附记已收的case4同父先77EEB0、再1991A0保持，不再索该父边；当前仍Game优先，KKWE、另一Path分支、附件与配对像素不是所选Game分支的共同前置。
+
+**本次正面已收。** [work15的mdx_chunks_engine](../../../war3dll/work15_model_format_engine/notes/mdx_chunks_engine.md:49)第49行给PREM tag→`0x6F834910`，248–253行给616B源记录及七轨解析；334–342行的`0x6F81DD60`把源类型`0x60000000`解到`a1[4278]+616*i`。该源类型码与runtime kind4是不同命名空间，不能直接画等号。
+
+[round11-compiled-all-nodes.json](../../../war3dll/work15_model_format_engine/particle_evidence/round11-compiled-all-nodes.json)的`$.response.result.structuredContent.code`内第99／105／107／109行进一步给出：`0x6F7761B2`读取count `a1[4277]`，`0x6F7761EC`把实际sourceRec传给`0x6F775850`，每条616B步进。这里是JSON内code字段的行号，不是外层文件物理行号。PREM tag／sourceRec／compiler输入边已正面连接，不再整段要求重交reader或该输入call。
+
+**原第1段只余注册到运行的连接。** 需要的是`0x6F775850`输出的compiled记录怎样写入kind4或slot索引／注册，再由该slot连接同一实例所选Path的实际factory／runtime。已有[work9的z11_feat](../../../war3dll/work9_war3exe/game_dll/z11_feat_6f760000.json)中`a==0x6F775850`只含305B目录、callee、head／tail且d=[]，不当完整输出体。[Z05模型声音](../../../war3dll/work9_war3exe/game_dll/Z05_模型声音.md)与[part_18 profile](../../../war3dll/work9_war3exe/game_dll/z05_profiles/part_18.txt)中的13DCC0仅保候选profile，不能据此指定唯一Path writer／factory，也不自动把它列为必需的唯一入口。若连接正文已在现有资料，只需定位其范围，不另索整factory或全包。
+
+**读取资格与消费者分开。** 按本次V3源审，`legacy_effects.go:127`已解析PREM节点后的284B固定属性、Path与七轨，`mdx.go:351`对合法rig移除泛未支持块标记；`classic_resources.go:320`另外列“附带消费者未实现”。不能把当前边界写成见PREM即解析拒绝，也不能由解析成功宣称PREM运行／draw已实现。本次不改这些产品行为。
+
+work15自述官方Game 1.27.0.52240，work9自述同版本kkapi平台Game，二者均不是KKWE，但属于不同形成身份；同址不冒同body或字节身份证明，不新增原PE、hash或身份预检。已有文本按各自范围承接。
+
+所选Game分支的出生／运动、RNG与容量、clock及World传输、实际draw和释放／生命周期仍未闭，原第2–4段其余边界保持；本续记只撤去第1段已交loader／源记录／compiler输入的重复部分。一个Game分支可独立审查，不强全包、另一分支、附件或原机配对像素一起交齐。CT523仍独立归档，不新增其需求。R37限定功能通过、清理审批拒绝未闭与实际来源只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)；不立新版本、产品、API或测试预算，不运行功能、原机取证或清理。
