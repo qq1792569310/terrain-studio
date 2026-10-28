@@ -134,6 +134,16 @@ func (o *r37GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 			o.t.Fatal(err)
 		}
 		e, s := o.oracle.Expected, fact.Stats
+		// 本场景未配置water/cliff；32B push只来自RIBB逐层提交。
+		ribbonRuns := 0
+		for _, run := range p.Passes[0].Runs {
+			if run.PushBytes == 32 {
+				ribbonRuns++
+			}
+		}
+		if ribbonRuns != e.RibbonRuns {
+			o.t.Fatal("R37真实RIBB未逐层提交两个32B push", ribbonRuns, e.RibbonRuns)
+		}
 		uv, err := v3.R29TestInspectUVPacket(o.h.renderer, p)
 		if err != nil || int(uv.SourceUVBytes) != e.SourceUVBytes || int(uv.DefaultUVBytes) != e.DefaultUVBytes || uv.DefaultBuffers != 0 || len(uv.Runs) != 4 || int(fact.ModelStorageBytes) != e.ModelStorageBytes {
 			o.t.Fatal("R37真实UV/模型冻结storage范围错误", err, uv, fact.ModelStorageBytes)
@@ -265,7 +275,7 @@ func TestR37GameNodeArithmeticGPU(t *testing.T) {
 		t.Fatal("R37输出须由根预建", err)
 	}
 	oraclePath := os.Getenv("TERRAIN_V3_R37_GPU_ORACLE_PATH")
-	expectedOracle, oracleErr := filepath.Abs(filepath.Join("..", "..", "tmp", "r37-game-node-arithmetic-20261029", "a", "gpu-expected-r1.json"))
+	expectedOracle, oracleErr := filepath.Abs(filepath.Join("..", "..", "tmp", "r37-game-node-arithmetic-20261029", "a", "gpu-expected-r2.json"))
 	if !filepath.IsAbs(oraclePath) || oracleErr != nil || !strings.EqualFold(filepath.Clean(oraclePath), expectedOracle) {
 		t.Fatal("R37缺独立oracle绝对路径")
 	}
@@ -278,7 +288,7 @@ func TestR37GameNodeArithmeticGPU(t *testing.T) {
 		t.Fatal("R37独立oracle形状错误", err)
 	}
 	e := oracle.Expected
-	if e.SceneCount != 1 || e.ImageCopyCount != 1 || e.Width != 512 || e.Height != 512 || e.ControlPixels != 81*len(oracle.Controls) || e.ControlPixels > 486 || e.Tolerance != 0 || e.GroundRuns != 4 || e.ModelRuns != 4 || e.PRE2Runs != 1 || e.RibbonRuns != 1 || e.TotalRuns != 10 {
+	if e.SceneCount != 1 || e.ImageCopyCount != 1 || e.Width != 512 || e.Height != 512 || e.ControlPixels != 81*len(oracle.Controls) || e.ControlPixels > 486 || e.Tolerance != 0 || e.GroundRuns != 4 || e.ModelRuns != 4 || e.PRE2Runs != 1 || e.RibbonRuns != 2 || e.TotalRuns != 11 {
 		t.Fatal("R37事前冻结规模错误", e)
 	}
 	view := gpuView(512, 512)
