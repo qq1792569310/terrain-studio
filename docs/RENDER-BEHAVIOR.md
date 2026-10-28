@@ -4,15 +4,17 @@
 
 ## Game节点算术、IEEE与安全位置合同
 
-[R37合同](R37-GAME-NODE-ARITHMETIC-PLAN.md)只在显式Game节点域改变KGTR／KGSC，Classic、独立PRE2和共同GEOS／PRE2／RIBB同域执行。V3原选点／fallback／right回绕保持，保存fallback改left之前的delta；最终signed32 den负时只加一次有效当前SEQS跨度，GLBS仅产相位，delta／den各落f32后除。无有效当前SEQ的PRE2 -1保旧period兼容；空／单／零den沿原规则，不新增cursor或源排序门。
+[R38合同](R38-GAME-NODE-ROTATION-PLAN.md)在显式Game Node1内执行KGTR／KGSC及KGRT完整数学。三链复用已准入V3选点／fallback／right回绕，保改left前的delta；signed32 den负时只加一次有效当前SEQS跨度，GLBS供原相位，delta／den各落f32后除。无有效当前SEQ的PRE2 -1保旧period兼容，不新增M+18 cursor、排序／去重或合法非unit键拒绝。
 
-0..3全部模式保真实逐f32：linear先右乘再左乘、最后左积加右积；cubic按原Horner和(((A.Value×b0+A.Out×b1)+B.In×b2)+B.Value×b3)累加，不重排右值／切线。proof／Equivalent消费同一新分解，防旧ratio合并新不同输出；共同已发布矩阵只读复用。Legacy、KGRT、RGB／TXAN、scalar local／global与FX属性数学原合同保持。
+KGTR／KGSC mode0复制、mode1先右积再左积并左加右、mode2／3按原Horner及(((A.Value×b0+A.Out×b1)+B.In×b2)+B.Value×b3)保持。KGRT空／nil先identity，单键／mode0／den0复制A；多键mode1走883CA0、mode2按A.Out／B.In的三次883CA0与逐f32 SQUAD权重、mode3保caller identity。旧Node0及TXAN、RGB、scalar／其它FX属性轨道保持各自算法，不能复用四分量维数猜用途。
 
-可信Game内部生成的矩阵／粒子／环点特殊值沿实际IEEE存储bits传播，不统一NaN归一。外部WORLD／Camera、pivot／root、未改KGRT旋转及源资格仍严格。FX全finite叶保原扩展精度big.Float；仅非finite输入或真实中间store出特殊值的纯叶按原顺序float64 IEEE重算，原store才落f32，副作用不重复。
+KGRT dot保B[i]×A[i]的原积与累加次序，先按signed dot的COMISS／JB决定.9阈值，再在slerp内部处理ordered负号；unordered不能套普通Go比较。nlerp必须逐f32两积相加及长度归一。slerp保sqrt(abs(1-dot²))／epsilon copyA、atan2(S,absDot)、sin返回与权重store，不换acos／clamp或统一归一。CRT公开兼容ABI仅支持参数解释，不冒MSVCR120全输入末位／NaN载荷；三个caller继续classicQuaternion48，不据摘要改矩阵／0.5枢轴。节点专用SampleKey用途／proof与实际ratio、mode和四分量同步，防真实姿态false-hit。
 
-动态bounds.conservative表示未知／保守诊断，不冒empty或整GEOS隐藏；有限盒仍原算法。所有有限组保既有singular／inverse溢出→zero-normal政策；NoAnimationTree外部根不放宽，RigidWorld须看真实组来源，仅可信内部组本身非finite才走必要IEEE normal旁路。PRE2／Ribbon只对实际域已核的必要内部位置／速度／中心窄放行，Age／UV／slot／WORD等门和heap／CRT／完整队列保持。
+可信内部KGRT q／prepared matrix及其GEOS、PRE2、RIBB位置／速度／中心可保实际IEEE bits，不统一NaN。源／外部quaternion、WORLD／Camera、pivot／root资格与公开NativeNodeTransform仍严格，仅三私有实际Game核生产者开放；不凭caller bool或资产枚举单独授信。FX全finite叶保原big.Float，只有内部特殊值／真实中间store特殊时沿既有原顺序float64 IEEE支路，副作用不重复。
 
-三vertex shader仅将非finite位置或最终clip的该顶点放到固定(0,0,2,1)，有限顶点、原index／packet／digest保留；不引GS、primitive mask或整draw隐藏，不保证混合triangle整裁。SPV与三GLSL成对生成保存，fragment／材质／灯／雾不扩。CPU／GPU证明矩阵与域，产品HTTP只证明实际Time／完成新帧和事前有限可见姿态；NaN payload／原机光栅、M+18历史及完整渲染一致不由此推出。阶段与通过项只见唯一当前表。
+bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)，unknown先保守visible、min/max不作实际AABB；有限盒原算法不变。所有有限组保singular／inverse溢出→zero-normal政策，只有可信内部组本身非finite才走IEEE normal；NoAnimationTree外部根不放宽。Age／UV／完整slot／WORD、heap／CRT／queue／lease强门保原，不清空几何或整draw。
+
+现三vertex shader只将该非finite位置或最终clip顶点放到固定(0,0,2,1)，保有限顶点、原index／packet／digest；不新GS或primitive mask，不保证混合triangle整裁。本轮没有shader／SPV改动，仍核新EXE实际embed。CPU／GPU直接证明矩阵／opaque域／真实内部IEEE，产品HTTP只核真实Time／来源／新帧和独立有限可见姿态，0矩阵readout；不推原机光栅、FP环境、M+18历史或完整1:1。实施与结果只见唯一当前表，R37计划／报告保原。
 
 ## Game标量执行与发布合同
 

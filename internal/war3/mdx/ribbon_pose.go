@@ -57,7 +57,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 		r := ribTrackTime(n.trs.rotation, time, p.globals)
 		translation := n.trs.translation.nodeVector(t, d.sequences, d.globals, [3]float32{}, input.NodeDomain)
 		scale := n.trs.scaling.nodeVector(s, d.sequences, d.globals, [3]float32{1, 1, 1}, input.NodeDomain)
-		q := n.trs.rotation.rotation(r, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		q := n.trs.rotation.nodeRotation(r, d.sequences, d.globals, input.NodeDomain)
 		rotation := classicMatrix16(classicQuaternion48(q))
 		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
 		if e != nil {

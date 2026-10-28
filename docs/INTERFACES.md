@@ -4,15 +4,17 @@
 
 ## Game节点算术策略与实际域合同
 
-[R37节点算术计划](R37-GAME-NODE-ARITHMETIC-PLAN.md)定义`ClassicNodeDomain uint8`（`ClassicNodeLegacy=0`、`ClassicNodeGameArithmetic=1`）及两参`CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`。新入口显式组合Game源准入／材质／标量／节点，`ClassicDefinitionInfo.NodeDomain`保存实际定义资格；旧三个Classic入口保node0、原Key／ABI／Options，不以材质名、后缀或版本猜策略。
+[R38完整节点旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿已有`ClassicNodeDomain uint8`（`ClassicNodeLegacy=0`、`ClassicNodeGameArithmetic=1`）与两参`CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`。同Node1显式组合Game源准入／材质／标量／KGTR、KGSC和KGRT；旧三个Classic入口保持node0、原签名／Key／ABI／Options，不以材质、后缀或版本猜策略，不新增公开API、字段、State或clock。
 
-固定Node1 FullKey使用`classic-game-node-arithmetic-definition-v1`、00、01与原scalarKey32；`GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey`使用`game-model-node-arithmetic-source-v1`、00、01与base32。GEOS逻辑源N(S(M(L)))，纯FX为N(L)／domain1逻辑view；SharedKey／RuntimeSourceKey、PRE2／Ribbon物理定义和原型不拆。严格有向alias只核本轮具名旧组合和同源／目录，不增通用剥壳框架。
+Node1 FullKey为`SHA256(UTF8("classic-game-node-arithmetic-definition-v2") ∥ 00 ∥ 01 ∥ scalarKey32)`；`GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey`返回`SHA256(UTF8("game-model-node-arithmetic-source-v2") ∥ 00 ∥ 01 ∥ base32)`，两者输出32B；资源cache后缀为`|scalar=game|node=game-arithmetic-v2`。GEOS为N2(S(M(L)))，纯FX为N2(L)／domain1 view；SharedKey／RuntimeSourceKey、PRE2／Ribbon物理定义与prototype保原。只保已有具名旧组合到当前N2的严格同源／目录有向alias，不登记N1↔N2，不递归剥壳；catalog／sample／snapshot已有完整键与SourceKey，不增第三套格式版本。
 
-`render.ModelAsset.NodeDomain mdx.ClassicNodeDomain`归可信资源装配；`PRE2PublishInput.NodeDomain`与`ModelPoseInput.NodeDomain`选实际执行域。核心只读`PRE2EmitterSnapshot`、`ModelPublicationInfo`、`ModelNodePublicationInfo`、`RibbonModelSnapshot`同名字段保存实际域，B与逻辑source／定义／帧身份联合核同；单独手填资产域不能放行。`MatchesSource`原三参签名不变，其消费点另核NodeDomain。
+`render.ModelAsset.NodeDomain mdx.ClassicNodeDomain`仍归可信资源装配；`PRE2PublishInput.NodeDomain`与`ModelPoseInput.NodeDomain`选实际执行域。核心只读`PRE2EmitterSnapshot`、`ModelPublicationInfo`、`ModelNodePublicationInfo`、`RibbonModelSnapshot`同名字段保存实际域，B与逻辑source／定义／帧身份联合核同；单独手填资产域不能放行。`MatchesSource`原三参不变，其消费点另核NodeDomain。
 
-PRE2两入口在首次目录／cache／节点／粒子写入前绑定私有domain／bound，m.published不能代替半候选资格；非法或变域在副作用前拒。Ribbon在calls／COW／tick／hook前核并绑定候选。未发布物理prototype保持unbound，已发布实例clone／warm／Freeze保域；宿主仍原一次逻辑接纳，无新node历史State／controller／clock。纯FX缓存保canonical node0，Game返回独立逻辑view；{Asset,Source}目录与暖恢复显式核域，物理sameModelDefinitions不按实例域拆分。
+KGRT私有用途`classicSampleNodeRotation`与TXAN rotation分开，nodePair、Equivalent／presence、四分量及publication proof同步真实数学，每次只跑实际域pair。保`ClassicSampleKey.definition`依赖和原Scalar／Publication借用清除规则。KGTR／KGSC四mode与KGRT mode2 SQUAD／mode3 identity分别按计划，不将vec3规则套旋转；Sequence=-1沿既有period／空window兼容，不新增cursor或源排序拒绝。
 
-精确算法、内部IEEE及两个Legacy薄入口见计划；只改KGTR／KGSC实际三链和对应proof，保SampleKey.definition及原scalar／其它轨道。Sequence=-1沿既有period／空window兼容，不新增拒绝。公开HTTP／MCP不新增DTO、endpoint或控制，查询不Sample；实施阶段与实际结果只见唯一当前表。
+PRE2首目录／cache／节点／粒子写入前绑定私有domain／bound，m.published不能代替半候选资格；非法或变域在副作用前拒。Ribbon在calls／COW／tick／hook前核并绑定候选。未发布prototype保持unbound，已发布clone／warm／Freeze保域；host仍一次逻辑接纳。纯FX槽保canonical node0，Game返回view；{Asset,Source}目录、fresh恢复核实际域和v2完整键，物理sameModelDefinitions不按实例域拆分，不把旧N1pose迁移成新语义。
+
+仅三条私有核心调用从已校验finite键生成的Game KGRT q／prepared matrix沿可信内部IEEE通路消费；公开NativeNodeTransform、源／外部WORLD／Camera／pivot／root保持严格。三处继续classicQuaternion48准备矩阵，不据C730／1AAC70摘要重写store或加0.5枢轴。Quote／Visitor按现真实布局与共享根计账，没有新持久布局；精确算法及CRT／矩阵末位边界见计划。HTTP／MCP仍0新DTO、endpoint或控制，查询不Sample；阶段与结果只见唯一当前表，历史R37原件冻结。
 
 ## Game标量模块合同
 

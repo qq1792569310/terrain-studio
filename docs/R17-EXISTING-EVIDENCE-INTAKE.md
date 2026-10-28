@@ -75,3 +75,21 @@ R3§4.3只在其已封有限静态指令范围未见139／141写入，**不是�
 Game `0x6F77AE30`完整体、mode0复制／mode3 identity已交，mode1／2调用`0x6F883CA0`／`0x6F883FA0`。剩余仅这两完整体及其实际必要ABI／比较／符号／短分支／插值归一化、舍入与常数／直接callee，不重复77AE30、九体、后端、Horner或已交大组。不先改ratio、不以vec3代KGRT，也不因此授产品。
 
 M18用户明确尚未交，不重问，不作KGRT、局部算术或整个目标的共同前置；其它Game渲染继续按各自已有资料独立审计。此次只是既有两台账的日期维护，不新建请求页、平行进度、产品轮次、版本、API或预算。完整目标active，KKWE阶段未启动；R37功能过而清理拒绝未闭的既有状态保持。
+
+## 2026-10-29续记：R38完整旋转交付与语义分域
+
+前15858B完整前缀保形成时事实，旧“两叶未交”请求由本日期更新解决。[入账事实](../tmp/r38-game-node-rotation-20261029/root/intake-r0.json)与[同字节冻结](../tmp/r38-game-node-rotation-20261029/root/received-freeze-r0.json)记录研究库6990a40d、54—58五报告和五附件；不是再用目录／callee冒完整体。883CA0为767B、883FA0为121B，完整ABI、分支、常数和store已经正面收到，不再重复索取。原十JSON候选及早期格式范围仍保历史，不把它们重写成曾有正文。
+
+### 实际节点主链与另一调用域
+
+[77B560原正文](../tmp/r38-game-node-rotation-20261029/root/consumer-snapshot-r0/0x6F77B560.json)的code字段18—23／40—41行给先identity，以node+32旋转轨道、每节点cache+12采样tuple及输出位置调77AE30，有值才调1AAC70；[77AE30全文](../tmp/r38-game-node-rotation-20261029/root/consumer-snapshot-r0/z11_idecomp_6f760000.txt:4344)给单键／mode0复制、signed den负差只补一次当前SEQS跨度、den0强制mode0／t0，mode1直接883CA0、mode2直接883FA0、多键mode3保identity。因此完整KGRT可在已准入V3选键边界内闭合，不只改半个ratio。
+
+56—58的D460→D180与E4F0 record+0x1C／固定(.5,.5,0)、C730 R/S/T和C4F0 shared+56/+60／84B描述符／40B步进／48B目标，应与实际参数和目录一并分域；该布局可对照现centered TXAN，不能按“节点矩阵”标题替换实际节点装配主链的PIVT／父PIVT路径。本轮不改TXAN、不加0.5节点枢轴。140B记录来自shared+0x18与currentSEQ byte+0x58，是SEQS而非GLBS；ctx[5]是global-sequence选择，不按“实例覆盖”错名推生命周期。
+
+### 算法、CRT和矩阵精度各按证据层级
+
+[两叶附件](../tmp/r38-game-node-rotation-20261029/root/received-r0/kgrt-quaternion-slerp-squad.txt)支持先signed dot阈值再处理负号、COMISS unordered分支、nlerp逐f32归一、slerp的abs radicand／epsilon与sin store、SQUAD切线和三次叶顺序。有限qA=qB=(0,0,1,1)多键非step时新归一为非零3f3504f3、旧仍1；有限Max／±Max双键可生成内部NaN。它们是合法源差异，不新增单位或幅值门，NaN不冻原机payload。
+
+[CRT兼容源审](../tmp/r38-game-node-rotation-20261029/root/ciatan2-source-review-r0.json)把先fld S再fld absDot与Wine FPU桥的ST1第一参数／ST0第二参数对应，推断为atan2(S,absDot)；微软官文只证x86专用约定，不给该ST顺序，不是acos或无出处的参数交换；公开兼容推断不冒原机MSVCR120末位／FP控制字。1AAC70现仅新增公式摘要，不是完整逐store证据；三处真实V3调用仍用classicQuaternion48，原有限矩阵／normal兼容政策不因代数相同重写。此精度边界不是重新索整矩阵或CRT／PE的前置。
+
+[根裁定](../tmp/r38-game-node-rotation-20261029/root/design-review-r0.json)与[R38计划](R38-GAME-NODE-ROTATION-PLAN.md)据此界定同Node1的完整KGRT核、proof与三消费者／内部IEEE，以及v2 FullKey／N(source)隔离；没有新Domain／State／DTO。只有正式文档获授，尚无本轮产品、正式gold或功能通过；旧R37实际来源、失败和清理拒绝保持。M18仍是用户明确未交的独立cursor边界，不再提问，也不作本轮或全项目共同阻断；其它Game域独立继续，完整目标active，KKWE未启动。

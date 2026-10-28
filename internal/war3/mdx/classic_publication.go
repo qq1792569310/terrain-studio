@@ -72,14 +72,14 @@ func (d *ClassicDefinition) publicationProof(input ClassicSampleInput) [32]byte 
 			continue
 		}
 		left := count == 1 || step || use.track.interpolation == 0
-		if use.kind == classicSampleRotation && use.track.interpolation == 3 && !left {
+		if (use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation) && use.track.interpolation == 3 && !left {
 			put(3)
 			continue
 		}
 		dim := 3
 		if use.kind == classicSampleScalar {
 			dim = 1
-		} else if use.kind == classicSampleRotation {
+		} else if use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation {
 			dim = 4
 		}
 		if left {

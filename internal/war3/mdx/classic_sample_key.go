@@ -25,6 +25,7 @@ const (
 	classicSampleRotation
 	classicSampleTexture
 	classicSampleNodeVector
+	classicSampleNodeRotation
 )
 
 type classicSampleTrackUse struct {
@@ -152,7 +153,7 @@ func (d *ClassicDefinition) buildSamplePlan() {
 		p.cameraDirection = p.cameraDirection || node.flags&0x78 != 0
 		add(node.trs.translation, classicSampleNodeVector, false)
 		add(node.trs.scaling, classicSampleNodeVector, false)
-		add(node.trs.rotation, classicSampleRotation, false)
+		add(node.trs.rotation, classicSampleNodeRotation, false)
 	}
 	for _, geo := range d.geos {
 		add(geo.alpha, classicSampleScalar, false)
@@ -178,14 +179,14 @@ func (d *ClassicDefinition) buildSamplePlan() {
 
 // 用途与执行域先分派，每次证明只执行实际消费的选点与比例。
 func (use classicSampleTrackUse) pair(d *ClassicDefinition, time ClassicTime) (a, b *TrackKey, ratio float32, count int, step bool) {
-	if use.kind == classicSampleNodeVector && d.info.NodeDomain == ClassicNodeGameArithmetic {
+	if (use.kind == classicSampleNodeVector || use.kind == classicSampleNodeRotation) && d.info.NodeDomain == ClassicNodeGameArithmetic {
 		return use.track.nodePair(time, d.sequences, d.globals)
 	}
 	return use.track.pair(time, d.sequences, d.globals)
 }
 
 func (use classicSampleTrackUse) equivalent(d *ClassicDefinition, x, y ClassicTime) bool {
-	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleNodeVector {
+	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleNodeRotation {
 		return false
 	}
 	a, b, ratio, count, step := use.pair(d, x)
@@ -208,13 +209,13 @@ func (use classicSampleTrackUse) equivalent(d *ClassicDefinition, x, y ClassicTi
 		dimensions := 3
 		if use.kind == classicSampleScalar {
 			dimensions = 1
-		} else if use.kind == classicSampleRotation {
+		} else if use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation {
 			dimensions = 4
 		}
 		return classicSampleFloatBits(a.Value[:dimensions], c.Value[:dimensions])
 	}
 	// 两个已证caller的多键type3都保identity；单键/零分母已在上方处理。
-	if use.kind == classicSampleRotation && use.track.interpolation == 3 {
+	if (use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation) && use.track.interpolation == 3 {
 		return true
 	}
 	return a == c && b == e && math.Float32bits(ratio) == math.Float32bits(otherRatio)

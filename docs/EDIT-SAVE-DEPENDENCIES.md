@@ -4,13 +4,13 @@
 
 ## Game节点域的资源、作者与保存合同
 
-[R37节点算术合同](R37-GAME-NODE-ARITHMETIC-PLAN.md)沿可信资源把同一个NodeDomain交Classic、独立PRE2及共同publication。纯FX逻辑N(L)与Legacy L可共享物理Asset／Runtime／typed定义，但各按{Asset,Source}登记；缓存先过原源资格，槽保canonical node0，Game返回策略view，不因请求先后污染另一域。新增逻辑冷目录如实计元数据，typed／纹理／原型引用去重，同域warm不再增加。
+[R38完整旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿同Node1把KGRT新数学与已有KGTR／KGSC交Classic、独立PRE2和共同publication，不新宿主业务State、作者字段或clock。FullKey／N(source)／Game cache标记同步v2；正式GEOS资源canonical随完整键改变，pureFX仍canonical node0物理槽＋N2(L) view，各按{Asset,Source}登记。SharedKey／RuntimeSourceKey、typed／纹理／prototype与构造随机共享不拆；先过源资格再借槽，真实逻辑目录如实计元数据，同域warm不重计。无N1↔N2 alias或暖态迁移。
 
-实例域资格进入原候选，不是作者字段或第二时钟。PRE2首目录／cache写入前绑定，半候选失败不能换域，正式host仍丢整候选；接纳前失败保旧系统／目录／RNG，接纳后B失败保已接纳bundle。pending／新Scene只Freeze重封新attempt，保原域、pose和标量State，不再次Publish／Advance／Stand／抽数。fresh同Doc目录显式核域；换源、新代或真实shore重建按原生命周期，未影响实例保原。
+实例域资格进入原候选，PRE2首目录／cache写前绑定，半候选不能换域；host接纳前失败保旧系统／目录／RNG，接纳后B失败保已接纳bundle。pending／新Scene只Freeze重封新attempt，保原pose／矩阵与scalar State，不重复Publish／Advance／PrepareScalar／Stand／抽数。fresh同Doc目录联合核实际域、v2完整定义／来源／slot；旧flight／retired emitter／ring仍按真实完成／引用边界退休，不能只凭NodeDomain1复用旧语义。
 
-普通DOO保defaultSequence，岸浪保原构造后一次Stand；水时基、原Next15／FIFO和R34／R36 scalar F／hint不变。新Doc／同EXE新PID从正式资源冷装配，不搬旧实例资格。NodeDomain、矩阵、粒子／环点、NaN／Inf不新增DOO／W3E／WPM writer或Undo条目；外部作者WORLD／相机校验不放宽。
+普通DOO保defaultSequence，岸浪保construct／clone后一次Stand；原水时基、Next15／FIFO和R34／R36 scalar preF／hint不变。same-source作者更新沿原事务保持应保运行根，新代／换源／真实shore重建按原事件冷建；新Doc／同EXE新PID重新正式装配，不搬旧实例资格。KGRT、矩阵、粒子／环点、NaN／Inf不新增DOO／W3E／WPM writer或Undo条目，外部作者WORLD／相机资格不放宽。
 
-公开闭环使用现playback／camera／Ready／capture，0新DTO或控制。保height四态289×7、P1／4096WPM、后继M／Scope、UndoRedo、实际派生与暖恢复；主Save1后独立全成员／W3E／WPM／DOO审计，严格Stop，再同EXE新PID冷开Save0和第二图，最后严格Stop。新输入成员数／原全文保护及finite可见oracle由A事前冻结，不从got回填；不反索Game具有V3的Undo或Save机制。具体预算及实施结果只见计划和唯一当前表。
+公开闭环复用现playback／camera／Ready／capture，0新DTO或控制：原两个ordinary真seek到独立qZ见证，真实派生Ready使用finite KGRT-Max keys产生内部NaN，精确raw／成员／期望在功能前独立冻结。保height四态289×7、P1／4096WPM、后继M／Scope／UndoRedo／暖恢复；主新帧PNG与Save1后独立全成员／W3E／WPM／DOO审计，再严格Stop，同EXE新PID冷开Save0和第二图，再严格Stop。HTTP不冒节点域／矩阵bits出口、全部Time相同或原机配对像素；不反索Game存在V3 Undo／Save机制。预算及实际结果只见计划和唯一当前表，历史R37不重写。
 
 ## Game标量的作者与保存依赖
 

@@ -140,7 +140,7 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 		}
 		t := n.trs.translation.nodeVector(input.Time, d.sequences, d.globals, [3]float32{}, input.NodeDomain)
 		scale := n.trs.scaling.nodeVector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1}, input.NodeDomain)
-		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		q := n.trs.rotation.nodeRotation(input.Time, d.sequences, d.globals, input.NodeDomain)
 		rotation := classicMatrix16(classicQuaternion48(q))
 		stack, _, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
 		if e != nil {

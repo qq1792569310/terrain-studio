@@ -72,7 +72,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		}
 		t := n.trs.translation.nodeVector(input.Time, d.sequences, d.globals, [3]float32{}, d.info.NodeDomain)
 		scale := n.trs.scaling.nodeVector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1}, d.info.NodeDomain)
-		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
+		q := n.trs.rotation.nodeRotation(input.Time, d.sequences, d.globals, d.info.NodeDomain)
 		rotation := classicMatrix16(classicQuaternion48(q))
 		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, d.info.NodeDomain)
 		if e != nil {

@@ -29,7 +29,7 @@ const (
 	ClassicScalarGame
 )
 
-// ClassicNodeDomain只限定KGTR/KGSC的执行算术；不替代源准入、材质或其它轨道域。
+// ClassicNodeDomain只限定KGTR/KGSC/KGRT的执行算术；不替代源准入、材质或其它轨道域。
 type ClassicNodeDomain uint8
 
 const (

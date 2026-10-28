@@ -365,7 +365,7 @@ func nativeNodeTransformPrepared(matrix nativeNodeMatrix, pivot, parentPivot, tr
 
 func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix, domain ClassicNodeDomain) (stack, world nativeNodeMatrix, err error) {
 	for ordinal, values := range [][]float32{pivot[:], parentPivot[:], translation[:], scaling[:], rotation[:], context.Root.Scale[:], context.Root.Translation[:]} {
-		if domain == ClassicNodeGameArithmetic && (ordinal == 2 || ordinal == 3) {
+		if domain == ClassicNodeGameArithmetic && (ordinal == 2 || ordinal == 3 || ordinal == 4) {
 			continue
 		}
 		if !nativeNodeFinite(values...) {
@@ -411,10 +411,7 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 		} else {
 			rotationMatrix = nativeNodeQuaternion(rotation)
 		}
-		// KGRT及其预备矩阵仍保原资格，节点域不扩其它轨道。
-		if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(rotationMatrix[:]...) {
-			return fmt.Errorf("原节点旋转超过有限 float32 范围")
-		}
+		// 三条内部caller的Game KGRT来自已编译finite键；公开薄入口仍为Legacy。
 		matrix = nativeNodeMultiply(matrix, rotationMatrix)
 		return nil
 	}

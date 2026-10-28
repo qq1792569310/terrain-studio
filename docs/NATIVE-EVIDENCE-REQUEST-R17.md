@@ -57,3 +57,13 @@ scalar global暂无已证差异，不列必修；`789960`／`7898C0`只作为以
 若完整正文已在现有文件，只需给出准确路径／地址范围；不必另封整包，不索原PE／整引擎、全数学库、全生命周期大组或新像素矩阵。已有77AE30／full mode3、九体／后端／Horner不再交。M18实际writer用户已明确尚未补交，不重复索取，也不是这两叶或其它算术的共同前置。
 
 本次仅说明性维护，不新增索证文件或平行状态，不授R38产品、版本、API或测试预算；其它Game渲染域仍可沿已有资料独立审计。R37限定功能通过及清理自动审批拒绝未闭的状态仅见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，不把KGRT或M18写成全项目blocked。
+
+## 2026-10-29续记：R38 KGRT两叶已收与实际节点域
+
+前10113B完整历史原文保持。先前两叶最小请求已由Git交付解决：[54篇](../tmp/r38-game-node-rotation-20261029/root/received-r0/54-R38-KGRT旋转两函数.md)、[55篇](../tmp/r38-game-node-rotation-20261029/root/received-r0/55-R38续-KGRT旋转链收口.md)及883CA0／883FA0完整767B／121B、ABI／常数／store正文已在[十件同字节冻结](../tmp/r38-game-node-rotation-20261029/root/received-freeze-r0.json)入账，研究库6990a40d。56—58和其余附件一并收到，不继续索两叶、77AE30、九体／后端／Horner或整包。
+
+[根最终源审](../tmp/r38-game-node-rotation-20261029/root/design-review-r0.json)按实际节点77B560→77AE30→883CA0／883FA0裁定KGRT完整数学可实施。B560向77AE30传node+32旋转轨道、每节点cache+12采样tuple及输出位置；现有节点装配主链另沿PIVT／父PIVT处理。D460→D180、E4F0的record+0x1C／固定(.5,.5,0)及C730／C4F0的另一目录属于不同调用域，不能据报告“逐节点”标题给真实节点加0.5枢轴或改现矩阵。140B为current SEQS记录而非GLBS；ctx[5]是global-sequence选择，不沿错名重建实例覆盖。
+
+两叶的signed阈值／unordered分支、nlerp归一、sqrt(abs(1-dot²))／epsilon、mode2切线／权重和原store可按正文实现。[_CIatan2已封源审](../tmp/r38-game-node-rotation-20261029/root/ciatan2-source-review-r0.json)区分微软官文仅证x86专用约定、Wine宏支持ST1第一参数／ST0第二参数；结合原fld顺序推断atan2(S,absDot)，不冒MSVCR120 libm末位、原机FP环境或NaN载荷。现三caller仍沿classicQuaternion48；1AAC70新公式摘要不是完整逐store正文，本轮不据摘要重写矩阵，也不为此新增取证前置。
+
+后续范围按[R38完整计划](R38-GAME-NODE-ROTATION-PLAN.md)：同Node1／v2完整键及逻辑源，无新API／State，原源资格和三链可信内部IEEE分域。当前仅正式文档，尚无新raw／gold或功能通过，历史R37原件冻结。M18用户明确尚未交，不重问、不是KGRT或全目标共同前置；雾／PREM等其余Game域沿各自台账独立继续。轮次和实际产品只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
