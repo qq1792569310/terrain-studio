@@ -77,6 +77,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
+- [0.17.15／R36限定验收报告](docs/ACCEPTANCE-0.17.15.md)：记录clean7ff来源、local历史／自然loop与同目标冷seek、限定CPU／race／GPU、暖恢复／保存冷开、工具纠正及未验边界。
 - [R36 Game local标量cursor修复计划](docs/R36-LOCAL-SCALAR-CURSOR-PLAN.md)：local历史／兼容seed、一次接纳／暖冷与限定验证合同；执行阶段及结果只见施工表。
 - [R35 Game KGTR／KGSC资料请求与补交附记](docs/R35-GAME-VEC3-EVIDENCE-REQUEST.md)：原请求及日期更正、已收资料与精确去重边界；当前状态只见施工表。
 - [0.17.14／R34限定验收报告](docs/ACCEPTANCE-0.17.14.md)：真实来源、完整标量状态与帧、独立expected／保存冷开、工具纠正及未验边界。

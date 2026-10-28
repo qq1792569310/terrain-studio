@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R36 Game local标量cursor完整修复](R36-LOCAL-SCALAR-CURSOR-PLAN.md)。R35完整vec3仍按既封补交附记等待唯一M+18写者，不以本轮冒完成；先War3真实渲染一致，后KKWE真实编辑。 |
-| 版本 | 本轮源码按0.17.15接线，尚未构建或验收；实际旧产品仍为[R34／0.17.14](ACCEPTANCE-0.17.14.md)的clean54ce来源。版本源码改动不冒真实EXE通过。 |
-| 阶段 | [正式计划根审](../tmp/r36-local-scalar-cursor-20261028/root/plan-review-r0.json)已过，[整批授予](../tmp/r36-local-scalar-cursor-20261028/root/implementation-grant-r0.json)进入15路径实施；owner仅格式／语法静态，功能门待完整实现保存后根集中执行。完整目标active，KKWE阶段未启动。 |
-| 基线提交 | 当前实施基线ec478dfc200114b1c5323453c2b650dd3ea9050b，原代码基线eb7ad1848a71b49550eefe702ec8c762c75dcea2；旧实际执行源仍54ce4c664c05d9431a9c471b1d44b1109b557a2b。未保存实现不以HEAD冒实际工作区。 |
-| 允许的未提交改动 | 按整批授予的A3、B4、C8共15跟踪路径及本轮各owner临时工具／独立期望／implementation-facts。原地图、R34报告／计划／gold、R35附记及20冻结原件保持，不写验收通过。 |
-| 本批白名单 | A仅classic_scalar.go及新旧两测试；B仅build／rc和两新测试；C仅types.go的Version、新app四子测试及现六文档，临时五工具在c/http-r0新槽。精确路径以[R36计划](R36-LOCAL-SCALAR-CURSOR-PLAN.md)及[版本追加](../tmp/r36-local-scalar-cursor-20261028/root/version-path-addendum-r0.json)为准，无新host业务字段／endpoint／owner。 |
-| 下一步 | ABC源码、独立期望、工具及事实完整停写交根；根源审串行保存后集中四包类型、CPU／race同10主与16新子、唯一GPU162点及公开自然loop／暖恢复／四态／Save冷开。任何失败按实际层保原件，不以静态通过替代。 |
-| 禁做项 | owner不编译、不跑测试／产品／HTTP／GPU或generate／audit，不越白名单，不读或stat配置、不hash、不新原机／PE／IDA／客户端取证、不改第三方；owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | local left／兼容seed、真实sizeof／cap及线性工作上界、同Body不同hint接纳与三路／暖冷需实际门验证；不改scalar global、Legacy、NodeVec3、RGB／TXAN／FX／RNG。R35写者尚未补交，新资料前不重复索取。 |
-| 最近验证 | 本轮只有根计划／来源静态审定及owner格式／语法、实际任务telemetry目录/off核验，无新编译或功能通过。既往限定结果只按[R34报告](ACCEPTANCE-0.17.14.md)，不替代本轮验证。 |
+| 轮次 | [R36 Game local标量历史限定验收](ACCEPTANCE-0.17.15.md)完成；R35完整vec3仍按既封附记等待唯一M+18实际writer，不以R36代完成。目标顺序保持先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 实际产品0.17.15，CLI／AMD64 PE一致，EXE21096448B；实际构建及执行源为clean7ff，维护保存不替换来源。 |
+| 阶段 | [根最终限定复核](../tmp/r36-local-scalar-cursor-20261028/root/acceptance-review-r1.json)通过，产品／测试／原计划冻结；本次仅按[授予](../tmp/r36-local-scalar-cursor-20261028/root/acceptance-docs-grant-r0.json)维护验收报告和入口。完整目标active，KKWE阶段未启动。 |
+| 基线提交 | 实施起点ec478dfc200114b1c5323453c2b650dd3ea9050b；完整15路径检查点及全部真实执行来源7ff76a4e4420741aa4472878abf6d7b75fbda9c5，执行时clean。后续文档保存不冒产品重建来源。 |
+| 允许的未提交改动 | 仅验收授予的三文档与C本轮acceptance-docs-facts；实施15路径已保存，不再授权产品／测试／工具／gold变化。原失败、20件R34原件及三gold保持。 |
+| 本批白名单 | 新docs/ACCEPTANCE-0.17.15.md；本文件仅顶部十字段与本轮验收索引一条；README仅报告入口。其它历史、R36已封计划／接口／D-01／D-02不改。 |
+| 下一步 | 继续具名原生渲染差异的既有证据与源码审查；R35待真正M+18写者补交再恢复完整vec3。当前不擅立下一产品轮次／版本，不重复索取用户明确未交项。 |
+| 禁做项 | 本次不改或运行产品／测试／工具，不Go或新功能验证；不读或stat配置、不hash、不原机／PE／IDA／客户端新取证、不改第三方。owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 原Game完整clock／F producer、M+18初始化及R35节点cache仍不由本轮证明；scalar global、Legacy、节点vec3、RGB／TXAN／FX／RNG保持原合同。局部余项不作全项目共同阻塞。 |
+| 最近验证 | clean7ff四包类型、CPU／fresh race各10主58子／16新子、唯一GPU162点及实际HTTP自然loop暖值255／3、同localFrame613冷seek值127／10通过；Save1全24审计、2PNG根已看、2StrictStop及本轮精确清理通过，范围与工具纠正见报告。 |
 
 ## 本次维护更正记录
 
@@ -146,5 +146,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.11](ACCEPTANCE-0.17.11.md) | R31普通GEOS Game外观量化与Legacy分域；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R31](R31-NATIVE-APPEARANCE-PLAN.md) |
 | [0.17.12](ACCEPTANCE-0.17.12.md) | R32 Game岸浪二进制请求分派、原声明拒绝槽及无RIBB派生时基窄修；限定CPU／race与真实岸格维护／恢复／保存冷开，无独立GPU新主 | [R32](R32-NATIVE-SHORE-PLAN.md) |
 | [0.17.14](ACCEPTANCE-0.17.14.md) | R34 Game GEOA-alpha／KMTA全模式、宿主carry／preF／结果发布及暖冷恢复；限定CPU／race、324点GPU与公开维护／Save1／新PID冷开 | [R34](R34-NATIVE-SCALAR-PLAN.md) |
+| [0.17.15](ACCEPTANCE-0.17.15.md) | R36 Game GEOA-alpha／KMTA local hint历史；限定CPU／race、162点GPU、真实自然loop与暖恢复／Save1／新PID同local目标冷seek | [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
