@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R34原生渲染精确资料需求](R34-NATIVE-RENDER-EVIDENCE-REQUEST.md)说明性维护；尚未选择产品模块。[R33有限Game Stand](R33-NATIVE-STAND-PLAN.md)及[0.17.13限定验收](ACCEPTANCE-0.17.13.md)冻结沿用；完整目标仍先使渲染与War3 1.27一致，再做KKWE真实编辑。 |
-| 版本 | 保持已实际构建并限定验收的0.17.13；本次无新版本、产品构建或运行验收。 |
-| 阶段 | [只读审计裁定](../tmp/r34-native-audit-20261028/root/audit-decision-r0.json)已区分参数／算术差异与条件性像素方向；完整Game标量模块仍缺八个小函数正文及实际F／no-write前值上下文，先交精确需求等待用户侧调研。完整目标active，KKWE真实编辑未启动，局部缺证不作全项目共同阻断。 |
-| 基线提交 | 根授只读基线ac15b068a444c65fb798e03a48b89114236d7d19，R33保存与clean收口见[closing-check](../tmp/r33-native-stand-20261028/root/closing-check-r0.json)。实际产品仍为clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，CPU／race／GPU为8ccd加两新测试修复dirty；本次维护提交不替代[原执行来源](ACCEPTANCE-0.17.13.md)。 |
-| 允许的未提交改动 | [本次说明性维护授予](../tmp/r34-native-audit-20261028/root/evidence-maintenance-grant-r0.json)只允许三文档及tmp/r34-native-audit-20261028/c的静态回执；产品、测试、工具、gold、R33计划／报告和旧原件冻结。 |
-| 本批白名单 | 新docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md、施工计划顶部唯一状态表、README需求链接；不改接口行为合同，不授产品API、工具、预算或测试矩阵。 |
-| 下一步 | 用户侧补同Game PE八函数完整文本（目录合计541B）及真实GEOA／KMTA的F产生／置清／return0保留前值归属；第二项补CDoodads冷构造／Life-Flags／factory／759200结束回调完整链。根据完整证据再审产品模块，不重索已交正文或无边界全仓检索。 |
-| 禁做项 | 本维护不改产品／测试／构建／工具／gold／旧原件；不Go／gofmt／类型／编译／test／产品／HTTP／GPU或进程，不原机／PE新取证。不访问config.json及元信息、不算文件hash、不改第三方或清理，Git仅根串行保存，不push／tag／改写历史。 |
-| 待证假设 | delta16777217／den33554435的ratio位差仅证输入表达式；D700／GLBS1000的Game零分母／alpha4仍依78A1B0正文，F外层写者与实例前值亦未闭，不能借KKWE补Game。普通CDoodads冷首态／完成事件、完整Game GLBS及R33原有限边界分域保留；环境／PREM／附件／局部灯不作全部模块共同前置。 |
-| 最近验证 | 沿用[R33原报告](ACCEPTANCE-0.17.13.md)：首types5包、修后两包在CPU／race编译且其余三包沿用；CPU r1／fresh race r0各9主46子／4包、22新子零skip／零DATA RACE；GPU1主0子／162零容差点；clean8ccd产品2111实选源零test及真实维护／Save1独立审计／同EXE新PID冷开Save0／两StrictStop／两产品PNG通过，原首次CPU与单子诊断失败保留。R34仅文本源审与三文档静态核对，未新增Go、产品或图像验证。 |
+| 轮次 | [R34 Game标量补交入账](R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)与[精确余项附记](R34-NATIVE-RENDER-EVIDENCE-REQUEST.md#2026-10-28-补交审定附记)说明性维护；尚未授产品模块。[R33有限Game Stand](R33-NATIVE-STAND-PLAN.md)及[0.17.13验收](ACCEPTANCE-0.17.13.md)冻结沿用；仍先War3 1.27渲染一致，后KKWE真实编辑。 |
+| 版本 | 保持实际已构建并限定验收的0.17.13；本次无新产品版本、构建或运行验收。 |
+| 阶段 | 新用户资料已使goal恢复active，旧三轮阻塞计数不沿用。[根入账裁定](../tmp/r34-native-intake-20261028/root/intake-decision-r0.json)采纳r1八体／541B、Horner更正、243／245 identity、F置1及实例前值；完整标量模块仍缺两条精确生产链，未授施工，KKWE真实编辑未启动。 |
+| 基线提交 | 本次根授入账基线eef94d45af32a1e1b5aa9e9345c08266b88fd36e；[R33保存收口](../tmp/r33-native-stand-20261028/root/closing-check-r0.json)按原记录沿用。实际产品仍为clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，CPU／race／GPU为8ccd加两新测试修复dirty；本次维护提交不替代[真实执行来源](ACCEPTANCE-0.17.13.md)。 |
+| 允许的未提交改动 | [四文档维护授予](../tmp/r34-native-intake-20261028/root/intake-maintenance-grant-r0.json)仅新入账页、原R34需求页日期追加、施工顶部状态表和README入口，以及tmp/r34-native-intake-20261028/c静态事实；产品／测试／工具／gold／旧审查／快照和R33计划报告冻结。 |
+| 本批白名单 | docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md、docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md仅追加、docs/CONSTRUCTION-PLAN.md仅当前表、README.md入口；不改接口行为合同，不预建产品API／框架／预算／测试矩阵。 |
+| 下一步 | 用户侧只补826DC0到compiled key的Value／左右切线交接，以及Game F bit0冷init／clear与跨R切换／clone前值携带；不重索八体、243／245或置1口。CDoodads的factory／实际dispatch等独立保留，不作标量共同前置；补齐后再审完整模块，不缩成linear小修。 |
+| 禁做项 | 不改产品／测试／构建／工具／gold／旧原件或快照；不Go／gofmt／类型／编译／test／产品／HTTP／GPU或进程，不原机／PE新取证。不访问config.json及元信息、不算文件hash、不改第三方或清理，Git仅根串行保存，不push／tag／改写历史，不派子或换模型。 |
+| 待证假设 | 八体与Horner现已收，不能再列缺失；余项是原始字段到compiled裸槽映射及F生产／跨R携带，不能用标准公式、KKWE、bit1或材质域名称代填。有限算术byte3／4未成正式GPU expected；CDoodads触发时机与环境／PREM／附件／局部灯分别保边界，不阻全部模块。 |
+| 最近验证 | 沿用[R33报告](ACCEPTANCE-0.17.13.md)：首types5包、修后两包在CPU／race编译且其余三包沿用；CPU r1／fresh race r0各9主46子／4包、22新子零skip／零DATA RACE；GPU1主0子／162零容差点；clean8ccd产品2111实选源零test及维护／Save1独立审计／同EXE新PID冷开Save0／两StrictStop／两产品PNG通过，首CPU／诊断失败保留。本次仅r1静态源审和四文档核对，无新增Go／产品／GPU通过。 |
 
 ## 本次维护更正记录
 

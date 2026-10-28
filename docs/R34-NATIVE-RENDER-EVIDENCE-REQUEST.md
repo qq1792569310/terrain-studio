@@ -115,3 +115,15 @@
 用户侧只需交上述具名 Game 函数和实际上下文的文本及引用常量／字段定位；若某项已经存在，请给准确路径／地址，不重复整组报告、全图／GPU 原机材料或原 PE。未明处明确记未知，不由代理自行新取证、以 KKWE 补 Game 或用 got 回填 expected。
 
 补齐后再由根审定一个完整产品模块及相应验证范围。本页不改变 R33 行为合同、不实施局部猜测；完整目标继续先使渲染与 War3 1.27 一致，再进入 KKWE 真实编辑。局部证据缺口不表示整个目标 blocked。
+
+## 2026-10-28 补交审定附记
+
+本节记录用户第 29 篇及其在线更正；本节之前的需求正文保留形成时事实。完整入账、来源和精确余项见[R34 Game 标量补交入账](R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)、[根入账裁定](../tmp/r34-native-intake-20261028/root/intake-decision-r0.json)及[r1 快照事实](../tmp/r34-native-intake-20261028/root/source-snapshot-r1/facts.json)。
+
+- 当前 r1 是20736B报告和12136B原始转储，根复制均copyByteEqual；首读19292B未留本地全文快照，只保当时工具输出／owner消息。旧70B／global-t／c0..c2 Horner描述已由用户撤回；当前51B栈t／c0..c3自洽。
+- 八个完整函数合计541B已收，含Horner后1B CC填充为542B；243／245各10B identity、Game77CF50置F1及发布尾序、GEOA／KMTA实例no-write目标和静态初始化也已收。原“补八体”“完全无setter／无前值来源”的请求不再沿用，不重索这些正文。
+- 原报告称140B为全局序列表、猜F来自track header gid的文字不采：实际为当前SEQS，F在runtime+0x54，+0x58是currentSEQ byte，track+0x14才是gid。bit1清除不等F bit0清除。
+- 标量主请求准确收窄为两条：826DC0到compiled key的Value／左右切线装载交接；F bit0冷init／clear与跨R切换／clone的前值携带。只补影响这些点的具体正文，不只为线性绿测缩模块。
+- CDoodads独立保留cold factory／Life-Flags、真实dispatch／注册、148／14C写者、bit24到析构和this／arg0 ABI；不作为标量共同前置，也不索Game不存在的作者Undo／HTTP／SaveAs机制。
+
+本次只补证据说明，不授产品、测试、工具、API或预算，不产生Go／产品／GPU新通过。新资料触发重新审定，旧连续阻塞计数不沿用；唯一当前状态及0.17.13／R33真实执行来源仍见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
