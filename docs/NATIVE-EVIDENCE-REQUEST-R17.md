@@ -67,3 +67,25 @@ scalar global暂无已证差异，不列必修；`789960`／`7898C0`只作为以
 两叶的signed阈值／unordered分支、nlerp归一、sqrt(abs(1-dot²))／epsilon、mode2切线／权重和原store可按正文实现。[_CIatan2已封源审](../tmp/r38-game-node-rotation-20261029/root/ciatan2-source-review-r0.json)区分微软官文仅证x86专用约定、Wine宏支持ST1第一参数／ST0第二参数；结合原fld顺序推断atan2(S,absDot)，不冒MSVCR120 libm末位、原机FP环境或NaN载荷。现三caller仍沿classicQuaternion48；1AAC70新公式摘要不是完整逐store正文，本轮不据摘要重写矩阵，也不为此新增取证前置。
 
 后续范围按[R38完整计划](R38-GAME-NODE-ROTATION-PLAN.md)：同Node1／v2完整键及逻辑源，无新API／State，原源资格和三链可信内部IEEE分域。当前仅正式文档，尚无新raw／gold或功能通过，历史R37原件冻结。M18用户明确尚未交，不重问、不是KGRT或全目标共同前置；雾／PREM等其余Game域沿各自台账独立继续。轮次和实际产品只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-29续记：R39 GEOS候选与TXAN最小两体、天气输入边界
+
+前12397B完整前缀按[根接收封存](../tmp/r39-game-geos-sort-key-20261029/root/native-intake-r0.json)保持。依据为本轮[最终设计审定](../tmp/r39-game-geos-sort-key-20261029/root/design-review-r0.json)及下列三域审计；当前阶段只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，不由此日期附记声称新原机、产品或配对像素已验。
+
+### TXAN：D070已交，只余两个linear短体
+
+[TXAN初审](../tmp/native-render-gap-audit-20261029-r1/a/txan-module-review-r0.md)保原形成时范围；[窄检索r1](../tmp/native-render-gap-audit-20261029-r1/a/txan-narrow-dedup-r1.json)补收旧项目既有 terrain-studio/tmp/models-stage2/evidence/runtime-flags-search-6f77d070.json 的 $.result.code 完整体，按0x6F Game地址及实际callee交接与原目录相符，不冒新PE验证。D070的den为零强制mode0／t0、ratio和mode0..3 caller已闭，不再索D070或整分派链。
+
+最小余项仅Game 0x6F789BF0（38B）与 0x6F7895C0（114B）两完整体：前者补已知A/B/t/out到linear叶的实际参数偏移／寄存器／落存交接，后者补三轴linear的乘加次序、各f32中间值与store及实际必要ABI／常数。现有六条head不能替完整体；根已按这两体异步排队，不追加重复询问。KTAR两叶、R35九体／loader、D070、已收后端和M18均不再并入此请求。可信finite keys派生特殊UV及GPU安全消费另属未来完整TXAN设计，不能套节点位置clip政策或把它错列成尚需原机的大组。
+
+### 天气：原文已收，Game真实创建输入仍未闭
+
+[天气审计](../tmp/native-render-gap-audit-20261029-r1/b/weather-gap-audit-r0.md)已有区域／网格／资源／数值／模拟／draw正证，原文不重复索取。所见Game创建桥 1DA650→76D8E0→7453F0 不等于任意W3I／W3R文件自动创建：746150是记录流消费者，未证读取W3R；76E960可见环境读取未闭W3I天气字段到创建；编辑器 6FFBF0不替Game地图生产者。common.j／Blizzard.j已证脚本接口存在，但名字到具体注册指针及指定地图的实际创建条件不能由文件存在推出。
+
+因此只保“Game实际生产输入／创建条件”这一具名未闭边界，不把有限检索未见推成原引擎绝不存在路径，也不将V3自定W3I先／W3R后、单W3I静态预览或任意原随机顺序冒Game一致目标；本轮不授天气产品、脚本执行或新接口，不重新索天气全部正文或原机大组。
+
+### GEOS：完整数值链已有正证，不再索原排序系统
+
+[GEOS完整审计](../tmp/native-render-gap-audit-20261029-r1/c/ordinary-geos-sort-audit-r0.md)已闭13B940有限主extent中点store、1375C0普通kind0实参、1AA530逐f32 WORLD、137AF0差／平方和／24B、COMISS→SETNB的unordered方向及138210真实draw。现compare／CRT／首可见层／前10000已有实现，不再请求整套排序或照早期“AABB中心稳定排序”文字另立bug。[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)只修有限源中点及Game完整数值键和实际身份传播，不只distance；跨域不同FullKey可物理共槽的旧推断已撤回，不为其造机制／测试。
+
+M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前置。PREM／Fog／KGAC前有界结论无新交付不重扫；R38旋转两叶和其它已入账大组保持已收。历史R37失败与清理拒绝、R38实际来源及证据边界保持，完整目标仍active／fullGoalComplete=false，KKWE真实编辑未启动。

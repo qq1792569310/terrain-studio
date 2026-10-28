@@ -121,7 +121,8 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 		}
 		return v
 	}
-	parse, err := sum(mul(n, 6), mul(counts.tokens, 80), mul(counts.keys, 72), mul(counts.tracks, 96), mul(counts.nodes, 256), mul(counts.layers, 128), 65536)
+	// Game源中心的16B私有值按含页取整的GEOS组件延展一倍源长，只作逻辑owned上界。
+	parse, err := sum(mul(n, 7), mul(counts.tokens, 80), mul(counts.keys, 72), mul(counts.tracks, 96), mul(counts.nodes, 256), mul(counts.layers, 128), 65536)
 	if err != nil {
 		return q, err
 	}

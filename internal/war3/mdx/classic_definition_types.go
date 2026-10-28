@@ -13,7 +13,7 @@ type ClassicTarget uint8
 const ClassicKKWEEditorD3D8 ClassicTarget = 1
 const ClassicCompilerABI uint32 = 1
 
-// ClassicMaterialDomain只限定普通GEOS材质消费，不改变共同节点和效果采样域。
+// ClassicMaterialDomain显式限定普通GEOS材质与数值排序消费，不改变共同节点和效果采样域。
 type ClassicMaterialDomain uint8
 
 const (

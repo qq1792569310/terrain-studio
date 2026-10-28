@@ -169,7 +169,15 @@ func classicMaterialKey(source [32]byte, options ClassicCompileOptions, domain C
 	copy(input[:32], source[:])
 	binary.LittleEndian.PutUint32(input[32:], ClassicCompilerABI)
 	input[36], input[37], input[38] = byte(options.Format), byte(options.Target), byte(domain)
-	return sha256.Sum256(input[:])
+	// 只标代Game材质及排序语义，旧零域完整键和共同身份保持原值。
+	previous := sha256.Sum256(input[:])
+	h := sha256.New()
+	h.Write([]byte("classic-game-material-definition-v2"))
+	h.Write([]byte{0, byte(domain)})
+	h.Write(previous[:])
+	var key ClassicDefinitionKey
+	copy(key[:], h.Sum(nil))
+	return key
 }
 
 func classicScalarKey(source [32]byte, options ClassicCompileOptions, domain ClassicMaterialDomain, scalar ClassicScalarDomain) ClassicDefinitionKey {

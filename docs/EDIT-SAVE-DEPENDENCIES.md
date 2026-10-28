@@ -2,9 +2,17 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game普通GEOS排序源的资源与保存合同
+
+[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)在既有Game材质域内闭合六finite主extent→私有中点／内部IEEE→同普通／派生producer→24B／原排序与实际draw。sceneimport canonical引用新的M2完整键，正式source为N2(S1(M2(L)))，材质cache改v2；S1／N2tag、pureFX N2(L) view／canonical node0槽、SharedKey／RuntimeSourceKey／prototype和构造随机保持。SourceAssetParseABI2与ClassicCompilerABI1分域，无新宿主业务State、作者字段、clock或保存writer。
+
+现完整Asset／Source／FullKey目录决定同Doc fresh重绑资格，保已接纳scalar carry／publication／时钟／FIFO及旧flight真实退休；pending／新Scene只重封attempt，不重新推进逻辑pose／Advance／PrepareScalar／Stand；renderer仍可消费冻结结果作必要的无状态几何Sample，并按当前Eye重建队列。M1旧语义不迁移成M2，新Doc／同EXE新PID按资源冷建。主extent／排序IEEE不写DOO、W3E、WPM或history，作者外部WORLD／Camera资格不扩，失败继续保作者及真实旧帧身份。
+
+公开流程沿R38四态289×7、M／Scope／P1／4096WPM、UndoRedo／暖恢复、Save1／25全成员独立审计、同EXE新PID冷Save0／两图两StrictStop，只对plain0透明层与两资源主extent作事前独立最小补丁，保8作者／18原正文／5新增／DOO全文。保存逻辑Written与实际ByteChanged独立核W3E＋WPM，所有未写资源保全。profile仍原32字段：R005无差、R006只Asset／ModelSourceKey可跨Doc变、R008只ModelSourceKey可变且Asset相等；不得混同比较R38旧轮或从got加例外。HTTP只按现读面承证，数值／可见排序另由CPU／唯一GPU证明，不反索Game拥有V3 Undo／Save机制。
+
 ## Game节点域的资源、作者与保存合同
 
-[R38完整旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿同Node1把KGRT新数学与已有KGTR／KGSC交Classic、独立PRE2和共同publication，不新宿主业务State、作者字段或clock。FullKey／N(source)／Game cache标记同步v2；正式GEOS资源canonical随完整键改变，pureFX仍canonical node0物理槽＋N2(L) view，各按{Asset,Source}登记。SharedKey／RuntimeSourceKey、typed／纹理／prototype与构造随机共享不拆；先过源资格再借槽，真实逻辑目录如实计元数据，同域warm不重计。无N1↔N2 alias或暖态迁移。
+[R38完整旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿同Node1把KGRT新数学与已有KGTR／KGSC交Classic、独立PRE2和共同publication，不新宿主业务State、作者字段或clock。N2完整键／source／节点cache后缀保持，内层材质由R39承接M2；正式GEOS资源canonical随完整键改变，pureFX仍canonical node0物理槽＋N2(L) view，各按{Asset,Source}登记。SharedKey／RuntimeSourceKey、typed／纹理／prototype与构造随机共享不拆；先过源资格再借槽，真实逻辑目录如实计元数据，同域warm不重计。无N1↔N2 alias或暖态迁移。
 
 实例域资格进入原候选，PRE2首目录／cache写前绑定，半候选不能换域；host接纳前失败保旧系统／目录／RNG，接纳后B失败保已接纳bundle。pending／新Scene只Freeze重封新attempt，保原pose／矩阵与scalar State，不重复Publish／Advance／PrepareScalar／Stand／抽数。fresh同Doc目录联合核实际域、v2完整定义／来源／slot；旧flight／retired emitter／ring仍按真实完成／引用边界退休，不能只凭NodeDomain1复用旧语义。
 

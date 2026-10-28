@@ -319,7 +319,11 @@ func compileClassicGeo(g Geoset, m *Model, d *ClassicDefinition, compile func(*T
 			}
 		}
 	}
-	if g.SortCenter != nil {
+	if d.info.MaterialDomain == ClassicMaterialGameD3D9 {
+		if g.gameSortCenter.present {
+			out.HasSortCenter, out.SortCenter = true, g.gameSortCenter.center
+		}
+	} else if g.SortCenter != nil {
 		out.HasSortCenter, out.SortCenter = true, *g.SortCenter
 	}
 	for _, group := range g.MatrixGroups {

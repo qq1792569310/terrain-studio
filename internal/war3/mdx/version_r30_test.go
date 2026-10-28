@@ -568,7 +568,7 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 			t.Fatal(e)
 		}
 		snap, held := asset.Snapshot()
-		if !snap.sourceVersionSeen || !snap.lightBeforeVersion || held <= 0 || asset.RetainedBytes() <= 0 || SourceAssetParseABI != 1 {
+		if !snap.sourceVersionSeen || !snap.lightBeforeVersion || held <= 0 || asset.RetainedBytes() <= 0 || SourceAssetParseABI != 2 {
 			t.Fatal("私有源事实在快照或计费丢失")
 		}
 		snap.lightBeforeVersion = false
@@ -579,7 +579,7 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 		lit := r30VersionLitMesh(t, 699, 28, r30VersionLightTrack(), nil)
 		q := r30VersionQuote(t, lit, o.Format)
 		n := uint64(len(lit))
-		parse := n*6 + 72 + 96 + 2*256 + 128 + 65536
+		parse := n*7 + 72 + 96 + 2*256 + 128 + 65536
 		retained := n*8 + 256 + 128 + 2*512 + 256 + 65536
 		if q.ParseWorkspaceUpper != parse || q.TypedDefinitionsUpper != retained || q.WorkspacePeakUpper != parse+2*retained || q.WorkStepsUpper != n*8+1 || q.TrackKeyUpper != 1 {
 			t.Fatal("报价未按独立记录计数", q)

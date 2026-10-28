@@ -30,7 +30,7 @@ type classicGeometryGPU struct {
 // Game材质域仅派生完整逻辑声明，不合并不同请求、替换或实际来源。
 func GameClassicMaterialSourceKey(legacy LogicalSourceKey) LogicalSourceKey {
 	h := sha256.New()
-	h.Write([]byte("game-geos-material-source-v1\x00\x01"))
+	h.Write([]byte("game-geos-material-source-v2\x00\x01"))
 	h.Write(legacy[:])
 	var out LogicalSourceKey
 	copy(out[:], h.Sum(nil))

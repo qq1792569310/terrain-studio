@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game普通GEOS完整排序键合同
+
+[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)从主extent六finite值派生`F(F(lo+hi)*0.5)`，保私有来源资格和±Inf；源中心两步本身不生成NaN，后续WORLD的0×Inf或Inf相消可生成NaN。Game按实际MaterialDomain从既有Classic几何取中心，普通与派生同producer逐f32计算WORLD和Eye距离：X首加y积＋x积，Y／Z首加x积＋y积，各乘加落f32；差先落f32，D按`F(F(F(dy*dy)+F(dx*dx))+F(dz*dz))`。不FMA、不f64连算、不借顶点bounds／SEQS extent或PRE2数学。Legacy原公开有限中心、资格与f64算式保持；raw非finite不加全局reject，外部WORLD／Camera门不放宽。
+
+原首raw可见层、signed priority、20B／24B各producer前10000、kind0及原compare／CRT保持。compare24同priority ordered≥返回−1，否则＋1，NaN unordered＋1、相等−1，无稳定次级键；原COMISS→SETNB已封，不据旧伪码改比较。排序特殊键不使finite本体消失：whole-GEOS层／primitive、优化alpha门、原WORD／物理槽、Runs顺序及实际Vulkan draw保原；不把key套顶点shader安全clip政策。
+
+M2定义／逻辑source／Game cache按[接口](INTERFACES.md#game普通geos排序中心与材质语义合同)传递；S1／N2外壳、SharedKey／RuntimeSourceKey／FX物理定义保持。每次Prepare按当前Eye重建queue，warm body、旧packet／lease、相机／作者／模拟身份和completion＋Present不放松；source-center元数据不新增shader、GPU buffer、公共readout或帧时钟。共享parser警告只陈述源包围中心非有限，去掉不存在的fallback说明。
+
+CPU／唯一GPU分别核独立有限位字、内部IEEE分类、完整九项CRT／真正draw及可见混合；HTTP沿现资源／Time／Scalar／Ready／capture和维护保存冷开，不声称矩阵／排序word公开出口。MXCSR FTZ／DAZ、异常、原机NaN payload／CRT末位及原机配对像素未由本合同证明，完整1:1仍按唯一当前表推进。
+
 ## Game节点算术、IEEE与安全位置合同
 
 [R38合同](R38-GAME-NODE-ROTATION-PLAN.md)在显式Game Node1内执行KGTR／KGSC及KGRT完整数学。三链复用已准入V3选点／fallback／right回绕，保改left前的delta；signed32 den负时只加一次有效当前SEQS跨度，GLBS供原相位，delta／den各落f32后除。无有效当前SEQ的PRE2 -1保旧period兼容，不新增M+18 cursor、排序／去重或合法非unit键拒绝。

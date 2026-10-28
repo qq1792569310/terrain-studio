@@ -93,3 +93,29 @@ M18用户明确尚未交，不重问，不作KGRT、局部算术或整个目标�
 [CRT兼容源审](../tmp/r38-game-node-rotation-20261029/root/ciatan2-source-review-r0.json)把先fld S再fld absDot与Wine FPU桥的ST1第一参数／ST0第二参数对应，推断为atan2(S,absDot)；微软官文只证x86专用约定，不给该ST顺序，不是acos或无出处的参数交换；公开兼容推断不冒原机MSVCR120末位／FP控制字。1AAC70现仅新增公式摘要，不是完整逐store证据；三处真实V3调用仍用classicQuaternion48，原有限矩阵／normal兼容政策不因代数相同重写。此精度边界不是重新索整矩阵或CRT／PE的前置。
 
 [根裁定](../tmp/r38-game-node-rotation-20261029/root/design-review-r0.json)与[R38计划](R38-GAME-NODE-ROTATION-PLAN.md)据此界定同Node1的完整KGRT核、proof与三消费者／内部IEEE，以及v2 FullKey／N(source)隔离；没有新Domain／State／DTO。只有正式文档获授，尚无本轮产品、正式gold或功能通过；旧R37实际来源、失败和清理拒绝保持。M18仍是用户明确未交的独立cursor边界，不再提问，也不作本轮或全项目共同阻断；其它Game域独立继续，完整目标active，KKWE未启动。
+
+## 2026-10-29续记：R39 GEOS完整排序键与TXAN、天气分域入账
+
+前19310B完整前缀保持形成时事实。[根原文接收](../tmp/r39-game-geos-sort-key-20261029/root/native-intake-r0.json)绑定研究库6990a40d及本轮九件核心原文，完整旧前缀另已封存；此次只消费既有文本／JSON与当前源码，不新原机、PE、IDA、hash或配对像素取证。裁定见[根最终设计审定](../tmp/r39-game-geos-sort-key-20261029/root/design-review-r0.json)，动态阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+### TXAN补充：撤回D070未交，剩余两linear短体
+
+[初审](../tmp/native-render-gap-audit-20261029-r1/a/txan-module-review-r0.md)与[原事实](../tmp/native-render-gap-audit-20261029-r1/a/txan-review-facts-r0.json)不覆盖；按[窄检索r1](../tmp/native-render-gap-audit-20261029-r1/a/txan-narrow-dedup-r1.json)日期纠正：旧项目 terrain-studio/tmp/models-stage2/evidence/runtime-flags-search-6f77d070.json 的 $.result.code 已有Game 77D070完整反编译体。它按78A1B0结果作den，非零执行f32(delta)/f32(den)，den0令mode0／t0；mode0从key+4复制12B，mode1／2／3分别交789BF0／789B10／789A60。地址／七个callee与work9目录相符，文件本身不提供新的PE身份验证。撤回“D070分派／零分母／ratio交接未闭”，不能追改原r0为曾已收到。
+
+只余789BF0的38B wrapper及7895C0的114B三轴linear叶，实际参数／寄存器与逐f32乘加／store仍只有head，最小请求只追加[既有需求页](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29续记r39-geos候选与txan最小两体天气输入边界)，根已异步排队，不重复D070、R38两叶、九体／loader或整后端。KTAR同非unit qZ的新旧差异不等于完整TXAN模块已可交付；可信内部特殊UV与GPU消费政策仍须完整设计，不沿节点clip外推。Compact48列表示与通常行矩阵的转写更正按r1保留，不改算法结论。
+
+### 天气补充：正面正文与Game生产输入分开
+
+[天气审计](../tmp/native-render-gap-audit-20261029-r1/b/weather-gap-audit-r0.md)及[事实](../tmp/native-render-gap-audit-20261029-r1/b/weather-gap-facts-r0.json)确认已有Game区域创建／分格／类别复用／各流播种、实际资源／模拟／顺序draw原文和旧项目有限验证；旧结果不移作V3通过。V3当前W3I WeatherID及WeatherDefinition解析存在但无生产消费者，W3R／天气模拟和独立draw未接线，是源码层真实缺口。
+
+具体Game输入尚未闭：1DA650→76D8E0→7453F0支持所见创建桥，脚本接口名到注册指针及指定地图实际调用未由现原文证明；746150记录流不证明读W3R，76E960环境读取不证明W3I天气字段触发，编辑器区域路径6FFBF0不能替换Game生产链。创建顺序影响同格同类ID、各流种子和透明draw，不能任定文件顺序。完整区域／资源／数值／draw正文按已收使用，不重复索大组；单W3I或W3I先／W3R后静态文件预览只是未授V3策略，不替Game一致目标，不在R39授天气模块或脚本。
+
+### GEOS补充：完整源到draw候选与身份纠错
+
+[GEOS审计](../tmp/native-render-gap-audit-20261029-r1/c/ordinary-geos-sort-audit-r0.md)及[事实](../tmp/native-render-gap-audit-20261029-r1/c/facts-r0.json)闭合主extent六分量、13B940逐f32中点直接store，1375C0@13761A–137637以GEOS+10C／实例WORLD+64／priority+120和kind0调用；1AA530逐乘加WORLD、137AF0逐f32差／平方及(y²+x²)+z²写24B，现V3旧double数值不同。合法finite主extent同号大数能生成±Inf源中心，NaN只在后续WORLD派生，不能把它当raw非finite或坏顶点。
+
+z05_bulk的COMISS→SETNB支持当前compare24同priority ordered≥为−1、unordered为＋1，原相等−1／CRT及138210 kind0 whole-GEOS真实消费者已存在；旧“AABB中心稳定排序”不能覆盖当前代码。普通和派生共producer、各表前10000、层／primitive／Runs到Vulkan draw均有现源码闭包，未因此新增运行通过或原机像素结论。跨域不同FullKey物理共槽的推断撤回：逻辑paired不放松sameModelDefinitions完整键，不造不可达防御或拆FX物理槽。
+
+[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)据此冻结私有finite-source中心、Game完整数值核和M2完整定义／逻辑source／cache传播；S1／N2tag、ClassicABI1／Legacy键、SharedKey／RuntimeSource／FX物理保持。ParseABI2和7n仅按实际源解析与Quote组件证据层使用，不冒全域物理峰值或完整1:1。共享parser的近似fallback警告没有真实fallback，应准确更正文案，Legacy消费资格不变。
+
+M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；PREM／Fog／KGAC无新研究不重复同条件大搜。R38／R37已封计划、实际来源、失败与被拒清理保持；本日期入账不是产品验收，完整Game渲染目标active，KKWE真实编辑未启动。

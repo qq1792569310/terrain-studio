@@ -71,9 +71,13 @@ type Geoset struct {
 	VertexCount     int
 	VertexGroups    []byte     // GNDX; 255 / out-of-range means unbound.
 	MatrixGroups    [][]uint32 // MTGC splits MATS into equal-weight node groups.
-	// SortCenter is the authored GEOS extent midpoint, before skinning. A
-	// present zero center is meaningful; nil means unavailable/invalid metadata.
+	// SortCenter保留旧域的有限作者中心；零中心有意义，nil表示旧中心不可用。
 	SortCenter *[3]float32
+	// Game中心只由六个有限源分量生产，不借公开指针授予内部IEEE资格。
+	gameSortCenter struct {
+		center  [3]float32
+		present bool
+	}
 }
 
 // Model 是解析结果。
@@ -699,20 +703,29 @@ func parseGeoset(model *Model, body []byte) (Geoset, error) {
 	if off+32 > len(body) {
 		return geo, fmt.Errorf("包围体不完整")
 	}
-	var center [3]float32
+	var center, gameCenter [3]float32
 	validCenter := true
+	rawFinite := true
 	for axis := range center {
 		lo := math.Float32frombits(binary.LittleEndian.Uint32(body[off+4+axis*4:]))
 		hi := math.Float32frombits(binary.LittleEndian.Uint32(body[off+16+axis*4:]))
-		// Retain authored (including reversed or all-zero) extents. Their
-		// midpoint, not the animated vertex bounds, orders the 1.27 queue.
+		// 保留反向和全零作者extent；旧域继续使用原中点算式和结果资格。
 		center[axis] = (lo + hi) * .5
 		validCenter = validCenter && !math.IsNaN(float64(center[axis])) && !math.IsInf(float64(center[axis]), 0)
+		axisFinite := !math.IsNaN(float64(lo)) && !math.IsInf(float64(lo), 0) && !math.IsNaN(float64(hi)) && !math.IsInf(float64(hi), 0)
+		rawFinite = rawFinite && axisFinite
+		if axisFinite {
+			// 显式转换隔开原生两次f32落值；有限源的中点可溢出为正负Inf。
+			gameCenter[axis] = float32(float32(lo+hi) * float32(.5))
+		}
 	}
 	if validCenter {
 		geo.SortCenter = &center
 	} else {
-		model.Warnings = append(model.Warnings, fmt.Sprintf("几何体 %d 的源包围中心非有限，透明排序使用几何范围近似", model.geosetCount))
+		model.Warnings = append(model.Warnings, fmt.Sprintf("几何体 %d 的源包围中心非有限", model.geosetCount))
+	}
+	if rawFinite {
+		geo.gameSortCenter.center, geo.gameSortCenter.present = gameCenter, true
 	}
 	extents := int(binary.LittleEndian.Uint32(body[off+28:]))
 	off += 32

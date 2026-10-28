@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R38／0.17.17 Game KGRT限定验收](ACCEPTANCE-0.17.17.md)；仍先War3真实渲染、后KKWE真实编辑。旧[R37](ACCEPTANCE-0.17.16.md)及其清理拒绝形成时事实保持。 |
-| 版本 | 实际产品0.17.17，EXE21129216B／ticks639288177252641826，CLI／PE AMD64与actual三SPV embed已核；后置验收文档保存不替换实际构建来源。 |
-| 阶段 | [限定功能门](../tmp/r38-game-node-rotation-20261029/root/functional-acceptance-r0.json)全部通过，[本轮精确清理](../tmp/r38-game-node-rotation-20261029/root/cleanup-result-r0.json)随后通过；四页验收维护由根复核保存后完成本轮限定闭合，完整目标active／fullGoalComplete=false，KKWE未启动。根功能原件形成时待清理句保原，以actual清理结果补齐。 |
-| 基线提交 | 本次验收维护基线及最终CPU／race／GPU／产品／HTTP实际来源为clean ed70a1c0e916142875b6a5f2ec3604736f72c943；首类型与侧车真实构建仍clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f，四Go／依赖未变保原来源，不冒新提交重建。 |
-| 允许的未提交改动 | [正式授予](../tmp/r38-game-node-rotation-20261029/root/acceptance-docs-grant-r0.json)限定四份验收维护，保存后跟踪未提交为0；生产／测试／工具／gold、其它合同与历史计划／报告／失败原件冻结。 |
-| 本批白名单 | 新ACCEPTANCE-0.17.17；R38计划只在原25695B后日期追加；本表仅顶部十字段和R38索引一条；README仅本模块合同／报告入口，不复制当前状态。 |
-| 下一步 | 沿已有资料继续独立审计原生渲染未闭域，不擅立新产品轮次／API／预算；M18用户尚未交不重问。R37被拒清理不重试／绕过，不借本轮已清理升级旧历史。 |
-| 禁做项 | 本次仅说明性文档维护，C不Go／gofmt／编译／测试／产品／HTTP／GPU／侧车／工具功能，不改生产／测试／工具／gold／其它旧页；不配置read／stat／scan、文件hash或新原机／PE取证，rg显式排除config.json。owner不Git或清理，根串行保存不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 本轮不证明M18冷／clone／reset及非单调节点历史、Game矩阵全store／CRT末位／FP环境／NaN载荷、原机配对像素或完整渲染1:1；其它Game域独立继续，KKWE实际编辑未启动。 |
-| 最近验证 | clean ed70最终CPU／fresh race各33主107子／四包全过、零skip；GPU1主0子／405点零容差／11runs与三allBad及finite邻居通过，根看三图。真实主Save1／25全成员audit／同EXE新PID冷Save0／两PNG两StrictStop过；本轮17测试EXE共457959508B及8空go-work非递归清理，旧89／新13守卫保全，R37未触碰。 |
+| 轮次 | [R39 Game普通GEOS完整排序键计划](R39-GAME-GEOS-SORT-KEY-PLAN.md)；仍先War3真实渲染、后KKWE真实编辑。旧[R38限定验收](ACCEPTANCE-0.17.17.md)和[R37清理拒绝](ACCEPTANCE-0.17.16.md)保形成时事实。 |
+| 版本 | 源码已标0.17.18，实际已验产品仍0.17.17，尚未构建本轮EXE。R38实际21129216B／CLI及PE AMD64／三SPV embed证据沿原报告，不冒本轮已构建。 |
+| 阶段 | [八页正式文档已根审通过](../tmp/r39-game-geos-sort-key-20261029/root/formal-plan-review-r0.json)，现按[完整实现授予](../tmp/r39-game-geos-sort-key-20261029/root/implementation-grant-r0.json)施工27件及独立expected／最小复用工具，尚无本轮功能执行；fullGoalComplete=false，KKWE未启动。 |
+| 基线提交 | 接续基线11cc22dd0b1dd325c28fac2e788fa28d06207d4d；既有0.17.17产品与最终功能实际来源仍clean ed70a1c0e916142875b6a5f2ec3604736f72c943，首类型／侧车另保clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。文档保存不替实际来源。 |
+| 允许的未提交改动 | grant所列A9／B6／C4及八份正式文档；其中七页按根审元信息冻结，只本表顶部十字段随实现阶段更新。各owner仅获授本轮临时工具／独立expected与静态事实，保留无关改动；R17旧前缀12397／19310B和全部历史原件保持。 |
+| 本批白名单 | 精确27＝12生产＋7测试＋8文档按正式计划与implementation grant；临时A输入／三gold、B定向runner／selection、C五HTTP工具各用本轮槽。无其它产品／测试／维护路径，不加R39历史验收行。 |
+| 下一步 | 三owner完整交付代码、测试、独立expected和最小工具并停写后，根源审／冻结来源，将计划与完整实现一起保存第一检查点，再集中类型、CPU／race26主52子／16组、唯一GPU及HTTP保存冷开。不先跑功能；M18不重问。 |
+| 禁做项 | owner仅在根已核ready环境格式自己白名单Go和静态语法，禁止compile／type／test、侧车功能、产品／HTTP／GPU；不新原机／PE取证、文件hash或配置read／stat／scan，rg显式排config.json。owner不Git／清理／派子换模型，根不push／tag／改写历史；R37被拒清理不重试／绕过。 |
+| 待证假设 | A独立raw／CPU／GPU／HTTP expected须功能前由根冻结，全部功能门尚未执行；7n只为既有Quote逻辑组件保守延展，不冒全域或物理峰值证明。M18明确尚未补交，不重问、不阻塞R39；原机FP／NaN载荷／CRT末位／配对像素与完整Game1:1仍未闭。 |
+| 最近验证 | R39八页根静态审定537链接／217目标、旧前缀／102保护通过；实现阶段仅源审、gofmt及语法静态核，0功能。26／52与GPU405点是冻结门，不预填PASS；R38实际功能／保存冷开／精确清理沿[原报告](ACCEPTANCE-0.17.17.md)，旧R37拒绝保持。 |
 
 ## 本次维护更正记录
 

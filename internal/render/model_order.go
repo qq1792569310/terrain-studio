@@ -92,6 +92,16 @@ func compare24(a, b modelRecord24) int {
 	return 1
 }
 
+// Game 1AA530逐f32写三轴，137AF0再按(y²+x²)+z²落距离；内部IEEE原样消费。
+func gameGEOSSortKey(w [16]float32, c, eye [3]float32) (p [3]float32, distance float32) {
+	p[0] = float32(float32(float32(float32(w[4]*c[1])+float32(w[0]*c[0]))+float32(w[8]*c[2])) + w[12])
+	p[1] = float32(float32(float32(float32(w[1]*c[0])+float32(w[5]*c[1]))+float32(w[9]*c[2])) + w[13])
+	p[2] = float32(float32(float32(float32(w[2]*c[0])+float32(w[6]*c[1]))+float32(w[10]*c[2])) + w[14])
+	x, y, z := float32(p[0]-eye[0]), float32(p[1]-eye[1]), float32(p[2]-eye[2])
+	distance = float32(float32(float32(y*y)+float32(x*x)) + float32(z*z))
+	return
+}
+
 func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRecord24, stats *ModelFrameStats, eye [3]float32) {
 	var indices []int
 	for i, l := range g.layers {
@@ -103,15 +113,20 @@ func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRec
 		return
 	}
 	if g.layers[indices[0]].draw.descriptor[5] >= 2 {
-		// 46D7FE以GEOS+10Ch源中心和实例WORLD调用4BA540；不是动态bounds中心。
+		// 两域都取主extent作者中心；Game沿1AA530/137AF0，Legacy保原double核。
 		w := war3World(g.object.object.World)
 		c := g.source.gpu.data.Geosets[g.index].SortCenter
-		var p [3]float32
-		for a := 0; a < 3; a++ {
-			p[a] = float32(float64(w[a])*float64(c[0]) + float64(w[4+a])*float64(c[1]) + float64(w[8+a])*float64(c[2]) + float64(w[12+a]))
+		var distance float32
+		if gameClassicMaterial(g.source.asset) {
+			_, distance = gameGEOSSortKey(w, c, eye)
+		} else {
+			var p [3]float32
+			for a := 0; a < 3; a++ {
+				p[a] = float32(float64(w[a])*float64(c[0]) + float64(w[4+a])*float64(c[1]) + float64(w[8+a])*float64(c[2]) + float64(w[12+a]))
+			}
+			x, y, z := float64(p[0])-float64(eye[0]), float64(p[1])-float64(eye[1]), float64(p[2])-float64(eye[2])
+			distance = float32(z*z + x*x + y*y)
 		}
-		x, y, z := float64(p[0])-float64(eye[0]), float64(p[1])-float64(eye[1]), float64(p[2])-float64(eye[2])
-		distance := float32(z*z + x*x + y*y)
 		stats.Queue24Collected++
 		if len(*q24) < nativeQueueLimit {
 			*q24 = append(*q24, modelRecord24{words: [6]uint32{0, uint32(g.material.PriorityPlane), math.Float32bits(distance), g.object.geoTokens[g.index], 0, 0}, geo: g})

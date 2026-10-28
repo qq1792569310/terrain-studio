@@ -199,7 +199,12 @@ func TestR29ClassicMaterialDomainNullUVReferences(t *testing.T) {
 		binary.LittleEndian.PutUint32(keyInput[32:], 1)
 		keyInput[36], keyInput[37], keyInput[38] = 1, 1, 1
 		oldKey := ClassicDefinitionKey(sha256.Sum256(keyInput[:38]))
-		gameKey := ClassicDefinitionKey(sha256.Sum256(keyInput[:]))
+		previousGameKey := sha256.Sum256(keyInput[:])
+		gameHash := sha256.New()
+		gameHash.Write([]byte("classic-game-material-definition-v2\x00\x01"))
+		gameHash.Write(previousGameKey[:])
+		var gameKey ClassicDefinitionKey
+		copy(gameKey[:], gameHash.Sum(nil))
 		if legacy.Info().Key != oldKey || legacy.Info().SharedKey != oldKey || game.Info().SharedKey != oldKey || game.Info().Key != gameKey || gameKey == oldKey || legacy.Info().CompilerABI != 1 {
 			t.Fatal("完整域键或旧共同38B身份不兼容")
 		}
