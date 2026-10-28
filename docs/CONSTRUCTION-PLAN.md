@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R31 Game普通GEOS外观量化](R31-NATIVE-APPEARANCE-PLAN.md)实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | 当前限定验收为[0.17.10／R30](ACCEPTANCE-0.17.10.md)；R31三处版本源已同步0.17.11，实际产品尚未构建。R29及更早范围保各自报告。 |
-| 阶段 | R31完整实施及静态核已交根，A独立交叉源审无阻塞；[实施检查点保存状态](../tmp/r31-native-appearance-20261028/root/implementation-saved-r0.json)见根回执。本轮尚未类型编译、测试或运行产品，完整渲染／编辑总目标继续进行。 |
-| 基线提交 | [R30限定验收检查点](../tmp/r30-native-version-20261028/root/checkpoint-saved-r0.json)为`82ad67fdec7074a8d12333f2398a1e0d35e2893a`；实际0.17.10产品仍来自干净实施检查点`90d012a31a21961b5abe8a1f2e9e4b6f94d24c00`，见[构建记录](../tmp/r30-native-version-20261028/root/product-build-r30-product-r0/build-result.json)。后续维护不替代实际构建来源。 |
-| 允许的未提交改动 | [实施授予](../tmp/r31-native-appearance-20261028/root/implementation-grant-r0.json)限定A2／B4／C2及维护5共13跟踪路径；按实际工作区保留无关改动。 |
-| 本批白名单 | 13路径精确列于[实施授予](../tmp/r31-native-appearance-20261028/root/implementation-grant-r0.json)与[R31计划](R31-NATIVE-APPEARANCE-PLAN.md)；各owner只写所属路径及本轮临时侧车，根统一源审与集中验收。 |
-| 下一步 | 根保存完整实施检查点后集中执行四包类型、10主CPU／race、唯一GPU和公开作者／恢复／Save／同EXE新PID冷开。先渲染一致，再推进KKWE真实编辑。 |
-| 禁做项 | owner不编译／类型／运行测试或产品／HTTP；不越授权、改第三方、读改`config.json`、计算文件hash、取证原机／PE、清理引用证据或操作Git。历史清理自动审批拒绝不重试、不绕过。 |
+| 轮次 | [R31 Game普通GEOS外观量化](R31-NATIVE-APPEARANCE-PLAN.md)限定验收；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 当前限定验收为[0.17.11／R31](ACCEPTANCE-0.17.11.md)；R30及更早范围保各自报告。 |
+| 阶段 | R31限定验收完成，[检查点保存状态](../tmp/r31-native-appearance-20261028/root/checkpoint-saved-r0.json)见根回执；完整渲染／编辑总目标继续进行。 |
+| 基线提交 | R31实际产品、Go与GPU来源为干净[实施检查点](../tmp/r31-native-appearance-20261028/root/implementation-saved-r0.json) f43664badf43e77fd5680cfee506d4576b1b2b23；后续维护不替代实际构建来源，R30原来源见其报告。 |
+| 允许的未提交改动 | 本次只允许[验收文档授予](../tmp/r31-native-appearance-20261028/root/final-maintenance-grant-r0.json)所列5路径；保存后应无本轮应保存的遗漏，其他改动按实际工作区保留。 |
+| 本批白名单 | 验收报告、唯一状态表、R31计划、D-01和README共5路径，详见[根授予](../tmp/r31-native-appearance-20261028/root/final-maintenance-grant-r0.json)；根负责最终源审与串行Git。 |
+| 下一步 | 按现有原生证据与实际源码逐项窄审渲染缺口，再裁定完整候选；岸浪候选不预授施工。先渲染一致，再推进KKWE真实编辑。 |
+| 禁做项 | 维护owner不执行Go／测试／产品／HTTP或进程操作、不操作Git；根按授予串行保存。不得越范围、改第三方、读改`config.json`、计算文件hash、取证原机／PE、清理引用证据或改历史原件；历史清理自动审批拒绝不重试、不绕过。 |
 | 待证假设 | Game普通水CT+780／`0x6F743B20`归属、普通DOO出生时钟、局部灯／DNC、Game雾、源无UVAS及未覆盖高版结构各保具名边界；[岸浪加载／失败槽](../tmp/r31-render-review-20261028/c/candidate-review-r0.md)后续单独裁定，均不作共同前置。 |
-| 最近验证 | R30四包类型，CPU／race各10主83子、GPU 162控点／6个run，以及作者／恢复／Save1和同EXE新PID冷开／两图通过；首次冷侧车失败与修正分开保留，实际来源和边界见[报告](ACCEPTANCE-0.17.10.md)。R31本次只有已有证据与源码审计。 |
+| 最近验证 | R31四包类型、CPU／race各10主62子、唯一GPU四控区324像素，以及作者／恢复／Save1／同EXE新PID冷开和两图通过；真实来源、工具失败更正与边界见[报告](ACCEPTANCE-0.17.11.md)。 |
 
 ## 本次维护更正记录
 
@@ -143,5 +143,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.8](ACCEPTANCE-0.17.8.md) | R28共同target的D16请求、限定CPU／race、真实GPU控点及只读Open／同Doc恢复PNG；Save0／新PID保存副本冷开0 | [R28](R28-NATIVE-DEPTH-PLAN.md) |
 | [0.17.9](ACCEPTANCE-0.17.9.md) | R29普通GEOS默认UV与entry矩阵、材质域和共同效果身份；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R29](R29-NATIVE-UV-PLAN.md) |
 | [0.17.10](ACCEPTANCE-0.17.10.md) | R30普通模型Game源版本资格、有序LITE报价与纯效果缓存；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R30](R30-NATIVE-VERSION-PLAN.md) |
+| [0.17.11](ACCEPTANCE-0.17.11.md) | R31普通GEOS Game外观量化与Legacy分域；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R31](R31-NATIVE-APPEARANCE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

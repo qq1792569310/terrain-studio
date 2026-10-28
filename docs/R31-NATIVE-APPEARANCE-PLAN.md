@@ -78,3 +78,8 @@ C沿[R30已修公开HTTP侧车](../tmp/r30-native-version-20261028/c/http-r0/REA
 本轮`tmp/r31-native-appearance-20261028/`全组上限96MiB；此前`tmp/r31-render-review-20261028/`调查32MiB另计。EXE、test.exe、go-work、PNG、派生图和保存副本入`bin/0.17.11/`新槽单独记账，逻辑估计不冒Go heap／驱动峰值。Go/gofmt使用[根实核的本轮项目telemetry目录与off](../tmp/r31-native-appearance-20261028/root/tool-environment-r0/summary.json)，仅设置本轮mode并核实际go env，没有新改全局mode；运行过程如实记录；不得读改`config.json`或计算文件hash。旧R25清理两次自动审批仅报`blocked by policy`，保原记录不重试、不绕过；不改FW／第三方或旧验收。
 
 [Game岸浪加载与失败槽](../tmp/r31-render-review-20261028/c/candidate-review-r0.md)是后续单独候选，需保原变体随机域且不能把V3 unsupported冒原生拒绝；水回调、雾世界参数、普通DOO出生时钟、局部灯／DNC及未证格式各按已有具名边界分域，不作本批共同前置。正式验收如后续获授权应记录实际源及运行结果；无原Game像素配对、全游戏／完整FX或KKWE真实编辑完成声明。
+
+
+## 2026-10-28 限定验收记录
+
+实际限定门与失败更正见[0.17.11报告](ACCEPTANCE-0.17.11.md)：四包类型、CPU／race各10主62子、唯一GPU四控区324像素及公开作者／恢复／Save1／同EXE新PID冷开通过；实际产品与这些验证使用干净实施来源 f43664badf43e77fd5680cfee506d4576b1b2b23。首次helper目录错误和成功空实例被误判后停止的责任分域保原，不回填网络失败。验收检查点保存状态见[根回执](../tmp/r31-native-appearance-20261028/root/checkpoint-saved-r0.json)；不预填后续提交号，也不扩成原Game像素配对或完整目标通过。
