@@ -302,3 +302,7 @@ tmp本轮32MiB，根完整原始日志按明确例外；test.exe／go-work／EXE
 ## 2026-10-29 整批实施授予附记
 
 [正式计划根审](../tmp/r37-game-node-arithmetic-20261029/root/plan-review-r0.json)通过后，按[整批实施授予](../tmp/r37-game-node-arithmetic-20261029/root/implementation-grant-r0.json)开始61条白名单及本轮临时工具／独立expected施工。旧26975B正文保持；实际进度只见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。owner仅在[实际工具环境](../tmp/r37-game-node-arithmetic-20261029/root/tool-environment-r0/summary.json)内核Go前后env与gofmt及PS／Python语法，B按授予生成／验证SPV，不编译、运行测试／产品／HTTP／GPU或生成实际地图。全部实现和事前gold交齐后停写，根源审串行保存后再集中验证；本附记不预填通过，R36实际clean7ff来源和旧证据不变。
+
+## 2026-10-29 限定功能门与清理未闭附记
+
+依据[根功能汇总](../tmp/r37-game-node-arithmetic-20261029/root/functional-acceptance-r0.json)及[本次维护授予](../tmp/r37-game-node-arithmetic-20261029/root/acceptance-docs-grant-r0.json)，本轮限定功能门通过；实际CPU／race、GPU／产品／HTTP与侧车来源、失败及独立期望修订分别见[0.17.16限定功能报告](ACCEPTANCE-0.17.16.md)，不改原合同或回填历史通过。[精确清理被自动审批拒绝](../tmp/r37-game-node-arithmetic-20261029/root/cleanup-blocked-r0.json)，执行未开始、0删除且不绕过，封口清理未闭，roundFullyClosed=false。原26975B审定前缀及实施附记逐字保持；当前状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，完整目标仍active，KKWE未启动。

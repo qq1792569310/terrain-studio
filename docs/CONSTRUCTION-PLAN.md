@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R37 Game KGTR／KGSC有限节点算术完整计划](R37-GAME-NODE-ARITHMETIC-PLAN.md)；保V3选点／冷hint兼容，不冒R35 M+18或完整原生节点历史已闭。仍先War3真实渲染、后KKWE真实编辑。 |
-| 版本 | 拟0.17.16，已授整批实施，尚未构建／验收；实际产品仍[R36／0.17.15](ACCEPTANCE-0.17.15.md)的clean7ff来源，EXE21096448B保持。 |
-| 阶段 | [正式计划根审](../tmp/r37-game-node-arithmetic-20261029/root/plan-review-r0.json)已通过；当前按[整批实施授予](../tmp/r37-game-node-arithmetic-20261029/root/implementation-grant-r0.json)形成完整源码／SPV／测试／独立expected和工具，尚未集中验收。完整目标active，KKWE未启动。 |
-| 基线提交 | R37规划基线5a55050209b4fd069ebba1aa3af797f5f7fe9cc8；R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af，实际构建／功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5，不以后置维护替换。 |
-| 允许的未提交改动 | 仅实施授予中的61条及当轮A／B／C临时输入、工具和事实；R37计划仅日期追加实施限制，本表仅顶部十字段，三合同保已审正文。R17／R20／R35／R36历史页和既封证据冻结。 |
-| 本批白名单 | A25／B21／C10／Docs5，共61条；精确源码／测试／shader／维护路径及owner边界以整批实施授予为准，不外借白名单。 |
-| 下一步 | owner交齐完整源码／SPV／独立expected和实际工具事实后停写；根串行源审保存完整实现，再集中类型4包、CPU／fresh race24主26新子、唯一GPU及主冷HTTP。 |
-| 禁做项 | owner不编译／类型／测试／产品／HTTP／GPU或生成实际输入；Go只按已核环境前后env与gofmt，B可生成／静态验证已授SPV。不新原机／PE／IDA／客户端取证，不read／stat／scan配置，不hash；rg显式排除config.json；owner不Git或清理，根串行Git不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 三链新算术／proof／内生IEEE／半候选域绑定／实际布局报价及有限可见见证需实施后实测；原生cursor／M+18用户未交不重问。雾、PREM、附件／灯等余项独立，不作共同前置。 |
-| 最近验证 | 本轮三方设计与正式计划已根审，20个旧main声明已核存在，真实工具环境已具名冻结；owner仅形成静态实现，最终subselection、集中类型和所有功能门尚未执行。R36既有结论只按已封报告保持，不冒R37通过。 |
+| 轮次 | [R37 Game KGTR／KGSC节点算术](R37-GAME-NODE-ARITHMETIC-PLAN.md)限定功能门已验证；[0.17.16报告](ACCEPTANCE-0.17.16.md)分列实际来源与未闭项。仍先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 实际产品0.17.16，EXE21127168B，CLI／PE AMD64与实际三SPV embed通过；不立下一版本。旧版报告保形成时事实。 |
+| 阶段 | [根功能汇总](../tmp/r37-game-node-arithmetic-20261029/root/functional-acceptance-r0.json)确认限定功能门通过；[清理自动审批拒绝](../tmp/r37-game-node-arithmetic-20261029/root/cleanup-blocked-r0.json)，26测试EXE／11空work保留、0删除，封口清理未闭，roundFullyClosed=false。完整目标active，KKWE未启动。 |
+| 基线提交 | 本次维护基线0520a2b1eaeeae8ac8819b3ff3693e45f4a67041；GPU／EXE／HTTP实际clean0520，CPU／race实际clean33fdc4a25d833e695e395ef939710423f3978497，侧车实际9292f28源。后置文档保存不替换实际执行来源。 |
+| 允许的未提交改动 | [本次四页维护](../tmp/r37-game-node-arithmetic-20261029/root/acceptance-docs-grant-r0.json)保存后跟踪未提交改动为0；产品／测试／工具／gold／旧页冻结，不因维护重跑构建或功能。 |
+| 本批白名单 | README只一报告入口；本文件只顶部十字段及本轮索引一条；新增ACCEPTANCE-0.17.16；R37计划只日期追加，原26975B及既封附记保全。 |
+| 下一步 | 清理按拒绝现状保留且不绕过；后续只沿已有资料继续原生渲染源审，不擅立新产品轮次／API／预算。 |
+| 禁做项 | 当前维护不执行Go／gofmt／编译／测试／产品／HTTP／GPU／侧车，不改源码／工具／gold／历史，不重试或变通绕过清理审批。不新原机／PE／IDA／客户端取证，不read／stat／scan配置或hash；rg显式排除config.json。owner不Git或清理；Git仅根串行，不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 本轮封口清理未闭；M18实际writer用户尚未交不重问，KGRT两叶及完整原机时间／像素、混合坏triangle整裁、GUI Close／device-loss等未验边界见报告。局部余项不作全项目共同前置。 |
+| 最近验证 | CPU／fresh race各24主84子／4包、26新子；唯一GPU405点；真实0.17.16 EXE、主冷HTTP、Save1／独立25成员审计／冷Save0、两产品PNG及两StrictStop均通过。26测试EXE共688661928B仍在，清理0删除，不称完整轮次已收口。 |
 
 ## 本次维护更正记录
 
@@ -147,5 +147,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.12](ACCEPTANCE-0.17.12.md) | R32 Game岸浪二进制请求分派、原声明拒绝槽及无RIBB派生时基窄修；限定CPU／race与真实岸格维护／恢复／保存冷开，无独立GPU新主 | [R32](R32-NATIVE-SHORE-PLAN.md) |
 | [0.17.14](ACCEPTANCE-0.17.14.md) | R34 Game GEOA-alpha／KMTA全模式、宿主carry／preF／结果发布及暖冷恢复；限定CPU／race、324点GPU与公开维护／Save1／新PID冷开 | [R34](R34-NATIVE-SCALAR-PLAN.md) |
 | [0.17.15](ACCEPTANCE-0.17.15.md) | R36 Game GEOA-alpha／KMTA local hint历史；限定CPU／race、162点GPU、真实自然loop与暖恢复／Save1／新PID同local目标冷seek | [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md) |
+| [0.17.16](ACCEPTANCE-0.17.16.md) | R37 KGTR／KGSC算术与三链内部IEEE；限定CPU／race、405点GPU、主冷维护／保存功能门通过，封口清理未闭 | [R37](R37-GAME-NODE-ARITHMETIC-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
