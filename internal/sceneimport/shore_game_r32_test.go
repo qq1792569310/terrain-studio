@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"unsafe"
@@ -17,6 +18,7 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/slk"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -78,6 +80,23 @@ func r32LegacyLoad(i *importer, path string) (render.ModelAsset, error) {
 }
 func r32FilesWithModel(name string, body []byte) resourceMap {
 	return resourceMap{name: body, "a.blp": fixtureMips(), "b.blp": fixtureMips(), "c.blp": fixtureMips()}
+}
+
+// SYLK只将双引号加倍；资源路径中的反斜线必须按原字节写入。
+func r32FormalWaterSLK(row map[string]string) []byte {
+	keys := make([]string, 0, len(row))
+	for key := range row {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	quote := func(value string) string { return `"` + strings.ReplaceAll(value, `"`, `""`) + `"` }
+	var table strings.Builder
+	table.WriteString("ID;PWXL;N;E\nC;X1;Y1;K\"waterID\"\nC;X1;Y2;K\"LSha\"\n")
+	for n, key := range keys {
+		fmt.Fprintf(&table, "C;X%d;Y1;K%s\nC;X%d;Y2;K%s\n", n+2, quote(key), n+2, quote(row[key]))
+	}
+	table.WriteString("E\n")
+	return []byte(table.String())
 }
 
 func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
@@ -350,11 +369,19 @@ func r32FormalShoreRecovery(t *testing.T) {
 	row["height"], row["shoredir"] = "0", "shore"
 	row["shoresvar"], row["shoresfile"] = "1", "bad"
 	row["shoreicvar"], row["shoreicfile"] = "1", "good"
-	files[`terrainart\water.slk`] = bytes.ReplaceAll(r13ShoreTable(row, ""), []byte("YSha"), []byte("LSha"))
+	files[`terrainart\water.slk`] = r32FormalWaterSLK(row)
 	for name, body := range r5WaterFiles() {
 		if strings.HasPrefix(name, `water\`) {
 			files[name] = body
 		}
+	}
+	waterTable, parseErr := slk.Parse(files[`terrainart\water.slk`])
+	if parseErr != nil || waterTable.Get("LSha", "texfile") != `Water\Frame` {
+		t.Fatal("正式冷图的SYLK水贴图前缀不是单反斜线：", parseErr)
+	}
+	field, present := waterTable.Cell("LSha", "texfile")
+	if !present || field.Kind != slk.CellString || field.MalformedQuote || field.Token != `"Water\Frame"` || len(files[`water\frame00.tga`]) == 0 {
+		t.Fatal("正式冷图水贴图字符串或首帧成员前置不合法：", field)
 	}
 	files[`shore\bad\bad0.mdl`] = []byte(r13ResourceFX)
 	files[`shore\good\good0.mdl`] = r3SourceModel()

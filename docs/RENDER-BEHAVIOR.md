@@ -2,7 +2,7 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
-[R32岸浪请求/失败槽合同](R32-NATIVE-SHORE-PLAN.md)限定Game岸浪实际.mdl请求、按声明count抽槽及已证原生失败时跳过；保Legacy分派和原共享Quote、资源错误/不支持、原物理效果源与恢复边界；目录身份显式区分私有请求模式。成功Stand的一般rarity位级差异另审，不由本合同宣称完整Game动画；实施状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+[R32岸浪请求／拒绝槽合同](R32-NATIVE-SHORE-PLAN.md)限定Game岸浪原.mdl请求先.mdx后.mdl、胜出正文走二进制、按原声明count先抽槽及已证原拒时跳过；资源错误／不支持不冒原拒，Legacy分派、共享Quote、物理效果源和恢复边界保持。[派生时基修复追加](R32-NATIVE-SHORE-PLAN.md#2026-10-28首轮真实open失败后的派生时基修复追加)保无RIBB岸浪自己的local／GLBS适配，只撤错误的文档global相等假设，保相机及全部身份／采样／digest门；普通DOO与RIBB原合同保持。该兼容修复不宣称一般Game GLBS或Stand rarity位级等价；限定证据见[0.17.12报告](ACCEPTANCE-0.17.12.md)，当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 [R31普通GEOS外观量化合同](R31-NATIVE-APPEARANCE-PLAN.md)以Game已证逐步float32运算处理静／动GEOA及KMTA字节，现有Legacy路径、原RawAlpha／轨道／节点／FX、整数层色组合、队列和shader保持各自域。合法临界值可跨AlphaRef4；[0.17.11报告](ACCEPTANCE-0.17.11.md)记录限定CPU／race、GPU控点和作者／恢复／保存冷开，未扩成原机配对像素或完整渲染目标。状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
@@ -61,7 +61,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 荒芜 | 现存荒芜选图/显示及干陆置清、暖派生/显示开关/历史/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | 任意荒芜高度、复杂混合域未统一开放；ShowBlight仅显示状态 |
 | cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略 |
 | 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效 |
-| 岸浪与PRE2 | 实际三族模型、W3I崖/滚岸门、原mask/变体/Stand、必要通用PRE2模拟/材质/common24B kind2/quad、局部生灭和暖恢复；[0.14](ACCEPTANCE-0.14.0.md) | 原机逐像素未对照；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
+| 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2和R16 RIBB；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | R16受支持域已过唯一GPU／HTTP／保存冷开；PREM／附件／其余分支和完整排序仍未闭，不能由PRE2推出全部FX |

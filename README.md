@@ -2,6 +2,8 @@
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
+[R32岸浪合同](docs/R32-NATIVE-SHORE-PLAN.md)采用Game二进制请求分派和原声明有序拒绝槽；成功才构造模型并选择Stand，无RIBB岸浪保实例时间适配与完整帧身份门。真实构建来源、局部维护／保存冷开、两类首次失败及未验边界见[0.17.12报告](docs/ACCEPTANCE-0.17.12.md)；当前进度仍只见唯一状态表。
+
 2026-10-28：[0.17.10／R30限定验收](docs/ACCEPTANCE-0.17.10.md)记录Game普通模型源版本资格、LITE有序报价、纯效果缓存，以及有限CPU／race、真实GPU和作者／恢复／保存冷开证据；首次冷开侧车失败与后续新PID重验分开保留。完整War3渲染一致与KKWE真实编辑仍未完成。
 
 2026-10-28：[0.17.7／R27限定验收](docs/ACCEPTANCE-0.17.7.md)记录共享MDX的SNDS结构错误传播、普通模型和DNC不同失败域，以及有限CPU／race和真实产品只读HTTP新帧／PNG。合法SNDS的声音消费者仍未实现，Save／新PID冷开和独立GPU没有新增验证；完整War3渲染一致与KKWE真实编辑仍未完成。
@@ -63,7 +65,7 @@ VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特�
 
 窗口提供中文原生菜单、模型/纹理选择、Open/SaveAs 对话框与浏览操作。外部 AI 通过有界 loopback HTTP/MCP 编辑和观察，界面内不内置聊天；接入方式见[协议与证据](docs/PROTOCOL-AND-EVIDENCE.md)。新增地形作者能力和验收继续走 HTTP/MCP，不恢复已取消的 GUI 编辑要求。
 
-构建入口为 [scripts/build.ps1](scripts/build.ps1)，工具从PATH/配置发现。R24修复正式build的GOTMPDIR至全新bin go-work，实际所请／所用路径相等；[已测EXE](docs/ACCEPTANCE-0.17.4.md)为20583424B，来源46a06e3加构建时两测试与一脚本dirty，2105选源保持。R24仅跑冻结15主／3包，CPU11＋3＋1归并及首次race，未跑整仓或旧R16大集合；历史集合与前版结果仍见对应报告。
+构建入口为[scripts/build.ps1](scripts/build.ps1)，工具从PATH／明确配置发现，build work与对象进入本版全新bin go-work。实际EXE、CLI／PE版本、真实提交加工作区来源、生产选源及requested／actual目录见各版验收报告；[0.17.12来源](docs/ACCEPTANCE-0.17.12.md#行为与实际构建来源)保实际执行时五条dirty，后续保存提交不得替代。验证范围按当轮授权，不直接运行整仓或沿用旧R16大集合。
 
 EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊断和 scratch 只写 `tmp/`，两者均忽略。单 EXE 离开源码后以安装目录为工作根，或以绝对 `-project` 指定；`--version` 不释放 DLL 或创建工作目录。原地图与客户端只读，不共享 V2 可变配置或输出。
 
@@ -74,6 +76,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [R32 Game岸浪请求与失败槽合同](docs/R32-NATIVE-SHORE-PLAN.md)：有序声明槽、严格来源/格式缓存及作者恢复保存；状态见唯一当前表。
+- [0.17.12／R32验收报告](docs/ACCEPTANCE-0.17.12.md)：实际非clean构建来源、请求／拒绝槽、派生时基窄修与真实维护／保存冷开证据及失败边界。
 - [R31 Game普通GEOS外观量化合同](docs/R31-NATIVE-APPEARANCE-PLAN.md)：GEOA／KMTA逐步float32与Legacy分域，状态见唯一当前表。
 - [0.17.11／R31验收报告](docs/ACCEPTANCE-0.17.11.md)：实际构建、限定外观量化、GPU和作者／保存冷开证据及启动更正。
 - [R30 Game普通模型源版本资格与LITE报价计划](docs/R30-NATIVE-VERSION-PLAN.md)：显式Game源资格、共享报价及纯效果缓存边界；状态见唯一当前表。

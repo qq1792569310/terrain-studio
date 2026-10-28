@@ -16,6 +16,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/slk"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
@@ -77,13 +78,23 @@ func r32InstallColdCreditFixture(t *testing.T, owner *ProcessRuntime) {
 		sort.Strings(keys)
 		var table strings.Builder
 		table.WriteString("ID;PWXL;N;E\nC;X1;Y1;K\"waterID\"\nC;X1;Y2;K\"LSha\"\n")
+		// SYLK仅将内部双引号加倍，不采用Go字符串反斜线转义。
+		quote := func(value string) string { return `"` + strings.ReplaceAll(value, `"`, `""`) + `"` }
 		for n, key := range keys {
-			fmt.Fprintf(&table, "C;X%d;Y1;K%q\nC;X%d;Y2;K%q\n", n+2, key, n+2, row[key])
+			fmt.Fprintf(&table, "C;X%d;Y1;K%s\nC;X%d;Y2;K%s\n", n+2, quote(key), n+2, quote(row[key]))
 		}
 		table.WriteString("E\n")
 		files[`terrainart\water.slk`] = []byte(table.String())
 		files[`ui\miscdata.txt`] = append(files[`ui\miscdata.txt`], []byte("\n[Water]\nMinDepth=10\nMaxDepth=74\nDeepLevel=42\nWavesDepth=16\n")...)
 		files[`water\frame00.tga`] = bytes.Clone(files["pixel.tga"])
+		waterTable, parseErr := slk.Parse(files[`terrainart\water.slk`])
+		if parseErr != nil || waterTable.Get("LSha", "texfile") != `water\frame` {
+			t.Fatal("冷信用夹具的SYLK水贴图前缀不是单反斜线：", parseErr)
+		}
+		field, present := waterTable.Cell("LSha", "texfile")
+		if !present || field.Kind != slk.CellString || field.MalformedQuote || field.Token != `"water\frame"` || len(files[`water\frame00.tga`]) == 0 {
+			t.Fatal("冷信用夹具水贴图字符串或首帧成员前置不合法：", field)
+		}
 		files["native.tga"] = bytes.Clone(files["pixel.tga"])
 		files[`shore\bad\bad0.mdl`] = []byte("text")
 		binaryModel, err := mdx.CompileMDL([]byte(r32StandSource))

@@ -151,3 +151,15 @@ A后续以冻结正文为基础，仅改LSha的shoreDir及S/OC/IC stem：S使用
 [R31实际汇总](../tmp/r31-native-appearance-20261028/root/verification-summary-r0.json)：四包类型约2.12/12.24/6.02/6.41秒，10主CPU约8.90秒、race约52.19秒；GPU编译/进程约2.41/2.75秒，暖/冷HTTP约5.75/3.84秒，均是旧范围而非R32预测。B对三路径与runner最小适配估30–60分钟，C对槽/严格读取、测试和HTTP侧车适配估2–4小时，均未测人工估计；A独立输入、真实运行及峰值目前未知。不新造分批归并、GPU矩阵或新的作者/身份框架。
 
 本合同不宣称原生实机配对像素、真实显卡物理内存峰值、正常GUI Close/device-loss、全局模型cache或完整 Game 动画。完整目标先继续渲染一致，之后才做 KKWE 真实编辑；局部待证不扩成全项目共同前置。
+
+## 2026-10-28：首轮真实Open失败后的派生时基修复追加
+
+本节是完整实现检查点之后、集中验证阶段的增量授权，依据[根修复授予](../tmp/r32-native-shore-20261028/root/renderer-time-repair-grant-r0.json)与[A时基审查](../tmp/r32-native-shore-20261028/a/shore-time-contract-review-r0.json)。前文原计划及旧13主／3包、renderer生产未改的记录保其形成时范围；以下仅替代本次修复所涉写集与后续集中验证范围，不回填通过。
+
+首轮真实Open主作业失败，首因见[原始stderr第40行](../tmp/r32-native-shore-20261028/c/http-r0/launch/r32-http-main-r0/process.stderr.log#L40)与[失败后公开状态](../tmp/r32-native-shore-20261028/root/http-open-failure-state-r0.json)：无RIBB岸浪派生mesh的实例`Time.GlobalElapsedMS`被要求等于整帧文档global。实际相机Present为true，Ready样本3的global为267ms，失败样本4的文档global为300ms；33ms经原水float秒再乘1000截断可得32ms，实例局部累积可为299而文档为300。299是已核源码算术的可达解释，公开DTO未直接采到逐模型局部Time，不能写成实采值。stderr第42–43行的“已有未呈现作者尾部”是后继失败，不能替代首因或将failed记作通过。[原驱动失败](../tmp/r32-native-shore-20261028/root/http-main-r0/failure.json)与[C只读审查](../tmp/r32-native-shore-20261028/c/http-failure-review-r0.json)保原；失败实例已按[StrictStop原件](../tmp/r32-native-shore-20261028/c/http-r0/stop/r32-failed-main-stop-r0/summary.json)核OS／service身份后受控停止，该结果不冒正常GUI Close或device-loss验收。
+
+本次保旧无RIBB岸浪以`waterIncrement`推进实例`sequenceElapsed`及原local／GLBS适配，不把文档global塞入`effect_frame.go`，不改水delta的float换算、动作、冻结、随机或暖恢复。B只撤销`derived.Time.GlobalElapsedMS == frame.GlobalElapsedMS`的错误统一假设，保`NativeCamera.Present`、当前Doc／scene／simulation／sample、模型id／generation／source／ordinal及全部`PrepareSampleKey`、`Sample`和digest校验；普通DOO原同域时基校验不改。实际含RIBB仍由已有model-owned publication及逐GLBS强绑定提供共同GEOS／PRE2／RIBB采样。保旧无RIBB适配是当前V3兼容合同，不等于一般Game GLBS原机producer已证；本修不扩成完整Game控制器／clone／pause／重置等价结论，也不以真实正例“没有GLBS”作为前提。
+
+本次增量白名单仅B的`internal/render/pre2_derived.go`、新`internal/render/derived_timing_r32_test.go`，以及C对本计划的末尾追加；临时runner另为新`tmp/r32-native-shore-20261028/b/run-related-r1.ps1`。C不得修改app／sceneimport、原两份R32测试或其它维护文件。原[runner](../tmp/r32-native-shore-20261028/b/run-related.ps1)、所有旧结果、输入图、独立gold及首轮失败冻结；新runner使用新槽并如实记录来源，不覆盖或回填旧记录。
+
+新增唯一renderer消费者主为`TestR32DerivedClassicTimingContract`，验证合法无RIBB派生模型可以保不同于文档global的实例时基，并核实际局部／GLBS轨道采样及相机、来源、代次、旧帧与普通DOO原同域拒绝门。后续集中CPU／fresh race由旧13主／3包加为14主／4包，类型仍为mdx／render／sceneimport／app四包；不加GPU新主或无关旧回归。owner只做格式及适用AST静态核，Go／测试／产品／HTTP／进程仍由根集中执行。修复和静态交接不代表集中验证通过；实际新构建、原公开维护／保存／冷开与帧证据仍待根执行并按真实来源记录。

@@ -62,7 +62,7 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 			}
 		}
 		if source.asset.Definition != nil {
-			if source.asset.Ribbon == nil && d.Time.GlobalElapsedMS != input.GlobalElapsedMS || !r.view.NativeCamera.Present {
+			if !r.view.NativeCamera.Present {
 				return nil, modelTokens{}, fmt.Errorf("%w：派生mesh时基/相机", ErrConflict)
 			}
 			in := mdx.ClassicSampleInput{Time: d.Time, InstanceWorld: war3World(d.World), Camera: r.view.NativeCamera, Opacity: d.Appearance.Opacity}
