@@ -8,11 +8,11 @@
 |---|---|
 | 轮次 | [R39 Game普通GEOS完整排序键](R39-GAME-GEOS-SORT-KEY-PLAN.md)已完成[限定验收](ACCEPTANCE-0.17.18.md)；先War3真实渲染、后KKWE真实编辑。R37被拒清理保持原边界。 |
 | 版本 | 实际已验0.17.18，EXE21130752B／ticks639288253132567767，CLI／PE／应用同版、AMD64；真实构建来源clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替来源。 |
-| 阶段 | [功能汇总](../tmp/r39-game-geos-sort-key-20261029/root/functional-acceptance-r0.json)、[清理回执](../tmp/r39-game-geos-sort-key-20261029/root/cleanup-result-r0.json)及[收口复核](../tmp/r39-game-geos-sort-key-20261029/root/closeout-input-check-r0.json)完成R39限定闭包；最终六文档待根审并串行保存。fullGoalComplete=false，KKWE未启动。 |
+| 阶段 | R39限定功能与清理已闭，[限定验收检查点5907950](../tmp/r39-game-geos-sort-key-20261029/root/acceptance-saved-r0.json)已保存，完整提交59079500bf6b0faec5885f4b01ee2c7af7eb7da4。实际构建与最终功能来源仍为clean c8ac42788b4e95c8e685dde4014ba11ef87319ab；完整Goal active／fullGoalComplete=false，KKWE未启动。 |
 | 基线提交 | 接续11cc22dd0b1dd325c28fac2e788fa28d06207d4d；计划与完整实现／首type及输入侧车clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，首修复0fa42b861fe6b288adc49c88325ca7b39fb65cf2，最终功能／产品clean c8ac42788b4e95c8e685dde4014ba11ef87319ab。旧R38真实来源沿原报告。 |
-| 允许的未提交改动 | 仅根[最终文档授权](../tmp/r39-game-geos-sort-key-20261029/root/acceptance-document-grant-r0.json)六页及C静态交付事实；生产、测试、工具、三oracle与失败原件冻结，保留无关改动。 |
-| 本批白名单 | 新ACCEPTANCE-0.17.18报告；R39计划日期追加；本表顶部与索引新增R39；README原R39入口补报告；R17需求／入账两页日期追加TXAN补证更正。完整旧前缀28169／16003／24295B保持。 |
-| 下一步 | 根审六页静态事实并串行保存限定验收检查点；随后只进入TXAN内部UV IEEE／proof／身份完整设计，尚未授产品实施。已收两linear叶不重索，M18不重问。 |
+| 允许的未提交改动 | 本次仅本页指定四字段状态校正与C静态事实；当前无新产品／测试／工具授权，源码、三oracle、失败原件及其它已存文档保持，保留无关改动。 |
+| 本批白名单 | 仅docs/CONSTRUCTION-PLAN.md顶部“阶段／允许的未提交改动／本批白名单／下一步”四字段及c/status-doc-facts-r0.json；不改六页验收已存正文、历史索引或表外内容。 |
+| 下一步 | 进入TXAN内部UV IEEE／proof／身份完整设计；当前无新产品／测试／工具实施授权。已收两linear叶不重索，M18不重问。 |
 | 禁做项 | 本文档批不改源码／测试／工具／gold，不Go／编译／测试／产品／HTTP／GPU／Add-Type／清理或owner Git；不新原机／PE取证、文件hash或配置read／stat／scan，rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
 | 待证假设 | TXAN当前界定外部算法缺项0，但内部特殊UV消费与完整proof／身份设计未闭、未实现；天气Game实际创建输入及原机FP／NaN载荷／CRT末位／配对像素与完整1:1仍按分域未证。M18尚未补交不作共同阻断。7n不冒物理峰值证明。 |
 | 最近验证 | CPU／fresh race各26主52直接子／四包16组，24.9488267s／167.9125488s通过；唯一405点GPU、13runs／1728B；主Save1／25成员独立audit／新PID冷Save0、两PNG／两StrictStop通过，根已看三图。本轮21测试EXE560637802B及9空目录已清，旧102＋新13保全；两次CPU失败与未验范围见报告。 |
