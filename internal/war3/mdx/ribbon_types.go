@@ -8,10 +8,18 @@ import (
 const RibbonCompilerABI uint32 = 1
 
 var (
-	ErrRibbonInput       = errors.New("RIBB输入无效")
-	ErrRibbonUnsupported = errors.New("RIBB实际消费者尚未支持")
-	ErrRibbonBudget      = errors.New("RIBB完整候选超过预算")
+	ErrRibbonInput          = errors.New("RIBB输入无效")
+	ErrRibbonUnsupported    = errors.New("RIBB实际消费者尚未支持")
+	ErrRibbonBudget         = errors.New("RIBB完整候选超过预算")
+	ErrNativeBinaryRejected = errors.New("原Game二进制读取器明确拒绝")
 )
+
+// 只由Game岸浪专用报价在已证guard处包装，旧错误正文和原因链保持。
+type nativeBinaryRejectedError struct{ cause error }
+
+func (e nativeBinaryRejectedError) Error() string        { return e.cause.Error() }
+func (e nativeBinaryRejectedError) Unwrap() error        { return e.cause }
+func (e nativeBinaryRejectedError) Is(target error) bool { return target == ErrNativeBinaryRejected }
 
 func riberr(s string) error { return fmt.Errorf("%w：%s", ErrRibbonInput, s) }
 func ribbonCopy[T any](source []T) []T {

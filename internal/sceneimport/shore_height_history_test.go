@@ -56,7 +56,7 @@ func r13ShoreHeightHistory(t *testing.T) {
 	if err = i.prepareSpecial(p, r9Seed(p), doodads, nil, builder, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err = i.prepareWaterAndShore(p, nil); err != nil {
+	if err = i.prepareWaterAndShoreWithMode(p, nil, shoreRequestLegacy); err != nil {
 		t.Fatal(err)
 	}
 	if err = i.prepareR2Resources(p, r9Seed(p), ground, doodads, nil); err != nil {
@@ -69,7 +69,7 @@ func r13ShoreHeightHistory(t *testing.T) {
 		t.Fatal("真实普通水、三族岸浪与完整层级冷准备未闭", p.Shore)
 	}
 	for _, family := range p.Shore.Families {
-		if len(family) != 1 || family[0].PRE2 == nil || len(family[0].PRE2Textures) != 2 {
+		if len(family.Slots) != 1 || family.Slots[0].State != ShoreSlotReady || family.Slots[0].Asset.PRE2 == nil || len(family.Slots[0].Asset.PRE2Textures) != 2 {
 			t.Fatal("岸浪目录未真正准备MDL/PRE2及逐发射器纹理")
 		}
 	}

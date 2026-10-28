@@ -270,6 +270,164 @@ func (i *importer) modelRead(name string) ([]byte, func(), error) {
 	return data, release, nil
 }
 
+// 岸浪模型候选需明确区分真实缺席和失败查询，不借布尔Has或纹理回退语义。
+func (i *importer) modelReadShore(name string) ([]byte, func(), error) {
+	name = strings.ReplaceAll(strings.TrimSpace(name), "/", `\`)
+	if i.ctx != nil {
+		if err := i.ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+	}
+	sized, ok := i.doc.(interface{ OriginalMemberSize(string) (uint64, error) })
+	if !ok {
+		return nil, nil, fmt.Errorf("岸浪模型源%s没有地图只读尺寸能力", name)
+	}
+	n, err := sized.OriginalMemberSize(name)
+	origin := "map"
+	var reader interface {
+		HasSource(string) (bool, string, error)
+		SizeSource(string) (uint64, string, error)
+		ReadSource(string) ([]byte, string, error)
+	}
+	if err == editdoc.ErrMemberNotFound {
+		var capable bool
+		reader, capable = i.game.(interface {
+			HasSource(string) (bool, string, error)
+			SizeSource(string) (uint64, string, error)
+			ReadSource(string) ([]byte, string, error)
+		})
+		if !capable {
+			return nil, nil, fmt.Errorf("岸浪模型源%s缺少严格客户端来源能力", name)
+		}
+		present, selected, queryErr := reader.HasSource(name)
+		if queryErr != nil {
+			return nil, nil, &ResourceReadError{Path: name, Source: selected, Cause: queryErr}
+		}
+		if !present {
+			if selected != "" {
+				return nil, nil, fmt.Errorf("岸浪模型%s缺席查询仍带胜出来源", name)
+			}
+			return nil, nil, fmt.Errorf("%w：%s", errShoreCandidateMissing, name)
+		}
+		n, origin, err = reader.SizeSource(name)
+		if err != nil {
+			return nil, nil, &ResourceReadError{Path: name, Source: origin, Cause: err}
+		}
+		if selected == "" || origin != selected {
+			return nil, nil, fmt.Errorf("岸浪模型%s存在性与尺寸来源漂移：%s→%s", name, selected, origin)
+		}
+	} else if err != nil {
+		return nil, nil, &ResourceReadError{Path: name, Source: origin, Cause: err}
+	}
+	if n > uint64(^uint(0)>>1) {
+		return nil, nil, errors.New("岸浪模型源尺寸不能由本机int索引")
+	}
+	release, err := i.modelBank().hold("encoded", n)
+	if err != nil {
+		return nil, nil, err
+	}
+	if i.modelStage != nil {
+		names, e := modelSum(uint64(len(name)), uint64(len(origin)))
+		if e != nil {
+			release()
+			return nil, nil, e
+		}
+		names, e = modelMul(names, 2)
+		if e != nil {
+			release()
+			return nil, nil, e
+		}
+		upper, e := modelSum(uint64(unsafe.Sizeof(ResourceSource{})), names, 320)
+		if e != nil {
+			release()
+			return nil, nil, e
+		}
+		if e = i.modelStage.add(upper); e != nil {
+			release()
+			return nil, nil, e
+		}
+	}
+	var data []byte
+	readOrigin := origin
+	if reader == nil {
+		data, err = i.doc.ReadOriginalMember(name)
+	} else {
+		data, readOrigin, err = reader.ReadSource(name)
+	}
+	if err != nil {
+		release()
+		return nil, nil, &ResourceReadError{Path: name, Source: readOrigin, Cause: err}
+	}
+	if readOrigin != origin || uint64(len(data)) != n {
+		release()
+		return nil, nil, fmt.Errorf("岸浪模型%s在Size与Read之间来源/尺寸漂移：%s/%d→%s/%d", name, origin, n, readOrigin, len(data))
+	}
+	i.record(name, origin, data)
+	actual := i.source(name)
+	if i.modelStage != nil {
+		if i.modelStage.sources == nil {
+			i.modelStage.sources = map[string]ResourceSource{}
+		}
+		i.modelStage.sources[actual.Path] = actual
+	}
+	return data, release, nil
+}
+
+// 岸浪槽冷叶在单次信用更新中从工作区兑换为retained，避免活分配漏账。
+func (i *importer) billShoreSlots(slots []ShoreSlot, stage *modelPreparationStage) error {
+	if stage == nil || stage.bank != i.modelBank() {
+		return errors.New("岸浪槽缺少工作区信用")
+	}
+	additions := make(map[any]uint64, 1+len(slots)*5)
+	if p := unsafe.SliceData(slots); p != nil {
+		n, err := modelMul(uint64(cap(slots)), uint64(unsafe.Sizeof(ShoreSlot{})))
+		if err != nil {
+			return err
+		}
+		additions[p] = n
+	}
+	for _, slot := range slots {
+		for _, value := range []string{slot.Requested, slot.Selected, slot.Source.Path, slot.Source.Source, slot.Source.SHA256} {
+			if len(value) == 0 {
+				continue
+			}
+			key := unsafe.StringData(value)
+			size := uint64(len(value))
+			if old, ok := additions[key]; ok && old != size {
+				return errors.New("岸浪槽同一字符串身份尺寸漂移")
+			}
+			additions[key] = size
+		}
+	}
+	b := i.modelBank()
+	cost := b.cost
+	if stage.held > cost.WorkspaceBytes {
+		return errors.New("岸浪槽工作区信用不一致")
+	}
+	cost.WorkspaceBytes -= stage.held
+	for key, size := range additions {
+		if old, ok := b.billed[key]; ok {
+			if old != size {
+				return &ModelPreparationBudgetError{"岸浪槽同分配身份尺寸漂移", size, old}
+			}
+			continue
+		}
+		var err error
+		cost.RetainedBytes, err = modelSum(cost.RetainedBytes, size)
+		if err != nil {
+			return err
+		}
+	}
+	if err := b.set(cost); err != nil {
+		return err
+	}
+	stage.held = 0
+	for key, size := range additions {
+		b.billed[key] = size
+	}
+	return nil
+}
+
 // 只计真实FX/通用shore的固定正文；纯Classic正文交还原有renderer目录预算。
 func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	b := i.modelBank()

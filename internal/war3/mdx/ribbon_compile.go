@@ -11,6 +11,15 @@ import (
 
 // 预扫不创建token／节点数组；所有parser分配的count仍须受原encoded跨度约束。
 func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64) (RibbonCompileQuote, error) {
+	return quoteRibbonCompile(source, options, maxWorkSteps, false)
+}
+
+// QuoteGameShoreCompile只扩已证原生失败分类，不扩大源版本或实际消费者资格。
+func QuoteGameShoreCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64) (RibbonCompileQuote, error) {
+	return quoteRibbonCompile(source, options, maxWorkSteps, true)
+}
+
+func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64, classifyNative bool) (RibbonCompileQuote, error) {
 	q := RibbonCompileQuote{SourceSHA: sha256.Sum256(source), SourceBytes: uint64(len(source))}
 	if options.Target != ClassicKKWEEditorD3D8 || len(source) == 0 {
 		return q, riberr("源或执行域无效")
@@ -20,26 +29,50 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if !ok || maxWorkSteps == 0 || work > maxWorkSteps {
 		return q, ErrRibbonBudget
 	}
+	if classifyNative && options.Format != ClassicBinaryMDX {
+		return q, riberr("Game岸浪报价只接受二进制格式")
+	}
 	var counts ribbonCompileCounts
 	switch options.Format {
 	case ClassicBinaryMDX:
 		if len(source) < 4 || string(source[:4]) != "MDLX" {
-			return q, riberr("MDX头无效")
+			err := riberr("MDX头无效")
+			if classifyNative && len(source) >= 4 {
+				err = nativeBinaryRejectedError{err}
+			}
+			return q, err
 		}
 		var version uint32
 		seenVersion, lightBeforeVersion := false, false
 		for p := 4; p < len(source); {
 			if len(source)-p < 8 {
-				return q, riberr("chunk头截断")
+				err := riberr("chunk头截断")
+				if classifyNative {
+					err = nativeBinaryRejectedError{err}
+				}
+				return q, err
 			}
 			sz := uint64(binary.LittleEndian.Uint32(source[p+4:]))
 			if sz > uint64(len(source)-p-8) {
-				return q, riberr("chunk跨度越界")
+				err := riberr("chunk跨度越界")
+				if classifyNative {
+					err = nativeBinaryRejectedError{err}
+				}
+				return q, err
 			}
 			tag, body := string(source[p:p+4]), source[p+8:p+8+int(sz)]
+			if classifyNative {
+				if err := nativeFixedBinarySectionError(tag, sz); err != nil {
+					return q, nativeBinaryRejectedError{err}
+				}
+			}
 			if tag == "VERS" {
 				if sz != 4 {
-					return q, riberr("VERS长度不是4")
+					err := riberr("VERS长度不是4")
+					if classifyNative && sz != 0 {
+						err = nativeBinaryRejectedError{err}
+					}
+					return q, err
 				}
 				version = binary.LittleEndian.Uint32(body)
 				seenVersion = true
@@ -52,6 +85,9 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 				lightBeforeVersion = true
 			}
 			if err := counts.chunk(tag, body, lightFixed); err != nil {
+				if classifyNative && tag == "SEQS" && sz != 0 {
+					return q, nativeBinaryRejectedError{err}
+				}
 				return q, err
 			}
 			p += 8 + int(sz)
@@ -115,6 +151,36 @@ func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 		return q, ErrRibbonBudget
 	}
 	return q, nil
+}
+
+// 仅检查work15已证的非零固定块长度；不复制节点、轨道或消费者解析。
+func nativeFixedBinarySectionError(tag string, size uint64) error {
+	if size == 0 {
+		return nil
+	}
+	switch tag {
+	case "MODL":
+		if size != 372 {
+			return riberr("MODL长度不是372")
+		}
+	case "GLBS":
+		if size%4 != 0 {
+			return riberr("GLBS长度不是4的整数倍")
+		}
+	case "TEXS":
+		if size%268 != 0 {
+			return riberr("TEXS长度不是268的整数倍")
+		}
+	case "SNDS":
+		if size%272 != 0 {
+			return riberr("SNDS长度不是272的整数倍")
+		}
+	case "PIVT":
+		if size%12 != 0 {
+			return riberr("PIVT长度不是12的整数倍")
+		}
+	}
+	return nil
 }
 
 func CompileRibbon(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (*RibbonDefinition, error) {

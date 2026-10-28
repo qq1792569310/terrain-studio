@@ -297,11 +297,13 @@ func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, erro
 				}
 				if selection.Present {
 					family := int(selection.Family)
-					if s.FamilyFacts[family].State != "complete" {
+					if family < 0 || family >= len(s.Families) || !s.Families[family].Complete() {
 						return nil, errors.New("当前实际岸浪所需族未准备")
 					}
-					for _, asset := range s.Families[family] {
-						wanted[playbackAsset{asset.Key, asset.SourceKey}] = true
+					for _, slot := range s.Families[family].Slots {
+						if slot.State == sceneimport.ShoreSlotReady {
+							wanted[playbackAsset{slot.Asset.Key, slot.Asset.SourceKey}] = true
+						}
 					}
 				}
 			}
@@ -326,9 +328,11 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 	}
 	for _, plan := range plans {
 		for _, cell := range plan {
-			for _, asset := range cell.family {
-				if err = add(asset); err != nil {
-					return err
+			for _, slot := range cell.family {
+				if slot.State == sceneimport.ShoreSlotReady {
+					if err = add(slot.Asset); err != nil {
+						return err
+					}
 				}
 			}
 		}

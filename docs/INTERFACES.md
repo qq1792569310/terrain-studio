@@ -2,6 +2,8 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+[R32岸浪内部接口合同](R32-NATIVE-SHORE-PLAN.md)拟将三族声明、顺序槽、Ready/已证NativeRejected与来源放入唯一目录；正常Prepare明确Game请求分派、Game源资格和Game材质域，旧Legacy入口保持。新增 `QuoteGameShoreCompile` 与旧Quote共用单遍core，原Quote合同不变；私有模式入目录键和恢复比较。严格来源读、实际格式缓存、冷叶信用及精确类型/私有签名见计划；不新增公网DTO或作者动作。其实施和验证只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 [R31普通GEOS外观接口合同](R31-NATIVE-APPEARANCE-PLAN.md)复用既有`ClassicMaterialGameD3D9`限定GEOA RGB／alpha、实例opacity及KMTA层字节的Game逐步float32打包；Legacy保现有x87近似。材质域与源版本资格保持独立，不新增Target／Domain／Info／公网DTO；共同raw publication、FullKey／SharedKey及效果物理源继续按原合同。实际实施与验证状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 [R30源资格接口合同](R30-NATIVE-VERSION-PLAN.md)独立于R29材质域：新增`CompileClassicGame`、`CompilePRE2Game`、`CompileRibbonGame`三入口，旧入口及共同Target保持。共享`RibbonCompileQuote.GameVersionAdmissible`仅摘要版本／顺序，Game查缓存前必须核验；二进制须见合法VERS且首VERS前无非空LITE，MDL沿原文本桥。纯效果仅真实满足Legacy资格才复用旧槽，Game独有源用资格槽而不机械拆实际Asset／SourceKey／RuntimeSourceKey；具体签名、共同LITE报价纠错及边界见计划，实施状态只见唯一当前表。`TerrainSource`、岸浪Legacy和DNC不因本合同扩域。

@@ -48,6 +48,17 @@ func r13EffectAsset(t *testing.T, geometry bool) (render.ModelAsset, render.Text
 	}
 	return model, texture
 }
+
+// 受信测试槽只用于宿主生命周期；冷来源和信用由真实sceneimport生产者验证。
+func r32ReadyShoreFamily(model render.ModelAsset) sceneimport.ShoreFamily {
+	return sceneimport.ShoreFamily{
+		DeclaredCount: 1,
+		CountKnown:    true,
+		Fact:          sceneimport.PreparationFact{State: "complete"},
+		Slots:         []sceneimport.ShoreSlot{{Ordinal: 0, State: sceneimport.ShoreSlotReady, Requested: "fixture.mdl", Selected: "fixture.mdl", Format: mdx.ClassicTextMDL, Source: sceneimport.ResourceSource{Path: "fixture.mdl", Source: "fixture"}, Asset: model}},
+	}
+}
+
 func r13EffectPrepared(t *testing.T, docID string, shore, geometry bool) *sceneimport.Prepared {
 	t.Helper()
 	model, texture := r13EffectAsset(t, geometry)
@@ -68,8 +79,7 @@ func r13EffectPrepared(t *testing.T, docID string, shore, geometry bool) *scenei
 		}
 		p.Shore = &sceneimport.PreparedShore{Key: sha256.Sum256([]byte("R13-shore-source")), Ground: ground, Rules: water.ShoreRules{Enabled: true, CliffShore: true, RollingShore: true, TypeCreated: true, WavesDepth: 16, CenterX: -512, CenterY: -512}}
 		for n := range p.Shore.Families {
-			p.Shore.Families[n] = []render.ModelAsset{model}
-			p.Shore.FamilyFacts[n] = sceneimport.PreparationFact{State: "complete"}
+			p.Shore.Families[n] = r32ReadyShoreFamily(model)
 		}
 		p.Scene.Water = &render.WaterSource{}
 	} else {

@@ -129,7 +129,7 @@ func r16AppPrepared(t *testing.T, docID string, mixed, geometry, animated, shore
 	p.Scene.Models[0] = m
 	if shore {
 		for n := range p.Shore.Families {
-			p.Shore.Families[n] = []render.ModelAsset{m}
+			p.Shore.Families[n] = r32ReadyShoreFamily(m)
 		}
 	} else {
 		p.Scene.Objects[0].Asset, p.Scene.Objects[0].ModelSourceKey = m.Key, m.SourceKey

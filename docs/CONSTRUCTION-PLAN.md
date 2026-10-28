@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R31 Game普通GEOS外观量化](R31-NATIVE-APPEARANCE-PLAN.md)限定验收；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | 当前限定验收为[0.17.11／R31](ACCEPTANCE-0.17.11.md)；R30及更早范围保各自报告。 |
-| 阶段 | R31限定验收完成，[检查点保存状态](../tmp/r31-native-appearance-20261028/root/checkpoint-saved-r0.json)见根回执；完整渲染／编辑总目标继续进行。 |
-| 基线提交 | R31实际产品、Go与GPU来源为干净[实施检查点](../tmp/r31-native-appearance-20261028/root/implementation-saved-r0.json) f43664badf43e77fd5680cfee506d4576b1b2b23；后续维护不替代实际构建来源，R30原来源见其报告。 |
-| 允许的未提交改动 | 本次只允许[验收文档授予](../tmp/r31-native-appearance-20261028/root/final-maintenance-grant-r0.json)所列5路径；保存后应无本轮应保存的遗漏，其他改动按实际工作区保留。 |
-| 本批白名单 | 验收报告、唯一状态表、R31计划、D-01和README共5路径，详见[根授予](../tmp/r31-native-appearance-20261028/root/final-maintenance-grant-r0.json)；根负责最终源审与串行Git。 |
-| 下一步 | 按现有原生证据与实际源码逐项窄审渲染缺口，再裁定完整候选；岸浪候选不预授施工。先渲染一致，再推进KKWE真实编辑。 |
-| 禁做项 | 维护owner不执行Go／测试／产品／HTTP或进程操作、不操作Git；根按授予串行保存。不得越范围、改第三方、读改`config.json`、计算文件hash、取证原机／PE、清理引用证据或改历史原件；历史清理自动审批拒绝不重试、不绕过。 |
-| 待证假设 | Game普通水CT+780／`0x6F743B20`归属、普通DOO出生时钟、局部灯／DNC、Game雾、源无UVAS及未覆盖高版结构各保具名边界；[岸浪加载／失败槽](../tmp/r31-render-review-20261028/c/candidate-review-r0.md)后续单独裁定，均不作共同前置。 |
-| 最近验证 | R31四包类型、CPU／race各10主62子、唯一GPU四控区324像素，以及作者／恢复／Save1／同EXE新PID冷开和两图通过；真实来源、工具失败更正与边界见[报告](ACCEPTANCE-0.17.11.md)。 |
+| 轮次 | [R32 Game岸浪请求与失败槽](R32-NATIVE-SHORE-PLAN.md)实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 当前限定验收仍为[0.17.11／R31](ACCEPTANCE-0.17.11.md)；本批版本源码已同步0.17.12，尚未实际构建。 |
+| 阶段 | R32[完整实施已授予](../tmp/r32-native-shore-20261028/root/implementation-grant-r0.json)，A/B/C源码与临时工具完成静态核；[检查点保存状态](../tmp/r32-native-shore-20261028/root/implementation-saved-r0.json)由根更新。尚未集中类型/测试/产品验收，完整目标继续进行。 |
+| 基线提交 | 规划基线为R31验收检查点376867aaf3547f03149b7055f01e08d7faa52c18，见[根授予](../tmp/r32-native-shore-20261028/root/planning-grant-r0.json)；R31实际产品/Go/GPU仍来自干净f43664badf43e77fd5680cfee506d4576b1b2b23，见其[报告](ACCEPTANCE-0.17.11.md)。 |
+| 允许的未提交改动 | 允许[整批授予](../tmp/r32-native-shore-20261028/root/implementation-grant-r0.json)所列25路径；其他已有改动按实际工作区保留，不清理或回滚。 |
+| 本批白名单 | A3/B3/C14与维护5共25路径，详见[R32计划](R32-NATIVE-SHORE-PLAN.md)和根授予；工具仅本轮tmp，资源/EXE在新bin槽。 |
+| 下一步 | 根保存计划＋完整实现首检查点后集中13主CPU/race、四包类型及产品局部维护/保存冷开；先渲染一致，再推进KKWE真实编辑。 |
+| 禁做项 | owner不编译/类型/执行测试、产品、HTTP或进程，不操作Git；不越白名单、改第三方、读改config.json及元信息、计算文件hash、原机/PE取证或清理历史证据。根按授权串行保存和集中执行；历史清理审批拒绝不重试、不绕过。 |
+| 待证假设 | R32新图plateau单stamp/四态及P1/保存已由[A事前冻结](../tmp/r32-native-shore-20261028/a/http-expected-r0.json)，source缺席及全部实际行为仍须真实验证；Game Stand一般rarity精度另作完整候选。缺VERS初值、普通水回调、DOO出生、DNC/雾及其它未闭范围各自分域，不作共同前置。 |
+| 最近验证 | R31四包类型、CPU/race各10主62子、唯一GPU四控区324像素，以及作者/恢复/Save1/同EXE新PID冷开和两图通过；真实来源与边界见[报告](ACCEPTANCE-0.17.11.md)，本轮尚未执行。 |
 
 ## 本次维护更正记录
 

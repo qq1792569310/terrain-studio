@@ -56,39 +56,73 @@ func (i *importer) registerModel(model render.ModelAsset) {
 	}
 }
 
+type modelDispatch uint8
+
+const (
+	modelDispatchSelectedExtension modelDispatch = iota
+	modelDispatchGameShoreMDL
+)
+
+type modelRequestEvidence struct {
+	Requested, Selected string
+	Format              mdx.ClassicFormat
+	Source              ResourceSource
+}
+
+var errShoreBothMissing = errors.New("岸浪模型的两个候选均明确缺失")
+var errShoreCandidateMissing = errors.New("岸浪模型候选已确认缺失")
+
+// 只在原模型的Game岸浪报价点形成，避免后续资源错误被当成原生拒绝。
+type shoreNativeBinaryError struct{ cause error }
+
+func (e *shoreNativeBinaryError) Error() string { return e.cause.Error() }
+func (e *shoreNativeBinaryError) Unwrap() error { return e.cause }
+
 func (i *importer) model(profile *Profile) (render.ModelAsset, error) {
-	return i.modelRequestDomain(profile, false, mdx.ClassicMaterialGameD3D9, true)
+	model, _, err := i.modelRequestDomain(profile, false, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
+	return model, err
 }
 
 func (i *importer) modelRequest(profile *Profile, exact bool) (render.ModelAsset, error) {
-	return i.modelRequestDomain(profile, exact, mdx.ClassicMaterialLegacy, false)
+	model, _, err := i.modelRequestDomain(profile, exact, mdx.ClassicMaterialLegacy, false, modelDispatchSelectedExtension)
+	return model, err
 }
 
-func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool) (render.ModelAsset, error) {
-	if domain != mdx.ClassicMaterialLegacy && domain != mdx.ClassicMaterialGameD3D9 {
-		return render.ModelAsset{}, errors.New("模型材质域无效")
+func (i *importer) modelGameShore(profile *Profile) (render.ModelAsset, modelRequestEvidence, error) {
+	return i.modelRequestDomain(profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchGameShoreMDL)
+}
+
+func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool, dispatch modelDispatch) (render.ModelAsset, modelRequestEvidence, error) {
+	if profile == nil || domain != mdx.ClassicMaterialLegacy && domain != mdx.ClassicMaterialGameD3D9 {
+		return render.ModelAsset{}, modelRequestEvidence{}, errors.New("模型请求或材质域无效")
+	}
+	if dispatch != modelDispatchSelectedExtension && dispatch != modelDispatchGameShoreMDL ||
+		dispatch == modelDispatchGameShoreMDL && (!exact || !gameSource || domain != mdx.ClassicMaterialGameD3D9 || !strings.EqualFold(path.Ext(profile.Path), ".mdl")) {
+		return render.ModelAsset{}, modelRequestEvidence{}, errors.New("模型请求分派域无效")
 	}
 	candidate, err := i.resourceFork()
 	if err != nil {
-		return render.ModelAsset{}, err
+		return render.ModelAsset{}, modelRequestEvidence{}, err
 	}
 	defer candidate.discardResourceFork()
 	candidate.modelStage = &modelPreparationStage{bank: candidate.modelBank()}
 	copied := *profile
-	model, err := candidate.loadModelRequest(&copied, exact, domain, gameSource)
+	model, evidence, err := candidate.loadModelRequest(&copied, exact, domain, gameSource, dispatch)
 	if err != nil {
-		return render.ModelAsset{}, err
+		return render.ModelAsset{}, evidence, err
 	}
 	if err = candidate.billModel(model, exact); err != nil {
-		return render.ModelAsset{}, err
+		return render.ModelAsset{}, evidence, err
 	}
 	i.acceptResourceFork(candidate)
 	*profile = copied
-	return model, nil
+	return model, evidence, nil
 }
 
-func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool) (render.ModelAsset, error) {
+func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool, dispatch modelDispatch) (render.ModelAsset, modelRequestEvidence, error) {
+	var evidence modelRequestEvidence
 	request := strings.ReplaceAll(strings.TrimSpace(profile.Path), `\`, "/")
+	evidence.Requested = request
 	base := modelBasename(request)
 	candidates := []string{base + strconv.Itoa(int(profile.Variation)) + ".mdx", base + ".mdx", base + strconv.Itoa(int(profile.Variation)) + ".mdl", base + ".mdl"}
 	if exact {
@@ -99,64 +133,83 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	var err error
 	actual := ""
 	for _, candidate := range candidates {
-		data, releaseSource, err = i.modelRead(candidate)
+		if dispatch == modelDispatchGameShoreMDL {
+			data, releaseSource, err = i.modelReadShore(candidate)
+		} else {
+			data, releaseSource, err = i.modelRead(candidate)
+		}
 		if err == nil {
 			actual = candidate
 			break
 		}
-		if !errors.Is(err, ErrMissing) {
-			return render.ModelAsset{}, err
+		missing := errors.Is(err, ErrMissing)
+		if dispatch == modelDispatchGameShoreMDL {
+			missing = errors.Is(err, errShoreCandidateMissing)
+		}
+		if !missing {
+			return render.ModelAsset{}, evidence, err
 		}
 	}
 	if actual == "" {
-		return render.ModelAsset{}, fmt.Errorf("模型缺失%s：%w", request, err)
+		if dispatch == modelDispatchGameShoreMDL {
+			return render.ModelAsset{}, evidence, fmt.Errorf("%w：%s", errShoreBothMissing, request)
+		}
+		return render.ModelAsset{}, evidence, fmt.Errorf("模型缺失%s：%w", request, err)
 	}
 	defer releaseSource()
 	profile.Path = actual
 	consumerKey := modelConsumerKey(*profile)
 	format := mdx.ClassicBinaryMDX
-	if strings.EqualFold(path.Ext(actual), ".mdl") {
+	if dispatch != modelDispatchGameShoreMDL && strings.EqualFold(path.Ext(actual), ".mdl") {
 		format = mdx.ClassicTextMDL
 	}
+	evidence.Selected, evidence.Format, evidence.Source = actual, format, i.source(actual)
 	options := mdx.ClassicCompileOptions{Format: format, Target: mdx.ClassicKKWEEditorD3D8}
 	var compileQuote mdx.RibbonCompileQuote
 	if gameSource {
-		compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+		if dispatch == modelDispatchGameShoreMDL {
+			compileQuote, err = mdx.QuoteGameShoreCompile(data, options, ModelCompileMaxWorkSteps)
+		} else {
+			compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+		}
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+			if dispatch == modelDispatchGameShoreMDL && errors.Is(err, mdx.ErrNativeBinaryRejected) {
+				err = &shoreNativeBinaryError{cause: err}
+			}
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s编译前报价：%w", actual, err)
 		}
 		if !compileQuote.GameVersionAdmissible {
-			return render.ModelAsset{}, fmt.Errorf("模型%s的Game源缺有效VERS或在首版本前包含非空LITE", actual)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s的Game源缺有效VERS或在首版本前包含非空LITE", actual)
 		}
 	}
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
-	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes)
+	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d|format=%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes, format)
 	gameOnlyCacheKey := legacyCacheKey + "|source=game-only"
 	cacheKey := legacyCacheKey
 	if domain == mdx.ClassicMaterialGameD3D9 {
 		cacheKey += "|material=game-d3d9"
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
-		return model, nil
+		return model, evidence, nil
 	}
 	// Game源先核自己的版本资格；无主网格时才借用对应纯效果槽。
 	if gameSource {
 		if model, ok := i.modelCache[gameOnlyCacheKey]; ok && model.Definition == nil {
-			return model, nil
+			return model, evidence, nil
 		}
 		if model, ok := i.modelCache[legacyCacheKey]; ok && model.Definition == nil {
-			return model, nil
+			return model, evidence, nil
 		}
 	}
 	if !gameSource {
 		compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s编译前报价：%w", actual, err)
 		}
 	}
 	if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
-		return render.ModelAsset{}, err
+		return render.ModelAsset{}, evidence, err
 	}
 	var definition *mdx.ClassicDefinition
 	if gameSource {
@@ -165,7 +218,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		definition, err = mdx.CompileClassic(data, options, domain)
 	}
 	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
-		return render.ModelAsset{}, fmt.Errorf("模型%s完整定义：%w", actual, err)
+		return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整定义：%w", actual, err)
 	}
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
@@ -184,7 +237,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			ribbon, err = mdx.CompileRibbon(data, options, budget)
 		}
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
 		}
 		if definition == nil {
 			info := ribbon.Info()
@@ -198,7 +251,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			particle, err = mdx.CompilePRE2(data, options)
 		}
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
 		}
 		if definition == nil && ribbon == nil {
 			info := particle.Info()
@@ -210,7 +263,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		dependencies.PRE2 = false
 	}
 	if definition == nil && particle == nil && ribbon == nil {
-		return render.ModelAsset{}, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
+		return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
 	}
 	actualTyped := uint64(0)
 	if definition != nil {
@@ -223,16 +276,16 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		actualTyped += ribbon.Info().RetainedBytes
 	}
 	if actualTyped > compileQuote.WorkspacePeakUpper {
-		return render.ModelAsset{}, errors.New("模型typed正文超过编译前峰值报价")
+		return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
 	}
 	i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	// ExportGeometry与三个需求getter均为自有副本；在调用前保其旧新同时上界。
 	exportUpper, quoteErr := modelMul(actualTyped, 2)
 	if quoteErr != nil {
-		return render.ModelAsset{}, quoteErr
+		return render.ModelAsset{}, evidence, quoteErr
 	}
 	if err = i.modelStage.add(exportUpper); err != nil {
-		return render.ModelAsset{}, err
+		return render.ModelAsset{}, evidence, err
 	}
 	defer i.modelStage.release(exportUpper)
 
@@ -256,11 +309,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	for _, material := range geometry.Materials {
 		// 已闭普通CModel原构造只保父word；仅准0/1，layer与GEOA仍沿各自消费者。
 		if material.RenderMode&^uint32(1) != 0 {
-			return render.ModelAsset{}, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
 		}
 		for _, layer := range material.Layers {
 			if layer.FilterMode > 6 || layer.Shading&2 != 0 && domain == mdx.ClassicMaterialLegacy || layer.Shading&^uint32(0xf3) != 0 {
-				return render.ModelAsset{}, fmt.Errorf("模型%s layer=%d的filter=%d/shading=%#x尚未支持", actual, layer.ID, layer.FilterMode, layer.Shading)
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s layer=%d的filter=%d/shading=%#x尚未支持", actual, layer.ID, layer.FilterMode, layer.Shading)
 			}
 		}
 	}
@@ -296,21 +349,21 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			case 2:
 				name = `ReplaceableTextures\TeamGlow\TeamGlow15.blp`
 			default:
-				return render.ModelAsset{}, fmt.Errorf("模型%s可达贴图%d的replaceable %d没有明确资源", actual, requirement.TextureID, tex.ReplaceableID)
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s可达贴图%d的replaceable %d没有明确资源", actual, requirement.TextureID, tex.ReplaceableID)
 			}
 		}
 		flags, err := classicSamplerFlags(tex.Flags)
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s贴图%d：%w", actual, requirement.TextureID, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s贴图%d：%w", actual, requirement.TextureID, err)
 		}
 		key, sourceKey, err := i.classicTexture(name, tex.Flags, flags, tex.ReplaceableID)
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s可达贴图%d：%w", actual, requirement.TextureID, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s可达贴图%d：%w", actual, requirement.TextureID, err)
 		}
 		binding := render.ModelTextureBinding{TextureID: requirement.TextureID, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey}
 		if previous, exists := preparedTextures[requirement.TextureID]; exists {
 			if previous != binding {
-				return render.ModelAsset{}, fmt.Errorf("模型%s纹理%d的主网格/PRE2实际绑定冲突", actual, requirement.TextureID)
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s纹理%d的主网格/PRE2实际绑定冲突", actual, requirement.TextureID)
 			}
 			continue
 		}
@@ -323,13 +376,13 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if particle != nil {
 		result.PRE2Textures, err = i.pre2Textures(particle, profile, &canonical)
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s PRE2纹理：%w", actual, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s PRE2纹理：%w", actual, err)
 		}
 	}
 	if ribbon != nil {
 		result.RibbonTextures, err = i.ribbonTextures(ribbon, profile, &canonical)
 		if err != nil {
-			return render.ModelAsset{}, fmt.Errorf("模型%s RIBB全层纹理：%w", actual, err)
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s RIBB全层纹理：%w", actual, err)
 		}
 	}
 	result.Key = render.AssetKey(sha256.Sum256(canonical.Bytes()))
@@ -359,7 +412,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	i.modelCache[cacheKey] = result
-	return result, nil
+	return result, evidence, nil
 }
 
 // V2 model_texture_policy.go的明确TEXS映射作为补充来源：filter=2，

@@ -56,7 +56,7 @@ func TestR13ShoreColdZeroVariantsDryFailureAndOriginalGlobals(t *testing.T) {
 	if err := i.prepareWaterAndShore(p, nil); err != nil {
 		t.Fatal(err)
 	}
-	if p.Shore == nil || !p.Shore.Complete() || p.Shore.MinimapRGBA != [4]byte{1, 2, 3, 4} || !p.Shore.GatesKnown || !p.Shore.Rules.RollingShore || len(p.Shore.Models) != 0 {
+	if p.Shore == nil || !p.Shore.Complete() || p.Shore.MinimapRGBA != [4]byte{1, 2, 3, 4} || !p.Shore.GatesKnown || !p.Shore.Rules.RollingShore {
 		t.Fatal("零变体读了未消费stem/dir或丢原全局", p.Shore)
 	}
 	for _, field := range p.Shore.Fields {
@@ -64,9 +64,9 @@ func TestR13ShoreColdZeroVariantsDryFailureAndOriginalGlobals(t *testing.T) {
 			t.Fatal("count0没有原早退", field)
 		}
 	}
-	for family := range p.Shore.FamilyFacts {
-		if p.Shore.FamilyFacts[family].Stage != "zero-variants" {
-			t.Fatal(p.Shore.FamilyFacts)
+	for family := range p.Shore.Families {
+		if p.Shore.Families[family].Fact.Stage != "zero-variants" || len(p.Shore.Families[family].Slots) != 0 {
+			t.Fatal(p.Shore.Families)
 		}
 	}
 	row = r13ShoreRow()
@@ -79,7 +79,7 @@ func TestR13ShoreColdZeroVariantsDryFailureAndOriginalGlobals(t *testing.T) {
 	for n := range dry.Scene.Terrain.Points {
 		dry.Scene.Terrain.Points[n][4] = 0
 	}
-	if err := i.prepareWaterAndShore(dry, nil); err != nil || dry.Scene.Water != nil || dry.Water == nil || dry.Shore.Complete() || dry.Shore.FamilyFacts[0].Stage != "variant-capacity" {
+	if err := i.prepareWaterAndShore(dry, nil); err != nil || dry.Scene.Water != nil || dry.Water == nil || dry.Shore.Complete() || dry.Shore.Families[0].Fact.Stage != "variant-capacity" {
 		t.Fatal("潜在坏族阻断干图/提前创建水类型或clamp3", err, dry.Shore)
 	}
 	broken := resourceMap{}
@@ -203,9 +203,9 @@ func TestR13TrustedProfilesAndActualNeededShoreFamilies(t *testing.T) {
 			prepared := r8Preparation(t, seed)
 			prepared.Rules.EnforceWaterLimits = false
 			shore := &PreparedShore{Key: sha256.Sum256([]byte("R13-policy")), Ground: ground, GatesKnown: true, Rules: water.ShoreRules{Enabled: true, CliffShore: true, RollingShore: true, TypeCreated: true, WavesDepth: 16}}
-			shore.FamilyFacts = [3]PreparationFact{{State: "unavailable"}, {State: "complete", Stage: "zero-variants"}, {State: "unavailable"}}
+			shore.Families = [3]ShoreFamily{{Fact: PreparationFact{State: "unavailable"}}, {CountKnown: true, Fact: PreparationFact{State: "complete", Stage: "zero-variants"}}, {Fact: PreparationFact{State: "unavailable"}}}
 			if badRequired {
-				shore.FamilyFacts[1] = PreparationFact{State: "unavailable"}
+				shore.Families[1].Fact = PreparationFact{State: "unavailable"}
 			}
 			prepared.Water = &PreparedWater{}
 			prepared.Shore = shore

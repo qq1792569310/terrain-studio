@@ -80,7 +80,7 @@ func (b frozenEffectBindings) ResolvePRE2Binding(id uint64) (render.AssetKey, re
 
 type plannedShore struct {
 	selection water.ShoreCellSelection
-	family    []render.ModelAsset
+	family    []sceneimport.ShoreSlot
 }
 type shoreOperation struct {
 	index   uint32
@@ -117,13 +117,13 @@ func (d *effectDocument) planChunk(index uint32) ([]plannedShore, error) {
 				continue
 			}
 			family := int(selection.Family)
-			if family < 0 || family >= len(d.shore.Families) || d.shore.FamilyFacts[family].State != "complete" {
+			if family < 0 || family >= len(d.shore.Families) || !d.shore.Families[family].Complete() {
 				return nil, fmt.Errorf("岸浪所需族%d未准备", family)
 			}
-			if len(d.shore.Families[family]) == 0 {
+			if len(d.shore.Families[family].Slots) == 0 {
 				continue
 			}
-			out = append(out, plannedShore{selection, d.shore.Families[family]})
+			out = append(out, plannedShore{selection, d.shore.Families[family].Slots})
 		}
 	}
 	return out, nil
@@ -248,7 +248,11 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		}
 		for _, plan := range plans {
 			for _, cell := range plan {
-				assetsForQuote = append(assetsForQuote, cell.family...)
+				for _, slot := range cell.family {
+					if slot.State == sceneimport.ShoreSlotReady {
+						assetsForQuote = append(assetsForQuote, slot.Asset)
+					}
+				}
 			}
 		}
 		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
@@ -344,7 +348,14 @@ func (r *ProcessRuntime) constructShore(system *mdx.PRE2System, directory map[re
 		if err != nil {
 			return nil, err
 		}
-		asset := plan.family[variant]
+		slot := plan.family[variant]
+		if slot.State == sceneimport.ShoreSlotNativeRejected {
+			continue
+		}
+		if slot.State != sceneimport.ShoreSlotReady {
+			return nil, errors.New("岸浪抽中无效声明槽")
+		}
+		asset := slot.Asset
 		world, err := mdx.ShoreModelWorld(plan.selection.Position, plan.selection.Rotation)
 		if err != nil {
 			return nil, err
@@ -513,7 +524,11 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		for _, operation := range operations {
 			if !operation.destroy {
 				for _, cell := range plans[operation.index] {
-					assetsForQuote = append(assetsForQuote, cell.family...)
+					for _, slot := range cell.family {
+						if slot.State == sceneimport.ShoreSlotReady {
+							assetsForQuote = append(assetsForQuote, slot.Asset)
+						}
+					}
 				}
 			}
 		}

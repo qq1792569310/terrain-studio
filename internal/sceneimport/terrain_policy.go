@@ -169,7 +169,7 @@ func (m *CapabilityManifest) checkShoreSelection(view terrainQualificationView, 
 		}
 		if selection.Present {
 			family := int(selection.Family)
-			if family < 0 || family >= len(s.FamilyFacts) || s.FamilyFacts[family].State != "complete" {
+			if family < 0 || family >= len(s.Families) || !s.Families[family].Complete() {
 				return fmt.Errorf("%w：实际岸浪所需族%d未准备", editdoc.ErrUnsupported, family)
 			}
 		}

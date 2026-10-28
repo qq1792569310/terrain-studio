@@ -245,7 +245,7 @@ func TestR15ControllerSpecialLayerWaterBuildAndWarmRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if session == nil || frame.PRE2 == nil || frame.PRE2.EmitterCount() == 0 || !reflect.DeepEqual(effects.Scene.Models[0].PRE2, effects.Shore.Families[0][0].PRE2) {
+	if session == nil || frame.PRE2 == nil || frame.PRE2.EmitterCount() == 0 || !reflect.DeepEqual(effects.Scene.Models[0].PRE2, effects.Shore.Families[0].Slots[0].Asset.PRE2) {
 		t.Fatal("普通水岸浪未共用真实PRE2源")
 	}
 }

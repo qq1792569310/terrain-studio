@@ -159,14 +159,15 @@ func r13GPUShore(t *testing.T, o r13GPUOracle, project string) (v3.ModelAsset, [
 	if err != nil {
 		t.Fatal(err)
 	}
-	if prepared.Shore == nil || !prepared.Shore.Complete() || len(prepared.Shore.Families[0]) == 0 {
+	if prepared.Shore == nil || !prepared.Shore.Complete() || len(prepared.Shore.Families[0].Slots) == 0 || prepared.Shore.Families[0].Slots[0].State != sceneimport.ShoreSlotReady {
 		t.Fatal("真实shore源没有完整冷资格")
 	}
-	a := prepared.Shore.Families[0][0]
+	slot := prepared.Shore.Families[0].Slots[0]
+	a := slot.Asset
 	if a.PRE2 == nil || a.PRE2.Info().EmitterCount == 0 || a.RuntimeSourceKey == (v3.LogicalSourceKey{}) {
 		t.Fatal("真实shore源未贯通通用PRE2")
 	}
-	t.Logf("R13真实shore runtime=%x PRE2source=%x emitters=%d models=%+v", a.RuntimeSourceKey, a.PRE2.Info().SourceSHA, a.PRE2.Info().EmitterCount, prepared.Shore.Models)
+	t.Logf("R13真实shore runtime=%x PRE2source=%x emitters=%d slot=%d requested=%q selected=%q", a.RuntimeSourceKey, a.PRE2.Info().SourceSHA, a.PRE2.Info().EmitterCount, slot.Ordinal, slot.Requested, slot.Selected)
 	for _, source := range prepared.Sources {
 		t.Logf("R13冷实际选源 %+v", source)
 	}
