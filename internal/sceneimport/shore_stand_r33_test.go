@@ -53,8 +53,17 @@ func TestR33SceneImportShoreStandModeAndRecovery(t *testing.T) {
 	t.Run("formal_game_requests_bind_mode", func(t *testing.T) {
 		importer, prepared := r33SceneStandResources(t, shoreRequestGame)
 		slot := prepared.Shore.Families[0].Slots[0]
-		if !prepared.Shore.UsesGameStand() || slot.Format != mdx.ClassicBinaryMDX || slot.Selected != `shore\stand\stand0.mdl` || len(importer.models) == 0 {
-			t.Fatal("正式Game模式或binary-in-mdl来源未接纳")
+		if !prepared.Shore.UsesGameStand() || slot.Format != mdx.ClassicBinaryMDX {
+			t.Fatal("正式Game模式或binary-in-mdl格式未接纳")
+		}
+		// 生产加载器保存正斜线选中路径；按现有资源规范化合同核同一来源。
+		want := normalizedResource(`shore\stand\stand0.mdl`)
+		if normalizedResource(slot.Requested) != want || normalizedResource(slot.Selected) != want || normalizedResource(slot.Source.Path) != want || slot.Source.Source != "map" {
+			t.Fatalf("声明／选中／胜出来源未绑定同一夹具：%+v", slot.Source)
+		}
+		registered, ok := importer.models[modelIdentity{slot.Asset.Key, slot.Asset.SourceKey}]
+		if !ok || registered.Definition != slot.Asset.Definition || registered.RuntimeSourceKey != slot.Asset.RuntimeSourceKey {
+			t.Fatal("正式Ready未登记同一资产／来源／物理运行定义")
 		}
 		beforeKey, beforeAsset, beforeSource, beforeRuntime := prepared.Shore.Key, slot.Asset.Key, slot.Asset.SourceKey, slot.Asset.RuntimeSourceKey
 		if !prepared.Shore.UsesGameStand() || beforeKey != prepared.Shore.Key || beforeAsset != slot.Asset.Key || beforeSource != slot.Asset.SourceKey || beforeRuntime != slot.Asset.RuntimeSourceKey {

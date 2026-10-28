@@ -31,16 +31,76 @@ Bone "root" { ObjectId 0, GeosetId Multiple, GeosetAnimId None, Translation 2 { 
 Geoset { Vertices 3 { {0,0,0},{32,0,0},{0,32,0}, } Normals 3 { {0,0,1},{0,0,1},{0,0,1}, } TVertices 3 { {0,0},{1,0},{0,1}, } VertexGroup {0,0,0,} Faces 1 3 { Triangles { {0,1,2}, } } Groups 1 1 { Matrices {0}, } MaterialID 0, }
 PivotPoints 1 { {0,0,0}, }`
 
+// 原R16文本按显式ID注册；本夹具要作为Game二进制源，遇见次序也必须是0..4。
+func r33AppMixedStandSource(t *testing.T) []byte {
+	t.Helper()
+	source := strings.Replace(string(r16AppSource(true, true, true)), `Sequences 1 { Anim "Stand" { Interval {0,2000}, } }`, r33AppSequences, 1)
+	start := strings.Index(source, "ParticleEmitter2")
+	if start < 0 {
+		t.Fatal("原混合源缺PRE2块")
+	}
+	end := strings.Index(source[start:], "RibbonEmitter")
+	if end < 0 {
+		t.Fatal("原混合源缺后继RIBB块")
+	}
+	end += start
+	particle := source[start:end]
+	source = source[:start] + source[end:]
+	bone := strings.Index(source, `Bone "r16-bound"`)
+	if bone < 0 {
+		t.Fatal("原混合源缺末尾Bone槽")
+	}
+	// 只移动整块，保RIBB父链、PRE2属性与PIVT原槽；不改共享MDL编码器。
+	return []byte(source[:bone] + particle + source[bone:])
+}
+
+func r33AssertGameMixedBinary(t *testing.T, source []byte) {
+	t.Helper()
+	parsed, err := mdx.ParseSource(source)
+	if err != nil {
+		t.Fatal("合法Game混合raw结构前置：", err)
+	}
+	kinds := []string{"RIBB", "RIBB", "RIBB", "PRE2", "BONE"}
+	parents := []int32{1, -1, 0, 0, -1}
+	if len(parsed.Nodes) != 5 || len(parsed.SourceNodes) != 5 || !reflect.DeepEqual(parsed.Pivots, [][3]float32{{}, {}, {}, {}, {11, 13, 17}}) {
+		t.Fatal("Game混合raw未保五节点及原PIVT槽")
+	}
+	for n, kind := range kinds {
+		for _, node := range []mdx.Node{parsed.SourceNodes[n], parsed.Nodes[n]} {
+			if node.Kind != kind || node.FileObjectID != int32(n) || node.ObjectID != int32(n) || node.ParentID != parents[n] {
+				t.Fatalf("Game混合raw源／视觉编号或父链错配：slot=%d node=%+v", n, node)
+			}
+		}
+	}
+	if len(parsed.ParticleEmitters2) != 1 || parsed.ParticleEmitters2[0].NodeIndex != 3 || len(parsed.RibbonEmitters) != 3 || len(parsed.Geosets) != 1 || !reflect.DeepEqual(parsed.Geosets[0].MatrixGroups, [][]uint32{{0}}) {
+		t.Fatal("Game混合raw的效果索引或GEOS Bone槽不符")
+	}
+	for n, emitter := range parsed.RibbonEmitters {
+		if emitter.NodeIndex != n {
+			t.Fatal("RIBB实际节点索引未沿源0..2")
+		}
+	}
+	if _, err = parsed.BuildParticleRig(); err != nil {
+		t.Fatal("Game混合raw的PRE2父链前置：", err)
+	}
+	if _, err = parsed.BuildLegacyEffectRig("RIBB"); err != nil {
+		t.Fatal("Game混合raw的RIBB父链前置：", err)
+	}
+}
+
 // 完整容器走正式Prepare；Game私有mode、Asset和纹理不由宿主测试手填。
 func r33AppPrepared(t *testing.T, effects, rejected, ordinary bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
 	source := []byte(r33AppStandSource)
 	if effects {
-		source = []byte(strings.Replace(string(r16AppSource(true, true, true)), `Sequences 1 { Anim "Stand" { Interval {0,2000}, } }`, r33AppSequences, 1))
+		source = r33AppMixedStandSource(t)
 	}
 	binaryModel, err := mdx.CompileMDL(source)
 	if err != nil {
 		t.Fatal("双动作正式输入前置：", err)
+	}
+	if effects {
+		r33AssertGameMixedBinary(t, binaryModel.Binary)
 	}
 	prepared, document := r9AppPrepared(t, 0, false, func(files, _ map[string][]byte) {
 		terrain, parseErr := w3e.Parse(files["war3map.w3e"])
@@ -108,8 +168,36 @@ func r33AppPrepared(t *testing.T, effects, rejected, ordinary bool) (*sceneimpor
 			}
 		}
 	})
-	if prepared.Shore == nil || !prepared.Shore.Complete() || !prepared.Shore.UsesGameStand() {
-		t.Fatal("正式Game Prepare没有授给完整岸浪目录")
+	if prepared.Shore == nil {
+		t.Fatalf("正式Game Prepare缺岸浪目录，水准备：%+v", prepared.WaterPreparation)
+	}
+	if !prepared.Shore.Complete() || !prepared.Shore.UsesGameStand() {
+		var facts [3]sceneimport.PreparationFact
+		var declared [3]int32
+		var slots [3]int
+		for n, family := range prepared.Shore.Families {
+			facts[n], declared[n], slots[n] = family.Fact, family.DeclaredCount, len(family.Slots)
+		}
+		t.Fatalf("正式Game Prepare没有授给完整岸浪目录：Game=%t BaseReady=%t failure=%+v familyFacts=%+v declared=%v slots=%v water=%+v", prepared.Shore.UsesGameStand(), prepared.Shore.BaseReady(), prepared.Shore.Failure, facts, declared, slots, prepared.WaterPreparation)
+	}
+	if effects {
+		for _, family := range prepared.Shore.Families {
+			if family.DeclaredCount != 1 || len(family.Slots) != 1 {
+				t.Fatal("正式混合族未保一个完整声明槽")
+			}
+			slot := family.Slots[0]
+			if slot.State != sceneimport.ShoreSlotReady || slot.Format != mdx.ClassicBinaryMDX || slot.Asset.Definition == nil || slot.Asset.PRE2 == nil || slot.Asset.Ribbon == nil {
+				t.Fatal("正式混合Game资源未同时准备GEOS／PRE2／RIBB")
+			}
+			geometry := slot.Asset.Definition.ExportGeometry()
+			if !reflect.DeepEqual(geometry.BoneSlotToVisualNode, []uint32{4}) || len(geometry.Geosets) != 1 || !reflect.DeepEqual(geometry.Geosets[0].MTGC, []uint32{1}) || !reflect.DeepEqual(geometry.Geosets[0].MATS, []uint32{0}) || geometry.Geosets[0].SkinMode != mdx.ClassicRigidWorld || len(geometry.Identities) != 5 {
+				t.Fatal("正式混合资源未保MTGC／MATS Bone槽0到视觉Bone4的映射")
+			}
+			bone := geometry.Identities[4]
+			if bone.Kind != "BONE" || bone.VisualID != 4 || bone.FileObjectID != 4 || bone.BoneSlot != 0 {
+				t.Fatal("正式混合资源把Bone槽与视觉编号混用")
+			}
+		}
 	}
 	return prepared, document
 }

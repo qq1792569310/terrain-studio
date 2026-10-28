@@ -1,6 +1,6 @@
 # R33：Game有限Stand权重与完整选择链计划
 
-2026-10-28。依据[根规划授予](../tmp/r33-native-stand-20261028/root/planning-grant-r0.json)、[模式／版本裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r0.json)、[数学／维护裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r1.json)、[raw非有限边界裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r2.json)及[Game Range极值裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r3.json)，以干净7ac13b8b40e284b4cfb887ddc1804622e0d033f3为规划基线。R32收口及其真实执行来源保[0.17.12报告](ACCEPTANCE-0.17.12.md)与[保存核验](../tmp/r32-native-shore-20261028/root/closing-check-r0.json)，不拿保存提交替代dfac加当时dirty的实际构建。本批目标版本0.17.13；根已按[整批授予](../tmp/r33-native-stand-20261028/root/implementation-grant-r0.json)施工，[实施保存状态](../tmp/r33-native-stand-20261028/root/implementation-saved-r0.json)由根维护，不能代替后续真实构建／运行来源。当前授权、阶段和最近验证只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。本计划是有限合法输入选择域的完整流程，不宣称全部Game Stand、原机配对像素或完整渲染目标已闭合。
+2026-10-28。依据[根规划授予](../tmp/r33-native-stand-20261028/root/planning-grant-r0.json)、[模式／版本裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r0.json)、[数学／维护裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r1.json)、[raw非有限边界裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r2.json)及[Game Range极值裁定](../tmp/r33-native-stand-20261028/root/planning-decision-r3.json)，以干净7ac13b8b40e284b4cfb887ddc1804622e0d033f3为规划基线。R32收口及其真实执行来源保[0.17.12报告](ACCEPTANCE-0.17.12.md)与[保存核验](../tmp/r32-native-shore-20261028/root/closing-check-r0.json)，不拿保存提交替代dfac加当时dirty的实际构建。本批版本0.17.13；完整实施及限定执行按[整批授予](../tmp/r33-native-stand-20261028/root/implementation-grant-r0.json)完成，实际来源／失败／修复与限定结果见[验收报告](ACCEPTANCE-0.17.13.md)。[实施保存状态](../tmp/r33-native-stand-20261028/root/implementation-saved-r0.json)与[修复验收保存状态](../tmp/r33-native-stand-20261028/root/acceptance-saved-r0.json)由根维护，不能代替真实构建／运行来源；下文保原合同，不作再次运行或新增施工授予。当前授权、阶段和最近验证只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。本计划是有限合法输入选择域的完整流程，不宣称全部Game Stand、原机配对像素或完整渲染目标已闭合。
 
 ## 范围、原生链与数学出口
 
@@ -114,8 +114,14 @@ A先冻结cold／after／undone／redone四态各289×7、完整4096格P0／P1�
 
 [B工具方案](../tmp/r33-native-stand-20261028/b/planning-proposal-r0.json)以R32 run-related-r1的来源／库存／实际Go-work／telemetry／逐包强门为底，在tmp/r33-native-stand-20261028/b/run-related.ps1最小恢复R31单GPU编译与执行分记分支；GPU实际cwd为internal/render，oracle路径／大小／mtime由根按实际冻结件传入。C在本轮c/http-r0复用R32 run.py、launch／Stop与严格进程／时钟helper，只作版本、目录及独立输入合同适配；A复用R32独立容器／作者／保存审计。缺失的选择驱动TimeSource局部适配已有直接原因，不新造验证／分批归并框架。
 
-[已知R32成本](../tmp/r32-native-shore-20261028/root/verification-summary-r0.json)为CPU7.9590433秒、race48.2594195秒、产品构建20.5001345秒、HTTP主5.201754秒／冷3.5745937秒；[R31单GPU](../tmp/r31-native-appearance-20261028/b/runs/r31-gpu-r0/summary.json)编译2.4126151秒、执行进程2.7501082秒，分别含其编译／进程开销，不是纯硬件计时。既有执行为秒级，无新框架能偿还维护成本的依据。B适配估1.5–3小时；C模式／接线／两主及侧车与文档估2–4小时，均是未测人工估计。A独立gold已冻结，实际输入生成、本轮types5／数学叶／各运行成本及峰值仍未知，不能沿旧结果预填。
+[已知R32成本](../tmp/r32-native-shore-20261028/root/verification-summary-r0.json)为CPU7.9590433秒、race48.2594195秒、产品构建20.5001345秒、HTTP主5.201754秒／冷3.5745937秒；[R31单GPU](../tmp/r31-native-appearance-20261028/b/runs/r31-gpu-r0/summary.json)编译2.4126151秒、执行进程2.7501082秒，分别含其编译／进程开销，不是纯硬件计时。既有执行为秒级，无新框架能偿还维护成本的依据。B适配估1.5–3小时；C模式／接线／两主及侧车与文档估2–4小时，均是未测人工估计。这些是事前成本依据及人工估计；本轮实际执行结果见验收报告和根汇总，不沿旧结果预填，不从命令总耗时推出纯硬件性能或物理峰值。
 
 本轮tmp全组上限96MiB；EXE／冻结raw／图／Save副本入bin/0.17.13新槽，Go-work、test.exe和对象只入同版本verification新槽，不覆盖原件。Go／gofmt沿根[实际工具和遥测记录](../tmp/r33-native-stand-20261028/root/tool-environment-r0/summary.json)，显式继承本轮TEST_TELEMETRY_DIR及off；仅设同名环境变量不证明生效。来源核对用真实提交／dirty路径／大小／mtime，不算文件hash，实际产品Identity／Receipt摘要保原语义。
 
 所有集中运行必须保首次失败并先归责输入、工具、产品或环境，合法输入须真到目标断言；同因两次停止原样重跑。工具或测试变化只重验受影响证据，未改产品保其原实际构建身份；必要生产变更后真实重建，不回填旧通过。原图、gold、R32计划／报告／失败及R25清理拒绝均冻结，不重新清理或绕过。未验边界包括raw非有限信号／原Game异常转换、任意libm全域位精确、普通DOO出生、完整控制器／GLBS、PREM／DNC／雾、原机配对像素、物理显存峰值、正常Close／device-loss及完整KKWE编辑；这些具名边界不作有限合法模块共同前置。完整目标继续先渲染一致，再进入KKWE真实编辑。
+
+## 2026-10-28限定验收后的夹具映射补记
+
+两处修复只在本轮新测试，正式产品合同不变：scene用既有normalizedResource对声明／选中／胜出路径强绑，不能把加载器的正斜线保存表示误判为来源丢失。混合app夹具原为R16文本保显式ID的乱序源；转成Game binary后按遇见序号注册会使首PRE2自环。仅移动完整PRE2块到RIBB0／1／2之后、Bone4之前，保属性／父ID／PIVT，真实raw前置核0..4编号、父图[1,-1,0,0,-1]、两Rig、效果索引和原PIVT；完整Prepare后再核MTGC{1}／MATS{0}及Bone槽0→visual4。Complete、Game模式、共享原型／抽数、真实Classic／FX样本与旧帧门均保留。
+
+首CPU与单子诊断原件、静态漏核责任及根两次纯静态审计误判不覆；修复后定向执行由[A实际CPU／race复核](../tmp/r33-native-stand-20261028/a/actual-cpu-race-review-r0.json)、[B实际HTTP／来源复核](../tmp/r33-native-stand-20261028/b/actual-http-source-review-r0.json)及[B实际GPU复核](../tmp/r33-native-stand-20261028/b/actual-gpu-review-r0.json)分域承证，总结论只按根汇总和限定报告。有限合法模块不闭合raw非有限信号、原Game异常转换、任意libm全域、完整控制器／GLBS或原机配对像素；后续只做既有证据与源审，不自动立新产品轮次。

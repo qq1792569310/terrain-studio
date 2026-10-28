@@ -2,6 +2,8 @@
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
+[R33有限Game Stand合同](docs/R33-NATIVE-STAND-PLAN.md)在成功岸浪原构造后按既有mode选择Game或Legacy入口，保物理源、事务及暖态，普通DOO不加weighted出生；原生数学层级、实际产品与测试来源、两处夹具修复及限定CPU／race／GPU／公开维护保存冷开证据见[0.17.13报告](docs/ACCEPTANCE-0.17.13.md)。完整War3渲染一致与KKWE真实编辑目标仍按唯一当前表推进。
+
 [R32岸浪合同](docs/R32-NATIVE-SHORE-PLAN.md)采用Game二进制请求分派和原声明有序拒绝槽；成功才构造模型并选择Stand，无RIBB岸浪保实例时间适配与完整帧身份门。真实构建来源、局部维护／保存冷开、两类首次失败及未验边界见[0.17.12报告](docs/ACCEPTANCE-0.17.12.md)；当前进度仍只见唯一状态表。
 
 2026-10-28：[0.17.10／R30限定验收](docs/ACCEPTANCE-0.17.10.md)记录Game普通模型源版本资格、LITE有序报价、纯效果缓存，以及有限CPU／race、真实GPU和作者／恢复／保存冷开证据；首次冷开侧车失败与后续新PID重验分开保留。完整War3渲染一致与KKWE真实编辑仍未完成。
@@ -75,7 +77,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
-- [R33有限Game Stand完整选择链](docs/R33-NATIVE-STAND-PLAN.md)：分域权重／整数化／wrappedSpan，现mode与成功构造接线、固定验证预算及raw非有限兼容边界；实施与验证状态只见唯一当前表。
+- [R33有限Game Stand完整选择链](docs/R33-NATIVE-STAND-PLAN.md)：分域权重／整数化／wrappedSpan与raw非有限边界，有限证据及实际来源见[0.17.13验收](docs/ACCEPTANCE-0.17.13.md)；当前状态只见唯一当前表。
 - [R32 Game岸浪请求与失败槽合同](docs/R32-NATIVE-SHORE-PLAN.md)：有序声明槽、严格来源/格式缓存及作者恢复保存；状态见唯一当前表。
 - [0.17.12／R32验收报告](docs/ACCEPTANCE-0.17.12.md)：实际非clean构建来源、请求／拒绝槽、派生时基窄修与真实维护／保存冷开证据及失败边界。
 - [R31 Game普通GEOS外观量化合同](docs/R31-NATIVE-APPEARANCE-PLAN.md)：GEOA／KMTA逐步float32与Legacy分域，状态见唯一当前表。
