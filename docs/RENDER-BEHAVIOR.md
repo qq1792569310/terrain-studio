@@ -8,7 +8,7 @@
 
 [R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)将实际SceneTarget深度请求从D32Sfloat对齐Game 1.27 D3D9主设备的D16请求，保持现有能力失败和全部目标／pipeline生命周期；[0.17.8报告](ACCEPTANCE-0.17.8.md)记录受限真实GPU和产品恢复证据，当前状态只见唯一当前表。该请求不证明原机物理深度恰为16位或近格像素一致，也不改变其他Game／KKWE分域。
 
-[R30 Game普通模型源版本合同](R30-NATIVE-VERSION-PLAN.md)以显式源准入处理经典结构的任意uint32 VERS，并按块时序修正共享LITE报价；Legacy最终800门、岸浪、专用TerrainSource和DNC各保既有域。缺VERS与首VERS前非空LITE不新增Game准入，未知高版扩展结构不因数字放行；当前实施状态只见唯一状态表。
+[R30 Game普通模型源版本合同](R30-NATIVE-VERSION-PLAN.md)以显式源准入处理经典结构的任意uint32 VERS，并按块时序修正共享LITE报价；Legacy最终800门、岸浪、专用TerrainSource和DNC各保既有域。缺VERS与首VERS前非空LITE不新增Game准入，未知高版扩展结构不因数字放行；[0.17.10报告](ACCEPTANCE-0.17.10.md)记录有限CPU／race、GPU及作者／保存冷开证据，当前状态只见唯一状态表。
 
 [R29普通GEOS默认UV与纹理矩阵合同](R29-NATIVE-UV-PLAN.md)限定Game 1.27 D3D9普通模型：Sphere与非Sphere `CoordID=UINT_MAX`共用已证默认UV入口，按实际队列entry、有效层和原setter／reset动作保矩阵；不以Game分支修改旧GL `ClassicLayerUV`、岸浪、PRE2／RIBB或专用TerrainSource合同。真实UVAS／UVBS解析门与其他材质资格保持；[0.17.9报告](ACCEPTANCE-0.17.9.md)记录限定CPU／race、GPU控点及作者／恢复／保存冷开证据，当前状态只见唯一当前表。
 

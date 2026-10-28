@@ -97,3 +97,15 @@ C在`tmp/r30-native-version-20261028/c/http-r0/`按[R29 HTTP工具](../tmp/r29-n
 [根实际工具环境回执](../tmp/r30-native-version-20261028/root/tool-environment-r0/summary.json)形成时已核Go 1.26.0/windows/amd64、既定gcc 15.2和本轮实际telemetry目录off，且当时尚未编译或测试。首次`go telemetry off`只改全局off而未切到任务目录，原全局状态未捕获；随后根纠正本轮目录并核实际值，形成时副作用与纠正须在验收记录如实说明，不猜测全局原状态或恢复。owner获授后的gofmt及根集中执行均沿该实际环境记录。
 
 本实施轮 `tmp/r30-native-version-20261028/` 全组上限96MiB；既有只读调查 `tmp/r30-native-version-review-20261028/` 32MiB另计。实际EXE、go-work、test.exe、PNG和保存副本入`bin/0.17.10/`的新槽并单独记账，不将逻辑预算冒物理内存峰值。保现有证据与旧产物；R25两次清理自动审批拒绝仅报`blocked by policy`，本轮不重试、不绕过。未证原机缺VERS初值、扩展模型布局、其他factory、完整FX／环境天气及原机配对画面不因本计划自动完成。
+
+## 2026-10-28：首冷开侧车身份合同更正
+
+实际实施与产品来源是干净检查点`90d012a31a21961b5abe8a1f2e9e4b6f94d24c00`，见[实施回执](../tmp/r30-native-version-20261028/root/implementation-saved-r0.json)及[实际产品构建](../tmp/r30-native-version-20261028/root/product-build-r30-product-r0/build-result.json)。根集中类型四包、CPU／race各10主83子和唯一GPU 162控点／6个run通过；[主流程](../tmp/r30-native-version-20261028/root/http-main-r1/result.json)完成作者、同Doc恢复及Save1，[独立保存审计](../tmp/r30-native-version-20261028/a/save-audit-r0.json)确认21总／19正文／2内部，除DOO外的成员全文保全。上述结果不能代替尚待完成的冷开重验或整个目标。
+
+首次新PID冷开在截图前因侧车要求R006跨Doc `Asset` 恒等而失败，见[原失败](../tmp/r30-native-version-20261028/root/http-cold-r0/failure.json)和[根责任／原始状态更正](../tmp/r30-native-version-20261028/root/cold-failure-analysis-r0.json)。R006的RIBB纹理是地图内 `R16\cyan.tga`／`R16\orange.tga`，虽然两者及模型正文由独立保存审计确认未变，现行RIBB绑定的逻辑来源随归档身份进入Asset canonical；不能将它当跨归档纯正文恒等，也不要求其必然变化。首次失败源码已[全文保全](../tmp/r30-native-version-20261028/c/failed-contract-source-r0/preservation.json)，没有修改产品、已验测试或事前gold。
+
+[根工具修正授予](../tmp/r30-native-version-20261028/root/cold-asset-contract-repair-grant-r0.json)要求冷暖R005整个profile相等，R008仅允许`ModelSourceKey`不同，R006仅允许`Asset`／`ModelSourceKey`不同，其他字段和键集合逐项相等；每Doc的exact Handle／profile／播放身份独立匹配，并记录实际旧新键和比较。Open必须核实际`Document.SourcePath`为指定派生图或已审保存副本；原主流程三个状态点已[静态补核](../tmp/r30-native-version-20261028/c/main-sourcepath-static-r0.json)，不重跑。输入与保存完整正文审计、同EXE新PID、同Doc恢复、Capture／Present、冷PNG及严格Stop门保持；根以新PID／新槽集中重验冷开，不预填结果。当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-28：修正后的限定验收结果
+
+根以实际0.17.10 EXE另启新PID，完成已审保存副本冷开、8作者／profile／播放绑定、匹配完成／Present的新截图及受控停止；主、首次失败冷及通过冷三个自启PID的原身份均已停止。[根实际摘要](../tmp/r30-native-version-20261028/root/verification-summary-r0.json)保留两次冷开分域、GPU和主流程的实际身份及时点；完整范围、来源、失败和未覆盖项见[0.17.10报告](ACCEPTANCE-0.17.10.md)。此结果不改变首冷失败原件，也不代表整个Game渲染或KKWE编辑目标完成；验收检查点保存状态只见[根回执](../tmp/r30-native-version-20261028/root/checkpoint-saved-r0.json)。

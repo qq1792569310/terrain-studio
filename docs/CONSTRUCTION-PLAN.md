@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R30 Game普通模型源版本资格与LITE报价](R30-NATIVE-VERSION-PLAN.md)实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | 本轮实施`0.17.10`，尚未集中编译或构建；实际限定已验为[0.17.9／R29](ACCEPTANCE-0.17.9.md)，[0.17.8／R28](ACCEPTANCE-0.17.8.md)、[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
-| 阶段 | [R29限定验收与独立检查点](../tmp/r29-native-uv-20261028/root/checkpoint-saved-r0.json)已保存；R30的[19路径整批实施](../tmp/r30-native-version-20261028/root/implementation-grant-r0.json)已授，各owner实施及静态核中，尚未集中编译、测试或运行产品。完整渲染／编辑总目标仍在进行。 |
-| 基线提交 | 本轮基线`08669042b701dccb85911e92a8da717d13cf3ddf`为[R29验收检查点](../tmp/r29-native-uv-20261028/root/checkpoint-saved-r0.json)；实际0.17.9构建仍为实施提交`c28f4bd5fe595d565714dbc12537dac079360dfc`加当时三件新测试dirty，2111项生产选源保持。后续提交不替代实际构建来源；R28／R27保各版报告。 |
-| 允许的未提交改动 | 仅R30[整批实施授予](../tmp/r30-native-version-20261028/root/implementation-grant-r0.json)的19跟踪路径；既有无关改动按实际工作区保留。 |
-| 本批白名单 | A7／B4／C3／维护5共19跟踪路径，精确表见[R30计划](R30-NATIVE-VERSION-PLAN.md#实施分工与精确跟踪写集)及[整批授予](../tmp/r30-native-version-20261028/root/implementation-grant-r0.json)；临时工具只在各owner新槽。 |
-| 下一步 | 各owner完成整批实现和静态核，根审定并保存完整实现检查点后集中验收；后续渲染候选按各自现行源码和具名原生证据窄审，水、Birth／局部灯／Z及雾不设共同前置。继续先渲染一致，再推进KKWE真实编辑。 |
-| 禁做项 | owner不编译、测试、启动产品或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮不重试、不绕过。 |
+| 轮次 | [R30 Game普通模型源版本资格与LITE报价](R30-NATIVE-VERSION-PLAN.md)限定验收；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | [0.17.10／R30限定验收](ACCEPTANCE-0.17.10.md)已完成；[0.17.9／R29](ACCEPTANCE-0.17.9.md)、[0.17.8／R28](ACCEPTANCE-0.17.8.md)、[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
+| 阶段 | R30限定CPU／race、GPU、作者／恢复／Save审计及同EXE新PID冷开已通过；首次冷开侧车断言失败及后续具名修正保原。独立验收检查点保存状态见[根回执](../tmp/r30-native-version-20261028/root/checkpoint-saved-r0.json)；完整渲染／编辑总目标仍在进行。 |
+| 基线提交 | [R30实施检查点](../tmp/r30-native-version-20261028/root/implementation-saved-r0.json)为`90d012a31a21961b5abe8a1f2e9e4b6f94d24c00`；[实际0.17.10产品构建](../tmp/r30-native-version-20261028/root/product-build-r30-product-r0/build-result.json)来源同该干净检查点。R29检查点为`08669042b701dccb85911e92a8da717d13cf3ddf`，其实际0.17.9构建仍为`c28f4bd5fe595d565714dbc12537dac079360dfc`加当时三件测试dirty；后续维护不替代实际构建来源。 |
+| 允许的未提交改动 | 本次验收维护限[授予](../tmp/r30-native-version-20261028/root/acceptance-grant-r0.json)的5份文档；保存后按实际工作区保留无关改动，不预填Git状态。 |
+| 本批白名单 | 原R30 A7／B4／C3／维护5共19跟踪路径已按[实施回执](../tmp/r30-native-version-20261028/root/implementation-saved-r0.json)保存；本次验收为报告、状态表、R30计划、D-01及README五份维护文件。 |
+| 下一步 | 后续渲染候选按各自现行源码与具名原生证据窄审；水、Birth／局部灯／Z及雾不设共同前置。继续先渲染一致，再推进KKWE真实编辑。 |
+| 禁做项 | 本次验收维护不重跑产品／测试或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮不重试、不绕过。 |
 | 待证假设 | 原机缺VERS构造初值及首VERS前非空LITE语义未闭；真实高版本扩展布局和专用TerrainSource／其他factory不能从本轮Game普通源推定。源无UVAS、Game CT+780／`0x6F743B20`水归属、普通DOO出生切换／时间、局部灯／DNC、雾及其他Z消费各保具名边界，均不作共同前置。 |
-| 最近验证 | [0.17.9报告](ACCEPTANCE-0.17.9.md)：四包仅类型；首CPU 9主通过3失败保原，修正后CPU／首次race各12主69子通过；唯一GPU 567控点和真实公开作者／恢复／Save1／新PID冷开及两图通过，两PID严格Stop。实际源与未覆盖范围见报告。 |
+| 最近验证 | R30四包类型，CPU／race各10主83子、GPU 162控点／6个run；主流程作者／恢复／Save1及同EXE新PID冷开／两图通过。首次冷侧车失败和具名修正另保，实际来源、时点及未覆盖范围见[0.17.10报告](ACCEPTANCE-0.17.10.md)和[根摘要](../tmp/r30-native-version-20261028/root/verification-summary-r0.json)。 |
 
 ## 本次维护更正记录
 
@@ -142,5 +142,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.7](ACCEPTANCE-0.17.7.md) | R27共享MDX的SNDS错误传播与普通profile／DNC失败分域；限定CPU／race、只读HTTP新帧／PNG，Save0／新PID冷开0 | [R27](R27-NATIVE-SNDS-PLAN.md) |
 | [0.17.8](ACCEPTANCE-0.17.8.md) | R28共同target的D16请求、限定CPU／race、真实GPU控点及只读Open／同Doc恢复PNG；Save0／新PID保存副本冷开0 | [R28](R28-NATIVE-DEPTH-PLAN.md) |
 | [0.17.9](ACCEPTANCE-0.17.9.md) | R29普通GEOS默认UV与entry矩阵、材质域和共同效果身份；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R29](R29-NATIVE-UV-PLAN.md) |
+| [0.17.10](ACCEPTANCE-0.17.10.md) | R30普通模型Game源版本资格、有序LITE报价与纯效果缓存；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R30](R30-NATIVE-VERSION-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

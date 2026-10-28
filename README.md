@@ -2,6 +2,8 @@
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
+2026-10-28：[0.17.10／R30限定验收](docs/ACCEPTANCE-0.17.10.md)记录Game普通模型源版本资格、LITE有序报价、纯效果缓存，以及有限CPU／race、真实GPU和作者／恢复／保存冷开证据；首次冷开侧车失败与后续新PID重验分开保留。完整War3渲染一致与KKWE真实编辑仍未完成。
+
 2026-10-28：[0.17.7／R27限定验收](docs/ACCEPTANCE-0.17.7.md)记录共享MDX的SNDS结构错误传播、普通模型和DNC不同失败域，以及有限CPU／race和真实产品只读HTTP新帧／PNG。合法SNDS的声音消费者仍未实现，Save／新PID冷开和独立GPU没有新增验证；完整War3渲染一致与KKWE真实编辑仍未完成。
 
 2026-10-28：[0.17.6／R26限定验收](docs/ACCEPTANCE-0.17.6.md)记录普通及派生GEOS队列前缀的CPU／race、唯一真实GPU及实际产品只读HTTP新帧与PNG；原失败、实际构建来源和未覆盖边界分别保留。该局部验收不代表完整War3原机逐帧一致或KKWE真实编辑完成。
@@ -72,6 +74,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [R30 Game普通模型源版本资格与LITE报价计划](docs/R30-NATIVE-VERSION-PLAN.md)：显式Game源资格、共享报价及纯效果缓存边界；状态见唯一当前表。
+- [0.17.10／R30验收报告](docs/ACCEPTANCE-0.17.10.md)：实际构建、限定CPU／race、GPU和作者／保存冷开证据及失败边界。
 - [R29普通GEOS默认UV与纹理矩阵合同](docs/R29-NATIVE-UV-PLAN.md)：Game默认输入、队列entry矩阵动作与显式材质域；状态见唯一当前表。
 - [0.17.9／R29验收报告](docs/ACCEPTANCE-0.17.9.md)：实际构建、限定CPU／race、GPU控点及作者／恢复／保存冷开证据和未覆盖范围。
 - [R28共同深度附件合同](docs/R28-NATIVE-DEPTH-PLAN.md)：0.17.8的Game D3D9深度请求、直接目标与验证边界；实施状态见唯一当前表。
