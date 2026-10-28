@@ -77,6 +77,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
+- [0.17.14／R34限定验收报告](docs/ACCEPTANCE-0.17.14.md)：真实来源、完整标量状态与帧、独立expected／保存冷开、工具纠正及未验边界。
 - [R34 Game GEOA-alpha／KMTA完整模块计划](docs/R34-NATIVE-SCALAR-PLAN.md)：显式策略、全模式与F／carry、宿主接纳／重封、准确计账及固定验证合同；实施与结果只见唯一当前表。
 - [R34 Game标量补交入账](docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)：保首读／r1更正史，r2附记撤回两条已收缺证并转完整模块，不重复请求。
 - [R34原生渲染精确资料需求](docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md)：原需求及日期补交附记；标量已交事实与独立CDoodads／环境等分域见该页，不把局部余项当共同前置。

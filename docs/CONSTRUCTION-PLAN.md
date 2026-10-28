@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R34 Game GEOA-alpha／KMTA完整模块](R34-NATIVE-SCALAR-PLAN.md)，正式普通／派生／混合资源、状态、真实帧与保存链一体推进；[R33有限验收](ACCEPTANCE-0.17.13.md)冻结沿用。仍先War3 1.27真实渲染一致，后KKWE真实编辑。 |
-| 版本 | 实际已构建并限定验收产品仍0.17.13；本批源码配置0.17.14，尚无新版生产构建或运行验收。 |
-| 阶段 | 三份设计与完整计划已审，按[整批实施授予](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)实施，尚待根保存与集中验收；[r2补交闭合](../tmp/r34-native-intake-20261028/root/second-intake-complete-r0.json)后目标active，旧三轮blocked计数不沿用，KKWE编辑未启动。 |
-| 基线提交 | 本轮根授基线a03e9886b46901344bf4aa40baebac5638d90f26。实际产品仍clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，R33 CPU／race／GPU为8ccd加两新测试修复dirty；本轮计划与保存提交不替代[R33真实执行来源](ACCEPTANCE-0.17.13.md)，新版实际来源由根构建时另记。 |
-| 允许的未提交改动 | 按根逐owner白名单：A纯核10件、B渲染／版本／验证8件、C资源／宿主／测试20件及本8文档；只在各自R34 tmp槽准备侧车、独立expected和静态事实。未实际需要的路径保持原样；旧R34入账／需求页原11481B／19209B前缀、R33全部计划／报告／gold／原失败与原图冻结。 |
-| 本批白名单 | 精确源码／测试／工具路径以[整批grant](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)为准；8文档为R34-NATIVE-SCALAR-PLAN、INTERFACES、RENDER-BEHAVIOR、EDIT-SAVE-DEPENDENCIES、CONSTRUCTION-PLAN仅本表、README入口及两R34证据页仅日期追加。C三条旧测试只作新输入／新attempt必要适配，原数值与随机断言保留。 |
-| 下一步 | 各owner完整静态ready后停写，根源审／精确暂存保存“计划与完整实现”检查点，再集中四包type、24主CPU／fresh race、唯一GPU及0.17.14公开维护／Save／同EXE新PID冷开。HTTP固定24总／22正文／2内部，R008受控Hermite Frame350实际raw.375／byte95，完整四态／P1与Save1独立审计不省。 |
-| 禁做项 | owner不执行测试函数／产品／HTTP／GPU，不原机PE新取证；仅已核工具环境下gofmt／PS／Python语法与相关源齐后的不执行类型编译。不得越白名单、访问config.json及元信息、算文件hash、改第三方或清理；Git仅根串行，不push／tag／改写历史，不派子或换模型。 |
-| 待证假设 | 尚待保存后真实运行，不能把静态实现、独立expected或类型编译冒CPU／GPU／产品通过；旧loader／F两缺证已撤。KMTA unordered／payload限伪码和byte层，完整FP环境／一般Game时间producer不冒闭；CDoodads、环境、PREM、附件、局部灯各自分域，不作共同前置。 |
-| 最近验证 | 本轮已核[r2五文件源](../tmp/r34-native-intake-20261028/root/source-snapshot-r2/facts.json)与三份设计；C两相关包仅编译见[types-r0](../tmp/r34-game-scalar-20261028/c/types-r0/summary.json)，app补入联合逻辑步门后再[定向仅编译r1](../tmp/r34-game-scalar-20261028/c/types-r1/summary.json)通过，sceneimport沿未变源r0；未执行测试函数。集中CPU／race／GPU／产品尚待；[R33报告](ACCEPTANCE-0.17.13.md)原type、9主46子／4包、22新子、162点GPU及公开维护／保存／新PID证据继续按原实际来源使用，原失败保留。 |
+| 轮次 | [R34 Game GEOA-alpha／KMTA完整模块](R34-NATIVE-SCALAR-PLAN.md)完成[0.17.14限定验收](ACCEPTANCE-0.17.14.md)。完整目标仍先War3 1.27真实渲染一致，后KKWE真实编辑；R33及更早原件冻结沿用。 |
+| 版本 | 实际生产EXE、CLI／PE及限定验收为0.17.14，AMD64；此前0.17.13按原报告保留，不覆盖封存产物。 |
+| 阶段 | [根验收r1](../tmp/r34-game-scalar-20261028/root/acceptance-review-r1.json)限定门全部通过；[限定清理r1](../tmp/r34-game-scalar-20261028/root/cleanup-result-r1.json)已完成。完整目标active，KKWE真实编辑未启动；报告与原件由根串行收口保存，维护提交不替代实际执行来源。 |
+| 基线提交 | 规划基线a03e9886b46901344bf4aa40baebac5638d90f26；完整计划与实现首检查点为clean54ce4c664c05d9431a9c471b1d44b1109b557a2b，实际四包类型、CPU／race／GPU、生产构建和main／cold全用该clean来源。本次文档保存不冒新构建来源，详见[来源报告](ACCEPTANCE-0.17.14.md)。 |
+| 允许的未提交改动 | [限定维护授予](../tmp/r34-game-scalar-20261028/root/acceptance-docs-grant-r0.json)仅新验收报告、施工本表／本轮索引、README报告入口及c/acceptance-docs-facts-r0.json。产品／测试／工具、已封R34计划、旧报告／gold／审查／快照不改。 |
+| 本批白名单 | docs/ACCEPTANCE-0.17.14.md、docs/CONSTRUCTION-PLAN.md仅顶部本表与0.17.14索引行、README.md仅本轮报告入口；不扩维护文件或源码。 |
+| 下一步 | 根按真实事实保存限定报告与入口，继续审查尚未闭原生渲染差异的既有证据、正式资源和实际消费者，再审定下一完整模块；不预设下一轮产品范围／API／版本，不提前进入KKWE编辑。 |
+| 禁做项 | 本次不改产品／测试／工具或已封计划，不Go／gofmt／类型／测试／构建／产品／HTTP／GPU／进程或新原机PE取证；不访问config.json及元信息、不算文件hash、不改第三方或清理旧轮。Git仅根串行，不push／tag／改写历史，不派子或换模型。 |
+| 待证假设 | 本轮支持域完整标量链通过，整体渲染一致仍未完成；无原Game配对像素、全浮点环境或KMTA全部NaN payload证明，一般Game时间producer、CDoodads、环境／PREM／附件／局部灯各保分域。旧loader／F两缺证已撤，不再重复索取或列共同阻塞。 |
+| 最近验证 | clean54ce四包类型通过；CPU／fresh race各24主104子／4包、28新直接子零skip且race无DATA RACE；GPU1主0子、512²单scene／copy／PNG及324点零容差。六完整投影／六组标量、24成员全文／Save1独立审计、同EXE新PIDcold Save0、两1280×780产品PNG根已看、两StrictStop通过。[实际选源终审](../tmp/r34-game-scalar-20261028/root/final-product-input-review-r0.json)817库存／2113生产选源零漂移；清理16测试EXE及15空目录，无产品重跑，工具纠正见报告。 |
 
 ## 本次维护更正记录
 
@@ -145,5 +145,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.10](ACCEPTANCE-0.17.10.md) | R30普通模型Game源版本资格、有序LITE报价与纯效果缓存；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R30](R30-NATIVE-VERSION-PLAN.md) |
 | [0.17.11](ACCEPTANCE-0.17.11.md) | R31普通GEOS Game外观量化与Legacy分域；限定CPU／race、真实GPU及作者／恢复／Save1／新PID冷开 | [R31](R31-NATIVE-APPEARANCE-PLAN.md) |
 | [0.17.12](ACCEPTANCE-0.17.12.md) | R32 Game岸浪二进制请求分派、原声明拒绝槽及无RIBB派生时基窄修；限定CPU／race与真实岸格维护／恢复／保存冷开，无独立GPU新主 | [R32](R32-NATIVE-SHORE-PLAN.md) |
+| [0.17.14](ACCEPTANCE-0.17.14.md) | R34 Game GEOA-alpha／KMTA全模式、宿主carry／preF／结果发布及暖冷恢复；限定CPU／race、324点GPU与公开维护／Save1／新PID冷开 | [R34](R34-NATIVE-SCALAR-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
