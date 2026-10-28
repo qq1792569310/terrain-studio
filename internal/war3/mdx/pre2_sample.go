@@ -138,11 +138,11 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 		if n.parent >= 0 {
 			parent, parentPivot = stacks[n.parent], d.nodes[n.parent].pivot
 		}
-		t := n.trs.translation.vector(input.Time, d.sequences, d.globals, [3]float32{})
-		scale := n.trs.scaling.vector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1})
+		t := n.trs.translation.nodeVector(input.Time, d.sequences, d.globals, [3]float32{}, input.NodeDomain)
+		scale := n.trs.scaling.nodeVector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1}, input.NodeDomain)
 		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
 		rotation := classicMatrix16(classicQuaternion48(q))
-		stack, _, e := nativeNodeTransformPrepared(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation)
+		stack, _, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
 		if e != nil {
 			return nil, e
 		}
@@ -192,6 +192,9 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 			return p2err("发布delta乱序或非有限")
 		}
 	}
+	if !validClassicNodeDomain(input.NodeDomain) || m.nodeDomainBound && m.nodeDomain != input.NodeDomain {
+		return p2err("节点执行域无效或实例已绑定另一域")
+	}
 	newActive := 0
 	for ordinal, id := range m.emitters {
 		if s.emitters[id] == nil {
@@ -201,6 +204,8 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 			newActive++
 		}
 	}
+	// 半候选也保绑定，禁止前部写入后凭published=false切换策略。
+	m.nodeDomain, m.nodeDomainBound = input.NodeDomain, true
 	if err := s.reserveDirectory(&s.active, newActive); err != nil {
 		return err
 	}
@@ -221,6 +226,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 		if e == nil {
 			return p2err("模型物理slot已释放")
 		}
+		e.nodeDomain = input.NodeDomain
 		if err = e.publishProperties(input); err != nil {
 			return err
 		}

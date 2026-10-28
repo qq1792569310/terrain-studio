@@ -26,6 +26,8 @@ func ribCheckBudget(b RibbonBudget, runtime, frozen, work, emitters, points uint
 	}
 	return nil
 }
+
+// 新节点域只增加header小值；以下sizeof覆盖实际绑定字段，不增加持久cursor正文。
 func QuoteNewRibbonModel(d *RibbonDefinition) (RibbonModelQuote, error) {
 	if d == nil {
 		return RibbonModelQuote{}, riberr("定义为空")

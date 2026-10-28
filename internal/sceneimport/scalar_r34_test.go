@@ -68,7 +68,7 @@ func TestR34SceneImportScalarStrategyAndIdentity(t *testing.T) {
 				game, legacy = second, first
 			}
 			old, err := mdx.CompileClassic(files[`models\tree0.mdx`], mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8})
-			if err != nil || legacy.Definition.Info().Key != old.Info().Key || legacy.Definition.Info().ScalarDomain != mdx.ClassicScalarLegacy || game.Definition.Info().SharedKey != old.Info().SharedKey || game.SourceKey != render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey)) || game.Key == legacy.Key || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
+			if err != nil || legacy.Definition.Info().Key != old.Info().Key || legacy.Definition.Info().ScalarDomain != mdx.ClassicScalarLegacy || game.Definition.Info().SharedKey != old.Info().SharedKey || game.SourceKey != render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))) || game.Key == legacy.Key || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
 				t.Fatal("Legacy键或有向严格source策略被改写", err)
 			}
 			if len(i.modelCache) != 2 {

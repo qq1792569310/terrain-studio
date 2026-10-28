@@ -24,6 +24,7 @@ const (
 	classicSampleVector
 	classicSampleRotation
 	classicSampleTexture
+	classicSampleNodeVector
 )
 
 type classicSampleTrackUse struct {
@@ -149,8 +150,8 @@ func (d *ClassicDefinition) buildSamplePlan() {
 		node := d.nodes[id]
 		p.cameraEye = p.cameraEye || node.flags&0x80 != 0
 		p.cameraDirection = p.cameraDirection || node.flags&0x78 != 0
-		add(node.trs.translation, classicSampleVector, false)
-		add(node.trs.scaling, classicSampleVector, false)
+		add(node.trs.translation, classicSampleNodeVector, false)
+		add(node.trs.scaling, classicSampleNodeVector, false)
 		add(node.trs.rotation, classicSampleRotation, false)
 	}
 	for _, geo := range d.geos {
@@ -175,12 +176,20 @@ func (d *ClassicDefinition) buildSamplePlan() {
 	d.samplePlan = p
 }
 
+// 用途与执行域先分派，每次证明只执行实际消费的选点与比例。
+func (use classicSampleTrackUse) pair(d *ClassicDefinition, time ClassicTime) (a, b *TrackKey, ratio float32, count int, step bool) {
+	if use.kind == classicSampleNodeVector && d.info.NodeDomain == ClassicNodeGameArithmetic {
+		return use.track.nodePair(time, d.sequences, d.globals)
+	}
+	return use.track.pair(time, d.sequences, d.globals)
+}
+
 func (use classicSampleTrackUse) equivalent(d *ClassicDefinition, x, y ClassicTime) bool {
-	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleTexture {
+	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleNodeVector {
 		return false
 	}
-	a, b, ratio, count, step := use.track.pair(x, d.sequences, d.globals)
-	c, e, otherRatio, otherCount, otherStep := use.track.pair(y, d.sequences, d.globals)
+	a, b, ratio, count, step := use.pair(d, x)
+	c, e, otherRatio, otherCount, otherStep := use.pair(d, y)
 	if use.preservePresence && (count > 0) != (otherCount > 0) {
 		return false
 	}

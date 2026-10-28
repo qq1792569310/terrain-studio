@@ -92,6 +92,13 @@ func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 		h.u64(e.id)
 		h.h.Write(e.definition.info.Key[:])
 		h.u32(e.ordinal)
+		h.u32(uint32(e.nodeDomain))
+		if m := s.models[e.model]; m != nil && m.nodeDomainBound {
+			h.u32(1)
+			h.u32(uint32(m.nodeDomain))
+		} else {
+			h.u32(0)
+		}
 		h.model(e.model)
 		h.u64(uint64(e.prototype))
 		h.u32(e.flags)
@@ -160,7 +167,7 @@ func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, err
 		if e.model.DocID != stamp.DocID {
 			continue
 		}
-		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
+		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
 		v.Live = make([]PRE2LiveParticle, 0, len(e.live))
 		for _, slot := range e.live {
 			v.Live = append(v.Live, PRE2LiveParticle{PoolSlot: slot, Particle: e.particles[slot]})

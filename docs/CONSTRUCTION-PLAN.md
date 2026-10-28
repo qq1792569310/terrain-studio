@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | 后续Game渲染具名源审与说明性维护；[R20日期附记](NATIVE-EVIDENCE-REQUEST-R20.md#2026-10-29附记game-prem已收父边与所选分支边界)收窄PREM既有归档，不立新产品轮次。仍先War3真实渲染、后KKWE真实编辑。 |
-| 版本 | 实际产品仍0.17.15，clean7ff来源EXE21096448B及[R36限定验收](ACCEPTANCE-0.17.15.md)保持；本次不改版本或构建。 |
-| 阶段 | [PREM具名裁定](../tmp/native-render-next-audit-20261028/root/prem-audit-decision-r0.json)已收case4同父先EEB0／后1991A0，剩余只按所选Game完整分支分域记录；[灯光只读裁定](../tmp/native-render-next-audit-20261028/root/light-audit-decision-r0.json)无需改合同。A另独立只读核vec3算术可行性，尚无产品授权；完整目标active，KKWE未启动。 |
-| 基线提交 | 本次维护基线bde017f6b8217c39701a278087e074928e03ab14；R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af，实际构建及功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5。维护保存不替换执行来源。 |
-| 允许的未提交改动 | 仅[本次授予](../tmp/native-render-next-audit-20261028/root/prem-request-docs-grant-r0.json)两文档及C临时事实；R20原5279B前缀、R17页、R35／R36封件与产品／测试／工具／gold保持。 |
-| 本批白名单 | docs/NATIVE-EVIDENCE-REQUEST-R20.md仅2026-10-29日期追加；本文件仅顶部十字段。无其它文档、源码、接口、API、预算或验证框架授权。 |
-| 下一步 | 按已有具名材料继续独立vec3算术可行性只读审查；PREM只对所选Game资源分支核完整闭包，不新增问题或取证。雾连接及M+18原边界按既封附记保持。 |
-| 禁做项 | 不Go／gofmt、测试／产品／HTTP／GPU或新原软件／PE／IDA／客户端取证；不read／stat／scan配置，不hash、不改第三方／源码／工具／gold。若使用rg须显式排除config.json；owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | PREM所选分支的身份／出生／时间World／draw闭包未闭；附件与另一分支独立，不作共同前置。Game雾一条上游writer连接仍待证，scalar global无已证差异；R35 M+18用户明确未交不重问，局部余项不当全项目共同阻塞。 |
-| 最近验证 | 新增仅三件PREM封存文字及具名灯光的只读源审，无新编译或功能运行。R36实际clean7ff类型／CPU／race／GPU／自然loop／暖冷保存／停止及清理结论仍按已封报告；本次维护不改其来源或通过范围。 |
+| 轮次 | [R37 Game KGTR／KGSC有限节点算术完整计划](R37-GAME-NODE-ARITHMETIC-PLAN.md)；保V3选点／冷hint兼容，不冒R35 M+18或完整原生节点历史已闭。仍先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 拟0.17.16，已授整批实施，尚未构建／验收；实际产品仍[R36／0.17.15](ACCEPTANCE-0.17.15.md)的clean7ff来源，EXE21096448B保持。 |
+| 阶段 | [正式计划根审](../tmp/r37-game-node-arithmetic-20261029/root/plan-review-r0.json)已通过；当前按[整批实施授予](../tmp/r37-game-node-arithmetic-20261029/root/implementation-grant-r0.json)形成完整源码／SPV／测试／独立expected和工具，尚未集中验收。完整目标active，KKWE未启动。 |
+| 基线提交 | R37规划基线5a55050209b4fd069ebba1aa3af797f5f7fe9cc8；R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af，实际构建／功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5，不以后置维护替换。 |
+| 允许的未提交改动 | 仅实施授予中的61条及当轮A／B／C临时输入、工具和事实；R37计划仅日期追加实施限制，本表仅顶部十字段，三合同保已审正文。R17／R20／R35／R36历史页和既封证据冻结。 |
+| 本批白名单 | A25／B21／C10／Docs5，共61条；精确源码／测试／shader／维护路径及owner边界以整批实施授予为准，不外借白名单。 |
+| 下一步 | owner交齐完整源码／SPV／独立expected和实际工具事实后停写；根串行源审保存完整实现，再集中类型4包、CPU／fresh race24主26新子、唯一GPU及主冷HTTP。 |
+| 禁做项 | owner不编译／类型／测试／产品／HTTP／GPU或生成实际输入；Go只按已核环境前后env与gofmt，B可生成／静态验证已授SPV。不新原机／PE／IDA／客户端取证，不read／stat／scan配置，不hash；rg显式排除config.json；owner不Git或清理，根串行Git不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 三链新算术／proof／内生IEEE／半候选域绑定／实际布局报价及有限可见见证需实施后实测；原生cursor／M+18用户未交不重问。雾、PREM、附件／灯等余项独立，不作共同前置。 |
+| 最近验证 | 本轮三方设计与正式计划已根审，20个旧main声明已核存在，真实工具环境已具名冻结；owner仅形成静态实现，最终subselection、集中类型和所有功能门尚未执行。R36既有结论只按已封报告保持，不冒R37通过。 |
 
 ## 本次维护更正记录
 

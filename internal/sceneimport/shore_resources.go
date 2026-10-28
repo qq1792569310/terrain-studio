@@ -547,7 +547,7 @@ func sameShoreResources(a, b *PreparedShore) bool {
 			return false
 		}
 		for k, slot := range family.Slots {
-			if shoreIdentity(slot) != shoreIdentity(other.Slots[k]) {
+			if slot.Asset.NodeDomain != other.Slots[k].Asset.NodeDomain || shoreIdentity(slot) != shoreIdentity(other.Slots[k]) {
 				return false
 			}
 		}

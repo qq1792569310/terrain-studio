@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game节点域的资源、作者与保存合同
+
+[R37节点算术合同](R37-GAME-NODE-ARITHMETIC-PLAN.md)沿可信资源把同一个NodeDomain交Classic、独立PRE2及共同publication。纯FX逻辑N(L)与Legacy L可共享物理Asset／Runtime／typed定义，但各按{Asset,Source}登记；缓存先过原源资格，槽保canonical node0，Game返回策略view，不因请求先后污染另一域。新增逻辑冷目录如实计元数据，typed／纹理／原型引用去重，同域warm不再增加。
+
+实例域资格进入原候选，不是作者字段或第二时钟。PRE2首目录／cache写入前绑定，半候选失败不能换域，正式host仍丢整候选；接纳前失败保旧系统／目录／RNG，接纳后B失败保已接纳bundle。pending／新Scene只Freeze重封新attempt，保原域、pose和标量State，不再次Publish／Advance／Stand／抽数。fresh同Doc目录显式核域；换源、新代或真实shore重建按原生命周期，未影响实例保原。
+
+普通DOO保defaultSequence，岸浪保原构造后一次Stand；水时基、原Next15／FIFO和R34／R36 scalar F／hint不变。新Doc／同EXE新PID从正式资源冷装配，不搬旧实例资格。NodeDomain、矩阵、粒子／环点、NaN／Inf不新增DOO／W3E／WPM writer或Undo条目；外部作者WORLD／相机校验不放宽。
+
+公开闭环使用现playback／camera／Ready／capture，0新DTO或控制。保height四态289×7、P1／4096WPM、后继M／Scope、UndoRedo、实际派生与暖恢复；主Save1后独立全成员／W3E／WPM／DOO审计，严格Stop，再同EXE新PID冷开Save0和第二图，最后严格Stop。新输入成员数／原全文保护及finite可见oracle由A事前冻结，不从got回填；不反索Game具有V3的Undo或Save机制。具体预算及实施结果只见计划和唯一当前表。
+
 ## Game标量的作者与保存依赖
 
 [R36 local cursor合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)将left纳既有opaque运行State和同一逻辑候选，不增加作者字段、文件writer、Undo条目或FX原型。原source／generation不变的更新和同Doc暖恢复保应保hint；换源、新generation及实际新建shore按原事件冷建。接纳前失败保旧State／hint，接纳后B失败保已接纳bundle，重封不Prepare；即使可见BodyKey相同也须保存新State。

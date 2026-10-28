@@ -19,6 +19,10 @@ func compileClassicModelSource(m *Model, source [32]byte, sourceBytes uint64, op
 }
 
 func compileClassicModelStrategy(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain) (*ClassicDefinition, error) {
+	return compileClassicModelNodeStrategy(m, source, sourceBytes, options, gameSource, domain, scalar, ClassicNodeLegacy)
+}
+
+func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain) (*ClassicDefinition, error) {
 	if m == nil {
 		return nil, fmt.Errorf("经典模型为空")
 	}
@@ -46,8 +50,8 @@ func compileClassicModelStrategy(m *Model, source [32]byte, sourceBytes uint64, 
 		return nil, err
 	}
 	d := &ClassicDefinition{}
-	d.info = ClassicDefinitionInfo{Key: classicScalarKey(source, options, domain, scalar), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
-		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
+	d.info = ClassicDefinitionInfo{Key: classicNodeKey(classicScalarKey(source, options, domain, scalar), node), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
+		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, NodeDomain: node, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
 		SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255)}
 	d.info.Dependencies = ClassicDependencies{PRE2: m.HasParticleEmitters2(), PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0,
 		Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}

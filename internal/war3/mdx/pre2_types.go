@@ -80,6 +80,7 @@ type PRE2EmitterDelta struct {
 	Seconds       float32
 }
 type PRE2PublishInput struct {
+	NodeDomain ClassicNodeDomain
 	Time       ClassicTime
 	ModelWorld [16]float32
 	Camera     ClassicCamera
@@ -105,6 +106,7 @@ type PRE2EmitterSnapshot struct {
 	SortCenter                                     [3]float32
 	RuntimeFlags                                   uint32
 	Retired                                        bool
+	NodeDomain                                     ClassicNodeDomain
 	Live                                           []PRE2LiveParticle
 }
 type PRE2SnapshotInput struct{ Stamp PRE2ClockStamp }

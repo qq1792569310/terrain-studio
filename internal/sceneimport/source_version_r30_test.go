@@ -226,7 +226,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 			if err != nil || game.Definition == nil || game.PRE2 == nil || game.Ribbon == nil || game.Definition.Info().SourceVersion != version || game.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || game.PRE2.Info().SourceVersion != version || game.Ribbon.Info().SourceVersion != version {
 				t.Fatal("Game混合源或版本错误", version, err)
 			}
-			if version == 800 && (game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.SourceKey != render.GameClassicMaterialSourceKey(legacy.SourceKey) || game.RuntimeSourceKey != legacy.RuntimeSourceKey) {
+			if version == 800 && (game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.SourceKey != render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))) || game.RuntimeSourceKey != legacy.RuntimeSourceKey) {
 				t.Fatal("800同源两材质域身份不同")
 			}
 			again, err := r30Load(t, i, true, `models\mixed.mdx`)
@@ -262,6 +262,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 						t.Fatal("纯效果未保真实源版本", v.name, version)
 					}
 					cost := i.modelBank().cost
+					billed, directories := maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 					cache := maps.Clone(i.modelCache)
 					second, err := r30Load(t, i, !gameFirst, `models\fx.mdx`)
 					if version == 9999 {
@@ -271,14 +272,24 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 						if !gameFirst && (err != nil || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || first.Key != second.Key) {
 							t.Fatal("Game暖缓存失败", err)
 						}
-					} else if err != nil || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || first.Key != second.Key || first.SourceKey != second.SourceKey || first.RuntimeSourceKey != second.RuntimeSourceKey {
-						t.Fatal("800纯效果两序未共享完整身份", v.name, err)
+					} else if err != nil {
+						t.Fatal("800纯效果第二域不可达", v.name, err)
 					}
-					if len(i.modelCache) != 1 || !reflect.DeepEqual(cache, i.modelCache) || i.modelBank().cost != cost {
+					if err == nil {
+						r37CheckFXViews(t, first, second)
+					}
+					// R37只分节点逻辑view；物理单槽仍不变，新增真实目录须如实计费。
+					r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+					if len(i.modelCache) != 1 || !reflect.DeepEqual(cache, i.modelCache) {
 						t.Fatal("纯效果暖／拒绝改变单槽或bank", v.name, version)
 					}
+					cost = i.modelBank().cost
+					game := first
+					if game.NodeDomain != mdx.ClassicNodeGameArithmetic {
+						game = second
+					}
 					warm, e := r30Load(t, i, true, `models\fx.mdx`)
-					if e != nil || warm.PRE2 != first.PRE2 || warm.Ribbon != first.Ribbon || warm.Key != first.Key || warm.SourceKey != first.SourceKey || warm.RuntimeSourceKey != first.RuntimeSourceKey || i.modelBank().cost != cost || len(i.modelCache) != 1 {
+					if e != nil || warm.NodeDomain != mdx.ClassicNodeGameArithmetic || warm.PRE2 != first.PRE2 || warm.Ribbon != first.Ribbon || warm.Key != first.Key || warm.SourceKey != game.SourceKey || warm.RuntimeSourceKey != first.RuntimeSourceKey || i.modelBank().cost != cost || len(i.modelCache) != 1 {
 						t.Fatal("纯效果Game暖命中改变typed、来源或bank", v.name, e)
 					}
 				}
@@ -298,10 +309,13 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 					t.Fatal("纯效果文本typed未保真实源声明", v.name)
 				}
 				cost := i.modelBank().cost
+				billed, directories := maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 				second, e := r30Load(t, i, !gameFirst, `models\fx.mdl`)
-				if e != nil || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || first.Key != second.Key || first.SourceKey != second.SourceKey || first.RuntimeSourceKey != second.RuntimeSourceKey || len(i.modelCache) != 1 || i.modelBank().cost != cost {
+				if e != nil || len(i.modelCache) != 1 {
 					t.Fatal("文本真实声明未保原内部800共享", e)
 				}
+				r37CheckFXViews(t, first, second)
+				r37CheckViewDirectoryCost(t, i, cost, billed, directories)
 			}
 		}
 		// 首VERS前旧可达缓存不能成为Game绕过顺序资格的捷径。
@@ -414,7 +428,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 		}
 		for n, old := range prepared.Scene.Models {
 			current := fresh.Scene.Models[n]
-			if old.Key != current.Key || old.SourceKey != current.SourceKey || old.RuntimeSourceKey != current.RuntimeSourceKey || (old.Definition == nil) != (current.Definition == nil) || old.Definition != nil && old.Definition.Info() != current.Definition.Info() {
+			if old.NodeDomain != current.NodeDomain || old.Key != current.Key || old.SourceKey != current.SourceKey || old.RuntimeSourceKey != current.RuntimeSourceKey || (old.Definition == nil) != (current.Definition == nil) || old.Definition != nil && old.Definition.Info() != current.Definition.Info() {
 				t.Fatal("恢复改变完整来源、版本或目录", n)
 			}
 		}

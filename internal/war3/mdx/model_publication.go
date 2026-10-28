@@ -80,6 +80,7 @@ func (p *ModelPublication) rehash() {
 	h := sha256.New()
 	var b [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }
+	put(uint64(p.info.NodeDomain))
 	put(uint64(uint32(p.info.VisualSequence)))
 	put(uint64(uint32(p.info.VisualFrameMS)))
 	for _, g := range p.globals {

@@ -40,5 +40,7 @@ void main() {
     uv1=pointAt(draw.offsets.w,vec3(originalAt(draw.uv.y),0.0)).xy;
     fog=(draw.skin.w&2u)!=0u?environmentFog(world):1.0;
     gl_Position=frame.vp*vec4(world,1.0);
+    // 只替换非有限位置顶点；保原索引，不声称混合好坏triangle整体裁除。
+    if(any(isnan(world)) || any(isinf(world)) || any(isnan(gl_Position)) || any(isinf(gl_Position))) gl_Position=vec4(0.0,0.0,2.0,1.0);
     gl_PointSize=1.0;
 }

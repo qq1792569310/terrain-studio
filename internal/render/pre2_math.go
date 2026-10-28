@@ -16,7 +16,7 @@ func pre2Store(a *big.Float) float32     { v, _ := a.Float32(); return v }
 func pre2Finite3(v [3]float32) bool      { return finite(v[0]) && finite(v[1]) && finite(v[2]) }
 
 func pre2DepthValue(m mdx.ClassicMatrix48, p [3]float32) float32 {
-	if !finite(m[2]) || !finite(m[5]) || !finite(m[8]) || !finite(m[11]) {
+	if !finite(m[2]) || !finite(m[5]) || !finite(m[8]) || !finite(m[11]) || !pre2Finite3(p) {
 		return float32((float64(m[8])*float64(p[2]) + float64(m[5])*float64(p[1])) + float64(m[2])*float64(p[0]) + float64(m[11]))
 	}
 	s := pre2Add(pre2Mul(pre2Float(m[8]), pre2Float(p[2])), pre2Mul(pre2Float(m[5]), pre2Float(p[1])))
@@ -25,6 +25,11 @@ func pre2DepthValue(m mdx.ClassicMatrix48, p [3]float32) float32 {
 }
 
 func pre2Distance(a, b [3]float32) float32 {
+	if !pre2Finite3(a) || !pre2Finite3(b) {
+		// 保原括号与最终store；有限f32两因子积不先降f32，避免制造另一种溢出分类。
+		x, y, z := float64(a[0])-float64(b[0]), float64(a[1])-float64(b[1]), float64(a[2])-float64(b[2])
+		return float32((z*z + x*x) + y*y)
+	}
 	d := [3]*big.Float{}
 	for i := range d {
 		d[i] = pre2Number().Sub(pre2Float(a[i]), pre2Float(b[i]))

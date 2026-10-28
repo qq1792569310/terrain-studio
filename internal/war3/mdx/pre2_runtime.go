@@ -16,6 +16,7 @@ type pre2Emitter struct {
 	id              uint64
 	definition      *PRE2Definition
 	ordinal         uint32
+	nodeDomain      ClassicNodeDomain
 	model           PRE2ModelKey
 	prototype       PRE2PrototypeID
 	flags           uint32
@@ -32,11 +33,13 @@ type pre2Prototype struct {
 	emitters   []uint64
 }
 type pre2Model struct {
-	definition *PRE2Definition
-	emitters   []uint64
-	retired    bool
-	time       ClassicTime
-	published  bool
+	definition      *PRE2Definition
+	emitters        []uint64
+	retired         bool
+	time            ClassicTime
+	published       bool
+	nodeDomain      ClassicNodeDomain
+	nodeDomainBound bool
 }
 
 // PRE2System由宿主共同逻辑owner独占；三个目录及aux属于进程，而非某个文档或渲染器。
@@ -514,7 +517,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 			e.live = e.live[:len(e.live)-1]
 			continue
 		}
-		p.integrate(e.parameters.gravity, dt)
+		p.integrateForNodeDomain(e.parameters.gravity, dt, e.nodeDomain)
 		i++
 	}
 	if len(e.live) == 0 && uint64(s.aux.next())*32>>32 == 0 {
@@ -526,10 +529,23 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 	return nil
 }
 func (p *PRE2Particle) integrate(gravity, dt float32) {
+	p.integrateForNodeDomain(gravity, dt, ClassicNodeLegacy)
+}
+func (p *PRE2Particle) integrateForNodeDomain(gravity, dt float32, domain ClassicNodeDomain) {
 	for i := 0; i < 2; i++ {
-		p.Position[i] = p2store(p2add(p2mul(p2f(dt), p2f(p.Velocity[i])), p2f(p.Position[i])))
+		if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[i], p.Position[i]) {
+			p.Position[i] = float32(float64(dt)*float64(p.Velocity[i]) + float64(p.Position[i]))
+		} else {
+			p.Position[i] = p2store(p2add(p2mul(p2f(dt), p2f(p.Velocity[i])), p2f(p.Position[i])))
+		}
 	}
 	gdt := p2mul(p2f(dt), p2f(gravity))
-	p.Position[2] = p2store(p2add(p2mul(p2sub(p2f(p.Velocity[2]), p2mul(gdt, p2f(.5))), p2f(dt)), p2f(p.Position[2])))
-	p.Velocity[2] = p2store(p2sub(p2f(p.Velocity[2]), gdt))
+	if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[2], p.Position[2]) {
+		gdt64, _ := gdt.Float64()
+		p.Position[2] = float32((float64(p.Velocity[2])-gdt64*.5)*float64(dt) + float64(p.Position[2]))
+		p.Velocity[2] = float32(float64(p.Velocity[2]) - gdt64)
+	} else {
+		p.Position[2] = p2store(p2add(p2mul(p2sub(p2f(p.Velocity[2]), p2mul(gdt, p2f(.5))), p2f(dt)), p2f(p.Position[2])))
+		p.Velocity[2] = p2store(p2sub(p2f(p.Velocity[2]), gdt))
+	}
 }

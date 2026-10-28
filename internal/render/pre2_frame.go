@@ -112,6 +112,10 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		if s == nil || s.asset.PRE2 == nil || s.asset.PRE2.Info().Key != e.DefinitionKey {
 			return fmt.Errorf("%w：PRE2定义或实际来源不匹配", ErrConflict)
 		}
+		if e.NodeDomain != s.asset.NodeDomain {
+			return fmt.Errorf("%w：PRE2实际节点域与逻辑来源不同", ErrConflict)
+		}
+		internalIEEE := e.NodeDomain == mdx.ClassicNodeGameArithmetic
 		defs, knownDefinition := definitions[s]
 		if !knownDefinition {
 			bytes := uint64(s.asset.PRE2.Info().EmitterCount) * uint64(unsafe.Sizeof(mdx.PRE2EmitterDefinition{}))
@@ -137,12 +141,12 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			return fmt.Errorf("%w：PRE2源/材质/纹理身份", ErrInvalidInput)
 		}
 		for _, v := range e.NodeWorld {
-			if !finite(v) {
+			if !finite(v) && !internalIEEE {
 				return ErrInvalidInput
 			}
 		}
 		for _, v := range e.SortCenter {
-			if !finite(v) {
+			if !finite(v) && !internalIEEE {
 				return ErrInvalidInput
 			}
 		}
@@ -167,12 +171,12 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		}
 		for _, l := range e.Live {
 			for _, v := range l.Particle.Position {
-				if !finite(v) {
+				if !finite(v) && !internalIEEE {
 					return ErrInvalidInput
 				}
 			}
 			for _, v := range l.Particle.Velocity {
-				if !finite(v) {
+				if !finite(v) && !internalIEEE {
 					return ErrInvalidInput
 				}
 			}
@@ -224,6 +228,10 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 	w := newSnapshotDigest("v3/pre2-draw/v1\x00")
 	e := d.emitter
 	w.bytes(e.DefinitionKey[:])
+	if e.NodeDomain != mdx.ClassicNodeLegacy {
+		w.bytes([]byte("node-arithmetic/1"))
+		w.u32(uint32(e.NodeDomain))
+	}
 	w.u64(e.ModelInstanceID)
 	w.u64(e.EmitterInstanceID)
 	w.u64(e.Generation)

@@ -171,7 +171,7 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 	b.paletteBytes = uint64(len(b.groups)) * 48
 	for _, matrix := range b.groups {
 		for _, v := range matrix {
-			if !finite(v) {
+			if !finite(v) && info.NodeDomain != mdx.ClassicNodeGameArithmetic {
 				return nil, fmt.Errorf("%w：采样矩阵非有限", ErrInvalidInput)
 			}
 		}
@@ -182,7 +182,7 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 		if state.GeosetID != geo.ID || state.GroupCount == 0 || uint64(state.FirstGroup)+uint64(state.GroupCount) > uint64(len(b.groups)) {
 			return nil, fmt.Errorf("%w：GEOS矩阵范围/身份", ErrInvalidInput)
 		}
-		box, err := classicBounds(geo, state, b.groups)
+		box, err := classicBoundsForNodeDomain(geo, state, b.groups, info.NodeDomain)
 		if err != nil {
 			return nil, err
 		}
@@ -198,11 +198,20 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 		}
 		end := state.FirstGroup + state.GroupCount
 		g := &sampledGeoset{object: &b.object, source: source, index: i, state: state, material: *material, groups: b.groups[state.FirstGroup:end:end], normalize: normalizedHint(o.object.Appearance.EffectiveScale), box: box, sourceGeo: tokens.geos[source.asset.SourceKey][i]}
+		internalIEEE := info.NodeDomain == mdx.ClassicNodeGameArithmetic && state.SkinMode != mdx.ClassicNoAnimationTree
 		if state.SkinMode != mdx.ClassicVertexGroups {
-			var fallback bool
-			g.normal, fallback = singleNormalMatrix(g.groups[0])
-			if fallback {
-				b.normalFallbacks++
+			nonfinite := false
+			for _, v := range g.groups[0] {
+				nonfinite = nonfinite || !finite(v)
+			}
+			if internalIEEE && nonfinite {
+				g.normal = singleNormalMatrixIEEE(g.groups[0])
+			} else {
+				var fallback bool
+				g.normal, fallback = singleNormalMatrix(g.groups[0])
+				if fallback {
+					b.normalFallbacks++
+				}
 			}
 		}
 		gpuGeo := source.gpu.geosets[i]
@@ -216,7 +225,7 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 				for c := 0; c < 3; c++ {
 					bound += math.Abs(float64(matrix[c*3+axis])) * gpuGeo.normalMax[c]
 				}
-				if bound > math.MaxFloat32/4 {
+				if bound > math.MaxFloat32/4 && !internalIEEE {
 					return nil, fmt.Errorf("%w：GEOS%d normal乘加超出有限f32域", ErrInvalidInput, geo.ID)
 				}
 			}
@@ -326,6 +335,11 @@ func (w *snapshotDigestWriter) finish() (out AssetKey) {
 
 func (b *modelSnapshot) contentDigest() AssetKey {
 	w := newSnapshotDigest("v3/instance-body/v2\x00")
+	gameNode := b.source.asset.Definition.Info().NodeDomain == mdx.ClassicNodeGameArithmetic
+	if gameNode {
+		w.bytes([]byte("game-node-arithmetic/1"))
+		w.u32(uint32(b.source.asset.NodeDomain))
+	}
 	w.hash.Write(b.definition[:])
 	w.u32(b.abi)
 	o := b.object.object
@@ -379,6 +393,9 @@ func (b *modelSnapshot) contentDigest() AssetKey {
 		w.flag(g.normalize)
 		w.u32(g.sourceGeo)
 		w.flag(g.box.valid)
+		if gameNode {
+			w.flag(g.box.conservative)
+		}
 		for _, n := range g.box.min {
 			w.f32(n)
 		}

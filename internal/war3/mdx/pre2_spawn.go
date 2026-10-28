@@ -186,8 +186,15 @@ func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
 	y := p2store(p2signed(e.random.next()))
 	x := p2signed(e.random.next())
 	p.Position = [3]float32{p2store(p2mul(p2mul(x, p2f(e.parameters.width)), p2f(.5))), p2store(p2mul(p2mul(p2f(y), p2f(e.parameters.length)), p2f(.5))), 0}
+	if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Position[:]...) {
+		return p, p2err("发射结果超过有限f32")
+	}
 	if e.flags&0x200 == 0 {
-		p.Position = p2transform(e.world, p.Position, true)
+		if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(e.world[:]...) {
+			p.Position = nodeTransformIEEE(e.world, p.Position, true)
+		} else {
+			p.Position = p2transform(e.world, p.Position, true)
+		}
 	}
 	latitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.latitude)))
 	longitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.longitude)))
@@ -202,10 +209,17 @@ func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
 	}
 	radius := p2mul(sinLat, speed)
 	p.Velocity = [3]float32{p2store(p2mul(cosLon, radius)), p2store(p2mul(sinLon, radius)), p2store(p2mul(cosLat, speed))}
-	if e.flags&0x200 == 0 {
-		p.Velocity = p2transform(e.world, p.Velocity, false)
+	if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[:]...) {
+		return p, p2err("发射结果超过有限f32")
 	}
-	if !nativeNodeFinite(p.Position[:]...) || !nativeNodeFinite(p.Velocity[:]...) {
+	if e.flags&0x200 == 0 {
+		if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(e.world[:]...) {
+			p.Velocity = nodeTransformIEEE(e.world, p.Velocity, false)
+		} else {
+			p.Velocity = p2transform(e.world, p.Velocity, false)
+		}
+	}
+	if e.nodeDomain != ClassicNodeGameArithmetic && (!nativeNodeFinite(p.Position[:]...) || !nativeNodeFinite(p.Velocity[:]...)) {
 		return p, p2err("发射结果超过有限f32")
 	}
 	return p, nil

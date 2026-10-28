@@ -29,6 +29,14 @@ const (
 	ClassicScalarGame
 )
 
+// ClassicNodeDomain只限定KGTR/KGSC的执行算术；不替代源准入、材质或其它轨道域。
+type ClassicNodeDomain uint8
+
+const (
+	ClassicNodeLegacy ClassicNodeDomain = iota
+	ClassicNodeGameArithmetic
+)
+
 type ClassicCompileOptions struct {
 	Format ClassicFormat
 	Target ClassicTarget
@@ -43,6 +51,7 @@ type ClassicDefinitionInfo struct {
 	Target                                           ClassicTarget
 	MaterialDomain                                   ClassicMaterialDomain
 	ScalarDomain                                     ClassicScalarDomain
+	NodeDomain                                       ClassicNodeDomain
 	SourceVersion                                    uint32
 	GeosetCount, MaterialCount, LayerCount           uint32
 	SourceNodeCount, VisualNodeCount, BoneCount      uint32

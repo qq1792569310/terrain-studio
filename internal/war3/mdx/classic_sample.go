@@ -70,11 +70,11 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		if n.parent >= 0 {
 			parent, parentPivot = s.stacks[n.parent], d.nodes[n.parent].pivot
 		}
-		t := n.trs.translation.vector(input.Time, d.sequences, d.globals, [3]float32{})
-		scale := n.trs.scaling.vector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1})
+		t := n.trs.translation.nodeVector(input.Time, d.sequences, d.globals, [3]float32{}, d.info.NodeDomain)
+		scale := n.trs.scaling.nodeVector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1}, d.info.NodeDomain)
 		q := n.trs.rotation.rotation(input.Time, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
 		rotation := classicMatrix16(classicQuaternion48(q))
-		stack, world, e := nativeNodeTransformPrepared(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation)
+		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, d.info.NodeDomain)
 		if e != nil {
 			return ClassicSample{}, fmt.Errorf("视觉节点%d：%w", i, e)
 		}
@@ -124,7 +124,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 			s.groups[first] = classicMatrix48(root.world)
 		} else {
 			for j, members := range state.groups {
-				matrix, e := classicGroup(s.bones, members)
+				matrix, e := classicGroupForNodeDomain(s.bones, members, d.info.NodeDomain)
 				if e != nil {
 					return ClassicSample{}, fmt.Errorf("GEOS%d组%d：%w", geo.ID, j, e)
 				}

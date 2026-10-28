@@ -14,6 +14,10 @@ const ribbonRenderByteLimit uint64 = 64 << 20
 
 // 保原完整slot地址域。WORD先截断再零扩，绝不压紧live环或恢复未截断索引。
 func ribbonGeometry(s *mdx.RibbonRenderSnapshot, index int, e mdx.RibbonEmitterSnapshot) ([]rendering.Vertex, []uint32, error) {
+	return ribbonGeometryForNodeDomain(s, index, e, mdx.ClassicNodeLegacy)
+}
+
+func ribbonGeometryForNodeDomain(s *mdx.RibbonRenderSnapshot, index int, e mdx.RibbonEmitterSnapshot, domain mdx.ClassicNodeDomain) ([]rendering.Vertex, []uint32, error) {
 	if e.Capacity < 2 || uint64(e.VertexCount) != 2*uint64(e.Capacity) || e.Head >= e.Capacity || e.Tail >= e.Capacity {
 		return nil, nil, fmt.Errorf("%w：RIBB原slot域", ErrInvalidInput)
 	}
@@ -39,7 +43,7 @@ func ribbonGeometry(s *mdx.RibbonRenderSnapshot, index int, e mdx.RibbonEmitterS
 			return nil, nil, err
 		}
 		for _, x := range v.Position {
-			if !finite(x) {
+			if !finite(x) && domain != mdx.ClassicNodeGameArithmetic {
 				return nil, nil, ErrInvalidInput
 			}
 		}

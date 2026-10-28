@@ -360,7 +360,14 @@ func NativeNodeTransform(parent [16]float64, pivot, parentPivot, translation, sc
 // 内部父矩阵来自已验证根或上一节点的有限仿射输出，不反复导出并重新解析。
 // 原输入/CameraAnchored/reset/旋转/公告板/缩放/末尾有限诊断顺序保持。
 func nativeNodeTransformPrepared(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix) (stack, world nativeNodeMatrix, err error) {
-	for _, values := range [][]float32{pivot[:], parentPivot[:], translation[:], scaling[:], rotation[:], context.Root.Scale[:], context.Root.Translation[:]} {
+	return nativeNodeTransformPreparedForNodeDomain(matrix, pivot, parentPivot, translation, scaling, rotation, flags, context, preparedBasis, preparedRotation, ClassicNodeLegacy)
+}
+
+func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix, domain ClassicNodeDomain) (stack, world nativeNodeMatrix, err error) {
+	for ordinal, values := range [][]float32{pivot[:], parentPivot[:], translation[:], scaling[:], rotation[:], context.Root.Scale[:], context.Root.Translation[:]} {
+		if domain == ClassicNodeGameArithmetic && (ordinal == 2 || ordinal == 3) {
+			continue
+		}
 		if !nativeNodeFinite(values...) {
 			return stack, world, fmt.Errorf("节点变换输入超过有限 float32 范围")
 		}
@@ -404,6 +411,10 @@ func nativeNodeTransformPrepared(matrix nativeNodeMatrix, pivot, parentPivot, tr
 		} else {
 			rotationMatrix = nativeNodeQuaternion(rotation)
 		}
+		// KGRT及其预备矩阵仍保原资格，节点域不扩其它轨道。
+		if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(rotationMatrix[:]...) {
+			return fmt.Errorf("原节点旋转超过有限 float32 范围")
+		}
 		matrix = nativeNodeMultiply(matrix, rotationMatrix)
 		return nil
 	}
@@ -431,10 +442,23 @@ func nativeNodeTransformPrepared(matrix nativeNodeMatrix, pivot, parentPivot, tr
 			return stack, world, err
 		}
 	}
-	nativeNodeScale(&matrix, scaling)
+	if domain == ClassicNodeGameArithmetic {
+		for column := 0; column < 3; column++ {
+			for row := 0; row < 3; row++ {
+				i := column*4 + row
+				if column == 1 && row > 0 {
+					matrix[i] = nativeNodeMul(scaling[column], matrix[i])
+				} else {
+					matrix[i] = nativeNodeMul(matrix[i], scaling[column])
+				}
+			}
+		}
+	} else {
+		nativeNodeScale(&matrix, scaling)
+	}
 	worldMatrix := matrix
 	nativeNodeTranslate(&worldMatrix, [3]float32{-pivot[0], -pivot[1], -pivot[2]})
-	if !nativeNodeFinite(matrix[:]...) || !nativeNodeFinite(worldMatrix[:]...) {
+	if domain != ClassicNodeGameArithmetic && (!nativeNodeFinite(matrix[:]...) || !nativeNodeFinite(worldMatrix[:]...)) {
 		return stack, world, fmt.Errorf("原节点变换超过有限 float32 范围")
 	}
 	return matrix, worldMatrix, nil

@@ -31,6 +31,6 @@ void main() {
         else if(mode==3) {float d=frame.fogParams.z*depth;particleFog=clamp(exp(-d*d),0.0,1.0);}
     }
     gl_Position=particle.projection*vec4(inPosition,1.0);
-    // 原零段masked NaN仍保在quad/摘要；对其primitive采用明确裁剪，不升级整文档错误。
-    if(any(isnan(inPosition)) || any(isinf(inPosition))) gl_Position=vec4(0.0,0.0,2.0,1.0);
+    // 原NaN保在quad/摘要；仅逐坏顶点替换，不能推出混合好坏triangle整体裁除。
+    if(any(isnan(inPosition)) || any(isinf(inPosition)) || any(isnan(gl_Position)) || any(isinf(gl_Position))) gl_Position=vec4(0.0,0.0,2.0,1.0);
 }

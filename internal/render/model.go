@@ -27,8 +27,21 @@ type objectGPU struct {
 	descTokens []uint32
 }
 
+func validateModelNodeDomain(a ModelAsset) error {
+	if a.NodeDomain != mdx.ClassicNodeLegacy && a.NodeDomain != mdx.ClassicNodeGameArithmetic {
+		return fmt.Errorf("%w：未知模型节点算术域", ErrInvalidInput)
+	}
+	if a.Definition != nil && a.Definition.Info().NodeDomain != a.NodeDomain {
+		return fmt.Errorf("%w：模型逻辑来源与节点定义域不同", ErrConflict)
+	}
+	return nil
+}
+
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
 	var b bounds
+	if err := validateModelNodeDomain(m); err != nil {
+		return b, err
+	}
 	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) {
 		return b, fmt.Errorf("%w：模型没有主网格、PRE2或RIBB消费者", ErrInvalidInput)
 	}

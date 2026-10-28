@@ -57,6 +57,11 @@ func CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*Cl
 	return compileClassicSourceStrategy(source, options, true, ClassicMaterialGameD3D9, ClassicScalarGame)
 }
 
+// CompileClassicGameNodeArithmetic显式绑定Game源、材质、标量及节点算术；旧入口节点域保原。
+func CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition, error) {
+	return compileClassicSourceNodeStrategy(source, options, true, ClassicMaterialGameD3D9, ClassicScalarGame, ClassicNodeGameArithmetic)
+}
+
 func compileClassicSource(source []byte, options ClassicCompileOptions, gameSource bool, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
 	domain, err := classicMaterialDomain(materialDomain)
 	if err != nil {
@@ -66,6 +71,10 @@ func compileClassicSource(source []byte, options ClassicCompileOptions, gameSour
 }
 
 func compileClassicSourceStrategy(source []byte, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain) (*ClassicDefinition, error) {
+	return compileClassicSourceNodeStrategy(source, options, gameSource, domain, scalar, ClassicNodeLegacy)
+}
+
+func compileClassicSourceNodeStrategy(source []byte, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain) (*ClassicDefinition, error) {
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, fmt.Errorf("经典模型目标域无效：%d", options.Target)
 	}
@@ -83,7 +92,7 @@ func compileClassicSourceStrategy(source []byte, options ClassicCompileOptions, 
 	if err != nil {
 		return nil, err
 	}
-	return compileClassicModelStrategy(model, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, domain, scalar)
+	return compileClassicModelNodeStrategy(model, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, domain, scalar, node)
 }
 
 func classicMaterialDomain(domains []ClassicMaterialDomain) (ClassicMaterialDomain, error) {
@@ -172,6 +181,21 @@ func classicScalarKey(source [32]byte, options ClassicCompileOptions, domain Cla
 	h.Write([]byte("classic-game-scalar-definition-v1"))
 	h.Write([]byte{0, byte(scalar)})
 	h.Write(material[:])
+	var key ClassicDefinitionKey
+	copy(key[:], h.Sum(nil))
+	return key
+}
+
+func classicNodeKey(base ClassicDefinitionKey, node ClassicNodeDomain) ClassicDefinitionKey {
+	if node == ClassicNodeLegacy {
+		return base
+	}
+	// 固定tag、分隔字节、域和原完整键，不更改零域键。
+	tag := []byte("classic-game-node-arithmetic-definition-v1")
+	h := sha256.New()
+	h.Write(tag)
+	h.Write([]byte{0, byte(node)})
+	h.Write(base[:])
 	var key ClassicDefinitionKey
 	copy(key[:], h.Sum(nil))
 	return key

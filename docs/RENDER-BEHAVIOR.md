@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game节点算术、IEEE与安全位置合同
+
+[R37合同](R37-GAME-NODE-ARITHMETIC-PLAN.md)只在显式Game节点域改变KGTR／KGSC，Classic、独立PRE2和共同GEOS／PRE2／RIBB同域执行。V3原选点／fallback／right回绕保持，保存fallback改left之前的delta；最终signed32 den负时只加一次有效当前SEQS跨度，GLBS仅产相位，delta／den各落f32后除。无有效当前SEQ的PRE2 -1保旧period兼容；空／单／零den沿原规则，不新增cursor或源排序门。
+
+0..3全部模式保真实逐f32：linear先右乘再左乘、最后左积加右积；cubic按原Horner和(((A.Value×b0+A.Out×b1)+B.In×b2)+B.Value×b3)累加，不重排右值／切线。proof／Equivalent消费同一新分解，防旧ratio合并新不同输出；共同已发布矩阵只读复用。Legacy、KGRT、RGB／TXAN、scalar local／global与FX属性数学原合同保持。
+
+可信Game内部生成的矩阵／粒子／环点特殊值沿实际IEEE存储bits传播，不统一NaN归一。外部WORLD／Camera、pivot／root、未改KGRT旋转及源资格仍严格。FX全finite叶保原扩展精度big.Float；仅非finite输入或真实中间store出特殊值的纯叶按原顺序float64 IEEE重算，原store才落f32，副作用不重复。
+
+动态bounds.conservative表示未知／保守诊断，不冒empty或整GEOS隐藏；有限盒仍原算法。所有有限组保既有singular／inverse溢出→zero-normal政策；NoAnimationTree外部根不放宽，RigidWorld须看真实组来源，仅可信内部组本身非finite才走必要IEEE normal旁路。PRE2／Ribbon只对实际域已核的必要内部位置／速度／中心窄放行，Age／UV／slot／WORD等门和heap／CRT／完整队列保持。
+
+三vertex shader仅将非finite位置或最终clip的该顶点放到固定(0,0,2,1)，有限顶点、原index／packet／digest保留；不引GS、primitive mask或整draw隐藏，不保证混合triangle整裁。SPV与三GLSL成对生成保存，fragment／材质／灯／雾不扩。CPU／GPU证明矩阵与域，产品HTTP只证明实际Time／完成新帧和事前有限可见姿态；NaN payload／原机光栅、M+18历史及完整渲染一致不由此推出。阶段与通过项只见唯一当前表。
+
 ## Game标量执行与发布合同
 
 [R36 local旧hint合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)仅修Game GEOA-alpha／KMTA的local取键历史，不排序或新增非单调源拒绝。F0从window.first开始，正常F1沿旧hint并按signed键帧向后搜索；before-first fallback前保存delta，末尾right回绕及R34逐f32数学不改。单键即使F1不写raw也接纳left，空window／无compiled不搜索；旧冷F1／越window组合按一次兼容seed处理。scalar global、节点vec3、RGB／TXAN和FX数学不由此扩大。

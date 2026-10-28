@@ -23,4 +23,6 @@ void main() {
     ribbonUV=uv;
     ribbonFog=(ribbon.material.z&2u)!=0u?environmentFog(position):1.0;
     gl_Position=frame.vp*vec4(position,1.0);
+    // 保完整slot与WORD索引；逐非有限位置顶点替换，不改变相邻有限draw。
+    if(any(isnan(position)) || any(isinf(position)) || any(isnan(gl_Position)) || any(isinf(gl_Position))) gl_Position=vec4(0.0,0.0,2.0,1.0);
 }

@@ -21,10 +21,15 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	if err != nil {
 		return c.reject(err)
 	}
+	if !validClassicNodeDomain(input.NodeDomain) || c.next.nodeDomainBound && c.next.nodeDomain != input.NodeDomain {
+		return c.reject(riberr("节点执行域无效或实例已绑定另一域"))
+	}
+	c.next.nodeDomain, c.next.nodeDomainBound = input.NodeDomain, true
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
 	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), scalarPreF: c.next.controller.flags&1 != 0}
+	p.info.NodeDomain = input.NodeDomain
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp
@@ -50,11 +55,11 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 		t := ribTrackTime(n.trs.translation, time, p.globals)
 		s := ribTrackTime(n.trs.scaling, time, p.globals)
 		r := ribTrackTime(n.trs.rotation, time, p.globals)
-		translation := n.trs.translation.vector(t, d.sequences, d.globals, [3]float32{})
-		scale := n.trs.scaling.vector(s, d.sequences, d.globals, [3]float32{1, 1, 1})
+		translation := n.trs.translation.nodeVector(t, d.sequences, d.globals, [3]float32{}, input.NodeDomain)
+		scale := n.trs.scaling.nodeVector(s, d.sequences, d.globals, [3]float32{1, 1, 1}, input.NodeDomain)
 		q := n.trs.rotation.rotation(r, d.sequences, d.globals, [4]float32{0, 0, 0, 1})
 		rotation := classicMatrix16(classicQuaternion48(q))
-		stack, world, e := nativeNodeTransformPrepared(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation)
+		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
 		if e != nil {
 			return c.reject(e)
 		}
@@ -77,7 +82,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				if e != nil {
 					return c.reject(e)
 				}
-				token := &ModelNodePublication{info: ModelNodePublicationInfo{RibbonFrameStamp: c.next.stamp, Key: c.next.key, SourceSHA: d.info.SourceSHA, RibbonDefinitionKey: d.info.Key, SourceNode: uint32(node), SourceOrdinal: uint32(ordinal), NativeKind: 5, CallOrdinal: uint32(call), PublishSerial: c.next.stamp.PosePublishSerial}, candidate: c, definition: d, sequence: time.Sequence, frame: time.FrameMS, globals: p.globals, flags: c.next.controller.flags, delta: c.next.controller.pre2Delta, world: p2multiply48(classicMatrix48(p.stacks[node]), rot), sortCenter: p2sortCenter(classicMatrix48(root.world), d.nodes[node].pivot), active: true}
+				token := &ModelNodePublication{info: ModelNodePublicationInfo{RibbonFrameStamp: c.next.stamp, Key: c.next.key, SourceSHA: d.info.SourceSHA, RibbonDefinitionKey: d.info.Key, SourceNode: uint32(node), SourceOrdinal: uint32(ordinal), NativeKind: 5, NodeDomain: input.NodeDomain, CallOrdinal: uint32(call), PublishSerial: c.next.stamp.PosePublishSerial}, candidate: c, definition: d, sequence: time.Sequence, frame: time.FrameMS, globals: p.globals, flags: c.next.controller.flags, delta: c.next.controller.pre2Delta, world: p2multiply48(classicMatrix48(p.stacks[node]), rot), sortCenter: p2sortCenter(classicMatrix48(root.world), d.nodes[node].pivot), active: true}
 				e = hooks.PublishPRE2Node(token)
 				token.active = false
 				token.candidate = nil
@@ -93,6 +98,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 					return c.reject(riberr("缺真实Ribbon DWORD源"))
 				}
 				r := c.next.rings[ordinal]
+				r.nodeDomain = input.NodeDomain
 				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals)
 				r.world(classicMatrix48(p.stacks[node]))
 				r.pivotWorld = p2sortCenter(classicMatrix48(root.world), d.emitters[ordinal].public.SourcePivot)

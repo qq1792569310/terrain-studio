@@ -25,6 +25,11 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if e == nil {
 		return p2err("单node物理槽缺失")
 	}
+	if !validClassicNodeDomain(node.info.NodeDomain) || !node.candidate.next.nodeDomainBound || node.candidate.next.nodeDomain != node.info.NodeDomain || m.nodeDomainBound && m.nodeDomain != node.info.NodeDomain {
+		return p2err("单node执行域不符")
+	}
+	m.nodeDomain, m.nodeDomainBound = node.info.NodeDomain, true
+	e.nodeDomain = node.info.NodeDomain
 	if e.flags&0x800 == 0 && math.Abs(float64(node.delta)) >= math.Ldexp(1, -22) {
 		if err := s.reserveDirectory(&s.active, 1); err != nil {
 			return err

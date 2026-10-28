@@ -23,7 +23,12 @@ func groupPoint(m mdx.ClassicMatrix48, p [3]float32) (out [3]float32) {
 	return
 }
 func classicBounds(geo mdx.ClassicGeoset, state mdx.ClassicGeosetSample, groups []mdx.ClassicMatrix48) (bounds, error) {
+	return classicBoundsForNodeDomain(geo, state, groups, mdx.ClassicNodeLegacy)
+}
+
+func classicBoundsForNodeDomain(geo mdx.ClassicGeoset, state mdx.ClassicGeosetSample, groups []mdx.ClassicMatrix48, domain mdx.ClassicNodeDomain) (bounds, error) {
 	var out bounds
+	internalIEEE := domain == mdx.ClassicNodeGameArithmetic && state.SkinMode != mdx.ClassicNoAnimationTree
 	if state.GroupCount == 0 || uint64(state.FirstGroup)+uint64(state.GroupCount) > uint64(len(groups)) {
 		return out, fmt.Errorf("%w：采样组范围", ErrInvalidInput)
 	}
@@ -60,6 +65,9 @@ func classicBounds(geo mdx.ClassicGeoset, state mdx.ClassicGeosetSample, groups 
 				lo[a] = float32(q - rounding[a])
 				hi[a] = float32(q + rounding[a])
 				if !finite(lo[a]) || !finite(hi[a]) {
+					if internalIEEE {
+						return bounds{valid: true, conservative: true}, nil
+					}
 					return out, fmt.Errorf("%w：动态bounds溢出", ErrInvalidInput)
 				}
 			}
@@ -72,6 +80,9 @@ func classicBounds(geo mdx.ClassicGeoset, state mdx.ClassicGeosetSample, groups 
 			out.min[a] = math.Nextafter32(out.min[a], float32(math.Inf(-1)))
 			out.max[a] = math.Nextafter32(out.max[a], float32(math.Inf(1)))
 			if !finite(out.min[a]) || !finite(out.max[a]) {
+				if internalIEEE {
+					return bounds{valid: true, conservative: true}, nil
+				}
 				return bounds{}, fmt.Errorf("%w：动态bounds外扩溢出", ErrInvalidInput)
 			}
 		}
@@ -96,4 +107,17 @@ func singleNormalMatrix(m mdx.ClassicMatrix48) (out mdx.ClassicMatrix48, fallbac
 		}
 	}
 	return out, false
+}
+
+// 仅实际Game内部组本身已非有限时调用；有限组仍走上方既有零normal政策。
+func singleNormalMatrixIEEE(m mdx.ClassicMatrix48) (out mdx.ClassicMatrix48) {
+	a, b, c := float64(m[0]), float64(m[3]), float64(m[6])
+	d, e, f := float64(m[1]), float64(m[4]), float64(m[7])
+	g, h, i := float64(m[2]), float64(m[5]), float64(m[8])
+	co := [9]float64{e*i - f*h, c*h - b*i, b*f - c*e, f*g - d*i, a*i - c*g, c*d - a*f, d*h - e*g, b*g - a*h, a*e - b*d}
+	det := a*co[0] + b*co[3] + c*co[6]
+	for k, v := range co {
+		out[k] = float32(v / det)
+	}
+	return
 }

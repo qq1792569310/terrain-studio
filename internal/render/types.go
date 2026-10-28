@@ -311,13 +311,15 @@ type ModelAsset struct {
 	Key              AssetKey
 	SourceKey        LogicalSourceKey
 	RuntimeSourceKey LogicalSourceKey
-	Definition       *mdx.ClassicDefinition
-	PRE2             *mdx.PRE2Definition
-	PRE2Textures     []PRE2TextureBinding
-	Ribbon           *mdx.RibbonDefinition
-	RibbonTextures   []RibbonTextureBinding
-	Textures         []ModelTextureBinding
-	Unsupported      []UnsupportedFeature
+	// 节点算术属于逻辑来源视图；物理FX定义与原型不按此域拆分。
+	NodeDomain     mdx.ClassicNodeDomain
+	Definition     *mdx.ClassicDefinition
+	PRE2           *mdx.PRE2Definition
+	PRE2Textures   []PRE2TextureBinding
+	Ribbon         *mdx.RibbonDefinition
+	RibbonTextures []RibbonTextureBinding
+	Textures       []ModelTextureBinding
+	Unsupported    []UnsupportedFeature
 }
 
 // emitter自身ReplaceableID可覆盖同一TEXS，不能并入主网格TextureID目录。

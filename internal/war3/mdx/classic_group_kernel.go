@@ -7,6 +7,10 @@ import (
 
 // classicGroup对齐466970；不能重排重复项或把三个不同原分支统一成高精平均。
 func classicGroup(bones []ClassicMatrix48, members []uint32) (ClassicMatrix48, error) {
+	return classicGroupForNodeDomain(bones, members, ClassicNodeLegacy)
+}
+
+func classicGroupForNodeDomain(bones []ClassicMatrix48, members []uint32, domain ClassicNodeDomain) (ClassicMatrix48, error) {
 	var out ClassicMatrix48
 	if len(members) == 0 {
 		return out, fmt.Errorf("原矩阵核不接受零成员组")
@@ -52,7 +56,7 @@ func classicGroup(bones []ClassicMatrix48, members []uint32) (ClassicMatrix48, e
 			out[i] = float32(float64(out[i]) * r)
 		}
 	}
-	if !classicFinite(out[:]...) {
+	if domain != ClassicNodeGameArithmetic && !classicFinite(out[:]...) {
 		return ClassicMatrix48{}, fmt.Errorf("原矩阵组输出超出有限f32")
 	}
 	return out, nil

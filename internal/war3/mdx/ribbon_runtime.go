@@ -14,15 +14,17 @@ type ribbonController struct {
 	speed, pre2Delta             float32
 }
 type RibbonModelState struct {
-	definition  *RibbonDefinition
-	key         RibbonModelKey
-	stamp       RibbonFrameStamp
-	controller  ribbonController
-	rings       []*ribbonRing
-	publication *ModelPublication
-	digest      [32]byte
-	budget      RibbonBudget
-	submitMask  uint32
+	definition      *RibbonDefinition
+	key             RibbonModelKey
+	stamp           RibbonFrameStamp
+	controller      ribbonController
+	rings           []*ribbonRing
+	publication     *ModelPublication
+	digest          [32]byte
+	budget          RibbonBudget
+	submitMask      uint32
+	nodeDomain      ClassicNodeDomain
+	nodeDomainBound bool
 }
 type RibbonModelCandidate struct {
 	before      *RibbonModelState
@@ -209,6 +211,12 @@ func (s *RibbonModelState) hash() [32]byte {
 	var gate [4]byte
 	binary.LittleEndian.PutUint32(gate[:], s.submitMask)
 	h.Write(gate[:])
+	h.Write([]byte{byte(s.nodeDomain)})
+	if s.nodeDomainBound {
+		h.Write([]byte{1})
+	} else {
+		h.Write([]byte{0})
+	}
 	h.Write([]byte(s.key.DocID))
 	var b [8]byte
 	for _, v := range []uint64{s.key.ModelInstanceID, s.key.Generation, s.stamp.Revision, s.stamp.TerrainOrder, s.stamp.SimulationRevision, s.stamp.SampleSerial, s.stamp.PosePublishSerial, s.stamp.CameraRevision} {

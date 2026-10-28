@@ -11,6 +11,7 @@ type ribbonRing struct {
 	trackCache                                           [6]int
 	capacity, head, tail, lastTick, slot, flags, argb    uint32
 	ready                                                bool
+	nodeDomain                                           ClassicNodeDomain
 	carry, rate, life, above, below, gravity             float32
 	rows, columns                                        uint32
 	oldPos, newPos, oldUp, newUp, oldTangent, newTangent [3]float32
@@ -100,18 +101,32 @@ func ribCurveAt(a, b, ta, tb [3]float32, t float32, upper bool) (out [3]float32)
 }
 func (r *ribbonRing) insert(age, fraction float32, advance bool) {
 	var lower0, lower1, upper0, upper1, ta, tb [3]float32
-	dx, dy, dz := p2sub(p2f(r.oldPos[0]), p2f(r.newPos[0])), p2sub(p2f(r.oldPos[1]), p2f(r.newPos[1])), p2sub(p2f(r.oldPos[2]), p2f(r.newPos[2]))
-	distance := p2store(p2num().Sqrt(p2add(p2mul(dx, dx), p2add(p2mul(dy, dy), p2mul(dz, dz)))))
-	for i := 0; i < 3; i++ {
-		lower0[i] = p2store(p2sub(p2f(r.oldPos[i]), p2mul(p2f(r.below), p2f(r.oldUp[i]))))
-		lower1[i] = p2store(p2sub(p2f(r.newPos[i]), p2mul(p2f(r.below), p2f(r.newUp[i]))))
-		upper0[i] = p2store(p2add(p2f(r.oldPos[i]), p2mul(p2f(r.above), p2f(r.oldUp[i]))))
-		upper1[i] = p2store(p2add(p2f(r.newPos[i]), p2mul(p2f(r.above), p2f(r.newUp[i]))))
-		ta[i] = p2store(p2mul(p2f(distance), p2f(r.oldTangent[i])))
-		tb[i] = p2store(p2mul(p2f(distance), p2f(r.newTangent[i])))
+	var distance float32
+	if r.nodeDomain == ClassicNodeGameArithmetic {
+		distance = nodeRibbonDistance(r.oldPos, r.newPos)
+	} else {
+		dx, dy, dz := p2sub(p2f(r.oldPos[0]), p2f(r.newPos[0])), p2sub(p2f(r.oldPos[1]), p2f(r.newPos[1])), p2sub(p2f(r.oldPos[2]), p2f(r.newPos[2]))
+		distance = p2store(p2num().Sqrt(p2add(p2mul(dx, dx), p2add(p2mul(dy, dy), p2mul(dz, dz)))))
 	}
-	r.vertices[r.head*2].Position = ribCurve(lower0, lower1, ta, tb, fraction)
-	r.vertices[r.head*2+1].Position = ribCurveAt(upper0, upper1, ta, tb, fraction, true)
+	for i := 0; i < 3; i++ {
+		if r.nodeDomain == ClassicNodeGameArithmetic {
+			lower0[i] = nodeRibbonOffset(r.oldPos[i], r.below, r.oldUp[i], false)
+			lower1[i] = nodeRibbonOffset(r.newPos[i], r.below, r.newUp[i], false)
+			upper0[i] = nodeRibbonOffset(r.oldPos[i], r.above, r.oldUp[i], true)
+			upper1[i] = nodeRibbonOffset(r.newPos[i], r.above, r.newUp[i], true)
+			ta[i] = nodeRibbonProduct(distance, r.oldTangent[i])
+			tb[i] = nodeRibbonProduct(distance, r.newTangent[i])
+		} else {
+			lower0[i] = p2store(p2sub(p2f(r.oldPos[i]), p2mul(p2f(r.below), p2f(r.oldUp[i]))))
+			lower1[i] = p2store(p2sub(p2f(r.newPos[i]), p2mul(p2f(r.below), p2f(r.newUp[i]))))
+			upper0[i] = p2store(p2add(p2f(r.oldPos[i]), p2mul(p2f(r.above), p2f(r.oldUp[i]))))
+			upper1[i] = p2store(p2add(p2f(r.newPos[i]), p2mul(p2f(r.above), p2f(r.newUp[i]))))
+			ta[i] = p2store(p2mul(p2f(distance), p2f(r.oldTangent[i])))
+			tb[i] = p2store(p2mul(p2f(distance), p2f(r.newTangent[i])))
+		}
+	}
+	r.vertices[r.head*2].Position = nodeCurveForDomain(lower0, lower1, ta, tb, fraction, false, r.nodeDomain)
+	r.vertices[r.head*2+1].Position = nodeCurveForDomain(upper0, upper1, ta, tb, fraction, true, r.nodeDomain)
 	r.ages[r.head] = age
 	if advance {
 		r.head = r.next(r.head)
@@ -165,7 +180,12 @@ func (r *ribbonRing) step(tick uint32) error {
 		delta := p2mul(p2mul(p2add(p2add(p2f(age), p2f(age)), p2f(dt)), p2f(r.gravity)), p2f(dt))
 		for j := uint32(0); j < 2; j++ {
 			v := &r.vertices[p*2+j]
-			v.Position[2] = p2store(p2add(p2f(v.Position[2]), delta))
+			if r.nodeDomain == ClassicNodeGameArithmetic && !p2finite(v.Position[2]) {
+				d, _ := delta.Float64()
+				v.Position[2] = float32(float64(v.Position[2]) + d)
+			} else {
+				v.Position[2] = p2store(p2add(p2f(v.Position[2]), delta))
+			}
 		}
 		r.ages[p] = p2store(p2add(p2f(age), p2f(dt)))
 		u0, u1, v := r.uv(r.ages[p])
@@ -183,6 +203,7 @@ func (r *ribbonRing) hash() [32]byte {
 		put(uint64(v))
 	}
 	put(r.serial)
+	put(uint64(r.nodeDomain))
 	if r.ready {
 		put(1)
 	} else {

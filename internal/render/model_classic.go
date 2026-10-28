@@ -47,9 +47,38 @@ func GameClassicScalarSourceKey(material LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
-// 只识别已授的L→M(L)、L/M(L)→S(M(L))；交换登记顺序不改变有向授信。
+// 节点策略包装逻辑视图，物理FX来源和原型继续共享原身份。
+func GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-model-node-arithmetic-source-v1\x00\x01"))
+	h.Write(base[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
+// 仅识别已授具名源边；登记顺序可交换，不递归剥壳或扩大传递授信。
 func pairedClassicSourceKeys(a, b ModelAsset) bool {
 	ai, bi := a.Definition.Info(), b.Definition.Info()
+	if ai.NodeDomain == mdx.ClassicNodeGameArithmetic || bi.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		if bi.NodeDomain == mdx.ClassicNodeGameArithmetic && ai.NodeDomain == mdx.ClassicNodeLegacy {
+			return pairedClassicSourceKeys(b, a)
+		}
+		if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || bi.NodeDomain != mdx.ClassicNodeLegacy || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame {
+			return false
+		}
+		base := b.SourceKey
+		switch {
+		case bi.MaterialDomain == mdx.ClassicMaterialLegacy && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+			base = GameClassicScalarSourceKey(GameClassicMaterialSourceKey(base))
+		case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+			base = GameClassicScalarSourceKey(base)
+		case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarGame:
+		default:
+			return false
+		}
+		return a.SourceKey == GameClassicNodeSourceKey(base)
+	}
 	if ai.ScalarDomain == mdx.ClassicScalarGame {
 		if ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || bi.ScalarDomain != mdx.ClassicScalarLegacy {
 			return false
@@ -95,6 +124,9 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 		actual[t.Key] = t
 	}
 	for _, a := range assets {
+		if err := validateModelNodeDomain(a); err != nil {
+			return err
+		}
 		if a.PRE2 != nil {
 			key := a.PRE2.Info().Key
 			if a.RuntimeSourceKey == (LogicalSourceKey{}) {

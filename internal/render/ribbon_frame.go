@@ -304,6 +304,9 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 		if source == nil || source.asset.Ribbon == nil || source.asset.Ribbon.Info().Key != m.DefinitionKey || m.EmitterCount != source.asset.Ribbon.Info().EmitterCount {
 			return fmt.Errorf("%w：RIBB源/定义目录", ErrConflict)
 		}
+		if m.NodeDomain != source.asset.NodeDomain {
+			return fmt.Errorf("%w：RIBB实际节点域与逻辑来源不同", ErrConflict)
+		}
 		actual, submitted := requested[k]
 		if submitted && actual != (modelSourceID{a, key}) || p.eligible[k] != (submitted && m.SubmitEnabled) {
 			return fmt.Errorf("%w：RIBB实际提交目录不闭合", ErrConflict)
@@ -321,7 +324,7 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 				return fmt.Errorf("%w：RIBB全source ordinal", ErrConflict)
 			}
 			for _, v := range e.PivotWorld {
-				if !finite(v) {
+				if !finite(v) && m.NodeDomain != mdx.ClassicNodeGameArithmetic {
 					return ErrInvalidInput
 				}
 			}
@@ -352,7 +355,7 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 					if owned > ribbonRenderByteLimit-held {
 						return ErrCaptureLimit
 					}
-					d.vertices, d.indices, err = ribbonGeometry(input.Ribbon, ei, e)
+					d.vertices, d.indices, err = ribbonGeometryForNodeDomain(input.Ribbon, ei, e, m.NodeDomain)
 					if err != nil {
 						return err
 					}
@@ -395,6 +398,9 @@ func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k der
 	}
 	i := pub.Info()
 	di := source.asset.Ribbon.Info()
+	if i.NodeDomain != source.asset.NodeDomain || i.NodeDomain != m.value.NodeDomain {
+		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：共同publication节点域与真实RIBB来源不同", ErrConflict)
+	}
 	if !pub.MatchesSource(di.SourceSHA, di.Format, di.Target) || i.RibbonDefinitionKey != di.Key || i.Key.DocID != r.scene.docID || i.Key.ModelInstanceID != k.id || i.Key.Generation != k.generation || i.Digest != m.value.PublicationDigest || i.DocID != f.ribbon.info.DocID || i.Revision != f.author || i.TerrainOrder != f.terrain.order || i.SimulationRevision != f.simulation || i.SampleSerial != f.sample || i.PosePublishSerial != f.ribbon.info.PosePublishSerial || i.CameraRevision != f.camera {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：RIBB共享publication不是同源同事件", ErrConflict)
 	}
@@ -514,6 +520,10 @@ func (r *Renderer) finishRibbonFrame(f *classicFrame, tokens modelTokens) error 
 		w.u64(k.id)
 		w.u64(k.generation)
 		w.bytes(m.value.PublicationDigest[:])
+		if m.value.NodeDomain != mdx.ClassicNodeLegacy {
+			w.bytes([]byte("node-arithmetic/1"))
+			w.u32(uint32(m.value.NodeDomain))
+		}
 		w.flag(m.collected)
 		for _, d := range m.draws {
 			for li := range d.layers {

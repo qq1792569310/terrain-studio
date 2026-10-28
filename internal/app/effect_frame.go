@@ -438,5 +438,5 @@ func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render
 		deltas[n].Seconds = delta
 	}
 	model.deltas = deltas
-	return system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas})
+	return system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas, NodeDomain: asset.NodeDomain})
 }

@@ -108,6 +108,7 @@ type ModelAnimationInput struct {
 	IncrementMS        *int32
 }
 type ModelPoseInput struct {
+	NodeDomain    ClassicNodeDomain
 	InstanceWorld [16]float32
 	Camera        ClassicCamera
 }
@@ -122,6 +123,7 @@ type ModelNodePublicationInfo struct {
 	SourceSHA, RibbonDefinitionKey ClassicDefinitionKey
 	SourceNode, SourceOrdinal      uint32
 	NativeKind                     uint8
+	NodeDomain                     ClassicNodeDomain
 	CallOrdinal                    uint32
 	PublishSerial                  uint64
 }
@@ -131,6 +133,7 @@ type ModelPublicationInfo struct {
 	RibbonDefinitionKey, SourceSHA                   ClassicDefinitionKey
 	Format                                           ClassicFormat
 	Target                                           ClassicTarget
+	NodeDomain                                       ClassicNodeDomain
 	Sequence, FrameMS, VisualSequence, VisualFrameMS int32
 	LastPoseStamp                                    RibbonFrameStamp
 	Speed                                            float32
@@ -148,6 +151,7 @@ type RibbonModelSnapshot struct {
 	Key                        RibbonModelKey
 	DefinitionKey              ClassicDefinitionKey
 	SubmitEnabled              bool
+	NodeDomain                 ClassicNodeDomain
 	EmitterFirst, EmitterCount uint32
 	ModelWorld                 ClassicMatrix48
 	PublicationDigest          [32]byte

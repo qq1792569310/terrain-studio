@@ -11,6 +11,9 @@ func (d *ClassicDefinition) validatePublicationInput(input ClassicSampleInput) e
 	if p == nil || !p.MatchesSource(d.info.SourceSHA, d.info.Format, d.info.Target) || !p.info.PosePublished || len(p.worlds) != len(d.nodes) || len(p.stacks) != len(d.nodes) {
 		return riberr("Classic publication源／视觉根不符")
 	}
+	if p.info.NodeDomain != d.info.NodeDomain {
+		return riberr("Classic publication节点执行域不符")
+	}
 	expected := p.ClassicInput(input.Opacity)
 	if input.Time != expected.Time || !classicSampleFloatBits(input.InstanceWorld[:], expected.InstanceWorld[:]) || input.Camera.Present != expected.Camera.Present || !classicSampleFloatBits(input.Camera.Eye[:], expected.Camera.Eye[:]) || !classicSampleFloatBits(input.Camera.Target[:], expected.Camera.Target[:]) || !classicSampleFloatBits(input.Camera.Direction[:], expected.Camera.Direction[:]) {
 		return riberr("Classic输入不是该次已发布visual")
@@ -51,7 +54,7 @@ func (d *ClassicDefinition) publicationProof(input ClassicSampleInput) [32]byte 
 		if d.info.ScalarDomain == ClassicScalarGame && use.kind == classicSampleScalar {
 			continue
 		}
-		a, b, r, count, step := use.track.pair(d.publicationTime(use.track, input), d.sequences, d.globals)
+		a, b, r, count, step := use.pair(d, d.publicationTime(use.track, input))
 		if use.preservePresence {
 			if count > 0 {
 				put(1)

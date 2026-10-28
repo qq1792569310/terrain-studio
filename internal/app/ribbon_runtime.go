@@ -357,9 +357,11 @@ func (r *ProcessRuntime) constructRibbon(directory map[render.LogicalSourceKey]e
 }
 
 type ribbonFrameContext struct {
-	owner          *ProcessRuntime
-	stamp          mdx.RibbonFrameStamp
-	clock          *playbackClock
+	owner *ProcessRuntime
+	stamp mdx.RibbonFrameStamp
+	clock *playbackClock
+	// 仅本次同步Publish借读，hook结束即失活；publication与实例不保存该目录。
+	assets         map[playbackAsset]render.ModelAsset
 	system         *mdx.PRE2System
 	waterIncrement int32
 	work           uint64
@@ -368,7 +370,7 @@ type ribbonFrameContext struct {
 }
 
 func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock, stamp mdx.RibbonFrameStamp, allowPose bool) (*ribbonFrameContext, uint64, uint64, error) {
-	c := &ribbonFrameContext{owner: r, stamp: stamp, clock: clock, quote: map[uint64]mdx.RibbonUpdateQuote{}, visited: map[uint64]bool{}}
+	c := &ribbonFrameContext{owner: r, stamp: stamp, clock: clock, assets: d.assets, quote: map[uint64]mdx.RibbonUpdateQuote{}, visited: map[uint64]bool{}}
 	var runtime, frozen, models, emitters, points uint64
 	add := func(m effectModel, pose bool) error {
 		if m.ribbon == nil {
@@ -493,6 +495,10 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		return e
 	}
 	if pose {
+		asset, present := c.assets[m.asset]
+		if !present {
+			return errors.New("Ribbon发布缺少同逻辑来源的节点策略")
+		}
 		if m.ordinary {
 			now, e := c.owner.animationMS()
 			if e != nil {
@@ -512,7 +518,7 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		if m.definition != nil {
 			hooks.PublishPRE2Node = func(node *mdx.ModelNodePublication) error { return c.system.PublishModelNode(m.key, node) }
 		}
-		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera}, hooks); e != nil {
+		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain}, hooks); e != nil {
 			return e
 		}
 	}

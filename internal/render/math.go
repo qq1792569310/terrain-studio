@@ -5,6 +5,8 @@ import "math"
 type bounds struct {
 	min, max [3]float32
 	valid    bool
+	// 未知动态盒只作保守诊断，min/max不代表真实AABB；empty仍为两个false。
+	conservative bool
 }
 
 func finite(v float32) bool { return !math.IsNaN(float64(v)) && !math.IsInf(float64(v), 0) }
@@ -60,6 +62,9 @@ func (b bounds) world(m [16]float32) (out bounds) {
 
 // 直接在 Vulkan 齐次裁剪域检查 AABB 八角；不引用旧研究的射线函数。
 func visible(b bounds, vp [16]float32) bool {
+	if b.conservative {
+		return true
+	}
 	if !b.valid {
 		return false
 	}

@@ -62,13 +62,13 @@ func (t *classicTrack) reachableKeys() []TrackKey {
 	return out
 }
 
-func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32) (a, b *TrackKey, ratio float32, count int, step bool) {
+// selectedPair只复用现V3索引选择，delta保留fallback前的首次取差，不新增cursor。
+func (t *classicTrack) selectedPair(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32) (a, b *TrackKey, delta, period int32, count int) {
 	if t == nil || t.compiledCount == 0 {
 		return
 	}
 	window := TrackWindow{Count: len(t.keys)}
-	// 原搜索用signed jge，delta/den保存到DWORD后fild；保32bit回绕再落f32比例。
-	frame, period := time.FrameMS, int32(0)
+	frame := time.FrameMS
 	if t.global >= 0 {
 		duration := globals[t.global]
 		period = int32(duration)
@@ -81,8 +81,8 @@ func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, g
 			return
 		}
 		window = t.windows[time.Sequence]
-		s := sequences[time.Sequence]
-		period = s.End - s.Start
+		seq := sequences[time.Sequence]
+		period = seq.End - seq.Start
 	}
 	count = window.Count
 	if count == 0 {
@@ -90,7 +90,7 @@ func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, g
 	}
 	first, end := window.First, window.First+count
 	if count == 1 {
-		return &t.keys[first], &t.keys[first], 0, 1, true
+		return &t.keys[first], &t.keys[first], 0, period, 1
 	}
 	low, high := first, end
 	for low < high {
@@ -102,7 +102,7 @@ func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, g
 		}
 	}
 	left := max(first, low-1)
-	delta := frame - t.keys[left].Frame
+	delta = frame - t.keys[left].Frame
 	if left == first && t.keys[left].Frame > frame {
 		left = end - 1
 	}
@@ -110,16 +110,24 @@ func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, g
 	if right == end {
 		right = first
 	}
-	den := t.keys[right].Frame - t.keys[left].Frame
+	return &t.keys[left], &t.keys[right], delta, period, count
+}
+
+func (t *classicTrack) pair(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32) (a, b *TrackKey, ratio float32, count int, step bool) {
+	a, b, delta, period, count := t.selectedPair(time, sequences, globals)
+	if count < 2 {
+		step = count == 1
+		return
+	}
+	den := b.Frame - a.Frame
 	if den < 0 {
 		den += period
 	}
-	// 4AD41D及4AC4B1在零分母时强制走mode0；type3也必须复制左键。
 	step = den == 0
 	if !step {
 		ratio = float32(float64(delta) / float64(den))
 	}
-	return &t.keys[left], &t.keys[right], ratio, count, step
+	return
 }
 
 func (t *classicTrack) vector(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, fallback [3]float32) [3]float32 {

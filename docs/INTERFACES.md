@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game节点算术策略与实际域合同
+
+[R37节点算术计划](R37-GAME-NODE-ARITHMETIC-PLAN.md)定义`ClassicNodeDomain uint8`（`ClassicNodeLegacy=0`、`ClassicNodeGameArithmetic=1`）及两参`CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`。新入口显式组合Game源准入／材质／标量／节点，`ClassicDefinitionInfo.NodeDomain`保存实际定义资格；旧三个Classic入口保node0、原Key／ABI／Options，不以材质名、后缀或版本猜策略。
+
+固定Node1 FullKey使用`classic-game-node-arithmetic-definition-v1`、00、01与原scalarKey32；`GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey`使用`game-model-node-arithmetic-source-v1`、00、01与base32。GEOS逻辑源N(S(M(L)))，纯FX为N(L)／domain1逻辑view；SharedKey／RuntimeSourceKey、PRE2／Ribbon物理定义和原型不拆。严格有向alias只核本轮具名旧组合和同源／目录，不增通用剥壳框架。
+
+`render.ModelAsset.NodeDomain mdx.ClassicNodeDomain`归可信资源装配；`PRE2PublishInput.NodeDomain`与`ModelPoseInput.NodeDomain`选实际执行域。核心只读`PRE2EmitterSnapshot`、`ModelPublicationInfo`、`ModelNodePublicationInfo`、`RibbonModelSnapshot`同名字段保存实际域，B与逻辑source／定义／帧身份联合核同；单独手填资产域不能放行。`MatchesSource`原三参签名不变，其消费点另核NodeDomain。
+
+PRE2两入口在首次目录／cache／节点／粒子写入前绑定私有domain／bound，m.published不能代替半候选资格；非法或变域在副作用前拒。Ribbon在calls／COW／tick／hook前核并绑定候选。未发布物理prototype保持unbound，已发布实例clone／warm／Freeze保域；宿主仍原一次逻辑接纳，无新node历史State／controller／clock。纯FX缓存保canonical node0，Game返回独立逻辑view；{Asset,Source}目录与暖恢复显式核域，物理sameModelDefinitions不按实例域拆分。
+
+精确算法、内部IEEE及两个Legacy薄入口见计划；只改KGTR／KGSC实际三链和对应proof，保SampleKey.definition及原scalar／其它轨道。Sequence=-1沿既有period／空window兼容，不新增拒绝。公开HTTP／MCP不新增DTO、endpoint或控制，查询不Sample；实施阶段与实际结果只见唯一当前表。
+
 ## Game标量模块合同
 
 [R36 local历史修复合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)不增加公开签名、DTO、Info、ABI、源域或Key。只在opaque geo／layer项内增加私有uint32 left，MaxUint32表示未建立local历史；raw／left／byte实际sizeof和cap进入既有Quote／Visitor，State仍不含F、clock、Definition或before链。WorkStepsUpper改按128×(1+G+L)+8×K保守报价，K逐实际local绑定完整keys长度累加；分配前核溢出。
