@@ -8,7 +8,7 @@
 |---|---|
 | 轮次 | [R34 Game标量补交入账](R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)与[精确余项附记](R34-NATIVE-RENDER-EVIDENCE-REQUEST.md#2026-10-28-补交审定附记)说明性维护；尚未授产品模块。[R33有限Game Stand](R33-NATIVE-STAND-PLAN.md)及[0.17.13验收](ACCEPTANCE-0.17.13.md)冻结沿用；仍先War3 1.27渲染一致，后KKWE真实编辑。 |
 | 版本 | 保持实际已构建并限定验收的0.17.13；本次无新产品版本、构建或运行验收。 |
-| 阶段 | 新用户资料已使goal恢复active，旧三轮阻塞计数不沿用。[根入账裁定](../tmp/r34-native-intake-20261028/root/intake-decision-r0.json)采纳r1八体／541B、Horner更正、243／245 identity、F置1及实例前值；完整标量模块仍缺两条精确生产链，未授施工，KKWE真实编辑未启动。 |
+| 阶段 | [新版补交入账](../tmp/r34-native-intake-20261028/root/intake-decision-r0.json)已收r1八体／541B、Horner更正、243／245 identity、F置1及实例前值；826DC0到compiled key的Value／左右切线交接，以及Game F bit0冷init／clear／跨R切换和clone前值携带两条生产链仍待补证。目标状态为blocked，未授产品施工；依据见[第三轮缺证静态复核](../tmp/r34-native-intake-20261028/root/continuation-check-r2.json)，KKWE真实编辑未启动。 |
 | 基线提交 | 本次根授入账基线eef94d45af32a1e1b5aa9e9345c08266b88fd36e；[R33保存收口](../tmp/r33-native-stand-20261028/root/closing-check-r0.json)按原记录沿用。实际产品仍为clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，CPU／race／GPU为8ccd加两新测试修复dirty；本次维护提交不替代[真实执行来源](ACCEPTANCE-0.17.13.md)。 |
 | 允许的未提交改动 | [四文档维护授予](../tmp/r34-native-intake-20261028/root/intake-maintenance-grant-r0.json)仅新入账页、原R34需求页日期追加、施工顶部状态表和README入口，以及tmp/r34-native-intake-20261028/c静态事实；产品／测试／工具／gold／旧审查／快照和R33计划报告冻结。 |
 | 本批白名单 | docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md、docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md仅追加、docs/CONSTRUCTION-PLAN.md仅当前表、README.md入口；不改接口行为合同，不预建产品API／框架／预算／测试矩阵。 |
