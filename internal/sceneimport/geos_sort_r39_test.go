@@ -142,6 +142,32 @@ func r39ScenePrepared(t *testing.T) (*Prepared, *editdoc.Document) {
 	if err = document.BindPathingRules(prepared.PathingRules); err != nil {
 		t.Fatal("绑定同版寻路规则：", err)
 	}
+	// 完整拓扑恢复还读取已接纳TerrainRuntime；沿R30合法冷安装闭合全部根。
+	if prepared.TopologyReady() {
+		if prepared.Water != nil || prepared.Scene.Water != nil || prepared.Scene.WaterResources != nil {
+			t.Fatal("冷夹具意外具有水根")
+		}
+		topology := prepared.Cliffs.Topology
+		var materials *editdoc.MaterialUniverse
+		if prepared.Ramp != nil {
+			materials = prepared.Ramp.Universe
+		}
+		binding := editdoc.TerrainRuntimeBinding{DocID: prepared.Scene.DocID, Revision: prepared.Scene.Revision, Catalog: topology.Catalog, Surface: prepared.Cliffs.State, Materials: materials, ScheduleEnabled: prepared.RampReady(), Blight: prepared.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: topology.Catalog.Info().Key, Height: topology.Height, SourceKey: [32]byte(topology.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}}
+		if err = document.BindTerrainRuntime(binding); err != nil {
+			t.Fatal("绑定同版地形运行根：", err)
+		}
+		if prepared.SpecialUniverse != nil && prepared.SpecialUniverse.Universe != nil {
+			if err = document.BindSpecialUniverse(prepared.Scene.DocID, prepared.Scene.Revision, prepared.SpecialUniverse.Universe, prepared.SpecialUniverse); err != nil {
+				t.Fatal("绑定同版特殊对象资源：", err)
+			}
+		}
+		runtime, readErr := document.TerrainRuntime(prepared.Scene.DocID, prepared.Scene.Revision)
+		if readErr != nil {
+			t.Fatal("读取接纳的同版地形运行根：", readErr)
+		}
+		prepared.Cliffs.State, prepared.Scene.Cliffs.State = runtime.Surface, runtime.Surface
+		prepared.Blight.State, prepared.Scene.Blight.State = runtime.Blight, runtime.Blight
+	}
 	return prepared, document
 }
 

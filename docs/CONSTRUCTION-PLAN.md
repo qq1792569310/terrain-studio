@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | [R39 Game普通GEOS完整排序键计划](R39-GAME-GEOS-SORT-KEY-PLAN.md)；仍先War3真实渲染、后KKWE真实编辑。旧[R38限定验收](ACCEPTANCE-0.17.17.md)和[R37清理拒绝](ACCEPTANCE-0.17.16.md)保形成时事实。 |
 | 版本 | 源码已标0.17.18，实际已验产品仍0.17.17，尚未构建本轮EXE。R38实际21129216B／CLI及PE AMD64／三SPV embed证据沿原报告，不冒本轮已构建。 |
-| 阶段 | 计划与完整实现已保存于clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396；根首轮类型四包通过，CPU完整16组已收齐，进入[首轮失败定位后的定向夹具／工具修复](../tmp/r39-game-geos-sort-key-20261029/root/first-cpu-failure-intake-r0.json)。修复尚待根源审与保存；fullGoalComplete=false，KKWE未启动。 |
-| 基线提交 | 接续基线11cc22dd0b1dd325c28fac2e788fa28d06207d4d，本轮计划与完整实现检查点c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396；既有0.17.17产品与最终功能实际来源仍clean ed70a1c0e916142875b6a5f2ec3604736f72c943，首类型／侧车另保clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。文档保存不替实际产品来源。 |
-| 允许的未提交改动 | 生产、七页正式合同、独立oracle与旧helper冻结；B／C仅按根首轮失败收件修具名新测试与本轮临时工具，C另可更新本表顶部十字段。保留无关改动；R17旧前缀12397／19310B和全部历史原件保持。 |
+| 阶段 | 计划与完整实现已保存于clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，首轮夹具／工具修复已存clean 0fa42b861fe6b288adc49c88325ca7b39fb65cf2；[第二轮CPU完整16组](../tmp/r39-game-geos-sort-key-20261029/b/runs/r39-cpu-r1/summary.json)收齐24／26主、50／52直接子通过，app两新子均过，余render与scene各一新子定位后修复。当前修复尚待根源审与保存；fullGoalComplete=false，KKWE未启动。 |
+| 基线提交 | 接续基线11cc22dd0b1dd325c28fac2e788fa28d06207d4d，本轮计划与完整实现检查点c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396、首修复检查点0fa42b861fe6b288adc49c88325ca7b39fb65cf2；既有0.17.17产品与最终功能实际来源仍clean ed70a1c0e916142875b6a5f2ec3604736f72c943，首类型／侧车另保clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。文档保存不替实际产品来源。 |
+| 允许的未提交改动 | 生产、七页正式合同、独立oracle、C五HTTP工具、app测试与旧helper冻结；C仅按根第二轮CPU失败授权修新scene测试及本表顶部十字段，其余owner沿各自具名授权。保留无关改动；R17旧前缀12397／19310B和全部历史原件保持。 |
 | 本批白名单 | 精确27＝12生产＋7测试＋8文档按正式计划与implementation grant；临时A输入／三gold、B定向runner／selection、C五HTTP工具各用本轮槽。无其它产品／测试／维护路径，不加R39历史验收行。 |
 | 下一步 | 修复owner完整交付并停写后，根源审、串行保存修复检查点，再按实际依赖集中复验CPU26主52直接子／16组与fresh race同集，之后唯一GPU及HTTP保存冷开。owner不先跑功能；M18不重问。 |
 | 禁做项 | owner仅在根已核ready环境格式自己白名单Go和静态语法，禁止compile／type／test、侧车功能、产品／HTTP／GPU；不新原机／PE取证、文件hash或配置read／stat／scan，rg显式排config.json。owner不Git／清理／派子换模型，根不push／tag／改写历史；R37被拒清理不重试／绕过。 |
-| 待证假设 | 独立expected保持事前冻结；首CPU失败所涉夹具／工具修复尚待复验，race／GPU／产品／HTTP均未执行。7n只为既有Quote逻辑组件保守延展，不冒全域或物理峰值证明。M18明确尚未补交，不重问、不阻塞R39；原机FP／NaN载荷／CRT末位／配对像素与完整Game1:1仍未闭。 |
-| 最近验证 | R39八页根静态审定537链接／217目标、旧前缀／102保护通过；clean c4eaf575首类型四包通过，CPU16组24.13s收齐23／26主、47／52直接子通过，3新主／5子失败；旧22主／36子全过，未超180s预算。修复阶段仅源审、gofmt与语法静态核，未复验；GPU405点等门不预填PASS。R38实际功能／保存冷开／精确清理沿[原报告](ACCEPTANCE-0.17.17.md)，旧R37拒绝保持。 |
+| 待证假设 | 独立expected保持事前冻结；第二轮scene失败已源证为新夹具遗漏完整TerrainRuntime接纳，余具名修复仍待集中复验，race／GPU／产品／HTTP均未执行。7n只为既有Quote逻辑组件保守延展，不冒全域或物理峰值证明。M18明确尚未补交，不重问、不阻塞R39；原机FP／NaN载荷／CRT末位／配对像素与完整Game1:1仍未闭。 |
+| 最近验证 | R39八页根静态审定537链接／217目标、旧前缀／102保护通过；首类型四包通过，首CPU23／26主及47／52直接子通过，原失败记录保全。clean 0fa42b86第二轮CPU16组24.31s收齐24／26主、50／52直接子通过，2新主／2子失败；旧22主／36子仍全过，未超180s预算。当前修复仅源审、gofmt及静态核，未复验；GPU405点等门不预填PASS。R38实际功能／保存冷开／精确清理沿[原报告](ACCEPTANCE-0.17.17.md)，旧R37拒绝保持。 |
 
 ## 本次维护更正记录
 

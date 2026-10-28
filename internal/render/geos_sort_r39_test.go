@@ -747,6 +747,10 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 	})
 	t.Run("native_runs_and_fx_physical_slots", func(t *testing.T) {
 		r, rt, a := r37MixedFixture(t)
+		emitters := a.PRE2.PRE2Emitters()
+		if len(emitters) != 1 || !emitters[0].Head || emitters[0].Tail || emitters[0].NativeFlags&12 != 4 {
+			t.Fatal("R37原Head夹具的头尾资格改变", emitters)
+		}
 		pub := rt.Publications[101]
 		if pub == nil || rt.Objects[ObjectID{1, 1}] != 101 {
 			t.Fatal("真实FX fixture目录不是101")
@@ -757,7 +761,8 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 		}
 		p := r13Freeze(t, r)
 		fact, err := R37TestInspectNodePacket(r, p)
-		if err != nil || fact.PRE2Stats.LiveParticles != 8 || fact.PRE2Stats.Vertices != 64 || fact.PRE2Stats.Indices != 96 || fact.RibbonStats.Vertices != 20 || fact.RibbonStats.WordIndices != 6 || len(fact.Ribbon) != 1 {
+		// r13EmitterMDL只声明Head；8粒子各4顶点/6索引，不能套用Head+Tail的双quad期望。
+		if err != nil || fact.PRE2Stats.LiveParticles != 8 || fact.PRE2Stats.Vertices != 32 || fact.PRE2Stats.Indices != 48 || fact.RibbonStats.Vertices != 20 || fact.RibbonStats.WordIndices != 6 || len(fact.Ribbon) != 1 {
 			t.Fatal("排序模块缩了物理FX完整slot", err, fact)
 		}
 		for i, index := range fact.Ribbon[0].Indices {
