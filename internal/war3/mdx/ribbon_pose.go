@@ -24,7 +24,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
-	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes))}
+	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), scalarPreF: c.next.controller.flags&1 != 0}
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp

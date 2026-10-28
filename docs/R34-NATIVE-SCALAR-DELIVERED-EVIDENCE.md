@@ -87,3 +87,22 @@ A／B 已核八体长度、CALL／Jcc、参数槽与当前原始文字自洽。w
 | 既有 R31 外观量化 | alpha byte3 | alpha byte4 |
 
 D700／P1000 方向的负差一次 +D 算术也已由 `78A1B0` 直接闭合，不再借 KKWE helper。但上述数值仍不是实际资源可达结果、正式 GPU expected、原机配对像素或新产品通过；字段交接和实例上下文须随完整模块继续审定。原有 R33 执行和来源只见[0.17.13 报告](ACCEPTANCE-0.17.13.md)，本次说明性维护不替代这些来源。
+
+## 2026-10-28 r2补交闭合与完整模块计划附记
+
+本节只追加更正，本节之前11481B正文保留形成时事实。[r2五文件快照](../tmp/r34-native-intake-20261028/root/source-snapshot-r2/facts.json)、[根第二次裁定](../tmp/r34-native-intake-20261028/root/intake-decision-r1.json)与[三方补记](../tmp/r34-native-intake-20261028/root/second-intake-complete-r0.json)已收外部46ed0c4b、ffacce80补交，撤回两条旧请求：826DC0到compiled key的Value／左右切线装载交接，以及CAnim F bit0冷init／clear／clone前值归属。新资料触发active，旧三轮blocked计数不沿用，不重索八体、置1口或零售模型端点实验。
+
+- 826DC0与81D760逐次移动float slot，文件Value／InTan／OutTan按序落compiled +4／+8／+C；243／245仍identity。mode2／3实际读取A.Value／A.OutTan／B.InTan／B.Value，不用课本改写右槽，不用恰右键实验倒填原公式。
+- 780F50／7811A0的flags0／0x80、785B30的dest侧clone ABI及尾7781C0清0x41已收；bit0／bit6清除不等bit1。不能延用30篇“永久carry／没有clear／编译一次标记”的概括，也不要求先证明全Game无其他writer。
+- 外层R+54是layer descriptor granule，R+98才指CAnim；其与CAnim+54 F分域，130CD0的拷贝不当作F或raw GEOA／KMTA全槽搬运。64／512是池模板参数，不是已证轨道容量。no-write继续保各实例实际目的槽，而非局部临时out的零。
+- r1八体541B（含单CC542B）、Horner51B栈t／c0..c3更正、243／245 identity、F置1和实例初值继续有效；首读19292B未留本地全文的更正史保留，当前r1报告20736B与转储12136B不再称仍有旧Horner冲突。
+
+依据见[A第二次审查](../tmp/r34-native-intake-20261028/a/second-intake-r0.json)、[B第二次审查](../tmp/r34-native-intake-20261028/b/second-intake-r0.json)、[C第二次审查](../tmp/r34-native-intake-20261028/c/second-intake-r0.json)。旧两缺口转为[完整Game标量模块计划](R34-NATIVE-SCALAR-PLAN.md)的实施、状态／proof／恢复／计账和真实公开链验证责任；不是只修linear，也不以材质域名覆盖全部caller。CDoodads／环境／PREM／附件／局部灯余项独立，不作该模块前置。
+
+本次只按[八文档授予](../tmp/r34-game-scalar-20261028/root/plan-docs-grant-r0.json)落计划及合同，未授产品／测试／工具，未新增Go／GPU／产品通过。实际0.17.13与拟0.17.14未构建的状态、根审与后续整批实施入口只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。旧R33报告、gold和原失败冻结；KMTA ASM／全FP环境与原机配对像素不因本次静态补交宣称闭合。
+
+## 2026-10-28 完整实施授权附记
+
+前述r2两条旧缺证已撤的事实保持。根已按[完整计划](R34-NATIVE-SCALAR-PLAN.md)发出[整批实施授予](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)，项目承担正式Game纯／混合／派生的唯一host carry、全部标量模式、proof／恢复／计账及公开维护保存验证，不再向用户重复索原链。新增R008受控原始源和事前[HTTP expected](../tmp/r34-game-scalar-20261028/a/http-expected-r0.json)以24总／22正文／2内部保护原18正文，用已有pause／Frame350验证Hermite实际.375／95；派生常值.5与混合静态对照按各自证据层级使用。
+
+这是授权与合同的日期补记，未把独立gold、owner格式／语法／只编译自检记为功能通过；原R33来源不替换。唯一当前实施与后续验收状态见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，旧正文和失败原件不改。

@@ -48,6 +48,24 @@ type PlaybackObject struct {
 	Sequence   int32
 	FrameMS    int32
 	NonLooping bool
+	Scalar     *ScalarObservation
+}
+
+// 只读已接纳结果；Frame是外层attempt，LogicalPoseSerial不会因重送而改变。
+type ScalarObservation struct {
+	Frame                       mdx.RibbonFrameStamp
+	LogicalPoseSerial           uint64
+	Result                      mdx.ClassicScalarResultInfo
+	HasGeoset, HasLayer         bool
+	GeosetRawBits, LayerRawBits uint32
+	GeosetAlpha, LayerAlpha     uint8
+}
+
+type ShoreScalarObservation struct {
+	ModelInstanceID, Generation uint64
+	Asset                       render.AssetKey
+	SourceKey                   render.LogicalSourceKey
+	Scalar                      ScalarObservation
 }
 
 type PlaybackPage struct {

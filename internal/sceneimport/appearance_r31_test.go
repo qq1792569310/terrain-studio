@@ -37,6 +37,7 @@ func r31CheckImportedAppearance(t *testing.T, model render.ModelAsset, domain md
 		InstanceWorld: [16]float32{0: 1, 5: 1, 10: 1, 15: 1},
 		Opacity:       255,
 	}
+	input = r34ImportScalarInput(t, model.Definition, input)
 	sample, err := model.Definition.NewSampler().Sample(input)
 	if err != nil || len(sample.Geosets) != 1 || len(sample.Layers) != 1 {
 		t.Fatal("真实定义无法在合法Stand首帧采样：", err)
@@ -77,7 +78,7 @@ func TestR31SceneImportGameAppearanceDomainsAndRecovery(t *testing.T) {
 			r31CheckImportedAppearance(t, game, mdx.ClassicMaterialGameD3D9, 4)
 			r31CheckImportedAppearance(t, legacy, mdx.ClassicMaterialLegacy, 3)
 			gameInfo, legacyInfo := game.Definition.Info(), legacy.Definition.Info()
-			if gameInfo.Key == legacyInfo.Key || gameInfo.SharedKey != legacyInfo.SharedKey || game.Key == legacy.Key || game.SourceKey == legacy.SourceKey || game.SourceKey != render.GameClassicMaterialSourceKey(legacy.SourceKey) || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
+			if gameInfo.Key == legacyInfo.Key || gameInfo.SharedKey != legacyInfo.SharedKey || game.Key == legacy.Key || game.SourceKey == legacy.SourceKey || game.SourceKey != render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey)) || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
 				t.Fatal("相同物理源的完整材质域或共享身份错误")
 			}
 			cost, cacheCount := i.modelBank().cost, len(i.modelCache)

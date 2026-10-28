@@ -39,12 +39,18 @@ func (d *ClassicDefinition) publicationProof(input ClassicSampleInput) [32]byte 
 	var bits [4]byte
 	put := func(v uint32) { binary.LittleEndian.PutUint32(bits[:], v); h.Write(bits[:]) }
 	f := func(v float32) { put(math.Float32bits(v)) }
+	if d.info.ScalarDomain == ClassicScalarGame {
+		h.Write(input.Scalar.info.BodyKey[:])
+	}
 	for _, m := range input.Publication.worlds {
 		for _, v := range m {
 			f(v)
 		}
 	}
 	for _, use := range d.samplePlan.tracks {
+		if d.info.ScalarDomain == ClassicScalarGame && use.kind == classicSampleScalar {
+			continue
+		}
 		a, b, r, count, step := use.track.pair(d.publicationTime(use.track, input), d.sequences, d.globals)
 		if use.preservePresence {
 			if count > 0 {

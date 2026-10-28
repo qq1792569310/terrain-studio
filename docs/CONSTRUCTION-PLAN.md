@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R34 Game标量补交入账](R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)与[精确余项附记](R34-NATIVE-RENDER-EVIDENCE-REQUEST.md#2026-10-28-补交审定附记)说明性维护；尚未授产品模块。[R33有限Game Stand](R33-NATIVE-STAND-PLAN.md)及[0.17.13验收](ACCEPTANCE-0.17.13.md)冻结沿用；仍先War3 1.27渲染一致，后KKWE真实编辑。 |
-| 版本 | 保持实际已构建并限定验收的0.17.13；本次无新产品版本、构建或运行验收。 |
-| 阶段 | [新版补交入账](../tmp/r34-native-intake-20261028/root/intake-decision-r0.json)已收r1八体／541B、Horner更正、243／245 identity、F置1及实例前值；826DC0到compiled key的Value／左右切线交接，以及Game F bit0冷init／clear／跨R切换和clone前值携带两条生产链仍待补证。目标状态为blocked，未授产品施工；依据见[第三轮缺证静态复核](../tmp/r34-native-intake-20261028/root/continuation-check-r2.json)，KKWE真实编辑未启动。 |
-| 基线提交 | 本次根授入账基线eef94d45af32a1e1b5aa9e9345c08266b88fd36e；[R33保存收口](../tmp/r33-native-stand-20261028/root/closing-check-r0.json)按原记录沿用。实际产品仍为clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，CPU／race／GPU为8ccd加两新测试修复dirty；本次维护提交不替代[真实执行来源](ACCEPTANCE-0.17.13.md)。 |
-| 允许的未提交改动 | [四文档维护授予](../tmp/r34-native-intake-20261028/root/intake-maintenance-grant-r0.json)仅新入账页、原R34需求页日期追加、施工顶部状态表和README入口，以及tmp/r34-native-intake-20261028/c静态事实；产品／测试／工具／gold／旧审查／快照和R33计划报告冻结。 |
-| 本批白名单 | docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md、docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md仅追加、docs/CONSTRUCTION-PLAN.md仅当前表、README.md入口；不改接口行为合同，不预建产品API／框架／预算／测试矩阵。 |
-| 下一步 | 用户侧只补826DC0到compiled key的Value／左右切线交接，以及Game F bit0冷init／clear与跨R切换／clone前值携带；不重索八体、243／245或置1口。CDoodads的factory／实际dispatch等独立保留，不作标量共同前置；补齐后再审完整模块，不缩成linear小修。 |
-| 禁做项 | 不改产品／测试／构建／工具／gold／旧原件或快照；不Go／gofmt／类型／编译／test／产品／HTTP／GPU或进程，不原机／PE新取证。不访问config.json及元信息、不算文件hash、不改第三方或清理，Git仅根串行保存，不push／tag／改写历史，不派子或换模型。 |
-| 待证假设 | 八体与Horner现已收，不能再列缺失；余项是原始字段到compiled裸槽映射及F生产／跨R携带，不能用标准公式、KKWE、bit1或材质域名称代填。有限算术byte3／4未成正式GPU expected；CDoodads触发时机与环境／PREM／附件／局部灯分别保边界，不阻全部模块。 |
-| 最近验证 | 沿用[R33报告](ACCEPTANCE-0.17.13.md)：首types5包、修后两包在CPU／race编译且其余三包沿用；CPU r1／fresh race r0各9主46子／4包、22新子零skip／零DATA RACE；GPU1主0子／162零容差点；clean8ccd产品2111实选源零test及维护／Save1独立审计／同EXE新PID冷开Save0／两StrictStop／两产品PNG通过，首CPU／诊断失败保留。本次仅r1静态源审和四文档核对，无新增Go／产品／GPU通过。 |
+| 轮次 | [R34 Game GEOA-alpha／KMTA完整模块](R34-NATIVE-SCALAR-PLAN.md)，正式普通／派生／混合资源、状态、真实帧与保存链一体推进；[R33有限验收](ACCEPTANCE-0.17.13.md)冻结沿用。仍先War3 1.27真实渲染一致，后KKWE真实编辑。 |
+| 版本 | 实际已构建并限定验收产品仍0.17.13；本批源码配置0.17.14，尚无新版生产构建或运行验收。 |
+| 阶段 | 三份设计与完整计划已审，按[整批实施授予](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)实施，尚待根保存与集中验收；[r2补交闭合](../tmp/r34-native-intake-20261028/root/second-intake-complete-r0.json)后目标active，旧三轮blocked计数不沿用，KKWE编辑未启动。 |
+| 基线提交 | 本轮根授基线a03e9886b46901344bf4aa40baebac5638d90f26。实际产品仍clean8ccd972ae1f1d83978b5116a97e2e2b1e17bcdd1构建，R33 CPU／race／GPU为8ccd加两新测试修复dirty；本轮计划与保存提交不替代[R33真实执行来源](ACCEPTANCE-0.17.13.md)，新版实际来源由根构建时另记。 |
+| 允许的未提交改动 | 按根逐owner白名单：A纯核10件、B渲染／版本／验证8件、C资源／宿主／测试20件及本8文档；只在各自R34 tmp槽准备侧车、独立expected和静态事实。未实际需要的路径保持原样；旧R34入账／需求页原11481B／19209B前缀、R33全部计划／报告／gold／原失败与原图冻结。 |
+| 本批白名单 | 精确源码／测试／工具路径以[整批grant](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)为准；8文档为R34-NATIVE-SCALAR-PLAN、INTERFACES、RENDER-BEHAVIOR、EDIT-SAVE-DEPENDENCIES、CONSTRUCTION-PLAN仅本表、README入口及两R34证据页仅日期追加。C三条旧测试只作新输入／新attempt必要适配，原数值与随机断言保留。 |
+| 下一步 | 各owner完整静态ready后停写，根源审／精确暂存保存“计划与完整实现”检查点，再集中四包type、24主CPU／fresh race、唯一GPU及0.17.14公开维护／Save／同EXE新PID冷开。HTTP固定24总／22正文／2内部，R008受控Hermite Frame350实际raw.375／byte95，完整四态／P1与Save1独立审计不省。 |
+| 禁做项 | owner不执行测试函数／产品／HTTP／GPU，不原机PE新取证；仅已核工具环境下gofmt／PS／Python语法与相关源齐后的不执行类型编译。不得越白名单、访问config.json及元信息、算文件hash、改第三方或清理；Git仅根串行，不push／tag／改写历史，不派子或换模型。 |
+| 待证假设 | 尚待保存后真实运行，不能把静态实现、独立expected或类型编译冒CPU／GPU／产品通过；旧loader／F两缺证已撤。KMTA unordered／payload限伪码和byte层，完整FP环境／一般Game时间producer不冒闭；CDoodads、环境、PREM、附件、局部灯各自分域，不作共同前置。 |
+| 最近验证 | 本轮已核[r2五文件源](../tmp/r34-native-intake-20261028/root/source-snapshot-r2/facts.json)与三份设计；C两相关包仅编译见[types-r0](../tmp/r34-game-scalar-20261028/c/types-r0/summary.json)，app补入联合逻辑步门后再[定向仅编译r1](../tmp/r34-game-scalar-20261028/c/types-r1/summary.json)通过，sceneimport沿未变源r0；未执行测试函数。集中CPU／race／GPU／产品尚待；[R33报告](ACCEPTANCE-0.17.13.md)原type、9主46子／4包、22新子、162点GPU及公开维护／保存／新PID证据继续按原实际来源使用，原失败保留。 |
 
 ## 本次维护更正记录
 

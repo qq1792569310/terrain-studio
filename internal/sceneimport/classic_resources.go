@@ -190,6 +190,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if domain == mdx.ClassicMaterialGameD3D9 {
 		cacheKey += "|material=game-d3d9"
 	}
+	if gameSource {
+		cacheKey += "|scalar=game"
+	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, evidence, nil
 	}
@@ -213,7 +216,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	var definition *mdx.ClassicDefinition
 	if gameSource {
-		definition, err = mdx.CompileClassicGame(data, options, domain)
+		definition, err = mdx.CompileClassicGameScalar(data, options)
 	} else {
 		definition, err = mdx.CompileClassic(data, options, domain)
 	}
@@ -293,6 +296,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
 	if definition != nil && domain == mdx.ClassicMaterialGameD3D9 {
 		result.SourceKey = render.GameClassicMaterialSourceKey(result.SourceKey)
+	}
+	if definition != nil && definition.Info().ScalarDomain == mdx.ClassicScalarGame {
+		result.SourceKey = render.GameClassicScalarSourceKey(result.SourceKey)
 	}
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})

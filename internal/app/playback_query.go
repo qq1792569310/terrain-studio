@@ -60,6 +60,9 @@ func (c *Controller) ReadPlayback(docID string, expectedRevision, expectedSimula
 			return PlaybackPage{}, err
 		}
 		page.Objects = append(page.Objects, PlaybackObject{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0})
+		if value, ok := clock.scalarPublished[id]; ok {
+			page.Objects[len(page.Objects)-1].Scalar = &value
+		}
 	}
 	return page, nil
 }
@@ -117,5 +120,9 @@ func (c *Controller) SelectedPlayback() (PlaybackObject, []mdx.ClassicSequenceIn
 	if err != nil {
 		return PlaybackObject{}, nil, err
 	}
-	return PlaybackObject{Handle: *c.selectedObject, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0}, append([]mdx.ClassicSequenceInfo(nil), d.sequences...), nil
+	value := PlaybackObject{Handle: *c.selectedObject, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0}
+	if observed, ok := clock.scalarPublished[id]; ok {
+		value.Scalar = &observed
+	}
+	return value, append([]mdx.ClassicSequenceInfo(nil), d.sequences...), nil
 }

@@ -77,8 +77,9 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
-- [R34 Game标量补交入账](docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)：已交正文、版本更正、指针归属与精确余项；证据层级及来源见该页，当前状态只见施工计划。
-- [R34原生渲染精确资料需求](docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md)：原需求及日期补交附记；后续补文按入账页去重，不重复已收正文。
+- [R34 Game GEOA-alpha／KMTA完整模块计划](docs/R34-NATIVE-SCALAR-PLAN.md)：显式策略、全模式与F／carry、宿主接纳／重封、准确计账及固定验证合同；实施与结果只见唯一当前表。
+- [R34 Game标量补交入账](docs/R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)：保首读／r1更正史，r2附记撤回两条已收缺证并转完整模块，不重复请求。
+- [R34原生渲染精确资料需求](docs/R34-NATIVE-RENDER-EVIDENCE-REQUEST.md)：原需求及日期补交附记；标量已交事实与独立CDoodads／环境等分域见该页，不把局部余项当共同前置。
 - [R33有限Game Stand完整选择链](docs/R33-NATIVE-STAND-PLAN.md)：分域权重／整数化／wrappedSpan与raw非有限边界，有限证据及实际来源见[0.17.13验收](docs/ACCEPTANCE-0.17.13.md)；当前状态只见唯一当前表。
 - [R32 Game岸浪请求与失败槽合同](docs/R32-NATIVE-SHORE-PLAN.md)：有序声明槽、严格来源/格式缓存及作者恢复保存；状态见唯一当前表。
 - [0.17.12／R32验收报告](docs/ACCEPTANCE-0.17.12.md)：实际非clean构建来源、请求／拒绝槽、派生时基窄修与真实维护／保存冷开证据及失败边界。

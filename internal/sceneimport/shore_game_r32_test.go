@@ -105,7 +105,7 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		files[`shore\wave.mdl`] = []byte(r13ResourceFX)
 		i, _ := r32ShoreImporter(files)
 		asset, evidence, err := r32GameLoad(i, `shore\wave.mdl`)
-		if err != nil || evidence.Selected != "shore/wave.mdx" || evidence.Format != mdx.ClassicBinaryMDX || asset.Definition == nil || asset.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 {
+		if err != nil || evidence.Selected != "shore/wave.mdx" || evidence.Format != mdx.ClassicBinaryMDX || asset.Definition == nil || asset.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || asset.Definition.Info().ScalarDomain != mdx.ClassicScalarGame {
 			t.Fatal("Game优先选实际MDX和Game域：", evidence, err)
 		}
 	})

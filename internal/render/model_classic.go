@@ -37,6 +37,43 @@ func GameClassicMaterialSourceKey(legacy LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
+// 标量策略只包装已确定的材质逻辑声明，物理FX来源保持原身份。
+func GameClassicScalarSourceKey(material LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-geos-scalar-source-v1\x00\x01"))
+	h.Write(material[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
+// 只识别已授的L→M(L)、L/M(L)→S(M(L))；交换登记顺序不改变有向授信。
+func pairedClassicSourceKeys(a, b ModelAsset) bool {
+	ai, bi := a.Definition.Info(), b.Definition.Info()
+	if ai.ScalarDomain == mdx.ClassicScalarGame {
+		if ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || bi.ScalarDomain != mdx.ClassicScalarLegacy {
+			return false
+		}
+		material := b.SourceKey
+		if bi.MaterialDomain == mdx.ClassicMaterialLegacy {
+			material = GameClassicMaterialSourceKey(material)
+		} else if bi.MaterialDomain != mdx.ClassicMaterialGameD3D9 {
+			return false
+		}
+		return a.SourceKey == GameClassicScalarSourceKey(material)
+	}
+	if bi.ScalarDomain == mdx.ClassicScalarGame {
+		return pairedClassicSourceKeys(b, a)
+	}
+	if ai.ScalarDomain != mdx.ClassicScalarLegacy || bi.ScalarDomain != mdx.ClassicScalarLegacy || ai.MaterialDomain == bi.MaterialDomain {
+		return false
+	}
+	if ai.MaterialDomain == mdx.ClassicMaterialLegacy && bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 {
+		return b.SourceKey == GameClassicMaterialSourceKey(a.SourceKey)
+	}
+	return bi.MaterialDomain == mdx.ClassicMaterialLegacy && ai.MaterialDomain == mdx.ClassicMaterialGameD3D9 && a.SourceKey == GameClassicMaterialSourceKey(b.SourceKey)
+}
+
 type modelSourceGPU struct {
 	asset          ModelAsset
 	gpu            *modelGPU
@@ -211,14 +248,7 @@ func (t *modelTokens) pairedSourceGeos(s *modelSourceGPU, sources map[modelSourc
 			continue
 		}
 		pi := p.asset.Definition.Info()
-		if pi.MaterialDomain == i.MaterialDomain || pi.SharedKey != i.SharedKey {
-			continue
-		}
-		legacy, game := p.asset.SourceKey, s.asset.SourceKey
-		if i.MaterialDomain == mdx.ClassicMaterialLegacy {
-			legacy, game = s.asset.SourceKey, p.asset.SourceKey
-		}
-		if game != GameClassicMaterialSourceKey(legacy) {
+		if pi.SharedKey != i.SharedKey || !pairedClassicSourceKeys(s.asset, p.asset) {
 			continue
 		}
 		values, registered := t.geos[p.asset.SourceKey]
@@ -232,9 +262,13 @@ func (t *modelTokens) pairedSourceGeos(s *modelSourceGPU, sources map[modelSourc
 			if geo.ID != p.gpu.data.Geosets[n].ID || values[n] == 0 || values[n] > t.next {
 				return nil, fmt.Errorf("%w：跨材质域GEOS序号/身份不同", ErrConflict)
 			}
+			if matched != nil && matched[n] != values[n] {
+				return nil, fmt.Errorf("%w：已授来源配对的GEOS token不一致", ErrConflict)
+			}
 		}
 		if matched != nil {
-			return nil, fmt.Errorf("%w：跨材质域来源配对不唯一", ErrConflict)
+			// L与M(L)均已登记时必须已经是同一值，不再分配第二份几何身份。
+			continue
 		}
 		// 每声明仍独立持有定长切片，沿用原token目录的逐项计费和恢复格式。
 		matched = make([]uint32, len(values))

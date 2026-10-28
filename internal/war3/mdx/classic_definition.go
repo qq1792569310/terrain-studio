@@ -52,16 +52,26 @@ func CompileClassicGame(source []byte, options ClassicCompileOptions, materialDo
 	return compileClassicSource(source, options, true, materialDomain...)
 }
 
+// CompileClassicGameScalar显式选择Game源资格、材质和完整标量读域；旧入口保原执行策略。
+func CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*ClassicDefinition, error) {
+	return compileClassicSourceStrategy(source, options, true, ClassicMaterialGameD3D9, ClassicScalarGame)
+}
+
 func compileClassicSource(source []byte, options ClassicCompileOptions, gameSource bool, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
 	domain, err := classicMaterialDomain(materialDomain)
 	if err != nil {
 		return nil, err
 	}
+	return compileClassicSourceStrategy(source, options, gameSource, domain, ClassicScalarLegacy)
+}
+
+func compileClassicSourceStrategy(source []byte, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain) (*ClassicDefinition, error) {
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, fmt.Errorf("经典模型目标域无效：%d", options.Target)
 	}
 	owned := append([]byte(nil), source...)
 	var model *Model
+	var err error
 	switch options.Format {
 	case ClassicBinaryMDX:
 		model, err = ParseSource(owned)
@@ -73,7 +83,7 @@ func compileClassicSource(source []byte, options ClassicCompileOptions, gameSour
 	if err != nil {
 		return nil, err
 	}
-	return compileClassicModelSource(model, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, domain)
+	return compileClassicModelStrategy(model, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, domain, scalar)
 }
 
 func classicMaterialDomain(domains []ClassicMaterialDomain) (ClassicMaterialDomain, error) {
@@ -151,6 +161,20 @@ func classicMaterialKey(source [32]byte, options ClassicCompileOptions, domain C
 	binary.LittleEndian.PutUint32(input[32:], ClassicCompilerABI)
 	input[36], input[37], input[38] = byte(options.Format), byte(options.Target), byte(domain)
 	return sha256.Sum256(input[:])
+}
+
+func classicScalarKey(source [32]byte, options ClassicCompileOptions, domain ClassicMaterialDomain, scalar ClassicScalarDomain) ClassicDefinitionKey {
+	material := classicMaterialKey(source, options, domain)
+	if scalar == ClassicScalarLegacy {
+		return material
+	}
+	h := sha256.New()
+	h.Write([]byte("classic-game-scalar-definition-v1"))
+	h.Write([]byte{0, byte(scalar)})
+	h.Write(material[:])
+	var key ClassicDefinitionKey
+	copy(key[:], h.Sum(nil))
+	return key
 }
 
 func classicRetainedBytes(d *ClassicDefinition, sourceBytes uint64) uint64 {

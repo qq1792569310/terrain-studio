@@ -13,6 +13,8 @@ type ClassicSampleKey struct {
 	input                                ClassicSampleInput
 	hasPublication                       bool
 	publicationDigest, publicationVisual [32]byte
+	hasScalar                            bool
+	scalarBody                           [32]byte
 }
 
 type classicSampleTrackKind uint8
@@ -46,6 +48,11 @@ func (d *ClassicDefinition) PrepareSampleKey(input ClassicSampleInput) (ClassicS
 		return ClassicSampleKey{}, err
 	}
 	key := ClassicSampleKey{definition: d, input: input}
+	if input.Scalar != nil {
+		key.hasScalar = true
+		key.scalarBody = input.Scalar.info.BodyKey
+		key.input.Scalar = nil
+	}
 	if input.Publication != nil {
 		key.hasPublication = true
 		key.publicationDigest = input.Publication.info.Digest
@@ -66,6 +73,9 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 	if key.hasPublication != other.hasPublication {
 		return false
 	}
+	if key.hasScalar != other.hasScalar || key.scalarBody != other.scalarBody {
+		return false
+	}
 	if a.Opacity != b.Opacity || !classicSampleFloatBits(a.InstanceWorld[:], b.InstanceWorld[:]) {
 		return false
 	}
@@ -82,6 +92,9 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 		return true
 	}
 	for _, use := range d.samplePlan.tracks {
+		if key.hasScalar && use.kind == classicSampleScalar {
+			continue
+		}
 		if !use.equivalent(d, a.Time, b.Time) {
 			return false
 		}
@@ -98,6 +111,9 @@ func (d *ClassicDefinition) prepareSampleInput(input ClassicSampleInput) (native
 		}
 	}
 	if err := d.validateTime(input.Time); err != nil {
+		return nativeNodePreparedRoot{}, err
+	}
+	if err := d.validateScalarInput(input); err != nil {
 		return nativeNodePreparedRoot{}, err
 	}
 	var instance [16]float64

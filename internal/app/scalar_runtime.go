@@ -1,0 +1,450 @@
+package app
+
+import (
+	"errors"
+	"math"
+	"unsafe"
+
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+// 运行正文只由逻辑候选持有；查询副本和renderer都不能推进它。
+type scalarObjectState struct {
+	asset          playbackAsset
+	fullKey        mdx.ClassicDefinitionKey
+	state          *mdx.ClassicScalarState
+	result         *mdx.ClassicScalarResult
+	opacity        uint8
+	plainF         bool
+	anchor         playbackAnchor
+	globalRevision uint64
+	poseSerial     uint64
+}
+
+type scalarResultBinding struct {
+	asset  playbackAsset
+	result *mdx.ClassicScalarResult
+}
+type frozenScalarResults map[render.ObjectID]scalarResultBinding
+
+func (s frozenScalarResults) ResolveClassicScalarResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.ClassicScalarResult, error) {
+	v, ok := s[id]
+	if !ok || v.asset != (playbackAsset{asset, source}) || v.result == nil {
+		return nil, errors.New("标量对象代次或完整来源已过期")
+	}
+	return v.result, nil
+}
+
+func gameScalarDefinition(asset render.ModelAsset) *mdx.ClassicDefinition {
+	if asset.Definition != nil && asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
+		return asset.Definition
+	}
+	return nil
+}
+
+func (d *effectDocument) hasScalar() bool {
+	if len(d.scalarObjects) != 0 {
+		return true
+	}
+	for _, models := range d.chunks {
+		for _, model := range models {
+			if gameScalarDefinition(d.assets[model.asset]) != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func scalarObjectFor(asset render.ModelAsset, object render.Object, before scalarObjectState) (scalarObjectState, bool) {
+	definition := gameScalarDefinition(asset)
+	if object.ShadowOnly || definition == nil {
+		return scalarObjectState{}, false
+	}
+	key := playbackAsset{object.Asset, object.ModelSourceKey}
+	if before.asset != key || before.fullKey != definition.Info().Key {
+		before = scalarObjectState{asset: key, fullKey: definition.Info().Key}
+	}
+	before.opacity = object.Appearance.Opacity
+	return before, true
+}
+
+func (d *effectDocument) scalarChanges(change render.ChangeSet) map[render.ObjectID]scalarObjectState {
+	out := make(map[render.ObjectID]scalarObjectState, len(d.scalarObjects)+len(change.Upsert))
+	for id, value := range d.scalarObjects {
+		out[id] = value
+	}
+	for _, id := range change.Remove {
+		delete(out, id)
+	}
+	apply := func(object render.Object) {
+		asset := d.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
+		value, ok := scalarObjectFor(asset, object, out[object.ID])
+		if ok {
+			out[object.ID] = value
+		} else {
+			delete(out, object.ID)
+		}
+	}
+	for _, object := range change.Upsert {
+		apply(object)
+	}
+	for _, update := range change.Updated {
+		apply(update.After)
+	}
+	return out
+}
+
+// 首次pose才分配冷carry；分配前已预留冷值与next并存的峰值。
+func prepareScalar(definition *mdx.ClassicDefinition, before *mdx.ClassicScalarState, input mdx.ClassicScalarPrepareInput) (*mdx.ClassicScalarState, *mdx.ClassicScalarResult, error) {
+	var err error
+	if before == nil {
+		before, err = definition.NewScalarState()
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return definition.PrepareScalar(before, input)
+}
+
+func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
+	if !d.hasScalar() {
+		return 0, 0, nil
+	}
+	// 根访问者及只读目录临时表在首分配前一起报价。
+	total, err := d.scalarRootWorkspace()
+	if err != nil {
+		return 0, 0, err
+	}
+	var work uint64
+	add := func(asset render.ModelAsset, cold bool) error {
+		definition := gameScalarDefinition(asset)
+		if definition == nil {
+			return nil
+		}
+		q, err := definition.QuoteScalar()
+		if err != nil {
+			return err
+		}
+		states := uint64(1)
+		if cold {
+			states++
+		}
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, q.WorkspacePeakUpper}, terrainMemoryPart{1, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
+		if err == nil {
+			// 冷构造与本次Prepare分别占有界逻辑步，不借GPU成功抵扣。
+			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{states, q.WorkStepsUpper})
+		}
+		return err
+	}
+	for _, object := range d.scalarObjects {
+		if err := add(d.assets[object.asset], object.state == nil); err != nil {
+			return 0, 0, err
+		}
+	}
+	for _, models := range d.chunks {
+		for _, model := range models {
+			if err := add(d.assets[model.asset], model.scalarState == nil); err != nil {
+				return 0, 0, err
+			}
+		}
+	}
+	return total, work, nil
+}
+
+func (d *effectDocument) scalarRootCount() (uint64, error) {
+	var count uint64
+	for _, value := range d.scalarObjects {
+		if value.state != nil || value.result != nil {
+			count++
+		}
+	}
+	for _, models := range d.chunks {
+		for _, model := range models {
+			if model.scalarState != nil || model.scalarResult != nil {
+				count++
+			}
+		}
+	}
+	if d.lastBundle != nil {
+		for _, model := range d.lastBundle.input.DerivedModels {
+			if model.ScalarResult != nil {
+				count++
+			}
+		}
+		if directory, ok := d.lastBundle.input.ScalarResults.(frozenScalarResults); ok {
+			for _, value := range directory {
+				if value.result != nil {
+					count++
+				}
+			}
+		}
+	}
+	return count, nil
+}
+
+func (d *effectDocument) scalarRootWorkspace() (uint64, error) {
+	count, err := d.scalarRootCount()
+	if err != nil {
+		return 0, err
+	}
+	return terrainMemoryBytes(terrainMemoryPart{count, 1024}, terrainMemoryPart{1, 4096})
+}
+
+func (r *ProcessRuntime) measureScalarBytes(d *effectDocument) (uint64, error) {
+	count, err := d.scalarRootCount()
+	if err != nil || count == 0 {
+		return 0, err
+	}
+	work, err := d.scalarRootWorkspace()
+	if err != nil {
+		return 0, err
+	}
+	release, err := r.holdEffectWorkspace(work)
+	if err != nil {
+		return 0, err
+	}
+	defer release()
+	return d.scalarOwnedBytes()
+}
+
+func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
+	count, err := d.scalarRootCount()
+	if err != nil || count > uint64(^uint(0)>>1)/4 {
+		return 0, mdx.ErrPRE2Budget
+	}
+	roots := make([]mdx.ClassicScalarBudgetRoot, 0, int(count))
+	for _, value := range d.scalarObjects {
+		if value.state != nil || value.result != nil {
+			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: value.state, Result: value.result})
+		}
+	}
+	for _, models := range d.chunks {
+		for _, model := range models {
+			if model.scalarState != nil || model.scalarResult != nil {
+				roots = append(roots, mdx.ClassicScalarBudgetRoot{State: model.scalarState, Result: model.scalarResult})
+			}
+		}
+	}
+	if d.lastBundle != nil {
+		if directory, ok := d.lastBundle.input.ScalarResults.(frozenScalarResults); ok {
+			for _, value := range directory {
+				if value.result != nil {
+					roots = append(roots, mdx.ClassicScalarBudgetRoot{Result: value.result})
+				}
+			}
+		}
+		for _, model := range d.lastBundle.input.DerivedModels {
+			if model.ScalarResult != nil {
+				roots = append(roots, mdx.ClassicScalarBudgetRoot{Result: model.ScalarResult})
+			}
+		}
+	}
+	var total uint64
+	seen := make(map[any]bool, int(count)*4)
+	err = mdx.VisitClassicScalarAllocations(roots, func(identity any, bytes uint64) error {
+		if seen[identity] {
+			return nil
+		}
+		seen[identity] = true
+		var err error
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
+		return err
+	})
+	return total, err
+}
+
+func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicDefinition, stamp mdx.RibbonFrameStamp, pose uint64) (*ScalarObservation, error) {
+	if result == nil || definition == nil || result.Info().DefinitionKey != definition.Info().Key {
+		return nil, errors.New("标量观察缺少同完整定义的冻结结果")
+	}
+	out := &ScalarObservation{Frame: stamp, LogicalPoseSerial: pose, Result: result.Info()}
+	var err error
+	if definition.Info().GeosetCount != 0 {
+		out.HasGeoset = true
+		out.GeosetRawBits, out.GeosetAlpha, err = result.Geoset(0)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if definition.Info().LayerCount != 0 {
+		out.HasLayer = true
+		out.LayerRawBits, out.LayerAlpha, err = result.Layer(0)
+	}
+	return out, err
+}
+
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (map[render.ObjectID]scalarObjectState, frozenScalarResults, map[render.ObjectID]ScalarObservation, error) {
+	if len(d.scalarObjects) == 0 {
+		return nil, nil, nil, nil
+	}
+	states := make(map[render.ObjectID]scalarObjectState, len(d.scalarObjects))
+	results := make(frozenScalarResults, len(d.scalarObjects))
+	readout := make(map[render.ObjectID]ScalarObservation, len(d.scalarObjects))
+	for id, before := range d.scalarObjects {
+		anchor, exists := clock.objects[id]
+		if !exists || anchor.asset != before.asset {
+			return nil, nil, nil, errors.New("普通标量目录与同代clock来源不符")
+		}
+		definition := gameScalarDefinition(d.assets[before.asset])
+		if definition == nil || definition.Info().Key != before.fullKey {
+			return nil, nil, nil, errors.New("普通标量完整源策略改变")
+		}
+		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		pub := objects[id].publication
+		if d.assets[before.asset].Ribbon != nil && pub == nil {
+			return nil, nil, nil, errors.New("混合标量缺少本次实际publication")
+		}
+		if pub != nil {
+			modelTime = pub.ClassicInput(before.opacity).Time
+		} else if before.anchor != anchor || before.globalRevision != clock.ribbonGlobalRevision {
+			before.plainF = false
+		}
+		before.anchor, before.globalRevision = anchor, clock.ribbonGlobalRevision
+		before.state, before.result, err = prepareScalar(definition, before.state, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: before.opacity, PreF: before.plainF, Publication: pub})
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if pub == nil {
+			before.plainF = true
+		}
+		before.poseSerial = stamp.PosePublishSerial
+		observation, err := scalarObservation(before.result, definition, stamp, before.poseSerial)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		states[id], results[id], readout[id] = before, scalarResultBinding{before.asset, before.result}, *observation
+	}
+	return states, results, readout, nil
+}
+
+func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64) error {
+	definition := gameScalarDefinition(d.assets[model.asset])
+	if definition == nil {
+		return nil
+	}
+	var err error
+	model.scalarState, model.scalarResult, err = prepareScalar(definition, model.scalarState, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: 255, PreF: model.scalarF, Publication: model.publication})
+	if err == nil {
+		model.scalarF, model.scalarPoseSerial = true, pose
+	}
+	return err
+}
+
+func (d *effectDocument) shoreScalarReadout(chunks map[uint32][]effectModel, stamp mdx.RibbonFrameStamp) ([3]*ShoreScalarObservation, error) {
+	var out [3]*ShoreScalarObservation
+	for _, index := range orderedShoreChunks(chunks) {
+		for _, model := range chunks[index] {
+			family := int(model.selection.Family)
+			if family < 0 || family >= len(out) || out[family] != nil || model.scalarResult == nil {
+				continue
+			}
+			observation, err := scalarObservation(model.scalarResult, d.assets[model.asset].Definition, stamp, model.scalarPoseSerial)
+			if err != nil {
+				return out, err
+			}
+			out[family] = &ShoreScalarObservation{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, Scalar: *observation}
+		}
+	}
+	return out, nil
+}
+
+// 重送只为新attempt重封头；原pose的preF、carry、时间和数值均不再求值。
+func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock, view render.ViewState) (render.ModelFrameInput, EffectSnapshot, error) {
+	b := d.lastBundle
+	owned, err := d.metadataBytes()
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	if _, err = r.metadataQuote(d, owned); err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	nextClock := *b.clock
+	nextClock.lastSerial = max(clock.lastSerial, b.input.SampleSerial)
+	if nextClock.lastSerial == math.MaxUint64 {
+		return render.ModelFrameInput{}, EffectSnapshot{}, errors.New("标量重送attempt序号已用尽")
+	}
+	stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, SimulationRevision: nextClock.revision, SampleSerial: nextClock.lastSerial + 1, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial, CameraRevision: view.Revision}
+	plan, reserveRuntime, reserveFrozen, err := r.planRibbonFrame(d, &nextClock, ribbonStamp(stamp), false)
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	pre2Quote, err := effectFrozenQuote(r.system.Cost())
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	reserve, err := terrainMemoryBytes(terrainMemoryPart{1, reserveFrozen}, terrainMemoryPart{1, pre2Quote})
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	candidate, err := r.beginEffects(stamp, reserveRuntime, reserve)
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	plan.system = candidate
+	objects := cloneEffectObjects(d.objects)
+	chunks := make(map[uint32][]effectModel, len(d.chunks))
+	for id, model := range objects {
+		if err = plan.publish(&model, view.NativeCamera, false); err != nil {
+			return render.ModelFrameInput{}, EffectSnapshot{}, err
+		}
+		objects[id] = model
+	}
+	publicationsByID := make(map[uint64]*mdx.ModelPublication)
+	for index, old := range d.chunks {
+		models := append([]effectModel(nil), old...)
+		for i := range models {
+			if err = plan.publish(&models[i], view.NativeCamera, false); err != nil {
+				return render.ModelFrameInput{}, EffectSnapshot{}, err
+			}
+			publicationsByID[models[i].key.ModelInstanceID] = models[i].publication
+		}
+		chunks[index] = models
+	}
+	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks)
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	snapshot, err := candidate.Snapshot(mdx.PRE2SnapshotInput{Stamp: stamp})
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	input, status := b.input, b.status
+	input.SampleSerial, input.PRE2, input.Ribbon = stamp.SampleSerial, snapshot, ribbon
+	input.ModelPublications, input.RibbonObjectInstances, input.RibbonDrawModels = publications, ribbonIDs, ribbonDraw
+	input.DerivedModels = append([]render.DerivedModelFrame(nil), input.DerivedModels...)
+	for i := range input.DerivedModels {
+		model := &input.DerivedModels[i]
+		model.Publication = publicationsByID[model.ModelInstanceID]
+		if d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon != nil {
+			input.RibbonDrawModels = append(input.RibbonDrawModels, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
+		}
+	}
+	nextClock.lastSerial = input.SampleSerial
+	nextClock.ribbonPublished = ribbonPlaybackReadout(objects)
+	nextClock.scalarPublished = make(map[render.ObjectID]ScalarObservation, len(b.clock.scalarPublished))
+	for id, value := range b.clock.scalarPublished {
+		value.Frame = ribbonStamp(stamp)
+		nextClock.scalarPublished[id] = value
+	}
+	status.ShoreScalars, err = d.shoreScalarReadout(chunks, ribbonStamp(stamp))
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	if ribbon != nil {
+		status.Ribbon.Digest, status.Ribbon.ClockDigest = ribbon.Info().Digest, ribbon.Info().ClockDigest
+	}
+	info := snapshot.Info()
+	status.SystemDigest, status.StepSerial, status.PosePublishSerial = info.Digest, info.StepSerial, info.PosePublishSerial
+	r.system, d.objects, d.chunks = candidate, objects, chunks
+	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
+	d.reframe = false
+	saved := nextClock
+	d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
+	*clock = nextClock
+	return input, status, nil
+}

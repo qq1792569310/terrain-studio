@@ -2,6 +2,20 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game标量模块合同
+
+[R34完整合同](R34-NATIVE-SCALAR-PLAN.md)显式新增`ClassicScalarDomain`（Legacy0／Game1）与两参`CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`，同时选Game材质／标量。旧`CompileClassic`／`CompileClassicGame`保scalar0、原签名及键；Format／Target、ABI和源资格不扩。`ClassicDefinitionInfo.ScalarDomain`保存策略，不从材质名、后缀、SourceVersion或RIBB猜测。
+
+`NewScalarState()`、`ClassicScalarPrepareInput{Time,Opacity,PreF,Publication}`、opaque State／Result、`ClassicScalarResultInfo`及getter精确声明按计划：DefinitionKey是命名类型`ClassicDefinitionKey`，BodyKey／PoseKey才是`[32]byte`。正式方法为`PrepareScalar(before *ClassicScalarState,in ClassicScalarPrepareInput)(*ClassicScalarState,*ClassicScalarResult,error)`。State不含F／clock／Definition／pub或before链；Result只引用next。plainF归宿主，mixed只取publication私有`scalarPreF`，在pose前捕获并随Freeze保存。
+
+新FullKey、逻辑源`S(M(L))`与只允许的`L→S(M(L))`／`M(L)→S(M(L))`严格alias按计划。SharedKey、RuntimeSourceKey与物理FX保原；纯FX不造标量状态或源。A新增`ClassicSampleInput.Scalar`；B新增`ClassicScalarResultSource.ResolveClassicScalarResult(ObjectID,AssetKey,LogicalSourceKey)(*mdx.ClassicScalarResult,error)`、`ModelFrameInput.ScalarResults`及`DerivedModelFrame.ScalarResult`。C冻结同Doc／revision／simulation的真实对象来源目录，B守现frame、FullKey／Time／Opacity／mixed PoseKey，不新增scope框架或声称三参resolver能拒任意伪造跨Doc替换。
+
+宿主逻辑候选是唯一carry owner，沿effect_frame既有339–353完整接纳点提交。此前失败回滚；此后renderer／GPU失败保已接纳bundle。重送／同Doc新Scene仅pose=false／Freeze重封outer，满足新的attempt序号，不Advance／PrepareScalar／tick／Stand／抽随机。Result不含current attempt；SampleKey仅清新增Scalar及现Pub引用，保既有definition指针和Equivalent依赖。body／pose证明与原source／camera／generation门不放松。
+
+`QuoteScalar()`及`VisitClassicScalarAllocations`按真根并集计State／Result共享正文、候选峰值与实际header；访问者回调owner按allocation identity去重，预测sizeof不是免计。现playback页可选`Scalar`及Effects三family首条`ShoreScalars`只读冻结bits／byte，精确DTO见计划，不在查询时Sample、不新endpoint／控制／数组dump；逻辑接纳pending不能冒作已呈现，须与既有Ready／capture绑定。实施及验证只按唯一当前表和根整批授予。
+
+## 有限Game Stand与既有接口
+
 [R33有限Game Stand接口合同](R33-NATIVE-STAND-PLAN.md)新增`SelectClassicStandGame([]ClassicSequenceInfo,*kkwerand.Transaction)(int32,error)`与只读`(*PreparedShore).UsesGameStand() bool`。Game从384位中间值直接落53有效位再f32，倒数／乘100各f32；单项合法后total／cumulative仍32位模加，新Game专用wrappedSpan=int32(uint32(total)-1)借同事务Range(0,span)再加1，保共享Range及Legacy入口。只在Ready原构造／clone之后的原Stand点按现mode恰调用一次；nil／零值／无效／明确Legacy不授Game，正式Prepare invalid仍在fork前拒绝。普通DOO保默认序列；无新字段／Key／布局／DTO／setter，不从材质域或后缀猜模式。正式Legacy producer由scene内部证明，旧零mode app回归不冒正式来源。限定证据及两夹具修复见[0.17.13报告](ACCEPTANCE-0.17.13.md)，当前进度只见唯一当前表。
 
 R33合同区分API参数与raw：实际消费的非有限Compiled Stand参数返回ErrPRE2Input且Range前失败，但现raw MDX parser会记录错误并给普通GEOS兼容Rarity0，Classic未消费旧错误，PRE2／Ribbon沿原资格。该信号丢失及Game原pow／CVTT异常仍未闭，不新增普通Classic严格加载门、Info字段或第二解析，也不把它当NativeBinaryRejected。本批有限合法流程、极值Range与真实维护重建条件见计划，实施状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

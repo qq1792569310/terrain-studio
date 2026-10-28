@@ -84,6 +84,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		s.bones[i] = classicMatrix48(s.worlds[visual])
 	}
 	gameMaterial := d.info.MaterialDomain == ClassicMaterialGameD3D9
+	gameScalar := d.info.ScalarDomain == ClassicScalarGame
 	var opacity float32
 	if gameMaterial {
 		// 原Game先DIVSS再存单精度因子；Legacy保既有倒数乘法近似。
@@ -96,7 +97,9 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		geo := d.geometry.Geosets[i]
 		raw := state.staticAlpha
 		color := state.staticColor
-		if state.alpha != nil && state.alpha.compiledCount > 0 {
+		if gameScalar {
+			raw = input.Scalar.state.geos[i].raw
+		} else if state.alpha != nil && state.alpha.compiledCount > 0 {
 			raw = d.publicationVector(state.alpha, input, [3]float32{1})[0]
 			raw = classicClamp(raw)
 		}
@@ -108,10 +111,13 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 				color[c] = classicClamp(color[c])
 			}
 		}
-		if !classicFinite(raw) || !classicFinite(color[:]...) {
+		if !gameScalar && !classicFinite(raw) || !classicFinite(color[:]...) {
 			return ClassicSample{}, fmt.Errorf("GEOS%d appearance非有限", geo.ID)
 		}
 		alpha := classicPackMaterialAlpha(raw, opacity, gameMaterial)
+		if gameScalar {
+			alpha = input.Scalar.state.geos[i].alpha
+		}
 		packed := uint32(classicPackMaterialUnit(color[0], gameMaterial)) | uint32(classicPackMaterialUnit(color[1], gameMaterial))<<8 | uint32(classicPackMaterialUnit(color[2], gameMaterial))<<16 | uint32(alpha)<<24
 		count := len(geo.GroupBindBounds)
 		if geo.SkinMode == ClassicNoAnimationTree {
@@ -132,14 +138,20 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		for _, layer := range mat.Layers {
 			state := d.layers[layer.ID]
 			alpha := layer.StaticAlpha
-			if state.alpha != nil && state.alpha.compiledCount > 0 {
+			if gameScalar {
+				alpha = input.Scalar.state.layers[layer.ID].raw
+			} else if state.alpha != nil && state.alpha.compiledCount > 0 {
 				alpha = classicClamp(d.publicationVector(state.alpha, input, [3]float32{1})[0])
 			}
 			texture := d.publicationTexture(state.texture, input, layer.TextureID)
-			if !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
+			if !gameScalar && !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
 				return ClassicSample{}, fmt.Errorf("层%d采样alpha/贴图无效", layer.ID)
 			}
-			s.layers[layer.ID] = ClassicLayerSample{LayerID: layer.ID, TextureID: texture, RawAlpha: alpha, Visibility: classicPackMaterialUnit(alpha, gameMaterial), TextureAnimationID: layer.TextureAnimationID}
+			visibility := classicPackMaterialUnit(alpha, gameMaterial)
+			if gameScalar {
+				visibility = input.Scalar.state.layers[layer.ID].visibility
+			}
+			s.layers[layer.ID] = ClassicLayerSample{LayerID: layer.ID, TextureID: texture, RawAlpha: alpha, Visibility: visibility, TextureAnimationID: layer.TextureAnimationID}
 		}
 	}
 	for i, trs := range d.txans {

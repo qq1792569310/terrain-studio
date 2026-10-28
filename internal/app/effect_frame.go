@@ -43,6 +43,7 @@ type EffectSnapshot struct {
 	ColdRetainedBytes                                     uint64
 	ShoreMaintenance                                      []ShoreMaintenanceEvent
 	ShoreMaintenanceTruncated                             bool
+	ShoreScalars                                          [3]*ShoreScalarObservation
 }
 
 // 上界只读小型计数，不枚举粒子getter或为预算先复制整个运行目录。
@@ -56,6 +57,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 	}
 	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(*d)) + 4096}, {uint64(cap(d.points)), 7}, {uint64(len(d.assets)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, {uint64(len(d.objects)), uint64(unsafe.Sizeof(effectModel{})) + 128}, {uint64(len(d.bindings)), uint64(unsafe.Sizeof(effectBinding{})) + 96}, {uint64(len(d.chunks)), 128}}
 	parts = append(parts, terrainMemoryPart{uint64(cap(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
+	parts = append(parts, terrainMemoryPart{uint64(len(d.scalarObjects)), uint64(unsafe.Sizeof(scalarObjectState{})) + uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 384}, terrainMemoryPart{3, uint64(unsafe.Sizeof(ShoreScalarObservation{}))})
 	// 当前readonly controller页和bundle目录只保存小值；最多当前/旧候选同时持有。
 	parts = append(parts, terrainMemoryPart{uint64(len(d.objects)), uint64(unsafe.Sizeof(mdx.ModelPublicationInfo{})) + uint64(unsafe.Sizeof(render.ObjectID{})) + 128}, terrainMemoryPart{1, uint64(unsafe.Sizeof(effectFrameBundle{}))})
 	for _, m := range d.objects {
@@ -67,7 +69,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 			parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 		}
 	}
-	return terrainMemoryBytes(parts...)
+	return terrainMemoryBytes(append(parts, terrainMemoryPart{1, d.scalarBytes})...)
 }
 
 func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64) (uint64, error) {
@@ -117,10 +119,15 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			return errors.New("效果发布Doc/相机身份无效")
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
-		if b := d.lastBundle; b != nil && b.pending && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision {
-			input, status = b.input, b.status
-			*clock = *b.clock
-			return nil
+		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision {
+			if !d.hasScalar() {
+				input, status = b.input, b.status
+				*clock = *b.clock
+				return nil
+			}
+			var err error
+			input, status, err = r.reframeEffects(d, clock, view)
+			return err
 		}
 		if r.poseSerial == math.MaxUint64 || clock.lastSerial == math.MaxUint64 {
 			return errors.New("效果发布序号已用尽")
@@ -129,7 +136,15 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if e != nil {
 			return e
 		}
-		metadata, e := r.metadataQuote(d, owned)
+		scalarQuote, scalarWork, e := d.scalarFrameQuote()
+		if e != nil {
+			return e
+		}
+		peak, e := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{1, scalarQuote})
+		if e != nil {
+			return e
+		}
+		metadata, e := r.metadataQuote(d, peak)
 		if e != nil {
 			return e
 		}
@@ -141,6 +156,9 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		plan, reserveRuntime, reserveFrozen, e := r.planRibbonFrame(d, clock, ribbonStamp(stamp), true)
 		if e != nil {
 			return e
+		}
+		if scalarWork > modelPublishMaxWorkSteps || plan.work > modelPublishMaxWorkSteps-scalarWork {
+			return mdx.ErrPRE2Budget
 		}
 		// PRE2本事件仅发布属性，不增长粒子；先为其新冻结副本与C目录预留。
 		pre2Quote, e := effectFrozenQuote(r.system.Cost())
@@ -236,9 +254,12 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 						return e
 					}
 				}
+				if e = d.prepareDerivedScalar(&model, modelTime, stamp.PosePublishSerial); e != nil {
+					return e
+				}
 				models[n] = model
 				if visible {
-					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal, Publication: model.publication})
+					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal, Publication: model.publication, ScalarResult: model.scalarResult})
 					ordinal++
 				}
 			}
@@ -249,6 +270,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		frozenClock := *clock
 		frozenClock.water = nil
 		frozenClock.ribbonPublished = nil
+		frozenClock.scalarPublished = nil
 		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
 		for _, id := range orderedEffectObjects(objects) {
 			model := objects[id]
@@ -276,6 +298,14 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			if d.assets[playbackAsset{model.Asset, model.SourceKey}].PRE2 != nil {
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
+		}
+		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp))
+		if e != nil {
+			return e
+		}
+		shoreScalars, e := d.shoreScalarReadout(chunks, ribbonStamp(stamp))
+		if e != nil {
+			return e
 		}
 		bindings := make(frozenEffectBindings, len(d.bindings))
 		currentModels := map[uint64]bool{}
@@ -336,19 +366,30 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				}
 			}
 		}
+		proposed := *d
+		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
+		scalarBytes, e := r.measureScalarBytes(&proposed)
+		if e != nil {
+			return e
+		}
 		// 所有候选、目录和两个快照完整成功后才一次接纳。
 		r.system = candidate
 		r.poseSerial++
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
+		d.scalarObjects, d.reframe = scalarObjects, false
+		d.scalarBytes = scalarBytes
 		d.poseSuspended = false
 		d.lastSnapshot, d.lastRibbonSnapshot, d.frozenBytes = snapshot, ribbon, pre2Quote
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
+		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
+		input.ScalarResults = scalarResults
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated
+		status.ShoreScalars = shoreScalars
 		savedClock := *clock
 		d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &savedClock}
 		return nil

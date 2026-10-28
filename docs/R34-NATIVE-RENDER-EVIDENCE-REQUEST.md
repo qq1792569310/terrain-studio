@@ -127,3 +127,21 @@
 - CDoodads独立保留cold factory／Life-Flags、真实dispatch／注册、148／14C写者、bit24到析构和this／arg0 ABI；不作为标量共同前置，也不索Game不存在的作者Undo／HTTP／SaveAs机制。
 
 本次只补证据说明，不授产品、测试、工具、API或预算，不产生Go／产品／GPU新通过。新资料触发重新审定，旧连续阻塞计数不沿用；唯一当前状态及0.17.13／R33真实执行来源仍见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-28 r2补交闭合与请求撤回附记
+
+本节之前19209B需求及r1附记保留形成时事实。[r2五文件快照](../tmp/r34-native-intake-20261028/root/source-snapshot-r2/facts.json)与[第二次三方封存补记](../tmp/r34-native-intake-20261028/root/second-intake-complete-r0.json)已收两条精确链：826DC0／81D760到compiled key的Value／InTan／OutTan顺序，以及CAnim冷分配／clone／7781C0清0x41。原“再补loader”和“再补F init／clear／跨R clone”请求撤回，不重索已交八体、243／245、置F1口或同组全文。
+
+新增正面事实将CAnim+54与外层R的layer descriptor +54分开，785B30实际dest ECX／Src参数及尾reset按raw采纳；不沿30篇“没有clear／永久carry”概括，不把材料+54拷贝当F，不把64／512池模板数当容量，也不为未知helper全文或全部CModel factory追加共同前置。原no-write的实例目的槽及其carry继续保留，不能误当临时out清零。r1新版Horner51B栈t／c0..c3与八体541B已收，首读冲突更正史不重写。
+
+详见[补交入账r2附记](R34-NATIVE-SCALAR-DELIVERED-EVIDENCE.md)、[A](../tmp/r34-native-intake-20261028/a/second-intake-r0.json)、[B](../tmp/r34-native-intake-20261028/b/second-intake-r0.json)、[C](../tmp/r34-native-intake-20261028/c/second-intake-r0.json)审查和[根裁定](../tmp/r34-native-intake-20261028/root/intake-decision-r1.json)。旧两请求现在由项目自身的[完整Game标量模块计划](R34-NATIVE-SCALAR-PLAN.md)承接资源／普通与派生／混合preF／唯一host carry／失败恢复／公开维护与保存验证，不再要求用户补相同原文。KMTA伪码／byte证据不冒完整ASM payload或全FP环境，也不以只支持linear回避直接消费者。
+
+第二项CDoodads仍是独立原生请求：冷factory／Life-Flags／实际dispatch、148／14C写者、bit24到析构与this／arg0归属；原生只需自身构造／clone／销毁／再次实例链。V3作者Undo／HTTP／暖恢复／Save冷开映射由项目承担，不反索Game不存在的API。环境、PREM、附件、局部灯继续具名分域，不阻本标量完整模块。
+
+本次只更新请求去重并衔接完整计划，不授产品／工具／测试或新运行。目标因新资料恢复active，旧三轮blocked计数不沿用；实际版本与后续根审／整批实施只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，不更新R33原件或凭静态审查新增Go／产品／GPU通过。
+
+## 2026-10-28 完整实施授权附记
+
+前述r2两条旧缺证已撤的事实保持。根已按[完整计划](R34-NATIVE-SCALAR-PLAN.md)发出[整批实施授予](../tmp/r34-game-scalar-20261028/root/implementation-grant-r0.json)，项目承担正式Game纯／混合／派生的唯一host carry、全部标量模式、proof／恢复／计账及公开维护保存验证，不再向用户重复索原链。新增R008受控原始源和事前[HTTP expected](../tmp/r34-game-scalar-20261028/a/http-expected-r0.json)以24总／22正文／2内部保护原18正文，用已有pause／Frame350验证Hermite实际.375／95；派生常值.5与混合静态对照按各自证据层级使用。
+
+这是授权与合同的日期补记，未把独立gold、owner格式／语法／只编译自检记为功能通过；原R33来源不替换。唯一当前实施与后续验收状态见[施工计划](CONSTRUCTION-PLAN.md#当前状态)，旧正文和失败原件不改。

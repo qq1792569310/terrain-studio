@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game标量的作者与保存依赖
+
+[R34完整合同](R34-NATIVE-SCALAR-PLAN.md)的运行carry／preF不是作者字段，不写DOO、W3E、WPM或history。正式Game普通／mixed／岸浪资源显式用新scalar策略；Add／真实重建新generation冷建，Remove／UndoRedo沿既有对象事件创建、退休或同代更新。same-source变换保state／F，真实opacity改变在旧raw上重包且生成新结果，不清F；source／FullKey变更不借旧carry。ScheduleBuild／Water／Shore实际新实例仍在原构造后一次Stand，未受影响实例保原，不泛称所有维护不重选。
+
+scalar候选与既有效果目录／RNG在同一逻辑接纳点提交，之前预算／资源／CPU失败保旧根；之后B Prepare／GPU失败保作者和已接纳bundle数值，旧图保旧身份。重送只重封当前attempt，不能再PrepareScalar／推进clock／抽数。固定只读Scalar投影须绑定冻结逻辑pose与outer帧，不能以新作者revision替代真正Ready／capture。
+
+同Doc暖恢复在fresh同FullKey资源上重绑旧不可变state／result，保clock、controller、FIFO与完整tail，不从新GPU Sampler冷建；新Doc／同EXE新PID冷开必须按资源重新建立。保存沿既有独立归档审计与原地图只读、全文未写成员保护；运行态不成为新writer。公开验证复用原四态／M／Scope／P1、DOO历史、恢复、Save1及新PID冷开Save0入口，不加opacity控制、派生seek或Game不存在的Undo／Save机制。具体实施与验证状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 既有作者与派生合同
+
 Stamp作者谓词与End正文谓词分开：root净7B、Native已知对／已知值的四作者mask、有效special尾或真实sticky Ground／Cliff append决定AuthorChanged／Noop和最多一次revision；中间叶触及不自行增版，各Stage用同一最终GroundStamp。End只保整stroke净points、真实Native作者差或实际有序special replay原语；header／Created／marker／RNG-only不造空entry，special有序树即使端点同态也不能仅靠端点删正文。Native-only扩展限新BrushComposite／其ordinary私有子程序，旧Water／Ramp不泛改。原H容量、active高水位、End lease、唯一Final与actual归账继续覆盖真实proof正文；M trace、P descriptor、Plan.R和B／C恢复内存分域，不拿H信用替代。
 
 保存仍写支持布局的完整W3E头／7B、真实DOO有效尾和已触及WPM；Native运行28B、marker warm正文、逻辑P与时钟不新增文件writer。NOTH实际热M与dirty8／后继独立consume用于显示／调度顺序，不能写成单位导航或PathModel覆盖。Mode1空rules按同源00值语义表示target／query，不把非空外注或Mode0精确时步列本期必修；R25的Save／PNG／同EXE新PID冷读须依其计划各过真实门，不能由源码合同推为已验。

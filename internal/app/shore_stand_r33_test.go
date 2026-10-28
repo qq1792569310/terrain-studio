@@ -280,7 +280,8 @@ func r33SampleClassic(t *testing.T, p *sceneimport.Prepared, model effectModel) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	sample, err := asset.Definition.NewSampler().Sample(mdx.ClassicSampleInput{Time: sampleTime, InstanceWorld: model.world, Camera: r13EffectView(t).NativeCamera, Opacity: 255})
+	sampleInput := r34AppScalarInput(t, asset.Definition, mdx.ClassicSampleInput{Time: sampleTime, InstanceWorld: model.world, Camera: r13EffectView(t).NativeCamera, Opacity: 255})
+	sample, err := asset.Definition.NewSampler().Sample(sampleInput)
 	if err != nil {
 		t.Fatal("选中动作未到真实Classic采样：", err)
 	}
@@ -393,7 +394,9 @@ func TestR33GameShoreStandSelectionAndRecovery(t *testing.T) {
 				t.Fatal("混合GEOS缺同体publication")
 			}
 			asset := assets[playbackAsset{derived.Asset, derived.SourceKey}]
-			sample, err := asset.Definition.NewSampler().Sample(derived.Publication.ClassicInput(255))
+			sampleInput := derived.Publication.ClassicInput(255)
+			sampleInput.Scalar = derived.ScalarResult
+			sample, err := asset.Definition.NewSampler().Sample(sampleInput)
 			if err != nil || len(sample.Geosets) != 1 || !sample.Geosets[0].Visible {
 				t.Fatal("真实混合选序未到Classic消费者：", err)
 			}
@@ -430,7 +433,8 @@ func TestR33GameShoreStandSelectionAndRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 		retry, _, err := owner.publishEffects(context.Background(), doc, clock, r13EffectView(t), time.Unix(401, 0))
-		if err != nil || retry.SampleSerial != old.SampleSerial || r8AppPeek(t, owner.random) != before || !reflect.DeepEqual(frozen, retry.DerivedModels) {
+		// 正式GameScalar复用原逻辑值，但renderer每次尝试必须重封递增sample头。
+		if err != nil || retry.SampleSerial <= old.SampleSerial || r8AppPeek(t, owner.random) != before || !reflect.DeepEqual(frozen, retry.DerivedModels) {
 			t.Fatal("渲染失败重送重抽或重建：", err)
 		}
 	})

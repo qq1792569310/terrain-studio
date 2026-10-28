@@ -165,6 +165,15 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		if source.asset.Ribbon != nil {
 			sampleInput = published
 		}
+		if source.asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
+			if input.ScalarResults == nil {
+				return fmt.Errorf("%w：普通模型缺少冻结Game标量结果", ErrConflict)
+			}
+			sampleInput.Scalar, err = input.ScalarResults.ResolveClassicScalarResult(id, o.object.Asset, o.object.ModelSourceKey)
+			if err != nil {
+				return fmt.Errorf("模型%v标量来源：%w", id, err)
+			}
+		}
 		f.stats.SnapshotProbeCount++
 		key, e := source.asset.Definition.PrepareSampleKey(sampleInput)
 		if e != nil {

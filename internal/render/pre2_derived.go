@@ -69,6 +69,9 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 			if source.asset.Ribbon != nil {
 				in = published
 			}
+			if source.asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
+				in.Scalar = d.ScalarResult
+			}
 			proof, err := source.asset.Definition.PrepareSampleKey(in)
 			if err != nil {
 				return nil, modelTokens{}, err

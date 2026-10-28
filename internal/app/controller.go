@@ -1363,6 +1363,12 @@ func (c *Controller) state(forRead bool) Snapshot {
 	blocked := c.renderBlocked
 	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
 	s.Effects = c.effects
+	for i, value := range c.effects.ShoreScalars {
+		if value != nil {
+			copy := *value
+			s.Effects.ShoreScalars[i] = &copy
+		}
+	}
 	if len(c.effects.ShoreMaintenance) <= maxShoreMaintenance {
 		// 查询只导出最多256个小值；不借可写正文给调用方。
 		s.Effects.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), c.effects.ShoreMaintenance...)

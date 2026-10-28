@@ -21,6 +21,14 @@ const (
 	ClassicMaterialGameD3D9
 )
 
+// ClassicScalarDomain只限定普通GEOS的GEOA-alpha和KMTA，不改变共同节点或效果轨道。
+type ClassicScalarDomain uint8
+
+const (
+	ClassicScalarLegacy ClassicScalarDomain = iota
+	ClassicScalarGame
+)
+
 type ClassicCompileOptions struct {
 	Format ClassicFormat
 	Target ClassicTarget
@@ -34,6 +42,7 @@ type ClassicDefinitionInfo struct {
 	Format                                           ClassicFormat
 	Target                                           ClassicTarget
 	MaterialDomain                                   ClassicMaterialDomain
+	ScalarDomain                                     ClassicScalarDomain
 	SourceVersion                                    uint32
 	GeosetCount, MaterialCount, LayerCount           uint32
 	SourceNodeCount, VisualNodeCount, BoneCount      uint32
@@ -147,6 +156,7 @@ type ClassicSampleInput struct {
 	Camera        ClassicCamera
 	Opacity       uint8
 	Publication   *ModelPublication
+	Scalar        *ClassicScalarResult
 }
 
 // ClassicSample正文仅借用到下一次Sample尝试或Reset，失败也终结上次借用。

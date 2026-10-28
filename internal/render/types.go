@@ -240,6 +240,11 @@ type ModelTimeSource interface {
 	ResolveClassicTime(ObjectID, AssetKey) (mdx.ClassicTime, error)
 }
 
+// 宿主只读冻结结果；解析不推进时钟、F或实例carry。
+type ClassicScalarResultSource interface {
+	ResolveClassicScalarResult(ObjectID, AssetKey, LogicalSourceKey) (*mdx.ClassicScalarResult, error)
+}
+
 type ModelFrameInput struct {
 	DocID                            string
 	SimulationRevision, SampleSerial uint64
@@ -257,6 +262,7 @@ type ModelFrameInput struct {
 	RibbonObjectInstances            map[ObjectID]uint64
 	RibbonDrawModels                 []RibbonModelIdentity
 	ModelPublications                ModelPublicationSource
+	ScalarResults                    ClassicScalarResultSource
 }
 
 type RibbonModelIdentity struct{ ModelInstanceID, Generation uint64 }
@@ -281,6 +287,7 @@ type DerivedModelFrame struct {
 	Time                        mdx.ClassicTime
 	DrawOrdinal                 uint32
 	Publication                 *mdx.ModelPublication
+	ScalarResult                *mdx.ClassicScalarResult
 }
 
 // 只在同步Prepare内借用；解析器不得I/O、重入或推进逻辑状态。

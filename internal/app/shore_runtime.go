@@ -36,6 +36,10 @@ type effectModel struct {
 	ribbonAnchor          playbackAnchor
 	ribbonAnchored        bool
 	ribbonGlobalRevision  uint64
+	scalarState           *mdx.ClassicScalarState
+	scalarResult          *mdx.ClassicScalarResult
+	scalarF               bool
+	scalarPoseSerial      uint64
 }
 
 // 正文仅进程FIFO可写；快照、resolver和DerivedModels均在成功事件末尾另行冻结。
@@ -51,10 +55,13 @@ type effectDocument struct {
 	shore                     *sceneimport.PreparedShore
 	schedule                  *cliff.State
 	objects                   map[render.ObjectID]effectModel
+	scalarObjects             map[render.ObjectID]scalarObjectState
+	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
 	nativeAnchor              time.Time
 	poseSuspended             bool
+	reframe                   bool
 	lastSnapshot              *mdx.PRE2RenderSnapshot
 	lastRibbonSnapshot        *mdx.RibbonRenderSnapshot
 	lastBundle                *effectFrameBundle
@@ -181,7 +188,11 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				return err
 			}
 			assets, textures := preparedEffectCatalog(p)
-			commit := func() { old.assets, old.textures, old.shore = assets, textures, p.Shore; result = old }
+			commit := func() {
+				old.assets, old.textures, old.shore = assets, textures, p.Shore
+				old.reframe = old.lastBundle != nil && old.hasScalar()
+				result = old
+			}
 			if accept != nil {
 				return accept(old, commit)
 			}
@@ -200,6 +211,12 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		}
 		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
+		d.scalarObjects = make(map[render.ObjectID]scalarObjectState)
+		for _, object := range p.Scene.Objects {
+			if value, ok := scalarObjectFor(d.assets[playbackAsset{object.Asset, object.ModelSourceKey}], object, scalarObjectState{}); ok {
+				d.scalarObjects[object.ID] = value
+			}
+		}
 		if p.Cliffs != nil {
 			d.schedule = p.Cliffs.State
 			if d.schedule != nil && d.schedule.Scheduled() {
@@ -554,6 +571,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		}
 		defer tx.Abort()
 		objects := cloneEffectObjects(d.objects)
+		scalarObjects := d.scalarChanges(change)
 		added := map[render.ObjectID]render.Object{}
 		updated := map[render.ObjectID]render.Object{}
 		for _, object := range change.Upsert {
@@ -650,9 +668,22 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			chunks[index] = models
 			trace, truncated = appendShoreMaintenance(trace, truncated, ShoreMaintenanceEvent{Order: order, ActionOrdinal: operation.ordinal, Kind: operation.kind, Chunk: index, Created: d.shore != nil && d.shore.Rules.TypeCreated, Cells: uint32(len(plans[index]))})
 		}
+		proposed := *d
+		proposed.scalarObjects = scalarObjects
+		proposed.chunks = make(map[uint32][]effectModel, len(d.chunks)+len(chunks))
+		for index, models := range d.chunks {
+			proposed.chunks[index] = models
+		}
+		for index, models := range chunks {
+			proposed.chunks[index] = models
+		}
+		scalarBytes, err := r.measureScalarBytes(&proposed)
+		if err != nil {
+			return err
+		}
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
-		d.objects = objects
+		d.objects, d.scalarObjects, d.scalarBytes = objects, scalarObjects, scalarBytes
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))
 		for id, binding := range d.bindings {

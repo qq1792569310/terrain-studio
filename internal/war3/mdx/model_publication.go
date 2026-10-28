@@ -14,6 +14,7 @@ type ModelPublication struct {
 	camera         ClassicCamera
 	globals        []uint32
 	stacks, worlds []nativeNodeMatrix
+	scalarPreF     bool
 }
 type ModelNodePublication struct {
 	info             ModelNodePublicationInfo
