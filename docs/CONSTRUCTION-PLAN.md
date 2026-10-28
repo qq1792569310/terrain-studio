@@ -4,18 +4,18 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-10-28） |
+| 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | 后续原生渲染具名资料源审；仅在[既有需求页日期附记](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-28附记只补game雾的一条上游连接)补一条Game雾连接。不立新产品轮次；R36限定验收保持，先War3真实渲染、后KKWE真实编辑。 |
-| 版本 | 实际产品仍0.17.15，clean7ff来源EXE21096448B及[R36限定验收](ACCEPTANCE-0.17.15.md)不变；本次不改版本或构建。 |
-| 阶段 | [具名源审裁定](../tmp/native-render-next-audit-20261028/root/audit-decision-r0.json)已收Game雾每draw下游，现只请求一条上游writer正面连接；scalar global无已证差异，不列必修。仅说明性维护，完整目标active，KKWE阶段未启动。 |
-| 基线提交 | R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af；实际构建与全部功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5。维护提交不替换真实执行源。 |
-| 允许的未提交改动 | 仅[本次授予](../tmp/native-render-next-audit-20261028/root/request-docs-grant-r0.json)两文档及C临时维护事实；旧需求4774B前缀、R36报告／计划／产品／测试／工具／gold和历史原件冻结。 |
-| 本批白名单 | docs/NATIVE-EVIDENCE-REQUEST-R17.md仅日期追加；本文件仅顶部十字段。无其它跟踪文件、产品、接口、API或验证框架授权。 |
-| 下一步 | 等目标Game路径实际产生的fog模式／五参／enable到requested的必要连接片段，消费已有正文的准确引用即可，不重索已交设备下游或整包状态。其它具名渲染差异继续据证源审。 |
-| 禁做项 | 不运行Go／功能／产品／HTTP／GPU，不新原软件／PE／IDA／客户端取证；不读、stat或扩扫配置，不hash、不改第三方／源码／测试／工具／gold。owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 雾writer实际可达模式及其到requested／enable的连接尚缺；V3 enum、W3I style与Game表不硬映射，未定尾项21不作普遍前置。R35 M+18用户明确未交，不重问；局部余项不当全项目共同阻塞。 |
-| 最近验证 | 本次仅消费10件具名封存文本并作说明性源审，无新增产品或功能通过。R36原clean7ff类型／CPU／race／GPU／自然loop／暖冷保存／停止及清理结论继续按已封报告；A先前广域检索的配置边界失误及不再扩扫约束记入日期附记。 |
+| 轮次 | 后续Game渲染具名源审与说明性维护；[R20日期附记](NATIVE-EVIDENCE-REQUEST-R20.md#2026-10-29附记game-prem已收父边与所选分支边界)收窄PREM既有归档，不立新产品轮次。仍先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 实际产品仍0.17.15，clean7ff来源EXE21096448B及[R36限定验收](ACCEPTANCE-0.17.15.md)保持；本次不改版本或构建。 |
+| 阶段 | [PREM具名裁定](../tmp/native-render-next-audit-20261028/root/prem-audit-decision-r0.json)已收case4同父先EEB0／后1991A0，剩余只按所选Game完整分支分域记录；[灯光只读裁定](../tmp/native-render-next-audit-20261028/root/light-audit-decision-r0.json)无需改合同。A另独立只读核vec3算术可行性，尚无产品授权；完整目标active，KKWE未启动。 |
+| 基线提交 | 本次维护基线bde017f6b8217c39701a278087e074928e03ab14；R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af，实际构建及功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5。维护保存不替换执行来源。 |
+| 允许的未提交改动 | 仅[本次授予](../tmp/native-render-next-audit-20261028/root/prem-request-docs-grant-r0.json)两文档及C临时事实；R20原5279B前缀、R17页、R35／R36封件与产品／测试／工具／gold保持。 |
+| 本批白名单 | docs/NATIVE-EVIDENCE-REQUEST-R20.md仅2026-10-29日期追加；本文件仅顶部十字段。无其它文档、源码、接口、API、预算或验证框架授权。 |
+| 下一步 | 按已有具名材料继续独立vec3算术可行性只读审查；PREM只对所选Game资源分支核完整闭包，不新增问题或取证。雾连接及M+18原边界按既封附记保持。 |
+| 禁做项 | 不Go／gofmt、测试／产品／HTTP／GPU或新原软件／PE／IDA／客户端取证；不read／stat／scan配置，不hash、不改第三方／源码／工具／gold。若使用rg须显式排除config.json；owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | PREM所选分支的身份／出生／时间World／draw闭包未闭；附件与另一分支独立，不作共同前置。Game雾一条上游writer连接仍待证，scalar global无已证差异；R35 M+18用户明确未交不重问，局部余项不当全项目共同阻塞。 |
+| 最近验证 | 新增仅三件PREM封存文字及具名灯光的只读源审，无新编译或功能运行。R36实际clean7ff类型／CPU／race／GPU／自然loop／暖冷保存／停止及清理结论仍按已封报告；本次维护不改其来源或通过范围。 |
 
 ## 本次维护更正记录
 
