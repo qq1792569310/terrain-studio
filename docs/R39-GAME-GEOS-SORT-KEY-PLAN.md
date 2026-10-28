@@ -179,3 +179,13 @@ HTTP只按现Handle／Asset／Source／Time／Scalar冻结头／Ready／Receipt�
 本轮tmp总32MiB；encoded raw／gold／日志／临时工具进本轮tmp，EXE／test.exe／build work／helpers／PNG／Save副本进`bin/0.17.18/`新槽。102件保护输入由根守卫，原图／外部原文只读；不配置read／stat／scan、不文件hash、不新原机／PE取证，rg每次显式排config.json。根协调／源审／集中验收／串行Git，不代写产品或维护；owners不Git、不派子换模型，不push／tag／改写历史。R37被拒清理0删除保持，不重试／绕过；清理另按精确授权，不删证据。
 
 来源／夹具未到断言与产品失败分别收据；错误域、Time／Scalar／纹理／capture身份不符先定台架责任，不能改生产guard或gold消失败。同因两次停原样重跑，修齐后根集中相关复验，保失败原件／已接纳作者／旧flight。报告列未选全仓／FW／旧GPU矩阵、未验正常Close／device-loss、MXCSR FTZ／DAZ／异常／NaN payload／原CRT末位／原机配对像素；不将逻辑预算或局部GPU升为完整渲染结论。TXAN最小两体／天气实际创建输入／M18边界按R17既有两台账日期追加，不作本轮或整个目标共同blocked。
+
+## 2026-10-29附记：R39限定验收、输入前提纠正与收口
+
+前28169B正式计划完整保留。本轮按[限定验收报告](ACCEPTANCE-0.17.18.md)与[根功能汇总](../tmp/r39-game-geos-sort-key-20261029/root/functional-acceptance-r0.json)完成所列闭包：最终CPU／fresh race各26主52直接子、四包16组，24.9488267s／167.9125488s；唯一GPU405点在事前P0／P1容差1、其余0内通过，1scene／1copy、13runs／1728B。主Save1、25成员独立审计、同EXE新PID冷开Save0、两张1280×780产品PNG及两次StrictStop均通过，根已看三图；NativePixelGold=false。
+
+首类型和输入侧车实际来源仍clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396；首CPU23主47子过、第二CPU24主50子过的失败原件保留。修复限新输入前提：恢复view、publication与普通global分域、合法普通母本、Native／完整TerrainRuntime接纳和单Head完整槽推导；另修本轮helper固定metadata来源门。产品门、三oracle和完整断言保持，不把计数合并错误解释成超时。首修复来源0fa42b861fe6b288adc49c88325ca7b39fb65cf2，最终功能及21130752B／ticks639288253132567767的0.17.18 EXE来自clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替换实际来源。
+
+[精确清理](../tmp/r39-game-geos-sort-key-20261029/root/cleanup-result-r0.json)及[收口复核](../tmp/r39-game-geos-sort-key-20261029/root/closeout-input-check-r0.json)确认本轮21测试EXE／560637802B、9空go-work已清，旧102＋新13保全；R37拒清理原件与0删除边界不动。未选旧子、全仓／FW、大旧GPU、正常Close／device-loss、原机FP／NaN载荷／CRT末位与配对像素等仍按报告明确未验。
+
+计划形成时TXAN两体待交状态由[59篇新接收](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0.json)及[补充r2](../tmp/native-render-gap-audit-20261029-r1/a/txan-supplement-r2.md)日期更正：研究8dc91d6所交两体已齐，当前界定算法外部缺项0；下一步只做内部UV IEEE／proof／身份完整设计，未实现。M18尚未补交不重问；完整目标fullGoalComplete=false，KKWE未启动。当前状态只维护[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。

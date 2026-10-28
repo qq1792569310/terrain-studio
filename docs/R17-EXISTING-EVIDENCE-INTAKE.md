@@ -119,3 +119,15 @@ z05_bulk的COMISS→SETNB支持当前compare24同priority ordered≥为−1、un
 [R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)据此冻结私有finite-source中心、Game完整数值核和M2完整定义／逻辑source／cache传播；S1／N2tag、ClassicABI1／Legacy键、SharedKey／RuntimeSource／FX物理保持。ParseABI2和7n仅按实际源解析与Quote组件证据层使用，不冒全域物理峰值或完整1:1。共享parser的近似fallback警告没有真实fallback，应准确更正文案，Legacy消费资格不变。
 
 M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；PREM／Fog／KGAC无新研究不重复同条件大搜。R38／R37已封计划、实际来源、失败与被拒清理保持；本日期入账不是产品验收，完整Game渲染目标active，KKWE真实编辑未启动。
+
+## 2026-10-29续记：59篇与TXAN两linear叶已收后的缺项更正
+
+前24295B完整历史前缀保持。[根接收事实](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0.json)绑定研究库8dc91d666a884e13a09ad1802ec87226c81ae2d2（前时点6990a40d）：新增[59篇](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0/work37_native_vs_kaiju_render/docs/59-R39-KTAT-KTAS三轴linear.md)5128B及[789BF0／7895C0完整附件](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0/work37_native_vs_kaiju_render/evidence/r39/ktat-ktas-linear-789bf0-7895c0.txt)6513B已同字节接收，包含38B wrapper与114B三轴linear正文。根已只读Git查收该提交；补核代理未运行Git，均未新跑原PE／IDA／原软件或文件hash。
+
+[补充r2正文](../tmp/native-render-gap-audit-20261029-r1/a/txan-supplement-r2.md)与[事实](../tmp/native-render-gap-audit-20261029-r1/a/txan-supplement-facts-r2.json)据新两体及已收D070／cubic／KTAR／RST闭合当前界定的TXAN算术输入：key+4真实值与t／out交接，s=F(1−t)，out[i]=F(F(A[i]*s)+F(B[i]*t))；仅写三分量12B，不写out+0xC，无clamp／mod／normalize／finite过滤。不能改成FMA或A+(B−A)*t；789720另一caller不替TXAN比例。r1已撤D070未交，现在再撤r1所余两叶算法缺证，旧r0／r1原件不回填。
+
+当前外部算法缺项为空，足够进入完整设计；这不等于产品对齐。只读源审确认旧TXAN pair比例、vector double重写式及旧rotation仍不同，已有±0.5中心与R→S→T顺序不能再报缺失。三个全finite独立推导区分linear乘加、先分子分母f32比例和KTAR归一姿态，未执行新产品／测试或生成raw／gold，更未取得新配对PNG。
+
+下一步内部完整设计必须同步可信UV IEEE消费、pair／Equivalent／publication proof、matrix／digest／上传正文／恢复身份；现world／clip安全门不证明非有限UV采样政策。矩阵全store末位、原机FP／NaN payload及更大TXAN tuple历史仍按各自声明保未证，不能把它们混成当前算术修正的共同外部阻断，也不新增carry State或整资源链。
+
+[R39排序限定验收](ACCEPTANCE-0.17.18.md)及本轮清理已闭其范围，TXAN尚未实现／验收；天气Game生产输入、M18及其它域继续原分域边界。M18用户尚未补交，不重问；完整目标fullGoalComplete=false，KKWE未启动，当前状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。

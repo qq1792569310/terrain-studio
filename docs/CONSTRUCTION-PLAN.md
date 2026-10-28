@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R39 Game普通GEOS完整排序键计划](R39-GAME-GEOS-SORT-KEY-PLAN.md)；仍先War3真实渲染、后KKWE真实编辑。旧[R38限定验收](ACCEPTANCE-0.17.17.md)和[R37清理拒绝](ACCEPTANCE-0.17.16.md)保形成时事实。 |
-| 版本 | 源码已标0.17.18，实际已验产品仍0.17.17，尚未构建本轮EXE。R38实际21129216B／CLI及PE AMD64／三SPV embed证据沿原报告，不冒本轮已构建。 |
-| 阶段 | 计划与完整实现已保存于clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，首轮夹具／工具修复已存clean 0fa42b861fe6b288adc49c88325ca7b39fb65cf2；[第二轮CPU完整16组](../tmp/r39-game-geos-sort-key-20261029/b/runs/r39-cpu-r1/summary.json)收齐24／26主、50／52直接子通过，app两新子均过，余render与scene各一新子定位后修复。当前修复尚待根源审与保存；fullGoalComplete=false，KKWE未启动。 |
-| 基线提交 | 接续基线11cc22dd0b1dd325c28fac2e788fa28d06207d4d，本轮计划与完整实现检查点c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396、首修复检查点0fa42b861fe6b288adc49c88325ca7b39fb65cf2；既有0.17.17产品与最终功能实际来源仍clean ed70a1c0e916142875b6a5f2ec3604736f72c943，首类型／侧车另保clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。文档保存不替实际产品来源。 |
-| 允许的未提交改动 | 生产、七页正式合同、独立oracle、C五HTTP工具、app测试与旧helper冻结；C仅按根第二轮CPU失败授权修新scene测试及本表顶部十字段，其余owner沿各自具名授权。保留无关改动；R17旧前缀12397／19310B和全部历史原件保持。 |
-| 本批白名单 | 精确27＝12生产＋7测试＋8文档按正式计划与implementation grant；临时A输入／三gold、B定向runner／selection、C五HTTP工具各用本轮槽。无其它产品／测试／维护路径，不加R39历史验收行。 |
-| 下一步 | 修复owner完整交付并停写后，根源审、串行保存修复检查点，再按实际依赖集中复验CPU26主52直接子／16组与fresh race同集，之后唯一GPU及HTTP保存冷开。owner不先跑功能；M18不重问。 |
-| 禁做项 | owner仅在根已核ready环境格式自己白名单Go和静态语法，禁止compile／type／test、侧车功能、产品／HTTP／GPU；不新原机／PE取证、文件hash或配置read／stat／scan，rg显式排config.json。owner不Git／清理／派子换模型，根不push／tag／改写历史；R37被拒清理不重试／绕过。 |
-| 待证假设 | 独立expected保持事前冻结；第二轮scene失败已源证为新夹具遗漏完整TerrainRuntime接纳，余具名修复仍待集中复验，race／GPU／产品／HTTP均未执行。7n只为既有Quote逻辑组件保守延展，不冒全域或物理峰值证明。M18明确尚未补交，不重问、不阻塞R39；原机FP／NaN载荷／CRT末位／配对像素与完整Game1:1仍未闭。 |
-| 最近验证 | R39八页根静态审定537链接／217目标、旧前缀／102保护通过；首类型四包通过，首CPU23／26主及47／52直接子通过，原失败记录保全。clean 0fa42b86第二轮CPU16组24.31s收齐24／26主、50／52直接子通过，2新主／2子失败；旧22主／36子仍全过，未超180s预算。当前修复仅源审、gofmt及静态核，未复验；GPU405点等门不预填PASS。R38实际功能／保存冷开／精确清理沿[原报告](ACCEPTANCE-0.17.17.md)，旧R37拒绝保持。 |
+| 轮次 | [R39 Game普通GEOS完整排序键](R39-GAME-GEOS-SORT-KEY-PLAN.md)已完成[限定验收](ACCEPTANCE-0.17.18.md)；先War3真实渲染、后KKWE真实编辑。R37被拒清理保持原边界。 |
+| 版本 | 实际已验0.17.18，EXE21130752B／ticks639288253132567767，CLI／PE／应用同版、AMD64；真实构建来源clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替来源。 |
+| 阶段 | [功能汇总](../tmp/r39-game-geos-sort-key-20261029/root/functional-acceptance-r0.json)、[清理回执](../tmp/r39-game-geos-sort-key-20261029/root/cleanup-result-r0.json)及[收口复核](../tmp/r39-game-geos-sort-key-20261029/root/closeout-input-check-r0.json)完成R39限定闭包；最终六文档待根审并串行保存。fullGoalComplete=false，KKWE未启动。 |
+| 基线提交 | 接续11cc22dd0b1dd325c28fac2e788fa28d06207d4d；计划与完整实现／首type及输入侧车clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，首修复0fa42b861fe6b288adc49c88325ca7b39fb65cf2，最终功能／产品clean c8ac42788b4e95c8e685dde4014ba11ef87319ab。旧R38真实来源沿原报告。 |
+| 允许的未提交改动 | 仅根[最终文档授权](../tmp/r39-game-geos-sort-key-20261029/root/acceptance-document-grant-r0.json)六页及C静态交付事实；生产、测试、工具、三oracle与失败原件冻结，保留无关改动。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.18报告；R39计划日期追加；本表顶部与索引新增R39；README原R39入口补报告；R17需求／入账两页日期追加TXAN补证更正。完整旧前缀28169／16003／24295B保持。 |
+| 下一步 | 根审六页静态事实并串行保存限定验收检查点；随后只进入TXAN内部UV IEEE／proof／身份完整设计，尚未授产品实施。已收两linear叶不重索，M18不重问。 |
+| 禁做项 | 本文档批不改源码／测试／工具／gold，不Go／编译／测试／产品／HTTP／GPU／Add-Type／清理或owner Git；不新原机／PE取证、文件hash或配置read／stat／scan，rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
+| 待证假设 | TXAN当前界定外部算法缺项0，但内部特殊UV消费与完整proof／身份设计未闭、未实现；天气Game实际创建输入及原机FP／NaN载荷／CRT末位／配对像素与完整1:1仍按分域未证。M18尚未补交不作共同阻断。7n不冒物理峰值证明。 |
+| 最近验证 | CPU／fresh race各26主52直接子／四包16组，24.9488267s／167.9125488s通过；唯一405点GPU、13runs／1728B；主Save1／25成员独立audit／新PID冷Save0、两PNG／两StrictStop通过，根已看三图。本轮21测试EXE560637802B及9空目录已清，旧102＋新13保全；两次CPU失败与未验范围见报告。 |
 
 ## 本次维护更正记录
 
@@ -149,5 +149,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.15](ACCEPTANCE-0.17.15.md) | R36 Game GEOA-alpha／KMTA local hint历史；限定CPU／race、162点GPU、真实自然loop与暖恢复／Save1／新PID同local目标冷seek | [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md) |
 | [0.17.16](ACCEPTANCE-0.17.16.md) | R37 KGTR／KGSC算术与三链内部IEEE；限定CPU／race、405点GPU、主冷维护／保存功能门通过，封口清理未闭 | [R37](R37-GAME-NODE-ARITHMETIC-PLAN.md) |
 | [0.17.17](ACCEPTANCE-0.17.17.md) | R38 Game KGRT完整旋转核、三链／proof与v2身份；限定CPU／race33主107子、405点GPU、主冷维护／Save审计与本轮精确清理 | [R38](R38-GAME-NODE-ROTATION-PLAN.md) |
+| [0.17.18](ACCEPTANCE-0.17.18.md) | R39 Game普通GEOS完整排序键与M2身份；限定CPU／race26主52子、405点GPU、四态／暖恢复／Save1审计／新PID冷Save0与本轮精确清理 | [R39](R39-GAME-GEOS-SORT-KEY-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

@@ -89,3 +89,13 @@ scalar global暂无已证差异，不列必修；`789960`／`7898C0`只作为以
 [GEOS完整审计](../tmp/native-render-gap-audit-20261029-r1/c/ordinary-geos-sort-audit-r0.md)已闭13B940有限主extent中点store、1375C0普通kind0实参、1AA530逐f32 WORLD、137AF0差／平方和／24B、COMISS→SETNB的unordered方向及138210真实draw。现compare／CRT／首可见层／前10000已有实现，不再请求整套排序或照早期“AABB中心稳定排序”文字另立bug。[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)只修有限源中点及Game完整数值键和实际身份传播，不只distance；跨域不同FullKey可物理共槽的旧推断已撤回，不为其造机制／测试。
 
 M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前置。PREM／Fog／KGAC前有界结论无新交付不重扫；R38旋转两叶和其它已入账大组保持已收。历史R37失败与清理拒绝、R38实际来源及证据边界保持，完整目标仍active／fullGoalComplete=false，KKWE真实编辑未启动。
+
+## 2026-10-29续记：TXAN两linear体已收，转内部完整设计
+
+前16003B完整历史前缀保持。前附记“只余789BF0／7895C0两体”的状态现由[根新接收](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0.json)更正：研究库8dc91d666a884e13a09ad1802ec87226c81ae2d2新增[59篇](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0/work37_native_vs_kaiju_render/docs/59-R39-KTAT-KTAS三轴linear.md)及[两叶完整附件](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0/work37_native_vs_kaiju_render/evidence/r39/ktat-ktas-linear-789bf0-7895c0.txt)已收，分别5128B／6513B；不再列为待人补交，不重复索D070、KTAR两叶、RST或整包。
+
+[只读补充r2](../tmp/native-render-gap-audit-20261029-r1/a/txan-supplement-r2.md)及[事实](../tmp/native-render-gap-audit-20261029-r1/a/txan-supplement-facts-r2.json)确认：789BF0取A/B的key+4，t／out沿实际ABI交接；7895C0先s=F(1−t)，每轴为F(F(A*s)+F(B*t))，只写三轴12B，不写out+0xC，无clamp／wrap／normalize／finite过滤。附带789720并非TXAN D070入口，不外推其比例。结合既有D070、cubic、KTAR和RST，当前界定的“TXAN读侧数值→普通GEOS UV”必须外补的算法缺项为0。
+
+仍需处理的是内部设计：可信finite键派生Inf／NaN UV如何安全消费，实际pair／Equivalent／publication proof／digest／旧packet／暖恢复和完整身份怎样同步。当前TXAN仍有旧double比例／插值、旧rotation差异；不能据R39节点／排序通过声称UV已修，也不能机械套节点位置clip政策。下一步只进入完整设计，未授实现、raw／gold、工具或新功能预算；不为此追加原机UV平台像素／NaN payload或完整tuple历史大组请求。
+
+[R39限定验收](ACCEPTANCE-0.17.18.md)及本轮清理按报告收口，未扩大到TXAN产品。天气实际创建输入原未闭边界保持。M18用户尚未补交，不重问、不作共同阻断；完整Goal false，KKWE真实编辑未启动，当前阶段仅见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
