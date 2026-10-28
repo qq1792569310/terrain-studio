@@ -409,11 +409,12 @@ func TestR37GameNodeArithmeticGPU(t *testing.T) {
 			continue
 		}
 		v3.R37TestPublish(t, rt, h.renderer, gold.ModelInstanceID, gold.World, uint32(gold.Time.FrameMS), gold.FirstTick, gold.Time.GlobalElapsedMS)
+		v3.R37TestAssertFirstActive(t, rt, h.renderer)
 		v3.R16TestGlobalStepDelta(t, rt, .25)
 		v3.R37TestPublishHeld(t, rt, h.renderer, gold.ModelInstanceID, gold.World, gold.SecondTick, gold.IncrementMS)
 		actual := rt.Publications[gold.ModelInstanceID].ClassicInput(255).Time
-		if actual != gold.Time {
-			t.Fatal("R37真实发布时基不等独立目标", actual, gold.Time)
+		if actual != gold.Time || rt.PRE2.Cost().LiveParticles != uint64(e.PRE2Particles) || rt.States[gold.ModelInstanceID].Cost().LivePairs != 2 {
+			t.Fatal("R37真实发布时基/8出生/2环点不等独立目标", actual, gold.Time, rt.PRE2.Cost(), rt.States[gold.ModelInstanceID].Cost())
 		}
 	}
 	owner, err := rendering.NewSceneResourceOwner(h.device)

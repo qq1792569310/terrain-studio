@@ -140,7 +140,13 @@ func r37MixedPose(t testing.TB, raw []byte) (*RibbonModelState, *ModelPublicatio
 		if i == 0 {
 			frame := int32(350)
 			glob := uint32(900)
-			if e = c.SetPlayback(ModelPlaybackInput{FrameMS: &frame, GlobalElapsedMS: &glob}); e != nil {
+			speed := float32(0)
+			if e = c.SetPlayback(ModelPlaybackInput{FrameMS: &frame, GlobalElapsedMS: &glob, Speed: &speed}); e != nil {
+				t.Fatal(e)
+			}
+			// 真实小步先激活Held发射器；零倍率保目标姿态，不能私清0x80。
+			inc := int32(1)
+			if e = c.AdvanceAnimation(ModelAnimationInput{IncrementMS: &inc}); e != nil {
 				t.Fatal(e)
 			}
 		} else {
@@ -157,6 +163,15 @@ func r37MixedPose(t testing.TB, raw []byte) (*RibbonModelState, *ModelPublicatio
 		in.NodeDomain = ClassicNodeGameArithmetic
 		if e = c.Publish(in, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return tick, nil }, PublishPRE2Node: func(n *ModelNodePublication) error { return ps.PublishModelNode(key, n) }}); e != nil {
 			t.Fatal("共同实际pose", e)
+		}
+		emitter := ps.emitters[ps.models[key].emitters[0]]
+		wantLive := 0
+		wantDelta := float32(.001)
+		if i == 1 {
+			wantLive, wantDelta = 8, .5
+		}
+		if c.next.controller.frame != 350 || c.next.controller.previewGlobal != 900 || c.next.controller.pre2Delta != wantDelta || emitter.flags&0x800 == 0 || emitter.flags&0x80 != 0 || emitter.parameters.rate != 16 || emitter.parameters.life != 2 || len(emitter.live) != wantLive {
+			t.Fatal("真实激活/后继出生时序或目标姿态不符", i, c.next.controller, emitter.flags, len(emitter.live), wantLive)
 		}
 		s, pub, e = c.Freeze()
 		if e != nil {
@@ -380,7 +395,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 			t.Fatal(e)
 		}
 		em, e := snap.Emitter(0)
-		if e != nil || em.NodeDomain != ClassicNodeGameArithmetic || len(em.Live) == 0 {
+		if e != nil || em.NodeDomain != ClassicNodeGameArithmetic || len(em.Live) != 8 {
 			t.Fatal("真实bad PRE2无出生", e)
 		}
 		for _, live := range em.Live {
@@ -417,20 +432,26 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 			off += 8 + n
 		}
 		system, key := r37PRE2(t, translation)
-		in := r13Publish(1, 0)
+		in := r13Publish(1, .001)
 		in.NodeDomain = ClassicNodeGameArithmetic
 		if e = system.PublishParams(key, in); e != nil {
 			t.Fatal(e)
 		}
+		emitter := system.emitters[system.models[key].emitters[0]]
+		if emitter.flags&0x800 == 0 || emitter.flags&0x80 != 0 || len(emitter.live) != 0 {
+			t.Fatal("方向夹具未以真实小步激活Held", emitter.flags, len(emitter.live))
+		}
 		if e = system.Step(.25); e != nil {
 			t.Fatal(e)
+		}
+		if emitter.flags&0xc0 != 0 {
+			t.Fatal("真实全局Step未清前次发布门", emitter.flags)
 		}
 		in.Deltas[0].Seconds = .5
 		if e = system.PublishParams(key, in); e != nil {
 			t.Fatal(e)
 		}
-		emitter := system.emitters[system.models[key].emitters[0]]
-		if len(emitter.live) == 0 {
+		if len(emitter.live) != 8 {
 			t.Fatal("方向实际spawn未到达")
 		}
 		for _, slot := range emitter.live {

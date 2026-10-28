@@ -105,7 +105,8 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 		t.Fatal(err)
 	}
 	defer candidate.Abort()
-	if rt.Publications[id] == nil {
+	firstPose := rt.Publications[id] == nil
+	if firstPose {
 		frame := int32(cachedMS)
 		if err = candidate.SetPlayback(mdx.ModelPlaybackInput{FrameMS: &frame}); err != nil {
 			t.Fatal(err)
@@ -118,6 +119,14 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 		}
 	}
 	animation := mdx.ModelAnimationInput{AnimationCurrentMS: &cachedMS}
+	if firstPose {
+		// 首定位不再推进同一段帧；真1ms只激活PRE2，避免零delta落Held的80门。
+		speed, firstIncrement := float32(0), int32(1)
+		if err = candidate.SetPlayback(mdx.ModelPlaybackInput{Speed: &speed}); err != nil {
+			t.Fatal(err)
+		}
+		animation = mdx.ModelAnimationInput{IncrementMS: &firstIncrement}
+	}
 	if increment != nil {
 		speed := float32(0)
 		if err = candidate.SetPlayback(mdx.ModelPlaybackInput{Speed: &speed}); err != nil {
@@ -154,6 +163,12 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 	if rt.Publications[id].Info().NodeDomain != rt.Assets[id].NodeDomain {
 		t.Fatal("真实共同publication丢节点域")
 	}
+	if firstPose {
+		actual := rt.Publications[id].ClassicInput(255).Time
+		if actual.FrameMS != int32(cachedMS) || len(globalElapsed) == 1 && actual.GlobalElapsedMS != globalElapsed[0] {
+			t.Fatal("首pose双推进或丢失已定位的Frame/Global", actual)
+		}
+	}
 	if particles != nil {
 		rt.PRE2 = particles
 	}
@@ -170,6 +185,12 @@ func R37TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 	in := ModelFrameInput{DocID: r.scene.docID, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial + 1, GlobalElapsedMS: global}
 	if rt != nil {
 		in = rt.Input(t, r)
+		if len(times) == 0 {
+			for _, pub := range rt.Publications {
+				global = pub.ClassicInput(255).Time.GlobalElapsedMS
+				break
+			}
+		}
 		in.GlobalElapsedMS = global
 	}
 	bindings := r34ScalarInputs{}
@@ -323,10 +344,28 @@ func r37MixedFixture(t testing.TB) (*Renderer, *R16TestRuntime, ModelAsset) {
 	scene := r30Scene(a)
 	r, _ := r13Open(t, scene)
 	rt := R16TestNewRuntime(t, scene.DocID, []ModelAsset{a}, []uint64{101})
-	R37TestPublish(t, rt, r, 101, identity(), 500, 3000)
+	R37TestPublish(t, rt, r, 101, identity(), 500, 3000, 900)
+	R37TestAssertFirstActive(t, rt, r)
 	R16TestGlobalStepDelta(t, rt, .25)
 	R37TestPublishHeld(t, rt, r, 101, identity(), 3500, 500)
+	actual := rt.Publications[101].ClassicInput(255).Time
+	if actual != (mdx.ClassicTime{Sequence: 0, FrameMS: 500, GlobalElapsedMS: 900}) || rt.States[101].Cost().LivePairs != 2 || rt.PRE2.Cost().LiveParticles != 8 {
+		t.Fatal("夹具实际Frame/Global/8出生/2环点没有到达", actual, rt.States[101].Cost(), rt.PRE2.Cost())
+	}
 	return r, rt, a
+}
+
+// 0x800由pre2_sample.publishNodeRuntime的非零delta路径置位；只读真实快照，不私改Held门。
+func R37TestAssertFirstActive(t testing.TB, rt *R16TestRuntime, r *Renderer) {
+	t.Helper()
+	in := rt.Input(t, r)
+	if in.PRE2 == nil || in.PRE2.EmitterCount() != 1 || rt.PRE2.Cost().LiveParticles != 0 {
+		t.Fatal("首1ms没有保持真实单发射器/零出生", rt.PRE2.Cost())
+	}
+	e, err := in.PRE2.Emitter(0)
+	if err != nil || e.NodeDomain != mdx.ClassicNodeGameArithmetic || e.RuntimeFlags&0x800 == 0 || len(e.Live) != 0 {
+		t.Fatal("首1ms未进active，不能靠后续Step清Held门", err, e)
+	}
 }
 
 func r37AssertAllBadFX(t testing.TB, facts []R37NodeFXFact) {
