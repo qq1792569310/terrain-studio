@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R38完整Game节点旋转](R38-GAME-NODE-ROTATION-PLAN.md)进入首门验证与夹具修复；仍先War3真实渲染、后KKWE真实编辑。既有[R37限定功能门](ACCEPTANCE-0.17.16.md)按原来源保持。 |
-| 版本 | 本轮源码0.17.17，输入侧车已构建；R38产品EXE尚未构建／启动。实际产品仍0.17.16／EXE21127168B，CLI／PE AMD64与三SPV embed保持旧来源，不冒新产品通过。 |
-| 阶段 | 完整实现已保存；[四包类型门](../tmp/r38-game-node-rotation-20261029/b/runs/r38-type-r0/summary.json)通过，[首CPU](../tmp/r38-game-node-rotation-20261029/b/runs/r38-cpu-r0/summary.json)四包收齐但未全过。唯一失败为B新独立PRE2夹具ID102与旧R13 Input固定101不符，已正面定位、只修新测试；修齐保存后根集中复验，不改产品或来源守卫。R37清理审批拒绝仍未闭、0删除；完整目标active，KKWE未启动。 |
-| 基线提交 | 完整实现与本轮首类型／CPU、输入侧车构建实际来源为clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。旧产品／GPU／HTTP仍clean0520a2b1eaeeae8ac8819b3ff3693e45f4a67041，旧R37 CPU／race33fdc4a、侧车9292f28来源保持；后续修复／维护保存不替换形成时来源。 |
-| 允许的未提交改动 | 仅B新CPU测试internal/render/model_node_rotation_r38_test.go与本文件顶部十字段；根将两件一起保存修复检查点。其它产品／测试／工具／gold、六页正式文档／计划前缀与旧原件停止写入。 |
-| 本批白名单 | 本次修复两件见上一行，C只维护本表；不扩26件既定完整实现白名单，不增加主／子分母，不改已核新KGRT算法、v2身份或PRE2实际消费guard。 |
-| 下一步 | B修齐夹具并停写，根核两件后串行保存，再集中复验固定33主107子和后续fresh race／唯一GPU／生产构建／HTTP主Save1与独立全成员audit／同EXE新PID冷Save0／两图两Stop。R37拒绝清理不重试／绕过。 |
-| 禁做项 | C仅说明性当前表维护，0Go／gofmt／类型／测试／工具功能／产品／HTTP／GPU，不改其它六页或产品／测试／工具／gold；B只按具名授权修新测试，根集中执行。配置不read／stat／scan，不文件hash／新原机取证，rg显式排除config.json；owner不Git或清理，根串行Git不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 首CPU是夹具失败，不是完整功能通过；race／GPU／产品／HTTP／Save／新PID均未运行。CRT末位／原机FP环境／矩阵全store与配对像素仍分层；M18用户未交不重问，PREM等其它Game域独立继续，不作共同blocked。 |
-| 最近验证 | clean5f9类型四包通过；CPU共33主107子实际为32主106子pass、1主1子fail、0skip，包为3过1败。[输入generate](../tmp/r38-game-node-rotation-20261029/a/input-generate-r0.json)与[audit](../tmp/r38-game-node-rotation-20261029/a/input-audit-before-r0.json)真实通过25／23／2、5新／18原／8作者且productExecuted=false。首audit仅E:/实参被[严格路径guard拒绝](../tmp/r38-game-node-rotation-20261029/root/input-audit-invocation-rejection-r0.json)，根改[Windows规范路径重调](../tmp/r38-game-node-rotation-20261029/root/input-audit-command-r1.json)通过，未改工具／gold或启动产品。 |
+| 轮次 | [R38／0.17.17 Game KGRT限定验收](ACCEPTANCE-0.17.17.md)；仍先War3真实渲染、后KKWE真实编辑。旧[R37](ACCEPTANCE-0.17.16.md)及其清理拒绝形成时事实保持。 |
+| 版本 | 实际产品0.17.17，EXE21129216B／ticks639288177252641826，CLI／PE AMD64与actual三SPV embed已核；后置验收文档保存不替换实际构建来源。 |
+| 阶段 | [限定功能门](../tmp/r38-game-node-rotation-20261029/root/functional-acceptance-r0.json)全部通过，[本轮精确清理](../tmp/r38-game-node-rotation-20261029/root/cleanup-result-r0.json)随后通过；四页验收维护由根复核保存后完成本轮限定闭合，完整目标active／fullGoalComplete=false，KKWE未启动。根功能原件形成时待清理句保原，以actual清理结果补齐。 |
+| 基线提交 | 本次验收维护基线及最终CPU／race／GPU／产品／HTTP实际来源为clean ed70a1c0e916142875b6a5f2ec3604736f72c943；首类型与侧车真实构建仍clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f，四Go／依赖未变保原来源，不冒新提交重建。 |
+| 允许的未提交改动 | [正式授予](../tmp/r38-game-node-rotation-20261029/root/acceptance-docs-grant-r0.json)限定四份验收维护，保存后跟踪未提交为0；生产／测试／工具／gold、其它合同与历史计划／报告／失败原件冻结。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.17；R38计划只在原25695B后日期追加；本表仅顶部十字段和R38索引一条；README仅本模块合同／报告入口，不复制当前状态。 |
+| 下一步 | 沿已有资料继续独立审计原生渲染未闭域，不擅立新产品轮次／API／预算；M18用户尚未交不重问。R37被拒清理不重试／绕过，不借本轮已清理升级旧历史。 |
+| 禁做项 | 本次仅说明性文档维护，C不Go／gofmt／编译／测试／产品／HTTP／GPU／侧车／工具功能，不改生产／测试／工具／gold／其它旧页；不配置read／stat／scan、文件hash或新原机／PE取证，rg显式排除config.json。owner不Git或清理，根串行保存不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 本轮不证明M18冷／clone／reset及非单调节点历史、Game矩阵全store／CRT末位／FP环境／NaN载荷、原机配对像素或完整渲染1:1；其它Game域独立继续，KKWE实际编辑未启动。 |
+| 最近验证 | clean ed70最终CPU／fresh race各33主107子／四包全过、零skip；GPU1主0子／405点零容差／11runs与三allBad及finite邻居通过，根看三图。真实主Save1／25全成员audit／同EXE新PID冷Save0／两PNG两StrictStop过；本轮17测试EXE共457959508B及8空go-work非递归清理，旧89／新13守卫保全，R37未触碰。 |
 
 ## 本次维护更正记录
 
@@ -148,5 +148,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.14](ACCEPTANCE-0.17.14.md) | R34 Game GEOA-alpha／KMTA全模式、宿主carry／preF／结果发布及暖冷恢复；限定CPU／race、324点GPU与公开维护／Save1／新PID冷开 | [R34](R34-NATIVE-SCALAR-PLAN.md) |
 | [0.17.15](ACCEPTANCE-0.17.15.md) | R36 Game GEOA-alpha／KMTA local hint历史；限定CPU／race、162点GPU、真实自然loop与暖恢复／Save1／新PID同local目标冷seek | [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md) |
 | [0.17.16](ACCEPTANCE-0.17.16.md) | R37 KGTR／KGSC算术与三链内部IEEE；限定CPU／race、405点GPU、主冷维护／保存功能门通过，封口清理未闭 | [R37](R37-GAME-NODE-ARITHMETIC-PLAN.md) |
+| [0.17.17](ACCEPTANCE-0.17.17.md) | R38 Game KGRT完整旋转核、三链／proof与v2身份；限定CPU／race33主107子、405点GPU、主冷维护／Save审计与本轮精确清理 | [R38](R38-GAME-NODE-ROTATION-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
