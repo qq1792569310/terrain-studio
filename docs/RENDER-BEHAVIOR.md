@@ -2,6 +2,8 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+[R31普通GEOS外观量化合同](R31-NATIVE-APPEARANCE-PLAN.md)以Game已证逐步float32运算处理静／动GEOA及KMTA字节，现有Legacy路径、原RawAlpha／轨道／节点／FX、整数层色组合、队列和shader保持各自域。合法临界值可跨AlphaRef4，有限GPU及真实产品接线须按计划独立验证；计划不代表原机配对像素或完整渲染目标已验。状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 [R26](R26-NATIVE-MODEL-QUEUE-PLAN.md)合同将普通实例和派生模型GEOS入队从相机AABB诊断门解耦，同时保持作者及层可见资格、Scene遇见序、20B／24B各自前10000项与原比较器；视锥可见统计仍为CPU诊断，GPU仍执行自身裁剪。Game已封对象生产链是此局部修正依据，不代表已实现整个Game目标、FoW／visGroup或所有factory一致。实施与验证状态只见唯一当前表。
 
 [R27](R27-NATIVE-SNDS-PLAN.md)合同为共享MDX读入传播SNDS非272B整数倍的结构错误，合法描述字段保持；普通DOO坏模型按profile拒绝并保作者和其它合格实例，固定DNC坏模型则沿环境链使整个准备失败。专用TerrainSource、声音runtime及其它模型资格不扩改；实施和验证状态见唯一当前表，具体证据范围见[0.17.7报告](ACCEPTANCE-0.17.7.md)。

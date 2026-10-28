@@ -73,6 +73,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
+- [R31 Game普通GEOS外观量化合同](docs/R31-NATIVE-APPEARANCE-PLAN.md)：GEOA／KMTA逐步float32与Legacy分域，状态见唯一当前表。
 - [R30 Game普通模型源版本资格与LITE报价计划](docs/R30-NATIVE-VERSION-PLAN.md)：显式Game源资格、共享报价及纯效果缓存边界；状态见唯一当前表。
 - [0.17.10／R30验收报告](docs/ACCEPTANCE-0.17.10.md)：实际构建、限定CPU／race、GPU和作者／保存冷开证据及失败边界。
 - [R29普通GEOS默认UV与纹理矩阵合同](docs/R29-NATIVE-UV-PLAN.md)：Game默认输入、队列entry矩阵动作与显式材质域；状态见唯一当前表。

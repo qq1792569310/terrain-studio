@@ -1,10 +1,10 @@
 #include <windows.h>
 
-// R30普通Game源版本资格版本；资源对象只由构建脚本生成到bin内冻结主包，不写回源码目录。
+// R31普通Game GEOS外观量化版本；资源对象只由构建脚本生成到bin内冻结主包，不写回源码目录。
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,17,10,0
- PRODUCTVERSION 0,17,10,0
+ FILEVERSION 0,17,11,0
+ PRODUCTVERSION 0,17,11,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -17,11 +17,11 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Terrain Studio\0"
    VALUE "FileDescription", "Terrain Studio Kaiju V3\0"
-   VALUE "FileVersion", "0.17.10\0"
+   VALUE "FileVersion", "0.17.11\0"
    VALUE "InternalName", "terrain-studio-kaiju-v3\0"
-   VALUE "OriginalFilename", "terrain-studio-kaiju-v3-0.17.10.exe\0"
+   VALUE "OriginalFilename", "terrain-studio-kaiju-v3-0.17.11.exe\0"
    VALUE "ProductName", "Terrain Studio Kaiju V3\0"
-   VALUE "ProductVersion", "0.17.10\0"
+   VALUE "ProductVersion", "0.17.11\0"
   END
  END
  BLOCK "VarFileInfo"

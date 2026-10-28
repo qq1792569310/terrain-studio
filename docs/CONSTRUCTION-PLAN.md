@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R30 Game普通模型源版本资格与LITE报价](R30-NATIVE-VERSION-PLAN.md)限定验收；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
-| 版本 | [0.17.10／R30限定验收](ACCEPTANCE-0.17.10.md)已完成；[0.17.9／R29](ACCEPTANCE-0.17.9.md)、[0.17.8／R28](ACCEPTANCE-0.17.8.md)、[0.17.7／R27](ACCEPTANCE-0.17.7.md)、[0.17.6／R26](ACCEPTANCE-0.17.6.md)和[0.17.5／R25](ACCEPTANCE-0.17.5.md)保形成时报告。 |
-| 阶段 | R30限定CPU／race、GPU、作者／恢复／Save审计及同EXE新PID冷开已通过；首次冷开侧车断言失败及后续具名修正保原。独立验收检查点保存状态见[根回执](../tmp/r30-native-version-20261028/root/checkpoint-saved-r0.json)；完整渲染／编辑总目标仍在进行。 |
-| 基线提交 | [R30实施检查点](../tmp/r30-native-version-20261028/root/implementation-saved-r0.json)为`90d012a31a21961b5abe8a1f2e9e4b6f94d24c00`；[实际0.17.10产品构建](../tmp/r30-native-version-20261028/root/product-build-r30-product-r0/build-result.json)来源同该干净检查点。R29检查点为`08669042b701dccb85911e92a8da717d13cf3ddf`，其实际0.17.9构建仍为`c28f4bd5fe595d565714dbc12537dac079360dfc`加当时三件测试dirty；后续维护不替代实际构建来源。 |
-| 允许的未提交改动 | 本次验收维护限[授予](../tmp/r30-native-version-20261028/root/acceptance-grant-r0.json)的5份文档；保存后按实际工作区保留无关改动，不预填Git状态。 |
-| 本批白名单 | 原R30 A7／B4／C3／维护5共19跟踪路径已按[实施回执](../tmp/r30-native-version-20261028/root/implementation-saved-r0.json)保存；本次验收为报告、状态表、R30计划、D-01及README五份维护文件。 |
-| 下一步 | 后续渲染候选按各自现行源码与具名原生证据窄审；水、Birth／局部灯／Z及雾不设共同前置。继续先渲染一致，再推进KKWE真实编辑。 |
-| 禁做项 | 本次验收维护不重跑产品／测试或新原机／PE取证；不越白名单、改第三方、读改`config.json`、计算文件hash、清理现行引用证据、push／tag或改写历史。R25同类释放两次被自动审批审查阻止，本轮不重试、不绕过。 |
-| 待证假设 | 原机缺VERS构造初值及首VERS前非空LITE语义未闭；真实高版本扩展布局和专用TerrainSource／其他factory不能从本轮Game普通源推定。源无UVAS、Game CT+780／`0x6F743B20`水归属、普通DOO出生切换／时间、局部灯／DNC、雾及其他Z消费各保具名边界，均不作共同前置。 |
-| 最近验证 | R30四包类型，CPU／race各10主83子、GPU 162控点／6个run；主流程作者／恢复／Save1及同EXE新PID冷开／两图通过。首次冷侧车失败和具名修正另保，实际来源、时点及未覆盖范围见[0.17.10报告](ACCEPTANCE-0.17.10.md)和[根摘要](../tmp/r30-native-version-20261028/root/verification-summary-r0.json)。 |
+| 轮次 | [R31 Game普通GEOS外观量化](R31-NATIVE-APPEARANCE-PLAN.md)实施；继续先使渲染实施与War3 1.27一致，达成一致后再做KKWE真实编辑。 |
+| 版本 | 当前限定验收为[0.17.10／R30](ACCEPTANCE-0.17.10.md)；R31三处版本源已同步0.17.11，实际产品尚未构建。R29及更早范围保各自报告。 |
+| 阶段 | R31完整实施及静态核已交根，A独立交叉源审无阻塞；[实施检查点保存状态](../tmp/r31-native-appearance-20261028/root/implementation-saved-r0.json)见根回执。本轮尚未类型编译、测试或运行产品，完整渲染／编辑总目标继续进行。 |
+| 基线提交 | [R30限定验收检查点](../tmp/r30-native-version-20261028/root/checkpoint-saved-r0.json)为`82ad67fdec7074a8d12333f2398a1e0d35e2893a`；实际0.17.10产品仍来自干净实施检查点`90d012a31a21961b5abe8a1f2e9e4b6f94d24c00`，见[构建记录](../tmp/r30-native-version-20261028/root/product-build-r30-product-r0/build-result.json)。后续维护不替代实际构建来源。 |
+| 允许的未提交改动 | [实施授予](../tmp/r31-native-appearance-20261028/root/implementation-grant-r0.json)限定A2／B4／C2及维护5共13跟踪路径；按实际工作区保留无关改动。 |
+| 本批白名单 | 13路径精确列于[实施授予](../tmp/r31-native-appearance-20261028/root/implementation-grant-r0.json)与[R31计划](R31-NATIVE-APPEARANCE-PLAN.md)；各owner只写所属路径及本轮临时侧车，根统一源审与集中验收。 |
+| 下一步 | 根保存完整实施检查点后集中执行四包类型、10主CPU／race、唯一GPU和公开作者／恢复／Save／同EXE新PID冷开。先渲染一致，再推进KKWE真实编辑。 |
+| 禁做项 | owner不编译／类型／运行测试或产品／HTTP；不越授权、改第三方、读改`config.json`、计算文件hash、取证原机／PE、清理引用证据或操作Git。历史清理自动审批拒绝不重试、不绕过。 |
+| 待证假设 | Game普通水CT+780／`0x6F743B20`归属、普通DOO出生时钟、局部灯／DNC、Game雾、源无UVAS及未覆盖高版结构各保具名边界；[岸浪加载／失败槽](../tmp/r31-render-review-20261028/c/candidate-review-r0.md)后续单独裁定，均不作共同前置。 |
+| 最近验证 | R30四包类型，CPU／race各10主83子、GPU 162控点／6个run，以及作者／恢复／Save1和同EXE新PID冷开／两图通过；首次冷侧车失败与修正分开保留，实际来源和边界见[报告](ACCEPTANCE-0.17.10.md)。R31本次只有已有证据与源码审计。 |
 
 ## 本次维护更正记录
 

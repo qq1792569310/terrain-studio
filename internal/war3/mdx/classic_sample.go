@@ -83,7 +83,14 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 	for i, visual := range d.geometry.BoneSlotToVisualNode {
 		s.bones[i] = classicMatrix48(s.worlds[visual])
 	}
-	opacity := float32(float64(input.Opacity) * float64(math.Float32frombits(0x3b808081)))
+	gameMaterial := d.info.MaterialDomain == ClassicMaterialGameD3D9
+	var opacity float32
+	if gameMaterial {
+		// 原Game先DIVSS再存单精度因子；Legacy保既有倒数乘法近似。
+		opacity = float32(float32(input.Opacity) / float32(255))
+	} else {
+		opacity = float32(float64(input.Opacity) * float64(math.Float32frombits(0x3b808081)))
+	}
 	first := 0
 	for i, state := range d.geos {
 		geo := d.geometry.Geosets[i]
@@ -104,8 +111,8 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		if !classicFinite(raw) || !classicFinite(color[:]...) {
 			return ClassicSample{}, fmt.Errorf("GEOS%d appearance非有限", geo.ID)
 		}
-		alpha := classicPackAlpha(raw, opacity)
-		packed := uint32(classicPackUnit(color[0])) | uint32(classicPackUnit(color[1]))<<8 | uint32(classicPackUnit(color[2]))<<16 | uint32(alpha)<<24
+		alpha := classicPackMaterialAlpha(raw, opacity, gameMaterial)
+		packed := uint32(classicPackMaterialUnit(color[0], gameMaterial)) | uint32(classicPackMaterialUnit(color[1], gameMaterial))<<8 | uint32(classicPackMaterialUnit(color[2], gameMaterial))<<16 | uint32(alpha)<<24
 		count := len(geo.GroupBindBounds)
 		if geo.SkinMode == ClassicNoAnimationTree {
 			s.groups[first] = classicMatrix48(root.world)
@@ -132,7 +139,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 			if !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
 				return ClassicSample{}, fmt.Errorf("层%d采样alpha/贴图无效", layer.ID)
 			}
-			s.layers[layer.ID] = ClassicLayerSample{LayerID: layer.ID, TextureID: texture, RawAlpha: alpha, Visibility: classicPackUnit(alpha), TextureAnimationID: layer.TextureAnimationID}
+			s.layers[layer.ID] = ClassicLayerSample{LayerID: layer.ID, TextureID: texture, RawAlpha: alpha, Visibility: classicPackMaterialUnit(alpha, gameMaterial), TextureAnimationID: layer.TextureAnimationID}
 		}
 	}
 	for i, trs := range d.txans {
@@ -174,4 +181,22 @@ func classicPackAlpha(v, opacity float32) uint8 {
 	product = product * 255
 	packed := float32(product + 512)
 	return uint8(math.Float32bits(packed) >> 14)
+}
+
+func classicPackMaterialUnit(v float32, game bool) uint8 {
+	if !game {
+		return classicPackUnit(v)
+	}
+	// 显式转换保每条MULSS/ADDSS舍入，不能跨表达式收缩成一次量化。
+	product := float32(v * float32(255))
+	packed := float32(product + float32(512))
+	return uint8(math.Float32bits(packed) >> 14)
+}
+
+func classicPackMaterialAlpha(v, opacity float32, game bool) uint8 {
+	if !game {
+		return classicPackAlpha(v, opacity)
+	}
+	product := float32(v * opacity)
+	return classicPackMaterialUnit(product, true)
 }
