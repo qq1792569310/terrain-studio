@@ -27,3 +27,17 @@
 - rawRT／PNG和冻结map／model／texture可放`bin/r17-user-native-evidence/<batch>/`。
 
 路径、大小、mtime及必要直接原字节即可，不文件hash、不要求重封已有合适资料。原机gold在V3比较前冻结，不从V3 got回填；用户交付不等本轮重新实测，更不等V3原机配对像素已验。完整目标active，证据分工见[AGENTS](../AGENTS.md)，此次事实纠错不改版本／产品。
+
+## 2026-10-28附记：只补Game雾的一条上游连接
+
+前文保留形成时需求；本次按[具名源审裁定](../tmp/native-render-next-audit-20261028/root/audit-decision-r0.json)及[10件同字节封存文本](../tmp/native-render-next-audit-20261028/root/source-snapshot-r0/facts.json)收窄，不另立产品轮次、版本、API、预算或测试框架。现有产品及限定验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+**已收，不重交。** [n10每draw正文](../tmp/native-render-next-audit-20261028/root/source-snapshot-r0/n10-r17-model-draw-endstate.md)与[n7设备正文](../tmp/native-render-next-audit-20261028/root/source-snapshot-r0/n7-r17-gx-material-light-states.txt)已给`0x6F0EF910`材质束、`0x6F0EFAC0`读取requested `dev+0x374..0x384`（mode／start／end／density／color），以及设备setter `0x6F0E5140`。`0x6F0EF940`按requested flags／disableMask的bit1并经`Gfx NoFog`决定FOGENABLE；`0x6F0EF590`的`0x4F0..0x500`初始化块另域。n3旧“每帧唯一”／EA500 writer归纳不能替代上述每draw消费者，也不能据此宣称requested上游已闭。
+
+**只补一条正面连接。** 请从真实Game的W3I／world／TerrainZFog或SetTerrainFogEx等实际路径中选一条，给出必要上游caller／写者片段及准确文件／地址引用：目标输入与其实际允许／产生的模式、参数顺序和转换，怎样到已交setter／requested五参及enable输入，并说明该路径的对象归属与调用作用域。设备flags、雾状态、每draw材质束及定义已收，不重索；也不索整factory、整帧／配对像素或原PE。若已有正文即可指向对应段，不必重封整包。
+
+**编号分域。** V3 enum为0None／1Linear／2Exp／3Exp2，W3I style为−1／0／1／2；Game表索引0..5对应`{3,1,2,1,1,21}`，三者不能直接等同。尾项21当前未定，仅核目标writer实际可达模式的映射；若该路径不暴露索引5，不要求解释它。既有固定12:00／FogNone是V3现策略，不是用户真实Game渲染目标的豁免。
+
+scalar global暂无已证差异，不列必修；`789960`／`7898C0`只作为以后按需的可选语义资料，本次不新增强制索取。R35唯一M+18实际writer用户已明确尚未交，不重复问，也不作全项目共同阻塞。
+
+审计边界：A此前一次外部全目录`rg -l`包含json等后缀且未显式排除配置；未输出同名路径或配置内容，但不能保证工具内部未扫描。该检索已停止，本次只消费具名本地封存文本，不扩扫、不再读取或扫描配置来验证；没有新增原机取证或功能运行。

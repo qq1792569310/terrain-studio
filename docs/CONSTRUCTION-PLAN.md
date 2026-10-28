@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R36 Game local标量历史限定验收](ACCEPTANCE-0.17.15.md)完成；R35完整vec3仍按既封附记等待唯一M+18实际writer，不以R36代完成。目标顺序保持先War3真实渲染、后KKWE真实编辑。 |
-| 版本 | 实际产品0.17.15，CLI／AMD64 PE一致，EXE21096448B；实际构建及执行源为clean7ff，维护保存不替换来源。 |
-| 阶段 | [根最终限定复核](../tmp/r36-local-scalar-cursor-20261028/root/acceptance-review-r1.json)通过，产品／测试／原计划冻结；本次仅按[授予](../tmp/r36-local-scalar-cursor-20261028/root/acceptance-docs-grant-r0.json)维护验收报告和入口。完整目标active，KKWE阶段未启动。 |
-| 基线提交 | 实施起点ec478dfc200114b1c5323453c2b650dd3ea9050b；完整15路径检查点及全部真实执行来源7ff76a4e4420741aa4472878abf6d7b75fbda9c5，执行时clean。后续文档保存不冒产品重建来源。 |
-| 允许的未提交改动 | 仅验收授予的三文档与C本轮acceptance-docs-facts；实施15路径已保存，不再授权产品／测试／工具／gold变化。原失败、20件R34原件及三gold保持。 |
-| 本批白名单 | 新docs/ACCEPTANCE-0.17.15.md；本文件仅顶部十字段与本轮验收索引一条；README仅报告入口。其它历史、R36已封计划／接口／D-01／D-02不改。 |
-| 下一步 | 继续具名原生渲染差异的既有证据与源码审查；R35待真正M+18写者补交再恢复完整vec3。当前不擅立下一产品轮次／版本，不重复索取用户明确未交项。 |
-| 禁做项 | 本次不改或运行产品／测试／工具，不Go或新功能验证；不读或stat配置、不hash、不原机／PE／IDA／客户端新取证、不改第三方。owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
-| 待证假设 | 原Game完整clock／F producer、M+18初始化及R35节点cache仍不由本轮证明；scalar global、Legacy、节点vec3、RGB／TXAN／FX／RNG保持原合同。局部余项不作全项目共同阻塞。 |
-| 最近验证 | clean7ff四包类型、CPU／fresh race各10主58子／16新子、唯一GPU162点及实际HTTP自然loop暖值255／3、同localFrame613冷seek值127／10通过；Save1全24审计、2PNG根已看、2StrictStop及本轮精确清理通过，范围与工具纠正见报告。 |
+| 轮次 | 后续原生渲染具名资料源审；仅在[既有需求页日期附记](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-28附记只补game雾的一条上游连接)补一条Game雾连接。不立新产品轮次；R36限定验收保持，先War3真实渲染、后KKWE真实编辑。 |
+| 版本 | 实际产品仍0.17.15，clean7ff来源EXE21096448B及[R36限定验收](ACCEPTANCE-0.17.15.md)不变；本次不改版本或构建。 |
+| 阶段 | [具名源审裁定](../tmp/native-render-next-audit-20261028/root/audit-decision-r0.json)已收Game雾每draw下游，现只请求一条上游writer正面连接；scalar global无已证差异，不列必修。仅说明性维护，完整目标active，KKWE阶段未启动。 |
+| 基线提交 | R36验收保存ee4f953d26ea2999fbce649655c3923237fce4af；实际构建与全部功能执行仍clean7ff76a4e4420741aa4472878abf6d7b75fbda9c5。维护提交不替换真实执行源。 |
+| 允许的未提交改动 | 仅[本次授予](../tmp/native-render-next-audit-20261028/root/request-docs-grant-r0.json)两文档及C临时维护事实；旧需求4774B前缀、R36报告／计划／产品／测试／工具／gold和历史原件冻结。 |
+| 本批白名单 | docs/NATIVE-EVIDENCE-REQUEST-R17.md仅日期追加；本文件仅顶部十字段。无其它跟踪文件、产品、接口、API或验证框架授权。 |
+| 下一步 | 等目标Game路径实际产生的fog模式／五参／enable到requested的必要连接片段，消费已有正文的准确引用即可，不重索已交设备下游或整包状态。其它具名渲染差异继续据证源审。 |
+| 禁做项 | 不运行Go／功能／产品／HTTP／GPU，不新原软件／PE／IDA／客户端取证；不读、stat或扩扫配置，不hash、不改第三方／源码／测试／工具／gold。owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 雾writer实际可达模式及其到requested／enable的连接尚缺；V3 enum、W3I style与Game表不硬映射，未定尾项21不作普遍前置。R35 M+18用户明确未交，不重问；局部余项不当全项目共同阻塞。 |
+| 最近验证 | 本次仅消费10件具名封存文本并作说明性源审，无新增产品或功能通过。R36原clean7ff类型／CPU／race／GPU／自然loop／暖冷保存／停止及清理结论继续按已封报告；A先前广域检索的配置边界失误及不再扩扫约束记入日期附记。 |
 
 ## 本次维护更正记录
 
