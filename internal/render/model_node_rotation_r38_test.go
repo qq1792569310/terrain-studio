@@ -210,19 +210,26 @@ func TestR38GameNodeRotationConsumersAndIdentity(t *testing.T) {
 		ps, only := r38RotationScene(only)
 		ps.Objects[0].World = gold.World
 		pr, _ := r13Open(t, ps)
-		particles := R13TestRuntimeFor(t, ps.DocID, []ModelAsset{only}, []uint64{102})
+		// pre2_fixture_test.go的Input固定Object1→model101/gen1；克隆和发布沿该映射，不重写目录绕过身份门。
+		const independentModelID uint64 = 101
+		particles := R13TestRuntimeFor(t, ps.DocID, []ModelAsset{only}, []uint64{independentModelID})
 		input := mdx.PRE2PublishInput{NodeDomain: mdx.ClassicNodeGameArithmetic, Time: gold.Time, ModelWorld: war3World(gold.World), Camera: pr.view.NativeCamera, Deltas: []mdx.PRE2EmitterDelta{{SourceOrdinal: 0, Seconds: .001}}}
-		if err = particles.System.PublishParams(particles.Keys[102], input); err != nil {
+		if err = particles.System.PublishParams(particles.Keys[independentModelID], input); err != nil {
 			t.Fatal(err)
 		}
 		particles.PosePublishSerial++
 		particles.Step(t, .25)
 		input.Deltas[0].Seconds = .5
-		if err = particles.System.PublishParams(particles.Keys[102], input); err != nil {
+		if err = particles.System.PublishParams(particles.Keys[independentModelID], input); err != nil {
 			t.Fatal(err)
 		}
 		particles.PosePublishSerial++
-		if err = pr.PrepareModelFrame(particles.Input(t, pr)); err != nil {
+		frozen := particles.Input(t, pr)
+		emitter, emitterErr := frozen.PRE2.Emitter(0)
+		if emitterErr != nil || frozen.PRE2.EmitterCount() != 1 || emitter.ModelInstanceID != independentModelID || emitter.Generation != 1 || emitter.NodeDomain != mdx.ClassicNodeGameArithmetic || len(emitter.Live) != 8 || frozen.PRE2ObjectInstances[ObjectID{1, 1}] != independentModelID || len(frozen.PRE2DrawModels) != 1 || frozen.PRE2DrawModels[0] != (PRE2ModelIdentity{independentModelID, 1}) {
+			t.Fatal("独立PRE2实际快照与同代提交目录不一致", emitterErr, emitter, frozen.PRE2ObjectInstances, frozen.PRE2DrawModels)
+		}
+		if err = pr.PrepareModelFrame(frozen); err != nil {
 			t.Fatal(err)
 		}
 		packet := r13Freeze(t, pr)

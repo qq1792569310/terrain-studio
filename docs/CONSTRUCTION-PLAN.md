@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R38完整Game节点旋转](R38-GAME-NODE-ROTATION-PLAN.md)整批实施；仍先War3真实渲染、后KKWE真实编辑。既有[R37限定功能门](ACCEPTANCE-0.17.16.md)按原来源保持。 |
-| 版本 | 本轮源码对齐拟0.17.17，尚未编译／构建／功能验收；实际产品仍0.17.16，EXE21127168B及CLI／PE AMD64／三SPV embed结论不迁移为新通过。 |
-| 阶段 | [正式计划复核](../tmp/r38-game-node-rotation-20261029/root/formal-plan-review-r0.json)已过，现[整批实施授予](../tmp/r38-game-node-rotation-20261029/root/implementation-grant-r0.json)生效；待各owner源码／工具／独立expected齐全后根保存完整实现再集中验证。R37清理审批拒绝仍未闭、0删除；完整目标active，KKWE未启动。 |
-| 基线提交 | 本轮实施基线20929d2e407e59c560e2b50a9f9cec422b4df730；实际GPU／EXE／HTTP仍clean0520a2b1eaeeae8ac8819b3ff3693e45f4a67041，CPU／race仍clean33fdc4a25d833e695e395ef939710423f3978497，侧车9292f28源；本轮未来保存不替换旧实际来源。 |
-| 允许的未提交改动 | 授予26件内按owner整批实现；C生产2／测试2及本表十字段、本轮五HTTP源可写，其它六页已审正式文档与计划25695B前缀停止变更。独立gold由A事前冻结，旧源／测试／工具／gold／报告／失败原件保持。 |
-| 本批白名单 | 精确26件＝A10＋B5＋C4＋文档7，实际范围见实施授予；C仅cache v2／Version0.17.17／两新主4直接子，0新Domain／API／State／DTO。两个C# helper编译工作独立放bin/0.17.17/verification/r38-http-helpers，记录／work仍本轮tmp。 |
-| 下一步 | 各owner完成并停写后根核真实元信息／源保护／独立oracle和33主107子选择，串行保存完整实现，再集中类型／CPU／fresh race／唯一GPU／生产构建／HTTP主冷及保存审计。R37拒绝清理不重试／绕过。 |
-| 禁做项 | owner只继承[实际任务环境](../tmp/r38-game-node-rotation-20261029/root/tool-environment-r0/summary.json)做Go env／gofmt与PS／Python静态语法；不编译／测试／产品／HTTP／GPU／侧车生成，不改旧六页或外部原文，不新原机／PE／IDA／客户端取证，不配置read／stat／scan或hash，rg显式排除config.json。owner不Git或清理，根串行Git不push／tag／改写历史；不派子换模型。 |
-| 待证假设 | 两Game旋转叶已收不重索，完整KGRT／三链／proof／v2身份仍待实际集中门。CRT末位／原机FP环境／矩阵全store及配对像素仍分层，不作共同前置；M18未交不重问，PREM等其余Game域独立继续。 |
-| 最近验证 | 根已核Go1.26／WinAMD64／x64编译器／Python及R38 telemetry目录／off；C仅Go env、4件gofmt和PS／Python AST静态，0编译／功能。33主107子／四包、唯一GPU405点及主Save1／独立全员audit／新PID冷Save0／两图两Stop均为本轮待执行门。 |
+| 轮次 | [R38完整Game节点旋转](R38-GAME-NODE-ROTATION-PLAN.md)进入首门验证与夹具修复；仍先War3真实渲染、后KKWE真实编辑。既有[R37限定功能门](ACCEPTANCE-0.17.16.md)按原来源保持。 |
+| 版本 | 本轮源码0.17.17，输入侧车已构建；R38产品EXE尚未构建／启动。实际产品仍0.17.16／EXE21127168B，CLI／PE AMD64与三SPV embed保持旧来源，不冒新产品通过。 |
+| 阶段 | 完整实现已保存；[四包类型门](../tmp/r38-game-node-rotation-20261029/b/runs/r38-type-r0/summary.json)通过，[首CPU](../tmp/r38-game-node-rotation-20261029/b/runs/r38-cpu-r0/summary.json)四包收齐但未全过。唯一失败为B新独立PRE2夹具ID102与旧R13 Input固定101不符，已正面定位、只修新测试；修齐保存后根集中复验，不改产品或来源守卫。R37清理审批拒绝仍未闭、0删除；完整目标active，KKWE未启动。 |
+| 基线提交 | 完整实现与本轮首类型／CPU、输入侧车构建实际来源为clean5f9fe788fbc4a435e18fa44a89f01c755278ad5f。旧产品／GPU／HTTP仍clean0520a2b1eaeeae8ac8819b3ff3693e45f4a67041，旧R37 CPU／race33fdc4a、侧车9292f28来源保持；后续修复／维护保存不替换形成时来源。 |
+| 允许的未提交改动 | 仅B新CPU测试internal/render/model_node_rotation_r38_test.go与本文件顶部十字段；根将两件一起保存修复检查点。其它产品／测试／工具／gold、六页正式文档／计划前缀与旧原件停止写入。 |
+| 本批白名单 | 本次修复两件见上一行，C只维护本表；不扩26件既定完整实现白名单，不增加主／子分母，不改已核新KGRT算法、v2身份或PRE2实际消费guard。 |
+| 下一步 | B修齐夹具并停写，根核两件后串行保存，再集中复验固定33主107子和后续fresh race／唯一GPU／生产构建／HTTP主Save1与独立全成员audit／同EXE新PID冷Save0／两图两Stop。R37拒绝清理不重试／绕过。 |
+| 禁做项 | C仅说明性当前表维护，0Go／gofmt／类型／测试／工具功能／产品／HTTP／GPU，不改其它六页或产品／测试／工具／gold；B只按具名授权修新测试，根集中执行。配置不read／stat／scan，不文件hash／新原机取证，rg显式排除config.json；owner不Git或清理，根串行Git不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | 首CPU是夹具失败，不是完整功能通过；race／GPU／产品／HTTP／Save／新PID均未运行。CRT末位／原机FP环境／矩阵全store与配对像素仍分层；M18用户未交不重问，PREM等其它Game域独立继续，不作共同blocked。 |
+| 最近验证 | clean5f9类型四包通过；CPU共33主107子实际为32主106子pass、1主1子fail、0skip，包为3过1败。[输入generate](../tmp/r38-game-node-rotation-20261029/a/input-generate-r0.json)与[audit](../tmp/r38-game-node-rotation-20261029/a/input-audit-before-r0.json)真实通过25／23／2、5新／18原／8作者且productExecuted=false。首audit仅E:/实参被[严格路径guard拒绝](../tmp/r38-game-node-rotation-20261029/root/input-audit-invocation-rejection-r0.json)，根改[Windows规范路径重调](../tmp/r38-game-node-rotation-20261029/root/input-audit-command-r1.json)通过，未改工具／gold或启动产品。 |
 
 ## 本次维护更正记录
 
