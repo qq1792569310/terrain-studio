@@ -2,6 +2,7 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+[R33有限Game Stand合同](R33-NATIVE-STAND-PLAN.md)把Game pow二进制64→f32→倒数f32→乘100f32及32位total／累计、wrappedSpan抽数作为完整选择链，保Legacy数学和共享Range；成功岸浪原构造后按现mode选新入口，普通DOO不加weighted出生。暖恢复／重送不重抽，真实ScheduleBuild／Water／Shore新实例仍原位重新选。双SEQS raw的实际TRS姿态、受控单GPU和无seed公开维护／保存冷开各自分层；数学期望不冒原机libm返回或配对像素。raw GEOS非有限rarity的现兼容0／信号丢失及Game异常转换明确未闭，不以新API参数拒绝冒资源必拒或全Game Stand完成。精确合同与实施状态只见计划及[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 [R32岸浪请求／拒绝槽合同](R32-NATIVE-SHORE-PLAN.md)限定Game岸浪原.mdl请求先.mdx后.mdl、胜出正文走二进制、按原声明count先抽槽及已证原拒时跳过；资源错误／不支持不冒原拒，Legacy分派、共享Quote、物理效果源和恢复边界保持。[派生时基修复追加](R32-NATIVE-SHORE-PLAN.md#2026-10-28首轮真实open失败后的派生时基修复追加)保无RIBB岸浪自己的local／GLBS适配，只撤错误的文档global相等假设，保相机及全部身份／采样／digest门；普通DOO与RIBB原合同保持。该兼容修复不宣称一般Game GLBS或Stand rarity位级等价；限定证据见[0.17.12报告](ACCEPTANCE-0.17.12.md)，当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 [R31普通GEOS外观量化合同](R31-NATIVE-APPEARANCE-PLAN.md)以Game已证逐步float32运算处理静／动GEOA及KMTA字节，现有Legacy路径、原RawAlpha／轨道／节点／FX、整数层色组合、队列和shader保持各自域。合法临界值可跨AlphaRef4；[0.17.11报告](ACCEPTANCE-0.17.11.md)记录限定CPU／race、GPU控点和作者／恢复／保存冷开，未扩成原机配对像素或完整渲染目标。状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

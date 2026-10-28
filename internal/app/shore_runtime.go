@@ -366,7 +366,12 @@ func (r *ProcessRuntime) constructShore(system *mdx.PRE2System, directory map[re
 		}
 		// 原load/clone先完成全部slot构造，ready回调随后才选择Stand。
 		sequences := modelSequences(asset)
-		sequence, err := mdx.SelectClassicStand(sequences, tx)
+		var sequence int32
+		if d.shore.UsesGameStand() {
+			sequence, err = mdx.SelectClassicStandGame(sequences, tx)
+		} else {
+			sequence, err = mdx.SelectClassicStand(sequences, tx)
+		}
 		if err != nil {
 			return nil, err
 		}

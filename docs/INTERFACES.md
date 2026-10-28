@@ -2,6 +2,9 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+[R33有限Game Stand接口合同](R33-NATIVE-STAND-PLAN.md)新增`SelectClassicStandGame([]ClassicSequenceInfo,*kkwerand.Transaction)(int32,error)`与只读`(*PreparedShore).UsesGameStand() bool`。Game从384位中间值直接落53有效位再f32，倒数／乘100各f32；单项合法后total／cumulative仍32位模加，新Game专用wrappedSpan=int32(uint32(total)-1)借同事务Range(0,span)再加1，保共享Range及Legacy入口。只在Ready原构造／clone之后的原Stand点按现mode恰调用一次；nil／零值／无效／明确Legacy不授Game，正式Prepare invalid仍在fork前拒绝。普通DOO保默认序列；无新字段／Key／布局／DTO／setter，不从材质域或后缀猜模式。正式Legacy producer由scene内部证明，旧零mode app回归不冒正式来源。
+
+R33合同区分API参数与raw：实际消费的非有限Compiled Stand参数返回ErrPRE2Input且Range前失败，但现raw MDX parser会记录错误并给普通GEOS兼容Rarity0，Classic未消费旧错误，PRE2／Ribbon沿原资格。该信号丢失及Game原pow／CVTT异常仍未闭，不新增普通Classic严格加载门、Info字段或第二解析，也不把它当NativeBinaryRejected。本批有限合法流程、极值Range与真实维护重建条件见计划，实施状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 [R32岸浪内部接口合同](R32-NATIVE-SHORE-PLAN.md)以唯一`ShoreFamily.Slots`保存三族原声明数、有序Ready／已证NativeRejected及真实来源；正常Prepare明确Game请求二进制分派、Game源资格与Game材质域，旧Legacy入口保持。`QuoteGameShoreCompile`与旧Quote共用单遍core，原Quote合同不变；私有模式及有序槽事实进入目录键和恢复比较，模型缓存另含实际Format。严格来源读、冷叶信用及精确私有签名见计划，不新增公网DTO或作者动作。证据与边界见[0.17.12报告](ACCEPTANCE-0.17.12.md)，当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 [无RIBB派生时基窄修](R32-NATIVE-SHORE-PLAN.md#2026-10-28首轮真实open失败后的派生时基修复追加)允许逻辑owner冻结的岸浪实例Time与文档scalar global分域；保原waterIncrement／sequenceElapsed及local／GLBS适配，不向生产者硬写文档global。renderer保相机、Doc／scene／simulation／sample、实例／generation／source／ordinal、PrepareSampleKey／Sample及digest校验，普通DOO原同域约束和RIBB publication强绑定保持。该V3兼容合同不宣称一般Game GLBS原机producer已证。

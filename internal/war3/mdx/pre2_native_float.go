@@ -49,9 +49,40 @@ func p2sequenceWeight(rarity float32) (float32, error) {
 	if rarity < -16384 {
 		return 0, p2err("SEQS rarity归权溢出")
 	}
+	power := p2num().Set(p2sequencePowerHigh(rarity))
+	value := p2store(p2div(p2f(1), power))
+	if !p2finite(value) {
+		return 0, p2err("SEQS rarity归权超过f32")
+	}
+	return value, nil
+}
+
+// Game先将pow结果直接存binary64，再存f32；不能经过Legacy的64位有效数出口。
+func p2gameSequenceWeight(rarity float32) (float32, error) {
+	if !p2finite(rarity) {
+		return 0, p2err("SEQS rarity不是有限值")
+	}
+	if rarity >= 128 {
+		return 0, nil
+	}
+	if rarity <= -150 {
+		return 0, p2err("SEQS rarity的Game pow下溢为0")
+	}
+	power := new(big.Float).SetPrec(53).SetMode(big.ToNearestEven).Set(p2sequencePowerHigh(rarity))
+	power64, _ := power.Float64()
+	power32 := float32(power64)
+	value := float32(float32(1) / power32)
+	if !p2finite(value) {
+		return 0, p2err("SEQS rarity的Game归权超过f32")
+	}
+	return value, nil
+}
+
+// 两个出口共用384位中间值，各自只在所需精度处舍入，不串接出口。
+func p2sequencePowerHigh(rarity float32) *big.Float {
 	whole := int64(math.Floor(float64(rarity)))
 	fraction := p2high().Sub(p2high().SetFloat64(float64(rarity)), p2high().SetInt64(whole))
-	// ln2=2*atanh(1/3)，384位中间值只在_CIpow叶出口落64位。
+	// ln2=2*atanh(1/3)，保留既有384位求和顺序。
 	x := p2high().Quo(p2high().SetInt64(1), p2high().SetInt64(3))
 	xx := p2high().Mul(x, x)
 	term := p2high().Set(x)
@@ -71,10 +102,5 @@ func p2sequenceWeight(rarity float32) (float32, error) {
 			break
 		}
 	}
-	power := p2num().SetMantExp(p2num().Set(sum), int(whole))
-	value := p2store(p2div(p2f(1), power))
-	if !p2finite(value) {
-		return 0, p2err("SEQS rarity归权超过f32")
-	}
-	return value, nil
+	return p2high().SetMantExp(sum, int(whole))
 }

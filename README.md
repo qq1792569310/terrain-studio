@@ -75,6 +75,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
+- [R33有限Game Stand完整选择链](docs/R33-NATIVE-STAND-PLAN.md)：分域权重／整数化／wrappedSpan，现mode与成功构造接线、固定验证预算及raw非有限兼容边界；实施与验证状态只见唯一当前表。
 - [R32 Game岸浪请求与失败槽合同](docs/R32-NATIVE-SHORE-PLAN.md)：有序声明槽、严格来源/格式缓存及作者恢复保存；状态见唯一当前表。
 - [0.17.12／R32验收报告](docs/ACCEPTANCE-0.17.12.md)：实际非clean构建来源、请求／拒绝槽、派生时基窄修与真实维护／保存冷开证据及失败边界。
 - [R31 Game普通GEOS外观量化合同](docs/R31-NATIVE-APPEARANCE-PLAN.md)：GEOA／KMTA逐步float32与Legacy分域，状态见唯一当前表。

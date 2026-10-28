@@ -9,6 +9,15 @@ import (
 // SelectClassicStand保5F49F0的前缀候选、原指数归权及4D7050半开抽样；不公开seed。
 // 序列为空返回-1；有序列而无候选/权重未命中时保原fallback slot0。
 func SelectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transaction) (int32, error) {
+	return selectClassicStand(sequences, random, false)
+}
+
+// SelectClassicStandGame只切换Game归权及回绕跨度，不改变共享随机流或源序列。
+func SelectClassicStandGame(sequences []ClassicSequenceInfo, random *kkwerand.Transaction) (int32, error) {
+	return selectClassicStand(sequences, random, true)
+}
+
+func selectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transaction, game bool) (int32, error) {
 	if random == nil {
 		return -1, p2err("Stand选择缺原共享事务")
 	}
@@ -30,11 +39,24 @@ func SelectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transa
 		if len(seq.Name) < 5 || !strings.EqualFold(seq.Name[:5], "stand") {
 			continue
 		}
-		weight, err := p2sequenceWeight(seq.Rarity)
+		weightFn := p2sequenceWeight
+		if game {
+			weightFn = p2gameSequenceWeight
+		}
+		weight, err := weightFn(seq.Rarity)
 		if err != nil {
 			return -1, err
 		}
-		integer, err := p2trunc(p2mul(p2f(weight), p2f(100)))
+		var integer int32
+		if game {
+			scaled := float32(weight * float32(100))
+			if !p2finite(scaled) {
+				return -1, p2err("SEQS rarity的Game整数权重不是有限值")
+			}
+			integer, err = p2trunc(p2f(scaled))
+		} else {
+			integer, err = p2trunc(p2mul(p2f(weight), p2f(100)))
+		}
 		if err != nil {
 			return -1, err
 		}
@@ -47,7 +69,16 @@ func SelectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transa
 	if len(choices) == 0 {
 		return 0, nil
 	}
-	picked, err := random.Range(1, total)
+	var picked int32
+	var err error
+	if game {
+		// 原Game先SUB再TEST；total为MinInt32时回绕跨度为MaxInt32，仍须抽一次。
+		span := int32(uint32(total) - uint32(1))
+		picked, err = random.Range(0, span)
+		picked = int32(uint32(picked) + uint32(1))
+	} else {
+		picked, err = random.Range(1, total)
+	}
 	if err != nil {
 		return -1, err
 	}

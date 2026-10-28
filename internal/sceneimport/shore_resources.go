@@ -74,6 +74,11 @@ type PreparedShore struct {
 	Failure                   PreparationFact
 }
 
+// UsesGameStand只查询既有请求域；正式资源准入仍由准备入口负责。
+func (s *PreparedShore) UsesGameStand() bool {
+	return s != nil && s.mode == shoreRequestGame
+}
+
 // Complete只代表完整声明槽目录，不把原生拒绝槽压缩为可用模型数。
 func (f ShoreFamily) Complete() bool {
 	if f.Fact.State != "complete" || !f.CountKnown || f.DeclaredCount < 0 || f.DeclaredCount > 2 || len(f.Slots) != int(f.DeclaredCount) {

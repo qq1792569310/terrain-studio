@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R32 Game岸浪请求与拒绝槽](R32-NATIVE-SHORE-PLAN.md)限定验收收口；完整目标继续先使渲染与War3 1.27一致，达成后再做KKWE真实编辑。 |
-| 版本 | 已验限定版本为[0.17.12／R32](ACCEPTANCE-0.17.12.md)。 |
-| 阶段 | R32限定门已通过，首CPU两夹具失败与首Open产品时基冲突原件保留；[根实际汇总](../tmp/r32-native-shore-20261028/root/verification-summary-r0.json)确认完整目标仍未完成，修复与限定验收保存状态见[根状态指针](../tmp/r32-native-shore-20261028/root/acceptance-saved-r0.json)，不改冻结执行来源。 |
-| 基线提交 | 规划基线376867aaf3547f03149b7055f01e08d7faa52c18；完整实现dfac2849ce2401981008c0bb61787ea012e90cf3。最终实际执行为dfac加五条dirty，详见[来源与EXE](ACCEPTANCE-0.17.12.md#行为与实际构建来源)；后续维护／保存提交不得替代真实执行源。 |
-| 允许的未提交改动 | 已验五条dirty为R32计划追加、两R32夹具测试、pre2_derived生产修复及新增derived_timing测试；另仅五件验收维护，共10条收口路径。其他已有改动保留，不清理或回滚。 |
-| 本批白名单 | 产品窄修按[已封修复授权](../tmp/r32-native-shore-20261028/root/renderer-time-repair-grant-r0.json)冻结；当前仅[五件验收维护](../tmp/r32-native-shore-20261028/root/acceptance-maintenance-grant-r0.json)，R32计划／Go／工具／gold／输入／原结果不再改。 |
-| 下一步 | 按[根保存状态](../tmp/r32-native-shore-20261028/root/acceptance-saved-r0.json)衔接后续；再审[Game Stand完整选择链只读候选](../tmp/r32-native-shore-20261028/a/next-render-candidate-r0.json)，尚未授产品、工具或正式oracle施工；KKWE真实编辑阶段尚未启动。 |
-| 禁做项 | owner仅静态维护核对，不执行Git／Go／测试／产品／HTTP或进程；不越白名单、改第三方、访问config.json及元信息、计算文件hash、原机／PE取证或清理历史证据。根串行保存，不push／tag／改写历史，历史清理审批拒绝不重试或绕过。 |
-| 待证假设 | 一般Game Stand归权／乘100／sum与Range、完整GLBS／控制器、原机配对像素及完整渲染仍未闭；缺VERS初值、普通水回调、DOO出生、DNC／雾等各自分域，不作全部工作共同前置。 |
-| 最近验证 | 四包类型；最终CPU／race各14主72子／4包，零fail／skip及无DATA RACE；2111实选源、测试源0。真实HTTP四态289×7／4096格、实际岸格维护、同Doc恢复、Save1审计、同EXE新PID冷开Save0及两PNG通过；无新独立GPU主，详见[报告](ACCEPTANCE-0.17.12.md)。 |
+| 轮次 | [R33有限Game Stand完整选择链](R33-NATIVE-STAND-PLAN.md)实施；完整目标继续先使渲染与War3 1.27一致，达成后才做KKWE真实编辑。 |
+| 版本 | 源码三处同步0.17.13，尚未实际构建；已验限定版本仍为[0.17.12／R32](ACCEPTANCE-0.17.12.md)。 |
+| 阶段 | 根[整批实施授予](../tmp/r33-native-stand-20261028/root/implementation-grant-r0.json)已生效，A／B／C源码、测试声明、独立gold及工具源处于静态收口；仅格式／语法及独立字节核，不预填类型、CPU／race、GPU或产品通过。完整目标继续进行。 |
+| 基线提交 | R33以根[收口核验](../tmp/r32-native-shore-20261028/root/closing-check-r0.json)确认的干净7ac13b8b40e284b4cfb887ddc1804622e0d033f3为规划基线；R32实际执行仍为dfac加当时五条dirty，详见[报告](ACCEPTANCE-0.17.12.md)，不拿保存提交冒构建来源。 |
+| 允许的未提交改动 | 根授权16路径及本轮tmp工具／独立gold／事实；旧原件、R32计划与报告冻结，其他已有改动保留。 |
+| 本批白名单 | [R33精确写集](R33-NATIVE-STAND-PLAN.md#16路径候选写集与检查点)为A3／B3／C5及维护5合16路径；types.go仅版本常量，无额外字段或协议。首实施检查点的真实保存状态见[root记录](../tmp/r33-native-stand-20261028/root/implementation-saved-r0.json)。 |
+| 下一步 | 根交叉源审全部实现、工具和事前gold，串行保存首检查点后集中types5包、CPU／fresh race各9主4包、单GPU及0.17.13真实公开维护／保存冷开。CPU新3主22直接子；CPU非scheduled局部消费不冒逐stage调度证据，真实后继M／四态／P1及新帧须由本轮HTTP补齐。KKWE真实编辑阶段尚未启动。 |
+| 禁做项 | owner只准gofmt／非类型语法、PS AST、Python语法和独立纯数学／字节核，禁编译／类型／test、Go工具执行、产品／HTTP／GPU／进程／Git；根按保存及事前gold门集中执行。不访问config.json及元信息、不算文件hash、不原机／PE新取证、不改第三方或清理历史，不push／tag／改写历史。 |
+| 待证假设 | 一般libm全域位精确、raw GEOS非有限rarity信号丢失与Game异常转换、完整控制器／GLBS、普通DOO出生及原机配对像素仍未闭。Game Stand已证wrappedSpan谓词只在新分支适配，现共享Legacy全signed溢出不冒原KKWE等价；各域不作有限合法模块共同前置。 |
+| 最近验证 | 仍为R32四包类型、最终CPU／race各14主72子／4包、2111实选源零test，以及真实四态／岸格维护／恢复／Save1审计／同EXE新PID冷开Save0／两PNG；见[0.17.12报告](ACCEPTANCE-0.17.12.md)。R33只有静态检查，尚未执行类型／编译／测试、GPU或公开链。 |
 
 ## 本次维护更正记录
 
