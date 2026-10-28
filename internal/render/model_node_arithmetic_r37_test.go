@@ -165,8 +165,9 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 	}
 	if firstPose {
 		actual := rt.Publications[id].ClassicInput(255).Time
-		if actual.FrameMS != int32(cachedMS) || len(globalElapsed) == 1 && actual.GlobalElapsedMS != globalElapsed[0] {
-			t.Fatal("首pose双推进或丢失已定位的Frame/Global", actual)
+		actualGlobal := rt.Publications[id].Info().PreviewGlobalElapsedMS
+		if actual.Sequence != 0 || actual.FrameMS != int32(cachedMS) || len(globalElapsed) == 1 && actualGlobal != globalElapsed[0] {
+			t.Fatal("首pose双推进或丢失已定位的Frame/Global", actual, actualGlobal)
 		}
 	}
 	if particles != nil {
@@ -187,7 +188,7 @@ func R37TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 		in = rt.Input(t, r)
 		if len(times) == 0 {
 			for _, pub := range rt.Publications {
-				global = pub.ClassicInput(255).Time.GlobalElapsedMS
+				global = pub.Info().PreviewGlobalElapsedMS
 				break
 			}
 		}
@@ -349,8 +350,9 @@ func r37MixedFixture(t testing.TB) (*Renderer, *R16TestRuntime, ModelAsset) {
 	R16TestGlobalStepDelta(t, rt, .25)
 	R37TestPublishHeld(t, rt, r, 101, identity(), 3500, 500)
 	actual := rt.Publications[101].ClassicInput(255).Time
-	if actual != (mdx.ClassicTime{Sequence: 0, FrameMS: 500, GlobalElapsedMS: 900}) || rt.States[101].Cost().LivePairs != 2 || rt.PRE2.Cost().LiveParticles != 8 {
-		t.Fatal("夹具实际Frame/Global/8出生/2环点没有到达", actual, rt.States[101].Cost(), rt.PRE2.Cost())
+	actualGlobal := rt.Publications[101].Info().PreviewGlobalElapsedMS
+	if actual.Sequence != 0 || actual.FrameMS != 500 || actualGlobal != 900 || rt.States[101].Cost().LivePairs != 2 || rt.PRE2.Cost().LiveParticles != 8 {
+		t.Fatal("夹具实际Frame/Global/8出生/2环点没有到达", actual, actualGlobal, rt.States[101].Cost(), rt.PRE2.Cost())
 	}
 	return r, rt, a
 }
