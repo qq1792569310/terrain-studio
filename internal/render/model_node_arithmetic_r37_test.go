@@ -238,7 +238,18 @@ func r37FXFact(model uint64, domain mdx.ClassicNodeDomain, vertices []rendering.
 
 // 只读真实冻结frame与packet；全部非有限值转bits，JSON不marshal裸NaN。
 func R37TestInspectNodePacket(r *Renderer, p rendering.SceneFramePacket) (R37NodePacketFact, error) {
-	if r.modelFrame == nil || p.Identity.Scene != r.sceneID || p.Identity.SampleSerial != r.modelFrame.sample || len(p.Passes) != 1 {
+	if r.modelFrame == nil || p.Identity.Scene != r.sceneID || len(p.Passes) != 1 {
+		return R37NodePacketFact{}, ErrConflict
+	}
+	// 后端只携五字段身份；实际SampleSerial取该token已冻结的完整帧身份。
+	r.mu.Lock()
+	progress := r.progress[p.Identity.Token]
+	var frozen FrameIdentity
+	if progress != nil {
+		frozen = progress.identity
+	}
+	r.mu.Unlock()
+	if progress == nil || !sameIdentity(frozen, p.Identity) || frozen.SampleSerial != r.modelFrame.sample {
 		return R37NodePacketFact{}, ErrConflict
 	}
 	out := R37NodePacketFact{Stats: r.modelFrame.stats, Runs: len(p.Passes[0].Runs)}
