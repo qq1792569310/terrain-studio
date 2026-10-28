@@ -4,6 +4,10 @@
 
 ## Game标量执行与发布合同
 
+[R36 local旧hint合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)仅修Game GEOA-alpha／KMTA的local取键历史，不排序或新增非单调源拒绝。F0从window.first开始，正常F1沿旧hint并按signed键帧向后搜索；before-first fallback前保存delta，末尾right回绕及R34逐f32数学不改。单键即使F1不写raw也接纳left，空window／无compiled不搜索；旧冷F1／越window组合按一次兼容seed处理。scalar global、节点vec3、RGB／TXAN和FX数学不由此扩大。
+
+同Time不同历史可有不同raw／byte，现Sample／snapshot／packet须消费真实冻结结果；仅hint不同而正文相同仍可命中缓存，不能借命中丢host nextState。正常loop和pause不清F；pending／新Scene只重封不搜索。新GPU只见证同源同Time两历史的实际AlphaRef4分界，公开真实时钟自然loop另独立承证，不能在终值seek后声称历史保持。正式期望与集中实际结果按R36计划及唯一当前表，不将文档合同冒作运行通过。
+
 [R34完整标量合同](R34-NATIVE-SCALAR-PLAN.md)将Game GEOA-alpha／KMTA与Legacy reader分域：显式新入口／FullKey及源策略，普通无RIBB、派生与混合共享同一标量读域。SEQS跨度用于global pair；负差只加一次D，零den为mode0，delta／den各落f32后相除。完整0..3模式、逐f32 Horner／累加及Hermite右槽quirk保原指令次序，不能只换period或只修linear。原TRS／RGB／TXAN／PRE2／RIBB轨道不因此改算法。
 
 无编译键和F1空／单窗口返回不写，保实例前值；F0空窗口默认1、单键保bits，多键依真实pair。GEOA COMISS／JA允许运算产生的NaN透传及-0保符号，不能用统一finite拒绝／f64规避；KMTA只按已交伪码和byte消费者层级承证，不冒独立ASM全payload／FP环境。既有R31 opacity／layer byte／combined、AlphaRef和shader保持，矩阵／相机／源资格仍严格。

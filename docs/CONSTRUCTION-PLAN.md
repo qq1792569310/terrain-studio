@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R35 Game KGTR／KGSC资料补交附记](R35-GAME-VEC3-EVIDENCE-REQUEST.md#2026-10-28连续补交附记九体与后端已收仅节点cursor写者未交)；R36已证local标量历史修复设计并行。顺序仍先War3 1.27真实渲染一致，后KKWE真实编辑；R34已封计划／报告冻结。 |
-| 版本 | 实际产品保持0.17.14及clean54ce执行来源；R36的0.17.15只是设计候选，未授版本源或构建。资料维护保存不替代[R34限定验收](ACCEPTANCE-0.17.14.md)的真实来源。 |
-| 阶段 | [r5／r6裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r2.json)已撤九体与143B后端请求，仅M+18节点cursor实际写者未交；[用户确认尚未补交](../tmp/r35-native-vector-intake-20261028/root/user-cursor-gap-r0.json)，新交付前不重复索取。R36设计齐、产品未授权；完整目标active，旧blocked计数不沿用。 |
-| 基线提交 | 本次资料维护基线eb7ad1848a71b49550eefe702ec8c762c75dcea2；实际产品、CPU／race／GPU及公开维护保存冷开仍为clean54ce4c664c05d9431a9c471b1d44b1109b557a2b。后续说明保存不冒实际构建来源。 |
-| 允许的未提交改动 | [本次精确授予](../tmp/r35-native-vector-intake-20261028/root/intake-docs-grant-r3.json)仅原R35请求日期追加、施工本表、README原入口说明和c/intake-docs-facts-r3.json；R36 tmp设计按原授予保存。历史、R34计划／报告及产品／测试／工具／gold／源快照均保持。 |
-| 本批白名单 | docs/R35-GAME-VEC3-EVIDENCE-REQUEST.md仅追加并保原8471B前缀、docs/CONSTRUCTION-PLAN.md仅顶部十字段、README.md仅原R35入口；不更新历史索引，不先写R36正式计划／API／测试预算。 |
-| 下一步 | R35等待用户侧实际交付M+0x18每节点采样tuple的分配／冷索引初值／clone复制／reset真实写者，再定向审入；此前不再发同项请求。根源审本次维护并串行保存后，另授R36正式计划；不将local修复称完整vec3完成。 |
-| 禁做项 | 不改产品／测试／工具／gold／历史／R34已封计划报告，不Go／gofmt／类型／测试／构建／产品／HTTP／GPU／进程或原PE／IDA／客户端新取证；不访问config.json及元信息，不算文件hash，不改第三方；owner不操作Git或清理，Git仅根串行，不push／tag／改写历史；不派子或换模型。 |
-| 待证假设 | 唯一原文余项是M+18节点cursor真正写者；A650临时值、obj+2C、80B采样vec3、P+48矩阵、AAD0默认值及清F／清指针不代该tuple初值或复制。九体、t方向及1AB240已收；scalar global与节点cache不借R36 local合同冒闭。 |
-| 最近验证 | 本次仅[既封r2–r4裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r1.json)、[r5](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r5/facts.json)／[r6](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r6/facts.json)和ABC R36设计的静态入账；无新编译／运行或产品通过。既往实际门仍按[R34报告](ACCEPTANCE-0.17.14.md)。 |
+| 轮次 | [R36 Game local标量cursor完整修复](R36-LOCAL-SCALAR-CURSOR-PLAN.md)。R35完整vec3仍按既封补交附记等待唯一M+18写者，不以本轮冒完成；先War3真实渲染一致，后KKWE真实编辑。 |
+| 版本 | 本轮源码按0.17.15接线，尚未构建或验收；实际旧产品仍为[R34／0.17.14](ACCEPTANCE-0.17.14.md)的clean54ce来源。版本源码改动不冒真实EXE通过。 |
+| 阶段 | [正式计划根审](../tmp/r36-local-scalar-cursor-20261028/root/plan-review-r0.json)已过，[整批授予](../tmp/r36-local-scalar-cursor-20261028/root/implementation-grant-r0.json)进入15路径实施；owner仅格式／语法静态，功能门待完整实现保存后根集中执行。完整目标active，KKWE阶段未启动。 |
+| 基线提交 | 当前实施基线ec478dfc200114b1c5323453c2b650dd3ea9050b，原代码基线eb7ad1848a71b49550eefe702ec8c762c75dcea2；旧实际执行源仍54ce4c664c05d9431a9c471b1d44b1109b557a2b。未保存实现不以HEAD冒实际工作区。 |
+| 允许的未提交改动 | 按整批授予的A3、B4、C8共15跟踪路径及本轮各owner临时工具／独立期望／implementation-facts。原地图、R34报告／计划／gold、R35附记及20冻结原件保持，不写验收通过。 |
+| 本批白名单 | A仅classic_scalar.go及新旧两测试；B仅build／rc和两新测试；C仅types.go的Version、新app四子测试及现六文档，临时五工具在c/http-r0新槽。精确路径以[R36计划](R36-LOCAL-SCALAR-CURSOR-PLAN.md)及[版本追加](../tmp/r36-local-scalar-cursor-20261028/root/version-path-addendum-r0.json)为准，无新host业务字段／endpoint／owner。 |
+| 下一步 | ABC源码、独立期望、工具及事实完整停写交根；根源审串行保存后集中四包类型、CPU／race同10主与16新子、唯一GPU162点及公开自然loop／暖恢复／四态／Save冷开。任何失败按实际层保原件，不以静态通过替代。 |
+| 禁做项 | owner不编译、不跑测试／产品／HTTP／GPU或generate／audit，不越白名单，不读或stat配置、不hash、不新原机／PE／IDA／客户端取证、不改第三方；owner不Git或清理，Git仅根串行，不push／tag／改写历史，不派子换模型。 |
+| 待证假设 | local left／兼容seed、真实sizeof／cap及线性工作上界、同Body不同hint接纳与三路／暖冷需实际门验证；不改scalar global、Legacy、NodeVec3、RGB／TXAN／FX／RNG。R35写者尚未补交，新资料前不重复索取。 |
+| 最近验证 | 本轮只有根计划／来源静态审定及owner格式／语法、实际任务telemetry目录/off核验，无新编译或功能通过。既往限定结果只按[R34报告](ACCEPTANCE-0.17.14.md)，不替代本轮验证。 |
 
 ## 本次维护更正记录
 

@@ -19,11 +19,13 @@ type ClassicScalarState struct {
 
 type classicScalarGeo struct {
 	raw   float32
+	left  uint32
 	alpha uint8
 }
 
 type classicScalarLayer struct {
 	raw        float32
+	left       uint32
 	visibility uint8
 }
 
@@ -77,7 +79,30 @@ func (d *ClassicDefinition) QuoteScalar() (ClassicScalarQuote, error) {
 	if l > (math.MaxUint64-n)/ls || g > math.MaxUint64-l-1 || g+l+1 > math.MaxUint64/128 {
 		return ClassicScalarQuote{}, fmt.Errorf("标量状态层或工作计数溢出")
 	}
-	return ClassicScalarQuote{StateBytes: n + l*ls, ResultBytes: uint64(unsafe.Sizeof(ClassicScalarResult{})), WorkspacePeakUpper: 2048, WorkStepsUpper: 128 * (1 + g + l)}, nil
+	work := 128 * (1 + g + l)
+	addLocalKeys := func(t *classicTrack) error {
+		if t == nil || t.compiledCount == 0 || t.global >= 0 {
+			return nil
+		}
+		keys := uint64(len(t.keys))
+		if keys > (math.MaxUint64-work)/8 {
+			return fmt.Errorf("标量局部探键工作计数溢出")
+		}
+		// 一次定位和before-first回退最多各扫一遍；逐绑定计，不按轨道指针合并。
+		work += 8 * keys
+		return nil
+	}
+	for _, geo := range d.geos {
+		if err := addLocalKeys(geo.alpha); err != nil {
+			return ClassicScalarQuote{}, err
+		}
+	}
+	for _, layer := range d.layers {
+		if err := addLocalKeys(layer.alpha); err != nil {
+			return ClassicScalarQuote{}, err
+		}
+	}
+	return ClassicScalarQuote{StateBytes: n + l*ls, ResultBytes: uint64(unsafe.Sizeof(ClassicScalarResult{})), WorkspacePeakUpper: 2048, WorkStepsUpper: work}, nil
 }
 
 func (d *ClassicDefinition) NewScalarState() (*ClassicScalarState, error) {
@@ -86,11 +111,11 @@ func (d *ClassicDefinition) NewScalarState() (*ClassicScalarState, error) {
 	}
 	s := &ClassicScalarState{definition: d.info.Key, opacity: 255, geos: make([]classicScalarGeo, len(d.geos)), layers: make([]classicScalarLayer, len(d.layers))}
 	for i, g := range d.geos {
-		s.geos[i] = classicScalarGeo{raw: g.staticAlpha, alpha: classicPackMaterialAlpha(g.staticAlpha, 1, true)}
+		s.geos[i] = classicScalarGeo{raw: g.staticAlpha, left: math.MaxUint32, alpha: classicPackMaterialAlpha(g.staticAlpha, 1, true)}
 	}
 	for _, m := range d.geometry.Materials {
 		for _, l := range m.Layers {
-			s.layers[l.ID] = classicScalarLayer{raw: l.StaticAlpha, visibility: classicPackMaterialUnit(l.StaticAlpha, true)}
+			s.layers[l.ID] = classicScalarLayer{raw: l.StaticAlpha, left: math.MaxUint32, visibility: classicPackMaterialUnit(l.StaticAlpha, true)}
 		}
 	}
 	return s, nil
@@ -129,22 +154,24 @@ func (d *ClassicDefinition) PrepareScalar(before *ClassicScalarState, in Classic
 		if in.Publication != nil {
 			time = ribTrackTime(g.alpha, time, in.Publication.globals)
 		}
-		if raw, write := d.gameScalar(g.alpha, time, preF); write {
+		if raw, write := d.gameScalar(g.alpha, time, preF, &value.left); write {
 			value.raw = classicScalarClamp(raw)
 			value.alpha = classicPackMaterialAlpha(value.raw, opacity, true)
 		}
 		next.geos[i] = value
 	}
 	for i, layer := range d.layers {
+		value := next.layers[i]
 		time := in.Time
 		if in.Publication != nil {
 			time = ribTrackTime(layer.alpha, time, in.Publication.globals)
 		}
-		if raw, write := d.gameScalar(layer.alpha, time, preF); write {
+		if raw, write := d.gameScalar(layer.alpha, time, preF, &value.left); write {
 			// KMTA保独立比较/byte消费；RawAlpha只是V3最近写入的诊断值。
 			raw = classicScalarClamp(raw)
-			next.layers[i] = classicScalarLayer{raw: raw, visibility: classicPackMaterialUnit(raw, true)}
+			value.raw, value.visibility = raw, classicPackMaterialUnit(raw, true)
 		}
+		next.layers[i] = value
 	}
 	r := &ClassicScalarResult{state: next, info: ClassicScalarResultInfo{DefinitionKey: d.info.Key, PoseKey: pose, Time: in.Time, Domain: ClassicScalarGame, Opacity: in.Opacity, PreF: preF, HasPublication: in.Publication != nil}}
 	r.info.BodyKey = classicScalarBodyKey(next)
@@ -297,11 +324,11 @@ func classicScalarClamp(v float32) float32 {
 	return v
 }
 
-func (d *ClassicDefinition) gameScalar(t *classicTrack, time ClassicTime, preF bool) (float32, bool) {
+func (d *ClassicDefinition) gameScalar(t *classicTrack, time ClassicTime, preF bool, localLeft *uint32) (float32, bool) {
 	if t == nil || t.compiledCount == 0 {
 		return 0, false
 	}
-	a, b, ratio, count, step := d.gameScalarPair(t, time)
+	a, b, ratio, count, step := d.gameScalarPair(t, time, preF, localLeft)
 	if count <= 1 {
 		if preF {
 			return 0, false
@@ -346,7 +373,7 @@ func (d *ClassicDefinition) gameScalar(t *classicTrack, time ClassicTime, preF b
 	return float32(v + term), true
 }
 
-func (d *ClassicDefinition) gameScalarPair(t *classicTrack, time ClassicTime) (a, b *TrackKey, ratio float32, count int, step bool) {
+func (d *ClassicDefinition) gameScalarPair(t *classicTrack, time ClassicTime, preF bool, localLeft *uint32) (a, b *TrackKey, ratio float32, count int, step bool) {
 	window := TrackWindow{Count: len(t.keys)}
 	frame := time.FrameMS
 	period := d.sequences[time.Sequence].End - d.sequences[time.Sequence].Start
@@ -364,22 +391,44 @@ func (d *ClassicDefinition) gameScalarPair(t *classicTrack, time ClassicTime) (a
 		return
 	}
 	first, end := window.First, window.First+count
+	local := t.global < 0 && localLeft != nil
 	if count == 1 {
+		if local {
+			*localLeft = uint32(first)
+		}
 		return &t.keys[first], &t.keys[first], 0, 1, true
 	}
-	low, high := first, end
-	for low < high {
-		mid := low + (high-low)/2
-		if t.keys[mid].Frame <= frame {
-			low = mid + 1
-		} else {
-			high = mid
+	// 冷F1或跨window未清F的旧公开组合只做一次原无状态选点，不冒原生冷cursor。
+	compat := !local || preF && (*localLeft < uint32(first) || *localLeft >= uint32(end))
+	left := first
+	if compat {
+		low, high := first, end
+		for low < high {
+			mid := low + (high-low)/2
+			if t.keys[mid].Frame <= frame {
+				low = mid + 1
+			} else {
+				high = mid
+			}
 		}
+		left = max(first, low-1)
+	} else {
+		if preF {
+			left = int(*localLeft)
+		}
+		left = classicScalarLocalLeft(t.keys, window, left, frame)
 	}
-	left := max(first, low-1)
+	// 原delta使用首次定位的键；fallback换left后仍不能重算。
 	delta := frame - t.keys[left].Frame
 	if left == first && t.keys[left].Frame > frame {
-		left = end - 1
+		if compat {
+			left = end - 1
+		} else {
+			left = classicScalarLocalLeft(t.keys, window, left, d.sequences[time.Sequence].End)
+		}
+	}
+	if local {
+		*localLeft = uint32(left)
 	}
 	right := left + 1
 	if right == end {
@@ -396,4 +445,18 @@ func (d *ClassicDefinition) gameScalarPair(t *classicTrack, time ClassicTime) (a
 		ratio = float32(numerator / denominator)
 	}
 	return &t.keys[left], &t.keys[right], ratio, count, step
+}
+
+// 789830先以signed时间判断是否回first，末槽按unsigned终界保留，否则只向后探键。
+func classicScalarLocalLeft(keys []TrackKey, window TrackWindow, left int, frame int32) int {
+	last := window.First + window.Count - 1
+	if frame < keys[left].Frame {
+		left = window.First
+	} else if uint32(left) >= uint32(last) {
+		return left
+	}
+	for left < last && frame >= keys[left+1].Frame {
+		left++
+	}
+	return left
 }

@@ -4,6 +4,10 @@
 
 ## Game标量的作者与保存依赖
 
+[R36 local cursor合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)将left纳既有opaque运行State和同一逻辑候选，不增加作者字段、文件writer、Undo条目或FX原型。原source／generation不变的更新和同Doc暖恢复保应保hint；换源、新generation及实际新建shore按原事件冷建。接纳前失败保旧State／hint，接纳后B失败保已接纳bundle，重封不Prepare；即使可见BodyKey相同也须保存新State。
+
+公开验收先真正seek0，再仅真实时钟跨1000、自然loop后仅pause到[500,1000)；warm／四态／后继M与P1保历史。Save1独立全成员审计后StrictStop，同EXE新PID冷开Save0并真正seek同T触发F0重选，不能用同帧no-op或旧暖State冒冷建。hint、F、播放控制不落DOO／W3E／WPM；保存写集和完整未写成员仍按原作者净变化及事前输入全文核，不反索Game拥有V3的Undo或Save机制。
+
 [R34完整合同](R34-NATIVE-SCALAR-PLAN.md)的运行carry／preF不是作者字段，不写DOO、W3E、WPM或history。正式Game普通／mixed／岸浪资源显式用新scalar策略；Add／真实重建新generation冷建，Remove／UndoRedo沿既有对象事件创建、退休或同代更新。same-source变换保state／F，真实opacity改变在旧raw上重包且生成新结果，不清F；source／FullKey变更不借旧carry。ScheduleBuild／Water／Shore实际新实例仍在原构造后一次Stand，未受影响实例保原，不泛称所有维护不重选。
 
 scalar候选与既有效果目录／RNG在同一逻辑接纳点提交，之前预算／资源／CPU失败保旧根；之后B Prepare／GPU失败保作者和已接纳bundle数值，旧图保旧身份。重送只重封当前attempt，不能再PrepareScalar／推进clock／抽数。固定只读Scalar投影须绑定冻结逻辑pose与outer帧，不能以新作者revision替代真正Ready／capture。

@@ -4,13 +4,17 @@
 
 ## Game标量模块合同
 
+[R36 local历史修复合同](R36-LOCAL-SCALAR-CURSOR-PLAN.md)不增加公开签名、DTO、Info、ABI、源域或Key。只在opaque geo／layer项内增加私有uint32 left，MaxUint32表示未建立local历史；raw／left／byte实际sizeof和cap进入既有Quote／Visitor，State仍不含F、clock、Definition或before链。WorkStepsUpper改按128×(1+G+L)+8×K保守报价，K逐实际local绑定完整keys长度累加；分配前核溢出。
+
+正常local F0从window起点前向搜索，F1沿旧hint；count1先更新left再决定raw no-write，count0／无compiled不seed。冷PreF=true或旧hint越当前window仅一次沿旧完整无状态pair输出并存seed，明确是V3兼容，不冒原Game冷节点cache。global／Legacy及R34四mode后级保持。BodyKey不含left，renderer可按同可见正文reuse；host仍接纳新State，原三路readonly结果、source／Time／pub／attempt强门不改。精确私有签名及失败／暖冷合同按R36计划，阶段与通过项只见唯一当前表。
+
 [R34完整合同](R34-NATIVE-SCALAR-PLAN.md)显式新增`ClassicScalarDomain`（Legacy0／Game1）与两参`CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`，同时选Game材质／标量。旧`CompileClassic`／`CompileClassicGame`保scalar0、原签名及键；Format／Target、ABI和源资格不扩。`ClassicDefinitionInfo.ScalarDomain`保存策略，不从材质名、后缀、SourceVersion或RIBB猜测。
 
 `NewScalarState()`、`ClassicScalarPrepareInput{Time,Opacity,PreF,Publication}`、opaque State／Result、`ClassicScalarResultInfo`及getter精确声明按计划：DefinitionKey是命名类型`ClassicDefinitionKey`，BodyKey／PoseKey才是`[32]byte`。正式方法为`PrepareScalar(before *ClassicScalarState,in ClassicScalarPrepareInput)(*ClassicScalarState,*ClassicScalarResult,error)`。State不含F／clock／Definition／pub或before链；Result只引用next。plainF归宿主，mixed只取publication私有`scalarPreF`，在pose前捕获并随Freeze保存。
 
 新FullKey、逻辑源`S(M(L))`与只允许的`L→S(M(L))`／`M(L)→S(M(L))`严格alias按计划。SharedKey、RuntimeSourceKey与物理FX保原；纯FX不造标量状态或源。A新增`ClassicSampleInput.Scalar`；B新增`ClassicScalarResultSource.ResolveClassicScalarResult(ObjectID,AssetKey,LogicalSourceKey)(*mdx.ClassicScalarResult,error)`、`ModelFrameInput.ScalarResults`及`DerivedModelFrame.ScalarResult`。C冻结同Doc／revision／simulation的真实对象来源目录，B守现frame、FullKey／Time／Opacity／mixed PoseKey，不新增scope框架或声称三参resolver能拒任意伪造跨Doc替换。
 
-宿主逻辑候选是唯一carry owner，沿effect_frame既有339–353完整接纳点提交。此前失败回滚；此后renderer／GPU失败保已接纳bundle。重送／同Doc新Scene仅pose=false／Freeze重封outer，满足新的attempt序号，不Advance／PrepareScalar／tick／Stand／抽随机。Result不含current attempt；SampleKey仅清新增Scalar及现Pub引用，保既有definition指针和Equivalent依赖。body／pose证明与原source／camera／generation门不放松。
+宿主逻辑候选是唯一carry owner，沿effect_frame既有完整接纳点提交。此前失败回滚；此后renderer／GPU失败保已接纳bundle。重送／同Doc新Scene仅pose=false／Freeze重封outer，满足新的attempt序号，不Advance／PrepareScalar／tick／Stand／抽随机。Result不含current attempt；SampleKey仅清新增Scalar及现Pub引用，保既有definition指针和Equivalent依赖。body／pose证明与原source／camera／generation门不放松。
 
 `QuoteScalar()`及`VisitClassicScalarAllocations`按真根并集计State／Result共享正文、候选峰值与实际header；访问者回调owner按allocation identity去重，预测sizeof不是免计。现playback页可选`Scalar`及Effects三family首条`ShoreScalars`只读冻结bits／byte，精确DTO见计划，不在查询时Sample、不新endpoint／控制／数组dump；逻辑接纳pending不能冒作已呈现，须与既有Ready／capture绑定。实施及验证只按唯一当前表和根整批授予。
 

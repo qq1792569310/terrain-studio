@@ -151,12 +151,12 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 	t.Run("signed_wrap_and_f32_ratio", func(t *testing.T) {
 		seq := `Sequences 1 { Anim "Stand" { Interval {0,33554435}, } }`
 		d, _ := r34ScalarCompile(t, r34ScalarSource(seq, "", "Alpha 2 { Linear,0:0,33554435:"+r31AppearanceNumber(0x3d008040)+",}", "static Alpha 1,"), ClassicBinaryMDX)
-		_, _, ratio, count, step := d.gameScalarPair(d.geos[0].alpha, ClassicTime{Sequence: 0, FrameMS: 16777217})
+		_, _, ratio, count, step := d.gameScalarPair(d.geos[0].alpha, ClassicTime{Sequence: 0, FrameMS: 16777217}, false, nil)
 		if math.Float32bits(ratio) != 0x3efffffe || count != 2 || step {
 			t.Fatal("整数分别落f32的商不符", ratio, count, step)
 		}
 		wrap, _ := r34ScalarCompile(t, r34ScalarSource(`Sequences 1 { Anim "Stand" { Interval {0,700}, } }`, "GlobalSequences 1 { Duration 4294967295, }", "Alpha 2 { Linear,GlobalSeqId 0,0:0,2147483640:0.5,}", "static Alpha 1,"), ClassicTextMDL)
-		_, _, ratio, count, step = wrap.gameScalarPair(wrap.geos[0].alpha, ClassicTime{Sequence: 0, GlobalElapsedMS: 2147483650})
+		_, _, ratio, count, step = wrap.gameScalarPair(wrap.geos[0].alpha, ClassicTime{Sequence: 0, GlobalElapsedMS: 2147483650}, false, nil)
 		if math.Float32bits(ratio) != 0x3f800003 || count != 2 || step {
 			t.Fatal("signed差/一次补跨度与回绕商不符", ratio, count, step)
 		}
@@ -176,7 +176,7 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 	})
 	t.Run("hermite_raw_slot_quirk", func(t *testing.T) {
 		d, _ := r34ScalarCompile(t, r34ScalarSource("", "", "Alpha 2 { Hermite,0:0,InTan 0,OutTan 0,700:1,InTan 0,OutTan 0,}", "static Alpha 1,"), ClassicBinaryMDX)
-		raw, write := d.gameScalar(d.geos[0].alpha, ClassicTime{Sequence: 0, FrameMS: 350}, false)
+		raw, write := d.gameScalar(d.geos[0].alpha, ClassicTime{Sequence: 0, FrameMS: 350}, false, nil)
 		if !write || math.Float32bits(raw) != 0xbe000000 {
 			t.Fatal("右InTan/Value裸槽被按课本调换", raw, write)
 		}
@@ -311,7 +311,7 @@ func TestR34ClassicGameScalarExecution(t *testing.T) {
 			t.Fatal("非sizeclass整齐目录未达5/5", d.Info())
 		}
 		q, err := d.QuoteScalar()
-		if err != nil || unsafe.Sizeof(ClassicScalarState{}) != 88 || unsafe.Sizeof(ClassicScalarResultInfo{}) != 112 || unsafe.Sizeof(ClassicScalarResult{}) != 120 || unsafe.Sizeof(ClassicDefinitionInfo{}) != 184 || unsafe.Sizeof(ClassicDefinition{}) != 560 || q.StateBytes != 168 || q.ResultBytes != 120 || q.WorkspacePeakUpper != 2048 || q.WorkStepsUpper != 1408 {
+		if err != nil || unsafe.Sizeof(ClassicScalarState{}) != 88 || unsafe.Sizeof(ClassicScalarResultInfo{}) != 112 || unsafe.Sizeof(ClassicScalarResult{}) != 120 || unsafe.Sizeof(ClassicDefinitionInfo{}) != 184 || unsafe.Sizeof(ClassicDefinition{}) != 560 || q.StateBytes != 208 || q.ResultBytes != 120 || q.WorkspacePeakUpper != 2048 || q.WorkStepsUpper != 1408 {
 			t.Fatal("真实布局/前置报价与合同不同", q, err)
 		}
 		before, _ := d.NewScalarState()
