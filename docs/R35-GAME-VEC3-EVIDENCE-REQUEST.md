@@ -64,3 +64,19 @@ R34共同八体、78A1B0、float copier、标量loader／F和Horner原件已有�
 - [classic_sample_key.go](../internal/war3/mdx/classic_sample_key.go)与[classic_publication.go](../internal/war3/mdx/classic_publication.go)：缓存等价及proof必须与真实vec3读取一致；不能仅换数学而留下旧证明，也不先关缓存或复用R34标量carry框架。
 
 当前只收九体的既有文字及精确引用。若原文已经交付，给准确文件／行／地址即可；不重复77AAD0、两caller、R34共同八体／loader／F／Horner、789E30／789940，不索原PE、整引擎或原机全帧，不要求Game具有V3 Undo／HTTP／Save机制。只有补文后的完整源审才能另行授产品计划；本次无算法施工、类型／测试／产品／HTTP／GPU执行或新版本。
+
+## 2026-10-28连续补交附记：九体与后端已收，仅节点cursor写者未交
+
+依据[本次日期维护授予](../tmp/r35-native-vector-intake-20261028/root/intake-docs-grant-r3.json)、[首轮补交裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r1.json)及[r5／r6增量裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r2.json)，上文原8471B按[冻结副本事实](../tmp/r35-native-vector-intake-20261028/root/maintenance-baseline-r0/facts.json)逐字节保留，以下更正其形成时的等待状态，不重写旧请求或R34原件。
+
+已收并撤回请求：[r2](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r2/facts.json)的九个完整体、两系数表及分派现场；[r3](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r3/facts.json)的1AB240完整143B后端；[r4](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r4/facts.json)的当前48B矩阵栈及KGSC进入basis链。九体不再等待，143B后端不再索取。仅采本调用域的正面事实，不把省略片段当完整AABB入队门，不外推全引擎都无4×4矩阵。
+
+原补文“向量与标量左右镜像／端点内禀反向”及据此怀疑t方向的解释不采。r2原始压栈说明leaf arg0实际为B.In，arg4为B.Value；basis b0..b3位于EBP−20／−16／−12／−8。实际每轴逐f32求值为 (((A.Value×b0＋A.Out×b1)＋B.In×b2)＋B.Value×b3)，并非镜像。t已由既有77AAD0直接写query减取差key，不再索分子写者；两大叶地址差为0x340，原0xB0旁注同样更正。43／46等后续说明沿旧镜像文字的结论不能盖过实际指令。两loader已写满合法使用字段，不为未使用尾槽重复索容量默认值。
+
+[r5冻结事实](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r5/facts.json)、[A增量审查](../tmp/r35-native-vector-intake-20261028/a/cursor-update-review-r1.json)及[r6冻结事实](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r6/facts.json)按形成时版本入账，不追在线Git。本次新增的A650调用临时区、obj+2C变换、80B采样vec3、P+48矩阵输出和AAD0默认0／1，均没有提供M+0x18节点cursor tuple的实际初始化／复制写者；清M+18指针、清F或interp+18也不能替代该正文。
+
+唯一原文余项是：CAnim M+0x18所指每节点采样tuple的实际分配、冷索引初值、clone复制及reset写入片段。已有BB80的节点pointer／B620的tuple+24读侧、九体、77AAD0、1AB240／780230、R34共同体与后端矩阵链均不重索，不要求整factory、原PE、整引擎、原机全帧或V3作者API在Game中存在。
+
+[用户确认](../tmp/r35-native-vector-intake-20261028/root/user-cursor-gap-r0.json)明确回答“尚未补交”。因此记录该唯一余项，等待实际新交付；在此之前不重复索取，也不继续用变换字段或默认值材料冒充cursor写者。局部缺项不转为整个项目blocked，完整目标仍active。
+
+R36独立处理已经证明的Game GEOA-alpha／KMTA local旧hint历史，当前仅有[根设计授予](../tmp/r36-local-scalar-cursor-20261028/root/design-grant-r0.json)及[A核心设计](../tmp/r36-local-scalar-cursor-20261028/a/local-cursor-design-r0.md)、[B渲染验证设计](../tmp/r36-local-scalar-cursor-20261028/b/render-validation-design-r0.md)、[C宿主验证设计](../tmp/r36-local-scalar-cursor-20261028/c/host-validation-design-r0.md)。设计并行不表示R35完成，不改变未证scalar global、Legacy、NodeVec3或FX／RNG；本次仍无产品、API、测试／工具施工、正式gold、新版本构建或运行通过。后续正式计划须由根另授，当前状态只见施工顶部十字段。

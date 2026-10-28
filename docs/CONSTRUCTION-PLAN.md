@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-28） |
 |---|---|
-| 轮次 | [R35 Game KGTR／KGSC完整vec3资料门](R35-GAME-VEC3-EVIDENCE-REQUEST.md)。[R34／0.17.14限定验收](ACCEPTANCE-0.17.14.md)和已封计划冻结；顺序仍先War3 1.27真实渲染一致，后KKWE真实编辑。 |
-| 版本 | 实际产品保持0.17.14及clean54ce执行来源；R34验收保存为2df49751b8d83221228b45993e820ed4387fee87。本轮不授产品或新版本。 |
-| 阶段 | [根源审裁定](../tmp/r35-native-vector-intake-20261028/root/audit-decision-r0.json)已入账77AAD0自身D／P与f32差异及两个完整caller，现仅请求九个具名完整体后再审完整vec3模块；无产品／API／测试预算授权。完整目标active，旧blocked计数不沿用，局部缺体不作全部渲染共同阻塞。 |
-| 基线提交 | 本轮资料维护基线2df49751b8d83221228b45993e820ed4387fee87；实际构建、CPU／race／GPU及公开维护保存冷开仍为clean54ce4c664c05d9431a9c471b1d44b1109b557a2b。本轮说明保存不替代[R34真实执行来源](ACCEPTANCE-0.17.14.md)。 |
-| 允许的未提交改动 | [精确三文档授予](../tmp/r35-native-vector-intake-20261028/root/request-docs-grant-r0.json)仅新R35资料请求、施工顶部十字段、README一入口及c/request-docs-facts-r0.json。所有历史、R34报告／已封计划、产品／测试／工具／gold／源快照保持。 |
-| 本批白名单 | docs/R35-GAME-VEC3-EVIDENCE-REQUEST.md、docs/CONSTRUCTION-PLAN.md仅本表、README.md仅一条R35资料入口；不改历史索引，不预建接口／实施计划或预算。 |
-| 下一步 | 用户侧只补4个cubic wrapper／leaf、2个索引搜索、789830及2个vec3 loader共九体的完整文字和必要引用；81BD40／81BC30可一体＋完整差异对照。已有77AAD0、两caller和R34共同体不重索；齐后再审KGTR／KGSC完整节点／mixed／proof消费者，不拆ratio半模块。 |
-| 禁做项 | 不改产品／测试／工具／历史／R34已封计划报告，不Go／gofmt／类型／测试／构建／产品／HTTP／GPU／进程或PE／IDA／客户端新取证；不访问config.json及元信息、不算文件hash、不改第三方；owner不操作Git或清理；Git仅根串行，不push／tag／改写历史，不派子或换模型。 |
-| 待证假设 | 九体目录长度1518B不是正文已交；三分量cubic、搜索ABI／边界及loader到compiled字段尚需原文。KGTR临时零、KGSC临时1及返回状态不能套R34标量carry／no-write；KGRT mode3 identity已收，其它domain不扩为本候选前置。 |
-| 最近验证 | 本轮仅[r0五份](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r0/facts.json)与[r1两份](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r1/facts.json)快照逐字节一致和具名源码审阅，未新编译／运行。BB80／B620为外部untracked既有文件，按大小／mtime／copyByteEqual采纳，不冒Git收录；此前实际门只沿[R34报告](ACCEPTANCE-0.17.14.md)。 |
+| 轮次 | [R35 Game KGTR／KGSC资料补交附记](R35-GAME-VEC3-EVIDENCE-REQUEST.md#2026-10-28连续补交附记九体与后端已收仅节点cursor写者未交)；R36已证local标量历史修复设计并行。顺序仍先War3 1.27真实渲染一致，后KKWE真实编辑；R34已封计划／报告冻结。 |
+| 版本 | 实际产品保持0.17.14及clean54ce执行来源；R36的0.17.15只是设计候选，未授版本源或构建。资料维护保存不替代[R34限定验收](ACCEPTANCE-0.17.14.md)的真实来源。 |
+| 阶段 | [r5／r6裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r2.json)已撤九体与143B后端请求，仅M+18节点cursor实际写者未交；[用户确认尚未补交](../tmp/r35-native-vector-intake-20261028/root/user-cursor-gap-r0.json)，新交付前不重复索取。R36设计齐、产品未授权；完整目标active，旧blocked计数不沿用。 |
+| 基线提交 | 本次资料维护基线eb7ad1848a71b49550eefe702ec8c762c75dcea2；实际产品、CPU／race／GPU及公开维护保存冷开仍为clean54ce4c664c05d9431a9c471b1d44b1109b557a2b。后续说明保存不冒实际构建来源。 |
+| 允许的未提交改动 | [本次精确授予](../tmp/r35-native-vector-intake-20261028/root/intake-docs-grant-r3.json)仅原R35请求日期追加、施工本表、README原入口说明和c/intake-docs-facts-r3.json；R36 tmp设计按原授予保存。历史、R34计划／报告及产品／测试／工具／gold／源快照均保持。 |
+| 本批白名单 | docs/R35-GAME-VEC3-EVIDENCE-REQUEST.md仅追加并保原8471B前缀、docs/CONSTRUCTION-PLAN.md仅顶部十字段、README.md仅原R35入口；不更新历史索引，不先写R36正式计划／API／测试预算。 |
+| 下一步 | R35等待用户侧实际交付M+0x18每节点采样tuple的分配／冷索引初值／clone复制／reset真实写者，再定向审入；此前不再发同项请求。根源审本次维护并串行保存后，另授R36正式计划；不将local修复称完整vec3完成。 |
+| 禁做项 | 不改产品／测试／工具／gold／历史／R34已封计划报告，不Go／gofmt／类型／测试／构建／产品／HTTP／GPU／进程或原PE／IDA／客户端新取证；不访问config.json及元信息，不算文件hash，不改第三方；owner不操作Git或清理，Git仅根串行，不push／tag／改写历史；不派子或换模型。 |
+| 待证假设 | 唯一原文余项是M+18节点cursor真正写者；A650临时值、obj+2C、80B采样vec3、P+48矩阵、AAD0默认值及清F／清指针不代该tuple初值或复制。九体、t方向及1AB240已收；scalar global与节点cache不借R36 local合同冒闭。 |
+| 最近验证 | 本次仅[既封r2–r4裁定](../tmp/r35-native-vector-intake-20261028/root/intake-decision-r1.json)、[r5](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r5/facts.json)／[r6](../tmp/r35-native-vector-intake-20261028/root/source-snapshot-r6/facts.json)和ABC R36设计的静态入账；无新编译／运行或产品通过。既往实际门仍按[R34报告](ACCEPTANCE-0.17.14.md)。 |
 
 ## 本次维护更正记录
 
