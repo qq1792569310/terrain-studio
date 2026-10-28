@@ -72,10 +72,15 @@ func r39HostSortBinary(t *testing.T, source []byte) []byte {
 // 复用既有正式水岸／普通母本，另建归档副本后重新Open，不改母本或手填Definition。
 func r39HostPrepared(t *testing.T, derived bool) (*sceneimport.Prepared, *editdoc.Document) {
 	t.Helper()
-	base, previous := r33AppPrepared(t, true, false, !derived)
+	var base *sceneimport.Prepared
+	var previous *editdoc.Document
 	member := "ordinary0.mdx"
 	if derived {
+		base, previous = r33AppPrepared(t, true, false, false)
 		member = `shore\good\good0.mdl`
+	} else {
+		// 普通混合源使用已有合法母本；R33混合岸浪前置要求三族各一完整槽。
+		base, previous = r36HostPrepared(t, true, true)
 	}
 	model, err := previous.ReadOriginalMember(member)
 	if err != nil {

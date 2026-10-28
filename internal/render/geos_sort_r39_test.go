@@ -285,9 +285,13 @@ func R39TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 			if pub == nil {
 				t.Fatal("R39真实Ribbon缺同owner publication", id)
 			}
+			if pub.Info().PreviewGlobalElapsedMS != global {
+				t.Fatal("R39共同owner的preview global与冻结头不同", id, pub.Info().PreviewGlobalElapsedMS, global)
+			}
 			tm, ok = pub.ClassicInput(255).Time, true
 		}
-		if !ok || tm.GlobalElapsedMS != global {
+		// publication的visual GLBS在自身正文中；不把preview global回填ClassicInput.Time。
+		if !ok || a.Ribbon == nil && tm.GlobalElapsedMS != global {
 			t.Fatal("R39冻结Time缺项或global不同域", id, tm, global)
 		}
 		allTimes[id] = r34ScalarBinding{asset: a.Key, source: a.SourceKey, time: tm}
@@ -723,11 +727,21 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 		words := r.modelFrame.q24[0].words
 		r30FinishFrame(r, r13Freeze(t, r))
 		warm := r29Recover(t, r, s)
+		// r29Recover经r4Open重建默认相机；距离逐Prepare依Eye，比较完整字前恢复同一真实view。
+		if err := warm.SetView(r.view); err != nil {
+			t.Fatal(err)
+		}
 		if err := warm.PrepareModelFrame(R39TestNextInput(warm, in)); err != nil {
 			t.Fatal(err)
 		}
-		if !reflect.DeepEqual(warm.scene.modelTokens, r.scene.modelTokens) || warm.scene.modelCatalog != r.scene.modelCatalog || warm.modelFrame.q24[0].words != words {
-			t.Fatal("M2暖恢复丢原token/完整排序字")
+		if !reflect.DeepEqual(warm.scene.modelTokens, r.scene.modelTokens) {
+			t.Fatal("M2暖恢复丢原token目录")
+		}
+		if warm.scene.modelCatalog != r.scene.modelCatalog {
+			t.Fatal("M2暖恢复改变完整来源目录")
+		}
+		if warm.modelFrame.q24[0].words != words {
+			t.Fatal("M2暖恢复同view未保完整排序字", warm.modelFrame.q24[0].words, words)
 		}
 		r30FinishFrame(warm, r13Freeze(t, warm))
 	})

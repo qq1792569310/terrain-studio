@@ -132,6 +132,16 @@ func r39ScenePrepared(t *testing.T) (*Prepared, *editdoc.Document) {
 	for _, model := range prepared.Scene.Models {
 		r39SceneCheckCenter(t, model)
 	}
+	// 同Doc恢复沿正式宿主接纳顺序读取Native根，不绕过恢复资格门。
+	if prepared.Scene.NativePoints == nil {
+		t.Fatal("正式冷准备缺少Native运行根")
+	}
+	if err = document.BindNativePoints(prepared.Scene.DocID, prepared.Scene.Revision, prepared.Scene.NativePoints); err != nil {
+		t.Fatal("绑定Native运行根：", err)
+	}
+	if err = document.BindPathingRules(prepared.PathingRules); err != nil {
+		t.Fatal("绑定同版寻路规则：", err)
+	}
 	return prepared, document
 }
 
