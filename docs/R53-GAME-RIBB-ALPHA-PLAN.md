@@ -65,3 +65,7 @@ func ribbonGameAlphaByte(v float32) uint32
 临时目录`tmp/r53-game-ribb-alpha-20261030/`上限128MiB，共享cache除外；buildwork／test.exe仅本版新`bin/0.17.29/verification/`槽。根[环境](../tmp/r53-game-ribb-alpha-20261030/root/environment-r0/environment.json)及[初始实际off](../tmp/r53-game-ribb-alpha-20261030/root/environment-r0/result.json)供后续必要gofmt／生产包build／受改测试一次gopls继承，实际go-env按所录范围使用，不外推逐子进程回读。owner不执行函数／产品／HTTP、Git或清理；旧拒清不触碰、重试／绕过，不读或stat配置、不算文件hash或取原PE／IDA／原软件新证。
 
 本计划不证明原CRT进程异常副作用、完整FP状态、KRCO完整setter精度、原机配对像素或完整War3视觉；这些不作为本模块共同前置，KKWE仍排视觉一致之后。
+
+## 6. 实际入口与报告
+
+实际集中入口仍为[根runner](../tmp/r53-game-ribb-alpha-20261030/root/run-related-r0.ps1)，按第5节selection／共同expected执行；回执见[CPU-r1](../tmp/r53-game-ribb-alpha-20261030/root/cpu-r1/summary.json)、[race-r0](../tmp/r53-game-ribb-alpha-20261030/root/race-r0/summary.json)及[正式产品构建](../tmp/r53-game-ribb-alpha-20261030/root/product-build-r0/build-result.json)。HTTP按[冻结manifest](../tmp/r53-game-ribb-alpha-20261030/root/http-frozen-manifest-r0.json)记具体tmp实源，[保存审计命令](../tmp/r53-game-ribb-alpha-20261030/root/save-audit-build-r0/audit-command.json)与工具构建来源分开。首CPU失败、两测试纠错、实际限定结果及清理留存集中见[0.17.29报告](ACCEPTANCE-0.17.29.md)，阶段只见施工表，不回填R51失败或新增GPU结论。
