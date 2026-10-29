@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)首CPU收齐后的夹具修复／前提诊断阶段；完整Goal仍active，KKWE未启动。 |
+| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)CPU-r1收齐后的R3合法输入修复阶段；完整Goal仍active，KKWE未启动。 |
 | 版本 | 源码目标0.17.20，R41产品尚未构建／运行；实际已验仍0.17.19、EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、最终功能来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
-| 阶段 | [首CPU收集](../tmp/r41-game-pre2-visibility-20261029/root/cpu-failure-collection-r0.json)已收齐，非超时：28主／60子通过，2主／2子失败，1主／3子未run。A修已证empty-wire与compiled源映射前提，C按[诊断授予](../tmp/r41-game-pre2-visibility-20261029/root/cpu-diagnostic-c-grant-r2.json)只补目标作者/profile/资源绑定正前提，不猜修产品或跳case。 |
-| 基线提交 | 当前基线613a7b50d9124b8ad30b707444e8f89bcc047f2f已保存首type夹具修复；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028保持。所有后置提交不替实际上一产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，不预填下一修复SHA。 |
-| 允许的未提交改动 | 仅A新增mdx测试的已证源映射修复、C新增app测试的入口正前提诊断、本表十字段及各自具名新facts；保原ordinary/mixed/derived/作者/暖冷断言、原31/65名单，生产／旧测试／工具／oracle／raw与七正式页冻结。 |
-| 本批白名单 | internal/war3/mdx/pre2_visibility_r41_test.go、internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共三跟踪路径；C只后两项及c/cpu-failure-audit-r2.json／c/repair-facts-r2.json，不覆盖旧日志／facts。 |
-| 下一步 | A已证修复与C完整前提诊断齐件停写后根源审并保存，再沿现成四包12组31主65直接子执行诊断CPU-r1，收具体Profile.Error与先前未run项；约11s直接复跑比新建partial框架便宜，不把诊断当PASS。 |
-| 禁做项 | owner只既定环境gofmt／静态，不Go编译／type／test／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改生产或冻结七页／工具／oracle，不伪造Ready或删断言，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
-| 待证假设 | [C只读audit](../tmp/r41-game-pre2-visibility-20261029/c/cpu-failure-audit-r2.json)确认日志缺consumer id与Profile.Error；现有链无无GEOS硬拒，slash已按既有MPQ/内存键折叠规格排除，尚不能唯一归因新归档/产品。仅补完整DOO/QueryPlacements/R036 profile及Scene实际资产诊断，保持所有case失败而不跳过。M18未补交不重问不前置。 |
-| 最近验证 | [types-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-types-r1/summary.json)四包过；[CPU-r0](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r0/summary.json)源613a、12组约11s，scene12子/render15子全过。新mdx empty-wire前提失败、新app ordinary子index panic；后warm_pending及R40 main/两子未run。未race／GPU／产品／HTTP；上一实测仍[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
+| 阶段 | [CPU-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r1/summary.json)全部结束：30主／63子通过，唯新app一主两子正常Fatal，零skip／panic／未run。两子均通过原R036作者／Life255前提，分别因R41白纹理、R16青纹理缺失而profile未Ready；[R3授予](../tmp/r41-game-pre2-visibility-20261029/root/cpu-repair-c-grant-r3.json)仅修新测试输入与读回断言，修复尚未验证。 |
+| 基线提交 | 当前基线f9859f2806f45ef55b0e5c72e39e9ba812b68bba已保存A源映射修复与C完整入口诊断；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028保持。所有后置提交不替实际上一产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，不预填R3修复SHA。 |
+| 允许的未提交改动 | 仅C新增app测试以消费canonical反斜TGA键写原pixel字节，增加公开MPQ只读重开与Document名称／大小／完整正文往返断言，以及本表十字段和具名新facts；保全部case、作者、ordinary/mixed/derived、暖冷与源绑定断言，生产／旧测试／工具／oracle／raw与七正式页冻结。 |
+| 本批白名单 | internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共两跟踪路径；临时仅c/cpu-failure-audit-r3.json／c/repair-facts-r3.json，不覆盖旧失败／facts。 |
+| 下一步 | C修复与静态facts齐件停写后根源审保存，再沿现成四包12组31主65直接子集中复验；新增MPQ／Document往返只写为断言，由根运行，不提前记录PASS或另造partial框架。 |
+| 禁做项 | owner仅既定格式／语法静态，不自行执行Go编译／type／test／MPQ诊断／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改生产／库／读取门或冻结七页／工具／oracle，不伪造Ready或删断言，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
+| 待证假设 | [C只读audit-r3](../tmp/r41-game-pre2-visibility-20261029/c/cpu-failure-audit-r3.json)按实际缺失修正r2推断：本地Hash／内存键折叠不能证明本次Upsert后的真实名称／Document可读。当前错误未证明产品缺陷；只按canonical键写相同纹理并逐层核实际body／pixel，合法接纳与后续原断言仍待集中复验。M18未补交不重问不前置。 |
+| 最近验证 | [types-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-types-r1/summary.json)四包过；[CPU-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r1/summary.json)源f985、四包12组，旧27主41子完整通过，A新增14子通过，新app两子报明确纹理缺失。R3只静态维护，未跑复验／race／GPU／产品／HTTP；上一实测仍[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
 
 ## 本次维护更正记录
 

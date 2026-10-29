@@ -93,26 +93,17 @@ func r41HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 	if err = os.WriteFile(filename, original, 0600); err != nil {
 		t.Fatal(err)
 	}
-	archive, err := mpq.OpenRW(filename)
-	if err != nil {
-		t.Fatal(err)
-	}
 	member := "ordinary0.mdx"
 	if derived {
 		member = "shore\\good\\good0.mdl"
 	}
-	if err = archive.Upsert(member, body); err != nil {
-		_ = archive.Close()
+	members := r41HostMemberExpectations(t, member, body, pixel, model)
+	archive, err := mpq.OpenRW(filename)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, texture := range model.Textures {
-		name := strings.ReplaceAll(texture.Path, "\\", "/")
-		if name == "" {
-			_ = archive.Close()
-			t.Fatal("独立PRE2源缺明确纹理路径")
-		}
-		name = strings.TrimSuffix(name, path.Ext(name)) + ".tga"
-		if err = archive.Upsert(name, pixel); err != nil {
+	for name, expected := range members {
+		if err = archive.Upsert(name, expected); err != nil {
 			_ = archive.Close()
 			t.Fatal(err)
 		}
@@ -120,10 +111,13 @@ func r41HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 	if err = archive.Close(); err != nil {
 		t.Fatal(err)
 	}
+	// 可写句柄成功不证明消费名称可达；只读重开后逐层核真实名称、大小和正文。
+	r41HostArchiveMembers(t, filename, id, members)
 	if err = previous.Close(); err != nil {
 		t.Fatal(err)
 	}
 	prepared, document := r40HostOpen(t, filename, base, "r41-visibility-host", owner.random)
+	r41HostDocumentMembers(t, document, id, members)
 	if derived {
 		if prepared.Shore == nil || !prepared.Shore.Complete() || !prepared.Shore.UsesGameStand() {
 			t.Fatal("PRE2真实派生未保完整Game目录")
@@ -137,6 +131,71 @@ func r41HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 		r41HostOrdinaryTarget(t, prepared, document, id, body, spec)
 	}
 	return prepared, document
+}
+
+func r41HostMemberExpectations(t *testing.T, member string, body, pixel []byte, model *mdx.Model) map[string][]byte {
+	t.Helper()
+	members := map[string][]byte{member: body}
+	for _, texture := range model.Textures {
+		name := strings.ReplaceAll(texture.Path, "\\", "/")
+		if name == "" {
+			t.Fatal("独立PRE2源缺明确纹理路径")
+		}
+		name = strings.ToLower(strings.ReplaceAll(strings.TrimSuffix(name, path.Ext(name))+".tga", "/", "\\"))
+		members[name] = pixel
+	}
+	return members
+}
+
+func r41HostArchiveMembers(t *testing.T, filename, id string, members map[string][]byte) {
+	t.Helper()
+	archive, err := mpq.Open(filename)
+	if err != nil {
+		t.Fatal("PRE2输入只读重开失败", id, err)
+	}
+	sized, ok := archive.(interface{ Size(string) (uint32, error) })
+	if !ok {
+		_ = archive.Close()
+		t.Fatal("PRE2输入归档缺独立大小查询", id)
+	}
+	for name, expected := range members {
+		found, err := mpq.HasNamedMember(archive, name)
+		if err != nil || !found {
+			_ = archive.Close()
+			t.Fatalf("PRE2输入MPQ真实名称缺失 id=%s name=%s found=%t err=%v", id, name, found, err)
+		}
+		size, err := sized.Size(name)
+		if err != nil || uint64(size) != uint64(len(expected)) {
+			_ = archive.Close()
+			t.Fatalf("PRE2输入MPQ大小不同 id=%s name=%s got=%d want=%d err=%v", id, name, size, len(expected), err)
+		}
+		actual, err := archive.Read(name)
+		if err != nil || !bytes.Equal(actual, expected) {
+			_ = archive.Close()
+			t.Fatalf("PRE2输入MPQ正文不同 id=%s name=%s gotBytes=%d wantBytes=%d err=%v", id, name, len(actual), len(expected), err)
+		}
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal("PRE2输入只读关闭失败", id, err)
+	}
+}
+
+func r41HostDocumentMembers(t *testing.T, document *editdoc.Document, id string, members map[string][]byte) {
+	t.Helper()
+	for name, expected := range members {
+		found, err := document.HasOriginalMember(name)
+		if err != nil || !found {
+			t.Fatalf("PRE2输入Document名称缺失 id=%s name=%s found=%t err=%v", id, name, found, err)
+		}
+		size, err := document.OriginalMemberSize(name)
+		if err != nil || size != uint64(len(expected)) {
+			t.Fatalf("PRE2输入Document大小不同 id=%s name=%s got=%d want=%d err=%v", id, name, size, len(expected), err)
+		}
+		actual, err := document.ReadOriginalMember(name)
+		if err != nil || !bytes.Equal(actual, expected) {
+			t.Fatalf("PRE2输入Document正文不同 id=%s name=%s gotBytes=%d wantBytes=%d err=%v", id, name, len(actual), len(expected), err)
+		}
+	}
 }
 
 // 冷根成功不代表目标profile已接纳；先报告完整源前提，不能用[0]panic遮住加载错误。
@@ -397,6 +456,16 @@ func TestR41HostGamePRE2VisibilityLifecycle(t *testing.T) {
 		coldOwner, coldTick := r36HostOwner(t)
 		coldPrepared, coldDocument := r40HostOpen(t, state.SourcePath, formal, "r41-visibility-cold", coldOwner.random)
 		coldBody, coldSpec := r41HostSource(t, "geos_mixed_hermite")
+		coldSource, err := mdx.ParseSource(coldBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		coldPixel, err := document.ReadOriginalMember("native.tga")
+		if err != nil {
+			t.Fatal(err)
+		}
+		coldMembers := r41HostMemberExpectations(t, "ordinary0.mdx", coldBody, coldPixel, coldSource)
+		r41HostDocumentMembers(t, coldDocument, "cold/geos_mixed_hermite", coldMembers)
 		coldObject := r41HostOrdinaryTarget(t, coldPrepared, coldDocument, "cold/geos_mixed_hermite", coldBody, coldSpec)
 		coldDoc, _, coldInput := r36HostInstall(t, coldOwner, coldTick, r33RuntimePrepared(coldPrepared))
 		coldModel := coldDoc.objects[coldObject.ID]
