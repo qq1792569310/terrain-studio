@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R51 Game节点退化归一](R51-GAME-NODE-NORMALIZATION-PLAN.md)实施已保存，首轮CPU有一处新C作者夹具失败，修复待复验。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 目标0.17.28；最近实际产品构建与限定验收仍为[0.17.27](ACCEPTANCE-0.17.27.md)，实际产品／测试来源`f339de19d680928ad57014ccff1bbbdbc8f7c9ea`，执行时clean、前后保持。本轮已有首CPU结果，尚无实际产品构建或完整限定验收结论。 |
-| 阶段 | [根整批授权](../tmp/r51-game-node-ieee-20261030/root/batch-approval-r0.json)范围已实施；CPU-r0收齐5主10子通过、1主1子失败。失败停在新C零缩放子Apply前置能力门；根已审夹具责任并授同文件复用既有双政策冷安装，已补接线、未复验，产品保持。Full C9D0、X／Y及直接DNI2范围不变；Root／Legacy与CameraAnchored保持，公开Z视角／Eye=Target不放宽。 |
-| 基线提交 | 本轮基线`da2e89d`、clean；R51第一实现与首CPU来源为`f295`。R49实际产品／测试仍为f339，产品逻辑5451；本轮夹具纠错检查点尚未保存，不预填未来SHA。R50 flag桥正面一致已闭，不重开。 |
-| 允许的未提交改动 | 当前仅新`internal/app/node_ieee_r51_test.go`零缩放子补普通作者安装链及本表；产品、其它测试和四份合同／入口文档冻结。临时审计只在`tmp/r51-game-node-ieee-20261030/`；历史gold与旧结果原件保持。 |
-| 本批白名单 | 精确A／B／C路径见[R51第4节](R51-GAME-NODE-NORMALIZATION-PLAN.md#4-精确白名单与轻量app边界)。C仅两产品、九旧scene期待及一新app测试，不另加scene主／host/API/clock；维护仅计划／本表／INTERFACES／D01／README。A／C sol max、B terra max，不派生。 |
-| 下一步 | 根保存仅新C夹具与本表的纠错检查点，明确修复尚未复验，再沿原4包6组6主11子／17终态短集集中复验CPU、fresh race、唯一GPU 162点／1scene／1copy及公开保存冷开；不改selection／gold，不增加dirty来源豁免。 |
-| 禁做项 | owner不再重复生产build／gopls，不执行测试函数、产品／HTTP／GPU、Git或清理，不扩其它正式文档／测试目录；原源、Apply及目标断言保持。根已复用临时HTTP／Save工具，不另造；不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，旧拒清不碰／重试／绕过。 |
-| 待证假设 | Full垂直／零ref只属纯核／直接Renderer层，C CPU只证真实SetCamera／作者到逻辑pose接纳／序号，不伪造Renderer Ready／blockRender／Present。CameraAnchored点来源及两pipeline资格保原分域；原Game配对像素／全FP／NaN payload、正常Close等仍未证，不作本轮共同前置。 |
-| 最近验证 | [首CPU原日志](../tmp/r51-game-node-ieee-20261030/root/cpu-r0/execute-app-r51.stdout.log)保留：数学／render及C合法轴相机子通过；C零缩放作者子因r9仅接地形政策，Document缺PlacementPolicy而失败，尚未到目标零缩放pose断言。[独立源码定位](../tmp/r51-game-node-ieee-20261030/c/cpu-r0-author-fixture-audit-r0.md)引用真实生产安装与既有r16／R37惯例，未放宽产品门或改expected。当前补接线未复验；race／GPU／HTTP／Save／冷开尚未执行。本轮[GPU预期](../tmp/r51-game-node-ieee-20261030/b/gpu-expected-r0.json)与[selection](../tmp/r51-game-node-ieee-20261030/b/selection-r0.json)保持，R49清理拒绝未闭与旧拒清保持；tmp上限128MiB，共享cache除外，.28使用新verification槽。 |
+| 轮次 | [R51 Game节点退化归一](R51-GAME-NODE-NORMALIZATION-PLAN.md)分层验证已收齐：[0.17.28记录](ACCEPTANCE-0.17.28.md)的CPU／race／GPU通过，HTTP失败，限定功能验收未闭。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 最近实际产品构建0.17.28，产品／最终测试来源`5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`、执行时clean且前后保持；HTTP实际也是该EXE。最近完成作者／保存审计／冷开限定通过仍为[0.17.27](ACCEPTANCE-0.17.27.md)，不以旧结果补齐本轮。 |
+| 阶段 | Full／X／Y／直接DNI2实现与C夹具补接线已保存，4包6组6主11子CPU-r1及fresh race通过，唯一GPU 162点／1scene／1copy通过，正式产品构建passed。HTTP main-r0 Open后最后已呈现sample126，live Ribbon候选裸Unsupported触发blockRender，暂停job次生拒绝；作者动作0、HTTP PNG0、Save0、独立审计运行0、冷开0。 |
+| 基线提交 | 本轮基线`da2e89d`；第一实现／首CPU为`f29588a7a63b3fc3e55dd15d65c1b2793b9b8e05`，C测试与当时施工表纠错为`5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`，产品逻辑未修。最终CPU／race／GPU／产品／HTTP按5a60c592来源记，tmp工具另按实源；后置维护不替代构建。R50 flag桥已闭不重开。 |
+| 允许的未提交改动 | 当前仅新`docs/ACCEPTANCE-0.17.28.md`、本表、R51计划实际入口／报告引用和README入口；产品、测试、INTERFACES、D01／D02冻结。临时审计只在本轮tmp，历史gold、失败回执与旧结果原件保持。 |
+| 本批白名单 | 仅上述四维护文档；产品范围保[R51第4节](R51-GAME-NODE-NORMALIZATION-PLAN.md#4-精确白名单与轻量app边界)。A／C sol max、B terra max，不派生；不因后继候选扩写本轮产品或测试。 |
+| 下一步 | 根审分层结果／HTTP失败与清理实际回执，串行保存本轮维护。A按既交304／305准备后继R53／0.17.29的KRAL负值／异常转换候选，尚无产品授权；现场缺失败实例／frame／q，不把离线875等算式冒实测，不改旧输入或加等待回填通过。 |
+| 禁做项 | 产品／测试冻结；owner不再Go／build／gopls／功能或启动产品，不改临时HTTP输入、expected、接口／D01，不Git或清理。不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，旧拒清不碰／重试／绕过。 |
+| 待证假设 | 失败态公共Timeline710ms与代表岸浪已接纳FrameMS381不同，实际失败候选实例／frame／q未记录；KRAL后继依据与本次现场归因界分开。Full垂直／零ref只属纯核／直接Renderer层，C CPU只证逻辑pose；原机配对像素、全FP／NaN payload、CameraAnchored及正常Close等仍未证。 |
+| 最近验证 | [CPU-r1](../tmp/r51-game-node-ieee-20261030/root/cpu-r1/summary.json)6主11子全过5.5422418秒；[race-r0](../tmp/r51-game-node-ieee-20261030/root/race-r0/summary.json)同集合无DATA RACE、10.2845864秒；[GPU-r0](../tmp/r51-game-node-ieee-20261030/root/gpu-r0/summary.json)162点通过2.8491237秒，编译另计，图已由根查看。[HTTP失败态](../tmp/r51-game-node-ieee-20261030/root/http-main-r0-failure-state-r0.json)保原，PID197320已[严格controlled_stop](../tmp/r51-game-node-ieee-20261030/c/http-r0/stop/main-failed-r0/summary.json)。[清理](../tmp/r51-game-node-ieee-20261030/root/cleanup-result-r0.json)确尝试本轮13 test.exe＋1中间EXE／402478488B，CreateProcess前自动审批blocked by policy，未派发／删除0／未闭，无重试；[tmp形成时快照](../tmp/r51-game-node-ieee-20261030/root/tmp-budget-r0.json)3552869B／128MiB、共享cache除外、非实时。 |
 
 ## 本次维护更正记录
 

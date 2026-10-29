@@ -68,6 +68,10 @@ B新CPU为`TestR51GameNodeNormalizationConsumers/parallel_camera_ordinary_derive
 
 唯一`TestR51GameNodeNormalizationGPU`沿[B已独立冻结预期](../tmp/r51-game-node-ieee-20261030/b/gpu-expected-r0.json)：512²，一scene／一copy；真实`app.Camera.View`由斜视Eye(0,-600,800)到水平Eye(600,0,128)／Target(0,0,128)，FOV=π/2、Near1／Far2000，黑Clear。同源HELP LockX／无KGRT BONE／PRE2／RIBB与YZ三角；单位根坏实例及绕Z+45°有限邻居，红(310,265)／黑(201,265)各半径4，共162控点。tick3000→Step .25/tick3500保有限旧体；tick4000新相机pose先实际Prepare接纳，再Step .25/tick4250接纳后继sample，最后只copy一次，不混事件。旧PRE2 PoolSlot及已提交环槽与head scratch分开，finite旧点／NaN新点可以并存；不称原机像素或FX独立面积。
 
-HTTP沿根从R49复制适配的六脚本和六份Save审计临时源，只改.27→.28、R49／r49→R51／r51及本轮目录；R45已封地图／expected、POLICY／NOTICE与0.17.24输入门保持，不另造工具。[准备回执](../tmp/r51-game-node-ieee-20261030/root/http-audit-tool-preparation-r0.json)仅记录静态语法，未构建／执行。实际流程核公开相机新帧、作者四态、暖恢复、Save1／独立审计及同EXE新PID冷开Save0；旧输入不含本轮目标相机位，不冒退化确值，不新MPQ或矩阵读面。精确类别与目标消费者由CPU／唯一GPU承证。正常Close／device-loss、全FP／NaN payload、原Game配对图及完整视觉／KKWE编辑保原边界。
+HTTP沿根从R49复制适配的六脚本和六份Save审计临时源，只改.27→.28、R49／r49→R51／r51及本轮目录；R45已封地图／expected、POLICY／NOTICE与0.17.24输入门保持，不另造工具。[准备回执](../tmp/r51-game-node-ieee-20261030/root/http-audit-tool-preparation-r0.json)只记录形成时静态语法，实际执行另见第6节。冻结流程要求核公开相机新帧、作者四态、暖恢复、Save1／独立审计及同EXE新PID冷开Save0；旧输入不含本轮目标相机位，不冒退化确值，不新MPQ或矩阵读面。精确类别与目标消费者由CPU／唯一GPU承证。正常Close／device-loss、全FP／NaN payload、原Game配对图及完整视觉／KKWE编辑保原边界。
 
 临时目录`tmp/r51-game-node-ieee-20261030/`上限128MiB，共享cache除外；buildwork／test.exe只用`bin/0.17.28/verification/`全新槽。owner仅在根实际隔离环境做必要gofmt／生产包build／新受改测试一次gopls，Go显式继承TEST_TELEMETRY_DIR／off并记实际go-env，不外推逐构建子进程回读。旧拒清目标不碰／不重试／不绕过，不读或stat配置、不算文件hash或改第三方；功能结果只由根集中执行后记录。
+
+## 6. 实际入口与结果引用
+
+[集中运行器](../tmp/r51-game-node-ieee-20261030/root/run-related-r0.ps1)消费第5节固定selection；实际CPU／race／GPU回执分别为[cpu-r1](../tmp/r51-game-node-ieee-20261030/root/cpu-r1/summary.json)、[race-r0](../tmp/r51-game-node-ieee-20261030/root/race-r0/summary.json)、[gpu-r0](../tmp/r51-game-node-ieee-20261030/root/gpu-r0/summary.json)。产品入口见[实际构建](../tmp/r51-game-node-ieee-20261030/root/product-build-r0/build-result.json)，HTTP实源见[冻结manifest](../tmp/r51-game-node-ieee-20261030/root/http-frozen-manifest-r0.json)；[main-r0失败原件](../tmp/r51-game-node-ieee-20261030/c/http-r0/invoke/main-r0/report/failure.json)与[保存失败态](../tmp/r51-game-node-ieee-20261030/root/http-main-r0-failure-state-r0.json)不回填成通过。分层结果、首CPU夹具纠错、未运行范围及清理事实集中见[0.17.28记录](ACCEPTANCE-0.17.28.md)，当前阶段只见施工表。
