@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)真实主流程通过／冷相机失败后的R5宿主修复阶段；完整Goal仍active，KKWE未启动，R41尚未验收。 |
-| 版本 | 本轮实建0.17.20、EXE21148160B／ticks639288424504906807，实际来源clean 9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce；主链部分通过、冷开未闭，不能表述为已验版本。上一限定已验仍0.17.19、来源3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
-| 阶段 | [真实失败收集](../tmp/r41-game-pre2-visibility-20261029/root/http-cold-failure-collection-r0.json)已收齐：9cfa CPU／race各31主65子、GPU405、主HTTP main-r1暖恢复／新帧／Save1及26成员独立audit通过；同EXE新PID228764冷开在相机后新Present等待失败，sample137报PRE2身份冲突。全部进程已StrictStop；[R5授予](../tmp/r41-game-pre2-visibility-20261029/root/http-cold-repair-grant-r5.json)修宿主同attempt View，尚待保存复验。 |
-| 基线提交 | 当前修复基线9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028及历次失败／修复原件保持。9cfa实际CPU／race／GPU／主HTTP与冷失败各保原范围，不预填R5提交或新构建SHA。 |
-| 允许的未提交改动 | 仅C在playback.go发布时复用现status.View，在原新增app测试warm子内追加固定交错／零renderer真实拒绝／无runtime保留断言，以及本表十字段与具名新facts。31主65子不变，原case／作者／暖冷／source与所有renderer身份门保持；其它生产／旧测试／工具／oracle／raw与七正式页冻结。 |
-| 本批白名单 | internal/app/playback.go、internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共三跟踪路径；临时仅c/http-cold-failure-audit-r0.json／c/repair-facts-r5.json，不覆盖旧失败／facts。 |
-| 下一步 | C齐件停写后根源审保存；沿原四包12组CPU／race各31主65子集中复验，不另造runner。新槽构建0.17.20后，同新EXE重做main Save1／26成员audit／PNG／StrictStop及新PID cold Save0／第二PNG／StrictStop；纯渲染未改，GPU405沿用9cfa来源。 |
-| 禁做项 | owner仅既定telemetry／off环境gofmt及静态，不自行执行编译／type／test／MPQ诊断／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改renderer／纯核／接口／读取门或冻结七页／工具／oracle，不删原断言或吞真实失败，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
-| 待证假设 | [C冷开audit](../tmp/r41-game-pre2-visibility-20261029/c/http-cold-failure-audit-r0.json)与B源审确认Tick的SetView和发布间可夹入期望相机更新；失败瞬间snapshot／renderer两端相机值未直读，不能拿后态View2回填。R5只取已接纳status.View，保下一tick cameraPending及所有job／Present门；手动View的CPU片段不冒真实SetView／Present。M18未补交不重问不前置。 |
-| 最近验证 | 9cfa CPU31／65为9.5342948s，race31／65为29.0294986s；GPU405与[主HTTP](../tmp/r41-game-pre2-visibility-20261029/root/http-main-r1/result.json)／Save1／audit26通过。[冷开](../tmp/r41-game-pre2-visibility-20261029/root/http-reopen-r0/failure.json)180s相机后等待失败，已StrictStop。R5仅格式／静态，未运行新增断言或新产品；上一完整限定报告仍[0.17.19](ACCEPTANCE-0.17.19.md)。 |
+| 轮次 | [R41／0.17.20限定验收](ACCEPTANCE-0.17.20.md)功能收齐并文档收口；完整Goal仍active，KKWE未启动。 |
+| 版本 | 限定已验0.17.20，EXE21147648B／ticks639288445696903901，CLI／PE／应用同版，实际产品与最终CPU／race／HTTP来源clean a87effb4d31d52af8d50be88cef675db0932383d；GPU405与侧车仍为9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce实际来源。 |
+| 阶段 | [最终HTTP审定](../tmp/r41-game-pre2-visibility-20261029/root/http-review-r1.json)确认main-r2 Save1／作者四态／暖恢复／新帧与26成员独立audit、同EXE新PID冷Save0／最终redone／P1及新帧通过；两新产品PNG由根查看，两进程StrictStop。R5已提交并复验，先前冷失败及所有首次失败原件保留。 |
+| 基线提交 | 最终修复与功能基线a87effb4d31d52af8d50be88cef675db0932383d；GPU／侧车实际来源9cfa保持，完整41路径计划／实现检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028及历次原件保持。后置文档提交不替换构建来源，不预填维护SHA。 |
+| 允许的未提交改动 | 本次仅[收口授权](../tmp/r41-game-pre2-visibility-20261029/root/acceptance-docs-grant-r0.json)的三文档维护及具名新facts；不重跑功能，不改产品／测试／接口／旧计划或报告／工具／oracle。后续候选源审不构成实施授权。 |
+| 本批白名单 | docs/ACCEPTANCE-0.17.20.md、docs/CONSTRUCTION-PLAN.md顶部十字段＋已验索引新增一行、README.md既有R41项补报告链接；临时仅c/acceptance-docs-facts-r0.json。 |
+| 下一步 | R42候选／概念源审待根对齐完整范围；当前不授新产品／测试／工具实施，不预定下一版本。完整War3渲染目标继续active，之后才进入KKWE真实编辑。 |
+| 禁做项 | 本批仅文档静态／受改链接／元信息核对；不Go／编译／测试／产品／侧车／HTTP／GPU／Add-Type／Git／清理，不改冻结合同或旧失败，不读／stat／扫config、文件hash或新原机取证，不派子换模型。旧R37拒清理26件不重试。 |
+| 待证假设 | 本轮不冒原Game逐像素、原机FP／特殊UV颜色或完整1:1；HTTP不回读逐对象KP2V／矩阵，Scalar Layer0不冒Layer2。R42完整候选需源审后对齐，M18未补交不重问、不作共同前置。 |
+| 最近验证 | a87effb最终CPU／fresh race各31主65子／四包12组，执行10.1272651s／29.7158065s；GPU405仅沿9cfa 2.631017s来源。main-r2 PID227068／冷PID134488、Save1／Save0、26成员审计／两图／两StrictStop全过；[精确清理](../tmp/r41-game-pre2-visibility-20261029/root/cleanup-r0.json)已删32test EXE共862741359B及14空目录，[保护索引](../tmp/r41-game-pre2-visibility-20261029/root/protected-carry-forward-r0.json)218唯一＝旧156＋新62，旧158检查行的2行重叠已单列。 |
 
 ## 本次维护更正记录
 
@@ -151,5 +151,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.17](ACCEPTANCE-0.17.17.md) | R38 Game KGRT完整旋转核、三链／proof与v2身份；限定CPU／race33主107子、405点GPU、主冷维护／Save审计与本轮精确清理 | [R38](R38-GAME-NODE-ROTATION-PLAN.md) |
 | [0.17.18](ACCEPTANCE-0.17.18.md) | R39 Game普通GEOS完整排序键与M2身份；限定CPU／race26主52子、405点GPU、四态／暖恢复／Save1审计／新PID冷Save0与本轮精确清理 | [R39](R39-GAME-GEOS-SORT-KEY-PLAN.md) |
 | [0.17.19](ACCEPTANCE-0.17.19.md) | R40 Game TXAN完整算术／可信IEEE UV／M3及真实层消费；限定CPU／race27主75子、486点GPU、公开维护／Save1与26成员审计／新PID冷Save0、首次失败更正与精确清理 | [R40](R40-GAME-TXAN-PLAN.md) |
+| [0.17.20](ACCEPTANCE-0.17.20.md) | R41 Game PRE2 Visibility独立策略／PV1逻辑view与同raw物理共享；限定CPU／race31主65子、405点GPU、作者／暖恢复／Save1审计／同EXE新PID冷Save0、首次失败／宿主View修复与本轮精确清理 | [R41](R41-GAME-PRE2-VISIBILITY-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
