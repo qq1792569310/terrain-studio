@@ -114,32 +114,20 @@ func p2sortCenter(m ClassicMatrix48, v [3]float32) (out [3]float32) {
 	return
 }
 
-// PRE2TransformDrawPoint暴露原4BA540叶，绘制不另建一套分量加序。
-func PRE2TransformDrawPoint(m ClassicMatrix48, p [3]float32) [3]float32 {
-	if nativeNodeFinite(m[:]...) && nativeNodeFinite(p[:]...) {
-		return p2sortCenter(m, p)
-	}
-	var out [3]float32
-	for i := range out {
-		out[i] = p2ieeeStore(((float64(p[2])*float64(m[6+i]) + float64(p[1])*float64(m[3+i])) + float64(p[0])*float64(m[i])) + float64(m[9+i]))
-	}
-	return out
+// PRE2TransformDrawPoint沿原1AA530逐乘逐加落f32；私有4BA540排序中心保持。
+func PRE2TransformDrawPoint(m ClassicMatrix48, p [3]float32) (out [3]float32) {
+	out[0] = float32(float32(float32(float32(m[3]*p[1])+float32(p[0]*m[0]))+float32(m[6]*p[2])) + m[9])
+	out[1] = float32(float32(float32(float32(m[1]*p[0])+float32(m[4]*p[1]))+float32(m[7]*p[2])) + m[10])
+	out[2] = float32(float32(float32(float32(m[2]*p[0])+float32(m[5]*p[1]))+float32(m[8]*p[2])) + m[11])
+	return
 }
 
-// PRE2TransformDirection保原4BA600的w=0域，包括合法退化quad的IEEE结果。
-func PRE2TransformDirection(m ClassicMatrix48, v [3]float32) [3]float32 {
-	if nativeNodeFinite(m[:]...) && nativeNodeFinite(v[:]...) {
-		return p2transform(m, v, false)
-	}
-	var out [3]float32
-	for i := range out {
-		if i == 0 {
-			out[i] = p2ieeeStore(((float64(v[1])*float64(m[3]) + float64(0)*float64(m[9])) + float64(v[2])*float64(m[6])) + float64(v[0])*float64(m[0]))
-		} else {
-			out[i] = p2ieeeStore(((float64(v[1])*float64(m[3+i]) + float64(v[0])*float64(m[i])) + float64(0)*float64(m[9+i])) + float64(v[2])*float64(m[6+i]))
-		}
-	}
-	return out
+// PRE2TransformDirection沿原1AA660逐f32，w0仍实际乘平移以保IEEE传播。
+func PRE2TransformDirection(m ClassicMatrix48, v [3]float32) (out [3]float32) {
+	out[0] = float32(float32(float32(float32(m[3]*v[1])+float32(v[0]*m[0]))+float32(m[6]*v[2])) + float32(m[9]*float32(0)))
+	out[1] = float32(float32(float32(float32(m[1]*v[0])+float32(m[4]*v[1]))+float32(m[7]*v[2])) + float32(m[10]*float32(0)))
+	out[2] = float32(float32(float32(float32(m[2]*v[0])+float32(m[5]*v[1]))+float32(m[8]*v[2])) + float32(m[11]*float32(0)))
+	return
 }
 func p2ieeeStore(value float64) float32 {
 	if math.IsNaN(value) {
@@ -148,9 +136,22 @@ func p2ieeeStore(value float64) float32 {
 	return float32(value)
 }
 
-// PRE2MultiplyMatrices是原4BA2C0的共享纯叶，不取时钟或随机。
-func PRE2MultiplyMatrices(left, right ClassicMatrix48) ClassicMatrix48 {
-	return p2multiply48(left, right)
+// PRE2MultiplyMatrices沿原1AA2B0计算left∘right，每步落f32，不改私有4BA2C0。
+func PRE2MultiplyMatrices(left, right ClassicMatrix48) (out ClassicMatrix48) {
+	for column := 0; column < 4; column++ {
+		for row := 0; row < 3; row++ {
+			x := float32(right[column*3] * left[row])
+			y := float32(right[column*3+1] * left[3+row])
+			z := float32(right[column*3+2] * left[6+row])
+			sum := float32(x + y)
+			sum = float32(sum + z)
+			if column == 3 {
+				sum = float32(sum + left[9+row])
+			}
+			out[column*3+row] = sum
+		}
+	}
+	return
 }
 
 // 4BA2C0保三个乘积的逐分量原顺序；本PRE2新叶不复用53位宿主加法。

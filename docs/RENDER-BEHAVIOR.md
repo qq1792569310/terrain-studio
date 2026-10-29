@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R58 PRE2绘制纯变换消费合同
+
+[R58计划](R58-NATIVE-PRE2-DRAW-PLAN.md)仅ModelSpace把View与NodeWorld按原1AA2B0逐f32组合，普通路径直接View；中心按已交1AA530求，XYQuad两基与Tail负速度按1AA660求，LineEmitter仍属出生参数。方向w0保0×translation的IEEE，普通±1有限Head角点已等价而不改。GEOS及私有出生／节点发布数学保持，不把三个绘制叶外推为完整出生上游已修。
+
+真实P0源／合法大平移及actual Camera隔离compose：原中心(0,−2,−90)，旧延迟store为(0,−1.17157292366,−90.82843018)。非零point源须保World scale3f800002经quarterturn到实际3f800001，再经负重力实际出生Pz3f800001；极小quad的位型差只承CPU。完整quad／UV／WORD／绑定／packet沿现摘要和旧flight，CPU完成为模拟票据；GPU仅一场P0新18点，同token fence／present／copy／receipt，不能冒方向叶／极小quad像素或原机配对图。HTTP公开作者／暖恢复／保存冷开另层承证，授权与阶段只见施工表。
+
 ## R56 PRE2步次与实际几何消费合同
 
 [R56计划](R56-NATIVE-PRE2-STEP-PLAN.md)让存储后的唯一f32 Age供strict stage及TTL判断；`.1f+.2f`落life后须在运动前删除，`.3f+.1f`落阶段边界时仍保Stage0，既有atlas消费相应左半UV。pending20跨80／100抑制保留，真实分支才消费；连续先落rate×dt的f32，再用原p2 density乘加／store及signed64 low32请求，按实际出生数回减。原R55运动、退休尾、几何／shader与强身份门不改。

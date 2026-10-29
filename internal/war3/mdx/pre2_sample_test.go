@@ -166,15 +166,21 @@ func TestR13PRE2ModelSpaceAndSquirtZeroStageThroughPublicSystem(t *testing.T) {
 func TestR13PRE2SharedTransformAndShoreWorldNativeLeaf(t *testing.T) {
 	m := ClassicMatrix48{1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0}
 	p := [3]float32{1, -1e20, 1e20}
-	if got := PRE2TransformDrawPoint(m, p); got != ([3]float32{1, 1, 1}) {
+	if got := p2sortCenter(m, p); got != ([3]float32{1, 1, 1}) {
 		t.Fatal("4BA540没有保(z+y)+x+T", got)
 	}
-	if got := PRE2TransformDirection(m, p); got != ([3]float32{1, 0, 0}) {
+	if got := p2transform(m, p, false); got != ([3]float32{1, 0, 0}) {
 		t.Fatal("4BA600 x特殊次序或w0失效", got)
+	}
+	if got := PRE2TransformDrawPoint(m, p); got != ([3]float32{}) {
+		t.Fatal("1AA530绘制点没有逐f32保原轴序", got)
+	}
+	if got := PRE2TransformDirection(m, p); got != ([3]float32{}) {
+		t.Fatal("1AA660绘制方向没有逐f32保原轴序", got)
 	}
 	identity := classicIdentity48()
 	if PRE2MultiplyMatrices(identity, m) != m || PRE2MultiplyMatrices(m, identity) != m {
-		t.Fatal("4BA2C0左右参数或translation域倒置")
+		t.Fatal("1AA2B0绘制左右参数或translation域倒置")
 	}
 	for _, angle := range []float32{0, math.Float32frombits(0x3fc90fdb)} {
 		world, err := ShoreModelWorld([3]float32{10, 20, 30}, angle)

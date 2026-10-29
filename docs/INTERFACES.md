@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R58 PRE2绘制48B纯变换合同
+
+[R58计划](R58-NATIVE-PRE2-DRAW-PLAN.md)只改三个现有绘制export的算术，签名不变：`PRE2MultiplyMatrices(left,right)`对应原1AA2B0的a3=left/View、a2=right/NodeWorld，全12项每乘／每加落f32；`PRE2TransformDrawPoint`按完整1AA530，X先Y积+X积、其余轴先X积+Y积，再Z、最后translation；`PRE2TransformDirection`按1AA660同轴序，末项仍算f32(0×translation)并相加，不能代数删去IEEE传播。无新公共API、字段、domain、clock、ABI、SourceKey／hash版本、策略或预算。
+
+私有p2multiply48／p2transform／p2sortCenter及出生／节点发布／ShoreWorld、现GEOS gameGEOSSortKey保持；列距3与4分清，就近复用已验算式，不反向import render或拆服务。1AA530已R17／R39入账，前期局部未定位的缺证／新请求判断撤回；旧测试原4BA point／direction值保给私有叶，draw export另核1AA值，旧gold／报告不改。普通±1有限角点、其它XY／Tail数学及R52／R54／R57原边界保持。阶段与授权只见施工表。
+
 ## R56 PRE2共同步次与低32返回合同
 
 [R56计划](R56-NATIVE-PRE2-STEP-PLAN.md)在原共同stepEmitter内先存`age=f32(oldAge+dt)`，随后stage strict比较及TTL只用同一age；pending20只在`20 && !80 && !100`真实分支完成原出生调用后清除，抑制则保请求。原40／80、退休100、live／free顺序、TTL先于R55运动及随机尾保持，不加公共API／字段／clock。
