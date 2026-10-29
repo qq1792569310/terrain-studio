@@ -226,13 +226,21 @@ func r44TPublish(t testing.TB, c r44TC, domain RIBBTextureSlotDomain, node Class
 			t.Fatal("publication独立域丢失", err)
 		}
 		if c.HasGeometry {
-			mesh, err := CompileClassic(raw, ClassicCompileOptions{c.Format, ClassicKKWEEditorD3D8})
+			var mesh *ClassicDefinition
+			options := ClassicCompileOptions{c.Format, ClassicKKWEEditorD3D8}
+			if node == ClassicNodeGameArithmetic {
+				mesh, err = CompileClassicGameNodeArithmetic(raw, options)
+			} else {
+				mesh, err = CompileClassic(raw, options)
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = mesh.NewSampler().Sample(pub.ClassicInput(255)); err != nil {
-				t.Fatal("GEOS未消费同一opaque publication", err)
+			if mesh.Info().NodeDomain != node {
+				t.Fatal("GEOS定义未匹配本次publication节点域")
 			}
+			// 沿R37真实Game标量前置与同一opaque publication采样，不构造跨域替身。
+			r37Sample(t, mesh, pub.ClassicInput(255).Time, pub)
 		}
 		want := st.ExpectedLegacy
 		if domain == RIBBTextureSlotGame {
