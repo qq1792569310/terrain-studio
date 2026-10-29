@@ -48,6 +48,12 @@ CPU／fresh race固定**2包2组6主5直接子／11终态**：A新`TestR60PRE2St
 
 唯一`a/gpu-expected-r0.json`由B写、A审、根首执行前绑定bytes／ticks，Policy=`r60-native-pre2-duration-gpu-independent-r0`；环境`TERRAIN_V3_R60_GPU_OUTPUT_DIRECTORY`／`TERRAIN_V3_R60_GPU_ORACLE_PATH`，产物`pre2-duration.png`／`pre2-duration-receipt.json`放bin/.34新槽。独立冻结源／前态／矩阵／纹理／quad／UV／WORD／push／点，不从got回填；输入原始粒子位型只核同token packet正文，不暗示receipt有新字段或全量GPU顶点读回。
 
-根沿R59复用runner／十二HTTP与审计临时源／原R45冻结输入，实际适配与选择在首执行前冻结，不冒当前已准备。完整实现统一保存后集中CPU／fresh race／唯一GPU及实际.34产品HTTP作者新帧／暖恢复／Save审计／同EXE新PID冷开；数值、小场GPU与公开持久化分层。
+公开闭环沿R59复用runner／十二HTTP与审计临时源／原R45冻结输入，只适配版本／轮次；实际入口与结果见第5节。数值、小场GPU与公开作者新帧／暖恢复／保存冷开分层，不新增MPQ或预期容器。
 
 本轮tmp上限128MiB、共享cache除外；二进制／持久raw／PNG／Save在bin/.34，test.exe／buildwork用verification新槽。[根环境回执](../tmp/r60-native-pre2-stage-compile-20261030/root/environment-r0/result.json)记录off模式及TMP／TEMP共同目录先于Go准备，新.34实际telemetry／off；工具沿原安装、不重复探测，cache仅按所录范围。实施静态按根整批批复，C仅字面量／文档源审、不Go。D02／AGENTS／R17、RGB及其余原账保持，R51旧拒清不试／不绕过，不文件hash、读写／stat配置或取原PE／IDA／原软件新证。
+
+## 5. 实际入口与验收引用
+
+- [0.17.34限定验收报告](ACCEPTANCE-0.17.34.md)及[根收口原件](../tmp/r60-native-pre2-stage-compile-20261030/root/closure-r0.json)记录实际来源、分层结果、工具说明、清理及未验边界；当前阶段只见施工表。
+- [集中入口](../tmp/r60-native-pre2-stage-compile-20261030/root/run-related-r0.ps1)与[固定selection](../tmp/r60-native-pre2-stage-compile-20261030/root/selection-r0.json)对应本计划11终态CPU／fresh race及另列唯一GPU；[独立GPU表](../tmp/r60-native-pre2-stage-compile-20261030/a/gpu-expected-r0.json)保事前冻结输入与预期。
+- [实际产品构建](../tmp/r60-native-pre2-stage-compile-20261030/root/product-build-r0/build-result.json)和[HTTP来源manifest](../tmp/r60-native-pre2-stage-compile-20261030/root/http-frozen-manifest-r0.json)区分Git产品来源与tmp工具；主／冷HTTP、Save审计及严格停止原件由验收报告直达。

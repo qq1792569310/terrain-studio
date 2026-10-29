@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R60 PRE2阶段时长倒数](R60-NATIVE-PRE2-DURATION-PLAN.md)12路径已由根一次批准，进入整批实施；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
-| 版本 | 目标0.17.34，C已只改Version字面量，尚无本轮实际产品／功能结果；最近实际产品及限定验收仍为[0.17.33](ACCEPTANCE-0.17.33.md)，EXE来源317f1474、CLI／PE .33／AMD64，维护不替代实际构建。 |
-| 阶段 | [根整批批复](../tmp/r60-native-pre2-stage-compile-20261030/root/batch-approval-r0.json)已审完整1A1340 duration／inverse、12路径、固定短集和唯一GPU合同；A／B／C按白名单完整实施后冻结。C六路径完成，仅字面量／合同源审、无Go；RGB另留，原件不冒已执行。 |
-| 基线提交 | R59收口已保存为`76011d491872a05c4d2a2f40521ce2df55f5027d`，根交付clean；不预填R60实现／验收SHA，旧实际构建及tmp工具各保原来源。 |
-| 允许的未提交改动 | 仅R60第3节12路径：A的word9构造及新测试，B两个新测试与两版本资源，C的Version及五合同文档；D02／AGENTS／R17／R57与旧报告／gold／expected冻结。GPU唯一表B写、A审、根首执行前绑定。 |
-| 本批白名单 | [R60第3节](R60-NATIVE-PRE2-DURATION-PLAN.md#3-精确白名单与固定短集)A2／B4／C6共12路径整批已授，C产品只Version.34、五文档保已审合同，无host／clock／cache变化；A／C sol max、B terra max，不派生。 |
-| 下一步 | 各owner完成完整实现与获准静态后冻结，根统一源审保存检查点，再集中固定2包2组6主5子／11终态CPU／fresh race、另1主18点GPU及.34实际HTTP作者／暖恢复／Save审计／同EXE冷开。根正沿R59适配工具，不冒已执行；C版本由实际产品构建覆盖。 |
-| 禁做项 | owner不执行函数／产品／GPU／HTTP、Git或清理；A仅必要格式／mdx生产build一次／新test单文件gopls一次，B仅必要格式／两新test同次gopls一次及版本PS解析、不另render build，先留exit／日志；C不运行Go／gofmt／build／gopls。不扩12路径，不改cut／start／end／其余构造／R59／R56／R58／renderer／shader或新ABI／域／API／字段／clock／缓存／预算；不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方，R51旧拒清不试／不绕过。 |
-| 待证假设 | RGB只取低8位，整数宽度非阻塞；尚缺本组异常低byte类别，不能假定饱和或indefinite实施。CPU Head／slot0先Age0旧packet至Age.5 Stage1／StepSerial2，GPU正差直接Age.5 Stage1／slot0 StepSerial1，两条时序分开；九红点区别旧UV绿行、九黑仅背景，不冒原机配对图或完整84B构造。 |
-| 最近验证 | 根已审五合同／A／B窄计划／12路径／固定短集及[事前数学](../tmp/r60-native-pre2-stage-compile-20261030/root/duration-math-review-r0.json)。[C源审回执](../tmp/r60-native-pre2-stage-compile-20261030/c/source-review-r0.json)仅记Version字面量与五文档，无编译／类型检查；A／B静态按各实际原件另记，尚无本轮集中功能结果。[根环境](../tmp/r60-native-pre2-stage-compile-20261030/root/environment-r0/result.json)off／TMP先备与新.34槽按所录范围，不冒cache全观测；R59结果／清理未闭保持，本轮tmp上限128MiB、共享cache除外。 |
+| 轮次 | [R60 PRE2阶段时长倒数](R60-NATIVE-PRE2-DURATION-PLAN.md)限定功能门首轮通过，清理未闭；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
+| 版本 | 实际产品[0.17.34](ACCEPTANCE-0.17.34.md)，EXE来源ba492dac、CLI／PE .34／AMD64；后置维护不替代实际构建。 |
+| 阶段 | [根收口](../tmp/r60-native-pre2-stage-compile-20261030/root/closure-r0.json)已收齐CPU／fresh race／唯一GPU及公开作者／暖恢复／保存审计／同EXE冷开，均首轮通过、无修后重跑；现仅四文档验收维护，产品／测试／合同冻结。 |
+| 基线提交 | 基线`76011d491872a05c4d2a2f40521ce2df55f5027d`；CPU／race／GPU测试及正式产品实际来源均为`ba492dacae166d23efabe06bd2eab18cc8a27637`、执行clean且前后保持，HTTP运行该产品；tmp工具各按实源回执另记，不预填维护SHA。 |
+| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.34.md`、本表顶部／验收索引必要行、R60计划实际入口、README验收入口；源码／测试／接口／D01／D02／R17及旧报告／gold／expected冻结。 |
+| 本批白名单 | C维护四文档，根源审后串行保存；本轮12路径实现已验，不重开产品改动或增新验证。C沿sol max，不派生。 |
+| 下一步 | 根审四文档并串行保存本轮收口，再审R61 Tail只读候选的真实出生至packet及全类别闭包；排序依据见[已有只读记录](../tmp/r60-native-pre2-stage-compile-20261030/c/next-render-scope-r0.md)，尚未授后继产品，不预填版本／SHA／通过。 |
+| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结产品／测试／合同／原件，不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方；R51旧拒清不重试／不绕过。 |
+| 待证假设 | 只闭两段duration／inverse word9；RGB异常转换低byte类别另留，整数宽度非阻塞，不冒完整84B构造。GPU为真实Age.5／Stage1／slot0／StepSerial1，CPU至StepSerial2；九红差异点、九黑背景点，不冒原机配对图。R61仅只读设计，无产品授权或结果。 |
+| 最近验证 | [0.17.34报告](ACCEPTANCE-0.17.34.md)：CPU 2包2组6主5子／11终态2.0415467秒，fresh race同11终态4.331058秒，GPU 1主／1scene／1copy／18点2.9618851秒；作者1→4／暖Scene1→2／Save1审计／新PID冷Save0及严格Stop通过，根已看三PNG。A／B获准静态均0，C无Go。清理本轮unattempted／删除0，6候选176492977B保留；tmp形成时10643581B／350文件／128MiB，共享cache除外、非实时，详见根收口原件。 |
 
 ## 本次维护更正记录
 
@@ -158,5 +158,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.24](ACCEPTANCE-0.17.24.md) | R45 Game RIBB KRTX原生8B；CPU两批按主归并25主97子、fresh race同范围、162点GPU、Save1审计／同EXE新PID冷Save0；本轮清理受自动审批拒绝而未闭 | [R45](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md) |
 | [0.17.32](ACCEPTANCE-0.17.32.md) | R58 PRE2绘制三原叶逐f32；首CPU／race各6主5子、18点单场GPU、作者／暖恢复／Save1审计／同EXE冷Save0，清理未闭 | [R58](R58-NATIVE-PRE2-DRAW-PLAN.md) |
 | [0.17.33](ACCEPTANCE-0.17.33.md) | R59完整1A1040采样；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，构造两项另留、清理未闭 | [R59](R59-NATIVE-PRE2-STAGE-PLAN.md) |
+| [0.17.34](ACCEPTANCE-0.17.34.md) | R60两段duration／inverse word9；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，RGB另留、清理未闭 | [R60](R60-NATIVE-PRE2-DURATION-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
