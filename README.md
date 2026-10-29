@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R55 PRE2共用运动核计划](docs/R55-NATIVE-PRE2-MOTION-PLAN.md)按完整19DDE0恢复逐f32运算与直接消费者，复用现host／时钟／粒子及缓存，不新增策略轴；阶段和授权只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+
 [R53 Game RIBB Alpha转换低字节计划](docs/R53-GAME-RIBB-ALPHA-PLAN.md)沿既交304／305闭合KRAL实际write的signed64截断／异常低字节，复用现RS策略、packet与公开保存冷开链；实际来源、夹具纠错与限定结果见[0.17.29报告](docs/ACCEPTANCE-0.17.29.md)，当前阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R51 Game节点退化归一计划](docs/R51-GAME-NODE-NORMALIZATION-PLAN.md)限定Full／X／Y与直接DNI2原叶，保公开相机、Root／Legacy及CameraAnchored边界；实际来源、CPU／race／GPU与HTTP失败分层见[0.17.28记录](docs/ACCEPTANCE-0.17.28.md)，当前阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。

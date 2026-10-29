@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R55 PRE2共用运动核合同
+
+[R55计划](R55-NATIVE-PRE2-MOTION-PLAN.md)按已交完整19DDE0纠正所有PRE2共用的运动后端：XY分别先落f32速度×dt再加原位置；Z保存旧Vz，依次落f32的Vz×dt、gravity×dt、再乘dt、再乘0.5、差及加原Z；Vz另按旧Vz减f32(gravity×dt)。仅写Px／Py／Pz／Vz，不改VX／VY／Age／Stage、原步次／出生／死亡／RNG。原finite extended与按NodeDomain分支的f64重排不作为可选旧策略保留；共享p2叶不全局替换。
+
+无新domain、clock、struct、字段、公共API、CompilerABI、SourceKey或digest版本；typed定义／RuntimeSourceKey／prototype与原缓存不拆，实际粒子bits及geometry沿现摘要／lease区分结果，同进程无两个运动后端。renderer保NodeWorld／SortCenter原Node域与Age有限门，仅将opaque正常系统冻结的粒子P／V运动IEEE资格独立；来源／实例／代／完整stamp强门保留，不开放外部WORLD或相机。R52／R54缺叶另见原R17台账，不借本核修复宣布七scalar闭合；授权与阶段只见施工表。
+
 ## R53 Game KRAL低字节转换合同
 
 [R53计划](R53-GAME-RIBB-ALPHA-PLAN.md)仅将私有`ribbonGameAlphaByte(v float32) uint32`按既交304／305闭合：保`q=f32(f32(v*255)+.5)`，finite且`−2^63≤q<2^63`时向零截断signed64再取low8，否则消费异常哨兵low8=0。KRAL实际write才转换；单键F1等no-write保旧ARGB。`publishProperties(...)`改void，pose原位直接调用；原source有限性门、依赖／ReadTick／NodeLegacy高度拒绝及其它轨道／值叶不改，无新公开API、字段、enum、State、Info、clock或预算。

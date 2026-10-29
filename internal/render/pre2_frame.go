@@ -172,17 +172,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || definitionWork > pre2RenderByteLimit-held-owned {
 			return fmt.Errorf("%w：PRE2候选与旧flight同时峰值", ErrUnsupported)
 		}
+		// 已核来源与代的系统快照可含运动产生的IEEE值；节点矩阵仍受上方节点域门约束。
 		for _, l := range e.Live {
-			for _, v := range l.Particle.Position {
-				if !finite(v) && !internalIEEE {
-					return ErrInvalidInput
-				}
-			}
-			for _, v := range l.Particle.Velocity {
-				if !finite(v) && !internalIEEE {
-					return ErrInvalidInput
-				}
-			}
 			if !finite(l.Particle.Age) {
 				return ErrInvalidInput
 			}

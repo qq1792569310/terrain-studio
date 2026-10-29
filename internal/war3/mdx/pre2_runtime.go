@@ -522,7 +522,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 			e.live = e.live[:len(e.live)-1]
 			continue
 		}
-		p.integrateForNodeDomain(e.parameters.gravity, dt, e.nodeDomain)
+		p.integrate(e.parameters.gravity, dt)
 		i++
 	}
 	if len(e.live) == 0 && uint64(s.aux.next())*32>>32 == 0 {
@@ -534,23 +534,17 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 	return nil
 }
 func (p *PRE2Particle) integrate(gravity, dt float32) {
-	p.integrateForNodeDomain(gravity, dt, ClassicNodeLegacy)
-}
-func (p *PRE2Particle) integrateForNodeDomain(gravity, dt float32, domain ClassicNodeDomain) {
+	// 原19DDE0每步落f32；共同运动核不按节点域重排或延迟舍入。
+	vz := p.Velocity[2]
 	for i := 0; i < 2; i++ {
-		if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[i], p.Position[i]) {
-			p.Position[i] = float32(float64(dt)*float64(p.Velocity[i]) + float64(p.Position[i]))
-		} else {
-			p.Position[i] = p2store(p2add(p2mul(p2f(dt), p2f(p.Velocity[i])), p2f(p.Position[i])))
-		}
+		move := float32(p.Velocity[i] * dt)
+		p.Position[i] = float32(move + p.Position[i])
 	}
-	gdt := p2mul(p2f(dt), p2f(gravity))
-	if domain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[2], p.Position[2]) {
-		gdt64, _ := gdt.Float64()
-		p.Position[2] = float32((float64(p.Velocity[2])-gdt64*.5)*float64(dt) + float64(p.Position[2]))
-		p.Velocity[2] = float32(float64(p.Velocity[2]) - gdt64)
-	} else {
-		p.Position[2] = p2store(p2add(p2mul(p2sub(p2f(p.Velocity[2]), p2mul(gdt, p2f(.5))), p2f(dt)), p2f(p.Position[2])))
-		p.Velocity[2] = p2store(p2sub(p2f(p.Velocity[2]), gdt))
-	}
+	move := float32(vz * dt)
+	gdt := float32(gravity * dt)
+	gdt2 := float32(gdt * dt)
+	half := float32(gdt2 * float32(.5))
+	move = float32(move - half)
+	p.Position[2] = float32(move + p.Position[2])
+	p.Velocity[2] = float32(vz - gdt)
 }

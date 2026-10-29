@@ -195,3 +195,15 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 **已收边界去重。** Game环境雾继续只按[原单条上游请求](#2026-10-28附记只补game雾的一条上游连接)，requested五参、setter、enable与每draw设备消费不重索，不扩成全雾／FoW大组。局部灯[291帧更新](../../../war3dll/work37_native_vs_kaiju_render/docs/291-C6起步Light帧更新.md)、[292双层缓存](../../../war3dll/work37_native_vs_kaiju_render/docs/292-C6核心闭合8灯双层缓存.md)和[293 D3DLIGHT9](../../../war3dll/work37_native_vs_kaiju_render/docs/293-C6完整闭合D3DLIGHT9.md)已收到，底层8灯、36B源记录、104B模板及SetLight／LightEnable端点不能再称未交或原生无消费；293图示仍含`v5`与灯引擎之间的桥，且其§7明列`77EFE0／77F250／77F1D0`桥、`eng+0x36C／0x370`衰减源写者、`0F01E0`颜色与`0EEF40`后处理未闭。仍沿本页R43及[R44已收入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)的对象桥边界，不重复索设备八灯或整场景，也不以标题“C6完整”代替普通MDX点灯到最终draw的正面连接。
 
 **其它本次审定边界。** Game双flush端点已有，但实际地图对象进入两阶段容器的归属不足；[R26](R26-NATIVE-MODEL-QUEUE-PLAN.md#对象与证据边界)原已排除双flush，本次只记限制，不再索全场景或凭对象名称分类。PRE2七其它参数已有plain／mixed实际消费者，不能记成整组效果缺失；PREM、附件、天气等继续保各自既有连接边界，不重开全组检索。原19C140完整167B单叶精度请求保持，不因本次维护扩成共同前置。已封报告及旧拒清保持原范围，本次仅静态文义与链接核对，不产生新的构建或功能验收结论。
+
+## 2026-10-30 R52／R54续记：仅追加五项具名缺叶
+
+原日期附记及历史前缀保持。本次按[R52 r1候选](../tmp/r52-game-animation-hint-20261030/a/candidate-r1.md)、[R54七参数候选](../tmp/r54-game-pre2-scalars-20261030/a/candidate-r0.md)和[C原账去重核对](../tmp/r55-native-pre2-motion-20261030/c/candidate-r0.md#4-原r17台账可直接容纳五项具名需求)追加，不另立平行台账。具名有界查找未命中所需正文，不代表全库／全部历史绝对未交；可指出已有交付的精确路径。只需以下实际缺叶，不索新原PE／整引擎、完整libm／FP环境或像素大组。
+
+1. **R52 GEOA编译写桥。** 补`6F775C00`完整体；若它只转发，只补直接60B项填充／追加叶，闭源96B GEOA的迭代／保序／过滤、目标ordinal及`+56`写值。77C3E2／77C3F0读端、Bone字节编译、M18本体已交，不重索九组或节点选键本体。
+2. **R52 未访问Bone矩阵来源。** 闭一次12E900发布在调用77C260前，被跳过Bone对应输出scratch槽的真实预填／复制写者，以及cold／native clone是否同一来源。12FE10新增Arena槽identity、12E840／12E870借用、12FDC0后复制和77DB20已访问写者已交；它们不能证明每实例保上次矩阵，不重索整个Arena或先假定identity／零填充。
+3. **R54 rate的NaN无序比较。** 只补77F3C0的77F408／77F460附近COMISS及紧邻Jcc方向，确定unordered时写0／保NaN及读取旧rate／触发burst的资格。七caller／77A940与六直setter已交，不重索整PRE2。
+4. **R54 pool／Squirt数量转换。** 补19F1E0的19F206前后实际乘法store、转换callee与结果字宽；若同修Squirt，再补19DA3E的实际转换call。连续19DAF3→ftoui→EAX及304转换合同已交，不重复索整CRT、全部出生或constructor正文。
+5. **R54 libm特殊输入返回。** 只闭771FB6／77212E对应sin／cos对生成Inf／NaN的实际返回类别及影响caller继续的必要行为；旧oracle明确stub，不能据其有限通过代替该叶。静态Game latitude constructor的mulss π／divss180已交，不重索构造／七setter或完整数学库。
+
+这些只约束对应R52访问门与完整R54七scalar候选，不是全部渲染或[R55共用运动核](R55-NATIVE-PRE2-MOTION-PLAN.md)的共同前置。19DDE0完整运动正文及既交原体执行脚本已可用，不另索逐指令ASM阻断该独立模块；本次不把它冒R54三类已闭，也不改变旧环境／灯桥与19C140各自边界。当前状态与产品授权只见施工表，完整War3视觉目标继续、KKWE后置。

@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R55 PRE2运动与直接消费合同
+
+[R55计划](R55-NATIVE-PRE2-MOTION-PLAN.md)统一plain／mixed、全局Step及retired尾的19DDE0逐f32运动，保原0x40／0x80、dt夹取、出生后年龄／stage／TTL门及旧live顺序。有限消去独立见证dt=.5／g8／Vz2^27／Pz−2^26的目标Z为+0，旧extended重排为−1，Vz同值；XY另有乘法先落f32的见证，不用旧容差或截图回填。
+
+运动内生P／V IEEE可来自合法有限输入及既有节点可信内部链，renderer沿opaque系统snapshot及强身份消费，不再把粒子资格等同于NodeDomain。NodeWorld／SortCenter继续原Node门，Age有限、外部WORLD／相机／源／stage／索引门保持。旧flight持旧粒子／几何正文，新实际结果自然进现摘要；shader沿现逐坏顶点clip，不承诺混合triangle整裁、原机NaN payload或配对像素。单场GPU仅承计划事前冻结相机／geometry／控点，HTTP作者／保存冷开另层验证，状态只见施工表。
+
 ## R53 Game KRAL低字节消费合同
 
 [R53计划](R53-GAME-RIBB-ALPHA-PLAN.md)使合法finite轨道派生的负q按原signed64截断low8写alpha，异常q写0并继续实际ring发布；不因转换额外blockRender。原始source非有限、固定依赖、NodeLegacy非有限高度及其它错误门保持，Legacy、KRCO、KRVS／KRTX、F／hint／ratio、时钟／出生／RNG不扩。
