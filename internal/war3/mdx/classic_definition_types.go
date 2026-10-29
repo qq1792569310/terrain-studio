@@ -29,7 +29,7 @@ const (
 	ClassicScalarGame
 )
 
-// ClassicNodeDomain限定KGTR/KGSC/KGRT算术、已证Game锁Z及旋转实际写门；不替代源准入、材质或其它轨道域。
+// ClassicNodeDomain限定节点轨算术、已证Game公告板/轴锁/直接DNI归一及旋转实际写门；不替代源准入、材质或其它轨道域。
 type ClassicNodeDomain uint8
 
 const (

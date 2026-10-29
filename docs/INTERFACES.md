@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R51 Game节点退化归一限定合同
+
+[R51计划](R51-GAME-NODE-NORMALIZATION-PLAN.md)只在现ClassicNodeGameArithmetic内修Full／LockX／LockY归一及直接DNI Reset2。nativeNodeUnit／nativeNodeReset／nativeNodeRestorePrepared同文件私有链传已有domain，现Billboard／Transform／NodePose／Classic／PRE2／Ribbon跨文件签名不变；Legacy公开薄入口显式Legacy，Root外部门／零列抽取及CameraAnchored签名／distance0原分域保持。无新公共API、State、Info、enum、clock、载体、digest段或预算字段。
+
+Game Full复制负ref首轴，只归一perp.xy、固定perp.z=0；X／Y用原负ref、主列与cross两次无保护归一，不额外normalize参考方向。DNI2零列继续原IEEE，原reset／右乘与R49 rotationWrite不变。当前策略身份为fullnode v5、共同plan v3、逻辑node source与scene suffix v5；SharedKey／物理PRE2及RIBB／RuntimeSourceKey／原型不拆，Quote／visitor字节与128/节点＋8/键Work上界保持。下述旧轮v4等保形成时合同，状态只见施工表。
+
 ## R49 Game普通节点LockZ限定合同
 
 [R49计划](R49-GAME-LOCKZ-PLAN.md)在现ClassicNodeGameArithmetic内只修源0x40／compiled mode0x20的LockZ及直接旋转应用门，Full／LockX／LockY优先及Legacy有限路径保持。无新enum、Info、State、clock、DTO、公共API或预算字段；沿现Camera／World、共同NodePoseResult及三消费者强门。私有nodeRotationSample／hintRotation同一次选键返回值加rotationWrite，真实pair的a!=nil为true；缺轨／compiled0／local空窗为false，单键／多键含mode3为true。原nodeRotation保值签名，TXAN不换应用门；Game先DNI restore后依bool跳过无写identity乘，Legacy薄入口传true，不加T／S门或公开carrier。

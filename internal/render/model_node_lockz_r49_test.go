@@ -182,10 +182,10 @@ func TestR49GameNodeLockZConsumers(t *testing.T) {
 			base[i] = byte(i + 1)
 		}
 		got := GameClassicNodeSourceKey(base)
-		const want = "b5c59a4de498b50e06adbc69d61833275b5289d53250f50df057dddfacbc7b6f"
-		const old = "63cfbd9eeed262ba1105e0358148249669d4edf177cc41e805f696c71481f870"
+		const want = "c4e259e0d466279462ac4ee37aa43443094e8bdcf59d8966143c7b3b212b701d"
+		const old = "b5c59a4de498b50e06adbc69d61833275b5289d53250f50df057dddfacbc7b6f"
 		if hex.EncodeToString(got[:]) != want || hex.EncodeToString(got[:]) == old || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key {
-			t.Fatal("节点v4逻辑身份或特效物理身份不符")
+			t.Fatal("节点v5逻辑身份或特效物理身份不符")
 		}
 	})
 }

@@ -200,9 +200,9 @@ func r39MaterialProtocol(source R39GEOSSource, options mdx.ClassicCompileOptions
 	}
 	if source.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		historical = wrap("classic-game-node-arithmetic-definition-v2", historical)
-		current = wrap("classic-game-node-arithmetic-definition-v4", current)
+		current = wrap("classic-game-node-arithmetic-definition-v5", current)
 		historicalSource = wrap("game-model-node-arithmetic-source-v2", historicalSource)
-		currentSource = wrap("game-model-node-arithmetic-source-v4", currentSource)
+		currentSource = wrap("game-model-node-arithmetic-source-v5", currentSource)
 	}
 	return
 }

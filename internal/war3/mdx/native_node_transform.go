@@ -96,7 +96,7 @@ func nativeNodeScale(matrix *nativeNodeMatrix, vector [3]float32) {
 	}
 }
 
-func nativeNodeReset(matrix *nativeNodeMatrix, flags uint32) error {
+func nativeNodeReset(matrix *nativeNodeMatrix, flags uint32, domain ClassicNodeDomain) error {
 	kind := flags & 6
 	if kind == 6 {
 		for column := 0; column < 3; column++ {
@@ -112,7 +112,7 @@ func nativeNodeReset(matrix *nativeNodeMatrix, flags uint32) error {
 			offset := column * 4
 			length := nativeNodeLength([3]float32{matrix[offset], matrix[offset+1], matrix[offset+2]})
 			if kind == 2 {
-				if length == 0 {
+				if length == 0 && domain != ClassicNodeGameArithmetic {
 					return fmt.Errorf("原 DontInheritScale 列长为零，查看器不能安全归一")
 				}
 				reciprocal := float32(1 / length)
@@ -177,11 +177,11 @@ func nativeNodePrepareRoot(world [16]float64) (nativeNodePreparedRoot, error) {
 }
 
 func nativeNodeRestore(matrix nativeNodeMatrix, root NativeNodeRootState, kind uint32) (nativeNodeMatrix, error) {
-	return nativeNodeRestorePrepared(matrix, root, kind, nil)
+	return nativeNodeRestorePrepared(matrix, root, kind, nil, ClassicNodeLegacy)
 }
 
-func nativeNodeRestorePrepared(matrix nativeNodeMatrix, root NativeNodeRootState, kind uint32, preparedBasis *nativeNodeMatrix) (nativeNodeMatrix, error) {
-	if err := nativeNodeReset(&matrix, kind); err != nil {
+func nativeNodeRestorePrepared(matrix nativeNodeMatrix, root NativeNodeRootState, kind uint32, preparedBasis *nativeNodeMatrix, domain ClassicNodeDomain) (nativeNodeMatrix, error) {
+	if err := nativeNodeReset(&matrix, kind, domain); err != nil {
 		return matrix, err
 	}
 	if kind&2 != 0 {
@@ -218,9 +218,9 @@ func nativeNodeQuaternion(q [4]float32) nativeNodeMatrix {
 	return matrix
 }
 
-func nativeNodeUnit(vector [3]float32) ([3]float32, error) {
+func nativeNodeUnit(vector [3]float32, domain ClassicNodeDomain) ([3]float32, error) {
 	length := nativeNodeLength(vector)
-	if length == 0 {
+	if length == 0 && domain != ClassicNodeGameArithmetic {
 		return vector, fmt.Errorf("原公告板朝向或锁定列为零，查看器不能安全归一")
 	}
 	reciprocal := float32(1 / length)
@@ -246,28 +246,39 @@ func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]f
 		for row := 0; row < 3; row++ {
 			basis[row], basis[4+row] = nan, nan
 		}
-		_ = nativeNodeReset(&oriented, 4)
+		_ = nativeNodeReset(&oriented, 4, domain)
 		return nativeNodeMultiply(oriented, basis), nil
 	}
-	facing, err := nativeNodeUnit([3]float32{-float32(direction[0]), -float32(direction[1]), -float32(direction[2])})
-	if err != nil {
-		return oriented, err
+	facing := [3]float32{-float32(direction[0]), -float32(direction[1]), -float32(direction[2])}
+	var err error
+	if domain != ClassicNodeGameArithmetic {
+		facing, err = nativeNodeUnit(facing, domain)
+		if err != nil {
+			return oriented, err
+		}
 	}
 	var x, y, z [3]float32
 	if flags&8 != 0 {
 		x = facing
-		y, err = nativeNodeUnit([3]float32{-x[1], x[0], 0})
+		if domain == ClassicNodeGameArithmetic {
+			// C9D0只归一垂轴xy，z先写0且不参加乘回；首轴直接复制负ref。
+			perp := [3]float32{-x[1], x[0], 0}
+			reciprocal := float32(1 / nativeNodeLength(perp))
+			y = [3]float32{nativeNodeMul(perp[0], reciprocal), nativeNodeMul(perp[1], reciprocal), 0}
+		} else {
+			y, err = nativeNodeUnit([3]float32{-x[1], x[0], 0}, domain)
+		}
 		z = nativeNodeCross(x, y)
 	} else if flags&0x30 != 0 {
 		offset := 4
 		if flags&0x10 != 0 {
 			offset = 0
 		}
-		u, unitErr := nativeNodeUnit([3]float32{oriented[offset], oriented[offset+1], oriented[offset+2]})
+		u, unitErr := nativeNodeUnit([3]float32{oriented[offset], oriented[offset+1], oriented[offset+2]}, domain)
 		if unitErr != nil {
 			return oriented, unitErr
 		}
-		v, unitErr := nativeNodeUnit(nativeNodeCross(facing, u))
+		v, unitErr := nativeNodeUnit(nativeNodeCross(facing, u), domain)
 		if unitErr != nil {
 			return oriented, unitErr
 		}
@@ -277,7 +288,7 @@ func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]f
 			x, y = u, w
 		}
 	} else {
-		x, err = nativeNodeUnit([3]float32{facing[0], facing[1], 0})
+		x, err = nativeNodeUnit([3]float32{facing[0], facing[1], 0}, domain)
 		y, z = [3]float32{-x[1], x[0], 0}, [3]float32{0, 0, 1}
 	}
 	if err != nil {
@@ -287,7 +298,7 @@ func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]f
 	for row := 0; row < 3; row++ {
 		basis[row], basis[4+row], basis[8+row] = x[row], y[row], z[row]
 	}
-	if err := nativeNodeReset(&oriented, 4); err != nil {
+	if err := nativeNodeReset(&oriented, 4, domain); err != nil {
 		return oriented, err
 	}
 	return nativeNodeMultiply(oriented, basis), nil
@@ -316,7 +327,7 @@ func nativeNodeCameraAnchoredPrepared(parent nativeNodeMatrix, pivot, parentPivo
 		anchor := nativeNodeAdd(nativeNodeMul(nativeNodeMul(delta[i], reciprocal), radius), parentPivot[i])
 		shift[i] = nativeNodeSub(anchor, pivot[i])
 	}
-	matrix, err := nativeNodeRestorePrepared(parent, context.Root, 6, preparedBasis)
+	matrix, err := nativeNodeRestorePrepared(parent, context.Root, 6, preparedBasis, ClassicNodeLegacy)
 	if err == nil {
 		nativeNodeTranslate(&matrix, shift)
 	}
@@ -327,7 +338,7 @@ func nativeNodeCameraAnchoredPrepared(parent nativeNodeMatrix, pivot, parentPivo
 func NativeResetNodeMatrix(source [16]float64, flags uint32) ([16]float64, error) {
 	matrix, err := nativeNodeReadMatrix(source)
 	if err == nil {
-		err = nativeNodeReset(&matrix, flags)
+		err = nativeNodeReset(&matrix, flags, ClassicNodeLegacy)
 	}
 	if err == nil && !nativeNodeFinite(matrix[:]...) {
 		err = fmt.Errorf("原节点 reset 超过有限 float32 范围")
@@ -393,11 +404,11 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 		shift[i] = nativeNodeAdd(nativeNodeSub(pivot[i], parentPivot[i]), translation[i])
 	}
 	if flags&1 != 0 {
-		_ = nativeNodeReset(&matrix, 1)
+		_ = nativeNodeReset(&matrix, 1, domain)
 		nativeNodeTranslate(&matrix, context.Root.Translation)
 		kind := flags & 6
 		if kind != 0 {
-			matrix, err = nativeNodeRestorePrepared(matrix, context.Root, kind, preparedBasis)
+			matrix, err = nativeNodeRestorePrepared(matrix, context.Root, kind, preparedBasis, domain)
 			if err != nil {
 				return stack, world, err
 			}
@@ -410,7 +421,7 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 	rotate := func() error {
 		if flags&7 == 4 {
 			var restoreErr error
-			matrix, restoreErr = nativeNodeRestorePrepared(matrix, context.Root, 4, preparedBasis)
+			matrix, restoreErr = nativeNodeRestorePrepared(matrix, context.Root, 4, preparedBasis, domain)
 			if restoreErr != nil {
 				return restoreErr
 			}
@@ -448,7 +459,7 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 		if flags&4 != 0 {
 			kind = 6
 		}
-		matrix, err = nativeNodeRestorePrepared(matrix, context.Root, kind, preparedBasis)
+		matrix, err = nativeNodeRestorePrepared(matrix, context.Root, kind, preparedBasis, domain)
 		if err != nil {
 			return stack, world, err
 		}

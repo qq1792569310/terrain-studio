@@ -113,7 +113,7 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
-	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v2"))
+	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v3"))
 	h.Write(source[:])
 	var key [8]byte
 	binary.LittleEndian.PutUint32(key[:4], uint32(options.Format))

@@ -318,7 +318,7 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := sha256.New()
-		h.Write([]byte("classic-game-node-arithmetic-definition-v4"))
+		h.Write([]byte("classic-game-node-arithmetic-definition-v5"))
 		h.Write([]byte{0, 1})
 		h.Write(base.info.Key[:])
 		var expected ClassicDefinitionKey

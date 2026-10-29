@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R51 Game节点退化归一消费合同
+
+[R51计划](R51-GAME-NODE-NORMALIZATION-PLAN.md)对已有Game Full／X／Y与直接DNI2的原无保护归一继续IEEE，不把内部零向量当坏相机或missing。Full首轴是负ref的原复制，零ref首轴仍零；水平垂轴只归一xy且z固定0，不能统一三列NaN。X／Y平行例各保原有限锁轴，DNI零列只按真实列分类；精确Stack／World与输入层见计划，不固定NaN payload。
+
+Root／Legacy与CameraAnchored原分域保持；公开Host垂直Z视角／Eye=Target仍拒，Full垂直只属纯核／直接Renderer层。合法X／Y及有限作者零scale沿现真实pose链，C CPU只证SetCamera／作者到逻辑接纳及序号，不伪造Renderer Ready或Present。B在新相机pose及其后Step分别接纳真实sample，旧世界粒子／已提交环点保原位置，年龄／UV／head scratch按实际时间工作，混合finite／NaN不冒全坏或整triangle消失；shader／clip政策不改。
+
+唯一GPU用真实Camera.View透视、同源坏／有限邻居与162个独立控点；只终帧一次copy，不冒原Game配对图或FX有限面积。旧HTTP输入承公开接线／作者／恢复／Save冷开，本轮精确类别和目标消费者由直接CPU／GPU承证。R49 LockZ及真实rotationWrite保原，阶段／授权只见施工表。
+
 ## R49 Game普通节点LockZ消费合同
 
 [R49计划](R49-GAME-LOCKZ-PLAN.md)使Game源LockZ按已证mode0x20形成退化基，并补直接旋转应用门；Full／LockX／LockY、Legacy与CameraAnchored保原。identity父／实例、零pivot的直接见证是NodeStack前两列六NaN、第三列001、平移000，World后继平移三NaN；不能照261摘要写成48B全NaN，也不固定符号／payload。无KGRT／compiled0／local空窗子在原DNI restore后不额外乘identity，可保父矩阵有限第三列；显式identity键为真实有写，必须应用并保相应NaN传播，不以值相同混淆无写。T无轨平移与S乘1保原。
