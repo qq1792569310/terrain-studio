@@ -233,7 +233,7 @@ try {
   $toolFiles=@(foreach($tool in @($ctx.Go,$ctx.Git,$ctx.Compiler.path,$ctx.CXX,$ctx.Windres)|Sort-Object -Unique){Get-V3FileSnapshot $tool})
   $result['tools']=[ordered]@{go=$ctx.Go;goVersion=$ctx.GoVersion;compiler=$ctx.Compiler;cxx=$ctx.CXX;windres=$ctx.Windres;inputs=$toolFiles};$result['childEnvironment']=$ctx.GoEnvironment
   $output=Join-Path $project ('bin/0.17.24/'+$sourceSHA+'/'+$RunName);New-V3RunDirectory $output (Join-Path $project 'bin')
-  $mainDirectory=Join-Path $output 'main-package';[IO.Directory]::CreateDirectory($mainDirectory)|Out-Null
+  $mainDirectory=Join-Path $goWorkRoot 'main-package';[IO.Directory]::CreateDirectory($mainDirectory)|Out-Null
   $sourceMain=Join-Path $project 'cmd/terrain-studio'
   # 主包同样先按路径名排配置；所需Go输入才取得FileInfo，非Go能力检查只看名字。
   $mainPaths=@([IO.Directory]::EnumerateFiles($sourceMain,'*',[IO.SearchOption]::TopDirectoryOnly)|Where-Object {[IO.Path]::GetFileName($_) -ine 'config.json'})
@@ -264,14 +264,15 @@ try {
   # 这里只记录产品既有常量；文件守卫使用内嵌清单元信息与实际 PE 版本，不重算文件摘要。
   $result['vulkanLoader']=[ordered]@{relativePath='vulkan-1.dll';version=$loaderVersion;bytes=$loader[0].bytes;declaredSHA256=$loaderSHA;file=$loader[0]}
   $selectedBefore=@(Get-V3SelectedInputs $ctx $package 'go-dependencies-before');Write-V3NewText (Join-Path $record 'selected-inputs-before.json') ($selectedBefore|ConvertTo-Json -Depth 5)
-  $phase='唯一Go编译';$candidate=Join-Path $output 'terrain-studio.compiled.exe';$target=Join-Path $output 'terrain-studio-kaiju-v3-0.17.24.exe'
+  $phase='唯一Go编译';$candidate=Join-Path $goWorkRoot 'terrain-studio.compiled.exe';$target=Join-Path $output 'terrain-studio-kaiju-v3-0.17.24.exe'
   $ldflags='-linkmode=external';if($Mode -eq 'production'){$ldflags+=' -s -w -H=windowsgui'}
   $arguments=@('build','-trimpath','-buildvcs=false','-ldflags',$ldflags,'-o',$candidate,$package);$build=Invoke-V3Process $ctx $ctx.Go $arguments 'go-build';$result['command']=[ordered]@{executable=$ctx.Go;arguments=$arguments};$result['exitCode']=$build.exitCode
   if($build.exitCode -ne 0){throw "Go构建退出$($build.exitCode)；原日志保持"}
   $phase='CLI与PE身份';$pe=Get-V3PE $candidate
   if($pe.fixedFileVersion -cne '0.17.24.0' -or $pe.fixedProductVersion -cne '0.17.24.0' -or $pe.fileVersion -cne '0.17.24' -or $pe.productVersion -cne '0.17.24'){throw '实际成品PE版本不是0.17.24'}
-  $runtimePath=Join-Path $output 'terrain-studio-kaiju-v3-runtime';if(Test-Path -LiteralPath $runtimePath){throw 'CLI版本核验前出现未预期runtime提取'}
-  $cli=Invoke-V3Process $ctx $candidate @('--version') 'cli-version';if($cli.exitCode -ne 0 -or $cli.stdout.Trim() -cne 'terrain-studio-kaiju-v3 0.17.24' -or (Test-Path -LiteralPath $runtimePath)){throw '实际CLI版本或无初始化约定不符'}
+  $candidateRuntimePath=Join-Path $goWorkRoot 'terrain-studio-kaiju-v3-runtime';$runtimePath=Join-Path $output 'terrain-studio-kaiju-v3-runtime'
+  if((Test-Path -LiteralPath $candidateRuntimePath) -or (Test-Path -LiteralPath $runtimePath)){throw 'CLI版本核验前出现未预期runtime提取'}
+  $cli=Invoke-V3Process $ctx $candidate @('--version') 'cli-version';if($cli.exitCode -ne 0 -or $cli.stdout.Trim() -cne 'terrain-studio-kaiju-v3 0.17.24' -or (Test-Path -LiteralPath $candidateRuntimePath) -or (Test-Path -LiteralPath $runtimePath)){throw '实际CLI版本或无初始化约定不符'}
   $buildInfo=Invoke-V3Process $ctx $ctx.Go @('version','-m',$candidate) 'go-buildinfo';if($buildInfo.exitCode -ne 0){throw '成品Go buildinfo读取失败'}
   $phase='前后输入守卫';$afterGit=Get-V3GitState $ctx 'after';$afterFiles=@(Get-V3ProductInventory $project);$selectedAfter=@(Get-V3SelectedInputs $ctx $package 'go-dependencies-after')
   $runtimeAfter=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/thirdparty' 'go-runtime-after';$hostAfter=Get-V3EmbedPackage $ctx 'terrainstudiokaijuv3/internal/nativehost' 'go-host-assets-after'
