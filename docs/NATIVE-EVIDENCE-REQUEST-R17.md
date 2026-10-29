@@ -185,3 +185,13 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 **唯一精确补项：Game `0x6F19C140`完整167B实际指令文本，或指出已有交付中的等价机器码文字。** 需覆盖RGB从乘255／加0.5到转换／最终DWORD写回的实际运算宽度与f32落存位置；同时覆盖旧alpha字段从提取到合并写回的完整实际路径、舍入／转换落点，以及解释这些步骤所必需的引用常数地址与原字节。仅函数目录／head／反编译或KRAL的19C0F0短体不能替代该叶；不要求重跑原软件、原PE、IDA、整引擎或新原机像素。
 
 这只约束以后完整KRCO RGB／旧alpha setter精度候选。当前[R47限定选择修复](R47-KRCO-LOCAL-HINT-PLAN.md)只在有compiled local KRCO且F0／有效非空窗时先设hint为First，沿现ribbonSample／packer；mode0端点0／1与alpha80见证不依赖该未闭叶。0.7、alphaFF或其它完整mode精度不纳本轮，也不把这个缺项升级为F0选择修复或全部渲染的共同前置。阶段／产品授权仍只见施工顶部，既封报告保持。
+
+## 2026-10-30 R48续记：Game日时到DNC的精确连接与已收边界
+
+本次仅按[A环境纯核](../tmp/r48-native-environment-20261030/a/environment-candidate-r0.md)、[B渲染环境](../tmp/r48-native-environment-20261030/b/environment-render-candidate-r0.md)和[C场景宿主](../tmp/r48-native-environment-20261030/c/scene-host-audit-r0.md)的具名有界源审追加现有台账。根裁定这些候选尚不足以立即放行完整产品模块；未找到不代表全库或全部历史没有其它可做。本次不新增产品计划、接口、版本或测试，完整War3 1.27视觉目标继续，KKWE真实编辑未启动；轮次与允许动作只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+**唯一新增具名连接：真实Game世界日时到Terrain／Unit DNC采样。** 请给Game世界日时的初值／速度来源、冻结及回绕的实际caller／写者，并闭合该日时怎样成为Terrain／Unit两槽的实际DNC采样输入；只需目标路径的对象归属、参数／时间转换和直接采样caller正文，或指出已有交付的准确文件／地址范围。现`sceneimport/resources.go:416,432`固定12:00、`mdx/dnc_fixed_time.go`只接受显式固定时间，现有host tick／SetEnvironment不补原Game生产连接。已交[work18日时合同](../../../war3dll/work18_boundary_oracle/dnc-color-contract.md)限其KKWE身份；不将其速度、冻结、回绕或固定DNC公式外推为Game世界时钟，不索原PE、整世界／时钟系统、全帧历史或新配对像素大组。
+
+**已收边界去重。** Game环境雾继续只按[原单条上游请求](#2026-10-28附记只补game雾的一条上游连接)，requested五参、setter、enable与每draw设备消费不重索，不扩成全雾／FoW大组。局部灯[291帧更新](../../../war3dll/work37_native_vs_kaiju_render/docs/291-C6起步Light帧更新.md)、[292双层缓存](../../../war3dll/work37_native_vs_kaiju_render/docs/292-C6核心闭合8灯双层缓存.md)和[293 D3DLIGHT9](../../../war3dll/work37_native_vs_kaiju_render/docs/293-C6完整闭合D3DLIGHT9.md)已收到，底层8灯、36B源记录、104B模板及SetLight／LightEnable端点不能再称未交或原生无消费；293图示仍含`v5`与灯引擎之间的桥，且其§7明列`77EFE0／77F250／77F1D0`桥、`eng+0x36C／0x370`衰减源写者、`0F01E0`颜色与`0EEF40`后处理未闭。仍沿本页R43及[R44已收入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)的对象桥边界，不重复索设备八灯或整场景，也不以标题“C6完整”代替普通MDX点灯到最终draw的正面连接。
+
+**其它本次审定边界。** Game双flush端点已有，但实际地图对象进入两阶段容器的归属不足；[R26](R26-NATIVE-MODEL-QUEUE-PLAN.md#对象与证据边界)原已排除双flush，本次只记限制，不再索全场景或凭对象名称分类。PRE2七其它参数已有plain／mixed实际消费者，不能记成整组效果缺失；PREM、附件、天气等继续保各自既有连接边界，不重开全组检索。原19C140完整167B单叶精度请求保持，不因本次维护扩成共同前置。已封报告及旧拒清保持原范围，本次仅静态文义与链接核对，不产生新的构建或功能验收结论。

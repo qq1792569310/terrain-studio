@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R47 KRCO local F0 hint](R47-KRCO-LOCAL-HINT-PLAN.md)限定功能验收通过，清理未闭。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 轮次 | R48环境与普通渲染候选只读审定，本批仅三文档限定维护、不授产品。[R47 KRCO local F0 hint](R47-KRCO-LOCAL-HINT-PLAN.md)两检查点已保存、限定功能验收通过，清理未闭。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
 | 版本 | 最近实际构建与限定验收为0.17.26，产品来源`8e0cd20c690067bed7db632c282097c1d2f58ddb`，执行时clean；前版0.17.25保[原实际来源](ACCEPTANCE-0.17.25.md)，维护不替代构建。 |
-| 阶段 | [0.17.26限定报告](ACCEPTANCE-0.17.26.md)记录3组4主6直接子CPU／fresh race通过、50点单scene／copy双strip GPU、HTTP四态作者／暖恢复／Save1、独立审计及同EXE新PID冷开Save0完成，无验收期产品修复；本轮未尝试清理，仍未闭。 |
-| 基线提交 | R47起点为R46验收维护`7c7f3db27a250bbb9bad725c8fa5e2dfa339721b`；计划＋完整实现及本轮产品／测试源码为`8e0cd20c690067bed7db632c282097c1d2f58ddb`。tmp工具按具体实源另记，验收维护检查点由根串行保存，不预填未来提交。 |
-| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.26.md`、施工顶部、R47计划的实际入口／结果引用及README报告入口；产品／测试／其它合同冻结，保旧gold与无关文件。 |
-| 本批白名单 | 本次四份验收维护；原产品与直接测试范围保[R47第4节](R47-KRCO-LOCAL-HINT-PLAN.md#4-精确白名单与所有权)。实际EXE、侧车、PNG／receipt、SaveAs、HTTP及原失败记录受保护。 |
-| 下一步 | 根保存本轮第二检查点，再按直接证据审定后继原生渲染差异。19C140完整167B精度仍只保原台账单叶需求；不重索已交反编译／306，不将本次选择修复冒完整颜色或完整视觉完成。 |
-| 禁做项 | owner当前只做四文档维护，不运行Git、测试或功能，不改产品／测试／其它合同，不清理、读或stat配置、算文件hash或取原PE／IDA证据，不派生换模型。串行Git由根负责。 |
-| 待证假设 | KRCO完整算术／19C140 RGB与旧alpha实际精度、原Game像素、其它factory／效果、正常Close／device-loss及完整War3视觉一致仍未闭；HTTP旧fixture不证明本轮非单调KRCO确值。 |
-| 最近验证 | [根收口](../tmp/r47-game-ribb-color-20261030/root/closure-r0.json)与[限定报告](ACCEPTANCE-0.17.26.md)保clean8e0源码和分层结果；两自启PID已核身份／session受控停止，非正常Close。[R47清理](../tmp/r47-game-ribb-color-20261030/root/cleanup-result-r0.json)未尝试、删除0；被拒属R46同类动作，不重试。tmp[r1快照](../tmp/r47-game-ribb-color-20261030/root/tmp-budget-r1.json)形成时10947210B／128MiB，非实时。 |
+| 阶段 | 本次仅按[A](../tmp/r48-native-environment-20261030/a/environment-candidate-r0.md)、[B](../tmp/r48-native-environment-20261030/b/environment-render-candidate-r0.md)、[C](../tmp/r48-native-environment-20261030/c/scene-host-audit-r0.md)有界源审记录已收与连接缺口；候选不足以立即放行完整模块，不推全库无其它可做。无新构建／功能验证，最近限定验收仍为[0.17.26](ACCEPTANCE-0.17.26.md)。 |
+| 基线提交 | R47计划＋完整实现及实际产品／测试来源为`8e0cd20c690067bed7db632c282097c1d2f58ddb`，验收维护检查点为`6529129`；R48接续该检查点，开始时clean。维护提交不替代实际构建来源。 |
+| 允许的未提交改动 | 仅`docs/NATIVE-EVIDENCE-REQUEST-R17.md`日期追加、`docs/CONSTRUCTION-PLAN.md`顶部当前表及`README.md`既有证据入口；产品／测试／其它合同冻结，保旧gold与无关文件。 |
+| 本批白名单 | 仅上述三文件限定维护；不新增平行需求单、产品计划、接口、版本或测试。R47原产品与直接测试范围保[R47第4节](R47-KRCO-LOCAL-HINT-PLAN.md#4-精确白名单与所有权)，实际EXE、侧车、PNG／receipt、SaveAs及原失败记录受保护。 |
+| 下一步 | 按[R17 R48精确连接](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r48续记game日时到dnc的精确连接与已收边界)等待Game日时世界初值／速度／冻结回绕到Terrain／Unit DNC实际采样caller；雾沿原单条上游请求，局部灯保已收端点与桥边界，双flush容器归属不足。可继续审其它具名直接证据，不授本次候选产品；19C140单叶精度原请求保持。 |
+| 禁做项 | owner当前只做三文档维护，不运行Git、Go/build、测试或产品，不改产品／测试／其它合同，不清理、读或stat配置、算文件hash或取原PE／IDA证据，不派生换模型。旧拒清不绕过，根负责串行Git。 |
+| 待证假设 | Game世界日时到DNC采样连接、环境雾上游、局部灯对象桥及衰减来源、双flush实际对象容器归属仍未闭；KRCO完整算术／19C140 RGB与旧alpha实际精度、原Game像素、其它factory／效果及正常Close／device-loss保原边界，不把局部缺证列成总目标共同阻断。 |
+| 最近验证 | [根收口](../tmp/r47-game-ribb-color-20261030/root/closure-r0.json)与[0.17.26限定报告](ACCEPTANCE-0.17.26.md)保clean8e0源码和分层结果；R48仅核源、文义及受改链接，未运行功能。[R47清理](../tmp/r47-game-ribb-color-20261030/root/cleanup-result-r0.json)未尝试、删除0，旧拒清边界保持；tmp[r1快照](../tmp/r47-game-ribb-color-20261030/root/tmp-budget-r1.json)形成时10947210B／128MiB，非实时。 |
 
 ## 本次维护更正记录
 
