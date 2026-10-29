@@ -126,7 +126,7 @@ func TestR42SceneGameRIBBVisibilityViews(t *testing.T) {
 				} else if game.Key != legacy.Key || game.Ribbon != legacy.Ribbon || game.PRE2 != legacy.PRE2 {
 					t.Fatal("R42 pureFX拆了canonical物理槽", id)
 				}
-				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base))
+				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v3", base))
 				base = r41SceneVisibilitySource(base, spec.HasPRE2)
 				if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(base, true), true), true) || game.SourceKey == base {
 					t.Fatal("RV1没有在完整PV1外仅包一次", id)

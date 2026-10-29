@@ -33,6 +33,7 @@ type RibbonModelState struct {
 	ribbonScalarDomainBound      bool
 	ribbonTextureSlotDomain      RIBBTextureSlotDomain
 	ribbonTextureSlotDomainBound bool
+	nodeHints                    *NodeHintState
 }
 type RibbonModelCandidate struct {
 	before      *RibbonModelState
@@ -71,6 +72,10 @@ func NewRibbonModel(d *RibbonDefinition, input RibbonModelCreateInput) (*RibbonM
 		return nil, riberr("模型身份无效")
 	}
 	s := &RibbonModelState{definition: d, key: input.Key, budget: input.Budget, submitMask: 0x10, controller: ribbonController{sequence: d.info.DefaultSequence, speed: 1, globals: make([]uint32, len(d.globals))}, rings: make([]*ribbonRing, len(d.emitters))}
+	s.nodeHints, err = d.nodePose.NewState()
+	if err != nil {
+		return nil, err
+	}
 	if d.info.FullControllerMode {
 		s.controller.flags = 0x80
 	}
@@ -98,6 +103,7 @@ func (s *RibbonModelState) CloneNative(key RibbonModelKey, cachedMS uint32, budg
 	v.key = key
 	v.budget = budget
 	v.controller.globals = ribbonCopy(s.controller.globals)
+	v.nodeHints = cloneNodeHintState(s.nodeHints)
 	v.controller.flags &^= 0x41
 	v.controller.lastMS = cachedMS
 	v.rings = make([]*ribbonRing, len(s.rings))
@@ -109,6 +115,10 @@ func (s *RibbonModelState) CloneNative(key RibbonModelKey, cachedMS uint32, budg
 	if s.publication != nil {
 		p := s.publication.clone()
 		p.info.Key = key
+		if p.nodePose != nil {
+			p.nodePose.info.Key = key
+			p.nodePose.info.DocID = key.DocID
+		}
 		p.info.PosePublished = s.publication.info.PosePublished
 		p.info.ClockDigest = v.clockHash()
 		p.rehash()
@@ -174,6 +184,13 @@ func (c *RibbonModelCandidate) Freeze() (*RibbonModelState, *ModelPublication, e
 		p = &v
 	}
 	p.info.RibbonFrameStamp = c.next.stamp
+	if p.nodePose != nil && p.nodePose.info.RibbonFrameStamp != c.next.stamp {
+		var err error
+		p.nodePose, err = p.nodePose.Reframe(c.next.stamp)
+		if err != nil {
+			return nil, nil, c.reject(err)
+		}
+	}
 	p.info.Key = c.next.key
 	p.info.RibbonDefinitionKey = c.next.definition.info.Key
 	p.info.SourceSHA = c.next.definition.info.SourceSHA
@@ -269,6 +286,17 @@ func (s *RibbonModelState) hash() [32]byte {
 	}
 	ch := s.clockHash()
 	h.Write(ch[:])
+	if s.nodeHints != nil {
+		h.Write(s.nodeHints.definition[:])
+		for _, bank := range [][]nodeHint{s.nodeHints.type0, s.nodeHints.type3} {
+			for _, hint := range bank {
+				for _, left := range hint.left {
+					binary.LittleEndian.PutUint64(b[:], uint64(left))
+					h.Write(b[:])
+				}
+			}
+		}
+	}
 	if s.publication != nil {
 		h.Write(s.publication.info.Digest[:])
 	}
@@ -281,5 +309,9 @@ func (s *RibbonModelState) hash() [32]byte {
 	return d
 }
 func ribStateMetadata(s *RibbonModelState) uint64 {
-	return uint64(unsafe.Sizeof(*s)) + uint64(len(s.key.DocID)+len(s.stamp.DocID)) + uint64(cap(s.rings))*uint64(unsafe.Sizeof((*ribbonRing)(nil))) + uint64(cap(s.controller.globals))*4
+	bytes := uint64(unsafe.Sizeof(*s)) + uint64(len(s.key.DocID)+len(s.stamp.DocID)) + uint64(cap(s.rings))*uint64(unsafe.Sizeof((*ribbonRing)(nil))) + uint64(cap(s.controller.globals))*4
+	if s.nodeHints != nil {
+		bytes += uint64(unsafe.Sizeof(*s.nodeHints)) + uint64(cap(s.nodeHints.type0)+cap(s.nodeHints.type3))*uint64(unsafe.Sizeof(nodeHint{}))
+	}
+	return bytes
 }

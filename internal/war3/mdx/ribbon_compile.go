@@ -7,6 +7,7 @@ import (
 	"math"
 	"reflect"
 	"strings"
+	"unsafe"
 )
 
 // 预扫不创建token／节点数组；所有parser分配的count仍须受原encoded跨度约束。
@@ -133,7 +134,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 		return q, err
 	}
 	emitterLayers := mul(counts.emitters, counts.layers)
-	retained, err := sum(mul(n, 8), mul(counts.tokens, 48), mul(counts.keys, 256), mul(counts.tracks, seq*48+128), mul(counts.nodes, 512), mul(counts.layers, 256), mul(emitterLayers, 256), mul(counts.emitters, 1024), 65536)
+	retained, err := sum(mul(n, 8), mul(counts.tokens, 48), mul(counts.keys, 256), mul(counts.tracks, seq*64+160), mul(counts.nodes, 640), mul(counts.layers, 256), mul(emitterLayers, 256), mul(counts.emitters, 1024), uint64(unsafe.Sizeof(NodePoseDefinition{}))*3, 65536)
 	if err != nil {
 		return q, err
 	}
@@ -148,7 +149,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if q.NativeKRTX8Layout {
 		keyWork = 57
 	}
-	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, seq+1), keyWork)
+	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, (seq+1)*2), mul(counts.keys, 4), mul(counts.nodes, 8), keyWork)
 	if err != nil || q.WorkStepsUpper > maxWorkSteps {
 		return q, ErrRibbonBudget
 	}
@@ -397,6 +398,10 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 			return nil, riberr("PRE2源节点未发布")
 		}
 		d.pre2ByNode[e.NodeIndex] = int32(i)
+	}
+	d.nodePose, err = compileNodePoseDefinition(m, d.info.SourceSHA, options, d.sequences, d.globals, d.nodes, handle)
+	if err != nil {
+		return nil, err
 	}
 	d.info.RetainedBytes = uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
 	if d.info.RetainedBytes > q.RetainedUpper || d.info.RetainedBytes > budget.MaxRetainedBytes {

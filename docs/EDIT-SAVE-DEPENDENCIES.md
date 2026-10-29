@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## R46 Game普通节点hint的暖冷与保存合同
+
+[R46计划](R46-GAME-NODE-HINT-PLAN.md)使普通无Ribbon实例沿现目录持节点hint／结果，派生沿effectModel，有Ribbon沿原候选唯一持有。相同来源／代次的变换更新保hint，删除重建、来源替换或新Doc冷建；实际World／Camera进入下一pose，作者历史与节点运行历史分开。
+
+同Doc暖恢复保完整来源／定义／策略、代次、有序尾、时钟、F、hint与冻结结果；重送只增加sample attempt，不再次推进pose。SaveAs继续只写作者与既有保存依赖，不增加地图成员或运行hint writer。真正新PID从作者／资源冷建，不要求复现暖历史；保存写集和原包保护沿现独立审计。阶段与验证结果只见唯一状态表。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

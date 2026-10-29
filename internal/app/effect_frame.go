@@ -120,7 +120,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
 		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision {
-			if !d.hasScalar() {
+			if !d.hasPreparedModels() {
 				input, status = b.input, b.status
 				*clock = *b.clock
 				return nil
@@ -180,6 +180,15 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		plan.system = candidate
 		objects := cloneEffectObjects(d.objects)
 		chunks := make(map[uint32][]effectModel, len(d.chunks))
+		frozenClock := *clock
+		frozenClock.water = nil
+		frozenClock.ribbonPublished = nil
+		frozenClock.scalarPublished = nil
+		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
+		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera)
+		if e != nil {
+			return e
+		}
 		anchor := d.nativeAnchor
 		if anchor.IsZero() {
 			anchor = now
@@ -250,6 +259,11 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 					if e != nil {
 						return e
 					}
+				}
+				if e = d.prepareDerivedNodes(&model, modelTime, ribbonStamp(stamp), view.NativeCamera, clock.ribbonGlobalRevision); e != nil {
+					return e
+				}
+				if model.ribbon == nil {
 					if e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen); e != nil {
 						return e
 					}
@@ -259,7 +273,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				}
 				models[n] = model
 				if visible {
-					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal, Publication: model.publication, ScalarResult: model.scalarResult})
+					derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}, Time: modelTime, DrawOrdinal: ordinal, Publication: model.publication, ScalarResult: model.scalarResult, NodePose: model.nodeResult})
 					ordinal++
 				}
 			}
@@ -267,11 +281,6 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		ids := make(map[render.ObjectID]uint64, len(objects))
 		drawModels := make([]render.PRE2ModelIdentity, 0, len(objects)+len(derived))
-		frozenClock := *clock
-		frozenClock.water = nil
-		frozenClock.ribbonPublished = nil
-		frozenClock.scalarPublished = nil
-		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
 		for _, id := range orderedEffectObjects(objects) {
 			model := objects[id]
 			if model.ribbon != nil {
@@ -279,6 +288,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 					return e
 				}
 			} else {
+				model.nodeResult = ordinaryStates[id].nodeResult
 				model.currentMS = int32(absolute)
 				modelTime, e := times.ResolveClassicTime(id, model.asset.key)
 				if e != nil {
@@ -313,7 +323,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
-		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp))
+		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
 		if e != nil {
 			return e
 		}
@@ -399,6 +409,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
 		input.ScalarResults = scalarResults
+		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
@@ -452,7 +463,7 @@ func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render
 		deltas[n].Seconds = delta
 	}
 	model.deltas = deltas
-	if err := system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, VisibilityPreF: model.pre2VisibilityF}); err != nil {
+	if err := system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, VisibilityPreF: model.pre2VisibilityF, NodePose: model.nodeResult}); err != nil {
 		return err
 	}
 	if asset.VisibilityDomain == mdx.PRE2VisibilityGame {

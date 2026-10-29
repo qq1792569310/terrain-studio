@@ -41,6 +41,10 @@ type effectModel struct {
 	scalarResult          *mdx.ClassicScalarResult
 	scalarF               bool
 	scalarPoseSerial      uint64
+	nodeState             *mdx.NodeHintState
+	nodeResult            *mdx.NodePoseResult
+	nodeF                 bool
+	nodeGlobalRevision    uint64
 }
 
 // 正文仅进程FIFO可写；快照、resolver和DerivedModels均在成功事件末尾另行冻结。
@@ -191,7 +195,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			assets, textures := preparedEffectCatalog(p)
 			commit := func() {
 				old.assets, old.textures, old.shore = assets, textures, p.Shore
-				old.reframe = old.lastBundle != nil && old.hasScalar()
+				old.reframe = old.lastBundle != nil && old.hasPreparedModels()
 				result = old
 			}
 			if accept != nil {
@@ -795,6 +799,9 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 			return false
 		}
 		if asset.Ribbon != nil && asset.Ribbon.Info() != previous.Ribbon.Info() {
+			return false
+		}
+		if previous.NodePose == nil != (asset.NodePose == nil) || asset.NodePose != nil && asset.NodePose.Info() != previous.NodePose.Info() {
 			return false
 		}
 	}

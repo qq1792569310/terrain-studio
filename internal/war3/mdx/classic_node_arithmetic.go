@@ -43,6 +43,10 @@ func (t *classicTrack) nodeVector(time ClassicTime, sequences []ClassicSequenceI
 		return t.vector(time, sequences, globals, fallback)
 	}
 	a, b, x, count, step := t.nodePair(time, sequences, globals)
+	return t.nodeVectorPair(a, b, x, count, step, fallback)
+}
+
+func (t *classicTrack) nodeVectorPair(a, b *TrackKey, x float32, count int, step bool, fallback [3]float32) [3]float32 {
 	if a == nil {
 		return fallback
 	}

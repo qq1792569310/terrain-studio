@@ -56,7 +56,7 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 		next[key] = o
 		var published mdx.ClassicSampleInput
 		if source.asset.Ribbon != nil {
-			published, err = r.ribbonInput(d.Publication, f, key, source, d.World, d.Appearance.Opacity)
+			published, err = r.ribbonInput(d.Publication, f, key, source, d.World, d.Appearance.Opacity, input.PosePublishSerial)
 			if err != nil {
 				return nil, modelTokens{}, err
 			}
@@ -68,6 +68,14 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 			in := mdx.ClassicSampleInput{Time: d.Time, InstanceWorld: war3World(d.World), Camera: r.view.NativeCamera, Opacity: d.Appearance.Opacity}
 			if source.asset.Ribbon != nil {
 				in = published
+			} else if source.asset.NodeDomain == mdx.ClassicNodeGameArithmetic {
+				in, err = r.nodePoseInput(d.NodePose, f, source, key, false, d.World, d.Appearance.Opacity, input.PosePublishSerial)
+				if err != nil {
+					return nil, modelTokens{}, err
+				}
+				if in.Time != d.Time {
+					return nil, modelTokens{}, fmt.Errorf("%w：派生节点姿态与冻结时基不同", ErrConflict)
+				}
 			}
 			if source.asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
 				in.Scalar = d.ScalarResult

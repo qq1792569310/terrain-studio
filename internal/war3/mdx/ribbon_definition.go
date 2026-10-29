@@ -11,6 +11,7 @@ type RibbonDefinition struct {
 	nodes                    []classicNode
 	order, postorder         []int
 	ribbonByNode, pre2ByNode []int32
+	nodePose                 *NodePoseDefinition
 }
 type ribbonEmitterDefinition struct {
 	public RibbonEmitterDefinition

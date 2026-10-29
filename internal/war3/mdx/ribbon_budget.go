@@ -27,13 +27,18 @@ func ribCheckBudget(b RibbonBudget, runtime, frozen, work, emitters, points uint
 	return nil
 }
 
-// 新节点域只增加header小值；以下sizeof覆盖实际绑定字段，不增加持久cursor正文。
+// 普通节点hint与共同冻结正文随实例报价；不借属性缓存的零化合同。
 func QuoteNewRibbonModel(d *RibbonDefinition) (RibbonModelQuote, error) {
 	if d == nil {
 		return RibbonModelQuote{}, riberr("定义为空")
 	}
 	q := RibbonModelQuote{DefinitionKey: d.info.Key}
+	node, err := d.nodePose.Quote()
+	if err != nil {
+		return q, err
+	}
 	bytes := uint64(unsafe.Sizeof(RibbonModelState{})) + uint64(len(d.emitters))*uint64(unsafe.Sizeof((*ribbonRing)(nil))) + uint64(len(d.globals))*4 + 512
+	bytes += node.StateBytes
 	for _, e := range d.emitters {
 		q.PointCapacity += uint64(e.public.Capacity)
 		v, ok := ribMul(uint64(e.public.Capacity), uint64(unsafe.Sizeof(RibbonVertex{}))*2+4+8)
@@ -47,11 +52,16 @@ func QuoteNewRibbonModel(d *RibbonDefinition) (RibbonModelQuote, error) {
 	}
 	q.RetainedUpper = bytes
 	q.RuntimePeakUpper = bytes
-	q.FrozenPeakUpper = uint64(unsafe.Sizeof(ModelPublication{})) + uint64(len(d.nodes))*128 + uint64(len(d.globals))*4 + 1024
-	q.WorkspacePeakUpper = uint64(len(d.nodes))*128 + (16+uint64(len(d.emitters))*6)*128 + 4096
+	q.FrozenPeakUpper = uint64(unsafe.Sizeof(ModelPublication{})) + node.ResultBytes + 1024
+	q.WorkspacePeakUpper = uint64(len(d.nodes))*128 + (24+uint64(len(d.emitters))*6)*128 + 4096 + node.StateBytes + node.WorkspacePeakUpper
 	q.RuntimePeakUpper += q.WorkspacePeakUpper
 	q.AdditionalPeakUpper = q.RuntimePeakUpper + q.FrozenPeakUpper + q.WorkspacePeakUpper
 	q.WorkStepsUpper = q.PointCapacity*4 + uint64(len(d.nodes))*8 + 1024
+	var ok bool
+	q.WorkStepsUpper, ok = ribAdd(q.WorkStepsUpper, node.WorkStepsUpper)
+	if !ok {
+		return q, ErrRibbonBudget
+	}
 	return q, nil
 }
 func (s *RibbonModelState) QuoteNativeClone() (RibbonModelQuote, error) {
@@ -112,7 +122,7 @@ func (s *RibbonModelState) QuoteUpdate(maxPoseCalls uint32) (RibbonUpdateQuote, 
 			bodies = 2
 		}
 	}
-	headerBytes, ok := ribMul(headers, uint64(unsafe.Sizeof(ModelPublication{})))
+	headerBytes, ok := ribMul(headers, uint64(unsafe.Sizeof(ModelPublication{}))+uint64(unsafe.Sizeof(NodePoseResult{})))
 	if !ok {
 		return RibbonUpdateQuote{}, ErrRibbonBudget
 	}
@@ -125,7 +135,7 @@ func (s *RibbonModelState) QuoteUpdate(maxPoseCalls uint32) (RibbonUpdateQuote, 
 	if !ok {
 		return RibbonUpdateQuote{}, ErrRibbonBudget
 	}
-	poseBytes, ok := sum(matrixBytes, globalBytes)
+	poseBytes, ok := sum(matrixBytes, globalBytes, uint64(unsafe.Sizeof(nodePoseBody{})))
 	if !ok {
 		return RibbonUpdateQuote{}, ErrRibbonBudget
 	}
@@ -161,13 +171,13 @@ func RibbonRootsOwnedBytes(roots []RibbonBudgetRoot) (RibbonOwnedCost, error) {
 	for _, r := range roots {
 		n := uint64(0)
 		if r.Model != nil {
-			n += 16 + uint64(len(r.Model.rings))*6
+			n += 24 + uint64(len(r.Model.rings))*6
 		}
 		if r.Publication != nil {
-			n += 4
+			n += 12
 		}
 		if r.Snapshot != nil {
-			n += 2 + uint64(r.Snapshot.ModelCount())*16 + uint64(r.Snapshot.EmitterCount())*6
+			n += 2 + uint64(r.Snapshot.ModelCount())*24 + uint64(r.Snapshot.EmitterCount())*6
 		}
 		var ok bool
 		refs, ok = ribAdd(refs, n)
@@ -220,6 +230,9 @@ func RibbonRootsOwnedBytes(roots []RibbonBudgetRoot) (RibbonOwnedCost, error) {
 				}
 			}
 		}
+		if err := VisitNodePoseAllocations([]NodePoseBudgetRoot{{Result: p.nodePose}}, func(identity any, bytes uint64) error { return add(identity, bytes, &cost.PublicationBytes) }); err != nil {
+			return err
+		}
 		return nil
 	}
 	var model func(*RibbonModelState) error
@@ -245,6 +258,9 @@ func RibbonRootsOwnedBytes(roots []RibbonBudgetRoot) (RibbonOwnedCost, error) {
 			if err := add(unsafe.SliceData(s.controller.globals), uint64(cap(s.controller.globals))*4, &cost.ModelBytes); err != nil {
 				return err
 			}
+		}
+		if err := VisitNodePoseAllocations([]NodePoseBudgetRoot{{State: s.nodeHints}}, func(identity any, bytes uint64) error { return add(identity, bytes, &cost.ModelBytes) }); err != nil {
+			return err
 		}
 		for _, r := range s.rings {
 			if r == nil || seen[r] {

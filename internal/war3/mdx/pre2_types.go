@@ -87,6 +87,7 @@ type PRE2PublishInput struct {
 	ModelWorld       [16]float32
 	Camera           ClassicCamera
 	Deltas           []PRE2EmitterDelta
+	NodePose         *NodePoseResult
 }
 
 // PRE2Particle的字段顺序对应原32B；slot目录独立于记录正文。

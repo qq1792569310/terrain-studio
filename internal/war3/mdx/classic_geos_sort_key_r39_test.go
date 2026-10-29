@@ -252,7 +252,7 @@ func TestR39GameGEOSSortCenterSourceAndIdentity(t *testing.T) {
 			}
 			materialExpected := wrap("classic-game-material-definition-v3", materialV2)
 			scalarExpected := wrap("classic-game-scalar-definition-v1", materialExpected)
-			nodeExpected := wrap("classic-game-node-arithmetic-definition-v2", scalarExpected)
+			nodeExpected := wrap("classic-game-node-arithmetic-definition-v3", scalarExpected)
 			legacy := compile(raw, false)
 			node := compile(raw, true)
 			material, e := CompileClassic(raw, options, ClassicMaterialGameD3D9)

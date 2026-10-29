@@ -1,0 +1,358 @@
+package mdx
+
+import (
+	"errors"
+	"math"
+	"reflect"
+	"strings"
+	"testing"
+	"unsafe"
+)
+
+// 事前expected见本轮implementation-design-r0；键按源序冻结，不从采样结果回填。
+const r46Translation = `Translation 4 { Linear, 0:{0,0,0},128:{128,0,0},32:{64,0,0},160:{64,0,0}, }`
+
+func r46Input(frame int32, preF bool, sample uint64) NodePosePrepareInput {
+	return NodePosePrepareInput{Stamp: r16Stamp(sample), Key: RibbonModelKey{"r16", 1, 1}, Ordinary: true, NodeDomain: ClassicNodeGameArithmetic, Time: ClassicTime{Sequence: 0, FrameMS: frame, GlobalElapsedMS: uint32(frame)}, InstanceWorld: [16]float32{0: 1, 5: 1, 10: 1, 15: 1}, PreF: preF}
+}
+func r46Prepare(t testing.TB, d *NodePoseDefinition, before *NodeHintState, frame int32, preF bool, sample uint64) (*NodeHintState, *NodePoseResult) {
+	t.Helper()
+	next, result, err := d.Prepare(before, r46Input(frame, preF, sample))
+	if err != nil {
+		t.Fatal("合法共同pose未到断言", err)
+	}
+	return next, result
+}
+func r46ClassicInput(t testing.TB, d *ClassicDefinition, result *NodePoseResult) ClassicSampleInput {
+	t.Helper()
+	in := result.ClassicInput(255)
+	state, err := d.NewScalarState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, in.Scalar, err = d.PrepareScalar(state, ClassicScalarPrepareInput{Time: in.Time, Opacity: 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return in
+}
+func r46BankSource(helperTrack, boneTrack string) []byte {
+	source := string(r31AppearanceSource("static Alpha 1,", "", "static Alpha 1,"))
+	source = strings.Replace(source, `Bone "root" { ObjectId 0, GeosetId Multiple, GeosetAnimId None, }`, `Helper "h" { ObjectId 0, `+helperTrack+` } Bone "b" { ObjectId 1, Parent 0, GeosetId Multiple, GeosetAnimId None, `+boneTrack+` }`, 1)
+	source = strings.Replace(source, `PivotPoints 1 { {0,0,0}, }`, `PivotPoints 2 { {0,0,0},{0,0,0}, }`, 1)
+	return []byte(strings.Replace(source, "Interval {0,1000}", "Interval {0,200}", 1))
+}
+
+func TestR46NodeHintSourceOrderTRSAndBanks(t *testing.T) {
+	// 内部bank来源为work15源resolver→docs184/185组→docs215类型，不用flags猜类型。
+	t.Run("two_type_banks_and_source_ordinals", func(t *testing.T) {
+		d := r37Compile(t, r46BankSource(r46Translation, `Translation 2 { Linear,0:{0,0,0},200:{200,0,0}, }`))
+		p := d.NodePoseDefinition()
+		state, err := p.NewState()
+		if err != nil || p.Info().Type0Count != 1 || p.Info().Type3Count != 1 || unsafe.Sizeof(nodeHint{}) != 12 {
+			t.Fatal("两容器或12B表示", p.Info(), err)
+		}
+		state, _ = r46Prepare(t, p, state, 150, false, 1)
+		if state.type0[0].left[0] != 2 || state.type3[0].left[0] != 0 || &state.type0[0] == &state.type3[0] {
+			t.Fatal("同ordinal跨类型串写", state)
+		}
+		cold, _ := p.NewState()
+		_, r := r46Prepare(t, p, cold, 50, false, 2)
+		world, err := r.NodeWorld(0)
+		if err != nil || world[9] != 50 || state.type0[0].left[0] != 2 {
+			t.Fatal("同定义另一实例串写", world, err)
+		}
+	})
+	t.Run("scaling_history", func(t *testing.T) {
+		d := r37Compile(t, r46BankSource(`Scaling 4 { Linear,0:{1,1,1},128:{3,3,3},32:{2,2,2},160:{2,2,2}, }`, ""))
+		p := d.NodePoseDefinition()
+		cold, _ := p.NewState()
+		warm, _ := r46Prepare(t, p, cold, 150, false, 1)
+		_, old := r46Prepare(t, p, warm, 50, true, 2)
+		_, fresh := r46Prepare(t, p, cold, 50, false, 2)
+		a, _ := old.NodeStack(0)
+		b, _ := fresh.NodeStack(0)
+		if a[0] != 2 || b[0] != 1.78125 || warm.type0[0].left[2] != 2 {
+			t.Fatal("S没有独立持久left", a, b)
+		}
+	})
+	t.Run("rotation_history", func(t *testing.T) {
+		d := r37Compile(t, r46BankSource(`Rotation 4 { DontInterp,0:{0,0,0,1},128:{0,0,0,1},32:{0,0,1,0},160:{0,0,1,0}, }`, ""))
+		p := d.NodePoseDefinition()
+		cold, _ := p.NewState()
+		warm, _ := r46Prepare(t, p, cold, 150, false, 1)
+		_, old := r46Prepare(t, p, warm, 50, true, 2)
+		_, fresh := r46Prepare(t, p, cold, 50, false, 2)
+		a, _ := old.NodeStack(0)
+		b, _ := fresh.NodeStack(0)
+		if a[0] != -1 || a[4] != -1 || b[0] != 1 || warm.type0[0].left[1] != 2 {
+			t.Fatal("R没有独立持久left", a, b)
+		}
+	})
+}
+
+func TestR46NodeHintReaderBoundaries(t *testing.T) {
+	t.Run("source_order_forward_and_back", func(t *testing.T) {
+		d := r37Compile(t, r37Source(r46Translation, 200, false))
+		tr := d.nodes[0].trs.translation
+		left := uint32(0)
+		for _, c := range []struct {
+			frame       int32
+			preF        bool
+			left, right uint32
+			ratio       float32
+		}{{64, false, 0, 1, .5}, {150, true, 2, 3, .921875}, {50, true, 2, 3, .140625}, {16, true, 0, 1, .125}} {
+			a, b, r, count, step := tr.hintPair(ClassicTime{Sequence: 0, FrameMS: c.frame}, d.sequences, d.globals, c.preF, &left)
+			if count != 4 || step || left != c.left || a != &tr.keys[c.left] || b != &tr.keys[c.right] || r != c.ratio {
+				t.Fatal("原序定位/回退/比例", c, left, r, count, step)
+			}
+		}
+	})
+	t.Run("before_first_single_empty_and_zero_sequences", func(t *testing.T) {
+		seq := []Sequence{{Start: 0, End: 200}}
+		infos := []ClassicSequenceInfo{{Start: 0, End: 200}}
+		track := &Track{Dimensions: 3, GlobalSequence: -1, Interpolation: 1, Keys: []TrackKey{{Frame: 32, Value: [4]float32{32}}, {Frame: 128, Value: [4]float32{128}}}}
+		tr, err := compileClassicTrack(track, seq, nil, 3, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		left := uint32(0)
+		a, b, r, count, step := tr.hintPair(ClassicTime{Sequence: 0}, infos, nil, false, &left)
+		if count != 2 || step || left != 1 || a != &tr.keys[1] || b != &tr.keys[0] || r != float32(float32(-32)/float32(104)) {
+			t.Fatal("before-first丢首次delta", left, r)
+		}
+		track.Keys = track.Keys[:1]
+		tr, _ = compileClassicTrack(track, seq, nil, 3, false)
+		_, _, _, count, step = tr.hintPair(ClassicTime{Sequence: 0, FrameMS: 64}, infos, nil, false, &left)
+		if left != 0 || count != 1 || !step {
+			t.Fatal("单键未写left")
+		}
+		tr, _ = compileClassicTrack(track, []Sequence{{Start: 150, End: 200}}, nil, 3, false)
+		left = 7
+		_, _, _, count, _ = tr.hintPair(ClassicTime{Sequence: 0, FrameMS: 160}, infos, nil, false, &left)
+		if count != 0 || left != 7 {
+			t.Fatal("空窗刷新了历史")
+		}
+		tr, _ = compileClassicTrack(track, nil, nil, 3, false)
+		_, _, _, count, _ = tr.hintPair(ClassicTime{Sequence: -1}, nil, nil, true, &left)
+		if tr.compiledCount != 0 || count != 0 || left != 7 {
+			t.Fatal("零SEQS误消费旧tuple")
+		}
+	})
+	t.Run("global_F0_keeps_left_and_no_current_sequence", func(t *testing.T) {
+		keys := []TrackKey{{Frame: 0, Value: [4]float32{0}}, {Frame: 128, Value: [4]float32{128}}, {Frame: 32, Value: [4]float32{64}}, {Frame: 160, Value: [4]float32{64}}}
+		tr, err := compileClassicTrack(&Track{Dimensions: 3, GlobalSequence: 0, Interpolation: 1, Keys: keys}, []Sequence{{End: 200}}, []uint32{200}, 3, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		left := uint32(0)
+		tr.hintPair(ClassicTime{Sequence: 0, GlobalElapsedMS: 150}, []ClassicSequenceInfo{{End: 200}}, []uint32{200}, false, &left)
+		value := tr.hintVector(ClassicTime{Sequence: -1, GlobalElapsedMS: 50}, []ClassicSequenceInfo{{End: 200}}, []uint32{200}, [3]float32{}, false, &left)
+		if left != 2 || value[0] != 64 {
+			t.Fatal("global被F0或-1清历史", left, value)
+		}
+	})
+}
+
+func TestR46NodePoseHistoryCloneWarmAndFailure(t *testing.T) {
+	global := strings.Replace(r46Translation, "Linear,", "Linear, GlobalSeqId 0,", 1) + `Rotation 4 { DontInterp,GlobalSeqId 0,0:{0,0,0,1},128:{0,0,0,1},32:{0,0,0,1},160:{0,0,0,1}, } Scaling 4 { Linear,GlobalSeqId 0,0:{1,1,1},128:{1,1,1},32:{1,1,1},160:{1,1,1}, }`
+	source := strings.Replace(string(r16MixedSource(false)), `Bone "b" { ObjectId 0, }`, `Bone "b" { ObjectId 0, `+global+` }`, 1)
+	source = strings.Replace(source, "Interval {0,1000}", "Interval {0,200}", 1)
+	source = strings.Replace(source, "Duration 1000", "Duration 200", 1)
+	s := r16New(t, r16Compile(t, []byte(source)))
+	c := r16Candidate(t, s, 1, 1)
+	frame := int32(150)
+	glob := uint32(150)
+	if err := c.SetPlayback(ModelPlaybackInput{FrameMS: &frame, GlobalElapsedMS: &glob}); err != nil {
+		t.Fatal(err)
+	}
+	pose := r16Pose(0)
+	pose.NodeDomain = ClassicNodeGameArithmetic
+	if err := c.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 1, nil }}); err != nil {
+		t.Fatal(err)
+	}
+	s, pub, err := c.Freeze()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.nodeHints.type3[0].left != [3]uint32{2, 2, 2} || s.WarmClone() != s {
+		t.Fatal("三left或暖根", s.nodeHints)
+	}
+	clone, err := s.CloneNative(RibbonModelKey{"r16", 2, 1}, 100, r16Budget())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clone.controller.flags&0x41 != 0 || clone.nodeHints.type3[0].left != [3]uint32{2, 2, 2} || &clone.nodeHints.type3[0] == &s.nodeHints.type3[0] {
+		t.Fatal("native clone错误清普通hint")
+	}
+	c = r16Candidate(t, clone, 2, 1)
+	glob = 50
+	if err = c.SetPlayback(ModelPlaybackInput{GlobalElapsedMS: &glob}); err != nil {
+		t.Fatal(err)
+	}
+	failure := errors.New("本轮后段失败")
+	if err = c.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 0, failure }}); !errors.Is(err, failure) {
+		t.Fatal("失败未到真实hook", err)
+	}
+	c.Abort()
+	if clone.nodeHints.type3[0].left != [3]uint32{2, 2, 2} || pub.NodePose().info.Key.ModelInstanceID != 1 {
+		t.Fatal("abort写了before或旧只读头")
+	}
+	c = r16Candidate(t, clone, 2, 1)
+	if err = c.SetPlayback(ModelPlaybackInput{GlobalElapsedMS: &glob}); err != nil {
+		t.Fatal(err)
+	}
+	if err = c.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 2, nil }}); err != nil {
+		t.Fatal(err)
+	}
+	_, p, err := c.Freeze()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, _ := p.NodePose().NodeWorld(0)
+	if w[9] != 64 || p.NodePose().info.PreF {
+		t.Fatal("clone F0 global继承不可见", w, p.NodePose().Info())
+	}
+}
+
+func TestR46NodePoseCommonConsumersAndReframe(t *testing.T) {
+	source := r37Source(r46Translation, 200, true)
+	classic := r37Compile(t, source)
+	ribbon := r16Compile(t, source)
+	pre2 := r16PRE2Definition(t, source)
+	if classic.nodePose.info.Key != ribbon.nodePose.info.Key || classic.nodePose.info.Key != pre2.nodePose.info.Key {
+		t.Fatal("三冷编译没有同一计划身份")
+	}
+	s := r16New(t, ribbon)
+	c := r16Candidate(t, s, 1, 1)
+	frame := int32(64)
+	if err := c.SetPlayback(ModelPlaybackInput{FrameMS: &frame}); err != nil {
+		t.Fatal(err)
+	}
+	ps := r13System(t)
+	key := PRE2ModelKey{"r16", 1, 1}
+	r13Construct(t, ps, pre2, key)
+	ps = r16PRE2Candidate(t, ps, r16Stamp(1))
+	pose := r16Pose(0)
+	pose.NodeDomain = ClassicNodeGameArithmetic
+	if err := c.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return 1, nil }, PublishPRE2Node: func(n *ModelNodePublication) error { return ps.PublishModelNode(key, n) }}); err != nil {
+		t.Fatal("真实混合链未到断言", err)
+	}
+	s, pub, err := c.Freeze()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := pub.NodePose()
+	if result == nil || pub.ClassicInput(255).NodePose != result {
+		t.Fatal("publication没有借共同结果")
+	}
+	before := ribbonCopy(s.nodeHints.type3)
+	for i := 0; i < 2; i++ {
+		input := PRE2PublishInput{NodeDomain: ClassicNodeGameArithmetic, Time: result.info.Time, ModelWorld: result.info.InstanceWorld, Camera: result.info.Camera, NodePose: result}
+		stacks, err := pre2.sampleNodes(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for j, node := range pre2.plan.nodes {
+			if stacks[j] != result.body.stacks[node.index] {
+				t.Fatal("压缩槽误当visual ID", j, node.index)
+			}
+		}
+		in := r46ClassicInput(t, classic, result)
+		sample, err := classic.NewSampler().Sample(in)
+		if err != nil || sample.Groups[0][9] != 64 {
+			t.Fatal("Classic未消费实际共同矩阵", err, sample.Groups)
+		}
+	}
+	if !reflect.DeepEqual(before, s.nodeHints.type3) {
+		t.Fatal("多消费者重复推进carry")
+	}
+	stamp := r16Stamp(2)
+	stamp.PosePublishSerial = 4
+	reframed, err := result.Reframe(stamp)
+	if err != nil || reframed.body != result.body || reframed.info.LastPoseStamp != result.info.LastPoseStamp || reframed.info.PosePublishSerial != 4 || result.info.SampleSerial != 1 {
+		t.Fatal("pose=false新事件或重封串写", err)
+	}
+	bad := *result
+	bad.info.DefinitionKey[0] ^= 1
+	if _, err = classic.NewSampler().Sample(r46ClassicInput(t, classic, &bad)); err == nil {
+		t.Fatal("不同计划结果被接纳")
+	}
+}
+
+func TestR46NodePoseBudgetAndAllocationOwnership(t *testing.T) {
+	d := r37Compile(t, r37Source(r46Translation, 200, false))
+	p := d.nodePose
+	cold, _ := p.NewState()
+	next, result := r46Prepare(t, p, cold, 64, false, 1)
+	q, err := p.Quote()
+	if err != nil {
+		t.Fatal(err)
+	}
+	measure := func(roots []NodePoseBudgetRoot) uint64 {
+		var n uint64
+		err := VisitNodePoseAllocations(roots, func(_ any, b uint64) error { n += b; return nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	one := measure([]NodePoseBudgetRoot{{State: next, Result: result}})
+	if one > q.StateBytes+q.ResultBytes || q.WorkStepsUpper < 128+4*8 || q.StateBytes < uint64(unsafe.Sizeof(NodeHintState{}))+12 {
+		t.Fatal("实际布局超报价", one, q)
+	}
+	stamp := r16Stamp(2)
+	stamp.PosePublishSerial = 1
+	retry, err := result.Reframe(stamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	two := measure([]NodePoseBudgetRoot{{State: next, Result: result}, {State: next, Result: retry}})
+	if two-one != uint64(unsafe.Sizeof(NodePoseResult{})) {
+		t.Fatal("共用body被重复物理归账", one, two)
+	}
+	ribbon := r16Compile(t, r37Source(r46Translation, 200, true))
+	quote, err := QuoteNewRibbonModel(ribbon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := r16Budget()
+	budget.MaxRuntimeBytes = quote.RuntimePeakUpper - 1
+	if _, err = NewRibbonModel(ribbon, RibbonModelCreateInput{Key: RibbonModelKey{"r16", 1, 1}, Budget: budget}); !errors.Is(err, ErrRibbonBudget) {
+		t.Fatal("紧预算未先拒", err)
+	}
+	bad := r46Input(64, false, 2)
+	bad.InstanceWorld[0] = float32(math.NaN())
+	if _, _, err = p.Prepare(next, bad); err == nil || next.type3[0].left[0] != 0 {
+		t.Fatal("失败写了before", err)
+	}
+}
+
+func TestR46NodePoseOutputCacheKeepsDistinctHistory(t *testing.T) {
+	d := r37Compile(t, r37Source(r46Translation, 200, false))
+	p := d.nodePose
+	cold, _ := p.NewState()
+	a, ra := r46Prepare(t, p, cold, 64, false, 1)
+	b, rb := r46Prepare(t, p, a, 150, true, 2)
+	ka, err := d.PrepareSampleKey(r46ClassicInput(t, d, ra))
+	if err != nil {
+		t.Fatal(err)
+	}
+	kb, err := d.PrepareSampleKey(r46ClassicInput(t, d, rb))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.type3[0].left[0] != 0 || b.type3[0].left[0] != 2 || ra.info.BodyKey != rb.info.BodyKey || !ka.Equivalent(kb) {
+		t.Fatal("同正文未保独立历史或未命中证明")
+	}
+	_, history := r46Prepare(t, p, b, 50, true, 3)
+	_, fresh := r46Prepare(t, p, cold, 50, false, 3)
+	hw, _ := history.NodeWorld(0)
+	fw, _ := fresh.NodeWorld(0)
+	if hw[9] != 64 || fw[9] != 50 || history.info.BodyKey == fresh.info.BodyKey {
+		t.Fatal("下一历史未分叉", hw, fw)
+	}
+	if ra.info.Time.FrameMS != 64 || rb.info.Time.FrameMS != 150 || a.type3[0].left[0] != 0 {
+		t.Fatal("旧result或旧carry串写")
+	}
+}

@@ -15,6 +15,7 @@ type ModelPublication struct {
 	globals        []uint32
 	stacks, worlds []nativeNodeMatrix
 	scalarPreF     bool
+	nodePose       *NodePoseResult
 }
 type ModelNodePublication struct {
 	info             ModelNodePublicationInfo
@@ -48,7 +49,17 @@ func (p *ModelPublication) ClassicInput(opacity uint8) ClassicSampleInput {
 	if p == nil {
 		return ClassicSampleInput{Opacity: opacity}
 	}
-	return ClassicSampleInput{Time: ClassicTime{Sequence: p.info.VisualSequence, FrameMS: p.info.VisualFrameMS}, InstanceWorld: p.world, Camera: p.camera, Opacity: opacity, Publication: p}
+	input := ClassicSampleInput{Time: ClassicTime{Sequence: p.info.VisualSequence, FrameMS: p.info.VisualFrameMS}, InstanceWorld: p.world, Camera: p.camera, Opacity: opacity, Publication: p, NodePose: p.nodePose}
+	if p.nodePose != nil {
+		input.Time = p.nodePose.info.Time
+	}
+	return input
+}
+func (p *ModelPublication) NodePose() *NodePoseResult {
+	if p == nil {
+		return nil
+	}
+	return p.nodePose
 }
 func (p *ModelPublication) GlobalFrame(index uint32) (uint32, error) {
 	if p == nil || uint64(index) >= uint64(len(p.globals)) {
@@ -67,13 +78,22 @@ func (p *ModelPublication) clone() *ModelPublication {
 	v.globals = ribbonCopy(p.globals)
 	v.stacks = ribbonCopy(p.stacks)
 	v.worlds = ribbonCopy(p.worlds)
+	if p.nodePose != nil {
+		n := *p.nodePose
+		n.body = &nodePoseBody{globals: v.globals, stacks: v.stacks, worlds: v.worlds}
+		v.nodePose = &n
+	}
 	return &v
 }
 func (p *ModelPublication) bytes() uint64 {
 	if p == nil {
 		return 0
 	}
-	return uint64(unsafe.Sizeof(*p)) + uint64(cap(p.globals))*4 + uint64(cap(p.stacks)+cap(p.worlds))*64 + uint64(len(p.info.DocID)+len(p.info.Key.DocID)+len(p.info.LastPoseStamp.DocID))
+	bytes := uint64(unsafe.Sizeof(*p)) + uint64(cap(p.globals))*4 + uint64(cap(p.stacks)+cap(p.worlds))*64 + uint64(len(p.info.DocID)+len(p.info.Key.DocID)+len(p.info.LastPoseStamp.DocID))
+	if p.nodePose != nil {
+		bytes += uint64(unsafe.Sizeof(*p.nodePose)) + uint64(unsafe.Sizeof(nodePoseBody{}))
+	}
+	return bytes
 }
 func (p *ModelPublication) rehash() {
 	p.info.RetainedBytes = p.bytes()
@@ -81,6 +101,9 @@ func (p *ModelPublication) rehash() {
 	var b [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }
 	put(uint64(p.info.NodeDomain))
+	if p.nodePose != nil {
+		h.Write(p.nodePose.info.DefinitionKey[:])
+	}
 	if p.info.VisibilityDomain == PRE2VisibilityGame {
 		h.Write([]byte(pre2VisibilityTag))
 		put(uint64(p.info.VisibilityDomain))

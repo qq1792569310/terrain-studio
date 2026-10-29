@@ -24,6 +24,7 @@ type ClassicDefinition struct {
 	layers     []classicLayerTracks
 	txans      []classicTRS
 	samplePlan classicSamplePlan
+	nodePose   *NodePoseDefinition
 }
 
 type classicTRS struct{ translation, rotation, scaling *classicTrack }
@@ -213,7 +214,7 @@ func classicNodeKey(base ClassicDefinitionKey, node ClassicNodeDomain) ClassicDe
 		return base
 	}
 	// 固定tag、分隔字节、域和原完整键，不更改零域键。
-	tag := []byte("classic-game-node-arithmetic-definition-v2")
+	tag := []byte("classic-game-node-arithmetic-definition-v3")
 	h := sha256.New()
 	h.Write(tag)
 	h.Write([]byte{0, byte(node)})

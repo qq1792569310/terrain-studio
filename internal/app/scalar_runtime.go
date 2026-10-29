@@ -20,6 +20,10 @@ type scalarObjectState struct {
 	anchor         playbackAnchor
 	globalRevision uint64
 	poseSerial     uint64
+	world          [16]float32
+	nodeState      *mdx.NodeHintState
+	nodeResult     *mdx.NodePoseResult
+	nodeF          bool
 }
 
 type scalarResultBinding struct {
@@ -43,13 +47,13 @@ func gameScalarDefinition(asset render.ModelAsset) *mdx.ClassicDefinition {
 	return nil
 }
 
-func (d *effectDocument) hasScalar() bool {
+func (d *effectDocument) hasPreparedModels() bool {
 	if len(d.scalarObjects) != 0 {
 		return true
 	}
 	for _, models := range d.chunks {
 		for _, model := range models {
-			if gameScalarDefinition(d.assets[model.asset]) != nil {
+			if gameScalarDefinition(d.assets[model.asset]) != nil || gameNodeDefinition(d.assets[model.asset]) != nil {
 				return true
 			}
 		}
@@ -59,14 +63,19 @@ func (d *effectDocument) hasScalar() bool {
 
 func scalarObjectFor(asset render.ModelAsset, object render.Object, before scalarObjectState) (scalarObjectState, bool) {
 	definition := gameScalarDefinition(asset)
-	if object.ShadowOnly || definition == nil {
+	if object.ShadowOnly || definition == nil && gameNodeDefinition(asset) == nil {
 		return scalarObjectState{}, false
 	}
 	key := playbackAsset{object.Asset, object.ModelSourceKey}
-	if before.asset != key || before.fullKey != definition.Info().Key {
-		before = scalarObjectState{asset: key, fullKey: definition.Info().Key}
+	var fullKey mdx.ClassicDefinitionKey
+	if definition != nil {
+		fullKey = definition.Info().Key
+	}
+	if before.asset != key || before.fullKey != fullKey {
+		before = scalarObjectState{asset: key, fullKey: fullKey}
 	}
 	before.opacity = object.Appearance.Opacity
+	before.world = war3ModelWorld(object.World)
 	return before, true
 }
 
@@ -109,7 +118,7 @@ func prepareScalar(definition *mdx.ClassicDefinition, before *mdx.ClassicScalarS
 }
 
 func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
-	if !d.hasScalar() {
+	if !d.hasPreparedModels() {
 		return 0, 0, nil
 	}
 	// 根访问者及只读目录临时表在首分配前一起报价。
@@ -150,32 +159,50 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 			}
 		}
 	}
+	nodeBytes, nodeWork, err := d.nodeFrameQuote()
+	if err != nil {
+		return 0, 0, err
+	}
+	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, nodeBytes})
+	if err == nil {
+		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, nodeWork})
+	}
+	if err != nil {
+		return 0, 0, err
+	}
 	return total, work, nil
 }
 
 func (d *effectDocument) scalarRootCount() (uint64, error) {
 	var count uint64
 	for _, value := range d.scalarObjects {
-		if value.state != nil || value.result != nil {
+		if value.state != nil || value.result != nil || d.assets[value.asset].Ribbon == nil && (value.nodeState != nil || value.nodeResult != nil) {
 			count++
 		}
 	}
 	for _, models := range d.chunks {
 		for _, model := range models {
-			if model.scalarState != nil || model.scalarResult != nil {
+			if model.scalarState != nil || model.scalarResult != nil || model.ribbon == nil && (model.nodeState != nil || model.nodeResult != nil) {
 				count++
 			}
 		}
 	}
 	if d.lastBundle != nil {
 		for _, model := range d.lastBundle.input.DerivedModels {
-			if model.ScalarResult != nil {
+			if model.ScalarResult != nil || d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon == nil && model.NodePose != nil {
 				count++
 			}
 		}
 		if directory, ok := d.lastBundle.input.ScalarResults.(frozenScalarResults); ok {
 			for _, value := range directory {
 				if value.result != nil {
+					count++
+				}
+			}
+		}
+		if directory, ok := d.lastBundle.input.NodePoses.(frozenNodePoses); ok {
+			for _, value := range directory {
+				if d.assets[value.asset].Ribbon == nil && value.result != nil {
 					count++
 				}
 			}
@@ -243,7 +270,7 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 	}
 	var total uint64
 	seen := make(map[any]bool, int(count)*4)
-	err = mdx.VisitClassicScalarAllocations(roots, func(identity any, bytes uint64) error {
+	visit := func(identity any, bytes uint64) error {
 		if seen[identity] {
 			return nil
 		}
@@ -251,7 +278,11 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 		var err error
 		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
 		return err
-	})
+	}
+	err = mdx.VisitClassicScalarAllocations(roots, visit)
+	if err == nil {
+		err = mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), visit)
+	}
 	return total, err
 }
 
@@ -275,20 +306,20 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (map[render.ObjectID]scalarObjectState, frozenScalarResults, map[render.ObjectID]ScalarObservation, error) {
-	if len(d.scalarObjects) == 0 {
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, frozenScalarResults, map[render.ObjectID]ScalarObservation, error) {
+	if len(states) == 0 {
 		return nil, nil, nil, nil
 	}
-	states := make(map[render.ObjectID]scalarObjectState, len(d.scalarObjects))
-	results := make(frozenScalarResults, len(d.scalarObjects))
-	readout := make(map[render.ObjectID]ScalarObservation, len(d.scalarObjects))
-	for id, before := range d.scalarObjects {
+	results := make(frozenScalarResults, len(states))
+	readout := make(map[render.ObjectID]ScalarObservation, len(states))
+	for id, before := range states {
 		anchor, exists := clock.objects[id]
 		if !exists || anchor.asset != before.asset {
 			return nil, nil, nil, errors.New("普通标量目录与同代clock来源不符")
 		}
-		definition := gameScalarDefinition(d.assets[before.asset])
-		if definition == nil || definition.Info().Key != before.fullKey {
+		asset := d.assets[before.asset]
+		definition := gameScalarDefinition(asset)
+		if definition != nil && definition.Info().Key != before.fullKey {
 			return nil, nil, nil, errors.New("普通标量完整源策略改变")
 		}
 		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
@@ -296,15 +327,25 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 			return nil, nil, nil, err
 		}
 		pub := objects[id].publication
-		if d.assets[before.asset].Ribbon != nil && pub == nil {
+		if asset.Ribbon != nil && pub == nil {
 			return nil, nil, nil, errors.New("混合标量缺少本次实际publication")
 		}
 		if pub != nil {
 			modelTime = pub.ClassicInput(before.opacity).Time
+			if gameNodeDefinition(asset) != nil {
+				before.nodeResult = pub.NodePose()
+				if before.nodeResult == nil {
+					return nil, nil, nil, errors.New("混合模型缺少本次共同节点结果")
+				}
+			}
 		} else if before.anchor != anchor || before.globalRevision != clock.ribbonGlobalRevision {
 			before.plainF = false
 		}
 		before.anchor, before.globalRevision = anchor, clock.ribbonGlobalRevision
+		if definition == nil {
+			states[id] = before
+			continue
+		}
 		before.state, before.result, err = prepareScalar(definition, before.state, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: before.opacity, PreF: before.plainF, Publication: pub})
 		if err != nil {
 			return nil, nil, nil, err
@@ -368,7 +409,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	if nextClock.lastSerial == math.MaxUint64 {
 		return render.ModelFrameInput{}, EffectSnapshot{}, errors.New("标量重送attempt序号已用尽")
 	}
-	stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, SimulationRevision: nextClock.revision, SampleSerial: nextClock.lastSerial + 1, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial, CameraRevision: view.Revision}
+	stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, SimulationRevision: nextClock.revision, SampleSerial: nextClock.lastSerial + 1, StepSerial: r.stepSerial, PosePublishSerial: b.input.PosePublishSerial, CameraRevision: view.Revision}
 	plan, reserveRuntime, reserveFrozen, err := r.planRibbonFrame(d, &nextClock, ribbonStamp(stamp), false)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
@@ -395,13 +436,23 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		objects[id] = model
 	}
 	publicationsByID := make(map[uint64]*mdx.ModelPublication)
+	nodesByID := make(map[uint64]*mdx.NodePoseResult)
 	for index, old := range d.chunks {
 		models := append([]effectModel(nil), old...)
 		for i := range models {
 			if err = plan.publish(&models[i], view.NativeCamera, false); err != nil {
 				return render.ModelFrameInput{}, EffectSnapshot{}, err
 			}
+			if models[i].ribbon != nil {
+				models[i].nodeResult = models[i].publication.NodePose()
+			} else if models[i].nodeResult != nil {
+				models[i].nodeResult, err = models[i].nodeResult.Reframe(ribbonStamp(stamp))
+				if err != nil {
+					return render.ModelFrameInput{}, EffectSnapshot{}, err
+				}
+			}
 			publicationsByID[models[i].key.ModelInstanceID] = models[i].publication
+			nodesByID[models[i].key.ModelInstanceID] = models[i].nodeResult
 		}
 		chunks[index] = models
 	}
@@ -415,11 +466,16 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	}
 	input, status := b.input, b.status
 	input.SampleSerial, input.PRE2, input.Ribbon = stamp.SampleSerial, snapshot, ribbon
+	input.NodePoses, err = d.reframeNodePoses(objects, ribbonStamp(stamp))
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
 	input.ModelPublications, input.RibbonObjectInstances, input.RibbonDrawModels = publications, ribbonIDs, ribbonDraw
 	input.DerivedModels = append([]render.DerivedModelFrame(nil), input.DerivedModels...)
 	for i := range input.DerivedModels {
 		model := &input.DerivedModels[i]
 		model.Publication = publicationsByID[model.ModelInstanceID]
+		model.NodePose = nodesByID[model.ModelInstanceID]
 		if d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon != nil {
 			input.RibbonDrawModels = append(input.RibbonDrawModels, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 		}
@@ -440,11 +496,18 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	}
 	info := snapshot.Info()
 	status.SystemDigest, status.StepSerial, status.PosePublishSerial = info.Digest, info.StepSerial, info.PosePublishSerial
+	saved := nextClock
+	bundle := &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
+	proposed := *d
+	proposed.chunks, proposed.lastBundle = chunks, bundle
+	scalarBytes, err := r.measureScalarBytes(&proposed)
+	if err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
 	r.system, d.objects, d.chunks = candidate, objects, chunks
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 	d.reframe = false
-	saved := nextClock
-	d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
+	d.lastBundle, d.scalarBytes = bundle, scalarBytes
 	*clock = nextClock
 	return input, status, nil
 }

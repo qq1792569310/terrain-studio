@@ -50,7 +50,7 @@ func GameClassicScalarSourceKey(material LogicalSourceKey) LogicalSourceKey {
 // 节点策略包装逻辑视图，物理FX来源和原型继续共享原身份。
 func GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey {
 	h := sha256.New()
-	h.Write([]byte("game-model-node-arithmetic-source-v2\x00\x01"))
+	h.Write([]byte("game-model-node-arithmetic-source-v3\x00\x01"))
 	h.Write(base[:])
 	var out LogicalSourceKey
 	copy(out[:], h.Sum(nil))
@@ -399,6 +399,20 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 		}
 		if err := validateModelNodeDomain(a); err != nil {
 			return err
+		}
+		if a.NodeDomain == mdx.ClassicNodeGameArithmetic {
+			var definition *mdx.NodePoseDefinition
+			switch {
+			case a.Ribbon != nil:
+				definition = a.Ribbon.NodePoseDefinition()
+			case a.Definition != nil:
+				definition = a.Definition.NodePoseDefinition()
+			case a.PRE2 != nil:
+				definition = a.PRE2.NodePoseDefinition()
+			}
+			if a.NodePose == nil || definition == nil || a.NodePose.Info().Key != definition.Info().Key {
+				return fmt.Errorf("%w：Game模型缺少同源节点姿态定义", ErrConflict)
+			}
 		}
 		if a.PRE2 != nil {
 			key := a.PRE2.Info().Key

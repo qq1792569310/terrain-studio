@@ -245,9 +245,15 @@ type ClassicScalarResultSource interface {
 	ResolveClassicScalarResult(ObjectID, AssetKey, LogicalSourceKey) (*mdx.ClassicScalarResult, error)
 }
 
+// 宿主只读借用已接纳的节点姿态；解析不推进实例历史。
+type NodePoseResultSource interface {
+	ResolveNodePoseResult(ObjectID, AssetKey, LogicalSourceKey) (*mdx.NodePoseResult, error)
+}
+
 type ModelFrameInput struct {
 	DocID                            string
 	SimulationRevision, SampleSerial uint64
+	PosePublishSerial                uint64
 	TimelineMS                       int64
 	GlobalElapsedMS                  uint32
 	Times                            ModelTimeSource
@@ -263,6 +269,7 @@ type ModelFrameInput struct {
 	RibbonDrawModels                 []RibbonModelIdentity
 	ModelPublications                ModelPublicationSource
 	ScalarResults                    ClassicScalarResultSource
+	NodePoses                        NodePoseResultSource
 }
 
 type RibbonModelIdentity struct{ ModelInstanceID, Generation uint64 }
@@ -288,6 +295,7 @@ type DerivedModelFrame struct {
 	DrawOrdinal                 uint32
 	Publication                 *mdx.ModelPublication
 	ScalarResult                *mdx.ClassicScalarResult
+	NodePose                    *mdx.NodePoseResult
 }
 
 // 只在同步Prepare内借用；解析器不得I/O、重入或推进逻辑状态。
@@ -322,6 +330,7 @@ type ModelAsset struct {
 	// 图集槽执行域只属于逻辑视图，物理定义和原型继续同源共享。
 	RibbonTextureSlotDomain mdx.RIBBTextureSlotDomain
 	Definition              *mdx.ClassicDefinition
+	NodePose                *mdx.NodePoseDefinition
 	PRE2                    *mdx.PRE2Definition
 	PRE2Textures            []PRE2TextureBinding
 	Ribbon                  *mdx.RibbonDefinition

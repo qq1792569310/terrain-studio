@@ -60,6 +60,10 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		context.CameraTarget = &target
 	}
 	for _, i := range d.order {
+		if input.NodePose != nil {
+			s.stacks[i], s.worlds[i] = input.NodePose.body.stacks[i], input.NodePose.body.worlds[i]
+			continue
+		}
 		if input.Publication != nil {
 			s.stacks[i] = input.Publication.stacks[i]
 			s.worlds[i] = input.Publication.worlds[i]

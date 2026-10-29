@@ -44,7 +44,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
-	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), scalarPreF: c.next.controller.flags&1 != 0}
+	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, scalarPreF: c.next.controller.flags&1 != 0}
 	p.info.NodeDomain = input.NodeDomain
 	p.info.VisibilityDomain = input.VisibilityDomain
 	p.info.RibbonVisibilityDomain = input.RibbonVisibilityDomain
@@ -66,7 +66,21 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 		context.CameraTarget = &target
 	}
 	time := ClassicTime{Sequence: c.next.controller.sequence, FrameMS: c.next.controller.frame}
+	if input.NodeDomain == ClassicNodeGameArithmetic {
+		next, pose, e := d.nodePose.Prepare(c.next.nodeHints, NodePosePrepareInput{Stamp: c.next.stamp, Key: c.next.key, NodeDomain: input.NodeDomain, Time: time, GlobalFrames: c.next.controller.globals, InstanceWorld: input.InstanceWorld, Camera: input.Camera, PreF: p.scalarPreF})
+		if e != nil {
+			return c.reject(e)
+		}
+		c.next.nodeHints, p.nodePose = next, pose
+		p.globals, p.stacks, p.worlds = pose.body.globals, pose.body.stacks, pose.body.worlds
+	} else {
+		p.globals = ribbonCopy(c.next.controller.globals)
+		p.stacks, p.worlds = make([]nativeNodeMatrix, len(d.nodes)), make([]nativeNodeMatrix, len(d.nodes))
+	}
 	for _, i := range d.order {
+		if p.nodePose != nil {
+			continue
+		}
 		n := d.nodes[i]
 		parent, pivot := root.world, [3]float32{}
 		if n.parent >= 0 {

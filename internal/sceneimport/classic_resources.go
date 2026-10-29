@@ -95,6 +95,7 @@ func (i *importer) modelGameShore(profile *Profile) (render.ModelAsset, modelReq
 // 纯FX缓存只持canonical物理正文；正式Game请求返回独立节点及实际效果策略view。
 func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
 	model.NodeDomain = mdx.ClassicNodeGameArithmetic
+	model.NodePose = modelNodePoseDefinition(model)
 	model.SourceKey = render.GameClassicNodeSourceKey(model.SourceKey)
 	if model.PRE2 != nil {
 		model.VisibilityDomain = mdx.PRE2VisibilityGame
@@ -109,6 +110,20 @@ func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
 		model.SourceKey = render.GameRIBBTextureSlotSourceKey(model.SourceKey)
 	}
 	return model
+}
+
+// 别名只借现有定义的共同节点正文，不另编译或取得第四份冷所有权。
+func modelNodePoseDefinition(model render.ModelAsset) *mdx.NodePoseDefinition {
+	if model.Ribbon != nil {
+		return model.Ribbon.NodePoseDefinition()
+	}
+	if model.Definition != nil {
+		return model.Definition.NodePoseDefinition()
+	}
+	if model.PRE2 != nil {
+		return model.PRE2.NodePoseDefinition()
+	}
+	return nil
 }
 
 func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.ClassicMaterialDomain, gameSource bool, dispatch modelDispatch) (render.ModelAsset, modelRequestEvidence, error) {
@@ -215,7 +230,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		cacheKey += "|material=game-d3d9-v3"
 	}
 	if gameSource {
-		cacheKey += "|scalar=game|node=game-arithmetic-v2"
+		cacheKey += "|scalar=game|node=game-arithmetic-v3"
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, evidence, nil
@@ -341,6 +356,28 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		result.SourceKey = render.GameRIBBScalarSourceKey(result.SourceKey)
 		result.RibbonTextureSlotDomain = mdx.RIBBTextureSlotGame
 		result.SourceKey = render.GameRIBBTextureSlotSourceKey(result.SourceKey)
+	}
+	if result.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		result.NodePose = modelNodePoseDefinition(result)
+		if result.NodePose == nil {
+			return render.ModelAsset{}, evidence, errors.New("Game模型缺少同源共同节点定义")
+		}
+		poseKey := result.NodePose.Info().Key
+		var poses [3]*mdx.NodePoseDefinition
+		if definition != nil {
+			poses[0] = definition.NodePoseDefinition()
+		}
+		if particle != nil {
+			poses[1] = particle.NodePoseDefinition()
+		}
+		if ribbon != nil {
+			poses[2] = ribbon.NodePoseDefinition()
+		}
+		for _, pose := range poses {
+			if pose != nil && pose.Info().Key != poseKey {
+				return render.ModelAsset{}, evidence, errors.New("同源消费者的共同节点计划不符")
+			}
+		}
 	}
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
@@ -550,6 +587,9 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		}
 		if old.NodeDomain != m.NodeDomain || old.VisibilityDomain != m.VisibilityDomain || old.RibbonVisibilityDomain != m.RibbonVisibilityDomain || old.RibbonScalarDomain != m.RibbonScalarDomain || old.RibbonTextureSlotDomain != m.RibbonTextureSlotDomain || old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
 			return errors.New("同文档恢复实际消费者目录改变")
+		}
+		if old.NodePose == nil != (m.NodePose == nil) || old.NodePose != nil && old.NodePose.Info() != m.NodePose.Info() {
+			return errors.New("同文档恢复共同节点定义改变")
 		}
 		if old.Definition != nil && old.Definition.Info() != m.Definition.Info() {
 			return errors.New("同文档恢复Classic定义改变")

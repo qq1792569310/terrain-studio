@@ -296,7 +296,7 @@ func TestR40GameTXANArithmeticAndProofClosure(t *testing.T) {
 		m2 := wrap("classic-game-material-definition-v2", m1)
 		m3 := wrap("classic-game-material-definition-v3", m2)
 		s1 := wrap("classic-game-scalar-definition-v1", m3)
-		n2 := wrap("classic-game-node-arithmetic-definition-v2", s1)
+		n2 := wrap("classic-game-node-arithmetic-definition-v3", s1)
 		for i, d := range []*ClassicDefinition{l, m, s, n} {
 			want := [][32]byte{legacy, m3, s1, n2}[i]
 			if d.Info().Key != ClassicDefinitionKey(want) || d.Info().SharedKey != ClassicDefinitionKey(legacy) || d.Info().NodeDomain != []ClassicNodeDomain{0, 0, 0, 1}[i] || d.Info().ScalarDomain != []ClassicScalarDomain{0, 0, 1, 1}[i] {

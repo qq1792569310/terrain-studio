@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R46 Game普通节点持久hint接口
+
+[R46计划](R46-GAME-NODE-HINT-PLAN.md#3-跨-owner-接口合同)冻结NodePoseDefinition／NodeHintState／NodePoseResult／NodePosePrepareInput，复用现三个定义的受信节点正文；hint为type0／3两bank、每节点T／R／S三个uint32 left。普通无Ribbon实例复用scalarObjects目录，准入与ScalarDomain解耦并补真实World；派生无Ribbon沿effectModel，有Ribbon的hint只归现Ribbon候选，普通目录借结果，避免双carry或平行clock。当前编译零SEQS不发布local键，旧tuple不刷新分支不从本批入口到达，三left不冒原低层全域等价。
+
+共同结果不要求Ribbon存在；原ModelPublication.MatchesSource非零RibbonDefinitionKey及RIBB token／domain／来源门保留，无Ribbon不伪造key。input显式NodeDomain、frame stamp、Key、Ordinary、Time／global槽、World／Camera及PreF；Ordinary仅非RIBB普通为true／Slot+1／对象代，所有RIBB与派生false／真实model key，RIBB借原publication＋object绑定核同。结果Info及B外层逐项核Doc／revision／order／simulation／sample／pose／camera和真实输入；resolver目录检查不能独立冒跨Doc完整守卫。
+
+一次真实pose只推进一份节点历史，所有消费者、key／Equivalent／Sample和proof只借已冻结结果；可见正文相同可复用，真实next仍按实例接纳。pre-F不借plainF／scalarF／PRE2 visibility F，Ribbon沿实际controller，非Ribbon沿现playback控制代接线。retry／暖恢复只重封attempt，保pose／F／hint／时间／矩阵；真实调度事件可给pose=false模型封新事件头，LastPoseStamp／body不变。Quote四字段与VisitNodePoseAllocations覆盖实际根和每实例线性选键工作。Node1完整definition／逻辑source用v3，PRE2／Ribbon物理key／RuntimeSourceKey不拆；ModelAsset.NodePose只读借现定义，不添第四owner。NodePose BodyKey只含实际矩阵，不含carry／F／时间／attempt，原材质／TXAN proof保持。
+
 ## R45 Game KRTX原生wire接口
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)新增显式Game原生8B报价与Classic／PRE2／Ribbon编译入口；普通及岸浪Game生产请求使用该合同，旧`ParseSource`、`QuoteRibbonCompile`及现有`Compile*Game`保typed16行为。仅RIBB的KRTX二进制mode2／3按每键8B读取，true MDL沿现typed16内部桥，KMTF及其它轨道不改；不依后缀猜reader、不按失败回退。名称和签名已审定，接口尚未实现；持久夹具及选择的[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)不证明接口运行。

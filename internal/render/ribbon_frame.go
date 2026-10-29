@@ -409,7 +409,7 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 	return nil
 }
 
-func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k derivedModelKey, source *modelSourceGPU, world [16]float32, opacity uint8) (mdx.ClassicSampleInput, error) {
+func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k derivedModelKey, source *modelSourceGPU, world [16]float32, opacity uint8, poseSerial uint64) (mdx.ClassicSampleInput, error) {
 	if pub == nil || f.ribbon == nil {
 		return mdx.ClassicSampleInput{}, ErrConflict
 	}
@@ -452,6 +452,16 @@ func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k der
 	if dependent && (i.LastPoseStamp.CameraRevision != r.view.Revision || in.Camera != r.view.NativeCamera) {
 		return in, ErrTerrainScopePending
 	}
+	if source.asset.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		pose := pub.NodePose()
+		poseInput, err := r.nodePoseInput(pose, f, source, k, false, world, opacity, poseSerial)
+		if err != nil {
+			return in, err
+		}
+		if poseSerial != f.ribbon.info.PosePublishSerial || in.NodePose != pose || poseInput.Time.Sequence != in.Time.Sequence || poseInput.Time.FrameMS != in.Time.FrameMS {
+			return in, fmt.Errorf("%w：RIBB和节点结果不是同一真实姿态", ErrConflict)
+		}
+	}
 	return in, nil
 }
 
@@ -464,7 +474,7 @@ func (r *Renderer) objectRibbonInput(input ModelFrameInput, f *classicFrame, id 
 		return mdx.ClassicSampleInput{}, err
 	}
 	o := r.scene.objects[id].object
-	return r.ribbonInput(pub, f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, s, o.World, o.Appearance.Opacity)
+	return r.ribbonInput(pub, f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, s, o.World, o.Appearance.Opacity, input.PosePublishSerial)
 }
 
 func (r *Renderer) appendRibbonModel(f *classicFrame, k derivedModelKey, source modelSourceID) error {

@@ -46,6 +46,29 @@ func (f *classicFrame) matches(r *Renderer) bool {
 	return f != nil && r.scene != nil && r.target != nil && f.author == r.scene.revision && f.camera == r.view.Revision && f.environment == r.scene.environment.Revision && f.simulation == r.modelState.SimulationRevision && f.viewEpoch == r.target.epoch && f.terrain == r.scene.terrainBoundary && r.TerrainScopeReady()
 }
 
+// 共同姿态已由逻辑事件接纳；这里只核当前实例和帧，再同步借用正文。
+func (r *Renderer) nodePoseInput(pose *mdx.NodePoseResult, f *classicFrame, source *modelSourceGPU, key derivedModelKey, ordinary bool, world [16]float32, opacity uint8, poseSerial uint64) (mdx.ClassicSampleInput, error) {
+	if pose == nil || source.asset.NodePose == nil || poseSerial == 0 {
+		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：Game模型缺少已接纳节点姿态", ErrConflict)
+	}
+	i, definition := pose.Info(), source.asset.NodePose.Info()
+	if !i.Published || i.Ordinary != ordinary || i.Key.DocID != r.scene.docID || i.Key.ModelInstanceID != key.id || i.Key.Generation != key.generation ||
+		i.DocID != r.scene.docID || i.Revision != f.author || i.TerrainOrder != f.terrain.order || i.SimulationRevision != f.simulation || i.SampleSerial != f.sample || i.PosePublishSerial != poseSerial || i.CameraRevision != f.camera ||
+		i.DefinitionKey != definition.Key || i.SourceSHA != definition.SourceSHA || i.Format != definition.Format || i.Target != definition.Target || i.NodeDomain != source.asset.NodeDomain {
+		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：节点姿态不是同源同实例同事件", ErrConflict)
+	}
+	in := pose.ClassicInput(opacity)
+	expected := war3World(world)
+	if !ribbonFloatBitsEqual(i.InstanceWorld[:], expected[:]) {
+		return mdx.ClassicSampleInput{}, ErrTerrainScopePending
+	}
+	dependent := source.asset.Definition != nil && source.asset.Definition.Info().CameraDependent || source.asset.PRE2 != nil && source.asset.PRE2.Info().CameraDependent || source.asset.Ribbon != nil && source.asset.Ribbon.Info().CameraDependent
+	if dependent && (i.LastPoseStamp.CameraRevision != r.view.Revision || i.Camera != r.view.NativeCamera) {
+		return mdx.ClassicSampleInput{}, ErrTerrainScopePending
+	}
+	return in, nil
+}
+
 func (r *Renderer) SetModelState(next ModelState) error {
 	if err := r.ownerReady(); err != nil {
 		return err
@@ -164,6 +187,21 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		sampleInput := mdx.ClassicSampleInput{Time: time, InstanceWorld: war3World(o.object.World), Camera: r.view.NativeCamera, Opacity: o.object.Appearance.Opacity}
 		if source.asset.Ribbon != nil {
 			sampleInput = published
+		} else if source.asset.NodeDomain == mdx.ClassicNodeGameArithmetic {
+			if input.NodePoses == nil {
+				return fmt.Errorf("%w：普通模型缺少节点姿态目录", ErrConflict)
+			}
+			pose, e := input.NodePoses.ResolveNodePoseResult(id, o.object.Asset, o.object.ModelSourceKey)
+			if e != nil {
+				return fmt.Errorf("模型%v节点姿态来源：%w", id, e)
+			}
+			sampleInput, e = r.nodePoseInput(pose, f, source, derivedModelKey{uint64(id.Slot) + 1, uint64(id.Generation)}, true, o.object.World, o.object.Appearance.Opacity, input.PosePublishSerial)
+			if e != nil {
+				return e
+			}
+			if sampleInput.Time != time {
+				return fmt.Errorf("%w：普通节点姿态与冻结时基不同", ErrConflict)
+			}
 		}
 		if source.asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
 			if input.ScalarResults == nil {

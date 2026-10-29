@@ -132,6 +132,16 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 		context.CameraPosition = &eye
 		context.CameraTarget = &target
 	}
+	if input.NodePose != nil {
+		if err := validateNodePose(input.NodePose, d.nodePose, input.NodeDomain, input.Time, input.ModelWorld, input.Camera); err != nil {
+			return nil, err
+		}
+		stacks := make([]nativeNodeMatrix, len(d.nodes))
+		for i, node := range d.plan.nodes {
+			stacks[i] = input.NodePose.body.stacks[node.index]
+		}
+		return stacks, nil
+	}
 	stacks := make([]nativeNodeMatrix, len(d.nodes))
 	for i, n := range d.nodes {
 		parent, parentPivot := root.world, [3]float32{}

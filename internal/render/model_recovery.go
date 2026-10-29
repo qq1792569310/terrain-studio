@@ -49,6 +49,11 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			h.Write([]byte("node-arithmetic/1\x00"))
 			put(uint64(a.NodeDomain))
 		}
+		if a.NodeDomain == mdx.ClassicNodeGameArithmetic && a.NodePose != nil {
+			info := a.NodePose.Info()
+			h.Write([]byte("node-pose/1\x00"))
+			h.Write(info.Key[:])
+		}
 		if a.VisibilityDomain != 0 {
 			h.Write([]byte("pre2-visibility/1\x00"))
 			put(uint64(a.VisibilityDomain))

@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R46 Game普通节点持久hint消费合同
+
+[R46计划](R46-GAME-NODE-HINT-PLAN.md)把有证type0／3的KGTR／KGRT／KGSC选键历史接到一次真实逻辑pose；源序保留，local F0从窗口首、F1沿旧left，global保自身历史。各类型／ordinal及各实例独立，Legacy与其它节点类型保各自合同，精确边界以计划审定叶为准。
+
+纯GEOS、纯PRE2、无Ribbon混合及带Ribbon模型共用本次实际节点结果；共同祖先只求一次。renderer可按可见矩阵复用正文，不能以同时间命中跳过逻辑next，不能将另一实例同正文carry替入当前实例。原Ribbon来源／token强门保留，无Ribbon用独立结果门；旧publication／flight冻结矩阵不可改写。
+
+确定性主轨迹和独立预期见[R46第6节](R46-GAME-NODE-HINT-PLAN.md#6-直接验证与独立预期)：同实例seek64→自然150有相同x64而left0→2，再loop50保x64；另实例F0 seek50为x50。CPU／必要GPU用可控时钟证明精确结果，HTTP只证公开控制／同身份新帧，不声称墙钟精确毫秒或原机配对像素。实施与通过项只见唯一状态表。
+
 ## R45 Game KRTX原生wire消费合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使正式Game二进制KRTX mode2／3沿每键8B的原生reader进入既有effective0、DWORD slot、RT1及unitRect真实消费；其它属性、KMTF、R44的UV算术与旧typed接口保持。不同reader可能存在版式分歧时Ribbon物理Key分域；同runtime不兼容定义、publication／asset／snapshot、PRE2及旧flight强门不放宽。正式普通／岸浪计划选择同一Game读取策略，不预授同源双reader并行、renderer排序或原型目录重构；本轮尚未实现。

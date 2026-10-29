@@ -9,6 +9,11 @@ func (t *classicTrack) nodeRotation(time ClassicTime, sequences []ClassicSequenc
 		return t.rotation(time, sequences, globals, identity)
 	}
 	a, b, ratio, count, step := t.nodePair(time, sequences, globals)
+	return t.nodeRotationPair(a, b, ratio, count, step)
+}
+
+func (t *classicTrack) nodeRotationPair(a, b *TrackKey, ratio float32, count int, step bool) [4]float32 {
+	identity := [4]float32{0, 0, 0, 1}
 	if a == nil {
 		return identity
 	}

@@ -21,6 +21,9 @@ func (d *ClassicDefinition) validatePublicationInput(input ClassicSampleInput) e
 	return nil
 }
 func (d *ClassicDefinition) publicationTime(t *classicTrack, input ClassicSampleInput) ClassicTime {
+	if input.NodePose != nil {
+		return ribTrackTime(t, input.Time, input.NodePose.body.globals)
+	}
 	if input.Publication == nil {
 		return input.Time
 	}
@@ -45,12 +48,25 @@ func (d *ClassicDefinition) publicationProof(input ClassicSampleInput) [32]byte 
 	if d.info.ScalarDomain == ClassicScalarGame {
 		h.Write(input.Scalar.info.BodyKey[:])
 	}
-	for _, m := range input.Publication.worlds {
+	pose := input.NodePose
+	if pose == nil && input.Publication != nil {
+		pose = input.Publication.nodePose
+	}
+	var worlds []nativeNodeMatrix
+	if pose != nil {
+		worlds = pose.body.worlds
+	} else if input.Publication != nil {
+		worlds = input.Publication.worlds
+	}
+	for _, m := range worlds {
 		for _, v := range m {
 			f(v)
 		}
 	}
 	for _, use := range d.samplePlan.tracks {
+		if pose != nil && (use.kind == classicSampleNodeVector || use.kind == classicSampleNodeRotation) {
+			continue
+		}
 		if d.info.ScalarDomain == ClassicScalarGame && use.kind == classicSampleScalar {
 			continue
 		}

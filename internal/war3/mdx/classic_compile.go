@@ -249,6 +249,10 @@ func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint
 	d.info.VisualNodeCount = uint32(len(d.nodes))
 	d.info.BoneCount = uint32(len(d.geometry.BoneSlotToVisualNode))
 	d.buildSamplePlan()
+	d.nodePose, err = compileNodePoseDefinition(m, source, options, d.sequences, d.globals, d.nodes, handle)
+	if err != nil {
+		return nil, err
+	}
 	d.info.RetainedBytes = classicRetainedBytes(d, sourceBytes)
 	return d, nil
 }

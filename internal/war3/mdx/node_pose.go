@@ -1,0 +1,444 @@
+package mdx
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+	"math"
+	"reflect"
+	"unsafe"
+)
+
+// 共同定义借已解析的源及冷编译节点；不持实例时钟或可写历史。
+type NodePoseDefinition struct {
+	info      NodePoseDefinitionInfo
+	nodes     []classicNode
+	order     []int
+	needed    []bool
+	bindings  []nodeHintBinding
+	sequences []ClassicSequenceInfo
+	globals   []uint32
+}
+
+type NodePoseDefinitionInfo struct {
+	Key, SourceSHA                                           ClassicDefinitionKey
+	Format                                                   ClassicFormat
+	Target                                                   ClassicTarget
+	VisualNodeCount, SampleNodeCount, Type0Count, Type3Count uint32
+	RetainedBytes                                            uint64
+}
+
+// 历史正文不可变；Prepare写自有next，暖恢复可以保留同一before根。
+type NodeHintState struct {
+	definition ClassicDefinitionKey
+	type0      []nodeHint
+	type3      []nodeHint
+}
+
+type NodePosePrepareInput struct {
+	Stamp         RibbonFrameStamp
+	Key           RibbonModelKey
+	Ordinary      bool
+	NodeDomain    ClassicNodeDomain
+	Time          ClassicTime
+	GlobalFrames  []uint32
+	InstanceWorld [16]float32
+	Camera        ClassicCamera
+	PreF          bool
+}
+
+type NodePoseResultInfo struct {
+	RibbonFrameStamp
+	Key                      RibbonModelKey
+	Ordinary                 bool
+	DefinitionKey, SourceSHA ClassicDefinitionKey
+	Format                   ClassicFormat
+	Target                   ClassicTarget
+	NodeDomain               ClassicNodeDomain
+	LastPoseStamp            RibbonFrameStamp
+	Time                     ClassicTime
+	InstanceWorld            [16]float32
+	Camera                   ClassicCamera
+	PreF, Published          bool
+	BodyKey                  [32]byte
+}
+
+type nodePoseBody struct {
+	globals        []uint32
+	stacks, worlds []nativeNodeMatrix
+}
+
+// 结果不回指hint；同正文的两个结果也不能替换彼此的未来历史。
+type NodePoseResult struct {
+	info       NodePoseResultInfo
+	definition *NodePoseDefinition
+	body       *nodePoseBody
+}
+
+type NodePoseQuote struct {
+	StateBytes, ResultBytes, WorkspacePeakUpper, WorkStepsUpper uint64
+}
+
+type NodePoseBudgetRoot struct {
+	State  *NodeHintState
+	Result *NodePoseResult
+}
+
+func (d *ClassicDefinition) NodePoseDefinition() *NodePoseDefinition {
+	if d == nil {
+		return nil
+	}
+	return d.nodePose
+}
+func (d *PRE2Definition) NodePoseDefinition() *NodePoseDefinition {
+	if d == nil {
+		return nil
+	}
+	return d.nodePose
+}
+func (d *RibbonDefinition) NodePoseDefinition() *NodePoseDefinition {
+	if d == nil {
+		return nil
+	}
+	return d.nodePose
+}
+func (d *NodePoseDefinition) Info() NodePoseDefinitionInfo {
+	if d == nil {
+		return NodePoseDefinitionInfo{}
+	}
+	return d.info
+}
+
+func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool) (*NodePoseDefinition, error) {
+	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
+	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
+	h := sha256.New()
+	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v1"))
+	h.Write(source[:])
+	var key [8]byte
+	binary.LittleEndian.PutUint32(key[:4], uint32(options.Format))
+	binary.LittleEndian.PutUint32(key[4:], uint32(options.Target))
+	h.Write(key[:])
+	copy(d.info.Key[:], h.Sum(nil))
+	sources := m.SourceNodes
+	if sources == nil {
+		sources = m.Nodes
+	}
+	bones := make([]uint32, 0)
+	for _, n := range sources {
+		if n.Kind != "BONE" && n.Kind != "HELP" {
+			continue
+		}
+		if n.ObjectID < 0 || int(n.ObjectID) >= len(m.Nodes) {
+			return nil, fmt.Errorf("普通节点未发布visual槽")
+		}
+		binding := nodeHintBinding{}
+		if n.Kind == "HELP" {
+			binding.bank, binding.ordinal = 1, d.info.Type0Count
+			d.info.Type0Count++
+		} else {
+			binding.bank, binding.ordinal = 2, d.info.Type3Count
+			d.info.Type3Count++
+			bones = append(bones, uint32(n.ObjectID))
+		}
+		d.bindings[n.ObjectID] = binding
+	}
+	if len(m.RibbonEmitters) != 0 {
+		for i := range d.needed {
+			d.needed[i] = true
+		}
+	} else {
+		if handle && len(bones) != 0 {
+			for _, geo := range m.Geosets {
+				for _, group := range geo.MatrixGroups {
+					for _, bone := range group {
+						if uint64(bone) >= uint64(len(bones)) {
+							return nil, fmt.Errorf("共同节点计划Bone槽越界")
+						}
+						d.needed[bones[bone]] = true
+					}
+				}
+			}
+		}
+		for _, emitter := range m.ParticleEmitters2 {
+			if emitter.NodeIndex < 0 || emitter.NodeIndex >= len(d.needed) {
+				return nil, fmt.Errorf("共同节点计划PRE2槽越界")
+			}
+			d.needed[emitter.NodeIndex] = true
+		}
+	}
+	order, _, err := m.validateNodeHierarchy(d.needed)
+	if err != nil {
+		return nil, err
+	}
+	d.order = order
+	for _, i := range order {
+		d.needed[i] = true
+	}
+	d.info.SampleNodeCount = uint32(len(order))
+	if nodes != nil {
+		d.nodes = nodes
+	} else {
+		d.nodes = make([]classicNode, len(m.Nodes))
+		for _, i := range order {
+			n := m.Nodes[i]
+			if i >= len(m.Pivots) || !nativeNodeFinite(m.Pivots[i][:]...) {
+				return nil, fmt.Errorf("共同节点计划缺合法PIVT")
+			}
+			entry := classicNode{parent: n.ParentID, pivot: m.Pivots[i], flags: n.Flags}
+			entry.trs.translation, err = compileClassicTrack(n.Translation, m.Sequences[:len(sequences)&255], globals, 3, false)
+			if err != nil {
+				return nil, err
+			}
+			entry.trs.rotation, err = compileClassicTrack(n.Rotation, m.Sequences[:len(sequences)&255], globals, 4, false)
+			if err != nil {
+				return nil, err
+			}
+			entry.trs.scaling, err = compileClassicTrack(n.Scaling, m.Sequences[:len(sequences)&255], globals, 3, false)
+			if err != nil {
+				return nil, err
+			}
+			d.nodes[i] = entry
+		}
+	}
+	d.info.RetainedBytes = uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
+	return d, nil
+}
+
+func (d *NodePoseDefinition) Quote() (NodePoseQuote, error) {
+	if d == nil {
+		return NodePoseQuote{}, ErrClassicUnsupported
+	}
+	state := uint64(unsafe.Sizeof(NodeHintState{})) + uint64(d.info.Type0Count+d.info.Type3Count)*uint64(unsafe.Sizeof(nodeHint{}))
+	// Doc字符串借现有身份根，本核只分配结果头和矩阵正文，不重复计借用字节。
+	result := uint64(unsafe.Sizeof(NodePoseResult{})) + uint64(unsafe.Sizeof(nodePoseBody{})) + uint64(len(d.nodes))*128 + uint64(len(d.globals))*4
+	work := uint64(128) * (1 + uint64(len(d.order)))
+	for _, i := range d.order {
+		for _, t := range []*classicTrack{d.nodes[i].trs.translation, d.nodes[i].trs.rotation, d.nodes[i].trs.scaling} {
+			if t == nil || t.compiledCount == 0 {
+				continue
+			}
+			keys := uint64(t.compiledCount)
+			if keys > (math.MaxUint64-work)/8 {
+				return NodePoseQuote{}, ErrRibbonBudget
+			}
+			work += keys * 8
+		}
+	}
+	return NodePoseQuote{StateBytes: state, ResultBytes: result, WorkspacePeakUpper: 4096, WorkStepsUpper: work}, nil
+}
+
+func (d *NodePoseDefinition) NewState() (*NodeHintState, error) {
+	if _, err := d.Quote(); err != nil {
+		return nil, err
+	}
+	return &NodeHintState{definition: d.info.Key, type0: make([]nodeHint, d.info.Type0Count), type3: make([]nodeHint, d.info.Type3Count)}, nil
+}
+
+func cloneNodeHintState(before *NodeHintState) *NodeHintState {
+	if before == nil {
+		return nil
+	}
+	return &NodeHintState{definition: before.definition, type0: ribbonCopy(before.type0), type3: ribbonCopy(before.type3)}
+}
+
+func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepareInput) (*NodeHintState, *NodePoseResult, error) {
+	if d == nil || input.NodeDomain != ClassicNodeGameArithmetic {
+		return nil, nil, ErrClassicUnsupported
+	}
+	if before == nil || before.definition != d.info.Key || len(before.type0) != int(d.info.Type0Count) || len(before.type3) != int(d.info.Type3Count) {
+		return nil, nil, fmt.Errorf("节点hint与完整定义不符")
+	}
+	compiled := len(d.sequences) & 255
+	if input.Time.Sequence < -1 || input.Time.Sequence >= int32(compiled) {
+		return nil, nil, fmt.Errorf("节点pose序列越界")
+	}
+	if input.Time.Sequence >= 0 {
+		seq := d.sequences[input.Time.Sequence]
+		if input.Time.FrameMS < seq.Start || input.Time.FrameMS > seq.End {
+			return nil, nil, fmt.Errorf("节点pose局部帧越界")
+		}
+	}
+	if input.GlobalFrames != nil && len(input.GlobalFrames) != len(d.globals) {
+		return nil, nil, fmt.Errorf("节点pose全局目录不符")
+	}
+	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.InstanceWorld)))
+	if err != nil {
+		return nil, nil, err
+	}
+	if input.Camera.Present && (!classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...)) {
+		return nil, nil, fmt.Errorf("节点pose相机非有限")
+	}
+	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
+	if input.Camera.Present {
+		eye, target := [3]float64{}, [3]float64{}
+		for i := 0; i < 3; i++ {
+			eye[i], target[i], context.CameraDirection[i] = float64(input.Camera.Eye[i]), float64(input.Camera.Target[i]), float64(input.Camera.Direction[i])
+		}
+		context.CameraPosition, context.CameraTarget = &eye, &target
+	}
+	next := cloneNodeHintState(before)
+	body := &nodePoseBody{globals: make([]uint32, len(d.globals)), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes))}
+	for i, duration := range d.globals {
+		if input.GlobalFrames != nil {
+			body.globals[i] = input.GlobalFrames[i]
+		} else if duration != 0 {
+			body.globals[i] = input.Time.GlobalElapsedMS % duration
+		}
+	}
+	for _, i := range d.order {
+		n := d.nodes[i]
+		if n.flags&0xf8 != 0 && !input.Camera.Present {
+			return nil, nil, fmt.Errorf("节点pose缺原相机")
+		}
+		parent, pivot := root.world, [3]float32{}
+		if n.parent >= 0 {
+			parent, pivot = body.stacks[n.parent], d.nodes[n.parent].pivot
+		}
+		t, s, r := ribTrackTime(n.trs.translation, input.Time, body.globals), ribTrackTime(n.trs.scaling, input.Time, body.globals), ribTrackTime(n.trs.rotation, input.Time, body.globals)
+		translation, scale := [3]float32{}, [3]float32{1, 1, 1}
+		q := [4]float32{0, 0, 0, 1}
+		binding := d.bindings[i]
+		var hint *nodeHint
+		if binding.bank == 1 {
+			hint = &next.type0[binding.ordinal]
+		} else if binding.bank == 2 {
+			hint = &next.type3[binding.ordinal]
+		}
+		if hint != nil {
+			translation = n.trs.translation.hintVector(t, d.sequences, d.globals, translation, input.PreF, &hint.left[0])
+			scale = n.trs.scaling.hintVector(s, d.sequences, d.globals, scale, input.PreF, &hint.left[2])
+			q = n.trs.rotation.hintRotation(r, d.sequences, d.globals, input.PreF, &hint.left[1])
+		} else {
+			translation = n.trs.translation.nodeVector(t, d.sequences, d.globals, translation, input.NodeDomain)
+			scale = n.trs.scaling.nodeVector(s, d.sequences, d.globals, scale, input.NodeDomain)
+			q = n.trs.rotation.nodeRotation(r, d.sequences, d.globals, input.NodeDomain)
+		}
+		rotation := classicMatrix16(classicQuaternion48(q))
+		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
+		if e != nil {
+			return nil, nil, e
+		}
+		body.stacks[i], body.worlds[i] = stack, world
+	}
+	result := &NodePoseResult{definition: d, body: body, info: NodePoseResultInfo{RibbonFrameStamp: input.Stamp, Key: input.Key, Ordinary: input.Ordinary, DefinitionKey: d.info.Key, SourceSHA: d.info.SourceSHA, Format: d.info.Format, Target: d.info.Target, NodeDomain: input.NodeDomain, LastPoseStamp: input.Stamp, Time: input.Time, InstanceWorld: input.InstanceWorld, Camera: input.Camera, PreF: input.PreF, Published: true}}
+	result.info.BodyKey = result.bodyKey()
+	return next, result, nil
+}
+
+func (r *NodePoseResult) Info() NodePoseResultInfo {
+	if r == nil {
+		return NodePoseResultInfo{}
+	}
+	return r.info
+}
+
+func validateNodePose(r *NodePoseResult, d *NodePoseDefinition, domain ClassicNodeDomain, time ClassicTime, world [16]float32, camera ClassicCamera) error {
+	if r == nil || d == nil || !r.info.Published || r.body == nil || r.info.DefinitionKey != d.info.Key || r.info.SourceSHA != d.info.SourceSHA || r.info.Format != d.info.Format || r.info.Target != d.info.Target || r.info.NodeDomain != domain || len(r.body.stacks) != len(d.nodes) || len(r.body.worlds) != len(d.nodes) {
+		return fmt.Errorf("节点pose来源或执行域不符")
+	}
+	if r.info.Time != time || !classicSampleFloatBits(r.info.InstanceWorld[:], world[:]) || r.info.Camera.Present != camera.Present || !classicSampleFloatBits(r.info.Camera.Eye[:], camera.Eye[:]) || !classicSampleFloatBits(r.info.Camera.Target[:], camera.Target[:]) || !classicSampleFloatBits(r.info.Camera.Direction[:], camera.Direction[:]) {
+		return fmt.Errorf("节点pose不是本次真实输入")
+	}
+	return nil
+}
+func (r *NodePoseResult) NodeWorld(node uint32) (ClassicMatrix48, error) {
+	if r == nil || r.body == nil || uint64(node) >= uint64(len(r.body.worlds)) || !r.definition.needed[node] {
+		return ClassicMatrix48{}, fmt.Errorf("节点pose world未发布或越界")
+	}
+	return classicMatrix48(r.body.worlds[node]), nil
+}
+func (r *NodePoseResult) NodeStack(node uint32) (ClassicMatrix48, error) {
+	if r == nil || r.body == nil || uint64(node) >= uint64(len(r.body.stacks)) || !r.definition.needed[node] {
+		return ClassicMatrix48{}, fmt.Errorf("节点pose stack未发布或越界")
+	}
+	return classicMatrix48(r.body.stacks[node]), nil
+}
+func (r *NodePoseResult) GlobalFrame(index uint32) (uint32, error) {
+	if r == nil || r.body == nil || uint64(index) >= uint64(len(r.body.globals)) {
+		return 0, fmt.Errorf("节点pose GLBS槽越界")
+	}
+	return r.body.globals[index], nil
+}
+func (r *NodePoseResult) ClassicInput(opacity uint8) ClassicSampleInput {
+	if r == nil {
+		return ClassicSampleInput{Opacity: opacity}
+	}
+	return ClassicSampleInput{Time: r.info.Time, InstanceWorld: r.info.InstanceWorld, Camera: r.info.Camera, Opacity: opacity, NodePose: r}
+}
+func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error) {
+	if r == nil || !r.info.Published || stamp.DocID != r.info.DocID || stamp.PosePublishSerial < r.info.PosePublishSerial || stamp.SampleSerial <= r.info.SampleSerial {
+		return nil, fmt.Errorf("节点pose重封身份不符")
+	}
+	v := *r
+	v.info.RibbonFrameStamp = stamp
+	return &v, nil
+}
+func (r *NodePoseResult) bodyKey() [32]byte {
+	h := sha256.New()
+	var b [4]byte
+	put := func(v float32) { binary.LittleEndian.PutUint32(b[:], math.Float32bits(v)); h.Write(b[:]) }
+	for _, v := range r.info.InstanceWorld {
+		put(v)
+	}
+	for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
+		for _, matrix := range matrices {
+			for _, v := range matrix {
+				put(v)
+			}
+		}
+	}
+	var key [32]byte
+	copy(key[:], h.Sum(nil))
+	return key
+}
+
+// 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
+func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
+	seen := make(map[any]bool, len(roots)*8)
+	add := func(identity any, bytes uint64) error {
+		if seen[identity] {
+			return nil
+		}
+		seen[identity] = true
+		return visit(identity, bytes)
+	}
+	for _, root := range roots {
+		if s := root.State; s != nil {
+			if err := add(s, uint64(unsafe.Sizeof(*s))); err != nil {
+				return err
+			}
+			for _, bank := range [][]nodeHint{s.type0, s.type3} {
+				if cap(bank) != 0 {
+					if err := add(unsafe.SliceData(bank), uint64(cap(bank))*uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if r := root.Result; r != nil {
+			if err := add(r, uint64(unsafe.Sizeof(*r))); err != nil {
+				return err
+			}
+			if r.body == nil {
+				continue
+			}
+			if err := add(r.body, uint64(unsafe.Sizeof(*r.body))); err != nil {
+				return err
+			}
+			if cap(r.body.globals) != 0 {
+				if err := add(unsafe.SliceData(r.body.globals), uint64(cap(r.body.globals))*4); err != nil {
+					return err
+				}
+			}
+			for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
+				if cap(matrices) != 0 {
+					if err := add(unsafe.SliceData(matrices), uint64(cap(matrices))*64); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return nil
+}

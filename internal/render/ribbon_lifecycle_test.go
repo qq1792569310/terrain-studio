@@ -303,7 +303,7 @@ func (rt *R16TestRuntime) Input(t testing.TB, r *Renderer) ModelFrameInput {
 	if e != nil {
 		t.Fatal(e)
 	}
-	in := ModelFrameInput{DocID: rt.Doc, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, Times: classicTestTime{}, Ribbon: snapshot, RibbonBindings: rt, ModelPublications: rt, RibbonObjectInstances: map[ObjectID]uint64{}, RibbonDrawModels: []RibbonModelIdentity{}}
+	in := ModelFrameInput{DocID: rt.Doc, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, PosePublishSerial: stamp.PosePublishSerial, Times: classicTestTime{}, Ribbon: snapshot, RibbonBindings: rt, ModelPublications: rt, RibbonObjectInstances: map[ObjectID]uint64{}, RibbonDrawModels: []RibbonModelIdentity{}}
 	for _, oid := range r.scene.order {
 		o := r.scene.objects[oid]
 		if o.object.ShadowOnly {

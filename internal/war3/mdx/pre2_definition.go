@@ -25,6 +25,7 @@ type PRE2Definition struct {
 	plan                   *SkinSamplingPlan
 	nodes                  []classicNode
 	publicationOrder       []uint32
+	nodePose               *NodePoseDefinition
 }
 
 func (d *PRE2Definition) Info() PRE2DefinitionInfo {
@@ -287,6 +288,10 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	}
 	if len(d.publicationOrder) != len(d.emitters) {
 		return nil, p2err("源PRE2节点未完整到达发布树")
+	}
+	d.nodePose, err = compileNodePoseDefinition(m, sha, options, d.sequences, d.globals, nil, handle)
+	if err != nil {
+		return nil, err
 	}
 	d.info.RetainedBytes = uint64(len(owned)) + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
 	if d.info.RetainedBytes > math.MaxInt64 {

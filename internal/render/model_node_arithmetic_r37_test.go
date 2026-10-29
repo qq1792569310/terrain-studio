@@ -76,6 +76,14 @@ func R37TestCompileAsset(t testing.TB, body []byte, key byte, mesh, pre2, ribbon
 			a.RibbonTextures = append(a.RibbonTextures, RibbonTextureBinding{req.SourceOrdinal, req.SourceLayer, req.ReplaceableID, ModelTextureBinding{TextureID: uint32(req.TextureID), Texture: AssetKey{2}, SourceKey: LogicalSourceKey{2}, NativeSamplerFlags: 2 | (req.RawSamplerFlags&3)<<2}})
 		}
 	}
+	switch {
+	case a.Ribbon != nil:
+		a.NodePose = a.Ribbon.NodePoseDefinition()
+	case a.Definition != nil:
+		a.NodePose = a.Definition.NodePoseDefinition()
+	case a.PRE2 != nil:
+		a.NodePose = a.PRE2.NodePoseDefinition()
+	}
 	return a
 }
 
@@ -175,7 +183,23 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 	}
 }
 
-// 每次只重封已有视觉；scalar是正式Prepare结果，不把裸矩阵或NaN投影到公网。
+type r37NodePoseBinding struct {
+	asset  AssetKey
+	source LogicalSourceKey
+	result *mdx.NodePoseResult
+}
+
+type r37NodePoseResults map[ObjectID]r37NodePoseBinding
+
+func (m r37NodePoseResults) ResolveNodePoseResult(id ObjectID, asset AssetKey, source LogicalSourceKey) (*mdx.NodePoseResult, error) {
+	b, ok := m[id]
+	if !ok || b.asset != asset || b.source != source {
+		return nil, ErrConflict
+	}
+	return b.result, nil
+}
+
+// 旧算术夹具的普通对象逐次冷定位；带状对象沿真实共同publication重封。
 func R37TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsset, times map[ObjectID]mdx.ClassicTime, rt *R16TestRuntime) ModelFrameInput {
 	t.Helper()
 	global := uint32(1000)
@@ -195,6 +219,12 @@ func R37TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 		in.GlobalElapsedMS = global
 	}
 	bindings := r34ScalarInputs{}
+	poses := r37NodePoseResults{}
+	if rt != nil {
+		in.PosePublishSerial = rt.PoseSerial
+	} else {
+		in.PosePublishSerial = in.SampleSerial
+	}
 	for id, a := range assets {
 		if a.Definition == nil {
 			continue
@@ -207,8 +237,24 @@ func R37TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 		}
 		_, result := r34ScalarPrepare(t, a.Definition, nil, tm, 255, false, pub)
 		bindings[id] = r34ScalarBindingFor(a, result)
+		if a.Ribbon == nil && a.NodeDomain == mdx.ClassicNodeGameArithmetic {
+			state, err := a.NodePose.NewState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			object := r.scene.objects[id]
+			if object == nil {
+				t.Fatal("普通节点夹具缺少同代对象")
+			}
+			stamp := mdx.RibbonFrameStamp{DocID: in.DocID, Revision: r.scene.revision, TerrainOrder: r.scene.terrainBoundary.order, SimulationRevision: in.SimulationRevision, SampleSerial: in.SampleSerial, PosePublishSerial: in.PosePublishSerial, CameraRevision: r.view.Revision}
+			_, pose, err := a.NodePose.Prepare(state, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: in.DocID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: a.NodeDomain, Time: tm, InstanceWorld: war3World(object.object.World), Camera: r.view.NativeCamera})
+			if err != nil {
+				t.Fatal(err)
+			}
+			poses[id] = r37NodePoseBinding{asset: a.Key, source: a.SourceKey, result: pose}
+		}
 	}
-	in.Times, in.ScalarResults = bindings, bindings
+	in.Times, in.ScalarResults, in.NodePoses = bindings, bindings, poses
 	return in
 }
 

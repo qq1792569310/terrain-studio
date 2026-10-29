@@ -15,6 +15,7 @@ type ClassicSampleKey struct {
 	publicationDigest, publicationVisual [32]byte
 	hasScalar                            bool
 	scalarBody                           [32]byte
+	hasNodePose                          bool
 }
 
 type classicSampleTrackKind uint8
@@ -59,8 +60,16 @@ func (d *ClassicDefinition) PrepareSampleKey(input ClassicSampleInput) (ClassicS
 	if input.Publication != nil {
 		key.hasPublication = true
 		key.publicationDigest = input.Publication.info.Digest
-		key.publicationVisual = d.publicationProof(input)
 		key.input.Publication = nil
+	}
+	if input.NodePose != nil {
+		key.hasNodePose = true
+		key.input.NodePose = nil
+	} else if input.Publication != nil && input.Publication.nodePose != nil {
+		key.hasNodePose = true
+	}
+	if key.hasPublication || key.hasNodePose {
+		key.publicationVisual = d.publicationProof(input)
 	}
 	return key, nil
 }
@@ -76,6 +85,9 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 	if key.hasPublication != other.hasPublication {
 		return false
 	}
+	if key.hasNodePose != other.hasNodePose {
+		return false
+	}
 	if key.hasScalar != other.hasScalar || key.scalarBody != other.scalarBody {
 		return false
 	}
@@ -88,7 +100,7 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 	if d.samplePlan.cameraDirection && !classicSampleFloatBits(a.Camera.Direction[:], b.Camera.Direction[:]) {
 		return false
 	}
-	if key.hasPublication {
+	if key.hasPublication || key.hasNodePose {
 		return key.publicationVisual == other.publicationVisual
 	}
 	if a.Time == b.Time {
@@ -108,6 +120,14 @@ func (key ClassicSampleKey) Equivalent(other ClassicSampleKey) bool {
 // 验证仅返回按值根，不把相机局部数组的指针跨helper返回而增加逃逸。
 // Sample仍在验证前终结旧借用，proof查询则从不写sampler。
 func (d *ClassicDefinition) prepareSampleInput(input ClassicSampleInput) (nativeNodePreparedRoot, error) {
+	if input.NodePose != nil {
+		if err := validateNodePose(input.NodePose, d.nodePose, d.info.NodeDomain, input.Time, input.InstanceWorld, input.Camera); err != nil {
+			return nativeNodePreparedRoot{}, err
+		}
+		if input.Publication != nil && input.Publication.nodePose != input.NodePose {
+			return nativeNodePreparedRoot{}, riberr("Classic节点pose不是同次publication正文")
+		}
+	}
 	if input.Publication != nil {
 		if err := d.validatePublicationInput(input); err != nil {
 			return nativeNodePreparedRoot{}, err

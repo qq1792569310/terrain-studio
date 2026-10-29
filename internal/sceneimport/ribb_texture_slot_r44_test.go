@@ -126,7 +126,7 @@ func TestR44SceneGameRIBBTextureSlotViews(t *testing.T) {
 				} else if game.Key != legacy.Key || game.Ribbon != legacy.Ribbon || game.PRE2 != legacy.PRE2 {
 					t.Fatal("R44 pureFX拆了canonical物理槽", id)
 				}
-				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base))
+				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v3", base))
 				base = r41SceneVisibilitySource(base, spec.HasPRE2)
 				base = r42SceneRibbonSource(base, true)
 				base = r43SceneRibbonScalarSource(base, true)
