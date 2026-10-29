@@ -59,3 +59,9 @@ GPU复用现capture及小型observer闭包，先核实际tuple与同身份packet
 新.30真实产品HTTP沿已验R53／R45六份HTTP及六份审计临时源，只适配.30与本轮槽；无新增A拟http-expected或HTTP资源容器，不生成新MPQ／框架，原冻结地图／expected保持。流程核公开live新帧、作者四态／暖恢复、Save1／独立审计及同EXE新PID冷开Save0。HTTP证公开接线及保存冷开，运动确值／目标几何由直接CPU／小场GPU承证，不冒原机配对图或全War3视觉已完成。
 
 本轮tmp上限128MiB，共享cache除外，scratch／日志仅`tmp/r55-native-pre2-motion-20261030/`，buildwork／test.exe只用`bin/0.17.30/verification/`新槽。整批授权后owner仅继承根本轮显式off环境做必要格式／生产包build／受改测试一次gopls，实际Go cache／telemetry／work与各工具cache按各回执所录范围使用；不外推逐子进程全回读。功能／GPU／HTTP与Git由根集中，旧拒清目标不触碰／重试／绕过，不读或stat配置、不文件hash、不取原PE／IDA／原软件新证。
+
+## 6. 实际验收入口与记录
+
+实际执行使用[root集中入口](../tmp/r55-native-pre2-motion-20261030/root/run-related-r0.ps1)与[冻结selection](../tmp/r55-native-pre2-motion-20261030/root/selection-r0.json)，独立预期为[A CPU表](../tmp/r55-native-pre2-motion-20261030/a/cpu-expected-r0.json)及[A／B GPU表](../tmp/r55-native-pre2-motion-20261030/a/gpu-expected-r0.json)，[冻结回执](../tmp/r55-native-pre2-motion-20261030/a/oracle-freeze-r0.json)保事前来源。二进制输入仍只在本版bin新槽，旧HTTP输入／expected未改。
+
+各次真实来源、两次夹具纠错、CPU／race／GPU及公开保存冷开结果与清理边界见[0.17.30限定验收报告](ACCEPTANCE-0.17.30.md)和[根收口原件](../tmp/r55-native-pre2-motion-20261030/root/root-closure-r0.json)；即时阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，本计划不另复制进度。

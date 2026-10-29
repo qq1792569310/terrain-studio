@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R55 PRE2共用运动核](R55-NATIVE-PRE2-MOTION-PLAN.md)完整实现及首夹具纠错已保存，现处GPU入口前置比较的第二次最小夹具纠错阶段。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 实际0.17.30产品已ready，CLI／PE一致，来源`4dc83eb7c16926c873baa5eb250edfa58804af17`、clean；尚无本轮HTTP功能验收。最近完整限定验收仍为[0.17.29](ACCEPTANCE-0.17.29.md)，实际来源92bf2501保持；R51失败冻结，后置维护不替代产品构建来源。 |
-| 阶段 | [根整批授权](../tmp/r55-native-pre2-motion-20261030/root/batch-approval-r0.json)的14路径完整实现及必要静态已保存；首夹具纠错后CPU-r1与fresh race均32／32终态通过，真实产品构建ready。GPU-r0在任何宿主／Vulkan启动前因FOV前置比较失败，未进入GPU读回；根核唯Python float64 π／6与Go无类型高精常量π／6相差1ULP。仅授测试前置式改为`float64(math.Pi)/6`，实际摄像机读原oracle、18点及projection bits均不变，待根保存及GPU新源复验。 |
-| 基线提交 | 原基线`baf5283d6bef77cfa0a997ae330b15102011367c`；14路径首实现`66d6a4c39770bbb206f73367899f4fd9f0ee6a8b`，首夹具纠错`4dc83eb7c16926c873baa5eb250edfa58804af17`。CPU-r1／fresh race／实际产品均为4dc83eb7、clean；不预填第二次修复／验收SHA，tmp工具与独立表保各自来源。 |
-| 允许的未提交改动 | 当前仅`internal/render/pre2_motion_r55_gpu_test.go`的一行前置式与本表两路径；产品／expected／实际摄像机输入／18点／selection及其它文件冻结。D02／AGENTS／旧gold／报告／历次失败原件保持；二进制raw仍只放bin/.30新verification输入槽，JSON审计／SourceBase64及日志留本轮tmp。 |
-| 本批白名单 | 首实现按[R55第4节](R55-NATIVE-PRE2-MOTION-PLAN.md#4-精确白名单)A2／B5／C7共14路径保存；现仅B新GPU测试一行修复与C本表维护获准。C产品仍仅Version.30，无host／缓存／API变化；A／C sol max、B terra max，不派生。 |
-| 下一步 | 根审第二次两路径最小修复并提交后，仅按新测试来源复验唯一18点GPU，再用已构建同一.30 EXE做真实HTTP／作者／暖恢复／Save审计／冷开。CPU／race／产品的4dc83eb7结果保持，不重跑／重建；根仅适配原六HTTP＋六审计工具，不新HTTP expected／资源容器。 |
-| 禁做项 | 除B已获准的新GPU测试单文件一次类型检查外，owner不新增Go／gopls／build／测试函数／产品／HTTP／GPU执行、Git或清理，不扩两路径修复范围，不造运动域／额外状态／缓存版本或新MPQ。旧gold与历史原件不改，不文件hash或读写／stat配置、取原PE／IDA／原软件新证、改第三方，旧拒清不触碰／重试／绕过。 |
-| 待证假设 | 根审定几何与静态出生前态不冒已运行，GPU只证低层真实发布，公开Playback时钟另由HTTP承证。原FP／FTZ／DAZ／NaN payload、配对像素及外层完整rate／pool算术保边界；R54七scalar仍缺三类实际原叶，R52未访问矩阵不能猜每实例旧值。 |
-| 最近验证 | 4dc83eb7 clean来源的[CPU-r1](../tmp/r55-native-pre2-motion-20261030/root/cpu-r1/summary.json)两包15主17子／32终态全过，执行3.3596417秒；fresh race同集全过，执行9.5230313秒，编译另计。实际.30 EXE为21267456B、mtime ticks639289057709502137，CLI／PE一致、ready。[GPU-r0汇总](../tmp/r55-native-pre2-motion-20261030/root/gpu-r0/summary.json)的缺receipt为前置失败后的次级异常，[原执行日志](../tmp/r55-native-pre2-motion-20261030/root/gpu-r0/execute-render-gpu-r55.stdout.log)首因位于`pre2_motion_r55_gpu_test.go:160`，未进入宿主／Vulkan。首CPU-r0的30通过／1主1子失败及[B首修回执](../tmp/r55-native-pre2-motion-20261030/b/diagnosis-and-repair-r0.json)保原，不回填；本轮GPU实际读回与HTTP／Save／冷开仍待执行。本轮tmp上限128MiB、共享cache除外，.30使用新verification槽。 |
+| 轮次 | [R55 PRE2共用运动核](R55-NATIVE-PRE2-MOTION-PLAN.md)限定功能验收通过，清理未闭；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
+| 版本 | 最近实际产品及限定验收为[0.17.30](ACCEPTANCE-0.17.30.md)，EXE来源`4dc83eb7c16926c873baa5eb250edfa58804af17`、clean，CLI／PE均.30、AMD64；21267456B／UTC ticks639289057709502137。后置GPU测试常量与维护不替代该构建。 |
+| 阶段 | [根收口](../tmp/r55-native-pre2-motion-20261030/root/root-closure-r0.json)确认CPU／race、唯一18点GPU、真实HTTP作者四态／暖恢复／Save审计／同EXE新PID冷开限定门均通过。首CPU及GPU前置失败、两次仅测试夹具纠错保原；本轮未尝试删除，清理未闭。 |
+| 基线提交 | 原基线`baf5283d6bef77cfa0a997ae330b15102011367c`；首实现`66d6a4c39770bbb206f73367899f4fd9f0ee6a8b`；CPU夹具纠错`4dc83eb7c16926c873baa5eb250edfa58804af17`；GPU前置常量纠错`86efeb4e366bcc5b803066dc1d4eee1703d2cf17`。CPU／race／产品／HTTP为4dc83eb7，GPU为86efeb4e，执行时clean且来源保持；tmp工具按各实源回执另记。 |
+| 允许的未提交改动 | 当前仅新`docs/ACCEPTANCE-0.17.30.md`、本表顶部、R55计划实际入口／报告引用、README报告入口四路径。产品／测试／接口／D01／D02／AGENTS／旧报告／gold／expected与失败原件冻结；不预填后继SHA。 |
+| 本批白名单 | R55首实现按[R55第4节](R55-NATIVE-PRE2-MOTION-PLAN.md#4-精确白名单)14路径保存，C产品仅Version.30；现仅C四文档验收维护。A／C sol max、B terra max，不派生。 |
+| 下一步 | 根审并串行保存四文档限定收口检查点；下一候选R56 Age／Stage／TTL、pending20与连续累积已只读闭证、设计中，尚未授产品。CPU／race／产品不因后置GPU测试常量或文档重复执行／重建；R52／R54具名缺叶仍沿R17原账。 |
+| 禁做项 | 当前不执行Go／gopls／build／测试函数／产品／HTTP／GPU、Git或清理，不扩四路径维护，不预授R56产品或造运动域／额外状态／缓存版本／新MPQ。旧原件不改，不文件hash或读写／stat配置、取原PE／IDA／原软件新证、改第三方，旧拒清不触碰／重试／绕过。 |
+| 待证假设 | 运动四写点及可信IEEE直接消费为本轮已验范围；低层GPU与公开HTTP分层，不冒原机配对像素、原FP／FTZ／DAZ／NaN payload或完整视觉一致。R54七scalar三类原叶与R52两叶仍保原账，不能猜未访问矩阵每实例旧值。 |
+| 最近验证 | [CPU-r1](../tmp/r55-native-pre2-motion-20261030/root/cpu-r1/summary.json)2包5组15主17子／32终态全过3.3596417秒，fresh race同集全过9.5230313秒、无DATA RACE；[GPU-r1](../tmp/r55-native-pre2-motion-20261030/root/gpu-r1/summary.json)1scene／1copy／18点全过2.6913567秒，编译另计。主PID231440作者rev1→4／同Doc Scene1→2暖恢复／Save1，独立审计26成员8普通作者512B前缀、Written／ByteChanged仅W3E／WPM；同EXE新PID235224冷开Save0。两进程受控停止，根已看GPU／恢复／冷图，细节及边界见报告。本轮[清理](../tmp/r55-native-pre2-motion-20261030/root/cleanup-result-r0.json)未尝试、删除0，9个临时二进制262529730B留存，非本轮再次被拒；[tmp形成时快照](../tmp/r55-native-pre2-motion-20261030/root/tmp-budget-r0.json)10811242B／128MiB，共享cache除外、非实时。 |
 
 ## 本次维护更正记录
 
