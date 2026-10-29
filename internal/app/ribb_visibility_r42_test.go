@@ -352,7 +352,7 @@ func TestR42HostGameRIBBVisibilityLifecycle(t *testing.T) {
 		}
 		clock := r33AppClock(t, formal)
 		cold := r41HostStep(t, owner, tick, fx, clock, 0)
-		keys := map[uint64]mdx.RibbonModelKey{}
+		keys := map[uint64]mdx.PRE2ModelKey{}
 		for _, items := range fx.chunks {
 			for _, m := range items {
 				if m.ribbon != nil {
