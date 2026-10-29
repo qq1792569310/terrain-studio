@@ -52,3 +52,5 @@ A新主为`TestR47KRCOGameLocalF0Hint`、`TestR47KRCOHintLifecycleAndBudget`，�
 公开HTTP／作者／暖恢复／保存冷开沿现合法输入与工具，只作本轮资源策略／生命周期和新帧接线；精确KRCO结果由定向CPU／GPU承证。若所选旧输入不含目标轨，明确其范围，不为此额外生成MPQ或增加作者／成员。具体命令／选择由根冻结，产品与测试源码同源跑相关CPU／必要race、唯一GPU及公开流程；结果只记施工表与后续限定报告，不预填通过。
 
 沿项目现隔离环境准备0.17.26全新verification槽；日志／scratch在`tmp/r47-game-ribb-color-20261030/`，本轮新增tmp暂定128MiB，共享cache不纳此轮。Go／gofmt显式继承TEST_TELEMETRY_DIR／off并核实际go-env，owner不运行测试函数或产品。R46／R45／R37拒清原件保留，不清理或重试绕过。
+
+实际集中入口为[根运行器r0](../tmp/r47-game-ribb-color-20261030/root/run-related-r0.ps1)，使用[固定selection](../tmp/r47-game-ribb-color-20261030/b/selection-r0.json)及[GPU独立预期](../tmp/r47-game-ribb-color-20261030/b/gpu-expected-r0.json)。HTTP与侧车按[14文件冻结清单](../tmp/r47-game-ribb-color-20261030/root/http-frozen-manifest-r0.json)分别记tmp实源，主／冷命令保[main](../tmp/r47-game-ribb-color-20261030/c/http-r0/invoke/main-r0/command.json)与[reopen](../tmp/r47-game-ribb-color-20261030/c/http-r0/invoke/reopen-r0/command.json)，独立审计命令见[侧车回执](../tmp/r47-game-ribb-color-20261030/root/save-audit-build-r0/audit-command.json)。实际来源、限定结果、清理与未验边界见[0.17.26报告](ACCEPTANCE-0.17.26.md)，当前进度只见施工表。

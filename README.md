@@ -78,6 +78,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
 - [R47 KRCO local F0 hint计划](docs/R47-KRCO-LOCAL-HINT-PLAN.md)：限定窗口hint重设、现策略／采样／packer复用及精度边界；授权与进度只见施工表。
+- [0.17.26／R47限定验收](docs/ACCEPTANCE-0.17.26.md)：实际来源、F0端点色CPU／race／有限GPU与公开保存冷开接线；完整颜色精度未闭，本轮未尝试清理，当前状态只见施工表。
 - [R46 Game普通节点持久hint计划](docs/R46-GAME-NODE-HINT-PLAN.md)：type0／3真实历史、共同姿态与实例唯一持有、缓存／暖冷／保存边界；先推进War3 1.27渲染，实施与验收状态只见施工表。
 - [0.17.25／R46限定验收](docs/ACCEPTANCE-0.17.25.md)：实际构建与CPU／race／有限GPU、公开作者／暖恢复／保存冷开、工具失败及清理未闭边界；不代表完整War3视觉目标完成。
 - [R44 Game RIBB KRTX完整合同](docs/R44-GAME-RIBB-KRTX-PLAN.md)：独立RT1、DWORD32 caller／现unitRect逐F32 UV及普通／派生作者保存冷开；实施与验收状态只见施工表；[0.17.23限定验收](docs/ACCEPTANCE-0.17.23.md)。
