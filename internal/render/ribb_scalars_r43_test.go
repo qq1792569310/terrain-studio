@@ -480,7 +480,10 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 			if !c.HasGeometry {
 				continue
 			}
-			legacy := R42TestCompileAsset(t, r43Source(c), 0, 61, false)
+			legacy := R42TestCompileAsset(t, r43Source(c), 0, 60, false)
+			if legacy.RuntimeSourceKey != a.RuntimeSourceKey || legacy.SourceKey != (LogicalSourceKey{60, 1}) {
+				t.Fatal("R43具名Legacy比较未沿同一known base", id, legacy.RuntimeSourceKey, legacy.SourceKey)
+			}
 			if !pairedClassicSourceKeys(a, legacy) || !pairedClassicSourceKeys(legacy, a) {
 				t.Fatal("R43正式RS/RV/PV/N/S/M具名边断开", id)
 			}
@@ -701,16 +704,73 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 		serial := rt.PoseSerial
 		stateBefore := rt.States[101]
 		pubBefore := rt.Publications[101]
+		infoBefore := pubBefore.Info()
 		for id, state := range rt.States {
 			rt.States[id] = state.WarmClone()
 		}
-		if err = next.PrepareModelFrame(R43TestInput(t, rt, next)); err != nil {
+		if rt.States[101] != stateBefore {
+			t.Fatalf("R43 WarmClone替换原state：before=%p after=%p", stateBefore, rt.States[101])
+		}
+		if rt.Publications[101] != pubBefore {
+			t.Fatalf("R43 WarmClone替换原publication：before=%p after=%p", pubBefore, rt.Publications[101])
+		}
+		// 旧Input以零pose Freeze重封共同头；包装可变，原视觉、clock与最后pose必须保留。
+		warmInput := R43TestInput(t, rt, next)
+		reframedState, reframedPub := rt.States[101], rt.Publications[101]
+		if err = next.PrepareModelFrame(warmInput); err != nil {
 			t.Fatal("R43暖重封失败", err)
 		}
 		p := r13Freeze(t, next)
 		after, err := R43TestInspectPacket(next, p, rt)
-		if err != nil || rt.PoseSerial != serial || rt.States[101] != stateBefore || rt.Publications[101] != pubBefore || !reflect.DeepEqual(after.Sorted, fact.Sorted) || !reflect.DeepEqual(after.Draws[0].Vertices, oldVertices) || !bytes.Equal(old.Passes[0].Push, oldPush) || after.ScalarDomains[0] != 1 {
-			t.Fatal("R43暖恢复丢域/完整view/旧flight或重做pose", err)
+		if err != nil {
+			t.Fatal("R43暖包实际目录旁录失败", err)
+		}
+		if len(after.Draws) != 1 || len(after.ScalarDomains) != 1 {
+			t.Fatalf("R43暖包目录数量：draws=%d domains=%v", len(after.Draws), after.ScalarDomains)
+		}
+		infoAfter := rt.Publications[101].Info()
+		if rt.PoseSerial != serial {
+			t.Errorf("R43暖恢复重做pose：before=%d after=%d", serial, rt.PoseSerial)
+		}
+		if rt.States[101] != reframedState {
+			t.Errorf("R43 Prepare/Freeze替换零pose重封state：before=%p after=%p", reframedState, rt.States[101])
+		}
+		if rt.Publications[101] != reframedPub {
+			t.Errorf("R43 Prepare/Freeze替换零pose重封publication：before=%p after=%p", reframedPub, rt.Publications[101])
+		}
+		if infoAfter.VisualKey != infoBefore.VisualKey {
+			t.Errorf("R43暖恢复视觉键不同：before=%x after=%x", infoBefore.VisualKey, infoAfter.VisualKey)
+		}
+		if infoAfter.ClockDigest != infoBefore.ClockDigest {
+			t.Errorf("R43暖恢复推进时钟：before=%x after=%x", infoBefore.ClockDigest, infoAfter.ClockDigest)
+		}
+		if infoAfter.LastPoseStamp != infoBefore.LastPoseStamp {
+			t.Errorf("R43暖恢复改写最后pose：before=%+v after=%+v", infoBefore.LastPoseStamp, infoAfter.LastPoseStamp)
+		}
+		if infoAfter.NodeDomain != infoBefore.NodeDomain || infoAfter.VisibilityDomain != infoBefore.VisibilityDomain || infoAfter.RibbonVisibilityDomain != infoBefore.RibbonVisibilityDomain || infoAfter.RibbonScalarDomain != infoBefore.RibbonScalarDomain {
+			t.Errorf("R43暖恢复发布执行域不同：before=%+v after=%+v", infoBefore, infoAfter)
+		}
+		if infoAfter.Sequence != infoBefore.Sequence || infoAfter.FrameMS != infoBefore.FrameMS || infoAfter.VisualSequence != infoBefore.VisualSequence || infoAfter.VisualFrameMS != infoBefore.VisualFrameMS || infoAfter.Speed != infoBefore.Speed || infoAfter.Paused != infoBefore.Paused || infoAfter.PreviewGlobalElapsedMS != infoBefore.PreviewGlobalElapsedMS || infoAfter.FullControllerMode != infoBefore.FullControllerMode || infoAfter.PosePublished != infoBefore.PosePublished {
+			t.Errorf("R43暖恢复controller/visual字段不同：before=%+v after=%+v", infoBefore, infoAfter)
+		}
+		if !reflect.DeepEqual(after.Sorted, fact.Sorted) {
+			t.Errorf("R43暖恢复完整排序词不同：before=%+v after=%+v", fact.Sorted, after.Sorted)
+		}
+		if !reflect.DeepEqual(after.Draws[0].Vertices, oldVertices) {
+			t.Errorf("R43暖恢复全部顶点不同：before=%+v after=%+v", oldVertices, after.Draws[0].Vertices)
+		}
+		if !reflect.DeepEqual(after.Draws[0].Push, fact.Draws[0].Push) {
+			t.Errorf("R43暖恢复实际run push不同：before=%x after=%x", fact.Draws[0].Push, after.Draws[0].Push)
+		}
+		if !bytes.Equal(old.Passes[0].Push, oldPush) {
+			t.Errorf("R43旧flight完整push被改写：before=%x after=%x", oldPush, old.Passes[0].Push)
+		}
+		if after.ScalarDomains[0] != mdx.RIBBScalarGame {
+			t.Errorf("R43暖恢复实际标量域不同：before=%v after=%v", fact.ScalarDomains, after.ScalarDomains)
+		}
+		if t.Failed() {
+			t.Logf("R43暖恢复实际帧身份：before=%+v after=%+v；state=%p→%p→%p；publication=%p→%p→%p；infoBefore=%+v infoAfter=%+v", fact.Identity, after.Identity, stateBefore, reframedState, rt.States[101], pubBefore, reframedPub, rt.Publications[101], infoBefore, infoAfter)
+			t.FailNow()
 		}
 		r30FinishFrame(next, p)
 		completeTestFrame(r, old)

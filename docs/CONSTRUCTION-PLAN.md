@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R43 Game RIBB三scalar完整合同](R43-GAME-RIBB-SCALARS-PLAN.md)整批实施；完整Goal active，KKWE未启动。 |
-| 版本 | 源码Version目标已改0.17.22，尚未构建或运行功能；实际已验0.17.21及CPU／race／GPU／产品／侧车／HTTP仍保16403cc80a6854814900b893da910de7b4ec7591实际来源。 |
-| 阶段 | [整批实施授权](../tmp/r43-game-ribb-scalars-20261029/root/implementation-grant-r0.json)下C的13源码测试路径和五HTTP工具已齐；[独立期望根审](../tmp/r43-game-ribb-scalars-20261029/root/oracle-review-r0.json)选CPU-r1、GPU-r0／HTTP-r0。当前只完成源写、格式及静态，尚未编译或运行功能。 |
-| 基线提交 | R43接续clean dede7fea104a14c01d9380236af9c251e67f1dc6；它是R42维护检查点，不替换实际构建与功能16403cc。本轮40件计划＋完整实现齐后才一起保存第一检查点，不预填未来SHA。 |
-| 允许的未提交改动 | 原八页已审文档与A/B/C具名32实施测试路径合计40件，另有本轮tmp最小工具／期望／静态facts。C仅13源码测试及本表顶部十字段；其余七页、R17完整39163／28037B及旧r0–r3 facts冻结。 |
-| 本批白名单 | 按[精确40路径](R43-GAME-RIBB-SCALARS-PLAN.md#8-后续整批白名单)及具名owner授权：18产品构建＋14测试＋8文档，新测试文件5含GPU。C五HTTP工具只源写与静态，原父R28-r0／R26-r1／R16-c-http守卫完整。 |
-| 下一步 | C封实施facts后停写交根；根收齐A/B/C并源审40件计划＋完整实现，一起保存第一检查点，再集中33主100子CPU／race、唯一486点GPU与新产品HTTP保存冷开。禁止保存前执行功能。 |
-| 禁做项 | owner只在已核环境做Go env／gofmt及静态语法，不编译／执行测试函数／产品／侧车／HTTP／GPU／Add-Type；不Git或清理，不改七冻结正式页／旧facts／R42原件／第三方指针／AGENTS进度，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型。319保护／R37拒清理26保原，临时上限128MiB。 |
-| 待证假设 | R43 33／100四包7组／133terminal、实际布局／Quote／异常q实际write失败／Node0窄guard与Node1 IEEE／486点及HTTP均待集中执行；实现不冒验收。普通type0/3 M18资料已收可另域限定设计，产品及非单调历史验收未做，不作本轮前置。 |
-| 最近验证 | [R42报告](ACCEPTANCE-0.17.21.md)保16403cc实际功能来源；R43已审合同及独立oracle只证其来源与静态。C格式／AST／元信息检查记实施facts，实际Go环境沿本轮task遥测off；本轮构建与全部功能仍待根集中。 |
+| 轮次 | [R43 Game RIBB三scalar完整合同](R43-GAME-RIBB-SCALARS-PLAN.md)首CPU集中修复阶段；完整Goal active，KKWE未启动。 |
+| 版本 | 源码Version为0.17.22，已完成四包类型与首CPU局部验证；本版产品EXE尚未构建。实际已验0.17.21产品及既有完整限定功能仍保16403cc80a6854814900b893da910de7b4ec7591来源。 |
+| 阶段 | [完整40件首检查点](../tmp/r43-game-ribb-scalars-20261029/root/implementation-saved-r0.json)27869db已clean保存；四包类型通过、无测试函数。首CPU完整7组32／33主、98／100子通过，仅[新B两项夹具断言失败](../tmp/r43-game-ribb-scalars-20261029/root/cpu-failure-review-r0.json)，产品与期望保原，待两文件修复检查点。 |
+| 基线提交 | 当前实现及首类型／CPU实际来源27869db74df257f182da68bcdd6c005a7da42685（运行时clean），接续dede7fe维护基线；不替换R42真实产品／功能16403cc。修复检查点尚待保存，不预填未来SHA。 |
+| 允许的未提交改动 | 仅B新测试internal/render/ribb_scalars_r43_test.go与本表顶部十字段，以及具名修复／状态facts；产品、旧测试／oracle／工具、其余七正式页和R17完整39163／28037B冻结，旧facts及319保护保持。 |
+| 本批白名单 | 同轮两文件修复：新B测试只纠正同源key及合法头重封后的wrapper书签，本表只记真实状态；不改[40件合同](R43-GAME-RIBB-SCALARS-PLAN.md#8-后续整批白名单)、接口、33／100选择或486点GPU预算。 |
+| 下一步 | 根收齐B单文件与本表状态维护，源审并保存两文件修复检查点，再沿原四包7组33主100子集中复验；通过后继续fresh race、唯一486点GPU及产品／侧车／HTTP保存冷开，不另造partial入口。 |
+| 禁做项 | 本次C仅文档静态，不Go／工具／测试／产品／侧车／HTTP／GPU／Git／清理；B仅依具名修复授权处理新测试。七冻结正式页、旧facts／oracle／R42原件／第三方指针／AGENTS进度保持，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型；319保护及R37拒清理26不动，临时上限128MiB。 |
+| 待证假设 | 首CPU两失败均新B夹具：同源对照误用key61而a/b为60；WarmClone指针被拿来跨R16.Input合法QuoteUpdate(0)/Freeze头重封比较。修复仍待复验；fresh race／GPU486／产品EXE／侧车及HTTP保存冷开均未运行，不冒本轮限定验收完成。 |
+| 最近验证 | 27869db来源四包类型通过、无函数；[首CPU-r0](../tmp/r43-game-ribb-scalars-20261029/root/cpu-r0/summary.json)7组完整收齐13.5478568s，32／33主及98／100直接子通过，无超时；仅新B主的两子失败。R42已验结果仍见[0.17.21报告](ACCEPTANCE-0.17.21.md)，真实来源16403cc保持。 |
 
 ## 本次维护更正记录
 
