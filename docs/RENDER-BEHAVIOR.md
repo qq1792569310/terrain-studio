@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R59 PRE2阶段采样消费合同
+
+[R59计划](R59-NATIVE-PRE2-STAGE-PLAN.md)完整修1A1040的ratio／四byte／scale／两atlas分支，每乘加及_CIfmod前后落f32，保外部有限Age、内部IEEE继续；duration／RGB构造不借本轮宣称已闭。真实snapshot的Age／Stage进入现采样再到完整quad／UV／颜色／WORD／绑定／packet，renderer／shader、R56步次及R58绘制叶不改，新bits自然进摘要，旧flight持原正文。
+
+Both颜色／scale CPU源life4.6254、Age1目标ratio3eddbb7e／scale418eddbf／ARGBffc8ffff，Head实际体现scale；零速Tail只核退化点／UV／颜色／提交，不冒宽度可见。独立GPU另用life4／恒scale4白色Head、真实负发布delta夹0出生Age0、StepSerial1；repeat200乘积先落1使cell0，旧cell2。逻辑2×2 atlas与物理2×4红绿纹理分清，九红点区分换行、九黑点仅背景；不是全部ARGB／scale类别像素。CPU旧flight完成是模拟票据，GPU同token完成另记，公开HTTP作者／暖恢复／保存冷开另层承证，授权与阶段只见施工表。
+
 ## R58 PRE2绘制纯变换消费合同
 
 [R58计划](R58-NATIVE-PRE2-DRAW-PLAN.md)仅ModelSpace把View与NodeWorld按原1AA2B0逐f32组合，普通路径直接View；中心按已交1AA530求，XYQuad两基与Tail负速度按1AA660求，LineEmitter仍属出生参数。方向w0保0×translation的IEEE，普通±1有限Head角点已等价而不改。GEOS及私有出生／节点发布数学保持，不把三个绘制叶外推为完整出生上游已修。

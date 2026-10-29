@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R59 PRE2完整阶段采样合同
+
+[R59计划](R59-NATIVE-PRE2-STAGE-PLAN.md)只改现1A1040采样算术，PRE2Stage／Sample签名及21word构造保持。ratio依次f32(age−start)、乘reciprocal、乘.99f、加.005f；同一量化叶先将signed DWORD base／delta转f32，再逐f32乘、加base、加512后取`(Float32bits>>14)&255`，用于四个ARGB byte及两cell；scale先f32乘再加。repeat1直接用t，其它先f32(repeat×t)，无损扩f64交fmod模1，返回先f32再量化，不能把_CIfmod前后延迟store。
+
+保原外部Age finite／ErrPRE2Input门，不加负Age或超段拒绝；内部Inf／NaN沿完整算术继续，不新拒或规范化NaN。duration倒数及RGB构造两项另留，compilePRE2Stages不改；无新ABI／domain／字段／API／clock／SourceKey／缓存／预算。现Age／Stage及事件序号沿R56，几何摘要自然含新输出，CPU与GPU资源／时钟各用真实前态；实施授权只见施工表。
+
 ## R58 PRE2绘制48B纯变换合同
 
 [R58计划](R58-NATIVE-PRE2-DRAW-PLAN.md)只改三个现有绘制export的算术，签名不变：`PRE2MultiplyMatrices(left,right)`对应原1AA2B0的a3=left/View、a2=right/NodeWorld，全12项每乘／每加落f32；`PRE2TransformDrawPoint`按完整1AA530，X先Y积+X积、其余轴先X积+Y积，再Z、最后translation；`PRE2TransformDirection`按1AA660同轴序，末项仍算f32(0×translation)并相加，不能代数删去IEEE传播。无新公共API、字段、domain、clock、ABI、SourceKey／hash版本、策略或预算。

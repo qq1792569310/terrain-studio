@@ -1,9 +1,6 @@
 package mdx
 
-import (
-	"math"
-	"math/big"
-)
+import "math"
 
 func compilePRE2Stages(p ParticleEmitter2) ([2]PRE2Stage, error) {
 	var out [2]PRE2Stage
@@ -67,26 +64,21 @@ func compilePRE2Stages(p ParticleEmitter2) ([2]PRE2Stage, error) {
 	return out, nil
 }
 
-// 原masked无效运算生成负quiet NaN；这里只处理stage零时长的IEEE边界。
-func p2stageNumber(value float32) bool { return p2finite(value) }
+// 原1A1040逐次落f32，内部IEEE值继续沿相同运算传播。
 func p2stageRatio(stage PRE2Stage, age float32) float32 {
 	w := stage.Words
 	start, reciprocal := math.Float32frombits(w[10]), math.Float32frombits(w[9])
-	if !p2stageNumber(reciprocal) {
-		diff := float64(age) - float64(start)
-		if diff == 0 {
-			return math.Float32frombits(0xffc00000)
-		}
-		return float32(diff * float64(reciprocal))
-	}
-	return p2store(p2add(p2mul(p2mul(p2sub(p2f(age), p2f(start)), p2f(reciprocal)), p2f(math.Float32frombits(0x3f7d70a4))), p2f(math.Float32frombits(0x3ba3d70a))))
+	diff := float32(age - start)
+	ratio := float32(diff * reciprocal)
+	ratio = float32(ratio * math.Float32frombits(0x3f7d70a4))
+	return float32(ratio + math.Float32frombits(0x3ba3d70a))
 }
 
 func p2stageQuantized(base, delta int32, t float32) uint32 {
-	if !p2finite(t) {
-		return (math.Float32bits(math.Float32frombits(0xffc00000)) >> 14) & 255
-	}
-	value := p2store(p2add(p2add(p2mul(p2i(int64(delta)), p2f(t)), p2i(int64(base))), p2f(512)))
+	baseValue, deltaValue := float32(base), float32(delta)
+	product := float32(deltaValue * t)
+	value := float32(product + baseValue)
+	value = float32(value + 512)
 	return (math.Float32bits(value) >> 14) & 255
 }
 
@@ -104,35 +96,16 @@ func SamplePRE2Stage(stage PRE2Stage, age float32) (PRE2StageSample, error) {
 		out.PackedARGB |= p2stageQuantized(base, int32(w[channel]), t) << shift
 	}
 	deltaScale, baseScale := math.Float32frombits(w[8]), math.Float32frombits(w[18])
-	if p2finite(t) && p2finite(deltaScale) && p2finite(baseScale) {
-		out.Scale = p2store(p2add(p2mul(p2f(t), p2f(deltaScale)), p2f(baseScale)))
-	} else {
-		out.Scale = float32(float64(deltaScale)*float64(t) + float64(baseScale))
-		if math.IsNaN(float64(out.Scale)) {
-			out.Scale = math.Float32frombits(0xffc00000)
-		}
-	}
-	uvt := t
+	scaleProduct := float32(deltaScale * t)
+	out.Scale = float32(scaleProduct + baseScale)
+	phase := t
 	repeat := math.Float32frombits(w[20])
 	if repeat != 1 {
-		if !p2finite(t) || !p2finite(repeat) {
-			uvt = math.Float32frombits(0xffc00000)
-		} else {
-			// 原_CIfmod在x87中保扩展余数，不能在进入UV量化前落f32。
-			value := p2mul(p2f(t), p2f(repeat))
-			whole, _ := value.Int(nil)
-			fraction := p2sub(value, p2num().SetInt(whole))
-			out.HeadCell = p2stageCellExtended(w[4], w[5], fraction)
-			out.TailCell = p2stageCellExtended(w[6], w[7], fraction)
-			return out, nil
-		}
+		// 原1A1199先mulss，_CIfmod返回后在1A11BC先存f32再量化。
+		product := float32(repeat * t)
+		phase = float32(math.Mod(float64(product), 1))
 	}
-	out.HeadCell = p2stageQuantized(int32(w[4]), int32(w[5]), uvt)
-	out.TailCell = p2stageQuantized(int32(w[6]), int32(w[7]), uvt)
+	out.HeadCell = p2stageQuantized(int32(w[4]), int32(w[5]), phase)
+	out.TailCell = p2stageQuantized(int32(w[6]), int32(w[7]), phase)
 	return out, nil
-}
-
-func p2stageCellExtended(base, delta uint32, fraction *big.Float) uint32 {
-	stored := p2store(p2add(p2add(p2mul(p2i(int64(int32(delta))), fraction), p2i(int64(int32(base)))), p2f(512)))
-	return (math.Float32bits(stored) >> 14) & 255
 }

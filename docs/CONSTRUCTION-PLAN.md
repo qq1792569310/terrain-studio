@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R58 PRE2绘制48B变换](R58-NATIVE-PRE2-DRAW-PLAN.md)限定功能验收通过，清理未闭；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
-| 版本 | 最近实际产品及限定验收为[0.17.32](ACCEPTANCE-0.17.32.md)，EXE来源`e1e7eb68e7c4d72aada3c6deacf0f2329a784fdf`、clean，CLI／PE .32／AMD64；21265408B／UTC ticks639289094426285891，维护不替代实际构建。 |
-| 阶段 | [根收口](../tmp/r58-native-pre2-draw-20261030/root/closure-r0.json)确认首CPU／fresh race11终态、唯一GPU18点及真实HTTP作者新帧／暖恢复／Save审计／同EXE冷开均通过，无修后重跑；清理本轮未尝试、删除0、未闭。 |
-| 基线提交 | 基线`b7056e2b7d3bc9f2fd170ac171c60e21359c7665`；实现及CPU／race／GPU测试、正式产品来源均为`e1e7eb68e7c4d72aada3c6deacf0f2329a784fdf`，执行clean、来源前后保持，HTTP运行该产品。tmp工具按实源回执另记，不预填维护或后继SHA。 |
-| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.32.md`、本表顶部／验收索引必要行、R58计划实际原件入口、README验收入口四路径；源码／测试／接口／D01／D02／AGENTS／R17／R57与旧gold／报告／expected冻结。 |
-| 本批白名单 | R58首实现按[R58第3节](R58-NATIVE-PRE2-DRAW-PLAN.md#3-精确白名单与固定短集)13路径保存，当前仅C四维护文档收口；A／C sol max、B terra max，不派生。 |
-| 下一步 | 根审并串行保存本轮限定收口检查点，再审R59的1A1040采样候选／计划；该采样仅只读已证，构造两项另留，尚未授后继产品，不预填新版本／SHA／通过。完整目标及原账边界继续。 |
-| 禁做项 | 维护owner不执行Go／gofmt／gopls／build／函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不扩四维护路径，不预授后继产品或改私有出生／节点发布／ShoreWorld／GEOS／普通角点、造新API／字段／domain／clock／ABI／SourceKey／hash版本／预算／策略。不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方，R51旧拒清不重试／绕过。 |
-| 待证假设 | P0小场GPU隔离compose，极小非零point只承CPU位型；CPU旧flight完成为模拟票据，GPU实际同token完成另记，真实输入的原始粒子位型仅用于核对同token packet正文，不冒全量GPU顶点读回。原FP／NaN payload／配对像素、完整出生上游与R52／R54／环境灯桥边界保持，1AA530不再列缺证或新请求。 |
-| 最近验证 | [CPU-r0](../tmp/r58-native-pre2-draw-20261030/root/cpu-r0/summary.json)2包2组6主5子／11终态全过2.1728935秒；fresh race同11全过4.444608秒；[GPU-r0](../tmp/r58-native-pre2-draw-20261030/root/gpu-r0/summary.json)1主／1scene／1copy／18点全过3.0142721秒，编译另计。主PID198140作者1→4及呈现2／3／4、同Doc Scene1→2暖／Save1，审计26成员8普通作者512前缀、仅W3E／WPM逻辑写及字节变；同EXE新PID216596冷开Save0，两strict stop身份／会话均true，根已看三PNG。B gopls先于两处局部夹具修正，最终集中编译覆盖；C无Go。[清理](../tmp/r58-native-pre2-draw-20261030/root/cleanup-scope-r0.json)未尝试，6个候选175808521B保留／删除0，无本轮新拒绝；[tmp形成时快照](../tmp/r58-native-pre2-draw-20261030/root/tmp-budget-r0.json)10631002B／360文件／128MiB，共享cache除外、非实时。 |
+| 轮次 | [R59 PRE2完整阶段采样](R59-NATIVE-PRE2-STAGE-PLAN.md)13路径已由根一次批准，进入整批实施；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
+| 版本 | 目标0.17.33，C已只改Version字面量，尚无本轮实际产品／功能结果；最近实际产品及限定验收仍为[0.17.32](ACCEPTANCE-0.17.32.md)，EXE来源e1e7eb68、CLI／PE .32／AMD64，维护不替代实际构建。 |
+| 阶段 | [根整批批复](../tmp/r59-native-pre2-stage-20261030/root/batch-approval-r0.json)已审完整1A1040、固定短集及唯一GPU独立合同；A／B／C按各白名单完整实施后冻结。C六路径已完成，仅字面量／合同源审，无Go；duration／RGB构造另留，原件不冒已执行。 |
+| 基线提交 | R58收口已保存为`3b96841a87198174c04917724243edf2d525b924`，根交付clean；不预填R59实现／验收SHA，旧实际构建与tmp工具各保原来源。 |
+| 允许的未提交改动 | 仅R59第3节13路径：A采样叶／有限参考必要适配／新测试，B两个新测试与两版本资源，C的Version及五维护文档；D02／AGENTS／R17／R57及旧gold／报告／expected冻结。GPU唯一表B写、A审、根首执行前绑定。 |
+| 本批白名单 | [R59第3节](R59-NATIVE-PRE2-STAGE-PLAN.md#3-精确白名单与固定短集)A3／B4／C6共13路径整批已授，C产品只Version.33、五文档保已审合同，无host／clock／cache变化；A／C sol max、B terra max，不派生。 |
+| 下一步 | 各owner完成完整实现与获准静态后冻结，根统一源审保存检查点，再集中固定2包2组6主5子／11终态CPU／fresh race、另1主18点GPU及.33真实产品HTTP作者／暖恢复／Save审计／同EXE冷开。根正适配runner／十二临时源，不冒已执行；GPU表B写、A审、根事前绑定bytes／ticks，CPU无外部oracle。 |
+| 禁做项 | owner不执行函数／产品／GPU／HTTP、Git或清理；A仅必要格式／mdx生产build一次／两个受改test同次gopls一次，B仅必要格式／两个新test同次gopls一次及版本PS解析、不另build render，先保存日志／exit；C不运行Go／gofmt／build／gopls。不扩13路径，不改duration／RGB构造、R56／R58／renderer／shader或造新ABI／域／API／字段／clock／缓存／预算／MPQ／框架；不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方，R51旧拒清不重试／绕过。 |
+| 待证假设 | 外部Age finite门保持，内部IEEE不新拒；完整采样不等于完整84B构造。CPU两个子同Both／life4.6254／pool5 cap8 slot4，Age1为StepSerial3；GPU独立Head／life4／pool4 slot3／StepSerial1，不能抄错时钟。GPU只承atlas换行、黑点仅背景，不冒全部颜色／scale像素或原机配对图。 |
+| 最近验证 | 根已完整审五文档／13路径／固定短集及[事前算术／几何](../tmp/r59-native-pre2-stage-20261030/root/scalar-geometry-review-r0.json)。[C源审回执](../tmp/r59-native-pre2-stage-20261030/c/source-review-r0.json)只记字面量／五文档，未编译／类型检查；A／B静态按各实际原件另记，无本轮集中功能结果。[根实际环境](../tmp/r59-native-pre2-stage-20261030/root/environment-r0/result.json)telemetry／off及.33新槽按所录范围，不冒cache全观测；R58结果／清理未闭保持，本轮tmp上限128MiB、共享cache除外。 |
 
 ## 本次维护更正记录
 

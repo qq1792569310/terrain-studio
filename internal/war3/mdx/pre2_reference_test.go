@@ -79,9 +79,10 @@ func TestR13PRE2DefinitionPureFXAndNativeStageWords(t *testing.T) {
 	}
 }
 
-// 下面参考从原54B逐项求值；每条算术先在256位计算，再独立落64位。
+// 仅对本测试固定的有限普通量级输入，每条算术先在256位计算，再独立舍入24位。
+// 此参考不模拟IEEE指数边界；R59新预期另用事前字面值，不从这里生成。
 func r13RQ(v *big.Float) *big.Float {
-	return new(big.Float).SetPrec(64).SetMode(big.ToNearestEven).Set(v)
+	return new(big.Float).SetPrec(24).SetMode(big.ToNearestEven).Set(v)
 }
 func r13RN(v float64) *big.Float       { return new(big.Float).SetPrec(256).SetFloat64(v) }
 func r13RA(a, b *big.Float) *big.Float { return r13RQ(new(big.Float).SetPrec(256).Add(a, b)) }
@@ -93,7 +94,8 @@ func r13ReferenceStage(stage PRE2Stage, age float32) PRE2StageSample {
 	delta := r13RA(r13RN(float64(age)), new(big.Float).Neg(f(10)))
 	ratio := r13RF(r13RA(r13RM(r13RM(delta, f(9)), r13RN(float64(math.Float32frombits(0x3f7d70a4)))), r13RN(float64(math.Float32frombits(0x3ba3d70a)))))
 	quant := func(base, step int32, at *big.Float) uint32 {
-		v := r13RF(r13RA(r13RA(r13RM(r13RN(float64(step)), at), r13RN(float64(base))), r13RN(512)))
+		baseValue, stepValue := r13RQ(r13RN(float64(base))), r13RQ(r13RN(float64(step)))
+		v := r13RF(r13RA(r13RA(r13RM(stepValue, at), baseValue), r13RN(512)))
 		return math.Float32bits(v) >> 14 & 255
 	}
 	out := PRE2StageSample{}
