@@ -292,18 +292,62 @@ func TestR41GamePRE2VisibilityExecutionAndClosure(t *testing.T) {
 		}
 	})
 	t.Run("missing_empty_and_no_compiled_sequences_default_one", func(t *testing.T) {
-		for _, id := range []string{"missing", "empty", "no_sequences", "local_empty"} {
-			r41VisibilityMath(t, r41VisibilityFind(t, oracle.Cases, id))
+		for _, id := range []string{"missing", "no_sequences", "local_empty"} {
+			c := r41VisibilityFind(t, oracle.Cases, id)
+			d, _ := r41VisibilityCompile(t, c)
+			track := d.emitters[0].tracks[7]
+			switch id {
+			case "missing":
+				if track != nil {
+					t.Fatal("缺席轨道未保nil")
+				}
+			case "no_sequences":
+				// compileClassicTrack:33由非零原键、无SEQS产生非nil compiled0，不是raw零键准入。
+				sourceTrack := d.emitters[0].properties.VisibilityTrack
+				if d.Info().CompiledSequenceCount != 0 || track == nil || track.compiledCount != 0 || sourceTrack == nil || len(sourceTrack.Keys) != 2 {
+					t.Fatal("合法原两键无SEQS未产生compiled空轨")
+				}
+			case "local_empty":
+				if track == nil || track.compiledCount != 2 || len(track.windows) != 1 || track.windows[0].Count != 0 {
+					t.Fatal("非零compiled键未保独立local空窗")
+				}
+			}
+			r41VisibilityMath(t, c)
 		}
+		empty := r41VisibilityFind(t, oracle.Cases, "empty")
+		raw, err := base64.StdEncoding.Strict().DecodeString(empty.SourceBase64)
+		if err != nil || len(raw) != empty.Bytes {
+			t.Fatal("冻结零键负夹具不完整", err)
+		}
+		// 只核现V3公开Compile的零键拒绝，不冒原生整资产硬拒；原raw和oracle不改。
+		if _, err = CompilePRE2Game(raw, ClassicCompileOptions{empty.Format, ClassicKKWEEditorD3D8}); err == nil || !bytes.Contains([]byte(err.Error()), []byte("KP2V 关键帧数量 0")) {
+			t.Fatal("冻结零键raw不再走既有准入错误", err)
+		}
+		noSequence := r41VisibilityFind(t, oracle.Cases, "no_sequences")
+		compiledEmpty := noSequence
+		compiledEmpty.ID = "empty_compiled0_from_no_sequences"
+		compiledEmpty.Expected = empty.Expected
+		compiledEmpty.Steps = append([]r41VisibilityStep(nil), empty.Steps...)
+		for i := range compiledEmpty.Steps {
+			// 来源显式借冻结no_sequences合法两键raw及Sequence=-1；保empty两条原期望/F0F1。
+			compiledEmpty.Steps[i].Time = noSequence.Steps[0].Time
+		}
+		r41VisibilityMath(t, compiledEmpty)
 		for _, id := range []string{"plain_default", "mixed_default"} {
 			c := r41VisibilityFind(t, oracle.ConsumerCases, id)
 			r41VisibilityPublishCases(t, c, PRE2VisibilityGame)
 			r41VisibilityPublishCases(t, c, PRE2VisibilityLegacy)
 		}
-		c := r41VisibilityFind(t, oracle.Cases, "no_sequences")
-		s, _, key := r41VisibilitySystem(t, c)
-		if err := s.PublishParams(key, r41VisibilityPlainInput(c.Steps[0], PRE2VisibilityGame)); err != nil || len(s.emitters[s.models[key].emitters[0]].live) != 2 {
-			t.Fatal("无SEQS公开发布未保默认1", err)
+		s, _, key := r41VisibilitySystem(t, noSequence)
+		births := r41VisibilityFind(t, oracle.ConsumerCases, "plain_default")
+		for i, step := range compiledEmpty.Steps {
+			if err := s.PublishParams(key, r41VisibilityPlainInput(step, PRE2VisibilityGame)); err != nil {
+				t.Fatal("合法compiled0公开发布未保默认1", i, err)
+			}
+			e := s.emitters[s.models[key].emitters[0]]
+			if len(e.live) != births.Steps[i].ExpectedGameLive || e.modelTrackCache[7] != empty.Expected[i].Hint {
+				t.Fatal("compiled0的F0/F1出生2/4或原hint保持不符", i, len(e.live), e.modelTrackCache[7])
+			}
 		}
 	})
 	t.Run("single_key_written_every_pose_plain_and_opaque", func(t *testing.T) {

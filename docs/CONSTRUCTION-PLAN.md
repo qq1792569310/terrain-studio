@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)完整实现已保存，首集中类型后的具名夹具修复阶段；完整Goal仍active，KKWE未启动。 |
+| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)首CPU收齐后的夹具修复／前提诊断阶段；完整Goal仍active，KKWE未启动。 |
 | 版本 | 源码目标0.17.20，R41产品尚未构建／运行；实际已验仍0.17.19、EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、最终功能来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
-| 阶段 | [41路径完整实现检查点](../tmp/r41-game-pre2-visibility-20261029/root/implementation-saved-r0.json)已保存为clean 34c3764aeb9548eb4ba8d4cf6e40561a69b16028；types-r0四包收齐，mdx／sceneimport／app过、render新测试工厂函数签名失败，0测试函数。按[修复授予](../tmp/r41-game-pre2-visibility-20261029/root/repair-grant-r1.json)只两路径收口，保存后复验。 |
-| 基线提交 | 当前修复基线34c3764aeb9548eb4ba8d4cf6e40561a69b16028已含计划与完整实现；接续维护7be04b7及本轮实现提交均不替上一真实产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，不预填修复SHA。 |
-| 允许的未提交改动 | 仅B新增render测试文件的显式二参数闭包适配、本表顶部十字段及各自新repair-facts-r1；生产算法／七正式页／旧测试／工具／oracle／raw冻结，不覆盖已封facts或失败原件。 |
-| 本批白名单 | internal/render/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md指定十字段，两跟踪路径；C只本表与c/repair-facts-r1.json，B保原调用参数／语义／断言和独立gold。 |
-| 下一步 | B/C两路径静态齐件停写后根源审、串行保存修复检查点，再集中复验四包type；通过后才按[selection-r1](../tmp/r41-game-pre2-visibility-20261029/root/selection-plan-r1.json)执行CPU／fresh race31主65直接子、唯一405点GPU及本版产品／HTTP主冷与26成员审计，不提前报CPU结果。 |
-| 禁做项 | C本批仅文档静态，不Go／env／gofmt／compile／type／test／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改本表外正文或源码／工具／oracle，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
-| 待证假设 | 首失败定位为新增render fixture把可变参数CompileClassic作为二参数函数值，尚无产品数学／输入／环境失败证据；七其它属性不扩。CPU／race／GPU／公开闭环及真实layout仍待集中功能；原机FP／配对像素／天气Game输入保原分域，M18未补交不重问不前置。 |
-| 最近验证 | [r41-types-r0](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-types-r0/summary.json)实际源34c，四包3过1失败、0测试函数；未跑CPU／race／GPU／产品／HTTP。C11的gofmt／env／AST静态及Python-r1三StrokeID更正已封，活动HTTP入口root/run-http-r1＋c/http-r1，四PS／launch／stop仍r0；上一实测仍见[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
+| 阶段 | [首CPU收集](../tmp/r41-game-pre2-visibility-20261029/root/cpu-failure-collection-r0.json)已收齐，非超时：28主／60子通过，2主／2子失败，1主／3子未run。A修已证empty-wire与compiled源映射前提，C按[诊断授予](../tmp/r41-game-pre2-visibility-20261029/root/cpu-diagnostic-c-grant-r2.json)只补目标作者/profile/资源绑定正前提，不猜修产品或跳case。 |
+| 基线提交 | 当前基线613a7b50d9124b8ad30b707444e8f89bcc047f2f已保存首type夹具修复；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028保持。所有后置提交不替实际上一产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，不预填下一修复SHA。 |
+| 允许的未提交改动 | 仅A新增mdx测试的已证源映射修复、C新增app测试的入口正前提诊断、本表十字段及各自具名新facts；保原ordinary/mixed/derived/作者/暖冷断言、原31/65名单，生产／旧测试／工具／oracle／raw与七正式页冻结。 |
+| 本批白名单 | internal/war3/mdx/pre2_visibility_r41_test.go、internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共三跟踪路径；C只后两项及c/cpu-failure-audit-r2.json／c/repair-facts-r2.json，不覆盖旧日志／facts。 |
+| 下一步 | A已证修复与C完整前提诊断齐件停写后根源审并保存，再沿现成四包12组31主65直接子执行诊断CPU-r1，收具体Profile.Error与先前未run项；约11s直接复跑比新建partial框架便宜，不把诊断当PASS。 |
+| 禁做项 | owner只既定环境gofmt／静态，不Go编译／type／test／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改生产或冻结七页／工具／oracle，不伪造Ready或删断言，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
+| 待证假设 | [C只读audit](../tmp/r41-game-pre2-visibility-20261029/c/cpu-failure-audit-r2.json)确认日志缺consumer id与Profile.Error；现有链无无GEOS硬拒，slash已按既有MPQ/内存键折叠规格排除，尚不能唯一归因新归档/产品。仅补完整DOO/QueryPlacements/R036 profile及Scene实际资产诊断，保持所有case失败而不跳过。M18未补交不重问不前置。 |
+| 最近验证 | [types-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-types-r1/summary.json)四包过；[CPU-r0](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r0/summary.json)源613a、12组约11s，scene12子/render15子全过。新mdx empty-wire前提失败、新app ordinary子index panic；后warm_pending及R40 main/两子未run。未race／GPU／产品／HTTP；上一实测仍[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
 
 ## 本次维护更正记录
 

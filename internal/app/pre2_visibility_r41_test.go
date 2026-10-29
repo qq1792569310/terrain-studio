@@ -17,6 +17,7 @@ import (
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -132,8 +133,56 @@ func r41HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 				t.Fatal("PRE2真实三族声明槽或策略不完整")
 			}
 		}
+	} else {
+		r41HostOrdinaryTarget(t, prepared, document, id, body, spec)
 	}
 	return prepared, document
+}
+
+// 冷根成功不代表目标profile已接纳；先报告完整源前提，不能用[0]panic遮住加载错误。
+func r41HostOrdinaryTarget(t *testing.T, prepared *sceneimport.Prepared, document *editdoc.Document, id string, body []byte, spec r41HostConsumer) render.Object {
+	t.Helper()
+	rawDOO, err := document.ReadOriginalMember("war3map.doo")
+	if err != nil {
+		t.Fatalf("PRE2 ordinary前提 id=%s Source=%s：读取原DOO：%v", id, document.State().SourcePath, err)
+	}
+	disk, err := doo.Parse(rawDOO)
+	if err != nil || disk == nil || len(disk.Entries) != 1 || disk.Entries[0].TypeID != ([4]byte{'R', '0', '3', '6'}) || disk.Entries[0].Variation != 0 || disk.Entries[0].Life != 255 {
+		t.Fatalf("PRE2 ordinary前提 id=%s：DOO原一作者R036/0/Life255不同，rawBytes=%d parsed=%+v err=%v", id, len(rawDOO), disk, err)
+	}
+	authors := document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})
+	if len(authors) != 1 || authors[0].TypeID != ([4]byte{'R', '0', '3', '6'}) || authors[0].Variation != 0 || authors[0].Life != 255 || len(prepared.Placements) != 1 {
+		t.Fatalf("PRE2 ordinary前提 id=%s：权威作者未保原DOO，Query=%+v preparedPlacements=%d Source=%s", id, authors, len(prepared.Placements), document.State().SourcePath)
+	}
+	profile, found := prepared.FindProfile([4]byte{'R', '0', '3', '6'}, 0)
+	if !found || !profile.Ready || !profile.Editable || profile.Error != "" || profile.ConsumerReason != "" || strings.ToLower(strings.ReplaceAll(profile.Path, "/", "\\")) != "ordinary0.mdx" {
+		t.Fatalf("PRE2 ordinary前提 id=%s：目标R036资源未完整接纳，found=%t Profile=%+v authors=%d Objects=%d Models=%d Source=%s", id, found, profile, len(authors), len(prepared.Scene.Objects), len(prepared.Scene.Models), document.State().SourcePath)
+	}
+	selected, err := document.ReadOriginalMember(profile.Path)
+	if err != nil || !bytes.Equal(selected, body) {
+		t.Fatalf("PRE2 ordinary前提 id=%s：实际选源%s不等冻结Consumer，gotBytes=%d wantBytes=%d err=%v", id, profile.Path, len(selected), len(body), err)
+	}
+	if len(prepared.Scene.Objects) != 1 {
+		t.Fatalf("PRE2 ordinary前提 id=%s：实际Scene没有唯一目标，Profile=%+v authors=%+v Objects=%+v Models=%d", id, profile, authors, prepared.Scene.Objects, len(prepared.Scene.Models))
+	}
+	object := prepared.Scene.Objects[0]
+	if object.ID.Slot != authors[0].Handle.Slot || object.ID.Generation != authors[0].Handle.Generation || object.Asset != profile.Asset || object.ModelSourceKey != profile.ModelSourceKey {
+		t.Fatalf("PRE2 ordinary前提 id=%s：作者/Scene/profile完整绑定不同，author=%+v object=%+v Profile=%+v", id, authors[0], object, profile)
+	}
+	matched := 0
+	for _, asset := range prepared.Scene.Models {
+		if asset.Key != object.Asset || asset.SourceKey != object.ModelSourceKey {
+			continue
+		}
+		matched++
+		if asset.PRE2 == nil || asset.PRE2.Info().EmitterCount != 1 || (asset.Definition != nil) != spec.HasGeometry || (asset.Ribbon != nil) != spec.HasRibbon || asset.VisibilityDomain != mdx.PRE2VisibilityGame || asset.NodeDomain != mdx.ClassicNodeGameArithmetic || asset.RuntimeSourceKey == (render.LogicalSourceKey{}) {
+			t.Fatalf("PRE2 ordinary前提 id=%s：实际资产消费者/完整域不等冻结声明，spec=%+v asset=%+v", id, spec, asset)
+		}
+	}
+	if matched != 1 {
+		t.Fatalf("PRE2 ordinary前提 id=%s：目标完整Asset/Source没有唯一实际资产，matches=%d object=%+v Models=%d", id, matched, object, len(prepared.Scene.Models))
+	}
+	return object
 }
 
 // 包含真实全局Step清理/采样顺序；只重用r36 pose helper会遗漏70AEE0前的flags重置。
@@ -346,9 +395,11 @@ func TestR41HostGamePRE2VisibilityLifecycle(t *testing.T) {
 		}
 		state := document.State()
 		coldOwner, coldTick := r36HostOwner(t)
-		coldPrepared, _ := r40HostOpen(t, state.SourcePath, formal, "r41-visibility-cold", coldOwner.random)
+		coldPrepared, coldDocument := r40HostOpen(t, state.SourcePath, formal, "r41-visibility-cold", coldOwner.random)
+		coldBody, coldSpec := r41HostSource(t, "geos_mixed_hermite")
+		coldObject := r41HostOrdinaryTarget(t, coldPrepared, coldDocument, "cold/geos_mixed_hermite", coldBody, coldSpec)
 		coldDoc, _, coldInput := r36HostInstall(t, coldOwner, coldTick, r33RuntimePrepared(coldPrepared))
-		coldModel := coldDoc.objects[coldPrepared.Scene.Objects[0].ID]
+		coldModel := coldDoc.objects[coldObject.ID]
 		r41HostEmitter(t, coldInput, coldModel.key.ModelInstanceID)
 		if coldDoc.docID == doc.docID || coldModel.publication == before.publication || coldOwner.system == owner.system || document.State() != state {
 			t.Fatal("新Doc复用了旧暖运行体或改作者根")
