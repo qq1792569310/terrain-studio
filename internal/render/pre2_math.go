@@ -93,42 +93,26 @@ func pre2XYCorner(center, x, y [3]float32, scale, sx, sy float32) (q [3]float32)
 }
 
 func pre2TailCorners(center, delta [3]float32, scale float32) (q [4][3]float32) {
-	if !finite(scale) || !pre2Finite3(center) || !pre2Finite3(delta) {
-		square := float32(float64(delta[1])*float64(delta[1]) + float64(delta[0])*float64(delta[0]))
-		r := float64(scale) / math.Sqrt(float64(max(square, float32(1))))
-		x, y := float64(delta[1])*r, float64(delta[0])*r
-		for i := range q {
-			c := center
-			if i >= 2 {
-				for a := range c {
-					c[a] = float32(float64(center[a]) + float64(delta[a]))
-				}
-			}
-			sign := float64(1)
-			if i&1 != 0 {
-				sign = -1
-			}
-			q[i] = [3]float32{float32(float64(c[0]) - sign*x), float32(float64(c[1]) + sign*y), c[2]}
-		}
-		return
-	}
 	var end [3]float32
 	for a := range end {
-		end[a] = pre2Store(pre2Add(pre2Float(center[a]), pre2Float(delta[a])))
+		end[a] = float32(center[a] + delta[a])
 	}
-	square := pre2Store(pre2Add(pre2Mul(pre2Float(delta[1]), pre2Float(delta[1])), pre2Mul(pre2Float(delta[0]), pre2Float(delta[0]))))
-	r := pre2Number().Quo(pre2Float(scale), pre2Number().Sqrt(pre2Float(max(square, float32(1)))))
-	x, y := pre2Mul(pre2Float(delta[1]), r), pre2Mul(pre2Float(delta[0]), r)
-	for i := 0; i < 4; i++ {
-		c := center
-		if i >= 2 {
-			c = end
-		}
-		if i&1 == 0 {
-			q[i] = [3]float32{pre2Store(pre2Number().Sub(pre2Float(c[0]), x)), pre2Store(pre2Add(pre2Float(c[1]), y)), c[2]}
-		} else {
-			q[i] = [3]float32{pre2Store(pre2Add(pre2Float(c[0]), x)), pre2Store(pre2Number().Sub(pre2Float(c[1]), y)), c[2]}
-		}
+	// 原19E96C逐次落f32；19F4E0按低DWORD无符号选择，不改写IEEE类别。
+	xx := float32(delta[0] * delta[0])
+	yy := float32(delta[1] * delta[1])
+	sum := float32(xx + yy)
+	square := float32(sum + float32(0))
+	if math.Float32bits(square) < 0x3f800000 {
+		square = 1
 	}
+	// 沿既有sqrt原语，返回先落f32，再做比例及两个宽积。
+	length := float32(math.Sqrt(float64(square)))
+	r := float32(scale / length)
+	wx := float32(r * delta[1])
+	wy := float32(r * delta[0])
+	q[0] = [3]float32{float32(center[0] - wx), float32(center[1] + wy), center[2]}
+	q[1] = [3]float32{float32(center[0] + wx), float32(center[1] - wy), center[2]}
+	q[2] = [3]float32{float32(end[0] - wx), float32(end[1] + wy), end[2]}
+	q[3] = [3]float32{float32(end[0] + wx), float32(end[1] - wy), end[2]}
 	return
 }

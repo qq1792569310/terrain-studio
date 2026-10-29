@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R61 PRE2 Tail完整算序消费合同
+
+[R61计划](R61-NATIVE-PRE2-TAIL-PLAN.md)以完整19E1D0 Tail caller逐f32平方／和／长度store／除法／宽积／角点消费现R58方向与stage scale；19F4E0保raw DWORD选择，不把内部IEEE统一改1或整quad替身。原math.Sqrt依赖保持，不据此声称原MSVCR120特殊返回已测；XYQuad／Head、出生／stage、排序、UV／normal／颜色／WORD及shader不改。
+
+真实Tail-only源Age0／Stage0／slot0／StepSerial1，经合法World及quarterturn得delta(3f800001,39800000,0)，CPU独立字面核完整quad／packet与旧flight，完成为模拟票据。GPU共用scale2^24与大平移，将原近边Y1和旧34f00000区分：九红差异点、一共同红与一背景黑，实际1scene／1copy及大坐标裁剪尚须验证。输入原始粒子位型只核同token packet正文，不冒GPU全量顶点读回、原机配对图或完整视觉；HTTP作者／暖恢复／保存冷开另层承证。授权与阶段只见施工表。
+
 ## R60 PRE2 duration直接消费合同
 
 [R60计划](R60-NATIVE-PRE2-DURATION-PLAN.md)以life1／middle33400000隔离Stage1 word9：原inverse3f800001、旧3f800000；真实Age.5／Stage1经已验R59采样得ratio.5、repeat100／phase0／cell0，旧为近.5／phase3f7fff00／cell2。stage选择、R59采样、R58绘制及shader不改，实际quad／UV／颜色／WORD自然入现摘要。

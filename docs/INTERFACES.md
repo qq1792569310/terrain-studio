@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R61 PRE2 Tail调用算序合同
+
+[R61计划](R61-NATIVE-PRE2-TAIL-PLAN.md)仅统一现私有pre2TailCorners的完整19E1D0调用算序，签名不变。先逐f32形成远端中心，各XY平方先f32、相加再f32并保+0；19F4E0以raw DWORD和3f800000比较选择1或原平方值，不能替换成普通浮点max。沿既有math.Sqrt计算后先落f32长度，再分别落f32的scale／length、两个宽积及四角末加减；所有输入同次序，不保finite旁路、新fallback或NaN规范化。
+
+原6F771F7A仅已证为MSVCR120的IAT thunk，原callee特殊返回／FP／NaN payload未现场承证；本批复用现数学原语，不复制CRT，也不把其最终body未定位设caller修复的共同前置。XYQuad、其它helper、R58方向、出生／节点发布、stage及材质／WORD保持；无新API／字段／domain／clock／ABI／SourceKey／digest版本／缓存／预算，新角点自然入现摘要／lease。外部输入门保持，内部IEEE不额外拒绝或替身；授权与阶段只见施工表。
+
 ## R60 PRE2 duration倒数构造合同
 
 [R60计划](R60-NATIVE-PRE2-DURATION-PLAN.md)仅在两段各自word9先`duration=F(end-start)`再`inverse=F(1/duration)`，F为逐步f32；移除Sign零值强制+Inf，合法−0／零段／极小段按同一IEEE除法处理。cut／start／end／其余20word、R59完整采样及现Age／Stage选择保持，不加内部拒绝或NaN规范化。
