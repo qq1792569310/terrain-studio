@@ -207,6 +207,19 @@ func r55Fixture(t testing.TB, oracle R55MotionOracle, mixed bool, domain mdx.Cla
 func r55PreparePacket(t testing.TB, r *Renderer, rt *R41VisibilityRuntime, oracle R55MotionOracle) (rendering.SceneFramePacket, R41VisibilityPacketFact) {
 	t.Helper()
 	in := R41TestInput(t, rt, r)
+	// R41旧夹具只封粒子／带状stamp；Game共同姿态还须将同一发布序交给renderer。
+	in.PosePublishSerial = rt.pose
+	a := rt.assets[101]
+	if a.Ribbon != nil && a.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		pub := rt.publications[101]
+		if pub == nil || pub.NodePose() == nil || a.NodePose == nil || in.Ribbon == nil || in.PRE2 == nil {
+			t.Fatal("R55混合Game缺真实共同姿态或冻结快照")
+		}
+		pose, ribbon, particles := pub.NodePose().Info(), in.Ribbon.Info(), in.PRE2.Info()
+		if !pose.Published || pose.DefinitionKey != a.NodePose.Info().Key || pose.SourceSHA != a.NodePose.Info().SourceSHA || pose.NodeDomain != a.NodeDomain || pose.Key.DocID != in.DocID || pose.Key.ModelInstanceID != 101 || pose.Key.Generation != 1 || pose.PosePublishSerial != in.PosePublishSerial || ribbon.PosePublishSerial != in.PosePublishSerial || particles.PosePublishSerial != in.PosePublishSerial || pose.SampleSerial != in.SampleSerial || ribbon.SampleSerial != in.SampleSerial || particles.SampleSerial != in.SampleSerial {
+			t.Fatal("R55混合Game姿态／粒子／带状不是同源同事件")
+		}
+	}
 	if err := r.PrepareModelFrame(in); err != nil {
 		t.Fatal("R55真实系统快照未被接纳", err)
 	}
@@ -242,6 +255,7 @@ func TestR55PRE2MotionConsumersAndIdentity(t *testing.T) {
 	t.Run("actual_birth_to_packet_plain_and_mixed", func(t *testing.T) {
 		for _, mixed := range []bool{false, true} {
 			for _, domain := range []mdx.ClassicNodeDomain{mdx.ClassicNodeLegacy, mdx.ClassicNodeGameArithmetic} {
+				t.Logf("R55真实通路 mixed=%t nodeDomain=%d", mixed, domain)
 				r, _, _, rt := r55Fixture(t, oracle, mixed, domain)
 				p, fact := r55PreparePacket(t, r, rt, oracle)
 				if fact.Draws[0].Emitter.NodeDomain != domain || fact.Draws[0].Domain != mdx.PRE2VisibilityGame {
