@@ -426,7 +426,11 @@ func TestR43HostGameRIBBScalarLifecycle(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + visibilityWork + wantScalarWork
+				textureSlotWork, err := asset.Ribbon.QuoteTextureSlotWork(asset.RibbonTextureSlotDomain)
+				if err != nil || textureSlotWork != 256 {
+					t.Fatal("R43无KRTX轨的R44增量报价应为256", id, textureSlotWork, err)
+				}
+				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + visibilityWork + wantScalarWork + 256
 				if asset.PRE2 != nil {
 					q, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
 					if err != nil {

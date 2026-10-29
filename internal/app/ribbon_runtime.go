@@ -412,6 +412,14 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 			if e != nil {
 				return e
 			}
+			textureSlotWork, e := asset.Ribbon.QuoteTextureSlotWork(asset.RibbonTextureSlotDomain)
+			if e != nil {
+				return e
+			}
+			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, textureSlotWork})
+			if e != nil {
+				return e
+			}
 		}
 		calls := uint32(0)
 		if pose {
@@ -555,7 +563,7 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		if m.definition != nil {
 			hooks.PublishPRE2Node = func(node *mdx.ModelNodePublication) error { return c.system.PublishModelNode(m.key, node) }
 		}
-		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, RibbonVisibilityDomain: asset.RibbonVisibilityDomain, RibbonScalarDomain: asset.RibbonScalarDomain}, hooks); e != nil {
+		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, RibbonVisibilityDomain: asset.RibbonVisibilityDomain, RibbonScalarDomain: asset.RibbonScalarDomain, RibbonTextureSlotDomain: asset.RibbonTextureSlotDomain}, hooks); e != nil {
 			return e
 		}
 	}

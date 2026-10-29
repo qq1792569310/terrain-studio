@@ -406,7 +406,7 @@ func TestR43GameRIBBScalarExecutionAndClosure(t *testing.T) {
 		r := newRibbonRing(d.emitters[0].public)
 		r.argb = 0x55abcdef
 		r.trackCache[5] = 7
-		if err := r.publishProperties(d.emitters[0], ribbonController{sequence: 0, frame: 1, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame); err != nil || r.argb != 0x55abcdef || r.trackCache[5] != 0 {
+		if err := r.publishProperties(d.emitters[0], ribbonController{sequence: 0, frame: 1, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotLegacy); err != nil || r.argb != 0x55abcdef || r.trackCache[5] != 0 {
 			t.Fatal("单键先lookup而F1不做KRAL量化", err)
 		}
 	})
@@ -631,7 +631,7 @@ func TestR43GameRIBBScalarExecutionAndClosure(t *testing.T) {
 		if view, err := ps.SnapshotForRender(PRE2SnapshotInput{ps.stamp}); err != nil || cap(view.emitters) != 2 || view.EmitterCount() != 1 {
 			t.Fatal("完整预算恰好", err)
 		}
-		if unsafe.Sizeof(RibbonModelState{}) != 288 || unsafe.Sizeof(ModelPublicationInfo{}) != 368 || unsafe.Sizeof(ModelPublication{}) != 552 || unsafe.Sizeof(ModelPoseInput{}) != 108 || unsafe.Sizeof(RibbonModelSnapshot{}) != 160 || unsafe.Sizeof(ribbonRing{}) != 280 {
+		if unsafe.Sizeof(RibbonModelState{}) != 288 || unsafe.Sizeof(ModelPublicationInfo{}) != 368 || unsafe.Sizeof(ModelPublication{}) != 552 || unsafe.Sizeof(ModelPoseInput{}) != 112 || unsafe.Sizeof(RibbonModelSnapshot{}) != 160 || unsafe.Sizeof(ribbonRing{}) != 280 {
 			t.Fatal("实际layout改变原完整峰值")
 		}
 		if unsafe.Offsetof(RibbonModelState{}.ribbonScalarDomain) != 282 || unsafe.Offsetof(RibbonModelState{}.ribbonScalarDomainBound) != 283 || unsafe.Offsetof(ModelPublicationInfo{}.RibbonScalarDomain) != 165 || unsafe.Offsetof(ModelPoseInput{}.RibbonScalarDomain) != 3 || unsafe.Offsetof(RibbonModelSnapshot{}.RibbonScalarDomain) != 156 {

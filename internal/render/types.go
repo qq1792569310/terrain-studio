@@ -318,14 +318,16 @@ type ModelAsset struct {
 	// 三标量执行域属于逻辑视图，不改变同源带状物理资源。
 	RibbonScalarDomain mdx.RIBBScalarDomain
 	// 节点算术属于逻辑来源视图；物理FX定义与原型不按此域拆分。
-	NodeDomain     mdx.ClassicNodeDomain
-	Definition     *mdx.ClassicDefinition
-	PRE2           *mdx.PRE2Definition
-	PRE2Textures   []PRE2TextureBinding
-	Ribbon         *mdx.RibbonDefinition
-	RibbonTextures []RibbonTextureBinding
-	Textures       []ModelTextureBinding
-	Unsupported    []UnsupportedFeature
+	NodeDomain mdx.ClassicNodeDomain
+	// 图集槽执行域只属于逻辑视图，物理定义和原型继续同源共享。
+	RibbonTextureSlotDomain mdx.RIBBTextureSlotDomain
+	Definition              *mdx.ClassicDefinition
+	PRE2                    *mdx.PRE2Definition
+	PRE2Textures            []PRE2TextureBinding
+	Ribbon                  *mdx.RibbonDefinition
+	RibbonTextures          []RibbonTextureBinding
+	Textures                []ModelTextureBinding
+	Unsupported             []UnsupportedFeature
 }
 
 // emitter自身ReplaceableID可覆盖同一TEXS，不能并入主网格TextureID目录。

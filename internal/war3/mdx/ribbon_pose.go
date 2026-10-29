@@ -33,10 +33,14 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	if !validRIBBScalarDomain(input.RibbonScalarDomain) || c.next.ribbonScalarDomainBound && c.next.ribbonScalarDomain != input.RibbonScalarDomain {
 		return c.reject(riberr("Ribbon标量执行域无效或实例已绑定另一域"))
 	}
+	if !validRIBBTextureSlotDomain(input.RibbonTextureSlotDomain) || c.next.ribbonTextureSlotDomainBound && c.next.ribbonTextureSlotDomain != input.RibbonTextureSlotDomain {
+		return c.reject(riberr("Ribbon纹理槽执行域无效或实例已绑定另一域"))
+	}
 	c.next.nodeDomain, c.next.nodeDomainBound = input.NodeDomain, true
 	c.next.visibilityDomain, c.next.visibilityDomainBound = input.VisibilityDomain, true
 	c.next.ribbonVisibilityDomain, c.next.ribbonVisibilityDomainBound = input.RibbonVisibilityDomain, true
 	c.next.ribbonScalarDomain, c.next.ribbonScalarDomainBound = input.RibbonScalarDomain, true
+	c.next.ribbonTextureSlotDomain, c.next.ribbonTextureSlotDomainBound = input.RibbonTextureSlotDomain, true
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
@@ -45,6 +49,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	p.info.VisibilityDomain = input.VisibilityDomain
 	p.info.RibbonVisibilityDomain = input.RibbonVisibilityDomain
 	p.info.RibbonScalarDomain = input.RibbonScalarDomain
+	p.info.RibbonTextureSlotDomain = input.RibbonTextureSlotDomain
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp
@@ -114,7 +119,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				}
 				r := c.next.rings[ordinal]
 				r.nodeDomain = input.NodeDomain
-				if e := r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain, input.RibbonScalarDomain); e != nil {
+				if e := r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain, input.RibbonScalarDomain, input.RibbonTextureSlotDomain); e != nil {
 					return c.reject(e)
 				}
 				r.world(classicMatrix48(p.stacks[node]))
@@ -127,7 +132,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				if e != nil {
 					return c.reject(e)
 				}
-				if e = r.step(tick); e != nil {
+				if e = r.step(tick, input.RibbonTextureSlotDomain); e != nil {
 					return c.reject(e)
 				}
 			}

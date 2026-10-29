@@ -105,6 +105,8 @@ func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
 		model.SourceKey = render.GameRIBBVisibilitySourceKey(model.SourceKey)
 		model.RibbonScalarDomain = mdx.RIBBScalarGame
 		model.SourceKey = render.GameRIBBScalarSourceKey(model.SourceKey)
+		model.RibbonTextureSlotDomain = mdx.RIBBTextureSlotGame
+		model.SourceKey = render.GameRIBBTextureSlotSourceKey(model.SourceKey)
 	}
 	return model
 }
@@ -332,6 +334,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		result.SourceKey = render.GameRIBBVisibilitySourceKey(result.SourceKey)
 		result.RibbonScalarDomain = mdx.RIBBScalarGame
 		result.SourceKey = render.GameRIBBScalarSourceKey(result.SourceKey)
+		result.RibbonTextureSlotDomain = mdx.RIBBTextureSlotGame
+		result.SourceKey = render.GameRIBBTextureSlotSourceKey(result.SourceKey)
 	}
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
@@ -539,7 +543,7 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		if !ok {
 			return errors.New("同文档恢复模型内容/来源目录改变")
 		}
-		if old.NodeDomain != m.NodeDomain || old.VisibilityDomain != m.VisibilityDomain || old.RibbonVisibilityDomain != m.RibbonVisibilityDomain || old.RibbonScalarDomain != m.RibbonScalarDomain || old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
+		if old.NodeDomain != m.NodeDomain || old.VisibilityDomain != m.VisibilityDomain || old.RibbonVisibilityDomain != m.RibbonVisibilityDomain || old.RibbonScalarDomain != m.RibbonScalarDomain || old.RibbonTextureSlotDomain != m.RibbonTextureSlotDomain || old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
 			return errors.New("同文档恢复实际消费者目录改变")
 		}
 		if old.Definition != nil && old.Definition.Info() != m.Definition.Info() {

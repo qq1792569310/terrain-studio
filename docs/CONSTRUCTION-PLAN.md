@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R43 Game RIBB三scalar](R43-GAME-RIBB-SCALARS-PLAN.md)限定验收通过，[0.17.22报告](ACCEPTANCE-0.17.22.md)保实际来源与边界；[R44 KRTX](../tmp/r44-game-ribb-krtx-20261029/root/consumer-boundary-decision-r0.json)仅候选设计与精确待证。完整Goal active，KKWE未启动。 |
-| 版本 | 实际产品／侧车／CPU／race／GPU／HTTP均0.17.22、来源7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，执行及构建时clean；后置维护HEAD不得替换实际来源。 |
-| 阶段 | R43三页验收维护已由根[保存](../tmp/r43-game-ribb-scalars-20261029/root/acceptance-saved-r0.json)为d0c1ca97f798d181886ae908a9f608b6a625e9f2；[496件保护](../tmp/r43-game-ribb-scalars-20261029/root/protected-carry-forward-r0.json)已seal，含319旧＋177新。现只做R44三页说明维护，尚无正式计划、独立expected、实施或新版本。 |
-| 基线提交 | 实际产品构建及成功验证来源7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43；首实现及初类型／首失败CPU来源27869db保原。已保存维护基线d0c1ca97f798d181886ae908a9f608b6a625e9f2不替代实测来源。 |
-| 允许的未提交改动 | 仅本次三页说明维护：R17既有证据入账与原机请求台账各仅文末追加，本表仅顶部十字段；临时事实仅本轮c2事实文件。产品／测试／工具／raw／expected及冻结合同、旧R43计划／报告／事实不动。 |
-| 本批白名单 | 三tracked页：docs/R17-EXISTING-EVIDENCE-INTAKE.md、docs/NATIVE-EVIDENCE-REQUEST-R17.md、docs/CONSTRUCTION-PLAN.md；仅既交证据入账、精确待证及状态维护，不制定产品合同或实施范围。 |
-| 下一步 | 收C宿主只读设计后由根审定KRTX限定完整模块及正式计划；普通type0/3 M18资料已足以设计，持久cursor实现和非单调历史尚待施工，不再索用户。当前无产品／测试／工具或正式计划授权，不预填新版本。 |
-| 禁做项 | 本次仅文档静态；不Go／编译／测试／产品／侧车／HTTP／GPU／Git／清理，不改冻结合同／旧R43计划、报告和原facts／496件保护，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型。R17仅按白名单文末追加，R37拒清理26不碰，临时上限128MiB。 |
-| 待证假设 | KRTX raw interpolation 2／3整数reader的header、键stride及8B输出归一，和0x6F95D430四float原bits仍待证，仅影响各自KRTX资格；unitRect不冒原Game矩形或全DWORD像素一致。普通type0/3持久cursor／非单调历史未施工；不冒完整原生1:1、配对像素、正常Close／device-loss或KKWE。 |
-| 最近验证 | 7573c7：CPU-r1与fresh race各33主100直接子；GPU 486点；HTTP Save1、同EXE新PID冷Save0；独立审计26成员／8作者／512B前缀，两PNG根实际查看、两次StrictStop成功。具体耗时、失败原件和精确清理见[0.17.22报告](ACCEPTANCE-0.17.22.md)。 |
+| 轮次 | [R44 Game RIBB KRTX与unitRect UV](R44-GAME-RIBB-KRTX-PLAN.md)整批实现与静态交付阶段；完整Goal active，KKWE未启动。 |
+| 版本 | 源码目标0.17.23已由C Version与B脚本／RC接线；尚无本轮产品EXE。实际已验0.17.22产品／侧车／功能仍来源7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，不由维护HEAD或编译自检替换。 |
+| 阶段 | 根[正式合同已审定](../tmp/r44-game-ribb-krtx-20261029/root/formal-plan-review-r0.json)，并[授整批实现](../tmp/r44-game-ribb-krtx-20261029/root/implementation-grant-r0.json)。34实施／40白名单及496保护的[根静态预检通过](../tmp/r44-game-ribb-krtx-20261029/root/implementation-review-precheck-r0.json)；GPU两控点标签与中央选源r1重绑已核。完整40件尚未保存，功能0。 |
+| 基线提交 | 接续维护基线ba6ba2611c0c7cb00a5f179660d414e9534cbcff；R43实际产品和成功功能仍7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，首实现／初类型／首失败CPU来源27869db保原。本轮未填未来检查点SHA。 |
+| 允许的未提交改动 | 完整40件（34实施／测试＋已审六文档）及具名tmp输入／工具／事实；六页中仅本表十字段随真实阶段更新，其余五页已冻结。R17完整41493／30120B、旧facts／R43计划报告／AGENTS及496保护保持。 |
+| 本批白名单 | A11／B8／C15实施路径与六正式页按[R44精确清单](R44-GAME-RIBB-KRTX-PLAN.md#7-精确40路径与owner)；C新增仅两主四直接子，七旧scene仅12处独立RT外包、两旧app独立Quote256后精确相加；五HTTP工具不执行。 |
+| 下一步 | 根将CPU-r1、[GPU-r1](../tmp/r44-game-ribb-krtx-20261029/a/gpu-expected-r1.json)、HTTP-r0及真实工具来源随完整40件一起保存第一检查点；再按唯一38主107直接子／4包5组集中CPU／fresh race、唯一162点GPU、产品与侧车、主Save1审计／同EXE新PID冷Save0。当前不启动功能。 |
+| 禁做项 | 只在既定task/off环境做已授格式／语法／compile-only；不执行测试二进制／函数、产品／侧车／HTTP／GPU，不Git／清理，不读stat扫config／hash／新PE或IDA取证，不派生换模型。128MiB临时上限与R37拒清26保持。 |
+| 待证假设 | raw2／3原生整数reader header／stride／8B归一与95D430矩形16B仍各自待证；typed执行及现unitRect不冒原机资格／全DWORD像素，不共同阻断。普通type0／3持久hint实现／非单调历史后继，不重索M18。 |
+| 最近验证 | C15 Go gofmt及四PS Parser通过，sceneimport／app各一次compile-only exit0（编译另计、未执行二进制）；HTTP仅AST／literal／两源32B wire资格核对。根34／40／496静态预检通过；[GPU-r1仅两Control.ID更正](../tmp/r44-game-ribb-krtx-20261029/a/oracle-freeze-gpu-r1.json)，数值／像素／矩阵不变，CPU-r1／HTTP-r0保持。全38／107、race／GPU／产品／HTTP均未跑；不替代[0.17.22已验报告](ACCEPTANCE-0.17.22.md)及[496封存保护](../tmp/r43-game-ribb-scalars-20261029/root/protected-carry-forward-r0.json)。 |
 
 ## 本次维护更正记录
 

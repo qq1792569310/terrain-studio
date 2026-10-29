@@ -14,23 +14,25 @@ type ribbonController struct {
 	speed, pre2Delta             float32
 }
 type RibbonModelState struct {
-	definition                  *RibbonDefinition
-	key                         RibbonModelKey
-	stamp                       RibbonFrameStamp
-	controller                  ribbonController
-	rings                       []*ribbonRing
-	publication                 *ModelPublication
-	digest                      [32]byte
-	budget                      RibbonBudget
-	submitMask                  uint32
-	nodeDomain                  ClassicNodeDomain
-	nodeDomainBound             bool
-	visibilityDomain            PRE2VisibilityDomain
-	visibilityDomainBound       bool
-	ribbonVisibilityDomain      RIBBVisibilityDomain
-	ribbonVisibilityDomainBound bool
-	ribbonScalarDomain          RIBBScalarDomain
-	ribbonScalarDomainBound     bool
+	definition                   *RibbonDefinition
+	key                          RibbonModelKey
+	stamp                        RibbonFrameStamp
+	controller                   ribbonController
+	rings                        []*ribbonRing
+	publication                  *ModelPublication
+	digest                       [32]byte
+	budget                       RibbonBudget
+	submitMask                   uint32
+	nodeDomain                   ClassicNodeDomain
+	nodeDomainBound              bool
+	visibilityDomain             PRE2VisibilityDomain
+	visibilityDomainBound        bool
+	ribbonVisibilityDomain       RIBBVisibilityDomain
+	ribbonVisibilityDomainBound  bool
+	ribbonScalarDomain           RIBBScalarDomain
+	ribbonScalarDomainBound      bool
+	ribbonTextureSlotDomain      RIBBTextureSlotDomain
+	ribbonTextureSlotDomainBound bool
 }
 type RibbonModelCandidate struct {
 	before      *RibbonModelState
@@ -245,6 +247,15 @@ func (s *RibbonModelState) hash() [32]byte {
 		h.Write([]byte(ribbScalarTag))
 		h.Write([]byte{byte(s.ribbonScalarDomain)})
 		if s.ribbonScalarDomainBound {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+	}
+	if s.ribbonTextureSlotDomain == RIBBTextureSlotGame {
+		h.Write([]byte(ribbTextureSlotTag))
+		h.Write([]byte{byte(s.ribbonTextureSlotDomain)})
+		if s.ribbonTextureSlotDomainBound {
 			h.Write([]byte{1})
 		} else {
 			h.Write([]byte{0})

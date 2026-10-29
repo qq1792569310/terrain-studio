@@ -782,7 +782,7 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 	}
 	for _, asset := range fresh.Scene.Models {
 		previous, ok := old.assets[playbackAsset{asset.Key, asset.SourceKey}]
-		if !ok || previous.NodeDomain != asset.NodeDomain || previous.VisibilityDomain != asset.VisibilityDomain || previous.RibbonVisibilityDomain != asset.RibbonVisibilityDomain || previous.RibbonScalarDomain != asset.RibbonScalarDomain || previous.RuntimeSourceKey != asset.RuntimeSourceKey || previous.PRE2 == nil != (asset.PRE2 == nil) || previous.Ribbon == nil != (asset.Ribbon == nil) {
+		if !ok || previous.NodeDomain != asset.NodeDomain || previous.VisibilityDomain != asset.VisibilityDomain || previous.RibbonVisibilityDomain != asset.RibbonVisibilityDomain || previous.RibbonScalarDomain != asset.RibbonScalarDomain || previous.RibbonTextureSlotDomain != asset.RibbonTextureSlotDomain || previous.RuntimeSourceKey != asset.RuntimeSourceKey || previous.PRE2 == nil != (asset.PRE2 == nil) || previous.Ribbon == nil != (asset.Ribbon == nil) {
 			return false
 		}
 		if asset.PRE2 != nil && asset.PRE2.Info() != previous.PRE2.Info() {

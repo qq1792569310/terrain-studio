@@ -37,7 +37,7 @@ func TestR16RibbonNativeTrackPublicationStateGLBSAndKRTX(t *testing.T) {
 	}
 	ring := newRibbonRing(RibbonEmitterDefinition{Capacity: 4, Rows: 1, Columns: 1, LifeSpan: 1, Alpha: 1, Color: [3]float32{1, 1, 1}, HeightAbove: 3})
 	ring.above = 11
-	ring.publishProperties(ribbonEmitterDefinition{}, ribbonController{flags: 1}, seq, nil, RIBBVisibilityLegacy, RIBBScalarLegacy)
+	ring.publishProperties(ribbonEmitterDefinition{}, ribbonController{flags: 1}, seq, nil, RIBBVisibilityLegacy, RIBBScalarLegacy, RIBBTextureSlotLegacy)
 	if ring.above != 11 || ring.flags&1 == 0 {
 		t.Fatal("无key覆盖旧值或VS默认门丢失")
 	}
@@ -52,13 +52,13 @@ func TestR16RibbonNativeTrackPublicationStateGLBSAndKRTX(t *testing.T) {
 func TestR16RibbonNativeRingCeilTTLWrapAndBezier(t *testing.T) {
 	r := newRibbonRing(RibbonEmitterDefinition{Capacity: 10, Rows: 1, Columns: 1, LifeSpan: 2, EmissionRate: 4, HeightAbove: 1, HeightBelow: 1, Alpha: 1})
 	r.world(classicIdentity48())
-	if err := r.step(0); err != nil {
+	if err := r.step(0, RIBBTextureSlotLegacy); err != nil {
 		t.Fatal(err)
 	}
 	m := classicIdentity48()
 	m[9] = 4
 	r.world(m)
-	if err := r.step(250); err != nil {
+	if err := r.step(250, RIBBTextureSlotLegacy); err != nil {
 		t.Fatal(err)
 	}
 	if r.distance() != 1 || r.head != 1 || r.ages[0] != 0 || r.vertices[0].Position != ([3]float32{4, -1, 0}) {
@@ -70,7 +70,7 @@ func TestR16RibbonNativeRingCeilTTLWrapAndBezier(t *testing.T) {
 	}
 	r.ages[r.tail] = 1.75
 	r.world(m)
-	if err := r.step(500); err != nil {
+	if err := r.step(500, RIBBTextureSlotLegacy); err != nil {
 		t.Fatal(err)
 	}
 	if r.tail != 1 {
@@ -80,14 +80,14 @@ func TestR16RibbonNativeRingCeilTTLWrapAndBezier(t *testing.T) {
 	r.head, r.tail = 0, 0
 	r.carry = 0
 	r.world(m)
-	if err := r.step(150); err != nil {
+	if err := r.step(150, RIBBTextureSlotLegacy); err != nil {
 		t.Fatal(err)
 	}
 	if r.distance() != 1 {
 		t.Fatal("DWORD回绕250ms未按无符号差")
 	}
 	r.world(m)
-	if err := r.step(3000); err != nil || r.head != r.tail || r.carry != 0 {
+	if err := r.step(3000, RIBBTextureSlotLegacy); err != nil || r.head != r.tail || r.carry != 0 {
 		t.Fatal("life大gap未归零", err)
 	}
 }
@@ -99,7 +99,7 @@ func TestR16RibbonNativeGravityUVAndHighCapacityWORD(t *testing.T) {
 	r.vertices[0].Position[2] = 3
 	r.vertices[1].Position[2] = 5
 	r.lastTick = 1000
-	if err := r.step(1250); err != nil {
+	if err := r.step(1250, RIBBTextureSlotLegacy); err != nil {
 		t.Fatal(err)
 	}
 	if r.vertices[0].Position[2] != 3.625 || r.vertices[1].Position[2] != 5.625 || r.ages[0] != .75 {

@@ -132,7 +132,20 @@ func (r *ribbonRing) insert(age, fraction float32, advance bool) {
 		r.head = r.next(r.head)
 	}
 }
-func (r *ribbonRing) uv(age float32) (u0, u1, v float32) {
+func (r *ribbonRing) uv(age float32, domain RIBBTextureSlotDomain) (u0, u1, v float32) {
+	if domain == RIBBTextureSlotGame {
+		us := float32(1 / float32(r.rows))
+		vs := float32(1 / float32(r.columns))
+		q, rem := r.slot/r.columns, r.slot%r.columns
+		u0 = float32(float32(q) * us)
+		u1 = float32(u0 + us)
+		v0 := float32(float32(rem) * vs)
+		invLife := float32(1 / r.life)
+		v = float32(age * vs)
+		v = float32(v * invLife)
+		v = float32(v + v0)
+		return
+	}
 	us := float32(1 / float64(r.rows))
 	vs := float32(1 / float64(r.columns))
 	q, rem := r.slot/r.columns, r.slot%r.columns
@@ -143,7 +156,7 @@ func (r *ribbonRing) uv(age float32) (u0, u1, v float32) {
 	v = p2store(p2add(p2mul(p2mul(p2f(age), p2f(invLife)), p2f(vs)), p2f(v0)))
 	return
 }
-func (r *ribbonRing) step(tick uint32) error {
+func (r *ribbonRing) step(tick uint32, domain RIBBTextureSlotDomain) error {
 	dt := p2store(p2mul(p2i(int64(uint32(tick-r.lastTick))), p2f(float32(.001))))
 	r.lastTick = tick
 	if dt >= r.life {
@@ -171,7 +184,7 @@ func (r *ribbonRing) step(tick uint32) error {
 		}
 		r.carry = float32(float64(total) - math.Floor(float64(total)))
 		r.insert(0, 1, false)
-		u0, u1, v := r.uv(0)
+		u0, u1, v := r.uv(0, domain)
 		r.vertices[r.head*2].UV = [2]float32{u0, v}
 		r.vertices[r.head*2+1].UV = [2]float32{u1, v}
 	}
@@ -188,7 +201,7 @@ func (r *ribbonRing) step(tick uint32) error {
 			}
 		}
 		r.ages[p] = p2store(p2add(p2f(age), p2f(dt)))
-		u0, u1, v := r.uv(r.ages[p])
+		u0, u1, v := r.uv(r.ages[p], domain)
 		r.vertices[p*2].UV = [2]float32{u0, v}
 		r.vertices[p*2+1].UV = [2]float32{u1, v}
 	}

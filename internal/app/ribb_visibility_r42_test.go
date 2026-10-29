@@ -349,7 +349,11 @@ func TestR42HostGameRIBBVisibilityLifecycle(t *testing.T) {
 				if err != nil || scalarWork != 512 {
 					t.Fatal("R42无三scalar轨的R43增量报价应为512", id, scalarWork, err)
 				}
-				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + wantVisibility + 512
+				textureSlotWork, err := asset.Ribbon.QuoteTextureSlotWork(asset.RibbonTextureSlotDomain)
+				if err != nil || textureSlotWork != 256 {
+					t.Fatal("R42无KRTX轨的R44增量报价应为256", id, textureSlotWork, err)
+				}
+				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + wantVisibility + 512 + 256
 				if asset.PRE2 != nil {
 					q, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
 					if err != nil {

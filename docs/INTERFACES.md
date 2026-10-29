@@ -2,15 +2,27 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game RIBB KRTX与单位矩形UV独立合同
+
+[R44合同](R44-GAME-RIBB-KRTX-PLAN.md)定义`RIBBTextureSlotDomain uint8`、`RIBBTextureSlotLegacy=0`／`RIBBTextureSlotGame=1`，统一字段`RibbonTextureSlotDomain`只在ModelAsset、ModelPoseInput、ModelPublicationInfo、RibbonModelSnapshot及现state私有域／bound。CompileRibbonGame仅准入，producer／真实Publish显式选；构造／prototype／no-pose不预绑。Node／PRE2 Visibility／Ribbon Visibility／Scalar／TextureSlot五域及原身份／预算／相机须在binding／calls／COW／hint／hook／Tick前全核后共同bind，CloneNative六hint0／F0保绑定、warm保历史，Abort／Freeze／旧flight门保持。无PRE2 token／EmitterSnapshot、新State／clock／DTO。
+
+Game KRTX仅执行effective compiled0，不改共享classicTrack／Info／Key／ABI：nil／compiled0 no-write，空窗F0零／F1无写，单键先lookup再F，多键沿Game pair／真实global槽／local F0 reset取left原DWORD32。KRTX no-write不等于pose=false；真实pose仍step旧尾UV／年龄并照实际pose报价。raw0／1的8B键有直接native见证；公共reader和源准入不变，typed raw2／3也按effective0执行但16B native reader资格未证，不新增拒绝／fallback。95D43016B未知不冒unitRect原机常数。Game UV纳同RT域：现V3 unitRect内q／rem先F32，Rows／Cols先F32再倒数，age依次vStep／invLife／base各落F32；Legacy旧分支保持，不扩rect API／clamp／finite幅度门或ring数组／额外遍历。
+
+`GameRIBBTextureSlotSourceKey`固定RT1=SHA256(UTF8("game-ribb-texture-slot-source-v1")∥00∥01∥base32)，34B prefix，仅实际Game+RIBB在RS／RV／PV／N／S／M外一次；无RIBB为0。same raw typed／Runtime／Shared／canonical／物理cache／prototype／ABI不拆，pureFX canonical0＋值view1双顺序；known-base前向alias及retain／catalog／所有snapshot／pub／source域强门完整。下文RS／RV等最外表述均指RT1内层。
+
+20B含NUL marker `ribb-texture-slot/1\x00`仅Game1：state在RS后／Doc前raw20＋u8域＋u8bound=22B；VisualKey／catalog在RS后raw20＋LE64域=28B，catalog实际writer为model_recovery.go；draw在RS后T20＋LE32=32B，T=LE64长度＋正文。Legacy0不加新0字节；ring六LE64、clock／PRE2摘要保持，无第三digest／hint复制。
+
+`QuoteTextureSlotWork(domain)`为Game checked128*(1+E)+8K、Legacy0，K逐emitter slot3 compiledCount；E1K0／1／2=256／264／272，每真实pose同c.work一次、2^24 preflight先于begin，无新bank。Pose尾RT108使112，World4／Camera68保；State284／285、Info166／Sequence168、Snap157等为[待actual布局](R44-GAME-RIBB-KRTX-PLAN.md#5-布局报价与峰值)，不写已测。两真实SnapshotForRender冻结点、冷010／111、status.View与作者失败边界沿原合同，实施／验收只见唯一当前表。
+
 ## Game RIBB 三scalar独立策略与身份合同
 
 [R43审定合同](R43-GAME-RIBB-SCALARS-PLAN.md)只覆盖KRHA/KRHB/KRAL普通Game kind4；实施与验收只见唯一当前表。loader flags&4会选kind1并降最高linear，未暴露该char/profile的V3不从Target、Node、版本或F推断，不把该分支/旧kind0混入本域。CompileRibbonGame仅源准入，低层零值仍Legacy，正式producer/实际Publish显式选择。
 
-A定义`RIBBScalarDomain uint8`／Legacy0／Game1，统一字段`RibbonScalarDomain`只在ModelAsset、ModelPoseInput、ModelPublicationInfo、RibbonModelSnapshot及现state私有域/bound；不加PRE2 token/EmitterSnapshot、GEOS ScalarState或HTTP DTO。首次Publish在任何新binding/COW/hint/hook/Tick前共同核原身份/预算/相机及四域，全部通过才绑定；构造/prototype/no-pose不预绑。Clone/暖态保原规则，六cache0及ring六LE64不改，不为M18增sentinel或冷F1机制。
+A定义`RIBBScalarDomain uint8`／Legacy0／Game1，统一字段`RibbonScalarDomain`只在ModelAsset、ModelPoseInput、ModelPublicationInfo、RibbonModelSnapshot及现state私有域/bound；不加PRE2 token/EmitterSnapshot、GEOS ScalarState或HTTP DTO。首次Publish在任何新binding/COW/hint/hook/Tick前共同核原身份/预算/相机及对应域，全部通过才绑定；构造/prototype/no-pose不预绑。Clone/暖态保原规则，六cache0及ring六LE64不改，不为M18增sentinel或冷F1机制。
 
 三caller slots1/2/5：nil/compiled0保前值，local空窗F0写0/F1无写，单键先lookup/hint后F0复制/F1无写，多键每pose逐f32；不套KRVS缺席1或KP2V单键每pose写。local/global原历史、signed delta/fallback/den与裸槽值叶见计划。KRAL仅write计算q=f32(f32(v*255)+.5)，q finite且[0,2^32)时向零uint32/low8，不clamp v；域外typed Unsupported/Abort，不fallback，no-write不转换。新ScalarGame+Node0+flags3+world后ready+非finiteheight仅在该node ReadTick前受控拒绝；Node1 IEEE、hidden/旧尾不扩拒。
 
-B helper `GameRIBBScalarSourceKey` 固定RS1=SHA256(UTF8("game-ribb-scalars-source-v1")∥00∥01∥base32)，prefix29B，仅实际Game+RIBB最外一次；RV1/PV1依实际消费者在内。GEOS+混合为RS1(RV1(PV1(N2(S1(M3(L))))))，pureFX为RS1(RV1(PV1(N2(L))))，无PRE2去PV，无RIBB不包RV/RS。下文旧轮最外表示其内层。同raw仅RS差不改物理Key/ABI/Runtime/Shared/canonical/prototype；pureFX缓存canonical0、Game值view1，不新suffix或反演/递归alias。retain/catalog显式比新轴。
+B helper `GameRIBBScalarSourceKey` 固定RS1=SHA256(UTF8("game-ribb-scalars-source-v1")∥00∥01∥base32)，prefix29B，仅实际Game+RIBB在RT1内一次；RV1/PV1依实际消费者在内。GEOS+混合为RS1(RV1(PV1(N2(S1(M3(L))))))，pureFX为RS1(RV1(PV1(N2(L))))，无PRE2去PV，无RIBB不包RV/RS。下文旧轮最外表示其内层。同raw仅RS差不改物理Key/ABI/Runtime/Shared/canonical/prototype；pureFX缓存canonical0、Game值view1，不新suffix或反演/递归alias。retain/catalog显式比新轴。
 
 15B含NUL marker `ribb-scalars/1\x00` 仅Game1写：state原PV/RV后/DocID前raw15+u8域+u8bound=17B；publication VisualKey原RV后/VisualSequence前raw15+LE64域=23B；catalog实际writer **model_recovery.go** 原RV后raw15+LE64域=23B；draw原pubDigest/RV段后T(tag15)+LE32可信域=27B，T为LE64长度+正文。Legacy0不新写0，outer Digest自然含VisualKey，clock/ring/原遍历顺序保持，无第三digest或private hint复制。snapshot/pub/可信asset域逐一同，旧flight持自身冻结根。
 

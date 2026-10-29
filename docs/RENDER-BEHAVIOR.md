@@ -2,34 +2,49 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game RIBB KRTX与unitRect UV消费合同
+
+[R44合同](R44-GAME-RIBB-KRTX-PLAN.md)由独立RibbonTextureSlotDomain1选择KRTX DWORD32与现V3 unitRect逐F32 UV；Node／PV／RV／RS正交。CompileRibbonGame只准入，低层0仍Legacy；原geometry WORD16不是slot位宽。
+
+| 条件／消费者 | Game合同 | 边界 |
+|---|---|---|
+| KRTX write | nil／compiled0保值；空窗F0零／F1无写；单键先lookup再F；多键effective0取Game pair的left原DWORD | 不改raw／共享track，raw0／1有8B原生见证；typed raw2／3执行不冒16B reader原生资格，不新增拒绝／fallback |
+| unitRect UV | q／rem先F32，Rows／Cols先F32倒数；age先vStep、再invLife、再base逐F32 | Legacy原路；无rect API、slot clamp、UV幅度门、ring数组或第二遍循环；95D430裸值仍未知 |
+| 冻结与身份 | RT1最外一次，snapshot／pub／asset全域严格同值；旧flight持原根 | Game20B marker按[接口](INTERFACES.md#game-ribb-krtx与单位矩形uv独立合同)写，Legacy0旁路，ring／clock／PRE2不加段 |
+| 冷项／重封 | 两窄render冻结点、010→111同ID/F0、已发尾资格不变 | no-pose不bind／重算UV；renderer必要无状态Sample及按Eye重排仍可做，实际View为status.View |
+
+KRTX no-write只保setter前值，真实pose仍step旧尾UV／年龄并报价；只有pose=false／仅重封才不重算UV。
+
+本轮唯一GPU为512²单scene／copy、1raw／2view、三真实pose，固定Node0／PV0／RV1／RS1只RT变化；40个完整快照vertices、12 WORD→u32 indices、2条6DWORD kind3 row、64B push、6runs／0modelStorage。20B为mdx.RibbonVertex，GPU仍扩rendering.Vertex并核实际stride。两9×9 patch共162点tol0，无额外背景样点；实际atlas／sampler／管线／附件／receipt同体，Prefix仅按实际input目录重组排后行。精确控制值事前独立冻结；不是95D430／全DWORD原Game配对像素。HTTP静止strip可退化，公共无slot／UV读面，不用IndexCount冒目标面积。下文旧轮GPU及内层source仅述各自合同，不追加本轮分母。
+
 ## Game RIBB 三scalar与上下沿、alpha消费合同
 
 [R43合同](R43-GAME-RIBB-SCALARS-PLAN.md)使独立RibbonScalarDomain1选择普通kind4的KRHA/KRHB/KRAL；Node/PV/RV均独立，Game编译不自动选执行域。flags&4的kind1降级profile不在本合同，不凭Target或Node位补该char。下列是审定行为，功能状态只见唯一当前表；下文R42等source只述现RS1内层。
 
 | 合同项 | 审定行为 | 消费与证据边界 |
 |---|---|---|
-| 三caller | nil/compiled0保静态/前值；空窗F0写0/F1无写；单键先lookup再F门；多键四mode写 | 保local/global真实hint与原delta/fallback/den。KRVS默认1、KP2V单键每pose复制不混用，KRCO/KRTX不换核。 |
+| 三caller | nil/compiled0保静态/前值；空窗F0写0/F1无写；单键先lookup再F门；多键四mode写 | 保local/global真实hint与原delta/fallback/den。KRVS默认1、KP2V单键每pose复制不混用，KRCO原核保持；KRTX依上节独立RT域。 |
 | 真实值叶 | Hermite中点3/8对旧1；组合64/32/1为24/12/alpha96对64/32/255 | Above/Below进入上下沿，KRAL进入PackedARGB与32B push，不以冷定义或空strip冒消费。 |
 | alpha | write时q=f32(f32(v*255)+.5)，finite [0,2^32)截断low8，支持q域内负v与uint上半区 | 不clamp v/byte；域外typed Unsupported/Abort，F1 no-write不转换，静态/ribbonByte/KRCO保持。 |
 | 非finite高度 | 仅新ScalarGame+Node0+flags3+world后ready，在该node ReadTick前拒绝非finiteheight | 首dt0仍会insert，窄门有实际触发；Node1原IEEE、hidden/readyfalse与旧尾不扩拒，不加全局finite门。 |
-| 身份/旧帧 | snapshot/pub/asset新轴全体同值，RS1最外、同raw物理共享，Game marker15B沿原hash/receipt | Legacy0原流、clock/ring六LE64保持，catalog真实writer是model_recovery；旧flight不借新域篡改。 |
+| 身份/旧帧 | snapshot/pub/asset新轴全体同值，RS1在RT1内、同raw物理共享，Game marker15B沿原hash/receipt | Legacy0原流、clock/ring六LE64保持，catalog真实writer是model_recovery；旧flight不借新域篡改。 |
 | 冷010与reframe | 复用两SnapshotForRender点及known-pristine Ribbon条件，010→111同ID/F0 | 无提前bind/迟构造；pose=false不重求三scalar，必要无状态几何Sample/按Eye重排可做，仍status.View。 |
 
-唯一GPU合同为1raw/2view、512²单scene/copy、三真实Tick0/250/500与World X0/32/64。visual Frame1 held不冒动画Frame0/250/500，低层Speed0不授HTTP。G/L固定Node0/PV0/RV1，只RS1/0差，完整40vertices/12indices/64B push、恰2条kind3 row×6DWORD、q20=0、2Ribbon+4ground=6runs、modelStorage0B。Input/快照目录与Sorted完整row严核；Prefix只按真实目录重组排后行，不称额外原始pre-sort旁录。
+R43的GPU合同为1raw/2view、512²单scene/copy、三真实Tick0/250/500与World X0/32/64。visual Frame1 held不冒动画Frame0/250/500，低层Speed0不授HTTP。G/L固定Node0/PV0/RV1，只RS1/0差，完整40vertices/12indices/64B push、恰2条kind3 row×6DWORD、q20=0、2Ribbon+4ground=6runs、modelStorage0B。Input/快照目录与Sorted完整row严核；Prefix只按真实目录重组排后行，不称额外原始pre-sort旁录。
 
 六个9×9 patch共486点：两个Game内灰RGBA(96,96,96,195)每通道tol1，其余两黑两白tol0，无额外背景样点；真实R8G8B8A8_UNORM/混合因子/附件/push与receipt同体，精确相机/patch见计划。容差事前固定，不因got改相机/颜色/材料。HTTP静止条带可退化，IndexCount不冒有限面积；三pose CPU/GPU与公开新帧/保存分层，PNG非原Game像素gold。失败仅候选不接纳，不回滚先行globalStep/作者，不把旧图标新revision。
 
 ## Game RIBB Visibility与真实条带消费合同
 
-[R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)在独立RibbonVisibilityDomain1选择KRVS；CompileRibbonGame只准入，原Node／PRE2域正交。77A940先lookup，compiled0由caller写1，局部空窗F0写1／F1保，单键先更hint再F门，多键逐f32写；local续原preF／hint，global保实际slot相位且不因F0重置。signed delta先存、fallback不重算、负den只补一次当前SEQ跨度，ratio先各落f32；细节见计划，另外五属性原路。
+[R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)在独立RibbonVisibilityDomain1选择KRVS；CompileRibbonGame只准入，原Node／PRE2域正交。77A940先lookup，compiled0由caller写1，局部空窗F0写1／F1保，单键先更hint再F门，多键逐f32写；local续原preF／hint，global保实际slot相位且不因F0重置。signed delta先存、fallback不重算、负den只补一次当前SEQ跨度，ratio先各落f32；细节见计划，其它属性依各自独立域合同。
 
-合法finite源派生KRVS只直接>0，NaN／−Inf／±0 false、+Inf true；只控制新Ribbon出生。已存在点仍积分／年龄／TTL／绘制，隐藏不加draw gate丢尾；renderer只消费冻结属性、WORD／strip／每层／队列，空行仍原kind3。合法RIBB恒full，六cache0／Clone reset和ring六LE64保持；不以未交M18添加初值机制。
+合法finite源派生KRVS只直接>0，NaN／−Inf／±0 false、+Inf true；只控制新Ribbon出生。已存在点仍积分／年龄／TTL／绘制，隐藏不加draw gate丢尾；renderer只消费冻结属性、WORD／strip／每层／队列，空行仍原kind3。合法RIBB恒full，六cache0／Clone reset和ring六LE64保持；不借M18添加未证初值机制。
 
 RV1仅真实Game＋RIBB最外、PV1在内；state／publication／snapshot／可信asset新域逐一同，旧flight持自身冻结根。Legacy0原字流，Game1现digest增量见[接口](INTERFACES.md#game-ribb-visibility独立策略与冷快照合同)，不新增shader／SPV／buffer或公网visibility读面。
 
 合法010派生mixed已构造但未pose，两个render快照共同省pristine冷项：PRE2显式SnapshotForRender，Ribbon未submitted且无PosePublished。默认PRE2 Snapshot完整，真省才72+8N mode包装现Info.Digest、零省原Digest；普通对象／已发布／bound／活尾／retired和renderer身份门保留，010→111原ID首次F0而非再构造。实际相机仍取已接纳status.View。
 
-唯一GPU为2raw／3view、3pose／World X0/32/64、512²单scene/copy，3完整kind3 row／N-HG-HL shortsort、2Ribbon＋4ground=6runs／0GEOSstorage、40vertices／12indices／64B push和243点tol0。CPU/GPU三pose证有限面积，HTTP保原静止条带可退化，不能用IndexCount冒逐目标像素可见或原机gold。当前实施／验收只见唯一当前表。
+R42的GPU合同为2raw／3view、3pose／World X0/32/64、512²单scene/copy，3完整kind3 row／N-HG-HL shortsort、2Ribbon＋4ground=6runs／0GEOSstorage、40vertices／12indices／64B push和243点tol0。CPU/GPU三pose证有限面积，HTTP保原静止条带可退化，不能用IndexCount冒逐目标像素可见或原机gold。当前实施／验收只见唯一当前表。
 
 ## Game PRE2 Visibility与实际粒子消费合同
 

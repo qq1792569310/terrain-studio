@@ -2,9 +2,21 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game RIBB KRTX的资源、作者与保存合同
+
+[R44合同](R44-GAME-RIBB-KRTX-PLAN.md)只给实际Game+RIBB的ordinary／pureFX／mixed／真实derived显式RibbonTextureSlotDomain1及最外RT1；RS／RV／PV在内，无RIBB／Legacy为0。same raw单RT轴不拆typed／Runtime／Shared／canonical／cache／prototype，pureFX双顺序canonical0＋值view1，retainModelSourceOrder／sameEffectCatalog与全部snapshot／pub／source域门保。
+
+每真实pose的QuoteTextureSlotWork按slot3 compiledCount在原c.work加一次，与RV／RS／PRE2／GEOS scalarWork合守2^24且先于begin；无pose不加。原preF／anchor／global代、构造ID／CRT／RNG时机不变。冷010双窄表、111同ID首次F0及默认完整PRE2 Snapshot保持；普通objects与已发尾／live／retired／半失败门不弱化。pending／warm／reframe不重推进pose／Advance／PrepareScalar／Stand／KRTX或UV；可做必要无状态几何Sample／按Eye重排，View只取已接纳status.View。
+
+合法输入复用R36、canonical反斜TGA经公开MPQ／Document全文回读、完整DOO／Profile／Scene绑定及七列CLIF／Native／Pathing／Terrain／Special／Materials／双policy／Manifest；维护按旧根bridge／planTerrainDelta后完整Plan.NativeAfter／Surface／Blight接纳，不造flags／Universe。候选失败保已提交作者和错误，不冒先行globalStep／hook全tick回滚，不把旧图标新revision。
+
+HTTP只mixed2504→2536、Ready2608→2640各加32B合法KRTX（mode1／gid−1／两8B键），plain2092与原171B PRE2／三RS144B等全文保。26总／24正文／2内部、8作者、512B前缀，无新成员／作者；三brush仍r40-shore-plateau，原Material0两层纹理保持，GEOS grid不冒RIBB UV像素。复用R43有效run-r1及四PS，R28-r0／R26-r1／R16-c-http精确父链；新helper实际metadata和四长度门先静态对齐，保全文重建／旧171B门，不抄ticks。
+
+同轮跨Doc32仍R005空、R006／R008仅Asset／ModelSourceKey；map texture来源进入canonical给两字段事前依据，各Doc Profile／Handle／playback强门不变，不从got扩例外。主四态289×7／UndoRedo／M／Scope／P1／暖恢复／完成新帧后Save1＋独立26成员审计；同实际新EXE新PID只冷开最终redone／P1／资源／控制并完成新帧、Save0，2PNG查看／2StrictStop，不冒GUI Close或冷复演作者历史。公开Speed0仍拒，短正增量后pause；公共无逐对象slot／UV读面，精确值／有限面积由三pose独立CPU／GPU承证，State接纳和PNG不冒原Game gold。下文旧轮输入长度仅用于各自合同。
+
 ## Game RIBB 三scalar的资源、作者与保存合同
 
-[R43审定合同](R43-GAME-RIBB-SCALARS-PLAN.md)在实际Game+RIBB的ordinary/真实derived/pure/mixed上显式RibbonScalarDomain1，RS1最外、RV/PV按实际存在在内；无RIBB/Legacy为0。同raw单RS轴不拆typed/Runtime/Shared/canonical/prototype，pureFX双顺序canonical0+值view1，retainModelSourceOrder/sameEffectCatalog加新域强门。新raw自然重建身份，不把跨轮摘要原值相等当要求。下文旧source仅述内层。
+[R43审定合同](R43-GAME-RIBB-SCALARS-PLAN.md)在实际Game+RIBB的ordinary/真实derived/pure/mixed上显式RibbonScalarDomain1，RS1在RT1内、RV/PV按实际存在在内；无RIBB/Legacy为0。同raw单RS轴不拆typed/Runtime/Shared/canonical/prototype，pureFX双顺序canonical0+值view1，retainModelSourceOrder/sameEffectCatalog加新域强门。新raw自然重建身份，不把跨轮摘要原值相等当要求。下文旧source仅述内层。
 
 | 接纳点 | 本轮合同 |
 |---|---|

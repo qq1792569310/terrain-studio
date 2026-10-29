@@ -280,7 +280,7 @@ func TestR40SceneGameTXANResourceIdentity(t *testing.T) {
 				source := r38SceneProtocol("game-geos-material-source-v3", legacy.SourceKey)
 				source = r38SceneProtocol("game-geos-scalar-source-v1", source)
 				source = r38SceneProtocol("game-model-node-arithmetic-source-v2", source)
-				if game.SourceKey != r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(source), mixed), game.Ribbon != nil), game.Ribbon != nil) {
+				if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(source), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
 					t.Fatal("正式M3逻辑源未同步")
 				}
 				for cache, cached := range i.modelCache {

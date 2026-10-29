@@ -129,7 +129,7 @@ func TestR43SceneGameRIBBScalarViews(t *testing.T) {
 				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base))
 				base = r41SceneVisibilitySource(base, spec.HasPRE2)
 				base = r42SceneRibbonSource(base, true)
-				if game.SourceKey != r43SceneRibbonScalarSource(base, true) || game.SourceKey == base {
+				if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(base, true), true) || game.SourceKey == base {
 					t.Fatal("RS1没有在完整RV1/PV1外仅包一次", id)
 				}
 				if !spec.HasGeometry {

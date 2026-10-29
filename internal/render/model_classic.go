@@ -87,6 +87,16 @@ func GameRIBBScalarSourceKey(base LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
+// 图集槽策略只在已确定的完整逻辑来源最外包装一次。
+func GameRIBBTextureSlotSourceKey(base LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-ribb-texture-slot-source-v1\x00\x01"))
+	h.Write(base[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
 func validateModelVisibilityDomain(a ModelAsset) error {
 	if a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame || a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.PRE2 == nil {
 		return fmt.Errorf("%w：模型PRE2可见性域无效或没有实际PRE2", ErrConflict)
@@ -96,11 +106,92 @@ func validateModelVisibilityDomain(a ModelAsset) error {
 
 // 仅识别已授具名源边；登记顺序可交换，不反演哈希或扩大传递授信。
 func pairedClassicSourceKeys(a, b ModelAsset) bool {
+	if a.RibbonTextureSlotDomain == mdx.RIBBTextureSlotLegacy && b.RibbonTextureSlotDomain == mdx.RIBBTextureSlotLegacy {
+		return pairedClassicSourceKeysRT0(a, b)
+	}
+	if a.RibbonTextureSlotDomain == mdx.RIBBTextureSlotLegacy && b.RibbonTextureSlotDomain == mdx.RIBBTextureSlotGame {
+		return pairedClassicSourceKeys(b, a)
+	}
+	if a.RibbonTextureSlotDomain != mdx.RIBBTextureSlotGame || b.RibbonTextureSlotDomain != mdx.RIBBTextureSlotLegacy || a.Ribbon == nil || b.Ribbon == nil || a.Ribbon.Info().Key != b.Ribbon.Info().Key || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.Definition == nil || b.Definition == nil || (a.PRE2 == nil) != (b.PRE2 == nil) {
+		return false
+	}
+	if a.PRE2 != nil && a.PRE2.Info().Key != b.PRE2.Info().Key {
+		return false
+	}
+	if a.VisibilityDomain == mdx.PRE2VisibilityGame && a.PRE2 == nil || b.VisibilityDomain == mdx.PRE2VisibilityGame && b.PRE2 == nil {
+		return false
+	}
+	ai, bi := a.Definition.Info(), b.Definition.Info()
+	if ai.SharedKey != bi.SharedKey || a.NodeDomain != ai.NodeDomain || b.NodeDomain != bi.NodeDomain ||
+		(a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame) ||
+		(b.VisibilityDomain != mdx.PRE2VisibilityLegacy && b.VisibilityDomain != mdx.PRE2VisibilityGame) ||
+		(a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame) ||
+		(b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain != mdx.RIBBVisibilityGame) ||
+		(a.RibbonScalarDomain != mdx.RIBBScalarLegacy && a.RibbonScalarDomain != mdx.RIBBScalarGame) ||
+		(b.RibbonScalarDomain != mdx.RIBBScalarLegacy && b.RibbonScalarDomain != mdx.RIBBScalarGame) {
+		return false
+	}
+	base := b.SourceKey
+	if ai == bi {
+		// 已包外层的来源不能再向内部插入策略，只从已知base依序向外构造。
+		if a.VisibilityDomain != b.VisibilityDomain {
+			if a.VisibilityDomain != mdx.PRE2VisibilityGame || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || a.PRE2 == nil || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy || b.RibbonScalarDomain != mdx.RIBBScalarLegacy {
+				return false
+			}
+			base = GamePRE2VisibilitySourceKey(base)
+		}
+		if a.RibbonVisibilityDomain != b.RibbonVisibilityDomain {
+			if a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy || b.RibbonScalarDomain != mdx.RIBBScalarLegacy {
+				return false
+			}
+			base = GameRIBBVisibilitySourceKey(base)
+		}
+		if a.RibbonScalarDomain != b.RibbonScalarDomain {
+			if a.RibbonScalarDomain != mdx.RIBBScalarGame || b.RibbonScalarDomain != mdx.RIBBScalarLegacy {
+				return false
+			}
+			base = GameRIBBScalarSourceKey(base)
+		}
+		return a.SourceKey == GameRIBBTextureSlotSourceKey(base)
+	}
+	if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame || bi.NodeDomain != mdx.ClassicNodeLegacy || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy || b.RibbonScalarDomain != mdx.RIBBScalarLegacy {
+		return false
+	}
+	switch {
+	case bi.MaterialDomain == mdx.ClassicMaterialLegacy && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(GameClassicMaterialSourceKey(base))
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(base)
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarGame:
+	default:
+		return false
+	}
+	base = GameClassicNodeSourceKey(base)
+	if a.VisibilityDomain == mdx.PRE2VisibilityGame && a.PRE2 != nil {
+		base = GamePRE2VisibilitySourceKey(base)
+	} else if a.VisibilityDomain != mdx.PRE2VisibilityLegacy {
+		return false
+	}
+	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityGame {
+		base = GameRIBBVisibilitySourceKey(base)
+	} else if a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy {
+		return false
+	}
+	if a.RibbonScalarDomain == mdx.RIBBScalarGame {
+		base = GameRIBBScalarSourceKey(base)
+	} else if a.RibbonScalarDomain != mdx.RIBBScalarLegacy {
+		return false
+	}
+	return a.SourceKey == GameRIBBTextureSlotSourceKey(base)
+}
+
+// 零图集槽策略完整保留原RS/RV/PV及材质节点的具名边。
+func pairedClassicSourceKeysRT0(a, b ModelAsset) bool {
 	if a.RibbonScalarDomain == mdx.RIBBScalarLegacy && b.RibbonScalarDomain == mdx.RIBBScalarLegacy {
 		return pairedClassicSourceKeysRS0(a, b)
 	}
 	if a.RibbonScalarDomain == mdx.RIBBScalarLegacy && b.RibbonScalarDomain == mdx.RIBBScalarGame {
-		return pairedClassicSourceKeys(b, a)
+		return pairedClassicSourceKeysRT0(b, a)
 	}
 	if a.RibbonScalarDomain != mdx.RIBBScalarGame || b.RibbonScalarDomain != mdx.RIBBScalarLegacy || a.Ribbon == nil || b.Ribbon == nil || a.Ribbon.Info().Key != b.Ribbon.Info().Key || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.Definition == nil || b.Definition == nil || (a.PRE2 == nil) != (b.PRE2 == nil) {
 		return false

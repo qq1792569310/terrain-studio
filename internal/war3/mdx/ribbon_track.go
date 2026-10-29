@@ -153,7 +153,7 @@ func ribbonByte(v float32) uint32 {
 	}
 	return uint32(int64(math.Trunc(float64(v)*255+.5))) & 255
 }
-func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain, scalarDomain RIBBScalarDomain) error {
+func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain, scalarDomain RIBBScalarDomain, textureSlotDomain RIBBTextureSlotDomain) error {
 	F := c.flags&1 != 0
 	if domain == RIBBVisibilityGame {
 		if v, write := ribbonGameVisibility(e.tracks[0], c, seqs, periods, &r.trackCache[0]); write {
@@ -187,7 +187,11 @@ func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonContro
 	} else if v, _, w := ribbonSample(e.tracks[2], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[2]); w {
 		r.below = v[0]
 	}
-	if _, v, w := ribbonSample(e.tracks[3], c.sequence, c.frame, c.globals, periods, seqs, F, true, &r.trackCache[3]); w {
+	if textureSlotDomain == RIBBTextureSlotGame {
+		if v, w := ribbonGameTextureSlot(e.tracks[3], c, seqs, periods, &r.trackCache[3]); w {
+			r.slot = v
+		}
+	} else if _, v, w := ribbonSample(e.tracks[3], c.sequence, c.frame, c.globals, periods, seqs, F, true, &r.trackCache[3]); w {
 		r.slot = v
 	}
 	// KRCO保wire向量及其每分量FST；4AB119..139反序压参到708AB0。
