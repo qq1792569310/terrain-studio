@@ -244,11 +244,20 @@ func r42HostMaintain(t *testing.T, p *sceneimport.Prepared, d *editdoc.Document,
 	if err != nil {
 		t.Fatal("R42真实调度维护失败", err)
 	}
+	// 沿R21完整CPU接纳顺序：桥与候选仍读旧根，成功后再发布Plan.NativeAfter。
+	surface, err := newTerrainSurface(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delta, err := bridgeDelta(change, p, p.Scene.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := planTerrainDelta(surface, p, delta)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if fx != nil {
-		delta, err := bridgeDelta(change, p, p.Scene.Revision)
-		if err != nil {
-			t.Fatal(err)
-		}
 		if err = owner.maintainEffects(context.Background(), fx, delta); err != nil {
 			t.Fatal(err)
 		}
@@ -256,7 +265,18 @@ func r42HostMaintain(t *testing.T, p *sceneimport.Prepared, d *editdoc.Document,
 			t.Fatal(err)
 		}
 	}
-	r11Publish(t, p, change)
+	if err = publishWaterMirror(p, clock, change.Terrain); err != nil {
+		t.Fatal(err)
+	}
+	publishTerrainMirror(p, plan, change.Terrain.AfterSurface())
+	p.Scene.Blight.State = change.Terrain.AfterBlight()
+	p.Blight.State = p.Scene.Blight.State
+	updatePreparedMirror(p, change)
+	p.Scene.Revision = change.Revision
+	accepted, err := d.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
+	if err != nil || accepted.NativePoints == nil || accepted.NativePoints != p.Scene.NativePoints || accepted.NativePoints != change.Terrain.NativeAfter() || accepted.Surface == nil || accepted.Surface != p.Cliffs.State || accepted.Surface != p.Scene.Cliffs.State || accepted.Blight == nil || accepted.Blight != p.Scene.Blight.State || accepted.Blight != p.Blight.State || accepted.Schedule.Order != input.AfterOrder || accepted.Surface.ScheduleInfo().Order != input.AfterOrder {
+		t.Fatal("R42完整CPU接纳未发布同Doc的Native/Surface/Blight/Order", accepted, err)
+	}
 }
 
 func TestR42HostGameRIBBVisibilityLifecycle(t *testing.T) {
