@@ -77,7 +77,7 @@ EXE、冻结主包/PE 资源、PNG 和 SaveAs 副本只写 `bin/`；日志、诊
 
 - [开发约定](AGENTS.md)：接手顺序、适用分工、分层与保护规则。
 - [施工计划](docs/CONSTRUCTION-PLAN.md#当前状态)：唯一当前状态表；开工时并核当前Git，再读当轮计划与接口。
-- [R40 Game TXAN完整合同](docs/R40-GAME-TXAN-PLAN.md)：MaterialDomain1逐f32三轨、可信IEEE UV、M3完整身份与按实际层ID消费，限定CPU／GPU及26成员保存冷开合同；实施与验收状态只见施工表。
+- [R40 Game TXAN完整合同](docs/R40-GAME-TXAN-PLAN.md)：MaterialDomain1逐f32三轨、可信IEEE UV、M3完整身份与按实际层ID消费，限定CPU／GPU及26成员保存冷开合同；实施与验收状态只见施工表；[0.17.19限定验收](docs/ACCEPTANCE-0.17.19.md)记录实际来源、失败更正与未证边界。
 - [R39 Game普通GEOS完整排序键合同](docs/R39-GAME-GEOS-SORT-KEY-PLAN.md)：有限主extent／内部IEEE、逐f32 WORLD与距离、M2身份及原排序／实际draw和保存冷开边界；[0.17.18限定验收](docs/ACCEPTANCE-0.17.18.md)记实际来源与未验边界，当前状态只见施工表。
 - [R38 Game KGRT完整节点旋转合同](docs/R38-GAME-NODE-ROTATION-PLAN.md)：同Node1四mode、v2定义／逻辑源、三消费者与proof及原生精度边界；当前状态只见施工表。
 - [0.17.17／R38限定验收报告](docs/ACCEPTANCE-0.17.17.md)：记录真实分层来源、集中验证、公开维护／保存冷开、首次失败纠正、精确清理和未验边界。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R40 Game TXAN完整合同](R40-GAME-TXAN-PLAN.md)首CPU归因与六文档更正已审，实施具名r2夹具／元数据／工具修复；先War3真实渲染、后KKWE真实编辑。R39[限定验收](ACCEPTANCE-0.17.18.md)及R37被拒清理保持原边界。 |
-| 版本 | 源码已同步0.17.19，尚无本轮产品构建；实际已验产品仍0.17.18，EXE21130752B／ticks639288253132567767，真实来源clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替实际来源。 |
-| 阶段 | [六更正根审](../tmp/r40-game-txan-20261029/root/formal-correction-review-r2.json)通过，[本次修复授予](../tmp/r40-game-txan-20261029/root/repair-grant-r2.json)仅新A/B测试的具名夹具接线及独立r1元数据／工具；当前修复未复验。C仅新HTTP r1 driver及本表／静态事实，已过scene/app不动；完整Goal active／fullGoalComplete=false，KKWE未启动。 |
-| 基线提交 | 现接续clean 2b6462e9b813f53c495df588854dccf45a1c6ad9；完整实现检查点738de6fd8f28f558befb498aac50ce625e724aad及首type失败原件保持，R40最初接续c1212970bc7048d837136fc0bcbebc448f33f679。R39真实产品／最终功能仍clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，维护不替来源。 |
-| 允许的未提交改动 | 仅A/B各一具名新测试、A独立r1 generator／CPU和HTTP oracle／input侧车、B新runner／selection、C新c/http-r1/run.py与具名修复／静态事实及本表十字段。全部生产、旧测试、C已过新测试、r0工具／oracle／失败／事实、GPU r0、五冻结更正文档及115保护件保持，保留无关改动。 |
-| 本批白名单 | A仅classic_texture_arithmetic_r40_test.go、B仅texture_matrix_r40_test.go及各自新r1临时路径；C仅CONSTRUCTION顶部十字段、c/http-r1/run.py、c/repair-facts-r2.json与c/http-static-r1.json。C driver复用旧4PS/helper／launch目录及3parent，不复制、不改旧metadata；全部精确路径见根repair-grant-r2。 |
-| 下一步 | A/B/C完成全部具名修复与新r1输入／来源事实后停写；根核r0/raw/数学不变及新primary＋carried cpu-r0来源，保存修复检查点后集中复验。真实RIBB-only pub、HTTP可见Layer2/隐藏3和slot5单24B kind0资格严格核，CPU27/75、GPU486、HTTP26/32预算保持；M18不重问。 |
-| 禁做项 | owners不compile／type／test／driver／侧车功能／产品／HTTP／GPU／Add-Type／Git或清理；仅各自具名gofmt／AST／静态及环境核，A独立离线生成另授。C本批0Go，只AST与静态，不改任何Go或五冻结页。不新原机／PE取证、文件hash或配置read／stat／scan，每次rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
-| 待证假设 | 原wire已闭HTTP双层及mixed的RIBB-only资格，原+508 raw与数学bits不因失败更改；CPU/GPU独立minimal Layer1保持，HTTP可见Layer2／隐藏3。内部策略与M3合同保持；原机FP／NaN载荷／矩阵全store末位／未知D3D9 cap像素／40B tuple历史／完整1:1及天气创建输入仍保原边界，M18不作共同前置。 |
-| 最近验证 | types-r1四包通过，首CPU16组12.2009402s、25/27主71/75子，旧23/53与C新旧全过，四新子失败保原。六正式更正与39来源／29件r0保护已根审；C仅新driver AST／静态，修复未执行，不预填修复通过。fresh race／GPU／本轮产品／HTTP未运行，原件见前述根授予与[首CPU记录](../tmp/r40-game-txan-20261029/b/runs/r40-cpu-r0/summary.json)。 |
+| 轮次 | [R40 Game TXAN完整合同](R40-GAME-TXAN-PLAN.md)已完成[0.17.19限定验收](ACCEPTANCE-0.17.19.md)；先War3真实渲染、后KKWE真实编辑，完整目标仍继续。R37被拒清理保持原边界。 |
+| 版本 | 实际已验0.17.19，EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、AMD64；真实构建及最终功能来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，后置维护不替来源。 |
+| 阶段 | [根限定功能汇总](../tmp/r40-game-txan-20261029/root/functional-acceptance-r0.json)、[精确清理](../tmp/r40-game-txan-20261029/root/cleanup-result-r0.json)及[收口复核](../tmp/r40-game-txan-20261029/root/closeout-input-check-r0.json)均通过；本批为三页验收维护，不重建或重跑功能。完整Goal active／fullGoalComplete=false，KKWE未启动。 |
+| 基线提交 | 本轮最终CPU／race／GPU／产品／侧车／HTTP均clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e；首实现／type来源738de6fd8f28f558befb498aac50ce625e724aad，types-r1及失败CPU-r0来源2b6462e9b813f53c495df588854dccf45a1c6ad9，原件保持。后置文档维护不替实际执行来源。 |
+| 允许的未提交改动 | 本批仅新验收报告、本表十字段与一条已验索引、README的R40报告入口及C静态事实；计划／接口／D-01／D-02／R17、全部源码／测试／工具／oracle／失败与保护原件冻结，保留无关改动。 |
+| 本批白名单 | docs/ACCEPTANCE-0.17.19.md、docs/CONSTRUCTION-PLAN.md指定范围、README.md的R40入口及c/acceptance-doc-facts-r0.json；无新产品／测试／工具／R41实施授权，按[本批授予](../tmp/r40-game-txan-20261029/root/acceptance-doc-grant-r0.json)仅文档静态。 |
+| 下一步 | 继续具名原生渲染差分源审，先去重既有事实并分清实际生产输入与消费边界；本轮限定验收不授R41实现或KKWE编辑。已收TXAN算法不重索，M18不重问、不作共同前置。 |
+| 禁做项 | 本维护批不Go／gofmt／compile／type／test／生成器／driver／侧车功能／产品／HTTP／GPU／Add-Type／图编辑／Git或清理；不改三页外正文、旧计划或oracle。不新原机／PE取证、文件hash或配置read／stat／scan，每次rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
+| 待证假设 | 限定TXAN数学／proof／M3／实际层消费已验不等于完整1:1；原机FP／NaN payload／矩阵full-store末位／未知D3D9 cap特殊UV像素／40B tuple历史／配对像素及天气Game创建输入仍保原分域。M18尚未补交不共同阻断，KKWE未启动。 |
+| 最近验证 | CPU／fresh race各27主75直接子／四包16组，11.9325172s／35.1360411s；唯一486点GPU 2.4508207s、13runs／1728B；主Save1／26成员audit／同EXE新PID冷Save0、两产品PNG／两StrictStop通过，根看三图。19测试EXE499287956B及9空work已清；115旧＋14新为129唯一保护路径，历史29件r0保持；首次失败与边界见报告。 |
 
 ## 本次维护更正记录
 
@@ -150,5 +150,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.16](ACCEPTANCE-0.17.16.md) | R37 KGTR／KGSC算术与三链内部IEEE；限定CPU／race、405点GPU、主冷维护／保存功能门通过，封口清理未闭 | [R37](R37-GAME-NODE-ARITHMETIC-PLAN.md) |
 | [0.17.17](ACCEPTANCE-0.17.17.md) | R38 Game KGRT完整旋转核、三链／proof与v2身份；限定CPU／race33主107子、405点GPU、主冷维护／Save审计与本轮精确清理 | [R38](R38-GAME-NODE-ROTATION-PLAN.md) |
 | [0.17.18](ACCEPTANCE-0.17.18.md) | R39 Game普通GEOS完整排序键与M2身份；限定CPU／race26主52子、405点GPU、四态／暖恢复／Save1审计／新PID冷Save0与本轮精确清理 | [R39](R39-GAME-GEOS-SORT-KEY-PLAN.md) |
+| [0.17.19](ACCEPTANCE-0.17.19.md) | R40 Game TXAN完整算术／可信IEEE UV／M3及真实层消费；限定CPU／race27主75子、486点GPU、公开维护／Save1与26成员审计／新PID冷Save0、首次失败更正与精确清理 | [R40](R40-GAME-TXAN-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
