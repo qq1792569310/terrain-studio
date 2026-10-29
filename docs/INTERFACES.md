@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R56 PRE2共同步次与低32返回合同
+
+[R56计划](R56-NATIVE-PRE2-STEP-PLAN.md)在原共同stepEmitter内先存`age=f32(oldAge+dt)`，随后stage strict比较及TTL只用同一age；pending20只在`20 && !80 && !100`真实分支完成原出生调用后清除，抑制则保请求。原40／80、退休100、live／free顺序、TTL先于R55运动及随机尾保持，不加公共API／字段／clock。
+
+连续计数先`rateDT=f32(rate*dt)`，沿原p2乘／加得store f32的r并写acc，再消费私有`p2ftouiLow32(value float32) uint32`：无损扩成float64，NaN或不在`[-2^63,2^63)`时返回0，否则`uint32(int64(q))`取原EAX。`spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32,error)`接u32并返回实际k，最后`acc=f32(r-f32(k))`；+Inf继续保历史，不拒绝／清零。Squirt仍原p2trunc int32后显式转u32，未知19DA3E／pool不扩；不位拆、抽象通用转换或改Ribbon。
+
+无新策略域／ABI／SourceKey／digest版本／布局／预算框架；现系统正文、Clone／候选及snapshot自然保acc／flags／粒子bits。测试桥只经现BeginStep／Snapshot携真实StepSerial、实际rt.pose及同源NodePose，不伪造事件或多推进。R52／R54需求沿原R17，实施授权及阶段只见施工表。
+
 ## R55 PRE2共用运动核合同
 
 [R55计划](R55-NATIVE-PRE2-MOTION-PLAN.md)按已交完整19DDE0纠正所有PRE2共用的运动后端：XY分别先落f32速度×dt再加原位置；Z保存旧Vz，依次落f32的Vz×dt、gravity×dt、再乘dt、再乘0.5、差及加原Z；Vz另按旧Vz减f32(gravity×dt)。仅写Px／Py／Pz／Vz，不改VX／VY／Age／Stage、原步次／出生／死亡／RNG。原finite extended与按NodeDomain分支的f64重排不作为可选旧策略保留；共享p2叶不全局替换。

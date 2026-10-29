@@ -461,8 +461,8 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	}
 	return nil
 }
-func (s *PRE2System) spawnCount(e *pre2Emitter, count int32, seconds float32) (int32, error) {
-	var spawned int32
+func (s *PRE2System) spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32, error) {
+	var spawned uint32
 	for len(e.free) > 0 && count != 0 {
 		count--
 		slot := e.free[len(e.free)-1]
@@ -489,34 +489,32 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		if err != nil {
 			return err
 		}
-		if _, err = s.spawnCount(e, n, 0); err != nil {
+		if _, err = s.spawnCount(e, uint32(n), 0); err != nil {
 			return err
 		}
+		e.flags &^= 0x20
 	}
-	e.flags &^= 0x20
 	if e.flags&3 == 3 && e.flags&0x180 == 0 {
-		value := p2add(p2mul(p2mul(p2f(s.options.Density), p2f(e.parameters.rate)), p2f(dt)), p2f(e.accumulator))
+		rateDT := float32(e.parameters.rate * dt)
+		value := p2add(p2mul(p2f(s.options.Density), p2f(rateDT)), p2f(e.accumulator))
 		e.accumulator = p2store(value)
-		n, err := p2trunc(value)
-		if err != nil {
-			return err
-		}
+		n := p2ftouiLow32(e.accumulator)
 		spawned, err := s.spawnCount(e, n, dt)
 		if err != nil {
 			return err
 		}
-		e.accumulator = p2store(p2sub(p2f(e.accumulator), p2i(int64(spawned))))
+		e.accumulator = float32(e.accumulator - float32(spawned))
 	}
 	definition := e.definition.emitters[e.ordinal].public
 	for i := 0; i < len(e.live); {
 		slot := e.live[i]
 		p := &e.particles[slot]
-		age := p2add(p2f(p.Age), p2f(dt))
-		p.Age = p2store(age)
-		for p.Stage < 2 && age.Cmp(p2f(math.Float32frombits(definition.Stages[p.Stage].Words[11]))) > 0 {
+		age := float32(p.Age + dt)
+		p.Age = age
+		for p.Stage < 2 && age > math.Float32frombits(definition.Stages[p.Stage].Words[11]) {
 			p.Stage++
 		}
-		if age.Cmp(p2f(e.parameters.life)) >= 0 || p.Stage >= 2 {
+		if age >= e.parameters.life || p.Stage >= 2 {
 			e.free = append(e.free, slot)
 			e.live[i] = e.live[len(e.live)-1]
 			e.live = e.live[:len(e.live)-1]

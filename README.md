@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R56 PRE2共同步次计划](docs/R56-NATIVE-PRE2-STEP-PLAN.md)沿原后端闭合Age同值f32判定、pending20抑制保持与连续出生数舍入／低32返回／实际k回减，不新增策略轴或渲染接口；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+
 [R55 PRE2共用运动核计划](docs/R55-NATIVE-PRE2-MOTION-PLAN.md)按完整19DDE0恢复逐f32运算与直接消费者，复用现host／时钟／粒子及缓存，不新增策略轴；实际来源、两次夹具纠错及限定证据见[0.17.30报告](docs/ACCEPTANCE-0.17.30.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R53 Game RIBB Alpha转换低字节计划](docs/R53-GAME-RIBB-ALPHA-PLAN.md)沿既交304／305闭合KRAL实际write的signed64截断／异常低字节，复用现RS策略、packet与公开保存冷开链；实际来源、夹具纠错与限定结果见[0.17.29报告](docs/ACCEPTANCE-0.17.29.md)，当前阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。

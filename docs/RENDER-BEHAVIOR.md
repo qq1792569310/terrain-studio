@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R56 PRE2步次与实际几何消费合同
+
+[R56计划](R56-NATIVE-PRE2-STEP-PLAN.md)让存储后的唯一f32 Age供strict stage及TTL判断；`.1f+.2f`落life后须在运动前删除，`.3f+.1f`落阶段边界时仍保Stage0，既有atlas消费相应左半UV。pending20跨80／100抑制保留，真实分支才消费；连续先落rate×dt的f32，再用原p2 density乘加／store及signed64 low32请求，按实际出生数回减。原R55运动、退休尾、几何／shader与强身份门不改。
+
+真实snapshot的Age／Stage／Live进入完整quad／UV／WORD／packet；TTL新空几何不改旧flight。空Live可以仍有kind2行但无geometry／run，Inf极短life的空packet不独证无中间出生；A同包核acc位型和局部RNG不前进，aux回收不额外清acc。B使用真实事件重封、完整绑定及模拟完成票据，不能冒真实GPU fence／present。没有新增GPU夹具，旧R55控点仅承其原运动范围；新产品HTTP／作者／暖恢复／Save审计／冷开另层承证，不冒R56新像素、原机FP或完整视觉已完成。授权与阶段只见施工表。
+
 ## R55 PRE2运动与直接消费合同
 
 [R55计划](R55-NATIVE-PRE2-MOTION-PLAN.md)统一plain／mixed、全局Step及retired尾的19DDE0逐f32运动，保原0x40／0x80、dt夹取、出生后年龄／stage／TTL门及旧live顺序。有限消去独立见证dt=.5／g8／Vz2^27／Pz−2^26的目标Z为+0，旧extended重排为−1，Vz同值；XY另有乘法先落f32的见证，不用旧容差或截图回填。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R55 PRE2共用运动核](R55-NATIVE-PRE2-MOTION-PLAN.md)限定功能验收通过，清理未闭；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
-| 版本 | 最近实际产品及限定验收为[0.17.30](ACCEPTANCE-0.17.30.md)，EXE来源`4dc83eb7c16926c873baa5eb250edfa58804af17`、clean，CLI／PE均.30、AMD64；21267456B／UTC ticks639289057709502137。后置GPU测试常量与维护不替代该构建。 |
-| 阶段 | [根收口](../tmp/r55-native-pre2-motion-20261030/root/root-closure-r0.json)确认CPU／race、唯一18点GPU、真实HTTP作者四态／暖恢复／Save审计／同EXE新PID冷开限定门均通过。首CPU及GPU前置失败、两次仅测试夹具纠错保原；本轮未尝试删除，清理未闭。 |
-| 基线提交 | 原基线`baf5283d6bef77cfa0a997ae330b15102011367c`；首实现`66d6a4c39770bbb206f73367899f4fd9f0ee6a8b`；CPU夹具纠错`4dc83eb7c16926c873baa5eb250edfa58804af17`；GPU前置常量纠错`86efeb4e366bcc5b803066dc1d4eee1703d2cf17`。CPU／race／产品／HTTP为4dc83eb7，GPU为86efeb4e，执行时clean且来源保持；tmp工具按各实源回执另记。 |
-| 允许的未提交改动 | 当前仅新`docs/ACCEPTANCE-0.17.30.md`、本表顶部、R55计划实际入口／报告引用、README报告入口四路径。产品／测试／接口／D01／D02／AGENTS／旧报告／gold／expected与失败原件冻结；不预填后继SHA。 |
-| 本批白名单 | R55首实现按[R55第4节](R55-NATIVE-PRE2-MOTION-PLAN.md#4-精确白名单)14路径保存，C产品仅Version.30；现仅C四文档验收维护。A／C sol max、B terra max，不派生。 |
-| 下一步 | 根审并串行保存四文档限定收口检查点；下一候选R56 Age／Stage／TTL、pending20与连续累积已只读闭证、设计中，尚未授产品。CPU／race／产品不因后置GPU测试常量或文档重复执行／重建；R52／R54具名缺叶仍沿R17原账。 |
-| 禁做项 | 当前不执行Go／gopls／build／测试函数／产品／HTTP／GPU、Git或清理，不扩四路径维护，不预授R56产品或造运动域／额外状态／缓存版本／新MPQ。旧原件不改，不文件hash或读写／stat配置、取原PE／IDA／原软件新证、改第三方，旧拒清不触碰／重试／绕过。 |
-| 待证假设 | 运动四写点及可信IEEE直接消费为本轮已验范围；低层GPU与公开HTTP分层，不冒原机配对像素、原FP／FTZ／DAZ／NaN payload或完整视觉一致。R54七scalar三类原叶与R52两叶仍保原账，不能猜未访问矩阵每实例旧值。 |
-| 最近验证 | [CPU-r1](../tmp/r55-native-pre2-motion-20261030/root/cpu-r1/summary.json)2包5组15主17子／32终态全过3.3596417秒，fresh race同集全过9.5230313秒、无DATA RACE；[GPU-r1](../tmp/r55-native-pre2-motion-20261030/root/gpu-r1/summary.json)1scene／1copy／18点全过2.6913567秒，编译另计。主PID231440作者rev1→4／同Doc Scene1→2暖恢复／Save1，独立审计26成员8普通作者512B前缀、Written／ByteChanged仅W3E／WPM；同EXE新PID235224冷开Save0。两进程受控停止，根已看GPU／恢复／冷图，细节及边界见报告。本轮[清理](../tmp/r55-native-pre2-motion-20261030/root/cleanup-result-r0.json)未尝试、删除0，9个临时二进制262529730B留存，非本轮再次被拒；[tmp形成时快照](../tmp/r55-native-pre2-motion-20261030/root/tmp-budget-r0.json)10811242B／128MiB，共享cache除外、非实时。 |
+| 轮次 | [R56 PRE2共同步次](R56-NATIVE-PRE2-STEP-PLAN.md)完整12路径已由根一次批准、进入整批实施；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
+| 版本 | 目标0.17.31，C已仅改Version字面量，尚无本轮实际产品／限定验收；最近实际产品仍为[0.17.30](ACCEPTANCE-0.17.30.md)，EXE来源4dc83eb7、CLI／PE .30／AMD64，后置维护不替代构建。 |
+| 阶段 | [根整批授权](../tmp/r56-native-pre2-step-20261030/root/batch-approval-r0.json)已审Age同值f32判定、受80／100抑制时保pending20、连续f32／signed64 low32／实际k回减及固定短集；A／B／C按各自白名单完整实施后冻结，尚无本轮集中功能结果。C六路径已完成，未新增Go自检。 |
+| 基线提交 | R55验收维护已保存为`405f09d157cd9c6377ce4a14c90a6fbadd391e00`，根交付clean；不预填R56实现／验收SHA。R55各实际构建与执行来源仍按报告，tmp工具／原件另记。 |
+| 允许的未提交改动 | 仅R56第3节已授12路径：A两生产／一新测试，B一新测试／两版本资源，C的Version及五维护文档；D02／AGENTS／R17与旧报告／gold／expected／失败原件冻结。 |
+| 本批白名单 | [R56第3节](R56-NATIVE-PRE2-STEP-PLAN.md#3-精确白名单)A3／B3／C6共12路径整批已授；C产品仅Version.31，无host／API／clock／cache变化，五文档保根已审合同。A／C sol max、B terra max，不派生。 |
+| 下一步 | A／B／C完成各白名单与获准静态后冻结，根统一源审保存完整实现检查点，再集中固定2包3组9主10子／19终态CPU／fresh race及.31真实产品HTTP／作者／暖恢复／Save审计／同EXE冷开。C Version由最终产品build覆盖；不新增GPU夹具／expected容器，R55 GPU仅沿原范围引用。 |
+| 禁做项 | owner不执行测试函数／产品／HTTP／GPU、Git或清理；A仅必要格式／mdx生产build一次／新test一次gopls，B仅必要格式／新test一次gopls／版本PS解析、不另build render，C不新增Go／gofmt／build／gopls自检。不扩12路径，不新domain／字段／clock／ABI／SourceKey／digest／预算框架、MPQ或验证器；不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方，R51旧拒清不触碰／重试／绕过。 |
+| 待证假设 | 字面见证与真实StepSerial／PosePublishSerial重封设计不冒执行通过；空Live及Inf空packet不能独证无中间出生，A须核acc位型／局部RNG，B只证真实几何与模拟完成票据。原FP／配对像素及R52／R54五缺叶保持，不预称完整Squirt／pool／七scalar已闭。 |
+| 最近验证 | 根已审五文档／runner／selection，固定2包3组9主10子／19终态；[C源码审阅回执](../tmp/r56-native-pre2-step-20261030/c/source-review-r0.json)只记Version字面量及五文档范围，未编译／类型检查，不冒实际构建。A／B按获准静态原件另记；[根环境](../tmp/r56-native-pre2-step-20261030/root/environment-r0/result.json)实际telemetry本轮目录／off，新.31 verification槽，cache观测仅限回执范围。R55限定结果与清理未闭保持；本轮tmp上限128MiB、共享cache除外，无集中功能结果。 |
 
 ## 本次维护更正记录
 

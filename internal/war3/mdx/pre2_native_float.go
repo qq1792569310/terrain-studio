@@ -28,6 +28,15 @@ func p2trunc(v *big.Float) (int32, error) {
 	return int32(n.Int64()), nil
 }
 
+// 原ftoui3先无损扩成f64，再取signed64截断或异常哨兵的EAX。
+func p2ftouiLow32(value float32) uint32 {
+	q := float64(value)
+	if math.IsNaN(q) || q < -0x1p63 || q >= 0x1p63 {
+		return 0
+	}
+	return uint32(int64(q))
+}
+
 // PRE2PublishDelta保原signed32差、首次/暂停门及两次f32存储；与动画倍率分域。
 func PRE2PublishDelta(currentMS, previousMS int32, first, paused bool) float32 {
 	if first || paused {
