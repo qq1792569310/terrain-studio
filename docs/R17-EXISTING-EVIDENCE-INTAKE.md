@@ -202,3 +202,21 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 已收19B0E0／19ADE0完整反编译及19C520完整218条SSE指令；age计算先乘vStep、再乘invLife、最后加base。可以在现V3 unitRect合同内设计相应精度适配，但13E9A0传入的0x6F95D430四float矩形原bits在已查交付中仍未见。前一R43新交付续记所称“原机v0=1/4”现明确收窄为已知slot1在V3 unitRect下的推演，不证明原Game矩形等于unitRect或全DWORD像素一致；原文不改。
 
 [有界既有交付检索](../tmp/r44-game-ribb-krtx-20261029/root/existing-evidence-search-r0.json)中，根的限定Git检索仅命中ec70特征目录，不冒全历史穷举。[请求台账](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29-r44-krtx限定精确待证)只增两项KRTX精确待证：整数reader正文及原矩形16B裸值或既有交付路径，不重索已交编译器、dispatcher、setter或UV正文。两项不作全项目共同阻断；普通type0/3的M18资料已足以设计，V3持久cursor实现与非单调历史尚未施工，不再索用户。完整Goal active、KKWE未启动；当前阶段见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29晚间 R44 KRTX补证已收与后继边界
+
+前41493B完整历史前缀保持，并已先冻结到本轮c/r17-before-append-r0。按[根晚间补授](../tmp/r44-game-ribb-krtx-20261029/root/late-intake-maintenance-grant-r0.json)，固定接收窗口b19b9186bbf8b452596fa2fa037870a3f9677e49..8d70fa01ca84c5e48a36ae710f37d42437b8b28d，共24提交／30文本（25增5改），不追后续HEAD。此前[零增量接收](../tmp/r44-game-ribb-krtx-20261029/root/research-delivery-delta-r2.json)及其更早统计保持形成时范围；晚间结论由根及A／Terra只读核交付取得，C仅消费已封裁定，不另查Git或新跑PE／IDA／原软件／文件hash。
+
+撤回上一R44续记中两项“待用户补交”状态。c4fac1d4的work37_native_vs_kaiju_render/evidence/r44/krtx-int-readers-and-rect.txt已给83A360／83BAB0／83B970逐条全文，正常路径无interp分支、按count×8读整数键；原生raw2／3的8B wire不再缺reader正文。95D430的16B裸值已交为(0,0,1,1)，DWORD bit字为00000000／00000000／3F800000／3F800000；附件的0000803F是小端字节展示误标，不能作为f32 bit字或继续列helper常数UNKNOWN。三体、矩形及已交UV/helper不再重索。
+
+新证据暴露native raw2／3每键8B与V3当前typed16B的后继parser设计差异，转内部只读完整模块设计，不改、不重验[R44 raw1已验范围](ACCEPTANCE-0.17.23.md)。原unitRect推演现有了裸矩形常数的静态支撑，仍不冒原机配对像素、全DWORD或任意矩形颜色等价；原计划、原失败及历史结论不回写。当前两项请求撤项见[同日晚间请求更正](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29晚间-r44撤销两项krtx外证待交状态)。
+
+其它有用增量按证据层入账，不照抄“全闭”：PREM七槽新增仅证源读取／加载，不补齐同实例runtime／draw全链；普通type0／3 M18已有资料，继续不重索。局部灯已到D3DLIGHT9端点，对象桥未闭；附件只到加载／名称校验，位置消费者未闭。FoW span与环境雾分域，天气具体创建条件／顺序仍各自未闭。C4／C8仅作限定语义／精度佐证，不扩大R43异常alpha／height域。
+
+材质308的错表已由0e5fb9f的309撤回；309新表与当前V3 model_pages既有blend／alphaRef相符，不据旧表列产品必修。310的20B推论与其自身伪码实际比较24B不符，也不列必修bug。上述静态材料不自动授权新字段、GUI、reader改动或功能矩阵。
+
+下一步先审native整数wire差异的内部完整模块设计，随后可进入普通type0／3持久hint限定设计；产品实现及非单调历史仍未做。完整Goal active，KKWE未启动，当前只说明维护，不授R45实施；状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+同一固定窗口的补核与原字节来源见[30条文本快照](../tmp/r44-game-ribb-krtx-20261029/root/late-delivery-snapshot-r0/manifest.json)：根以git show 8d70fa01:路径保全原字节，窗口24提交／30文本（25增5改）；复核为提交标题／路径、专题关键段及对应更正，不是活动工作区全文审计。298／299与当前native_track_windows一致，不改R43／R44；306把第三DWORD／+14标为nkeys是命名冲突，该处应为seqId／globalSeq，不能照表改代码。305的分量化区间方向写反，当前ribbon_scalar有限q的两次f32、截断low8合同保持，不扩异常域。

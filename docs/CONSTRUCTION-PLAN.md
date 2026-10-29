@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R44 Game RIBB KRTX与unitRect UV](R44-GAME-RIBB-KRTX-PLAN.md)整批实现与静态交付阶段；完整Goal active，KKWE未启动。 |
-| 版本 | 源码目标0.17.23已由C Version与B脚本／RC接线；尚无本轮产品EXE。实际已验0.17.22产品／侧车／功能仍来源7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，不由维护HEAD或编译自检替换。 |
-| 阶段 | 根[正式合同已审定](../tmp/r44-game-ribb-krtx-20261029/root/formal-plan-review-r0.json)，并[授整批实现](../tmp/r44-game-ribb-krtx-20261029/root/implementation-grant-r0.json)。34实施／40白名单及496保护的[根静态预检通过](../tmp/r44-game-ribb-krtx-20261029/root/implementation-review-precheck-r0.json)；GPU两控点标签与中央选源r1重绑已核。完整40件尚未保存，功能0。 |
-| 基线提交 | 接续维护基线ba6ba2611c0c7cb00a5f179660d414e9534cbcff；R43实际产品和成功功能仍7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，首实现／初类型／首失败CPU来源27869db保原。本轮未填未来检查点SHA。 |
-| 允许的未提交改动 | 完整40件（34实施／测试＋已审六文档）及具名tmp输入／工具／事实；六页中仅本表十字段随真实阶段更新，其余五页已冻结。R17完整41493／30120B、旧facts／R43计划报告／AGENTS及496保护保持。 |
-| 本批白名单 | A11／B8／C15实施路径与六正式页按[R44精确清单](R44-GAME-RIBB-KRTX-PLAN.md#7-精确40路径与owner)；C新增仅两主四直接子，七旧scene仅12处独立RT外包、两旧app独立Quote256后精确相加；五HTTP工具不执行。 |
-| 下一步 | 根将CPU-r1、[GPU-r1](../tmp/r44-game-ribb-krtx-20261029/a/gpu-expected-r1.json)、HTTP-r0及真实工具来源随完整40件一起保存第一检查点；再按唯一38主107直接子／4包5组集中CPU／fresh race、唯一162点GPU、产品与侧车、主Save1审计／同EXE新PID冷Save0。当前不启动功能。 |
-| 禁做项 | 只在既定task/off环境做已授格式／语法／compile-only；不执行测试二进制／函数、产品／侧车／HTTP／GPU，不Git／清理，不读stat扫config／hash／新PE或IDA取证，不派生换模型。128MiB临时上限与R37拒清26保持。 |
-| 待证假设 | raw2／3原生整数reader header／stride／8B归一与95D430矩形16B仍各自待证；typed执行及现unitRect不冒原机资格／全DWORD像素，不共同阻断。普通type0／3持久hint实现／非单调历史后继，不重索M18。 |
-| 最近验证 | C15 Go gofmt及四PS Parser通过，sceneimport／app各一次compile-only exit0（编译另计、未执行二进制）；HTTP仅AST／literal／两源32B wire资格核对。根34／40／496静态预检通过；[GPU-r1仅两Control.ID更正](../tmp/r44-game-ribb-krtx-20261029/a/oracle-freeze-gpu-r1.json)，数值／像素／矩阵不变，CPU-r1／HTTP-r0保持。全38／107、race／GPU／产品／HTTP均未跑；不替代[0.17.22已验报告](ACCEPTANCE-0.17.22.md)及[496封存保护](../tmp/r43-game-ribb-scalars-20261029/root/protected-carry-forward-r0.json)。 |
+| 轮次 | [R44 Game RIBB KRTX与unitRect UV](R44-GAME-RIBB-KRTX-PLAN.md)限定验收通过；本次说明维护收口，完整Goal active，KKWE未启动。 |
+| 版本 | 0.17.23实际产品、侧车和全部成功功能均来源f9bd70a444235ec3a60e99a39f7f9980162d4705（验证当时clean）；后置维护HEAD不替换实际来源，旧0.17.22按原报告保持。 |
+| 阶段 | [根限定集中验收通过](../tmp/r44-game-ribb-krtx-20261029/root/central-acceptance-review-r0.json)，[后续精确清理已闭](../tmp/r44-game-ribb-krtx-20261029/root/closeout-facts-r0.json)。本次五页说明维护及晚间补证入账，无新产品实施授权。 |
+| 基线提交 | 首完整40件c9e7f2627b134c69ae892c566e70053275e71110；新CPU夹具修复后实际验收来源f9bd70a444235ec3a60e99a39f7f9980162d4705。旧R43实际7573c7及历次失败保原，不填未来维护SHA。 |
+| 允许的未提交改动 | 新ACCEPTANCE-0.17.23、施工表顶部十字段＋R44索引一行、README验收入口；R17两页仅2026-10-29晚间尾部追加，原30120／41493B完整前缀已冻结。其它正式合同／代码／版本／AGENTS／旧报告和原件不动。 |
+| 本批白名单 | docs/ACCEPTANCE-0.17.23.md、docs/CONSTRUCTION-PLAN.md、README.md及docs/{NATIVE-EVIDENCE-REQUEST-R17,R17-EXISTING-EVIDENCE-INTAKE}.md；仅说明维护静态核对，根串行Git。 |
+| 下一步 | 继续先渲染路线，先对native整数8B wire与V3现typed16B差异做只读完整模块设计；普通type0／3持久hint已有资料可后继限定设计，不重索M18。尚不授R45实施或新正式计划，不启动KKWE。 |
+| 禁做项 | 本次不Go／编译／测试／产品／侧车／HTTP／GPU／工具功能，不Git／清理／配置read或stat／hash／原PE或IDA取证，不派生换模型；不预授R45实施。 |
+| 待证假设 | [晚间两KRTX外证已收](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)，不再待用户补三reader／矩形／helper。native8B与V3 typed16B的后继内部设计未做；R44仍只承形成时raw1／unitRect范围，不冒全DWORD像素或原机1:1。 |
+| 最近验证 | [0.17.23限定报告](ACCEPTANCE-0.17.23.md)：CPU／fresh race各38主107子、四包5组；唯一GPU162点；同源产品／侧车、26成员审计、主Save1／同EXE新PID冷Save0、两PNG查看及两StrictStop通过。实际清理19EXE／521682703B＋18空目录，旧496保护保持；各失败原件按报告保留。 |
 
 ## 本次维护更正记录
 
@@ -154,5 +154,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.20](ACCEPTANCE-0.17.20.md) | R41 Game PRE2 Visibility独立策略／PV1逻辑view与同raw物理共享；限定CPU／race31主65子、405点GPU、作者／暖恢复／Save1审计／同EXE新PID冷Save0、首次失败／宿主View修复与本轮精确清理 | [R41](R41-GAME-PRE2-VISIBILITY-PLAN.md) |
 | [0.17.21](ACCEPTANCE-0.17.21.md) | R42独立KRVS／RV1与同raw共享、冷010双快照；CPU／race35主87子、243点GPU、作者／暖恢复／Save1审计／新PID冷Save0；三次新增夹具及HTTP前置适配失败按报告保留 | [R42](R42-GAME-RIBB-VISIBILITY-PLAN.md) |
 | [0.17.22](ACCEPTANCE-0.17.22.md) | R43 Game KRHA／KRHB／KRAL独立域、上下沿／ARGB真实消费及普通／派生作者保存冷开 | [R43](R43-GAME-RIBB-SCALARS-PLAN.md) |
+| [0.17.23](ACCEPTANCE-0.17.23.md) | R44独立KRTX／RT1与unitRect UV；CPU／race38主107子、162点GPU、Save1审计／同EXE新PID冷Save0，静态标签／新Node夹具及工具失败按报告保留 | [R44](R44-GAME-RIBB-KRTX-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

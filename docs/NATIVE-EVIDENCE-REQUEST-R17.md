@@ -165,3 +165,15 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 这两项只影响KRTX对应原生wire资格及原Game矩形资格，不作全项目共同阻断。KRTX原DWORD32槽与几何WORD16分域；缺席／compiled0及单键F1不可从temp0推成每pose清0。现V3 raw mode1整数空叶word0与原compiled0 left word1是尚未实施的可达静态差异。age先vStep、再invLife、再base的顺序可在既有V3 unitRect合同内设计精度适配；[此前入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29-r44续记krtx编译写门与uv证据分域)中历史R43“原机v0=1/4”的描述现收窄为unitRect推演，不能据此宣称原Game矩形相等或全DWORD像素一致。
 
 普通type0/3 M18资料已足以设计，持久cursor实现和非单调历史尚未施工，不再向用户索取M18。本次只入账与说明精确需求，没有正式计划、独立expected、实施或新版本；完整Goal active、KKWE未启动，状态见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29晚间 R44撤销两项KRTX外证待交状态
+
+前30120B完整历史前缀保持，并已先冻结到本轮c/r17-before-append-r0。依据[根晚间补授](../tmp/r44-game-ribb-krtx-20261029/root/late-intake-maintenance-grant-r0.json)，固定接收b19b9186..8d70fa01ca84c5e48a36ae710f37d42437b8b28d窗口24提交／30文本（25增5改），不追后续HEAD；本附记只撤本页上一R44日期追加的两项待用户补交状态，不把其它分域请求总括为全闭。
+
+1. **三整数reader全文已收**：c4fac1d4的krtx-int-readers-and-rect.txt给83A360／83BAB0／83B970逐条全文；正常路径无interp分支、count×8，原生raw2／3每键8B已不缺外证。775990／786320编译链、dispatcher／setter与UV/helper正文也不重索。
+2. **95D430矩形16B裸值已收**：(0,0,1,1)，f32 bit字00000000／00000000／3F800000／3F800000。附件0000803F是小端字节展示误标，不保留常数UNKNOWN或再请求矩形／helper。
+
+当前后继问题转为native整数8B wire与V3现typed16B的内部parser完整模块设计；不在本维护改reader、源准入或增加拒绝／Legacy fallback，不重验[R44形成时raw1／unitRect结果](ACCEPTANCE-0.17.23.md)，不冒原Game配对像素或全DWORD范围已验。[同日晚间入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)列PREM、灯、附件、FoW／环境雾、天气及材质更正的各自证据边界，不另建台账或泛化索证。
+
+普通type0／3 M18资料已足以限定持久hint设计，不再向用户索取；V3实现及非单调历史验收仍未做。完整Goal active、KKWE未启动，先继续渲染路线，仅授说明维护，不预授R45实施，状态见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
