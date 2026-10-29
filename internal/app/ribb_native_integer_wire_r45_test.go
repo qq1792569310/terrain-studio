@@ -282,20 +282,48 @@ func TestR45HostGameKRTXNativeWireLifecycle(t *testing.T) {
 		owner, tick, p, document, fx, clock := r45HostSetup(t, "mixed_geos_mode3")
 		object := p.Scene.Objects[0]
 		initial := document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})
+		surface, err := newTerrainSurface(p)
+		if err != nil || surface == nil || !p.TopologyReady() {
+			t.Fatal("作者测试缺完整地形前驱", err)
+		}
 		apply := func(change editdoc.ChangeSet) {
 			t.Helper()
 			delta, err := bridgeDelta(change, p, p.Scene.Revision)
 			if err != nil {
 				t.Fatal(err)
 			}
+			if change.Terrain == nil || change.Terrain.AfterSurface() == nil || change.Terrain.AfterBlight() == nil {
+				t.Fatal("作者变更缺完整同体地形后态")
+			}
+			clockPatch, err := clock.plan(delta)
+			if err != nil {
+				t.Fatal(err)
+			}
+			terrainPlan, err := planTerrainDelta(surface, p, delta)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer terrainPlan.abort()
+			if err = acceptWaterTransition(clock, p, change.Terrain); err != nil {
+				t.Fatal(err)
+			}
 			if err = owner.maintainEffects(context.Background(), fx, delta); err != nil {
 				t.Fatal(err)
 			}
-			if err = clock.apply(delta); err != nil {
+			if err = publishWaterMirror(p, clock, change.Terrain); err != nil {
 				t.Fatal(err)
 			}
+			clock.commit(clockPatch)
+			// 只模拟CPU成功接纳后的同体镜像交接；GPU Apply由独立验收证明。
+			publishTerrainMirror(p, terrainPlan, change.Terrain.AfterSurface())
+			p.Scene.Blight.State = change.Terrain.AfterBlight()
+			p.Blight.State = p.Scene.Blight.State
 			updatePreparedMirror(p, change)
 			p.Scene.Revision = change.Revision
+			accepted, err := document.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
+			if err != nil || !p.TopologyReady() || accepted.DocID != change.DocID || accepted.Revision != change.Revision || accepted.Schedule.Order != change.Terrain.Info().AfterOrder || accepted.Surface != change.Terrain.AfterSurface() || accepted.Surface != p.Cliffs.State || accepted.Surface != p.Scene.Cliffs.State || accepted.Blight != change.Terrain.AfterBlight() || accepted.Blight != p.Blight.State || accepted.Blight != p.Scene.Blight.State || accepted.NativePoints != p.Scene.NativePoints || fx.docID != accepted.DocID || fx.revision != accepted.Revision || fx.terrainOrder != accepted.Schedule.Order || fx.native != accepted.NativePoints || fx.schedule != accepted.Surface {
+				t.Fatal("作者CPU接纳未保同Doc／revision／Order及地形镜像", err)
+			}
 		}
 		change, err := document.Apply(editdoc.Meta{CommandID: "r45-native-move", ExpectedRevision: document.State().Revision}, editdoc.Edit{Update: []editdoc.PlacementTransform{{Handle: editdoc.Handle{Slot: object.ID.Slot, Generation: object.ID.Generation}, Position: [3]float32{32, 0, 0}, Scale: [3]float32{1, 1, 1}}}})
 		if err != nil {

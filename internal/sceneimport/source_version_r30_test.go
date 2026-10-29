@@ -226,8 +226,15 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 			if err != nil || game.Definition == nil || game.PRE2 == nil || game.Ribbon == nil || game.Definition.Info().SourceVersion != version || game.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || game.PRE2.Info().SourceVersion != version || game.Ribbon.Info().SourceVersion != version {
 				t.Fatal("Game混合源或版本错误", version, err)
 			}
-			if version == 800 && (game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.SourceKey != render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))) || game.RuntimeSourceKey != legacy.RuntimeSourceKey) {
-				t.Fatal("800同源两材质域身份不同")
+			if version == 800 {
+				expectedSource := render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey)))
+				expectedSource = r41SceneVisibilitySource(expectedSource, true)
+				expectedSource = r42SceneRibbonSource(expectedSource, true)
+				expectedSource = r43SceneRibbonScalarSource(expectedSource, true)
+				expectedSource = r44SceneRibbonTextureSlotSource(expectedSource, true)
+				if game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.SourceKey != expectedSource || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
+					t.Fatal("800同源两材质域身份不同")
+				}
 			}
 			again, err := r30Load(t, i, true, `models\mixed.mdx`)
 			if err != nil || again.Definition != game.Definition || again.PRE2 != game.PRE2 || again.Ribbon != game.Ribbon {

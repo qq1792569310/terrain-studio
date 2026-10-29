@@ -61,7 +61,7 @@ ASCII marker23B、前缀25B、完整输入57B；须依现产品Identity语义计
 | A／产品 | `internal/war3/mdx/animation.go`、`mdx.go`、`legacy_effects.go` | 按受信入口分派KRTX wire；旧公共reader、MDL内部桥、KMTF和其它轨保持。 |
 | A／产品 | `internal/war3/mdx/classic_definition.go`、`pre2_definition.go`、`ribbon_compile.go`、`ribbon_types.go` | 新报价及三编译入口、单策略传递、差异标志、57B Key和准确预算；不改旧Game入口语义。 |
 | A／产品 | `internal/war3/mdx/source_asset.go` | `SourceAssetParseABI` 2→3，旧默认入口行为不变。 |
-| A／测试 | 新`internal/war3/mdx/krtx_native8_r45_test.go` | 新原生mode2／3、相邻轨／截断、双解释、报价、旧typed／MDL／KMTF及身份回归。主／直接子和持久独立expected已静态审定，尚未运行。 |
+| A／测试 | 新`internal/war3/mdx/krtx_native8_r45_test.go` | 新原生mode2／3、相邻轨／截断、双解释、报价、旧typed／MDL／KMTF及身份回归。主／直接子和持久独立expected已静态审定，实际执行见施工表。 |
 | A／测试夹具 | 新`internal/war3/mdx/testdata/r45_krtx_native8_reference.json` | 沿项目testdata约定，提交本轮无法从已提交文件重建的精简合法样本和独立预期；不复制原地图或R44大原件。 |
 | A／测试 | `internal/war3/mdx/version_r30_test.go`、`classic_geos_sort_key_r39_test.go`、`classic_texture_arithmetic_r40_test.go` | 四处SourceAssetParseABI固定断言机械改3，不改旧预期或历史原件。 |
 | B／构建 | `scripts/build.ps1`、`build/windows/version.rc` | 0.17.24版本、EXE名及CLI／PE／路径守卫一致；保新槽与来源门。 |
@@ -69,6 +69,7 @@ ASCII marker23B、前缀25B、完整输入57B；须依现产品Identity语义计
 | B／测试启动器 | `internal/render/renderer_gpu_test.go` | 只给既有`startGPUScene`增加可选Open前观察hook：R45需旁录真实CreateTexture传给FW的sampler请求并关联实际纹理ref；不设hook时保原启动行为，不改生产renderer。 |
 | C／产品 | `internal/sceneimport/classic_resources.go`、`internal/app/types.go` | 生产Game新报价／三入口与纯FX缓存分域；应用版本0.17.24。现宿主原型目录和编辑保存代码不预先改。 |
 | C／测试 | 新`internal/sceneimport/ribb_native_integer_wire_r45_test.go`、`internal/app/ribb_native_integer_wire_r45_test.go` | 两Game生产源、两个纯FX缓存请求顺序、源身份／预算、实际PRE2原型及CRT、作者／Abort／暖冷恢复。 |
+| C／测试修复补授 | `internal/sceneimport/source_version_r30_test.go` | 仅给已选`game_and_legacy_mixed_geos`的同源逻辑身份断言补齐现行PV／RV／RS／RT包装，保共享源、版本及其他原有门；形成时`sourceRecords`不改。 |
 | C／文档 | 本页、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md` | 本次仅更新上述五页状态；R17、R44及更早已封报告／计划只读。 |
 
 本轮不改`internal/render`生产实现、`internal/app`原型／随机／恢复生产实现、GUI、HTTP／MCP协议或保存writer。若正式源审发现必需改动，先以实际调用链和失败后果交根审，不靠假想并行路径预加防御。
@@ -97,6 +98,16 @@ C通过同源普通／岸浪Game实际请求、pureFX两加载顺序及受影响
 
 每包每mode只编译一次，CPU与fresh race各实际执行上述9组：四包full各一组、mdx的三个单主partial各一组、scene与app各一个单主partial。逐主／直接子／terminal核exit、fail、skip及race日志；完整旧主的具体叶与分层选择已由根静态审定，实际runner及matcher仍须按冻结选择和来源门核准，材料不齐不执行，不用跨层regex掩盖缺项。复验只针对实际失败及受影响范围，失败先收齐定位。沿R44预算CPU180s／race600s／GPU180s，编译另计；R44实测执行分别12.8963908s／58.9734754s／3.0395512s，仅供选择和复用成本比较，不作为R45通过或耗时预测。只跑直接受影响集合，不跑整仓／FW或旧大矩阵。
 
+### 首轮CPU结果与限定修复
+
+根以来源`5d50c95ba3979a5e64c92dc51bd4220e53434943`执行[CPU首轮9组](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r2/summary.json)：22／25主、94／97直接子通过，3主3子失败，skip为0；失败后续断言不视为通过。正式产品构建、fresh race、GPU、HTTP、保存及冷开仍未执行。唯一选择、旧sourceRecords、独立夹具及旧gold保持；修后根核实际来源并按三个失败主重置子项，限定复验失败及直接影响，不把两批拼成一次完整运行。
+
+根已裁定仅修三个测试，不改生产门或删断言，实际进度见[施工表](CONSTRUCTION-PLAN.md#当前状态)：
+
+- 新scene测试的`native_ordinary_and_shore_same_source`在`.mdx`缺席时调用的客户端夹具缺严格来源能力；fallback改用既有`r32ShoreImporter`，通过严格来源接口明确查询夹具中的客户端缺席，再按既有二进制分派核`.mdl`候选，保普通／岸浪同源和mode2／3断言。
+- 旧`internal/sceneimport/source_version_r30_test.go`的`game_and_legacy_mixed_geos`仍将Game逻辑源期望停在N(S(M(L)))；按现行合同及已有独立helper依序补PV、RV、RS、RT，保SharedKey、RuntimeSourceKey、版本、缓存及其他原有断言。该源是冻结选择表所列旧文件，本次为白名单新增的限定变动。
+- 新app测试的`author_undo_redo_abort_pending_and_warm`在首次作者更新后未承接完整同体地形镜像，Undo桥接触发版本冲突；保`TopologyReady`，沿既有CPU接纳顺序承接Terrain、Blight、Native及作者镜像，核同Doc／revision／Order与运行体一致，再继续Undo／Redo、Abort、pending及暖恢复原断言。此处只模拟CPU接纳，不冒真实GPU Apply。
+
 ## 6. GPU与公开作者、保存、冷开
 
 B唯一GPU主`TestR45GameRIBBNativeIntegerWireGPU`、0直接子：两个A事前冻结的独立MDX raw，分别mode2／3、各两8B键 `(0,1)/(2,2)`、gid−1，Game RT1，Rows／Columns=2、rate4／life2、HA／HB各32、gravity0、白ARGB；SEQ0..2、held frame1。单scene／copy、512²，三真实pose的Increment0／250／250、Tick0／250／500，两对象Y−80／48、Z256，三pose X0／32／64；其余相机和物理输入按[R44冻结合同](../tmp/r44-game-ribb-krtx-20261029/b/final-contract-r0.json)，只将两raw改为native mode2／3、两Game及两蓝控点。各20顶点／6个WORD索引，总40／12；完整WORD→u32、两条6 DWORD排序行、实际纹理绑定／pipeline和receipt均按独立expected核。Open前透明旁录传给FW的真实纹理及sampler创建请求，将返回ref与实际draw纹理关联；该旁录不声称读取GPU驱动内部sampler状态。两条run各32B push，共64B；每条8 DWORD均为`[0xffffffff,256,13,1,1,0,0,0]`。沿R44现相机与4×4红／蓝／蓝／红atlas，slot1的U=[0,.5]、V=[.5,.5625]；(160,96)、(160,352)各9×9均为RGBA(0,0,255,255)、tol0，总162点。原输入与Sorted各按真实目录断言，不用排后值冒原顺序。
@@ -111,7 +122,9 @@ B唯一GPU主`TestR45GameRIBBNativeIntegerWireGPU`、0直接子：两个A事前�
 
 本页起草基线0a0d7b0；实际旧产品／成功功能保f9bd70a，实施检查点、工作区及未来构建来源以当时事实记录。持久testdata的原始输入与独立expected须在首个被测运行及第一检查点之前形成、审定并冻结，随完整实现一同提交；根审完整实现与测试后保存第一检查点。GPU／HTTP一次性原始输入、expected与工具来源可在检查点后准备，但必须在各自首次实际执行之前独立审定并冻结，不能从got回填。产品、侧车、CPU／race／GPU、HTTP必须绑定各自真实来源。按Git提交／路径／diff及大小／mtime核源，不算文件hash；Identity／Receipt原有摘要语义不变。来源漂移时先定位并重绑受影响证据，不绕过门或用后置维护SHA冒实际构建。
 
-[唯一选择表](../tmp/r45-game-ribb-native-wire-20261029/root/selection-plan-r0.json)的`sourceRecords`是形成时的实施前基线，不是未来运行时的元信息。A已审白名单允许R30／R39／R40三个旧测试文件只将四处`SourceAssetParseABI`断言由2机械改为3；B增授的`renderer_gpu_test.go`仅限上述可选Open前观察hook。完整实现后根须逐diff核实上述限定改动，并记录实际运行时提交、工作区及路径／大小／mtime。经核准的该直接改动不得仅因与基线元信息不同而误判异常；不得改写旧`sourceRecords`或绕过来源门，其它漂移按真实依赖单独定位。
+[唯一选择表](../tmp/r45-game-ribb-native-wire-20261029/root/selection-plan-r0.json)的`sourceRecords`是形成时的实施前基线，不是未来运行时的元信息。A已审白名单允许R30／R39／R40三个旧测试文件只将四处`SourceAssetParseABI`断言由2机械改为3；B增授的`renderer_gpu_test.go`仅限上述可选Open前观察hook。首轮CPU后另补授`internal/sceneimport/source_version_r30_test.go`的上述唯一身份层修复。根须逐diff核实上述限定改动，并记录实际运行时提交、工作区及路径／大小／mtime；不改写旧`sourceRecords`或绕过来源门，其它漂移按真实依赖单独定位。
+
+CPU前置运行器曾两次在测试和测试编译前退出：[r0](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r0/summary.json)错误拒绝带日期的telemetry off模式文件；[r1](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r1/summary.json)错误要求`go env GOENV`必须输出off，实际为空。两次均未执行测试；相应模式与子进程环境门修复后才执行上述r2首轮。根一次以`git diff --no-index`比较临时脚本时输出Git对象摘要，不符合本项目禁止文件hash约定，不能计为合规来源核验；随后改用[直接文本对照](../tmp/r45-game-ribb-native-wire-20261029/root/runner-mode-fix-review-r1.json)。
 
 运行前逐项核所选旧测试及实际helper的来源：R44四包CPU入口读取`tmp/r44-game-ribb-krtx-20261029/a/cpu-expected-r1.json`，测试硬校1552209B及mtimeNS 1793279290783732400；R44 scene另调用R41原`tmp/r41-game-pre2-visibility-20261029/a/cpu-expected-r0.json`，其helper硬校107977B及mtimeNS 1793241244450467600。B旧R43 consumer读取`tmp/r43-game-ribb-scalars-20261029/a/cpu-expected-r1.json`；A的R39子读取`tmp/r39-game-geos-sort-key-20261029/a/cpu-expected-r0.json`，R40两子读取`tmp/r40-game-txan-20261029/a/cpu-expected-r1.json`。R39测试核绝对路径／Frozen结构，R40测试锁指定绝对路径／Frozen结构，不误称二者均硬校mtime；根另记录各实际大小和mtime。旧R44 runner对R40给过r0，不能复用该环境值冒本次A所需r1。新testdata只使新R45用例自足，不能让这些旧测试脱离原件；缺失／漂移按工具输入问题记录，不替换旧gold或称全套可无tmp重跑。适配runner须逐一核实际helper依赖，未选择旧项才可移除对应绑定，并记录依据。
 

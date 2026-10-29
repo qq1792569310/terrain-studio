@@ -170,7 +170,7 @@ func TestR45SceneGameKRTXNativeWireLoading(t *testing.T) {
 			files, _ = r45SceneFiles(c)
 			files["native.mdl"] = files["native.mdx"]
 			delete(files, "native.mdx")
-			fallback, _ := r3Importer(files)
+			fallback, _ := r32ShoreImporter(files)
 			actual, selected, err := fallback.modelGameShore(&Profile{Path: "native.mdl", Life: 255})
 			if err != nil || selected.Selected != "native.mdl" || selected.Format != mdx.ClassicBinaryMDX || actual.Ribbon == nil || actual.Ribbon.Info().Key != ordinary.Ribbon.Info().Key {
 				t.Fatal("岸浪mdl候选没有按真实二进制合同读取", id, selected, err)
