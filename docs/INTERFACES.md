@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R49 Game普通节点LockZ限定合同
+
+[R49计划](R49-GAME-LOCKZ-PLAN.md)在现ClassicNodeGameArithmetic内只修源0x40／compiled mode0x20的LockZ及直接旋转应用门，Full／LockX／LockY优先及Legacy有限路径保持。无新enum、Info、State、clock、DTO、公共API或预算字段；沿现Camera／World、共同NodePoseResult及三消费者强门。私有nodeRotationSample／hintRotation同一次选键返回值加rotationWrite，真实pair的a!=nil为true；缺轨／compiled0／local空窗为false，单键／多键含mode3为true。原nodeRotation保值签名，TXAN不换应用门；Game先DNI restore后依bool跳过无写identity乘，Legacy薄入口传true，不加T／S门或公开carrier。
+
+当前设计身份为Game完整node definition v4、共同NodePose plan三left tag v2、GameClassicNodeSourceKey v4及scene冷view suffix v4；格式与包装顺序保持，PRE2／Ribbon物理key、RuntimeSourceKey／SharedKey、canonical／prototype与CRT不拆。NodePose结果仍只按实际矩阵形成BodyKey；无新分配，原字节Quote／visitor和128/节点＋8/键Work上界保持。旧轮下述v3等为形成时合同，不作当前策略入口；实施授权与进度只见施工表。
+
 ## R47 KRCO local F0 hint限定合同
 
 [R47计划](R47-KRCO-LOCAL-HINT-PLAN.md)只扩现RIBBScalarGame的KRCO选择职责：compiled local轨、F0、有效非空窗口时，在原ribbonSample前把trackCache[4]设window.First；F1／global／空窗／无compiled／Legacy不新增重置。单键也先重置，原ratio／四mode值叶／packer／旧alpha副作用不改，无新API、enum、字段、clock或carrier。

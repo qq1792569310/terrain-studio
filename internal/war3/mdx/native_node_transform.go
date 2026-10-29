@@ -238,7 +238,17 @@ func nativeNodeCross(a, b [3]float32) [3]float32 {
 	}
 }
 
-func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]float64) (nativeNodeMatrix, error) {
+func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]float64, domain ClassicNodeDomain) (nativeNodeMatrix, error) {
+	if domain == ClassicNodeGameArithmetic && billboardKind(flags) == 0x40 {
+		// 77EA10的两组零长归一与780070实参形成两NaN列及001列；不承诺原机payload。
+		basis := nativeNodeIdentity()
+		nan := float32(math.NaN())
+		for row := 0; row < 3; row++ {
+			basis[row], basis[4+row] = nan, nan
+		}
+		_ = nativeNodeReset(&oriented, 4)
+		return nativeNodeMultiply(oriented, basis), nil
+	}
 	facing, err := nativeNodeUnit([3]float32{-float32(direction[0]), -float32(direction[1]), -float32(direction[2])})
 	if err != nil {
 		return oriented, err
@@ -360,10 +370,10 @@ func NativeNodeTransform(parent [16]float64, pivot, parentPivot, translation, sc
 // 内部父矩阵来自已验证根或上一节点的有限仿射输出，不反复导出并重新解析。
 // 原输入/CameraAnchored/reset/旋转/公告板/缩放/末尾有限诊断顺序保持。
 func nativeNodeTransformPrepared(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix) (stack, world nativeNodeMatrix, err error) {
-	return nativeNodeTransformPreparedForNodeDomain(matrix, pivot, parentPivot, translation, scaling, rotation, flags, context, preparedBasis, preparedRotation, ClassicNodeLegacy)
+	return nativeNodeTransformPreparedForNodeDomain(matrix, pivot, parentPivot, translation, scaling, rotation, flags, context, preparedBasis, preparedRotation, ClassicNodeLegacy, true)
 }
 
-func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix, domain ClassicNodeDomain) (stack, world nativeNodeMatrix, err error) {
+func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, parentPivot, translation, scaling [3]float32, rotation [4]float32, flags uint32, context NativeNodeContext, preparedBasis, preparedRotation *nativeNodeMatrix, domain ClassicNodeDomain, rotationWrite bool) (stack, world nativeNodeMatrix, err error) {
 	for ordinal, values := range [][]float32{pivot[:], parentPivot[:], translation[:], scaling[:], rotation[:], context.Root.Scale[:], context.Root.Translation[:]} {
 		if domain == ClassicNodeGameArithmetic && (ordinal == 2 || ordinal == 3 || ordinal == 4) {
 			continue
@@ -405,6 +415,10 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 				return restoreErr
 			}
 		}
+		// 77B560先独立restore，再由77AE30的本次返回门决定是否调用1AAC70。
+		if domain == ClassicNodeGameArithmetic && !rotationWrite {
+			return nil
+		}
 		rotationMatrix := nativeNodeMatrix{}
 		if preparedRotation != nil {
 			rotationMatrix = *preparedRotation
@@ -416,14 +430,14 @@ func nativeNodeTransformPreparedForNodeDomain(matrix nativeNodeMatrix, pivot, pa
 		return nil
 	}
 	if flags&8 != 0 {
-		matrix, err = nativeNodeBillboard(matrix, flags, context.CameraDirection)
+		matrix, err = nativeNodeBillboard(matrix, flags, context.CameraDirection, domain)
 		if err == nil {
 			err = rotate()
 		}
 	} else {
 		err = rotate()
 		if err == nil && flags&0x70 != 0 {
-			matrix, err = nativeNodeBillboard(matrix, flags, context.CameraDirection)
+			matrix, err = nativeNodeBillboard(matrix, flags, context.CameraDirection, domain)
 		}
 	}
 	if err != nil {

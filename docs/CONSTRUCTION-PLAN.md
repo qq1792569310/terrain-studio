@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R48环境与普通渲染候选只读审定，本批仅三文档限定维护、不授产品。[R47 KRCO local F0 hint](R47-KRCO-LOCAL-HINT-PLAN.md)两检查点已保存、限定功能验收通过，清理未闭。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 最近实际构建与限定验收为0.17.26，产品来源`8e0cd20c690067bed7db632c282097c1d2f58ddb`，执行时clean；前版0.17.25保[原实际来源](ACCEPTANCE-0.17.25.md)，维护不替代构建。 |
-| 阶段 | 本次仅按[A](../tmp/r48-native-environment-20261030/a/environment-candidate-r0.md)、[B](../tmp/r48-native-environment-20261030/b/environment-render-candidate-r0.md)、[C](../tmp/r48-native-environment-20261030/c/scene-host-audit-r0.md)有界源审记录已收与连接缺口；候选不足以立即放行完整模块，不推全库无其它可做。无新构建／功能验证，最近限定验收仍为[0.17.26](ACCEPTANCE-0.17.26.md)。 |
-| 基线提交 | R47计划＋完整实现及实际产品／测试来源为`8e0cd20c690067bed7db632c282097c1d2f58ddb`，验收维护检查点为`6529129`；R48接续该检查点，开始时clean。维护提交不替代实际构建来源。 |
-| 允许的未提交改动 | 仅`docs/NATIVE-EVIDENCE-REQUEST-R17.md`日期追加、`docs/CONSTRUCTION-PLAN.md`顶部当前表及`README.md`既有证据入口；产品／测试／其它合同冻结，保旧gold与无关文件。 |
-| 本批白名单 | 仅上述三文件限定维护；不新增平行需求单、产品计划、接口、版本或测试。R47原产品与直接测试范围保[R47第4节](R47-KRCO-LOCAL-HINT-PLAN.md#4-精确白名单与所有权)，实际EXE、侧车、PNG／receipt、SaveAs及原失败记录受保护。 |
-| 下一步 | 按[R17 R48精确连接](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r48续记game日时到dnc的精确连接与已收边界)等待Game日时世界初值／速度／冻结回绕到Terrain／Unit DNC实际采样caller；雾沿原单条上游请求，局部灯保已收端点与桥边界，双flush容器归属不足。可继续审其它具名直接证据，不授本次候选产品；19C140单叶精度原请求保持。 |
-| 禁做项 | owner当前只做三文档维护，不运行Git、Go/build、测试或产品，不改产品／测试／其它合同，不清理、读或stat配置、算文件hash或取原PE／IDA证据，不派生换模型。旧拒清不绕过，根负责串行Git。 |
-| 待证假设 | Game世界日时到DNC采样连接、环境雾上游、局部灯对象桥及衰减来源、双flush实际对象容器归属仍未闭；KRCO完整算术／19C140 RGB与旧alpha实际精度、原Game像素、其它factory／效果及正常Close／device-loss保原边界，不把局部缺证列成总目标共同阻断。 |
-| 最近验证 | [根收口](../tmp/r47-game-ribb-color-20261030/root/closure-r0.json)与[0.17.26限定报告](ACCEPTANCE-0.17.26.md)保clean8e0源码和分层结果；R48仅核源、文义及受改链接，未运行功能。[R47清理](../tmp/r47-game-ribb-color-20261030/root/cleanup-result-r0.json)未尝试、删除0，旧拒清边界保持；tmp[r1快照](../tmp/r47-game-ribb-color-20261030/root/tmp-budget-r1.json)形成时10947210B／128MiB，非实时。 |
+| 轮次 | [R49 Game普通节点LockZ](R49-GAME-LOCKZ-PLAN.md)已由根审定并整批授权实施；完成后保存第一检查点，再集中限定验收。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 目标0.17.27；最近实际构建与限定验收仍为[0.17.26](ACCEPTANCE-0.17.26.md)，产品来源`8e0cd20c690067bed7db632c282097c1d2f58ddb`、执行时clean。维护不替代构建，不预填本轮产品通过。 |
+| 阶段 | [根设计审定](../tmp/r49-game-node-camera-20261030/root/design-review-r0.json)通过，整批实现与根源审合批中。普通树E290→FB40，FD10为独立同核caller，BB80为内部平移消费者；LockZ与同次pair私有rotationWrite、C资源／版本接线已落，T／S不扩。尚待根集中功能验收，不造新clock或API。 |
+| 基线提交 | 根交付本轮HEAD `c7edaa1`、clean，R47两检查点与R48三文档维护已保存；最近实际产品／测试源仍为`8e0cd20c690067bed7db632c282097c1d2f58ddb`。C未运行Git，后续维护不替代实际构建来源。 |
+| 允许的未提交改动 | 仅R49第4节审定产品／直接测试及本轮五维护文档；临时工具／独立预期只写`tmp/r49-game-node-camera-20261030/`。未授路径、其它合同与旧gold冻结。 |
+| 本批白名单 | 精确路径见[R49第4节](R49-GAME-LOCKZ-PLAN.md#4-精确白名单与所有权)：A八逻辑产品＋一中文注释＋新测试，B源marker／必要旧期待／两新测试／版本，C版本／node缓存suffix／八旧当前source期待与新scene共享测试；维护仅计划／本表／INTERFACES／D01／README，不扩host／D02。A／C sol max、B terra max。 |
+| 下一步 | A／B／C完整实现与必要静态检查后冻结，根源审保存第一检查点；集中选择与独立GPU预期按实际声明冻结。旧R45 HTTP输入仅作接线／作者／暖恢复／保存冷开回归，精确LockZ由直接CPU／唯一GPU证，不新MPQ。 |
+| 禁做项 | owner仅在根实际隔离环境做必要gofmt／生产包build及新受改测试一次类型检查，不执行测试函数、产品／HTTP／GPU、Git或清理；八旧机械字面量不逐文件另检。不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，不派生换模型。旧拒清不绕过，根负责串行Git。 |
+| 待证假设 | 当前无新相机对象桥或blend状态假设；无轨子与显式identity的直接区别已入同批设计，实施后仍待真实消费者与集中验收，不用identity轨绕过。Full／X／Y／Legacy／CameraAnchored不扩。R48环境精确连接与19C140单叶沿[R17原台账](NATIVE-EVIDENCE-REQUEST-R17.md)保留，不重扫或列成本轮共同前置；原Game像素／全FP／正常Close等保原边界。 |
+| 最近验证 | A[mdx静态检查](../tmp/r49-game-node-camera-20261030/a/static-r0/result.json)及C[app生产编译／新scene一次gopls](../tmp/r49-game-node-camera-20261030/c/static-r1/result.json)均exit0，实际本轮telemetry off；C[r0工具解析失败](../tmp/r49-game-node-camera-20261030/c/static-entry-failure-r0.json)发生在Go／gofmt／gopls前，原件保留，r1仅修工具解析并换新槽。尚未执行测试函数／产品。最近限定功能证据保[0.17.26报告](ACCEPTANCE-0.17.26.md)，R47未尝试清理、旧拒清保持；本轮tmp上限128MiB，共享cache除外，版号.27使用新verification槽。 |
 
 ## 本次维护更正记录
 

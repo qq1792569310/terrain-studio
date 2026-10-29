@@ -76,9 +76,12 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 		}
 		t := n.trs.translation.nodeVector(input.Time, d.sequences, d.globals, [3]float32{}, d.info.NodeDomain)
 		scale := n.trs.scaling.nodeVector(input.Time, d.sequences, d.globals, [3]float32{1, 1, 1}, d.info.NodeDomain)
-		q := n.trs.rotation.nodeRotation(input.Time, d.sequences, d.globals, d.info.NodeDomain)
-		rotation := classicMatrix16(classicQuaternion48(q))
-		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, d.info.NodeDomain)
+		q, rotationWrite := n.trs.rotation.nodeRotationSample(input.Time, d.sequences, d.globals, d.info.NodeDomain)
+		var rotation nativeNodeMatrix
+		if rotationWrite {
+			rotation = classicMatrix16(classicQuaternion48(q))
+		}
+		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, parentPivot, t, scale, q, n.flags, context, &root.basis, &rotation, d.info.NodeDomain, rotationWrite)
 		if e != nil {
 			return ClassicSample{}, fmt.Errorf("视觉节点%d：%w", i, e)
 		}

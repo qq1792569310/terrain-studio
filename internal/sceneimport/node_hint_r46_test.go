@@ -34,13 +34,14 @@ func TestR46SceneNodePoseAliasAndViewIdentity(t *testing.T) {
 				t.Fatal("R46节点view改变物理来源或污染Legacy", err)
 			}
 			base := render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))
+			v4 := render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v4", base))
 			v3 := render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v3", base))
 			v2 := render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base))
 			wrap := func(key render.LogicalSourceKey) render.LogicalSourceKey {
 				return r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(key, mixed), mixed), mixed), mixed)
 			}
-			if game.SourceKey != wrap(v3) || game.SourceKey == wrap(v2) {
-				t.Fatal("R46正式节点逻辑源未独立升级v3")
+			if game.SourceKey != wrap(v4) || game.SourceKey == wrap(v3) || game.SourceKey == wrap(v2) {
+				t.Fatal("正式节点逻辑源未独立升级v4或混用了旧v3／v2")
 			}
 			old := &Prepared{Scene: render.InitialScene{Models: []render.ModelAsset{game}}}
 			fresh := &Prepared{Scene: render.InitialScene{Models: []render.ModelAsset{game}}}

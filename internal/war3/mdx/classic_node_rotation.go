@@ -4,12 +4,18 @@ import "math"
 
 // 节点KGRT使用77AE30的调用方初值；TXAN由材质分派借同核，Legacy仍走原rotation。
 func (t *classicTrack) nodeRotation(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, domain ClassicNodeDomain) [4]float32 {
+	value, _ := t.nodeRotationSample(time, sequences, globals, domain)
+	return value
+}
+
+// 77AE30有pair即返回1，mode3保identity值也不取消实际矩阵调用。
+func (t *classicTrack) nodeRotationSample(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, domain ClassicNodeDomain) ([4]float32, bool) {
 	identity := [4]float32{0, 0, 0, 1}
 	if domain != ClassicNodeGameArithmetic {
-		return t.rotation(time, sequences, globals, identity)
+		return t.rotation(time, sequences, globals, identity), true
 	}
 	a, b, ratio, count, step := t.nodePair(time, sequences, globals)
-	return t.nodeRotationPair(a, b, ratio, count, step)
+	return t.nodeRotationPair(a, b, ratio, count, step), a != nil
 }
 
 func (t *classicTrack) nodeRotationPair(a, b *TrackKey, ratio float32, count int, step bool) [4]float32 {

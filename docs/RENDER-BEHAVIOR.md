@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R49 Game普通节点LockZ消费合同
+
+[R49计划](R49-GAME-LOCKZ-PLAN.md)使Game源LockZ按已证mode0x20形成退化基，并补直接旋转应用门；Full／LockX／LockY、Legacy与CameraAnchored保原。identity父／实例、零pivot的直接见证是NodeStack前两列六NaN、第三列001、平移000，World后继平移三NaN；不能照261摘要写成48B全NaN，也不固定符号／payload。无KGRT／compiled0／local空窗子在原DNI restore后不额外乘identity，可保父矩阵有限第三列；显式identity键为真实有写，必须应用并保相应NaN传播，不以值相同混淆无写。T无轨平移与S乘1保原。
+
+GEOS／PRE2／RIBB继续消费同一次真实NodePose，沿现Game可信IEEE、保守bounds及单坏顶点clip政策，保实际出生／ring／索引／旧flight；已有世界粒子和旧尾不因新pose全量改写。Active paused相机仍先SetView再新pose，同相机失败重送只重封；没有新host相机或平行时钟。旧HTTP输入只证明公开接线／保存冷开，精确轴锁由定向CPU／唯一GPU承证，不冒原Game像素或完整目标完成。
+
 ## R47 KRCO local F0 hint消费合同
 
 [R47计划](R47-KRCO-LOCAL-HINT-PLAN.md)仅使ScalarGame的compiled local KRCO在真实F0与有效非空窗口先重设slot4 hint为First，再沿原ribbonSample／packer写PackedARGB。F1自然历史、global、Legacy、值叶／alpha副作用与通道原样；pose=false／重送不采样。颜色仍经原32B draw push调制整个strip，不为RibbonVertex添色字段。

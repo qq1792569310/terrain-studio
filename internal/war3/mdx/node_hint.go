@@ -97,7 +97,7 @@ func (t *classicTrack) hintVector(time ClassicTime, sequences []ClassicSequenceI
 	return t.nodeVectorPair(a, b, ratio, count, step, fallback)
 }
 
-func (t *classicTrack) hintRotation(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, preF bool, hint *uint32) [4]float32 {
+func (t *classicTrack) hintRotation(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, preF bool, hint *uint32) ([4]float32, bool) {
 	a, b, ratio, count, step := t.hintPair(time, sequences, globals, preF, hint)
-	return t.nodeRotationPair(a, b, ratio, count, step)
+	return t.nodeRotationPair(a, b, ratio, count, step), a != nil
 }

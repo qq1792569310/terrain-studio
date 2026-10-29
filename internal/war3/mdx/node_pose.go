@@ -113,7 +113,7 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
-	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v1"))
+	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v2"))
 	h.Write(source[:])
 	var key [8]byte
 	binary.LittleEndian.PutUint32(key[:4], uint32(options.Format))
@@ -298,6 +298,7 @@ func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepar
 		t, s, r := ribTrackTime(n.trs.translation, input.Time, body.globals), ribTrackTime(n.trs.scaling, input.Time, body.globals), ribTrackTime(n.trs.rotation, input.Time, body.globals)
 		translation, scale := [3]float32{}, [3]float32{1, 1, 1}
 		q := [4]float32{0, 0, 0, 1}
+		rotationWrite := false
 		binding := d.bindings[i]
 		var hint *nodeHint
 		if binding.bank == 1 {
@@ -308,14 +309,17 @@ func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepar
 		if hint != nil {
 			translation = n.trs.translation.hintVector(t, d.sequences, d.globals, translation, input.PreF, &hint.left[0])
 			scale = n.trs.scaling.hintVector(s, d.sequences, d.globals, scale, input.PreF, &hint.left[2])
-			q = n.trs.rotation.hintRotation(r, d.sequences, d.globals, input.PreF, &hint.left[1])
+			q, rotationWrite = n.trs.rotation.hintRotation(r, d.sequences, d.globals, input.PreF, &hint.left[1])
 		} else {
 			translation = n.trs.translation.nodeVector(t, d.sequences, d.globals, translation, input.NodeDomain)
 			scale = n.trs.scaling.nodeVector(s, d.sequences, d.globals, scale, input.NodeDomain)
-			q = n.trs.rotation.nodeRotation(r, d.sequences, d.globals, input.NodeDomain)
+			q, rotationWrite = n.trs.rotation.nodeRotationSample(r, d.sequences, d.globals, input.NodeDomain)
 		}
-		rotation := classicMatrix16(classicQuaternion48(q))
-		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain)
+		var rotation nativeNodeMatrix
+		if rotationWrite {
+			rotation = classicMatrix16(classicQuaternion48(q))
+		}
+		stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain, rotationWrite)
 		if e != nil {
 			return nil, nil, e
 		}

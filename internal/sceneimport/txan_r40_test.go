@@ -279,12 +279,12 @@ func TestR40SceneGameTXANResourceIdentity(t *testing.T) {
 				}
 				source := r38SceneProtocol("game-geos-material-source-v3", legacy.SourceKey)
 				source = r38SceneProtocol("game-geos-scalar-source-v1", source)
-				source = r38SceneProtocol("game-model-node-arithmetic-source-v3", source)
+				source = r38SceneProtocol("game-model-node-arithmetic-source-v4", source)
 				if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(source), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
 					t.Fatal("正式M3逻辑源未同步")
 				}
 				for cache, cached := range i.modelCache {
-					if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(cache, "|material=game-d3d9-v3|scalar=game|node=game-arithmetic-v3") {
+					if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(cache, "|material=game-d3d9-v3|scalar=game|node=game-arithmetic-v4") {
 						t.Fatal("TXAN仍借旧材质cache", cache)
 					}
 				}
