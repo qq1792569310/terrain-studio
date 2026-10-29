@@ -156,7 +156,7 @@ func TestR55PRE2MotionGPU(t *testing.T) {
 		t.Fatal("R55独立GPU表无效", err)
 	}
 	cpu := v3.R55TestReadCPU(t)
-	if !reflect.DeepEqual(oracle.Sources, cpu.Sources) || oracle.World != cpu.World || oracle.Birth != cpu.Birth || oracle.View.Eye != ([3]float64{0, -64, 64}) || oracle.View.Target != ([3]float64{}) || oracle.View.FOV != math.Pi/6 || oracle.View.Near != 4 || oracle.View.Far != 1024 || oracle.View.Width != 512 || oracle.View.Height != 512 || len(oracle.Controls) != 2 {
+	if !reflect.DeepEqual(oracle.Sources, cpu.Sources) || oracle.World != cpu.World || oracle.Birth != cpu.Birth || oracle.View.Eye != ([3]float64{0, -64, 64}) || oracle.View.Target != ([3]float64{}) || oracle.View.FOV != float64(math.Pi)/6 || oracle.View.Near != 4 || oracle.View.Far != 1024 || oracle.View.Width != 512 || oracle.View.Height != 512 || len(oracle.Controls) != 2 {
 		t.Fatal("R55独立GPU源／相机前提与CPU或计划不同")
 	}
 	wantVertices := [4][3]uint32{{0xbf000000, 0x3f000000, 0xc2b504f3}, {0xbf000000, 0xbf000000, 0xc2b504f3}, {0x3f000000, 0x3f000000, 0xc2b504f3}, {0x3f000000, 0xbf000000, 0xc2b504f3}}
