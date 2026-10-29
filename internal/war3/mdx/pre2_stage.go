@@ -30,11 +30,8 @@ func compilePRE2Stages(p ParticleEmitter2) ([2]PRE2Stage, error) {
 		}
 		w := &s.Words
 		w[10], w[11] = math.Float32bits(start), math.Float32bits(end)
-		duration := p2sub(p2f(end), p2f(start))
-		reciprocal := float32(math.Inf(1))
-		if duration.Sign() != 0 {
-			reciprocal = p2store(p2div(p2f(1), duration))
-		}
+		duration := float32(end - start)
+		reciprocal := float32(float32(1) / duration)
 		w[9] = math.Float32bits(reciprocal)
 		w[12], w[13] = colors[i], colors[i+1]
 		for channel := 0; channel < 4; channel++ {

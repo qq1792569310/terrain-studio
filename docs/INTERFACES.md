@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R60 PRE2 duration倒数构造合同
+
+[R60计划](R60-NATIVE-PRE2-DURATION-PLAN.md)仅在两段各自word9先`duration=F(end-start)`再`inverse=F(1/duration)`，F为逐步f32；移除Sign零值强制+Inf，合法−0／零段／极小段按同一IEEE除法处理。cut／start／end／其余20word、R59完整采样及现Age／Stage选择保持，不加内部拒绝或NaN规范化。
+
+原21word／ABI1／签名／域／clock／SourceKey／缓存／原型／预算不变，不为刷新定义重建原型消耗RNG。RGB最终低8位使整数宽度不再是独立阻塞，但本组异常低byte类别未证，RGB构造不改、不假定饱和或indefinite；原账与旧gold／报告保持。授权与阶段只见施工表。
+
 ## R59 PRE2完整阶段采样合同
 
 [R59计划](R59-NATIVE-PRE2-STAGE-PLAN.md)只改现1A1040采样算术，PRE2Stage／Sample签名及21word构造保持。ratio依次f32(age−start)、乘reciprocal、乘.99f、加.005f；同一量化叶先将signed DWORD base／delta转f32，再逐f32乘、加base、加512后取`(Float32bits>>14)&255`，用于四个ARGB byte及两cell；scale先f32乘再加。repeat1直接用t，其它先f32(repeat×t)，无损扩f64交fmod模1，返回先f32再量化，不能把_CIfmod前后延迟store。

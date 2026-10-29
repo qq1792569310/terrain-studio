@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R60 PRE2 duration直接消费合同
+
+[R60计划](R60-NATIVE-PRE2-DURATION-PLAN.md)以life1／middle33400000隔离Stage1 word9：原inverse3f800001、旧3f800000；真实Age.5／Stage1经已验R59采样得ratio.5、repeat100／phase0／cell0，旧为近.5／phase3f7fff00／cell2。stage选择、R59采样、R58绘制及shader不改，实际quad／UV／颜色／WORD自然入现摘要。
+
+CPU Head源scale4／8／8先保真实Age0旧packet，再清40并+.5发布至Age.5 Stage1／slot0／StepSerial2，旧flight保持；GPU恒scale4沿正差出生，实际Age.5 Stage1／slot0／StepSerial1，不能套R59 Both／slot4或CPU暖起时序。九红点区别旧UV绿行、九黑点仅背景；输入原始粒子位型核同token packet正文，CPU模拟完成与真实GPU完成分开，不冒原机配对像素、RGB全闭或完整84B构造。授权与阶段只见施工表。
+
 ## R59 PRE2阶段采样消费合同
 
 [R59计划](R59-NATIVE-PRE2-STAGE-PLAN.md)完整修1A1040的ratio／四byte／scale／两atlas分支，每乘加及_CIfmod前后落f32，保外部有限Age、内部IEEE继续；duration／RGB构造不借本轮宣称已闭。真实snapshot的Age／Stage进入现采样再到完整quad／UV／颜色／WORD／绑定／packet，renderer／shader、R56步次及R58绘制叶不改，新bits自然进摘要，旧flight持原正文。
