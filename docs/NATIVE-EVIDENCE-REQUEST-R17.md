@@ -177,3 +177,11 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 当前后继问题转为native整数8B wire与V3现typed16B的内部parser完整模块设计；不在本维护改reader、源准入或增加拒绝／Legacy fallback，不重验[R44形成时raw1／unitRect结果](ACCEPTANCE-0.17.23.md)，不冒原Game配对像素或全DWORD范围已验。[同日晚间入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)列PREM、灯、附件、FoW／环境雾、天气及材质更正的各自证据边界，不另建台账或泛化索证。
 
 普通type0／3 M18资料已足以限定持久hint设计，不再向用户索取；V3实现及非单调历史验收仍未做。完整Goal active、KKWE未启动，先继续渲染路线，仅授说明维护，不预授R45实施，状态见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-30 R47续记：KRCO选择修复与19C140单叶精度边界
+
+本次仅在原台账追加一个精确精度缺项，不另立平行账。已交docs/306、KRCO wire／tag、`77F810→77A9E0→789EB0`的local F0重设链，以及旧`effects-stage2/evidence/ribbon-color-setter.json`中19C140完整反编译均已收，无须重复交付。306的“C8闭合”标题不等于该setter逐指令精度已证；[A有界查阅](../tmp/r47-game-ribb-color-20261030/a/candidate-r0.md#5-唯一当前实施先决缺证及有界检索范围)在具名work37／work44及旧color原件中未命中167B指令全文，不代表全机／全部历史或任何外部位置绝对未交。
+
+**唯一精确补项：Game `0x6F19C140`完整167B实际指令文本，或指出已有交付中的等价机器码文字。** 需覆盖RGB从乘255／加0.5到转换／最终DWORD写回的实际运算宽度与f32落存位置；同时覆盖旧alpha字段从提取到合并写回的完整实际路径、舍入／转换落点，以及解释这些步骤所必需的引用常数地址与原字节。仅函数目录／head／反编译或KRAL的19C0F0短体不能替代该叶；不要求重跑原软件、原PE、IDA、整引擎或新原机像素。
+
+这只约束以后完整KRCO RGB／旧alpha setter精度候选。当前[R47限定选择修复](R47-KRCO-LOCAL-HINT-PLAN.md)只在有compiled local KRCO且F0／有效非空窗时先设hint为First，沿现ribbonSample／packer；mode0端点0／1与alpha80见证不依赖该未闭叶。0.7、alphaFF或其它完整mode精度不纳本轮，也不把这个缺项升级为F0选择修复或全部渲染的共同前置。阶段／产品授权仍只见施工顶部，既封报告保持。

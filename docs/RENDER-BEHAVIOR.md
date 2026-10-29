@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R47 KRCO local F0 hint消费合同
+
+[R47计划](R47-KRCO-LOCAL-HINT-PLAN.md)仅使ScalarGame的compiled local KRCO在真实F0与有效非空窗口先重设slot4 hint为First，再沿原ribbonSample／packer写PackedARGB。F1自然历史、global、Legacy、值叶／alpha副作用与通道原样；pose=false／重送不采样。颜色仍经原32B draw push调制整个strip，不为RibbonVertex添色字段。
+
+独立mode0端点见证使用alpha80、非单调源帧0／128／32／160，显式seek150→50：Game末ARGB800000FF，旧／Legacy为8000FF00。实际emitter／push与同帧两strip由定向CPU／唯一GPU承证；混合后的像素按真实管线事前冻结，不把ARGB字直接当像素，也不冒原机配对图。0.7／alphaFF及完整19C140精度不入本轮施工，当前状态只见施工表。
+
 ## R46 Game普通节点持久hint消费合同
 
 [R46计划](R46-GAME-NODE-HINT-PLAN.md)把有证type0／3的KGTR／KGRT／KGSC选键历史接到一次真实逻辑pose；源序保留，local F0从窗口首、F1沿旧left，global保自身历史。各类型／ordinal及各实例独立，Legacy与其它节点类型保各自合同，精确边界以计划审定叶为准。

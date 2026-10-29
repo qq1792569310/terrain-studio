@@ -1,6 +1,6 @@
 package mdx
 
-// RIBBScalarDomain只选择普通Game kind4的KRHA/KRHB/KRAL调用者，不推断loader的flags&4降级profile。
+// RIBBScalarDomain选择普通Game三scalar调用者及KRCO的local F0 hint，不推断loader的flags&4降级profile。
 type RIBBScalarDomain uint8
 
 const (
@@ -14,7 +14,7 @@ func validRIBBScalarDomain(domain RIBBScalarDomain) bool {
 	return domain == RIBBScalarLegacy || domain == RIBBScalarGame
 }
 
-// QuoteScalarWork只报三scalar新增采样上界，仍由宿主与既有发布工作共用原wallet。
+// QuoteScalarWork报价三scalar采样及KRCO local F0重选上界，共用宿主原wallet。
 func (d *RibbonDefinition) QuoteScalarWork(domain RIBBScalarDomain) (uint64, error) {
 	if d == nil || !validRIBBScalarDomain(domain) {
 		return 0, riberr("Ribbon标量报价定义或执行域无效")
@@ -45,6 +45,21 @@ func (d *RibbonDefinition) QuoteScalarWork(domain RIBBScalarDomain) (uint64, err
 				if !valid {
 					return 0, ErrRibbonBudget
 				}
+			}
+		}
+		if t := emitter.tracks[4]; t != nil && t.compiledCount > 0 && t.global == -1 {
+			// 逐实际local绑定覆盖重置和从First重扫，不按共享轨指针去重。
+			k, valid := ribMul(uint64(t.compiledCount), 8)
+			if !valid {
+				return 0, ErrRibbonBudget
+			}
+			k, valid = ribAdd(k, 128)
+			if !valid {
+				return 0, ErrRibbonBudget
+			}
+			work, valid = ribAdd(work, k)
+			if !valid {
+				return 0, ErrRibbonBudget
 			}
 		}
 	}

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R46 Game普通节点持久hint](R46-GAME-NODE-HINT-PLAN.md)限定功能验收通过，临时构建产物清理未闭。完整War3 1.27视觉目标继续，达到高度一致后再做KKWE真实编辑；KKWE尚未启动。 |
-| 版本 | 最近实际构建／限定验收为0.17.25，产品来源`d160b605e7e3ffb475c6a89b098127ea429f9749`，构建时clean；0.17.24保其[历史实际来源](ACCEPTANCE-0.17.24.md)。维护提交不替代构建。 |
-| 阶段 | 本轮[限定报告](ACCEPTANCE-0.17.25.md)记录CPU与fresh race同10组19主32直接子通过、唯一GPU162点、真实HTTP四态作者／同Doc暖恢复／Save1、独立保存审计及同EXE新PID冷开Save0完成。两个自启PID已受控停止；这不是正常Close或完整War3视觉验收。 |
-| 基线提交 | 恢复基线`7551bd7`；计划＋完整实现及CPU／race／GPU／产品／HTTP实际来源均为`d160b605e7e3ffb475c6a89b098127ea429f9749`。验收维护检查点待根保存，不预填未来提交。 |
-| 允许的未提交改动 | 本次仅`docs/ACCEPTANCE-0.17.25.md`、本表、R46计划的实际入口／报告引用及README报告入口。产品／测试已冻结，保无关文件、旧gold、历史报告和第三方。 |
-| 本批白名单 | 本次四项验收维护；产品与直接测试原范围见[R46第5节](R46-GAME-NODE-HINT-PLAN.md#5-实现分工与路径)。实际EXE、侧车、GPU／HTTP图像和receipt、SaveAs及失败原件均保护。 |
-| 下一步 | 根保存本次验收维护检查点；A／B在`tmp/r47-game-ribb-color-20261030/`依据已交docs/306、R17范围纠错与现实现只读核KRCO候选，有直接算术／精度差异再完整设计。未授R47产品／新版本／功能，不以“C8闭合”标题外推等价。完整War3视觉继续，本轮及R45／R37受拒清理不重试绕过。 |
-| 禁做项 | 当前owner只做已授维护，不运行Git或功能，不改产品／测试，不清理、读或stat配置、算文件hash、取原PE／IDA证据，不派生换模型。串行Git由根负责。 |
-| 待证假设 | 三left仅覆盖本批编译可达BONE／HELP，CLID／其它节点及同源双reader并行不扩；原机配对像素、其它factory／效果、物理heap／driver峰值、正常Close／device-loss与完整War3视觉一致仍未闭。 |
-| 最近验证 | [0.17.25报告](ACCEPTANCE-0.17.25.md)：同clean d160b605完成限定功能门；原CPU参数入口／侧车Save目录门失败保原，产品／输入／gold未改。[清理](../tmp/r46-node-hint-20261030/root/cleanup-result-r0.json)自动审批blocked by policy、命令未派发，9测试二进制276431237B及构建work目录保留，删除0、未闭；[tmp快照](../tmp/r46-node-hint-20261030/root/tmp-budget-r0.json)形成时11962614B／256MiB，非实时。 |
+| 轮次 | [R47 KRCO local F0 hint](R47-KRCO-LOCAL-HINT-PLAN.md)限定选择修复设计。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 本轮目标0.17.26；最近实际构建与限定验收仍0.17.25，产品来源`d160b605e7e3ffb475c6a89b098127ea429f9749`，构建时clean，维护提交不替代构建。 |
+| 阶段 | 根已审定KRCO local F0非空窗重设slot4 hint、端点色／alpha80有限见证、RS source v2与精确清单，现放行A／B／C整批实施。只复用ScalarGame与现采样／packer，不等19C140完整精度另叶；尚无本轮功能验证。 |
+| 基线提交 | R46验收维护检查点`7c7f3db27a250bbb9bad725c8fa5e2dfa339721b`，根核保存后clean；实际0.17.25产品／测试来源仍d160b605，R47不预填实施提交。 |
+| 允许的未提交改动 | 已审[R47精确产品／直接测试](R47-KRCO-LOCAL-HINT-PLAN.md#4-精确白名单与所有权)及六项合同维护；`tmp/r47-game-ribb-color-20261030/`设计／工具适配／静态回执。既封R43／R46报告、旧gold和无关文件保持。 |
+| 本批白名单 | 本轮精确清单见[R47第4节](R47-KRCO-LOCAL-HINT-PLAN.md#4-精确白名单与所有权)，不从目录职责扩大授权。C仅Version与scene当前RS source helper，不扩宿主／框架。 |
+| 下一步 | 完成整批最小实现与必要隔离静态检查，根源审并保存计划＋完整实现，再集中限定验收。19C140完整167B精度需求不作F0选择修复前置，不重索已交306／反编译。 |
+| 禁做项 | owner不运行Git、测试函数／Go test或产品／HTTP／GPU；仅必要生产包静态build及受改测试一次gopls。不清理、读或stat配置、算文件hash、取原PE／IDA证据，不派生换模型。串行Git及后续集中验收归根。 |
+| 待证假设 | KRCO的0.7舍入／alphaFF等完整setter精度、全部mode精度及原机配对像素不在本次修复；19C140有界未命中全文不冒绝对未交。其它factory／效果、正常Close／device-loss和完整War3视觉一致仍未闭。 |
+| 最近验证 | C在R47隔离环境完成[必要app包静态build及受改scene测试文件一次gopls](../tmp/r47-game-ribb-color-20261030/c/static-r0/result.json)，均exit0；实际go-env为本轮telemetry／off与0.17.26新槽。本轮测试函数／CPU／race／GPU／产品／HTTP未执行，静态不冒功能通过。前轮[0.17.25限定结果](ACCEPTANCE-0.17.25.md)及[R46拒清](../tmp/r46-node-hint-20261030/root/cleanup-result-r0.json)保原，不重试绕过。 |
 
 ## 本次维护更正记录
 

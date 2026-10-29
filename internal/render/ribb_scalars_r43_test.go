@@ -445,7 +445,7 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 			a := R43TestCompileAsset(t, r43Source(c), 1, 60, c.HasGeometry)
 			b := R43TestCompileAsset(t, r43Source(c), 0, 60, c.HasGeometry)
 			h := sha256.New()
-			h.Write([]byte("game-ribb-scalars-source-v1\x00\x01"))
+			h.Write([]byte("game-ribb-scalars-source-v2\x00\x01"))
 			h.Write(b.SourceKey[:])
 			var want LogicalSourceKey
 			copy(want[:], h.Sum(nil))

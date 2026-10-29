@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R47 KRCO local F0 hint限定合同
+
+[R47计划](R47-KRCO-LOCAL-HINT-PLAN.md)只扩现RIBBScalarGame的KRCO选择职责：compiled local轨、F0、有效非空窗口时，在原ribbonSample前把trackCache[4]设window.First；F1／global／空窗／无compiled／Legacy不新增重置。单键也先重置，原ratio／四mode值叶／packer／旧alpha副作用不改，无新API、enum、字段、clock或carrier。
+
+GameRIBBScalarSourceKey的逻辑marker为v2，原包装顺序、同源物理Key／原型／RuntimeSourceKey保持；state／VisualKey／catalog／draw的ribb-scalars/1及现enum值1不改，无新digest。QuoteScalarWork在原Game式加128*Ec＋8*Kc，只计实际compiled local KRCO绑定，沿现wallet与pose-only一次报价，无Color／global／Legacy不增。
+
+端点色与alpha80的mode0真seek150→50给出独立ARGB800000FF／旧8000FF00见证，不依赖19C140完整167B指令。该setter的实际RGB／旧alpha舍入落点与常数另见[既有台账](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r47续记krco选择修复与19c140单叶精度边界)，不以306“C8闭合”标题外推全部精度。阶段与授权只见施工表。
+
 ## R46 Game普通节点持久hint接口
 
 [R46计划](R46-GAME-NODE-HINT-PLAN.md#3-跨-owner-接口合同)冻结NodePoseDefinition／NodeHintState／NodePoseResult／NodePosePrepareInput，复用现三个定义的受信节点正文；hint为type0／3两bank、每节点T／R／S三个uint32 left。普通无Ribbon实例复用scalarObjects目录，准入与ScalarDomain解耦并补真实World；派生无Ribbon沿effectModel，有Ribbon的hint只归现Ribbon候选，普通目录借结果，避免双carry或平行clock。当前编译零SEQS不发布local键，旧tuple不刷新分支不从本批入口到达，三left不冒原低层全域等价。

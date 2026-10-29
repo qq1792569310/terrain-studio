@@ -77,10 +77,10 @@ func GameRIBBVisibilitySourceKey(base LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
-// 三标量只在受信的完整来源最外包装一次，物理定义和原型保持。
+// 三标量及KRCO局部选键只在受信的完整来源最外包装一次，物理定义和原型保持。
 func GameRIBBScalarSourceKey(base LogicalSourceKey) LogicalSourceKey {
 	h := sha256.New()
-	h.Write([]byte("game-ribb-scalars-source-v1\x00\x01"))
+	h.Write([]byte("game-ribb-scalars-source-v2\x00\x01"))
 	h.Write(base[:])
 	var out LogicalSourceKey
 	copy(out[:], h.Sum(nil))

@@ -196,6 +196,14 @@ func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonContro
 	}
 	// KRCO保wire向量及其每分量FST；4AB119..139反序压参到708AB0。
 	// 708AB0的旧alpha走两次255，取低8位仍等原byte；RGB各只乘一次255。
+	// Game只纠正local F0的起点；原ratio、值叶及颜色量化继续沿既有兼容路径。
+	if scalarDomain == RIBBScalarGame && !F {
+		if t := e.tracks[4]; t != nil && t.compiledCount > 0 && t.global == -1 && c.sequence >= 0 && int(c.sequence) < len(t.windows) {
+			if window := t.windows[c.sequence]; window.Count > 0 {
+				r.trackCache[4] = window.First
+			}
+		}
+	}
 	if v, _, w := ribbonSample(e.tracks[4], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[4]); w {
 		r.argb = r.argb&0xff000000 | ribbonByte(v[2])<<16 | ribbonByte(v[1])<<8 | ribbonByte(v[0])
 	}
