@@ -126,8 +126,10 @@ func TestR51HostNodeNormalizationPublication(t *testing.T) {
 		}
 	})
 	t.Run("zero_scale_author_new_pose", func(t *testing.T) {
-		prepared, document := r51HostPrepared(t, "BillboardedLockX,", 0x10)
+		prepared, previous := r51HostPrepared(t, "BillboardedLockX,", 0x10)
 		owner, tick := r36HostOwner(t)
+		prepared, document := r16BootstrapAuthorDocument(t, owner, prepared, previous)
+		prepared = r33RuntimePrepared(prepared)
 		doc, clock, before := r36HostInstall(t, owner, tick, prepared)
 		paused := true
 		r36HostControl(t, clock, PlaybackControl{Paused: &paused})
