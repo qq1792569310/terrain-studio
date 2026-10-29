@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R61 PRE2 Tail完整调用算序](R61-NATIVE-PRE2-TAIL-PLAN.md)11路径已由根整批批准，进入完整实施；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
-| 版本 | 目标0.17.35，C已完成Version字面量，尚无本轮实际产品／功能结果；最近实际产品及限定验收为[0.17.34](ACCEPTANCE-0.17.34.md)，来源ba492dac、CLI／PE .34／AMD64，后置维护不替代实际构建。 |
-| 阶段 | [根整批批复](../tmp/r61-native-pre2-tail-20261030/root/batch-approval-r0.json)已审完整Tail caller统一逐f32、raw DWORD clamp、既有math.Sqrt原语边界及固定短集／唯一GPU合同；B完整实施，A审源／唯一表，C六路径完成并冻结。无本轮功能结论。 |
-| 基线提交 | R60收口已保存为`986b7cdb3aec12114f4c39cff0253f808707bf10`，根交付clean；旧实际产品与tmp工具各保原来源，不预填R61实现／验收SHA。 |
-| 允许的未提交改动 | 仅R61第3节11路径：B的Tail函数／两新测试／两版本资源，C的Version／五合同文档；A无产品路径。D02／AGENTS／R17及旧报告／gold／reference冻结，独立GPU表B写、A审、根首执行前冻结绑定。 |
-| 本批白名单 | A0／B5／C6共11路径整批已授，详[R61第3节](R61-NATIVE-PRE2-TAIL-PLAN.md#3-精确写集与固定cpurace)与根批复；C产品仅Version .35，其余为已审合同，无host／clock／cache变化。A／C sol max、B terra max，不派生。 |
-| 下一步 | owner完整实现与获准静态后冻结，根统一源审保存，再集中固定1包1组3主3子／6终态CPU／fresh race、另1主11点GPU及.35实际HTTP作者／暖恢复／Save审计／同EXE冷开。根正沿R60缩runner／十二工具，不冒本轮已准备／执行。 |
-| 禁做项 | owner不执行函数／产品／GPU／HTTP、Git或清理；B仅三个受改Go必要gofmt／两新test同次gopls一次／版本PS解析一次、先留exit／日志，不另render build；A／C无Go／gofmt／build／gopls。不超11路径，不扩XY／其它helper／出生／stage／shader或新API／域／字段／clock／缓存／预算／CRT框架；不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方，R51旧拒清不试／不绕过。 |
-| 待证假设 | 原caller落点与raw DWORD选择已交，MSVCR120最终sqrt特殊返回／FP／NaN payload未现场承证；本批沿现原语，不冒原callee已证或有限子集。GPU九差异＋一共同红＋一背景黑需真实验证大坐标裁剪，手算不冒通过。RGB／R52／R54／环境灯桥原边界保持。 |
-| 最近验证 | 根已审11路径及[独立Tail几何复核](../tmp/r61-native-pre2-tail-20261030/root/tail-geometry-review-r0.json)，仅原caller手算不冒实际GPU。[C源码审阅](../tmp/r61-native-pre2-tail-20261030/c/source-review-r0.json)只记Version字面量／五文档，无Go；B静态按实际回执另记，尚无集中功能结果。[根环境](../tmp/r61-native-pre2-tail-20261030/root/environment-r0/result.json)已备off／TMP与新.35槽、实际go env一次，准备时包build／功能0。[0.17.34报告](ACCEPTANCE-0.17.34.md)保原证据与清理未闭，本轮tmp128MiB共享cache除外。 |
+| 轮次 | [R61 PRE2 Tail完整调用算序](R61-NATIVE-PRE2-TAIL-PLAN.md)限定功能门首轮通过，清理未闭；完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑，KKWE未启动。 |
+| 版本 | 实际产品[0.17.35](ACCEPTANCE-0.17.35.md)，来源5933b32d、CLI／PE .35／AMD64；后置维护不替代实际构建。 |
+| 阶段 | [根收口](../tmp/r61-native-pre2-tail-20261030/root/closure-r0.json)已收齐CPU／fresh race／唯一GPU及公开作者／暖恢复／Save审计／同EXE冷开，均首轮通过、无修后重跑；现仅四文档验收维护，源码／测试／合同冻结。 |
+| 基线提交 | 基线`986b7cdb3aec12114f4c39cff0253f808707bf10`；CPU／race／GPU测试及正式产品实际来源均为`5933b32d70c19a7f1ff17961c9f6091e1b28ddf5`，执行clean且前后保持，HTTP运行该产品；tmp工具按实源回执另记，不预填维护SHA。 |
+| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.35.md`、本表顶部／验收索引、R61计划实际结果引用、README当前检查点；产品／测试／接口／D01／D02／R17及旧报告／gold／reference／expected冻结，后继需求草稿本批不落正式页。 |
+| 本批白名单 | C维护四文档，根源审后串行保存；已验11路径实现不重开产品或增验证。C沿sol max，不派生。 |
+| 下一步 | 根收口本轮后沿现有证据选择渲染后继；RGB最小需求草稿待单独维护。不预授新产品轮次、Version或SHA，不转KKWE。 |
+| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方；R51旧拒清不重试／不绕过。 |
+| 待证假设 | 完整Tail caller逐f32与raw DWORD选择已验，math.Sqrt沿现原语不证明MSVCR120特殊返回／原FP／NaN payload，也不恢复CRT共同前置。大坐标裁剪已在本轮设备实跑，11点含九差异／一共同红／一背景黑，不冒全Tail空间或原机配对像素。RGB／R47／R52／R54／环境灯桥原边界保持。 |
+| 最近验证 | [0.17.35报告](ACCEPTANCE-0.17.35.md)：CPU 1包1组3主3子／6终态1.39116秒，fresh race同6终态2.4108372秒，GPU 1主／1scene／1copy／11点3.1059054秒；作者1→4／暖Scene1→2／Save1审计／新PID冷Save0及严格Stop通过，根已看三PNG。B获准静态均0，A／C无Go。清理本轮unattempted／删除0，4候选153658808B保留、audit工具另保；tmp形成时10627258B／337文件／128MiB，共享cache除外、非实时。 |
 
 ## 本次维护更正记录
 
@@ -159,5 +159,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.32](ACCEPTANCE-0.17.32.md) | R58 PRE2绘制三原叶逐f32；首CPU／race各6主5子、18点单场GPU、作者／暖恢复／Save1审计／同EXE冷Save0，清理未闭 | [R58](R58-NATIVE-PRE2-DRAW-PLAN.md) |
 | [0.17.33](ACCEPTANCE-0.17.33.md) | R59完整1A1040采样；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，构造两项另留、清理未闭 | [R59](R59-NATIVE-PRE2-STAGE-PLAN.md) |
 | [0.17.34](ACCEPTANCE-0.17.34.md) | R60两段duration／inverse word9；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，RGB另留、清理未闭 | [R60](R60-NATIVE-PRE2-DURATION-PLAN.md) |
+| [0.17.35](ACCEPTANCE-0.17.35.md) | R61完整Tail caller逐f32／raw DWORD选择；首CPU／race各3主3子、11点GPU及实际大坐标裁剪、作者／暖恢复／Save1审计／同EXE冷Save0，原CRT边界保留、清理未闭 | [R61](R61-NATIVE-PRE2-TAIL-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

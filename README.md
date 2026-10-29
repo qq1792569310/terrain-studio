@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R61 PRE2 Tail完整调用算序计划](docs/R61-NATIVE-PRE2-TAIL-PLAN.md)统一Tail caller的逐f32落点及raw DWORD长度选择，沿既有sqrt原语，不新增策略轴或CRT框架；原CRT特殊返回及设备大坐标裁剪不冒已验，授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R61 PRE2 Tail完整调用算序计划](docs/R61-NATIVE-PRE2-TAIL-PLAN.md)统一Tail caller的逐f32落点及raw DWORD长度选择，沿既有sqrt原语，不新增策略轴或CRT框架。实际来源、单场大坐标裁剪／11控点及公开保存冷开见[0.17.35报告](docs/ACCEPTANCE-0.17.35.md)，原CRT特殊返回仍未现场承证；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R60 PRE2阶段时长倒数计划](docs/R60-NATIVE-PRE2-DURATION-PLAN.md)只修完整1A1340的duration先f32再求inverse，两段仅word9变化；RGB异常低byte类别另留，不新增策略轴／缓存。实际来源、独立atlas控点及公开保存冷开见[0.17.34报告](docs/ACCEPTANCE-0.17.34.md)，授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 

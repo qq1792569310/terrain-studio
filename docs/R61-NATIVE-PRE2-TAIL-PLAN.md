@@ -22,7 +22,7 @@
 
 ## 3. 精确写集与固定CPU／race
 
-根负责裁定、源审、集中验收与串行Git；A／C sol max，B terra max，不派生。拟整批11路径，当前授权只见施工表。
+根负责裁定、源审、集中验收与串行Git；A／C sol max，B terra max，不派生。整批11路径，当前授权只见施工表。
 
 | owner | 路径 | 限定内容 |
 |---|---|---|
@@ -34,14 +34,20 @@ CPU／fresh race固定**1包1组3主3直接子／6终态**：新`TestR61PRE2Tail
 
 ## 4. 唯一GPU及公开闭环
 
-另唯一`TestR61PRE2TailGPU`，512²、1scene／1copy／11点。[根独立几何复核](../tmp/r61-native-pre2-tail-20261030/root/tail-geometry-review-r0.json)只承原caller算术，不是实际GPU结果。实际Camera Eye(0,-64,0)→0、FOV `float64(math.Pi)/6`、Near4／Far1024，黑clear及现1×1红纹理(220,20,30,255)。x260..262／y246..248九点原红旧黑；(261,263)为共同红、(240,247)为共同黑，RGB容差1／A0。不能称11点全为差异。远角需正常裁剪，设备对高量级坐标的实际裁剪／像素尚须运行，手算不冒通过或原机配对图。
+另唯一`TestR61PRE2TailGPU`，512²、1scene／1copy／11点。[根独立几何复核](../tmp/r61-native-pre2-tail-20261030/root/tail-geometry-review-r0.json)只承原caller算术，不是实际GPU结果。实际Camera Eye(0,-64,0)→0、FOV `float64(math.Pi)/6`、Near4／Far1024，黑clear及现1×1红纹理(220,20,30,255)。x260..262／y246..248九点原红旧黑；(261,263)为共同红、(240,247)为共同黑，RGB容差1／A0。不能称11点全为差异。远角需正常裁剪，设备对高量级坐标的实际裁剪／像素由唯一GPU验证，手算不冒通过或原机配对图；实际结果见第6节。
 
 唯一表路径`a/gpu-expected-r0.json`，B写、A审、根首执行前冻结并绑定bytes／ticks；Policy=`r61-native-pre2-tail-gpu-independent-r0`。环境`TERRAIN_V3_R61_GPU_OUTPUT_DIRECTORY`／`TERRAIN_V3_R61_GPU_ORACLE_PATH`，产物`pre2-tail.png`／`pre2-tail-receipt.json`进入bin/.35新槽。表冻结源／前态／World／Camera／四角／q24／UV／WORD／push／控点，不从got回填；输入原始粒子位型只核同token packet正文，不暗示receipt有额外字段或全量GPU顶点读回。
 
-根拟沿R60复用runner／十二HTTP与审计临时源及原R45冻结地图／expected，只适配版本／轮次和固定selection；本轮入口按实际准备另记，不把旧入口当.35已执行。统一源审保存后集中上述CPU／fresh race／唯一GPU及真实.35产品HTTP作者新帧／暖恢复／Save审计／同EXE新PID冷开；数值、设备图像与公开持久化分层，不新增MPQ。
+公开闭环沿R60复用runner／十二HTTP与审计临时源及原R45冻结地图／expected，只适配版本／轮次和固定selection；实际入口与结果见第6节。数值、设备图像与公开作者新帧／暖恢复／保存冷开分层，不新增MPQ。
 
 ## 5. 实施环境与未验边界
 
 实施静态按根裁定：B仅三个受改Go文件必要gofmt、两新test同次gopls一次及版本PS解析一次，先保存exit／日志，不另render生产包build；最终源码由集中CPU／实际产品编译覆盖。A只审源／表、无Go，C仅版本字面量及文档源审、无Go；授权／阶段只见施工表。
 
 本轮tmp上限128MiB、共享cache除外；冻结二进制资源／PNG／Save放bin/.35，test.exe／buildwork用verification全新槽。[根环境](../tmp/r61-native-pre2-tail-20261030/root/environment-r0/result.json)记录新.35 telemetry／off、TMP先备及单次实际go env，工具复用原安装；工具显式继承该环境，实际范围按回执，不冒gopls filecache全观测。R51旧拒清不重试／绕过；不文件hash、读写／stat配置、新取原PE／IDA／原软件或改第三方。RGB、R52／R54及环境灯桥原边界保持，不新增R17取证请求；未证明完整War3视觉，KKWE未启动。
+
+## 6. 实际入口与验收引用
+
+- [0.17.35限定验收报告](ACCEPTANCE-0.17.35.md)及[根收口原件](../tmp/r61-native-pre2-tail-20261030/root/closure-r0.json)记录实际来源、分层结果、清理及未验边界；阶段只见施工表。
+- [集中入口](../tmp/r61-native-pre2-tail-20261030/root/run-related-r0.ps1)与[固定selection](../tmp/r61-native-pre2-tail-20261030/root/selection-r0.json)对应本计划六终态CPU／fresh race及另列唯一GPU；[独立表](../tmp/r61-native-pre2-tail-20261030/a/gpu-expected-r0.json)保事前输入与预期。
+- [实际产品构建](../tmp/r61-native-pre2-tail-20261030/root/product-build-r0/build-result.json)及[HTTP manifest](../tmp/r61-native-pre2-tail-20261030/root/http-frozen-manifest-r0.json)区分产品与tmp工具来源；HTTP／Save审计／冷开／严格停止原件由验收报告直达。
