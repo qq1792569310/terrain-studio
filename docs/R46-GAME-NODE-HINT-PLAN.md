@@ -124,3 +124,5 @@ HTTP／MCP 复用R45已封合法输入地图／expected／独立审计侧车和�
 复用现运行器，先核当前直接选择和实际 helper 输入；旧相关集的已知运行成本低，按本轮选择最小适配，不另建结果合并框架。集中前记录实际命令、源码提交／工作区、冻结 expected 和工具输入，不预填结果。tmp 新增日志／设计／scratch 暂定 256MiB，上限变化交根裁定；构建／EXE／PNG／保存副本按原 bin 规则。
 
 R45 的[清理拒绝原件](../tmp/r45-game-ribb-native-wire-20261029/root/cleanup-result-r0.json)只引用，保持未闭，不重试绕过；旧报告、gold、受保护产物、第三方、配置和原软件均不纳本轮操作。来源用 Git／路径与必要大小／mtime，不计算文件 hash。
+
+实际集中入口为[根运行器r1](../tmp/r46-node-hint-20261030/root/run-related-r1.ps1)，使用[固定selection](../tmp/r46-node-hint-20261030/b/selection-r0.json)及[GPU独立预期](../tmp/r46-node-hint-20261030/b/gpu-expected-r0.json)。HTTP沿[本轮适配入口](../tmp/r46-node-hint-20261030/c/http-r0/run.py)及[冻结依赖清单](../tmp/r46-node-hint-20261030/root/http-frozen-manifest-r0.json)，主／冷真实命令分别保[main](../tmp/r46-node-hint-20261030/c/http-r0/invoke/main-r0/command.json)与[reopen](../tmp/r46-node-hint-20261030/c/http-r0/invoke/reopen-r0/command.json)；独立审计命令保[侧车r1](../tmp/r46-node-hint-20261030/root/save-audit-build-r1/audit-command.json)。实际来源、限定结果、失败及未验边界见[0.17.25报告](ACCEPTANCE-0.17.25.md)，当前进度只见施工表。

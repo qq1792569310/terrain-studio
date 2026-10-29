@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R46 Game普通节点持久hint](R46-GAME-NODE-HINT-PLAN.md)。用户已恢复完整目标：先推进War3 1.27真实渲染，视觉高度一致后再做KKWE真实编辑。R45有限已验范围保原报告，旧拒清事项未闭。 |
-| 版本 | 本轮目标0.17.25；最近实际构建／限定验收仍为0.17.24，真实产品来源`fa4cb6fa62b684b84e687cc1c9bed5581c066f17`，不把本轮计划或维护提交冒新构建。 |
-| 阶段 | 根已审定共同姿态、三left／零SEQS资格、BONE／HELP桥、显式NodeDomain、Ordinary分域、v3身份及[R46精确API／清单](R46-GAME-NODE-HINT-PLAN.md#3-跨-owner-接口合同)。完整实现进入根源审，尚待集中验收；静态设计、包编译或类型诊断不冒功能通过。 |
-| 基线提交 | 用户恢复时基线`7551bd7`，根已核clean；R45实际构建／验收来源继续按[0.17.24报告](ACCEPTANCE-0.17.24.md)。本轮不预填未来提交。 |
-| 允许的未提交改动 | 本轮[R46精确白名单](R46-GAME-NODE-HINT-PLAN.md#5-实现分工与路径)内完整产品／直接测试、版本和维护文档；`tmp/r46-node-hint-20261030/`设计／工具适配／静态回执。保留无关既有文件，不扩旧gold／历史报告或第三方。 |
-| 本批白名单 | 已审定产品／直接测试与维护路径见[R46第5节](R46-GAME-NODE-HINT-PLAN.md#5-实现分工与路径)；A／B／C按原所有权，不因目录职责扩大本批授权。旧报告、gold、地图、产物和第三方冻结。 |
-| 下一步 | 各owner完成整批源码／接线／直接夹具与隔离编译自检，根源审并保存计划＋完整实现检查点；随后根集中执行直接CPU／必要race／GPU、HTTP新帧与保存冷开，修齐后另存验证检查点。不重复索取已交M18，不恢复已取消预检。 |
-| 禁做项 | 各owner不得运行测试、Go test、产品、侧车、HTTP、GPU或Git；允许按本轮隔离环境做格式、语法与编译自检，集中验证和串行Git由根负责。不清理／读取或stat配置／文件hash／原PE或IDA取证，不派生换模型；不预授功能运行。 |
-| 待证假设 | R46非单调历史、共同结果／缓存、真实调度、暖恢复与保存冷开尚待集中验证，三left只覆盖本批编译可达域，CLID及其它节点不扩。无Ribbon结果不伪造Ribbon key，保renderer强门／PRE2原型／RuntimeSourceKey，不扩同源双reader并行。原机配对像素、正常Close／device-loss及完整War3视觉目标未闭。 |
-| 最近验证 | C在[本轮隔离环境](../tmp/r46-node-hint-20261030/root/environment-r0/environment.json)完成[app／sceneimport生产包静态编译](../tmp/r46-node-hint-20261030/c/static-r0/result.json)、15文件gofmt语法／格式和[两个新增测试文件类型诊断](../tmp/r46-node-hint-20261030/c/test-types-r1/result.json)，均exit0；首gopls的remote参数入口失败保[test-types-r0](../tmp/r46-node-hint-20261030/c/test-types-r0/result.json)，未到类型诊断。本轮测试函数／CPU／race／GPU／产品／HTTP／保存冷开均未执行，静态不冒功能通过。前轮实际验证和[R45拒清](../tmp/r45-game-ribb-native-wire-20261029/root/cleanup-result-r0.json)保[0.17.24报告](ACCEPTANCE-0.17.24.md)范围，不绕过。 |
+| 轮次 | [R46 Game普通节点持久hint](R46-GAME-NODE-HINT-PLAN.md)限定功能验收通过，临时构建产物清理未闭。完整War3 1.27视觉目标继续，达到高度一致后再做KKWE真实编辑；KKWE尚未启动。 |
+| 版本 | 最近实际构建／限定验收为0.17.25，产品来源`d160b605e7e3ffb475c6a89b098127ea429f9749`，构建时clean；0.17.24保其[历史实际来源](ACCEPTANCE-0.17.24.md)。维护提交不替代构建。 |
+| 阶段 | 本轮[限定报告](ACCEPTANCE-0.17.25.md)记录CPU与fresh race同10组19主32直接子通过、唯一GPU162点、真实HTTP四态作者／同Doc暖恢复／Save1、独立保存审计及同EXE新PID冷开Save0完成。两个自启PID已受控停止；这不是正常Close或完整War3视觉验收。 |
+| 基线提交 | 恢复基线`7551bd7`；计划＋完整实现及CPU／race／GPU／产品／HTTP实际来源均为`d160b605e7e3ffb475c6a89b098127ea429f9749`。验收维护检查点待根保存，不预填未来提交。 |
+| 允许的未提交改动 | 本次仅`docs/ACCEPTANCE-0.17.25.md`、本表、R46计划的实际入口／报告引用及README报告入口。产品／测试已冻结，保无关文件、旧gold、历史报告和第三方。 |
+| 本批白名单 | 本次四项验收维护；产品与直接测试原范围见[R46第5节](R46-GAME-NODE-HINT-PLAN.md#5-实现分工与路径)。实际EXE、侧车、GPU／HTTP图像和receipt、SaveAs及失败原件均保护。 |
+| 下一步 | 根保存本次验收维护检查点；A／B在`tmp/r47-game-ribb-color-20261030/`依据已交docs/306、R17范围纠错与现实现只读核KRCO候选，有直接算术／精度差异再完整设计。未授R47产品／新版本／功能，不以“C8闭合”标题外推等价。完整War3视觉继续，本轮及R45／R37受拒清理不重试绕过。 |
+| 禁做项 | 当前owner只做已授维护，不运行Git或功能，不改产品／测试，不清理、读或stat配置、算文件hash、取原PE／IDA证据，不派生换模型。串行Git由根负责。 |
+| 待证假设 | 三left仅覆盖本批编译可达BONE／HELP，CLID／其它节点及同源双reader并行不扩；原机配对像素、其它factory／效果、物理heap／driver峰值、正常Close／device-loss与完整War3视觉一致仍未闭。 |
+| 最近验证 | [0.17.25报告](ACCEPTANCE-0.17.25.md)：同clean d160b605完成限定功能门；原CPU参数入口／侧车Save目录门失败保原，产品／输入／gold未改。[清理](../tmp/r46-node-hint-20261030/root/cleanup-result-r0.json)自动审批blocked by policy、命令未派发，9测试二进制276431237B及构建work目录保留，删除0、未闭；[tmp快照](../tmp/r46-node-hint-20261030/root/tmp-budget-r0.json)形成时11962614B／256MiB，非实时。 |
 
 ## 本次维护更正记录
 
