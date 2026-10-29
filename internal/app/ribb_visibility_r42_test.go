@@ -108,6 +108,10 @@ func r42HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 		member = "shore\\good\\good0.mdl"
 	}
 	members := r41HostMemberExpectations(t, member, body, pixel, model)
+	if derived {
+		// 沿R15真实Prepare的完整CLIF行补齐调度资源，不手造Topology或材质Universe。
+		members[`terrainart\clifftypes.slk`] = []byte("ID;PWXL;N;E\nC;X1;Y1;K\"ID\"\nC;X2;K\"cliffModelDir\"\nC;X3;K\"rampModelDir\"\nC;X4;K\"groundTile\"\nC;X5;K\"upperTile\"\nC;X6;K\"texDir\"\nC;X7;K\"texFile\"\nC;X1;Y2;K\"CLIF\"\nC;X2;K\"Cliffs\"\nC;X3;K\"CliffTrans\"\nC;X4;K\"Ldrt\"\nC;X5;K\"Ldrt\"\nC;X6;K\"replacement\"\nC;X7;K\"cliff\"\n")
+	}
 	archive, err := mpq.OpenRW(filename)
 	if err != nil {
 		t.Fatal(err)
@@ -128,6 +132,17 @@ func r42HostPrepared(t *testing.T, owner *ProcessRuntime, id string, derived boo
 	prepared, document := r40HostOpen(t, filename, base, "r42-ribb-host", owner.random)
 	r41HostDocumentMembers(t, document, id, members)
 	if derived {
+		var fact sceneimport.TopologyPreparationFact
+		if prepared.Cliffs != nil {
+			fact = prepared.Cliffs.TopologyPreparation
+		}
+		if !prepared.TopologyReady() || !prepared.RampReady() || prepared.Scene.NativePoints == nil {
+			t.Fatalf("R42派生调度缺完整Topology/Ramp/Native前提：id=%s fact=%+v", id, fact)
+		}
+		runtime, err := document.TerrainRuntime(prepared.Scene.DocID, prepared.Scene.Revision)
+		if err != nil || runtime.Surface == nil || !runtime.Surface.Scheduled() || runtime.Surface != prepared.Cliffs.State || runtime.Catalog != prepared.Cliffs.Topology.Catalog || runtime.NativePoints != prepared.Scene.NativePoints || runtime.Materials != prepared.Ramp.Universe || runtime.Blight != prepared.Scene.Blight.State {
+			t.Fatalf("R42派生调度未接纳同根完整Terrain/Schedule/Materials：id=%s fact=%+v runtime=%+v err=%v", id, fact, runtime, err)
+		}
 		if prepared.Shore == nil || !prepared.Shore.Complete() || !prepared.Shore.UsesGameStand() {
 			t.Fatal("R42缺真实完整Game岸浪目录")
 		}
