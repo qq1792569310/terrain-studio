@@ -74,7 +74,7 @@ func r43SceneRibbonScalarSource(base render.LogicalSourceKey, hasRibbon bool) re
 	if !hasRibbon {
 		return base
 	}
-	return render.LogicalSourceKey(r38SceneProtocol("game-ribb-scalars-source-v2", base))
+	return render.LogicalSourceKey(r38SceneProtocol("game-ribb-scalars-source-v3", base))
 }
 
 func r43SceneFiles(t *testing.T, body []byte, source r43SceneConsumer) resourceMap {

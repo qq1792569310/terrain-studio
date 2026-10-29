@@ -81,14 +81,14 @@ func ribbonGameScalar(t *classicTrack, c ribbonController, seqs []ClassicSequenc
 	return classicGameScalarValue(t.interpolation, a, b, ratio, step), true
 }
 
-// 19C0F0两次f32落点后，仅在既交ftoui的有限unsigned域内取截断low8；域外不猜异常转换。
-func ribbonGameAlphaByte(v float32) (uint32, error) {
+// 19C0F0两次f32后，取已交ftoui3的signed64截断低字节；异常哨兵的低字节为0。
+func ribbonGameAlphaByte(v float32) uint32 {
 	q := float32(v * 255)
 	q = float32(q + .5)
-	if !classicFinite(q) || q < 0 || float64(q) >= 4294967296 {
-		return 0, ErrRibbonUnsupported
+	if !classicFinite(q) || q < -0x1p63 || q >= 0x1p63 {
+		return 0
 	}
-	return uint32(q) & 255, nil
+	return uint32(int64(q)) & 255
 }
 
 // 789EB0/789960保真实slot相位和旧left；delta在fallback前保存。

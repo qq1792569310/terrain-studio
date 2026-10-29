@@ -169,13 +169,14 @@ func r43SMath(t testing.TB, c r43SC) {
 			r43SFloat(t, v, want.ValueClass, want.ValueBits)
 			held = v
 			if want.Alpha != nil {
-				byteValue, err := ribbonGameAlphaByte(v)
+				byteValue := ribbonGameAlphaByte(v)
 				if want.Alpha.Error != "" {
-					if !errors.Is(err, ErrRibbonUnsupported) {
-						t.Fatal("有证转换域外必须受控拒绝", c.ID, err)
+					current, ok := r53R43Override(t, c.ID, i)
+					if !ok || !current.Accepted || current.Error != "" || byteValue != current.AlphaByte {
+						t.Fatal("R53当前低字节与独立覆盖不同", c.ID, byteValue, current)
 					}
-				} else if err != nil || want.Alpha.Byte == nil || byteValue != *want.Alpha.Byte {
-					t.Fatal("Game两次f32/unsigned低8位", c.ID, byteValue, want.Alpha, err)
+				} else if want.Alpha.Byte == nil || byteValue != *want.Alpha.Byte {
+					t.Fatal("Game两次f32及低8位", c.ID, byteValue, want.Alpha)
 				}
 			}
 		}
@@ -294,6 +295,17 @@ func r43SPublish(t testing.TB, c r43SC, domain RIBBScalarDomain, node ClassicNod
 			}
 		}
 		oldDigest, oldRing, oldPublication := s.digest, s.rings[0].hash(), s.publication
+		var current r53AlphaOverride
+		overridden := false
+		if domain == RIBBScalarGame {
+			current, overridden = r53R43Override(t, c.ID, i)
+			if overridden {
+				if want.Error != "ErrRibbonUnsupported" {
+					t.Fatal("R53覆盖的旧错误step不同", c.ID, i)
+				}
+				want.Error, want.Accepted, want.BeforeTick = current.Error, current.Accepted, current.BeforeTick
+			}
+		}
 		in := ModelPoseInput{InstanceWorld: st.WorldWar3, NodeDomain: node, RibbonVisibilityDomain: RIBBVisibilityGame, RibbonScalarDomain: domain}
 		err := candidate.Publish(in, hooks)
 		if want.Error != "" {
@@ -327,7 +339,14 @@ func r43SPublish(t testing.TB, c r43SC, domain RIBBScalarDomain, node ClassicNod
 				t.Fatal("同pose的GEOS消费者", err)
 			}
 		}
-		r43SExpected(t, s, want)
+		if overridden {
+			if uint32(tickCalls) != current.TickCalls {
+				t.Fatal("R53新接纳step的实际Tick次数", tickCalls)
+			}
+			r53CheckR43Publication(t, s, current)
+		} else {
+			r43SExpected(t, s, want)
+		}
 	}
 	return s
 }
@@ -401,13 +420,14 @@ func TestR43GameRIBBScalarExecutionAndClosure(t *testing.T) {
 		// lookup_f1只隔离已交调用者的先lookup后F门，不冒new→clone→first公开冷F1。
 		mathCases(t, "single_one", "single_zero", "single_nonzero_first", "single_nonzero_first_lookup_f1", "alpha_bad_single_f1_no_write")
 		r43SPublish(t, r43SFind(t, o.ConsumerCases, "plain_single"), RIBBScalarGame, ClassicNodeLegacy)
-		// 仅核私有caller的no-write转换边界；MAX单键在公开首次F0会受控拒绝，不能造冷F1。
+		// 仅核私有caller的no-write转换边界；MAX单键首次F0现写0，不伪造公开冷F1。
 		d, _ := r43SCompile(t, r43SFind(t, o.Cases, "alpha_bad_single_f1_no_write"))
 		r := newRibbonRing(d.emitters[0].public)
 		r.argb = 0x55abcdef
 		r.trackCache[5] = 7
-		if err := r.publishProperties(d.emitters[0], ribbonController{sequence: 0, frame: 1, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotLegacy); err != nil || r.argb != 0x55abcdef || r.trackCache[5] != 0 {
-			t.Fatal("单键先lookup而F1不做KRAL量化", err)
+		r.publishProperties(d.emitters[0], ribbonController{sequence: 0, frame: 1, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotLegacy)
+		if r.argb != 0x55abcdef || r.trackCache[5] != 0 {
+			t.Fatal("单键先lookup而F1不做KRAL量化")
 		}
 	})
 	t.Run("local_hint_history_and_pref_reset", func(t *testing.T) { mathCases(t, "local_history") })

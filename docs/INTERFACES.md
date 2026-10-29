@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R53 Game KRAL低字节转换合同
+
+[R53计划](R53-GAME-RIBB-ALPHA-PLAN.md)仅将私有`ribbonGameAlphaByte(v float32) uint32`按既交304／305闭合：保`q=f32(f32(v*255)+.5)`，finite且`−2^63≤q<2^63`时向零截断signed64再取low8，否则消费异常哨兵low8=0。KRAL实际write才转换；单键F1等no-write保旧ARGB。`publishProperties(...)`改void，pose原位直接调用；原source有限性门、依赖／ReadTick／NodeLegacy高度拒绝及其它轨道／值叶不改，无新公开API、字段、enum、State、Info、clock或预算。
+
+当前RS逻辑source marker为v3，现`ribb-scalars/1` state／VisualKey／catalog／draw布局、物理定义／RuntimeSourceKey／SharedKey／canonical缓存／原型及Quote／visitor保持；scene正式普通／岸浪自动借既有source函数，节点v5／plan v3不变。旧R43／R47下述v1／v2与q窄域拒绝为形成时合同；四旧ID当前预期只按R53独立规则适配，原gold／历史结果保留，不暖迁移旧逻辑策略。授权与阶段只见施工表。
+
 ## R51 Game节点退化归一限定合同
 
 [R51计划](R51-GAME-NODE-NORMALIZATION-PLAN.md)只在现ClassicNodeGameArithmetic内修Full／LockX／LockY归一及直接DNI Reset2。nativeNodeUnit／nativeNodeReset／nativeNodeRestorePrepared同文件私有链传已有domain，现Billboard／Transform／NodePose／Classic／PRE2／Ribbon跨文件签名不变；Legacy公开薄入口显式Legacy，Root外部门／零列抽取及CameraAnchored签名／distance0原分域保持。无新公共API、State、Info、enum、clock、载体、digest段或预算字段。

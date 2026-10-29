@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R53 Game RIBB Alpha转换低字节计划](docs/R53-GAME-RIBB-ALPHA-PLAN.md)沿既交304／305闭合KRAL实际write的signed64截断／异常低字节，复用现RS策略、packet与公开保存冷开链；范围与授权只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+
 [R51 Game节点退化归一计划](docs/R51-GAME-NODE-NORMALIZATION-PLAN.md)限定Full／X／Y与直接DNI2原叶，保公开相机、Root／Legacy及CameraAnchored边界；实际来源、CPU／race／GPU与HTTP失败分层见[0.17.28记录](docs/ACCEPTANCE-0.17.28.md)，当前阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R49 Game普通节点LockZ计划](docs/R49-GAME-LOCKZ-PLAN.md)限定已有相机节点的退化基与直接无轨子旋转应用门，不新增host接口／时钟；实际构建、夹具纠错、限定证据与清理边界见[0.17.27报告](docs/ACCEPTANCE-0.17.27.md)，当前状态只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。

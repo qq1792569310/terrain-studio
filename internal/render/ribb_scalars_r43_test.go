@@ -445,7 +445,7 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 			a := R43TestCompileAsset(t, r43Source(c), 1, 60, c.HasGeometry)
 			b := R43TestCompileAsset(t, r43Source(c), 0, 60, c.HasGeometry)
 			h := sha256.New()
-			h.Write([]byte("game-ribb-scalars-source-v2\x00\x01"))
+			h.Write([]byte("game-ribb-scalars-source-v3\x00\x01"))
 			h.Write(b.SourceKey[:])
 			var want LogicalSourceKey
 			copy(want[:], h.Sum(nil))
@@ -545,6 +545,7 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 		r30FinishFrame(r, p)
 	})
 	t.Run("snapshot_domains_and_atomic_consumer_boundaries", func(t *testing.T) {
+		overrides := r53RenderOracle(t).R43Overrides
 		c := r43Case(t, oracle, "plain_default")
 		r, _, rt, p := r43RunConsumer(t, c, 1, false, false, true)
 		accepted := r.modelFrame
@@ -571,6 +572,9 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 			cc := r43Case(t, oracle, id)
 			for _, nodeGame := range []bool{false, true} {
 				a := R43TestCompileAsset(t, r43Source(cc), 1, 63, nodeGame)
+				if nodeGame {
+					a.NodePose = a.Ribbon.NodePoseDefinition()
+				}
 				s := r30Scene(a)
 				s.Textures = append(s.Textures[:1:1], R42TestTexture())
 				rr, _ := r13Open(t, s)
@@ -597,6 +601,23 @@ func TestR43GameRIBBScalarsConsumersAndIdentity(t *testing.T) {
 					w := step.ExpectedGame
 					if nodeGame {
 						w = step.ExpectedNode1Game
+					}
+					if current, ok := overrides[id]; ok && i == current.StepIndex {
+						if err != nil || tickCalls != current.TickCalls {
+							t.Fatal("R53旧源合法alpha写入未继续实际Tick", id, nodeGame, err, tickCalls)
+						}
+						in := R43TestInput(t, state, rr)
+						r53CheckRenderOverride(t, in.Ribbon, current)
+						if err = rr.PrepareModelFrame(in); err != nil {
+							t.Fatal("R53旧源新环未到真实渲染消费", id, nodeGame, err)
+						}
+						packet := r13Freeze(t, rr)
+						fact, err := R43TestInspectPacket(rr, packet, state)
+						if err != nil || len(fact.Draws) != 1 || len(fact.Draws[0].Push) != 1 || len(fact.Draws[0].Push[0]) != 32 || binary.LittleEndian.Uint32(fact.Draws[0].Push[0]) != current.PackedARGB {
+							t.Fatal("R53旧源新alpha未到真实packet", id, nodeGame, err)
+						}
+						r30FinishFrame(rr, packet)
+						continue
 					}
 					if w.Error != "" {
 						if !errors.Is(err, mdx.ErrRibbonUnsupported) || !w.BeforeTick || tickCalls != 0 || state.States[101] != before || state.Publications[101] != pub || state.PRE2 != particles {

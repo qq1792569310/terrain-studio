@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R51 Game节点退化归一](R51-GAME-NODE-NORMALIZATION-PLAN.md)分层验证已收齐：[0.17.28记录](ACCEPTANCE-0.17.28.md)的CPU／race／GPU通过，HTTP失败，限定功能验收未闭。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 最近实际产品构建0.17.28，产品／最终测试来源`5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`、执行时clean且前后保持；HTTP实际也是该EXE。最近完成作者／保存审计／冷开限定通过仍为[0.17.27](ACCEPTANCE-0.17.27.md)，不以旧结果补齐本轮。 |
-| 阶段 | Full／X／Y／直接DNI2实现与C夹具补接线已保存，4包6组6主11子CPU-r1及fresh race通过，唯一GPU 162点／1scene／1copy通过，正式产品构建passed。HTTP main-r0 Open后最后已呈现sample126，live Ribbon候选裸Unsupported触发blockRender，暂停job次生拒绝；作者动作0、HTTP PNG0、Save0、独立审计运行0、冷开0。 |
-| 基线提交 | 本轮基线`da2e89d`；第一实现／首CPU为`f29588a7a63b3fc3e55dd15d65c1b2793b9b8e05`，C测试与当时施工表纠错为`5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`，产品逻辑未修。最终CPU／race／GPU／产品／HTTP按5a60c592来源记，tmp工具另按实源；后置维护不替代构建。R50 flag桥已闭不重开。 |
-| 允许的未提交改动 | 当前仅新`docs/ACCEPTANCE-0.17.28.md`、本表、R51计划实际入口／报告引用和README入口；产品、测试、INTERFACES、D01／D02冻结。临时审计只在本轮tmp，历史gold、失败回执与旧结果原件保持。 |
-| 本批白名单 | 仅上述四维护文档；产品范围保[R51第4节](R51-GAME-NODE-NORMALIZATION-PLAN.md#4-精确白名单与轻量app边界)。A／C sol max、B terra max，不派生；不因后继候选扩写本轮产品或测试。 |
-| 下一步 | 根审分层结果／HTTP失败与清理实际回执，串行保存本轮维护。A按既交304／305准备后继R53／0.17.29的KRAL负值／异常转换候选，尚无产品授权；现场缺失败实例／frame／q，不把离线875等算式冒实测，不改旧输入或加等待回填通过。 |
-| 禁做项 | 产品／测试冻结；owner不再Go／build／gopls／功能或启动产品，不改临时HTTP输入、expected、接口／D01，不Git或清理。不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，旧拒清不碰／重试／绕过。 |
-| 待证假设 | 失败态公共Timeline710ms与代表岸浪已接纳FrameMS381不同，实际失败候选实例／frame／q未记录；KRAL后继依据与本次现场归因界分开。Full垂直／零ref只属纯核／直接Renderer层，C CPU只证逻辑pose；原机配对像素、全FP／NaN payload、CameraAnchored及正常Close等仍未证。 |
-| 最近验证 | [CPU-r1](../tmp/r51-game-node-ieee-20261030/root/cpu-r1/summary.json)6主11子全过5.5422418秒；[race-r0](../tmp/r51-game-node-ieee-20261030/root/race-r0/summary.json)同集合无DATA RACE、10.2845864秒；[GPU-r0](../tmp/r51-game-node-ieee-20261030/root/gpu-r0/summary.json)162点通过2.8491237秒，编译另计，图已由根查看。[HTTP失败态](../tmp/r51-game-node-ieee-20261030/root/http-main-r0-failure-state-r0.json)保原，PID197320已[严格controlled_stop](../tmp/r51-game-node-ieee-20261030/c/http-r0/stop/main-failed-r0/summary.json)。[清理](../tmp/r51-game-node-ieee-20261030/root/cleanup-result-r0.json)确尝试本轮13 test.exe＋1中间EXE／402478488B，CreateProcess前自动审批blocked by policy，未派发／删除0／未闭，无重试；[tmp形成时快照](../tmp/r51-game-node-ieee-20261030/root/tmp-budget-r0.json)3552869B／128MiB、共享cache除外、非实时。 |
+| 轮次 | [R53 Game RIBB Alpha低字节](R53-GAME-RIBB-ALPHA-PLAN.md)正式合同及21路径已由根整批授权实施。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 目标0.17.29，尚无本轮构建／功能结果；最近实际产品0.17.28来自clean `5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`，分层通过与HTTP失败见[0.17.28记录](ACCEPTANCE-0.17.28.md)。最近保存／独立审计／冷开限定通过仍见[0.17.27](ACCEPTANCE-0.17.27.md)，不补齐旧失败。 |
+| 阶段 | [根整批授权](../tmp/r53-game-ribb-alpha-20261030/root/batch-approval-r0.json)已落，A／B／C完成各自全白名单后冻结；[唯一expected](../tmp/r53-game-ribb-alpha-20261030/a/expected-r0.json)已由A冻结，现runner绑定同一预期env／文件事实。只替换KRAL实际write转换及必要身份／旧语义适配，publishProperties改void，原其它错误门保持，无新公开接口／state／clock／预算；尚无本轮功能结果。 |
+| 基线提交 | 根交付`8af11bf07a752a4342b82937cde60da768034360`、clean，R51四文档收口已保存；该维护不替代5a60c592实际.28产品。当前不预填R53实现或验收SHA，旧产品／测试／工具来源按原回执分别记。 |
+| 允许的未提交改动 | 仅[R53第4节](R53-GAME-RIBB-ALPHA-PLAN.md#4-精确白名单)整批21路径，含五文档；候选／唯一独立预期／工具只在`tmp/r53-game-ribb-alpha-20261030/`，旧gold／历史报告／失败及R45输入全文保持。 |
+| 本批白名单 | A7／B6／C8共21路径已授；C产品仅Version，两旧测试为R43 host当前alpha成功语义和scene RSv3 helper，无新C主／GPU／框架。A／C sol max、B terra max，不派生。 |
+| 下一步 | A／B／C沿精确白名单完整实现与必要静态后冻结，根保存完整实现检查点，再按固定4包7组7主8子／15终态集中CPU／fresh race及新.29产品HTTP／作者／暖恢复／Save审计／同EXE新PID冷开。A唯一expected在首次执行前冻结；不加GPU，旧GPU只按原实际输入使用。 |
+| 禁做项 | owner只按本轮隔离env做必要gofmt／生产包build／受改test一次gopls，不执行函数／产品／HTTP，owner不Git或清理；不改旧expected／地图，不以等待／提前暂停绕能力门。不读／stat配置、不算文件hash、不取原PE／IDA／原软件新证或改第三方，旧拒清不碰／重试／绕过。 |
+| 待证假设 | R51现场缺失败实例／frame／q，不把875独立算式冒现场实测。304／305只用于setter消费的低字节，不外推CRT进程异常副作用、完整FP／NaN payload、KRCO setter精度或原机像素；CameraAnchored与完整环境旧边界不扩。 |
+| 最近验证 | [A候选](../tmp/r53-game-ribb-alpha-20261030/a/candidate-r0.md)、[B接口／packet设计](../tmp/r53-game-ribb-alpha-20261030/b/interface-r0.md)及C真实双policy链已对齐；[C静态](../tmp/r53-game-ribb-alpha-20261030/c/static-r0/result.json)gofmt／app生产build／两受改test同次gopls均exit0，实际telemetry为本轮目录且off。固定[selection](../tmp/r53-game-ribb-alpha-20261030/b/selection-r0.json)7主8子尚未执行，尚无本轮产品／功能结果；tmp上限128MiB、共享cache除外，buildwork／test.exe只用.29新verification槽。R51清理实际拒绝及旧拒清原件保持。 |
 
 ## 本次维护更正记录
 

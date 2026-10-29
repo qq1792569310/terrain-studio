@@ -506,9 +506,7 @@ func TestR45GameRIBBNativeKRTX8WireAndIdentity(t *testing.T) {
 			ring := newRibbonRing(d.emitters[0].public)
 			ring.slot = s.PriorWord
 			controller := ribbonController{sequence: 0, frame: s.Frame, flags: s.F}
-			if err := ring.publishProperties(d.emitters[0], controller, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotGame); err != nil {
-				t.Fatal("单键实际属性发布", err)
-			}
+			ring.publishProperties(d.emitters[0], controller, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotGame)
 			held := s.PriorWord
 			if s.Write {
 				held = s.Word

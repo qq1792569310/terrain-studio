@@ -153,7 +153,7 @@ func ribbonByte(v float32) uint32 {
 	}
 	return uint32(int64(math.Trunc(float64(v)*255+.5))) & 255
 }
-func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain, scalarDomain RIBBScalarDomain, textureSlotDomain RIBBTextureSlotDomain) error {
+func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain, scalarDomain RIBBScalarDomain, textureSlotDomain RIBBTextureSlotDomain) {
 	F := c.flags&1 != 0
 	if domain == RIBBVisibilityGame {
 		if v, write := ribbonGameVisibility(e.tracks[0], c, seqs, periods, &r.trackCache[0]); write {
@@ -209,14 +209,10 @@ func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonContro
 	}
 	if scalarDomain == RIBBScalarGame {
 		if v, w := ribbonGameScalar(e.tracks[5], c, seqs, periods, &r.trackCache[5]); w {
-			alpha, err := ribbonGameAlphaByte(v)
-			if err != nil {
-				return err
-			}
+			alpha := ribbonGameAlphaByte(v)
 			r.argb = r.argb&0xffffff | alpha<<24
 		}
 	} else if v, _, w := ribbonSample(e.tracks[5], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[5]); w {
 		r.argb = r.argb&0xffffff | ribbonByte(v[0])<<24
 	}
-	return nil
 }

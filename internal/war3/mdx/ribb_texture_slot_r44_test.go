@@ -337,8 +337,9 @@ func TestR44GameRIBBTextureSlotExecutionAndClosure(t *testing.T) {
 		d, _ := r44TCompile(t, c)
 		r := newRibbonRing(d.emitters[0].public)
 		r.slot, r.trackCache[3] = 0xdeadc0de, 7
-		if err := r.publishProperties(d.emitters[0], ribbonController{sequence: 1, frame: 3, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotGame); err != nil || r.slot != 0xdeadc0de || r.trackCache[3] != 1 {
-			t.Fatal("单键必须先lookup再F1无写", err, r.slot, r.trackCache)
+		r.publishProperties(d.emitters[0], ribbonController{sequence: 1, frame: 3, flags: 1}, d.sequences, d.globals, RIBBVisibilityGame, RIBBScalarGame, RIBBTextureSlotGame)
+		if r.slot != 0xdeadc0de || r.trackCache[3] != 1 {
+			t.Fatal("单键必须先lookup再F1无写", r.slot, r.trackCache)
 		}
 	})
 	t.Run("local_hint_history_and_pref_reset", func(t *testing.T) {

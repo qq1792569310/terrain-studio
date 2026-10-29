@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R53 Game KRAL低字节消费合同
+
+[R53计划](R53-GAME-RIBB-ALPHA-PLAN.md)使合法finite轨道派生的负q按原signed64截断low8写alpha，异常q写0并继续实际ring发布；不因转换额外blockRender。原始source非有限、固定依赖、NodeLegacy非有限高度及其它错误门保持，Legacy、KRCO、KRVS／KRTX、F／hint／ratio、时钟／出生／RNG不扩。
+
+同R45实际KRAL的875独立见证为Game alpha244／Legacy255；白RGB经现snapshot与32B push为F4FFFFFF／FFFFFFFF，整个strip沿未改shader调制，旧flight冻结不变。新CPU承实际packet，旧GPU只承各自原输入，不冒本轮244像素或原机配对图。R51现场缺失败实例／frame／q，离线875不写成现场实测；本轮新产品HTTP／作者／保存冷开独立承证，不回填旧失败或以加等待绕门。授权与阶段只见施工表。
+
 ## R51 Game节点退化归一消费合同
 
 [R51计划](R51-GAME-NODE-NORMALIZATION-PLAN.md)对已有Game Full／X／Y与直接DNI2的原无保护归一继续IEEE，不把内部零向量当坏相机或missing。Full首轴是负ref的原复制，零ref首轴仍零；水平垂轴只归一xy且z固定0，不能统一三列NaN。X／Y平行例各保原有限锁轴，DNI零列只按真实列分类；精确Stack／World与输入层见计划，不固定NaN payload。

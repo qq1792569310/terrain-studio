@@ -94,7 +94,7 @@ func R47TestCheckColorPacket(t testing.TB, fact R43ScalarPacketFact, want map[st
 
 func TestR47KRCOHintSnapshotAndPacket(t *testing.T) {
 	assets := R47TestColorAssets(t)
-	want := sha256.Sum256(append([]byte("game-ribb-scalars-source-v2\x00\x01"), assets[1].SourceKey[:]...))
+	want := sha256.Sum256(append([]byte("game-ribb-scalars-source-v3\x00\x01"), assets[1].SourceKey[:]...))
 	oldKey := sha256.Sum256(append([]byte("game-ribb-scalars-source-v1\x00\x01"), assets[1].SourceKey[:]...))
 	if assets[0].SourceKey != LogicalSourceKey(want) || assets[0].SourceKey == LogicalSourceKey(oldKey) || assets[0].RuntimeSourceKey != assets[1].RuntimeSourceKey || assets[0].Ribbon.Info().Key != assets[1].Ribbon.Info().Key {
 		t.Fatal("R47同物理源的两种逻辑视图不同")

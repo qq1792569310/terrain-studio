@@ -136,9 +136,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				}
 				r := c.next.rings[ordinal]
 				r.nodeDomain = input.NodeDomain
-				if e := r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain, input.RibbonScalarDomain, input.RibbonTextureSlotDomain); e != nil {
-					return c.reject(e)
-				}
+				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain, input.RibbonScalarDomain, input.RibbonTextureSlotDomain)
 				r.world(classicMatrix48(p.stacks[node]))
 				// Node0的扩展数路径不能接纳非有限高度；只在真实insert门前拒绝本候选。
 				if input.RibbonScalarDomain == RIBBScalarGame && input.NodeDomain == ClassicNodeLegacy && r.flags&3 == 3 && r.ready && !classicFinite(r.above, r.below) {

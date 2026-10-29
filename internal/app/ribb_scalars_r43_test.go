@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -272,9 +271,36 @@ func r43HostCheckSlots(t *testing.T, input render.ModelFrameInput, instance uint
 	}
 }
 
-// 独立合法finite源经真实作者提交再seek；只以Publish入口之后的书签核候选，不冒全tick回滚。
-func r43HostAlphaFailure(t *testing.T, id string) {
+// 旧错误ID的合法finite源经真实作者提交再seek，按R53独立低字节核接纳，不改历史gold。
+func r43HostAlphaWrite(t *testing.T, id string) {
 	t.Helper()
+	filename := os.Getenv("R53_ALPHA_EXPECTED")
+	if filename == "" {
+		t.Fatal("缺少R53共同独立预期路径")
+	}
+	raw, err := os.ReadFile(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gold struct {
+		SchemaVersion int
+		Policy        string
+		R43Overrides  map[string]struct {
+			StepIndex             int
+			Accepted              bool
+			Error                 string
+			BeforeTick            bool
+			AlphaByte, PackedARGB uint32
+			TickCalls             int
+		}
+	}
+	if err = json.Unmarshal(raw, &gold); err != nil {
+		t.Fatal(err)
+	}
+	want, found := gold.R43Overrides[id]
+	if gold.SchemaVersion != 1 || gold.Policy != "r53-game-ribb-alpha-independent-r0" || !found || want.StepIndex != 1 || !want.Accepted || want.Error != "" || want.BeforeTick || want.AlphaByte != 0 {
+		t.Fatal("R53旧alpha源的当前独立覆盖项不同", id)
+	}
 	tick, tickReads := new(uint32), 0
 	// 计数只包既有ribbonTickSource的真实ReadRibbonTick；不改变返回值或运行策略。
 	owner, err := newProcessRuntimeWithTicks(r8AppProcess(t), &ribbonTickSource{read: func() (uint32, error) {
@@ -298,7 +324,7 @@ func r43HostAlphaFailure(t *testing.T, id string) {
 	object := p.Scene.Objects[0]
 	_, spec := r43HostSource(t, id)
 	if len(spec.Steps) != 2 || spec.Steps[1].ExpectedNode1Game.Error != "ErrRibbonUnsupported" || spec.Steps[1].ExpectedNode1Game.Accepted || !spec.Steps[1].ExpectedNode1Game.BeforeTick {
-		t.Fatal("合法alpha失败源的事前边界不同", id)
+		t.Fatal("R43历史alpha错误源的冻结前置不同", id)
 	}
 	speed, paused, sequence, frame := 0.001, false, int32(0), int32(0)
 	if !r36HostControl(t, clock, PlaybackControl{Speed: &speed, Paused: &paused, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: object.ID.Slot, Generation: object.ID.Generation}, Asset: object.Asset, Sequence: &sequence, FrameMS: &frame}}}) {
@@ -343,15 +369,19 @@ func r43HostAlphaFailure(t *testing.T, id string) {
 	if err = owner.globalStep(context.Background(), now, clock.paused || clock.suspended, stamp); err != nil {
 		t.Fatal(err)
 	}
-	// globalStep及较早外部hook/CRT可已提交；只比较本次候选，不承诺它们回滚。
+	// globalStep已先行；本次实际write应接纳新候选，原作者与旧冻结帧各守其revision。
 	before, system, pose, bundle, reads := fx.objects[object.ID], owner.system, owner.poseSerial, fx.lastBundle, tickReads
-	_, _, err = owner.publishEffects(context.Background(), fx, clock, r13EffectView(t), now)
+	input, _, err := owner.publishEffects(context.Background(), fx, clock, r13EffectView(t), now)
 	after := fx.objects[object.ID]
-	if !errors.Is(err, mdx.ErrRibbonUnsupported) || owner.system != system || owner.poseSerial != pose || fx.lastBundle != bundle || after.key != before.key || after.ribbon != before.ribbon || after.publication != before.publication || tickReads != reads {
-		t.Fatal("alpha实际write失败未在ReadTick前Abort完整候选", id, err)
+	if err != nil || owner.system == system || owner.poseSerial != pose+1 || fx.lastBundle == nil || fx.lastBundle == bundle || after.key != before.key || after.ribbon == before.ribbon || after.publication == nil || after.publication == before.publication || tickReads != reads+want.TickCalls {
+		t.Fatal("R53异常q低字节未继续ReadTick并接纳实际候选", id, err)
+	}
+	_, written := r43HostRibbon(t, input, after.key.ModelInstanceID)
+	if written.PackedARGB != want.PackedARGB || written.PackedARGB>>24 != want.AlphaByte || after.publication.Info().VisualFrameMS != frame || input.Ribbon.Info().Revision != state.Revision || input.SampleSerial <= accepted.SampleSerial {
+		t.Fatal("R53实际write的alpha／新冻结帧身份不同", id, written.PackedARGB)
 	}
 	if state.Revision != change.Revision || document.State() != state || !reflect.DeepEqual(authors, document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})) || accepted.Ribbon.Info().Revision == state.Revision {
-		t.Fatal("运行失败回退作者或把旧帧标为新revision", id)
+		t.Fatal("R53运行write改变作者或把旧帧标为新revision", id)
 	}
 }
 
@@ -606,7 +636,7 @@ func TestR43HostGameRIBBScalarLifecycle(t *testing.T) {
 			t.Fatal("R43新Doc冷建误借暖运行体或改作者/保存根")
 		}
 		for _, id := range []string{"plain_alpha_write_error", "mixed_alpha_write_error"} {
-			r43HostAlphaFailure(t, id)
+			r43HostAlphaWrite(t, id)
 		}
 	})
 }
