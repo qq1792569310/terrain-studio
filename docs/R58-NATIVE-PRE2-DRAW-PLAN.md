@@ -58,3 +58,9 @@ CPU用事前字面值及NaN／Inf类别，不冻结原机payload，无外部CPU 
 完整实现统一保存后，根集中CPU／fresh race／唯一GPU及实际.32产品HTTP作者新帧／同Doc暖恢复／Save审计／同EXE新PID冷开。复用R56／R45六份HTTP与六份审计临时源及原冻结输入，仅适配版本／轮次，不新MPQ或框架。新确值／小场GPU与公开持久化分层，不冒完整War3视觉已完成。
 
 根本轮显式telemetry／off环境及.32新verification槽用于获准静态：A必要格式、mdx生产build一次、两个受改test一次gopls；B两个新test一次gopls及格式／版本PS解析，不另build render；gopls返回前落exit与日志，避免遗失。C仅版本字面量／文档源审，不Go。工具cache实际观测按回执范围，不重复全量完整性核。tmp上限128MiB、共享cache除外，二进制／持久raw／PNG／Save仅bin/.32，test.exe／buildwork用verification新槽；R51旧拒清不重试／绕过，不文件hash、读写／stat配置或取原PE／IDA／原软件新证。原FP／FTZ／DAZ、NaN payload及R52／R54／环境灯桥原边界保持，不新增缺证请求。
+
+## 5. 实际验收与原件入口
+
+实际执行沿[root入口](../tmp/r58-native-pre2-draw-20261030/root/run-related-r0.ps1)及[固定selection](../tmp/r58-native-pre2-draw-20261030/root/selection-r0.json)，CPU使用测试内字面期望；GPU沿[唯一独立表](../tmp/r58-native-pre2-draw-20261030/a/gpu-expected-r0.json)和事前几何复算。公开流程使用[实际manifest](../tmp/r58-native-pre2-draw-20261030/root/http-frozen-manifest-r0.json)，原R45冻结输入未改。
+
+各门真实来源、首次结果、GPU／CPU完成证据分层、公开保存冷开、静态检查时点与清理留存见[0.17.32限定验收报告](ACCEPTANCE-0.17.32.md)和[根收口原件](../tmp/r58-native-pre2-draw-20261030/root/closure-r0.json)；即时阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，本计划不另复制进度。
