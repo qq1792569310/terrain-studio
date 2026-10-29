@@ -338,18 +338,15 @@ func (c *Controller) prepareModelFrame() error {
 		candidate := *clock
 		candidate.water = clock.water.clone()
 		now := c.ownerNow
-		camera, width, height, fx := c.camera, c.width, c.height, c.fx
+		fx := c.fx
 		c.mu.Unlock()
 		status := r.Status()
 		frozen := status.PresentationPending || status.LastError != nil && status.LastError.RecoverRequired
 		if err := candidate.advance(now, frozen); err != nil {
 			return err
 		}
-		view, err := camera.View(max(width, 1), max(height, 1))
-		if err != nil {
-			return err
-		}
-		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, view, now)
+		// 本attempt只用renderer已接纳的View；并发期望相机留待下一tick的SetView。
+		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, status.View, now)
 		if err != nil {
 			c.blockRender()
 			return err

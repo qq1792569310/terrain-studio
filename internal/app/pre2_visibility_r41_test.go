@@ -473,5 +473,109 @@ func TestR41HostGamePRE2VisibilityLifecycle(t *testing.T) {
 		if coldDoc.docID == doc.docID || coldModel.publication == before.publication || coldOwner.system == owner.system || document.State() != state {
 			t.Fatal("新Doc复用了旧暖运行体或改作者根")
 		}
+
+		// 以下只冻结CPU已接纳View夹具，不冒真实Renderer.SetView或GPU Present。
+		now := time.Unix(400, 0)
+		for _, variant := range []struct {
+			name           string
+			paused, resize bool
+		}{{"正常相机", false, false}, {"paused相机", true, false}, {"正尺寸", false, true}} {
+			viewOwner, viewTick := r36HostOwner(t)
+			viewDoc, viewClock, _ := r36HostInstall(t, viewOwner, viewTick, p)
+			r37HostSeek(t, viewOwner, viewTick, viewDoc, viewClock, object, 1)
+			if !variant.paused {
+				paused := false
+				if !r36HostControl(t, viewClock, PlaybackControl{Paused: &paused}) {
+					t.Fatal("固定交错的正常播放必须是真正控制", variant.name)
+				}
+			}
+			controller := &Controller{camera: FitCamera(formal.Terrain), width: 1280, height: 780, lifecycle: HostActive}
+			view1, err := controller.camera.View(controller.width, controller.height)
+			if err != nil || view1.Revision != 1 {
+				t.Fatal("固定交错V1夹具不同", variant.name, err)
+			}
+			committed := render.Status{View: view1}
+			if variant.resize {
+				err = controller.HostState(HostActive, 1600, 900)
+			} else {
+				next := controller.camera
+				next.Eye[0] += 32
+				err = controller.SetCamera(next)
+			}
+			if err != nil || controller.camera.Revision != 2 || !controller.cameraPending {
+				t.Fatal("夹入的相机／尺寸没有保期望V2和pending", variant.name, err)
+			}
+			checkHeader := func(input render.ModelFrameInput, revision uint64) {
+				t.Helper()
+				if input.PRE2 == nil || input.PRE2.EmitterCount() != 1 || input.PRE2Bindings == nil || len(input.PRE2DrawModels) != 1 || input.ModelPublications == nil {
+					t.Fatal("固定交错未保一个真实mixed PRE2和完整目录", variant.name)
+				}
+				info := input.PRE2.Info()
+				model := viewDoc.objects[object.ID]
+				if model.publication == nil || info.CameraRevision != revision || info.SampleSerial != input.SampleSerial || info.SimulationRevision != input.SimulationRevision || model.publication.Info().CameraRevision != revision {
+					t.Fatal("固定交错PRE2／opaque头混入期望相机或裂开采样代", variant.name, revision)
+				}
+				modelTime := model.publication.ClassicInput(255).Time
+				emitter := r41HostEmitter(t, input, model.key.ModelInstanceID)
+				asset := viewDoc.assets[model.asset]
+				boundAsset, boundSource, err := input.PRE2Bindings.ResolvePRE2Binding(model.key.ModelInstanceID)
+				if err != nil || boundAsset != object.Asset || boundSource != object.ModelSourceKey || emitter.DefinitionKey != asset.PRE2.Info().Key || modelTime.Sequence != 0 || modelTime.FrameMS != 1 || viewClock.paused != variant.paused {
+					t.Fatal("固定交错改变实际来源／Frame1／暂停语义", variant.name, err)
+				}
+				if !controller.cameraPending || controller.camera.Revision != 2 {
+					t.Fatal("CPU发布消费了尚未SetView的期望代", variant.name)
+				}
+			}
+			first, _, err := viewOwner.publishEffects(context.Background(), viewDoc, viewClock, committed.View, now)
+			if err != nil {
+				t.Fatal("固定交错V1发布失败", variant.name, err)
+			}
+			checkHeader(first, 1)
+			view2, err := controller.camera.View(controller.width, controller.height)
+			if err != nil || view2.Revision != 2 || variant.resize && (view2.Width != 1600 || view2.Height != 900) {
+				t.Fatal("下一已接纳V2夹具不同", variant.name, err)
+			}
+			second, _, err := viewOwner.publishEffects(context.Background(), viewDoc, viewClock, view2, now)
+			if err != nil || second.SampleSerial <= first.SampleSerial {
+				t.Fatal("下一已接纳View未用新attempt", variant.name, err)
+			}
+			checkHeader(second, 2)
+		}
+
+		// 沿既有R5零renderer真实入口拒绝：没有已接纳View不能先发布逻辑pose。
+		for _, paused := range []bool{false, true} {
+			rejectOwner, rejectTick := r36HostOwner(t)
+			rejectDoc, rejectClock, _ := r36HostInstall(t, rejectOwner, rejectTick, p)
+			r37HostSeek(t, rejectOwner, rejectTick, rejectDoc, rejectClock, object, 1)
+			if !paused && !r36HostControl(t, rejectClock, PlaybackControl{Paused: &paused}) {
+				t.Fatal("零View正常播放必须是真正控制")
+			}
+			controller := &Controller{ctx: context.Background(), runtime: rejectOwner, fx: rejectDoc, playback: rejectClock, renderer: &render.Renderer{}, ownerNow: now, camera: FitCamera(formal.Terrain), width: 1280, height: 780, lifecycle: HostActive, jobs: map[string]Job{"pending": {ID: "pending", Status: "state_accepted"}}}
+			next := controller.camera
+			next.Eye[0] += 32
+			if err := controller.SetCamera(next); err != nil || controller.camera.Revision != 2 || !controller.cameraPending {
+				t.Fatal("零View拒绝未建合法期望V2", err)
+			}
+			keptClock, keptSystem, keptPose, keptRandom := *rejectClock, rejectOwner.system, rejectOwner.poseSerial, r8AppPeek(t, rejectOwner.random)
+			keptBundle, keptSnapshot, keptOpaque := rejectDoc.lastBundle, rejectDoc.lastSnapshot, rejectDoc.objects[object.ID].publication
+			err := controller.prepareModelFrame()
+			if err == nil || !strings.Contains(err.Error(), "效果发布Doc/相机身份无效") || !controller.renderBlocked {
+				t.Fatal("无已接纳View没有在真实prepare入口拒绝", paused, err)
+			}
+			if controller.playback != rejectClock || !reflect.DeepEqual(*rejectClock, keptClock) || rejectOwner.system != keptSystem || rejectOwner.poseSerial != keptPose || r8AppPeek(t, rejectOwner.random) != keptRandom || rejectDoc.lastBundle != keptBundle || rejectDoc.lastSnapshot != keptSnapshot || rejectDoc.objects[object.ID].publication != keptOpaque {
+				t.Fatal("无已接纳View却提前发布pose／候选／clock", paused)
+			}
+			job := controller.jobs["pending"]
+			if !controller.cameraPending || controller.camera.Revision != 2 || job.Status != "state_accepted" || job.Receipt != nil || !job.CompletedUTC.IsZero() {
+				t.Fatal("无View拒绝吞pending或伪造作业完成", paused)
+			}
+		}
+
+		noRuntimeClock := r33AppClock(t, p)
+		noRuntimeClock.lastSerial, noRuntimeClock.readySerial, noRuntimeClock.readyRevision = 7, 7, noRuntimeClock.revision
+		noRuntime := &Controller{lifecycle: HostActive, renderer: &render.Renderer{}, playback: noRuntimeClock}
+		if err := noRuntime.prepareModelFrame(); err == nil || !noRuntime.renderBlocked || noRuntimeClock.lastSerial != 8 || noRuntimeClock.readySerial != 7 {
+			t.Fatal("无runtime真实拒绝改变占号／ready或吞失败", err)
+		}
 	})
 }

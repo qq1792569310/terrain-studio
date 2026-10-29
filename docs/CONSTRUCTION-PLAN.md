@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)CPU-r1收齐后的R3合法输入修复阶段；完整Goal仍active，KKWE未启动。 |
-| 版本 | 源码目标0.17.20，R41产品尚未构建／运行；实际已验仍0.17.19、EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、最终功能来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
-| 阶段 | [CPU-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r1/summary.json)全部结束：30主／63子通过，唯新app一主两子正常Fatal，零skip／panic／未run。两子均通过原R036作者／Life255前提，分别因R41白纹理、R16青纹理缺失而profile未Ready；[R3授予](../tmp/r41-game-pre2-visibility-20261029/root/cpu-repair-c-grant-r3.json)仅修新测试输入与读回断言，修复尚未验证。 |
-| 基线提交 | 当前基线f9859f2806f45ef55b0e5c72e39e9ba812b68bba已保存A源映射修复与C完整入口诊断；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028保持。所有后置提交不替实际上一产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，不预填R3修复SHA。 |
-| 允许的未提交改动 | 仅C新增app测试以消费canonical反斜TGA键写原pixel字节，增加公开MPQ只读重开与Document名称／大小／完整正文往返断言，以及本表十字段和具名新facts；保全部case、作者、ordinary/mixed/derived、暖冷与源绑定断言，生产／旧测试／工具／oracle／raw与七正式页冻结。 |
-| 本批白名单 | internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共两跟踪路径；临时仅c/cpu-failure-audit-r3.json／c/repair-facts-r3.json，不覆盖旧失败／facts。 |
-| 下一步 | C修复与静态facts齐件停写后根源审保存，再沿现成四包12组31主65直接子集中复验；新增MPQ／Document往返只写为断言，由根运行，不提前记录PASS或另造partial框架。 |
-| 禁做项 | owner仅既定格式／语法静态，不自行执行Go编译／type／test／MPQ诊断／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改生产／库／读取门或冻结七页／工具／oracle，不伪造Ready或删断言，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
-| 待证假设 | [C只读audit-r3](../tmp/r41-game-pre2-visibility-20261029/c/cpu-failure-audit-r3.json)按实际缺失修正r2推断：本地Hash／内存键折叠不能证明本次Upsert后的真实名称／Document可读。当前错误未证明产品缺陷；只按canonical键写相同纹理并逐层核实际body／pixel，合法接纳与后续原断言仍待集中复验。M18未补交不重问不前置。 |
-| 最近验证 | [types-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-types-r1/summary.json)四包过；[CPU-r1](../tmp/r41-game-pre2-visibility-20261029/b/runs/r41-cpu-r1/summary.json)源f985、四包12组，旧27主41子完整通过，A新增14子通过，新app两子报明确纹理缺失。R3只静态维护，未跑复验／race／GPU／产品／HTTP；上一实测仍[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
+| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)真实主流程通过／冷相机失败后的R5宿主修复阶段；完整Goal仍active，KKWE未启动，R41尚未验收。 |
+| 版本 | 本轮实建0.17.20、EXE21148160B／ticks639288424504906807，实际来源clean 9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce；主链部分通过、冷开未闭，不能表述为已验版本。上一限定已验仍0.17.19、来源3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
+| 阶段 | [真实失败收集](../tmp/r41-game-pre2-visibility-20261029/root/http-cold-failure-collection-r0.json)已收齐：9cfa CPU／race各31主65子、GPU405、主HTTP main-r1暖恢复／新帧／Save1及26成员独立audit通过；同EXE新PID228764冷开在相机后新Present等待失败，sample137报PRE2身份冲突。全部进程已StrictStop；[R5授予](../tmp/r41-game-pre2-visibility-20261029/root/http-cold-repair-grant-r5.json)修宿主同attempt View，尚待保存复验。 |
+| 基线提交 | 当前修复基线9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce；完整41路径计划／实现原检查点34c3764aeb9548eb4ba8d4cf6e40561a69b16028及历次失败／修复原件保持。9cfa实际CPU／race／GPU／主HTTP与冷失败各保原范围，不预填R5提交或新构建SHA。 |
+| 允许的未提交改动 | 仅C在playback.go发布时复用现status.View，在原新增app测试warm子内追加固定交错／零renderer真实拒绝／无runtime保留断言，以及本表十字段与具名新facts。31主65子不变，原case／作者／暖冷／source与所有renderer身份门保持；其它生产／旧测试／工具／oracle／raw与七正式页冻结。 |
+| 本批白名单 | internal/app/playback.go、internal/app/pre2_visibility_r41_test.go、docs/CONSTRUCTION-PLAN.md十字段，共三跟踪路径；临时仅c/http-cold-failure-audit-r0.json／c/repair-facts-r5.json，不覆盖旧失败／facts。 |
+| 下一步 | C齐件停写后根源审保存；沿原四包12组CPU／race各31主65子集中复验，不另造runner。新槽构建0.17.20后，同新EXE重做main Save1／26成员audit／PNG／StrictStop及新PID cold Save0／第二PNG／StrictStop；纯渲染未改，GPU405沿用9cfa来源。 |
+| 禁做项 | owner仅既定telemetry／off环境gofmt及静态，不自行执行编译／type／test／MPQ诊断／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不改renderer／纯核／接口／读取门或冻结七页／工具／oracle，不删原断言或吞真实失败，不读／stat／扫config、文件hash或新原机取证，不派子换模型。129保护＋历史29与R37拒清理保持。 |
+| 待证假设 | [C冷开audit](../tmp/r41-game-pre2-visibility-20261029/c/http-cold-failure-audit-r0.json)与B源审确认Tick的SetView和发布间可夹入期望相机更新；失败瞬间snapshot／renderer两端相机值未直读，不能拿后态View2回填。R5只取已接纳status.View，保下一tick cameraPending及所有job／Present门；手动View的CPU片段不冒真实SetView／Present。M18未补交不重问不前置。 |
+| 最近验证 | 9cfa CPU31／65为9.5342948s，race31／65为29.0294986s；GPU405与[主HTTP](../tmp/r41-game-pre2-visibility-20261029/root/http-main-r1/result.json)／Save1／audit26通过。[冷开](../tmp/r41-game-pre2-visibility-20261029/root/http-reopen-r0/failure.json)180s相机后等待失败，已StrictStop。R5仅格式／静态，未运行新增断言或新产品；上一完整限定报告仍[0.17.19](ACCEPTANCE-0.17.19.md)。 |
 
 ## 本次维护更正记录
 
