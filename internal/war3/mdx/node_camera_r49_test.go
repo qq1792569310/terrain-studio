@@ -96,7 +96,7 @@ func r49MixedPose(t testing.TB, source []byte) (*RibbonModelState, *ModelPublica
 		}
 		increment := int32(500)
 		if i == 0 {
-			// 真实小步先清Held门；第二次才有八次出生，不私改运行标志。
+			// 原rate8：首个1ms留约.008累积，第二次500ms精确截得4次出生。
 			increment = 1
 		}
 		if err = c.AdvanceAnimation(ModelAnimationInput{IncrementMS: &increment}); err != nil {
@@ -224,8 +224,11 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 		r49Class(t, sample.Groups[0], "NNNNNN001NNN")
 		model := ps.models[PRE2ModelKey{"r16", 1, 1}]
 		emitter := ps.emitters[model.emitters[0]]
-		if len(emitter.live) != 8 {
-			t.Fatal("实际八次PRE2出生未发生", len(emitter.live))
+		if emitter.parameters.rate != 8 || state.controller.pre2Delta != .5 {
+			t.Fatal("夹具原发射率或实际delta漂移", emitter.parameters.rate, state.controller.pre2Delta)
+		}
+		if len(emitter.live) != 4 {
+			t.Fatal("原rate8与累积方程应有四次PRE2出生", len(emitter.live))
 		}
 		for _, id := range emitter.live {
 			particle := emitter.particles[id]

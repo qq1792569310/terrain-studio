@@ -95,7 +95,7 @@ func TestR49SceneGameLockZViews(t *testing.T) {
 		if err = retainModelSourceOrder(previous, fresh); err != nil || fresh.Scene.Models[0].NodePose != game.NodePose {
 			t.Fatal("R49同Doc资源目录恢复丢共同节点别名", err)
 		}
-		shoreImporter, _ := r3Importer(resourceMap{"lockz0.mdl": body, "a.blp": fixtureMips(), "b.blp": fixtureMips()})
+		shoreImporter, _ := r32ShoreImporter(resourceMap{"lockz0.mdl": body, "a.blp": fixtureMips(), "b.blp": fixtureMips()})
 		shore, evidence, err := shoreImporter.modelGameShore(&Profile{Path: "lockz0.mdl"})
 		if err != nil || evidence.Format != mdx.ClassicBinaryMDX || evidence.Selected != "lockz0.mdl" {
 			t.Fatal("R49正式Game岸浪请求没有消费真实二进制源", err)
