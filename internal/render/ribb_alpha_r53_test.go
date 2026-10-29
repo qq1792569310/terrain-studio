@@ -128,7 +128,9 @@ func TestR53GameRibbonAlphaPacket(t *testing.T) {
 		{ID: "L", Raw: "R53", Slot: 2, ModelInstanceID: 102, Generation: 1, NodeDomain: mdx.ClassicNodeGameArithmetic, RibbonVisibilityDomain: mdx.RIBBVisibilityGame, RibbonScalarDomain: mdx.RIBBScalarLegacy, World: R47TestColorWorld(1, 0)},
 	}
 	for i, asset := range assets {
-		scene.Objects = append(scene.Objects, Object{ID: ObjectID{uint32(i + 1), 1}, Asset: asset.Key, ModelSourceKey: asset.SourceKey, World: R47TestColorWorld(i, 1), Appearance: classicFixtureAppearance()})
+		world := R47TestColorWorld(i, 0)
+		world[12] = w.WorldX[0]
+		scene.Objects = append(scene.Objects, Object{ID: ObjectID{uint32(i + 1), 1}, Asset: asset.Key, ModelSourceKey: asset.SourceKey, World: world, Appearance: classicFixtureAppearance()})
 	}
 	r, _ := r13Open(t, scene)
 	R42TestObserve(r)
@@ -136,16 +138,39 @@ func TestR53GameRibbonAlphaPacket(t *testing.T) {
 	if rt.PrototypeCount != 1 {
 		t.Fatal("R53同源视图没有复用物理原型", rt.PrototypeCount)
 	}
+	var before ModelFrameInput
 	for pose := 0; pose < 2; pose++ {
+		if pose == 1 {
+			updates := make([]ObjectUpdate, 0, len(assets))
+			for i := range assets {
+				objectID := ObjectID{uint32(i + 1), 1}
+				previous := r.scene.objects[objectID].object
+				next := previous
+				next.World = R47TestColorWorld(i, pose)
+				next.World[12] = w.WorldX[pose]
+				updates = append(updates, ObjectUpdate{Before: previous, After: next, ChangeMask: ObjectChangePosition})
+			}
+			rev := r.Status().AppliedRevision
+			if err := r.Apply(ChangeSet{DocID: scene.DocID, BaseRevision: rev, Revision: rev + 1, Updated: updates}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		for i, id := range []uint64{101, 102} {
 			world := R47TestColorWorld(i, pose)
 			world[12] = w.WorldX[pose]
 			rt.Worlds[id] = world
 		}
 		R43TestPublish(t, rt, r, mdx.ClassicTime{Sequence: 0, FrameMS: w.Frames[pose]}, w.Increments[pose], w.Ticks[pose], pose == 0)
-		r47CheckColorSnapshot(t, R43TestInput(t, rt, r), [2]uint32{w.GameAlpha[pose]<<24 | w.RGB, w.LegacyAlpha[pose]<<24 | w.RGB})
+		input := R43TestInput(t, rt, r)
+		r47CheckColorSnapshot(t, input, [2]uint32{w.GameAlpha[pose]<<24 | w.RGB, w.LegacyAlpha[pose]<<24 | w.RGB})
+		if pose == 0 {
+			if err := r.PrepareModelFrame(input); err != nil {
+				t.Fatal("R53首个实际pose未进入renderer", err)
+			}
+		} else {
+			before = input
+		}
 	}
-	before := R43TestInput(t, rt, r)
 	if err := r.PrepareModelFrame(before); err != nil {
 		t.Fatal(err)
 	}

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R53 Game RIBB Alpha低字节](R53-GAME-RIBB-ALPHA-PLAN.md)正式合同及21路径已由根整批授权实施。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 目标0.17.29，尚无本轮构建／功能结果；最近实际产品0.17.28来自clean `5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`，分层通过与HTTP失败见[0.17.28记录](ACCEPTANCE-0.17.28.md)。最近保存／独立审计／冷开限定通过仍见[0.17.27](ACCEPTANCE-0.17.27.md)，不补齐旧失败。 |
-| 阶段 | [根整批授权](../tmp/r53-game-ribb-alpha-20261030/root/batch-approval-r0.json)已落，A／B／C完成各自全白名单后冻结；[唯一expected](../tmp/r53-game-ribb-alpha-20261030/a/expected-r0.json)已由A冻结，现runner绑定同一预期env／文件事实。只替换KRAL实际write转换及必要身份／旧语义适配，publishProperties改void，原其它错误门保持，无新公开接口／state／clock／预算；尚无本轮功能结果。 |
-| 基线提交 | 根交付`8af11bf07a752a4342b82937cde60da768034360`、clean，R51四文档收口已保存；该维护不替代5a60c592实际.28产品。当前不预填R53实现或验收SHA，旧产品／测试／工具来源按原回执分别记。 |
-| 允许的未提交改动 | 仅[R53第4节](R53-GAME-RIBB-ALPHA-PLAN.md#4-精确白名单)整批21路径，含五文档；候选／唯一独立预期／工具只在`tmp/r53-game-ribb-alpha-20261030/`，旧gold／历史报告／失败及R45输入全文保持。 |
-| 本批白名单 | A7／B6／C8共21路径已授；C产品仅Version，两旧测试为R43 host当前alpha成功语义和scene RSv3 helper，无新C主／GPU／框架。A／C sol max、B terra max，不派生。 |
-| 下一步 | A／B／C沿精确白名单完整实现与必要静态后冻结，根保存完整实现检查点，再按固定4包7组7主8子／15终态集中CPU／fresh race及新.29产品HTTP／作者／暖恢复／Save审计／同EXE新PID冷开。A唯一expected在首次执行前冻结；不加GPU，旧GPU只按原实际输入使用。 |
-| 禁做项 | owner只按本轮隔离env做必要gofmt／生产包build／受改test一次gopls，不执行函数／产品／HTTP，owner不Git或清理；不改旧expected／地图，不以等待／提前暂停绕能力门。不读／stat配置、不算文件hash、不取原PE／IDA／原软件新证或改第三方，旧拒清不碰／重试／绕过。 |
+| 轮次 | [R53 Game RIBB Alpha低字节](R53-GAME-RIBB-ALPHA-PLAN.md)完整实施已保存，首CPU一新B主因夹具事件身份失败，纠错待复验。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 目标0.17.29已有首CPU结果，尚无本轮完整验收结论；最近实际产品0.17.28来自clean `5a60c592ddc72e48dc9da09318a8bf42a69f7ea0`，分层通过与HTTP失败见[0.17.28记录](ACCEPTANCE-0.17.28.md)。最近保存／独立审计／冷开限定通过仍见[0.17.27](ACCEPTANCE-0.17.27.md)，不补齐旧失败。 |
+| 阶段 | clean `bcb94412`首CPU按4包7组收齐6主8子／14终态通过，1新B主失败。根／B源审确认旧r43Publish逐实例递增PoseSerial，使同sample的NodePose与聚合Frame PPS不等，R16重封又要求严格新sample；不是产品转换错误。B已获同白名单两测试纠错授权，产品及Reframe强门保持，修复待复验。 |
+| 基线提交 | 基线`8af11bf07a752a4342b82937cde60da768034360`；R53第一实现及首CPU来源为`bcb94412`、clean。夹具纠错检查点待根保存，不预填未来SHA；该源码／维护不替代5a60c592实际.28产品，旧工具与原件按原来源保留。 |
+| 允许的未提交改动 | 当前仅B的`internal/render/ribb_scalars_r43_test.go`、`internal/render/ribb_alpha_r53_test.go`与本表；其它产品／测试／正式文档冻结。候选／唯一独立预期／工具只在本轮tmp，旧gold／历史报告／失败及R45输入全文保持。 |
+| 本批白名单 | 原21路径实施范围保[R53第4节](R53-GAME-RIBB-ALPHA-PLAN.md#4-精确白名单)；当前B只修每batch一次PoseSerial及首个world0／F0真实Prepare，再Apply world1／F1取得旧packet，随后world2／875保持。source／ticks／frames／共同expected／断言不改，无新框架；A／C sol max、B terra max，不派生。 |
+| 下一步 | 根先保存两测试与本表的独立纠错检查点，明确修复尚未复验，再沿现runner复验原4包7组7主8子／15终态短集，首轮执行约5.95秒，不新建结果复用框架；后继fresh race、.29产品／HTTP保存冷开按真实执行另记，不预填通过。 |
+| 禁做项 | C此次仅维护本表，不改其它正式文档，不Go／gofmt／build／gopls／函数／产品／HTTP、Git或清理；产品转换、Reframe身份强门、原source／时间线／预期／断言保持。不读／stat配置、不算文件hash、不取原PE／IDA／原软件新证或改第三方，旧拒清不碰／重试／绕过。 |
 | 待证假设 | R51现场缺失败实例／frame／q，不把875独立算式冒现场实测。304／305只用于setter消费的低字节，不外推CRT进程异常副作用、完整FP／NaN payload、KRCO setter精度或原机像素；CameraAnchored与完整环境旧边界不扩。 |
-| 最近验证 | [A候选](../tmp/r53-game-ribb-alpha-20261030/a/candidate-r0.md)、[B接口／packet设计](../tmp/r53-game-ribb-alpha-20261030/b/interface-r0.md)及C真实双policy链已对齐；[C静态](../tmp/r53-game-ribb-alpha-20261030/c/static-r0/result.json)gofmt／app生产build／两受改test同次gopls均exit0，实际telemetry为本轮目录且off。固定[selection](../tmp/r53-game-ribb-alpha-20261030/b/selection-r0.json)7主8子尚未执行，尚无本轮产品／功能结果；tmp上限128MiB、共享cache除外，buildwork／test.exe只用.29新verification槽。R51清理实际拒绝及旧拒清原件保持。 |
+| 最近验证 | [首CPU原件](../tmp/r53-game-ribb-alpha-20261030/root/cpu-r0/summary.json)在clean bcb94412执行5.9543667秒、编译另计：6主8子通过／1新B主失败；原件保持，纠错尚未复验。原[selection](../tmp/r53-game-ribb-alpha-20261030/b/selection-r0.json)及[共同expected](../tmp/r53-game-ribb-alpha-20261030/a/expected-r0.json)不改，race／本版产品／HTTP／Save审计／冷开尚待集中实际执行。tmp上限128MiB、共享cache除外，buildwork／test.exe只用.29新verification槽；R51清理实际拒绝及旧拒清原件保持。 |
 
 ## 本次维护更正记录
 

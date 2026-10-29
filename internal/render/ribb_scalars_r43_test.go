@@ -144,8 +144,8 @@ func R43TestNewRuntime(t testing.TB, doc string, assets []ModelAsset, objects []
 // 只适配本轮第四域，保原候选、PRE2 opaque hook、真实钟和完整FX重封。
 func r43Publish(t testing.TB, rt *R42VisibilityRuntime, r *Renderer, tm mdx.ClassicTime, increment int32, tick uint32, reset bool, readTick func() (uint32, error)) error {
 	t.Helper()
+	rt.PoseSerial++
 	for _, id := range rt.Order {
-		rt.PoseSerial++
 		st := r.Status()
 		stamp := mdx.RibbonFrameStamp{DocID: rt.Doc, Revision: st.AppliedRevision, TerrainOrder: r.scene.terrainBoundary.order, SimulationRevision: st.DesiredSimulationRevision, SampleSerial: r.lastSampleSerial + 1, PosePublishSerial: rt.PoseSerial, CameraRevision: st.View.Revision}
 		a := rt.Assets[id]
