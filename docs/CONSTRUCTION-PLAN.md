@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R43 Game RIBB三scalar完整合同](R43-GAME-RIBB-SCALARS-PLAN.md)首CPU集中修复阶段；完整Goal active，KKWE未启动。 |
-| 版本 | 源码Version为0.17.22，已完成四包类型与首CPU局部验证；本版产品EXE尚未构建。实际已验0.17.21产品及既有完整限定功能仍保16403cc80a6854814900b893da910de7b4ec7591来源。 |
-| 阶段 | [完整40件首检查点](../tmp/r43-game-ribb-scalars-20261029/root/implementation-saved-r0.json)27869db已clean保存；四包类型通过、无测试函数。首CPU完整7组32／33主、98／100子通过，仅[新B两项夹具断言失败](../tmp/r43-game-ribb-scalars-20261029/root/cpu-failure-review-r0.json)，产品与期望保原，待两文件修复检查点。 |
-| 基线提交 | 当前实现及首类型／CPU实际来源27869db74df257f182da68bcdd6c005a7da42685（运行时clean），接续dede7fe维护基线；不替换R42真实产品／功能16403cc。修复检查点尚待保存，不预填未来SHA。 |
-| 允许的未提交改动 | 仅B新测试internal/render/ribb_scalars_r43_test.go与本表顶部十字段，以及具名修复／状态facts；产品、旧测试／oracle／工具、其余七正式页和R17完整39163／28037B冻结，旧facts及319保护保持。 |
-| 本批白名单 | 同轮两文件修复：新B测试只纠正同源key及合法头重封后的wrapper书签，本表只记真实状态；不改[40件合同](R43-GAME-RIBB-SCALARS-PLAN.md#8-后续整批白名单)、接口、33／100选择或486点GPU预算。 |
-| 下一步 | 根收齐B单文件与本表状态维护，源审并保存两文件修复检查点，再沿原四包7组33主100子集中复验；通过后继续fresh race、唯一486点GPU及产品／侧车／HTTP保存冷开，不另造partial入口。 |
-| 禁做项 | 本次C仅文档静态，不Go／工具／测试／产品／侧车／HTTP／GPU／Git／清理；B仅依具名修复授权处理新测试。七冻结正式页、旧facts／oracle／R42原件／第三方指针／AGENTS进度保持，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型；319保护及R37拒清理26不动，临时上限128MiB。 |
-| 待证假设 | 首CPU两失败均新B夹具：同源对照误用key61而a/b为60；WarmClone指针被拿来跨R16.Input合法QuoteUpdate(0)/Freeze头重封比较。修复仍待复验；fresh race／GPU486／产品EXE／侧车及HTTP保存冷开均未运行，不冒本轮限定验收完成。 |
-| 最近验证 | 27869db来源四包类型通过、无函数；[首CPU-r0](../tmp/r43-game-ribb-scalars-20261029/root/cpu-r0/summary.json)7组完整收齐13.5478568s，32／33主及98／100直接子通过，无超时；仅新B主的两子失败。R42已验结果仍见[0.17.21报告](ACCEPTANCE-0.17.21.md)，真实来源16403cc保持。 |
+| 轮次 | [R43 Game RIBB三scalar](R43-GAME-RIBB-SCALARS-PLAN.md)限定验收通过；[0.17.22报告](ACCEPTANCE-0.17.22.md)记录实际来源与边界。完整Goal active，KKWE未启动。 |
+| 版本 | 实际产品／侧车／CPU／race／GPU／HTTP均0.17.22、来源7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43，执行及构建时clean；后置维护HEAD不得替换实际来源。 |
+| 阶段 | 根集中功能与[精确清理](../tmp/r43-game-ribb-scalars-20261029/root/cleanup-r0.json)已通过，现仅三页验收维护待根审／串行保存；[496件保护计划](../tmp/r43-game-ribb-scalars-20261029/root/protection-plan-r0.json)待报告及facts齐后由根seal，不预填后续核对。 |
+| 基线提交 | 最终实测／构建7573c7232dc0dfa4f061cd9b3f4fd6b3cef5ca43；首实现及初类型／首失败CPU来源27869db保原，临时HTTP工具r1修复不改产品。当前维护提交尚待保存，不预填未来SHA。 |
+| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.22、README原R43项补报告链接、本表顶部十字段＋历史索引一行，以及c/acceptance-maintenance-facts-r0.json；产品／测试／工具／raw／oracle及冻结合同／R17全文／旧报告不动。 |
+| 本批白名单 | 三tracked页：docs/ACCEPTANCE-0.17.22.md、docs/CONSTRUCTION-PLAN.md、README.md；只是既有40件限定结果维护，不新增技术合同、接口或功能范围。 |
+| 下一步 | 根复核三页／静态facts并完成496件保护seal后串行保存；收口后审定KRTX候选，继而普通type0/3持久hint。当前无下一轮产品／测试／工具或正式计划授权，不预填新版本。 |
+| 禁做项 | 本次仅文档静态；不Go／编译／测试／产品／侧车／HTTP／GPU／Git／清理，不改冻结合同／R17／旧报告／原facts，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型。旧319及本轮具名保护保全，R37拒清理26不碰，临时上限128MiB。 |
+| 待证假设 | 限定验收不冒完整原生1:1、配对像素、正常Close／device-loss或KKWE。普通type0/3 M18源已足以设计，持久hint实现／非单调历史未验；KRTX与其它未闭域按后继合同审定，不扩大R43。 |
+| 最近验证 | 7573c7：CPU-r1 33主100子／四包7组13.115786s，fresh race同集45.8543342s；GPU1主0子486点3.1304938s；产品／侧车CLI/PE及26成员输入／Save审计通过，main-r1 Save1／新PID冷Save0／两PNG根查看／两成功StrictStop。失败原件、17测试EXE474807126B＋8空目录精确清理均见报告。 |
 
 ## 本次维护更正记录
 
@@ -153,5 +153,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.19](ACCEPTANCE-0.17.19.md) | R40 Game TXAN完整算术／可信IEEE UV／M3及真实层消费；限定CPU／race27主75子、486点GPU、公开维护／Save1与26成员审计／新PID冷Save0、首次失败更正与精确清理 | [R40](R40-GAME-TXAN-PLAN.md) |
 | [0.17.20](ACCEPTANCE-0.17.20.md) | R41 Game PRE2 Visibility独立策略／PV1逻辑view与同raw物理共享；限定CPU／race31主65子、405点GPU、作者／暖恢复／Save1审计／同EXE新PID冷Save0、首次失败／宿主View修复与本轮精确清理 | [R41](R41-GAME-PRE2-VISIBILITY-PLAN.md) |
 | [0.17.21](ACCEPTANCE-0.17.21.md) | R42独立KRVS／RV1与同raw共享、冷010双快照；CPU／race35主87子、243点GPU、作者／暖恢复／Save1审计／新PID冷Save0；三次新增夹具及HTTP前置适配失败按报告保留 | [R42](R42-GAME-RIBB-VISIBILITY-PLAN.md) |
+| [0.17.22](ACCEPTANCE-0.17.22.md) | R43 Game KRHA／KRHB／KRAL独立域、上下沿／ARGB真实消费及普通／派生作者保存冷开 | [R43](R43-GAME-RIBB-SCALARS-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
