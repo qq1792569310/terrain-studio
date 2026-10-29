@@ -727,7 +727,9 @@ func TestR41GamePRE2VisibilityConsumersAndIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		compile := []func([]byte, mdx.ClassicCompileOptions) (*mdx.ClassicDefinition, error){mdx.CompileClassic, func(b []byte, options mdx.ClassicCompileOptions) (*mdx.ClassicDefinition, error) {
+		compile := []func([]byte, mdx.ClassicCompileOptions) (*mdx.ClassicDefinition, error){func(b []byte, options mdx.ClassicCompileOptions) (*mdx.ClassicDefinition, error) {
+			return mdx.CompileClassic(b, options)
+		}, func(b []byte, options mdx.ClassicCompileOptions) (*mdx.ClassicDefinition, error) {
 			return mdx.CompileClassicGame(b, options, mdx.ClassicMaterialGameD3D9)
 		}, mdx.CompileClassicGameScalar}
 		for i, fn := range compile {
