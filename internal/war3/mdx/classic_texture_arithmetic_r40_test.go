@@ -21,8 +21,10 @@ type r40TXANCase struct {
 	SourceBytes                                                                                int
 	Time                                                                                       ClassicTime
 	LayerID                                                                                    uint32
+	MaterialID, SourceLayer                                                                    uint32
+	MaterialLayers                                                                             []r40TXANLayerDeclaration
 	TextureAnimationID                                                                         int32
-	DefaultUV, HasRibbon, LegacySampleOK, LegacyPrepareOK                                      bool
+	DefaultUV, HasRibbon, HasPRE2, LegacySampleOK, LegacyPrepareOK                             bool
 	GameMatrixBits, LegacyMatrixBits                                                           [12]uint32
 	GameMatrixClasses, LegacyMatrixClasses                                                     [12]string
 	GameTranslationBits, GameScalingBits, LegacyTranslationBits, LegacyScalingBits             [3]uint32
@@ -33,13 +35,19 @@ type r40TXANCase struct {
 	GameRatioBits, LegacyRatioBits                                                             [3]uint32
 }
 
+type r40TXANLayerDeclaration struct {
+	LayerID, SourceLayer, TextureID, CoordID, Shading, FilterMode, AlphaBits uint32
+	TextureAnimationID                                                       int32
+	Visibility                                                               uint8
+}
+
 func r40TXANCases(t testing.TB) ([]r40TXANCase, []r40TXANCase) {
 	t.Helper()
 	_, source, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("R40缺测试源码来源")
 	}
-	want, e := filepath.Abs(filepath.Join(filepath.Dir(source), "..", "..", "..", "tmp", "r40-game-txan-20261029", "a", "cpu-expected-r0.json"))
+	want, e := filepath.Abs(filepath.Join(filepath.Dir(source), "..", "..", "..", "tmp", "r40-game-txan-20261029", "a", "cpu-expected-r1.json"))
 	path := os.Getenv("TERRAIN_V3_R40_CPU_ORACLE_PATH")
 	if path == "" {
 		path = want
@@ -132,6 +140,62 @@ func r40TXANInput(t testing.TB, d *ClassicDefinition, time ClassicTime, pub *Mod
 		}
 	}
 	return in
+}
+
+// 这个原wire只有RIBB；真实发布不借要求PRE2系统/粒子数的旧混合helper。
+func r40TXANRibbonOnlyPublication(t testing.TB, c r40TXANCase) *ModelPublication {
+	t.Helper()
+	if c.HasPRE2 || !c.HasRibbon || c.MaterialID != 1 || c.LayerID != 2 || c.SourceLayer != 0 || len(c.MaterialLayers) != 2 || c.MaterialLayers[0].LayerID != 2 || c.MaterialLayers[1].LayerID != 3 || c.MaterialLayers[0].Visibility != 255 || c.MaterialLayers[1].Visibility != 0 {
+		t.Fatal("r1 publication原wire元数据不符")
+	}
+	raw := r40TXANRaw(t, c)
+	options := ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}
+	quote, err := QuoteRibbonCompile(raw, options, 1<<30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition, err := CompileRibbonGame(raw, options, RibbonCompileBudget{quote.WorkspacePeakUpper, quote.RetainedUpper, quote.WorkStepsUpper})
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := definition.Info()
+	if info.EmitterCount != 1 || info.Dependencies.PRE2 || !info.Dependencies.RIBB || !info.FullControllerMode || info.LayerCount != 2 {
+		t.Fatal("不是实际RIBB-only两层来源", info)
+	}
+	key := RibbonModelKey{DocID: "r40-txan", ModelInstanceID: 101, Generation: 1}
+	budget := r16Budget()
+	state, err := NewRibbonModel(definition, RibbonModelCreateInput{Key: key, Budget: budget})
+	if err != nil {
+		t.Fatal(err)
+	}
+	update, err := state.QuoteUpdate(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := RibbonFrameStamp{DocID: key.DocID, Revision: 1, TerrainOrder: 2, SimulationRevision: 1, SampleSerial: 1, PosePublishSerial: 1, CameraRevision: 1}
+	candidate, err := state.BeginUpdate(stamp, update, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame, global, speed := c.Time.FrameMS, c.Time.GlobalElapsedMS, float32(0)
+	if err = candidate.SetPlayback(ModelPlaybackInput{Sequence: &c.Time.Sequence, FrameMS: &frame, GlobalElapsedMS: &global, Speed: &speed}); err != nil {
+		t.Fatal(err)
+	}
+	pose := r16Pose(0)
+	pose.NodeDomain = ClassicNodeGameArithmetic
+	ticks := 0
+	if err = candidate.Publish(pose, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { ticks++; return 3000, nil }}); err != nil {
+		t.Fatal(err)
+	}
+	next, publication, err := candidate.Freeze()
+	if err != nil || next == nil || publication == nil {
+		t.Fatal("真实Freeze失败", err)
+	}
+	published := publication.Info()
+	if ticks != 1 || !published.PosePublished || published.NodeDomain != ClassicNodeGameArithmetic || published.Key != key || published.VisualSequence != c.Time.Sequence || published.VisualFrameMS != frame || !publication.MatchesSource(info.SourceSHA, options.Format, options.Target) || publication.ClassicInput(255).Time.GlobalElapsedMS != 0 {
+		t.Fatal("真实Ribbon发布/来源/时基不符", ticks, published)
+	}
+	return publication
 }
 
 func r40TXANCheck(t testing.TB, c r40TXANCase, format ClassicFormat) {
@@ -377,9 +441,9 @@ func TestR40GameTXANArithmeticAndProofClosure(t *testing.T) {
 		}
 	})
 	t.Run("publication_per_track_globals_and_scalar_independence", func(t *testing.T) {
-		c := by["publication_layer1"]
+		c := by["publication_layer2"]
 		raw := r40TXANRaw(t, c)
-		_, pub, _ := r37MixedPose(t, raw)
+		pub := r40TXANRibbonOnlyPublication(t, c)
 		before := pub.Info()
 		d, e := CompileClassicGameNodeArithmetic(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8})
 		if e != nil {
@@ -391,7 +455,16 @@ func TestR40GameTXANArithmeticAndProofClosure(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		r40TXANMatrix(t, "真实publication Layer1", out.TextureMatrices[0].Matrix, c.GameMatrixBits, c.GameMatrixClasses)
+		if d.geometry.Geosets[0].MaterialID != c.MaterialID || len(d.geometry.Materials[c.MaterialID].Layers) != len(c.MaterialLayers) || len(out.Layers) != 4 {
+			t.Fatal("publication真实四层目录不符")
+		}
+		for j, declared := range c.MaterialLayers {
+			layer := d.geometry.Materials[c.MaterialID].Layers[j]
+			if layer.ID != declared.LayerID || layer.SourceLayer != declared.SourceLayer || layer.TextureID != int32(declared.TextureID) || layer.TextureAnimationID != declared.TextureAnimationID || layer.CoordID != declared.CoordID || layer.Shading != declared.Shading || layer.FilterMode != declared.FilterMode || math.Float32bits(layer.StaticAlpha) != declared.AlphaBits || out.Layers[layer.ID].Visibility != declared.Visibility {
+				t.Fatal("publication两层真实来源/visibility不符", j, layer, declared)
+			}
+		}
+		r40TXANMatrix(t, "真实publication Layer2", out.TextureMatrices[0].Matrix, c.GameMatrixBits, c.GameMatrixClasses)
 		key, e := d.PrepareSampleKey(in)
 		if e != nil {
 			t.Fatal(e)

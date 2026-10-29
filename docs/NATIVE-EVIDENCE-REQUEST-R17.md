@@ -107,3 +107,9 @@ M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前
 [根源审裁定](../tmp/r40-game-txan-20261029/root/design-source-review-r0.json)按R35真实push与callee槽核清cubic右项：A.Value／A.Out／B.In／B.Value，非相邻伪码名所暗示的另一顺序；现nodeVector已正确，不据此改节点核。[R40审定合同](R40-GAME-TXAN-PLAN.md)沿MaterialDomain1复用逐f32纯核并闭合每轨时钟、presence、Equivalent／proof与M3完整身份；P5独立溢出例固定前三槽Max、末槽−Max。可信Game派生IEEE直达现shader，只豁免实际两道内部结果门，raw与外部来源门保持，不新增clip／finite化或UV读面。
 
 特殊UV／超过未知D3D9设备cap的像素不立确定gold；有限非均匀纹理、真实Layer1 CPU／GPU消费与26成员HTTP保存冷开各守证据层。以上是已审合同及资料去重，不是产品通过；实施与验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。原机FP／NaN载荷、矩阵全store末位、40B tuple历史、配对像素及天气Game实际创建输入仍保各域边界；M18用户尚未补交，不重问、不作共同前置。
+
+## 2026-10-29 R40 r2更正：HTTP层资格来自原wire
+
+前19657B完整前缀保持。前附记的独立minimal Layer1数值见证仍成立，不能据此给三份HTTP raw指定同一层号。[根39来源合审](../tmp/r40-game-txan-20261029/root/cpu-failure-audit-review-r2.json)及[原wire解码](../tmp/r40-game-txan-20261029/root/http-original-wire-review-r2.json)确认：旧76B MTLS0为LAYS2、各28B且无材质轨道，alpha1/0；完整克隆后Classic4层，新mat1的Layer2可见、3隐藏，RIBB仍原MTLS0两层。mixed为RIBB-only，Ready才同时有PRE2；三源+508、TGA82B、颜色及26成员不改。
+
+本次是内部夹具／元数据资格更正，按[R40日期附记](R40-GAME-TXAN-PLAN.md#2026-10-29首cpu失败后的夹具与实际层id更正)另列r1候选；default继承改选已证slot5单24B kind0，不改原entry语义或GPU486预算。原r0失败／工具／oracle与已过C测试保持；不因这四失败新增TXAN算法缺证、PRE2原文或原机大组请求。已收linear／KTAR／RST不重索，M18尚未补交不重问；实施及验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

@@ -141,3 +141,11 @@ M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；P
 [最终设计审定](../tmp/r40-game-txan-20261029/root/design-review-r0.json)与[R40正式合同](R40-GAME-TXAN-PLAN.md)把已收算法接到既有MaterialDomain1、逐轨proof、M3包M2 material键及原S1／N2；同raw物理FX不拆，新HTTP raw变化则摘要自然重建。Game可信派生IEEE／大finite UV进入现shader，不新增域、State、API、clamp或shader；当前实际stage1采样关闭，不能把两48B上传冒成双stage TXAN。特殊或超未知设备cap像素无确定gold，GPU有限2×2、HTTP4×4及公开Layer0／真实Layer1分别承证。
 
 本附记仅归并已收事实、右槽解释与内部消费政策，不授实现或运行；状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。原机FP／NaN载荷、矩阵全store末位、较大tuple历史与配对像素不冒已证，天气Game生产输入保原未闭边界。M18尚未补交，不重问、不阻断TXAN；完整War3渲染与KKWE目标按原范围推进。
+
+## 2026-10-29 R40 r2更正：区分HTTP双层与minimal层号
+
+前28736B完整前缀保持。[C独立逐层事实](../tmp/r40-game-txan-20261029/c/cpu-failure-review-r2.json)由既有R39／R40冻结raw解出三份76B MTLS0均LAYS2，每层28B、无KMTA/KMTF，原全局0/1的alpha1/0。MTLS1副本仅改首层TextureID2／TAID0，新增全局2/3，故HTTP可见见证为Layer2、3隐藏，Classic共4层，RIBB仍消费MTLS0原2层。mixed无PRE2而有RIBB，Ready才两者都有；+508原raw、数学bits、TGA颜色与26成员均不需更改。
+
+[根合审](../tmp/r40-game-txan-20261029/root/cpu-failure-audit-review-r2.json)据此将新pub资格更正为真实RIBB-only及publication_layer2，default新测试使用slot5单24B kind0入口后再核继承；CPU／GPU独立minimal Layer1与已过C测试不全局改号。前附记的Layer1仅按这些真实minimal输入使用，公开Layer0不冒HTTP Layer2数值。新r1候选及原结论／新结论／影响范围见[R40日期更正](R40-GAME-TXAN-PLAN.md#2026-10-29首cpu失败后的夹具与实际层id更正)，[完整29件r0保护索引](../tmp/r40-game-txan-20261029/root/historical-inputs-complete-before-r2.json)保原失败、工具、期望及facts。
+
+本更正依据已交原wire与现源消费，不是新原机取证或产品通过；不将内部资格误判转成新的外部算法缺项，TXAN当前界定外部算法缺项仍0。M18不重问、不作前置，原机FP／特殊UV像素／完整1:1及天气Game创建输入保原分域；状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。

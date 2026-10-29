@@ -203,3 +203,22 @@ capture薄旁录只取CaptureSceneFrame实际frozen frame/token的两48B／push 
 本轮tmp上限32MiB；临时源／raw／gold／日志在tmp/r40-game-txan-20261029，EXE／test.exe／build work／helper编译／PNG／Save副本归bin/0.17.19新槽。保115旧输入，源地图／外部原文只读；配置不read/stat/scan、rg每次排config.json，inventory先名字过滤再元信息，不文件hash或新原机取证。Go/gofmt须以后根实际ready的本轮task telemetry/off再授，真实go env另记，不拿环境变量充证明。
 
 根协调／源审／集中验收／串行Git，不代写产品或维护；owners不Git／派子／换模型，不push／tag／改写历史。R37被拒清理不碰不重试，清理须另授精确目标。本页形成授权不含Go或功能执行；原机FP／FTZ／DAZ／异常／NaN payload／CRT末位、矩阵全store末位／配对像素与完整1:1、更大40B tuple历史继续按各证据层声明未证。M18尚未补交不重问、不作共同前置；本合同不授KKWE实施，完整目标进度只见唯一当前表。
+
+## 2026-10-29首CPU失败后的夹具与实际层ID更正
+
+原31570B完整正文前缀保持。本附记按[39来源合审](../tmp/r40-game-txan-20261029/root/cpu-failure-audit-review-r2.json)及[六文档更正授予](../tmp/r40-game-txan-20261029/root/formal-correction-grant-r2.json)纠正输入资格与验证映射；原失败、r0工具／oracle及原形成时文字保留，不由got回填数值。实施与验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+| 原结论或失败前提 | 更正后的合同 | 直接依据及受影响范围 |
+|---|---|---|
+| 将旧HTTP的76B MTLS0当单层，复制后称mat1/Layer1、Classic总2层、原Ribbon单层 | 三旧raw均LAYS2，每层28B，无KMTA/KMTF。原层0为alpha1，层1为alpha0；完整复制后MTLS0仍全字节保持，MTLS1占全局Layer2/3，Classic总4层。Layer2可见，Texture2/TXAN0/Coord0；Layer3保Texture1/TAID-1/alpha0隐藏。RIBB仍消费MTLS0原2层。 | [根原wire逐层审计](../tmp/r40-game-txan-20261029/root/http-original-wire-review-r2.json)及[C独立解码](../tmp/r40-game-txan-20261029/c/cpu-failure-review-r2.json)。HTTP资格必须精确核两层及其完整字段，不删隐藏层或改MTLS0迎合错误前提；三源+508至1753/1973/2368、新TGA82B与全部raw保持。 |
+| 从R39 mixed0派生的publication输入被当作含PRE2的单Layer1源 | mixed0实际GEOS+RIBB，无PRE2；Ready才含PRE2+RIBB。新版元数据名为publication_layer2，HasPRE2=false／HasRibbon=true，mat1明确层2/3及visibility255/0；真实发布使用RibbonModel的Publish/Freeze，按实际Layer2解析Scalar及矩阵。 | [A发布来源归因](../tmp/r40-game-txan-20261029/a/cpu-failure-review-r2.json)。不修改要求PRE2的旧helper、不伪填publication、不为过夹具向raw添加PRE2；底层数学bits／实际Time／完整来源和旧RIBB声明不改。 |
+| 新default继承子把rigid20的两个entry当作一个共享entry | 只改新测试选择既有R29TestDefaultUVSource(5)：先核q20=0、q24=1、word0=0，即单个24B kind0 whole entry，再核其writer/default两run继承同矩阵及stage1 identity／关闭。slot0/3的两20B entry仍各自reset，结果identity是既有正确语义。 | [B实际entry归因](../tmp/r40-game-txan-20261029/b/cpu-failure-review-r2.json)。旧rigid20／groups20／transparent24子、产品reset／compare／CRT保持；P4自身无效TAID99不解引用合同和GPU r0不改。 |
+| 把上述HTTP层号推为所有独立CPU/GPU输入都须改Layer2 | 按每份真实raw分配的层ID消费；C R36/scene和GPU P2/P3独立minimal的合法Layer1保持。只修复用HTTP两层raw的pub资格，不能全局替换Layer1。 | 同次根合审与原wire；C已通过新旧测试不动，GPU仍原9资产／13runs／1728B／486确定点，三个特殊patch仍无RGBA分母。 |
+
+首层filter在plain/Ready为2、mixed为0，三源shading1；隐藏次层均filter2/shading1/Texture1/TAID-1/Coord0。新副本只在相对字节32及36..39变化，即首层TextureID0→2、TAID-1→0，保静态alpha1与第二层0；原GEOS三点UV仍(0,0)/(1,0)/(0,1)。因此新非均匀纹理的可见资格落在Layer2，不需改变raw或颜色。Ready有限根、骨槽／父链及FX chunk保持；整体raw变更后的编译摘要自然重建，不把跨R39/R40不同raw的FX key说成相等。该源资格不冒已取得HTTP图像。
+
+公共ScalarObservation仍只Geoset0／Layer0，不新增DTO／matrix readout，也不冒其已经读到Layer2。HTTP实际图像与新帧须由完成且Present的capture承证；真实目标层数值按直接CPU/GPU的实际层ID核。保存仍26总／24正文／2内部、8作者及原18正文保护，32字段跨Doc允许集仍R005无差、R006仅Asset/ModelSourceKey、R008仅ModelSourceKey且Asset相等；Save1／独立audit／新PID冷Save0、两PNG／两StrictStop不变。
+
+后续最小修订候选固定为`a/generate-independent-r1.py`、`a/cpu-expected-r1.json`、`a/http-expected-r1.json`、`a/input-r1/`、`b/run-related-r1.ps1`、`b/selection-r1.json`及`c/http-r1/run.py`，新policy为`r40-game-txan-height-metadata-bytes-r1`。20个数学Cases和21个Consumer数值、全部HTTP raw及`a/gpu-expected-r0.json`不改；pub名称／真实层号／RIBB-only和HTTP说明只在新r1元数据更正。C现有scene/app继续读取cpu-r0数值case，集中来源门同时冻结primary与carried oracle，不绕过旧依赖。
+
+[r0完整保护索引](../tmp/r40-game-txan-20261029/root/historical-inputs-complete-before-r2.json)接续此前不完整索引，完整29件旧工具／期望／facts保原；不是覆盖旧清单。新driver继续严格核三个原parent及实际启动／helper来源，新建物理helper若发生复制须重新封真实metadata，不能拿旧ticks放行新文件。CPU／race仍27主75直接子／四包16组与原共享预算；本附记形成授权只含六文档，不提前创建上述候选或执行修复，根审后另授。

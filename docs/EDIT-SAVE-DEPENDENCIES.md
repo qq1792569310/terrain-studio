@@ -10,9 +10,9 @@ host按完整{Asset,Source,FullKey}接纳ScalarState／Result和publication；�
 
 ordinary用合法R36(true,true)，derived用R36(true,false)单SEQ0..2000与三族各一真实slot，不向R33传effects/ordinary矛盾组合或删完整槽门。作者Transform／UndoRedo依原事务，新TXAN／矩阵／UV／proof／状态不新增DOO/W3E/WPM writer或history；接纳前失败保旧根，B失败保已接纳bundle及旧图身份，旧flight按真实引用退休。
 
-HTTP事前26总／24正文／2内部，保8作者、18原正文和512B前缀；三源各增508B，保MTLS0/RIBB0，复制MTLS1给GEOS mat1/Layer1/TexID2/TXAN0，新4×4非均匀TGA82B。Ready两KGRT改finite identity是新raw声明，相关Node/FX期望独立重推。公共ScalarObservation只Layer0，不冒新Layer1数值；Layer1实际Scalar／UV由CPU/GPU按源层ID证，HTTP只M3完整身份／新帧／可见纹理模式，0新DTO或矩阵readout。
+HTTP事前26总／24正文／2内部，保8作者、18原正文和512B前缀；三源各增508B，保MTLS0/RIBB0，复制完整76B／两层材质为MTLS1给GEOS mat1。Classic共4层：原MTLS0占全局0/1，MTLS1的Layer2可见，绑TexID2/TXAN0/Coord0、alpha1；Layer3保原Texture1/TAID-1/alpha0而隐藏。RIBB仍消费MTLS0原2层；mixed为RIBB-only，Ready才同时有PRE2/RIBB。新4×4非均匀TGA82B及Ready两finite identity KGRT原raw保持。公共ScalarObservation只Layer0，不冒Layer2数值；实际目标层按源层ID由CPU/GPU证，独立minimal夹具的合法Layer1保持。HTTP只按M3完整身份／新帧／可见纹理模式承证，0新DTO或矩阵readout；直接wire与更正依据见[R40日期附记](R40-GAME-TXAN-PLAN.md#2026-10-29首cpu失败后的夹具与实际层id更正)。
 
-同轮32字段差集仍R005无差、R006仅Asset/ModelSourceKey、R008仅ModelSourceKey且Asset相等，不因跨轮M3/raw变更扩例外。主四态289×7、P1/4096WPM、后继M/Scope/History／暖新Scene→完成且Present PNG→Save1→独立26成员audit→StrictStop→同EXE新PID/创建/session/新Doc cold Save0与第二PNG→StrictStop。logicalWritten与ByteChanged独立各只W3E/WPM，DOO/8作者、所有未写正文与内部布局按事前规则核。State接纳、旧暖实例或Layer0读面不能替代Layer1数值和实际新帧；未知特殊UV texel／正常Close/device-loss仍不冒已验。
+同轮32字段差集仍R005无差、R006仅Asset/ModelSourceKey、R008仅ModelSourceKey且Asset相等，不因跨轮M3/raw变更扩例外。主四态289×7、P1/4096WPM、后继M/Scope/History／暖新Scene→完成且Present PNG→Save1→独立26成员audit→StrictStop→同EXE新PID/创建/session/新Doc cold Save0与第二PNG→StrictStop。logicalWritten与ByteChanged独立各只W3E/WPM，DOO/8作者、所有未写正文与内部布局按事前规则核。State接纳、旧暖实例或Layer0读面不能替代实际目标层数值和完成新帧；未知特殊UV texel／正常Close/device-loss仍不冒已验。
 
 ## Game普通GEOS排序源的资源与保存合同
 

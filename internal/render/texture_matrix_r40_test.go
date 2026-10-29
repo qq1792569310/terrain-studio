@@ -17,17 +17,27 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
+type r40TXANLayerMetadata struct {
+	LayerID, SourceLayer                    uint32
+	TextureID, TextureAnimationID           int32
+	CoordID, Shading, FilterMode, AlphaBits uint32
+	Visibility                              uint8
+}
+
 type r40TXANCase struct {
-	ID                                                    string
-	SourceBase64                                          []byte
-	SourceBytes                                           int
-	Time                                                  mdx.ClassicTime
-	GameMatrixBits, LegacyMatrixBits                      [12]uint32
-	GameMatrixClasses, LegacyMatrixClasses                [12]string
-	LegacySampleOK, LegacyPrepareOK, DefaultUV, HasRibbon bool
-	TextureAnimationID                                    int32
-	LayerID                                               uint32
-	RawUV                                                 [2]float32
+	ID                                                             string
+	SourceBase64                                                   []byte
+	SourceBytes                                                    int
+	Time                                                           mdx.ClassicTime
+	GameMatrixBits, LegacyMatrixBits                               [12]uint32
+	GameMatrixClasses, LegacyMatrixClasses                         [12]string
+	LegacySampleOK, LegacyPrepareOK, DefaultUV, HasRibbon, HasPRE2 bool
+	TextureAnimationID                                             int32
+	LayerID                                                        uint32
+	RawUV                                                          [2]float32
+	MaterialID, SourceLayer, RibbonMaterialID                      uint32
+	MaterialLayers                                                 []r40TXANLayerMetadata
+	RibbonLayerCount                                               int
 }
 
 type R40TXANSource struct {
@@ -80,24 +90,32 @@ func r40OraclePath(t testing.TB, variable, leaf string) string {
 
 func r40ReadCases(t testing.TB) []r40TXANCase {
 	t.Helper()
-	body, err := os.ReadFile(r40OraclePath(t, "TERRAIN_V3_R40_CPU_ORACLE_PATH", "cpu-expected-r0.json"))
+	body, err := os.ReadFile(r40OraclePath(t, "TERRAIN_V3_R40_CPU_ORACLE_PATH", "cpu-expected-r1.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var oracle struct {
 		SchemaVersion int
 		Frozen        bool
+		Cases         []r40TXANCase
 		ConsumerCases []r40TXANCase
 	}
-	if err = json.Unmarshal(body, &oracle); err != nil || oracle.SchemaVersion != 1 || !oracle.Frozen || len(oracle.ConsumerCases) == 0 {
+	if err = json.Unmarshal(body, &oracle); err != nil || oracle.SchemaVersion != 1 || !oracle.Frozen || len(oracle.Cases) != 20 || len(oracle.ConsumerCases) != 21 {
 		t.Fatal("R40独立consumer目录不符", err)
 	}
 	seen := map[string]bool{}
+	publicationCases := 0
 	for _, c := range oracle.ConsumerCases {
 		if c.ID == "" || seen[c.ID] || c.SourceBytes != len(c.SourceBase64) {
 			t.Fatal("R40独立consumer源身份不符", c.ID)
 		}
 		seen[c.ID] = true
+		if c.HasRibbon {
+			publicationCases++
+		}
+	}
+	if publicationCases != 1 {
+		t.Fatal("R40真实publication夹具数不符")
 	}
 	return oracle.ConsumerCases
 }
@@ -295,114 +313,163 @@ func r40PublicationConsumers(t *testing.T, cases []r40TXANCase) {
 			break
 		}
 	}
-	if c.ID != "publication_layer1" || c.LayerID != 1 {
-		t.Fatal("R40缺A独立真实RIBB/Layer1输入")
+	layers := []r40TXANLayerMetadata{
+		{LayerID: 2, SourceLayer: 0, TextureID: 2, TextureAnimationID: 0, CoordID: 0, Shading: 1, FilterMode: 0, AlphaBits: 0x3f800000, Visibility: 255},
+		{LayerID: 3, SourceLayer: 1, TextureID: 1, TextureAnimationID: -1, CoordID: 0, Shading: 1, FilterMode: 2, AlphaBits: 0, Visibility: 0},
 	}
-	source, textures := r40CaseSource(t, c, [3]uint8{1, 1, 1})
-	a := R40TestCompileAsset(t, source, textures)
-	options := mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8}
-	quote, err := mdx.QuoteRibbonCompile(c.SourceBase64, options, 1<<26)
-	if err != nil {
-		t.Fatal(err)
+	if c.ID != "publication_layer2" || c.LayerID != 2 || c.MaterialID != 1 || c.SourceLayer != 0 || c.HasPRE2 || c.RibbonMaterialID != 0 || c.RibbonLayerCount != 2 || c.TextureAnimationID != 0 || c.DefaultUV || !reflect.DeepEqual(c.MaterialLayers, layers) {
+		t.Fatal("R40新版独立RIBB-only/mat1层2,3声明不符", c.ID, c.MaterialLayers)
 	}
-	a.Ribbon, err = mdx.CompileRibbonGame(c.SourceBase64, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
-	if err != nil {
-		t.Fatal("R40实际RIBB源未到共同publication", err)
-	}
-	for _, req := range a.Ribbon.TextureRequirements() {
-		found := false
-		for _, binding := range a.Textures {
-			if binding.TextureID != uint32(req.TextureID) {
-				continue
+	// 此双层源只在真实publication专子消费；20数学case和九个GPU源仍保原单层强门。
+	for _, domain := range [][3]uint8{{1, 1, 1}, {1, 0, 0}, {0, 0, 0}} {
+		source, textures := r40CaseSource(t, c, domain)
+		a := R39TestCompileAsset(t, source.R39GEOSSource, textures)
+		geometry := a.Definition.ExportGeometry()
+		if len(geometry.Geosets) != 1 || geometry.Geosets[0].MaterialID != c.MaterialID || len(geometry.Materials) != 2 || geometry.Materials[0].ID != c.RibbonMaterialID || len(geometry.Materials[0].Layers) != c.RibbonLayerCount || geometry.Materials[1].ID != c.MaterialID || len(geometry.Materials[1].Layers) != 2 {
+			t.Fatal("R40原双材质/四层/GEOS与RIBB分域不符", domain)
+		}
+		for i, expected := range layers {
+			layer := geometry.Materials[1].Layers[i]
+			if layer.ID != expected.LayerID || layer.MaterialID != c.MaterialID || layer.SourceLayer != expected.SourceLayer || layer.TextureID != expected.TextureID || layer.TextureAnimationID != expected.TextureAnimationID || layer.CoordID != expected.CoordID || layer.Shading != expected.Shading || layer.FilterMode != expected.FilterMode || math.Float32bits(layer.StaticAlpha) != expected.AlphaBits || defaultClassicUV(a, layer) {
+				t.Fatal("R40真实mat1双层字段不等独立wire", domain, layer)
 			}
-			if binding.NativeSamplerFlags != 2|(req.RawSamplerFlags&3)<<2 {
-				t.Fatal("R40共同源RIBB sampler资格不符")
+		}
+		options := mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8}
+		quote, err := mdx.QuoteRibbonCompile(c.SourceBase64, options, 1<<26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Ribbon, err = mdx.CompileRibbonGame(c.SourceBase64, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
+		if err != nil {
+			t.Fatal("R40实际RIBB源未到共同publication", err)
+		}
+		requirements := a.Ribbon.TextureRequirements()
+		if len(requirements) != c.RibbonLayerCount || a.PRE2 != nil {
+			t.Fatal("R40真实RIBB原两层或PRE2缺省不符")
+		}
+		seen := map[uint32]bool{}
+		for _, req := range requirements {
+			if req.SourceOrdinal != 0 || req.SourceLayer > 1 || seen[req.SourceLayer] || req.TextureID != int32(req.SourceLayer) {
+				t.Fatal("R40 RIBB误绑新GEOS材质或重复源层", req)
 			}
-			a.RibbonTextures = append(a.RibbonTextures, RibbonTextureBinding{req.SourceOrdinal, req.SourceLayer, req.ReplaceableID, binding})
-			found = true
+			seen[req.SourceLayer] = true
+			found := false
+			for _, binding := range a.Textures {
+				if binding.TextureID != uint32(req.TextureID) {
+					continue
+				}
+				if binding.NativeSamplerFlags != 2|(req.RawSamplerFlags&3)<<2 {
+					t.Fatal("R40共同源RIBB sampler资格不符")
+				}
+				a.RibbonTextures = append(a.RibbonTextures, RibbonTextureBinding{req.SourceOrdinal, req.SourceLayer, req.ReplaceableID, binding})
+				found = true
+			}
+			if !found {
+				t.Fatal("R40真实RIBB逐TextureID目录缺项", req.TextureID)
+			}
 		}
-		if !found {
-			t.Fatal("R40真实RIBB的逐TextureID目录缺项", req.TextureID)
+		want, classes := c.GameMatrixBits, c.GameMatrixClasses
+		if domain[0] == 0 {
+			want, classes = c.LegacyMatrixBits, c.LegacyMatrixClasses
 		}
-	}
-	for _, derived := range []bool{false, true} {
-		s := r30Scene(a)
-		s.Textures = append(s.Textures[:1:1], R40TestTextureAssets(t, textures)...)
-		if derived {
-			s.Objects = nil
-		}
-		r, _ := r13Open(t, s)
-		R29TestObserveUVBindings(r)
-		rt := R16TestNewRuntime(t, s.DocID, []ModelAsset{a}, []uint64{101})
-		R37TestPublish(t, rt, r, 101, identity(), uint32(c.Time.FrameMS), 3000, 900)
-		var in ModelFrameInput
-		if !derived {
-			in = R39TestFrozenInput(t, r, map[ObjectID]ModelAsset{{1, 1}: a}, nil, 900, rt)
-		} else {
-			in = rt.Input(t, r)
+		for _, derived := range []bool{false, true} {
+			s := r30Scene(a)
+			s.Textures = append(s.Textures[:1:1], R40TestTextureAssets(t, textures)...)
+			if derived {
+				s.Objects = nil
+			}
+			r, _ := r13Open(t, s)
+			R29TestObserveUVBindings(r)
+			rt := R16TestNewRuntime(t, s.DocID, []ModelAsset{a}, []uint64{101})
+			R37TestPublish(t, rt, r, 101, identity(), uint32(c.Time.FrameMS), 3000, 900)
+			var in ModelFrameInput
+			if !derived {
+				in = R39TestFrozenInput(t, r, map[ObjectID]ModelAsset{{1, 1}: a}, nil, 900, rt)
+			} else {
+				in = rt.Input(t, r)
+				pub := rt.Publications[101]
+				tm := pub.ClassicInput(255).Time
+				var scalar *mdx.ClassicScalarResult
+				if domain[1] == 1 {
+					_, scalar = r34ScalarPrepare(t, a.Definition, nil, tm, 255, false, pub)
+				}
+				in.GlobalElapsedMS = 900
+				in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 101, Generation: 1, Asset: a.Key, SourceKey: a.SourceKey, World: identity(), Appearance: classicFixtureAppearance(), Time: tm, DrawOrdinal: 7, Publication: pub, ScalarResult: scalar}}
+				in.RibbonDrawModels = []RibbonModelIdentity{{101, 1}}
+			}
 			pub := rt.Publications[101]
-			tm := pub.ClassicInput(255).Time
-			_, result := r34ScalarPrepare(t, a.Definition, nil, tm, 255, false, pub)
-			in.GlobalElapsedMS = 900
-			in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 101, Generation: 1, Asset: a.Key, SourceKey: a.SourceKey, World: identity(), Appearance: classicFixtureAppearance(), Time: tm, DrawOrdinal: 7, Publication: pub, ScalarResult: result}}
-			in.RibbonDrawModels = []RibbonModelIdentity{{101, 1}}
-		}
-		pub := rt.Publications[101]
-		actual := pub.ClassicInput(255)
-		if actual.Time.FrameMS != c.Time.FrameMS || actual.Time.GlobalElapsedMS != 0 || pub.Info().PreviewGlobalElapsedMS != 900 {
-			t.Fatal("R40视觉Time与preview global被混为同clock", actual.Time, pub.Info())
-		}
-		_, scalar := r34ScalarPrepare(t, a.Definition, nil, actual.Time, 255, false, pub)
-		actual.Scalar = scalar
-		sample, err := a.Definition.NewSampler().Sample(actual)
-		if err != nil || int(c.LayerID) >= len(sample.Layers) || sample.Layers[c.LayerID].LayerID != c.LayerID || len(sample.TextureMatrices) != 1 {
-			t.Fatal("R40真实Layer1/publication未达Sampler", err)
-		}
-		r40CheckMatrix(t, "共同publication", r37MatrixBits(sample.TextureMatrices[0].Matrix), c.GameMatrixBits, c.GameMatrixClasses)
-		if err := r.PrepareModelFrame(in); err != nil {
-			t.Fatal("R40普通/真正派生同publication未达consumer", derived, err)
-		}
-		if derived && (len(r.scene.order) != 0 || len(r.scene.derived) != 1) {
-			t.Fatal("R40派生混入DOO目录或失去稳定101")
-		}
-		// R39排序旁录严格只接普通GEOS q24；共同RIBB保持其旧门，改读本packet的UV冻结正文。
-		p := r13Freeze(t, r)
-		uv, err := R29TestInspectUVPacket(r, p)
-		// GPU packet只有紧凑identity；同token完整样本号和来源摘要取自冻结progress，不取后来Ready。
-		var frozenIdentity FrameIdentity
-		var frozenSampleHash AssetKey
-		r.mu.Lock()
-		progress := r.progress[p.Identity.Token]
-		if progress != nil {
-			frozenIdentity, frozenSampleHash = progress.identity, progress.receipt.ModelSampleHash
-		}
-		r.mu.Unlock()
-		frame := r.modelFrame
-		if err != nil || len(uv.Runs) != 1 || uv.Runs[0].Layer != c.LayerID || frame == nil || progress == nil || p.Identity.Scene != r.sceneID || !sameIdentity(frozenIdentity, p.Identity) || frozenIdentity.SampleSerial != frame.sample || frozenSampleHash != frame.hash {
-			t.Fatal("R40共同pub实际冻结UV/Layer1缺项", err)
-		}
-		r40CheckMatrix(t, "共同pub上传", r37MatrixBits(uv.Runs[0].Matrices[0]), c.GameMatrixBits, c.GameMatrixClasses)
-		if r37MatrixBits(uv.Runs[0].Matrices[1]) != r40IdentityBits() {
-			t.Fatal("R40共同pub误启stage1")
-		}
-		matched := 0
-		for _, run := range p.Passes[0].Runs {
-			if run.Geometry != uv.Runs[0].Geometry {
-				continue
+			actual := pub.ClassicInput(255)
+			if actual.Time.FrameMS != c.Time.FrameMS || actual.Time.GlobalElapsedMS != 0 || pub.Info().PreviewGlobalElapsedMS != 900 || pub.Info().NodeDomain != a.NodeDomain || rt.PRE2 != nil {
+				t.Fatal("R40视觉Time/preview clock/实际节点域或RIBB-only来源不符", domain, actual.Time, pub.Info())
 			}
-			if run.PushBytes != 96 || uint64(run.PushOffset)+96 > uint64(len(p.Passes[0].Push)) {
-				t.Fatal("R40共同pub实际push范围不符")
+			if domain[1] == 1 {
+				_, actual.Scalar = r34ScalarPrepare(t, a.Definition, nil, actual.Time, 255, false, pub)
 			}
-			push := p.Passes[0].Push[run.PushOffset : run.PushOffset+96]
-			if binary.LittleEndian.Uint32(push[24:]) != 1 || binary.LittleEndian.Uint32(push[28:]) != 0 {
-				t.Fatal("R40共同pub实际stage启用字不符")
+			sample, err := a.Definition.NewSampler().Sample(actual)
+			if err != nil || len(sample.Layers) != 4 || len(sample.TextureMatrices) != 1 {
+				t.Fatal("R40真实四层publication未达Sampler", domain, err)
 			}
-			matched++
+			for _, expected := range layers {
+				layer := sample.Layers[expected.LayerID]
+				if layer.LayerID != expected.LayerID || layer.TextureID != expected.TextureID || layer.TextureAnimationID != expected.TextureAnimationID || layer.Visibility != expected.Visibility || math.Float32bits(layer.RawAlpha) != expected.AlphaBits {
+					t.Fatal("R40 Layer2可见/Layer3隐藏样本不符", domain, layer)
+				}
+			}
+			r40CheckMatrix(t, "共同publication", r37MatrixBits(sample.TextureMatrices[0].Matrix), want, classes)
+			if err := r.PrepareModelFrame(in); err != nil {
+				t.Fatal("R40普通/真正派生同publication未达consumer", domain, derived, err)
+			}
+			if derived && (len(r.scene.order) != 0 || len(r.scene.derived) != 1) {
+				t.Fatal("R40派生混入DOO目录或失去稳定101")
+			}
+			if len(r.modelFrame.geos) != 1 || len(r.modelFrame.geos[0].layers) != 2 {
+				t.Fatal("R40 pub快照未保真实两层")
+			}
+			for i, expected := range layers {
+				layer := r.modelFrame.geos[0].layers[i]
+				if layer.draw.source.ID != expected.LayerID || layer.visibility != expected.Visibility {
+					t.Fatal("R40 pub快照可见/隐藏层资格不符", domain, i)
+				}
+			}
+			// 旧R39单层q24旁录不放宽；真实pub双层仅投影本packet实际唯一可见UV run。
+			p := r13Freeze(t, r)
+			uv, err := R29TestInspectUVPacket(r, p)
+			var frozenIdentity FrameIdentity
+			var frozenSampleHash AssetKey
+			r.mu.Lock()
+			progress := r.progress[p.Identity.Token]
+			if progress != nil {
+				frozenIdentity, frozenSampleHash = progress.identity, progress.receipt.ModelSampleHash
+			}
+			r.mu.Unlock()
+			frame := r.modelFrame
+			if err != nil || len(uv.Runs) != 1 || uv.Runs[0].Layer != c.LayerID || frame == nil || progress == nil || p.Identity.Scene != r.sceneID || !sameIdentity(frozenIdentity, p.Identity) || frozenIdentity.SampleSerial != frame.sample || frozenSampleHash != frame.hash {
+				t.Fatal("R40共同pub冻结UV/Layer2/完整样本身份不符", domain, derived, err)
+			}
+			run := uv.Runs[0]
+			r40CheckMatrix(t, "共同pub上传", r37MatrixBits(run.Matrices[0]), want, classes)
+			if r37MatrixBits(run.Matrices[1]) != r40IdentityBits() || run.Default || run.VertexCount != 3 || run.UVBytes != 24 || run.Offsets != ([2]uint32{}) || r37MatrixBits(frame.geos[0].layers[0].draw.matrix[0]) != r37MatrixBits(run.Matrices[0]) {
+				t.Fatal("R40共同pub上传/default/stage1或快照bits不符", domain)
+			}
+			matched := 0
+			for _, draw := range p.Passes[0].Runs {
+				if draw.Geometry != run.Geometry {
+					continue
+				}
+				if draw.PushBytes != 96 || uint64(draw.PushOffset)+96 > uint64(len(p.Passes[0].Push)) {
+					t.Fatal("R40共同pub实际push范围不符")
+				}
+				push := p.Passes[0].Push[draw.PushOffset : draw.PushOffset+96]
+				if binary.LittleEndian.Uint32(push[24:]) != 1 || binary.LittleEndian.Uint32(push[28:]) != 0 {
+					t.Fatal("R40共同pub实际stage启用字不符")
+				}
+				matched++
+			}
+			if matched != 1 {
+				t.Fatal("R40 Layer3隐藏后未达唯一GEOS draw", domain, matched)
+			}
+			r30FinishFrame(r, p)
 		}
-		if matched != 1 {
-			t.Fatal("R40共同pub未达唯一真实GEOS draw", matched)
-		}
-		r30FinishFrame(r, p)
 	}
 }
 
@@ -496,7 +563,7 @@ func TestR40GameTXANConsumersAndIdentity(t *testing.T) {
 	t.Run("finite_matrix_and_texture_upload", func(t *testing.T) {
 		count := 0
 		for _, c := range cases {
-			if !r40FiniteMatrix(c.GameMatrixClasses) || c.DefaultUV {
+			if c.HasRibbon || !r40FiniteMatrix(c.GameMatrixClasses) || c.DefaultUV {
 				continue
 			}
 			for _, domain := range [][3]uint8{{1, 1, 1}, {1, 0, 0}, {0, 0, 0}} {
@@ -518,14 +585,16 @@ func TestR40GameTXANConsumersAndIdentity(t *testing.T) {
 	t.Run("trusted_ieee_and_large_finite_uv", func(t *testing.T) {
 		special, rejected := 0, 0
 		for _, c := range cases {
-			if c.DefaultUV || r40FiniteMatrix(c.GameMatrixClasses) && c.LegacyPrepareOK {
+			if c.HasRibbon || c.DefaultUV || r40FiniteMatrix(c.GameMatrixClasses) && c.LegacyPrepareOK {
 				continue
 			}
-			r, _, _, in := r40PrepareCase(t, c, [3]uint8{1, 1, 1})
-			if err := r.PrepareModelFrame(in); err != nil {
-				t.Fatal("R40合法finite源的内部IEEE/大UV被拒", c.ID, err)
+			for _, domain := range [][3]uint8{{1, 1, 1}, {1, 0, 0}} {
+				r, _, _, in := r40PrepareCase(t, c, domain)
+				if err := r.PrepareModelFrame(in); err != nil {
+					t.Fatal("R40合法finite源的内部IEEE/大UV被拒", c.ID, domain, err)
+				}
+				r30FinishFrame(r, r40CheckCasePacket(t, r, c, domain))
 			}
-			r30FinishFrame(r, r40CheckCasePacket(t, r, c, [3]uint8{1, 1, 1}))
 			special++
 			source, textures := r40CaseSource(t, c, [3]uint8{0, 0, 0})
 			a := R40TestCompileAsset(t, source, textures)
@@ -562,9 +631,12 @@ func TestR40GameTXANConsumersAndIdentity(t *testing.T) {
 			t.Fatal("R40 default自身无效TAID被错误解引用", err)
 		}
 		r30FinishFrame(r, r40CheckCasePacket(t, r, c, [3]uint8{1, 1, 1}))
-		writer := strings.Replace(R29TestDefaultUVSource(0), "Translation 1 { DontInterp, 0:{0.75,0,0}, }", "Rotation 2 { Linear, 0:{0,0,1,1},1000:{0,0,1,1}, }", 1)
+		writer := strings.Replace(R29TestDefaultUVSource(5), "Translation 1 { DontInterp, 0:{0.75,0,0}, }", "Rotation 2 { Linear, 0:{0,0,1,1},1000:{0,0,1,1}, }", 1)
 		entry, _, s := r29Open(t, writer)
 		r29Prepare(t, entry, s.Models, 500)
+		if len(entry.modelFrame.q20) != 0 || len(entry.modelFrame.q24) != 1 || entry.modelFrame.q24[0].words[0] != 0 {
+			t.Fatal("R40新KTAR继承未达单个24B kind0 whole entry")
+		}
 		p := r13Freeze(t, entry)
 		uv, err := R29TestInspectUVPacket(entry, p)
 		if err != nil || len(uv.Runs) != 2 || uv.Runs[0].Default || !uv.Runs[1].Default {
