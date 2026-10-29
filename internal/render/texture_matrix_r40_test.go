@@ -368,7 +368,17 @@ func r40PublicationConsumers(t *testing.T, cases []r40TXANCase) {
 		// R39排序旁录严格只接普通GEOS q24；共同RIBB保持其旧门，改读本packet的UV冻结正文。
 		p := r13Freeze(t, r)
 		uv, err := R29TestInspectUVPacket(r, p)
-		if err != nil || len(uv.Runs) != 1 || uv.Runs[0].Layer != c.LayerID || p.Identity.SampleSerial != r.modelFrame.sample {
+		// GPU packet只有紧凑identity；同token完整样本号和来源摘要取自冻结progress，不取后来Ready。
+		var frozenIdentity FrameIdentity
+		var frozenSampleHash AssetKey
+		r.mu.Lock()
+		progress := r.progress[p.Identity.Token]
+		if progress != nil {
+			frozenIdentity, frozenSampleHash = progress.identity, progress.receipt.ModelSampleHash
+		}
+		r.mu.Unlock()
+		frame := r.modelFrame
+		if err != nil || len(uv.Runs) != 1 || uv.Runs[0].Layer != c.LayerID || frame == nil || progress == nil || p.Identity.Scene != r.sceneID || !sameIdentity(frozenIdentity, p.Identity) || frozenIdentity.SampleSerial != frame.sample || frozenSampleHash != frame.hash {
 			t.Fatal("R40共同pub实际冻结UV/Layer1缺项", err)
 		}
 		r40CheckMatrix(t, "共同pub上传", r37MatrixBits(uv.Runs[0].Matrices[0]), c.GameMatrixBits, c.GameMatrixClasses)

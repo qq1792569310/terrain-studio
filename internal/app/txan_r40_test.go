@@ -284,8 +284,8 @@ func r40HostOrdinary(t *testing.T, doc *effectDocument, frame render.ModelFrameI
 		t.Fatal(err)
 	}
 	input := mdx.ClassicSampleInput{Time: time, InstanceWorld: war3ModelWorld(object.World), Camera: r13EffectView(t).NativeCamera, Opacity: object.Appearance.Opacity, Scalar: result}
-	model := doc.objects[object.ID]
-	if model == nil || model.publication == nil {
+	model, exists := doc.objects[object.ID]
+	if !exists || model.publication == nil {
 		t.Fatal("普通mixed没有实际共同publication")
 	}
 	input = model.publication.ClassicInput(object.Appearance.Opacity)
