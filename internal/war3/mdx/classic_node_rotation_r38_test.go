@@ -254,9 +254,23 @@ func TestR38GameNodeRotationArithmeticAndClosure(t *testing.T) {
 		s := strings.Replace(string(r38Source(equalZ, 2000)), "static TextureID 0,", "static TextureID 0, TVertexAnimId 0,", 1) + `TextureAnims 1 { TVertexAnim { ` + equalZ + ` } }`
 		d = r38Definition(t, []byte(s), ClassicTextMDL)
 		sample := r37Sample(t, d, ClassicTime{Sequence: 0, FrameMS: 500}, nil)
-		want := ClassicMatrix48{-1, 2, 0, -2, -1, 0, 0, 0, 1, 2, 0, 0}
-		if len(sample.TextureMatrices) != 1 || sample.TextureMatrices[0].Matrix != want || r38GroupBits(sample.Groups[0]) != wantMatrix {
-			t.Fatal("节点域误切TXAN或节点未切新核")
+		// 材质域独立选择TXAN；先核真正Legacy旧矩阵，再核100和111同一新旋转。
+		legacy, e := CompileClassic([]byte(s), ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8})
+		if e != nil {
+			t.Fatal(e)
+		}
+		oldSample, e := legacy.NewSampler().Sample(r3Input(500))
+		oldMatrix := ClassicMatrix48{-1, 2, 0, -2, -1, 0, 0, 0, 1, 2, 0, 0}
+		if e != nil || len(oldSample.TextureMatrices) != 1 || oldSample.TextureMatrices[0].Matrix != oldMatrix {
+			t.Fatal("Legacy TXAN改变", e)
+		}
+		material, e := CompileClassic([]byte(s), ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}, ClassicMaterialGameD3D9)
+		if e != nil {
+			t.Fatal(e)
+		}
+		materialSample, e := material.NewSampler().Sample(r3Input(500))
+		if e != nil || len(sample.TextureMatrices) != 1 || len(materialSample.TextureMatrices) != 1 || !classicSampleFloatBits(sample.TextureMatrices[0].Matrix[:], materialSample.TextureMatrices[0].Matrix[:]) || sample.TextureMatrices[0].Matrix == oldMatrix || r38GroupBits(sample.Groups[0]) != wantMatrix || !classicSampleFloatBits(materialSample.Groups[0][:], oldSample.Groups[0][:]) {
+			t.Fatal("TXAN未按材质域选择或节点原值改变", e)
 		}
 	})
 	t.Run("sample_key_and_publication_proof", func(t *testing.T) {

@@ -2,13 +2,23 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game TXAN与可信IEEE UV合同
+
+[R40完整合同](R40-GAME-TXAN-PLAN.md)为本轮审定合同，实施与验收状态只见唯一当前表。既有MaterialDomain1使100／110／111统一选择TXAN逐f32 pair、vec3四mode和KTAR Slerp/SQUAD；Legacy0、节点／RGB／scalar／FX各自用途保持。负den只补一次当前SEQ跨度、den0复制，presence和每轨publication global、Equivalent／proof与实际数学同步；不按NodeDomain判断TXAN。不重写已有±0.5中心、R→S→T及整套矩阵store核。
+
+cubic真实槽为A.Value／A.Out／B.In／B.Value，逐f32 Horner及四项原序；R35先push B+4后B+0x10与叶栈位置为准，不能套普通Hermite右槽。KTAR保单键／mode0／den0原值，多键mode1近分支归一、mode2三次Slerp及原权重、mode3 caller identity，不新增全局normalize或carry。完整数值／finite反例与P5符号见计划。
+
+finite源可派生IEEE及大UV；仅实际Game私有TXAN免旧Sampler matrix有限结果和snapshot MaxFloat32/4幅度门，Legacy／raw UV／coord／纹理／外部World/Camera／完整来源／lease保持。原NaN比较漏过不算消费政策。真实bits仍走snapshot digest／旧packet／两48B／现shader sample，不clip／clamp／统一NaN／改identity／丢模型或全scene失败，不加shader/SPV。
+
+当前stage0启用TXAN，stage1上传identity但descriptor关闭；不称双stage TXAN。default输入不解引用自身TAID、不写stage pair，保entry继承／reset、隐藏层和共享优化原动作。GPU按计划9GEOS／13runs／1728B；六个9×9确定patch共486点，P0–P3 tol1、P4/P8 tol0，P8为TL首texel；P5–P7只上传／draw／receipt，无RGBA分母。特殊、超未知D3D9 cap像素及原机FP／NaN payload／配对像素不立gold，[规范裁定](../tmp/r40-game-txan-20261029/root/design-source-review-r0.json)不扩成全GPU逐bit承诺。
+
 ## Game普通GEOS完整排序键合同
 
 [R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)从主extent六finite值派生`F(F(lo+hi)*0.5)`，保私有来源资格和±Inf；源中心两步本身不生成NaN，后续WORLD的0×Inf或Inf相消可生成NaN。Game按实际MaterialDomain从既有Classic几何取中心，普通与派生同producer逐f32计算WORLD和Eye距离：X首加y积＋x积，Y／Z首加x积＋y积，各乘加落f32；差先落f32，D按`F(F(F(dy*dy)+F(dx*dx))+F(dz*dz))`。不FMA、不f64连算、不借顶点bounds／SEQS extent或PRE2数学。Legacy原公开有限中心、资格与f64算式保持；raw非finite不加全局reject，外部WORLD／Camera门不放宽。
 
 原首raw可见层、signed priority、20B／24B各producer前10000、kind0及原compare／CRT保持。compare24同priority ordered≥返回−1，否则＋1，NaN unordered＋1、相等−1，无稳定次级键；原COMISS→SETNB已封，不据旧伪码改比较。排序特殊键不使finite本体消失：whole-GEOS层／primitive、优化alpha门、原WORD／物理槽、Runs顺序及实际Vulkan draw保原；不把key套顶点shader安全clip政策。
 
-M2定义／逻辑source／Game cache按[接口](INTERFACES.md#game普通geos排序中心与材质语义合同)传递；S1／N2外壳、SharedKey／RuntimeSourceKey／FX物理定义保持。每次Prepare按当前Eye重建queue，warm body、旧packet／lease、相机／作者／模拟身份和completion＋Present不放松；source-center元数据不新增shader、GPU buffer、公共readout或帧时钟。共享parser警告只陈述源包围中心非有限，去掉不存在的fallback说明。
+当前M3（内含R39 M2）定义／逻辑source／Game cache按[接口](INTERFACES.md#game普通geos排序中心与材质语义合同)传递；S1／N2外壳及同raw SharedKey／RuntimeSourceKey／FX物理定义保持。每次Prepare按当前Eye重建queue，warm body、旧packet／lease、相机／作者／模拟身份和completion＋Present不放松；source-center元数据不新增shader、GPU buffer、公共readout或帧时钟。共享parser警告只陈述源包围中心非有限，去掉不存在的fallback说明。
 
 CPU／唯一GPU分别核独立有限位字、内部IEEE分类、完整九项CRT／真正draw及可见混合；HTTP沿现资源／Time／Scalar／Ready／capture和维护保存冷开，不声称矩阵／排序word公开出口。MXCSR FTZ／DAZ、异常、原机NaN payload／CRT末位及原机配对像素未由本合同证明，完整1:1仍按唯一当前表推进。
 
@@ -16,7 +26,7 @@ CPU／唯一GPU分别核独立有限位字、内部IEEE分类、完整九项CRT�
 
 [R38合同](R38-GAME-NODE-ROTATION-PLAN.md)在显式Game Node1内执行KGTR／KGSC及KGRT完整数学。三链复用已准入V3选点／fallback／right回绕，保改left前的delta；signed32 den负时只加一次有效当前SEQS跨度，GLBS供原相位，delta／den各落f32后除。无有效当前SEQ的PRE2 -1保旧period兼容，不新增M+18 cursor、排序／去重或合法非unit键拒绝。
 
-KGTR／KGSC mode0复制、mode1先右积再左积并左加右、mode2／3按原Horner及(((A.Value×b0+A.Out×b1)+B.In×b2)+B.Value×b3)保持。KGRT空／nil先identity，单键／mode0／den0复制A；多键mode1走883CA0、mode2按A.Out／B.In的三次883CA0与逐f32 SQUAD权重、mode3保caller identity。旧Node0及TXAN、RGB、scalar／其它FX属性轨道保持各自算法，不能复用四分量维数猜用途。
+KGTR／KGSC mode0复制、mode1先右积再左积并左加右、mode2／3按原Horner及(((A.Value×b0+A.Out×b1)+B.In×b2)+B.Value×b3)保持。KGRT空／nil先identity，单键／mode0／den0复制A；多键mode1走883CA0、mode2按A.Out／B.In的三次883CA0与逐f32 SQUAD权重、mode3保caller identity。旧Node0的节点数学及RGB、scalar／其它FX属性保持原域；TXAN另按R40的MaterialDomain选择，不能按NodeDomain或四分量维数猜用途。
 
 KGRT dot保B[i]×A[i]的原积与累加次序，先按signed dot的COMISS／JB决定.9阈值，再在slerp内部处理ordered负号；unordered不能套普通Go比较。nlerp必须逐f32两积相加及长度归一。slerp保sqrt(abs(1-dot²))／epsilon copyA、atan2(S,absDot)、sin返回与权重store，不换acos／clamp或统一归一。CRT公开兼容ABI仅支持参数解释，不冒MSVCR120全输入末位／NaN载荷；三个caller继续classicQuaternion48，不据摘要改矩阵／0.5枢轴。节点专用SampleKey用途／proof与实际ratio、mode和四分量同步，防真实姿态false-hit。
 

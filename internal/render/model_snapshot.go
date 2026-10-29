@@ -252,7 +252,8 @@ func prepareModelSnapshot(o *objectGPU, source *modelSourceGPU, tokens modelToke
 				}
 				for axis := 0; axis < 3; axis++ {
 					bound := math.Abs(float64(matrix[axis]))*uv[0] + math.Abs(float64(matrix[3+axis]))*uv[1] + math.Abs(float64(matrix[9+axis]))
-					if bound > math.MaxFloat32/4 {
+					// Game私有TXAN保留有限源派生的IEEE结果；原始UV和外部输入资格仍由原门检查。
+					if bound > math.MaxFloat32/4 && !gameClassicMaterial(source.asset) {
 						return nil, fmt.Errorf("%w：GEOS%d TXAN乘加超出有限f32域", ErrInvalidInput, geo.ID)
 					}
 				}

@@ -2,7 +2,7 @@ package mdx
 
 import "math"
 
-// 节点KGRT使用77AE30的调用方初值；TXAN和Legacy仍由原rotation消费。
+// 节点KGRT使用77AE30的调用方初值；TXAN由材质分派借同核，Legacy仍走原rotation。
 func (t *classicTrack) nodeRotation(time ClassicTime, sequences []ClassicSequenceInfo, globals []uint32, domain ClassicNodeDomain) [4]float32 {
 	identity := [4]float32{0, 0, 0, 1}
 	if domain != ClassicNodeGameArithmetic {

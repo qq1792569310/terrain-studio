@@ -156,7 +156,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 	}
 	for i, trs := range d.txans {
 		matrix := d.publicationTextureMatrix(trs, input)
-		if !classicFinite(matrix[:]...) {
+		if !gameMaterial && !classicFinite(matrix[:]...) {
 			return ClassicSample{}, fmt.Errorf("TXAN%d矩阵非有限", i)
 		}
 		s.textures[i] = ClassicTextureMatrixSample{TextureAnimationID: uint32(i), Matrix: matrix}

@@ -1,6 +1,6 @@
 package mdx
 
-// 这里只选择KGTR/KGSC算术；其它classicTrack用途仍走旧vector/pair。
+// 节点按NodeDomain选择KGTR/KGSC；TXAN仅由独立材质分派借用这里的纯数学。
 func validClassicNodeDomain(domain ClassicNodeDomain) bool {
 	return domain == ClassicNodeLegacy || domain == ClassicNodeGameArithmetic
 }

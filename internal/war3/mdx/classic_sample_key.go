@@ -22,10 +22,11 @@ type classicSampleTrackKind uint8
 const (
 	classicSampleScalar classicSampleTrackKind = iota + 1
 	classicSampleVector
-	classicSampleRotation
+	classicSampleTextureRotation
 	classicSampleTexture
 	classicSampleNodeVector
 	classicSampleNodeRotation
+	classicSampleTextureVector
 )
 
 type classicSampleTrackUse struct {
@@ -170,9 +171,9 @@ func (d *ClassicDefinition) buildSamplePlan() {
 	}
 	for _, trs := range d.txans {
 		// 原矩阵核先看count再执行中心平移；存在门也必须相同。
-		add(trs.rotation, classicSampleRotation, true)
-		add(trs.scaling, classicSampleVector, true)
-		add(trs.translation, classicSampleVector, true)
+		add(trs.rotation, classicSampleTextureRotation, true)
+		add(trs.scaling, classicSampleTextureVector, true)
+		add(trs.translation, classicSampleTextureVector, true)
 	}
 	d.samplePlan = p
 }
@@ -182,11 +183,14 @@ func (use classicSampleTrackUse) pair(d *ClassicDefinition, time ClassicTime) (a
 	if (use.kind == classicSampleNodeVector || use.kind == classicSampleNodeRotation) && d.info.NodeDomain == ClassicNodeGameArithmetic {
 		return use.track.nodePair(time, d.sequences, d.globals)
 	}
+	if use.kind == classicSampleTextureVector || use.kind == classicSampleTextureRotation {
+		return use.track.texturePair(time, d.sequences, d.globals, d.info.MaterialDomain)
+	}
 	return use.track.pair(time, d.sequences, d.globals)
 }
 
 func (use classicSampleTrackUse) equivalent(d *ClassicDefinition, x, y ClassicTime) bool {
-	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleNodeRotation {
+	if use.track == nil || use.kind < classicSampleScalar || use.kind > classicSampleTextureVector {
 		return false
 	}
 	a, b, ratio, count, step := use.pair(d, x)
@@ -209,13 +213,13 @@ func (use classicSampleTrackUse) equivalent(d *ClassicDefinition, x, y ClassicTi
 		dimensions := 3
 		if use.kind == classicSampleScalar {
 			dimensions = 1
-		} else if use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation {
+		} else if use.kind == classicSampleTextureRotation || use.kind == classicSampleNodeRotation {
 			dimensions = 4
 		}
 		return classicSampleFloatBits(a.Value[:dimensions], c.Value[:dimensions])
 	}
 	// 两个已证caller的多键type3都保identity；单键/零分母已在上方处理。
-	if (use.kind == classicSampleRotation || use.kind == classicSampleNodeRotation) && use.track.interpolation == 3 {
+	if (use.kind == classicSampleTextureRotation || use.kind == classicSampleNodeRotation) && use.track.interpolation == 3 {
 		return true
 	}
 	return a == c && b == e && math.Float32bits(ratio) == math.Float32bits(otherRatio)

@@ -131,3 +131,13 @@ M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；P
 下一步内部完整设计必须同步可信UV IEEE消费、pair／Equivalent／publication proof、matrix／digest／上传正文／恢复身份；现world／clip安全门不证明非有限UV采样政策。矩阵全store末位、原机FP／NaN payload及更大TXAN tuple历史仍按各自声明保未证，不能把它们混成当前算术修正的共同外部阻断，也不新增carry State或整资源链。
 
 [R39排序限定验收](ACCEPTANCE-0.17.18.md)及本轮清理已闭其范围，TXAN尚未实现／验收；天气Game生产输入、M18及其它域继续原分域边界。M18用户尚未补交，不重问；完整目标fullGoalComplete=false，KKWE未启动，当前状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-29 R40续记：已收TXAN与实际右槽的合同归并
+
+前26805B完整历史前缀保持。59篇及两linear完整体的研究提交8dc91d666a884e13a09ad1802ec87226c81ae2d2、大小和接收范围沿[根既有入账](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0.json)，补充r2的linear逐f32结论不变；TXAN外部算法缺项为0，不再请求这些正文。根既有只读Git接收与本轮代理只消费已封资料分开，不新增原PE／IDA／原软件或文件hash取证。
+
+[根实际槽复核](../tmp/r40-game-txan-20261029/root/design-source-review-r0.json)补明R35先push B+4再push B+0x10，实际arg0=B.In、arg4=B.Value，var14／var10／varC／var8依次为b0／b1／b2／b3；故四项为A.Value／A.Out／B.In／B.Value，现nodeVector无需数学修补。R40 GPU的特殊P5据此固定前三槽Max、B.Value=−Max；原候选符号不入正式gold。该更正不是对旧冻结oracle回填。
+
+[最终设计审定](../tmp/r40-game-txan-20261029/root/design-review-r0.json)与[R40正式合同](R40-GAME-TXAN-PLAN.md)把已收算法接到既有MaterialDomain1、逐轨proof、M3包M2 material键及原S1／N2；同raw物理FX不拆，新HTTP raw变化则摘要自然重建。Game可信派生IEEE／大finite UV进入现shader，不新增域、State、API、clamp或shader；当前实际stage1采样关闭，不能把两48B上传冒成双stage TXAN。特殊或超未知设备cap像素无确定gold，GPU有限2×2、HTTP4×4及公开Layer0／真实Layer1分别承证。
+
+本附记仅归并已收事实、右槽解释与内部消费政策，不授实现或运行；状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。原机FP／NaN载荷、矩阵全store末位、较大tuple历史与配对像素不冒已证，天气Game生产输入保原未闭边界。M18尚未补交，不重问、不阻断TXAN；完整War3渲染与KKWE目标按原范围推进。

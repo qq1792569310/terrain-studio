@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R39 Game普通GEOS完整排序键](R39-GAME-GEOS-SORT-KEY-PLAN.md)已完成[限定验收](ACCEPTANCE-0.17.18.md)；先War3真实渲染、后KKWE真实编辑。R37被拒清理保持原边界。 |
-| 版本 | 实际已验0.17.18，EXE21130752B／ticks639288253132567767，CLI／PE／应用同版、AMD64；真实构建来源clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替来源。 |
-| 阶段 | R39限定功能与清理已闭，[限定验收检查点5907950](../tmp/r39-game-geos-sort-key-20261029/root/acceptance-saved-r0.json)已保存，完整提交59079500bf6b0faec5885f4b01ee2c7af7eb7da4。实际构建与最终功能来源仍为clean c8ac42788b4e95c8e685dde4014ba11ef87319ab；完整Goal active／fullGoalComplete=false，KKWE未启动。 |
-| 基线提交 | 接续11cc22dd0b1dd325c28fac2e788fa28d06207d4d；计划与完整实现／首type及输入侧车clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，首修复0fa42b861fe6b288adc49c88325ca7b39fb65cf2，最终功能／产品clean c8ac42788b4e95c8e685dde4014ba11ef87319ab。旧R38真实来源沿原报告。 |
-| 允许的未提交改动 | 本次仅本页指定四字段状态校正与C静态事实；当前无新产品／测试／工具授权，源码、三oracle、失败原件及其它已存文档保持，保留无关改动。 |
-| 本批白名单 | 仅docs/CONSTRUCTION-PLAN.md顶部“阶段／允许的未提交改动／本批白名单／下一步”四字段及c/status-doc-facts-r0.json；不改六页验收已存正文、历史索引或表外内容。 |
-| 下一步 | 进入TXAN内部UV IEEE／proof／身份完整设计；当前无新产品／测试／工具实施授权。已收两linear叶不重索，M18不重问。 |
-| 禁做项 | 本文档批不改源码／测试／工具／gold，不Go／编译／测试／产品／HTTP／GPU／Add-Type／清理或owner Git；不新原机／PE取证、文件hash或配置read／stat／scan，rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
-| 待证假设 | TXAN当前界定外部算法缺项0，但内部特殊UV消费与完整proof／身份设计未闭、未实现；天气Game实际创建输入及原机FP／NaN载荷／CRT末位／配对像素与完整1:1仍按分域未证。M18尚未补交不作共同阻断。7n不冒物理峰值证明。 |
-| 最近验证 | CPU／fresh race各26主52直接子／四包16组，24.9488267s／167.9125488s通过；唯一405点GPU、13runs／1728B；主Save1／25成员独立audit／新PID冷Save0、两PNG／两StrictStop通过，根已看三图。本轮21测试EXE560637802B及9空目录已清，旧102＋新13保全；两次CPU失败与未验范围见报告。 |
+| 轮次 | [R40 Game TXAN完整合同](R40-GAME-TXAN-PLAN.md)正式审定后进入整批实现；先War3真实渲染、后KKWE真实编辑。R39[限定验收](ACCEPTANCE-0.17.18.md)及R37被拒清理保持原边界。 |
+| 版本 | 本轮源码目标0.17.19，版本同步按各owner白名单实施，尚无本轮构建；实际已验产品仍0.17.18，EXE21130752B／ticks639288253132567767，真实来源clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，后置维护不替来源。 |
+| 阶段 | [正式计划根审](../tmp/r40-game-txan-20261029/root/formal-plan-review-r0.json)通过，[整批实现授予](../tmp/r40-game-txan-20261029/root/implementation-grant-r0.json)实施33候选及独立输入／最小工具；各owner静态交付后停写，功能仍未执行。R39限定验收检查点59079500bf6b0faec5885f4b01ee2c7af7eb7da4保原；完整Goal active／fullGoalComplete=false，KKWE未启动。 |
+| 基线提交 | R40接续clean c1212970bc7048d837136fc0bcbebc448f33f679；R39实际构建／最终功能仍clean c8ac42788b4e95c8e685dde4014ba11ef87319ab，首type与侧车clean c4eaf5751dd6fe9a30b53bab83e35c6c15a1c396，后置维护不替实际来源。旧修复与R38来源见各原报告。 |
+| 允许的未提交改动 | 仅整批33件白名单、A独立raw／三oracle与四Go侧车、B定向runner／selection、C五HTTP工具及具名实施／格式事实；C仅可再维护本表顶部十字段，其余七正式文档冻结。A/B/C设计及旧facts、旧R39计划报告／oracle、115保护件与无关改动保持。 |
+| 本批白名单 | 精确33件＝15生产（3仅注释）＋10测试＋8文档，逐路径及owner见R40计划和根实现授权。C五Go为classic_resources.go、types.go、sceneimport/txan_r40_test.go、app/txan_r40_test.go及sceneimport/geos_sort_r39_test.go，另本表十字段和c具名五HTTP工具／实施事实；不扩host业务或公共读面。 |
+| 下一步 | 各owner完成全部代码／测试／三oracle与工具，按实际ready环境仅格式／静态并停写；根源审、把计划与完整实现一起保存第一检查点，再集中类型、27/75 CPU／fresh race、唯一GPU、产品与HTTP保存冷开。不单独提前保存计划；已收两linear叶不重索，M18不重问。 |
+| 禁做项 | owners不compile／type／test／侧车功能／产品／HTTP／GPU／Add-Type／Git或清理；仅根ready环境准许自身gofmt及AST／JSON静态，A纯独立生成另按授权。不新原机／PE取证、文件hash或配置read／stat／scan，每次rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
+| 待证假设 | TXAN算法外部缺项0，内部可信IEEE、proof与M3身份政策已审；实现按具名源审与分层验证承证，不从静态推出运行。原机FP／NaN载荷／矩阵全store末位／未知D3D9 cap和特殊UV像素、40B tuple历史与完整1:1仍未证，天气Game创建输入保原边界；M18不重问、不作共同阻断，7n不冒物理峰值。 |
+| 最近验证 | R40八页正式静态已根审，573本地链接／225目标／39锚点、R17完整前缀通过；工具环境实际ready。C五HTTP工具AST通过，Go仅格式／实际env按实施事实记录，0编译／类型／功能，不预填27/75、GPU486点或26成员HTTP通过。R39已验结果只按原报告沿用，115保护件保持。 |
 
 ## 本次维护更正记录
 

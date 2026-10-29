@@ -86,7 +86,9 @@ func r39SceneFullKeys(raw []byte) (legacy, game mdx.ClassicDefinitionKey) {
 	legacy = sha256.Sum256(base[:])
 	material := sha256.Sum256(append(base[:], 1))
 	m2 := r38SceneProtocol("classic-game-material-definition-v2", material)
-	s1 := r38SceneProtocol("classic-game-scalar-definition-v1", m2)
+	// 先保留R39独立M2协议，再包当前M3；不能从旧N2完整键外包。
+	m3 := r38SceneProtocol("classic-game-material-definition-v3", m2)
+	s1 := r38SceneProtocol("classic-game-scalar-definition-v1", m3)
 	game = r38SceneProtocol("classic-game-node-arithmetic-definition-v2", s1)
 	return
 }
@@ -193,14 +195,14 @@ func TestR39SceneGameGEOSSortKeyIdentity(t *testing.T) {
 			if legacy.Definition.ExportGeometry().Geosets[0].HasSortCenter {
 				t.Fatal("Legacy中心资格被派生Inf放宽")
 			}
-			m2 := r38SceneProtocol("game-geos-material-source-v2", legacy.SourceKey)
-			s1 := r38SceneProtocol("game-geos-scalar-source-v1", m2)
+			m3 := r38SceneProtocol("game-geos-material-source-v3", legacy.SourceKey)
+			s1 := r38SceneProtocol("game-geos-scalar-source-v1", m3)
 			wantSource := r38SceneProtocol("game-model-node-arithmetic-source-v2", s1)
 			if game.SourceKey != render.LogicalSourceKey(wantSource) || game.NodeDomain != mdx.ClassicNodeGameArithmetic || mixed && (game.PRE2 == nil || game.Ribbon == nil) {
 				t.Fatal("正式逻辑源或完整消费者未承接M2")
 			}
 			for key, cached := range i.modelCache {
-				if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(key, "|material=game-d3d9-v2|scalar=game|node=game-arithmetic-v2") {
+				if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(key, "|material=game-d3d9-v3|scalar=game|node=game-arithmetic-v2") {
 					t.Fatal("Game缓存仍用旧材质语义", key)
 				}
 			}

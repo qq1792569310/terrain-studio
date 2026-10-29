@@ -2,21 +2,31 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game TXAN完整采样与证明合同
+
+[R40合同](R40-GAME-TXAN-PLAN.md)在既有`ClassicMaterialGameD3D9=1`内选择TXAN新数学，100／110／111入口统一，Legacy0保原；不从NodeDomain、维数、文件后缀或presence猜策略。以下为本轮审定合同，实施与验收状态只见唯一当前表。无新公开域、API、Info字段、State、DTO、controller、clock或第三套digest；SourceAssetParseABI2／ClassicCompilerABI1保持。
+
+私有`classic_texture_arithmetic.go`提供texturePair／textureVector／textureRotation薄分派，Game借已证nodePair／nodeVector／nodeRotation纯数学但不改Definition.NodeDomain。sampleTextureMatrixTimes的三个count／value、Equivalent与publicationProof同步用途；私有classicSampleTextureRotation保枚举值3，末尾新增TextureVector用途，RGB／节点原用途不变。pair保既有window／fallback／回绕，负den只补一次有效当前SEQ跨度，den0为mode0/t0，其余先各落f32再除；publication按R/S/T各轨道真实global时钟。
+
+KTAT／KTAS为逐f32两乘后加及原Horner，cubic槽序固定A.Value／A.Out／B.In／B.Value；KTAR保signed阈值、nlerp归一、Slerp/SQUAD、mode3 caller identity与single／den0复制优先。现±0.5中心与R→S→T矩阵核不重写。三presence、实际ratio／维数、Scalar BodyKey、Definition指针及借用终结规则与数值同步，不只修matrix留旧proof。
+
+实际Game私有Sampler派生IEEE仅免生成matrix有限拒绝与renderer旧UV幅度门，Legacy及raw／外部输入／来源／lease门保原；真实bits进入现snapshot／digest／两48B／旧packet／draw。stage0实际启用TXAN，stage1仍identity且descriptor关闭；default输入不解引用自身TAID并保entry继承，不新增第二stage能力、shader／SPV或矩阵readout。特殊／超未知D3D9 cap像素不立gold，完整原机1:1仍未证。
+
 ## Game普通GEOS排序中心与材质语义合同
 
 [R39完整合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)复用现`ClassicMaterialDomain`选择Game源中心与逐f32排序核，不新增公开API、Info字段、State、DTO或clock。parser只从六个finite主extent分量生成私有16B纯值中心／present；Game编译填既有`ClassicGeoset.HasSortCenter/SortCenter`，Legacy仍读原公开有限中心。源运算可生成±Inf，NaN只在后续WORLD可达；raw非finite无私有资格但不新增全局reject，透明仍守现HasSortCenter门。共享parser保原警告触发、删无实际fallback的近似文字。
 
-`M1Full=SHA256(SourceSHA32 ∥ LE32(1) ∥ format ∥ target ∥ 01)`；Game材质语义为`M2Full=SHA256(UTF8("classic-game-material-definition-v2") ∥ 00 ∥ 01 ∥ M1Full32)`，只包装旧M1的32B摘要。Legacy0完整键／SharedKey及ClassicCompilerABI1保持，SourceAssetParseABI独立标2；当前无生产SourceAsset缓存消费，不建立新框架。原scalar S1与node N2完整键tag保持，正式定义自内向外承接M2。
+`M1Full=SHA256(SourceSHA32 ∥ LE32(1) ∥ format ∥ target ∥ 01)`；R39内层为`M2Full=SHA256(UTF8("classic-game-material-definition-v2") ∥ 00 ∥ 01 ∥ M1Full32)`；R40目标为`M3Full=SHA256(UTF8("classic-game-material-definition-v3") ∥ 00 ∥ 01 ∥ M2Full32)`，不从旧N2Full外包。Legacy0完整键／SharedKey及ClassicCompilerABI1保持，SourceAssetParseABI保持2；无生产SourceAsset缓存消费，不建立新框架。原scalar S1与node N2完整键tag保持，正式定义自内向外承接M3。所有Game GEOS含无TXAN／default UV统一M3。
 
-`GameClassicMaterialSourceKey`现合同tag为`game-geos-material-source-v2`，按`SHA256(tag ∥ 00 ∥ 01 ∥ Lsource32)`；S1／N2 source tag保持，正式GEOS为N2(S1(M2(L)))。Game材质cache后缀为`|material=game-d3d9-v2`，后接原scalar／node后缀；canonical已有Definition.Key／ABI、snapshot／catalog／帧身份自然传递，不加MetaKey或第三套digest schema。pureFX仍N2(L) view及原canonical node0物理槽；RuntimeSourceKey／PRE2／Ribbon定义／prototype和随机共享不拆。现具名paired边只承接当前M2，不登记M1↔M2／N1↔N2或递归alias，物理sameModelDefinitions仍核FullKey相等。
+`GameClassicMaterialSourceKey`目标tag为`game-geos-material-source-v3`，按`SHA256(tag ∥ 00 ∥ 01 ∥ Lsource32)`直接包原L；S1／N2 source tag保持，正式GEOS为N2(S1(M3(L)))。Game材质cache后缀为`|material=game-d3d9-v3`，后接原scalar／node后缀；canonical已有Definition.Key／ABI、snapshot／catalog／帧身份自然传递，不加MetaKey。pureFX仍N2(L) view及原canonical node0物理槽，不套M3/S1；同raw RuntimeSourceKey／SharedKey／PRE2／Ribbon／prototype和随机共享不拆。具名paired边只承接当前M3，不登记M2↔M3／N1↔N2或递归alias，物理sameModelDefinitions仍核FullKey相等；新raw摘要自然重建不冒跨轮相等。
 
 Geoset事前240→256B及SourceAsset真实cap／警告39W收费、common Quote源项6n→7n按R39页取整加性组件保守延展；不是旧Quote全域新证明或物理heap峰值，Classic导出／renderer／GPU结构保持。普通与派生同producer保原24B／compare／CRT／draw及packet／flight门。HTTP只用现Handle／Asset／Source／Time／Scalar／Ready／capture，0矩阵或排序word出口；精确算式、分组与证据边界见计划，阶段只见唯一当前表。
 
 ## Game节点算术策略与实际域合同
 
-[R38完整节点旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿已有`ClassicNodeDomain uint8`（`ClassicNodeLegacy=0`、`ClassicNodeGameArithmetic=1`）与两参`CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`。同Node1显式组合Game源准入／材质／标量／KGTR、KGSC和KGRT；旧三个Classic入口保持node0及原签名／Options，Game完整键承接上节M2，Legacy0／CompilerABI保持。不以材质名、后缀或版本猜节点策略，不新增公开API、字段、State或clock。
+[R38完整节点旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿已有`ClassicNodeDomain uint8`（`ClassicNodeLegacy=0`、`ClassicNodeGameArithmetic=1`）与两参`CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`。同Node1显式组合Game源准入／材质／标量／KGTR、KGSC和KGRT；旧三个Classic入口保持node0及原签名／Options，Game完整键承接上节M3（内含R39 M2），Legacy0／CompilerABI保持。不以材质名、后缀或版本猜节点策略，不新增公开API、字段、State或clock。
 
-Node1 FullKey为`SHA256(UTF8("classic-game-node-arithmetic-definition-v2") ∥ 00 ∥ 01 ∥ scalarKey32)`；`GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey`返回`SHA256(UTF8("game-model-node-arithmetic-source-v2") ∥ 00 ∥ 01 ∥ base32)`，两者输出32B；节点cache后缀保持`|scalar=game|node=game-arithmetic-v2`。GEOS为N2(S1(M2(L)))，纯FX为N2(L)／domain1 view；SharedKey／RuntimeSourceKey、PRE2／Ribbon物理定义与prototype保原。只保已有具名组合到当前N2的严格同源／目录有向alias，不登记N1↔N2，不递归剥壳；catalog／sample／snapshot已有完整键与SourceKey，不增第三套格式版本。
+Node1 FullKey为`SHA256(UTF8("classic-game-node-arithmetic-definition-v2") ∥ 00 ∥ 01 ∥ scalarKey32)`；`GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey`返回`SHA256(UTF8("game-model-node-arithmetic-source-v2") ∥ 00 ∥ 01 ∥ base32)`，两者输出32B；节点cache后缀保持`|scalar=game|node=game-arithmetic-v2`。GEOS为N2(S1(M3(L)))，纯FX为N2(L)／domain1 view；同raw SharedKey／RuntimeSourceKey、PRE2／Ribbon物理定义与prototype保原。只保已有具名组合到当前N2的严格同源／目录有向alias，不登记N1↔N2／M2↔M3，不递归剥壳；catalog／sample／snapshot已有完整键与SourceKey，不增第三套格式版本。
 
 `render.ModelAsset.NodeDomain mdx.ClassicNodeDomain`仍归可信资源装配；`PRE2PublishInput.NodeDomain`与`ModelPoseInput.NodeDomain`选实际执行域。核心只读`PRE2EmitterSnapshot`、`ModelPublicationInfo`、`ModelNodePublicationInfo`、`RibbonModelSnapshot`同名字段保存实际域，B与逻辑source／定义／帧身份联合核同；单独手填资产域不能放行。`MatchesSource`原三参不变，其消费点另核NodeDomain。
 
@@ -32,11 +42,11 @@ PRE2首目录／cache／节点／粒子写入前绑定私有domain／bound，m.p
 
 正常local F0从window起点前向搜索，F1沿旧hint；count1先更新left再决定raw no-write，count0／无compiled不seed。冷PreF=true或旧hint越当前window仅一次沿旧完整无状态pair输出并存seed，明确是V3兼容，不冒原Game冷节点cache。global／Legacy及R34四mode后级保持。BodyKey不含left，renderer可按同可见正文reuse；host仍接纳新State，原三路readonly结果、source／Time／pub／attempt强门不改。精确私有签名及失败／暖冷合同按R36计划，阶段与通过项只见唯一当前表。
 
-[R34完整合同](R34-NATIVE-SCALAR-PLAN.md)显式新增`ClassicScalarDomain`（Legacy0／Game1）与两参`CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`，同时选Game材质／标量。旧`CompileClassic`／`CompileClassicGame`保scalar0和原签名，Game键依R39承接M2；Legacy0、Format／Target、ClassicABI和源资格不扩。`ClassicDefinitionInfo.ScalarDomain`保存策略，不从材质名、后缀、SourceVersion或RIBB猜测。
+[R34完整合同](R34-NATIVE-SCALAR-PLAN.md)显式新增`ClassicScalarDomain`（Legacy0／Game1）与两参`CompileClassicGameScalar(source []byte, options ClassicCompileOptions) (*ClassicDefinition,error)`，同时选Game材质／标量。旧`CompileClassic`／`CompileClassicGame`保scalar0和原签名，Game键依R40承接M3（内含R39 M2）；Legacy0、Format／Target、ClassicABI和源资格不扩。`ClassicDefinitionInfo.ScalarDomain`保存策略，不从材质名、后缀、SourceVersion或RIBB猜测。
 
 `NewScalarState()`、`ClassicScalarPrepareInput{Time,Opacity,PreF,Publication}`、opaque State／Result、`ClassicScalarResultInfo`及getter精确声明按计划：DefinitionKey是命名类型`ClassicDefinitionKey`，BodyKey／PoseKey才是`[32]byte`。正式方法为`PrepareScalar(before *ClassicScalarState,in ClassicScalarPrepareInput)(*ClassicScalarState,*ClassicScalarResult,error)`。State不含F／clock／Definition／pub或before链；Result只引用next。plainF归宿主，mixed只取publication私有`scalarPreF`，在pose前捕获并随Freeze保存。
 
-FullKey、逻辑源`S1(M2(L))`与只允许的`L→S1(M2(L))`／`M2(L)→S1(M2(L))`严格alias承接R39材质语义；S1自身tag不变。SharedKey、RuntimeSourceKey与物理FX保原；纯FX不造标量状态或源。A的`ClassicSampleInput.Scalar`、B的`ClassicScalarResultSource.ResolveClassicScalarResult(ObjectID,AssetKey,LogicalSourceKey)(*mdx.ClassicScalarResult,error)`、`ModelFrameInput.ScalarResults`及`DerivedModelFrame.ScalarResult`保持。C冻结同Doc／revision／simulation的真实对象来源目录，B守现frame、FullKey／Time／Opacity／mixed PoseKey，不新增scope框架或声称三参resolver能拒任意伪造跨Doc替换。
+FullKey、逻辑源`S1(M3(L))`与只允许的`L→S1(M3(L))`／`M3(L)→S1(M3(L))`严格alias承接当前材质语义；S1自身tag不变，不给旧M2增加迁移alias。同raw SharedKey、RuntimeSourceKey与物理FX保原；纯FX不造标量状态或源。A的`ClassicSampleInput.Scalar`、B的`ClassicScalarResultSource.ResolveClassicScalarResult(ObjectID,AssetKey,LogicalSourceKey)(*mdx.ClassicScalarResult,error)`、`ModelFrameInput.ScalarResults`及`DerivedModelFrame.ScalarResult`保持。C冻结同Doc／revision／simulation的真实对象来源目录，B守现frame、FullKey／Time／Opacity／mixed PoseKey，不新增scope框架或声称三参resolver能拒任意伪造跨Doc替换。
 
 宿主逻辑候选是唯一carry owner，沿effect_frame既有完整接纳点提交。此前失败回滚；此后renderer／GPU失败保已接纳bundle。重送／同Doc新Scene仅pose=false／Freeze重封outer，满足新的attempt序号，不Advance／PrepareScalar／tick／Stand／抽随机。Result不含current attempt；SampleKey仅清新增Scalar及现Pub引用，保既有definition指针和Equivalent依赖。body／pose证明与原source／camera／generation门不放松。
 

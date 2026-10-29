@@ -167,6 +167,46 @@ func r39TextureKey(t testing.TB, id string, textures []R39GEOSTexture) (AssetKey
 	return AssetKey{}, R39GEOSTexture{}
 }
 
+// 只按独立内存协议验旧M2金值并推当前M3；不调用被测key函数，不改冻结oracle。
+func r39MaterialProtocol(source R39GEOSSource, options mdx.ClassicCompileOptions) (historical, current, shared [32]byte, historicalSource, currentSource [32]byte) {
+	raw := sha256.Sum256(source.SourceBase64)
+	var input [39]byte
+	copy(input[:32], raw[:])
+	binary.LittleEndian.PutUint32(input[32:36], 1)
+	input[36], input[37], input[38] = byte(options.Format), byte(options.Target), 1
+	shared = sha256.Sum256(input[:38])
+	historical, current = shared, shared
+	historicalSource = [32]byte{source.AssetByte, 1}
+	if source.LegacySourceKeyHex != "" {
+		decoded, _ := hex.DecodeString(source.LegacySourceKeyHex)
+		copy(historicalSource[:], decoded)
+	}
+	currentSource = historicalSource
+	wrap := func(tag string, key [32]byte) [32]byte {
+		return sha256.Sum256(append(append([]byte(tag), 0, 1), key[:]...))
+	}
+	if source.MaterialDomain == mdx.ClassicMaterialGameD3D9 {
+		material1 := sha256.Sum256(input[:])
+		historical = wrap("classic-game-material-definition-v2", material1)
+		current = wrap("classic-game-material-definition-v3", historical)
+		historicalSource = wrap("game-geos-material-source-v2", historicalSource)
+		currentSource = wrap("game-geos-material-source-v3", currentSource)
+	}
+	if source.ScalarDomain == mdx.ClassicScalarGame {
+		historical = wrap("classic-game-scalar-definition-v1", historical)
+		current = wrap("classic-game-scalar-definition-v1", current)
+		historicalSource = wrap("game-geos-scalar-source-v1", historicalSource)
+		currentSource = wrap("game-geos-scalar-source-v1", currentSource)
+	}
+	if source.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		historical = wrap("classic-game-node-arithmetic-definition-v2", historical)
+		current = wrap("classic-game-node-arithmetic-definition-v2", current)
+		historicalSource = wrap("game-model-node-arithmetic-source-v2", historicalSource)
+		currentSource = wrap("game-model-node-arithmetic-source-v2", currentSource)
+	}
+	return
+}
+
 // 仅测试桥：每个TextureID接真实RGBA和原Gx采样身份，旧helper保原。
 func R39TestTextureAssets(t testing.TB, textures []R39GEOSTexture) []TextureAsset {
 	t.Helper()
@@ -224,14 +264,18 @@ func R39TestCompileAsset(t testing.TB, source R39GEOSSource, textures []R39GEOST
 	if info.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		a.SourceKey = GameClassicNodeSourceKey(a.SourceKey)
 	}
-	if source.ExpectedFullKeyHex != "" && info.Key != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedFullKeyHex)) {
-		t.Fatal("R39完整定义key不等独立协议期望", source.ID)
+	historical, current, shared, historicalSource, currentSource := r39MaterialProtocol(source, options)
+	if source.ExpectedFullKeyHex != "" && historical != r39Hex(t, source.ExpectedFullKeyHex) {
+		t.Fatal("R39冻结M2完整定义key不等独立历史协议", source.ID)
 	}
-	if source.ExpectedSharedKeyHex != "" && info.SharedKey != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedSharedKeyHex)) {
-		t.Fatal("R39SharedKey不等独立协议期望", source.ID)
+	if source.ExpectedSharedKeyHex != "" && shared != r39Hex(t, source.ExpectedSharedKeyHex) {
+		t.Fatal("R39冻结SharedKey不等独立协议期望", source.ID)
 	}
-	if source.ExpectedSourceKeyHex != "" && a.SourceKey != LogicalSourceKey(r39Hex(t, source.ExpectedSourceKeyHex)) {
-		t.Fatal("R39逻辑source不等独立协议期望", source.ID)
+	if source.ExpectedSourceKeyHex != "" && historicalSource != r39Hex(t, source.ExpectedSourceKeyHex) {
+		t.Fatal("R39冻结M2逻辑source不等独立历史协议", source.ID)
+	}
+	if info.Key != mdx.ClassicDefinitionKey(current) || info.SharedKey != mdx.ClassicDefinitionKey(shared) || a.SourceKey != LogicalSourceKey(currentSource) {
+		t.Fatal("R39同raw未按M2内层独立推得当前M3完整身份", source.ID, info)
 	}
 	requirements := d.TextureRequirements()
 	if len(requirements) != len(source.Bindings) {
@@ -706,10 +750,10 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 		c := cases[0]
 		r, s, a, in := r39CasePrepare(t, c, [3]uint8{1, 1, 1})
 		base := LogicalSourceKey{210, 1}
-		material := sha256.Sum256(append([]byte("game-geos-material-source-v2\x00\x01"), base[:]...))
-		oldMaterial := sha256.Sum256(append([]byte("game-geos-material-source-v1\x00\x01"), base[:]...))
+		material := sha256.Sum256(append([]byte("game-geos-material-source-v3\x00\x01"), base[:]...))
+		oldMaterial := sha256.Sum256(append([]byte("game-geos-material-source-v2\x00\x01"), base[:]...))
 		if GameClassicMaterialSourceKey(base) != LogicalSourceKey(material) || material == oldMaterial {
-			t.Fatal("M2 source标签未按协议改变")
+			t.Fatal("M3 source标签未按协议改变")
 		}
 		legacy := R39TestCompileAsset(t, r39CaseSource(c, [3]uint8{0, 0, 0}), r39CPUTextures())
 		legacy.Key = AssetKey{211}
@@ -719,7 +763,7 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 		old := a
 		old.SourceKey = GameClassicNodeSourceKey(GameClassicScalarSourceKey(LogicalSourceKey(oldMaterial)))
 		if pairedClassicSourceKeys(old, legacy) || modelCatalogHash([]ModelAsset{old}) == modelCatalogHash([]ModelAsset{a}) {
-			t.Fatal("旧M1 source被当M2暖目录")
+			t.Fatal("旧M2 source被当M3暖目录")
 		}
 		if err := r.PrepareModelFrame(in); err != nil {
 			t.Fatal(err)
@@ -735,13 +779,13 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !reflect.DeepEqual(warm.scene.modelTokens, r.scene.modelTokens) {
-			t.Fatal("M2暖恢复丢原token目录")
+			t.Fatal("M3暖恢复丢原token目录")
 		}
 		if warm.scene.modelCatalog != r.scene.modelCatalog {
-			t.Fatal("M2暖恢复改变完整来源目录")
+			t.Fatal("M3暖恢复改变完整来源目录")
 		}
 		if warm.modelFrame.q24[0].words != words {
-			t.Fatal("M2暖恢复同view未保完整排序字", warm.modelFrame.q24[0].words, words)
+			t.Fatal("M3暖恢复同view未保完整排序字", warm.modelFrame.q24[0].words, words)
 		}
 		r30FinishFrame(warm, r13Freeze(t, warm))
 	})

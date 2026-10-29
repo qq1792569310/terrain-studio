@@ -203,6 +203,10 @@ func TestR29ClassicMaterialDomainNullUVReferences(t *testing.T) {
 		gameHash := sha256.New()
 		gameHash.Write([]byte("classic-game-material-definition-v2\x00\x01"))
 		gameHash.Write(previousGameKey[:])
+		materialV2 := gameHash.Sum(nil)
+		gameHash.Reset()
+		gameHash.Write([]byte("classic-game-material-definition-v3\x00\x01"))
+		gameHash.Write(materialV2)
 		var gameKey ClassicDefinitionKey
 		copy(gameKey[:], gameHash.Sum(nil))
 		if legacy.Info().Key != oldKey || legacy.Info().SharedKey != oldKey || game.Info().SharedKey != oldKey || game.Info().Key != gameKey || gameKey == oldKey || legacy.Info().CompilerABI != 1 {

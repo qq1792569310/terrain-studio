@@ -195,7 +195,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	gameOnlyCacheKey := legacyCacheKey + "|source=game-only"
 	cacheKey := legacyCacheKey
 	if domain == mdx.ClassicMaterialGameD3D9 {
-		cacheKey += "|material=game-d3d9-v2"
+		cacheKey += "|material=game-d3d9-v3"
 	}
 	if gameSource {
 		cacheKey += "|scalar=game|node=game-arithmetic-v2"

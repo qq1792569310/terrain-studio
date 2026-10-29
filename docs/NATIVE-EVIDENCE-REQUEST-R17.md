@@ -99,3 +99,11 @@ M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前
 仍需处理的是内部设计：可信finite键派生Inf／NaN UV如何安全消费，实际pair／Equivalent／publication proof／digest／旧packet／暖恢复和完整身份怎样同步。当前TXAN仍有旧double比例／插值、旧rotation差异；不能据R39节点／排序通过声称UV已修，也不能机械套节点位置clip政策。下一步只进入完整设计，未授实现、raw／gold、工具或新功能预算；不为此追加原机UV平台像素／NaN payload或完整tuple历史大组请求。
 
 [R39限定验收](ACCEPTANCE-0.17.18.md)及本轮清理按报告收口，未扩大到TXAN产品。天气实际创建输入原未闭边界保持。M18用户尚未补交，不重问、不作共同阻断；完整Goal false，KKWE真实编辑未启动，当前阶段仅见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-29 R40续记：TXAN算法已收，按完整消费合同推进
+
+前18117B完整历史前缀保持。研究库8dc91d666a884e13a09ad1802ec87226c81ae2d2的59篇及789BF0／7895C0两linear完整体，已由[既有接收事实](../tmp/r39-game-geos-sort-key-20261029/root/txan-next-intake-r0.json)和补充r2入账；当前界定的TXAN外部算法缺项为0，不重索D070、linear、KTAR或RST，也不新增原机大组请求。
+
+[根源审裁定](../tmp/r40-game-txan-20261029/root/design-source-review-r0.json)按R35真实push与callee槽核清cubic右项：A.Value／A.Out／B.In／B.Value，非相邻伪码名所暗示的另一顺序；现nodeVector已正确，不据此改节点核。[R40审定合同](R40-GAME-TXAN-PLAN.md)沿MaterialDomain1复用逐f32纯核并闭合每轨时钟、presence、Equivalent／proof与M3完整身份；P5独立溢出例固定前三槽Max、末槽−Max。可信Game派生IEEE直达现shader，只豁免实际两道内部结果门，raw与外部来源门保持，不新增clip／finite化或UV读面。
+
+特殊UV／超过未知D3D9设备cap的像素不立确定gold；有限非均匀纹理、真实Layer1 CPU／GPU消费与26成员HTTP保存冷开各守证据层。以上是已审合同及资料去重，不是产品通过；实施与验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。原机FP／NaN载荷、矩阵全store末位、40B tuple历史、配对像素及天气Game实际创建输入仍保各域边界；M18用户尚未补交，不重问、不作共同前置。

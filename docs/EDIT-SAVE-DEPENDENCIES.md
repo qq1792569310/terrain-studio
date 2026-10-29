@@ -2,23 +2,35 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game TXAN的资源、宿主与保存合同
+
+[R40合同](R40-GAME-TXAN-PLAN.md)为本轮审定合同，实施与验收状态只见唯一当前表。所有Game GEOS含无TXAN／default统一M3，canonical承接实际完整键，source为N2(S1(M3(L)))、cache material-v3；原S1／N2 tag、ParseABI2／ClassicABI1与同raw Shared／Runtime／物理FX保持。pureFX仍node0 canonical＋N2(L)view，不套M3/S1；旧M2不登记暖迁移或alias。新raw实际变化应自然重建摘要，不冒跨轮相等。
+
+host按完整{Asset,Source,FullKey}接纳ScalarState／Result和publication；同Doc fresh保clock／RNG／FIFO／应保运行体，pending／新Scene只重封attempt，不重做逻辑pose／Advance／PrepareScalar／Stand。renderer可无状态Sample冻结输入，新Doc／同EXE新PID资源冷建。恢复须Native→Pathing→完整TerrainRuntime（水图带真实WaterBinding）→实际SpecialUniverse，再读accepted Surface／Blight同步各视图；写普通作者须真实双policy／Manifest，不能仅Cold Prepare或Native即冒完整接纳。
+
+ordinary用合法R36(true,true)，derived用R36(true,false)单SEQ0..2000与三族各一真实slot，不向R33传effects/ordinary矛盾组合或删完整槽门。作者Transform／UndoRedo依原事务，新TXAN／矩阵／UV／proof／状态不新增DOO/W3E/WPM writer或history；接纳前失败保旧根，B失败保已接纳bundle及旧图身份，旧flight按真实引用退休。
+
+HTTP事前26总／24正文／2内部，保8作者、18原正文和512B前缀；三源各增508B，保MTLS0/RIBB0，复制MTLS1给GEOS mat1/Layer1/TexID2/TXAN0，新4×4非均匀TGA82B。Ready两KGRT改finite identity是新raw声明，相关Node/FX期望独立重推。公共ScalarObservation只Layer0，不冒新Layer1数值；Layer1实际Scalar／UV由CPU/GPU按源层ID证，HTTP只M3完整身份／新帧／可见纹理模式，0新DTO或矩阵readout。
+
+同轮32字段差集仍R005无差、R006仅Asset/ModelSourceKey、R008仅ModelSourceKey且Asset相等，不因跨轮M3/raw变更扩例外。主四态289×7、P1/4096WPM、后继M/Scope/History／暖新Scene→完成且Present PNG→Save1→独立26成员audit→StrictStop→同EXE新PID/创建/session/新Doc cold Save0与第二PNG→StrictStop。logicalWritten与ByteChanged独立各只W3E/WPM，DOO/8作者、所有未写正文与内部布局按事前规则核。State接纳、旧暖实例或Layer0读面不能替代Layer1数值和实际新帧；未知特殊UV texel／正常Close/device-loss仍不冒已验。
+
 ## Game普通GEOS排序源的资源与保存合同
 
-[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)在既有Game材质域内闭合六finite主extent→私有中点／内部IEEE→同普通／派生producer→24B／原排序与实际draw。sceneimport canonical引用新的M2完整键，正式source为N2(S1(M2(L)))，材质cache改v2；S1／N2tag、pureFX N2(L) view／canonical node0槽、SharedKey／RuntimeSourceKey／prototype和构造随机保持。SourceAssetParseABI2与ClassicCompilerABI1分域，无新宿主业务State、作者字段、clock或保存writer。
+[R39合同](R39-GAME-GEOS-SORT-KEY-PLAN.md)建立六finite主extent→私有中点／内部IEEE→同普通／派生producer→24B／原排序与实际draw。R40目标canonical承接M3（内含R39 M2），source为N2(S1(M3(L)))，材质cache v3；S1／N2tag、pureFX N2(L) view／canonical node0槽及同raw SharedKey／RuntimeSourceKey／prototype和构造随机保持。SourceAssetParseABI2与ClassicCompilerABI1分域，无新宿主业务State、作者字段、clock或保存writer。
 
-现完整Asset／Source／FullKey目录决定同Doc fresh重绑资格，保已接纳scalar carry／publication／时钟／FIFO及旧flight真实退休；pending／新Scene只重封attempt，不重新推进逻辑pose／Advance／PrepareScalar／Stand；renderer仍可消费冻结结果作必要的无状态几何Sample，并按当前Eye重建队列。M1旧语义不迁移成M2，新Doc／同EXE新PID按资源冷建。主extent／排序IEEE不写DOO、W3E、WPM或history，作者外部WORLD／Camera资格不扩，失败继续保作者及真实旧帧身份。
+现完整Asset／Source／FullKey目录决定同Doc fresh重绑资格，保已接纳scalar carry／publication／时钟／FIFO及旧flight真实退休；pending／新Scene只重封attempt，不重新推进逻辑pose／Advance／PrepareScalar／Stand；renderer仍可消费冻结结果作必要的无状态几何Sample，并按当前Eye重建队列。M1／M2旧材质语义不迁移到M3，新Doc／同EXE新PID按资源冷建。主extent／排序IEEE不写DOO、W3E、WPM或history，作者外部WORLD／Camera资格不扩，失败继续保作者及真实旧帧身份。
 
-公开流程沿R38四态289×7、M／Scope／P1／4096WPM、UndoRedo／暖恢复、Save1／25全成员独立审计、同EXE新PID冷Save0／两图两StrictStop，只对plain0透明层与两资源主extent作事前独立最小补丁，保8作者／18原正文／5新增／DOO全文。保存逻辑Written与实际ByteChanged独立核W3E＋WPM，所有未写资源保全。profile仍原32字段：R005无差、R006只Asset／ModelSourceKey可跨Doc变、R008只ModelSourceKey可变且Asset相等；不得混同比较R38旧轮或从got加例外。HTTP只按现读面承证，数值／可见排序另由CPU／唯一GPU证明，不反索Game拥有V3 Undo／Save机制。
+R39形成时公开流程沿R38四态289×7、M／Scope／P1／4096WPM、UndoRedo／暖恢复、Save1／25成员审计、同EXE新PID冷Save0／两图两StrictStop，只补plain0透明层与两资源extent，保8作者／18原／5新增／DOO全文；R40当前26成员及资源变化按上节。保存逻辑Written与ByteChanged分别核W3E＋WPM，所有未写资源保全。profile仍32字段与原允许集，不混同比较旧轮或从got加例外。HTTP只按现读面承证，数值／可见排序另由CPU／唯一GPU证，不反索Game拥有V3 Undo／Save机制。
 
 ## Game节点域的资源、作者与保存合同
 
-[R38完整旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿同Node1把KGRT新数学与已有KGTR／KGSC交Classic、独立PRE2和共同publication，不新宿主业务State、作者字段或clock。N2完整键／source／节点cache后缀保持，内层材质由R39承接M2；正式GEOS资源canonical随完整键改变，pureFX仍canonical node0物理槽＋N2(L) view，各按{Asset,Source}登记。SharedKey／RuntimeSourceKey、typed／纹理／prototype与构造随机共享不拆；先过源资格再借槽，真实逻辑目录如实计元数据，同域warm不重计。无N1↔N2 alias或暖态迁移。
+[R38完整旋转合同](R38-GAME-NODE-ROTATION-PLAN.md)沿同Node1把KGRT数学与KGTR／KGSC交Classic、独立PRE2和共同publication，不新宿主业务State、作者字段或clock。N2完整键／source／节点cache后缀保持，内层材质按R40承接M3（内含R39 M2）；正式GEOS canonical随完整键改变，pureFX仍canonical node0物理槽＋N2(L) view，各按{Asset,Source}登记。同raw SharedKey／RuntimeSourceKey、typed／纹理／prototype与构造随机共享不拆；先过源资格再借槽，真实目录计元数据，同域warm不重计。无N1↔N2／M2↔M3 alias或暖迁移。
 
 实例域资格进入原候选，PRE2首目录／cache写前绑定，半候选不能换域；host接纳前失败保旧系统／目录／RNG，接纳后B失败保已接纳bundle。pending／新Scene只Freeze重封新attempt，保原pose／矩阵与scalar State，不重复Publish／Advance／PrepareScalar／Stand／抽数。fresh同Doc目录联合核实际域、v2完整定义／来源／slot；旧flight／retired emitter／ring仍按真实完成／引用边界退休，不能只凭NodeDomain1复用旧语义。
 
 普通DOO保defaultSequence，岸浪保construct／clone后一次Stand；原水时基、Next15／FIFO和R34／R36 scalar preF／hint不变。same-source作者更新沿原事务保持应保运行根，新代／换源／真实shore重建按原事件冷建；新Doc／同EXE新PID重新正式装配，不搬旧实例资格。KGRT、矩阵、粒子／环点、NaN／Inf不新增DOO／W3E／WPM writer或Undo条目，外部作者WORLD／相机资格不放宽。
 
-公开闭环复用现playback／camera／Ready／capture，0新DTO或控制：原两个ordinary真seek到独立qZ见证，真实派生Ready使用finite KGRT-Max keys产生内部NaN，精确raw／成员／期望在功能前独立冻结。保height四态289×7、P1／4096WPM、后继M／Scope／UndoRedo／暖恢复；主新帧PNG与Save1后独立全成员／W3E／WPM／DOO审计，再严格Stop，同EXE新PID冷开Save0和第二图，再严格Stop。HTTP不冒节点域／矩阵bits出口、全部Time相同或原机配对像素；不反索Game存在V3 Undo／Save机制。预算及实际结果只见计划和唯一当前表，历史R37不重写。
+R38形成时公开闭环复用playback／camera／Ready／capture，0新DTO或控制：两个ordinary真seek到qZ见证，派生Ready曾用finite KGRT-Max keys生成内部NaN；R40的Ready改finite identity按新raw独立期望，不沿用此旧分类。height四态／P1／后继M/Scope／UndoRedo／暖恢复及保存冷开原链保持，成员变化按上节。HTTP不冒节点域／矩阵bits出口、全部Time相同或原机配对像素；预算与结果只见计划及唯一当前表，历史R37不重写。
 
 ## Game标量的作者与保存依赖
 

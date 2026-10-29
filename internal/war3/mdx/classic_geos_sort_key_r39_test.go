@@ -244,7 +244,13 @@ func TestR39GameGEOSSortCenterSourceAndIdentity(t *testing.T) {
 			wrap := func(tag string, value [32]byte) [32]byte {
 				return sha256.Sum256(append(append([]byte(tag), 0, 1), value[:]...))
 			}
-			materialExpected := wrap("classic-game-material-definition-v2", previous)
+			materialV2 := wrap("classic-game-material-definition-v2", previous)
+			historicalScalar := wrap("classic-game-scalar-definition-v1", materialV2)
+			historicalNode := wrap("classic-game-node-arithmetic-definition-v2", historicalScalar)
+			if hex.EncodeToString(historicalNode[:]) != c.ExpectedFullKeyHex {
+				t.Fatal("冻结R39历史M2协议不符", c.ID)
+			}
+			materialExpected := wrap("classic-game-material-definition-v3", materialV2)
 			scalarExpected := wrap("classic-game-scalar-definition-v1", materialExpected)
 			nodeExpected := wrap("classic-game-node-arithmetic-definition-v2", scalarExpected)
 			legacy := compile(raw, false)
@@ -252,7 +258,7 @@ func TestR39GameGEOSSortCenterSourceAndIdentity(t *testing.T) {
 			material, e := CompileClassic(raw, options, ClassicMaterialGameD3D9)
 			scalar, se := CompileClassicGameScalar(raw, options)
 			gameLegacy, le := CompileClassicGame(raw, options, ClassicMaterialLegacy)
-			if e != nil || se != nil || le != nil || legacy.Info().Key != ClassicDefinitionKey(legacyExpected) || gameLegacy.Info().Key != legacy.Info().Key || material.Info().Key != ClassicDefinitionKey(materialExpected) || scalar.Info().Key != ClassicDefinitionKey(scalarExpected) || node.Info().Key != ClassicDefinitionKey(nodeExpected) || hex.EncodeToString(nodeExpected[:]) != c.ExpectedFullKeyHex || hex.EncodeToString(legacyExpected[:]) != c.ExpectedSharedKeyHex {
+			if e != nil || se != nil || le != nil || legacy.Info().Key != ClassicDefinitionKey(legacyExpected) || gameLegacy.Info().Key != legacy.Info().Key || material.Info().Key != ClassicDefinitionKey(materialExpected) || scalar.Info().Key != ClassicDefinitionKey(scalarExpected) || node.Info().Key != ClassicDefinitionKey(nodeExpected) || hex.EncodeToString(legacyExpected[:]) != c.ExpectedSharedKeyHex {
 				t.Fatal("M1/M2/S1/N2独立协议期望不闭合", c.ID, e, se, le)
 			}
 			for _, d := range []*ClassicDefinition{legacy, material, scalar, node} {
