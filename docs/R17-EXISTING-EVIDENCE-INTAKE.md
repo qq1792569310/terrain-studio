@@ -192,3 +192,13 @@ KRTX新增静态可达候选：234/238/241给786320→780AF0硬compiled interp0�
 PREM 775850→785D30 compiled槽及775B60→786040 ID注册补齐源到编译对象；AddWeatherEffect名字／签名→1DA650→76D8E0→7453F0正证已收，撤销名字到pointer小缺项。199E10完整getter及默认1已收，不重索、不称RNG。所选PREM Path同实例factory/runtime/draw/释放、Game天气创建／启用条件及顺序、Fog上游／动态FoW、局部灯／附件与lit FX实际draw空间仍分域保留。D3D8灯端点与137/139/141分域已收；dirty材料只按工作区层入账。
 
 176/193系数、261锁Z恒NaN、283四表／40B和48B实参及根列其余冲突只登记，不据相冲文字改产品或覆盖原表。受影响现行页仅[R43计划新交付更正](R43-GAME-RIBB-SCALARS-PLAN.md#12-2026-10-29新交付复核与范围更正)、[施工顶部](CONSTRUCTION-PLAN.md#当前状态)与[请求台账本次更正](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29-r43新交付更正撤销已闭小缺项与限定m18外部未交状态)。R43仍只KRHA/KRHB/KRAL普通kind4、40路径、33主100直接子／四包7组／133terminal及唯一486点GPU；当前仅文档待根复审，尚无实施或功能授权。完整Goal active，KKWE未启动。
+
+## 2026-10-29 R44续记：KRTX编译、写门与UV证据分域
+
+前39163B完整历史前缀保持。[根边界裁定](../tmp/r44-game-ribb-krtx-20261029/root/consumer-boundary-decision-r0.json)、[A纯核审计](../tmp/r44-game-ribb-krtx-20261029/a/design-audit-r0.json)与[B渲染审计](../tmp/r44-game-ribb-krtx-20261029/b/design-audit-r0.json)仅归并已交资料和现源静态候选；根已核A/B共73行metadata、60个唯一源，没有新功能执行。研究HEAD为b19b9186bbf8b452596fa2fa037870a3f9677e49，相对已采e5e513ba6e0ea4e242b356e466b83beb4c91a03f仅一提交、两份说明文本（work37入口与V2/V3对照），不是独立原机复算。历史395提交／241文本／14工作区索引保原统计范围，不推算当前宽总数。
+
+KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0强制compiled interpolation 0，784E70按原DWORD写键；77F970经77D290／77CF60，只在返回write时调用19C500。缺席或compiled0及单键F1均不能因局部temp初始化为0就推成每pose清0。合法raw mode1双键在当前V3整数空叶得到word0，而原compiled0选择left得到word1，是可达静态差异；尚未实施或产生独立expected。
+
+已收19B0E0／19ADE0完整反编译及19C520完整218条SSE指令；age计算先乘vStep、再乘invLife、最后加base。可以在现V3 unitRect合同内设计相应精度适配，但13E9A0传入的0x6F95D430四float矩形原bits在已查交付中仍未见。前一R43新交付续记所称“原机v0=1/4”现明确收窄为已知slot1在V3 unitRect下的推演，不证明原Game矩形等于unitRect或全DWORD像素一致；原文不改。
+
+[有界既有交付检索](../tmp/r44-game-ribb-krtx-20261029/root/existing-evidence-search-r0.json)中，根的限定Git检索仅命中ec70特征目录，不冒全历史穷举。[请求台账](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29-r44-krtx限定精确待证)只增两项KRTX精确待证：整数reader正文及原矩形16B裸值或既有交付路径，不重索已交编译器、dispatcher、setter或UV正文。两项不作全项目共同阻断；普通type0/3的M18资料已足以设计，V3持久cursor实现与非单调历史尚未施工，不再索用户。完整Goal active、KKWE未启动；当前阶段见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。

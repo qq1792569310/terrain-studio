@@ -154,3 +154,14 @@ CPU／race固定35主87子、243点独立GPU及26成员HTTP保存冷开属于具
 KRTX 234/238/241的硬compiled interp0及UV消费者闭合登记为另轮静态候选，详见[同日入账更正](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29-r43新交付更正限定m18已收与后继候选分域)。旧R42后继审计“非零mode空叶故无差异”的总括仅按编译资格收窄，不改低层空叶事实或冻结原件，不为本候选新增成员、作者、raw、测试或GPU。176/193系数、261锁Z恒NaN、283四表／实参及其它冲突只登记，不能据此扩修R43。
 
 R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133terminal、唯一486点GPU和40路径不变。完整ftoui common/error及两常数、19C0F0实际精度、三27B编译体全文与KRCO泛型叶/精度按原证据层保未证，本次不追加索证。当前仅四页更正待根审，尚无产品／测试／工具／raw／expected或功能授权；完整Goal active、KKWE未启动，状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-29 R44 KRTX限定精确待证
+
+前28037B完整历史前缀保持。[根边界裁定](../tmp/r44-game-ribb-krtx-20261029/root/consumer-boundary-decision-r0.json)和[既有交付有界检索](../tmp/r44-game-ribb-krtx-20261029/root/existing-evidence-search-r0.json)所定KRTX后继需求仅以下两项；根的限定Git检索只命中ec70特征目录，不声称全历史穷举。
+
+1. **整数reader正文**：提供83A360的191B及83BAB0／83B970中实际相关整数reader完整读取和分配正文，以判明raw interpolation 2／3的header、每键16B或8B stride，以及是否／如何形成8B归一输出；现有head、callees与MDLINTKEY特征不能替代全文。775990／786320→780AF0强compiled0、784E70原DWORD writer、77F970→77D290／77CF60→19C500实际write门已收，不重索编译器、dispatcher或setter。
+2. **原Game矩形常数**：提供0x6F95D430的16B矩形裸值（四个float的原bits）及13E9A0→19B0E0使用上下文，或指出这些内容的既有交付路径。19B0E0／19ADE0完整反编译及19C520完整218条SSE指令已收，不重交UV初始化、网格及更新正文。
+
+这两项只影响KRTX对应原生wire资格及原Game矩形资格，不作全项目共同阻断。KRTX原DWORD32槽与几何WORD16分域；缺席／compiled0及单键F1不可从temp0推成每pose清0。现V3 raw mode1整数空叶word0与原compiled0 left word1是尚未实施的可达静态差异。age先vStep、再invLife、再base的顺序可在既有V3 unitRect合同内设计精度适配；[此前入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29-r44续记krtx编译写门与uv证据分域)中历史R43“原机v0=1/4”的描述现收窄为unitRect推演，不能据此宣称原Game矩形相等或全DWORD像素一致。
+
+普通type0/3 M18资料已足以设计，持久cursor实现和非单调历史尚未施工，不再向用户索取M18。本次只入账与说明精确需求，没有正式计划、独立expected、实施或新版本；完整Goal active、KKWE未启动，状态见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
