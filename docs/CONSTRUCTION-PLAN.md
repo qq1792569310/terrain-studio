@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R42 Game RIBB Visibility完整合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)已根审定，进入整批实现；完整Goal active，KKWE未启动。 |
-| 版本 | 源码目标0.17.21，尚无本轮构建／功能；实际已验仍0.17.20，产品／最终CPU／race／HTTP来源a87effb4d31d52af8d50be88cef675db0932383d，GPU405／侧车来源9cfa032ce3bf5304bbab9fe4d9f77cf010a42cce。 |
-| 阶段 | [正式计划审定](../tmp/r42-game-ribb-visibility-20261029/root/formal-plan-review-r0.json)与[整批授权](../tmp/r42-game-ribb-visibility-20261029/root/implementation-grant-r0.json)已齐；A独立期望先冻结，B/C新断言随后接入，完整代码／工具齐后停写交根源审，尚未集中保存／验证。 |
-| 基线提交 | R42接续bb4825646fca312c20a5ebf84cd35577335ff267；整批39件计划／实现尚待一起保存第一检查点，不预填未来SHA；旧实际构建a87effb／GPU及侧车9cfa不被接续文档HEAD替换。 |
-| 允许的未提交改动 | 仅本轮39件整批白名单及tmp/r42-game-ribb-visibility-20261029具名独立oracle／最小工具／实现facts；正式七页已冻结，当前表仅十字段。保原R41／R42设计和218旧保护，不覆盖原件。 |
-| 本批白名单 | A10／B8／C13实现路径＋8文档共39件，准确路径见[计划白名单](R42-GAME-RIBB-VISIBILITY-PLAN.md#8-后续整批白名单)；C另仅最小Python＋四PS及实现facts，两个新main各2子、五旧scene只RV1源公式适配。 |
-| 下一步 | A独立CPU／GPU／HTTP／raw冻结后收齐实现与工具实际metadata；按就绪环境格式／语法自查，全部停写交根源审。根把计划与完整实现一起保存，再集中四包types／35主87子CPU与race／唯一243点GPU及新产品HTTP保存冷开。 |
-| 禁做项 | owner仅已授源码／最小工具生成、实际go env前后核／gofmt及AST静态；不编译／type／执行测试函数／产品／侧车／HTTP／GPU／Add-Type，不Git或清理。根串行Git与集中功能；不改冻结七页／第三方指针，不读／stat／扫config、算hash或新原机取证，不派子换模型；R37拒清理26不动。 |
-| 待证假设 | 35/87及243点GPU／HTTP本轮未运行，不预填PASS。冷010双system窄快照与原完整预算、010→111同ID/F0和已发尾须实证；KRVS source+14C仍布局推理层，原机FP／配对像素及其它五RIBB／七PRE2未冒已闭。M18未交不重问、不共同前置。 |
-| 最近验证 | 沿[R41报告](ACCEPTANCE-0.17.20.md)：a87effb CPU／race各31主65子四包12组，10.1272651s／29.7158065s，GPU405仅9cfa。Save1／冷Save0／26审计／两图／两StrictStop与218保护按旧原件；本轮[文档静态](../tmp/r42-game-ribb-visibility-20261029/c/formal-docs-facts-r0.json)只证35/87选择、链接与旧前缀，不是产品功能通过。 |
+| 轮次 | [R42 Game RIBB Visibility](R42-GAME-RIBB-VISIBILITY-PLAN.md)限定验收通过，见[0.17.21报告](ACCEPTANCE-0.17.21.md)；完整Goal active，KKWE未启动。 |
+| 版本 | 实际已验0.17.21；最终CPU／race／GPU／产品／侧车／HTTP均来源clean 16403cc80a6854814900b893da910de7b4ec7591，后置维护HEAD不替换实际来源。 |
+| 阶段 | [CPU](../tmp/r42-game-ribb-visibility-20261029/root/cpu-review-r2.json)、[race](../tmp/r42-game-ribb-visibility-20261029/root/race-review-r0.json)、[GPU](../tmp/r42-game-ribb-visibility-20261029/root/gpu-review-r0.json)与[HTTP保存冷开](../tmp/r42-game-ribb-visibility-20261029/root/http-review-r0.json)均通过；本批按[三页维护授权](../tmp/r42-game-ribb-visibility-20261029/root/maintenance-grant-r0.json)形成验收记录，交根审定与串行保存。 |
+| 基线提交 | R42接续bb4825646fca312c20a5ebf84cd35577335ff267；完整实现及三次新增测试夹具修复后，实际集中验收与构建来源为16403cc；旧轮结果各保原来源，本轮无产品运行失败修复。 |
+| 允许的未提交改动 | 仅本批三份验收维护文档与c/maintenance-facts-r0.json；R42计划及其它正式合同冻结。旧218保护已核无差，新增保护按[319唯一计划](../tmp/r42-game-ribb-visibility-20261029/root/protection-plan-r0.json)由根在本批停写后冻结复核。 |
+| 本批白名单 | 新docs/ACCEPTANCE-0.17.21.md；本表顶部十字段＋验收索引一行；README仅补报告链接；tmp/r42-game-ribb-visibility-20261029/c/maintenance-facts-r0.json。无新产品／测试／工具授权。 |
+| 下一步 | 仅下一native候选源审与完整合同，由根对齐范围；本轮不授实施、不预填新轮版本。 |
+| 禁做项 | 本批仅文档静态／受改链接／实际metadata核对，不Go／编译／功能／产品／侧车／HTTP／GPU／Add-Type，不Git或清理；根串行保存。不改冻结计划／其它合同／旧报告／第三方指针，不读／stat／扫config、算hash或新原机取证，不派子换模型；旧R37拒清理26不动。 |
+| 待证假设 | 本轮限定门已闭，未选子／整仓FW／旧大GPU／正常Close／device-loss／原Game配对像素未运行；HTTP无逐对象KRVS读面，静止条带IndexCount不冒像素有限面积。KRVS source+14C来源层级、其它五RIBB／七PRE2与原机FP等边界见报告。M18未交不重问、不共同前置。 |
+| 最近验证 | 16403cc CPU-r2 35主87直接子／四包7组9.7865084s；fresh race同集32.8420526s；GPU1主0子243点／tol0／512²单scene/copy 2.8027763s。main-r1 Save1／26审计／暖恢复与新PID cold Save0／两PNG／两成功StrictStop通过；[清理](../tmp/r42-game-ribb-visibility-20261029/root/cleanup-r0.json)仅20test EXE共543399785B＋8空目录，旧218保护及R37删0按原件。 |
 
 ## 本次维护更正记录
 
@@ -152,5 +152,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.18](ACCEPTANCE-0.17.18.md) | R39 Game普通GEOS完整排序键与M2身份；限定CPU／race26主52子、405点GPU、四态／暖恢复／Save1审计／新PID冷Save0与本轮精确清理 | [R39](R39-GAME-GEOS-SORT-KEY-PLAN.md) |
 | [0.17.19](ACCEPTANCE-0.17.19.md) | R40 Game TXAN完整算术／可信IEEE UV／M3及真实层消费；限定CPU／race27主75子、486点GPU、公开维护／Save1与26成员审计／新PID冷Save0、首次失败更正与精确清理 | [R40](R40-GAME-TXAN-PLAN.md) |
 | [0.17.20](ACCEPTANCE-0.17.20.md) | R41 Game PRE2 Visibility独立策略／PV1逻辑view与同raw物理共享；限定CPU／race31主65子、405点GPU、作者／暖恢复／Save1审计／同EXE新PID冷Save0、首次失败／宿主View修复与本轮精确清理 | [R41](R41-GAME-PRE2-VISIBILITY-PLAN.md) |
+| [0.17.21](ACCEPTANCE-0.17.21.md) | R42独立KRVS／RV1与同raw共享、冷010双快照；CPU／race35主87子、243点GPU、作者／暖恢复／Save1审计／新PID冷Save0；三次新增夹具及HTTP前置适配失败按报告保留 | [R42](R42-GAME-RIBB-VISIBILITY-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
