@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R45 Game RIBB原生整数wire](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)正式计划、持久夹具及唯一测试选择已审定冻结；完整目标继续，KKWE未启动。 |
-| 版本 | 目标0.17.24；最近实际已验产品／侧车及成功功能仍为0.17.23、来源f9bd70a444235ec3a60e99a39f7f9980162d4705（验证当时clean）。0.17.24尚未完成集中验证、产品构建或功能验收。 |
-| 阶段 | 根已审定正式计划、接口、25主97直接子／9组、持久独立夹具和唯一选择；“计划＋完整实现”保存为37c3e018a3a39448b048f48447bd22ac05ba98be，构建脚本位置修复已保存。根以`5d50c95ba3979a5e64c92dc51bd4220e53434943`完成[CPU首轮9组](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r2/summary.json)：22／25主、94／97直接子通过，3主3子失败、0 skip。三项限定测试修复已完成，待根最终源审和保存检查点；修后CPU复验、fresh race、GPU、HTTP及产品构建仍未执行，0.17.24尚未验收。R44限定验收保[原报告](ACCEPTANCE-0.17.23.md)。 |
-| 基线提交 | R45“计划＋完整实现”37c3e018a3a39448b048f48447bd22ac05ba98be，起草基线0a0d7b0；R44首完整实现c9e7f2627b134c69ae892c566e70053275e71110，实际产品与验收来源f9bd70a444235ec3a60e99a39f7f9980162d4705。维护提交不替代实际来源，不预填未来检查点。 |
-| 允许的未提交改动 | 本表和R45计划，以及已完成的三项限定测试修复：`internal/sceneimport/ribb_native_integer_wire_r45_test.go`、旧`internal/sceneimport/source_version_r30_test.go`及`internal/app/ribb_native_integer_wire_r45_test.go`，具体限定见[R45首轮结果](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md#首轮cpu结果与限定修复)。不改产品门、独立夹具、旧gold、选择表或历史报告；原整批路径见计划第4节。 |
-| 本批白名单 | [R45第4节](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md#4-实现白名单与所有权)所列分工路径、`docs/R45-GAME-RIBB-NATIVE-WIRE-PLAN.md`、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`及上述持久夹具；本轮tmp仅存选择与审定等证据，不冒产品提交。夹具及名单不代表实现完成或测试通过。 |
-| 下一步 | 根最终审三项测试修复及来源并保存检查点；按三个失败主重置子项后限定CPU复验，再执行fresh race、必要GPU及HTTP新帧／保存审计／冷开。先继续War3渲染，普通type0／3持久hint另作后继，不重索M18。 |
+| 轮次 | [R45 Game RIBB原生整数wire](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)功能范围限定验收通过；完整War3原生视觉目标继续，KKWE未启动。本轮临时构建产物清理未闭。 |
+| 版本 | 最近实际构建和限定功能验收为0.17.24，产品来源`fa4cb6fa62b684b84e687cc1c9bed5581c066f17`（构建时clean）；前版0.17.23实际来源f9bd70a444235ec3a60e99a39f7f9980162d4705保历史。 |
+| 阶段 | R45限定验证已完成：[CPU两批按主归并](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-merge-root-decision-r0.json)最终25主97直接子通过，fresh race同25／97及9组通过；唯一GPU 162点通过，真实产品HTTP主Save1／同EXE新PID冷开Save0、独立审计和两次严格停止完成。首CPU 3主3子失败和不同来源保原，不冒单次全跑。验收报告已根审；本验收检查点提交后按用户要求暂停，恢复后再进入普通type0／3设计。[本轮清理](../tmp/r45-game-ribb-native-wire-20261029/root/cleanup-result-r0.json)的批量和单文件删除均被自动审批拒绝、未派发，21个计划文件仍在，清理未闭。 |
+| 基线提交 | R45计划＋完整实现`37c3e018a3a39448b048f48447bd22ac05ba98be`；CPU首轮`5d50c95ba3979a5e64c92dc51bd4220e53434943`，修复后复验、race、GPU、产品及HTTP实际来源`fa4cb6fa62b684b84e687cc1c9bed5581c066f17`。维护提交不替代实际来源，不预填验收提交。 |
+| 允许的未提交改动 | 当前验收报告`docs/ACCEPTANCE-0.17.24.md`和本表；原实现、三项测试修复及选择／夹具已按各自检查点保存。本轮清理受阻记录保留，不改产品源码、旧gold、历史报告或受保护产物。 |
+| 本批白名单 | 本次验收维护仅本表及[0.17.24限定报告](ACCEPTANCE-0.17.24.md)；原实现与测试范围见[R45第4节](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md#4-实现白名单与所有权)。实际产品、侧车、GPU PNG／receipt、SaveAs、HTTP及失败原件须保护；本轮临时产物清理受阻事实保原，不绕过审批。 |
+| 下一步 | 根保存本验收检查点后按用户要求暂停；暂停后由用户恢复，再依据[只读交接](../tmp/r46-node-hint-20261030/root/pause-handoff-r0.md)及已交M18进入普通type0／3节点持久hint完整设计，继续War3渲染，不重复索取已交资料。受拒清理保持未闭和原始记录。 |
 | 禁做项 | 各owner不得运行测试、Go test、产品、侧车、HTTP、GPU或Git；允许按本轮隔离环境做格式、语法与编译自检，集中验证和串行Git由根负责。不清理／读取或stat配置／文件hash／原PE或IDA取证，不派生换模型；不预授功能运行。 |
-| 待证假设 | 固定样本的native8与typed16同源双解释和报价已在首轮限定CPU子项通过；三个失败主的后续断言及完整公开产品链仍待验证。本轮不支持两reader同源并行，不拆PRE2原型或弱化renderer强门。R44 raw1有限结果不扩大为全DWORD或原机1:1。 |
-| 最近验证 | [0.17.23限定报告](ACCEPTANCE-0.17.23.md)记录CPU／fresh race各38主107子、唯一GPU162点和主Save1／同EXE新PID冷Save0；实际产品来源仍f9bd70a。R45 [CPU首轮](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r2/summary.json)来源5d50c95、9组全执行，22／25主及94／97直接子通过、3主3子失败、0 skip；失败是scene新例严格客户端缺席夹具、scene旧R30身份包装断言及app新例地形镜像版本承接，详见[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md#首轮cpu结果与限定修复)。此前[r0](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r0/summary.json)／[r1](../tmp/r45-game-ribb-native-wire-20261029/root/cpu-r1/summary.json)均在测试及测试编译前因运行器环境判断退出；根一次`git diff --no-index`输出Git对象摘要不符禁止文件hash约定，未计合规来源核验，已改[直接文本对照](../tmp/r45-game-ribb-native-wire-20261029/root/runner-mode-fix-review-r1.json)。[构建脚本和本轮runner的根PowerShell解析均0错误](../tmp/r45-game-ribb-native-wire-20261029/root/runner-and-build-static-review-r0.json)。之前[根gopls](../tmp/r45-game-ribb-native-wire-20261029/root/root-static-cache-boundary-r0.json)及[C生产包go build](../tmp/r45-game-ribb-native-wire-20261029/root/owner-c-static-environment-boundary-r0.json)虽exit0，但cache／scratch路径不合约定，仅为非合规静态参考；[A](../tmp/r45-game-ribb-native-wire-20261029/root/owner-a-static-environment-boundary-r0.json)／[B](../tmp/r45-game-ribb-native-wire-20261029/root/owner-b-static-environment-boundary-r0.json)自检同有隔离不足，均不计合规验收。修后CPU复验、fresh race、GPU、HTTP及0.17.24产品构建均未执行。 |
+| 待证假设 | 本轮不支持同RuntimeSourceKey的双reader并行，不拆PRE2原型或弱化renderer强门；未证明全DWORD／任意矩形像素、原机配对图、驱动内部sampler、正常GUI Close／device-loss或完整War3 1:1。普通type0／3持久hint和非单调历史尚未实现。 |
+| 最近验证 | [0.17.24限定报告](ACCEPTANCE-0.17.24.md)：CPU由两次不同来源按主归并25／97，不是一次全跑；fa4cb6f fresh race 9组25／97、唯一GPU 162蓝点、产品构建及HTTP主Save1／同EXE新PID冷Save0通过。26成员、8作者及512B前缀、W3E／WPM实际写集、正文和内部attributes分别审计；原3项CPU失败、前两次运行器入口失败、A／B／C／根非合规静态自检及一次no-index摘要违规均保原件。产品telemetry前后独立探针不能冒构建子进程直接回读；[清理自动审批拒绝](../tmp/r45-game-ribb-native-wire-20261029/root/cleanup-result-r0.json)仅给`blocked by policy`，命令未派发，删除0。 |
 
 ## 本次维护更正记录
 
@@ -155,5 +155,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.21](ACCEPTANCE-0.17.21.md) | R42独立KRVS／RV1与同raw共享、冷010双快照；CPU／race35主87子、243点GPU、作者／暖恢复／Save1审计／新PID冷Save0；三次新增夹具及HTTP前置适配失败按报告保留 | [R42](R42-GAME-RIBB-VISIBILITY-PLAN.md) |
 | [0.17.22](ACCEPTANCE-0.17.22.md) | R43 Game KRHA／KRHB／KRAL独立域、上下沿／ARGB真实消费及普通／派生作者保存冷开 | [R43](R43-GAME-RIBB-SCALARS-PLAN.md) |
 | [0.17.23](ACCEPTANCE-0.17.23.md) | R44独立KRTX／RT1与unitRect UV；CPU／race38主107子、162点GPU、Save1审计／同EXE新PID冷Save0，静态标签／新Node夹具及工具失败按报告保留 | [R44](R44-GAME-RIBB-KRTX-PLAN.md) |
+| [0.17.24](ACCEPTANCE-0.17.24.md) | R45 Game RIBB KRTX原生8B；CPU两批按主归并25主97子、fresh race同范围、162点GPU、Save1审计／同EXE新PID冷Save0；本轮清理受自动审批拒绝而未闭 | [R45](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
