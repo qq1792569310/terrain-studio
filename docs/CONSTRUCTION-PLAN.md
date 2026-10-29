@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R49 Game普通节点LockZ](R49-GAME-LOCKZ-PLAN.md)第一实现检查点已保存；集中CPU发现两处测试夹具责任，已限定修复、尚未复验。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
-| 版本 | 目标0.17.27；最近实际构建与限定验收仍为[0.17.26](ACCEPTANCE-0.17.26.md)，产品来源`8e0cd20c690067bed7db632c282097c1d2f58ddb`、执行时clean。维护不替代构建，不预填本轮产品通过。 |
-| 阶段 | CPU-r1以clean第一实现源完整收齐6主12直接子／5组，4主10子通过、2主2子失败。A实际rate8／1ms＋500ms的出生数期待误用旧rate16；C岸浪夹具缺严格HasSource reader。两处测试已修且未复验，产品不改；本轮尚未形成限定验收通过。 |
-| 基线提交 | 设计基线为根交付clean `c7edaa1`；第一实现检查点`5451c49b94eff9ab01dd295e0248c2de7df67ba5`已保存，CPU-r1执行时同源clean。两测试与本表的独立纠错检查点尚待根保存，不预填未来SHA；最近正式产品仍为0.17.26／`8e0cd20c690067bed7db632c282097c1d2f58ddb`。 |
-| 允许的未提交改动 | 仅`internal/war3/mdx/node_camera_r49_test.go`、`internal/sceneimport/node_lockz_r49_test.go`两处已授夹具纠错及本表顶部。产品、expected、其它测试／合同和旧结果原件冻结。 |
-| 本批白名单 | A新测试精确出生数4及同处rate8／delta.5前置与说明；C新测试仅岸浪构造器r3Importer→r32ShoreImporter；维护仅本表顶部。模型源、独立expected、岸浪断言和全部产品门不改，无新harness／dirty来源豁免。A／C sol max、B terra max。 |
-| 下一步 | 根保存两测试＋本表的独立夹具纠错检查点，明确尚未复验；随后以clean来源沿原6主12子短集集中CPU-r2、fresh race、唯一GPU及既有HTTP保存冷开。旧R45输入仅作接线／作者／暖恢复／保存冷开回归，精确LockZ由直接CPU／GPU证，不新MPQ或预填通过。 |
-| 禁做项 | owner不新增gofmt／build／gopls／Go或任何测试、产品／HTTP／GPU执行，不运行Git或清理，不改其它文档／产品／expected。不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，不派生换模型。旧拒清不绕过，根负责串行Git与集中复验。 |
-| 待证假设 | 两失败已由独立源方程／既有严格reader契约核为夹具责任，但修复后的真实结果仍待复验，不能用源审替运行通过。Full／X／Y／Legacy／CameraAnchored不扩；R48环境精确连接与19C140单叶沿[R17原台账](NATIVE-EVIDENCE-REQUEST-R17.md)保留，不重扫或列成本轮共同前置，原Game像素／全FP／正常Close等保原边界。 |
-| 最近验证 | CPU-r0因父环境漏传在编译前退出，执行0函数；CPU-r1完整6主12子／5组，4主10子通过、2主2子失败，原件保留。A[出生方程审计](../tmp/r49-game-node-camera-20261030/a/cpu-r1-fixture-review-r0.md)与C[严格来源夹具审计](../tmp/r49-game-node-camera-20261030/c/cpu-r1-shore-fixture-audit-r0.md)记录各自独立依据及已修未复验；未为同因重复race／GPU。最近正式产品／限定功能验收保[0.17.26报告](ACCEPTANCE-0.17.26.md)，本轮tmp上限128MiB，共享cache除外；旧清理边界保持。 |
+| 轮次 | [R49 Game普通节点LockZ](R49-GAME-LOCKZ-PLAN.md)限定功能验收通过，清理未闭；本批仅四文档验收维护。完整War3 1.27视觉目标继续，视觉高度一致后再做KKWE真实编辑；KKWE未启动。 |
+| 版本 | 最近实际构建与限定验收为[0.17.27](ACCEPTANCE-0.17.27.md)，实际产品／测试来源`f339de19d680928ad57014ccff1bbbdbc8f7c9ea`，执行时clean、前后保持。产品逻辑来自5451实现，后置维护不替代实际构建；0.17.26保原报告。 |
+| 阶段 | CPU-r2为5组6主12子／18终态全通过，fresh race同集合通过且无DATA RACE，唯一GPU为162点／1scene／1copy。正式.27构建及主HTTP作者四态／暖恢复／Save1、独立审计与同EXE新PID冷开Save0均完成；两夹具纠错后无产品修复。 |
+| 基线提交 | 完整实现`5451c49b94eff9ab01dd295e0248c2de7df67ba5`；两测试＋当时施工表的独立纠错`f339de19d680928ad57014ccff1bbbdbc8f7c9ea`先保存未复验，再以clean同源完成最终CPU／race／GPU／产品／HTTP。tmp工具按各实源回执另记，本次验收维护尚待根保存，不预填未来SHA。 |
+| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.27.md`、本表顶部、`docs/R49-GAME-LOCKZ-PLAN.md`实际入口／报告引用及`README.md`报告入口。源码／测试／接口／D01／其它合同、expected与旧结果原件冻结。 |
+| 本批白名单 | 上述四维护文件，记录真实来源、夹具纠错、限定结果及清理未闭；不扩产品、测试或新框架。A／C sol max、B terra max，根审定与串行Git。 |
+| 下一步 | 根审四文档并保存验收维护检查点，继续审定下一项有直接证据的原生渲染差异；完整视觉目标继续，KKWE未启动。旧R45 HTTP资源仍只证接线／作者／恢复／保存冷开，精确LockZ由直接CPU／GPU承证。 |
+| 禁做项 | owner当前仅四文档维护，不执行Go／gofmt／build／gopls、测试函数、产品／HTTP／GPU、Git或清理，不改源码／测试／其它文档／expected。不读／stat配置、不算文件hash、不取原PE／IDA／原软件证据或改第三方，不派生换模型；旧拒清不重试或绕过。 |
+| 待证假设 | R49只证源矩阵类别／有限列与有限GEOS像素，不冒原Game配对图、全FP／NaN payload；静止Ribbon的实际索引不冒面积。正常Close／device-loss及其它原生域保原边界，R48环境连接与19C140单叶沿[R17原台账](NATIVE-EVIDENCE-REQUEST-R17.md)保持，不作总目标共同阻断。 |
+| 最近验证 | [根收口](../tmp/r49-game-node-camera-20261030/root/closure-r0.json)与[0.17.27报告](ACCEPTANCE-0.17.27.md)保f339 clean来源与分层结果，CPU-r0／r1及两夹具、C静态入口／根mode原失败保原。本轮[清理](../tmp/r49-game-node-camera-20261030/root/cleanup-result-r0.json)确已尝试，在CreateProcess前自动审批blocked by policy，未派发／删除0、清理未闭；10测试二进制282313977B与构建work保留，旧拒清未触。[tmp快照](../tmp/r49-game-node-camera-20261030/root/tmp-budget-r0.json)形成时11529560B／128MiB，非实时。 |
 
 ## 本次维护更正记录
 

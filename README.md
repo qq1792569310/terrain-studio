@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R49 Game普通节点LockZ计划](docs/R49-GAME-LOCKZ-PLAN.md)限定已有相机节点的退化基与直接无轨子旋转应用门，不新增host接口／时钟；实施授权与验证范围只见[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R49 Game普通节点LockZ计划](docs/R49-GAME-LOCKZ-PLAN.md)限定已有相机节点的退化基与直接无轨子旋转应用门，不新增host接口／时钟；实际构建、夹具纠错、限定证据与清理边界见[0.17.27报告](docs/ACCEPTANCE-0.17.27.md)，当前状态只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 轮次、版本、实施／修复进度和最近验证只维护在[唯一当前状态表](docs/CONSTRUCTION-PLAN.md#当前状态)，本文件只述功能合同与已有验收范围。[R25组合笔刷](docs/R25-COMPOSITE-BRUSH-PLAN.md)的`Tool="composite"`把结构、材质和可选尾高度送入原HTTP／MCP作者队列，一次Stamp最多五实际叶、一次作者发布，历史仅一次Replay。NOTH／UNNOTH接真实热marker调用与独立0008调度；Mode1正常空rules的target／query以同源Uniform00值语义表示，保不同角色和实际dirty／consume元数据，不引入P时钟或两张无效数组。内向halo、low/build之后的P pass和真实warm CP来源按正式计划冻结；源码合同不代表产品验收。
 
