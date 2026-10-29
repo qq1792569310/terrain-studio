@@ -28,8 +28,13 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if !validClassicNodeDomain(node.info.NodeDomain) || !node.candidate.next.nodeDomainBound || node.candidate.next.nodeDomain != node.info.NodeDomain || m.nodeDomainBound && m.nodeDomain != node.info.NodeDomain {
 		return p2err("单node执行域不符")
 	}
+	if !validPRE2VisibilityDomain(node.info.VisibilityDomain) || !node.candidate.next.visibilityDomainBound || node.candidate.next.visibilityDomain != node.info.VisibilityDomain || m.visibilityDomainBound && m.visibilityDomain != node.info.VisibilityDomain {
+		return p2err("单node显隐执行域不符")
+	}
 	m.nodeDomain, m.nodeDomainBound = node.info.NodeDomain, true
+	m.visibilityDomain, m.visibilityDomainBound = node.info.VisibilityDomain, true
 	e.nodeDomain = node.info.NodeDomain
+	e.visibilityDomain = node.info.VisibilityDomain
 	if e.flags&0x800 == 0 && math.Abs(float64(node.delta)) >= math.Ldexp(1, -22) {
 		if err := s.reserveDirectory(&s.active, 1); err != nil {
 			return err
@@ -43,6 +48,11 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 		values[7] = 1
 	}
 	for i, t := range source.tracks {
+		if i == 7 && node.info.VisibilityDomain == PRE2VisibilityGame {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i] = m.definition.gameVisibility(t, time, node.flags&1 != 0, &e.modelTrackCache[7])
+			continue
+		}
 		if i == 7 && (t == nil || t.compiledCount == 0) {
 			values[i] = 1
 			continue

@@ -311,6 +311,8 @@ type ModelAsset struct {
 	Key              AssetKey
 	SourceKey        LogicalSourceKey
 	RuntimeSourceKey LogicalSourceKey
+	// 发射可见性属于逻辑视图，不拆同源物理FX定义或原型。
+	VisibilityDomain mdx.PRE2VisibilityDomain
 	// 节点算术属于逻辑来源视图；物理FX定义与原型不按此域拆分。
 	NodeDomain     mdx.ClassicNodeDomain
 	Definition     *mdx.ClassicDefinition

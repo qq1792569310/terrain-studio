@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game PRE2 Visibility的资源、作者与保存合同
+
+[R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)使正式ordinary与实际derived在有PRE2时显式Visibility1，Legacy／无PRE2为0；CompilePRE2Game仍只源准入。完整source为PV1(N2(S1(M3(L))))或pureFX PV1(N2(L))，只外包一次；下文旧M/S/N source视作内层。canonical0物理FX缓存、同raw Definition／Runtime／Shared／prototype保持，不新cache suffix或运行State／clock／公网DTO。恢复retain／catalog除原完整键／纹理／来源门再比独立域，错误域不借same key暖迁移。
+
+普通无RIBB独立F只随真实anchor／global代及成功Publish接纳，mixed沿原node preF；派生保water本地时间与逐GLBS。F/hint与System／对象/chunk候选共同接纳，Abort／预算失败不动旧根；pending／暖新Scene／reframe不重新推进逻辑pose／Advance／PrepareScalar／Stand／KP2V，renderer可必要无状态几何Sample／按Eye重建queue。普通作者Transform／UndoRedo／代际退休沿原事务，隐藏不删作者或原Live。完整恢复Native→Pathing→TerrainRuntime（实际Water／Special）→accepted Surface／Blight及双policy／Manifest保持，普通用合法R36母本，派生三族完整slot不缩。
+
+R41 HTTP保持26总／24正文／2内部、8作者及18原正文；仅三model raw为2092／2312／2416B。plain0新增PRE2 ObjectID1/parent0，mixed0新增PRE2 ObjectID2/parent0，各含319B record＋8B chunk＋12B pivot；Ready原node2/parent1只加48B KP2V。原Ready171B物理体整保、life2／headTail2，不采用早期life8／Head-only；原R40 MTLS0两层、MTLS1可见Layer2／隐藏3、TGA／TXAN与原节点保持。公开Layer0不冒Layer2或KP2V数值。
+
+同轮跨Doc32字段事前差集为R005空、R006与R008仅Asset／ModelSourceKey。R008新增PRE2的map纹理Binding.SourceKey实际写canonical，origin含SourcePath／BaseSHA，所以Asset允许差有源依赖；下文R40形成时GEOS-only的Asset相等要求不套R41。其余30字段严格，各Doc播放Handle→Asset／Source匹配，同Doc历史／warm完整身份稳定，不从got增例外。
+
+主流程原四态289×7／P1真实000及其它111／4096WPM／后继M／Scope／History／UndoRedo／同Doc暖恢复，完成新帧后Save1并独立26成员audit；logicalWritten与ByteChanged分别只W3E／WPM，DOO、三model、TGA、未写正文与内部布局保新输入。相同EXE新PID／创建／session／新Doc冷开只核最终redone/P1、真实新帧Save0，不重演作者四态；两PNG及两StrictStop。公开Speed0拒绝，短真实非暂停正增量后pause才证出生；总Live和PNG不冒同sample逐对象Visibility读面。SaveAs不持久化F／hint／执行域状态，State接纳或旧图不代新帧，全部功能状态只见唯一当前表。
+
 ## Game TXAN的资源、宿主与保存合同
 
 [R40合同](R40-GAME-TXAN-PLAN.md)为本轮审定合同，实施与验收状态只见唯一当前表。所有Game GEOS含无TXAN／default统一M3，canonical承接实际完整键，source为N2(S1(M3(L)))、cache material-v3；原S1／N2 tag、ParseABI2／ClassicABI1与同raw Shared／Runtime／物理FX保持。pureFX仍node0 canonical＋N2(L)view，不套M3/S1；旧M2不登记暖迁移或alias。新raw实际变化应自然重建摘要，不冒跨轮相等。

@@ -307,6 +307,9 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 		if m.NodeDomain != source.asset.NodeDomain {
 			return fmt.Errorf("%w：RIBB实际节点域与逻辑来源不同", ErrConflict)
 		}
+		if m.VisibilityDomain != source.asset.VisibilityDomain {
+			return fmt.Errorf("%w：RIBB实际可见性域与逻辑来源不同", ErrConflict)
+		}
 		actual, submitted := requested[k]
 		if submitted && actual != (modelSourceID{a, key}) || p.eligible[k] != (submitted && m.SubmitEnabled) {
 			return fmt.Errorf("%w：RIBB实际提交目录不闭合", ErrConflict)
@@ -400,6 +403,9 @@ func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k der
 	di := source.asset.Ribbon.Info()
 	if i.NodeDomain != source.asset.NodeDomain || i.NodeDomain != m.value.NodeDomain {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：共同publication节点域与真实RIBB来源不同", ErrConflict)
+	}
+	if i.VisibilityDomain != source.asset.VisibilityDomain || i.VisibilityDomain != m.value.VisibilityDomain {
+		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：共同publication可见性域与真实RIBB来源不同", ErrConflict)
 	}
 	if !pub.MatchesSource(di.SourceSHA, di.Format, di.Target) || i.RibbonDefinitionKey != di.Key || i.Key.DocID != r.scene.docID || i.Key.ModelInstanceID != k.id || i.Key.Generation != k.generation || i.Digest != m.value.PublicationDigest || i.DocID != f.ribbon.info.DocID || i.Revision != f.author || i.TerrainOrder != f.terrain.order || i.SimulationRevision != f.simulation || i.SampleSerial != f.sample || i.PosePublishSerial != f.ribbon.info.PosePublishSerial || i.CameraRevision != f.camera {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：RIBB共享publication不是同源同事件", ErrConflict)

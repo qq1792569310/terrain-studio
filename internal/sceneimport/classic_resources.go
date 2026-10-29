@@ -92,10 +92,14 @@ func (i *importer) modelGameShore(profile *Profile) (render.ModelAsset, modelReq
 	return i.modelRequestDomain(profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchGameShoreMDL)
 }
 
-// 纯FX缓存只持canonical物理正文；正式Game请求返回独立节点策略view。
+// 纯FX缓存只持canonical物理正文；正式Game请求返回独立节点及实际PRE2策略view。
 func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
 	model.NodeDomain = mdx.ClassicNodeGameArithmetic
 	model.SourceKey = render.GameClassicNodeSourceKey(model.SourceKey)
+	if model.PRE2 != nil {
+		model.VisibilityDomain = mdx.PRE2VisibilityGame
+		model.SourceKey = render.GamePRE2VisibilitySourceKey(model.SourceKey)
+	}
 	return model
 }
 
@@ -313,6 +317,10 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			result.SourceKey = render.GameClassicNodeSourceKey(result.SourceKey)
 		}
 	}
+	if definition != nil && gameSource && particle != nil {
+		result.VisibilityDomain = mdx.PRE2VisibilityGame
+		result.SourceKey = render.GamePRE2VisibilitySourceKey(result.SourceKey)
+	}
 	mark := func(feature, detail string) {
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
@@ -519,7 +527,7 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		if !ok {
 			return errors.New("同文档恢复模型内容/来源目录改变")
 		}
-		if old.NodeDomain != m.NodeDomain || old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
+		if old.NodeDomain != m.NodeDomain || old.VisibilityDomain != m.VisibilityDomain || old.RuntimeSourceKey != m.RuntimeSourceKey || old.Definition == nil != (m.Definition == nil) || old.PRE2 == nil != (m.PRE2 == nil) || old.Ribbon == nil != (m.Ribbon == nil) {
 			return errors.New("同文档恢复实际消费者目录改变")
 		}
 		if old.Definition != nil && old.Definition.Info() != m.Definition.Info() {

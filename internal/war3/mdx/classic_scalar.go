@@ -338,18 +338,23 @@ func (d *ClassicDefinition) gameScalar(t *classicTrack, time ClassicTime, preF b
 		}
 		return a.Value[0], true
 	}
-	if step || t.interpolation == 0 {
-		return a.Value[0], true
+	return classicGameScalarValue(t.interpolation, a, b, ratio, step), true
+}
+
+// 纯值叶保现GEOS原运算落点；KP2V另有独立选窗、F和默认值策略。
+func classicGameScalarValue(mode uint32, a, b *TrackKey, ratio float32, step bool) float32 {
+	if step || mode == 0 {
+		return a.Value[0]
 	}
-	if t.interpolation == 1 {
+	if mode == 1 {
 		// 78951B→789524→78952C→789530，保两个乘法的实际先后。
 		oneMinus := float32(float32(1) - ratio)
 		right := float32(b.Value[0] * ratio)
 		left := float32(oneMinus * a.Value[0])
-		return float32(left + right), true
+		return float32(left + right)
 	}
 	var table [4][4]float32
-	if t.interpolation == 2 {
+	if mode == 2 {
 		table = [4][4]float32{{2, -3, 0, 1}, {1, -2, 1, 0}, {-2, 3, 0, 0}, {1, -1, 0, 0}}
 	} else {
 		table = [4][4]float32{{-1, 3, -3, 1}, {3, -6, 3, 0}, {-3, 3, 0, 0}, {1, 0, 0, 0}}
@@ -370,7 +375,7 @@ func (d *ClassicDefinition) gameScalar(t *classicTrack, time ClassicTime, preF b
 	term = float32(b.InTan[0] * weights[2])
 	v = float32(v + term)
 	term = float32(b.Value[0] * weights[3])
-	return float32(v + term), true
+	return float32(v + term)
 }
 
 func (d *ClassicDefinition) gameScalarPair(t *classicTrack, time ClassicTime, preF bool, localLeft *uint32) (a, b *TrackKey, ratio float32, count int, step bool) {

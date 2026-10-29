@@ -149,3 +149,12 @@ M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；P
 [根合审](../tmp/r40-game-txan-20261029/root/cpu-failure-audit-review-r2.json)据此将新pub资格更正为真实RIBB-only及publication_layer2，default新测试使用slot5单24B kind0入口后再核继承；CPU／GPU独立minimal Layer1与已过C测试不全局改号。前附记的Layer1仅按这些真实minimal输入使用，公开Layer0不冒HTTP Layer2数值。新r1候选及原结论／新结论／影响范围见[R40日期更正](R40-GAME-TXAN-PLAN.md#2026-10-29首cpu失败后的夹具与实际层id更正)，[完整29件r0保护索引](../tmp/r40-game-txan-20261029/root/historical-inputs-complete-before-r2.json)保原失败、工具、期望及facts。
 
 本更正依据已交原wire与现源消费，不是新原机取证或产品通过；不将内部资格误判转成新的外部算法缺项，TXAN当前界定外部算法缺项仍0。M18不重问、不作前置，原机FP／特殊UV像素／完整1:1及天气Game创建输入保原分域；状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29 R41续记：KP2V两真实消费者与已收历史闭合
+
+前30318B完整前缀保持。[根候选审定](../tmp/r41-game-pre2-visibility-20261029/root/candidate-review-r0.json)及[A源审](../tmp/r41-game-pre2-visibility-20261029/a/design-r0.json)核77EC10→77D350→77A720／19F190、826DC0实际Value/In/Out槽与local/global查找历史；合法Hermite中点Game+.5对旧−.125改变continuous门，mixed单键不应套F no-write。当前只据这些已交原文设计KP2V，不把七其它属性中转链自动当本轮完整实现授权，也不新增PE／IDA／原软件或文件hash取证。
+
+[根完整设计裁定](../tmp/r41-game-pre2-visibility-20261029/root/design-review-r0.json)与[R41正式合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)固定独立VisibilityDomain0/1、两Publish入口与真实preF/hint、Game派生IEEE仅>0布尔、PV1最外一次及同raw物理FX共享。Legacy0原key/hash流、既有clock及GEOS ScalarState分域；publication只承域不复制PRE2私有hint，源finite门不扩大。HTTP原171B物理体整保，26成员／8作者及原保存审计骨架复用；本文是资料归并与审定合同，不是本轮功能通过。
+
+当前KP2V设计所需77D350／19F190及lookup／编译槽正文已收，不为此重索整套PRE2或CAnim；M18尚未补交不重问、不共同阻断。原机FP／配对像素、七其它属性剩余链及天气Game创建输入继续各自边界；完整Goal active、KKWE未启动，实施／验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

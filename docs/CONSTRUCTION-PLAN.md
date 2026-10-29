@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R40 Game TXAN完整合同](R40-GAME-TXAN-PLAN.md)已完成[0.17.19限定验收](ACCEPTANCE-0.17.19.md)；先War3真实渲染、后KKWE真实编辑，完整目标仍继续。R37被拒清理保持原边界。 |
-| 版本 | 实际已验0.17.19，EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、AMD64；真实构建及最终功能来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e，后置维护不替来源。 |
-| 阶段 | [根限定功能汇总](../tmp/r40-game-txan-20261029/root/functional-acceptance-r0.json)、[精确清理](../tmp/r40-game-txan-20261029/root/cleanup-result-r0.json)及[收口复核](../tmp/r40-game-txan-20261029/root/closeout-input-check-r0.json)均通过；本批为三页验收维护，不重建或重跑功能。完整Goal active／fullGoalComplete=false，KKWE未启动。 |
-| 基线提交 | 本轮最终CPU／race／GPU／产品／侧车／HTTP均clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e；首实现／type来源738de6fd8f28f558befb498aac50ce625e724aad，types-r1及失败CPU-r0来源2b6462e9b813f53c495df588854dccf45a1c6ad9，原件保持。后置文档维护不替实际执行来源。 |
-| 允许的未提交改动 | 本批仅新验收报告、本表十字段与一条已验索引、README的R40报告入口及C静态事实；计划／接口／D-01／D-02／R17、全部源码／测试／工具／oracle／失败与保护原件冻结，保留无关改动。 |
-| 本批白名单 | docs/ACCEPTANCE-0.17.19.md、docs/CONSTRUCTION-PLAN.md指定范围、README.md的R40入口及c/acceptance-doc-facts-r0.json；无新产品／测试／工具／R41实施授权，按[本批授予](../tmp/r40-game-txan-20261029/root/acceptance-doc-grant-r0.json)仅文档静态。 |
-| 下一步 | 继续具名原生渲染差分源审，先去重既有事实并分清实际生产输入与消费边界；本轮限定验收不授R41实现或KKWE编辑。已收TXAN算法不重索，M18不重问、不作共同前置。 |
-| 禁做项 | 本维护批不Go／gofmt／compile／type／test／生成器／driver／侧车功能／产品／HTTP／GPU／Add-Type／图编辑／Git或清理；不改三页外正文、旧计划或oracle。不新原机／PE取证、文件hash或配置read／stat／scan，每次rg排config.json。不派子换模型，不push／tag／改写历史，R37拒清理不重试。 |
-| 待证假设 | 限定TXAN数学／proof／M3／实际层消费已验不等于完整1:1；原机FP／NaN payload／矩阵full-store末位／未知D3D9 cap特殊UV像素／40B tuple历史／配对像素及天气Game创建输入仍保原分域。M18尚未补交不共同阻断，KKWE未启动。 |
-| 最近验证 | CPU／fresh race各27主75直接子／四包16组，11.9325172s／35.1360411s；唯一486点GPU 2.4508207s、13runs／1728B；主Save1／26成员audit／同EXE新PID冷Save0、两产品PNG／两StrictStop通过，根看三图。19测试EXE499287956B及9空work已清；115旧＋14新为129唯一保护路径，历史29件r0保持；首次失败与边界见报告。 |
+| 轮次 | [R41 Game PRE2 Visibility完整合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)整批实施阶段；先War3真实渲染、后KKWE真实编辑，完整Goal仍active，KKWE未启动。 |
+| 版本 | 代码目标0.17.20，尚未构建／运行；实际已验产品仍0.17.19、EXE21133824B／ticks639288331162125683，CLI／PE／应用同版、最终功能实际来源clean 3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e。 |
+| 阶段 | [八页根审](../tmp/r41-game-pre2-visibility-20261029/root/formal-plan-review-r0.json)通过后按[完整实施授予](../tmp/r41-game-pre2-visibility-20261029/root/implementation-grant-r0.json)施工；owner只格式／静态，不编译或功能。计划与完整实现齐件源审后一起保存第一检查点，再根集中执行。 |
+| 基线提交 | 接续clean 7be04b7104ace580986d47130fe63b7388c5735b为R40后置维护，不替上一产品／功能3af9b8a1b9cf06c33a8cfb6e2762beb8cf929e8e；R41实现检查点尚待根串行保存，无未来SHA或PASS。 |
+| 允许的未提交改动 | 根grant的A13／B9／C11共33实现路径、本表十字段，以及各owner具名tmp独立期望／输入侧车／runner／五HTTP工具及静态事实；其余七正式页冻结，保留无关改动。 |
+| 本批白名单 | 依R41计划41跟踪路径＝24生产／构建＋9测试＋8docs；本阶段实施33路径及本表，C只其11路径。A三独立oracle／四Go侧车，B原定向runner，C1Python＋4PS按grant最小适配，旧工具／gold不覆盖。 |
+| 下一步 | 三方实施／工具／实际metadata齐件并停写，根源审后把计划与完整实现一起保存，再集中四包type、31主65子CPU／fresh race、唯一405点GPU，本版产品／侧车及HTTP主冷／26成员审计／StrictStop与精确收口。 |
+| 禁做项 | owner除ready实际环境的格式／静态外不Go编译／type／test／产品／侧车／driver／HTTP／GPU／Add-Type／Git／清理；不读／stat／扫config、文件hash或新原机取证，不派子换模型。旧R40冻结页／129保护＋历史29及R37拒清理保持。 |
+| 待证假设 | 只KP2V两真实入口、独立0/1域与PV1最外一次；七其它属性不扩。真实layout／候选／预算／31/65／405点／公开闭环均待集中功能。原机FP／配对像素／天气Game输入保原分域，M18未补交不重问不前置。 |
+| 最近验证 | [ready环境](../tmp/r41-game-pre2-visibility-20261029/root/tool-environment-r0/summary.json)Go1.26／x64GCC／Python3.12及实际task遥测off；C11文件gofmt、前后go env一致、4PS AST＋1Python AST通过，0编译／功能。选择按[selection-r1](../tmp/r41-game-pre2-visibility-20261029/root/selection-plan-r1.json)仍四包12组31/65，仅GPU独立期望改r1相机元数据；CPU／HTTP保r0。上一实测见[0.17.19报告](ACCEPTANCE-0.17.19.md)。 |
 
 ## 本次维护更正记录
 

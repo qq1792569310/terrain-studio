@@ -80,11 +80,13 @@ type PRE2EmitterDelta struct {
 	Seconds       float32
 }
 type PRE2PublishInput struct {
-	NodeDomain ClassicNodeDomain
-	Time       ClassicTime
-	ModelWorld [16]float32
-	Camera     ClassicCamera
-	Deltas     []PRE2EmitterDelta
+	VisibilityDomain PRE2VisibilityDomain
+	VisibilityPreF   bool
+	NodeDomain       ClassicNodeDomain
+	Time             ClassicTime
+	ModelWorld       [16]float32
+	Camera           ClassicCamera
+	Deltas           []PRE2EmitterDelta
 }
 
 // PRE2Particle的字段顺序对应原32B；slot目录独立于记录正文。
@@ -107,6 +109,7 @@ type PRE2EmitterSnapshot struct {
 	RuntimeFlags                                   uint32
 	Retired                                        bool
 	NodeDomain                                     ClassicNodeDomain
+	VisibilityDomain                               PRE2VisibilityDomain
 	Live                                           []PRE2LiveParticle
 }
 type PRE2SnapshotInput struct{ Stamp PRE2ClockStamp }

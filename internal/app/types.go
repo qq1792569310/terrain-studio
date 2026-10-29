@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.17.19"
+const Version = "0.17.20"
 
 type Options struct {
 	ProjectDir string

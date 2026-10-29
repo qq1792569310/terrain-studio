@@ -12,7 +12,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// 两view只分逻辑节点域，不能改变物理正文、纹理或实际效果源。
+// 两view只分逻辑节点及实际PRE2策略，不能改变物理正文、纹理或实际效果源。
 func r37CheckFXViews(t *testing.T, a, b render.ModelAsset) {
 	t.Helper()
 	if a.Definition != nil || b.Definition != nil || a.Key != b.Key || a.PRE2 != b.PRE2 || a.Ribbon != b.Ribbon || a.RuntimeSourceKey != b.RuntimeSourceKey ||
@@ -20,7 +20,7 @@ func r37CheckFXViews(t *testing.T, a, b render.ModelAsset) {
 		t.Fatal("节点view拆了纯FX物理正文或绑定")
 	}
 	if a.NodeDomain == b.NodeDomain {
-		if a.SourceKey != b.SourceKey {
+		if a.SourceKey != b.SourceKey || a.VisibilityDomain != b.VisibilityDomain {
 			t.Fatal("同节点域暖view改变逻辑源")
 		}
 		return
@@ -29,8 +29,12 @@ func r37CheckFXViews(t *testing.T, a, b render.ModelAsset) {
 	if a.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		legacy, game = b, a
 	}
-	if legacy.NodeDomain != mdx.ClassicNodeLegacy || game.NodeDomain != mdx.ClassicNodeGameArithmetic || game.SourceKey != render.GameClassicNodeSourceKey(legacy.SourceKey) {
-		t.Fatal("纯FX没有按明确Legacy／Game producer形成N(L)")
+	wantDomain := mdx.PRE2VisibilityLegacy
+	if game.PRE2 != nil {
+		wantDomain = mdx.PRE2VisibilityGame
+	}
+	if legacy.NodeDomain != mdx.ClassicNodeLegacy || game.NodeDomain != mdx.ClassicNodeGameArithmetic || legacy.VisibilityDomain != mdx.PRE2VisibilityLegacy || game.VisibilityDomain != wantDomain || game.SourceKey != r41SceneVisibilitySource(render.GameClassicNodeSourceKey(legacy.SourceKey), game.PRE2 != nil) {
+		t.Fatal("纯FX没有按实际PRE2 presence形成PV1(N(L))或原N(L)")
 	}
 }
 
@@ -141,7 +145,7 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 				}
 				r37CheckFXViews(t, warm, again)
 				for _, cached := range i.modelCache {
-					if cached.NodeDomain != mdx.ClassicNodeLegacy || cached.Definition != nil || again.SourceKey != render.GameClassicNodeSourceKey(cached.SourceKey) {
+					if cached.NodeDomain != mdx.ClassicNodeLegacy || cached.VisibilityDomain != mdx.PRE2VisibilityLegacy || cached.Definition != nil || again.SourceKey != r41SceneVisibilitySource(render.GameClassicNodeSourceKey(cached.SourceKey), again.PRE2 != nil) {
 						t.Fatal("连续Game请求污染canonical槽或重复N包装")
 					}
 				}
@@ -155,7 +159,7 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		legacy, err := i.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
-		if err != nil || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2 != legacy.PRE2 && game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.Definition.Info().Key == legacy.Definition.Info().Key || game.SourceKey != render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))) {
+		if err != nil || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2 != legacy.PRE2 && game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.Definition.Info().Key == legacy.Definition.Info().Key || game.SourceKey != r41SceneVisibilitySource(render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))), true) {
 			t.Fatal("新完整策略拆物理身份或未形成严格N(S(M(L)))", err)
 		}
 		fxImporter, _ := r3Importer(r16ResourceFiles(r16ResourceSource(true, false, 1)))

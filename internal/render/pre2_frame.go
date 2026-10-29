@@ -115,6 +115,9 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		if e.NodeDomain != s.asset.NodeDomain {
 			return fmt.Errorf("%w：PRE2实际节点域与逻辑来源不同", ErrConflict)
 		}
+		if e.VisibilityDomain != s.asset.VisibilityDomain {
+			return fmt.Errorf("%w：PRE2实际可见性域与逻辑来源不同", ErrConflict)
+		}
 		internalIEEE := e.NodeDomain == mdx.ClassicNodeGameArithmetic
 		defs, knownDefinition := definitions[s]
 		if !knownDefinition {
@@ -231,6 +234,10 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 	if e.NodeDomain != mdx.ClassicNodeLegacy {
 		w.bytes([]byte("node-arithmetic/1"))
 		w.u32(uint32(e.NodeDomain))
+	}
+	if e.VisibilityDomain != mdx.PRE2VisibilityLegacy {
+		w.bytes([]byte("pre2-visibility/1\x00"))
+		w.u32(uint32(e.VisibilityDomain))
 	}
 	w.u64(e.ModelInstanceID)
 	w.u64(e.EmitterInstanceID)

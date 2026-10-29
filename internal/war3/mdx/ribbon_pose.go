@@ -24,12 +24,17 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	if !validClassicNodeDomain(input.NodeDomain) || c.next.nodeDomainBound && c.next.nodeDomain != input.NodeDomain {
 		return c.reject(riberr("节点执行域无效或实例已绑定另一域"))
 	}
+	if !validPRE2VisibilityDomain(input.VisibilityDomain) || c.next.visibilityDomainBound && c.next.visibilityDomain != input.VisibilityDomain {
+		return c.reject(riberr("显隐执行域无效或实例已绑定另一域"))
+	}
 	c.next.nodeDomain, c.next.nodeDomainBound = input.NodeDomain, true
+	c.next.visibilityDomain, c.next.visibilityDomainBound = input.VisibilityDomain, true
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
 	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), scalarPreF: c.next.controller.flags&1 != 0}
 	p.info.NodeDomain = input.NodeDomain
+	p.info.VisibilityDomain = input.VisibilityDomain
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp
@@ -82,7 +87,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				if e != nil {
 					return c.reject(e)
 				}
-				token := &ModelNodePublication{info: ModelNodePublicationInfo{RibbonFrameStamp: c.next.stamp, Key: c.next.key, SourceSHA: d.info.SourceSHA, RibbonDefinitionKey: d.info.Key, SourceNode: uint32(node), SourceOrdinal: uint32(ordinal), NativeKind: 5, NodeDomain: input.NodeDomain, CallOrdinal: uint32(call), PublishSerial: c.next.stamp.PosePublishSerial}, candidate: c, definition: d, sequence: time.Sequence, frame: time.FrameMS, globals: p.globals, flags: c.next.controller.flags, delta: c.next.controller.pre2Delta, world: p2multiply48(classicMatrix48(p.stacks[node]), rot), sortCenter: p2sortCenter(classicMatrix48(root.world), d.nodes[node].pivot), active: true}
+				token := &ModelNodePublication{info: ModelNodePublicationInfo{RibbonFrameStamp: c.next.stamp, Key: c.next.key, SourceSHA: d.info.SourceSHA, RibbonDefinitionKey: d.info.Key, SourceNode: uint32(node), SourceOrdinal: uint32(ordinal), NativeKind: 5, NodeDomain: input.NodeDomain, VisibilityDomain: input.VisibilityDomain, CallOrdinal: uint32(call), PublishSerial: c.next.stamp.PosePublishSerial}, candidate: c, definition: d, sequence: time.Sequence, frame: time.FrameMS, globals: p.globals, flags: c.next.controller.flags, delta: c.next.controller.pre2Delta, world: p2multiply48(classicMatrix48(p.stacks[node]), rot), sortCenter: p2sortCenter(classicMatrix48(root.world), d.nodes[node].pivot), active: true}
 				e = hooks.PublishPRE2Node(token)
 				token.active = false
 				token.candidate = nil

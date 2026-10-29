@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game PRE2 Visibility与实际粒子消费合同
+
+[R41合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain1在两实际入口选择77D350 KP2V，Node0/1与Visibility0/1正交。每次pose先1，nil／compiled0／local空window为1，单键即使preF1也写；local F0首／F1旧hint、global历史忽略F重置，兼容SEQ−1及冷F1边界按计划分域。四mode逐f32与实际右槽保A.Value／A.Out／B.In／B.Value，Hermite合法中点Game+.5／旧−.125是本轮触发。原七PRE2属性、RIBB、节点／TXAN／Scalar消费者不扩。
+
+raw Value／真实切线finite资格保留；仅Game KP2V合法源派生IEEE直接>0：NaN／−Inf／±0 false、+Inf true。continuous仍要求Squirt0，rate burst原语义保持；隐藏只停新出生，旧Live继续积分／衰老／绘制，零Live仍kind2 row。renderer不重采KP2V、不新增visibility draw gate／shader／buffer，位置／年龄／World及Node域资格不因Visibility改变。
+
+正式Game含PRE2逻辑source最外一次PV1；同raw Definition／Runtime／Shared／canonical／prototype仍物理共享，pureFX canonical0＋view1。snapshot、混合publication及可信asset域必须相等，旧flight保自己的冻结域和引用；Game1扩现摘要、Legacy0原字节流、clockHash保持。精确source和digest tag／字宽见[接口](INTERFACES.md#game-pre2-visibility显式策略与身份合同)，不从低层CompileGame名称推默认执行域。
+
+限定GPU合同为3raw／5view、512²单scene/copy／405点tol0、7个24B row及7run／0modelStorage，原等距compare−1／shortsort完整结果按计划；HTTP原171B head＋tail与GPU独立head-only夹具分开。CPU/GPU独立数值和HTTP总Live／完成且Present新帧／两图分层承证，不冒原机配对像素或完整1:1，状态只见唯一当前表。
+
 ## Game TXAN与可信IEEE UV合同
 
 [R40完整合同](R40-GAME-TXAN-PLAN.md)为本轮审定合同，实施与验收状态只见唯一当前表。既有MaterialDomain1使100／110／111统一选择TXAN逐f32 pair、vec3四mode和KTAR Slerp/SQUAD；Legacy0、节点／RGB／scalar／FX各自用途保持。负den只补一次当前SEQ跨度、den0复制，presence和每轨publication global、Equivalent／proof与实际数学同步；不按NodeDomain判断TXAN。不重写已有±0.5中心、R→S→T及整套矩阵store核。

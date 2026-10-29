@@ -71,7 +71,7 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 				t.Fatal("同源节点策略拆了物理身份", err)
 			}
 			base := render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))
-			if game.SourceKey != render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base)) || game.SourceKey == render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v1", base)) {
+			if game.SourceKey != r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base)), mixed) || game.SourceKey == r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v1", base)), mixed) {
 				t.Fatal("正式producer未形成v2逻辑源")
 			}
 			for key, cached := range i.modelCache {
@@ -103,7 +103,7 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 					t.Fatal("重复Game请求拆了纯FX物理槽", err)
 				}
 				for _, canonical := range i.modelCache {
-					if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.Definition != nil || game.SourceKey != render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", canonical.SourceKey)) || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 {
+					if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.VisibilityDomain != mdx.PRE2VisibilityLegacy || canonical.Definition != nil || game.SourceKey != r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", canonical.SourceKey)), true) || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 {
 						t.Fatal("v2 view污染物理槽、重复N或改变PRE2正文")
 					}
 				}

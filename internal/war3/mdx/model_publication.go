@@ -81,6 +81,10 @@ func (p *ModelPublication) rehash() {
 	var b [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }
 	put(uint64(p.info.NodeDomain))
+	if p.info.VisibilityDomain == PRE2VisibilityGame {
+		h.Write([]byte(pre2VisibilityTag))
+		put(uint64(p.info.VisibilityDomain))
+	}
 	put(uint64(uint32(p.info.VisualSequence)))
 	put(uint64(uint32(p.info.VisualFrameMS)))
 	for _, g := range p.globals {

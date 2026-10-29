@@ -157,6 +157,10 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	static := [8]float32{p.Speed, p.Variation, p.Latitude, p.Gravity, p.EmissionRate, p.Length, p.Width, 1}
 	var values [8]float32
 	for i, t := range source.tracks {
+		if i == 7 && input.VisibilityDomain == PRE2VisibilityGame {
+			values[i] = d.gameVisibility(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[7])
+			continue
+		}
 		values[i] = t.vector(input.Time, d.sequences, d.globals, [3]float32{static[i]})[0]
 		if !p2finite(values[i]) {
 			return p2err("发布发射轨道超过有限f32")
@@ -195,6 +199,9 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	if !validClassicNodeDomain(input.NodeDomain) || m.nodeDomainBound && m.nodeDomain != input.NodeDomain {
 		return p2err("节点执行域无效或实例已绑定另一域")
 	}
+	if !validPRE2VisibilityDomain(input.VisibilityDomain) || m.visibilityDomainBound && m.visibilityDomain != input.VisibilityDomain {
+		return p2err("显隐执行域无效或实例已绑定另一域")
+	}
 	newActive := 0
 	for ordinal, id := range m.emitters {
 		if s.emitters[id] == nil {
@@ -206,6 +213,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	}
 	// 半候选也保绑定，禁止前部写入后凭published=false切换策略。
 	m.nodeDomain, m.nodeDomainBound = input.NodeDomain, true
+	m.visibilityDomain, m.visibilityDomainBound = input.VisibilityDomain, true
 	if err := s.reserveDirectory(&s.active, newActive); err != nil {
 		return err
 	}
@@ -227,6 +235,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 			return p2err("模型物理slot已释放")
 		}
 		e.nodeDomain = input.NodeDomain
+		e.visibilityDomain = input.VisibilityDomain
 		if err = e.publishProperties(input); err != nil {
 			return err
 		}

@@ -12,34 +12,37 @@ type pre2Parameters struct {
 	speed, variation, latitude, longitude, gravity, rate, life, width, length float32
 }
 type pre2Emitter struct {
-	modelTrackCache [8]int
-	id              uint64
-	definition      *PRE2Definition
-	ordinal         uint32
-	nodeDomain      ClassicNodeDomain
-	model           PRE2ModelKey
-	prototype       PRE2PrototypeID
-	flags           uint32
-	random          pre2Random
-	parameters      pre2Parameters
-	accumulator     float32
-	world           ClassicMatrix48
-	sortCenter      [3]float32
-	particles       []PRE2Particle
-	live, free      []uint32
+	modelTrackCache  [8]int
+	id               uint64
+	definition       *PRE2Definition
+	ordinal          uint32
+	nodeDomain       ClassicNodeDomain
+	visibilityDomain PRE2VisibilityDomain
+	model            PRE2ModelKey
+	prototype        PRE2PrototypeID
+	flags            uint32
+	random           pre2Random
+	parameters       pre2Parameters
+	accumulator      float32
+	world            ClassicMatrix48
+	sortCenter       [3]float32
+	particles        []PRE2Particle
+	live, free       []uint32
 }
 type pre2Prototype struct {
 	definition *PRE2Definition
 	emitters   []uint64
 }
 type pre2Model struct {
-	definition      *PRE2Definition
-	emitters        []uint64
-	retired         bool
-	time            ClassicTime
-	published       bool
-	nodeDomain      ClassicNodeDomain
-	nodeDomainBound bool
+	definition            *PRE2Definition
+	emitters              []uint64
+	retired               bool
+	time                  ClassicTime
+	published             bool
+	nodeDomain            ClassicNodeDomain
+	nodeDomainBound       bool
+	visibilityDomain      PRE2VisibilityDomain
+	visibilityDomainBound bool
 }
 
 // PRE2System由宿主共同逻辑owner独占；三个目录及aux属于进程，而非某个文档或渲染器。
@@ -215,6 +218,8 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 		parameters.longitude = p2store(p2add(p2f(math.Float32frombits(0x40490fdb)), p2f(math.Float32frombits(0x40490fdb))))
 	}
 	e := &pre2Emitter{id: s.nextID, definition: d, ordinal: ordinal, model: key, prototype: prototype, flags: source.public.NativeFlags, random: newPRE2Random(a<<16 | b&0xffff), parameters: parameters, world: classicIdentity48()}
+	// M18每节点cursor冷初始化未闭；显式sentinel保既有冷F1公开兼容边界。
+	e.modelTrackCache[7] = -1
 	s.emitters[e.id] = e
 	s.held = append(s.held, e.id)
 	return e, nil

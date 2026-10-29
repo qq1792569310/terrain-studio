@@ -48,6 +48,10 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			h.Write([]byte("node-arithmetic/1\x00"))
 			put(uint64(a.NodeDomain))
 		}
+		if a.VisibilityDomain != 0 {
+			h.Write([]byte("pre2-visibility/1\x00"))
+			put(uint64(a.VisibilityDomain))
+		}
 		if a.Definition != nil {
 			info := a.Definition.Info()
 			h.Write(info.Key[:])

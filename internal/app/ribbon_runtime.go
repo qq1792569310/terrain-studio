@@ -373,6 +373,21 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 	c := &ribbonFrameContext{owner: r, stamp: stamp, clock: clock, assets: d.assets, quote: map[uint64]mdx.RibbonUpdateQuote{}, visited: map[uint64]bool{}}
 	var runtime, frozen, models, emitters, points uint64
 	add := func(m effectModel, pose bool) error {
+		// 独立PRE2也求KP2V；在无Ribbon早返前沿同一wallet预扣新增工作。
+		if pose && m.definition != nil {
+			asset, present := d.assets[m.asset]
+			if !present || asset.PRE2 == nil {
+				return errors.New("PRE2报价缺少同逻辑来源定义")
+			}
+			visibilityWork, e := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
+			if e != nil {
+				return e
+			}
+			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibilityWork})
+			if e != nil {
+				return e
+			}
+		}
 		if m.ribbon == nil {
 			return nil
 		}
@@ -518,7 +533,7 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		if m.definition != nil {
 			hooks.PublishPRE2Node = func(node *mdx.ModelNodePublication) error { return c.system.PublishModelNode(m.key, node) }
 		}
-		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain}, hooks); e != nil {
+		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain}, hooks); e != nil {
 			return e
 		}
 	}

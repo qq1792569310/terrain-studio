@@ -113,3 +113,12 @@ M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前
 前19657B完整前缀保持。前附记的独立minimal Layer1数值见证仍成立，不能据此给三份HTTP raw指定同一层号。[根39来源合审](../tmp/r40-game-txan-20261029/root/cpu-failure-audit-review-r2.json)及[原wire解码](../tmp/r40-game-txan-20261029/root/http-original-wire-review-r2.json)确认：旧76B MTLS0为LAYS2、各28B且无材质轨道，alpha1/0；完整克隆后Classic4层，新mat1的Layer2可见、3隐藏，RIBB仍原MTLS0两层。mixed为RIBB-only，Ready才同时有PRE2；三源+508、TGA82B、颜色及26成员不改。
 
 本次是内部夹具／元数据资格更正，按[R40日期附记](R40-GAME-TXAN-PLAN.md#2026-10-29首cpu失败后的夹具与实际层id更正)另列r1候选；default继承改选已证slot5单24B kind0，不改原entry语义或GPU486预算。原r0失败／工具／oracle与已过C测试保持；不因这四失败新增TXAN算法缺证、PRE2原文或原机大组请求。已收linear／KTAR／RST不重索，M18尚未补交不重问；实施及验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29 R41续记：KP2V按已收原文推进，不重复索取
+
+前20803B完整前缀保持。[根候选事实](../tmp/r41-game-pre2-visibility-20261029/root/candidate-review-r0.json)与[A选择补充](../tmp/r41-game-pre2-visibility-20261029/a/design-selection-r1.json)覆盖本轮77D350 Visibility wrapper、77A720实际右槽、19F190启用门及local/global历史。合法HermiteGame+.5／旧−.125、mixed单键F差已足以形成双入口完整候选；当前所需原文不再列外部待交，不重索PRE2整包、已交CAnim构造／clone／reset或M18。
+
+[R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain显式选择、PV1最外一次、同raw物理共享及原clock／候选接纳闭合真实普通／派生路径；只第7槽合法finite派生IEEE直接作>0，其它七轨数学／finite资格不扩。31主65子／唯一405点GPU与26成员保存冷开属于后续具名实施和集中功能预算，不将纸面合同或现State Ready冒验收。
+
+本附记不新增原机FP、tuple历史或配对像素大组请求。七其它属性未自动授实施，天气Game创建输入及原未闭域保持；M18尚未补交不重问、不作共同前置。阶段与允许动作仍只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，完整目标继续、KKWE未启动。

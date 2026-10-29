@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game PRE2 Visibility显式策略与身份合同
+
+[R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)覆盖standalone PublishParams与mixed opaque PRE2 node两入口；实施与验收状态只见唯一当前表。A定义`PRE2VisibilityDomain uint8`／Legacy0／Game1，统一字段`VisibilityDomain`贯穿B的ModelAsset、A的PRE2PublishInput／ModelPoseInput／ModelNodePublicationInfo／ModelPublicationInfo／PRE2EmitterSnapshot／RibbonModelSnapshot；plain另传`VisibilityPreF bool`。CompilePRE2Game仍只源版本准入，正式producer/Pub输入显式1；无PRE2为0，不借NodeDomain／GEOS ScalarState、presence或文件名选策略。七其它属性原数学／F／finite门保持。
+
+PRE2 model／emitter及RibbonModelState首次在任何目录／flags／calls／COW／hook副作用前校enum与独立绑定；prototype未绑定，已有clone／candidate／warm保绑定，失败后不以published=false换域。snapshot／pub／token与可信asset域逐一匹配；Visibility1不放宽原World／velocity／位置或lease资格。KP2V每pose默认1、空／compiled0为1、单键不套F no-write；local原preF/hint与global忽略F重置按计划完整选点，源finite派生IEEE只直接>0，不持久新增visibility数值读面。
+
+`PV1(B)=SHA256(UTF8("game-pre2-visibility-source-v1")∥00∥01∥B32)`，B提供`GamePRE2VisibilitySourceKey`。仅实际Game＋PRE2最外一次：GEOS为PV1(N2(S1(M3(L))))，pureFX为PV1(N2(L))；无PRE2仍旧链。下列M3/S1/N2章节的source只述此既有内层。PRE2CompilerABI1／ParseABI2／ClassicABI1、同raw physical Definition／Runtime／Shared／canonical及prototype不拆，pureFX单canonical0＋正式view1；不加cache suffix或旧策略暖迁移。GEOS配对只从已授base重构后包PV1，或同完整Info的PV1(base)具名直接边，保Shared／Runtime强门，不递归剥壳／造通配alias，sameModelDefinitions仍物理键门。
+
+摘要只Game1新增，Legacy0完全旁路。独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
+
+C独立plain F只依真实anchor/global代、成功发布后F1；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的Game增量为128*(1+E)+8K、Legacy0，溢出检查后在planRibbonFrame无RIBB早返前按真实pose加入原c.work，与scalarWork共守2^24且先于begin／Publish；不加core工作银行。真实Sizeof／并存／cold与旧flight引用仍须集中验证，不用padding预测冒实测。
+
 ## Game TXAN完整采样与证明合同
 
 [R40合同](R40-GAME-TXAN-PLAN.md)在既有`ClassicMaterialGameD3D9=1`内选择TXAN新数学，100／110／111入口统一，Legacy0保原；不从NodeDomain、维数、文件后缀或presence猜策略。以下为本轮审定合同，实施与验收状态只见唯一当前表。无新公开域、API、Info字段、State、DTO、controller、clock或第三套digest；SourceAssetParseABI2／ClassicCompilerABI1保持。

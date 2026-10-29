@@ -99,6 +99,22 @@ func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 		} else {
 			h.u32(0)
 		}
+		if e.visibilityDomain == PRE2VisibilityGame {
+			h.text(pre2VisibilityTag)
+			h.u32(uint32(e.visibilityDomain))
+			m := s.models[e.model]
+			if m != nil && m.visibilityDomainBound {
+				h.u32(1)
+			} else {
+				h.u32(0)
+			}
+			domain := PRE2VisibilityLegacy
+			if m != nil {
+				domain = m.visibilityDomain
+			}
+			h.u32(uint32(domain))
+			h.u32(uint32(e.modelTrackCache[7]))
+		}
 		h.model(e.model)
 		h.u64(uint64(e.prototype))
 		h.u32(e.flags)
@@ -167,7 +183,7 @@ func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, err
 		if e.model.DocID != stamp.DocID {
 			continue
 		}
-		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
+		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
 		v.Live = make([]PRE2LiveParticle, 0, len(e.live))
 		for _, slot := range e.live {
 			v.Live = append(v.Live, PRE2LiveParticle{PoolSlot: slot, Particle: e.particles[slot]})

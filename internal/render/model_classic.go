@@ -57,12 +57,60 @@ func GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
-// 仅识别已授具名源边；登记顺序可交换，不递归剥壳或扩大传递授信。
+// 可见性只包装既有逻辑来源一次，物理FX来源保持原身份。
+func GamePRE2VisibilitySourceKey(base LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-pre2-visibility-source-v1\x00\x01"))
+	h.Write(base[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
+func validateModelVisibilityDomain(a ModelAsset) error {
+	if a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame || a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.PRE2 == nil {
+		return fmt.Errorf("%w：模型PRE2可见性域无效或没有实际PRE2", ErrConflict)
+	}
+	return nil
+}
+
+// 仅识别已授具名源边；登记顺序可交换，不反演哈希或扩大传递授信。
 func pairedClassicSourceKeys(a, b ModelAsset) bool {
+	if a.VisibilityDomain == mdx.PRE2VisibilityLegacy && b.VisibilityDomain == mdx.PRE2VisibilityLegacy {
+		return pairedClassicSourceKeysPV0(a, b)
+	}
+	if a.VisibilityDomain == mdx.PRE2VisibilityLegacy && b.VisibilityDomain == mdx.PRE2VisibilityGame {
+		return pairedClassicSourceKeys(b, a)
+	}
+	if a.VisibilityDomain != mdx.PRE2VisibilityGame || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || a.PRE2 == nil || b.PRE2 == nil || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.PRE2.Info().Key != b.PRE2.Info().Key || a.Definition == nil || b.Definition == nil {
+		return false
+	}
+	ai, bi := a.Definition.Info(), b.Definition.Info()
+	if ai == bi {
+		return a.SourceKey == GamePRE2VisibilitySourceKey(b.SourceKey)
+	}
+	if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame || bi.NodeDomain != mdx.ClassicNodeLegacy {
+		return false
+	}
+	base := b.SourceKey
+	switch {
+	case bi.MaterialDomain == mdx.ClassicMaterialLegacy && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(GameClassicMaterialSourceKey(base))
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(base)
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarGame:
+	default:
+		return false
+	}
+	return a.SourceKey == GamePRE2VisibilitySourceKey(GameClassicNodeSourceKey(base))
+}
+
+// 零策略保持原M/S/N具名配对；不增加新的别名边。
+func pairedClassicSourceKeysPV0(a, b ModelAsset) bool {
 	ai, bi := a.Definition.Info(), b.Definition.Info()
 	if ai.NodeDomain == mdx.ClassicNodeGameArithmetic || bi.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		if bi.NodeDomain == mdx.ClassicNodeGameArithmetic && ai.NodeDomain == mdx.ClassicNodeLegacy {
-			return pairedClassicSourceKeys(b, a)
+			return pairedClassicSourceKeysPV0(b, a)
 		}
 		if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || bi.NodeDomain != mdx.ClassicNodeLegacy || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame {
 			return false
@@ -92,7 +140,7 @@ func pairedClassicSourceKeys(a, b ModelAsset) bool {
 		return a.SourceKey == GameClassicScalarSourceKey(material)
 	}
 	if bi.ScalarDomain == mdx.ClassicScalarGame {
-		return pairedClassicSourceKeys(b, a)
+		return pairedClassicSourceKeysPV0(b, a)
 	}
 	if ai.ScalarDomain != mdx.ClassicScalarLegacy || bi.ScalarDomain != mdx.ClassicScalarLegacy || ai.MaterialDomain == bi.MaterialDomain {
 		return false
@@ -124,6 +172,9 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 		actual[t.Key] = t
 	}
 	for _, a := range assets {
+		if err := validateModelVisibilityDomain(a); err != nil {
+			return err
+		}
 		if err := validateModelNodeDomain(a); err != nil {
 			return err
 		}
@@ -311,6 +362,9 @@ func (t *modelTokens) pairedSourceGeos(s *modelSourceGPU, sources map[modelSourc
 func sourceID(o Object) modelSourceID { return modelSourceID{o.Asset, o.ModelSourceKey} }
 
 func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]rendering.SceneResourceRef) (*modelSourceGPU, error) {
+	if err := validateModelVisibilityDomain(a); err != nil {
+		return nil, err
+	}
 	if _, err := validateModel(a, textures); err != nil {
 		return nil, err
 	}
