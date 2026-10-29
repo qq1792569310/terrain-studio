@@ -568,7 +568,7 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 			t.Fatal(e)
 		}
 		snap, held := asset.Snapshot()
-		if !snap.sourceVersionSeen || !snap.lightBeforeVersion || held <= 0 || asset.RetainedBytes() <= 0 || SourceAssetParseABI != 2 {
+		if !snap.sourceVersionSeen || !snap.lightBeforeVersion || held <= 0 || asset.RetainedBytes() <= 0 || SourceAssetParseABI != 3 {
 			t.Fatal("私有源事实在快照或计费丢失")
 		}
 		snap.lightBeforeVersion = false

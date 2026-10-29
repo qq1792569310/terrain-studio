@@ -310,7 +310,7 @@ func TestR40GameTXANArithmeticAndProofClosure(t *testing.T) {
 				r40TXANMatrix(t, "100/110/111", sample.TextureMatrices[0].Matrix, c.GameMatrixBits, c.GameMatrixClasses)
 			}
 		}
-		if !bytes.Equal(raw, r40TXANRaw(t, c)) || ClassicCompilerABI != 1 || SourceAssetParseABI != 2 {
+		if !bytes.Equal(raw, r40TXANRaw(t, c)) || ClassicCompilerABI != 1 || SourceAssetParseABI != 3 {
 			t.Fatal("源/ABI被改")
 		}
 	})
@@ -532,7 +532,7 @@ func TestR40GameTXANArithmeticAndProofClosure(t *testing.T) {
 		if unsafe.Sizeof(classicSampleTrackUse{}) != 16 || unsafe.Sizeof(classicTRS{}) != 24 || unsafe.Sizeof(ClassicTextureMatrixSample{}) != 52 || unsafe.Sizeof(ClassicDefinition{}) != 560 || unsafe.Sizeof(ClassicDefinitionInfo{}) != 184 || unsafe.Sizeof(Geoset{}) != 256 || unsafe.Sizeof(ClassicGeoset{}) != 224 || unsafe.Sizeof(Model{}) != 728 || unsafe.Sizeof(SourceAsset{}) != 24 {
 			t.Fatal("布局增加")
 		}
-		if classicSampleTextureRotation != 3 || classicSampleTextureVector != 7 || SourceAssetParseABI != 2 || ClassicCompilerABI != 1 {
+		if classicSampleTextureRotation != 3 || classicSampleTextureVector != 7 || SourceAssetParseABI != 3 || ClassicCompilerABI != 1 {
 			t.Fatal("私有用途或ABI改变")
 		}
 		for _, c := range cases {

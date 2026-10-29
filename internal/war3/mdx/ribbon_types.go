@@ -70,6 +70,7 @@ type RibbonCompileQuote struct {
 	WorkspacePeakUpper, RetainedUpper, WorkStepsUpper                       uint64
 	SourceNodeUpper, EmitterUpper, TrackKeyUpper, LayerUpper, CapacityUpper uint64
 	GameVersionAdmissible                                                   bool // 仅源声明/首LITE顺序门，不代表语法、结构或实际消费者已合格。
+	NativeKRTX8Layout                                                       bool // 仅成功预扫的原生RIBB属性区含mode2/3的KRTX时为真。
 }
 type RibbonModelKey struct {
 	DocID                       string

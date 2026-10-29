@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R45 Game KRTX原生wire消费合同
+
+[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使正式Game二进制KRTX mode2／3沿每键8B的原生reader进入既有effective0、DWORD slot、RT1及unitRect真实消费；其它属性、KMTF、R44的UV算术与旧typed接口保持。不同reader可能存在版式分歧时Ribbon物理Key分域；同runtime不兼容定义、publication／asset／snapshot、PRE2及旧flight强门不放宽。正式普通／岸浪计划选择同一Game读取策略，不预授同源双reader并行、renderer排序或原型目录重构；本轮尚未实现。
+
+以两个独立原生MDX、mode2／3各两键和两块9×9蓝色控点验证有限面积真实采样，并核完整顶点／索引／排序行／绑定／receipt；持久夹具已[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)，GPU单次输入与期望仍须在首次执行前按来源门独立冻结。此为已审定验收合同，尚未运行，不是新GPU或原Game配对像素已验。
+
 ## Game RIBB KRTX与unitRect UV消费合同
 
 [R44合同](R44-GAME-RIBB-KRTX-PLAN.md)由独立RibbonTextureSlotDomain1选择KRTX DWORD32与现V3 unitRect逐F32 UV；Node／PV／RV／RS正交。CompileRibbonGame只准入，低层0仍Legacy；原geometry WORD16不是slot位宽。
@@ -9,13 +15,13 @@
 | 条件／消费者 | Game合同 | 边界 |
 |---|---|---|
 | KRTX write | nil／compiled0保值；空窗F0零／F1无写；单键先lookup再F；多键effective0取Game pair的left原DWORD | 不改raw／共享track，raw0／1有8B原生见证；typed raw2／3执行不冒16B reader原生资格，不新增拒绝／fallback |
-| unitRect UV | q／rem先F32，Rows／Cols先F32倒数；age先vStep、再invLife、再base逐F32 | Legacy原路；无rect API、slot clamp、UV幅度门、ring数组或第二遍循环；95D430裸值仍未知 |
+| unitRect UV | q／rem先F32，Rows／Cols先F32倒数；age先vStep、再invLife、再base逐F32 | Legacy原路；无rect API、slot clamp、UV幅度门、ring数组或第二遍循环。95D430裸值在R44形成时未知，晚间[已入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)，不回填原GPU结论 |
 | 冻结与身份 | RT1最外一次，snapshot／pub／asset全域严格同值；旧flight持原根 | Game20B marker按[接口](INTERFACES.md#game-ribb-krtx与单位矩形uv独立合同)写，Legacy0旁路，ring／clock／PRE2不加段 |
 | 冷项／重封 | 两窄render冻结点、010→111同ID/F0、已发尾资格不变 | no-pose不bind／重算UV；renderer必要无状态Sample及按Eye重排仍可做，实际View为status.View |
 
 KRTX no-write只保setter前值，真实pose仍step旧尾UV／年龄并报价；只有pose=false／仅重封才不重算UV。
 
-本轮唯一GPU为512²单scene／copy、1raw／2view、三真实pose，固定Node0／PV0／RV1／RS1只RT变化；40个完整快照vertices、12 WORD→u32 indices、2条6DWORD kind3 row、64B push、6runs／0modelStorage。20B为mdx.RibbonVertex，GPU仍扩rendering.Vertex并核实际stride。两9×9 patch共162点tol0，无额外背景样点；实际atlas／sampler／管线／附件／receipt同体，Prefix仅按实际input目录重组排后行。精确控制值事前独立冻结；不是95D430／全DWORD原Game配对像素。HTTP静止strip可退化，公共无slot／UV读面，不用IndexCount冒目标面积。下文旧轮GPU及内层source仅述各自合同，不追加本轮分母。
+R44形成时唯一GPU为512²单scene／copy、1raw／2view、三真实pose，固定Node0／PV0／RV1／RS1只RT变化；40个完整快照vertices、12 WORD→u32 indices、2条6DWORD kind3 row、64B push、6runs／0modelStorage。20B为mdx.RibbonVertex，GPU仍扩rendering.Vertex并核实际stride。两9×9 patch共162点tol0，无额外背景样点；实际atlas／sampler／管线／附件／receipt同体，Prefix仅按实际input目录重组排后行。精确控制值事前独立冻结；不是95D430／全DWORD原Game配对像素。HTTP静止strip可退化，公共无slot／UV读面，不用IndexCount冒目标面积。下文旧轮GPU及内层source仅述各自合同，不追加本轮分母。
 
 ## Game RIBB 三scalar与上下沿、alpha消费合同
 

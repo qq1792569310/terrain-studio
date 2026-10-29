@@ -265,6 +265,15 @@ func parseTracks(body []byte, allowed map[string]int) (map[string]*Track, error)
 
 // 非负边界在分配前检查；正常调用只约束数组字节的int表示，原轨道文件count/stride边界保持。
 func parseTracksWithBudget(body []byte, allowed map[string]int, keyBudget int) (map[string]*Track, error) {
+	return parseTracksWithWire(body, allowed, keyBudget, false)
+}
+
+// 只由真实RIBB属性区传入原生策略，整数材质轨与其他区域沿旧布局。
+func nativeKRTX8Track(nativeRIBB bool, tag string, mode uint32) bool {
+	return nativeRIBB && tag == "KRTX" && mode >= 2
+}
+
+func parseTracksWithWire(body []byte, allowed map[string]int, keyBudget int, nativeRIBB bool) (map[string]*Track, error) {
 	tracks := map[string]*Track{}
 	keys := uint64(0)
 	for off := 0; off < len(body); {
@@ -283,7 +292,8 @@ func parseTracksWithBudget(body []byte, allowed map[string]int, keyBudget int) (
 			return nil, fmt.Errorf("%s 的插值类型或全局序列 ID 非法", tag)
 		}
 		stride := 4 + dimensions*4
-		if interpolation > 1 {
+		nativeKRTX8 := nativeKRTX8Track(nativeRIBB, tag, interpolation)
+		if interpolation > 1 && !nativeKRTX8 {
 			stride += dimensions * 8
 		}
 		off += 16
@@ -300,7 +310,7 @@ func parseTracksWithBudget(body []byte, allowed map[string]int, keyBudget int) (
 			key.Frame = int32(binary.LittleEndian.Uint32(body[off:]))
 			off += 4
 			for _, dest := range []*[4]float32{&key.Value, &key.InTan, &key.OutTan} {
-				if dest != &key.Value && interpolation < 2 {
+				if dest != &key.Value && (interpolation < 2 || nativeKRTX8) {
 					break
 				}
 				for component := 0; component < dimensions; component++ {

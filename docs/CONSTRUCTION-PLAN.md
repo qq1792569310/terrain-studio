@@ -4,18 +4,18 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-10-29） |
+| 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R44 Game RIBB KRTX与unitRect UV](R44-GAME-RIBB-KRTX-PLAN.md)限定验收通过；本次说明维护收口，完整Goal active，KKWE未启动。 |
-| 版本 | 0.17.23实际产品、侧车和全部成功功能均来源f9bd70a444235ec3a60e99a39f7f9980162d4705（验证当时clean）；后置维护HEAD不替换实际来源，旧0.17.22按原报告保持。 |
-| 阶段 | [根限定集中验收通过](../tmp/r44-game-ribb-krtx-20261029/root/central-acceptance-review-r0.json)，[后续精确清理已闭](../tmp/r44-game-ribb-krtx-20261029/root/closeout-facts-r0.json)。本次五页说明维护及晚间补证入账，无新产品实施授权。 |
-| 基线提交 | 首完整40件c9e7f2627b134c69ae892c566e70053275e71110；新CPU夹具修复后实际验收来源f9bd70a444235ec3a60e99a39f7f9980162d4705。旧R43实际7573c7及历次失败保原，不填未来维护SHA。 |
-| 允许的未提交改动 | 新ACCEPTANCE-0.17.23、施工表顶部十字段＋R44索引一行、README验收入口；R17两页仅2026-10-29晚间尾部追加，原30120／41493B完整前缀已冻结。其它正式合同／代码／版本／AGENTS／旧报告和原件不动。 |
-| 本批白名单 | docs/ACCEPTANCE-0.17.23.md、docs/CONSTRUCTION-PLAN.md、README.md及docs/{NATIVE-EVIDENCE-REQUEST-R17,R17-EXISTING-EVIDENCE-INTAKE}.md；仅说明维护静态核对，根串行Git。 |
-| 下一步 | 继续先渲染路线，先对native整数8B wire与V3现typed16B差异做只读完整模块设计；普通type0／3持久hint已有资料可后继限定设计，不重索M18。尚不授R45实施或新正式计划，不启动KKWE。 |
-| 禁做项 | 本次不Go／编译／测试／产品／侧车／HTTP／GPU／工具功能，不Git／清理／配置read或stat／hash／原PE或IDA取证，不派生换模型；不预授R45实施。 |
-| 待证假设 | [晚间两KRTX外证已收](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)，不再待用户补三reader／矩形／helper。native8B与V3 typed16B的后继内部设计未做；R44仍只承形成时raw1／unitRect范围，不冒全DWORD像素或原机1:1。 |
-| 最近验证 | [0.17.23限定报告](ACCEPTANCE-0.17.23.md)：CPU／fresh race各38主107子、四包5组；唯一GPU162点；同源产品／侧车、26成员审计、主Save1／同EXE新PID冷Save0、两PNG查看及两StrictStop通过。实际清理19EXE／521682703B＋18空目录，旧496保护保持；各失败原件按报告保留。 |
+| 轮次 | [R45 Game RIBB原生整数wire](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)正式计划、持久夹具及唯一测试选择已审定冻结；完整目标继续，KKWE未启动。 |
+| 版本 | 目标0.17.24；最近实际已验产品／侧车及成功功能仍为0.17.23、来源f9bd70a444235ec3a60e99a39f7f9980162d4705（验证当时clean）。实现已完成，尚未构建或功能验证。 |
+| 阶段 | 根已审定正式计划、接口、指定白名单、25主97直接子／9组，以及持久独立夹具和唯一选择；A／B／C整批实现及直接测试源码已完成根静态源审，27条路径在白名单内，旧ABI四处仅作机械变更。等待根串行保存“计划＋完整实现”检查点；CPU／race／GPU／HTTP及产品构建均未执行，0.17.24尚未验收。R44限定验收和后续清理保[原报告](ACCEPTANCE-0.17.23.md)。 |
+| 基线提交 | 起草基线0a0d7b0；R44首完整实现c9e7f2627b134c69ae892c566e70053275e71110，实际产品与验收来源f9bd70a444235ec3a60e99a39f7f9980162d4705。维护提交不替代实际来源，不预填未来检查点。 |
+| 允许的未提交改动 | 已授权五页文档及事前夹具`internal/war3/mdx/testdata/r45_krtx_native8_reference.json`；A、B、C仅可按下列已审路径整批实施。A：`internal/war3/mdx/animation.go`、`mdx.go`、`legacy_effects.go`、`classic_definition.go`、`pre2_definition.go`、`ribbon_compile.go`、`ribbon_types.go`、`source_asset.go`、新`krtx_native8_r45_test.go`及旧`version_r30_test.go`、`classic_geos_sort_key_r39_test.go`、`classic_texture_arithmetic_r40_test.go`；除首个完整路径外均在同一mdx目录。B：`scripts/build.ps1`、`build/windows/version.rc`、新`internal/render/ribb_native_integer_wire_r45_test.go`及`internal/render/ribb_native_integer_wire_r45_gpu_test.go`、`internal/render/renderer_gpu_test.go`仅增既有GPU启动器Open前的可选观察hook。C：`internal/sceneimport/classic_resources.go`、`internal/app/types.go`、新`internal/sceneimport/ribb_native_integer_wire_r45_test.go`及`internal/app/ribb_native_integer_wire_r45_test.go`，以及下列五页文档。旧报告、已封计划及其他文件不动。 |
+| 本批白名单 | [R45第4节](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md#4-实现白名单与所有权)所列分工路径、`docs/R45-GAME-RIBB-NATIVE-WIRE-PLAN.md`、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`及上述持久夹具；本轮tmp仅存选择与审定等证据，不冒产品提交。夹具及名单不代表实现完成或测试通过。 |
+| 下一步 | 根核暂存白名单并串行保存“计划＋完整实现”检查点；随后按已审选择、事前输入与实际来源门集中执行CPU／race、必要GPU、HTTP新帧及保存审计／冷开。先继续War3渲染，普通type0／3持久hint另作后继，不重索M18。 |
+| 禁做项 | 各owner不得运行测试、Go test、产品、侧车、HTTP、GPU或Git；允许按本轮隔离环境做格式、语法与编译自检，集中验证和串行Git由根负责。不清理／读取或stat配置／文件hash／原PE或IDA取证，不派生换模型；不预授功能运行。 |
+| 待证假设 | native8与typed16同源双解释已有静态构造，完整模型、预算及公开产品链仍待实际验证；本轮不支持两reader同源并行，不拆PRE2原型或弱化renderer强门。R44 raw1有限结果不扩大为全DWORD或原机1:1。 |
+| 最近验证 | [0.17.23限定报告](ACCEPTANCE-0.17.23.md)记录CPU／fresh race各38主107子、唯一GPU162点和主Save1／同EXE新PID冷Save0；实际来源仍f9bd70a。R45根已静态审源、核19个Go文件gofmt和diff空白，[五份新测试类型诊断](../tmp/r45-game-ribb-native-wire-20261029/root/static-environment-r0/gopls-summary-r0.json)及补强后[宿主](../tmp/r45-game-ribb-native-wire-20261029/root/static-environment-r0/gopls-app-r1-summary.json)／[渲染与公共启动器](../tmp/r45-game-ribb-native-wire-20261029/root/static-environment-r0/gopls-render-r1-summary.json)复诊均exit0，未执行测试函数。C的隔离`go build ./internal/sceneimport ./internal/app`为静态支持，不替代集中验证。[A自检环境边界](../tmp/r45-game-ribb-native-wire-20261029/root/owner-a-static-environment-boundary-r0.json)及[B自检环境边界](../tmp/r45-game-ribb-native-wire-20261029/root/owner-b-static-environment-boundary-r0.json)记录各自隔离不足的自检，均不计合规验收；0.17.24的CPU／race／GPU／HTTP及产品构建均为0。 |
 
 ## 本次维护更正记录
 

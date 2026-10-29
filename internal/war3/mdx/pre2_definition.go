@@ -75,7 +75,16 @@ func CompilePRE2Game(source []byte, options ClassicCompileOptions) (*PRE2Definit
 	return compilePRE2Source(source, options, true)
 }
 
+// CompilePRE2GameNativeKRTX8与Game版本资格共用原生RIBB整数读取策略。
+func CompilePRE2GameNativeKRTX8(source []byte, options ClassicCompileOptions) (*PRE2Definition, error) {
+	return compilePRE2SourceWire(source, options, true, true)
+}
+
 func compilePRE2Source(source []byte, options ClassicCompileOptions, gameSource bool) (*PRE2Definition, error) {
+	return compilePRE2SourceWire(source, options, gameSource, false)
+}
+
+func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSource, nativeKRTX8 bool) (*PRE2Definition, error) {
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, p2err("目标不是KKWE经典编辑器")
 	}
@@ -84,7 +93,7 @@ func compilePRE2Source(source []byte, options ClassicCompileOptions, gameSource 
 	var err error
 	switch options.Format {
 	case ClassicBinaryMDX:
-		m, err = ParseSource(owned)
+		m, err = parseModelWithWire(owned, false, nativeKRTX8)
 	case ClassicTextMDL:
 		m, err = ParseMDLSource(owned)
 	default:

@@ -189,7 +189,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if dispatch == modelDispatchGameShoreMDL {
 			compileQuote, err = mdx.QuoteGameShoreCompile(data, options, ModelCompileMaxWorkSteps)
 		} else {
-			compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+			compileQuote, err = mdx.QuoteGameNativeKRTX8Compile(data, options, ModelCompileMaxWorkSteps)
 		}
 		if err != nil {
 			if dispatch == modelDispatchGameShoreMDL && errors.Is(err, mdx.ErrNativeBinaryRejected) {
@@ -204,8 +204,13 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
 	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d|format=%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes, format)
-	gameOnlyCacheKey := legacyCacheKey + "|source=game-only"
-	cacheKey := legacyCacheKey
+	canonicalCacheKey := legacyCacheKey
+	if gameSource && compileQuote.NativeKRTX8Layout {
+		// 只有真实RIBB属性可能按两种stride解释时才分开纯效果正文。
+		canonicalCacheKey += "|ribb-krtx-native8-v1"
+	}
+	gameOnlyCacheKey := canonicalCacheKey + "|source=game-only"
+	cacheKey := canonicalCacheKey
 	if domain == mdx.ClassicMaterialGameD3D9 {
 		cacheKey += "|material=game-d3d9-v3"
 	}
@@ -220,7 +225,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if model, ok := i.modelCache[gameOnlyCacheKey]; ok && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
 		}
-		if model, ok := i.modelCache[legacyCacheKey]; ok && model.Definition == nil {
+		if model, ok := i.modelCache[canonicalCacheKey]; ok && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
 		}
 	}
@@ -235,7 +240,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	var definition *mdx.ClassicDefinition
 	if gameSource {
-		definition, err = mdx.CompileClassicGameNodeArithmetic(data, options)
+		definition, err = mdx.CompileClassicGameNodeArithmeticNativeKRTX8(data, options)
 	} else {
 		definition, err = mdx.CompileClassic(data, options, domain)
 	}
@@ -254,7 +259,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
 		budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
 		if gameSource {
-			ribbon, err = mdx.CompileRibbonGame(data, options, budget)
+			ribbon, err = mdx.CompileRibbonGameNativeKRTX8(data, options, budget)
 		} else {
 			ribbon, err = mdx.CompileRibbon(data, options, budget)
 		}
@@ -268,7 +273,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	if dependencies.PRE2 || definition == nil && ribbon == nil {
 		if gameSource {
-			particle, err = mdx.CompilePRE2Game(data, options)
+			particle, err = mdx.CompilePRE2GameNativeKRTX8(data, options)
 		} else {
 			particle, err = mdx.CompilePRE2(data, options)
 		}
@@ -449,7 +454,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			legacyEligible = ribbon.Info().SourceVersion == 800
 		}
 		if legacyEligible {
-			cacheKey = legacyCacheKey
+			cacheKey = canonicalCacheKey
 		} else {
 			cacheKey = gameOnlyCacheKey
 		}

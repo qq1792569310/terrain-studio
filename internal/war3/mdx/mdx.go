@@ -187,6 +187,10 @@ func ParseSourceWithObjectIDs(data []byte) (*Model, error) {
 }
 
 func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error) {
+	return parseModelWithWire(data, preserveObjectIDs, false)
+}
+
+func parseModelWithWire(data []byte, preserveObjectIDs, nativeKRTX8 bool) (*Model, error) {
 	if len(data) < 12 || string(data[:4]) != "MDLX" {
 		return nil, fmt.Errorf("mdx: 魔数不是 MDLX")
 	}
@@ -334,7 +338,7 @@ func parseModelWithObjectIDs(data []byte, preserveObjectIDs bool) (*Model, error
 				if model.nodeParseError != nil {
 					model.recordLegacyEffectError(tag, model.nodeParseError)
 				} else if model.LegacyEffectError(tag) == nil {
-					if err := parseLegacyEffectRecords(model, tag, data[body:body+size], first); err != nil {
+					if err := parseLegacyEffectRecords(model, tag, data[body:body+size], first, nativeKRTX8); err != nil {
 						model.recordLegacyEffectError(tag, err)
 					}
 				}

@@ -88,7 +88,7 @@ func (e RibbonEmitter) tracks() []*Track {
 }
 
 // 通用节点已先验证；功能解析仍独立检查边界，整块成功后才发布新记录。
-func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int) error {
+func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int, nativeKRTX8 bool) error {
 	staticSize := map[string]int{"PREM": 284, "RIBB": 52, "ATCH": 264}[tag]
 	allowed := map[string]map[string]int{
 		"PREM": {"KPEE": 1, "KPEG": 1, "KPLN": 1, "KPLT": 1, "KPEL": 1, "KPES": 1, "KPEV": 1},
@@ -114,7 +114,7 @@ func parseLegacyEffectRecords(m *Model, tag string, body []byte, firstNode int) 
 		if end-base < staticSize {
 			return fmt.Errorf("%s %d 固定属性截断：%d 字节，需 %d", tag, index, end-base, staticSize)
 		}
-		tracks, err := parseTracksWithBudget(body[base+staticSize:end], allowed, MaxAnimationKeys-m.legacyEffectKeys-keys)
+		tracks, err := parseTracksWithWire(body[base+staticSize:end], allowed, MaxAnimationKeys-m.legacyEffectKeys-keys, nativeKRTX8 && tag == "RIBB")
 		if err != nil {
 			return fmt.Errorf("%s %d 轨道：%w", tag, index, err)
 		}

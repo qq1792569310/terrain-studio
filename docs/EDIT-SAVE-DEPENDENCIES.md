@@ -2,9 +2,15 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## R45 Game KRTX原生wire资源与保存合同
+
+[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。
+
+计划在R44独立输入上只将两个现KRTX的header改为mode2／3，保各自两8B键和其余模型正文，事前独立冻结原包、完整期望和成员审计；[持久测试夹具的静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)不代替HTTP单次原包及保存审计输入的事前冻结。主实例完成作者／Undo／Redo、同Doc暖恢复及同身份新帧后Save1；独立核真实写集、未写MDX／MDL成员与原包保护，再用同EXE新PID冷开保存副本核作者、资源及新帧，冷Save0。不把静态图、Ready或冷开称为逐对象slot数值；该合同已审定，尚未运行。
+
 ## Game RIBB KRTX的资源、作者与保存合同
 
-[R44合同](R44-GAME-RIBB-KRTX-PLAN.md)只给实际Game+RIBB的ordinary／pureFX／mixed／真实derived显式RibbonTextureSlotDomain1及最外RT1；RS／RV／PV在内，无RIBB／Legacy为0。same raw单RT轴不拆typed／Runtime／Shared／canonical／cache／prototype，pureFX双顺序canonical0＋值view1，retainModelSourceOrder／sameEffectCatalog与全部snapshot／pub／source域门保。
+[R44合同](R44-GAME-RIBB-KRTX-PLAN.md)只给实际Game+RIBB的ordinary／pureFX／mixed／真实derived显式RibbonTextureSlotDomain1及最外RT1；RS／RV／PV在内，无RIBB／Legacy为0。R44形成时same raw且仅RT轴变化不拆typed／Runtime／Shared／canonical／cache／prototype，pureFX双顺序canonical0＋值view1；R45可能存在reader版式分歧时按[上节](#r45-game-krtx原生wire资源与保存合同)分定义与缓存，不拆同源PRE2／Runtime。retainModelSourceOrder／sameEffectCatalog与全部snapshot／pub／source域门保。
 
 每真实pose的QuoteTextureSlotWork按slot3 compiledCount在原c.work加一次，与RV／RS／PRE2／GEOS scalarWork合守2^24且先于begin；无pose不加。原preF／anchor／global代、构造ID／CRT／RNG时机不变。冷010双窄表、111同ID首次F0及默认完整PRE2 Snapshot保持；普通objects与已发尾／live／retired／半失败门不弱化。pending／warm／reframe不重推进pose／Advance／PrepareScalar／Stand／KRTX或UV；可做必要无状态几何Sample／按Eye重排，View只取已接纳status.View。
 

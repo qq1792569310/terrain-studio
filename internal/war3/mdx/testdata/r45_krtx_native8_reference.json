@@ -1,0 +1,4630 @@
+{
+  "SchemaVersion": 1,
+  "Policy": "r45-krtx-native8-independent-v1",
+  "Provenance": {
+    "NativeReaderEvidence": "E:/_Project/war3/war3dll/work37_native_vs_kaiju_render/evidence/r44/krtx-int-readers-and-rect.txt",
+    "ReferenceRoot": "tmp/r44-game-ribb-krtx-20261029/a/raw",
+    "GPUOracle": "tmp/r44-game-ribb-krtx-20261029/a/gpu-expected-r1.json",
+    "GPUContract": "tmp/r44-game-ribb-krtx-20261029/b/final-contract-r0.json",
+    "Generation": "仅从冻结输入字段和源码合同事前构造；未运行 Go、产品、测试或 GPU，所有预期有待正式验证。",
+    "Identity": "Key 摘要按产品 Identity 语义事前计算，不用于文件来源核对；BaseDefinitionFormulaHex 是公式中间值，失败策略不声称有物理定义。",
+    "CPUOracle": "tmp/r44-game-ribb-krtx-20261029/a/cpu-expected-r1.json",
+    "MotherComparison": "R44 GPU 与七个 CPU 母本均与各自已封独立表的完整 SourceBase64 逐字节相等；不是文件摘要核对。",
+    "DeferredError": "RIBB 属性或节点错误可先留在 Model；对它们应分别断言 HANIM／消费者拒绝，不能把顶层 Model 返回误当解析成功。MTLS 错误则顶层返回。"
+  },
+  "Cases": [
+    {
+      "ID": "gpu_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAIAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1080,
+      "Provenance": "R44 gpu-H 完整母本，只改 KRTX mode DWORD；与冻结 GPU 原件逐字节核母本。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1068,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000002000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 2,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8699,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "836a423b793dee055f61fc9cd9775268085690605639f931caea85c288a44371",
+        "BaseDefinitionFormulaHex": "311d85516dc2e05d08cc78c26ca0202fd0ee14a5268fc49e455607784824c2f2",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "gpu_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAMAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1080,
+      "Provenance": "R44 gpu-H 完整母本，只改 KRTX mode DWORD；与冻结 GPU 原件逐字节核母本。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1068,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000003000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 2,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8699,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "06ae89f270eb2d23bb3cfbba8372ecc741bf5b354aa9ff67a7b3fbc7946c9c36",
+        "BaseDefinitionFormulaHex": "89f61af76cdbec1b2ced5baafc08282d55bac266122036d7f821f015b3a211c1",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "plain_mode0",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAAAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1080,
+      "Provenance": "R44 已封 CPU 母本，未更改正文。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1068,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000000000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "TrackCount": 1
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8642,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TextureSlotAtFrame1": 1
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8642,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TextureSlotAtFrame1": 1
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "f8ed4d6a362d352ffb14afeefce3823199d61da43f1234ca7faaaccd0d972637",
+        "NativeDefinitionKeyHex": "f8ed4d6a362d352ffb14afeefce3823199d61da43f1234ca7faaaccd0d972637",
+        "BaseDefinitionFormulaHex": "f8ed4d6a362d352ffb14afeefce3823199d61da43f1234ca7faaaccd0d972637"
+      }
+    },
+    {
+      "ID": "plain_mode1",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAEAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1080,
+      "Provenance": "R44 已封 CPU 母本，未更改正文。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1068,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000001000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "TrackCount": 1
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8642,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TextureSlotAtFrame1": 1
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 73720,
+          "TypedDefinitionsUpper": 76912,
+          "RetainedUpper": 76912,
+          "WorkspacePeakUpper": 227544,
+          "WorkStepsUpper": 8642,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TextureSlotAtFrame1": 1
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "1d04ce3982f72ba1f1e7e7cef3d96a6fbd6c2fc357f536a8589743f232576d97",
+        "NativeDefinitionKeyHex": "1d04ce3982f72ba1f1e7e7cef3d96a6fbd6c2fc357f536a8589743f232576d97",
+        "BaseDefinitionFormulaHex": "1d04ce3982f72ba1f1e7e7cef3d96a6fbd6c2fc357f536a8589743f232576d97"
+      }
+    },
+    {
+      "ID": "plain_no_krtx",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkKYAAAAmAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABQSVZUDAAAAAAAAAAAAAAAAAAAAA==",
+      "SourceBytes": 1048,
+      "Provenance": "R44 已封 CPU 母本，未更改正文。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 152
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1036,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 152,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "TrackCount": 0
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 0,
+        "Keys": 0,
+        "Quote": {
+          "ParseWorkspaceUpper": 73256,
+          "TypedDefinitionsUpper": 75968,
+          "RetainedUpper": 75968,
+          "WorkspacePeakUpper": 225192,
+          "WorkStepsUpper": 8384,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 0
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 0,
+        "Keys": 0,
+        "Quote": {
+          "ParseWorkspaceUpper": 73256,
+          "TypedDefinitionsUpper": 75968,
+          "RetainedUpper": 75968,
+          "WorkspacePeakUpper": 225192,
+          "WorkStepsUpper": 8384,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 0
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "5745dc73550548e03757ecf8aa6c372fb21416b51126be7c669c4cc06081ed5d",
+        "NativeDefinitionKeyHex": "5745dc73550548e03757ecf8aa6c372fb21416b51126be7c669c4cc06081ed5d",
+        "BaseDefinitionFormulaHex": "5745dc73550548e03757ecf8aa6c372fb21416b51126be7c669c4cc06081ed5d"
+      }
+    },
+    {
+      "ID": "typed_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLIAAAAyAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAIAAAD/////AAAAAAEAAIDvvq3eAQDAfwIAAAACAAAAAwAAAAQAAABQSVZUDAAAAAAAAAAAAAAAAAAAAA==",
+      "SourceBytes": 1096,
+      "Provenance": "R44 已封 typed16 CPU 母本，整数切线仅为输入字，reader 不将其作为 TextureID。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 200
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1084,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 200,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000002000000ffffffff0000000001000080efbeadde0100c07f02000000020000000300000004000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOut": [
+            [0,2147483649,3735928559,2143289345],
+            [2,2,3,4]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": false,
+        "Reason": "8B解释后余下内容不是完整合法轨道"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "RawWords": [2147483649,2],
+        "Quote": {
+          "ParseWorkspaceUpper": 73832,
+          "TypedDefinitionsUpper": 77040,
+          "RetainedUpper": 77040,
+          "WorkspacePeakUpper": 227912,
+          "WorkStepsUpper": 8770,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "0ee9d2d1ba20473881a169ce97a4137ad8907c7bf03c2446e3af3db384be01e0",
+        "NativeDefinitionKeyHex": null,
+        "NativeKeyAvailability": "原生预扫拒绝，此策略不会生成物理定义键。",
+        "BaseDefinitionFormulaHex": "0ee9d2d1ba20473881a169ce97a4137ad8907c7bf03c2446e3af3db384be01e0"
+      }
+    },
+    {
+      "ID": "typed_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLIAAAAyAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAMAAAD/////AAAAAP////8DAAAABAAAAAIAAAACAAAABQAAAAYAAABQSVZUDAAAAAAAAAAAAAAAAAAAAA==",
+      "SourceBytes": 1096,
+      "Provenance": "R44 已封 typed16 CPU 母本，整数切线仅为输入字，reader 不将其作为 TextureID。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 200
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1084,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 200,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000003000000ffffffff00000000ffffffff030000000400000002000000020000000500000006000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOut": [
+            [0,4294967295,3,4],
+            [2,2,5,6]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": false,
+        "Reason": "8B解释后余下内容不是完整合法轨道"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 2,
+        "RawWords": [4294967295,2],
+        "Quote": {
+          "ParseWorkspaceUpper": 73832,
+          "TypedDefinitionsUpper": 77040,
+          "RetainedUpper": 77040,
+          "WorkspacePeakUpper": 227912,
+          "WorkStepsUpper": 8770,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "71cc5e42ef53e0b3c83283be4879cea2881525244a55176028ccae75b65b71dc",
+        "NativeDefinitionKeyHex": null,
+        "NativeKeyAvailability": "原生预扫拒绝，此策略不会生成物理定义键。",
+        "BaseDefinitionFormulaHex": "71cc5e42ef53e0b3c83283be4879cea2881525244a55176028ccae75b65b71dc"
+      }
+    },
+    {
+      "ID": "adjacent_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLoAAAA6AAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAIAAAD/////AAAAAAEAAAACAAAAAgAAAEtSSEECAAAAAgAAAP////8AAAAAAACAPwAAAD8AAMA/AgAAAAAAQEAAACBAAABgQFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1128,
+      "Provenance": "R44 gpu-H 母本，按明确字段插入完整浮点 KRHA；KRTX 与邻接轨次序分别覆盖。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 232
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1116,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 232,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000002000000ffffffff000000000100000002000000020000004b5248410200000002000000ffffffff000000000000803f0000003f0000c03f02000000000040400000204000006040",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        },
+        "KRHA": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOutBits": [
+            [0,1065353216,1056964608,1069547520],
+            [2,1077936128,1075838976,1080033280]
+          ]
+        },
+        "TrackOrder": [
+          "KRTX",
+          "KRHA"
+        ]
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 2,
+        "Keys": 4,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74296,
+          "TypedDefinitionsUpper": 77984,
+          "RetainedUpper": 77984,
+          "WorkspacePeakUpper": 230264,
+          "WorkStepsUpper": 9085,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "typed16 会错吞邻接轨或超过剩余跨度"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "1b5285fe8ac674f6d8a01115fab2f871678e0302a29d2b5e7ce531b369cfe029",
+        "BaseDefinitionFormulaHex": "6bb81107e52e01068de1d3c01e03c04e0955bc28a4a0430b48e50e968de3b7a3",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "adjacent_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLoAAAA6AAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUkhBAgAAAAIAAAD/////AAAAAAAAgD8AAAA/AADAPwIAAAAAAEBAAAAgQAAAYEBLUlRYAgAAAAMAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1128,
+      "Provenance": "R44 gpu-H 母本，按明确字段插入完整浮点 KRHA；KRTX 与邻接轨次序分别覆盖。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 232
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1116,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 232,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5248410200000002000000ffffffff000000000000803f0000003f0000c03f020000000000404000002040000060404b5254580200000003000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        },
+        "KRHA": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOutBits": [
+            [0,1065353216,1056964608,1069547520],
+            [2,1077936128,1075838976,1080033280]
+          ]
+        },
+        "TrackOrder": [
+          "KRHA",
+          "KRTX"
+        ]
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 2,
+        "Keys": 4,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74296,
+          "TypedDefinitionsUpper": 77984,
+          "RetainedUpper": 77984,
+          "WorkspacePeakUpper": 230264,
+          "WorkStepsUpper": 9085,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "typed16 会错吞邻接轨或超过剩余跨度"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "e412aacadc20e4bef8fbfdce72118fa3efaff083e56427f195d6065c3af8a3e8",
+        "BaseDefinitionFormulaHex": "94454088627874364f870332ca909f623a6e0490b5f35db869e00f944d621318",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "dual_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP7///8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABHTEJTBAAAAAQAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLYAAAA2AAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAwAAAAIAAAD//////v///wEAAAD/////AgAAAAAAAAADAAAAS1JIQQEAAAABAAAA/////wAAAAAAAIA/UElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1124,
+      "Provenance": "R44 gpu-H 无 GEOS／PRE2 母本；Stand 改为有序 -2..1、插 GLBS 4、替换真实 RIBB 属性尾；两种解释仅为静态构造，尚未实跑完整编译。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "GLBS",
+            "BodyOffset": 544,
+            "Bytes": 4
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 556,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 832,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 888,
+            "Bytes": 216
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1112,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 216,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580300000002000000fffffffffeffffff01000000ffffffff0200000000000000030000004b5248410100000001000000ffffffff000000000000803f",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": -2,
+        "SequenceEnd": 1,
+        "GlobalPeriods": [4],
+        "KRTXNative": {
+          "Count": 3,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [-2,1],
+            [-1,2],
+            [0,3]
+          ]
+        },
+        "KRHANative": {
+          "Count": 1,
+          "Mode": 1,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "FrameValueBits": [0,1065353216]
+        },
+        "KRTXTyped": {
+          "Count": 3,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "Keys": [
+            [-2,1],
+            [0,3],
+            [1,4294967295]
+          ],
+          "DiscardedInOutWords": [
+            [4294967295,2],
+            [1095258699,1],
+            [0,1065353216]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 2,
+        "Keys": 4,
+        "TextureSlotAtFrameMinus1": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 74268,
+          "TypedDefinitionsUpper": 77952,
+          "RetainedUpper": 77952,
+          "WorkspacePeakUpper": 230172,
+          "WorkStepsUpper": 9053,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 3,
+        "TextureSlotAtFrameMinus1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74100,
+          "TypedDefinitionsUpper": 77520,
+          "RetainedUpper": 77520,
+          "WorkspacePeakUpper": 229140,
+          "WorkStepsUpper": 8994,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "a0d5981746b78772b97e40962d4b254419c9dfa0781e57881d155b5a544a8125",
+        "NativeDefinitionKeyHex": "c6f51b667ea983384d05e9cc01903ca1e6c0ff36857b726f1e896c1abbfe191f",
+        "BaseDefinitionFormulaHex": "a0d5981746b78772b97e40962d4b254419c9dfa0781e57881d155b5a544a8125"
+      }
+    },
+    {
+      "ID": "dual_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP7///8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABHTEJTBAAAAAQAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLYAAAA2AAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAwAAAAMAAAD//////v///wEAAAD/////AgAAAAAAAAADAAAAS1JIQQEAAAABAAAA/////wAAAAAAAIA/UElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1124,
+      "Provenance": "R44 gpu-H 无 GEOS／PRE2 母本；Stand 改为有序 -2..1、插 GLBS 4、替换真实 RIBB 属性尾；两种解释仅为静态构造，尚未实跑完整编译。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "GLBS",
+            "BodyOffset": 544,
+            "Bytes": 4
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 556,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 832,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 888,
+            "Bytes": 216
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1112,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 216,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580300000003000000fffffffffeffffff01000000ffffffff0200000000000000030000004b5248410100000001000000ffffffff000000000000803f",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": -2,
+        "SequenceEnd": 1,
+        "GlobalPeriods": [4],
+        "KRTXNative": {
+          "Count": 3,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [-2,1],
+            [-1,2],
+            [0,3]
+          ]
+        },
+        "KRHANative": {
+          "Count": 1,
+          "Mode": 1,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "FrameValueBits": [0,1065353216]
+        },
+        "KRTXTyped": {
+          "Count": 3,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "Keys": [
+            [-2,1],
+            [0,3],
+            [1,4294967295]
+          ],
+          "DiscardedInOutWords": [
+            [4294967295,2],
+            [1095258699,1],
+            [0,1065353216]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 2,
+        "Keys": 4,
+        "TextureSlotAtFrameMinus1": 2,
+        "Quote": {
+          "ParseWorkspaceUpper": 74268,
+          "TypedDefinitionsUpper": 77952,
+          "RetainedUpper": 77952,
+          "WorkspacePeakUpper": 230172,
+          "WorkStepsUpper": 9053,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 3,
+        "TextureSlotAtFrameMinus1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74100,
+          "TypedDefinitionsUpper": 77520,
+          "RetainedUpper": 77520,
+          "WorkspacePeakUpper": 229140,
+          "WorkStepsUpper": 8994,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "02fcd389719ab2f1e336344818e53ad4438bd5cb70035a672a4c977f7502bb78",
+        "NativeDefinitionKeyHex": "9c3dfd7d12c18654c824943f08946a2487256abc241c354cb5cfae25ca98d517",
+        "BaseDefinitionFormulaHex": "02fcd389719ab2f1e336344818e53ad4438bd5cb70035a672a4c977f7502bb78"
+      }
+    },
+    {
+      "ID": "native_single_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkKwAAAAsAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAQAAAAIAAAD/////AAAAAP////9QSVZUDAAAAAAAAAAAAAAAAAAAAA==",
+      "SourceBytes": 1072,
+      "Provenance": "R44 gpu-H 母本，将 KRTX 改为一个完整8B键。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 176
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1060,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 176,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580100000002000000ffffffff00000000ffffffff",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 1,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,4294967295]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 1,
+        "Samples": [
+          {
+            "Frame": 0,
+            "F": 0,
+            "Write": true,
+            "Word": 4294967295
+          },
+          {
+            "Frame": 0,
+            "F": 1,
+            "Write": false,
+            "PriorWord": 1432778632
+          }
+        ],
+        "Quote": {
+          "ParseWorkspaceUpper": 73592,
+          "TypedDefinitionsUpper": 76592,
+          "RetainedUpper": 76592,
+          "WorkspacePeakUpper": 226776,
+          "WorkStepsUpper": 8635,
+          "TrackKeyUpper": 1,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "9d5a3c5560654301c87b7d738d46f3901960f0c746d1d4dd6f6489d519ecb5ed",
+        "BaseDefinitionFormulaHex": "6eac02bb99730cd1c5ce8a7e32d83acee7f63db547aa09c71bce5ed1528ef393",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "native_global_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABHTEJTBAAAAAQAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAMAAAAAAAAAAAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1092,
+      "Provenance": "R44 gpu-H 母本，KRTX 引用新插入的 GLBS 4。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "GLBS",
+            "BodyOffset": 544,
+            "Bytes": 4
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 556,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 832,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 888,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1080,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b52545802000000030000000000000000000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [4],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 3,
+          "GlobalSequence": 0,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 2,
+        "GlobalPeriod": 4,
+        "TextureSlotAtGlobalPhase1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 73804,
+          "TypedDefinitionsUpper": 77008,
+          "RetainedUpper": 77008,
+          "WorkspacePeakUpper": 227820,
+          "WorkStepsUpper": 8795,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "faf535c0f1e6f5feed3d4a2b0b03247d92b883fa45732c7408db910948d050e7",
+        "BaseDefinitionFormulaHex": "5ec7381db68e229b5726d3fe8699780c27f41fe8fcfc4759762c7e7516c045a6",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "truncated_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK0AAAAtAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAIAAAD/////AAAAAAEAAAACAAAAUElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1076,
+      "Provenance": "R44 gpu-H 母本，将尾改为不完整的第二个8B键。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 180
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1064,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 180,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000002000000ffffffff000000000100000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": []
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": false,
+        "Reason": "count 2 但有效载荷仅12B"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "count 2 但有效载荷仅12B"
+      }
+    },
+    {
+      "ID": "zero_count_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkKoAAAAqAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAAAAAAMAAAD/////UElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1064,
+      "Provenance": "R44 gpu-H 母本，以完整零 count 头覆盖属性尾；报价与 parser 分层。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 168
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1052,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 168,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580000000003000000ffffffff",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": []
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 0,
+        "Quote": {
+          "ParseWorkspaceUpper": 73464,
+          "TypedDefinitionsUpper": 76272,
+          "RetainedUpper": 76272,
+          "WorkspacePeakUpper": 226008,
+          "WorkStepsUpper": 8571,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ErrorBoundary": "真实 RIBB 属性轨拒绝零 count，错误先登记在 RIBB，HANIM 不得绕过。"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 0,
+        "Quote": {
+          "ParseWorkspaceUpper": 73464,
+          "TypedDefinitionsUpper": 76272,
+          "RetainedUpper": 76272,
+          "WorkspacePeakUpper": 226008,
+          "WorkStepsUpper": 8514,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        },
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ErrorBoundary": "真实 RIBB 属性轨拒绝零 count，错误先登记在 RIBB，HANIM 不得绕过。"
+      }
+    },
+    {
+      "ID": "pseudo_node_krtx",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkLYAAAA2AAAAIAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAEtSVFgBAAAAAgAAAP////8AAAAAAQAAAAsAAAAMAAAAAAAAQgAAAEIAAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAEAAAAAgAAAAIAAAAAAAAAAAAAAEtSVFgCAAAAAQAAAP////8AAAAAAQAAAAIAAAACAAAAUElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1112,
+      "Provenance": "R44 gpu-H 母本，将typed16伪 KRTX 放入非 RIBB 属性区；只验证区域策略及其原有 tag 资格错误。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 216
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1100,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 216,
+        "RIBBNodeBytes": 128,
+        "RIBBAttributeTrackHex": "4b5254580200000001000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "PseudoTrack": {
+          "Section": "node",
+          "Tag": "KRTX",
+          "Mode": 2,
+          "StrideBytes": 16,
+          "Keys": [
+            [0,1,11,12]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 3,
+        "Quote": {
+          "ParseWorkspaceUpper": 74112,
+          "TypedDefinitionsUpper": 77600,
+          "RetainedUpper": 77600,
+          "WorkspacePeakUpper": 229312,
+          "WorkStepsUpper": 8900,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        },
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ErrorBoundary": "真实节点轨不支持 KRTX；记录节点及 RIBB 错误，HANIM 不得绕过。"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 3,
+        "Quote": {
+          "ParseWorkspaceUpper": 74112,
+          "TypedDefinitionsUpper": 77600,
+          "RetainedUpper": 77600,
+          "WorkspacePeakUpper": 229312,
+          "WorkStepsUpper": 8900,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        },
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ErrorBoundary": "真实节点轨不支持 KRTX；记录节点及 RIBB 错误，HANIM 不得绕过。"
+      }
+    },
+    {
+      "ID": "pseudo_mtls_krtx",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTUAAAAFAAAAAAAAAAAAAAAExBWVMBAAAAPAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP0tSVFgBAAAAAgAAAP////8AAAAAAQAAAAsAAAAMAAAAUklCQrgAAAC4AAAAYAAAAHI0Mi1yaWJib24AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAQgAAAEIAAIA/AACAPwAAgD8AAIA/AAAAQAAAAAAEAAAAAgAAAAIAAAAAAAAAAAAAAEtSVFgCAAAAAQAAAP////8AAAAAAQAAAAIAAAACAAAAUElWVAwAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1112,
+      "Provenance": "R44 gpu-H 母本，将typed16伪 KRTX 放入非 RIBB 属性区；只验证区域策略及其原有 tag 资格错误。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 80
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 908,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1100,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000001000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "PseudoTrack": {
+          "Section": "mtls",
+          "Tag": "KRTX",
+          "Mode": 2,
+          "StrideBytes": 16,
+          "Keys": [
+            [0,1,11,12]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 3,
+        "Quote": {
+          "ParseWorkspaceUpper": 74112,
+          "TypedDefinitionsUpper": 77600,
+          "RetainedUpper": 77600,
+          "WorkspacePeakUpper": 229312,
+          "WorkStepsUpper": 8900,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        },
+        "TopLevelModelReturned": false,
+        "ErrorBoundary": "MTLS 材质层不允许 KRTX，顶层解析返回错误。"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 3,
+        "Quote": {
+          "ParseWorkspaceUpper": 74112,
+          "TypedDefinitionsUpper": 77600,
+          "RetainedUpper": 77600,
+          "WorkspacePeakUpper": 229312,
+          "WorkStepsUpper": 8900,
+          "TrackKeyUpper": 3,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        },
+        "TopLevelModelReturned": false,
+        "ErrorBoundary": "MTLS 材质层不允许 KRTX，顶层解析返回错误。"
+      }
+    },
+    {
+      "ID": "kmtf_typed_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTYAAAAGAAAAAAAAAAAAAAAExBWVMBAAAATAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP0tNVEYCAAAAAgAAAP////8AAAAAAAAAAAsAAAAMAAAAAgAAAAAAAAAVAAAAFgAAAFJJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAEAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1128,
+      "Provenance": "R44 gpu-H 母本的材质层增加合法 KMTF typed16，RIBB 原 mode1 未变。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 96
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 924,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1116,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000001000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KMTF": {
+          "Section": "MTLS",
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOut": [
+            [0,0,11,12],
+            [2,0,21,22]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 4,
+        "KMTFValues": [0,0],
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74296,
+          "TypedDefinitionsUpper": 77984,
+          "RetainedUpper": 77984,
+          "WorkspacePeakUpper": 230264,
+          "WorkStepsUpper": 9028,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 2,
+        "Keys": 4,
+        "KMTFValues": [0,0],
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 74296,
+          "TypedDefinitionsUpper": 77984,
+          "RetainedUpper": 77984,
+          "WorkspacePeakUpper": 230264,
+          "WorkStepsUpper": 9028,
+          "TrackKeyUpper": 4,
+          "SourceNodeUpper": 1,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 2
+        }
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "65d1a0a27e09d36c45d35f81c0300786e60fb8b49f454676a53c714bb95c5765",
+        "NativeDefinitionKeyHex": "65d1a0a27e09d36c45d35f81c0300786e60fb8b49f454676a53c714bb95c5765",
+        "BaseDefinitionFormulaHex": "65d1a0a27e09d36c45d35f81c0300786e60fb8b49f454676a53c714bb95c5765"
+      }
+    },
+    {
+      "ID": "mdl_hermite",
+      "Format": 2,
+      "Target": 1,
+      "SourceBase64": "VmVyc2lvbiB7IEZvcm1hdFZlcnNpb24gODAwLCB9IFNlcXVlbmNlcyAxIHsgQW5pbSAiU3RhbmQiIHsgSW50ZXJ2YWwgezAsMn0sIH0gfSBHbG9iYWxTZXF1ZW5jZXMgMiB7IER1cmF0aW9uIDEwMDAsIER1cmF0aW9uIDcwMCwgfSBUZXh0dXJlcyAxIHsgQml0bWFwIHsgSW1hZ2UgInJpYmJvbi5ibHAiLCBXcmFwV2lkdGgsIH0gfSBNYXRlcmlhbHMgMSB7IE1hdGVyaWFsIHsgTGF5ZXIgeyBGaWx0ZXJNb2RlIEJsZW5kLCBzdGF0aWMgVGV4dHVyZUlEIDAsIHN0YXRpYyBBbHBoYSAwLjI1LCB9IH0gfVJpYmJvbkVtaXR0ZXIgInIwIiB7IE9iamVjdElkIDAsIHN0YXRpYyBIZWlnaHRBYm92ZSAxLCBzdGF0aWMgSGVpZ2h0QmVsb3cgMSwgc3RhdGljIEFscGhhIDEsIHN0YXRpYyBDb2xvciB7MSwxLDF9LCBMaWZlU3BhbiAyLCBUZXh0dXJlU2xvdCAyIHsgSGVybWl0ZSwgMDogMSwgSW5UYW4gMTEsIE91dFRhbiAxMiwgMjogMiwgSW5UYW4gMjEsIE91dFRhbiAyMiwgfSwgRW1pc3Npb25SYXRlIDQsIFJvd3MgMiwgQ29sdW1ucyAyLCBNYXRlcmlhbElEIDAsIEdyYXZpdHkgMCwgfSBQaXZvdFBvaW50cyAxIHsgezAsMCwwfSwgfQ==",
+      "SourceBytes": 580,
+      "Provenance": "按仓内 r16Source 合法文本骨架与 mdlEncodeTrack 语法独立组成；尚未运行文本解析。",
+      "Structure": {
+        "SourceText": "Version { FormatVersion 800, } Sequences 1 { Anim \"Stand\" { Interval {0,2}, } } GlobalSequences 2 { Duration 1000, Duration 700, } Textures 1 { Bitmap { Image \"ribbon.blp\", WrapWidth, } } Materials 1 { Material { Layer { FilterMode Blend, static TextureID 0, static Alpha 0.25, } } }RibbonEmitter \"r0\" { ObjectId 0, static HeightAbove 1, static HeightBelow 1, static Alpha 1, static Color {1,1,1}, LifeSpan 2, TextureSlot 2 { Hermite, 0: 1, InTan 11, OutTan 12, 2: 2, InTan 21, OutTan 22, }, EmissionRate 4, Rows 2, Columns 2, MaterialID 0, Gravity 0, } PivotPoints 1 { {0,0,0}, }",
+        "TexturePath": "ribbon.blp",
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [1000,700],
+        "KRTXInternalBridge": {
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOut": [
+            [0,1,11,12],
+            [2,2,21,22]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "NativeKRTX8Layout": false,
+        "TextureSlotAtFrame1": 1,
+        "ExpectedPolicy": "真实文本走旧typed16中间桥"
+      },
+      "ExpectedTyped": {
+        "NativeKRTX8Layout": false,
+        "TextureSlotAtFrame1": 1,
+        "ExpectedPolicy": "真实文本走旧typed16中间桥"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "cce12ce35aa4e4d6b2e6db0ab84471646b39e2e76cf123163d5a520d38c99a1b",
+        "NativeDefinitionKeyHex": "cce12ce35aa4e4d6b2e6db0ab84471646b39e2e76cf123163d5a520d38c99a1b",
+        "BaseDefinitionFormulaHex": "cce12ce35aa4e4d6b2e6db0ab84471646b39e2e76cf123163d5a520d38c99a1b"
+      }
+    },
+    {
+      "ID": "mdl_bezier",
+      "Format": 2,
+      "Target": 1,
+      "SourceBase64": "VmVyc2lvbiB7IEZvcm1hdFZlcnNpb24gODAwLCB9IFNlcXVlbmNlcyAxIHsgQW5pbSAiU3RhbmQiIHsgSW50ZXJ2YWwgezAsMn0sIH0gfSBHbG9iYWxTZXF1ZW5jZXMgMiB7IER1cmF0aW9uIDEwMDAsIER1cmF0aW9uIDcwMCwgfSBUZXh0dXJlcyAxIHsgQml0bWFwIHsgSW1hZ2UgInJpYmJvbi5ibHAiLCBXcmFwV2lkdGgsIH0gfSBNYXRlcmlhbHMgMSB7IE1hdGVyaWFsIHsgTGF5ZXIgeyBGaWx0ZXJNb2RlIEJsZW5kLCBzdGF0aWMgVGV4dHVyZUlEIDAsIHN0YXRpYyBBbHBoYSAwLjI1LCB9IH0gfVJpYmJvbkVtaXR0ZXIgInIwIiB7IE9iamVjdElkIDAsIHN0YXRpYyBIZWlnaHRBYm92ZSAxLCBzdGF0aWMgSGVpZ2h0QmVsb3cgMSwgc3RhdGljIEFscGhhIDEsIHN0YXRpYyBDb2xvciB7MSwxLDF9LCBMaWZlU3BhbiAyLCBUZXh0dXJlU2xvdCAyIHsgQmV6aWVyLCAwOiAxLCBJblRhbiAxMSwgT3V0VGFuIDEyLCAyOiAyLCBJblRhbiAyMSwgT3V0VGFuIDIyLCB9LCBFbWlzc2lvblJhdGUgNCwgUm93cyAyLCBDb2x1bW5zIDIsIE1hdGVyaWFsSUQgMCwgR3Jhdml0eSAwLCB9IFBpdm90UG9pbnRzIDEgeyB7MCwwLDB9LCB9",
+      "SourceBytes": 579,
+      "Provenance": "按仓内 r16Source 合法文本骨架与 mdlEncodeTrack 语法独立组成；尚未运行文本解析。",
+      "Structure": {
+        "SourceText": "Version { FormatVersion 800, } Sequences 1 { Anim \"Stand\" { Interval {0,2}, } } GlobalSequences 2 { Duration 1000, Duration 700, } Textures 1 { Bitmap { Image \"ribbon.blp\", WrapWidth, } } Materials 1 { Material { Layer { FilterMode Blend, static TextureID 0, static Alpha 0.25, } } }RibbonEmitter \"r0\" { ObjectId 0, static HeightAbove 1, static HeightBelow 1, static Alpha 1, static Color {1,1,1}, LifeSpan 2, TextureSlot 2 { Bezier, 0: 1, InTan 11, OutTan 12, 2: 2, InTan 21, OutTan 22, }, EmissionRate 4, Rows 2, Columns 2, MaterialID 0, Gravity 0, } PivotPoints 1 { {0,0,0}, }",
+        "TexturePath": "ribbon.blp",
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [1000,700],
+        "KRTXInternalBridge": {
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 16,
+          "FrameValueInOut": [
+            [0,1,11,12],
+            [2,2,21,22]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "NativeKRTX8Layout": false,
+        "TextureSlotAtFrame1": 1,
+        "ExpectedPolicy": "真实文本走旧typed16中间桥"
+      },
+      "ExpectedTyped": {
+        "NativeKRTX8Layout": false,
+        "TextureSlotAtFrame1": 1,
+        "ExpectedPolicy": "真实文本走旧typed16中间桥"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": "2eb153a0d76bb57fcc68bb6bcbaa456b7bd2a38ec0d3c88be1749293f2923388",
+        "NativeDefinitionKeyHex": "2eb153a0d76bb57fcc68bb6bcbaa456b7bd2a38ec0d3c88be1749293f2923388",
+        "BaseDefinitionFormulaHex": "2eb153a0d76bb57fcc68bb6bcbaa456b7bd2a38ec0d3c88be1749293f2923388"
+      }
+    },
+    {
+      "ID": "mixed_fx_mode2",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAIAAAD/////AAAAAAEAAAACAAAAAgAAAFBSRTIPAQAADwEAAGAAAAByNDItcGFydGljbGUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAACAAAAAAAAAAAAAAAAAAAAAAAAAABAAACAQAAAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAAAAAAA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/////AABAQgAAQEIAAEBCAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAFBJVlQYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1371,
+      "Provenance": "R44 已封 cpu-mixed_mode1.mdx 母本，仅改 KRTX mode；普通与岸浪共用该真实源。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PRE2",
+            "BodyOffset": 1068,
+            "Bytes": 271
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1347,
+            "Bytes": 24
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000002000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": true,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 2,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 76013,
+          "TypedDefinitionsUpper": 79752,
+          "RetainedUpper": 79752,
+          "WorkspacePeakUpper": 235517,
+          "WorkStepsUpper": 11027,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 2,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "975539b2b923bc4a0bc16efb9ca19af42e3303d88ce41a2772a1a27b63738006",
+        "BaseDefinitionFormulaHex": "01205dea25fcd4b7f68fd8288d3a1f12f3bbe6c3c6e60378a439e7ff8aa28e52",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "mixed_geos_mode3",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP0dFT1P5AAAA+QAAAFZSVFgDAAAAAAAAAAAAAAAAAAAAAADAQgAAAAAAAAAAAAAAAAAAgEIAAEBCTlJNUwMAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD9QVFlQAQAAAAQAAABQQ05UAQAAAAMAAABQVlRYAwAAAAAAAQACAEdORFgDAAAAAAAATVRHQwEAAAABAAAATUFUUwEAAAAAAAAAAAAAAAAAAAAAAAAAAACAQwAAgMMAAIDDAACAwwAAgEMAAIBDAACAQwAAAABVVkFTAQAAAFVWQlMDAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/Qk9ORWgAAABgAAAAcjQyLWJvbmUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAA/////1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAMAAAD/////AAAAAAEAAAACAAAAAgAAAFBSRTIPAQAADwEAAGAAAAByNDItcGFydGljbGUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAABAAACAQAAAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAAAAAAA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/////AABAQgAAQEIAAEBCAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAFBJVlQkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1752,
+      "Provenance": "R44 已封 cpu-geos_mixed_mode1.mdx 母本，仅改 KRTX mode；普通与岸浪共用该真实源。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "GEOS",
+            "BodyOffset": 876,
+            "Bytes": 249
+          },
+          {
+            "Tag": "BONE",
+            "BodyOffset": 1133,
+            "Bytes": 104
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 1245,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PRE2",
+            "BodyOffset": 1437,
+            "Bytes": 271
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1716,
+            "Bytes": 36
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000003000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": true,
+        "HasPRE2": true,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 3,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 2,
+        "TextureSlotAtFrame1": 1,
+        "Quote": {
+          "ParseWorkspaceUpper": 78936,
+          "TypedDefinitionsUpper": 83312,
+          "RetainedUpper": 83312,
+          "WorkspacePeakUpper": 245560,
+          "WorkStepsUpper": 14075,
+          "TrackKeyUpper": 2,
+          "SourceNodeUpper": 3,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "16B键跨度不足"
+      },
+      "ExpectedIdentity": {
+        "TypedDefinitionKeyHex": null,
+        "NativeDefinitionKeyHex": "e3abe638d547845de7a52be98f0e60f9e65d73f6dd8c15da50516b3fcda36e91",
+        "BaseDefinitionFormulaHex": "45e3b2701977b5a658ae58df77e706f061ce047fe4a6248be76f43abca680854",
+        "TypedKeyAvailability": "旧策略预扫拒绝，base仅作新 Key 公式中间值，并非已生成的旧物理定义。"
+      }
+    },
+    {
+      "ID": "invalid_mode4",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkK4AAAAuAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAgAAAAQAAAD/////AAAAAAEAAAACAAAAAgAAAFBJVlQMAAAAAAAAAAAAAAAAAAAA",
+      "SourceBytes": 1080,
+      "Provenance": "R44 gpu-H 母本改 KRTX mode 为非法4，故意作为拒绝样本。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 184
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1068,
+            "Bytes": 12
+          }
+        ],
+        "RIBBRecordBytes": 184,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580200000004000000ffffffff00000000010000000200000002000000",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": false,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 2,
+          "Mode": 4,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": [
+            [0,1],
+            [2,2]
+          ]
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": false,
+        "Reason": "插值模式 4 非法"
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": false,
+        "Reason": "插值模式 4 非法"
+      }
+    },
+    {
+      "ID": "mixed_bad_ribb_zero_count",
+      "Format": 1,
+      "Target": 1,
+      "SourceBase64": "TURMWFZFUlMEAAAAIAMAAE1PREx0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU0VRU4QAAABTdGFuZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABURVhTDAEAAAAAAABSNDRcYXRsYXMudGdhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNVExTMAAAADAAAAAAAAAAAAAAAExBWVMBAAAAHAAAAAAAAAAxAAAAAAAAAP////8AAAAAAACAP1JJQkKoAAAAqAAAAGAAAAByNDItcmliYm9uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAD/////AAAAAAAAAEIAAABCAACAPwAAgD8AAIA/AACAPwAAAEAAAAAABAAAAAIAAAACAAAAAAAAAAAAAABLUlRYAAAAAAIAAAD/////UFJFMg8BAAAPAQAAYAAAAHI0Mi1wYXJ0aWNsZQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAIAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAIBAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD////8AAEBCAABAQgAAQEIAAAAAAAAAAAEAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAUElWVBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "SourceBytes": 1355,
+      "Provenance": "R44 mixed_mode1 完整母本保 PRE2；RIBB 改为完整 mode2 零 count 头，用于共同 HANIM 错误传播。",
+      "Structure": {
+        "Chunks": [
+          {
+            "Tag": "VERS",
+            "BodyOffset": 12,
+            "Bytes": 4
+          },
+          {
+            "Tag": "MODL",
+            "BodyOffset": 24,
+            "Bytes": 372
+          },
+          {
+            "Tag": "SEQS",
+            "BodyOffset": 404,
+            "Bytes": 132
+          },
+          {
+            "Tag": "TEXS",
+            "BodyOffset": 544,
+            "Bytes": 268
+          },
+          {
+            "Tag": "MTLS",
+            "BodyOffset": 820,
+            "Bytes": 48
+          },
+          {
+            "Tag": "RIBB",
+            "BodyOffset": 876,
+            "Bytes": 168
+          },
+          {
+            "Tag": "PRE2",
+            "BodyOffset": 1052,
+            "Bytes": 271
+          },
+          {
+            "Tag": "PIVT",
+            "BodyOffset": 1331,
+            "Bytes": 24
+          }
+        ],
+        "RIBBRecordBytes": 168,
+        "RIBBNodeBytes": 96,
+        "RIBBAttributeTrackHex": "4b5254580000000002000000ffffffff",
+        "TexturePath": "R44\\atlas.tga",
+        "TextureFlags": 0,
+        "HasGeometry": false,
+        "HasPRE2": true,
+        "HasRibbon": true,
+        "Version": 800,
+        "SequenceName": "Stand",
+        "SequenceStart": 0,
+        "SequenceEnd": 2,
+        "GlobalPeriods": [],
+        "KRTX": {
+          "Count": 0,
+          "Mode": 2,
+          "GlobalSequence": -1,
+          "StrideBytes": 8,
+          "Keys": []
+        }
+      },
+      "ExpectedNative": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": true,
+        "Tracks": 1,
+        "Keys": 0,
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ClassicGameAccepts": false,
+        "PRE2GameAccepts": false,
+        "RibbonGameAccepts": false,
+        "Quote": {
+          "ParseWorkspaceUpper": 75757,
+          "TypedDefinitionsUpper": 79112,
+          "RetainedUpper": 79112,
+          "WorkspacePeakUpper": 233981,
+          "WorkStepsUpper": 10899,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 2,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      },
+      "ExpectedTyped": {
+        "QuoteSucceeds": true,
+        "NativeKRTX8Layout": false,
+        "Tracks": 1,
+        "Keys": 0,
+        "TopLevelModelReturned": true,
+        "DeferredRIBBError": true,
+        "HANIMAccepts": false,
+        "ClassicGameAccepts": false,
+        "PRE2GameAccepts": false,
+        "RibbonGameAccepts": false,
+        "Quote": {
+          "ParseWorkspaceUpper": 75757,
+          "TypedDefinitionsUpper": 79112,
+          "RetainedUpper": 79112,
+          "WorkspacePeakUpper": 233981,
+          "WorkStepsUpper": 10842,
+          "TrackKeyUpper": 0,
+          "SourceNodeUpper": 2,
+          "EmitterUpper": 1,
+          "LayerUpper": 1,
+          "TracksForDerivation": 1
+        }
+      }
+    }
+  ],
+  "GPU": {
+    "Provenance": "三 pose 的 Game 环／UV 延用 R44 事前独立 oracle；两源保持除 mode 外全部输入及 slot1 不变，render 位置按 XZY 变换；以下均为待验证 expected。",
+    "Width": 512,
+    "Height": 512,
+    "SceneCount": 1,
+    "ImageCopyCount": 1,
+    "RawCount": 2,
+    "PrototypeCount": 2,
+    "Time": {
+      "Sequence": 0,
+      "FrameMS": 1,
+      "GlobalElapsedMS": 0
+    },
+    "Objects": [
+      {
+        "ID": "G",
+        "Raw": "gpu_mode2",
+        "Slot": 1,
+        "ModelInstanceID": 101,
+        "Generation": 1,
+        "RibbonTextureSlotDomain": 1,
+        "RibbonScalarDomain": 1,
+        "RibbonVisibilityDomain": 1,
+        "VisibilityDomain": 0,
+        "NodeDomain": 0,
+        "World": [1,0,0,0,0,1,0,0,0,0,1,0,64,256,-80.0,1],
+        "War3Center": [64,-80.0,256],
+        "ExpectedPushWords": [4294967295,256,13,1,1,0,0,0],
+        "Poses": [
+          {
+            "TickMS": 0,
+            "IncrementMS": 0,
+            "FrameMS": 1,
+            "WorldX": 0.0,
+            "TextureSlotPreF": false,
+            "ScalarPreF": false,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,0,-80.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,0,256,-80.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 0,
+              "Tail": 0,
+              "IndexCount": 0,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 0,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [],
+              "Vertices": [
+                {
+                  "Position": [0.0,-112.0,256.0],
+                  "PositionBits": [0,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [0.0,256.0,-112.0],
+                  "RenderPositionBits": [0,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,-48.0,256.0],
+                  "PositionBits": [0,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [0.0,256.0,-48.0],
+                  "RenderPositionBits": [0,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          },
+          {
+            "TickMS": 250,
+            "IncrementMS": 250,
+            "FrameMS": 1,
+            "WorldX": 32.0,
+            "TextureSlotPreF": true,
+            "ScalarPreF": true,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,32,-80.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,32,256,-80.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 1,
+              "Tail": 0,
+              "IndexCount": 4,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 250,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [0,1,2,3],
+              "Vertices": [
+                {
+                  "Position": [32.0,-112.0,256.0],
+                  "PositionBits": [1107296256,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [32.0,256.0,-112.0],
+                  "RenderPositionBits": [1107296256,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,-48.0,256.0],
+                  "PositionBits": [1107296256,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [32.0,256.0,-48.0],
+                  "RenderPositionBits": [1107296256,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,-112.0,256.0],
+                  "PositionBits": [1107296256,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [32.0,256.0,-112.0],
+                  "RenderPositionBits": [1107296256,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,-48.0,256.0],
+                  "PositionBits": [1107296256,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [32.0,256.0,-48.0],
+                  "RenderPositionBits": [1107296256,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          },
+          {
+            "TickMS": 500,
+            "IncrementMS": 250,
+            "FrameMS": 1,
+            "WorldX": 64.0,
+            "TextureSlotPreF": true,
+            "ScalarPreF": true,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,64,-80.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,64,256,-80.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 2,
+              "Tail": 0,
+              "IndexCount": 6,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 500,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [0,1,2,3,4,5],
+              "Vertices": [
+                {
+                  "Position": [32.0,-112.0,256.0],
+                  "PositionBits": [1107296256,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1058013184],
+                  "UV": [0.0,0.5625],
+                  "RenderPosition": [32.0,256.0,-112.0],
+                  "RenderPositionBits": [1107296256,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,-48.0,256.0],
+                  "PositionBits": [1107296256,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1058013184],
+                  "UV": [0.5,0.5625],
+                  "RenderPosition": [32.0,256.0,-48.0],
+                  "RenderPositionBits": [1107296256,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,-112.0,256.0],
+                  "PositionBits": [1115684864,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [64.0,256.0,-112.0],
+                  "RenderPositionBits": [1115684864,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,-48.0,256.0],
+                  "PositionBits": [1115684864,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [64.0,256.0,-48.0],
+                  "RenderPositionBits": [1115684864,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,-112.0,256.0],
+                  "PositionBits": [1115684864,3269459968,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [64.0,256.0,-112.0],
+                  "RenderPositionBits": [1115684864,1132462080,3269459968],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,-48.0,256.0],
+                  "PositionBits": [1115684864,3258974208,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [64.0,256.0,-48.0],
+                  "RenderPositionBits": [1115684864,1132462080,3258974208],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          }
+        ]
+      },
+      {
+        "ID": "L",
+        "Raw": "gpu_mode3",
+        "Slot": 2,
+        "ModelInstanceID": 102,
+        "Generation": 1,
+        "RibbonTextureSlotDomain": 1,
+        "RibbonScalarDomain": 1,
+        "RibbonVisibilityDomain": 1,
+        "VisibilityDomain": 0,
+        "NodeDomain": 0,
+        "World": [1,0,0,0,0,1,0,0,0,0,1,0,64,256,48.0,1],
+        "War3Center": [64,48.0,256],
+        "ExpectedPushWords": [4294967295,256,13,1,1,0,0,0],
+        "Poses": [
+          {
+            "TickMS": 0,
+            "IncrementMS": 0,
+            "FrameMS": 1,
+            "WorldX": 0.0,
+            "TextureSlotPreF": false,
+            "ScalarPreF": false,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,0,48.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,0,256,48.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 0,
+              "Tail": 0,
+              "IndexCount": 0,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 0,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [],
+              "Vertices": [
+                {
+                  "Position": [0.0,16.0,256.0],
+                  "PositionBits": [0,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [0.0,256.0,16.0],
+                  "RenderPositionBits": [0,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,80.0,256.0],
+                  "PositionBits": [0,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [0.0,256.0,80.0],
+                  "RenderPositionBits": [0,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          },
+          {
+            "TickMS": 250,
+            "IncrementMS": 250,
+            "FrameMS": 1,
+            "WorldX": 32.0,
+            "TextureSlotPreF": true,
+            "ScalarPreF": true,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,32,48.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,32,256,48.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 1,
+              "Tail": 0,
+              "IndexCount": 4,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 250,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [0,1,2,3],
+              "Vertices": [
+                {
+                  "Position": [32.0,16.0,256.0],
+                  "PositionBits": [1107296256,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [32.0,256.0,16.0],
+                  "RenderPositionBits": [1107296256,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,80.0,256.0],
+                  "PositionBits": [1107296256,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [32.0,256.0,80.0],
+                  "RenderPositionBits": [1107296256,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,16.0,256.0],
+                  "PositionBits": [1107296256,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [32.0,256.0,16.0],
+                  "RenderPositionBits": [1107296256,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,80.0,256.0],
+                  "PositionBits": [1107296256,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [32.0,256.0,80.0],
+                  "RenderPositionBits": [1107296256,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          },
+          {
+            "TickMS": 500,
+            "IncrementMS": 250,
+            "FrameMS": 1,
+            "WorldX": 64.0,
+            "TextureSlotPreF": true,
+            "ScalarPreF": true,
+            "Time": {
+              "Sequence": 0,
+              "FrameMS": 1,
+              "GlobalElapsedMS": 0
+            },
+            "GlobalPhases": [],
+            "WorldWar3": [1,0,0,0,0,1,0,0,0,0,1,0,64,48.0,256,1],
+            "World": [1,0,0,0,0,1,0,0,0,0,1,0,64,256,48.0,1],
+            "ExpectedGame": {
+              "Error": "",
+              "Accepted": true,
+              "BeforeTick": false,
+              "Visible": true,
+              "Ready": true,
+              "Head": 2,
+              "Tail": 0,
+              "IndexCount": 6,
+              "VertexCount": 20,
+              "RuntimeFlags": 3,
+              "LastTick": 500,
+              "PackedARGB": 4294967295,
+              "Above": 32.0,
+              "Below": 32.0,
+              "AboveBits": 1107296256,
+              "BelowBits": 1107296256,
+              "AboveClass": "finite",
+              "BelowClass": "finite",
+              "WORD": [0,1,2,3,4,5],
+              "Vertices": [
+                {
+                  "Position": [32.0,16.0,256.0],
+                  "PositionBits": [1107296256,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1058013184],
+                  "UV": [0.0,0.5625],
+                  "RenderPosition": [32.0,256.0,16.0],
+                  "RenderPositionBits": [1107296256,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [32.0,80.0,256.0],
+                  "PositionBits": [1107296256,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1058013184],
+                  "UV": [0.5,0.5625],
+                  "RenderPosition": [32.0,256.0,80.0],
+                  "RenderPositionBits": [1107296256,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,16.0,256.0],
+                  "PositionBits": [1115684864,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [64.0,256.0,16.0],
+                  "RenderPositionBits": [1115684864,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,80.0,256.0],
+                  "PositionBits": [1115684864,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [64.0,256.0,80.0],
+                  "RenderPositionBits": [1115684864,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,16.0,256.0],
+                  "PositionBits": [1115684864,1098907648,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,1056964608],
+                  "UV": [0.0,0.5],
+                  "RenderPosition": [64.0,256.0,16.0],
+                  "RenderPositionBits": [1115684864,1132462080,1098907648],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [64.0,80.0,256.0],
+                  "PositionBits": [1115684864,1117782016,1132462080],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [1056964608,1056964608],
+                  "UV": [0.5,0.5],
+                  "RenderPosition": [64.0,256.0,80.0],
+                  "RenderPositionBits": [1115684864,1132462080,1117782016],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                },
+                {
+                  "Position": [0.0,0.0,0.0],
+                  "PositionBits": [0,0,0],
+                  "PositionClasses": [
+                    "finite",
+                    "finite",
+                    "finite"
+                  ],
+                  "UVBits": [0,0],
+                  "UV": [0.0,0.0],
+                  "RenderPosition": [0.0,0.0,0.0],
+                  "RenderPositionBits": [0,0,0],
+                  "RenderNormal": [0,0,1],
+                  "RenderNormalBits": [0,0,1065353216]
+                }
+              ],
+              "Ages": [0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+              "TextureSlot": 1,
+              "TrackCache": [0,0,0,0,0,0]
+            }
+          }
+        ]
+      }
+    ],
+    "Atlas": {
+      "Path": "R44\\atlas.tga",
+      "Width": 4,
+      "Height": 4,
+      "RGBA64": [255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255,255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255]
+    },
+    "View": {
+      "View": [-1,0,0,0,0,0,1,0,0,-1,0,0,0,0,-1000,1],
+      "Projection": [0.0078125,0,0,0,0,-0.0078125,0,0,0,0,-0.0005,0,0,0,0,1],
+      "Eye": [0,0,1000],
+      "Target": [0,0,256],
+      "Direction": [0,0,-1],
+      "Clear": [0,0,0,1]
+    },
+    "Controls": [
+      {
+        "ID": "G_slot1_blue",
+        "Center": [160,96],
+        "Radius": 4,
+        "RGBA": [0,0,255,255],
+        "Tolerance": 0
+      },
+      {
+        "ID": "L_slot1_blue",
+        "Center": [160,352],
+        "Radius": 4,
+        "RGBA": [0,0,255,255],
+        "Tolerance": 0
+      }
+    ],
+    "Expected": {
+      "InputOrder": [
+        "G",
+        "L"
+      ],
+      "SortedOrder": [
+        "G",
+        "L"
+      ],
+      "Queue20": 0,
+      "Queue24": 2,
+      "FullRows": [
+        {
+          "ID": "G",
+          "Words": [3,0,1225372672,1,0,0],
+          "DistanceDerivation": "bits32(64²+80²+(256−1000)²)"
+        },
+        {
+          "ID": "L",
+          "Words": [3,0,1225307136,2,0,0],
+          "DistanceDerivation": "bits32(64²+48²+(256−1000)²)"
+        }
+      ],
+      "VertexCount": 40,
+      "WORDCount": 12,
+      "IndicesEach": [0,1,2,3,4,5],
+      "RibbonRuns": 2,
+      "GroundRuns": 4,
+      "TotalRuns": 6,
+      "PushBytes": 64,
+      "PushWordsEach": [4294967295,256,13,1,1,0,0,0],
+      "ModelStorageBytes": 0,
+      "CheckedPixels": 162,
+      "Tolerance": 0
+    }
+  }
+}

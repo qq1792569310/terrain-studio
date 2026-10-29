@@ -11,15 +11,20 @@ import (
 
 // 预扫不创建token／节点数组；所有parser分配的count仍须受原encoded跨度约束。
 func QuoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64) (RibbonCompileQuote, error) {
-	return quoteRibbonCompile(source, options, maxWorkSteps, false)
+	return quoteRibbonCompile(source, options, maxWorkSteps, false, false)
+}
+
+// QuoteGameNativeKRTX8Compile按Game原生RIBB整数布局预扫，文本仍保内部桥。
+func QuoteGameNativeKRTX8Compile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64) (RibbonCompileQuote, error) {
+	return quoteRibbonCompile(source, options, maxWorkSteps, false, true)
 }
 
 // QuoteGameShoreCompile只扩已证原生失败分类，不扩大源版本或实际消费者资格。
 func QuoteGameShoreCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64) (RibbonCompileQuote, error) {
-	return quoteRibbonCompile(source, options, maxWorkSteps, true)
+	return quoteRibbonCompile(source, options, maxWorkSteps, true, true)
 }
 
-func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64, classifyNative bool) (RibbonCompileQuote, error) {
+func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSteps uint64, classifyNative, nativeKRTX8 bool) (RibbonCompileQuote, error) {
 	q := RibbonCompileQuote{SourceSHA: sha256.Sum256(source), SourceBytes: uint64(len(source))}
 	if options.Target != ClassicKKWEEditorD3D8 || len(source) == 0 {
 		return q, riberr("源或执行域无效")
@@ -32,7 +37,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if classifyNative && options.Format != ClassicBinaryMDX {
 		return q, riberr("Game岸浪报价只接受二进制格式")
 	}
-	var counts ribbonCompileCounts
+	counts := ribbonCompileCounts{nativeKRTX8: nativeKRTX8 && options.Format == ClassicBinaryMDX}
 	switch options.Format {
 	case ClassicBinaryMDX:
 		if len(source) < 4 || string(source[:4]) != "MDLX" {
@@ -101,6 +106,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	default:
 		return q, riberr("源格式无效")
 	}
+	q.NativeKRTX8Layout = counts.nativeKRTX8Layout
 	// 数组只由已扫描正文数量报价；局部窗口按真实SEQS低8数量覆盖三typed并存。
 	seq := counts.sequences & 255
 	sum := func(parts ...uint64) (uint64, error) {
@@ -138,7 +144,11 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if err != nil {
 		return q, err
 	}
-	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, seq+1))
+	var keyWork uint64
+	if q.NativeKRTX8Layout {
+		keyWork = 57
+	}
+	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, seq+1), keyWork)
 	if err != nil || q.WorkStepsUpper > maxWorkSteps {
 		return q, ErrRibbonBudget
 	}
@@ -193,8 +203,17 @@ func CompileRibbonGame(source []byte, options ClassicCompileOptions, budget Ribb
 	return compileRibbonSource(source, options, budget, true)
 }
 
+// CompileRibbonGameNativeKRTX8以同一原生策略报价和编译Game RIBB。
+func CompileRibbonGameNativeKRTX8(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (*RibbonDefinition, error) {
+	return compileRibbonSourceWire(source, options, budget, true, true)
+}
+
 func compileRibbonSource(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget, gameSource bool) (*RibbonDefinition, error) {
-	q, err := QuoteRibbonCompile(source, options, budget.MaxWorkSteps)
+	return compileRibbonSourceWire(source, options, budget, gameSource, false)
+}
+
+func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget, gameSource, nativeKRTX8 bool) (*RibbonDefinition, error) {
+	q, err := quoteRibbonCompile(source, options, budget.MaxWorkSteps, false, nativeKRTX8)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +222,7 @@ func compileRibbonSource(source []byte, options ClassicCompileOptions, budget Ri
 	}
 	var m *Model
 	if options.Format == ClassicBinaryMDX {
-		m, err = ParseSource(source)
+		m, err = parseModelWithWire(source, false, nativeKRTX8)
 	} else {
 		m, err = ParseMDLSource(source)
 	}
@@ -241,6 +260,13 @@ func compileRibbonSource(source []byte, options ClassicCompileOptions, budget Ri
 	h.Write(q.SourceSHA[:])
 	h.Write([]byte{byte(options.Format), byte(options.Target)})
 	copy(d.info.Key[:], h.Sum(nil))
+	if q.NativeKRTX8Layout {
+		var wireKey [57]byte
+		copy(wireKey[:], "game-ribb-krtx8-wire-v1")
+		wireKey[24] = 1
+		copy(wireKey[25:], d.info.Key[:])
+		d.info.Key = sha256.Sum256(wireKey[:])
+	}
 	d.sourceGlobals = append([]uint32(nil), m.GlobalSequences...)
 	d.globals = append([]uint32(nil), m.GlobalSequences[:d.info.CompiledGlobalSequenceCount]...)
 	for i, s := range m.Sequences {
@@ -379,7 +405,10 @@ func compileRibbonSource(source []byte, options ClassicCompileOptions, budget Ri
 	return d, nil
 }
 
-type ribbonCompileCounts struct{ nodes, emitters, keys, tracks, layers, sequences, tokens uint64 }
+type ribbonCompileCounts struct {
+	nodes, emitters, keys, tracks, layers, sequences, tokens uint64
+	nativeKRTX8, nativeKRTX8Layout                           bool
+}
 
 func ribTrackDimensions(tag string) int {
 	switch tag {
@@ -392,7 +421,7 @@ func ribTrackDimensions(tag string) int {
 	}
 	return 0
 }
-func (c *ribbonCompileCounts) trackBytes(b []byte) error {
+func (c *ribbonCompileCounts) trackBytes(b []byte, nativeRIBB bool) error {
 	for len(b) > 0 {
 		if len(b) < 16 {
 			return riberr("预扫轨道头截断")
@@ -406,12 +435,14 @@ func (c *ribbonCompileCounts) trackBytes(b []byte) error {
 			return riberr("预扫插值模式无效")
 		}
 		stride := uint64(4 + dim*4)
-		if mode > 1 {
+		nativeKRTX8 := nativeKRTX8Track(nativeRIBB, string(b[:4]), mode)
+		if mode > 1 && !nativeKRTX8 {
 			stride += uint64(dim * 8)
 		}
 		if count > uint64(len(b)-16)/stride {
 			return riberr("预扫轨道count超出实际跨度")
 		}
+		c.nativeKRTX8Layout = c.nativeKRTX8Layout || nativeKRTX8
 		c.tracks++
 		c.keys += count
 		b = b[16+int(count*stride):]
@@ -434,7 +465,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 			if size > uint64(len(b)) || size < 100 || node < 96 || node > size-4 {
 				return riberr("预扫节点count／跨度")
 			}
-			if err := c.trackBytes(b[100 : 4+int(node)]); err != nil {
+			if err := c.trackBytes(b[100:4+int(node)], false); err != nil {
 				return err
 			}
 			c.nodes++
@@ -453,7 +484,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 			if uint64(base+fixed) > size {
 				return riberr("预扫属性截断")
 			}
-			if err := c.trackBytes(b[base+fixed : int(size)]); err != nil {
+			if err := c.trackBytes(b[base+fixed:int(size)], c.nativeKRTX8 && tag == "RIBB"); err != nil {
 				return err
 			}
 			if tag == "RIBB" {
@@ -495,7 +526,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 			if size < 96 || size+uint64(tail) > uint64(len(b)) {
 				return riberr("预扫骨架跨度")
 			}
-			if err := c.trackBytes(b[96:int(size)]); err != nil {
+			if err := c.trackBytes(b[96:int(size)], false); err != nil {
 				return err
 			}
 			c.nodes++
@@ -514,7 +545,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 			if size < uint64(base) || size > uint64(len(b)) {
 				return riberr("预扫属性记录跨度")
 			}
-			if err := c.trackBytes(b[base:int(size)]); err != nil {
+			if err := c.trackBytes(b[base:int(size)], false); err != nil {
 				return err
 			}
 			b = b[int(size):]
@@ -541,7 +572,7 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 				if n < 28 || n > size-uint64(pos) {
 					return riberr("预扫层跨度")
 				}
-				if err := c.trackBytes(b[pos+28 : pos+int(n)]); err != nil {
+				if err := c.trackBytes(b[pos+28:pos+int(n)], false); err != nil {
 					return err
 				}
 				c.layers++

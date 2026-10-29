@@ -62,6 +62,11 @@ func CompileClassicGameNodeArithmetic(source []byte, options ClassicCompileOptio
 	return compileClassicSourceNodeStrategy(source, options, true, ClassicMaterialGameD3D9, ClassicScalarGame, ClassicNodeGameArithmetic)
 }
 
+// CompileClassicGameNodeArithmeticNativeKRTX8只对Game二进制RIBB属性选择原生整数布局。
+func CompileClassicGameNodeArithmeticNativeKRTX8(source []byte, options ClassicCompileOptions) (*ClassicDefinition, error) {
+	return compileClassicSourceNodeWire(source, options, true, ClassicMaterialGameD3D9, ClassicScalarGame, ClassicNodeGameArithmetic, true)
+}
+
 func compileClassicSource(source []byte, options ClassicCompileOptions, gameSource bool, materialDomain ...ClassicMaterialDomain) (*ClassicDefinition, error) {
 	domain, err := classicMaterialDomain(materialDomain)
 	if err != nil {
@@ -75,6 +80,10 @@ func compileClassicSourceStrategy(source []byte, options ClassicCompileOptions, 
 }
 
 func compileClassicSourceNodeStrategy(source []byte, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain) (*ClassicDefinition, error) {
+	return compileClassicSourceNodeWire(source, options, gameSource, domain, scalar, node, false)
+}
+
+func compileClassicSourceNodeWire(source []byte, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain, nativeKRTX8 bool) (*ClassicDefinition, error) {
 	if options.Target != ClassicKKWEEditorD3D8 {
 		return nil, fmt.Errorf("经典模型目标域无效：%d", options.Target)
 	}
@@ -83,7 +92,7 @@ func compileClassicSourceNodeStrategy(source []byte, options ClassicCompileOptio
 	var err error
 	switch options.Format {
 	case ClassicBinaryMDX:
-		model, err = ParseSource(owned)
+		model, err = parseModelWithWire(owned, false, nativeKRTX8)
 	case ClassicTextMDL:
 		model, err = ParseMDLSource(owned)
 	default:

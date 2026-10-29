@@ -218,7 +218,7 @@ func TestR39GameGEOSSortCenterSourceAndIdentity(t *testing.T) {
 		}
 		first, held := asset.Snapshot()
 		second, _ := asset.Snapshot()
-		if SourceAssetParseABI != 2 || held <= 0 || !first.Geosets[0].gameSortCenter.present || r39CenterBits(first.Geosets[0].gameSortCenter.center) != c.GameCenterBits {
+		if SourceAssetParseABI != 3 || held <= 0 || !first.Geosets[0].gameSortCenter.present || r39CenterBits(first.Geosets[0].gameSortCenter.center) != c.GameCenterBits {
 			t.Fatal("私有中心快照/ABI丢失")
 		}
 		first.Geosets[0].gameSortCenter.center[0] = 0

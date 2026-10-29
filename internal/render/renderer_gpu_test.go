@@ -64,7 +64,7 @@ func startGPU(t *testing.T) *gpuHarness {
 	return startGPUScene(t, gpuScene())
 }
 
-func startGPUScene(t *testing.T, scene v3.InitialScene) *gpuHarness {
+func startGPUScene(t *testing.T, scene v3.InitialScene, beforeOpen ...func(*v3.Renderer)) *gpuHarness {
 	t.Helper()
 	if os.Getenv("TERRAIN_V3_GPU_TEST") != "1" {
 		t.Skip("需显式TERRAIN_V3_GPU_TEST=1执行V3实际Vulkan门")
@@ -92,6 +92,9 @@ func startGPUScene(t *testing.T, scene v3.InitialScene) *gpuHarness {
 	h := &gpuHarness{host: host, renderer: r, device: device, view: gpuView(uint32(host.Window.Width()), uint32(host.Window.Height())), initial: scene}
 	if err = r.SetView(h.view); err != nil {
 		t.Fatal(err)
+	}
+	for _, observe := range beforeOpen {
+		observe(r)
 	}
 	if err = r.Open(h.initial); err != nil {
 		t.Fatal(err)

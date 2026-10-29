@@ -7,7 +7,7 @@ import (
 )
 
 // 解析字段或原生轨道编译合同改变时必须更新；缓存不能只凭正文SHA复用旧解释。
-const SourceAssetParseABI uint32 = 2
+const SourceAssetParseABI uint32 = 3
 
 // SourceAsset只保解析完成的私有图；公开方法不返回缓存内的Model、切片或轨道指针。
 type SourceAsset struct {

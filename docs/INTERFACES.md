@@ -2,13 +2,21 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R45 Game KRTX原生wire接口
+
+[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)新增显式Game原生8B报价与Classic／PRE2／Ribbon编译入口；普通及岸浪Game生产请求使用该合同，旧`ParseSource`、`QuoteRibbonCompile`及现有`Compile*Game`保typed16行为。仅RIBB的KRTX二进制mode2／3按每键8B读取，true MDL沿现typed16内部桥，KMTF及其它轨道不改；不依后缀猜reader、不按失败回退。名称和签名已审定，接口尚未实现；持久夹具及选择的[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)不证明接口运行。
+
+报价中返回受信版式分歧标志：只在原生二进制RIBB属性区实际扫到KRTX mode2／3时为真，且仅报价成功后可用；它不是完整解析通过证明。纯FX只在解释相同的受信条件下借共同正文；可能分歧时Game与typed各走独立缓存槽。原生受影响Ribbon定义Key按原Key和具名marker确定性分域，raw0／1、无KRTX和MDL不变；原RuntimeSourceKey／PRE2／CRT共享、同runtime不兼容Ribbon定义强拒绝。未授同源双reader并行、额外原型或排序重构。
+
+按`source_asset.go`既有规则，R45目标`SourceAssetParseABI`从2增至3；这不能代替Ribbon物理Key分域。下文R39／R40／R41等`ParseABI2`均为各轮形成时合同，不代表R45目标；Classic／PRE2／Ribbon编译ABI及无差异定义Key不因该常量全量变化。状态只见施工表。
+
 ## Game RIBB KRTX与单位矩形UV独立合同
 
 [R44合同](R44-GAME-RIBB-KRTX-PLAN.md)定义`RIBBTextureSlotDomain uint8`、`RIBBTextureSlotLegacy=0`／`RIBBTextureSlotGame=1`，统一字段`RibbonTextureSlotDomain`只在ModelAsset、ModelPoseInput、ModelPublicationInfo、RibbonModelSnapshot及现state私有域／bound。CompileRibbonGame仅准入，producer／真实Publish显式选；构造／prototype／no-pose不预绑。Node／PRE2 Visibility／Ribbon Visibility／Scalar／TextureSlot五域及原身份／预算／相机须在binding／calls／COW／hint／hook／Tick前全核后共同bind，CloneNative六hint0／F0保绑定、warm保历史，Abort／Freeze／旧flight门保持。无PRE2 token／EmitterSnapshot、新State／clock／DTO。
 
-Game KRTX仅执行effective compiled0，不改共享classicTrack／Info／Key／ABI：nil／compiled0 no-write，空窗F0零／F1无写，单键先lookup再F，多键沿Game pair／真实global槽／local F0 reset取left原DWORD32。KRTX no-write不等于pose=false；真实pose仍step旧尾UV／年龄并照实际pose报价。raw0／1的8B键有直接native见证；公共reader和源准入不变，typed raw2／3也按effective0执行但16B native reader资格未证，不新增拒绝／fallback。95D43016B未知不冒unitRect原机常数。Game UV纳同RT域：现V3 unitRect内q／rem先F32，Rows／Cols先F32再倒数，age依次vStep／invLife／base各落F32；Legacy旧分支保持，不扩rect API／clamp／finite幅度门或ring数组／额外遍历。
+R44形成时Game KRTX仅执行effective compiled0，不改共享classicTrack／Info／Key／ABI：nil／compiled0 no-write，空窗F0零／F1无写，单键先lookup再F，多键沿Game pair／真实global槽／local F0 reset取left原DWORD32。KRTX no-write不等于pose=false；真实pose仍step旧尾UV／年龄并照实际pose报价。形成时raw0／1的8B键有直接native见证；公共reader和源准入不变，typed raw2／3仅按effective0执行。其后整数reader与95D430矩形裸值已[入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-29晚间-r44-krtx补证已收与后继边界)，R45后继合同见上节，不回填R44验收。Game UV纳同RT域：现V3 unitRect内q／rem先F32，Rows／Cols先F32再倒数，age依次vStep／invLife／base各落F32；Legacy旧分支保持，不扩rect API／clamp／finite幅度门或ring数组／额外遍历。
 
-`GameRIBBTextureSlotSourceKey`固定RT1=SHA256(UTF8("game-ribb-texture-slot-source-v1")∥00∥01∥base32)，34B prefix，仅实际Game+RIBB在RS／RV／PV／N／S／M外一次；无RIBB为0。same raw typed／Runtime／Shared／canonical／物理cache／prototype／ABI不拆，pureFX canonical0＋值view1双顺序；known-base前向alias及retain／catalog／所有snapshot／pub／source域强门完整。下文RS／RV等最外表述均指RT1内层。
+`GameRIBBTextureSlotSourceKey`固定RT1=SHA256(UTF8("game-ribb-texture-slot-source-v1")∥00∥01∥base32)，34B prefix，仅实际Game+RIBB在RS／RV／PV／N／S／M外一次；无RIBB为0。R44形成时同raw且仅RT执行轴变化时typed／Runtime／Shared／canonical／物理cache／prototype／ABI不拆，pureFX canonical0＋值view1双顺序；R45可能存在reader版式分歧时按[上节](#r45-game-krtx原生wire接口)分定义与缓存，不拆同源PRE2／Runtime。known-base前向alias及retain／catalog／所有snapshot／pub／source域强门完整。下文RS／RV等最外表述均指RT1内层。
 
 20B含NUL marker `ribb-texture-slot/1\x00`仅Game1：state在RS后／Doc前raw20＋u8域＋u8bound=22B；VisualKey／catalog在RS后raw20＋LE64域=28B，catalog实际writer为model_recovery.go；draw在RS后T20＋LE32=32B，T=LE64长度＋正文。Legacy0不加新0字节；ring六LE64、clock／PRE2摘要保持，无第三digest／hint复制。
 
