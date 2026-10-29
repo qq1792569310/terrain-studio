@@ -346,7 +346,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
-		snapshot, e := candidate.Snapshot(mdx.PRE2SnapshotInput{Stamp: stamp})
+		snapshot, e := candidate.SnapshotForRender(mdx.PRE2SnapshotInput{Stamp: stamp})
 		if e != nil {
 			return e
 		}

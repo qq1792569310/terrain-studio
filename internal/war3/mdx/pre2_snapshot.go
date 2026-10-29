@@ -73,6 +73,14 @@ func (h *p2hash) stamp(s PRE2ClockStamp) {
 }
 func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 	h := p2hash{h: sha256.New()}
+	s.writeLogicalDigest(&h, stamp, ids)
+	var out [32]byte
+	h.h.Sum(out[:0])
+	return out
+}
+
+// 原完整逻辑字流就近复用；render条件包装复用同一hasher，不另建System摘要。
+func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []uint64) {
 	h.text("KKWE-PRE2-LOGICAL-1")
 	h.stamp(stamp)
 	h.stamp(s.stamp)
@@ -142,11 +150,23 @@ func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 			}
 		}
 	}
-	var out [32]byte
-	copy(out[:], h.h.Sum(nil))
-	return out
 }
 func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, error) {
+	return s.snapshot(input, false)
+}
+
+// SnapshotForRender只省当前Doc已知pristine冷项，默认Snapshot仍保完整正文。
+func (s *PRE2System) SnapshotForRender(input PRE2SnapshotInput) (*PRE2RenderSnapshot, error) {
+	return s.snapshot(input, true)
+}
+
+func (s *PRE2System) omitPristineRenderEmitter(e *pre2Emitter) bool {
+	m := s.models[e.model]
+	return m != nil && !m.published && !m.nodeDomainBound && !m.visibilityDomainBound && !m.retired &&
+		e.flags&0x900 == 0 && len(e.live) == 0 && int(e.ordinal) < len(m.emitters) && m.emitters[e.ordinal] == e.id
+}
+
+func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2RenderSnapshot, error) {
 	if s == nil || input.Stamp.DocID == "" {
 		return nil, p2err("只读样本文档身份无效")
 	}
@@ -177,10 +197,19 @@ func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, err
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	stamp := input.Stamp
-	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision, Digest: s.digest(stamp, ids)}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
+	h := p2hash{h: sha256.New()}
+	s.writeLogicalDigest(&h, stamp, ids)
+	var full [32]byte
+	h.h.Sum(full[:0])
+	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision, Digest: full}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
+	omitted := false
 	for _, id := range ids {
 		e := s.emitters[id]
 		if e.model.DocID != stamp.DocID {
+			continue
+		}
+		if renderOnly && s.omitPristineRenderEmitter(e) {
+			omitted = true
 			continue
 		}
 		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
@@ -189,6 +218,16 @@ func (s *PRE2System) Snapshot(input PRE2SnapshotInput) (*PRE2RenderSnapshot, err
 			v.Live = append(v.Live, PRE2LiveParticle{PoolSlot: slot, Particle: e.particles[slot]})
 		}
 		out.emitters = append(out.emitters, v)
+	}
+	if omitted {
+		h.h.Reset()
+		h.h.Write(full[:])
+		h.text("KKWE-PRE2-RENDER-COLD-1\x00")
+		h.u64(uint64(len(out.emitters)))
+		for _, e := range out.emitters {
+			h.u64(e.EmitterInstanceID)
+		}
+		h.h.Sum(out.info.Digest[:0])
 	}
 	return out, nil
 }

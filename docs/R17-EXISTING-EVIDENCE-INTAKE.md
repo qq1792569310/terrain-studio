@@ -158,3 +158,13 @@ M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；P
 [根完整设计裁定](../tmp/r41-game-pre2-visibility-20261029/root/design-review-r0.json)与[R41正式合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)固定独立VisibilityDomain0/1、两Publish入口与真实preF/hint、Game派生IEEE仅>0布尔、PV1最外一次及同raw物理FX共享。Legacy0原key/hash流、既有clock及GEOS ScalarState分域；publication只承域不复制PRE2私有hint，源finite门不扩大。HTTP原171B物理体整保，26成员／8作者及原保存审计骨架复用；本文是资料归并与审定合同，不是本轮功能通过。
 
 当前KP2V设计所需77D350／19F190及lookup／编译槽正文已收，不为此重索整套PRE2或CAnim；M18尚未补交不重问、不共同阻断。原机FP／配对像素、七其它属性剩余链及天气Game创建输入继续各自边界；完整Goal active、KKWE未启动，实施／验收只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-10-29 R42续记：KRVS既交调用链与冷010消费资格
+
+前31875B完整旧前缀保持。[根合审](../tmp/r42-game-ribb-visibility-20261029/root/design-review-r0.json)依据[A执行链](../tmp/r42-game-ribb-visibility-20261029/a/design-r1.json)入账77F9D0→77A940、789EB0、local/global历史与775990编译链。KRVS source+0x14C来自360B记录和其余五轨穷尽互认，属于布局推理，不冒新增原PE实测。合法Hermite中点Game+.5／旧−.125和单键先lookup后F门no-write已足以形成完整候选；R41 KP2V单键每pose复制的合同保原，不混用。
+
+[R42审定合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)只显式RibbonVisibilityDomain0/1、四有效载体与RV1最外一次；同raw物理FX／canonical共享。合法RIBB恒full，无公开首冷F1反例，六cache0／Clone reset及ring六LE64保持，不为未交M18造sentinel或初始化机制。K按逐emitter compiledCount计，原wallet一次预扣；其它五属性不自动扩授。
+
+[A冷快照源审](../tmp/r42-game-ribb-visibility-20261029/a/design-cold-r2.json)和C宿主链核现V3合法010已构造mixed却未pose，PRE2／RIBB两render门都需闭合。SnapshotForRender仅省pristine冷正文、默认完整Snapshot保原，真省才72+8N包既有Digest；这是当前V3消费资格修复，不反推原Game拥有该API或历史保存机制。
+
+本附记只归并既交资料与审定合同，没有新增原机／PE／IDA／hash或产品验收。KRVS当前算法链不重索整套RIBB；M18尚未交不重问、不共同前置，原机FP／配对像素、其它五RIBB／七PRE2属性及天气Game创建输入仍按各域未证边界。完整Goal active、KKWE未启动，状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

@@ -27,14 +27,19 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	if !validPRE2VisibilityDomain(input.VisibilityDomain) || c.next.visibilityDomainBound && c.next.visibilityDomain != input.VisibilityDomain {
 		return c.reject(riberr("显隐执行域无效或实例已绑定另一域"))
 	}
+	if !validRIBBVisibilityDomain(input.RibbonVisibilityDomain) || c.next.ribbonVisibilityDomainBound && c.next.ribbonVisibilityDomain != input.RibbonVisibilityDomain {
+		return c.reject(riberr("Ribbon显隐执行域无效或实例已绑定另一域"))
+	}
 	c.next.nodeDomain, c.next.nodeDomainBound = input.NodeDomain, true
 	c.next.visibilityDomain, c.next.visibilityDomainBound = input.VisibilityDomain, true
+	c.next.ribbonVisibilityDomain, c.next.ribbonVisibilityDomainBound = input.RibbonVisibilityDomain, true
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
 	p := &ModelPublication{world: input.InstanceWorld, camera: input.Camera, globals: append([]uint32(nil), c.next.controller.globals...), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes)), scalarPreF: c.next.controller.flags&1 != 0}
 	p.info.NodeDomain = input.NodeDomain
 	p.info.VisibilityDomain = input.VisibilityDomain
+	p.info.RibbonVisibilityDomain = input.RibbonVisibilityDomain
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp
@@ -104,7 +109,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				}
 				r := c.next.rings[ordinal]
 				r.nodeDomain = input.NodeDomain
-				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals)
+				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain)
 				r.world(classicMatrix48(p.stacks[node]))
 				r.pivotWorld = p2sortCenter(classicMatrix48(root.world), d.emitters[ordinal].public.SourcePivot)
 				tick, e := hooks.ReadRibbonTick()

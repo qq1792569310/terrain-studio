@@ -37,7 +37,7 @@ func TestR16RibbonNativeTrackPublicationStateGLBSAndKRTX(t *testing.T) {
 	}
 	ring := newRibbonRing(RibbonEmitterDefinition{Capacity: 4, Rows: 1, Columns: 1, LifeSpan: 1, Alpha: 1, Color: [3]float32{1, 1, 1}, HeightAbove: 3})
 	ring.above = 11
-	ring.publishProperties(ribbonEmitterDefinition{}, ribbonController{flags: 1}, seq, nil)
+	ring.publishProperties(ribbonEmitterDefinition{}, ribbonController{flags: 1}, seq, nil, RIBBVisibilityLegacy)
 	if ring.above != 11 || ring.flags&1 == 0 {
 		t.Fatal("无key覆盖旧值或VS默认门丢失")
 	}

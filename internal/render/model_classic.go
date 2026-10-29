@@ -67,6 +67,16 @@ func GamePRE2VisibilitySourceKey(base LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
+// 带状可见性只在既有完整逻辑来源外包装一次，物理FX来源保持。
+func GameRIBBVisibilitySourceKey(base LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-ribb-visibility-source-v1\x00\x01"))
+	h.Write(base[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
 func validateModelVisibilityDomain(a ModelAsset) error {
 	if a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame || a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.PRE2 == nil {
 		return fmt.Errorf("%w：模型PRE2可见性域无效或没有实际PRE2", ErrConflict)
@@ -76,11 +86,57 @@ func validateModelVisibilityDomain(a ModelAsset) error {
 
 // 仅识别已授具名源边；登记顺序可交换，不反演哈希或扩大传递授信。
 func pairedClassicSourceKeys(a, b ModelAsset) bool {
+	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy {
+		return pairedClassicSourceKeysRV0(a, b)
+	}
+	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain == mdx.RIBBVisibilityGame {
+		return pairedClassicSourceKeys(b, a)
+	}
+	if a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy || a.Ribbon == nil || b.Ribbon == nil || a.Ribbon.Info().Key != b.Ribbon.Info().Key || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.Definition == nil || b.Definition == nil || (a.PRE2 == nil) != (b.PRE2 == nil) {
+		return false
+	}
+	if a.PRE2 != nil && a.PRE2.Info().Key != b.PRE2.Info().Key {
+		return false
+	}
+	ai, bi := a.Definition.Info(), b.Definition.Info()
+	base := b.SourceKey
+	if ai == bi {
+		if a.VisibilityDomain != b.VisibilityDomain {
+			if a.VisibilityDomain != mdx.PRE2VisibilityGame || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || a.PRE2 == nil {
+				return false
+			}
+			base = GamePRE2VisibilitySourceKey(base)
+		}
+		return a.SourceKey == GameRIBBVisibilitySourceKey(base)
+	}
+	if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame || bi.NodeDomain != mdx.ClassicNodeLegacy || b.VisibilityDomain != mdx.PRE2VisibilityLegacy {
+		return false
+	}
+	switch {
+	case bi.MaterialDomain == mdx.ClassicMaterialLegacy && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(GameClassicMaterialSourceKey(base))
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(base)
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarGame:
+	default:
+		return false
+	}
+	base = GameClassicNodeSourceKey(base)
+	if a.VisibilityDomain == mdx.PRE2VisibilityGame && a.PRE2 != nil {
+		base = GamePRE2VisibilitySourceKey(base)
+	} else if a.VisibilityDomain != mdx.PRE2VisibilityLegacy {
+		return false
+	}
+	return a.SourceKey == GameRIBBVisibilitySourceKey(base)
+}
+
+// 无带状策略时保持原PRE2和M/S/N具名边，不反演已包装来源。
+func pairedClassicSourceKeysRV0(a, b ModelAsset) bool {
 	if a.VisibilityDomain == mdx.PRE2VisibilityLegacy && b.VisibilityDomain == mdx.PRE2VisibilityLegacy {
 		return pairedClassicSourceKeysPV0(a, b)
 	}
 	if a.VisibilityDomain == mdx.PRE2VisibilityLegacy && b.VisibilityDomain == mdx.PRE2VisibilityGame {
-		return pairedClassicSourceKeys(b, a)
+		return pairedClassicSourceKeysRV0(b, a)
 	}
 	if a.VisibilityDomain != mdx.PRE2VisibilityGame || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || a.PRE2 == nil || b.PRE2 == nil || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.PRE2.Info().Key != b.PRE2.Info().Key || a.Definition == nil || b.Definition == nil {
 		return false

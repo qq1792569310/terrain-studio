@@ -14,19 +14,21 @@ type ribbonController struct {
 	speed, pre2Delta             float32
 }
 type RibbonModelState struct {
-	definition            *RibbonDefinition
-	key                   RibbonModelKey
-	stamp                 RibbonFrameStamp
-	controller            ribbonController
-	rings                 []*ribbonRing
-	publication           *ModelPublication
-	digest                [32]byte
-	budget                RibbonBudget
-	submitMask            uint32
-	nodeDomain            ClassicNodeDomain
-	nodeDomainBound       bool
-	visibilityDomain      PRE2VisibilityDomain
-	visibilityDomainBound bool
+	definition                  *RibbonDefinition
+	key                         RibbonModelKey
+	stamp                       RibbonFrameStamp
+	controller                  ribbonController
+	rings                       []*ribbonRing
+	publication                 *ModelPublication
+	digest                      [32]byte
+	budget                      RibbonBudget
+	submitMask                  uint32
+	nodeDomain                  ClassicNodeDomain
+	nodeDomainBound             bool
+	visibilityDomain            PRE2VisibilityDomain
+	visibilityDomainBound       bool
+	ribbonVisibilityDomain      RIBBVisibilityDomain
+	ribbonVisibilityDomainBound bool
 }
 type RibbonModelCandidate struct {
 	before      *RibbonModelState
@@ -223,6 +225,15 @@ func (s *RibbonModelState) hash() [32]byte {
 		h.Write([]byte(pre2VisibilityTag))
 		h.Write([]byte{byte(s.visibilityDomain)})
 		if s.visibilityDomainBound {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+	}
+	if s.ribbonVisibilityDomain == RIBBVisibilityGame {
+		h.Write([]byte(ribbVisibilityTag))
+		h.Write([]byte{byte(s.ribbonVisibilityDomain)})
+		if s.ribbonVisibilityDomainBound {
 			h.Write([]byte{1})
 		} else {
 			h.Write([]byte{0})

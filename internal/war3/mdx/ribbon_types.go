@@ -108,10 +108,11 @@ type ModelAnimationInput struct {
 	IncrementMS        *int32
 }
 type ModelPoseInput struct {
-	VisibilityDomain PRE2VisibilityDomain
-	NodeDomain       ClassicNodeDomain
-	InstanceWorld    [16]float32
-	Camera           ClassicCamera
+	VisibilityDomain       PRE2VisibilityDomain
+	RibbonVisibilityDomain RIBBVisibilityDomain
+	NodeDomain             ClassicNodeDomain
+	InstanceWorld          [16]float32
+	Camera                 ClassicCamera
 }
 type RibbonTickReader func() (uint32, error)
 type ModelPublishHooks struct {
@@ -137,6 +138,7 @@ type ModelPublicationInfo struct {
 	Target                                           ClassicTarget
 	NodeDomain                                       ClassicNodeDomain
 	VisibilityDomain                                 PRE2VisibilityDomain
+	RibbonVisibilityDomain                           RIBBVisibilityDomain
 	Sequence, FrameMS, VisualSequence, VisualFrameMS int32
 	LastPoseStamp                                    RibbonFrameStamp
 	Speed                                            float32
@@ -156,6 +158,7 @@ type RibbonModelSnapshot struct {
 	SubmitEnabled              bool
 	NodeDomain                 ClassicNodeDomain
 	VisibilityDomain           PRE2VisibilityDomain
+	RibbonVisibilityDomain     RIBBVisibilityDomain
 	EmitterFirst, EmitterCount uint32
 	ModelWorld                 ClassicMatrix48
 	PublicationDigest          [32]byte

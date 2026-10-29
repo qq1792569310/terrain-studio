@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 type recoveredModelInstance struct {
@@ -51,6 +52,10 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 		if a.VisibilityDomain != 0 {
 			h.Write([]byte("pre2-visibility/1\x00"))
 			put(uint64(a.VisibilityDomain))
+		}
+		if a.RibbonVisibilityDomain == mdx.RIBBVisibilityGame {
+			h.Write([]byte("ribb-visibility/1\x00"))
+			put(uint64(a.RibbonVisibilityDomain))
 		}
 		if a.Definition != nil {
 			info := a.Definition.Info()

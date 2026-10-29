@@ -2,6 +2,20 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## Game RIBB Visibility独立策略与冷快照合同
+
+[R42审定合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)仅KRVS及同mixed冷010资格。A定义`RIBBVisibilityDomain uint8`／Legacy0／Game1，字段`RibbonVisibilityDomain`只在B ModelAsset和A ModelPoseInput／ModelPublicationInfo／RibbonModelSnapshot及state私有域／bound；ModelNodePublication是PRE2 hook，无RIBB消费者不添字段，PRE2 system／HTTP DTO也不加。CompileRibbonGame只源准入，正式Game producer／实际Publish显式1；无RIBB域0，不借NodeDomain／GEOS ScalarState或plain PRE2 F。
+
+首次Publish与现Node／PRE2门同处，在calls／COW／hook／tick／cache前校enum和独立绑定；构造／prototype／Clone／no-pose Freeze不提前绑。合法RIBB恒full，newRing／Clone六cache0和ring.hash六LE64原样；无sentinel／init／二分兼容或公开首冷F1新机制。KRVS nil／compiled0由caller写1，空窗F0写1/F1保，单键先lookup再F门，多键始终写；与KP2V单键每pose复制分域。
+
+B提供`GameRIBBVisibilitySourceKey`：RV1=SHA256(UTF8("game-ribb-visibility-source-v1")∥00∥01∥base32)。实际Game＋RIBB最外一次，PRE2的PV1在内：GEOS RV1(PV1(N2(S1(M3(L)))))／pureFX RV1(PV1(N2(L)))，无PRE2去PV1，无RIBB旧链。物理typed键／ABI／Runtime／Shared／canonical／prototype同raw共享，pureFX canonical0＋正式view1双缓存顺序；同FullKey与具名base alias强门保持，不反演hash或递归剥壳。retain／catalog显式比新域。
+
+Game1摘要tag为含末NUL18B的`ribb-visibility/1\x00`：state在PRE2段后／DocID前raw18＋u8域＋u8bound；publication在PRE2段后／VisualSequence前raw18＋LE64域，catalog在PRE2段后同26B；draw在w.bytes(pubDigest)后T(tag)＋LE32域共30B，T为LE64字节数＋正文。Legacy0全旁路，clock／ring旧流保持，不复制hint到publication，不造第三digest；精确writer见[序列化表](R42-GAME-RIBB-VISIBILITY-PLAN.md#3-独立域绑定与既有摘要)。
+
+`(*RibbonDefinition).QuoteVisibilityWork(domain)`沿原wallet：Legacy0；Game128*(1+E)+8*K，K=sum逐emitter track[0].compiledCount，不是len(keys)，无SEQS E1/K0=256。checked溢出，每真实pose一次加入c.work，与PRE2／scalarWork共守2^24，先于begin／Publish；false-pose不加工作，不改旧QuoteUpdate。
+
+PRE2新增`SnapshotForRender(input PRE2SnapshotInput)`，Input／默认Snapshot完整语义及旧位置式保持；仅effect_frame／scalar_runtime两冻结点显式用窄方法。只省当前Doc owner已知、未pub／两bound false／非retired、无live／flags无0x900、ordinal归属正确的pristine冷row；未知／半失败／已发布／active／retired／live保留。原完整预算和cap不减；真省略才同hasher包装Dfull32＋T(含NUL24B的KKWE-PRE2-RENDER-COLD-1)＋LE64实际输出N＋有序LE64 IDs，共72+8N；零省略原Dfull，仍单Info.Digest。Ribbon只省未submitted且无PosePublished的pristine derived；普通objects与已发布旧尾强门保留，不提前绑域／迟构造／弱renderer门。状态只见唯一当前表。
+
 ## Game PRE2 Visibility显式策略与身份合同
 
 [R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)覆盖standalone PublishParams与mixed opaque PRE2 node两入口；实施与验收状态只见唯一当前表。A定义`PRE2VisibilityDomain uint8`／Legacy0／Game1，统一字段`VisibilityDomain`贯穿B的ModelAsset、A的PRE2PublishInput／ModelPoseInput／ModelNodePublicationInfo／ModelPublicationInfo／PRE2EmitterSnapshot／RibbonModelSnapshot；plain另传`VisibilityPreF bool`。CompilePRE2Game仍只源版本准入，正式producer/Pub输入显式1；无PRE2为0，不借NodeDomain／GEOS ScalarState、presence或文件名选策略。七其它属性原数学／F／finite门保持。

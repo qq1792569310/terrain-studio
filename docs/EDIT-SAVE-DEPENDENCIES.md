@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game RIBB Visibility的资源、派生与保存合同
+
+[R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)使实际含RIBB的ordinary／derived在可信asset和真实Publish显式RibbonVisibilityDomain1；无RIBB／Legacy为0。RV1在现PV1外一次：GEOS RV1(PV1(N2(S1(M3(L)))))／pureFX RV1(PV1(N2(L)))，无PRE2去PV1。CompileRibbonGame仅准入；同raw物理typed／Runtime／Shared／canonical／prototype保持，pureFX双顺序canonical0＋view1，retain／catalog再比新域。
+
+KRVS每真实pose一次QuoteVisibilityWork入原c.work，K=sum compiledCount，和PRE2／scalarWork先守2^24再开始候选。原preF／clock／global及CRT／ID／RNG构造时机不变，无新RIBBF。pending／warm新Scene／reframe不重推pose／Advance／PrepareScalar／Stand或KP2V／KRVS；renderer可必要无状态Sample／按Eye重建队列，实际View继续R41已接纳status.View。
+
+010构造未posemixed的PRE2与RIBB同时按窄render资格排除pristine冷项，普通objects和已发布旧尾／活尾／retired强门保留。PRE2默认Snapshot完整，显式SnapshotForRender不改Input；真省才同Digest包72+8N，完整预算不降。010→111原ID首次F0，不提前绑域／迟构造，不删renderer身份门。完整Native→Pathing→TerrainRuntime／Special／accepted Surface-Blight与双policy／Manifest恢复、合法R36 ordinary及三族完整slot保持。
+
+HTTP保26总／24正文／2内部、8作者、18原正文与512B前缀；仅mixed2312→2360／Ready2416→2464，各加48B合法KRVS，plain2092全保。原PRE2171B／KP2V、节点／PIVT、MTLS0两层、GEOS mat1可见Layer2／隐藏3、TXAN／TGA及其它RIBB属性不改。三个brush StrokeID仍r40-shore-plateau；来源metadata独立冻结，不从got回填。公开Layer0不冒Layer2或KRVS数值，静止条带IndexCount不冒目标像素。
+
+跨Doc完整32字段差集仍R005空、R006／R008仅Asset／ModelSourceKey；Asset为真实canonical键，map texture Binding.SourceKey依Doc来源写入canonical是两字段事前依据，原30字段与每Doc Profile↔playback匹配严格。主四态289×7／UndoRedo／M／Scope／P1／暖恢复／新帧完成后Save1＋独立26成员audit，Written／ByteChanged分别只W3E／WPM；同新EXE新PID冷开只核最终redone／P1／资源／新帧和Save0，不复演作者历史。两PNG／两StrictStop，Speed0拒绝，真正速增量后pause；Save不写F／hint／执行域状态，不用Ready或旧图替新帧。
+
 ## Game PRE2 Visibility的资源、作者与保存合同
 
 [R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)使正式ordinary与实际derived在有PRE2时显式Visibility1，Legacy／无PRE2为0；CompilePRE2Game仍只源准入。完整source为PV1(N2(S1(M3(L))))或pureFX PV1(N2(L))，只外包一次；下文旧M/S/N source视作内层。canonical0物理FX缓存、同raw Definition／Runtime／Shared／prototype保持，不新cache suffix或运行State／clock／公网DTO。恢复retain／catalog除原完整键／纹理／来源门再比独立域，错误域不借same key暖迁移。

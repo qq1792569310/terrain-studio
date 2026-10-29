@@ -122,3 +122,11 @@ M18用户明确尚未交，不重问，不作TXAN、GEOS或整个目标共同前
 [R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain显式选择、PV1最外一次、同raw物理共享及原clock／候选接纳闭合真实普通／派生路径；只第7槽合法finite派生IEEE直接作>0，其它七轨数学／finite资格不扩。31主65子／唯一405点GPU与26成员保存冷开属于后续具名实施和集中功能预算，不将纸面合同或现State Ready冒验收。
 
 本附记不新增原机FP、tuple历史或配对像素大组请求。七其它属性未自动授实施，天气Game创建输入及原未闭域保持；M18尚未补交不重问、不作共同前置。阶段与允许动作仍只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)，完整目标继续、KKWE未启动。
+
+## 2026-10-29 R42续记：KRVS按已交原文推进，不新增大组索证
+
+前22134B完整旧前缀保持。[根审定](../tmp/r42-game-ribb-visibility-20261029/root/design-review-r0.json)与[A源审](../tmp/r42-game-ribb-visibility-20261029/a/design-r1.json)已覆盖77F9D0 caller、77A940先lookup后F门、local/global历史、逐f32纯值叶及775990编译交接；KRVS source+0x14C是360B与另外五轨穷尽互认的推理层，不能改写成新原PE测量。当前界定KRVS执行候选不再请求整套RIBB／CAnim或重复原文。
+
+[R42完整合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)仅新独立RIBB域、RV1与现wallet／摘要／实际条带消费；合法全full／首次F0使六cache0和原六LE64可保持，未交M18不被升级共同前置。[冷010修复](../tmp/r42-game-ribb-visibility-20261029/a/design-cold-r2.json)针对当前V3两快照正文资格，不要求原Game交付SnapshotForRender或V3作者／Save机制证据。
+
+CPU／race固定35主87子、243点独立GPU及26成员HTTP保存冷开属于具名后续实施和集中验证合同，纸面／State接纳不冒已验。HTTP两现源各加48B且保原物理，精确KRVS与有限面积由CPU／GPU分层证，不为截图扩运动／作者／成员或配对像素请求。其它五RIBB、七PRE2参数和天气实际创建输入保原范围；M18尚未交不重问，完整目标继续、KKWE未启动，状态只见[施工顶部](CONSTRUCTION-PLAN.md#当前状态)。

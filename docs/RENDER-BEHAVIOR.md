@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game RIBB Visibility与真实条带消费合同
+
+[R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)在独立RibbonVisibilityDomain1选择KRVS；CompileRibbonGame只准入，原Node／PRE2域正交。77A940先lookup，compiled0由caller写1，局部空窗F0写1／F1保，单键先更hint再F门，多键逐f32写；local续原preF／hint，global保实际slot相位且不因F0重置。signed delta先存、fallback不重算、负den只补一次当前SEQ跨度，ratio先各落f32；细节见计划，另外五属性原路。
+
+合法finite源派生KRVS只直接>0，NaN／−Inf／±0 false、+Inf true；只控制新Ribbon出生。已存在点仍积分／年龄／TTL／绘制，隐藏不加draw gate丢尾；renderer只消费冻结属性、WORD／strip／每层／队列，空行仍原kind3。合法RIBB恒full，六cache0／Clone reset和ring六LE64保持；不以未交M18添加初值机制。
+
+RV1仅真实Game＋RIBB最外、PV1在内；state／publication／snapshot／可信asset新域逐一同，旧flight持自身冻结根。Legacy0原字流，Game1现digest增量见[接口](INTERFACES.md#game-ribb-visibility独立策略与冷快照合同)，不新增shader／SPV／buffer或公网visibility读面。
+
+合法010派生mixed已构造但未pose，两个render快照共同省pristine冷项：PRE2显式SnapshotForRender，Ribbon未submitted且无PosePublished。默认PRE2 Snapshot完整，真省才72+8N mode包装现Info.Digest、零省原Digest；普通对象／已发布／bound／活尾／retired和renderer身份门保留，010→111原ID首次F0而非再构造。实际相机仍取已接纳status.View。
+
+唯一GPU为2raw／3view、3pose／World X0/32/64、512²单scene/copy，3完整kind3 row／N-HG-HL shortsort、2Ribbon＋4ground=6runs／0GEOSstorage、40vertices／12indices／64B push和243点tol0。CPU/GPU三pose证有限面积，HTTP保原静止条带可退化，不能用IndexCount冒逐目标像素可见或原机gold。当前实施／验收只见唯一当前表。
+
 ## Game PRE2 Visibility与实际粒子消费合同
 
 [R41合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain1在两实际入口选择77D350 KP2V，Node0/1与Visibility0/1正交。每次pose先1，nil／compiled0／local空window为1，单键即使preF1也写；local F0首／F1旧hint、global历史忽略F重置，兼容SEQ−1及冷F1边界按计划分域。四mode逐f32与实际右槽保A.Value／A.Out／B.In／B.Value，Hermite合法中点Game+.5／旧−.125是本轮触发。原七PRE2属性、RIBB、节点／TXAN／Scalar消费者不扩。

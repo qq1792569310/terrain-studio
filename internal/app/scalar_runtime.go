@@ -409,7 +409,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
-	snapshot, err := candidate.Snapshot(mdx.PRE2SnapshotInput{Stamp: stamp})
+	snapshot, err := candidate.SnapshotForRender(mdx.PRE2SnapshotInput{Stamp: stamp})
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}

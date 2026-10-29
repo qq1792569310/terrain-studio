@@ -153,9 +153,16 @@ func ribbonByte(v float32) uint32 {
 	}
 	return uint32(int64(math.Trunc(float64(v)*255+.5))) & 255
 }
-func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32) {
+func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain) {
 	F := c.flags&1 != 0
-	if e.tracks[0] == nil || e.tracks[0].compiledCount == 0 {
+	if domain == RIBBVisibilityGame {
+		if v, write := ribbonGameVisibility(e.tracks[0], c, seqs, periods, &r.trackCache[0]); write {
+			r.flags &^= 1
+			if v > 0 {
+				r.flags |= 1
+			}
+		}
+	} else if e.tracks[0] == nil || e.tracks[0].compiledCount == 0 {
 		r.flags |= 1
 	} else if v, _, w := ribbonSample(e.tracks[0], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[0]); w {
 		r.flags &^= 1

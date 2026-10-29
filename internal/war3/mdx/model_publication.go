@@ -85,6 +85,10 @@ func (p *ModelPublication) rehash() {
 		h.Write([]byte(pre2VisibilityTag))
 		put(uint64(p.info.VisibilityDomain))
 	}
+	if p.info.RibbonVisibilityDomain == RIBBVisibilityGame {
+		h.Write([]byte(ribbVisibilityTag))
+		put(uint64(p.info.RibbonVisibilityDomain))
+	}
 	put(uint64(uint32(p.info.VisualSequence)))
 	put(uint64(uint32(p.info.VisualFrameMS)))
 	for _, g := range p.globals {

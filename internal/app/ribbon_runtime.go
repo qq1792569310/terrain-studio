@@ -391,6 +391,20 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 		if m.ribbon == nil {
 			return nil
 		}
+		if pose {
+			asset, present := d.assets[m.asset]
+			if !present || asset.Ribbon == nil {
+				return errors.New("Ribbon报价缺少同逻辑来源定义")
+			}
+			visibilityWork, e := asset.Ribbon.QuoteVisibilityWork(asset.RibbonVisibilityDomain)
+			if e != nil {
+				return e
+			}
+			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibilityWork})
+			if e != nil {
+				return e
+			}
+		}
 		calls := uint32(0)
 		if pose {
 			calls = 1
@@ -533,7 +547,7 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		if m.definition != nil {
 			hooks.PublishPRE2Node = func(node *mdx.ModelNodePublication) error { return c.system.PublishModelNode(m.key, node) }
 		}
-		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain}, hooks); e != nil {
+		if e = candidate.Publish(mdx.ModelPoseInput{InstanceWorld: m.world, Camera: camera, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, RibbonVisibilityDomain: asset.RibbonVisibilityDomain}, hooks); e != nil {
 			return e
 		}
 	}
@@ -565,6 +579,10 @@ func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, c
 	for _, index := range orderedShoreChunks(chunks) {
 		for _, m := range chunks[index] {
 			if m.ribbon != nil {
+				// 宿主只提交成功候选；未pose的派生冻结体尚未绑定，实际pose必置此位。
+				if m.publication != nil && !m.publication.Info().PosePublished {
+					continue
+				}
 				states = append(states, m.ribbon)
 			}
 		}
