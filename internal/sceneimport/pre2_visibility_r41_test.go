@@ -192,7 +192,7 @@ func TestR41SceneGamePRE2VisibilityViews(t *testing.T) {
 				} else if game.Key != legacy.Key || game.PRE2 != legacy.PRE2 || len(i.modelCache) != 1 {
 					t.Fatal("pureFX策略拆canonical物理单槽")
 				}
-				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v5", base))
+				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v6", base))
 				if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(base, true), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.SourceKey == base {
 					t.Fatal("正式source未最外一次PV1")
 				}

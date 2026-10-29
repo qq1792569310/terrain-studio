@@ -182,10 +182,11 @@ func TestR49GameNodeLockZConsumers(t *testing.T) {
 			base[i] = byte(i + 1)
 		}
 		got := GameClassicNodeSourceKey(base)
-		const want = "c4e259e0d466279462ac4ee37aa43443094e8bdcf59d8966143c7b3b212b701d"
+		const want = "2bbee35e28c72882f6106929543d7cc2def900ed7a815a13bcdb1de94c5ff858"
+		const previous = "c4e259e0d466279462ac4ee37aa43443094e8bdcf59d8966143c7b3b212b701d"
 		const old = "b5c59a4de498b50e06adbc69d61833275b5289d53250f50df057dddfacbc7b6f"
-		if hex.EncodeToString(got[:]) != want || hex.EncodeToString(got[:]) == old || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key {
-			t.Fatal("节点v5逻辑身份或特效物理身份不符")
+		if hex.EncodeToString(got[:]) != want || hex.EncodeToString(got[:]) == previous || hex.EncodeToString(got[:]) == old || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key {
+			t.Fatal("节点v6逻辑身份或特效物理身份不符")
 		}
 	})
 }

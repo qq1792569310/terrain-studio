@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R61限定验收维护已保存，现为[PRE2构造RGB最小需求说明维护](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r60r61-pre2构造rgb低byte边界)，并行只读GEOS顶点／normal及材质状态候选调查；不预授后继产品。完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 实际产品[0.17.35](ACCEPTANCE-0.17.35.md)，来源5933b32d、CLI／PE .35／AMD64；后置维护不替代实际构建。 |
-| 阶段 | [R61收口](../tmp/r61-native-pre2-tail-20261030/root/closure-r0.json)及四文档验收维护已由根保存；当前只授RGB需求末尾追加与本表相关字段维护。GEOS顶点／normal和材质状态仍只读候选，不是产品授权。 |
-| 基线提交 | 当前维护基线为R61收口提交`4244082fee6f7d5caf6439c1ffd06d995fbdcd19`，根交付clean；R61测试及实际产品仍来源`5933b32d70c19a7f1ff17961c9f6091e1b28ddf5`，后置说明维护不替代该构建。 |
-| 允许的未提交改动 | 仅`docs/NATIVE-EVIDENCE-REQUEST-R17.md`末尾按日期追加RGB低byte需求及本表顶部相关字段；R17全部历史前缀、已封R61报告／计划及其余源码／测试／合同／报告／gold／reference／expected冻结。 |
-| 本批白名单 | C说明性维护两文件，根源审后单独串行保存；不改Version，不授产品／测试或功能验证。C沿sol max，不派生。 |
-| 下一步 | 根审并单独保存本次两文件；沿现有证据审定GEOS顶点／normal及材质状态只读候选，RGB按最小资料条目等待。完整模块审定后再定产品计划，不预填R62、版本、实现SHA或通过，不转KKWE。 |
-| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不文件hash、读写／stat配置、取原PE／IDA／原软件新证或改第三方；R51旧拒清不重试／不绕过。 |
-| 待证假设 | RGB只需九处转换的有限越界／±Inf实际低byte类别及必要调用边，整数位宽非独立阻塞，不加源范围门或仅小有限产品子集。R47／R52／R54／环境灯桥沿原条目；R61既有sqrt特殊返回未现场承证不增通用门。只读候选不外推全项目已无其它可做项或完整视觉完成。 |
-| 最近验证 | 本次仅两文档静态文义／新链接对照，无Go或功能执行。[0.17.35报告](ACCEPTANCE-0.17.35.md)保CPU／race六终态、11点GPU及作者／暖恢复／Save审计／同EXE冷开首轮通过原结果；清理未闭、4候选153658808B保留，tmp快照10627258B／337文件／128MiB非实时，共享cache除外。 |
+| 轮次 | [R62 Game普通GEOS≥4成员组平均](R62-GAME-GROUP-AVERAGE-PLAN.md)28路径已由根整批批准，进入完整实施；完整War3 1.27视觉目标继续，KKWE未启动。 |
+| 版本 | 目标0.17.36，C已完成Version字面量／冷suffix v6；尚无本轮实际产品／功能结果，最近实际产品及限定验收仍为[0.17.35](ACCEPTANCE-0.17.35.md)，来源5933b32d、CLI／PE .35／AMD64，维护不替代实际构建。 |
+| 阶段 | [根整批批复](../tmp/r62-native-group-average-20261030/root/batch-approval-r0.json)已审完整N≥4分支、28路径／31终态／唯一20点合同，A／B并行完整实施后冻结，C十六路径完成、仅源码／字面量／文档复核。统一源审保存前不冒功能通过。 |
+| 基线提交 | RGB需求维护已保存为`bebf82e00c3e7a886ec38bc2dcd78ca27c746ea9`，根交付clean；R61实际测试／产品来源仍5933b32d，旧报告及tmp工具各保原来源，不预填R62实现／验收SHA。 |
+| 允许的未提交改动 | 仅R62第2节28路径：A核／完整定义／直接测试，B逻辑source／直接测试／版本资源，C Version／冷suffix／九旧scene当前期待及五合同。R17、D02／AGENTS、已封报告／计划／gold／reference保持；旧v1／v2／v3／v4对照不改。 |
+| 本批白名单 | A5／B7／C16共28路径整批已授，见[R62第2节](R62-GAME-GROUP-AVERAGE-PLAN.md#2-精确写集)与根批复；C仅R49来源断言补一次拒旧v5，不增C主或九文件矩阵。A／C sol max、B terra max，不派生。 |
+| 下一步 | 完整实现／获准格式与脚本语法静态后冻结，根统一源审保存，再集中固定三包三组9主22子／31终态CPU／fresh race、另1主20点GPU与实际.36产品作者／暖恢复／Save审计／同EXE冷开。根已沿R61适配十二工具／runner／固定选择，三模式首函数前绑定同一oracle；静态准备不冒函数已执行。 |
+| 禁做项 | owner不独立build／gopls、测试函数／产品／GPU／HTTP、Git或清理；A仅kernel／新test必要gofmt同批一次，B仅两新test同次gofmt及版本PS解析一次，显式继承根环境，C无Go／gofmt。不超28路径，不扩1／2／3或零资格、normal／shader、新轴／API／clock／预算，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不试／不绕过。 |
+| 待证假设 | 只修整个Game合法N≥4／全12分量逐f32加后真除法，不称整个12E200已修；未改分支、未访Bone scratch及原FP不升共同前置。三处当前身份v6，NodePose v3／SharedKey／ABI保持；20点仅事前几何，非实际GPU或原机像素。RGB／R47／R52／R54／环境灯桥原边界保持。 |
+| 最近验证 | [根范围裁定](../tmp/r62-native-group-average-20261030/root/scope-decision-r0.json)及[独立几何复核](../tmp/r62-native-group-average-20261030/root/geometry-review-r0.json)不冒GPU；[C复核](../tmp/r62-native-group-average-20261030/c/source-review-r0.json)仅Version／冷suffix／九旧测试当前字面及五文档，无Go。A／B静态按实际原件另记，尚无集中功能结果。[工具准备](../tmp/r62-native-group-average-20261030/root/tool-preparation-r0.json)六PS解析0／Python AST0、准备时函数／构建0；[环境](../tmp/r62-native-group-average-20261030/root/environment-r0/result.json)实际本轮off／新.36槽及Go前目录错误保原。[0.17.35](ACCEPTANCE-0.17.35.md)与清理未闭保原范围，tmp128MiB共享cache除外。 |
 
 ## 本次维护更正记录
 

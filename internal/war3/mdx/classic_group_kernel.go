@@ -40,6 +40,19 @@ func classicGroupForNodeDomain(bones []ClassicMatrix48, members []uint32, domain
 		}
 	default:
 		out = a
+		if domain == ClassicNodeGameArithmetic {
+			// Game的≥4成员分支逐次落f32，全部12分量最终真除；Legacy保原倒数策略。
+			for _, id := range members[1:] {
+				for i := range out {
+					out[i] = float32(out[i] + bones[id][i])
+				}
+			}
+			divisor := float32(uint32(len(members)))
+			for i := range out {
+				out[i] = float32(out[i] / divisor)
+			}
+			return out, nil
+		}
 		for _, id := range members[1:] {
 			for i := range out {
 				out[i] = float32(float64(out[i]) + float64(bones[id][i]))

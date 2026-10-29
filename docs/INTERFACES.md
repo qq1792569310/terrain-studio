@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R62 Game≥4成员组平均接口合同
+
+[R62计划](R62-GAME-GROUP-AVERAGE-PLAN.md)仅在现classicGroupForNodeDomain的Game合法N≥4分支，按成员源序／重复项对全部12分量逐f32相加，再真f32除以现f32 count；私有签名不变，不冻结倒数再乘、不加finite结果门或NaN替身。Legacy／KKWE、1／2／3及外0／内0现资格保持，不新增策略轴／API／字段／状态／clock／预算。
+
+ClassicDefinition当前Game FullKey、现逻辑source及scene冷suffix同步v6；NodePose独立raw source＋plan v3未变，SharedKey／ABI1／RuntimeSourceKey／物理FX原型保持。现sample proof／snapshot完整定义、source、token／lease及恢复Info门承接结果，旧packet持旧正文，组scratch不进Save。未访Bone scratch、未改分支／原FP不升本模块共同前置；授权与阶段只见施工表。
+
 ## R61 PRE2 Tail调用算序合同
 
 [R61计划](R61-NATIVE-PRE2-TAIL-PLAN.md)仅统一现私有pre2TailCorners的完整19E1D0调用算序，签名不变。先逐f32形成远端中心，各XY平方先f32、相加再f32并保+0；19F4E0以raw DWORD和3f800000比较选择1或原平方值，不能替换成普通浮点max。沿既有math.Sqrt计算后先落f32长度，再分别落f32的scale／length、两个宽积及四角末加减；所有输入同次序，不保finite旁路、新fallback或NaN规范化。

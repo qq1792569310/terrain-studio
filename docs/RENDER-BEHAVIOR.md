@@ -2,6 +2,12 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R62 Game≥4成员组平均消费合同
+
+[R62计划](R62-GAME-GROUP-AVERAGE-PLAN.md)以同源五个实际被引用BONE的单键平移`[9437184,0,0,0,0]`，经共同NodePose、Classic Sample至一个RigidWorld和一个VertexGroups GEOS；原组Tx49e66666、旧49e66667，配源vertex.x=−1887436.875得到−.125／0。原Game单WORLD／CPU palette与V3 shader选组分层，不把两种实现名称等同。
+
+CPU核真实组／normal分路／完整矩阵页、绑定、push及两个run，旧flight／暖cache／完整来源隔离沿现门，模拟完成不冒GPU。唯一GPU共用公开源、512²正交视图和20点（18差异红／一共同红／一背景绿），独立表先冻、同token实际draw／copy／完成／Present另验；直接Renderer视图不放宽公开Host相机。normal、UV、WORD、shader与1／2／3旧核不改，HTTP作者／暖恢复／Save冷开另层承证，不冒原机配对图、整个12E200或完整视觉已闭；授权与阶段只见施工表。
+
 ## R61 PRE2 Tail完整算序消费合同
 
 [R61计划](R61-NATIVE-PRE2-TAIL-PLAN.md)以完整19E1D0 Tail caller逐f32平方／和／长度store／除法／宽积／角点消费现R58方向与stage scale；19F4E0保raw DWORD选择，不把内部IEEE统一改1或整quad替身。原math.Sqrt依赖保持，不据此声称原MSVCR120特殊返回已测；XYQuad／Head、出生／stage、排序、UV／normal／颜色／WORD及shader不改。
