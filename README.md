@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R59 PRE2完整阶段采样计划](docs/R59-NATIVE-PRE2-STAGE-PLAN.md)沿完整1A1040闭合ratio／四byte／scale及repeat采样逐f32落点，构造duration／RGB两项另留，不新增策略轴；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R59 PRE2完整阶段采样计划](docs/R59-NATIVE-PRE2-STAGE-PLAN.md)沿完整1A1040闭合ratio／四byte／scale及repeat采样逐f32落点，构造duration／RGB两项另留，不新增策略轴；实际来源、独立atlas控点及公开保存冷开见[0.17.33报告](docs/ACCEPTANCE-0.17.33.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R58 PRE2绘制48B变换计划](docs/R58-NATIVE-PRE2-DRAW-PLAN.md)沿三个已交原叶修现有draw export的逐f32组合／point／direction，保私有出生数学、GEOS与普通角点，不新增策略轴；实际来源、小场GPU及公开保存冷开证据见[0.17.32报告](docs/ACCEPTANCE-0.17.32.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
