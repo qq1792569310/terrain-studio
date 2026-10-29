@@ -53,3 +53,9 @@ D02／AGENTS／R17、旧报告／gold／expected冻结，R52两叶与R54三类�
 不新增独立GPU夹具；[R55 GPU](ACCEPTANCE-0.17.30.md)只沿原运动／18点范围引用，不冒R56新像素。新.31真实产品HTTP／作者四态／同Doc暖恢复／Save审计／同EXE新PID冷开复用R55／R45六份HTTP与六份审计临时源、原冻结输入，只适配版本／轮次。HTTP承公开接线和持久化，新语义确值由直接CPU承证，不冒原机配对图或完整视觉目标完成。
 
 本轮tmp上限128MiB、共享cache除外；二进制／持久raw／PNG／Save仅bin/0.17.31新槽，test.exe／buildwork在verification新槽。整批实施后owner仅继承[root本轮环境](../tmp/r56-native-pre2-step-20261030/root/environment-r0/result.json)做必要格式／生产包build／受改test一次gopls，实际telemetry／cache按回执范围，不外推逐子进程或gopls filecache全部观测。根集中功能验收；R51旧拒清不触碰／重试／绕过，不文件hash，不读写或stat配置，不取原PE／IDA／原软件新证。
+
+## 5. 实际验收入口与记录
+
+实际执行沿[root入口](../tmp/r56-native-pre2-step-20261030/root/run-related-r0.ps1)和[固定selection](../tmp/r56-native-pre2-step-20261030/root/selection-r0.json)，新期望为测试内事前字面值，R55暖尾单子只读原表；公开流程沿[root实际manifest](../tmp/r56-native-pre2-step-20261030/root/http-frozen-manifest-r0.json)复用十二临时源和原R45冻结输入。
+
+实际来源、首轮CPU／race、新语义消费与模拟完成票据、HTTP真实呈现／保存冷开、静态证据限制及清理边界见[0.17.31限定验收报告](ACCEPTANCE-0.17.31.md)和[根收口原件](../tmp/r56-native-pre2-step-20261030/root/root-closure-r0.json)；即时阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，本计划不另复制进度。
