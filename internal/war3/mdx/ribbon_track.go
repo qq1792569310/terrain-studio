@@ -153,7 +153,7 @@ func ribbonByte(v float32) uint32 {
 	}
 	return uint32(int64(math.Trunc(float64(v)*255+.5))) & 255
 }
-func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain) {
+func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, domain RIBBVisibilityDomain, scalarDomain RIBBScalarDomain) error {
 	F := c.flags&1 != 0
 	if domain == RIBBVisibilityGame {
 		if v, write := ribbonGameVisibility(e.tracks[0], c, seqs, periods, &r.trackCache[0]); write {
@@ -173,10 +173,18 @@ func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonContro
 	if r.flags&3 != 3 {
 		r.ready = false
 	}
-	if v, _, w := ribbonSample(e.tracks[1], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[1]); w {
+	if scalarDomain == RIBBScalarGame {
+		if v, w := ribbonGameScalar(e.tracks[1], c, seqs, periods, &r.trackCache[1]); w {
+			r.above = v
+		}
+	} else if v, _, w := ribbonSample(e.tracks[1], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[1]); w {
 		r.above = v[0]
 	}
-	if v, _, w := ribbonSample(e.tracks[2], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[2]); w {
+	if scalarDomain == RIBBScalarGame {
+		if v, w := ribbonGameScalar(e.tracks[2], c, seqs, periods, &r.trackCache[2]); w {
+			r.below = v
+		}
+	} else if v, _, w := ribbonSample(e.tracks[2], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[2]); w {
 		r.below = v[0]
 	}
 	if _, v, w := ribbonSample(e.tracks[3], c.sequence, c.frame, c.globals, periods, seqs, F, true, &r.trackCache[3]); w {
@@ -187,7 +195,16 @@ func (r *ribbonRing) publishProperties(e ribbonEmitterDefinition, c ribbonContro
 	if v, _, w := ribbonSample(e.tracks[4], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[4]); w {
 		r.argb = r.argb&0xff000000 | ribbonByte(v[2])<<16 | ribbonByte(v[1])<<8 | ribbonByte(v[0])
 	}
-	if v, _, w := ribbonSample(e.tracks[5], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[5]); w {
+	if scalarDomain == RIBBScalarGame {
+		if v, w := ribbonGameScalar(e.tracks[5], c, seqs, periods, &r.trackCache[5]); w {
+			alpha, err := ribbonGameAlphaByte(v)
+			if err != nil {
+				return err
+			}
+			r.argb = r.argb&0xffffff | alpha<<24
+		}
+	} else if v, _, w := ribbonSample(e.tracks[5], c.sequence, c.frame, c.globals, periods, seqs, F, false, &r.trackCache[5]); w {
 		r.argb = r.argb&0xffffff | ribbonByte(v[0])<<24
 	}
+	return nil
 }

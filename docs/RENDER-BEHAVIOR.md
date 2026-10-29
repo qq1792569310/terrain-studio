@@ -2,6 +2,23 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## Game RIBB 三scalar与上下沿、alpha消费合同
+
+[R43合同](R43-GAME-RIBB-SCALARS-PLAN.md)使独立RibbonScalarDomain1选择普通kind4的KRHA/KRHB/KRAL；Node/PV/RV均独立，Game编译不自动选执行域。flags&4的kind1降级profile不在本合同，不凭Target或Node位补该char。下列是审定行为，功能状态只见唯一当前表；下文R42等source只述现RS1内层。
+
+| 合同项 | 审定行为 | 消费与证据边界 |
+|---|---|---|
+| 三caller | nil/compiled0保静态/前值；空窗F0写0/F1无写；单键先lookup再F门；多键四mode写 | 保local/global真实hint与原delta/fallback/den。KRVS默认1、KP2V单键每pose复制不混用，KRCO/KRTX不换核。 |
+| 真实值叶 | Hermite中点3/8对旧1；组合64/32/1为24/12/alpha96对64/32/255 | Above/Below进入上下沿，KRAL进入PackedARGB与32B push，不以冷定义或空strip冒消费。 |
+| alpha | write时q=f32(f32(v*255)+.5)，finite [0,2^32)截断low8，支持q域内负v与uint上半区 | 不clamp v/byte；域外typed Unsupported/Abort，F1 no-write不转换，静态/ribbonByte/KRCO保持。 |
+| 非finite高度 | 仅新ScalarGame+Node0+flags3+world后ready，在该node ReadTick前拒绝非finiteheight | 首dt0仍会insert，窄门有实际触发；Node1原IEEE、hidden/readyfalse与旧尾不扩拒，不加全局finite门。 |
+| 身份/旧帧 | snapshot/pub/asset新轴全体同值，RS1最外、同raw物理共享，Game marker15B沿原hash/receipt | Legacy0原流、clock/ring六LE64保持，catalog真实writer是model_recovery；旧flight不借新域篡改。 |
+| 冷010与reframe | 复用两SnapshotForRender点及known-pristine Ribbon条件，010→111同ID/F0 | 无提前bind/迟构造；pose=false不重求三scalar，必要无状态几何Sample/按Eye重排可做，仍status.View。 |
+
+唯一GPU合同为1raw/2view、512²单scene/copy、三真实Tick0/250/500与World X0/32/64。visual Frame1 held不冒动画Frame0/250/500，低层Speed0不授HTTP。G/L固定Node0/PV0/RV1，只RS1/0差，完整40vertices/12indices/64B push、恰2条kind3 row×6DWORD、q20=0、2Ribbon+4ground=6runs、modelStorage0B。Input/快照目录与Sorted完整row严核；Prefix只按真实目录重组排后行，不称额外原始pre-sort旁录。
+
+六个9×9 patch共486点：两个Game内灰RGBA(96,96,96,195)每通道tol1，其余两黑两白tol0，无额外背景样点；真实R8G8B8A8_UNORM/混合因子/附件/push与receipt同体，精确相机/patch见计划。容差事前固定，不因got改相机/颜色/材料。HTTP静止条带可退化，IndexCount不冒有限面积；三pose CPU/GPU与公开新帧/保存分层，PNG非原Game像素gold。失败仅候选不接纳，不回滚先行globalStep/作者，不把旧图标新revision。
+
 ## Game RIBB Visibility与真实条带消费合同
 
 [R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)在独立RibbonVisibilityDomain1选择KRVS；CompileRibbonGame只准入，原Node／PRE2域正交。77A940先lookup，compiled0由caller写1，局部空窗F0写1／F1保，单键先更hint再F门，多键逐f32写；local续原preF／hint，global保实际slot相位且不因F0重置。signed delta先存、fallback不重算、负den只补一次当前SEQ跨度，ratio先各落f32；细节见计划，另外五属性原路。

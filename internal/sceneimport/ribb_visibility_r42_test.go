@@ -128,7 +128,7 @@ func TestR42SceneGameRIBBVisibilityViews(t *testing.T) {
 				}
 				base = render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v2", base))
 				base = r41SceneVisibilitySource(base, spec.HasPRE2)
-				if game.SourceKey != r42SceneRibbonSource(base, true) || game.SourceKey == base {
+				if game.SourceKey != r43SceneRibbonScalarSource(r42SceneRibbonSource(base, true), true) || game.SourceKey == base {
 					t.Fatal("RV1没有在完整PV1外仅包一次", id)
 				}
 				cost := i.modelBank().cost

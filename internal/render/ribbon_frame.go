@@ -40,6 +40,9 @@ type ribbonFrame struct {
 }
 
 func validateRibbonAsset(a ModelAsset) error {
+	if a.RibbonScalarDomain != mdx.RIBBScalarLegacy && a.RibbonScalarDomain != mdx.RIBBScalarGame || a.RibbonScalarDomain != mdx.RIBBScalarLegacy && a.Ribbon == nil {
+		return fmt.Errorf("%w：模型RIBB三标量域无效或没有实际RIBB", ErrConflict)
+	}
 	if a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame || a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && a.Ribbon == nil {
 		return fmt.Errorf("%w：模型RIBB可见性域无效或没有实际RIBB", ErrConflict)
 	}
@@ -316,6 +319,9 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 		if m.RibbonVisibilityDomain != source.asset.RibbonVisibilityDomain {
 			return fmt.Errorf("%w：RIBB实际带状可见性域与逻辑来源不同", ErrConflict)
 		}
+		if m.RibbonScalarDomain != source.asset.RibbonScalarDomain {
+			return fmt.Errorf("%w：RIBB实际三标量域与逻辑来源不同", ErrConflict)
+		}
 		actual, submitted := requested[k]
 		if submitted && actual != (modelSourceID{a, key}) || p.eligible[k] != (submitted && m.SubmitEnabled) {
 			return fmt.Errorf("%w：RIBB实际提交目录不闭合", ErrConflict)
@@ -416,6 +422,9 @@ func (r *Renderer) ribbonInput(pub *mdx.ModelPublication, f *classicFrame, k der
 	if i.RibbonVisibilityDomain != source.asset.RibbonVisibilityDomain || i.RibbonVisibilityDomain != m.value.RibbonVisibilityDomain {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：共同publication带状可见性域与真实RIBB来源不同", ErrConflict)
 	}
+	if i.RibbonScalarDomain != source.asset.RibbonScalarDomain || i.RibbonScalarDomain != m.value.RibbonScalarDomain {
+		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：共同publication三标量域与真实RIBB来源不同", ErrConflict)
+	}
 	if !pub.MatchesSource(di.SourceSHA, di.Format, di.Target) || i.RibbonDefinitionKey != di.Key || i.Key.DocID != r.scene.docID || i.Key.ModelInstanceID != k.id || i.Key.Generation != k.generation || i.Digest != m.value.PublicationDigest || i.DocID != f.ribbon.info.DocID || i.Revision != f.author || i.TerrainOrder != f.terrain.order || i.SimulationRevision != f.simulation || i.SampleSerial != f.sample || i.PosePublishSerial != f.ribbon.info.PosePublishSerial || i.CameraRevision != f.camera {
 		return mdx.ClassicSampleInput{}, fmt.Errorf("%w：RIBB共享publication不是同源同事件", ErrConflict)
 	}
@@ -476,13 +485,17 @@ func (r *Renderer) appendRibbonModel(f *classicFrame, k derivedModelKey, source 
 	return nil
 }
 
-func ribbonDrawHash(d *ribbonDraw, pub [32]byte, domain mdx.RIBBVisibilityDomain) AssetKey {
+func ribbonDrawHash(d *ribbonDraw, pub [32]byte, domain mdx.RIBBVisibilityDomain, scalar mdx.RIBBScalarDomain) AssetKey {
 	w := newSnapshotDigest("v3/ribbon-world-word16-u32/draw/1\x00")
 	e := d.emitter
 	w.bytes(pub[:])
 	if domain == mdx.RIBBVisibilityGame {
 		w.bytes([]byte("ribb-visibility/1\x00"))
 		w.u32(uint32(domain))
+	}
+	if scalar == mdx.RIBBScalarGame {
+		w.bytes([]byte("ribb-scalars/1\x00"))
+		w.u32(uint32(scalar))
 	}
 	w.bytes(e.DefinitionKey[:])
 	w.u64(e.ModelInstanceID)
@@ -553,7 +566,7 @@ func (r *Renderer) finishRibbonFrame(f *classicFrame, tokens modelTokens) error 
 				}
 				l.descriptor = layerDescriptor(l.source.Layer, token, 255)
 			}
-			d.hash = ribbonDrawHash(d, m.value.PublicationDigest, m.value.RibbonVisibilityDomain)
+			d.hash = ribbonDrawHash(d, m.value.PublicationDigest, m.value.RibbonVisibilityDomain, m.value.RibbonScalarDomain)
 			w.bytes(d.hash[:])
 		}
 	}

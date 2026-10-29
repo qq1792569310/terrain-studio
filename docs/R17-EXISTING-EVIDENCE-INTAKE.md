@@ -168,3 +168,27 @@ M18明确尚未交，不重问，也不作为本轮／全项目共同blocked；P
 [A冷快照源审](../tmp/r42-game-ribb-visibility-20261029/a/design-cold-r2.json)和C宿主链核现V3合法010已构造mixed却未pose，PRE2／RIBB两render门都需闭合。SnapshotForRender仅省pristine冷正文、默认完整Snapshot保原，真省才72+8N包既有Digest；这是当前V3消费资格修复，不反推原Game拥有该API或历史保存机制。
 
 本附记只归并既交资料与审定合同，没有新增原机／PE／IDA／hash或产品验收。KRVS当前算法链不重索整套RIBB；M18尚未交不重问、不共同前置，原机FP／配对像素、其它五RIBB／七PRE2属性及天气Game创建输入仍按各域未证边界。完整Goal active、KKWE未启动，状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29 R43续记：KRHA／KRHB／KRAL既交链与普通kind4限定
+
+前33644B完整旧前缀保持。[根候选审定](../tmp/r43-game-ribb-scalars-20261029/root/candidate-review-r0.json)、[R42后继源审](../tmp/r42-game-ribb-visibility-20261029/a/next-native-gap-audit-r0.json)及[A完整设计](../tmp/r43-game-ribb-scalars-20261029/a/design-r0.json)归并已交77F9D0→77F8B0两height独立写门、77F7A0 alpha caller、77A940／77A720选点/值叶及19C0D0／19C120／19C0F0真实setter。83B440 tag和775990→7862E0／786300／7862A0的头/唯一callee特征，与780570／784EA0字段复制报告按各自层级采用；三段27B完整正文仍不冒逐条ABI机器码已闭。旧effects-stage2误名按JSON实际result.address/code辨认，代理没有新跑原PE／IDA／原软件或文件hash。
+
+合法finite Hermite中点Game3/8与旧1实际进入上下沿及alpha96/255，已足以审定本轮受限完整模块。已交774930／774A60／776010默认kind4、flags&4转kind1并降最高linear；本域只普通kind4，不从Target／Node／SourceVersion猜未知loader char，也不扩flags&4 profile或kind0。R34裸表与旧报告文字冲突时保已封原字节/实参槽，不据后者改裸表。KRVS仍独立默认1，KRCO/KRTX未随三个scalar自动授修。
+
+[根消费者裁定](../tmp/r43-game-ribb-scalars-20261029/root/consumer-boundary-decision-r0.json)明确：KRAL仅实际write按q=f32(f32(v*255)+.5)，q finite [0,2^32)截断low8，域外typed Unsupported/Abort；这不是原Game异常ftoui全域实证。Node0仅新ScalarGame＋flags3＋world后ready＋非finiteheight在该node ReadTick前受控拒绝，Node1 IEEE／hidden旧尾保原。失败不回滚已提交作者或先行globalStep，旧图不标新revision。
+
+[R43正式合同](R43-GAME-RIBB-SCALARS-PLAN.md)固定独立Scalar域四有效carrier、RS1在RV/PV外一次、同raw物理共享、现wallet报价与真实ordinary/derived/混合、作者/恢复/保存冷开链；纸面合同不冒本轮功能。M18尚未补交不重问、不共同前置；完整ftoui异常、三短compiler全文、KRCO/KRTX余链、原机FP/配对像素及天气Game创建输入仍按各域边界。完整Goal active，KKWE未启动，状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+
+## 2026-10-29 R43新交付更正：限定M18已收与后继候选分域
+
+前35934B完整前缀（包括此前R43追加）保持。依据[新交付根裁定](../tmp/r43-game-ribb-scalars-20261029/root/new-delivery-decision-r0.json)、[根Git索引](../tmp/r43-game-ribb-scalars-20261029/root/war3dll-git-intake-r0.json)及[逐文件历史](../tmp/r43-game-ribb-scalars-20261029/root/war3dll-file-history-r0.json)，研究HEAD现e5e513ba6e0ea4e242b356e466b83beb4c91a03f；8dc91d6宽起点至该HEAD累计395提交／241文本，原394／240和14工作区文本索引保原。根与A/B/D只读核143行来源metadata、319旧保护无差；e5e较已审605a新增的三路径仅V3复述／入口，没有新原机证据。其沿旧草稿复述“M18未交”不能反向覆盖本更正；C未运行Git，均未新跑原PE／IDA／原软件或文件hash。
+
+原“普通type0/3 M18尚未补交”的状态现更正：788B20新增元素清9 DWORD＋WORD（明确范围见既有docs80/89，由93/94映射接上）、93/94元素映射、788710→788810→8210/8270→7781C0 clone链、选择性复制跳过+0x20及reset保数组清F均已收，足以进入限定TRS持久hint设计。这不等于40B记录全部清零，compiled TrackSlot未初始化padding或80B结果记录也不能替代该状态。当前V3仍无持久节点cursor，产品实现及非单调历史验收未做；不能把实现未做再记为用户外部未交，不再索用户，也不作R43前置。此结论不外推全部M18类型已闭。
+
+KRTX新增静态可达候选：234/238/241给786320→780AF0硬compiled interp0、784E70按word复制，77F970→77D290→77CF60→19C500→19ADE0已闭UV消费。合法纯RIBB、keys0/2、values1/2、Frame1、SEQ0..2、Rows1/Columns4、raw mode1/gid−1时，原机compiled0取slot1/v0=1/4，V3保mode1的空叶取slot0/v0=0。旧R42后继“非零mode空叶故无差异”的总括只按编译资格收窄，低层空叶事实保持；原审计／计划／报告不改，本候选另轮设计，不生成raw/test/GPU或扩大R43。
+
+PREM 775850→785D30 compiled槽及775B60→786040 ID注册补齐源到编译对象；AddWeatherEffect名字／签名→1DA650→76D8E0→7453F0正证已收，撤销名字到pointer小缺项。199E10完整getter及默认1已收，不重索、不称RNG。所选PREM Path同实例factory/runtime/draw/释放、Game天气创建／启用条件及顺序、Fog上游／动态FoW、局部灯／附件与lit FX实际draw空间仍分域保留。D3D8灯端点与137/139/141分域已收；dirty材料只按工作区层入账。
+
+176/193系数、261锁Z恒NaN、283四表／40B和48B实参及根列其余冲突只登记，不据相冲文字改产品或覆盖原表。受影响现行页仅[R43计划新交付更正](R43-GAME-RIBB-SCALARS-PLAN.md#12-2026-10-29新交付复核与范围更正)、[施工顶部](CONSTRUCTION-PLAN.md#当前状态)与[请求台账本次更正](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-29-r43新交付更正撤销已闭小缺项与限定m18外部未交状态)。R43仍只KRHA/KRHB/KRAL普通kind4、40路径、33主100直接子／四包7组／133terminal及唯一486点GPU；当前仅文档待根复审，尚无实施或功能授权。完整Goal active，KKWE未启动。

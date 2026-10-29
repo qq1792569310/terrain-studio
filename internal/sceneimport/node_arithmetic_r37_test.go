@@ -33,7 +33,7 @@ func r37CheckFXViews(t *testing.T, a, b render.ModelAsset) {
 	if game.PRE2 != nil {
 		wantDomain = mdx.PRE2VisibilityGame
 	}
-	if legacy.NodeDomain != mdx.ClassicNodeLegacy || game.NodeDomain != mdx.ClassicNodeGameArithmetic || legacy.VisibilityDomain != mdx.PRE2VisibilityLegacy || game.VisibilityDomain != wantDomain || game.SourceKey != r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(legacy.SourceKey), game.PRE2 != nil), game.Ribbon != nil) {
+	if legacy.NodeDomain != mdx.ClassicNodeLegacy || game.NodeDomain != mdx.ClassicNodeGameArithmetic || legacy.VisibilityDomain != mdx.PRE2VisibilityLegacy || game.VisibilityDomain != wantDomain || game.SourceKey != r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(legacy.SourceKey), game.PRE2 != nil), game.Ribbon != nil), game.Ribbon != nil) {
 		t.Fatal("纯FX没有按实际PRE2 presence形成PV1(N(L))或原N(L)")
 	}
 }
@@ -145,7 +145,7 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 				}
 				r37CheckFXViews(t, warm, again)
 				for _, cached := range i.modelCache {
-					if cached.NodeDomain != mdx.ClassicNodeLegacy || cached.VisibilityDomain != mdx.PRE2VisibilityLegacy || cached.Definition != nil || again.SourceKey != r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(cached.SourceKey), again.PRE2 != nil), again.Ribbon != nil) {
+					if cached.NodeDomain != mdx.ClassicNodeLegacy || cached.VisibilityDomain != mdx.PRE2VisibilityLegacy || cached.Definition != nil || again.SourceKey != r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(cached.SourceKey), again.PRE2 != nil), again.Ribbon != nil), again.Ribbon != nil) {
 						t.Fatal("连续Game请求污染canonical槽或重复N包装")
 					}
 				}
@@ -159,7 +159,7 @@ func TestR37SceneGameNodeDomainAndPhysicalIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		legacy, err := i.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
-		if err != nil || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2 != legacy.PRE2 && game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.Definition.Info().Key == legacy.Definition.Info().Key || game.SourceKey != r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))), true), game.Ribbon != nil) {
+		if err != nil || game.RuntimeSourceKey != legacy.RuntimeSourceKey || game.PRE2 != legacy.PRE2 && game.PRE2.Info().Key != legacy.PRE2.Info().Key || game.Ribbon.Info().Key != legacy.Ribbon.Info().Key || game.Definition.Info().SharedKey != legacy.Definition.Info().SharedKey || game.Definition.Info().Key == legacy.Definition.Info().Key || game.SourceKey != r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.GameClassicNodeSourceKey(render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))), true), game.Ribbon != nil), game.Ribbon != nil) {
 			t.Fatal("新完整策略拆物理身份或未形成严格N(S(M(L)))", err)
 		}
 		fxImporter, _ := r3Importer(r16ResourceFiles(r16ResourceSource(true, false, 1)))

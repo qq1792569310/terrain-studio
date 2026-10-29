@@ -46,7 +46,7 @@ func ribbonGameVisibility(t *classicTrack, c ribbonController, seqs []ClassicSeq
 	if t == nil || t.compiledCount == 0 {
 		return 1, true
 	}
-	a, b, ratio, count, step := ribbonGameVisibilityPair(t, c, seqs, periods, cache)
+	a, b, ratio, count, step := ribbonGameScalarPair(t, c, seqs, periods, cache)
 	if count == 0 {
 		return 1, c.flags&1 == 0
 	}
@@ -54,68 +54,4 @@ func ribbonGameVisibility(t *classicTrack, c ribbonController, seqs []ClassicSeq
 		return a.Value[0], c.flags&1 == 0
 	}
 	return classicGameScalarValue(t.interpolation, a, b, ratio, step), true
-}
-
-// 789EB0/789960保真实slot相位和旧left；delta在fallback前保存。
-func ribbonGameVisibilityPair(t *classicTrack, c ribbonController, seqs []ClassicSequenceInfo, periods []uint32, cache *int) (a, b *TrackKey, ratio float32, count int, step bool) {
-	window := TrackWindow{Count: len(t.keys)}
-	frame := c.frame
-	period := int32(0)
-	if c.sequence >= 0 && int(c.sequence) < len(seqs) {
-		period = int32(uint32(seqs[c.sequence].End) - uint32(seqs[c.sequence].Start))
-	}
-	if t.global >= 0 {
-		if int(t.global) >= len(c.globals) || int(t.global) >= len(periods) {
-			return
-		}
-		frame = int32(c.globals[t.global])
-	} else {
-		if c.sequence < 0 || int(c.sequence) >= len(t.windows) {
-			return
-		}
-		window = t.windows[c.sequence]
-	}
-	count = window.Count
-	if count == 0 {
-		return
-	}
-	first, end := window.First, window.First+count
-	if count == 1 {
-		if cache != nil {
-			*cache = first
-		}
-		return &t.keys[first], &t.keys[first], 0, 1, true
-	}
-	left := first
-	if cache != nil && *cache >= first && *cache < end && (t.global >= 0 || c.flags&1 != 0) {
-		left = *cache
-	}
-	// 非法内部hint只沿既有RIBB的first/forward，不扩公开冷F1资格。
-	left = classicScalarLocalLeft(t.keys, window, left, frame)
-	delta := int32(uint32(frame) - uint32(t.keys[left].Frame))
-	if left == first && t.keys[left].Frame > frame {
-		fallback := int32(0)
-		if t.global >= 0 {
-			fallback = int32(periods[t.global])
-		} else {
-			fallback = seqs[c.sequence].End
-		}
-		left = classicScalarLocalLeft(t.keys, window, left, fallback)
-	}
-	if cache != nil {
-		*cache = left
-	}
-	right := left + 1
-	if right == end {
-		right = first
-	}
-	den := int32(uint32(t.keys[right].Frame) - uint32(t.keys[left].Frame))
-	if den < 0 {
-		den = int32(uint32(den) + uint32(period))
-	}
-	step = den == 0
-	if !step {
-		ratio = float32(float32(delta) / float32(den))
-	}
-	return &t.keys[left], &t.keys[right], ratio, count, step
 }

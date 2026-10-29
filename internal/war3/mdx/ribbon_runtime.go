@@ -29,6 +29,8 @@ type RibbonModelState struct {
 	visibilityDomainBound       bool
 	ribbonVisibilityDomain      RIBBVisibilityDomain
 	ribbonVisibilityDomainBound bool
+	ribbonScalarDomain          RIBBScalarDomain
+	ribbonScalarDomainBound     bool
 }
 type RibbonModelCandidate struct {
 	before      *RibbonModelState
@@ -234,6 +236,15 @@ func (s *RibbonModelState) hash() [32]byte {
 		h.Write([]byte(ribbVisibilityTag))
 		h.Write([]byte{byte(s.ribbonVisibilityDomain)})
 		if s.ribbonVisibilityDomainBound {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+	}
+	if s.ribbonScalarDomain == RIBBScalarGame {
+		h.Write([]byte(ribbScalarTag))
+		h.Write([]byte{byte(s.ribbonScalarDomain)})
+		if s.ribbonScalarDomainBound {
 			h.Write([]byte{1})
 		} else {
 			h.Write([]byte{0})

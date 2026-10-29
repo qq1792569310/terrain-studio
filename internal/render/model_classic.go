@@ -77,6 +77,16 @@ func GameRIBBVisibilitySourceKey(base LogicalSourceKey) LogicalSourceKey {
 	return out
 }
 
+// 三标量只在受信的完整来源最外包装一次，物理定义和原型保持。
+func GameRIBBScalarSourceKey(base LogicalSourceKey) LogicalSourceKey {
+	h := sha256.New()
+	h.Write([]byte("game-ribb-scalars-source-v1\x00\x01"))
+	h.Write(base[:])
+	var out LogicalSourceKey
+	copy(out[:], h.Sum(nil))
+	return out
+}
+
 func validateModelVisibilityDomain(a ModelAsset) error {
 	if a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame || a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.PRE2 == nil {
 		return fmt.Errorf("%w：模型PRE2可见性域无效或没有实际PRE2", ErrConflict)
@@ -86,11 +96,76 @@ func validateModelVisibilityDomain(a ModelAsset) error {
 
 // 仅识别已授具名源边；登记顺序可交换，不反演哈希或扩大传递授信。
 func pairedClassicSourceKeys(a, b ModelAsset) bool {
+	if a.RibbonScalarDomain == mdx.RIBBScalarLegacy && b.RibbonScalarDomain == mdx.RIBBScalarLegacy {
+		return pairedClassicSourceKeysRS0(a, b)
+	}
+	if a.RibbonScalarDomain == mdx.RIBBScalarLegacy && b.RibbonScalarDomain == mdx.RIBBScalarGame {
+		return pairedClassicSourceKeys(b, a)
+	}
+	if a.RibbonScalarDomain != mdx.RIBBScalarGame || b.RibbonScalarDomain != mdx.RIBBScalarLegacy || a.Ribbon == nil || b.Ribbon == nil || a.Ribbon.Info().Key != b.Ribbon.Info().Key || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.Definition == nil || b.Definition == nil || (a.PRE2 == nil) != (b.PRE2 == nil) {
+		return false
+	}
+	if a.PRE2 != nil && a.PRE2.Info().Key != b.PRE2.Info().Key {
+		return false
+	}
+	ai, bi := a.Definition.Info(), b.Definition.Info()
+	if ai.SharedKey != bi.SharedKey || a.NodeDomain != ai.NodeDomain || b.NodeDomain != bi.NodeDomain ||
+		(a.VisibilityDomain != mdx.PRE2VisibilityLegacy && a.VisibilityDomain != mdx.PRE2VisibilityGame) ||
+		(b.VisibilityDomain != mdx.PRE2VisibilityLegacy && b.VisibilityDomain != mdx.PRE2VisibilityGame) ||
+		(a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame) ||
+		(b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain != mdx.RIBBVisibilityGame) {
+		return false
+	}
+	base := b.SourceKey
+	if ai == bi {
+		if a.VisibilityDomain != b.VisibilityDomain {
+			// 已包RV的来源不能插入PV；只能从已知的未包base向外构造。
+			if a.VisibilityDomain != mdx.PRE2VisibilityGame || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || a.PRE2 == nil || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy {
+				return false
+			}
+			base = GamePRE2VisibilitySourceKey(base)
+		}
+		if a.RibbonVisibilityDomain != b.RibbonVisibilityDomain {
+			if a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy {
+				return false
+			}
+			base = GameRIBBVisibilitySourceKey(base)
+		}
+		return a.SourceKey == GameRIBBScalarSourceKey(base)
+	}
+	if ai.NodeDomain != mdx.ClassicNodeGameArithmetic || ai.MaterialDomain != mdx.ClassicMaterialGameD3D9 || ai.ScalarDomain != mdx.ClassicScalarGame || bi.NodeDomain != mdx.ClassicNodeLegacy || b.VisibilityDomain != mdx.PRE2VisibilityLegacy || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy {
+		return false
+	}
+	switch {
+	case bi.MaterialDomain == mdx.ClassicMaterialLegacy && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(GameClassicMaterialSourceKey(base))
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarLegacy:
+		base = GameClassicScalarSourceKey(base)
+	case bi.MaterialDomain == mdx.ClassicMaterialGameD3D9 && bi.ScalarDomain == mdx.ClassicScalarGame:
+	default:
+		return false
+	}
+	base = GameClassicNodeSourceKey(base)
+	if a.VisibilityDomain == mdx.PRE2VisibilityGame && a.PRE2 != nil {
+		base = GamePRE2VisibilitySourceKey(base)
+	} else if a.VisibilityDomain != mdx.PRE2VisibilityLegacy {
+		return false
+	}
+	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityGame {
+		base = GameRIBBVisibilitySourceKey(base)
+	} else if a.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy {
+		return false
+	}
+	return a.SourceKey == GameRIBBScalarSourceKey(base)
+}
+
+// 零三标量策略保持原RV/PV/M/S/N具名边及其接受范围。
+func pairedClassicSourceKeysRS0(a, b ModelAsset) bool {
 	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy {
 		return pairedClassicSourceKeysRV0(a, b)
 	}
 	if a.RibbonVisibilityDomain == mdx.RIBBVisibilityLegacy && b.RibbonVisibilityDomain == mdx.RIBBVisibilityGame {
-		return pairedClassicSourceKeys(b, a)
+		return pairedClassicSourceKeysRS0(b, a)
 	}
 	if a.RibbonVisibilityDomain != mdx.RIBBVisibilityGame || b.RibbonVisibilityDomain != mdx.RIBBVisibilityLegacy || a.Ribbon == nil || b.Ribbon == nil || a.Ribbon.Info().Key != b.Ribbon.Info().Key || a.RuntimeSourceKey == (LogicalSourceKey{}) || a.RuntimeSourceKey != b.RuntimeSourceKey || a.Definition == nil || b.Definition == nil || (a.PRE2 == nil) != (b.PRE2 == nil) {
 		return false

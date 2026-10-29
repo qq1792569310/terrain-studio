@@ -30,9 +30,13 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	if !validRIBBVisibilityDomain(input.RibbonVisibilityDomain) || c.next.ribbonVisibilityDomainBound && c.next.ribbonVisibilityDomain != input.RibbonVisibilityDomain {
 		return c.reject(riberr("Ribbon显隐执行域无效或实例已绑定另一域"))
 	}
+	if !validRIBBScalarDomain(input.RibbonScalarDomain) || c.next.ribbonScalarDomainBound && c.next.ribbonScalarDomain != input.RibbonScalarDomain {
+		return c.reject(riberr("Ribbon标量执行域无效或实例已绑定另一域"))
+	}
 	c.next.nodeDomain, c.next.nodeDomainBound = input.NodeDomain, true
 	c.next.visibilityDomain, c.next.visibilityDomainBound = input.VisibilityDomain, true
 	c.next.ribbonVisibilityDomain, c.next.ribbonVisibilityDomainBound = input.RibbonVisibilityDomain, true
+	c.next.ribbonScalarDomain, c.next.ribbonScalarDomainBound = input.RibbonScalarDomain, true
 	c.busy = true
 	defer func() { c.busy = false }()
 	c.calls++
@@ -40,6 +44,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 	p.info.NodeDomain = input.NodeDomain
 	p.info.VisibilityDomain = input.VisibilityDomain
 	p.info.RibbonVisibilityDomain = input.RibbonVisibilityDomain
+	p.info.RibbonScalarDomain = input.RibbonScalarDomain
 	p.info.VisualSequence = c.next.controller.sequence
 	p.info.VisualFrameMS = c.next.controller.frame
 	p.info.LastPoseStamp = c.next.stamp
@@ -109,8 +114,14 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				}
 				r := c.next.rings[ordinal]
 				r.nodeDomain = input.NodeDomain
-				r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain)
+				if e := r.publishProperties(d.emitters[ordinal], c.next.controller, d.sequences, d.globals, input.RibbonVisibilityDomain, input.RibbonScalarDomain); e != nil {
+					return c.reject(e)
+				}
 				r.world(classicMatrix48(p.stacks[node]))
+				// Node0的扩展数路径不能接纳非有限高度；只在真实insert门前拒绝本候选。
+				if input.RibbonScalarDomain == RIBBScalarGame && input.NodeDomain == ClassicNodeLegacy && r.flags&3 == 3 && r.ready && !classicFinite(r.above, r.below) {
+					return c.reject(ErrRibbonUnsupported)
+				}
 				r.pivotWorld = p2sortCenter(classicMatrix48(root.world), d.emitters[ordinal].public.SourcePivot)
 				tick, e := hooks.ReadRibbonTick()
 				if e != nil {

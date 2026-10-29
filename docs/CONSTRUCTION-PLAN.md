@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-29） |
 |---|---|
-| 轮次 | [R42 Game RIBB Visibility](R42-GAME-RIBB-VISIBILITY-PLAN.md)限定验收通过，见[0.17.21报告](ACCEPTANCE-0.17.21.md)；完整Goal active，KKWE未启动。 |
-| 版本 | 实际已验0.17.21；最终CPU／race／GPU／产品／侧车／HTTP均来源clean 16403cc80a6854814900b893da910de7b4ec7591，后置维护HEAD不替换实际来源。 |
-| 阶段 | [CPU](../tmp/r42-game-ribb-visibility-20261029/root/cpu-review-r2.json)、[race](../tmp/r42-game-ribb-visibility-20261029/root/race-review-r0.json)、[GPU](../tmp/r42-game-ribb-visibility-20261029/root/gpu-review-r0.json)与[HTTP保存冷开](../tmp/r42-game-ribb-visibility-20261029/root/http-review-r0.json)均通过；本批按[三页维护授权](../tmp/r42-game-ribb-visibility-20261029/root/maintenance-grant-r0.json)形成验收记录，交根审定与串行保存。 |
-| 基线提交 | R42接续bb4825646fca312c20a5ebf84cd35577335ff267；完整实现及三次新增测试夹具修复后，实际集中验收与构建来源为16403cc；旧轮结果各保原来源，本轮无产品运行失败修复。 |
-| 允许的未提交改动 | 仅本批三份验收维护文档与c/maintenance-facts-r0.json；R42计划及其它正式合同冻结。旧218保护已核无差，新增保护按[319唯一计划](../tmp/r42-game-ribb-visibility-20261029/root/protection-plan-r0.json)由根在本批停写后冻结复核。 |
-| 本批白名单 | 新docs/ACCEPTANCE-0.17.21.md；本表顶部十字段＋验收索引一行；README仅补报告链接；tmp/r42-game-ribb-visibility-20261029/c/maintenance-facts-r0.json。无新产品／测试／工具授权。 |
-| 下一步 | 仅下一native候选源审与完整合同，由根对齐范围；本轮不授实施、不预填新轮版本。 |
-| 禁做项 | 本批仅文档静态／受改链接／实际metadata核对，不Go／编译／功能／产品／侧车／HTTP／GPU／Add-Type，不Git或清理；根串行保存。不改冻结计划／其它合同／旧报告／第三方指针，不读／stat／扫config、算hash或新原机取证，不派子换模型；旧R37拒清理26不动。 |
-| 待证假设 | 本轮限定门已闭，未选子／整仓FW／旧大GPU／正常Close／device-loss／原Game配对像素未运行；HTTP无逐对象KRVS读面，静止条带IndexCount不冒像素有限面积。KRVS source+14C来源层级、其它五RIBB／七PRE2与原机FP等边界见报告。M18未交不重问、不共同前置。 |
-| 最近验证 | 16403cc CPU-r2 35主87直接子／四包7组9.7865084s；fresh race同集32.8420526s；GPU1主0子243点／tol0／512²单scene/copy 2.8027763s。main-r1 Save1／26审计／暖恢复与新PID cold Save0／两PNG／两成功StrictStop通过；[清理](../tmp/r42-game-ribb-visibility-20261029/root/cleanup-r0.json)仅20test EXE共543399785B＋8空目录，旧218保护及R37删0按原件。 |
+| 轮次 | [R43 Game RIBB三scalar完整合同](R43-GAME-RIBB-SCALARS-PLAN.md)整批实施；完整Goal active，KKWE未启动。 |
+| 版本 | 源码Version目标已改0.17.22，尚未构建或运行功能；实际已验0.17.21及CPU／race／GPU／产品／侧车／HTTP仍保16403cc80a6854814900b893da910de7b4ec7591实际来源。 |
+| 阶段 | [整批实施授权](../tmp/r43-game-ribb-scalars-20261029/root/implementation-grant-r0.json)下C的13源码测试路径和五HTTP工具已齐；[独立期望根审](../tmp/r43-game-ribb-scalars-20261029/root/oracle-review-r0.json)选CPU-r1、GPU-r0／HTTP-r0。当前只完成源写、格式及静态，尚未编译或运行功能。 |
+| 基线提交 | R43接续clean dede7fea104a14c01d9380236af9c251e67f1dc6；它是R42维护检查点，不替换实际构建与功能16403cc。本轮40件计划＋完整实现齐后才一起保存第一检查点，不预填未来SHA。 |
+| 允许的未提交改动 | 原八页已审文档与A/B/C具名32实施测试路径合计40件，另有本轮tmp最小工具／期望／静态facts。C仅13源码测试及本表顶部十字段；其余七页、R17完整39163／28037B及旧r0–r3 facts冻结。 |
+| 本批白名单 | 按[精确40路径](R43-GAME-RIBB-SCALARS-PLAN.md#8-后续整批白名单)及具名owner授权：18产品构建＋14测试＋8文档，新测试文件5含GPU。C五HTTP工具只源写与静态，原父R28-r0／R26-r1／R16-c-http守卫完整。 |
+| 下一步 | C封实施facts后停写交根；根收齐A/B/C并源审40件计划＋完整实现，一起保存第一检查点，再集中33主100子CPU／race、唯一486点GPU与新产品HTTP保存冷开。禁止保存前执行功能。 |
+| 禁做项 | owner只在已核环境做Go env／gofmt及静态语法，不编译／执行测试函数／产品／侧车／HTTP／GPU／Add-Type；不Git或清理，不改七冻结正式页／旧facts／R42原件／第三方指针／AGENTS进度，不读／stat／扫config、算hash或新PE／IDA取证，不派生换模型。319保护／R37拒清理26保原，临时上限128MiB。 |
+| 待证假设 | R43 33／100四包7组／133terminal、实际布局／Quote／异常q实际write失败／Node0窄guard与Node1 IEEE／486点及HTTP均待集中执行；实现不冒验收。普通type0/3 M18资料已收可另域限定设计，产品及非单调历史验收未做，不作本轮前置。 |
+| 最近验证 | [R42报告](ACCEPTANCE-0.17.21.md)保16403cc实际功能来源；R43已审合同及独立oracle只证其来源与静态。C格式／AST／元信息检查记实施facts，实际Go环境沿本轮task遥测off；本轮构建与全部功能仍待根集中。 |
 
 ## 本次维护更正记录
 

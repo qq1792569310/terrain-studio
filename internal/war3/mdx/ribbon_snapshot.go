@@ -100,7 +100,7 @@ func (s *RibbonRenderSnapshot) Model(i int) (RibbonModelSnapshot, error) {
 	for j := 0; j < i; j++ {
 		first += uint32(len(s.models[j].rings))
 	}
-	return RibbonModelSnapshot{Key: m.key, DefinitionKey: m.definition.info.Key, SubmitEnabled: m.submitMask&0x10 != 0, NodeDomain: m.nodeDomain, VisibilityDomain: m.visibilityDomain, RibbonVisibilityDomain: m.ribbonVisibilityDomain, EmitterFirst: first, EmitterCount: uint32(len(m.rings)), ModelWorld: classicMatrix48(nativeNodeMatrix(m.publication.world)), PublicationDigest: m.publication.info.Digest}, nil
+	return RibbonModelSnapshot{Key: m.key, DefinitionKey: m.definition.info.Key, SubmitEnabled: m.submitMask&0x10 != 0, NodeDomain: m.nodeDomain, VisibilityDomain: m.visibilityDomain, RibbonVisibilityDomain: m.ribbonVisibilityDomain, RibbonScalarDomain: m.ribbonScalarDomain, EmitterFirst: first, EmitterCount: uint32(len(m.rings)), ModelWorld: classicMatrix48(nativeNodeMatrix(m.publication.world)), PublicationDigest: m.publication.info.Digest}, nil
 }
 func (s *RibbonRenderSnapshot) EmitterCount() int {
 	if s == nil {

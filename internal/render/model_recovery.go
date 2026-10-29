@@ -57,6 +57,10 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			h.Write([]byte("ribb-visibility/1\x00"))
 			put(uint64(a.RibbonVisibilityDomain))
 		}
+		if a.RibbonScalarDomain == mdx.RIBBScalarGame {
+			h.Write([]byte("ribb-scalars/1\x00"))
+			put(uint64(a.RibbonScalarDomain))
+		}
 		if a.Definition != nil {
 			info := a.Definition.Info()
 			h.Write(info.Key[:])

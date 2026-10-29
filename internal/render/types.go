@@ -315,6 +315,8 @@ type ModelAsset struct {
 	VisibilityDomain mdx.PRE2VisibilityDomain
 	// 带状发射可见性独立于节点和PRE2，仅属于本逻辑视图。
 	RibbonVisibilityDomain mdx.RIBBVisibilityDomain
+	// 三标量执行域属于逻辑视图，不改变同源带状物理资源。
+	RibbonScalarDomain mdx.RIBBScalarDomain
 	// 节点算术属于逻辑来源视图；物理FX定义与原型不按此域拆分。
 	NodeDomain     mdx.ClassicNodeDomain
 	Definition     *mdx.ClassicDefinition

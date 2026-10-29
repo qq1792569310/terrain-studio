@@ -154,7 +154,7 @@ func r42VMath(t testing.TB, c r42VC) {
 		}
 		if track != nil && track.compiledCount != 0 {
 			probe := hint
-			_, _, ratio, count, _ := ribbonGameVisibilityPair(track, cc, seqs, periods, &probe)
+			_, _, ratio, count, _ := ribbonGameScalarPair(track, cc, seqs, periods, &probe)
 			if count != want.Count || math.Float32bits(ratio) != want.RatioBits || probe != want.Hint {
 				t.Fatal("独立pair/ratio/hint", c.ID, i, count, math.Float32bits(ratio), probe, want)
 			}

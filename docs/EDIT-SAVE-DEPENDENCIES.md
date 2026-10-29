@@ -2,6 +2,27 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## Game RIBB 三scalar的资源、作者与保存合同
+
+[R43审定合同](R43-GAME-RIBB-SCALARS-PLAN.md)在实际Game+RIBB的ordinary/真实derived/pure/mixed上显式RibbonScalarDomain1，RS1最外、RV/PV按实际存在在内；无RIBB/Legacy为0。同raw单RS轴不拆typed/Runtime/Shared/canonical/prototype，pureFX双顺序canonical0+值view1，retainModelSourceOrder/sameEffectCatalog加新域强门。新raw自然重建身份，不把跨轮摘要原值相等当要求。下文旧source仅述内层。
+
+| 接纳点 | 本轮合同 |
+|---|---|
+| 源与实际层 | 普通kind4准入/执行分域；不从loader未知char、Node或GEOS ScalarState猜新域。保原MTLS0两层/RIBB原两层、GEOS mat1可见Layer2/隐藏3与所有纹理来源。 |
+| work与候选 | 三scalar QuoteScalarWork按compiledCount、每真实pose一次入原c.work，与RV/PV/旧QuoteUpdate及GEOS scalarWork合守2^24，先于begin；构造/false-pose不加。实际write异常q和Node0窄消费者错误沿typed Unsupported/Abort，所有已提交作者保留。 |
+| 失败阶段 | Freeze与两完整快照/目录/metadata成功才接纳该候选；不能声称此前globalStep/CRT/已发生hook整tick回滚，不把旧完成帧标新作者revision。 |
+| 普通作者 | 合法R36母本、DOO/Profile/Scene完整consumer正前提，真实Apply/Undo/Redo保Handle/资源；纹理以消费canonical反斜TGA写入并在公开MPQ/Document回读全文。 |
+| 真实derived | 完整七列CLIF/Topology/Ramp/Native/Pathing/Terrain/Special/Materials/双policy/Manifest；Doc.PlanMaintenance沿旧根桥接/候选，完整发布Plan.NativeAfter/Surface/Blight，末核同Doc/Order，禁止私造flags/Universe。 |
+| 010→111 | 沿R42两窄render资格保构造ID/RNG时机、首次F0/同ID绑定，default PRE2 Snapshot完整；ordinary、已发旧尾/live/retired/半失败强门保持。 |
+| warm/重封 | 两实际SnapshotForRender冻结点不增机制；pending/新Scene/reframe不重推进逻辑pose/Advance/PrepareScalar/Stand或三scalar。renderer可必要无状态Sample/按Eye重排，唯一authority仍已接纳status.View。 |
+| 保存/冷开 | Save不写F/hint/执行域/pose史；同EXE新PID只冷建保存后作者/资源/最终P1，不复演主作者四态。作者保存与运行候选失败边界分开。 |
+
+HTTP仍26总/24正文/2内部、18原正文+6新增正文、8作者与512B前缀，0新member/作者/资源。plain2092整保；只mixed2360→2504、Ready2464→2608，各加KRHA/HB/AL三×48B和inclusive，keys0/1000/mode2/gid−1/tan0，端值分别原12/8/1与1/1/1。原171B PRE2/KP2V/KRVS/KRCO/52B物理/Node/PIVT/SEQ/GLBS/MTLS/TXAN/TGA/其它chunk整保，三个brush StrokeID仍r40-shore-plateau，不为截图改物理。
+
+完整32字段跨Doc差集仍R005空、R006/R008仅Asset/ModelSourceKey；map Ribbon/PRE2纹理来源写canonical给两字段事前依据，RS1共同采用不扩大其它差异，各Doc Profile↔Handle/playback/序列页强门完整。主四态289×7、UndoRedo、M/Scope/P1原000/111、同Doc暖恢复/完成新帧后Save1+独立26成员审计；Written/正文ByteChanged分层核W3E/WPM，内部attributes单列。相同新EXE新PID核最终redone/P1/资源/控制后新帧Save0，2PNG/2StrictStop。
+
+公开Speed0拒绝，短真实正增量后pause；公共Layer0不冒Layer2或逐对象KRHA/HB/AL数值，静止strip IndexCount不冒目标像素面积，State/旧图不替新帧。来源/CLI/PE/App/实际构建输入、PID/创建/session与Doc/Scene/Token/Simulation/Sample/Camera/Environment/receipt各门保持；R26父入口精确r1，不全局换r0/r1或复制旧工具ticks。数学/有限面积由独立CPU/GPU证明，HTTP仅按实际读面与保存冷开承证。
+
 ## Game RIBB Visibility的资源、派生与保存合同
 
 [R42合同](R42-GAME-RIBB-VISIBILITY-PLAN.md)使实际含RIBB的ordinary／derived在可信asset和真实Publish显式RibbonVisibilityDomain1；无RIBB／Legacy为0。RV1在现PV1外一次：GEOS RV1(PV1(N2(S1(M3(L)))))／pureFX RV1(PV1(N2(L)))，无PRE2去PV1。CompileRibbonGame仅准入；同raw物理typed／Runtime／Shared／canonical／prototype保持，pureFX双顺序canonical0＋view1，retain／catalog再比新域。

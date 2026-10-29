@@ -345,7 +345,11 @@ func TestR42HostGameRIBBVisibilityLifecycle(t *testing.T) {
 				} else if id[len(id)-6:] == "single" {
 					wantVisibility = 264
 				}
-				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + wantVisibility
+				scalarWork, err := asset.Ribbon.QuoteScalarWork(asset.RibbonScalarDomain)
+				if err != nil || scalarWork != 512 {
+					t.Fatal("R42无三scalar轨的R43增量报价应为512", id, scalarWork, err)
+				}
+				want := plan.quote[model.key.ModelInstanceID].WorkStepsUpper + wantVisibility + 512
 				if asset.PRE2 != nil {
 					q, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
 					if err != nil {
@@ -354,7 +358,7 @@ func TestR42HostGameRIBBVisibilityLifecycle(t *testing.T) {
 					want += q
 				}
 				if visibility != wantVisibility || plan.work != want {
-					t.Fatal("R42 KRVS未沿原wallet按每pose恰好扣一次", id, plan.work, want, visibility)
+					t.Fatal("R42 KRVS及R43三scalar未沿原wallet按每pose恰好扣一次", id, plan.work, want, visibility, scalarWork)
 				}
 			}
 			if id == "geos_mixed_single" {

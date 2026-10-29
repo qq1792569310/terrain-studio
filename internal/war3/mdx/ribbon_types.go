@@ -111,6 +111,7 @@ type ModelPoseInput struct {
 	VisibilityDomain       PRE2VisibilityDomain
 	RibbonVisibilityDomain RIBBVisibilityDomain
 	NodeDomain             ClassicNodeDomain
+	RibbonScalarDomain     RIBBScalarDomain
 	InstanceWorld          [16]float32
 	Camera                 ClassicCamera
 }
@@ -139,6 +140,7 @@ type ModelPublicationInfo struct {
 	NodeDomain                                       ClassicNodeDomain
 	VisibilityDomain                                 PRE2VisibilityDomain
 	RibbonVisibilityDomain                           RIBBVisibilityDomain
+	RibbonScalarDomain                               RIBBScalarDomain
 	Sequence, FrameMS, VisualSequence, VisualFrameMS int32
 	LastPoseStamp                                    RibbonFrameStamp
 	Speed                                            float32
@@ -162,6 +164,7 @@ type RibbonModelSnapshot struct {
 	EmitterFirst, EmitterCount uint32
 	ModelWorld                 ClassicMatrix48
 	PublicationDigest          [32]byte
+	RibbonScalarDomain         RIBBScalarDomain
 }
 type RibbonEmitterSnapshot struct {
 	DefinitionKey                                                           ClassicDefinitionKey
