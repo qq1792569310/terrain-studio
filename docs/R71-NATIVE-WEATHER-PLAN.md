@@ -14,11 +14,11 @@ A新纯包直接Compile现gamedata.WeatherDefinition值，不抄第二DTO；New(
 
 ## 2. 准备、接纳与帧所有权
 
-C只为DescribeAdd的真新建needs在worker读现地图优先／坏覆盖不后备的Weather.slk和纹理；只解析所需行，不因未消费的坏行／纹理拒绝类别复用。既有gamedata.Open／ReadSource、资源record和解码复用；不每Call重读、不套水的固定512或模型固定quality策略。B持原格式／level／straight像素，在owner按实际设备cap和相对质量选base，物理身份含base／mips／来源／0xE；EmissionQuality不选LOD，不新建cap服务或预算钱包。
+C只为DescribeAdd的真新建needs在worker读现地图优先／坏覆盖不后备的Weather.slk和纹理；只解析所需行，不因未消费的坏行／纹理拒绝类别复用。既有gamedata.Open／ReadSource、资源record和解码复用；不每Call重读、不套水的固定512或模型固定quality策略。B持原格式／level／straight像素，在owner按实际设备cap和相对质量选base，物理纹理可按相同像素／base／mips／0xE共享，来源在各profile逻辑身份／摘要中独立区分；EmissionQuality不选LOD，不新建cap服务或预算钱包。
 
 同一现job中，B单个preparedBind闭包先暂存必要资源；A再从**当前owner态**重核needs／seed／身份并局部Apply，返回真实Created／Retired后无错误共同交换。每Call不全量Clone，不装回worker前oldAlive；前置失败只退候选、不耗seed。接纳后的Prepare／Present失败保天气checkpoint与已完成作者，不重Step。hidden／inactive／alive0不退休，原错ID残留实例不按region数清掉；最后引用退出仍由旧flight lease保资源。
 
-根采纳UseOwnerStep：默认false为明确外部重放，Step=nil≠0；true与显式Step互斥，只用现Active owner轮未乘speed／未套seek／MDX paused的原始f32秒差。C在既有beginHostRound的hostWall差值处缓存该轮输入，不经shore整数ms桥、不另lastNow或时钟。suspend／render-blocked／待呈现不伪造Step，camera／capture／reframe只冻结／重投影；空模型／无水／无PRE2不跳过天气。InputOrder取现owner FIFO位置，Simulation／sample／Doc／作者／TerrainOrder／generation沿现门，不建天气时钟或独立队列。
+根采纳UseOwnerStep：默认false为明确外部重放，Step=nil≠0；true与显式Step互斥，只用现Active owner轮未乘speed／未套seek／MDX paused的原始f32秒差。C在既有beginHostRound的hostWall差值处缓存该轮输入，不经shore整数ms桥、不另lastNow或时钟。suspend／render-blocked／待呈现不伪造Step，camera／capture／reframe只冻结／重投影；空模型／无水／无PRE2不跳过天气。InputOrder取现owner FIFO位置，Simulation／sample／Doc／作者／generation及运行根门保持；同作者前态允许合法M的TerrainOrder单调前进，owner重核当前needs，首次未接纳空scope按当前视觉根和原seed重建，已接纳system不重建。逻辑接纳后再SetModelState发布共同Sim，不提前推进renderer、不自动重试；不建天气时钟或独立队列。
 
 Freeze给B只读grid→emitter→alive原顺序、32B粒子／transform／ProfileID与同sample身份；B只加同View的成对WorldToNativeView[12]／NativeViewToClip[16]，A输出VIEW四角，禁止二次World／View。完整uint32索引按连续范围实际分批，不wrap或截效果、不进GEOS CRT或按材质重排。天气独立阶段用原cfg0=9／Unshaded／NoDepthWrite／LEQUAL、独立UseFog、0xE及0..5实际filter，不放宽PRE2的source门。
 
@@ -105,12 +105,16 @@ CPU／fresh race各五包15主15直接子／30终态，每包每模式只编译�
 - B新TestR71WeatherRendererConsumers三子：resources_material_and_stage、paired_view_quad_and_order、height_old_flight_and_warm_recovery；旧只选TestR13PRE2MaterialsAndBindingIdentity／Blend、TestR67FogEvaluation／draw_gates及TestR18HeightPathingScopeRecoveryAndOldFlight整主。
 - C新TestR71SceneImportWeatherResources三子：selected_rows_texture_sources_and_reuse、native_scope_and_original_levels、warm_catalog_and_cold_reload。新TestR71HostNativeWeatherLifecycle五子：ordered_calls_memo_and_current_need_commit、host_nil_zero_owner_time_without_models、rng_checkpoint_failure_and_close_scope、height_undo_redo_and_old_particles、external_cold_replay_without_map_writer。旧只选TestR13EffectsIntegerClockPauseWarmAndFrozenInput整主。
 
-A两testdata由已收独立数字裁剪，不填got。B唯一新表已事前写入[独立表](../tmp/r71-native-weather-20261030/b/gpu-expected-r0.json)（25357B／UTC ticks639289628826393975）／policy=r71-native-weather-independent-r0，三模式同用TERRAIN_V3_R71_EXPECTED_PATH；完整合法源／调用序／两类seed／quality／dt、矩阵／几何及像素为事前独立值，已由A／根在[输入冻结](../tmp/r71-native-weather-20261030/root/input-freeze-r0.json)中审定bytes／UTC ticks，首相关函数尚未执行，不从got回填。R67旧父主只读原TERRAIN_V3_R67_EXPECTED_PATH，14124B／ticks639289421605535083，保原范围、不复制或冒旧GPU已重跑。
+A两testdata由已收独立数字裁剪，不填got。最初[r0事前表](../tmp/r71-native-weather-20261030/b/gpu-expected-r0.json)（25357B／UTC ticks639289628826393975）及其[输入冻结](../tmp/r71-native-weather-20261030/root/input-freeze-r0.json)均为历史形成时原件，连同r0失败保留、不覆盖。当前唯一活动表为[r1事前表](../tmp/r71-native-weather-20261030/b/gpu-expected-r1.json)（25357B／UTC ticks639289725033529470），policy=r71-native-weather-independent-r0，入口TERRAIN_V3_R71_EXPECTED_PATH，见[r1冻结](../tmp/r71-native-weather-20261030/root/input-freeze-r1.json)。仅遮挡控点与proof修订，合法源、调用序、seed、quality、dt、矩阵、几何、颜色及容差保持；各轮实际来源和结果只见[限定报告](ACCEPTANCE-0.17.45.md)，不从got回填颜色。R67旧父主只读原TERRAIN_V3_R67_EXPECTED_PATH，14124B／ticks639289421605535083，保原范围、不复制或冒旧GPU已重跑。
 
-唯一GPU主`TestR71WeatherActualVulkanConsumers`按B定稿，拟两scene／三图像copy／13检查，见高度后当前图、Remove后迟交旧包图、无重步暖恢复图；输入和像素已由B事前写表、A／根审定冻结，不冒运行通过。GPU目录`bin/0.17.45/verification/r71-gpu-r0`，产物weather-height.png／weather-old-flight.png／weather-warm.png／weather-receipt.json；环境TERRAIN_V3_GPU_TEST=1与TERRAIN_V3_R71_GPU_OUTPUT_DIRECTORY。不拿old world粒子平移伪造差异，不将全部控制点称差异或原机gold。
+唯一GPU主`TestR71WeatherActualVulkanConsumers`按B定稿，固定两scene／三图像copy／13检查，见高度后当前图、Remove后迟交旧包图、无重步暖恢复图；输入和像素由B事前写表、A／根审定冻结；原r0遮挡控点失败与r1实际通过分别保留，详见限定报告。实际通过GPU目录`bin/0.17.45/verification/r71-gpu-r1`，产物weather-height.png／weather-old-flight.png／weather-warm.png／weather-receipt.json；环境TERRAIN_V3_GPU_TEST=1与TERRAIN_V3_R71_GPU_OUTPUT_DIRECTORY。不拿old world粒子平移伪造差异，不将全部控制点称差异或原机gold。
 
 ## 6. 实施边界
 
-[根实际环境](../tmp/r71-native-weather-20261030/root/environment-r0/result.json)已备Go1.26／本轮telemetry off／.45 verification，仅环境准备。A／B／C完整实现与owner静态均READY，根已完成生产、直接测试和接口源码审阅；尚待统一保存实现检查点与集中执行，不独立build／gopls／函数。C必要收束见[关停FIFO](../tmp/r71-native-weather-20261030/c/close-review-r1.json)、[固定原级mip](../tmp/r71-native-weather-20261030/c/mip-review-r2.json)、[高度nil／0测试](../tmp/r71-native-weather-20261030/c/height-test-review-r3.json)，未执行函数；[真实客户端来源准备](../tmp/r71-native-weather-20261030/root/native-weather-selected-r0.json)只复用既有reader冻结SLK／RAlr／SNls／BLP，不作新天气消费者验收。
+[根实际环境](../tmp/r71-native-weather-20261030/root/environment-r0/result.json)记录本轮Go1.26／off；授权、当前阶段只见[唯一施工表](CONSTRUCTION-PLAN.md#当前状态)。owner仅必要格式与源码复核，根按固定集合集中编译／验证；原失败及各来源保持，不把后置维护冒运行通过。
 
 tmp128MiB，共享cache除外；EXE／冻结资源／PNG／Save放.45新槽，test.exe／buildwork放verification；R51旧拒清不重试／绕过、删除0。不改shader／SPV、旧封存报告／计划、W3I作者格式或恢复原机新采。完整原生视觉继续推进、未完成，KKWE未启动。
+
+## 7. 实际验收入口（2026-10-31）
+
+实际源码、分项CPU／race复用、GPU遮挡控点纠错、两次HTTP宿主修复、成功资源／作者／暖保存／冷显式重放及严格Stop见[0.17.45限定报告](ACCEPTANCE-0.17.45.md)。本计划随本次收口封存，后续提交不替换原件或实际来源；进度仍只维护施工表。

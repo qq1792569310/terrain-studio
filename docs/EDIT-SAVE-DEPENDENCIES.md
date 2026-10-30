@@ -10,7 +10,7 @@
 
 同Doc checkpoint完整保区域handle／引用／顺序、inactive／错ID残留、alive／slot/free/carry、两RNG实际状态、输入位置和UseOwnerStep／资格／quality；新renderer只重装同源与冻结视图，不重放已接纳Step。每Call不clone整个live态，前置失败只退候选，接纳后GPU失败保当前状态；旧flight持原资源至最后lease／真实完成。CloseDoc只释放本scope，不重置别的Doc／Process随机。
 
-新PID先从保存地图验证作者／原资源、无运行天气，再由调用者明确重放外部有序调用／seed／Host输入。只有同初始地形及同序地形变化和输入才可比较暖粒子；从最终保存地形重新出生是独立冷起点，须事前冷expected，不拿暖got回填或冒同相位像素。本合同已整批批准实施；运行态不进入作者保存写集，实际验收仍待根集中执行。
+新PID先从保存地图验证作者／原资源、无运行天气，再由调用者明确重放外部有序调用／seed／Host输入。只有同初始地形及同序地形变化和输入才可比较暖粒子；从最终保存地形重新出生是独立冷起点，须事前冷expected，不拿暖got回填或冒同相位像素。运行态不进入作者保存写集；限定暖恢复、独立保存审计和新PID冷显式重放证据见[.45报告](ACCEPTANCE-0.17.45.md)，实际阶段只见施工表。
 
 ## R46 Game普通节点hint的暖冷与保存合同
 

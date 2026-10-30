@@ -4,18 +4,18 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-10-30） |
+| 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | R71／目标0.17.45 完整Native天气视觉消费者；R70验收维护已保存，完整原生视觉未完成，KKWE未启动。 |
-| 版本 | 实际已验[0.17.44](ACCEPTANCE-0.17.44.md)／64d9eb7，CLI／PE .44／AMD64，21292544B／UTC ticks639289602312189577；产品／测试／runner均0修复。 |
-| 阶段 | A22／B12／C22共56路径完整实现与owner静态均READY，根已收束生产、直接测试及接口源码审阅；尚待统一保存实现检查点与集中验收，本轮函数／产品运行0。 |
-| 基线提交 | R70验收维护已保存`bd6cd4bbc6ae7200310f730212c8befbc74e9030`，根给clean；实际产品仍`64d9eb715604ccf633b5f4e2f37d27b534f45585`／.44，文档维护不替换实际构建来源。 |
-| 允许的未提交改动 | 仅[批复56路径](R71-NATIVE-WEATHER-PLAN.md#4-整批精确56路径)及本轮已授tmp产物；Observe归A，C负责app／sceneimport／六合同。两R17、R70及更早封存原件冻结。 |
-| 本批白名单 | A22／B12／C22共56项按[根批复](../tmp/r71-native-weather-20261030/root/batch-approval-r0.json)逐路径执行；不越owner，不派生。 |
-| 下一步 | 根串行保存56路径完整实现，再集中五包CPU／fresh race各30终态、唯一GPU两scene／三copy／13检查及实际HTTP天气／作者新帧／暖Save审计／同EXE新PID明确冷重放。 |
-| 禁做项 | owner已冻结，不再格式／build／gopls或执行函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采／派生；根仅串行保存后按既定预算集中验收，不造新地图／队列／钱包。 |
-| 待证假设 | 原四叶已闭，现显式Native输入／双RNG／资格／quality边界清楚；UseOwnerStep只复用现hostWall原秒差，nil≠0，ManagerGate=false既不Step也不画oldAlive。实际资源／完整运行／高度／draw／旧flight／恢复仍待本轮验证；动态DNC／附件、原FP／payload和原机配对视觉独立保界。 |
-| 最近验证 | ABC完整READY，根源码审阅已收束；[唯一表冻结](../tmp/r71-native-weather-20261030/root/input-freeze-r0.json)记25357B／ticks639289628826393975已由A／根审定。[既有reader资源准备](../tmp/r71-native-weather-20261030/root/native-weather-selected-r0.json)只冻结真实SLK／RAlr／SNls／BLP来源，不冒新消费者通过；C[关停FIFO](../tmp/r71-native-weather-20261030/c/close-review-r1.json)、[固定原级mip](../tmp/r71-native-weather-20261030/c/mip-review-r2.json)、[高度nil／0子](../tmp/r71-native-weather-20261030/c/height-test-review-r3.json)必要格式均0，未运行函数。实际验收仍[.44](ACCEPTANCE-0.17.44.md)。 |
+| 轮次 | R71／0.17.45 完整Native天气视觉消费者限定验收收口；完整原生视觉继续推进、未完成，KKWE未启动。 |
+| 版本 | 实际[0.17.45限定验收](ACCEPTANCE-0.17.45.md)产品／成功HTTP来自`2dcf43e7893aa543ff60a0d51f5950e6cb2595f8` clean；CLI／PE .45／AMD64，21530624B／UTC ticks639289742463592392。GPU保2be3c09来源。 |
+| 阶段 | 限定CPU／race各30有效终态、GPU两scene／三copy／13检查和真实天气／作者新帧／暖Save审计／同EXE冷显式重放均收齐；经历修复及分项复用，非最终一次全组首过。本批七文件验收维护已收束，实际来源及失败原件保持。 |
+| 基线提交 | R71基线`bd6cd4bbc6ae7200310f730212c8befbc74e9030`；实现1136bac，修复检查点2be3c09／e4d685c／2dcf43e。各次测试与GPU保形成时来源，维护提交不替代实际产品。 |
+| 允许的未提交改动 | 仅[验收维护七路径](../tmp/r71-native-weather-20261030/root/acceptance-document-grant-r0.json)：新增.45报告及施工／R71计划／INTERFACES／D-01／D-02／README；产品、测试、工具、两R17与旧封存原件冻结。 |
+| 本批白名单 | 原A22／B12／C22共56路径；新增.45验收报告后总57路径。当前只维护授权七文档，不越owner、不派生。 |
+| 下一步 | 沿既有证据及精确余缺接续原生渲染后继，不重索已闭天气四叶、不预授新版本或KKWE。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls／函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；根仅串行审阅保存本批，不新增矩阵／聚合工具／自动重试。 |
+| 待证假设 | 显式Native天气视觉输入／资源／运行／同包消费／局部高度／暖冷保存边界已限定承证；自动JASS事件来源、完整动态DNC／附件、原FP／payload、原机逐帧配对视觉及GUI Close／device-loss仍独立保界。 |
+| 最近验证 | [.45报告](ACCEPTANCE-0.17.45.md)列CPU24＋4＋2／race24＋4＋2的原来源；[GPU r1](../tmp/r71-native-weather-20261030/root/gpu-r1/summary.json)13／13，主29事件、冷18事件和26／8／512独立审计通过。根已看[三GPU图](../tmp/r71-native-weather-20261030/root/gpu-image-review-r1.json)及[五HTTP图](../tmp/r71-native-weather-20261030/root/http-image-review-r0.json)，四启动实例严格stop；原失败保留，删除0。 |
 
 ## 本次维护更正记录
 
@@ -169,5 +169,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.42](ACCEPTANCE-0.17.42.md) | R68自动TerrainZFog逐键来源与初始Table；CPU／race按7＋R8＋R9最新并集9、原失败与两阶段夹具修订保留，实际source／暖覆盖／冷source三图、作者／Save独立审计／同EXE冷开首次通过；任意base冲突未证、清理未闭 | [R68](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md) |
 | [0.17.43](ACCEPTANCE-0.17.43.md) | R69 Game N2／3全12字原生落点与v7完整身份；CPU／race34首过、GPU函数六点首过而r0后处理失败经只读原件收口／0重跑，真实作者／暖Save审计／同EXE冷开完成，清理未闭 | [R69](R69-NATIVE-SMALL-GROUP-PLAN.md) |
 | [0.17.44](ACCEPTANCE-0.17.44.md) | R70 Game DNC动画六通道逐f32量化，旧KKWE入口保持；CPU／race11与GPU整个入口三点均首过／0修复，真实双槽Prepare／恢复／冷建及公开作者／暖Save审计／同EXE冷开完成，清理未闭 | [R70](R70-NATIVE-DNC-COLOR-PLAN.md) |
+| [0.17.45](ACCEPTANCE-0.17.45.md) | R71完整Native天气视觉消费者；CPU／race按原通过项及定向复验各30有效终态、GPU修正遮挡控点后13／13，真实资源／天气／作者／暖Save审计／同EXE冷显式重放完成，原失败和来源保留、清理未闭 | [R71](R71-NATIVE-WEATHER-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

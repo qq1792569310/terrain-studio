@@ -8,11 +8,11 @@
 
 WeatherControl带ExpectedSimulationRevision及Add／Enable／Remove／Host四选一。首次Initial明确EmptyPoolSeed／TextureRelativeQuality，0 seed合法；Add为RectNative原四槽、四原字节EffectID和逐真新建NewEmitterSeeds，区域handle为同Doc opaque uint64而非PE句柄ABI。Host带ManagerGate／有序PresentedGridIDs／EmissionQuality／UseOwnerStep及Step *float32；默认外部重放，nil≠0，UseOwnerStep=true与显式Step互斥。true只复用当前Active owner轮现hostWall的原f32秒差，不经shore ms桥／MDX speed／seek／paused、不另lastNow。camera／capture／reframe无Step；ManagerGate=false既不推进也不画oldAlive，且不改引用／随机／pool。
 
-A纯包按[A接口](../tmp/r71-native-weather-20261030/a/a-kernel-plan-r0.md#2-最小内部类型与api草案)提供Compile现gamedata值、New、DescribeAdd、ApplyCall、Host、RebaseTerrain、Clone、Freeze／BuildGeometry、Info／Close。只有真新建消费私有seed，另共享空池流独立；Clone保实际两RNG／slot／free／carry／数组序，不能用seed重生。C描述needs后只准备实际源；B单preparedBind暂存资源，A当前态先核后局部Apply，再按真实Created／Retired无错交换，不每Call全clone或装回旧oldAlive。
+A纯包按[A接口](../tmp/r71-native-weather-20261030/a/a-kernel-plan-r0.md#2-最小内部类型与api草案)提供Compile现gamedata值、New、DescribeAdd、ApplyCall、Host、RebaseTerrain、Clone、Freeze／BuildGeometry、Info／Close。只有真新建消费私有seed，另共享空池流独立；Clone保实际两RNG／slot／free／carry／数组序，不能用seed重生。C描述needs后只准备实际源；B单preparedBind暂存资源，A当前态先核后局部Apply，再按真实Created／Retired无错交换，不每Call全clone或装回旧oldAlive。同作者／generation／实例前态允许M次序单调前进，首次未接纳空scope按当前视觉根及原seed重建，已接纳system保持；接纳后SetModelState同步共同Sim，不提前发布或放宽renderer门。
 
 只读ModelFrameInput.Weather带原grid／emitter／alive顺序及Doc／作者／TerrainOrder／generation／Simulation／sample／输入位置，B用同View成对12＋16矩阵消费VIEW四角，禁止重复World／View。WeatherSampleHash与最小统计沿现实际packet／completion／Present发布，Prepare不冒run／token；旧flight持旧正文，逻辑Remove不立即销毁其资源。无模型也采样天气，不新增天气时钟或来源hash版本。
 
-地形取旧surface与新AfterSurface，候选四角逐Z bits过滤后Rebase，新HeightAt不可捕获旧d.schedule；完整warm与Save／冷重放边界见[D-02](EDIT-SAVE-DEPENDENCIES.md#r71-天气派生恢复与保存边界)。本合同已随[根整批批复](../tmp/r71-native-weather-20261030/root/batch-approval-r0.json)进入实施；阶段只见施工表，不宣称本轮已运行。
+地形取旧surface与新AfterSurface，候选四角逐Z bits过滤后Rebase，新HeightAt不可捕获旧d.schedule；完整warm与Save／冷重放边界见[D-02](EDIT-SAVE-DEPENDENCIES.md#r71-天气派生恢复与保存边界)。限定接纳、同包新帧和保存冷重放证据见[.45报告](ACCEPTANCE-0.17.45.md)，实际阶段只见施工表。
 
 ## R70 DNC Game／Legacy颜色内部入口
 

@@ -10,7 +10,7 @@ A输出原有序VIEW四角／UV／ARGB／索引，B只用成对投影，独立�
 
 资源依据真正Created／Retired维护，空池／inactive／隐藏不等于删除。旧flight保snapshot／geometry／纹理，真实completion后才退休；同sample的WeatherSampleHash／统计不能将Prepare标成draw或沿用旧非空hash。真实地形H7／坡道／崖变化只重算受影响均高／transform，world oldAlive保P／V，不能平移旧粒子造新高度差异。
 
-固定CPU／fresh race五包15主15子／30终态；唯一GPU拟两scene／三copy／13检查，合法输入和独立控点须首函数前冻结，当前未运行。C真实资源读取、B直接同源构造GPU与HTTP生命周期分层，原机视觉／FOW／整游戏随机现场不冒完成；实际阶段只见施工表。
+固定直接集合和实际分项来源见[.45报告](ACCEPTANCE-0.17.45.md)；GPU两scene／三copy／13检查的r1独立控点修订与原失败保留，不冒全点差异或原机gold。C真实资源读取、B直接同源构造GPU与HTTP生命周期分层，原机视觉／FOW／整游戏随机现场不冒完成；实际阶段只见施工表。
 
 ## R70 Game DNC动画RGB消费合同
 
