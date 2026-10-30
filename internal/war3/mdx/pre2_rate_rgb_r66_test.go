@@ -274,7 +274,8 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 			length, capacity int
 		}{{10, 2, 23, 32}, {4294967296, 0.8695653676986694, 512, 512}} {
 			f := r66RateNew(t, r66RateSourceInput{staticRate: &c.rate, life: c.life}, 1)
-			f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0}})
+			// 零delta首次发布仍在Held；正delta预热才实际经过ensurePool。
+			r66RateWarm(t, f)
 			if e := f.emitter(t); len(e.particles) != c.length || cap(e.particles) != c.capacity {
 				t.Fatal("pool未按两F/低EAX构造；Rate10旧为22", c, len(e.particles), cap(e.particles))
 			}
@@ -282,7 +283,7 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		large := float32(2147483648)
 		f := r66RateNew(t, r66RateSourceInput{staticRate: &large, life: 1}, 1)
 		next := r16PRE2Candidate(t, f.system, r16Stamp(1))
-		if err := next.PublishParams(f.key, r13Publish(1, 0)); !errors.Is(err, ErrPRE2Budget) {
+		if err := next.PublishParams(f.key, r13Publish(1, .5)); !errors.Is(err, ErrPRE2Budget) {
 			t.Fatal("有效大EAX应经现预算，不是signed错误或无条件0", err)
 		}
 		for _, mixed := range []bool{false, true} {
@@ -293,9 +294,9 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 			}
 			m := float32(math.MaxFloat32)
 			zero := r66RateNew(t, r66RateSourceInput{staticRate: &m, zeroLife: true, mixed: mixed}, 1)
-			zero.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0}})
-			if len(zero.emitter(t).particles) != 0 {
-				t.Fatal("pool Inf乘0的NaN转换未得低EAX0")
+			r66RateWarm(t, zero)
+			if e := zero.emitter(t); e.flags&0x800 == 0 || len(e.particles) != 0 {
+				t.Fatal("正delta激活后的pool Inf乘0未得低EAX0", mixed, e.flags, len(e.particles))
 			}
 			inf := r66RateNew(t, r66RateSourceInput{rate: r65VelocityTrack("EmissionRate", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000"), squirt: 1, mixed: mixed}, 0)
 			r66RateWarm(t, inf)
@@ -322,7 +323,15 @@ func TestR66PRE2EmissionRate(t *testing.T) {
 		}
 		f := r66RateNew(t, r66RateSourceInput{rate: r65VelocityTrack("EmissionRate", "Hermite", "", r65VelocityMaximum, r65VelocityMaximum, "0", "2000")}, 1)
 		r66RateWarm(t, f)
-		f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: 1000}, preF: true, step: true})
+		// 正常发布恢复末步清掉的连续位；负非零delta通过发布门，内部dt才裁成0。
+		delta := PRE2PublishDelta(999, 1000, false, false)
+		if math.Float32bits(delta) != 0xba83126f {
+			t.Fatal("原signed发布差未得真实负非零delta", delta)
+		}
+		f.publish(t, r63GravityEvent{time: ClassicTime{Sequence: 0, FrameMS: 999}, preF: true, delta: delta, step: true})
+		if !math.IsInf(float64(f.emitter(t).parameters.rate), 1) {
+			t.Fatal("同一合法源在999帧未保持派生正Inf")
+		}
 		if !math.IsNaN(float64(f.emitter(t).accumulator)) {
 			t.Fatal("真实dt0的Inf乘0未继续到NaN accumulator")
 		}
