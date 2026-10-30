@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | R71／0.17.45 完整Native天气视觉消费者限定验收收口；完整原生视觉继续推进、未完成，KKWE未启动。 |
-| 版本 | 实际[0.17.45限定验收](ACCEPTANCE-0.17.45.md)产品／成功HTTP来自`2dcf43e7893aa543ff60a0d51f5950e6cb2595f8` clean；CLI／PE .45／AMD64，21530624B／UTC ticks639289742463592392。GPU保2be3c09来源。 |
-| 阶段 | 限定CPU／race各30有效终态、GPU两scene／三copy／13检查和真实天气／作者新帧／暖Save审计／同EXE冷显式重放均收齐；经历修复及分项复用，非最终一次全组首过。本批七文件验收维护已收束，实际来源及失败原件保持。 |
-| 基线提交 | R71基线`bd6cd4bbc6ae7200310f730212c8befbc74e9030`；实现1136bac，修复检查点2be3c09／e4d685c／2dcf43e。各次测试与GPU保形成时来源，维护提交不替代实际产品。 |
-| 允许的未提交改动 | 仅[验收维护七路径](../tmp/r71-native-weather-20261030/root/acceptance-document-grant-r0.json)：新增.45报告及施工／R71计划／INTERFACES／D-01／D-02／README；产品、测试、工具、两R17与旧封存原件冻结。 |
-| 本批白名单 | 原A22／B12／C22共56路径；新增.45验收报告后总57路径。当前只维护授权七文档，不越owner、不派生。 |
-| 下一步 | 沿既有证据及精确余缺接续原生渲染后继，不重索已闭天气四叶、不预授新版本或KKWE。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls／函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；根仅串行审阅保存本批，不新增矩阵／聚合工具／自动重试。 |
-| 待证假设 | 显式Native天气视觉输入／资源／运行／同包消费／局部高度／暖冷保存边界已限定承证；自动JASS事件来源、完整动态DNC／附件、原FP／payload、原机逐帧配对视觉及GUI Close／device-loss仍独立保界。 |
-| 最近验证 | [.45报告](ACCEPTANCE-0.17.45.md)列CPU24＋4＋2／race24＋4＋2的原来源；[GPU r1](../tmp/r71-native-weather-20261030/root/gpu-r1/summary.json)13／13，主29事件、冷18事件和26／8／512独立审计通过。根已看[三GPU图](../tmp/r71-native-weather-20261030/root/gpu-image-review-r1.json)及[五HTTP图](../tmp/r71-native-weather-20261030/root/http-image-review-r0.json)，四启动实例严格stop；原失败保留，删除0。 |
+| 轮次 | R72／0.17.46：雾INI值链与Game普通材质输入消费整批实施；完整视觉继续推进、未完成，KKWE未启动。 |
+| 版本 | 当前实际已验仍[0.17.45限定验收](ACCEPTANCE-0.17.45.md)：产品／成功HTTP来源2dcf43e，GPU保2be3c09；Version字面已按批复改.46，尚无本轮正式构建或功能结果。 |
+| 阶段 | 根已[整批批准18路径](../tmp/r72-native-input-consumption-20261031/root/batch-approval-r0.json)，A原证审阅／B消费及版本／C资源与合同按owner完整实施；根源审保存后集中验收，不冒本轮通过。 |
+| 基线提交 | 根给主工程基线a60bd28；研究bd30fc445c38fca7aefc1f41a3679cd84782dcea。新维护不替代.45实际来源，旧封存报告／计划保持。 |
+| 允许的未提交改动 | 仅批复B4／C14及本轮必要tmp原件，C按已授14路径完整落齐；不越owner、不派生，原R68／R71等封存报告计划与旧表冻结。 |
+| 本批白名单 | [R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)逐路径列明A0／B4／C14共18：C三资源产品、Version、新测试、旧R68首子预期及八合同／入账；A纯核及renderer产品均0。 |
+| 下一步 | owner完整实现与静态齐后冻结，根统一源审／保存实现检查点，再固定CPU／fresh race各11、唯一GPU5点及真实派生输入／作者／暖Save审计／同EXE冷开；不新矩阵或聚合工具。 |
+| 禁做项 | owner除获授唯一批次格式／B版本语法外，不Go env／build／gopls／函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；不新API／clock／writer或防御框架，不扩KKWE／GUI。 |
+| 待证假设 | Fog链与Game已证默认／忽略行为已授实施；父RenderMode、动态DNC采样一跳、PREM／局部灯／同附件child等独立余叶不猜实现，不作已闭模块共同前置。 |
+| 最近验证 | 当轮[environment-r1](../tmp/r72-native-input-consumption-20261031/root/environment-r1/result.json)实际off已备；B独立表已事前写12034B／ticks639289862592176268，待A／根首函数前冻结。C14完整落齐，五Go同批唯一gofmt exit0及[源码静态回执](../tmp/r72-native-input-consumption-20261031/c/source-review-r0.json)已保；两包三组5主6子11终态和GPU另1scene／1copy／5点均未执行。 |
 
 ## 本次维护更正记录
 

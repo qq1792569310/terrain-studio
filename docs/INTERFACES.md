@@ -2,6 +2,15 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+
+## R72 雾值链与Game材质输入设计合同
+
+[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)已获根整批实施批准，授权／实际阶段只见施工表，未据此声明运行通过。沿既有资源读取／完整来源记录，私有共用INI遍历为TerrainZFog累积引号感知逗号token链；原parseINI签名及其它section冲突规则不变。基础四文件同键按文件序append，随后MiscGame／campaign／map逐key选胜出整链；标量索引0、Color0..3可跨同链声明续满，绝不跨层补齐或高层坏值回退。既有Style／低byte／有限数值门及初始Table保持，不新增通用解析API。
+
+普通Game材质入口允许任意raw Filter与unknown Shading字，交原有descriptor／UV／shader消费者；不归一化源字，不加0xff门／Unsupported。Legacy原三门、Unshaded bit0、父RenderMode、RIBB资格保持。现定义／SourceKey／RuntimeSource／Node v7／ABI及缓存目录不升版；视觉等价不合并raw来源。新范围只由已证入口选择，不从EditorProfile／格式／姿态推域。
+
+同Doc资源核对、现EnvRevision／Simulation／代／lease及旧flight冻结不变；真实Prepare／恢复／冷建与HTTP Save按D-02，不增加宿主状态／队列／clock／writer。R68形成时base4后载政策及旧结果保原件；R72拟以新原证修当前读侧，尚不冒已运行。
+
 ## R71 Native天气运行输入与所有权
 
 [R71计划](R71-NATIVE-WEATHER-PLAN.md)仅在既有Command增加Action=weather及Weather typed正文，HTTP／MCP共用Submit／worker／owner和memo；现state只加只读Weather摘要，不新增第二API／队列／时钟、地图writer或GUI。Observe归A，app typed正文及资源归C，完整字段见[C接口稿](../tmp/r71-native-weather-20261030/c/plan-r0.md#1-一个command与现有state读面)。

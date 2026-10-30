@@ -397,7 +397,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
 		}
 		for _, layer := range material.Layers {
-			if layer.FilterMode > 6 || layer.Shading&2 != 0 && domain == mdx.ClassicMaterialLegacy || layer.Shading&^uint32(0xf3) != 0 {
+			// Game保原字交既有default／实际位消费者；Legacy保持原资格。
+			if domain == mdx.ClassicMaterialLegacy && (layer.FilterMode > 6 || layer.Shading&2 != 0 || layer.Shading&^uint32(0xf3) != 0) {
 				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s layer=%d的filter=%d/shading=%#x尚未支持", actual, layer.ID, layer.FilterMode, layer.Shading)
 			}
 		}

@@ -358,3 +358,17 @@ Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3
 | DNC回调与LIGHT | [DNC复审](../tmp/r69-native-render-bridge-20261030/c-dnc-review-r0.md)已收回调绑定／求值及77EFE0颜色、77F250强度、77F1D0方向写者；rec+0是enable，+4才参与点／方向判据。206／+338为Terrain、207／+33C为Unit，不采新摘要日／夜标签；方向原变换含平移。六通道动画RGB先F(v×255)再F(+512)可独立作完整后继，不混PRE2构造CVTT。 |
 
 全动态DNC仅保属性0实际值→同HMODEL真实序列／采样帧→该次sampler消费这一交接，不重索已闭写器／回调或整个时钟。天气原四叶不再列外部待交；附件等独立原请求保持。新证解除原样等待，完整视觉目标仍未完成，KKWE未启动，不由有界候选推全项目已闭。
+
+## 2026-10-31 371至376输入消费与分域更正
+
+研究bd30fc445c38fca7aefc1f41a3679cd84782dcea的371—376已收；只消费具名正文，不由标题推出全模块或全库结论。R71封存结果保持，[R72合同](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)已整批获授实施，尚无本轮运行结果。
+
+| 新到／更正 | 本次准确入账 |
+|---|---|
+| [371雾INI](../../../war3dll/work37_native_vs_kaiju_render/docs/371-雾INI重复键读侧胜出判定.md) | 18BDE0引号感知拆token、189B20文件序追加、1897B0索引读取已闭；base4前文件在前，Color取0..3且短首行可续满。撤base4同键胜出未证；报告“后续整行无效”不适用于索引未满。层间逐key顺序保持。 |
+| [373层消费](../../../war3dll/work37_native_vs_kaiju_render/docs/373-RenderMode-FilterMode-Shading原生语义与V3硬失败门对照.md) | Game Filter default0／Shading已知消费者之外无高位承接已闭，按[A r1](../tmp/r72-native-input-consumption-20261031/a/native-layer-highbits-addendum-r1.md)删除Game未知位门；bit0现shader、Legacy／父RenderMode／RIBB不由局部ctor标题推翻，不加Unsupported或新身份。 |
+| [372 DNC](../../../war3dll/work37_native_vs_kaiju_render/docs/372-DNC相位消费链与属性系统全景.md) | 新闭每帧回调求值／驱动、attr值区及日钟载体；仍差attr0实际值到同HMODEL LIGHT采样帧一跳，不重索已闭写器／整个clock。 |
+| [374 PREM](../../../war3dll/work37_native_vs_kaiju_render/docs/374-PREM一代粒子运行时全链契约.md)／[375灯](../../../war3dll/work37_native_vs_kaiju_render/docs/375-局部灯LocalLights全链静态契约.md) | 已收tick／物理／容量／随机次序及灯记录／选择事实；PREM模板字段／槽创建／门写者／子模型真实消费仍具体未齐，局部灯衰减上游／属性块／排序与字段归属仍分开。375 rec+0称Type与已闭enable原体冲突不得照抄，命名或设备八灯不据摘要改。 |
+| [376 case／140B](../../../war3dll/work37_native_vs_kaiju_render/docs/376-case映射定案与E3-140B直证.md) | 新直证case4=PREM128B、case5=PRE2／CPlaneParticleEmitter140B、case6=RIBB116B；撤140B归case5数字对应等待。其E1／E2闭合仍借360错误case6归类，不能据此撤同child绑定／输出消费；不把数字归属当附件本帧world同child值传递已闭。 |
+
+必要余叶只见[同日请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-371至376具名余叶与已闭撤项)，不索整组或新原机；独立余缺不阻R72已闭输入，完整视觉继续推进、未完成，KKWE未启动。

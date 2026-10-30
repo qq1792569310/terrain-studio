@@ -2,6 +2,13 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+
+## R72 输入正文、暖恢复与保存设计
+
+[R72合同](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)只修冷资源消费，不增加作者字段／运行writer。新槽派生R45输入明确两模型低字节及mapMisc重复Fog正文，原地图／旧expected不覆盖；保存审计将MDX／Misc与本轮派生输入逐字对照，不能沿旧plainAllBytesPreserved声明冒输入未改。W3E／WPM及attributes仍按实际作者保存回执分列，checksum无独立重算不称已核。
+
+同Doc暖恢复沿原完整source身份与整份当前Env／旧flight；冷新Doc按新源重建初始Table，显示override不持久化，作者／资源与暖相位分开。公开Prepare的policy／Manifest／Native／Pathing绑定复用既有入口，HTTP沿作者三态变更／新帧／暖Save1审计／同EXE新PID冷Save0，不新地图框架、API或天气重放矩阵。本合同已整批获授实施、尚待集中验收，实际阶段只见施工表。
+
 ## R71 天气派生恢复与保存边界
 
 [R71合同](R71-NATIVE-WEATHER-PLAN.md)的Native运行命令不改作者Revision，不写W3I WeatherID／W3R／Weather.slk／纹理或未知尾；不调用PatchWeatherID，不新增隐藏事件数据库／save-game。Save沿原作者与派生保存成员，独立归档审计必须核未授权成员仍原字节。

@@ -67,9 +67,15 @@ func (i *importer) sourceList() []ResourceSource {
 
 type ini map[string]map[string]string
 
-// 配置完整坏行/重复冲突明确拒绝；重复同值和大小写拼写不改变意义。
+// 雾按原PROFILE追加值链，其它配置保持原冲突策略。
 func parseINI(data []byte) (ini, error) {
+	out, _, err := parseINIWithFog(data)
+	return out, err
+}
+
+func parseINIWithFog(data []byte) (ini, map[string][]string, error) {
 	out := ini{}
+	fog := map[string][]string{}
 	section := ""
 	for lineNo, raw := range strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
 		line := strings.TrimSpace(raw)
@@ -85,19 +91,39 @@ func parseINI(data []byte) (ini, error) {
 		}
 		key, value, ok := strings.Cut(line, "=")
 		if !ok || section == "" {
-			return nil, fmt.Errorf("配置第%d行缺少节或赋值", lineNo+1)
+			return nil, nil, fmt.Errorf("配置第%d行缺少节或赋值", lineNo+1)
 		}
 		key = strings.ToLower(strings.TrimSpace(key))
-		value = strings.Trim(strings.TrimSpace(value), "\"")
+		value = strings.TrimSpace(value)
 		if key == "" {
-			return nil, fmt.Errorf("配置第%d行键为空", lineNo+1)
+			return nil, nil, fmt.Errorf("配置第%d行键为空", lineNo+1)
 		}
+		if section == "terrainzfog" {
+			// 其它旧读者只需标量视图；实际雾必须读取完整token链。
+			if _, found := out[section][key]; !found {
+				out[section][key] = strings.Trim(value, "\"")
+			}
+			chain := fog[key]
+			for value != "" {
+				var token string
+				if value[0] == '"' {
+					token, value, _ = strings.Cut(value[1:], "\"")
+					value = strings.TrimPrefix(value, ",")
+				} else {
+					token, value, _ = strings.Cut(value, ",")
+				}
+				chain = append(chain, token)
+			}
+			fog[key] = chain
+			continue
+		}
+		value = strings.Trim(value, "\"")
 		if old, found := out[section][key]; found && old != value {
-			return nil, fmt.Errorf("配置[%s]%s重复且冲突", section, key)
+			return nil, nil, fmt.Errorf("配置[%s]%s重复且冲突", section, key)
 		}
 		out[section][key] = value
 	}
-	return out, nil
+	return out, fog, nil
 }
 func mergeINI(base, override ini) {
 	for section, values := range override {

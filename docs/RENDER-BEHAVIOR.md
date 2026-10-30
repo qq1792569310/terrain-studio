@@ -2,6 +2,13 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+
+## R72 已证输入到现有雾／材质消费设计
+
+[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)拟把原雾PROFILE的append token链／首索引接到现TerrainFog，Color短首行可从同链后声明续满；基础四文件前值在前，层间仍逐key选整链。既有Table／W-Z投影、颜色／alpha、Unfogged及显示覆盖不改，不重编shader／SPV或重做旧雾GPU矩阵。
+
+Game普通GEOS Filter越界已由现renderer default0；raw4／3原生同槽但来源不同。Shading仅由现UV／descriptor／shader取实际位，新增入口不拒unknown全字；保bit0 Unshaded与Legacy／父RenderMode／RIBB门。B拟真实四源单scene／单copy五控点承default等价、AddAlpha／Additive及背景，不能把五点都称新旧差异或原机gold；C公开Prepare与B直接Game编译／GPU分层。本合同已整批获授实施、尚待集中验收，实际阶段见施工表，R71及旧已验来源不回填。
+
 ## R71 完整Native天气独立阶段合同
 
 [R71计划](R71-NATIVE-WEATHER-PLAN.md)以有序Add／Enable／Remove与明确Host输入消费真实Weather.slk／纹理，保原512格、类别复用／effectID查找、完整引用退出／swap-last、双随机、容量／slot／carry／oldAlive和头尾，不以W3I／W3R文件序或无producer为算法替身。默认disabled／ManagerGate／呈现资格／暂停输入分开；ManagerGate=false既不Step也不画oldAlive，不产生退休，true＋nil可重现旧状态，真正0仍走原0步。

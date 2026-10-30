@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R72输入消费计划草案](docs/R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)拟修雾INI追加值链／首索引及Game普通材质已证默认／忽略行为，复用真实Prepare、既有渲染与作者保存冷开；已获根整批18路径实施授权，owner完整落齐后由根源审保存并集中验收，尚无本轮功能通过。实际仍为下列.45来源，授权／阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整视觉未完成、KKWE未启动。
+
 [R71完整Native天气计划](docs/R71-NATIVE-WEATHER-PLAN.md)消费显式有序Native运行输入，闭合真实资源、双随机、独立draw、局部高度、旧flight／暖恢复与保存冷重放；不自动从W3I／W3R猜事件。[0.17.45限定验收](docs/ACCEPTANCE-0.17.45.md)保留分批来源、原失败及修复，实际阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)；完整原生视觉未完成，KKWE未启动。
 
 [R70 Game DNC动画RGB计划](docs/R70-NATIVE-DNC-COLOR-PLAN.md)明确Game逐f32六通道叶与旧KKWE入口，正式Prepare两槽显式选择，原静态／强度／时基与资源身份保持。[0.17.44限定验收](docs/ACCEPTANCE-0.17.44.md)记录64d9eb7来源、CPU／race各11与GPU整个入口三点首过／0修复，以及真实资源／作者／暖Save审计／同EXE冷开。清理未闭，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整动态DNC／原机视觉与KKWE未完成。

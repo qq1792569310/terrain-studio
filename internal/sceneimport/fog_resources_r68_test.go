@@ -70,9 +70,9 @@ func TestR68SceneImportTerrainFogSource(t *testing.T) {
 				baseGame.files[name] = body
 			}
 		}
-		want = render.EnvironmentFog{Mode: render.FogLinear, Evaluation: render.FogEvaluationTable, Start: 200, End: 1600, Density: .25, Color: [3]float32{10.0 / 255, 20.0 / 255, 30.0 / 255}}
+		want = render.EnvironmentFog{Mode: render.FogLinear, Evaluation: render.FogEvaluationTable, Start: 100, End: 900, Density: .125, Color: [3]float32{10.0 / 255, 20.0 / 255, 30.0 / 255}}
 		if got, err = base.terrainFog(); err != nil || got != want {
-			t.Fatalf("基础四文件后载覆盖项目政策错误：%+v / %v", got, err)
+			t.Fatalf("基础四文件同链首值／前文件胜出错误：%+v / %v", got, err)
 		}
 	})
 	t.Run("style_argb_and_invalid_winner", func(t *testing.T) {
