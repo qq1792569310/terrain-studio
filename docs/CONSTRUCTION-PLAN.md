@@ -8,13 +8,13 @@
 |---|---|
 | 轮次 | R72／0.17.46限定验收已保存；当前为后继有界复审的独立说明维护，无新产品轮次／版本。完整视觉继续推进、未完成，KKWE未启动。 |
 | 版本 | 实际[.46产品／验收](ACCEPTANCE-0.17.46.md)仍来源b4322a1dd1e114e4a6ea87247bcd74ad234e2c4f clean，CLI／PE .46／AMD64，21532672B／UTC ticks639289873054485998；test-only修复与维护未重建产品。 |
-| 阶段 | PREM／父材质／局部灯三份静态候选及[根源审](../tmp/native-render-next-20261031/root/source-review-r0.json)已收束，本批仅说明性消账／字段更正及具名余叶收窄，不改接口行为或已验原件。 |
-| 基线提交 | R72修复验收检查点a7c46c4af5cb455e27b3d610c382a83482c11758已保存；研究bd30fc445c38fca7aefc1f41a3679cd84782dcea。本次维护SHA不预填或冒实际构建。 |
-| 允许的未提交改动 | 仅[三文档授权](../tmp/native-render-next-20261031/root/document-grant-r0.json)：施工顶部、R17入账／请求各日期追加；历史前缀、产品／测试／工具／原表及R72封存材料冻结。 |
+| 阶段 | PREM新定位77EEB0／198880完整体及粒子字段归属已完成[根源审](../tmp/native-render-next-20261031/root/prem-body-source-review-r1.json)；本批仅三文档说明性撤项／纠错，不授完整PREM或其它产品。 |
+| 基线提交 | 前次三文档维护已保存a8ac3727d23b800a61dae3c880880ea0ea766e1e；R72修复验收a7c46c4及实际产品b432来源保持。未知本次维护SHA不预填。 |
+| 允许的未提交改动 | 仅[本次三文档授权](../tmp/native-render-next-20261031/root/prem-body-document-grant-r1.json)：施工当前受影响字段、两R17日期追加；旧前缀／报告／计划／合同／产品／测试／工具／原表冻结。 |
 | 本批白名单 | docs/CONSTRUCTION-PLAN.md、docs/R17-EXISTING-EVIDENCE-INTAKE.md、docs/NATIVE-EVIDENCE-REQUEST-R17.md；三候选产品写集为空，不新API／参数默认／框架或版本。 |
-| 下一步 | 消费[当前精确余叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-后继具名余叶收窄)或准确已有正文路径，再审完整可见渲染模块；不重索已闭PREM字段／复制写点、局部灯系数初值／堆，不猜实现或预授产品。 |
+| 下一步 | 按[PREM最低余叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-prem已交撤项与最小对象连接)接六callee真实写体、S+7C到104B绑定／复制输入与p+36同child实际draw；不重索已交77EEB0／198880，不把p+32当模型句柄，其它独立范围不扩大。 |
 | 禁做项 | 维护owner不Go／格式／build／gopls／测试函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；根仅静态审阅与串行中文维护提交，不重验未变产品。 |
-| 待证假设 | PREM 77EEB0／状态+7C到104B同实例绑定与子模型消费、父材质+160读口、局部灯sqrt实参／LITE记录类型桥；DNC仅77A370／77BA30连接，附件E1—E3沿账。有界未闭不是全库不存在或全项目阻塞结论。 |
+| 待证假设 | PREM六更新／同实例绑定及p+36位置／scale／朝向到draw仍开；父+160、局部灯sqrt／LITE记录桥、DNC仅77A370／77BA30、附件E1—E3沿账。不给缺叶填默认／显式API，不由有界未闭推全项目不可施工。 |
 | 最近验证 | R72原CPU／race各9＋定向2、GPU整个入口5点、主17事件／冷6事件及26／8／512保存审计／四图／双严格stop均保[原报告](ACCEPTANCE-0.17.46.md)来源；本批只三文件静态文本／链接核对，运行0，删除0／R51旧拒清不重试。 |
 
 ## 本次维护更正记录

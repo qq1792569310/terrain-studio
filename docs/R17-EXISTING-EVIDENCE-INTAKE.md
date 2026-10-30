@@ -393,3 +393,15 @@ Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3
 375另须按原体更正：191210写rec+0=1是**enable**，rec+4运行类型门保留；QWORD+1及v2[4]写向量到+8／12／16，不是+4起。空间key与BBA1B8 stamp相同只承桶选择列表的cache复用，应用端另有last-key／dirty；不证明sqrt输入是方向长度。0CC650伪码的v14标double、sqrt无实参，变量casts／公式只保静态伪码层，不升级为原SSE全部中间宽度已证。
 
 当前Light已有Type／AttStart／End和七轨；77F2D0的明确写口是visibility→rec0、两组颜色／强度及方向／位置，不能把未见的Type／AttStart／End读口凭命名接上rec4或全局系数。确切余叶见[本次请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-后继具名余叶收窄)，属性语义命名不作共同阻断；有界未得正文不等于全库未交。
+
+## 2026-10-31 PREM既交正文与粒子对象归属更正
+
+按[本次三文档授权](../tmp/native-render-next-20261031/root/prem-body-document-grant-r1.json)、[A新体复审](../tmp/native-render-next-20261031/a/prem-new-body-r1.md)及[根源审](../tmp/native-render-next-20261031/root/prem-body-source-review-r1.json)追加；此前日期原文／报告保持形成时边界，本次只撤已交请求和纠正对象归属，不授产品。
+
+| 本次已收与撤项 | 准确事实 |
+|---|---|
+| 77EEB0完整体 | work44 n5-b:72–90已交：同CAnim+0x94的128B状态S，77A940采样及条件覆可见门；仅采样返回非零或desc[50]==0才调198880(v6>0)，否则保持。之后原序调用77F5E0→77F6C0→77F490→77F570→77EE40→77ED60，撤“77EEB0本体未交”，但六callee的具体字段写体不由调用名推定。 |
+| 198880 writer | n5-k:57–62已交，仅目标对象+8写bool，不改+12／清alive；调用伪码省略thiscall目标，不能以此补造S+7C的同对象绑定。活粒子循环在产能门外，不把关门等同全部停积分。 |
+| 粒子+32／+36 | 原1985F0／1991A0已有：**p+32只是从emitter+32复制并交12F270的opaque实参**，不能称共享模型句柄；**p+36才是每粒子子实例字段**，为空时由12A5C0创建，随后有模型更新／12F270调用。仅这些调用尚不闭合同child位置／scale／朝向到实际draw。 |
+
+work15新命中的13DF20条目只给addr／name／size目录，不能升级为运行构造；[C新命中复审](../tmp/native-render-next-20261031/c/light-existing-body-r1.md)也只补0CC650 caller传参，不补内部sqrt／LITE记录桥。最低PREM余叶见[本次请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-prem已交撤项与最小对象连接)：六更新实际体、S+7C非零绑定与104B复制输入、p+36同child实际消费，未另索整个生命周期。DNC／局部灯／父／附件范围不扩大；实际产品与R72原验证不变。
