@@ -220,3 +220,14 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 
 
 同一固定窗口的补核与原字节来源见[30条文本快照](../tmp/r44-game-ribb-krtx-20261029/root/late-delivery-snapshot-r0/manifest.json)：根以git show 8d70fa01:路径保全原字节，窗口24提交／30文本（25增5改）；复核为提交标题／路径、专题关键段及对应更正，不是活动工作区全文审计。298／299与当前native_track_windows一致，不改R43／R44；306把第三DWORD／+14标为nkeys是命名冲突，该处应为seqId／globalSeq，不能照表改代码。305的分量化区间方向写反，当前ribbon_scalar有限q的两次f32、截断low8合同保持，不扩异常域。
+
+## 2026-10-30 R65后说明：已交事实与当前断口归并
+
+以上历史原文保持。本次仅消费[参数后继](../tmp/native-render-next-20261030/a-pre2-parameters/next-after-r65-r0.md)、[环境桥](../tmp/native-render-next-20261030/d-environment-bridge/candidate-r0.md)、[附件](../tmp/native-render-next-20261030/e-attachment-render/candidate-r0.md)、[标量／cursor](../tmp/native-render-next-20261030/a-scalar-cursor/candidate-r0.md)四份有界报告，具体补项归并到[同日需求附记](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r65后说明当前具体补项与已闭撤项)，不另立台账或授产品。
+
+- **PRE2已实现与缺叶分开。** R63—R65六公共参数已实施；连续数量转换已有p2ftouiLow32，不能仍按R54形成时的signed p2trunc记现状。Rate的两处无序Jcc、pool／Squirt转换及RGB九处异常LowByte仍按具体调用点待补；整数32／64位宽不是RGB独立缺项。R65速度局部项目math.Sin／Cos选择保持，原两libm末位／特殊返回／FP／payload边界不升级为完整CRT共同前置。
+- **环境已有下游，不重索设备大组。** 普通GEOS已有灯／雾开关、冻结uniform和真实shader／draw消费者；setter／requested五参／八灯端点已交。326篇给Gx雾表前三项0／1／2→LINEAR(3)／EXP(1)／EXP2(2)，紧邻0x6FB66D64为像素雾许可，故本页及原请求的邻接六DWORD“六模式”解释按此更正，旧文不改。仍缺实际Game producer到requested／enable、日时到Terrain／Unit DNC采样及实际36B灯记录／同draw的连接。
+- **附件295基址解释更正。** 13C570中v17=record+164，故v17+284读的是record+448的AttachmentID；Storm_506检查record+164的Path，不能改述为节点名字查重或record+284索引。已交非空Path分支调用12A3C0并把返回挂入LINKUNIQUE，只证该行为；其ABI／Path参数／返回对象归属，以及ATCH→type2／77DAA0→同一子实例world→draw仍未闭，不能据295标题或“C7已闭”推成子模型已创建绘制。
+- **普通scalar／节点cursor已完成。** [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md)已实现local scalar left；[R46／0.17.25验收](ACCEPTANCE-0.17.25.md)已完成普通BONE／HELP type0／3 TRS持久hint、共同pose及限定消费／暖冷闭环。本页R43／R44的“尚未施工”只保形成时历史，不再作为当前请求；不外推其它M18类型、CLID或任意低层状态。
+
+[根交付范围记录](../tmp/native-render-next-20261030/root/research-intake-r0.json)只界定所读新增汇总与具名材料，不能把汇总标题当作上述缺叶的新正文；有界未见不等于全库未交或全项目已无可实现项。本次无Go／功能／产品／原机取证，旧验收不由后来的外部清理回填，完整目标active、KKWE未启动。

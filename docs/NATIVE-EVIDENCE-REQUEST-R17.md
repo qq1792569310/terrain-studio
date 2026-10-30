@@ -217,3 +217,18 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 整数位宽非独立阻塞：有限abs(x)≥2^31时f32格距至少256，正常截断低byte为0；masked integer-indefinite的signed32／64哨兵低byte也均0，但不能据此假定本组实际异常类别，饱和等类别可能给255。普通有限源word47800001先落f32后截断得低byte2，旧延迟落点得1，只作有限差异见证，不替代异常事实。不索未消费高位算法、整数位宽、完整CRT、payload／FP大组或新原机像素；不新增源范围门、不授权仅小有限子集。
 
 其它等待项仅沿本页[R47单叶](#2026-10-30-r47续记krco选择修复与19c140单叶精度边界)、[R52／R54原五项](#2026-10-30-r52r54续记仅追加五项具名缺叶)及[环境／灯桥原边界](#2026-10-30-r48续记game日时到dnc的精确连接与已收边界)，不复制或扩大请求。R61按已裁既有math.Sqrt原语，原callee特殊返回未现场承证仅保证据边界，不新增通用CRT门。本次只作需求说明维护，不授产品／版本／新取证；不能据本次具名需求认定全项目已无可做项或视觉1:1完成，KKWE仍后置。
+
+## 2026-10-30 R65后说明：当前具体补项与已闭撤项
+
+以上历史原文保持。本次沿[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r65后说明已交事实与当前断口归并)及其四份具名报告归并当前请求；已有交付可只指准确文件／地址及必要上下文，不重交整组。
+
+| 对象 | 当前只补的具体叶／连接 |
+|---|---|
+| PRE2 Rate | 77F408／77F460的实际COMISS与紧邻Jcc，确定NaN unordered写0／保值及旧rate／burst资格；19F206前后实际乘法store、转换callee／指令类别与被消费结果边；19DA3E Squirt的实际转换call／类别。77F3C0父链、77A940、setter／constructor、连续19DAF3→ftoui→EAX及当前p2ftouiLow32已收／已实现，不重索。 |
+| PRE2构造RGB | 九site 13E51F／13E535／13E54B／13E56E／13E584／13E59A／13E5BD／13E5CF／13E5E4在source×255落f32后的有限越界／±Inf实际LowByte类别及必要调用桥；同类可用一条已封规则加九处接线。整数32／64位宽非独立缺项；不假定饱和或integer-indefinite，不只补Inf而遗漏未闭的有限越界。 |
+| Game环境 | 一条真实W3I／world／TerrainZFog／SetTerrainFogEx等producer到requested五参及enable的对象／参数转换／caller；Game日时来源与实际Terrain／Unit DNC采样、两槽切换到dev+0x22C起36B灯记录及普通GEOS同draw的连接。已交setter、八灯、DNC公式与雾模式表不再索；邻接六DWORD的旧模式解释见同日入账更正。 |
+| 附件子实例 | 13C570→12A3C0实际ABI、Path参数与返回对象归属；ATCH／KATV到运行type2槽、77DAA0中同一子实例的显隐／动画／时钟／当前world，以及该world到该子实例真实draw的直接消费。记录／Path／AttachmentID读侧、通用节点矩阵、type2分派已交，不重索整加载器或用AddSpecialEffectTarget摘要代替此桥。 |
+
+普通local scalar与BONE／HELP type0／3持久hint分别已[R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md)／[R46验收](ACCEPTANCE-0.17.25.md)完成；旧“未施工”仅形成时历史，不再索M18。原两libm边界沿[R65项目原语裁定](R65-NATIVE-PRE2-VELOCITY-PLAN.md#2-明确的数学原语变化)保留，不索完整CRT／FP／payload大组或将其升为Rate共同前置。
+
+[R47单叶](#2026-10-30-r47续记krco选择修复与19c140单叶精度边界)、[R52两叶](#2026-10-30-r52r54续记仅追加五项具名缺叶)及其它既有分域请求保持，不在本次复制扩大。以上仅为具名有界材料尚缺的事实，不认定全库未交；不新增源范围门、小有限子集授权、原机像素大组或新产品轮次。消费新增具体交付后再选渲染模块，完整目标active、KKWE未启动。

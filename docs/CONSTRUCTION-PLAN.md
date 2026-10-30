@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R65公共PRE2 Speed／Variation／Latitude与完整出生速度](R65-NATIVE-PRE2-VELOCITY-PLAN.md)限定功能验收收口；完整War3视觉目标active，KKWE未启动。 |
+| 轮次 | R65验收维护已保存；当前仅[既有证据入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r65后说明已交事实与当前断口归并)与[当前具体需求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r65后说明当前具体补项与已闭撤项)的说明性维护，不是新产品轮次。完整War3视觉目标active，KKWE未启动。 |
 | 版本 | 实际产品[0.17.39](ACCEPTANCE-0.17.39.md)／cff663a，CLI／PE .39／AMD64，21261824B／UTC ticks639289225035728878、选源2124保持；维护不替代构建来源。 |
-| 阶段 | [根收口](../tmp/r65-native-pre2-velocity-20261030/root/closure-r0.json)已收齐首轮CPU／race24终态、唯一GPU整个入口4点与实际产品HTTP／保存冷开；重跑0，清理未闭。本批仅四文档验收维护，待根源审／串行保存。 |
-| 基线提交 | 基线`07aeea6e3727f1e04ebe294bec9510114ca67009`；实际CPU／race／GPU与产品源`cff663a9c0344fcbd45634663f88ae7e437f7a4e`，执行clean且保持，HTTP运行该产品；后置维护不替代来源。 |
-| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.39、施工顶部／索引、R65计划实际入口、README验收引用四文档。产品／测试／接口／D01／D02／R17／AGENTS、旧报告／已封计划／gold／expected冻结；旧R64当前测试必要改名／成功IEEE已随实现保存，不回填历史。 |
-| 本批白名单 | `docs/ACCEPTANCE-0.17.39.md`、本文件、`docs/R65-NATIVE-PRE2-VELOCITY-PLAN.md`、`README.md`；仅按原件维护限定结果，不新增行为或取证账。 |
-| 下一步 | 根源审／串行保存四文档收口后，沿现有证据选择渲染后继；[环境有界调查](../tmp/native-render-next-20261030/d-environment-bridge/candidate-r0.md)仅保tmp候选，不据此预授产品／版本或新取证账，不把有界结论外推为全项目已无可实现项。 |
+| 阶段 | R65四文档验收维护已由根独立保存，限定验收与清理未闭边界保持；本批只在两份现有R17台账各追加一个日期节并同步本表，待根审定后独立中文维护提交。不授产品／版本／测试或新取证。 |
+| 基线提交 | `cf5db0a28fc7afff609587b01b967e42d1b41353`为R65验收维护保存点、根交付clean；实际CPU／race／GPU与产品来源仍`cff663a9c0344fcbd45634663f88ae7e437f7a4e`，后置维护不替代来源。 |
+| 允许的未提交改动 | 仅本表顶部、R17入账末尾日期附记、R17需求末尾当前具体补项三文件。R65已封计划／报告、README、产品／测试／接口及其余文件冻结；不改历史原文、不另建平行台账。 |
+| 本批白名单 | `docs/CONSTRUCTION-PLAN.md`顶部、`docs/R17-EXISTING-EVIDENCE-INTAKE.md`追加日期说明、`docs/NATIVE-EVIDENCE-REQUEST-R17.md`追加具体缺叶／连接；无Version或行为改动。 |
+| 下一步 | 根源审／串行保存三文件说明维护；消费新增的具体交付并闭合相应调用／对象桥后，再选择有直接证据的渲染模块。现有有界未见不等于全库未交或全项目已无可实现项，不预授新轮次／版本。 |
 | 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件；R51旧拒清不重试／绕过，本轮清理未尝试、删除0、无新增拒绝。 |
-| 待证假设 | 速度caller局部math.Sin／Cos为正面原语变化，全局p2sincos／rotation不改；原两libm末位／FP／payload未现场闭证。GPU零角四点不冒非零Latitude／大角全精度或原机配对像素，HTTP旧地图不证动态速度确值；完整视觉目标未完。 |
-| 最近验证 | [报告](ACCEPTANCE-0.17.39.md)：两包5组8主16子／24终态CPU首过3.6459672秒、fresh race首过9.1848339秒；GPU整个入口首过1主／1scene／1copy／4点3.527286秒，编译另计。实际HTTP三作者Revision1→4／Applied2、3、4、同Doc暖Scene1→2／Save1，独立审计26成员／8普通对象／512B前缀通过、仅W3E／WPM逻辑写及普通正文变化，同EXE新PID冷Save0，双Stop身份／会话匹配；根已看三PNG。tmp快照10689474B／398件，六候选179255754B保留／未清，audit工具另保。C本次仅文档静态复核，无Go或功能执行。 |
+| 待证假设 | Rate无序Jcc／pool与Squirt转换、RGB九处异常LowByte、实际Game环境producer／DNC记录桥、附件同一子实例world→draw仅按本次需求列具体断口；不扩整组CRT或状态大包。普通local scalar与type0／3持久hint分别已R36／R46完成，不把旧“未施工”历史恢复为请求；原两libm／FP边界保持。 |
+| 最近验证 | 最近实际功能仍[0.17.39报告](ACCEPTANCE-0.17.39.md)／[根收口](../tmp/r65-native-pre2-velocity-20261030/root/closure-r0.json)：CPU／race24终态和唯一GPU4点首过，公开作者／暖恢复／Save审计／同EXE冷开通过、清理未闭。本次只消费四份具名候选、R46直接验收依据及[根有界交付核对](../tmp/native-render-next-20261030/root/research-intake-r0.json)，做文义／新增链接静态核对，无新Go、函数或产品证据。 |
 
 ## 本次维护更正记录
 
