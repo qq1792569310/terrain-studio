@@ -32,7 +32,10 @@ func TestR71WeatherTerrain(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, ids, err := s.covered(tc.Rect)
+		// 旧producer把canonical[left,bottom,right,top]写成R+24的[bottom,left,top,right]。
+		// 这里只适配已封夹具的输入表示，产品RectNative仍是原四槽。
+		nativeRect := RectNative{tc.Rect[1], tc.Rect[0], tc.Rect[3], tc.Rect[2]}
+		_, ids, err := s.covered(nativeRect)
 		if err != nil || !reflect.DeepEqual(ids, tc.Indices) || s.n1 != tc.GridWidth || s.n0 != tc.GridHeight {
 			t.Fatal("闭区间／原格序不符", i, ids, err)
 		}

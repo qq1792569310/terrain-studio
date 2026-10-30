@@ -17,6 +17,7 @@ type mathOracle struct {
 		Input struct {
 			Seed, Flags                                                 uint32
 			Width, Length, Latitude, Longitude, Velocity, Variation, DT float32
+			Matrix                                                      *[12]float32
 		}
 		Output      Particle
 		RandomState [2]uint32

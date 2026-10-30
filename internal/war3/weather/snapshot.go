@@ -27,26 +27,37 @@ func (s *System) EmitterRefs() []EmitterRef {
 	}
 	return out
 }
+
+// 暖态保nil／非nil空slice及原len/cap，未用槽正文也随同独立复制。
+func cloneBuffer[T any](source []T) []T {
+	if source == nil {
+		return nil
+	}
+	out := make([]T, len(source), cap(source))
+	copy(out[:cap(out)], source[:cap(source)])
+	return out
+}
+
 func (s *System) Clone() *System {
 	if s == nil {
 		return nil
 	}
 	out := *s
-	out.presented = append([]GridID(nil), s.presented...)
-	out.regions = make([]region, len(s.regions))
+	out.presented = cloneBuffer(s.presented)
+	out.regions = cloneBuffer(s.regions)
 	for i, r := range s.regions {
 		out.regions[i] = r
-		out.regions[i].grids = append([]GridID(nil), r.grids...)
+		out.regions[i].grids = cloneBuffer(r.grids)
 	}
-	out.grids = make([]grid, len(s.grids))
+	out.grids = cloneBuffer(s.grids)
 	for i, g := range s.grids {
 		out.grids[i] = g
-		out.grids[i].emitters = make([]*emitter, len(g.emitters))
+		out.grids[i].emitters = cloneBuffer(g.emitters)
 		for j, e := range g.emitters {
 			v := *e
-			v.particles = append([]Particle(nil), e.particles...)
-			v.alive = append([]uint32(nil), e.alive...)
-			v.free = append([]uint32(nil), e.free...)
+			v.particles = cloneBuffer(e.particles)
+			v.alive = cloneBuffer(e.alive)
+			v.free = cloneBuffer(e.free)
 			out.grids[i].emitters[j] = &v
 		}
 	}

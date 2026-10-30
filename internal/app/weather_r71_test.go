@@ -36,7 +36,7 @@ type r71AppFixture struct {
 	clock *playbackClock
 }
 
-func r71AppOpen(t *testing.T) *r71AppFixture {
+func r71AppOpen(t *testing.T, completeTerrain ...bool) *r71AppFixture {
 	t.Helper()
 	body, e := os.ReadFile(os.Getenv("TERRAIN_V3_R71_EXPECTED_PATH"))
 	if e != nil {
@@ -47,7 +47,14 @@ func r71AppOpen(t *testing.T) *r71AppFixture {
 		t.Fatal("R71唯一表不符", e)
 	}
 	p, doc := r9AppPrepared(t, 0, false, func(m, g map[string][]byte) {
+		// 真实冷Prepare仍需完整自动雾源，沿R68已证标准五键，不借W3I补默认。
+		m["war3mapmisc.txt"] = []byte("[TerrainZFog]\nStyle=0\nStart=3000\nEnd=5000\nDensity=0.5\nColor=255,0,0,0\n")
 		m[`TerrainArt\Weather.slk`] = []byte(o.Source.WeatherSlkText)
+		if len(completeTerrain) != 0 && completeTerrain[0] {
+			// 仅高度子提供完整可达地形资源；旧r9的三列预览表不能授予真实M。
+			m[`terrainart\clifftypes.slk`] = []byte("ID;PWXL;N;E\nC;X1;Y1;K\"cliffID\"\nC;X2;K\"cliffModelDir\"\nC;X3;K\"rampModelDir\"\nC;X4;K\"groundTile\"\nC;X5;K\"upperTile\"\nC;X6;K\"texDir\"\nC;X7;K\"texFile\"\nC;X1;Y2;K\"CLIF\"\nC;X2;K\"Cliffs\"\nC;X3;K\"CliffTrans\"\nC;X4;K\"Ldrt\"\nC;X5;K\"_\"\nC;X6;K\"replacement\"\nC;X7;K\"cliff\"\nE\n")
+			m[`replacement\cliff.tga`] = bytes.Clone(m[`ground\tile.tga`])
+		}
 		for _, v := range o.Source.Textures {
 			raw, err := base64.StdEncoding.DecodeString(v.TGABase64)
 			if err != nil {
@@ -58,6 +65,15 @@ func r71AppOpen(t *testing.T) *r71AppFixture {
 	})
 	owner, _ := r36HostOwner(t)
 	p, doc = r16BootstrapAuthorDocument(t, owner, p, doc)
+	if len(completeTerrain) != 0 && completeTerrain[0] {
+		snapshot, err := doc.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
+		if err != nil {
+			t.Fatalf("高度子真实地形绑定未就绪：%v；冷准备=%+v", err, p.Cliffs.TopologyPreparation)
+		}
+		if !p.RampReady() || snapshot.Surface == nil || !snapshot.Surface.Scheduled() || snapshot.Materials == nil {
+			t.Fatalf("高度子未获真实M资格：RampReady=%t Surface=%t Materials=%t，冷准备=%+v", p.RampReady(), snapshot.Surface != nil, snapshot.Materials != nil, p.Cliffs.TopologyPreparation)
+		}
+	}
 	fx, e := owner.installEffects(context.Background(), p, nil, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -270,11 +286,7 @@ func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("height_undo_redo_and_old_particles", func(t *testing.T) {
-		f := r71AppOpen(t)
-		old := r71AppLive(t, f)
-		emitter := old.Emitter(0)
-		particle := emitter.Live(0)
-		before := emitter.Transform()
+		f := r71AppOpen(t, true)
 		apply := func(change editdoc.ChangeSet) {
 			t.Helper()
 			delta, e := bridgeDelta(change, f.p, f.fx.revision)
@@ -291,14 +303,35 @@ func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 			f.p.Blight.State = change.Terrain.AfterBlight()
 			f.p.Scene.Blight.State = change.Terrain.AfterBlight()
 		}
+		// 与真实宿主相同，先完成冷M；后续作者Plan只挂起视觉更新，不能代替实际维护。
+		apply(r11Maintain(t, f.p, f.doc, "r71-initial-maintenance", 1))
+		old := r71AppLive(t, f)
+		emitter := old.Emitter(0)
+		particle := emitter.Live(0)
+		before := emitter.Transform()
 		meta := func(id string) editdoc.Meta {
 			return editdoc.Meta{CommandID: id, ExpectedRevision: f.doc.State().Revision, TerrainOrder: f.fx.terrainOrder + 1}
+		}
+		oldPoint, e := f.fx.schedule.Point(20)
+		if e != nil {
+			t.Fatal(e)
 		}
 		change, e := f.doc.Apply(meta("r71-height"), editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{3, 1, 3, 1}, DeltaRaw: 100}}})
 		if e != nil {
 			t.Fatal(e)
 		}
 		apply(change)
+		deferredPoint, e := f.fx.schedule.Point(20)
+		if e != nil {
+			t.Fatal(e)
+		}
+		maintenance := r11Maintain(t, f.p, f.doc, "r71-height-maintenance", 2)
+		visualPoint, e := maintenance.Terrain.AfterSurface().Point(20)
+		if e != nil {
+			t.Fatal(e)
+		}
+		t.Logf("实际视觉点20：冷Z=%g，作者Deferred后Z=%g，M后Z=%g；M净候选格=%v", oldPoint.Position[2], deferredPoint.Position[2], visualPoint.Position[2], maintenance.Terrain.SurfacePatch().ChangedSurfaceCells)
+		apply(maintenance)
 		// nil只交资格，保旧published；真正0步才经过原745840发布新变换。
 		f.call(t, &WeatherControl{Host: &WeatherHostControl{ManagerGate: true, PresentedGridIDs: []uint32{0}, EmissionQuality: 1}})
 		held := freezeWeather(f.fx, mdx.PRE2ClockStamp{}).Emitter(0)
@@ -311,13 +344,14 @@ func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 		now := next.Emitter(0)
 		live := now.Live(0)
 		if now.Transform()[11] == before[11] || live != particle {
-			t.Fatal("高度没有读AfterSurface或重生旧粒子")
+			t.Fatalf("高度没有读AfterSurface或重生旧粒子：published Z %g→%g，旧粒子=%+v，新粒子=%+v", before[11], now.Transform()[11], particle, live)
 		}
 		change, e = f.doc.Undo(meta("r71-undo"))
 		if e != nil {
 			t.Fatal(e)
 		}
 		apply(change)
+		apply(r11Maintain(t, f.p, f.doc, "r71-undo-maintenance", 3))
 		f.call(t, &WeatherControl{Host: &WeatherHostControl{ManagerGate: true, PresentedGridIDs: []uint32{0}, EmissionQuality: 1}})
 		if held = freezeWeather(f.fx, mdx.PRE2ClockStamp{}).Emitter(0); held.Transform() != now.Transform() || held.Live(0) != particle {
 			t.Fatal("Undo后Host nil提前发布或推进粒子")
@@ -332,6 +366,7 @@ func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 			t.Fatal(e)
 		}
 		apply(change)
+		apply(r11Maintain(t, f.p, f.doc, "r71-redo-maintenance", 4))
 		if old.Info().AliveCount != 1 || emitter.Transform() != before {
 			t.Fatal("编辑／历史改变旧flight冻结正文")
 		}

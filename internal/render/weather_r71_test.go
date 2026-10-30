@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -69,7 +70,7 @@ type R71WeatherOracle struct {
 func R71TestReadOracle(t testing.TB) R71WeatherOracle {
 	t.Helper()
 	path := os.Getenv("TERRAIN_V3_R71_EXPECTED_PATH")
-	want, err := filepath.Abs(filepath.Join("..", "..", "tmp", "r71-native-weather-20261030", "b", "gpu-expected-r0.json"))
+	want, err := filepath.Abs(filepath.Join("..", "..", "tmp", "r71-native-weather-20261030", "b", "gpu-expected-r1.json"))
 	if err != nil || !filepath.IsAbs(path) || !strings.EqualFold(filepath.Clean(path), want) {
 		t.Fatal("R71缺唯一事前表", err)
 	}
@@ -276,7 +277,7 @@ func R71TestRestoreBindings(t testing.TB, r *Renderer, fix *R71WeatherFixture) {
 }
 
 // 新9×9夹具借现W3E头／archive与公开editdoc作者事务，不改原R11种子。
-func R71TestOpenAuthor(t testing.TB, docID string) *editdoc.Document {
+func R71TestOpenAuthor(t *testing.T, docID string) *editdoc.Document {
 	t.Helper()
 	raw := r11TerrainBytes(t, 1, nil)
 	header := len(raw) - 7*17*17
@@ -318,7 +319,32 @@ func R71TestOpenAuthor(t testing.TB, docID string) *editdoc.Document {
 	if err = archive.Close(); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := editdoc.Open(path, editdoc.OpenOptions{DocumentID: docID, WorkDir: dir})
+	// 与R11夹具相同，在真实作者提交前借用完整View核对净点；本夹具只开放目标高度点。
+	policy := func(intent editdoc.TerrainIntent) error {
+		if intent.View == nil {
+			return errors.New("R71地形能力缺少调用期视图")
+		}
+		info, e := intent.View.Info()
+		if e != nil {
+			return e
+		}
+		if info.DocID != docID || info.Width != 9 || info.Height != 9 {
+			return errors.New("R71地形能力与当前9×9文档不同")
+		}
+		for _, point := range intent.Points {
+			before, after, e := intent.View.Point(point.X, point.Y)
+			if e != nil {
+				return e
+			}
+			heightOnly := point.Before
+			heightOnly[0], heightOnly[1] = point.After[0], point.After[1]
+			if point.X != 2 || point.Y != 2 || before != point.Before || after != point.After || heightOnly != point.After {
+				return errors.New("R71地形能力只接受同视图目标点的纯高度变更")
+			}
+		}
+		return nil
+	}
+	doc, err := editdoc.Open(path, editdoc.OpenOptions{DocumentID: docID, WorkDir: dir, TerrainPolicy: policy})
 	if err != nil {
 		t.Fatal(err)
 	}

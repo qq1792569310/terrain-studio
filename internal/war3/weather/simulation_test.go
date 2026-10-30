@@ -22,6 +22,10 @@ func TestR71WeatherSimulation(t *testing.T) {
 		// 此组是原19F640受控纯核输入，角度已是原字段弧度，不冒SLK设置器路径。
 		p.latitude, p.longitude = tc.Input.Latitude, tc.Input.Longitude
 		e := emitter{profile: p, flags: tc.Input.Flags, random: newRandom(tc.Input.Seed), width: tc.Input.Width, length: tc.Input.Length, published: identity()}
+		// 旧oracle producer setup将可选matrix写入E+408；省略时才用单位矩阵。
+		if tc.Input.Matrix != nil {
+			e.published = *tc.Input.Matrix
+		}
 		got := e.spawn(tc.Input.DT)
 		for axis := 0; axis < 3; axis++ {
 			closeFloat(t, fmt.Sprintf("出生%d P%d", i, axis), got.Position[axis], tc.Output.Position[axis], 0)

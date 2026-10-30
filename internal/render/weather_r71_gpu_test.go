@@ -106,7 +106,7 @@ func TestR71WeatherActualVulkanConsumers(t *testing.T) {
 	}
 	o := v3.R71TestReadOracle(t)
 	output := os.Getenv("TERRAIN_V3_R71_GPU_OUTPUT_DIRECTORY")
-	want, err := filepath.Abs(filepath.Join("..", "..", "bin", "0.17.45", "verification", "r71-gpu-r0"))
+	want, err := filepath.Abs(filepath.Join("..", "..", "bin", "0.17.45", "verification", "r71-gpu-r1"))
 	if err != nil || !filepath.IsAbs(output) || !strings.EqualFold(filepath.Clean(output), want) {
 		t.Fatal("R71缺固定输出槽", err)
 	}
