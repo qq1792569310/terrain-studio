@@ -8,7 +8,7 @@
 
 同一公开N3四骨源实际到RigidWorld／VertexGroups两GEOS；Frame0 Tx0，骨1真实DontInterp新键使Frame500 Tx3f2aaaaa。CPU承完整pose／组／normal分路、页／push／run、暖恢复与旧flight；有限KGSC生成的N2内部Inf只承可信CPU消费，不外推极端GPU可见性或放宽外部World／Camera。
 
-唯一GPU按[根事前几何](../tmp/r69-native-render-bridge-20261030/root/geometry-review-r0.json)单scene／单图像copy核六点，四差异点加共同红／背景绿，不冒六点全差异或原机金图。模型页由既有observer同completion／tag／range合法buffer回读，camera不宣称该能力；shader／SPV／布局不变。CPU／fresh race固定三包10主24子／34终态，HTTP沿原自动雾地图承作者新帧／暖Save／新PID冷开，不作组数值oracle。[整批批准](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)只授权实施，实际阶段／结果见唯一施工表。
+唯一GPU按[根事前几何](../tmp/r69-native-render-bridge-20261030/root/geometry-review-r0.json)单scene／单图像copy核六点，四差异点加共同红／背景绿，不冒六点全差异或原机金图。模型页由既有observer同completion／tag／range合法buffer回读，camera不宣称该能力；shader／SPV／布局不变。CPU／fresh race固定三包10主24子／34终态，HTTP沿原自动雾地图承作者新帧／暖Save／新PID冷开，不作组数值oracle。实际消费证据见[0.17.43报告](ACCEPTANCE-0.17.43.md)：GPU函数六点通过，r0汇总后处理失败保留／只读收口，无GPU重跑；阶段只见唯一施工表。
 
 ## R68 自动来源到既有雾消费
 

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R69／0.17.43 Game二／三成员矩阵组原生算序；新交付已到，用户恢复接续，旧原样等待不沿用。完整原生视觉未完成，KKWE未启动。 |
-| 版本 | 实际已验[0.17.42](ACCEPTANCE-0.17.42.md)／d4200eb，CLI／PE .42／AMD64，21289984B／UTC ticks639289467619427734；两test前置修复未改变产品、未重建。 |
-| 阶段 | 根已[整批批准](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)的A6＋B7＋C18共31路径完整实现与owner静态已齐，均READY冻结；根串行源审／保存后集中验收。CPU／fresh race各34终态、唯一六点GPU及实际.43产品闭环尚未执行，不冒功能通过。 |
-| 基线提交 | `806e8b25c569f4d590c958f74f1a44b5d72ca385`；研究新交`8d70d8ca680b19f37ef0aeae97baf91e6f4cf70c`。实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以新计划或未来SHA替换旧来源。 |
-| 允许的未提交改动 | 仅整批批复31路径与已授tmp原件；C为Version .43／冷suffix v7、九旧scene当前期望／中文说明（R49拒旧v6）、五合同及两R17末节。旧封存报告／计划／gold及范围外文件不改。 |
-| 本批白名单 | [逐路径31项](R69-NATIVE-SMALL-GROUP-PLAN.md#2-整批逐路径白名单)为A6／B7／C18，实际边界以整批批复为准。A／C sol max，B terra max，不派生；C不代写A／B路径。 |
-| 下一步 | 根完成剩余源审并串行保存31路径实现检查点，再沿固定入口集中CPU／fresh race各34终态、唯一六点GPU、实际.43产品作者四态新帧／暖Save／同EXE冷开。计划不单独提交，不预填实现SHA或结果。 |
-| 禁做项 | C不Go／gofmt／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；A／B只按批复做必要格式／PS解析，owner函数仍0。不重编未变shader、不开雾矩阵／新地图框架。 |
-| 待证假设 | 新N2／3完整原体已交，目标按B+A／原字3eaaaaaa逐f32，非条件反例代原证；合法实际source／NodeWorld／WORLD与palette／旧flight／像素仍待集中验证。N1／≥4／Legacy、NodePosev3／SharedKey／FX物理／ABI与原资格不动；DNC／天气后继不拖本核。 |
-| 最近验证 | A三Go同批格式、B两Go格式／版本PS解析及C字面量／文本／链接静态均齐；A核11701B新表，根[输入冻结](../tmp/r69-native-render-bridge-20261030/root/input-freeze-r0.json)保三旧表。[固定选择](../tmp/r69-native-render-bridge-20261030/root/selection-r0.json)与[集中入口](../tmp/r69-native-render-bridge-20261030/root/run-related-r0.ps1)已适配／PS解析0错，B临时HTTP／审计工具已齐；尚无本轮函数／产品验证，实际验收仍[.42](ACCEPTANCE-0.17.42.md)。 |
+| 轮次 | R69／0.17.43 Game二／三成员矩阵组限定验收收口；新证解除旧等待，完整原生视觉未完成，KKWE未启动。 |
+| 版本 | 实际已验[0.17.43](ACCEPTANCE-0.17.43.md)／f465fcb，CLI／PE .43／AMD64，21290496B／UTC ticks639289567142915003；无产品或测试修复。 |
+| 阶段 | 31路径实现已保存，CPU／fresh race各34终态首轮通过，GPU函数首轮六点通过及真实HTTP／保存冷开完成。r0 GPU汇总因旧文件名／20点失败保留，[原件复核r1](../tmp/r69-native-render-bridge-20261030/root/gpu-artifact-review-r1.json)接纳，GPU未重跑；当前仅六文档收口。 |
+| 基线提交 | 基线`806e8b25c569f4d590c958f74f1a44b5d72ca385`；实际测试／产品源`f465fcbabb3e5218002abec36f03427bc38d7136`，执行clean保持。研究新交`8d70d8ca680b19f37ef0aeae97baf91e6f4cf70c`，维护不替换实际构建来源。 |
+| 允许的未提交改动 | 仅[验收维护授权](../tmp/r69-native-render-bridge-20261030/root/acceptance-doc-grant-r0.json)六文档；产品／测试／工具、两R17及其它已封原件冻结，不新增版本或后继产品写集。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.43、施工顶部／验收索引、R69计划实际入口、INTERFACES对应合同、D-01对应合同、README入口；C sol max，不派生。 |
+| 下一步 | 根审并串行保存本批报告／合同，封存R69；接续独立DNC动画RGB逐f32叶与完整显式Native天气消费者设计，不再等待旧四叶。后继当前只tmp设计，未经整批审定不写产品。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；根仅串行保存本批六文档。不重编未变shader、不复跑已过门／旧雾矩阵或新建框架。 |
+| 待证假设 | 本轮合法N2／3与v7完整身份／真实单WORLD及palette消费已限定验证；N1／≥4／Legacy、NodePosev3／SharedKey／FX物理／ABI与原资格保持。完整动态DNC／天气／附件、原机配对视觉及FP／NaN payload仍未验，不外推完整目标完成。 |
+| 最近验证 | [根事实](../tmp/r69-native-render-bridge-20261030/root/acceptance-facts-r0.json)：CPU34首过3.5836598秒、fresh race34首过6.7973245秒；GPU原函数exit0、1scene／1图copy／6点通过，r0汇总exit1只读后处理收口／0重跑。主17事件／作者2、3、4／暖Scene2／Save1，审计26成员／8普通对象／512前缀，同EXE新PID冷6事件／Save0、双严格Stop；根已看四PNG。 |
 
 ## 本次维护更正记录
 
@@ -167,5 +167,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.40](ACCEPTANCE-0.17.40.md) | R66公共Rate／pool／Squirt与九RGB构造；CPU／race经夹具前置修订逐终态并集25、唯一GPU首次四点（2差异／2负控）、公开作者／暖恢复／Save审计／同EXE冷开，原失败／来源保留、清理未闭 | [R66](R66-NATIVE-PRE2-RATE-RGB-PLAN.md) |
 | [0.17.41](ACCEPTANCE-0.17.41.md) | R67八片元家族TABLE／VERTEX雾与显示控制；CPU／race13首过、唯一GPU三copy／20检查首过，Fog CAS／no-op／原子拒绝、作者新帧／暖恢复／Save审计及同EXE冷回源None／Vertex，自动地图source未实现、清理未闭 | [R67](R67-NATIVE-FOG-EVALUATION-PLAN.md) |
 | [0.17.42](ACCEPTANCE-0.17.42.md) | R68自动TerrainZFog逐键来源与初始Table；CPU／race按7＋R8＋R9最新并集9、原失败与两阶段夹具修订保留，实际source／暖覆盖／冷source三图、作者／Save独立审计／同EXE冷开首次通过；任意base冲突未证、清理未闭 | [R68](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md) |
+| [0.17.43](ACCEPTANCE-0.17.43.md) | R69 Game N2／3全12字原生落点与v7完整身份；CPU／race34首过、GPU函数六点首过而r0后处理失败经只读原件收口／0重跑，真实作者／暖Save审计／同EXE冷开完成，清理未闭 | [R69](R69-NATIVE-SMALL-GROUP-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

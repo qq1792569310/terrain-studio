@@ -83,3 +83,11 @@ N2另用两根有限KGSC X=2^127的真实源，先核各NodeWorld仍有限，再
 根[实际环境](../tmp/r69-native-render-bridge-20261030/root/environment-r0/result.json)已准备Go1.26、telemetry off及.43 verification新槽。A仅kernel／新R69 test／R62适配test同批一次gofmt；B仅两新Go同批一次gofmt、版本PS一次Parse；C为字面量／合同源审，不Go或格式。需要工具的owner显式继承environment.json，不独立build／gopls／函数／产品；根源审／保存实现检查点后集中编译与验收，实际阶段只见施工表。
 
 单轮tmp128MiB，共享cache除外；EXE／冻结资源／PNG／Save放bin/.43，test及buildwork用verification新槽，R51旧拒清不重试／绕过。DNC量化独立候选与天气新闭四叶作为后继事实，完整动态DNC只保属性0→同HMODEL实际采样帧，不拖本轮，也不预授另一模块。完整原机视觉、原FP／NaN payload及KKWE未验，目标恢复接续而未完成。
+
+## 6. 实际结果与封存入口
+
+实际31路径实现及测试／产品源为`f465fcbabb3e5218002abec36f03427bc38d7136`，clean保持；无产品／测试修复。[限定报告](ACCEPTANCE-0.17.43.md)与[根事实](../tmp/r69-native-render-bridge-20261030/root/acceptance-facts-r0.json)记录CPU／fresh race各34终态首过、真实GPU函数六点及公开作者／暖恢复／Save审计／同EXE新PID冷开。
+
+[GPU r0汇总](../tmp/r69-native-render-bridge-20261030/root/gpu-r0/summary.json)保ready=false／exit1，原因仅后处理旧文件名／20点；[原件复核r1](../tmp/r69-native-render-bridge-20261030/root/gpu-artifact-review-r1.json)按原PASS／group-small回执接纳，不重跑GPU。[修正runner r1](../tmp/r69-native-render-bridge-20261030/root/run-related-r1.ps1)仅三字面改动和PS解析，未执行；不替换r0原件或冒整个入口首过。
+
+本次收口后本计划按形成时封存，后置维护不替换实际来源。shader／SPV未变，R67证据保原来源；清理未尝试／删除0。后继DNC RGB与天气另行设计，不混入本轮产品或提前宣称完整原生视觉／KKWE通过。

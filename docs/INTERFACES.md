@@ -8,7 +8,7 @@
 
 当前Classic Game FullKey、Game逻辑source、scene冷suffix同期v7，原分隔／域／包装顺序不改；固定协议字面见[根独立身份表](../tmp/r69-native-render-bridge-20261030/root/identity-expected-r0.json)。NodePose仍raw source＋plan v3，采样正文／hint／clock未变；SharedKey／CompilerABI／RuntimeSourceKey、纯FX物理定义／原型保持，不新建状态／public轴／布局或预算框架。旧v6不获v7完整来源资格，原sample proof／snapshot／页正文摘要和generation／lease门承接新组字，旧flight不原地覆盖。
 
-同Doc重准备仍比较完整source／各定义Info及源顺序，宿主保clock clone／tail与对象代；组scratch不入Save，原作者写集／同EXE冷开沿现链。九旧scene只机械更新当前v7字面／说明，R49补拒旧v6且保历史对照，无新C主或接口；[31路径整批批复](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)已授权，实际阶段与来源只见施工表，不从本合同推导验收通过。
+同Doc重准备仍比较完整source／各定义Info及源顺序，宿主保clock clone／tail与对象代；组scratch不入Save，原作者写集／同EXE冷开沿现链。九旧scene只机械更新当前v7字面／说明，R49补拒旧v6且保历史对照，无新C主或接口。[0.17.43限定验收](ACCEPTANCE-0.17.43.md)记录此合同的实际来源与消费范围，并保GPU函数通过／运行器后处理失败的区别；阶段只见施工表，不外推完整视觉。
 
 ## R68 自动TerrainZFog来源合同
 
