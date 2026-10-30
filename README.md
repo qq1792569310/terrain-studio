@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R64公共PRE2 Width／Length计划](docs/R64-NATIVE-PRE2-SIZE-PLAN.md)覆盖两入口采样、独立hint与所有plane的逐f32出生XY／非ModelSpace w1位置；Legacy0同样修正，只撤Position派生拒门，Velocity及其它参数保持。沿R63共享preF和原身份／暖冷／保存链，不改宿主或新增策略轴；目标版本、授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R64公共PRE2 Width／Length计划](docs/R64-NATIVE-PRE2-SIZE-PLAN.md)覆盖两入口采样、独立hint与所有plane的逐f32出生XY／非ModelSpace w1位置；Legacy0同样修正，只撤Position派生拒门，Velocity及其它参数保持。实际来源、GPU包装器只读收口与公开保存冷开见[0.17.38报告](docs/ACCEPTANCE-0.17.38.md)；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R63公共PRE2 Gravity计划](docs/R63-NATIVE-PRE2-GRAVITY-PLAN.md)闭合两入口的原生caller／逐f32采样与真实hint，沿现共享preF、单次quote及live／退休尾／旧flight消费；Legacy0本属性也改变，其余六参数与物理源／Node v6／PV身份保持，无新策略轴／API／clock。实际来源、首轮分层结果与公开保存冷开见[0.17.37报告](docs/ACCEPTANCE-0.17.37.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 

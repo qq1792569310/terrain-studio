@@ -58,3 +58,9 @@ R63宿主共享VisibilityPreF／pre2VisibilityF、普通anchor／globalRevision�
 [根环境](../tmp/r64-native-pre2-size-20261030/root/environment-r0/result.json)实际本轮telemetry off、Go1.26.0、TMP先备及.38新work，准备时包build／函数0；shell显式继承environment.json，工具／cache只按所录范围。静态按整批批复：A七Go同批必要gofmt一次、B两新Go同批gofmt一次及版本PS解析一次，不独立build／gopls或测试函数；C仅字面量／文档不Go／gofmt，最终产品构建覆盖Version与宿主类型。
 
 tmp上限128MiB、共享cache除外；EXE／冻结资源／PNG／Save在bin/.38，test.exe／buildwork用verification新槽。R51旧拒清不重试／绕过；RGB／R47／R52／R54／环境灯桥原边界保持，不加新取证账、全CRT／FP或NaN payload共同前置。功能结果及实际实现／构建来源另记验收报告，不能由本合同推导；完整War3视觉未完成，KKWE未启动。
+
+## 7. 实际入口与结果引用
+
+- [0.17.38限定验收报告](ACCEPTANCE-0.17.38.md)与[根收口](../tmp/r64-native-pre2-size-20261030/root/closure-r0.json)记实际f5fc07b来源、分层结果及边界，当前阶段只见施工表。
+- 实际执行用[run-related-r0](../tmp/r64-native-pre2-size-20261030/root/run-related-r0.ps1)／[selection](../tmp/r64-native-pre2-size-20261030/root/selection-r0.json)；[GPU-r0](../tmp/r64-native-pre2-size-20261030/root/gpu-r0/summary.json)保函数PASS及包装器文件名失败原件，[postprocess-r1](../tmp/r64-native-pre2-size-20261030/root/gpu-postprocess-r1/summary.json)只读原件与补齐后验守卫收口，无编译／函数／GPU重跑。修正两文件名的[runner-r1](../tmp/r64-native-pre2-size-20261030/root/run-related-r1.ps1)仅Parse0，未执行，不替代原执行入口。
+- [实际构建](../tmp/r64-native-pre2-size-20261030/root/product-build-r0/build-result.json)、[HTTP manifest](../tmp/r64-native-pre2-size-20261030/root/http-frozen-manifest-r0.json)、[tmp快照](../tmp/r64-native-pre2-size-20261030/root/tmp-budget-r0.json)及[清理范围](../tmp/r64-native-pre2-size-20261030/root/cleanup-r0.json)保实际来源／未闭状态；CPU／race、主／冷HTTP、保存审计及Stop由报告直达，不改旧原件／want。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R64公共PRE2 Width／Length与完整出生位置](R64-NATIVE-PRE2-SIZE-PLAN.md)根已审整批实施；完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 源码Version .38已落，目标0.17.38；实际产品仍[0.17.37](ACCEPTANCE-0.17.37.md)／def1932、CLI／PE .37／AMD64，不以未构建源码或维护替代实际产品。 |
-| 阶段 | [根整批批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-r0.json)17路径已由三owner完整落齐并冻结；必要静态与A对B表／测试的一次只读源审未见阻断，待根统一源审／串行保存后集中验收。 |
-| 基线提交 | `efc927f167b37babb0d01d342fa6f486a8083cad`为R63验收维护保存点、根交付clean；实际前版产品／CPU／race／GPU仍`def1932b80d00c5be868717c06c77fb099c134ea`。不预填R64实现／验收SHA。 |
-| 允许的未提交改动 | 已完成的批复A7／B4／C6共17路径待根保存，源码／测试及其余合同冻结；本次C仅同步施工顶部。旧R63 test仅实际两处私有调用名适配，want／预算不变，见[补充批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-addendum-r1.json)；旧报告／gold／expected等原件保持。 |
-| 本批白名单 | [批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-r0.json)17路径完整冻结，无宿主／clock／State或app测试改动。A／C sol max、B terra max，不派生；“三caller”为三属性共壳，不是旧test的两处调用数量。 |
-| 下一步 | 根统一源审／串行保存实现检查点，再集中mdx／render两包5组8主15子／23终态、另GPU 1主／1scene／1copy／4点及真实产品HTTP作者／暖恢复／保存冷开，不为Version增app包。唯一表首相关函数前绑定，不预填实现SHA或功能通过。 |
-| 禁做项 | 三owner停止修改源码／测试或重复静态，C其它五件保持冻结；不独立build／gopls、函数／产品／GPU／HTTP、Git或清理。根统一源审保存及集中验收；不越白名单、不访问配置／文件hash／原PE新证、不改第三方或封存原件，R51旧拒清不重试／绕过。 |
-| 待证假设 | [根几何](../tmp/r64-native-pre2-size-20261030/root/geometry-review-r0.json)仅独立静态推导，[唯一表](../tmp/r64-native-pre2-size-20261030/b/gpu-expected-r0.json)已由B写并A审，待根首相关函数前绑定；无实际设备或函数结果。宿主沿R63共享preF及单次quote不改，只修Position，Velocity／相邻四参数原门保持，未改缺叶不升共同前置。 |
-| 最近验证 | A[七Go单次gofmt exit0](../tmp/r64-native-pre2-size-20261030/a/static-r0.json)，根早前核心源审后无语义变化；B两Go单次gofmt／版本PS单次Parse均exit0，日志b/gofmt-r0.log／b/version-parse-r0.log。[A一次表／两test源审](../tmp/r64-native-pre2-size-20261030/a/gpu-review-r0.json)未见阻断，表9120B／UTC ticks639289195229337442。C仅Version／合同源码复核，无Go／格式；均无独立build／gopls／函数，类型待根集中编译。最近实际限定产品仍[0.17.37报告](ACCEPTANCE-0.17.37.md)，不冒R64功能通过。 |
+| 轮次 | [R64公共PRE2 Width／Length与完整出生位置](R64-NATIVE-PRE2-SIZE-PLAN.md)限定功能门收齐，GPU包装错误经只读后处理收口，清理未闭；完整War3视觉继续，KKWE未启动。 |
+| 版本 | 实际[0.17.38](ACCEPTANCE-0.17.38.md)／f5fc07b、CLI／PE .38／AMD64，选源2124保持；后置维护不替代实际构建。 |
+| 阶段 | [根收口](../tmp/r64-native-pre2-size-20261030/root/closure-r0.json)已收齐CPU／race、GPU函数及只读汇总、真实作者新帧／暖恢复／Save审计／同EXE冷开；现仅四文档验收维护，不写GPU整个入口首次通过。 |
+| 基线提交 | 基线`efc927f167b37babb0d01d342fa6f486a8083cad`；实际测试／产品来源`f5fc07bf1d96fd3432b98dafef2066810619aed9`，执行时clean、来源保持；HTTP运行该产品，tmp工具另记实源，不预填维护SHA。 |
+| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.38、施工顶部／验收索引、R64计划实际入口、README当前引用四文档；产品／测试／接口／D01／D02／R17及旧报告／gold／expected冻结。 |
+| 本批白名单 | C四文档，根源审后单独串行保存；已验17路径不重开，旧R63仅两处私有调用名适配、want不变。C沿sol max，不派生。 |
+| 下一步 | 根审并保存四文档限定收口，再沿已交事实审定渲染后继；不预授新产品／版本或预填未来SHA／通过，不转KKWE。 |
+| 禁做项 | 维护owner不Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不配置访问、文件hash、原PE新证或第三方改动，R51旧拒清不重试／绕过。 |
+| 待证假设 | 本轮仅公共尺寸／完整出生Position，Legacy0同变；Velocity／其它参数及RGB／R47／R52／R54／环境灯桥边界保持。独立四点不冒原机像素，main／cold不作同相位像素等价，旧HTTP图不证动态尺寸确值。 |
+| 最近验证 | [0.17.38报告](ACCEPTANCE-0.17.38.md)：CPU两包5组8主15子／23终态首过5.539976秒，race23首过9.0604412秒；GPU函数1主／1scene／1copy／4点首过3.1855613秒，r0包装ready=false／exit1，经[只读r1](../tmp/r64-native-pre2-size-20261030/root/gpu-postprocess-r1/summary.json)ready=true，编译／函数／GPU重跑0。作者1→4／Applied2,3,4／暖Scene1→2／Save1审计／同EXE新PID冷Save0及双Stop通过，根看三PNG。tmp形成时10688541B／399件／128MiB非实时、共享cache除外；六候选178606340B保留、unattempted／删除0／清理未闭。 |
 
 ## 本次维护更正记录
 
@@ -162,5 +162,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.35](ACCEPTANCE-0.17.35.md) | R61完整Tail caller逐f32／raw DWORD选择；首CPU／race各3主3子、11点GPU及实际大坐标裁剪、作者／暖恢复／Save1审计／同EXE冷Save0，原CRT边界保留、清理未闭 | [R61](R61-NATIVE-PRE2-TAIL-PLAN.md) |
 | [0.17.36](ACCEPTANCE-0.17.36.md) | R62 Game合法N≥4全12分量平均；CPU经R39夹具纠错整主归并31终态、fresh race31首过、双GEOS20点GPU、公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R62](R62-GAME-GROUP-AVERAGE-PLAN.md) |
 | [0.17.37](ACCEPTANCE-0.17.37.md) | R63公共Gravity两入口／hint低word／共享preF及一次报价；CPU／race31终态与4点GPU首过，公开作者新帧／暖恢复／Save审计／同EXE冷开，Legacy0本属性改变、清理未闭 | [R63](R63-NATIVE-PRE2-GRAVITY-PLAN.md) |
+| [0.17.38](ACCEPTANCE-0.17.38.md) | R64公共尺寸／全plane逐f32出生XY及非ModelSpace w1；CPU／race23首过、GPU函数4点首过而包装失败经只读收口／0重跑，公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R64](R64-NATIVE-PRE2-SIZE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
