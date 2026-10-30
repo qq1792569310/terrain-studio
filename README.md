@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R68自动TerrainZFog来源计划](docs/R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)已获[13路径整批批复](tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)，将真实七候选资源逐键来源接入现雾消费者，自动初始Table、公开零值Vertex保持；base4冲突沿既有merge项目政策。原文及五值expected已独立冻结，后续保原相机核自动source／暖覆盖／冷source三图；实施／验收阶段见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，实际已验产品仍见下列.41报告。
+[R68自动TerrainZFog来源计划](docs/R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)接真实七候选资源逐键来源与初始Table，公共零值Vertex保持；base4冲突沿既有merge项目政策。[0.17.42验收](docs/ACCEPTANCE-0.17.42.md)记录CPU／race分批最新并集9、两旧夹具前置修订及实际自动source／暖覆盖／冷source三图、作者与保存冷开；原失败和来源保持，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R67完整TABLE／VERTEX雾消费与显示控制计划](docs/R67-NATIVE-FOG-EVALUATION-PLAN.md)覆盖八个片元家族和实际SPV，扩现terrain.view的可选Fog／同环境CAS与位型no-op；同Doc暖保，Save不写作者fog，新PID冷建无显示override。实际来源、首轮CPU／race／三copy GPU及公开Fog控制／作者／保存冷开见[0.17.41报告](docs/ACCEPTANCE-0.17.41.md)。368／369新证见[原台账增量](docs/R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-368至369自动雾来源与cfog闭合)，不把已闭资料冒自动source产品已接入；授权／阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 

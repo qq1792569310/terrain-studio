@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R68／0.17.42普通独立地图自动TerrainZFog source，根已整批批准13路径实施；完整原生目标active、未完成，KKWE未启动。 |
-| 版本 | C源码Version已改.42；实际已验仍[0.17.41](ACCEPTANCE-0.17.41.md)／5027410，CLI／PE .41／AMD64，21286912B／UTC ticks639289426607276054，不预填R68构建结果。 |
-| 阶段 | [整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)的C11已完整落齐READY，唯一五Go格式exit0；B两版本路径由其owner并行。待根核齐／源审／保存后集中固定CPU／race各9终态与实际产品三图闭环，尚无R68功能结果。 |
-| 基线提交 | `c6c9111aa6ec0c1ad40f79f43b4c2d98870ba96a`，R67五份验收维护已保存；实际测试／GPU／产品仍`5027410d11b27d339b82dcd3983b363a9ac50e46`，不预填R68实现或验收SHA。 |
-| 允许的未提交改动 | 批复13路径内完整实现与本轮tmp原件；C仅C01—C11，B仅两版本资源。R17及R67已封计划／报告、旧gold、renderer／shader保持。 |
-| 本批白名单 | [逐路径13项](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md#3-整批逐路径白名单)与根批复一致，C11含五合同、B仅两版本资源。C sol max／现B terra max，不派生，不越owner。 |
-| 下一步 | 根统一核齐C11／B2、源审并保存完整实现，再执行sceneimport CPU／fresh race及实际产品三图：初始自动source、暖覆盖、冷source，保原相机／三作者新帧／Save独立审计／同EXE新PID。C源码／测试／合同现冻结，不另执行功能。 |
-| 禁做项 | owner只做批复唯一格式／脚本语法，不另GoEnv／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采。不给render／app／gamedata／W3I新增逻辑、clock、State、writer或cap前检。 |
-| 待证假设 | 自动来源按r1选Table，仅声明默认设置且支持TABLE／WFOG的原生配置；公共零值Vertex不变。base4冲突沿现mergeINI后载覆盖项目政策，原生同键分支独立未证；外层战役挂载、DNC／附件与完整视觉边界保持。 |
-| 最近验证 | 根[实际输入](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)六份存在／campaign缺失、当前base无冲突；[独立expected](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)为Linear／Table、3000／5000／0.5／RGB0。C[唯一五Go格式](../tmp/r68-native-terrain-fog-source-20261030/c/format-r0/result.json)exit0并静态核源码／合同，未build／gopls或执行函数；固定一包5主4子9终态、R9只主body。最近限定验收仍[.41](ACCEPTANCE-0.17.41.md)。 |
+| 轮次 | R68／0.17.42普通独立地图自动TerrainZFog source限定验收收齐；完整原生目标active、未完成，KKWE未启动。 |
+| 版本 | 实际已验[0.17.42](ACCEPTANCE-0.17.42.md)／d4200eb，CLI／PE .42／AMD64，21289984B／UTC ticks639289467619427734；两test前置修复未改变产品、未重建。 |
+| 阶段 | CPU／race每模式按r0七pass＋R8 r1＋R9 r2最新并集9通过，非首过／非一次全跑；真实产品初始source／暖覆盖／冷source三图、作者／Save独立审计／严格双Stop首次通过。待根保存已冻结两test修复与本批五维护，清理未闭。 |
+| 基线提交 | 基线`c6c9111aa6ec0c1ad40f79f43b4c2d98870ba96a`；完整实现／正式产品为`d4200eb85176c8ab8a5bfd005fe133587e9e1202`。r0执行该clean源，r1／r2为d420加当时未提交两test补丁，不回填未来SHA；R67原GPU来源保留。 |
+| 允许的未提交改动 | 仅[验收维护授权](../tmp/r68-native-terrain-fog-source-20261030/root/acceptance-doc-authorization-r0.json)五文档；已冻结C04／C05修复保留待根同检查点保存，不再改。产品、接口、D-01、原计划、工具／expected与旧封存报告冻结。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.42、施工顶部／索引、README报告入口、两R17台账日期追加；C sol max，不派生。根串行核暂存并保存已验两test与本批维护。 |
+| 下一步 | 根审五份维护并串行保存第二检查点；沿现有直接证据选择渲染后继，原生base4冲突小叶独立接续，不重做已闭五键source／R67消费者，不预填新版本或实现。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采；根仅串行保存。不得重改已冻结测试或把本批并集写成首轮全过。 |
+| 待证假设 | 实际六资源无目标键冲突，仅UI/MiscData供五键；任意base4冲突仍为项目后载覆盖、原生胜出未证。Table适用默认支持配置，公共Vertex零值保持；外层campaign／JASS、旧设备／注册表、DNC／附件与原机视觉边界未验。 |
+| 最近验证 | [根事实](../tmp/r68-native-terrain-fog-source-20261030/root/acceptance-facts-r0.json)及[逐终态并集](../tmp/r68-native-terrain-fog-source-20261030/root/cpu-race-union-r0.json)：CPU／race各9，R9不跑41点；主HTTP17事件、source token43、作者Revision2／3／4、暖Scene2／Save1；审计26成员／8普通对象／512B通过；同EXE新PID冷6事件回真实Linear／Table Env1、Save0及双Stop通过。详见[.42报告](ACCEPTANCE-0.17.42.md)。 |
 
 ## 本次维护更正记录
 
@@ -166,5 +166,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.39](ACCEPTANCE-0.17.39.md) | R65公共Speed／Variation／Latitude与完整出生速度／w0／内部IEEE；CPU／race24终态及GPU整个入口4点均首过，公开作者／暖恢复／Save审计／同EXE冷开，局部math原语及原库精度边界明确、清理未闭 | [R65](R65-NATIVE-PRE2-VELOCITY-PLAN.md) |
 | [0.17.40](ACCEPTANCE-0.17.40.md) | R66公共Rate／pool／Squirt与九RGB构造；CPU／race经夹具前置修订逐终态并集25、唯一GPU首次四点（2差异／2负控）、公开作者／暖恢复／Save审计／同EXE冷开，原失败／来源保留、清理未闭 | [R66](R66-NATIVE-PRE2-RATE-RGB-PLAN.md) |
 | [0.17.41](ACCEPTANCE-0.17.41.md) | R67八片元家族TABLE／VERTEX雾与显示控制；CPU／race13首过、唯一GPU三copy／20检查首过，Fog CAS／no-op／原子拒绝、作者新帧／暖恢复／Save审计及同EXE冷回源None／Vertex，自动地图source未实现、清理未闭 | [R67](R67-NATIVE-FOG-EVALUATION-PLAN.md) |
+| [0.17.42](ACCEPTANCE-0.17.42.md) | R68自动TerrainZFog逐键来源与初始Table；CPU／race按7＋R8＋R9最新并集9、原失败与两阶段夹具修订保留，实际source／暖覆盖／冷source三图、作者／Save独立审计／同EXE冷开首次通过；任意base冲突未证、清理未闭 | [R68](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

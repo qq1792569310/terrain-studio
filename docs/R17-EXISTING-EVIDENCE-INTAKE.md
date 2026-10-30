@@ -308,3 +308,11 @@ B现顶点雾能消费常规有限参数，TABLE／VERTEX完整分支与GPU见�
 | 默认与W3I | `6FB66D64`明确初值1，368“默认0／Vertex”无据；R67零值Vertex保为项目政策。W3I fog块是WE／序列化数据，未接Game CFog，不作Game自动雾来源，也不按其flag推enable。 |
 
 唯一source余缺为基础四文件**同键不同值**时`6F1897F0`实际赋值／替换分支及其必要callee；装载顺序不证明merge胜出。它不阻五键由上层给齐、基础唯一或重复同值的合法链，不新增冲突拒绝门或全设置／解析器前置，见[收窄请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-368至369自动雾来源与cfog闭合)。完整DNC／附件及原机视觉边界保持，不由本次新证外推完成；完整目标active，KKWE未启动。
+
+## 2026-10-30 R68自动雾来源限定验收
+
+上述形成时“自动source尚未接入”保持历史。[R68／0.17.42](ACCEPTANCE-0.17.42.md)现已实施普通独立w3x的七候选逐键来源、四int32 ARGB低byte与Style有符号余数合法映射，冷构造接现EnvironmentFog；W3I fog块不参与Game来源，显示override／暖恢复／Save不写原fog／新PID重建已走真实公开链。正式产品为d4200eb，CPU／race每模式按原7pass＋R8／R9修复短集归并9，不将夹具修订回填首过。
+
+[实际原文](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)六份存在、campaign缺失，仅UI/MiscData（Game War3Patch.mpq）含目标五键；[独立预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)为Linear／Table、3000／5000／0.5／黑色，真实初始与冷开均匹配。该资产范围无base4目标键冲突，不再为它索胜出规则；任意同键不同值仍按项目mergeINI后载覆盖，原生分支未证。
+
+自动Table对应默认设置且支持TABLE／WFOG的配置，公共零值Vertex不变，不概括所有旧设备或注册表覆盖。外层campaign容器／JASS、完整DNC／附件与原机视觉仍独立；renderer／shader未改，R67三图20点保.41／5027410来源。本批不追加新取证组，精确余缺沿[原请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r68自动雾来源限定验收)，完整目标active、KKWE未启动。

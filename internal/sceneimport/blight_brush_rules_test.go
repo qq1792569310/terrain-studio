@@ -134,6 +134,10 @@ func TestR8SceneImportBlightRulesRealSourcesAndIdentity(t *testing.T) {
 	if err = holder.Publish(p.Manifest); err != nil {
 		t.Fatal(err)
 	}
+	// 与正式宿主一致先接纳冷Native根，作者修改后同Doc恢复才能取得当前运行根。
+	if err = doc.BindNativePoints(p.Scene.DocID, p.Scene.Revision, p.Scene.NativePoints); err != nil {
+		t.Fatal("绑定同版冷Native运行根：", err)
+	}
 	if err = doc.BindPathingRules(p.PathingRules); err != nil {
 		t.Fatal(err)
 	}

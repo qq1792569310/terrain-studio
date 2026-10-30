@@ -191,6 +191,12 @@ func TestR9SceneImportSpecialColdEntryIsComplete(t *testing.T) {
 		t.Fatal("冷资源改作者或丢完整材质层")
 	}
 	// 继续覆盖真正公开Prepare，而不只验证load helper。
+	// 仅给后半公开Native冷入口补齐Replaceable11实读的两行，不改变前半局部管线输入。
+	files[`terrainart\clifftypes.slk`] = r2SLK(
+		[]string{"cliffID", "cliffModelDir", "rampModelDir", "groundTile", "upperTile", "texDir", "texFile"},
+		[]string{"CLIF", "Cliffs", "CliffTrans", "Ldrt", "_", `TerrainArt`, "123"},
+		[]string{"BAD!", "Cliffs", "CliffTrans", "Ldrt", "_", `TerrainArt`, "123"},
+	)
 	gameDir := t.TempDir()
 	archive, err := mpq.Create(filepath.Join(gameDir, "war3.mpq"), 4096)
 	if err != nil {
