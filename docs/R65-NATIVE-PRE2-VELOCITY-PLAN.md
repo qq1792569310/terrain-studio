@@ -62,3 +62,9 @@ plain新局部Vz3／Pz1.5，旧8／4；mixed新w0后Vz=`bfe8bd71`、world Pz=`40
 [根环境](../tmp/r65-native-pre2-velocity-20261030/root/environment-r0/result.json)实际Go1.26.0／本轮off／.39新work及TMP先备，准备时包build／函数0；shell显式继承environment.json，工具／cache按所录范围，不重复发现或外推全观测。静态按整批批复：A八Go同批gofmt一次，B两新Go同批gofmt一次／版本PS解析一次，不独立build／gopls／函数；C仅Version字面量／合同，无Go／gofmt，产品构建覆盖其类型。
 
 tmp上限128MiB共享cache除外，EXE／冻结资源／PNG／Save在bin/.39、test.exe／buildwork用verification新槽；R51旧拒清不重试／绕过。Rate／pool等具名原缺叶、RGB／R47／R52／R54／环境灯桥边界保持，不另立台账或升全CRT共同前置。功能／构建来源以后按真实回执记录，不由合同推导；完整War3视觉未完成，KKWE未启动。
+
+## 8. 实际验收原件（2026-10-30）
+
+实际来源、分层结果与未验边界见[0.17.39限定验收](ACCEPTANCE-0.17.39.md)及[根收口](../tmp/r65-native-pre2-velocity-20261030/root/closure-r0.json)；本计划保形成时合同，后置维护不替代构建来源或回填旧报告。
+
+执行入口为[run-related-r0](../tmp/r65-native-pre2-velocity-20261030/root/run-related-r0.ps1)／[selection-r0](../tmp/r65-native-pre2-velocity-20261030/root/selection-r0.json)，原始结果为[CPU](../tmp/r65-native-pre2-velocity-20261030/root/cpu-r0/summary.json)、[fresh race](../tmp/r65-native-pre2-velocity-20261030/root/race-r0/summary.json)、[唯一GPU](../tmp/r65-native-pre2-velocity-20261030/root/gpu-r0/summary.json)及[产品构建](../tmp/r65-native-pre2-velocity-20261030/root/product-build-r0/build-result.json)；公开流程／保存冷开原件及清理边界由验收报告统一引用，不在本计划复制进度。
