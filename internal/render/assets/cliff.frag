@@ -14,5 +14,6 @@ void main() {
     if(draw.state.z==1u) result*=texture(texture0,uv,uintBitsToFloat(0xbf004189u));
     precise float alphaCode=result.a*255.0;
     if(alphaCode<float(draw.material.y)) discard;
-    color=vec4(mix(frame.fogColor.rgb,result.rgb,fog),result.a);
+    float factor=environmentFragmentFog(fog,gl_FragCoord.z,gl_FragCoord.w,(draw.state.x&2u)!=0u);
+    color=vec4(mix(frame.fogColor.rgb,result.rgb,factor),result.a);
 }

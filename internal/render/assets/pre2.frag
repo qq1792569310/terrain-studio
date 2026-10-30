@@ -11,5 +11,6 @@ void main() {
     precise vec4 color=texture(image,particleUV,uintBitsToFloat(0xbf004189u))*particleColor;
     precise float alphaByte=color.a*255.0;
     if(alphaByte<float(particle.state.x)) discard;
-    outColor=vec4(mix(frame.fogColor.rgb,color.rgb,particleFog),color.a);
+    float fog=environmentFragmentFog(particleFog,gl_FragCoord.z,gl_FragCoord.w,(particle.state.y&2u)!=0u);
+    outColor=vec4(mix(frame.fogColor.rgb,color.rgb,fog),color.a);
 }

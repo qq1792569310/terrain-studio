@@ -1387,7 +1387,7 @@ func (c *Controller) state(forRead bool) Snapshot {
 		profile := p.EditorProfile.Info()
 		s.EditorProfile = &profile
 		if p.Blight != nil {
-			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight}
+			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight, Fog: p.Scene.Environment.Fog}
 		}
 		if d != nil {
 			if !c.loading && p.Scene.DocID == d.State().DocID && len(p.Rules.ID) <= 128 {

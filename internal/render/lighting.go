@@ -9,8 +9,8 @@ import (
 const frameUniformBytes = 672
 
 func ownEnvironment(e EnvironmentState) (EnvironmentState, error) {
-	if e.Revision == 0 || !finite(e.TimeOfDayHours) || e.TimeOfDayHours < 0 || e.TimeOfDayHours >= 24 || e.Fog.Mode > FogExp2 {
-		return e, fmt.Errorf("%w：环境身份、固定时刻或雾模式", ErrInvalidInput)
+	if e.Revision == 0 || !finite(e.TimeOfDayHours) || e.TimeOfDayHours < 0 || e.TimeOfDayHours >= 24 || e.Fog.Mode > FogExp2 || e.Fog.Evaluation > FogEvaluationTable {
+		return e, fmt.Errorf("%w：环境身份、固定时刻或雾模式／求值", ErrInvalidInput)
 	}
 	for _, v := range e.Fog.Color {
 		if !finite(v) || v < 0 || v > 1 {
@@ -107,5 +107,14 @@ func (r *Renderer) encodeFrameUniform() []byte {
 	putFloat(b, 656, e.Fog.Start)
 	putFloat(b, 660, e.Fog.End)
 	putFloat(b, 664, e.Fog.Density)
+	// 同一页冻结投影类别；公共Table在透视取W、仿射取设备Z。
+	selector := float32(0)
+	if e.Fog.Evaluation == FogEvaluationTable {
+		selector = 2
+		if r.view.Projection[11] != 0 {
+			selector = 1
+		}
+	}
+	putFloat(b, 668, selector)
 	return b
 }

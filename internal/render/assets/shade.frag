@@ -10,5 +10,6 @@ void main() {
     vec4 pixel=texture(shadeTexture,uv)*color;
     if(pixel.a<4.0/255.0) discard;
     // 独立mode2混合；RGBA未预乘，不能把shade只当乘黑系数。
-    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fogFactor),pixel.a);
+    float fog=environmentFragmentFog(fogFactor,gl_FragCoord.z,gl_FragCoord.w,true);
+    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fog),pixel.a);
 }

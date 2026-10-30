@@ -25,11 +25,22 @@ vec3 dncLight(vec3 n, bool unitSlot, bool unlit) {
     return clamp(result,0.0,1.0);
 }
 
-float environmentFog(vec3 worldPosition) {
+float environmentFogDepth(float depth) {
     int mode=int(frame.settings.w);
-    float depth=max(0.0,-dot(frame.viewDepth,vec4(worldPosition,1.0)));
     if(mode==1) return clamp((frame.fogParams.y-depth)/(frame.fogParams.y-frame.fogParams.x),0.0,1.0);
     if(mode==2) return clamp(exp(-frame.fogParams.z*depth),0.0,1.0);
     if(mode==3) {float d=frame.fogParams.z*depth;return clamp(exp(-d*d),0.0,1.0);}
     return 1.0;
+}
+
+float environmentFog(vec3 worldPosition) {
+    return environmentFogDepth(abs(dot(frame.viewDepth,vec4(worldPosition,1.0))));
+}
+
+// 同一帧已解析投影：0为顶点，1为片元W，2为片元设备Z。
+float environmentFragmentFog(float vertexFog, float fragmentZ, float fragmentRHW, bool enabled) {
+    if(!enabled || int(frame.settings.w)==0) return 1.0;
+    int selector=int(frame.fogParams.w);
+    if(selector==0) return vertexFog;
+    return environmentFogDepth(selector==1?1.0/fragmentRHW:fragmentZ);
 }

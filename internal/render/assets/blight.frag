@@ -12,5 +12,6 @@ void main() {
     vec4 pixel=texture(texture0,uv,uintBitsToFloat(0xBF004189u))*color;
     // 原GEQUAL4：等号片元仍写颜色和深度。
     if(pixel.a<draw.params.y) discard;
-    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fogFactor),pixel.a);
+    float fog=environmentFragmentFog(fogFactor,gl_FragCoord.z,gl_FragCoord.w,true);
+    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fog),pixel.a);
 }

@@ -16,10 +16,12 @@ import (
 type TerrainViewControl struct {
 	ExpectedEnvironmentRevision uint64
 	ShowBlight                  *bool
+	Fog                         *render.EnvironmentFog
 }
 type TerrainViewSnapshot struct {
 	EnvironmentRevision uint64
 	ShowBlight          bool
+	Fog                 render.EnvironmentFog
 	Pending             bool
 }
 
@@ -72,12 +74,18 @@ func cloneTerrainViewCommand(cmd *Command) error {
 		return nil
 	}
 	p := cmd.TerrainView
-	if p == nil || p.ShowBlight == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
-		return errors.New("地表显示操作需要唯一bool正文和非零环境版本")
+	if p == nil || p.ShowBlight == nil && p.Fog == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
+		return errors.New("地表显示操作需要ShowBlight或Fog正文和非零环境版本")
 	}
 	owned := *p
-	value := *p.ShowBlight
-	owned.ShowBlight = &value
+	if p.ShowBlight != nil {
+		value := *p.ShowBlight
+		owned.ShowBlight = &value
+	}
+	if p.Fog != nil {
+		value := *p.Fog
+		owned.Fog = &value
+	}
 	cmd.TerrainView = &owned
 	return nil
 }
@@ -87,17 +95,34 @@ func cloneTerrainEnvironment(e render.EnvironmentState) render.EnvironmentState 
 	return e
 }
 func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.EnvironmentState, bool, error) {
-	if p.ShowBlight == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
+	if p.ShowBlight == nil && p.Fog == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
 		return e, false, fmt.Errorf("%w：地表显示环境版本", editdoc.ErrRevisionConflict)
 	}
-	if *p.ShowBlight == e.ShowBlight {
+	changed := p.ShowBlight != nil && *p.ShowBlight != e.ShowBlight
+	if f := p.Fog; f != nil {
+		old := e.Fog
+		// 显示参数保上传位型；即使None或数值相等，也不抹掉正负零差别。
+		changed = changed || f.Mode != old.Mode || f.Evaluation != old.Evaluation ||
+			math.Float32bits(f.Color[0]) != math.Float32bits(old.Color[0]) ||
+			math.Float32bits(f.Color[1]) != math.Float32bits(old.Color[1]) ||
+			math.Float32bits(f.Color[2]) != math.Float32bits(old.Color[2]) ||
+			math.Float32bits(f.Start) != math.Float32bits(old.Start) ||
+			math.Float32bits(f.End) != math.Float32bits(old.End) ||
+			math.Float32bits(f.Density) != math.Float32bits(old.Density)
+	}
+	if !changed {
 		return e, false, nil
 	}
 	if e.Revision == math.MaxUint64 {
 		return e, false, errors.New("环境版本已用尽")
 	}
 	next := cloneTerrainEnvironment(e)
-	next.ShowBlight = *p.ShowBlight
+	if p.ShowBlight != nil {
+		next.ShowBlight = *p.ShowBlight
+	}
+	if p.Fog != nil {
+		next.Fog = *p.Fog
+	}
 	next.Revision++
 	return next, true, nil
 }

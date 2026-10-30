@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R67 完整TABLE／VERTEX雾消费设计
+
+[R67计划](R67-NATIVE-FOG-EVALUATION-PLAN.md)区分三层：原Game已交RS35／RS140及同五参／有效bit1／NoFog事实；微软D3D9的TABLE片元、VERTEX顶点与W／Z语义；项目虚拟目标固定range关、既有smooth及合法非W-friendly矩阵的确定政策。不将Vulkan能力或公开公式冒原机cap、查表精度或配对像素。自动地图fog两叶、DNC／附件保持独立，不阻本消费者，也不被手动显示覆盖冒完成。
+
+Evaluation公开Vertex0／Table1。VERTEX各顶点取abs(cameraZ)、求式后smooth插值，PRE2直接用现VIEW输入；TABLE在片元按Projection[11]非0取1/RHW，否则取device-Z[0,1]。当前W-friendly透视W等于眼深；其它有限矩阵按原始W／Z项目规则求值，不归一或换单位。None因子1、Linear／Exp／Exp2三式完整实现；TABLE不能插值顶点因子冒片元求值。材质／纹理与alpha test后、blend前只混RGB，alpha保持；LightingEnabled与雾门独立。
+
+实际覆盖terrain、shade、blight、water、cliff、model、RIBB、PRE2八个片元家族。前四沿现恒开资格，后四分别读真实push bit1；Unfogged／filter disable保持，不能以factor==1猜门。共享frame.glsl与PRE2旧重复式统一；672B页不扩，652零、668内部selector0／1W／2Z随真实View／Env冻结。六vertex与八fragment的14份实际SPV全部重编／val，旧包及地表PerFlight／model自有页保原身份，不绕blight SPV自然目录变动。
+
+唯一GPU固定1024×256、同scene三copy／20次检查：透视Vertex旧冻结包、新TableW包先完成再旧包完成，正交TableZ第三图；八家族真实几何／效果、Unfogged负控及实际完成／present分别核。地表PerFlight的668提交字节／ref／旧flight为输入证据，实际分歧像素承消费者；其buffer无TransferSource，不加标志或非法回读，已有TransferSource的model页binding0可实际回读，不混淆两层。R6 raw8192、layer2／3真实高0／128，不将地面当cliff、伪粒子当FX或负控当差异点。最终逐f32输入／oracle允许与获批完整实现并行，B独立表、A一次交叉、根首相关函数前冻结；这些是设计范围，未宣称已运行或全20点均差异。CPU／fresh race固定4包8主5子／13终态；HTTP显示override／作者新帧／暖保／Save不写原fog／新PID冷建独立验收，完整原生视觉与KKWE未完成。
+
 ## R66 公共PRE2 Rate与构造RGB消费设计
 
 [R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)正面改变plain／mixed及Legacy0的Rate数值／F／hint、pool／Squirt数量与九处构造RGB。原六属性、真实出生／运动／Age／TTL、R59 stage／R60 duration、quad／UV／WORD及shader沿既有合同；不由新上游重写旧live速度／年龄或原flight正文。完整Doc／代／来源／事件／lease门及有限源／外部World／Camera／Age门保持，无新host／renderer／shader／clock或app包。

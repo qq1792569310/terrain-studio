@@ -188,8 +188,17 @@ const (
 	FogExp2
 )
 
+// FogEvaluation选择已冻结环境的顶点雾或片元表雾；零值保留既有顶点路径。
+type FogEvaluation uint8
+
+const (
+	FogEvaluationVertex FogEvaluation = iota
+	FogEvaluationTable
+)
+
 type EnvironmentFog struct {
 	Mode                FogMode
+	Evaluation          FogEvaluation
 	Color               [3]float32
 	Start, End, Density float32
 }

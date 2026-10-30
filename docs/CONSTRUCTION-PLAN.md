@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | 本次仅work9既存雾链增量入账与最后两叶澄清；三owner静态候选已完成，不授产品／新R号／版本。目标active、当前fresh resumed turn1，完整原生视觉未完成，KKWE未启动。 |
-| 版本 | 实际产品[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483，选源2124保持；后置维护不替代构建来源。 |
-| 阶段 | 根已采纳A／C／B的静态已闭与条件边界，候选审定完成；完整静态雾产品仍待CFog方法五参构造及实际source两叶。旧blocked计数不沿用，不再写仍在抽取或将设备cap当source共同前置。 |
-| 基线提交 | 根提供主仓`1828fed9a6f00d2db45b7a1f4437d891fb7537fb`、clean，上一批三文档已保存；R66验收保存点仍`d5f5a81fb1aa8011460b8206e196fe9e9f2c0f2f`，实际GPU／产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`。 |
-| 允许的未提交改动 | 本表顶部及两份R17台账各追加一个work9既存雾链日期节；1828已封历史前缀、R66索引／报告／计划及其它文件不改。 |
-| 本批白名单 | `docs/CONSTRUCTION-PLAN.md`顶部、`docs/R17-EXISTING-EVIDENCE-INTAKE.md`与`docs/NATIVE-EVIDENCE-REQUEST-R17.md`追加节。C沿原sol max，不派生；无代码、Version、测试、工具或平行台账。 |
-| 下一步 | 根源审并串行保存本批三文档；按[CFog方法／source两条精确叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-work9既存雾链具名消账与最后两叶)消费准确既有路径或新增正文，再审可完整实施的静态雾模块，不复索已闭consumer／类型／父流程。 |
-| 禁做项 | C仅本次静态改动／新增链接核对，不Go／格式／build／gopls、函数／产品／GPU／HTTP、Git、清理、配置／文件hash或新取证；根仅串行保存维护。不生成新版本／source／gold／框架或将条件GPU当已执行。 |
-| 待证假设 | CFog964ADC的slot3／4绑定及1911A0／191560完整五参构造／作用域；02A560／18B1D0文件表加载覆盖到TerrainZFog或一条直接地图分支。DNC／附件原请求独立保持，不作共同门；有界未闭不等于全库未交。 |
-| 最近验证 | 已消费[A具名雾链](../tmp/native-render-next-20261030/d-environment-bridge/new-fog-entry-search-r0.md)、[C source](../tmp/native-render-next-20261030/c-environment-source/source-candidate-r0.md)、[B消费者条件](../tmp/native-render-next-20261030/b-environment-render/candidate-r0.md)并完成根静态审定；本次仅说明维护，无新功能执行，实际限定验收仍[0.17.40](ACCEPTANCE-0.17.40.md)。 |
+| 轮次 | R67／0.17.41完整TABLE／VERTEX雾消费与terrain.view显示控制，根已整批批准42路径并完整实施中；目标active，完整原生视觉未完成，KKWE未启动。 |
+| 版本 | C源码Version已改.41；实际已验产品仍[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483、选源2124保持，不预填R67构建结果。 |
+| 阶段 | [根整批批复](../tmp/r67-native-fog-evaluation-20261030/root/batch-approval-r0.json)的42路径完整实现READY，根已审静态源码／合同及实际SPV同步；待根保存实现检查点与集中验收。尚无R67函数、GPU或产品闭环通过结论。 |
+| 基线提交 | 根提供基线`eb4f12a1f6897c8958daa847a12c7274adcf6ab9`；既验R66维护仍d5f5a81，实际GPU／产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`，不预填R67实现或验收SHA。 |
+| 允许的未提交改动 | 批复42路径内A／B／C完整实现及本轮tmp原件；C仅C01—C12七Go／五合同。R17两账、旧报告／已封计划／gold及自动地图fog读取行为保持，当前无新函数结果。 |
+| 本批白名单 | [逐路径42项](R67-NATIVE-FOG-EVALUATION-PLAN.md#4-逐路径实施白名单)与根批复一致；C12含Version、显示输入／快照／transport、自动来源诊断详情、两新test及五合同。A／C sol max、B terra max，不派生，不越owner。 |
+| 下一步 | 根串行保存已审完整实现，首相关函数前按B独立表／A一次交叉／根冻结规则执行；随后固定CPU与fresh race、唯一GPU三copy／20检查及实际产品Fog控制／作者新帧／暖恢复／Save审计／新PID冷开。C只在tmp准备复用HTTP工具，不再改已READY产品或其它合同。 |
+| 禁做项 | C一次格式已执行，不再GoEnv／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置或原机新采；根按批复串行保存与集中验收。不加MCP schema、API、clock、writer或将显示输入冒自动地图source。 |
+| 待证假设 | 最终合法输入／逐f32几何／oracle首相关函数前由B独立表、A一次交叉、根冻结；地表uniform无TransferSource，不为验证扩能力。自动fog两叶／DNC／附件仍沿R17，本批不冒原机驱动像素或完整视觉一致。 |
+| 最近验证 | C[源码静态收口](../tmp/r67-native-fog-evaluation-20261030/c/source-review-r0.json)及唯一七Go格式exit0，根[14shader compile／14val](../tmp/r67-native-fog-evaluation-20261030/root/shaders-r0/result.json)全部exit0，完整实现已根源审。均不冒集中功能通过；C无build／gopls／函数执行，实际限定验收仍[.40](ACCEPTANCE-0.17.40.md)。 |
 
 ## 本次维护更正记录
 

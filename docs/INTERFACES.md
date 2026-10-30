@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R67 雾求值与terrain.view显示合同
+
+[R67计划](R67-NATIVE-FOG-EVALUATION-PLAN.md)在现`render.EnvironmentFog`增`Evaluation FogEvaluation`，公开值Vertex=0／Table=1；原Mode保持None=0／Linear=1／Exp=2／Exp2=3，二者不是同一枚举。RGB及Start／End／Density沿现字段／合法域，只有renderer `ownEnvironment`增加Evaluation两值边界，不重复解析／clamp或加Density<=1门；>1为项目扩展。具体授权与实际阶段只见施工表。
+
+`TerrainViewControl.Fog *render.EnvironmentFog`可选，ShowBlight亦可选，至少一项且可同次提交。Fog出现为完整替换，子字段按Go零值，不作patch／逐项必填DTO；省整个Fog保旧。HTTP／MCP沿原Command／队列，正文六字段为Mode、Evaluation、Color[3]、Start、End、Density；示例和验收显式传全值，Table为1，颜色归一化RGB。Mode=None不强制改Evaluation，切换求值／投影不自动换距离单位。
+
+冻结复制bool／Fog值，Mode／Evaluation与六个float32按bits判no-op，保+0／-0区别；沿原Doc／generation／作者revision／环境CAS，组合只增一次环境代。先SetEnvironment成功再prepared接纳，失败保两显示项原态；无操作／memo不自造sample。Snapshot仅增加已接纳TerrainView.Fog，原Pending／同环境代真实完成票据承呈现，Status无需另一Fog副本。显示不增加作者revision，同Doc整Env暖保，Save不写W3I／作者fog，冷进程按原source重建，无运行override持久化。
+
+672B冻结页保持：652零，668为内部selector0Vertex／1TableW／2TableZ，由本次Evaluation和冻结Projection[11]派生；公开仍仅0／1，不暴露GPU selector或cap。旧flight保旧View／Env／页，现binding和push大小不变。GLSL／14份真实SPV同步，blight profile／目录身份沿实际嵌入正文自然变动，不改hash协议。地图自动source／CFog两叶仍在R17，本接口不冒已接入原地图雾；原W／Z、smooth及项目扩展层级见计划／D-01。
+
 ## R66 公共PRE2 Rate与构造RGB设计合同
 
 [R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)设计plain／mixed及Legacy0公共Rate，沿现sampleParameter／共享preF／逐globals／cache4，不借Node或PV域选算法。静态有限≤0构造+0有原证；nil／compiled0／F1 no-write保构造或runtime，不raw fallback或burst。实际write新>0才读旧+A8，旧±0且compiled Squirt非0置20；NaN及非正写+0但不清已有pending。pool两次SSE乘先各落f32再p2ftouiLow32，Squirt为原density返回与x87乘后一次store；low32有效域[-2^63,2^63)，signed64截断后只取低EAX，不能将负有限或≥2^32一律清0。原free／80／100／实际k与预算守卫保持；连续R56次序不变，只就近承接内生Inf／NaN，不把NaN送big.Float或归零acc。

@@ -22,14 +22,7 @@ void main() {
     for(int c=0;c<3;c++) if(inColor[c]==0.0) rgb[c]=0.0;
     particleColor=vec4(clamp(rgb,0.0,1.0),inColor.a);
     // 原quad已在VIEW域，正常量(0,0,1)由冻结相机转到现Unit灯域。
-    float depth=max(0.0,-inPosition.z);
-    particleFog=1.0;
-    int mode=int(frame.settings.w);
-    if((particle.state.y&2u)!=0u) {
-        if(mode==1) particleFog=clamp((frame.fogParams.y-depth)/(frame.fogParams.y-frame.fogParams.x),0.0,1.0);
-        else if(mode==2) particleFog=clamp(exp(-frame.fogParams.z*depth),0.0,1.0);
-        else if(mode==3) {float d=frame.fogParams.z*depth;particleFog=clamp(exp(-d*d),0.0,1.0);}
-    }
+    particleFog=(particle.state.y&2u)!=0u?environmentFogDepth(abs(inPosition.z)):1.0;
     gl_Position=particle.projection*vec4(inPosition,1.0);
     // 原NaN保在quad/摘要；仅逐坏顶点替换，不能推出混合好坏triangle整体裁除。
     if(any(isnan(inPosition)) || any(isinf(inPosition)) || any(isnan(gl_Position)) || any(isinf(gl_Position))) gl_Position=vec4(0.0,0.0,2.0,1.0);

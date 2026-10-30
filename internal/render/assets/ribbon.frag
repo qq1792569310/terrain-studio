@@ -12,5 +12,6 @@ void main() {
     if(ribbon.textureState.x!=0u) result=clamp(texture(image,ribbonUV,uintBitsToFloat(0xbf004189u))*result,0.0,1.0);
     precise float alphaByte=result.a*255.0;
     if(ribbon.material.y<=255u && alphaByte<float(ribbon.material.y)) discard;
-    color=vec4(mix(frame.fogColor.rgb,result.rgb,ribbonFog),result.a);
+    float fog=environmentFragmentFog(ribbonFog,gl_FragCoord.z,gl_FragCoord.w,(ribbon.material.z&2u)!=0u);
+    color=vec4(mix(frame.fogColor.rgb,result.rgb,fog),result.a);
 }

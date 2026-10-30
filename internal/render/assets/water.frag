@@ -15,6 +15,7 @@ void main() {
     // 回到精确整数AlphaRef域；不量化、不加epsilon，不重复模型ref192的1ULP错误。
     precise float alphaByte=color.a*255.0;
     if(water.state.x<=255u && alphaByte<float(water.state.x)) discard;
-    color.rgb=mix(frame.fogColor.rgb,color.rgb,waterFog);
+    float fog=environmentFragmentFog(waterFog,gl_FragCoord.z,gl_FragCoord.w,true);
+    color.rgb=mix(frame.fogColor.rgb,color.rgb,fog);
     outputColor=color;
 }

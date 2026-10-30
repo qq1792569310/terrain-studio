@@ -11,5 +11,6 @@ void main() {
     vec4 pixel=texture(texture0,uv)*color;
     // mode0不测试；mode2使用GEQUAL4，等于阈值也写颜色和深度。
     if(draw.params.y>=0.0 && pixel.a<draw.params.y) discard;
-    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fogFactor),pixel.a);
+    float fog=environmentFragmentFog(fogFactor,gl_FragCoord.z,gl_FragCoord.w,true);
+    outputColor=vec4(mix(frame.fogColor.rgb,pixel.rgb,fog),pixel.a);
 }

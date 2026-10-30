@@ -435,7 +435,7 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 		}
 	}
 	if env.HasEnvironment && env.Flags&w3i.HasTerrainFog != 0 {
-		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "游戏TerrainFog未在编辑器目标启用", Detail: "W3I作者声明和原字节保留；当前KKWEEditorD3D8策略为no runtime fog，与FogOfWar/LUT并非同一系统"})
+		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "游戏TerrainFog未在编辑器目标启用", Detail: "地图自动雾来源尚未接入，W3I作者声明和原字节保留；terrain.view仅覆盖显示雾，不写作者Fog，与FogOfWar/LUT分开"})
 	}
 	return nil
 }
