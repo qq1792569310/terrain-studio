@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R68／0.17.42普通独立地图自动TerrainZFog source限定验收收齐；完整原生目标active、未完成，KKWE未启动。 |
+| 轮次 | R68第二检查点已保存；当前仅DNC／天气既交材料的有界审查与说明维护，无新产品轮次或版本；完整原生目标active、未完成，KKWE未启动。 |
 | 版本 | 实际已验[0.17.42](ACCEPTANCE-0.17.42.md)／d4200eb，CLI／PE .42／AMD64，21289984B／UTC ticks639289467619427734；两test前置修复未改变产品、未重建。 |
-| 阶段 | CPU／race每模式按r0七pass＋R8 r1＋R9 r2最新并集9通过，非首过／非一次全跑；真实产品初始source／暖覆盖／冷source三图、作者／Save独立审计／严格双Stop首次通过。待根保存已冻结两test修复与本批五维护，清理未闭。 |
-| 基线提交 | 基线`c6c9111aa6ec0c1ad40f79f43b4c2d98870ba96a`；完整实现／正式产品为`d4200eb85176c8ab8a5bfd005fe133587e9e1202`。r0执行该clean源，r1／r2为d420加当时未提交两test补丁，不回填未来SHA；R67原GPU来源保留。 |
-| 允许的未提交改动 | 仅[验收维护授权](../tmp/r68-native-terrain-fog-source-20261030/root/acceptance-doc-authorization-r0.json)五文档；已冻结C04／C05修复保留待根同检查点保存，不再改。产品、接口、D-01、原计划、工具／expected与旧封存报告冻结。 |
-| 本批白名单 | 新ACCEPTANCE-0.17.42、施工顶部／索引、README报告入口、两R17台账日期追加；C sol max，不派生。根串行核暂存并保存已验两test与本批维护。 |
-| 下一步 | 根审五份维护并串行保存第二检查点；沿现有直接证据选择渲染后继，原生base4冲突小叶独立接续，不重做已闭五键source／R67消费者，不预填新版本或实现。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采；根仅串行保存。不得重改已冻结测试或把本批并集写成首轮全过。 |
-| 待证假设 | 实际六资源无目标键冲突，仅UI/MiscData供五键；任意base4冲突仍为项目后载覆盖、原生胜出未证。Table适用默认支持配置，公共Vertex零值保持；外层campaign／JASS、旧设备／注册表、DNC／附件与原机视觉边界未验。 |
-| 最近验证 | [根事实](../tmp/r68-native-terrain-fog-source-20261030/root/acceptance-facts-r0.json)及[逐终态并集](../tmp/r68-native-terrain-fog-source-20261030/root/cpu-race-union-r0.json)：CPU／race各9，R9不跑41点；主HTTP17事件、source token43、作者Revision2／3／4、暖Scene2／Save1；审计26成员／8普通对象／512B通过；同EXE新PID冷6事件回真实Linear／Table Env1、Save0及双Stop通过。详见[.42报告](ACCEPTANCE-0.17.42.md)。 |
+| 阶段 | R68两test修复及五维护已由根保存；DNC／天气具名静态审查已根采用，本批只消账、纠错及收窄实际交接，当前候选产品写集空／无新版本授权。R68限定验收原件与清理未闭边界保持。 |
+| 基线提交 | 当前维护基线`5d6f708397f7fe710e229aa925779d84d2dca382`；实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以维护提交替换构建或旧分批执行来源。 |
+| 允许的未提交改动 | 仅[说明维护授权](../tmp/native-render-next-20261030/root/intake-authorization-r2.json)的施工顶部和两R17台账末尾日期节；R68报告／计划、产品／测试、README／接口／D-01及旧原件冻结。 |
+| 本批白名单 | CONSTRUCTION-PLAN顶部、R17-EXISTING-EVIDENCE-INTAKE与NATIVE-EVIDENCE-REQUEST各追加；C sol max，不派生，无新版本／实现／测试。 |
+| 下一步 | 根审三文件说明维护并串行保存；沿DNC同实例采样／字段生产及天气四个生命周期叶消费准确既有正文或后续交付，再审最小完整后继。不重索已交容器／标准域／天气Add和区域Remove，不以缺某图事件序否决显式Native输入方向。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采；根仅串行保存说明维护。不改既验产品或以V3路由代原机采样。 |
+| 待证假设 | DNC回调→同HMODEL帧／值→同LIGHT完整字段生产、Cliff／Water／FX独立域／强制group3及完整时基各自保持；天气只余Native Remove尾跳、Enable实现wrapper、746850／746D70完整中段。显式有序Native输入是条件候选，不以当前无producer／API或某图序列作算法否决；其它独立边界不升全项目前置。 |
+| 最近验证 | [A DNC r1](../tmp/native-render-next-20261030/d-environment-bridge/dnc-consumer-contract-r1.md)／[B消费r1](../tmp/native-render-next-20261030/b-environment-render/candidate-r1.md)已核正确两槽、标准域与GxuLight真实容器；[天气审查](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-review-r0.md)及[事实](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-facts-r0.json)已消账Add／disabled／帧推进／区域Enable和746910 Remove。本批仅静态维护、功能0；实际已验产品仍[.42](ACCEPTANCE-0.17.42.md)。 |
 
 ## 本次维护更正记录
 

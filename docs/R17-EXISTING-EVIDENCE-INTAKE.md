@@ -316,3 +316,25 @@ B现顶点雾能消费常规有限参数，TABLE／VERTEX完整分支与GPU见�
 [实际原文](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)六份存在、campaign缺失，仅UI/MiscData（Game War3Patch.mpq）含目标五键；[独立预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)为Linear／Table、3000／5000／0.5／黑色，真实初始与冷开均匹配。该资产范围无base4目标键冲突，不再为它索胜出规则；任意同键不同值仍按项目mergeINI后载覆盖，原生分支未证。
 
 自动Table对应默认设置且支持TABLE／WFOG的配置，公共零值Vertex不变，不概括所有旧设备或注册表覆盖。外层campaign容器／JASS、完整DNC／附件与原机视觉仍独立；renderer／shader未改，R67三图20点保.41／5027410来源。本批不追加新取证组，精确余缺沿[原请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r68自动雾来源限定验收)，完整目标active、KKWE未启动。
+
+## 2026-10-30 DNC标准域与天气生命周期消账
+
+保历史前缀，采用[A DNC r1](../tmp/native-render-next-20261030/d-environment-bridge/dnc-consumer-contract-r1.md)与[B当前消费r1](../tmp/native-render-next-20261030/b-environment-render/candidate-r1.md)的具名结论，不将报告标题或V3路由当原机采样。
+
+| 已闭内容 | 更正及撤项 |
+|---|---|
+| DNC两槽／标准pass | 206／+338=Terrain，207／+33C=Unit；332标签写反。标准未强制group3的地表group1／普通模型group2及185450→1331D0→0CC610逐灯enable已闭，与当前V3资源域一致，不构成整体换槽bug。 |
+| 实际GxuLight容器 | 0CC450创建44B条目并注册BBA154指针数组，0CC530移末项补洞；0CC650取同条目指针选择并提交设备，不能再把前8 DWORD解释为8个scalar影响值。设备36B记录／八灯保持。 |
+| 实际查询caller | 地形块位置与13A510普通项经1AA530取位置后调用0CC650的正文已交；不再泛索标准域、注册容器、位置caller或设备setter。 |
+
+仍需同DNC回调输出怎样成为该HMODEL实际采样帧／值，再生产同LIGHT条目的完整字段；77EFE0／77F250／77F1D0等head／callee不冒完整body。Cliff／Water／FX原生独立选域、强制group3和完整时基各自保未证，不由标准两域外推，也不设为已闭自动雾共同前置。具体收窄见[同日请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-dnc标准域与天气生命周期消账)；本次不授产品／时钟／接口或新验证组。
+
+天气按[完整复审](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-review-r0.md)和[实际事实](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-facts-r0.json)消账：
+
+| 已收天气链 | 必要纠错与范围 |
+|---|---|
+| Add／初始状态／区域Enable | 1DA650→76D8E0→7453F0名字、实参／返回已交；区域+40=0、19EF20(0)初始disabled，以及746F30／746EE0传播完整，不再索整组Add／setter。区域未激活时存在reset alive分支，不泛称disable永不清alive。 |
+| 帧／模拟／draw | 745840→19F190／19F390／19F360的epsilon、0x40防重复、0x80抑出生及dt clamp0..0.5已交，资源／模拟独立draw、reset／析构／整网格重建也已交。199E10完整getter默认1不是RNG，不重索。 |
+| 区域Remove | 旧native-weather-manager-submit-candidate.json的request／address误写7469B0，但name／code实际为746910完整体，与work9独立172B／四callee互认；逐覆盖格退出、末记录交换填洞顶层已收，不能称整个Remove未交。 |
+
+特定地图Native调用时间／参数／返回句柄关系与顺序属于运行输入，不是算法缺失；没有现成producer／API不单独否决显式有序Native消费者。它是有价值的条件方向，当前未授产品因同句柄Enable／Remove及共享类别／记录退休四叶未齐，不用W3I先／W3R后查看器政策代Game。docs60由零直接xref与单loader未见推“全PE无W3I路径”的排他结论撤回，只保具名范围内未见；不恢复原PE检索。四叶见同日请求，不扩大为完整天气组或原机像素；本次产品写集空，完整目标active、KKWE未启动。

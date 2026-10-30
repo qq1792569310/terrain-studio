@@ -307,3 +307,24 @@ child、E2与world均已有上述具体对象／值定义，不是待用户另�
 按[同日实施入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r68自动雾来源限定验收)与[.42验收](ACCEPTANCE-0.17.42.md)，普通独立w3x自动source已接入并经真实三图／作者／暖Save／冷开闭环；旧“尚未实施”仅保形成时事实。当前六份实际资源仅UI/MiscData供TerrainZFog，已独立确认目标键无base4冲突，不再为该资产重索source／CFog或实际胜出。
 
 任意基础四文件同键不同值的原生merge胜出仍沿[368／369后单叶](#2026-10-30-368至369自动雾来源与cfog闭合)：只需6F1897F0已存在键的赋值／替换分支及必要callee；当前后载覆盖明确为项目政策，不增加全局前置或冲突拒绝门。campaign外容器／JASS、注册表／旧设备例外、DNC与附件原连接仍分域，不新建台账或扩大请求。完整目标active、未完成，KKWE未启动。
+
+## 2026-10-30 DNC标准域与天气生命周期消账
+
+按[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-dnc标准域与天气生命周期消账)撤回DNC下游泛称：Terrain206／+338、Unit207／+33C、标准group1／2、逐灯enable、44B GxuLight注册数组／0CC650指针选择及地形／普通项位置caller已有完整正文。332标签反置不据此改V3；不再索注册容器、标准域、设备36B／八灯或setter。
+
+| 独立交接 | 当前只需 |
+|---|---|
+| DNC回调到同LIGHT条目字段 | 实际36EA90／362650回调输出被同DNC sprite／HMODEL消费的参数，怎样形成该实例采样帧／局部与global值及必要初始化／回绕；再到同一0CC450条目的Type／颜色强度／方向位置完整写值。77EFE0／77F250／77F1D0等只见head处补实际body／必要常数即可，不索完整世界时钟或通用采样大组。 |
+
+Cliff／Water／FX原生选域、强制group3及其它时基分支仍按各自实际路径，不从当前V3 shader路由推定原机；这些断口不作其它已闭模块共同前置。目标active、完整原生视觉未完成，KKWE未启动。
+
+天气已交Add／默认disabled／帧推进／区域Enable／资源模拟draw及区域Remove 746910，按[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-dnc标准域与天气生命周期消账)撤整组泛索。当前必要同句柄生命周期只保四叶：
+
+| 具体叶 | 最小补项 |
+|---|---|
+| Native Remove 1F3000 | 12B wrapper已见三条head，补其终止尾跳及实际目标／同handle接续；不把无callee metadata当完整体。 |
+| Native Enable实现 | 实际实现pointer／wrapper及句柄到区域的必要传递；6F96F1B0只是名字地址，区域746F30／746EE0已收，不重复索。 |
+| 共享类别退出746850 | 177B的必要完整中段，闭同格共享引用退出、emitter处理与数组顺序；已有head／tail／callee保持，不用Enable(false)或析构代Remove。 |
+| 末记录退休746D70 | 227B的必要完整中段，闭末记录／覆盖格数组与最终释放条件；已有字段命中不冒全body，不重索746910顶层。 |
+
+特定地图的Native调用序仍是独立运行输入，不因缺该序或现有API就否决显式有序输入消费者；当前产品未授原因是上述实际生命周期缺叶。旧7469B0误名及docs60全PE排他推断按入账纠正，只保有界结论；不要求新PE／原机或整组天气重交，不用W3I／W3R文件序代Game。完整目标active，不据此判全项目blocked或完成。
