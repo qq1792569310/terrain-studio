@@ -66,3 +66,9 @@ GPU另用TERRAIN_V3_GPU_TEST=1／TERRAIN_V3_R66_GPU_OUTPUT_DIRECTORY；产物`bi
 [十二临时源](../tmp/r66-native-pre2-rate-rgb-20261030/root/tool-source-preparation-r0.json)已由R65路径／版本适配；[集中入口](../tmp/r66-native-pre2-rate-rgb-20261030/root/run-related-r0.ps1)与[selection](../tmp/r66-native-pre2-rate-rgb-20261030/root/selection-r0.json)已按25终态及pre2-rate-rgb两产物名适配，[工具准备](../tmp/r66-native-pre2-rate-rgb-20261030/root/tool-preparation-r0.json)六PS唯一Parse0／HTTP Python AST0、函数0；旧R65唯一父表另按原件守卫，不冒已构建或执行。[环境](../tmp/r66-native-pre2-rate-rgb-20261030/root/environment-r0/result.json)实际Go1.26.0／本轮telemetry off／.40新work、TMP先建，包build／函数0；cache与子进程只按实际所录范围。
 
 tmp上限128MiB共享cache除外，冻结二进制／EXE／PNG／Save只bin/.40，test／buildwork用verification新槽；R51旧拒清不重试／绕过。按批复owner静态仅A七Go同批一次gofmt、B两新Go同批一次gofmt／版本PS一次解析、A一次审B最终两test／唯一表；补授旧helper仅该受改Go一次gofmt，不重复两新Go或PS。C仅字面量／合同源审，无Go／格式，不独立build／gopls／函数。批复不等于实施完成或功能通过，实际实现／保存／验收只见施工表，不预填SHA。完整War3视觉未完，KKWE未启动。
+
+## 8. 实际验收原件（2026-10-30）
+
+实际来源、逐终态修复并集与限定结果见[0.17.40验收报告](ACCEPTANCE-0.17.40.md)及[根收口](../tmp/r66-native-pre2-rate-rgb-20261030/root/closure-r0.json)。本计划保形成时合同，后置维护不把4a27回填CPU／race r1／r2的未提交来源，不覆盖首轮失败或宣称整组首过。
+
+原始[CPU r0](../tmp/r66-native-pre2-rate-rgb-20261030/root/cpu-r0/summary.json)／[race r0](../tmp/r66-native-pre2-rate-rgb-20261030/root/race-r0/summary.json)及修复选择／来源归[related-union-r2](../tmp/r66-native-pre2-rate-rgb-20261030/root/related-union-r2.json)；原[selection](../tmp/r66-native-pre2-rate-rgb-20261030/root/selection-r0.json)／[run-related-r0](../tmp/r66-native-pre2-rate-rgb-20261030/root/run-related-r0.ps1)保持。[唯一GPU](../tmp/r66-native-pre2-rate-rgb-20261030/root/gpu-r0/summary.json)／[正式构建](../tmp/r66-native-pre2-rate-rgb-20261030/root/product-build-r0/build-result.json)及公开保存冷开原件由报告统一引用；不在本计划复制当前进度。

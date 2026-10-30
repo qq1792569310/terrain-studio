@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R66公共PRE2 EmissionRate与构造RGB](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)CPU／race修复与逐终态并集已闭，待保存验证检查点及后续真实产品闭环；完整War3视觉目标active，KKWE未启动。 |
-| 版本 | 源码Version .40已落，目标0.17.40；实际产品仍[0.17.39](ACCEPTANCE-0.17.39.md)／cff663a、CLI／PE .39／AMD64、21261824B／UTC ticks639289225035728878，选源2124保持；不以未构建源码或维护替代实际产品。 |
-| 阶段 | [根逐终态并集](../tmp/r66-native-pre2-rate-rgb-20261030/root/related-union-r2.json)核CPU／race各25集合已全通过；r0各22／25、r1的pool通过而continuous／main失败，r2仅复验continuous＋main各2通过。不是整组25重跑或首轮全过；GPU／正式产品／HTTP尚未执行，最终限定验收未完成。 |
-| 基线提交 | 基线`4c5dc6624971205d1ed6d2019ef76caeba369bce`；r0实际源`f1476cec51572e25c724898b82ad52ab8f3a8be4`、执行clean，r1／r2为f1476cec加未提交A新test／施工表。实际产品仍R65／`cff663a9c0344fcbd45634663f88ae7e437f7a4e`；原r0来源不回填，修复提交SHA未定。 |
-| 允许的未提交改动 | 仅A新`internal/war3/mdx/pre2_rate_rgb_r66_test.go`夹具前置修订及本表顶部；源／数值want／六产品保持，其他测试／合同、R17与R65封存原件冻结。根准备仅保存这两路径的已验证修复检查点。 |
-| 本批白名单 | 已保存完整实现A7／B5／C8共20路径不扩；当前修复检查点仅A新test＋本表两路径，C只维护顶部状态。无host／clock／State／API／app测试扩展；A／C sol max、B terra max，不派生。 |
-| 下一步 | 根源审并串行保存A新test＋施工表的已验证夹具修复检查点后，执行唯一GPU 1主／1scene／1copy／4点（2差异＋2负控）及正式产品HTTP作者／暖恢复／Save审计／同EXE冷开；最终验收待全部实际结果，不预填新SHA或通过。 |
-| 禁做项 | 产品／测试及其它合同冻结，C仅本表静态文字核对，不Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根负责串行保存及后续集中验收。不配置访问／文件hash／原PE新证、不改第三方或封存原件；R51旧拒清不重试／绕过。 |
-| 待证假设 | 两个失败分支仅修A新test的真实生命周期前置，源、数值want及六产品未变；原失败原件保留。CPU／race并集不替代尚未运行的GPU／产品／HTTP；原libm／FP、环境／附件等独立边界保持。 |
-| 最近验证 | [CPU r0](../tmp/r66-native-pre2-rate-rgb-20261030/root/cpu-r0/summary.json)／[race r0](../tmp/r66-native-pre2-rate-rgb-20261030/root/race-r0/summary.json)各22过／3失败、类型／包编译成功；后续按[related-union-r2](../tmp/r66-native-pre2-rate-rgb-20261030/root/related-union-r2.json)归并25全过。r2仅continuous＋main各2终态，CPU包执行0.364秒、race1.528秒，无DATA RACE，编译另计；不把复用项称本轮重跑。GPU／正式产品／HTTP未跑，实际产品仍[0.17.39](ACCEPTANCE-0.17.39.md)；本次C仅静态回读。 |
+| 轮次 | [R66公共PRE2 EmissionRate与构造RGB](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)限定验收收口，清理未闭；完整War3视觉目标active，KKWE未启动。 |
+| 版本 | 实际产品[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483，选源2124保持；后置维护不替代构建来源。 |
+| 阶段 | [根收口](../tmp/r66-native-pre2-rate-rgb-20261030/root/closure-r0.json)已完成CPU／race各25逐终态并集、首次唯一GPU四点及正式产品HTTP／保存冷开；非CPU／race首过或整组25重跑。本批仅四文档验收维护，待根源审／串行保存。 |
+| 基线提交 | 基线`4c5dc6624971205d1ed6d2019ef76caeba369bce`；实现`f1476cec51572e25c724898b82ad52ab8f3a8be4`，r0执行clean；r1／r2为f147加当时未提交A新test／施工说明，后保存夹具修复为`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`。GPU／产品／HTTP实际为clean 4a27，早先来源不回填。 |
+| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.40、施工顶部／验收索引、R66计划实际引用、README报告入口四文档。产品／测试／接口／D01／R17及旧封存报告冻结，不改数值want／原表或另扩合同。 |
+| 本批白名单 | `docs/ACCEPTANCE-0.17.40.md`、本文件、`docs/R66-NATIVE-PRE2-RATE-RGB-PLAN.md`、`README.md`；仅按实际原件维护，不新增产品／版本／测试或取证。 |
+| 下一步 | 根源审并串行保存本轮四文档收口后，审定新交付的环境／附件候选模块；不重做已闭参数或索已交内容，不提前宣称新域已可施工或产品一致，KKWE后置。 |
+| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件；R51旧拒清不重试／绕过，本轮未尝试清理、删除0、无新增拒绝。 |
+| 待证假设 | CPU／race仅A新test修真实Held／Active／连续位前置，源／数值want／六产品保持。GPU仅2内部差异＋2背景负控，NativePixelGold=false；HTTP旧地图不充当Rate／RGB数值oracle，暖冷不作同相位像素证明。原libm／FP／payload、环境／附件、GUI Close／device loss与完整原机视觉未验证。 |
+| 最近验证 | [报告](ACCEPTANCE-0.17.40.md)／[并集](../tmp/r66-native-pre2-rate-rgb-20261030/root/related-union-r2.json)：r0各22／25，r1 pool通过而continuous／main失败，r2仅后两终态各2通过，归并25、无DATA RACE；r2包CPU0.364／race1.528秒。GPU首次1主／1scene／1copy／4点2.9260882秒，编译另计。HTTP三作者Revision1→4／Applied2、3、4、同Doc Scene1→2／Save1，审计26成员／8普通对象／512B前缀通过、W3E／WPM逻辑及普通正文变，冷同EXE新PID253844／Save0，双Stop身份／会话匹配；根看三PNG。tmp10820810B／615件，10候选227854246B未清；本次C仅静态维护。 |
 
 ## 本次维护更正记录
 
@@ -164,5 +164,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.37](ACCEPTANCE-0.17.37.md) | R63公共Gravity两入口／hint低word／共享preF及一次报价；CPU／race31终态与4点GPU首过，公开作者新帧／暖恢复／Save审计／同EXE冷开，Legacy0本属性改变、清理未闭 | [R63](R63-NATIVE-PRE2-GRAVITY-PLAN.md) |
 | [0.17.38](ACCEPTANCE-0.17.38.md) | R64公共尺寸／全plane逐f32出生XY及非ModelSpace w1；CPU／race23首过、GPU函数4点首过而包装失败经只读收口／0重跑，公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R64](R64-NATIVE-PRE2-SIZE-PLAN.md) |
 | [0.17.39](ACCEPTANCE-0.17.39.md) | R65公共Speed／Variation／Latitude与完整出生速度／w0／内部IEEE；CPU／race24终态及GPU整个入口4点均首过，公开作者／暖恢复／Save审计／同EXE冷开，局部math原语及原库精度边界明确、清理未闭 | [R65](R65-NATIVE-PRE2-VELOCITY-PLAN.md) |
+| [0.17.40](ACCEPTANCE-0.17.40.md) | R66公共Rate／pool／Squirt与九RGB构造；CPU／race经夹具前置修订逐终态并集25、唯一GPU首次四点（2差异／2负控）、公开作者／暖恢复／Save审计／同EXE冷开，原失败／来源保留、清理未闭 | [R66](R66-NATIVE-PRE2-RATE-RGB-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
