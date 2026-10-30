@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R66限定验收维护已保存；当前仅环境／附件新交付入账与具体需求的三文件说明维护，不是新产品轮次。完整War3视觉目标active，KKWE未启动。 |
+| 轮次 | R66限定验收及后续三文档入账维护均已保存；当前后继原生渲染实施受阻，需具体资料接续。完整目标未完成，KKWE未启动，不授新R号／版本。 |
 | 版本 | 实际产品[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483，选源2124保持；后置维护不替代构建来源。 |
-| 阶段 | 本批只在现有R17入账／请求两页追加日期说明并同步本表；根已采用[环境r1](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r1.md)与[附件r1](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r1.md)，本批归并已齐，待三文件静态源审／独立保存。两份有界结论尚无可直接授予的独立可见产品子模块，不授新R号／版本／测试。 |
-| 基线提交 | `d5f5a81fb1aa8011460b8206e196fe9e9f2c0f2f`为R66验收维护保存点、根交付clean；实际GPU／产品及HTTP所用产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`，早先CPU／race来源按原报告保留，不回填。 |
-| 允许的未提交改动 | 仅本表顶部、R17入账末尾追加、R17请求末尾追加三文件。R66已封报告／计划／索引、README／接口／D01、代码／测试／原表及其它文件冻结；保留历史前缀，不另立平行台账。 |
-| 本批白名单 | `docs/CONSTRUCTION-PLAN.md`顶部、`docs/R17-EXISTING-EVIDENCE-INTAKE.md`追加、`docs/NATIVE-EVIDENCE-REQUEST-R17.md`追加；仅记已交事实及最小剩余连接，无Version或行为改动。 |
-| 下一步 | 根源审／串行保存三文件说明维护，按[精确需求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)等待或消费新增具体连接，再选有直接证据的完整渲染模块；不重索已交内容、不把候选假定为可施工。静态雾不等待独立DNC桥，附件只限E1／E2／E3，完整目标继续active。 |
-| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件，不扩大为设备大组／像素包或新取证框架。 |
-| 待证假设 | 独立雾只优先36C390或同族到requested五参／同作用域enable及来源／覆盖，35EFB0父调用已收；DNC回调时基／意义→LIGHT→36B setter桥独立保留，seq4不擅当SEQS[4]、八灯不缩两灯。附件仅E1选源到同child、E2该child的clock／KATV消费者、E3本帧附件矩阵到自身GEOS；不以通用端点或示意图冒连接闭合。 |
-| 最近验证 | 两r1仅具名静态复核，环境331—336／339／340及附件局部HMODEL、CStatus／type2／KATV输出、通用draw／材质最终更正已收；本次只三文件文义／新增链接核对，无Go或新功能执行。根报告研究时点305139eb35b11c15be8cf46cf382aa954379c540，不作全库／历史穷举结论；实际产品与功能仍[0.17.40](ACCEPTANCE-0.17.40.md)／4a27，R66封存原件保持。 |
+| 阶段 | 环境producer／附件同实例值传递的相同具体缺项连续三个goal turn仍在，当前r3；三位子代理均completed，没有可验证的live等待句柄。现有两份有界候选不足以直接授产品，后继实施需R17精确缺叶的新增正文或准确既有路径，不靠继续空等或猜实现推进。 |
+| 基线提交 | 根本turn核项目HEAD `342b866941f9d8fe4d54f1372b9b543ba9a55a19`、clean，三文档维护已保存；R66验收保存点仍`d5f5a81fb1aa8011460b8206e196fe9e9f2c0f2f`，实际GPU／产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`，维护不替代构建。 |
+| 允许的未提交改动 | 本次仅本表顶部十字段；两份R17台账、R66索引／报告／计划及其它文件均封存保持，不增需求或重写历史。 |
+| 本批白名单 | 仅`docs/CONSTRUCTION-PLAN.md`顶部十字段。C沿原sol max，不派生；无代码、Version、测试、工具或新台账。 |
+| 下一步 | 根串行保存本次状态；收到[既有R17精确缺叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)新增正文或准确既有路径后，沿[原owner接续入口](../tmp/native-render-next-20261030/root/intake-checkpoint-r1.json)恢复具名审定。资料未变时不重扫冻结域／测试，不重索已交内容，不将候选当产品已一致。 |
+| 禁做项 | C仅本表静态diff／改动链接核对，不Go／格式／build／gopls、函数／产品／GPU／HTTP、Git、清理、配置／文件hash或新取证；根仅串行保存本次维护。不制造live等待、平行台账、新R号／版本或额外验证流程。 |
+| 待证假设 | 雾36C390或同族producer→requested／enable、独立DNC→36B记录桥、附件E1—E3仍按现账保留；已交端点及父调用不重复索取。两候选的有界未闭不等于全库／全历史不存在其它交付，也不外推全项目已无可做项。 |
+| 最近验证 | 根本turn核研究仍`305139eb35b11c15be8cf46cf382aa954379c540`，研究docs无未提交变更，356+无新文件；goal turn r1／r2及当前r3持续同一具体阻点，原owner均已完成。接续事实见[intake-checkpoint-r1](../tmp/native-render-next-20261030/root/intake-checkpoint-r1.json)；本次C仅静态维护，无新功能执行，实际限定验收仍[0.17.40](ACCEPTANCE-0.17.40.md)。 |
 
 ## 本次维护更正记录
 
