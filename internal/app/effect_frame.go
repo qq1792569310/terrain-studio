@@ -296,7 +296,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				}
 				asset := d.assets[model.asset]
 				anchor, anchored := clock.objects[id]
-				if asset.PRE2 != nil && asset.VisibilityDomain == mdx.PRE2VisibilityGame {
+				if asset.PRE2 != nil {
 					if !anchored {
 						return errors.New("PRE2普通对象没有同代播放锚")
 					}
@@ -307,7 +307,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				if e = publishEffectModel(candidate, &model, asset, modelTime, view.NativeCamera, frozen); e != nil {
 					return e
 				}
-				if asset.PRE2 != nil && asset.VisibilityDomain == mdx.PRE2VisibilityGame {
+				if asset.PRE2 != nil {
 					model.ribbonAnchor, model.ribbonAnchored = anchor, true
 					model.ribbonGlobalRevision = clock.ribbonGlobalRevision
 				}
@@ -466,8 +466,6 @@ func publishEffectModel(system *mdx.PRE2System, model *effectModel, asset render
 	if err := system.PublishParams(model.key, mdx.PRE2PublishInput{Time: modelTime, ModelWorld: model.world, Camera: camera, Deltas: deltas, NodeDomain: asset.NodeDomain, VisibilityDomain: asset.VisibilityDomain, VisibilityPreF: model.pre2VisibilityF, NodePose: model.nodeResult}); err != nil {
 		return err
 	}
-	if asset.VisibilityDomain == mdx.PRE2VisibilityGame {
-		model.pre2VisibilityF = true
-	}
+	model.pre2VisibilityF = true
 	return nil
 }

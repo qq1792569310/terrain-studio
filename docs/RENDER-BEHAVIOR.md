@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R63 公共PRE2 Gravity与真实粒子消费合同
+
+[R63计划](R63-NATIVE-PRE2-GRAVITY-PLAN.md)在plain／mixed及Legacy0共用原Gravity caller／完整选点和逐f32值叶，Node／PV域不选择本属性；nil／compiled0保真实构造／前值、空窗／单键按preF写门、多键总写，local／global保各自hint规则。共享preF沿真实控制锚／global代和成功候选接纳，不新增clock／状态或Gravity读面。合法finite源生成的Gravity IEEE沿既有运动／retired TTL／opaque snapshot到quad，另六参数、源／外部World／Camera／Age与lease门保持。
+
+真实双实例普通plain Node0／PV0与mixed NodeGame／PVGame在共同事件按实际Step／pose发布，经0／500／1000ms及原40／80门各出生一粒：Gravity3得局部Pz−.375／Vz−1.5，旧8得−1／−4。连续出生Age在[.5,1)、Stage0，不能写固定.5。CPU承完整snapshot／quad／UV／WORD／纹理／run／push及旧flight、WarmClone与退休尾；C只核宿主共享F／预扣144／候选／快返／同Doc与冷建，不冒snapshot公开了Gravity／hint。
+
+唯一GPU共用真实双源，直接Renderer正交View／Projection、1scene／1copy／4差异点，quarterturn后的view角点按事前独立表核同token packet正文；原始粒子位型不是GPU全量顶点读回。renderer／shader不改或重采参数，物理源／Node v6／PV等标签不变，实际新hint／粒子／几何自然进入现logical摘要与强身份链。HTTP作者／暖恢复／Save审计／新PID冷开独立承证，旧地图不冒动态Gravity确值、原机配对图或完整视觉；Legacy0本属性数值／F／续态确有改变。授权与阶段只见施工表。
+
 ## R62 Game≥4成员组平均消费合同
 
 [R62计划](R62-GAME-GROUP-AVERAGE-PLAN.md)以同源五个实际被引用BONE的单键平移`[9437184,0,0,0,0]`，经共同NodePose、Classic Sample至一个RigidWorld和一个VertexGroups GEOS；原组Tx49e66666、旧49e66667，配源vertex.x=−1887436.875得到−.125／0。原Game单WORLD／CPU palette与V3 shader选组分层，不把两种实现名称等同。
@@ -130,11 +138,11 @@ R42的GPU合同为2raw／3view、3pose／World X0/32/64、512²单scene/copy，3
 
 ## Game PRE2 Visibility与实际粒子消费合同
 
-[R41合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain1在两实际入口选择77D350 KP2V，Node0/1与Visibility0/1正交。每次pose先1，nil／compiled0／local空window为1，单键即使preF1也写；local F0首／F1旧hint、global历史忽略F重置，兼容SEQ−1及冷F1边界按计划分域。四mode逐f32与实际右槽保A.Value／A.Out／B.In／B.Value，Hermite合法中点Game+.5／旧−.125是本轮触发。原七PRE2属性、RIBB、节点／TXAN／Scalar消费者不扩。
+[R41合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)以独立VisibilityDomain1在两实际入口选择77D350 KP2V，Node0/1与Visibility0/1正交。每次pose先1，nil／compiled0／local空window为1，单键即使preF1也写；local F0首／F1旧hint、global历史忽略F重置，兼容SEQ−1及冷F1边界按计划分域。四mode逐f32与实际右槽保A.Value／A.Out／B.In／B.Value，Hermite合法中点Game+.5／旧−.125是本轮触发。公共Gravity现按R63独立于该域修正；其余六PRE2属性、RIBB、节点／TXAN／Scalar消费者不由KP2V合同扩大。
 
 raw Value／真实切线finite资格保留；仅Game KP2V合法源派生IEEE直接>0：NaN／−Inf／±0 false、+Inf true。continuous仍要求Squirt0，rate burst原语义保持；隐藏只停新出生，旧Live继续积分／衰老／绘制，零Live仍kind2 row。renderer不重采KP2V、不新增visibility draw gate／shader／buffer，位置／年龄／World及Node域资格不因Visibility改变。
 
-正式Game含PRE2逻辑source最外一次PV1；同raw Definition／Runtime／Shared／canonical／prototype仍物理共享，pureFX canonical0＋view1。snapshot、混合publication及可信asset域必须相等，旧flight保自己的冻结域和引用；Game1扩现摘要、Legacy0原字节流、clockHash保持。精确source和digest tag／字宽见[接口](INTERFACES.md#game-pre2-visibility显式策略与身份合同)，不从低层CompileGame名称推默认执行域。
+正式Game含PRE2逻辑source最外一次PV1；同raw Definition／Runtime／Shared／canonical／prototype仍物理共享，pureFX canonical0＋view1。snapshot、混合publication及可信asset域必须相等，旧flight保自己的冻结域和引用；KP2V段仅Game1扩现摘要、Legacy0旁路该段，公共Gravity有效hint另按R63纳两域，clockHash保持。精确source和digest tag／字宽见[接口](INTERFACES.md#game-pre2-visibility显式策略与身份合同)，不从低层CompileGame名称推默认执行域。
 
 限定GPU合同为3raw／5view、512²单scene/copy／405点tol0、7个24B row及7run／0modelStorage，原等距compare−1／shortsort完整结果按计划；HTTP原171B head＋tail与GPU独立head-only夹具分开。CPU/GPU独立数值和HTTP总Live／完成且Present新帧／两图分层承证，不冒原机配对像素或完整1:1，状态只见唯一当前表。
 

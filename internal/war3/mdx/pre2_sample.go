@@ -163,13 +163,41 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 	}
 	return stacks, nil
 }
+
+// 77F500→77A940默认0；lookup先接纳32位left，再按F决定空窗/单键是否写setter。
+func (d *PRE2Definition) sampleGravity(t *classicTrack, time ClassicTime, preF bool, cache *int) (float32, bool) {
+	if t == nil || t.compiledCount == 0 {
+		return 0, false
+	}
+	hint := int(uint32(*cache))
+	a, b, ratio, count, step := d.gameVisibilityPair(t, time, preF, &hint)
+	if count > 0 {
+		*cache = int(uint32(hint))
+	}
+	if count <= 1 {
+		if preF {
+			return 0, false
+		}
+		if count == 0 {
+			return 0, true
+		}
+		return a.Value[0], true
+	}
+	return classicGameScalarValue(t.interpolation, a, b, ratio, step), true
+}
+
 func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	source := e.definition.emitters[e.ordinal]
 	p := source.properties
 	d := e.definition
 	static := [8]float32{p.Speed, p.Variation, p.Latitude, p.Gravity, p.EmissionRate, p.Length, p.Width, 1}
 	var values [8]float32
+	gravityWrite := false
 	for i, t := range source.tracks {
+		if i == 3 {
+			values[i], gravityWrite = d.sampleGravity(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[3])
+			continue
+		}
 		if i == 7 && input.VisibilityDomain == PRE2VisibilityGame {
 			values[i] = d.gameVisibility(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[7])
 			continue
@@ -189,7 +217,10 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 		e.flags |= 0x20
 	}
 	e.parameters.rate = max(values[4], 0)
-	e.parameters.gravity, e.parameters.latitude = values[3], p2latitude(values[2])
+	if gravityWrite {
+		e.parameters.gravity = values[3]
+	}
+	e.parameters.latitude = p2latitude(values[2])
 	e.parameters.width, e.parameters.length = values[6], values[5]
 	return nil
 }

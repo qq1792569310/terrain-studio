@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R62 Game普通GEOS≥4成员组平均](R62-GAME-GROUP-AVERAGE-PLAN.md)限定功能门收齐，CPU经R39夹具纠错按整主归并通过，清理未闭；完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 实际产品[0.17.36](ACCEPTANCE-0.17.36.md)，来源7f9b3e4、CLI／PE .36／AMD64；后置维护不替代实际构建。 |
-| 阶段 | [根收口](../tmp/r62-native-group-average-20261030/root/closure-r0.json)已收齐CPU归并／完整fresh race／唯一GPU及公开作者／暖恢复／Save审计／同EXE冷开；现仅四文档验收维护，不把CPU写成首轮全过或一次全跑。 |
-| 基线提交 | 基线bebf82e；实现`734b5220d9afa52ab283af946733aba177c4e634`，仅R39夹具纠错为`7f9b3e4b868ad2aff84389abeac42a23408da9e1`、产品源码未变。首CPU用前者，R39复验／race／GPU／产品用后者，各次clean且前后保持；HTTP运行该产品，tmp工具各记实源，不预填维护SHA。 |
-| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.36.md`、施工顶部／验收索引、R62计划实际结果引用、README检查点；产品／测试／接口／D01／R17及旧原件／gold／reference冻结，本批不新增需求。 |
-| 本批白名单 | C维护四文档，根源审后单独串行保存；已验28路径实现不重开产品或增验证。C沿sol max，不派生。 |
-| 下一步 | 根审并保存本轮四文档后，沿已交事实审定渲染后继；小组原体有界定位与材质实参候选保持各自证据层级，未授产品，不预填新版本／SHA／通过，不转KKWE。 |
-| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结产品／测试／合同／原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
-| 待证假设 | 本轮仅合法N≥4完整分支，1／2／3和零资格未改；A有界未见小组完整体不代表全库没有，原FP／未访Bone scratch不升共同前置。GPU一source双GEOS20点，不冒原Game WORLD／CPU palette全部实现、normal或原机配对像素。RGB／R47／R52／R54／环境灯桥原边界保持。 |
-| 最近验证 | [0.17.36报告](ACCEPTANCE-0.17.36.md)：首CPU31终态25过／6败3.0445122秒，R39七终态复验7过1.3493454秒，[整主归并](../tmp/r62-native-group-average-20261030/root/cpu-union-r0.json)复用24＋7＝31（三包三组9主22子）；fresh race31首过6.8296774秒，GPU 1主／1scene／1copy／20点首过3.2018619秒。作者1→4／暖Scene1→2／Save1审计／新PID冷Save0／严格Stop通过，根已看三PNG。清理unattempted／删除0，9候选273889314B保留，tmp快照10758050B／460文件／128MiB非实时，共享cache除外。 |
+| 轮次 | [R63公共PRE2 Gravity](R63-NATIVE-PRE2-GRAVITY-PLAN.md)根已审整批实施；plain／mixed及Legacy0共同修正，完整War3 1.27视觉目标继续，KKWE未启动。 |
+| 版本 | 目标0.17.37；最近实际产品仍[0.17.36](ACCEPTANCE-0.17.36.md)／7f9b3e4、CLI／PE .36／AMD64，不以维护替代构建来源。 |
+| 阶段 | [根整批批复](../tmp/r63-native-pre2-gravity-20261030/root/batch-approval-r0.json)17路径已由A／B／C完整落齐并冻结；根核心与定向测试源审未见阻断，现准备统一源审／串行保存实施检查点，功能尚未执行。 |
+| 基线提交 | `d565db53dc88c77698237bdaed5af3e1257df181`，根交付clean，为R62验收维护检查点；实际前版产品／race／GPU来源仍`7f9b3e4b868ad2aff84389abeac42a23408da9e1`。不预填R63实现／验收SHA。 |
+| 允许的未提交改动 | 已完成的批复A5／B4／C8共17路径待根保存，源码／测试及其余合同冻结；本次C只维护施工顶部。旧报告／gold／expected／R17／D02／AGENTS及白名单外产品／测试保持。 |
+| 本批白名单 | [批复](../tmp/r63-native-pre2-gravity-20261030/root/batch-approval-r0.json)17路径完整冻结；A／C sol max、B terra max，不派生。B唯一独立表与两新test已由A只读审定，根首相关函数前绑定表，不算新产品接口或框架。 |
+| 下一步 | 根统一源审并串行保存完整实施检查点，再按[已备selection](../tmp/r63-native-pre2-gravity-20261030/root/selection-r0.json)集中CPU／fresh race三包六组10主21子／31终态、唯一GPU 1scene／1copy／4点及真实产品作者／暖恢复／保存审计／新PID冷开。不预填实现SHA或功能通过。 |
+| 禁做项 | C其余七路径继续冻结，三owner停止修改源码／测试、不重复格式或执行；不独立build／gopls、函数／产品／GPU／HTTP、Git或清理。根按本批审定串行保存及集中验收；不越白名单、不改冻结原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
+| 待证假设 | 公共Gravity合法派生IEEE／真实hint／共享preF到live与旧flight、宿主候选及四点GPU仍待集中验证；[几何复核](../tmp/r63-native-pre2-gravity-20261030/root/geometry-review-r0.json)是独立静态推导，非产品运行。其它六参数、RGB／R47／R52／R54／环境灯桥原边界保持，不升本项共同前置。 |
+| 最近验证 | R63[环境](../tmp/r63-native-pre2-gravity-20261030/root/environment-r0/result.json)实际本轮off／.37新work，[工具](../tmp/r63-native-pre2-gravity-20261030/root/tool-preparation-r0.json)6PS解析0／Python AST0。A五Go同批gofmt一次exit0，后仅按根裁删除nil-cache防御；B两Go同批gofmt一次／PS解析一次exit0；C[两文件单次gofmt exit0](../tmp/r63-native-pre2-gravity-20261030/c/format-r0/result.json)。均无独立build／gopls／函数，不冒类型或功能通过；最近限定产品仍见[0.17.36报告](ACCEPTANCE-0.17.36.md)，其原结果／清理边界不改。 |
 
 ## 本次维护更正记录
 

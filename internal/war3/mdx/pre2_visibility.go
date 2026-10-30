@@ -16,21 +16,32 @@ func validPRE2VisibilityDomain(domain PRE2VisibilityDomain) bool {
 	return domain == PRE2VisibilityLegacy || domain == PRE2VisibilityGame
 }
 
-// QuoteVisibilityWork只报价新增KP2V增量；原PRE2全链预算不由此替代。
+// QuoteVisibilityWork保KP2V增量并逐绑定加公共Gravity工作，plain/mixed共用宿主一次预扣。
 func (d *PRE2Definition) QuoteVisibilityWork(domain PRE2VisibilityDomain) (uint64, error) {
 	if !validPRE2VisibilityDomain(domain) || d == nil {
-		return 0, p2err("显隐报价定义或执行域无效")
+		return 0, p2err("PRE2采样报价定义或显隐执行域无效")
 	}
-	if domain == PRE2VisibilityLegacy {
-		return 0, nil
+	work := uint64(0)
+	if domain == PRE2VisibilityGame {
+		e := uint64(len(d.emitters))
+		if e > math.MaxUint64/128-1 {
+			return 0, ErrPRE2Budget
+		}
+		work = 128 * (1 + e)
 	}
-	e := uint64(len(d.emitters))
-	if e > math.MaxUint64/128-1 {
-		return 0, ErrPRE2Budget
-	}
-	work := 128 * (1 + e)
 	for _, emitter := range d.emitters {
-		if t := emitter.tracks[7]; t != nil {
+		if t := emitter.tracks[7]; domain == PRE2VisibilityGame && t != nil {
+			k := uint64(t.compiledCount)
+			if k > (math.MaxUint64-work)/8 {
+				return 0, ErrPRE2Budget
+			}
+			work += 8 * k
+		}
+		if t := emitter.tracks[3]; t != nil && t.compiledCount > 0 {
+			if work > math.MaxUint64-128 {
+				return 0, ErrPRE2Budget
+			}
+			work += 128
 			k := uint64(t.compiledCount)
 			if k > (math.MaxUint64-work)/8 {
 				return 0, ErrPRE2Budget

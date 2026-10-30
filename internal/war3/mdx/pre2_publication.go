@@ -44,10 +44,16 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	p := source.properties
 	values := [8]float32{e.parameters.speed, e.parameters.variation, p.Latitude, e.parameters.gravity, e.parameters.rate, e.parameters.length, e.parameters.width, 0}
 	latitudeWrite := false
+	gravityWrite := false
 	if e.flags&1 != 0 {
 		values[7] = 1
 	}
 	for i, t := range source.tracks {
+		if i == 3 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], gravityWrite = m.definition.sampleGravity(t, time, node.flags&1 != 0, &e.modelTrackCache[3])
+			continue
+		}
 		if i == 7 && node.info.VisibilityDomain == PRE2VisibilityGame {
 			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
 			values[i] = m.definition.gameVisibility(t, time, node.flags&1 != 0, &e.modelTrackCache[7])
@@ -96,7 +102,10 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if latitudeWrite {
 		e.parameters.latitude = p2latitude(values[2])
 	}
-	e.parameters.gravity, e.parameters.rate = values[3], max(values[4], 0)
+	if gravityWrite {
+		e.parameters.gravity = values[3]
+	}
+	e.parameters.rate = max(values[4], 0)
 	e.parameters.length, e.parameters.width = values[5], values[6]
 	if err := s.publishNodeRuntime(e, node.world, node.sortCenter, node.delta); err != nil {
 		return err
