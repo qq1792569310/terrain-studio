@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/weather"
 )
@@ -262,6 +263,11 @@ func (c *Controller) acceptWeather(e event) error {
 		j.Status = "state_accepted"
 		j.StateAcceptedUTC = utcNow()
 	})
+	// 天气已接纳后才发布共同Sim；后续渲染失败保原运行态，不能重放或回滚随机。
+	if err = r.SetModelState(render.ModelState{DocID: state.DocID, SimulationRevision: nextSimulation}); err != nil {
+		c.blockRender()
+		return fmt.Errorf("天气状态已接纳，模型状态同步失败：%w", err)
+	}
 	c.markFrameGoal(e.job, r.Status())
 	return nil
 }
