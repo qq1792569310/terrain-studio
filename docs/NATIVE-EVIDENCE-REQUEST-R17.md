@@ -264,3 +264,17 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 | E3 本帧附件矩阵到自身GEOS | 父对象world已参与的Attachment本帧矩阵，从已知输出槽reader关联E1同child，再到其root／palette／顶点的实际继承／乘法与自身13A140／138EE0 GEOS调用。通用draw及设备端点已交，不索未知官方world命名，不以348示意图视为此桥已闭，也不附加无关材质／三参数槽需求。 |
 
 三连接仅限定附件候选，不阻其它已闭模块；DNC桥也不阻静态雾。两r1都是有界静态材料，当前不授产品／新R号／版本，不把等待这些具体交付写成整个目标blocked或完成；不新增全clock／hidden矩阵、像素或原PE大组。旧R66验收／原请求前缀保持，完整目标active、KKWE未启动。
+
+## 2026-10-30 恢复接续：356至367增量入账
+
+按[同日新增入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-恢复接续356至367增量入账)、[环境r2](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r2.md)及[附件r2](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r2.md)收窄；旧原文保持。36C390本体、五键准确传参与FOGNODE注册、35EFB0父call、0CC650设备写包装、139060槽地址、186A90通用ABI与零源分支均已收，不重复索取。
+
+| 独立连接 | 当前只需的实际路径 |
+|---|---|
+| 静态雾优先 | 191320实际属性类／已注册FOGNODE的消费，如何将Style／Start／End／Density／Color送Gx虚槽36／0E5140及同作用域enable；补所选来源与必要覆盖。mask7不是enable，容器不是dev requested；不预选W3I／某文件，不因虚派发要求新动态取证或整CFrame／虚表。 |
+| DNC独立桥 | 实际时基／回调→LIGHT结果怎样建立并选中0CC650消费的条目，接到对应设备记录；仅补该路径必要参数／域归属和与既有整36B解释冲突处。不按8 DWORD认八灯，不改八灯合同，不重索包装／整设备；此桥不阻独立静态雾。 |
+| E1 同附件child | 13C570该父实例的附件源ordinal／HMODEL所对应实际运行实例：逐附件槽reader到该child的选源／创建／绑定caller。它不是任意sprite或重名Path优选，不新增选源策略；186A90通用sprite并非这条绑定已闭。 |
+| E2 同child输出消费 | E1那个实例的初始化／clock，以及type2 status+0x34 float输出到它的实际reader／writer及必要write/no-write行为。360的RIBB分流不能替代此连接；不再索KATV采样器、泛型序列块或整alpha链。 |
+| E3 本帧矩阵到同child GEOS | 含父对象world的该Attachment节点本帧最终矩阵，怎样经实际写读槽进入E1同child的root／palette／顶点及自身GEOS。若沿已交槽式，闭W==R、k==b+s及同child的本次值；若走别路给实际路径，不索“world官方命名”或用通用draw图替代。 |
+
+child、E2与world均已有上述具体对象／值定义，不是待用户另定术语。按[公共sampler r2](../tmp/native-render-next-20261030/a-pre2-parameters/new-sampler-delivery-r2.md)，现PRE2已对应实参／count／F及global pair；366只重列旧读地址，没有新增可达差异，不增writer／ref2动态dump／采样器／接口／测试请求。367总述不能代替具体连接，也不新增完整clock、所有hidden矩阵或原PE／像素大组。已有交付指出准确路径与必要上下文即可；有界未闭不等于全库未交，本次不授产品／新版本，完整目标active、KKWE未启动。

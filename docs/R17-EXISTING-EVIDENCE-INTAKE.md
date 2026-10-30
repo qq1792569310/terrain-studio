@@ -264,3 +264,20 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 附件只保[请求页E1—E3](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)：Path实际选源到逐ATCH HMODEL的运行child；同child初始化／clock与已交KATV输出消费者；父对象world已参与的Attachment本帧矩阵从已知槽reader到该child root／palette／顶点及自身GEOS。child为sprite或内嵌CModel依正证定，不索“官方world名称”或全部hidden／clock大组。
 
 本次研究时点采用根报告的305139eb35b11c15be8cf46cf382aa954379c540，只消费上述具名文本及两r1有界静态结论；它们尚未形成可独立可见、可直接授予产品的子模块，不预授新R号／版本。具体未见不等于全库／全历史未交，已有交付指出准确路径即可；R66封存验收与实际产品保持，完整目标active、KKWE未启动。
+
+## 2026-10-30 恢复接续：356至367增量入账
+
+历史前缀保持。新资料按两批冻结：[356—362接收事实](../tmp/native-render-next-20261030/root/resumed-delivery-facts-r0.json)的研究入口为5bfecb53442c27dfa4e2ec4865874bacffa2ee1d，362初收时未提交；[363—367接收事实](../tmp/native-render-next-20261030/root/resumed-delivery-facts-r1.json)的研究入口为0f606936205ef7ec6352b2861c21abc5e979a13e，不回填首次来源。以下采用根审的具名增量，不表示已审研究全库或产品已验。
+
+| 已收增量 | 采用的事实与必要更正 |
+|---|---|
+| 环境356 | 按[环境r2](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r2.md)，36C390五键经18EBC0／18ED90／18ED50以准确指针／整型／float实参写入191320所建雾属性容器（CFrame+0x334），再由0A25B0注册FOGNODE、mask7。撤本体／35EFB0父call未交请求；属性容器不等于dev requested，mask7不等于fog enable。 |
+| DNC357 | 已新增0CC650选取caller→0E3410／0E33F0设备写包装；DNC LIGHT结果到该条目生产／选域仍未闭。前8 scalar DWORD解释与旧整36B摘要冲突，不能按一条寻址或数量认灯；连续DWORD假设下第8起点为0x248、第9为0x24C，撤246／248末址解释，不改既有八灯。 |
+| 附件358／359 | 按[附件r2](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r2.md)，139060全局48B槽及两级读地址、186A90通用sprite选源ABI／零源不加载已收；这些端点不等于13C570逐ATCH的实际child绑定，也不证明写侧W与读侧R、槽k与b+s在同child相同。 |
+| 附件360归属 | 77F9D0→77F7A0→19C0F0早已在本账R17原条目164／175归RIBB KRVS／KRAL caller、tag与编译链；116B恰同Light缓存大小不能定case6为Light或接type2 KATV。排除另case不等于找到type2 status+0x34的同child消费者。 |
+| 361／362采样 | 按[公共sampler r1](../tmp/native-render-next-20261030/a-pre2-parameters/new-sampler-delivery-r1.md)，77A940四栈参依次为descriptor（owner／data）、三DWORD cursor、默认值地址、唯一value out；789EB0形参顺序为cursor／descriptor，返回实际count。外壳先count>1插值，<=1才F门；789EB0的F0仅初始化cursor，789830在if外，F1仍定位。现sampleParameter已对应，不采纳“禁全部动画”“两个value输出”或“ctx分时复用”。 |
+| 363—366再核 | 按[公共sampler r2](../tmp/native-render-next-20261030/a-pre2-parameters/new-sampler-delivery-r2.md)，三元组／两定位器已在现pair实现；366两数组读取已见旧n5:82，索引为track.globalSeqId，不改成local SEQ或341时长。实际槽相位、ref2的既有GLBS回退、负分母补当前SEQ跨度分别保持；789960保fallback前键指针，现pair先存delta正确，不据示意式按最终left重算。没有新增可达PRE2差异或writer／动态dump请求。 |
+
+运行owner解引用后的current-sequence BYTE、源节点DWORD+0x58→run+B1、运行记录80B拷贝起点分属不同宿主／producer，不能按相同偏移或140B大小合并。367为总述，未新增FOGNODE消费或同child连接，不采用“全部闭合5／6”“静态已尽／必须新原机动态”的泛化。
+
+剩余只沿[同日精确请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-恢复接续356至367增量入账)：实际FOGNODE消费到Gx五值／enable及所选来源必要覆盖、独立DNC条目桥、附件E1—E3同实例值传递；不再索已交本体／父call、采样器或通用设备大组。当前不授产品、新R号／版本或测试；完整目标已恢复active但未完成，KKWE未启动，实际产品仍见施工表。
