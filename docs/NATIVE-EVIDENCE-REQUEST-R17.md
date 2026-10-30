@@ -278,3 +278,16 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 | E3 本帧矩阵到同child GEOS | 含父对象world的该Attachment节点本帧最终矩阵，怎样经实际写读槽进入E1同child的root／palette／顶点及自身GEOS。若沿已交槽式，闭W==R、k==b+s及同child的本次值；若走别路给实际路径，不索“world官方命名”或用通用draw图替代。 |
 
 child、E2与world均已有上述具体对象／值定义，不是待用户另定术语。按[公共sampler r2](../tmp/native-render-next-20261030/a-pre2-parameters/new-sampler-delivery-r2.md)，现PRE2已对应实参／count／F及global pair；366只重列旧读地址，没有新增可达差异，不增writer／ref2动态dump／采样器／接口／测试请求。367总述不能代替具体连接，也不新增完整clock、所有hidden矩阵或原PE／像素大组。已有交付指出准确路径与必要上下文即可；有界未闭不等于全库未交，本次不授产品／新版本，完整目标active、KKWE未启动。
+
+## 2026-10-30 work9既存雾链：具名消账与最后两叶
+
+按[同日work9入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-work9既存雾链具名消账与最后两叶)及[A具名追踪](../tmp/native-render-next-20261030/d-environment-bridge/new-fog-entry-search-r0.md)撤笼统FOGNODE consumer／类型／父流程请求：0A2800／0A1400遍历与mask等式、0A2270／0A2300阶段、191300／1914D0跳板、191320→1904F0／HFOG／CFog964ADC、3370／3390到Gx虚槽36均已交。当前静态雾仅余两条：
+
+| 具体叶 | 只需的完整连接 |
+|---|---|
+| CFog方法绑定与五参构造 | 964ADC虚表slot3／4的实际指向（+0xC／+0x10），以及候选1911A0（110B）／191560（67B）的完整五参读取／构造和必要作用域。head／callee／xref不代替body，不据虚派发规定必须动态取证。 |
+| TerrainZFog实际source | 按[C source候选](../tmp/native-render-next-20261030/c-environment-source/source-candidate-r0.md)，只补02A560／18B1D0实际文件表实参、加载／覆盖到TerrainZFog，或一条直接已有地图五值分支。02A2F0／380的自定义双槽优先／Hprofile fallback与0初值、022420／2D0容器入口、02A260打包均已收，不再索它们；不把UI/MiscData+mapMisc或当前W3I实现当原证。 |
+
+给出准确既有路径及必要上下文即可，不要求原PE、新原机动态、全CFrame／设置／脚本系统或整设备大组；不将实际设备cap升为source共同前置。[B条件方案](../tmp/native-render-next-20261030/b-environment-render/candidate-r0.md)保留TABLE完整消费、实际受雾shader家族与SPV身份依赖，尚未授权产品／测试／gold。
+
+本次仅收窄静态雾两叶；DNC及附件仍沿原账独立接续，不复制／扩大。当前fresh resumed turn1，旧blocked计数不沿用；目标active、完整原生视觉未完成、KKWE未启动，不宣称全项目已无可实现项。

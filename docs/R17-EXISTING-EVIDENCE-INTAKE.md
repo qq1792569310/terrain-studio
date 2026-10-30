@@ -281,3 +281,17 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 运行owner解引用后的current-sequence BYTE、源节点DWORD+0x58→run+B1、运行记录80B拷贝起点分属不同宿主／producer，不能按相同偏移或140B大小合并。367为总述，未新增FOGNODE消费或同child连接，不采用“全部闭合5／6”“静态已尽／必须新原机动态”的泛化。
 
 剩余只沿[同日精确请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-恢复接续356至367增量入账)：实际FOGNODE消费到Gx五值／enable及所选来源必要覆盖、独立DNC条目桥、附件E1—E3同实例值传递；不再索已交本体／父call、采样器或通用设备大组。当前不授产品、新R号／版本或测试；完整目标已恢复active但未完成，KKWE未启动，实际产品仍见施工表。
+
+## 2026-10-30 work9既存雾链：具名消账与最后两叶
+
+1828fed保存的历史前缀保持。本次只追加根采用的[A具名雾链](../tmp/native-render-next-20261030/d-environment-bridge/new-fog-entry-search-r0.md)、[C输入source](../tmp/native-render-next-20261030/c-environment-source/source-candidate-r0.md)与[B条件消费者](../tmp/native-render-next-20261030/b-environment-render/candidate-r0.md)结论；work9为既存交付正文，不是原机新取证。
+
+| 新闭范围 | 实际事实及撤项 |
+|---|---|
+| FOGNODE遍历与阶段 | 0A2800／0A1400遍历雾链，按`(a2 & node[3]) == a3`选节点；0A2270／0A2300在真实阶段传0,0，因此匹配全部已有雾节点。1914D0／191300完整跳板分别调fog对象slot4／slot3，注册mask7仍非设备enable。不再泛索consumer或CFrame父流程。 |
+| 类型与设备出口 | 191320→1904F0的HFOG／CFog工厂族及964ADC具名CFog类型已收；0E3370→0E50F0、0E3390→Gx虚槽36完整出口已收。候选1911A0／191560的head、callee与真实xref不冒完整body，类型已知也不代替slot3／4表项。 |
+| 输入getter与覆盖入口 | 02A2F0／02A380先查CMiscCustom双槽键命中，再走Hprofile fallback，局部缺键初值0；022420／0222D0已建campaign／map容器，02A260按四int低byte打包。撤这些接口未交泛称，但文件表实参与胜出TerrainZFog来源尚不能由V3现misc合并／W3I字段或五个文件名共存反推。 |
+
+静态雾现只保[同日两条具体叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-work9既存雾链具名消账与最后两叶)，不重复索上述端点／父流程。DNC、附件原同身份请求独立保持，不作静态雾共同前置；有界未闭不等于全库／全历史未交。
+
+B现顶点雾能消费常规有限参数，TABLE／VERTEX完整分支与GPU见证仍为条件方案；设备实际cap不作source共同前置。若后续确改受雾shader家族，GLSL与嵌入SPV须按实际依赖同步，blight SPV语义身份沿现机制自然变化；本次不改shader、不建表／gold或新版本。三owner静态候选完成但尚不足授完整产品，目标active、完整原生视觉未完成，KKWE未启动。
