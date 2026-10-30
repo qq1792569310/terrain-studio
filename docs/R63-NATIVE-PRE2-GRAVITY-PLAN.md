@@ -59,3 +59,9 @@ B同事件双实例：plain Node0／PV0取local Gravity，mixed NodeGame／PVGam
 [根环境回执](../tmp/r63-native-pre2-gravity-20261030/root/environment-r0/result.json)记录实际Go1.26.0、本轮telemetry off、先备TMP及.37新work，准备时包build／函数0。实施shell显式继承environment.json；owner仅必要受改Go同批格式、B版本PS解析，不独立生产build／gopls／测试函数，根集中三包compile覆盖最终类型；授权与静态上限见唯一当前表及整批批复，不外推cache全观测。
 
 tmp上限128MiB、共享cache除外；二进制／冻结资源／PNG／Save在bin/.37，test.exe／buildwork用verification新槽。R51旧拒清不重试／绕过。原RGB／R47／R52／R54／环境灯桥边界保持，不增加共同FP／NaN payload前置或新取证账。本合同不代表产品、CPU／race／GPU或保存冷开已经验收。
+
+## 7. 实际入口与结果引用
+
+- [0.17.37限定验收报告](ACCEPTANCE-0.17.37.md)与[根收口](../tmp/r63-native-pre2-gravity-20261030/root/closure-r0.json)记实际def1932来源、首轮分层结果及边界，当前阶段只见施工表。
+- [集中入口](../tmp/r63-native-pre2-gravity-20261030/root/run-related-r0.ps1)／[selection](../tmp/r63-native-pre2-gravity-20261030/root/selection-r0.json)、[唯一独立表](../tmp/r63-native-pre2-gravity-20261030/b/gpu-expected-r0.json)／[GPU冻结](../tmp/r63-native-pre2-gravity-20261030/root/gpu-oracle-freeze-r0.json)保实际选择与事前依据；CPU／race／GPU原始summary由报告直达，不从事前几何推导通过。
+- [实际构建](../tmp/r63-native-pre2-gravity-20261030/root/product-build-r0/build-result.json)、[HTTP manifest](../tmp/r63-native-pre2-gravity-20261030/root/http-frozen-manifest-r0.json)与报告中的主／冷流程、保存审计及Stop各保来源。统计更正沿[tmp-r1](../tmp/r63-native-pre2-gravity-20261030/root/tmp-budget-r1.json)与[cleanup-r1](../tmp/r63-native-pre2-gravity-20261030/root/cleanup-r1.json)，不覆盖r0或冒已清理。

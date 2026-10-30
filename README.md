@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R63公共PRE2 Gravity计划](docs/R63-NATIVE-PRE2-GRAVITY-PLAN.md)闭合两入口的原生caller／逐f32采样与真实hint，沿现共享preF、单次quote及live／退休尾／旧flight消费；Legacy0本属性也改变，其余六参数与物理源／Node v6／PV身份保持，无新策略轴／API／clock。授权、目标版本和验证阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R63公共PRE2 Gravity计划](docs/R63-NATIVE-PRE2-GRAVITY-PLAN.md)闭合两入口的原生caller／逐f32采样与真实hint，沿现共享preF、单次quote及live／退休尾／旧flight消费；Legacy0本属性也改变，其余六参数与物理源／Node v6／PV身份保持，无新策略轴／API／clock。实际来源、首轮分层结果与公开保存冷开见[0.17.37报告](docs/ACCEPTANCE-0.17.37.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R62 Game普通GEOS组平均计划](docs/R62-GAME-GROUP-AVERAGE-PLAN.md)限定合法N≥4完整分支的全12分量逐f32累加／真除法，衔接单组与多组实际消费及v6完整来源隔离；NodePose／SharedKey／ABI保持，不外推为整个12E200已修。实际来源、R39夹具纠错后的CPU整主归并、唯一GPU及公开保存冷开见[0.17.36报告](docs/ACCEPTANCE-0.17.36.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 

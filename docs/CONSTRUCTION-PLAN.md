@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R63公共PRE2 Gravity](R63-NATIVE-PRE2-GRAVITY-PLAN.md)根已审整批实施；plain／mixed及Legacy0共同修正，完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 目标0.17.37；最近实际产品仍[0.17.36](ACCEPTANCE-0.17.36.md)／7f9b3e4、CLI／PE .36／AMD64，不以维护替代构建来源。 |
-| 阶段 | [根整批批复](../tmp/r63-native-pre2-gravity-20261030/root/batch-approval-r0.json)17路径已由A／B／C完整落齐并冻结；根核心与定向测试源审未见阻断，现准备统一源审／串行保存实施检查点，功能尚未执行。 |
-| 基线提交 | `d565db53dc88c77698237bdaed5af3e1257df181`，根交付clean，为R62验收维护检查点；实际前版产品／race／GPU来源仍`7f9b3e4b868ad2aff84389abeac42a23408da9e1`。不预填R63实现／验收SHA。 |
-| 允许的未提交改动 | 已完成的批复A5／B4／C8共17路径待根保存，源码／测试及其余合同冻结；本次C只维护施工顶部。旧报告／gold／expected／R17／D02／AGENTS及白名单外产品／测试保持。 |
-| 本批白名单 | [批复](../tmp/r63-native-pre2-gravity-20261030/root/batch-approval-r0.json)17路径完整冻结；A／C sol max、B terra max，不派生。B唯一独立表与两新test已由A只读审定，根首相关函数前绑定表，不算新产品接口或框架。 |
-| 下一步 | 根统一源审并串行保存完整实施检查点，再按[已备selection](../tmp/r63-native-pre2-gravity-20261030/root/selection-r0.json)集中CPU／fresh race三包六组10主21子／31终态、唯一GPU 1scene／1copy／4点及真实产品作者／暖恢复／保存审计／新PID冷开。不预填实现SHA或功能通过。 |
-| 禁做项 | C其余七路径继续冻结，三owner停止修改源码／测试、不重复格式或执行；不独立build／gopls、函数／产品／GPU／HTTP、Git或清理。根按本批审定串行保存及集中验收；不越白名单、不改冻结原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
-| 待证假设 | 公共Gravity合法派生IEEE／真实hint／共享preF到live与旧flight、宿主候选及四点GPU仍待集中验证；[几何复核](../tmp/r63-native-pre2-gravity-20261030/root/geometry-review-r0.json)是独立静态推导，非产品运行。其它六参数、RGB／R47／R52／R54／环境灯桥原边界保持，不升本项共同前置。 |
-| 最近验证 | R63[环境](../tmp/r63-native-pre2-gravity-20261030/root/environment-r0/result.json)实际本轮off／.37新work，[工具](../tmp/r63-native-pre2-gravity-20261030/root/tool-preparation-r0.json)6PS解析0／Python AST0。A五Go同批gofmt一次exit0，后仅按根裁删除nil-cache防御；B两Go同批gofmt一次／PS解析一次exit0；C[两文件单次gofmt exit0](../tmp/r63-native-pre2-gravity-20261030/c/format-r0/result.json)。均无独立build／gopls／函数，不冒类型或功能通过；最近限定产品仍见[0.17.36报告](ACCEPTANCE-0.17.36.md)，其原结果／清理边界不改。 |
+| 轮次 | [R63公共PRE2 Gravity](R63-NATIVE-PRE2-GRAVITY-PLAN.md)限定功能门首轮收齐，清理未闭；完整War3 1.27视觉目标继续，KKWE未启动。 |
+| 版本 | 实际[0.17.37](ACCEPTANCE-0.17.37.md)／def1932、CLI／PE .37／AMD64，选源2124保持；后置维护不替代实际构建。 |
+| 阶段 | [根收口](../tmp/r63-native-pre2-gravity-20261030/root/closure-r0.json)记录CPU／fresh race／唯一GPU及真实作者新帧／暖恢复／Save审计／同EXE冷开全部首轮完成；现仅四文档验收维护。 |
+| 基线提交 | 基线`d565db53dc88c77698237bdaed5af3e1257df181`；实际测试／产品来源`def1932b80d00c5be868717c06c77fb099c134ea`，执行时clean、来源保持；HTTP运行该产品，tmp工具各记实源，不预填维护SHA。 |
+| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.37、施工顶部／验收索引、R63计划实际入口、README当前引用四文档；产品／测试／接口／D01／D02／R17及旧报告／gold／expected冻结。 |
+| 本批白名单 | C四文档，根源审后单独串行保存；已验17路径不重开产品或增验证，C沿sol max、不派生。 |
+| 下一步 | 根审并保存四文档收口，再沿已交事实审定渲染后继；不预授新产品／版本或预填未来SHA／通过，不转KKWE。 |
+| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
+| 待证假设 | 本轮仅公共Gravity完整采样／有效续态／实际消费，Legacy0数值／F正面改变；另外六参数及RGB／R47／R52／R54／环境灯桥原边界保持。四点GPU为独立输入、非原机配对像素，旧HTTP地图不冒动态Gravity确值，不扩完整FP／NaN payload／CRT证明。 |
+| 最近验证 | [0.17.37报告](ACCEPTANCE-0.17.37.md)：CPU三包六组10主21子／31终态首过4.4693261秒，fresh race31首过10.8644432秒，GPU 1主／1scene／1copy／4点首过3.0791281秒，编译另计。主PID247512／13事件／3作者／暖Scene1→2／Save1审计、同EXE新PID249140冷Save0及两严格Stop通过，根已看三PNG。tmp-r1形成时10721461B／410件／128MiB非实时、共享cache除外；cleanup-r1八候选246090173B保留、unattempted／删除0／未闭，r0求和0按已冻事实更正未重扫。 |
 
 ## 本次维护更正记录
 
@@ -161,5 +161,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.34](ACCEPTANCE-0.17.34.md) | R60两段duration／inverse word9；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，RGB另留、清理未闭 | [R60](R60-NATIVE-PRE2-DURATION-PLAN.md) |
 | [0.17.35](ACCEPTANCE-0.17.35.md) | R61完整Tail caller逐f32／raw DWORD选择；首CPU／race各3主3子、11点GPU及实际大坐标裁剪、作者／暖恢复／Save1审计／同EXE冷Save0，原CRT边界保留、清理未闭 | [R61](R61-NATIVE-PRE2-TAIL-PLAN.md) |
 | [0.17.36](ACCEPTANCE-0.17.36.md) | R62 Game合法N≥4全12分量平均；CPU经R39夹具纠错整主归并31终态、fresh race31首过、双GEOS20点GPU、公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R62](R62-GAME-GROUP-AVERAGE-PLAN.md) |
+| [0.17.37](ACCEPTANCE-0.17.37.md) | R63公共Gravity两入口／hint低word／共享preF及一次报价；CPU／race31终态与4点GPU首过，公开作者新帧／暖恢复／Save审计／同EXE冷开，Legacy0本属性改变、清理未闭 | [R63](R63-NATIVE-PRE2-GRAVITY-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
