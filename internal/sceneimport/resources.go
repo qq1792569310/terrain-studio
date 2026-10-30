@@ -433,7 +433,7 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 		if err != nil {
 			return fmt.Errorf("DNC %s：%w", name, err)
 		}
-		*slot.out, err = sampleDNC(model, 12, clock[0], clock[1])
+		*slot.out, err = sampleDNCSource(model, 12, clock[0], clock[1], true)
 		if err != nil {
 			return fmt.Errorf("DNC %s：%w", name, err)
 		}
@@ -503,7 +503,16 @@ func (i *importer) lightModel(name string) (*mdx.Model, error) {
 	return nil, fmt.Errorf("%w：DNC %s", ErrMissing, name)
 }
 func sampleDNC(model *mdx.Model, hour, scaled, day float32) (render.LightingState, error) {
+	return sampleDNCSource(model, hour, scaled, day, false)
+}
+
+// 正式Game来源显式选择动画量化叶，旧入口保留KKWE规则；其它采样和发布共用。
+func sampleDNCSource(model *mdx.Model, hour, scaled, day float32, gameColor bool) (render.LightingState, error) {
 	var out render.LightingState
+	sampleColor := mdx.SampleLightColor
+	if gameColor {
+		sampleColor = mdx.SampleLightColorGame
+	}
 	pose, err := model.FixedDNCPose(hour, scaled, day)
 	if err != nil {
 		return out, err
@@ -527,8 +536,8 @@ func sampleDNC(model *mdx.Model, hour, scaled, day float32) (render.LightingStat
 		}
 		intensity := max(0, l.IntensityTrack.Sample(pose, model.GlobalSequences, [3]float32{l.Intensity})[0])
 		ambient := max(0, l.AmbientIntensityTrack.Sample(pose, model.GlobalSequences, [3]float32{l.AmbientIntensity})[0])
-		color := mdx.SampleLightColor(l.ColorTrack, pose, model.GlobalSequences, l.Color, intensity)
-		amb := mdx.SampleLightColor(l.AmbientColorTrack, pose, model.GlobalSequences, l.AmbientColor, ambient)
+		color := sampleColor(l.ColorTrack, pose, model.GlobalSequences, l.Color, intensity)
+		amb := sampleColor(l.AmbientColorTrack, pose, model.GlobalSequences, l.AmbientColor, ambient)
 		for c := range out.Ambient {
 			if !finite(color[c]) || !finite(amb[c]) {
 				return out, errors.New("DNC颜色非有限")

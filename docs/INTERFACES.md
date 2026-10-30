@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R70 DNC Game／Legacy颜色内部入口
+
+[R70计划](R70-NATIVE-DNC-COLOR-PLAN.md)保`mdx.SampleLightColor`原签名及KKWE语义，新增同签名`SampleLightColorGame(track *Track, pose PreviewPose, globals []uint32, fallback [3]float32, intensity float32) [3]float32`。二者共用原取样／插值、静态RGB、动画BGR、强度系数与输出循环，只对Game动画六通道用原比较后F(F(v×255)+512)取`low8(bits>>14)`；旧动画x87叶保持，不新增NaN替身、外部源资格或通用packer替换。
+
+C原`sampleDNC(model,hour,scaled,day)`为Legacy薄入口，私有`sampleDNCSource(model,hour,scaled,day,gameColor bool)`共用原完整循环，按bool只选一次采样fn。旧入口false，正式prepareEnvironment的Terrain／Unit两槽明确true，不由EditorProfile／模型名／Node域推断；bool不入State／Info／source轴。固定时基、静态／强度／方向／灯序与资格保持，无新HTTP／Environment DTO／时钟／writer、node v8／ABI／缓存版本。
+
+真实资源Prepare与B直接MDL解析／实际Game采样到GPU分层，双方用同一事前源与独立位字，不注入expected环境或声称GPU调用Prepare。实际Env自然进入现672B页／frame摘要，旧flight、同Doc资源比较／整Env暖克隆、Save原写集及新PID冷建沿原代／lease门。[14路径整批批复](../tmp/r70-native-dnc-color-20261030/root/batch-approval-r0.json)已授权，阶段只见施工表，不从授权推导功能通过；动态DNC同实例帧交接不阻本叶。
+
 ## R69 Game二／三成员组与v7完整身份
 
 [R69计划](R69-NATIVE-SMALL-GROUP-PLAN.md)在现classicGroupForNodeDomain私有签名内，仅对Game合法N2／3的全部12分量依成员槽A／B／C作`F(F(B+A)*0.5f)`／`F(F(F(B+A)+C)*frombits(3eaaaaaa))`；不交换源序、不去重、不用double连算／除3／最近三分之一。N1、Game N≥4、Legacy、现零组／越界与源资格保持，可信内部IEEE不加finite门／替身；按值返回不新增任意指针重叠API。

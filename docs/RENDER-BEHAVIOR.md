@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R70 Game DNC动画RGB消费合同
+
+[R70计划](R70-NATIVE-DNC-COLOR-PLAN.md)仅在正式Game冷准备选择77EFE0的六通道逐f32动画量化，旧KKWE入口／静态RGB／强度／分量序保持；Terrain／Unit不是日夜槽，EditorProfile不决定颜色域。新byte65／旧64自然进入原Environment及672B页／完整frame摘要，不升node v8、source轴／ABI或shader／SPV／布局。
+
+共享两份真实单键MDL的I1／A2异组数据，C经MPQ／公开Prepare核两槽Env，B直接解析／实际Game采样送现renderer；不把gold注入当来源或把B GPU说成调用Prepare。唯一单scene／单图copy三点为Terrain[195,65,0]、受光Unit[0,195,130]两差异和Unshaded白控；模型页合法buffer观察与地表像素／绑定分层，camera不冒回读能力。旧flight／同Doc整Env暖态和原代／lease门保持，真实作者／Save审计／新PID冷建另验。
+
+原固定时刻和采样正文不顺改，完整动态DNC属性0→同实例帧仍独立；三包5主6子／11终态及GPU三点是固定验证范围，不是已通过结果。[根批复](../tmp/r70-native-dnc-color-20261030/root/batch-approval-r0.json)与实际阶段只见施工表，完整原机视觉／KKWE未完成。
+
 ## R69 Game二／三成员矩阵组消费合同
 
 [R69计划](R69-NATIVE-SMALL-GROUP-PLAN.md)仅修Game合法N2／3全12分量的原生落点：N2为F(F(B+A)×0.5)，N3为F(F(F(B+A)+C)×原字3eaaaaaa)。保成员次序／重复项，不用double链、除3或最近三分之一；N1／≥4／Legacy及现源资格不变。v7完整定义／逻辑source／冷suffix隔离新组正文，NodePose v3、SharedKey／ABI与物理FX保持。

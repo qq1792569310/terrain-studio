@@ -6,13 +6,26 @@ import "math"
 // Static defaults are RGB; selected KLAC/KLBC keys (including tangents) are BGR.
 // Other color tracks and the source arrays are intentionally left unchanged.
 func SampleLightColor(track *Track, pose PreviewPose, globals []uint32, fallback [3]float32, intensity float32) [3]float32 {
+	return sampleLightColorPublication(track, pose, globals, fallback, intensity, false)
+}
+
+// SampleLightColorGame仅为Game动画颜色选择逐f32量化，静态色、强度和发布顺序保持。
+func SampleLightColorGame(track *Track, pose PreviewPose, globals []uint32, fallback [3]float32, intensity float32) [3]float32 {
+	return sampleLightColorPublication(track, pose, globals, fallback, intensity, true)
+}
+
+func sampleLightColorPublication(track *Track, pose PreviewPose, globals []uint32, fallback [3]float32, intensity float32, gameColor bool) [3]float32 {
 	values, animated := sampleLightColor(track, pose, globals, fallback)
+	packAnimated := animatedLightColorByte
+	if gameColor {
+		packAnimated = animatedGameLightColorByte
+	}
 	coefficient := float32(float64(intensity) * float64(math.Float32frombits(0x3b808081)))
 	var out [3]float32
 	for c := range out {
 		var packed byte
 		if animated {
-			packed = animatedLightColorByte(values[2-c])
+			packed = packAnimated(values[2-c])
 		} else {
 			packed = staticLightColorByte(values[c])
 		}
@@ -35,6 +48,20 @@ func animatedLightColorByte(value float32) byte {
 	v := min(1, max(0, float64(value)))
 	// There is one f32 store after both x87 operations, not after the multiply.
 	biased := float32(v*255 + 512)
+	return byte(math.Float32bits(biased) >> 14)
+}
+
+func animatedGameLightColorByte(value float32) byte {
+	v := value
+	// 原比较先下界再上界；unordered保源值，不另加NaN替身或有限门。
+	if 0 > v {
+		v = 0
+	} else if v > 1 {
+		v = 1
+	}
+	// 77EFE0六通道的MULSS与ADDSS分别落f32，不合成double乘加。
+	product := float32(v * float32(255))
+	biased := float32(product + float32(512))
 	return byte(math.Float32bits(biased) >> 14)
 }
 
