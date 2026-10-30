@@ -83,8 +83,8 @@ func TestR49SceneGameLockZViews(t *testing.T) {
 			node := render.LogicalSourceKey(r38SceneProtocol(tag, base))
 			return r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(node, true), true), true), true)
 		}
-		if game.SourceKey != sourceFor("game-model-node-arithmetic-source-v6") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v5") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v4") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v3") {
-			t.Fatal("R49正式Game源没有使用独立v6策略或误收旧v5")
+		if game.SourceKey != sourceFor("game-model-node-arithmetic-source-v7") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v6") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v5") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v4") || game.SourceKey == sourceFor("game-model-node-arithmetic-source-v3") {
+			t.Fatal("R49正式Game源没有使用独立v7策略或误收旧v6／v5")
 		}
 		warm, err := i.model(&Profile{Path: "lockz.mdx"})
 		if err != nil || warm.Definition != game.Definition || warm.NodePose != game.NodePose || warm.SourceKey != game.SourceKey {

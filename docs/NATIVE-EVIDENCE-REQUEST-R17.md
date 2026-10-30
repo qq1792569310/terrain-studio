@@ -339,3 +339,15 @@ Cliff／Water／FX原生选域、强制group3及其它时基分支仍按各自�
 | Game 12E200，N=3特化 | 三输入实际加序、乘法与冻结常数来源、各中间及最终store语义；当前double a+c+b不是原生顺序证明，摘要也不自动证明每步f32。 |
 
 part_11所见head与具名查未见按形成时范围使用，不断言全库未交；不要求新原PE／IDA、完整FP／NaN payload或全函数大组，不将逐条ASM设为其它规则的通用门。当前没有已证bug、gold或产品写集；DNC／天气／附件沿原精确请求，不复制重索，不新增状态／API／测试。完整目标active、未完成，KKWE未启动。
+
+## 2026-10-30 370新交付与R69二三成员组
+
+按[同日新交入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-370新交付与r69二三成员组)与[370接收范围](../tmp/r69-native-render-bridge-20261030/root/received-and-scope-r0.json)消账，历史请求原文保持，不继续索已闭正文，也不把后继模块未实施写成外部算法未交。
+
+| 原等待 | 当前裁定 |
+|---|---|
+| N2／3特化运算与落存 | 完整分支已交并进入[R69整批实施](R69-NATIVE-SMALL-GROUP-PLAN.md)，撤前节两请求。原N3常数3eaaaaaa不是最近三分之一，保B+A后+C逐f32；N1／≥4／Legacy不借本次改写。功能验收另待根实际执行。 |
+| 天气四生命周期叶 | 1F3000／Native Enable 1E0090、746850、746D70及必要同句柄路径均已闭，不再列等待。[复审](../tmp/r69-native-render-bridge-20261030/e-weather-review-r0.md)按原体纠正ecx=handle／edx=bool和rec+10数组data；完整显式有序天气输入消费者可另审，不索某图脚本序作为其共同前置。 |
+| DNC写器泛缺 | 回调／颜色／强度／含平移方向正文已收，不再泛索。rec+0为enable；206／+338 Terrain、207／+33C Unit，不是日／夜。动画RGB逐f32叶已可独立推进，当前未授权该后继产品。 |
+
+全动态DNC现只需[已审最小交接](../tmp/r69-native-render-bridge-20261030/c-dnc-review-r0.md)：属性0求值终点的实际读取值如何进入同HMODEL真实采样帧／序列并供同次77F2D0消费。只补该必要caller的准确已有正文／传递，不重索回调、三写器、整个时钟、设备36B／八灯或原机大组；附件原精确请求独立保持，不阻R69。完整目标继续、未完成，KKWE未启动。

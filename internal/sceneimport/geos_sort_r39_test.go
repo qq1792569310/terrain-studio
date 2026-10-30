@@ -197,12 +197,12 @@ func TestR39SceneGameGEOSSortKeyIdentity(t *testing.T) {
 			}
 			m3 := r38SceneProtocol("game-geos-material-source-v3", legacy.SourceKey)
 			s1 := r38SceneProtocol("game-geos-scalar-source-v1", m3)
-			wantSource := r38SceneProtocol("game-model-node-arithmetic-source-v6", s1)
+			wantSource := r38SceneProtocol("game-model-node-arithmetic-source-v7", s1)
 			if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(wantSource), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.NodeDomain != mdx.ClassicNodeGameArithmetic || mixed && (game.PRE2 == nil || game.Ribbon == nil) {
 				t.Fatal("正式逻辑源或完整消费者未承接M2")
 			}
 			for key, cached := range i.modelCache {
-				if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(key, "|material=game-d3d9-v3|scalar=game|node=game-arithmetic-v6") {
+				if cached.Definition != nil && cached.Definition.Info().MaterialDomain == mdx.ClassicMaterialGameD3D9 && !strings.HasSuffix(key, "|material=game-d3d9-v3|scalar=game|node=game-arithmetic-v7") {
 					t.Fatal("Game缓存仍用旧材质语义", key)
 				}
 			}
@@ -257,7 +257,7 @@ func TestR39SceneGameGEOSSortKeyIdentity(t *testing.T) {
 				t.Fatal("M2升级拆了纯FX canonical槽", err)
 			}
 			for _, canonical := range i.modelCache {
-				if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.VisibilityDomain != mdx.PRE2VisibilityLegacy || canonical.Definition != nil || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 || game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v6", canonical.SourceKey)), true), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
+				if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.VisibilityDomain != mdx.PRE2VisibilityLegacy || canonical.Definition != nil || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 || game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v7", canonical.SourceKey)), true), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
 					t.Fatal("纯FX view被错误包装M2或改变物理正文")
 				}
 			}

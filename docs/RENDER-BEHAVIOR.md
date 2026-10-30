@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R69 Game二／三成员矩阵组消费合同
+
+[R69计划](R69-NATIVE-SMALL-GROUP-PLAN.md)仅修Game合法N2／3全12分量的原生落点：N2为F(F(B+A)×0.5)，N3为F(F(F(B+A)+C)×原字3eaaaaaa)。保成员次序／重复项，不用double链、除3或最近三分之一；N1／≥4／Legacy及现源资格不变。v7完整定义／逻辑source／冷suffix隔离新组正文，NodePose v3、SharedKey／ABI与物理FX保持。
+
+同一公开N3四骨源实际到RigidWorld／VertexGroups两GEOS；Frame0 Tx0，骨1真实DontInterp新键使Frame500 Tx3f2aaaaa。CPU承完整pose／组／normal分路、页／push／run、暖恢复与旧flight；有限KGSC生成的N2内部Inf只承可信CPU消费，不外推极端GPU可见性或放宽外部World／Camera。
+
+唯一GPU按[根事前几何](../tmp/r69-native-render-bridge-20261030/root/geometry-review-r0.json)单scene／单图像copy核六点，四差异点加共同红／背景绿，不冒六点全差异或原机金图。模型页由既有observer同completion／tag／range合法buffer回读，camera不宣称该能力；shader／SPV／布局不变。CPU／fresh race固定三包10主24子／34终态，HTTP沿原自动雾地图承作者新帧／暖Save／新PID冷开，不作组数值oracle。[整批批准](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)只授权实施，实际阶段／结果见唯一施工表。
+
 ## R68 自动来源到既有雾消费
 
 [R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)把真实TerrainZFog逐键胜出的Style／Start／End／Density／Color接入初始EnvironmentFog；Style合法余数0／1／2分别为Linear／Exp／Exp2，源Color四低byte中的RGB供雾混合，源A不改变片元alpha。W3I fog块只保作者／序列化数据，不是Game来源或开关；缺键不以None／DefaultZFog猜值，高层坏值不下选。

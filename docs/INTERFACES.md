@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R69 Game二／三成员组与v7完整身份
+
+[R69计划](R69-NATIVE-SMALL-GROUP-PLAN.md)在现classicGroupForNodeDomain私有签名内，仅对Game合法N2／3的全部12分量依成员槽A／B／C作`F(F(B+A)*0.5f)`／`F(F(F(B+A)+C)*frombits(3eaaaaaa))`；不交换源序、不去重、不用double连算／除3／最近三分之一。N1、Game N≥4、Legacy、现零组／越界与源资格保持，可信内部IEEE不加finite门／替身；按值返回不新增任意指针重叠API。
+
+当前Classic Game FullKey、Game逻辑source、scene冷suffix同期v7，原分隔／域／包装顺序不改；固定协议字面见[根独立身份表](../tmp/r69-native-render-bridge-20261030/root/identity-expected-r0.json)。NodePose仍raw source＋plan v3，采样正文／hint／clock未变；SharedKey／CompilerABI／RuntimeSourceKey、纯FX物理定义／原型保持，不新建状态／public轴／布局或预算框架。旧v6不获v7完整来源资格，原sample proof／snapshot／页正文摘要和generation／lease门承接新组字，旧flight不原地覆盖。
+
+同Doc重准备仍比较完整source／各定义Info及源顺序，宿主保clock clone／tail与对象代；组scratch不入Save，原作者写集／同EXE冷开沿现链。九旧scene只机械更新当前v7字面／说明，R49补拒旧v6且保历史对照，无新C主或接口；[31路径整批批复](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)已授权，实际阶段与来源只见施工表，不从本合同推导验收通过。
+
 ## R68 自动TerrainZFog来源合同
 
 [R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)已获[13路径整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)，以sceneimport私有`terrainFog() (render.EnvironmentFog, error)`接冷prepareEnvironment；复用read／profile／INI与record／sourceList，不增公共API、状态、身份版本或writer。每键按map Misc→现reader可达campaign Misc→MiscGame→基础四文件PROFILE选源；基础组沿mergeINI后载覆盖是明确项目政策，原生同键不同值分支仍独立未证，不加拒绝门或全局前置。

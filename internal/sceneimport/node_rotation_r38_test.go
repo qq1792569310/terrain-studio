@@ -71,11 +71,11 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 				t.Fatal("同源节点策略拆了物理身份", err)
 			}
 			base := render.GameClassicScalarSourceKey(render.GameClassicMaterialSourceKey(legacy.SourceKey))
-			if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v6", base)), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.SourceKey == r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v1", base)), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
-				t.Fatal("正式producer未形成v6逻辑源")
+			if game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v7", base)), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.SourceKey == r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v1", base)), mixed), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) {
+				t.Fatal("正式producer未形成v7逻辑源")
 			}
 			for key, cached := range i.modelCache {
-				if cached.NodeDomain == mdx.ClassicNodeGameArithmetic && !strings.HasSuffix(key, "|scalar=game|node=game-arithmetic-v6") {
+				if cached.NodeDomain == mdx.ClassicNodeGameArithmetic && !strings.HasSuffix(key, "|scalar=game|node=game-arithmetic-v7") {
 					t.Fatal("Game完整定义仍使用旧cache语义", key)
 				}
 			}
@@ -103,8 +103,8 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 					t.Fatal("重复Game请求拆了纯FX物理槽", err)
 				}
 				for _, canonical := range i.modelCache {
-					if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.VisibilityDomain != mdx.PRE2VisibilityLegacy || canonical.Definition != nil || game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v6", canonical.SourceKey)), true), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 {
-						t.Fatal("v6 view污染物理槽、重复N或改变PRE2正文")
+					if canonical.NodeDomain != mdx.ClassicNodeLegacy || canonical.VisibilityDomain != mdx.PRE2VisibilityLegacy || canonical.Definition != nil || game.SourceKey != r44SceneRibbonTextureSlotSource(r43SceneRibbonScalarSource(r42SceneRibbonSource(r41SceneVisibilitySource(render.LogicalSourceKey(r38SceneProtocol("game-model-node-arithmetic-source-v7", canonical.SourceKey)), true), game.Ribbon != nil), game.Ribbon != nil), game.Ribbon != nil) || game.Key != canonical.Key || game.PRE2 != canonical.PRE2 {
+						t.Fatal("v7 view污染物理槽、重复N或改变PRE2正文")
 					}
 				}
 			}

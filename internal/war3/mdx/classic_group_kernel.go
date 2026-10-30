@@ -26,12 +26,30 @@ func classicGroupForNodeDomain(bones []ClassicMatrix48, members []uint32, domain
 		return a, nil
 	case 2:
 		b := bones[members[1]]
+		if domain == ClassicNodeGameArithmetic {
+			// Game先按原B+A落f32，再乘原0.5；全部12分量保持同一指令顺序。
+			for i := range out {
+				sum := float32(b[i] + a[i])
+				out[i] = float32(sum * float32(0.5))
+			}
+			return out, nil
+		}
 		for i := range out {
 			sum := float64(b[i]) + float64(a[i])
 			out[i] = float32(sum * .5)
 		}
 	case 3:
 		b, c := bones[members[1]], bones[members[2]]
+		if domain == ClassicNodeGameArithmetic {
+			// 原常数3eaaaaaa不替换为最近1/3；两次加法和末乘各自落f32。
+			factor := math.Float32frombits(0x3eaaaaaa)
+			for i := range out {
+				sum := float32(b[i] + a[i])
+				sum = float32(sum + c[i])
+				out[i] = float32(sum * factor)
+			}
+			return out, nil
+		}
 		factor := float64(math.Float32frombits(0x3eaaaaaa))
 		for i := range out {
 			sum := float64(a[i]) + float64(c[i])

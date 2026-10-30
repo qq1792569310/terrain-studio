@@ -346,3 +346,15 @@ B现顶点雾能消费常规有限参数，TABLE／VERTEX完整分支与GPU见�
 Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3常数加权算法已收；当前N2仍用double中间量，N3仍以double作a+c+b后乘冻结f32常数0x3eaaaaaa，再写f32。是否与原生有差异，取决于两个原特化分支实际加乘顺序／宽度、中间store及常数语义，不能从摘要表达式推定，也不把所有原生规则一律升级为逐条ASM前置。
 
 根补查work9 z05_profiles/part_11.txt:757–765只见8条head；work37 evidence／ida、work44 ida及work9具名读集未得两分支完整运算正文，是有界结论而非全库绝对未交。只补[同日精确叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-后继筛选与二三成员组平均)的已交语义文字或指令定位；B条件数值线索不作gold或合法可见draw证明。DNC／天气／附件原请求保持不复制，本次无新状态／API／测试或版本，实际产品仍.42／d420，完整目标active、KKWE未启动。
+
+## 2026-10-30 370新交付与R69二三成员组
+
+研究`8d70d8ca680b19f37ef0aeae97baf91e6f4cf70c`的[370与三组原始转储](../tmp/r69-native-render-bridge-20261030/root/received-and-scope-r0.json)已收，旧前缀保形成时范围。根已[整批批准R69](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)二／三成员组完整分支实施，尚不据此宣称功能通过；实际产品来源见唯一施工表。
+
+| 本次消账 | 准确事实与边界 |
+|---|---|
+| 12E200 N2／N3 | 新完整运算／store已闭：Game全12字N2=F(F(B+A)×0.5)，N3=F(F(F(B+A)+C)×原字3eaaaaaa)。后者不是最近f32三分之一3eaaaaab，不能改成除3。此前两个精确等待撤回，v7完整身份与真实单WORLD／palette消费进入[R69实施合同](R69-NATIVE-SMALL-GROUP-PLAN.md)；N1／≥4／Legacy及原资格不顺改。 |
+| 天气四叶 | [天气复审](../tmp/r69-native-render-bridge-20261030/e-weather-review-r0.md)已闭1F3000／1E0090 wrapper尾跳、746850共享退出、746D70末记录退休及必要同handle桥。原Enable是ecx=handle／edx=bool；区域rec+10是覆盖格指针数组data，不是单个emitter。可审显式有序Native输入的完整天气后继，不借W3I／W3R文件序替代，也未授权本批天气产品。 |
+| DNC回调与LIGHT | [DNC复审](../tmp/r69-native-render-bridge-20261030/c-dnc-review-r0.md)已收回调绑定／求值及77EFE0颜色、77F250强度、77F1D0方向写者；rec+0是enable，+4才参与点／方向判据。206／+338为Terrain、207／+33C为Unit，不采新摘要日／夜标签；方向原变换含平移。六通道动画RGB先F(v×255)再F(+512)可独立作完整后继，不混PRE2构造CVTT。 |
+
+全动态DNC仅保属性0实际值→同HMODEL真实序列／采样帧→该次sampler消费这一交接，不重索已闭写器／回调或整个时钟。天气原四叶不再列外部待交；附件等独立原请求保持。新证解除原样等待，完整视觉目标仍未完成，KKWE未启动，不由有界候选推全项目已闭。

@@ -318,13 +318,13 @@ func TestR49NodeLockZLifecycleAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := sha256.New()
-		h.Write([]byte("classic-game-node-arithmetic-definition-v6"))
+		h.Write([]byte("classic-game-node-arithmetic-definition-v7"))
 		h.Write([]byte{0, 1})
 		h.Write(base.info.Key[:])
 		var expected ClassicDefinitionKey
 		copy(expected[:], h.Sum(nil))
 		if d.info.Key != expected || d.info.SharedKey != base.info.SharedKey {
-			t.Fatal("当前完整定义v6或物理共享不符")
+			t.Fatal("当前完整定义v7或物理共享不符")
 		}
 		p := d.nodePose
 		state, result := r49Prepare(t, p, r49Input(1))

@@ -230,7 +230,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		cacheKey += "|material=game-d3d9-v3"
 	}
 	if gameSource {
-		cacheKey += "|scalar=game|node=game-arithmetic-v6"
+		cacheKey += "|scalar=game|node=game-arithmetic-v7"
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		return model, evidence, nil

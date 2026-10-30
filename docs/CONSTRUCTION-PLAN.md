@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | 有界后继筛选与说明已保存f1886a0；本轮仅关闭等待具名补证的接续说明，无新产品轮次或版本。完整原生视觉未完成，KKWE未启动。 |
+| 轮次 | R69／0.17.43 Game二／三成员矩阵组原生算序；新交付已到，用户恢复接续，旧原样等待不沿用。完整原生视觉未完成，KKWE未启动。 |
 | 版本 | 实际已验[0.17.42](ACCEPTANCE-0.17.42.md)／d4200eb，CLI／PE .42／AMD64，21289984B／UTC ticks639289467619427734；两test前置修复未改变产品、未重建。 |
-| 阶段 | [连续三轮审计](../tmp/native-render-next-20261030/root/blocking-closeout-r5.json)确认同一必要正文缺项，接续受阻／等待具名补证；尚无可授的完整后继产品模块，完整目标未完成。该事实不代替目标工具状态回执，也不认定全库不存在其它可实现项。 |
-| 基线提交 | 已保存筛选／说明的当前基线`f1886a03ddf2914faefabe532b97cfd75b12213b`；实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以维护SHA替换实际构建或旧执行来源。 |
-| 允许的未提交改动 | 仅[本次唯一授权](../tmp/native-render-next-20261030/root/blocking-closeout-r5.json)的本表10字段；两R17台账、其它施工正文／索引、产品／版本／测试及所有封存原件不动。 |
-| 本批白名单 | 仅docs/CONSTRUCTION-PLAN.md顶部当前状态表；C sol max，不派生，不新增报告、需求条目、产品、版本、测试或工具。 |
-| 下一步 | 收到具名新交付或准确旧正文路径后，由用户恢复目标并直接审对应缺叶；沿[现有精确请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-后继筛选与二三成员组平均)及原DNC／天气／附件条目接续，不重复已闭域检索或猜测实现。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原软件／原PE／IDA新采或派生；根串行保存本次说明。不得改旧报告、把摘要／其它对象填成缺失值或授未证产品。 |
-| 待证假设 | 所需是下一完整模块的具名值传递或精确运算正文；N2／3报告级算法已收，具体运算／store边界及其它原请求分域保持。不把所有规则升级ASM前置，不把有界未见写成全库绝对未交，不以条件数值例冒gold／可见draw。 |
-| 最近验证 | 根[收口依据](../tmp/native-render-next-20261030/root/blocking-closeout-r5.json)：项目f1886a0干净，研究仍31cd4a07，仅已审n5旧勘误3＋11行，无新正文或未跟踪交付；连续三轮同阻点，无新产品授权／测试／构建／重复检索。本次只静态字段与链接核对，实际限定验收仍[.42](ACCEPTANCE-0.17.42.md)。 |
+| 阶段 | 根已[整批批准](../tmp/r69-native-render-bridge-20261030/root/batch-approval-r0.json)的A6＋B7＋C18共31路径完整实现与owner静态已齐，均READY冻结；根串行源审／保存后集中验收。CPU／fresh race各34终态、唯一六点GPU及实际.43产品闭环尚未执行，不冒功能通过。 |
+| 基线提交 | `806e8b25c569f4d590c958f74f1a44b5d72ca385`；研究新交`8d70d8ca680b19f37ef0aeae97baf91e6f4cf70c`。实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以新计划或未来SHA替换旧来源。 |
+| 允许的未提交改动 | 仅整批批复31路径与已授tmp原件；C为Version .43／冷suffix v7、九旧scene当前期望／中文说明（R49拒旧v6）、五合同及两R17末节。旧封存报告／计划／gold及范围外文件不改。 |
+| 本批白名单 | [逐路径31项](R69-NATIVE-SMALL-GROUP-PLAN.md#2-整批逐路径白名单)为A6／B7／C18，实际边界以整批批复为准。A／C sol max，B terra max，不派生；C不代写A／B路径。 |
+| 下一步 | 根完成剩余源审并串行保存31路径实现检查点，再沿固定入口集中CPU／fresh race各34终态、唯一六点GPU、实际.43产品作者四态新帧／暖Save／同EXE冷开。计划不单独提交，不预填实现SHA或结果。 |
+| 禁做项 | C不Go／gofmt／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；A／B只按批复做必要格式／PS解析，owner函数仍0。不重编未变shader、不开雾矩阵／新地图框架。 |
+| 待证假设 | 新N2／3完整原体已交，目标按B+A／原字3eaaaaaa逐f32，非条件反例代原证；合法实际source／NodeWorld／WORLD与palette／旧flight／像素仍待集中验证。N1／≥4／Legacy、NodePosev3／SharedKey／FX物理／ABI与原资格不动；DNC／天气后继不拖本核。 |
+| 最近验证 | A三Go同批格式、B两Go格式／版本PS解析及C字面量／文本／链接静态均齐；A核11701B新表，根[输入冻结](../tmp/r69-native-render-bridge-20261030/root/input-freeze-r0.json)保三旧表。[固定选择](../tmp/r69-native-render-bridge-20261030/root/selection-r0.json)与[集中入口](../tmp/r69-native-render-bridge-20261030/root/run-related-r0.ps1)已适配／PS解析0错，B临时HTTP／审计工具已齐；尚无本轮函数／产品验证，实际验收仍[.42](ACCEPTANCE-0.17.42.md)。 |
 
 ## 本次维护更正记录
 

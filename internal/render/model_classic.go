@@ -50,7 +50,7 @@ func GameClassicScalarSourceKey(material LogicalSourceKey) LogicalSourceKey {
 // 节点策略包装逻辑视图，物理FX来源和原型继续共享原身份。
 func GameClassicNodeSourceKey(base LogicalSourceKey) LogicalSourceKey {
 	h := sha256.New()
-	h.Write([]byte("game-model-node-arithmetic-source-v6\x00\x01"))
+	h.Write([]byte("game-model-node-arithmetic-source-v7\x00\x01"))
 	h.Write(base[:])
 	var out LogicalSourceKey
 	copy(out[:], h.Sum(nil))

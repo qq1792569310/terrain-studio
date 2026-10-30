@@ -90,7 +90,7 @@ func TestR62GameGroupAverageFullBranch(t *testing.T) {
 		}
 		checkBits(t, "负零首项及真除", zero, [12]uint32{0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000, 0x80000000})
 	})
-	t.Run("small_groups_and_existing_errors_unchanged", func(t *testing.T) {
+	t.Run("small_groups_domain_split_and_existing_errors", func(t *testing.T) {
 		bones := []ClassicMatrix48{
 			{math.Float32frombits(0x80000000), 1.0000001, 1e10, -1e10, 123.12345, -7.25, .33333334, 0, 1, 2, 3, 4},
 			{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12},
@@ -103,17 +103,37 @@ func TestR62GameGroupAverageFullBranch(t *testing.T) {
 			}
 		}
 		for _, members := range [][]uint32{{0}, {1, 0}, {0, 1, 2}} {
-			got, err := classicGroupForNodeDomain(bones, members, ClassicNodeGameArithmetic)
-			if err != nil {
-				t.Fatal(members, err)
-			}
-			// 复用已封466970独立内存解释器，只保护未改N1/2/3，绝不生成Game≥4的expected。
+			// 已封466970解释器只供Legacy与Game N1；Game N2/N3另用原指令的独立字面。
 			reference := r3GroupReference(raw, members)
 			var want [12]uint32
 			for i := range want {
 				want[i] = binary.LittleEndian.Uint32(reference[i*4:])
 			}
-			checkBits(t, "未改小组分支", got, want)
+			legacy, err := classicGroupForNodeDomain(bones, members, ClassicNodeLegacy)
+			if err != nil {
+				t.Fatal(members, err)
+			}
+			checkBits(t, "Legacy原小组分支", legacy, want)
+			if len(members) == 1 {
+				got, err := classicGroupForNodeDomain(bones, members, ClassicNodeGameArithmetic)
+				if err != nil {
+					t.Fatal(members, err)
+				}
+				checkBits(t, "Game未改N1复制", got, want)
+			}
+		}
+		for _, tc := range []struct {
+			members []uint32
+			want    [12]uint32
+		}{
+			{[]uint32{1, 0}, [12]uint32{0x3f000000, 0x3fc00000, 0x4f9502f9, 0xcf9502f9, 0x42801f9a, 0xbf200000, 0x406aaaab, 0x40800000, 0x40a00000, 0x40c00000, 0x40e00000, 0x41000000}},
+			{[]uint32{0, 1, 2}, [12]uint32{0x00000000, 0x3eaaaaaa, 0x4f46aea1, 0xcf46aea1, 0x42242a22, 0xc01aaaaa, 0x3de38e3f, 0x00000000, 0x3eaaaaaa, 0x3f2aaaaa, 0x3f7fffff, 0x3faaaaaa}},
+		} {
+			got, err := classicGroupForNodeDomain(bones, tc.members, ClassicNodeGameArithmetic)
+			if err != nil {
+				t.Fatal(tc.members, err)
+			}
+			checkBits(t, "Game小组原生算序", got, tc.want)
 		}
 		for _, domain := range []ClassicNodeDomain{ClassicNodeLegacy, ClassicNodeGameArithmetic} {
 			if _, err := classicGroupForNodeDomain(bones, nil, domain); err == nil || err.Error() != "原矩阵核不接受零成员组" {

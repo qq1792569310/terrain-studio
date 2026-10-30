@@ -322,13 +322,13 @@ func TestR51NodeNormalizationLifecycleAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := sha256.New()
-		h.Write([]byte("classic-game-node-arithmetic-definition-v6"))
+		h.Write([]byte("classic-game-node-arithmetic-definition-v7"))
 		h.Write([]byte{0, 1})
 		h.Write(base.info.Key[:])
 		var fullKey ClassicDefinitionKey
 		copy(fullKey[:], h.Sum(nil))
 		if d.info.Key != fullKey || d.info.SharedKey != base.info.SharedKey {
-			t.Fatal("当前完整定义v6或物理共享不符")
+			t.Fatal("当前完整定义v7或物理共享不符")
 		}
 		h.Reset()
 		h.Write([]byte("classic-game-node-hint-bone-help-three-left-v3"))
