@@ -2,21 +2,31 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R65 公共PRE2速度与局部数学原语合同
+
+[R65计划](R65-NATIVE-PRE2-VELOCITY-PLAN.md)使Speed槽0／Variation槽1／Latitude槽2在plain／mixed及Legacy0沿现sampleParameter独立write／低32hint，签名／本体不变。Variation再Speed按write落值，Latitude构造与实际write用F(F(degree*π32)/180)，no-write保runtime弧度；全部finite源含负值／±0保持，派生Velocity IEEE不再拒绝。六词、R64位置、外部World／Camera／Age及source／代／lease门保持，无新公共API／域／State／clock。
+
+完整出生速度按原角／随机速度／四三角返回store／分量顺序逐f32，非ModelSpace直接复用现PRE2TransformDirection的1AA660 w0，零乘平移不省略。仅此caller改用四次math.Sin／Cos，输入f32无损提升f64、返回先落f32；现spawn原p2sincos非Go math，故为正面原语变化。全局p2sincos／p2zRotation及其它caller不改，原两libm的特殊返回位／FP／payload仍未现场证明，不建完整CRT或fallback／有限子集。
+
+原Gravity→Length→Width有效段不动，之后Speed／Variation／Latitude分别写`pre2-speed-hint/1\x00`＋LE32(cache0)、`pre2-variation-hint/1\x00`＋LE32(cache1)、`pre2-latitude-hint/1\x00`＋LE32(cache2)；实际模型双bound及本槽compiled>0才写，不按域值／published过滤。quote槽序[3,5,6,0,1,2]，只增128*(G0+G1+G2)+8*(K0+K1+K2) WorkSteps、逐绑定一次预付。物理Key／Runtime／Shared／ABI／Node v6／PV标签与布局／原型保持，宿主／暖冷／保存沿原机制。
+
+旧R64 Speed2／Variation M拒门断言本批明确改合法IEEE，原报告／已封计划不回填；不能宣称所有旧want不变。完整范围／固定测试及授权见R65计划和唯一当前表。
+
 ## R64 公共PRE2 Width／Length与出生Position合同
 
-[R64计划](R64-NATIVE-PRE2-SIZE-PLAN.md)将现默认0私有壳改名sampleParameter供Gravity／Length槽5／Width槽6共用，不保wrapper或新公开接口；Gravity规则不改。两新属性在plain／mixed与Legacy0同义，nil／compiled0保构造／前值且不碰hint、空窗F0写+0／F1无写、单键先left后F、多键总写；低32有效hint、local／global及原兼容边界沿R63。源finite保留，合法生成的尺寸／Position IEEE不拒，Velocity与其它四参数原门不扩。
+[R64计划](R64-NATIVE-PRE2-SIZE-PLAN.md)将现默认0私有壳改名sampleParameter供Gravity／Length槽5／Width槽6共用，R65再接三速度属性而不改本体，不保wrapper或新公开接口。尺寸在plain／mixed与Legacy0同义，nil／compiled0保构造／前值且不碰hint、空窗F0写+0／F1无写、单键先left后F、多键总写；低32有效hint、local／global及原兼容边界沿R63。源finite保留，合法尺寸／Position IEEE不拒；Velocity／Speed／Variation／Latitude现按R65，EmissionRate原门保持。
 
 所有当前plane包括static／nil／compiled0均逐f32形成X=f32(f32(width*r3)*.5)、Y=f32(f32(length*r2)*.5)，保六词顺序；非ModelSpace出生位置调用私有p2spawnPosition按真实1AA660 w1逐乘／逐加，零项仍算，不改draw w0／其它4BA caller。原cache[5]/[6]在已有模型双bound及本槽compiled>0时，于Gravity段后先写`pre2-length-hint/1\x00`＋LE32(cache5)，再写`pre2-width-hint/1\x00`＋LE32(cache6)，无效槽不写占位段；原物理Key／Runtime／Shared／ABI／Node v6／PV标签及prototype保持，无新域／字段／State／clock／缓存迁移。
 
-QuoteVisibilityWork沿现PV＋Gravity再加128*(G5+G6)+8*(K5+K6)，为WorkSteps而非字节、逐实际绑定一次付，static／nil／compiled0无增量；不重复mixed费用。宿主共享preF／anchor／globalRevision、WarmClone／候选／重封／同Doc与冷建已由R63接好，本批不改app行为；参数／hint／F仍不保存。授权与阶段只见施工表。
+尺寸quote项仍128*(G5+G6)+8*(K5+K6)，R65再加三速度槽，均WorkSteps而非字节、逐实际绑定一次付，static／nil／compiled0无增量；不重复mixed费用。宿主共享preF／anchor／globalRevision、WarmClone／候选／重封／同Doc与冷建已由R63接好，不改app行为；参数／hint／F仍不保存。授权与阶段只见施工表。
 
 ## R63 公共PRE2 Gravity与共享preF合同
 
-[R63计划](R63-NATIVE-PRE2-GRAVITY-PLAN.md)将77F500／77A940／19EE50的Gravity caller用于plain／mixed及Legacy0，Node／Visibility域不作开关。默认0壳按R64共享为sampleParameter，Gravity仍复用cache[3]／pair与逐f32值叶：nil／compiled0保构造／前值且不碰hint，空窗仅F0写+0，单键先接left再按F决定写，多键总写；local F0重置／F1续hint，global取实际槽并不因F0重置。源finite保持，Gravity派生IEEE不拒；Width／Length另按R64、其它四参数保持，Legacy0本属性数值／F／续态明确改变。
+[R63计划](R63-NATIVE-PRE2-GRAVITY-PLAN.md)将77F500／77A940／19EE50的Gravity caller用于plain／mixed及Legacy0，Node／Visibility域不作开关。默认0壳按R64共享为sampleParameter，Gravity仍复用cache[3]／pair与逐f32值叶：nil／compiled0保构造／前值且不碰hint，空窗仅F0写+0，单键先接left再按F决定写，多键总写；local F0重置／F1续hint，global取实际槽并不因F0重置。源finite保持，Gravity派生IEEE不拒；Width／Length按R64、三速度属性按R65、EmissionRate原门保持，Legacy0本属性数值／F／续态明确改变。
 
 现VisibilityPreF／pre2VisibilityF推广为所有实际PRE2共享preF，字段名／布局不变。普通anchor或globalRevision改变清F，成功发布才置F及存锚；派生沿现时基，mixed仅opaque controller preF。WarmClone、同Doc、候选丢弃／接纳、pending快返与Game重封沿既有路径，无新State／clock／API。直接Publish失败候选可留先前副作用，不承诺全面rollback；宿主完整事件失败保旧接纳根。
 
-有效槽3compiled>0且模型存在并已有node／visibility绑定时，现logical流追加`pre2-gravity-hint/1\x00`及LE32 hint低word；不以域值／m.published开关，prototype／冷unbound／nil／compiled0不加段，机器int高word及其它槽不纳本段，槽5／6另按R64。物理DefinitionKey／RuntimeSourceKey／Node v6／NodePose／PV等标签、SharedKey／ABI／原型保持，不新建digest版本。Gravity工作项仍128G3＋8K3，R64只增Width／Length项；逐实际绑定、无Ribbon早返前每actual pose一次付，mixed不二付，无公共轨旧报价与原溢出守卫保持。
+有效槽3compiled>0且模型存在并已有node／visibility绑定时，现logical流追加`pre2-gravity-hint/1\x00`及LE32 hint低word；不以域值／m.published开关，prototype／冷unbound／nil／compiled0不加段，机器int高word及其它槽不纳本段，槽5／6按R64、槽0／1／2按R65另写。物理DefinitionKey／RuntimeSourceKey／Node v6／NodePose／PV等标签、SharedKey／ABI／原型保持，不新建digest版本。Gravity工作项仍128G3＋8K3，R64增尺寸项、R65增三速度项；逐实际绑定、无Ribbon早返前每actual pose一次付，mixed不二付，无公共轨旧报价与原溢出守卫保持。
 
 ## R62 Game≥4成员组平均接口合同
 
@@ -146,15 +156,15 @@ PRE2新增`SnapshotForRender(input PRE2SnapshotInput)`，Input／默认Snapshot�
 
 ## Game PRE2 Visibility显式策略与身份合同
 
-[R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)覆盖standalone PublishParams与mixed opaque PRE2 node两入口；实施与验收状态只见唯一当前表。A定义`PRE2VisibilityDomain uint8`／Legacy0／Game1，统一字段`VisibilityDomain`贯穿B的ModelAsset、A的PRE2PublishInput／ModelPoseInput／ModelNodePublicationInfo／ModelPublicationInfo／PRE2EmitterSnapshot／RibbonModelSnapshot；plain另传`VisibilityPreF bool`。CompilePRE2Game仍只源版本准入，正式producer/Pub输入显式1；无PRE2为0，不借NodeDomain／GEOS ScalarState、presence或文件名选策略。该域只选择KP2V；公共Gravity／Width／Length及共享preF按R63／R64合同，其余四属性原数学／写门保持。
+[R41审定合同](R41-GAME-PRE2-VISIBILITY-PLAN.md)覆盖standalone PublishParams与mixed opaque PRE2 node两入口；实施与验收状态只见唯一当前表。A定义`PRE2VisibilityDomain uint8`／Legacy0／Game1，统一字段`VisibilityDomain`贯穿B的ModelAsset、A的PRE2PublishInput／ModelPoseInput／ModelNodePublicationInfo／ModelPublicationInfo／PRE2EmitterSnapshot／RibbonModelSnapshot；plain另传`VisibilityPreF bool`。CompilePRE2Game仍只源版本准入，正式producer/Pub输入显式1；无PRE2为0，不借NodeDomain／GEOS ScalarState、presence或文件名选策略。该域只选择KP2V；六公共属性及共享preF按R63／R64／R65，EmissionRate原数学／写门保持。
 
 PRE2 model／emitter及RibbonModelState首次在任何目录／flags／calls／COW／hook副作用前校enum与独立绑定；prototype未绑定，已有clone／candidate／warm保绑定，失败后不以published=false换域。snapshot／pub／token与可信asset域逐一匹配；Visibility1不放宽原World／velocity／位置或lease资格。KP2V每pose默认1、空／compiled0为1、单键不套F no-write；local原preF/hint与global忽略F重置按计划完整选点，源finite派生IEEE只直接>0，不持久新增visibility数值读面。
 
 `PV1(B)=SHA256(UTF8("game-pre2-visibility-source-v1")∥00∥01∥B32)`，B提供`GamePRE2VisibilitySourceKey`。仅实际Game＋PRE2最外一次：GEOS为PV1(N2(S1(M3(L))))，pureFX为PV1(N2(L))；无PRE2仍旧链。下列M3/S1/N2章节的source只述此既有内层。PRE2CompilerABI1／ParseABI2／ClassicABI1、同raw physical Definition／Runtime／Shared／canonical及prototype不拆，pureFX单canonical0＋正式view1；不加cache suffix或旧策略暖迁移。GEOS配对只从已授base重构后包PV1，或同完整Info的PV1(base)具名直接边，保Shared／Runtime强门，不递归剥壳／造通配alias，sameModelDefinitions仍物理键门。
 
-KP2V摘要段只Game1新增，Legacy0旁路该段；公共Gravity／Width／Length另按R63／R64在两域纳各自有效hint。KP2V独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
+KP2V摘要段只Game1新增，Legacy0旁路该段；六公共属性另按R63／R64／R65在两域纳各自有效hint。KP2V独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
 
-C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，再加公共三槽128*(G3+G5+G6)+8*(K3+K5+K6)，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守2^24且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
+C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64／R65不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，再加公共槽[3,5,6,0,1,2]的逐绑定128G＋8K，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守2^24且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
 
 ## Game TXAN完整采样与证明合同
 

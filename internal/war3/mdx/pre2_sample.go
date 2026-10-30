@@ -164,7 +164,7 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 	return stacks, nil
 }
 
-// 77F500/77EDD0/77EF70均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
+// 六个公共参数caller均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
 func (d *PRE2Definition) sampleParameter(t *classicTrack, time ClassicTime, preF bool, cache *int) (float32, bool) {
 	if t == nil || t.compiledCount == 0 {
 		return 0, false
@@ -192,9 +192,22 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	d := e.definition
 	static := [8]float32{p.Speed, p.Variation, p.Latitude, p.Gravity, p.EmissionRate, p.Length, p.Width, 1}
 	var values [8]float32
+	speedWrite, variationWrite, latitudeWrite := false, false, false
 	gravityWrite := false
 	lengthWrite, widthWrite := false, false
 	for i, t := range source.tracks {
+		if i == 0 {
+			values[i], speedWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[0])
+			continue
+		}
+		if i == 1 {
+			values[i], variationWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[1])
+			continue
+		}
+		if i == 2 {
+			values[i], latitudeWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[2])
+			continue
+		}
 		if i == 3 {
 			values[i], gravityWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[3])
 			continue
@@ -221,7 +234,12 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	if values[7] > 0 && p.Squirt == 0 {
 		e.flags |= 1
 	}
-	e.parameters.variation, e.parameters.speed = values[1], values[0]
+	if variationWrite {
+		e.parameters.variation = values[1]
+	}
+	if speedWrite {
+		e.parameters.speed = values[0]
+	}
 	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
 		e.flags |= 0x20
 	}
@@ -229,7 +247,9 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	if gravityWrite {
 		e.parameters.gravity = values[3]
 	}
-	e.parameters.latitude = p2latitude(values[2])
+	if latitudeWrite {
+		e.parameters.latitude = p2latitude(values[2])
+	}
 	if widthWrite {
 		e.parameters.width = values[6]
 	}

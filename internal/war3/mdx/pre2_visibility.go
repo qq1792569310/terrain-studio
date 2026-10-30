@@ -16,7 +16,7 @@ func validPRE2VisibilityDomain(domain PRE2VisibilityDomain) bool {
 	return domain == PRE2VisibilityLegacy || domain == PRE2VisibilityGame
 }
 
-// QuoteVisibilityWork保KP2V增量并逐绑定加公共Gravity/Length/Width工作，plain/mixed共用宿主一次预扣。
+// QuoteVisibilityWork保KP2V增量并逐绑定加六公共参数工作，plain/mixed共用宿主一次预扣。
 func (d *PRE2Definition) QuoteVisibilityWork(domain PRE2VisibilityDomain) (uint64, error) {
 	if !validPRE2VisibilityDomain(domain) || d == nil {
 		return 0, p2err("PRE2采样报价定义或显隐执行域无效")
@@ -37,7 +37,7 @@ func (d *PRE2Definition) QuoteVisibilityWork(domain PRE2VisibilityDomain) (uint6
 			}
 			work += 8 * k
 		}
-		for _, slot := range [...]int{3, 5, 6} {
+		for _, slot := range [...]int{3, 5, 6, 0, 1, 2} {
 			if t := emitter.tracks[slot]; t != nil && t.compiledCount > 0 {
 				if work > math.MaxUint64-128 {
 					return 0, ErrPRE2Budget

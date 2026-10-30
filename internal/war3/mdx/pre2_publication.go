@@ -43,6 +43,7 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	source := m.definition.emitters[ord]
 	p := source.properties
 	values := [8]float32{e.parameters.speed, e.parameters.variation, p.Latitude, e.parameters.gravity, e.parameters.rate, e.parameters.length, e.parameters.width, 0}
+	speedWrite, variationWrite := false, false
 	latitudeWrite := false
 	gravityWrite := false
 	lengthWrite, widthWrite := false, false
@@ -50,6 +51,21 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 		values[7] = 1
 	}
 	for i, t := range source.tracks {
+		if i == 0 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], speedWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[0])
+			continue
+		}
+		if i == 1 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], variationWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[1])
+			continue
+		}
+		if i == 2 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], latitudeWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[2])
+			continue
+		}
 		if i == 3 {
 			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
 			values[i], gravityWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[3])
@@ -75,19 +91,10 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 			continue
 		}
 		v, _, write := ribbonSample(t, node.sequence, node.frame, node.globals, m.definition.globals, m.definition.sequences, node.flags&1 != 0, false, &e.modelTrackCache[i])
-		if i == 2 {
-			latitudeWrite = write || t == nil || t.compiledCount == 0
-		}
 		if write {
 			values[i] = v[0]
 		} else if t == nil || t.compiledCount == 0 {
 			switch i {
-			case 0:
-				values[i] = p.Speed
-			case 1:
-				values[i] = p.Variation
-			case 2:
-				values[i] = p.Latitude
 			case 3:
 				values[i] = p.Gravity
 			case 4:
@@ -109,7 +116,12 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
 		e.flags |= 0x20
 	}
-	e.parameters.speed, e.parameters.variation = values[0], values[1]
+	if variationWrite {
+		e.parameters.variation = values[1]
+	}
+	if speedWrite {
+		e.parameters.speed = values[0]
+	}
 	if latitudeWrite {
 		e.parameters.latitude = p2latitude(values[2])
 	}

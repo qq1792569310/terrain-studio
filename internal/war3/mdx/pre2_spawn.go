@@ -199,31 +199,23 @@ func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
 	if e.flags&0x200 == 0 {
 		p.Position = p2spawnPosition(e.world, p.Position)
 	}
-	latitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.latitude)))
-	longitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.longitude)))
-	speed := p2mul(p2add(p2mul(p2signed(e.random.next()), p2f(e.parameters.variation)), p2f(1)), p2f(e.parameters.speed))
-	sinLat, cosLat, err := p2sincos(latitude)
-	if err != nil {
-		return p, err
-	}
-	sinLon, cosLon, err := p2sincos(longitude)
-	if err != nil {
-		return p, err
-	}
-	radius := p2mul(sinLat, speed)
-	p.Velocity = [3]float32{p2store(p2mul(cosLon, radius)), p2store(p2mul(sinLon, radius)), p2store(p2mul(cosLat, speed))}
-	if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[:]...) {
-		return p, p2err("发射结果超过有限f32")
-	}
+	latitude := float32(p2store(p2signed(e.random.next())) * e.parameters.latitude)
+	longitude := float32(p2store(p2signed(e.random.next())) * e.parameters.longitude)
+	speed := float32(p2store(p2signed(e.random.next())) * e.parameters.variation)
+	speed = float32(speed + float32(1))
+	speed = float32(speed * e.parameters.speed)
+	// 速度caller沿原四次libm调用顺序；项目数学原语返回先存f32，不冒原CRT逐位返回。
+	sinLat := float32(math.Sin(float64(latitude)))
+	radius := float32(sinLat * speed)
+	cosLat := float32(math.Cos(float64(latitude)))
+	vz := float32(cosLat * speed)
+	sinLon := float32(math.Sin(float64(longitude)))
+	vy := float32(sinLon * radius)
+	cosLon := float32(math.Cos(float64(longitude)))
+	vx := float32(cosLon * radius)
+	p.Velocity = [3]float32{vx, vy, vz}
 	if e.flags&0x200 == 0 {
-		if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(e.world[:]...) {
-			p.Velocity = nodeTransformIEEE(e.world, p.Velocity, false)
-		} else {
-			p.Velocity = p2transform(e.world, p.Velocity, false)
-		}
-	}
-	if e.nodeDomain != ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[:]...) {
-		return p, p2err("发射结果超过有限f32")
+		p.Velocity = PRE2TransformDirection(e.world, p.Velocity)
 	}
 	return p, nil
 }

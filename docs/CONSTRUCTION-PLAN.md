@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R64公共PRE2 Width／Length与完整出生位置](R64-NATIVE-PRE2-SIZE-PLAN.md)限定功能门收齐，GPU包装错误经只读后处理收口，清理未闭；完整War3视觉继续，KKWE未启动。 |
-| 版本 | 实际[0.17.38](ACCEPTANCE-0.17.38.md)／f5fc07b、CLI／PE .38／AMD64，选源2124保持；后置维护不替代实际构建。 |
-| 阶段 | [根收口](../tmp/r64-native-pre2-size-20261030/root/closure-r0.json)已收齐CPU／race、GPU函数及只读汇总、真实作者新帧／暖恢复／Save审计／同EXE冷开；现仅四文档验收维护，不写GPU整个入口首次通过。 |
-| 基线提交 | 基线`efc927f167b37babb0d01d342fa6f486a8083cad`；实际测试／产品来源`f5fc07bf1d96fd3432b98dafef2066810619aed9`，执行时clean、来源保持；HTTP运行该产品，tmp工具另记实源，不预填维护SHA。 |
-| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.38、施工顶部／验收索引、R64计划实际入口、README当前引用四文档；产品／测试／接口／D01／D02／R17及旧报告／gold／expected冻结。 |
-| 本批白名单 | C四文档，根源审后单独串行保存；已验17路径不重开，旧R63仅两处私有调用名适配、want不变。C沿sol max，不派生。 |
-| 下一步 | 根审并保存四文档限定收口，再沿已交事实审定渲染后继；不预授新产品／版本或预填未来SHA／通过，不转KKWE。 |
-| 禁做项 | 维护owner不Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不配置访问、文件hash、原PE新证或第三方改动，R51旧拒清不重试／绕过。 |
-| 待证假设 | 本轮仅公共尺寸／完整出生Position，Legacy0同变；Velocity／其它参数及RGB／R47／R52／R54／环境灯桥边界保持。独立四点不冒原机像素，main／cold不作同相位像素等价，旧HTTP图不证动态尺寸确值。 |
-| 最近验证 | [0.17.38报告](ACCEPTANCE-0.17.38.md)：CPU两包5组8主15子／23终态首过5.539976秒，race23首过9.0604412秒；GPU函数1主／1scene／1copy／4点首过3.1855613秒，r0包装ready=false／exit1，经[只读r1](../tmp/r64-native-pre2-size-20261030/root/gpu-postprocess-r1/summary.json)ready=true，编译／函数／GPU重跑0。作者1→4／Applied2,3,4／暖Scene1→2／Save1审计／同EXE新PID冷Save0及双Stop通过，根看三PNG。tmp形成时10688541B／399件／128MiB非实时、共享cache除外；六候选178606340B保留、unattempted／删除0／清理未闭。 |
+| 轮次 | [R65公共PRE2 Speed／Variation／Latitude与完整出生速度](R65-NATIVE-PRE2-VELOCITY-PLAN.md)根已审整批实施；完整War3视觉继续，KKWE未启动。 |
+| 版本 | 源码Version .39已落，目标0.17.39；实际产品仍[0.17.38](ACCEPTANCE-0.17.38.md)／f5fc07b、CLI／PE .38／AMD64，不以未构建源码或维护替代实际产品。 |
+| 阶段 | [根整批批复](../tmp/r65-native-pre2-velocity-20261030/root/batch-approval-r0.json)批准的A8／B4／C6共18路径已完整落齐并冻结；三owner静态范围已收齐，下一步由根统一源审／保存，再集中验收。 |
+| 基线提交 | `07aeea6e3727f1e04ebe294bec9510114ca67009`为R64验收维护保存点、根交付clean；实际前版产品／函数源仍`f5fc07bf1d96fd3432b98dafef2066810619aed9`。不预填R65实现／验收SHA。 |
+| 允许的未提交改动 | 仅批复A8／B4／C6共18路径，C为Version字面量及五合同；旧R64仅必要子改名／拒门改IEEE，其余尺寸want不动。D02／R17／AGENTS、其它产品／测试与旧报告／已封计划／gold／expected保持。 |
+| 本批白名单 | [批复](../tmp/r65-native-pre2-velocity-20261030/root/batch-approval-r0.json)18路径已完整冻结，无宿主／clock／State／app测试改动。A／C sol max、B terra max，不派生；局部math原语选择与原两叶FP边界保持明确。 |
+| 下一步 | 根统一源审／串行保存实现检查点，首相关函数前绑定B已写／A已审独立表，再按[selection](../tmp/r65-native-pre2-velocity-20261030/root/selection-r0.json)集中两包5组8主16子／24终态、另GPU 1主／1scene／1copy／4点及真实产品HTTP作者／暖恢复／保存冷开。不为Version增app组，不预填实现SHA或功能通过。 |
+| 禁做项 | owner保持产品／测试／合同冻结，不再Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根统一源审保存及集中验收。不越白名单、不配置访问／文件hash／原PE新证、不改第三方或封存原件，R51旧拒清不重试／绕过。 |
+| 待证假设 | 项目math.Sin／Cos为相对现spawn的正面原语变化；原两libm最终返回／FP／payload未现场闭证，不改全局p2sincos／rotation、不新增整组CRT共同前置。根几何仅静态推导，独立表已B写／A审，待根首相关函数前绑定，无本轮函数或设备结果。 |
+| 最近验证 | A八Go同批唯一gofmt exit0，见[静态回执](../tmp/r65-native-pre2-velocity-20261030/a/static-r0.json)；B两新Go格式／版本PS Parse各一次exit0。A已一次只读完整审B两test与9684B／ticks639289217137282837独立表，见[审表回执](../tmp/r65-native-pre2-velocity-20261030/a/gpu-review-r0.json)，未见阻断。C仅Version字面量／五合同源码核对，无Go／格式／函数；[环境](../tmp/r65-native-pre2-velocity-20261030/root/environment-r0/result.json)与[工具准备](../tmp/r65-native-pre2-velocity-20261030/root/tool-preparation-r0.json)保原实际范围。最近功能证据仍[0.17.38报告](ACCEPTANCE-0.17.38.md)，不冒本轮类型或功能通过。 |
 
 ## 本次维护更正记录
 

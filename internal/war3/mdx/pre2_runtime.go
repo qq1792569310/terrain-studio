@@ -225,7 +225,7 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 	return e, nil
 }
 func p2latitude(value float32) float32 {
-	return p2store(p2mul(p2mul(p2f(math.Float32frombits(0x40490fdb)), p2f(value)), p2f(math.Float32frombits(0x3bb60b61))))
+	return float32(float32(value*math.Float32frombits(0x40490fdb)) / float32(180))
 }
 
 func (s *PRE2System) RegisterPrototype(id PRE2PrototypeID, d *PRE2Definition, random *kkwerand.Transaction) error {

@@ -123,7 +123,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 			h.u32(uint32(domain))
 			h.u32(uint32(e.modelTrackCache[7]))
 		}
-		// 公共Gravity仅为已实际绑定且有编译轨的模型保32位续态，不把冷原型或其它参数hint入账。
+		// 公共参数仅为已实际绑定且有编译轨的模型保32位续态，不把冷原型或无效hint入账。
 		if m := s.models[e.model]; m != nil && m.nodeDomainBound && m.visibilityDomainBound {
 			if t := e.definition.emitters[e.ordinal].tracks[3]; t != nil && t.compiledCount > 0 {
 				h.text("pre2-gravity-hint/1\x00")
@@ -136,6 +136,18 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 			if t := e.definition.emitters[e.ordinal].tracks[6]; t != nil && t.compiledCount > 0 {
 				h.text("pre2-width-hint/1\x00")
 				h.u32(uint32(e.modelTrackCache[6]))
+			}
+			if t := e.definition.emitters[e.ordinal].tracks[0]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-speed-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[0]))
+			}
+			if t := e.definition.emitters[e.ordinal].tracks[1]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-variation-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[1]))
+			}
+			if t := e.definition.emitters[e.ordinal].tracks[2]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-latitude-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[2]))
 			}
 		}
 		h.model(e.model)

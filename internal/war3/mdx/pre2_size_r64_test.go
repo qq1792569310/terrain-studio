@@ -415,7 +415,7 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 			t.Fatal("w1误用扩展/提前平移次序；旧X=1", p)
 		}
 	})
-	t.Run("generated_ieee_position_and_velocity_gate", func(t *testing.T) {
+	t.Run("generated_ieee_position_and_velocity", func(t *testing.T) {
 		for _, space := range []bool{false, true} {
 			for _, ieee := range []int{1, 2, 3} {
 				pair := r64SizeBorn(t, space, ieee)
@@ -458,8 +458,16 @@ func TestR64PRE2SizeBirthPosition(t *testing.T) {
 			}
 			in := r13Publish(1, .5)
 			in.Time, in.VisibilityPreF, in.NodeDomain = ClassicTime{Sequence: 0, FrameMS: 1000}, true, domain
-			if err := next.PublishParams(f.key, in); !errors.Is(err, ErrPRE2Input) {
-				t.Fatal("原Velocity拒门被尺寸资格放宽", domain, err)
+			if err := next.PublishParams(f.key, in); err != nil {
+				t.Fatal("R65合法Speed/Variation源未成功出生IEEE", domain, err)
+			}
+			e := next.emitters[next.models[f.key].emitters[0]]
+			if len(e.live) != 1 {
+				t.Fatal("R65合法速度IEEE丢失live", domain, e.live)
+			}
+			p := e.particles[e.live[0]]
+			if !math.IsNaN(float64(p.Velocity[0])) || !math.IsNaN(float64(p.Velocity[1])) || !math.IsInf(float64(p.Velocity[2]), -1) || !p2finite(p.Age) || p.Stage != 0 {
+				t.Fatal("R65速度IEEE或原Age/stage不同", domain, p)
 			}
 		}
 		for _, word := range []uint32{0x7f800000, 0x7fc00000} {
