@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R68第二检查点已保存；当前仅DNC／天气既交材料的有界审查与说明维护，无新产品轮次或版本；完整原生目标active、未完成，KKWE未启动。 |
+| 轮次 | R68及上一批DNC／天气说明维护已保存；当前仅两份有界后继筛选的入账与二三成员组平均缺叶澄清，无新产品轮次或版本；完整目标active、未完成，KKWE未启动。 |
 | 版本 | 实际已验[0.17.42](ACCEPTANCE-0.17.42.md)／d4200eb，CLI／PE .42／AMD64，21289984B／UTC ticks639289467619427734；两test前置修复未改变产品、未重建。 |
-| 阶段 | R68两test修复及五维护已由根保存；DNC／天气具名静态审查已根采用，本批只消账、纠错及收窄实际交接，当前候选产品写集空／无新版本授权。R68限定验收原件与清理未闭边界保持。 |
-| 基线提交 | 当前维护基线`5d6f708397f7fe710e229aa925779d84d2dca382`；实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以维护提交替换构建或旧分批执行来源。 |
-| 允许的未提交改动 | 仅[说明维护授权](../tmp/native-render-next-20261030/root/intake-authorization-r2.json)的施工顶部和两R17台账末尾日期节；R68报告／计划、产品／测试、README／接口／D-01及旧原件冻结。 |
+| 阶段 | 上一三文件维护已根保存；[两候选根审](../tmp/native-render-next-20261030/root/next-candidate-review-r3.json)未授产品，当前写集空。Game N≥4已R62完成，N2／3只保一个具名条件线索，尚未确认可达产品差异；本批只说明维护。 |
+| 基线提交 | 当前维护基线`01915884a58426a75d4edefa71e46944b4489eea`；实际正式产品仍`d4200eb85176c8ab8a5bfd005fe133587e9e1202`／.42，不以维护提交替换构建或旧分批执行来源。 |
+| 允许的未提交改动 | 仅[说明维护授权r3](../tmp/native-render-next-20261030/root/intake-authorization-r3.json)的施工顶部10字段与两R17末尾同日追加节；R68报告／计划、产品／测试、README／接口／D-01及旧前缀原件冻结。 |
 | 本批白名单 | CONSTRUCTION-PLAN顶部、R17-EXISTING-EVIDENCE-INTAKE与NATIVE-EVIDENCE-REQUEST各追加；C sol max，不派生，无新版本／实现／测试。 |
-| 下一步 | 根审三文件说明维护并串行保存；沿DNC同实例采样／字段生产及天气四个生命周期叶消费准确既有正文或后续交付，再审最小完整后继。不重索已交容器／标准域／天气Add和区域Remove，不以缺某图事件序否决显式Native输入方向。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采；根仅串行保存说明维护。不改既验产品或以V3路由代原机采样。 |
-| 待证假设 | DNC回调→同HMODEL帧／值→同LIGHT完整字段生产、Cliff／Water／FX独立域／强制group3及完整时基各自保持；天气只余Native Remove尾跳、Enable实现wrapper、746850／746D70完整中段。显式有序Native输入是条件候选，不以当前无producer／API或某图序列作算法否决；其它独立边界不升全项目前置。 |
-| 最近验证 | [A DNC r1](../tmp/native-render-next-20261030/d-environment-bridge/dnc-consumer-contract-r1.md)／[B消费r1](../tmp/native-render-next-20261030/b-environment-render/candidate-r1.md)已核正确两槽、标准域与GxuLight真实容器；[天气审查](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-review-r0.md)及[事实](../tmp/native-render-next-20261030/e-weather-game-source/weather-game-source-facts-r0.json)已消账Add／disabled／帧推进／区域Enable和746910 Remove。本批仅静态维护、功能0；实际已验产品仍[.42](ACCEPTANCE-0.17.42.md)。 |
+| 下一步 | 根审三文件并串行保存；消费12E200 N2／N3两个特化的完整运算／store／常数语义文字或指令，判断是否存在应修差异后再审最小完整模块。DNC／天气／附件沿原精确条目接续，不复制索取已交大组，不预建API或验证工具。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采；根仅串行保存说明维护。不改已封报告，不把条件数值例当gold／合法可见draw或授未证产品。 |
+| 待证假设 | N2／3报告级平均算法已收，差异取决于原分支实际加乘宽度／顺序／中间落存；不将ASM提升为全部原生规则共同前置。具名查未见正文不是全库绝对未交，原FP／NaN payload也不作该条件线索共同门；其它原账边界分域保持。 |
+| 最近验证 | [B筛选r2](../tmp/native-render-next-20261030/b-environment-render/candidate-r2.md)与[C筛选r3](../tmp/native-render-next-20261030/c-next-candidate-r3.md)已根静态审定；根补查part_11:757–765仅8条head，work37 evidence／ida、work44 ida、work9具名读集未得两分支完整运算正文。本批功能0，实际已验产品仍[.42](ACCEPTANCE-0.17.42.md)。 |
 
 ## 本次维护更正记录
 
