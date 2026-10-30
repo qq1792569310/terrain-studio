@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R62 Game普通GEOS≥4成员组平均](R62-GAME-GROUP-AVERAGE-PLAN.md)28路径已由根整批批准，进入完整实施；完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 目标0.17.36，C已完成Version字面量／冷suffix v6；尚无本轮实际产品／功能结果，最近实际产品及限定验收仍为[0.17.35](ACCEPTANCE-0.17.35.md)，来源5933b32d、CLI／PE .35／AMD64，维护不替代实际构建。 |
-| 阶段 | [根整批批复](../tmp/r62-native-group-average-20261030/root/batch-approval-r0.json)已审完整N≥4分支、28路径／31终态／唯一20点合同，A／B并行完整实施后冻结，C十六路径完成、仅源码／字面量／文档复核。统一源审保存前不冒功能通过。 |
-| 基线提交 | RGB需求维护已保存为`bebf82e00c3e7a886ec38bc2dcd78ca27c746ea9`，根交付clean；R61实际测试／产品来源仍5933b32d，旧报告及tmp工具各保原来源，不预填R62实现／验收SHA。 |
-| 允许的未提交改动 | 仅R62第2节28路径：A核／完整定义／直接测试，B逻辑source／直接测试／版本资源，C Version／冷suffix／九旧scene当前期待及五合同。R17、D02／AGENTS、已封报告／计划／gold／reference保持；旧v1／v2／v3／v4对照不改。 |
-| 本批白名单 | A5／B7／C16共28路径整批已授，见[R62第2节](R62-GAME-GROUP-AVERAGE-PLAN.md#2-精确写集)与根批复；C仅R49来源断言补一次拒旧v5，不增C主或九文件矩阵。A／C sol max、B terra max，不派生。 |
-| 下一步 | 完整实现／获准格式与脚本语法静态后冻结，根统一源审保存，再集中固定三包三组9主22子／31终态CPU／fresh race、另1主20点GPU与实际.36产品作者／暖恢复／Save审计／同EXE冷开。根已沿R61适配十二工具／runner／固定选择，三模式首函数前绑定同一oracle；静态准备不冒函数已执行。 |
-| 禁做项 | owner不独立build／gopls、测试函数／产品／GPU／HTTP、Git或清理；A仅kernel／新test必要gofmt同批一次，B仅两新test同次gofmt及版本PS解析一次，显式继承根环境，C无Go／gofmt。不超28路径，不扩1／2／3或零资格、normal／shader、新轴／API／clock／预算，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不试／不绕过。 |
-| 待证假设 | 只修整个Game合法N≥4／全12分量逐f32加后真除法，不称整个12E200已修；未改分支、未访Bone scratch及原FP不升共同前置。三处当前身份v6，NodePose v3／SharedKey／ABI保持；20点仅事前几何，非实际GPU或原机像素。RGB／R47／R52／R54／环境灯桥原边界保持。 |
-| 最近验证 | [根范围裁定](../tmp/r62-native-group-average-20261030/root/scope-decision-r0.json)及[独立几何复核](../tmp/r62-native-group-average-20261030/root/geometry-review-r0.json)不冒GPU；[C复核](../tmp/r62-native-group-average-20261030/c/source-review-r0.json)仅Version／冷suffix／九旧测试当前字面及五文档，无Go。A／B静态按实际原件另记，尚无集中功能结果。[工具准备](../tmp/r62-native-group-average-20261030/root/tool-preparation-r0.json)六PS解析0／Python AST0、准备时函数／构建0；[环境](../tmp/r62-native-group-average-20261030/root/environment-r0/result.json)实际本轮off／新.36槽及Go前目录错误保原。[0.17.35](ACCEPTANCE-0.17.35.md)与清理未闭保原范围，tmp128MiB共享cache除外。 |
+| 轮次 | [R62 Game普通GEOS≥4成员组平均](R62-GAME-GROUP-AVERAGE-PLAN.md)限定功能门收齐，CPU经R39夹具纠错按整主归并通过，清理未闭；完整War3 1.27视觉目标继续，KKWE未启动。 |
+| 版本 | 实际产品[0.17.36](ACCEPTANCE-0.17.36.md)，来源7f9b3e4、CLI／PE .36／AMD64；后置维护不替代实际构建。 |
+| 阶段 | [根收口](../tmp/r62-native-group-average-20261030/root/closure-r0.json)已收齐CPU归并／完整fresh race／唯一GPU及公开作者／暖恢复／Save审计／同EXE冷开；现仅四文档验收维护，不把CPU写成首轮全过或一次全跑。 |
+| 基线提交 | 基线bebf82e；实现`734b5220d9afa52ab283af946733aba177c4e634`，仅R39夹具纠错为`7f9b3e4b868ad2aff84389abeac42a23408da9e1`、产品源码未变。首CPU用前者，R39复验／race／GPU／产品用后者，各次clean且前后保持；HTTP运行该产品，tmp工具各记实源，不预填维护SHA。 |
+| 允许的未提交改动 | 仅新`docs/ACCEPTANCE-0.17.36.md`、施工顶部／验收索引、R62计划实际结果引用、README检查点；产品／测试／接口／D01／R17及旧原件／gold／reference冻结，本批不新增需求。 |
+| 本批白名单 | C维护四文档，根源审后单独串行保存；已验28路径实现不重开产品或增验证。C沿sol max，不派生。 |
+| 下一步 | 根审并保存本轮四文档后，沿已交事实审定渲染后继；小组原体有界定位与材质实参候选保持各自证据层级，未授产品，不预填新版本／SHA／通过，不转KKWE。 |
+| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结产品／测试／合同／原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
+| 待证假设 | 本轮仅合法N≥4完整分支，1／2／3和零资格未改；A有界未见小组完整体不代表全库没有，原FP／未访Bone scratch不升共同前置。GPU一source双GEOS20点，不冒原Game WORLD／CPU palette全部实现、normal或原机配对像素。RGB／R47／R52／R54／环境灯桥原边界保持。 |
+| 最近验证 | [0.17.36报告](ACCEPTANCE-0.17.36.md)：首CPU31终态25过／6败3.0445122秒，R39七终态复验7过1.3493454秒，[整主归并](../tmp/r62-native-group-average-20261030/root/cpu-union-r0.json)复用24＋7＝31（三包三组9主22子）；fresh race31首过6.8296774秒，GPU 1主／1scene／1copy／20点首过3.2018619秒。作者1→4／暖Scene1→2／Save1审计／新PID冷Save0／严格Stop通过，根已看三PNG。清理unattempted／删除0，9候选273889314B保留，tmp快照10758050B／460文件／128MiB非实时，共享cache除外。 |
 
 ## 本次维护更正记录
 
@@ -160,5 +160,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.33](ACCEPTANCE-0.17.33.md) | R59完整1A1040采样；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，构造两项另留、清理未闭 | [R59](R59-NATIVE-PRE2-STAGE-PLAN.md) |
 | [0.17.34](ACCEPTANCE-0.17.34.md) | R60两段duration／inverse word9；首CPU／race各6主5子、18点GPU含9背景点、作者／暖恢复／Save1审计／同EXE冷Save0，RGB另留、清理未闭 | [R60](R60-NATIVE-PRE2-DURATION-PLAN.md) |
 | [0.17.35](ACCEPTANCE-0.17.35.md) | R61完整Tail caller逐f32／raw DWORD选择；首CPU／race各3主3子、11点GPU及实际大坐标裁剪、作者／暖恢复／Save1审计／同EXE冷Save0，原CRT边界保留、清理未闭 | [R61](R61-NATIVE-PRE2-TAIL-PLAN.md) |
+| [0.17.36](ACCEPTANCE-0.17.36.md) | R62 Game合法N≥4全12分量平均；CPU经R39夹具纠错整主归并31终态、fresh race31首过、双GEOS20点GPU、公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R62](R62-GAME-GROUP-AVERAGE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

@@ -53,3 +53,9 @@ CPU／fresh race固定**3包9主22直接子／31终态**，每模式独立记；
 [根环境回执](../tmp/r62-native-group-average-20261030/root/environment-r0/result.json)记录Go1.26.0、实际本轮telemetry off、TMP先备与.36 `go-work-actual-r0`，准备时包build／功能0；shell须显式继承environment.json。两次目录约定错误在Go前退出、空槽保留，见[准备说明](../tmp/r62-native-group-average-20261030/root/environment-r0/preparation-note-r0.json)，不冒静态／功能已验或cache全观测。
 
 本轮tmp上限128MiB、共享cache除外；二进制／PNG／Save只bin/.36，test.exe／buildwork在verification新槽，R51旧拒清不重试／绕过。RGB／R47／R52／R54／环境灯桥原边界保持，不加原FP／NaN payload共同前置或新取证账，不计算文件hash、访问配置或取原PE新证。完整War3视觉尚未完成，KKWE未启动。
+
+## 6. 实际入口与结果引用
+
+- [0.17.36限定验收报告](ACCEPTANCE-0.17.36.md)及[根收口](../tmp/r62-native-group-average-20261030/root/closure-r0.json)记实际来源、分层结果和未验边界；当前阶段只见施工表。
+- [CPU整主归并](../tmp/r62-native-group-average-20261030/root/cpu-union-r0.json)保首轮25过／6败、R39单文件夹具纠错及七终态定向复验，不作为一次完整31首轮通过；原两轮结果及提交措辞校正均由报告直达，不改写历史。
+- [集中入口](../tmp/r62-native-group-average-20261030/root/run-related-r0.ps1)／[selection](../tmp/r62-native-group-average-20261030/root/selection-r0.json)、[独立表](../tmp/r62-native-group-average-20261030/b/gpu-expected-r0.json)、[实际产品构建](../tmp/r62-native-group-average-20261030/root/product-build-r0/build-result.json)及[HTTP manifest](../tmp/r62-native-group-average-20261030/root/http-frozen-manifest-r0.json)各保来源；race／GPU／保存冷开原件见验收报告。

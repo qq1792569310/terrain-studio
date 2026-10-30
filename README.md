@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R62 Game普通GEOS组平均计划](docs/R62-GAME-GROUP-AVERAGE-PLAN.md)限定合法N≥4完整分支的全12分量逐f32累加／真除法，衔接单组与多组实际消费及v6完整来源隔离；NodePose／SharedKey／ABI保持，不外推为整个12E200已修。授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R62 Game普通GEOS组平均计划](docs/R62-GAME-GROUP-AVERAGE-PLAN.md)限定合法N≥4完整分支的全12分量逐f32累加／真除法，衔接单组与多组实际消费及v6完整来源隔离；NodePose／SharedKey／ABI保持，不外推为整个12E200已修。实际来源、R39夹具纠错后的CPU整主归并、唯一GPU及公开保存冷开见[0.17.36报告](docs/ACCEPTANCE-0.17.36.md)，阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R61 PRE2 Tail完整调用算序计划](docs/R61-NATIVE-PRE2-TAIL-PLAN.md)统一Tail caller的逐f32落点及raw DWORD长度选择，沿既有sqrt原语，不新增策略轴或CRT框架。实际来源、单场大坐标裁剪／11控点及公开保存冷开见[0.17.35报告](docs/ACCEPTANCE-0.17.35.md)，原CRT特殊返回仍未现场承证；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
