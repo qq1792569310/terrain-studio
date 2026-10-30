@@ -295,3 +295,16 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 静态雾现只保[同日两条具体叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-work9既存雾链具名消账与最后两叶)，不重复索上述端点／父流程。DNC、附件原同身份请求独立保持，不作静态雾共同前置；有界未闭不等于全库／全历史未交。
 
 B现顶点雾能消费常规有限参数，TABLE／VERTEX完整分支与GPU见证仍为条件方案；设备实际cap不作source共同前置。若后续确改受雾shader家族，GLSL与嵌入SPV须按实际依赖同步，blight SPV语义身份沿现机制自然变化；本次不改shader、不建表／gold或新版本。三owner静态候选完成但尚不足授完整产品，目标active、完整原生视觉未完成，KKWE未启动。
+
+## 2026-10-30 368至369自动雾来源与CFog闭合
+
+历史前缀保持。研究`31cd4a07dbbe662fd6d6b116ac5451cdc8cc0dd4`的新368／369两文与四份转储已[冻结接收](../tmp/native-render-next-20261030/root/received-368-369-r0/delivery-facts-r0.json)，根采用[A原生自动雾合同](../tmp/native-render-next-20261030/d-environment-bridge/native-auto-fog-contract-r0.md)。原work9“source与CFog最后两叶”已具体闭合，不再列等交；[R67限定验收](ACCEPTANCE-0.17.41.md)仍是显示输入与消费者，自动source产品尚未接入。
+
+| 已闭连接 | 实际合同与必要更正 |
+|---|---|
+| 四层逐键source | map `war3mapMisc.txt`→campaign `war3campaignMisc.txt`→独立`Units/MiscGame.txt`→基础PROFILE；基础四文件依次为`Units/MiscData.txt`、`UI/MiscData.txt`、`UI/MiscUI.txt`、`UI/SoundInfo/MiscData.txt`。每键独立命中，高层缺键才下选；Color同一个获胜键取完整ARGB，不逐通道拼层。 |
+| 参数转换 | 四个Color int各取低byte后拼ARGB，设备雾只混RGB。Style是`cdq/idiv 3`有符号余数，非负余数0／1／2对应Linear／Exp／Exp2；负余数可为−1／−2，撤“任意Style总落0..2”。Start／End／Density沿已交float读取，不把Style直接强转项目FogMode。 |
+| CFog实际draw | 964ADC slot3／4确为1911A0／191560，Push保存并提交五值、Pop还原；0E3390→Gx slot36及材质应用、pass1／2／4共用世界CFog已闭。mask7是选择掩码，enable另按requested／抑制位1及NoFog，不等于Lighting或mask7。 |
+| 默认与W3I | `6FB66D64`明确初值1，368“默认0／Vertex”无据；R67零值Vertex保为项目政策。W3I fog块是WE／序列化数据，未接Game CFog，不作Game自动雾来源，也不按其flag推enable。 |
+
+唯一source余缺为基础四文件**同键不同值**时`6F1897F0`实际赋值／替换分支及其必要callee；装载顺序不证明merge胜出。它不阻五键由上层给齐、基础唯一或重复同值的合法链，不新增冲突拒绝门或全设置／解析器前置，见[收窄请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-368至369自动雾来源与cfog闭合)。完整DNC／附件及原机视觉边界保持，不由本次新证外推完成；完整目标active，KKWE未启动。

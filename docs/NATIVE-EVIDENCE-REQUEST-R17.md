@@ -291,3 +291,13 @@ child、E2与world均已有上述具体对象／值定义，不是待用户另�
 给出准确既有路径及必要上下文即可，不要求原PE、新原机动态、全CFrame／设置／脚本系统或整设备大组；不将实际设备cap升为source共同前置。[B条件方案](../tmp/native-render-next-20261030/b-environment-render/candidate-r0.md)保留TABLE完整消费、实际受雾shader家族与SPV身份依赖，尚未授权产品／测试／gold。
 
 本次仅收窄静态雾两叶；DNC及附件仍沿原账独立接续，不复制／扩大。当前fresh resumed turn1，旧blocked计数不沿用；目标active、完整原生视觉未完成、KKWE未启动，不宣称全项目已无可实现项。
+
+## 2026-10-30 368至369自动雾来源与CFog闭合
+
+按[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-368至369自动雾来源与cfog闭合)与[原生自动雾合同](../tmp/native-render-next-20261030/d-environment-bridge/native-auto-fog-contract-r0.md)，368／369已补原work9两叶：CFog槽3／4绑定、完整五参Push／Pop／同draw／enable，以及四层文件名、逐键选择和实际TerrainZFog source。撤当前两叶等待，不重索setter／CFog／整CFrame、文件表或W3I地图分支。W3I不作Game雾源；`6FB66D64=1`初值及有符号Style余数更正按入账保持，R67零值Vertex仍是项目政策。
+
+| 独立余缺 | 最小需要 |
+|---|---|
+| 基础四文件同键不同值merge | `6F1897F0`中已存在键的赋值／替换分支及直接必要callee的既存正文，或能证明目标五键真实无冲突的资源正文；无需完整PROFILE实现、坏值容错、全解析器或新原机动态取证。装载次序／项目现mergeINI不替代原生胜出事实。 |
+
+该分支不作普通合法资源全局前置：上层五键给齐、基础键唯一或重复同值的链已闭，不增加新源范围门／冲突拒绝策略。自动source产品尚未实施；[R67验收](ACCEPTANCE-0.17.41.md)不冒其已接入。DNC和附件仍沿[原有同实例连接](#2026-10-30-恢复接续356至367增量入账)，不复制扩大；完整原生目标active、未完成，KKWE未启动。

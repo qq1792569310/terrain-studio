@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R67／0.17.41完整TABLE／VERTEX雾消费与terrain.view显示控制，根已整批批准42路径并完整实施中；目标active，完整原生视觉未完成，KKWE未启动。 |
-| 版本 | C源码Version已改.41；实际已验产品仍[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483、选源2124保持，不预填R67构建结果。 |
-| 阶段 | [根整批批复](../tmp/r67-native-fog-evaluation-20261030/root/batch-approval-r0.json)的42路径完整实现READY，根已审静态源码／合同及实际SPV同步；待根保存实现检查点与集中验收。尚无R67函数、GPU或产品闭环通过结论。 |
-| 基线提交 | 根提供基线`eb4f12a1f6897c8958daa847a12c7274adcf6ab9`；既验R66维护仍d5f5a81，实际GPU／产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`，不预填R67实现或验收SHA。 |
-| 允许的未提交改动 | 批复42路径内A／B／C完整实现及本轮tmp原件；C仅C01—C12七Go／五合同。R17两账、旧报告／已封计划／gold及自动地图fog读取行为保持，当前无新函数结果。 |
-| 本批白名单 | [逐路径42项](R67-NATIVE-FOG-EVALUATION-PLAN.md#4-逐路径实施白名单)与根批复一致；C12含Version、显示输入／快照／transport、自动来源诊断详情、两新test及五合同。A／C sol max、B terra max，不派生，不越owner。 |
-| 下一步 | 根串行保存已审完整实现，首相关函数前按B独立表／A一次交叉／根冻结规则执行；随后固定CPU与fresh race、唯一GPU三copy／20检查及实际产品Fog控制／作者新帧／暖恢复／Save审计／新PID冷开。C只在tmp准备复用HTTP工具，不再改已READY产品或其它合同。 |
-| 禁做项 | C一次格式已执行，不再GoEnv／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置或原机新采；根按批复串行保存与集中验收。不加MCP schema、API、clock、writer或将显示输入冒自动地图source。 |
-| 待证假设 | 最终合法输入／逐f32几何／oracle首相关函数前由B独立表、A一次交叉、根冻结；地表uniform无TransferSource，不为验证扩能力。自动fog两叶／DNC／附件仍沿R17，本批不冒原机驱动像素或完整视觉一致。 |
-| 最近验证 | C[源码静态收口](../tmp/r67-native-fog-evaluation-20261030/c/source-review-r0.json)及唯一七Go格式exit0，根[14shader compile／14val](../tmp/r67-native-fog-evaluation-20261030/root/shaders-r0/result.json)全部exit0，完整实现已根源审。均不冒集中功能通过；C无build／gopls／函数执行，实际限定验收仍[.40](ACCEPTANCE-0.17.40.md)。 |
+| 轮次 | R67／0.17.41完整TABLE／VERTEX雾消费与terrain.view显示控制限定验收通过；完整原生目标active、尚未完成，KKWE未启动。 |
+| 版本 | 实际已验产品[0.17.41](ACCEPTANCE-0.17.41.md)／5027410，CLI／PE .41／AMD64，21286912B／UTC ticks639289426607276054；后置维护不替代该构建来源。 |
+| 阶段 | 42路径实现已保存，CPU／fresh race各13终态、唯一GPU三copy／20检查及Fog控制／作者新帧／暖恢复／Save独立审计／同EXE新PID冷开全部收齐；本批仅验收维护与368／369增量入账，清理未闭。 |
+| 基线提交 | 产品基线`eb4f12a1f6897c8958daa847a12c7274adcf6ab9`；实际测试／GPU／产品来源`5027410d11b27d339b82dcd3983b363a9ac50e46`，HTTP运行该产品；R66原报告和来源保形成时。 |
+| 允许的未提交改动 | 仅[根验收维护授权](../tmp/r67-native-fog-evaluation-20261030/root/acceptance-doc-authorization-r0.json)的五份文档；产品、接口、D-01、R67原计划、工具及旧验收原件冻结。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.41、施工顶部／索引、README报告入口、R17既交入账与原需求页追加；C sol max，不派生，不写产品或新版本。 |
+| 下一步 | 根审五份维护并串行保存；沿[原生自动雾合同候选](../tmp/native-render-next-20261030/d-environment-bridge/native-auto-fog-contract-r0.md)审定下一模块，不重索已闭source／CFog两叶，不预授实现；基础四文件同键冲突另留。 |
+| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置或原机新采；根仅串行保存本批文档。不将显式显示控制冒地图自动雾实现，不改已封历史。 |
+| 待证假设 | 368／369已闭自动雾旧两叶但尚无自动source产品接入；base4同键不同值merge分支独立待补，不作普通合法资源全局前置。DNC／附件、原FP与原机配对视觉边界保持，见原账。 |
+| 最近验证 | [根实际事实](../tmp/r67-native-fog-evaluation-20261030/root/acceptance-facts-r0.json)：CPU／race13首过，GPU1scene／3copy／20首过；主HTTP17事件、作者Revision2／3／4、暖Scene2／Save1，审计26成员／8普通对象／512B前缀通过；同EXE冷6事件回None／Vertex／Env1、Save0及严格双Stop通过。详见[.41报告](ACCEPTANCE-0.17.41.md)。 |
 
 ## 本次维护更正记录
 
@@ -165,5 +165,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.38](ACCEPTANCE-0.17.38.md) | R64公共尺寸／全plane逐f32出生XY及非ModelSpace w1；CPU／race23首过、GPU函数4点首过而包装失败经只读收口／0重跑，公开作者／暖恢复／Save审计／同EXE冷开，清理未闭 | [R64](R64-NATIVE-PRE2-SIZE-PLAN.md) |
 | [0.17.39](ACCEPTANCE-0.17.39.md) | R65公共Speed／Variation／Latitude与完整出生速度／w0／内部IEEE；CPU／race24终态及GPU整个入口4点均首过，公开作者／暖恢复／Save审计／同EXE冷开，局部math原语及原库精度边界明确、清理未闭 | [R65](R65-NATIVE-PRE2-VELOCITY-PLAN.md) |
 | [0.17.40](ACCEPTANCE-0.17.40.md) | R66公共Rate／pool／Squirt与九RGB构造；CPU／race经夹具前置修订逐终态并集25、唯一GPU首次四点（2差异／2负控）、公开作者／暖恢复／Save审计／同EXE冷开，原失败／来源保留、清理未闭 | [R66](R66-NATIVE-PRE2-RATE-RGB-PLAN.md) |
+| [0.17.41](ACCEPTANCE-0.17.41.md) | R67八片元家族TABLE／VERTEX雾与显示控制；CPU／race13首过、唯一GPU三copy／20检查首过，Fog CAS／no-op／原子拒绝、作者新帧／暖恢复／Save审计及同EXE冷回源None／Vertex，自动地图source未实现、清理未闭 | [R67](R67-NATIVE-FOG-EVALUATION-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
