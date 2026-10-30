@@ -243,3 +243,24 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 | 九处构造RGB有限越界／±Inf LowByte及桥 | 九site统一F(src*255)→CVTTSS2SI→AL，signed32域外／异常低byte0；三alpha直读，13E609／13E624→1A1270两段桥已交。非+0.5 setter，不再索整数位宽／完整CRT或重复R59／R60下游。 |
 
 两组转[R66完整模块设计](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)，不授权小有限子集、不冒产品已通过；当前Version／实施授权只见施工表。原两libm／FP边界不升Rate共同前置；环境／DNC、附件world→draw、R47／R52等分域请求保原，不另建台账，不因本次交付外推全部渲染资料或目标已完成。
+
+## 2026-10-30 R66后新交付：环境与附件分域
+
+按[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r66后新交付环境与附件分域)与[环境r1](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r1.md)收窄原环境请求。331配置五键端点、332／334双string与槽注册／seq4、333／335日时控制与骨架、336／340同draw及偏移更正已收，不再笼统索取这些内容。
+
+| 独立连接 | 当前最小补项 |
+|---|---|
+| 静态雾优先 | 补36C390或同族实际路径的五getter返回／对象归属→Style／Start／End／Density／Color到Gx虚槽36／0E5140，以及同作用域enable、实际输入来源／覆盖。35EFB0→36C390已在work44/n3-frame-tail-chain.txt完整父体收到，不索父；不再索setter／requested／雾模式表／八灯或强迫W3I整父链。TerrainZFog设置节不自动等于W3I或某个具体文件。 |
+| DNC独立桥 | 实际日时时基／回调输出语义→模型LIGHT结果→调用实际36B记录setter的桥，优先填充caller及Unit／Terrain选槽／同draw归属；只在此实际路径上补必要时间单位／推进语义，不重索已交注册／控制入口／通用骨架／设备八灯。seq4不擅当文件SEQS[4]，不能由双模型缩八灯为两灯；此桥不作静态雾共同前置。 |
+
+已有交付可指出精确路径及必要上下文，不新增平行台账、整设备／像素大组或原PE要求。新事实与剩余连接均按具名范围使用，不提前授权产品或宣称完整环境一致；其它已闭参数与既有独立边界保持。
+
+**附件只保三条专属连接。** [附件r1](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r1.md)已闭逐ATCH局部HMODEL关联、CStatus栈参、ATCH→type2、KATV status+0x28 hint／+0x34输出及通用GEOS／两级bytealpha等端点；不再沿旧“只有加载／名字校验／矩阵”的笼统请求重复索取。
+
+| 缺叶 | 目标实际路径的最小连接 |
+|---|---|
+| E1 Path选源到同child | Path record+164／AttachmentID@448实际通过何寄存器／上下文选源，关联到13C570逐ATCH保存的HMODEL，再到该运行child的caller／字段；12A3C0显式栈参CStatus已收。child为sprite或内嵌CModel依正文定，不重索parser／HMODEL双池／泛型sprite构造或整个CStatus。 |
+| E2 同child初始化／clock／KATV消费者 | E1该child的创建／选序列与实际elapsed／global推进，以及type2 status+0x34怎样作用于它的显隐／alpha／调度；只补目标路径必要量化、write/no-write及隐藏时clock分支。不再索KATV采样器／通用序列块／整组alpha链，不套DNC／Sky的seq4。 |
+| E3 本帧附件矩阵到自身GEOS | 父对象world已参与的Attachment本帧矩阵，从已知输出槽reader关联E1同child，再到其root／palette／顶点的实际继承／乘法与自身13A140／138EE0 GEOS调用。通用draw及设备端点已交，不索未知官方world命名，不以348示意图视为此桥已闭，也不附加无关材质／三参数槽需求。 |
+
+三连接仅限定附件候选，不阻其它已闭模块；DNC桥也不阻静态雾。两r1都是有界静态材料，当前不授产品／新R号／版本，不把等待这些具体交付写成整个目标blocked或完成；不新增全clock／hidden矩阵、像素或原PE大组。旧R66验收／原请求前缀保持，完整目标active、KKWE未启动。

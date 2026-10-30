@@ -243,3 +243,24 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 相应当前等待在[本次请求撤项](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66新交付rate与构造rgb缺叶已收)解除；[R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)按完整模块另行审定，不把报告级原事实当实现／功能通过。原libm／FP、R47／R52、环境／附件等独立边界保持，不回填R65已封报告／计划或旧验收，阶段只见施工顶部。
 
 329表项的f32解释另按[A最终稿](../tmp/r66-native-pre2-rate-rgb-20261030/a/plan-r0.md)更正：2147483647先存f32即+2^31，AL为0而非FF；最大有效正f32为4effffff／AL80，−2^31仍在有效域、低byte也0。静态有限负Rate／−0构造+0已有13E213／13E21E／13E220／13E22B→19EF00／19EF08正证；nil／compiled0及F1无写保持该构造或前值，不回退raw或制造burst。以上不改冻结报告原文。
+
+## 2026-10-30 R66后新交付：环境与附件分域
+
+以上历史原文保持。本次环境部分按根采用的[新交付r1](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r1.md)归并，研究形成时为305139eb；只记所列材料的静态事实，不冒产品或同帧像素已验。
+
+| 已收范围 | 正面事实与解释边界 |
+|---|---|
+| [331五键](../../../war3dll/work37_native_vs_kaiju_render/docs/331-R65-Game环境前半TerrainZFog五键.md) | 36EB20／40／60／80／A0已读TerrainZFog的Color／Density／End／Start／Style；DefaultZFog为另一同形设置节。getter端点已收，名称与字段同义不能替代caller数据流，也不能自动把节归为W3I、war3mapMisc.txt或UI/MiscData.txt。 |
+| [332双模型](../../../war3dll/work37_native_vs_kaiju_render/docs/332-R65两槽即DNC双模型与36B记录.md)／[334三槽](../../../war3dll/work37_native_vs_kaiju_render/docs/334-R65三槽族与Sky槽.md) | SetDayNightModels为两个string参数(SS)V，366F10建立Unit／Terrain两槽、注册回调并传seq=4；Sky另槽。seq4只是实际调用实参，不能擅解为文件SEQS[4]；双模型不证明设备只有两灯，既有八灯／36B记录合同保持。 |
+| [333回调骨架](../../../war3dll/work37_native_vs_kaiju_render/docs/333-R65-DNC采样即节律标量加vec3.md)／[335日时控制](../../../war3dll/work37_native_vs_kaiju_render/docs/335-R65日时权威值写入路径.md) | 标量／vec3回调、通用clamp与SuspendTimeOfDay／SetTimeOfDayScale入口已收，撤“没有Game日时写入口”等笼统状态；回调输出含义、时基及LIGHT到实际灯记录setter仍须直接连接，不用模型Playback时钟代替。 |
+| [336同draw](../../../war3dll/work37_native_vs_kaiju_render/docs/336-R65普通GEOS同draw收尾.md)／[339](../../../war3dll/work37_native_vs_kaiju_render/docs/339-R65几何到draw的桥与两处偏移冲突.md)／[340更正](../../../war3dll/work37_native_vs_kaiju_render/docs/340-两处偏移冲突全解与336修正.md) | 同函数先ApplyDeviceMaterial后DIP已闭；按340定案+71C为BaseVertexIndex、+70C为StartIndex、+6D8为IB，339旧冲突不再沿用。不再索同draw／设备灯雾大组，也不据此制造现Vulkan索引必修。 |
+
+[已交35EFB0完整父体](../../../war3dll/work44_v3_war3_readiness/ida/n3-frame-tail-chain.txt)已正面调用36C390，不再索该父调用。当前独立雾只优先补36C390或同族实际分支怎样把五值及同作用域enable送Gx虚槽36／0E5140，并闭实际来源／覆盖；DNC时基／回调→LIGHT→36B记录setter桥独立保留，不阻该静态雾模块。具名剩余连接见[同日请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)，有界未见不等于全库未交。
+
+**附件新到与旧泛称更正。** 按根采用的[附件r1 §2／3／6](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r1.md)，非空Path→13C570逐ATCH局部关联HMODEL已收：Path为record+164，AttachmentID在+448，HMODEL写本次LINKUNIQUE+8，另1A0E00返回入本次8B项。342已纠正12A3C0唯一显式栈参为CStatus*，不能再写char* Path；模型标识的寄存器／上下文通道另按E1。337已闭ATCH源→运行type2；既交91→96已明type2状态+0x28为hint三元组、+0x34为KATV float输出，撤“只有矩阵、无scalar副作用”的泛称，不再索该采样器。
+
+343／341的sprite持HMODEL及通用序列块是已收机制和DNC／Sky用例，不能固化ATCH必sprite、继承父clock或初态seq4。348通用GEOS→device draw、349两级0..255 alpha、351同用途材质合并／分流、352矩阵层非颜色、355三参数槽非三色的最终更正均收，不重索整组，不拿材质旁支未知字段阻附件。348示意图仍不能代替同一child的附件专属矩阵连接。
+
+附件只保[请求页E1—E3](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)：Path实际选源到逐ATCH HMODEL的运行child；同child初始化／clock与已交KATV输出消费者；父对象world已参与的Attachment本帧矩阵从已知槽reader到该child root／palette／顶点及自身GEOS。child为sprite或内嵌CModel依正证定，不索“官方world名称”或全部hidden／clock大组。
+
+本次研究时点采用根报告的305139eb35b11c15be8cf46cf382aa954379c540，只消费上述具名文本及两r1有界静态结论；它们尚未形成可独立可见、可直接授予产品的子模块，不预授新R号／版本。具体未见不等于全库／全历史未交，已有交付指出准确路径即可；R66封存验收与实际产品保持，完整目标active、KKWE未启动。

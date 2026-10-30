@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R66公共PRE2 EmissionRate与构造RGB](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)限定验收收口，清理未闭；完整War3视觉目标active，KKWE未启动。 |
+| 轮次 | R66限定验收维护已保存；当前仅环境／附件新交付入账与具体需求的三文件说明维护，不是新产品轮次。完整War3视觉目标active，KKWE未启动。 |
 | 版本 | 实际产品[0.17.40](ACCEPTANCE-0.17.40.md)／4a27b4e，CLI／PE .40／AMD64、21262848B／UTC ticks639289300712224483，选源2124保持；后置维护不替代构建来源。 |
-| 阶段 | [根收口](../tmp/r66-native-pre2-rate-rgb-20261030/root/closure-r0.json)已完成CPU／race各25逐终态并集、首次唯一GPU四点及正式产品HTTP／保存冷开；非CPU／race首过或整组25重跑。本批仅四文档验收维护，待根源审／串行保存。 |
-| 基线提交 | 基线`4c5dc6624971205d1ed6d2019ef76caeba369bce`；实现`f1476cec51572e25c724898b82ad52ab8f3a8be4`，r0执行clean；r1／r2为f147加当时未提交A新test／施工说明，后保存夹具修复为`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`。GPU／产品／HTTP实际为clean 4a27，早先来源不回填。 |
-| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.40、施工顶部／验收索引、R66计划实际引用、README报告入口四文档。产品／测试／接口／D01／R17及旧封存报告冻结，不改数值want／原表或另扩合同。 |
-| 本批白名单 | `docs/ACCEPTANCE-0.17.40.md`、本文件、`docs/R66-NATIVE-PRE2-RATE-RGB-PLAN.md`、`README.md`；仅按实际原件维护，不新增产品／版本／测试或取证。 |
-| 下一步 | 根源审并串行保存本轮四文档收口后，审定新交付的环境／附件候选模块；不重做已闭参数或索已交内容，不提前宣称新域已可施工或产品一致，KKWE后置。 |
-| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件；R51旧拒清不重试／绕过，本轮未尝试清理、删除0、无新增拒绝。 |
-| 待证假设 | CPU／race仅A新test修真实Held／Active／连续位前置，源／数值want／六产品保持。GPU仅2内部差异＋2背景负控，NativePixelGold=false；HTTP旧地图不充当Rate／RGB数值oracle，暖冷不作同相位像素证明。原libm／FP／payload、环境／附件、GUI Close／device loss与完整原机视觉未验证。 |
-| 最近验证 | [报告](ACCEPTANCE-0.17.40.md)／[并集](../tmp/r66-native-pre2-rate-rgb-20261030/root/related-union-r2.json)：r0各22／25，r1 pool通过而continuous／main失败，r2仅后两终态各2通过，归并25、无DATA RACE；r2包CPU0.364／race1.528秒。GPU首次1主／1scene／1copy／4点2.9260882秒，编译另计。HTTP三作者Revision1→4／Applied2、3、4、同Doc Scene1→2／Save1，审计26成员／8普通对象／512B前缀通过、W3E／WPM逻辑及普通正文变，冷同EXE新PID253844／Save0，双Stop身份／会话匹配；根看三PNG。tmp10820810B／615件，10候选227854246B未清；本次C仅静态维护。 |
+| 阶段 | 本批只在现有R17入账／请求两页追加日期说明并同步本表；根已采用[环境r1](../tmp/native-render-next-20261030/d-environment-bridge/new-delivery-r1.md)与[附件r1](../tmp/native-render-next-20261030/e-attachment-render/new-delivery-r1.md)，本批归并已齐，待三文件静态源审／独立保存。两份有界结论尚无可直接授予的独立可见产品子模块，不授新R号／版本／测试。 |
+| 基线提交 | `d5f5a81fb1aa8011460b8206e196fe9e9f2c0f2f`为R66验收维护保存点、根交付clean；实际GPU／产品及HTTP所用产品仍`4a27b4e2df3a06e7b5593eead29ca5f71ff8652e`，早先CPU／race来源按原报告保留，不回填。 |
+| 允许的未提交改动 | 仅本表顶部、R17入账末尾追加、R17请求末尾追加三文件。R66已封报告／计划／索引、README／接口／D01、代码／测试／原表及其它文件冻结；保留历史前缀，不另立平行台账。 |
+| 本批白名单 | `docs/CONSTRUCTION-PLAN.md`顶部、`docs/R17-EXISTING-EVIDENCE-INTAKE.md`追加、`docs/NATIVE-EVIDENCE-REQUEST-R17.md`追加；仅记已交事实及最小剩余连接，无Version或行为改动。 |
+| 下一步 | 根源审／串行保存三文件说明维护，按[精确需求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66后新交付环境与附件分域)等待或消费新增具体连接，再选有直接证据的完整渲染模块；不重索已交内容、不把候选假定为可施工。静态雾不等待独立DNC桥，附件只限E1／E2／E3，完整目标继续active。 |
+| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件，不扩大为设备大组／像素包或新取证框架。 |
+| 待证假设 | 独立雾只优先36C390或同族到requested五参／同作用域enable及来源／覆盖，35EFB0父调用已收；DNC回调时基／意义→LIGHT→36B setter桥独立保留，seq4不擅当SEQS[4]、八灯不缩两灯。附件仅E1选源到同child、E2该child的clock／KATV消费者、E3本帧附件矩阵到自身GEOS；不以通用端点或示意图冒连接闭合。 |
+| 最近验证 | 两r1仅具名静态复核，环境331—336／339／340及附件局部HMODEL、CStatus／type2／KATV输出、通用draw／材质最终更正已收；本次只三文件文义／新增链接核对，无Go或新功能执行。根报告研究时点305139eb35b11c15be8cf46cf382aa954379c540，不作全库／历史穷举结论；实际产品与功能仍[0.17.40](ACCEPTANCE-0.17.40.md)／4a27，R66封存原件保持。 |
 
 ## 本次维护更正记录
 
