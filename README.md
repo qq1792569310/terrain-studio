@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R70 Game DNC动画RGB计划](docs/R70-NATIVE-DNC-COLOR-PLAN.md)明确Game逐f32六通道叶与旧KKWE入口，正式Prepare两槽显式选择，原静态／强度／时基与资源身份保持。根已整批批准14路径，固定CPU／race各11终态及唯一三点GPU和公开保存冷开合同；授权／实际阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，不从计划推导通过，R69封存报告保持原来源。
+[R70 Game DNC动画RGB计划](docs/R70-NATIVE-DNC-COLOR-PLAN.md)明确Game逐f32六通道叶与旧KKWE入口，正式Prepare两槽显式选择，原静态／强度／时基与资源身份保持。[0.17.44限定验收](docs/ACCEPTANCE-0.17.44.md)记录64d9eb7来源、CPU／race各11与GPU整个入口三点首过／0修复，以及真实资源／作者／暖Save审计／同EXE冷开。清理未闭，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整动态DNC／原机视觉与KKWE未完成。
 
 [R69 Game二／三成员矩阵组计划](docs/R69-NATIVE-SMALL-GROUP-PLAN.md)对全12分量逐f32加乘，N3保持原字3eaaaaaa；v7完整身份隔离，NodePose／SharedKey／ABI不变。[0.17.43限定验收](docs/ACCEPTANCE-0.17.43.md)记录CPU／race各34终态首过、GPU函数六点通过与r0后处理失败的只读收口／0重跑，以及真实作者／暖Save审计／同EXE冷开。实际来源f465fcb，清理未闭；阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原生视觉／KKWE未完成。
 

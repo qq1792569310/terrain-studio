@@ -72,3 +72,9 @@ GPU用`TERRAIN_V3_GPU_TEST=1`及`TERRAIN_V3_R70_GPU_OUTPUT_DIRECTORY`，产物�
 [环境原件](../tmp/r70-native-dnc-color-20261030/root/environment-r0/result.json)已录Go1.26／本轮telemetry off／.44 verification新work。按批复A两Go同批一次gofmt；B两新Go同批一次、版本PS一次解析；C仅resources／新test两Go同批一次，types字面／文档不format。需要工具的owner显式继承environment.json，不另GoEnv／build／gopls／函数／产品；全14路径落齐、根源审／保存实现检查点后集中验收。
 
 tmp128MiB共享cache除外；二进制资源／PNG／Save放.44新槽，test.exe／buildwork放verification新槽。R51旧拒清不重试／绕过，删除0。shader／14SPV未变不重编，旧雾GPU不重复。原libm／FP／NaN payload、完整动态DNC／天气／附件及原机配对视觉未验，后继不混此叶；完整目标继续，KKWE未启动。
+
+## 6. 实际结果与封存入口
+
+14路径实际实现及测试／产品源为`64d9eb715604ccf633b5f4e2f37d27b534f45585`，执行前后clean保持。[限定报告](ACCEPTANCE-0.17.44.md)与[根事实](../tmp/r70-native-dnc-color-20261030/root/acceptance-facts-r0.json)记录CPU／fresh race各11终态首过、GPU函数与runner三点首过，以及真实作者／暖恢复／保存审计／同EXE新PID冷开；产品／测试／runner均0修复。
+
+[原GPU汇总](../tmp/r70-native-dnc-color-20261030/root/gpu-r0/summary.json)和真实dnc-color回执保持，本轮没有后处理修复或GPU重跑。公开Prepare和直接Game采样GPU按既定层级承证，HTTP原图不作区别单键颜色oracle。本次收口后按形成时封存，后置维护不替换实际来源；完整动态昼夜／天气及原机视觉另保未验边界。

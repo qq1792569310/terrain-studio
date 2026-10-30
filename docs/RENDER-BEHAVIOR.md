@@ -8,7 +8,7 @@
 
 共享两份真实单键MDL的I1／A2异组数据，C经MPQ／公开Prepare核两槽Env，B直接解析／实际Game采样送现renderer；不把gold注入当来源或把B GPU说成调用Prepare。唯一单scene／单图copy三点为Terrain[195,65,0]、受光Unit[0,195,130]两差异和Unshaded白控；模型页合法buffer观察与地表像素／绑定分层，camera不冒回读能力。旧flight／同Doc整Env暖态和原代／lease门保持，真实作者／Save审计／新PID冷建另验。
 
-原固定时刻和采样正文不顺改，完整动态DNC属性0→同实例帧仍独立；三包5主6子／11终态及GPU三点是固定验证范围，不是已通过结果。[根批复](../tmp/r70-native-dnc-color-20261030/root/batch-approval-r0.json)与实际阶段只见施工表，完整原机视觉／KKWE未完成。
+原固定时刻和采样正文不顺改，完整动态DNC属性0→同实例帧仍独立。[0.17.44报告](ACCEPTANCE-0.17.44.md)记录三包5主6子／11终态及实际GPU两差异／一白控均首轮通过，函数与runner均0修复；资源Prepare／GPU／HTTP按原层级分开，原机配对视觉不据此通过。实际阶段只见施工表，完整原生视觉／KKWE未完成。
 
 ## R69 Game二／三成员矩阵组消费合同
 

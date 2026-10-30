@@ -8,7 +8,7 @@
 
 C原`sampleDNC(model,hour,scaled,day)`为Legacy薄入口，私有`sampleDNCSource(model,hour,scaled,day,gameColor bool)`共用原完整循环，按bool只选一次采样fn。旧入口false，正式prepareEnvironment的Terrain／Unit两槽明确true，不由EditorProfile／模型名／Node域推断；bool不入State／Info／source轴。固定时基、静态／强度／方向／灯序与资格保持，无新HTTP／Environment DTO／时钟／writer、node v8／ABI／缓存版本。
 
-真实资源Prepare与B直接MDL解析／实际Game采样到GPU分层，双方用同一事前源与独立位字，不注入expected环境或声称GPU调用Prepare。实际Env自然进入现672B页／frame摘要，旧flight、同Doc资源比较／整Env暖克隆、Save原写集及新PID冷建沿原代／lease门。[14路径整批批复](../tmp/r70-native-dnc-color-20261030/root/batch-approval-r0.json)已授权，阶段只见施工表，不从授权推导功能通过；动态DNC同实例帧交接不阻本叶。
+真实资源Prepare与B直接MDL解析／实际Game采样到GPU分层，双方用同一事前源与独立位字，不注入expected环境或声称GPU调用Prepare。实际Env自然进入现672B页／frame摘要，旧flight、同Doc资源比较／整Env暖克隆、Save原写集及新PID冷建沿原代／lease门。[0.17.44限定验收](ACCEPTANCE-0.17.44.md)记录此合同的实际来源与边界，阶段只见施工表；动态DNC同实例帧交接仍独立，不外推完整昼夜或原机视觉。
 
 ## R69 Game二／三成员组与v7完整身份
 

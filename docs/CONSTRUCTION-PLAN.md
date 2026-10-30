@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R70／0.17.44 Game DNC动画RGB逐f32量化叶；R69收口已保存，完整原生视觉未完成，KKWE未启动。 |
-| 版本 | 实际已验[0.17.43](ACCEPTANCE-0.17.43.md)／f465fcb，CLI／PE .43／AMD64，21290496B／UTC ticks639289567142915003；无产品或测试修复。 |
-| 阶段 | 根已[整批批准](../tmp/r70-native-dnc-color-20261030/root/batch-approval-r0.json)A2＋B4＋C8共14路径完整实施；各owner按批落码／必要静态后冻结，待根统一源审／保存与集中验收。本轮CPU／fresh race11终态、唯一GPU三点及实际产品闭环尚未执行。 |
-| 基线提交 | R69验收维护已保存`3c79a57d1ad77fe1eb884559488ad294528a6c71`，根给clean；实际产品／已验来源仍`f465fcbabb3e5218002abec36f03427bc38d7136`。研究`8d70d8ca680b19f37ef0aeae97baf91e6f4cf70c`，本轮草稿不替换实际构建。 |
-| 允许的未提交改动 | 仅已批14路径及本轮已授tmp静态原件；C为resources／新scene测试／Version .44与五合同。两R17、R69封存报告／计划及旧gold不改，B独立表只读共用、不另造oracle。 |
-| 本批白名单 | [A2＋B4＋C8共14逐路径](R70-NATIVE-DNC-COLOR-PLAN.md#2-整批14路径)以根批复为准；A／C sol max、B terra max，不派生、不越owner路径。 |
-| 下一步 | 各owner完整落齐／静态冻结，根统一源审并保存14路径实现检查点；新表经A／根审并首函数前绑定，再集中CPU／fresh race各11终态、唯一三点GPU、实际.44作者新帧／暖Save审计／同EXE冷开。计划不单独提交，不预填SHA或结果。 |
-| 禁做项 | owner不GoEnv／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；仅按批复做同批必要gofmt和B版本PS解析，C types／文档不format。不重编未变14SPV、旧雾矩阵或新建框架。 |
-| 待证假设 | Game六通道SSE量化与旧KKWE x87已分域，正式两槽拟明确选Game，原静态／强度／采样与方向不顺改。实际资源Prepare／旧flight／同draw像素和公开闭环待本轮验证；不以EditorProfile猜域，不升node v8。动态DNC属性0到同实例帧、原FP／payload及完整视觉仍独立保界。 |
-| 最近验证 | B已事前写5163B／ticks639289592677032103[独立表](../tmp/r70-native-dnc-color-20261030/b/gpu-expected-r0.json)，C读取同两MDL与独立Env位字；根[颜色／几何](../tmp/r70-native-dnc-color-20261030/root/geometry-and-color-r0.json)已核两差异／一白控。[实际环境](../tmp/r70-native-dnc-color-20261030/root/environment-r0/result.json)Go1.26／本轮telemetry off已备，静态不冒功能；实际限定验收仍[.43](ACCEPTANCE-0.17.43.md)。 |
+| 轮次 | R70／0.17.44 Game DNC动画RGB限定验收收口；完整原生视觉未完成，KKWE未启动。 |
+| 版本 | 实际已验[0.17.44](ACCEPTANCE-0.17.44.md)／64d9eb7，CLI／PE .44／AMD64，21292544B／UTC ticks639289602312189577；产品／测试／runner均0修复。 |
+| 阶段 | 14路径实现已保存，CPU／fresh race各11终态、唯一GPU函数及runner三点、实际作者／暖Save审计／同EXE冷开全部首轮通过。当前仅六文档收口，产品／测试／工具冻结；R71天气仍只tmp完整设计。 |
+| 基线提交 | 基线`3c79a57d1ad77fe1eb884559488ad294528a6c71`；实际测试／产品源`64d9eb715604ccf633b5f4e2f37d27b534f45585`，执行前后clean保持。维护不替换实际来源，R69原件保持封存。 |
+| 允许的未提交改动 | 仅[本轮六文档维护](../tmp/r70-native-dnc-color-20261030/root/acceptance-doc-grant-r0.json)与已授R71 tmp设计；产品／测试／工具、两R17、旧报告／计划／gold不改，未授天气产品或新版本字面量。 |
+| 本批白名单 | 新ACCEPTANCE-0.17.44、施工顶部／验收索引、R70计划实际入口、INTERFACES对应合同、D-01对应合同、README入口；C sol max，不派生。 |
+| 下一步 | 根源审并串行保存本批六文档，封存R70；继续R71完整Native天气的A／B／C临时消费设计，覆盖有序Add／Enable／Remove、真实Step／双RNG／资源／高度重基／旧flight／保存冷开，根整批审定前不写产品。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；根仅串行保存本批六文档。R71只tmp，不重编未变SPV／旧雾矩阵，不新造框架或Add-only替代模块。 |
+| 待证假设 | Game动画六通道SSE与旧KKWE域已限定验证；公开Prepare与B直接同源采样GPU分层，不以HTTP旧图冒byte65确值。动态DNC属性0同实例时基、完整天气／附件、FP／NaN payload和原机配对视觉仍未验，不外推总目标完成。 |
+| 最近验证 | [根事实](../tmp/r70-native-dnc-color-20261030/root/acceptance-facts-r0.json)：CPU11首过3.0645639秒、fresh race11首过6.1775529秒，GPU函数／runner首过1scene／1图copy／三点2.6226212秒。主17事件／作者2、3、4／暖Scene2／Save1，审计26成员／8普通对象／512前缀，冷新PID6事件／Save0、双严格Stop；根已看四PNG。 |
 
 ## 本次维护更正记录
 
@@ -168,5 +168,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.41](ACCEPTANCE-0.17.41.md) | R67八片元家族TABLE／VERTEX雾与显示控制；CPU／race13首过、唯一GPU三copy／20检查首过，Fog CAS／no-op／原子拒绝、作者新帧／暖恢复／Save审计及同EXE冷回源None／Vertex，自动地图source未实现、清理未闭 | [R67](R67-NATIVE-FOG-EVALUATION-PLAN.md) |
 | [0.17.42](ACCEPTANCE-0.17.42.md) | R68自动TerrainZFog逐键来源与初始Table；CPU／race按7＋R8＋R9最新并集9、原失败与两阶段夹具修订保留，实际source／暖覆盖／冷source三图、作者／Save独立审计／同EXE冷开首次通过；任意base冲突未证、清理未闭 | [R68](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md) |
 | [0.17.43](ACCEPTANCE-0.17.43.md) | R69 Game N2／3全12字原生落点与v7完整身份；CPU／race34首过、GPU函数六点首过而r0后处理失败经只读原件收口／0重跑，真实作者／暖Save审计／同EXE冷开完成，清理未闭 | [R69](R69-NATIVE-SMALL-GROUP-PLAN.md) |
+| [0.17.44](ACCEPTANCE-0.17.44.md) | R70 Game DNC动画六通道逐f32量化，旧KKWE入口保持；CPU／race11与GPU整个入口三点均首过／0修复，真实双槽Prepare／恢复／冷建及公开作者／暖Save审计／同EXE冷开完成，清理未闭 | [R70](R70-NATIVE-DNC-COLOR-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
