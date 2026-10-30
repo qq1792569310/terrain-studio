@@ -5,9 +5,9 @@
 
 ## R72 已证输入到现有雾／材质消费设计
 
-[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)拟把原雾PROFILE的append token链／首索引接到现TerrainFog，Color短首行可从同链后声明续满；基础四文件前值在前，层间仍逐key选整链。既有Table／W-Z投影、颜色／alpha、Unfogged及显示覆盖不改，不重编shader／SPV或重做旧雾GPU矩阵。
+[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)把原雾PROFILE的append token链／首索引接到现TerrainFog，Color短首行可从同链后声明续满；基础四文件前值在前，层间仍逐key选整链。既有Table／W-Z投影、颜色／alpha、Unfogged及显示覆盖不改，不重编shader／SPV或重做旧雾GPU矩阵。
 
-Game普通GEOS Filter越界已由现renderer default0；raw4／3原生同槽但来源不同。Shading仅由现UV／descriptor／shader取实际位，新增入口不拒unknown全字；保bit0 Unshaded与Legacy／父RenderMode／RIBB门。B拟真实四源单scene／单copy五控点承default等价、AddAlpha／Additive及背景，不能把五点都称新旧差异或原机gold；C公开Prepare与B直接Game编译／GPU分层。本合同已整批获授实施、尚待集中验收，实际阶段见施工表，R71及旧已验来源不回填。
+Game普通GEOS Filter越界已由现renderer default0；raw4／3原生同槽但来源不同。Shading仅由现UV／descriptor／shader取实际位，新增入口不拒unknown全字；保bit0 Unshaded与Legacy／父RenderMode／RIBB门。B真实四源单scene／单copy五控点承default等价、AddAlpha／Additive及背景，不能把五点都称新旧差异或原机gold；C公开Prepare与B直接Game编译／GPU分层。[.46报告](ACCEPTANCE-0.17.46.md)记录GPU整个入口首过5点；深度推导中逐次V→P／实际预合VP相差1ULP的数学更正不改表／控点／深度序，也不是D16回读或GPU重跑。HTTP Fog层来源差值由CPU真实资源承证，实际阶段只见施工表，旧来源不回填。
 
 ## R71 完整Native天气独立阶段合同
 

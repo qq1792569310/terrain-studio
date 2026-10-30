@@ -5,11 +5,11 @@
 
 ## R72 雾值链与Game材质输入设计合同
 
-[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)已获根整批实施批准，授权／实际阶段只见施工表，未据此声明运行通过。沿既有资源读取／完整来源记录，私有共用INI遍历为TerrainZFog累积引号感知逗号token链；原parseINI签名及其它section冲突规则不变。基础四文件同键按文件序append，随后MiscGame／campaign／map逐key选胜出整链；标量索引0、Color0..3可跨同链声明续满，绝不跨层补齐或高层坏值回退。既有Style／低byte／有限数值门及初始Table保持，不新增通用解析API。
+[R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)的限定实际消费见[.46报告](ACCEPTANCE-0.17.46.md)，各次来源／修复保留，当前阶段只见施工表。沿既有资源读取／完整来源记录，私有共用INI遍历为TerrainZFog累积引号感知逗号token链；原parseINI签名及其它section冲突规则不变。基础四文件同键按文件序append，随后MiscGame／campaign／map逐key选胜出整链；标量索引0、Color0..3可跨同链声明续满，绝不跨层补齐或高层坏值回退。既有Style／低byte／有限数值门及初始Table保持，不新增通用解析API。
 
 普通Game材质入口允许任意raw Filter与unknown Shading字，交原有descriptor／UV／shader消费者；不归一化源字，不加0xff门／Unsupported。Legacy原三门、Unshaded bit0、父RenderMode、RIBB资格保持。现定义／SourceKey／RuntimeSource／Node v7／ABI及缓存目录不升版；视觉等价不合并raw来源。新范围只由已证入口选择，不从EditorProfile／格式／姿态推域。
 
-同Doc资源核对、现EnvRevision／Simulation／代／lease及旧flight冻结不变；真实Prepare／恢复／冷建与HTTP Save按D-02，不增加宿主状态／队列／clock／writer。R68形成时base4后载政策及旧结果保原件；R72拟以新原证修当前读侧，尚不冒已运行。
+同Doc资源核对、现EnvRevision／Simulation／代／lease及旧flight冻结不变；真实Prepare／恢复／冷建与HTTP Save按D-02，不增加宿主状态／队列／clock／writer。R68形成时base4后载政策及旧结果保原件；R72已按新原证修当前读侧，限定结果与旧未运行矩阵分开，不回填R68原件。
 
 ## R71 Native天气运行输入与所有权
 

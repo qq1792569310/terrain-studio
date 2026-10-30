@@ -156,7 +156,7 @@ func TestR72SceneImportNativeInputs(t *testing.T) {
 		for name, body := range files {
 			mapFiles[name] = bytes.Clone(body)
 		}
-		gameFiles[`doodads\doodads.slk`] = r2SLK([]string{"ID", "file", "pathTex", "shadow", "defScale"}, []string{"R008", `R16\plain.mdx`, "_", "0", "1"})
+		gameFiles[`doodads\doodads.slk`] = r2SLK([]string{"ID", "file", "pathTex", "shadow", "defScale"}, []string{"R008", "R16/plain.mdx", "_", "0", "1"})
 		placement, err := (&doo.File{Version: 8, SubVersion: 11, Entries: []doo.Entry{{TypeID: [4]byte{'R', '0', '0', '8'}, X: 128, Y: 128, ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 1}}, Special: make([]byte, 8)}).Build()
 		if err != nil {
 			t.Fatal(err)

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | R72／0.17.46：雾INI值链与Game普通材质输入消费整批实施；完整视觉继续推进、未完成，KKWE未启动。 |
-| 版本 | 当前实际已验仍[0.17.45限定验收](ACCEPTANCE-0.17.45.md)：产品／成功HTTP来源2dcf43e，GPU保2be3c09；Version字面已按批复改.46，尚无本轮正式构建或功能结果。 |
-| 阶段 | 根已[整批批准18路径](../tmp/r72-native-input-consumption-20261031/root/batch-approval-r0.json)，A原证审阅／B消费及版本／C资源与合同按owner完整实施；根源审保存后集中验收，不冒本轮通过。 |
-| 基线提交 | 根给主工程基线a60bd28；研究bd30fc445c38fca7aefc1f41a3679cd84782dcea。新维护不替代.45实际来源，旧封存报告／计划保持。 |
-| 允许的未提交改动 | 仅批复B4／C14及本轮必要tmp原件，C按已授14路径完整落齐；不越owner、不派生，原R68／R71等封存报告计划与旧表冻结。 |
-| 本批白名单 | [R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)逐路径列明A0／B4／C14共18：C三资源产品、Version、新测试、旧R68首子预期及八合同／入账；A纯核及renderer产品均0。 |
-| 下一步 | owner完整实现与静态齐后冻结，根统一源审／保存实现检查点，再固定CPU／fresh race各11、唯一GPU5点及真实派生输入／作者／暖Save审计／同EXE冷开；不新矩阵或聚合工具。 |
-| 禁做项 | owner除获授唯一批次格式／B版本语法外，不Go env／build／gopls／函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；不新API／clock／writer或防御框架，不扩KKWE／GUI。 |
-| 待证假设 | Fog链与Game已证默认／忽略行为已授实施；父RenderMode、动态DNC采样一跳、PREM／局部灯／同附件child等独立余叶不猜实现，不作已闭模块共同前置。 |
-| 最近验证 | 当轮[environment-r1](../tmp/r72-native-input-consumption-20261031/root/environment-r1/result.json)实际off已备；B独立表已事前写12034B／ticks639289862592176268，待A／根首函数前冻结。C14完整落齐，五Go同批唯一gofmt exit0及[源码静态回执](../tmp/r72-native-input-consumption-20261031/c/source-review-r0.json)已保；两包三组5主6子11终态和GPU另1scene／1copy／5点均未执行。 |
+| 轮次 | R72／0.17.46雾INI与Game普通材质输入消费限定验收收口；完整视觉继续推进、未完成，KKWE未启动。 |
+| 版本 | 实际[.46产品／验收](ACCEPTANCE-0.17.46.md)来源b4322a1dd1e114e4a6ea87247bcd74ad234e2c4f clean，CLI／PE .46／AMD64，21532672B／UTC ticks639289873054485998；test-only修复未重建产品，维护提交不替代实际来源。 |
+| 阶段 | CPU／race各以原9＋定向2收齐11终态，GPU整个入口首过5／5，真实派生输入／作者新帧／暖Save审计／同EXE冷开完成；原失败及各次来源保留，非最终整组首过。 |
+| 基线提交 | R72基线a60bd28；18路径完整实现b4322a1，之后仅新test一行SLK合法输入修复。该修复与九文档收口合并保存，未知维护SHA不预填或冒产品构建。 |
+| 允许的未提交改动 | 仅已授一行test修复及[验收九文档](../tmp/r72-native-input-consumption-20261031/root/acceptance-document-grant-r0.json)；产品／工具／独立表及旧封存原件冻结，两R17只附本轮已实施引用。 |
+| 本批白名单 | 原A0／B4／C14共18路径，加.46报告后总19路径；本次只九文档静态收口，不越owner／派生。 |
+| 下一步 | 按[A后继有界结论](../tmp/r72-native-input-consumption-20261031/a/dnc-next-review-r0.md)，DNC首跳已闭，当前只接续77A370 actual-this／置钟写入到同HMODEL LIGHT既有descriptor读时连接；其它独立余叶沿R17，不重索已闭Fog／材质／回调首跳，不预授新产品／版本或KKWE。 |
+| 禁做项 | 维护owner不Go／格式／build／gopls／函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；根串行保存本批，不新增矩阵／聚合框架／重跑。 |
+| 待证假设 | 本轮值链、真实Prepare及Game材质默认／忽略行为限定承证；父RenderMode、动态DNC采样一跳、PREM／局部灯／同附件child与完整原机视觉等独立余叶不猜实现。 |
+| 最近验证 | [.46报告](ACCEPTANCE-0.17.46.md)列原9＋定向2的CPU／race来源、GPU整个入口首过5点及V→P／预合VP数学1ULP更正；主PID265576／17事件、冷新PID249864／6事件与26／8／512审计均过，根已看四图，双实例严格stop；删除0。 |
 
 ## 本次维护更正记录
 
@@ -170,5 +170,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.43](ACCEPTANCE-0.17.43.md) | R69 Game N2／3全12字原生落点与v7完整身份；CPU／race34首过、GPU函数六点首过而r0后处理失败经只读原件收口／0重跑，真实作者／暖Save审计／同EXE冷开完成，清理未闭 | [R69](R69-NATIVE-SMALL-GROUP-PLAN.md) |
 | [0.17.44](ACCEPTANCE-0.17.44.md) | R70 Game DNC动画六通道逐f32量化，旧KKWE入口保持；CPU／race11与GPU整个入口三点均首过／0修复，真实双槽Prepare／恢复／冷建及公开作者／暖Save审计／同EXE冷开完成，清理未闭 | [R70](R70-NATIVE-DNC-COLOR-PLAN.md) |
 | [0.17.45](ACCEPTANCE-0.17.45.md) | R71完整Native天气视觉消费者；CPU／race按原通过项及定向复验各30有效终态、GPU修正遮挡控点后13／13，真实资源／天气／作者／暖Save审计／同EXE冷显式重放完成，原失败和来源保留、清理未闭 | [R71](R71-NATIVE-WEATHER-PLAN.md) |
+| [0.17.46](ACCEPTANCE-0.17.46.md) | R72雾INI链／首索引及Game材质输入；CPU／race原9＋定向2各11有效终态、GPU整个入口首过5点、派生真实资源／作者／暖Save审计／同EXE冷开通过；test-only夹具修复与原失败保留，清理未闭 | [R72](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

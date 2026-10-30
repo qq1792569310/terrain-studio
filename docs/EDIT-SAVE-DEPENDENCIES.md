@@ -7,7 +7,7 @@
 
 [R72合同](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)只修冷资源消费，不增加作者字段／运行writer。新槽派生R45输入明确两模型低字节及mapMisc重复Fog正文，原地图／旧expected不覆盖；保存审计将MDX／Misc与本轮派生输入逐字对照，不能沿旧plainAllBytesPreserved声明冒输入未改。W3E／WPM及attributes仍按实际作者保存回执分列，checksum无独立重算不称已核。
 
-同Doc暖恢复沿原完整source身份与整份当前Env／旧flight；冷新Doc按新源重建初始Table，显示override不持久化，作者／资源与暖相位分开。公开Prepare的policy／Manifest／Native／Pathing绑定复用既有入口，HTTP沿作者三态变更／新帧／暖Save1审计／同EXE新PID冷Save0，不新地图框架、API或天气重放矩阵。本合同已整批获授实施、尚待集中验收，实际阶段只见施工表。
+同Doc暖恢复沿原完整source身份与整份当前Env／旧flight；冷新Doc按新源重建初始Table，显示override不持久化，作者／资源与暖相位分开。公开Prepare的policy／Manifest／Native／Pathing绑定复用既有入口，HTTP沿作者三态变更／新帧／暖Save1审计／同EXE新PID冷Save0，不新地图框架、API或天气重放矩阵。[.46报告](ACCEPTANCE-0.17.46.md)记录26成员／8普通对象／512前缀审计、MDX／Misc派生输入原字节保留及真实暖冷闭环，源与test-only修复分开；实际阶段只见施工表。
 
 ## R71 天气派生恢复与保存边界
 

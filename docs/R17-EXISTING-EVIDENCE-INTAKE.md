@@ -372,3 +372,9 @@ Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3
 | [376 case／140B](../../../war3dll/work37_native_vs_kaiju_render/docs/376-case映射定案与E3-140B直证.md) | 新直证case4=PREM128B、case5=PRE2／CPlaneParticleEmitter140B、case6=RIBB116B；撤140B归case5数字对应等待。其E1／E2闭合仍借360错误case6归类，不能据此撤同child绑定／输出消费；不把数字归属当附件本帧world同child值传递已闭。 |
 
 必要余叶只见[同日请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-371至376具名余叶与已闭撤项)，不索整组或新原机；独立余缺不阻R72已闭输入，完整视觉继续推进、未完成，KKWE未启动。
+
+## 2026-10-31 R72输入消费限定验收
+
+371的Fog追加链／首索引与373的Game Filter默认／Shading实际忽略已在[R72](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)实施，限定结果见[.46报告](ACCEPTANCE-0.17.46.md)：CPU／race原9＋定向2、GPU整个入口首过5点及真实保存冷开，产品仍b4322a1，test-only修复不重建。此前日期节保形成时原文；独立父位／PREM／局部灯／同child余叶不由本轮输入通过泛化闭合，不重索已收整组。
+
+另据[A后继有界结论](../tmp/r72-native-input-consumption-20261031/a/dnc-next-review-r0.md)，372将十进制148／160误标hex，实际sprite+0x94／+0xA0即attr0槽+0x84的cb+0x10／current+0x1C，已闭同槽当前值×1000→12F500首跳。该分支不走12EF70轨组fn；当前只余77A370 actual-this／置钟写入到同HMODEL LIGHT既有descriptor读时连接，不宣称全动态DNC已闭。仅R38快照及work15五个具名候选有界未见该正文，非全库未交结论。

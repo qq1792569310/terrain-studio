@@ -1,12 +1,12 @@
 # R72：原生雾INI与Game材质输入消费计划
 
-2026-10-31。目标0.17.46，草案基线a60bd28；实际产品／已验来源仍见[唯一施工表](CONSTRUCTION-PLAN.md#当前状态)。[八文档草案](../tmp/r72-native-input-consumption-20261031/root/draft-authorization-r0.json)已由根[整批批准18路径](../tmp/r72-native-input-consumption-20261031/root/batch-approval-r0.json)，各owner完整实施后由根源审／保存再集中验收；当前未执行函数或新产品，不预填实现SHA／通过。完整细节见[C计划](../tmp/r72-native-input-consumption-20261031/c/plan-r0.md)、[A材质规范](../tmp/r72-native-input-consumption-20261031/a/native-layer-consumption-plan-r0.md)及[高位更正r1](../tmp/r72-native-input-consumption-20261031/a/native-layer-highbits-addendum-r1.md)、[B计划](../tmp/r72-native-input-consumption-20261031/b/plan-r0.md)。
+2026-10-31。目标0.17.46，基线a60bd28；实际产品／已验来源仍见[唯一施工表](CONSTRUCTION-PLAN.md#当前状态)。[八文档草案](../tmp/r72-native-input-consumption-20261031/root/draft-authorization-r0.json)已由根[整批批准18路径](../tmp/r72-native-input-consumption-20261031/root/batch-approval-r0.json)，本轮完整实现及限定验收按[.46报告](ACCEPTANCE-0.17.46.md)保各次实际来源／修复，当前阶段只维护施工表，维护提交不替换构建来源。完整细节见[C计划](../tmp/r72-native-input-consumption-20261031/c/plan-r0.md)、[A材质规范](../tmp/r72-native-input-consumption-20261031/a/native-layer-consumption-plan-r0.md)及[高位更正r1](../tmp/r72-native-input-consumption-20261031/a/native-layer-highbits-addendum-r1.md)、[B计划](../tmp/r72-native-input-consumption-20261031/b/plan-r0.md)。
 
 ## 1. 完整模块与原证裁定
 
 371的18BDE0→189B20把引号感知逗号token追加到同key链，1897B0按索引读；重复section复用。基础四文件依次载入同PROFILE，前文件token在前；标量读0、Color读0..3，短首行可由后续行／同PROFILE后文件续满，尾值不消费。371§3／5“后续整行无效”只适用于所需索引已满的情形，不能实现成保首字符串。基础链后仍是MiscGame、campaign、map逐key选胜出整链，不跨层补缺；int32低byte／有符号Style余数／坏胜出不回退及初始Table保原合同。
 
-现共享parseINI会在Prepare的其它读者先拒Fog重复，故就近共用一次行解析正文及私有Fog token链；原parseINI签名、其它section的重复冲突／坏行规则保持。terrainFog仅改链装配和索引消费，不扩大整个INI、CSV转义或坏值容错框架。
+修改前共享parseINI会在Prepare的其它读者先拒Fog重复，故就近共用一次行解析正文及私有Fog token链；原parseINI签名、其它section的重复冲突／坏行规则保持。terrainFog仅改链装配和索引消费，不扩大整个INI、CSV转义或坏值容错框架。
 
 373原体及A r1闭合Game普通层Filter任意raw DWORD走既有default0、Shading只由实际已知消费者取位；删除Game unknown-Shading拒绝，不新造0xff门／Unsupported。Legacy原三门、bit0 Unshaded、父RenderMode及RIBB资格保持。raw字、材质域、现全部定义／来源身份、UV／shader／混合／排序正文不重写，不升Node／ABI或新增API。
 
@@ -49,7 +49,7 @@ C Fog预期为事前字面INI及独立值链，不由产品或got生成：重复
 
 ## 4. 事前输入、唯一GPU与真实闭环
 
-唯一表[独立输入原件](../tmp/r72-native-input-consumption-20261031/b/gpu-expected-r0.json)（12034B／UTC ticks639289862592176268），policy=`r72-game-material-input-independent-r0`，环境`TERRAIN_V3_R72_EXPECTED_PATH`；B已一次事前写，A审、根首相关函数前冻结，不从got生成或覆盖原表。httpSource从R45 R008的2092B原MDX仅绝对1092 Filter2→7、1096 Shading1→13两个低字节；无RIBB，原PRE2及其余正文保持，cyan／orange／txan-grid三82B纹理完整冷载。C公开Prepare与HTTP共该源；B四简化实际MDX／Game姿态另承GPU，不冒调用Prepare。
+唯一表[独立输入原件](../tmp/r72-native-input-consumption-20261031/b/gpu-expected-r0.json)（12034B／UTC ticks639289862592176268），policy=`r72-game-material-input-independent-r0`，环境`TERRAIN_V3_R72_EXPECTED_PATH`；B已一次事前写，已由A／根在首相关函数前审定冻结，不从got生成或覆盖原表。httpSource从R45 R008的2092B原MDX仅绝对1092 Filter2→7、1096 Shading1→13两个低字节；无RIBB，原PRE2及其余正文保持，cyan／orange／txan-grid三82B纹理完整冷载。C公开Prepare与HTTP共该源；B四简化实际MDX／Game姿态另承GPU，不冒调用Prepare。
 
 唯一`TestR72GameMaterialInputGPU`为1scene／1图像copy／5点，四材质实例保raw7／0默认等价、4／3同槽及背景负控，不称5点全差异或原机gold。实际页／descriptor／纹理／run／旧flight／暖恢复／completion沿现观察能力，camera不冒GPU字节回读。输出`bin/0.17.46/verification/r72-gpu-r0/{material-input.png,material-input-receipt.json}`，另环境`TERRAIN_V3_R72_GPU_OUTPUT_DIRECTORY`；shader／SPV无需改或重编。
 
@@ -59,6 +59,10 @@ HTTP沿R45侧车／R71现成工具必要非天气流程，在新槽派生两处M
 
 Save只沿现作者写集；新MDX／Misc输入在保存副本中仍原字节，独立核26成员／8普通对象／512前缀与attributes元数据，未独立checksum不冒已核。新进程按派生输入重新解析，暖覆盖不写入作者，源正文／旧flight／同Doc资源身份及现CAS／代／lease门不变。
 
-C01—C05必要Go同批一次gofmt，types字面不format；B两新Go一次、版本PS一次。显式继承根本轮[environment-r1实际off](../tmp/r72-native-input-consumption-20261031/root/environment-r1/result.json)及environment.json全部设置，owner不build／gopls／函数；根保存完整实现后集中CPU／fresh race／唯一GPU及真实HTTP。tmp128MiB共享cache除外，产物只bin/.46新槽，删除0、R51旧拒清不重试；不查config／注册表、不取原PE或新原机。
+C01—C05必要Go同批一次gofmt，types字面不format；B两新Go一次、版本PS一次。显式继承根本轮[environment-r1实际off](../tmp/r72-native-input-consumption-20261031/root/environment-r1/result.json)及environment.json全部设置，owner不build／gopls／函数；集中执行／定向夹具修复与未运行范围见.46报告，不以计划预算代替实际结果。tmp128MiB共享cache除外，产物只bin/.46新槽，删除0、R51旧拒清不重试；不查config／注册表、不取原PE或新原机。
 
 371—376按[R17新增入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-31-371至376输入消费与分域更正)保准确层级：372仍缺attr0到同HMODEL采样帧；376闭140B case5=PRE2归属，不借旧360的case6误名泛撤同child连接；PREM／局部灯只留具名余叶，材质父RenderMode不猜。完整视觉继续推进、未完成，KKWE未启动。
+
+## 6. 实际限定验收（2026-10-31）
+
+[.46报告](ACCEPTANCE-0.17.46.md)记录b4322a1产品／GPU来源、CPU／race原9＋定向2、SLK一行测试输入修复、GPU整个入口首过及数学深度更正、独立派生输入／保存审计和真实作者／暖冷闭环。本计划随收口封存，旧失败／表及形成时来源保留，后维护不回填。HTTP值与原UI一致，不单凭画面证明Fog层优先；该点由CPU实际资源差值承证。
