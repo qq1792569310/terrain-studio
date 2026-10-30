@@ -129,6 +129,14 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 				h.text("pre2-gravity-hint/1\x00")
 				h.u32(uint32(e.modelTrackCache[3]))
 			}
+			if t := e.definition.emitters[e.ordinal].tracks[5]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-length-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[5]))
+			}
+			if t := e.definition.emitters[e.ordinal].tracks[6]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-width-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[6]))
+			}
 		}
 		h.model(e.model)
 		h.u64(uint64(e.prototype))

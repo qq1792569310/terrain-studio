@@ -164,8 +164,8 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 	return stacks, nil
 }
 
-// 77F500→77A940默认0；lookup先接纳32位left，再按F决定空窗/单键是否写setter。
-func (d *PRE2Definition) sampleGravity(t *classicTrack, time ClassicTime, preF bool, cache *int) (float32, bool) {
+// 77F500/77EDD0/77EF70均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
+func (d *PRE2Definition) sampleParameter(t *classicTrack, time ClassicTime, preF bool, cache *int) (float32, bool) {
 	if t == nil || t.compiledCount == 0 {
 		return 0, false
 	}
@@ -193,9 +193,18 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	static := [8]float32{p.Speed, p.Variation, p.Latitude, p.Gravity, p.EmissionRate, p.Length, p.Width, 1}
 	var values [8]float32
 	gravityWrite := false
+	lengthWrite, widthWrite := false, false
 	for i, t := range source.tracks {
 		if i == 3 {
-			values[i], gravityWrite = d.sampleGravity(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[3])
+			values[i], gravityWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[3])
+			continue
+		}
+		if i == 5 {
+			values[i], lengthWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[5])
+			continue
+		}
+		if i == 6 {
+			values[i], widthWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[6])
 			continue
 		}
 		if i == 7 && input.VisibilityDomain == PRE2VisibilityGame {
@@ -221,7 +230,12 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 		e.parameters.gravity = values[3]
 	}
 	e.parameters.latitude = p2latitude(values[2])
-	e.parameters.width, e.parameters.length = values[6], values[5]
+	if widthWrite {
+		e.parameters.width = values[6]
+	}
+	if lengthWrite {
+		e.parameters.length = values[5]
+	}
 	return nil
 }
 func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) error {

@@ -182,20 +182,22 @@ func p2multiply48(left, right ClassicMatrix48) (out ClassicMatrix48) {
 	}
 	return
 }
+
+// 出生位置只走原1AA660的w1叶，每乘每加落f32；不复用4BA600或绘制w0方向。
+func p2spawnPosition(m ClassicMatrix48, p [3]float32) (out [3]float32) {
+	out[0] = float32(float32(float32(float32(m[3]*p[1])+float32(p[0]*m[0]))+float32(m[6]*p[2])) + float32(m[9]*float32(1)))
+	out[1] = float32(float32(float32(float32(m[1]*p[0])+float32(m[4]*p[1]))+float32(m[7]*p[2])) + float32(m[10]*float32(1)))
+	out[2] = float32(float32(float32(float32(m[2]*p[0])+float32(m[5]*p[1]))+float32(m[8]*p[2])) + float32(m[11]*float32(1)))
+	return
+}
+
 func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
 	p := PRE2Particle{Age: p2store(p2mul(p2unsigned(e.random.next()), p2f(seconds)))}
 	y := p2store(p2signed(e.random.next()))
-	x := p2signed(e.random.next())
-	p.Position = [3]float32{p2store(p2mul(p2mul(x, p2f(e.parameters.width)), p2f(.5))), p2store(p2mul(p2mul(p2f(y), p2f(e.parameters.length)), p2f(.5))), 0}
-	if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(p.Position[:]...) {
-		return p, p2err("发射结果超过有限f32")
-	}
+	x := p2store(p2signed(e.random.next()))
+	p.Position = [3]float32{float32(float32(e.parameters.width*x) * float32(.5)), float32(float32(e.parameters.length*y) * float32(.5)), 0}
 	if e.flags&0x200 == 0 {
-		if e.nodeDomain == ClassicNodeGameArithmetic && !nativeNodeFinite(e.world[:]...) {
-			p.Position = nodeTransformIEEE(e.world, p.Position, true)
-		} else {
-			p.Position = p2transform(e.world, p.Position, true)
-		}
+		p.Position = p2spawnPosition(e.world, p.Position)
 	}
 	latitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.latitude)))
 	longitude := p2store(p2mul(p2signed(e.random.next()), p2f(e.parameters.longitude)))
@@ -220,7 +222,7 @@ func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
 			p.Velocity = p2transform(e.world, p.Velocity, false)
 		}
 	}
-	if e.nodeDomain != ClassicNodeGameArithmetic && (!nativeNodeFinite(p.Position[:]...) || !nativeNodeFinite(p.Velocity[:]...)) {
+	if e.nodeDomain != ClassicNodeGameArithmetic && !nativeNodeFinite(p.Velocity[:]...) {
 		return p, p2err("发射结果超过有限f32")
 	}
 	return p, nil

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | [R63公共PRE2 Gravity](R63-NATIVE-PRE2-GRAVITY-PLAN.md)限定功能门首轮收齐，清理未闭；完整War3 1.27视觉目标继续，KKWE未启动。 |
-| 版本 | 实际[0.17.37](ACCEPTANCE-0.17.37.md)／def1932、CLI／PE .37／AMD64，选源2124保持；后置维护不替代实际构建。 |
-| 阶段 | [根收口](../tmp/r63-native-pre2-gravity-20261030/root/closure-r0.json)记录CPU／fresh race／唯一GPU及真实作者新帧／暖恢复／Save审计／同EXE冷开全部首轮完成；现仅四文档验收维护。 |
-| 基线提交 | 基线`d565db53dc88c77698237bdaed5af3e1257df181`；实际测试／产品来源`def1932b80d00c5be868717c06c77fb099c134ea`，执行时clean、来源保持；HTTP运行该产品，tmp工具各记实源，不预填维护SHA。 |
-| 允许的未提交改动 | 仅新ACCEPTANCE-0.17.37、施工顶部／验收索引、R63计划实际入口、README当前引用四文档；产品／测试／接口／D01／D02／R17及旧报告／gold／expected冻结。 |
-| 本批白名单 | C四文档，根源审后单独串行保存；已验17路径不重开产品或增验证，C沿sol max、不派生。 |
-| 下一步 | 根审并保存四文档收口，再沿已交事实审定渲染后继；不预授新产品／版本或预填未来SHA／通过，不转KKWE。 |
-| 禁做项 | 维护owner不执行Go／gofmt／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不改冻结源码／测试／合同／原件，不文件hash、配置访问、原PE新证或第三方改动；R51旧拒清不重试／绕过。 |
-| 待证假设 | 本轮仅公共Gravity完整采样／有效续态／实际消费，Legacy0数值／F正面改变；另外六参数及RGB／R47／R52／R54／环境灯桥原边界保持。四点GPU为独立输入、非原机配对像素，旧HTTP地图不冒动态Gravity确值，不扩完整FP／NaN payload／CRT证明。 |
-| 最近验证 | [0.17.37报告](ACCEPTANCE-0.17.37.md)：CPU三包六组10主21子／31终态首过4.4693261秒，fresh race31首过10.8644432秒，GPU 1主／1scene／1copy／4点首过3.0791281秒，编译另计。主PID247512／13事件／3作者／暖Scene1→2／Save1审计、同EXE新PID249140冷Save0及两严格Stop通过，根已看三PNG。tmp-r1形成时10721461B／410件／128MiB非实时、共享cache除外；cleanup-r1八候选246090173B保留、unattempted／删除0／未闭，r0求和0按已冻事实更正未重扫。 |
+| 轮次 | [R64公共PRE2 Width／Length与完整出生位置](R64-NATIVE-PRE2-SIZE-PLAN.md)根已审整批实施；完整War3 1.27视觉目标继续，KKWE未启动。 |
+| 版本 | 源码Version .38已落，目标0.17.38；实际产品仍[0.17.37](ACCEPTANCE-0.17.37.md)／def1932、CLI／PE .37／AMD64，不以未构建源码或维护替代实际产品。 |
+| 阶段 | [根整批批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-r0.json)17路径已由三owner完整落齐并冻结；必要静态与A对B表／测试的一次只读源审未见阻断，待根统一源审／串行保存后集中验收。 |
+| 基线提交 | `efc927f167b37babb0d01d342fa6f486a8083cad`为R63验收维护保存点、根交付clean；实际前版产品／CPU／race／GPU仍`def1932b80d00c5be868717c06c77fb099c134ea`。不预填R64实现／验收SHA。 |
+| 允许的未提交改动 | 已完成的批复A7／B4／C6共17路径待根保存，源码／测试及其余合同冻结；本次C仅同步施工顶部。旧R63 test仅实际两处私有调用名适配，want／预算不变，见[补充批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-addendum-r1.json)；旧报告／gold／expected等原件保持。 |
+| 本批白名单 | [批复](../tmp/r64-native-pre2-size-20261030/root/batch-approval-r0.json)17路径完整冻结，无宿主／clock／State或app测试改动。A／C sol max、B terra max，不派生；“三caller”为三属性共壳，不是旧test的两处调用数量。 |
+| 下一步 | 根统一源审／串行保存实现检查点，再集中mdx／render两包5组8主15子／23终态、另GPU 1主／1scene／1copy／4点及真实产品HTTP作者／暖恢复／保存冷开，不为Version增app包。唯一表首相关函数前绑定，不预填实现SHA或功能通过。 |
+| 禁做项 | 三owner停止修改源码／测试或重复静态，C其它五件保持冻结；不独立build／gopls、函数／产品／GPU／HTTP、Git或清理。根统一源审保存及集中验收；不越白名单、不访问配置／文件hash／原PE新证、不改第三方或封存原件，R51旧拒清不重试／绕过。 |
+| 待证假设 | [根几何](../tmp/r64-native-pre2-size-20261030/root/geometry-review-r0.json)仅独立静态推导，[唯一表](../tmp/r64-native-pre2-size-20261030/b/gpu-expected-r0.json)已由B写并A审，待根首相关函数前绑定；无实际设备或函数结果。宿主沿R63共享preF及单次quote不改，只修Position，Velocity／相邻四参数原门保持，未改缺叶不升共同前置。 |
+| 最近验证 | A[七Go单次gofmt exit0](../tmp/r64-native-pre2-size-20261030/a/static-r0.json)，根早前核心源审后无语义变化；B两Go单次gofmt／版本PS单次Parse均exit0，日志b/gofmt-r0.log／b/version-parse-r0.log。[A一次表／两test源审](../tmp/r64-native-pre2-size-20261030/a/gpu-review-r0.json)未见阻断，表9120B／UTC ticks639289195229337442。C仅Version／合同源码复核，无Go／格式；均无独立build／gopls／函数，类型待根集中编译。最近实际限定产品仍[0.17.37报告](ACCEPTANCE-0.17.37.md)，不冒R64功能通过。 |
 
 ## 本次维护更正记录
 

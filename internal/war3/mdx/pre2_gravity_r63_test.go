@@ -180,7 +180,7 @@ func r63GravityTrack(frames []int32, values []float32, mode uint32) *classicTrac
 
 func r63GravityCheck(t testing.TB, d *PRE2Definition, track *classicTrack, time ClassicTime, preF bool, hint *int, word uint32, write bool) {
 	t.Helper()
-	v, w := d.sampleGravity(track, time, preF, hint)
+	v, w := d.sampleParameter(track, time, preF, hint)
 	if w != write || w && math.Float32bits(v) != word {
 		t.Fatal("R63事前caller值/write不同", math.Float32bits(v), w, word, write)
 	}
@@ -575,7 +575,7 @@ func TestR63PRE2GravityLifecycleAndIdentity(t *testing.T) {
 			if f.system.digest(f.system.stamp, ids) != before {
 				t.Fatal("机器int高word污染摘要")
 			}
-			v, write := f.definition.sampleGravity(f.definition.emitters[0].tracks[3], ClassicTime{Sequence: 0, FrameMS: 6}, true, &e.modelTrackCache[3])
+			v, write := f.definition.sampleParameter(f.definition.emitters[0].tracks[3], ClassicTime{Sequence: 0, FrameMS: 6}, true, &e.modelTrackCache[3])
 			if !write || v != 6 || e.modelTrackCache[3] != 2 {
 				t.Fatal("高word改变入口left或输出未规范32位")
 			}

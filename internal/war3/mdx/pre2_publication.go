@@ -45,13 +45,24 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	values := [8]float32{e.parameters.speed, e.parameters.variation, p.Latitude, e.parameters.gravity, e.parameters.rate, e.parameters.length, e.parameters.width, 0}
 	latitudeWrite := false
 	gravityWrite := false
+	lengthWrite, widthWrite := false, false
 	if e.flags&1 != 0 {
 		values[7] = 1
 	}
 	for i, t := range source.tracks {
 		if i == 3 {
 			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
-			values[i], gravityWrite = m.definition.sampleGravity(t, time, node.flags&1 != 0, &e.modelTrackCache[3])
+			values[i], gravityWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[3])
+			continue
+		}
+		if i == 5 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], lengthWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[5])
+			continue
+		}
+		if i == 6 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], widthWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[6])
 			continue
 		}
 		if i == 7 && node.info.VisibilityDomain == PRE2VisibilityGame {
@@ -106,7 +117,12 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 		e.parameters.gravity = values[3]
 	}
 	e.parameters.rate = max(values[4], 0)
-	e.parameters.length, e.parameters.width = values[5], values[6]
+	if widthWrite {
+		e.parameters.width = values[6]
+	}
+	if lengthWrite {
+		e.parameters.length = values[5]
+	}
 	if err := s.publishNodeRuntime(e, node.world, node.sortCenter, node.delta); err != nil {
 		return err
 	}
