@@ -10,7 +10,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
-const Version = "0.17.44"
+const Version = "0.17.45"
 
 type Options struct {
 	ProjectDir string
@@ -41,6 +41,7 @@ type Command struct {
 	BrushEnd         *editdoc.BrushEnd
 	Playback         *PlaybackControl
 	TerrainView      *TerrainViewControl
+	Weather          *WeatherControl `json:",omitempty"`
 	Path             string
 	GameDir          string
 	EditorProfileID  string `json:"EditorProfileID,omitempty"`
@@ -63,6 +64,7 @@ type Job struct {
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
 	Playback                                                    *PlaybackReceipt
+	Weather                                                     *WeatherReceipt
 	TerrainRuntime                                              *TerrainRuntimeSnapshot
 	order, generation                                           uint64
 }
@@ -106,6 +108,7 @@ type Snapshot struct {
 	Playback         PlaybackSnapshot
 	Water            WaterSnapshot
 	Effects          EffectSnapshot
+	Weather          WeatherSnapshot
 	EditorProfile    *sceneimport.EditorProfileInfo
 	TerrainView      TerrainViewSnapshot
 	Blight           *BlightResourceSnapshot

@@ -2,6 +2,18 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R71 Native天气运行输入与所有权
+
+[R71计划](R71-NATIVE-WEATHER-PLAN.md)仅在既有Command增加Action=weather及Weather typed正文，HTTP／MCP共用Submit／worker／owner和memo；现state只加只读Weather摘要，不新增第二API／队列／时钟、地图writer或GUI。Observe归A，app typed正文及资源归C，完整字段见[C接口稿](../tmp/r71-native-weather-20261030/c/plan-r0.md#1-一个command与现有state读面)。
+
+WeatherControl带ExpectedSimulationRevision及Add／Enable／Remove／Host四选一。首次Initial明确EmptyPoolSeed／TextureRelativeQuality，0 seed合法；Add为RectNative原四槽、四原字节EffectID和逐真新建NewEmitterSeeds，区域handle为同Doc opaque uint64而非PE句柄ABI。Host带ManagerGate／有序PresentedGridIDs／EmissionQuality／UseOwnerStep及Step *float32；默认外部重放，nil≠0，UseOwnerStep=true与显式Step互斥。true只复用当前Active owner轮现hostWall的原f32秒差，不经shore ms桥／MDX speed／seek／paused、不另lastNow。camera／capture／reframe无Step；ManagerGate=false既不推进也不画oldAlive，且不改引用／随机／pool。
+
+A纯包按[A接口](../tmp/r71-native-weather-20261030/a/a-kernel-plan-r0.md#2-最小内部类型与api草案)提供Compile现gamedata值、New、DescribeAdd、ApplyCall、Host、RebaseTerrain、Clone、Freeze／BuildGeometry、Info／Close。只有真新建消费私有seed，另共享空池流独立；Clone保实际两RNG／slot／free／carry／数组序，不能用seed重生。C描述needs后只准备实际源；B单preparedBind暂存资源，A当前态先核后局部Apply，再按真实Created／Retired无错交换，不每Call全clone或装回旧oldAlive。
+
+只读ModelFrameInput.Weather带原grid／emitter／alive顺序及Doc／作者／TerrainOrder／generation／Simulation／sample／输入位置，B用同View成对12＋16矩阵消费VIEW四角，禁止重复World／View。WeatherSampleHash与最小统计沿现实际packet／completion／Present发布，Prepare不冒run／token；旧flight持旧正文，逻辑Remove不立即销毁其资源。无模型也采样天气，不新增天气时钟或来源hash版本。
+
+地形取旧surface与新AfterSurface，候选四角逐Z bits过滤后Rebase，新HeightAt不可捕获旧d.schedule；完整warm与Save／冷重放边界见[D-02](EDIT-SAVE-DEPENDENCIES.md#r71-天气派生恢复与保存边界)。本合同已随[根整批批复](../tmp/r71-native-weather-20261030/root/batch-approval-r0.json)进入实施；阶段只见施工表，不宣称本轮已运行。
+
 ## R70 DNC Game／Legacy颜色内部入口
 
 [R70计划](R70-NATIVE-DNC-COLOR-PLAN.md)保`mdx.SampleLightColor`原签名及KKWE语义，新增同签名`SampleLightColorGame(track *Track, pose PreviewPose, globals []uint32, fallback [3]float32, intensity float32) [3]float32`。二者共用原取样／插值、静态RGB、动画BGR、强度系数与输出循环，只对Game动画六通道用原比较后F(F(v×255)+512)取`low8(bits>>14)`；旧动画x87叶保持，不新增NaN替身、外部源资格或通用packer替换。

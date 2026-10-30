@@ -460,12 +460,14 @@ func mcpTools() []mcpTool {
 	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin, compositeBegin}}
 	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
-	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = []string{"open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}
+	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = []string{"open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather"}
 	command["properties"].(map[string]any)["Special"] = specialCommandSchema()
+	command["properties"].(map[string]any)["Weather"] = weatherCommandSchema()
 	command["allOf"] = []any{
 		map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}},
 		map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "special.edit"}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{"Special"}, "not": map[string]any{"anyOf": []any{map[string]any{"required": []string{"Edit"}}, map[string]any{"required": []string{"BrushBegin"}}, map[string]any{"required": []string{"BrushStamp"}}, map[string]any{"required": []string{"BrushEnd"}}, map[string]any{"required": []string{"Playback"}}, map[string]any{"required": []string{"TerrainView"}}}}}, "else": map[string]any{"not": map[string]any{"required": []string{"Special"}}}},
 	}
+	command["allOf"] = append(command["allOf"].([]any), map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "weather"}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{"Weather"}}})
 	return []mcpTool{
 		{"v3_special_read", "读取同Doc/revision/order的当前特殊地形与真实Native已知摘要", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
 		{"v3_special_choices", "读取受信热C候选及明确不可用原因", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
@@ -498,6 +500,11 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 			}
 		}
 		return nil
+	}
+	if cmd.Action == "weather" {
+		if err := decodeWeatherShape(find(outer, "Weather"), cmd.Weather); err != nil {
+			return cmd, err
+		}
 	}
 	if r := find(outer, "Special"); len(r) > 0 {
 		if cmd.Action != "special.edit" {

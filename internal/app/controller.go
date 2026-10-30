@@ -36,6 +36,7 @@ type event struct {
 	err             error
 	playback        *work
 	terrainView     *work
+	weather         *weatherWork
 	reply           chan error
 	modelClock      *playbackClock
 	modelRecovery   *render.ModelRecoveryState
@@ -110,6 +111,9 @@ type Controller struct {
 	playbackMemoOrder                        []string
 	terrainViewMemos                         map[string]terrainViewMemo
 	terrainViewMemoOrder                     []string
+	weather                                  WeatherSnapshot
+	weatherMemos                             map[string]weatherMemo
+	weatherMemoOrder                         []string
 	runtime                                  *ProcessRuntime
 	fx                                       *effectDocument
 	effects                                  EffectSnapshot
@@ -166,7 +170,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view":
+	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -184,6 +188,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneTerrainViewCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneWeatherCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := clonePlaybackCommand(&cmd); err != nil {
@@ -316,6 +323,10 @@ func (c *Controller) worker() {
 			}
 			if item.command.Action == "terrain.view" {
 				c.queueTerrainView(item)
+				continue
+			}
+			if item.command.Action == "weather" {
+				c.queueWeather(item)
 				continue
 			}
 			state := doc.State()
@@ -848,6 +859,9 @@ func (c *Controller) Tick() error {
 				docID = currentDoc.State().DocID
 			}
 			if !eventStillCurrent(value, current, docID) {
+				if value.weather != nil {
+					value.weather.closeUnused()
+				}
 				installation := value.doc != nil
 				c.closeCandidate(value.doc)
 				c.updateJob(value.job, func(j *Job) { j.Status = "failed"; j.Error = "打开结果已过期" })
@@ -868,6 +882,15 @@ func (c *Controller) Tick() error {
 			}
 			if value.terrainView != nil {
 				err := c.acceptTerrainView(value)
+				if err != nil {
+					c.fail(value.job, err)
+				}
+				value.reply <- err
+				continue
+			}
+			if value.weather != nil {
+				err := c.acceptWeather(value)
+				value.weather.closeUnused()
 				if err != nil {
 					c.fail(value.job, err)
 				}
@@ -1170,6 +1193,14 @@ func (c *Controller) install(e event) (result error) {
 		}
 		clockFixed = clockOwned - objects
 	}
+	var restoredWeather *weatherDocument
+	commitWeather, abortWeather := func() {}, func() {}
+	weatherPublished := false
+	defer func() {
+		if !weatherPublished && abortWeather != nil {
+			abortWeather()
+		}
+	}()
 	commitInstallation := func(effects *effectDocument, commitFX func()) error {
 		c.mu.Lock()
 		// GPU准备期间Open仍可更代；发布前同锁重核Q，冲突只关闭候选，旧owner保持。
@@ -1178,6 +1209,15 @@ func (c *Controller) install(e event) (result error) {
 			return errors.New("登记期间generation/恢复实际Q改变，旧owner保持")
 		}
 		commitFX()
+		// 暖恢复只换一次完整checkpoint；旧flight仍持独立冻结正文及资源lease。
+		if oldEffects != nil && oldEffects.weather != nil {
+			oldEffects.weather.system.Close()
+		}
+		if effects != nil {
+			effects.weather = restoredWeather
+		}
+		commitWeather()
+		weatherPublished = true
 		publishTerrainMirror(prepared, surfacePlan, acceptedTerrain)
 		c.surface, c.surfaceBase, c.cliffCatalog = surface, nil, cliffCatalog
 		// 冷换代后旧scene不再产生结果；保留作者已提交事实，不能永久占住等待窗口或假完成。
@@ -1216,11 +1256,14 @@ func (c *Controller) install(e event) (result error) {
 		clock.installed(c.ownerNow)
 		c.playback = clock
 		c.fx = effects
+		c.weather = weatherSummary(effects)
 		if !sameDoc {
 			c.playbackMemos = nil
 			c.playbackMemoOrder = nil
 			c.terrainViewMemos = nil
 			c.terrainViewMemoOrder = nil
+			c.weatherMemos = nil
+			c.weatherMemoOrder = nil
 		}
 		c.scene = nextScene
 		if sameDoc {
@@ -1297,6 +1340,9 @@ func (c *Controller) install(e event) (result error) {
 			}
 		}
 		if err == nil {
+			restoredWeather, commitWeather, abortWeather, err = c.stageWeatherRecovery(r, oldEffects, prepared, sameDoc, e.generation)
+		}
+		if err == nil {
 			_, err = c.runtime.installEffects(c.ctx, prepared, oldEffects, commitInstallation)
 		}
 	} else {
@@ -1363,6 +1409,7 @@ func (c *Controller) state(forRead bool) Snapshot {
 	blocked := c.renderBlocked
 	s := Snapshot{Playback: c.playback.snapshot(c.renderBlocked || c.playback != nil && (c.playback.dirty || c.playback.readyRevision != c.playback.revision)), Version: Version, Loading: c.loading, LoadGeneration: c.generation, Stage: c.stage, LastError: c.lastError, Camera: c.camera, Tool: c.tool, SelectedProfile: c.selected, Brush: c.brush, HostLifecycle: c.lifecycle, LastJobID: c.lastJob, Closed: c.closed}
 	s.Effects = c.effects
+	s.Weather = c.weather
 	for i, value := range c.effects.ShoreScalars {
 		if value != nil {
 			copy := *value
@@ -1451,6 +1498,11 @@ func (c *Controller) Job(id string) (Job, bool) {
 	if j.Playback != nil {
 		v := *j.Playback
 		j.Playback = &v
+	}
+	if j.Weather != nil {
+		v := *j.Weather
+		v.Diagnostics = append([]string(nil), v.Diagnostics...)
+		j.Weather = &v
 	}
 	if j.TerrainRuntime != nil {
 		v := *j.TerrainRuntime
@@ -1603,6 +1655,9 @@ func (c *Controller) Close() error {
 	for {
 		select {
 		case e := <-c.events:
+			if e.weather != nil {
+				e.weather.closeUnused()
+			}
 			if e.doc != nil && e.doc != d {
 				err = errors.Join(err, e.doc.Close())
 			}
@@ -1611,6 +1666,14 @@ func (c *Controller) Close() error {
 			}
 		default:
 			if c.runtime != nil && c.fx != nil {
+				err = errors.Join(err, c.runtime.run(context.Background(), func() error {
+					// 与在途Host／Native输入共用FIFO，退出正文后才关闭同一System。
+					if c.fx.weather != nil {
+						c.fx.weather.system.Close()
+						c.fx.weather = nil
+					}
+					return nil
+				}))
 				err = errors.Join(err, c.runtime.retireEffects(context.Background(), c.fx))
 			}
 			modelCredit.release()
@@ -1621,6 +1684,7 @@ func (c *Controller) Close() error {
 			c.mu.Lock()
 			c.fx = nil
 			c.effects = EffectSnapshot{}
+			c.weather = WeatherSnapshot{}
 			// worker和安装事件均已退场，才解除完整尾/旧CP/阶段根的最后C持有。
 			for _, credit := range c.terrainBudget.work {
 				if credit != nil {

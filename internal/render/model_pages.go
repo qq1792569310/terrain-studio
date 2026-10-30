@@ -30,19 +30,21 @@ type modelStoragePage struct {
 	bytes uint64
 }
 type modelPacketPage struct {
-	busy           bool
-	epoch          uint64
-	uniform        rendering.SceneResourceRef
-	storage        []modelStoragePage
-	bindings       map[nativeBindingKey]rendering.SceneResourceRef
-	waterBindings  map[waterBindingKey]rendering.SceneResourceRef
-	cliffBindings  map[cliffBindingKey]rendering.SceneResourceRef
-	pre2Bindings   map[waterBindingKey]rendering.SceneResourceRef
-	pre2Geometry   map[AssetKey]pre2GeometryRef
-	pre2Bytes      uint64
-	ribbonBindings map[waterBindingKey]rendering.SceneResourceRef
-	ribbonGeometry map[AssetKey]ribbonGeometryRef
-	ribbonBytes    uint64
+	busy            bool
+	epoch           uint64
+	uniform         rendering.SceneResourceRef
+	storage         []modelStoragePage
+	bindings        map[nativeBindingKey]rendering.SceneResourceRef
+	waterBindings   map[waterBindingKey]rendering.SceneResourceRef
+	cliffBindings   map[cliffBindingKey]rendering.SceneResourceRef
+	pre2Bindings    map[waterBindingKey]rendering.SceneResourceRef
+	pre2Geometry    map[AssetKey]pre2GeometryRef
+	pre2Bytes       uint64
+	ribbonBindings  map[waterBindingKey]rendering.SceneResourceRef
+	ribbonGeometry  map[AssetKey]ribbonGeometryRef
+	ribbonBytes     uint64
+	weatherBindings map[waterBindingKey]rendering.SceneResourceRef
+	weatherGeometry map[AssetKey]pre2GeometryRef
 }
 type modelPageLease struct {
 	once               sync.Once
@@ -115,6 +117,9 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		for _, ref := range page.ribbonBindings {
 			refs = append(refs, ref)
 		}
+		for _, ref := range page.weatherBindings {
+			refs = append(refs, ref)
+		}
 		if err := r.retire(refs); err != nil {
 			r.releaseModelPage(page)
 			return nil, err
@@ -124,6 +129,7 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 		clear(page.cliffBindings)
 		clear(page.pre2Bindings)
 		clear(page.ribbonBindings)
+		clear(page.weatherBindings)
 		page.epoch = r.target.epoch
 	}
 	if !page.uniform.Valid() {

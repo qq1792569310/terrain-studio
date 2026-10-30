@@ -186,6 +186,10 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
 	}
+	if err = r.appendWeatherRuns(&pass, page, r.modelFrame.weather); err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
+		return nil, err
+	}
 	if r.token == math.MaxUint64 {
 		return nil, fmt.Errorf("帧token耗尽")
 	}
@@ -234,6 +238,12 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	}
 	if sample.blight != nil {
 		f.receipt.BlightSampleHash = sample.blight.hash
+	}
+	if sample.weather != nil {
+		f.receipt.WeatherSampleHash = sample.weather.hash
+		r.status.Weather = sample.weather.stats
+		r.status.Weather.PacketToken = id.Token
+		r.status.Weather.Runs = uint64(len(sample.weather.draws))
 	}
 	for _, name := range r.requestOrder {
 		c := r.captures[name]

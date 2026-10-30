@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R70／0.17.44 Game DNC动画RGB限定验收收口；完整原生视觉未完成，KKWE未启动。 |
+| 轮次 | R71／目标0.17.45 完整Native天气视觉消费者；R70验收维护已保存，完整原生视觉未完成，KKWE未启动。 |
 | 版本 | 实际已验[0.17.44](ACCEPTANCE-0.17.44.md)／64d9eb7，CLI／PE .44／AMD64，21292544B／UTC ticks639289602312189577；产品／测试／runner均0修复。 |
-| 阶段 | 14路径实现已保存，CPU／fresh race各11终态、唯一GPU函数及runner三点、实际作者／暖Save审计／同EXE冷开全部首轮通过。当前仅六文档收口，产品／测试／工具冻结；R71天气仍只tmp完整设计。 |
-| 基线提交 | 基线`3c79a57d1ad77fe1eb884559488ad294528a6c71`；实际测试／产品源`64d9eb715604ccf633b5f4e2f37d27b534f45585`，执行前后clean保持。维护不替换实际来源，R69原件保持封存。 |
-| 允许的未提交改动 | 仅[本轮六文档维护](../tmp/r70-native-dnc-color-20261030/root/acceptance-doc-grant-r0.json)与已授R71 tmp设计；产品／测试／工具、两R17、旧报告／计划／gold不改，未授天气产品或新版本字面量。 |
-| 本批白名单 | 新ACCEPTANCE-0.17.44、施工顶部／验收索引、R70计划实际入口、INTERFACES对应合同、D-01对应合同、README入口；C sol max，不派生。 |
-| 下一步 | 根源审并串行保存本批六文档，封存R70；继续R71完整Native天气的A／B／C临时消费设计，覆盖有序Add／Enable／Remove、真实Step／双RNG／资源／高度重基／旧flight／保存冷开，根整批审定前不写产品。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、config／注册表、原PE／IDA新采或派生；根仅串行保存本批六文档。R71只tmp，不重编未变SPV／旧雾矩阵，不新造框架或Add-only替代模块。 |
-| 待证假设 | Game动画六通道SSE与旧KKWE域已限定验证；公开Prepare与B直接同源采样GPU分层，不以HTTP旧图冒byte65确值。动态DNC属性0同实例时基、完整天气／附件、FP／NaN payload和原机配对视觉仍未验，不外推总目标完成。 |
-| 最近验证 | [根事实](../tmp/r70-native-dnc-color-20261030/root/acceptance-facts-r0.json)：CPU11首过3.0645639秒、fresh race11首过6.1775529秒，GPU函数／runner首过1scene／1图copy／三点2.6226212秒。主17事件／作者2、3、4／暖Scene2／Save1，审计26成员／8普通对象／512前缀，冷新PID6事件／Save0、双严格Stop；根已看四PNG。 |
+| 阶段 | A22／B12／C22共56路径完整实现与owner静态均READY，根已收束生产、直接测试及接口源码审阅；尚待统一保存实现检查点与集中验收，本轮函数／产品运行0。 |
+| 基线提交 | R70验收维护已保存`bd6cd4bbc6ae7200310f730212c8befbc74e9030`，根给clean；实际产品仍`64d9eb715604ccf633b5f4e2f37d27b534f45585`／.44，文档维护不替换实际构建来源。 |
+| 允许的未提交改动 | 仅[批复56路径](R71-NATIVE-WEATHER-PLAN.md#4-整批精确56路径)及本轮已授tmp产物；Observe归A，C负责app／sceneimport／六合同。两R17、R70及更早封存原件冻结。 |
+| 本批白名单 | A22／B12／C22共56项按[根批复](../tmp/r71-native-weather-20261030/root/batch-approval-r0.json)逐路径执行；不越owner，不派生。 |
+| 下一步 | 根串行保存56路径完整实现，再集中五包CPU／fresh race各30终态、唯一GPU两scene／三copy／13检查及实际HTTP天气／作者新帧／暖Save审计／同EXE新PID明确冷重放。 |
+| 禁做项 | owner已冻结，不再格式／build／gopls或执行函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采／派生；根仅串行保存后按既定预算集中验收，不造新地图／队列／钱包。 |
+| 待证假设 | 原四叶已闭，现显式Native输入／双RNG／资格／quality边界清楚；UseOwnerStep只复用现hostWall原秒差，nil≠0，ManagerGate=false既不Step也不画oldAlive。实际资源／完整运行／高度／draw／旧flight／恢复仍待本轮验证；动态DNC／附件、原FP／payload和原机配对视觉独立保界。 |
+| 最近验证 | ABC完整READY，根源码审阅已收束；[唯一表冻结](../tmp/r71-native-weather-20261030/root/input-freeze-r0.json)记25357B／ticks639289628826393975已由A／根审定。[既有reader资源准备](../tmp/r71-native-weather-20261030/root/native-weather-selected-r0.json)只冻结真实SLK／RAlr／SNls／BLP来源，不冒新消费者通过；C[关停FIFO](../tmp/r71-native-weather-20261030/c/close-review-r1.json)、[固定原级mip](../tmp/r71-native-weather-20261030/c/mip-review-r2.json)、[高度nil／0子](../tmp/r71-native-weather-20261030/c/height-test-review-r3.json)必要格式均0，未运行函数。实际验收仍[.44](ACCEPTANCE-0.17.44.md)。 |
 
 ## 本次维护更正记录
 

@@ -49,10 +49,13 @@ func (r *ProcessRuntime) beginHostRound(ctx context.Context, now time.Time) erro
 	}
 	return r.run(ctx, func() error {
 		increment := int32(0)
+		seconds := float32(0)
+		hasDelta := !r.hostWall.IsZero()
 		if !r.hostWall.IsZero() {
 			if now.Before(r.hostWall) {
 				return errors.New("宿主shore增量时基倒退")
 			}
+			seconds = float32(float64(now.Sub(r.hostWall)) / float64(time.Second))
 			ms := now.Sub(r.hostWall) / time.Millisecond
 			if ms > math.MaxUint32 {
 				return errors.New("宿主shore增量超过DWORD域")
@@ -68,6 +71,7 @@ func (r *ProcessRuntime) beginHostRound(ctx context.Context, now time.Time) erro
 			return err
 		}
 		r.hostWall, r.hostIncrementMS = now, increment
+		r.weatherDelta, r.weatherDeltaPresent = seconds, hasDelta
 		return nil
 	})
 }

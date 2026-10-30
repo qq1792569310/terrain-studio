@@ -315,8 +315,18 @@ func (c *Controller) advanceModels(now time.Time) error {
 	if c.runtime != nil && c.fx != nil && c.playback != nil {
 		stamp := mdx.PRE2ClockStamp{DocID: c.fx.docID, Revision: c.fx.revision, TerrainOrder: c.fx.terrainOrder, SimulationRevision: c.playback.revision, SampleSerial: c.playback.lastSerial, CameraRevision: c.camera.Revision}
 		paused := frozen || c.playback.paused
+		fx := c.fx
 		c.mu.Unlock()
 		err = c.runtime.globalStep(c.ctx, now, paused, stamp)
+		if err == nil {
+			var summary WeatherSnapshot
+			summary, err = c.runtime.weatherHostRound(c.ctx, fx, stamp, !frozen)
+			if err == nil {
+				c.mu.Lock()
+				c.weather = summary
+				c.mu.Unlock()
+			}
+		}
 	} else {
 		err = c.playback.advance(now, frozen)
 		c.mu.Unlock()
@@ -354,6 +364,7 @@ func (c *Controller) prepareModelFrame() error {
 		c.mu.Lock()
 		c.playback = &candidate
 		c.effects = effects
+		c.weather = effects.Weather
 		c.mu.Unlock()
 		prepareErr := r.PrepareModelFrame(input)
 		if err = c.runtime.modelFrameResult(c.ctx, fx, input, prepareErr); err != nil {

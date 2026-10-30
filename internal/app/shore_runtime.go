@@ -59,6 +59,7 @@ type effectDocument struct {
 	textures                  map[render.AssetKey]render.TextureAsset
 	shore                     *sceneimport.PreparedShore
 	schedule                  *cliff.State
+	weather                   *weatherDocument
 	objects                   map[render.ObjectID]effectModel
 	scalarObjects             map[render.ObjectID]scalarObjectState
 	scalarBytes               uint64
@@ -684,6 +685,9 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		}
 		scalarBytes, err := r.measureScalarBytes(&proposed)
 		if err != nil {
+			return err
+		}
+		if err = rebaseWeather(d, change); err != nil {
 			return err
 		}
 		tx.Commit()

@@ -30,6 +30,7 @@ type ShoreMaintenanceEvent struct {
 }
 
 type EffectSnapshot struct {
+	Weather                                               WeatherSnapshot
 	Ribbon                                                RibbonRuntimeSnapshot
 	Present                                               bool
 	SystemDigest                                          [32]byte
@@ -119,8 +120,8 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			return errors.New("效果发布Doc/相机身份无效")
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
-		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision {
-			if !d.hasPreparedModels() {
+		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision && weatherBundleCurrent(d, b.input) {
+			if !d.hasPreparedModels() && d.weather == nil {
 				input, status = b.input, b.status
 				*clock = *b.clock
 				return nil
@@ -409,12 +410,17 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
 		input.ScalarResults = scalarResults
+		input.Weather = freezeWeather(d, stamp)
 		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated
 		status.ShoreScalars = shoreScalars
+		status.Weather = weatherSummary(d)
+		if status.Weather.Initialized {
+			status.Weather.SampleSerial = stamp.SampleSerial
+		}
 		savedClock := *clock
 		d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &savedClock}
 		return nil

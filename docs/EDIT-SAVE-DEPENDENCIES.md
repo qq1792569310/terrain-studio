@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
+## R71 天气派生恢复与保存边界
+
+[R71合同](R71-NATIVE-WEATHER-PLAN.md)的Native运行命令不改作者Revision，不写W3I WeatherID／W3R／Weather.slk／纹理或未知尾；不调用PatchWeatherID，不新增隐藏事件数据库／save-game。Save沿原作者与派生保存成员，独立归档审计必须核未授权成员仍原字节。
+
+天气是高度的直接视觉派生：同一已接纳TerrainPlan以旧surface和新的AfterSurface、ChangedSurfaceCells四角候选逐Position.Z bits筛真实变化，含坡道／崖扩展及共边／最大边界。HeightAt必须指新同版surface，不在切schedule前读旧d.schedule重算旧高；A只更新受影响512格／transform，不重建manager、重种或统一平移已出生world粒子。Undo／Redo／复合提交用同一路径，失败保作者和实际渲染错误，旧图不冒新revision。
+
+同Doc checkpoint完整保区域handle／引用／顺序、inactive／错ID残留、alive／slot/free/carry、两RNG实际状态、输入位置和UseOwnerStep／资格／quality；新renderer只重装同源与冻结视图，不重放已接纳Step。每Call不clone整个live态，前置失败只退候选，接纳后GPU失败保当前状态；旧flight持原资源至最后lease／真实完成。CloseDoc只释放本scope，不重置别的Doc／Process随机。
+
+新PID先从保存地图验证作者／原资源、无运行天气，再由调用者明确重放外部有序调用／seed／Host输入。只有同初始地形及同序地形变化和输入才可比较暖粒子；从最终保存地形重新出生是独立冷起点，须事前冷expected，不拿暖got回填或冒同相位像素。本合同已整批批准实施；运行态不进入作者保存写集，实际验收仍待根集中执行。
+
 ## R46 Game普通节点hint的暖冷与保存合同
 
 [R46计划](R46-GAME-NODE-HINT-PLAN.md)使普通无Ribbon实例沿现目录持节点hint／结果，派生沿effectModel，有Ribbon沿原候选唯一持有。相同来源／代次的变换更新保hint，删除重建、来源替换或新Doc冷建；实际World／Camera进入下一pose，作者历史与节点运行历史分开。

@@ -29,6 +29,9 @@ type ResourceSource struct {
 }
 
 func SameResources(a, b *Prepared) bool {
+	if a != nil && b != nil && !sameWeatherResources(a.Weather, b.Weather) {
+		return false
+	}
 	if a == nil || b == nil || a.EditorProfile.Info() != b.EditorProfile.Info() || !sameShoreResources(a.Shore, b.Shore) || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}

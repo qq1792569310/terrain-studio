@@ -23,6 +23,7 @@ type sceneData struct {
 	shade                                    *shadeData
 	water                                    *waterData
 	waterResources                           *TerrainWaterBinding
+	weather                                  weatherCatalog
 	cliffs                                   *cliffData
 	blight                                   *blightData
 	environment                              EnvironmentState
@@ -699,7 +700,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.status.Stats.GeometryCreated += uint64(createdGeometry)
 	r.status.Stats.GeometryRetired += uint64(oldGeometry)
 	r.status.Stats.ChangedChunks = uint64(len(terrain.chunks))
-	r.status.Stats.TextureAssets = uint64(len(s.textures))
+	r.status.Stats.TextureAssets = uint64(len(s.textures) + len(s.weather.images))
 	r.status.ShadowUpdate = shadow.stats
 	r.status.CliffUpdate = cliffCandidate.stats
 	if blightCandidate != nil {

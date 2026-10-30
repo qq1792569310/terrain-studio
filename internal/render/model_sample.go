@@ -40,6 +40,7 @@ type classicFrame struct {
 	terrain                                                    terrainBoundary
 	pre2                                                       *pre2Frame
 	ribbon                                                     *ribbonFrame
+	weather                                                    *weatherFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -132,6 +133,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	if err = r.prepareRibbonFrame(input, f); err != nil {
+		return err
+	}
+	if err = r.prepareWeatherFrame(input.Weather, f); err != nil {
 		return err
 	}
 	derived, tokens, err := r.prepareDerivedModels(input, f, digest)
@@ -299,6 +303,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	r.status.Models = f.stats
 	r.status.PRE2 = PRE2FrameStats{}
 	r.status.Ribbon = RibbonFrameStats{}
+	r.status.Weather = WeatherFrameStats{}
+	if f.weather != nil {
+		r.status.Weather = f.weather.stats
+	}
 	if f.ribbon != nil {
 		r.status.Ribbon = f.ribbon.stats
 	}

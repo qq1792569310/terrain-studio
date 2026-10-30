@@ -83,6 +83,7 @@ type Prepared struct {
 	Cliffs               *PreparedCliffs
 	Water                *PreparedWater
 	Shore                *PreparedShore
+	Weather              *PreparedWeather
 	WaterPreparation     PreparationFact
 	GameDir              string
 	Scene                render.InitialScene
@@ -227,6 +228,9 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 		return nil, errors.New("同文档恢复特殊地形原序/准入/实际资源改变")
 	}
 	if err = retainModelSourceOrder(previous, fresh); err != nil {
+		return nil, err
+	}
+	if err = RetainWeatherResources(ctx, doc, previous, fresh); err != nil {
 		return nil, err
 	}
 	if previous.Cliffs != nil && fresh.Cliffs != nil && !previous.TopologyReady() {

@@ -26,6 +26,8 @@ type ProcessRuntime struct {
 	animationCached          bool
 	hostWall                 time.Time
 	hostIncrementMS          int32
+	weatherDelta             float32
+	weatherDeltaPresent      bool
 	ownerWorkspace           uint64
 	prototypes               map[render.LogicalSourceKey]effectPrototype
 	nextPrototype, nextModel uint64

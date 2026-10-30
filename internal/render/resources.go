@@ -40,18 +40,19 @@ type bindingKey struct {
 	textures [4]AssetKey
 }
 type viewGPU struct {
-	target, color   rendering.SceneResourceRef
-	epoch           uint64
-	pipelines       map[pipelineKey]rendering.SceneResourceRef
-	bindings        map[bindingKey]rendering.SceneResourceRef
-	textureBindings map[AssetKey]map[bindingKey]bool
-	refs            []rendering.SceneResourceRef
-	nativePipelines map[nativePipelineKey]rendering.SceneResourceRef
-	pre2Pipelines   map[nativePipelineKey]rendering.SceneResourceRef
-	ribbonPipelines map[nativePipelineKey]rendering.SceneResourceRef
-	waterPipelines  map[uint32]rendering.SceneResourceRef
-	cliffPipelines  map[cliffPipelineKey]rendering.SceneResourceRef
-	blightPipeline  rendering.SceneResourceRef
+	target, color    rendering.SceneResourceRef
+	epoch            uint64
+	pipelines        map[pipelineKey]rendering.SceneResourceRef
+	bindings         map[bindingKey]rendering.SceneResourceRef
+	textureBindings  map[AssetKey]map[bindingKey]bool
+	refs             []rendering.SceneResourceRef
+	nativePipelines  map[nativePipelineKey]rendering.SceneResourceRef
+	pre2Pipelines    map[nativePipelineKey]rendering.SceneResourceRef
+	weatherPipelines map[nativePipelineKey]rendering.SceneResourceRef
+	ribbonPipelines  map[nativePipelineKey]rendering.SceneResourceRef
+	waterPipelines   map[uint32]rendering.SceneResourceRef
+	cliffPipelines   map[cliffPipelineKey]rendering.SceneResourceRef
+	blightPipeline   rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -234,6 +235,9 @@ func (v *viewGPU) allRefs() []rendering.SceneResourceRef {
 		out = append(out, ref)
 	}
 	for _, ref := range v.pre2Pipelines {
+		out = append(out, ref)
+	}
+	for _, ref := range v.weatherPipelines {
 		out = append(out, ref)
 	}
 	for _, ref := range v.ribbonPipelines {

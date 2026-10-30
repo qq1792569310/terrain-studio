@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R71 完整Native天气独立阶段合同
+
+[R71计划](R71-NATIVE-WEATHER-PLAN.md)以有序Add／Enable／Remove与明确Host输入消费真实Weather.slk／纹理，保原512格、类别复用／effectID查找、完整引用退出／swap-last、双随机、容量／slot／carry／oldAlive和头尾，不以W3I／W3R文件序或无producer为算法替身。默认disabled／ManagerGate／呈现资格／暂停输入分开；ManagerGate=false既不Step也不画oldAlive，不产生退休，true＋nil可重现旧状态，真正0仍走原0步。
+
+A输出原有序VIEW四角／UV／ARGB／索引，B只用成对投影，独立天气run不入GEOS CRT或按材质重排。原cfg0=9固定Unshaded／NoDepthWrite／LEQUAL，UseFog独立，0xE和实际filter0..5不借PRE2自动位；合法几何IEEE沿现逐顶点安全处置，不称原GPU异常像素已证。[共享层LOD bias裁定](../tmp/r71-native-weather-20261030/root/bias-decision-r0.json)采用原字bf004189的静态链推论，原shader／SPV不改、不重编。
+
+资源依据真正Created／Retired维护，空池／inactive／隐藏不等于删除。旧flight保snapshot／geometry／纹理，真实completion后才退休；同sample的WeatherSampleHash／统计不能将Prepare标成draw或沿用旧非空hash。真实地形H7／坡道／崖变化只重算受影响均高／transform，world oldAlive保P／V，不能平移旧粒子造新高度差异。
+
+固定CPU／fresh race五包15主15子／30终态；唯一GPU拟两scene／三copy／13检查，合法输入和独立控点须首函数前冻结，当前未运行。C真实资源读取、B直接同源构造GPU与HTTP生命周期分层，原机视觉／FOW／整游戏随机现场不冒完成；实际阶段只见施工表。
+
 ## R70 Game DNC动画RGB消费合同
 
 [R70计划](R70-NATIVE-DNC-COLOR-PLAN.md)仅在正式Game冷准备选择77EFE0的六通道逐f32动画量化，旧KKWE入口／静态RGB／强度／分量序保持；Terrain／Unit不是日夜槽，EditorProfile不决定颜色域。新byte65／旧64自然进入原Environment及672B页／完整frame摘要，不升node v8、source轴／ABI或shader／SPV／布局。

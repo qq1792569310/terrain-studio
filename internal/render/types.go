@@ -8,6 +8,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/water"
+	"terrainstudiokaijuv3/internal/war3/weather"
 
 	"kaijuengine.com/rendering"
 )
@@ -139,6 +140,17 @@ type TextureAsset struct {
 	NativeSamplerFlags uint32
 }
 
+// WeatherTextureBinding 是同一次资源准备所拥有的原级纹理；质量与出生倍率分开。
+type WeatherTextureBinding struct {
+	ProfileID       uint64
+	Profile         *weather.Profile
+	Texture         TextureAsset
+	Source          LogicalSourceKey
+	SourceMip       uint32
+	RelativeQuality uint32
+	IsBLP, HasMips  bool
+}
+
 // ShadeSource描述SavedSHD基础接收子链；固定bshd通过独立不可变mask和对象目录贡献。
 // LUT行0/1是Terrain，行2/3是Object；每个元素均为未预乘RGBA8。
 type ShadeSource struct {
@@ -267,6 +279,7 @@ type ModelFrameInput struct {
 	GlobalElapsedMS                  uint32
 	Times                            ModelTimeSource
 	Water                            *WaterFrameInput
+	Weather                          *weather.RenderSnapshot
 	PRE2                             *mdx.PRE2RenderSnapshot
 	PRE2Bindings                     PRE2BindingSource
 	PRE2ObjectInstances              map[ObjectID]uint64
@@ -508,6 +521,7 @@ type Receipt struct {
 	WaterSampleHash            AssetKey
 	CliffSampleHash            AssetKey
 	BlightSampleHash           AssetKey
+	WeatherSampleHash          AssetKey
 	TerrainDerivedHash         AssetKey
 }
 
@@ -570,6 +584,13 @@ type RibbonFrameStats struct {
 	Vertices, WordIndices, OwnedBytes uint64
 }
 
+// 采样正文与实际packet分别标身份，不能把准备数量冒作真实GPU执行。
+type WeatherFrameStats struct {
+	SampleSerial, PacketToken             uint64
+	Emitters, LiveParticles, Heads, Tails uint64
+	Vertices, Indices, Runs               uint64
+}
+
 type Status struct {
 	DocID                                                                 string
 	Scene, AppliedRevision, LastToken                                     uint64
@@ -579,6 +600,7 @@ type Status struct {
 	Models                                                                ModelFrameStats
 	PRE2                                                                  PRE2FrameStats
 	Ribbon                                                                RibbonFrameStats
+	Weather                                                               WeatherFrameStats
 	Water                                                                 WaterFrameStats
 	Cliffs                                                                CliffFrameStats
 	CliffUpdate                                                           CliffUpdateStats
