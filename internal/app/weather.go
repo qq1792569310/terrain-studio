@@ -206,7 +206,8 @@ func (c *Controller) acceptWeather(e event) error {
 		return errors.New("天气接纳所需运行根或画面未就绪")
 	}
 	state := doc.State()
-	if state.DocID != cmd.DocID || state.Revision != cmd.ExpectedRevision || p != w.prepared || d != w.document || d.terrainOrder != w.order || cmd.Weather.ExpectedSimulationRevision != clock.revision {
+	// 同作者前态的合法M可前进；owner仍以当前needs和首次当前视觉根接纳。
+	if state.DocID != cmd.DocID || state.Revision != cmd.ExpectedRevision || p != w.prepared || d != w.document || d.terrainOrder < w.order || cmd.Weather.ExpectedSimulationRevision != clock.revision {
 		c.mu.Unlock()
 		return editdoc.ErrRevisionConflict
 	}

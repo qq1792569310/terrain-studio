@@ -211,15 +211,28 @@ func (r *ProcessRuntime) acceptWeatherInput(ctx context.Context, w *weatherWork,
 	var summary WeatherSnapshot
 	d := w.document
 	err := r.run(ctx, func() error {
+		control := w.item.command.Weather
 		current := d.weather
 		if current == nil {
 			current = w.initial
+			if current != nil && current.system.Info().Stamp.TerrainOrder != d.terrainOrder {
+				// 预审空scope未接纳、未抽随机；在途M后按当前视觉根和原seed重建。
+				scope, e := makeWeatherScope(d, stamp.Generation)
+				if e != nil {
+					return e
+				}
+				system, e := weather.New(scope, control.Initial.EmptyPoolSeed)
+				if e != nil {
+					return e
+				}
+				current.system.Close()
+				current.system = system
+			}
 		}
 		if current == nil {
 			return errors.New("天气初始owner缺失")
 		}
 		stamp.InputOrder = r.serving + 1
-		control := w.item.command.Weather
 		if control.Host != nil {
 			h := control.Host
 			host := weather.HostInput{ManagerGate: h.ManagerGate, EmissionQuality: h.EmissionQuality, Step: h.Step}

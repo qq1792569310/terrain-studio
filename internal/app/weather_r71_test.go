@@ -163,23 +163,72 @@ func r71AppLive(t *testing.T, f *r71AppFixture) *weather.RenderSnapshot {
 
 func TestR71HostNativeWeatherLifecycle(t *testing.T) {
 	t.Run("ordered_calls_memo_and_current_need_commit", func(t *testing.T) {
-		f := r71AppOpen(t)
+		f := r71AppOpen(t, true)
+		publish := func(change editdoc.ChangeSet) {
+			t.Helper()
+			delta, e := bridgeDelta(change, f.p, f.fx.revision)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if e = f.owner.maintainEffects(context.Background(), f.fx, delta); e != nil {
+				t.Fatal(e)
+			}
+			f.p.Scene.NativePoints, f.p.Scene.Revision = f.fx.native, f.fx.revision
+			f.p.Cliffs.State, f.p.Scene.Cliffs.State = f.fx.schedule, f.fx.schedule
+			f.p.Blight.State, f.p.Scene.Blight.State = change.Terrain.AfterBlight(), change.Terrain.AfterBlight()
+		}
+		publish(r11Maintain(t, f.p, f.doc, "r71-inflight-initial-M", 1))
+		change, e := f.doc.Apply(editdoc.Meta{CommandID: "r71-inflight-height", ExpectedRevision: f.doc.State().Revision, TerrainOrder: f.fx.terrainOrder + 1}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{3, 1, 3, 1}, DeltaRaw: 100}}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		publish(change)
 		first := f.prepare(t, r71AppAdd(true))
 		stale := f.prepare(t, r71AppAdd(true))
+		preflightSystem := first.initial.system
+		// 资源已准备而owner尚未接纳：此M真正改变视觉高，Doc/作者/Simulation保持。
+		publish(r11Maintain(t, f.p, f.doc, "r71-inflight-height-M", 2))
+		gate := &Controller{doc: f.doc, prepared: f.p, fx: f.fx, playback: f.clock, renderer: &render.Renderer{}, runtime: f.owner}
+		if e = gate.acceptWeather(event{weather: first}); !errors.Is(e, render.ErrNotOpen) {
+			t.Fatal("在途M没有通过真实Controller门到明确未Open的资源阶段", e)
+		}
 		cmd := first.item.command
 		result, _ := f.apply(t, first)
+		if f.fx.weather.system == preflightSystem || f.fx.weather.system.Info().AliveCount != 0 {
+			t.Fatal("首次在途M复用了旧空scope或提前出生")
+		}
 		before := f.fx.weather.system.Info()
 		called := false
-		_, _, _, e := f.owner.acceptWeatherInput(context.Background(), stale, weatherStamp(f.fx, 9, 9, 1, 0), func([]weather.EmitterRef, []weather.EmitterRef) { called = true })
+		_, _, _, e = f.owner.acceptWeatherInput(context.Background(), stale, weatherStamp(f.fx, 9, 9, 1, 0), func([]weather.EmitterRef, []weather.EmitterRef) { called = true })
 		stale.closeUnused()
 		if e == nil || called || f.fx.weather.system.Info() != before {
 			t.Fatal("worker前需求被当当前需求安装", e, called)
 		}
+		zero := float32(0)
+		f.call(t, &WeatherControl{Host: &WeatherHostControl{ManagerGate: true, PresentedGridIDs: []uint32{0}, EmissionQuality: 1, Step: &zero}})
+		current := freezeWeather(f.fx, mdx.PRE2ClockStamp{}).Emitter(0)
+		if current.Transform()[11] != 257 {
+			t.Fatal("首次scope未读当前M视觉根的25/25+256", current.Transform())
+		}
+		f.call(t, &WeatherControl{Enable: &WeatherEnable{Handle: uint64(result.Handle), Enabled: true}})
+		dt := float32(.125)
+		f.call(t, &WeatherControl{Host: &WeatherHostControl{ManagerGate: true, PresentedGridIDs: []uint32{0}, EmissionQuality: 1, Step: &dt}})
+		liveSystem := f.fx.weather.system
+		liveBefore := freezeWeather(f.fx, mdx.PRE2ClockStamp{}).Emitter(0)
 		reuse := r71AppAdd(false)
 		reuse.Add.NewEmitterSeeds = nil
-		got, _ := f.call(t, reuse)
+		reuseWork := f.prepare(t, reuse)
+		// 已接纳system只继续当前态；资源窗口中的clean-M不应误拒或重建live。
+		publish(r11Maintain(t, f.p, f.doc, "r71-inflight-clean-M", 3))
+		if e = gate.acceptWeather(event{weather: reuseWork}); !errors.Is(e, render.ErrNotOpen) {
+			t.Fatal("clean-M被Controller旧order门误拒", e)
+		}
+		got, _ := f.apply(t, reuseWork)
 		if got.Handle == result.Handle || len(got.Created) != 0 || f.fx.weather.system.Info().EmitterCount != 1 || f.fx.weather.system.Info().RegionCount != 2 {
 			t.Fatal("共享Add错误消耗新seed或丢顺序")
+		}
+		if f.fx.weather.system != liveSystem || f.fx.weather.system.Info().AliveCount != 1 || !reflect.DeepEqual(freezeWeather(f.fx, mdx.PRE2ClockStamp{}).Emitter(0), liveBefore) {
+			t.Fatal("clean-M重建已接纳system或改写原live正文")
 		}
 		fingerprint, e := weatherFingerprint(cmd)
 		if e != nil {
