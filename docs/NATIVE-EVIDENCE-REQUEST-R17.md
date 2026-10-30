@@ -232,3 +232,14 @@ R43继续只KRHA/KRHB/KRAL普通kind4，33主100直接子／四包7组／133term
 普通local scalar与BONE／HELP type0／3持久hint分别已[R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md)／[R46验收](ACCEPTANCE-0.17.25.md)完成；旧“未施工”仅形成时历史，不再索M18。原两libm边界沿[R65项目原语裁定](R65-NATIVE-PRE2-VELOCITY-PLAN.md#2-明确的数学原语变化)保留，不索完整CRT／FP／payload大组或将其升为Rate共同前置。
 
 [R47单叶](#2026-10-30-r47续记krco选择修复与19c140单叶精度边界)、[R52两叶](#2026-10-30-r52r54续记仅追加五项具名缺叶)及其它既有分域请求保持，不在本次复制扩大。以上仅为具名有界材料尚缺的事实，不认定全库未交；不新增源范围门、小有限子集授权、原机像素大组或新产品轮次。消费新增具体交付后再选渲染模块，完整目标active、KKWE未启动。
+
+## 2026-10-30 R66新交付：Rate与构造RGB缺叶已收
+
+[328／329冻结接收](../tmp/r66-native-pre2-rate-rgb-20261030/root/received-facts-r0.json)已补本页R65后四行表中的Rate与RGB具体缺叶，等待条件结束；历史前缀不改，精确原件与总结更正见[同日入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r66新交付rate与构造rgb缺叶已收)。
+
+| 撤销的当前等待 | 已交内容与适用边界 |
+|---|---|
+| Rate无序Jcc／pool／Squirt转换 | 77F408／77F460、19F206、19DA32→19DA3E均有实际指令与消费边；按原caller是新>0、旧±0且compiled Squirt非0才置20，撤328“新rate==0”总结。数量取signed64有效域[-2^63,2^63)的低EAX，不按unsigned32范围猜异常0；+1A4／+AC连接不再列缺。 |
+| 九处构造RGB有限越界／±Inf LowByte及桥 | 九site统一F(src*255)→CVTTSS2SI→AL，signed32域外／异常低byte0；三alpha直读，13E609／13E624→1A1270两段桥已交。非+0.5 setter，不再索整数位宽／完整CRT或重复R59／R60下游。 |
+
+两组转[R66完整模块设计](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)，不授权小有限子集、不冒产品已通过；当前Version／实施授权只见施工表。原两libm／FP边界不升Rate共同前置；环境／DNC、附件world→draw、R47／R52等分域请求保原，不另建台账，不因本次交付外推全部渲染资料或目标已完成。

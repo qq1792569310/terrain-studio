@@ -11,11 +11,13 @@ func compilePRE2Stages(p ParticleEmitter2) ([2]PRE2Stage, error) {
 			if !p2finite(v) {
 				return out, p2err("segment颜色不是有限值")
 			}
-			b, e := p2trunc(p2mul(p2f(v), p2f(255)))
-			if e != nil {
-				return out, e
+			q := float32(v * float32(255))
+			var integer int32
+			// CVTTSS2SI的indefinite只消费AL，低byte与这里的0相同。
+			if q >= -0x1p31 && q < 0x1p31 {
+				integer = int32(q)
 			}
-			colors[i] |= uint32(uint8(b)) << uint(16-8*channel)
+			colors[i] |= uint32(uint8(integer)) << uint(16-8*channel)
 		}
 		if !p2finite(p.SegmentScaling[i]) {
 			return out, p2err("segment大小不是有限值")

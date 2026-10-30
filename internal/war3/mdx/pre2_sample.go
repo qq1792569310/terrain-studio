@@ -164,7 +164,7 @@ func (d *PRE2Definition) sampleNodes(input PRE2PublishInput) ([]nativeNodeMatrix
 	return stacks, nil
 }
 
-// 六个公共参数caller均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
+// 七个公共参数caller均以77A940默认0；lookup先接纳left，再按F决定空窗/单键是否写setter。
 func (d *PRE2Definition) sampleParameter(t *classicTrack, time ClassicTime, preF bool, cache *int) (float32, bool) {
 	if t == nil || t.compiledCount == 0 {
 		return 0, false
@@ -194,6 +194,7 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	var values [8]float32
 	speedWrite, variationWrite, latitudeWrite := false, false, false
 	gravityWrite := false
+	rateWrite := false
 	lengthWrite, widthWrite := false, false
 	for i, t := range source.tracks {
 		if i == 0 {
@@ -210,6 +211,10 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 		}
 		if i == 3 {
 			values[i], gravityWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[3])
+			continue
+		}
+		if i == 4 {
+			values[i], rateWrite = d.sampleParameter(t, input.Time, input.VisibilityPreF, &e.modelTrackCache[4])
 			continue
 		}
 		if i == 5 {
@@ -240,10 +245,16 @@ func (e *pre2Emitter) publishProperties(input PRE2PublishInput) error {
 	if speedWrite {
 		e.parameters.speed = values[0]
 	}
-	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
-		e.flags |= 0x20
+	if rateWrite {
+		if values[4] > 0 {
+			if e.parameters.rate == 0 && p.Squirt != 0 {
+				e.flags |= 0x20
+			}
+			e.parameters.rate = values[4]
+		} else {
+			e.parameters.rate = 0
+		}
 	}
-	e.parameters.rate = max(values[4], 0)
 	if gravityWrite {
 		e.parameters.gravity = values[3]
 	}

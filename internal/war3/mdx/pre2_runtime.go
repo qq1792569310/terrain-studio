@@ -420,13 +420,9 @@ func (s *PRE2System) globalStepEmitter(e *pre2Emitter, seconds float32) error {
 	return nil
 }
 func (s *PRE2System) ensurePool(e *pre2Emitter) error {
-	desired, err := p2trunc(p2mul(p2mul(p2f(e.parameters.life), p2f(e.parameters.rate)), p2f(math.Float32frombits(0x3f933333))))
-	if err != nil {
-		return err
-	}
-	if desired < 0 {
-		return p2err("粒子池数量为负")
-	}
+	value := float32(e.parameters.rate * math.Float32frombits(0x3f933333))
+	value = float32(value * e.parameters.life)
+	desired := p2ftouiLow32(value)
 	if int(desired) <= len(e.particles) {
 		return nil
 	}
@@ -443,7 +439,7 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	}
 	extra := capacity - oldCap
 	// 候选旧池仍被引用时分配新池，先扣整个新池而非仅最终增量。
-	if err = s.checkBudget(0, extra, capacity*40); err != nil {
+	if err := s.checkBudget(0, extra, capacity*40); err != nil {
 		return err
 	}
 	oldLen := len(e.particles)
@@ -485,19 +481,28 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		}
 	}
 	if e.flags&0x20 != 0 && e.flags&0x180 == 0 {
-		n, err := p2trunc(p2mul(p2f(s.options.Density), p2f(e.parameters.rate)))
-		if err != nil {
-			return err
+		var value float32
+		if p2finite(e.parameters.rate) {
+			value = p2store(p2mul(p2f(s.options.Density), p2f(e.parameters.rate)))
+		} else {
+			// big.Float不表示NaN；这里承接同一次乘法的IEEE结果，仍只在原fstp处落f32。
+			value = float32(float64(s.options.Density) * float64(e.parameters.rate))
 		}
-		if _, err = s.spawnCount(e, uint32(n), 0); err != nil {
+		n := p2ftouiLow32(value)
+		if _, err := s.spawnCount(e, n, 0); err != nil {
 			return err
 		}
 		e.flags &^= 0x20
 	}
 	if e.flags&3 == 3 && e.flags&0x180 == 0 {
 		rateDT := float32(e.parameters.rate * dt)
-		value := p2add(p2mul(p2f(s.options.Density), p2f(rateDT)), p2f(e.accumulator))
-		e.accumulator = p2store(value)
+		if p2finite(rateDT) && p2finite(e.accumulator) {
+			value := p2add(p2mul(p2f(s.options.Density), p2f(rateDT)), p2f(e.accumulator))
+			e.accumulator = p2store(value)
+		} else {
+			// 非有限值沿原乘加继续，不把累计NaN归零或传给big.Float。
+			e.accumulator = float32(float64(s.options.Density)*float64(rateDT) + float64(e.accumulator))
+		}
 		n := p2ftouiLow32(e.accumulator)
 		spawned, err := s.spawnCount(e, n, dt)
 		if err != nil {

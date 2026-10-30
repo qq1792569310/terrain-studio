@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R65验收维护已保存；当前仅[既有证据入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-30-r65后说明已交事实与当前断口归并)与[当前具体需求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r65后说明当前具体补项与已闭撤项)的说明性维护，不是新产品轮次。完整War3视觉目标active，KKWE未启动。 |
-| 版本 | 实际产品[0.17.39](ACCEPTANCE-0.17.39.md)／cff663a，CLI／PE .39／AMD64，21261824B／UTC ticks639289225035728878、选源2124保持；维护不替代构建来源。 |
-| 阶段 | R65四文档验收维护已由根独立保存，限定验收与清理未闭边界保持；本批只在两份现有R17台账各追加一个日期节并同步本表，待根审定后独立中文维护提交。不授产品／版本／测试或新取证。 |
-| 基线提交 | `cf5db0a28fc7afff609587b01b967e42d1b41353`为R65验收维护保存点、根交付clean；实际CPU／race／GPU与产品来源仍`cff663a9c0344fcbd45634663f88ae7e437f7a4e`，后置维护不替代来源。 |
-| 允许的未提交改动 | 仅本表顶部、R17入账末尾日期附记、R17需求末尾当前具体补项三文件。R65已封计划／报告、README、产品／测试／接口及其余文件冻结；不改历史原文、不另建平行台账。 |
-| 本批白名单 | `docs/CONSTRUCTION-PLAN.md`顶部、`docs/R17-EXISTING-EVIDENCE-INTAKE.md`追加日期说明、`docs/NATIVE-EVIDENCE-REQUEST-R17.md`追加具体缺叶／连接；无Version或行为改动。 |
-| 下一步 | 根源审／串行保存三文件说明维护；消费新增的具体交付并闭合相应调用／对象桥后，再选择有直接证据的渲染模块。现有有界未见不等于全库未交或全项目已无可实现项，不预授新轮次／版本。 |
-| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／GPU／HTTP、Git或清理；根仅串行保存本批文档。不配置访问／文件hash／原PE新证、不改第三方或封存原件；R51旧拒清不重试／绕过，本轮清理未尝试、删除0、无新增拒绝。 |
-| 待证假设 | Rate无序Jcc／pool与Squirt转换、RGB九处异常LowByte、实际Game环境producer／DNC记录桥、附件同一子实例world→draw仅按本次需求列具体断口；不扩整组CRT或状态大包。普通local scalar与type0／3持久hint分别已R36／R46完成，不把旧“未施工”历史恢复为请求；原两libm／FP边界保持。 |
-| 最近验证 | 最近实际功能仍[0.17.39报告](ACCEPTANCE-0.17.39.md)／[根收口](../tmp/r65-native-pre2-velocity-20261030/root/closure-r0.json)：CPU／race24终态和唯一GPU4点首过，公开作者／暖恢复／Save审计／同EXE冷开通过、清理未闭。本次只消费四份具名候选、R46直接验收依据及[根有界交付核对](../tmp/native-render-next-20261030/root/research-intake-r0.json)，做文义／新增链接静态核对，无新Go、函数或产品证据。 |
+| 轮次 | [R66公共PRE2 EmissionRate与构造RGB](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)根已审整批实施；完整War3视觉目标active，KKWE未启动。 |
+| 版本 | 源码Version .40已落，目标0.17.40；实际产品仍[0.17.39](ACCEPTANCE-0.17.39.md)／cff663a、CLI／PE .39／AMD64、21261824B／UTC ticks639289225035728878，选源2124保持；不以未构建源码或维护替代实际产品。 |
+| 阶段 | [根整批批复](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-r0.json)及[静态补授](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-addendum-r1.json)已批准A7／B5／C8共20路径；补授仅现行R65 helper必要旧报价修正，首函数前发现，不记功能失败／重跑。待owner全部完成后根统一源审／保存及集中验收。 |
+| 基线提交 | `4c5dc6624971205d1ed6d2019ef76caeba369bce`为根交付clean基线；研究新交付`d65a432cf21df4b0b5b83968a225e29c4232a263`，实际产品／函数源仍`cff663a9c0344fcbd45634663f88ae7e437f7a4e`。不预填R66实现或验收SHA。 |
+| 允许的未提交改动 | 仅批复及补授A7／B5／C8共20路径；C为Version .40字面量与七文档，R17已审内容不再追加。B现行R65 helper两报价144／400各+152为296／552，ieee减144／输入／原表／其它want保持；R65封存计划／报告及其它文件冻结。 |
+| 本批白名单 | [原批复](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-r0.json)加[唯一补授路径](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-addendum-r1.json)共20路径；C8不扩，无host／clock／State／API／app测试。A／C sol max、B terra max，不派生。 |
+| 下一步 | A／B完整落齐冻结后，根统一源审／串行保存计划＋完整实现检查点，再集中两包5组9主16子／25终态及唯一GPU 1主／1scene／1copy／4点（2差异＋2负控），另实际产品作者／暖恢复／Save审计／同EXE冷开；不预填实现SHA或功能通过。 |
+| 禁做项 | owner仅批复静态：A七Go同批一次格式，B两新Go同批一次格式／版本PS一次解析、A一次审B两test／唯一表；补授旧helper仅该Go一次格式，不重复原两Go／PS。C无Go／格式。均不独立build／gopls、函数／产品／GPU／HTTP、Git或清理，不配置访问／文件hash／原PE新证、不改第三方或封存原件。根统一源审保存与集中验收；R51旧拒清不重试／绕过。 |
+| 待证假设 | 328§2“新rate==0触发”总结按原caller更正：新>0才读旧+A8，旧±0且compiled Squirt非0置20；数量low32不能把负有限或≥2^32统称0。329九处RGB为F(src*255)后CVTT int32低byte，非+0.5；R59／R60已闭下游不重索，原libm／FP、环境／附件等独立边界保持。 |
+| 最近验证 | [静态补授](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-addendum-r1.json)明确四原source各三键Rate、helper报价各+152，补授前函数0、新表未改；现行总量20路径。[工具准备](../tmp/r66-native-pre2-rate-rgb-20261030/root/tool-preparation-r0.json)及[selection](../tmp/r66-native-pre2-rate-rgb-20261030/root/selection-r0.json)保两包25终态／GPU4点，六PS Parse0／HTTP AST0、函数0。C仅字面量／合同静态核对，无Go／格式／函数；最近实际功能仍[0.17.39](ACCEPTANCE-0.17.39.md)，无R66构建或功能通过。 |
 
 ## 本次维护更正记录
 

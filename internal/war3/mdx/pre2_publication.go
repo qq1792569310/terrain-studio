@@ -46,6 +46,7 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	speedWrite, variationWrite := false, false
 	latitudeWrite := false
 	gravityWrite := false
+	rateWrite := false
 	lengthWrite, widthWrite := false, false
 	if e.flags&1 != 0 {
 		values[7] = 1
@@ -69,6 +70,11 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 		if i == 3 {
 			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
 			values[i], gravityWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[3])
+			continue
+		}
+		if i == 4 {
+			time := ribTrackTime(t, ClassicTime{Sequence: node.sequence, FrameMS: node.frame}, node.globals)
+			values[i], rateWrite = m.definition.sampleParameter(t, time, node.flags&1 != 0, &e.modelTrackCache[4])
 			continue
 		}
 		if i == 5 {
@@ -97,8 +103,6 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 			switch i {
 			case 3:
 				values[i] = p.Gravity
-			case 4:
-				values[i] = p.EmissionRate
 			case 5:
 				values[i] = p.Length
 			case 6:
@@ -113,8 +117,15 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if values[7] > 0 && p.Squirt == 0 {
 		e.flags |= 1
 	}
-	if values[4] > 0 && e.parameters.rate == 0 && p.Squirt != 0 {
-		e.flags |= 0x20
+	if rateWrite {
+		if values[4] > 0 {
+			if e.parameters.rate == 0 && p.Squirt != 0 {
+				e.flags |= 0x20
+			}
+			e.parameters.rate = values[4]
+		} else {
+			e.parameters.rate = 0
+		}
 	}
 	if variationWrite {
 		e.parameters.variation = values[1]
@@ -128,7 +139,6 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	if gravityWrite {
 		e.parameters.gravity = values[3]
 	}
-	e.parameters.rate = max(values[4], 0)
 	if widthWrite {
 		e.parameters.width = values[6]
 	}

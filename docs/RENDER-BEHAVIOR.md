@@ -2,6 +2,14 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R66 公共PRE2 Rate与构造RGB消费设计
+
+[R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)正面改变plain／mixed及Legacy0的Rate数值／F／hint、pool／Squirt数量与九处构造RGB。原六属性、真实出生／运动／Age／TTL、R59 stage／R60 duration、quad／UV／WORD及shader沿既有合同；不由新上游重写旧live速度／年龄或原flight正文。完整Doc／代／来源／事件／lease门及有限源／外部World／Camera／Age门保持，无新host／renderer／shader／clock或app包。
+
+B同事件两源Hermite目标Rate6、旧16，实际delta.5各生3粒，pool目标27／cap32，旧73／128／8粒；九RGB源47800001先乘落4b7f0002得byte2、旧延迟store得1，两段真实stage与六粒完整snapshot／packet／旧flight／退休由定向CPU承证。唯一GPU 1scene／1copy／4点中，内部(190,126)／(318,126)为Additive三粒得(6,6,6,255)、tol(1,1,1,0)，区别全旧8／RGB单旧3／Rate单旧16；背景(184,126)／(312,126)黑，只作负控，不能称四点均区分。
+
+根几何／混合独立推导不是GPU通过；唯一表须B写／A审／根首函数前冻结，同token实际附件／draw／copy／fence／Present另验。输入原始粒子位型只核同token packet正文，CPU完成为模拟票据，不冒全量GPU顶点读回、原机配对像素或旧HTTP地图的Rate／RGB确值。固定两包5组9主16子／25终态每CPU／fresh race，GPU另1主4点，无app包；真实产品另验作者新帧／同Doc暖恢复／保存审计／同EXE新PID冷开。原批复加现行R65 helper报价静态补授共20路径，输入／原表／其它want不改；owner完整实现后根统一源审保存与集中验收，实际阶段只见施工表。
+
 ## R65 公共PRE2三参数与完整出生Velocity消费
 
 [R65计划](R65-NATIVE-PRE2-VELOCITY-PLAN.md)覆盖Speed／Variation／Latitude两入口、静态构造／no-write、完整角／随机速度／四三角返回store／分量和非ModelSpace w0，Legacy0一并改变。仅出生速度caller正面改用项目math.Sin／Cos：f32角提升f64、返回先f32，当前p2sincos并非已用Go math；全局p2sincos／rotation与R64位置不改，原两libm返回位／FP／payload仍未现场承证，不升完整CRT前置。

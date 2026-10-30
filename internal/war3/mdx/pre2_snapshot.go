@@ -149,6 +149,10 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 				h.text("pre2-latitude-hint/1\x00")
 				h.u32(uint32(e.modelTrackCache[2]))
 			}
+			if t := e.definition.emitters[e.ordinal].tracks[4]; t != nil && t.compiledCount > 0 {
+				h.text("pre2-rate-hint/1\x00")
+				h.u32(uint32(e.modelTrackCache[4]))
+			}
 		}
 		h.model(e.model)
 		h.u64(uint64(e.prototype))

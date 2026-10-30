@@ -231,3 +231,15 @@ KRTX是原DWORD32图集slot，不是几何WORD16：775990／786320进入780AF0�
 - **普通scalar／节点cursor已完成。** [R36](R36-LOCAL-SCALAR-CURSOR-PLAN.md)已实现local scalar left；[R46／0.17.25验收](ACCEPTANCE-0.17.25.md)已完成普通BONE／HELP type0／3 TRS持久hint、共同pose及限定消费／暖冷闭环。本页R43／R44的“尚未施工”只保形成时历史，不再作为当前请求；不外推其它M18类型、CLID或任意低层状态。
 
 [根交付范围记录](../tmp/native-render-next-20261030/root/research-intake-r0.json)只界定所读新增汇总与具名材料，不能把汇总标题当作上述缺叶的新正文；有界未见不等于全库未交或全项目已无可实现项。本次无Go／功能／产品／原机取证，旧验收不由后来的外部清理回填，完整目标active、KKWE未启动。
+
+## 2026-10-30 R66新交付：Rate与构造RGB缺叶已收
+
+按[冻结接收记录](../tmp/r66-native-pre2-rate-rgb-20261030/root/received-facts-r0.json)，研究d65a432cf21df4b0b5b83968a225e29c4232a263已交[328 Rate](../tmp/r66-native-pre2-rate-rgb-20261030/root/received-r0/328-R65-PRE2-Rate与burst资格.md)与[329 RGB](../tmp/r66-native-pre2-rate-rgb-20261030/root/received-r0/329-R65-PRE2构造RGB九site.md)。328内标题仍为326，按准确路径识别，不与既交Gx雾326混同；以上历史原文保持，本次仅追加新到与更正。
+
+**Rate具名三叶已收。** 77F408／77F460为COMISS＋JBE，NaN／非正写+0；19F206两次mulss各落f32后调用ftoui3、只消费EAX，19DA32同callee／19DA3E消费低EAX，前置为原density返回的x87乘后一次f32 store。low32有效域为[-2^63,2^63)，signed64截断后取EAX，不能把所有负有限或≥2^32统称0。根核原caller更正328§2末总结：**新采样>0才读19D7D0旧+A8，旧±0且compiled+1A4 Squirt非0才置20**，不是“新rate==0触发”。+1A4的reader／writer及+AC寿命源已闭，不称未完成计数或新增等待。
+
+**RGB九site异常LowByte与桥已收。** 329给F(src*255)→CVTTSS2SI→AL，有效signed32域[-2^31,2^31)，NaN／±Inf／域外integer-indefinite低byte0；无+0.5、不饱和，三alpha仍byte直读。三色经13E609／13E624交1A1270两段；它不同于19C0F0的+0.5／ftoui3 setter。R59／R60已有下游stage与构造合同，不因329末节旧“待查”重索布局／draw链。
+
+相应当前等待在[本次请求撤项](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-30-r66新交付rate与构造rgb缺叶已收)解除；[R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)按完整模块另行审定，不把报告级原事实当实现／功能通过。原libm／FP、R47／R52、环境／附件等独立边界保持，不回填R65已封报告／计划或旧验收，阶段只见施工顶部。
+
+329表项的f32解释另按[A最终稿](../tmp/r66-native-pre2-rate-rgb-20261030/a/plan-r0.md)更正：2147483647先存f32即+2^31，AL为0而非FF；最大有效正f32为4effffff／AL80，−2^31仍在有效域、低byte也0。静态有限负Rate／−0构造+0已有13E213／13E21E／13E220／13E22B→19EF00／19EF08正证；nil／compiled0及F1无写保持该构造或前值，不回退raw或制造burst。以上不改冻结报告原文。

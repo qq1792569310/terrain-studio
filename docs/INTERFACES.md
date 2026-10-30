@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R66 公共PRE2 Rate与构造RGB设计合同
+
+[R66计划](R66-NATIVE-PRE2-RATE-RGB-PLAN.md)设计plain／mixed及Legacy0公共Rate，沿现sampleParameter／共享preF／逐globals／cache4，不借Node或PV域选算法。静态有限≤0构造+0有原证；nil／compiled0／F1 no-write保构造或runtime，不raw fallback或burst。实际write新>0才读旧+A8，旧±0且compiled Squirt非0置20；NaN及非正写+0但不清已有pending。pool两次SSE乘先各落f32再p2ftouiLow32，Squirt为原density返回与x87乘后一次store；low32有效域[-2^63,2^63)，signed64截断后只取低EAX，不能将负有限或≥2^32一律清0。原free／80／100／实际k与预算守卫保持；连续R56次序不变，只就近承接内生Inf／NaN，不把NaN送big.Float或归零acc。
+
+九处构造RGB先F(src*255)再CVTTSS2SI取AL：有效signed32域[-2^31,2^31)，其余异常低byte0；源finite保，合法乘法生成Inf不新拒，不clamp／加0.5，三alpha仍源byte。329的2147483647先f32成为+2^31／AL0；−2^31有效，不能用abs阈值冒异常类别。R59／R60已闭下游保持，物理Key／Node v6／PV／ABI不增策略轴，无新公开API／State／clock。原六hint段后追加`pre2-rate-hint/1\x00`＋LE32(cache4)，实际NUL；仅同node／visibility双bound且本轨compiled>0有效，不按域值／published过滤，高word不入身份。quote槽序[3,5,6,0,1,2,4]，只增128G4+8K4 WorkSteps，逐实际绑定一次预付，static／nil／compiled0增0，无新helper或费用银行。
+
+宿主现共享F、无Ribbon早返前单次QuoteVisibilityWork、候选丢弃／接纳、Legacy快返／prepared重封、同Doc暖态与冷建均沿用；参数／hint／F不保存。R66已由[根整批批复](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-r0.json)批准实施，完整实现／根保存与集中验收阶段只见施工表，不由授权冒完成或通过。原R65速度math.Sin／Cos局部选择和原库FP／payload边界保持，不恢复全CRT共同前置。
+
+[首函数前静态补授](../tmp/r66-native-pre2-rate-rgb-20261030/root/batch-approval-addendum-r1.json)使全批A7／B5／C8共20路径：现行R65TestCompileAssets四source各三键Rate，helper报价144／400各+152成296／552，ieee仍减144。仅该两报价及中文注释，输入／表／其它want与R65封存原件保持；25终态／新表不动，不记功能失败／重跑。
+
 ## R65 公共PRE2速度与局部数学原语合同
 
 [R65计划](R65-NATIVE-PRE2-VELOCITY-PLAN.md)使Speed槽0／Variation槽1／Latitude槽2在plain／mixed及Legacy0沿现sampleParameter独立write／低32hint，签名／本体不变。Variation再Speed按write落值，Latitude构造与实际write用F(F(degree*π32)/180)，no-write保runtime弧度；全部finite源含负值／±0保持，派生Velocity IEEE不再拒绝。六词、R64位置、外部World／Camera／Age及source／代／lease门保持，无新公共API／域／State／clock。
@@ -44,13 +54,13 @@ ClassicDefinition当前Game FullKey、现逻辑source及scene冷suffix同步v6�
 
 [R60计划](R60-NATIVE-PRE2-DURATION-PLAN.md)仅在两段各自word9先`duration=F(end-start)`再`inverse=F(1/duration)`，F为逐步f32；移除Sign零值强制+Inf，合法−0／零段／极小段按同一IEEE除法处理。cut／start／end／其余20word、R59完整采样及现Age／Stage选择保持，不加内部拒绝或NaN规范化。
 
-原21word／ABI1／签名／域／clock／SourceKey／缓存／原型／预算不变，不为刷新定义重建原型消耗RNG。RGB最终低8位使整数宽度不再是独立阻塞，但本组异常低byte类别未证，RGB构造不改、不假定饱和或indefinite；原账与旧gold／报告保持。授权与阶段只见施工表。
+原21word／ABI1／签名／域／clock／SourceKey／缓存／原型／预算不变，不为刷新定义重建原型消耗RNG。RGB异常低byte现由R66新交付补齐，其构造修正另按R66合同／整批批复，不能重索整数宽度或回填R60形成时报告；原账／旧gold保持。授权与阶段只见施工表。
 
 ## R59 PRE2完整阶段采样合同
 
 [R59计划](R59-NATIVE-PRE2-STAGE-PLAN.md)只改现1A1040采样算术，PRE2Stage／Sample签名及21word构造保持。ratio依次f32(age−start)、乘reciprocal、乘.99f、加.005f；同一量化叶先将signed DWORD base／delta转f32，再逐f32乘、加base、加512后取`(Float32bits>>14)&255`，用于四个ARGB byte及两cell；scale先f32乘再加。repeat1直接用t，其它先f32(repeat×t)，无损扩f64交fmod模1，返回先f32再量化，不能把_CIfmod前后延迟store。
 
-保原外部Age finite／ErrPRE2Input门，不加负Age或超段拒绝；内部Inf／NaN沿完整算术继续，不新拒或规范化NaN。duration倒数及RGB构造两项另留，compilePRE2Stages不改；无新ABI／domain／字段／API／clock／SourceKey／缓存／预算。现Age／Stage及事件序号沿R56，几何摘要自然含新输出，CPU与GPU资源／时钟各用真实前态；实施授权只见施工表。
+保原外部Age finite／ErrPRE2Input门，不加负Age或超段拒绝；内部Inf／NaN沿完整算术继续，不新拒或规范化NaN。R59形成时未改的duration倒数与RGB构造分别按R60／R66分域，stage布局及采样不借此重写；无新ABI／domain／字段／API／clock／SourceKey／缓存／预算。现Age／Stage及事件序号沿R56，几何摘要自然含新输出，CPU与GPU资源／时钟各用真实前态；实施授权只见施工表。
 
 ## R58 PRE2绘制48B纯变换合同
 
@@ -62,7 +72,7 @@ ClassicDefinition当前Game FullKey、现逻辑source及scene冷suffix同步v6�
 
 [R56计划](R56-NATIVE-PRE2-STEP-PLAN.md)在原共同stepEmitter内先存`age=f32(oldAge+dt)`，随后stage strict比较及TTL只用同一age；pending20只在`20 && !80 && !100`真实分支完成原出生调用后清除，抑制则保请求。原40／80、退休100、live／free顺序、TTL先于R55运动及随机尾保持，不加公共API／字段／clock。
 
-连续计数先`rateDT=f32(rate*dt)`，沿原p2乘／加得store f32的r并写acc，再消费私有`p2ftouiLow32(value float32) uint32`：无损扩成float64，NaN或不在`[-2^63,2^63)`时返回0，否则`uint32(int64(q))`取原EAX。`spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32,error)`接u32并返回实际k，最后`acc=f32(r-f32(k))`；+Inf继续保历史，不拒绝／清零。Squirt仍原p2trunc int32后显式转u32，未知19DA3E／pool不扩；不位拆、抽象通用转换或改Ribbon。
+连续计数先`rateDT=f32(rate*dt)`，沿原p2乘／加得store f32的r并写acc，再消费私有`p2ftouiLow32(value float32) uint32`：无损扩成float64，NaN或不在`[-2^63,2^63)`时返回0，否则`uint32(int64(q))`取原EAX。`spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32,error)`接u32并返回实际k，最后`acc=f32(r-f32(k))`；+Inf继续保历史，不拒绝／清零。R56形成时未改的Squirt／pool转换后按R66新交付独立修正，连续只补同算术IEEE承接；不位拆、抽象通用转换或改Ribbon。
 
 无新策略域／ABI／SourceKey／digest版本／布局／预算框架；现系统正文、Clone／候选及snapshot自然保acc／flags／粒子bits。测试桥只经现BeginStep／Snapshot携真实StepSerial、实际rt.pose及同源NodePose，不伪造事件或多推进。R52／R54需求沿原R17，实施授权及阶段只见施工表。
 
@@ -162,9 +172,9 @@ PRE2 model／emitter及RibbonModelState首次在任何目录／flags／calls／C
 
 `PV1(B)=SHA256(UTF8("game-pre2-visibility-source-v1")∥00∥01∥B32)`，B提供`GamePRE2VisibilitySourceKey`。仅实际Game＋PRE2最外一次：GEOS为PV1(N2(S1(M3(L))))，pureFX为PV1(N2(L))；无PRE2仍旧链。下列M3/S1/N2章节的source只述此既有内层。PRE2CompilerABI1／ParseABI2／ClassicABI1、同raw physical Definition／Runtime／Shared／canonical及prototype不拆，pureFX单canonical0＋正式view1；不加cache suffix或旧策略暖迁移。GEOS配对只从已授base重构后包PV1，或同完整Info的PV1(base)具名直接边，保Shared／Runtime强门，不递归剥壳／造通配alias，sameModelDefinitions仍物理键门。
 
-KP2V摘要段只Game1新增，Legacy0旁路该段；六公共属性另按R63／R64／R65在两域纳各自有效hint。KP2V独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
+KP2V摘要段只Game1新增，Legacy0旁路该段；七公共属性另按R63／R64／R65／R66在两域纳各自有效hint，Rate实施授权仍见施工表。KP2V独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
 
-C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64／R65不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，再加公共槽[3,5,6,0,1,2]的逐绑定128G＋8K，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守2^24且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
+C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64／R65／R66不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，公共槽[3,5,6,0,1,2]按R66在尾追加4，逐绑定128G＋8K，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守2^24且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
 
 ## Game TXAN完整采样与证明合同
 

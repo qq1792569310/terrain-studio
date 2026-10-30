@@ -125,9 +125,10 @@ func R65TestCompileAssets(t testing.TB, o R65VelocityOracle, ieee bool) []ModelA
 			t.Fatal("R65实际Head／空间／stage／材质源前提不同", d)
 		}
 		work, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
-		wantWork := uint64(144)
+		// R66公共Rate计入每个三键轨的128+8×3，IEEE仍只去掉原速度轨工作。
+		wantWork := uint64(296)
 		if i == 1 {
-			wantWork = 400
+			wantWork = 552
 		}
 		if ieee {
 			wantWork -= 144

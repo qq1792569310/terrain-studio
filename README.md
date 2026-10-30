@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R66公共PRE2 EmissionRate与构造RGB计划](docs/R66-NATIVE-PRE2-RATE-RGB-PLAN.md)覆盖两入口及Legacy0的Rate／pool／Squirt和九处RGB低byte；更正“新rate==0”总结及不可表示f32表项，区分signed64低EAX与CVTT int32低byte。原批复加现行R65 helper必要报价修正共20路径／B5，原输入／表／其它want保持；两包25终态及另唯一GPU四点（2差异／2负控）不变，完整实施／源审保存及验收阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，不由静态补授冒功能失败或通过。
+
 [R65公共PRE2速度计划](docs/R65-NATIVE-PRE2-VELOCITY-PLAN.md)覆盖Speed／Variation／Latitude完整采样、静态纬度与出生速度／w0；仅速度caller局部改用项目math.Sin／Cos并保原库FP边界，全局p2sincos不改。旧R64 Velocity拒门本批明确改IEEE，历史报告保持；宿主与物理身份沿用，无新轴／clock／app测试。实际来源、首轮CPU／race／GPU及公开保存冷开见[0.17.39报告](docs/ACCEPTANCE-0.17.39.md)，授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R64公共PRE2 Width／Length计划](docs/R64-NATIVE-PRE2-SIZE-PLAN.md)覆盖两入口采样、独立hint与所有plane的逐f32出生XY／非ModelSpace w1位置；Legacy0同样修正，只撤Position派生拒门，Velocity及其它参数保持。实际来源、GPU包装器只读收口与公开保存冷开见[0.17.38报告](docs/ACCEPTANCE-0.17.38.md)；授权与阶段只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
