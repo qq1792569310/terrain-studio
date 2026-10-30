@@ -262,6 +262,7 @@ func R39TestCompileAsset(t testing.TB, source R39GEOSSource, textures []R39GEOST
 		a.SourceKey = GameClassicScalarSourceKey(a.SourceKey)
 	}
 	if info.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		a.NodePose = d.NodePoseDefinition()
 		a.SourceKey = GameClassicNodeSourceKey(a.SourceKey)
 	}
 	historical, current, shared, historicalSource, currentSource := r39MaterialProtocol(source, options)
@@ -306,13 +307,71 @@ func R39TestCompileAsset(t testing.TB, source R39GEOSSource, textures []R39GEOST
 	return a
 }
 
-// Time覆盖两域，标量表只装真实Game结果；本桥不推进模型时钟或FX。
+// 按当前renderer的真实事件、世界矩阵和相机准备普通或派生节点结果。
+func r39PrepareNodePose(r *Renderer, in ModelFrameInput, a ModelAsset, key mdx.RibbonModelKey, ordinary bool, tm mdx.ClassicTime, world [16]float32) (*mdx.NodePoseResult, error) {
+	if a.NodePose == nil {
+		return nil, fmt.Errorf("R39同源节点定义缺失")
+	}
+	state, err := a.NodePose.NewState()
+	if err != nil {
+		return nil, err
+	}
+	stamp := mdx.RibbonFrameStamp{DocID: in.DocID, Revision: r.scene.revision, TerrainOrder: r.scene.terrainBoundary.order, SimulationRevision: in.SimulationRevision, SampleSerial: in.SampleSerial, PosePublishSerial: in.PosePublishSerial, CameraRevision: r.view.Revision}
+	_, pose, err := a.NodePose.Prepare(state, mdx.NodePosePrepareInput{Stamp: stamp, Key: key, Ordinary: ordinary, NodeDomain: a.NodeDomain, Time: tm, InstanceWorld: war3World(world), Camera: r.view.NativeCamera})
+	return pose, err
+}
+
+// 只为当前真实普通Game对象生成姿态；Ribbon继续消费原共同publication。
+func r39OrdinaryNodePoses(r *Renderer, in ModelFrameInput) (r37NodePoseResults, error) {
+	poses := r37NodePoseResults{}
+	for _, id := range r.scene.order {
+		object := r.scene.objects[id]
+		if object == nil {
+			return nil, fmt.Errorf("R39普通对象身份缺失：%v", id)
+		}
+		if object.object.ShadowOnly {
+			continue
+		}
+		source := r.scene.modelSources[sourceID(object.object)]
+		if source == nil {
+			return nil, fmt.Errorf("R39普通对象来源缺失：%v", id)
+		}
+		a := source.asset
+		if a.Definition == nil || a.Ribbon != nil || a.NodeDomain != mdx.ClassicNodeGameArithmetic {
+			continue
+		}
+		if in.Times == nil {
+			return nil, fmt.Errorf("R39普通节点缺少冻结Time：%v", id)
+		}
+		tm, err := in.Times.ResolveClassicTime(id, a.Key)
+		if err != nil {
+			return nil, fmt.Errorf("R39普通节点Time：%w", err)
+		}
+		key := mdx.RibbonModelKey{DocID: in.DocID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}
+		pose, err := r39PrepareNodePose(r, in, a, key, true, tm, object.object.World)
+		if err != nil {
+			return nil, fmt.Errorf("R39普通节点姿态：%w", err)
+		}
+		poses[id] = r37NodePoseBinding{asset: a.Key, source: a.SourceKey, result: pose}
+	}
+	return poses, nil
+}
+
+type r39NodePoseFailure struct{ err error }
+
+func (f r39NodePoseFailure) ResolveNodePoseResult(ObjectID, AssetKey, LogicalSourceKey) (*mdx.NodePoseResult, error) {
+	return nil, f.err
+}
+
+// Time覆盖两域，标量和节点表使用真实结果；本桥不推进模型时钟或FX。
 func R39TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsset, times map[ObjectID]mdx.ClassicTime, global uint32, rt *R16TestRuntime) ModelFrameInput {
 	t.Helper()
 	in := ModelFrameInput{DocID: r.scene.docID, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial + 1, GlobalElapsedMS: global}
 	if rt != nil {
 		in = rt.Input(t, r)
 		in.GlobalElapsedMS = global
+	} else {
+		in.PosePublishSerial = in.SampleSerial
 	}
 	allTimes, gameResults := r34ScalarInputs{}, r34ScalarInputs{}
 	for id, a := range assets {
@@ -349,12 +408,26 @@ func R39TestFrozenInput(t testing.TB, r *Renderer, assets map[ObjectID]ModelAsse
 		}
 	}
 	in.Times, in.ScalarResults = allTimes, gameResults
+	poses, err := r39OrdinaryNodePoses(r, in)
+	if err != nil {
+		t.Fatal("R39普通节点姿态准备失败", err)
+	}
+	in.NodePoses = poses
 	return in
 }
 
-// 只重封当前事件头；GPU有界轮询复用原不可变ScalarResult，不重求值。
+// 重封当前事件并以当前世界矩阵和相机生成真实普通pose；ScalarResult保持不可变。
 func R39TestNextInput(r *Renderer, in ModelFrameInput) ModelFrameInput {
 	in.DocID, in.SimulationRevision, in.SampleSerial = r.scene.docID, r.modelState.SimulationRevision, r.lastSampleSerial+1
+	if in.ModelPublications == nil {
+		in.PosePublishSerial = in.SampleSerial
+	}
+	poses, err := r39OrdinaryNodePoses(r, in)
+	if err != nil {
+		in.NodePoses = r39NodePoseFailure{err}
+	} else {
+		in.NodePoses = poses
+	}
 	return in
 }
 
@@ -653,7 +726,14 @@ func TestR39GameGEOSSortKeyConsumersAndIdentity(t *testing.T) {
 			}
 			binding := in.ScalarResults.(r34ScalarInputs)[ObjectID{1, 1}]
 			d := DerivedModelFrame{ModelInstanceID: 101, Generation: 1, Asset: a.Key, SourceKey: a.SourceKey, World: c.World, Appearance: classicFixtureAppearance(), Time: c.Time, DrawOrdinal: 7, ScalarResult: binding.result}
-			din := ModelFrameInput{DocID: s.DocID, SimulationRevision: derived.modelState.SimulationRevision, SampleSerial: derived.lastSampleSerial + 1, GlobalElapsedMS: c.Time.GlobalElapsedMS, DerivedModels: []DerivedModelFrame{d}}
+			din := ModelFrameInput{DocID: s.DocID, SimulationRevision: derived.modelState.SimulationRevision, SampleSerial: derived.lastSampleSerial + 1, PosePublishSerial: derived.lastSampleSerial + 1, GlobalElapsedMS: c.Time.GlobalElapsedMS}
+			poseKey := mdx.RibbonModelKey{DocID: din.DocID, ModelInstanceID: d.ModelInstanceID, Generation: d.Generation}
+			pose, err := r39PrepareNodePose(derived, din, a, poseKey, false, d.Time, d.World)
+			if err != nil {
+				t.Fatal("R39派生节点姿态准备失败", c.ID, err)
+			}
+			d.NodePose = pose
+			din.DerivedModels = []DerivedModelFrame{d}
 			if err := derived.PrepareModelFrame(din); err != nil {
 				t.Fatal("真正派生目录/ScalarResult未达同producer", c.ID, err)
 			}
