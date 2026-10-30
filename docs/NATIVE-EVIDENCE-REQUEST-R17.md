@@ -370,3 +370,16 @@ part_11所见head与具名查未见按形成时范围使用，不断言全库未
 Fog base4同链首值与Color续满、Game层Filter default／unknown Shading已由[R72限定验收](ACCEPTANCE-0.17.46.md)承接，不再列外部待交；历史日期节不回写。[371至376具名余叶](#2026-10-31-371至376具名余叶与已闭撤项)中的父RenderMode、PREM／局部灯／同附件child仍独立，不增整组／原机要求，也不据本轮通过声明完整视觉或KKWE完成。
 
 DNC按[A后继有界结论](../tmp/r72-native-input-consumption-20261031/a/dnc-next-review-r0.md)收窄：372地址进制更正后，attr0回调当前值×1000→12F500首跳已闭、撤该等待；此分支不是12EF70轨组fn。只补77A370的actual-this／置钟实际写入如何接到同HMODEL LIGHT既有descriptor读时，准确已有正文／路径即可；不重索回调、12F500首跳、整个时钟或新原机。
+
+## 2026-10-31 后继具名余叶收窄
+
+按[本次有界复审入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-31-prem父材质与局部灯有界复审)追加，不改历史。撤PREM七轨／六静态全缺、+8／+12完全无writer，以及局部灯初始化系数producer／0CC0E0整个堆未交泛称；已交setter／注册池／设备八灯、一般层消费者不再索整组。
+
+| 独立范围 | 只补必要正文／准确既有路径 |
+|---|---|
+| PREM | 77EEB0实际正文；128B状态+7C非零producer与104B emitter及198130／198560复制输入的同实例绑定，再闭粒子+32对应同一共享子模型的位置／scale／朝向到实际draw连接，不新索整生命周期组。已交616B／392B登记、104B复制、+8／+12写点分别保留，不能将它们自动视为同一对象或用显式参数替代。 |
+| 父RenderMode | 源164B材质项+160到装载／实例／普通GEOS入队或20B／24B draw的真实reader／转换及必要完整位分支；仅层构造不读的局部负证不足以声明整体忽略，当前父门保持。 |
+| 局部灯 | 0CC650 sqrt前实际SSE输入／位置实参及必要运算；同HMODEL LITE源Type／AttStart／End到44B运行类型／默认／轨入口的实际reader。已有77F2D0不写rec4，ctor置0；不把当前已解析字段或MDL376B容器误当这条运行绑定已闭，也不猜衰减距离／系数／FP宽度。 |
+| DNC／附件 | DNC只补[77A370尚缺的中间7条及actual-this／实参、77BA30完整置钟实际写体→同HMODEL LIGHT既有descriptor读时](../tmp/r72-native-input-consumption-20261031/a/dnc-next-review-r0.md)；已有头尾与h／tl定位已收，不复索，也不回索attr回调首跳／整个时钟；附件E1—E3继续沿[原具体对象和值定义](#2026-10-30-恢复接续356至367增量入账)，不据case数字归属撤同child连接。 |
+
+给对应既有正文与上下文即可，不要求新PE／IDA／原机、整库扫描或整组FP；语义命名不是独立必补项。本次三候选尚无完整产品授权，不由有界未闭宣称全项目无可推进项，完整视觉继续推进、未完成，KKWE未启动。

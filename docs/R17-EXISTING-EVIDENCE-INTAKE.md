@@ -378,3 +378,18 @@ Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3
 371的Fog追加链／首索引与373的Game Filter默认／Shading实际忽略已在[R72](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)实施，限定结果见[.46报告](ACCEPTANCE-0.17.46.md)：CPU／race原9＋定向2、GPU整个入口首过5点及真实保存冷开，产品仍b4322a1，test-only修复不重建。此前日期节保形成时原文；独立父位／PREM／局部灯／同child余叶不由本轮输入通过泛化闭合，不重索已收整组。
 
 另据[A后继有界结论](../tmp/r72-native-input-consumption-20261031/a/dnc-next-review-r0.md)，372将十进制148／160误标hex，实际sprite+0x94／+0xA0即attr0槽+0x84的cb+0x10／current+0x1C，已闭同槽当前值×1000→12F500首跳。该分支不走12EF70轨组fn；当前只余77A370 actual-this／置钟写入到同HMODEL LIGHT既有descriptor读时连接，不宣称全动态DNC已闭。仅R38快照及work15五个具名候选有界未见该正文，非全库未交结论。
+
+## 2026-10-31 PREM、父材质与局部灯有界复审
+
+依[三文档授权](../tmp/native-render-next-20261031/root/document-grant-r0.json)及[根源审](../tmp/native-render-next-20261031/root/source-review-r0.json)追加更正，历史前缀与R72封存材料不回写；本次无产品／版本／测试授权。
+
+| 具名复审 | 已交事实、撤项与准确边界 |
+|---|---|
+| [A PREM](../tmp/native-render-next-20261031/a/candidate-r0.md) | 源616B七轨KPEE／KPEG／KPLN／KPLT／KPEL／KPES／KPEV及六静态float的0xBC／D8／F4／110／230／24C布局已交，撤“七轨／六静态全缺”。834910按616B调834630，错误串ParticleEmitter；r41同616B登记链互认，旧KP2E误称不采用。这不证明104B复制源／128B状态绑定。 |
+| PREM状态／门校正 | case4从128B状态末+0x7C**取指针**交1991A0，目标是另一104B emitter，不能把状态记录当tick的this。198560已有this[2]=a2[2]、this[3]=a2[3]写+8／+12，撤“完全无writer”；仍需复制输入身份、动态更新与同实例绑定。1991A0 dt≤0钳0后继续；spawn首随机乘传入dt，序列选择也非恒定四随机，不能照374摘要反写。 |
+| [B父材质](../tmp/native-render-next-20261031/b/candidate-r0.md) | 文件RenderMode raw+8落源材质+160、priority落+156，源项步长164B；源section与运行HMATERIAL不是同一结构。已见层构造／draw不读+160不能证明其它路径忽略；仍缺+160到真实实例／入队／绘制reader及完整位语义，不放宽父门。 |
+| [C局部灯](../tmp/native-render-next-20261031/c/candidate-r0.md) | 原027E20成功创建设备后0E3440(00000000,3a03126f)已交；getter／setter对应dev+876 linear、+880 quadratic，原初始化分别0／约0.000500000024，撤系数producer泛缺，不造质量API／项目默认。z04完整0CC0E0升堆与已交pop成对，按rec+4及+40、含原等值分支，撤整个登记／堆排序未交。 |
+
+375另须按原体更正：191210写rec+0=1是**enable**，rec+4运行类型门保留；QWORD+1及v2[4]写向量到+8／12／16，不是+4起。空间key与BBA1B8 stamp相同只承桶选择列表的cache复用，应用端另有last-key／dirty；不证明sqrt输入是方向长度。0CC650伪码的v14标double、sqrt无实参，变量casts／公式只保静态伪码层，不升级为原SSE全部中间宽度已证。
+
+当前Light已有Type／AttStart／End和七轨；77F2D0的明确写口是visibility→rec0、两组颜色／强度及方向／位置，不能把未见的Type／AttStart／End读口凭命名接上rec4或全局系数。确切余叶见[本次请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-后继具名余叶收窄)，属性语义命名不作共同阻断；有界未得正文不等于全库未交。
