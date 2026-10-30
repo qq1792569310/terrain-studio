@@ -413,7 +413,11 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 	if err != nil {
 		return err
 	}
-	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true}
+	fog, err := i.terrainFog()
+	if err != nil {
+		return err
+	}
+	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true, Fog: fog}
 	for _, slot := range []struct {
 		name string
 		out  *render.LightingState
@@ -433,9 +437,6 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 		if err != nil {
 			return fmt.Errorf("DNC %s：%w", name, err)
 		}
-	}
-	if env.HasEnvironment && env.Flags&w3i.HasTerrainFog != 0 {
-		p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "游戏TerrainFog未在编辑器目标启用", Detail: "地图自动雾来源尚未接入，W3I作者声明和原字节保留；terrain.view仅覆盖显示雾，不写作者Fog，与FogOfWar/LUT分开"})
 	}
 	return nil
 }

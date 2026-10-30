@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-30） |
 |---|---|
-| 轮次 | R67／0.17.41完整TABLE／VERTEX雾消费与terrain.view显示控制限定验收通过；完整原生目标active、尚未完成，KKWE未启动。 |
-| 版本 | 实际已验产品[0.17.41](ACCEPTANCE-0.17.41.md)／5027410，CLI／PE .41／AMD64，21286912B／UTC ticks639289426607276054；后置维护不替代该构建来源。 |
-| 阶段 | 42路径实现已保存，CPU／fresh race各13终态、唯一GPU三copy／20检查及Fog控制／作者新帧／暖恢复／Save独立审计／同EXE新PID冷开全部收齐；本批仅验收维护与368／369增量入账，清理未闭。 |
-| 基线提交 | 产品基线`eb4f12a1f6897c8958daa847a12c7274adcf6ab9`；实际测试／GPU／产品来源`5027410d11b27d339b82dcd3983b363a9ac50e46`，HTTP运行该产品；R66原报告和来源保形成时。 |
-| 允许的未提交改动 | 仅[根验收维护授权](../tmp/r67-native-fog-evaluation-20261030/root/acceptance-doc-authorization-r0.json)的五份文档；产品、接口、D-01、R67原计划、工具及旧验收原件冻结。 |
-| 本批白名单 | 新ACCEPTANCE-0.17.41、施工顶部／索引、README报告入口、R17既交入账与原需求页追加；C sol max，不派生，不写产品或新版本。 |
-| 下一步 | 根审五份维护并串行保存；沿[原生自动雾合同候选](../tmp/native-render-next-20261030/d-environment-bridge/native-auto-fog-contract-r0.md)审定下一模块，不重索已闭source／CFog两叶，不预授实现；基础四文件同键冲突另留。 |
-| 禁做项 | 维护owner不执行Go／格式／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置或原机新采；根仅串行保存本批文档。不将显式显示控制冒地图自动雾实现，不改已封历史。 |
-| 待证假设 | 368／369已闭自动雾旧两叶但尚无自动source产品接入；base4同键不同值merge分支独立待补，不作普通合法资源全局前置。DNC／附件、原FP与原机配对视觉边界保持，见原账。 |
-| 最近验证 | [根实际事实](../tmp/r67-native-fog-evaluation-20261030/root/acceptance-facts-r0.json)：CPU／race13首过，GPU1scene／3copy／20首过；主HTTP17事件、作者Revision2／3／4、暖Scene2／Save1，审计26成员／8普通对象／512B前缀通过；同EXE冷6事件回None／Vertex／Env1、Save0及严格双Stop通过。详见[.41报告](ACCEPTANCE-0.17.41.md)。 |
+| 轮次 | R68／0.17.42普通独立地图自动TerrainZFog source，根已整批批准13路径实施；完整原生目标active、未完成，KKWE未启动。 |
+| 版本 | C源码Version已改.42；实际已验仍[0.17.41](ACCEPTANCE-0.17.41.md)／5027410，CLI／PE .41／AMD64，21286912B／UTC ticks639289426607276054，不预填R68构建结果。 |
+| 阶段 | [整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)的C11已完整落齐READY，唯一五Go格式exit0；B两版本路径由其owner并行。待根核齐／源审／保存后集中固定CPU／race各9终态与实际产品三图闭环，尚无R68功能结果。 |
+| 基线提交 | `c6c9111aa6ec0c1ad40f79f43b4c2d98870ba96a`，R67五份验收维护已保存；实际测试／GPU／产品仍`5027410d11b27d339b82dcd3983b363a9ac50e46`，不预填R68实现或验收SHA。 |
+| 允许的未提交改动 | 批复13路径内完整实现与本轮tmp原件；C仅C01—C11，B仅两版本资源。R17及R67已封计划／报告、旧gold、renderer／shader保持。 |
+| 本批白名单 | [逐路径13项](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md#3-整批逐路径白名单)与根批复一致，C11含五合同、B仅两版本资源。C sol max／现B terra max，不派生，不越owner。 |
+| 下一步 | 根统一核齐C11／B2、源审并保存完整实现，再执行sceneimport CPU／fresh race及实际产品三图：初始自动source、暖覆盖、冷source，保原相机／三作者新帧／Save独立审计／同EXE新PID。C源码／测试／合同现冻结，不另执行功能。 |
+| 禁做项 | owner只做批复唯一格式／脚本语法，不另GoEnv／build／gopls、函数／产品／HTTP／GPU、Git、清理、hash、配置／注册表或原机新采。不给render／app／gamedata／W3I新增逻辑、clock、State、writer或cap前检。 |
+| 待证假设 | 自动来源按r1选Table，仅声明默认设置且支持TABLE／WFOG的原生配置；公共零值Vertex不变。base4冲突沿现mergeINI后载覆盖项目政策，原生同键分支独立未证；外层战役挂载、DNC／附件与完整视觉边界保持。 |
+| 最近验证 | 根[实际输入](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)六份存在／campaign缺失、当前base无冲突；[独立expected](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)为Linear／Table、3000／5000／0.5／RGB0。C[唯一五Go格式](../tmp/r68-native-terrain-fog-source-20261030/c/format-r0/result.json)exit0并静态核源码／合同，未build／gopls或执行函数；固定一包5主4子9终态、R9只主body。最近限定验收仍[.41](ACCEPTANCE-0.17.41.md)。 |
 
 ## 本次维护更正记录
 

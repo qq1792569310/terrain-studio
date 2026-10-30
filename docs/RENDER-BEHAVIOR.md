@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
+## R68 自动来源到既有雾消费
+
+[R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)把真实TerrainZFog逐键胜出的Style／Start／End／Density／Color接入初始EnvironmentFog；Style合法余数0／1／2分别为Linear／Exp／Exp2，源Color四低byte中的RGB供雾混合，源A不改变片元alpha。W3I fog块只保作者／序列化数据，不是Game来源或开关；缺键不以None／DefaultZFog猜值，高层坏值不下选。
+
+[整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)的[实际原文及独立预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)给出Linear／Table、3000／5000／0.5／黑色，原相机目标距离约3262已在线性雾段；后续产品三图为显示override前自动source、暖覆盖、冷source，不另换相机或扩GPU公式矩阵。
+
+自动初始按[原生默认分支裁定r1](../tmp/r68-native-terrain-fog-source-20261030/root/plan-draft-authorization-r1.json)选择Table，对应EnablePixelFog初值1及支持TABLE／WFOG的配置；不概括所有旧设备／注册表覆盖。R67公共零值Vertex及显式两种显示控制保持，TABLE仍按冻结投影W／Z求值，既有Unfogged／各draw bit1、雾RGB与alpha分界不变。基础四文件任意冲突只沿项目merge政策，不冒原生已证。
+
+冷构造读取并解析来源，编辑／帧／capture不热读；暖恢复保显示override，保存不写原Misc／W3I，新PID回自动Table与真实源五值。renderer／shader不改，R67三图20点保原.41／5027410来源，本批不新增GPU矩阵；实际新产品HTTP初始图、新帧、暖Save与冷开另承公开集成，不冒原机配对视觉。授权／阶段只见施工表。
+
 ## R67 完整TABLE／VERTEX雾消费设计
 
 [R67计划](R67-NATIVE-FOG-EVALUATION-PLAN.md)区分三层：原Game已交RS35／RS140及同五参／有效bit1／NoFog事实；微软D3D9的TABLE片元、VERTEX顶点与W／Z语义；项目虚拟目标固定range关、既有smooth及合法非W-friendly矩阵的确定政策。不将Vulkan能力或公开公式冒原机cap、查表精度或配对像素。自动地图fog两叶、DNC／附件保持独立，不阻本消费者，也不被手动显示覆盖冒完成。

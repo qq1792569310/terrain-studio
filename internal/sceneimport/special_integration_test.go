@@ -54,6 +54,7 @@ func r9ColdFiles(t *testing.T, records []doo.SpecialDoodad) (resourceMap, *Prepa
 	for _, key := range []string{"foggedterrain", "foggedboundaryterrain", "foggedobject", "foggedboundaryobject", "boundaryterrain", "boundaryobject", "darkmaskedterrain", "darkmaskedobject", "blackmaskedterrain", "blackmaskedobject"} {
 		misc += key + "=255,0,0,0\n"
 	}
+	misc += "[TerrainZFog]\nStyle=1\nStart=0\nEnd=1000\nDensity=0\nColor=255,0,0,0\n"
 	info := r2W3I()
 	for n := 48; n < 64; n++ {
 		info[n] = 0

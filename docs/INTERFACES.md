@@ -2,6 +2,16 @@
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
+## R68 自动TerrainZFog来源合同
+
+[R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)已获[13路径整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)，以sceneimport私有`terrainFog() (render.EnvironmentFog, error)`接冷prepareEnvironment；复用read／profile／INI与record／sourceList，不增公共API、状态、身份版本或writer。每键按map Misc→现reader可达campaign Misc→MiscGame→基础四文件PROFILE选源；基础组沿mergeINI后载覆盖是明确项目政策，原生同键不同值分支仍独立未证，不加拒绝门或全局前置。
+
+五键必须来自实际资源，高层坏值不回退；Style为int32有符号%3后映射合法余数，Color整键四int32各取低byte再将RGB归一化，Start／End／Density复用有限f32解析。源A保原文而不扩Fog结构；W3I／DefaultZFog不补键、不决定Mode或enable。自动源初始Evaluation按[根r1裁定](../tmp/r68-native-terrain-fog-source-20261030/root/plan-draft-authorization-r1.json)为Table，表示默认设置且支持像素雾的配置；公共零值仍Vertex，不查询注册表／cap，不更改R67封存合同。
+
+初始EnvRevision1后沿原快照／CAS／memo／队列；暖恢复核SameResources后保整份当前Env，Save不改Misc／W3I，真正冷开重新构造自动来源。ModeNone显示覆盖不新增Reset语义。普通独立w3x为本批范围，外层w3n挂载独立；宿主、gamedata、W3I、render／shader无需新逻辑。授权／阶段只见施工表。
+
+本轮[实际候选读取](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)与[独立五值预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)首函数前冻结：六份存在、campaign缺失，仅UI/MiscData有目标五键；Mode1／Table1、Start3000／End5000／Density0.5／RGB0。该无冲突资产范围不等于任意base冲突已证，预期不由新helper或got生成。
+
 ## R67 雾求值与terrain.view显示合同
 
 [R67计划](R67-NATIVE-FOG-EVALUATION-PLAN.md)在现`render.EnvironmentFog`增`Evaluation FogEvaluation`，公开值Vertex=0／Table=1；原Mode保持None=0／Linear=1／Exp=2／Exp2=3，二者不是同一枚举。RGB及Start／End／Density沿现字段／合法域，只有renderer `ownEnvironment`增加Evaluation两值边界，不重复解析／clamp或加Density<=1门；>1为项目扩展。具体授权与实际阶段只见施工表。

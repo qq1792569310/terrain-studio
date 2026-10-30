@@ -74,6 +74,7 @@ func r8FullColdFiles() (resourceMap, resourceMap) {
 		game[name] = bytes.Clone(body)
 	}
 	game[`ui\miscdata.txt`] = append(game[`ui\miscdata.txt`], []byte("[Misc]\nScaledAnimTime=60\nDayHours=24\n[Water]\nDeepLevelPathing=64\n[FogOfWar]\nFoggedTerrain=0,0,0,0\nFoggedBoundaryTerrain=0,0,0,0\nBlackMaskedTerrain=255,0,0,0\nBoundaryTerrain=0,0,0,0\nFoggedObject=0,0,0,0\nFoggedBoundaryObject=0,0,0,0\nBlackMaskedObject=255,0,0,0\nBoundaryObject=0,0,0,0\n")...)
+	game[`ui\miscdata.txt`] = append(game[`ui\miscdata.txt`], []byte("[TerrainZFog]\nStyle=1\nStart=0\nEnd=1000\nDensity=0\nColor=255,0,0,0\n")...)
 	game[`ui\worldeditdata.txt`] = append(game[`ui\worldeditdata.txt`], []byte("[TerrainLights]\nL=dnc\n[UnitLights]\nL=dnc\n[TileSets]\nL=name,NULL\n")...)
 	game[`terrainart\terrain.slk`] = r2SLK([]string{"ID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "GroundDir", "Ground", "1", "1", "1", "2"})
 	game[`grounddir\ground.tga`] = r2TGA(4, 4, bytes.Repeat([]byte{20, 40, 80, 255}, 16))
