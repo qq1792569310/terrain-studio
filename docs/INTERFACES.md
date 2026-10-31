@@ -98,7 +98,7 @@ Water在stage R加入batchRetained后、外层defer清账前调用paid gate，�
 
 `Prepared.UnitItems *UnitItemCatalog`持冻结File／Handles／Entries／Cells／Sources；Entries按原ordinal同长，Ready、Kind、实际Asset／ModelSourceKey、颜色／位置参数及未显Reason分列。`UnitItemObjects []render.Object`为当前独占World镜像，与冷Scene.Objects不同backing。`sceneimport.UnitItemObjectFor(*Prepared,uint32,*cliff.State,water.GroundView) (render.Object,string,error)`仅消费已解目录及同版surface／GroundView，字符串为位置兼容说明，不I/O／Parse／编译。
 
-有效色由摆放custom→类型显式色→owner0..11选定，固定中立为12；原值保留。主mesh／PRE2／RIBB各真实replaceable需求沿现资源优先级绑定：显式profile替换优先，replaceable1／2不被非空TEXS.Path屏蔽，PRE2 own0继承TEXS标识后也应用有效色。同色声明进入逻辑SourceKey／绑定view，异色共享不可变编译正文及RuntimeSourceKey；旧未设色声明／key保持，不加render材质覆写或去重API。具体字段来源、原Z／地面／静水／飞高及Stand／属性／HP0 Death预览政策见计划，不冒Game所有分支真值。
+有效色由摆放custom→类型显式色→owner0..11选定，固定中立为12；原值保留。主mesh／PRE2／RIBB各真实replaceable需求沿现资源优先级绑定：显式profile替换优先，replaceable1／2不被非空TEXS.Path屏蔽，PRE2 own0继承TEXS标识后也应用有效色。同色声明进入逻辑SourceKey／绑定view，异色共享不可变编译正文及RuntimeSourceKey；旧未设色声明／key保持，不加render材质覆写或去重API。具体字段来源、原Z／地面／静水／飞高及Stand／属性预览政策见计划；HP0单位锁Death末帧的DeathAppearance沿R82／R85，不冒Game所有分支真值。
 
 现`PlaybackObject.UnitItem *UnitItemPlaybackInfo`为可选`json:"UnitItem,omitempty"`，正文精确为`Ordinal uint32`、`TypeID,Kind string`、`Owner int32`、`EffectiveColor uint8`、`OriginalZ float32`、`World [16]float32`；Kind仅unit／item。现Handle／Asset／SourceKey／sequence继续表达实际实例，World取当前镜像，DOO为nil。`ReadPlayback`按同读锁及现Doc／Revision／Simulation／mirror门填当前页纯值，保128上限，不复制全catalog或新route；未Ready不造clock。覆盖分母取typed总目录，不能用playback.Total或文件头数冒显示数。
 

@@ -23,7 +23,7 @@ finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得12
 
 两有效颜色同时覆盖主mesh TEXS、PRE2实际emitter／TEXS、RIBB各源层要求，TeamColor与TeamGlow读各自真实资源；旧未设色来源保持。异色共享Definition／NodePose／PRE2／Ribbon及RuntimeSourceKey，逻辑来源／实际绑定分开；现不同AssetKey可各持GPU几何，不扩renderer／shader／SPV或去重层。零发射只能证绑定，不冒已出现粒子。
 
-World由原XY／弧度／非等比scale及当前真实surface／静水按本版政策组装，原Z保来源、不叠地高与飞高；图外／无地表用原Z并记说明。冷动作按实际Stand／animProps、HP0优先Death，无匹配保可见默认并说明，不建死亡状态机。热Position更新保原动画／FX锚，暖恢复不重生随机原型或重选默认动作。
+World由原XY／弧度／非等比scale及当前真实surface／静水按本版政策组装，原Z保来源、不叠地高与飞高；图外／无地表用原Z并记说明。冷动作按实际Stand／animProps；HP0且模型有已编译Death序列时沿[R85](R85-RENDER-POLISH-PLAN.md)锁在该序列End帧（选序同R82），无Death保可见默认并说明，不建死亡状态机。热Position更新保原动画／FX锚，暖恢复不重生随机原型或重选默认动作。
 
 受控GPU域为实际公开Prepare的9×9图：两同源unit owner0／1、一个地上item，1scene／1copy／4点红／蓝／白／图外黑。实际DNC／NodePose／run与copy同sample；[path-only r2表](../tmp/r75-unit-item-preview-20261031/b/gpu-expected-r2.json)仅迁受控输入路径，模型／数值／颜色／几何／gold保持，r0／r1形成时表与工具失败保留。[根几何复核](../tmp/r75-unit-item-preview-20261031/root/geometry-review-r0.json)沿r0静态来源，不冒原机pixel gold；运行与图像范围见施工表。复杂地图另核真实目录、地形作者World新帧、暖Save及同EXE新PID冷开；必要关闭源雾形成明确观察状态，不以黑图冒视觉通过。
 
