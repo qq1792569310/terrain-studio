@@ -1,12 +1,14 @@
 # Terrain Studio Kaiju V3
 
+[R74模型覆盖计划](docs/R74-MODEL-COVERAGE-PLAN.md)优先解除Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy资格与现层消费者，不猜Wrap采样或补NoBone替身。已整批授权完整实施，尚待集中验收；实际产品及阶段见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，不预填.48通过。
+
 [R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原机视觉未完成、KKWE真实编辑未启动。
 
 [R72输入消费合同](docs/R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)接雾INI追加链／首索引及Game材质已证默认／忽略消费，保原始身份、Legacy／父RenderMode／RIBB边界。[0.17.46限定验收](docs/ACCEPTANCE-0.17.46.md)保b4322a1实际产品来源、CPU／race原9＋定向2及一行测试夹具修复，GPU整个入口五点首过，派生真实输入／作者／暖Save审计／同EXE冷开通过；进度只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整视觉未完成、KKWE未启动。
 
 [R71完整Native天气计划](docs/R71-NATIVE-WEATHER-PLAN.md)消费显式有序Native运行输入，闭合真实资源、双随机、独立draw、局部高度、旧flight／暖恢复与保存冷重放；不自动从W3I／W3R猜事件。[0.17.45限定验收](docs/ACCEPTANCE-0.17.45.md)保留分批来源、原失败及修复，实际阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)；完整原生视觉未完成，KKWE未启动。
 
-[R70 Game DNC动画RGB计划](docs/R70-NATIVE-DNC-COLOR-PLAN.md)明确Game逐f32六通道叶与旧KKWE入口，正式Prepare两槽显式选择，原静态／强度／时基与资源身份保持。[0.17.44限定验收](docs/ACCEPTANCE-0.17.44.md)记录64d9eb7来源、CPU／race各11与GPU整个入口三点首过／0修复，以及真实资源／作者／暖Save审计／同EXE冷开。清理未闭，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整动态DNC／原机视觉与KKWE未完成。
+[R70 Game DNC动画RGB计划](docs/R70-NATIVE-DNC-COLOR-PLAN.md)明确Game逐f32六通道叶与旧KKWE入口，正式Prepare两槽显式选择，原静态／强度／时基与资源身份保持。[0.17.44限定验收](docs/ACCEPTANCE-0.17.44.md)记录64d9eb7来源、CPU／race各11与GPU整个入口三点首过／0修复，以及真实资源／作者／暖Save审计／同EXE冷开。R70形成时的动态DNC交接已由后继R73承接，清理未闭，当前阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R69 Game二／三成员矩阵组计划](docs/R69-NATIVE-SMALL-GROUP-PLAN.md)对全12分量逐f32加乘，N3保持原字3eaaaaaa；v7完整身份隔离，NodePose／SharedKey／ABI不变。[0.17.43限定验收](docs/ACCEPTANCE-0.17.43.md)记录CPU／race各34终态首过、GPU函数六点通过与r0后处理失败的只读收口／0重跑，以及真实作者／暖Save审计／同EXE冷开。实际来源f465fcb，清理未闭；阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原生视觉／KKWE未完成。
 
@@ -66,7 +68,7 @@
 
 2026-10-27：前版已验[R18 C-1／0.17.2](docs/ACCEPTANCE-0.17.2.md)：V3正向高度保暖WPM的兼容行为、实际几何／恢复／保存闭环通过。CPU按27＋2归并29主45子、race首次29主45子、四图／两Save及新PID冷读通过。[R19事实纠错](docs/R19-CALLBACK-DOMAIN-REVIEW.md)撤回由对象桶回调推出的原history即时terrain layer0差异及施工候选，原生layer0等价尚未证；没有恢复原机新采或取消的预检。
 
-独立的Warcraft III地形预览与编辑器。目标先使渲染实施与War3 1.27真实渲染一致，达成一致后再做KKWE真实编辑；进入编辑阶段后，必要时可调整渲染与KKWE一致。各版限定范围和真实来源见[验收索引](docs/CONSTRUCTION-PLAN.md#已验阶段与原件索引)，完整总目标仍未完成。
+独立的Warcraft III地形预览与编辑器。渲染种类覆盖全面第一，地形上的实际对象与效果都应能画；视觉与War3 1.27大体一致第二，不影响整体观感的细微差异可略，不以逐位／逐像素相同作为完成前置。先完成渲染目标，再做KKWE真实编辑；进入编辑阶段后可按需要调整与KKWE的一致性。各版限定范围及真实来源见[验收索引](docs/CONSTRUCTION-PLAN.md#已验阶段与原件索引)，总目标仍未完成。
 
 前版[R17 A-1](docs/R17-A1-PLAN.md)修正地表tag选混合档位与object／blend分组：根集中CPU／race各8主16子、120×64单scene单copy Vulkan五点及HTTP单stamp＋Undo两新帧通过，三图已实际查看，Save0。EXE为干净`e7ad497ca6816e94b520c53363ecc028254aa1c9`实际构建，20401152B、CLI／PE0.17.1，2103项选源保持；未因GPU夹具维修重跑CPU／race或重建产品。
 
@@ -97,9 +99,9 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 | 模型与宿主 | 合格经典动态网格、PRE2与R16 RIBB共同消费者、实例时钟／材质／有限资源缓存、后台加载和有身份的新帧 |
 | 编辑与保存 | 单一队列、CAS／memo／原序历史、特殊尾sticky canonical、真实写集／独立审计和同EXE新PID |
 
-此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。普通CModel父材质仅raw0／1，0x2及组合0x3仍拒绝；不扩大其它factory或未覆盖材质位。
+此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围现由R74设计，Legacy及其它factory不随之放宽。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+当前主要覆盖缺口是原地图单位／物品尚无只读导入链，以及PREM子模型粒子、真实附件、一般局部灯、预置死亡／NoBone特殊源与单位／物品及建筑影子等。单位／物品显示属于渲染目标，不等于新增其编辑操作。PRE2／RIBB、R71显式天气、雾和R73显式日时已有实际消费者；自动脚本／世界日时来源另列，不重报为整类缺画。优先补缺类及明显观感偏差，末位排序与原机逐像素配对退出当前前置；完整渲染目标未完成，KKWE未启动，地形编辑／验收继续HTTP／MCP。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 

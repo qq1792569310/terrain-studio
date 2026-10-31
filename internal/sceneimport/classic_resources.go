@@ -392,8 +392,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		geometry = definition.ExportGeometry()
 	}
 	for _, material := range geometry.Materials {
-		// 已闭普通CModel原构造只保父word；仅准0/1，layer与GEOA仍沿各自消费者。
-		if material.RenderMode&^uint32(1) != 0 {
+		// Game普通CModel保父原字交现层消费者；Legacy仍只准0/1。
+		if domain == mdx.ClassicMaterialLegacy && material.RenderMode&^uint32(1) != 0 {
 			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s material=%d的RenderMode=%d尚未支持", actual, material.ID, material.RenderMode)
 		}
 		for _, layer := range material.Layers {

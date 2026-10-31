@@ -420,3 +420,24 @@ work15新命中的13DF20条目只给addr／name／size目录，不能升级为�
 | PREM真驱动／draw | 19A2F0两PREM指针表倒序tick的dt来自caller arg0；逐粒子p+0x24（十进制36）同child、p+0x20缩放／位置→矩阵基→kind1队列／198C00→同child139620→GEOS draw已闭。12F0A0有限有序scale接近1时清mask0x4、较大时置mask0x4，377伪码反写。不能把child当普通kind0；也不能以constructor初始+7C为0或store-pattern扫描推全生命周期dt恒0，clone整128B复制等边界仍在。 |
 
 PREM最低余叶收窄为同父资源／descriptor→104B实例初始构造／登记→两driver表加入／更新／退出及case4真实先后，不索已闭六callee／同child draw。父材质+160、一般LITE初始化／双衰减轨及附件E1—E3独立保持；标准DNC本轮不增外证前置。原record无normalize不提升为最终D3D无normalize，最终device归一化沿根裁定；当前仅设计，无新CPU／GPU／HTTP或原机验收。
+
+## 2026-10-31 R75至R92复审与覆盖优先
+
+本节仅日期追加，前缀形成时结论及失败不回写。主基线35472b3、研究HEAD4247c315由根绑定；本次采用[B材质／提交复审](../tmp/r74-native-parity-20261031/b/render-intake-r0.md)、[A天气原体复审](../tmp/r74-native-parity-20261031/a/weather-intake-r0.md)、[A覆盖简记](../tmp/r74-native-parity-20261031/a/coverage-note-r0.md)、[C场景盘点](../tmp/r74-native-parity-20261031/c/scene-coverage-r0.md)及[C影子分域](../tmp/r74-native-parity-20261031/c/shadow-intake-r0.md)。R89—R92运行类说法依新范围声明不作产品／原机验收，静态报告标题不自动覆盖其后更正。
+
+用户现以渲染种类覆盖全面为第一、视觉大体接近为第二，细微差异可略；先渲染后KKWE保持。FX排序末位与逐位／逐像素原机配对退出当前完成前置，但不将既有数值事实改写成相同，也不从V3 got回填native gold。
+
+| 原行或容易混同的说法 | 本次按原体采用的结论 | 产品／请求影响 |
+|---|---|---|
+| 普通Game父RenderMode必须等全域reader才可放行 | R75已交限定经典普通CModel构造／实例／实际层消费者链保父word而不据它改层；现C／B两处`&^1`会拒整对象 | 普通Game按[R74完整计划](R74-MODEL-COVERAGE-PLAN.md)同批解门，保raw及Legacy，不扩成所有factory已证忽略；撤该普通Game共同等待 |
+| MDL三词缺失或同名位可互用 | 828240／6F828369的Material Unfogged为0x4；8284B0 Layer WrapWidth／Height为0x4／0x8（473／472按R75更正） | 三词可读原word；Layer Unfogged0x20、Bitmap Wrap1／2分域，Wrap sampler余叶不阻本批准入，不猜消费 |
+| R75旧Unshaded“不消费” | R80／379追加与13C1B0→13A180正文已更正：层bit0改变Diffuse／Emissive颜色消费；当前shader逐层旁路灯已具备 | 不删现Unshaded，不解释成整个模型关闭照明；R70／R73已有实际分域见证 |
+| R76／R77理由可删高度派生门、rec+0B应入W3E | rec+4低18位是索引；file byte5是variation；+0B是运行保留字节，setter保它仍有邻域通知／dirty | 现low14作者及W3E其余位保留已有；不新增writer／作者字段，不据旧reason删完整水／崖坡／受影依赖 |
+| R78 ClickHelper可作运行caster／受影扫描 | docs382逐次追加已将kilc／ClickHelper链归拾取并撤caster／逐texel／bit25推论 | 不建caster扫描器，不推翻独立已证WE destructible固定bshd，不以有限扫描声称数学上全PE无调用 |
+| R79单位／物品影子等于现固定bshd | unit profile九个12B槽与item Misc三键→同实例type0→737400／737310 draw已有静态链；WHXY为世界float，解析器是73CA20，不是误列7130C0 | 128网格／signed trunc／颜色／陆水分域与32单位SHD texel不同；当前缺unit／item producer及image consumer，不能改固定bshd门冒完成 |
+| R81—R85要求删radians／角向分布或dt0不发帧 | 744680 caller实际乘0x3c8efa35；19F640分支汇合后共同角向计算；+0x200而非+0x80；48B复制在dt阈值门前；1AA660系数／w0已明确 | 现R71资源／Host／随机／完整draw已有这些消费者，本支无已证产品差异，不另造clock／转置／换轴／天气重构 |
+| R86五组可排除PRE2／RIBB共同队列 | 1374C0／137790 caller产生kind2／3的137AF0记录，既存dispatch再到19DFF0／19BC20 | 保共同队列；局部浮点排序差异只保事实，不进入当前覆盖实施／测试预算 |
+
+当前场景只读war3map.doo及doodad／destructible类型，尚未导入war3mapUnits.doo／unit／item资源；此缺口不在原Unsupported分母内。后继先做真实只读摆放／类型／模型到draw、地形联动、暖Save冷建，单位编辑另域。PREM、真实附件、一般局部灯、预置死亡／NoBone特殊源及对象影子按实际缺类继续；已画的PRE2／RIBB、天气、雾和R73显式DNC不重列整类未实现。
+
+影子剩余只约束相关后继：unit槽+25C运行位置刷新、建筑713B20→713920、shadowOnWater附加741330及必要实际sampler状态；不重索完整影子／PE组。PREM同父装配、一般LITE两处桥及附件同child连接沿前节具名边界，旧sqrt／DNC时钟／六update／child draw已闭不回索。受影响当前文档为R74计划、AGENTS目标、施工表、README、接口／D01及请求日期追加；D02无writer变化不改。本节为静态复审，R74现已整批授完整实施，尚未集中运行／验收，不宣称总覆盖或KKWE完成。

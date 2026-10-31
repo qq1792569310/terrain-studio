@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R73／0.17.47](ACCEPTANCE-0.17.47.md)显式原生DNC日时完成限定验收：分批CPU／race、原独立GPU、实际HTTP作者／暖恢复／Save审计及同EXE新PID冷开通过。原失败／修复与来源保持；完整视觉未完成、KKWE未启动。 |
+| 轮次 | [R74模型覆盖计划](R74-MODEL-COVERAGE-PLAN.md)已整批授完整实施，尚待根集中验收：解除已证Game普通模型整件拒载并补MDL三原生词。覆盖全面第一／视觉大体一致第二，细微差异可略；R73限定验收保持，KKWE未启动。 |
 | 版本 | 实际[.47 r1产品](../tmp/native-render-resume-20261031-r73-r74/root/product-build-r1/build-result.json)为e8ccef2加两sceneimport Go及当时三文档dirty，CLI／PE／RC .47／AMD64，21613568B／UTC ticks639290129630150235；source.preserved只证该次前后保持，后续验收SHA不替代来源。r0原产物保持。 |
-| 阶段 | 标准DNC资源→原生时钟／LIGHT→双槽同sample光→作者新帧／暖恢复／保存冷建已按[R73合同](R73-NATIVE-DNC-TIME-PLAN.md)有限闭合；小时控制与实际逐sample global独立。一般LITE／PREM及其它原机视觉余项仍独立，不以已过模块冒完整War3一致。 |
-| 基线提交 | 实现检查点e8ccef2ac25aa7fb23d1fd701ace105d0749a7dd，原CPU／race／GPU／r0构建时clean；定向复验／r1构建带两Go＋三文档dirty。主基线c30d34dc4416f45bf91655a1664d29b4ab57d5fc；研究1edc705a82433b6b202014075c51b9ed63531cbc。 |
-| 允许的未提交改动 | 已授两sceneimport Go修复与三验收文档供根最终源审／串行提交；其余产品及原合同冻结。输入／HTTP侧车仅在既有tmp授权域，旧表／原失败／封存产物保持。 |
-| 本批白名单 | 原[37路径实现](R73-NATIVE-DNC-TIME-PLAN.md#5-整批37路径授权)已保存；冷收据仅原dnc_resources.go及同R73整主修复，不扩主／app门。收口为上述两修复路径加ACCEPTANCE／CONSTRUCTION／README三文档，无未列路径扩写。 |
-| 下一步 | 按R17具名独立余项继续推进War3 1.27原生视觉；未达完整视觉前不启动KKWE真实编辑，实际构建来源保持，不以维护提交替换。 |
-| 禁做项 | 产品／已提交合同冻结；C不自跑编译／测试函数／产品／HTTP／GPU或操作Git，不清理／文件hash／config／注册表／原PE或IDA新采，不造新GUI／灯setter／世界钟／Game VM／验证框架。根集中验收仅沿原固定预算。 |
-| 待证假设 | 标准DNC本轮无需新外证；一般LITE仍仅同实例44B初始化／类型桥及两衰减轨reader，PREM仍同父源→104B实例→两driver表装配，父+160与附件E1—E3独立。错七轨／rec0 enable／pattern负结论按[本次追加](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-r73至r74已闭撤项与精确余叶)更正，不补默认或推全PE。 |
-| 最近验证 | CPU／fresh race各原13＋定向4、最新有效13；原GPU1scene／1copy／3点保持。main-r2 PID249104／26事件／Save1，cold-r1新PID261008／8事件／Save0，独立审计29／8／512、仅W3E／WPM写集均通过，分批原件见[.47报告](ACCEPTANCE-0.17.47.md)。根已看[六图并核三严格Stop](../tmp/native-render-resume-20261031-r73-r74/root/image-review-r0.json)；[tmp](../tmp/native-render-resume-20261031-r73-r74/root/tmp-usage-r0.json)约17.0843MiB＜256MiB，清理0／删除0、仍未闭。 |
+| 阶段 | [21路径整批批准](../tmp/r74-native-parity-20261031/root/batch-approval-r0.json)后A2／B5／C6与8正式稿完整实施中，产品／测试代码交付不冒通过。停止末位FX排序路线；已有天气／雾／DNC保持，单位／物品真实导入及明显缺效果列后继覆盖。 |
+| 基线提交 | 当前35472b37585ddf4db84d7d5e761816cc5fd258f3 clean由根绑定；研究HEAD4247c315及既有dirty只读保持。原.47实际构建仍为e8ccef2＋当时五dirty，后续提交不替换来源。 |
+| 允许的未提交改动 | 整批A2／B5／C6产品／对应测试及正式8稿；本轮tmp/a、b、c沿原范围，两R17仅日期追加，D02无writer变化不改。旧source／gold／失败／封存产物冻结。 |
+| 本批白名单 | [已授21路径](R74-MODEL-COVERAGE-PLAN.md#7-整批21路径授权)＝13产品／测试＋8正式稿；目标.48待实际构建确认，无shader／SPV或未列路径扩写。 |
+| 下一步 | 根保存21路径完整实现后集中固定CPU／race／GPU及HTTP作者／暖Save冷开；按[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改原29成员内R006／R008两MDX父字，R005保game原源对照，不增成员／SLK／listfile、不替R008源或重做DNC大组。不启动KKWE编辑。 |
+| 禁做项 | owner仅按[actual off环境](../tmp/r74-native-parity-20261031/root/environment-r0/result.json)逐项导入environment.json后用tools.gofmt格式白名单Go；不编译／GoEnv复查／函数／产品／HTTP／GPU／Git修改／清理／文件hash／config／原PE或IDA新采，不造Wrap采样映射、新策略、NoBone替身、单位编辑、世界钟或验证框架。 |
+| 待证假设 | 本批Game普通父材质准入与三MDL词已有原证，无新增外证共同门。R75／R80及天气／影子摘要依[日期更正](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-r75至r92复审与覆盖优先)分域；一般LITE、PREM同父装配、同附件child与具体影子余叶独立，不推全PE。 |
+| 最近验证 | 本轮静态源审及已授off环境格式化，未编译／执行函数／产品；依[验证r2](../tmp/r74-native-parity-20261031/root/direct-validation-addendum-r2.json)固定CPU／race各三包七组8主8直接子16终态，仅加R6 Sphere历史错域修正一子，GPU1scene／1copy／5点不变，HTTP亦未运行。唯一MDL／TGA表6597B已事前生成，不冒通过；前版原件保[.47报告](ACCEPTANCE-0.17.47.md)，清理0。 |
 
 ## 本次维护更正记录
 
@@ -69,7 +69,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作当前完成前置。单位／物品尚无真实导入链，PREM／附件／一般局部灯与对象影子等缺类优先于末位排序；已画的天气、雾与显式DNC不重列缺失。完整覆盖与视觉目标未完成，达标前不启动KKWE真实编辑；地形编辑及验收继续HTTP／MCP。
 
 ## 阶段施工与提交节奏
 
@@ -106,11 +106,11 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 模型与完整场景 | 经典动态主网格、必要通用PRE2及R16普通模型／通用shore RIBB已在受支持域通过；具体父材质／NoBone/HANIM能力边界查[R16验收报告](ACCEPTANCE-0.17.0.md)。PREM、附件、局部灯、其它factory／父材质位、其余动画和完整场景排序/剔除/拾取仍未完成；有限缓存策略不冒原缓存完全1:1 |
-| 环境与显示 | 现固定 12:00 DNC 和编辑器 Fog=None；实时昼夜、完整灯雾天气、动态影子/显式 bake、PathModel/CTerrainBounds 四边显示与运行形变未完成 |
+| 模型与完整场景 | 经典动态主网格、通用PRE2／RIBB及实际时钟／暖恢复已有；Game合法父位整件拒载按R74设计解除，NoBone特殊构造未并入。unit／item当前无真实导入链，后继先只读显示；PREM、附件、一般局部灯、预置死亡及具体未覆盖factory按缺类推进，不追末位排序共同门 |
+| 环境与显示 | R71显式有序天气、R67／R68完整雾及R73显式小时／独立global的DNC两槽已验，非仍仅固定12h／FogNone。自动脚本／世界日时producer、一般局部灯、单位／物品type0及建筑影子、动态投影／显式bake、边界显示与运行形变另列实际范围 |
 | 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
-单位/物品编辑、整游戏 UI/脚本模拟不自动扩入。已有 GUI 保留；地形作者与验收走 HTTP/MCP，已取消的新 GUI 编辑要求不恢复。0.4 GUI 动作内 seek 未验成按历史报告保留。
+单位／物品只读显示属于渲染覆盖目标，尚未实现，不等于授权单位／物品编辑或整游戏UI／脚本模拟。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
 

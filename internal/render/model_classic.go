@@ -684,8 +684,8 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 	}
 	g := modelGeometry(a)
 	for _, material := range g.Materials {
-		// 普通KKWEEditor模型的父bit0原样保留；现有完整层/GEOA消费者不另分白化或灯光路径。
-		if material.RenderMode&^uint32(1) != 0 {
+		// Game父材质字原样保留且不改变层状态；Legacy维持原有准入。
+		if !gameClassicMaterial(a) && material.RenderMode&^uint32(1) != 0 {
 			return nil, fmt.Errorf("%w：模型RenderMode %#x含未批准/未闭合位", ErrUnsupported, material.RenderMode)
 		}
 		for _, layer := range material.Layers {

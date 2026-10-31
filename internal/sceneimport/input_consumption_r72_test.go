@@ -232,12 +232,13 @@ func TestR72SceneImportNativeInputs(t *testing.T) {
 		parentRaw := parentFiles[`models\tree.mdx`]
 		at := strings.Index(string(parentRaw), "MTLS")
 		if at < 0 || at+20 > len(parentRaw) {
-			t.Fatal("父RenderMode负控缺原MTLS")
+			t.Fatal("父RenderMode夹具缺原MTLS")
 		}
 		binary.LittleEndian.PutUint32(parentRaw[at+16:], 2)
 		parent, _ := r3Importer(parentFiles)
-		if _, err := parent.model(&Profile{Path: `models\tree.mdx`}); err == nil {
-			t.Fatal("层默认行为误吞父RenderMode资格")
+		parentModel, err := parent.model(&Profile{Path: `models\tree.mdx`})
+		if err != nil || parentModel.Definition == nil || parentModel.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || parentModel.Definition.ExportGeometry().Materials[0].RenderMode != 2 || len(parentModel.Textures) != 3 {
+			t.Fatal("Game父RenderMode未按原字独立准入", err)
 		}
 	})
 }

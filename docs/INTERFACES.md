@@ -3,6 +3,14 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R74 Game普通模型覆盖设计合同
+
+[R74计划](R74-MODEL-COVERAGE-PLAN.md)已获整批实施授权，尚待集中验收；不新增公共接口、策略、身份版本或writer。MDL共享解析器在Material上下文读Unfogged=0x04、Layer上下文读WrapWidth=0x04／WrapHeight=0x08，仍输出原RenderMode／Shading uint32；Layer Unfogged=0x20、Bitmap Wrap=0x01／0x02保持分域，不把层wrap转为sampler状态。
+
+正式sceneimport `model`的ClassicMaterialGameD3D9入口与renderer现`gameClassicMaterial`域同批撤父RenderMode整件拒门，原父word保留，不清零／mask或下放成层、blend、排序、雾、灯、PriorityPlane。Legacy原父／层资格保持，不按EditorProfile、扩展名或Node域猜材质domain；其它factory／纯效果资格不扩。
+
+资源仍经Size／原bytes／完整编译及纹理需求到同asset／source目录，成功分支沿现Ready／注册／非ShadowOnly对象；无新默认资源或替身。raw不同仍由既有源身份区分，旧合法输入key与ABI不变。同Doc资源核对、时钟／effects暖clone、generation／lease及旧flight保持；Save不改模型或纹理，不增成员，D02合同无变更。实际源到Ready／draw与HTTP作者／暖Save冷开的分层门、已授21路径及未运行范围见计划与[唯一施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R73 显式DNC日时与本帧双槽设计合同
 
 [R73计划](R73-NATIVE-DNC-TIME-PLAN.md)沿现`terrain.view`增`TerrainViewControl.TimeOfDayHours *float32`及读面同名float32，保有限`0<=h<24`、位型no-op、原Doc／作者／Env CAS、memo、Blight允许域及Fog／ShowBlight原子组合。observe只扩typed presence／strict解码，HTTP／MCP同队列；不新增操作、GUI、任意RGB／方向、seq或第二global输入口。实际阶段只见施工表。
@@ -439,4 +447,4 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
-KKWE实际139／141及FX法线／灯域实际传输、零售逐帧1:1、PREM及完整环境等总目标仍未闭合；由用户交付所需原机证据后再做V3实现与配对验收，不能从V3 got回填native gold。最新分工不表示整个目标暂停或完成，也不使已取消预检成为当前待办。
+当前以种类覆盖全面、整体视觉大体接近为顺序；单位／物品真实导入、PREM／附件／一般局部灯及对象影子等按具体完整模块推进，不把已具备的天气／雾／DNC消费者重列缺失。必要原机余叶只补对应已交路径或确实未闭的连接，不将逐位／逐像素配对设为当前完成前置，也不从V3 got回填native gold。完整目标未完成、KKWE未启动，取消的预检不恢复。

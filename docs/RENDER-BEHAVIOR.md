@@ -3,6 +3,14 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## R74 Game普通模型覆盖设计
+
+[R74计划](R74-MODEL-COVERAGE-PLAN.md)优先解合法Game普通模型的父材质整件拒载。C真实资源入口与B现Game注册域同批接受原父uint32，不把ConstantColor／TwoSided／Unfogged／SortPrimsNearZ／SortPrimsFarZ／FullResolution解释成新层状态；Legacy原门保持。A只读三个原生MDL词到原word，Layer Wrap双位不推sampler；实际Unshaded逐层受光旁路、现雾／alpha／blend／cull与独立PriorityPlane保持。
+
+必要GPU设计为父0／3f两真实源、各lit／Unshaded两GEOS，1scene／1copy四模型点＋背景；黑色线性雾与非白Unit ambient区分父位错误下放，真实源／纹理／节点采样到同帧四run。C另真实MPQ公开Prepare，HTTP依[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改.47原29成员内R006／R008两实际MDX父word，R005保原game NagaBirth来源／Ready对照，全部几何／轨道／纹理与PRE2／RIBB保持；不冒GPU用了地图Prepare或HTTP用了两MDL。完整实施已获批，原字、事前期望与21路径见计划，尚待集中运行／验收。
+
+当前目标按种类覆盖全面第一、整体视觉接近第二推进，细微差异可略；FX排序末位与原机逐像素配对不作当前完成前置。单位／物品只读显示尚无真实producer，PREM／附件／一般局部灯／实际对象影子仍是后继覆盖缺口；已有天气／雾／显式日时不是整类缺画。
+
 ## R73 标准DNC真实时钟与逐样本光设计
 
 [R73计划](R73-NATIVE-DNC-TIME-PLAN.md)覆盖当前标准Type1/2／非相机依赖DNC两真实源，geometry-free定义以实际LITE及祖先标根，保原Stand／当前序列选择；不借R74 Camera描述符或PREM错七轨。显式小时经原相位数链、MULSS×1000／CVTTSS2SI及同CAnim int32置钟进入真正LIGHT；global按既有owner独立输入及各源GLBS，非hour换算。clock的NonLooping夹取、loop signed回绕、flags及真实hint/no-write保原语义。
@@ -330,7 +338,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 
 此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
 
-完整War3真实渲染1:1与KKWE真实编辑总目标仍未完成。零售逐帧1:1、未覆盖场景／factory的实际输入与lit FX最终灯域、其它父材质位／factory、PREM／附件／局部灯／完整环境天气／实时昼夜、外层visibility／cache、普通B桥top、special全表偏移所属完整父流程、Go heap／driver峰值与正常Close仍未闭合。已交KKWE样本状态与图像不再笼统列缺证；地形编辑及验收继续HTTP／MCP，不恢复已取消的新GUI编辑要求。
+完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。当前优先补原地图单位／物品只读输入、合法整对象拒载和PREM／附件／一般局部灯／对象影子等明显缺类；已实现的PRE2／RIBB、天气、雾及显式DNC按其真实输入范围保持。细微数值与逐像素配对不作共同前置，具体未闭factory／来源与外层运行输入另分域，地形编辑及验收仍走HTTP／MCP。
 
 ## 当前能力与缺口
 
@@ -344,8 +352,9 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 经典模型 | 完整合格经典主网格、TRS/GEOA/材质/TXAN、实例时钟、两队列和暖快照；普通/混合/纯效果共用PRE2和R16 RIBB；[0.4](ACCEPTANCE-0.4.0.md)/[0.14](ACCEPTANCE-0.14.0.md)/[0.17](ACCEPTANCE-0.17.0.md) | R16受支持域已过唯一GPU／HTTP／保存冷开；PREM／附件／其余分支和完整排序仍未闭，不能由PRE2推出全部FX |
-| 环境与影子 | 实际DNC Terrain/Unit两槽固定12:00、Fog=None、FogOfWar/LUT、SavedSHD receiver及固定destructible bshd；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md) | 实时昼夜、局部灯、完整雾/天气、动态投影及显式GenerateShadows未实现 |
+| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质整件拒载按R74设计解锁 | NoBone特殊源／预置死亡、PREM／真实附件等仍有覆盖缺口；不由已画主网格推出全部附带效果，也不把末位排序当所有对象覆盖前置 |
+| 单位／物品 | 当前只导入war3map.doo的doodad／destructible，尚无war3mapUnits.doo／单位物品类型与模型producer；见[场景盘点](../tmp/r74-native-parity-20261031/c/scene-coverage-r0.md) | 只读显示是后继主要覆盖项，未导入不进入原Unsupported分母；不顺带扩单位／物品编辑、导航或游戏脚本 |
+| 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
 

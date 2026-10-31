@@ -149,7 +149,7 @@ func mdlEncodeMaterials(e *mdlEntry) ([]byte, error) {
 	}
 	var all mdlBinary
 	for _, m := range e.children {
-		if err := m.allowed("PriorityPlane", "ConstantColor", "TwoSided", "SortPrimsNearZ", "SortPrimsFarZ", "FullResolution", "Layer"); err != nil {
+		if err := m.allowed("PriorityPlane", "ConstantColor", "TwoSided", "Unfogged", "SortPrimsNearZ", "SortPrimsFarZ", "FullResolution", "Layer"); err != nil {
 			return nil, err
 		}
 		priority, err := m.intProp("PriorityPlane", 0)
@@ -158,7 +158,7 @@ func mdlEncodeMaterials(e *mdlEntry) ([]byte, error) {
 		}
 		var b mdlBinary
 		b.u32(uint32(priority))
-		flags, err := m.flags(map[string]uint32{"ConstantColor": 1, "TwoSided": 2, "SortPrimsNearZ": 8, "SortPrimsFarZ": 16, "FullResolution": 32})
+		flags, err := m.flags(map[string]uint32{"ConstantColor": 1, "TwoSided": 2, "Unfogged": 4, "SortPrimsNearZ": 8, "SortPrimsFarZ": 16, "FullResolution": 32})
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +167,7 @@ func mdlEncodeMaterials(e *mdlEntry) ([]byte, error) {
 		b = append(b, "LAYS"...)
 		b.u32(uint32(len(layers)))
 		for _, l := range layers {
-			if err := l.allowed("FilterMode", "Alpha", "TextureID", "TVertexAnimId", "CoordId", "TwoSided", "Unshaded", "Unfogged", "SphereEnvMap", "NoDepthTest", "NoDepthSet"); err != nil {
+			if err := l.allowed("FilterMode", "Alpha", "TextureID", "TVertexAnimId", "CoordId", "TwoSided", "Unshaded", "Unfogged", "SphereEnvMap", "WrapWidth", "WrapHeight", "NoDepthTest", "NoDepthSet"); err != nil {
 				return nil, err
 			}
 			var layer mdlBinary
@@ -187,7 +187,7 @@ func mdlEncodeMaterials(e *mdlEntry) ([]byte, error) {
 				}
 			}
 			layer.u32(mode)
-			flags, err := l.flags(map[string]uint32{"Unshaded": 1, "SphereEnvMap": 2, "TwoSided": 16, "Unfogged": 32, "NoDepthTest": 64, "NoDepthSet": 128})
+			flags, err := l.flags(map[string]uint32{"Unshaded": 1, "SphereEnvMap": 2, "WrapWidth": 4, "WrapHeight": 8, "TwoSided": 16, "Unfogged": 32, "NoDepthTest": 64, "NoDepthSet": 128})
 			if err != nil {
 				return nil, err
 			}

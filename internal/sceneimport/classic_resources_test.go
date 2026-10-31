@@ -353,7 +353,15 @@ func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
 			if tc.name == "Sphere" {
 				_, err = i.modelRequest(&p, false)
 			} else {
-				_, err = i.model(&p)
+				model, err := i.model(&p)
+				if err != nil || model.Definition == nil || model.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || len(model.Textures) != 3 || len(model.Unsupported) != 0 {
+					t.Fatal("Game父原字未进入完整冷模型／纹理链", tc.value, err)
+				}
+				geometry := model.Definition.ExportGeometry()
+				if len(geometry.Materials) != 1 || geometry.Materials[0].RenderMode != tc.value || geometry.Materials[0].Layers[0].StaticAlpha != 0 {
+					t.Fatal("Game父字被归零或白化原隐藏层", geometry)
+				}
+				return
 			}
 			if err == nil {
 				t.Fatal("不支持主材质仍进入GPU目录")

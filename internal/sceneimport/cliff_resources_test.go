@@ -102,7 +102,7 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 	if classic.Info().HasAnimationHandle || len(geometry.Geosets) != 1 || geometry.Geosets[0].SkinMode != mdx.ClassicNoAnimationTree {
 		t.Fatal("静态源被伪造动画或骨组资格", classic.Info(), geometry)
 	}
-	// 期望直接来自手写源：负例只改一个材质字段，其余原数组必须完整保留。
+	// 期望直接来自手写源：每例只改一个材质字段，其余原数组必须完整保留。
 	assertRaw := func(t *testing.T, d *mdx.TerrainSourceDefinition, mode, shading uint32) {
 		t.Helper()
 		got := d.Export()
@@ -135,8 +135,8 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 		value         uint32
 		mode, shading uint32
 	}{
-		{"RenderMode", "模型models/r6-unsupported.mdx material=0的RenderMode=2尚未支持", 8, 2, 2, 0},
-		{"RenderMode组合", "模型models/r6-unsupported.mdx material=0的RenderMode=3尚未支持", 8, 3, 3, 0},
+		{"RenderMode", "", 8, 2, 2, 0},
+		{"RenderMode组合", "", 8, 3, 3, 0},
 		{"Sphere", "模型models/r6-unsupported.mdx layer=0的filter=5/shading=0x2尚未支持", 28, 2, 0, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -154,14 +154,34 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 			if _, err = mdx.CompileClassic(candidate, mdx.ClassicCompileOptions{Target: mdx.ClassicKKWEEditorD3D8, Format: mdx.ClassicBinaryMDX}); err != nil {
 				t.Fatal("把实际材质发布资格错误当成结构编译失败", err)
 			}
-			i, original, client := r6CliffImporter(resourceMap{`models\r6-unsupported.mdx`: candidate})
+			files := resourceMap{`models\r6-unsupported.mdx`: candidate}
+			if tc.name != "Sphere" {
+				files["a.blp"], files["b.blp"] = fixtureMips(), fixtureMips()
+			}
+			i, original, client := r6CliffImporter(files)
 			// 同名客户端保另一份合法源；map胜出及未读取缺失变体须由独立调用迹证明。
 			client.files[`models\r6-unsupported.mdx`] = bytes.Clone(source)
 			calls := []r16CliffSourceCall{}
 			mapProbe := &r16CliffMapProbe{r6CliffMap: original, calls: &calls}
 			i.doc, i.game = mapProbe, &r16CliffGameProbe{r6CliffGame: client, calls: &calls}
 			profile := Profile{Path: "models/r6-unsupported.mdx"}
-			if _, err = i.model(&profile); err == nil || err.Error() != tc.reason || profile.Path != "models/r6-unsupported.mdx" {
+			if tc.name != "Sphere" {
+				model, err := i.model(&profile)
+				if err != nil || model.Definition == nil || model.Definition.Info().MaterialDomain != mdx.ClassicMaterialGameD3D9 || len(model.Textures) != 2 || model.Definition.ExportGeometry().Materials[0].RenderMode != tc.mode {
+					t.Fatal("Game原父字未通过真实模型与全部贴图链", tc.name, err)
+				}
+				wanted := []r16CliffSourceCall{
+					{operation: "map-size", name: `models\r6-unsupported0.mdx`, err: editdoc.ErrMemberNotFound},
+					{operation: "client-has", name: `models\r6-unsupported0.mdx`},
+					{operation: "map-size", name: `models\r6-unsupported.mdx`, bytes: uint64(len(candidate)), present: true},
+					{operation: "map-read", name: `models\r6-unsupported.mdx`, bytes: uint64(len(candidate)), present: true},
+				}
+				if len(calls) < len(wanted) || !reflect.DeepEqual(calls[:len(wanted)], wanted) || !reflect.DeepEqual(original.reads, []string{`models\r6-unsupported.mdx`, "a.blp", "b.blp"}) || client.reads != 0 || !bytes.Equal(original.files[`models\r6-unsupported.mdx`], candidate) || i.source(profile.Path).Source != "map" {
+					t.Fatal("Game准入改变真实map胜出／全贴图或源保全", calls, original.reads)
+				}
+				return
+			}
+			if _, err = i.modelRequest(&profile, false); err == nil || err.Error() != tc.reason || profile.Path != "models/r6-unsupported.mdx" {
 				t.Fatal("未在真实普通材质发布门按原字段拒绝", profile.Path, err)
 			}
 			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 || len(i.sources) != 0 || i.source(profile.Path) != (ResourceSource{}) || i.modelBank().cost != (ModelPreparationCost{}) || len(i.modelBank().billed) != 0 || len(i.modelBank().directories) != 0 {
