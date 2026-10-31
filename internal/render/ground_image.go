@@ -279,9 +279,13 @@ func (r *Renderer) appendGroundImages(pass *rendering.ScenePassPacket, kind Grou
 		if err != nil {
 			return err
 		}
+		// R83看图：火把立在建筑旁时ubersplat在光池里成暗洞。贴地图沿terrain.vert，
+		// 取中心cell所在地表chunk的同组局部灯（world不参与变换，只携灯序与数量）。
+		c := record.cells
+		chunk := ((c[1]+c[3])/2/chunkTiles)*r.scene.terrain.columns + (c[0]+c[2])/2/chunkTiles
 		var offset uint32
 		// params.z未用；params.w=1时加性雾向黑色收敛。
-		pass.Push, offset = appendPush(pass.Push, identity(), record.image.Color, 1, 4.0/255, false, record.image.Additive)
+		pass.Push, offset = appendPush(pass.Push, r.terrainLightWorld(chunk), record.image.Color, 1, 4.0/255, false, record.image.Additive)
 		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: record.geometry, IndexCount: record.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	}
 	return nil

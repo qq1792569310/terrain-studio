@@ -27,7 +27,7 @@ V3政策，待原生证：
 - HP0单位（死亡预览）不留影子／ubersplat。
 - shadowOnWater的第二张水面影子未实现，水下仍是陆地影子，由水面覆盖。
 - 图像矩形外的外圈片元直接丢弃，不依赖边缘texel透明；对原图（透明边）结果相同。
-- 次序：地表→荒芜→崖坡→ubersplat→固定shade→崖坡receiver→type0影子→模型／水队列。光照与雾沿地表vertex，加性雾向黑收敛。
+- 次序：地表→荒芜→崖坡→ubersplat→固定shade→崖坡receiver→type0影子→模型／水队列。光照与雾沿地表vertex，加性雾向黑收敛；R83起另取中心cell所在chunk的局部灯（见[R83](R83-VISUAL-CHECK.md)）。
 
 ## 4. 生命周期与保存
 

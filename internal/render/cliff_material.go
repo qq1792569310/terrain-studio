@@ -67,6 +67,8 @@ func (r *Renderer) cliffPipeline(k cliffPipelineKey) (rendering.SceneResourceRef
 		Bindings: []rendering.SceneBindingLayout{
 			{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment},
 			{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+			// binding7为帧级局部灯表，与地表／模型同号（R83：崖坡随chunk受局部灯）。
+			{Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex},
 		},
 	})
 	if err == nil {
@@ -85,8 +87,11 @@ func (r *Renderer) cliffBinding(page *modelPacketPage, k cliffBindingKey) (rende
 	if ref, ok := page.cliffBindings[k]; ok {
 		return ref, nil
 	}
+	if err := r.ensureLocalLights(); err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
 	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: k.pipeline,
-		Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}},
+		Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}},
 		Images:  []rendering.SceneImageBinding{{Binding: 1, Image: k.texture, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}},
 	})
 	if err == nil {
@@ -130,6 +135,8 @@ func (r *Renderer) appendCliffRun(pass *rendering.ScenePassPacket, page *modelPa
 	}
 	profile := r.scene.cliffs.profile
 	words := cliffPush(profile, r.scene.environment.LightingEnabled, d.normal)
+	// state.w／material.w原恒0且shader不读，这里放所在chunk的局部灯序；无灯仍为0。
+	words[3], words[7] = r.cliffLightWords(d.chunk)
 	pipeline, err := r.cliffPipeline(cliffPipelineKey{words[0], d.topology})
 	if err != nil {
 		return err

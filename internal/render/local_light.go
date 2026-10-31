@@ -24,12 +24,17 @@ type localLightSlots struct {
 	count  uint32
 }
 
+// 崖坡32B push只剩state.w与material.w两个空word，各放两个16位(灯序+1)，0表示空，最多4盏。
+const localLightCliffSlots = 4
+
 // 本帧冻结灯表；只在PrepareModelFrame生成，capture只读。
 type localLightFrame struct {
 	lights        []LocalLight
 	bytes         []byte
 	unit, terrain int
 	objects       map[*objectGPU]localLightSlots
+	// 按地表chunk序缓存选灯，地表组、荒芜、shade与同chunk崖坡共用同一结果。
+	chunks map[int]localLightSlots
 }
 
 func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame {
@@ -37,7 +42,7 @@ func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame
 		return nil
 	}
 	lights := input[:min(len(input), localLightCapacity)]
-	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}}
+	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}, chunks: map[int]localLightSlots{}}
 	for i, l := range lights {
 		at := i * localLightRecordBytes
 		w := float32(0)
@@ -120,21 +125,31 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 	return s
 }
 
-// 地表push的world原为单位阵且terrain.vert不读；KKWE 0x5E5590按chunk中心选8灯，这里同取4×4格chunk盒心。
+// KKWE 0x5E5590按chunk中心选8灯，这里同取4×4格chunk盒心；同chunk只选一次。
+func (r *Renderer) chunkLightSlots(index int) localLightSlots {
+	if r.modelFrame == nil || r.modelFrame.lights == nil || index < 0 || index >= len(r.scene.chunks) {
+		return localLightSlots{}
+	}
+	f := r.modelFrame.lights
+	if s, ok := f.chunks[index]; ok {
+		return s
+	}
+	var s localLightSlots
+	if box := r.scene.chunks[index].box; box.valid {
+		var center [3]float32
+		for i := range center {
+			center[i] = (box.min[i] + box.max[i]) / 2
+		}
+		s = f.choose(center, f.terrain)
+	}
+	f.chunks[index] = s
+	return s
+}
+
+// 地表push的world原为单位阵且terrain.vert不读；[0]存8个16位灯序、[1].x存数量。
 func (r *Renderer) terrainLightWorld(index int) [16]float32 {
 	world := identity()
-	if r.modelFrame == nil || r.modelFrame.lights == nil || index < 0 || index >= len(r.scene.chunks) {
-		return world
-	}
-	box := r.scene.chunks[index].box
-	if !box.valid {
-		return world
-	}
-	var center [3]float32
-	for i := range center {
-		center[i] = (box.min[i] + box.max[i]) / 2
-	}
-	s := r.modelFrame.lights.choose(center, r.modelFrame.lights.terrain)
+	s := r.chunkLightSlots(index)
 	if s.count == 0 {
 		return world
 	}
@@ -143,6 +158,18 @@ func (r *Renderer) terrainLightWorld(index int) [16]float32 {
 	}
 	world[4] = math.Float32frombits(s.count)
 	return world
+}
+
+// V3政策（待原生证）：崖坡与ramp随所在地表chunk受同组局部灯，取同chunk选灯的前4盏，
+// 避免火把光池在崖坡／ramp格边硬切。返回写入cliff push state.w、material.w的两个word。
+func (r *Renderer) cliffLightWords(chunk uint16) (uint32, uint32) {
+	s := r.chunkLightSlots(int(chunk))
+	var words [2]uint32
+	for i := uint32(0); i < min(s.count, localLightCliffSlots); i++ {
+		index := (s.packed[i>>1] >> (16 * (i & 1))) & 0xffff
+		words[i>>1] |= (index + 1) << (16 * (i & 1))
+	}
+	return words[0], words[1]
 }
 
 func (r *Renderer) ensureLocalLights() error {

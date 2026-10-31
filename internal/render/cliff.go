@@ -17,6 +17,8 @@ type cliffDraw struct {
 	texture                AssetKey
 	object                 cliff.TextureObjectKey
 	normal                 bool
+	// 所属地表chunk序（与s.chunks同号），帧准备时写入，只用于按chunk选局部灯；占原尾部填充，不改结构大小。
+	chunk uint16
 }
 type cliffGeometry struct {
 	ref    rendering.SceneResourceRef

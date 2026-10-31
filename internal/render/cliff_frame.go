@@ -78,8 +78,12 @@ func (r *Renderer) prepareCliffFrame(f *classicFrame) error {
 				cf.stats.Slots++
 				cf.stats.Nodes += slot.nodes
 				cf.stats.Layers += slot.layers
+				first := len(cf.entities)
 				cf.entities = append(cf.entities, slot.entities...)
 				cf.entities = append(cf.entities, slot.normals...)
+				for n := first; n < len(cf.entities); n++ {
+					cf.entities[n].chunk = uint16(i)
+				}
 				cf.stats.PrimitiveRuns += uint64(len(slot.entities))
 				cf.stats.NormalRuns += uint64(len(slot.normals))
 			}
@@ -94,6 +98,7 @@ func (r *Renderer) prepareCliffFrame(f *classicFrame) error {
 			}
 			for _, d := range chunk.receivers {
 				d.texture = s.shade.keys[i]
+				d.chunk = uint16(i)
 				cf.receivers = append(cf.receivers, d)
 			}
 		}
