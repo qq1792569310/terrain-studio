@@ -677,6 +677,10 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 			bp.chunks[i] = nil
 		}
 	}
+	groundImages, e := r.planGroundImages(s, surface.Next, groundImageDirty(s.terrain, surface, delta.Terrain), &refs)
+	if e != nil {
+		return e
+	}
 	createdGeometry := len(refs)
 	if e = shadow.stageTextures(r, &refs); e != nil {
 		return e
@@ -710,6 +714,7 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 		wp.commit(waterNext)
 	}
 	s.water = waterNext
+	retired = append(retired, s.groundImages.commit(groundImages)...)
 	retiredGeometry := len(retired)
 	retired = append(retired, shadow.commit(r)...)
 	for i, p := range points.points {
@@ -737,6 +742,7 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	r.status.TerrainScope = r.terrainScopeStatus()
 	r.status.CliffUpdate = cp.stats
 	r.status.ShadowUpdate = shadow.stats
+	r.status.GroundImages = s.groundImages.statistics()
 	r.status.Stats.Objects = uint64(len(s.objects))
 	r.status.Stats.ChangedChunks = uint64(len(chunks))
 	r.status.Stats.GeometryCreated += uint64(createdGeometry)

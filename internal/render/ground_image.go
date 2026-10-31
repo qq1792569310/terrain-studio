@@ -1,0 +1,306 @@
+package render
+
+import (
+	"fmt"
+	"math"
+
+	"kaijuengine.com/matrix"
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+// GroundImageKind只选绘制层；几何、UV与贴地算法对所有种类同一套（work63 §5）。
+type GroundImageKind uint8
+
+const (
+	// 原CTerrain image type0：单位／物品影子及V3建筑影子，画在shade之后、模型之前。
+	GroundImageShadow GroundImageKind = 1
+	// 建筑ubersplat：V3政策沿同一贴地网格，画在地表／崖坡之后、shade之前。
+	GroundImageSplat GroundImageKind = 2
+)
+
+// GroundImage是冷准备给出的静态贴地图记录；Min为War3世界XY的图像左下角，Size为正尺寸。
+// 网格按原image拓扑NX=2+⌊W/128⌋逐tile取地形角点，UV线性映射图像矩形且外圈外推。
+type GroundImage struct {
+	Kind     GroundImageKind
+	Owner    ObjectID
+	Texture  AssetKey
+	Min      [2]float32
+	Size     [2]float32
+	Color    [4]float32
+	Additive bool
+}
+
+// 只记目录与上次成功Apply的实际局部重建，不是帧绘制数或显存。
+type GroundImageStats struct {
+	Records, Shadows, Splats, Meshes uint64
+	GeometryCreated, GeometryRetired uint64
+	LastRebuilt                      uint64
+}
+
+// 原type0的Z偏移为+1.0（work63 §5表）；splat无原证，V3沿同值抬离地表避免深度冲突。
+const groundImageLift = 1
+
+type groundImageGPU struct {
+	image    GroundImage
+	cells    [4]int // 已裁到地图的cell范围[x0,y0,x1,y1)，空则x0>=x1
+	geometry rendering.SceneResourceRef
+	count    uint32
+	box      bounds
+}
+
+type groundImageData struct {
+	records []groundImageGPU
+	stats   GroundImageStats
+}
+
+type groundImagePatch struct {
+	records map[int]groundImageGPU
+	meshes  int64
+	created uint64
+}
+
+func (g *groundImageData) statistics() GroundImageStats {
+	if g == nil {
+		return GroundImageStats{}
+	}
+	return g.stats
+}
+
+// 原0x6F7176C0／0x6F740F10：起始tile=⌊(Min−地图原点)/128⌋，覆盖NX×NY个tile，再裁到地图。
+func groundImageCells(t *terrainData, image GroundImage) [4]int {
+	origin := t.layout.NativeOrigin()
+	width, height := int(t.source.Width)-1, int(t.source.Height)-1
+	nx, ny := 2+int(image.Size[0]/128), 2+int(image.Size[1]/128)
+	x0 := int(math.Floor((float64(image.Min[0]) - float64(origin[0])) / 128))
+	y0 := int(math.Floor((float64(image.Min[1]) - float64(origin[1])) / 128))
+	return [4]int{max(0, x0), max(0, y0), min(width, x0+nx), min(height, y0+ny)}
+}
+
+// 每cell四个独立角点，与普通地表同对角线与同高度，使LEQUAL在抬升后稳定通过。
+func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cells [4]int) ([]rendering.Vertex, []uint32, bounds, error) {
+	var vertices []rendering.Vertex
+	var indices []uint32
+	var box bounds
+	for y := cells[1]; y < cells[3]; y++ {
+		for x := cells[0]; x < cells[2]; x++ {
+			base := uint32(len(vertices))
+			for _, c := range corners {
+				p, err := state.Point(cliff.PointID((y+c[1])*int(t.source.Width) + x + c[0]))
+				if err != nil {
+					return nil, nil, box, err
+				}
+				position := [3]float32{p.Position[0], p.Position[2] + groundImageLift, p.Position[1]}
+				u := (p.Position[0] - image.Min[0]) / image.Size[0]
+				v := 1 - (p.Position[1]-image.Min[1])/image.Size[1]
+				vertices = append(vertices, rendering.Vertex{Position: matrix.Vec3(position), Normal: matrix.Vec3{p.Normal[0], p.Normal[2], p.Normal[1]}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{1, 1, 1, 1}})
+				box.add(position)
+			}
+			for _, at := range [6]uint32{0, 2, 1, 2, 3, 1} {
+				indices = append(indices, base+at)
+			}
+		}
+	}
+	return vertices, indices, box, nil
+}
+
+func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *groundImageGPU, refs *[]rendering.SceneResourceRef) error {
+	record.geometry, record.count, record.box = rendering.SceneResourceRef{}, 0, bounds{}
+	vertices, indices, box, err := groundImageMesh(t, state, record.image, record.cells)
+	if err != nil || len(indices) == 0 {
+		return err
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/%d/ground-image/%d", r.sceneID, r.nextGeometry), vertices, indices)
+	if err != nil {
+		return err
+	}
+	r.nextGeometry++
+	*refs = append(*refs, ref)
+	record.geometry, record.count, record.box = ref, uint32(len(indices)), box
+	return nil
+}
+
+// Open时按当前地形一次建全部网格；影子不入checkpoint／保存写集，恢复由冷目录与终态地形重建。
+func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]rendering.SceneResourceRef) error {
+	if len(input) == 0 {
+		return nil
+	}
+	g := &groundImageData{records: make([]groundImageGPU, len(input))}
+	for n, image := range input {
+		if image.Kind != GroundImageShadow && image.Kind != GroundImageSplat {
+			return fmt.Errorf("%w：贴地图%d种类", ErrInvalidInput, n)
+		}
+		for axis := 0; axis < 2; axis++ {
+			if !finite(image.Min[axis]) || math.Abs(float64(image.Min[axis])) > 1<<20 || !finite(image.Size[axis]) || image.Size[axis] <= 0 || image.Size[axis] > 65536 {
+				return fmt.Errorf("%w：贴地图%d矩形", ErrInvalidInput, n)
+			}
+		}
+		for _, c := range image.Color {
+			if !finite(c) || c < 0 || c > 1 {
+				return fmt.Errorf("%w：贴地图%d颜色", ErrInvalidInput, n)
+			}
+		}
+		if _, ok := s.textures[image.Texture]; !ok {
+			return fmt.Errorf("%w：贴地图%d纹理未登记", ErrInvalidInput, n)
+		}
+		record := &g.records[n]
+		record.image, record.cells = image, groundImageCells(s.terrain, image)
+		if err := r.buildGroundImage(s.terrain, s.terrain.state, record, refs); err != nil {
+			return err
+		}
+		if image.Kind == GroundImageShadow {
+			g.stats.Shadows++
+		} else {
+			g.stats.Splats++
+		}
+		if record.geometry.Valid() {
+			g.stats.Meshes++
+			g.stats.GeometryCreated++
+		}
+	}
+	g.stats.Records = uint64(len(input))
+	s.groundImages = g
+	return nil
+}
+
+// 原0x6F741570按变化矩形置脏；这里取实际surface变化cell及其角点相邻cell。
+func groundImageDirty(t *terrainData, patch cliff.HeightPatch, points []TerrainPointChange) map[int]bool {
+	width, height := int(t.source.Width)-1, int(t.source.Height)-1
+	dirty := map[int]bool{}
+	for _, cell := range patch.ChangedSurfaceCells {
+		dirty[int(cell)] = true
+	}
+	point := func(index int) {
+		x, y := index%int(t.source.Width), index/int(t.source.Width)
+		for yy := y - 1; yy <= y; yy++ {
+			for xx := x - 1; xx <= x; xx++ {
+				if xx >= 0 && yy >= 0 && xx < width && yy < height {
+					dirty[yy*width+xx] = true
+				}
+			}
+		}
+	}
+	for _, p := range points {
+		if p.Before != p.After {
+			point(int(p.Index))
+		}
+	}
+	for _, n := range patch.PointNormals {
+		point(int(n.Point))
+	}
+	return dirty
+}
+
+// 只重建与变化cell相交的记录；候选几何在发布前全部创建，失败由调用方整体退休。
+func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef) (*groundImagePatch, error) {
+	g := s.groundImages
+	if g == nil {
+		return nil, nil
+	}
+	p := &groundImagePatch{records: map[int]groundImageGPU{}}
+	if len(dirty) == 0 {
+		return p, nil
+	}
+	width := int(s.terrain.source.Width) - 1
+	box := [4]int{math.MaxInt, math.MaxInt, -1, -1}
+	for cell := range dirty {
+		x, y := cell%width, cell/width
+		box = [4]int{min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)}
+	}
+	for n := range g.records {
+		c := g.records[n].cells
+		if c[0] >= c[2] || c[1] >= c[3] || c[2] <= box[0] || c[0] > box[2] || c[3] <= box[1] || c[1] > box[3] {
+			continue
+		}
+		hit := false
+		for y := c[1]; y < c[3] && !hit; y++ {
+			for x := c[0]; x < c[2] && !hit; x++ {
+				hit = dirty[y*width+x]
+			}
+		}
+		if !hit {
+			continue
+		}
+		record := g.records[n]
+		before := record.geometry.Valid()
+		if err := r.buildGroundImage(s.terrain, next, &record, refs); err != nil {
+			return nil, err
+		}
+		if record.geometry.Valid() {
+			p.created++
+		}
+		if record.geometry.Valid() != before {
+			if before {
+				p.meshes--
+			} else {
+				p.meshes++
+			}
+		}
+		p.records[n] = record
+	}
+	return p, nil
+}
+
+// 只在全部候选成功后调用；旧几何交由pendingRetire等在途帧完成。
+func (g *groundImageData) commit(p *groundImagePatch) []rendering.SceneResourceRef {
+	if g == nil || p == nil {
+		return nil
+	}
+	var retired []rendering.SceneResourceRef
+	for n, record := range p.records {
+		if old := g.records[n].geometry; old.Valid() {
+			retired = append(retired, old)
+		}
+		g.records[n] = record
+	}
+	g.stats.Meshes = uint64(int64(g.stats.Meshes) + p.meshes)
+	g.stats.GeometryCreated += p.created
+	g.stats.GeometryRetired += uint64(len(retired))
+	g.stats.LastRebuilt = uint64(len(p.records))
+	return retired
+}
+
+func (r *Renderer) appendGroundImages(pass *rendering.ScenePassPacket, kind GroundImageKind, vp [16]float32) error {
+	g := r.scene.groundImages
+	if g == nil {
+		return nil
+	}
+	for n := range g.records {
+		record := &g.records[n]
+		if record.image.Kind != kind || !record.geometry.Valid() || !visible(record.box, vp) {
+			continue
+		}
+		pipeline := r.target.groundImagePipelines[0]
+		if record.image.Additive {
+			pipeline = r.target.groundImagePipelines[1]
+		}
+		key := record.image.Texture
+		binding, err := r.binding(r.target, pipeline, [4]AssetKey{key, key, key, key}, r.scene.textures)
+		if err != nil {
+			return err
+		}
+		var offset uint32
+		// params.z未用；params.w=1时加性雾向黑色收敛。
+		pass.Push, offset = appendPush(pass.Push, identity(), record.image.Color, 1, 4.0/255, false, record.image.Additive)
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: record.geometry, IndexCount: record.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	}
+	return nil
+}
+
+// 贴地图沿地表vertex（逐顶点地形光与雾），独立fragment；不写深度、LEQUAL、双面。
+func (r *Renderer) buildGroundImagePipelines(out *viewGPU, vs []byte, layout []rendering.SceneBindingLayout) error {
+	fs, err := shader("groundimage.frag")
+	if err != nil {
+		return err
+	}
+	for n, blend := range [2]BlendMode{BlendAlpha, BlendAdditive} {
+		settings := pipelineSettings(pipelineKey{blend: blend, twoSided: true})
+		ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: layout, Pipeline: settings})
+		if err != nil {
+			return err
+		}
+		out.refs = append(out.refs, ref)
+		out.groundImagePipelines[n] = ref
+	}
+	return nil
+}

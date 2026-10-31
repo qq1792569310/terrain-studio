@@ -94,6 +94,10 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 			return pass, stats, err
 		}
 	}
+	// 建筑ubersplat贴在地表／崖坡之上、固定shade之下。
+	if err := r.appendGroundImages(&pass, GroundImageSplat, vp); err != nil {
+		return pass, stats, err
+	}
 	if s.shade.source.ShadowEnabled {
 		for i, chunk := range s.chunks {
 			if s.terrainMaterials != nil && !r.terrainResident(i) || s.terrainMaterials == nil && !visible(chunk.box, vp) {
@@ -120,6 +124,10 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 		if err := r.appendCliffReceivers(&pass, page); err != nil {
 			return pass, stats, err
 		}
+	}
+	// type0对象影子在地表各层之后、模型／水队列之前（work63 §5）。
+	if err := r.appendGroundImages(&pass, GroundImageShadow, vp); err != nil {
+		return pass, stats, err
 	}
 	stats.VisibleObjects = r.modelFrame.visibleObjects
 	stats.CulledObjects = r.modelFrame.culledObjects

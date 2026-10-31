@@ -55,6 +55,8 @@ type UnitItemCatalog struct {
 	Entries []UnitItemEntry
 	Cells   []UnitItemCellEntry
 	Sources []ResourceSource
+	// 对象影子／ubersplat冷目录，按原ordinal序；暖恢复随本目录共享，不重读。
+	GroundImages []GroundImageEntry
 }
 
 func sameUnitItems(a, b *UnitItemCatalog) bool {
@@ -64,7 +66,7 @@ func sameUnitItems(a, b *UnitItemCatalog) bool {
 	if a == nil || b == nil {
 		return false
 	}
-	return reflect.DeepEqual(a.File, b.File) && reflect.DeepEqual(a.Entries, b.Entries) && reflect.DeepEqual(a.Cells, b.Cells) && reflect.DeepEqual(a.Sources, b.Sources)
+	return reflect.DeepEqual(a.File, b.File) && reflect.DeepEqual(a.Entries, b.Entries) && reflect.DeepEqual(a.Cells, b.Cells) && reflect.DeepEqual(a.Sources, b.Sources) && reflect.DeepEqual(a.GroundImages, b.GroundImages)
 }
 
 func (i *importer) prepareUnitItems(p, previous *Prepared) error {
@@ -271,6 +273,10 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 		}
 		mergeINI(funcs, profile)
 	}
+	images, err := i.newGroundImageResolver(readTable, unitUI, uMods, p.Scene.Shade.LUT)
+	if err != nil {
+		return fmt.Errorf("对象影子／ubersplat资源：%w", err)
+	}
 	for n, placement := range file.Placements {
 		entry, path, e := resolveUnitItem(placement, unitData, unitUI, itemData, uMods, tMods, funcs)
 		if e != nil {
@@ -288,9 +294,13 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 				}
 			}
 		}
+		if entry.Ready {
+			images.resolve(uint32(n), entry, placement)
+		}
 		entry.MoveType, entry.AnimProps = strings.Clone(entry.MoveType), strings.Clone(entry.AnimProps)
 		p.UnitItems.Entries[n] = entry
 	}
+	p.UnitItems.GroundImages = images.entries
 	p.UnitItems.Sources = i.sourceList()
 	return i.billUnitItemCatalog(p.UnitItems)
 }
@@ -486,6 +496,7 @@ func (i *importer) prepareUnitItemObjects(p *Prepared) error {
 			return x.Cell < y.Cell || x.Cell == y.Cell && x.Ordinal < y.Ordinal
 		})
 	}
+	appendGroundImages(p)
 	return i.billUnitItemCatalog(p.UnitItems)
 }
 

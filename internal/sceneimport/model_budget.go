@@ -625,6 +625,16 @@ func (i *importer) billUnitItemCatalog(catalog *UnitItemCatalog) error {
 	if p := unsafe.SliceData(catalog.Sources); p != nil {
 		additions[p] = uint64(cap(catalog.Sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
 	}
+	if p := unsafe.SliceData(catalog.GroundImages); p != nil {
+		additions[p] = uint64(cap(catalog.GroundImages)) * uint64(unsafe.Sizeof(GroundImageEntry{}))
+	}
+	for _, entry := range catalog.GroundImages {
+		for _, value := range []string{entry.Name, entry.Reason} {
+			if len(value) > 0 {
+				additions[unsafe.StringData(value)] = uint64(len(value))
+			}
+		}
+	}
 	for _, entry := range catalog.Entries {
 		for _, value := range []string{entry.MoveType, entry.AnimProps, entry.TeamColorSource, entry.Reason} {
 			if len(value) > 0 {

@@ -41,6 +41,7 @@ type sceneData struct {
 	shadowRestoreRevision, shadowReplayCount uint64
 	terrainBoundary                          terrainBoundary
 	terrainMaterials                         *terrainMaterialData
+	groundImages                             *groundImageData
 }
 
 type Renderer struct {
@@ -424,6 +425,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = r.registerShade(s, &refs); err != nil {
 		return err
 	}
+	if err = r.openGroundImages(s, input.GroundImages, &refs); err != nil {
+		return err
+	}
 	s.water, err = newWater(input.Water, s, input.Textures, input)
 	if err != nil {
 		return err
@@ -473,6 +477,8 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		geometryCount += s.blight.lastUpdate.GeometryCreated
 		r.status.BlightUpdate = s.blight.lastUpdate
 	}
+	geometryCount += s.groundImages.statistics().Meshes
+	r.status.GroundImages = s.groundImages.statistics()
 	r.status.CliffUpdate = s.cliffs.lastUpdate
 	r.status.TerrainScope = r.terrainScopeStatus()
 	r.status.Stats = ResourceStats{TerrainChunks: uint64(len(s.chunks)), Objects: uint64(len(s.objects)), ModelAssets: uint64(len(s.models)), TextureAssets: uint64(len(s.textures)), GeometryCreated: geometryCount}
@@ -634,6 +640,10 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		}
 		blightCandidate.stats.CopiedBytes = blightMath.CopiedBytes
 	}
+	groundImages, err := r.planGroundImages(s, derived.Next, groundImageDirty(s.terrain, derived, delta.Terrain), &refs)
+	if err != nil {
+		return errors.Join(err, r.retire(refs))
+	}
 	createdGeometry := len(refs)
 	if err = shadow.stageTextures(r, &refs); err != nil {
 		return errors.Join(err, r.retire(refs))
@@ -687,6 +697,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		createdGeometry += int(waterCandidate.stats.GeometryCreated)
 		waterCandidate.commit(s.water)
 	}
+	groundRetired := s.groundImages.commit(groundImages)
+	old = append(old, groundRetired...)
+	oldGeometry += len(groundRetired)
 	old = append(old, shadow.commit(r)...)
 	for index, p := range terrain.points {
 		if s.terrain.native == nil {
@@ -711,6 +724,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	r.status.Stats.ChangedChunks = uint64(len(terrain.chunks))
 	r.status.Stats.TextureAssets = uint64(len(s.textures) + len(s.weather.images))
 	r.status.ShadowUpdate = shadow.stats
+	r.status.GroundImages = s.groundImages.statistics()
 	r.status.CliffUpdate = cliffCandidate.stats
 	if blightCandidate != nil {
 		r.status.BlightUpdate = blightCandidate.stats

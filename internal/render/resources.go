@@ -53,6 +53,8 @@ type viewGPU struct {
 	waterPipelines   map[uint32]rendering.SceneResourceRef
 	cliffPipelines   map[cliffPipelineKey]rendering.SceneResourceRef
 	blightPipeline   rendering.SceneResourceRef
+	// [0]alpha、[1]加性；均登记在refs，随view退休。
+	groundImagePipelines [2]rendering.SceneResourceRef
 }
 
 func shader(name string) ([]byte, error) { return shaders.ReadFile("assets/" + name + ".spv") }
@@ -186,6 +188,9 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 	}
 	out.refs = append(out.refs, ref)
 	out.blightPipeline = ref
+	if err = r.buildGroundImagePipelines(out, vs, layout); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

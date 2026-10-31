@@ -429,6 +429,8 @@ type InitialScene struct {
 	PendingCliffChanges []ChangeSet
 	TerrainMaterials    *TerrainMaterialState
 	Unsupported         []UnsupportedFeature
+	// 静态贴地影子／ubersplat目录；网格由当前地形派生，不入影子checkpoint或保存。
+	GroundImages []GroundImage
 }
 
 type TerrainPointChange struct {
@@ -628,6 +630,7 @@ type Status struct {
 	Unsupported                                                           []UnsupportedFeature
 	Stats                                                                 ResourceStats
 	ShadowUpdate                                                          ShadowUpdateStats
+	GroundImages                                                          GroundImageStats
 	ShadowRestoreRevision, ShadowReplayCount                              uint64
 	Closed                                                                bool
 	Suspended                                                             bool
