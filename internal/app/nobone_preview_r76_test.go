@@ -297,6 +297,9 @@ func r76AppFrame(t *testing.T, owner *ProcessRuntime, effect *effectDocument, cl
 }
 
 func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
+	startedAt := time.Now()
+	stageAt := startedAt
+	t.Logf("R76阶段：开始真实全图准备")
 	fixture, expected := r76AppInput(t)
 	mapBytes := r76AppRead(t, fixture.MapPath)
 	ctx := context.Background()
@@ -342,6 +345,8 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("R76阶段：首轮Prepare／安装完成，阶段耗时=%s，累计=%s", time.Since(stageAt), time.Since(startedAt))
+	stageAt = time.Now()
 	now := time.Unix(100, 0)
 	var input render.ModelFrameInput
 	for _, point := range expected.NoBonePreview.TimeSamples {
@@ -349,6 +354,8 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 		input = r76AppFrame(t, owner, effect, clock, live, dnc, view, now, expected.NoBonePreview.Profiles, point)
 		now = now.Add(time.Second)
 	}
+	t.Logf("R76阶段：两时点真实发布完成，阶段耗时=%s，累计=%s", time.Since(stageAt), time.Since(startedAt))
+	stageAt = time.Now()
 	last := expected.NoBonePreview.TimeSamples[1]
 	// 真实对象仍在原冷基线；以实际已接纳播放头构造公开CPU CP，不冒GPU导出或呈现。
 	base.Scene.ModelState = render.ModelState{DocID: input.DocID, SimulationRevision: input.SimulationRevision}
@@ -511,6 +518,8 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 	if doc.State().Revision != 4 {
 		t.Fatal("真实height／Undo／Redo作者代不同")
 	}
+	t.Logf("R76阶段：三尾暖恢复及Undo／Redo历史完成，阶段耗时=%s，累计=%s", time.Since(stageAt), time.Since(startedAt))
+	stageAt = time.Now()
 	protected := []string{doo.FileName, "war3mapUnits.doo", `Doodads\Doodads.slk`, expected.NoBonePreview.TextureMember}
 	for _, profile := range expected.NoBonePreview.Profiles {
 		protected = append(protected, profile.ModelPath)
@@ -542,6 +551,8 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 	if !bytes.Equal(r76AppRead(t, fixture.MapPath), mapBytes) {
 		t.Fatal("作者／暖恢复／Save改写原派生输入")
 	}
+	t.Logf("R76阶段：Save及原成员核验完成，阶段耗时=%s，累计=%s", time.Since(stageAt), time.Since(startedAt))
+	stageAt = time.Now()
 	// 新Doc与新Process重新读保存源；CPU冷建不冒同EXE新PID的真实产品验收。
 	coldOwner := r16AppOwner(t, &r16AppTicks{})
 	t.Cleanup(func() {
@@ -649,4 +660,5 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 			t.Fatal("保存源冷建未保留独立四点终态", err)
 		}
 	}
+	t.Logf("R76阶段：冷建新帧及终态核验完成，阶段耗时=%s，累计=%s", time.Since(stageAt), time.Since(startedAt))
 }

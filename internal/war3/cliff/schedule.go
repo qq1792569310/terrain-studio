@@ -944,7 +944,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stageSnapshot.View.Native = n.native
 		p, e := PrepareTopology(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work})
 		if e != nil {
-			return e
+			return fmt.Errorf("%w（维护拓扑阶段：kind=%d chunk=%d）", e, kind, id)
 		}
 		n = p.after
 		n.schedule = &root
@@ -1219,7 +1219,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	sort.Slice(out.Surface.DisplayDelta, func(i, j int) bool { return out.Surface.DisplayDelta[i].Point < out.Surface.DisplayDelta[j].Point })
 	if e := costWithin(n.Cost(), limits); e != nil {
-		return SchedulePatch{}, e
+		return SchedulePatch{}, fmt.Errorf("%w（维护终态：singleEntries=%d singleQuote=%d）", e, memoryUnionEntries([]*State{n}, nil), memoryUnionWorkspace([]*State{n}, nil))
 	}
 	if e := checkPeak(0); e != nil {
 		return SchedulePatch{}, e

@@ -85,3 +85,11 @@ profiles为nobone／bone，rawcode R76N／R76B、模型R76/NoBone.mdl／R76/Bone
 根同意追加A五路径：`internal/war3/cliff/state.go`、`schedule.go`、`state_test.go`；`internal/editdoc/terrain_plan.go`、`terrain_schedule_test.go`。累计白名单18＝原13＋本次5，其余文件不扩。本节／接口／唯一表由维护owner先落，根审定后才授A五路径完整施工；A仅按根off环境做格式／类型编译，不自行运行函数或产品。
 
 本修复单独定向四完整父主、CPU120秒／fresh race360秒：`TestR6CliffHeightCOWFailureAndCheckpoint`（同主新增paid／未付／少1／alias子）、`TestR11TerrainScheduleColdScopeOrderAndPNStages`（Maintenance大并集合法预扣／前缀）、`TestR75TerrainMarkerC0Snapshots`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`。子项／终态按实际执行收集；原NoBone十父主CPU按来源沿用，fresh race十主与新增四主分别记，**不冒一次十四主全跑**。修复后产品源码改变须新build，再用原冻结受控map走实际HTTP全链；r0产物／失败／停止记录保留，不预填修复成功或新构建来源。无清理／hash／config／原PE新采／派生或其它矩阵。
+
+### 2026-10-31追加cost诊断与后续停点
+
+上述修复已保存为969ef8faff9c3f9e0d08d216e705266a2b72090d，[产品r1](../tmp/r76-preplaced-dead-20261031/root/product-build-r1/build-result.json)保该clean来源。[main-r1真实状态](../tmp/r76-preplaced-dead-20261031/root/main-r1-live-state-r0.json)记录Open／Fog完成后首M改报“崖坡cost：实例或导出预算不足”，Save0／PNG0；180秒观察终止不证明进程死亡，PID277512随后因明确产品修复[受控Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r1-product-repair/summary.json)，身份／session及终止回执均通过。现有错误尚不能判定OwnedMax或真实512MiB上限超额，单根freeze缓存Max亦须先取实际字段。
+
+根补授第19路径`internal/war3/cliff/cost.go`，只扩原同一fault的Owned／Export／MaxOwned／MaxExport／OwnedMax值上下文；已授`schedule.go`只在原两错误出口补`%w`阶段上下文，由A完整实施。控制流、阈值、单根默认与本节已付workspace合同均不变，不先授单根paid信用。根将诊断与C新app测试六个自然阶段耗时log一同保存，再新build一次实际取数；log不改变测试功能／数据／expected。
+
+原[NoBone十主race-r0](../tmp/r76-preplaced-dead-20261031/root/runs/r76-race-r0/summary.json)总360秒耗尽，app仅余263秒；mdx＋sceneimport七父主25终态通过，新app父主仅RUN，另两旧app父主未跑。无DATA RACE不能记作race通过；B复用独立app三完整父主fresh race360秒入口，待根源冻结后执行，已过七主不重跑。上述未完成项与真实draw／HTTP闭环继续待验，当前不创建正式.50验收报告。

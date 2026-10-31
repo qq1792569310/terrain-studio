@@ -1,6 +1,9 @@
 package cliff
 
-import "unsafe"
+import (
+	"fmt"
+	"unsafe"
+)
 
 func checkedAdd(a, b uint64) (uint64, error) {
 	if b > ^uint64(0)-a {
@@ -25,7 +28,7 @@ func costWithin(c Cost, l Limits) error {
 		return e
 	}
 	if c.OwnedBytes > l.MaxOwnedBytes || c.ExportBytes > l.MaxExportBytes {
-		return fault(CapacityExceeded, "cost", "实例或导出预算不足")
+		return fault(CapacityExceeded, "cost", fmt.Sprintf("实例或导出预算不足：Owned=%d Export=%d MaxOwned=%d MaxExport=%d OwnedMax=%t", c.OwnedBytes, c.ExportBytes, l.MaxOwnedBytes, l.MaxExportBytes, c.OwnedBytes == ^uint64(0)))
 	}
 	n, e := checkedAdd(c.LayerVertexCount, c.ReceiverVertexCount)
 	if e != nil {
