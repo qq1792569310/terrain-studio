@@ -155,8 +155,8 @@ func (d *Document) specialReadHeadLocked() specialReadHead {
 	return h
 }
 
-func (d *Document) captureSpecialReadLocked() {
-	h := d.specialReadHeadLocked()
+// 调用者只持短读窗锁；头已与同体State发布，不再借文档当前候选。
+func (d *Document) captureSpecialReadLocked(h specialReadHead) {
 	for i, old := range d.specialReads.heads {
 		if old.valid && old.info.DocID == h.info.DocID && old.info.Revision == h.info.Revision && old.info.TerrainOrder == h.info.TerrainOrder {
 			d.specialReads.heads[i] = h
@@ -203,7 +203,9 @@ func (d *Document) BindSpecialUniverse(docID string, revision uint64, u *special
 	}
 	d.specialUniverse = u
 	d.specialCatalogs = catalogs
+	d.specialReadMu.Lock()
 	d.specialReads = specialReadWindow{}
+	d.specialReadMu.Unlock()
 	d.publishState()
 	return nil
 }
@@ -220,6 +222,8 @@ func (d *Document) specialInfoLocked(q SpecialQuery) (SpecialViewInfo, error) {
 	if q.DocID != d.id || q.ExpectedRevision != d.revision || q.ExpectedTerrainOrder > order || q.ExpectedTerrainOrder == 0 && order != 0 {
 		return out, ErrRevisionConflict
 	}
+	d.specialReadMu.Lock()
+	defer d.specialReadMu.Unlock()
 	for _, h := range d.specialReads.heads {
 		if h.valid && h.info.DocID == q.DocID && h.info.Revision == q.ExpectedRevision && h.info.TerrainOrder == q.ExpectedTerrainOrder {
 			if !sameSpecialReadDomain(h, current) {

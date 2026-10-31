@@ -255,8 +255,8 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	r := d.terrainRuntime
 	var out TerrainBudgetCosts
 	var n uint64
-	// 固定八槽只存读头小值，不pinSurface、Definition或Native；整块只收费一次。
-	n += uint64(unsafe.Sizeof(d.specialReads))
+	// 固定八槽及同体发布头只存小值，不pinSurface、Definition或Native；各收费一次。
+	n += uint64(unsafe.Sizeof(d.specialReads)) + uint64(unsafe.Sizeof(specialReadHead{})) + uint64(unsafe.Sizeof(d.specialReadMu))
 	// 本模块只计固定永久预留正文，既有DOO槽与free计量范围保持。
 	n += uint64(len(d.displayHandles))*uint64(unsafe.Sizeof(placementSlot{})) + uint64(cap(d.displayHandles))*uint64(unsafe.Sizeof(Handle{}))
 	if r != nil {

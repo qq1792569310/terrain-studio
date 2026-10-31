@@ -66,11 +66,16 @@ type placementSlot struct {
 
 type bucketKey struct{ x, y int64 }
 
+type documentStateView struct {
+	state   State
+	special specialReadHead
+}
+
 type Document struct {
-	// 写事务、保存与关闭串行；读者只取 mu，不等待保存磁盘操作。
+	// 写事务、保存与关闭串行；已发布状态读取不等待文档写锁或保存磁盘操作。
 	opMu sync.Mutex
 	mu   sync.RWMutex
-	view atomic.Pointer[State]
+	view atomic.Pointer[documentStateView]
 	dead atomic.Bool
 
 	id, sourcePath, basePath, baseSHA string
@@ -134,6 +139,7 @@ type Document struct {
 	specialOriginalTailKey                        [32]byte
 	specialOriginalTail                           []byte
 	specialPending                                *specialTransaction
+	specialReadMu                                 sync.Mutex
 	specialReads                                  specialReadWindow
 	batchRetained                                 uint64
 	compositeCapture                              *compositeWriteCapture
@@ -334,7 +340,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 }
 
 func (d *Document) publishState() {
-	state := &State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
+	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
 		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
@@ -349,19 +355,26 @@ func (d *Document) publishState() {
 		state.HistoryBytes += d.stroke.cost
 		state.CanUndo, state.CanRedo = false, false
 	}
-	d.view.Store(state)
+	view := &documentStateView{state: state}
+	if !state.Closed {
+		view.special = d.specialReadHeadLocked()
+	}
+	d.view.Store(view)
 }
 
-func (d *Document) State() State { return *d.view.Load() }
+func (d *Document) State() State { return d.view.Load().state }
 
 // StateForRead只供对外bootstrap捕获有限读头；内部及GUI State不占用读窗口。
 func (d *Document) StateForRead() State {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	state := d.State()
-	if !d.dead.Load() {
-		d.captureSpecialReadLocked()
+	d.specialReadMu.Lock()
+	view := d.view.Load()
+	state := view.state
+	if d.dead.Load() {
+		state.Closed = true
+	} else if !state.Closed {
+		d.captureSpecialReadLocked(view.special)
 	}
+	d.specialReadMu.Unlock()
 	return state
 }
 
@@ -471,7 +484,9 @@ func (d *Document) Close() error {
 	d.specialUniverse = nil
 	d.specialCatalogs = nil
 	d.specialPending = nil
+	d.specialReadMu.Lock()
 	d.specialReads = specialReadWindow{}
+	d.specialReadMu.Unlock()
 	d.specialOriginalTail = nil
 	d.savedPoints, d.savedValues = nil, nil
 	d.originalGroundIDs, d.savedGroundIDs = nil, nil

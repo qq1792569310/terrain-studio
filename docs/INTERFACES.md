@@ -396,7 +396,11 @@ R22只维护[既有交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)，无新增公�
 
 A定义`SpecialEdit`、`ApplySpecial`、唯一动态`special.Definition`与`TerrainPlan.SpecialTransition()`，C实现固定完整cold universe和`SpecialCatalogProvider`三法（ResourceUniverseKey/QuoteSpecialCatalog/CompileSpecialCatalog）、同FIFO桥和纯DOO encoder；B沿同体Plan验证/Quote/Build/CP，不增平行SpecialPlan或普通Object链。cold先纯admission探测实际active，再准备资源与唯一CompileCold；不把热C类门反加旧冷尾，也不从盘补Native未知。
 
-只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。8槽已发头精确绑Doc/revision/order与私有作者边界，响应`SpecialViewInfo.ReadFrozen`明确捕获身份；正常M继续，作者及同rev运行Noop仍使旧头失效，0不作通配。内部/GUI State不捕头，作者已提交/GPU失败不借render scope猜Order。REST/MCP完整流程已通过。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top另域；Center导入／非对齐映射已有，special全表偏移完整父流程仍UNKNOWN。
+只读为`ReadSpecial`/`ReadSpecialChoices`，A定义DTO/observe，C实现controller；Doc和Controller提供`StateForRead()`，只外部state调用。[R75读取合同修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#11-2026-10-31追加state读取与special小头发布修复)将现atomic view作为私有`documentStateView{state State; special specialReadHead}`成对发布：`publishState`在原`d.mu`内封同版纯值小头，外部`StateForRead`取已发布配对值，仅经短`specialReadMu`登记原八窗，不再为捕头等待整M的长Doc锁。公共State DTO、HTTP／MCP路由与app／observe产品入口不变；不以TryLock跳capture、假成功或另建异步缓存替代。
+
+八窗只登记真实外部已发头，同头去重／满窗驱逐保持；未来未发头拒绝，精确绑Doc／revision／order与私有作者边界，0不作通配。special查询仍持`d.mu`核真实当前domain，再短锁查窗；Bind／Close沿Doc锁→短锁清窗，短锁不得反向取Doc锁。`BindNativePoints`成功尾就近`publishState()`，随State发布实际Native小头；PathingRules／TerrainRuntime／SpecialUniverse保原成功尾发布，不登记绑定前无Native的旧头。正常M跨越的已发头保持原`SpecialViewInfo.ReadFrozen`语义，作者及同rev运行Noop的requiredOrder仍使旧头失效；不把分页查询改成不校当前域的缓存。内部／GUI State不捕头，作者已提交／GPU失败不借render scope猜Order。
+
+新增固定小值成本只在原Doc账一次计，窗口不保活Surface／Definition／Native根、不扩槽或额度。R15既有REST／MCP结果按原报告范围保留，本修复实际验证只见施工表。Definition.AuthorKey/B SpecialAuthorKey为runtime canonical尾SHA，Doc effective/saved另域；普通B桥top另域；Center导入／非对齐映射已有，special全表偏移完整父流程仍UNKNOWN。
 
 普通MDX与shore共用真实消费者，独立PRE2Definition允许纯效果；五height接完整水/邻水约束。Open profile登记on/off，Brush不接任意bool/rules。资源预冷、实例创建、三域随机、phase及GPU退休分别持有；R14受支持源/作者/派生/恢复/保存身份已验，完整目标及未覆盖域仍分开。
 

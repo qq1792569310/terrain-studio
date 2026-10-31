@@ -147,3 +147,17 @@ RGB容差1／alpha0，同真实sample的DNC／NodePose／run与copy票据承证�
 完整两产品路径与三稿冻结后，根保存待验检查点，再集中三个合法既有app完整父主CPU／fresh race：`TestR16ControllerRibbonPostorderTickAndMixedPublication`实际经两quote，`TestR75UnitItemGroundedLifecycle`与`TestR75UnitItemWarmRecoveryAndSave`保地形World／暖尾／Save，不冒quote规模证明。CPU120秒／race360秒，实际子项／终态按执行记录；不扩旧R34无效helper、不新增镜像公式测试或GPU矩阵，未改mdx不重复纯核。
 
 真实规模仍须同DotA、同一实际新构建公开Open→首M→连续模型帧，再按原World／UndoRedo／暖Save独立成员审计／同EXE新PID冷开闭合；本修复完整实现待保存、三主与实图待验，不预填新提交／构建或成功。原r4及历轮失败／工具／产物保留；owner不执行Go／测试／产品／Git，不读改config、不算hash、不清理／派生，完整渲染未完成、KKWE未启动。
+
+## 11. 2026-10-31追加State读取与special小头发布修复
+
+第1—10节及旧原件保形成时事实。scratch修复已保存为`f0cfefdd57d4c6fed95d624cd21142c64a130d37`，三主CPU／race按实际源保留；[产品r5](../tmp/r75-unit-item-preview-20261031/root/product-build-r5/build-result.json)来自f0 clean。[r5状态](../tmp/r75-unit-item-preview-20261031/root/real-scene-state-r5.json)及[播放目录](../tmp/r75-unit-item-preview-20261031/root/real-scene-catalog-r5.json)与真实Open／M／PNG已观察，根看见大量建筑、树木和FX；这些不冒全部单位或各类效果覆盖完成。后继阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+首height选中blight是工具输入错误；独立r1已[生成](../tmp/r75-unit-item-preview-20261031/a/input-generation-r1.json)并[审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r1.json)排除blight的22候选，产品未改。r6固定10秒socket的整体73秒、r7总180秒仅剩约7.6秒，均不能冒完整30秒Doc锁阻塞。足900秒／socket30秒的[r8](../tmp/r75-unit-item-preview-20261031/b/http-r1/invoke/main-r8/report/failure.json)在Open及fog完成后GET state整30秒超时，[事后活性](../tmp/r75-unit-item-preview-20261031/root/http-main-r8-liveness.json)确认PID260276、version／state仍健康；不把观察超时当自动重启理由。
+
+按[state-read补授](../tmp/r75-unit-item-preview-20261031/root/state-read-approval-r0.json)及[Native绑定成功尾补授r1](../tmp/r75-unit-item-preview-20261031/root/state-read-native-bind-r1.json)，已证`StateForRead`仅为纯值special小头取`d.mu`，与整M同锁等待。A共五路径：`internal/editdoc/document.go`、`special.go`、`cliff_rules.go`、`special_test.go`、`native_points.go`。现atomic view改私有`documentStateView{state State; special specialReadHead}`，`publishState`在原Doc锁内成对封同版State／小头；外部读取已发布配对值，经独立短`specialReadMu`登记原八窗，不取长Doc锁。`BindNativePoints`成功尾只补就近`publishState()`，及时发布实际Native小头；PathingRules／TerrainRuntime／SpecialUniverse原成功尾已有发布，不修改。
+
+special查询仍持Doc锁校真实当前域后短锁查窗；Bind／Close依Doc→短锁顺序清窗，不反向取Doc锁。同头去重、八窗驱逐、未来未发拒绝、同rev Noop requiredOrder失效、跨M ReadFrozen及只外部捕头全保持。固定小值新增成本沿原Doc账一次计，不pin Surface／Definition／Native根，不扩窗口／额度，不跳capture／TryLock假成功，不造异步缓存／新路由／框架；公共DTO与app／observe产品0改。正式仅改INTERFACES、本追加节及CONSTRUCTION当前表。
+
+完整五产品／测试路径与三稿冻结后，根保存待验检查点，集中七完整父主CPU／fresh race：`TestR15SpecialOrderedStepsAtomicityAndPublicOrigin`、`TestR15SpecialPrimitiveHistoryAndStickyCanonical`、`TestR15SpecialLayerCleanupCliffWaterAndStrokeHistory`、`TestR15SpecialFirstRuntimeNoopAndBudgets`、`TestR15SpecialReadPagesOrderAndNativeKnown`、`TestR75UnitItemGroundedLifecycle`、`TestR75UnitItemWarmRecoveryAndSave`；CPU120秒／race360秒，子项／终态按实际执行。新并发子在真实M尚未发布且持写锁的policy barrier期间核读取配对已发布头；分页与M后旧头仍守原当前域／ReadFrozen规则，不扩旧复杂helper或锁全审。
+
+根因明确产品修复安排受控停止旧PID，后续同DotA沿既有900秒模式完成读取、作者World新帧／UndoRedo／暖Save独立成员审计／同EXE新PID冷开；不抬socket／server／内存预算或原样重跑旧工具。当前修复完整实现待保存，七主与原图900秒闭环待验，不预填新SHA／构建或成功。NoBone／死亡状态不混入；无Go／测试／产品／Git／config／hash／清理／派生，完整渲染未完成、KKWE未启动。

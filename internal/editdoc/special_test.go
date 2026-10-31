@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
@@ -15,6 +16,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"testing"
+	"time"
 	"unsafe"
 )
 
@@ -525,6 +527,97 @@ func TestR15SpecialLayerCleanupCliffWaterAndStrokeHistory(t *testing.T) {
 	}
 }
 func TestR15SpecialFirstRuntimeNoopAndBudgets(t *testing.T) {
+	t.Run("真实M未发布时外部状态沿同体读头返回", func(t *testing.T) {
+		d, _ := r15Doc(t, []doo.SpecialDoodad{{TypeID: [4]byte{'C', '0', '0', '1'}, X: 2, Y: 2}})
+		r11Maintain(t, d)
+		base := d.State()
+		head := d.view.Load().special
+		q := SpecialQuery{DocID: base.DocID, ExpectedRevision: base.Revision, ExpectedTerrainOrder: base.TerrainOrder, Limit: 256}
+		first, err := d.ReadSpecial(q)
+		if err != nil || first.Info.ReadFrozen {
+			t.Fatal("夹具应先有未发的真实当前头", first, err)
+		}
+		surface := d.terrainRuntime.surface
+		summary := surface.ScheduleInfo()
+		in := cliff.ScheduleInput{DocID: base.DocID, AuthorRevision: base.Revision, BeforeOrder: summary.Order, AfterOrder: summary.Order + 1, Tick: summary.Tick, BeforeSurfaceKey: surface.Info().Key, BeforeScheduleKey: summary.Key, CurrentPaletteKey: surface.PaletteKey(), LayoutKey: surface.Layout().Info().Key, Camera: r11AllCamera(d), Policy: cliff.SchedulePolicy{Key: cliff.Key{3}, BootstrapKey: summary.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
+		entered, resume := make(chan struct{}), make(chan struct{})
+		var once sync.Once
+		release := func() { once.Do(func() { close(resume) }) }
+		defer release()
+		priorPolicy := d.terrainPolicy
+		d.terrainPolicy = func(intent TerrainIntent) error {
+			if intent.Terrain != nil && intent.Terrain.Info().EventKind == TerrainEventMaintenance {
+				close(entered)
+				<-resume
+			}
+			if priorPolicy != nil {
+				return priorPolicy(intent)
+			}
+			return nil
+		}
+		type maintenanceResult struct {
+			change ChangeSet
+			err    error
+		}
+		done := make(chan maintenanceResult, 1)
+		meta := command(d, "读头真实M-barrier")
+		go func() {
+			change, err := d.PlanMaintenance(meta, in)
+			done <- maintenanceResult{change, err}
+		}()
+		select {
+		case <-entered:
+		case result := <-done:
+			t.Fatal("真实M未到发布前政策窗口", result.err)
+		case <-time.After(5 * time.Second):
+			t.Fatal("真实M未进入政策窗口")
+		}
+		read := make(chan State, 1)
+		go func() { read <- d.StateForRead() }()
+		select {
+		case state := <-read:
+			if state != base {
+				t.Fatal("外部状态混入未发布M候选", state, base)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("外部状态仍等待真实M持有的文档写锁")
+		}
+		d.specialReadMu.Lock()
+		window := d.specialReads
+		d.specialReadMu.Unlock()
+		found := false
+		for _, issued := range window.heads {
+			found = found || issued == head
+		}
+		if !found {
+			t.Fatal("状态返回却跳过配套已发布读头捕获")
+		}
+		for n := 0; n < 32; n++ {
+			_ = d.State()
+		}
+		d.specialReadMu.Lock()
+		unchanged := d.specialReads == window
+		d.specialReadMu.Unlock()
+		if !unchanged {
+			t.Fatal("内部状态挤占外部读窗")
+		}
+		release()
+		select {
+		case result := <-done:
+			if result.err != nil || result.change.Terrain == nil || d.State().TerrainOrder <= base.TerrainOrder {
+				t.Fatal("真实M未完整发布", result.err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("真实M释放后未退出")
+		}
+		d.terrainPolicy = priorPolicy
+		got, err := d.ReadSpecial(q)
+		expected := first.Info
+		expected.ReadFrozen = true
+		if err != nil || got.Info != expected || !reflect.DeepEqual(got.Rows, first.Rows) {
+			t.Fatal("M后不能按已发配对头分页", got, err)
+		}
+	})
 	t.Run("frozen-read-heads-actual-maintenance", func(t *testing.T) {
 		d, _ := r15Doc(t, []doo.SpecialDoodad{{TypeID: [4]byte{'C', '0', '0', '1'}, X: 2, Y: 2}})
 		r11Maintain(t, d)

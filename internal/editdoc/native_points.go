@@ -25,6 +25,7 @@ func (d *Document) BindNativePoints(docID string, revision uint64, view *water.N
 	d.nativePoints = view
 	d.nativeOriginalAuthorKey = view.AuthorKey()
 	d.nativeSavedAuthorKey = d.nativeOriginalAuthorKey
+	d.publishState()
 	return nil
 }
 func (d *Document) pointKnown(index int) ([7]byte, error) {
