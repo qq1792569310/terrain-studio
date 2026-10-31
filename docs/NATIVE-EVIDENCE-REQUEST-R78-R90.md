@@ -1,6 +1,6 @@
 # 原机证据需求汇总：R78—R90（0.17.52批）
 
-2026-11-01根汇总。R78—R90的缺证请求、冲突、V3已知缺口与待用户决定项原先分散在各轮计划里，本页只做索引，每条的完整上下文以所链原文为准，不另立新结论。§1—§4需要原机或KKWE取证；§5是V3自身的产品问题，不需要取证；§6等用户决定。当前轮次与进度见[施工表](CONSTRUCTION-PLAN.md)“当前状态”。
+2026-11-01根汇总。R78—R90的缺证请求、冲突、V3已知缺口与用户裁决原先分散在各轮计划里，本页只做索引，每条的完整上下文以所链原文为准，不另立新结论。§1—§4需要原机或KKWE取证；§5是V3自身的产品问题，不需要取证；§6记用户裁决。当前轮次与进度见[施工表](CONSTRUCTION-PLAN.md)“当前状态”。
 
 标记：“V3政策，待原生证”指缺证时V3按“视觉大差不差”先定的做法，原机结果若相反再按原生改。方法代号沿[R90 §6](R90-KKWE-EDIT-SCOPE.md)：A＝在KKWE里对冻结小图实际操作后另存并逐成员diff，或原机截图；F＝按[work50 Frida取证计划](../../../war3dll/work50_kkwe_launch_modes/docs/01-Frida取证计划.md)在所列VA下hook；I＝IDA静态反编译所列VA。
 
@@ -8,7 +8,7 @@
 
 | # | 事项 | 方法 | 为什么先查 | 原文 |
 |---|---|---|---|---|
-| P1 | 在原1.27运行时，对带BillboardedLockZ节点（MDX节点flags 0x40）的模型（如WatchTower），读`6F77EA10`返回后的栈顶48字节，看是否为NaN，并看rope是否实际可见 | F＋A（截图） | 静态结论是NaN、不画。真实资源中有25个模型、87个节点受影响；34个GEOS蒙皮到这些节点，其中20个在Stand可见，例如WatchTower的rope、HeroDemonHunter的heroglowtall、Revenant的ArmLowerRight09／10、Mercenary的ShrunkenHead、FarmScorched的SmokeStack00、Lightningbolt的Plane04与glow；HeroBloodElf和Kael的Sprite First／Second／Third Ref挂点同样为NaN。根已裁决先改为柱面公告板（R88c进行中） | [R88b §1](R88b-NODE-RIBBON-PLAN.md)、work37 docs/261 |
+| P1 | 在原1.27运行时，对带BillboardedLockZ节点（MDX节点flags 0x40）的模型（如WatchTower），读`6F77EA10`返回后的栈顶48字节，看是否为NaN，并看rope是否实际可见 | F＋A（截图） | 静态结论是NaN、不画。真实资源中有25个模型、87个节点受影响；34个GEOS蒙皮到这些节点，其中20个在Stand可见，例如WatchTower的rope、HeroDemonHunter的heroglowtall、Revenant的ArmLowerRight09／10、Mercenary的ShrunkenHead、FarmScorched的SmokeStack00、Lightningbolt的Plane04与glow；HeroBloodElf和Kael的Sprite First／Second／Third Ref挂点同样为NaN。用户裁决（2026-11-01）：LockZ与原生保持一致，等本项结果再定；在此之前V3保持静态结论（NaN、不画） | [R88b §1](R88b-NODE-RIBBON-PLAN.md)、work37 docs/261 |
 | P2 | KKWE能否无损读回V3保存的图（Q01） | A | V3只写有变化的成员，KKWE每次全量重写；影响已交付的全部作者功能 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
 | P3 | 地形编辑后非固定Z对象的高度（Q04） | A＋F＋I | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z，V3保留原Z；牵涉已交付的高度、悬崖、水编辑 | [R90 §6、E16](R90-KKWE-EDIT-SCOPE.md) |
 | P4 | KKWE新放doodad／destructible的默认字节（Q02） | A＋I | V3默认Flags=6找不到依据；R91、R92的Add默认值依赖它 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
@@ -18,7 +18,7 @@
 
 | # | 冲突 | 现行处理 | 需要谁核 | 原文 |
 |---|---|---|---|---|
-| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 根裁决V3政策：Game域LockZ改用Legacy域已有的绕Z柱面公告板（R88c） | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
+| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 用户裁决（2026-11-01）：与原生保持一致，等P1结果；在此之前保持静态结论（NaN、不画），R88c的柱面公告板草稿不并入 | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
 | C2 | work37第387页§1、§5-1、§7称“radians在任何路径上都不该存在”；V2期构造器取证显示`sub_6F744680`在`sub_6F19FA50`／`sub_6F19FA70`两个调用前乘了`flt_6FB6A70C`（π/180） | 保留V3现有的乘π/180，加守护测试 | 研究员复核这两处`fmul/mulss`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C3 | work37第388页§0-2与§3表“lati/long”行称天气路径不用lati/long；387原转储§3b显示`[ebp-0x28]`就是lati/long散布向量，bit9只决定乘不乘姿态矩阵 | 保留V3现有lati/long散布（现由Hex-Rays顺序与R71 oracle推定） | 研究员补`0x6F19F92C..0x6F19F974`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C4 | work43 S1:94把W3E水字0x4000注为“有水”；work37 381与V3 `war3/w3e/w3e.go:27`都是“边界格” | 以引擎读侧381为准 | 研究员核写侧（并入Q13） | [R90 E09](R90-KKWE-EDIT-SCOPE.md) |
@@ -26,8 +26,7 @@
 | C6 | R80规定崖坡不受局部灯；R83在真实GPU看图时发现火把立在ramp或崖格上时，光池中心成硬边暗块 | V3政策：崖坡、ramp、贴地图随所在地表chunk受同组局部灯 | 原机截图，见§3 R80第3条 | [R83 §4](R83-VISUAL-CHECK.md) |
 | C7 | mdx测试`TestR37GameNodeArithmeticAndConsumerClosure/fx_spawn_integrate_and_ribbon_ieee`断言出生速度不受平移污染；R65（cff663a）起出生速度有意复用`1AA660` w0形式，有限基加Inf平移时速度成NaN | 断言写于R65之前，已过时，列为已知基线失败；R88b按指示未改，待改测试 | 不需原机证 | [R88b §1.4](R88b-NODE-RIBBON-PLAN.md) |
 | C8 | 单位HP0且模型无Death序列时仍画默认动作（R85）；Life0 doodad无Death序列时不画（R82） | 两条V3政策各自保留 | 原机证，见§3 R82第5条 | [R85 §6](R85-RENDER-POLISH-PLAN.md) |
-| C9 | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z；V3保留原作者Z，地形编辑和Undo/Redo不跟随 | 现行保留原Z；R95建议改为跟随，见§6 | 原机证，见P3 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
-| C10 | [EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md)写单位编辑“不自动扩入”；R90排期把单位／物品作者列为R94 | 待用户决定，见§6 | 用户 | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
+| C9 | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z；V3保留原作者Z，地形编辑和Undo/Redo不跟随 | 现行保留原Z；用户裁决等P3查明KKWE处理方式再定（R95） | 原机证，见P3 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
 
 ## 3. 渲染缺证请求（按轮）
 
@@ -55,7 +54,7 @@
 | Q03 | 调色板是否按tileset过滤，是否含本图w3d／w3b自定义行，变体数从哪来 |
 | Q04 | flags&4为0和为4的两棵树，在高度笔刷下视口里是否跟随；不重开直接另存时doo里的Z；Game.dll读DOO是否同样按flags&4覆盖Z |
 | Q05 | 属性面板改变体、生命%、可见／实心／固定Z后，各写doo哪个字段哪一位 |
-| Q06 | 新放单位、英雄、物品、起始位置并改各项属性后，war3mapUnits.doo的逐字段diff；改起始位置是否同步w3i |
+| Q06 | 新放单位、英雄、物品、起始位置后各字段的默认值，以及移动、旋转、删除后war3mapUnits.doo的逐字段diff；移动起始位置是否同步w3i（R94只做放置，不需要改属性后的diff） |
 | Q07 | 区域增删改、设天气／声音／颜色后的w3r diff；视口是否画区域框、是否播区域天气 |
 | Q08 | 镜头新建（是否取当前视角）、改名、删除后的w3c diff |
 | Q09 | Modify Tileset替换、增删纹理与改崖型后，palette与点索引的diff；删除纹理时点如何重映射，是否可撤销 |
@@ -72,20 +71,19 @@
 |---|---|---|
 | 5张真实地图打不开或不出帧：F177E9C7、0D736B6F、4913CAE9、87D32F77、3F515EEB（R86草稿已把3F515EEB定位为64KiB分配粒度把小网格放大约13.5倍，打包后能出帧，不需改kaiju） | R86进行中，未并入 | [施工表](CONSTRUCTION-PLAN.md)“阶段”行 |
 | DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87进行中 | [R83 §6](R83-VISUAL-CHECK.md) |
-| LockZ部件不画 | R88c进行中 | §2 C1 |
 | 水面影子、splat水面分支与FPT地表门、跨崖坡贴地 | R89进行中 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R84 E13](R84-VISUAL-EVENTS-PLAN.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
 | 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画（真实资源0命中） | 未排期 | [R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md) |
 | 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；PREM的TGA／贴图路径不画；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
 | 验收覆盖：R88／R88b的可见差在现有验收截图上看不出，驱动没有逐对象seek步骤；R83未查移动单位影子、地上物品影子、HP0单位、作者编辑与Undo后的GPU重建 | 并入0.17.52集中验收 | [R88 §9](R88-NODE-PIVOT-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md)、[R83 §6](R83-VISUAL-CHECK.md) |
 
-## 6. 待用户决定
+## 6. 用户裁决（2026-11-01）
 
-| 项 | 根的建议 | 原文 |
+| 项 | 裁决 | 原文 |
 |---|---|---|
-| 是否把单位／物品的放置与属性编辑（写war3mapUnits.doo）纳入本阶段（R94） | 纳入：单位是地形上的对象，KKWE用同一套放置面板；需用户确认后改EDIT-SAVE-DEPENDENCIES.md:213 | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
-| 非固定Z对象（flags&4==0）在地形编辑后是否跟随地高（R95） | 按KKWE读侧规则跟随，保存时把新地高写入doo的Z；Q04结果出来前可先实现 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
-| LockZ偏离静态结论，改画柱面公告板 | 已先做（渲染全面优先）；若要严格按静态结论保持不画，告知后撤回 | §2 C1 |
+| 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
+| 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
+| LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画），不做柱面公告板 | §2 C1 |
 
 ## 7. 交付
 

@@ -122,8 +122,8 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | G02 | 对象属性编辑：Variation／Life／Flags | M | G01（换变体要有该变体的profile） | 部分：flags／life写侧已证（S4:102-103），属性面板setter缺（Q05） | R92 |
 | G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93 |
 | G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93 |
-| G05 | 单位／物品作者与Units.doo writer | L | 需根／用户确认纳入；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94 |
-| G06 | 非固定Z对象跟随地形 | M | 政策决定；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95 |
+| G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94 |
+| G06 | 非固定Z对象跟随地形 | M | 用户定：等Q04查明KKWE处理方式再定政策；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95 |
 | G07 | 能力门：坡道／水／崖层边界格、固定bshd接收域 | M（每门） | 0.17.52冷日志实测拒绝分布 | 部分：门来自V3派生消费者未接（sceneimport/capabilities.go:231-238、279）；所开门的原生派生证据在R96开工时逐门核对 | R96 |
 | G08 | 全图工具与全图水位 | M | 全图预算 | 缺：参数、撤销、水位入口（Q10） | R97 |
 | G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：入口与点重映射（Q09） | R98 |
@@ -157,8 +157,8 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | R93 | 区域与镜头作者 | A：新`war3/w3r`、`war3/w3c`纯parse／build；editdoc新`regions.go`、`cameras.go`；document.go、save.go接线；observe新`regions.go` | C：app桥接；docs | 无 | 1 |
 | R96 | 能力门实测与首门开放 | C：sceneimport新policy文件，capabilities.go改对应门 | A：editdoc对应派生（视门而定） | 根在0.17.52集中验收时留冷日志`拒绝分类`（app/controller.go:1403） | 1 |
 | R92 | 对象属性：Variation／Life／Flags | A：editdoc/types.go:116-123、editdoc/placement.go:173-196、editdoc/edit.go；observe/routes.go validateCommand | C：app/controller.go:418-425放宽Add门；app/deltas.go:232-240、286-303 | R91 | 2 |
-| R94 | 单位／物品作者与Units.doo writer | A：war3/units新`build.go`；editdoc新`units.go`、save.go接线、document.go:403-456显示句柄改作者句柄；observe新DTO | C：app/unit_item_preview.go由只读镜像改作者upsert／remove（deltas.go:280调用点不变）；B：确认render.Object增删已覆盖 | 根／用户确认纳入；R93（save.go、document.go串行）；新类型依赖R91 | 2 |
-| R95 | 非固定Z对象跟随地形 | A：editdoc新`placement_ground.go`（TerrainPlan提交时对flags&4==0条目派生Z） | C：sceneimport/import.go:833-837冷开同规则；app/deltas.go Position更新 | 政策决定；R92（同改placement.go、deltas.go）；Q04 | 3 |
+| R94 | 单位／物品放置与Units.doo writer（只放置，不改物编属性） | A：war3/units新`build.go`；editdoc新`units.go`、save.go接线、document.go:403-456显示句柄改作者句柄；observe新DTO | C：app/unit_item_preview.go由只读镜像改作者upsert／remove（deltas.go:280调用点不变）；B：确认render.Object增删已覆盖 | 用户已定纳入（2026-11-01）；R93（save.go、document.go串行）；新类型依赖R91 | 2 |
+| R95 | 非固定Z对象跟随地形 | A：editdoc新`placement_ground.go`（TerrainPlan提交时对flags&4==0条目派生Z） | C：sceneimport/import.go:833-837冷开同规则；app/deltas.go Position更新 | 政策待Q04查明KKWE处理方式后定；R92（同改placement.go、deltas.go）；Q04 | 3 |
 | R97 | 全图高度工具与全图水位 | A：editdoc新`terrain_global.go`、独立预算；observe新action | C：app | Q10 | 3 |
 | R98 | 地面／崖palette替换与删除 | A：editdoc palette表与点重映射（editdoc/terrain_plan.go:906-941、editdoc/terrain_material.go） | B：引用chunk材质重绑；C：sceneimport Universe | Q09 | 3 |
 | R100 | 显式影子烘焙 | A：editdoc新`shadow_bake.go`、save.go写war3map.shd | C：sceneimport复用固定影子位图；B：ShadeReceiver刷新 | Q12 | 3 |
@@ -191,9 +191,9 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 **R93**　开工先查：原图没有w3r／w3c时，经mpq.SaveChecked新增成员能否成功（mpq/archive.go:36-44能扩表；save.go目前只对doo有新建分支，见67-94）。V3政策，待原生证（Q07、Q08）：公开格式字段全保留；新区域按KKWE命名`"%s %03d"`；不画区域框和镜头gizmo，不播区域天气／声音。第3步：region.edit与camera.edit的Add／Update／Remove与GET `/v1/regions`、`/v1/cameras`一致。第6步WrittenMembers={war3map.w3r}或{war3map.w3c}；第7步按公开格式逐字段比对。第4步改为编辑前后视口PNG相同（本轮没有渲染影响）。
 
-**R94**　前置：根／用户确认纳入本阶段（[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md)原写“不自动扩入”）。最大风险是显示句柄由固定数改为作者句柄（editdoc/document.go:403-456）。V3政策，待原生证（Q06）：英雄、库存、技能、掉落、随机块保持原字节；新增单位只复制同类型已有条目的这些块。第3步：Update owner、HP%后新帧队伍色正确，HP0走Death锁帧；Remove后实例与影子消失。第6步WrittenMembers={war3mapUnits.doo}；第7步只有目标条目的目标字段变化。一轮做不完时拆成R94a（writer、作者、保存，只开Update／Remove）和R94b（Add与新类型）。
+**R94**　范围（用户2026-11-01定）：单位、物品可以放置到地面，不提供物编属性修改。Add取类型、玩家、位置、朝向；Update只改位置与朝向；Remove删除。不开玩家、HP%、MP%、英雄等级、库存、掉落等实例字段的修改。最大风险是显示句柄由固定数改为作者句柄（editdoc/document.go:403-456）。V3政策，待原生证（Q06）：英雄、库存、技能、掉落、随机块保持原字节；新增单位只复制同类型已有条目的这些块，本图没有同类型条目时取KKWE新放默认。第3步：Add后新帧出现该单位且队伍色正确；Update后新帧位置与朝向变化；Remove后实例与影子消失。第6步WrittenMembers={war3mapUnits.doo}；第7步只有目标条目的目标字段变化。一轮做不完时拆成R94a（writer、作者、保存，只开Update／Remove）和R94b（Add与新类型）。
 
-**R95**　前置：根／用户决定是否改[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)的“保DOO原作者Z”。候选政策，待原生证（Q04）：flags&4==0的条目Z随地形派生，并在保存时写回。这应与KKWE读后再存的结果一致`[推测]`：依据是S4c:114加上Z写自`rec+20`（S4:97），但param→rec的搬运尚未展开（S4 U2:402）。第3步：两棵树分别为flags&4==0和flags&4==4，在其下raise；前者跟随新地形帧，后者不动。第6步WrittenMembers={war3map.w3e, war3map.doo}；第7步只有flags&4==0条目的Z变化，值等于新地高。
+**R95**　前置：用户定（2026-11-01）等Q04查明KKWE的处理方式，再决定是否改[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)的“保DOO原作者Z”；在此之前V3保持原Z，本轮不开工。候选政策，待原生证（Q04）：flags&4==0的条目Z随地形派生，并在保存时写回。这应与KKWE读后再存的结果一致`[推测]`：依据是S4c:114加上Z写自`rec+20`（S4:97），但param→rec的搬运尚未展开（S4 U2:402）。第3步：两棵树分别为flags&4==0和flags&4==4，在其下raise；前者跟随新地形帧，后者不动。第6步WrittenMembers={war3map.w3e, war3map.doo}；第7步只有flags&4==0条目的Z变化，值等于新地高。
 
 **R96**　第0步：从0.17.52冷日志`拒绝分类`统计各门的拒绝格数，按影响排序。只开第一门（候选：崖层边界、坡道格、水格、固定bshd接收域），其余门留给后续轮。第3步：在被开放类别的格上重放原被拒命令，结果变为completed，派生（材质、岸线、影子）正确。
 
@@ -210,7 +210,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | Q03 | doodad／destructible调色板是否按tileset过滤，是否含本图w3d／w3b自定义行；每项变体数从哪来（`sub_54FD10`） | A（调色板截图）＋I | R91 |
 | Q04 | 两棵树分别为flags&4==0和flags&4==4，在其下用高度笔刷抬升：视口里是否跟随；不重开直接另存时doo里的Z是否变化；Game.dll 1.27读DOO是否也按flags&4覆盖Z | A＋F（`sub_609860`、`sub_62BA10`断点）＋I（Game.dll DOO读侧） | R95 |
 | Q05 | 属性面板改变体、生命%以及可见／实心／固定Z等勾选项后，各写doo哪个字段哪一位；`sub_60B9E0`、`sub_60BF50`、`sub_60C210`分别是哪个setter（S1 U2:507-513） | A＋I | R92 |
-| Q06 | 新放普通单位、英雄、物品、起始位置，并改玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落后，war3mapUnits.doo逐字段diff；slot54虚调用与`sub_62C390`的字段表；改起始位置是否同时改w3i | A＋I | R94 |
+| Q06 | 新放普通单位、英雄、物品、起始位置各一个，再移动、旋转、删除：war3mapUnits.doo各字段（玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落）的新放默认值与逐字段diff；slot54虚调用与`sub_62C390`的字段表；移动起始位置是否同时改w3i。R94只做放置（用户2026-11-01定），不需要改属性后的diff | A＋I | R94 |
 | Q07 | 区域新建、改名、改rect、设天气／声音／颜色、删除后的w3r diff：版本号、字段顺序、默认名与颜色、删除后的编号；视口是否画区域框，是否播区域天气（`sub_62AD10`） | A＋I | R93 |
 | Q08 | 镜头新建（是否取当前视角）、改名、删除后的w3c diff：版本、字段、默认值（`sub_5AEBB0`） | A＋I | R93 |
 | Q09 | Modify Tileset替换一种纹理、增删纹理（是否限16种）、改崖型后：w3e头palette与点索引的diff，删除纹理时点如何重映射，是否可撤销 | A | R98 |

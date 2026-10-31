@@ -210,7 +210,7 @@ R22只做[交付证据／offset分域纠错](R22-KKWE-DELIVERED-EVIDENCE.md)，�
 | special热作者 | C类place/remove/reset、显式TargetTypeID/V3原子位移、层清退、原序历史/Build/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 非首origin公有句柄拒绝；Place拒绝/None为Noop，Reset失败整笔回滚；特殊尾无普通Angle/Scale/Z |
 | 桥面、原点与其它空间组合 | 普通B桥属于普通DOO，ground树不代表top；Center导入／非对齐映射已在 | 普通桥top、区域独立作者与未覆盖组合仍未闭；special全表格偏移的完整父流程UNKNOWN，不新增地图平移协议。R15不新增SurfaceQuery，岸浪不写DOO作者 |
 
-WPM是编辑/保存派生，不是单位导航产品；单位/物品编辑、整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
+WPM是编辑/保存派生，不是单位导航产品；单位/物品只按[R90](R90-KKWE-EDIT-SCOPE.md) R94放置到地面，不提供物编属性修改（用户2026-11-01定）；整游戏UI/脚本不自动扩入。地形作者及验收继续HTTP/MCP，已有GUI保留；已取消的新GUI编辑要求不恢复。
 
 [R14／0.15](R14-WATER-AUTHOR-PLAN.md)已完成受支持闭环。Cliff头采用V3 sticky-prefix，实际完整头/7B/WPM和唯一Save经独立审计；Native未知字段在实际Before/派生/保存需用时拒绝，原盘保全不能补运行未知，未知W3E布局未支持。
 
