@@ -335,7 +335,8 @@ func compileClassicGeo(g Geoset, m *Model, d *ClassicDefinition, compile func(*T
 		out.MATS = append(out.MATS, group...)
 	}
 	out.SkinMode = ClassicNoAnimationTree
-	if d.info.HasAnimationHandle {
+	// V3的Game无骨几何直接用实例WORLD；HANIM继续服务材质和FX，不把HELP或MATS猜成Bone。
+	if d.info.HasAnimationHandle && (len(d.geometry.BoneSlotToVisualNode) != 0 || d.info.NodeDomain != ClassicNodeGameArithmetic) {
 		if len(d.geometry.BoneSlotToVisualNode) == 0 {
 			return out, state, fmt.Errorf("%w：无BONE且有材质/纹理等HANIM，471DB0特殊构造资格未闭", ErrClassicUnsupported)
 		}

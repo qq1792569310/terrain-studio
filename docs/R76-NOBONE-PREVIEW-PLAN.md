@@ -1,0 +1,66 @@
+# R76：Game无BONE模型的WORLD预览政策
+
+2026-10-31。起点`9188b2b25ea1f1d164b87859294b86a86b23b3de` clean，拟版本`0.17.50`。根已审定本批13路径及3包10完整父主合同，各owner完整实施中。共享r2输入已在首次函数前生成／独立审计并冻结；产品与输入准备可并行，独立expected不得由新产品got回填。计划与完整实现同一检查点，最终验收另记，不预填产品构建、测试或draw通过。实际产品及进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，R75实际来源保[.49报告](ACCEPTANCE-0.17.49.md)。
+
+## 1. 范围与证据层
+
+覆盖全面第一、视觉大差不差第二，细微差异可略。本轮针对明确`ClassicNodeGameArithmetic`且实际BoneCount为0的GEOS，按V3政策复用现`ClassicNoAnimationTree`，由实例WORLD变换几何；不伪造Bone／HELP palette，不清HANIM，也不省主mesh或FX。
+
+本轮原[编译入口](../internal/war3/mdx/classic_compile.go)在有HANIM而无BONE时拒绝GEOS。按[真实资源分域](../internal/sceneimport/classic_resources.go)，`i.model`为GameD3D9／true，`i.modelRequest`为显式Legacy／false，后者的exact参数不选择Game。C旧`TestR16SceneImportRibbonPureMixedAndSpecializedSources`中`CompileClassic`与`i.modelRequest`两项均为Legacy负控，原源及断言完整保留；只在同父主另加正式`i.model`的Game WORLD＋FX正控，不替换旧负断言。原生471DB0特殊构造及空MTGC不能证明本政策：A已核该输入来自全局palette，不能由源BoneCount0推出原生WORLD。新规则明确是**V3覆盖政策，非原生WORLD等价已证**。
+
+原DotA没有本轮具名NoBone漏画实例；先前三条YTlb实际为无Death的LOSBlocker，见[已封事实更正](ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)。本轮以独立合法受控源验证真实pipeline，不宣称修复了原图已发现漏例；不实施预置死亡方案或完整游戏死亡状态机。
+
+## 2. 唯一准入差异与现有消费者
+
+`classic_compile.go`仅调整蒙皮路径选择，语义条件为：`HasAnimationHandle && (BoneCount != 0 || NodeDomain != ClassicNodeGameArithmetic)`。BoneCount指实际Bone槽数，HELP或其它节点不冒BONE。除这一个条件外，原结构／几何／材质／轨道校验不动。
+
+| 域与实际源 | 行为 |
+|---|---|
+| Game节点域、BoneCount0、有GEOS | 保`ClassicNoAnimationTree`，真实顶点／法线／索引经现实例WORLD；源MTGC／MATS／GNDX保冷导出，但不作蒙皮消费 |
+| 有BONE | 原严格Bone槽／MATS／GNDX与组检查和实际蒙皮路径保持，不借本政策放行坏绑定 |
+| Legacy或其它原域 | 原资格／拒绝及NoAnimationTree条件保持，不从版本、材质域或扩展名猜Game |
+
+HasAnimationHandle不清零；材质、GEOA、TXAN、NodePose、真实PRE2／RIBB、global与现时钟照常编译／采样／发布。HELP动画可以驱动其真实FX，不能把HELP矩阵伪装成GEOS骨调色板。没有新策略轴／字段／接口／布局／CompilerABI／key／tag，原成功定义的运算与来源公式不变；此前被拒的候选无成功Definition可迁移，不建alias或补缓存版本。
+
+正式资源仍经现map／client来源、Parse／compile及真实纹理到Ready、注册、同sample publication与draw，不造替身或任意灯／材质setter。无新增sceneimport／app产品行为路径；C只改版本、在既有父主追加正式Game正控并新增真实入口测试，原Legacy负控不动。D-02保存合同不变：DOO权威PositionZ保持原政策，局部高度／UndoRedo应保持其World与动画锚，不新增单位式地高跟随；暖恢复保真实资源／时钟／尾，Save原DOO／模型／纹理保全，新PID按保存源冷建。
+
+## 3. 独立输入与实际闭环
+
+根已完成r2工具格式／构建／[生成](../tmp/r76-preplaced-dead-20261031/root/nobone-input-build-r2/generate-result.json)与[独立audit](../tmp/r76-preplaced-dead-20261031/a/nobone-input-audit-r2.json)，均exit0，audit passed=true；[首次函数前冻结](../tmp/r76-preplaced-dead-20261031/root/input-freeze-r0.json)7件实际输入的路径／size／mtime，beforeAnyTestFunctions=true。预期来自事前源与独立算术，不从新产品got、回执或截图反造；C只消费同一份源，不另造假Bone样本。工具r0编译签名误用、r1生成SLK一基索引错误保[原件r0](../tmp/r76-preplaced-dead-20261031/root/nobone-input-build-r0)／[r1](../tmp/r76-preplaced-dead-20261031/root/nobone-input-build-r1)，不是产品失败；本次输入成功亦非产品渲染通过。
+
+实际目录为`bin/0.17.50/acceptance/r76-nobone-input-r2`，唯一环境入口`TERRAIN_V3_R76_INPUT_DIRECTORY`；[fixture.json](../bin/0.17.50/acceptance/r76-nobone-input-r2/fixture.json)→[expected.json](../bin/0.17.50/acceptance/r76-nobone-input-r2/expected.json)，schemaVersion1、policy仍`r76-game-nobone-world-input-and-save-r0`。共享[source/nobone](../bin/0.17.50/acceptance/r76-nobone-input-r2/sources/nobone.mdl)、[bone](../bin/0.17.50/acceptance/r76-nobone-input-r2/sources/bone.mdl)、[grid.tga](../bin/0.17.50/acceptance/r76-nobone-input-r2/sources/grid.tga)由`expected.noBonePreview.profiles[].sourcePath`及统一texturePath绝对路径读取；[派生实际map](../bin/0.17.50/acceptance/r76-nobone-input-r2/r76-nobone-world-0.17.50.w3x)10033987B，连同audit正好是冻结7件，不读旧r0／r1输入槽。
+
+profiles为nobone／bone，rawcode R76N／R76B、模型R76/NoBone.mdl／R76/Bone.mdl；BoneCount0／1、NodeCount3／4、SkinMode1／2、GEOS各2。NoBone为HELP0→PRE2 1／RIBB2、MTGC0；骨对照另有静态BONE3槽0／PIVT4、GEOS MATS0，合法GNDX各GEOS4项全0。
+
+固定观察为Stand seq0[0,1000]／Flags0、paused／独立global0，显式frame250与750。frame250时材质0 KMTA与GEOA0 Alpha均为1，frame750时两者均为.5；材质1 TXAN的X平移0→.5令右板橙→青，HELP平移仅驱真实FX、NoBone GEOS保持实例WORLD。源／两时点独立数学预期保持，只消费上述冻结expected，不自行补算或回填；输入通过不替代相应函数、实际新帧与draw。
+
+原图及R75封存输入保持；派生图明确列新增／改写成员与实际DOO实例，保未授权成员。B复用R75 HTTP／budget／launch／strictStop，最小适配版本／来源／输出范围和新观察，不新建框架、不运行旧大矩阵。
+
+实际路径为公开Open／Prepare→同身份完成／呈现receipt与聚焦PNG承draw→一次合法局部高度与UndoRedo（DOO World保持原作者Z）→同Doc暖资源／时钟与新帧→Save1独立成员审计→严格Stop→同EXE新PID冷开Save0／新帧／PNG→严格Stop。CPU的Ready／采样不能冒GPU可见，PNG非原机配对；不加独立GPU大矩阵，实际draw由这条公开HTTP链承证。
+
+观察分层：现`/v1/placements`提供DOO作者全值，playback保Handle／Asset／Source／Sequence／Frame，但不返回DOO render.World；不新增公开World接口。实际WORLD矩阵由C新生命周期测试读取真实scene／renderer对象承证；HTTP只核作者全值、真实资源／锚及完成新帧／PNG，不把作者推算冒矩阵回读。
+
+## 4. 已审定13路径与测试映射
+
+| owner | 已审定完整写集 |
+|---|---|
+| A2 | `internal/war3/mdx/classic_compile.go`、新`classic_nobone_r76_test.go` |
+| C4 | `internal/app/types.go`仅Version.50；`internal/sceneimport/ribbon_resources_test.go`同父主仅追加`i.model`的Game WORLD＋FX正控，`CompileClassic`／`i.modelRequest`两Legacy负控及原源正文完整保持；新`internal/sceneimport/nobone_preview_r76_test.go`、`internal/app/nobone_preview_r76_test.go` |
+| B2 | `scripts/build.ps1`、`build/windows/version.rc`仅.50版本接线 |
+| 正式5稿 | 本文件、INTERFACES、RENDER-BEHAVIOR、CONSTRUCTION、README；不改R75已封计划／验收、D02或AGENTS |
+
+最终选择为3包10个完整父主，不裁旧子项；子项与终态按实际源／执行收集，不相加复用结果冒一次全跑。
+
+| 包 | 完整父主与直接目的 |
+|---|---|
+| `internal/war3/mdx` | 新`TestR76GameNoBoneWorldGeometryPolicy`：Game无Bone WORLD／完整动画与FX资格、源组导出及Legacy／有Bone负控；旧`TestR3ClassicDefinitionRejectsBadBindingsAndClassifiesUnsupported`、`TestR3ClassicDefinitionThreeIdentityAndBoneSlots`、`TestR3ClassicDefinitionDefaultSequenceAndNoTree`、`TestR3ClassicDefinitionGNDX255AndAllGroups`保原绑定／无树边界 |
+| `internal/sceneimport` | 新`TestR76SceneImportNoBoneWorldPreview`：真实map公开Prepare、源／纹理／冷信用／WORLD与真实FX；旧`TestR16SceneImportRibbonPureMixedAndSpecializedSources`新增正式`i.model`正控，完整保`CompileClassic`／`i.modelRequest`两Legacy负断言 |
+| `internal/app` | 新`TestR76NoBoneWorldAuthorRecoveryAndSave`：真实准备安装、局部作者／UndoRedo／World不联地高、动画及暖Save冷开；旧`TestR16ControllerRibbonPostorderTickAndMixedPublication`保共同真实发布与Legacy负控，`TestR3ControllerModelRecoveryPreservesClockAndWholeTail`保原clock／整尾 |
+
+每包每模式一次编译，编译另计；全部选中组共用CPU120秒／fresh race360秒函数预算。无无关R74／整仓／FW／普通FPS或独立GPU大矩阵，无新镜像公式测试。若发现额外直接产品文件或输入前置不合法，先由根具名补授，不默改旧gold／guard或扩矩阵。
+
+## 5. 环境、禁做与停点
+
+沿已实证[R76 off环境](../tmp/r76-preplaced-dead-20261031/root/environment-r0/result-off-r2.json)，授权后每进程完整继承同目录environment.json／tools.json；B父进程首次New-V3Context／Go前亦全量继承，仅TMP／TEMP／GOTMP使用其专属槽。actual GOENV为空、GOPROXY／GOTELEMETRY=off，GOTELEMETRYDIR为本轮telemetry。两个早期探针及mode修正记录保留，不以仅设置环境变量替代actual证据。旧`r76-preplaced-dead-20261031`历史槽保名，tmp上限128MiB（commoncache／bin除外）；EXE／冻结资源／PNG／Save与build-work用新`bin/0.17.50`槽，工具从现记录／PATH发现。
+
+根已审定本批完整实现，产品与共享输入准备可并行；相关输入生成／audit及expected冻结前不得执行验证，集中验证由根执行。维护owner只维护文档，不运行Go／gofmt／测试／工具／产品／Git；其它owner的执行仍以根各自授权为界，不因本条扩权。无文件hash、config读写／stat、原PE新采、清理、派生代理或新框架。原Death调查不恢复成产品任务，NoBone政策不扩大到死亡状态机／桥面承载／自动日时；完整覆盖与视觉未完成，KKWE未启动。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | R75已完成[0.17.49限定验收](ACCEPTANCE-0.17.49.md)，功能闭环保持；后续源调查纠正三条YTlb分类，当前只读核NoBone等实际覆盖，不准备或实施死亡外观产品计划。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)13路径与3包10完整父主合同已由根审定，完整实现与共享输入准备并行。覆盖全面第一／视觉大差不差第二，细微可略；R75限定验收保持，完整渲染未完成、KKWE未启动。 |
 | 版本 | 最新实际[.49产品r7](../tmp/r75-unit-item-preview-20261031/root/product-build-r7/build-result.json)来源519eb7cf385dc26a76405151062a10dd8dfde5bd＋当时三项dirty，CLI／PE .49／AMD64，21718528B／UTC ticks639290337305044654，source.preserved=true；旧r0—r6及分批验证保各自来源，不用后续验收SHA替代。 |
-| 阶段 | [实际源facts](../bin/0.17.50/acceptance/r76-dead-input-r1/source-facts.json)确认原ordinal306／1554／2791为YTlb LOSBlocker，Life0／Flags2，选中1296B模型，仅stand267..333／Flags1，无Death或DeathEndObserved样本。不能将其称为死树或单凭Life0判原机可见漏画；死亡外观候选未获产品写权，无产品改动。 |
-| 基线提交 | 本次纠错起点3dbdeff clean，R75修复／验收已保存；当前仅三稿维护，实际产品仍绑定519eb7cf385dc26a76405151062a10dd8dfde5bd＋构建时三项dirty，后续维护不替换该来源。源调查使用.50目录不代表已有.50产品；此前提交、dirty、失败及产物保持。 |
-| 允许的未提交改动 | 本次仅三稿事实纠错：README／CONSTRUCTION现行路线删除错误既定必修；已封ACCEPTANCE-0.17.49只末尾追加日期更正，不重写原文。不改产品／R75计划／接口／D01／D02，不创建R76产品计划；原调查产物保留。 |
-| 本批白名单 | README.md、docs/CONSTRUCTION-PLAN.md、docs/ACCEPTANCE-0.17.49.md三路径；根串行源审并保存独立中文纠错检查点，owner无产品／工具写权，不扩范围。 |
-| 下一步 | 只读核NoBone等真实模型覆盖与具名缺口，再由根裁定施工；预置死亡外观按实际源待核，不列为三条LOSBlocker必修，不以完整死亡状态机或逐像素为前置。PREM／附件／可视事件、一般局部灯／对象影子仍分域；桥面承载／自动日时另域，声音／导航／全脚本模拟非视觉预览必修。 |
-| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根仅串行核暂存并保存纠错检查点。无清理／文件hash／config／原PE新采，不改已封计划／报告原文／失败／预期／产物，不预填产品设计通过或升级产品版本。 |
-| 待证假设 | NoBone实际覆盖与预置死亡可见性须逐源核，不从名称／Life0猜测缺画；本次LOSBlocker调查不提供原机可见性结论。R75主／暖／冷目录5331、unit Ready132及受控item绘制证据保持；203诊断非203漏画，PNG非原机配对，不冒全部已绘制。 |
-| 最近验证 | 本次只采纳已封[源调查run](../tmp/r76-preplaced-dead-20261031/root/dead-source-build-r1/run-result.json)ready=true／run exit0、无测试函数；不是产品或GPU验收。R75分批CPU／race、GPU四点、真实作者／暖Save／新PID冷开及1143成员审计保持，详[.49报告及末尾更正](ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)；无新产品验证，清理0／未闭。 |
+| 阶段 | 已授A2／B2／C4整批实现；A编译条件／新父主静态编译通过，B脚本／RC .50静态解析完成，正等C两新主完整交付后根源审保存。r2工具格式／build／generate／audit均exit0，7件输入已首次函数前冻结；这是输入与静态检查通过，不是R76产品／函数／draw验收。 |
+| 基线提交 | 本轮起点9188b2b25ea1f1d164b87859294b86a86b23b3de clean，已保存三条YTlb事实纠错；当前按已审定13路径完整实施。实际.49产品仍519eb7c＋构建当时三dirty，不由本轮维护替代；拟.50无产品构建，旧调查／计划／失败／产物保持。 |
+| 允许的未提交改动 | 已审定A2／C4／B2与正式5稿，按根激活分工完成整批；维护owner只写正式稿，不代改产品。A／B共享输入及复用入口沿各自tmp授权并行准备；不改R75计划／验收、D02／AGENTS，不恢复预置死亡产品方案。 |
+| 本批白名单 | 已审定完整13路径＝A2编译／新纯核主＋C4版本／旧主追加Game正控／两新主＋B2版本接线＋正式5，精确表见[R76](R76-NOBONE-PREVIEW-PLAN.md#4-已审定13路径与测试映射)。`CompileClassic`／`i.modelRequest`均Legacy负控完整保，仅新增正式`i.model`的Game WORLD＋FX正控；10父主／预算不变，额外直接文件须根先授。 |
+| 下一步 | 收齐C两新主与全部13路径，根源审后一次保存计划＋完整实现，再集中3包10父主CPU／race及真实HTTP。复用已冻结r2受控源做公开Open／新帧／聚焦PNG、原DOO作者Z／局部高度UndoRedo、暖资源时钟／Save审计／同EXE冷开；不加GPU大矩阵或新World接口。 |
+| 禁做项 | 当前维护owner不改产品、不运行Go／gofmt／测试／临时工具／产品／Git，仅写已授稿；其它owner沿根各自授权执行。相关输入／expected未生成审计冻结不得验证，不由got回填；计划与完整实现同一检查点，不单独先提交计划。无文件hash／config读写stat／清理／原PE新采／派生或新框架；不改旧封存原件、预算阈值或扩大死亡状态机。 |
+| 待证假设 | WORLD是V3覆盖政策，非471DB0或空MTGC原生行为已证；后者输入来自全局palette。原DotA无本批具名NoBone漏例，YTlb为无Death的LOSBlocker，Life0不证原机可见漏画。CPU不冒draw，HTTP无DOO render.World回读，矩阵由C实际生命周期测试读scene／renderer对象；输入来源已闭，函数与实图仍待证。 |
+| 最近验证 | r2实际输入槽bin/0.17.50/acceptance/r76-nobone-input-r2，[audit](../tmp/r76-preplaced-dead-20261031/a/nobone-input-audit-r2.json)passed=true、[首次函数前冻结](../tmp/r76-preplaced-dead-20261031/root/input-freeze-r0.json)7件；map10033987B，R76N／R76B Bone0／1、Node3／4、Skin1／2、GEOS各2，frame250／750／global0／paused。r0编译签名／r1 SLK一基索引工具失败原件保留。off-r2环境沿用，CPU120秒／race360秒及真实HTTP未验；tmp128MiB排除commoncache／bin，R75结果／纠错保持，清理0。 |
 
 ## 本次维护更正记录
 

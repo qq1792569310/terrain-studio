@@ -3,6 +3,14 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## R76 Game骨0几何的WORLD覆盖政策
+
+[R76合同](R76-NOBONE-PREVIEW-PLAN.md)以V3预览政策准入明确Game节点域且实际BoneCount0的GEOS，沿现`ClassicNoAnimationTree`将真实几何交实例WORLD；不把原MTGC／MATS／GNDX当骨蒙皮，不造Bone／HELP palette或替身。原组字段保冷导出，有BONE及Legacy严格检查不变；HANIM、材质／GEOA／TXAN、NodePose与真实PRE2／RIBB仍采样／发布，几何WORLD不等于把动画／效果置静态。
+
+此政策不证明471DB0／空MTGC的原生WORLD语义；已核空MTGC输入来自全局palette，不能直接推出源骨0行为。旧成功定义、key／ABI及shader／绘制入口不变，既有相机／WORLD／finite／来源／预算／flight门保持。真实受控源的公开Open→完成receipt＋聚焦PNG承draw，CPU准备／几何采样不冒可见；不新增GPU大矩阵或公开矩阵接口。
+
+实际WORLD由C新生命周期测试读真实scene／renderer对象；HTTP核DOO作者全值、资源／锚、同身份完成新帧与PNG，不能将作者计算值写成矩阵回读。局部地形／UndoRedo保DOO原作者Z，不加地高跟随，暖恢复保动画／资源，Save／新PID冷开沿现链。原DotA没有本项具名NoBone漏例，受控输入不冒原图修复；死亡外观与其它factory另域，当前实施／验收只见施工表。
+
 ## R75 真实单位／地上物品进入现模型帧
 
 [R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定原8/11顶层固定记录经精确stock／w3u／w3t分类接现Scene.Models／Textures／Objects，英雄／建筑同unit producer，地上item独立；marker／未知／模型未显保ordinal及原因，库存／掉落不增实体。不再只用DOO场景分母描述原地图覆盖，也不把units头155条称已显示；实施与验证状态只见施工表。
@@ -21,7 +29,7 @@ World由原XY／弧度／非等比scale及当前真实surface／静水按本版�
 
 必要GPU设计为父0／3f两真实源、各lit／Unshaded两GEOS，1scene／1copy四模型点＋背景；黑色线性雾与非白Unit ambient区分父位错误下放，真实源／纹理／节点采样到同帧四run。C另真实MPQ公开Prepare，HTTP依[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改.47原29成员内R006／R008两实际MDX父word，R005保原game NagaBirth来源／Ready对照，全部几何／轨道／纹理与PRE2／RIBB保持；不冒GPU用了地图Prepare或HTTP用了两MDL。完整实施已获批，原字、事前期望与21路径见计划，尚待集中运行／验收。
 
-当前目标按种类覆盖全面第一、整体视觉接近第二推进，细微差异可略；FX排序末位与原机逐像素配对不作当前完成前置。此前缺真实producer的单位／物品只读显示由R75完整模块接续、尚待验收；PREM／附件／一般局部灯／实际对象影子仍是后继覆盖缺口，已有天气／雾／显式日时不是整类缺画。
+当前目标按种类覆盖全面第一、整体视觉接近第二推进，细微差异可略；FX排序末位与原机逐像素配对不作当前完成前置。单位／物品只读显示按[R75限定验收](ACCEPTANCE-0.17.49.md)保范围，Game骨0源接续R76政策；PREM／附件／一般局部灯／实际对象影子仍分域，已有天气／雾／显式日时不是整类缺画。
 
 ## R73 标准DNC真实时钟与逐样本光设计
 
@@ -346,7 +354,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 
 [父材质补充r2](../tmp/r16-resume-20261026/root-coordination/session-r1/material1-freeze-r2.json)只准普通CModel的rawRenderMode0／1，保原word、layer／GEOA／KMTF／KGAO，不加白化／Unshaded／Blend／排序分支；0x2及组合0x3仍typed拒绝。原102加两份授权直接旧测试共104必需路径＝A26／B29／C49，B4条件未启用；不扩其它factory、父材质位或TerrainSource专用静态消费者。
 
-原全MTLS静态层、ReplaceableID／sampler和2×cap物理槽保持，WORD逐值零扩UInt32；共同前10000项后CRT排序，empty／hidden／alpha0／零层仍占记录。真实完成取匹配flight的Receipt.RibbonSampleHash。[NoBone原证](../tmp/r16-resume-20261026/root-coordination/session-r1/native-window-review.json)支持有限门与具名正负源，Classic无Bone门不改，不称原生安全拒绝。
+原全MTLS静态层、ReplaceableID／sampler和2×cap物理槽保持，WORD逐值零扩UInt32；共同前10000项后CRT排序，empty／hidden／alpha0／零层仍占记录。真实完成取匹配flight的Receipt.RibbonSampleHash。[NoBone原证](../tmp/r16-resume-20261026/root-coordination/session-r1/native-window-review.json)支持R16形成时有限门与具名正负源，不称原生安全拒绝；现Game骨0资格以R76明确V3政策接续，Legacy及有Bone检查保持，不能把历史拒门说成所有域的现行固定规则。
 
 [A颜色r4](../tmp/r16-20261026/a-native-implementation-astra-r0/colors-mdl-addendum-r4.md)保MDX static wire 0／2交换成typed RGB，KRCO key／tangent保raw，setter按z／y／x入RGB。MDL static翻转与KRCO原向量是V3兼容事实，缺原KKWE文本入口证据，不称原生MDL文法或颜色1:1。
 
@@ -366,7 +374,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质整件拒载按R74设计解锁 | NoBone特殊源／预置死亡、PREM／真实附件等仍有覆盖缺口；不由已画主网格推出全部附带效果，也不把末位排序当所有对象覆盖前置 |
+| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续 | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
 | 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
 | 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |

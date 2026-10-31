@@ -3,6 +3,16 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R76 Game无BONE的WORLD预览政策
+
+[R76合同](R76-NOBONE-PREVIEW-PLAN.md)仅对明确`ClassicNodeGameArithmetic`且实际BoneCount0的GEOS复用现`ClassicNoAnimationTree`→实例WORLD。蒙皮路径选择语义为`HasAnimationHandle && (BoneCount != 0 || NodeDomain != ClassicNodeGameArithmetic)`；有BONE及Legacy／其它原域的严格绑定检查不变，不从材质域、版本或文件扩展名猜Game。
+
+资源入口`i.model`明确选择GameD3D9／true，`i.modelRequest`仍为显式Legacy／false，exact参数不是Game开关。旧`CompileClassic`与`i.modelRequest`无Bone负控完整保持；同父主另加`i.model`正式Game WORLD＋FX正控，不借本政策改变Legacy行为。
+
+Game骨0时源MTGC／MATS／GNDX仍保冷导出，但不作蒙皮；不伪造Bone／HELP palette、不清HANIM。原材质／GEOA／TXAN／NodePose、HELP的真实PRE2／RIBB及现时钟／global保持。无新字段／API／布局／ABI／key／tag；原成功定义不变，旧拒绝候选无成功Definition可迁移，不建alias。本项是V3覆盖政策，不能把471DB0或空MTGC从全局palette取输入的事实解释成原生WORLD已证。
+
+资源、作者／暖恢复／Save沿原入口，无新sceneimport／app行为路径或World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO权威PositionZ及局部高度／UndoRedo政策不变，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。阶段只见施工表，原DotA三条LOSBlocker不作本项具名漏例。
+
 ## R75 单位／物品只读目录与分页合同
 
 [R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。

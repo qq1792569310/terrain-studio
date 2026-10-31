@@ -89,6 +89,15 @@ func TestR16SceneImportRibbonPureMixedAndSpecializedSources(t *testing.T) {
 			if _, e := i.modelRequest(&Profile{Path: "ribbon.mdl"}, true); !errors.Is(e, mdx.ErrClassicUnsupported) {
 				t.Fatal("资源入口丢失原无Bone源的未支持原因", e)
 			}
+			game, _ := r3Importer(r16ResourceFiles(source))
+			model, e := game.model(&Profile{Path: "ribbon.mdl"})
+			if e != nil || model.Definition == nil || model.Ribbon == nil || (model.PRE2 != nil) != pre2 || model.NodePose == nil {
+				t.Fatal("正式Game无骨WORLD或原FX没有完整准入", e)
+			}
+			geometry := model.Definition.ExportGeometry()
+			if model.NodeDomain != mdx.ClassicNodeGameArithmetic || !model.Definition.Info().HasAnimationHandle || len(geometry.BoneSlotToVisualNode) != 0 || len(geometry.Geosets) != 1 || geometry.Geosets[0].SkinMode != mdx.ClassicNoAnimationTree || len(geometry.Geosets[0].MATS) != 1 || geometry.Geosets[0].MATS[0] != 2 || len(model.Textures) != 2 || len(model.RibbonTextures) != 2 {
+				t.Fatal("Game政策改写源组或省略材质／真实效果", geometry)
+			}
 		})
 	}
 	for _, v := range []struct{ pre2, geometry bool }{{false, false}, {true, false}, {false, true}, {true, true}} {
