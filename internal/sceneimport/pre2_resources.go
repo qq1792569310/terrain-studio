@@ -13,6 +13,10 @@ import (
 
 // 每源emitter独立绑定；own ReplaceableID不改写TEXS声明或借主网格目录。
 func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile, canonical *bytes.Buffer, mark func(feature, detail string)) ([]render.PRE2TextureBinding, error) {
+	// 坏参数发射器已在冷编译停用；源序槽与纹理绑定照旧，以免改动其余发射器和模型。
+	for _, d := range definition.DisabledEmitters() {
+		mark("PRE2发射器停用", fmt.Sprintf("PRE2#%d %s，按V3政策只停用该发射器（不发射、不画）", d.SourceOrdinal, d.Reason))
+	}
 	bindings := make(map[uint32]render.ModelTextureBinding)
 	for _, requirement := range definition.PRE2TextureRequirements() {
 		tex := requirement.Source
@@ -40,12 +44,12 @@ func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile
 		if err != nil {
 			return nil, err
 		}
-		texture, source, note, err := i.classicTexture(name, requirement.RawSamplerFlags, flags, tex.ReplaceableID)
+		texture, source, substitution, err := i.classicTexture(name, requirement.RawSamplerFlags, flags, tex.ReplaceableID)
 		if err != nil {
 			return nil, err
 		}
-		if note != "" {
-			mark("模型贴图坏读替代", "PRE2 "+note)
+		if substitution.Feature != "" {
+			mark(substitution.Feature, "PRE2 "+substitution.Detail)
 		}
 		for _, ordinal := range requirement.ReferencedBy {
 			var identity bytes.Buffer

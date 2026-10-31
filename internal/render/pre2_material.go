@@ -87,7 +87,7 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 }
 
 func (r *Renderer) pre2Pipeline(k nativePipelineKey) (rendering.SceneResourceRef, error) {
-	if k.blend < 1 || k.blend > 5 || k.topology != mdx.PrimitiveTriangles {
+	if k.blend > 5 || k.topology != mdx.PrimitiveTriangles {
 		return rendering.SceneResourceRef{}, ErrInvalidInput
 	}
 	if r.target.pre2Pipelines == nil {
@@ -157,7 +157,11 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 		binary.LittleEndian.PutUint32(push[i*4:], math.Float32bits(v))
 	}
 	ref := uint32(4)
-	if d.descriptor[5] == 1 {
+	switch d.descriptor[5] {
+	case 0:
+		// 不透明模式同经典层：不做alpha测试。
+		ref = 0
+	case 1:
 		ref = 192
 	}
 	binary.LittleEndian.PutUint32(push[64:], ref)

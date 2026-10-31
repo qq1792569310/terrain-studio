@@ -471,7 +471,7 @@ R22只维护[既有交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)，无新增公�
 
 [ModelFrameInput／DerivedModelFrame](../internal/render/types.go)带Ribbon snapshot／bindings／object ID／draw目录／ModelPublications，派生模型借同体Publication。Classic key只封强验小值／Digest，不持大publication；B frame／page／progress只持自身几何／GPURef／小值摘要。当前、旧缓存Input及候选的共享根沿[A的RibbonRootsOwnedBytes消费桥](../internal/app/ribbon_runtime.go)计入128MiB model运行银行与64MiB publication／snapshot联合银行，实际所有权和生命周期不由最终可见集合代替。
 
-冷准备使用[ModelPreparationCredit／ModelColdLimitBytes／VisitModelColdAllocations](../internal/sceneimport/model_budget.go)：256MiB联合信用覆盖编码源、编译工作区、实际保留正文、可达纹理／mip及目录。入口[PrepareWithProfile／PrepareRecovery](../internal/sceneimport/import.go)末尾单一可选credit，在Size／同源Read／quote／decode前授信；visitor按稳定allocation identity／bytes去重，同identity异bytes typed拒绝，私有非零leaf／收据不回指bank／credit／Prepared，目录入账。冷holder到对应B Close返回才退，跨Doc同SHA不假定共享。
+冷准备使用[ModelPreparationCredit／ModelColdLimitBytes／VisitModelColdAllocations](../internal/sceneimport/model_budget.go)：1GiB联合信用（R81b由256MiB提高，与app进程级冷账`effectColdLimit`同额；原生无此硬上限，上限只拦病态输入）覆盖编码源、编译工作区、实际保留正文、可达纹理／mip及目录。入口[PrepareWithProfile／PrepareRecovery](../internal/sceneimport/import.go)末尾单一可选credit，在Size／同源Read／quote／decode前授信；visitor按稳定allocation identity／bytes去重，同identity异bytes typed拒绝，私有非零leaf／收据不回指bank／credit／Prepared，目录入账。冷holder到对应B Close返回才退，跨Doc同SHA不假定共享。
 
 [PRE2 BeginStep](../internal/war3/mdx/pre2_runtime.go)可选预算仅相对最初配置收窄本事件，零继承有限配置，C零剩余先拒。上述为显式owned预算，不冒Go heap／driver实测峰值或原机完全等效；产品Identity／Digest保原语义，文件来源不计算文件hash。
 

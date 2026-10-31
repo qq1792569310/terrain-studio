@@ -225,16 +225,18 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	files[`a.tga`] = []byte("broken")
 	i, _ = r3Importer(files)
 	// R81起坏TGA按原197F80换默认纹理：照画替代并记坏读，但仍不得被同名BLP掩盖。
-	key, _, note, err := i.classicTexture("a.blp", 0, 2, 0)
-	if err != nil || !strings.Contains(note, "a.tga") || !strings.Contains(note, "坏读") || len(i.textures[key].Levels) != 1 || i.textures[key].Levels[0].Pixels[0] != 255 {
-		t.Fatal("坏TGA未按坏读替代或被BLP掩盖", note, err)
+	key, _, substitution, err := i.classicTexture("a.blp", 0, 2, 0)
+	if err != nil || substitution.Feature != "模型贴图坏读替代" || !strings.Contains(substitution.Detail, "a.tga") || len(i.textures[key].Levels) != 1 || i.textures[key].Levels[0].Pixels[0] != 255 {
+		t.Fatal("坏TGA未按坏读替代或被BLP掩盖", substitution, err)
 	}
 	delete(files, `a.tga`)
 	delete(files, `c.blp`)
 	i, _ = r3Importer(files)
 	p := Profile{Path: `models\tree.mdx`}
-	if _, err = i.model(&p); err == nil {
-		t.Fatal("缺未来KMTF纹理被Stand初始状态掩盖")
+	// R81b起缺图按原生换默认纹理；只由未来KMTF可达的c.blp仍须冷准备并记“缺失”，不被Stand初始状态掩盖。
+	model, err := i.model(&p)
+	if err != nil || !strings.Contains(r81Unsupported(model, "模型贴图缺失替代"), "c.blp") {
+		t.Fatal("缺未来KMTF纹理被Stand初始状态掩盖或未记缺失", err, model.Unsupported)
 	}
 	bad := errors.New("明确地图坏读")
 	game := &resourceGame{files: files}

@@ -13,7 +13,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-const effectColdLimit uint64 = 256 << 20
+// 进程级冷账与sceneimport.ModelColdLimitBytes同额联动；R81b起同提到1GiB。
+const effectColdLimit uint64 = 1 << 30
 
 type effectColdRecord struct {
 	asset             render.ModelAsset

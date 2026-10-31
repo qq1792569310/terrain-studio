@@ -46,7 +46,7 @@ func TestR81BLPTableAfterNativeOnePixelLevelIgnoredButInnerHoleStaysBad(t *testi
 	}
 }
 
-// R81：正文不可解时整件照画，绑定1×1白替代并记“坏读替代”；缺失与地图坏读I/O保持原拒绝。
+// R81：正文不可解时整件照画，绑定1×1白替代并记“坏读替代”；R81b起明确缺失同样替代但记“缺失”，地图坏读I/O保持原拒绝。
 func TestR81ClassicTextureUndecodableSubstitutesAndKeepsModel(t *testing.T) {
 	files := r3ModelFiles()
 	files[`b.blp`] = append([]byte("BLP1"), make([]byte, 60)...)
@@ -73,11 +73,23 @@ func TestR81ClassicTextureUndecodableSubstitutesAndKeepsModel(t *testing.T) {
 	if model.Textures[0].SourceKey == substitute.SourceKey || substitute.SourceKey == (render.LogicalSourceKey{}) {
 		t.Fatal("替代绑定没有独立逻辑来源")
 	}
+	// R81b起明确缺失同样整件照画，但诊断保持“缺失”，不与坏读混同，逻辑来源也与坏读替代分开。
+	badReadSource := substitute.SourceKey
 	delete(files, `b.blp`)
 	i, _ = r3Importer(files)
 	p = Profile{Path: `models\tree.mdx`}
-	if _, err = i.model(&p); err == nil || !errors.Is(err, ErrMissing) {
-		t.Fatal("明确缺失的贴图不在本轮替代范围内", err)
+	model, err = i.model(&p)
+	if err != nil {
+		t.Fatal("明确缺失的贴图仍拒整件", err)
+	}
+	missing := r81Unsupported(model, "模型贴图缺失替代")
+	if !strings.Contains(missing, "b.blp") || !strings.Contains(missing, "缺失") || strings.Contains(missing, "坏读") || r81Unsupported(model, "模型贴图坏读替代") != "" {
+		t.Fatal("缺失诊断缺失或被混同为坏读", model.Unsupported)
+	}
+	for _, b := range model.Textures {
+		if b.TextureID == 1 && (b.Texture != substitute.Texture || b.SourceKey == badReadSource || b.SourceKey == (render.LogicalSourceKey{})) {
+			t.Fatal("缺失替代未绑同一1×1白或逻辑来源未与坏读分开", b)
+		}
 	}
 }
 

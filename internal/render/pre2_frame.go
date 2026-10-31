@@ -140,7 +140,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			}
 		}
 		b, ok := s.pre2Textures[e.SourceOrdinal]
-		if d == nil || !ok || d.TextureID < 0 || b.TextureID != uint32(d.TextureID) || d.Material.GXBlendMode < 1 || d.Material.GXBlendMode > 5 {
+		// Gx模式0是原13E0F0对FilterMode>4保留的清零材质（不透明），与经典层同一混合表。
+		if d == nil || !ok || d.TextureID < 0 || b.TextureID != uint32(d.TextureID) || d.Material.GXBlendMode > 5 {
 			return fmt.Errorf("%w：PRE2源/材质/纹理身份", ErrInvalidInput)
 		}
 		for _, v := range e.NodeWorld {

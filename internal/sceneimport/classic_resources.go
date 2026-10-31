@@ -573,12 +573,12 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if err != nil {
 			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s贴图%d：%w", actual, requirement.TextureID, err)
 		}
-		key, sourceKey, note, err := i.classicTexture(name, tex.Flags, flags, tex.ReplaceableID)
+		key, sourceKey, substitution, err := i.classicTexture(name, tex.Flags, flags, tex.ReplaceableID)
 		if err != nil {
 			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s可达贴图%d：%w", actual, requirement.TextureID, err)
 		}
-		if note != "" {
-			mark("模型贴图坏读替代", note)
+		if substitution.Feature != "" {
+			mark(substitution.Feature, substitution.Detail)
 		}
 		binding := render.ModelTextureBinding{TextureID: requirement.TextureID, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey}
 		if previous, exists := preparedTextures[requirement.TextureID]; exists {
@@ -650,8 +650,8 @@ func classicSamplerFlags(raw uint32) (uint32, error) {
 	return 2 | (raw&1)<<2 | (raw&2)<<2, nil
 }
 
-// 第三返回值非空表示正文不可解已换替代纹理，调用者须把它记为“坏读替代”诊断。
-func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, string, error) {
+// 第三返回值非空表示已换替代纹理（明确缺失或正文不可解），调用者按其Feature记诊断。
+func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(name), `\`, "/")
 	base := request
 	if ext := path.Ext(base); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
@@ -668,11 +668,11 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 			break
 		}
 		if !errors.Is(err, ErrMissing) {
-			return render.AssetKey{}, render.LogicalSourceKey{}, "", err
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
 		}
 	}
 	if actual == "" {
-		return render.AssetKey{}, render.LogicalSourceKey{}, "", err
+		return i.missingTexture(request, base, rawFlags, flags, replaceable)
 	}
 	defer releaseSource()
 	levels, err := textureLevels(actual, data, i.modelStage)
@@ -680,13 +680,13 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if errors.As(err, &content) {
 		key, substituteErr := i.substituteTexture(flags)
 		if substituteErr != nil {
-			return render.AssetKey{}, render.LogicalSourceKey{}, "", substituteErr
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, substituteErr
 		}
 		source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/bad-read-substitute=white-1x1-v1", rawFlags, flags, replaceable))
-		return key, source, fmt.Sprintf("贴图%s坏读（%v），按V3政策以1×1白替代", actual, err), nil
+		return key, source, textureSubstitution{"模型贴图坏读替代", fmt.Sprintf("贴图%s坏读（%v），按V3政策以1×1白替代", actual, err)}, nil
 	}
 	if err != nil {
-		return render.AssetKey{}, render.LogicalSourceKey{}, "", fmt.Errorf("贴图%s：%w", actual, err)
+		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, err)
 	}
 	key := classicTextureIdentity(levels, flags)
 	if old, exists := i.textures[key]; exists {
@@ -697,7 +697,7 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	}
 	i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
 	source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
-	return key, source, "", nil
+	return key, source, textureSubstitution{}, nil
 }
 
 // 模型专用身份覆盖完整最终采样标志，不能沿用旧路径的raw wrap低两位掩码。

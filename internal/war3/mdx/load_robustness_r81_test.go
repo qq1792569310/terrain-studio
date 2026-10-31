@@ -2,7 +2,6 @@ package mdx
 
 import (
 	"encoding/binary"
-	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -86,7 +85,7 @@ func TestR81PRE2TimeMiddleAboveOneCompilesWithNativeStages(t *testing.T) {
 	}
 }
 
-// R81：HeadOrTail>2按原13E0F0跳过19F010，保留基类默认仅头部；FilterMode>4仍明确未支持。
+// R81：HeadOrTail>2按原13E0F0跳过19F010，保留基类默认仅头部；R81b起FilterMode>4按原清零材质编译。
 func TestR81PRE2HeadOrTailBeyondTwoUsesNativeDefault(t *testing.T) {
 	m, err := ParseMDLSource(r13PRE2Source(1, "", "", nil))
 	if err != nil {
@@ -102,7 +101,7 @@ func TestR81PRE2HeadOrTailBeyondTwoUsesNativeDefault(t *testing.T) {
 		t.Fatal("未保原基类默认仅头部/TailLength=1", e.Head, e.Tail, e.TailLength, e.NativeFlags)
 	}
 	m.ParticleEmitters2[0].FilterMode = 5
-	if _, err = compilePRE2Model(m, [32]byte{2}, 1, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil); !errors.Is(err, ErrPRE2Unsupported) {
-		t.Fatal("FilterMode>4原生为零材质，Gx模式0尚无消费者，应保持未支持", err)
+	if d, err = compilePRE2Model(m, [32]byte{2}, 1, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil); err != nil || d.PRE2Emitters()[0].Material != (PRE2Material{}) {
+		t.Fatal("FilterMode>4未按原清零材质（Gx模式0）编译", err)
 	}
 }

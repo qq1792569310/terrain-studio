@@ -10,8 +10,11 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
+// textureSubstitution非空表示已换替代纹理；Feature区分“缺失”与“坏读”两类，调用者按原分类记诊断。
+type textureSubstitution struct{ Feature, Detail string }
+
 // 原贴图回调197ED0/197F80解码失败时换默认纹理并记“replaced with default”；默认像素未取证，
-// V3以1×1不透明白作明确替代（V3政策，待原生证）。只用于正文不可解或TEXS索引坏值，缺失与坏读I/O不走此处。
+// V3以1×1不透明白作明确替代（V3政策，待原生证）。用于正文不可解、TEXS索引坏值与明确缺失；坏读I/O不走此处。
 func (i *importer) substituteTexture(flags uint32) (render.AssetKey, error) {
 	pixels := []byte{255, 255, 255, 255}
 	if i.modelStage != nil {
@@ -48,4 +51,15 @@ func (i *importer) outsideTEXSBinding(actual string, requirement mdx.ClassicText
 	canonical.Write(key[:])
 	binary.Write(canonical, binary.LittleEndian, flags)
 	return binding, nil
+}
+
+// TGA与BLP两候选在地图与客户端都明确缺失：原生缺图同样换默认纹理（打开失败分支待原生证），
+// 绑定同一替代并按“缺失”记诊断，不降格为坏读；逻辑来源以请求名和缺失声明区分。
+func (i *importer) missingTexture(request, base string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
+	key, err := i.substituteTexture(flags)
+	if err != nil {
+		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
+	}
+	source := i.logicalSource("classic-texture", request, base+".blp", fmt.Sprintf("raw=%d/gx=%d/replace=%d/missing-substitute=white-1x1-v1", rawFlags, flags, replaceable))
+	return key, source, textureSubstitution{"模型贴图缺失替代", fmt.Sprintf("贴图%s明确缺失（地图与客户端均无TGA/BLP），按V3政策以1×1白替代", request)}, nil
 }

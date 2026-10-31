@@ -13,6 +13,26 @@ type pre2EmitterDefinition struct {
 	public     PRE2EmitterDefinition
 	properties ParticleEmitter2
 	tracks     [8]*classicTrack
+	disabled   string // 非空即本发射器坏参数停用（不发射、不画），只保源序槽；其余发射器照常。
+}
+
+// PRE2DisabledEmitter是冷编译按坏参数停用的发射器及具名原因。
+type PRE2DisabledEmitter struct {
+	SourceOrdinal uint32
+	Reason        string
+}
+
+func (d *PRE2Definition) DisabledEmitters() []PRE2DisabledEmitter {
+	if d == nil {
+		return nil
+	}
+	var out []PRE2DisabledEmitter
+	for _, e := range d.emitters {
+		if e.disabled != "" {
+			out = append(out, PRE2DisabledEmitter{e.public.SourceOrdinal, e.disabled})
+		}
+	}
+	return out
 }
 
 // PRE2Definition独立支持纯效果，不要求制造经典主网格。
@@ -202,11 +222,14 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 			}
 		}
 		// 原13E0F0把Time直接乘寿命切两段、不钳到[0,1]；越界时后段只是不可达或负跨度，照原式编译。
-		if p.LifeSpan < 0 || p.Rows == 0 || p.Columns == 0 {
-			return nil, p2err("寿命或图集参数无效")
+		// 寿命为负：原不钳，池容量rate×1.15×life经_ftoui3回绕成近2^32，粒子出生即死；行列为0：原19F0C0
+		// 求1/0得无穷格宽、UV全为非有限。两者原生都画不出有效粒子，V3只停用该发射器（V3政策，待原生证）。
+		var disabled []string
+		if p.LifeSpan < 0 {
+			disabled = append(disabled, fmt.Sprintf("寿命%g为负", p.LifeSpan))
 		}
-		if p.FilterMode > 4 {
-			return nil, fmt.Errorf("%w：PRE2材质模式", ErrPRE2Unsupported)
+		if p.Rows == 0 || p.Columns == 0 {
+			disabled = append(disabled, fmt.Sprintf("图集行列%d×%d含0", p.Rows, p.Columns))
 		}
 		stages, e := compilePRE2Stages(p)
 		if e != nil {
@@ -234,14 +257,18 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 		if node.Flags&0x100000 != 0 {
 			flags |= 0x400
 		}
-		disable := []uint32{8, 10, 10, 10, 0}[p.FilterMode]
+		// 原switch只有0..4；>4落default，保留sub_6F0E44A0清零的材质：disable=0、Gx模式0（不透明），照常发射与绘制。
+		disable, blend := uint32(0), uint32(0)
+		if p.FilterMode <= 4 {
+			disable, blend = []uint32{8, 10, 10, 10, 0}[p.FilterMode], []uint32{2, 3, 4, 5, 1}[p.FilterMode]
+		}
 		if node.Flags&0x8000 != 0 {
 			disable |= 1
 		}
 		if node.Flags&0x40000 != 0 {
 			disable |= 2
 		}
-		entry := pre2EmitterDefinition{properties: p, public: PRE2EmitterDefinition{SourceOrdinal: uint32(i), NodeIndex: uint32(p.NodeIndex), Stages: stages, Material: PRE2Material{disable, []uint32{2, 3, 4, 5, 1}[p.FilterMode]}, TextureID: p.TextureID, ReplaceableID: p.ReplaceableID, PriorityPlane: p.PriorityPlane, Rows: p.Rows, Columns: p.Columns, Head: head, Tail: tail, TailLength: tailLength, NativeFlags: flags, SourcePivot: node.Pivot}}
+		entry := pre2EmitterDefinition{properties: p, disabled: strings.Join(disabled, "、"), public: PRE2EmitterDefinition{SourceOrdinal: uint32(i), NodeIndex: uint32(p.NodeIndex), Stages: stages, Material: PRE2Material{disable, blend}, TextureID: p.TextureID, ReplaceableID: p.ReplaceableID, PriorityPlane: p.PriorityPlane, Rows: p.Rows, Columns: p.Columns, Head: head, Tail: tail, TailLength: tailLength, NativeFlags: flags, SourcePivot: node.Pivot}}
 		for j, t := range p.tracks() {
 			entry.tracks[j], err = compileClassicTrack(t, m.Sequences[:d.info.CompiledSequenceCount], d.globals, 1, false)
 			if err != nil {

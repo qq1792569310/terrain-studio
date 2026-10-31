@@ -80,12 +80,12 @@ func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Pro
 		if e != nil {
 			return nil, e
 		}
-		texture, source, note, e := i.classicTexture(name, requirement.RawSamplerFlags, flags, requirement.ReplaceableID)
+		texture, source, substitution, e := i.classicTexture(name, requirement.RawSamplerFlags, flags, requirement.ReplaceableID)
 		if e != nil {
 			return nil, e
 		}
-		if note != "" {
-			mark("模型贴图坏读替代", "RIBB "+note)
+		if substitution.Feature != "" {
+			mark(substitution.Feature, "RIBB "+substitution.Detail)
 		}
 		var identity bytes.Buffer
 		identity.WriteString("R16-ribbon-source-layer-texture-v1\x00")

@@ -474,6 +474,11 @@ func (s *PRE2System) spawnCount(e *pre2Emitter, count uint32, seconds float32) (
 	return spawned, nil
 }
 func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
+	if e.definition.emitters[e.ordinal].disabled != "" {
+		// 冷编译停用的坏参数发射器只保源序槽：不建池、不发射，因而也没有可画粒子。
+		e.flags &^= 0x21
+		return nil
+	}
 	dt := max(float32(0), min(float32(.5), seconds))
 	if e.flags&3 == 3 || e.flags&0x20 != 0 {
 		if err := s.ensurePool(e); err != nil {

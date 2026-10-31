@@ -180,12 +180,14 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		if err == nil || !errors.Is(err, mdx.ErrNativeBinaryRejected) || errors.As(err, &native) || errors.Is(err, errShoreBothMissing) {
 			t.Fatal("后续纹理错误误分类为模型原生拒绝：", err)
 		}
+		// R81b起明确缺失的贴图换默认纹理照画；这里以客户端贴图正文坏读I/O保后续纹理错误的分类。
 		client.sizeErr = nil
-		client.files = resourceMap{}
+		client.readErr = errors.New("客户端贴图坏读")
 		_, _, err = r32GameLoad(i, `shore\wave.mdl`)
 		if err == nil || errors.As(err, &native) || errors.Is(err, errShoreBothMissing) {
-			t.Fatal("贴图缺失误成岸浪候选缺席：", err)
+			t.Fatal("贴图坏读误成岸浪候选缺席：", err)
 		}
+		client.readErr = nil
 		missingVersion := append([]byte("MDLX"), r3SourceModel()[16:]...)
 		missingFiles := r32FilesWithModel(`shore\novers.mdl`, missingVersion)
 		missingImporter, _ := r32ShoreImporter(missingFiles)
@@ -300,16 +302,18 @@ func TestR32SceneImportGameShoreRequestsSlotsAndRecovery(t *testing.T) {
 		if len(probe.events) != 2 || probe.events[0].WorkspaceBytes != n || probe.events[1].WorkspaceBytes != 0 || probe.events[1].RetainedBytes != uint64(unsafe.Sizeof(ShoreSlot{}))+4 || stage.held != 0 {
 			t.Fatal("信用交换非单步：", probe.events)
 		}
-		// 第一个ready后第二个实际纹理缺失，整个族fork不可泄漏半套资源。
+		// 第一个ready后第二个成员的纹理声明出错，整个族fork不可泄漏半套资源。
+		// R81b起明确缺失的贴图换默认纹理照画，故以TEXS未支持采样声明（Flags位2）触发失败。
 		badFiles := r13ShoreFiles(row)
 		badFiles[`shore\wave\wave0.mdl`] = r3SourceModel()
 		badSource := bytes.Clone(r3SourceModel())
 		textureOffset := bytes.Index(badSource, []byte("a.blp"))
-		if textureOffset < 0 || textureOffset+260 > len(badSource) {
+		if textureOffset < 0 || textureOffset+264 > len(badSource) {
 			t.Fatal("坏纹理夹具源字段不存在")
 		}
 		clear(badSource[textureOffset : textureOffset+260])
 		copy(badSource[textureOffset:], "missing.blp")
+		binary.LittleEndian.PutUint32(badSource[textureOffset+260:], 4)
 		badFiles[`shore\wave\wave1.mdl`] = badSource
 		for _, name := range []string{"a.blp", "b.blp", "c.blp"} {
 			badFiles[name] = fixtureMips()

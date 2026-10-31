@@ -63,12 +63,68 @@
 2. 越界层：`6F13CA00`读`TEXS[TextureID]`越界时句柄数组尾部内容，及该层在D3D9绘制为“未绑纹理stage”还是跳过；样本rpg\0D736B6F的war3mapImported\LampPillar2.mdx第二GEOS原生截图。
 3. 源法线：NRMS计数0时原顶点缓冲法线取值与光照效果；样本war3.mpq的PillarsRuined.mdx原生截图。
 4. 单位空模型：游戏侧CUnitUI装载对w3u umdl=""／".mdl"是否回落基础UnitUI file；样本DotA ewsp系与B351B5BF etol。
-5. PRE2 FilterMode>4：原零材质（mode0、无disable位）的实际绘制；V3仍拒，未见真实样本。
+5. PRE2 FilterMode>4：原零材质（mode0、无disable位）的实际绘制；R81b起V3按Gx模式0画成不透明，待原生截图核对，未见真实样本。
 
 ## 7. 已知缺口
 
-- 明确缺失的贴图仍拒整件（原生同样换默认纹理），本轮调查未见此类样本，未改。
-- PRE2 LifeSpan<0或Rows／Columns为0仍拒整个PRE2（原生会除零），未见真实样本，未做逐发射器停用。
+- 明确缺失的贴图仍拒整件（原生同样换默认纹理），本轮调查未见此类样本，未改。（R81b已改，见§8）
+- PRE2 LifeSpan<0或Rows／Columns为0仍拒整个PRE2（原生会除零），未见真实样本，未做逐发射器停用。（R81b已改，见§8）
 - BLP头hasMips=0时原生只读首级，V3仍读已声明级；未见真实失败。
 - 含替代或修复诊断的模型沿现`modelConsumer`规则不可编辑（显示不受影响）。
-- 4913CAE9的Moon_zhiwu单位撞联合模型冷预算（需269122053，上限268435456），属预算常量，未改。
+- 4913CAE9的Moon_zhiwu单位撞联合模型冷预算（需269122053，上限268435456），属预算常量，未改。（R81b已提上限，见§8）
+
+## 8. R81b：冷预算、缺图替代与PRE2逐发射器停用
+
+2026-11-01。起点0af7772（R81已并入MAIN），分支codex/r81b。实现与直接CPU测试完成；race、产品构建、HTTP及GPU仍由根集中执行，不预填通过。
+
+### 8.1 改动与裁决
+
+| 项 | 前 | 改为 | 依据与裁决 |
+|---|---|---|---|
+| 冷预算上限 | `ModelColdLimitBytes`与app进程级冷账`effectColdLimit`均256MiB；4913CAE9的Moon_zhiwu在贴图9处需270275413被拒 | 两者同提到1GiB | 原生没有这种硬上限，覆盖全面优先；上限仍保留以拦病态输入。1GiB是逻辑冷账，不冒heap实测峰值。[INTERFACES](INTERFACES.md)对应说明已改 |
+| 明确缺失的贴图 | TGA与BLP两候选在地图与客户端都明确缺失时拒整件 | 主网格、PRE2、RIBB三路统一绑同一1×1白替代，模型照画；诊断“模型贴图缺失替代”，分类仍为缺失，逻辑来源与坏读替代分开 | 原生解码失败换默认纹理并记“not loaded -- replaced with default”（[work59 §1](../../../war3dll/work59_png_texture/docs/00-结论汇总.md)、[textures_deep §4](../../../war3dll/work15_model_format_engine/notes/textures_deep.md)）；工厂入口只接已打开句柄，打开失败分支未取证。**V3政策，待原生证**。坏读I/O、replaceable无明确资源、未支持采样声明仍拒 |
+| PRE2寿命为负、图集行列为0 | 拒整个PRE2定义 | 只停用该发射器：源序槽、发布树与纹理绑定照旧，运行时不建池、不发射、无可画粒子；诊断“PRE2发射器停用”，写明PRE2序号与原因 | 原[13E0F0](../../../war3dll/work15_model_format_engine/particle_evidence/pre2-from-mdx.json)只把EmissionRate钳到≥0，LifeSpan原样下传：池容量rate×1.15×life经`_ftoui3`回绕到近2^32，粒子出生即死；[19F0C0](../../../war3dll/work15_model_format_engine/particle_evidence/round11-sprite-grid-setter.json)直接求1/行、1/列，0时格宽无穷、UV非有限。原生都画不出有效粒子。**V3政策，待原生证** |
+| PRE2 FilterMode>4 | 以“PRE2材质模式未支持”拒整个PRE2 | 不停用：保留[sub_6F0E44A0](../../../war3dll/work15_model_format_engine/particle_evidence/pre2-material-defaults.json)清零材质（disable=0、Gx模式0），节点Unshaded/Unfogged位照叠，照常发射与绘制；renderer按经典层同一混合表把Gx模式0画成不透明（不混合、写深度、不做alpha测试） | **原生**：13E0F0的switch只有0..4，default不改清零材质，发射器照常构造。绘制效果待截图核对（§6第5条） |
+
+非有限静态参数、segment颜色／大小仍按R66已闭的原源门拒整个PRE2，不在本批放宽。
+
+### 8.2 改动文件
+
+| 文件 | 改动 |
+|---|---|
+| internal/sceneimport/model_budget.go、internal/app/effect_resources.go、docs/INTERFACES.md | 两冷上限同提到1GiB，说明联动 |
+| internal/sceneimport/texture_substitute.go | `textureSubstitution`区分缺失／坏读；`missingTexture`缺图替代 |
+| internal/sceneimport/classic_resources.go（热点，最小接线） | `classicTexture`第三返回值改为`textureSubstitution`；两候选均缺时走缺图替代；主网格按Feature记诊断 |
+| internal/sceneimport/pre2_resources.go、ribbon_resources.go | 按Feature记“PRE2／RIBB”诊断；PRE2停用发射器具名诊断 |
+| internal/war3/mdx/pre2_definition.go、pre2_runtime.go | 逐发射器`disabled`原因与`DisabledEmitters()`；FilterMode>4保清零材质；`stepEmitter`对停用发射器只保槽 |
+| internal/render/pre2_frame.go、pre2_material.go | PRE2接受Gx模式0；不透明模式alphaRef=0 |
+
+### 8.3 测试
+
+新增：`internal/war3/mdx/load_robustness_r81b_test.go`（三种坏参数只停该发射器、正常发射器照常出粒子、停用者不建池；FilterMode>4清零材质叠节点位且照常发射）、`internal/sceneimport/load_robustness_r81b_test.go`（三路共用贴图缺失都绑替代并记缺失、不记坏读；坏发射器具名诊断且模型与其余绑定照常）、`internal/render/pre2_load_robustness_r81b_test.go`（MDX二进制FilterMode=5按Gx模式0出draw，管线不混合、写深度、alphaRef=0；同包停用发射器无粒子无几何、不另建管线）。
+
+编码旧政策的旧测试原地改为新断言：R81的缺图拒绝与FilterMode>4未支持两处、`TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct`（只由未来KMTF可达的c.blp改为须记缺失替代）、`TestR32SceneImportGameShoreRequestsSlotsAndRecovery`两个子测试（原以缺图触发失败，改为客户端贴图坏读、TEXS未支持采样声明，保原分类与整族隔离意图）。
+
+直接相关旧测试中`TestR13PRE2PoolGrowthReservesWholeNewArrays`（池长度229／230边界）、`TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene`、`TestR45SceneGameKRTXNativeWireLoading`（报价与冻结上界）、app的`TestR32ShoreSlotsRandomLifecycleAndRecovery`（TerrainZFog夹具前置）以`go test -overlay`换回HEAD原文复核，失败信息逐字相同，属基线既有，非本批回归。
+
+### 8.4 真实地图前后
+
+前后均为同一调查程序（`tmp/survey-r78`）、同一组42张图：前在0af7772构建，后为本分支。原件在`tmp/wt/r81-robust-temp/r81b/`（`before-all.txt`、`after-all.txt`、逐图`compare.txt`；4913CAE9另有未截断原因`full-before-4913.txt`／`full-after-4913.txt`）。
+
+| 图 | 前 models/objects | 后 | 未显示 摆放／场景／单位 前→后 | 说明 |
+|---|---|---|---|---|
+| 4913CAE9 | 241/5607 | 242/5608 | 0/12/12→0/11/11 | Moon_zhiwu单位不再被预算拒绝；剩余11为编辑器标记；渲染CPU冷接纳通过 |
+| 其余41张 | — | 逐项不变 | 不变 | 含4张受保护W3E图仍“原包没有该成员” |
+
+本组地图里没有明确缺失的贴图，也没有PRE2坏参数或FilterMode>4，这两项只由直接测试覆盖。
+
+### 8.5 缺证请求
+
+6. 缺图默认纹理：贴图在地图与客户端都打不开时（Storm打开失败，未进`197450`工厂），模型材质层是否同样得到`sub_6F1941B0(0)`默认纹理及其像素；V3暂与坏读共用1×1白。
+7. PRE2坏参数：LifeSpan<0时原池容量回绕后的实际分配（失败／崩溃／无粒子），以及Rows或Columns为0时粒子是否完全不可见；V3按停用该发射器处理。
+
+### 8.6 已知缺口
+
+- 非有限静态参数／segment、PRE2轨道结构错误、PRE2 TextureID越出TEXS仍拒整个PRE2；replaceable无明确资源仍拒整件。均未见真实样本。
+- 含缺图替代或停用发射器诊断的模型沿`modelConsumer`规则不可编辑（显示不受影响）。
+- PRE2 Gx模式0只验了CPU打包与管线设置（fake资源），未上GPU。

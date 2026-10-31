@@ -18,7 +18,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/units"
 )
 
-const ModelColdLimitBytes uint64 = 256 << 20
+// 原生没有这种硬上限；R81b起提到1GiB优先覆盖大图，仍保留上限拦病态输入。与app侧effectColdLimit联动。
+const ModelColdLimitBytes uint64 = 1 << 30
 const ModelCompileMaxWorkSteps uint64 = 1 << 26
 
 // 三项是本候选当前仍存活正文的绝对值，不是三个独立同额预算。
