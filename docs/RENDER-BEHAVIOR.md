@@ -9,7 +9,7 @@
 
 此政策不证明471DB0／空MTGC的原生WORLD语义；已核空MTGC输入来自全局palette，不能直接推出源骨0行为。旧成功定义、key／ABI及shader／绘制入口不变，既有相机／WORLD／finite／来源／预算／flight门保持。真实受控源的公开Open→完成receipt＋聚焦PNG承draw，CPU准备／几何采样不冒可见；不新增GPU大矩阵或公开矩阵接口。
 
-实际WORLD由C新生命周期测试读真实scene／renderer对象；HTTP核DOO作者全值、资源／锚、同身份完成新帧与PNG，不能将作者计算值写成矩阵回读。局部地形／UndoRedo保DOO原作者Z，不加地高跟随，暖恢复保动画／资源，Save／新PID冷开沿现链。原DotA没有本项具名NoBone漏例，受控输入不冒原图修复；死亡外观与其它factory另域，当前实施／验收只见施工表。
+实际WORLD由C生命周期测试读真实scene／renderer对象；HTTP核DOO作者全值、资源／锚、同身份完成新帧与PNG，不能将作者计算值写成矩阵回读。局部地形／UndoRedo保DOO原作者Z，不加地高跟随，暖恢复保动画／资源，Save／新PID冷开沿现链；[0.17.50限定验收](ACCEPTANCE-0.17.50.md)承受控两时点材质／FX及作者／历史／暖保存冷开证据，不外推原生factory或全部stock NoBone。原DotA无本项具名漏例，三条YTlb的LOSBlocker纠错保持；完整覆盖未成，后继附件合同／范围只按施工表审定。
 
 ## R75 真实单位／地上物品进入现模型帧
 

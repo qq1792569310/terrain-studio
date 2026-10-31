@@ -165,3 +165,11 @@ Water的stage R已在terrain_water_batch.go:109加入batchRetained，:198调用�
 2026-10-31首验证与重跑原因：§9已保存55db2825f7f281e0f0da5a840089bd9345182b2f。[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-author-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-author-race-r0/summary.json)各14通过／2失败终态，仅R6新子夹具在catalog.PrefixInput缺同次冷输入，未进入paid Author；R11／R25／R14三个Doc父主各通过，保55db来源不重跑。[实际产品r5](../tmp/r76-preplaced-dead-20261031/root/product-build-r5/build-result.json)为55db clean／preserved=true，21754368B／UTC ticks639290531079735393，CLI／PE .50／AMD64；七产品源仍为55db原字节。
 
 A仅state_test.go责任修复：删除r76LargeAuthorCold及MDL／PrefixInput扩充，复用r10TopologyFixture小输入＋ColdSchedule核两次paid封存／拒绝／与raw键一致；原dense freeze／held跨8MiB子不变。gofmt与cliff类型编译通过，未跑修后函数；根保存该test＋本计划／施工表三路径后，只复验完整R6 CPU／race，原失败冻结。不声称大作者CPU已过；跨8MiB完整Author须由原r2 MPQ实际H／UndoRedo／暖／Save／同EXE冷开承证，新主流程尚未启动，不创建正式验收或预填修复通过。
+
+## 10. 2026-10-31限定验收收口
+
+[0.17.50限定报告](ACCEPTANCE-0.17.50.md)记录最终闭环。R6夹具修复已存28b7d5d5b9b7e3698db600315efc275e9fe28cf0，完整R6 CPU／race各4终态通过；与55db三个Doc父各12组成最新四父各16，旧14通过含旧R6子项，不能再加新4。其它NoBone／M／held批次保原来源，不冒一次全源执行。
+
+实际EXE仍是55db clean的产品r5；28仅test／docs而复用，不重建或重贴来源。main-r6完成H／UndoRedo至rev4、同Doc暖／Save1，1147成员独立审计通过；同EXE新PID冷开completed=true、rev1／Save0，独立global／两时点／World比较通过。根查看六PNG，e0／r4初两图与55db／r5暖／冷四图分域保来源；所有本轮自启进程严格停止，清理0、冻结产物保留，旧失败不改写。
+
+结论只承Game骨0 WORLD明确V3政策、材质／FX及上述作者保存闭环，不证原生factory WORLD、全原机像素、性能或完整覆盖；R76源码冻结。下一步仅审附件合同／范围，尚无后继源授权或R77版本，完整渲染与KKWE未完成；当前路线只见施工表。

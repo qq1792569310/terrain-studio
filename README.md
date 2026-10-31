@@ -1,10 +1,10 @@
 # Terrain Studio Kaiju V3
 
-[R76 NoBone预览政策](docs/R76-NOBONE-PREVIEW-PLAN.md)拟对明确Game节点域、实际BoneCount0的GEOS复用现WORLD路径，保HANIM与材质／GEOA／TXAN／真实FX，不伪造骨或清动画；有Bone及Legacy原严门保持。它是V3覆盖政策，不冒471DB0／空MTGC原生WORLD已证；实际阶段与版本只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R76 NoBone预览政策](docs/R76-NOBONE-PREVIEW-PLAN.md)对明确Game节点域、实际BoneCount0的GEOS复用现WORLD，保HANIM与材质／GEOA／TXAN／真实FX，不伪造骨或清动画；有Bone及Legacy原严门保持。[0.17.50限定验收](docs/ACCEPTANCE-0.17.50.md)记录55db／r5实际产品、分批CPU／race、两时点实图及作者／历史／暖保存／同EXE新PID冷开闭环；它仍是V3覆盖政策，不冒原生factory WORLD、全像素或性能已证。版本与当前路线只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R75单位／物品只读预览合同](docs/R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实经典8/11固定单位（含英雄／建筑）与地上item、双色主mesh／PRE2／RIBB绑定、局部地形World／动画／UndoRedo／暖尾及原单位成员Save保全／冷建。DOO槽尾预留稳定显示Handle，沿现playback分页加可选UnitItem信息，不增加单位编辑／导航／JASS／VM、type0影子或PREM。[0.17.49限定验收](docs/ACCEPTANCE-0.17.49.md)记录真实DotA作者／暖Save审计／同EXE新PID冷开、受控item绘制及分批真实来源；目录数不冒全部已绘制，实际版本与阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
-[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。其形成时单位／物品缺口由R75接续，PREM／附件／一般局部灯与对象影子仍分域；Game骨0源由R76政策设计接续，预置死亡外观仍按源待核，完整渲染未完成、KKWE未启动。
+[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。其形成时单位／物品缺口由R75接续，Game骨0由R76有限WORLD政策承接；PREM／附件／一般局部灯与type0对象影子仍分域，预置死亡按源核，完整渲染未完成、KKWE未启动。
 
 [R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原机视觉未完成、KKWE真实编辑未启动。
 
@@ -105,7 +105,7 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 
 此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围现由R74设计，Legacy及其它factory不随之放宽。
 
-单位／物品只读导入、局部地形World及暖Save冷建已按R75限定通过，不等于新增其编辑操作；复杂图目录与受控item绘制各保证据范围。Game骨0GEOS的WORLD覆盖按R76明确政策设计，不伪造Bone或清HANIM，受控源实图不冒原DotA漏例修复；预置死亡外观仍待真实源。原图三条YTlb为LOSBlocker、无Death，Life0不证原机可见漏画，见[事实更正](docs/ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)；完整游戏死亡状态机非门槛。PREM／真实附件／可视事件、一般局部灯及对象影子仍独立；已有PRE2／RIBB、显式天气／雾／DNC不重报整类缺画，桥面承载／自动日时另域，声音／导航／全脚本模拟非视觉预览必修。完整渲染未完成、KKWE未启动，地形编辑／验收继续HTTP／MCP。
+单位／物品只读导入、局部地形World及暖Save冷建已按R75限定通过，不等于新增其编辑操作；复杂图目录与受控item绘制各保证据范围。Game骨0GEOS已按R76明确WORLD政策限定通过，不伪造Bone或清HANIM，受控源不冒原DotA漏例修复；预置死亡仍按源核，三条YTlb是无Death的LOSBlocker，[既有纠错](docs/ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)保持，完整死亡状态机非门槛。PREM、真实附件／可视事件、一般局部灯及type0对象影子仍未实现，附件先审合同／范围；不把精细余证作整体绘制前置，已有PRE2／RIBB、天气／雾／DNC不重报整类缺失。桥面承载／自动日时另域，声音／导航／全脚本模拟非视觉预览必修；完整渲染未完成、KKWE未启动。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 

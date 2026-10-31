@@ -11,13 +11,13 @@
 
 Game骨0时源MTGC／MATS／GNDX仍保冷导出，但不作蒙皮；不伪造Bone／HELP palette、不清HANIM。原材质／GEOA／TXAN／NodePose、HELP的真实PRE2／RIBB及现时钟／global保持。无新字段／API／布局／ABI／key／tag；原成功定义不变，旧拒绝候选无成功Definition可迁移，不建alias。本项是V3覆盖政策，不能把471DB0或空MTGC从全局palette取输入的事实解释成原生WORLD已证。
 
-资源、作者／暖恢复／Save沿原入口，无新sceneimport／app行为路径或World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO权威PositionZ及局部高度／UndoRedo政策不变，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。阶段只见施工表，原DotA三条LOSBlocker不作本项具名漏例。
+资源、作者／暖恢复／Save沿原入口，无新增公开World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒DOO render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO权威PositionZ及局部高度／UndoRedo政策不变，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。[0.17.50限定验收](ACCEPTANCE-0.17.50.md)只承本政策与闭环，原DotA三条LOSBlocker不作NoBone具名漏例，当前路线只见施工表。
 
 ## Maintenance并集的已付工作区
 
 [R76追加合同](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)区分并集工作区不足哨兵与实际owned正文：旧`memoryUnion`／`OwnedUnionBytes`／`NewOwnedBytes`无grant，仍守8MiB。新私有`memoryUnionWithWorkspace`只消费本次已付实际workspace；导出`cliff.NewOwnedWorkspaceBytes(before,after *State) uint64`给报价／Max，`cliff.NewOwnedBytesWithWorkspace(before,after *State,workspaceLimit uint64) uint64`给测量／Max。overflow、32768表满、少付和alias规则保持，Max不作实际正文量，也不能靠无限workspace参数绕过预扣。
 
-schedule的并集checkPeak与最终Retained仅用本次预检已付workspace，原24MiB同时峰值总cap不变。Doc只对Maintenance且并集quote＞8MiB，用`after.Cost().OwnedBytes`新增正文安全上界，加bnew／meta、既有Native端点／compact及该workspace，在原32MiB预算逐项预扣后才测量。`terrain_plan.go`该既有delta grant不变；普通作者／Composite仍走原并集边界。
+schedule的并集checkPeak与最终Retained仅用本次预检已付workspace，原24MiB同时峰值总cap不变。Maintenance且并集quote＞8MiB时，Doc用`after.Cost().OwnedBytes`新增正文安全上界，加bnew／meta、既有Native端点／compact及该workspace，在原32MiB预算逐项预扣后才测量。此M路径delta grant保持；有预算Author／Composite按下文§9传真实新增上界，raw无grant入口仍守原默认边界。
 
 ### 单根封存与后置Bind
 
@@ -25,7 +25,7 @@ schedule的并集checkPeak与最终Retained仅用本次预检已付workspace，�
 
 topology私有`prepareTopologyWithSealNative`将M栈内sealer传至next封存，原public／default与costWithin不变。schedule保原guard，并将checkPeak、topology、freezeStage、终态及coverage的全部freeze纳入同一已付链；原24MiB同时持有峰值、Native边际与目录收费不变。
 
-后置绑定新增`cliff.BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error)`，仅M Doc调用。新增clone／pageSet／票据make前先通过addedUpper预扣；single quote＞8MiB时，再以fullAfter安全上界、docLive、Native双根边际和真实workspace在原32MiB预算内核付后分配。普通作者继续旧`BindSchedulePathing`，不取得该grant。回调只活于当前M调用栈，不写入State／Work／Plan或持久credit字段；共享去重、实际正文收费及有限拒绝保持，无ABI／key／Root数或新预算框架，不抬8／24／32MiB阈值。阶段与实际通过只见施工表。
+后置绑定`cliff.BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error)`在新增clone／pageSet／票据make前先通过addedUpper预扣。M路径single quote＞8MiB时，以fullAfter安全上界、docLive、Native双根边际和真实workspace在原32MiB内核付；有预算Author按下文§9捕原真Retained＋addedUpper后再封，raw旧Bind保持nil／默认边界。回调仅当前栈内使用，不写入State／Work／Plan持久credit字段；共享去重与有限拒绝保持，无ABI／key／Root数或框架变化，不抬8／24／32MiB阈值。
 
 ### 宿主持有地形根的已付工作区
 
@@ -37,7 +37,7 @@ app既有恢复收费点将原parts＋upper＋真实workspace核原Instance 512M
 
 ### 有预算Author的完整封存链
 
-[R76 §9合同](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)已获根审定并授A整批实现，闭合topology next.seal、PrepareAuthor末seal、后置Bind两次seal、普通／Composite／NewOwned与water三段。cliff新增：
+[R76 §9合同](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)闭合topology next.seal、PrepareAuthor末seal、后置Bind两次seal、普通／Composite／NewOwned与water三段。cliff接口为：
 
 - `PrepareTopologyWithWorkspace(before *State, in TopologyInput, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error)`。
 - `PrepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error)`。
@@ -47,7 +47,7 @@ app既有恢复收费点将原parts＋upper＋真实workspace核原Instance 512M
 
 Water在stage R加入batchRetained后、外层defer清账前调用paid gate，只计batchRetained＋outer自有meta＋真实cliff quote＋原2MiB，不能重复加metaBytes内同一stage R；保states／Native端点与返回门。Composite返回后history／brush再封时外层defer已清batchRetained；净零replan旧草案loan真活扣费保持。
 
-旧raw 8／10MiB、512／32MiB总限及根数／Source／Native／alias保持，无新State／Plan字段或框架。合同已授实施，尚未集中验收；实施与验证状态只见施工表，不从M-only已付路径缺口推导原生Author必拒。
+旧raw 8／10MiB、512／32MiB总限及根数／Source／Native／alias保持，无新State／Plan字段或框架。[.50报告](ACCEPTANCE-0.17.50.md)记录分批直接验证与真实H／UndoRedo／暖保存冷开闭环，不从原M-only路径缺口推导原生Author必拒；当前状态只见施工表。
 
 ## R75 单位／物品只读目录与分页合同
 
@@ -537,4 +537,4 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
-当前以种类覆盖全面、整体视觉大体接近为顺序；单位／物品真实导入、PREM／附件／一般局部灯及对象影子等按具体完整模块推进，不把已具备的天气／雾／DNC消费者重列缺失。必要原机余叶只补对应已交路径或确实未闭的连接，不将逐位／逐像素配对设为当前完成前置，也不从V3 got回填native gold。完整目标未完成、KKWE未启动，取消的预检不恢复。
+当前以种类覆盖全面、整体视觉大体接近为顺序；单位／物品真实导入与R76骨0 WORLD已按限定范围承证，PREM、附件／可视事件、一般局部灯及type0对象影子仍未实现，不把已有天气／雾／DNC重列缺失。下一步附件先审合同／范围，必要余叶按消费者补齐，不以E1—E3精细缺证或逐像素配对作整体绘制前置，不从V3 got回填native gold。完整目标未完成、KKWE未启动，取消的预检不恢复。
