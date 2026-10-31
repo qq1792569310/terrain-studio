@@ -195,7 +195,20 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		metaBytes += s.info.RetainedBytes
 		exports += s.info.ExportBytes
 	}
-	if _, e = cliff.OwnedUnionBytes(states); e != nil {
+	outerBytes := uint64(unsafe.Sizeof(*outer)) + uint64(cap(outer.stages))*8 + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(outer.points)+cap(outer.cells)+cap(outer.chunks))*4 + surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + scheduleListBytes(outer.schedule) + uint64(cap(outer.ensures))*uint64(unsafe.Sizeof(TerrainWaterEnsure{}))
+	workspace, e := cliff.OwnedUnionWorkspace(states)
+	if e != nil {
+		return nil, nil, e
+	}
+	// batchRetained已含本组stage R；只另付父小头及本次目录，不重复加metaBytes。
+	remaining := current.limits.MaxTraceBytes
+	for _, n := range []uint64{d.batchRetained, outerBytes, workspace, TerrainRootsWorkspaceBytes - cliff.OwnedUnionWorkspaceBytes} {
+		if n > remaining {
+			return nil, nil, ErrHistoryBudget
+		}
+		remaining -= n
+	}
+	if _, e = cliff.OwnedUnionBytesWithWorkspace(states, workspace); e != nil {
 		return nil, nil, e
 	}
 	if _, e = blight.OwnedUnionBytes(bs); e != nil {
@@ -208,7 +221,7 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 	if nativeUnion < originalNative.Info().OwnedBytes {
 		return nil, nil, ErrInvalidEdit
 	}
-	metaBytes += uint64(unsafe.Sizeof(*outer)) + uint64(cap(outer.stages))*8 + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(outer.points)+cap(outer.cells)+cap(outer.chunks))*4 + surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + scheduleListBytes(outer.schedule) + uint64(cap(outer.ensures))*uint64(unsafe.Sizeof(TerrainWaterEnsure{}))
+	metaBytes += outerBytes
 	exports += 3*surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + 2*scheduleListBytes(outer.schedule) + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{}))
 	if metaBytes > current.limits.MaxTraceBytes || exports > current.limits.MaxExportBytes {
 		return nil, nil, ErrHistoryBudget

@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及[§8 held roots修复](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)累计23路径已存。两时点实际draw通过，main-r5转在合法edit提交前遇OwnedMax；A最短只读方案已交并冻结待裁，当前无新源写权。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及§8累计23路径已存；[§9有预算Author完整封存链](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)A九源完整交付并通过根源审，累计授批25，待保存集中验收。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
 | 版本 | 最新实际[.50产品r4](../tmp/r76-preplaced-dead-20261031/root/product-build-r4/build-result.json)来源e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean，21741568B／UTC ticks639290483128341637，source.preserved=true。main-r4／r5同EXE，后续维护提交不替换实际来源。 |
-| 阶段 | §8三包四父CPU／race各19终态通过；main-r4两张近景图[根已查看](../tmp/r76-preplaced-dead-20261031/root/png-visual-review-r0.json)，板面／alpha／TXAN／FX限定draw成立。r4工具global误断言修正后，main-r5已过近景与DocGlobal900，到edit因OwnedMax失败；作者仍rev1未提交、Save0、冷开未执行，完整H／暖／Save冷开未闭。 |
-| 基线提交 | §8实现e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean，为产品r4及held四父验证实际来源。原24c／b208／969／d6各分批结果与旧产物保来源，原r2冻结输入／expected不改，不相加冒一次全跑。 |
-| 允许的未提交改动 | 本次仅施工当前表与R76计划§8末尾实际结果，同步既有tmp验收草稿；不改接口／产品／README／旧封存，不建正式.50验收。源码冻结，普通Author整链尚无实施授权。 |
-| 本批白名单 | 累计23已保存，§8既有产品／测试六路径见[R76计划](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)。当前只收事实停点，不新增源、阈值、字段或框架；后继方案由根另审授权。 |
-| 下一步 | 根裁普通Author拓扑next.seal／deferred终seal／oldBind两次coverage seal／普通NewOwned默认8MiB，以及Composite旧PrepareAuthor／OwnedUnion整链：优先栈参数或已有真delta＋addedUpper，把cow／新增页upper带入首次预算及后置重封，不添字段／不重复H。author_batch.go仅未授候选，累计仍23；裁定后另授施工，不原样重跑，H／暖／Save冷开仍待闭合。 |
-| 禁做项 | 源码owner冻结，A仅只读方案；维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式验收。 |
-| 待证假设 | M-only已付信用尚未贯穿这段合法Author输入；OwnedMax是哨兵，不能冒实际正文超512MiB或原生Author必拒结论。publication.Time.Global0与DocGlobal900已由A／B独立源核确认分域，工具修正不改产品或输入。普通Author整链方案与完整实际闭环待证，WORLD仍为V3政策。 |
+| 阶段 | §9七产品源＋两现测试源完整交付并冻结，根已审主链／测试diff与范围通过；off gofmt exit0，cliff／editdoc两包go test -c各exit0，产物bin/0.17.50/verification/r76-author-credit-a-type-r5。本批未执行新函数或产品，待根保存后集中验证；main-r4两图通过与main-r5 edit失败停点保原。 |
+| 基线提交 | 本补充起点19c9bfb clean；实际产品r4与held四父验证仍保e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean来源。旧24c／b208／969／d6结果与r2冻结输入保原，不用维护提交替换或相加冒一次全跑。 |
+| 允许的未提交改动 | 现已完成A九源＋原R76计划§9／INTERFACES／施工表三稿共12路径，owner冻结、待根串行保存；不动tmp草稿／README／旧封存，不建正式.50验收，不预填新SHA。 |
+| 本批白名单 | 累计授批25仅新增授权路径cliff/author_batch.go、editdoc/terrain_water_batch.go，合既有state.go／schedule.go／topology.go、terrain_plan.go／terrain_schedule.go共七产品源。测试仍仅state_test.go／terrain_schedule_test.go；R14现brush_water_reference_test.go只运行不改，详[R76 §9](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)。 |
+| 下一步 | 根保存12路径完整实现检查点，再集中R6／R11／R25Atomic／TestR14WaterThreeCachesStagesAndNativeReference四完整父CPU120秒／race360秒；R14真实触达水三段，R75Marker不重跑。保已过NoBone／held组来源；新build沿原r2map／r4工具，不改camera／scope／expected，闭合作者／暖Save／新PID冷开，不预填提交、构建或验证通过。 |
+| 禁做项 | 各owner保持冻结；维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存与集中验收。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式验收。 |
+| 待证假设 | 首次构造前upper只计现cow／COW新页＋源上界／freeze元数据；后置真Retained＋Bind addedUpper、history仅H、Composite真stage合计，最终R真实测量，不重计旧H根。water gate只计batchRetained＋outer自有meta＋真实quote／原2MiB，不重复metaBytes同stage R；外层defer清账与净零loan保活照原。旧阈值／根数／Source／Native／alias与无字段／框架边界保持，全链效果待证。 |
 | 最近验证 | e0源held四父[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-race-r0/summary.json)各ready=true／exit0／19终态，race43.268758秒；旧组保原来源。[main-r5状态](../tmp/r76-preplaced-dead-20261031/root/main-r5-live-state-r0.json)保Doc28dbe69453e6b8e04a2a8ad769fcff9b／rev1、edit job失败；PID274888[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r5-product-repair/summary.json)controlled_stop且三真，driver86712 exit1，failure保原。清理0。 |
 
 ## 本次维护更正记录

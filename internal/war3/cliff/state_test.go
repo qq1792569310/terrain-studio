@@ -4,13 +4,89 @@ import (
 	"errors"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 	"unsafe"
 
+	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
+	t.Run("真实大冻结根的作者信用不重计H且拒绝原子", func(t *testing.T) {
+		cold, snap, cat := r76LargeAuthorCold(t)
+		points := append([][7]byte(nil), snap.View.Points...)
+		in := TopologyInput{UpdateInput: UpdateInput{Before: snap, Next: snap.Stamp, Limits: rlimits()}, Catalog: cat, Work: TopologyWork{TraceKey: Key{0x76, 9}, DirtyRebuildChunks: cold.Layout().ColdChunkOrder()}}
+		in.Next.Revision++
+		in.Before.View.Patch = map[uint32][7]byte{}
+		for y := uint32(0); y < 65; y++ {
+			for x := uint32(0); x < 65; x++ {
+				q := y*65 + x
+				b := points[q]
+				a := b
+				a[6] = a[6]&0xf0 | byte(2+(x+y)%2)
+				points[q] = a
+				if a != b {
+					in.Changes = append(in.Changes, PointChange{Index: PointID(q), Before: b, After: a})
+					in.Before.View.Patch[q] = a
+				}
+			}
+		}
+		layers, e := special.CompileLayerState(special.LayerInput{Width: 65, Height: 65, Point: func(q uint32) ([7]byte, error) { return points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		in.Layers = layers
+		built, e := PrepareTopologyWithWorkspace(cold, in, func(addedUpper, workspace uint64) error {
+			if !scheduleScratchFits(InstanceBudgetBytes, addedUpper, workspace) {
+				return errors.New("真实模型夹具构造超出实例预留")
+			}
+			return nil
+		})
+		if e != nil {
+			t.Fatal(e)
+		}
+		large := built.After()
+		quote, e := OwnedUnionWorkspace([]*State{large})
+		if e != nil || quote <= OwnedUnionWorkspaceBytes || large.Cost().OwnedBytes == ^uint64(0) {
+			t.Fatal("真实MDL实例未形成有限大冻结根", e, quote, large.Cost())
+		}
+		snap.Stamp = large.Info().GroundStamp
+		snap.View.Points, snap.View.Patch = points, nil
+		author := TopologyInput{UpdateInput: rupdate(t, large, snap, []PointID{0}, 8), Catalog: cat, Layers: large.LayerState(), Work: TopologyWork{TraceKey: Key{0x76, 10}}}
+		before := large.Info()
+		if _, _, e := PrepareAuthor(large, author, 1); e == nil || large.Info() != before {
+			t.Fatal("raw作者未保默认八MiB或改写前驱", e)
+		}
+		denied := errors.New("拒绝本次作者目录")
+		if p, sp, e := PrepareAuthorWithWorkspace(large, author, 1, func(_, workspace uint64) error {
+			if workspace != 0 {
+				return denied
+			}
+			return nil
+		}); !errors.Is(e, denied) || p != nil || sp.Next != nil || large.Info() != before {
+			t.Fatal("作者目录拒绝未保原子", e)
+		}
+		var largeQuotes int
+		p, sp, e := PrepareAuthorWithWorkspace(large, author, 1, func(addedUpper, workspace uint64) error {
+			if workspace > OwnedUnionWorkspaceBytes {
+				largeQuotes++
+			}
+			if !scheduleScratchFits(24<<20, addedUpper, workspace) {
+				return denied
+			}
+			return nil
+		})
+		if e != nil || largeQuotes != 2 || p == nil || sp.Next != p.After() || sp.Next.Cost().OwnedBytes == ^uint64(0) || sp.After.Order != 1 || large.Info() != before {
+			t.Fatal("已付作者未闭两次封存或重复收旧H", e, largeQuotes)
+		}
+		bad := author
+		bad.Work.PrimaryDisplayChunks = []ChunkID{ChunkID(large.Layout().Info().ChunkWidth * large.Layout().Info().ChunkHeight)}
+		if _, e := PrepareTopologyWithWorkspace(large, bad, func(uint64, uint64) error { t.Fatal("坏块在资格检查前报价"); return nil }); e == nil {
+			t.Fatal("paid拓扑未保块资格门")
+		}
+	})
 	t.Run("单根freeze先付票据再付真实目录且拒绝不改缓存", func(t *testing.T) {
 		// 只测chunkMemory对真实base lane分配的冻结，不借地图规模或模型语义造上界。
 		const count = 123000
@@ -226,6 +302,66 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 	if _, e = state.ExportChunks([]ChunkID{0, 0}); e == nil {
 		t.Fatal("重复导出未拒")
 	}
+}
+
+func r76LargeAuthorCold(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog) {
+	t.Helper()
+	template, snap, catalog := r10TopologyFixture(t, 65, 65, 14, false, 1, true)
+	input, e := catalog.PrefixInput(catalog.CliffIDs())
+	if e != nil {
+		t.Fatal(e)
+	}
+	p, e := PlanTopologyCatalog(input)
+	if e != nil {
+		t.Fatal(e)
+	}
+	row := CliffTypeRow{PaletteIndex: 0, ID: FourCC{'C', 'L', 'd', 'i'}, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: CliffTileField{Kind: CliffTileID, ID: FourCC{'L', 'd', 'r', 't'}}, UpperTile: CliffTileField{Kind: CliffTileNothing, Raw: "_"}}
+	step, e := BeginTopologyCatalog(p, []CliffTypeRow{row})
+	for e == nil && step.Selection == nil {
+		q := step.Probes[0]
+		step, e = AdvanceTopologyCatalog(step.Cursor, ModelPresence{ProbeID: q.ID, Path: q.Path, Present: strings.HasSuffix(q.Path, "0.mdl")})
+	}
+	if e != nil {
+		t.Fatal(e)
+	}
+	// 复用R10真实MDL的完整GEOS两次，经公开编译器构造多节点源，不改模型运行字段。
+	geos := r10WallSource[strings.Index(r10WallSource, "Geoset {"):]
+	source, e := mdx.CompileTerrainSource([]byte(r10WallSource+geos), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	resources := Resources{NormalLineTexture: TextureObjectKey{12}}
+	for _, request := range step.Selection.ModelRequests() {
+		resources.Models = append(resources.Models, ModelResource{request.ID, source})
+		resources.Textures = append(resources.Textures, TextureBinding{request.ID, 0, TextureObjectKey{1}})
+	}
+	catalog, e = CompileTopologyCatalog(step.Selection, TopologyCatalogResources{Resources: resources, GroundIDs: template.GroundIDs(), SourceKey: Key{0x76, 9}, OwnedBytes: 4 << 20})
+	if e != nil {
+		t.Fatal(e)
+	}
+	cold, e := CompileCold(ColdInput{Layout: template.Layout(), Snapshot: snap, Selection: input.InitialSelection, Resources: Resources{NormalLineTexture: TextureObjectKey{12}}, Limits: rlimits()})
+	if e == nil {
+		cold, e = BindTopology(cold, TopologyBindInput{Catalog: catalog, Layers: template.LayerState(), Snapshot: snap, Limits: rlimits()})
+	}
+	if e == nil {
+		var p *TopologyPlan
+		p, e = PrepareTopologyWithWorkspace(cold, TopologyInput{UpdateInput: UpdateInput{Before: snap, Next: snap.Stamp, Limits: rlimits()}, Catalog: catalog, Layers: cold.LayerState()}, func(addedUpper, workspace uint64) error {
+			if !scheduleScratchFits(24<<20, addedUpper, workspace) {
+				return errors.New("非调度拓扑目录超出预留")
+			}
+			return nil
+		})
+		if e == nil {
+			cold = p.After()
+		}
+	}
+	if e == nil {
+		cold, e = ColdSchedule(cold, rlimits())
+	}
+	if e != nil {
+		t.Fatal(e)
+	}
+	return cold, snap, catalog
 }
 func TestR6CliffHeightMaterialAndStampCompatibility(t *testing.T) {
 	l, s := rsnapshot(t, 9, 9, Vec2{})

@@ -415,7 +415,22 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
 		ids = appendChunkUnique(ids, sorted...)
 	}
-	sp := cliff.BindSchedulePathing(p.schedule, d.executedPathingKeys(pathing, ids))
+	retained := p.info.RetainedBytes
+	var added uint64
+	sp, e := cliff.BindSchedulePathingWithWorkspace(p.schedule, d.executedPathingKeys(pathing, ids), func(addedUpper, workspace uint64) error {
+		added = addedUpper
+		cap := d.terrainRuntime.limits.MaxTraceBytes
+		for _, n := range []uint64{d.batchRetained, retained, addedUpper, workspace} {
+			if n > cap {
+				return ErrHistoryBudget
+			}
+			cap -= n
+		}
+		return nil
+	})
+	if e != nil {
+		return e
+	}
 	p.schedule = sp
 	p.surface.Next = sp.Next
 	p.info.AfterSurfaceKey = sp.Next.Info().Key
@@ -432,7 +447,11 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 			return e
 		}
 	}
-	if e := d.sealTerrainBudget(p); e != nil {
+	upper, e := historyAdd(retained, added)
+	if e != nil {
+		return e
+	}
+	if e := d.sealTerrainBudgetWithUpper(p, upper); e != nil {
 		return e
 	}
 	return nil
@@ -497,12 +516,20 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		return ErrHistoryBudget
 	}
 	if maintenance == nil {
-		cow := uint64(len(points))*8192 + chunks*(256*512+64<<10)
+		cow := terrainAuthorCowUpper(points, work)
 		if cow > cap*3/4 {
 			return ErrHistoryBudget
 		}
 	}
 	return nil
+}
+
+func terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
+	chunks := uint64(0)
+	if work != nil {
+		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
+	}
+	return uint64(len(points))*8192 + chunks*(256*512+64<<10)
 }
 
 func (d *Document) paletteWorkspaceUpper() uint64 {

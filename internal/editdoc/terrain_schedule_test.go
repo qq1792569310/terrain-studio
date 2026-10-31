@@ -16,6 +16,49 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	t.Run("首次Seed前的未绑定D及导出上界", r11DocUnboundSeedBudget)
 	t.Run("33和65全域维护真实保留及封键成本", r11DocScheduleScale)
 	t.Run("Doc首次维护扩头保Redo", r11DocMaintenanceDisplayAppend)
+	t.Run("作者首封后置Bind与历史重封沿新增上界", func(t *testing.T) {
+		d := r11ScaleDocument(t, 33)
+		r11Maintain(t, d)
+		before := d.State()
+		surface := d.terrainRuntime.surface
+		raw, e := d.pointKnown(2*33 + 2)
+		if e != nil {
+			t.Fatal(e)
+		}
+		after := raw
+		after[0]++
+		p, e := d.planTerrain(command(d, "作者信用首封"), []TerrainPointChange{{X: 2, Y: 2, Before: raw, After: after}}, true, nil, 0)
+		if e != nil || p == nil || p.Info().EventKind != TerrainEventAuthor || p.AfterSurface().Cost().OwnedBytes == ^uint64(0) || p.Info().RetainedBytes == 0 || d.State() != before {
+			t.Fatal("作者首封未保真实候选/未发布边界", e)
+		}
+		candidate := p.AfterSurface()
+		info := p.Info()
+		limits := d.terrainRuntime.limits
+		d.terrainRuntime.limits.MaxTraceBytes = info.RetainedBytes
+		if e := d.bindTerrainPathing(p, nil, nil); e != ErrHistoryBudget || p.AfterSurface() != candidate || p.Info() != info || d.State() != before {
+			t.Fatal("后置Bind少付未保原子", e)
+		}
+		d.terrainRuntime.limits = limits
+		if e := d.bindTerrainPathing(p, nil, nil); e != nil {
+			t.Fatal(e)
+		}
+		sealed := p.Info()
+		if e := d.sealTerrainBudget(p); e != nil || p.Info().RetainedBytes != sealed.RetainedBytes || d.State() != before || d.terrainRuntime.surface != surface {
+			t.Fatal("历史同根重封把upper当实际R或提前安装", e)
+		}
+		workspace := cliff.NewOwnedWorkspaceBytes(surface, p.AfterSurface())
+		owned := cliff.NewOwnedBytesWithWorkspace(surface, p.AfterSurface(), workspace)
+		var nativeExtra uint64
+		if p.nativeBefore != nil && p.nativeAfter != nil {
+			nativeExtra, e = d.sealTerrainNativeBudget(p, owned+p.blightNewBytes+terrainPlanMetadata(p))
+			if e != nil {
+				t.Fatal(e)
+			}
+		}
+		if p.Info().RetainedBytes != owned+p.blightNewBytes+terrainPlanMetadata(p)+nativeExtra {
+			t.Fatal("作者最终R未按真实并集守恒", p.Info().RetainedBytes)
+		}
+	})
 	t.Run("真实M前后根的已付目录与保留量分域", func(t *testing.T) {
 		d := r11ScaleDocument(t, 33)
 		before := d.terrainRuntime.surface

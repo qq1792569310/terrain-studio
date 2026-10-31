@@ -35,6 +35,20 @@ topology私有`prepareTopologyWithSealNative`将M栈内sealer传至next封存，
 
 app既有恢复收费点将原parts＋upper＋真实workspace核原Instance 512MiB；纯held-root helper先合tailR／reserved／extra，再以原单根Surface／Blight、必要借根及去重Native摘要上界预扣并付workspace，量测后只加真实owned。两条现调用`prepareColdModelState`／`prepareRenderRecovery`及其签名保持；scratch不入owned／cache，也不加进tail.After。无新字段／阈值或框架，阶段与通过范围只见施工表。
 
+### 有预算Author的完整封存链
+
+[R76 §9合同](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)已获根审定并授A整批实现，闭合topology next.seal、PrepareAuthor末seal、后置Bind两次seal、普通／Composite／NewOwned与water三段。cliff新增：
+
+- `PrepareTopologyWithWorkspace(before *State, in TopologyInput, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error)`。
+- `PrepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error)`。
+- `(*AuthorBatch).PrepareWithWorkspace(in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error)`。
+
+旧三入口nil/default8MiB、guard／原Limits保持；非Scheduled但Doc work!=nil的Topology也接paid。check的addedUpper为现cow／实际COW新页及源构造上界＋freeze元数据，不是净Owned差或fullAfter，单根quote在map前收费。Doc私有`sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint64) error`首由planTerrain传构造前upper；Bind捕原真RetainedBytes＋addedUpper后再封，旧重封用真Retained，history仅重H不造根。Composite用stage真Retained之和作upper，upper只作分配前W，最终R真实paidNewOwned／OwnedUnion，已H旧整根不重计R。
+
+Water在stage R加入batchRetained后、外层defer清账前调用paid gate，只计batchRetained＋outer自有meta＋真实cliff quote＋原2MiB，不能重复加metaBytes内同一stage R；保states／Native端点与返回门。Composite返回后history／brush再封时外层defer已清batchRetained；净零replan旧草案loan真活扣费保持。
+
+旧raw 8／10MiB、512／32MiB总限及根数／Source／Native／alias保持，无新State／Plan字段或框架。合同已授实施，尚未集中验收；实施与验证状态只见施工表，不从M-only已付路径缺口推导原生Author必拒。
+
 ## R75 单位／物品只读目录与分页合同
 
 [R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。

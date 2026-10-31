@@ -981,7 +981,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stageSnapshot := snapshot
 		stageSnapshot.View.Native = n.native
 		p, e := guardNativeRead(func() (*TopologyPlan, error) {
-			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealM)
+			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealM, nil)
 		})
 		if e != nil {
 			return fmt.Errorf("%w（维护拓扑阶段：kind=%d chunk=%d）", e, kind, id)
@@ -1434,6 +1434,59 @@ func schedulePatchBytes(p SchedulePatch) uint64 {
 }
 func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
 	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
+}
+
+// 沿现COW页和实例源报价新增体；不以完整After或净Owned差充当新增量。
+func topologyWorkspaceUpper(s *State, in TopologyInput) (uint64, error) {
+	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192 + uint64(len(in.Changes))*8192
+	var pages uint64
+	previous := uint32(math.MaxUint32)
+	var heights []PointID
+	for _, c := range in.Changes {
+		page := uint32(c.Index) >> 8
+		if page != previous {
+			pages++
+			previous = page
+		}
+		if !in.Work.Deferred && heightSourceChanged(c) {
+			heights = append(heights, c.Index)
+		}
+	}
+	upper += pages * (256*(uint64(unsafe.Sizeof(pointValue{}))+7) + 8*uint64(unsafe.Sizeof(pageNode[pointValue]{})) + 32768)
+	probe := *s
+	probe.catalog = in.Catalog
+	if probe.catalog == nil {
+		return 0, fault(IdentityMismatch, "topology-input", "目录未准备")
+	}
+	metadata := scheduleMetadataReserve(&probe)
+	for i, ids := range [][]ChunkID{in.Work.DirtyRebuildChunks, in.Work.HeightChunks, in.Work.PrimaryDisplayChunks} {
+		kind := []ScheduleActionKind{ScheduleBuild, ScheduleHeight, ScheduleMaterial}[i]
+		for _, id := range ids {
+			n, e := scheduleStageUpper(&probe, in.Before, id, kind)
+			if e != nil {
+				return 0, e
+			}
+			upper, e = checkedAdd(upper, n-metadata)
+			if e != nil {
+				return 0, e
+			}
+		}
+	}
+	if len(heights) != 0 {
+		closure, e := s.deps.Query(heights)
+		if e != nil {
+			return 0, e
+		}
+		for _, id := range closure.Execution {
+			if c := pageGet(s.chunks, uint32(id)); c != nil {
+				upper, e = checkedAdd(upper, hotCopied(c)+8192)
+				if e != nil {
+					return 0, e
+				}
+			}
+		}
+	}
+	return upper, nil
 }
 
 func heightSourceChanged(c PointChange) bool {

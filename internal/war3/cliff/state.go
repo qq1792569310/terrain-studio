@@ -224,6 +224,20 @@ func appendU32(b []byte, v uint32) []byte { return binary.LittleEndian.AppendUin
 func (s *State) seal() {
 	_ = s.sealWithWorkspace(nil)
 }
+
+// 上界只用于本次分配前预扣，不替代封存后的真实owned。
+func (s *State) sealWithUpper(addedUpper uint64, check func(addedUpper, workspace uint64) error) error {
+	if check == nil {
+		s.seal()
+		return nil
+	}
+	upper, e := checkedAdd(addedUpper, freezeMemoryUpper(s))
+	if e != nil {
+		return e
+	}
+	return s.sealWithWorkspace(func(workspace uint64) error { return check(upper, workspace) })
+}
+
 func (s *State) sealWithWorkspace(check func(uint64) error) error {
 	if s.catalog != nil {
 		if e := s.freezeMemoryWithWorkspace(check); e != nil {

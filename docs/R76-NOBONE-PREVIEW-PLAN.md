@@ -141,3 +141,23 @@ topology新增私有`prepareTopologyWithSealNative`，将M栈内sealer传至原n
 main-r5同e0／r4 EXE＋新r4工具，已过近景／DocGlobal900，到edit job3be064f68fd559867d73f61b3cab2c63失败。[实际状态](../tmp/r76-preplaced-dead-20261031/root/main-r5-live-state-r0.json)为Owned=MaxUint64、Export=0、MaxOwned=536870896、MaxExport=536870912，Doc28dbe69453e6b8e04a2a8ad769fcff9b仍rev1未提交，Save0／冷开未执行；driver86712 exit1，[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r5-product-repair/summary.json)controlled_stop且三真，失败原件保留。M-only政策不能推成合法Author原生必拒结论；两时点draw已证保持，完整H／暖／Save／新PID冷开未闭，不作正式验收或完整渲染结论。
 
 A最短只读方案已交并冻结：普通Author还经拓扑next.seal、deferred作者终seal、oldBind两次coverage seal及最终普通NewOwned默认8MiB；Composite另经author_batch.go旧PrepareAuthor及terrain_plan旧OwnedUnion。待根裁将既有cow／新增页upper传首次预算与后置重封，优先栈参数／已有真delta＋addedUpper，不添字段、不重复H。author_batch.go仍是未授候选，当前累计23，不落§9或产品；根审定后另授完整施工，不原样重跑。
+
+## 9. 2026-10-31有预算Author的完整封存链
+
+本补充起点19c9bfb clean，实际产品与失败停点仍为§8所记e0／r4及main-r5。根已审定以下合同并正式授A九源整批实现（七产品＋两现测试）；计划／接口／当前表随完整实现一并保存，本补充尚未集中验收，不预填通过或新SHA。
+
+目标一次贯穿有预算Author的topology next.seal、PrepareAuthor末seal、后置Bind两次seal、普通／Composite／NewOwned及water三段旧OwnedUnion，兼顾UndoRedo。旧raw入口8／10MiB、Instance 512MiB／Doc 32MiB总限、根数／Source／Native／alias保持，不添State／Plan字段或框架。
+
+cliff公开paid入口固定如下，旧三入口均传nil、默认8MiB，保guard及原Limits；非Scheduled但Doc work!=nil的Topology也走paid，raw public不变：
+
+- `PrepareTopologyWithWorkspace(before *State, in TopologyInput, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error)`。
+- `PrepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error)`。
+- `(*AuthorBatch).PrepareWithWorkspace(in TopologyInput, order uint64, check func(addedUpper, workspace uint64) error) (*TopologyPlan, SchedulePatch, error)`。
+
+check的addedUpper是现cow／实际COW新页及源构造上界＋freeze元数据，不是净Owned差或fullAfter；单根真实quote在map前收费。Doc私有`sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint64) error`由首planTerrain显式传构造前cow／新增页upper；Bind捕原真RetainedBytes＋addedUpper后再封，旧sealTerrainBudget重封沿已存真Retained，history仅重H、不造根。已H旧整根不得重计R；Composite最终stage真Retained之和作upper，临时upper仅作分配前W，最终R一律真实paidNewOwned／OwnedUnion量测，无新State／Plan字段。
+
+Water的stage R已在terrain_water_batch.go:109加入batchRetained，:198调用仍处于外层defer清账前；paid gate只计batchRetained＋outer自有meta＋真实cliff quote＋原2MiB，不能再把metaBytes内同一stage R加一次。原states／Native真实端点及返回检查保持，不删预算门。Composite组装返回后history／brush再封时，外层defer已清batchRetained；净零replan期间旧草案loan真活仍扣费。
+
+累计已存23，现授批25仅新增授权路径`internal/war3/cliff/author_batch.go`与`internal/editdoc/terrain_water_batch.go`。A本批七产品源＝上述两源＋既有`cliff/state.go`／`schedule.go`／`topology.go`、`editdoc/terrain_plan.go`／`terrain_schedule.go`；测试仍仅`cliff/state_test.go`与`editdoc/terrain_schedule_test.go`。九源＋本计划／INTERFACES／CONSTRUCTION三稿共12路径；不改README、旧封存或创建正式验收。
+
+固定四完整父主为`TestR6CliffHeightCOWFailureAndCheckpoint`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`、`TestR14WaterThreeCachesStagesAndNativeReference`，CPU120秒／fresh race360秒。根已核R14真实StampBrush／StageCount3直达水三段消费者，现brush_water_reference_test.go仅运行不改；R75Marker仅compact snapshot、不触该消费者，本批不重跑。已过NoBone／held app等组保原来源。A完整交付、根源审保存后集中验证；新build沿原r2冻结map／r4 HTTP工具，不改camera／scope／expected，重走作者／暖／Save／新PID冷开。未验不预填通过；维护owner不运行函数／产品／Git，off／tmp128MiB／config禁触／无hash、清理、派生等原边界保持。

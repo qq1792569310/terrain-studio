@@ -464,6 +464,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		return nil, e
 	}
 	lim := r.limits
+	surfaceUpper := terrainAuthorCowUpper(points, work)
 	if uint64(len(points)) > lim.MaxWorkSteps || uint64(len(points))*uint64(unsafe.Sizeof(cliff.PointChange{})) > lim.MaxTraceBytes {
 		return nil, ErrHistoryBudget
 	}
@@ -484,6 +485,28 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	if nativeDelta != nil {
 		in.Before.View.Native = nativeDelta.after
 		in.Before.View.Patch = nil
+	}
+	var nativeUpper uint64
+	if nativeDelta != nil {
+		var roots [2]*water.NativePointView
+		roots[0], roots[1] = nativeDelta.before, nativeDelta.after
+		owned, e := water.NativePointsOwnedBytes(roots[:])
+		if e != nil {
+			return nil, e
+		}
+		base, e := water.NativePointsOwnedBytes(roots[:1])
+		if e != nil || owned < base {
+			return nil, ErrInvalidEdit
+		}
+		nativeUpper = owned - base
+	}
+	checkAuthor := func(addedUpper, workspace uint64) error {
+		surfaceUpper = max(surfaceUpper, addedUpper)
+		cap := lim.MaxTraceBytes - lim.MaxTraceBytes/4
+		if lim.MaxTraceBytes > 32<<20 || surfaceUpper > cap || nativeUpper > cap-surfaceUpper || workspace > cap-surfaceUpper-nativeUpper {
+			return ErrHistoryBudget
+		}
+		return nil
 	}
 	for _, c := range points {
 		q := uint32(c.Y*int(d.terrain.Width) + c.X)
@@ -580,9 +603,9 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		}
 		ti := cliff.TopologyInput{UpdateInput: in, Catalog: catalog, Layers: layer.Next, Work: w, Prefix: p.cliffPalette.Transition}
 		if d.terrainBatch != nil {
-			p.topology, p.schedule, e = d.terrainBatch.Prepare(ti, order)
+			p.topology, p.schedule, e = d.terrainBatch.PrepareWithWorkspace(ti, order, checkAuthor)
 		} else {
-			p.topology, p.schedule, e = cliff.PrepareAuthor(r.surface, ti, order)
+			p.topology, p.schedule, e = cliff.PrepareAuthorWithWorkspace(r.surface, ti, order, checkAuthor)
 		}
 		if e != nil {
 			return nil, e
@@ -616,7 +639,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		if e != nil {
 			return nil, e
 		}
-		p.topology, e = cliff.PrepareTopology(r.surface, cliff.TopologyInput{UpdateInput: in, Catalog: r.catalog, Layers: layer.Next, Work: *work})
+		p.topology, e = cliff.PrepareTopologyWithWorkspace(r.surface, cliff.TopologyInput{UpdateInput: in, Catalog: r.catalog, Layers: layer.Next, Work: *work}, checkAuthor)
 		if e != nil {
 			return nil, e
 		}
@@ -698,7 +721,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	sort.Slice(p.chunks, func(i, j int) bool { return p.chunks[i] < p.chunks[j] })
 	p.info.SurfaceCost.ExportBytes = p.surface.Next.SelectedExportBytes(p.surface.Touched)
 	p.info.BlightCost.ExportBytes = p.blight.Next.SelectedExportBytes(p.blight.ChangedChunks) + p.blight.Next.SelectedExportBytes(p.blight.RemovedChunks)
-	if e := d.sealTerrainBudget(p); e != nil {
+	if e := d.sealTerrainBudgetWithUpper(p, surfaceUpper); e != nil {
 		return nil, e
 	}
 	return p, nil
@@ -938,6 +961,14 @@ func scheduleListBytes(p cliff.SchedulePatch) uint64 {
 
 // R只数最终仍持有的新分配；累计Copied保留诊断含义，绝不进入此账。
 func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
+	var upper uint64
+	if p != nil {
+		upper = p.info.RetainedBytes
+	}
+	return d.sealTerrainBudgetWithUpper(p, upper)
+}
+
+func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint64) error {
 	r := d.terrainRuntime
 	if p == nil || r == nil || p.surface.Next == nil || p.blight.Next == nil {
 		return ErrInvalidEdit
@@ -1029,18 +1060,31 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		meta += markerTraceMetadataBytes(p.markerTrace)
 	}
 	var workspace, snew uint64
-	if p.info.EventKind == TerrainEventMaintenance && p.composite == nil {
+	var states []*cliff.State
+	if p.composite != nil {
+		states = append(states, r.surface)
+		surfaceUpper = 0
+		for _, s := range p.stages {
+			states = append(states, s.surface.Next)
+			var e error
+			surfaceUpper, e = historyAdd(surfaceUpper, s.info.RetainedBytes)
+			if e != nil {
+				return e
+			}
+		}
+		var e error
+		workspace, e = cliff.OwnedUnionWorkspace(states)
+		if e != nil {
+			return e
+		}
+	} else if surfaceUpper != 0 || p.info.EventKind == TerrainEventMaintenance {
 		workspace = cliff.NewOwnedWorkspaceBytes(r.surface, p.surface.Next)
 	}
 	paidWorkspace := workspace > cliff.OwnedUnionWorkspaceBytes
-	if !paidWorkspace {
+	if !paidWorkspace && p.composite == nil {
 		snew = cliff.NewOwnedBytes(r.surface, p.surface.Next)
 	}
-	if p.composite != nil {
-		states := []*cliff.State{r.surface}
-		for _, s := range p.stages {
-			states = append(states, s.surface.Next)
-		}
+	if p.composite != nil && !paidWorkspace {
 		n, e := cliff.OwnedUnionBytes(states)
 		if e != nil {
 			return e
@@ -1071,8 +1115,11 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 	}
 	nativeExtra := uint64(0)
 	if paidWorkspace {
-		// 整个After是新增正文的安全上界；先付目录及真实端点，再分配并集map。
-		upper := p.surface.Next.Cost().OwnedBytes
+		// 作者只用已付新增上界；M无首封上界时保原整After报价。
+		upper := surfaceUpper
+		if upper == 0 && p.info.EventKind == TerrainEventMaintenance {
+			upper = p.surface.Next.Cost().OwnedBytes
+		}
 		cap := r.limits.MaxTraceBytes
 		if d.batchRetained > cap {
 			return ErrHistoryBudget
@@ -1088,7 +1135,18 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 				return e
 			}
 		}
-		snew = cliff.NewOwnedBytesWithWorkspace(r.surface, p.surface.Next, workspace)
+		if p.composite == nil {
+			snew = cliff.NewOwnedBytesWithWorkspace(r.surface, p.surface.Next, workspace)
+		} else {
+			n, e := cliff.OwnedUnionBytesWithWorkspace(states, workspace)
+			if e != nil {
+				return e
+			}
+			if n < r.surface.Cost().OwnedBytes {
+				return ErrInvalidEdit
+			}
+			snew = n - r.surface.Cost().OwnedBytes
+		}
 	}
 	if snew > r.limits.MaxTraceBytes || bnew > r.limits.MaxTraceBytes-snew || meta > r.limits.MaxTraceBytes-snew-bnew {
 		return ErrHistoryBudget
