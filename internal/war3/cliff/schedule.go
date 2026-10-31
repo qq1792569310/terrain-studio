@@ -701,6 +701,31 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e != nil {
 		return SchedulePatch{}, e
 	}
+	sealM := func(s *State) error {
+		freezeOwned := freezeMemoryUpper(s)
+		var heldMetadata uint64
+		if heldNative != nil {
+			_, heldMetadata = heldNative()
+		}
+		nativeUpper, e := checkedAdd(nativeCredit.owned, nativeCredit.building)
+		if e != nil {
+			return e
+		}
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+		check := func(workspace uint64) error {
+			if !scheduleScratchFits(cap, liveBound, nativeUpper, heldMetadata, meta, freezeOwned, workspace) {
+				return fault(CapacityExceeded, "schedule-freeze", "单根封存票据/目录分配前信用不足")
+			}
+			out.PeakBytes = max(out.PeakBytes, liveBound+nativeUpper+heldMetadata+meta+freezeOwned+workspace)
+			return nil
+		}
+		if e := s.sealWithWorkspace(check); e != nil {
+			return e
+		}
+		// 新票据可随Stage继续存活；下次checkPeak再以实际并集重基。
+		liveBound += freezeOwned
+		return nil
+	}
 	checkPeak := func(extra uint64, nativeBuild ...uint64) error {
 		var markerExtra, nativeRequested uint64
 		var heldPrefixCount int
@@ -813,14 +838,25 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		// 当前几何已由上一阶段信用构造；首次freeze只新增票据和schedule目录元数据。
 		pages := (uint64(n.layout.info.ChunkWidth)*uint64(n.layout.info.ChunkHeight) + 255) / 256
-		freezeOwned := 8192 + (pages*8+8)*512
-		freezeScratch := memoryUnionWorkspace(states, []*State{before}) + (pages*8+8)*16*64
+		freezeOwned := freezeMemoryUpper(n)
+		freezeScratch, e := checkedAdd(memoryUnionWorkspace(states, []*State{before}), (pages*8+8)*16*64)
+		if e != nil {
+			return e
+		}
 		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + markerExtra + stateDir
 		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
 			return fault(CapacityExceeded, "schedule-freeze", "票据/目录freeze首次分配前信用不足")
 		}
 		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+freezeScratch)
-		n.freezeMemory()
+		if e := n.freezeMemoryWithWorkspace(func(workspace uint64) error {
+			if !scheduleScratchFits(cap, liveBound, metaBefore, freezeOwned, workspace) {
+				return fault(CapacityExceeded, "schedule-freeze", "单根实际目录分配前信用不足")
+			}
+			out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+workspace)
+			return nil
+		}); e != nil {
+			return e
+		}
 		workspace := memoryUnionWorkspace(states, []*State{before})
 		if workspace > cap || extra > cap-workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
@@ -848,7 +884,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stage := n.Clone()
 		stage.schedule = &frozen
 		stage.refreshTopologyCost()
-		stage.seal()
+		if e := sealM(stage); e != nil {
+			return ScheduleExecution{}, e
+		}
 		writer.freeze()
 		return ScheduleExecution{Kind: kind, Chunk: id, Surface: stage}, nil
 	}
@@ -942,7 +980,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		// 每块沿上一真实维护的28B根继续；固定首snapshot不能抹掉先前块生产的normal。
 		stageSnapshot := snapshot
 		stageSnapshot.View.Native = n.native
-		p, e := PrepareTopology(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work})
+		p, e := guardNativeRead(func() (*TopologyPlan, error) {
+			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealM)
+		})
 		if e != nil {
 			return fmt.Errorf("%w（维护拓扑阶段：kind=%d chunk=%d）", e, kind, id)
 		}
@@ -1180,8 +1220,12 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := checkPeak(0); e != nil {
 		return SchedulePatch{}, e
 	}
-	n.seal()
-	sealScheduleCoverage(n)
+	if e := sealM(n); e != nil {
+		return SchedulePatch{}, e
+	}
+	if e := sealScheduleCoverageWithSeal(n, sealM); e != nil {
+		return SchedulePatch{}, e
+	}
 	out.Next = n
 	out.After = n.ScheduleInfo()
 	out.CopiedBytes = root.copied
@@ -1240,8 +1284,17 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	return out, nil
 }
 func sealScheduleCoverage(s *State) {
+	_ = sealScheduleCoverageWithSeal(s, nil)
+}
+
+func sealScheduleCoverageWithSeal(s *State, seal func(*State) error) error {
+	if seal == nil {
+		seal = func(s *State) error { s.seal(); return nil }
+	}
 	r := s.schedule
-	s.seal()
+	if e := seal(s); e != nil {
+		return e
+	}
 	h := sha256.New()
 	h.Write([]byte("R11/VisibleCoverage/1"))
 	for _, key := range []Key{s.AuthorKey(), s.PaletteKey(), s.derived, r.scope} {
@@ -1255,13 +1308,31 @@ func sealScheduleCoverage(s *State) {
 	}
 	copy(r.coverage[:], h.Sum(nil))
 	r.seal(s.layout)
-	s.seal()
+	return seal(s)
 }
 
 // WPM由Doc分层核实际执行后返回小页键；这里不重跑地形或推进tick。
 func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
+	p, _ = bindSchedulePathing(p, keys, nil)
+	return p
+}
+
+// 仅M用当前栈内回调预扣；普通作者仍走默认八MiB封存。
+func BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error) {
+	return bindSchedulePathing(p, keys, check)
+}
+
+func bindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error) {
 	if p.Next == nil || !p.Next.Scheduled() {
-		return p
+		return p, nil
+	}
+	var addedUpper uint64
+	if check != nil {
+		// 整页旧/新窗口覆盖clone与pageSet；两次coverage封存各留一个票据窗口。
+		addedUpper = uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + scheduleMetadataReserve(p.Next) + 2*freezeMemoryUpper(p.Next)
+		if e := check(addedUpper, 0); e != nil {
+			return SchedulePatch{}, e
+		}
 	}
 	n := p.Next.Clone()
 	root := *n.schedule
@@ -1273,14 +1344,22 @@ func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
 		n.executedWPM = pageSet(n.executedWPM, uint32(id), key, keyBytes)
 	}
 	n.refreshTopologyCost()
-	sealScheduleCoverage(n)
+	var seal func(*State) error
+	if check != nil {
+		seal = func(s *State) error {
+			return s.sealWithWorkspace(func(workspace uint64) error { return check(addedUpper, workspace) })
+		}
+	}
+	if e := sealScheduleCoverageWithSeal(n, seal); e != nil {
+		return SchedulePatch{}, e
+	}
 	p.CopiedBytes = root.copied
 	p.AllocatedBytes = p.CopiedBytes + p.Surface.CopiedBytes
 	p.Next = n
 	p.Surface.Next = n
 	p.Surface.OwnedBytes = n.Cost().OwnedBytes
 	p.After = n.ScheduleInfo()
-	return p
+	return p, nil
 }
 
 func scheduleSet(r *scheduleRoot, v ChunkSchedule) {

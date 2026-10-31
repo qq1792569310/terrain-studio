@@ -17,7 +17,15 @@ Game骨0时源MTGC／MATS／GNDX仍保冷导出，但不作蒙皮；不伪造Bon
 
 [R76追加合同](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)区分并集工作区不足哨兵与实际owned正文：旧`memoryUnion`／`OwnedUnionBytes`／`NewOwnedBytes`无grant，仍守8MiB。新私有`memoryUnionWithWorkspace`只消费本次已付实际workspace；导出`cliff.NewOwnedWorkspaceBytes(before,after *State) uint64`给报价／Max，`cliff.NewOwnedBytesWithWorkspace(before,after *State,workspaceLimit uint64) uint64`给测量／Max。overflow、32768表满、少付和alias规则保持，Max不作实际正文量，也不能靠无限workspace参数绕过预扣。
 
-schedule的checkPeak与最终Retained仅用本次预检已付workspace，原24MiB同时峰值总cap不变。Doc只对Maintenance且quote＞8MiB，用`after.Cost().OwnedBytes`新增正文安全上界，加bnew／meta、既有Native端点／compact及该workspace，在原32MiB预算逐项预扣后才测量；普通作者／Composite与单根freezeMemory不取得新grant，保持原边界。真实保活、共享去重与原有限拒绝不省，无新State字段／ABI／key／Root数或预算框架，不变8／24／32MiB限额。阶段与实际通过只见施工表。
+schedule的并集checkPeak与最终Retained仅用本次预检已付workspace，原24MiB同时峰值总cap不变。Doc只对Maintenance且并集quote＞8MiB，用`after.Cost().OwnedBytes`新增正文安全上界，加bnew／meta、既有Native端点／compact及该workspace，在原32MiB预算逐项预扣后才测量。`terrain_plan.go`该既有delta grant不变；普通作者／Composite仍走原并集边界。
+
+### 单根封存与后置Bind
+
+[R76单根补充合同](R76-NOBONE-PREVIEW-PLAN.md#7-2026-10-31追加maintenance单根封存与后置bind信用)以M栈内瞬时回调接通真实单根计量。State新增私有`freezeMemoryWithWorkspace(check func(uint64) error) error`与`sealWithWorkspace(check func(uint64) error) error`；旧void入口以nil保持默认8MiB。先沿现stage upper／checkPeak预扣freeze票据和目录元数据，再在动态map的make前将真实single workspace quote交回调核预算，成功才分配并填真实owned；overflow、Max及预算拒绝沿原错误链返回，不能把Max当正文或填预算上界冒实际值。
+
+topology私有`prepareTopologyWithSealNative`将M栈内sealer传至next封存，原public／default与costWithin不变。schedule保原guard，并将checkPeak、topology、freezeStage、终态及coverage的全部freeze纳入同一已付链；原24MiB同时持有峰值、Native边际与目录收费不变。
+
+后置绑定新增`cliff.BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error)`，仅M Doc调用。新增clone／pageSet／票据make前先通过addedUpper预扣；single quote＞8MiB时，再以fullAfter安全上界、docLive、Native双根边际和真实workspace在原32MiB预算内核付后分配。普通作者继续旧`BindSchedulePathing`，不取得该grant。回调只活于当前M调用栈，不写入State／Work／Plan或持久credit字段；共享去重、实际正文收费及有限拒绝保持，无ABI／key／Root数或新预算框架，不抬8／24／32MiB阈值。阶段与实际通过只见施工表。
 
 ## R75 单位／物品只读目录与分页合同
 

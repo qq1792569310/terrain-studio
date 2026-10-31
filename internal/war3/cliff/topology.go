@@ -655,6 +655,10 @@ func mergeQualification(a, b HeightClosure) HeightClosure {
 	return a
 }
 func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, error) {
+	return prepareTopologyWithSealNative(before, in, nil)
+}
+
+func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*State) error) (*TopologyPlan, error) {
 	in.nativeWater = in.Work.Water && before != nil && before.native != nil && in.Before.View.Native != nil
 	if e := validateTopologyNet(before, in.UpdateInput); e != nil {
 		return nil, e
@@ -1164,7 +1168,11 @@ func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, erro
 	}
 	next.refreshTopologyCost()
 	next.sealTopologySelection()
-	next.seal()
+	if seal == nil {
+		next.seal()
+	} else if e := seal(next); e != nil {
+		return nil, e
+	}
 	for id := range surfaceCandidates {
 		a, e := before.GroundCell(id)
 		if e != nil {

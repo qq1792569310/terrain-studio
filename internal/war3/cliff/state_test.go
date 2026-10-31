@@ -1,6 +1,7 @@
 package cliff
 
 import (
+	"errors"
 	"reflect"
 	"runtime"
 	"testing"
@@ -10,6 +11,54 @@ import (
 )
 
 func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
+	t.Run("单根freeze先付票据再付真实目录且拒绝不改缓存", func(t *testing.T) {
+		// 只测chunkMemory对真实base lane分配的冻结，不借地图规模或模型语义造上界。
+		const count = 123000
+		l, _ := rsnapshot(t, 9, 9, Vec2{})
+		c := &chunkState{slots: []slotState{{base: make([][]Vec3, count+1)}}}
+		for i := 0; i < count; i++ {
+			c.slots[0].base[i] = []Vec3{{float32(i), 0, 0}}
+		}
+		c.slots[0].base[count] = c.slots[0].base[0]
+		s := &State{layout: l, chunks: pageSet[*chunkState](nil, 0, c, chunkBytes)}
+		s.freezeMemory()
+		quote := memoryUnionWorkspace([]*State{s}, nil)
+		if quote <= OwnedUnionWorkspaceBytes || quote > 24<<20 || s.Cost().OwnedBytes != ^uint64(0) {
+			t.Fatal("单根夹具没有命中默认freeze哨兵", quote, s.Cost().OwnedBytes)
+		}
+		old := s.memory
+		denied := errors.New("本子例拒绝未付单根目录")
+		var calls []uint64
+		check := func(limit uint64) func(uint64) error {
+			return func(workspace uint64) error {
+				calls = append(calls, workspace)
+				if workspace > limit {
+					return denied
+				}
+				return nil
+			}
+		}
+		if e := s.freezeMemoryWithWorkspace(check(quote - 1)); !errors.Is(e, denied) || s.memory != old || s.Cost().OwnedBytes != ^uint64(0) || !reflect.DeepEqual(calls, []uint64{0, quote}) {
+			t.Fatal("少付未拒绝、先make或改写原缓存", e, calls)
+		}
+		calls = nil
+		if e := s.freezeMemoryWithWorkspace(func(workspace uint64) error { calls = append(calls, workspace); return denied }); !errors.Is(e, denied) || s.memory != old || !reflect.DeepEqual(calls, []uint64{0}) {
+			t.Fatal("票据分配前拒绝未保持原缓存", e, calls)
+		}
+		calls = nil
+		if e := s.freezeMemoryWithWorkspace(check(quote)); e != nil || s.Cost().OwnedBytes == ^uint64(0) || s.Cost().OwnedBytes == quote || !reflect.DeepEqual(calls, []uint64{0, quote}) {
+			t.Fatal("足付没有测量并缓存真实owned", e, s.Cost().OwnedBytes, calls)
+		}
+		if got := NewOwnedBytesWithWorkspace(nil, s, quote); got != s.Cost().OwnedBytes {
+			t.Fatal("单根缓存与真实alias并集不符", got, s.Cost().OwnedBytes)
+		}
+		checkpoint := s.Clone()
+		s.freezeMemory()
+		if s.Cost().OwnedBytes != ^uint64(0) || checkpoint.Cost().OwnedBytes == ^uint64(0) {
+			t.Fatal("瞬时grant泄漏到默认freeze或改写旧根")
+		}
+		runtime.KeepAlive(c)
+	})
 	t.Run("已付并集工作区不改变默认八MiB及alias边界", func(t *testing.T) {
 		// 只构造state.go的冻结分配票据；正文均为真实分配，不冒地图或模型夹具。
 		const count, shared = 62000, 128

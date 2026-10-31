@@ -99,3 +99,27 @@ profiles为nobone／bone，rawcode R76N／R76B、模型R76/NoBone.mdl／R76/Bone
 [产品r2](../tmp/r76-preplaced-dead-20261031/root/product-build-r2/build-result.json)实际b208 clean／preserved=true，21723136B／UTC ticks639290441177531998。[main-r2取数](../tmp/r76-preplaced-dead-20261031/root/main-r2-live-state-r0.json)为PID278824、Doc f438f07b066f330107f6a14d2c5c805a／Revision1，首M的Owned=MaxUint64、Export=104、MaxOwned／MaxExport=536870912、OwnedMax=true，维护拓扑kind1／chunk112。单根freeze默认8MiB仍将Max缓存给Cost，并非512MiB实际正文超额；Save0／PNG0，已因明确错误[受控停止](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r2-product-repair/summary.json)，identity／session／terminated均true，driver随根受控停止退出，不冒主流程完成。
 
 当前仅待A只读给出Maintenance已付单根信用的完整方案，尚无新行为写权／产品修复。NoBone编译／真实Prepare／CPU全生命周期与race已证；实际GPU／PNG／HTTP Save冷开仍未闭，原失败及产物不重写，正式.50验收报告、完整渲染／KKWE均不冒完成。
+
+## 7. 2026-10-31追加Maintenance单根封存与后置Bind信用
+
+第1—6节保形成时范围、失败和来源。本补充落盘起点23f66243d0a02d59eac92739d258101cc14e64a9 clean；根已审定本节、接口及唯一表，授A四产品源＋两现测试源整批实现，尚未集中验证。实际产品仍为§6所记b208 clean的r2；OwnedMax已证单根默认工作区缓存哨兵，不能据此当实际正文超512MiB，亦不先抬任何阈值。
+
+### 单根freeze与M调度内的封存
+
+State新增私有`freezeMemoryWithWorkspace(check func(uint64) error) error`及`sealWithWorkspace(check func(uint64) error) error`，旧void入口经nil保持默认8MiB。先沿现stage upper／checkPeak付freeze票据和目录元数据，再在动态map的make前报真实single workspace quote，由当前栈内回调核预算；获付后才分配、测量并填真实owned。overflow／Max／拒绝仍返回错误，不用Max作实际正文，也不把安全上界写成真实owned。
+
+freeze元数据上界保持现页窗口，小头按当前receipt／页目录cap给上界并以8KiB保底。stageUpper不冒single scratch，真实single quote仍在动态map的make前单独核付，不能用元数据上界替代该瞬时工作区。
+
+topology新增私有`prepareTopologyWithSealNative`，将M栈内sealer传至原next.seal位置；原public／default及costWithin不变。schedule保原guard，覆盖checkPeak、topology、freezeStage、终态与coverage的全部freeze。原24MiB并持峰值、Native边际、目录收费及真实保活／共享去重保持，先付票据再付动态single workspace，不漏掉前后态与阶段结果。
+
+### 后置Bind先付后分配
+
+导出`cliff.BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error)`，由M Doc调用。新clone／pageSet／票据make之前，以addedUpper沿现信用链预扣；single quote＞8MiB时，再按fullAfter安全上界＋docLive＋Native双根边际＋真实workspace，在原32MiB总预算内核付后测量。不能先make再补账，回调拒绝不得接纳未闭合的SchedulePatch。普通作者保旧Bind入口，不获该grant。
+
+回调只在本次M栈内传递，无State／Work／Plan持久credit字段，无ABI／key／Root数量或新预算框架；无grant默认8MiB、schedule总24MiB、Doc总32MiB均不抬。`internal/editdoc/terrain_plan.go`在969已有的delta grant保持不动，不借此扩普通作者／Composite或其它scope。
+
+### 追加写集与验证停点
+
+累计21路径＝原19＋`internal/war3/cliff/topology.go`、`internal/editdoc/terrain_schedule.go`。本批产品四源为`cliff/state.go`、`schedule.go`、`topology.go`、`editdoc/terrain_schedule.go`；测试只用已授`cliff/state_test.go`与`editdoc/terrain_schedule_test.go`，维护只用本计划／INTERFACES／CONSTRUCTION。无其它源、README、旧封存报告或验收文件变更。
+
+仍用现四完整父主：`TestR6CliffHeightCOWFailureAndCheckpoint`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR75TerrainMarkerC0Snapshots`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`，CPU120秒／fresh race360秒。直接覆盖默认边界、足付／少付／拒绝及后置Bind计量闭合，子项与终态按实际源／执行收集；已过NoBone组不重跑，不冒一次十四主全跑。根审源保存完整实现后集中函数、新build，再用原r2冻结map走实际HTTP新帧／聚焦PNG、作者UndoRedo／暖、Save审计及同EXE新PID冷开。当前未跑，不预填新提交、构建、修复或draw通过；off环境、128MiB tmp、无清理／hash／config／派生等原边界沿用。

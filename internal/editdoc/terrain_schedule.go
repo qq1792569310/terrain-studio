@@ -166,7 +166,41 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		return ChangeSet{}, e
 	}
 	// 键已在每次真实callback内取当时输入与输出；末尾不再重算或借末根替代。
-	sp = cliff.BindSchedulePathing(sp, lastKeys)
+	fullAfter := sp.Next.Cost().OwnedBytes
+	var nativeRoots [2]*water.NativePointView
+	nativeRoots[0], nativeRoots[1] = r.surface.NativePoints(), sp.Next.NativePoints()
+	nativeOwned, e := water.NativePointsOwnedBytes(nativeRoots[:])
+	if e != nil {
+		return ChangeSet{}, e
+	}
+	var nativeBase uint64
+	if nativeRoots[0] != nil {
+		nativeBase = nativeRoots[0].Info().OwnedBytes
+	}
+	if nativeOwned < nativeBase {
+		return ChangeSet{}, ErrInvalidEdit
+	}
+	nativeExtra := nativeOwned - nativeBase
+	sp, e = cliff.BindSchedulePathingWithWorkspace(sp, lastKeys, func(addedUpper, workspace uint64) error {
+		if e := d.preflightDocWorkspace(live, addedUpper); e != nil {
+			return e
+		}
+		if workspace <= cliff.OwnedUnionWorkspaceBytes {
+			return nil
+		}
+		// fullAfter在freeze前冻结；回调时新票据尚未填owned，不能读取候选Cost。
+		remaining := r.limits.MaxTraceBytes
+		for _, n := range []uint64{d.batchRetained, fullAfter, addedUpper, live, nativeExtra, workspace} {
+			if n > remaining {
+				return ErrHistoryBudget
+			}
+			remaining -= n
+		}
+		return nil
+	})
+	if e != nil {
+		return ChangeSet{}, e
+	}
 
 	if bp.Next == r.blight {
 		bpLive = uint64(unsafe.Sizeof(blight.State{}))

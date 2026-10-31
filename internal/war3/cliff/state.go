@@ -222,8 +222,13 @@ func chunkBytes(c *chunkState) []byte {
 }
 func appendU32(b []byte, v uint32) []byte { return binary.LittleEndian.AppendUint32(b, v) }
 func (s *State) seal() {
+	_ = s.sealWithWorkspace(nil)
+}
+func (s *State) sealWithWorkspace(check func(uint64) error) error {
 	if s.catalog != nil {
-		s.freezeMemory()
+		if e := s.freezeMemoryWithWorkspace(check); e != nil {
+			return e
+		}
 	}
 	h := sha256.New()
 	h.Write([]byte("R6/Derived/1"))
@@ -273,6 +278,7 @@ func (s *State) seal() {
 	h.Write(s.stamp.SourceSHA[:])
 	h.Write(binary.LittleEndian.AppendUint64(nil, s.stamp.Revision))
 	copy(s.key[:], h.Sum(nil))
+	return nil
 }
 
 func pageApply[T any](root *pageNode[T], values map[uint32]T, encode func(T) []byte) (*pageNode[T], uint64) {
@@ -627,6 +633,29 @@ func addMemoryPage[T any](m *stateMemory, old *stateMemory, n *pageNode[T], body
 	}
 }
 func (s *State) freezeMemory() {
+	_ = s.freezeMemoryWithWorkspace(nil)
+}
+
+// M先付现页窗口及票据小头；新几何正文仍由原stage upper负责。
+func freezeMemoryUpper(s *State) uint64 {
+	head := uint64(unsafe.Sizeof(stateMemory{})) + uint64(unsafe.Sizeof(memoryReceipt{}))
+	if m := s.memory; m != nil {
+		head += 2 * uint64(cap(m.pages)) * uint64(unsafe.Sizeof((*memoryPage)(nil)))
+		if r := m.receipt; r != nil {
+			head += 2 * uint64(cap(r.allocations)+2) * uint64(unsafe.Sizeof(memoryAllocation{}))
+			head += 2 * uint64(cap(r.children)+len(m.pages)+2) * uint64(unsafe.Sizeof((*memoryReceipt)(nil)))
+		}
+	}
+	pages := (uint64(s.layout.info.ChunkWidth)*uint64(s.layout.info.ChunkHeight) + 255) / 256
+	return max(uint64(8192), head) + (pages*8+8)*512
+}
+
+func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
+	if check != nil {
+		if e := check(0); e != nil {
+			return e
+		}
+	}
 	old := s.memory
 	m := &stateMemory{receipt: &memoryReceipt{}}
 	r := m.receipt
@@ -686,7 +715,26 @@ func (s *State) freezeMemory() {
 	r.add(sliceAllocation(m.pages))
 	r.finish()
 	s.memory = m
-	m.owned = memoryUnion([]*State{s}, nil)
+	if check == nil {
+		m.owned = memoryUnion([]*State{s}, nil)
+		return nil
+	}
+	workspace := memoryUnionWorkspace([]*State{s}, nil)
+	if workspace == math.MaxUint64 {
+		s.memory = old
+		return fault(CapacityExceeded, "state-freeze", "单根票据目录溢出或表满")
+	}
+	if e := check(workspace); e != nil {
+		s.memory = old
+		return e
+	}
+	owned := memoryUnionWithWorkspace([]*State{s}, nil, workspace)
+	if owned == math.MaxUint64 {
+		s.memory = old
+		return fault(CapacityExceeded, "state-freeze", "单根票据并集计量失败")
+	}
+	m.owned = owned
+	return nil
 }
 func layerMemory(s *special.LayerState, mask uint8) *memoryReceipt {
 	r := &memoryReceipt{}

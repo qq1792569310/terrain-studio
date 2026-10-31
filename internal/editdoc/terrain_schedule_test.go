@@ -41,6 +41,45 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 		if p.Info().RetainedBytes != owned+p.blightNewBytes+metadata+nativeExtra || before.Info() != beforeInfo || p.Info().BeforeOrder != before.ScheduleInfo().Order || p.Info().AfterOrder != d.State().TerrainOrder {
 			t.Fatal("临时workspace混入retained、漏真根或改写前缀", p.Info().RetainedBytes)
 		}
+		original := p.SchedulePatch()
+		originalInfo := original.Next.Info()
+		chunk := original.Next.ScheduleChunks()[0]
+		// 非空绑定沿用本次真实WPM执行键，不从末根伪造另一来源。
+		for _, keys := range []map[cliff.ChunkID]cliff.Key{nil, {chunk.ID: chunk.ExecutedWPMKey}} {
+			var workspaces []uint64
+			var added uint64
+			bound, e := cliff.BindSchedulePathingWithWorkspace(original, keys, func(upper, workspace uint64) error {
+				if upper == 0 || added != 0 && added != upper {
+					t.Fatal("Bind预扣未冻结新增上界", added, upper)
+				}
+				added = upper
+				workspaces = append(workspaces, workspace)
+				return nil
+			})
+			legacy := cliff.BindSchedulePathing(original, keys)
+			if e != nil || bound.Next == nil || bound.Next.Info() != legacy.Next.Info() || bound.After != legacy.After || original.Next.Info() != originalInfo {
+				t.Fatal("已付Bind改变默认键、顺序或旧根", e)
+			}
+			quote := cliff.NewOwnedWorkspaceBytes(nil, bound.Next)
+			if len(workspaces) != 5 || workspaces[0] != 0 || workspaces[1] != 0 || workspaces[2] != quote || workspaces[3] != 0 || workspaces[4] != quote {
+				t.Fatal("空/非空Bind未先付元数据再闭合两次single封存", workspaces, quote)
+			}
+			pair := cliff.NewOwnedWorkspaceBytes(original.Next, bound.Next)
+			if measured := cliff.NewOwnedBytesWithWorkspace(original.Next, bound.Next, pair); measured > added {
+				t.Fatal("Bind实际新增正文超过分配前上界", measured, added)
+			}
+			for _, rejectFirst := range []bool{true, false} {
+				refused, e := cliff.BindSchedulePathingWithWorkspace(original, keys, func(_, workspace uint64) error {
+					if rejectFirst || workspace != 0 {
+						return ErrHistoryBudget
+					}
+					return nil
+				})
+				if e != ErrHistoryBudget || refused.Next != nil || original.Next.Info() != originalInfo || d.terrainRuntime.surface != original.Next {
+					t.Fatal("Bind拒绝发布候选或污染已提交前缀", e)
+				}
+			}
+		}
 	})
 
 	var ref struct {
