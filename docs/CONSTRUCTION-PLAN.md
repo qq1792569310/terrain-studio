@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及§6／§7修复累计21路径已存；[宿主持有地形根的已付工作区](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)§8已获根审批准，A4＋C2六源完整实现并通过源审，累计写集23。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.50产品r3](../tmp/r76-preplaced-dead-20261031/root/product-build-r3/build-result.json)来源24c8402d053d252df2e03c689674597c583012d8 clean，21736960B／UTC ticks639290467886730622。后续维护提交不替换该实际来源，不预填新build。 |
-| 阶段 | §8六源完整交付、所有owner冻结，根源审通过；off gofmt均exit0，cliff／editdoc／app三包go test -c各exit0。类型产物A在bin/0.17.50/verification/r76-held-roots-a-type-r4，C在bin/0.17.50/verification/r76-held-roots-c-type-r0；本批未执行函数或产品，待根保存后集中验收。main-r3首帧已Present而focus后失败、Save0／PNG0原件保持，NoBone目标draw未验。 |
-| 基线提交 | 当前起点24c8402d053d252df2e03c689674597c583012d8 clean，为产品r3及§7四父验证实际来源。旧NoBone／并集分批结果、旧产品与r2冻结输入各保原来源，不相加冒一次全跑。 |
-| 允许的未提交改动 | 现已完成A4＋C2六源及原R76计划／INTERFACES／施工表三稿，共九路径待根串行保存；owner保持冻结，不动tmp草稿／README／旧封存，不建验收。根保存前核实际diff与白名单，不预填新SHA。 |
-| 本批白名单 | 累计23＝原21＋internal/app/recovery.go／topology_recovery_test.go。本批产品cliff/state.go、editdoc/terrain_plan.go、app/recovery.go；测试cliff/state_test.go、editdoc/terrain_schedule_test.go、app/topology_recovery_test.go，详[R76 §8](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)。不改其它源／阈值／字段，不造新框架。 |
-| 下一步 | 根保存九路径完整实现检查点后，集中三包四完整父CPU120秒／fresh race360秒：R6 cliff、R11 schedule、R10 topology recovery、R11 app ramp scope。其它已过组保原来源，不重跑NoBone／旧R75／R25；新build用原r2map重走HTTP／PNG／Save冷开，不预填提交、构建或验证通过。 |
-| 禁做项 | 各owner保持冻结；当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存与集中验收。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式.50验收报告。 |
-| 待证假设 | 新路径须在大map前以真实cliff quote＋原2MiB核workspace，在原Instance 512MiB内先付上界再测真实owned；scratch不入owned／cache／tail.After。旧cliff 8MiB及Doc无grant 10MiB默认保持，32根／冻结／Max与原身份收集顺序保持。函数与实际闭环待验，WORLD仍为V3政策。 |
-| 最近验证 | §7[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-single-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-single-race-r0/summary.json)各ready=true／exit0／16终态，保24c clean来源；旧NoBone十父CPU／race分批33及并集四父15按[§6原件](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)范围沿用。[main-r3状态](../tmp/r76-preplaced-dead-20261031/root/main-r3-live-state-r1.json)保Doc ee9b6bf27cf74457fd60964a85004bcb／rev1、Save0／PNG0；PID266704[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r3-product-repair/summary.json)controlled_stop且身份／session／本工具终止均true，driver exit1及failure保原。清理0。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及[§8 held roots修复](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)累计23路径已存。两时点实际draw通过，main-r5转在合法edit提交前遇OwnedMax；A最短只读方案已交并冻结待裁，当前无新源写权。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.50产品r4](../tmp/r76-preplaced-dead-20261031/root/product-build-r4/build-result.json)来源e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean，21741568B／UTC ticks639290483128341637，source.preserved=true。main-r4／r5同EXE，后续维护提交不替换实际来源。 |
+| 阶段 | §8三包四父CPU／race各19终态通过；main-r4两张近景图[根已查看](../tmp/r76-preplaced-dead-20261031/root/png-visual-review-r0.json)，板面／alpha／TXAN／FX限定draw成立。r4工具global误断言修正后，main-r5已过近景与DocGlobal900，到edit因OwnedMax失败；作者仍rev1未提交、Save0、冷开未执行，完整H／暖／Save冷开未闭。 |
+| 基线提交 | §8实现e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean，为产品r4及held四父验证实际来源。原24c／b208／969／d6各分批结果与旧产物保来源，原r2冻结输入／expected不改，不相加冒一次全跑。 |
+| 允许的未提交改动 | 本次仅施工当前表与R76计划§8末尾实际结果，同步既有tmp验收草稿；不改接口／产品／README／旧封存，不建正式.50验收。源码冻结，普通Author整链尚无实施授权。 |
+| 本批白名单 | 累计23已保存，§8既有产品／测试六路径见[R76计划](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)。当前只收事实停点，不新增源、阈值、字段或框架；后继方案由根另审授权。 |
+| 下一步 | 根裁普通Author拓扑next.seal／deferred终seal／oldBind两次coverage seal／普通NewOwned默认8MiB，以及Composite旧PrepareAuthor／OwnedUnion整链：优先栈参数或已有真delta＋addedUpper，把cow／新增页upper带入首次预算及后置重封，不添字段／不重复H。author_batch.go仅未授候选，累计仍23；裁定后另授施工，不原样重跑，H／暖／Save冷开仍待闭合。 |
+| 禁做项 | 源码owner冻结，A仅只读方案；维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式验收。 |
+| 待证假设 | M-only已付信用尚未贯穿这段合法Author输入；OwnedMax是哨兵，不能冒实际正文超512MiB或原生Author必拒结论。publication.Time.Global0与DocGlobal900已由A／B独立源核确认分域，工具修正不改产品或输入。普通Author整链方案与完整实际闭环待证，WORLD仍为V3政策。 |
+| 最近验证 | e0源held四父[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-race-r0/summary.json)各ready=true／exit0／19终态，race43.268758秒；旧组保原来源。[main-r5状态](../tmp/r76-preplaced-dead-20261031/root/main-r5-live-state-r0.json)保Doc28dbe69453e6b8e04a2a8ad769fcff9b／rev1、edit job失败；PID274888[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r5-product-repair/summary.json)controlled_stop且三真，driver86712 exit1，failure保原。清理0。 |
 
 ## 本次维护更正记录
 
