@@ -244,7 +244,8 @@ func (i *importer) prepareDNC(p *Prepared, names [2]string, config mdx.DNCCompil
 		}
 	}
 	for _, lights := range [2]render.LightingState{environment.Terrain, environment.Unit} {
-		if data := unsafe.SliceData(lights.Directional); data != nil {
+		// 零容量切片可有非nil的zerobase，但没有实际backing分配。
+		if data := unsafe.SliceData(lights.Directional); data != nil && cap(lights.Directional) != 0 {
 			extra[data] = uint64(cap(lights.Directional)) * uint64(unsafe.Sizeof(render.DirectionalLight{}))
 		}
 	}

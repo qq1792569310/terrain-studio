@@ -96,9 +96,10 @@ func TestR73SceneImportDNCTime(t *testing.T) {
 		}
 		count := 0
 		if err := p.VisitModelColdAllocations(func(_ any, n uint64) error {
-			if n != 0 {
-				count++
+			if n == 0 {
+				t.Fatal("DNC冷收据登记零字节分配")
 			}
+			count++
 			return nil
 		}); err != nil || count == 0 || p.ModelPreparationCost.RetainedBytes == 0 {
 			t.Fatal("DNC冷分配未入既有receipt", count, err)
