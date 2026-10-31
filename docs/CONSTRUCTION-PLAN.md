@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-01） |
 |---|---|
-| 轮次 | 渲染覆盖并行批：R77附件已验收（0.17.51）；[R78对象影子／ubersplat](R78-OBJECT-SHADOW-PLAN.md)、[R79 PREM](R79-PREM-PLAN.md)、[R80局部灯](R80-LOCAL-LIGHTS-PLAN.md)、[R82预置死亡外观](R82-PREPLACED-DEATH-PLAN.md)已并入MAIN待集中验收；R81加载容错、R83真实GPU画面检查、R84模型可视事件、R85渲染小修正在worktree进行。覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动；编辑阶段只做HTTP/MCP，不做GUI编辑。 |
-| 版本 | 已验产品0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）；本批合并完成后由根统一升0.17.52并构建，子轮次不改版本文件。新计划／维护提交不替换实际来源。 |
-| 阶段 | MAIN dba5136＝R77＋验收文档＋R78＋R80＋R79（与R80合并）＋R82，均为“实现＋owner直接测试”检查点；根在MAIN补跑R78／R79／R80／R82新测试race通过。GPU实画、产品构建、HTTP作者／保存冷开待全部轮次并入后集中做。 |
+| 轮次 | 渲染覆盖并行批：R77已验收（0.17.51）；[R78对象影子／ubersplat](R78-OBJECT-SHADOW-PLAN.md)、[R79 PREM](R79-PREM-PLAN.md)、[R80局部灯](R80-LOCAL-LIGHTS-PLAN.md)、[R81加载容错](R81-LOAD-ROBUSTNESS-PLAN.md)、[R82预置死亡外观](R82-PREPLACED-DEATH-PLAN.md)、[R85渲染小修](R85-RENDER-POLISH-PLAN.md)已并入MAIN待集中验收；R83真实GPU画面检查、R84模型可视事件、R81b加载容错续（冷上限1GiB、缺失贴图白替代、坏PRE2逐发射器停用）在worktree进行；R90 KKWE编辑范围调研（只读，出范围文档）进行中；R86真实地图打开预算与GPU分配（根预检发现，见下）待派。覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动；编辑阶段只做HTTP/MCP，不做GUI编辑。 |
+| 版本 | MAIN已由根升0.17.52（0de7e38，`internal/app/types.go`、`build/windows/version.rc`、`scripts/build.ps1`三处）；已验产品仍为0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）。0.17.52产品构建与验收待本批收齐，子轮次不改版本文件。 |
+| 阶段 | MAIN e134565＝R77＋验收文档＋R78＋R80＋R79＋R82＋R81＋R85＋HP0文档更正＋升版＋空切片冷账修复，均为“实现＋owner直接测试”检查点。根用dev EXE与轻量HTTP驱动`tmp/r86-accept/accept.py`预检：DotA／塔防／busiwufu出帧截图；DotA笔刷raise→Undo／Redo／暖恢复／Save（W3E／WPM）／同进程重开一致。新进程复现打不开或不出帧：F177E9C7（schedule-freeze信用）、0D736B6F与4913CAE9（冷三CP构造峰值超`cliff.InstanceBudgetBytes`512MiB）、87D32F77（效果元数据64MiB窗口）、3F515EEB（vkAllocateMemory OOM），列R86。产品构建、GPU实画集中验收待全部轮次并入后做。 |
 | 基线提交 | R76验收b3ecda8已保存clean，为本计划起点；实际.50构建／分批验证及PNG仍按[旧报告](ACCEPTANCE-0.17.50.md)来源，不重贴本轮SHA。 |
-| 允许的未提交改动 | MAIN无；R81（codex/r81-robust）、R83（codex/r83-visual）、R84（codex/r84-events）、R85（codex/r85-polish）在`tmp/wt/`各自worktree，完成后由根审源串行并入。不动AGENTS／旧封存／版本标签。 |
+| 允许的未提交改动 | MAIN无；R83（codex/r83-visual）、R84（codex/r84-events）、R81b（codex/r81b）、R90（codex/r90-edit-scope）在`tmp/wt/`各自worktree，完成后由根审源串行并入。不动AGENTS／旧封存／版本标签。 |
 | 本批白名单 | 并行轮次各自计划文档列写集：[R78对象影子](R78-OBJECT-SHADOW-PLAN.md)；R79／R80／R81计划随实现落盘。版本文件只由根在合并后统一升到0.17.52。 |
-| 下一步 | 收齐R81／R83／R84／R85并入MAIN，升0.17.52，build.ps1构建，真实地图HTTP截图＋作者／暖恢复／Save审计／新PID冷开集中验收。随后进入KKWE真实编辑：先读work40／work43等就绪调研定范围，只做HTTP/MCP编辑。 |
+| 下一步 | 收齐R83／R84／R81b，派R86（打开预算＋GPU分配，简报`tmp/wt/BRIEF-R86.md`）；并入后build.ps1构建0.17.52，按`tmp/r86-accept/plan-r0.json`真实地图HTTP截图＋笔刷作者／暖恢复／Save／新PID冷开集中验收。随后据R90范围文档进入KKWE真实编辑，只做HTTP/MCP。 |
 | 禁做项 | 产品owner仅在已授路径完整实施，维护owner不改源、不运行Go／格式／函数／产品／Git，根串行Git与集中验收。无config读写stat／hash／清理／原PE新采／派生；不改旧证据／产物，不造框架／假网格／shader GPU大矩阵，不预填新构建／验证通过。 |
-| 待证假设 | R78建筑影子尺寸与ubersplat出生／衰减按V3政策，缺证见R78计划§5；水面第二张影子未做。单位父附件超出前8观察窗，只由CPU与PNG承证。PREM／局部灯／加载容错的原生边界随各计划列出；预置死亡外观（Life0树桩）与可视事件尚未施工。 |
-| 最近验证 | 2026-11-01：MAIN上R78（render／sceneimport／slk）、R80（render／mdx／app）、R79（四包）、R82（sceneimport／app）新测试race均通过，无DATA RACE。已知基线失败（R77前即存在，非本批回归，不必重查）：mdx R30布局与R45报价断言；app TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary与TestR33GameShoreStandSelectionAndRecovery夹具TerrainZFog Style为空；sceneimport TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene的Game标量检查。 |
+| 待证假设 | R78建筑影子尺寸与ubersplat出生／衰减按V3政策，缺证见R78计划§5；水面第二张影子未做。单位父附件超出前8观察窗，只由CPU与PNG承证。PREM／局部灯／加载容错的原生边界随各计划列出；带RIBB且Death循环的模型未锁末帧（R82计划）。旧`Edit.Height`对带水标志格整格拒绝（busiwufu约98%点带水，整图不可用该路径改高），交R90列差距。 |
+| 最近验证 | 2026-11-01：e134565修复空非nil切片按0字节入冷账（busiwufu整图打开失败），只读探针坏条目1→0、dev EXE实开出帧，未跑包级测试。2026-11-01：MAIN上R78（render／sceneimport／slk）、R80（render／mdx／app）、R79（四包）、R82（sceneimport／app）新测试race均通过，无DATA RACE。已知基线失败（R77前即存在，非本批回归，不必重查）：mdx R30布局与R45报价断言；app TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary与TestR33GameShoreStandSelectionAndRecovery夹具TerrainZFog Style为空；sceneimport TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene的Game标量检查。 |
 
 ## 本次维护更正记录
 
