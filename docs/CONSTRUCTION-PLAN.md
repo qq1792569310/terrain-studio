@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-01） |
 |---|---|
-| 轮次 | [R77真实附件与正常嵌套](R77-ATTACHMENT-PLAN.md)完整实现与集中验收已完成：非空Path真实child／grandchild、共同NodePose、独立clock与显隐完整链限定通过；覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动。 |
-| 版本 | 0.17.51实际产品来源4fd30cd clean／r77-product-r0，CLI／PE 0.17.51，见[0.17.51验收](ACCEPTANCE-0.17.51.md)；新计划／维护提交不替换实际来源。 |
-| 阶段 | 实现检查点4fd30cd（38路径＋3处直接修复）已集中验收：四包直接CPU／race、0.17.51产品构建、HTTP附件显隐／作者／暖恢复／Save审计／同EXE新PID冷开通过。产品源码未改，仅修B的两处HTTP断言（r1副本）与根编排；修复与验收检查点待根保存。 |
+| 轮次 | 渲染覆盖并行批：R77附件已验收（0.17.51）；[R78对象影子／ubersplat](R78-OBJECT-SHADOW-PLAN.md)、[R79 PREM](R79-PREM-PLAN.md)、[R80局部灯](R80-LOCAL-LIGHTS-PLAN.md)、[R82预置死亡外观](R82-PREPLACED-DEATH-PLAN.md)已并入MAIN待集中验收；R81加载容错、R83真实GPU画面检查、R84模型可视事件、R85渲染小修正在worktree进行。覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动；编辑阶段只做HTTP/MCP，不做GUI编辑。 |
+| 版本 | 已验产品0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）；本批合并完成后由根统一升0.17.52并构建，子轮次不改版本文件。新计划／维护提交不替换实际来源。 |
+| 阶段 | MAIN dba5136＝R77＋验收文档＋R78＋R80＋R79（与R80合并）＋R82，均为“实现＋owner直接测试”检查点；根在MAIN补跑R78／R79／R80／R82新测试race通过。GPU实画、产品构建、HTTP作者／保存冷开待全部轮次并入后集中做。 |
 | 基线提交 | R76验收b3ecda8已保存clean，为本计划起点；实际.50构建／分批验证及PNG仍按[旧报告](ACCEPTANCE-0.17.50.md)来源，不重贴本轮SHA。 |
-| 允许的未提交改动 | MAIN无；R79 PREM、R80局部灯、R81加载容错在`tmp/wt/`各自worktree分支开发，完成后由根审源串行并入。R78已在分支codex/r78-shadow保存82b1d21，随本次并入。不动AGENTS／旧封存／版本标签。 |
+| 允许的未提交改动 | MAIN无；R81（codex/r81-robust）、R83（codex/r83-visual）、R84（codex/r84-events）、R85（codex/r85-polish）在`tmp/wt/`各自worktree，完成后由根审源串行并入。不动AGENTS／旧封存／版本标签。 |
 | 本批白名单 | 并行轮次各自计划文档列写集：[R78对象影子](R78-OBJECT-SHADOW-PLAN.md)；R79／R80／R81计划随实现落盘。版本文件只由根在合并后统一升到0.17.52。 |
-| 下一步 | 根保存R77修复与验收检查点。并行推进剩余渲染缺口：type0对象影子＋ubersplat地形image层、PREM、一般局部灯，各自计划随实现同检查点保存。 |
+| 下一步 | 收齐R81／R83／R84／R85并入MAIN，升0.17.52，build.ps1构建，真实地图HTTP截图＋作者／暖恢复／Save审计／新PID冷开集中验收。随后进入KKWE真实编辑：先读work40／work43等就绪调研定范围，只做HTTP/MCP编辑。 |
 | 禁做项 | 产品owner仅在已授路径完整实施，维护owner不改源、不运行Go／格式／函数／产品／Git，根串行Git与集中验收。无config读写stat／hash／清理／原PE新采／派生；不改旧证据／产物，不造框架／假网格／shader GPU大矩阵，不预填新构建／验证通过。 |
 | 待证假设 | R78建筑影子尺寸与ubersplat出生／衰减按V3政策，缺证见R78计划§5；水面第二张影子未做。单位父附件超出前8观察窗，只由CPU与PNG承证。PREM／局部灯／加载容错的原生边界随各计划列出；预置死亡外观（Life0树桩）与可视事件尚未施工。 |
-| 最近验证 | 2026-11-01：根在4fd30cd跑四包直接CPU及race（mdx／render／sceneimport／app）均通过。[0.17.51验收](ACCEPTANCE-0.17.51.md)：main-r1完成rev7／Scene1→2／Save1，1149成员保存审计通过，reopen-r0新PID rev1／Save0完成，18张PNG看图确认两种父下child／grandchild实际绘制；main-r0为工具断言失败（TerrainOrder时序、单位父观察窗），原件保留。R30／R45旧夹具漂移未处理。 |
+| 最近验证 | 2026-11-01：MAIN上R78（render／sceneimport／slk）、R80（render／mdx／app）、R79（四包）、R82（sceneimport／app）新测试race均通过，无DATA RACE。已知基线失败（R77前即存在，非本批回归，不必重查）：mdx R30布局与R45报价断言；app TestR16ControllerRibbonDOOLifecycleHistoryAndSaveBoundary与TestR33GameShoreStandSelectionAndRecovery夹具TerrainZFog Style为空；sceneimport TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene的Game标量检查。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-| 版本 | 已验限定模块 | 原阶段计划 |
+| 版本 | 已验产品0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）；本批合并完成后由根统一升0.17.52并构建，子轮次不改版本文件。新计划／维护提交不替换实际来源。 |
 |---|---|---|
 | [0.1.0](ACCEPTANCE-0.1.0.md) | 基础宿主、普通地形与静态模型检查点；保存/冷开限制按报告 | 形成时施工正文见 Git |
 | [0.2.0](ACCEPTANCE-0.2.0.md) | R1 高度/对象事务、地表/环境、宿主与保存闭环 | 形成时施工正文见 Git |
