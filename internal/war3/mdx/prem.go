@@ -32,7 +32,8 @@ type PREMEmitter struct {
 	EmissionRate, Gravity, Longitude, Latitude, LifeSpan, Speed float32
 }
 
-// World为发射节点已接纳的War3 Z-up世界矩阵（已含实例World）；Visible取KPEV>0。
+// World为发射节点已接纳的War3 Z-up pivot锚定栈矩阵（已含实例World）：原6F77DB20 case4不减pivot，
+// 1985F0出生点取栈顶·0即节点pivot所在世界点，初速同用其3×3；Visible取KPEV>0。
 type PREMSample struct {
 	Ordinal                                                     uint32
 	World                                                       ClassicMatrix48
@@ -175,7 +176,8 @@ func (d *PREMDefinition) Sample(pose *NodePoseResult) ([]PREMSample, error) {
 	}
 	out := make([]PREMSample, len(d.emitters))
 	for i, e := range d.emitters {
-		world, err := pose.NodeWorld(e.public.NodeIndex)
+		// 取栈顶S而非顶点矩阵S·T(−pivot)，否则出生点少一段R·S·pivot。
+		world, err := pose.NodeStack(e.public.NodeIndex)
 		if err != nil {
 			return nil, fmt.Errorf("PREM槽%d：%w", i, err)
 		}

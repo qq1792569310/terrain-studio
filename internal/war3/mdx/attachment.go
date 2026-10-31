@@ -28,6 +28,8 @@ type AttachmentSlot struct {
 	Path                             string
 }
 
+// World为挂点节点未减pivot的pivot锚定栈矩阵：原6F77DB20 case2→77DAA0把栈顶S直拷进附件槽，
+// 平移即挂点所在世界点（=顶点矩阵·pivot），3×3与顶点矩阵相同；已含实例World。
 type AttachmentSample struct {
 	Ordinal    uint32
 	World      ClassicMatrix48
@@ -171,7 +173,8 @@ func (d *AttachmentDefinition) Sample(pose *NodePoseResult) ([]AttachmentSample,
 	}
 	out := make([]AttachmentSample, len(d.slots))
 	for i, slot := range d.slots {
-		world, err := pose.NodeWorld(slot.public.NodeIndex)
+		// 子模型World取栈顶S而非顶点矩阵S·T(−pivot)；后者平移不含pivot，挂点非零pivot时子模型会落回父原点侧。
+		world, err := pose.NodeStack(slot.public.NodeIndex)
 		if err != nil {
 			return nil, fmt.Errorf("ATCH槽%d：%w", i, err)
 		}
