@@ -117,6 +117,10 @@ func seedUnitItemPlayback(clock *playbackClock, p *sceneimport.Prepared) error {
 		if !ok {
 			return errors.New("单位冷动作缺少实例时钟")
 		}
+		// HP0且有Death类序列：时钟add已按R82锁在Death末帧，不再按animProps改选或回到起点。
+		if object.DeathAppearance {
+			continue
+		}
 		definition := clock.assets[anchor.asset]
 		main := "stand"
 		if p.UnitItems.File.Placements[ordinal].HitPoints == 0 {

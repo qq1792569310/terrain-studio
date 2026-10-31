@@ -41,6 +41,8 @@ type UnitItemEntry struct {
 	MoveHeight, MoveFloor   float32
 	TeamColor               uint8
 	TeamColorSource, Reason string
+	// 模型有已编译Death类序列（与R82同一选序）；HP0条目据此以死亡外观锁在该序列末帧。
+	HasDeath bool
 }
 
 type UnitItemCellEntry struct {
@@ -295,6 +297,7 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 					entry.Reason = loadErr.Error()
 				} else {
 					entry.Asset, entry.ModelSourceKey, entry.Ready = model.Key, model.SourceKey, true
+					entry.HasDeath = modelHasDeath(model)
 					i.registerModel(model)
 				}
 			}
@@ -523,7 +526,8 @@ func UnitItemObjectFor(p *Prepared, ordinal uint32, surface *cliff.State, view w
 	s, c := float32(math.Sin(float64(v.Rotation))), float32(math.Cos(float64(v.Rotation)))
 	sx, sy, sz := v.Scale[0]*e.DefinitionScale, v.Scale[1]*e.DefinitionScale, v.Scale[2]*e.DefinitionScale
 	h := catalog.Handles[ordinal]
-	o := render.Object{ID: render.ObjectID{Slot: h.Slot, Generation: h.Generation}, Asset: e.Asset, ModelSourceKey: e.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: e.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, v.X, z, v.Y, 1}}
+	// HP明确为0且模型有Death类序列：复用R82死亡外观锁定（C时钟停在Death末帧）；无Death者按R75保可见默认动作。
+	o := render.Object{ID: render.ObjectID{Slot: h.Slot, Generation: h.Generation}, Asset: e.Asset, ModelSourceKey: e.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: e.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, DeathAppearance: v.HitPoints == 0 && e.HasDeath, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, v.X, z, v.Y, 1}}
 	return o, note, nil
 }
 
