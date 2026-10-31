@@ -131,6 +131,9 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 	if input.DocID == "" || input.Revision == 0 {
 		return FixedShadowState{}, ErrInvalidInput
 	}
+	if err := validateAttachmentCatalog(input.Models); err != nil {
+		return FixedShadowState{}, err
+	}
 	textures := make(map[AssetKey]rendering.SceneResourceRef, len(input.Textures))
 	for _, texture := range input.Textures {
 		textures[texture.Key] = rendering.SceneResourceRef{}
@@ -170,7 +173,7 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 			}
 			continue
 		}
-		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition, pre2: model.PRE2, ribbon: model.Ribbon}
+		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition, pre2: model.PRE2, ribbon: model.Ribbon, attachments: model.Attachments}
 	}
 	for _, o := range input.Objects {
 		if _, ok := s.slots[o.ID.Slot]; ok {

@@ -110,12 +110,31 @@ func (d *NodePoseDefinition) Info() NodePoseDefinitionInfo {
 }
 
 func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool, dncRootSet ...[]uint32) (*NodePoseDefinition, error) {
-	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	dnc := len(dncRootSet) != 0
 	var dncRoots []uint32
 	if dnc {
 		dncRoots = dncRootSet[0]
 	}
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil)
+}
+
+// 普通Game的附件根显式分域；DNC可选根参数仍只服务原LITE入口。
+func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool) (*NodePoseDefinition, error) {
+	var roots []uint32
+	if len(m.Attachments) != 0 {
+		roots = make([]uint32, len(m.Attachments))
+		for i, slot := range m.Attachments {
+			if slot.NodeIndex < 0 || slot.NodeIndex >= len(m.Nodes) {
+				return nil, fmt.Errorf("共同节点计划ATCH槽%d越界", i)
+			}
+			roots[i] = uint32(slot.NodeIndex)
+		}
+	}
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots)
+}
+
+func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots []uint32) (*NodePoseDefinition, error) {
+	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
 	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v3"))
@@ -123,6 +142,14 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 		// DNC真实LITE根与普通GEOS根不得命中同一冷定义；旧分支key不变。
 		h.Write([]byte("dnc-game-lite-roots-v1"))
 		for _, root := range dncRoots {
+			var b [4]byte
+			binary.LittleEndian.PutUint32(b[:], root)
+			h.Write(b[:])
+		}
+	}
+	if !dnc && len(attachmentRoots) != 0 {
+		h.Write([]byte("game-attachment-needed-v1"))
+		for _, root := range attachmentRoots {
 			var b [4]byte
 			binary.LittleEndian.PutUint32(b[:], root)
 			h.Write(b[:])
@@ -187,6 +214,11 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 				return nil, fmt.Errorf("共同节点计划PRE2槽越界")
 			}
 			d.needed[emitter.NodeIndex] = true
+		}
+	}
+	if !dnc {
+		for _, root := range attachmentRoots {
+			d.needed[root] = true
 		}
 	}
 	order, _, err := m.validateNodeHierarchy(d.needed)

@@ -19,7 +19,11 @@ func modelPlaybackDefinition(model render.ModelAsset) (playbackDefinition, uint3
 		info := model.PRE2.Info()
 		return playbackDefinition{model.PRE2.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
 	}
-	return playbackDefinition{}, 0, errors.New("模型没有完整主网格、PRE2或Ribbon定义")
+	if model.Attachments != nil {
+		info := model.Attachments.Info()
+		return playbackDefinition{model.Attachments.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
+	}
+	return playbackDefinition{}, 0, errors.New("模型没有完整主网格、PRE2、Ribbon或附件定义")
 }
 
 func modelSequences(model render.ModelAsset) []mdx.ClassicSequenceInfo {

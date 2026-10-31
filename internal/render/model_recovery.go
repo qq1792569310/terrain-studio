@@ -95,6 +95,18 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			put(uint64(i.CompilerABI))
 			h.Write(a.RuntimeSourceKey[:])
 		}
+		if a.Attachments != nil {
+			i := a.Attachments.Info()
+			h.Write([]byte("attachments/1\x00"))
+			h.Write(i.Key[:])
+			put(uint64(i.CompilerABI))
+			put(uint64(len(a.AttachmentModels)))
+			for _, binding := range a.AttachmentModels {
+				put(uint64(binding.SourceOrdinal))
+				h.Write(binding.Asset[:])
+				h.Write(binding.SourceKey[:])
+			}
+		}
 		for _, p := range a.RibbonTextures {
 			put(uint64(p.SourceOrdinal))
 			put(uint64(p.LayerOrdinal))
@@ -269,7 +281,7 @@ func coldModelCPU(input InitialScene) (*sceneData, error) {
 			if err != nil {
 				return nil, err
 			}
-			gpu = &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, data: modelGeometry(a), box: b}
+			gpu = &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, data: modelGeometry(a), box: b}
 			s.models[a.Key] = gpu
 		}
 		source, err := ownClassicSource(a, gpu, textures)

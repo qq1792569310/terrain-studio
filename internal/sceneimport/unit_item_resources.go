@@ -79,32 +79,42 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 		for _, texture := range previous.Scene.Textures {
 			i.textures[texture.Key] = texture
 		}
+		byID := make(map[modelIdentity]render.ModelAsset, len(previous.Scene.Models))
+		for _, model := range previous.Scene.Models {
+			byID[modelIdentity{model.Key, model.SourceKey}] = model
+		}
 		seen := map[modelIdentity]bool{}
+		// 单位父的队色child只由该父冷建；暖恢复须沿原绑定递归登记整棵子树。
+		var retain func(modelIdentity) error
+		retain = func(id modelIdentity) error {
+			if seen[id] {
+				return nil
+			}
+			model, found := byID[id]
+			if !found {
+				return errors.New("暖恢复缺少单位原模型正文")
+			}
+			i.modelStage = &modelPreparationStage{bank: i.modelBank()}
+			if err := i.billModel(model, true); err != nil {
+				return err
+			}
+			i.modelStage = nil
+			i.registerModel(model)
+			seen[id] = true
+			for _, binding := range model.AttachmentModels {
+				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
 		for _, entry := range p.UnitItems.Entries {
 			if !entry.Ready {
 				continue
 			}
-			id := modelIdentity{entry.Asset, entry.ModelSourceKey}
-			if seen[id] {
-				continue
+			if err := retain(modelIdentity{entry.Asset, entry.ModelSourceKey}); err != nil {
+				return err
 			}
-			found := false
-			for _, model := range previous.Scene.Models {
-				if model.Key == id.Asset && model.SourceKey == id.Source {
-					i.modelStage = &modelPreparationStage{bank: i.modelBank()}
-					if err := i.billModel(model, true); err != nil {
-						return err
-					}
-					i.modelStage = nil
-					i.registerModel(model)
-					found = true
-					break
-				}
-			}
-			if !found {
-				return errors.New("暖恢复缺少单位原模型正文")
-			}
-			seen[id] = true
 		}
 		return i.billUnitItemCatalog(p.UnitItems)
 	}
@@ -526,13 +536,19 @@ func unitItemHeight(p *Prepared, v units.Placement, surface *cliff.State, view w
 				break
 			}
 		}
-	} else {
+	}
+	if !found {
+		// cliff等被地面发布门省略的格按W3E角点插值，仍叠加下方移动高度政策。
 		width := uint32(p.Terrain.Width)
 		col, row := uint32(cell)%uint32(p.Terrain.Width-1), uint32(cell)/uint32(p.Terrain.Width-1)
 		indices := [4]uint32{row*width + col, row*width + col + 1, (row+1)*width + col, (row+1)*width + col + 1}
+		var rules *water.GroundDefinition
+		if p.Cliffs != nil {
+			rules = p.Cliffs.Ground
+		}
 		var heights [4]float32
 		for n, index := range indices {
-			value, err := water.GroundSurfaceHeight(view, index, nil)
+			value, err := water.GroundSurfaceHeight(view, index, rules)
 			if err != nil {
 				return 0, "", err
 			}
@@ -545,10 +561,6 @@ func unitItemHeight(p *Prepared, v units.Placement, surface *cliff.State, view w
 		} else {
 			z = heights[3] + (heights[2]-heights[3])*(1-fx) + (heights[1]-heights[3])*(1-fy)
 		}
-		found = true
-	}
-	if !found {
-		return v.Z, "没有可采样地表，采用原文件Z", nil
 	}
 	move := strings.ToLower(strings.TrimSpace(e.MoveType))
 	if e.Kind == UnitItemGroundItem {

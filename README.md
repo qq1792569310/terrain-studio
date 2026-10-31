@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R77真实附件计划](docs/R77-ATTACHMENT-PLAN.md)接非空ATCH.Path真实child及正常嵌套，一次冷聚合parse／共同NodePose、child独立时钟、World换轴一次与R75有效色；KATV或有效opacity字节为0排除GEOS／两FX draw但保实例推进，GEOA／KMTA透明独立，中间GEOS用同byte沿现材质消费。根已审定并授完整实现，尚待实现与集中验收；拟.51与实际.50来源分开，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+
 [R76 NoBone预览政策](docs/R76-NOBONE-PREVIEW-PLAN.md)对明确Game节点域、实际BoneCount0的GEOS复用现WORLD，保HANIM与材质／GEOA／TXAN／真实FX，不伪造骨或清动画；有Bone及Legacy原严门保持。[0.17.50限定验收](docs/ACCEPTANCE-0.17.50.md)记录55db／r5实际产品、分批CPU／race、两时点实图及作者／历史／暖保存／同EXE新PID冷开闭环；它仍是V3覆盖政策，不冒原生factory WORLD、全像素或性能已证。版本与当前路线只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R75单位／物品只读预览合同](docs/R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实经典8/11固定单位（含英雄／建筑）与地上item、双色主mesh／PRE2／RIBB绑定、局部地形World／动画／UndoRedo／暖尾及原单位成员Save保全／冷建。DOO槽尾预留稳定显示Handle，沿现playback分页加可选UnitItem信息，不增加单位编辑／导航／JASS／VM、type0影子或PREM。[0.17.49限定验收](docs/ACCEPTANCE-0.17.49.md)记录真实DotA作者／暖Save审计／同EXE新PID冷开、受控item绘制及分批真实来源；目录数不冒全部已绘制，实际版本与阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。

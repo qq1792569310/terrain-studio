@@ -138,6 +138,18 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if err != nil {
 		return q, err
 	}
+	if counts.attachments != 0 {
+		// 只增实际ATCH定义：源槽／KATV／metadata及其inclusive共同根，不改无附件报价。
+		attachment, e := sum(uint64(unsafe.Sizeof(AttachmentDefinition{})), mul(counts.attachments, uint64(unsafe.Sizeof(attachmentSlotDefinition{}))+260), mul(counts.attachmentKeys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.attachmentTracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
+			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
+		if e != nil {
+			return q, e
+		}
+		retained, err = sum(retained, attachment)
+		if err != nil {
+			return q, err
+		}
+	}
 	q.ParseWorkspaceUpper = parse
 	q.TypedDefinitionsUpper = retained
 	q.RetainedUpper = retained
@@ -149,7 +161,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if q.NativeKRTX8Layout {
 		keyWork = 57
 	}
-	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, (seq+1)*2), mul(counts.keys, 4), mul(counts.nodes, 8), keyWork)
+	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, (seq+1)*2), mul(counts.keys, 4), mul(counts.nodes, 8), keyWork, mul(counts.attachments, 8), mul(counts.attachmentKeys, 4), mul(counts.attachmentTracks, (seq+1)*2))
 	if err != nil || q.WorkStepsUpper > maxWorkSteps {
 		return q, ErrRibbonBudget
 	}
@@ -230,6 +242,11 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 	if err != nil {
 		return nil, err
 	}
+	return compileRibbonModel(m, q, options, budget, gameSource, nil)
+}
+
+func compileRibbonModel(m *Model, q RibbonCompileQuote, options ClassicCompileOptions, budget RibbonCompileBudget, gameSource bool, shared *gameModelCompileShared) (*RibbonDefinition, error) {
+	var err error
 	if gameSource {
 		if err := m.gameSourceVersionError(options.Format); err != nil {
 			return nil, err
@@ -243,9 +260,14 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 	if len(m.RibbonEmitters) == 0 {
 		return nil, riberr("源没有RIBB")
 	}
-	handle, err := NativeAnimationHandleRetained(m)
-	if err != nil {
-		return nil, err
+	var handle bool
+	if shared != nil {
+		handle = shared.handle
+	} else {
+		handle, err = NativeAnimationHandleRetained(m)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if _, err = m.BuildLegacyEffectRig("RIBB"); err != nil {
 		return nil, err
@@ -268,26 +290,31 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 		copy(wireKey[25:], d.info.Key[:])
 		d.info.Key = sha256.Sum256(wireKey[:])
 	}
-	d.sourceGlobals = append([]uint32(nil), m.GlobalSequences...)
-	d.globals = append([]uint32(nil), m.GlobalSequences[:d.info.CompiledGlobalSequenceCount]...)
-	for i, s := range m.Sequences {
-		v := ClassicSequenceInfo{Index: uint32(i), Name: s.Name, Start: int32(s.Start), End: int32(s.End), Flags: s.Flags, Rarity: s.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
-		if v.End < v.Start {
-			return nil, riberr("SEQS倒置")
+	if shared != nil {
+		d.sourceGlobals, d.globals, d.sequences = shared.sourceGlobals, shared.globals, shared.sequences
+		d.info.DefaultSequence = shared.defaultSequence
+	} else {
+		d.sourceGlobals = append([]uint32(nil), m.GlobalSequences...)
+		d.globals = append([]uint32(nil), m.GlobalSequences[:d.info.CompiledGlobalSequenceCount]...)
+		for i, s := range m.Sequences {
+			v := ClassicSequenceInfo{Index: uint32(i), Name: s.Name, Start: int32(s.Start), End: int32(s.End), Flags: s.Flags, Rarity: s.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
+			if v.End < v.Start {
+				return nil, riberr("SEQS倒置")
+			}
+			if s.Extent != nil {
+				v.HasExtent = true
+				v.Extent = *s.Extent
+			}
+			d.sequences = append(d.sequences, v)
+			if v.Compiled && d.info.DefaultSequence < 0 {
+				d.info.DefaultSequence = int32(i)
+			}
 		}
-		if s.Extent != nil {
-			v.HasExtent = true
-			v.Extent = *s.Extent
-		}
-		d.sequences = append(d.sequences, v)
-		if v.Compiled && d.info.DefaultSequence < 0 {
-			d.info.DefaultSequence = int32(i)
-		}
-	}
-	for _, v := range d.sequences {
-		if v.Compiled && strings.EqualFold(strings.TrimSpace(v.Name), "Stand") {
-			d.info.DefaultSequence = int32(v.Index)
-			break
+		for _, v := range d.sequences {
+			if v.Compiled && strings.EqualFold(strings.TrimSpace(v.Name), "Stand") {
+				d.info.DefaultSequence = int32(v.Index)
+				break
+			}
 		}
 	}
 	ct := func(t *Track, dim int, integer bool) (*classicTrack, error) {
@@ -399,7 +426,13 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 		}
 		d.pre2ByNode[e.NodeIndex] = int32(i)
 	}
-	d.nodePose, err = compileNodePoseDefinition(m, d.info.SourceSHA, options, d.sequences, d.globals, d.nodes, handle)
+	if shared != nil {
+		d.nodePose = shared.nodePose
+	} else if gameSource {
+		d.nodePose, err = compileGameNodePoseDefinition(m, d.info.SourceSHA, options, d.sequences, d.globals, d.nodes, handle)
+	} else {
+		d.nodePose, err = compileNodePoseDefinition(m, d.info.SourceSHA, options, d.sequences, d.globals, d.nodes, handle)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -412,6 +445,7 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 
 type ribbonCompileCounts struct {
 	nodes, emitters, keys, tracks, layers, sequences, tokens uint64
+	attachments, attachmentTracks, attachmentKeys            uint64
 	nativeKRTX8, nativeKRTX8Layout                           bool
 }
 
@@ -489,11 +523,16 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 			if uint64(base+fixed) > size {
 				return riberr("预扫属性截断")
 			}
+			beforeTracks, beforeKeys := c.tracks, c.keys
 			if err := c.trackBytes(b[base+fixed:int(size)], c.nativeKRTX8 && tag == "RIBB"); err != nil {
 				return err
 			}
 			if tag == "RIBB" {
 				c.emitters++
+			} else if tag == "ATCH" {
+				c.attachments++
+				c.attachmentTracks += c.tracks - beforeTracks
+				c.attachmentKeys += c.keys - beforeKeys
 			}
 			b = b[int(size):]
 		}
@@ -680,6 +719,9 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 		if ribWord(word, "RibbonEmitter") {
 			c.emitters++
 		}
+		if ribWord(word, "Attachment") {
+			c.attachments++
+		}
 		if ribWord(word, "Layer") {
 			c.layers++
 		}
@@ -695,6 +737,10 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 	}
 	if depth != 0 {
 		return riberr("文本括号截断")
+	}
+	if c.attachments != 0 {
+		// 文本预扫不建AST，全部实际键／轨作为附件属性的保守子集上界。
+		c.attachmentKeys, c.attachmentTracks = c.keys, c.tracks
 	}
 	return nil
 }

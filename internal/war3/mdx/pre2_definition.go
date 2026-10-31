@@ -103,6 +103,10 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	if err != nil {
 		return nil, err
 	}
+	return compilePRE2Model(m, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, nil)
+}
+
+func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, shared *gameModelCompileShared) (*PRE2Definition, error) {
 	if gameSource {
 		if err := m.gameSourceVersionError(options.Format); err != nil {
 			return nil, err
@@ -117,12 +121,17 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	if m.SequenceRarityError() != nil {
 		return nil, m.SequenceRarityError()
 	}
-	handle, err := NativeAnimationHandleRetained(m)
-	if err != nil {
-		return nil, err
+	var handle bool
+	if shared != nil {
+		handle = shared.handle
+	} else {
+		handle, err = NativeAnimationHandleRetained(m)
+		if err != nil {
+			return nil, err
+		}
 	}
 	d := &PRE2Definition{}
-	sha := sha256.Sum256(owned)
+	sha := source
 	h := sha256.New()
 	h.Write([]byte("KKWE-PRE2"))
 	h.Write(sha[:])
@@ -134,26 +143,31 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	d.info = PRE2DefinitionInfo{SourceSHA: sha, CompilerABI: PRE2CompilerABI, Format: options.Format, Target: options.Target, SourceVersion: m.SourceVersion, EmitterCount: uint32(len(m.ParticleEmitters2)), SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255), DefaultSequence: -1, HasAnimationHandle: handle, CameraDependent: rig.CameraDependent}
 	copy(d.info.Key[:], h.Sum(nil))
 	d.info.Dependencies = ClassicDependencies{PRE2: true, PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0, Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}
-	d.sourceGlobals = append([]uint32(nil), m.GlobalSequences...)
-	d.globals = append([]uint32(nil), m.GlobalSequences[:d.info.CompiledGlobalSequenceCount]...)
-	for i, seq := range m.Sequences {
-		s := ClassicSequenceInfo{Index: uint32(i), Name: seq.Name, Start: int32(seq.Start), End: int32(seq.End), Flags: seq.Flags, Rarity: seq.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
-		if s.End < s.Start {
-			return nil, p2err("序列区间倒置")
+	if shared != nil {
+		d.sourceGlobals, d.globals, d.sequences = shared.sourceGlobals, shared.globals, shared.sequences
+		d.info.DefaultSequence = shared.defaultSequence
+	} else {
+		d.sourceGlobals = append([]uint32(nil), m.GlobalSequences...)
+		d.globals = append([]uint32(nil), m.GlobalSequences[:d.info.CompiledGlobalSequenceCount]...)
+		for i, seq := range m.Sequences {
+			s := ClassicSequenceInfo{Index: uint32(i), Name: seq.Name, Start: int32(seq.Start), End: int32(seq.End), Flags: seq.Flags, Rarity: seq.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
+			if s.End < s.Start {
+				return nil, p2err("序列区间倒置")
+			}
+			if seq.Extent != nil {
+				s.HasExtent = true
+				s.Extent = *seq.Extent
+			}
+			d.sequences = append(d.sequences, s)
+			if s.Compiled && d.info.DefaultSequence < 0 {
+				d.info.DefaultSequence = int32(i)
+			}
 		}
-		if seq.Extent != nil {
-			s.HasExtent = true
-			s.Extent = *seq.Extent
-		}
-		d.sequences = append(d.sequences, s)
-		if s.Compiled && d.info.DefaultSequence < 0 {
-			d.info.DefaultSequence = int32(i)
-		}
-	}
-	for _, s := range d.sequences {
-		if s.Compiled && strings.EqualFold(strings.TrimSpace(s.Name), "Stand") {
-			d.info.DefaultSequence = int32(s.Index)
-			break
+		for _, s := range d.sequences {
+			if s.Compiled && strings.EqualFold(strings.TrimSpace(s.Name), "Stand") {
+				d.info.DefaultSequence = int32(s.Index)
+				break
+			}
 		}
 	}
 	d.plan, err = NewSkinSamplingPlan(rig.Nodes, rig.EmitterGroups, d.sourceGlobals)
@@ -289,11 +303,17 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	if len(d.publicationOrder) != len(d.emitters) {
 		return nil, p2err("源PRE2节点未完整到达发布树")
 	}
-	d.nodePose, err = compileNodePoseDefinition(m, sha, options, d.sequences, d.globals, nil, handle)
+	if shared != nil {
+		d.nodePose = shared.nodePose
+	} else if gameSource {
+		d.nodePose, err = compileGameNodePoseDefinition(m, sha, options, d.sequences, d.globals, nil, handle)
+	} else {
+		d.nodePose, err = compileNodePoseDefinition(m, sha, options, d.sequences, d.globals, nil, handle)
+	}
 	if err != nil {
 		return nil, err
 	}
-	d.info.RetainedBytes = uint64(len(owned)) + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
+	d.info.RetainedBytes = sourceBytes + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
 	if d.info.RetainedBytes > math.MaxInt64 {
 		return nil, p2err("定义保留字节超出表示")
 	}

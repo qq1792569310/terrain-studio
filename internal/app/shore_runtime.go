@@ -18,6 +18,7 @@ import (
 )
 
 type effectModel struct {
+	appearance            render.ModelAppearance
 	key                   mdx.PRE2ModelKey
 	asset                 playbackAsset
 	world                 [16]float32
@@ -61,6 +62,7 @@ type effectDocument struct {
 	schedule                  *cliff.State
 	weather                   *weatherDocument
 	objects                   map[render.ObjectID]effectModel
+	attachments               map[attachmentKey]attachmentInstance
 	scalarObjects             map[render.ObjectID]scalarObjectState
 	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
@@ -155,7 +157,7 @@ func (r *ProcessRuntime) construct(system *mdx.PRE2System, directory map[render.
 		return effectModel{}, errors.New("模型运行ID已用尽")
 	}
 	*nextModel++
-	m := effectModel{key: mdx.PRE2ModelKey{DocID: docID, ModelInstanceID: *nextModel, Generation: generation}, asset: playbackAsset{asset.Key, asset.SourceKey}, world: world, first: true, sequence: -1}
+	m := effectModel{key: mdx.PRE2ModelKey{DocID: docID, ModelInstanceID: *nextModel, Generation: generation}, asset: playbackAsset{asset.Key, asset.SourceKey}, world: world, first: true, sequence: -1, appearance: render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}}
 	if asset.PRE2 != nil {
 		prototype, err := r.prototype(system, directory, asset, random, nextPrototype)
 		if err != nil {
@@ -278,6 +280,11 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				}
 			}
 		}
+		assetsForQuote, releaseAttachments, err := r.attachmentConstructionAssets(d, assetsForQuote)
+		if err != nil {
+			return err
+		}
+		defer releaseAttachments()
 		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
 		if err != nil {
 			return err
@@ -295,6 +302,14 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		}
 		defer tx.Abort()
 		if old != nil {
+			for _, key := range orderedAttachmentKeys(old.attachments) {
+				model := old.attachments[key].model
+				if model.definition != nil {
+					if err = candidate.RetireInstance(model.key); err != nil {
+						return err
+					}
+				}
+			}
 			for _, id := range orderedEffectObjects(old.objects) {
 				m := old.objects[id]
 				if asset := old.assets[m.asset]; asset.PRE2 != nil {
@@ -321,7 +336,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil && asset.Ribbon == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil {
 				continue
 			}
 			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
@@ -329,6 +344,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				return err
 			}
 			m.ordinary, m.objectID = true, object.ID
+			m.appearance = object.Appearance
 			d.objects[object.ID] = m
 			d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 		}
@@ -341,6 +357,14 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			for _, m := range models {
 				d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 			}
+		}
+		d.attachments, err = r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, d, d.objects, d.chunks, tx)
+		if err != nil {
+			return err
+		}
+		for _, instance := range d.attachments {
+			m := instance.model
+			d.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 		}
 		if err = r.releaseUnusedPrototypes(candidate, directory, d, old); err != nil {
 			return err
@@ -560,6 +584,11 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 				}
 			}
 		}
+		assetsForQuote, releaseAttachments, err := r.attachmentConstructionAssets(d, assetsForQuote)
+		if err != nil {
+			return err
+		}
+		defer releaseAttachments()
 		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
 		if err != nil {
 			return err
@@ -627,11 +656,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil && asset.Ribbon == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil {
 				continue
 			}
 			if exists {
 				previous.world = war3ModelWorld(object.World)
+				previous.appearance = object.Appearance
 				objects[event.ID] = previous
 				continue
 			}
@@ -640,6 +670,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 				return err
 			}
 			m.ordinary, m.objectID = true, object.ID
+			m.appearance = object.Appearance
 			objects[event.ID] = m
 		}
 		chunks := map[uint32][]effectModel{}
@@ -683,6 +714,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		for index, models := range chunks {
 			proposed.chunks[index] = models
 		}
+		proposed.objects = objects
+		attachments, err := r.syncAttachments(candidate, directory, &nextPrototype, &nextModel, &proposed, objects, proposed.chunks, tx)
+		if err != nil {
+			return err
+		}
+		proposed.attachments = attachments
 		scalarBytes, err := r.measureScalarBytes(&proposed)
 		if err != nil {
 			return err
@@ -693,12 +730,17 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
 		d.objects, d.scalarObjects, d.scalarBytes = objects, scalarObjects, scalarBytes
+		d.attachments = attachments
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))
 		for id, binding := range d.bindings {
 			bindings[id] = binding
 		}
 		d.bindings = bindings
+		for _, instance := range attachments {
+			model := instance.model
+			d.bindings[model.key.ModelInstanceID] = effectBinding{model.asset, model.key.Generation, model.definition}
+		}
 		for _, model := range objects {
 			d.bindings[model.key.ModelInstanceID] = effectBinding{model.asset, model.key.Generation, model.definition}
 		}
@@ -804,6 +846,14 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 		}
 		if asset.Ribbon != nil && asset.Ribbon.Info() != previous.Ribbon.Info() {
 			return false
+		}
+		if previous.Attachments == nil != (asset.Attachments == nil) || asset.Attachments != nil && asset.Attachments.Info() != previous.Attachments.Info() || len(previous.AttachmentModels) != len(asset.AttachmentModels) {
+			return false
+		}
+		for n, binding := range asset.AttachmentModels {
+			if binding != previous.AttachmentModels[n] {
+				return false
+			}
 		}
 		if previous.NodePose == nil != (asset.NodePose == nil) || asset.NodePose != nil && asset.NodePose.Info() != previous.NodePose.Info() {
 			return false

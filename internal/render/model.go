@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"strings"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 
@@ -9,13 +10,14 @@ import (
 )
 
 type modelGPU struct {
-	geometry   rendering.SceneResourceRef
-	box        bounds
-	definition *mdx.ClassicDefinition
-	pre2       *mdx.PRE2Definition
-	ribbon     *mdx.RibbonDefinition
-	data       mdx.ClassicGeometry
-	geosets    []classicGeometryGPU
+	geometry    rendering.SceneResourceRef
+	box         bounds
+	definition  *mdx.ClassicDefinition
+	pre2        *mdx.PRE2Definition
+	ribbon      *mdx.RibbonDefinition
+	attachments *mdx.AttachmentDefinition
+	data        mdx.ClassicGeometry
+	geosets     []classicGeometryGPU
 }
 type objectGPU struct {
 	object     Object
@@ -37,13 +39,76 @@ func validateModelNodeDomain(a ModelAsset) error {
 	return nil
 }
 
+// 附件仅接受共享节点根的Game定义；缺失路径的失败边无需伪造子绑定。
+func validateAttachmentAsset(a ModelAsset) error {
+	if a.Attachments == nil {
+		if len(a.AttachmentModels) != 0 {
+			return fmt.Errorf("%w：没有附件定义却带子模型绑定", ErrInvalidInput)
+		}
+		return nil
+	}
+	if a.NodeDomain != mdx.ClassicNodeGameArithmetic || a.NodePose == nil {
+		return fmt.Errorf("%w：附件缺少Game共同节点姿态", ErrConflict)
+	}
+	info, pose := a.Attachments.Info(), a.NodePose.Info()
+	if info.SlotCount == 0 || info.SourceSHA != pose.SourceSHA || info.Format != pose.Format || info.Target != pose.Target {
+		return fmt.Errorf("%w：附件定义与节点源或目标不同", ErrConflict)
+	}
+	matchPose := func(node *mdx.NodePoseDefinition) bool {
+		if node == nil {
+			return false
+		}
+		v := node.Info()
+		return v.Key == pose.Key && v.SourceSHA == pose.SourceSHA && v.Format == pose.Format && v.Target == pose.Target
+	}
+	if !matchPose(a.Attachments.NodePoseDefinition()) {
+		return fmt.Errorf("%w：附件节点计划不同", ErrConflict)
+	}
+	if a.Definition != nil {
+		v := a.Definition.Info()
+		if v.SourceSHA != info.SourceSHA || v.Format != info.Format || v.Target != info.Target || !matchPose(a.Definition.NodePoseDefinition()) {
+			return fmt.Errorf("%w：附件与主网格不是同源共同姿态", ErrConflict)
+		}
+	}
+	if a.PRE2 != nil {
+		v := a.PRE2.Info()
+		if v.SourceSHA != info.SourceSHA || v.Format != info.Format || v.Target != info.Target || !matchPose(a.PRE2.NodePoseDefinition()) {
+			return fmt.Errorf("%w：附件与PRE2不是同源共同姿态", ErrConflict)
+		}
+	}
+	if a.Ribbon != nil {
+		v := a.Ribbon.Info()
+		if v.SourceSHA != info.SourceSHA || v.Format != info.Format || v.Target != info.Target || !matchPose(a.Ribbon.NodePoseDefinition()) {
+			return fmt.Errorf("%w：附件与RIBB不是同源共同姿态", ErrConflict)
+		}
+	}
+	slots := a.Attachments.Slots()
+	if uint64(len(slots)) != uint64(info.SlotCount) {
+		return fmt.Errorf("%w：附件源槽数量不同", ErrConflict)
+	}
+	for i, slot := range slots {
+		if slot.Ordinal != uint32(i) {
+			return fmt.Errorf("%w：附件源槽不按原序排列", ErrConflict)
+		}
+	}
+	for i, binding := range a.AttachmentModels {
+		if binding.Asset == (AssetKey{}) || binding.SourceKey == (LogicalSourceKey{}) || int(binding.SourceOrdinal) >= len(slots) || strings.TrimSpace(slots[binding.SourceOrdinal].Path) == "" || i > 0 && a.AttachmentModels[i-1].SourceOrdinal >= binding.SourceOrdinal {
+			return fmt.Errorf("%w：附件子模型绑定为空、重复、错序或引用空槽", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
 func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRef) (bounds, error) {
 	var b bounds
 	if err := validateModelNodeDomain(m); err != nil {
 		return b, err
 	}
-	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) {
-		return b, fmt.Errorf("%w：模型没有主网格、PRE2或RIBB消费者", ErrInvalidInput)
+	if err := validateAttachmentAsset(m); err != nil {
+		return b, err
+	}
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) && (m.Attachments == nil || m.Attachments.Info().SlotCount == 0) {
+		return b, fmt.Errorf("%w：模型没有主网格、PRE2、RIBB或附件消费者", ErrInvalidInput)
 	}
 	if err := validateRibbonAsset(m); err != nil {
 		return b, err

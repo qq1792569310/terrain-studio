@@ -3,6 +3,47 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R77 附件模型与共同姿态（计划合同）
+
+[R77计划](R77-ATTACHMENT-PLAN.md)与[根裁定](../tmp/r77-attachments-20261031/root/interface-decision-r0.json)明确非空ATCH.Path真实child／正常嵌套，空Path仅挂点，纯ATCH父不造几何；根已审定并授38路径完整实现，以下合同尚待实现与集中验收，不冒当前已画。
+
+Game冷body预扫预付后唯一调用`mdx.CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (GameModelDefinitions, error)`。固定结果Classic／PRE2／Ribbon／Attachments／NodePose；一次完整parse后from-Model核共享同一个NodePoseDefinition指针，不再各编一份后覆盖。缺消费者为nil，坏段不当缺段，纯空挂点也有真实metadata；原Target／版本／native8／Legacy门与DNC入口保持。仅普通Game实际含ATCH槽的needed计划追加game-attachment-needed-v1／源序roots，无ATCH与DNC原key保持。
+
+AttachmentDefinition的Info含Key／SourceSHA、CompilerABI uint32、Format／Target／SourceVersion、Slot／SEQS／GLBS及compiled计数、DefaultSequence／CameraDependent／Dependencies／RetainedBytes。CompilerABI由新attachment.go的AttachmentCompilerABI常量给定（初版1），C纯ATCH canonical从该Info取consumer ABI，不借ClassicCompilerABI；Info.Key仍为独立附件tag／真实源／共同pose。Slots／Sequences／GlobalSequences给自有副本，NodePoseDefinition给共同不可变根。`AttachmentSlot{Ordinal, NodeIndex, AttachmentID uint32; Path string}`保源序；`AttachmentSample{Ordinal uint32; World ClassicMatrix48; Visibility float32}`由`Sample(pose *NodePoseResult) ([]AttachmentSample,error)`回本次自有slice，只借同源已发布Game pose的NodeWorld／Time／GLBS，不自行Prepare或证明外层事件身份。`SampleQuote() (resultBytes, workspaceBytes, workSteps uint64, err error)`沿现票据先付后分配；缺轨／compiled0／当前序列无键按V3政策raw1，A不持新时钟／native left／F。
+
+render.ModelAsset加`Attachments *mdx.AttachmentDefinition`及`AttachmentModels []AttachmentModelBinding`，binding为`SourceOrdinal uint32; Asset AssetKey; SourceKey LogicalSourceKey`。按源序只绑成功非空child，冷校验核实际模型／Source全目录，拥有副本并参与身份／恢复报价；不新增DerivedModelFrame字段或假三角。body cache不存颜色绑定，canonical含有序child Asset／Source，RuntimeSourceKey仍父实际源；R75有效色逐层传给child自己的三贴图绑定，不继承父纹理覆写。
+
+每父每事件只一次共同NodePose供四消费者；child复用现playbackAnchor，首次取实际发布timeline，独立Stand／默认有效序列。AttachmentSample.World已含父World，展开后不重乘父／DefinitionScale／pivot；DerivedModelFrame与observer才一次war3ModelWorld换轴，EffectiveScale只作列长normal提示。普通根／原岸浪根／源ordinal稳定DFS，DrawnShoreInstances与shore身份／family只取岸浪子集。移动保child身份／anchor，隐藏保状态；删除／换代退休，Undo按现add生成新child，不复活旧FX；同Doc暖／重送只Reframe，不重积分／抽随机。
+
+finite raw KATV先clamp[0,1]，effectiveOpacity按`byte(float32(parentEffectiveOpacity)*clamped)`逐层截断（255×.5=127，再×.5=63），同byte给scalar与Appearance，不重复烘焙RGB。KATV<=0、祖先附件隐藏、父有效Appearance.opacity==0或本级effectiveOpacity==0时排除DerivedModels／PRE2DrawModels／RibbonDrawModels，逻辑ID／generation／clock／pose／FX继续；GEOA／KMTA自身透明不等于全父隐藏，renderer token不作稳定身份。非finite失败保旧接纳，中间值只承GEOS、FX连续全blend非首版前置。
+
+现EffectSnapshot仅加以下定长纯值；稳定DFS前8／有效前缀及显式截断，总数不截。8不是实际子树上限，World／Drawn不冒GPU读回；沿现Doc／Revision／Order／PosePublishSerial与完成票据核同事件，不增route／token：
+
+```go
+AttachmentInstances, DrawnAttachmentInstances uint64
+AttachmentSampleCount uint32
+AttachmentSamples [8]AttachmentObservation
+AttachmentSamplesTruncated bool
+
+type AttachmentObservation struct {
+    ParentKind string
+    ParentHandle editdoc.Handle
+    ParentModelInstanceID, ParentGeneration uint64
+    SourceOrdinal uint32
+    ModelInstanceID, Generation uint64
+    Asset render.AssetKey
+    SourceKey render.LogicalSourceKey
+    World [16]float32
+    Sequence, FrameMS int32
+    GlobalElapsedMS uint32
+    Visibility float32
+    Opacity uint8
+    Drawn bool
+}
+```
+
+ParentKind为ordinary／derived，嵌套附件父属derived；World是实际已接纳Y-up值，Visibility保本槽raw KATV。精确新定义与目录均先付后分配，隐藏实例也入roots／work，state/result逐实例、串行scratch按阶段峰值，inclusive Retained不冒唯一物理内存，不建预算族。Save无child／clock writer；冻结H＋Move(+128X)→Delete→Undo→Redo→Undo后的净写集为DOO／W3E／WPM，保其余units／模型贴图与未写成员，实际字节由独立审计判定。跨SaveAs不强等逻辑键，当前阶段只见施工表。
+
 ## R76 Game无BONE的WORLD预览政策
 
 [R76合同](R76-NOBONE-PREVIEW-PLAN.md)仅对明确`ClassicNodeGameArithmetic`且实际BoneCount0的GEOS复用现`ClassicNoAnimationTree`→实例WORLD。蒙皮路径选择语义为`HasAnimationHandle && (BoneCount != 0 || NodeDomain != ClassicNodeGameArithmetic)`；有BONE及Legacy／其它原域的严格绑定检查不变，不从材质域、版本或文件扩展名猜Game。

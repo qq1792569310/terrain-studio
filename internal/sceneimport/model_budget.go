@@ -476,7 +476,7 @@ func (i *importer) billShoreSlots(slots []ShoreSlot, stage *modelPreparationStag
 func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	b := i.modelBank()
 	additions := map[any]uint64{}
-	tracked := asset.PRE2 != nil || asset.Ribbon != nil || shore
+	tracked := asset.PRE2 != nil || asset.Ribbon != nil || asset.Attachments != nil || shore || len(i.attachmentLoadStack) != 0
 	if tracked && asset.Definition != nil {
 		additions[asset.Definition] = asset.Definition.Info().RetainedBytes
 	}
@@ -485,6 +485,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	}
 	if asset.Ribbon != nil {
 		additions[asset.Ribbon] = asset.Ribbon.Info().RetainedBytes
+	}
+	if asset.Attachments != nil {
+		additions[asset.Attachments] = asset.Attachments.Info().RetainedBytes
 	}
 	textures := map[render.AssetKey]bool{}
 	for _, v := range asset.Textures {
@@ -547,6 +550,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 		}
 		if p := unsafe.SliceData(asset.RibbonTextures); p != nil {
 			additions[p] = uint64(cap(asset.RibbonTextures)) * uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))
+		}
+		if p := unsafe.SliceData(asset.AttachmentModels); p != nil && cap(asset.AttachmentModels) != 0 {
+			additions[p] = uint64(cap(asset.AttachmentModels)) * uint64(unsafe.Sizeof(render.AttachmentModelBinding{}))
 		}
 		if p := unsafe.SliceData(asset.Unsupported); p != nil {
 			additions[p] = uint64(cap(asset.Unsupported)) * uint64(unsafe.Sizeof(render.UnsupportedFeature{}))

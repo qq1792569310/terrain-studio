@@ -31,6 +31,10 @@ type ShoreMaintenanceEvent struct {
 }
 
 type EffectSnapshot struct {
+	AttachmentInstances, DrawnAttachmentInstances         uint64
+	AttachmentSampleCount                                 uint32
+	AttachmentSamples                                     [8]AttachmentObservation
+	AttachmentSamplesTruncated                            bool
 	Weather                                               WeatherSnapshot
 	Ribbon                                                RibbonRuntimeSnapshot
 	Present                                               bool
@@ -64,6 +68,10 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 	parts = append(parts, terrainMemoryPart{uint64(len(d.objects)), uint64(unsafe.Sizeof(mdx.ModelPublicationInfo{})) + uint64(unsafe.Sizeof(render.ObjectID{})) + 128}, terrainMemoryPart{1, uint64(unsafe.Sizeof(effectFrameBundle{}))})
 	for _, m := range d.objects {
 		parts = append(parts, terrainMemoryPart{uint64(cap(m.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
+	}
+	parts = append(parts, terrainMemoryPart{uint64(len(d.attachments)), uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + 128})
+	for _, instance := range d.attachments {
+		parts = append(parts, terrainMemoryPart{uint64(cap(instance.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 	}
 	for _, models := range d.chunks {
 		parts = append(parts, terrainMemoryPart{uint64(cap(models)), uint64(unsafe.Sizeof(effectModel{}))})
@@ -283,7 +291,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 						return e
 					}
 				}
-				if e = d.prepareDerivedScalar(&model, modelTime, stamp.PosePublishSerial); e != nil {
+				if e = d.prepareDerivedScalar(&model, modelTime, stamp.PosePublishSerial, 255); e != nil {
 					return e
 				}
 				models[n] = model
@@ -338,6 +346,17 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
+		shoreDrawn := len(derived)
+		attachments, derived, attachmentSamples, e := d.prepareAttachments(candidate, plan, clock, objects, chunks, derived, ribbonStamp(stamp), view.NativeCamera, frozen)
+		if e != nil {
+			return e
+		}
+		for _, instance := range attachments {
+			model := instance.model
+			if instance.drawn && model.definition != nil {
+				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
+			}
+		}
 		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
 		if e != nil {
 			return e
@@ -356,13 +375,16 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				currentModels[model.key.ModelInstanceID] = true
 			}
 		}
+		for _, instance := range attachments {
+			currentModels[instance.model.key.ModelInstanceID] = true
+		}
 		for id, binding := range d.bindings {
 			key := mdx.PRE2ModelKey{DocID: d.docID, ModelInstanceID: id, Generation: binding.generation}
 			if currentModels[id] || candidate.ModelReferences(key) > 0 {
 				bindings[id] = binding
 			}
 		}
-		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks)
+		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments)
 		if e != nil {
 			return e
 		}
@@ -404,9 +426,13 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 					add(m)
 				}
 			}
+			for _, instance := range attachments {
+				add(instance.model)
+			}
 		}
 		proposed := *d
 		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
+		proposed.attachments = attachments
 		scalarBytes, e := r.measureScalarBytes(&proposed)
 		if e != nil {
 			return e
@@ -415,6 +441,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		r.system = candidate
 		r.poseSerial++
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
+		d.attachments = attachments
 		d.scalarObjects, d.reframe = scalarObjects, false
 		d.scalarBytes = scalarBytes
 		d.poseSuspended = false
@@ -426,7 +453,8 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		input.ScalarResults = scalarResults
 		input.Weather = freezeWeather(d, stamp)
 		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
-		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(len(derived)), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
+		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
+		attachmentSnapshot(&status, attachments, attachmentSamples)
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated

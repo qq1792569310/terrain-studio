@@ -94,6 +94,9 @@ func (i *importer) modelGameShore(profile *Profile) (render.ModelAsset, modelReq
 
 // 纯FX缓存只持canonical物理正文；正式Game请求返回独立节点及实际效果策略view。
 func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
+	if model.NodeDomain == mdx.ClassicNodeGameArithmetic {
+		return model
+	}
 	model.NodeDomain = mdx.ClassicNodeGameArithmetic
 	model.NodePose = modelNodePoseDefinition(model)
 	model.SourceKey = render.GameClassicNodeSourceKey(model.SourceKey)
@@ -122,6 +125,9 @@ func modelNodePoseDefinition(model render.ModelAsset) *mdx.NodePoseDefinition {
 	}
 	if model.PRE2 != nil {
 		return model.PRE2.NodePoseDefinition()
+	}
+	if model.Attachments != nil {
+		return model.Attachments.NodePoseDefinition()
 	}
 	return nil
 }
@@ -237,7 +243,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		cacheKey += fmt.Sprintf("|team-color=%d", profile.teamColor)
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
-		if profile.teamColorKnown && gameSource && model.Definition == nil {
+		if gameSource && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
 		}
 		return model, evidence, nil
@@ -252,10 +258,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	body, bodyKnown := i.modelCache[bodyKey]
-	bodyKnown = bodyKnown && profile.teamColorKnown
+	bodyKnown = bodyKnown && (profile.teamColorKnown || gameSource && body.Attachments != nil)
 	var definition *mdx.ClassicDefinition
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
+	var attachments *mdx.AttachmentDefinition
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
@@ -271,7 +278,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return render.ModelAsset{}, evidence, err
 		}
 		if gameSource {
-			definition, err = mdx.CompileClassicGameNodeArithmeticNativeKRTX8(data, options)
+			var compiled mdx.GameModelDefinitions
+			compiled, err = mdx.CompileGameModelNativeKRTX8(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
+			definition, particle, ribbon, attachments = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments
 		} else {
 			definition, err = mdx.CompileClassic(data, options, domain)
 		}
@@ -282,7 +291,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			info := definition.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 		}
-		if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
+		if !gameSource && (dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0) {
 			budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
 			if gameSource {
 				ribbon, err = mdx.CompileRibbonGameNativeKRTX8(data, options, budget)
@@ -297,7 +306,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 				dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 			}
 		}
-		if dependencies.PRE2 || definition == nil && ribbon == nil {
+		if !gameSource && (dependencies.PRE2 || definition == nil && ribbon == nil) {
 			if gameSource {
 				particle, err = mdx.CompilePRE2GameNativeKRTX8(data, options)
 			} else {
@@ -315,8 +324,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			particle = nil
 			dependencies.PRE2 = false
 		}
-		if definition == nil && particle == nil && ribbon == nil {
-			return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
+		if definition == nil && particle == nil && ribbon == nil && attachments == nil {
+			return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB/ATCH消费者")
 		}
 		if definition != nil {
 			actualTyped += definition.Info().RetainedBytes
@@ -327,12 +336,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if ribbon != nil {
 			actualTyped += ribbon.Info().RetainedBytes
 		}
+		if attachments != nil {
+			actualTyped += attachments.Info().RetainedBytes
+		}
 		if actualTyped > compileQuote.WorkspacePeakUpper {
 			return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
 		}
 		i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	} else {
-		definition, particle, ribbon = body.Definition, body.PRE2, body.Ribbon
+		definition, particle, ribbon, attachments = body.Definition, body.PRE2, body.Ribbon, body.Attachments
 		if definition != nil {
 			info := definition.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
@@ -352,6 +364,22 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if ribbon != nil {
 			actualTyped += ribbon.Info().RetainedBytes
 		}
+		if attachments != nil {
+			actualTyped += attachments.Info().RetainedBytes
+		}
+	}
+	if definition != nil {
+		info := definition.Info()
+		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+	} else if ribbon != nil {
+		info := ribbon.Info()
+		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+	} else if particle != nil {
+		info := particle.Info()
+		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+	} else if attachments != nil {
+		info := attachments.Info()
+		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 	}
 	// ExportGeometry与三个需求getter均为自有副本；在调用前保其旧新同时上界。
 	exportUpper, quoteErr := modelMul(actualTyped, 2)
@@ -363,7 +391,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	defer i.modelStage.release(exportUpper)
 
-	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
+	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	declaration := fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile))
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
@@ -399,7 +427,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return render.ModelAsset{}, evidence, errors.New("Game模型缺少同源共同节点定义")
 		}
 		poseKey := result.NodePose.Info().Key
-		var poses [3]*mdx.NodePoseDefinition
+		var poses [4]*mdx.NodePoseDefinition
 		if definition != nil {
 			poses[0] = definition.NodePoseDefinition()
 		}
@@ -408,6 +436,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 		if ribbon != nil {
 			poses[2] = ribbon.NodePoseDefinition()
+		}
+		if attachments != nil {
+			poses[3] = attachments.NodePoseDefinition()
 		}
 		for _, pose := range poses {
 			if pose != nil && pose.Info().Key != poseKey {
@@ -419,8 +450,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
 	d := dependencies
-	if d.PREM || d.Attachments || d.LocalLights || d.Events || d.Sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.Attachments, d.LocalLights, d.Events, d.Sounds))
+	if d.PREM || d.Attachments && attachments == nil || d.LocalLights || d.Events || d.Sounds {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.Attachments && attachments == nil, d.LocalLights, d.Events, d.Sounds))
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
@@ -456,6 +487,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		info := ribbon.Info()
 		canonical.Write(info.Key[:])
 		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
+	}
+	if attachments != nil {
+		info := attachments.Info()
+		canonical.Write(info.Key[:])
+		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
+		result.AttachmentModels, err = i.attachmentModels(actual, profile, attachments, &canonical, &result.Unsupported)
+		if err != nil {
+			return render.ModelAsset{}, evidence, err
+		}
 	}
 	preparedTextures := map[uint32]render.ModelTextureBinding{}
 	for _, requirement := range requirements {
@@ -522,7 +562,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if i.modelCache == nil {
 		i.modelCache = map[string]render.ModelAsset{}
 	}
-	if definition == nil && !profile.teamColorKnown {
+	if definition == nil && attachments == nil && !profile.teamColorKnown {
 		legacyEligible := !gameSource || format == mdx.ClassicTextMDL
 		if !legacyEligible && particle != nil {
 			legacyEligible = particle.Info().SourceVersion == 800
@@ -536,8 +576,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	i.modelCache[cacheKey] = result
-	if profile.teamColorKnown {
-		i.modelCache[bodyKey] = result
+	if profile.teamColorKnown || attachments != nil {
+		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, NodePose: modelNodePoseDefinition(result)}
 	}
 	if gameSource && definition == nil {
 		return gameNodeFXView(result), evidence, nil
@@ -641,6 +681,17 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		}
 		if old.Ribbon != nil && old.Ribbon.Info() != m.Ribbon.Info() {
 			return errors.New("同文档恢复Ribbon定义改变")
+		}
+		if old.Attachments == nil != (m.Attachments == nil) || old.Attachments != nil && old.Attachments.Info() != m.Attachments.Info() {
+			return errors.New("同文档恢复附件定义改变")
+		}
+		if len(old.AttachmentModels) != len(m.AttachmentModels) {
+			return errors.New("同文档恢复附件绑定数改变")
+		}
+		for n, binding := range old.AttachmentModels {
+			if binding != m.AttachmentModels[n] {
+				return errors.New("同文档恢复附件实际子来源改变")
+			}
 		}
 		if len(old.Textures) != len(m.Textures) || len(old.PRE2Textures) != len(m.PRE2Textures) || len(old.RibbonTextures) != len(m.RibbonTextures) {
 			return errors.New("同文档恢复完整源层绑定数改变")

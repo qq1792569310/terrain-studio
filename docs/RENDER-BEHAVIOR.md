@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## R77 真实附件与嵌套（计划边界）
+
+[R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
+
+finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得127、再乘.5得63，同byte供scalar与Appearance；非finite失败保旧接纳。KATV<=0、祖先附件隐藏、父有效opacity==0或本级截断byte==0均从GEOS／两FX draw三名单排除子树，逻辑ID／clock／pose／FX继续；GEOA／KMTA自身透明不能当全父隐藏。可见后不重生，不要求renderer token稳定；删后Undo按现add新建child而非复活退休FX。中间GEOS沿现blend消费，FX只承0／1门控，不冒全blend连续淡化。旧岸浪分母／来源／flight与预算保持，冷body只存四定义共同根，颜色绑定独占逻辑view。根已审定并授完整实现，尚待实现与集中验收；实际已验能力仍按[.50限定报告](ACCEPTANCE-0.17.50.md)，不将计划当已画或原生factory已证。
+
 ## R76 Game骨0几何的WORLD覆盖政策
 
 [R76合同](R76-NOBONE-PREVIEW-PLAN.md)以V3预览政策准入明确Game节点域且实际BoneCount0的GEOS，沿现`ClassicNoAnimationTree`将真实几何交实例WORLD；不把原MTGC／MATS／GNDX当骨蒙皮，不造Bone／HELP palette或替身。原组字段保冷导出，有BONE及Legacy严格检查不变；HANIM、材质／GEOA／TXAN、NodePose与真实PRE2／RIBB仍采样／发布，几何WORLD不等于把动画／效果置静态。

@@ -381,7 +381,52 @@ type modelSourceGPU struct {
 	ribbonTextures map[ribbonLayerKey]RibbonTextureBinding
 }
 
+// 仅在完整冷目录核子来源；同一内容身份不得指向不同有序绑定。
+func validateAttachmentCatalog(assets []ModelAsset) error {
+	hasAttachments := false
+	for _, a := range assets {
+		if a.Attachments != nil || len(a.AttachmentModels) != 0 {
+			hasAttachments = true
+			break
+		}
+	}
+	if !hasAttachments {
+		return nil
+	}
+	bySource := make(map[modelSourceID]bool, len(assets))
+	byAsset := make(map[AssetKey][]AttachmentModelBinding, len(assets))
+	for _, a := range assets {
+		if err := validateAttachmentAsset(a); err != nil {
+			return err
+		}
+		bySource[modelSourceID{a.Key, a.SourceKey}] = true
+		if old, ok := byAsset[a.Key]; ok {
+			if len(old) != len(a.AttachmentModels) {
+				return fmt.Errorf("%w：同模型内容的附件绑定数量不同", ErrConflict)
+			}
+			for i := range old {
+				if old[i] != a.AttachmentModels[i] {
+					return fmt.Errorf("%w：同模型内容的附件有序绑定不同", ErrConflict)
+				}
+			}
+		} else {
+			byAsset[a.Key] = a.AttachmentModels
+		}
+	}
+	for _, a := range assets {
+		for _, binding := range a.AttachmentModels {
+			if !bySource[modelSourceID{binding.Asset, binding.SourceKey}] {
+				return fmt.Errorf("%w：附件引用未登记子模型来源", ErrConflict)
+			}
+		}
+	}
+	return nil
+}
+
 func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
+	if err := validateAttachmentCatalog(assets); err != nil {
+		return err
+	}
 	actual := make(map[AssetKey]TextureAsset, len(textures))
 	models := make(map[LogicalSourceKey]AssetKey)
 	runtimes := make(map[LogicalSourceKey]mdx.ClassicDefinitionKey)
@@ -409,6 +454,8 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 				definition = a.Definition.NodePoseDefinition()
 			case a.PRE2 != nil:
 				definition = a.PRE2.NodePoseDefinition()
+			case a.Attachments != nil:
+				definition = a.Attachments.NodePoseDefinition()
 			}
 			if a.NodePose == nil || definition == nil || a.NodePose.Info().Key != definition.Info().Key {
 				return fmt.Errorf("%w：Game模型缺少同源节点姿态定义", ErrConflict)
@@ -607,6 +654,7 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 	out := &modelSourceGPU{asset: a, gpu: gpu, textures: make(map[uint32]ModelTextureBinding), pre2Textures: make(map[uint32]ModelTextureBinding)}
 	out.asset.Textures = append([]ModelTextureBinding(nil), a.Textures...)
 	out.asset.PRE2Textures = append([]PRE2TextureBinding(nil), a.PRE2Textures...)
+	out.asset.AttachmentModels = append([]AttachmentModelBinding(nil), a.AttachmentModels...)
 	out.asset.Unsupported = append([]UnsupportedFeature(nil), a.Unsupported...)
 	for _, b := range a.Textures {
 		if _, ok := out.textures[b.TextureID]; ok {
@@ -694,7 +742,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			}
 		}
 	}
-	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, data: g, box: b}
+	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, data: g, box: b}
 	for _, geo := range g.Geosets {
 		if len(geo.Vertices) == 0 || len(geo.Vertices)%3 != 0 || len(geo.Normals) != len(geo.Vertices) {
 			return nil, fmt.Errorf("%w：GEOS %d顶点/normal正文", ErrInvalidInput, geo.ID)
@@ -863,5 +911,5 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 }
 
 func sameSourceDefinition(a, b ModelAsset) bool {
-	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2}, b) && bytes.Equal(a.Key[:], b.Key[:])
+	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments}, b) && bytes.Equal(a.Key[:], b.Key[:])
 }

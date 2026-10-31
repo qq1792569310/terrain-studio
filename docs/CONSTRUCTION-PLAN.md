@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76／0.17.50限定验收](ACCEPTANCE-0.17.50.md)通过：Game骨0 WORLD明确V3政策、材质／FX及作者／历史／暖保存／新PID冷开闭环。R76源码冻结，下一步只审附件合同与范围；覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动。 |
-| 版本 | 实际[.50产品r5](../tmp/r76-preplaced-dead-20261031/root/product-build-r5/build-result.json)来源55db2825f7f281e0f0da5a840089bd9345182b2f clean，21754368B／UTC ticks639290531079735393，CLI／PE .50／AMD64，source.preserved=true。28仅test／docs变化，[复用r5](../tmp/r76-preplaced-dead-20261031/root/product-r5-reuse-r0.json)未重建；维护提交不替换来源。 |
-| 阶段 | main-r6完成合法H／UndoRedo至rev4、同Doc暖Scene2／global900／Save1；同EXE新PID冷开completed=true、rev1／Save0／newPIDColdCount1，1147成员独立审计与两代来源PNG复核通过。所有本轮自启进程严格停止；限定验收不冒原生factory／全像素／性能或完整覆盖通过。 |
-| 基线提交 | 实现／产品为55db2825f7f281e0f0da5a840089bd9345182b2f；夹具修复28b7d5d5b9b7e3698db600315efc275e9fe28cf0，仅测试／文档。各分批验证与e0／55db图像保真实来源，r2输入／expected不改，不相加冒一次全源执行。 |
-| 允许的未提交改动 | 本次仅新增ACCEPTANCE-0.17.50及维护CONSTRUCTION／R76计划／RENDER-BEHAVIOR／INTERFACES／README六文档；不动源码、旧封存、AGENTS或版本标签，不预填维护提交SHA。 |
-| 本批白名单 | R76实现累计25路径已存，本次只有上述六份验收维护文档；附件方案仅准备，尚无后继源授权／R77版本。R76合同与证据范围见[限定报告](ACCEPTANCE-0.17.50.md)。 |
-| 下一步 | 根审[已准备的附件方案](../tmp/r76-preplaced-dead-20261031/a/attachment-next-plan-r0.md)，先定合同／范围／直接验证集合，再另授施工；R76源码冻结，不将E1—E3精细余证作整体绘制前置。PREM、附件／可视事件、一般局部灯及type0对象影子继续分域推进。 |
-| 禁做项 | owner不改产品、不运行Go／格式／测试／工具／产品／Git；根仅串行核暂存并保存验收检查点。无config读写stat／hash／清理／原PE新采／派生；不改旧产物／失败／冻结expected，不抬阈值或改scope，不自行授附件源／建R77。 |
-| 待证假设 | 原生factory WORLD、全部stock NoBone及全原机视觉未证；本轮明确V3政策与受控源闭环不外推完整覆盖。PREM／附件／一般局部灯／type0影子未实现，预置死亡按真实源核，不由三条LOSBlocker或Life0冒漏画；完整游戏死亡状态机非当前门槛。 |
-| 最近验证 | Author四父CPU／race各16有效终态，按55db Doc三父12＋28 R6父4分批；旧14不能加新4。main-r6 Save1、reopen-r0新PID冷Save0与独立审计／六PNG根查看／严格Stop通过，原件及来源见[.50报告](ACCEPTANCE-0.17.50.md)。其余NoBone33及M／held保各原范围。清理尝试0，证据／产物保留，不称清理完成。 |
+| 轮次 | [R77真实附件与正常嵌套](R77-ATTACHMENT-PLAN.md)完整实现已落盘：非空Path真实child、共同NodePose、独立clock与显隐完整链；覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动。 |
+| 版本 | 拟0.17.51待构建，三处版本源码已列整批授权；实际仍[.50／R76产品](ACCEPTANCE-0.17.50.md)55db／r5，28仅test／docs、复用未重建。新计划／维护提交不替换实际来源。 |
+| 阶段 | 38路径完整实现＋3处直接修复已保存为实现检查点：带RIBB父附件采样改取本帧ribbon发布pose；cliff等无地面三角格的单位按W3E角点插值后仍叠加飞行高度；单位暖恢复递归登记附件子树。四包直接CPU父通过（mdx／render／sceneimport／app），race、0.17.51产品构建与HTTP作者／保存冷开待做。 |
+| 基线提交 | R76验收b3ecda8已保存clean，为本计划起点；实际.50构建／分批验证及PNG仍按[旧报告](ACCEPTANCE-0.17.50.md)来源，不重贴本轮SHA。 |
+| 允许的未提交改动 | 无；R77后续只剩race／产品构建／HTTP验收与其修复。不动AGENTS／旧封存／版本标签。 |
+| 本批白名单 | 已批38路径精确见[R77 §5](R77-ATTACHMENT-PLAN.md#5-接口与38路径白名单)，含版本.51三处；无shader／packet连续FX写集，不越本批路径或新增框架。 |
+| 下一步 | 收race结果；按build.ps1构建0.17.51，复用R76 HTTP工具跑附件显隐／作者／Save冷开。并行启动剩余渲染缺口：type0对象影子＋ubersplat地形image层、PREM、一般局部灯，各自计划随实现同检查点保存。 |
+| 禁做项 | 产品owner仅在已授路径完整实施，维护owner不改源、不运行Go／格式／函数／产品／Git，根串行Git与集中验收。无config读写stat／hash／清理／原PE新采／派生；不改旧证据／产物，不造框架／假网格／shader GPU大矩阵，不预填新构建／验证通过。 |
+| 待证假设 | 一次parse四定义同NodePose指针、真实递归／颜色view、独立child时钟、World不重乘且换轴一次、KATV与有效opacity零三名单门控须全链承证；GEOA／KMTA透明独立。固定8条只是observer，非实际子树上限；暖Save冷建待验。FX连续全blend／原生factory精细E1—E3非首版前置，旧岸浪分母保持。 |
+| 最近验证 | 2026-11-01：mdx 7父（R77三新＋R46两＋R73＋R76）、render 5父、sceneimport 4父（R77／R76／R75／R16）、app 7父（R77／R76／R75两／R16两）CPU通过；R30／R45布局与报价断言在HEAD b3ecda8同样失败，属旧夹具漂移、非本轮回归。race进行中。 |
 
 ## 本次维护更正记录
 

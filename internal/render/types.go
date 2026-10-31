@@ -363,8 +363,17 @@ type ModelAsset struct {
 	PRE2Textures            []PRE2TextureBinding
 	Ribbon                  *mdx.RibbonDefinition
 	RibbonTextures          []RibbonTextureBinding
+	Attachments             *mdx.AttachmentDefinition
+	AttachmentModels        []AttachmentModelBinding
 	Textures                []ModelTextureBinding
 	Unsupported             []UnsupportedFeature
+}
+
+// 仅为成功载入的非空附件路径保存原槽序和子模型逻辑来源。
+type AttachmentModelBinding struct {
+	SourceOrdinal uint32
+	Asset         AssetKey
+	SourceKey     LogicalSourceKey
 }
 
 // emitter自身ReplaceableID可覆盖同一TEXS，不能并入主网格TextureID目录。

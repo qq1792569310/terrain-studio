@@ -120,6 +120,16 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 			return err
 		}
 	}
+	if asset.Attachments != nil {
+		if err := c.own(asset.Attachments, asset.Attachments.Info().RetainedBytes); err != nil {
+			return err
+		}
+	}
+	if pointer := unsafe.SliceData(asset.AttachmentModels); pointer != nil && cap(asset.AttachmentModels) != 0 {
+		if err := c.own(pointer, uint64(cap(asset.AttachmentModels))*uint64(unsafe.Sizeof(render.AttachmentModelBinding{}))); err != nil {
+			return err
+		}
+	}
 	for _, texture := range record.textures {
 		for _, level := range texture.Levels {
 			pointer := unsafe.SliceData(level.Pixels)
@@ -279,7 +289,7 @@ func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, erro
 	}
 	for _, object := range p.Scene.Objects {
 		key := playbackAsset{object.Asset, object.ModelSourceKey}
-		if (byAsset[key].PRE2 != nil || byAsset[key].Ribbon != nil) && !object.ShadowOnly {
+		if (byAsset[key].PRE2 != nil || byAsset[key].Ribbon != nil || byAsset[key].Attachments != nil) && !object.ShadowOnly {
 			wanted[key] = true
 		}
 	}
@@ -309,6 +319,23 @@ func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, erro
 			}
 		}
 	}
+	var roots []playbackAsset
+	for key := range wanted {
+		roots = append(roots, key)
+	}
+	var children func(playbackAsset)
+	children = func(key playbackAsset) {
+		for _, binding := range byAsset[key].AttachmentModels {
+			child := playbackAsset{binding.Asset, binding.SourceKey}
+			if !wanted[child] {
+				wanted[child] = true
+				children(child)
+			}
+		}
+	}
+	for _, key := range roots {
+		children(key)
+	}
 	return wanted, nil
 }
 
@@ -318,13 +345,22 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 		return err
 	}
 	seen := map[playbackAsset]bool{}
-	add := func(asset render.ModelAsset) error {
+	var add func(render.ModelAsset) error
+	add = func(asset render.ModelAsset) error {
 		key := playbackAsset{asset.Key, asset.SourceKey}
 		if seen[key] {
 			return nil
 		}
 		seen[key] = true
-		return quoted.asset(asset, nil, d.textures)
+		if err := quoted.asset(asset, nil, d.textures); err != nil {
+			return err
+		}
+		for _, binding := range asset.AttachmentModels {
+			if err := add(d.assets[playbackAsset{binding.Asset, binding.SourceKey}]); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	for _, plan := range plans {
 		for _, cell := range plan {
@@ -339,7 +375,7 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 	}
 	for _, object := range objects {
 		asset := d.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
-		if asset.PRE2 != nil || asset.Ribbon != nil {
+		if asset.PRE2 != nil || asset.Ribbon != nil || asset.Attachments != nil {
 			if err = add(asset); err != nil {
 				return err
 			}
@@ -415,6 +451,14 @@ func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) e
 		candidate, err := r.beginEffects(mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, TerrainOrder: d.terrainOrder, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}, 0, 0)
 		if err != nil {
 			return err
+		}
+		for _, key := range orderedAttachmentKeys(d.attachments) {
+			model := d.attachments[key].model
+			if model.definition != nil {
+				if err = candidate.RetireInstance(model.key); err != nil {
+					return err
+				}
+			}
 		}
 		for _, id := range orderedEffectObjects(d.objects) {
 			model := d.objects[id]

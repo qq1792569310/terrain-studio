@@ -23,6 +23,10 @@ func compileClassicModelStrategy(m *Model, source [32]byte, sourceBytes uint64, 
 }
 
 func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain) (*ClassicDefinition, error) {
+	return compileClassicModelPrepared(m, source, sourceBytes, options, gameSource, domain, scalar, node, nil)
+}
+
+func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, domain ClassicMaterialDomain, scalar ClassicScalarDomain, node ClassicNodeDomain, shared *gameModelCompileShared) (*ClassicDefinition, error) {
 	if m == nil {
 		return nil, fmt.Errorf("经典模型为空")
 	}
@@ -45,9 +49,15 @@ func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint
 	if m.textureAnimationError != nil {
 		return nil, m.textureAnimationError
 	}
-	handle, err := NativeAnimationHandleRetained(m)
-	if err != nil {
-		return nil, err
+	var handle bool
+	var err error
+	if shared != nil {
+		handle = shared.handle
+	} else {
+		handle, err = NativeAnimationHandleRetained(m)
+		if err != nil {
+			return nil, err
+		}
 	}
 	d := &ClassicDefinition{}
 	d.info = ClassicDefinitionInfo{Key: classicNodeKey(classicScalarKey(source, options, domain, scalar), node), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
@@ -55,24 +65,29 @@ func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint
 		SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255)}
 	d.info.Dependencies = ClassicDependencies{PRE2: m.HasParticleEmitters2(), PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0,
 		Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}
-	d.globals = append([]uint32(nil), m.GlobalSequences[:int(d.info.CompiledGlobalSequenceCount)]...)
-	for i, seq := range m.Sequences {
-		s := ClassicSequenceInfo{Index: uint32(i), Name: seq.Name, Start: int32(seq.Start), End: int32(seq.End), Flags: seq.Flags, Rarity: seq.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
-		if s.End < s.Start {
-			return nil, fmt.Errorf("SEQS %d区间倒置", i)
+	if shared != nil {
+		d.globals, d.sequences = shared.globals, shared.sequences
+		d.info.DefaultSequence = shared.defaultSequence
+	} else {
+		d.globals = append([]uint32(nil), m.GlobalSequences[:int(d.info.CompiledGlobalSequenceCount)]...)
+		for i, seq := range m.Sequences {
+			s := ClassicSequenceInfo{Index: uint32(i), Name: seq.Name, Start: int32(seq.Start), End: int32(seq.End), Flags: seq.Flags, Rarity: seq.Rarity, Compiled: uint32(i) < d.info.CompiledSequenceCount}
+			if s.End < s.Start {
+				return nil, fmt.Errorf("SEQS %d区间倒置", i)
+			}
+			if seq.Extent != nil {
+				s.HasExtent, s.Extent = true, *seq.Extent
+			}
+			d.sequences = append(d.sequences, s)
+			if s.Compiled && d.info.DefaultSequence < 0 {
+				d.info.DefaultSequence = int32(i)
+			}
 		}
-		if seq.Extent != nil {
-			s.HasExtent, s.Extent = true, *seq.Extent
-		}
-		d.sequences = append(d.sequences, s)
-		if s.Compiled && d.info.DefaultSequence < 0 {
-			d.info.DefaultSequence = int32(i)
-		}
-	}
-	for _, s := range d.sequences {
-		if s.Compiled && strings.EqualFold(strings.TrimSpace(s.Name), "Stand") {
-			d.info.DefaultSequence = int32(s.Index)
-			break
+		for _, s := range d.sequences {
+			if s.Compiled && strings.EqualFold(strings.TrimSpace(s.Name), "Stand") {
+				d.info.DefaultSequence = int32(s.Index)
+				break
+			}
 		}
 	}
 	compile := func(t *Track, dims int, integer bool) (*classicTrack, error) {
@@ -249,7 +264,13 @@ func compileClassicModelNodeStrategy(m *Model, source [32]byte, sourceBytes uint
 	d.info.VisualNodeCount = uint32(len(d.nodes))
 	d.info.BoneCount = uint32(len(d.geometry.BoneSlotToVisualNode))
 	d.buildSamplePlan()
-	d.nodePose, err = compileNodePoseDefinition(m, source, options, d.sequences, d.globals, d.nodes, handle)
+	if shared != nil {
+		d.nodePose = shared.nodePose
+	} else if gameSource {
+		d.nodePose, err = compileGameNodePoseDefinition(m, source, options, d.sequences, d.globals, d.nodes, handle)
+	} else {
+		d.nodePose, err = compileNodePoseDefinition(m, source, options, d.sequences, d.globals, d.nodes, handle)
+	}
 	if err != nil {
 		return nil, err
 	}

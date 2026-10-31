@@ -48,6 +48,9 @@ func gameScalarDefinition(asset render.ModelAsset) *mdx.ClassicDefinition {
 }
 
 func (d *effectDocument) hasPreparedModels() bool {
+	if len(d.attachments) != 0 {
+		return true
+	}
 	if len(d.scalarObjects) != 0 {
 		return true
 	}
@@ -161,6 +164,24 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 			}
 		}
 	}
+	for _, instance := range d.attachments {
+		model := instance.model
+		if e := add(d.assets[model.asset], model.scalarState == nil); e != nil {
+			return 0, 0, e
+		}
+	}
+	attachmentBytes, attachmentWork, err := d.attachmentSampleQuote()
+	if err != nil {
+		return 0, 0, err
+	}
+	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, attachmentBytes})
+	if err != nil {
+		return 0, 0, err
+	}
+	work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, attachmentWork})
+	if err != nil {
+		return 0, 0, err
+	}
 	nodeBytes, nodeWork, err := d.nodeFrameQuote()
 	if err != nil {
 		return 0, 0, err
@@ -177,6 +198,12 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 
 func (d *effectDocument) scalarRootCount() (uint64, error) {
 	var count uint64
+	for _, instance := range d.attachments {
+		model := instance.model
+		if model.scalarState != nil || model.scalarResult != nil || model.ribbon == nil && (model.nodeState != nil || model.nodeResult != nil) {
+			count++
+		}
+	}
 	for _, value := range d.scalarObjects {
 		if value.state != nil || value.result != nil || d.assets[value.asset].Ribbon == nil && (value.nodeState != nil || value.nodeResult != nil) {
 			count++
@@ -244,6 +271,12 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 		return 0, mdx.ErrPRE2Budget
 	}
 	roots := make([]mdx.ClassicScalarBudgetRoot, 0, int(count))
+	for _, instance := range d.attachments {
+		model := instance.model
+		if model.scalarState != nil || model.scalarResult != nil {
+			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: model.scalarState, Result: model.scalarResult})
+		}
+	}
 	for _, value := range d.scalarObjects {
 		if value.state != nil || value.result != nil {
 			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: value.state, Result: value.result})
@@ -365,13 +398,13 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 	return states, results, readout, nil
 }
 
-func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64) error {
+func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64, opacity uint8) error {
 	definition := gameScalarDefinition(d.assets[model.asset])
 	if definition == nil {
 		return nil
 	}
 	var err error
-	model.scalarState, model.scalarResult, err = prepareScalar(definition, model.scalarState, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: 255, PreF: model.scalarF, Publication: model.publication})
+	model.scalarState, model.scalarResult, err = prepareScalar(definition, model.scalarState, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: opacity, PreF: model.scalarF, Publication: model.publication})
 	if err == nil {
 		model.scalarF, model.scalarPoseSerial = true, pose
 	}
@@ -458,7 +491,27 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		}
 		chunks[index] = models
 	}
-	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks)
+	attachments := make(map[attachmentKey]attachmentInstance, len(d.attachments))
+	for _, key := range orderedAttachmentKeys(d.attachments) {
+		instance := d.attachments[key]
+		model := instance.model
+		if err = plan.publish(&model, view.NativeCamera, false); err != nil {
+			return render.ModelFrameInput{}, EffectSnapshot{}, err
+		}
+		if model.ribbon != nil {
+			model.nodeResult = model.publication.NodePose()
+		} else if model.nodeResult != nil {
+			model.nodeResult, err = model.nodeResult.Reframe(ribbonStamp(stamp))
+			if err != nil {
+				return render.ModelFrameInput{}, EffectSnapshot{}, err
+			}
+		}
+		instance.model = model
+		attachments[key] = instance
+		publicationsByID[model.key.ModelInstanceID] = model.publication
+		nodesByID[model.key.ModelInstanceID] = model.nodeResult
+	}
+	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
@@ -507,11 +560,13 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	bundle := &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
 	proposed := *d
 	proposed.chunks, proposed.lastBundle = chunks, bundle
+	proposed.attachments = attachments
 	scalarBytes, err := r.measureScalarBytes(&proposed)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	r.system, d.objects, d.chunks = candidate, objects, chunks
+	d.attachments = attachments
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 	d.reframe = false
 	d.lastBundle, d.scalarBytes = bundle, scalarBytes

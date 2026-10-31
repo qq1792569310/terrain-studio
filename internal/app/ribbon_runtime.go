@@ -116,6 +116,14 @@ func (r *ProcessRuntime) visitRibbonRoots(extra []*mdx.RibbonModelState, directo
 				}
 			}
 		}
+		for _, instance := range d.attachments {
+			m := instance.model
+			if m.ribbon != nil {
+				if e := visit(mdx.RibbonBudgetRoot{Model: m.ribbon, Publication: m.publication}); e != nil {
+					return e
+				}
+			}
+		}
 	}
 	for _, m := range extra {
 		if m != nil {
@@ -252,6 +260,12 @@ func (r *ProcessRuntime) ribbonCounts() (mdx.RibbonRuntimeCost, error) {
 				if e := add(m.ribbon, m.definition != nil); e != nil {
 					return out, e
 				}
+			}
+		}
+		for _, instance := range d.attachments {
+			m := instance.model
+			if e := add(m.ribbon, m.definition != nil); e != nil {
+				return out, e
 			}
 		}
 	}
@@ -479,6 +493,11 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 			}
 		}
 	}
+	for _, instance := range d.attachments {
+		if e := add(instance.model, allowPose); e != nil {
+			return nil, 0, 0, e
+		}
+	}
 	if models > modelMaxModels || emitters > modelMaxEmitters || points > modelMaxPointCapacity || c.work > modelPublishMaxWorkSteps {
 		return nil, 0, 0, mdx.ErrRibbonBudget
 	}
@@ -577,7 +596,7 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 	return nil
 }
 
-func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
+func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
 	states := make([]*mdx.RibbonModelState, 0, len(c.quote))
 	pubs := frozenModelPublications{}
 	ids := map[render.ObjectID]uint64{}
@@ -601,6 +620,12 @@ func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, c
 				}
 				states = append(states, m.ribbon)
 			}
+		}
+	}
+	for _, key := range orderedAttachmentKeys(attachments) {
+		m := attachments[key].model
+		if m.ribbon != nil && m.publication != nil && m.publication.Info().PosePublished {
+			states = append(states, m.ribbon)
 		}
 	}
 	if len(states) == 0 {
@@ -656,6 +681,11 @@ func (r *ProcessRuntime) modelFrameResult(ctx context.Context, d *effectDocument
 func (d *effectDocument) hasRibbon() bool {
 	if d == nil {
 		return false
+	}
+	for _, instance := range d.attachments {
+		if instance.model.ribbon != nil {
+			return true
+		}
 	}
 	for _, m := range d.objects {
 		if m.ribbon != nil {

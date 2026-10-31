@@ -125,6 +125,7 @@ type importer struct {
 	models              map[modelIdentity]render.ModelAsset
 	modelOrder          []modelIdentity
 	modelCache          map[string]render.ModelAsset
+	attachmentLoadStack []string
 	textureCache        map[string]render.AssetKey
 	sources             map[string]ResourceSource
 	modelConsumer       map[string]string

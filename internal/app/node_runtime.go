@@ -160,7 +160,14 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 			}
 		}
 	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace})
+	var err error
+	for _, instance := range d.attachments {
+		model := instance.model
+		if e := add(d.assets[model.asset], model.nodeState == nil, true); e != nil {
+			return 0, 0, e
+		}
+	}
+	bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace})
 	if err != nil {
 		return 0, 0, err
 	}
@@ -169,6 +176,12 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 
 func (d *effectDocument) nodeBudgetRoots(capacity int) []mdx.NodePoseBudgetRoot {
 	roots := make([]mdx.NodePoseBudgetRoot, 0, capacity)
+	for _, instance := range d.attachments {
+		model := instance.model
+		if model.ribbon == nil && (model.nodeState != nil || model.nodeResult != nil) {
+			roots = append(roots, mdx.NodePoseBudgetRoot{State: model.nodeState, Result: model.nodeResult})
+		}
+	}
 	for _, value := range d.scalarObjects {
 		if d.assets[value.asset].Ribbon == nil && (value.nodeState != nil || value.nodeResult != nil) {
 			roots = append(roots, mdx.NodePoseBudgetRoot{State: value.nodeState, Result: value.nodeResult})
