@@ -4,18 +4,18 @@
 
 本表是唯一当前状态入口；README、接口、协议、D-01／D-02及当前阶段计划只引用本表，不自行维护另一份进度。历史报告与下文历史构建来源仍按形成时范围使用；新维护提交不替换实际验证或产品构建来源。
 
-| 字段 | 唯一当前记录（2026-10-31） |
+| 字段 | 唯一当前记录（2026-11-01） |
 |---|---|
-| 轮次 | [R77真实附件与正常嵌套](R77-ATTACHMENT-PLAN.md)完整实现已落盘：非空Path真实child、共同NodePose、独立clock与显隐完整链；覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动。 |
-| 版本 | 拟0.17.51待构建，三处版本源码已列整批授权；实际仍[.50／R76产品](ACCEPTANCE-0.17.50.md)55db／r5，28仅test／docs、复用未重建。新计划／维护提交不替换实际来源。 |
-| 阶段 | 38路径完整实现＋3处直接修复已保存为实现检查点：带RIBB父附件采样改取本帧ribbon发布pose；cliff等无地面三角格的单位按W3E角点插值后仍叠加飞行高度；单位暖恢复递归登记附件子树。四包直接CPU父通过（mdx／render／sceneimport／app），race、0.17.51产品构建与HTTP作者／保存冷开待做。 |
+| 轮次 | [R77真实附件与正常嵌套](R77-ATTACHMENT-PLAN.md)完整实现与集中验收已完成：非空Path真实child／grandchild、共同NodePose、独立clock与显隐完整链限定通过；覆盖全面第一／视觉大差不差第二，完整渲染未完成、KKWE未启动。 |
+| 版本 | 0.17.51实际产品来源4fd30cd clean／r77-product-r0，CLI／PE 0.17.51，见[0.17.51验收](ACCEPTANCE-0.17.51.md)；新计划／维护提交不替换实际来源。 |
+| 阶段 | 实现检查点4fd30cd（38路径＋3处直接修复）已集中验收：四包直接CPU／race、0.17.51产品构建、HTTP附件显隐／作者／暖恢复／Save审计／同EXE新PID冷开通过。产品源码未改，仅修B的两处HTTP断言（r1副本）与根编排；修复与验收检查点待根保存。 |
 | 基线提交 | R76验收b3ecda8已保存clean，为本计划起点；实际.50构建／分批验证及PNG仍按[旧报告](ACCEPTANCE-0.17.50.md)来源，不重贴本轮SHA。 |
-| 允许的未提交改动 | 无；R77后续只剩race／产品构建／HTTP验收与其修复。不动AGENTS／旧封存／版本标签。 |
-| 本批白名单 | 已批38路径精确见[R77 §5](R77-ATTACHMENT-PLAN.md#5-接口与38路径白名单)，含版本.51三处；无shader／packet连续FX写集，不越本批路径或新增框架。 |
-| 下一步 | 收race结果；按build.ps1构建0.17.51，复用R76 HTTP工具跑附件显隐／作者／Save冷开。并行启动剩余渲染缺口：type0对象影子＋ubersplat地形image层、PREM、一般局部灯，各自计划随实现同检查点保存。 |
+| 允许的未提交改动 | MAIN无；R79 PREM、R80局部灯、R81加载容错在`tmp/wt/`各自worktree分支开发，完成后由根审源串行并入。R78已在分支codex/r78-shadow保存82b1d21，随本次并入。不动AGENTS／旧封存／版本标签。 |
+| 本批白名单 | 并行轮次各自计划文档列写集：[R78对象影子](R78-OBJECT-SHADOW-PLAN.md)；R79／R80／R81计划随实现落盘。版本文件只由根在合并后统一升到0.17.52。 |
+| 下一步 | 根保存R77修复与验收检查点。并行推进剩余渲染缺口：type0对象影子＋ubersplat地形image层、PREM、一般局部灯，各自计划随实现同检查点保存。 |
 | 禁做项 | 产品owner仅在已授路径完整实施，维护owner不改源、不运行Go／格式／函数／产品／Git，根串行Git与集中验收。无config读写stat／hash／清理／原PE新采／派生；不改旧证据／产物，不造框架／假网格／shader GPU大矩阵，不预填新构建／验证通过。 |
-| 待证假设 | 一次parse四定义同NodePose指针、真实递归／颜色view、独立child时钟、World不重乘且换轴一次、KATV与有效opacity零三名单门控须全链承证；GEOA／KMTA透明独立。固定8条只是observer，非实际子树上限；暖Save冷建待验。FX连续全blend／原生factory精细E1—E3非首版前置，旧岸浪分母保持。 |
-| 最近验证 | 2026-11-01：mdx 7父（R77三新＋R46两＋R73＋R76）、render 5父、sceneimport 4父（R77／R76／R75／R16）、app 7父（R77／R76／R75两／R16两）CPU通过；R30／R45布局与报价断言在HEAD b3ecda8同样失败，属旧夹具漂移、非本轮回归。race进行中。 |
+| 待证假设 | R78建筑影子尺寸与ubersplat出生／衰减按V3政策，缺证见R78计划§5；水面第二张影子未做。单位父附件超出前8观察窗，只由CPU与PNG承证。PREM／局部灯／加载容错的原生边界随各计划列出；预置死亡外观（Life0树桩）与可视事件尚未施工。 |
+| 最近验证 | 2026-11-01：根在4fd30cd跑四包直接CPU及race（mdx／render／sceneimport／app）均通过。[0.17.51验收](ACCEPTANCE-0.17.51.md)：main-r1完成rev7／Scene1→2／Save1，1149成员保存审计通过，reopen-r0新PID rev1／Save0完成，18张PNG看图确认两种父下child／grandchild实际绘制；main-r0为工具断言失败（TerrainOrder时序、单位父观察窗），原件保留。R30／R45旧夹具漂移未处理。 |
 
 ## 本次维护更正记录
 
@@ -175,5 +175,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.48](ACCEPTANCE-0.17.48.md) | R74 Game普通父材质准入／MDL三词；CPU／race各16终态及GPU5点首过、两实际MDX改父字的HTTP主13冷6／作者新帧／暖Save审计／同EXE冷开通过；535a5e8 clean来源、无失败／重跑，HTTP源雾黑图不冒广泛视觉，清理未闭 | [R74](R74-MODEL-COVERAGE-PLAN.md) |
 | [0.17.49](ACCEPTANCE-0.17.49.md) | R75单位／物品只读输入、三绑定／World／历史／暖Save冷建限定通过；分批CPU／race各保来源，受控GPU4点含item，真实主Save1／新PID冷Save0与1143成员审计通过。r7实际519eb7c＋三dirty，目录5331／unit Ready132不冒全绘制；失败原件、非原机配对及清理未闭保持 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md) |
 | [0.17.50](ACCEPTANCE-0.17.50.md) | R76明确Game骨0 WORLD政策、材质／FX及作者／历史／暖Save冷开限定通过；分批CPU／race保来源，Author最新四父各16，1147成员审计／六PNG根查看／严格Stop。产品55db clean，28仅test／docs复用r5；非原生factory／全像素／性能验收，清理0未闭 | [R76](R76-NOBONE-PREVIEW-PLAN.md) |
+| [0.17.51](ACCEPTANCE-0.17.51.md) | R77真实附件child／grandchild、KATV显隐与逐级截断opacity、逐级身份／World及作者／暖恢复／Save审计／同EXE新PID冷开限定通过；产品4fd30cd clean，两处HTTP工具断言修于r1副本，单位父附件超出前8观察窗只由CPU与PNG承证，非原机逐像素 | [R77](R77-ATTACHMENT-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

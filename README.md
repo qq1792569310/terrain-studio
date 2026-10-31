@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R77真实附件计划](docs/R77-ATTACHMENT-PLAN.md)接非空ATCH.Path真实child及正常嵌套，一次冷聚合parse／共同NodePose、child独立时钟、World换轴一次与R75有效色；KATV或有效opacity字节为0排除GEOS／两FX draw但保实例推进，GEOA／KMTA透明独立，中间GEOS用同byte沿现材质消费。根已审定并授完整实现，尚待实现与集中验收；拟.51与实际.50来源分开，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
+[R77真实附件计划](docs/R77-ATTACHMENT-PLAN.md)接非空ATCH.Path真实child及正常嵌套，一次冷聚合parse／共同NodePose、child独立时钟、World换轴一次与R75有效色；KATV或有效opacity字节为0排除GEOS／两FX draw但保实例推进，GEOA／KMTA透明独立，中间GEOS用同byte沿现材质消费。[0.17.51限定验收](docs/ACCEPTANCE-0.17.51.md)记录4fd30cd clean实际产品、附件显隐／半透明与逐级身份／World、作者／暖Save审计／同EXE新PID冷开及两种父下child／grandchild实图；单位父附件超出前8观察窗只由CPU与PNG承证，阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R76 NoBone预览政策](docs/R76-NOBONE-PREVIEW-PLAN.md)对明确Game节点域、实际BoneCount0的GEOS复用现WORLD，保HANIM与材质／GEOA／TXAN／真实FX，不伪造骨或清动画；有Bone及Legacy原严门保持。[0.17.50限定验收](docs/ACCEPTANCE-0.17.50.md)记录55db／r5实际产品、分批CPU／race、两时点实图及作者／历史／暖保存／同EXE新PID冷开闭环；它仍是V3覆盖政策，不冒原生factory WORLD、全像素或性能已证。版本与当前路线只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
