@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)与[已付并集workspace修复](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)18路径已保存；追加同一cost fault上下文诊断第19路径，产品行为合同不变。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.50产品r1](../tmp/r76-preplaced-dead-20261031/root/product-build-r1/build-result.json)来源969ef8faff9c3f9e0d08d216e705266a2b72090d clean，CLI／PE .50／AMD64，21721088B／UTC ticks639290424212114653，source.preserved=true。后续诊断源码改变须新build，维护提交不替换该实际来源。 |
-| 阶段 | 已付并集修复四完整父主CPU／fresh race各15终态通过；原NoBone十主首次race总360秒耗尽，仅mdx＋sceneimport七父主25终态通过，app三主未完成。实际main-r1在Open／Fog后首M报cost预算不足，Save0／PNG0；已授原fault数值／阶段上下文诊断及新app测试六阶段耗时log，待保存并实际取数。 |
-| 基线提交 | 当前已存检查点969ef8faff9c3f9e0d08d216e705266a2b72090d clean，为产品r1及新增并集四主验证的实际来源。原d6产品／分批NoBone CPU、旧9188起点、r2冻结输入与失败产物各保来源，不用新维护提交替换。 |
-| 允许的未提交改动 | 本次仅A的cliff/cost.go与已授schedule.go诊断、C的新app测试耗时log，以及R76计划§6／唯一表维护；功能、数据和expected不变，根源审后一并保存诊断检查点。维护owner不动产品／R75封存／D02／AGENTS，不创建正式.50验收报告。 |
-| 本批白名单 | 累计19＝[R76 §6](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)原18＋internal/war3/cliff/cost.go；schedule.go只在原两错误出口补%w阶段上下文。无控制流／阈值／单根默认／State字段／ABI／key／Root数量／框架变化，旧8／24／32MiB边界保持。 |
-| 下一步 | 根源冻结并保存诊断与测试log检查点；B仅独立app三完整父主fresh race360秒，保已过七主不重跑。根新build后用原r2输入实际取Owned／Export／MaxOwned／MaxExport／OwnedMax，再裁定是否需要单根paid信用；未取数前不扩授权或预填真实HTTP／draw通过。 |
-| 禁做项 | 当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git；A／C只按根各自授权实施，根集中函数与产品。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧r0／r1产物、失败或冻结expected，不加GPU矩阵或World接口。 |
-| 待证假设 | main-r1的“崖坡cost：实例或导出预算不足”尚不能区分OwnedMax与真实Owned／Export超限，单根8MiB freeze缓存Max亦待字段确认，不能把哨兵冒实际正文。WORLD仍为V3政策，CPU不冒draw、HTTP无render.World回读；真实闭环、完整渲染及KKWE未完成。 |
-| 最近验证 | 原[CPU-r1](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-r1/summary.json)九主32通过项＋[app CPU修复r2](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-repair-r2/summary.json)一主，分批最新33终态；新增并集[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-race-r0/summary.json)各15终态保969 clean来源。[NoBone race-r0](../tmp/r76-preplaced-dead-20261031/root/runs/r76-race-r0/summary.json)无DATA RACE但未完成，app新主仅RUN、两旧主未跑，不能记race通过。[main-r1 live状态](../tmp/r76-preplaced-dead-20261031/root/main-r1-live-state-r0.json)与[产品修复Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r1-product-repair/summary.json)保原；180秒观察终止不证死亡，PID277512后按身份／session核同受控停止。清理0。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)、[已付并集workspace修复及cost诊断](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)累计19路径已保存。main-r2确认单根freeze默认8MiB的Max缓存仍阻断首M，A正只读准备窄方案，尚无新行为写权。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.50产品r2](../tmp/r76-preplaced-dead-20261031/root/product-build-r2/build-result.json)来源b208d8070136ec350f160a3d739421d14ebd5c23 clean，CLI／PE .50／AMD64，21723136B／UTC ticks639290441177531998，source.preserved=true。后续维护提交不替换该实际来源。 |
+| 阶段 | NoBone编译、真实Prepare及CPU全生命周期与race已证：十父主CPU／race各按实际来源分批最新33终态通过。实际main-r2首M取得Owned=MaxUint64、Export=104、OwnedMax=true，Save0／PNG0；真实GPU／PNG／HTTP Save冷开仍未闭，不创建正式.50验收报告。 |
+| 基线提交 | 当前已存诊断检查点b208d8070136ec350f160a3d739421d14ebd5c23 clean，为产品r2及独立app三主race的实际来源。原d6／969产品、分批CPU／race、r2冻结输入与失败产物各保来源，不用维护提交替换或合成一次十四主全跑。 |
+| 允许的未提交改动 | 本次仅施工当前表、R76计划末尾诊断记录及已有tmp验收草稿事实更新；源码19白名单保持b208来源，无新增行为修复授权。维护owner不动产品／README／R75封存／接口等其它文档，不创建正式验收报告。 |
+| 本批白名单 | 累计19见[R76 §6](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)。cost.go同一fault数值上下文与schedule.go原两错误出口%w阶段上下文已保存；未改控制流／阈值／单根默认／State字段／ABI／key／Root数量／框架，旧8／24／32MiB边界保持。 |
+| 下一步 | 等A给出仅Maintenance已付单根信用的完整只读方案，由根审定合同、预扣与测量边界后另裁施工及验证；不在取数事实之外先改行为。原r2输入与独立expected保持，实际新帧／聚焦PNG、局部UndoRedo／暖资源时钟／Save审计／同EXE冷开仍待闭合。 |
+| 禁做项 | 当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git；A当前仅只读方案，尚无新产品写权。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口。 |
+| 待证假设 | [main-r2实际状态](../tmp/r76-preplaced-dead-20261031/root/main-r2-live-state-r0.json)已确认OwnedMax缓存，MaxOwned／MaxExport均536870912；该哨兵不能当512MiB实际正文超额。单根paid信用方案与修复效果待审／待验。WORLD仍为V3政策，CPU不冒draw、HTTP无render.World回读；完整渲染／KKWE未完成。 |
+| 最近验证 | NoBone CPU沿[九主32通过项](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-r1/summary.json)＋[app整主修复](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-repair-r2/summary.json)保分批来源；race沿[原七主25终态](../tmp/r76-preplaced-dead-20261031/root/runs/r76-race-r0/summary.json)＋[独立app三主8终态](../tmp/r76-preplaced-dead-20261031/root/runs/r76-app-race-repair-r0/summary.json)，后者ready=true／exit0、306.108秒＜360，保b208 clean来源，确认原剩263秒不足。并集四主[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-race-r0/summary.json)各15终态保969 clean来源。[main-r2受控Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r2-product-repair/summary.json)identity／session／terminated均true，driver因根受控停止退出，未完成主流程。清理0。 |
 
 ## 本次维护更正记录
 

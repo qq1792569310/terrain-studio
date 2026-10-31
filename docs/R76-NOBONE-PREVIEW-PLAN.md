@@ -93,3 +93,9 @@ profiles为nobone／bone，rawcode R76N／R76B、模型R76/NoBone.mdl／R76/Bone
 根补授第19路径`internal/war3/cliff/cost.go`，只扩原同一fault的Owned／Export／MaxOwned／MaxExport／OwnedMax值上下文；已授`schedule.go`只在原两错误出口补`%w`阶段上下文，由A完整实施。控制流、阈值、单根默认与本节已付workspace合同均不变，不先授单根paid信用。根将诊断与C新app测试六个自然阶段耗时log一同保存，再新build一次实际取数；log不改变测试功能／数据／expected。
 
 原[NoBone十主race-r0](../tmp/r76-preplaced-dead-20261031/root/runs/r76-race-r0/summary.json)总360秒耗尽，app仅余263秒；mdx＋sceneimport七父主25终态通过，新app父主仅RUN，另两旧app父主未跑。无DATA RACE不能记作race通过；B复用独立app三完整父主fresh race360秒入口，待根源冻结后执行，已过七主不重跑。上述未完成项与真实draw／HTTP闭环继续待验，当前不创建正式.50验收报告。
+
+诊断与测试log已保存为b208d8070136ec350f160a3d739421d14ebd5c23。[独立app三主race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-app-race-repair-r0/summary.json)保该clean来源，ready=true／exit0、8终态，306.108秒＜360；新父主303.128秒，首Prepare安装76.795秒、两时点1.381秒、暖／UndoRedo93.836秒、Save0.254秒、冷建130.863秒，确认原剩263秒不足，未发生挂起或数据竞争。原七主25终态＋本次三主8终态为十父主分批最新33通过项；并集四主CPU／race各15终态仍保969来源，不冒一次十四主全跑。
+
+[产品r2](../tmp/r76-preplaced-dead-20261031/root/product-build-r2/build-result.json)实际b208 clean／preserved=true，21723136B／UTC ticks639290441177531998。[main-r2取数](../tmp/r76-preplaced-dead-20261031/root/main-r2-live-state-r0.json)为PID278824、Doc f438f07b066f330107f6a14d2c5c805a／Revision1，首M的Owned=MaxUint64、Export=104、MaxOwned／MaxExport=536870912、OwnedMax=true，维护拓扑kind1／chunk112。单根freeze默认8MiB仍将Max缓存给Cost，并非512MiB实际正文超额；Save0／PNG0，已因明确错误[受控停止](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r2-product-repair/summary.json)，identity／session／terminated均true，driver随根受控停止退出，不冒主流程完成。
+
+当前仅待A只读给出Maintenance已付单根信用的完整方案，尚无新行为写权／产品修复。NoBone编译／真实Prepare／CPU全生命周期与race已证；实际GPU／PNG／HTTP Save冷开仍未闭，原失败及产物不重写，正式.50验收报告、完整渲染／KKWE均不冒完成。
