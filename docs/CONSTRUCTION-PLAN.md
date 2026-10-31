@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及§8累计23路径已存；[§9有预算Author完整封存链](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)A九源完整交付并通过根源审，累计授批25，待保存集中验收。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.50产品r4](../tmp/r76-preplaced-dead-20261031/root/product-build-r4/build-result.json)来源e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean，21741568B／UTC ticks639290483128341637，source.preserved=true。main-r4／r5同EXE，后续维护提交不替换实际来源。 |
-| 阶段 | §9七产品源＋两现测试源完整交付并冻结，根已审主链／测试diff与范围通过；off gofmt exit0，cliff／editdoc两包go test -c各exit0，产物bin/0.17.50/verification/r76-author-credit-a-type-r5。本批未执行新函数或产品，待根保存后集中验证；main-r4两图通过与main-r5 edit失败停点保原。 |
-| 基线提交 | 本补充起点19c9bfb clean；实际产品r4与held四父验证仍保e0f226b8ff277cb177efcedf9184ec39a5638cb2 clean来源。旧24c／b208／969／d6结果与r2冻结输入保原，不用维护提交替换或相加冒一次全跑。 |
-| 允许的未提交改动 | 现已完成A九源＋原R76计划§9／INTERFACES／施工表三稿共12路径，owner冻结、待根串行保存；不动tmp草稿／README／旧封存，不建正式.50验收，不预填新SHA。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及[§9有预算Author完整封存链](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)累计25路径已存。首CPU／race均在R6新夹具前置失败，三个Doc父主通过；仅state_test.go已修、待保存后复验完整R6。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.50产品r5](../tmp/r76-preplaced-dead-20261031/root/product-build-r5/build-result.json)来源55db2825f7f281e0f0da5a840089bd9345182b2f clean，21754368B／UTC ticks639290531079735393，CLI／PE .50／AMD64，source.preserved=true。七产品源保持55db原字节；test dirty与后续维护提交不替换构建来源。 |
+| 阶段 | §9首CPU／race各14通过／2失败终态，仅R6新子因catalog.PrefixInput缺同次冷输入而失败，未进入paid Author；R11／R25／R14三个Doc父主通过保55db来源。A只修state_test.go，改用合法r10TopologyFixture＋ColdSchedule，gofmt／cliff类型编译exit0、未跑函数；新实际HTTP主流程尚未启动。 |
+| 基线提交 | 已存实现55db2825f7f281e0f0da5a840089bd9345182b2f，为本轮首函数及产品r5实际来源；当前仅test责任修复与两维护稿待存。e0两图／held结果、旧分批验证及r2冻结输入各保来源，不相加冒一次全跑。 |
+| 允许的未提交改动 | 仅cliff/state_test.go责任修复＋本施工表／R76计划§9结果两稿，共三跟踪路径待根保存；可同步既有tmp草稿，不动接口／产品／README／旧封存，不建正式.50验收，不预填后继SHA。 |
 | 本批白名单 | 累计授批25仅新增授权路径cliff/author_batch.go、editdoc/terrain_water_batch.go，合既有state.go／schedule.go／topology.go、terrain_plan.go／terrain_schedule.go共七产品源。测试仍仅state_test.go／terrain_schedule_test.go；R14现brush_water_reference_test.go只运行不改，详[R76 §9](R76-NOBONE-PREVIEW-PLAN.md#9-2026-10-31有预算author的完整封存链)。 |
-| 下一步 | 根保存12路径完整实现检查点，再集中R6／R11／R25Atomic／TestR14WaterThreeCachesStagesAndNativeReference四完整父CPU120秒／race360秒；R14真实触达水三段，R75Marker不重跑。保已过NoBone／held组来源；新build沿原r2map／r4工具，不改camera／scope／expected，闭合作者／暖Save／新PID冷开，不预填提交、构建或验证通过。 |
+| 下一步 | 根保存三路径修复检查点后，仅复验完整R6 CPU／race，B复用定向replay；三个已过Doc父主保55db来源不重跑。跨8MiB完整Author由已构建r5＋原r2 MPQ／r4工具走实际H／UndoRedo／暖／Save／冷开承证，不改camera／scope／expected，不预填通过。 |
 | 禁做项 | 各owner保持冻结；维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存与集中验收。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式验收。 |
-| 待证假设 | 首次构造前upper只计现cow／COW新页＋源上界／freeze元数据；后置真Retained＋Bind addedUpper、history仅H、Composite真stage合计，最终R真实测量，不重计旧H根。water gate只计batchRetained＋outer自有meta＋真实quote／原2MiB，不重复metaBytes同stage R；外层defer清账与净零loan保活照原。旧阈值／根数／Source／Native／alias与无字段／框架边界保持，全链效果待证。 |
-| 最近验证 | e0源held四父[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-held-race-r0/summary.json)各ready=true／exit0／19终态，race43.268758秒；旧组保原来源。[main-r5状态](../tmp/r76-preplaced-dead-20261031/root/main-r5-live-state-r0.json)保Doc28dbe69453e6b8e04a2a8ad769fcff9b／rev1、edit job失败；PID274888[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r5-product-repair/summary.json)controlled_stop且三真，driver86712 exit1，failure保原。清理0。 |
+| 待证假设 | 修后小夹具只核两次paid封存／拒绝／与raw键一致，不能冒大作者或跨8MiB整条Author CPU通过；原dense freeze／held跨8子不变。实际大图H／UndoRedo／暖／Save冷开仍待证；旧阈值／根数／Source／Native／alias与无字段／框架边界保持。 |
+| 最近验证 | 55db首[author CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-author-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-author-race-r0/summary.json)各14通过／2失败终态，原失败保留；仅三个Doc整父通过可沿用，R6未过且修后未跑。NoBone旧分批结果、e0两图及main-r5失败／严格Stop保原范围；r5仅构建通过，未启动新主流程。清理0。 |
 
 ## 本次维护更正记录
 
