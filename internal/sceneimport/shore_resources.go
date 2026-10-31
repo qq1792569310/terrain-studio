@@ -95,14 +95,14 @@ func (f ShoreFamily) Complete() bool {
 				slot.Format != mdx.ClassicBinaryMDX && slot.Format != mdx.ClassicTextMDL ||
 				slot.Asset.Key == (render.AssetKey{}) || slot.Asset.SourceKey == (render.LogicalSourceKey{}) ||
 				slot.Asset.RuntimeSourceKey == (render.LogicalSourceKey{}) ||
-				slot.Asset.Definition == nil && slot.Asset.PRE2 == nil && slot.Asset.Ribbon == nil && slot.Asset.Attachments == nil ||
+				slot.Asset.Definition == nil && slot.Asset.PRE2 == nil && slot.Asset.Ribbon == nil && slot.Asset.Attachments == nil && slot.Asset.PREM == nil ||
 				!attachmentOnlyUnsupported(slot.Asset) {
 				return false
 			}
 		case ShoreSlotNativeRejected:
 			if slot.Asset.Key != (render.AssetKey{}) || slot.Asset.SourceKey != (render.LogicalSourceKey{}) ||
 				slot.Asset.RuntimeSourceKey != (render.LogicalSourceKey{}) || slot.Asset.Definition != nil ||
-				slot.Asset.PRE2 != nil || slot.Asset.Ribbon != nil || slot.Asset.Attachments != nil || len(slot.Asset.AttachmentModels) != 0 || len(slot.Asset.Textures) != 0 ||
+				slot.Asset.PRE2 != nil || slot.Asset.Ribbon != nil || slot.Asset.Attachments != nil || len(slot.Asset.AttachmentModels) != 0 || slot.Asset.PREM != nil || len(slot.Asset.PREMModels) != 0 || len(slot.Asset.Textures) != 0 ||
 				len(slot.Asset.PRE2Textures) != 0 || len(slot.Asset.RibbonTextures) != 0 || len(slot.Asset.Unsupported) != 0 {
 				return false
 			}

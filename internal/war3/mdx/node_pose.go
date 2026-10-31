@@ -115,13 +115,13 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 	if dnc {
 		dncRoots = dncRootSet[0]
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil, nil)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil, nil, nil)
 }
 
 // 普通Game的附件根显式分域；局部灯根只由实际编LITE消费者的聚合入口加入，独立Game入口保原key。
 // DNC可选根参数仍只服务原LITE入口。
 func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool, withLights ...bool) (*NodePoseDefinition, error) {
-	var roots, lights []uint32
+	var roots, premRoots, lights []uint32
 	if len(m.Attachments) != 0 {
 		roots = make([]uint32, len(m.Attachments))
 		for i, slot := range m.Attachments {
@@ -131,6 +131,13 @@ func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, option
 			roots[i] = uint32(slot.NodeIndex)
 		}
 	}
+	// PREM发射节点同入共同needed域；无PREM源的原key不变。
+	for i, emitter := range m.ParticleEmitters {
+		if emitter.NodeIndex < 0 || emitter.NodeIndex >= len(m.Nodes) {
+			return nil, fmt.Errorf("共同节点计划PREM槽%d越界", i)
+		}
+		premRoots = append(premRoots, uint32(emitter.NodeIndex))
+	}
 	if len(withLights) != 0 && withLights[0] {
 		for i, light := range m.Lights {
 			if light.NodeIndex < 0 || light.NodeIndex >= len(m.Nodes) {
@@ -139,10 +146,10 @@ func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, option
 			lights = append(lights, uint32(light.NodeIndex))
 		}
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots, lights)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots, premRoots, lights)
 }
 
-func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, lightRoots []uint32) (*NodePoseDefinition, error) {
+func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots []uint32) (*NodePoseDefinition, error) {
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
@@ -159,6 +166,14 @@ func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options Classic
 	if !dnc && len(attachmentRoots) != 0 {
 		h.Write([]byte("game-attachment-needed-v1"))
 		for _, root := range attachmentRoots {
+			var b [4]byte
+			binary.LittleEndian.PutUint32(b[:], root)
+			h.Write(b[:])
+		}
+	}
+	if !dnc && len(premRoots) != 0 {
+		h.Write([]byte("game-prem-needed-v1"))
+		for _, root := range premRoots {
 			var b [4]byte
 			binary.LittleEndian.PutUint32(b[:], root)
 			h.Write(b[:])
@@ -236,6 +251,9 @@ func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options Classic
 	}
 	if !dnc {
 		for _, root := range attachmentRoots {
+			d.needed[root] = true
+		}
+		for _, root := range premRoots {
 			d.needed[root] = true
 		}
 		for _, root := range lightRoots {

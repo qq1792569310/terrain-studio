@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"time"
 	"unsafe"
@@ -63,6 +64,7 @@ type effectDocument struct {
 	weather                   *weatherDocument
 	objects                   map[render.ObjectID]effectModel
 	attachments               map[attachmentKey]attachmentInstance
+	prem                      map[premKey]premEmitter
 	scalarObjects             map[render.ObjectID]scalarObjectState
 	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
@@ -336,7 +338,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil && asset.PREM == nil {
 				continue
 			}
 			m, err := r.construct(candidate, directory, &nextPrototype, &nextModel, d.docID, uint64(object.ID.Generation), asset, war3ModelWorld(object.World), tx)
@@ -656,7 +658,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			if err != nil {
 				return err
 			}
-			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil {
+			if asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil && asset.PREM == nil {
 				continue
 			}
 			if exists {
@@ -854,6 +856,9 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 			if binding != previous.AttachmentModels[n] {
 				return false
 			}
+		}
+		if previous.PREM == nil != (asset.PREM == nil) || asset.PREM != nil && asset.PREM.Info() != previous.PREM.Info() || !slices.Equal(previous.PREMModels, asset.PREMModels) {
+			return false
 		}
 		if previous.NodePose == nil != (asset.NodePose == nil) || asset.NodePose != nil && asset.NodePose.Info() != previous.NodePose.Info() {
 			return false

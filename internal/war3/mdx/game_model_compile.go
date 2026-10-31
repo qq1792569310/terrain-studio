@@ -12,6 +12,7 @@ type GameModelDefinitions struct {
 	Ribbon      *RibbonDefinition
 	Attachments *AttachmentDefinition
 	Lights      *LocalLightDefinition
+	PREM        *PREMDefinition
 	NodePose    *NodePoseDefinition
 }
 
@@ -60,7 +61,7 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	if err != nil {
 		return out, err
 	}
-	if len(m.Geosets)+len(m.ParticleEmitters2)+len(m.RibbonEmitters)+len(m.Attachments) == 0 {
+	if len(m.Geosets)+len(m.ParticleEmitters2)+len(m.RibbonEmitters)+len(m.Attachments)+len(m.ParticleEmitters) == 0 {
 		return out, ErrNoGeometry
 	}
 	shared := &gameModelCompileShared{handle: handle, defaultSequence: -1}
@@ -120,9 +121,15 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 			return GameModelDefinitions{}, err
 		}
 	}
+	if len(m.ParticleEmitters) != 0 {
+		out.PREM, err = compilePREMModel(m, q.SourceSHA, uint64(len(owned)), options, shared)
+		if err != nil {
+			return GameModelDefinitions{}, err
+		}
+	}
 	// 各定义延续inclusive口径，共同根可能被保守计入多次；不称物理唯一内存。
 	var retained uint64
-	var consumerBytes [5]uint64
+	var consumerBytes [6]uint64
 	if out.Classic != nil {
 		consumerBytes[0] = out.Classic.Info().RetainedBytes
 	}
@@ -137,6 +144,9 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	}
 	if out.Lights != nil {
 		consumerBytes[4] = out.Lights.Info().RetainedBytes
+	}
+	if out.PREM != nil {
+		consumerBytes[5] = out.PREM.Info().RetainedBytes
 	}
 	for _, bytes := range consumerBytes {
 		var ok bool

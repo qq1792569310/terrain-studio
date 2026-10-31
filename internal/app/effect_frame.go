@@ -31,6 +31,7 @@ type ShoreMaintenanceEvent struct {
 }
 
 type EffectSnapshot struct {
+	PREMEmitters, PREMLiveParticles, PREMDrawnParticles   uint64
 	AttachmentInstances, DrawnAttachmentInstances         uint64
 	AttachmentSampleCount                                 uint32
 	AttachmentSamples                                     [8]AttachmentObservation
@@ -73,6 +74,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 	for _, instance := range d.attachments {
 		parts = append(parts, terrainMemoryPart{uint64(cap(instance.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 	}
+	parts = append(parts, d.premMetadataParts()...)
 	for _, models := range d.chunks {
 		parts = append(parts, terrainMemoryPart{uint64(cap(models)), uint64(unsafe.Sizeof(effectModel{}))})
 		for _, m := range models {
@@ -357,6 +359,12 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
 			}
 		}
+		premFrame, e := r.preparePREM(d, clock, objects, chunks, attachments, derived, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		if e != nil {
+			return e
+		}
+		defer premFrame.abort()
+		derived = premFrame.derived
 		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
 		if e != nil {
 			return e
@@ -436,7 +444,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		proposed := *d
 		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
-		proposed.attachments = attachments
+		proposed.attachments, proposed.prem = attachments, premFrame.emitters
 		scalarBytes, e := r.measureScalarBytes(&proposed)
 		if e != nil {
 			return e
@@ -446,6 +454,8 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		r.poseSerial++
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
 		d.attachments = attachments
+		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel
+		premFrame.commit()
 		d.scalarObjects, d.reframe = scalarObjects, false
 		d.scalarBytes = scalarBytes
 		d.poseSuspended = false
@@ -460,6 +470,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		input.LocalLights = localLights
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		attachmentSnapshot(&status, attachments, attachmentSamples)
+		premSnapshot(&status, premFrame.emitters, premFrame.drawn)
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated

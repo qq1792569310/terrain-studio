@@ -16,6 +16,7 @@ type modelGPU struct {
 	pre2        *mdx.PRE2Definition
 	ribbon      *mdx.RibbonDefinition
 	attachments *mdx.AttachmentDefinition
+	prem        *mdx.PREMDefinition
 	data        mdx.ClassicGeometry
 	geosets     []classicGeometryGPU
 }
@@ -111,8 +112,11 @@ func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRe
 	if m.Lights != nil && (m.NodePose == nil || m.Lights.NodePoseDefinition() == nil || m.Lights.NodePoseDefinition().Info().Key != m.NodePose.Info().Key) {
 		return b, fmt.Errorf("%w：局部灯与模型共同节点计划不同", ErrConflict)
 	}
-	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) && (m.Attachments == nil || m.Attachments.Info().SlotCount == 0) {
-		return b, fmt.Errorf("%w：模型没有主网格、PRE2、RIBB或附件消费者", ErrInvalidInput)
+	if err := validatePREMAsset(m); err != nil {
+		return b, err
+	}
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) && (m.Attachments == nil || m.Attachments.Info().SlotCount == 0) && (m.PREM == nil || m.PREM.Info().EmitterCount == 0) {
+		return b, fmt.Errorf("%w：模型没有主网格、PRE2、RIBB、附件或PREM消费者", ErrInvalidInput)
 	}
 	if err := validateRibbonAsset(m); err != nil {
 		return b, err

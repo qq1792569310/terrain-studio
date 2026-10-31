@@ -150,6 +150,18 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 			return q, err
 		}
 	}
+	if counts.prems != 0 {
+		// 只增实际PREM定义：源槽／七轨／路径／metadata及inclusive共同根，不改无PREM报价。
+		prem, e := sum(uint64(unsafe.Sizeof(PREMDefinition{})), mul(counts.prems, uint64(unsafe.Sizeof(premEmitterDefinition{}))+260), mul(counts.premKeys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.premTracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
+			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
+		if e != nil {
+			return q, e
+		}
+		retained, err = sum(retained, prem)
+		if err != nil {
+			return q, err
+		}
+	}
 	q.ParseWorkspaceUpper = parse
 	q.TypedDefinitionsUpper = retained
 	q.RetainedUpper = retained
@@ -161,7 +173,7 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 	if q.NativeKRTX8Layout {
 		keyWork = 57
 	}
-	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, (seq+1)*2), mul(counts.keys, 4), mul(counts.nodes, 8), keyWork, mul(counts.attachments, 8), mul(counts.attachmentKeys, 4), mul(counts.attachmentTracks, (seq+1)*2))
+	q.WorkStepsUpper, err = sum(work, mul(counts.tokens, 32), mul(counts.tracks, (seq+1)*2), mul(counts.keys, 4), mul(counts.nodes, 8), keyWork, mul(counts.attachments, 8), mul(counts.attachmentKeys, 4), mul(counts.attachmentTracks, (seq+1)*2), mul(counts.prems, 8), mul(counts.premKeys, 4), mul(counts.premTracks, (seq+1)*2))
 	if err != nil || q.WorkStepsUpper > maxWorkSteps {
 		return q, ErrRibbonBudget
 	}
@@ -446,6 +458,7 @@ func compileRibbonModel(m *Model, q RibbonCompileQuote, options ClassicCompileOp
 type ribbonCompileCounts struct {
 	nodes, emitters, keys, tracks, layers, sequences, tokens uint64
 	attachments, attachmentTracks, attachmentKeys            uint64
+	prems, premTracks, premKeys                              uint64
 	nativeKRTX8, nativeKRTX8Layout                           bool
 }
 
@@ -533,6 +546,10 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 				c.attachments++
 				c.attachmentTracks += c.tracks - beforeTracks
 				c.attachmentKeys += c.keys - beforeKeys
+			} else if tag == "PREM" {
+				c.prems++
+				c.premTracks += c.tracks - beforeTracks
+				c.premKeys += c.keys - beforeKeys
 			}
 			b = b[int(size):]
 		}
@@ -722,6 +739,15 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 		if ribWord(word, "Attachment") {
 			c.attachments++
 		}
+		if ribWord(word, "ParticleEmitter") {
+			c.prems++
+		}
+		// PREM独有轨名只记入PREM子集，不改无PREM源的共同tracks报价。
+		for _, name := range [...]string{"Longitude", "LifeSpan", "InitVelocity"} {
+			if ribWord(word, name) {
+				c.premTracks++
+			}
+		}
 		if ribWord(word, "Layer") {
 			c.layers++
 		}
@@ -741,6 +767,12 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 	if c.attachments != 0 {
 		// 文本预扫不建AST，全部实际键／轨作为附件属性的保守子集上界。
 		c.attachmentKeys, c.attachmentTracks = c.keys, c.tracks
+	}
+	// 无PREM源不得因PRE2/RIBB的LifeSpan词改变原报价。
+	if c.prems != 0 {
+		c.premKeys, c.premTracks = c.keys, c.tracks+c.premTracks
+	} else {
+		c.premTracks = 0
 	}
 	return nil
 }

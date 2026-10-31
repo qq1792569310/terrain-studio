@@ -67,7 +67,7 @@ func (i *importer) attachmentModels(actual string, parent *Profile, definition *
 
 func attachmentOnlyUnsupported(asset render.ModelAsset) bool {
 	for _, feature := range asset.Unsupported {
-		if feature.Feature != attachmentResourceFeature {
+		if feature.Feature != attachmentResourceFeature && feature.Feature != premResourceFeature {
 			return false
 		}
 	}

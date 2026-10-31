@@ -108,6 +108,11 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 					return err
 				}
 			}
+			for _, binding := range model.PREMModels {
+				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+					return err
+				}
+			}
 			return nil
 		}
 		for _, entry := range p.UnitItems.Entries {

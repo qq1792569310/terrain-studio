@@ -48,7 +48,7 @@ func gameScalarDefinition(asset render.ModelAsset) *mdx.ClassicDefinition {
 }
 
 func (d *effectDocument) hasPreparedModels() bool {
-	if len(d.attachments) != 0 {
+	if len(d.attachments) != 0 || len(d.prem) != 0 {
 		return true
 	}
 	if len(d.scalarObjects) != 0 {
@@ -170,6 +170,9 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 			return 0, 0, e
 		}
 	}
+	if e := d.visitPREMModels(true, func(m effectModel) error { return add(d.assets[m.asset], m.scalarState == nil) }); e != nil {
+		return 0, 0, e
+	}
 	attachmentBytes, attachmentWork, err := d.attachmentSampleQuote()
 	if err != nil {
 		return 0, 0, err
@@ -208,6 +211,12 @@ func (d *effectDocument) scalarRootCount() (uint64, error) {
 			count++
 		}
 	}
+	_ = d.visitPREMModels(false, func(m effectModel) error {
+		if m.scalarState != nil || m.scalarResult != nil || m.nodeState != nil || m.nodeResult != nil {
+			count++
+		}
+		return nil
+	})
 	for _, value := range d.scalarObjects {
 		if value.state != nil || value.result != nil || d.assets[value.asset].Ribbon == nil && (value.nodeState != nil || value.nodeResult != nil) {
 			count++
@@ -281,6 +290,12 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: model.scalarState, Result: model.scalarResult})
 		}
 	}
+	_ = d.visitPREMModels(false, func(m effectModel) error {
+		if m.scalarState != nil || m.scalarResult != nil {
+			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: m.scalarState, Result: m.scalarResult})
+		}
+		return nil
+	})
 	for _, value := range d.scalarObjects {
 		if value.state != nil || value.result != nil {
 			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: value.state, Result: value.result})
@@ -514,6 +529,9 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		attachments[key] = instance
 		publicationsByID[model.key.ModelInstanceID] = model.publication
 		nodesByID[model.key.ModelInstanceID] = model.nodeResult
+	}
+	if err = d.reframePREM(ribbonStamp(stamp), nodesByID); err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments)
 	if err != nil {

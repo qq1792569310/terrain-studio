@@ -273,6 +273,7 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	for _, source := range s.modelSources {
 		b.add(uint64(cap(source.asset.RibbonTextures)), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 		b.add(uint64(cap(source.asset.AttachmentModels)), uint64(unsafe.Sizeof(AttachmentModelBinding{})))
+		b.add(uint64(cap(source.asset.PREMModels)), uint64(unsafe.Sizeof(PREMModelBinding{})))
 		terrainMapBytes(&b, len(source.ribbonTextures), uint64(unsafe.Sizeof(ribbonLayerKey{})), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 	}
 	// 这里只读拥有量；准入由使用该标量的构造阶段门决定。
@@ -461,12 +462,15 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 	}
 	hasAttachments := false
 	for _, m := range s.models {
-		if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil {
+		if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil && m.prem == nil {
 			return 0, ErrConflict
 		}
 		if m.attachments != nil {
 			hasAttachments = true
 			b.add(uint64(m.attachments.Info().SlotCount), uint64(unsafe.Sizeof(mdx.AttachmentSlot{})))
+		}
+		if m.prem != nil {
+			hasAttachments = true
 		}
 		if m.pre2 != nil {
 			b.add(m.pre2.Info().RetainedBytes, 2)
@@ -490,7 +494,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 		if !o.object.ShadowOnly {
 			m := s.models[o.object.Asset]
-			if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil {
+			if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil && m.prem == nil {
 				return 0, ErrConflict
 			}
 			if m.definition != nil {
@@ -519,6 +523,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		terrainMapBytes(&b, len(s.modelSources), uint64(unsafe.Sizeof(AssetKey{})), uint64(unsafe.Sizeof([]AttachmentModelBinding{})))
 		for _, source := range s.modelSources {
 			b.add(uint64(cap(source.asset.AttachmentModels)), uint64(unsafe.Sizeof(AttachmentModelBinding{})))
+			b.add(uint64(cap(source.asset.PREMModels)), uint64(unsafe.Sizeof(PREMModelBinding{})))
 		}
 	}
 	terrainTokenBytes(&b, s.modelTokens)
@@ -588,7 +593,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	}
 	hasAttachments := false
 	for _, m := range input.Models {
-		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil && m.Attachments == nil {
+		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil && m.Attachments == nil && m.PREM == nil {
 			return TerrainRecoveryQuote{}, ErrInvalidInput
 		}
 		if m.Attachments != nil {
@@ -596,6 +601,10 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 			// 冷定义借C物理根；B拥有绑定副本，校核临时拷贝源序槽。
 			held.add(uint64(len(m.AttachmentModels)), 2*uint64(unsafe.Sizeof(AttachmentModelBinding{})))
 			work.add(uint64(m.Attachments.Info().SlotCount), uint64(unsafe.Sizeof(mdx.AttachmentSlot{})))
+		}
+		if m.PREM != nil {
+			hasAttachments = true
+			held.add(uint64(len(m.PREMModels)), 2*uint64(unsafe.Sizeof(PREMModelBinding{})))
 		}
 		textureCount.add(uint64(len(m.Textures)+len(m.PRE2Textures)+len(m.RibbonTextures)), 1)
 		if m.Ribbon != nil {

@@ -173,7 +173,7 @@ func NewFixedShadowState(input InitialScene) (FixedShadowState, error) {
 			}
 			continue
 		}
-		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition, pre2: model.PRE2, ribbon: model.Ribbon, attachments: model.Attachments}
+		s.models[model.Key] = &modelGPU{box: b, definition: model.Definition, pre2: model.PRE2, ribbon: model.Ribbon, attachments: model.Attachments, prem: model.PREM}
 	}
 	for _, o := range input.Objects {
 		if _, ok := s.slots[o.ID.Slot]; ok {

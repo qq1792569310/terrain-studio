@@ -377,12 +377,21 @@ type ModelAsset struct {
 	Attachments             *mdx.AttachmentDefinition
 	AttachmentModels        []AttachmentModelBinding
 	Lights                  *mdx.LocalLightDefinition
+	PREM                    *mdx.PREMDefinition
+	PREMModels              []PREMModelBinding
 	Textures                []ModelTextureBinding
 	Unsupported             []UnsupportedFeature
 }
 
 // 仅为成功载入的非空附件路径保存原槽序和子模型逻辑来源。
 type AttachmentModelBinding struct {
+	SourceOrdinal uint32
+	Asset         AssetKey
+	SourceKey     LogicalSourceKey
+}
+
+// 一代粒子按PREM源序绑定每粒子子模型；只为成功载入的模型路径保存。
+type PREMModelBinding struct {
 	SourceOrdinal uint32
 	Asset         AssetKey
 	SourceKey     LogicalSourceKey

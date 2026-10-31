@@ -113,6 +113,18 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 			h.Write(i.Key[:])
 			put(uint64(i.CompilerABI))
 		}
+		if a.PREM != nil {
+			i := a.PREM.Info()
+			h.Write([]byte("prem/1\x00"))
+			h.Write(i.Key[:])
+			put(uint64(i.CompilerABI))
+			put(uint64(len(a.PREMModels)))
+			for _, binding := range a.PREMModels {
+				put(uint64(binding.SourceOrdinal))
+				h.Write(binding.Asset[:])
+				h.Write(binding.SourceKey[:])
+			}
+		}
 		for _, p := range a.RibbonTextures {
 			put(uint64(p.SourceOrdinal))
 			put(uint64(p.LayerOrdinal))
@@ -287,7 +299,7 @@ func coldModelCPU(input InitialScene) (*sceneData, error) {
 			if err != nil {
 				return nil, err
 			}
-			gpu = &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, data: modelGeometry(a), box: b}
+			gpu = &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, prem: a.PREM, data: modelGeometry(a), box: b}
 			s.models[a.Key] = gpu
 		}
 		source, err := ownClassicSource(a, gpu, textures)

@@ -383,6 +383,9 @@ type modelSourceGPU struct {
 
 // 仅在完整冷目录核子来源；同一内容身份不得指向不同有序绑定。
 func validateAttachmentCatalog(assets []ModelAsset) error {
+	if err := validatePREMCatalog(assets); err != nil {
+		return err
+	}
 	hasAttachments := false
 	for _, a := range assets {
 		if a.Attachments != nil || len(a.AttachmentModels) != 0 {
@@ -456,6 +459,8 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 				definition = a.PRE2.NodePoseDefinition()
 			case a.Attachments != nil:
 				definition = a.Attachments.NodePoseDefinition()
+			case a.PREM != nil:
+				definition = a.PREM.NodePoseDefinition()
 			}
 			if a.NodePose == nil || definition == nil || a.NodePose.Info().Key != definition.Info().Key {
 				return fmt.Errorf("%w：Game模型缺少同源节点姿态定义", ErrConflict)
@@ -655,6 +660,7 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 	out.asset.Textures = append([]ModelTextureBinding(nil), a.Textures...)
 	out.asset.PRE2Textures = append([]PRE2TextureBinding(nil), a.PRE2Textures...)
 	out.asset.AttachmentModels = append([]AttachmentModelBinding(nil), a.AttachmentModels...)
+	out.asset.PREMModels = append([]PREMModelBinding(nil), a.PREMModels...)
 	out.asset.Unsupported = append([]UnsupportedFeature(nil), a.Unsupported...)
 	for _, b := range a.Textures {
 		if _, ok := out.textures[b.TextureID]; ok {
@@ -742,7 +748,7 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 			}
 		}
 	}
-	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, data: g, box: b}
+	out := &modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, prem: a.PREM, data: g, box: b}
 	for _, geo := range g.Geosets {
 		if len(geo.Vertices) == 0 || len(geo.Vertices)%3 != 0 || len(geo.Normals) != len(geo.Vertices) {
 			return nil, fmt.Errorf("%w：GEOS %d顶点/normal正文", ErrInvalidInput, geo.ID)
@@ -911,5 +917,5 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 }
 
 func sameSourceDefinition(a, b ModelAsset) bool {
-	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments}, b) && bytes.Equal(a.Key[:], b.Key[:])
+	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, prem: a.PREM}, b) && bytes.Equal(a.Key[:], b.Key[:])
 }
