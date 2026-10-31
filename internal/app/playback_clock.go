@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -23,6 +24,25 @@ type playbackAnchor struct {
 	sequence int32
 	frame    int32
 	timeline int64
+	// 预置死亡外观：锁在所选Death序列末帧，不随时间、倍率或循环标志推进，也不接受逐对象seek。
+	hold bool
+}
+
+// 普通对象的首个锚点：死亡外观取Death类序列末帧并锁定，其余取默认序列起点。
+func initialAnchor(o render.Object, key playbackAsset, d playbackDefinition, timeline int64) (playbackAnchor, error) {
+	if o.DeathAppearance {
+		sequence := sceneimport.DeathSequence(d.sequences)
+		s, err := sequenceByID(d, sequence)
+		if err != nil {
+			return playbackAnchor{}, fmt.Errorf("死亡外观对象缺少Death类序列：%w", err)
+		}
+		return playbackAnchor{asset: key, sequence: sequence, frame: s.End, timeline: timeline, hold: true}, nil
+	}
+	s, err := sequenceByID(d, d.defaultSequence)
+	if err != nil {
+		return playbackAnchor{}, err
+	}
+	return playbackAnchor{asset: key, sequence: d.defaultSequence, frame: s.Start, timeline: timeline}, nil
 }
 
 // 所有可变字段只在C owner改变；HTTP只在C短读锁下读取。
@@ -164,11 +184,11 @@ func (c *playbackClock) add(o render.Object) error {
 	if _, exists := c.objects[o.ID]; exists {
 		return errors.New("对象时钟身份已存在")
 	}
-	s, err := sequenceByID(d, d.defaultSequence)
+	a, err := initialAnchor(o, key, d, c.timelineMS())
 	if err != nil {
 		return err
 	}
-	c.objects[o.ID] = playbackAnchor{asset: key, sequence: d.defaultSequence, frame: s.Start, timeline: c.timelineMS()}
+	c.objects[o.ID] = a
 	return nil
 }
 
@@ -179,6 +199,10 @@ func resolveAnchor(anchor playbackAnchor, d playbackDefinition, timeline int64, 
 	}
 	if timeline < anchor.timeline {
 		return mdx.ClassicTime{}, errors.New("模型锚点来自未来时间")
+	}
+	// GLBS仍随文档global推进；只有本序列局部帧锁定。
+	if anchor.hold {
+		return mdx.ClassicTime{Sequence: anchor.sequence, FrameMS: anchor.frame, GlobalElapsedMS: global}, nil
 	}
 	if anchor.sequence == -1 {
 		return mdx.ClassicTime{Sequence: -1, GlobalElapsedMS: global}, nil
@@ -279,11 +303,10 @@ func (c *playbackClock) plan(delta render.ChangeSet) (map[render.ObjectID]*playb
 			if !ok {
 				return nil, errors.New("新增模型没有冷定义")
 			}
-			s, err := sequenceByID(d, d.defaultSequence)
+			a, err := initialAnchor(o, key, d, c.timelineMS())
 			if err != nil {
 				return nil, err
 			}
-			a := playbackAnchor{key, d.defaultSequence, s.Start, c.timelineMS()}
 			changes[o.ID] = &a
 		case render.ObjectEventUpdate:
 			u, ok := updates[event.ID]
@@ -295,18 +318,17 @@ func (c *playbackClock) plan(delta render.ChangeSet) (map[render.ObjectID]*playb
 				continue
 			}
 			key := playbackAsset{u.After.Asset, u.After.ModelSourceKey}
-			if a, ok := c.objects[event.ID]; ok && a.asset == key {
+			if a, ok := c.objects[event.ID]; ok && a.asset == key && a.hold == u.After.DeathAppearance {
 				continue
 			}
 			d, ok := c.assets[key]
 			if !ok {
 				return nil, errors.New("变换模型没有冷定义")
 			}
-			s, err := sequenceByID(d, d.defaultSequence)
+			a, err := initialAnchor(u.After, key, d, c.timelineMS())
 			if err != nil {
 				return nil, err
 			}
-			a := playbackAnchor{key, d.defaultSequence, s.Start, c.timelineMS()}
 			changes[event.ID] = &a
 		default:
 			return nil, errors.New("未知模型作者事件")

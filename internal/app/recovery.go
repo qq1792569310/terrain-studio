@@ -1226,7 +1226,7 @@ func prepareModelRecovery(clock *playbackClock, checkpoint *render.ModelRecovery
 		}
 		expected++
 		a, ok := next.objects[o.ID]
-		if !ok || a.asset != (playbackAsset{o.Asset, o.ModelSourceKey}) {
+		if !ok || a.asset != (playbackAsset{o.Asset, o.ModelSourceKey}) || a.hold != o.DeathAppearance {
 			return nil, errors.New("模型恢复tail没有到达完整最终运行体目录")
 		}
 	}

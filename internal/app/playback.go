@@ -128,6 +128,9 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 		if o.Sequence == nil && o.FrameMS == nil {
 			return patch, errors.New("对象播放控制为空")
 		}
+		if a.hold {
+			return patch, errors.New("预置死亡外观对象锁在Death序列末帧，不接受逐对象动作或seek")
+		}
 		d := c.assets[a.asset]
 		current, err := resolveAnchor(a, d, c.timelineMS(), c.globalMS())
 		if err != nil {
@@ -155,7 +158,7 @@ func planPlayback(c *playbackClock, p PlaybackControl) (playbackPatch, error) {
 			return patch, fmt.Errorf("动作%d seek %d不在%d..%d", sequence, frame, s.Start, s.End)
 		}
 		if sequence != a.sequence || frame != current.FrameMS {
-			patch.anchors[id] = playbackAnchor{a.asset, sequence, frame, c.timelineMS()}
+			patch.anchors[id] = playbackAnchor{asset: a.asset, sequence: sequence, frame: frame, timeline: c.timelineMS()}
 			patch.changed = true
 		}
 	}

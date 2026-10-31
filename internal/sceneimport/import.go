@@ -62,6 +62,8 @@ type Profile struct {
 	ShadowMask                render.AssetKey
 	ShadowPrepared            bool
 	ModelShadow               bool
+	// 模型有Death类序列时，Life0摆放才以死亡外观进入对象目录。
+	HasDeath                  bool
 	ConsumerReason            string
 	PathingKnown, ShadowKnown bool
 }
@@ -475,6 +477,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 					profile.Asset = model.Key
 					profile.ModelSourceKey = model.SourceKey
 					profile.Ready = true
+					profile.HasDeath = modelHasDeath(model)
 					profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
 					qualifyProfile(&profile)
 					i.registerModel(model)
@@ -485,10 +488,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Profiles = append(p.Profiles, profile)
 		}
 		profile := p.Profiles[idx]
-		if !profile.Ready || placement.Life == 0 {
+		if !profile.Ready || placement.Life == 0 && !profile.HasDeath {
 			reason := profile.Error
-			if placement.Life == 0 {
-				reason = "本批不模拟死亡对象状态机，保留原作者死亡记录"
+			if profile.Ready {
+				reason = DeadAppearanceMissingReason
 			}
 			p.Unsupported = append(p.Unsupported, Unsupported{TypeID: string(placement.TypeID[:]), Variation: placement.Variation, Count: 1, Reason: reason})
 			continue
@@ -520,6 +523,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 				profile.Asset = model.Key
 				profile.ModelSourceKey = model.SourceKey
 				profile.Ready = true
+				profile.HasDeath = modelHasDeath(model)
 				profile.ConsumerReason = i.modelConsumer[modelConsumerKey(profile)]
 				qualifyProfile(&profile)
 				i.registerModel(model)
@@ -829,7 +833,7 @@ func finite(f float32) bool { return !math.IsNaN(float64(f)) && !math.IsInf(floa
 func ObjectFor(p editdoc.Placement, profile Profile) render.Object {
 	s, c := float32(math.Sin(float64(p.RuntimeAngle))), float32(math.Cos(float64(p.RuntimeAngle)))
 	sx, sy, sz := p.Scale[0]*profile.DefinitionScale, p.Scale[1]*profile.DefinitionScale, p.Scale[2]*profile.DefinitionScale
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), DeathAppearance: p.Life == 0, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
 }
 
 func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {
@@ -841,7 +845,7 @@ func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {
 }
 
 func sceneObjectFor(p editdoc.Placement, profile Profile) (render.Object, bool) {
-	if profile.Ready && p.Life != 0 {
+	if profile.Ready && (p.Life != 0 || profile.HasDeath) {
 		return ObjectFor(p, profile), true
 	}
 	shadow := placementShadow(p, profile)

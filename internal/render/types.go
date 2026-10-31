@@ -415,7 +415,9 @@ type Object struct {
 	ModelSourceKey LogicalSourceKey
 	// 主mesh不支持时仍可保留原固定影子贡献，不借alpha零伪装为可绘对象。
 	ShadowOnly bool
-	ShadowMask AssetKey
+	// 预置Life0且模型有Death类序列：C时钟锁在该序列末帧，渲染端不另判；作者Life字节不改写。
+	DeathAppearance bool
+	ShadowMask      AssetKey
 	// World 为上述 Y向上坐标中的 P*WorldWar3*P，不能再在渲染器二次换轴。
 	World      [16]float32
 	Appearance ModelAppearance
