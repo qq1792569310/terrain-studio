@@ -47,6 +47,25 @@ func r25MarkerRect(set [4]uint32, native *water.NativePointView) editdoc.Terrain
 	return r
 }
 
+// 测试保留原 Native 的逐点读取，作为紧凑快照消费者的独立对照。
+type r25MarkerC0Reader struct {
+	native *water.NativePointView
+	set    [4]uint32
+}
+
+func (r r25MarkerC0Reader) Info() editdoc.TerrainMarkerC0Info {
+	i := r.native.Info()
+	return editdoc.TerrainMarkerC0Info{Key: i.Key, SourceSHA: i.SourceSHA, InitializationKey: i.InitializationKey, Width: i.Width, Height: i.Height, PointCount: i.PointCount, SetSourceCellRect: r.set}
+}
+
+func (r r25MarkerC0Reader) C0(slot uint32) (uint32, error) {
+	point, err := r.native.Require(slot, [7]uint32{0, 0, 0, 0xc0})
+	if err != nil {
+		return 0, err
+	}
+	return point.Words[3] & 0xc0, nil
+}
+
 // 独立按原ASM四个首尾开关计数；不调用生产operator，也不读got反填。
 func r25MarkerReference(raw []byte, width int, set [4]uint32, marked map[[2]uint32]uint32) {
 	c0, r0, c1, r1 := int(set[0]), int(set[1]), int(set[2]), int(set[3])
@@ -140,7 +159,7 @@ func TestR25NothingMarkerHotClearSetAndWarmCompatibility(t *testing.T) {
 				want := append([]byte(nil), raw...)
 				r25MarkerReference(want, 20, c.set, c.marked)
 				patch := r25MarkerPatch()
-				if err := patch.markerRefresh(shade, r25MarkerRect(c.set, native), native); err != nil {
+				if err := patch.markerRefresh(shade, r25MarkerRect(c.set, native), r25MarkerC0Reader{native, c.set}); err != nil {
 					t.Fatal(err)
 				}
 				if got := r25PatchRaw(shade, patch); !bytes.Equal(got, want) {
@@ -177,7 +196,7 @@ func TestR25NothingMarkerHotClearSetAndWarmCompatibility(t *testing.T) {
 			if i == 0 {
 				native, marked = nativeA, a
 			}
-			if err := patch.markerRefresh(shade, r25MarkerRect(set, native), native); err != nil {
+			if err := patch.markerRefresh(shade, r25MarkerRect(set, native), r25MarkerC0Reader{native, set}); err != nil {
 				t.Fatal(err)
 			}
 			r25MarkerReference(want, 20, set, marked)
@@ -187,12 +206,15 @@ func TestR25NothingMarkerHotClearSetAndWarmCompatibility(t *testing.T) {
 		}
 		bad := r25MarkerRect(sets[0], nativeA)
 		bad.ReadNativeKey[0] ^= 1
-		if err := r25MarkerPatch().markerRefresh(shade, bad, nativeA); !errors.Is(err, ErrConflict) {
+		if err := r25MarkerPatch().markerRefresh(shade, bad, r25MarkerC0Reader{nativeA, bad.SetSourceCellRect}); !errors.Is(err, ErrConflict) {
 			t.Fatal("不同prefix key未拒绝", err)
+		}
+		if err := r25MarkerPatch().markerRefresh(shade, r25MarkerRect(sets[0], nativeA), r25MarkerC0Reader{nativeA, sets[1]}); !errors.Is(err, ErrConflict) {
+			t.Fatal("快照与真实Set矩形不符未拒绝", err)
 		}
 		bad = r25MarkerRect([4]uint32{1, 1, 2, 2}, nativeA)
 		bad.ClearRawRect = [4]uint32{7, 7, 7, 7}
-		if err := r25MarkerPatch().markerRefresh(shade, bad, nativeA); !errors.Is(err, ErrConflict) {
+		if err := r25MarkerPatch().markerRefresh(shade, bad, r25MarkerC0Reader{nativeA, bad.SetSourceCellRect}); !errors.Is(err, ErrConflict) {
 			t.Fatal("空clear未采用明确全0编码", err)
 		}
 	})
@@ -272,11 +294,18 @@ func TestR25NothingMarkerHotClearSetAndWarmCompatibility(t *testing.T) {
 		}
 		shade := &shadeData{source: ShadeSource{ShadowEnabled: true}, width: 8, height: 8, runtime: make([]byte, 64)}
 		refresh := r25MarkerRect([4]uint32{0, 0, 1, 1}, unknown.Next)
-		if err = r25MarkerPatch().markerRefresh(shade, refresh, unknown.Next); !errors.Is(err, water.ErrNativePointUnknown) {
+		unknownRecord, err := unknown.Next.Record(0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reader := r25MarkerC0Reader{unknown.Next, refresh.SetSourceCellRect}
+		err = r25MarkerPatch().markerRefresh(shade, refresh, reader)
+		var unknownErr *water.NativePointUnknownError
+		if !errors.As(err, &unknownErr) || unknownErr.Slot != 0 || unknownErr.Required != ([7]uint32{0, 0, 0, 0xc0}) || unknownErr.KnownMask != unknownRecord.KnownMask {
 			t.Fatal("未知C0被补0", err)
 		}
 		shade.source.ShadowEnabled = false
-		if err = r25MarkerPatch().markerRefresh(shade, refresh, unknown.Next); err != nil {
+		if err = r25MarkerPatch().markerRefresh(shade, refresh, reader); err != nil {
 			t.Fatal("disabled额外要求C0", err)
 		}
 	})

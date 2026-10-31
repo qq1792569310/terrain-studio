@@ -10,7 +10,6 @@ import (
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
-	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 func shadowDefinitionHash(masks map[AssetKey]FixedShadowMask) (out AssetKey) {
@@ -607,10 +606,19 @@ func (p *shadowPatch) raw(s *shadeData, at int) byte {
 	return s.runtime[at]
 }
 
+type terrainMarkerC0Reader interface {
+	Info() editdoc.TerrainMarkerC0Info
+	C0(slot uint32) (uint32, error)
+}
+
 // 按原560280的实际矩形消费，不把热调用改写为最终Native的冷重建。
-func (p *shadowPatch) markerRefresh(s *shadeData, r editdoc.TerrainMarkerRefresh, native *water.NativePointView) error {
+func (p *shadowPatch) markerRefresh(s *shadeData, r editdoc.TerrainMarkerRefresh, native terrainMarkerC0Reader) error {
 	set, clearRect := r.SetSourceCellRect, r.ClearRawRect
-	if native == nil || native.Info().Key != r.ReadNativeKey || native.Info().Width != uint32(s.width/4)+1 || native.Info().Height != uint32(s.height/4)+1 || set[0] > set[2] || set[1] > set[3] || set[2] > uint32(s.width/4) || set[3] > uint32(s.height/4) {
+	if native == nil {
+		return fmt.Errorf("%w：marker实际Native或Set矩形不符", ErrConflict)
+	}
+	info := native.Info()
+	if info.Key != r.ReadNativeKey || info.Width != uint32(s.width/4)+1 || info.Height != uint32(s.height/4)+1 || info.SetSourceCellRect != set || set[0] > set[2] || set[1] > set[3] || set[2] > uint32(s.width/4) || set[3] > uint32(s.height/4) {
 		return fmt.Errorf("%w：marker实际Native或Set矩形不符", ErrConflict)
 	}
 	var want [4]uint32
@@ -639,11 +647,11 @@ func (p *shadowPatch) markerRefresh(s *shadeData, r editdoc.TerrainMarkerRefresh
 	}
 	for y := set[1]; y < set[3]; y++ {
 		for x := set[0]; x < set[2]; x++ {
-			point, err := native.Require(y*native.Info().Width+x, [7]uint32{0, 0, 0, 0xc0})
+			value, err := native.C0(y*info.Width + x)
 			if err != nil {
 				return err
 			}
-			if point.Words[3]&0xc0 == 0 {
+			if value&0xc0 == 0 {
 				continue
 			}
 			// 四个边界开关只向Set内部长；空Clear也必须保留这一段。
@@ -701,7 +709,7 @@ func (p *shadowPatch) planTerrainMarker(s *shadeData, t *terrainData, plan *edit
 			if err != nil {
 				return err
 			}
-			native, err := plan.MarkerRefreshNative(ordinal)
+			native, err := plan.MarkerRefreshC0(ordinal)
 			if err != nil {
 				return err
 			}

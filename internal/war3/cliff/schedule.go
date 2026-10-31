@@ -3,6 +3,7 @@ package cliff
 import (
 	"crypto/sha256"
 	"encoding/binary"
+	"fmt"
 	"math"
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -701,6 +702,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	checkPeak := func(extra uint64, nativeBuild ...uint64) error {
 		var markerExtra, nativeRequested uint64
+		var heldPrefixCount int
 		if len(nativeBuild) > 1 {
 			return fault(CapacityExceeded, "schedule-native-credit", "构造信用重复")
 		}
@@ -716,6 +718,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 				return e
 			}
 			held, heldMetadata := heldNative()
+			heldPrefixCount = len(held)
 			metadata = heldMetadata
 			count, e := checkedAdd(uint64(len(held)), 2)
 			if e != nil {
@@ -824,7 +827,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		live := memoryUnion(states, []*State{before})
 		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace + markerExtra + stateDir
 		if live > cap || meta > cap-live || extra > cap-live-meta {
-			return fault(CapacityExceeded, "schedule-candidate", "真实held阶段/候选与本阶段分配前上界超过预留")
+			return fault(CapacityExceeded, "schedule-candidate", fmt.Sprintf("真实held阶段/候选与本阶段分配前上界超过预留：cap=%d live=%d meta=%d extra=%d workspace=%d markerExtra=%d nativeOwned=%d heldPrefixCount=%d stateCount=%d entries=%d unionSentinel=%t", cap, live, meta, extra, workspace, markerExtra, nativeCredit.owned, heldPrefixCount, stateCount, memoryUnionEntries(states, []*State{before}), live == math.MaxUint64))
 		}
 		out.PeakBytes = max(out.PeakBytes, live+meta+extra)
 		// 下一重体操作在此上界内；下次freeze后以真实仍活分配重基，不能累计流量。

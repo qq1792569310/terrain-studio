@@ -48,11 +48,17 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e != nil {
 			return 0, e
 		}
-		return historyAdd(n, markerTraceMetadataBytes(markerCalls))
+		return historyAdd(n, markerTraceOwnedBytes(markerCalls))
 	}
 	consume := func(step cliff.ScheduleExecution) error {
 		if (step.Kind == cliff.ScheduleBuild || step.Kind == cliff.ScheduleMaterial) && step.Surface.NativePoints() != nil {
-			upper, e := markerAppendUpper(markerCalls, step.Surface.NativePoints())
+			l := step.Surface.Layout().Info()
+			x, y := uint32(step.Chunk)%l.ChunkWidth*4, uint32(step.Chunk)/l.ChunkWidth*4
+			rect, e := cliff.NormalizeMarkerRefresh(l.Width-1, l.Height-1, [4]int64{int64(y), int64(x), int64(min(y+4, l.Height-1)), int64(min(x+4, l.Width-1))})
+			if e != nil {
+				return e
+			}
+			upper, e := markerAppendUpper(markerCalls, step.Surface.NativePoints(), rect)
 			if e != nil {
 				return e
 			}
@@ -63,12 +69,6 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			if e = d.preflightDocWorkspace(live, upper); e != nil {
 				return e
 			}
-			l := step.Surface.Layout().Info()
-			x, y := uint32(step.Chunk)%l.ChunkWidth*4, uint32(step.Chunk)/l.ChunkWidth*4
-			rect, e := cliff.NormalizeMarkerRefresh(l.Width-1, l.Height-1, [4]int64{int64(y), int64(x), int64(min(y+4, l.Height-1)), int64(min(x+4, l.Width-1))})
-			if e != nil {
-				return e
-			}
 			source := TerrainMarkerScheduledBuild
 			if step.Kind == cliff.ScheduleMaterial {
 				source = TerrainMarkerScheduledMaterial
@@ -76,7 +76,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			if e = appendMarkerRefresh(markerCalls, source, TerrainMarkerNoLeaf, in.BeforeOrder, step.Surface.ScheduleInfo().Order, [32]byte(step.Surface.ScheduleInfo().Key), step.Surface.NativePoints(), rect); e != nil {
 				return e
 			}
-			markerCalls.info.RetainedBytes = uint64(unsafe.Sizeof(*markerCalls)) + uint64(cap(markerCalls.refresh))*uint64(unsafe.Sizeof(TerrainMarkerRefresh{})) + uint64(cap(markerCalls.prefix))*8
+			markerCalls.info.RetainedBytes = markerTraceOwnedBytes(markerCalls)
 		}
 		if step.Kind != cliff.ScheduleBuild && step.Kind != cliff.ScheduleHeight && step.Kind != cliff.ScheduleBlight {
 			return nil
@@ -149,7 +149,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		return feedback, nil
 	}
 	sp, e := cliff.PrepareScheduleMarkerConsumed(r.surface, in, snapshot, cliff.Limits{MaxOwnedBytes: r.limits.MaxOwnedBytes, MaxExportBytes: r.limits.MaxExportBytes}, consume, consumePathing, func() ([]*water.NativePointView, uint64) {
-		return markerCalls.prefix, markerTraceMetadataBytes(markerCalls)
+		return nil, markerTraceOwnedBytes(markerCalls)
 	})
 	if e != nil {
 		return ChangeSet{}, e

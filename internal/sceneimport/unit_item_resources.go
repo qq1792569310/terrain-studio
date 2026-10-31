@@ -244,7 +244,17 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 			return e
 		}
 		releases = append(releases, hold)
-		profile, e := parseINI(data)
+		// 本producer只消费动作属性；stock UI键允许重复，不交给通用严格解析器。
+		var selected strings.Builder
+		for _, rawLine := range strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
+			line := strings.TrimSpace(rawLine)
+			key, _, assignment := strings.Cut(line, "=")
+			if strings.HasPrefix(line, "[") || assignment && strings.EqualFold(strings.TrimSpace(key), "animProps") {
+				selected.WriteString(line)
+				selected.WriteByte('\n')
+			}
+		}
+		profile, e := parseINI([]byte(selected.String()))
 		done()
 		if e != nil {
 			return fmt.Errorf("%s：%w", name, e)

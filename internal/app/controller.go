@@ -1014,7 +1014,7 @@ func (c *Controller) install(e event) (result error) {
 			if err != nil {
 				return err
 			}
-			objects := max(len(previous.Placements), len(prepared.Placements))
+			objects := max(len(previous.Placements), len(prepared.Placements), len(clock.objects), len(prepared.Scene.Objects))
 			for _, entry := range tail {
 				if entry.delta != nil {
 					objects += len(entry.delta.Added)

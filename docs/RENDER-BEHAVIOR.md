@@ -5,13 +5,13 @@
 
 ## R75 真实单位／地上物品进入现模型帧
 
-[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)完整实施中／待集中验收：原8/11顶层固定记录经精确stock／w3u／w3t分类接现Scene.Models／Textures／Objects，英雄／建筑同unit producer，地上item独立；marker／未知／模型未显保ordinal及原因，库存／掉落不增实体。不再只用DOO场景分母描述原地图覆盖，也不把units头155条称已显示。
+[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定原8/11顶层固定记录经精确stock／w3u／w3t分类接现Scene.Models／Textures／Objects，英雄／建筑同unit producer，地上item独立；marker／未知／模型未显保ordinal及原因，库存／掉落不增实体。不再只用DOO场景分母描述原地图覆盖，也不把units头155条称已显示；实施与验证状态只见施工表。
 
 两有效颜色同时覆盖主mesh TEXS、PRE2实际emitter／TEXS、RIBB各源层要求，TeamColor与TeamGlow读各自真实资源；旧未设色来源保持。异色共享Definition／NodePose／PRE2／Ribbon及RuntimeSourceKey，逻辑来源／实际绑定分开；现不同AssetKey可各持GPU几何，不扩renderer／shader／SPV或去重层。零发射只能证绑定，不冒已出现粒子。
 
 World由原XY／弧度／非等比scale及当前真实surface／静水按本版政策组装，原Z保来源、不叠地高与飞高；图外／无地表用原Z并记说明。冷动作按实际Stand／animProps、HP0优先Death，无匹配保可见默认并说明，不建死亡状态机。热Position更新保原动画／FX锚，暖恢复不重生随机原型或重选默认动作。
 
-唯一GPU为实际公开Prepare的9×9受控图：两同源unit owner0／1、一个地上item，1scene／1copy／4点红／蓝／白／图外黑。实际DNC／NodePose／run与copy同sample；当前[path-only r2表](../tmp/r75-unit-item-preview-20261031/b/gpu-expected-r2.json)仅迁受控输入路径，模型／数值／颜色／几何／gold保持，r0／r1形成时表与两次工具失败保留。r2输入已生成／独立审计，产品／GPU尚未运行；[根几何复核](../tmp/r75-unit-item-preview-20261031/root/geometry-review-r0.json)沿r0静态来源，不冒原机pixel gold。复杂地图另核真实目录、地形作者World新帧、暖Save及同EXE新PID冷开；必要关闭源雾形成明确观察状态，不以黑图冒视觉通过。
+受控GPU域为实际公开Prepare的9×9图：两同源unit owner0／1、一个地上item，1scene／1copy／4点红／蓝／白／图外黑。实际DNC／NodePose／run与copy同sample；[path-only r2表](../tmp/r75-unit-item-preview-20261031/b/gpu-expected-r2.json)仅迁受控输入路径，模型／数值／颜色／几何／gold保持，r0／r1形成时表与工具失败保留。[根几何复核](../tmp/r75-unit-item-preview-20261031/root/geometry-review-r0.json)沿r0静态来源，不冒原机pixel gold；运行与图像范围见施工表。复杂地图另核真实目录、地形作者World新帧、暖Save及同EXE新PID冷开；必要关闭源雾形成明确观察状态，不以黑图冒视觉通过。
 
 本轮不含单位作者／导航／脚本spawn／随机实例、type0单位／物品或建筑影子、PREM／附件／一般局部灯。已具备的PRE2／RIBB、天气／雾／显式DNC保持，覆盖全面第一／整体视觉接近第二，不恢复末位或逐像素前置。
 
@@ -318,6 +318,8 @@ bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)�
 
 560280的原输入是row／col／rowEnd／colEnd，先扩一tile再clamp；Set扫描expanded coarse矩形，Clear为fine两端inset3。halo只向SetFine矩形内部延一像素，既非仅全图clip，也非限回Clear；空Clear只跳清理，仍保Set与实际trace。NOTH／UNNOTH还生产独立dirty8；Build／Material有marker尾但不自动生产8，P pass在low/build后仅消费尚pending8，Build清8不能虚记consume。[用户完整交付与补订](../tmp/r25-560280-delivery-a2-r0/contract.md)已经闭合资料gate，没有以“等待420B”省略实现。
 
+M消费[R75紧凑捕获](INTERFACES.md)：每次真实call在当时Native的Set矩形行优先捕获C0及七个KnownMask，B经`MarkerRefreshC0`只读Info／C0，仍核实际ReadNativeKey、来源／尺寸及父Seal。Clear／Set、内向halo、空Clear仍Set、调用次序、`b.last`与warm链不变。未知C0只在原ShadowEnabled门后返回原完整unknown错误，disabled时不提前拒绝或签成已知零。父子计划共享已封正文而非重读final根；marker不再保活完整Native前缀，真正端点和旧flight照常持有。该存储替换不改shader／draw ABI、对象影子能力或完成scope，也不证明真实全景已呈现。
+
 Mode1正常rules-null的target621／query625数值恒00，P保真实来源／尺寸、不同角色和生产消费元数据，ValueBufferBytes=0；不引入无用时间模拟或两张数组，不声称原机现场mode。Shadow／Boundary手工选项与GeometryMode独立，不为Uniform00新限制合法组合。M的SourceKnownWarm与CanonicalProof分开：CP保实际Runtime／basis，无refresh旧height／M只推进bound Native／Order，保持marker正文、LastRefresh与链；unknown CP仍unknown，同Doc／layout／definition／Order强门保持，不以目标冷marker覆盖旧CP。
 
 2026-10-27：[R24／0.17.4](ACCEPTANCE-0.17.4.md)完成其限定验收。该轮[owner窗口](R24-HISTORY-BUDGET-PLAN.md)包Tick与真实Capture，按需刷新owner成本，等待不持Doc锁／c.mu／Process票／GPU锁。CPU renderer=nil只证gate／lease／Process原语，真实接线属源码复核，HTTP另证四个匹配强Receipt的新帧；PNG0不冒新视觉查看，R21图像范围保其报告。该轮B渲染Go、shader、ABI及图像算法未改，未新增GPU矩阵；逻辑CPU预算不冒driver／Go heap实测。
@@ -365,7 +367,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质整件拒载按R74设计解锁 | NoBone特殊源／预置死亡、PREM／真实附件等仍有覆盖缺口；不由已画主网格推出全部附带效果，也不把末位排序当所有对象覆盖前置 |
-| 单位／物品 | 前版仅DOO的缺口由[R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实8/11／stock与物编／模型及三绑定，完整实施中、尚待集中验收；typed总数／Ready／未显原因分列 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
+| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
 | 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |

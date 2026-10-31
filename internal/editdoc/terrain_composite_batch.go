@@ -444,7 +444,18 @@ func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, b
 			}
 			for _, r := range child.markerTrace.refresh {
 				rect := cliff.MarkerRefreshRect{ClearRawRect: r.ClearRawRect, SetSourceCellRect: r.SetSourceCellRect}
-				if e := appendMarkerRefresh(p.markerTrace, r.Source, uint32(n), r.BeforeOrder, r.AfterOrder, r.SourceTraceKey, child.markerTrace.prefix[r.PrefixIndex], rect); e != nil {
+				capture, e := child.MarkerRefreshC0(r.Ordinal)
+				if e != nil {
+					return nil, e
+				}
+				upper, e := markerAppendMetadataUpper(p.markerTrace, capture.Info())
+				if e != nil {
+					return nil, e
+				}
+				if e = d.preflightDocWorkspace(markerTraceMetadataBytes(p.markerTrace), upper); e != nil {
+					return nil, e
+				}
+				if e = appendCapturedMarkerRefresh(p.markerTrace, r.Source, uint32(n), r.BeforeOrder, r.AfterOrder, r.SourceTraceKey, capture, rect); e != nil {
 					return nil, e
 				}
 			}
@@ -643,6 +654,13 @@ func (d *Document) replanCompositeNetZero(meta Meta, s *brushSession, req BrushS
 				read = p.nativeAfter
 			}
 			for _, rect := range rects {
+				upper, e := markerAppendUpper(p.markerTrace, read, rect)
+				if e != nil {
+					return nil, nil, e
+				}
+				if e = d.preflightDocWorkspace(markerTraceOwnedBytes(p.markerTrace), upper); e != nil {
+					return nil, nil, e
+				}
 				if e = appendMarkerRefresh(p.markerTrace, TerrainMarkerNothingImmediate, TerrainMarkerNoLeaf, p.info.BeforeOrder, p.info.AfterOrder, [32]byte(a.work.TraceKey), read, rect); e != nil {
 					return nil, nil, e
 				}

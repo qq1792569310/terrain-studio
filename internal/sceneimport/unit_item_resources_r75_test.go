@@ -71,7 +71,7 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 		files[`units\unitdata.slk`] = r2SLK([]string{"unitID", "movetp"}, []string{"hfoo", "foot"})
 		files[`units\unitui.slk`] = r2SLK([]string{"unitUIID", "file"}, []string{"hfoo", "r75/unit.mdl"})
 		files[`units\itemdata.slk`] = r2SLK([]string{"itemID", "file"}, []string{"ratf", "r75/item.mdl"})
-		files[`units\humanunitfunc.txt`] = []byte("[hfoo]\nanimProps=\n")
+		files[`units\humanunitfunc.txt`] = []byte("[hfoo]\nButtonPos=0,0\nButtonPos=1,1\nanimProps=\n")
 		mod := func(field string, typ int32, value float32, text string) obj.Modification {
 			m := obj.Modification{Type: typ, Value: int32(value), Real: value, String: text}
 			copy(m.FieldID[:], field)

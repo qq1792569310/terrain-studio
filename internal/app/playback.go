@@ -318,6 +318,9 @@ func (c *Controller) advanceModels(now time.Time) error {
 		fx := c.fx
 		c.mu.Unlock()
 		err = c.runtime.globalStep(c.ctx, now, paused, stamp)
+		if err != nil {
+			err = fmt.Errorf("效果全局步进 globalStep 阶段：%w", err)
+		}
 		if err == nil {
 			var summary WeatherSnapshot
 			summary, err = c.runtime.weatherHostRound(c.ctx, fx, stamp, !frozen)
@@ -367,7 +370,7 @@ func (c *Controller) prepareModelFrame() error {
 		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, status.View, now, dncWork)
 		if err != nil {
 			c.blockRender()
-			return err
+			return fmt.Errorf("效果发布 publishEffects 阶段：%w", err)
 		}
 		c.mu.Lock()
 		c.playback = &candidate

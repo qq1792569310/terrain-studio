@@ -53,6 +53,13 @@ func r75AppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document, []by
 		wire = append(wire, row...)
 	}
 	p, doc := r9AppPrepared(t, 0, false, func(f, g map[string][]byte) {
+		// 沿R68合法五键雾源与R8/R70最小DNC布局补本轮输入，不改旧共享夹具。
+		f[`ui\miscdata.txt`] = append(f[`ui\miscdata.txt`], []byte("[TerrainZFog]\nStyle=0\nStart=3000\nEnd=5000\nDensity=0.5\nColor=255,0,0,0\n")...)
+		light := append([]byte(nil), f["light.mdx"][:16]...)
+		light = append(light, []byte("MODL")...)
+		light = binary.LittleEndian.AppendUint32(light, 372)
+		light = append(light, make([]byte, 372)...)
+		f["light.mdx"] = append(light, f["light.mdx"][16:]...)
 		f[strings.ToLower(units.FileName)] = wire
 		f["native.tga"] = bytes.Clone(f["pixel.tga"])
 		f["r75-unit.mdl"] = []byte(strings.Replace(string(r16AppSource(true, true, true)), `Sequences 1 { Anim "Stand" { Interval {0,2000}, } }`, `Sequences 3 { Anim "Stand" { Interval {0,2000}, } Anim "Stand Alternate" { Interval {3000,4000}, } Anim "Death" { Interval {5000,6000}, NonLooping, } }`, 1))
@@ -73,12 +80,31 @@ func r75AppFixture(t *testing.T) (*sceneimport.Prepared, *editdoc.Document, []by
 			}
 			return []byte(b.String())
 		}
+		// 沿R15完整CLIF声明与R71实际贴图源建立真实Topo，不借手制Prepared补资格。
+		f[`terrainart\clifftypes.slk`] = table([]string{"ID", "cliffModelDir", "rampModelDir", "groundTile", "upperTile", "texDir", "texFile"}, []string{"CLIF", "Cliffs", "CliffTrans", "Ldrt", "Ldrt", "replacement", "cliff"})
+		f[`replacement\cliff.tga`] = bytes.Clone(f[`ground\tile.tga`])
 		f[`units\unitdata.slk`] = table([]string{"unitID", "movetp"}, []string{"hfoo", "foot"})
 		f[`units\unitui.slk`] = table([]string{"unitUIID", "file"}, []string{"hfoo", "r75-unit.mdl"})
 		f[`units\itemdata.slk`] = table([]string{"itemID", "file"}, []string{"ratf", "r75-item.mdl"})
 	})
-	if p.UnitItems == nil || len(p.UnitItems.File.Placements) != 4 || len(p.Scene.Objects) != 3 || !p.TopologyReady() {
-		t.Fatal("真实只读单位／物品前置不完整", p.UnitItems, p.Cliffs.TopologyPreparation)
+	total, ready, mirrors := 0, 0, 0
+	if p.UnitItems != nil {
+		total, mirrors = len(p.UnitItems.File.Placements), len(p.UnitItemObjects)
+		for _, entry := range p.UnitItems.Entries {
+			if entry.Ready {
+				ready++
+			}
+		}
+	}
+	if total != 4 || ready != 3 || mirrors != 4 || len(p.Scene.Objects) != 3 || !p.RampReady() {
+		t.Fatalf("真实前置不完整：原条目=%d Ready=%d 镜像=%d 对象=%d Topology=%+v", total, ready, mirrors, len(p.Scene.Objects), p.Cliffs.TopologyPreparation)
+	}
+	runtime, err := doc.TerrainRuntime(p.Scene.DocID, p.Scene.Revision)
+	if err != nil {
+		t.Fatal("真实冷地形运行根未绑定", err)
+	}
+	if !doc.State().PathingReady || runtime.NativePoints == nil || runtime.NativePoints != p.Scene.NativePoints || runtime.Surface != p.Cliffs.State || runtime.Surface.NativePoints() != runtime.NativePoints || runtime.Blight != p.Scene.Blight.State || runtime.Materials != p.Ramp.Universe || !runtime.Surface.LogicalCold() || !runtime.Surface.Scheduled() || runtime.Schedule.Order != 0 || runtime.Schedule.Tick != 0 || runtime.Schedule.ResidentCount != 0 {
+		t.Fatalf("真实冷根不一致：Pathing=%t Native=%t Surface=%t Blight=%t Materials=%t Order=%d Tick=%d Resident=%d", doc.State().PathingReady, runtime.NativePoints == p.Scene.NativePoints, runtime.Surface == p.Cliffs.State, runtime.Blight == p.Scene.Blight.State, runtime.Materials == p.Ramp.Universe, runtime.Schedule.Order, runtime.Schedule.Tick, runtime.Schedule.ResidentCount)
 	}
 	return p, doc, wire
 }
@@ -119,6 +145,8 @@ func TestR75UnitItemGroundedLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 真逻辑冷根尚无发布面；首维护沿现入口激活，之后才比较地形上的World。
+	r75PublishCPU(t, p, surface, clock, r11Maintain(t, p, doc, "r75-initial-M", 1))
 	before := append([]render.Object(nil), p.UnitItemObjects...)
 	anchors := map[render.ObjectID]playbackAnchor{}
 	for id, a := range clock.objects {
@@ -135,8 +163,20 @@ func TestR75UnitItemGroundedLifecycle(t *testing.T) {
 	if p.UnitItemObjects[0] != before[0] || p.UnitItemObjects[1] != before[1] {
 		t.Fatal("规划阶段提前改写单位镜像")
 	}
+	if len(delta.Updated) != 0 {
+		t.Fatal("高度作者尚未维护即提前改变单位World")
+	}
+	r75PublishCPU(t, p, surface, clock, change)
+	maintenance := r11Maintain(t, p, doc, "r75-height-M", 2)
+	delta, err = bridgeDelta(maintenance, p, p.Scene.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(delta.Updated) == 0 {
-		t.Fatal("真实高度事务没有单位World派生")
+		t.Fatal("真实高度维护没有单位World派生")
+	}
+	if p.UnitItemObjects[0] != before[0] || p.UnitItemObjects[1] != before[1] {
+		t.Fatal("维护规划阶段提前改写单位镜像")
 	}
 	for _, update := range delta.Updated {
 		if update.After.ID == before[1].ID {
@@ -146,7 +186,7 @@ func TestR75UnitItemGroundedLifecycle(t *testing.T) {
 			t.Fatal("只读派生冒定义替换")
 		}
 	}
-	r75PublishCPU(t, p, surface, clock, change)
+	r75PublishCPU(t, p, surface, clock, maintenance)
 	if p.UnitItemObjects[0].World[13] == before[0].World[13] || p.UnitItemObjects[1] != before[1] {
 		t.Fatal("局部地高／远单位镜像错误")
 	}
@@ -182,6 +222,7 @@ func TestR75UnitItemGroundedLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	r75PublishCPU(t, p, surface, clock, undo)
+	r75PublishCPU(t, p, surface, clock, r11Maintain(t, p, doc, "r75-undo-M", 3))
 	if p.UnitItemObjects[0].World != before[0].World {
 		t.Fatal("Undo未恢复只读对象地高")
 	}
@@ -190,6 +231,7 @@ func TestR75UnitItemGroundedLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	r75PublishCPU(t, p, surface, clock, redo)
+	r75PublishCPU(t, p, surface, clock, r11Maintain(t, p, doc, "r75-redo-M", 4))
 	if p.UnitItemObjects[0].World[13] == before[0].World[13] {
 		t.Fatal("Redo未恢复只读对象地高")
 	}
@@ -214,10 +256,12 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 	}
 	clock.timelineUS = 123000
 	oldObjects := append([]render.Object(nil), p.UnitItemObjects...)
+	initial := r11Maintain(t, p, doc, "r75-tail-initial-M", 1)
 	change, err := doc.Apply(editdoc.Meta{CommandID: "r75-tail", ExpectedRevision: doc.State().Revision}, editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{4, 4, 4, 4}, DeltaRaw: 64}}})
 	if err != nil {
 		t.Fatal(err)
 	}
+	maintained := r11Maintain(t, p, doc, "r75-tail-height-M", 2)
 	fresh, err := sceneimport.PrepareRecovery(context.Background(), doc, p)
 	if err != nil {
 		t.Fatal(err)
@@ -226,12 +270,19 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 	if fresh.UnitItems != p.UnitItems {
 		t.Fatal("暖恢复重解单位目录")
 	}
-	beforeOrder, afterOrder := change.Terrain.Info().BeforeOrder, change.Terrain.Info().AfterOrder
-	binding, err := render.BindTerrainPlan(change.Terrain, beforeOrder, afterOrder)
-	if err != nil {
-		t.Fatal(err)
+	// 同冷三CP保存真实首M、作者H、后继M完整尾，不把未发布PN当维护结果。
+	changes := []editdoc.ChangeSet{initial, change, maintained}
+	tail := make([]renderTailEntry, len(changes))
+	for n := range changes {
+		delta := &changes[n]
+		beforeOrder, afterOrder := delta.Terrain.Info().BeforeOrder, delta.Terrain.Info().AfterOrder
+		binding, err := render.BindTerrainPlan(delta.Terrain, beforeOrder, afterOrder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tail[n] = renderTailEntry{delta: delta, binding: binding, beforeOrder: beforeOrder, afterOrder: afterOrder}
 	}
-	tail := []renderTailEntry{{delta: &change, binding: binding, beforeOrder: beforeOrder, afterOrder: afterOrder}}
+	afterOrder := maintained.Terrain.Info().AfterOrder
 	if err = prepareRenderRecovery(p, fresh, p.Scene.Revision, shadow, tail, afterOrder); err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +290,7 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.timelineUS != clock.timelineUS || len(fresh.Scene.PendingShadowChanges) != 1 || len(fresh.Scene.PendingShadowChanges[0].Updated) == 0 {
+	if next.timelineUS != clock.timelineUS || len(fresh.Scene.PendingShadowChanges) != len(changes) || len(fresh.Scene.PendingShadowChanges[len(changes)-1].Updated) == 0 {
 		t.Fatal("暖完整尾／时钟缺失")
 	}
 	for n, object := range oldObjects {
@@ -271,8 +322,12 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 	if err != nil || !bytes.Equal(got, wire) {
 		t.Fatal("Save破坏单位原成员", err)
 	}
+	rules, err := sceneimport.ReadOpenRules(context.Background(), savePath, p.GameDir, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	holder := new(sceneimport.PolicyHolder)
-	coldDoc, err := editdoc.Open(savePath, editdoc.OpenOptions{DocumentID: "r75-cold", WorkDir: t.TempDir(), BrushRules: &p.Rules, TerrainPolicy: holder.Terrain, PlacementPolicy: holder.Placement, Random: r8AppProcess(t)})
+	coldDoc, err := editdoc.Open(savePath, editdoc.OpenOptions{DocumentID: "r75-cold", WorkDir: t.TempDir(), BrushRules: &rules, TerrainPolicy: holder.Terrain, PlacementPolicy: holder.Placement, Random: r8AppProcess(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,6 +339,30 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 	if cold.Scene.DocID == fresh.Scene.DocID || len(cold.UnitItems.File.Placements) != 4 || len(cold.Scene.Objects) != 3 {
 		t.Fatal("冷目录丢原分母或误借旧Doc")
 	}
+	if !cold.RampReady() {
+		t.Fatalf("冷目录缺完整Topo：%+v", cold.Cliffs.TopologyPreparation)
+	}
+	if err = bindPreparedNative(coldDoc, cold); err != nil {
+		t.Fatal(err)
+	}
+	if err = coldDoc.BindPathingRules(cold.PathingRules); err != nil {
+		t.Fatal(err)
+	}
+	if err = bindPreparedTerrain(coldDoc, cold); err != nil {
+		t.Fatal(err)
+	}
+	if err = holder.Publish(cold.Manifest); err != nil {
+		t.Fatal(err)
+	}
+	coldClock, _, _, err := prepareColdModelState(cold)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, coldSurface, err := prepareColdCliffState(cold)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r75PublishCPU(t, cold, coldSurface, coldClock, r11Maintain(t, cold, coldDoc, "r75-cold-initial-M", 1))
 	for n, entry := range fresh.UnitItems.Entries {
 		if cold.UnitItems.Entries[n].Kind != entry.Kind || cold.UnitItems.Entries[n].Ready != entry.Ready || cold.UnitItems.Entries[n].TeamColor != entry.TeamColor || cold.UnitItemObjects[n].World != fresh.UnitItemObjects[n].World {
 			t.Fatal("冷建与暖最终目录／地高不符", n)

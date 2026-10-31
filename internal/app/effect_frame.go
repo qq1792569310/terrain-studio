@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math"
 	"time"
 	"unsafe"
@@ -91,19 +92,19 @@ func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64
 			return 0, err
 		}
 		if total > effectMetadataLimit || n > effectMetadataLimit-total {
-			return 0, mdx.ErrPRE2Budget
+			return 0, fmt.Errorf("效果元数据旧文档窗口：total=%d n=%d extra=%d ownerWorkspace=%d limit=%d：%w", total, n, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
 		}
 		total += n
 	}
 	if replacement != nil {
 		n, err := replacement.metadataBytes()
 		if err != nil || n > effectMetadataLimit || total > effectMetadataLimit-n {
-			return 0, mdx.ErrPRE2Budget
+			return 0, fmt.Errorf("效果元数据 replacement 窗口：total=%d n=%d extra=%d ownerWorkspace=%d limit=%d：%w", total, n, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
 		}
 		total += n
 	}
 	if total > effectMetadataLimit {
-		return 0, mdx.ErrPRE2Budget
+		return 0, fmt.Errorf("效果元数据末尾窗口：total=%d n=0 extra=%d ownerWorkspace=%d limit=%d：%w", total, extra, r.ownerWorkspace, effectMetadataLimit, mdx.ErrPRE2Budget)
 	}
 	return total, nil
 }
@@ -129,8 +130,9 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
 		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision && weatherBundleCurrent(d, b.input) {
 			// 重送沿真实旧clock，FX不重做pose；仅新增DNC输入才占同一工作上限。
-			if !modelPublishWorkAllowed(0, 0, dncWork.forGlobal(b.input.GlobalElapsedMS)) {
-				return mdx.ErrPRE2Budget
+			dncSteps := dncWork.forGlobal(b.input.GlobalElapsedMS)
+			if !modelPublishWorkAllowed(0, 0, dncSteps) {
+				return fmt.Errorf("效果重送工作量：scalar=0 ribbon=0 dnc=%d limit=%d：%w", dncSteps, modelPublishMaxWorkSteps, mdx.ErrPRE2Budget)
 			}
 			if !d.hasPreparedModels() && d.weather == nil {
 				input, status = b.input, b.status
@@ -169,8 +171,9 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if e != nil {
 			return e
 		}
-		if !modelPublishWorkAllowed(scalarWork, plan.work, dncWork.forGlobal(clock.globalMS())) {
-			return mdx.ErrPRE2Budget
+		dncSteps := dncWork.forGlobal(clock.globalMS())
+		if !modelPublishWorkAllowed(scalarWork, plan.work, dncSteps) {
+			return fmt.Errorf("效果新发布工作量：scalar=%d ribbon=%d dnc=%d limit=%d metadata=%d metadataLimit=%d：%w", scalarWork, plan.work, dncSteps, modelPublishMaxWorkSteps, metadata, effectMetadataLimit, mdx.ErrPRE2Budget)
 		}
 		// PRE2本事件仅发布属性，不增长粒子；先为其新冻结副本与C目录预留。
 		pre2Quote, e := effectFrozenQuote(r.system.Cost())

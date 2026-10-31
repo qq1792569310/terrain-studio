@@ -282,6 +282,13 @@ func (d *Document) wrapCompositeHistory(meta Meta, entry historyEntry, redo bool
 			return nil, e
 		}
 		child.markerTrace = &terrainMarkerTrace{}
+		upper, e := markerAppendUpper(child.markerTrace, child.nativeAfter, rect)
+		if e != nil {
+			return nil, e
+		}
+		if e = d.preflightDocWorkspace(markerTraceOwnedBytes(child.markerTrace), upper); e != nil {
+			return nil, e
+		}
 		if e = appendMarkerRefresh(child.markerTrace, TerrainMarkerCompositeHistoryTarget, TerrainMarkerNoLeaf, child.info.BeforeOrder, child.info.AfterOrder, child.info.TraceKey, child.nativeAfter, rect); e != nil {
 			return nil, e
 		}

@@ -5,7 +5,7 @@
 
 ## R75 单位／物品只读目录与分页合同
 
-[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)已获完整实施授权，尚待集中验收。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
+[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
 
 `Document.DisplayHandlesReserveBytes(count int) (uint64,error)`先报价，现workspace hold后调用`ReserveDisplayHandles(count int) ([]Handle,error)`。原DOO槽尾按原总条数永久预留含未Ready／marker的显示Handle，同count复用memo／不同count拒绝，count0也固定；预留全零且不alive、不入free／作者查询／历史／Save，原DOO身份不改。所属Doc内稳定，新Doc不承诺绝对Slot相同。hold保到原冷准备交接／退出，仅本模块预留正文与memo入Doc成本，不重复记模型retained或扩历史预算审计。
 
@@ -334,7 +334,13 @@ R33合同区分API参数与raw：实际消费的非有限Compiled Stand参数返
 
 组合只读出口为`ValidateCompositeSeal()`、`CompositeInfo()`、`CompositeStageInfo(i)`、`CompositeReplayPoint(i)`；前置seal不分配、无Doc／I/O借用，不能替代`TerrainPlan.Validate`的真实前驱门。StageInfo绑定实际Source／Outcome／parent、Doc／Command／Sequence／共同revision、Order及Native／Surface／Blight／Catalog／Palette／special／P端点。Forward每实际叶按本槽真实作者差授位；历史仅一个HistoryReplay Stage，逐target／source／WriteRole／七DWORD位证授信，不以anyWater或History布尔授权整root。root PaletteDelta.Grants为空，叶grant按实际BeforePalette私有重签并严格fold。
 
-M出口为`ValidateMarkerTraceSeal()`、`MarkerTraceInfo()`、`MarkerRefreshAt(i)`、`MarkerRefreshNative(i)`，封存每个真实回调的Native前缀和Clear fine／Set coarse域；[n5补订](../tmp/r25-560280-delivery-a2-r0/contract.md)规定Set halo向矩形内部扩，空Clear仍执行Set。P只从现`cliff.State.NativeTileQueryInfo()`取得Mode1正常rules-null的KnownUniform00纯值来源、逻辑target／query角色和dirty／producer／consume顺序，不构造2N数组；cold取现Cliffs.State、CP取现CliffRecovery.state、tail取Plan.AfterSurface，不新增宿主冷注入口。`ScheduleTileQueryProduce=12`、`Consume=13`追加原1..11；P pass在low/build之后，仅消费尚pending8，Build清8只记reset。
+M出口为`ValidateMarkerTraceSeal()`、`MarkerTraceInfo()`、`MarkerRefreshAt(i)`及`MarkerRefreshC0(i uint32) (*TerrainMarkerC0Snapshot,error)`。按[R75修复合同](R75-UNIT-ITEM-PREVIEW-PLAN.md#7-2026-10-31追加compact-marker修复)以窄只读getter替代旧`MarkerRefreshNative`完整根getter：每个真实回调在原时点封存Set矩形内的C0及全部七个KnownMask，不再为marker持有完整Native前缀。`Info() TerrainMarkerC0Info`纯值返回真实读取根的`Key`、`SourceSHA`、`InitializationKey`、`Width/Height/PointCount`和`SetSourceCellRect`；`Key`仍是该call的`ReadNativeKey`，不是compact正文伪造的Native键。`C0(slot uint32) (uint32,error)`只读本次捕获，不借可写slice，不从最终根补值。
+
+每格私有typed正文为C0值及`[7]uint32`已知掩码，共32B；捕获用真实`Record`，不提前`Require`。B在原`ShadowEnabled`门后才消费C0；未知时保持`water.NativePointUnknownError`的原Slot、Required与完整KnownMask，关闭影子不新增未知位拒绝。`PrefixIndex/PrefixCount`保来源次序与目录含义，目录按真实Key／两来源key／尺寸纯值去重，不持Native指针或uintptr身份账；各call仍有独立矩形快照。Ordinal／LeafOrdinal／Source／前后Order／SourceTraceKey／ReadNativeKey及Clear、Set矩形全保。捕获封存时生成正文封印，TraceKey／Seal核来源、数量、封印及原Doc／Revision／Order门；消费复用已封typed体，不逐层重读或复制正文，不提供任意快照公开构造。
+
+ScheduledBuild／Material、NothingImmediate及CompositeHistoryTarget均在各自真实时点捕获；父composite按原序共享child已封正文，历史目标从该次真实目标根捕获，不用最终Native重读替代。原root／叶的真实Native端点、Surface及旧flight仍按原生命周期持有。实际Set面积、快照头、来源／引用目录、容量扩增旧新并存均分配前沿现信用计价；共享正文按物理所有权一次入账，父子目录各按真实cap计，RetainedBytes／ExportBytes及暖尾账同步反映实际持有，不抬限额或扩大scope。
+
+[n5补订](../tmp/r25-560280-delivery-a2-r0/contract.md)规定Set halo向矩形内部扩，空Clear仍执行Set。P只从现`cliff.State.NativeTileQueryInfo()`取得Mode1正常rules-null的KnownUniform00纯值来源、逻辑target／query角色和dirty／producer／consume顺序，不构造2N数组；cold取现Cliffs.State、CP取现CliffRecovery.state、tail取Plan.AfterSurface，不新增宿主冷注入口。`ScheduleTileQueryProduce=12`、`Consume=13`追加原1..11；P pass在low/build之后，仅消费尚pending8，Build清8只记reset。
 
 宿主[固定目录](../internal/app/recovery.go)覆盖八个work各四retired加现尾四条，最多36 holder。按`*TerrainPlan`唯一计完整R、按`*ChangeSet`另计真实公开正文；同Plan的不同正文不互相抵扣。两组36指针与两int的实际`unsafe.Sizeof`在64位为592B，另计唯一Controller的C常驻；所有return清引用。M实际warm CP／逻辑P各守同Doc／layout／definition／Order身份；SourceKnownWarm与CanonicalProof分开，无refresh旧height／M只推进bound Native／Order，unknown CP不放宽原强门。这些源码合同不能代替CPU／race或恢复新帧证据。
 

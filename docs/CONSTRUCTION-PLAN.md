@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)已批完整实施，31路径已交付／根源审中，尚待集中验收。覆盖全面第一／视觉大体一致第二，细微可略；R74限定结果保持，完整渲染未完成、KKWE未启动。 |
-| 版本 | 实际[.48产品](../tmp/r74-native-parity-20261031/root/product-build-r0/build-result.json)来源535a5e8fb286b2635375e784af3fe62a1917dd6a clean，CLI／PE／RC .48／AMD64，21614080B／UTC ticks639290182088239551；后续验收维护SHA不替换实际构建来源，原产物保持。 |
-| 阶段 | 单位／地上item完整实现已交，产品完整源审／首次集中验收待根执行。r0名称装配与r1多余缩容均属输入工具失败，原件保留；当前[path-only r2表](../tmp/r75-unit-item-preview-20261031/b/gpu-expected-r2.json)6684B／UTC ticks639290219482174009仅迁fixtureMap，r2输入已生成／独立审计，不报产品或函数通过。 |
-| 基线提交 | 根绑定R75起点31a5ca440767287a2e29e84dfd2278f4cc29a069 clean；当前为31a5ca4＋本批dirty，待完整源审／计划与实现同批提交。.49尚未构建／测试，实际.48仍535a5e8，不用维护HEAD替代。研究d357229d静态纠错无共同前置，原source／失败保持。 |
-| 允许的未提交改动 | [整批批准](../tmp/r75-unit-item-preview-20261031/root/batch-approval-r0.json)的A6／B4／C15产品／测试／fixture及正式6稿；正式维护代理只改R75新计划、INTERFACES、D01、D02、CONSTRUCTION、README六路径，不触产品／旧计划／原件。 |
-| 本批白名单 | [已授31路径](R75-UNIT-ITEM-PREVIEW-PLAN.md#5-已授31路径与集中验证)＝A6＋B4＋C15＋正式6；目标.49代码／版本资源待实际构建确认，无新render／shader／SPV ABI、单位编辑／导航／VM／type0影子或PREM实施。 |
-| 下一步 | r2受控输入已闭；根完成31路径源审并同批保存计划＋实现，再集中12完整父主CPU／race、唯一GPU和真实地图HTTP作者World新帧／暖Save独立审计／同EXE冷开。按typed总数与实际Ready／未显原因衡量，不把155头数当显示数。 |
-| 禁做项 | 当前维护代理只读必要记录、维护六稿，不运行Go／格式／测试／产品／输入工具或操作Git；其它owner按本轮授权完成的格式／PS解析不冒验收，根负责集中执行与串行保存。无清理／文件hash／config／原PE新采，不扩历史预算审计、单位编辑或其它未列模块。 |
-| 待证假设 | 经典8/11只读布局与尾槽桥已具名；颜色／原Z与地高／飞高／Stand属性／HP0 Death是明示预览政策，不冒Game全分支真值。单位总目录与未显原因待真实输入核验；随机／脚本spawn、附件／PREM／一般局部灯／对象影子独立，不恢复末位或逐像素前置。 |
-| 最近验证 | 本轮仅已授格式／PS解析、静态几何复核及[r2输入生成／独立审计](../tmp/r75-unit-item-preview-20261031/a/gpu-input-audit-before-r2.json)通过：受控38成员／512前缀／3原unit记录／DOO0／WPM1040B／SHD1024B。无CPU／race／GPU／HTTP或.49实际构建通过；固定5包12完整父主＝7新＋5直接旧，子项／终态按实际收集，GPU1scene／1copy／4点。DotA仅成员／头已读，r0／r1工具失败保原，清理0；前版见[.48报告](ACCEPTANCE-0.17.48.md)。 |
+| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)原实现已保存；真实DotA Open阻断后，按[compact追加修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#7-2026-10-31追加compact-marker修复)继续。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.49产品r1](../tmp/r75-unit-item-preview-20261031/root/product-build-r1/build-result.json)为CLI／PE .49／AMD64，21704704B／UTC ticks639290253673630965，来源85417f8＋回执所列当时dirty，source.preserved=true；[r0构建](../tmp/r75-unit-item-preview-20261031/root/product-build-r0/build-result.json)及各自来源保留。compact后尚无新构建，不冒r2产品或用维护SHA替代。 |
+| 阶段 | 新compact整批完整实现待保存与集中验证；修复后9父主CPU／race及真实HTTP未运行。原[main-r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r0/report/failure.json)／[main-r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r1/report/failure.json)均Open失败；r1候选25202200B＞cap25165824B，288个marker中间根nativeOwned12619680B、unionSentinel=false，已证持根大头由本次compact替换，最终全景未证。 |
+| 基线提交 | 当前HEAD85417f805380fe6b0339c2bf3b8738d804a3752c为R75原计划＋实现；原起点31a5ca4保形成时事实。r0／r1实际构建均含各自dirty，当前修复不回填其来源；新compact检查点尚待根串行保存，不预填未来提交SHA。研究d357229d静态纠错无共同前置，旧source／失败保留。 |
+| 允许的未提交改动 | 原R75已授修复dirty保留；当前按[marker-repair批准r1](../tmp/r75-unit-item-preview-20261031/root/marker-repair-approval-r1.json)实施A6／B2／C2及正式5稿。维护owner只改INTERFACES、D01、D02、R75计划追加节、CONSTRUCTION当前表，不改产品／临时工具／旧验收／其它封存计划。 |
+| 本批白名单 | [追加10产品／测试＋5稿](R75-UNIT-ITEM-PREVIEW-PLAN.md#7-2026-10-31追加compact-marker修复)：32B／格typed C0捕获、Info／C0只读消费、真实前缀持有与预算接线及原错误阶段／已算数值诊断；不抬阈值、不改scope、无新shader／draw ABI或平行队列／预算框架。 |
+| 下一步 | 根源审并保存compact完整实现待验检查点，再集中9完整父主CPU／fresh race及同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。原单位GPU四点按其来源保留，不重复矩阵；实际新源码与构建由后续回执绑定。 |
+| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授5稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不扩历史预算审计、阈值／scope、单位编辑／导航／VM或未列模块；旧失败／工具／预期／产物不覆盖。 |
+| 待证假设 | [真实输入独立审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r0.json)已解155＝143unit＋12marker，有49高度候选、无地上item；均非实际显示数。129×129全景／最终预算、真实地形World／暖尾／Save冷建尚待完成，不用288前缀推整图成功。颜色／原Z／高度／Stand／HP0 Death仍是明示预览政策；PREM／附件／一般局部灯／对象影子后继，不恢复逐像素前置。 |
+| 最近验证 | 原[CPU-r2](../tmp/r75-unit-item-preview-20261031/root/runs/r75-cpu-r2/summary.json)／[race-r0](../tmp/r75-unit-item-preview-20261031/root/runs/r75-race-r0/summary.json)各25终态通过，[GPU-r0](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)真实1scene／1copy／4点通过且根已看图；均只保各自实际源，不能代compact后结果或复杂图验收。两次失败进程[stop-r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r0/summary.json)／[stop-r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r1/summary.json)严格停止；修复后函数预算CPU120秒／race360秒、终态按实际收集。原输入工具失败保原，清理0，未出.49最终验收报告。 |
 
 ## 本次维护更正记录
 

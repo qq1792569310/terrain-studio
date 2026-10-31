@@ -277,6 +277,13 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 				read = p.nativeAfter
 			}
 			for _, rect := range a.markers {
+				upper, e := markerAppendUpper(p.markerTrace, read, rect)
+				if e != nil {
+					return e
+				}
+				if e = d.preflightDocWorkspace(markerTraceOwnedBytes(p.markerTrace), upper); e != nil {
+					return e
+				}
 				if e = appendMarkerRefresh(p.markerTrace, TerrainMarkerNothingImmediate, TerrainMarkerNoLeaf, p.info.BeforeOrder, p.info.AfterOrder, [32]byte(a.work.TraceKey), read, rect); e != nil {
 					return e
 				}

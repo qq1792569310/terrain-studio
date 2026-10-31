@@ -88,3 +88,26 @@ RGB容差1／alpha0，同真实sample的DNC／NodePose／run与copy票据承证�
 复杂地图复用已冻结DotA成员与现HTTP／launch／Stop／独立MPQ审计入口：先读真实typed目录及分页，区分原总数／Ready／未显原因；选实际地面单位附近一次地形作者→新帧及同ordinal World回读→Undo／Redo→同Doc暖恢复及原时钟／尾→Save1原成员审计→严格Stop→同EXE新PID开Save副本、冷目录／World及Save0→严格Stop。必要时沿现terrain.view关闭源雾作明确观察状态，不改源或用黑图冒视觉通过。未有真实item／第二颜色等样本才补针对缺域的既有候选图，不凭名称或155头数宣称显示覆盖。
 
 当前仅源审／已授格式与PS解析，无本轮CPU／race／GPU／HTTP或.49实际构建通过。tmp上限256MiB、公用cache除外，Go对象／test.exe／EXE／PNG／地图均`bin/0.17.49`新槽；无清理／文件hash／config／原PE新采。正式维护代理不改产品、不跑工具函数／Go／测试／产品／Git；完整31路径由根源审、集中验证及串行保存检查点。总渲染目标未完成，KKWE未启动。
+
+## 7. 2026-10-31追加compact marker修复
+
+以上第1—6节保计划形成时事实，不追写后续结果。原完整实现已保存为`85417f805380fe6b0339c2bf3b8738d804a3752c`；后续验证、实际构建与修复进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)，不以维护提交替换各记录的真实dirty来源。此次新增合同依据为[marker整批修复批准r1](../tmp/r75-unit-item-preview-20261031/root/marker-repair-approval-r1.json)及[A](../tmp/r75-unit-item-preview-20261031/a/repair-plan-r1.md)、[B](../tmp/r75-unit-item-preview-20261031/b/marker-repair-plan-r1.md)、[C](../tmp/r75-unit-item-preview-20261031/c/repair-plan-r1.md)修复计划。
+
+原DotA的[main-r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r0/report/failure.json)与[main-r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r1/report/failure.json)均在Open失败，分别保[严格停止r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r0/summary.json)和[r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r1/summary.json)原件。r1确认marker中间前缀持有真实Native法线页，候选超过原预算；不是并集哨兵，也不据此归因单位资源或宣称最终全景必能低于上限。原CPU／race和受控GPU只按各自来源适用范围保留，不代真实地图或本修复后验收。
+
+新合同以`TerrainPlan.MarkerRefreshC0(uint32) (*TerrainMarkerC0Snapshot,error)`替代旧`MarkerRefreshNative`完整根getter。每个真实call在原读取时点，以实际Set矩形行优先从`Record`捕获私有32B／格正文：C0值及全部七个KnownMask；`Info()`只给真实Key／SourceSHA／InitializationKey／尺寸／矩形纯值，`C0(slot)`不返回可写借用。ReadNativeKey、PrefixIndex来源目录、实际调用序与Clear／Set矩形仍保；不伪造Native键、不保Native指针或uintptr身份账，不提供任意快照公开构造。
+
+捕获不提前Require；renderer仍在原ShadowEnabled门后才检查C0，保原`NativePointUnknownError`全部字段及disabled语义。ScheduledBuild／Material、NothingImmediate及CompositeHistoryTarget均捕获当次真实源，父composite共享child已封正文，不重读最终根；Undo／Redo不借旧forward快照。封存时生成正文封印，TraceKey／Seal核来源／数量／封印与原Doc／Command／Revision／ParentStages／Layout／Order门；消费沿只读typed正文，不逐层重复解析或复制。
+
+只移除marker对完整中间Native前缀的保活，原root／叶端点、Surface、旧flight及暖尾真引用照常保留。按实际Set面积、快照头、来源／引用目录、真实cap及扩容旧新并存分配前收费；共享正文按物理身份一次计，父子目录各自计，RetainedBytes／ExportBytes及现holder成本同步。沿原额度链，不抬阈值、不改scope或预造批次／续游标；已有自然tick不等于成功的部分维护，未完成全scope不能签完成帧。完整ABI／消费／暖Save合同分别维护于[INTERFACES](INTERFACES.md)、[D-01](RENDER-BEHAVIOR.md)、[D-02](EDIT-SAVE-DEPENDENCIES.md)。
+
+| owner | 本次追加修复白名单 |
+|---|---|
+| A6 | `internal/editdoc/terrain_marker_trace.go`、`terrain_schedule.go`、`terrain_composite_batch.go`、`brush_composite.go`、`terrain_composite_history.go`、`terrain_marker_trace_r75_test.go` |
+| B2 | `internal/render/shadow_bitmap.go`、`terrain_noth_marker_test.go` |
+| C2 | `internal/app/playback.go`、`effect_frame.go`；只在原错误处包阶段／已算拒绝数值，保`%w`链，不增门／吞错／重试或预算框架 |
+| 正式5稿 | 本节及`docs/INTERFACES.md`、`docs/RENDER-BEHAVIOR.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`、`docs/CONSTRUCTION-PLAN.md` |
+
+内部marker合同变化随完整10产品／测试路径及5稿冻结后，先独立保存“完整实现待验”检查点，再由根集中定向CPU／fresh race：9个完整父主为`TestR75TerrainMarkerC0Snapshots`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`、`TestR25CompositeHistoryReplaySealAndEndLease`、`TestR25NothingMarkerHotClearSetAndWarmCompatibility`、`TestR25NothingMarkerCheckpointTraceAndSourceKnown`、`TestR25CompositeCheckpointTailAndFrozenOldFlight`、`TestR75UnitItemGroundedLifecycle`、`TestR75UnitItemWarmRecoveryAndSave`；函数预算CPU120秒／race360秒，子项／终态按实际记录，不预填通过。
+
+无shader／绘制ABI变化，原受控单位四点保其来源，不重复GPU矩阵；新marker由直接CPU消费者与同一真实DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save独立审计／同EXE新PID冷开承证。最终全景尚未证明，修复后验证与构建未执行；实际产品仍以r1回执为准，不预填未来SHA或r2构建。清理仍0，不改旧失败、旧验收与封存产物，完整渲染目标和KKWE边界不变。
