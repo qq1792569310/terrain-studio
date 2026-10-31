@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；compact已保存并定向通过，当前实施[共享发布工作量政策](R75-UNIT-ITEM-PREVIEW-PLAN.md#8-2026-10-31追加共享模型发布工作量政策)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.49产品r2](../tmp/r75-unit-item-preview-20261031/root/product-build-r2/build-result.json)来源990bd7e9963d7e702e6430cf1e0a2ceee85629ab clean，CLI／PE .49／AMD64，21715968B／UTC ticks639290267129734233。原[r0](../tmp/r75-unit-item-preview-20261031/root/product-build-r0/build-result.json)／[r1](../tmp/r75-unit-item-preview-20261031/root/product-build-r1/build-result.json)各自dirty来源保留；新工作量政策尚未构建，不冒后继产物或用维护SHA替代。 |
-| 阶段 | 新发布工作量政策完整实现待保存；app三完整父主CPU／race及同图真实HTTP尚未验证。原图[主r2日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r2/process.stderr.log)明确publishEffects工作量17658968＞旧16777216，metadata56688412＜67108864，Open未取得所需呈现／作者后继票据；最终全景仍未证。 |
-| 基线提交 | 当前HEAD990bd7e9963d7e702e6430cf1e0a2ceee85629ab为compact完整实现；原R75实现85417f8与起点31a5ca4保形成时事实。r2实际构建与compact验证保990及各自记录，后继政策检查点待根串行保存，不预填未来SHA；旧source／失败保持。 |
-| 允许的未提交改动 | 当前按[发布政策补授r2](../tmp/r75-unit-item-preview-20261031/root/publish-work-policy-r2.json)仅C修改ribbon_runtime.go共享工作常量，维护owner仅改INTERFACES、R75计划追加§8、CONSTRUCTION当前表；不改D01／D02、临时工具、旧验收或原计划§1—7。 |
-| 本批白名单 | 1产品路径＋3正式稿：`modelPublishMaxWorkSteps`由2^24改2^25＝33554432；原联合比较、其余内存限额、marker24MiB、scope及算法保持。现行R41／R42／R43／R44等工作项引用同公共额度，不抬内存限、不省略对象／FX、不新建框架。 |
-| 下一步 | 根源审并保存新政策完整实现待验检查点，再集中app三完整父主CPU／fresh race，实际构建后继续同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。compact九父主及原单位GPU四点保各自来源，不重复GPU矩阵。 |
-| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不改marker或内存预算／scope，不扩历史预算审计、单位编辑／导航／VM或未列模块；旧失败／工具／预期／产物不覆盖。 |
-| 待证假设 | [真实输入独立审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r0.json)已解155＝143unit＋12marker，有49高度候选、无地上item；均非实际显示数。129×129全景／最终预算、真实地形World／暖尾／Save冷建尚待完成，不用288前缀推整图成功。颜色／原Z／高度／Stand／HP0 Death仍是明示预览政策；PREM／附件／一般局部灯／对象影子后继，不恢复逐像素前置。 |
-| 最近验证 | compact的[CPU](../tmp/r75-unit-item-preview-20261031/root/runs/r75-marker-cpu-r0/summary.json)／[race](../tmp/r75-unit-item-preview-20261031/root/runs/r75-marker-race-r0/summary.json)均ready=true／exit0，9父主30子＝39终态通过；原CPU-r2／race-r0各25终态及[GPU-r0四点](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)只保各自来源，根已看GPU图。[主r2严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r2/summary.json)PID271604，r0／r1失败与停止原件保留；新政策三主／实图未验，清理0，未出.49最终验收报告。 |
+| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；compact与工作量政策已保存并定向通过，当前实施[Game RIBB独立消费者准入](R75-UNIT-ITEM-PREVIEW-PLAN.md#9-2026-10-31追加game-ribb独立消费者准入)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.49产品r3](../tmp/r75-unit-item-preview-20261031/root/product-build-r3/build-result.json)来源66e647c444c6d78dc0a5d25df95c8260e782d9b1 clean，CLI／PE .49／AMD64，21715968B／UTC ticks639290273225866568。原r0／r1各自dirty及r2来源保留；新RIBB准入尚未构建，不冒r4或用维护SHA替代。 |
+| 阶段 | 新RIBB独立准入已批完整实现待保存；4完整父主CPU／race及原DotA全链尚未验证。[主r3日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r3/process.stderr.log)首因为publishEffects“RIBB实际消费者尚未支持”，Open未呈现作者尾随后失败；正式NodeGame域排除同字Legacy非有限支，父五presence拒绝是本次修复对象，最终全景仍未证。 |
+| 基线提交 | 当前HEAD66e647c444c6d78dc0a5d25df95c8260e782d9b1为共享工作量政策实现；compact990、原实现85417f8及起点31a5ca4保形成时事实。r3构建与已验工作量政策保66及各自记录，新准入检查点待根串行保存，不预填未来SHA；旧source／失败保持。 |
+| 允许的未提交改动 | 当前按[RIBB独立准入补授](../tmp/r75-unit-item-preview-20261031/root/ribb-independent-approval-r0.json)仅A修改ribbon_pose.go及新ribbon_independent_r75_test.go，B／C产品0；维护owner仅改INTERFACES、R75计划追加§9、CONSTRUCTION当前表，不改原§1—8、其它合同／临时工具／旧验收。 |
+| 本批白名单 | A2＋正式3稿：仅将父PREM／附件／局部灯／事件／声音presence总拒门限定非Game节点域；Game沿已有完整RIBB／PRE2消费，Legacy／畸形／真实hooks／域／预算／非有限支保持。无新轴／ABI／key／clock／额度，Unsupported仍保实际未实现事实。 |
+| 下一步 | 根源审并保存新准入完整实现待验检查点，再集中2包4完整父主CPU／fresh race，实际构建后继续同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。已验compact／work及原单位GPU四点保各自来源，不新增GPU矩阵。 |
+| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不混入NoBone、不省对象／FX、不改预算／scope或扩单位编辑／导航／VM；旧失败／工具／预期／产物不覆盖。 |
+| 待证假设 | [真实输入审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r0.json)为155＝143unit＋12marker、49高度候选、无地上item；[r3状态](../tmp/r75-unit-item-preview-20261031/root/real-scene-state-r3.json)203条＝位置132＋附带47＋未显unit23＋作者1，均非实际显示数。129×129全景／地形World／暖Save冷建尚待完成；预览政策不冒Game全分支真值，PREM／附件／一般局部灯／事件／声音／对象影子不因本修复标已实现，不恢复逐像素前置。 |
+| 最近验证 | 工作量政策[CPU](../tmp/r75-unit-item-preview-20261031/root/runs/r75-work-cpu-r0/summary.json)／[race](../tmp/r75-unit-item-preview-20261031/root/runs/r75-work-race-r0/summary.json)三父主各8终态通过；compact九父主39终态及原25终态／[GPU四点](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)按各自源保留，根已看GPU图。[主r3严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r3/summary.json)PID261540，原失败／停止回执保留；新准入4父主CPU120秒／race360秒及实图未验，清理0，未出.49最终验收报告。 |
 
 ## 本次维护更正记录
 

@@ -23,6 +23,14 @@
 
 此值只限制单次逻辑工作量，不改变metadata／Runtime／Frozen字节限、marker预算、Native算法、scope、原错误链及作者／帧接纳边界，也不新增预算或诊断框架。历史已封计划与验收保形成时额度和实际来源，当前实施／验证状态只见施工表。
 
+## Game RIBB独立消费者准入
+
+按[R75独立准入修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#9-2026-10-31追加game-ribb独立消费者准入)，父`Dependencies`中的PREM／附件／局部灯／事件／声音presence只表明源中存在对应描述；既有`ClassicNodeGameArithmetic`域不因这些非依赖描述拒绝整次RIBB／混合PRE2发布。只有原五项presence总拒门限定于非Game节点域，其余域的原准入与域校验保持。正式DOO／单位物品／shore传真实NodeGame域，不从错误文字推测为另一条LegacyNode非有限分支。
+
+Game沿已有节点姿态、PRE2真实token回调与RIBB tick／publication执行；hook消费、执行域绑定、source／stamp／instance身份、预算、candidate reject／Abort／Freeze和旧flight强门保留。Legacy presence拒绝、畸形SNDS／节点／轨道拒绝、相机／WORLD及专门非有限支均不删除，不吞错或跳过FX。不新增策略轴、API／字段／布局／ABI／key／时钟／额度；原成功Game运算不变，先前被门拒绝的Game候选无成功publication可迁移。
+
+`Dependencies`及Scene.Unsupported说明继续保留：准入独立RIBB／PRE2不代表实现PREM、附件、一般局部灯、事件或声音消费者。NoBone不混入本修复；实施、实际构建与验证范围只见施工表。
+
 ## R74 Game普通模型覆盖设计合同
 
 [R74计划](R74-MODEL-COVERAGE-PLAN.md)已获整批实施授权，尚待集中验收；不新增公共接口、策略、身份版本或writer。MDL共享解析器在Material上下文读Unfogged=0x04、Layer上下文读WrapWidth=0x04／WrapHeight=0x08，仍输出原RenderMode／Shading uint32；Layer Unfogged=0x20、Bitmap Wrap=0x01／0x02保持分域，不把层wrap转为sampler状态。

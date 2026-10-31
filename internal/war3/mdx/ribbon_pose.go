@@ -8,7 +8,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 		return c.reject(ErrRibbonBudget)
 	}
 	d := c.next.definition
-	if d.info.Dependencies.Attachments || d.info.Dependencies.PREM || d.info.Dependencies.LocalLights || d.info.Dependencies.Events || d.info.Dependencies.Sounds {
+	if input.NodeDomain != ClassicNodeGameArithmetic && (d.info.Dependencies.Attachments || d.info.Dependencies.PREM || d.info.Dependencies.LocalLights || d.info.Dependencies.Events || d.info.Dependencies.Sounds) {
 		return c.reject(ErrRibbonUnsupported)
 	}
 	if d.info.CameraDependent && !input.Camera.Present {

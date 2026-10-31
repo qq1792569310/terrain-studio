@@ -121,3 +121,15 @@ RGB容差1／alpha0，同真实sample的DNC／NodePose／run与copy票据承证�
 完整实现与三稿冻结后由根保存待验检查点，再集中app三个既有完整父主CPU／fresh race：`TestR73DNCEnvironmentOwner`（联合额度边界）、`TestR16ControllerRibbonPostorderTickAndMixedPublication`（真实混合发布）、`TestR75UnitItemWarmRecoveryAndSave`（单位暖恢复／Save）。不新增镜像测试／主子矩阵或GPU场景，compact九父主及原受控四点按各自实际源保留；本政策验证与后继构建尚未执行，不预填通过、未来SHA或新产品来源。
 
 真实DotA沿同一公开Open／实际M／地形World新帧／UndoRedo／暖Save独立成员审计／同EXE新PID冷开继续，最终全景仍待证。owner不运行Go／测试／产品／Git，不清理、不读改config、不算文件hash；根集中验收并串行保存，原失败／工具／产物不覆盖。
+
+## 9. 2026-10-31追加Game RIBB独立消费者准入
+
+第1—8节及原失败保形成时事实。发布工作量政策已保存为`66e647c444c6d78dc0a5d25df95c8260e782d9b1`，实际r3构建与三主CPU／race保各自来源；最新阶段只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。[主r3日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r3/process.stderr.log)首因为publishEffects的“RIBB实际消费者尚未支持”，Open未呈现作者尾发生在后；[严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r3/summary.json)原件保留。[真实状态分类](../tmp/r75-unit-item-preview-20261031/root/real-scene-state-r3.json)是目录及原因观察，不是实际显示数或全景通过。
+
+按[A准入计划](../tmp/r75-unit-item-preview-20261031/a/ribb-independent-plan-r0.md)及[整批补授](../tmp/r75-unit-item-preview-20261031/root/ribb-independent-approval-r0.json)，正式DOO／单位物品／shore均传既有NodeGameArithmetic，可排除同字错误的NodeLegacy非有限高度支；首因是独立回调前的五项父presence总拒。唯一产品改动为`internal/war3/mdx/ribbon_pose.go`：将该门限定为`input.NodeDomain != ClassicNodeGameArithmetic && (原五项presence条件)`。Game进入原完整节点／PRE2／RIBB发布，不实现无关附带消费者；Legacy、畸形源、真实hooks、域／身份／预算／unknown／专门非有限支与错误传播保持。
+
+新增测试仅`internal/war3/mdx/ribbon_independent_r75_test.go`，主名`TestR75GameRibbonIndependentDependencies`。沿既有合法混合源附真实272B SNDS，不伪造Dependencies；两子`game_mixed_publication`与`legacy_presence_rejected`分别核实际Game两次发布／PRE2 token消费／Ribbon与GEOS同publication，以及Legacy拒绝且两hook不调用／旧根不改。A共2路径，B／C产品0；正式只改INTERFACES、本追加节及CONSTRUCTION当前表。不改Compiled ABI、SharedKey／RuntimeSourceKey／NodeGame算术键、现RIBB域标签或预算，不新增轴／hook／clock。原成功Game运算保持，原拒绝候选无成功publication可迁移；Dependencies和Unsupported事实不清除。
+
+完整实现及三稿冻结后，根保存待验检查点，再集中2包4完整父主CPU／fresh race：新`TestR75GameRibbonIndependentDependencies`、旧`TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2`、`TestR27SNDSSourceFailurePropagationAndValidConsumers`、`TestR16ControllerRibbonPostorderTickAndMixedPublication`；CPU120秒／race360秒，实际子项及终态按执行收集。无B产品／shader变化，不新增GPU矩阵或原机补证；同一DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save独立成员审计／同EXE新PID冷开继续。
+
+本项完整实现待保存与集中验证，不预填成功、未来SHA或r4构建；实际产品仍为r3回执。PREM／附件／一般局部灯／事件／声音仍未由本项实现，NoBone方案不混入。无Go／测试／产品／Git执行，无config／hash／清理／派生；最终全景未证，KKWE未启动。
