@@ -1,6 +1,6 @@
 # Terrain Studio Kaiju V3
 
-[R74模型覆盖计划](docs/R74-MODEL-COVERAGE-PLAN.md)优先解除Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy资格与现层消费者，不猜Wrap采样或补NoBone替身。已整批授权完整实施，尚待集中验收；实际产品及阶段见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，不预填.48通过。
+[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。单位／物品真实输入、PREM／附件／一般局部灯、NoBone特殊源／死亡状态及对象影子仍待补；阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整渲染未完成、KKWE未启动。
 
 [R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原机视觉未完成、KKWE真实编辑未启动。
 

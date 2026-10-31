@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R74模型覆盖计划](R74-MODEL-COVERAGE-PLAN.md)已整批授完整实施，尚待根集中验收：解除已证Game普通模型整件拒载并补MDL三原生词。覆盖全面第一／视觉大体一致第二，细微差异可略；R73限定验收保持，KKWE未启动。 |
-| 版本 | 实际[.47 r1产品](../tmp/native-render-resume-20261031-r73-r74/root/product-build-r1/build-result.json)为e8ccef2加两sceneimport Go及当时三文档dirty，CLI／PE／RC .47／AMD64，21613568B／UTC ticks639290129630150235；source.preserved只证该次前后保持，后续验收SHA不替代来源。r0原产物保持。 |
-| 阶段 | [21路径整批批准](../tmp/r74-native-parity-20261031/root/batch-approval-r0.json)后A2／B5／C6与8正式稿完整实施中，产品／测试代码交付不冒通过。停止末位FX排序路线；已有天气／雾／DNC保持，单位／物品真实导入及明显缺效果列后继覆盖。 |
-| 基线提交 | 当前35472b37585ddf4db84d7d5e761816cc5fd258f3 clean由根绑定；研究HEAD4247c315及既有dirty只读保持。原.47实际构建仍为e8ccef2＋当时五dirty，后续提交不替换来源。 |
-| 允许的未提交改动 | 整批A2／B5／C6产品／对应测试及正式8稿；本轮tmp/a、b、c沿原范围，两R17仅日期追加，D02无writer变化不改。旧source／gold／失败／封存产物冻结。 |
-| 本批白名单 | [已授21路径](R74-MODEL-COVERAGE-PLAN.md#7-整批21路径授权)＝13产品／测试＋8正式稿；目标.48待实际构建确认，无shader／SPV或未列路径扩写。 |
-| 下一步 | 根保存21路径完整实现后集中固定CPU／race／GPU及HTTP作者／暖Save冷开；按[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改原29成员内R006／R008两MDX父字，R005保game原源对照，不增成员／SLK／listfile、不替R008源或重做DNC大组。不启动KKWE编辑。 |
-| 禁做项 | owner仅按[actual off环境](../tmp/r74-native-parity-20261031/root/environment-r0/result.json)逐项导入environment.json后用tools.gofmt格式白名单Go；不编译／GoEnv复查／函数／产品／HTTP／GPU／Git修改／清理／文件hash／config／原PE或IDA新采，不造Wrap采样映射、新策略、NoBone替身、单位编辑、世界钟或验证框架。 |
+| 轮次 | [R74／0.17.48限定验收](ACCEPTANCE-0.17.48.md)完成：Game普通模型父准入与三MDL原生词，CPU／race／GPU、实际HTTP作者／暖Save审计／同EXE新PID冷开通过。覆盖全面第一／视觉大体一致第二，细微可略；本轮只解除部分整模型缺画，KKWE未启动。 |
+| 版本 | 实际[.48产品](../tmp/r74-native-parity-20261031/root/product-build-r0/build-result.json)来源535a5e8fb286b2635375e784af3fe62a1917dd6a clean，CLI／PE／RC .48／AMD64，21614080B／UTC ticks639290182088239551；后续验收维护SHA不替换实际构建来源，原产物保持。 |
+| 阶段 | 真实MDL→Prepare／Ready与Game原word→实际draw、HTTP作者／暖恢复／保存冷开限定闭合；Legacy及现层消费者保持。HTTP黑色场景继承源雾，只按真实入口／生命周期证据使用，不报广泛视觉或原机像素一致。 |
+| 基线提交 | 21路径实现及集中验证／实际构建来源535a5e8fb286b2635375e784af3fe62a1917dd6a clean；起点35472b37585ddf4db84d7d5e761816cc5fd258f3，研究4247c315范围不改，旧source／dirty与失败原件保持。 |
+| 允许的未提交改动 | 本阶段仅新docs/ACCEPTANCE-0.17.48.md、CONSTRUCTION顶部状态／索引、README入口三文档维护；产品、旧计划／正式合同、独立表、原输入与封存产物冻结。 |
+| 本批白名单 | 原[21路径完整实现](R74-MODEL-COVERAGE-PLAN.md#7-整批21路径授权)已保存，本次只收上述三验收文档；无产品修复／验证重跑或未列路径扩写。 |
+| 下一步 | 按真实缺类优先推进单位／物品只读场景输入、PREM／附件／一般局部灯、NoBone特殊源／死亡状态和对象影子等覆盖；已有天气／雾／显式DNC不重报整类缺失，不恢复末位或逐像素前置，渲染达标前不启动KKWE编辑。 |
+| 禁做项 | 本次只读必要验收原件并维护三文档，不改产品／旧计划／其它正式稿；owner不执行函数／测试／产品／构建／Git／清理／文件hash／config／原PE或IDA新采，根仅串行核暂存并保存验收检查点；不扩Wrap采样、新策略、替身或单位编辑。 |
 | 待证假设 | 本批Game普通父材质准入与三MDL词已有原证，无新增外证共同门。R75／R80及天气／影子摘要依[日期更正](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-r75至r92复审与覆盖优先)分域；一般LITE、PREM同父装配、同附件child与具体影子余叶独立，不推全PE。 |
-| 最近验证 | 本轮静态源审及已授off环境格式化，未编译／执行函数／产品；依[验证r2](../tmp/r74-native-parity-20261031/root/direct-validation-addendum-r2.json)固定CPU／race各三包七组8主8直接子16终态，仅加R6 Sphere历史错域修正一子，GPU1scene／1copy／5点不变，HTTP亦未运行。唯一MDL／TGA表6597B已事前生成，不冒通过；前版原件保[.47报告](ACCEPTANCE-0.17.47.md)，清理0。 |
+| 最近验证 | [最终核对](../tmp/r74-native-parity-20261031/root/final-verification-r0.json)：CPU／fresh race各三包七组8主8子16终态首过，GPU1scene／1copy／5点首过；HTTP主13／冷6事件、作者三新帧／暖恢复、主Save1冷Save0及29／8／512独立审计／两strictStop通过。根已看4图，无失败／修复重跑；tmp12309965B＜256MiB，清理0／删除0、仍未闭。 |
 
 ## 本次维护更正记录
 
@@ -172,5 +172,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.45](ACCEPTANCE-0.17.45.md) | R71完整Native天气视觉消费者；CPU／race按原通过项及定向复验各30有效终态、GPU修正遮挡控点后13／13，真实资源／天气／作者／暖Save审计／同EXE冷显式重放完成，原失败和来源保留、清理未闭 | [R71](R71-NATIVE-WEATHER-PLAN.md) |
 | [0.17.46](ACCEPTANCE-0.17.46.md) | R72雾INI链／首索引及Game材质输入；CPU／race原9＋定向2各11有效终态、GPU整个入口首过5点、派生真实资源／作者／暖Save审计／同EXE冷开通过；test-only夹具修复与原失败保留，清理未闭 | [R72](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md) |
 | [0.17.47](ACCEPTANCE-0.17.47.md) | R73显式原生DNC日时／独立global／本帧Terrain及Unit；CPU／race原13＋定向4各最新13、原GPU三点、真实HTTP主26冷8事件／作者／暖Save审计／同EXE冷12h通过；工具及冷收据Open失败、修复和真实dirty构建来源保留，清理未闭 | [R73](R73-NATIVE-DNC-TIME-PLAN.md) |
+| [0.17.48](ACCEPTANCE-0.17.48.md) | R74 Game普通父材质准入／MDL三词；CPU／race各16终态及GPU5点首过、两实际MDX改父字的HTTP主13冷6／作者新帧／暖Save审计／同EXE冷开通过；535a5e8 clean来源、无失败／重跑，HTTP源雾黑图不冒广泛视觉，清理未闭 | [R74](R74-MODEL-COVERAGE-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
