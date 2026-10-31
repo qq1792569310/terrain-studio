@@ -300,6 +300,29 @@ type ModelFrameInput struct {
 	NodePoses                        NodePoseResultSource
 	// 同事件逻辑实例按共同pose采样的模型LITE；只读纯值，不推进任何时钟。
 	LocalLights []LocalLight
+	// R84：模型EVTS派生的动态贴地splat；按绘制序，已是本事件冻结的颜色与图集格。
+	GroundSplats []GroundSplat
+}
+
+type GroundSplatLayer uint8
+
+const (
+	// UBR：画在静态建筑ubersplat之后。
+	GroundSplatUber GroundSplatLayer = 1
+	// SPL/FPT：画在UBR之后、shade之前。
+	GroundSplatSplat GroundSplatLayer = 2
+)
+
+// GroundSplat为War3世界XY中心、半边长与朝向轴（单位向量）；Atlas为(u0,v0,du,dv)纹理子矩形。
+type GroundSplat struct {
+	Layer    GroundSplatLayer
+	Texture  AssetKey
+	Center   [2]float32
+	Axis     [2]float32
+	Half     float32
+	Atlas    [4]float32
+	Color    [4]float32
+	Additive bool
 }
 
 // LocalLight为Kaiju XZY世界值；Point时Vector为位置，否则为光线传播方向。
@@ -379,8 +402,11 @@ type ModelAsset struct {
 	Lights                  *mdx.LocalLightDefinition
 	PREM                    *mdx.PREMDefinition
 	PREMModels              []PREMModelBinding
-	Textures                []ModelTextureBinding
-	Unsupported             []UnsupportedFeature
+	// R84：EVTS源与按源序解析成功的可视事件冷资源；越键与实例归逻辑owner。
+	Events         *mdx.EventDefinition
+	EventResources []EventResourceBinding
+	Textures       []ModelTextureBinding
+	Unsupported    []UnsupportedFeature
 }
 
 // 仅为成功载入的非空附件路径保存原槽序和子模型逻辑来源。
@@ -395,6 +421,35 @@ type PREMModelBinding struct {
 	SourceOrdinal uint32
 	Asset         AssetKey
 	SourceKey     LogicalSourceKey
+}
+
+// EventResourceBinding只为解析成功的可视事件保存；SPN指子模型来源，SPL/FPT/UBR指贴图与表行参数。
+type EventResourceBinding struct {
+	SourceOrdinal uint32
+	Kind          mdx.EventKind
+	Asset         AssetKey
+	SourceKey     LogicalSourceKey
+	Texture       AssetKey
+	Splat         EventSplatParams
+	Uber          EventUberParams
+}
+
+// EventSplatParams取SplatData行与INIT行图集（原762EF0两段key）；颜色为RGBA字节。
+type EventSplatParams struct {
+	Rows, Columns                  uint32
+	Scale, Lifespan, Decay         float32
+	UVLifespanStart, UVLifespanEnd uint32
+	UVDecayStart, UVDecayEnd       uint32
+	LifespanRepeat, DecayRepeat    uint32
+	Start, Middle, End             [4]uint8
+	Additive                       bool
+}
+
+// EventUberParams取UberSplatData行（原763420）：出生Start→Middle、停留Middle、衰减Middle→End。
+type EventUberParams struct {
+	Scale, Birth, Pause, Decay float32
+	Start, Middle, End         [4]uint8
+	Additive                   bool
 }
 
 // emitter自身ReplaceableID可覆盖同一TEXS，不能并入主网格TextureID目录。
@@ -609,6 +664,8 @@ type ModelFrameStats struct {
 	PaletteCopiedBytes uint64
 	// 当前缓存逻辑owned计账，不是堆/RSS/显存；旧frame与原在途编码页另属其寿命域。
 	SnapshotCacheEntries, SnapshotCacheBytes, SnapshotBudgetBypasses uint64
+	// R84动态贴地splat：本帧记录数、复用与新建的CPU贴地网格数。
+	GroundSplats, GroundSplatMeshesReused, GroundSplatMeshesBuilt uint64
 }
 
 type PRE2FrameStats struct {

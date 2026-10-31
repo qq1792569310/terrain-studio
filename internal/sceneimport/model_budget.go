@@ -496,6 +496,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	if asset.PREM != nil {
 		additions[asset.PREM] = asset.PREM.Info().RetainedBytes
 	}
+	if asset.Events != nil {
+		additions[asset.Events] = asset.Events.Info().RetainedBytes
+	}
 	textures := map[render.AssetKey]bool{}
 	for _, v := range asset.Textures {
 		textures[v.Texture] = true
@@ -563,6 +566,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 		}
 		if p := unsafe.SliceData(asset.PREMModels); p != nil && cap(asset.PREMModels) != 0 {
 			additions[p] = uint64(cap(asset.PREMModels)) * uint64(unsafe.Sizeof(render.PREMModelBinding{}))
+		}
+		if p := unsafe.SliceData(asset.EventResources); p != nil && cap(asset.EventResources) != 0 {
+			additions[p] = uint64(cap(asset.EventResources)) * uint64(unsafe.Sizeof(render.EventResourceBinding{}))
 		}
 		if p := unsafe.SliceData(asset.Unsupported); p != nil && cap(asset.Unsupported) != 0 {
 			additions[p] = uint64(cap(asset.Unsupported)) * uint64(unsafe.Sizeof(render.UnsupportedFeature{}))

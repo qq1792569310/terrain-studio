@@ -661,6 +661,7 @@ func ownClassicSource(a ModelAsset, gpu *modelGPU, textures map[AssetKey]renderi
 	out.asset.PRE2Textures = append([]PRE2TextureBinding(nil), a.PRE2Textures...)
 	out.asset.AttachmentModels = append([]AttachmentModelBinding(nil), a.AttachmentModels...)
 	out.asset.PREMModels = append([]PREMModelBinding(nil), a.PREMModels...)
+	out.asset.EventResources = append([]EventResourceBinding(nil), a.EventResources...)
 	out.asset.Unsupported = append([]UnsupportedFeature(nil), a.Unsupported...)
 	for _, b := range a.Textures {
 		if _, ok := out.textures[b.TextureID]; ok {

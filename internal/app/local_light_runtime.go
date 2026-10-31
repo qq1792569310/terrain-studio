@@ -83,8 +83,8 @@ func (d *effectDocument) localLightSampleQuote() (uint64, uint64, error) {
 			return 0, 0, err
 		}
 	}
-	// R79：带LITE的PREM活粒子子模型同为派生光源。
-	if err := d.visitPREMModels(true, func(m effectModel) error { return add(d.assets[m.asset]) }); err != nil {
+	// R79／R84：带LITE的PREM活粒子子模型与SPN子实例同为派生光源。
+	if err := d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset]) }); err != nil {
 		return 0, 0, err
 	}
 	bytes, err := terrainMemoryBytes(terrainMemoryPart{count, uint64(unsafe.Sizeof(mdx.LocalLightSample{})) + uint64(unsafe.Sizeof(render.LocalLight{}))})

@@ -246,6 +246,10 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if profile.teamColorKnown {
 		cacheKey += fmt.Sprintf("|team-color=%d", profile.teamColor)
 	}
+	// SPN子模型不展开自身事件资源，与顶层同源请求分开缓存。
+	if i.eventChild {
+		cacheKey += "|event-child-v1"
+	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		if gameSource && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
@@ -262,13 +266,14 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	body, bodyKnown := i.modelCache[bodyKey]
-	bodyKnown = bodyKnown && (profile.teamColorKnown || gameSource && (body.Attachments != nil || body.PREM != nil))
+	bodyKnown = bodyKnown && (profile.teamColorKnown || gameSource && (body.Attachments != nil || body.PREM != nil || body.Events != nil))
 	var definition *mdx.ClassicDefinition
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
 	var attachments *mdx.AttachmentDefinition
 	var lights *mdx.LocalLightDefinition
 	var prem *mdx.PREMDefinition
+	var events *mdx.EventDefinition
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
@@ -286,7 +291,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if gameSource {
 			var compiled mdx.GameModelDefinitions
 			compiled, err = mdx.CompileGameModelNativeKRTX8(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
-			definition, particle, ribbon, attachments, lights, prem = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments, compiled.Lights, compiled.PREM
+			definition, particle, ribbon, attachments, lights, prem, events = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments, compiled.Lights, compiled.PREM, compiled.Events
 		} else {
 			definition, err = mdx.CompileClassic(data, options, domain)
 		}
@@ -351,12 +356,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if prem != nil {
 			actualTyped += prem.Info().RetainedBytes
 		}
+		if events != nil {
+			actualTyped += events.Info().RetainedBytes
+		}
 		if actualTyped > compileQuote.WorkspacePeakUpper {
 			return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
 		}
 		i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	} else {
-		definition, particle, ribbon, attachments, lights, prem = body.Definition, body.PRE2, body.Ribbon, body.Attachments, body.Lights, body.PREM
+		definition, particle, ribbon, attachments, lights, prem, events = body.Definition, body.PRE2, body.Ribbon, body.Attachments, body.Lights, body.PREM, body.Events
 		if definition != nil {
 			info := definition.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
@@ -385,6 +393,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if prem != nil {
 			actualTyped += prem.Info().RetainedBytes
 		}
+		if events != nil {
+			actualTyped += events.Info().RetainedBytes
+		}
 	}
 	if definition != nil {
 		info := definition.Info()
@@ -412,7 +423,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	defer i.modelStage.release(exportUpper)
 
-	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
+	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	declaration := fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile))
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
@@ -448,7 +459,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return render.ModelAsset{}, evidence, errors.New("Game模型缺少同源共同节点定义")
 		}
 		poseKey := result.NodePose.Info().Key
-		var poses [5]*mdx.NodePoseDefinition
+		var poses [6]*mdx.NodePoseDefinition
 		if definition != nil {
 			poses[0] = definition.NodePoseDefinition()
 		}
@@ -464,6 +475,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if prem != nil {
 			poses[4] = prem.NodePoseDefinition()
 		}
+		if events != nil {
+			poses[5] = events.NodePoseDefinition()
+		}
 		for _, pose := range poses {
 			if pose != nil && pose.Info().Key != poseKey {
 				return render.ModelAsset{}, evidence, errors.New("同源消费者的共同节点计划不符")
@@ -474,10 +488,16 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
 	d := dependencies
-	// R80／R79：Game聚合已编LITE或PREM时对应项有实际消费者；Legacy入口仍无。
+	// R80／R79／R84：Game聚合已编LITE、PREM或EVTS时对应项有实际消费者；Legacy入口仍无。
+	// 事件只指无消费者的可视EVTS；SND并入声音列，MRF/MRD等其它类单列。
 	localLights := d.LocalLights && lights == nil
-	if d.PREM && prem == nil || d.Attachments && attachments == nil || localLights || d.Events || d.Sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM && prem == nil, d.Attachments && attachments == nil, localLights, d.Events, d.Sounds))
+	visualEvents, otherEvents, sounds := d.Events && events == nil, uint32(0), d.Sounds
+	if events != nil {
+		info := events.Info()
+		otherEvents, sounds = info.UnsupportedCount, sounds || info.SoundCount != 0
+	}
+	if d.PREM && prem == nil || d.Attachments && attachments == nil || localLights || visualEvents || otherEvents != 0 || sounds {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 其它事件=%d 声音=%t；保独立消费者资格", d.PREM && prem == nil, d.Attachments && attachments == nil, localLights, visualEvents, otherEvents, sounds))
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
@@ -533,6 +553,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		canonical.Write(info.Key[:])
 		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
 		result.PREMModels, err = i.premModels(actual, profile, prem, &canonical, &result.Unsupported)
+		if err != nil {
+			return render.ModelAsset{}, evidence, err
+		}
+	}
+	if events != nil {
+		info := events.Info()
+		canonical.Write(info.Key[:])
+		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
+		result.EventResources, err = i.eventResources(actual, profile, events, &canonical, &result.Unsupported)
 		if err != nil {
 			return render.ModelAsset{}, evidence, err
 		}
@@ -632,8 +661,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	i.modelCache[cacheKey] = result
-	if profile.teamColorKnown || attachments != nil || prem != nil {
-		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, NodePose: modelNodePoseDefinition(result)}
+	if profile.teamColorKnown || attachments != nil || prem != nil || events != nil {
+		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, NodePose: modelNodePoseDefinition(result)}
 	}
 	if gameSource && definition == nil {
 		return gameNodeFXView(result), evidence, nil
@@ -753,6 +782,9 @@ func retainModelSourceOrder(previous, fresh *Prepared) error {
 		}
 		if old.PREM == nil != (m.PREM == nil) || old.PREM != nil && old.PREM.Info() != m.PREM.Info() || !slices.Equal(old.PREMModels, m.PREMModels) {
 			return errors.New("同文档恢复PREM定义或粒子子来源改变")
+		}
+		if old.Events == nil != (m.Events == nil) || old.Events != nil && old.Events.Info().Key != m.Events.Info().Key || !slices.Equal(old.EventResources, m.EventResources) {
+			return errors.New("同文档恢复事件定义或事件资源改变")
 		}
 		if len(old.AttachmentModels) != len(m.AttachmentModels) {
 			return errors.New("同文档恢复附件绑定数改变")

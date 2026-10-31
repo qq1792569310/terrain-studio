@@ -78,12 +78,8 @@ func (f *premFrame) commit() {
 
 // 共享kkwerand事务只在首个出生时开启；每词Next15归[0,1)。
 func (f *premFrame) unit() (float32, error) {
-	if f.tx == nil {
-		tx, err := f.random.Begin()
-		if err != nil {
-			return 0, err
-		}
-		f.tx = tx
+	if err := f.txn(); err != nil {
+		return 0, err
 	}
 	v, err := f.tx.Next15()
 	return float32(v) / 32768, err

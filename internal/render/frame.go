@@ -98,6 +98,10 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 	if err := r.appendGroundImages(&pass, GroundImageSplat, vp); err != nil {
 		return pass, stats, err
 	}
+	// R84：模型事件动态UBR与SPL/FPT紧随静态ubersplat，仍在shade之下。
+	if err := r.appendGroundSplats(&pass, page, vp); err != nil {
+		return pass, stats, err
+	}
 	if s.shade.source.ShadowEnabled {
 		for i, chunk := range s.chunks {
 			if s.terrainMaterials != nil && !r.terrainResident(i) || s.terrainMaterials == nil && !visible(chunk.box, vp) {

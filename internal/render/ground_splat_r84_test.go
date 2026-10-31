@@ -1,0 +1,128 @@
+package render
+
+import (
+	"encoding/binary"
+	"math"
+	"testing"
+
+	"kaijuengine.com/engine"
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/war3/cliff"
+)
+
+func r84Splats(origin [2]float32, texture AssetKey) []GroundSplat {
+	return []GroundSplat{
+		// SPL：中心(512,512)、半边长100、朝向+Y（90°），图集16×16第5格。
+		{Layer: GroundSplatSplat, Texture: texture, Center: [2]float32{origin[0] + 512, origin[1] + 512}, Axis: [2]float32{0, 1}, Half: 100, Atlas: [4]float32{5.0 / 16, 0, 1.0 / 16, 1.0 / 16}, Color: [4]float32{1, 1, 1, 0.5}},
+		// UBR：中心(256,256)、轴对齐，整张贴图，加性。
+		{Layer: GroundSplatUber, Texture: texture, Center: [2]float32{origin[0] + 256, origin[1] + 256}, Axis: [2]float32{1, 0}, Half: 100, Atlas: [4]float32{0, 0, 1, 1}, Color: [4]float32{1, 0.5, 0.25, 1}, Additive: true},
+	}
+}
+
+func r84Capture(t *testing.T, r *Renderer, splats []GroundSplat) rendering.SceneFramePacket {
+	t.Helper()
+	if err := r.PrepareModelFrame(ModelFrameInput{DocID: r.scene.docID, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial + 1, Times: classicTestTime{}, GroundSplats: splats}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := r.CaptureSceneFrame(engine.RenderFrame{Width: int32(r.view.Width), Height: int32(r.view.Height)})
+	if err != nil || len(p) != 1 {
+		t.Fatal("冻结失败", err, len(p))
+	}
+	return p[0]
+}
+
+func TestR84GroundSplatMeshAtlasDrawAndValidation(t *testing.T) {
+	input, origin := r78GroundScene(t)
+	r, f := r78Renderer(t, input)
+	texture := input.GroundImages[1].Texture
+	packet := r84Capture(t, r, r84Splats(origin, texture))
+	frame := r.modelFrame.splats
+	if frame == nil || len(frame.draws) != 2 || r.modelFrame.stats.GroundSplats != 2 || r.modelFrame.stats.GroundSplatMeshesBuilt != 2 {
+		t.Fatal("动态splat未冻结或网格未建", r.modelFrame.stats)
+	}
+	// 旋转方框AABB=[412,612]⇒cell 3..4；UBR [156,356]⇒cell 1..2；每cell四角独立。
+	spl, ubr := frame.draws[0].mesh, frame.draws[1].mesh
+	if len(spl.vertices) != 4*4 || len(spl.indices) != 4*6 || len(ubr.vertices) != 4*4 {
+		t.Fatal("贴地网格cell覆盖不符", len(spl.vertices), len(ubr.vertices))
+	}
+	near := func(a, b float32) bool { return math.Abs(float64(a-b)) < 1e-5 }
+	for _, v := range spl.vertices {
+		x, y := int(math.Round(float64(v.Position[0]-origin[0])/128)), int(math.Round(float64(v.Position[2]-origin[1])/128))
+		p, err := r.scene.terrain.state.Point(cliff.PointID(y*9 + x))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v.Position[1] != p.Position[2]+groundSplatLiftSplat {
+			t.Fatal("SPL未贴地或抬升不是+2", v.Position)
+		}
+		// 轴a=(0,1)、b=(-1,0)：u=0.5+dy/200，v=0.5+dx/200。
+		dx, dy := v.Position[0]-(origin[0]+512), v.Position[2]-(origin[1]+512)
+		if !near(v.UV0[0], 0.5+dy/200) || !near(v.UV0[1], 0.5+dx/200) {
+			t.Fatal("旋转系UV不符", v.Position, v.UV0)
+		}
+	}
+	for _, v := range ubr.vertices {
+		x, y := int(math.Round(float64(v.Position[0]-origin[0])/128)), int(math.Round(float64(v.Position[2]-origin[1])/128))
+		p, _ := r.scene.terrain.state.Point(cliff.PointID(y*9 + x))
+		if v.Position[1] != p.Position[2]+groundImageLift {
+			t.Fatal("UBR抬升应沿静态image的+1", v.Position)
+		}
+	}
+	// 帧序：静态ubersplat→动态UBR→动态SPL→shade／影子；输入序先SPL也按层排。
+	runs := packet.Passes[0].Runs
+	at := map[rendering.SceneResourceRef]int{}
+	for n, run := range runs {
+		at[run.Geometry] = n
+	}
+	page := r.modelPages[0]
+	for _, p := range r.modelPages {
+		if len(p.splatGeometry) != 0 {
+			page = p
+		}
+	}
+	splAt, ubrAt, staticAt := at[page.splatGeometry[spl.hash].ref], at[page.splatGeometry[ubr.hash].ref], at[r.scene.groundImages.records[1].geometry]
+	shadowAt := at[r.scene.groundImages.records[0].geometry]
+	if len(page.splatGeometry) != 2 || !(staticAt < ubrAt && ubrAt < splAt && splAt < shadowAt) {
+		t.Fatal("动态splat帧序或页几何", staticAt, ubrAt, splAt, shadowAt, len(page.splatGeometry))
+	}
+	push := func(run rendering.SceneDrawRun, offset int) float32 {
+		return math.Float32frombits(binary.LittleEndian.Uint32(packet.Passes[0].Push[int(run.PushOffset)+offset:]))
+	}
+	s, u := runs[splAt], runs[ubrAt]
+	if s.Pipeline != r.target.groundImagePipelines[0] || u.Pipeline != r.target.groundImagePipelines[1] || push(s, 32) != 5.0/16 || push(s, 40) != 1.0/16 || push(s, 76) != 0.5 || push(s, 88) != 1 || push(u, 92) != 1 || push(u, 68) != 0.5 || push(s, 16) != 0 {
+		t.Fatal("图集矩形、颜色、params.z或灯数槽未进push")
+	}
+	if g := f.geometry[s.Geometry]; len(g.indices) != len(spl.indices) {
+		t.Fatal("页几何不是冻结网格")
+	}
+	// 同形状下一帧沿上帧网格复用；颜色变化只改摘要不重建。
+	before := r.modelFrame.hash
+	next := r84Splats(origin, texture)
+	next[0].Color[3] = 0.25
+	r84Capture(t, r, next)
+	if r.modelFrame.stats.GroundSplatMeshesReused != 2 || r.modelFrame.stats.GroundSplatMeshesBuilt != 0 || r.modelFrame.hash == before {
+		t.Fatal("同形状未复用网格或颜色未入帧摘要", r.modelFrame.stats)
+	}
+	stable := r.modelFrame
+	for name, bad := range map[string]GroundSplat{
+		"未登记纹理": {Layer: GroundSplatSplat, Texture: AssetKey{0x84}, Center: next[0].Center, Axis: [2]float32{1, 0}, Half: 10, Atlas: [4]float32{0, 0, 1, 1}},
+		"非单位轴":  {Layer: GroundSplatSplat, Texture: texture, Center: next[0].Center, Axis: [2]float32{2, 0}, Half: 10, Atlas: [4]float32{0, 0, 1, 1}},
+		"超大半边":  {Layer: GroundSplatSplat, Texture: texture, Center: next[0].Center, Axis: [2]float32{1, 0}, Half: groundSplatMaxHalf + 1, Atlas: [4]float32{0, 0, 1, 1}},
+		"越界颜色":  {Layer: GroundSplatUber, Texture: texture, Center: next[0].Center, Axis: [2]float32{1, 0}, Half: 10, Atlas: [4]float32{0, 0, 1, 1}, Color: [4]float32{2, 0, 0, 1}},
+		"未知层":   {Texture: texture, Center: next[0].Center, Axis: [2]float32{1, 0}, Half: 10, Atlas: [4]float32{0, 0, 1, 1}},
+	} {
+		in := ModelFrameInput{DocID: r.scene.docID, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial + 1, Times: classicTestTime{}, GroundSplats: []GroundSplat{bad}}
+		if err := r.PrepareModelFrame(in); err == nil || r.modelFrame != stable {
+			t.Fatal("坏动态splat未整体拒绝", name, err)
+		}
+	}
+	// 空列表：本页旧splat几何修剪退休，静态image不受影响。
+	r84Capture(t, r, nil)
+	pruned := false
+	for _, p := range r.modelPages {
+		pruned = pruned || len(p.splatGeometry) == 0
+	}
+	if r.modelFrame.splats != nil || !pruned || !r.scene.groundImages.records[1].geometry.Valid() {
+		t.Fatal("空动态列表未清帧或未修剪页几何")
+	}
+}

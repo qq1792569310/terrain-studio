@@ -65,6 +65,7 @@ type effectDocument struct {
 	objects                   map[render.ObjectID]effectModel
 	attachments               map[attachmentKey]attachmentInstance
 	prem                      map[premKey]premEmitter
+	events                    *eventState
 	scalarObjects             map[render.ObjectID]scalarObjectState
 	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
@@ -311,6 +312,9 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 						return err
 					}
 				}
+			}
+			if err = old.retireEventSpawns(candidate); err != nil {
+				return err
 			}
 			for _, id := range orderedEffectObjects(old.objects) {
 				m := old.objects[id]
@@ -858,6 +862,9 @@ func sameEffectCatalog(old *effectDocument, fresh *sceneimport.Prepared) bool {
 			}
 		}
 		if previous.PREM == nil != (asset.PREM == nil) || asset.PREM != nil && asset.PREM.Info() != previous.PREM.Info() || !slices.Equal(previous.PREMModels, asset.PREMModels) {
+			return false
+		}
+		if previous.Events == nil != (asset.Events == nil) || asset.Events != nil && asset.Events.Info().Key != previous.Events.Info().Key || !slices.Equal(previous.EventResources, asset.EventResources) {
 			return false
 		}
 		if previous.NodePose == nil != (asset.NodePose == nil) || asset.NodePose != nil && asset.NodePose.Info() != previous.NodePose.Info() {

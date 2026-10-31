@@ -1,0 +1,143 @@
+package sceneimport
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+
+	"terrainstudiokaijuv3/internal/gamedata"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+// 合成夹具：主网格父带SPL／缺行FPT／UBR／PRE2子SPN／空Model的SPN／SND六个EVTS源。
+const r84SceneParent = `Version { FormatVersion 800, }
+Sequences 1 { Anim "Stand" { Interval {0,1000}, } }
+Textures 1 { Bitmap { Image "R84/Body.blp", } }
+Materials 1 { Material { Layer { FilterMode Blend, static TextureID 0, } } }
+Geoset { Vertices 3 { {0,0,0},{8,0,0},{0,8,0}, } Normals 3 { {0,0,1},{0,0,1},{0,0,1}, } TVertices 3 { {0,0},{1,0},{0,1}, }
+ VertexGroup { 255,255,255, } Faces 1 3 { Triangles { {0,1,2}, } } Groups 1 1 { Matrices {0}, } MaterialID 0, }
+EventObject "SPLTBLD1" { ObjectId 0, EventTrack 1 { 250, } }
+EventObject "FPTXMISS" { ObjectId 1, EventTrack 1 { 300, } }
+EventObject "UBRLUBR1" { ObjectId 2, EventTrack 1 { 0, } }
+EventObject "SPNXCHD1" { ObjectId 3, EventTrack 1 { 500, } }
+EventObject "SPNXEMPT" { ObjectId 4, EventTrack 1 { 600, } }
+EventObject "SNDXFOOT" { ObjectId 5, EventTrack 1 { 100, } }
+PivotPoints 6 { {0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0}, }`
+
+func r84SceneFiles() resourceMap {
+	splat := []string{"Name", "Dir", "file", "Rows", "Columns", "BlendMode", "Scale", "Lifespan", "Decay", "UVLifespanStart", "UVLifespanEnd", "LifespanRepeat", "UVDecayStart", "UVDecayEnd", "DecayRepeat", "StartR", "StartG", "StartB", "StartA", "MiddleR", "MiddleG", "MiddleB", "MiddleA", "EndR", "EndG", "EndB", "EndA", "Water", "Sound"}
+	uber := []string{"Name", "Dir", "file", "BlendMode", "Scale", "BirthTime", "PauseTime", "Decay", "StartR", "StartG", "StartB", "StartA", "MiddleR", "MiddleG", "MiddleB", "MiddleA", "EndR", "EndG", "EndB", "EndA"}
+	return resourceMap{
+		`r84\parent.mdl`: []byte(r84SceneParent), `r84\body.blp`: fixtureMips(), `r84\fx.mdl`: []byte(r13ResourceFX), `a.blp`: fixtureMips(),
+		`splats\spawndata.slk`: r2SLK([]string{"Name", "Model"}, []string{"CHD1", "R84/FX.mdl"}, []string{"EMPT", "_"}),
+		`splats\splatdata.slk`: r2SLK(splat,
+			[]string{"INIT", "ReplaceableTextures/Splats", "Splat01Mature", "16", "16", "0", "25", "2", "120", "0", "3", "1", "3", "3", "1", "255", "255", "255", "255", "255", "255", "255", "255", "100", "100", "100", "0", "INIT", "INIT"},
+			[]string{"BLD1", "", "", "", "", "1", "40", "1.5", "10", "4", "7", "2", "7", "9", "1", "255", "0", "0", "255", "200", "0", "0", "128", "50", "0", "0", "0", "", ""}),
+		`splats\ubersplatdata.slk`:                      r2SLK(uber, []string{"UBR1", "ReplaceableTextures/Splats", "HumanUberSplat", "1", "190", "1", "0", "2", "255", "255", "255", "0", "255", "255", "255", "255", "255", "255", "255", "0"}),
+		`replaceabletextures\splats\splat01mature.tga`:  r2TGA(2, 2, []byte{255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255}),
+		`replaceabletextures\splats\humanubersplat.tga`: r2TGA(1, 1, []byte{200, 180, 160, 255}),
+	}
+}
+
+func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
+	i, _ := r3Importer(r84SceneFiles())
+	profile := Profile{Path: `R84\Parent.mdl`}
+	model, err := i.model(&profile)
+	if err != nil {
+		t.Fatal("合法事件父未到断言", err)
+	}
+	if model.Events == nil || model.Definition == nil || model.NodeDomain != mdx.ClassicNodeGameArithmetic || model.Events.NodePoseDefinition() != model.NodePose {
+		t.Fatal("事件定义未入Game冷聚合或未借共同根")
+	}
+	if len(model.EventResources) != 3 {
+		t.Fatal("只应绑定SPL／UBR／PRE2子SPN三项", model.EventResources)
+	}
+	spl, ubr, spn := model.EventResources[0], model.EventResources[1], model.EventResources[2]
+	want := render.EventSplatParams{Rows: 16, Columns: 16, Scale: 40, Lifespan: 1.5, Decay: 10, UVLifespanStart: 4, UVLifespanEnd: 7, UVDecayStart: 7, UVDecayEnd: 9, LifespanRepeat: 2, DecayRepeat: 1, Start: [4]uint8{255, 0, 0, 255}, Middle: [4]uint8{200, 0, 0, 128}, End: [4]uint8{50, 0, 0, 0}, Additive: true}
+	if spl.SourceOrdinal != 0 || spl.Kind != mdx.EventSplat || spl.Splat != want || i.textures[spl.Texture].Key != spl.Texture {
+		t.Fatal("SPL行参数／INIT图集贴图不符", spl)
+	}
+	if ubr.SourceOrdinal != 2 || ubr.Kind != mdx.EventUberSplat || ubr.Uber != (render.EventUberParams{Scale: 190, Birth: 1, Decay: 2, Start: [4]uint8{255, 255, 255, 0}, Middle: [4]uint8{255, 255, 255, 255}, End: [4]uint8{255, 255, 255, 0}, Additive: true}) || i.textures[ubr.Texture].Key != ubr.Texture || ubr.Texture == spl.Texture {
+		t.Fatal("UBR行参数或Dir\\file贴图不符", ubr)
+	}
+	child, ok := i.models[modelIdentity{spn.Asset, spn.SourceKey}]
+	if spn.SourceOrdinal != 3 || spn.Kind != mdx.EventSpawn || !ok || child.PRE2 == nil || child.Definition != nil || child.NodeDomain != mdx.ClassicNodeGameArithmetic {
+		t.Fatal("SPN子模型未按Game冷闭包登记（PRE2-only应接）", spn, ok)
+	}
+	reasons := map[string]string{}
+	for _, f := range model.Unsupported {
+		for _, name := range []string{"FPTXMISS", "SPNXEMPT"} {
+			if f.Feature == eventResourceFeature && strings.Contains(f.Detail, name) {
+				reasons[name] = f.Detail
+			}
+		}
+		if f.Feature == "附带消费者未实现" {
+			reasons["mark"] = f.Detail
+		}
+	}
+	if !strings.Contains(reasons["FPTXMISS"], "缺MISS行") || !strings.Contains(reasons["SPNXEMPT"], "Model为空") {
+		t.Fatal("缺行／空Model未具名", reasons)
+	}
+	if !strings.Contains(reasons["mark"], "事件=false") || !strings.Contains(reasons["mark"], "声音=true") {
+		t.Fatal("可视事件消费者存在后仍标事件，或SND未并入声音列", reasons["mark"])
+	}
+	// 同父同源再请求复用冷正文；SPN子模型自身事件不展开（子缓存键独立）。
+	again, err := i.model(&Profile{Path: `R84\Parent.mdl`})
+	if err != nil || again.Key != model.Key || again.Events != model.Events {
+		t.Fatal("同源暖请求未复用", err)
+	}
+	// 表行改变⇒内容身份改变（canonical覆盖绑定参数）。
+	files := r84SceneFiles()
+	files[`splats\ubersplatdata.slk`] = []byte(strings.Replace(string(files[`splats\ubersplatdata.slk`]), `"190"`, `"191"`, 1))
+	changed, _ := r3Importer(files)
+	other, err := changed.model(&Profile{Path: `R84\Parent.mdl`})
+	if err != nil || other.Key == model.Key || other.Events.Info().Key != model.Events.Info().Key {
+		t.Fatal("内容身份未覆盖事件资源参数", err)
+	}
+}
+
+// 真实客户端只读核对：设TERRAIN_V3_R78_GAME_DIRECTORY时，逐UnitUI模型冷载并统计四类事件资源。
+func TestR84SceneImportRealClientEventResources(t *testing.T) {
+	dir := os.Getenv("TERRAIN_V3_R78_GAME_DIRECTORY")
+	if dir == "" {
+		t.Skip("未设TERRAIN_V3_R78_GAME_DIRECTORY")
+	}
+	client, err := gamedata.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	i := &importer{ctx: context.Background(), doc: resourceMap{}, game: client, textures: map[render.AssetKey]render.TextureAsset{}}
+	ui, err := i.table(`Units\UnitUI.slk`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, unresolved, models := map[mdx.EventKind]int{}, map[string]int{}, 0
+	seen := map[string]bool{}
+	for _, row := range ui.Rows {
+		name := strings.TrimSpace(row["file"])
+		if nonePath(name) || seen[strings.ToLower(name)] || models >= 60 {
+			continue
+		}
+		seen[strings.ToLower(name)] = true
+		model, err := i.model(&Profile{Path: name})
+		if err != nil || model.Events == nil {
+			continue
+		}
+		models++
+		for _, b := range model.EventResources {
+			resolved[b.Kind]++
+		}
+		for _, f := range model.Unsupported {
+			if f.Feature == eventResourceFeature {
+				unresolved[f.Detail[strings.Index(f.Detail, "EVTS源"):]]++
+			}
+		}
+	}
+	t.Logf("带EVTS模型%d：已解析SPL=%d FPT=%d UBR=%d SPN=%d；未解析原因=%v", models, resolved[mdx.EventSplat], resolved[mdx.EventFootprint], resolved[mdx.EventUberSplat], resolved[mdx.EventSpawn], unresolved)
+	if models < 20 || resolved[mdx.EventSplat] == 0 || resolved[mdx.EventFootprint] == 0 || resolved[mdx.EventUberSplat] == 0 || resolved[mdx.EventSpawn] == 0 {
+		t.Fatal("真实客户端四类可视事件未都解析到资源")
+	}
+}

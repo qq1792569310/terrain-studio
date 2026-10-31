@@ -45,6 +45,7 @@ type modelPacketPage struct {
 	ribbonBytes     uint64
 	weatherBindings map[waterBindingKey]rendering.SceneResourceRef
 	weatherGeometry map[AssetKey]pre2GeometryRef
+	splatGeometry   map[AssetKey]pre2GeometryRef
 }
 type modelPageLease struct {
 	once               sync.Once

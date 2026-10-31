@@ -48,7 +48,7 @@ func gameScalarDefinition(asset render.ModelAsset) *mdx.ClassicDefinition {
 }
 
 func (d *effectDocument) hasPreparedModels() bool {
-	if len(d.attachments) != 0 || len(d.prem) != 0 {
+	if len(d.attachments) != 0 || len(d.prem) != 0 || d.events != nil && len(d.events.spawns) != 0 {
 		return true
 	}
 	if len(d.scalarObjects) != 0 {
@@ -170,7 +170,7 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 			return 0, 0, e
 		}
 	}
-	if e := d.visitPREMModels(true, func(m effectModel) error { return add(d.assets[m.asset], m.scalarState == nil) }); e != nil {
+	if e := d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset], m.scalarState == nil) }); e != nil {
 		return 0, 0, e
 	}
 	attachmentBytes, attachmentWork, err := d.attachmentSampleQuote()
@@ -211,7 +211,7 @@ func (d *effectDocument) scalarRootCount() (uint64, error) {
 			count++
 		}
 	}
-	_ = d.visitPREMModels(false, func(m effectModel) error {
+	_ = d.visitDerivedChildren(false, func(m effectModel) error {
 		if m.scalarState != nil || m.scalarResult != nil || m.nodeState != nil || m.nodeResult != nil {
 			count++
 		}
@@ -290,7 +290,7 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: model.scalarState, Result: model.scalarResult})
 		}
 	}
-	_ = d.visitPREMModels(false, func(m effectModel) error {
+	_ = d.visitDerivedChildren(false, func(m effectModel) error {
 		if m.scalarState != nil || m.scalarResult != nil {
 			roots = append(roots, mdx.ClassicScalarBudgetRoot{State: m.scalarState, Result: m.scalarResult})
 		}
@@ -531,6 +531,9 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		nodesByID[model.key.ModelInstanceID] = model.nodeResult
 	}
 	if err = d.reframePREM(ribbonStamp(stamp), nodesByID); err != nil {
+		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	}
+	if err = d.reframeEvents(ribbonStamp(stamp), nodesByID); err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments)

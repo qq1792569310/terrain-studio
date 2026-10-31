@@ -32,6 +32,8 @@ type ShoreMaintenanceEvent struct {
 
 type EffectSnapshot struct {
 	PREMEmitters, PREMLiveParticles, PREMDrawnParticles   uint64
+	EventSpawns, EventSplats                              uint64
+	EventCounters                                         EventCounters
 	AttachmentInstances, DrawnAttachmentInstances         uint64
 	AttachmentSampleCount                                 uint32
 	AttachmentSamples                                     [8]AttachmentObservation
@@ -75,6 +77,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 		parts = append(parts, terrainMemoryPart{uint64(cap(instance.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
 	}
 	parts = append(parts, d.premMetadataParts()...)
+	parts = append(parts, d.eventMetadataParts()...)
 	for _, models := range d.chunks {
 		parts = append(parts, terrainMemoryPart{uint64(cap(models)), uint64(unsafe.Sizeof(effectModel{}))})
 		for _, m := range models {
@@ -369,6 +372,13 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if e != nil {
 			return e
 		}
+		// R84：EVTS越键只在全部父姿态之后；SPN子实例同为派生模型，局部灯随后一并采样。
+		eventFrame, e := r.prepareEvents(d, clock, candidate, scalarObjects, chunks, attachments, derived, shoreDrawn, premFrame, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		if e != nil {
+			return e
+		}
+		derived = eventFrame.derived
+		drawModels = append(drawModels, eventFrame.drawModels...)
 		localLights, e := d.sampleLocalLights(scalarObjects, derived)
 		if e != nil {
 			return e
@@ -395,6 +405,9 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			if currentModels[id] || candidate.ModelReferences(key) > 0 {
 				bindings[id] = binding
 			}
+		}
+		for id, binding := range eventFrame.bindings {
+			bindings[id] = binding
 		}
 		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments)
 		if e != nil {
@@ -445,6 +458,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		proposed := *d
 		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
 		proposed.attachments, proposed.prem = attachments, premFrame.emitters
+		proposed.events = eventFrame.proposed()
 		scalarBytes, e := r.measureScalarBytes(&proposed)
 		if e != nil {
 			return e
@@ -455,6 +469,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		d.objects, d.chunks, d.bindings, d.nativeAnchor = objects, chunks, bindings, anchor
 		d.attachments = attachments
 		d.prem, r.nextModel = premFrame.emitters, premFrame.nextModel
+		eventFrame.commit()
 		premFrame.commit()
 		d.scalarObjects, d.reframe = scalarObjects, false
 		d.scalarBytes = scalarBytes
@@ -468,9 +483,11 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		input.Weather = freezeWeather(d, stamp)
 		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
 		input.LocalLights = localLights
+		input.GroundSplats = eventFrame.splats
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		attachmentSnapshot(&status, attachments, attachmentSamples)
 		premSnapshot(&status, premFrame.emitters, premFrame.drawn)
+		eventSnapshot(&status, eventFrame)
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)
 		status.ShoreMaintenance = append([]ShoreMaintenanceEvent(nil), d.shoreMaintenance...)
 		status.ShoreMaintenanceTruncated = d.shoreMaintenanceTruncated

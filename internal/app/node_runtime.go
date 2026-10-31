@@ -167,7 +167,7 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 			return 0, 0, e
 		}
 	}
-	if err = d.visitPREMModels(true, func(m effectModel) error { return add(d.assets[m.asset], m.nodeState == nil, true) }); err != nil {
+	if err = d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset], m.nodeState == nil, true) }); err != nil {
 		return 0, 0, err
 	}
 	bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace})
@@ -185,7 +185,7 @@ func (d *effectDocument) nodeBudgetRoots(capacity int) []mdx.NodePoseBudgetRoot 
 			roots = append(roots, mdx.NodePoseBudgetRoot{State: model.nodeState, Result: model.nodeResult})
 		}
 	}
-	_ = d.visitPREMModels(false, func(m effectModel) error {
+	_ = d.visitDerivedChildren(false, func(m effectModel) error {
 		if m.nodeState != nil || m.nodeResult != nil {
 			roots = append(roots, mdx.NodePoseBudgetRoot{State: m.nodeState, Result: m.nodeResult})
 		}

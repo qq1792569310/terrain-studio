@@ -274,6 +274,7 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 		b.add(uint64(cap(source.asset.RibbonTextures)), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 		b.add(uint64(cap(source.asset.AttachmentModels)), uint64(unsafe.Sizeof(AttachmentModelBinding{})))
 		b.add(uint64(cap(source.asset.PREMModels)), uint64(unsafe.Sizeof(PREMModelBinding{})))
+		b.add(uint64(cap(source.asset.EventResources)), uint64(unsafe.Sizeof(EventResourceBinding{})))
 		terrainMapBytes(&b, len(source.ribbonTextures), uint64(unsafe.Sizeof(ribbonLayerKey{})), uint64(unsafe.Sizeof(RibbonTextureBinding{})))
 	}
 	// 这里只读拥有量；准入由使用该标量的构造阶段门决定。
@@ -606,6 +607,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 			hasAttachments = true
 			held.add(uint64(len(m.PREMModels)), 2*uint64(unsafe.Sizeof(PREMModelBinding{})))
 		}
+		held.add(uint64(len(m.EventResources)), uint64(unsafe.Sizeof(EventResourceBinding{})))
 		textureCount.add(uint64(len(m.Textures)+len(m.PRE2Textures)+len(m.RibbonTextures)), 1)
 		if m.Ribbon != nil {
 			i := m.Ribbon.Info()

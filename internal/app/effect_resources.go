@@ -146,6 +146,16 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 			return err
 		}
 	}
+	if asset.Events != nil {
+		if err := c.own(asset.Events, asset.Events.Info().RetainedBytes); err != nil {
+			return err
+		}
+	}
+	if pointer := unsafe.SliceData(asset.EventResources); pointer != nil && cap(asset.EventResources) != 0 {
+		if err := c.own(pointer, uint64(cap(asset.EventResources))*uint64(unsafe.Sizeof(render.EventResourceBinding{}))); err != nil {
+			return err
+		}
+	}
 	for _, texture := range record.textures {
 		for _, level := range texture.Levels {
 			pointer := unsafe.SliceData(level.Pixels)
@@ -355,6 +365,13 @@ func preparedEffectModels(p *sceneimport.Prepared) (map[playbackAsset]bool, erro
 				children(child)
 			}
 		}
+		for _, binding := range byAsset[key].EventResources {
+			child := playbackAsset{binding.Asset, binding.SourceKey}
+			if binding.Kind == mdx.EventSpawn && !wanted[child] {
+				wanted[child] = true
+				children(child)
+			}
+		}
 	}
 	for _, key := range roots {
 		children(key)
@@ -386,6 +403,13 @@ func (r *ProcessRuntime) checkPlannedCold(d *effectDocument, plans map[uint32][]
 		for _, binding := range asset.PREMModels {
 			if err := add(d.assets[playbackAsset{binding.Asset, binding.SourceKey}]); err != nil {
 				return err
+			}
+		}
+		for _, binding := range asset.EventResources {
+			if binding.Kind == mdx.EventSpawn {
+				if err := add(d.assets[playbackAsset{binding.Asset, binding.SourceKey}]); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -487,6 +511,9 @@ func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) e
 					return err
 				}
 			}
+		}
+		if err = d.retireEventSpawns(candidate); err != nil {
+			return err
 		}
 		for _, id := range orderedEffectObjects(d.objects) {
 			model := d.objects[id]

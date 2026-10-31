@@ -162,6 +162,18 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 			return q, err
 		}
 	}
+	if counts.events != 0 {
+		// 只增实际EVTS定义：源对象／名字／帧及inclusive共同根，不改无事件报价。
+		event, e := sum(uint64(unsafe.Sizeof(EventDefinition{})), mul(counts.events, uint64(unsafe.Sizeof(EventObjectInfo{}))+2*260), mul(counts.eventKeys, 4), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
+			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
+		if e != nil {
+			return q, e
+		}
+		retained, err = sum(retained, event)
+		if err != nil {
+			return q, err
+		}
+	}
 	q.ParseWorkspaceUpper = parse
 	q.TypedDefinitionsUpper = retained
 	q.RetainedUpper = retained
@@ -459,6 +471,7 @@ type ribbonCompileCounts struct {
 	nodes, emitters, keys, tracks, layers, sequences, tokens uint64
 	attachments, attachmentTracks, attachmentKeys            uint64
 	prems, premTracks, premKeys                              uint64
+	events, eventKeys                                        uint64
 	nativeKRTX8, nativeKRTX8Layout                           bool
 }
 
@@ -583,6 +596,8 @@ func (c *ribbonCompileCounts) chunk(tag string, b []byte, lightFixed int) error 
 				}
 				tail = 12 + int(count)*4
 				c.keys += count
+				c.events++
+				c.eventKeys += count
 			}
 			if size < 96 || size+uint64(tail) > uint64(len(b)) {
 				return riberr("预扫骨架跨度")
@@ -742,6 +757,9 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 		if ribWord(word, "ParticleEmitter") {
 			c.prems++
 		}
+		if ribWord(word, "EventObject") {
+			c.events++
+		}
 		// PREM独有轨名只记入PREM子集，不改无PREM源的共同tracks报价。
 		for _, name := range [...]string{"Longitude", "LifeSpan", "InitVelocity"} {
 			if ribWord(word, name) {
@@ -767,6 +785,10 @@ func (c *ribbonCompileCounts) text(b []byte) error {
 	if c.attachments != 0 {
 		// 文本预扫不建AST，全部实际键／轨作为附件属性的保守子集上界。
 		c.attachmentKeys, c.attachmentTracks = c.keys, c.tracks
+	}
+	// 文本EventTrack帧不带冒号；有事件时以全部token作事件键保守上界。
+	if c.events != 0 {
+		c.eventKeys = c.tokens
 	}
 	// 无PREM源不得因PRE2/RIBB的LifeSpan词改变原报价。
 	if c.prems != 0 {

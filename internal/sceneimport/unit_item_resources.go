@@ -115,6 +115,15 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 					return err
 				}
 			}
+			// R84：SPN事件子模型同由该父冷建，暖恢复沿原绑定登记。
+			for _, binding := range model.EventResources {
+				if binding.Kind != mdx.EventSpawn {
+					continue
+				}
+				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+					return err
+				}
+			}
 			return nil
 		}
 		for _, entry := range p.UnitItems.Entries {

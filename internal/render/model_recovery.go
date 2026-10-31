@@ -125,6 +125,20 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 				h.Write(binding.SourceKey[:])
 			}
 		}
+		if a.Events != nil {
+			i := a.Events.Info()
+			h.Write([]byte("events/1\x00"))
+			h.Write(i.Key[:])
+			put(uint64(i.CompilerABI))
+			put(uint64(len(a.EventResources)))
+			for _, binding := range a.EventResources {
+				put(uint64(binding.SourceOrdinal))
+				put(uint64(binding.Kind))
+				h.Write(binding.Asset[:])
+				h.Write(binding.SourceKey[:])
+				h.Write(binding.Texture[:])
+			}
+		}
 		for _, p := range a.RibbonTextures {
 			put(uint64(p.SourceOrdinal))
 			put(uint64(p.LayerOrdinal))

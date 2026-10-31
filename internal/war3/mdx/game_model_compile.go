@@ -13,6 +13,7 @@ type GameModelDefinitions struct {
 	Attachments *AttachmentDefinition
 	Lights      *LocalLightDefinition
 	PREM        *PREMDefinition
+	Events      *EventDefinition
 	NodePose    *NodePoseDefinition
 }
 
@@ -127,9 +128,16 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 			return GameModelDefinitions{}, err
 		}
 	}
+	// R84：源含EVTS即编事件定义；只有可视类进共同节点根，声音／其它类只计数。
+	if len(m.Events) != 0 {
+		out.Events, err = compileEventModel(m, q.SourceSHA, options, shared)
+		if err != nil {
+			return GameModelDefinitions{}, err
+		}
+	}
 	// 各定义延续inclusive口径，共同根可能被保守计入多次；不称物理唯一内存。
 	var retained uint64
-	var consumerBytes [6]uint64
+	var consumerBytes [7]uint64
 	if out.Classic != nil {
 		consumerBytes[0] = out.Classic.Info().RetainedBytes
 	}
@@ -147,6 +155,9 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	}
 	if out.PREM != nil {
 		consumerBytes[5] = out.PREM.Info().RetainedBytes
+	}
+	if out.Events != nil {
+		consumerBytes[6] = out.Events.Info().RetainedBytes
 	}
 	for _, bytes := range consumerBytes {
 		var ok bool

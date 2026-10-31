@@ -115,13 +115,13 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 	if dnc {
 		dncRoots = dncRootSet[0]
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil, nil, nil)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, dnc, dncRoots, nil, nil, nil, nil)
 }
 
 // 普通Game的附件根显式分域；局部灯根只由实际编LITE消费者的聚合入口加入，独立Game入口保原key。
 // DNC可选根参数仍只服务原LITE入口。
 func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool, withLights ...bool) (*NodePoseDefinition, error) {
-	var roots, premRoots, lights []uint32
+	var roots, premRoots, lights, events []uint32
 	if len(m.Attachments) != 0 {
 		roots = make([]uint32, len(m.Attachments))
 		for i, slot := range m.Attachments {
@@ -145,11 +145,16 @@ func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, option
 			}
 			lights = append(lights, uint32(light.NodeIndex))
 		}
+		// R84：可视EVTS节点同由Game聚合入needed域；纯声音事件不改原key。
+		var err error
+		if events, err = eventVisualRoots(m); err != nil {
+			return nil, err
+		}
 	}
-	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots, premRoots, lights)
+	return compileNodePoseRoots(m, source, options, sequences, globals, nodes, handle, false, nil, roots, premRoots, lights, events)
 }
 
-func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots []uint32) (*NodePoseDefinition, error) {
+func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots, eventRoots []uint32) (*NodePoseDefinition, error) {
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
@@ -183,6 +188,15 @@ func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options Classic
 	if !dnc && len(lightRoots) != 0 {
 		h.Write([]byte("game-local-light-needed-v1"))
 		for _, root := range lightRoots {
+			var b [4]byte
+			binary.LittleEndian.PutUint32(b[:], root)
+			h.Write(b[:])
+		}
+	}
+	// 只有普通Game实际含可视EVTS时才加事件根；无事件／纯声音源原key保持。
+	if !dnc && len(eventRoots) != 0 {
+		h.Write([]byte("game-event-needed-v1"))
+		for _, root := range eventRoots {
 			var b [4]byte
 			binary.LittleEndian.PutUint32(b[:], root)
 			h.Write(b[:])
@@ -257,6 +271,9 @@ func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options Classic
 			d.needed[root] = true
 		}
 		for _, root := range lightRoots {
+			d.needed[root] = true
+		}
+		for _, root := range eventRoots {
 			d.needed[root] = true
 		}
 	}
