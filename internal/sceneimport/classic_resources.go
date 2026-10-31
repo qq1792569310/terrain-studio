@@ -232,11 +232,18 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if gameSource {
 		cacheKey += "|scalar=game|node=game-arithmetic-v7"
 	}
+	bodyKey := fmt.Sprintf("unit-compiled-body|%s|source=%q/%s/%d|format=%d/material=%d/game=%t/native8=%t", normalizedResource(actual), source.Source, source.SHA256, source.Bytes, format, domain, gameSource, compileQuote.NativeKRTX8Layout)
+	if profile.teamColorKnown {
+		cacheKey += fmt.Sprintf("|team-color=%d", profile.teamColor)
+	}
 	if model, ok := i.modelCache[cacheKey]; ok {
+		if profile.teamColorKnown && gameSource && model.Definition == nil {
+			return gameNodeFXView(model), evidence, nil
+		}
 		return model, evidence, nil
 	}
 	// Game源先核自己的版本资格；无主网格时才借用对应纯效果槽。
-	if gameSource {
+	if gameSource && !profile.teamColorKnown {
 		if model, ok := i.modelCache[gameOnlyCacheKey]; ok && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
 		}
@@ -244,83 +251,108 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return gameNodeFXView(model), evidence, nil
 		}
 	}
-	if !gameSource {
-		compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
-		if err != nil {
-			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s编译前报价：%w", actual, err)
-		}
-	}
-	if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
-		return render.ModelAsset{}, evidence, err
-	}
+	body, bodyKnown := i.modelCache[bodyKey]
+	bodyKnown = bodyKnown && profile.teamColorKnown
 	var definition *mdx.ClassicDefinition
-	if gameSource {
-		definition, err = mdx.CompileClassicGameNodeArithmeticNativeKRTX8(data, options)
-	} else {
-		definition, err = mdx.CompileClassic(data, options, domain)
-	}
-	if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
-		return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整定义：%w", actual, err)
-	}
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
-	if definition != nil {
-		info := definition.Info()
-		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
-	}
-	if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
-		budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
+	actualTyped := uint64(0)
+	if !bodyKnown {
+		if !gameSource {
+			compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
+			if err != nil {
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s编译前报价：%w", actual, err)
+			}
+		}
+		if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
+			return render.ModelAsset{}, evidence, err
+		}
 		if gameSource {
-			ribbon, err = mdx.CompileRibbonGameNativeKRTX8(data, options, budget)
+			definition, err = mdx.CompileClassicGameNodeArithmeticNativeKRTX8(data, options)
 		} else {
-			ribbon, err = mdx.CompileRibbon(data, options, budget)
+			definition, err = mdx.CompileClassic(data, options, domain)
 		}
-		if err != nil {
-			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
+		if err != nil && !errors.Is(err, mdx.ErrNoGeometry) {
+			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整定义：%w", actual, err)
 		}
-		if definition == nil {
-			info := ribbon.Info()
+		if definition != nil {
+			info := definition.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 		}
-	}
-	if dependencies.PRE2 || definition == nil && ribbon == nil {
-		if gameSource {
-			particle, err = mdx.CompilePRE2GameNativeKRTX8(data, options)
-		} else {
-			particle, err = mdx.CompilePRE2(data, options)
+		if dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0 {
+			budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
+			if gameSource {
+				ribbon, err = mdx.CompileRibbonGameNativeKRTX8(data, options, budget)
+			} else {
+				ribbon, err = mdx.CompileRibbon(data, options, budget)
+			}
+			if err != nil {
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整RIBB定义：%w", actual, err)
+			}
+			if definition == nil {
+				info := ribbon.Info()
+				dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+			}
 		}
-		if err != nil {
-			return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
+		if dependencies.PRE2 || definition == nil && ribbon == nil {
+			if gameSource {
+				particle, err = mdx.CompilePRE2GameNativeKRTX8(data, options)
+			} else {
+				particle, err = mdx.CompilePRE2(data, options)
+			}
+			if err != nil {
+				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s完整PRE2定义：%w", actual, err)
+			}
+			if definition == nil && ribbon == nil {
+				info := particle.Info()
+				dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+			}
 		}
-		if definition == nil && ribbon == nil {
+		if particle != nil && particle.Info().EmitterCount == 0 {
+			particle = nil
+			dependencies.PRE2 = false
+		}
+		if definition == nil && particle == nil && ribbon == nil {
+			return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
+		}
+		if definition != nil {
+			actualTyped += definition.Info().RetainedBytes
+		}
+		if particle != nil {
+			actualTyped += particle.Info().RetainedBytes
+		}
+		if ribbon != nil {
+			actualTyped += ribbon.Info().RetainedBytes
+		}
+		if actualTyped > compileQuote.WorkspacePeakUpper {
+			return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
+		}
+		i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
+	} else {
+		definition, particle, ribbon = body.Definition, body.PRE2, body.Ribbon
+		if definition != nil {
+			info := definition.Info()
+			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+		} else if ribbon != nil {
+			info := ribbon.Info()
+			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+		} else if particle != nil {
 			info := particle.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 		}
+		if definition != nil {
+			actualTyped += definition.Info().RetainedBytes
+		}
+		if particle != nil {
+			actualTyped += particle.Info().RetainedBytes
+		}
+		if ribbon != nil {
+			actualTyped += ribbon.Info().RetainedBytes
+		}
 	}
-	if particle != nil && particle.Info().EmitterCount == 0 {
-		particle = nil
-		dependencies.PRE2 = false
-	}
-	if definition == nil && particle == nil && ribbon == nil {
-		return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB消费者")
-	}
-	actualTyped := uint64(0)
-	if definition != nil {
-		actualTyped += definition.Info().RetainedBytes
-	}
-	if particle != nil {
-		actualTyped += particle.Info().RetainedBytes
-	}
-	if ribbon != nil {
-		actualTyped += ribbon.Info().RetainedBytes
-	}
-	if actualTyped > compileQuote.WorkspacePeakUpper {
-		return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
-	}
-	i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	// ExportGeometry与三个需求getter均为自有副本；在调用前保其旧新同时上界。
 	exportUpper, quoteErr := modelMul(actualTyped, 2)
 	if quoteErr != nil {
@@ -332,7 +364,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	defer i.modelStage.release(exportUpper)
 
 	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
-	result.SourceKey = i.logicalSource("classic-model", request, actual, fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile)))
+	declaration := fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile))
+	if profile.teamColorKnown {
+		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
+	}
+	result.SourceKey = i.logicalSource("classic-model", request, actual, declaration)
 	if definition != nil && domain == mdx.ClassicMaterialGameD3D9 {
 		result.SourceKey = render.GameClassicMaterialSourceKey(result.SourceKey)
 	}
@@ -427,13 +463,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		name := tex.Path
 		if modelTextureOverride(profile) && profile.TextureID == tex.ReplaceableID {
 			name = profile.TextureFile
+		} else if profile.teamColorKnown && (tex.ReplaceableID == 1 || tex.ReplaceableID == 2) {
+			name = modelTeamTexture(profile, tex.ReplaceableID)
 		}
 		if name == "" {
 			switch tex.ReplaceableID {
 			case 1:
-				name = `ReplaceableTextures\TeamColor\TeamColor00.blp`
+				name = modelTeamTexture(profile, 1)
 			case 2:
-				name = `ReplaceableTextures\TeamGlow\TeamGlow15.blp`
+				name = modelTeamTexture(profile, 2)
 			default:
 				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s可达贴图%d的replaceable %d没有明确资源", actual, requirement.TextureID, tex.ReplaceableID)
 			}
@@ -484,7 +522,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if i.modelCache == nil {
 		i.modelCache = map[string]render.ModelAsset{}
 	}
-	if definition == nil {
+	if definition == nil && !profile.teamColorKnown {
 		legacyEligible := !gameSource || format == mdx.ClassicTextMDL
 		if !legacyEligible && particle != nil {
 			legacyEligible = particle.Info().SourceVersion == 800
@@ -498,6 +536,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	i.modelCache[cacheKey] = result
+	if profile.teamColorKnown {
+		i.modelCache[bodyKey] = result
+	}
 	if gameSource && definition == nil {
 		return gameNodeFXView(result), evidence, nil
 	}

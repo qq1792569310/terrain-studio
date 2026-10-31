@@ -17,15 +17,21 @@ func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile
 	for _, requirement := range definition.PRE2TextureRequirements() {
 		tex := requirement.Source
 		name := tex.Path
+		replaceable := tex.ReplaceableID
+		if profile != nil && profile.teamColorKnown && requirement.ReplaceableID != 0 {
+			replaceable = requirement.ReplaceableID
+		}
 		if modelTextureOverride(profile) && profile.TextureID == requirement.ReplaceableID {
 			name = profile.TextureFile
+		} else if profile != nil && profile.teamColorKnown && (replaceable == 1 || replaceable == 2) {
+			name = modelTeamTexture(profile, replaceable)
 		}
 		if name == "" {
-			switch tex.ReplaceableID {
+			switch replaceable {
 			case 1:
-				name = `ReplaceableTextures\TeamColor\TeamColor00.blp`
+				name = modelTeamTexture(profile, 1)
 			case 2:
-				name = `ReplaceableTextures\TeamGlow\TeamGlow15.blp`
+				name = modelTeamTexture(profile, 2)
 			default:
 				return nil, fmt.Errorf("TEXS%d缺少实际路径/可达替换，声明replace=%d emitter own=%d", requirement.TextureID, tex.ReplaceableID, requirement.ReplaceableID)
 			}
@@ -71,6 +77,20 @@ func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile
 		binary.Write(canonical, binary.LittleEndian, binding.Binding.NativeSamplerFlags)
 	}
 	return out, nil
+}
+
+func modelTeamTexture(profile *Profile, replaceable uint32) string {
+	color := uint8(0)
+	if replaceable == 2 {
+		color = 15
+	}
+	if profile != nil && profile.teamColorKnown {
+		color = profile.teamColor
+	}
+	if replaceable == 1 {
+		return fmt.Sprintf(`ReplaceableTextures\TeamColor\TeamColor%02d.blp`, color)
+	}
+	return fmt.Sprintf(`ReplaceableTextures\TeamGlow\TeamGlow%02d.blp`, color)
 }
 
 // 同KKWE 54A1B0/605920公共门；实际替换不要求源TEXS.Path为空，不改变采样标志。

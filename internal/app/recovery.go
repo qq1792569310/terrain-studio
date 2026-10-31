@@ -248,6 +248,7 @@ func terrainPreparedResident(p *sceneimport.Prepared, controllerAccounting ...bo
 		{uint64(cap(p.Terrain.GroundIDs)), 4},
 		{uint64(cap(p.Scene.Terrain.GroundTiles)), 4},
 		{uint64(cap(p.Scene.Objects)), uint64(unsafe.Sizeof(render.Object{}))},
+		{uint64(cap(p.UnitItemObjects)), uint64(unsafe.Sizeof(render.Object{}))},
 		{uint64(len(p.Placements)), 2 * (uint64(unsafe.Sizeof(editdoc.Handle{})) + uint64(unsafe.Sizeof(editdoc.Placement{})) + 64)},
 		{1, p.Cliffs.SurfaceIndexBytes},
 	}
@@ -315,6 +316,7 @@ func terrainBridgeWorkspace(d editdoc.ChangeSet, p *sceneimport.Prepared) (uint6
 		terrainMemoryPart{points, 2 * (uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(unsafe.Sizeof(render.TerrainPointChange{})) + 2*(4+7+64))},
 		terrainMemoryPart{uint64(len(d.DirtyChunks)), 2 * uint64(unsafe.Sizeof(render.DirtyChunk{}))},
 		terrainMemoryPart{events, 4 * (uint64(unsafe.Sizeof(render.Object{})) + uint64(unsafe.Sizeof(render.ObjectUpdate{})) + uint64(unsafe.Sizeof(playbackAnchor{})) + 128)},
+		terrainMemoryPart{uint64(len(p.UnitItemObjects)), 2 * (uint64(unsafe.Sizeof(render.ObjectUpdate{})) + uint64(unsafe.Sizeof(render.ObjectEvent{})) + 32)},
 		terrainMemoryPart{1, 4096},
 	)
 }
@@ -1034,6 +1036,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		return err
 	}
 	mirror := *previous
+	mirror.UnitItemObjects = append([]render.Object(nil), previous.UnitItemObjects...)
 	mirror.GroundBytes = bytes.Clone(previous.GroundBytes)
 	mirror.Scene.Terrain.Points = append([][7]byte(nil), previous.Scene.Terrain.Points...)
 	if previous.Cliffs != nil {
@@ -1087,6 +1090,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 			return err
 		}
 		pending = append(pending, converted)
+		publishUnitItemMirror(&mirror, converted)
 		updatePreparedMirror(&mirror, d)
 		if err := publishWaterMirror(&mirror, nil, d.Terrain); err != nil {
 			return fmt.Errorf("恢复水镜像来源未闭：%w", err)
@@ -1108,6 +1112,14 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 	}
 	if revision != fresh.Scene.Revision || !bytes.Equal(mirror.GroundBytes, fresh.GroundBytes) || len(mirror.Placements) != len(fresh.Placements) {
 		return errors.New("完整恢复尾部没有到达当前作者版本/地形/对象目录")
+	}
+	if len(mirror.UnitItemObjects) != len(fresh.UnitItemObjects) {
+		return errors.New("恢复单位原ordinal目录长度改变")
+	}
+	for n, object := range mirror.UnitItemObjects {
+		if object != fresh.UnitItemObjects[n] {
+			return fmt.Errorf("恢复单位ordinal=%d的World／来源未到最终作者地形", n)
+		}
 	}
 	for id, old := range mirror.Placements {
 		if value, ok := fresh.Placements[id]; !ok || !samePlacementBits(old, value) {
@@ -1247,6 +1259,9 @@ func prepareColdModelState(prepared *sceneimport.Prepared) (*playbackClock, *ren
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	if err = seedUnitItemPlayback(clock, prepared); err != nil {
+		return nil, nil, nil, err
+	}
 	clock.water, err = newPreparedWaterClock(prepared)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("准备真实冷水基线：%w", err)
@@ -1328,7 +1343,7 @@ func terrainRecoveryWorkspace(previous, fresh *sceneimport.Prepared, tails int) 
 		return true
 	}
 	palette := max(len(previous.Terrain.GroundIDs), len(fresh.Terrain.GroundIDs))
-	if !add(uint64(len(previous.GroundBytes)), 1) || !add(uint64(len(previous.Scene.Terrain.Points)), 7) || !add(uint64(len(previous.Placements)), 2*(uint64(unsafe.Sizeof(editdoc.Handle{}))+uint64(unsafe.Sizeof(editdoc.Placement{}))+64)) || !add(uint64(palette), uint64(tails)*12) || !add(uint64(tails), uint64(unsafe.Sizeof(render.ChangeSet{}))+uint64(unsafe.Sizeof(renderTailEntry{}))) {
+	if !add(uint64(len(previous.UnitItemObjects)), uint64(unsafe.Sizeof(render.Object{}))) || !add(uint64(len(previous.GroundBytes)), 1) || !add(uint64(len(previous.Scene.Terrain.Points)), 7) || !add(uint64(len(previous.Placements)), 2*(uint64(unsafe.Sizeof(editdoc.Handle{}))+uint64(unsafe.Sizeof(editdoc.Placement{}))+64)) || !add(uint64(palette), uint64(tails)*12) || !add(uint64(tails), uint64(unsafe.Sizeof(render.ChangeSet{}))+uint64(unsafe.Sizeof(renderTailEntry{}))) {
 		return 0, editdoc.ErrHistoryBudget
 	}
 	return n, nil

@@ -3,6 +3,20 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
 
+## R75 只读单位目录的地形派生、暖尾与保存
+
+[R75合同](R75-UNIT-ITEM-PREVIEW-PLAN.md)完整实施中／待集中验收，目录独立于DOO作者Placements。原units只冷读／Parse一次，typed File／Entries／Cells／来源冻结；显示Handle按全部原ordinal在现槽尾预留，含marker／未Ready条，既不alive也不进free／history／Save。预留不改Revision／dirty／creation／order，后继DOO新增越过该段。报价→workspace hold→Reserve沿冷owner串行，hold到原交接／退出；仅本模块固定Doc成本接入，不扩历史预算审计或重复模型记账。
+
+作者仍经现HTTP／MCP FIFO及TerrainPlan。bridgeDelta在原作者事件核验后按ChangedSurfaceCells／必要水邻域命中冻结Cells，借Plan.AfterSurface与同来源After GroundView，只为实际变Z条目追加Position ObjectUpdate／ObjectEvent；不Parse原包／重编模型或全场景重建。现clock.plan／maintainEffects消费同更新，renderer.Apply成功后才发布独占UnitItemObjects及原terrain镜像。失败保作者／错误、旧World与原renderTail，不回写原Z或把旧帧标新revision。
+
+Undo／Redo是原地形历史，通过同派生桥回到对应World，没有单位作者历史。纯World更新保持Asset／SourceKey、动画／FX锚及随机实例；冷动作种子先选Stand／属性／HP0 Death，暖过程不再挑冷默认。
+
+同Doc PrepareRecovery借旧冻结File／catalog和真实编译／纹理来源，不重读／Parse；先clone旧World小数组，再沿现有序tail逐条同桥派生，最终核fresh原ordinal目录及World。原时钟clone／模型checkpoint、PendingShadowChanges承接的完整ChangeSet及generation／lease门保持，不另建unit恢复队列；冷Scene与旧flight的backing不被热镜像覆盖。
+
+Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w3u／w3t、SLK／TXT、模型／纹理及未知成员从原包完整保留，不Build单位文件、重编号、展开库存／掉落／随机段或把缺失单位文件另写空文件。独立审计分别核实际Written／ByteChanged、原unit变长正文、物编、未改资源与前缀；attributes元数据只按已核范围列明，不冒独立重算checksum。
+
+同EXE新PID开唯一Save副本，重新按新Doc原DOO尾预留显示槽、冷读／Parse／组装初始目录与动作。按原ordinal／TypeID／类别／模型来源／有效色／World及真实Ready数核冷建，不比较跨Doc绝对Slot、不要求继承旧时钟。只读分页UnitItem信息取当前World纯值，不增加writer、单位编辑／导航／JASS／VM或type0影子。实际HTTP作者新帧／暖Save1审计／新PID冷Save0和未运行范围见计划与施工表，当前不预填通过。
+
 ## R73 DNC运行态、暖恢复与保存设计
 
 [R73合同](R73-NATIVE-DNC-TIME-PLAN.md)将显式日时沿现terrain.view／CAS／memo接纳，双源Prepare和Env同C owner原子换入；坏一槽或适配／预算拒绝时不改两state／旧Env。正式源冷一次parse／compile、原Misc只读，热及普通playing tick不重读／重编，不从最终颜色重造运行态。两槽可共享不可变定义，必须各持自有clock／hint／no-write。

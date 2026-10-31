@@ -49,6 +49,17 @@ type PlaybackObject struct {
 	FrameMS    int32
 	NonLooping bool
 	Scalar     *ScalarObservation
+	UnitItem   *UnitItemPlaybackInfo `json:"UnitItem,omitempty"`
+}
+
+// 原ordinal到真实只读实例；World是已接纳作者版本的Y-up矩阵，不是新帧票据。
+type UnitItemPlaybackInfo struct {
+	Ordinal        uint32
+	TypeID, Kind   string
+	Owner          int32
+	EffectiveColor uint8
+	OriginalZ      float32
+	World          [16]float32
 }
 
 // 只读已接纳结果；Frame是外层attempt，LogicalPoseSerial不会因重送而改变。

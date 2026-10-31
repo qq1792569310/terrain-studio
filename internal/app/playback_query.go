@@ -59,7 +59,7 @@ func (c *Controller) ReadPlayback(docID string, expectedRevision, expectedSimula
 		if err != nil {
 			return PlaybackPage{}, err
 		}
-		page.Objects = append(page.Objects, PlaybackObject{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0})
+		page.Objects = append(page.Objects, PlaybackObject{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: a.asset.key, SourceKey: a.asset.source, Sequence: t.Sequence, FrameMS: t.FrameMS, NonLooping: s.Flags&1 != 0, UnitItem: unitItemPlayback(c.prepared, id)})
 		if value, ok := clock.scalarPublished[id]; ok {
 			page.Objects[len(page.Objects)-1].Scalar = &value
 		}

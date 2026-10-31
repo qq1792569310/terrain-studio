@@ -35,6 +35,8 @@ func (e *ResourceReadError) Error() string {
 func (e *ResourceReadError) Unwrap() error { return e.Cause }
 
 type Profile struct {
+	teamColorKnown            bool
+	teamColor                 uint8
 	TypeID                    [4]byte
 	Variation                 int32
 	Name, Kind, Path          string
@@ -99,6 +101,8 @@ type Prepared struct {
 	Sources              []ResourceSource
 	Manifest             *CapabilityManifest
 	Placements           map[editdoc.Handle]editdoc.Placement
+	UnitItems            *UnitItemCatalog
+	UnitItemObjects      []render.Object
 	waterWarmCreated     *bool
 }
 
@@ -130,6 +134,7 @@ type importer struct {
 	rampTableParseBytes uint64
 	rampTerrainSource   ResourceSource
 	specialCliffTable   *cliffCatalog
+	unitReserveRelease  func()
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -325,6 +330,11 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		bank, _ = modelCredit(nil)
 	}
 	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	defer func() {
+		if i.unitReserveRelease != nil {
+			i.unitReserveRelease()
+		}
+	}()
 	if previous != nil {
 		i.dncPrevious = previous.DNC
 	}
@@ -517,6 +527,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		profiles[key] = len(p.Profiles)
 		p.Profiles = append(p.Profiles, profile)
 	}
+	if err = i.prepareUnitItems(p, previous); err != nil {
+		return nil, fmt.Errorf("单位／物品只读资源：%w", err)
+	}
 	progress("准备完整寻路与固定阴影资源")
 	if previous != nil && previous.TopologyReady() {
 		p.Special = previous.Special
@@ -569,6 +582,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Scene.Objects = append(p.Scene.Objects, object)
 		}
 	}
+	if err = i.prepareUnitItemObjects(p); err != nil {
+		return nil, err
+	}
 	// 逻辑模型目录保DOO首次遇见序；只有GPU内容纹理目录按Key排序。
 	for _, identity := range i.modelOrder {
 		p.Scene.Models = append(p.Scene.Models, i.models[identity])
@@ -601,6 +617,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 			p.Cliffs.Topology.InitialBlightQuadCount = p.Blight.State.Cost().QuadCount
 		}
 		p.freezeCliffFacts()
+	}
+	if i.unitReserveRelease != nil {
+		i.unitReserveRelease()
+		i.unitReserveRelease = nil
 	}
 	if err = i.freezeModelColdReceipt(p); err != nil {
 		return nil, err

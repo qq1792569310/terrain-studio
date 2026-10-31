@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -96,6 +97,8 @@ type Document struct {
 
 	slots                                         []placementSlot
 	free                                          []uint32
+	displayReserved                               bool
+	displayHandles                                []Handle
 	buckets                                       map[bucketKey]map[Handle]struct{}
 	nextCreation                                  int64
 	nextStableID                                  uint64
@@ -382,6 +385,64 @@ func (d *Document) InitialScene() (SceneSeed, error) {
 	return s, nil
 }
 
+// DisplayHandlesReserveBytes 只报价首次预留的精确新分配；同数量重试不再分配。
+// 冷准备队列在报价与预留之间保持作者串行，并沿现workspace信用持有此峰值。
+func (d *Document) DisplayHandlesReserveBytes(count int) (uint64, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.dead.Load() {
+		return 0, ErrClosed
+	}
+	return d.displayHandlesReserveBytes(count)
+}
+
+func (d *Document) displayHandlesReserveBytes(count int) (uint64, error) {
+	if count < 0 {
+		return 0, fmt.Errorf("%w：显示句柄数量不能为负数", ErrInvalidEdit)
+	}
+	if d.displayReserved {
+		if count != len(d.displayHandles) {
+			return 0, fmt.Errorf("%w：显示句柄数量已固定为%d，不能改为%d", ErrInvalidEdit, len(d.displayHandles), count)
+		}
+		return 0, nil
+	}
+	end := uint64(len(d.slots)) + uint64(count)
+	if end > uint64(math.MaxUint32)+1 {
+		return 0, fmt.Errorf("%w：显示预留超出对象槽容量", ErrInvalidEdit)
+	}
+	if count == 0 {
+		return 0, nil
+	}
+	return end*uint64(unsafe.Sizeof(placementSlot{})) + uint64(count)*uint64(unsafe.Sizeof(Handle{})), nil
+}
+
+// ReserveDisplayHandles 在作者槽尾永久预留显示身份，返回的memo只读借用。
+// 预留槽保持全零，不进入作者、历史、free或保存；原文件创建号不参与分配。
+func (d *Document) ReserveDisplayHandles(count int) ([]Handle, error) {
+	if err := d.lockWrite(); err != nil {
+		return nil, err
+	}
+	defer d.unlockWrite()
+	if _, err := d.displayHandlesReserveBytes(count); err != nil {
+		return nil, err
+	}
+	if d.displayReserved {
+		return d.displayHandles, nil
+	}
+	if count != 0 {
+		start := len(d.slots)
+		slots := make([]placementSlot, start+count)
+		copy(slots, d.slots)
+		handles := make([]Handle, count)
+		for ordinal := range handles {
+			handles[ordinal] = Handle{Slot: uint32(start + ordinal), Generation: 1}
+		}
+		d.slots, d.displayHandles = slots, handles
+	}
+	d.displayReserved = true
+	return d.displayHandles, nil
+}
+
 func (d *Document) Close() error {
 	d.opMu.Lock()
 	defer d.opMu.Unlock()
@@ -402,6 +463,7 @@ func (d *Document) Close() error {
 	d.readMu.Unlock()
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
+	d.displayHandles, d.displayReserved = nil, false
 	d.stroke, d.brushRules = nil, nil
 	d.pathing = nil
 	// 仅解除Doc私有根；已发布的不可变Plan/State仍由原持有者保活。

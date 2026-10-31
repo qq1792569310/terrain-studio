@@ -15,6 +15,7 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/units"
 )
 
 const ModelColdLimitBytes uint64 = 256 << 20
@@ -593,6 +594,65 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	}
 	if directory != nil {
 		b.directories[modelIdentity{asset.Key, asset.SourceKey}] = directory
+	}
+	return nil
+}
+
+// 新只读目录按实际分配入既有模型冷账；显示槽正文只归Document计量。
+func (i *importer) billUnitItemCatalog(catalog *UnitItemCatalog) error {
+	if catalog == nil {
+		return nil
+	}
+	additions := map[any]uint64{catalog: uint64(unsafe.Sizeof(*catalog))}
+	if catalog.File != nil {
+		additions[catalog.File] = uint64(unsafe.Sizeof(*catalog.File))
+		if p := unsafe.SliceData(catalog.File.Placements); p != nil {
+			additions[p] = uint64(cap(catalog.File.Placements)) * uint64(unsafe.Sizeof(units.Placement{}))
+		}
+	}
+	if p := unsafe.SliceData(catalog.Entries); p != nil {
+		additions[p] = uint64(cap(catalog.Entries)) * uint64(unsafe.Sizeof(UnitItemEntry{}))
+	}
+	if p := unsafe.SliceData(catalog.Cells); p != nil {
+		additions[p] = uint64(cap(catalog.Cells)) * uint64(unsafe.Sizeof(UnitItemCellEntry{}))
+	}
+	if p := unsafe.SliceData(catalog.Sources); p != nil {
+		additions[p] = uint64(cap(catalog.Sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
+	}
+	for _, entry := range catalog.Entries {
+		for _, value := range []string{entry.MoveType, entry.AnimProps, entry.TeamColorSource, entry.Reason} {
+			if len(value) > 0 {
+				additions[unsafe.StringData(value)] = uint64(len(value))
+			}
+		}
+	}
+	for _, source := range catalog.Sources {
+		for _, value := range []string{source.Path, source.Source, source.SHA256} {
+			if len(value) > 0 {
+				additions[unsafe.StringData(value)] = uint64(len(value))
+			}
+		}
+	}
+	b := i.modelBank()
+	cost := b.cost
+	for identity, n := range additions {
+		if old, found := b.billed[identity]; found {
+			if old != n {
+				return errors.New("单位只读目录同分配身份尺寸漂移")
+			}
+			continue
+		}
+		var err error
+		cost.RetainedBytes, err = modelSum(cost.RetainedBytes, n)
+		if err != nil {
+			return err
+		}
+	}
+	if err := b.set(cost); err != nil {
+		return err
+	}
+	for identity, n := range additions {
+		b.billed[identity] = n
 	}
 	return nil
 }

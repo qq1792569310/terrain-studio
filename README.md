@@ -1,6 +1,8 @@
 # Terrain Studio Kaiju V3
 
-[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。单位／物品真实输入、PREM／附件／一般局部灯、NoBone特殊源／死亡状态及对象影子仍待补；阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整渲染未完成、KKWE未启动。
+[R75单位／物品只读预览合同](docs/R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实经典8/11固定单位（含英雄／建筑）与地上item、双色主mesh／PRE2／RIBB绑定、局部地形World／动画／UndoRedo／暖尾及原单位成员Save保全／冷建。DOO槽尾预留稳定显示Handle，沿现playback分页加可选UnitItem信息，不增加单位编辑／导航／JASS／VM、type0影子或PREM。完整实施已交源审、尚待集中验收；实际版本与阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，不把原文件头155条当显示数或预填.49通过。
+
+[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。其形成时单位／物品缺口由R75接续，PREM／附件／一般局部灯、NoBone特殊源／完整死亡状态及对象影子仍分域；完整渲染未完成、KKWE未启动。
 
 [R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原机视觉未完成、KKWE真实编辑未启动。
 
@@ -101,7 +103,7 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 
 此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围现由R74设计，Legacy及其它factory不随之放宽。
 
-当前主要覆盖缺口是原地图单位／物品尚无只读导入链，以及PREM子模型粒子、真实附件、一般局部灯、预置死亡／NoBone特殊源与单位／物品及建筑影子等。单位／物品显示属于渲染目标，不等于新增其编辑操作。PRE2／RIBB、R71显式天气、雾和R73显式日时已有实际消费者；自动脚本／世界日时来源另列，不重报为整类缺画。优先补缺类及明显观感偏差，末位排序与原机逐像素配对退出当前前置；完整渲染目标未完成，KKWE未启动，地形编辑／验收继续HTTP／MCP。
+单位／物品真实只读导入及地形／动画／暖Save冷建正按R75完整模块实施，尚待验收，不等于新增其编辑操作。PREM子模型粒子、真实附件、一般局部灯、完整死亡状态／NoBone特殊源及对象影子等仍是覆盖缺口。PRE2／RIBB、R71显式天气、雾和R73显式日时已有消费者，自动脚本／世界日时来源另列，不重报整类缺画。优先补缺类及明显观感偏差，末位排序与原机逐像素配对退出当前前置；完整渲染未完成、KKWE未启动，地形编辑／验收继续HTTP／MCP。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 

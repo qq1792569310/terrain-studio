@@ -3,6 +3,20 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R75 单位／物品只读目录与分页合同
+
+[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)已获完整实施授权，尚待集中验收。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
+
+`Document.DisplayHandlesReserveBytes(count int) (uint64,error)`先报价，现workspace hold后调用`ReserveDisplayHandles(count int) ([]Handle,error)`。原DOO槽尾按原总条数永久预留含未Ready／marker的显示Handle，同count复用memo／不同count拒绝，count0也固定；预留全零且不alive、不入free／作者查询／历史／Save，原DOO身份不改。所属Doc内稳定，新Doc不承诺绝对Slot相同。hold保到原冷准备交接／退出，仅本模块预留正文与memo入Doc成本，不重复记模型retained或扩历史预算审计。
+
+`Prepared.UnitItems *UnitItemCatalog`持冻结File／Handles／Entries／Cells／Sources；Entries按原ordinal同长，Ready、Kind、实际Asset／ModelSourceKey、颜色／位置参数及未显Reason分列。`UnitItemObjects []render.Object`为当前独占World镜像，与冷Scene.Objects不同backing。`sceneimport.UnitItemObjectFor(*Prepared,uint32,*cliff.State,water.GroundView) (render.Object,string,error)`仅消费已解目录及同版surface／GroundView，字符串为位置兼容说明，不I/O／Parse／编译。
+
+有效色由摆放custom→类型显式色→owner0..11选定，固定中立为12；原值保留。主mesh／PRE2／RIBB各真实replaceable需求沿现资源优先级绑定：显式profile替换优先，replaceable1／2不被非空TEXS.Path屏蔽，PRE2 own0继承TEXS标识后也应用有效色。同色声明进入逻辑SourceKey／绑定view，异色共享不可变编译正文及RuntimeSourceKey；旧未设色声明／key保持，不加render材质覆写或去重API。具体字段来源、原Z／地面／静水／飞高及Stand／属性／HP0 Death预览政策见计划，不冒Game所有分支真值。
+
+现`PlaybackObject.UnitItem *UnitItemPlaybackInfo`为可选`json:"UnitItem,omitempty"`，正文精确为`Ordinal uint32`、`TypeID,Kind string`、`Owner int32`、`EffectiveColor uint8`、`OriginalZ float32`、`World [16]float32`；Kind仅unit／item。现Handle／Asset／SourceKey／sequence继续表达实际实例，World取当前镜像，DOO为nil。`ReadPlayback`按同读锁及现Doc／Revision／Simulation／mirror门填当前页纯值，保128上限，不复制全catalog或新route；未Ready不造clock。覆盖分母取typed总目录，不能用playback.Total或文件头数冒显示数。
+
+只读显示不授权Document单位变换／删除、单位编辑／导航／JASS／VM、type0影子或PREM。局部地形、暖尾和原成员Save合同见[D-02](EDIT-SAVE-DEPENDENCIES.md#r75-只读单位目录的地形派生暖尾与保存)，实际阶段只见施工表。
+
 ## R74 Game普通模型覆盖设计合同
 
 [R74计划](R74-MODEL-COVERAGE-PLAN.md)已获整批实施授权，尚待集中验收；不新增公共接口、策略、身份版本或writer。MDL共享解析器在Material上下文读Unfogged=0x04、Layer上下文读WrapWidth=0x04／WrapHeight=0x08，仍输出原RenderMode／Shading uint32；Layer Unfogged=0x20、Bitmap Wrap=0x01／0x02保持分域，不把层wrap转为sampler状态。

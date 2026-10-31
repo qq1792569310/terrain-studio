@@ -63,13 +63,15 @@ func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Pro
 		}
 		if modelTextureOverride(profile) && profile.TextureID == requirement.ReplaceableID {
 			name = profile.TextureFile
+		} else if profile != nil && profile.teamColorKnown && (requirement.ReplaceableID == 1 || requirement.ReplaceableID == 2) {
+			name = modelTeamTexture(profile, requirement.ReplaceableID)
 		}
 		if name == "" {
 			switch tex.ReplaceableID {
 			case 1:
-				name = `ReplaceableTextures\TeamColor\TeamColor00.blp`
+				name = modelTeamTexture(profile, 1)
 			case 2:
-				name = `ReplaceableTextures\TeamGlow\TeamGlow15.blp`
+				name = modelTeamTexture(profile, 2)
 			default:
 				return nil, fmt.Errorf("RIBB源层%d/%d TEXS%d没有实际路径/已证替换", requirement.SourceOrdinal, requirement.SourceLayer, requirement.TextureID)
 			}

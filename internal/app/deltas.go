@@ -277,6 +277,9 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	if err := bridgeObjectEvents(d, &out, orderedShadow); err != nil {
 		return out, err
 	}
+	if err := appendUnitItemUpdates(p, d, &out); err != nil {
+		return out, err
+	}
 	return out, nil
 }
 
@@ -472,6 +475,7 @@ func (c *Controller) apply(e event) (err error) {
 		return err
 	}
 	clock.commit(clockPatch)
+	publishUnitItemMirror(p, delta)
 	if p.RampReady() {
 		c.terrainBudget.clockOwned = clockAfterOwned
 	}
