@@ -111,3 +111,13 @@ RGB容差1／alpha0，同真实sample的DNC／NodePose／run与copy票据承证�
 内部marker合同变化随完整10产品／测试路径及5稿冻结后，先独立保存“完整实现待验”检查点，再由根集中定向CPU／fresh race：9个完整父主为`TestR75TerrainMarkerC0Snapshots`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`、`TestR25CompositeHistoryReplaySealAndEndLease`、`TestR25NothingMarkerHotClearSetAndWarmCompatibility`、`TestR25NothingMarkerCheckpointTraceAndSourceKnown`、`TestR25CompositeCheckpointTailAndFrozenOldFlight`、`TestR75UnitItemGroundedLifecycle`、`TestR75UnitItemWarmRecoveryAndSave`；函数预算CPU120秒／race360秒，子项／终态按实际记录，不预填通过。
 
 无shader／绘制ABI变化，原受控单位四点保其来源，不重复GPU矩阵；新marker由直接CPU消费者与同一真实DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save独立审计／同EXE新PID冷开承证。最终全景尚未证明，修复后验证与构建未执行；实际产品仍以r1回执为准，不预填未来SHA或r2构建。清理仍0，不改旧失败、旧验收与封存产物，完整渲染目标和KKWE边界不变。
+
+## 8. 2026-10-31追加共享模型发布工作量政策
+
+第1—7节保形成时事实。compact完整实现已保存为`990bd7e9963d7e702e6430cf1e0a2ceee85629ab`；其定向CPU／race及实际r2产品保各自来源，后续结果只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。[主r2原日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r2/process.stderr.log)明确Open未取得所需呈现：publishEffects的scalar16890032＋ribbon768936＋dnc0＝17658968，超过旧工作量上限16777216；metadata56688412仍低于67108864。该次是模型帧联合逻辑工作上限拒绝，不能再归为marker持根、metadata超额或已完成真实图。失败及[严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r2/summary.json)保原。
+
+依据[发布政策补授r2](../tmp/r75-unit-item-preview-20261031/root/publish-work-policy-r2.json)，本次唯一产品写集为`internal/app/ribbon_runtime.go`：共享`modelPublishMaxWorkSteps`从`1<<24`改为`1<<25`（33554432）。继续按原scalar／PRE2／RIBB／DNC联合比较、分配前报价及有限拒绝，不改算法或跳过对象／FX；metadata／Runtime／Frozen字节限、marker24MiB、scope、unknown门及原事务／帧身份保持，不建新预算／诊断框架。正式仅维护INTERFACES当前公共额度引用、本节、CONSTRUCTION当前表；旧R41／R42／R43／R44等已封计划及验收不追改。
+
+完整实现与三稿冻结后由根保存待验检查点，再集中app三个既有完整父主CPU／fresh race：`TestR73DNCEnvironmentOwner`（联合额度边界）、`TestR16ControllerRibbonPostorderTickAndMixedPublication`（真实混合发布）、`TestR75UnitItemWarmRecoveryAndSave`（单位暖恢复／Save）。不新增镜像测试／主子矩阵或GPU场景，compact九父主及原受控四点按各自实际源保留；本政策验证与后继构建尚未执行，不预填通过、未来SHA或新产品来源。
+
+真实DotA沿同一公开Open／实际M／地形World新帧／UndoRedo／暖Save独立成员审计／同EXE新PID冷开继续，最终全景仍待证。owner不运行Go／测试／产品／Git，不清理、不读改config、不算文件hash；根集中验收并串行保存，原失败／工具／产物不覆盖。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)原实现已保存；真实DotA Open阻断后，按[compact追加修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#7-2026-10-31追加compact-marker修复)继续。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.49产品r1](../tmp/r75-unit-item-preview-20261031/root/product-build-r1/build-result.json)为CLI／PE .49／AMD64，21704704B／UTC ticks639290253673630965，来源85417f8＋回执所列当时dirty，source.preserved=true；[r0构建](../tmp/r75-unit-item-preview-20261031/root/product-build-r0/build-result.json)及各自来源保留。compact后尚无新构建，不冒r2产品或用维护SHA替代。 |
-| 阶段 | 新compact整批完整实现待保存与集中验证；修复后9父主CPU／race及真实HTTP未运行。原[main-r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r0/report/failure.json)／[main-r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/invoke/main-r1/report/failure.json)均Open失败；r1候选25202200B＞cap25165824B，288个marker中间根nativeOwned12619680B、unionSentinel=false，已证持根大头由本次compact替换，最终全景未证。 |
-| 基线提交 | 当前HEAD85417f805380fe6b0339c2bf3b8738d804a3752c为R75原计划＋实现；原起点31a5ca4保形成时事实。r0／r1实际构建均含各自dirty，当前修复不回填其来源；新compact检查点尚待根串行保存，不预填未来提交SHA。研究d357229d静态纠错无共同前置，旧source／失败保留。 |
-| 允许的未提交改动 | 原R75已授修复dirty保留；当前按[marker-repair批准r1](../tmp/r75-unit-item-preview-20261031/root/marker-repair-approval-r1.json)实施A6／B2／C2及正式5稿。维护owner只改INTERFACES、D01、D02、R75计划追加节、CONSTRUCTION当前表，不改产品／临时工具／旧验收／其它封存计划。 |
-| 本批白名单 | [追加10产品／测试＋5稿](R75-UNIT-ITEM-PREVIEW-PLAN.md#7-2026-10-31追加compact-marker修复)：32B／格typed C0捕获、Info／C0只读消费、真实前缀持有与预算接线及原错误阶段／已算数值诊断；不抬阈值、不改scope、无新shader／draw ABI或平行队列／预算框架。 |
-| 下一步 | 根源审并保存compact完整实现待验检查点，再集中9完整父主CPU／fresh race及同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。原单位GPU四点按其来源保留，不重复矩阵；实际新源码与构建由后续回执绑定。 |
-| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授5稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不扩历史预算审计、阈值／scope、单位编辑／导航／VM或未列模块；旧失败／工具／预期／产物不覆盖。 |
+| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；compact已保存并定向通过，当前实施[共享发布工作量政策](R75-UNIT-ITEM-PREVIEW-PLAN.md#8-2026-10-31追加共享模型发布工作量政策)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.49产品r2](../tmp/r75-unit-item-preview-20261031/root/product-build-r2/build-result.json)来源990bd7e9963d7e702e6430cf1e0a2ceee85629ab clean，CLI／PE .49／AMD64，21715968B／UTC ticks639290267129734233。原[r0](../tmp/r75-unit-item-preview-20261031/root/product-build-r0/build-result.json)／[r1](../tmp/r75-unit-item-preview-20261031/root/product-build-r1/build-result.json)各自dirty来源保留；新工作量政策尚未构建，不冒后继产物或用维护SHA替代。 |
+| 阶段 | 新发布工作量政策完整实现待保存；app三完整父主CPU／race及同图真实HTTP尚未验证。原图[主r2日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r2/process.stderr.log)明确publishEffects工作量17658968＞旧16777216，metadata56688412＜67108864，Open未取得所需呈现／作者后继票据；最终全景仍未证。 |
+| 基线提交 | 当前HEAD990bd7e9963d7e702e6430cf1e0a2ceee85629ab为compact完整实现；原R75实现85417f8与起点31a5ca4保形成时事实。r2实际构建与compact验证保990及各自记录，后继政策检查点待根串行保存，不预填未来SHA；旧source／失败保持。 |
+| 允许的未提交改动 | 当前按[发布政策补授r2](../tmp/r75-unit-item-preview-20261031/root/publish-work-policy-r2.json)仅C修改ribbon_runtime.go共享工作常量，维护owner仅改INTERFACES、R75计划追加§8、CONSTRUCTION当前表；不改D01／D02、临时工具、旧验收或原计划§1—7。 |
+| 本批白名单 | 1产品路径＋3正式稿：`modelPublishMaxWorkSteps`由2^24改2^25＝33554432；原联合比较、其余内存限额、marker24MiB、scope及算法保持。现行R41／R42／R43／R44等工作项引用同公共额度，不抬内存限、不省略对象／FX、不新建框架。 |
+| 下一步 | 根源审并保存新政策完整实现待验检查点，再集中app三完整父主CPU／fresh race，实际构建后继续同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。compact九父主及原单位GPU四点保各自来源，不重复GPU矩阵。 |
+| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不改marker或内存预算／scope，不扩历史预算审计、单位编辑／导航／VM或未列模块；旧失败／工具／预期／产物不覆盖。 |
 | 待证假设 | [真实输入独立审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r0.json)已解155＝143unit＋12marker，有49高度候选、无地上item；均非实际显示数。129×129全景／最终预算、真实地形World／暖尾／Save冷建尚待完成，不用288前缀推整图成功。颜色／原Z／高度／Stand／HP0 Death仍是明示预览政策；PREM／附件／一般局部灯／对象影子后继，不恢复逐像素前置。 |
-| 最近验证 | 原[CPU-r2](../tmp/r75-unit-item-preview-20261031/root/runs/r75-cpu-r2/summary.json)／[race-r0](../tmp/r75-unit-item-preview-20261031/root/runs/r75-race-r0/summary.json)各25终态通过，[GPU-r0](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)真实1scene／1copy／4点通过且根已看图；均只保各自实际源，不能代compact后结果或复杂图验收。两次失败进程[stop-r0](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r0/summary.json)／[stop-r1](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r1/summary.json)严格停止；修复后函数预算CPU120秒／race360秒、终态按实际收集。原输入工具失败保原，清理0，未出.49最终验收报告。 |
+| 最近验证 | compact的[CPU](../tmp/r75-unit-item-preview-20261031/root/runs/r75-marker-cpu-r0/summary.json)／[race](../tmp/r75-unit-item-preview-20261031/root/runs/r75-marker-race-r0/summary.json)均ready=true／exit0，9父主30子＝39终态通过；原CPU-r2／race-r0各25终态及[GPU-r0四点](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)只保各自来源，根已看GPU图。[主r2严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r2/summary.json)PID271604，r0／r1失败与停止原件保留；新政策三主／实图未验，清理0，未出.49最终验收报告。 |
 
 ## 本次维护更正记录
 

@@ -15,7 +15,7 @@ const modelRuntimeLimitBytes uint64 = 128 << 20
 const modelMaxModels uint64 = 65536
 const modelMaxEmitters uint64 = 65536
 const modelMaxPointCapacity uint64 = 4194304
-const modelPublishMaxWorkSteps uint64 = 1 << 24
+const modelPublishMaxWorkSteps uint64 = 1 << 25
 
 type RibbonRuntimeSnapshot struct {
 	Present             bool

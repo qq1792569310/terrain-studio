@@ -17,6 +17,12 @@
 
 只读显示不授权Document单位变换／删除、单位编辑／导航／JASS／VM、type0影子或PREM。局部地形、暖尾和原成员Save合同见[D-02](EDIT-SAVE-DEPENDENCIES.md#r75-只读单位目录的地形派生暖尾与保存)，实际阶段只见施工表。
 
+## 共享模型发布工作量合同
+
+按[R75发布政策追加](R75-UNIT-ITEM-PREVIEW-PLAN.md#8-2026-10-31追加共享模型发布工作量政策)，`modelPublishMaxWorkSteps uint64 = 1 << 25`，即33554432个逻辑WorkSteps，为同次模型发布的公共有限额度。GEOS scalar、PRE2、RIBB及DNC沿现报价／c.work与原联合比较共享该额度，分配／begin／Publish前的原预检、重送与真实pose计价条件保持；不按子系统另开一份额度，不省略对象或FX。下文R41／R42／R43／R44等工作项均引用此公共政策，不各自固定旧发布上限。
+
+此值只限制单次逻辑工作量，不改变metadata／Runtime／Frozen字节限、marker预算、Native算法、scope、原错误链及作者／帧接纳边界，也不新增预算或诊断框架。历史已封计划与验收保形成时额度和实际来源，当前实施／验证状态只见施工表。
+
 ## R74 Game普通模型覆盖设计合同
 
 [R74计划](R74-MODEL-COVERAGE-PLAN.md)已获整批实施授权，尚待集中验收；不新增公共接口、策略、身份版本或writer。MDL共享解析器在Material上下文读Unfogged=0x04、Layer上下文读WrapWidth=0x04／WrapHeight=0x08，仍输出原RenderMode／Shading uint32；Layer Unfogged=0x20、Bitmap Wrap=0x01／0x02保持分域，不把层wrap转为sampler状态。
@@ -225,7 +231,7 @@ R44形成时Game KRTX仅执行effective compiled0，不改共享classicTrack／I
 
 20B含NUL marker `ribb-texture-slot/1\x00`仅Game1：state在RS后／Doc前raw20＋u8域＋u8bound=22B；VisualKey／catalog在RS后raw20＋LE64域=28B，catalog实际writer为model_recovery.go；draw在RS后T20＋LE32=32B，T=LE64长度＋正文。Legacy0不加新0字节；ring六LE64、clock／PRE2摘要保持，无第三digest／hint复制。
 
-`QuoteTextureSlotWork(domain)`为Game checked128*(1+E)+8K、Legacy0，K逐emitter slot3 compiledCount；E1K0／1／2=256／264／272，每真实pose同c.work一次、2^24 preflight先于begin，无新bank。Pose尾RT108使112，World4／Camera68保；State284／285、Info166／Sequence168、Snap157等为[待actual布局](R44-GAME-RIBB-KRTX-PLAN.md#5-布局报价与峰值)，不写已测。两真实SnapshotForRender冻结点、冷010／111、status.View与作者失败边界沿原合同，实施／验收只见唯一当前表。
+`QuoteTextureSlotWork(domain)`为Game checked128*(1+E)+8K、Legacy0，K逐emitter slot3 compiledCount；E1K0／1／2=256／264／272，每真实pose同c.work一次，按[共享模型发布额度](#共享模型发布工作量合同)在begin前preflight，无新bank。Pose尾RT108使112，World4／Camera68保；State284／285、Info166／Sequence168、Snap157等为[待actual布局](R44-GAME-RIBB-KRTX-PLAN.md#5-布局报价与峰值)，不写已测。两真实SnapshotForRender冻结点、冷010／111、status.View与作者失败边界沿原合同，实施／验收只见唯一当前表。
 
 ## Game RIBB 三scalar独立策略与身份合同
 
@@ -239,7 +245,7 @@ B helper `GameRIBBScalarSourceKey` 固定RS1=SHA256(UTF8("game-ribb-scalars-sour
 
 15B含NUL marker `ribb-scalars/1\x00` 仅Game1写：state原PV/RV后/DocID前raw15+u8域+u8bound=17B；publication VisualKey原RV后/VisualSequence前raw15+LE64域=23B；catalog实际writer **model_recovery.go** 原RV后raw15+LE64域=23B；draw原pubDigest/RV段后T(tag15)+LE32可信域=27B，T为LE64长度+正文。Legacy0不新写0，outer Digest自然含VisualKey，clock/ring/原遍历顺序保持，无第三digest或private hint复制。snapshot/pub/可信asset域逐一同，旧flight持自身冻结根。
 
-`(*RibbonDefinition).QuoteScalarWork(domain)`：Legacy0，Game128*(1+3E)+8K，K逐emitter slots1/2/5 compiledCount之和，不去重/不数raw keys。E1/K0=512、K6=560；checked溢出。每真实pose一次入现c.work，连同原RV/PV/QuoteUpdate/GEOS scalarWork先守2^24再begin；false-pose/构造/重封不加。新域拟放padding的0增量须actual Sizeof/Offsetof及原8峰值leaf验证，详见[布局与报价](R43-GAME-RIBB-SCALARS-PLAN.md#5-布局报价及根成本)。
+`(*RibbonDefinition).QuoteScalarWork(domain)`：Legacy0，Game128*(1+3E)+8K，K逐emitter slots1/2/5 compiledCount之和，不去重/不数raw keys。E1/K0=512、K6=560；checked溢出。每真实pose一次入现c.work，连同原RV/PV/QuoteUpdate/GEOS scalarWork先守[共享模型发布额度](#共享模型发布工作量合同)再begin；false-pose/构造/重封不加。新域拟放padding的0增量须actual Sizeof/Offsetof及原8峰值leaf验证，详见[布局与报价](R43-GAME-RIBB-SCALARS-PLAN.md#5-布局报价及根成本)。
 
 ## Game RIBB Visibility独立策略与冷快照合同
 
@@ -251,7 +257,7 @@ B提供`GameRIBBVisibilitySourceKey`：RV1=SHA256(UTF8("game-ribb-visibility-sou
 
 Game1摘要tag为含末NUL18B的`ribb-visibility/1\x00`：state在PRE2段后／DocID前raw18＋u8域＋u8bound；publication在PRE2段后／VisualSequence前raw18＋LE64域，catalog在PRE2段后同26B；draw在w.bytes(pubDigest)后T(tag)＋LE32域共30B，T为LE64字节数＋正文。Legacy0全旁路，clock／ring旧流保持，不复制hint到publication，不造第三digest；精确writer见[序列化表](R42-GAME-RIBB-VISIBILITY-PLAN.md#3-独立域绑定与既有摘要)。
 
-`(*RibbonDefinition).QuoteVisibilityWork(domain)`沿原wallet：Legacy0；Game128*(1+E)+8*K，K=sum逐emitter track[0].compiledCount，不是len(keys)，无SEQS E1/K0=256。checked溢出，每真实pose一次加入c.work，与PRE2／scalarWork共守2^24，先于begin／Publish；false-pose不加工作，不改旧QuoteUpdate。
+`(*RibbonDefinition).QuoteVisibilityWork(domain)`沿原wallet：Legacy0；Game128*(1+E)+8*K，K=sum逐emitter track[0].compiledCount，不是len(keys)，无SEQS E1/K0=256。checked溢出，每真实pose一次加入c.work，与PRE2／scalarWork共守[共享模型发布额度](#共享模型发布工作量合同)，先于begin／Publish；false-pose不加工作，不改旧QuoteUpdate。
 
 PRE2新增`SnapshotForRender(input PRE2SnapshotInput)`，Input／默认Snapshot完整语义及旧位置式保持；仅effect_frame／scalar_runtime两冻结点显式用窄方法。只省当前Doc owner已知、未pub／两bound false／非retired、无live／flags无0x900、ordinal归属正确的pristine冷row；未知／半失败／已发布／active／retired／live保留。原完整预算和cap不减；真省略才同hasher包装Dfull32＋T(含NUL24B的KKWE-PRE2-RENDER-COLD-1)＋LE64实际输出N＋有序LE64 IDs，共72+8N；零省略原Dfull，仍单Info.Digest。Ribbon只省未submitted且无PosePublished的pristine derived；普通objects与已发布旧尾强门保留，不提前绑域／迟构造／弱renderer门。状态只见唯一当前表。
 
@@ -265,7 +271,7 @@ PRE2 model／emitter及RibbonModelState首次在任何目录／flags／calls／C
 
 KP2V摘要段只Game1新增，Legacy0旁路该段；七公共属性另按R63／R64／R65／R66在两域纳各自有效hint，Rate实施授权仍见施工表。KP2V独立digest marker为ASCII含末NUL的`pre2-visibility/1\x00`，与PV1 source tag不同；Little Endian字宽和长度前缀固定见[计划序列化表](R41-GAME-PRE2-VISIBILITY-PLAN.md#3-显式载体绑定及现有摘要)。System在现emitter循环从e写域／hint，并由e.model查m读取model的bound／域，hint固定LE32、−1为ffffffff；不新增model遍历或误把model bound当emitter字段。Publication.VisualKey只扩域，原Digest自然包含它，不复制PRE2私有hint；Ribbon snapshot／FrameHash／receipt沿原链，clockHash不改，无第三digest。
 
-C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64／R65／R66不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，公共槽[3,5,6,0,1,2]按R66在尾追加4，逐绑定128G＋8K，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守2^24且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
+C共享plain F依真实anchor/global代、成功发布后F1，按R63用于所有实际PRE2，R64／R65／R66不改此接线；mixed只取node.flags&1原preF；派生保water视觉时间，不能以first／published／frame大小／scalarF猜F。QuoteVisibilityWork的PV项仍Game128*(1+E)+8K7／Legacy0，公共槽[3,5,6,0,1,2]按R66在尾追加4，逐绑定128G＋8K，均为WorkSteps；在planRibbonFrame无RIBB早返前按真实pose一次加入原c.work，与scalarWork共守[共享模型发布额度](#共享模型发布工作量合同)且先于begin／Publish，不加core工作银行。原布局及旧Sizeof合同保持，不用padding预测冒实测。
 
 ## Game TXAN完整采样与证明合同
 
