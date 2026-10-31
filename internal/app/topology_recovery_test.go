@@ -211,7 +211,7 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 		c.mu.Lock()
 		c.terrainBudget.baseRoot = cloneRoot
 		c.terrainBudget.rootCacheN = 0
-		_, err = c.terrainInstanceBytesLocked(0, 0)
+		settled, err := c.terrainInstanceBytesLocked(0, 0)
 		got := c.terrainBudget.rootOwned
 		c.mu.Unlock()
 		if err != nil {
@@ -220,6 +220,31 @@ func TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift(t *testi
 		want, err := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{cloneRoot})
 		if err != nil || got != want || got <= p.Cliffs.State.Cost().OwnedBytes+p.Scene.Blight.State.Cost().OwnedBytes {
 			t.Fatal("clone小头/Blight仍借原根被按同Key漏算", got, want, err)
+		}
+		var workspace uint64
+		quoteOnly := errors.New("并集分配前报价停点")
+		_, err = editdoc.TerrainRootsOwnedBytesWithWorkspace([]editdoc.TerrainBudgetRoot{cloneRoot}, func(n uint64) error {
+			workspace = n
+			return quoteOnly
+		})
+		if !errors.Is(err, quoteOnly) || workspace == 0 {
+			t.Fatal("真实并集没有在量测前交付工作区报价", workspace, err)
+		}
+		// 最终正文虽恰能放下，重建并集仍须先付完整上界和瞬时目录，失败不发布缓存。
+		c.mu.Lock()
+		c.terrainBudget.rootCacheN = 0
+		peak, err := c.terrainInstanceBytesLocked(0, cliff.InstanceBudgetBytes-settled)
+		refusedCache := c.terrainBudget.rootCacheN == 0 && c.terrainBudget.rootOwned == want && c.terrainBudget.rootUpper == want
+		c.mu.Unlock()
+		if !errors.Is(err, editdoc.ErrHistoryBudget) || peak <= cliff.InstanceBudgetBytes || !refusedCache {
+			t.Fatal("并集先分配后扣账或失败污染真实owned缓存", peak, workspace, err)
+		}
+		c.mu.Lock()
+		after, err := c.terrainInstanceBytesLocked(0, 0)
+		ownedOnly := c.terrainBudget.rootCacheN != 0 && c.terrainBudget.rootOwned == want && c.terrainBudget.rootUpper == want
+		c.mu.Unlock()
+		if err != nil || after != settled || !ownedOnly {
+			t.Fatal("成功量测把瞬时工作区写入owned或缓存", settled, after, workspace, err)
 		}
 	})
 	p, doc := r10MaintenanceBase(t)

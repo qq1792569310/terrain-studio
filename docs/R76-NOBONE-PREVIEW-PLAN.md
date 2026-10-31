@@ -123,3 +123,15 @@ topology新增私有`prepareTopologyWithSealNative`，将M栈内sealer传至原n
 累计21路径＝原19＋`internal/war3/cliff/topology.go`、`internal/editdoc/terrain_schedule.go`。本批产品四源为`cliff/state.go`、`schedule.go`、`topology.go`、`editdoc/terrain_schedule.go`；测试只用已授`cliff/state_test.go`与`editdoc/terrain_schedule_test.go`，维护只用本计划／INTERFACES／CONSTRUCTION。无其它源、README、旧封存报告或验收文件变更。
 
 仍用现四完整父主：`TestR6CliffHeightCOWFailureAndCheckpoint`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR75TerrainMarkerC0Snapshots`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`，CPU120秒／fresh race360秒。直接覆盖默认边界、足付／少付／拒绝及后置Bind计量闭合，子项与终态按实际源／执行收集；已过NoBone组不重跑，不冒一次十四主全跑。根审源保存完整实现后集中函数、新build，再用原r2冻结map走实际HTTP新帧／聚焦PNG、作者UndoRedo／暖、Save审计及同EXE新PID冷开。当前未跑，不预填新提交、构建、修复或draw通过；off环境、128MiB tmp、无清理／hash／config／派生等原边界沿用。
+
+## 8. 2026-10-31追加宿主持有地形根的已付工作区
+
+§7已保存为24c8402d053d252df2e03c689674597c583012d8 clean，四父主CPU／race各16终态通过。[产品r3](../tmp/r76-preplaced-dead-20261031/root/product-build-r3/build-result.json)保24c实际来源；[main-r3](../tmp/r76-preplaced-dead-20261031/root/main-r3-live-state-r1.json)已Present Order14／token11，但focus CameraRev3后Order17在app收费→TerrainRootsOwnedBytes→cliff.OwnedUnionBytes默认8MiB拒绝，非单根freeze／cost错误。原[stdout](../tmp/r76-preplaced-dead-20261031/b/http-r0/launch/r76-main-r3/process.stdout.log)／失败与[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r3-product-repair/summary.json)保留；Save0／PNG0，不冒NoBone目标draw已验。根接受以下方案落盘审定，审后才授源。
+
+- cliff新增`OwnedUnionWorkspace(states []*State) (uint64, error)`，用固定32768项receipt表报价，不先大map，保32根／冻结／Max；`OwnedUnionBytesWithWorkspace(states []*State, workspaceLimit uint64) (uint64, error)`测量已付workspace，旧入口仍默认8MiB。
+- editdoc新增`TerrainRootsOwnedBytesWithWorkspace(roots []TerrainBudgetRoot, check func(workspace uint64) error) (uint64, error)`，与旧入口共用一次身份收集及固定[32]Surface／[16]Blight／[32]Native目录，Surface＋Blight.SurfaceRoot次序／alias／Native来源保持。真实cliff quote＋原2MiB先交回调，通过才测量；原10MiB常量与无grant默认保持。
+- app原恢复收费点以parts＋upper＋真实workspace核原Instance 512MiB；纯helper先合tailR／reserved／extra，再以原单根Surface／Blight、必要借根及去重Native摘要上界预扣＋workspace，测量后只加真实owned。闭合`prepareColdModelState`／`prepareRenderRecovery`，不改原签名；scratch不入owned／cache／tail.After，无新字段／阈值／框架。
+
+累计23＝原21＋`internal/app/recovery.go`、`internal/app/topology_recovery_test.go`。本批A产品`cliff/state.go`／`editdoc/terrain_plan.go`，测试`cliff/state_test.go`／`editdoc/terrain_schedule_test.go`；C产品／测试为上述新增两路径。维护仅本计划／INTERFACES／CONSTRUCTION，不改README或旧封存，不建正式验收报告。
+
+三包固定四完整父主：`TestR6CliffHeightCOWFailureAndCheckpoint`、`TestR11TerrainScheduleColdScopeOrderAndPNStages`、`TestR10ControllerTopologyRecoveryRejectsCatalogOrPlanBoundaryDrift`、`TestR11ControllerRampScheduleOwnerInputAndScopeQueue`，CPU120秒／fresh race360秒，复用B定向入口；其它已过组按原来源保留，不重跑NoBone／旧R75或R25。完整实现由根源审保存后集中函数、新build，再用原r2冻结map走HTTP／PNG／Save冷开；未跑不预填通过。版本仍.50，off环境／tmp128MiB／config禁触／无hash、清理、派生等原边界沿用。

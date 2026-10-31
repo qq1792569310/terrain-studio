@@ -850,19 +850,43 @@ func memoryUnionWorkspace(states, exclude []*State) uint64 {
 	return 1<<19 + 64*entries
 }
 func OwnedUnionBytes(states []*State) (uint64, error) {
-	if len(states) > 32 {
-		return 0, fault(CapacityExceeded, "owned-union", "held根超有界集合")
+	return OwnedUnionBytesWithWorkspace(states, OwnedUnionWorkspaceBytes)
+}
+
+// 仅沿冻结票据报价；固定去重表不先构造动态并集map。
+func OwnedUnionWorkspace(states []*State) (uint64, error) {
+	if e := ownedUnionInputs(states); e != nil {
+		return 0, e
 	}
-	for _, s := range states {
-		if s == nil || s.memory == nil {
-			return 0, fault(IdentityMismatch, "owned-union", "缺冻结的分配票据")
-		}
+	workspace := memoryUnionWorkspace(states, nil)
+	if workspace == math.MaxUint64 {
+		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区溢出或表满")
 	}
-	n := memoryUnion(states, nil)
-	if n == ^uint64(0) {
+	return workspace, nil
+}
+
+// 调用方先付实际quote与全部持有量；本入口只量测，不另授信用。
+func OwnedUnionBytesWithWorkspace(states []*State, workspaceLimit uint64) (uint64, error) {
+	if e := ownedUnionInputs(states); e != nil {
+		return 0, e
+	}
+	n := memoryUnionWithWorkspace(states, nil, workspaceLimit)
+	if n == math.MaxUint64 {
 		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区超过预留")
 	}
 	return n, nil
+}
+
+func ownedUnionInputs(states []*State) error {
+	if len(states) > 32 {
+		return fault(CapacityExceeded, "owned-union", "held根超有界集合")
+	}
+	for _, s := range states {
+		if s == nil || s.memory == nil {
+			return fault(IdentityMismatch, "owned-union", "缺冻结的分配票据")
+		}
+	}
+	return nil
 }
 func NewOwnedBytes(before, after *State) uint64 {
 	if after == nil {

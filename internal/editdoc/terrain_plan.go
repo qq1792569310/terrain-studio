@@ -148,12 +148,22 @@ func (p *TerrainPlan) BudgetExportCosts() TerrainBudgetCosts {
 
 // 仅接纳有界的accepted/旧CP根；尾After必须由调用方以R计，不能再放入此并集。
 func TerrainRootsOwnedBytes(roots []TerrainBudgetRoot) (uint64, error) {
+	return terrainRootsOwnedBytes(roots, nil)
+}
+
+// 宿主先核真实目录quote和全部持有量；回调只活在本次量测栈内。
+func TerrainRootsOwnedBytesWithWorkspace(roots []TerrainBudgetRoot, check func(workspace uint64) error) (uint64, error) {
+	return terrainRootsOwnedBytes(roots, check)
+}
+
+func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint64) error) (uint64, error) {
 	if len(roots) > 16 {
 		return 0, ErrHistoryBudget
 	}
-	s := make([]*cliff.State, 0, len(roots))
-	b := make([]*blight.State, 0, len(roots))
-	native := make([]*water.NativePointView, 0, len(roots)*2)
+	var surfaces [32]*cliff.State
+	var blights [16]*blight.State
+	var nativeRoots [32]*water.NativePointView
+	s, b, native := surfaces[:0], blights[:0], nativeRoots[:0]
 	var stamp cliff.GroundStamp
 	var layout, catalog cliff.Key
 	firstSurface := true
@@ -182,8 +192,28 @@ func TerrainRootsOwnedBytes(roots []TerrainBudgetRoot) (uint64, error) {
 	}
 	var x uint64
 	var e error
+	var workspace uint64
+	if check != nil {
+		if len(s) > 0 {
+			workspace, e = cliff.OwnedUnionWorkspace(s)
+			if e != nil {
+				return 0, e
+			}
+		}
+		quoted, e := historyAdd(workspace, TerrainRootsWorkspaceBytes-cliff.OwnedUnionWorkspaceBytes)
+		if e != nil {
+			return 0, e
+		}
+		if e := check(quoted); e != nil {
+			return 0, e
+		}
+	}
 	if len(s) > 0 {
-		x, e = cliff.OwnedUnionBytes(s)
+		if check == nil {
+			x, e = cliff.OwnedUnionBytes(s)
+		} else {
+			x, e = cliff.OwnedUnionBytesWithWorkspace(s, workspace)
+		}
 	}
 	if e != nil {
 		return 0, e

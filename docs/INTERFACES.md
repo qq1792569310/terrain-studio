@@ -27,6 +27,14 @@ topology私有`prepareTopologyWithSealNative`将M栈内sealer传至next封存，
 
 后置绑定新增`cliff.BindSchedulePathingWithWorkspace(p SchedulePatch, keys map[ChunkID]Key, check func(addedUpper, workspace uint64) error) (SchedulePatch, error)`，仅M Doc调用。新增clone／pageSet／票据make前先通过addedUpper预扣；single quote＞8MiB时，再以fullAfter安全上界、docLive、Native双根边际和真实workspace在原32MiB预算内核付后分配。普通作者继续旧`BindSchedulePathing`，不取得该grant。回调只活于当前M调用栈，不写入State／Work／Plan或持久credit字段；共享去重、实际正文收费及有限拒绝保持，无ABI／key／Root数或新预算框架，不抬8／24／32MiB阈值。阶段与实际通过只见施工表。
 
+### 宿主持有地形根的已付工作区
+
+[R76 §8](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)新增`cliff.OwnedUnionWorkspace(states []*State) (uint64, error)`，先用固定32768项receipt表报价，不先make大map，保32根／冻结／Max规则；`cliff.OwnedUnionBytesWithWorkspace(states []*State, workspaceLimit uint64) (uint64, error)`仅用已付workspace测量。旧`OwnedUnionBytes`仍默认8MiB。
+
+`editdoc.TerrainRootsOwnedBytesWithWorkspace(roots []TerrainBudgetRoot, check func(workspace uint64) error) (uint64, error)`与旧入口共用一次身份收集，用固定[32]Surface／[16]Blight／[32]Native目录；Surface＋Blight.SurfaceRoot顺序、alias与Native来源保持。真实cliff quote＋原2MiB先交回调，通过才测量；旧10MiB常量与无grant入口保持默认。
+
+app既有恢复收费点将原parts＋upper＋真实workspace核原Instance 512MiB；纯held-root helper先合tailR／reserved／extra，再以原单根Surface／Blight、必要借根及去重Native摘要上界预扣并付workspace，量测后只加真实owned。两条现调用`prepareColdModelState`／`prepareRenderRecovery`及其签名保持；scratch不入owned／cache，也不加进tail.After。无新字段／阈值或框架，阶段与通过范围只见施工表。
+
 ## R75 单位／物品只读目录与分页合同
 
 [R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。

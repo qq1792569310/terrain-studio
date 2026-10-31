@@ -7,6 +7,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/water"
 	"testing"
 	"unsafe"
 )
@@ -79,6 +80,54 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 					t.Fatal("Bind拒绝发布候选或污染已提交前缀", e)
 				}
 			}
+		}
+		// 用本图已冻结的7B作者输入创建真实Native根；重复别名只计一次正文。
+		native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: beforeInfo.GroundStamp.SourceSHA, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), GroundCount: uint32(len(d.terrain.GroundIDs)), CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, DiskPoints: d.terrainRuntime.author, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		root := TerrainBudgetRoot{NativePoints: native, Surface: original.Next, Blight: d.terrainRuntime.blight}
+		wantRoots, e := TerrainRootsOwnedBytes([]TerrainBudgetRoot{root})
+		if e != nil {
+			t.Fatal(e)
+		}
+		roots := []TerrainBudgetRoot{root, root, {NativePoints: native}}
+		quote, e := cliff.OwnedUnionWorkspace([]*cliff.State{root.Surface, root.Blight.SurfaceRoot(), root.Surface, root.Blight.SurfaceRoot()})
+		if e != nil {
+			t.Fatal(e)
+		}
+		var quoted uint64
+		calls := 0
+		gotRoots, e := TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
+			calls++
+			quoted = workspace
+			return nil
+		})
+		if e != nil || gotRoots != wantRoots || calls != 1 || quoted != quote+2<<20 || original.Next.Info() != originalInfo {
+			t.Fatal("held报价未保原两MiB或真实根/Native alias正文", e, gotRoots, wantRoots, quoted, quote)
+		}
+		refused, e := TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
+			if workspace > quoted-1 {
+				return ErrHistoryBudget
+			}
+			return nil
+		})
+		if e != ErrHistoryBudget || refused != 0 || original.Next.Info() != originalInfo {
+			t.Fatal("held少付未在量测前拒绝", e, refused)
+		}
+		if got, e := TerrainRootsOwnedBytesWithWorkspace(roots, nil); e != nil || got != wantRoots || TerrainRootsWorkspaceBytes != 10<<20 {
+			t.Fatal("无grant入口或原十MiB默认改变", e, got)
+		}
+		var boundary [17]TerrainBudgetRoot
+		for i := range boundary {
+			boundary[i] = root
+		}
+		if got, e := TerrainRootsOwnedBytesWithWorkspace(boundary[:16], func(uint64) error { return nil }); e != nil || got != wantRoots {
+			t.Fatal("16笔/32个Surface边界未按共享正文量测", e, got)
+		}
+		called := false
+		if _, e := TerrainRootsOwnedBytesWithWorkspace(boundary[:], func(uint64) error { called = true; return nil }); e != ErrHistoryBudget || called {
+			t.Fatal("超16笔在报价回调前未拒绝", e, called)
 		}
 	})
 
@@ -278,6 +327,10 @@ func r11DocScheduleScale(t *testing.T) {
 				mixed := append(roots, TerrainBudgetRoot{Surface: other.terrainRuntime.surface, Blight: other.terrainRuntime.blight})
 				if _, e = TerrainRootsOwnedBytes(mixed); e == nil {
 					t.Fatal("根并集接受混Doc/布局/冷源")
+				}
+				called := false
+				if _, e = TerrainRootsOwnedBytesWithWorkspace(mixed, func(uint64) error { called = true; return nil }); e == nil || called {
+					t.Fatal("已付根并集在来源拒绝前报价", e, called)
 				}
 			}
 			state := d.State()

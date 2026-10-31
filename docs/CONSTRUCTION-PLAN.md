@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)、[已付并集修复及诊断](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)19路径已存；[M单根封存与后置Bind已付信用](R76-NOBONE-PREVIEW-PLAN.md#7-2026-10-31追加maintenance单根封存与后置bind信用)合同已获根审定，A已获六源整批实现授权，累计写集21。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.50产品r2](../tmp/r76-preplaced-dead-20261031/root/product-build-r2/build-result.json)来源b208d8070136ec350f160a3d739421d14ebd5c23 clean，CLI／PE .50／AMD64，21723136B／UTC ticks639290441177531998，source.preserved=true。后续维护提交不替换该实际来源。 |
-| 阶段 | A四产品源＋两现测试源完整交付并冻结，根源审完成；gofmt及cliff／editdoc两包go test -c均exit0，类型编译产物在bin/0.17.50/verification/r76-single-freeze-a-type-r3，未执行函数或产品。本补充待根保存后集中验证；原NoBone分批结果、main-r2失败与真实GPU／PNG／HTTP Save冷开未闭边界保持。 |
-| 基线提交 | 当前落盘起点23f66243d0a02d59eac92739d258101cc14e64a9 clean；实际产品r2与app三主race仍保b208来源，既有并集四主验证保969。旧产物／分批CPU和race／r2冻结输入与失败原件不改来源，不用维护提交替换或合成一次十四主全跑。 |
-| 允许的未提交改动 | 现已完成A六源＋R76计划§7／INTERFACES／施工当前表三文档，共九路径待根串行保存，具体源路径见下一行；owner冻结，不动tmp草稿／README／旧封存或创建验收。保存前由根核实际diff与白名单，不预填新SHA。 |
-| 本批白名单 | 累计21＝原19＋cliff/topology.go、editdoc/terrain_schedule.go。本批产品为cliff/state.go／schedule.go／topology.go、editdoc/terrain_schedule.go；测试为既有state_test.go／terrain_schedule_test.go，详[R76 §7](R76-NOBONE-PREVIEW-PLAN.md#7-2026-10-31追加maintenance单根封存与后置bind信用)。terrain_plan.go原delta grant不动；无持久credit字段／ABI／key／Root数变化，不抬8／24／32MiB。 |
-| 下一步 | 根保存九路径完整实现检查点，随后集中现四完整父主CPU120秒／fresh race360秒，已过NoBone组不重跑。新build后用原r2map完成实际HTTP新帧／PNG、UndoRedo／暖、Save审计及同EXE冷开；不预填提交、构建、CPU／race或draw通过。 |
-| 禁做项 | 当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git；A仅在已授六源和off环境内实施，根集中函数与产品。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不创建正式.50验收报告。 |
-| 待证假设 | [main-r2状态](../tmp/r76-preplaced-dead-20261031/root/main-r2-live-state-r0.json)OwnedMax哨兵不代表真实512MiB正文超额。新方案须在原24MiB M峰值内先付freeze票据／目录再核真实single quote，后置Bind须在原32MiB内先付新增上界／fullAfter／docLive／Native双根边际；普通作者与默认8MiB保持。完整实现与修复效果待证，WORLD仍为V3政策，CPU不冒draw。 |
-| 最近验证 | NoBone CPU沿[九主32通过项](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-r1/summary.json)＋[app整主修复](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-repair-r2/summary.json)保分批来源；race沿[原七主25终态](../tmp/r76-preplaced-dead-20261031/root/runs/r76-race-r0/summary.json)＋[独立app三主8终态](../tmp/r76-preplaced-dead-20261031/root/runs/r76-app-race-repair-r0/summary.json)，后者ready=true／exit0、306.108秒＜360，保b208 clean来源，确认原剩263秒不足。并集四主[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-union-race-r0/summary.json)各15终态保969 clean来源。[main-r2受控Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r2-product-repair/summary.json)identity／session／terminated均true，driver因根受控停止退出，未完成主流程。清理0。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)及§6／§7修复累计21路径已存；[宿主持有地形根的已付工作区](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)§8已获根审批准，A4＋C2六源完整实现并通过源审，累计写集23。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.50产品r3](../tmp/r76-preplaced-dead-20261031/root/product-build-r3/build-result.json)来源24c8402d053d252df2e03c689674597c583012d8 clean，21736960B／UTC ticks639290467886730622。后续维护提交不替换该实际来源，不预填新build。 |
+| 阶段 | §8六源完整交付、所有owner冻结，根源审通过；off gofmt均exit0，cliff／editdoc／app三包go test -c各exit0。类型产物A在bin/0.17.50/verification/r76-held-roots-a-type-r4，C在bin/0.17.50/verification/r76-held-roots-c-type-r0；本批未执行函数或产品，待根保存后集中验收。main-r3首帧已Present而focus后失败、Save0／PNG0原件保持，NoBone目标draw未验。 |
+| 基线提交 | 当前起点24c8402d053d252df2e03c689674597c583012d8 clean，为产品r3及§7四父验证实际来源。旧NoBone／并集分批结果、旧产品与r2冻结输入各保原来源，不相加冒一次全跑。 |
+| 允许的未提交改动 | 现已完成A4＋C2六源及原R76计划／INTERFACES／施工表三稿，共九路径待根串行保存；owner保持冻结，不动tmp草稿／README／旧封存，不建验收。根保存前核实际diff与白名单，不预填新SHA。 |
+| 本批白名单 | 累计23＝原21＋internal/app/recovery.go／topology_recovery_test.go。本批产品cliff/state.go、editdoc/terrain_plan.go、app/recovery.go；测试cliff/state_test.go、editdoc/terrain_schedule_test.go、app/topology_recovery_test.go，详[R76 §8](R76-NOBONE-PREVIEW-PLAN.md#8-2026-10-31追加宿主持有地形根的已付工作区)。不改其它源／阈值／字段，不造新框架。 |
+| 下一步 | 根保存九路径完整实现检查点后，集中三包四完整父CPU120秒／fresh race360秒：R6 cliff、R11 schedule、R10 topology recovery、R11 app ramp scope。其它已过组保原来源，不重跑NoBone／旧R75／R25；新build用原r2map重走HTTP／PNG／Save冷开，不预填提交、构建或验证通过。 |
+| 禁做项 | 各owner保持冻结；当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git，根串行保存与集中验收。无config读写stat／hash／清理／原PE新采／派生；不抬阈值、不省根或改scope，不改旧产物／失败／冻结expected，不加GPU矩阵或World接口，不建正式.50验收报告。 |
+| 待证假设 | 新路径须在大map前以真实cliff quote＋原2MiB核workspace，在原Instance 512MiB内先付上界再测真实owned；scratch不入owned／cache／tail.After。旧cliff 8MiB及Doc无grant 10MiB默认保持，32根／冻结／Max与原身份收集顺序保持。函数与实际闭环待验，WORLD仍为V3政策。 |
+| 最近验证 | §7[CPU](../tmp/r76-preplaced-dead-20261031/root/runs/r76-single-cpu-r0/summary.json)／[race](../tmp/r76-preplaced-dead-20261031/root/runs/r76-single-race-r0/summary.json)各ready=true／exit0／16终态，保24c clean来源；旧NoBone十父CPU／race分批33及并集四父15按[§6原件](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)范围沿用。[main-r3状态](../tmp/r76-preplaced-dead-20261031/root/main-r3-live-state-r1.json)保Doc ee9b6bf27cf74457fd60964a85004bcb／rev1、Save0／PNG0；PID266704[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r3-product-repair/summary.json)controlled_stop且身份／session／本工具终止均true，driver exit1及failure保原。清理0。 |
 
 ## 本次维护更正记录
 

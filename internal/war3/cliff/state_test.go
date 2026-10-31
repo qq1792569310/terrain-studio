@@ -102,6 +102,48 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 		if got := NewOwnedBytesWithWorkspace(before, after, workspace); got != want {
 			t.Fatal("已付并集遗漏正文或alias重复收费", got, want)
 		}
+		held := []*State{before, after}
+		heldWorkspace, e := OwnedUnionWorkspace(held)
+		if e != nil || heldWorkspace != workspace || heldWorkspace <= OwnedUnionWorkspaceBytes {
+			t.Fatal("held真实报价未覆盖八MiB外的目录", e, heldWorkspace, workspace)
+		}
+		wantHeld := want + uint64(unsafe.Sizeof(*before))
+		for _, a := range before.memory.receipt.allocations {
+			wantHeld += a.bytes
+		}
+		if got, e := OwnedUnionBytesWithWorkspace(held, heldWorkspace); e != nil || got != wantHeld {
+			t.Fatal("held足付未按真实alias计量", e, got, wantHeld)
+		}
+		for _, grant := range []uint64{0, heldWorkspace - 1} {
+			if got, e := OwnedUnionBytesWithWorkspace(held, grant); e == nil || got != 0 {
+				t.Fatal("held少付仍分配并接纳正文", grant, got, e)
+			}
+		}
+		var boundary [33]*State
+		for i := range boundary {
+			boundary[i] = held[i%len(held)]
+		}
+		quote32, e := OwnedUnionWorkspace(boundary[:32])
+		if e != nil || quote32 != heldWorkspace+30*64 {
+			t.Fatal("32根报价丢失真实State出现次数", quote32, e)
+		}
+		if got, e := OwnedUnionBytesWithWorkspace(boundary[:32], quote32); e != nil || got != wantHeld {
+			t.Fatal("32根把共享正文按引用数收费", got, e)
+		}
+		if _, e := OwnedUnionWorkspace(boundary[:]); e == nil {
+			t.Fatal("报价放宽32根边界")
+		}
+		if _, e := OwnedUnionBytesWithWorkspace(boundary[:], ^uint64(0)); e == nil {
+			t.Fatal("已付量测放宽32根边界")
+		}
+		for _, invalid := range [][]*State{{nil}, {{}}} {
+			if _, e := OwnedUnionWorkspace(invalid); e == nil {
+				t.Fatal("报价接受未冻结票据")
+			}
+			if _, e := OwnedUnionBytesWithWorkspace(invalid, ^uint64(0)); e == nil {
+				t.Fatal("已付量测接受未冻结票据")
+			}
+		}
 		if NewOwnedBytesWithWorkspace(before, after, workspace-1) != ^uint64(0) || NewOwnedBytesWithWorkspace(before, after, 0) != ^uint64(0) {
 			t.Fatal("少付或小于固定目录的信用未拒绝")
 		}
@@ -115,6 +157,12 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 		full := &State{memory: &stateMemory{receipt: overflow}}
 		if NewOwnedWorkspaceBytes(nil, full) != ^uint64(0) || NewOwnedBytesWithWorkspace(nil, full, ^uint64(0)) != ^uint64(0) {
 			t.Fatal("票据表满被无限workspace参数绕过")
+		}
+		if _, e := OwnedUnionWorkspace([]*State{full}); e == nil {
+			t.Fatal("held报价吞掉票据表满哨兵")
+		}
+		if _, e := OwnedUnionBytesWithWorkspace([]*State{full}, ^uint64(0)); e == nil {
+			t.Fatal("held已付量测吞掉票据表满哨兵")
 		}
 		runtime.KeepAlive(beforeBody)
 		runtime.KeepAlive(afterBody)

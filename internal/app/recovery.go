@@ -525,12 +525,19 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 				}
 			}
 			// 真实并集的有限目录先挂W；不先构造目录再测大小，也不把相似根整根相加。
-			quoted := append(parts, terrainMemoryPart{1, upper}, terrainMemoryPart{1, editdoc.TerrainRootsWorkspaceBytes})
-			peak, e := terrainMemoryBytes(quoted...)
-			if e != nil || peak > cliff.InstanceBudgetBytes {
-				return peak, editdoc.ErrHistoryBudget
+			var peak uint64
+			owned, err = editdoc.TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
+				quoted := append(parts, terrainMemoryPart{1, upper}, terrainMemoryPart{1, workspace})
+				var e error
+				peak, e = terrainMemoryBytes(quoted...)
+				if e != nil || peak > cliff.InstanceBudgetBytes {
+					return editdoc.ErrHistoryBudget
+				}
+				return nil
+			})
+			if err != nil {
+				return peak, err
 			}
-			owned, err = editdoc.TerrainRootsOwnedBytes(roots)
 		}
 		if err != nil {
 			return 0, err
@@ -1301,15 +1308,12 @@ func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, r
 	if root.Surface == nil || root.Blight == nil {
 		return editdoc.ErrHistoryBudget
 	}
-	owned, err := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{root})
-	if err != nil {
-		return err
-	}
+	var used uint64
 	add := func(n uint64) bool {
-		if n > limit || owned > limit-n {
+		if n > limit || used > limit-n {
 			return false
 		}
-		owned += n
+		used += n
 		return true
 	}
 	for _, entry := range tail {
@@ -1318,6 +1322,39 @@ func terrainInstanceAllowance(p *sceneimport.Prepared, tail []renderTailEntry, r
 		}
 	}
 	if reserved < 0 || uint64(reserved) > limit/terrainCandidateBytes || !add(uint64(reserved)*terrainCandidateBytes) || !add(extra) {
+		return editdoc.ErrHistoryBudget
+	}
+	// 纯辅助入口也先保住所有强根摘要上界，再为真实并集目录付瞬时工作区。
+	upper, err := terrainMemoryBytes(terrainMemoryPart{1, root.Surface.Cost().OwnedBytes}, terrainMemoryPart{1, root.Blight.Info().Cost.OwnedBytes})
+	if err != nil {
+		return err
+	}
+	if borrowed := root.Blight.SurfaceRoot(); borrowed != nil && borrowed != root.Surface {
+		upper, err = terrainMemoryBytes(terrainMemoryPart{1, upper}, terrainMemoryPart{1, borrowed.Cost().OwnedBytes})
+		if err != nil {
+			return err
+		}
+	}
+	for n, native := range [2]*water.NativePointView{root.NativePoints, root.Surface.NativePoints()} {
+		if native == nil || n == 1 && native == root.NativePoints {
+			continue
+		}
+		upper, err = terrainMemoryBytes(terrainMemoryPart{1, upper}, terrainMemoryPart{1, native.Info().OwnedBytes})
+		if err != nil {
+			return err
+		}
+	}
+	owned, err := editdoc.TerrainRootsOwnedBytesWithWorkspace([]editdoc.TerrainBudgetRoot{root}, func(workspace uint64) error {
+		peak, err := terrainMemoryBytes(terrainMemoryPart{1, used}, terrainMemoryPart{1, upper}, terrainMemoryPart{1, workspace})
+		if err != nil || peak > limit {
+			return editdoc.ErrHistoryBudget
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if !add(owned) {
 		return editdoc.ErrHistoryBudget
 	}
 	return nil
