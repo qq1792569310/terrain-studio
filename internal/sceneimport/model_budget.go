@@ -423,7 +423,7 @@ func (i *importer) billShoreSlots(slots []ShoreSlot, stage *modelPreparationStag
 		return errors.New("岸浪槽缺少工作区信用")
 	}
 	additions := make(map[any]uint64, 1+len(slots)*5)
-	if p := unsafe.SliceData(slots); p != nil {
+	if p := unsafe.SliceData(slots); p != nil && cap(slots) != 0 {
 		n, err := modelMul(uint64(cap(slots)), uint64(unsafe.Sizeof(ShoreSlot{})))
 		if err != nil {
 			return err
@@ -512,11 +512,11 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 			if !ok {
 				return errors.New("模型固定资源缺实际纹理正文")
 			}
-			if p := unsafe.SliceData(t.Levels); p != nil {
+			if p := unsafe.SliceData(t.Levels); p != nil && cap(t.Levels) != 0 {
 				additions[p] = uint64(cap(t.Levels)) * uint64(unsafe.Sizeof(t.Levels[0]))
 			}
 			for _, l := range t.Levels {
-				if p := unsafe.SliceData(l.Pixels); p != nil {
+				if p := unsafe.SliceData(l.Pixels); p != nil && cap(l.Pixels) != 0 {
 					additions[p] = uint64(cap(l.Pixels))
 				}
 			}
@@ -548,13 +548,13 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 		if p := unsafe.SliceData(directory.sources); p != nil && cap(directory.sources) != 0 {
 			additions[p] = uint64(cap(directory.sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
 		}
-		if p := unsafe.SliceData(asset.Textures); p != nil {
+		if p := unsafe.SliceData(asset.Textures); p != nil && cap(asset.Textures) != 0 {
 			additions[p] = uint64(cap(asset.Textures)) * uint64(unsafe.Sizeof(render.ModelTextureBinding{}))
 		}
-		if p := unsafe.SliceData(asset.PRE2Textures); p != nil {
+		if p := unsafe.SliceData(asset.PRE2Textures); p != nil && cap(asset.PRE2Textures) != 0 {
 			additions[p] = uint64(cap(asset.PRE2Textures)) * uint64(unsafe.Sizeof(render.PRE2TextureBinding{}))
 		}
-		if p := unsafe.SliceData(asset.RibbonTextures); p != nil {
+		if p := unsafe.SliceData(asset.RibbonTextures); p != nil && cap(asset.RibbonTextures) != 0 {
 			additions[p] = uint64(cap(asset.RibbonTextures)) * uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))
 		}
 		if p := unsafe.SliceData(asset.AttachmentModels); p != nil && cap(asset.AttachmentModels) != 0 {
@@ -563,7 +563,7 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 		if p := unsafe.SliceData(asset.PREMModels); p != nil && cap(asset.PREMModels) != 0 {
 			additions[p] = uint64(cap(asset.PREMModels)) * uint64(unsafe.Sizeof(render.PREMModelBinding{}))
 		}
-		if p := unsafe.SliceData(asset.Unsupported); p != nil {
+		if p := unsafe.SliceData(asset.Unsupported); p != nil && cap(asset.Unsupported) != 0 {
 			additions[p] = uint64(cap(asset.Unsupported)) * uint64(unsafe.Sizeof(render.UnsupportedFeature{}))
 		}
 		for _, v := range asset.Unsupported {
@@ -621,20 +621,20 @@ func (i *importer) billUnitItemCatalog(catalog *UnitItemCatalog) error {
 	additions := map[any]uint64{catalog: uint64(unsafe.Sizeof(*catalog))}
 	if catalog.File != nil {
 		additions[catalog.File] = uint64(unsafe.Sizeof(*catalog.File))
-		if p := unsafe.SliceData(catalog.File.Placements); p != nil {
+		if p := unsafe.SliceData(catalog.File.Placements); p != nil && cap(catalog.File.Placements) != 0 {
 			additions[p] = uint64(cap(catalog.File.Placements)) * uint64(unsafe.Sizeof(units.Placement{}))
 		}
 	}
-	if p := unsafe.SliceData(catalog.Entries); p != nil {
+	if p := unsafe.SliceData(catalog.Entries); p != nil && cap(catalog.Entries) != 0 {
 		additions[p] = uint64(cap(catalog.Entries)) * uint64(unsafe.Sizeof(UnitItemEntry{}))
 	}
-	if p := unsafe.SliceData(catalog.Cells); p != nil {
+	if p := unsafe.SliceData(catalog.Cells); p != nil && cap(catalog.Cells) != 0 {
 		additions[p] = uint64(cap(catalog.Cells)) * uint64(unsafe.Sizeof(UnitItemCellEntry{}))
 	}
-	if p := unsafe.SliceData(catalog.Sources); p != nil {
+	if p := unsafe.SliceData(catalog.Sources); p != nil && cap(catalog.Sources) != 0 {
 		additions[p] = uint64(cap(catalog.Sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
 	}
-	if p := unsafe.SliceData(catalog.GroundImages); p != nil {
+	if p := unsafe.SliceData(catalog.GroundImages); p != nil && cap(catalog.GroundImages) != 0 {
 		additions[p] = uint64(cap(catalog.GroundImages)) * uint64(unsafe.Sizeof(GroundImageEntry{}))
 	}
 	for _, entry := range catalog.GroundImages {

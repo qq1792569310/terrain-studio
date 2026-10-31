@@ -148,14 +148,14 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 	for _, texture := range record.textures {
 		for _, level := range texture.Levels {
 			pointer := unsafe.SliceData(level.Pixels)
-			if pointer != nil {
+			if pointer != nil && cap(level.Pixels) != 0 {
 				if err := c.own(pointer, uint64(cap(level.Pixels))); err != nil {
 					return err
 				}
 			}
 		}
 	}
-	if p := unsafe.SliceData(record.textures); p != nil {
+	if p := unsafe.SliceData(record.textures); p != nil && cap(record.textures) != 0 {
 		return c.own(p, uint64(cap(record.textures))*uint64(unsafe.Sizeof(render.TextureAsset{})))
 	}
 	return nil
@@ -170,13 +170,13 @@ func (c *effectColdCounter) asset(asset render.ModelAsset, definition *mdx.PRE2D
 		if !ok {
 			return errors.New("冷模型绑定缺少实际纹理正文")
 		}
-		if p := unsafe.SliceData(texture.Levels); p != nil {
+		if p := unsafe.SliceData(texture.Levels); p != nil && cap(texture.Levels) != 0 {
 			if e := c.own(p, uint64(cap(texture.Levels))*uint64(unsafe.Sizeof(texture.Levels[0]))); e != nil {
 				return e
 			}
 		}
 		for _, l := range texture.Levels {
-			if p := unsafe.SliceData(l.Pixels); p != nil {
+			if p := unsafe.SliceData(l.Pixels); p != nil && cap(l.Pixels) != 0 {
 				if e := c.own(p, uint64(cap(l.Pixels))); e != nil {
 					return e
 				}
@@ -199,17 +199,17 @@ func (c *effectColdCounter) asset(asset render.ModelAsset, definition *mdx.PRE2D
 			return e
 		}
 	}
-	if p := unsafe.SliceData(asset.Textures); p != nil {
+	if p := unsafe.SliceData(asset.Textures); p != nil && cap(asset.Textures) != 0 {
 		if e := c.own(p, uint64(cap(asset.Textures))*uint64(unsafe.Sizeof(render.ModelTextureBinding{}))); e != nil {
 			return e
 		}
 	}
-	if p := unsafe.SliceData(asset.PRE2Textures); p != nil {
+	if p := unsafe.SliceData(asset.PRE2Textures); p != nil && cap(asset.PRE2Textures) != 0 {
 		if e := c.own(p, uint64(cap(asset.PRE2Textures))*uint64(unsafe.Sizeof(render.PRE2TextureBinding{}))); e != nil {
 			return e
 		}
 	}
-	if p := unsafe.SliceData(asset.RibbonTextures); p != nil {
+	if p := unsafe.SliceData(asset.RibbonTextures); p != nil && cap(asset.RibbonTextures) != 0 {
 		if e := c.own(p, uint64(cap(asset.RibbonTextures))*uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))); e != nil {
 			return e
 		}
