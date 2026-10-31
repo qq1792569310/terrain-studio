@@ -159,6 +159,7 @@ func TestRendererSingleSamplerBindings(t *testing.T) {
 		{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 		{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 		{Binding: 4, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+		{Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex},
 	}
 	if len(f.pipelines) == 0 {
 		t.Fatal("没有登记真实管线布局")
@@ -184,9 +185,11 @@ func TestRendererSingleSamplerBindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	desc := f.bindings[len(f.bindings)-1]
-	if desc.Pipeline != pipeline || len(desc.Buffers) != 1 || desc.Buffers[0].Binding != 0 ||
-		desc.Buffers[0].Range != (rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}) || len(desc.Images) != 4 {
-		t.Fatal("固定布局改变了相机或纹理绑定数", desc)
+	// R80起地表vertex另读binding7帧级局部灯表；相机与四纹理槽保持。
+	if desc.Pipeline != pipeline || len(desc.Buffers) != 2 || desc.Buffers[0].Binding != 0 ||
+		desc.Buffers[0].Range != (rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}) ||
+		desc.Buffers[1].Binding != 7 || desc.Buffers[1].Range != r.localLightBinding() || len(desc.Images) != 4 {
+		t.Fatal("固定布局改变了相机、局部灯表或纹理绑定数", desc)
 	}
 	for i, image := range desc.Images {
 		want := rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: textures[keys[i]], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}

@@ -298,6 +298,17 @@ type ModelFrameInput struct {
 	ModelPublications                ModelPublicationSource
 	ScalarResults                    ClassicScalarResultSource
 	NodePoses                        NodePoseResultSource
+	// 同事件逻辑实例按共同pose采样的模型LITE；只读纯值，不推进任何时钟。
+	LocalLights []LocalLight
+}
+
+// LocalLight为Kaiju XZY世界值；Point时Vector为位置，否则为光线传播方向。
+// Diffuse/Ambient已是原记录字节色×强度/255；两强度只供原选灯键。
+type LocalLight struct {
+	Point                       bool
+	Vector                      [3]float32
+	Diffuse, Ambient            [3]float32
+	Intensity, AmbientIntensity float32
 }
 
 type RibbonModelIdentity struct{ ModelInstanceID, Generation uint64 }
@@ -365,6 +376,7 @@ type ModelAsset struct {
 	RibbonTextures          []RibbonTextureBinding
 	Attachments             *mdx.AttachmentDefinition
 	AttachmentModels        []AttachmentModelBinding
+	Lights                  *mdx.LocalLightDefinition
 	Textures                []ModelTextureBinding
 	Unsupported             []UnsupportedFeature
 }

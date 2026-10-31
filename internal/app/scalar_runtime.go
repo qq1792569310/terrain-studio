@@ -174,11 +174,15 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, attachmentBytes})
+	lightBytes, lightWork, err := d.localLightSampleQuote()
 	if err != nil {
 		return 0, 0, err
 	}
-	work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, attachmentWork})
+	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, attachmentBytes}, terrainMemoryPart{1, lightBytes})
+	if err != nil {
+		return 0, 0, err
+	}
+	work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, attachmentWork}, terrainMemoryPart{1, lightWork})
 	if err != nil {
 		return 0, 0, err
 	}

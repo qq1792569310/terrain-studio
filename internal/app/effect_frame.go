@@ -361,6 +361,10 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if e != nil {
 			return e
 		}
+		localLights, e := d.sampleLocalLights(scalarObjects, derived)
+		if e != nil {
+			return e
+		}
 		shoreScalars, e := d.shoreScalarReadout(chunks, ribbonStamp(stamp))
 		if e != nil {
 			return e
@@ -453,6 +457,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		input.ScalarResults = scalarResults
 		input.Weather = freezeWeather(d, stamp)
 		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
+		input.LocalLights = localLights
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
 		attachmentSnapshot(&status, attachments, attachmentSamples)
 		status.ShoreInstances, status.ShoreFamilyCounts, status.ShoreMaskHash, status.ShoreInstanceHash = shoreIdentity(chunks)

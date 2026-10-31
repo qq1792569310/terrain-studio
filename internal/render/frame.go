@@ -74,7 +74,7 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 			if g.blend == BlendAlpha {
 				cutoff = 4.0 / 255
 			}
-			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, cutoff, false, false)
+			pass.Push, offset = appendPush(pass.Push, r.terrainLightWorld(index), [4]float32{1, 1, 1, 1}, 1, cutoff, false, false)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.geometry, IndexCount: g.indexCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 		// 必须在该chunk普通组之后；普通组为空也保独立荒芜提交。
@@ -113,7 +113,7 @@ func (r *Renderer) buildPass(pages ...*modelPacketPage) (rendering.ScenePassPack
 				return pass, stats, err
 			}
 			var offset uint32
-			pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
+			pass.Push, offset = appendPush(pass.Push, r.terrainLightWorld(i), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
 			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: chunk.shadeGeometry, IndexCount: chunk.shadeCount, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 	}

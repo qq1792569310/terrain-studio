@@ -489,6 +489,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	if asset.Attachments != nil {
 		additions[asset.Attachments] = asset.Attachments.Info().RetainedBytes
 	}
+	if asset.Lights != nil {
+		additions[asset.Lights] = asset.Lights.Info().RetainedBytes
+	}
 	textures := map[render.AssetKey]bool{}
 	for _, v := range asset.Textures {
 		textures[v.Texture] = true

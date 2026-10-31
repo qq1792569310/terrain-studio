@@ -42,6 +42,7 @@ type classicFrame struct {
 	pre2                                                       *pre2Frame
 	ribbon                                                     *ribbonFrame
 	weather                                                    *weatherFrame
+	lights                                                     *localLightFrame
 }
 
 func (f *classicFrame) matches(r *Renderer) bool {
@@ -301,6 +302,14 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 				return err
 			}
 		}
+	}
+	// 局部灯在全部GEOS收齐后按实例冻结选择；capture只读同一结果。
+	if f.lights = newLocalLightFrame(environment, input.LocalLights); f.lights != nil {
+		for _, g := range f.geos {
+			f.lights.object(g.object)
+		}
+		digest.bytes([]byte("local-lights/1"))
+		digest.bytes(f.lights.bytes)
 	}
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)

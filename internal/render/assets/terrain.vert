@@ -1,6 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define LOCAL_LIGHT_BINDING 7
+#include "local_light.glsl"
 layout(push_constant) uniform Draw { mat4 world; vec4 tint; vec4 params; } draw;
 layout(location=0) in vec3 Position;
 layout(location=1) in vec3 Normal;
@@ -12,6 +14,13 @@ void main() {
     gl_Position=frame.vp*vec4(Position,1.0);
     uv=UV0;
     // 固定功能地形光在顶点求值后插值，不逐fragment重算法线光照。
-    color=vec4(dncLight(Normal,false,false),1.0);
+    vec3 light=dncLight(Normal,false,false);
+    // world原为不读的单位阵；有局部灯时[0]存8个16位灯索引、[1].x存数量（render.terrainLightWorld）。
+    uint count=floatBitsToUint(draw.world[1][0]);
+    if(count!=0u && frame.settings.z>=0.5) {
+        uvec4 slots=uvec4(floatBitsToUint(draw.world[0][0]),floatBitsToUint(draw.world[0][1]),floatBitsToUint(draw.world[0][2]),floatBitsToUint(draw.world[0][3]));
+        light=clamp(light+localLight(Position,Normal,slots,count),0.0,1.0);
+    }
+    color=vec4(light,1.0);
     fogFactor=environmentFog(Position);
 }

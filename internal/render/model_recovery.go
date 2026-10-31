@@ -107,6 +107,12 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 				h.Write(binding.SourceKey[:])
 			}
 		}
+		if a.Lights != nil {
+			i := a.Lights.Info()
+			h.Write([]byte("local-lights/1\x00"))
+			h.Write(i.Key[:])
+			put(uint64(i.CompilerABI))
+		}
 		for _, p := range a.RibbonTextures {
 			put(uint64(p.SourceOrdinal))
 			put(uint64(p.LayerOrdinal))

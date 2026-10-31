@@ -81,7 +81,7 @@ func (r *Renderer) appendBlightRun(pass *rendering.ScenePassPacket, index int) e
 		return err
 	}
 	var offset uint32
-	pass.Push, offset = appendPush(pass.Push, identity(), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
+	pass.Push, offset = appendPush(pass.Push, r.terrainLightWorld(index), [4]float32{1, 1, 1, 1}, 1, 4.0/255, false, false)
 	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: f.pipeline, Bindings: binding, Geometry: c.geometry, IndexCount: c.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	return nil
 }

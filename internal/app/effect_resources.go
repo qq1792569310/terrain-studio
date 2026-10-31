@@ -125,6 +125,11 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 			return err
 		}
 	}
+	if asset.Lights != nil {
+		if err := c.own(asset.Lights, asset.Lights.Info().RetainedBytes); err != nil {
+			return err
+		}
+	}
 	if pointer := unsafe.SliceData(asset.AttachmentModels); pointer != nil && cap(asset.AttachmentModels) != 0 {
 		if err := c.own(pointer, uint64(cap(asset.AttachmentModels))*uint64(unsafe.Sizeof(render.AttachmentModelBinding{}))); err != nil {
 			return err

@@ -253,7 +253,8 @@ func (r *Renderer) nativePipeline(k nativePipelineKey) (rendering.SceneResourceR
 	for i := uint32(1); i <= 4; i++ {
 		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment})
 	}
-	for i := uint32(5); i <= 6; i++ {
+	// 7为帧级局部灯表，只由vertex顶点光照读取。
+	for i := uint32(5); i <= 7; i++ {
 		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex})
 	}
 	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, Bindings: layout, PushBytes: 96, StandardVertex: true, Target: r.target.target, Pipeline: nativePipelineSettings(k)})
@@ -266,7 +267,10 @@ func (r *Renderer) nativeBinding(page *modelPacketPage, k nativeBindingKey, uvBy
 	if ref, ok := page.bindings[k]; ok {
 		return ref, nil
 	}
-	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: k.pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 5, Range: k.data}, {Binding: 6, Range: rendering.SceneBufferRange{Resource: k.uv, Bytes: uvBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 2, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 3, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 4, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+	if err := r.ensureLocalLights(); err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	ref, err := r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: k.pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 5, Range: k.data}, {Binding: 6, Range: rendering.SceneBufferRange{Resource: k.uv, Bytes: uvBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 2, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 3, Image: k.textures[0], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}, {Binding: 4, Image: k.textures[1], Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
 	if err == nil {
 		page.bindings[k] = ref
 	}
@@ -475,6 +479,11 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		if g.normalize {
 			words[10] = 1
 		}
+		// source.w=本实例局部灯数，reserved=8个16位灯表索引；无灯保0。
+		if lights := f.lights.object(g.object); lights.count != 0 {
+			words[19] = lights.count
+			copy(words[20:], lights.packed[:])
+		}
 		if d.descriptor[5] != 0 {
 			words[5] = 4
 			if d.descriptor[5] == 1 {
@@ -495,5 +504,5 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: storage.ref, Bytes: storage.bytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessShaderRead})
 	}
 	pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: page.uniform, Bytes: frameUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex | rendering.SceneStageFragment, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead})
-	return uploads, nil
+	return r.appendLocalLightUpload(pass, uploads), nil
 }

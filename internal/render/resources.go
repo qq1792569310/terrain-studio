@@ -147,6 +147,7 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 						{Binding: 2, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 						{Binding: 3, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
 						{Binding: 4, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
+						{Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex},
 					}, Pipeline: pipelineSettings(k)})
 					if e != nil {
 						return nil, e
@@ -170,6 +171,8 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 	for i := uint32(1); i <= 4; i++ {
 		layout = append(layout, rendering.SceneBindingLayout{Binding: i, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment})
 	}
+	// binding7为terrain.vert的帧级局部灯表（与模型同号）；shade/荒芜共用同一vertex及布局。
+	layout = append(layout, rendering.SceneBindingLayout{Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex})
 	k := pipelineKey{shade: true, blend: BlendAlpha}
 	ref, e := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: out.target, Bindings: layout, Pipeline: pipelineSettings(k)})
 	if e != nil {
@@ -215,7 +218,10 @@ func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]As
 		}
 		images[i] = rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
 	}
-	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}}, Images: images})
+	if err := r.ensureLocalLights(); err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: images})
 }
 
 func (v *viewGPU) rememberBinding(k bindingKey, ref rendering.SceneResourceRef) {

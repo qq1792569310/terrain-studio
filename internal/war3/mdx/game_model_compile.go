@@ -5,12 +5,13 @@ import (
 	"strings"
 )
 
-// GameModelDefinitions固定持有同一源的四个消费者及唯一共同节点根。
+// GameModelDefinitions固定持有同一源的各消费者及唯一共同节点根；Lights只在源含LITE时存在。
 type GameModelDefinitions struct {
 	Classic     *ClassicDefinition
 	PRE2        *PRE2Definition
 	Ribbon      *RibbonDefinition
 	Attachments *AttachmentDefinition
+	Lights      *LocalLightDefinition
 	NodePose    *NodePoseDefinition
 }
 
@@ -85,7 +86,7 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 			break
 		}
 	}
-	shared.nodePose, err = compileGameNodePoseDefinition(m, q.SourceSHA, options, shared.sequences, shared.globals, nil, handle)
+	shared.nodePose, err = compileGameNodePoseDefinition(m, q.SourceSHA, options, shared.sequences, shared.globals, nil, handle, true)
 	if err != nil {
 		return out, err
 	}
@@ -113,9 +114,15 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 			return GameModelDefinitions{}, err
 		}
 	}
+	if len(m.Lights) != 0 {
+		out.Lights, err = compileLocalLightModel(m, q.SourceSHA, options, shared)
+		if err != nil {
+			return GameModelDefinitions{}, err
+		}
+	}
 	// 各定义延续inclusive口径，共同根可能被保守计入多次；不称物理唯一内存。
 	var retained uint64
-	var consumerBytes [4]uint64
+	var consumerBytes [5]uint64
 	if out.Classic != nil {
 		consumerBytes[0] = out.Classic.Info().RetainedBytes
 	}
@@ -127,6 +134,9 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	}
 	if out.Attachments != nil {
 		consumerBytes[3] = out.Attachments.Info().RetainedBytes
+	}
+	if out.Lights != nil {
+		consumerBytes[4] = out.Lights.Info().RetainedBytes
 	}
 	for _, bytes := range consumerBytes {
 		var ok bool

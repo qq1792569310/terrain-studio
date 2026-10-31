@@ -49,6 +49,7 @@ type Renderer struct {
 	resources           resourceOwner
 	sceneID             uint64
 	camera              rendering.SceneResourceRef
+	localLights         rendering.SceneResourceRef
 	scene               *sceneData
 	view                ViewState
 	target              *viewGPU

@@ -263,6 +263,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
 	var attachments *mdx.AttachmentDefinition
+	var lights *mdx.LocalLightDefinition
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
@@ -280,7 +281,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if gameSource {
 			var compiled mdx.GameModelDefinitions
 			compiled, err = mdx.CompileGameModelNativeKRTX8(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
-			definition, particle, ribbon, attachments = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments
+			definition, particle, ribbon, attachments, lights = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments, compiled.Lights
 		} else {
 			definition, err = mdx.CompileClassic(data, options, domain)
 		}
@@ -339,12 +340,15 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if attachments != nil {
 			actualTyped += attachments.Info().RetainedBytes
 		}
+		if lights != nil {
+			actualTyped += lights.Info().RetainedBytes
+		}
 		if actualTyped > compileQuote.WorkspacePeakUpper {
 			return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
 		}
 		i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	} else {
-		definition, particle, ribbon, attachments = body.Definition, body.PRE2, body.Ribbon, body.Attachments
+		definition, particle, ribbon, attachments, lights = body.Definition, body.PRE2, body.Ribbon, body.Attachments, body.Lights
 		if definition != nil {
 			info := definition.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
@@ -366,6 +370,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 		if attachments != nil {
 			actualTyped += attachments.Info().RetainedBytes
+		}
+		if lights != nil {
+			actualTyped += lights.Info().RetainedBytes
 		}
 	}
 	if definition != nil {
@@ -391,7 +398,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	defer i.modelStage.release(exportUpper)
 
-	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
+	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	declaration := fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile))
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
@@ -450,8 +457,10 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		result.Unsupported = append(result.Unsupported, render.UnsupportedFeature{Feature: feature, Detail: actual + "：" + detail})
 	}
 	d := dependencies
-	if d.PREM || d.Attachments && attachments == nil || d.LocalLights || d.Events || d.Sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.Attachments && attachments == nil, d.LocalLights, d.Events, d.Sounds))
+	// R80：Game聚合已编LITE时局部灯有实际消费者；Legacy入口仍无。
+	localLights := d.LocalLights && lights == nil
+	if d.PREM || d.Attachments && attachments == nil || localLights || d.Events || d.Sounds {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 声音=%t；保独立消费者资格", d.PREM, d.Attachments && attachments == nil, localLights, d.Events, d.Sounds))
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
@@ -496,6 +505,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if err != nil {
 			return render.ModelAsset{}, evidence, err
 		}
+	}
+	if lights != nil {
+		info := lights.Info()
+		canonical.Write(info.Key[:])
+		binary.Write(&canonical, binary.LittleEndian, info.CompilerABI)
 	}
 	preparedTextures := map[uint32]render.ModelTextureBinding{}
 	for _, requirement := range requirements {
@@ -577,7 +591,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	i.modelCache[cacheKey] = result
 	if profile.teamColorKnown || attachments != nil {
-		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, NodePose: modelNodePoseDefinition(result)}
+		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, NodePose: modelNodePoseDefinition(result)}
 	}
 	if gameSource && definition == nil {
 		return gameNodeFXView(result), evidence, nil
