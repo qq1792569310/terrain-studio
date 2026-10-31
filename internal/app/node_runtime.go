@@ -118,7 +118,8 @@ func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectMode
 }
 
 func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
-	var bytes, work uint64
+	// Prepare逐实例串行，临时工作区取阶段峰值，返回正文仍逐实例累加。
+	var bytes, work, workspace uint64
 	add := func(asset render.ModelAsset, cold, pose bool) error {
 		definition := gameNodeDefinition(asset)
 		if definition == nil || asset.Ribbon != nil || !pose {
@@ -128,11 +129,12 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 		if err != nil {
 			return err
 		}
+		workspace = max(workspace, q.WorkspacePeakUpper)
 		states := uint64(1)
 		if cold {
 			states++
 		}
-		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, q.WorkspacePeakUpper}, terrainMemoryPart{1, uint64(unsafe.Sizeof(nodePoseBinding{})) + 256})
+		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(nodePoseBinding{})) + 256})
 		if err == nil {
 			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{states, q.WorkStepsUpper})
 		}
@@ -157,6 +159,10 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 				return 0, 0, err
 			}
 		}
+	}
+	bytes, err := terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace})
+	if err != nil {
+		return 0, 0, err
 	}
 	return bytes, work, nil
 }

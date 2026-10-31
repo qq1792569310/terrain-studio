@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；compact与工作量政策已保存并定向通过，当前实施[Game RIBB独立消费者准入](R75-UNIT-ITEM-PREVIEW-PLAN.md#9-2026-10-31追加game-ribb独立消费者准入)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.49产品r3](../tmp/r75-unit-item-preview-20261031/root/product-build-r3/build-result.json)来源66e647c444c6d78dc0a5d25df95c8260e782d9b1 clean，CLI／PE .49／AMD64，21715968B／UTC ticks639290273225866568。原r0／r1各自dirty及r2来源保留；新RIBB准入尚未构建，不冒r4或用维护SHA替代。 |
-| 阶段 | 新RIBB独立准入已批完整实现待保存；4完整父主CPU／race及原DotA全链尚未验证。[主r3日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r3/process.stderr.log)首因为publishEffects“RIBB实际消费者尚未支持”，Open未呈现作者尾随后失败；正式NodeGame域排除同字Legacy非有限支，父五presence拒绝是本次修复对象，最终全景仍未证。 |
-| 基线提交 | 当前HEAD66e647c444c6d78dc0a5d25df95c8260e782d9b1为共享工作量政策实现；compact990、原实现85417f8及起点31a5ca4保形成时事实。r3构建与已验工作量政策保66及各自记录，新准入检查点待根串行保存，不预填未来SHA；旧source／失败保持。 |
-| 允许的未提交改动 | 当前按[RIBB独立准入补授](../tmp/r75-unit-item-preview-20261031/root/ribb-independent-approval-r0.json)仅A修改ribbon_pose.go及新ribbon_independent_r75_test.go，B／C产品0；维护owner仅改INTERFACES、R75计划追加§9、CONSTRUCTION当前表，不改原§1—8、其它合同／临时工具／旧验收。 |
-| 本批白名单 | A2＋正式3稿：仅将父PREM／附件／局部灯／事件／声音presence总拒门限定非Game节点域；Game沿已有完整RIBB／PRE2消费，Legacy／畸形／真实hooks／域／预算／非有限支保持。无新轴／ABI／key／clock／额度，Unsupported仍保实际未实现事实。 |
-| 下一步 | 根源审并保存新准入完整实现待验检查点，再集中2包4完整父主CPU／fresh race，实际构建后继续同DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。已验compact／work及原单位GPU四点保各自来源，不新增GPU矩阵。 |
-| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不混入NoBone、不省对象／FX、不改预算／scope或扩单位编辑／导航／VM；旧失败／工具／预期／产物不覆盖。 |
+| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；compact、工作量及RIBB独立准入已定向通过，当前实施[帧串行scratch报价修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#10-2026-10-31追加模型帧串行scratch报价修复)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.49产品r4](../tmp/r75-unit-item-preview-20261031/root/product-build-r4/build-result.json)来源5c41c959c1e7a5ea7dfd0085e572665fbdc2e219 clean，CLI／PE .49／AMD64，21715968B／UTC ticks639290285841199948。后续单test前置修复不重建／替换其来源；旧r0—r3各自来源保留，新scratch修复尚未构建，不预填后继产物或维护SHA。 |
+| 阶段 | scratch修复完整实现待保存；三合法app完整父主CPU／race及同图待验。[主r4日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r4/process.stderr.log)已成首M完整Plan，job TerrainRuntime.Retained11744004／Export441108；下一模型帧metadata拒绝total75582038＋n14965114、extra75574502超过64MiB。两quote逐实例累加串行临时scratch已证，首Plan不冒呈现或全景通过。 |
+| 基线提交 | 当前基线5c41c959c1e7a5ea7dfd0085e572665fbdc2e219为RIBB准入实现；RIBB CPU／race实际源为5c＋单新test补Scalar前置dirty，r4生产源则5c clean。66工作量、990compact、854原实现均保形成时事实；scratch检查点待根串行保存，不预填未来SHA。 |
+| 允许的未提交改动 | 按[frame-scratch补授](../tmp/r75-unit-item-preview-20261031/root/frame-scratch-approval-r0.json)仅C改scalar_runtime.go／node_runtime.go两quote；已授RIBB新test合法Scalar前置修复保留。维护owner仅改INTERFACES、R75追加§10、CONSTRUCTION当前表，不改§1—9、其它合同／临时工具／旧验收。 |
+| 本批白名单 | C2＋正式3稿：每阶段WorkspacePeakUpper取max加一次；cold双State、Result、绑定／目录／root、旧新并存及work保原sum／计法，两阶段峰值仍相加保守。不改64MiB metadata／frozen、128MiB runtime、33554432工作量、24MiB marker或scope，不扩double-owned／预算框架。 |
+| 下一步 | 根源审并保存两quote完整修复待验检查点，再集中R16 mixed＋R75 Grounded／Warm三完整父主CPU／fresh race；R16实际经quote，R75不冒规模证明。新构建继续同DotA Open／首M／连续模型帧／World新帧／UndoRedo／暖Save审计／同EXE新PID冷开，不新增GPU矩阵。 |
+| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不扩旧R34无效helper、预算审计／限额／scope，不混NoBone或省对象／FX，不增镜像公式／框架／单位编辑；旧失败／工具／预期／产物不覆盖。 |
 | 待证假设 | [真实输入审计](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r0.json)为155＝143unit＋12marker、49高度候选、无地上item；[r3状态](../tmp/r75-unit-item-preview-20261031/root/real-scene-state-r3.json)203条＝位置132＋附带47＋未显unit23＋作者1，均非实际显示数。129×129全景／地形World／暖Save冷建尚待完成；预览政策不冒Game全分支真值，PREM／附件／一般局部灯／事件／声音／对象影子不因本修复标已实现，不恢复逐像素前置。 |
-| 最近验证 | 工作量政策[CPU](../tmp/r75-unit-item-preview-20261031/root/runs/r75-work-cpu-r0/summary.json)／[race](../tmp/r75-unit-item-preview-20261031/root/runs/r75-work-race-r0/summary.json)三父主各8终态通过；compact九父主39终态及原25终态／[GPU四点](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)按各自源保留，根已看GPU图。[主r3严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r3/summary.json)PID261540，原失败／停止回执保留；新准入4父主CPU120秒／race360秒及实图未验，清理0，未出.49最终验收报告。 |
+| 最近验证 | RIBB准入[CPU-r1](../tmp/r75-unit-item-preview-20261031/root/runs/r75-ribb-cpu-r1/summary.json)／[race-r0](../tmp/r75-unit-item-preview-20261031/root/runs/r75-ribb-race-r0/summary.json)各4父主27子＝31终态通过，来源5c＋当时单test dirty；[CPU-r0夹具失败](../tmp/r75-unit-item-preview-20261031/root/runs/r75-ribb-cpu-r0/summary.json)保留。已验work8／compact39／原25终态及[GPU四点](../tmp/r75-unit-item-preview-20261031/root/runs/r75-gpu-r0/summary.json)只按各自源沿用。[主r4严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r4/summary.json)PID267704；本修复三主CPU120秒／race360秒及实图未验，清理0，未出.49最终验收报告。 |
 
 ## 本次维护更正记录
 

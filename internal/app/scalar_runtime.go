@@ -126,7 +126,8 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	var work uint64
+	// Prepare逐实例串行，临时工作区取阶段峰值，返回正文仍逐实例累加。
+	var work, workspace uint64
 	add := func(asset render.ModelAsset, cold bool) error {
 		definition := gameScalarDefinition(asset)
 		if definition == nil {
@@ -136,11 +137,12 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 		if err != nil {
 			return err
 		}
+		workspace = max(workspace, q.WorkspacePeakUpper)
 		states := uint64(1)
 		if cold {
 			states++
 		}
-		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, q.WorkspacePeakUpper}, terrainMemoryPart{1, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
 		if err == nil {
 			// 冷构造与本次Prepare分别占有界逻辑步，不借GPU成功抵扣。
 			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{states, q.WorkStepsUpper})
@@ -163,7 +165,7 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, nodeBytes})
+	total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, workspace}, terrainMemoryPart{1, nodeBytes})
 	if err == nil {
 		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, nodeWork})
 	}

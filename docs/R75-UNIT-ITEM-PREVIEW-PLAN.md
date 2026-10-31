@@ -133,3 +133,17 @@ RGB容差1／alpha0，同真实sample的DNC／NodePose／run与copy票据承证�
 完整实现及三稿冻结后，根保存待验检查点，再集中2包4完整父主CPU／fresh race：新`TestR75GameRibbonIndependentDependencies`、旧`TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2`、`TestR27SNDSSourceFailurePropagationAndValidConsumers`、`TestR16ControllerRibbonPostorderTickAndMixedPublication`；CPU120秒／race360秒，实际子项及终态按执行收集。无B产品／shader变化，不新增GPU矩阵或原机补证；同一DotA公开Open／真实M／地形World新帧／UndoRedo／暖Save独立成员审计／同EXE新PID冷开继续。
 
 本项完整实现待保存与集中验证，不预填成功、未来SHA或r4构建；实际产品仍为r3回执。PREM／附件／一般局部灯／事件／声音仍未由本项实现，NoBone方案不混入。无Go／测试／产品／Git执行，无config／hash／清理／派生；最终全景未证，KKWE未启动。
+
+## 10. 2026-10-31追加模型帧串行scratch报价修复
+
+第1—9节与旧失败保形成时事实。RIBB准入实现已保存为`5c41c959c1e7a5ea7dfd0085e572665fbdc2e219`，其四父主定向验证实际使用5c41c95＋单新测试的Scalar前置修复dirty；原CPU-r0夹具失败保留，不冒产品失败。[实际r4构建](../tmp/r75-unit-item-preview-20261031/root/product-build-r4/build-result.json)来自5c41c95 clean，后续test-only修复不要求重建，也不替换其真实来源。进度与运行结果只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+[主r4日志](../tmp/r75-unit-item-preview-20261031/b/http-r0/launch/r75-main-r4/process.stderr.log)中首M已形成完整Plan，随后模型帧在metadata窗口拒绝：total75582038、n14965114、extra75574502、ownerWorkspace0，limit67108864；不是工作步数或marker cap失败。[严格停止](../tmp/r75-unit-item-preview-20261031/b/http-r0/stop/r75-main-r4/summary.json)原件保留，首Plan不代替呈现帧、作者World或全景成功。
+
+[C生命周期源审](../tmp/r75-unit-item-preview-20261031/c/frame-scratch-plan-r0.md)与A确认scalar／node Prepare返回根及visitor不保私有scratch，宿主同步串行调用；原quote却逐实例累加`WorkspacePeakUpper`。[整批修复补授](../tmp/r75-unit-item-preview-20261031/root/frame-scratch-approval-r0.json)只改`internal/app/scalar_runtime.go`的`scalarFrameQuote`与`internal/app/node_runtime.go`的`nodeFrameQuote`：各阶段对实际资格内scratch取max加一次；cold双State、Result、绑定／目录／root workspace、旧新并存与work仍保原sum／计法。scalar峰值与node峰值仍相加，不做跨阶段全局max。
+
+不改返回签名、实际Prepare／轨道／hint／preF／矩阵／FX／随机／时钟／事务接纳，不扩double-owned或全仓预算框架，不加helper／池／并发／guard。metadata与frozen64MiB、runtime128MiB、共享33554432工作量、marker24MiB、scope及实例上限均不变；按临时生命周期修正报价，不冒heap／RSS实测或最终复杂图峰值通过。正式仅维护INTERFACES、本追加节与CONSTRUCTION当前表。
+
+完整两产品路径与三稿冻结后，根保存待验检查点，再集中三个合法既有app完整父主CPU／fresh race：`TestR16ControllerRibbonPostorderTickAndMixedPublication`实际经两quote，`TestR75UnitItemGroundedLifecycle`与`TestR75UnitItemWarmRecoveryAndSave`保地形World／暖尾／Save，不冒quote规模证明。CPU120秒／race360秒，实际子项／终态按执行记录；不扩旧R34无效helper、不新增镜像公式测试或GPU矩阵，未改mdx不重复纯核。
+
+真实规模仍须同DotA、同一实际新构建公开Open→首M→连续模型帧，再按原World／UndoRedo／暖Save独立成员审计／同EXE新PID冷开闭合；本修复完整实现待保存、三主与实图待验，不预填新提交／构建或成功。原r4及历轮失败／工具／产物保留；owner不执行Go／测试／产品／Git，不读改config、不算hash、不清理／派生，完整渲染未完成、KKWE未启动。

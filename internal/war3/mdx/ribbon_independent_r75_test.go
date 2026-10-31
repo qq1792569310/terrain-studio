@@ -28,6 +28,10 @@ func TestR75GameRibbonIndependentDependencies(t *testing.T) {
 		if err != nil {
 			t.Fatal("合法复合源主网格编译失败", err)
 		}
+		scalarState, err := classic.NewScalarState()
+		if err != nil {
+			t.Fatal("合法 Game 标量实例创建失败", err)
+		}
 		pre2, err := CompilePRE2GameNativeKRTX8(source, options)
 		if err != nil {
 			t.Fatal("合法复合源 PRE2 编译失败", err)
@@ -37,6 +41,7 @@ func TestR75GameRibbonIndependentDependencies(t *testing.T) {
 		key := PRE2ModelKey{DocID: "r16", ModelInstanceID: 1, Generation: 1}
 		r13Construct(t, particles, pre2, key)
 		var publication *ModelPublication
+		var sampleInput ClassicSampleInput
 		events := []string{}
 		for i, tick := range []uint32{0, 250} {
 			stamp := r16Stamp(uint64(i + 1))
@@ -79,6 +84,11 @@ func TestR75GameRibbonIndependentDependencies(t *testing.T) {
 			if pubInfo.RibbonFrameStamp != stamp || pubInfo.LastPoseStamp != stamp || pubInfo.SourceSHA != info.SourceSHA || pubInfo.RibbonDefinitionKey != info.Key || pubInfo.Key != (RibbonModelKey{DocID: "r16", ModelInstanceID: 1, Generation: 1}) || pubInfo.NodeDomain != ClassicNodeGameArithmetic || pubInfo.VisibilityDomain != PRE2VisibilityGame || pubInfo.RibbonVisibilityDomain != RIBBVisibilityGame || pubInfo.RibbonScalarDomain != RIBBScalarGame || pubInfo.RibbonTextureSlotDomain != RIBBTextureSlotGame || !pubInfo.PosePublished {
 				t.Fatal("接纳 publication 丢同源／同事件／同实例／执行域", pubInfo)
 			}
+			sampleInput = publication.ClassicInput(255)
+			scalarState, sampleInput.Scalar, err = classic.PrepareScalar(scalarState, ClassicScalarPrepareInput{Time: sampleInput.Time, Opacity: sampleInput.Opacity, Publication: publication})
+			if err != nil {
+				t.Fatal("Game 两事件标量状态未消费同 publication", err)
+			}
 		}
 		if !reflect.DeepEqual(events, []string{"r", "p", "r", "p"}) {
 			t.Fatal("真实混合后序被删减或分组", events)
@@ -105,7 +115,7 @@ func TestR75GameRibbonIndependentDependencies(t *testing.T) {
 		if err != nil || particleSnapshot.EmitterCount() != 1 || particle.DefinitionKey != pre2.Info().Key || particle.ModelInstanceID != key.ModelInstanceID || particle.Generation != key.Generation || particle.NodeDomain != ClassicNodeGameArithmetic || particle.VisibilityDomain != PRE2VisibilityGame || particle.NodeWorld[9] != 4 {
 			t.Fatal("PRE2 未消费同实例 Game 姿态", particle, err)
 		}
-		sample, err := classic.NewSampler().Sample(publication.ClassicInput(255))
+		sample, err := classic.NewSampler().Sample(sampleInput)
 		if err != nil || sample.Time.FrameMS != 250 || len(sample.Geosets) != 1 || !sample.Geosets[0].Visible || len(sample.Groups) != 1 || sample.Groups[0][9] != 4 {
 			t.Fatal("主网格未消费同 publication 的帧和 WORLD", sample, err)
 		}

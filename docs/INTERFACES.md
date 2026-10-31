@@ -23,6 +23,12 @@
 
 此值只限制单次逻辑工作量，不改变metadata／Runtime／Frozen字节限、marker预算、Native算法、scope、原错误链及作者／帧接纳边界，也不新增预算或诊断框架。历史已封计划与验收保形成时额度和实际来源，当前实施／验证状态只见施工表。
 
+## 模型帧串行scratch报价合同
+
+按[R75帧scratch修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#10-2026-10-31追加模型帧串行scratch报价修复)，`scalarFrameQuote`与`nodeFrameQuote`分别对本阶段实际资格内实例的`WorkspacePeakUpper`取最大值，并在阶段末加一次。现Prepare同步串行完成，私有临时scratch不被返回state／result／publication持有；不得逐实例把这些不同时存活的临时窗口累加。两个阶段的峰值仍相加，保留保守余量，不改成跨阶段全局max。
+
+原State（含cold两份）、Result、绑定／目录、整个候选root workspace、旧／新候选并存与owned按原计法保留；工作量仍逐实例sum，不能因scratch取max而删去常驻正文或改其公式。实际Prepare／采样／发布／冻结及原资格、错误／事务接纳不变，不扩double-owned解释或全仓预算审计，不加helper／池／并发／API／guard。metadata及frozen64MiB、runtime128MiB、共享工作33554432、marker24MiB与scope均保持；报价修正不代表物理heap／RSS或真实全景已验证。
+
 ## Game RIBB独立消费者准入
 
 按[R75独立准入修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#9-2026-10-31追加game-ribb独立消费者准入)，父`Dependencies`中的PREM／附件／局部灯／事件／声音presence只表明源中存在对应描述；既有`ClassicNodeGameArithmetic`域不因这些非依赖描述拒绝整次RIBB／混合PRE2发布。只有原五项presence总拒门限定于非Game节点域，其余域的原准入与域校验保持。正式DOO／单位物品／shore传真实NodeGame域，不从错误文字推测为另一条LegacyNode非有限分支。
