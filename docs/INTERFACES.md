@@ -13,6 +13,12 @@ Game骨0时源MTGC／MATS／GNDX仍保冷导出，但不作蒙皮；不伪造Bon
 
 资源、作者／暖恢复／Save沿原入口，无新sceneimport／app行为路径或World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO权威PositionZ及局部高度／UndoRedo政策不变，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。阶段只见施工表，原DotA三条LOSBlocker不作本项具名漏例。
 
+## Maintenance并集的已付工作区
+
+[R76追加合同](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)区分并集工作区不足哨兵与实际owned正文：旧`memoryUnion`／`OwnedUnionBytes`／`NewOwnedBytes`无grant，仍守8MiB。新私有`memoryUnionWithWorkspace`只消费本次已付实际workspace；导出`cliff.NewOwnedWorkspaceBytes(before,after *State) uint64`给报价／Max，`cliff.NewOwnedBytesWithWorkspace(before,after *State,workspaceLimit uint64) uint64`给测量／Max。overflow、32768表满、少付和alias规则保持，Max不作实际正文量，也不能靠无限workspace参数绕过预扣。
+
+schedule的checkPeak与最终Retained仅用本次预检已付workspace，原24MiB同时峰值总cap不变。Doc只对Maintenance且quote＞8MiB，用`after.Cost().OwnedBytes`新增正文安全上界，加bnew／meta、既有Native端点／compact及该workspace，在原32MiB预算逐项预扣后才测量；普通作者／Composite与单根freezeMemory不取得新grant，保持原边界。真实保活、共享去重与原有限拒绝不省，无新State字段／ABI／key／Root数或预算框架，不变8／24／32MiB限额。阶段与实际通过只见施工表。
+
 ## R75 单位／物品只读目录与分页合同
 
 [R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。

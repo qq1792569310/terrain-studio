@@ -15,6 +15,33 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	t.Run("首次Seed前的未绑定D及导出上界", r11DocUnboundSeedBudget)
 	t.Run("33和65全域维护真实保留及封键成本", r11DocScheduleScale)
 	t.Run("Doc首次维护扩头保Redo", r11DocMaintenanceDisplayAppend)
+	t.Run("真实M前后根的已付目录与保留量分域", func(t *testing.T) {
+		d := r11ScaleDocument(t, 33)
+		before := d.terrainRuntime.surface
+		beforeInfo := before.Info()
+		change := r11Maintain(t, d)
+		p := change.Terrain
+		if p == nil || p.Info().EventKind != TerrainEventMaintenance || p.Info().BeforeSurfaceKey != beforeInfo.Key || p.AfterSurface() != d.terrainRuntime.surface {
+			t.Fatal("实际M没有保持真实前后根")
+		}
+		workspace := cliff.NewOwnedWorkspaceBytes(before, p.AfterSurface())
+		owned := cliff.NewOwnedBytesWithWorkspace(before, p.AfterSurface(), workspace)
+		if workspace == ^uint64(0) || owned == ^uint64(0) || owned != cliff.NewOwnedBytes(before, p.AfterSurface()) || cliff.NewOwnedBytesWithWorkspace(before, p.AfterSurface(), workspace-1) != ^uint64(0) {
+			t.Fatal("合法M目录报价或少付拒绝不符", workspace, owned)
+		}
+		metadata := terrainPlanMetadata(p)
+		var nativeExtra uint64
+		if p.nativeBefore != nil && p.nativeAfter != nil {
+			var err error
+			nativeExtra, err = d.sealTerrainNativeBudget(p, owned+p.blightNewBytes+metadata)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if p.Info().RetainedBytes != owned+p.blightNewBytes+metadata+nativeExtra || before.Info() != beforeInfo || p.Info().BeforeOrder != before.ScheduleInfo().Order || p.Info().AfterOrder != d.State().TerrainOrder {
+			t.Fatal("临时workspace混入retained、漏真根或改写前缀", p.Info().RetainedBytes)
+		}
+	})
 
 	var ref struct {
 		States map[string]struct{ PointsHex string }

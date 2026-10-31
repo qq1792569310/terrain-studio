@@ -16,6 +16,7 @@ import (
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/w3e"
@@ -310,7 +311,7 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cliff, _, err := prepareColdCliffState(base)
+	cliffCheckpoint, _, err := prepareColdCliffState(base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -442,59 +443,73 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 		}
 		input = r76AppFrame(t, owner, effect, clock, live, dnc, view, now, expected.NoBonePreview.Profiles, last)
 		now = now.Add(time.Second)
+		if n == 0 {
+			// CPU没有暖GPU三CP导出；在原冷三CP的合法三尾窗口恢复，再沿暖实例继续Undo／Redo。
+			if len(tail) != 3 || len(tail) > maxRenderTail || doc.State().Revision != 2 {
+				t.Fatal("暖恢复测试前置不是完整initial M＋H/M三尾", len(tail), doc.State().Revision)
+			}
+			warmCredit, err := owner.newModelColdCredit(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { warmCredit.release(); warmCredit.release() })
+			fresh, err := sceneimport.PrepareRecovery(ctx, doc, base, warmCredit)
+			if err != nil || !sceneimport.SameResources(base, fresh) {
+				t.Fatal("真实暖资源来源改变", err)
+			}
+			fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cliffCheckpoint
+			afterOrder := tail[len(tail)-1].afterOrder
+			if err = prepareRenderRecovery(base, fresh, base.Scene.Revision, shadow, tail, afterOrder); err != nil {
+				comparison, comparisonErr := terrainRecoveryWorkspace(base, fresh, len(tail))
+				tailWork, tailErr := terrainRecoveryTailWorkspace(base, tail)
+				rootOwned, rootErr := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{terrainPreparedRoot(base)})
+				var retained uint64
+				for _, entry := range tail {
+					retained += entry.delta.Terrain.Info().RetainedBytes
+				}
+				t.Fatalf("合法暖窗口恢复失败：tail=%d/%d rev=%d order=%d root=%d retained=%d comparison=%d tailWork=%d limit=%d quoteErr=%v/%v/%v：%v", len(tail), maxRenderTail, doc.State().Revision, afterOrder, rootOwned, retained, comparison, tailWork, cliff.InstanceBudgetBytes, comparisonErr, tailErr, rootErr, err)
+			}
+			warmClock, err := prepareModelRecovery(clock, model, fresh, base.Scene.Revision)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(warmClock.objects, clock.objects) || warmClock.timelineUS != clock.timelineUS || warmClock.revision != clock.revision || warmClock.globalMS() != clock.globalMS() || warmClock.paused != clock.paused || len(fresh.Scene.PendingShadowChanges) != len(tail) {
+				t.Fatal("暖恢复改变真实动作／时钟或漏完整尾")
+			}
+			if err = warmCredit.keep(fresh); err != nil {
+				t.Fatal("暖目录真实安装收据", err)
+			}
+			warmCredit.release()
+			keys := map[render.ObjectID]mdx.PRE2ModelKey{}
+			for _, profile := range expected.NoBonePreview.Profiles {
+				object, _ := r76AppObject(t, live, profile)
+				keys[object.ID] = effect.objects[object.ID].key
+			}
+			warmEffect, err := owner.installEffects(ctx, fresh, effect, nil)
+			if err != nil {
+				t.Fatal("暖模型真实FX目录恢复", err)
+			}
+			for _, profile := range expected.NoBonePreview.Profiles {
+				object, _ := r76AppObject(t, fresh, profile)
+				if warmEffect.objects[object.ID].key != keys[object.ID] {
+					t.Fatal("暖恢复重建了实际FX身份", profile.ID)
+				}
+			}
+			dnc, err = dnc.cloneFor(fresh)
+			if err != nil {
+				t.Fatal(err)
+			}
+			effect, clock, live = warmEffect, warmClock, fresh
+			credit.release()
+			r76AppFrame(t, owner, effect, clock, live, dnc, view, now, expected.NoBonePreview.Profiles, last)
+			now = now.Add(time.Second)
+			if len(owner.sceneCold[warmCredit]) == 0 {
+				t.Fatal("暖scene冷叶未保活")
+			}
+		}
 	}
 	if doc.State().Revision != 4 {
 		t.Fatal("真实height／Undo／Redo作者代不同")
-	}
-	warmCredit, err := owner.newModelColdCredit(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { warmCredit.release(); warmCredit.release() })
-	fresh, err := sceneimport.PrepareRecovery(ctx, doc, base, warmCredit)
-	if err != nil || !sceneimport.SameResources(base, fresh) {
-		t.Fatal("真实暖资源来源改变", err)
-	}
-	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cliff
-	afterOrder := tail[len(tail)-1].afterOrder
-	if err = prepareRenderRecovery(base, fresh, base.Scene.Revision, shadow, tail, afterOrder); err != nil {
-		t.Fatal(err)
-	}
-	warmClock, err := prepareModelRecovery(clock, model, fresh, base.Scene.Revision)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(warmClock.objects, clock.objects) || warmClock.timelineUS != clock.timelineUS || warmClock.revision != clock.revision || warmClock.globalMS() != clock.globalMS() || warmClock.paused != clock.paused || len(fresh.Scene.PendingShadowChanges) != len(tail) {
-		t.Fatal("暖恢复改变真实动作／时钟或漏完整尾")
-	}
-	if err = warmCredit.keep(fresh); err != nil {
-		t.Fatal("暖目录真实安装收据", err)
-	}
-	warmCredit.release()
-	keys := map[render.ObjectID]mdx.PRE2ModelKey{}
-	for _, profile := range expected.NoBonePreview.Profiles {
-		object, _ := r76AppObject(t, live, profile)
-		keys[object.ID] = effect.objects[object.ID].key
-	}
-	warmEffect, err := owner.installEffects(ctx, fresh, effect, nil)
-	if err != nil {
-		t.Fatal("暖模型真实FX目录恢复", err)
-	}
-	for _, profile := range expected.NoBonePreview.Profiles {
-		object, _ := r76AppObject(t, fresh, profile)
-		if warmEffect.objects[object.ID].key != keys[object.ID] {
-			t.Fatal("暖恢复重建了实际FX身份", profile.ID)
-		}
-	}
-	dnc, err = dnc.cloneFor(fresh)
-	if err != nil {
-		t.Fatal(err)
-	}
-	effect, clock, live = warmEffect, warmClock, fresh
-	credit.release()
-	r76AppFrame(t, owner, effect, clock, live, dnc, view, now, expected.NoBonePreview.Profiles, last)
-	if len(owner.sceneCold[warmCredit]) == 0 {
-		t.Fatal("暖scene冷叶未保活")
 	}
 	protected := []string{doo.FileName, "war3mapUnits.doo", `Doodads\Doodads.slk`, expected.NoBonePreview.TextureMember}
 	for _, profile := range expected.NoBonePreview.Profiles {
@@ -574,11 +589,49 @@ func TestR76NoBoneWorldAuthorRecoveryAndSave(t *testing.T) {
 	}
 	r76AppSeek(t, coldClock, cold, expected.NoBonePreview.Profiles, last)
 	r76AppFrame(t, coldOwner, coldEffect, coldClock, cold, coldDNC, view, time.Unix(1000, 0), expected.NoBonePreview.Profiles, last)
+	if doc.State().SourcePath == coldDoc.State().SourcePath {
+		t.Fatal("冷建没有重新打开SaveAs来源")
+	}
 	for _, profile := range expected.NoBonePreview.Profiles {
 		_, before := r76AppObject(t, base, profile)
 		_, after := r76AppObject(t, cold, profile)
-		if before.Key != after.Key || before.SourceKey != after.SourceKey {
-			t.Fatal("冷建改变原模型／来源", profile.ID)
+		// map逻辑来源包含SourcePath／BaseSHA；两路FX纹理来源也进入AssetKey，跨SaveAs应异。
+		if before.Key == after.Key || after.Key == (render.AssetKey{}) || before.SourceKey == after.SourceKey || after.SourceKey == (render.LogicalSourceKey{}) || before.RuntimeSourceKey == after.RuntimeSourceKey || after.RuntimeSourceKey == (render.LogicalSourceKey{}) {
+			t.Fatal("冷建未按新地图来源生成模型逻辑身份", profile.ID)
+		}
+		if before.Definition.Info() != after.Definition.Info() || before.NodePose.Info() != after.NodePose.Info() || before.PRE2.Info() != after.PRE2.Info() || before.Ribbon.Info() != after.Ribbon.Info() || !reflect.DeepEqual(before.Definition.ExportGeometry(), after.Definition.ExportGeometry()) {
+			t.Fatal("冷建改变原编译定义／几何正文", profile.ID)
+		}
+		if len(before.Textures) != len(after.Textures) || len(before.PRE2Textures) != len(after.PRE2Textures) || len(before.RibbonTextures) != len(after.RibbonTextures) {
+			t.Fatal("冷建改变三路纹理绑定数量", profile.ID)
+		}
+		beforeBindings := append([]render.ModelTextureBinding(nil), before.Textures...)
+		afterBindings := append([]render.ModelTextureBinding(nil), after.Textures...)
+		for n, binding := range before.PRE2Textures {
+			other := after.PRE2Textures[n]
+			if binding.SourceOrdinal != other.SourceOrdinal {
+				t.Fatal("冷建改变PRE2原emitter序", profile.ID)
+			}
+			beforeBindings = append(beforeBindings, binding.Binding)
+			afterBindings = append(afterBindings, other.Binding)
+		}
+		for n, binding := range before.RibbonTextures {
+			other := after.RibbonTextures[n]
+			if binding.SourceOrdinal != other.SourceOrdinal || binding.LayerOrdinal != other.LayerOrdinal || binding.ReplaceableID != other.ReplaceableID {
+				t.Fatal("冷建改变RIBB原层声明", profile.ID)
+			}
+			beforeBindings = append(beforeBindings, binding.Binding)
+			afterBindings = append(afterBindings, other.Binding)
+		}
+		for n, binding := range beforeBindings {
+			other := afterBindings[n]
+			if binding.SourceKey == (render.LogicalSourceKey{}) || other.SourceKey == (render.LogicalSourceKey{}) || binding.SourceKey == other.SourceKey {
+				t.Fatal("冷建纹理未使用新地图逻辑来源", profile.ID, n)
+			}
+			binding.SourceKey, other.SourceKey = render.LogicalSourceKey{}, render.LogicalSourceKey{}
+			if binding != other {
+				t.Fatal("冷建改变三路纹理内容／采样声明", profile.ID, n)
+			}
 		}
 	}
 	rawTerrain, err := coldDoc.ReadOriginalMember("war3map.w3e")

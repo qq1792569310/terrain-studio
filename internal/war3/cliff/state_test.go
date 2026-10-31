@@ -2,12 +2,74 @@ package cliff
 
 import (
 	"reflect"
+	"runtime"
 	"testing"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
+	t.Run("已付并集工作区不改变默认八MiB及alias边界", func(t *testing.T) {
+		// 只构造state.go的冻结分配票据；正文均为真实分配，不冒地图或模型夹具。
+		const count, shared = 62000, 128
+		beforeBody, afterBody := make([]*[8]byte, count), make([]*[8]byte, count)
+		for i := range beforeBody {
+			beforeBody[i] = new([8]byte)
+			if i < shared {
+				afterBody[i] = beforeBody[i]
+			} else {
+				afterBody[i] = new([8]byte)
+			}
+		}
+		freeze := func(body []*[8]byte) *State {
+			r := &memoryReceipt{allocations: make([]memoryAllocation, 0, len(body)+4)}
+			m := &stateMemory{receipt: r}
+			r.add(allocationOf(m))
+			for _, p := range body {
+				r.add(allocationOf(p))
+			}
+			r.finish()
+			return &State{memory: m}
+		}
+		before, after := freeze(beforeBody), freeze(afterBody)
+		for _, state := range []*State{before, after} {
+			if NewOwnedWorkspaceBytes(nil, state) > OwnedUnionWorkspaceBytes || NewOwnedBytes(nil, state) == ^uint64(0) {
+				t.Fatal("夹具单根不应越默认工作区")
+			}
+		}
+		workspace := NewOwnedWorkspaceBytes(before, after)
+		if workspace <= OwnedUnionWorkspaceBytes || workspace > 24<<20 || NewOwnedBytes(before, after) != ^uint64(0) {
+			t.Fatal("未付并集没有保留八MiB门", workspace)
+		}
+		if _, err := OwnedUnionBytes([]*State{before, after}); err == nil {
+			t.Fatal("默认held入口误取得额外工作区")
+		}
+		want := uint64(unsafe.Sizeof(*after))
+		for _, a := range after.memory.receipt.allocations {
+			want += a.bytes
+		}
+		want -= shared * uint64(unsafe.Sizeof([8]byte{}))
+		if got := NewOwnedBytesWithWorkspace(before, after, workspace); got != want {
+			t.Fatal("已付并集遗漏正文或alias重复收费", got, want)
+		}
+		if NewOwnedBytesWithWorkspace(before, after, workspace-1) != ^uint64(0) || NewOwnedBytesWithWorkspace(before, after, 0) != ^uint64(0) {
+			t.Fatal("少付或小于固定目录的信用未拒绝")
+		}
+		if NewOwnedWorkspaceBytes(before, nil) != 0 || NewOwnedBytesWithWorkspace(before, nil, 0) != 0 {
+			t.Fatal("空后继错误制造并集分配")
+		}
+		overflow := &memoryReceipt{children: make([]*memoryReceipt, 32768)}
+		for i := range overflow.children {
+			overflow.children[i] = &memoryReceipt{}
+		}
+		full := &State{memory: &stateMemory{receipt: overflow}}
+		if NewOwnedWorkspaceBytes(nil, full) != ^uint64(0) || NewOwnedBytesWithWorkspace(nil, full, ^uint64(0)) != ^uint64(0) {
+			t.Fatal("票据表满被无限workspace参数绕过")
+		}
+		runtime.KeepAlive(beforeBody)
+		runtime.KeepAlive(afterBody)
+	})
 	p := KKWEEditorPreviewProfile()
 	p.ColdSeam = false
 	state, s := rcliff(t, 65, 65, Vec2{}, p, []Vec3{{-64, 64, 0}}, []Vec3{{0, 1, 0}}, 1)

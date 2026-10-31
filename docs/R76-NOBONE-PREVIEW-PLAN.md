@@ -64,3 +64,24 @@ profiles为nobone／bone，rawcode R76N／R76B、模型R76/NoBone.mdl／R76/Bone
 沿已实证[R76 off环境](../tmp/r76-preplaced-dead-20261031/root/environment-r0/result-off-r2.json)，授权后每进程完整继承同目录environment.json／tools.json；B父进程首次New-V3Context／Go前亦全量继承，仅TMP／TEMP／GOTMP使用其专属槽。actual GOENV为空、GOPROXY／GOTELEMETRY=off，GOTELEMETRYDIR为本轮telemetry。两个早期探针及mode修正记录保留，不以仅设置环境变量替代actual证据。旧`r76-preplaced-dead-20261031`历史槽保名，tmp上限128MiB（commoncache／bin除外）；EXE／冻结资源／PNG／Save与build-work用新`bin/0.17.50`槽，工具从现记录／PATH发现。
 
 根已审定本批完整实现，产品与共享输入准备可并行；相关输入生成／audit及expected冻结前不得执行验证，集中验证由根执行。维护owner只维护文档，不运行Go／gofmt／测试／工具／产品／Git；其它owner的执行仍以根各自授权为界，不因本条扩权。无文件hash、config读写／stat、原PE新采、清理、派生代理或新框架。原Death调查不恢复成产品任务，NoBone政策不扩大到死亡状态机／桥面承载／自动日时；完整覆盖与视觉未完成，KKWE未启动。
+
+## 6. 2026-10-31追加维护并集的已付工作区修复
+
+第1—5节保形成时13路径／NoBone政策范围。该实现已保存为`d6b1919d367517f76b0e01614d9391d0b6064c7a`；实际r0产品为d6 clean，当前仅app新生命周期测试有合法前置修复：在原四尾窗口内先于Revision2完整三尾暖恢复，再继续Undo／Redo；跨SaveAs不要求逻辑来源键相等，保实际编译／几何／纹理内容检查。[该完整父主CPU修复r2](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-repair-r2/summary.json)已通过，与原CPU-r1九父主32个通过项各保实际来源；fresh race尚未运行。实际构建和当前状态只见施工表，不以test dirty或维护提交替换r0产品来源。
+
+[HTTP main-r0](../tmp/r76-preplaced-dead-20261031/b/http-r0/invoke/main-r0/report/failure.json)在Open／Fog完成后首M失败。[真实live状态](../tmp/r76-preplaced-dead-20261031/root/main-r0-live-state-r0.json)的LastError确认并集workspace8391936B超过默认8MiB的3328B：122932项比固定门122880项多52。schedule已按原24MiB总cap预扣该实际workspace，但内部并集仍用固定8MiB而返回Max哨兵；**Max不是实际正文大小，不能据此认定真实正文超过24MiB**。R75／R76崖块数相同，本次Camera scope不同，不归因NoBone材质，也不冒同输入复现。180秒观察超时不证进程死亡；当时PID260728存活，后因明确产品修复[受控停止](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r0-product-repair/summary.json)，作者Revision1、Save0／PNG0。
+
+### 已付workspace的窄合同
+
+- 原`memoryUnion`、`OwnedUnionBytes`、`NewOwnedBytes`没有grant，仍守8MiB；单根`freezeMemory`、普通作者与Composite边界不变。
+- 新私有`memoryUnionWithWorkspace`只接受本次已付实际workspace；导出`cliff.NewOwnedWorkspaceBytes(before,after *State) uint64`报价／Max，以及`cliff.NewOwnedBytesWithWorkspace(before,after *State,workspaceLimit uint64) uint64`测量／Max。overflow、32768表满、少付及alias规则保留；quote／测量Max仍拒绝，不当正文实数或绕过检查。
+- schedule的checkPeak与最终Retained计算只传本次预检已计入的实际workspace，原24MiB总cap及全部同时持有正文／metadata／Native端点／compact收费保持；不默认提高8MiB常量或传无限授权。
+- Doc只在Maintenance且quote＞8MiB时走新入口：先以`after.Cost().OwnedBytes`作新增正文安全上界，连同bnew／meta、既有Native端点和compact、实际workspace在原32MiB预算内逐项预扣，成功后才分配并集测量；不能先测量再补账。普通作者／Composite不取得此grant，原测量与封存路径不变。
+
+无新State字段／ABI／key／Root数量、预算框架或阈值变化，不改NoBone几何／材质／FX与已冻结source／expected。原8／24／32MiB分别守各自原边界，新增的是已付临时workspace的显式测量接线，不是豁免或统一抬额。
+
+### 追加写集与集中验证
+
+根同意追加A五路径：`internal/war3/cliff/state.go`、`schedule.go`、`state_test.go`；`internal/editdoc/terrain_plan.go`、`terrain_schedule_test.go`。累计白名单18＝原13＋本次5，其余文件不扩。本节／接口／唯一表由维护owner先落，根审定后才授A五路径完整施工；A仅按根off环境做格式／类型编译，不自行运行函数或产品。
+
+本修复单独定向四完整父主、CPU120秒／fresh race360秒：`TestR6CliffHeightCOWFailureAndCheckpoint`（同主新增paid／未付／少1／alias子）、`TestR11TerrainScheduleColdScopeOrderAndPNStages`（Maintenance大并集合法预扣／前缀）、`TestR75TerrainMarkerC0Snapshots`、`TestR25CompositeForwardAtomicStagesAndLeafPolicies`。子项／终态按实际执行收集；原NoBone十父主CPU按来源沿用，fresh race十主与新增四主分别记，**不冒一次十四主全跑**。修复后产品源码改变须新build，再用原冻结受控map走实际HTTP全链；r0产物／失败／停止记录保留，不预填修复成功或新构建来源。无清理／hash／config／原PE新采／派生或其它矩阵。

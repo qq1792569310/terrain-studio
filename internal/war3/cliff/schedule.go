@@ -693,6 +693,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	var pinned *State
 	var borrowed *State
 	var liveBound uint64
+	var paidUnionWorkspace uint64
 	nativeCredit := scheduleNativeCredit{current: before.native}
 	var beforeNative [1]*water.NativePointView
 	beforeNative[0] = before.native
@@ -824,12 +825,13 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if workspace > cap || extra > cap-workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
-		live := memoryUnion(states, []*State{before})
+		live := memoryUnionWithWorkspace(states, []*State{before}, workspace)
 		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace + markerExtra + stateDir
 		if live > cap || meta > cap-live || extra > cap-live-meta {
 			return fault(CapacityExceeded, "schedule-candidate", fmt.Sprintf("真实held阶段/候选与本阶段分配前上界超过预留：cap=%d live=%d meta=%d extra=%d workspace=%d markerExtra=%d nativeOwned=%d heldPrefixCount=%d stateCount=%d entries=%d unionSentinel=%t", cap, live, meta, extra, workspace, markerExtra, nativeCredit.owned, heldPrefixCount, stateCount, memoryUnionEntries(states, []*State{before}), live == math.MaxUint64))
 		}
 		out.PeakBytes = max(out.PeakBytes, live+meta+extra)
+		paidUnionWorkspace = workspace
 		// 下一重体操作在此上界内；下次freeze后以真实仍活分配重基，不能累计流量。
 		liveBound = live + extra - nativeRequested
 		nativeCredit.building = nativeRequested
@@ -1226,7 +1228,15 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	for _, step := range out.Executions {
 		states = append(states, step.Surface)
 	}
-	out.RetainedBytes = memoryUnion(states, []*State{before}) + schedulePatchBytes(out)
+	workspace := memoryUnionWorkspace(states, []*State{before})
+	if workspace > paidUnionWorkspace {
+		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录超出本次已付工作区")
+	}
+	retained := memoryUnionWithWorkspace(states, []*State{before}, workspace)
+	if retained == math.MaxUint64 {
+		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录表满或信用不足")
+	}
+	out.RetainedBytes = retained + schedulePatchBytes(out)
 	return out, nil
 }
 func sealScheduleCoverage(s *State) {

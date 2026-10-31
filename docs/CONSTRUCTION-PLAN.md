@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)13路径与3包10完整父主合同已由根审定，完整实现与共享输入准备并行。覆盖全面第一／视觉大差不差第二，细微可略；R75限定验收保持，完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.49产品r7](../tmp/r75-unit-item-preview-20261031/root/product-build-r7/build-result.json)来源519eb7cf385dc26a76405151062a10dd8dfde5bd＋当时三项dirty，CLI／PE .49／AMD64，21718528B／UTC ticks639290337305044654，source.preserved=true；旧r0—r6及分批验证保各自来源，不用后续验收SHA替代。 |
-| 阶段 | 已授A2／B2／C4整批实现；A编译条件／新父主静态编译通过，B脚本／RC .50静态解析完成，正等C两新主完整交付后根源审保存。r2工具格式／build／generate／audit均exit0，7件输入已首次函数前冻结；这是输入与静态检查通过，不是R76产品／函数／draw验收。 |
-| 基线提交 | 本轮起点9188b2b25ea1f1d164b87859294b86a86b23b3de clean，已保存三条YTlb事实纠错；当前按已审定13路径完整实施。实际.49产品仍519eb7c＋构建当时三dirty，不由本轮维护替代；拟.50无产品构建，旧调查／计划／失败／产物保持。 |
-| 允许的未提交改动 | 已审定A2／C4／B2与正式5稿，按根激活分工完成整批；维护owner只写正式稿，不代改产品。A／B共享输入及复用入口沿各自tmp授权并行准备；不改R75计划／验收、D02／AGENTS，不恢复预置死亡产品方案。 |
-| 本批白名单 | 已审定完整13路径＝A2编译／新纯核主＋C4版本／旧主追加Game正控／两新主＋B2版本接线＋正式5，精确表见[R76](R76-NOBONE-PREVIEW-PLAN.md#4-已审定13路径与测试映射)。`CompileClassic`／`i.modelRequest`均Legacy负控完整保，仅新增正式`i.model`的Game WORLD＋FX正控；10父主／预算不变，额外直接文件须根先授。 |
-| 下一步 | 收齐C两新主与全部13路径，根源审后一次保存计划＋完整实现，再集中3包10父主CPU／race及真实HTTP。复用已冻结r2受控源做公开Open／新帧／聚焦PNG、原DOO作者Z／局部高度UndoRedo、暖资源时钟／Save审计／同EXE冷开；不加GPU大矩阵或新World接口。 |
-| 禁做项 | 当前维护owner不改产品、不运行Go／gofmt／测试／临时工具／产品／Git，仅写已授稿；其它owner沿根各自授权执行。相关输入／expected未生成审计冻结不得验证，不由got回填；计划与完整实现同一检查点，不单独先提交计划。无文件hash／config读写stat／清理／原PE新采／派生或新框架；不改旧封存原件、预算阈值或扩大死亡状态机。 |
-| 待证假设 | WORLD是V3覆盖政策，非471DB0或空MTGC原生行为已证；后者输入来自全局palette。原DotA无本批具名NoBone漏例，YTlb为无Death的LOSBlocker，Life0不证原机可见漏画。CPU不冒draw，HTTP无DOO render.World回读，矩阵由C实际生命周期测试读scene／renderer对象；输入来源已闭，函数与实图仍待证。 |
-| 最近验证 | r2实际输入槽bin/0.17.50/acceptance/r76-nobone-input-r2，[audit](../tmp/r76-preplaced-dead-20261031/a/nobone-input-audit-r2.json)passed=true、[首次函数前冻结](../tmp/r76-preplaced-dead-20261031/root/input-freeze-r0.json)7件；map10033987B，R76N／R76B Bone0／1、Node3／4、Skin1／2、GEOS各2，frame250／750／global0／paused。r0编译签名／r1 SLK一基索引工具失败原件保留。off-r2环境沿用，CPU120秒／race360秒及真实HTTP未验；tmp128MiB排除commoncache／bin，R75结果／纠错保持，清理0。 |
+| 轮次 | [R76 Game无BONE WORLD预览政策](R76-NOBONE-PREVIEW-PLAN.md)原13路径已保存；实际首M阻断后追加[已付并集workspace修复](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)，累计18路径。覆盖全面第一／视觉大差不差第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.50产品r0](../tmp/r76-preplaced-dead-20261031/root/product-build-r0/build-result.json)来源d6b1919d367517f76b0e01614d9391d0b6064c7a clean，CLI／PE .50／AMD64，21718528B／UTC ticks639290386676217529，source.preserved=true。app测试dirty不替换该来源；本次产品修复后须新build，不能沿r0冒修复通过。 |
+| 阶段 | 原13路径d6已保存，新增A5完整实现与新app测试修复已齐；根待源审保存新增检查点，再集中新增四主CPU／fresh race、原十主首次race、新build及原受控图HTTP重验。A仅off格式与cliff／editdoc编译通过，未函数／产品；实际r0首M失败及8MiB工作区Max哨兵原件保持，不冒新通过。 |
+| 基线提交 | 原NoBone实现／生产r0为d6b1919d367517f76b0e01614d9391d0b6064c7a clean；当前起点另有唯一app新test合法修复dirty，保原四尾窗与跨SaveAs逻辑键差异／内容一致。补授文档不替换任何已验来源；旧9188起点、r2输入及失败产物保持。 |
+| 允许的未提交改动 | 当前9条dirty＝docs3＋internal/app/nobone_preview_r76_test.go合法修复1＋已交A5；根限定源审保存。维护owner仅维护现行文档，不动产品／R75封存／D02／AGENTS，不增文件或扩大18累计白名单。 |
+| 本批白名单 | 累计18＝原13＋cliff/state.go／schedule.go／state_test.go、editdoc/terrain_plan.go／terrain_schedule_test.go五路径，详[R76 §6](R76-NOBONE-PREVIEW-PLAN.md#6-2026-10-31追加维护并集的已付工作区修复)。无新State字段／ABI／key／Root数量／框架；旧无grant接口8MiB、schedule总24MiB、Doc总32MiB不抬。 |
+| 下一步 | 根源审并保存上述9条dirty的新增检查点，再集中新增四完整父主CPU／fresh race及原NoBone十主首次race，分批记录不冒一次十四主。源码改变须新build，再用原r2受控map走公开新帧／聚焦PNG、局部UndoRedo／暖资源时钟／Save审计／同EXE冷开；不预填SHA，不加GPU矩阵或新World接口。 |
+| 禁做项 | 当前维护owner不改产品、不运行Go／格式／测试／工具／产品／Git；A仅获授后off格式／类型编译，根集中函数与产品。无config读写stat／hash／清理／原PE新采／派生；不抬8／24／32MiB、不省根或改scope，不改旧r0／失败／冻结expected。 |
+| 待证假设 | 并集已付workspace接线须闭schedule与Doc两段；普通作者／Composite、单根freezeMemory原边界不变。R75／R76崖块数相同而Camera scope不同，不把该阻断归因NoBone材质或冒同输入复现。WORLD仍为V3政策，CPU不冒draw、HTTP无render.World回读，真实HTTP闭环未完成。 |
+| 最近验证 | 原[CPU-r1](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-r1/summary.json)中九父主32个通过项保源，整体失败原件保留；app整主[CPU修复r2](../tmp/r76-preplaced-dead-20261031/root/runs/r76-cpu-repair-r2/summary.json)pass，十主CPU分批沿用，fresh race未跑。PID260728当时活，后因产品修复[严格Stop](../tmp/r76-preplaced-dead-20261031/b/http-r0/stop/r76-main-r0-product-repair/summary.json)identity／session核同且terminated，作者rev1／Save0／PNG0。r2输入／off环境沿用，新增四主CPU120秒／race360秒待验，清理0。 |
 
 ## 本次维护更正记录
 

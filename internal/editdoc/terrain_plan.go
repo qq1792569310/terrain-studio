@@ -998,7 +998,14 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		}
 		meta += markerTraceMetadataBytes(p.markerTrace)
 	}
-	snew := cliff.NewOwnedBytes(r.surface, p.surface.Next)
+	var workspace, snew uint64
+	if p.info.EventKind == TerrainEventMaintenance && p.composite == nil {
+		workspace = cliff.NewOwnedWorkspaceBytes(r.surface, p.surface.Next)
+	}
+	paidWorkspace := workspace > cliff.OwnedUnionWorkspaceBytes
+	if !paidWorkspace {
+		snew = cliff.NewOwnedBytes(r.surface, p.surface.Next)
+	}
 	if p.composite != nil {
 		states := []*cliff.State{r.surface}
 		for _, s := range p.stages {
@@ -1032,11 +1039,31 @@ func (d *Document) sealTerrainBudget(p *TerrainPlan) error {
 		}
 		bnew = n - r.blight.Info().Cost.OwnedBytes
 	}
+	nativeExtra := uint64(0)
+	if paidWorkspace {
+		// 整个After是新增正文的安全上界；先付目录及真实端点，再分配并集map。
+		upper := p.surface.Next.Cost().OwnedBytes
+		cap := r.limits.MaxTraceBytes
+		if d.batchRetained > cap {
+			return ErrHistoryBudget
+		}
+		cap -= d.batchRetained
+		if upper > cap || bnew > cap-upper || meta > cap-upper-bnew || workspace > cap-upper-bnew-meta {
+			return ErrHistoryBudget
+		}
+		if p.nativeBefore != nil && p.nativeAfter != nil {
+			var e error
+			nativeExtra, e = d.sealTerrainNativeBudget(p, upper+bnew+meta+workspace)
+			if e != nil {
+				return e
+			}
+		}
+		snew = cliff.NewOwnedBytesWithWorkspace(r.surface, p.surface.Next, workspace)
+	}
 	if snew > r.limits.MaxTraceBytes || bnew > r.limits.MaxTraceBytes-snew || meta > r.limits.MaxTraceBytes-snew-bnew {
 		return ErrHistoryBudget
 	}
-	nativeExtra := uint64(0)
-	if p.nativeBefore != nil && p.nativeAfter != nil {
+	if !paidWorkspace && p.nativeBefore != nil && p.nativeAfter != nil {
 		var e error
 		nativeExtra, e = d.sealTerrainNativeBudget(p, snew+bnew+meta)
 		if e != nil {

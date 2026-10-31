@@ -697,8 +697,12 @@ func layerMemory(s *special.LayerState, mask uint8) *memoryReceipt {
 
 // 并集只遍历冻结的分配票据/目录，不重新导出模型或扫描作者7B。
 func memoryUnion(states []*State, exclude []*State) uint64 {
+	return memoryUnionWithWorkspace(states, exclude, OwnedUnionWorkspaceBytes)
+}
+
+func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) uint64 {
 	entries := memoryUnionEntries(states, exclude)
-	if entries > (OwnedUnionWorkspaceBytes-(1<<19))/64 {
+	if grant < 1<<19 || entries > (grant-(1<<19))/64 {
 		return ^uint64(0)
 	}
 	seen := make(map[memoryAllocation]bool, entries)
@@ -817,6 +821,22 @@ func NewOwnedBytes(before, after *State) uint64 {
 		return 0
 	}
 	return memoryUnion([]*State{after}, []*State{before})
+}
+
+// 只报价冻结票据并集的临时目录；表满或算术溢出仍返回Max哨兵。
+func NewOwnedWorkspaceBytes(before, after *State) uint64 {
+	if after == nil {
+		return 0
+	}
+	return memoryUnionWorkspace([]*State{after}, []*State{before})
+}
+
+// 调用方须先将实际quote和全部同时持有量纳入预算，本入口不授予额度。
+func NewOwnedBytesWithWorkspace(before, after *State, workspaceLimit uint64) uint64 {
+	if after == nil {
+		return 0
+	}
+	return memoryUnionWithWorkspace([]*State{after}, []*State{before}, workspaceLimit)
 }
 
 // 冻结时已缓存每块导出长度，报价不遍历GEOS节点、更不复制正文。
