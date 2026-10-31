@@ -51,7 +51,13 @@ func (i *importer) texture(name string, flags uint32) (render.AssetKey, error) {
 	return key, nil
 }
 
+// textureContentError标明源纹理正文、头或级表本身不可解；预算、上下文与来源错误不包此类型。
+type textureContentError struct{ error }
+
+func (e textureContentError) Unwrap() error { return e.error }
+
 // 原BLP的连续有效mip逐层保留；缺失尾部合法，空洞/半声明/坏正文仍拒绝。
+// 原7BEA60按头宽高折半到1×1计逻辑级数，之后的表项从不读取，这里同样不解码不校验。
 func textureLevels(name string, data []byte, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
 	if len(stages) > 1 {
 		return nil, errors.New("纹理解码只能有一个候选信用")
@@ -62,10 +68,17 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 	}
 	decode := func(level int, native bool) (*blp.Image, error) {
 		run := func() (*blp.Image, error) {
+			var image *blp.Image
+			var err error
 			if native {
-				return blp.DecodeNativeMip(data, level)
+				image, err = blp.DecodeNativeMip(data, level)
+			} else {
+				image, err = texture.Decode(name, data)
 			}
-			return texture.Decode(name, data)
+			if err != nil {
+				return nil, textureContentError{err}
+			}
+			return image, nil
 		}
 		if stage == nil {
 			return run()
@@ -100,22 +113,23 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 		return levels, nil
 	}
 	if len(data) < 156 || string(data[:4]) != "BLP1" {
-		return nil, errors.New("普通纹理仅支持BLP1原mip")
+		return nil, textureContentError{errors.New("普通纹理仅支持BLP1原mip")}
 	}
 	missing := false
 	total := uint64(len(first.Pix))
 	width, height := first.Width, first.Height
-	for level := 1; level < 16; level++ {
+	// 真实地图常在1×1之后另写重复/垃圾表项（buildings2.blp、Gargoyle.blp），原生不读；
+	// 级数到1×1为止，缺席的级仍照常折半，保持与原逻辑级号一致。
+	for level := 1; level < 16 && (width > 1 || height > 1); level++ {
+		width, height = max(1, width/2), max(1, height/2)
 		offset, size := binary.LittleEndian.Uint32(data[28+level*4:]), binary.LittleEndian.Uint32(data[92+level*4:])
 		if offset == 0 && size == 0 {
 			missing = true
 			continue
 		}
 		if missing || offset == 0 || size == 0 {
-			return nil, fmt.Errorf("BLP mip %d缺失后再现或偏移长度不成对", level)
+			return nil, textureContentError{fmt.Errorf("BLP mip %d缺失后再现或偏移长度不成对", level)}
 		}
-		terminalTail := width == 1 && height == 1
-		width, height = max(1, width/2), max(1, height/2)
 		want := uint64(width) * uint64(height) * 4
 		if total+want > 128<<20 {
 			return nil, errors.New("普通纹理mip总正文超过128MiB")
@@ -125,16 +139,7 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 			return nil, err
 		}
 		if image.Width != width || image.Height != height || uint64(len(image.Pix)) != want {
-			return nil, fmt.Errorf("BLP mip %d尺寸或正文不符", level)
-		}
-		// BLP固定表可以重复声明1×1；真实地图覆盖也存在独立正文副本。
-		// 仍完整解码校验这些尾项，但GPU级数止于首个1×1，不能上传冗余级
-		// 或用尾项覆盖有效终级。渲染身份只包含实际可采样的层。
-		if terminalTail {
-			if stage != nil {
-				stage.release(uint64(cap(image.Pix)))
-			}
-			continue
+			return nil, textureContentError{fmt.Errorf("BLP mip %d尺寸或正文不符", level)}
 		}
 		levels = append(levels, rendering.TextureMipRGBA{Width: uint32(width), Height: uint32(height), Pixels: image.Pix})
 		total += want

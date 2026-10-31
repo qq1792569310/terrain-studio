@@ -3,6 +3,7 @@ package mdx
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -43,9 +44,6 @@ func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, 
 	if m.skinError != nil {
 		return nil, m.skinError
 	}
-	if m.classicNormalError != nil {
-		return nil, m.classicNormalError
-	}
 	if m.textureAnimationError != nil {
 		return nil, m.textureAnimationError
 	}
@@ -61,7 +59,7 @@ func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, 
 	}
 	d := &ClassicDefinition{}
 	d.info = ClassicDefinitionInfo{Key: classicNodeKey(classicScalarKey(source, options, domain, scalar), node), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
-		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, NodeDomain: node, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
+		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, NodeDomain: node, SourceNormalsRepaired: m.classicNormalError != nil, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
 		SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255)}
 	d.info.Dependencies = ClassicDependencies{PRE2: m.HasParticleEmitters2(), PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0,
 		Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}
@@ -144,9 +142,10 @@ func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, 
 		d.geometry.Identities = append(d.geometry.Identities, id)
 	}
 	d.geometry.Textures = append([]Texture(nil), m.Textures...)
-	textureLayers := make([][]uint32, len(m.Textures))
+	// 原6F13CA00按层TextureID直接取TEXS句柄、不校验上界；正越界仍发布该层，负值保持拒绝。
+	textureLayers := map[int32][]uint32{}
 	addTexture := func(id int32, layerID uint32) error {
-		if id < 0 || int64(id) >= int64(len(m.Textures)) {
+		if id < 0 {
 			return fmt.Errorf("层%d的TextureID %d越界", layerID, id)
 		}
 		refs := textureLayers[id]
@@ -188,10 +187,17 @@ func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, 
 		}
 		d.geometry.Materials = append(d.geometry.Materials, out)
 	}
-	for id, refs := range textureLayers {
-		if len(refs) > 0 {
-			d.textures = append(d.textures, ClassicTextureRequirement{TextureID: uint32(id), Source: m.Textures[id], ReferencedBy: refs})
+	ids := make([]int32, 0, len(textureLayers))
+	for id := range textureLayers {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		requirement := ClassicTextureRequirement{TextureID: uint32(id), OutsideTEXS: int64(id) >= int64(len(m.Textures)), ReferencedBy: textureLayers[id]}
+		if !requirement.OutsideTEXS {
+			requirement.Source = m.Textures[id]
 		}
+		d.textures = append(d.textures, requirement)
 	}
 	for i, t := range m.TextureAnimations {
 		if t.err != nil {

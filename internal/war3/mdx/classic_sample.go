@@ -151,7 +151,7 @@ func (s *ClassicSampler) Sample(input ClassicSampleInput) (ClassicSample, error)
 				alpha = classicClamp(d.publicationVector(state.alpha, input, [3]float32{1})[0])
 			}
 			texture := d.publicationTexture(state.texture, input, layer.TextureID)
-			if !gameScalar && !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) {
+			if !gameScalar && !classicFinite(alpha) || texture < 0 || int64(texture) >= int64(len(d.geometry.Textures)) && !d.outsideTEXS(texture) {
 				return ClassicSample{}, fmt.Errorf("层%d采样alpha/贴图无效", layer.ID)
 			}
 			visibility := classicPackMaterialUnit(alpha, gameMaterial)

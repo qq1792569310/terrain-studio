@@ -51,8 +51,8 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	if err = m.gameSourceVersionError(options.Format); err != nil {
 		return out, err
 	}
-	// 缓存下来的结构错误须先消费，不能以没有成功发布的记录当作缺段。
-	for _, sourceErr := range []error{m.skinError, m.classicNormalError, m.textureAnimationError} {
+	// 缓存下来的结构错误须先消费，不能以没有成功发布的记录当作缺段；源法线修复只记入Classic Info。
+	for _, sourceErr := range []error{m.skinError, m.textureAnimationError} {
 		if sourceErr != nil {
 			return out, sourceErr
 		}

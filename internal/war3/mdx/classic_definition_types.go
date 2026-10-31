@@ -52,6 +52,7 @@ type ClassicDefinitionInfo struct {
 	MaterialDomain                                   ClassicMaterialDomain
 	ScalarDomain                                     ClassicScalarDomain
 	NodeDomain                                       ClassicNodeDomain
+	SourceNormalsRepaired                            bool // 源NRMS缺失或含非有限值，已由三角形重建（V3政策，待原生证）；占原填充字节。
 	SourceVersion                                    uint32
 	GeosetCount, MaterialCount, LayerCount           uint32
 	SourceNodeCount, VisualNodeCount, BoneCount      uint32
@@ -82,6 +83,7 @@ type ClassicSequenceInfo struct {
 
 type ClassicTextureRequirement struct {
 	TextureID    uint32
+	OutsideTEXS  bool // 层TextureID超出TEXS：原6F13CA00不校验即按索引取句柄；Source为空，由资源层绑定替代纹理。
 	Source       Texture
 	ReferencedBy []uint32
 }

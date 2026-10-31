@@ -832,7 +832,7 @@ func modelTextureHeaderQuote(name string, raw []byte, level int) (modelTextureQu
 func (s *modelPreparationStage) textureLevel(name string, raw []byte, level int, decode func() (*blp.Image, error)) (*blp.Image, error) {
 	q, e := modelTextureHeaderQuote(name, raw, level)
 	if e != nil {
-		return nil, e
+		return nil, textureContentError{e}
 	}
 	peak, e := modelSum(q.Retained, q.Workspace, 256)
 	if e != nil {

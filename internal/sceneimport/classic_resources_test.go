@@ -218,14 +218,16 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	files := r3ModelFiles()
 	files[`a.tga`] = r2TGA(1, 1, []byte{12, 34, 56, 255})
 	i, _ := r3Importer(files)
-	key, _, err := i.classicTexture("a.BLP", 0, 2, 0)
+	key, _, _, err := i.classicTexture("a.BLP", 0, 2, 0)
 	if err != nil || i.textures[key].Levels[0].Width != 1 || i.textures[key].Levels[0].Pixels[0] != 12 {
 		t.Fatal("普通加载没有按TGA再BLP真实顺序", err)
 	}
 	files[`a.tga`] = []byte("broken")
 	i, _ = r3Importer(files)
-	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); err == nil {
-		t.Fatal("坏TGA被BLP掩盖")
+	// R81起坏TGA按原197F80换默认纹理：照画替代并记坏读，但仍不得被同名BLP掩盖。
+	key, _, note, err := i.classicTexture("a.blp", 0, 2, 0)
+	if err != nil || !strings.Contains(note, "a.tga") || !strings.Contains(note, "坏读") || len(i.textures[key].Levels) != 1 || i.textures[key].Levels[0].Pixels[0] != 255 {
+		t.Fatal("坏TGA未按坏读替代或被BLP掩盖", note, err)
 	}
 	delete(files, `a.tga`)
 	delete(files, `c.blp`)
@@ -239,7 +241,7 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	mapSource := &r3MapReadFailure{err: bad}
 	i = &importer{ctx: context.Background(), doc: mapSource, game: game, textures: map[render.AssetKey]render.TextureAsset{}}
 	var readError *ResourceReadError
-	if _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.tga" || mapSource.sizeCalls != 1 || mapSource.readCalls != 1 || game.reads != 0 {
+	if _, _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.tga" || mapSource.sizeCalls != 1 || mapSource.readCalls != 1 || game.reads != 0 {
 		t.Fatal("坏地图覆盖被客户端掩盖", err)
 	}
 }

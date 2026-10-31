@@ -12,7 +12,7 @@ import (
 )
 
 // 源层身份、原TEXS与实际选中纹理分域；不借PRE2的emitter own替换规则。
-func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Profile, canonical *bytes.Buffer) ([]render.RibbonTextureBinding, error) {
+func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Profile, canonical *bytes.Buffer, mark func(feature, detail string)) ([]render.RibbonTextureBinding, error) {
 	info := definition.Info()
 	n, e := modelMul(uint64(info.LayerCount), uint64(unsafe.Sizeof(mdx.RibbonTextureRequirement{}))+uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))+256)
 	if e != nil {
@@ -80,9 +80,12 @@ func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Pro
 		if e != nil {
 			return nil, e
 		}
-		texture, source, e := i.classicTexture(name, requirement.RawSamplerFlags, flags, requirement.ReplaceableID)
+		texture, source, note, e := i.classicTexture(name, requirement.RawSamplerFlags, flags, requirement.ReplaceableID)
 		if e != nil {
 			return nil, e
+		}
+		if note != "" {
+			mark("模型贴图坏读替代", "RIBB "+note)
 		}
 		var identity bytes.Buffer
 		identity.WriteString("R16-ribbon-source-layer-texture-v1\x00")

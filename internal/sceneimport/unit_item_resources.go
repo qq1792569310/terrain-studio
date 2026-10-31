@@ -392,6 +392,10 @@ func resolveUnitItem(v units.Placement, unitData, unitUI, itemData *slk.Table, u
 	if err != nil {
 		return e, "", err
 	}
+	if _, modified := findModification(mods, v.TypeID, modelField); modified && nonePath(modelBasename(path)) {
+		// 物编显式写空串或只写扩展名（马甲/视野单位惯例），原值即无模型，不回落基础UnitUI（V3政策，待原生证）。
+		return e, "", fmt.Errorf("%s物编%s显式为空模型%q，按原值不装模型", id, modelField, path)
+	}
 	if nonePath(path) {
 		return e, "", fmt.Errorf("%s缺少主模型file", id)
 	}

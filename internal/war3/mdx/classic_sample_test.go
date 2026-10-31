@@ -177,8 +177,13 @@ func TestR3ClassicDefinitionGroupBoundsAndSourceNormalSafety(t *testing.T) {
 			break
 		}
 	}
-	if _, e := CompileClassic(raw, ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8}); e == nil {
-		t.Fatal("把NaN源法线的旧预览修复冒作native正常定义")
+	// R81起坏源法线按三角形修复后照画，但Info须标明修复，不冒原法线。
+	repaired, e := CompileClassic(raw, ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8})
+	if e != nil || !repaired.Info().SourceNormalsRepaired || !classicFinite(repaired.ExportGeometry().Geosets[0].Normals...) {
+		t.Fatal("NaN源法线未修复照画或未标明修复", e)
+	}
+	if d.Info().SourceNormalsRepaired {
+		t.Fatal("合法源法线被误标修复")
 	}
 }
 

@@ -1,0 +1,74 @@
+# R81：加载容错——局部坏资源不再丢整个对象
+
+2026-11-01。起点4fd30cd，分支codex/r81-robust。本文与实现同检查点保存：实现与直接CPU测试已完成，race、产品构建、HTTP及GPU由根集中执行，不预填通过；不改版本三处。阶段状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 1. 范围
+
+输入为根用临时调查程序（`tmp/survey-r78/main.go`）冷准备约40张真实地图得到的失败清单。七项按影响处理：BLP 1×1后表项、层TextureID越界、PRE2参数、源法线、mip声明、地图`TerrainArt\Terrain.slk`、单位主模型路径。原则是贴近原生、每项最小改动、不加防御分支；“缺失／稀疏／坏读／坏值”保持如实，只是局部坏资源不再拒整个对象或整张图。
+
+不处理：受保护地图缺W3E（“原包没有该成员”）、死亡对象状态机、可视事件、编辑器标记。
+
+## 2. 逐项根因与裁决
+
+| # | 现象（前） | 根因 | 原生依据 | 裁决 |
+|---|---|---|---|---|
+| 1／5 | buildings2.blp“JPEG缺SOI”拒building2.mdx（109摆放）；Mayoi_G／sonicskn／wea／HighElfArcher／Ranger／HeroPitlord／Gargoyle／npc_mx_hfjd_10“mip声明越界／缺失后再现” | 全部坏项都在头宽高折半到1×1**之后**：512²的buildings2在mip10/11写0xD9填充，128²的Gargoyle在mip8写随机字节，其余为1×1之后的半声明或越界。V3仍逐项解码校验这些尾项 | 原`7BEA60`按头宽高折半到1×1计逻辑级数，`7BF9AC`级号≥count返回0，之后表项从不读取（[textures_engine §2/§4](../../../war3dll/work15_model_format_engine/notes/textures_engine.md)）。真实JPEG头/扫描布局正常，可解 | **原生**：`textureLevels`级数止于1×1；缺席级仍照常折半保持级号。级数内空洞仍是坏值并拒 |
+| 1 | 正文确实不可解时整件拒载 | 贴图解码失败直接上抛 | 原回调`197ED0/197F80`解码失败换默认纹理并记“replaced with default”（[work59 §1](../../../war3dll/work59_png_texture/docs/00-结论汇总.md)） | **V3政策，待原生证**：正文／头／级表不可解（`textureContentError`）时绑定1×1不透明白替代，模型照画，诊断“模型贴图坏读替代”。缺失、地图坏读I/O、预算仍按原拒 |
+| 2 | LampPillar2.mdx“层1的TextureID 1越界”拒整件（17摆放） | TEXS只1条，第二材质层TextureID=1；编译期越界即拒 | 原`6F13CA00`按`4*TextureID+base`直接取句柄，不校验上界；原生对层字段无整件硬失败（[373 §1](../../../war3dll/work37_native_vs_kaiju_render/docs/373-RenderMode-FilterMode-Shading原生语义与V3硬失败门对照.md)、[r72原件](../../../war3dll/work37_native_vs_kaiju_render/evidence/r72/rendermode-filtermode-shading-native.txt)） | **V3政策，待原生证**：正越界层照发布，冷需求标`OutsideTEXS`，资源层绑定同一1×1白替代（D3D固定管线未绑纹理的stage读作白），诊断“模型源值替代（坏值）”。负值仍拒 |
+| 3 | zsw_SMHCA (8)“寿命、图集或分段参数无效”（15）；tx_NEWABG (27)“PRE2材质/头尾模式”（4） | 前者Time=3（另见Moon_zhiwu Time=2），后者PRE2#0 HeadOrTail=1698164 | 原`13E0F0`把Time×LifeSpan直接作两段切点、不钳；HeadOrTail只有0/1/2调`19F010`，其余不调，保基类`19CC60`默认`flags|6`即仅头部、TailLength=1.0（[pre2-from-mdx](../../../war3dll/work15_model_format_engine/particle_evidence/pre2-from-mdx.json)、[base-constructor](../../../war3dll/work15_model_format_engine/particle_evidence/pre2-base-constructor.json)、[head-tail-setter](../../../war3dll/work15_model_format_engine/particle_evidence/pre2-head-tail-setter.json)） | **原生**：去掉Time∈[0,1]门，照原式编译（后段不可达或负跨度与原生一致）；HeadOrTail>2按原默认仅头部、TailLength=1。原值由原生正常消费，不记诊断 |
+| 4 | 原版PillarsRuined.mdx“GEOS0源法线缺失或含非有限值”（14）；busiwufu zhuangshiwuer (19)（1） | war3.mpq原件五个GEOS的NRMS计数均为0；旧政策拒绝修复后的法线 | 原GEOS解析只按固定序校验子块tag，不校验NRMS计数或数值（[mdx_chunks_engine §2.8](../../../war3dll/work15_model_format_engine/notes/mdx_chunks_engine.md)）；暴雪原件在原生正常显示 | **V3政策，待原生证**：沿已有修复（三角形法线，无相邻面取(0,0,1)）照画；`ClassicDefinitionInfo.SourceNormalsRepaired`标明，诊断“模型源法线修复”，不冒原法线 |
+| 6 | F177E9C7／0F3A5842／C39F6F4C／87D32F77整图失败：“Terrain.slk（来源map）坏读” | 这四图的(listfile)或UnitUI.slk有重复散列，快照路径不可用，退回单名核实；`OpenFileEx`返回`ERROR_FILE_NOT_FOUND`时被当成坏读 | 直接解密四图原哈希表全表扫描：均无`TerrainArt\Terrain.slk`散列（也无CliffTypes.slk）；listfile条目只是残留名。按名称散列未命中即本归档无此成员，归档链进入客户端 | **原生**：单名核实中`ERROR_FILE_NOT_FOUND`为“本归档无此成员”，交下一归档；其它打开错误仍是坏读 |
+| 7 | B351B5BF etol“缺少主模型file”（8）；DotA nshp（1）与ewsp系“模型缺失.mdl”（10） | 不是解析bug：w3u把umdl显式写""或".mdl"（同条清空影子、建造、科技，HP 10⁹、Avul），是马甲／视野单位惯例 | umdl的UnitMetaData canBeEmpty=0；运行时字段读取命中修改记录即用其值（[work49 unit_mods §3/§4](../../../war3dll/work49_unit_ability_objdata/notes/unit_mods.md)）；模型源为0时直接返回、无默认模型（[359](../../../war3dll/work37_native_vs_kaiju_render/docs/359-附件E1选源语义.md)，附件同类入口） | **V3政策，待原生证**：保持不装模型，只把原因改写为“物编umdl显式为空模型”，不再报成表内缺file或资源缺失 |
+
+## 3. 改动文件
+
+| 文件 | 改动 |
+|---|---|
+| internal/war3/mdx/classic_compile.go | 正越界层TextureID入冷需求（map＋排序，避免巨型索引分配）；去源法线拒绝，写`SourceNormalsRepaired` |
+| internal/war3/mdx/classic_definition_types.go | `ClassicTextureRequirement.OutsideTEXS`、`ClassicDefinitionInfo.SourceNormalsRepaired`（占原填充字节，Info仍184B） |
+| internal/war3/mdx/classic_definition.go／classic_sample.go | `outsideTEXS`查询；采样只放行冷登记过的越界值 |
+| internal/war3/mdx/game_model_compile.go／mdx.go | Game聚合同样不因源法线修复拒绝；字段注释 |
+| internal/war3/mdx/pre2_definition.go | 去Time区间门；HeadOrTail>2原默认；FilterMode>4仍未支持 |
+| internal/sceneimport/assets.go／model_budget.go | 级数止于1×1；`textureContentError`标正文不可解 |
+| internal/sceneimport/texture_substitute.go（新） | 1×1白替代纹理与越界层绑定 |
+| internal/sceneimport/classic_resources.go／pre2_resources.go／ribbon_resources.go | `classicTexture`多返回替代说明；三处消费者记诊断；越界层与法线修复记诊断 |
+| internal/sceneimport/unit_item_resources.go | 物编显式空模型原因 |
+| internal/stormlib/named_members.go | 单名核实`ERROR_FILE_NOT_FOUND`为本归档无此成员 |
+
+## 4. 测试
+
+新`internal/war3/mdx/load_robustness_r81_test.go`（越界层编译与采样、空NRMS修复且两编译路径一致、Time>1原式切点与运行、HeadOrTail>2原默认及FilterMode>4仍拒）；新`internal/sceneimport/load_robustness_r81_test.go`（1×1后填充表项不读而级内空洞仍坏值、不可解贴图替代且缺失仍拒、KMTF越界层替代、坏法线诊断、物编空模型原因）。三个旧测试编码的旧政策正是本轮反转项，原地改为新断言：`TestR3ClassicDefinitionGroupBoundsAndSourceNormalSafety`、`TestSceneImportIgnoresMalformedTableAfterNativeOnePixelLevel`（原RejectsMalformedOnePixelMipTail）、`TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct`（坏TGA改为坏读替代，仍不被BLP掩盖）。
+
+## 5. 真实地图前后
+
+前为根调查原件（`tmp/survey-r78/out1~3.txt`、`out4913.txt`），后为本分支同程序重跑（原件`tmp/wt/r81-robust-temp/after-*.txt`、逐图对比`compare.txt`）。列为models/objects，及“摆放未显示／场景未显示／单位未就绪”计数。
+
+| 图 | 前 | 后 | 未显示 前→后 | 剩余 |
+|---|---|---|---|---|
+| 0D736B6F | 213/15308 | 219/15440 | 126/16/14→0/8/8 | 8编辑器标记 |
+| 4913CAE9 | 230/5513 | 235/5532 | 89/27/17→75/21/12 | 死亡状态、标记；Moon_zhiwu过PRE2后撞256MiB模型冷预算 |
+| 3F515EEB | 320/4696 | 322/4715 | 19/2/0→0/0/0 | — |
+| 984DBE97 | 87/1439 | 89/1440 | 0/11/11→0/10/10 | 10编辑器标记 |
+| busiwufu_base | 50/631 | 51/632 | 1/1/0→0/0/0 | — |
+| F177E9C7／0F3A5842／C39F6F4C／87D32F77 | 整图失败 | 5/584、227/3381、209/3001、297/7216 | →0/0/0 | — |
+| B351B5BF／DotA | 157/2986、141/5331 | 不变 | 不变 | 原因改为物编显式空模型 |
+
+其余27张已准备图计数逐项不变；4张受保护W3E图仍“原包没有该成员”。三张含替代/修复的图另经`render.NewModelRecoveryState`冷CPU接纳（0D736B6F、4913CAE9、busiwufu_base），未做GPU。
+
+直接相关旧测试中，`TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene`（Game标量结果缺失）、`TestR41SceneGamePRE2VisibilityViews`／`TestR39`／`TestR40`（独立oracle在worktree的`tmp/`下不存在）、`TestR29`／`TestR30`／`TestR34`（ClassicDefinition等布局常量560/728与实际568/128不符）以`go test -overlay`把本轮文件换回HEAD原文复核，失败信息与数值逐字相同，属基线既有漂移，非本轮回归；`ClassicDefinitionInfo`前后均为184B。
+
+## 6. 缺证请求
+
+1. 默认纹理：`197ED0/197F80`失败分支`sub_6F1941B0(0)`得到的默认纹理像素（颜色／尺寸／alpha）及实际绘制；V3暂用1×1不透明白。
+2. 越界层：`6F13CA00`读`TEXS[TextureID]`越界时句柄数组尾部内容，及该层在D3D9绘制为“未绑纹理stage”还是跳过；样本rpg\0D736B6F的war3mapImported\LampPillar2.mdx第二GEOS原生截图。
+3. 源法线：NRMS计数0时原顶点缓冲法线取值与光照效果；样本war3.mpq的PillarsRuined.mdx原生截图。
+4. 单位空模型：游戏侧CUnitUI装载对w3u umdl=""／".mdl"是否回落基础UnitUI file；样本DotA ewsp系与B351B5BF etol。
+5. PRE2 FilterMode>4：原零材质（mode0、无disable位）的实际绘制；V3仍拒，未见真实样本。
+
+## 7. 已知缺口
+
+- 明确缺失的贴图仍拒整件（原生同样换默认纹理），本轮调查未见此类样本，未改。
+- PRE2 LifeSpan<0或Rows／Columns为0仍拒整个PRE2（原生会除零），未见真实样本，未做逐发射器停用。
+- BLP头hasMips=0时原生只读首级，V3仍读已声明级；未见真实失败。
+- 含替代或修复诊断的模型沿现`modelConsumer`规则不可编辑（显示不受影响）。
+- 4913CAE9的Moon_zhiwu单位撞联合模型冷预算（需269122053，上限268435456），属预算常量，未改。

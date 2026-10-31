@@ -132,6 +132,16 @@ func (d *ClassicDefinition) TextureRequirements() []ClassicTextureRequirement {
 }
 func (d *ClassicDefinition) ExportGeometry() ClassicGeometry { return cloneClassicGeometry(d.geometry) }
 
+// 只有冷编译登记过的越界层TextureID可被采样；未登记的越界值仍是坏样本。
+func (d *ClassicDefinition) outsideTEXS(id int32) bool {
+	for _, r := range d.textures {
+		if r.OutsideTEXS && r.TextureID == uint32(id) {
+			return true
+		}
+	}
+	return false
+}
+
 func cloneClassicGeometry(in ClassicGeometry) ClassicGeometry {
 	out := in
 	out.Identities = append([]ClassicNodeIdentity(nil), in.Identities...)

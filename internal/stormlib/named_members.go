@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"syscall"
 )
 
 // HasNamedMemberByFileInfo 仅在经典归档的整表快照不可用时核实一个名字。
@@ -19,6 +20,11 @@ func (l *Lib) HasNamedMemberByFileInfo(h Handle, name string) (named bool, err e
 		return false, ErrNamedMemberUnverifiable
 	}
 	file, err := l.OpenFileEx(h, name, SFileOpenFromMpq)
+	if errors.Is(err, syscall.ERROR_FILE_NOT_FOUND) {
+		// 原生按名称散列查找未命中即本归档无此成员（与Storm归档链同语义），交由下一归档；
+		// 保护图常见：(listfile)写了名字而哈希表根本没有该散列。
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("stormlib: 打开名称核实成员 %q：%w", name, err)
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 // 每源emitter独立绑定；own ReplaceableID不改写TEXS声明或借主网格目录。
-func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile, canonical *bytes.Buffer) ([]render.PRE2TextureBinding, error) {
+func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile, canonical *bytes.Buffer, mark func(feature, detail string)) ([]render.PRE2TextureBinding, error) {
 	bindings := make(map[uint32]render.ModelTextureBinding)
 	for _, requirement := range definition.PRE2TextureRequirements() {
 		tex := requirement.Source
@@ -40,9 +40,12 @@ func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile
 		if err != nil {
 			return nil, err
 		}
-		texture, source, err := i.classicTexture(name, requirement.RawSamplerFlags, flags, tex.ReplaceableID)
+		texture, source, note, err := i.classicTexture(name, requirement.RawSamplerFlags, flags, tex.ReplaceableID)
 		if err != nil {
 			return nil, err
+		}
+		if note != "" {
+			mark("模型贴图坏读替代", "PRE2 "+note)
 		}
 		for _, ordinal := range requirement.ReferencedBy {
 			var identity bytes.Buffer

@@ -201,11 +201,12 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 				return nil, p2err("源发射参数不是有限f32")
 			}
 		}
-		if p.LifeSpan < 0 || p.Rows == 0 || p.Columns == 0 || p.TimeMiddle < 0 || p.TimeMiddle > 1 {
-			return nil, p2err("寿命、图集或分段参数无效")
+		// 原13E0F0把Time直接乘寿命切两段、不钳到[0,1]；越界时后段只是不可达或负跨度，照原式编译。
+		if p.LifeSpan < 0 || p.Rows == 0 || p.Columns == 0 {
+			return nil, p2err("寿命或图集参数无效")
 		}
-		if p.FilterMode > 4 || p.HeadOrTail > 2 {
-			return nil, fmt.Errorf("%w：PRE2材质/头尾模式", ErrPRE2Unsupported)
+		if p.FilterMode > 4 {
+			return nil, fmt.Errorf("%w：PRE2材质模式", ErrPRE2Unsupported)
 		}
 		stages, e := compilePRE2Stages(p)
 		if e != nil {
@@ -213,7 +214,11 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 		}
 		node := rig.Nodes[p.NodeIndex]
 		flags := uint32(2)
-		head, tail := p.HeadOrTail != 1, p.HeadOrTail != 0
+		head, tail, tailLength := p.HeadOrTail != 1, p.HeadOrTail != 0, p.TailLength
+		if p.HeadOrTail > 2 {
+			// 原13E0F0对>2不调用19F010，保留基类19CC60默认：flags|6即仅头部、TailLength=1。
+			head, tail, tailLength = true, false, 1
+		}
 		if head {
 			flags |= 4
 		}
@@ -236,7 +241,7 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 		if node.Flags&0x40000 != 0 {
 			disable |= 2
 		}
-		entry := pre2EmitterDefinition{properties: p, public: PRE2EmitterDefinition{SourceOrdinal: uint32(i), NodeIndex: uint32(p.NodeIndex), Stages: stages, Material: PRE2Material{disable, []uint32{2, 3, 4, 5, 1}[p.FilterMode]}, TextureID: p.TextureID, ReplaceableID: p.ReplaceableID, PriorityPlane: p.PriorityPlane, Rows: p.Rows, Columns: p.Columns, Head: head, Tail: tail, TailLength: p.TailLength, NativeFlags: flags, SourcePivot: node.Pivot}}
+		entry := pre2EmitterDefinition{properties: p, public: PRE2EmitterDefinition{SourceOrdinal: uint32(i), NodeIndex: uint32(p.NodeIndex), Stages: stages, Material: PRE2Material{disable, []uint32{2, 3, 4, 5, 1}[p.FilterMode]}, TextureID: p.TextureID, ReplaceableID: p.ReplaceableID, PriorityPlane: p.PriorityPlane, Rows: p.Rows, Columns: p.Columns, Head: head, Tail: tail, TailLength: tailLength, NativeFlags: flags, SourcePivot: node.Pivot}}
 		for j, t := range p.tracks() {
 			entry.tracks[j], err = compileClassicTrack(t, m.Sequences[:d.info.CompiledSequenceCount], d.globals, 1, false)
 			if err != nil {

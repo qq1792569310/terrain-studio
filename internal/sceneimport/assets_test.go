@@ -167,7 +167,8 @@ func TestSceneImportAcceptsValidatedOnePixelMipTail(t *testing.T) {
 	}
 }
 
-func TestSceneImportRejectsMalformedOnePixelMipTail(t *testing.T) {
+// R81起：原7BEA60逻辑级数止于1×1，其后表项原生不读；这些尾项不再拒整张贴图，也不进入可采样级。
+func TestSceneImportIgnoresMalformedTableAfterNativeOnePixelLevel(t *testing.T) {
 	for _, kind := range []string{"半声明", "越界", "空洞", "坏JPEG"} {
 		t.Run(kind, func(t *testing.T) {
 			data := fixtureRepeatedOnePixelMips(false)
@@ -184,8 +185,9 @@ func TestSceneImportRejectsMalformedOnePixelMipTail(t *testing.T) {
 				offset := binary.LittleEndian.Uint32(data[28+3*4:])
 				data[offset] = 0
 			}
-			if _, err := textureLevels("broken-tail.blp", data); err == nil {
-				t.Fatal("损坏尾部被当作冗余忽略")
+			levels, err := textureLevels("broken-tail.blp", data)
+			if err != nil || len(levels) != 3 {
+				t.Fatal("1×1后原生不读的表项改变了结果", err)
 			}
 		})
 	}

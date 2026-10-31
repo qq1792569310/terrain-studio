@@ -132,7 +132,7 @@ type Model struct {
 	lightDeclared         bool
 	lightError            error
 	nativeTracksBound     bool
-	classicNormalError    error // 旧预览保修复；新经典定义不能把源NaN/缺正文伪成原法线。
+	classicNormalError    error // 源法线缺失/非有限时已按三角形修复；经典定义照画并以Info标明修复，不冒原法线。
 
 	// 按源顺序记录损坏/不能解析的PREM/RIBB以及未实现CORN，各tag一次。
 	// 完整解析且父链可用的经典功能不再误列为不支持；空chunk不代表发射器。
