@@ -98,11 +98,14 @@ type RibbonModelQuote struct {
 	BeforeDigest                                                                                                             [32]byte
 	PointCapacity, RetainedUpper, WorkspacePeakUpper, AdditionalPeakUpper, WorkStepsUpper, RuntimePeakUpper, FrozenPeakUpper uint64
 }
+
+// Hold为V3锁帧政策：置位后AdvanceAnimation不推进本序列局部帧（不回绕），GLBS与PRE2增量照常。
 type ModelPlaybackInput struct {
 	Sequence, FrameMS *int32
 	GlobalElapsedMS   *uint32
 	Speed             *float32
 	Paused            *bool
+	Hold              *bool
 }
 type ModelAnimationInput struct {
 	AnimationCurrentMS *uint32

@@ -533,10 +533,11 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	if err = d.reframePREM(ribbonStamp(stamp), nodesByID); err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
-	if err = d.reframeEvents(ribbonStamp(stamp), nodesByID); err != nil {
+	events, err := d.reframeEvents(plan, view.NativeCamera, ribbonStamp(stamp), nodesByID, publicationsByID)
+	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
-	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments)
+	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments, eventRibbonModels(events)...)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
@@ -585,13 +586,13 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	bundle := &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
 	proposed := *d
 	proposed.chunks, proposed.lastBundle = chunks, bundle
-	proposed.attachments = attachments
+	proposed.attachments, proposed.events = attachments, events
 	scalarBytes, err := r.measureScalarBytes(&proposed)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	r.system, d.objects, d.chunks = candidate, objects, chunks
-	d.attachments = attachments
+	d.attachments, d.events = attachments, events
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 	d.reframe = false
 	d.lastBundle, d.scalarBytes = bundle, scalarBytes

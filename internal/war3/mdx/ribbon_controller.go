@@ -2,6 +2,9 @@ package mdx
 
 import "math"
 
+// ribbonControllerHold是V3锁帧位，放在原控制器低字节标志之外；随flags进入clockHash与克隆。
+const ribbonControllerHold = 0x10000
+
 func (c *RibbonModelCandidate) SetPlayback(in ModelPlaybackInput) error {
 	if err := c.valid(); err != nil {
 		return err
@@ -41,6 +44,13 @@ func (c *RibbonModelCandidate) SetPlayback(in ModelPlaybackInput) error {
 			v.flags |= 8
 		} else {
 			v.flags &^= 8
+		}
+	}
+	if in.Hold != nil {
+		if *in.Hold {
+			v.flags |= ribbonControllerHold
+		} else {
+			v.flags &^= ribbonControllerHold
 		}
 	}
 	if in.GlobalElapsedMS != nil {
@@ -99,7 +109,8 @@ func (c *RibbonModelCandidate) AdvanceAnimation(in ModelAnimationInput) error {
 		}
 	}
 	v.previewGlobal += uint32(step)
-	if v.sequence >= 0 {
+	// 锁帧对象（R82／R85死亡外观）停在所选帧，不按循环标志回绕；与无RIBB模型的冻结时钟一致。
+	if v.sequence >= 0 && v.flags&ribbonControllerHold == 0 {
 		seq := c.next.definition.sequences[v.sequence]
 		frame := int32(uint32(v.frame) + uint32(step))
 		duration := seq.End - seq.Start

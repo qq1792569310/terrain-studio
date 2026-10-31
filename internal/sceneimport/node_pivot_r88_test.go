@@ -106,6 +106,7 @@ func TestR88RealClientAttachmentAndPREMPivotShift(t *testing.T) {
 	atchModels, premModels := 0, 0
 	byTable := map[string][2]int{}
 	// 次要项取证：SPN／PREM子模型因自带RIBB或PRE2被具名不画的真实槽，按Detail去重。
+	// R88b起SPN子模型可带RIBB，旧"含RIBB"具名不再出现；此处只余PREM子非纯GEOS。
 	childFX := map[string]bool{}
 	for _, item := range names {
 		name := item.name

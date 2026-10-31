@@ -373,7 +373,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			return e
 		}
 		// R84：EVTS越键只在全部父姿态之后；SPN子实例同为派生模型，局部灯随后一并采样。
-		eventFrame, e := r.prepareEvents(d, clock, candidate, scalarObjects, chunks, attachments, derived, shoreDrawn, premFrame, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		eventFrame, e := r.prepareEvents(d, clock, candidate, plan, scalarObjects, chunks, attachments, derived, shoreDrawn, premFrame, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
 		if e != nil {
 			return e
 		}
@@ -409,7 +409,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		for id, binding := range eventFrame.bindings {
 			bindings[id] = binding
 		}
-		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments)
+		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments, eventFrame.ribbonModels()...)
 		if e != nil {
 			return e
 		}
@@ -453,6 +453,9 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 			}
 			for _, instance := range attachments {
 				add(instance.model)
+			}
+			for _, m := range eventFrame.ribbonModels() {
+				add(m)
 			}
 		}
 		proposed := *d

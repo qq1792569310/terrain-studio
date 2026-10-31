@@ -137,7 +137,7 @@ func eventTableIndex(kind mdx.EventKind) int {
 }
 
 // SPN：原76C710取CSpawnModel的Model列建精灵并播一次；子模型沿PREM同一Game加载栈。
-// V3政策：接GEOS与/或PRE2子模型；含RIBB者具名不画（派生RIBB发布未接线）。
+// V3政策：接GEOS与/或PRE2子模型，可另带RIBB（R88b：SPN子实例自有ribbon控制器）；缺GEOS且缺PRE2者具名不画。
 func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *render.EventResourceBinding) (string, error) {
 	name := strings.TrimSpace(row["model"])
 	if nonePath(name) {
@@ -161,8 +161,8 @@ func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *r
 		}
 		return name + "：" + err.Error(), nil
 	}
-	if child.Ribbon != nil || child.Definition == nil && child.PRE2 == nil {
-		return name + "：SPN子模型含RIBB或缺GEOS/PRE2，V3首版不绘制", nil
+	if child.Definition == nil && child.PRE2 == nil {
+		return name + "：SPN子模型缺GEOS/PRE2，V3首版不绘制", nil
 	}
 	i.registerModel(child)
 	binding.Asset, binding.SourceKey = child.Key, child.SourceKey

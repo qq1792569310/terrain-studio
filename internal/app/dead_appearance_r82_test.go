@@ -24,8 +24,13 @@ func r82AppSource() []byte {
 // 两个同源资产：带RIBB者由RIBB控制器出时基；无RIBB者走冻结时钟／PRE2发布。各放一活一死。
 func r82AppPrepared(t *testing.T) (*sceneimport.Prepared, [4]render.ObjectID) {
 	t.Helper()
+	return r82AppPreparedSource(t, r82AppSource())
+}
+
+// r82AppPreparedSource按给定源建同一组活／死、带RIBB／无RIBB四对象；R88b用循环Death源复用。
+func r82AppPreparedSource(t *testing.T, source []byte) (*sceneimport.Prepared, [4]render.ObjectID) {
+	t.Helper()
 	p := r13EffectPrepared(t, "r82", false, false)
-	source := r82AppSource()
 	options := mdx.ClassicCompileOptions{Format: mdx.ClassicTextMDL, Target: mdx.ClassicKKWEEditorD3D8}
 	q, err := mdx.QuoteRibbonCompile(source, options, sceneimport.ModelCompileMaxWorkSteps)
 	if err != nil {

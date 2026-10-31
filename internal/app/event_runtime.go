@@ -66,6 +66,7 @@ type eventState struct {
 type eventFrame struct {
 	r             *ProcessRuntime
 	d             *effectDocument
+	plan          *ribbonFrameContext
 	prem          *premFrame
 	system        *mdx.PRE2System
 	state         eventState
@@ -124,8 +125,8 @@ func (f *premFrame) txn() error {
 
 // 在PREM与普通标量之后追加：先推进已生SPN并退休播完者，再按父本帧姿态判越键与发射，最后冻结splat。
 // 成功返回的候选由调用者在唯一接纳点与PREM一起commit；失败时PREM的defer abort同撤共享随机事务。
-func (r *ProcessRuntime) prepareEvents(d *effectDocument, clock *playbackClock, system *mdx.PRE2System, states map[render.ObjectID]scalarObjectState, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, derived []render.DerivedModelFrame, shoreDrawn int, prem *premFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (*eventFrame, error) {
-	f := &eventFrame{r: r, d: d, prem: prem, system: system, derived: derived, nextPrototype: r.nextPrototype, absolute: absolute, timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, bindings: map[uint64]effectBinding{}}
+func (r *ProcessRuntime) prepareEvents(d *effectDocument, clock *playbackClock, system *mdx.PRE2System, plan *ribbonFrameContext, states map[render.ObjectID]scalarObjectState, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, derived []render.DerivedModelFrame, shoreDrawn int, prem *premFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (*eventFrame, error) {
+	f := &eventFrame{r: r, d: d, plan: plan, prem: prem, system: system, derived: derived, nextPrototype: r.nextPrototype, absolute: absolute, timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, bindings: map[uint64]effectBinding{}}
 	if !d.hasEvents() {
 		return f, nil
 	}
@@ -234,35 +235,53 @@ func (f *eventFrame) finished(s eventSpawn) (bool, error) {
 }
 
 // 子实例世界=T(事件位置)·父实例朝向／缩放（原76C710取父sub_6F1859D0/185A40）；不随父隐藏或移除。
+// 带RIBB者沿附件child：本帧ribbon发布出时基，主网格／PRE2借其pose（首发布seek到默认序列起点）。
 func (f *eventFrame) prepareSpawn(s *eventSpawn) error {
 	m := &s.model
-	modelTime, err := resolveAnchor(s.anchor, f.clock[m.asset], f.timeline, f.global)
-	if err != nil {
-		return err
-	}
 	appearance, err := attachmentAppearance(render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255}, war3ModelWorld(m.world), 1)
 	if err != nil {
 		return err
 	}
 	m.appearance = appearance
+	modelTime, err := resolveAnchor(s.anchor, f.clock[m.asset], f.timeline, f.global)
+	if err != nil {
+		return err
+	}
+	if m.ribbon != nil {
+		if err = f.plan.publish(m, f.camera, true); err != nil {
+			return err
+		}
+		modelTime = m.publication.ClassicInput(appearance.Opacity).Time
+	}
 	asset := f.d.assets[m.asset]
 	if err = f.d.prepareDerivedNodes(m, modelTime, f.stamp, f.camera, f.globalRev); err != nil {
 		return err
 	}
 	m.currentMS = int32(f.absolute)
-	if err = publishEffectModel(f.system, m, asset, modelTime, f.camera, f.frozen); err != nil {
-		return err
+	// 带RIBB者的PRE2节点已由ribbon发布hook写入，不再另发一次参数。
+	if m.ribbon == nil {
+		if err = publishEffectModel(f.system, m, asset, modelTime, f.camera, f.frozen); err != nil {
+			return err
+		}
 	}
 	if err = f.d.prepareDerivedScalar(m, modelTime, f.stamp.PosePublishSerial, appearance.Opacity); err != nil {
 		return err
 	}
 	s.time, s.drawn = modelTime, true
-	f.derived = append(f.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: appearance, Time: modelTime, DrawOrdinal: uint32(len(f.derived)), ScalarResult: m.scalarResult, NodePose: m.nodeResult})
+	f.derived = append(f.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: appearance, Time: modelTime, DrawOrdinal: uint32(len(f.derived)), Publication: m.publication, ScalarResult: m.scalarResult, NodePose: m.nodeResult})
 	if m.definition != nil {
 		f.drawModels = append(f.drawModels, render.PRE2ModelIdentity{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation})
+	}
+	// RIBB渲染同按ModelInstanceID取可信绑定；纯GEOS＋RIBB子实例也要登记。
+	if m.definition != nil || m.ribbon != nil {
 		f.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 	}
 	return nil
+}
+
+// 本帧已发布pose的SPN RIBB状态，按出生次序并入ribbon快照。
+func (f *eventFrame) ribbonModels() []effectModel {
+	return eventRibbonModels(&f.state)
 }
 
 // 越键：新锚点（首见、换序列、seek、换代）从锚点帧含端起算且不补发；同锚点取(上次,本次]。
@@ -352,6 +371,10 @@ func eventSequenceWindow(metadata playbackDefinition, anchor playbackAnchor, tim
 	if !w.Looping {
 		w.To = min(w.To, span)
 	}
+	// 锁帧锚点（死亡外观）停在锁定帧：窗口不随时间展开，循环Death也不再逐圈越键。
+	if anchor.hold {
+		w.To = w.From
+	}
 	return w, nil
 }
 
@@ -393,8 +416,11 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 		}
 		model.sequence, model.sequenceStart = metadata.defaultSequence, sequence.Start
 		s := eventSpawn{model: model, anchor: playbackAnchor{asset: model.asset, sequence: metadata.defaultSequence, frame: sequence.Start, timeline: f.timeline}}
-		if err = f.prepareSpawn(&s); err != nil {
-			return err
+		// 带RIBB的新生子实例本帧未在ribbon计划中预报价：出生帧只建实例不画，下一帧随存活spawn报价发布（迟一帧）。
+		if model.ribbon == nil {
+			if err = f.prepareSpawn(&s); err != nil {
+				return err
+			}
 		}
 		f.state.spawns = append(f.state.spawns, s)
 		f.state.counters.Spawned++
@@ -490,22 +516,66 @@ func eventColor(a, b [4]uint8, t float32) [4]float32 {
 	return out
 }
 
-// 重送只换已接纳pose的帧头；不重判越键、不改游标与splat。
-func (d *effectDocument) reframeEvents(stamp mdx.RibbonFrameStamp, nodes map[uint64]*mdx.NodePoseResult) error {
+// 重送只换已接纳pose的帧头；不重判越键、不改游标与splat。带RIBB的已画SPN按附件child同式不pose重发布，
+// 返回替换了ribbon状态的事件候选，由调用者在重送接纳点提交。
+func (d *effectDocument) reframeEvents(plan *ribbonFrameContext, camera mdx.ClassicCamera, stamp mdx.RibbonFrameStamp, nodes map[uint64]*mdx.NodePoseResult, publications map[uint64]*mdx.ModelPublication) (*eventState, error) {
 	if d.events == nil {
-		return nil
+		return nil, nil
 	}
-	for _, s := range d.events.spawns {
-		if !s.drawn || s.model.nodeResult == nil {
+	next := *d.events
+	next.spawns = append([]eventSpawn(nil), d.events.spawns...)
+	for i := range next.spawns {
+		s := &next.spawns[i]
+		if !s.drawn {
+			continue
+		}
+		if s.model.ribbon != nil {
+			if err := plan.publish(&s.model, camera, false); err != nil {
+				return nil, err
+			}
+			s.model.nodeResult = s.model.publication.NodePose()
+			nodes[s.model.key.ModelInstanceID] = s.model.nodeResult
+			publications[s.model.key.ModelInstanceID] = s.model.publication
+			continue
+		}
+		if s.model.nodeResult == nil {
 			continue
 		}
 		result, err := s.model.nodeResult.Reframe(stamp)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		nodes[s.model.key.ModelInstanceID] = result
 	}
-	return nil
+	return &next, nil
+}
+
+// 已提交事件状态中全部带RIBB的SPN（含出生帧未画者），供报价、预算根与计数。
+func (d *effectDocument) eventRibbonSpawns() []effectModel {
+	if d == nil || d.events == nil {
+		return nil
+	}
+	var out []effectModel
+	for _, s := range d.events.spawns {
+		if s.model.ribbon != nil {
+			out = append(out, s.model)
+		}
+	}
+	return out
+}
+
+// 已提交事件状态中已画的SPN RIBB模型；重送快照与计划共用。
+func eventRibbonModels(events *eventState) []effectModel {
+	if events == nil {
+		return nil
+	}
+	var out []effectModel
+	for _, s := range events.spawns {
+		if s.drawn && s.model.ribbon != nil {
+			out = append(out, s.model)
+		}
+	}
+	return out
 }
 
 func (d *effectDocument) eventMetadataParts() []terrainMemoryPart {

@@ -124,6 +124,11 @@ func (r *ProcessRuntime) visitRibbonRoots(extra []*mdx.RibbonModelState, directo
 				}
 			}
 		}
+		for _, m := range d.eventRibbonSpawns() {
+			if e := visit(mdx.RibbonBudgetRoot{Model: m.ribbon, Publication: m.publication}); e != nil {
+				return e
+			}
+		}
 	}
 	for _, m := range extra {
 		if m != nil {
@@ -264,6 +269,11 @@ func (r *ProcessRuntime) ribbonCounts() (mdx.RibbonRuntimeCost, error) {
 		}
 		for _, instance := range d.attachments {
 			m := instance.model
+			if e := add(m.ribbon, m.definition != nil); e != nil {
+				return out, e
+			}
+		}
+		for _, m := range d.eventRibbonSpawns() {
 			if e := add(m.ribbon, m.definition != nil); e != nil {
 				return out, e
 			}
@@ -498,6 +508,12 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 			return nil, 0, 0, e
 		}
 	}
+	// R88b：存活SPN的RIBB实例同按本帧报价；本帧新生者出生帧不发布，下一帧进入此表。
+	for _, m := range d.eventRibbonSpawns() {
+		if e := add(m, allowPose); e != nil {
+			return nil, 0, 0, e
+		}
+	}
 	if models > modelMaxModels || emitters > modelMaxEmitters || points > modelMaxPointCapacity || c.work > modelPublishMaxWorkSteps {
 		return nil, 0, 0, mdx.ErrRibbonBudget
 	}
@@ -534,6 +550,9 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 		if !ok {
 			return errors.New("Ribbon普通对象没有同代播放锚")
 		}
+		// 死亡外观锚点锁帧：RIBB控制器也停在末帧，循环标志的Death不回绕。
+		hold := anchor.hold
+		control.Hold = &hold
 		if !m.ribbonAnchored || m.ribbonAnchor != anchor {
 			sequence, frame := anchor.sequence, anchor.frame
 			control.Sequence = &sequence
@@ -596,7 +615,8 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 	return nil
 }
 
-func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
+// spawns为本帧已发布pose的SPN RIBB子实例，接在附件之后。
+func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, spawns ...effectModel) (*mdx.RibbonRenderSnapshot, frozenModelPublications, map[render.ObjectID]uint64, []render.RibbonModelIdentity, error) {
 	states := make([]*mdx.RibbonModelState, 0, len(c.quote))
 	pubs := frozenModelPublications{}
 	ids := map[render.ObjectID]uint64{}
@@ -624,6 +644,11 @@ func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, c
 	}
 	for _, key := range orderedAttachmentKeys(attachments) {
 		m := attachments[key].model
+		if m.ribbon != nil && m.publication != nil && m.publication.Info().PosePublished {
+			states = append(states, m.ribbon)
+		}
+	}
+	for _, m := range spawns {
 		if m.ribbon != nil && m.publication != nil && m.publication.Info().PosePublished {
 			states = append(states, m.ribbon)
 		}
@@ -686,6 +711,9 @@ func (d *effectDocument) hasRibbon() bool {
 		if instance.model.ribbon != nil {
 			return true
 		}
+	}
+	if len(d.eventRibbonSpawns()) != 0 {
+		return true
 	}
 	for _, m := range d.objects {
 		if m.ribbon != nil {
