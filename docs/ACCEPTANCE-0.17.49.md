@@ -64,3 +64,10 @@ GPU输入工具r0名称装配、r1多余缩容及原RIBB CPU夹具前置失败�
 已具备的主mesh／PRE2／RIBB、天气、雾与显式DNC不重列整类缺失；桥面承载／自动世界日时保另域，声音、导航或全脚本游戏模拟不列视觉预览必修，单位编辑／脚本VM未新增。
 
 维持覆盖全面第一、整体视觉接近第二，细微差异可略，不恢复逐像素前置。清理尝试0／删除0，旧清理拒绝与原产物保持，清理仍未闭；完整渲染目标未完成，KKWE未启动。
+
+## 2026-10-31事实更正：三条YTlb来源
+
+- 原结论：本报告将原图三条Life0记录称为“三棵死树”，并把它们列为预置死亡外观／静态死亡显示的直接缺口；该对象分类和可见性推断依据不足。
+- 新结论：原ordinal306／1554／2791均为`YTlb`、Life0／Flags2，实际请求`Doodads\Terrain\LOSBlocker\LOSBlocker`，选中war3.mpq的`LOSBlocker.mdx`（1296B）。模型仅有`stand`267..333、Flags1，无Death，也无DeathEndObserved样本。这三条是LOSBlocker，不能单凭Life0断言原机可见漏画，不再列为这三对象的死亡外观必修；预置死亡外观仅按实际源待核，完整游戏死亡状态机仍非前置。
+- 依据：[实际源facts](../bin/0.17.50/acceptance/r76-dead-input-r1/source-facts.json)及[源调查执行记录](../tmp/r76-preplaced-dead-20261031/root/dead-source-build-r1/run-result.json)。后者ready=true、调查run exit0、noTestFunctionsExecuted=true；这属于源事实调查，不是新产品构建、GPU可见性或原Game预置死亡冷帧证据。
+- 受影响现行说明：README与CONSTRUCTION当前路线已纠正，下一步只读核NoBone等实际覆盖／具名缺口后再定施工。R76死亡外观方案从未取得产品写权，无产品改动、无新产品版本；本报告原文及既封计划保留，R75功能验收、r7实际519eb7c＋当时三项dirty构建来源及保存冷开结论不变。
