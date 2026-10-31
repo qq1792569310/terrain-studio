@@ -3,10 +3,35 @@ package render
 import (
 	"fmt"
 	"math"
+
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 // 统一std140正文供地面、shade和经典模型消费；模型使用独立自有页冻结相机/环境。
 const frameUniformBytes = 672
+
+// DNCEnvironment将已冻结的两槽原生灯输入映射到渲染坐标；接纳时再统一归一化。
+func DNCEnvironment(base EnvironmentState, snapshots [2]*mdx.DNCSnapshot) (EnvironmentState, error) {
+	for i, snapshot := range snapshots {
+		if snapshot == nil {
+			return base, fmt.Errorf("%w：DNC双槽快照不完整", ErrInvalidInput)
+		}
+		light := snapshot.Lighting()
+		state := LightingState{Ambient: light.Ambient, Directional: make([]DirectionalLight, len(light.Directional))}
+		for j, direction := range light.Directional {
+			state.Directional[j] = DirectionalLight{
+				Direction: [3]float32{direction.Direction[0], direction.Direction[2], direction.Direction[1]},
+				Diffuse:   direction.Diffuse,
+			}
+		}
+		if i == 0 {
+			base.Terrain = state
+		} else {
+			base.Unit = state
+		}
+	}
+	return base, nil
+}
 
 func ownEnvironment(e EnvironmentState) (EnvironmentState, error) {
 	if e.Revision == 0 || !finite(e.TimeOfDayHours) || e.TimeOfDayHours < 0 || e.TimeOfDayHours >= 24 || e.Fog.Mode > FogExp2 || e.Fog.Evaluation > FogEvaluationTable {
@@ -75,12 +100,15 @@ func (r *Renderer) SetEnvironment(e EnvironmentState) error {
 }
 
 func (r *Renderer) encodeFrameUniform() []byte {
+	return r.encodeEnvironmentUniform(r.scene.environment)
+}
+
+func (r *Renderer) encodeEnvironmentUniform(e EnvironmentState) []byte {
 	b := make([]byte, frameUniformBytes)
 	copy(b, encodeMatrix(multiply(r.view.Projection, r.view.View)))
 	for i, v := range [4]float32{r.view.View[2], r.view.View[6], r.view.View[10], r.view.View[14]} {
 		putFloat(b, 64+i*4, v)
 	}
-	e := r.scene.environment
 	for slot, s := range []LightingState{e.Terrain, e.Unit} {
 		for j, v := range s.Ambient {
 			putFloat(b, 80+slot*16+j*4, v)

@@ -109,11 +109,25 @@ func (d *NodePoseDefinition) Info() NodePoseDefinitionInfo {
 	return d.info
 }
 
-func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool) (*NodePoseDefinition, error) {
+func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool, dncRootSet ...[]uint32) (*NodePoseDefinition, error) {
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
+	dnc := len(dncRootSet) != 0
+	var dncRoots []uint32
+	if dnc {
+		dncRoots = dncRootSet[0]
+	}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
 	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v3"))
+	if dnc {
+		// DNC真实LITE根与普通GEOS根不得命中同一冷定义；旧分支key不变。
+		h.Write([]byte("dnc-game-lite-roots-v1"))
+		for _, root := range dncRoots {
+			var b [4]byte
+			binary.LittleEndian.PutUint32(b[:], root)
+			h.Write(b[:])
+		}
+	}
 	h.Write(source[:])
 	var key [8]byte
 	binary.LittleEndian.PutUint32(key[:4], uint32(options.Format))
@@ -143,7 +157,15 @@ func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options Cl
 		}
 		d.bindings[n.ObjectID] = binding
 	}
-	if len(m.RibbonEmitters) != 0 {
+	if dnc {
+		for ordinal, root := range dncRoots {
+			if uint64(root) >= uint64(len(d.needed)) {
+				return nil, fmt.Errorf("DNC LITE节点越界")
+			}
+			d.needed[root] = true
+			d.bindings[root] = nodeHintBinding{bank: 3, ordinal: uint32(ordinal)}
+		}
+	} else if len(m.RibbonEmitters) != 0 {
 		for i := range d.needed {
 			d.needed[i] = true
 		}
@@ -243,6 +265,11 @@ func cloneNodeHintState(before *NodeHintState) *NodeHintState {
 }
 
 func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepareInput) (*NodeHintState, *NodePoseResult, error) {
+	return d.prepare(before, input, nil)
+}
+
+// LIGHT自己的三left由DNC候选持有；普通公开入口及两旧hint银行保持原布局。
+func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepareInput, lightHints []nodeHint) (*NodeHintState, *NodePoseResult, error) {
 	if d == nil || input.NodeDomain != ClassicNodeGameArithmetic {
 		return nil, nil, ErrClassicUnsupported
 	}
@@ -305,6 +332,8 @@ func (d *NodePoseDefinition) Prepare(before *NodeHintState, input NodePosePrepar
 			hint = &next.type0[binding.ordinal]
 		} else if binding.bank == 2 {
 			hint = &next.type3[binding.ordinal]
+		} else if binding.bank == 3 {
+			hint = &lightHints[binding.ordinal]
 		}
 		if hint != nil {
 			translation = n.trs.translation.hintVector(t, d.sequences, d.globals, translation, input.PreF, &hint.left[0])

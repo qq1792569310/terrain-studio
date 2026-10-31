@@ -395,3 +395,15 @@ DNC按[A后继有界结论](../tmp/r72-native-input-consumption-20261031/a/dnc-n
 | 同child实际draw | p+36所指同一每粒子子实例的位置／scale／朝向怎样进入实际draw；p+32只沿opaque复制／12F270实参追其必要作用，不再请求“p+32共享模型句柄”。不新索整生命周期或SaveGame组。 |
 
 DNC仅原77A370中间7条／actual-this与77BA30置钟到同HMODEL读时连接；LITE／sqrt、父材质+160与附件E1—E3均沿[前次精确边界](#2026-10-31-后继具名余叶收窄)，不扩请求。给准确既有正文即可，不新PE／IDA／原机或框架；不由有界未闭宣称全库未交。完整视觉未完成，KKWE未启动。
+
+## 2026-10-31 R73至R74已闭撤项与精确余叶
+
+按[同日新入账](R17-EXISTING-EVIDENCE-INTAKE.md#2026-10-31-r73至r74交付与分域更正)追加；前缀形成时等待不回写。本次撤DNC 77A370／77BA30／actual-this／真实序列及同HMODEL LIGHT reader交接、局部灯sqrt操作数／精度、PREM六更新真实体／同索引绑定与同child实际draw的请求。既交sprite182300 caller已补signed当前seq／CVTTSS2SI，不新索该ASM；R74 Camera尾不能替代LIGHT，也不是标准DNC共同前置。[R73](R73-NATIVE-DNC-TIME-PLAN.md)进入完整模块设计，不把源码／计划当产品或原机验收。
+
+| 独立余项 | 仅保必要对象连接／准确既有正文 |
+|---|---|
+| PREM同父装配 | 同父的源／descriptor如何生成并登记实际104B emitter，198560实参的静态字段／门／模型真实producer，以及两张19A2F0 PREM表的加入／更新／退出与case4先后。六源轨到descriptor的真实helper绑定仍属于该连接；不再索六update writer、p+36同child draw或S+7C“指针写入”。pattern未命中和初构造零不证明全生命周期dt恒0，不能强制默认dt／单tick绕过。 |
+| 一般局部LITE | 源Light.Type／静态字段到同HMODEL的44B记录初始化、rec4实际类型门及本descriptor／灯表索引；另`785EE0(63B)→780370`的+A8/C4双衰减轨完整目的落点及运行reader。377顺排七scalar与rec0称Type已撤，编译链有界未见不推全PE无reader；不拿AttStart/End猜设备系数。 |
+| 父RenderMode／附件 | 父源164B项+160到实际实例／普通GEOS队列／draw的reader及必要位分支；附件沿原E1—E3同child身份／输出／本帧world连接。不开整组clock／设备／FP／原机或泛化Case数字请求。 |
+
+标准DNC日时可在已证Type1/2／非相机依赖／现source域内独立实现，新增LITE roots和持久hint属于产品内部缺口，不要求补外证。保原设备系数／堆／八灯及真正LIGHT颜色／强度／方向已交事实；最终D3D设备等价归一化不由raw记录层否定。有准确既有路径即可，不恢复原PE／IDA新采、配置读取、全库扫描或工具框架。完整视觉未完成，KKWE未启动。

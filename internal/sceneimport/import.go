@@ -84,6 +84,7 @@ type Prepared struct {
 	Water                *PreparedWater
 	Shore                *PreparedShore
 	Weather              *PreparedWeather
+	DNC                  *PreparedDNC
 	WaterPreparation     PreparationFact
 	GameDir              string
 	Scene                render.InitialScene
@@ -108,6 +109,7 @@ type importer struct {
 	modelForkBilled      map[any]uint64
 	modelForkDirectories map[modelIdentity]*modelColdDirectory
 	modelForkFree        func()
+	dncPrevious          *PreparedDNC
 	editorProfile        EditorProfile
 	ctx                  context.Context
 	doc                  interface{ ReadOriginalMember(string) ([]byte, error) }
@@ -323,6 +325,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		bank, _ = modelCredit(nil)
 	}
 	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	if previous != nil {
+		i.dncPrevious = previous.DNC
+	}
 	i.topologyDisabled = previous != nil && !previous.TopologyReady()
 	i.logicalCold = !i.topologyDisabled
 	p := &Prepared{EditorProfile: profile, GameDir: game.Dir, Terrain: seed.Terrain, GamePaths: game.Paths()}

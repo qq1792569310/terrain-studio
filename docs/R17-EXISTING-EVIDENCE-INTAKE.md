@@ -405,3 +405,18 @@ Game N≥4矩阵组已R62完成。work37／128对12E200的报告级N2平均／N3
 | 粒子+32／+36 | 原1985F0／1991A0已有：**p+32只是从emitter+32复制并交12F270的opaque实参**，不能称共享模型句柄；**p+36才是每粒子子实例字段**，为空时由12A5C0创建，随后有模型更新／12F270调用。仅这些调用尚不闭合同child位置／scale／朝向到实际draw。 |
 
 work15新命中的13DF20条目只给addr／name／size目录，不能升级为运行构造；[C新命中复审](../tmp/native-render-next-20261031/c/light-existing-body-r1.md)也只补0CC650 caller传参，不补内部sqrt／LITE记录桥。最低PREM余叶见[本次请求](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-prem已交撤项与最小对象连接)：六更新实际体、S+7C非零绑定与104B复制输入、p+36同child实际消费，未另索整个生命周期。DNC／局部灯／父／附件范围不扩大；实际产品与R72原验证不变。
+
+## 2026-10-31 R73至R74交付与分域更正
+
+历史前缀／封存报告保持。研究`1edc705a82433b6b202014075c51b9ed63531cbc`的[377](../../../war3dll/work37_native_vs_kaiju_render/docs/377-R73-PREM叶子-局部灯sqrt-LITE读口-DNC置钟.md)、[378](../../../war3dll/work37_native_vs_kaiju_render/docs/378-R74-PREM真驱动与CAnimEmitter负结论.md)及r73三／r74两原始文本已收；采用[A真正LIGHT复审](../tmp/native-render-resume-20261031-r73-r74/a/dnc-consumption-review-r0.md)、[B PREM复审](../tmp/native-render-resume-20261031-r73-r74/b/prem-consumption-review-r0.md)和[C局部灯复审](../tmp/native-render-resume-20261031-r73-r74/c/local-light-host-review-r0.md)，不按摘要标题推出全PE负结论。
+
+| 范围 | 已闭撤项及必要纠错 |
+|---|---|
+| 真正DNC置钟／reader | 12F500 actual-this为HMODEL，77A370取其+0x98的CAnim；work15既交182300 caller已给sprite+2C signed选择、负sentinel回0、同HMODEL及phase×1000／CVTTSS2SI。77BA30以整数写同clock+0；789EB0从同CAnim+8／当前seq读同frame再供77F2D0。撤整条置钟交接外证请求，不把所有seek固定seq0。NonLooping是夹取，越界OR符号、loop保signed负整周期规则，±0状态不写frame；写后回调失败不回滚frame。 |
+| Camera尾纠错 | R74的77C2F0／77C560使用CAnim+AC的56B Camera状态及HANIMDATA+78的220B Camera源；#7/#8/#5属性不是本轮LIGHT读时，不据220B或TManaged同形拼接。显式标准DNC可按[R73完整计划](R73-NATIVE-DNC-TIME-PLAN.md)推进，尚非产品／功能通过。 |
+| 局部灯sqrt | 新SSE原体已闭query减rec+8/0c/10，按dy²+dx²后+dz²各f32，转double sqrt再回f32；二次项**重新平方舍入后的d**，不是复用sqrt前平方和。rec0为enable、rec4控制类型／位置分支；原设备linear0／quadratic3a03126f、堆／八灯沿既交，不再索。 |
+| LITE编译纠错 | 8319F0／831740的376B Light数组与776010→7755C0已互认；不是PREM616B或wire44B。377七轨顺序表错误：既存helper指令头及R69 reader给source+E0→desc+118 RGB、+104→134强度、+120→150 ambient RGB、+144→16C强度；raw显式+160→desc+C4 visibility。不能套PREM六scalar；rec0来自visibility是enable，不是Light.Type。+A8/C4双轨的完整helper／reader及同实例44B类型初始化仍独立，展示编译链未读不推全PE无消费者。 |
+| PREM六更新／绑定 | 六callee真实体及同desc+AC索引到128B状态／104B emitter已交，撤这些泛缺。S+7C是movss读取的float dt，不是emitter指针；case4实际三栈参为dt及两个上下文值，push占位被movss覆写，不另传idx×128。77EEB0仅采样成功或失败且desc+C8==0才按输出>0覆门，其余保前门，377伪码将失败条件写反。198560只证从实参同偏移拷+4..28／+2C实例化，不证明实参必为616B源。 |
+| PREM真驱动／draw | 19A2F0两PREM指针表倒序tick的dt来自caller arg0；逐粒子p+0x24（十进制36）同child、p+0x20缩放／位置→矩阵基→kind1队列／198C00→同child139620→GEOS draw已闭。12F0A0有限有序scale接近1时清mask0x4、较大时置mask0x4，377伪码反写。不能把child当普通kind0；也不能以constructor初始+7C为0或store-pattern扫描推全生命周期dt恒0，clone整128B复制等边界仍在。 |
+
+PREM最低余叶收窄为同父资源／descriptor→104B实例初始构造／登记→两driver表加入／更新／退出及case4真实先后，不索已闭六callee／同child draw。父材质+160、一般LITE初始化／双衰减轨及附件E1—E3独立保持；标准DNC本轮不增外证前置。原record无normalize不提升为最终D3D无normalize，最终device归一化沿根裁定；当前仅设计，无新CPU／GPU／HTTP或原机验收。

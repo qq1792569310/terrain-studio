@@ -14,6 +14,7 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/blp"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 const ModelColdLimitBytes uint64 = 256 << 20
@@ -205,6 +206,48 @@ func (b *modelPreparationBudget) hold(kind string, n uint64) (func(), error) {
 	}, nil
 }
 func (b *modelPreparationBudget) restore(c ModelPreparationCost) { _ = b.set(c) }
+
+// DNC沿现冷信用把预扣workspace原子转为实际唯一分配，不另建配额。
+func (i *importer) billDNC(roots []mdx.DNCBudgetRoot, workspace uint64, additions map[any]uint64) error {
+	b := i.modelBank()
+	if additions == nil {
+		additions = map[any]uint64{}
+	}
+	if err := mdx.VisitDNCAllocations(roots, func(identity any, bytes uint64) error {
+		if previous, present := additions[identity]; present && previous != bytes {
+			return errors.New("DNC同分配身份尺寸漂移")
+		}
+		additions[identity] = bytes
+		return nil
+	}); err != nil {
+		return err
+	}
+	if workspace > b.cost.WorkspaceBytes {
+		return errors.New("DNC兑现超过已预扣workspace")
+	}
+	cost := b.cost
+	cost.WorkspaceBytes -= workspace
+	for identity, bytes := range additions {
+		if previous, present := b.billed[identity]; present {
+			if previous != bytes {
+				return errors.New("DNC冷分配身份尺寸漂移")
+			}
+		} else {
+			var err error
+			cost.RetainedBytes, err = modelSum(cost.RetainedBytes, bytes)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	if err := b.set(cost); err != nil {
+		return err
+	}
+	for identity, bytes := range additions {
+		b.billed[identity] = bytes
+	}
+	return nil
+}
 
 // 缺Size能力不得读正文探大小；尺寸和Read必须指向同一真实胜出源。
 func (i *importer) modelRead(name string) ([]byte, func(), error) {

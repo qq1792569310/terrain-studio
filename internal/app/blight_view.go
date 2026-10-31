@@ -11,15 +11,18 @@ import (
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 type TerrainViewControl struct {
 	ExpectedEnvironmentRevision uint64
+	TimeOfDayHours              *float32
 	ShowBlight                  *bool
 	Fog                         *render.EnvironmentFog
 }
 type TerrainViewSnapshot struct {
 	EnvironmentRevision uint64
+	TimeOfDayHours      float32
 	ShowBlight          bool
 	Fog                 render.EnvironmentFog
 	Pending             bool
@@ -74,10 +77,14 @@ func cloneTerrainViewCommand(cmd *Command) error {
 		return nil
 	}
 	p := cmd.TerrainView
-	if p == nil || p.ShowBlight == nil && p.Fog == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
-		return errors.New("地表显示操作需要ShowBlight或Fog正文和非零环境版本")
+	if p == nil || p.ShowBlight == nil && p.Fog == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
+		return errors.New("地表显示操作需要ShowBlight、Fog或TimeOfDayHours正文和非零环境版本")
 	}
 	owned := *p
+	if p.TimeOfDayHours != nil {
+		value := *p.TimeOfDayHours
+		owned.TimeOfDayHours = &value
+	}
 	if p.ShowBlight != nil {
 		value := *p.ShowBlight
 		owned.ShowBlight = &value
@@ -95,10 +102,16 @@ func cloneTerrainEnvironment(e render.EnvironmentState) render.EnvironmentState 
 	return e
 }
 func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.EnvironmentState, bool, error) {
-	if p.ShowBlight == nil && p.Fog == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
+	if p.ShowBlight == nil && p.Fog == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
 		return e, false, fmt.Errorf("%w：地表显示环境版本", editdoc.ErrRevisionConflict)
 	}
 	changed := p.ShowBlight != nil && *p.ShowBlight != e.ShowBlight
+	if hour := p.TimeOfDayHours; hour != nil {
+		if math.IsNaN(float64(*hour)) || math.IsInf(float64(*hour), 0) || *hour < 0 || *hour >= 24 {
+			return e, false, fmt.Errorf("%w：日时必须有限且在[0,24)", render.ErrInvalidInput)
+		}
+		changed = changed || math.Float32bits(*hour) != math.Float32bits(e.TimeOfDayHours)
+	}
 	if f := p.Fog; f != nil {
 		old := e.Fog
 		// 显示参数保上传位型；即使None或数值相等，也不抹掉正负零差别。
@@ -117,6 +130,9 @@ func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.En
 		return e, false, errors.New("环境版本已用尽")
 	}
 	next := cloneTerrainEnvironment(e)
+	if p.TimeOfDayHours != nil {
+		next.TimeOfDayHours = *p.TimeOfDayHours
+	}
 	if p.ShowBlight != nil {
 		next.ShowBlight = *p.ShowBlight
 	}
@@ -132,6 +148,9 @@ func restoreTerrainView(previous, fresh *sceneimport.Prepared) error {
 	}
 	if (previous.Blight == nil) != (fresh.Blight == nil) {
 		return errors.New("恢复荒芜prepared域改变")
+	}
+	if !previous.DNC.SameSources(fresh.DNC) || previous.Scene.DNCBindings != fresh.Scene.DNCBindings {
+		return errors.New("恢复DNC来源／定义改变")
 	}
 	if previous.Blight != nil && (previous.Blight.CatalogHash != fresh.Blight.CatalogHash || previous.Scene.Environment.Revision == 0) {
 		return errors.New("恢复荒芜目录/视觉身份漂移")
@@ -233,23 +252,68 @@ func (c *Controller) acceptTerrainView(e event) error {
 		c.mu.Unlock()
 		return errors.New("画面恢复前不能改变地表显示状态")
 	}
+	if cmd.TerrainView.TimeOfDayHours != nil && (p.DNC == nil || c.dnc == nil || c.playback == nil) {
+		c.mu.Unlock()
+		return errors.New("日时所需真实DNC资源／运行态未准备")
+	}
 	next, changed, err := planTerrainView(p.Scene.Environment, *cmd.TerrainView)
+	beforeDNC, clock := c.dnc, c.playback
 	c.mu.Unlock()
 	if err != nil {
 		return err
 	}
 	if changed {
+		var dncCandidate *dncRuntime
+		var dncCredit *terrainWorkspaceCredit
+		if p.DNC != nil {
+			if beforeDNC == nil || clock == nil {
+				return errors.New("日时所需同Doc运行态未安装")
+			}
+			global := clock.globalMS()
+			work, e := beforeDNC.workspace(next, global)
+			if e != nil {
+				return e
+			}
+			dncCredit, e = c.acquireTerrainWorkspace(work)
+			if e != nil {
+				return e
+			}
+			defer dncCredit.release()
+			stamp := beforeDNC.snapshots[0].Info().Stamp
+			stamp.DocID, stamp.Revision, stamp.SimulationRevision = state.DocID, state.Revision, clock.revision
+			stamp.CameraRevision = r.Status().View.Revision
+			var snapshots [2]*mdx.DNCSnapshot
+			dncCandidate, snapshots, e = beforeDNC.prepare(next, global, stamp)
+			if e != nil {
+				return e
+			}
+			next, e = render.DNCEnvironment(next, snapshots)
+			if e != nil {
+				return e
+			}
+			dncCandidate.environmentBytes = dncEnvironmentBytes(next)
+			if e = dncCandidate.measure(); e != nil {
+				return e
+			}
+		}
 		if err = r.SetEnvironment(next); err != nil {
 			return err
 		}
+		c.mu.Lock()
+		if c.doc != doc || c.prepared != p || c.renderer != r || c.dnc != beforeDNC {
+			c.mu.Unlock()
+			return editdoc.ErrRevisionConflict
+		}
+		if dncCandidate != nil {
+			c.acceptDNCLocked(dncCandidate)
+		}
+		p.Scene.Environment = next
+		c.mu.Unlock()
 	}
 	c.mu.Lock()
 	if c.doc != doc || c.prepared != p || c.renderer != r {
 		c.mu.Unlock()
 		return editdoc.ErrRevisionConflict
-	}
-	if changed {
-		p.Scene.Environment = next
 	}
 	if c.terrainViewMemos == nil {
 		c.terrainViewMemos = map[string]terrainViewMemo{}

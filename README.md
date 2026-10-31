@@ -1,5 +1,7 @@
 # Terrain Studio Kaiju V3
 
+[R73显式原生DNC日时设计](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。实施授权、实际产品和验证只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，当前设计不代表已实现或原机视觉通过。
+
 [R72输入消费合同](docs/R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)接雾INI追加链／首索引及Game材质已证默认／忽略消费，保原始身份、Legacy／父RenderMode／RIBB边界。[0.17.46限定验收](docs/ACCEPTANCE-0.17.46.md)保b4322a1实际产品来源、CPU／race原9＋定向2及一行测试夹具修复，GPU整个入口五点首过，派生真实输入／作者／暖Save审计／同EXE冷开通过；进度只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整视觉未完成、KKWE未启动。
 
 [R71完整Native天气计划](docs/R71-NATIVE-WEATHER-PLAN.md)消费显式有序Native运行输入，闭合真实资源、双随机、独立draw、局部高度、旧flight／暖恢复与保存冷重放；不自动从W3I／W3R猜事件。[0.17.45限定验收](docs/ACCEPTANCE-0.17.45.md)保留分批来源、原失败及修复，实际阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)；完整原生视觉未完成，KKWE未启动。

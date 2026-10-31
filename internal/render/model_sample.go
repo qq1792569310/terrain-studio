@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"math"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -111,7 +112,33 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			r.setError("model-sample", FrameIdentity{DocID: input.DocID, Scene: r.sceneID, Revision: r.scene.revision, SimulationRevision: input.SimulationRevision, SampleSerial: input.SampleSerial}, 0, err, false)
 		}
 	}()
-	f := &classicFrame{author: r.scene.revision, camera: r.view.Revision, environment: r.scene.environment.Revision, simulation: input.SimulationRevision, sample: input.SampleSerial, viewEpoch: r.target.epoch, timeline: input.TimelineMS, global: input.GlobalElapsedMS, uniform: r.encodeFrameUniform(), terrain: r.scene.terrainBoundary}
+	environment := r.scene.environment
+	if r.scene.dncBindings == ([2]DNCBinding{}) {
+		if input.DNC != ([2]*mdx.DNCSnapshot{}) {
+			return fmt.Errorf("%w：场景未绑定DNC来源", ErrConflict)
+		}
+	} else {
+		stamp := mdx.RibbonFrameStamp{DocID: input.DocID, Revision: r.scene.revision, TerrainOrder: r.scene.terrainBoundary.order, SimulationRevision: input.SimulationRevision, SampleSerial: input.SampleSerial, PosePublishSerial: input.PosePublishSerial, CameraRevision: r.view.Revision}
+		for i, snapshot := range input.DNC {
+			if snapshot == nil {
+				return fmt.Errorf("%w：DNC双槽快照不完整", ErrConflict)
+			}
+			info := snapshot.Info()
+			binding := r.scene.dncBindings[i]
+			if info.DefinitionKey != binding.DefinitionKey || info.SourceSHA != binding.SourceSHA || info.Stamp != stamp || info.Time.GlobalElapsedMS != input.GlobalElapsedMS || info.EnvironmentRevision != environment.Revision || math.Float32bits(info.Hour) != math.Float32bits(environment.TimeOfDayHours) {
+				return fmt.Errorf("%w：DNC槽%d不是同源同事件", ErrConflict, i)
+			}
+		}
+		environment, err = DNCEnvironment(environment, input.DNC)
+		if err != nil {
+			return err
+		}
+		environment, err = ownEnvironment(environment)
+		if err != nil {
+			return err
+		}
+	}
+	f := &classicFrame{author: r.scene.revision, camera: r.view.Revision, environment: environment.Revision, simulation: input.SimulationRevision, sample: input.SampleSerial, viewEpoch: r.target.epoch, timeline: input.TimelineMS, global: input.GlobalElapsedMS, uniform: r.encodeEnvironmentUniform(environment), terrain: r.scene.terrainBoundary}
 	digest := newModelFrameDigest(r, f)
 	vp := multiply(r.view.Projection, r.view.View)
 	var pending []modelSnapshotUpdate

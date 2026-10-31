@@ -215,7 +215,7 @@ type EnvironmentFog struct {
 	Start, End, Density float32
 }
 
-// EnvironmentState是已采样的固定环境快照；渲染/capture不推进任何模型或昼夜时钟。
+// EnvironmentState是已接纳的环境控制快照；渲染/capture不推进模型或昼夜时钟。
 // LIGHT颜色及强度由资源层按原静态RGB/动画BGR和量化规则准备。
 type EnvironmentState struct {
 	Revision        uint64
@@ -224,6 +224,11 @@ type EnvironmentState struct {
 	Fog             EnvironmentFog
 	LightingEnabled bool
 	ShowBlight      bool
+}
+
+// DNCBinding绑定实际编译定义和源正文；同一来源可在两个槽中独立使用。
+type DNCBinding struct {
+	DefinitionKey, SourceSHA mdx.ClassicDefinitionKey
 }
 
 type BlendMode uint8
@@ -277,6 +282,7 @@ type ModelFrameInput struct {
 	PosePublishSerial                uint64
 	TimelineMS                       int64
 	GlobalElapsedMS                  uint32
+	DNC                              [2]*mdx.DNCSnapshot
 	Times                            ModelTimeSource
 	Water                            *WaterFrameInput
 	Weather                          *weather.RenderSnapshot
@@ -400,6 +406,7 @@ type InitialScene struct {
 	ModelState           ModelState
 	ModelRecovery        *ModelRecoveryState
 	Environment          EnvironmentState
+	DNCBindings          [2]DNCBinding
 	Textures             []TextureAsset
 	Models               []ModelAsset
 	Objects              []Object

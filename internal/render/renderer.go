@@ -10,6 +10,7 @@ import (
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_types"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 type sceneData struct {
@@ -27,6 +28,7 @@ type sceneData struct {
 	cliffs                                   *cliffData
 	blight                                   *blightData
 	environment                              EnvironmentState
+	dncBindings                              [2]DNCBinding
 	models                                   map[AssetKey]*modelGPU
 	modelSources                             map[modelSourceID]*modelSourceGPU
 	modelTokens                              modelTokens
@@ -237,6 +239,13 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if e != nil {
 		return e
 	}
+	if input.DNCBindings != ([2]DNCBinding{}) {
+		for _, binding := range input.DNCBindings {
+			if binding.DefinitionKey == (mdx.ClassicDefinitionKey{}) || binding.SourceSHA == (mdx.ClassicDefinitionKey{}) {
+				return fmt.Errorf("%w：DNC双槽来源不完整", ErrInvalidInput)
+			}
+		}
+	}
 	derived, ground, catalog, e := prepareTerrainState(input)
 	if e != nil {
 		return e
@@ -264,7 +273,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 	}
-	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, dncBindings: input.DNCBindings, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	s.terrainBoundary = boundary
 	s.terrainMaterials = materials
 	var refs []rendering.SceneResourceRef

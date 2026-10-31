@@ -3,6 +3,18 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R73 显式DNC日时与本帧双槽设计合同
+
+[R73计划](R73-NATIVE-DNC-TIME-PLAN.md)沿现`terrain.view`增`TerrainViewControl.TimeOfDayHours *float32`及读面同名float32，保有限`0<=h<24`、位型no-op、原Doc／作者／Env CAS、memo、Blight允许域及Fog／ShowBlight原子组合。observe只扩typed presence／strict解码，HTTP／MCP同队列；不新增操作、GUI、任意RGB／方向、seq或第二global输入口。实际阶段只见施工表。
+
+A新`CompileDNCGame(parsed Model,真实source,现ClassicCompileOptions,DNCCompileConfig)`建立真实LITE／祖先roots专用定义；Game由入口／定义key区分，旧ordinary Node ABI／Target保持。`DNCDefinition.Prepare(before,DNCPrepareInput{Stamp,Hour,GlobalElapsedMS,EnvironmentRevision})`返回独立next和不可变snapshot；clock／flags／hint/no-write暖保。Info冻结定义／来源、实际Time／Hour／控制代／Stamp；SourceType仅源LITE类型，rec0仅enable。构造／控制允许Sample0等CPU header，非实际帧票据；Reframe仅同逻辑输入重贴Stamp，不改global／hint／控制代。
+
+C Prepared常驻真实两源／已解析Misc及定义，冷一次parse／compile，同源定义可共享而state独立；热只采样。`InitialScene.DNCBindings [2]DNCBinding{DefinitionKey,SourceSHA}`绑定Terrain0／Unit1，`ModelFrameInput.DNC [2]*mdx.DNCSnapshot`借同sample结果。B共用`DNCEnvironment(base,snapshots)`唯一XYZ→XZY、不提前normalize；Open／SetEnvironment／本帧ownEnvironment保device-equivalent归一化，672B／shader／SPV ABI保持。
+
+计量沿`QuoteDNCGameCompile(RibbonCompileQuote,maxWorkSteps)→DNCCompileQuote{WorkspacePeakUpper,RetainedUpper,WorkStepsUpper}`及`definition.Quote()→DNCQuote{NewStateBytes,SnapshotBytes,PreparePeakBytes,CloneBytes,ReframeBytes,LightingCopyBytes,WorkStepsUpper}`；前者O(1)复用原结构counts，按WorkspacePeakUpper一次hold覆盖parse／compile并存，不叠加已含的ParseWorkspace／RetainedUpper，encoded仍由modelRead预扣。`VisitDNCAllocations([]DNCBudgetRoot{Definition,State,Snapshot},yield)`以typed实际allocation／同一NodePose visitor去重；编译后Definition-only将hold兑retained再退workspace，冷Info.RetainedBytes入现receipt，热Definition=nil不重扫cold。分配前按现credit／恢复quote预扣，PreparePeak含next＋snapshot＋临时，不重复相加，before／旧snapshot不再计入额外量；详细转实际／释放时机见计划，不另造quota。
+
+独立global必须取`prepareModelFrame`推进后`publishEffects`最终返回的`input.GlobalElapsedMS`（底层`globalOffset+uint32(timelineUS/1000)`）；pending／reframe可复用旧clock，不从hour拼Elapsed或假0。显式控制取当前已接纳global，两源及Env同owner原子接纳；普通playing tick保持小时／EnvironmentRevision，只换同sample双槽和f.uniform，不每tick SetEnvironment。B核双源／Doc／作者／TerrainOrder／Sim／sample／pose／accepted camera／global／hour／控制代；Scene／ViewEpoch仍由renderer绑定。暖冷与Save见[D-02](EDIT-SAVE-DEPENDENCIES.md#r73-dnc运行态暖恢复与保存设计)，细节／候选白名单／未运行门见计划，不把设计当通过。
+
 ## R72 雾值链与Game材质输入设计合同
 
 [R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)的限定实际消费见[.46报告](ACCEPTANCE-0.17.46.md)，各次来源／修复保留，当前阶段只见施工表。沿既有资源读取／完整来源记录，私有共用INI遍历为TerrainZFog累积引号感知逗号token链；原parseINI签名及其它section冲突规则不变。基础四文件同键按文件序append，随后MiscGame／campaign／map逐key选胜出整链；标量索引0、Color0..3可跨同链声明续满，绝不跨层补齐或高层坏值回退。既有Style／低byte／有限数值门及初始Table保持，不新增通用解析API。

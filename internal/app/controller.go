@@ -106,6 +106,7 @@ type Controller struct {
 	cliffCatalog                             render.AssetKey
 	surface, surfaceBase                     *terrainSurface
 	playback                                 *playbackClock
+	dnc                                      *dncRuntime
 	ownerNow                                 time.Time
 	playbackMemos                            map[string]playbackMemo
 	playbackMemoOrder                        []string
@@ -936,6 +937,7 @@ func (c *Controller) install(e event) (result error) {
 	previous, revision := c.prepared, c.mirrorRevision
 	checkpoint := c.recovery
 	modelCheckpoint, clock := c.modelRecovery, c.playback
+	previousDNC := c.dnc
 	oldEffects := c.fx
 	cliffCheckpoint, surface, cliffCatalog := c.cliffRecovery, c.surface, c.cliffCatalog
 	if surface == nil {
@@ -1019,6 +1021,14 @@ func (c *Controller) install(e event) (result error) {
 				}
 			}
 			clockWork, err := terrainClockWorkspace(previous, objects)
+			if err != nil {
+				return err
+			}
+			dncWork, err := dncCloneWorkspace(prepared)
+			if err != nil {
+				return err
+			}
+			clockWork, err = terrainMemoryBytes(terrainMemoryPart{1, clockWork}, terrainMemoryPart{1, dncWork})
 			if err != nil {
 				return err
 			}
@@ -1121,6 +1131,16 @@ func (c *Controller) install(e event) (result error) {
 	}
 	if state := e.doc.State(); state.DocID != prepared.Scene.DocID || state.Revision != prepared.Scene.Revision {
 		return errors.New("登记前作者身份改变，恢复尾部未发布")
+	}
+	var dnc *dncRuntime
+	var dncErr error
+	if sameDoc {
+		dnc, dncErr = previousDNC.cloneFor(prepared)
+	} else {
+		dnc, dncErr = newDNCRuntime(prepared)
+	}
+	if dncErr != nil {
+		return dncErr
 	}
 	baseMatchesAuthor = true
 	// 候选GPU资源完整登记前，原renderer/作者/checkpoint/tail都保持可重试。
@@ -1255,6 +1275,7 @@ func (c *Controller) install(e event) (result error) {
 		// 恢复耗时不计入模拟dt，已接纳的动作、暂停、速度与原锚点保持。
 		clock.installed(c.ownerNow)
 		c.playback = clock
+		c.acceptDNCLocked(dnc)
 		c.fx = effects
 		c.weather = weatherSummary(effects)
 		if !sameDoc {
@@ -1434,7 +1455,7 @@ func (c *Controller) state(forRead bool) Snapshot {
 		profile := p.EditorProfile.Info()
 		s.EditorProfile = &profile
 		if p.Blight != nil {
-			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, ShowBlight: p.Scene.Environment.ShowBlight, Fog: p.Scene.Environment.Fog}
+			s.TerrainView = TerrainViewSnapshot{EnvironmentRevision: p.Scene.Environment.Revision, TimeOfDayHours: p.Scene.Environment.TimeOfDayHours, ShowBlight: p.Scene.Environment.ShowBlight, Fog: p.Scene.Environment.Fog}
 		}
 		if d != nil {
 			if !c.loading && p.Scene.DocID == d.State().DocID && len(p.Rules.ID) <= 128 {
@@ -1683,6 +1704,7 @@ func (c *Controller) Close() error {
 			c.closing.Wait()
 			c.mu.Lock()
 			c.fx = nil
+			c.dnc = nil
 			c.effects = EffectSnapshot{}
 			c.weather = WeatherSnapshot{}
 			// worker和安装事件均已退场，才解除完整尾/旧CP/阶段根的最后C持有。

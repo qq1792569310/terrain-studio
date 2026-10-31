@@ -109,9 +109,16 @@ func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64
 }
 
 // 只在完整事件成功后发布；renderer重试只借这个不可变输入，不重进系统。
-func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time) (render.ModelFrameInput, EffectSnapshot, error) {
+func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, error) {
 	var input render.ModelFrameInput
 	var status EffectSnapshot
+	var dncWork dncFrameWork
+	if len(extra) > 1 {
+		return input, status, errors.New("本帧DNC工作量只能提供一次")
+	}
+	if len(extra) == 1 {
+		dncWork = extra[0]
+	}
 	if d == nil || clock == nil {
 		return input, status, errors.New("逻辑效果/模型时钟未完整安装")
 	}
@@ -121,6 +128,10 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
 		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision && weatherBundleCurrent(d, b.input) {
+			// 重送沿真实旧clock，FX不重做pose；仅新增DNC输入才占同一工作上限。
+			if !modelPublishWorkAllowed(0, 0, dncWork.forGlobal(b.input.GlobalElapsedMS)) {
+				return mdx.ErrPRE2Budget
+			}
 			if !d.hasPreparedModels() && d.weather == nil {
 				input, status = b.input, b.status
 				*clock = *b.clock
@@ -158,7 +169,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		if e != nil {
 			return e
 		}
-		if scalarWork > modelPublishMaxWorkSteps || plan.work > modelPublishMaxWorkSteps-scalarWork {
+		if !modelPublishWorkAllowed(scalarWork, plan.work, dncWork.forGlobal(clock.globalMS())) {
 			return mdx.ErrPRE2Budget
 		}
 		// PRE2本事件仅发布属性，不增长粒子；先为其新冻结副本与C目录预留。
@@ -426,6 +437,10 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		return nil
 	})
 	return input, status, err
+}
+
+func modelPublishWorkAllowed(scalar, ribbon, dnc uint64) bool {
+	return dnc <= modelPublishMaxWorkSteps && scalar <= modelPublishMaxWorkSteps-dnc && ribbon <= modelPublishMaxWorkSteps-dnc-scalar
 }
 
 func shoreIdentity(chunks map[uint32][]effectModel) (uint64, [3]uint64, [32]byte, [32]byte) {

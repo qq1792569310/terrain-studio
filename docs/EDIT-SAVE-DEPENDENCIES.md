@@ -3,6 +3,16 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
 
+## R73 DNC运行态、暖恢复与保存设计
+
+[R73合同](R73-NATIVE-DNC-TIME-PLAN.md)将显式日时沿现terrain.view／CAS／memo接纳，双源Prepare和Env同C owner原子换入；坏一槽或适配／预算拒绝时不改两state／旧Env。正式源冷一次parse／compile、原Misc只读，热及普通playing tick不重读／重编，不从最终颜色重造运行态。两槽可共享不可变定义，必须各持自有clock／hint／no-write。
+
+普通sample只消费publishEffects返回的真实独立global，EnvironmentRevision保持控制语义；同输入重送只Reframe，不再次置钟或推进hint。双源CPU逻辑已接纳后若B／GPU失败，保暖态和真实错误；不回滚此前已接纳的FX globalStep，不把旧图／旧sample标新身份。旧flight持不可变正文至真实完成及lease释放。
+
+同Doc恢复先核SameResources、DNC定义／config／两binding及旧Doc／代，再克隆完整置钟slots／flags、node／LIGHT left、no-write、已接纳输入键和snapshots。保显式小时与独立global，不以seed／12h重生，不借旧Env到新源。新PID／新Doc从原资源冷建12h／独立global0，显示override不持久化；显式输入可再由原操作重放，自动世界昼夜并未实现。
+
+日时与global预览运行态不增作者Revision、Undo历史或地图成员writer，不写W3I／Misc／DNC源。Save沿现作者／派生写集，独立核未授权成员、原模型／配置正文、Written／ByteChanged与attributes元数据；未独立重算checksum不冒完成。计划真实链含作者新帧／暖恢复／Save1审计／同EXE新PID冷12h，证据层与未运行范围见计划及施工表，不预填验收。
+
 ## R72 输入正文、暖恢复与保存设计
 
 [R72合同](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)只修冷资源消费，不增加作者字段／运行writer。新槽派生R45输入明确两模型低字节及mapMisc重复Fog正文，原地图／旧expected不覆盖；保存审计将MDX／Misc与本轮派生输入逐字对照，不能沿旧plainAllBytesPreserved声明冒输入未改。W3E／WPM及attributes仍按实际作者保存回执分列，checksum无独立重算不称已核。

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | R72／0.17.46限定验收已保存；当前为后继有界复审的独立说明维护，无新产品轮次／版本。完整视觉继续推进、未完成，KKWE未启动。 |
+| 轮次 | [R73显式原生DNC日时](R73-NATIVE-DNC-TIME-PLAN.md)已整批授完整实现，现实现中／尚待根集中验收。R72／0.17.46限定验收保持，完整视觉未完成、KKWE未启动。 |
 | 版本 | 实际[.46产品／验收](ACCEPTANCE-0.17.46.md)仍来源b4322a1dd1e114e4a6ea87247bcd74ad234e2c4f clean，CLI／PE .46／AMD64，21532672B／UTC ticks639289873054485998；test-only修复与维护未重建产品。 |
-| 阶段 | PREM新定位77EEB0／198880完整体及粒子字段归属已完成[根源审](../tmp/native-render-next-20261031/root/prem-body-source-review-r1.json)；本批仅三文档说明性撤项／纠错，不授完整PREM或其它产品。 |
-| 基线提交 | 前次三文档维护已保存a8ac3727d23b800a61dae3c880880ea0ea766e1e；R72修复验收a7c46c4及实际产品b432来源保持。未知本次维护SHA不预填。 |
-| 允许的未提交改动 | 仅[本次三文档授权](../tmp/native-render-next-20261031/root/prem-body-document-grant-r1.json)：施工当前受影响字段、两R17日期追加；旧前缀／报告／计划／合同／产品／测试／工具／原表冻结。 |
-| 本批白名单 | docs/CONSTRUCTION-PLAN.md、docs/R17-EXISTING-EVIDENCE-INTAKE.md、docs/NATIVE-EVIDENCE-REQUEST-R17.md；三候选产品写集为空，不新API／参数默认／框架或版本。 |
-| 下一步 | 按[PREM最低余叶](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-prem已交撤项与最小对象连接)接六callee真实写体、S+7C到104B绑定／复制输入与p+36同child实际draw；不重索已交77EEB0／198880，不把p+32当模型句柄，其它独立范围不扩大。 |
-| 禁做项 | 维护owner不Go／格式／build／gopls／测试函数／产品／HTTP／GPU／Git／清理／文件hash／config／注册表／原PE／IDA新采或派生；根仅静态审阅与串行中文维护提交，不重验未变产品。 |
-| 待证假设 | PREM六更新／同实例绑定及p+36位置／scale／朝向到draw仍开；父+160、局部灯sqrt／LITE记录桥、DNC仅77A370／77BA30、附件E1—E3沿账。不给缺叶填默认／显式API，不由有界未闭推全项目不可施工。 |
-| 最近验证 | R72原CPU／race各9＋定向2、GPU整个入口5点、主17事件／冷6事件及26／8／512保存审计／四图／双严格stop均保[原报告](ACCEPTANCE-0.17.46.md)来源；本批只三文件静态文本／链接核对，运行0，删除0／R51旧拒清不重试。 |
+| 阶段 | 真正LIGHT日时置钟／同HMODEL reader已由[A原证](../tmp/native-render-resume-20261031-r73-r74/a/dnc-consumption-review-r0.md)闭合；依[整批批准](../tmp/native-render-resume-20261031-r73-r74/root/batch-approval-r0.json)完整实施资源→双槽→同sample光→暖恢复／保存冷建，不接Camera尾，不把局部写完称完整验收。 |
+| 基线提交 | 主基线c30d34dc4416f45bf91655a1664d29b4ab57d5fc；研究1edc705a82433b6b202014075c51b9ed63531cbc。目标.47仅计划，实际R72构建b432来源保持，不预填本设计SHA。 |
+| 允许的未提交改动 | [整批base](../tmp/native-render-resume-20261031-r73-r74/root/batch-approval-r0.json)＋[直接依赖r1](../tmp/native-render-resume-20261031-r73-r74/root/direct-dependency-addendum-r1.json)：A8＋B8＋C13产品／对应测试及8维护文档；tmp沿256MiB预算，两R17仅日期追加，旧前缀／封存报告／旧表／失败原件冻结。 |
+| 本批白名单 | [整批37路径](R73-NATIVE-DNC-TIME-PLAN.md#5-整批37路径授权)；新增effect_frame.go只合本帧DNC与原FX工作上限，版本.47待构建，无shader／SPV／frame.go／model_pages.go或未列路径扩写。 |
+| 下一步 | 收齐完整实现及C/B同源输入，根集中源审／暂存37白名单并保存第一中文实现提交；随后按固定短集及独立GPU／真实HTTP保存冷开集中验收，不先分数学叶或冒未跑通过。 |
+| 禁做项 | owner仅按[实际off环境](../tmp/native-render-resume-20261031-r73-r74/root/environment-r0/result.json)逐项Process继承后gofmt白名单Go；不编译／函数／测试／产品／HTTP／GPU／Git修改／清理／文件hash／config／注册表／原PE或IDA新采／派生，不造新GUI／灯setter／世界钟／Game VM／验证框架。 |
+| 待证假设 | 标准DNC本轮无需新外证；一般LITE仍仅同实例44B初始化／类型桥及两衰减轨reader，PREM仍同父源→104B实例→两driver表装配，父+160与附件E1—E3独立。错七轨／rec0 enable／pattern负结论按[本次追加](NATIVE-EVIDENCE-REQUEST-R17.md#2026-10-31-r73至r74已闭撤项与精确余叶)更正，不补默认或推全PE。 |
+| 最近验证 | owner静态源审及已授off环境gofmt仅证格式／语法；本轮CPU／fresh race各5包9整主／4直接旧子／13终态记录、GPU1scene／1copy／3点及HTTP均未运行，删除0。R72原9＋定向2／GPU5点／主17冷6事件／26／8／512审计保[原报告](ACCEPTANCE-0.17.46.md)来源，旧拒清不重试。 |
 
 ## 本次维护更正记录
 

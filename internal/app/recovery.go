@@ -33,6 +33,7 @@ type terrainBudgetLedger struct {
 	baseRoot        editdoc.TerrainBudgetRoot
 	clockOwned      uint64
 	clockFixed      uint64
+	dncOwned        uint64
 	rootOwned       uint64
 	rootUpper       uint64
 	rootCache       [24]terrainRootIdentity
@@ -401,6 +402,7 @@ func (c *Controller) terrainInstanceBytesLocked(reserved int, extra uint64, adde
 		parts = append(parts, terrainMemoryPart{1, c.history.scope.credit})
 	}
 	parts = append(parts, terrainMemoryPart{1, c.terrainBudget.clockOwned})
+	parts = append(parts, terrainMemoryPart{1, c.terrainBudget.dncOwned})
 	addDelta := func(delta *editdoc.ChangeSet) error {
 		if delta == nil || delta.Terrain == nil {
 			return editdoc.ErrRevisionConflict
@@ -747,11 +749,15 @@ func quoteColdTerrainBudget(d *editdoc.Document, p *sceneimport.Prepared) (*terr
 	if err != nil {
 		return nil, err
 	}
+	dnc, err := dncCloneWorkspace(p)
+	if err != nil {
+		return nil, err
+	}
 	owned, err := terrainMemoryBytes(terrainMemoryPart{1, costs.SurfaceOwnedBytes}, terrainMemoryPart{1, costs.BlightOwnedBytes}, terrainMemoryPart{1, costs.NativeOwnedBytes})
 	if err != nil {
 		return nil, err
 	}
-	total, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{1, costs.DocumentOwnedBytes}, terrainMemoryPart{1, resident}, terrainMemoryPart{1, clock}, terrainMemoryPart{1, quote.RecoveryPeakBytes})
+	total, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{1, costs.DocumentOwnedBytes}, terrainMemoryPart{1, resident}, terrainMemoryPart{1, clock}, terrainMemoryPart{1, dnc}, terrainMemoryPart{1, quote.RecoveryPeakBytes})
 	if err != nil || total > cliff.InstanceBudgetBytes {
 		return nil, editdoc.ErrHistoryBudget
 	}

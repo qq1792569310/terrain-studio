@@ -3,6 +3,16 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## R73 标准DNC真实时钟与逐样本光设计
+
+[R73计划](R73-NATIVE-DNC-TIME-PLAN.md)覆盖当前标准Type1/2／非相机依赖DNC两真实源，geometry-free定义以实际LITE及祖先标根，保原Stand／当前序列选择；不借R74 Camera描述符或PREM错七轨。显式小时经原相位数链、MULSS×1000／CVTTSS2SI及同CAnim int32置钟进入真正LIGHT；global按既有owner独立输入及各源GLBS，非hour换算。clock的NonLooping夹取、loop signed回绕、flags及真实hint/no-write保原语义。
+
+Game NodeWorld已含一次−pivot，随后原mode1仿射点`(0,0,-1,1)`含平移；不用负第三列或w0。A发原XYZ，B共用DNCEnvironment只作一次XZY适配，现ownEnvironment保最终device-equivalent归一化／shader负号；raw记录未normalize不等于最终D3D不归一化。Legacy旧入口／既有R70封存结果保持。
+
+逐sample的双snapshot按InitialScene两来源强绑定和真实FrameInput核验后冻结到同一672B f.uniform，ground／shade与model共享正文并保PerFlight／lease。EnvironmentRevision仅显式控制代；playing GLBS可使同代新sample光改变，不每tick修改scene.environment或再SetEnvironment。现digest已经含uniform／global／sample，不另升Node ABI／source轴或增hash，shader／SPV不改。
+
+唯一GPU设计为同源真实A编译、单scene／单copy三点：Terrain红204、Unit蓝204、Unshaded白255，独立global1500及非零节点平移区分旧12h／w0／global0。C真实MPQ／Prepare与B直接核／GPU分层；标准DNC之外的局部灯、自动世界昼夜、PREM／附件及配对原机视觉仍独立。计划与验证状态只见施工表，不预填像素通过。
+
 ## R72 已证输入到现有雾／材质消费设计
 
 [R72计划](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)把原雾PROFILE的append token链／首索引接到现TerrainFog，Color短首行可从同链后声明续满；基础四文件前值在前，层间仍逐key选整链。既有Table／W-Z投影、颜色／alpha、Unfogged及显示覆盖不改，不重编shader／SPV或重做旧雾GPU矩阵。

@@ -32,7 +32,7 @@ func SameResources(a, b *Prepared) bool {
 	if a != nil && b != nil && !sameWeatherResources(a.Weather, b.Weather) {
 		return false
 	}
-	if a == nil || b == nil || a.EditorProfile.Info() != b.EditorProfile.Info() || !sameShoreResources(a.Shore, b.Shore) || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
+	if a == nil || b == nil || a.EditorProfile.Info() != b.EditorProfile.Info() || !a.DNC.SameSources(b.DNC) || !sameShoreResources(a.Shore, b.Shore) || !sameBrushRules(a.Rules, b.Rules) || !sameCliffCatalog(a, b) || !sameBlightCatalog(a, b) || !sameSpecialResources(a, b) || len(a.Sources) != len(b.Sources) || len(a.Profiles) != len(b.Profiles) {
 		return false
 	}
 	for n := range a.Sources {
@@ -447,27 +447,18 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 		return err
 	}
 	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true, Fog: fog}
-	for _, slot := range []struct {
-		name string
-		out  *render.LightingState
-	}{{"terrainlights", &p.Scene.Environment.Terrain}, {"unitlights", &p.Scene.Environment.Unit}} {
-		name := world[slot.name][strings.ToLower(string(tileset))]
+	var names [2]string
+	for slot, key := range [2]string{"terrainlights", "unitlights"} {
+		name := world[key][strings.ToLower(string(tileset))]
 		if name == "" {
-			name = world[slot.name]["l"]
+			name = world[key]["l"]
 		}
 		if name == "" {
-			return fmt.Errorf("DNC缺少%s/%c", slot.name, tileset)
+			return fmt.Errorf("DNC缺少%s/%c", key, tileset)
 		}
-		model, err := i.lightModel(name)
-		if err != nil {
-			return fmt.Errorf("DNC %s：%w", name, err)
-		}
-		*slot.out, err = sampleDNCSource(model, 12, clock[0], clock[1], true)
-		if err != nil {
-			return fmt.Errorf("DNC %s：%w", name, err)
-		}
+		names[slot] = name
 	}
-	return nil
+	return i.prepareDNC(p, names, mdx.DNCCompileConfig{ScaledAnimTime: clock[0], DayHours: clock[1]})
 }
 func (i *importer) dncConfig() ([2]float32, error) {
 	values := ini{}
@@ -535,7 +526,7 @@ func sampleDNC(model *mdx.Model, hour, scaled, day float32) (render.LightingStat
 	return sampleDNCSource(model, hour, scaled, day, false)
 }
 
-// 正式Game来源显式选择动画量化叶，旧入口保留KKWE规则；其它采样和发布共用。
+// 旧固定采样入口保留R70／Legacy调用；正式Game冷准备改走持久DNC定义。
 func sampleDNCSource(model *mdx.Model, hour, scaled, day float32, gameColor bool) (render.LightingState, error) {
 	var out render.LightingState
 	sampleColor := mdx.SampleLightColor
