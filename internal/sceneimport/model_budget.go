@@ -536,7 +536,7 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 			}
 		}
 		additions[directory] = uint64(unsafe.Sizeof(*directory))
-		if p := unsafe.SliceData(directory.sources); p != nil {
+		if p := unsafe.SliceData(directory.sources); p != nil && cap(directory.sources) != 0 {
 			additions[p] = uint64(cap(directory.sources)) * uint64(unsafe.Sizeof(ResourceSource{}))
 		}
 		if p := unsafe.SliceData(asset.Textures); p != nil {

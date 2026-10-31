@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-10-31） |
 |---|---|
-| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)继续收口真实DotA；r5已真Open／M／看图，当前实施[State读取与special小头修复](R75-UNIT-ITEM-PREVIEW-PLAN.md#11-2026-10-31追加state读取与special小头发布修复)。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
-| 版本 | 最新实际[.49产品r5](../tmp/r75-unit-item-preview-20261031/root/product-build-r5/build-result.json)来源f0cfefdd57d4c6fed95d624cd21142c64a130d37 clean，CLI／PE .49／AMD64，21716992B／UTC ticks639290296987884640。旧r0—r4各自来源及test-only差异保留；新state-read修复未构建，不预填后继产物或维护SHA。 |
-| 阶段 | State读取修复完整实现待保存；七完整父主CPU／race与原图900秒闭环待验。足额[r8](../tmp/r75-unit-item-preview-20261031/b/http-r1/invoke/main-r8/report/failure.json)于08:27:41开始、08:29:41 Open完成、08:29:45.78 fog完成，GET state至08:30:16.52整30秒超时；[事后活性](../tmp/r75-unit-item-preview-20261031/root/http-main-r8-liveness.json)PID260276／version／state健康。A／C已证StateForRead为纯小头拿Doc长锁、与整M冲突，不冒进程死亡。 |
-| 基线提交 | 当前基线f0cfefdd57d4c6fed95d624cd21142c64a130d37为scratch修复实现及r5生产源；5c／66／990／854及各次dirty验证保形成时来源。新小头读取检查点待根源审串行保存，不预填未来SHA；旧构建／失败／工具原件保持。 |
-| 允许的未提交改动 | 按[state-read补授](../tmp/r75-unit-item-preview-20261031/root/state-read-approval-r0.json)及[Native绑定补授r1](../tmp/r75-unit-item-preview-20261031/root/state-read-native-bind-r1.json)仅A改document.go／special.go／cliff_rules.go／special_test.go／native_points.go，app／observe产品0；维护owner仅改INTERFACES、R75追加§11、CONSTRUCTION当前表，不改§1—10、其它合同／旧验收／工具。 |
-| 本批白名单 | A5＋正式3稿：现atomic view成对发布State＋纯special小头，外部短锁登记原八窗、不锁长Doc；BindNativePoints成功尾补发布，查询仍核真current域，Bind／Close按Doc→短锁清窗，去重／驱逐／Noop失效／跨M ReadFrozen保持。固定小值成本原Doc账一次计，无DTO／route变化，不pin根或新框架。 |
-| 下一步 | 根按明确产品修复安排旧PID受控停止并保存完整实现待验检查点，再集中七父主CPU／fresh race；实际新构建沿原DotA900秒／socket30秒模式完成读取、地形World新帧／UndoRedo／暖Save全成员审计／同EXE新PID冷开。不把观察超时直接当重启理由，不新增GPU矩阵。 |
-| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根负责集中验证与串行保存。无清理／文件hash／config／原PE新采，不跳capture／TryLock假成功、不扩槽／保活根／新route／锁全审，不抬socket／server／内存限、不混NoBone／死亡状态；旧失败／工具／预期／产物不覆盖。 |
-| 待证假设 | r5[播放目录](../tmp/r75-unit-item-preview-20261031/root/real-scene-catalog-r5.json)42页5331条、132unit Ready，[帧状态](../tmp/r75-unit-item-preview-20261031/root/real-scene-state-r5.json)Sampled5325；根已看大量建筑／树木／FX，不冒5331条均已绘制或所有类别覆盖。输入155条无地上item；作者World／暖Save冷建仍待闭合。PREM／附件／一般局部灯／事件／声音／对象影子独立未闭，不恢复逐像素前置。 |
-| 最近验证 | scratch[CPU](../tmp/r75-unit-item-preview-20261031/root/runs/r75-scratch-cpu-r0/summary.json)／[race](../tmp/r75-unit-item-preview-20261031/root/runs/r75-scratch-race-r0/summary.json)三父主各8终态通过；RIBB31／work8／compact39／原25终态及GPU四点只按各自源沿用。首height命中blight为工具输入错，独立[r1输入](../tmp/r75-unit-item-preview-20261031/a/input-audit-before-r1.json)排除blight22候选已gen／audit；r6固定socket10、r7仅剩7.6秒均不冒30秒锁证，原失败保留。新修复七主CPU120秒／race360秒及900秒全链未验，清理0，未出.49最终验收报告。 |
+| 轮次 | [R75单位／物品只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)已完成[0.17.49限定验收](ACCEPTANCE-0.17.49.md)：真实目录／模型、地形World／UndoRedo、暖恢复／Save审计及同EXE新PID冷开闭合。覆盖全面第一／视觉大体一致第二，细微可略；完整渲染未完成、KKWE未启动。 |
+| 版本 | 最新实际[.49产品r7](../tmp/r75-unit-item-preview-20261031/root/product-build-r7/build-result.json)来源519eb7cf385dc26a76405151062a10dd8dfde5bd＋当时三项dirty，CLI／PE .49／AMD64，21718528B／UTC ticks639290337305044654，source.preserved=true；旧r0—r6及分批验证保各自来源，不用后续验收SHA替代。 |
+| 阶段 | main-r10 completed=true，Revision4／Save1，同Doc暖恢复与ordinal41 e002高度＋16／UndoRedo／全World／新帧通过；新PIDreopen-r0 completed=true、Revision1／Save0。独立1143成员审计passed，逻辑写W3E／WPM、字节变仅W3E；主／冷均严格停止，根已看三实际PNG。 |
+| 基线提交 | 实际产品及最终warm CPU／race绑定519eb7cf385dc26a76405151062a10dd8dfde5bd＋构建时三项dirty：model_budget.go、unit_item_resources_r75_test.go、unit_item_preview_r75_test.go；后续保存不改写这一来源。此前形成时提交、dirty、失败及产物保持。 |
+| 允许的未提交改动 | 根已审的三件Go dirty保留，内容为零cap sources不登记0B及真实warm credit生命周期测试；本次维护owner只新增ACCEPTANCE-0.17.49、更新CONSTRUCTION当前表／必要索引路线和README能力版本入口，不改产品／计划／其它合同／旧验收。 |
+| 本批白名单 | 后续验收检查点六路径＝上述3件Go＋docs/ACCEPTANCE-0.17.49.md、docs/CONSTRUCTION-PLAN.md、README.md；维护owner无产品写权，根串行核暂存与保存，不扩范围。 |
+| 下一步 | 按真实缺口补特殊模型拒载／特殊NoBone、预置死亡外观／静态死亡显示（含三棵死树）、PREM／附件／可视事件、一般局部灯及单位／建筑影子。不以完整死亡状态机或逐像素为前置；桥面承载／自动日时另域，声音／导航／全脚本模拟非视觉预览必修。完整渲染达标前不启动KKWE真实编辑。 |
+| 禁做项 | 当前维护owner不运行Go／格式／测试／产品／临时工具或Git，只维护已授3稿；根仅串行核暂存并保存验收检查点。无清理／文件hash／config／原PE新采，不改原计划／失败／预期／产物，不扩无关矩阵、单位编辑／导航／VM。 |
+| 待证假设 | 主／暖／冷目录均5331条、unit Ready132，23未Ready原ordinal与原因保持；原155条无地上item，受控GPU另证item绘制。203渲染诊断含位置fallback／附带消费者，非203漏画；PNG非原机配对，全部种类覆盖与特殊外观仍待核，不把目录或采样数冒全部已绘制。 |
+| 最近验证 | 分批CPU／race原25、marker39、work8、RIBB31、scratch8、state18、warm6各按实际源通过，不相加成一次全跑；原GPU1主／1scene／1copy／4点保来源。main-r10 PID245740、冷PID274444严格Stop；全World／暖Save及[独立审计](../tmp/r75-unit-item-preview-20261031/a/save-audit-r1.json)通过。失败分层与未跑矩阵见[.49报告](ACCEPTANCE-0.17.49.md)，清理0／未闭。 |
 
 ## 本次维护更正记录
 
@@ -69,7 +69,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。单位／物品真实只读导入及地形／暖Save冷建正按R75完整模块实施，尚待验收；PREM／附件／一般局部灯与对象影子等缺类仍优先于末位排序，已画天气／雾／显式DNC不重列缺失。完整覆盖与视觉目标未完成，达标前不启动KKWE编辑，地形编辑及验收继续HTTP／MCP。
+当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。R75真实单位／物品只读输入、地形World及暖Save冷建已限定通过；后续按特殊模型拒载、预置死亡外观／静态死亡显示、PREM／附件／可视事件、一般局部灯与对象影子等实际缺口推进，不升级为完整游戏死亡状态机，已画天气／雾／显式DNC不重列缺失。桥面承载／自动日时保另域，完整覆盖与视觉目标未完成，达标前不启动KKWE编辑，地形编辑及验收继续HTTP／MCP。
 
 ## 阶段施工与提交节奏
 
@@ -106,11 +106,11 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 模型与完整场景 | 经典动态主网格、通用PRE2／RIBB及实际时钟／暖恢复已有，R74限定Game父准入已验；unit／item真实导入、双色三绑定／World／动画／暖Save冷建正按R75实施。NoBone特殊构造、完整死亡状态机、PREM／附件／一般局部灯及具体未覆盖factory仍分域，不追末位排序共同门 |
+| 模型与完整场景 | 经典动态主网格、通用PRE2／RIBB及实际时钟／暖恢复已有；R74 Game父准入与R75 unit／item只读资源／双色三绑定／World／暖Save冷建已限定通过。特殊模型拒载、NoBone特殊构造、预置死亡外观／静态死亡显示待逐源核；不要求完整游戏死亡状态机。PREM／附件／可视事件、一般局部灯及具体未覆盖factory仍分域，不追末位排序共同门 |
 | 环境与显示 | R71显式有序天气、R67／R68完整雾及R73显式小时／独立global的DNC两槽已验，非仍仅固定12h／FogNone。自动脚本／世界日时producer、一般局部灯、单位／物品type0及建筑影子、动态投影／显式bake、边界显示与运行形变另列实际范围 |
 | 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
-单位／物品只读显示属于渲染覆盖目标，现R75完整实施中／未验，不等于授权单位／物品编辑或整游戏UI／脚本模拟。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
+单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
 
@@ -173,5 +173,6 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | [0.17.46](ACCEPTANCE-0.17.46.md) | R72雾INI链／首索引及Game材质输入；CPU／race原9＋定向2各11有效终态、GPU整个入口首过5点、派生真实资源／作者／暖Save审计／同EXE冷开通过；test-only夹具修复与原失败保留，清理未闭 | [R72](R72-NATIVE-INPUT-CONSUMPTION-PLAN.md) |
 | [0.17.47](ACCEPTANCE-0.17.47.md) | R73显式原生DNC日时／独立global／本帧Terrain及Unit；CPU／race原13＋定向4各最新13、原GPU三点、真实HTTP主26冷8事件／作者／暖Save审计／同EXE冷12h通过；工具及冷收据Open失败、修复和真实dirty构建来源保留，清理未闭 | [R73](R73-NATIVE-DNC-TIME-PLAN.md) |
 | [0.17.48](ACCEPTANCE-0.17.48.md) | R74 Game普通父材质准入／MDL三词；CPU／race各16终态及GPU5点首过、两实际MDX改父字的HTTP主13冷6／作者新帧／暖Save审计／同EXE冷开通过；535a5e8 clean来源、无失败／重跑，HTTP源雾黑图不冒广泛视觉，清理未闭 | [R74](R74-MODEL-COVERAGE-PLAN.md) |
+| [0.17.49](ACCEPTANCE-0.17.49.md) | R75单位／物品只读输入、三绑定／World／历史／暖Save冷建限定通过；分批CPU／race各保来源，受控GPU4点含item，真实主Save1／新PID冷Save0与1143成员审计通过。r7实际519eb7c＋三dirty，目录5331／unit Ready132不冒全绘制；失败原件、非原机配对及清理未闭保持 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。

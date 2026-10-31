@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"math"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"unsafe"
@@ -137,8 +138,13 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 					seenWire = true
 				}
 			}
+			var retained uint64
 			if err := p.VisitModelColdAllocations(func(identity any, n uint64) error {
-				if identity == unsafe.SliceData(p.UnitItems.File.Placements) && n > 0 {
+				if identity == nil || !reflect.TypeOf(identity).Comparable() || n == 0 {
+					t.Fatalf("真实冷收据包含无效叶：身份类型=%T 字节=%d", identity, n)
+				}
+				retained += n
+				if identity == unsafe.SliceData(p.UnitItems.File.Placements) {
 					seenTyped = true
 				}
 				return nil
@@ -147,6 +153,9 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 			}
 			if !seenWire || !seenTyped {
 				t.Fatal("原单位来源／typed owned叶未入账")
+			}
+			if retained != p.ModelPreparationCost.RetainedBytes {
+				t.Fatalf("真实冷收据与保活报价不同：叶合计=%d 报价=%d", retained, p.ModelPreparationCost.RetainedBytes)
 			}
 		}
 		check(p)
