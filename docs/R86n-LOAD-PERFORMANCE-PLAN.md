@@ -82,3 +82,11 @@ tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截�
 - 仅Topo刚完整封存、其后仅`set(v)`的紧邻同步Build／Height、非collect，且holder本身nil或当次返回空Native前缀时走局部快路；实际Doc holder返回空前缀、仅持marker元数据。Stage仍真实`rebuildMemory()`更新schedule分配身份，精确owned只按resident实际cap差额调整；ColdSchedule两页树形／票据cap不变，root.resident每M从nil累积、空Stage不带旧cap。
 - consumer前沿原`advance`真实核验Native边际并入owned，随后预扣构造upper、Native building信用、Stage头与`freezeMemoryUpper`，均先于分配。非空holder、其它Stage、collect或临界保守额度均走原完整`checkPeak`精确路径，不提高预算、不跨consumer复用measured，不弱化Native前缀生命周期。
 - 保`writer.freeze→consumer`、真实同步Stage、其余路径与最终Retained；SoA／哈希不改。原四个cliff完整父CPU120秒／race360秒不扩矩阵，和纹理模块一起做新同图冷测。
+
+## 2026-11-02资源安装前冻结旧场景（已完整实现，待根四父验收）
+
+- 根实开正式生产r2：冷开40.0秒、同进程重开52.594秒，两张PNG已看整体画面一致。[另一次同PID直接重开](../tmp/r86n-load-performance-20261102/reopen-evidence-r0.json)共54.625秒，旧Doc在Loading的27.859秒内额外159次Step＋159次pose，28.359秒才安装新Doc，随后M26.266秒，与冷开安装后M25.734秒相近；新增负担集中资源准备段，不归因为M回退，不预报新收益。
+- 产品仅`internal/app/playback.go`，测试仅`internal/app/big_followup_r86i_test.go`；源码依据见[最小方案](../tmp/c-reopen-plan.md)。根已授完整实现，两路径已落，owner仅一次off格式化，待根集中验收，未运行新函数或产品。
+- `preinstallWaiting := c.loading && c.bootstrapJob == ""`时沿现frozen暂停FX／weather，调用现installed机制重基实际模型／水及owner私有bundle clock；prepare在复制候选／DNC／发布与renderer准备前早退，保旧已接纳modelFrame继续沿原Draw身份门，不标新sample或作业完成。
+- 安装成功后由原非空bootstrap且scope未Ready冻结门接续；首次完整发布与错误链不变。失败退回旧图不补等待时长，模型／水相位、旧flight／lease及保存写集保留。此安装前资格也覆盖recover；不擅清连续Open旧bootstrapJob／goals，不绕相机／view／epoch／Doc门，不新增公开API、缓存或模式。
+- 已在原新父内用实Controller补Loading前置与真实finishLoadError后的250ms恢复，不冒GPU成功；待根集中四完整父：`TestR86nScopePendingDefersFrozenFrame`、`TestR86iBootstrapOpenFailsBeforeFirstMaintenance`、`TestR13EffectsIntegerClockPauseWarmAndFrozenInput`、`TestR11ControllerRampScopePendingDoesNotAdvanceReadyState`，CPU120秒／race360秒。不重跑已过纹理／cliff集，来源各保原件；根不另做诊断构建，直接新生产同图冷开／重开，核旧资源等待期Step／pose零增量、新首帧及PNG，不新增profile重启框架。

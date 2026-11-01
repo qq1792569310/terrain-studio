@@ -271,4 +271,103 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 			t.Fatal("bootstrap恢复未沿原模型／水基点继续真实250ms")
 		}
 	})
+	t.Run("资源安装前旧场景冻结与失败恢复", func(t *testing.T) {
+		oldOwner, oldTick := r36HostOwner(t)
+		wet := *p
+		wet.Scene.Water = r5AppWaterSource(t)
+		oldDoc, e := oldOwner.installEffects(ctx, &wet, nil, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		oldClock := r33AppClock(t, &wet)
+		start := time.Unix(400, 0)
+		oldStamp := func() mdx.PRE2ClockStamp {
+			return mdx.PRE2ClockStamp{DocID: oldDoc.docID, Revision: oldDoc.revision, TerrainOrder: oldDoc.terrainOrder, SimulationRevision: oldClock.revision, SampleSerial: oldClock.lastSerial, CameraRevision: view.Revision}
+		}
+		var accepted render.ModelFrameInput
+		var acceptedStatus EffectSnapshot
+		for _, ms := range []int64{0, 250, 500} {
+			at := start.Add(time.Duration(ms) * time.Millisecond)
+			*oldTick = uint32(ms)
+			if e = oldOwner.beginHostRound(ctx, at); e != nil {
+				t.Fatal(e)
+			}
+			if e = oldOwner.globalStep(ctx, at, false, oldStamp()); e != nil {
+				t.Fatal(e)
+			}
+			if e = oldClock.advance(at, false); e != nil {
+				t.Fatal(e)
+			}
+			accepted, acceptedStatus, e = oldOwner.publishEffects(ctx, oldDoc, oldClock, view, at)
+			if e != nil {
+				t.Fatal(e)
+			}
+		}
+		live, e := accepted.PRE2.Emitter(0)
+		if e != nil || len(live.Live) != 2 || oldClock.timelineUS != 500000 {
+			t.Fatal("旧场景未沿真实40/80周期形成2粒前置", e)
+		}
+		// 零renderer保持原未Open错误门；这里只证Controller早退，不假称有GPU或Draw成功。
+		oldRenderer := &render.Renderer{}
+		controller := &Controller{ctx: ctx, lifecycle: HostActive, renderer: oldRenderer, runtime: oldOwner, fx: oldDoc, playback: oldClock, prepared: &wet, effects: acceptedStatus, loading: true, generation: 7, camera: Camera{Revision: view.Revision}, renderWake: make(chan struct{}), jobs: map[string]Job{"reopen": {ID: "reopen", Action: "open", Status: "running", generation: 7, order: 1}}, goals: map[string]frameGoal{}}
+		keptBundle, keptSystem := oldDoc.lastBundle, oldOwner.system
+		keptPose, keptStep, keptSample, keptWord := oldOwner.poseSerial, oldOwner.stepSerial, oldClock.lastSerial, r8AppPeek(t, oldOwner.random)
+		phase := oldClock.water.states[0]
+		waiting := start.Add(500 * time.Millisecond)
+		for _, seconds := range []int64{1, 15, 60} {
+			waiting = start.Add(500*time.Millisecond + time.Duration(seconds)*time.Second)
+			*oldTick = uint32(500 + seconds*1000)
+			controller.ownerNow = waiting
+			if e = oldOwner.beginHostRound(ctx, waiting); e != nil {
+				t.Fatal(e)
+			}
+			if e = controller.advanceModels(waiting); e != nil {
+				t.Fatal(e)
+			}
+			if e = controller.prepareModelFrame(); e != nil {
+				t.Fatal("安装前未在旧场景真实View拒绝门前早退", e)
+			}
+			if oldOwner.system != keptSystem || oldOwner.stepSerial != keptStep || oldOwner.poseSerial != keptPose || oldDoc.lastBundle != keptBundle || oldClock.lastSerial != keptSample || r8AppPeek(t, oldOwner.random) != keptWord {
+				t.Fatal("安装前等待仍clone／Step／pose／sample或消费RNG")
+			}
+			if oldClock.timelineUS != 500000 || oldClock.lastNow != waiting || !oldClock.suspended || keptBundle.clock.lastNow != waiting || !keptBundle.clock.suspended || oldOwner.lastNow != waiting || !oldDoc.poseSuspended {
+				t.Fatal("安装前等待没有只重基实际及bundle时钟")
+			}
+			r5WaterEqual(t, oldClock.water.states[0], phase)
+			r5WaterEqual(t, keptBundle.clock.water.states[0], phase)
+			r5WaterEqual(t, accepted.Water.Types[0], phase)
+			job := controller.jobs["reopen"]
+			if controller.playback != oldClock || controller.fx != oldDoc || controller.prepared != &wet || controller.renderer != oldRenderer || controller.renderBlocked || !controller.loading || controller.bootstrapJob != "" || job.Status != "running" || job.Receipt != nil || !job.CompletedUTC.IsZero() || len(controller.goals) != 0 {
+				t.Fatal("安装前等待更换旧资源／job或伪造完成")
+			}
+		}
+		controller.finishLoadError(work{job: "reopen", generation: 7}, errors.New("新图资源准备失败"))
+		failed := controller.jobs["reopen"]
+		if controller.loading || failed.Status != "failed" || failed.Receipt != nil || !failed.CompletedUTC.IsZero() || controller.fx != oldDoc || controller.renderer != oldRenderer || controller.playback != oldClock {
+			t.Fatal("资源失败没有保旧场景或假完成了open")
+		}
+		for _, ms := range []int64{250, 500} {
+			at := waiting.Add(time.Duration(ms) * time.Millisecond)
+			*oldTick = uint32(60500 + ms)
+			controller.ownerNow = at
+			if e = oldOwner.beginHostRound(ctx, at); e != nil {
+				t.Fatal(e)
+			}
+			if e = controller.advanceModels(at); e != nil {
+				t.Fatal(e)
+			}
+			if e = oldClock.advance(at, false); e != nil {
+				t.Fatal(e)
+			}
+			if _, _, e = oldOwner.publishEffects(ctx, oldDoc, oldClock, view, at); e != nil {
+				t.Fatal("失败回旧图未恢复真实发布", e)
+			}
+		}
+		if oldOwner.stepSerial != keptStep+2 || oldOwner.poseSerial != keptPose+2 || oldOwner.system.Cost().LiveParticles == 0 || oldClock.timelineUS != 750000 || oldClock.water.lastDeltaMS != 250 || oldClock.water.states[0].TextureTime != .75 {
+			t.Fatal("资源失败后未续真实小dt或补跑加载时长")
+		}
+		if e = controller.prepareModelFrame(); e == nil || !strings.Contains(e.Error(), "效果发布Doc/相机身份无效") || !controller.renderBlocked {
+			t.Fatal("退出loading仍吞原未Open View错误", e)
+		}
+	})
 }

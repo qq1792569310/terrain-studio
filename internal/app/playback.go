@@ -314,10 +314,10 @@ func (c *Controller) advanceModels(now time.Time) error {
 		scopeReady = r.TerrainScopeReady()
 	}
 	c.mu.Lock()
-	bootstrapWaiting := c.loading && c.bootstrapJob != "" && !scopeReady
-	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending || bootstrapWaiting
-	if bootstrapWaiting && c.playback != nil {
-		// 初始地形尚不能显示时只换wall基点；模型和水均不补加载时长。
+	loadingWaiting := c.loading && (c.bootstrapJob == "" || !scopeReady)
+	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending || loadingWaiting
+	if loadingWaiting && c.playback != nil {
+		// 资源安装前或初始地形等待只换wall基点；模型和水均不补加载时长。
 		c.playback.installed(now)
 	}
 	var err error
@@ -326,7 +326,7 @@ func (c *Controller) advanceModels(now time.Time) error {
 		paused := frozen || c.playback.paused
 		fx := c.fx
 		c.mu.Unlock()
-		if bootstrapWaiting {
+		if loadingWaiting {
 			err = c.runtime.rebaseBootstrapClock(c.ctx, fx, now)
 		}
 		if err == nil {
@@ -357,6 +357,11 @@ func (c *Controller) prepareModelFrame() error {
 	c.mu.Lock()
 	r, clock := c.renderer, c.playback
 	if r == nil || clock == nil || c.lifecycle != HostActive || c.renderBlocked {
+		c.mu.Unlock()
+		return nil
+	}
+	if c.loading && c.bootstrapJob == "" {
+		// 新资源尚未安装时保旧已接纳帧，不为旧图复制候选或准备DNC／模型。
 		c.mu.Unlock()
 		return nil
 	}

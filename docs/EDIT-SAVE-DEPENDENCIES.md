@@ -53,7 +53,7 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 同Doc暖恢复保完整来源／定义／策略、代次、有序尾、时钟、F、hint与冻结结果；重送只增加sample attempt，不再次推进pose。SaveAs继续只写作者与既有保存依赖，不增加地图成员或运行hint writer。真正新PID从作者／资源冷建，不要求复现暖历史；保存写集和原包保护沿现独立审计。阶段与验证结果只见唯一状态表。
 
-[R86n](R86n-LOAD-PERFORMANCE-PLAN.md)对已有同身份pending／暖bundle且TerrainScope未Ready时延期重封，不生成新attempt／DNC／renderer准备或标完成；首次完整发布及身份不匹配后的错误链保持。普通scope等待继续原模拟；仅`loading && bootstrapJob非空 && scope未Ready`沿已有frozen暂停globalStep／weather，并用`clock.installed(now)`重基实际模型／水，在串行owner事件中同步私有bundle clock的wall基点，prepare候选沿同资格，保类型phase／旧frozen input，Ready不补加载时长。RNG算法与每次调用消费规则不改，但加载等待不推进，不承诺旧加载随机词数相同；作者、同身份暖态、旧flight／保存写集不变，无新模式或时钟缓存。
+[R86n](R86n-LOAD-PERFORMANCE-PLAN.md)对已有同身份pending／暖bundle且TerrainScope未Ready时延期重封，不生成新attempt／DNC／renderer准备或标完成；首次完整发布及身份不匹配后的错误链保持。资源安装前`loading && bootstrapJob为空`暂停globalStep／weather并在prepare候选／DNC／发布／renderer准备前早退，沿旧已接纳帧与原Draw身份；安装后原非空bootstrap且scope未Ready的冻结门接续，普通scope等待继续原模拟。实际模型／水及owner私有bundle clock均沿现installed只重基wall、保类型phase／frozen input，安装成功或失败回旧图都不补等待时长。该前置也覆盖recover，不擅改连续Open旧job／goals，不绕Doc／相机／epoch门。RNG算法与每次调用消费规则不改，但加载等待不推进，不承诺旧加载随机词数相同；作者、同身份暖态、旧flight／保存写集不变，无新公开API、缓存或模式。
 
 ## R45 Game KRTX原生wire资源与保存合同
 

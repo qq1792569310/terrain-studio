@@ -459,7 +459,7 @@ FullKey、逻辑源`S1(M3(L))`与只允许的`L→S1(M3(L))`／`M3(L)→S1(M3(L)
 
 宿主逻辑候选是唯一carry owner，沿effect_frame既有完整接纳点提交。此前失败回滚；此后renderer／GPU失败保已接纳bundle。重送／同Doc新Scene仅pose=false／Freeze重封outer，满足新的attempt序号，不Advance／PrepareScalar／tick／Stand／抽随机。Result不含current attempt；SampleKey仅清新增Scalar及现Pub引用，保既有definition指针和Equivalent依赖。body／pose证明与原source／camera／generation门不放松。
 
-[R86n](R86n-LOAD-PERFORMANCE-PLAN.md)对TerrainScope未Ready且原同身份pending／暖bundle可重送的调用只返回内部延期，不创建新attempt／候选／DNC；首次完整发布与原身份／错误门保持。普通scope等待保原globalStep／weather；仅loading且bootstrapJob非空、scope未Ready时沿现frozen暂停模拟，实际模型／水用`clock.installed(now)`、owner私有bundle clock经串行owner事件调用同机制，只重基wall、不改phase／frozen input；prepare候选用同冻结资格，Ready不补加载时长。RNG算法／消费规则保持，等待期不推进因而不承诺旧加载随机词数相同；无新API、时钟缓存或保存语义。
+[R86n](R86n-LOAD-PERFORMANCE-PLAN.md)对TerrainScope未Ready且原同身份pending／暖bundle可重送的调用只返回内部延期，不创建新attempt／候选／DNC；首次完整发布与原身份／错误门保持。资源安装前`loading && bootstrapJob为空`沿现frozen暂停FX／weather，prepare在候选／DNC／发布／renderer准备前早退，保旧已接纳帧；安装后原非空bootstrap且scope未Ready的冻结门接续，普通scope等待仍按原模拟。两类加载等待都用`clock.installed(now)`与串行owner事件重基实际模型／水及私有bundle clock的wall，保phase／frozen input，成功或失败后不补等待时长。此门也覆盖recover，不擅改连续Open旧job／goals或Draw的Doc／相机／epoch身份。RNG算法／消费规则保持，等待不推进而不承诺旧加载随机词数相同；无新公开API、缓存或保存语义。
 
 `QuoteScalar()`及`VisitClassicScalarAllocations`按真根并集计State／Result共享正文、候选峰值与实际header；访问者回调owner按allocation identity去重，预测sizeof不是免计。现playback页可选`Scalar`及Effects三family首条`ShoreScalars`只读冻结bits／byte，精确DTO见计划，不在查询时Sample、不新endpoint／控制／数组dump；逻辑接纳pending不能冒作已呈现，须与既有Ready／capture绑定。实施及验证只按唯一当前表和根整批授予。
 
