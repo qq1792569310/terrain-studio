@@ -341,8 +341,14 @@ func TestR41HostGamePRE2VisibilityLifecycle(t *testing.T) {
 			} else if current.publication == nil || current.publication.Info().VisibilityDomain != mdx.PRE2VisibilityGame || current.pre2VisibilityF {
 				t.Fatal("mixed未用真实opaque策略或误用了plain F")
 			}
-			if doc.assets[current.asset].Definition == nil && len(doc.scalarObjects) != 0 {
-				t.Fatal("纯PRE2被制造GEOS ScalarState")
+			// R46起普通目录按“有scalar或合格节点”准入，纯PRE2对象带节点姿态也进scalarObjects（R46计划§普通无Ribbon），
+			// 原“整个目录为空”断言随之过时。改为逐项核：无GEOS定义时不得有标量完整键、ScalarState或ScalarResult。
+			if doc.assets[current.asset].Definition == nil {
+				for oid, s := range doc.scalarObjects {
+					if s.fullKey != (mdx.ClassicDefinitionKey{}) || s.state != nil || s.result != nil {
+						t.Fatal("纯PRE2被制造GEOS ScalarState", oid)
+					}
+				}
 			}
 			if id == "geos_mixed_single" {
 				authors := document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})

@@ -583,12 +583,19 @@ func r7GPUHotAndOldPackets(t *testing.T, s *r6GPUSide) {
 	h.renderer.ReleaseCapture(id)
 	fresh := in
 	fresh.Revision = 5
-	fresh.Terrain.Points = append([][7]byte(nil), h.initial.Terrain.Points...)
 	fresh.FixedShadowState = &shadow
 	fresh.ModelRecovery = model
 	fresh.CliffRecovery = cp
 	fresh.PendingShadowChanges = []v3.ChangeSet{delta, undo, redo, post}
 	fresh.PendingCliffChanges = fresh.PendingShadowChanges
+	// R11坡道批前Open直接借输入7B切片，Apply写穿后h.initial随之到达rev5，本测试曾借此得到恢复终点。
+	// R11起Open复制作者7B、不再写穿输入，终点改按同一tail的After在初始7B上独立重放。
+	fresh.Terrain.Points = append([][7]byte(nil), h.initial.Terrain.Points...)
+	for _, d := range fresh.PendingCliffChanges {
+		for _, c := range d.Terrain {
+			fresh.Terrain.Points[c.Index] = c.After
+		}
+	}
 	s.install(t, fresh)
 	restored := r7GPUCapture(t, s, "同三CP完整tail热恢复")
 	if restored.Receipt.BlightSampleHash != newer.Receipt.BlightSampleHash || restored.Receipt.TerrainDerivedHash != newer.Receipt.TerrainDerivedHash || !bytes.Equal(restored.RGBA, newer.RGBA) {

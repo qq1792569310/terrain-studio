@@ -434,8 +434,30 @@ func TestR33GameShoreStandSelectionAndRecovery(t *testing.T) {
 		}
 		retry, _, err := owner.publishEffects(context.Background(), doc, clock, r13EffectView(t), time.Unix(401, 0))
 		// 正式GameScalar复用原逻辑值，但renderer每次尝试必须重封递增sample头。
-		if err != nil || retry.SampleSerial <= old.SampleSerial || r8AppPeek(t, owner.random) != before || !reflect.DeepEqual(frozen, retry.DerivedModels) {
+		if err != nil || retry.SampleSerial <= old.SampleSerial || r8AppPeek(t, owner.random) != before || len(frozen) != len(retry.DerivedModels) {
 			t.Fatal("渲染失败重送重抽或重建：", err)
+		}
+		// R46起DerivedModelFrame带共同节点姿态，renderer要求其SampleSerial等于本次sample头，
+		// 重送经Reframe只换帧头、保原姿态正文；故NodePose单独核“仅SampleSerial随重封改变”，其余字段仍整帧相等。
+		for i, a := range frozen {
+			b := retry.DerivedModels[i]
+			if (a.NodePose == nil) != (b.NodePose == nil) {
+				t.Fatal("渲染失败重送增删节点姿态", i)
+			}
+			if a.NodePose != nil {
+				x, y := a.NodePose.Info(), b.NodePose.Info()
+				if y.SampleSerial != retry.SampleSerial {
+					t.Fatal("重送节点姿态未按新sample头重封", i, y.SampleSerial, retry.SampleSerial)
+				}
+				x.SampleSerial = y.SampleSerial
+				if x != y {
+					t.Fatal("渲染失败重送重算节点姿态", i)
+				}
+			}
+			a.NodePose, b.NodePose = nil, nil
+			if !reflect.DeepEqual(a, b) {
+				t.Fatal("渲染失败重送重建派生模型", i)
+			}
 		}
 	})
 	t.Run("warm_recovery_and_local_rebuild_lifecycle", func(t *testing.T) {

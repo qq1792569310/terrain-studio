@@ -945,7 +945,10 @@ func TestR6CliffActualVulkanCompositeAndLifetime(t *testing.T) {
 	firstInput.Objects[0].World[13] = -1040
 	s.install(t, firstInput)
 	first := s.capture(t, "无palette0的首实际组")
-	r6GPUControl(t, first, h.view, "alpha0首组mode0且写Z", [3]float64{-224, 32, 0}, [4]byte{100, 40, 20, 0}, 1)
+	// 原预期“alpha0首组mode0且写Z”按R17前“地表首组一律Opaque”写成。R17 A-1（e7ad497，0.17.1已验）
+	// 改按已发布tag选档：本夹具唯一地表为runtime索引1，tag=1取mode2（alphaRef 4），alpha0纹素被丢弃，
+	// 不写颜色也不写Z，后绘且更远（z=-16）的遮挡模型因此可见。新预期取r6GPUOccluder的绿纹素，不取读回。
+	r6GPUControl(t, first, h.view, "非零tag首组mode2丢alpha0不写Z", [3]float64{-224, 32, 0}, [4]byte{0, 255, 0, 255}, 1)
 	for _, real15 := range []bool{false, true} {
 		p := r6GPUDefaults()
 		p.nothing = true

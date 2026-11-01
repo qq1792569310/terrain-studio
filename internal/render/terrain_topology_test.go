@@ -466,6 +466,9 @@ func R10TestExpectedRaw(t *testing.T, rev uint64) [][7]byte {
 type r10ObservedGeometry struct {
 	owner int
 	body  fakeGeometry
+	// R86起崖坡网格拼进共享页：登记时记下所在页与页内索引起点，成员退休后旧包仍能对回。
+	page       *packedPage
+	firstIndex uint32
 }
 
 // 只读冻结帧自身的小型hash，不从后续head或readback重建期望。
@@ -484,6 +487,7 @@ func R10TestFrozenReceipt(t *testing.T, r *Renderer, id rendering.SceneFrameIden
 
 type r10GeometryOwner struct {
 	resourceOwner
+	packer  *geometryPacker
 	records map[rendering.SceneResourceRef]r10ObservedGeometry
 }
 
@@ -495,15 +499,38 @@ func (o *r10GeometryOwner) CreateGeometry(name string, v []rendering.Vertex, idx
 		if parse != nil {
 			return rendering.SceneResourceRef{}, parse
 		}
-		o.records[ref] = r10ObservedGeometry{owner: owner, body: fakeGeometry{vertices: append([]rendering.Vertex(nil), v...), indices: append([]uint32(nil), idx...)}}
+		g := r10ObservedGeometry{owner: owner, body: fakeGeometry{vertices: append([]rendering.Vertex(nil), v...), indices: append([]uint32(nil), idx...)}}
+		if o.packer != nil && ref.Epoch == packedEpoch {
+			o.packer.mu.Lock()
+			m := o.packer.members[ref.Slot]
+			o.packer.mu.Unlock()
+			g.page, g.firstIndex = m.page, m.firstIndex
+		}
+		o.records[ref] = g
 	}
 	return ref, e
+}
+
+// 捕获时打包器把run的Geometry换成页几何、FirstIndex加页内起点（R86 translate）。
+// 按页Ref与页内起点找回登记时的虚Ref；页Ref在封页时才定，所以比对时再读。非打包几何原样返回。
+func (o *r10GeometryOwner) logged(run rendering.SceneDrawRun) rendering.SceneResourceRef {
+	if o.packer == nil {
+		return run.Geometry
+	}
+	o.packer.mu.Lock()
+	defer o.packer.mu.Unlock()
+	for ref, g := range o.records {
+		if g.page != nil && g.page.ref == run.Geometry && g.firstIndex == run.FirstIndex {
+			return ref
+		}
+	}
+	return run.Geometry
 }
 
 // 真实登记口与实际draw Ref相连；这是CPU入参观察，不冒静态VB已被fence回读。
 func R10TestWatchGeometry(t *testing.T, r *Renderer) func(rendering.SceneFramePacket, bool) {
 	t.Helper()
-	o := &r10GeometryOwner{resourceOwner: r.resources, records: map[rendering.SceneResourceRef]r10ObservedGeometry{}}
+	o := &r10GeometryOwner{resourceOwner: r.resources, packer: r.packer, records: map[rendering.SceneResourceRef]r10ObservedGeometry{}}
 	r.resources = o
 	var ref struct {
 		ColdWallAtRevision2 []struct {
@@ -522,8 +549,8 @@ func R10TestWatchGeometry(t *testing.T, r *Renderer) func(rendering.SceneFramePa
 				if run.PushBytes != 32 {
 					continue
 				}
-				g, ok := o.records[run.Geometry]
-				if !ok || !run.Geometry.Valid() {
+				g, ok := o.records[o.logged(run)]
+				if !ok || !run.Geometry.Valid() || run.Geometry.Epoch == packedEpoch {
 					t.Fatal("实际draw没有完整真实登记Ref")
 				}
 				if !reflect.DeepEqual(g.body.indices, []uint32{0, 2, 1, 1, 2, 3}) || run.IndexCount != 6 || len(g.body.vertices) != 4 {
