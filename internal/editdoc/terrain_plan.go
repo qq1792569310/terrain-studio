@@ -503,7 +503,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	checkAuthor := func(addedUpper, workspace uint64) error {
 		surfaceUpper = max(surfaceUpper, addedUpper)
 		cap := lim.MaxTraceBytes - lim.MaxTraceBytes/4
-		if lim.MaxTraceBytes > 32<<20 || surfaceUpper > cap || nativeUpper > cap-surfaceUpper || workspace > cap-surfaceUpper-nativeUpper {
+		if lim.MaxTraceBytes > cliff.CandidateBudgetBytes || surfaceUpper > cap || nativeUpper > cap-surfaceUpper || workspace > cap-surfaceUpper-nativeUpper {
 			return ErrHistoryBudget
 		}
 		return nil

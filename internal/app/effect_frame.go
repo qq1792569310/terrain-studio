@@ -16,7 +16,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-const effectMetadataLimit uint64 = 64 << 20
+// R86：单图自身元数据需求可超64MiB（7216对象图实测约81MB），上限提到512MiB。
+const effectMetadataLimit uint64 = 512 << 20
 const effectFrozenLimit uint64 = 64 << 20
 const maxShoreMaintenance = 256
 

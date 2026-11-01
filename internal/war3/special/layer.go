@@ -256,8 +256,10 @@ func (s *LayerState) seal() {
 		s.info.OwnedBytes += s.root.owned
 	}
 }
+
+// 上限与cliff.InstanceBudgetBytes同为2GiB（R86）；冷拓扑把该实例预算原样传入。
 func layerLimits(l LayerLimits) error {
-	if l.MaxOwnedBytes == 0 || l.MaxOwnedBytes > 512<<20 || l.MaxValidationPoints == 0 {
+	if l.MaxOwnedBytes == 0 || l.MaxOwnedBytes > 2<<30 || l.MaxValidationPoints == 0 {
 		return fail(InvalidInput, "layer-limits", 0, "必须提供正实例/访问预算")
 	}
 	return nil

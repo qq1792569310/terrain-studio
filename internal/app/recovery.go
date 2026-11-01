@@ -20,7 +20,7 @@ import (
 // 首次失败后保留全部已提交尾部，新写入背压；End/Save/Recover仍可结束手势或保全作者。
 const maxRenderTail = 4
 
-const terrainCandidateBytes = uint64(32 << 20)
+const terrainCandidateBytes = cliff.CandidateBudgetBytes
 const terrainLedgerBytes = uint64(16 << 10)
 const terrainPlanHolderLimit = maxRenderTail * 9
 

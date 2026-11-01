@@ -47,6 +47,7 @@ type sceneData struct {
 type Renderer struct {
 	device              *rendering.GPUDevice
 	resources           resourceOwner
+	packer              *geometryPacker
 	sceneID             uint64
 	camera              rendering.SceneResourceRef
 	localLights         rendering.SceneResourceRef
@@ -89,7 +90,10 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := newRenderer(owner, sceneID)
+	// R86：地表族小网格经共享页登记，避免逐网格vkAllocateMemory按64KiB取整耗尽heap。
+	packer := newGeometryPacker(owner)
+	r := newRenderer(packer, sceneID)
+	r.packer = packer
 	r.device = device
 	r.status.PresentationPending = !ready
 	// 非 mapped 上传保持同 Ref 的不同冻结包在命令时间线上的相机值，避免捕获先后互相覆写。

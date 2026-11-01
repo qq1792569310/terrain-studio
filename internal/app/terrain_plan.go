@@ -92,7 +92,7 @@ func bindPreparedTerrain(doc *editdoc.Document, p *sceneimport.Prepared) error {
 		return nil
 	}
 	t := p.Cliffs.Topology
-	err := doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Water: preparedAuthorWaterBinding(p), Materials: terrainMaterialUniverse(p), ScheduleEnabled: p.RampReady(), Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}})
+	err := doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: p.Scene.DocID, Revision: p.Scene.Revision, Catalog: t.Catalog, Surface: p.Cliffs.State, Water: preparedAuthorWaterBinding(p), Materials: terrainMaterialUniverse(p), ScheduleEnabled: p.RampReady(), Blight: p.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: t.Catalog.Info().Key, Height: t.Height, SourceKey: [32]byte(t.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: cliff.CandidateBudgetBytes}})
 	if err != nil {
 		return err
 	}

@@ -490,14 +490,14 @@ func appendCellUnique(dst []cliff.CellID, src ...cliff.CellID) []cliff.CellID {
 	return dst
 }
 
-// 32MiB预留分为纯核最多3/4和Doc表/路径/导出最多1/4，重体分配前即拒绝。
+// cliff.CandidateBudgetBytes预留分为纯核最多3/4和Doc表/路径/导出最多1/4，重体分配前即拒绝。
 func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *cliff.TopologyWork, maintenance *cliff.ScheduleInput) error {
 	r := d.terrainRuntime
 	if r == nil || !r.surface.Scheduled() {
 		return nil
 	}
 	cap := r.limits.MaxTraceBytes
-	if cap > 32<<20 {
+	if cap > cliff.CandidateBudgetBytes {
 		return ErrHistoryBudget
 	}
 	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + blight.OwnedUnionWorkspaceBytes

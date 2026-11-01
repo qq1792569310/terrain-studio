@@ -69,8 +69,10 @@ type NativePointPatch struct {
 func nativePointBytes(pages uint64) uint64 {
 	return uint64(unsafe.Sizeof(NativePointView{})) + pages*(8+uint64(unsafe.Sizeof(nativePointPage{})))
 }
+
+// 上限与cliff.InstanceBudgetBytes同为2GiB（R86）；崖坡调度把该实例预算原样传入。
 func validNativeLimits(l NativePointLimits) bool {
-	return l.MaxOwnedBytes > 0 && l.MaxOwnedBytes <= 512<<20 && l.MaxWorkSteps > 0
+	return l.MaxOwnedBytes > 0 && l.MaxOwnedBytes <= 2<<30 && l.MaxWorkSteps > 0
 }
 
 // 冷v11先OR真index再按低18位写槽；其余槽的作者字段保持未知。

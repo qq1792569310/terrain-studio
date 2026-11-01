@@ -109,7 +109,13 @@ type Profile struct {
 
 // 显式V3编辑预览：ColdSeam=true，EditorTerrainMode=1，MergeFlag5未绑定且不消费，Debug=false，receiver跨度512。
 const CatalogBudgetBytes uint64 = 256 << 20
-const InstanceBudgetBytes uint64 = 512 << 20
+
+// R86：真实大图（如15308对象图冷三CP构造声明约1.39GB）须整图可开，实例/三CP逻辑账上限取2GiB。
+const InstanceBudgetBytes uint64 = 2 << 30
+
+// R86：每个作者/维护候选的统一预留（原32MiB），纯核候选取其3/4。冷首遍维护在一次候选内
+// 建完全部可见块，坡崖密集小图实测真实并集约42KB/块（161×161图370块时已达15.5MB），原值整图拒开。
+const CandidateBudgetBytes uint64 = 256 << 20
 
 type Limits struct{ MaxOwnedBytes, MaxExportBytes uint64 }
 

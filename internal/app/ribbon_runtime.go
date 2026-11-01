@@ -15,7 +15,9 @@ const modelRuntimeLimitBytes uint64 = 128 << 20
 const modelMaxModels uint64 = 65536
 const modelMaxEmitters uint64 = 65536
 const modelMaxPointCapacity uint64 = 4194304
-const modelPublishMaxWorkSteps uint64 = 1 << 25
+
+// R86：15198对象图单帧scalar工作量实测43887144，超过原1<<25；上限提到1<<27。
+const modelPublishMaxWorkSteps uint64 = 1 << 27
 
 type RibbonRuntimeSnapshot struct {
 	Present             bool

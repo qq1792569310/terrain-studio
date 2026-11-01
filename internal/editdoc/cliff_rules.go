@@ -57,7 +57,7 @@ type terrainRuntime struct {
 }
 
 func terrainLimits(l TerrainRuntimeLimits) error {
-	if l.MaxOwnedBytes == 0 || l.MaxExportBytes == 0 || l.MaxOwnedBytes > cliff.InstanceBudgetBytes || l.MaxExportBytes > cliff.InstanceBudgetBytes || l.MaxWorkSteps == 0 || l.MaxWorkSteps > 1<<24 || l.MaxTraceBytes == 0 || l.MaxTraceBytes > 32<<20 {
+	if l.MaxOwnedBytes == 0 || l.MaxExportBytes == 0 || l.MaxOwnedBytes > cliff.InstanceBudgetBytes || l.MaxExportBytes > cliff.InstanceBudgetBytes || l.MaxWorkSteps == 0 || l.MaxWorkSteps > 1<<24 || l.MaxTraceBytes == 0 || l.MaxTraceBytes > cliff.CandidateBudgetBytes {
 		return fmt.Errorf("%w：运行分支预算无效", ErrInvalidEdit)
 	}
 	return nil

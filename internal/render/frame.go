@@ -276,6 +276,13 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	r.mu.Unlock()
 	// 捕获时先固定资源，局部编辑/resize才可退休旧Ref；无需借用可写作者正文。
 	lease := &modelPageLease{renderer: r, page: page, identity: id}
+	if r.packer != nil {
+		// R86：地表族小网格的虚Ref在此换成共享页几何与页内索引起点。
+		if e := r.packer.translate(&p); e != nil {
+			r.failFrame(id.Token, "capture", 0, e, true)
+			return nil, e
+		}
+	}
 	if r.device != nil {
 		gpu, e := r.device.RetainSceneFrame(&p)
 		if e != nil {

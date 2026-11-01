@@ -665,7 +665,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	cap := in.CandidateBytes
 	if cap == 0 {
-		cap = 32 << 20
+		cap = CandidateBudgetBytes
 	}
 	if e := preflightSchedule(before, in, snapshot, cap); e != nil {
 		return SchedulePatch{}, e
@@ -845,7 +845,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + markerExtra + stateDir
 		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
-			return fault(CapacityExceeded, "schedule-freeze", "票据/目录freeze首次分配前信用不足")
+			return fault(CapacityExceeded, "schedule-freeze", fmt.Sprintf("票据/目录freeze首次分配前信用不足：cap=%d live=%d meta=%d reserve=%d markerExtra=%d freezeOwned=%d freezeScratch=%d actions=%d", cap, liveBound, metaBefore, scheduleMetadataReserve(before), markerExtra, freezeOwned, freezeScratch, len(out.Actions)))
 		}
 		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+freezeScratch)
 		if e := n.freezeMemoryWithWorkspace(func(workspace uint64) error {
@@ -1413,8 +1413,8 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 
 // 预扣目录/私有页的同时上界；实际模型和Stage在各自首次分配前另核。
 func preflightSchedule(s *State, in ScheduleInput, snapshot GroundSnapshot, cap uint64) error {
-	if cap == 0 || cap > 32<<20 {
-		return fault(CapacityExceeded, "schedule-candidate", "候选预算须在32MiB预留内")
+	if cap == 0 || cap > CandidateBudgetBytes {
+		return fault(CapacityExceeded, "schedule-candidate", "候选预算须在CandidateBudgetBytes预留内")
 	}
 	if scheduleMetadataReserve(s) > cap {
 		return fault(CapacityExceeded, "schedule-candidate", "有界工作目录超过候选预留")
