@@ -224,6 +224,8 @@ type EnvironmentState struct {
 	Fog             EnvironmentFog
 	LightingEnabled bool
 	ShowBlight      bool
+	// R85c：显示项开关；零值＝显示地图自身天空，所以未经terrain.view的环境照旧画天空。
+	HideSky bool
 }
 
 // DNCBinding绑定实际编译定义和源正文；同一来源可在两个槽中独立使用。

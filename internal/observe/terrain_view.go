@@ -15,8 +15,8 @@ func validateTerrainViewCommand(cmd app.Command) error {
 		return nil
 	}
 	v := cmd.TerrainView
-	if v == nil || v.ExpectedEnvironmentRevision == 0 || v.ShowBlight == nil && v.Fog == nil && v.TimeOfDayHours == nil {
-		return fmt.Errorf("地表显示需要ShowBlight、Fog或TimeOfDayHours及非零ExpectedEnvironmentRevision")
+	if v == nil || v.ExpectedEnvironmentRevision == 0 || v.ShowBlight == nil && v.Fog == nil && v.FogSource == nil && v.ShowSky == nil && v.TimeOfDayHours == nil {
+		return fmt.Errorf("地表显示需要ShowBlight、Fog、FogSource、ShowSky或TimeOfDayHours及非零ExpectedEnvironmentRevision")
 	}
 	if cmd.Path != "" || cmd.GameDir != "" || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Height)+len(cmd.Edit.Update) != 0 {
 		return fmt.Errorf("地表显示不接受作者、笔刷、播放或路径正文")

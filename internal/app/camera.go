@@ -14,8 +14,8 @@ import (
 func FitCamera(t editdoc.TerrainSeed) Camera {
 	span := float64(max(t.Width-1, t.Height-1)) * 128
 	cx, cy := float64(t.CenterX)+float64(t.Width-1)*64, float64(t.CenterY)+float64(t.Height-1)*64
-	distance := math.Max(512, span*1.05)
-	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, distance * .8}, Target: [3]float64{cx, cy, 0}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: distance*6 + 10000}
+	distance := fitDistance(span)
+	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, distance * .8}, Target: [3]float64{cx, cy, 0}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: DefaultCameraFar}
 }
 
 // 冷首帧取实际发布地表的包围盒；同Doc恢复继续沿原camera，不重新Fit。
@@ -50,8 +50,8 @@ func fitTerrainCamera(p *sceneimport.Prepared, s *terrainSurface) Camera {
 	}
 	cx, cy, cz := (lo[0]+hi[0])/2, (lo[1]+hi[1])/2, (lo[2]+hi[2])/2
 	span := math.Max(hi[0]-lo[0], hi[1]-lo[1])
-	distance := math.Max(512, span*1.05)
-	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, cz + distance*.8}, Target: [3]float64{cx, cy, cz}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: distance*6 + 10000}
+	distance := fitDistance(span)
+	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, cz + distance*.8}, Target: [3]float64{cx, cy, cz}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: DefaultCameraFar}
 }
 func (c Camera) Validate() error {
 	for _, v := range append(append([]float64{}, c.Eye[:]...), append(c.Target[:], c.FOV, c.Near, c.Far)...) {
@@ -132,8 +132,9 @@ func (c *Controller) Navigate(dx, dy, wheel float64, orbit bool) error {
 		for n := range offset {
 			offset[n] *= scale
 		}
+		before := distance
 		distance = length(offset)
-		if distance < 16 || distance > camera.Far*.9 {
+		if !zoomAllowed(before, distance, camera.Far) {
 			return nil
 		}
 		for n := range camera.Eye {

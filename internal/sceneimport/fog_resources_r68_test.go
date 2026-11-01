@@ -152,8 +152,9 @@ func TestR68SceneImportTerrainFogSource(t *testing.T) {
 			if err != nil {
 				t.Fatal("实际公开Prepare失败", err)
 			}
-			if prepared.Scene.Environment.Revision != 1 || prepared.Scene.Environment.Fog != want {
-				t.Fatalf("真实source未接初始Table或被W3I覆盖：%+v", prepared.Scene.Environment)
+			// R85c用户裁决：真实source照旧解析为地图雾MapFog（含初始Table、不被W3I覆盖），开图环境默认无雾。
+			if prepared.Scene.Environment.Revision != 1 || prepared.MapFog != want || prepared.Scene.Environment.Fog != (render.EnvironmentFog{}) {
+				t.Fatalf("真实source未接初始Table、被W3I覆盖或开图仍应用地图雾：%+v %+v", prepared.MapFog, prepared.Scene.Environment)
 			}
 			for _, unsupported := range prepared.Scene.Unsupported {
 				if unsupported.Feature == "游戏TerrainFog未在编辑器目标启用" {

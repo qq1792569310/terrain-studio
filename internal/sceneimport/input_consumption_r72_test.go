@@ -112,8 +112,9 @@ func TestR72SceneImportNativeInputs(t *testing.T) {
 		r8Archive(t, mapPath, mapFiles)
 		doc, prepared, holder := r70SceneOpen(t, mapPath, gameDir)
 		want := render.EnvironmentFog{Mode: render.FogLinear, Evaluation: render.FogEvaluationTable, Start: 3000, End: 5000, Density: .5}
-		if prepared.Scene.Environment.Revision != 1 || prepared.Scene.Environment.Fog != want || math.Float32bits(want.Start) != 0x453b8000 || math.Float32bits(want.End) != 0x459c4000 {
-			t.Fatal("真实公开Prepare仍先拒重复或消费错误源：", prepared.Scene.Environment)
+		// R85c用户裁决：地图雾照旧逐键解析并暴露在MapFog，开图环境默认无雾。
+		if prepared.Scene.Environment.Revision != 1 || prepared.MapFog != want || prepared.Scene.Environment.Fog != (render.EnvironmentFog{}) || math.Float32bits(want.Start) != 0x453b8000 || math.Float32bits(want.End) != 0x459c4000 {
+			t.Fatal("真实公开Prepare仍先拒重复或消费错误源，或开图仍应用地图雾：", prepared.MapFog, prepared.Scene.Environment)
 		}
 		if err := holder.Publish(prepared.Manifest); err != nil {
 			t.Fatal(err)
@@ -125,11 +126,11 @@ func TestR72SceneImportNativeInputs(t *testing.T) {
 			t.Fatal(err)
 		}
 		fresh, err := PrepareRecovery(context.Background(), doc, prepared)
-		if err != nil || !SameResources(prepared, fresh) || fresh.Scene.DocID != prepared.Scene.DocID || fresh.Scene.Environment.Fog != want {
+		if err != nil || !SameResources(prepared, fresh) || fresh.Scene.DocID != prepared.Scene.DocID || fresh.MapFog != want || fresh.Scene.Environment.Fog != (render.EnvironmentFog{}) {
 			t.Fatal("合法重复源没有沿真实同Doc恢复：", err)
 		}
 		coldDoc, cold, _ := r70SceneOpen(t, mapPath, gameDir)
-		if cold.Scene.DocID == prepared.Scene.DocID || !SameResources(prepared, cold) || cold.Scene.Environment.Fog != want {
+		if cold.Scene.DocID == prepared.Scene.DocID || !SameResources(prepared, cold) || cold.MapFog != want || cold.Scene.Environment.Fog != (render.EnvironmentFog{}) {
 			t.Fatal("冷建误复用Doc或改变首索引来源")
 		}
 		found := false

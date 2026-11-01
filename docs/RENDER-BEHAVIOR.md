@@ -81,7 +81,7 @@ A输出原有序VIEW四角／UV／ARGB／索引，B只用成对投影，独立�
 
 ## R68 自动来源到既有雾消费
 
-[R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)把真实TerrainZFog逐键胜出的Style／Start／End／Density／Color接入初始EnvironmentFog；Style合法余数0／1／2分别为Linear／Exp／Exp2，源Color四低byte中的RGB供雾混合，源A不改变片元alpha。W3I fog块只保作者／序列化数据，不是Game来源或开关；缺键不以None／DefaultZFog猜值，高层坏值不下选。
+[R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)把真实TerrainZFog逐键胜出的Style／Start／End／Density／Color接入初始EnvironmentFog；Style合法余数0／1／2分别为Linear／Exp／Exp2，源Color四低byte中的RGB供雾混合，源A不改变片元alpha。W3I fog块只保作者／序列化数据，不是Game来源或开关；缺键不以None／DefaultZFog猜值，高层坏值不下选。R85c用户裁决雾是显示项：这组值现只作地图雾`MapFog`暴露在TerrainView读面，开图默认无雾；客户端经`terrain.view` `FogSource="map"`取用（[R85c计划](R85c-VIEW-CONTROLS-PLAN.md)）。
 
 [整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)的[实际原文及独立预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)给出Linear／Table、3000／5000／0.5／黑色，原相机目标距离约3262已在线性雾段；后续产品三图为显示override前自动source、暖覆盖、冷source，不另换相机或扩GPU公式矩阵。
 
@@ -386,7 +386,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
 
-显式配置为KKWEEditorD3D8、Quality2、BLP cap512、UV cache0和固定12:00/Fog=None，不冒原进程默认。TGA保原W/H、当前质量选源mip0，不套BLP capsFold；去扩展后TGA→BLP，来源优先级在各格式内部解析。完整底层来源见[依赖导入](DEPENDENCY-IMPORTS.md)及各阶段计划。
+显式配置为KKWEEditorD3D8、Quality2、BLP cap512、UV cache0和12:00与无雾。R85c起这两项就是产品开图默认（另有显示地图自身天空、远裁剪30000），不再需要验收另行固定，仍可经`terrain.view`与`/v1/camera`调整；不静态执行war3map.j的JASS初始化状态。TGA保原W/H、当前质量选源mip0，不套BLP capsFold；去扩展后TGA→BLP，来源优先级在各格式内部解析。完整底层来源见[依赖导入](DEPENDENCY-IMPORTS.md)及各阶段计划。
 
 ## 持续有效的原生纠错
 

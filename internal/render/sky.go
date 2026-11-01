@@ -33,6 +33,8 @@ type SkyStats struct {
 	Draws, PacketToken      uint64
 	Eye                     [3]float32
 	StorageBytes, BlobBytes uint64
+	// R85c：经terrain.view ShowSky=false关闭；此时本帧不采样、不提交。
+	Hidden bool
 }
 
 type skyData struct {
@@ -133,6 +135,12 @@ func (r *Renderer) prepareSkyFrame(f *classicFrame, base EnvironmentState) error
 	if sky == nil {
 		return nil
 	}
+	if base.HideSky {
+		// 关闭天空：状态改写为本帧无draw，不留上一帧计数。
+		f.sky = &skyFrame{stats: sky.stats}
+		f.sky.stats.Hidden, f.sky.stats.Hour = true, base.TimeOfDayHours
+		return nil
+	}
 	if !r.view.NativeCamera.Present {
 		return fmt.Errorf("%w：天空缺少同版原相机", ErrInvalidInput)
 	}
@@ -212,6 +220,12 @@ func (r *Renderer) skyBinding(sky *skyData, k nativeBindingKey, uvBytes uint64) 
 func (r *Renderer) appendSkyRuns(pass *rendering.ScenePassPacket) ([]rendering.SceneUpload, error) {
 	sky, f := r.scene.sky, r.modelFrame
 	if sky == nil || f == nil || f.sky == nil {
+		return nil, nil
+	}
+	if f.sky.stats.Hidden {
+		r.mu.Lock()
+		r.status.Sky = f.sky.stats
+		r.mu.Unlock()
 		return nil, nil
 	}
 	if sky.epoch != r.target.epoch {

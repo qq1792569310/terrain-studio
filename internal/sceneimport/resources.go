@@ -446,7 +446,9 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 	if err != nil {
 		return err
 	}
-	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true, Fog: fog}
+	// R85c用户裁决：雾是显示项，开图默认无雾；地图雾只暴露在MapFog，经terrain.view取用。
+	p.MapFog = fog
+	p.Scene.Environment = render.EnvironmentState{Revision: 1, TimeOfDayHours: 12, LightingEnabled: true}
 	var names [2]string
 	for slot, key := range [2]string{"terrainlights", "unitlights"} {
 		name := world[key][strings.ToLower(string(tileset))]

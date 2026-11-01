@@ -180,13 +180,32 @@ C原`sampleDNC(model,hour,scaled,day)`为Legacy薄入口，私有`sampleDNCSourc
 
 同Doc重准备仍比较完整source／各定义Info及源顺序，宿主保clock clone／tail与对象代；组scratch不入Save，原作者写集／同EXE冷开沿现链。九旧scene只机械更新当前v7字面／说明，R49补拒旧v6且保历史对照，无新C主或接口。[0.17.43限定验收](ACCEPTANCE-0.17.43.md)记录此合同的实际来源与消费范围，并保GPU函数通过／运行器后处理失败的区别；阶段只见施工表，不外推完整视觉。
 
+## R85c 显示项默认值与调法合同
+
+[R85c计划](R85c-VIEW-CONTROLS-PLAN.md)按用户裁决：V3要的是渲染，小时、雾、天空、裁剪距离都是可调显示项。开图默认是12时、无雾、显示地图自身天空（未设天空为黑）、远裁剪30000；不静态执行war3map.j的JASS初始化状态。
+
+- `TerrainViewControl`在原`TimeOfDayHours`／`ShowBlight`／`Fog`之外增两项，至少带一项：
+  - `FogSource *FogSource`，取值`"none"`／`"map"`／`"custom"`。none把Fog置零值，map取`MapFog`逐位原值，custom必须带完整`Fog`。none／map同时带Fog正文、custom缺Fog、其它字符串都拒。只给`Fog`不给开关时，照R67整体替换。
+  - `ShowSky *bool`：开关地图自身天空。
+- `TerrainViewSnapshot`增：
+  - `MapFog`：TerrainZFog逐键胜出的地图雾，开图不应用；
+  - `FogSource`：由当前Fog推出，Mode=None为none，与MapFog逐位相同为map，否则custom；
+  - `ShowSky`；
+  - `SkyModel`：可画天空的路径，空表示地图没有可画天空。
+- 关天空时`Render.Sky.Hidden=true`、`Draws=0`。
+- 所有显示项沿原Doc／环境CAS、memo、位型no-op及组合一次环境代。不增加作者revision，Save不写。
+- `/v1/camera`照旧可改Eye／Target／FOV／Near／Far。冷开相机：
+  - FOV π/4，`Far=DefaultCameraFar=30000`；
+  - 取景距离`min(max(512, 跨度×1.05), 15000)`，`Near=max(1, 距离×0.0001)`。
+- 滚轮只拦越界方向：距离<16时不再拉近，>0.9×Far时不再推远，反向仍可动。
+
 ## R68 自动TerrainZFog来源合同
 
 [R68计划](R68-NATIVE-TERRAIN-FOG-SOURCE-PLAN.md)已获[13路径整批批复](../tmp/r68-native-terrain-fog-source-20261030/root/batch-approval-r0.json)，以sceneimport私有`terrainFog() (render.EnvironmentFog, error)`接冷prepareEnvironment；复用read／profile／INI与record／sourceList，不增公共API、状态、身份版本或writer。每键按map Misc→现reader可达campaign Misc→MiscGame→基础四文件PROFILE选源；基础组沿mergeINI后载覆盖是明确项目政策，原生同键不同值分支仍独立未证，不加拒绝门或全局前置。
 
 五键必须来自实际资源，高层坏值不回退；Style为int32有符号%3后映射合法余数，Color整键四int32各取低byte再将RGB归一化，Start／End／Density复用有限f32解析。源A保原文而不扩Fog结构；W3I／DefaultZFog不补键、不决定Mode或enable。自动源初始Evaluation按[根r1裁定](../tmp/r68-native-terrain-fog-source-20261030/root/plan-draft-authorization-r1.json)为Table，表示默认设置且支持像素雾的配置；公共零值仍Vertex，不查询注册表／cap，不更改R67封存合同。
 
-初始EnvRevision1后沿原快照／CAS／memo／队列；暖恢复核SameResources后保整份当前Env，Save不改Misc／W3I，真正冷开重新构造自动来源。ModeNone显示覆盖不新增Reset语义。普通独立w3x为本批范围，外层w3n挂载独立；宿主、gamedata、W3I、render／shader无需新逻辑。授权／阶段只见施工表。
+初始EnvRevision1后沿原快照／CAS／memo／队列；暖恢复核SameResources后保整份当前Env，Save不改Misc／W3I，真正冷开重新构造自动来源。ModeNone显示覆盖不新增Reset语义。R85c起自动来源只填`Prepared.MapFog`，开图`Env.Fog`为零值（无雾），取用改走`FogSource="map"`。普通独立w3x为本批范围，外层w3n挂载独立；宿主、gamedata、W3I、render／shader无需新逻辑。授权／阶段只见施工表。
 
 本轮[实际候选读取](../tmp/r68-native-terrain-fog-source-20261030/root/source-input-r0/result.json)与[独立五值预期](../tmp/r68-native-terrain-fog-source-20261030/root/native-fog-expected-r0.json)首函数前冻结：六份存在、campaign缺失，仅UI/MiscData有目标五键；Mode1／Table1、Start3000／End5000／Density0.5／RGB0。该无冲突资产范围不等于任意base冲突已证，预期不由新helper或got生成。
 

@@ -19,13 +19,21 @@ type TerrainViewControl struct {
 	TimeOfDayHours              *float32
 	ShowBlight                  *bool
 	Fog                         *render.EnvironmentFog
+	// R85c：雾开关none／map／custom（见view_controls.go）；ShowSky开关地图自身天空。
+	FogSource *FogSource `json:",omitempty"`
+	ShowSky   *bool      `json:",omitempty"`
 }
 type TerrainViewSnapshot struct {
 	EnvironmentRevision uint64
 	TimeOfDayHours      float32
 	ShowBlight          bool
 	Fog                 render.EnvironmentFog
-	Pending             bool
+	// R85c：MapFog是地图自身雾，开图不应用；FogSource由当前Fog推出。SkyModel为空表示地图没有可画天空。
+	MapFog    render.EnvironmentFog
+	FogSource FogSource
+	ShowSky   bool
+	SkyModel  string
+	Pending   bool
 }
 
 // 只描述已安装CPU准备事实；实际GPU与呈现必须另核同Doc完成回执。
@@ -77,10 +85,21 @@ func cloneTerrainViewCommand(cmd *Command) error {
 		return nil
 	}
 	p := cmd.TerrainView
-	if p == nil || p.ShowBlight == nil && p.Fog == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
-		return errors.New("地表显示操作需要ShowBlight、Fog或TimeOfDayHours正文和非零环境版本")
+	if p == nil || p.ShowBlight == nil && p.Fog == nil && p.FogSource == nil && p.ShowSky == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || cmd.Playback != nil || cmd.BrushBegin != nil || cmd.BrushStamp != nil || cmd.BrushEnd != nil || cmd.Path != "" || cmd.GameDir != "" || len(cmd.Edit.Height)+len(cmd.Edit.Add)+len(cmd.Edit.Remove)+len(cmd.Edit.Update) != 0 {
+		return errors.New("地表显示操作需要ShowBlight、Fog、FogSource、ShowSky或TimeOfDayHours正文和非零环境版本")
+	}
+	if err := checkFogSource(p); err != nil {
+		return err
 	}
 	owned := *p
+	if p.FogSource != nil {
+		value := *p.FogSource
+		owned.FogSource = &value
+	}
+	if p.ShowSky != nil {
+		value := *p.ShowSky
+		owned.ShowSky = &value
+	}
 	if p.TimeOfDayHours != nil {
 		value := *p.TimeOfDayHours
 		owned.TimeOfDayHours = &value
@@ -102,10 +121,11 @@ func cloneTerrainEnvironment(e render.EnvironmentState) render.EnvironmentState 
 	return e
 }
 func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.EnvironmentState, bool, error) {
-	if p.ShowBlight == nil && p.Fog == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
+	// 唯一调用方acceptTerrainView已经resolveFogSource把FogSource换成Fog。
+	if p.ShowBlight == nil && p.Fog == nil && p.ShowSky == nil && p.TimeOfDayHours == nil || p.ExpectedEnvironmentRevision == 0 || p.ExpectedEnvironmentRevision != e.Revision {
 		return e, false, fmt.Errorf("%w：地表显示环境版本", editdoc.ErrRevisionConflict)
 	}
-	changed := p.ShowBlight != nil && *p.ShowBlight != e.ShowBlight
+	changed := p.ShowBlight != nil && *p.ShowBlight != e.ShowBlight || p.ShowSky != nil && *p.ShowSky == e.HideSky
 	if hour := p.TimeOfDayHours; hour != nil {
 		if math.IsNaN(float64(*hour)) || math.IsInf(float64(*hour), 0) || *hour < 0 || *hour >= 24 {
 			return e, false, fmt.Errorf("%w：日时必须有限且在[0,24)", render.ErrInvalidInput)
@@ -113,15 +133,8 @@ func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.En
 		changed = changed || math.Float32bits(*hour) != math.Float32bits(e.TimeOfDayHours)
 	}
 	if f := p.Fog; f != nil {
-		old := e.Fog
 		// 显示参数保上传位型；即使None或数值相等，也不抹掉正负零差别。
-		changed = changed || f.Mode != old.Mode || f.Evaluation != old.Evaluation ||
-			math.Float32bits(f.Color[0]) != math.Float32bits(old.Color[0]) ||
-			math.Float32bits(f.Color[1]) != math.Float32bits(old.Color[1]) ||
-			math.Float32bits(f.Color[2]) != math.Float32bits(old.Color[2]) ||
-			math.Float32bits(f.Start) != math.Float32bits(old.Start) ||
-			math.Float32bits(f.End) != math.Float32bits(old.End) ||
-			math.Float32bits(f.Density) != math.Float32bits(old.Density)
+		changed = changed || !sameFog(*f, e.Fog)
 	}
 	if !changed {
 		return e, false, nil
@@ -138,6 +151,9 @@ func planTerrainView(e render.EnvironmentState, p TerrainViewControl) (render.En
 	}
 	if p.Fog != nil {
 		next.Fog = *p.Fog
+	}
+	if p.ShowSky != nil {
+		next.HideSky = !*p.ShowSky
 	}
 	next.Revision++
 	return next, true, nil
@@ -256,7 +272,11 @@ func (c *Controller) acceptTerrainView(e event) error {
 		c.mu.Unlock()
 		return errors.New("日时所需真实DNC资源／运行态未准备")
 	}
-	next, changed, err := planTerrainView(p.Scene.Environment, *cmd.TerrainView)
+	control, err := resolveFogSource(*cmd.TerrainView, p.MapFog)
+	next, changed := p.Scene.Environment, false
+	if err == nil {
+		next, changed, err = planTerrainView(p.Scene.Environment, control)
+	}
 	beforeDNC, clock := c.dnc, c.playback
 	c.mu.Unlock()
 	if err != nil {
