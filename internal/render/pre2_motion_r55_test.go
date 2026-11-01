@@ -348,7 +348,7 @@ func TestR55PRE2MotionConsumersAndIdentity(t *testing.T) {
 			t.Fatal("旧flight未完成就退休")
 		}
 		before := r.modelFrame
-		r.modelPages = append(r.modelPages, &modelPacketPage{busy: true, pre2Bytes: pre2RenderByteLimit})
+		r.modelPages = append(r.modelPages, &modelPacketPage{busy: true, pre2Bytes: pre2PayloadByteLimit})
 		if err = r.PrepareModelFrame(R41TestInput(t, rt, r)); err == nil || r.modelFrame != before {
 			t.Fatal("旧flight预算拒绝未保持原帧", err)
 		}

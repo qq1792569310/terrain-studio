@@ -136,7 +136,8 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 		}
 		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(nodePoseBinding{})) + 256})
 		if err == nil {
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{states, q.WorkStepsUpper})
+			// R86f：冷NewState只分配清零的hint数组，按状态字节计步，不再计第二份Prepare上界。
+			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, q.WorkStepsUpper}, terrainMemoryPart{states - 1, q.StateBytes})
 		}
 		return err
 	}

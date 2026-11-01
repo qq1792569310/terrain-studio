@@ -148,7 +148,9 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
 		if err == nil {
 			// 冷构造与本次Prepare分别占有界逻辑步，不借GPU成功抵扣。
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{states, q.WorkStepsUpper})
+			// R86f：NewScalarState只分配并按静态alpha逐项填一次，不探键、不求值；
+			// 原按第二份WorkStepsUpper计，全冷首帧多计一倍。冷构造按状态字节计步。
+			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, q.WorkStepsUpper}, terrainMemoryPart{states - 1, q.StateBytes})
 		}
 		return err
 	}

@@ -166,21 +166,6 @@ func (b *cliffBuilder) topologyGroundPool(table *slk.Table, ids []cliff.FourCC) 
 	return pool, nil
 }
 
-func topologyExportBytes(resources cliff.Resources) (uint64, error) {
-	var total uint64
-	for _, model := range resources.Models {
-		if model.Source == nil {
-			return 0, errors.New("完整目录模型缺实际只读源")
-		}
-		var err error
-		total, err = cliffAdd(total, model.Source.Info().RetainedBytes)
-		if err != nil {
-			return 0, err
-		}
-	}
-	return total, nil
-}
-
 // 分叉拥有所有可变目录。纹理/GEOS正文只读共享，临时目录仍预留联合冷预算。
 func forkTopology(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepared, *cliffBuilder, error) {
 	fi, fp, fb := *i, *p, *b

@@ -12,6 +12,11 @@ import (
 
 const pre2RenderByteLimit uint64 = 64 << 20
 
+// R86f：PRE2负载池（本帧粒子quad与定义getter、旧帧quad、各页GPU几何）。旧帧在新帧发布前仍保回退，
+// 新旧两帧quad与页几何同时存在；211D8012单帧quad即55168684B（108243粒子），原64MiB第4帧即拒，
+// 实测稳态峰值约270MB（约26万粒子）。V3政策取原池8倍；发射器数门与派生模型目录门仍用pre2RenderByteLimit。
+const pre2PayloadByteLimit uint64 = 512 << 20
+
 type pre2Draw struct {
 	emitter    mdx.PRE2EmitterSnapshot
 	definition mdx.PRE2EmitterDefinition
@@ -33,13 +38,17 @@ type pre2Frame struct {
 	projection  [16]float32
 	normalWorld [3]float32
 	eligible    map[derivedModelKey]bool
+	// R86f：目录字节（帧头与逐发射器draw、map、切片开销）只随发射器数定，按布局单列，
+	// 不进负载池；stats.OwnedBytes仍是目录＋负载，供B辅助账。
+	directory uint64
 }
 type derivedModelKey struct{ id, generation uint64 }
 
+// 负载池只计粒子quad、定义getter与GPU页几何；上一帧的目录不占池。
 func (r *Renderer) pre2HeldBytes() uint64 {
 	var n uint64
 	if r.modelFrame != nil && r.modelFrame.pre2 != nil {
-		n = r.modelFrame.pre2.stats.OwnedBytes
+		n = r.modelFrame.pre2.stats.OwnedBytes - r.modelFrame.pre2.directory
 	}
 	for _, p := range r.modelPages {
 		n += p.pre2Bytes
@@ -77,10 +86,13 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 	if n < 0 || uint64(n) > pre2RenderByteLimit/uint64(unsafe.Sizeof(pre2Draw{})) {
 		return fmt.Errorf("%w：PRE2发射器目录预算", ErrUnsupported)
 	}
-	owned := uint64(unsafe.Sizeof(pre2Frame{})) + 1024 + uint64(n)*(uint64(unsafe.Sizeof(pre2Draw{}))+1024)
+	// R86f：新帧发布前旧帧仍保回退，同布局两份目录同时存在；原把两份目录一起计入64MiB，
+	// 发射器超过约20970即拒。目录改按本帧发射器数单列报价，上限只是上面的发射器数门。
+	directory := uint64(unsafe.Sizeof(pre2Frame{})) + 1024 + uint64(n)*(uint64(unsafe.Sizeof(pre2Draw{}))+1024)
+	var owned uint64
 	held := r.pre2HeldBytes()
-	if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || len(input.PRE2DrawModels) > n {
-		return fmt.Errorf("%w：PRE2完整目录与旧flight同时峰值", ErrUnsupported)
+	if held > pre2PayloadByteLimit || len(input.PRE2DrawModels) > n {
+		return fmt.Errorf("%w：PRE2旧flight负载已满或提交目录多于发射器", ErrUnsupported)
 	}
 	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, eligible: make(map[derivedModelKey]bool)}
 	for _, id := range input.PRE2DrawModels {
@@ -126,7 +138,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 				return fmt.Errorf("%w：PRE2定义getter完整工作区", ErrUnsupported)
 			}
 			definitionWork += bytes
-			if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || definitionWork > pre2RenderByteLimit-held-owned {
+			if held > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-held || definitionWork > pre2PayloadByteLimit-held-owned {
 				return fmt.Errorf("%w：PRE2getter与旧flight同时峰值", ErrUnsupported)
 			}
 			defs = s.asset.PRE2.PRE2Emitters()
@@ -166,12 +178,12 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			workspace += uint64(unsafe.Sizeof(pre2Depth{}))
 		}
 		bytes := uint64(len(e.Live)) * (uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{})) + workspace + count*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+24))
-		if bytes > pre2RenderByteLimit || owned > pre2RenderByteLimit-bytes {
+		if bytes > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-bytes {
 			return fmt.Errorf("%w：PRE2完整quad超过预算", ErrUnsupported)
 		}
 		owned += bytes
-		if held > pre2RenderByteLimit || owned > pre2RenderByteLimit-held || definitionWork > pre2RenderByteLimit-held-owned {
-			return fmt.Errorf("%w：PRE2候选与旧flight同时峰值", ErrUnsupported)
+		if held > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-held || definitionWork > pre2PayloadByteLimit-held-owned {
+			return fmt.Errorf("%w：PRE2候选与旧flight同时峰值 held=%d owned=%d getter=%d limit=%d", ErrUnsupported, held, owned, definitionWork, pre2PayloadByteLimit)
 		}
 		// 已核来源与代的系统快照可含运动产生的IEEE值；节点矩阵仍受上方节点域门约束。
 		for _, l := range e.Live {
@@ -214,7 +226,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			return fmt.Errorf("%w：PRE2提交目录没有同代活动快照", ErrConflict)
 		}
 	}
-	p.stats.OwnedBytes = owned
+	p.stats.OwnedBytes = directory + owned
+	p.directory = directory
 	f.pre2 = p
 	return nil
 }

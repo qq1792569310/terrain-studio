@@ -372,8 +372,7 @@ func (c *Controller) prepareModelFrame() error {
 		// 本attempt只用renderer已接纳的View；并发期望相机留待下一tick的SetView。
 		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, status.View, now, dncWork)
 		if err != nil {
-			c.blockRender()
-			return fmt.Errorf("效果发布 publishEffects 阶段：%w", err)
+			return c.publishEffectsFailed(err)
 		}
 		c.mu.Lock()
 		c.playback = &candidate
@@ -411,24 +410,39 @@ func (c *Controller) prepareModelFrame() error {
 	return c.finishModelFrame(clock, input, r.PrepareModelFrame(input))
 }
 
+// R86f：效果发布失败后renderBlocked不再重试，预算超限这类确定性错误同finishModelFrame
+// 让等帧作业失败，不再停在author_committed直到驱动超时；Doc/相机等身份错误仍保pending。
+func (c *Controller) publishEffectsFailed(err error) error {
+	c.blockRender()
+	if errors.Is(err, mdx.ErrPRE2Budget) || errors.Is(err, mdx.ErrRibbonBudget) {
+		c.failFrameGoals(fmt.Errorf("效果发布失败，状态已保留：%w", err))
+	}
+	return fmt.Errorf("效果发布 publishEffects 阶段：%w", err)
+}
+
+// 只让仍等新帧的作业失败；作者状态不回滚，也不伪造完成回执。
+func (c *Controller) failFrameGoals(err error) {
+	c.mu.RLock()
+	ids := []string{}
+	for id := range c.goals {
+		j := c.jobs[id]
+		if j.Status == "author_committed" || j.Status == "state_accepted" {
+			ids = append(ids, id)
+		}
+	}
+	c.mu.RUnlock()
+	for _, id := range ids {
+		c.fail(id, err)
+	}
+}
+
 func (c *Controller) finishModelFrame(clock *playbackClock, input render.ModelFrameInput, err error) error {
 	if err != nil {
 		if errors.Is(err, render.ErrTerrainScopePending) {
 			return nil
 		}
 		c.blockRender()
-		c.mu.RLock()
-		ids := []string{}
-		for id := range c.goals {
-			j := c.jobs[id]
-			if j.Status == "author_committed" || j.Status == "state_accepted" {
-				ids = append(ids, id)
-			}
-		}
-		c.mu.RUnlock()
-		for _, id := range ids {
-			c.fail(id, fmt.Errorf("模型/普通水完整准备失败，状态已保留：%w", err))
-		}
+		c.failFrameGoals(fmt.Errorf("模型/普通水完整准备失败，状态已保留：%w", err))
 		return err
 	}
 	c.mu.Lock()

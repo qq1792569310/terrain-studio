@@ -38,7 +38,7 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 		needed[d.hash] = d
 		order = append(order, d)
 		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-		if n > pre2RenderByteLimit || newBytes > pre2RenderByteLimit-n {
+		if n > pre2PayloadByteLimit || newBytes > pre2PayloadByteLimit-n {
 			return ErrCaptureLimit
 		}
 		newBytes += n
@@ -53,7 +53,7 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 	if reuse {
 		newBytes = 0
 	}
-	if held := r.pre2HeldBytes(); held > pre2RenderByteLimit || newBytes > pre2RenderByteLimit-held {
+	if held := r.pre2HeldBytes(); held > pre2PayloadByteLimit || newBytes > pre2PayloadByteLimit-held {
 		return fmt.Errorf("%w：PRE2旧flight与完整GPU资源峰值", ErrUnsupported)
 	}
 	if page.pre2Geometry == nil {

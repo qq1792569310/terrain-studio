@@ -241,7 +241,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	s, rt := r13Fixture(t, false)
 	r, f := r13Open(t, s)
 	before := r13Next(t, rt)
-	page := &modelPacketPage{busy: true, pre2Bytes: pre2RenderByteLimit}
+	page := &modelPacketPage{busy: true, pre2Bytes: pre2PayloadByteLimit}
 	r.modelPages = append(r.modelPages, page)
 	in := rt.Input(t, r)
 	calls := f.geometryCalls

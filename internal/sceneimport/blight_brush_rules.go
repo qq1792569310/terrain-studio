@@ -106,6 +106,10 @@ func (i *importer) blightBrushRules(palette [][4]byte, misc ini, selected [5]Res
 
 func (i *importer) originalBlightBrushRules(misc ini, selected [5]ResourceSource) (*editdoc.BlightBrushRules, *BlightBrushRulesEvidence, error) {
 	body, err := i.doc.ReadOriginalMember("war3map.w3e")
+	if errors.Is(err, editdoc.ErrMemberNotFound) {
+		// R86e §6.1：平台／KKWE加密壳图包里没有可读的war3map.w3e，按testmaps README单列跳过。
+		return nil, nil, fmt.Errorf("荒芜规则原W3E：地图包缺war3map.w3e，可能是受保护或加密的地图：%w", err)
+	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("荒芜规则原W3E：%w", err)
 	}

@@ -263,6 +263,9 @@ func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testin
 			t.Fatal("pool在扣账前已创建或读row", err)
 		}
 	})
+	// R86f：5866728（R14）起CompileTopologyCatalog改用只读VisitLayerTextures，不再Export深拷贝GEOS；
+	// 该前检随之改为按模型/绑定目录报价的topology-texture-validation-workspace。原断言按旧Export阶段名与
+	// RetainedBytes写，自那时起即失败（产品无此阶段），属过时测试；改核现行阶段仍在调用前单独前检。
 	t.Run("目录Export临时正文单独前检", func(t *testing.T) {
 		full, importer, builder, _ := r10ColdFixture(t, func(files resourceMap, _ *Prepared) {
 			files[`doodads\terrain\cliffs\cliffsaaab0.mdx`] = r6TerrainModel()
@@ -271,11 +274,9 @@ func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testin
 			t.Fatal("独立单源夹具未闭", full.Cliffs.TopologyPreparation)
 		}
 		resources := full.Cliffs.Topology.Manifest.Resources
-		want := resources.Models[0].Source.Info().RetainedBytes
-		doubled := resources
-		doubled.Models = append(append([]cliff.ModelResource(nil), resources.Models...), resources.Models[0])
-		if n, err := topologyExportBytes(doubled); err != nil || n != 2*want || want == 0 {
-			t.Fatal("同源别名Export调用被漏算临时拷贝", n, want, err)
+		want, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 256}, topologyMemoryPart{uint64(len(resources.Textures)), 128})
+		if err != nil || want == 0 {
+			t.Fatal("只读纹理校核工作区报价为零", want, err)
 		}
 		fi, fp, fb, err := forkTopology(importer, full, builder)
 		if err != nil {
@@ -291,14 +292,14 @@ func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testin
 			if stage == "topology-catalog-metadata" {
 				fb.budget.remaining = want - 1
 			}
-			if stage == "topology-export-workspace" {
+			if stage == "topology-texture-validation-workspace" {
 				exported++
 			}
 		}
 		state, hash := full.Cliffs.State, full.Cliffs.CatalogHash
 		err = fi.compileTopology(fp, table, fb, in, selected)
 		var capacity *CliffBudgetError
-		if !errors.As(err, &capacity) || capacity.Stage != "topology-export-workspace" || exported != 0 || full.Cliffs.State != state || full.Cliffs.CatalogHash != hash {
+		if !errors.As(err, &capacity) || capacity.Stage != "topology-texture-validation-workspace" || capacity.Required != want || exported != 0 || full.Cliffs.State != state || full.Cliffs.CatalogHash != hash {
 			t.Fatal("额外Export预算不足仍调用或发布", err)
 		}
 	})
