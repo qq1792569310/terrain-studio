@@ -1,6 +1,6 @@
 # R86m：PRE2合页预分配与末端GEOS视野提交
 
-2026-11-02。基线`e71789e`，沿0.17.52；只处理同一用户原图的剩余绘制开销。最小方案及五文档已审定，B两产品／两测试已授权完整实现，待根八父CPU／race、新构建及原图观察；其它目标／worktree保持暂停，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。基线`e71789e`，沿0.17.52；只处理同一用户原图的剩余绘制开销。本批限定实现、八父CPU／race及原图观察已收口，实际产品来源`2c7d15013033aba27268f7686dd18b2eed9da8e1`；卡顿仅部分改善，仍未达到War3流畅度。其它目标／worktree保持暂停，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 责任与精确范围
 
@@ -42,4 +42,18 @@ GEOS仅在`appendNativeModels`末端、原PRE2／RIBB／water分支之后筛选�
 
 根收齐并源审后在0.17.52新槽构建，使用只读`D:\dzclient\Game\Warcraft III Frozen Throne\Maps\dz\other\一起刷刷刷!_地形2.w3x`，同机位／scope，settled首帧后暖15秒、观察／采样30秒。核真实Presented／耗时、实际新产品GPU截图、效果／粒子和错误；比较合页、末端提交、复制与扩容，不预填收益，不把截图冒作动画全时覆盖或完整渲染验收。
 
-tmp沿现`tmp/r86k-preview-performance-20261102/`共用64MiB上限，EXE／profile／截图放版本bin新槽。原图不保存，不关闭用户查看窗口；本次维护不Go／函数／产品／Git／config／文件hash／清理／派生或原PE新采。本批已审定并授权完整实现，待根八父CPU／race、新构建及原图观察，未预填本批通过结论。
+tmp沿现`tmp/r86k-preview-performance-20261102/`共用64MiB上限，EXE／profile／截图放版本bin新槽。原图不保存，不关闭用户查看窗口；本次维护不Go／函数／产品／Git／config／文件hash／清理／派生或原PE新采。实际限定结果如下，不扩大为完整渲染或总体性能验收。
+
+## 2026-11-02限定结果与停点
+
+产品实现`c01371a`，其后仅修测试的nil／empty副本语义，最终来源为`2c7d15013033aba27268f7686dd18b2eed9da8e1`。[生产构建记录](../tmp/r86k-preview-performance-20261102/product-build-m0/build-result.json)为ready=true、exit0，版本0.17.52。
+
+八个完整父主CPU／race最终全过。首轮c013的七个旧父均过，R26 race实际158.98秒；新`TestR86mGEOSViewportSubmission`四子只因测试以`append(nil, empty)`把真实非nil空队列副本变nil，DeepEqual误报失败。B仅改为`slices.Clone`，产品及独立预期未变；2c7仅复跑完整新父CPU／race通过，七旧父沿原来源保留，不把首轮失败改写为通过。原件为`tmp/r86k-preview-performance-20261102/r86m-render-{cpu,race}-r0.log`、`-r1.log`及`r86m-targeted-r1.json`，失败原件保持。
+
+[原图preview-m0](../tmp/r86k-preview-performance-20261102/preview-m0.json) completed=true，相机rev1、同默认机位，30.219秒内Presented token421→645，约7.41265次／秒，对前4.8335约提升53%。粒子26625→27213，SampledInstances5945，最终VisibleGeosets119（动画时刻不同，不按此数反推跨时刻逐对象等价）。作者rev1，未保存。根已查看[first](../bin/0.17.52/acceptance/r86k-preview-m0/first.png)及[after-30s](../bin/0.17.52/acceptance/r86k-preview-m0/after-30s.png)，整体观感保持；实际新产品GPU截图与新Presented成功，生产PID2896窗口保留。
+
+LastError仍留有旧presentation文字，不记作“无错误”。本批未重采CPU profile，未跑历史0.17.6的R26 GPU门或整仓矩阵；截图不冒逐像素或动画全时一致。约53%是同图相同机位的定向观察，不是整仓FPS结论，卡顿仍只部分改善。
+
+后续完整全实例准备／冻结复制的候选责任依据仍为m之前的profile-r3，并非m之后的新profile。app残余计量、静态早裁等提案未获实施授权，不列已实现或自行恢复；原广目标及其它worktree继续暂停。本批限定实现／定向验证／原图观察至此收口，仍未达到War3流畅度。
+
+根仅尝试清理本次六个已终态.test.exe时，exec_command在创建进程前被自动策略拒绝（blocked by policy），清理未执行且未改用其它删除路径，测试EXE及原件全部保留；不影响源码、产物或预览。
