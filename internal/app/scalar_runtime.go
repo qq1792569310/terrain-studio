@@ -586,13 +586,18 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	status.SystemDigest, status.StepSerial, status.PosePublishSerial = info.Digest, info.StepSerial, info.PosePublishSerial
 	saved := nextClock
 	bundle := &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &saved, pending: true}
-	proposed := *d
-	proposed.chunks, proposed.lastBundle = chunks, bundle
-	proposed.attachments, proposed.events = attachments, events
-	scalarBytes, err := r.measureScalarBytes(&proposed)
-	if err != nil {
-		return render.ModelFrameInput{}, EffectSnapshot{}, err
+	scalarBytes := b.reframeScalarBytes
+	if !b.reframeScalarBytesKnown {
+		// 首次重送按原头与重封头的真实并集计量，之后同pose的正文和头数量不变。
+		proposed := *d
+		proposed.chunks, proposed.lastBundle = chunks, bundle
+		proposed.attachments, proposed.events = attachments, events
+		scalarBytes, err = r.measureScalarBytes(&proposed)
+		if err != nil {
+			return render.ModelFrameInput{}, EffectSnapshot{}, err
+		}
 	}
+	bundle.reframeScalarBytes, bundle.reframeScalarBytesKnown = scalarBytes, true
 	r.system, d.objects, d.chunks = candidate, objects, chunks
 	d.attachments, d.events = attachments, events
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon

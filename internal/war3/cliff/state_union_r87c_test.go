@@ -93,6 +93,7 @@ func TestR87cMemoryUnionMatchesMapWalk(t *testing.T) {
 		{[]*State{cold, small}, []*State{a, b}},
 		{[]*State{small}, nil},
 		{[]*State{a}, []*State{a}},
+		{nil, nil},
 	} {
 		want := r87cUnionOracle(c.states, c.exclude)
 		grant := memoryUnionWorkspace(c.states, c.exclude)
@@ -101,6 +102,20 @@ func TestR87cMemoryUnionMatchesMapWalk(t *testing.T) {
 		}
 		if got := memoryUnionWithWorkspace(c.states, c.exclude, grant-1); got != ^uint64(0) {
 			t.Fatal("少付一字节仍量测", i, got)
+		}
+		// 同次census可直接报价并反复量测，visited只能属于各次字节遍历。
+		census, entries := memoryUnionReceipts(c.states, c.exclude)
+		count, slots := census.count, len(census.slots)
+		if quote := memoryUnionQuote(entries, uint64(slots)); quote != grant {
+			t.Fatal("同次census改变原workspace报价", i, quote, grant)
+		}
+		for pass := 0; pass < 2; pass++ {
+			if got := memoryUnionWithReceipts(c.states, c.exclude, census, entries, grant); got != want || census.count != count || len(census.slots) != slots {
+				t.Fatal("复用census量测不符或写入冻结目录", i, pass, got, want)
+			}
+		}
+		if got := memoryUnionWithReceipts(c.states, c.exclude, census, entries, grant-1); got != ^uint64(0) {
+			t.Fatal("复用census绕过少付拒绝", i, got)
 		}
 	}
 	runtime.KeepAlive(bodies)

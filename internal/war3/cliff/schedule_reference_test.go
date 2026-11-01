@@ -116,6 +116,7 @@ func r11ScheduleStagePins(t *testing.T) {
 	if len(p.Executions) != 0 || last == nil || last.ScheduleInfo().Tick != 0 || last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks) {
 		t.Fatal("最终封口写穿最后Stage或残留Execution")
 	}
+	r86kScheduleSealAndRetained(t, s, p)
 	collector, e := PrepareSchedule(s, in, snap, rlimits())
 	if e != nil {
 		t.Fatal(e)
@@ -123,11 +124,49 @@ func r11ScheduleStagePins(t *testing.T) {
 	if len(collector.Executions) != 16 || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
 		t.Fatal("收集入口未冻结/未按真保留收费")
 	}
+	r86kScheduleSealAndRetained(t, s, collector)
+	if collector.After != p.After || collector.Next.Info().Key != p.Next.Info().Key {
+		t.Fatal("同步消费与收集改变最终coverage或Surface键")
+	}
+	in.CandidateBytes = p.PeakBytes - 1
+	if failed, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(ScheduleExecution) error { return nil }); e == nil || failed.Next != nil || s.Info() != info || !reflect.DeepEqual(s.ScheduleChunks(), chunks) {
+		t.Fatal("少于真实峰值仍发构造信用或改写旧根", e)
+	}
 	in.CandidateBytes = 1024
 	if _, e = PrepareScheduleConsumed(s, in, snap, rlimits(), nil); e == nil || s.Info() != info {
 		t.Fatal("分配前小预算拒绝未保原根")
 	}
 }
+
+func r86kScheduleSealAndRetained(t *testing.T, before *State, p SchedulePatch) {
+	t.Helper()
+	states := []*State{p.Next}
+	for _, step := range p.Executions {
+		states = append(states, step.Surface)
+	}
+	if want := r87cUnionOracle(states, []*State{before}) + schedulePatchBytes(p); p.RetainedBytes != want {
+		t.Fatal("最终R未按返回根独立去重或混入临时pinned", p.RetainedBytes, want)
+	}
+	if want := r87cUnionOracle([]*State{p.Next}, nil); p.Next.Cost().OwnedBytes != want {
+		t.Fatal("键封存后cached owned与真实正文不符", p.Next.Cost().OwnedBytes, want)
+	}
+	info := p.Next.Info()
+	fast := p.Next.Clone()
+	frozen := fast.memory
+	fast.sealKeys()
+	if fast.memory != frozen || fast.Info() != info || p.Next.Info() != info {
+		t.Fatal("只改键的封存重冻正文或改变身份")
+	}
+	// 慢封口用独立schedule小头，不能写入已返回的根。
+	slow := p.Next.Clone()
+	root := *slow.schedule
+	slow.schedule = &root
+	sealScheduleCoverage(slow)
+	if slow.Info().Key != info.Key || slow.Info().DerivedKey != info.DerivedKey || slow.ScheduleInfo() != p.After || p.Next.Info() != info {
+		t.Fatal("hash-only末封口与完整freeze封口的键不同")
+	}
+}
+
 func r11ScheduledFixture(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog) {
 	t.Helper()
 	s, snap, cat := r10TopologyFixture(t, 17, 17, 14, false, 1, true)

@@ -689,12 +689,14 @@ func ribbonStamp(s mdx.PRE2ClockStamp) mdx.RibbonFrameStamp {
 
 // 同一输入失败重试保原readonly根，重进Prepare不再读真实时钟。
 type effectFrameBundle struct {
-	input           render.ModelFrameInput
-	status          EffectSnapshot
-	camera          uint64
-	revision, order uint64
-	clock           *playbackClock
-	pending         bool
+	input                   render.ModelFrameInput
+	status                  EffectSnapshot
+	camera                  uint64
+	revision, order         uint64
+	clock                   *playbackClock
+	pending                 bool
+	reframeScalarBytes      uint64
+	reframeScalarBytesKnown bool
 }
 
 func (r *ProcessRuntime) modelFrameResult(ctx context.Context, d *effectDocument, input render.ModelFrameInput, prepareErr error) error {

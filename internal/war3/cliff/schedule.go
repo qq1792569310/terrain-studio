@@ -726,6 +726,29 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		liveBound += freezeOwned
 		return nil
 	}
+	var measured struct {
+		live, workspace, markerExtra, stateDir, entries uint64
+		heldPrefixCount, stateCount                     int
+	}
+	// 仅build的只读报价两步之间复用此精确根账；其余调用先完整checkPeak。
+	recheckPeak := func(extra, nativeRequested uint64) error {
+		if nativeRequested > extra {
+			return fault(CapacityExceeded, "schedule-native-credit", "Native信用超过整段信用")
+		}
+		if measured.workspace > cap || extra > cap-measured.workspace {
+			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
+		}
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + measured.workspace + heightWorkspace + measured.markerExtra + measured.stateDir
+		if measured.live > cap || meta > cap-measured.live || extra > cap-measured.live-meta {
+			return fault(CapacityExceeded, "schedule-candidate", fmt.Sprintf("真实held阶段/候选与本阶段分配前上界超过预留：cap=%d live=%d meta=%d extra=%d workspace=%d markerExtra=%d nativeOwned=%d heldPrefixCount=%d stateCount=%d entries=%d unionSentinel=%t", cap, measured.live, meta, extra, measured.workspace, measured.markerExtra, nativeCredit.owned, measured.heldPrefixCount, measured.stateCount, measured.entries, measured.live == math.MaxUint64))
+		}
+		out.PeakBytes = max(out.PeakBytes, measured.live+meta+extra)
+		paidUnionWorkspace = measured.workspace
+		// planning的extra并非正文；新构造信用以相同精确live重基，不累计流量。
+		liveBound = measured.live + extra - nativeRequested
+		nativeCredit.building = nativeRequested
+		return nil
+	}
 	checkPeak := func(extra uint64, nativeBuild ...uint64) error {
 		var markerExtra, nativeRequested uint64
 		var heldPrefixCount int
@@ -857,21 +880,16 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}); e != nil {
 			return e
 		}
-		workspace := memoryUnionWorkspace(states, []*State{before})
+		exclude := []*State{before}
+		receipts, entries := memoryUnionReceipts(states, exclude)
+		workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
 		if workspace > cap || extra > cap-workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
-		live := memoryUnionWithWorkspace(states, []*State{before}, workspace)
-		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + workspace + heightWorkspace + markerExtra + stateDir
-		if live > cap || meta > cap-live || extra > cap-live-meta {
-			return fault(CapacityExceeded, "schedule-candidate", fmt.Sprintf("真实held阶段/候选与本阶段分配前上界超过预留：cap=%d live=%d meta=%d extra=%d workspace=%d markerExtra=%d nativeOwned=%d heldPrefixCount=%d stateCount=%d entries=%d unionSentinel=%t", cap, live, meta, extra, workspace, markerExtra, nativeCredit.owned, heldPrefixCount, stateCount, memoryUnionEntries(states, []*State{before}), live == math.MaxUint64))
-		}
-		out.PeakBytes = max(out.PeakBytes, live+meta+extra)
-		paidUnionWorkspace = workspace
-		// 下一重体操作在此上界内；下次freeze后以真实仍活分配重基，不能累计流量。
-		liveBound = live + extra - nativeRequested
-		nativeCredit.building = nativeRequested
-		return nil
+		measured.live = memoryUnionWithReceipts(states, exclude, receipts, entries, workspace)
+		measured.workspace, measured.markerExtra, measured.stateDir, measured.entries = workspace, markerExtra, stateDir, entries
+		measured.heldPrefixCount, measured.stateCount = heldPrefixCount, stateCount
+		return recheckPeak(extra, nativeRequested)
 	}
 	freezeStage := func(kind ScheduleActionKind, id ChunkID) (ScheduleExecution, error) {
 		if e := checkPeak(uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(root.resident))*4); e != nil {
@@ -969,7 +987,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 				return e
 			}
 		}
-		if e = checkPeak(upper, nativeUpper); e != nil {
+		// 自planning检查后只有只读源报价，根/Stage/marker均未改变。
+		if e = recheckPeak(upper, nativeUpper); e != nil {
 			return e
 		}
 		work := TopologyWork{TraceKey: scope, Ramp: true, nativeBaseline: snapshot.View.Native}
@@ -1224,10 +1243,9 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := checkPeak(0); e != nil {
 		return SchedulePatch{}, e
 	}
-	if e := sealM(n); e != nil {
-		return SchedulePatch{}, e
-	}
-	if e := sealScheduleCoverageWithSeal(n, sealM); e != nil {
+	// checkPeak已冻结正文；下面三次封口只改同地址的键/coverage值。
+	n.sealKeys()
+	if e := sealScheduleCoverageWithSeal(n, func(s *State) error { s.sealKeys(); return nil }); e != nil {
 		return SchedulePatch{}, e
 	}
 	out.Next = n
@@ -1276,11 +1294,13 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	for _, step := range out.Executions {
 		states = append(states, step.Surface)
 	}
-	workspace := memoryUnionWorkspace(states, []*State{before})
+	exclude := []*State{before}
+	receipts, entries := memoryUnionReceipts(states, exclude)
+	workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
 	if workspace > paidUnionWorkspace {
 		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录超出本次已付工作区")
 	}
-	retained := memoryUnionWithWorkspace(states, []*State{before}, workspace)
+	retained := memoryUnionWithReceipts(states, exclude, receipts, entries, workspace)
 	if retained == math.MaxUint64 {
 		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录表满或信用不足")
 	}

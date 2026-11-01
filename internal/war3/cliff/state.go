@@ -244,6 +244,12 @@ func (s *State) sealWithWorkspace(check func(uint64) error) error {
 			return e
 		}
 	}
+	s.sealKeys()
+	return nil
+}
+
+// 仅供正文已冻结、随后只改键值的词法段；不构造新票据或修改owned。
+func (s *State) sealKeys() {
 	h := sha256.New()
 	h.Write([]byte("R6/Derived/1"))
 	h.Write(s.layout.info.Key[:])
@@ -292,7 +298,6 @@ func (s *State) sealWithWorkspace(check func(uint64) error) error {
 	h.Write(s.stamp.SourceSHA[:])
 	h.Write(binary.LittleEndian.AppendUint64(nil, s.stamp.Revision))
 	copy(s.key[:], h.Sum(nil))
-	return nil
 }
 
 func pageApply[T any](root *pageNode[T], values map[uint32]T, encode func(T) []byte) (*pageNode[T], uint64) {
@@ -733,12 +738,14 @@ func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
 		m.owned = memoryUnion([]*State{s}, nil)
 		return nil
 	}
-	workspace := memoryUnionWorkspace([]*State{s}, nil)
+	states := []*State{s}
+	receipts, entries := memoryUnionReceipts(states, nil)
+	workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
 	if e := check(workspace); e != nil {
 		s.memory = old
 		return e
 	}
-	owned := memoryUnionWithWorkspace([]*State{s}, nil, workspace)
+	owned := memoryUnionWithReceipts(states, nil, receipts, entries, workspace)
 	if owned == math.MaxUint64 {
 		s.memory = old
 		return fault(CapacityExceeded, "state-freeze", "单根票据并集计量失败")
@@ -760,6 +767,11 @@ func memoryUnion(states []*State, exclude []*State) uint64 {
 
 func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) uint64 {
 	receipts, entries := memoryUnionReceipts(states, exclude)
+	return memoryUnionWithReceipts(states, exclude, receipts, entries, grant)
+}
+
+// 同次冻结根的census先报价，获付后直接用于字节遍历；不跨正文写入保存。
+func memoryUnionWithReceipts(states, exclude []*State, receipts *receiptSet, entries, grant uint64) uint64 {
 	slots := uint64(len(receipts.slots))
 	if memoryUnionQuote(entries, slots) > grant {
 		return ^uint64(0)
