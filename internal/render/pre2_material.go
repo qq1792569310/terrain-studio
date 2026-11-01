@@ -27,6 +27,7 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 	needed := make(map[AssetKey]*pre2Draw)
 	var order []*pre2Draw
 	var newBytes uint64
+	var vertexCount, indexCount int
 	for _, q := range f.q24 {
 		d := q.pre2
 		if d == nil || len(d.indices) == 0 {
@@ -42,6 +43,8 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 			return ErrCaptureLimit
 		}
 		newBytes += n
+		vertexCount += len(d.vertices)
+		indexCount += len(d.indices)
 	}
 	reuse := len(needed) == len(page.pre2Geometry)
 	for key := range needed {
@@ -87,8 +90,8 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 		return nil
 	}
 	// 按已冻结q24顺序拼接；不受map遍历顺序影响。
-	var vertices []rendering.Vertex
-	var indices []uint32
+	vertices := make([]rendering.Vertex, 0, vertexCount)
+	indices := make([]uint32, 0, indexCount)
 	firsts := make([]uint32, len(order))
 	for i, d := range order {
 		base := uint32(len(vertices))

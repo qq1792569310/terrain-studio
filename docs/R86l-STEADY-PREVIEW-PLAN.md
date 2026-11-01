@@ -55,3 +55,9 @@ B仅改PRE2深度／距离、平方长度／归一化、XY角点及阈值比较�
 根源审后沿现构建入口在0.17.52新槽生成产品，使用只读原图`D:\dzclient\Game\Warcraft III Frozen Throne\Maps\dz\other\一起刷刷刷!_地形2.w3x`；相同机位／scope，确认settled首帧后暖15秒，再连续观察／采样30秒。记录真实Presented增长／耗时、截图、粒子／效果计数和错误，复核热点及分配／GC，区分包含时间与独立收益。不省粒子、少画效果、改时钟或缩覆盖换性能，不保存原图，不关闭用户查看窗口；定向观察不冒整仓FPS矩阵或完整渲染验收。
 
 tmp沿现`tmp/r86k-preview-performance-20261102/`共用64MiB上限，EXE／profile／截图放版本bin新槽，复用现入口，不另造验收工具。无config接触、文件hash、清理、派生、原软件／PE新采或其他暂停任务。本批已授权完整实现，尚无集中函数或新产品同图验证结论；完成条件为直接合同通过且同图实际观感／稳态收益有证据。
+
+## 2026-11-02限定结果与后续责任
+
+实现已保存为`e71789e`，生产product-build-l0 ready。CPU／race各十七／十九个完整父通过：mdx五父通过，R38除旧`api_domain_identity_and_finite_source`子外其余通过（该子硬写definition-v3，未改ClassicCompile当前为v7）；render十二父通过，R37除已入账的缺node混合夹具子外其余通过。两新父均通过，无DATA RACE；不把两个仍失败的父记作完整通过，不为旧夹具改产品或回填期望。
+
+同一原图稳态[profile-r3](../tmp/r86k-preview-performance-20261102/cpu-cum-r3.txt)共32.48 CPU秒，Presented约4.8335→6.478次／秒，pre2QuadGeometry 5.06→1.36、preparePRE2Frame 7.04→2.64 CPU秒，inclusive不相加。根已查看新产品同图，整体观感相近，但仍卡，性能目标未收口；不冒完整渲染／原生等价验收。后继[R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)只处理PRE2合页预分配与GEOS末端视野提交，app残余根计量提案不实施，其它暂停目标／worktree不恢复。

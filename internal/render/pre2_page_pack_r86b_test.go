@@ -3,6 +3,7 @@ package render
 import (
 	"reflect"
 	"testing"
+	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -74,6 +75,56 @@ func r86bCheckPackedRuns(t *testing.T, r *Renderer, f *fakeResources, p renderin
 }
 
 func TestR86bPRE2PagePacksDrawsIntoOneGeometry(t *testing.T) {
+	t.Run("去重次序和精确正文", func(t *testing.T) {
+		r, resources := testRenderer(t, 5)
+		defer r.Close()
+		// quad正文取自R86c固定夹具；本例直接测试合页消费者的去重与拼接次序。
+		aVertices, aIndices := r86cQuad(1)
+		bVertices, bIndices := r86cQuad(2)
+		moreVertices, moreIndices := r86cQuad(3)
+		bVertices = append(bVertices, moreVertices...)
+		for _, index := range moreIndices {
+			bIndices = append(bIndices, index+4)
+		}
+		a := &pre2Draw{hash: AssetKey{1}, vertices: aVertices, indices: aIndices}
+		b := &pre2Draw{hash: AssetKey{2}, vertices: bVertices, indices: bIndices}
+		empty := &pre2Draw{hash: AssetKey{3}, vertices: aVertices}
+		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: empty}, {pre2: a}, {pre2: b}}}
+		page := &modelPacketPage{}
+		calls := resources.geometryCalls
+		if err := r.preparePRE2Page(page, frame); err != nil {
+			t.Fatal(err)
+		}
+		ga, gb := page.pre2Geometry[a.hash], page.pre2Geometry[b.hash]
+		if resources.geometryCalls != calls+1 || len(page.pre2Geometry) != 2 || !ga.ref.Valid() || ga.ref != gb.ref || gb.first != 0 || gb.count != 12 || ga.first != 12 || ga.count != 6 {
+			t.Fatal("合页去重、登记次数或首索引不同", resources.geometryCalls-calls, ga, gb)
+		}
+		body := resources.geometry[ga.ref]
+		wantIndices := []uint32{0, 1, 2, 3, 2, 1, 4, 5, 6, 7, 6, 5, 8, 9, 10, 11, 10, 9}
+		wantPositions := [12][3]float32{{2, 0, 4}, {2, 1, 4}, {2, 2, 4}, {2, 3, 4}, {3, 0, 6}, {3, 1, 6}, {3, 2, 6}, {3, 3, 6}, {1, 0, 2}, {1, 1, 2}, {1, 2, 2}, {1, 3, 2}}
+		if len(body.vertices) != 12 || !reflect.DeepEqual(body.indices, wantIndices) {
+			t.Fatal("合页顶点数量或索引不同", len(body.vertices), body.indices)
+		}
+		for i, vertex := range body.vertices {
+			if vertex.Position != wantPositions[i] || vertex.UV0 != ([2]float32{float32(i % 4), wantPositions[i][0]}) {
+				t.Fatal("合页顶点或图集正文不同", i, vertex)
+			}
+		}
+		wantBytes := uint64(12)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 18*4
+		if page.pre2Bytes != wantBytes {
+			t.Fatal("合页字节账不同", page.pre2Bytes, wantBytes)
+		}
+		if err := r.preparePRE2Page(page, frame); err != nil || resources.geometryCalls != calls+1 || page.pre2Geometry[a.hash] != ga || page.pre2Geometry[b.hash] != gb {
+			t.Fatal("相同集合没有复用原页", err)
+		}
+		if err := r.preparePRE2Page(page, &classicFrame{}); err != nil || len(page.pre2Geometry) != 0 {
+			t.Fatal("空集合未清理原页", err)
+		}
+		if _, retired := resources.retired[ga.ref]; !retired {
+			t.Fatal("空集合未退休原合页")
+		}
+	})
+
 	s, rt := r86bTwoEmitterScene(t)
 	r, f := r13Open(t, s)
 	calls := f.geometryCalls
