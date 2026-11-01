@@ -10,6 +10,7 @@ import (
 )
 
 // 分类expected事前冻结于R49 r1；261实际指针经253装配为两NaN列和001列，不固定payload。
+// R88c起Game锁Z按V3政策走绕Z柱面公告板，两NaN列只剩相机水平投影为零的退化输入。
 func r49Class(t testing.TB, matrix ClassicMatrix48, want string) {
 	t.Helper()
 	if len(want) != 12 {
@@ -73,7 +74,7 @@ func r49Ribbon(t testing.TB, source []byte) *RibbonDefinition {
 	return d
 }
 
-func r49MixedPose(t testing.TB, source []byte) (*RibbonModelState, *ModelPublication, *PRE2System) {
+func r49MixedPose(t testing.TB, source []byte, camera ClassicCamera) (*RibbonModelState, *ModelPublication, *PRE2System) {
 	t.Helper()
 	s := r16New(t, r49Ribbon(t, source))
 	ps := r13System(t)
@@ -103,7 +104,7 @@ func r49MixedPose(t testing.TB, source []byte) (*RibbonModelState, *ModelPublica
 			t.Fatal(err)
 		}
 		input := r16Pose(0)
-		input.Camera, input.NodeDomain = r49Camera(), ClassicNodeGameArithmetic
+		input.Camera, input.NodeDomain = camera, ClassicNodeGameArithmetic
 		if err = c.Publish(input, ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { return tick, nil }, PublishPRE2Node: func(node *ModelNodePublication) error { return ps.PublishModelNode(key, node) }}); err != nil {
 			t.Fatal("真实混合消费未到断言", err)
 		}
@@ -124,12 +125,12 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r49Class(t, stack, "NNNNNN001000")
+		// R88c V3政策：Game锁Z与Legacy同为绕Z柱面公告板，零pivot下栈与world相同。
+		want := ClassicMatrix48{0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0}
 		world, err := pose.NodeWorld(0)
-		if err != nil {
-			t.Fatal(err)
+		if err != nil || stack != want || world != want {
+			t.Fatal("Game锁Z未走柱面公告板", stack, world, err)
 		}
-		r49Class(t, world, "NNNNNN001NNN")
 		legacy, err := CompileClassicGameScalar(source, ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8})
 		if err != nil {
 			t.Fatal(err)
@@ -145,7 +146,6 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 		if _, err = sampler.Sample(input); err != nil {
 			t.Fatal("Legacy有限锁Z未到消费", err)
 		}
-		want := ClassicMatrix48{0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0}
 		for i, value := range classicMatrix48(sampler.stacks[0]) {
 			if value != want[i] {
 				t.Fatal("Legacy路径改变", i, value, want[i])
@@ -166,6 +166,7 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 		input.Camera.Direction = [3]float32{}
 		_, result := r49Prepare(t, d.nodePose, input)
 		stack, _ := result.NodeStack(0)
+		// 水平投影为零时Game不设回退，零长倒数按IEEE得两NaN列。
 		r49Class(t, stack, "NNNNNN001000")
 	})
 	t.Run("missing_empty_and_identity_rotation_gate", func(t *testing.T) {
@@ -178,6 +179,8 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 		}{{"缺轨", "", "NNNNNN001NNN", false}, {"空窗", empty, "NNNNNN001NNN", false}, {"compiled零", single, "NNNNNN001NNN", true}, {"identity有写", single, "NNNNNNNNNNNN", false}, {"mode3有pair", mode3, "NNNNNNNNNNNN", false}} {
 			source := r46BankSource("BillboardedLockZ,", tc.track)
 			input := r49Input(1)
+			// R88c后有限相机下锁Z父已有限；零方向保NaN父，才能区分写门与identity乘法。
+			input.Camera.Direction = [3]float32{}
 			if tc.zeroSequences {
 				source = []byte(strings.Replace(string(source), `Sequences 1 { Anim "Stand" { Interval {0,200}, } }`, `Sequences 0 { }`, 1))
 				input.Time = ClassicTime{Sequence: -1}
@@ -210,7 +213,10 @@ func TestR49GameNodeLockZAndConsumers(t *testing.T) {
 	t.Run("shared_ancestor_actual_consumers", func(t *testing.T) {
 		source := r49MixedSource()
 		d := r37Compile(t, source)
-		state, pub, ps := r49MixedPose(t, source)
+		// 零方向相机保留锁Z祖先的NaN标记，用来证明各消费者读同一祖先；有限相机见R88c。
+		camera := r49Camera()
+		camera.Direction = [3]float32{}
+		state, pub, ps := r49MixedPose(t, source, camera)
 		pose := pub.NodePose()
 		if pose == nil || pub.ClassicInput(255).NodePose != pose || d.geometry.BoneSlotToVisualNode[0] != 1 {
 			t.Fatal("未连接同一实际祖先结果")

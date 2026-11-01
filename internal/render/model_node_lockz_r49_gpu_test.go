@@ -46,7 +46,8 @@ func TestR49GameNodeLockZGPU(t *testing.T) {
 		t.Fatal("R49输出不在本版内", err)
 	}
 	oraclePath := os.Getenv("TERRAIN_V3_R49_GPU_ORACLE_PATH")
-	expectedPath, err := filepath.Abs(filepath.Join("..", "..", "tmp", "r49-game-node-camera-20261030", "b", "gpu-expected-r0.json"))
+	// R88c起Game锁Z画柱面公告板；R49 r0冻结预期把Game三角处记为地面，改读R88c另建的独立预期，r0原件不动。
+	expectedPath, err := filepath.Abs(filepath.Join("..", "..", "tmp", "r88c-game-lockz-cylinder-20261101", "b", "gpu-expected-r0.json"))
 	if err != nil || !filepath.IsAbs(oraclePath) || !strings.EqualFold(filepath.Clean(oraclePath), expectedPath) {
 		t.Fatal("R49缺少本轮独立预期", err)
 	}
@@ -55,7 +56,7 @@ func TestR49GameNodeLockZGPU(t *testing.T) {
 		t.Fatal(err)
 	}
 	var oracle r49GPUOracle
-	if err = json.Unmarshal(body, &oracle); err != nil || oracle.SchemaVersion != 1 || oracle.Policy != "r49-game-lockz-independent-r0" || oracle.Version != "0.17.27" || oracle.Width != 512 || oracle.Height != 512 || oracle.Eye != ([3]float32{0, -600, 800}) || oracle.Target != ([3]float32{}) || oracle.Direction != ([3]float32{0, .6, -.8}) || oracle.GameWorldX != -192 || oracle.LegacyWorldX != 192 || len(oracle.Controls) != 2 || oracle.CheckedPixels != 162 || oracle.NativePixelGold {
+	if err = json.Unmarshal(body, &oracle); err != nil || oracle.SchemaVersion != 1 || oracle.Policy != "r88c-game-lockz-cylinder-r0" || oracle.Version != "0.17.52" || oracle.Width != 512 || oracle.Height != 512 || oracle.Eye != ([3]float32{0, -600, 800}) || oracle.Target != ([3]float32{}) || oracle.Direction != ([3]float32{0, .6, -.8}) || oracle.GameWorldX != -192 || oracle.LegacyWorldX != 192 || len(oracle.Controls) != 2 || oracle.CheckedPixels != 162 || oracle.NativePixelGold {
 		t.Fatal("R49独立输入或控点合同不同", err)
 	}
 	game, legacy := v3.R49TestNodeLockZAssets(t)
@@ -139,9 +140,9 @@ func TestR49GameNodeLockZGPU(t *testing.T) {
 			if geo.NodeDomain != mdx.ClassicNodeGameArithmetic || math.Float32frombits(geo.Groups[0][6]) != 0 || math.Float32frombits(geo.Groups[0][7]) != 0 || geo.Groups[0][8] != 0x3f800000 {
 				t.Fatal("Game无轨后继第三列不符", geo)
 			}
-			for _, i := range []int{0, 1, 2, 3, 4, 5, 9, 10, 11} {
-				if !math.IsNaN(float64(math.Float32frombits(geo.Groups[0][i]))) {
-					t.Fatal("Game实际上传缺NaN类别", geo)
+			for _, bits := range geo.Groups[0] {
+				if !r37BitsFinite(bits) {
+					t.Fatal("Game锁Z柱面节点组不是有限值", geo)
 				}
 			}
 		case 2:
@@ -163,8 +164,8 @@ func TestR49GameNodeLockZGPU(t *testing.T) {
 		}
 		switch fx.Model {
 		case 101:
-			if fx.NodeDomain != mdx.ClassicNodeGameArithmetic || fx.NonfiniteReferencedVertices != fx.ReferencedVertices {
-				t.Fatal("Game特效没有传播实际非有限位置", fx)
+			if fx.NodeDomain != mdx.ClassicNodeGameArithmetic || fx.NonfiniteReferencedVertices != 0 {
+				t.Fatal("Game锁Z祖先下特效引用顶点仍非有限", fx)
 			}
 		case 102:
 			if fx.NodeDomain != mdx.ClassicNodeLegacy || fx.NonfiniteReferencedVertices != 0 {

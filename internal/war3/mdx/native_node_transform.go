@@ -239,16 +239,6 @@ func nativeNodeCross(a, b [3]float32) [3]float32 {
 }
 
 func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]float64, domain ClassicNodeDomain) (nativeNodeMatrix, error) {
-	if domain == ClassicNodeGameArithmetic && billboardKind(flags) == 0x40 {
-		// 77EA10的两组零长归一与780070实参形成两NaN列及001列；不承诺原机payload。
-		basis := nativeNodeIdentity()
-		nan := float32(math.NaN())
-		for row := 0; row < 3; row++ {
-			basis[row], basis[4+row] = nan, nan
-		}
-		_ = nativeNodeReset(&oriented, 4, domain)
-		return nativeNodeMultiply(oriented, basis), nil
-	}
 	facing := [3]float32{-float32(direction[0]), -float32(direction[1]), -float32(direction[2])}
 	var err error
 	if domain != ClassicNodeGameArithmetic {
@@ -288,6 +278,9 @@ func nativeNodeBillboard(oriented nativeNodeMatrix, flags uint32, direction [3]f
 			x, y = u, w
 		}
 	} else {
+		// V3政策，待原生证：Game域LockZ与Legacy同走绕世界Z柱面公告板。docs/261静态追踪的
+		// 77EA10两NaN列与真实资源可见部件矛盾，见docs/R88c-LOCKZ-PLAN.md；相机水平投影为零时
+		// Game仍按IEEE得NaN列，不另设回退。
 		x, err = nativeNodeUnit([3]float32{facing[0], facing[1], 0}, domain)
 		y, z = [3]float32{-x[1], x[0], 0}, [3]float32{0, 0, 1}
 	}

@@ -169,7 +169,7 @@ func (d *LocalLightDefinition) Sample(pose *NodePoseResult) ([]LocalLightSample,
 		for a := 0; a < 3; a++ {
 			sample.Vector[a] = float32(float64(world[a])*float64(l.pivot[0]) + float64(world[3+a])*float64(l.pivot[1]) + float64(world[6+a])*float64(l.pivot[2]) + float64(world[9+a]))
 		}
-		// Game节点算术对billboard父可合法产出NaN世界（实测VoodooAura.mdx的Dummy03 flags 0x40）；
+		// Game节点算术在退化输入下可合法产出NaN世界（如锁Z父遇相机水平投影为零、零scale列经DontInheritScale归一）；
 		// 该灯不发布，不让单灯拖垮整帧，几何侧沿原非有限顶点裁除。
 		if !classicFinite(sample.Vector[:]...) || !classicFinite(sample.Diffuse[:]...) || !classicFinite(sample.Ambient[:]...) || !classicFinite(sample.Intensity, sample.AmbientIntensity) {
 			continue

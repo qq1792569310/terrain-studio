@@ -44,39 +44,28 @@ func R49TestNodeLockZAssets(t testing.TB) (ModelAsset, ModelAsset) {
 	return game, legacy
 }
 
-// 不固定NaN的符号或payload；第三列是无KGRT后继应保留的001。
+// R88c V3政策：相机方向(0,.6,-.8)下锁Z祖先与无KGRT后继同为绕Z柱面基，平移只要求有限。
 func R49TestCheckNodePose(t testing.TB, pose *mdx.NodePoseResult) {
 	t.Helper()
 	if pose == nil {
 		t.Fatal("缺少实际共同节点姿态")
 	}
+	basis := [9]float32{0, -1, 0, 1, 0, 0, 0, 0, 1}
 	for _, node := range []uint32{0, 1} {
 		stack, err := pose.NodeStack(node)
 		if err != nil {
 			t.Fatal("实际节点栈不可读", node, err)
 		}
-		for i := 0; i < 6; i++ {
-			if !math.IsNaN(float64(stack[i])) {
-				t.Fatal("锁Z前两列不是NaN", node, stack)
-			}
-		}
-		if stack[6] != 0 || stack[7] != 0 || stack[8] != 1 {
-			t.Fatal("无KGRT后继未保有限第三列", node, stack)
-		}
 		world, err := pose.NodeWorld(node)
 		if err != nil {
 			t.Fatal("实际节点world不可读", node, err)
 		}
-		for i := 9; i < 12; i++ {
-			if !math.IsNaN(float64(world[i])) {
-				t.Fatal("零pivot后world平移未传播NaN", node, world)
+		for i := range stack {
+			if math.IsNaN(float64(stack[i])) || math.IsInf(float64(stack[i]), 0) || math.IsNaN(float64(world[i])) || math.IsInf(float64(world[i]), 0) {
+				t.Fatal("锁Z祖先或后继仍非有限", node, stack, world)
 			}
-		}
-		if node == 0 {
-			for i := 9; i < 12; i++ {
-				if !math.IsNaN(float64(stack[i])) {
-					t.Fatal("无KGRT子节点的pivot平移未传播NaN", stack)
-				}
+			if i < 9 && (stack[i] != basis[i] || world[i] != basis[i]) {
+				t.Fatal("锁Z祖先或后继不是柱面基", node, stack, world)
 			}
 		}
 	}
@@ -131,18 +120,22 @@ func TestR49GameNodeLockZConsumers(t *testing.T) {
 		if err != nil || len(facts.Geosets) != 2 || len(facts.PRE2) != 2 || len(facts.Ribbon) != 2 {
 			t.Fatal("实际GEOS/PRE2/RIBB消费者未闭", err, facts)
 		}
+		world0, _ := ordinary.NodeWorld(0)
 		for _, geo := range facts.Geosets {
-			if geo.NodeDomain != mdx.ClassicNodeGameArithmetic || len(geo.Groups) != 1 || !geo.UploadedGroups || math.Float32frombits(geo.Groups[0][6]) != 0 || math.Float32frombits(geo.Groups[0][7]) != 0 || geo.Groups[0][8] != 0x3f800000 {
-				t.Fatal("实际GEOS组或上传缺无轨后继第三列", geo)
+			if geo.NodeDomain != mdx.ClassicNodeGameArithmetic || len(geo.Groups) != 1 || !geo.UploadedGroups {
+				t.Fatal("实际GEOS组或上传不符", geo)
 			}
-			for _, i := range []int{0, 1, 2, 3, 4, 5, 9, 10, 11} {
-				if !math.IsNaN(float64(math.Float32frombits(geo.Groups[0][i]))) {
-					t.Fatal("实际GEOS组丢失NaN类别", geo)
+			for i, bits := range geo.Groups[0] {
+				if math.Float32frombits(bits) != world0[i] {
+					t.Fatal("实际GEOS组没有上传有限柱面节点矩阵", geo, world0)
 				}
 			}
 		}
-		r37AssertAllBadFX(t, facts.PRE2)
-		r37AssertAllBadFX(t, facts.Ribbon)
+		for _, fx := range append(append([]R37NodeFXFact{}, facts.PRE2...), facts.Ribbon...) {
+			if fx.NodeDomain != mdx.ClassicNodeGameArithmetic || fx.ReferencedVertices == 0 || fx.NonfiniteReferencedVertices != 0 {
+				t.Fatal("锁Z祖先下特效引用顶点仍非有限", fx)
+			}
+		}
 		if facts.PRE2Stats.LiveParticles == 0 || facts.RibbonStats.WordIndices == 0 {
 			t.Fatal("未实际出生粒子或形成Ribbon索引", facts.PRE2Stats, facts.RibbonStats)
 		}
