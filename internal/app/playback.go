@@ -421,8 +421,10 @@ func (c *Controller) publishEffectsFailed(err error) error {
 }
 
 // 只让仍等新帧的作业失败；作者状态不回滚，也不伪造完成回执。
+// R86i：带地形调度的open/recover作业要到首次维护后才进goals，此前的失败同样让它失败，
+// 并同scheduleFailure结束loading、清bootstrapJob。
 func (c *Controller) failFrameGoals(err error) {
-	c.mu.RLock()
+	c.mu.Lock()
 	ids := []string{}
 	for id := range c.goals {
 		j := c.jobs[id]
@@ -430,7 +432,15 @@ func (c *Controller) failFrameGoals(err error) {
 			ids = append(ids, id)
 		}
 	}
-	c.mu.RUnlock()
+	if id := c.bootstrapJob; id != "" {
+		if j := c.jobs[id]; j.Status == "author_committed" || j.Status == "state_accepted" {
+			if _, armed := c.goals[id]; !armed {
+				ids = append(ids, id)
+			}
+			c.bootstrapJob, c.loading = "", false
+		}
+	}
+	c.mu.Unlock()
 	for _, id := range ids {
 		c.fail(id, err)
 	}
