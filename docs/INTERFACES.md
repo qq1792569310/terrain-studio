@@ -301,7 +301,7 @@ ClassicDefinition当前Game FullKey、现逻辑source及scene冷suffix同步v6�
 
 [R58计划](R58-NATIVE-PRE2-DRAW-PLAN.md)只改三个现有绘制export的算术，签名不变：`PRE2MultiplyMatrices(left,right)`对应原1AA2B0的a3=left/View、a2=right/NodeWorld，全12项每乘／每加落f32；`PRE2TransformDrawPoint`按完整1AA530，X先Y积+X积、其余轴先X积+Y积，再Z、最后translation；`PRE2TransformDirection`按1AA660同轴序，末项仍算f32(0×translation)并相加，不能代数删去IEEE传播。无新公共API、字段、domain、clock、ABI、SourceKey／hash版本、策略或预算。
 
-私有p2multiply48／p2transform／p2sortCenter及出生／节点发布／ShoreWorld、现GEOS gameGEOSSortKey保持；列距3与4分清，就近复用已验算式，不反向import render或拆服务。1AA530已R17／R39入账，前期局部未定位的缺证／新请求判断撤回；旧测试原4BA point／direction值保给私有叶，draw export另核1AA值，旧gold／报告不改。普通±1有限角点、其它XY／Tail数学及R52／R54／R57原边界保持。阶段与授权只见施工表。
+私有p2transform、现GEOS gameGEOSSortKey及未改出生／节点发布叶保持；p2multiply48／p2sortCenter及其ShoreWorld／RIBB共享消费者、render选中深度／距离／归一化／XY叶按[R86l](R86l-STEADY-PREVIEW-PLAN.md)的实用视觉float64中间运算与现f32落存政策，接受该计划列明的微差，不新增API／模式／fallback。列距3与4分清，不反向import render或拆服务。1AA530已R17／R39入账，前期局部未定位的缺证／新请求判断撤回；旧测试原4BA point／direction值保给私有叶，draw export另核1AA值，旧gold／报告不改。未改的三个draw export、Tail及R52／R54／R57原边界保持，XY的R86l例外只限已列叶。阶段与授权只见施工表。
 
 ## R56 PRE2共同步次与低32返回合同
 

@@ -295,11 +295,19 @@ KGTR／KGSC mode0复制、mode1先右积再左积并左加右、mode2／3按原H
 
 KGRT dot保B[i]×A[i]的原积与累加次序，先按signed dot的COMISS／JB决定.9阈值，再在slerp内部处理ordered负号；unordered不能套普通Go比较。nlerp必须逐f32两积相加及长度归一。slerp保sqrt(abs(1-dot²))／epsilon copyA、atan2(S,absDot)、sin返回与权重store，不换acos／clamp或统一归一。CRT公开兼容ABI仅支持参数解释，不冒MSVCR120全输入末位／NaN载荷；三个caller继续classicQuaternion48，不据摘要改矩阵／0.5枢轴。节点专用SampleKey用途／proof与实际ratio、mode和四分量同步，防真实姿态false-hit。
 
-可信内部KGRT q／prepared matrix及其GEOS、PRE2、RIBB位置／速度／中心可保实际IEEE bits，不统一NaN。源／外部quaternion、WORLD／Camera、pivot／root资格与公开NativeNodeTransform仍严格，仅三私有实际Game核生产者开放；不凭caller bool或资产枚举单独授信。FX全finite叶保原big.Float，只有内部特殊值／真实中间store特殊时沿既有原顺序float64 IEEE支路，副作用不重复。
+可信内部KGRT q／prepared matrix及其GEOS、PRE2、RIBB位置／速度／中心可保实际IEEE bits，不统一NaN。源／外部quaternion、WORLD／Camera、pivot／root资格与公开NativeNodeTransform仍严格，仅三私有实际Game核生产者开放；不凭caller bool或资产枚举单独授信。FX未由后续合同变更的finite叶保原big.Float及原内部特殊值／中间store支路；下述R86l选中叶依据用户视觉大差不差目标，由根审定实用float64方案，不再以全输入逐位等价为前置。
 
 bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)，unknown先保守visible、min/max不作实际AABB；有限盒原算法不变。所有有限组保singular／inverse溢出→zero-normal政策，只有可信内部组本身非finite才走IEEE normal；NoAnimationTree外部根不放宽。Age／UV／完整slot／WORD、heap／CRT／queue／lease强门保原，不清空几何或整draw。
 
 现三vertex shader只将该非finite位置或最终clip顶点放到固定(0,0,2,1)，保有限顶点、原index／packet／digest；不新GS或primitive mask，不保证混合triangle整裁。本轮没有shader／SPV改动，仍核新EXE实际embed。CPU／GPU直接证明矩阵／opaque域／真实内部IEEE，产品HTTP只核真实Time／来源／新帧和独立有限可见姿态，0矩阵readout；不推原机光栅、FP环境、M+18历史或完整1:1。实施与结果只见唯一当前表，R37计划／报告保原。
+
+## R86l PRE2稳态实用视觉数值政策
+
+[R86l计划](R86l-STEADY-PREVIEW-PLAN.md)仅将MDX私有`p2multiply48`／`p2sortCenter`和render的PRE2深度／距离、长度／归一化、XY角点改为float64中间运算及现f32落存；ShoreWorld／RIBB等共享这些私有叶或距离键的消费者同受此政策。固定出生旋转包初始化一次复用，数学输入与构造顺序保持。接受末位、极端抵消、阈值附近分支和极近排序关系的微差；不追全域IEEE分类或bit等价，不加高精度fallback、模式开关或范围防御。保原算序和明确f32落存、零向量既有行为、现比较器／堆的同值tie，不以近似数值为理由删对象、少画效果或缩粒子数量。
+
+此政策不扩至全局p2算术、RNG／超越函数、R39普通GEOS排序算式、R58三个MDX绘制export、Tail角点、stage／UV或其他未改叶。时钟／真实pose、出生随机消费、head／tail及原索引／提交、Doc／代次／lease／旧flight、失败原子性及现预算保持。
+
+`pre2DrawHash`只将逐词写入改为固定块batch，相同输入仍按原domain、标记、长度和小端顺序生成完全相同的字节序列：粒子36B、顶点48B，索引尾块只写实际字节；正文裸写，不用会额外增加长度前缀的`bytes`。实际近似计算得到的新正文仍进入原产品身份摘要，不伪装旧帧；没有新摘要版本、API或缓存。旧报告与原机证据保形成时事实，当前验收按实际绘制和同图稳态观察，不把局部测试冒作完整渲染目标达成。
 
 ## Game标量执行与发布合同
 

@@ -106,10 +106,16 @@ func p2transform(m ClassicMatrix48, v [3]float32, position bool) [3]float32 {
 	return out
 }
 
-// 4BA540与四分量4BA600有不同乘加次序，专供原PIVT中心的ModelWORLD变换。
+// PIVT中心保4BA540的乘加次序，按预览性能合同以float64中间值计算，末尾落f32。
 func p2sortCenter(m ClassicMatrix48, v [3]float32) (out [3]float32) {
 	for i := range out {
-		out[i] = p2store(p2add(p2add(p2add(p2mul(p2f(v[2]), p2f(m[6+i])), p2mul(p2f(v[1]), p2f(m[3+i]))), p2mul(p2f(v[0]), p2f(m[i]))), p2f(m[9+i])))
+		z := float64(float64(v[2]) * float64(m[6+i]))
+		y := float64(float64(v[1]) * float64(m[3+i]))
+		x := float64(float64(v[0]) * float64(m[i]))
+		value := float64(z + y)
+		value = float64(value + x)
+		value = float64(value + float64(m[9+i]))
+		out[i] = float32(value)
 	}
 	return
 }
@@ -154,31 +160,19 @@ func PRE2MultiplyMatrices(left, right ClassicMatrix48) (out ClassicMatrix48) {
 	return
 }
 
-// 4BA2C0保三个乘积的逐分量原顺序；本PRE2新叶不复用53位宿主加法。
+// 发布矩阵保4BA2C0的逐分量原顺序，按预览性能合同用float64中间值、原f32出口。
 func p2multiply48(left, right ClassicMatrix48) (out ClassicMatrix48) {
 	pairs := [12][3][2]int{{{0, 0}, {2, 6}, {1, 3}}, {{2, 7}, {1, 4}, {0, 1}}, {{1, 5}, {2, 8}, {0, 2}}, {{5, 6}, {4, 3}, {3, 0}}, {{3, 1}, {5, 7}, {4, 4}}, {{5, 8}, {3, 2}, {4, 5}}, {{6, 0}, {8, 6}, {7, 3}}, {{8, 7}, {7, 4}, {6, 1}}, {{8, 8}, {6, 2}, {7, 5}}, {{11, 6}, {10, 3}, {9, 0}}, {{10, 4}, {9, 1}, {11, 7}}, {{10, 5}, {9, 2}, {11, 8}}}
 	for i, p := range pairs {
-		finite := true
-		for _, pair := range p {
-			finite = finite && p2finite(right[pair[0]]) && p2finite(left[pair[1]])
-		}
+		first := float64(float64(right[p[0][0]]) * float64(left[p[0][1]]))
+		second := float64(float64(right[p[1][0]]) * float64(left[p[1][1]]))
+		third := float64(float64(right[p[2][0]]) * float64(left[p[2][1]]))
+		value := float64(first + second)
+		value = float64(value + third)
 		if i >= 9 {
-			finite = finite && p2finite(left[i])
+			value = float64(value + float64(left[i]))
 		}
-		if !finite {
-			value := (float64(right[p[0][0]])*float64(left[p[0][1]]) + float64(right[p[1][0]])*float64(left[p[1][1]])) + float64(right[p[2][0]])*float64(left[p[2][1]])
-			if i >= 9 {
-				value += float64(left[i])
-			}
-			out[i] = p2ieeeStore(value)
-			continue
-		}
-		value := p2add(p2mul(p2f(right[p[0][0]]), p2f(left[p[0][1]])), p2mul(p2f(right[p[1][0]]), p2f(left[p[1][1]])))
-		value = p2add(value, p2mul(p2f(right[p[2][0]]), p2f(left[p[2][1]])))
-		if i >= 9 {
-			value = p2add(value, p2f(left[i]))
-		}
-		out[i] = p2store(value)
+		out[i] = p2ieeeStore(value)
 	}
 	return
 }

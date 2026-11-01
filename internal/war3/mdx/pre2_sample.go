@@ -6,6 +6,9 @@ import (
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
 
+// PRE2固定轴修正沿原算法只在包初始化求一次，发布时按值读取。
+var p2PublicationRotation, p2PublicationRotationErr = p2zRotation(math.Float32frombits(0x3fc90fdb))
+
 // SelectClassicStand保5F49F0的前缀候选、原指数归权及4D7050半开抽样；不公开seed。
 // 序列为空返回-1；有序列而无候选/权重未命中时保原fallback slot0。
 func SelectClassicStand(sequences []ClassicSequenceInfo, random *kkwerand.Transaction) (int32, error) {
@@ -313,8 +316,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	if err != nil {
 		return err
 	}
-	angle := p2store(p2mul(p2f(math.Float32frombits(0x40490fdb)), p2f(.5)))
-	rotation, err := p2zRotation(angle)
+	rotation, err := p2PublicationRotation, p2PublicationRotationErr
 	if err != nil {
 		return err
 	}

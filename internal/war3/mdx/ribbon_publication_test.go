@@ -2,6 +2,7 @@ package mdx
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -163,6 +164,17 @@ func TestR16RibbonMixedPublicationSharesPoseAndInterleavedPRE2(t *testing.T) {
 	err := c.Publish(r16Pose(8), ModelPublishHooks{ReadRibbonTick: func() (uint32, error) { events = append(events, "r"); return 250, nil }, PublishPRE2Node: func(n *ModelNodePublication) error { events = append(events, "p"); return ps.PublishModelNode(key, n) }})
 	if err != nil || !reflect.DeepEqual(events, []string{"r", "p"}) {
 		t.Fatal("混合后序被分组改序", events, err)
+	}
+	// 真实token经pre2_publication.go写入该emitter；源节点静态identity、实例仅X平移8。
+	emitter := ps.emitters[ps.models[key].emitters[0]]
+	wantWorld := [12]uint32{0xb33bbd2e, 0x3f800000, 0, 0xbf800000, 0xb33bbd2e, 0, 0, 0, 0x3f7fffff, 0x41000000, 0, 0}
+	for i, want := range wantWorld {
+		if got := math.Float32bits(emitter.world[i]); got != want {
+			t.Fatalf("mixed发布矩阵第%d字：got=%08x want=%08x", i, got, want)
+		}
+	}
+	if emitter.sortCenter != ([3]float32{8, 0, 0}) || ps.models[key].time != (ClassicTime{Sequence: 0, FrameMS: 250}) || len(emitter.live) != 2 {
+		t.Fatal("mixed发布改变中心、相位或rate8乘delta.25的两粒数量", emitter, ps.models[key].time)
 	}
 	s, p, err := c.Freeze()
 	if err != nil {

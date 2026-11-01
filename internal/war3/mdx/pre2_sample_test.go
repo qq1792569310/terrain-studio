@@ -82,9 +82,18 @@ func TestR13PRE2TracksTRSPivotAndCurrentDrawWorld(t *testing.T) {
 	if e.parameters.speed != 4 || e.parameters.variation != .5 || e.parameters.gravity != 2 || e.parameters.rate != 8 || e.parameters.width != 4 || e.parameters.length != 6 || e.world[9] != 20 || e.world[10] != 20 || e.world[11] != 30 || e.sortCenter != ([3]float32{10, 20, 30}) || e.flags&0x81 != 0x81 || len(s.active) != 0 {
 		t.Fatal("八轨道/原pivot栈/SortCenter/零发布门不符", e)
 	}
+	firstWorld := e.world
 	in.Time.FrameMS = 2000
 	if err = s.PublishParams(key, in); err != nil || e.flags&1 != 0 {
 		t.Fatal("visibility未关闭连续发射", err)
+	}
+	for i := 0; i < 9; i++ {
+		if math.Float32bits(e.world[i]) != math.Float32bits(firstWorld[i]) {
+			t.Fatal("连续plain发布改变固定轴修正", i, firstWorld, e.world)
+		}
+	}
+	if e.world[9] != 30 || e.world[10] != 20 || e.world[11] != 30 || e.parameters.speed != 6 || len(e.live) != 0 || len(s.active) != 0 {
+		t.Fatal("连续零delta发布跳过真实pose或产生粒子", e)
 	}
 }
 func TestR13PRE2ModelSpaceAndSquirtZeroStageThroughPublicSystem(t *testing.T) {
@@ -164,6 +173,34 @@ func TestR13PRE2ModelSpaceAndSquirtZeroStageThroughPublicSystem(t *testing.T) {
 }
 
 func TestR13PRE2SharedTransformAndShoreWorldNativeLeaf(t *testing.T) {
+	if p2PublicationRotationErr != nil {
+		t.Fatal(p2PublicationRotationErr)
+	}
+	// 固定12字在R86l实施前冻结，保原p2zRotation的非理想正交结果。
+	wantRotation := [12]uint32{0xb33bbd2e, 0x3f800000, 0, 0xbf800000, 0xb33bbd2e, 0, 0, 0, 0x3f7fffff, 0, 0, 0}
+	for i, want := range wantRotation {
+		if got := math.Float32bits(p2PublicationRotation[i]); got != want {
+			t.Fatalf("固定旋转第%d字：got=%08x want=%08x", i, got, want)
+		}
+	}
+	left := ClassicMatrix48{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	right := ClassicMatrix48{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}
+	if got := p2multiply48(left, right); got != (ClassicMatrix48{49, 59, 69, 142, 173, 204, 254, 313, 372, 422, 520, 618}) {
+		t.Fatal("发布矩阵的整数仿射结果不符", got)
+	}
+	if got := p2sortCenter(left, [3]float32{2, 3, 5}); got != ([3]float32{59, 70, 81}) {
+		t.Fatal("发布中心的整数仿射结果不符", got)
+	}
+	right = classicIdentity48()
+	right[0] = float32(math.Inf(1))
+	if got := p2multiply48(classicIdentity48(), right); !math.IsInf(float64(got[0]), 1) || !math.IsNaN(float64(got[1])) || !math.IsNaN(float64(got[2])) {
+		t.Fatal("发布矩阵删除了内部IEEE零乘积", got)
+	}
+	left = classicIdentity48()
+	left[0] = math.MaxFloat32
+	if got := p2sortCenter(left, [3]float32{2, 0, 0}); !math.IsInf(float64(got[0]), 1) || got[1] != 0 || got[2] != 0 {
+		t.Fatal("发布中心末尾f32溢出分类不符", got)
+	}
 	m := ClassicMatrix48{1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0}
 	p := [3]float32{1, -1e20, 1e20}
 	if got := p2sortCenter(m, p); got != ([3]float32{1, 1, 1}) {

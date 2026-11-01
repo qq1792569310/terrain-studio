@@ -2,26 +2,22 @@ package render
 
 import (
 	"math"
-	"math/big"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// 原x87有效数64位；中间积和不先降成宿主float64的53位，再由fstp位置落f32。
-func pre2Number() *big.Float             { return new(big.Float).SetPrec(64).SetMode(big.ToNearestEven) }
-func pre2Float(v float32) *big.Float     { return pre2Number().SetFloat64(float64(v)) }
-func pre2Add(a, b *big.Float) *big.Float { return pre2Number().Add(a, b) }
-func pre2Mul(a, b *big.Float) *big.Float { return pre2Number().Mul(a, b) }
-func pre2Store(a *big.Float) float32     { v, _ := a.Float32(); return v }
-func pre2Finite3(v [3]float32) bool      { return finite(v[0]) && finite(v[1]) && finite(v[2]) }
+func pre2Finite3(v [3]float32) bool { return finite(v[0]) && finite(v[1]) && finite(v[2]) }
 
 func pre2DepthValue(m mdx.ClassicMatrix48, p [3]float32) float32 {
 	if !finite(m[2]) || !finite(m[5]) || !finite(m[8]) || !finite(m[11]) || !pre2Finite3(p) {
 		return float32((float64(m[8])*float64(p[2]) + float64(m[5])*float64(p[1])) + float64(m[2])*float64(p[0]) + float64(m[11]))
 	}
-	s := pre2Add(pre2Mul(pre2Float(m[8]), pre2Float(p[2])), pre2Mul(pre2Float(m[5]), pre2Float(p[1])))
-	s = pre2Add(s, pre2Mul(pre2Float(m[2]), pre2Float(p[0])))
-	return pre2Store(pre2Add(s, pre2Float(m[11])))
+	z := float64(float64(m[8]) * float64(p[2]))
+	y := float64(float64(m[5]) * float64(p[1]))
+	x := float64(float64(m[2]) * float64(p[0]))
+	s := float64(z + y)
+	s = float64(s + x)
+	return float32(s + float64(m[11]))
 }
 
 func pre2Distance(a, b [3]float32) float32 {
@@ -30,17 +26,16 @@ func pre2Distance(a, b [3]float32) float32 {
 		x, y, z := float64(a[0])-float64(b[0]), float64(a[1])-float64(b[1]), float64(a[2])-float64(b[2])
 		return float32((z*z + x*x) + y*y)
 	}
-	d := [3]*big.Float{}
-	for i := range d {
-		d[i] = pre2Number().Sub(pre2Float(a[i]), pre2Float(b[i]))
-	}
-	s := pre2Add(pre2Mul(d[2], d[2]), pre2Mul(d[0], d[0]))
-	return pre2Store(pre2Add(s, pre2Mul(d[1], d[1])))
+	x, y, z := float64(a[0])-float64(b[0]), float64(a[1])-float64(b[1]), float64(a[2])-float64(b[2])
+	s := float64(float64(z*z) + float64(x*x))
+	return float32(s + float64(y*y))
 }
-func pre2Square(v [3]float32, order [3]int) *big.Float {
-	s := pre2Mul(pre2Float(v[order[0]]), pre2Float(v[order[0]]))
+func pre2Square(v [3]float32, order [3]int) float64 {
+	n := float64(v[order[0]])
+	s := float64(n * n)
 	for _, i := range order[1:] {
-		s = pre2Add(s, pre2Mul(pre2Float(v[i]), pre2Float(v[i])))
+		n = float64(v[i])
+		s = float64(s + float64(n*n))
 	}
 	return s
 }
@@ -53,15 +48,15 @@ func pre2Normalize(v [3]float32, order [3]int) (out [3]float32) {
 		return
 	}
 	s := pre2Square(v, order)
-	if s.Sign() == 0 {
+	if s == 0 {
 		for i := range out {
 			out[i] = math.Float32frombits(0xffc00000)
 		}
 		return
 	}
-	r := pre2Number().Quo(pre2Float(1), pre2Number().Sqrt(s))
+	r := 1 / math.Sqrt(s)
 	for i, n := range v {
-		out[i] = pre2Store(pre2Mul(pre2Float(n), r))
+		out[i] = float32(float64(n) * r)
 	}
 	return
 }
@@ -73,21 +68,21 @@ func pre2XYCorner(center, x, y [3]float32, scale, sx, sy float32) (q [3]float32)
 		}
 		return
 	}
-	// 70A52C..70A5DC：Y基X/Z的base先落f32，Y分量继续留ST；X基Z先落f32。
-	bx := [3]*big.Float{}
-	by := [3]*big.Float{}
+	// 70A52C..70A5DC：Y基X/Z的base先落f32，Y分量保中间精度；X基Z先落f32。
+	bx := [3]float64{}
+	by := [3]float64{}
 	for a := 0; a < 3; a++ {
-		bx[a] = pre2Mul(pre2Float(x[a]*sx), pre2Float(scale))
-		by[a] = pre2Mul(pre2Float(y[a]*sy), pre2Float(scale))
+		bx[a] = float64(float64(float32(x[a]*sx)) * float64(scale))
+		by[a] = float64(float64(float32(y[a]*sy)) * float64(scale))
 	}
-	bx[2] = pre2Float(pre2Store(bx[2]))
-	by[2] = pre2Float(pre2Store(by[2]))
+	bx[2] = float64(float32(bx[2]))
+	by[2] = float64(float32(by[2]))
 	for a := 0; a < 3; a++ {
-		base := pre2Add(pre2Float(center[a]), by[a])
+		base := float64(float64(center[a]) + by[a])
 		if a != 1 {
-			base = pre2Float(pre2Store(base))
+			base = float64(float32(base))
 		}
-		q[a] = pre2Store(pre2Add(base, bx[a]))
+		q[a] = float32(base + bx[a])
 	}
 	return
 }

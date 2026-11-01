@@ -114,8 +114,7 @@ func (c *RibbonModelCandidate) Publish(input ModelPoseInput, hooks ModelPublishH
 				if hooks.PublishPRE2Node == nil {
 					return c.reject(riberr("缺真实PRE2单node消费者"))
 				}
-				angle := p2store(p2mul(p2f(1.5707963705062866), p2f(1)))
-				rot, e := p2zRotation(angle)
+				rot, e := p2PublicationRotation, p2PublicationRotationErr
 				if e != nil {
 					return c.reject(e)
 				}

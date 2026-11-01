@@ -43,3 +43,11 @@ cliff保独立map对照、别名／exclude、足付／少付、扩表quote、Sta
 根在0.17.52新槽构建，并对同一只读原图`D:\dzclient\Game\Warcraft III Frozen Throne\Maps\dz\other\一起刷刷刷!_地形2.w3x`沿现采样入口做定向前后测量。保持相机、scope和观察阶段可比，核真实后续Presented帧、截图及维护／预算错误；复核维护墙钟及同长度CPU样本，区分新pose与同pose重送，inclusive CPU不相加。实现收口不代替集中验证，不预填性能收益。
 
 根负责源审、集中验证、构建和同图比较，不合入其它工作树，其它暂停任务不恢复。tmp上限64MiB，EXE、profile、截图放版本bin。原图只读、不保存；不因诊断或观察暂时失败判产品终止，不关闭用户正在查看的窗口。不接触config，不计算文件hash，不清理或新取原软件／PE证据。
+
+## 2026-11-02限定结果与后续责任
+
+实现已保存为`ccf0aa4`，上述十个完整父主CPU／race最终通过。app首轮从根cwd运行test.exe，使R46内R42相对夹具路径错误；改用包cwd后仅复跑完整R46的CPU／race通过，产品／测试无改，其他父主保原来源。
+
+生产r0在同一原图的观察为约4.798次Presented／秒，对前测约4.732次／秒无明显稳态提升，不能据此关闭卡顿任务。45秒启动触发的采样包含冷维护至首帧过渡；profile-r1的worker从28.63降至17.35 CPU秒，reframeEffects从23.34降至10.28 CPU秒，且scalar／node visitor退出前65，只能说明这些过渡开销降低，不能当作稳态性能收益。
+
+根随后改为HTTP确认settled首帧，再暖15秒、采30秒：[profile-r2原件](../tmp/r86k-preview-performance-20261102/profile-process-r2.json)记录约4.8335次Presented／秒，[CPU累计原件](../tmp/r86k-preview-performance-20261102/cpu-cum-r2.txt)共33.12 CPU秒，PrepareModelFrame 13.25、preparePRE2Frame 7.04、pre2QuadGeometry 5.06、PublishParams 3.03 CPU秒。各项存在包含关系，不相加。稳态热点转入[R86l](R86l-STEADY-PREVIEW-PLAN.md)，保留R86k已实现的局部计量复用；不提前实施首轮帧头增量提案，不恢复其他暂停任务。

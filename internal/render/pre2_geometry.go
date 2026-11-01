@@ -144,7 +144,7 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 			} else {
 				y := pre2Vector(m, [3]float32{p.Velocity[0], p.Velocity[1], 0})
 				x := pre2Vector(m, [3]float32{p.Velocity[1], -p.Velocity[0], 0})
-				if !pre2Finite3(y) || pre2Square(y, [3]int{0, 2, 1}).Cmp(pre2Float(math.Float32frombits(0x34800000))) >= 0 {
+				if !pre2Finite3(y) || pre2Square(y, [3]int{0, 2, 1}) >= float64(math.Float32frombits(0x34800000)) {
 					y = pre2Normalize(y, [3]int{0, 2, 1})
 					x = pre2Normalize(x, [3]int{0, 2, 1})
 				}

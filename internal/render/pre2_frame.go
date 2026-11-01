@@ -1,6 +1,7 @@
 package render
 
 import (
+	"encoding/binary"
 	"fmt"
 	"math"
 	"sort"
@@ -265,35 +266,47 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 	b := d.descriptor.bytes()
 	w.bytes(b[:])
 	w.u64(uint64(len(e.Live)))
+	var block [48]byte
 	for _, l := range e.Live {
-		w.u32(l.PoolSlot)
-		for _, n := range l.Particle.Position {
-			w.f32(n)
+		binary.LittleEndian.PutUint32(block[0:4], l.PoolSlot)
+		for i, n := range l.Particle.Position {
+			binary.LittleEndian.PutUint32(block[4+i*4:], math.Float32bits(n))
 		}
-		w.u32(l.Particle.Stage)
-		for _, n := range l.Particle.Velocity {
-			w.f32(n)
+		binary.LittleEndian.PutUint32(block[16:20], l.Particle.Stage)
+		for i, n := range l.Particle.Velocity {
+			binary.LittleEndian.PutUint32(block[20+i*4:], math.Float32bits(n))
 		}
-		w.f32(l.Particle.Age)
+		binary.LittleEndian.PutUint32(block[32:36], math.Float32bits(l.Particle.Age))
+		w.hash.Write(block[:36])
 	}
 	w.u64(uint64(len(d.vertices)))
 	for _, v := range d.vertices {
-		for _, n := range v.Position {
-			w.f32(n)
+		for i, n := range v.Position {
+			binary.LittleEndian.PutUint32(block[i*4:], math.Float32bits(n))
 		}
-		for _, n := range v.Normal {
-			w.f32(n)
+		for i, n := range v.Normal {
+			binary.LittleEndian.PutUint32(block[12+i*4:], math.Float32bits(n))
 		}
-		for _, n := range v.UV0 {
-			w.f32(n)
+		for i, n := range v.UV0 {
+			binary.LittleEndian.PutUint32(block[24+i*4:], math.Float32bits(n))
 		}
-		for _, n := range v.Color {
-			w.f32(n)
+		for i, n := range v.Color {
+			binary.LittleEndian.PutUint32(block[32+i*4:], math.Float32bits(n))
 		}
+		w.hash.Write(block[:])
 	}
 	w.u64(uint64(len(d.indices)))
+	used := 0
 	for _, n := range d.indices {
-		w.u32(n)
+		binary.LittleEndian.PutUint32(block[used:], n)
+		used += 4
+		if used == len(block) {
+			w.hash.Write(block[:])
+			used = 0
+		}
+	}
+	if used != 0 {
+		w.hash.Write(block[:used])
 	}
 	var out AssetKey
 	copy(out[:], w.hash.Sum(nil))
