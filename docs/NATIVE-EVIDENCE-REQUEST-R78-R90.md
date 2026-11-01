@@ -16,23 +16,23 @@
 | C14／R78第3条 | `gx_bind_layer_texture2`内无按记录的混合分支，`Gx_SetLayerParam`第2参恒白；层8/9/13到D3D9状态的映射在运行期设备虚表后，静态不可达 | ubersplat BlendMode仍按V3政策，待原机抓状态 |
 | C15 | `water_build_layer_mesh`判据是四角任一满足`+12` bit4且水深过阈值就建完整quad；496:241错 | V3现状正确，撤回“多一圈淡水边”的预案 |
 | 手册核对1 | `terrain_draw_layer`（FVF3）唯一调用者`terrain_draw_all_layers`；`terrain_draw_layer_pass2`（FVF2）在`sub_6F737620`（terrain base包装）内 | role 8/1/6/4所指纹理仍需原机 |
-| 手册核对2 | 水面不是独立pass：是`sub_6F737620`内的一个块，`CTerrain+0x970` bit4门控，外层水型倒序、内层chunk（batch02更正batch01）；坑#1“水在base阶段画”成立 | R89g核V3水面与贴地图的先后 |
+| 手册核对2 | 水面不是独立pass：是`sub_6F737620`内的一个块，`CTerrain+0x970` bit4门控，外层水型倒序、内层chunk（batch02更正batch01）；坑#1“水在base阶段画”成立 | R89g核对：`0x6F737900`实为独立函数，`sub_6F737960`当场就画、不进排序队列，调用者未找到；证据不够，V3顺序不改。请研究员确认该函数的调用者与水面是否写深度 |
 | 手册核对3 | batch01：`shadow_build_map`见`shl 5`、`cmp 0F0h`与`and 0FEh`，研究员推“7档、封顶0xF0”。batch05：增量stamp `sub_6F713920`算`min(32·(n+2),0xF0)`后按`v27^(v27^old)&0x1F`只并入bit5—7，n为投射计数，n＝1得0x60、封顶实为0xE0，与V3一致 | 两批推断不一致，V3不改；请研究员核`shadow_build_map`写回与读侧实际取哪几位 |
-| 手册核对4 | `terrain_chunk_init_rec`的A[+0x38/+0x3C]取chunk覆盖区域的起始角点，不是盒心（最多差约256） | R89g改采样点 |
-| 手册核对5 | Game水面颜色只有两段：构建期深度LUT（`CTerrain+0x328`）与绘制期全局水色（`+0x324`），没有ObjectLUT，ObjectLUT属KKWE；过深色`+0x724`与`+0x728`／`+0x72C`是`sub_6F706CB0`读档写入的字段，代码不约束其等于LUT[255] | R89g从渲染路径去掉ObjectLUT（KKWE阶段如需再按KKWE加回）；过深色核V3取值是否与原生同源 |
-| 手册核对6 | 角点`+12`：分配时`&0xD6`清bit3；全镜像无`or`置位，地形簇内无按位测试（只查了or／and／test形式） | R89g去掉special覆盖角点Z＋20（只有KKWE的5F2DF0置该位） |
+| 手册核对4 | `terrain_chunk_init_rec`的A[+0x38/+0x3C]取chunk覆盖区域的起始角点，不是盒心（最多差约256） | R89g已改（af3a9af）：选灯采样点取chunk起始角点XY、Z取盒高中值，地表、荒芜、shade、崖坡、水面与贴地图共用 |
+| 手册核对5 | Game水面颜色只有两段：构建期深度LUT（`CTerrain+0x328`）与绘制期全局水色（`+0x324`），没有ObjectLUT，ObjectLUT属KKWE；过深色`+0x724`与`+0x728`／`+0x72C`是`sub_6F706CB0`读档写入的字段，代码不约束其等于LUT[255] | R89g已去ObjectLUT（af3a9af；KKWE阶段如需再按KKWE加回）。过深色：`+0x724`＝`0x328＋255×4`，正是LUT[255]的存储位，V3取LUT[255]与原生同址同义，batch03把同一块存储当成了独立字段；LUT的写入者与`+0x720`为何用另一种读原语待证 |
+| 手册核对6 | 角点`+12`：分配时`&0xD6`清bit3；全镜像无`or`置位，地形簇内无按位测试（只查了or／and／test形式） | R89g已去（af3a9af）：special覆盖角点Z＋20及只为它服务的覆盖置脏；点记录里special覆盖位的维护留给KKWE编辑阶段 |
 | 手册核对7 | `agent_applyZ_alongPath`取`Z_getSurface_maxTerrainWater` | R88d已改（78dedfb）：除地上物品外所有单位取max(地形,水面)，建筑与未知移动类型同改（V3政策）；水面仍取所在格湿角最高静水面，`Z_getSurface_maxTerrainWater`逐点算式与第三参待原生证 |
 | 手册核对9 | 参考方向是eval ctx `+0x4C`的vec3；`sub_6F77C9D0`为a5＝cross(a1,a4)，a4＝(−dy,dx,0)归一，a1含dz且不归一，Billboarded随俯仰倾斜 | R88d核对：MAIN flags&8分支与`sub_6F77C9D0`同构，不改 |
 | 手册核对10 | `world_render_pass`共21次（缺16）＋2次`rq_flush_all`，顺序0,1,13,19,9,2,3,8,17,14,5,10,12,11,4,7,6,20,15,18,21 | 与R85b普查一致，不改 |
 | R78第1条 | 建筑影子是独立纹理`ReplaceableTextures\Shadows\<name>`加记录，几何按32单位子格±1 stamp进共享影子图`CTerrain+0x240`（与`shadow_build_map`同图同编码）；宽或高为0不画；anchor为子格单位；灰度按该子格投射计数，无LUT、无ShadowImageColor | 单个建筑影子与V3所用固定bshd单层shade同档；与树影重叠处原生累加计数、V3按层叠加，记为小偏差，不改 |
-| R78第2条 | ubersplat＝image type 4，与splat同系统；Scale为半边长；颜色起→中→终两段插值，时长按1/256定点；`Terrain_Image_AllocInit`只分配槽；顶点构建`sub_6F740F10`按size/128分cell，Z直接取`CTerrain+0xE4`格记录`+0x18` | 半边长、逐cell贴地与V3一致；静态Middle与+1抬升仍是V3政策。batch09只给出该函数一条Z路径，与work63“水皮max、type偏移”的说法待研究员对齐；pause／decay与非建筑单位未查 |
+| R78第2条 | ubersplat＝image type 4，与splat同系统；Scale为半边长；颜色起→中→终两段插值，时长按1/256定点；`Terrain_Image_AllocInit`只分配槽；顶点构建`sub_6F740F10`按size/128分cell，Z直接取`CTerrain+0xE4`格记录`+0x18` | 半边长、逐cell贴地与V3一致；静态Middle与+1抬升仍是V3政策。batch09只给出该函数一条Z路径，与work63“水皮max、type偏移”的说法待研究员对齐；pause／decay与非建筑单位未查。R89g核对：+1抬升为避开两条管线的LEQUAL深度冲突而保留；UberSplatData.slk中BlendMode=1只有THND、NDGS、HFS1、HFS2四行，静态摆放只影响Demon Gate |
 | R79第5条 | `sub_6F199E10`恒返回1.0 | R88d核对：PREM、PRE2 Density与天气EmissionQuality均为1，不改 |
 | R81第2条 | `CMaterial_CreateFromLayers`对TextureID无边界检查，越界读相邻内存当句柄，不跳过该层 | 原生是未定义行为，V3维持1×1白 |
 | R81第3条 | NRMS计数0时不分配不读，描述符{0,null}；模型顶点格式id是per-object字段，6种格式步长24—44逐4递增，不按有无法线区分 | 渲染侧仍开，V3不改 |
 | R84第1条 | `Track_AdvanceWithLoop`以`a5>=轨道长`判跨圈（含端点）；一帧最多回调一次，循环轨道过冲钳到末尾；轨道时间为整数帧，全局时钟为毫秒，全局时间缩放1.0；seek经绝对时间入口`sub_6F77A4F0`变成大delta，同样只触发一次 | R88d核对：序列层（含端点、一帧一次）与V3一致，不改。batch06把轨道记录`[12]` bit0注为“循环标志”，按MDX SEQS它是NonLooping（钳到末尾的是非循环序列，循环序列取模），请研究员确认；逐事件键区间判定与seek补发证据未覆盖，V3保持现状 |
-| R89第1条 | `sub_6F741330`：bit7写RGB；bit9与bit10同时置位才写alpha，只写第4字节，按顶点所在cell取水深查深度LUT调制；取不到水面量不写 | R89g核V3水上影子alpha |
+| R89第1条 | `sub_6F741330`：bit7写RGB；bit9与bit10同时置位才写alpha，只写第4字节，按顶点所在cell取水深查深度LUT调制；取不到水面量不写 | R89g已改（af3a9af）：水上影子alpha只取深度LUT的alpha、不乘全局水色，且须AboveWater与WaterAlpha同置；RGB不变 |
 
-仍需原机：P1入口`[ecx]`；role 8/1/6/4纹理；`+0x724`／`+0x728`／`+0x72C`实际值；水面与天空DIP时的`D3DRS_AMBIENT`；层8/9/13的D3D9状态；NRMS缺失时的顶点法线；ubersplat pause／decay与非建筑单位；`ctx+0x4C`的运行期写者（原机读或补扫，见P1行）；单位水面逐点算式；逐事件键区间判定与seek补发。§1 P2—P4、§4 Q01—Q15与§3其余条目本次未覆盖。
+仍需原机：P1入口`[ecx]`；role 8/1/6/4纹理；`+0x724`／`+0x728`／`+0x72C`实际值；水面与天空DIP时的`D3DRS_AMBIENT`；层8/9/13的D3D9状态；NRMS缺失时的顶点法线；ubersplat pause／decay与非建筑单位；`ctx+0x4C`的运行期写者（原机读或补扫，见P1行）；单位水面逐点算式；逐事件键区间判定与seek补发；`0x6F737900`的调用者与水面是否写深度；水面干角判据与默认色v7；深度LUT的写入者与`+0x720`的读原语；chunk `+0x40/+0x44`的含义与1024格缓存。§1 P2—P4、§4 Q01—Q15与§3其余条目本次未覆盖。
 
 ## 1. 优先查
 
@@ -151,8 +151,8 @@
 | R89看图时发现：Lordaeron图正午关雾整帧亮度约为贴图的1/6（地面RGB 24,17,11，贴图145,101,54），不画贴地图的诊断版同样暗，问题在光照；Dalaran图16DC2C51的生命之树只见脚下splat与粒子，不见树体；Icecrown图新旧两版都打不开，special doodad的Z＋20因此无法验证 | R89b已并入（f178980）：正午偏暗是DNC太阳方向混进了节点pivot的平移，改为只取线性部分（见C11）；生命之树是地图UnitUI.slk把modelscale设为0.01，V3照数据画，树体高约5单位；Icecrown（4913CAE9）在R86提高实例预算后已能打开，special覆盖角点Z＋20已实现。R89c已并入（20227ca）：整体看图修了Lordaeron地表全天被一盏Ambient灯照满（见C12）；modelscale对PRE2／RIBB的作用与原生资料一致，未改；special覆盖角点变化时贴地图漏重建已修。未改：Dalaran穹顶夜间青色硬边方块，是每个地表chunk 7个灯槽被41盏强灯挤掉树灯，列为缺证 | [R89 §10](R89-GROUND-IMAGE-PLAN.md)、[R89b](R89b-LIGHT-COVERAGE-PLAN.md)、[R89c](R89c-VISUAL-PASS-PLAN.md) |
 | splat的Sound列 | 不做：V3只做画面预览，不播声音（同R93区域声音只读写字段） | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | 手册核对：崖坡局部灯只取同chunk前4盏（原生同地表最多8盏，见C6）；水面不受局部灯（原生按chunk设灯，见C13） | R89d已并入（b418189） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M19、M24 |
-| 测试图库的Ashenvale图`rpg\CC3E37FE…`打开即失败：准备冷影子基线时报“渲染输入无效：重复地面纹理映射”（`render/terrain.go:102`，W3E地面表有重复TileID时拒绝） | R86e已并入（03ee951）：地面表重复TileID按下标逐项展开，图集高不整除4不再拒图（另修4张）。测试图库156张中144张出帧；其余12张：加密壳包9张（含`KKWE PLUG-IN ENC`成员，包内没有可读war3map.w3e，按testmaps README单列跳过），PRE2完整目录预算2张（新旧两份目录合计超64MiB），效果发布工作量超上限1张（且作业挂到1200秒超时），后两类与加密壳包报错交R86f | [R86e](R86e-OPEN-SWEEP-PLAN.md) |
-| R85e试跑：≥257×257带荒芜的真实图上复合笔刷走不到（已查9张中7张在`ramp-ground-decode-and-upload`被崖坡预算前置拒绝，如3F515EEB的City_Dirt.tga需12583000、剩8122263，完整Ramp冷目录未准备）；2FA382DA、C813AFB5、EEC2DCB6开图数秒后报“PRE2候选与旧flight同时峰值”，此后renderBlocked，编辑与播放都被拒；关闭地图天气后发射器与粒子计数不归零（不画，只影响读面）；0D736B6F红屋顶黑斑点雾开雾关都有 | 崖坡／Ramp预算交R86g，PRE2候选门并入R86f；后两项未排期 | [R85e](R85e-ACCEPT-PREP.md) |
+| 测试图库的Ashenvale图`rpg\CC3E37FE…`打开即失败：准备冷影子基线时报“渲染输入无效：重复地面纹理映射”（`render/terrain.go:102`，W3E地面表有重复TileID时拒绝） | R86e已并入（03ee951）：地面表重复TileID按下标逐项展开，图集高不整除4不再拒图（另修4张）。测试图库156张中144张出帧；其余12张：加密壳包9张（含`KKWE PLUG-IN ENC`成员，包内没有可读war3map.w3e，按testmaps README单列跳过），PRE2完整目录预算2张（新旧两份目录合计超64MiB），效果发布工作量超上限1张（且作业挂到1200秒超时），后两类与加密壳包报错交R86f。R86f已并入（65595ad）：211D8012、9632A935（PRE2帧目录单独报价、粒子负载池扩到512MiB）与97EFDDCD（冷构造按字节计步）开图并持续出帧，壳包报错写明缺war3map.w3e；加密壳包能否原生打开待原机 | [R86e](R86e-OPEN-SWEEP-PLAN.md) |
+| R85e试跑：≥257×257带荒芜的真实图上复合笔刷走不到（已查9张中7张在`ramp-ground-decode-and-upload`被崖坡预算前置拒绝，如3F515EEB的City_Dirt.tga需12583000、剩8122263，完整Ramp冷目录未准备）；2FA382DA、C813AFB5、EEC2DCB6开图数秒后报“PRE2候选与旧flight同时峰值”，此后renderBlocked，编辑与播放都被拒；关闭地图天气后发射器与粒子计数不归零（不画，只影响读面）；0D736B6F红屋顶黑斑点雾开雾关都有 | 崖坡／Ramp预算交R86g；PRE2候选门：R86f已并入，但这3张未复验，交R86i；天气计数不归零交R85f；黑斑点并入R86h | [R85e](R85e-ACCEPT-PREP.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
 | 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画；PREM的TGA／贴图路径不画 | R79b已并入（5bbc6cd）：按1.27客户端与plan-r0的12张图统计，只有SPN子模型自身EVTS有命中（客户端9个父模型、12张图18个摆放，中立建筑死亡时的废墟贴花），已展开一层；其余各项命中为0，只记数；SPN的RIBB出生帧迟一帧保持现状 | [R79b](R79b-SUBMODEL-PLAN.md) |
 | 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
