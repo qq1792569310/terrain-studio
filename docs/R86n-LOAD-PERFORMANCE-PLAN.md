@@ -1,6 +1,6 @@
 # R86n：地图冷加载与首帧等待性能
 
-2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；首批实现`565445e`冷测未变快，第二批`3292f62`已过十一父CPU／race，诊断冷首帧49.297秒，限定结果见末节；整体加载仍偏慢，继续下一最小优化，尚不收口。其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；实现与验证分批来源、诊断／正式产品的限定结果见末节。生产r3实际来源`2e5a086`，冷首帧38.593秒／同进程重开45.875秒，两PNG根已看整体画面一致；本轮限定检查点已验并保存实现，整体加载仍偏慢，主线继续，不代表全部目标完成。其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 实际责任与整批白名单
 
@@ -90,3 +90,22 @@ tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截�
 - `preinstallWaiting := c.loading && c.bootstrapJob == ""`时沿现frozen暂停FX／weather，调用现installed机制重基实际模型／水及owner私有bundle clock；prepare在复制候选／DNC／发布与renderer准备前早退，保旧已接纳modelFrame继续沿原Draw身份门，不标新sample或作业完成。
 - 安装成功后由原非空bootstrap且scope未Ready冻结门接续；首次完整发布与错误链不变。失败退回旧图不补等待时长，模型／水相位、旧flight／lease及保存写集保留。此安装前资格也覆盖recover；不擅清连续Open旧bootstrapJob／goals，不绕相机／view／epoch／Doc门，不新增公开API、缓存或模式。
 - 已在原新父内用实Controller补Loading前置与真实finishLoadError后的250ms恢复，不冒GPU成功；待根集中四完整父：`TestR86nScopePendingDefersFrozenFrame`、`TestR86iBootstrapOpenFailsBeforeFirstMaintenance`、`TestR13EffectsIntegerClockPauseWarmAndFrozenInput`、`TestR11ControllerRampScopePendingDoesNotAdvanceReadyState`，CPU120秒／race360秒。不重跑已过纹理／cliff集，来源各保原件；根不另做诊断构建，直接新生产同图冷开／重开，核旧资源等待期Step／pose零增量、新首帧及PNG，不新增profile重启框架。
+
+## 2026-11-02限定验证与实际生产观察（本轮收口）
+
+各集按完整父及全部子项在原CPU120秒／race360秒预算内集中验证，来源分开复用，未冒全仓重跑。最近四app／四cliff／六sceneimport父的CPU／race日志已确认无FAIL／SKIP／DATA RACE：
+
+| 范围 | 实际来源与结果 |
+|---|---|
+| cliff四父r4 | 实跑`558c03a`＋当时单行fix，CPU／race全PASS、exit0；fix随后保存`f5a1dc8`。历史r3的cap遮蔽编译失败保原件，r4未削弱断言。 |
+| sceneimport六父r0 | `a1a7a32`，CPU／race全PASS、exit0，保原件而未随app重跑。 |
+| app四父r5 | `2e5a086`，CPU／race全PASS、exit0，无源码修复。 |
+| 早批app七父 | 保`3292f62`原验证来源，未冒作r5再次执行。 |
+
+诊断同口径首Presented从64.844秒降到`f5a1dc8`的39.359秒，总CPU采样从112.59降至59.48秒；这是诊断冷开比较。正式r2冷开39.984秒（前记40.0为取整）／重开52.594秒，以及另次54.625秒并多159次旧Step／pose，均为安装前冻结之前的旧阶段，不与r3混成同次结果。
+
+新生产r3 ready=true，实际来源`2e5a086c39c5a1581cf402b6bc5e51bb5db37014`，后置维护提交不替代此产品来源。[本次正式观察](../tmp/r86n-load-performance-20261102/load-product-r3.json)completed=true、未报error：PID178124冷首Presented38.593秒；同进程以不同Doc身份重开首Presented45.875秒，repeatInstalled20.516秒、安装后约25.359秒。oldLoadingSteps=1／oldLoadingPoses=1，较旧159／159明显下降；不能写0，也未证明剩余这一次的来源。实机严格零增量未达，仅确认持续重复更新已大幅消除；CPU在门内零增量断言通过，不能替代实机结论。
+
+根已亲看[cold.png](../bin/0.17.52/acceptance/r86n-load-product-r3/cold.png)与[repeat.png](../bin/0.17.52/acceptance/r86n-load-product-r3/repeat.png)，整体画面一致；不冒动画／水相位逐像素或全时一致。生产进程保留可见。
+
+本轮限定检查点已验、实现已保存；原图Save0，未跑全仓、FPS矩阵、编辑／Save或其它覆盖路线。冷开约39秒、重开约46秒仍偏慢，余安装前约20.5秒／地形段约25.4秒；既有`f5a1dc8`诊断profile的M23.54／union6.47／Topology11.44 CPU秒仍是后续定位线索，包含不相加，未冒r3新profile或瓶颈全消除。下一步继续削减已证加载开销，其它覆盖路线与worktree保持暂停。
