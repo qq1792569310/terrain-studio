@@ -42,3 +42,17 @@ func TestR86fPRE2DirectoryOutsidePayloadPool(t *testing.T) {
 	}
 	r.modelPages = r.modelPages[:len(r.modelPages)-1]
 }
+
+func TestR86jPRE2PayloadBeyond512MiB(t *testing.T) {
+	s, rt := r13Fixture(t, false)
+	r, _ := r13Open(t, s)
+	r13Prepare(t, r, rt)
+	// 沿R86f私有字段夹具模拟旧flight拥有量，不真分配512MiB。
+	r.modelPages = append(r.modelPages, &modelPacketPage{busy: true, pre2Bytes: (512 << 20) + 1})
+	before := r.modelFrame
+	err := r.PrepareModelFrame(rt.Input(t, r))
+	r.modelPages = r.modelPages[:len(r.modelPages)-1]
+	if err != nil || r.modelFrame == before || r.modelFrame.pre2.stats.LiveParticles == 0 {
+		t.Fatal("PRE2旧flight超过512MiB仍拒绝正常新帧", err)
+	}
+}

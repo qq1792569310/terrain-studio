@@ -12,10 +12,8 @@ import (
 
 const pre2RenderByteLimit uint64 = 64 << 20
 
-// R86f：PRE2负载池（本帧粒子quad与定义getter、旧帧quad、各页GPU几何）。旧帧在新帧发布前仍保回退，
-// 新旧两帧quad与页几何同时存在；211D8012单帧quad即55168684B（108243粒子），原64MiB第4帧即拒，
-// 实测稳态峰值约270MB（约26万粒子）。V3政策取原池8倍；发射器数门与派生模型目录门仍用pre2RenderByteLimit。
-const pre2PayloadByteLimit uint64 = 512 << 20
+// PRE2负载继续统计新旧quad、定义getter和GPU页，只检查字节数可表示范围，不设固定内存配额。
+const pre2PayloadByteLimit uint64 = math.MaxUint64
 
 type pre2Draw struct {
 	emitter    mdx.PRE2EmitterSnapshot
@@ -51,6 +49,9 @@ func (r *Renderer) pre2HeldBytes() uint64 {
 		n = r.modelFrame.pre2.stats.OwnedBytes - r.modelFrame.pre2.directory
 	}
 	for _, p := range r.modelPages {
+		if p.pre2Bytes > math.MaxUint64-n {
+			return math.MaxUint64
+		}
 		n += p.pre2Bytes
 	}
 	return n

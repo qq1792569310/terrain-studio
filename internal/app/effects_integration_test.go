@@ -335,14 +335,25 @@ func TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback(t *testing.T) {
 	large := *p
 	large.Scene = p.Scene
 	large.Scene.DocID = "too-large"
-	large.Scene.Terrain.Points = make([][7]byte, int(effectMetadataLimit/7)+1)
-	if _, err = owner.installEffects(ctx, &large, nil, nil); !errors.Is(err, mdx.ErrPRE2Budget) || r8AppPeek(t, owner.random) != word {
-		t.Fatal("元数据超门构造/抽样", err)
+	// 固定配额已取消；用不可表示的计数触发旧失败原子性，不分配巨型夹具。
+	owner.ownerWorkspace = effectMetadataLimit
+	_, err = owner.installEffects(ctx, &large, nil, nil)
+	owner.ownerWorkspace = 0
+	if !errors.Is(err, mdx.ErrPRE2Budget) || r8AppPeek(t, owner.random) != word {
+		t.Fatal("元数据计数无法表示时仍构造/抽样", err)
 	}
 	if err = owner.retireEffects(ctx, doc); err != nil {
 		t.Fatal(err)
 	}
 	if err = owner.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestR86jEffectMetadataBeyond512MiB(t *testing.T) {
+	owner := &ProcessRuntime{ownerWorkspace: (512 << 20) + 1}
+	got, err := owner.metadataQuote(nil, 4096)
+	if err != nil || got != (512<<20)+1+4096 {
+		t.Fatal("效果元数据仍受512MiB固定配额限制", got, err)
 	}
 }

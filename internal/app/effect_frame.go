@@ -16,8 +16,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-// R86：单图自身元数据需求可超64MiB（7216对象图实测约81MB），上限提到512MiB。
-const effectMetadataLimit uint64 = 512 << 20
+// 字节数只受表示范围约束，不再设置固定内存配额。
+const effectMetadataLimit uint64 = math.MaxUint64
 const effectFrozenLimit uint64 = 64 << 20
 const maxShoreMaintenance = 256
 
@@ -91,11 +91,11 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64) (uint64, error) {
 	total, sumErr := terrainMemoryBytes(terrainMemoryPart{1, extra}, terrainMemoryPart{1, r.ownerWorkspace})
 	if sumErr != nil {
-		return 0, sumErr
+		return 0, fmt.Errorf("效果元数据字节数无法表示：%w：%w", mdx.ErrPRE2Budget, sumErr)
 	}
 	total, sumErr = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{uint64(len(r.coldCredits) + len(r.sceneCold)), uint64(unsafe.Sizeof(modelColdCredit{})) + 128}, terrainMemoryPart{uint64(len(r.prototypes)), uint64(unsafe.Sizeof(effectPrototype{})) + 128}, terrainMemoryPart{uint64(len(r.retained)), uint64(unsafe.Sizeof(effectColdRecord{})) + 128})
 	if sumErr != nil {
-		return 0, sumErr
+		return 0, fmt.Errorf("效果元数据字节数无法表示：%w：%w", mdx.ErrPRE2Budget, sumErr)
 	}
 	for id, d := range r.documents {
 		if replacement != nil && id == replacement.docID {
