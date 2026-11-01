@@ -1,6 +1,6 @@
 # 原机证据需求汇总：R78—R90（0.17.52批）
 
-2026-11-01根汇总。R78—R90的缺证请求、冲突、V3已知缺口与用户裁决原先分散在各轮计划里，本页只做索引，每条的完整上下文以所链原文为准，不另立新结论。§1—§4需要原机或KKWE取证；§5是V3自身的产品问题，不需要取证；§6记用户裁决。当前轮次与进度见[施工表](CONSTRUCTION-PLAN.md)“当前状态”。
+2026-11-01根汇总。R78—R90的缺证请求、冲突、V3已知缺口与用户裁决原先分散在各轮计划里，本页只做索引，每条的完整上下文以所链原文为准，不另立新结论。§1—§4需要原机或KKWE取证；§5是V3自身的产品问题，不需要取证；§6记用户裁决与待用户定的项。当前轮次与进度见[施工表](CONSTRUCTION-PLAN.md)“当前状态”。
 
 标记：“V3政策，待原生证”指缺证时V3按“视觉大差不差”先定的做法，原机结果若相反再按原生改。方法代号沿[R90 §6](R90-KKWE-EDIT-SCOPE.md)：A＝在KKWE里对冻结小图实际操作后另存并逐成员diff，或原机截图；F＝按[work50 Frida取证计划](../../../war3dll/work50_kkwe_launch_modes/docs/01-Frida取证计划.md)在所列VA下hook；I＝IDA静态反编译所列VA。
 
@@ -74,6 +74,7 @@
 | R88节点挂点 | `77DA20`末尾所减的`a1+56..64`是否为实例原点，SPN与SPL消费端是否再加回 | `77DA20` | [R88 §9](R88-NODE-PIVOT-PLAN.md) |
 | R89水面影子／splat水上分支 | 1. `0x6F741330`逐行：bit10写不写顶点alpha或颜色，取哪个水面量，无水或全干cell怎么处理。2. `sub_6F64C1E0`调`sub_6F76F4E0(1)`时的this与实参，`sub_6F73C770`与`sub_6F73CBE0`是否都以1调用。3. `sub_6F737620`的a4＝1／2与0x200记录的对应，原生画水的passId（n1表与work63 §5不一致）。4. 原生水面是否写深度，陆上影子在水下是否可见。5. `dword_6FA585A0[type+above*6]`各层的D3D9状态，特别是type0 above层。6. 事件取水位与地表时取哪个角点（最近、左下或插值）及事件Z的来源；`sub_6F76E7D0`读Terrain.slk哪一列，荒芜是否参与。7. splat水上分支的贴地方式、深度状态与帧内次序。8. 角点`+12` bit3的语义；若为special doodad覆盖，Z＋20是否对所有image type生效 | `0x6F741330`、`0x6F740F10`、`sub_6F64C1E0`、`sub_6F737620`、`sub_6F76E630`、`sub_6F76E7D0` | [R89 §7](R89-GROUND-IMAGE-PLAN.md) |
 | R89b DNC灯方向与地表混合 | 1. `sub_6F87DCE0(栈顶,1)`（mode1）逐行：是否清平移行，是否把3×3基向量归一化；以DNCLordaeronTerrain正午为例，给出进入`sub_6F1AAAF0`时的48字节矩阵。2. 角点`+12` bit3：原生运行时除5F2DF0外是否还有其它写者；Z＋20对type0影子与建筑ubersplat是否都生效。3. 对象modelscale对PRE2发射器与RIBB的作用：同一单位modelscale=0.01时，原生粒子是否同比缩小（Dalaran图16DC2C51的n001，对照原机截图）。4. 原生地表pass的颜色混合是MODULATE（×1）还是MODULATE2X（目前只有修后实测与×1预测吻合这一旁证） | `sub_6F87DCE0`、`sub_6F1AAAF0`、`0x6F740F10` | [R89b §5](R89b-LIGHT-COVERAGE-PLAN.md) |
+| R85b天空与绘制通道 | 1. `CWorldFrameWar3+0x18C..+0x197`每帧写的是什么：在Update 0x6F368480里找写点，在多个相机位置下与Eye／Target对比（读者0x6F36EA70）。2. passId 0时启用了哪些灯，天空DIP处的`D3DRS_AMBIENT`是多少。3. passId 0是经`sub_6F139620`立即画，还是排到flush #1。4. `this[214]`、`this[215]`由谁置位。5. 天空sprite在6、12、18时的动画时间是否与DNC同帧。6. `GxScene_BeginAndClear`处的`dev+0xE0`与`dev+0xE2&0x40`，“Color”选项路径`sub_6F0E3390`是否改写清屏色。7. group 5（`CTerrain+0x1F0`对象）与passId 15（`sub_6F367980`）画什么。8. 原生世界投影的远裁面far值：它决定抬高相机后远处地形被裁掉、露出天空，还是一直画到地图边（V3驱动用30000）。另：R85b推断`this[206]`更像地形DNC，与work37 docs/334标的“DNC Unit”相反，属B级推断 | `0x6F368480`、`0x6F363350`、`sub_6F139620`、`sub_6F36D620`、`0x6F0ECF88`、`sub_6F367980`；样本4913CAE9、LordaeronSummerSky | [R85b §5](R85b-PASS-CENSUS-PLAN.md) |
 | R79b SPN子模型事件 | 1. 让一座以`buildings\other\Merchant\Merchant`为模型的中立建筑（如dota的`ngme`）死亡，看死亡处是否出现UBRxDHLB地面贴花，寿命是否约为淡入0.2秒、保持5秒、淡出20秒。出现即说明`76C710`所建的SPN精灵给自身EVTS注册了callback。2. 若注册，第2层SPN子模型是否继续注册、有无层数上限（1.27资源里没有第2层可视事件，只影响地图自带模型） | `76C710`（A截图＋F hook） | [R79b §8](R79b-SUBMODEL-PLAN.md) |
 | 原机截图对照 | 影子方向、splat尺寸、光池范围目前只按数据与贴图推断“大体一致”，没有原机截图对照 | R83所用机位与地图 | [R83 §6](R83-VISUAL-CHECK.md) |
 
@@ -115,12 +116,13 @@
 | 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
 | 验收覆盖：R88／R88b的可见差在现有验收截图上看不出，驱动没有逐对象seek步骤；R83未查移动单位影子、地上物品影子、HP0单位、作者编辑与Undo后的GPU重建 | 并入0.17.52集中验收 | [R88 §9](R88-NODE-PIVOT-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md)、[R83 §6](R83-VISUAL-CHECK.md) |
 
-## 6. 用户裁决（2026-11-01）
+## 6. 用户裁决（2026-11-01）与待定项
 
 | 项 | 裁决 | 原文 |
 |---|---|---|
 | 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
 | 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
+| 是否静态执行war3map.j里的JASS初始化状态（SetTimeOfDay、SetTerrainFogEx、SetDayNightModels、SetWaterBaseColor等），R85b提出 | 待用户定。根的建议：暂不做。V3的terrain.view按显式小时与雾预览；WE生成的main()里这些调用本身来自w3i，V3已直接读w3i；脚本在触发器里改写的情况静态扫描也取不准。天空例外，因为w3i没有天空字段，R85b已静态取第一个SetSkyModel | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
 | LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画）。柱面公告板实现未并入，保存在分支codex/r88c-lockz（123c947），按P1判定取用 | §1 P1、§2 C1 |
 
 ## 7. 交付
