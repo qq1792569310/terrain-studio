@@ -18,6 +18,10 @@ import (
 
 const eventResourceFeature = "模型事件资源未就绪"
 
+// R79b V3政策，待原生证：SPN子模型自身的可视EVTS只展开一层（顶层0、SPN子1），更深的子模型具名不注册。
+// 真实1.27资源只命中一层：NeutralBuildingExplosion的UBRxDHLB（中立建筑死亡SPN）。
+const eventSpawnExpandDepth = 1
+
 // 原表名：SPN→Splats\SpawnData.slk（CSpawnModel）、SPL/FPT→Splats\SplatData.slk、UBR→Splats\UberSplatData.slk。
 var eventTableNames = [3]string{`Splats\SpawnData.slk`, `Splats\SplatData.slk`, `Splats\UberSplatData.slk`}
 
@@ -66,16 +70,17 @@ func (i *importer) eventTexture(name string) (render.AssetKey, error) {
 }
 
 // 逐可视EVTS源对象解析冷资源；单项失败只具名不画，预算／取消错误整体返回。
-// SPN子模型自身的EVTS不再展开（V2注记：原SPN不自动注册callback），以eventChild切断递归。
+// R79b：SPN子模型自身EVTS按eventSpawnExpandDepth展开一层，更深者以层数切断递归。
+// V2注记称原SPN不自动注册callback，与此政策相反，见docs/R79b-SUBMODEL-PLAN.md。
 func (i *importer) eventResources(actual string, parent *Profile, definition *mdx.EventDefinition, canonical *bytes.Buffer, unsupported *[]render.UnsupportedFeature) ([]render.EventResourceBinding, error) {
 	events := definition.Events()
 	mark := func(e mdx.EventObjectInfo, reason string) {
 		*unsupported = append(*unsupported, render.UnsupportedFeature{Feature: eventResourceFeature, Detail: fmt.Sprintf("%s EVTS源%d %s：%s", actual, e.Ordinal, e.Name, reason)})
 	}
-	if i.eventChild {
+	if i.eventDepth > eventSpawnExpandDepth {
 		for _, e := range events {
 			if e.Kind.Visual() {
-				mark(e, "SPN子模型自身事件不注册（V3政策沿V2原注记）")
+				mark(e, fmt.Sprintf("第%d层SPN子模型自身事件不注册（V3政策只展开一层）", i.eventDepth))
 			}
 		}
 		return nil, nil
@@ -148,9 +153,9 @@ func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *r
 	if nonePath(name) {
 		return "SpawnData行Model为空", nil
 	}
-	previous := i.eventChild
-	i.eventChild = true
-	defer func() { i.eventChild = previous }()
+	previous := i.eventDepth
+	i.eventDepth++
+	defer func() { i.eventDepth = previous }()
 	profile := Profile{Path: name, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}, teamColorKnown: parent.teamColorKnown, teamColor: parent.teamColor}
 	child, evidence, err := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 	if err != nil {

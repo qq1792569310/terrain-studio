@@ -229,7 +229,13 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
 	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d|format=%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes, format)
-	canonicalCacheKey := legacyCacheKey
+	// R79b：SPN子模型的事件资源随嵌套层数不同（第1层展开自身EVTS，更深不展开），
+	// 层数进缓存键与逻辑来源，免得同路径不同内容冒同一来源；顶层键逐字不变。
+	eventDepth := ""
+	if i.eventDepth != 0 {
+		eventDepth = fmt.Sprintf("|event-depth-%d", min(i.eventDepth, eventSpawnExpandDepth+1))
+	}
+	canonicalCacheKey := legacyCacheKey + eventDepth
 	if gameSource && compileQuote.NativeKRTX8Layout {
 		// 只有真实RIBB属性可能按两种stride解释时才分开纯效果正文。
 		canonicalCacheKey += "|ribb-krtx-native8-v1"
@@ -245,10 +251,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	bodyKey := fmt.Sprintf("unit-compiled-body|%s|source=%q/%s/%d|format=%d/material=%d/game=%t/native8=%t", normalizedResource(actual), source.Source, source.SHA256, source.Bytes, format, domain, gameSource, compileQuote.NativeKRTX8Layout)
 	if profile.teamColorKnown {
 		cacheKey += fmt.Sprintf("|team-color=%d", profile.teamColor)
-	}
-	// SPN子模型不展开自身事件资源，与顶层同源请求分开缓存。
-	if i.eventChild {
-		cacheKey += "|event-child-v1"
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
 		if gameSource && model.Definition == nil {
@@ -428,6 +430,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
 	}
+	declaration += eventDepth
 	result.SourceKey = i.logicalSource("classic-model", request, actual, declaration)
 	if definition != nil && domain == mdx.ClassicMaterialGameD3D9 {
 		result.SourceKey = render.GameClassicMaterialSourceKey(result.SourceKey)

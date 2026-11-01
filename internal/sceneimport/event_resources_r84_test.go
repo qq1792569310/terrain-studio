@@ -83,7 +83,7 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 	if !strings.Contains(reasons["mark"], "事件=false") || !strings.Contains(reasons["mark"], "声音=true") {
 		t.Fatal("可视事件消费者存在后仍标事件，或SND未并入声音列", reasons["mark"])
 	}
-	// 同父同源再请求复用冷正文；SPN子模型自身事件不展开（子缓存键独立）。
+	// 同父同源再请求复用冷正文；R79b起SPN子模型自身事件展开一层，子缓存键按层数独立。
 	again, err := i.model(&Profile{Path: `R84\Parent.mdl`})
 	if err != nil || again.Key != model.Key || again.Events != model.Events {
 		t.Fatal("同源暖请求未复用", err)

@@ -201,6 +201,17 @@ func (r *ProcessRuntime) prepareEvents(d *effectDocument, clock *playbackClock, 
 			return nil, err
 		}
 	}
+	// R79b V3政策，待原生证：已画的SPN子实例按自身播一次锚点越键（冷端只给第1层SPN子绑定资源）。
+	// 带RIBB者同附件child不判越键；本循环新生的更深子实例无绑定，长度先取定。
+	for n, count := 0, len(f.state.spawns); n < count; n++ {
+		s := f.state.spawns[n]
+		m := s.model
+		src := eventSource{key: eventCursorKey{model: m.key.ModelInstanceID, generation: m.key.Generation}, asset: m.asset, anchor: s.anchor, timeline: f.timeline, pose: m.nodeResult, world: m.world, visible: s.drawn}
+		src.posed = m.ribbon == nil && s.drawn && f.published(src.pose)
+		if err := f.visit(src); err != nil {
+			return nil, err
+		}
+	}
 	if n := len(f.state.splats) - eventMaxSplats; n > 0 {
 		f.state.splats = append([]eventSplat(nil), f.state.splats[n:]...)
 		f.state.counters.SplatsEvicted += uint64(n)
