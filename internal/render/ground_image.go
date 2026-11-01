@@ -7,6 +7,7 @@ import (
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // GroundImageKind只选绘制层；几何、UV与贴地算法对所有种类同一套（work63 §5）。
@@ -221,30 +222,49 @@ func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]r
 
 // 原0x6F741570按变化矩形置脏；这里取实际surface变化cell及其角点相邻cell。
 func groundImageDirty(t *terrainData, patch cliff.HeightPatch, points []TerrainPointChange) map[int]bool {
-	width, height := int(t.source.Width)-1, int(t.source.Height)-1
 	dirty := map[int]bool{}
 	for _, cell := range patch.ChangedSurfaceCells {
 		dirty[int(cell)] = true
 	}
-	point := func(index int) {
-		x, y := index%int(t.source.Width), index/int(t.source.Width)
-		for yy := y - 1; yy <= y; yy++ {
-			for xx := x - 1; xx <= x; xx++ {
-				if xx >= 0 && yy >= 0 && xx < width && yy < height {
-					dirty[yy*width+xx] = true
-				}
-			}
-		}
-	}
 	for _, p := range points {
 		if p.Before != p.After {
-			point(int(p.Index))
+			groundImageDirtyPoint(t, dirty, int(p.Index))
 		}
 	}
 	for _, n := range patch.PointNormals {
-		point(int(n.Point))
+		groundImageDirtyPoint(t, dirty, int(n.Point))
 	}
 	return dirty
+}
+
+// 角点index的四个相邻cell置脏，越界cell略过。
+func groundImageDirtyPoint(t *terrainData, dirty map[int]bool, index int) {
+	width, height := int(t.source.Width)-1, int(t.source.Height)-1
+	x, y := index%int(t.source.Width), index/int(t.source.Width)
+	for yy := y - 1; yy <= y; yy++ {
+		for xx := x - 1; xx <= x; xx++ {
+			if xx >= 0 && yy >= 0 && xx < width && yy < height {
+				dirty[yy*width+xx] = true
+			}
+		}
+	}
+}
+
+// R89c：special Place／Remove及其撤销重做可只改角点覆盖位（Words[3]&8），作者7B与surface都不变，
+// ChangedSurfaceCells不含与覆盖角点共享、却在footprint外的cell。覆盖key不同时逐点比覆盖位，
+// 变化角点的相邻cell置脏，使Z＋20随覆盖增删。key相同时覆盖未变，作者写入已由points覆盖。
+func groundImageCoverageDirty(t *terrainData, dirty map[int]bool, before, after *water.NativePointView) {
+	if before == nil || after == nil || before.SpecialCoverageInfo().CoverageKey == after.SpecialCoverageInfo().CoverageKey {
+		return
+	}
+	count := after.Info().PointCount
+	for slot := uint32(0); slot < count; slot++ {
+		a, _ := before.Record(slot)
+		b, _ := after.Record(slot)
+		if (a.Words[3]^b.Words[3])&0x08 != 0 {
+			groundImageDirtyPoint(t, dirty, int(slot))
+		}
+	}
 }
 
 // 只重建与变化cell相交的记录；候选几何在发布前全部创建，失败由调用方整体退休。
@@ -255,6 +275,7 @@ func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[i
 		return nil, nil
 	}
 	p := &groundImagePatch{records: map[int]groundImageGPU{}}
+	groundImageCoverageDirty(s.terrain, dirty, s.terrain.state.NativePoints(), next.NativePoints())
 	if len(dirty) == 0 {
 		return p, nil
 	}

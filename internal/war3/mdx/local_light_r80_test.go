@@ -89,9 +89,9 @@ func TestR80LocalLightCompileAndSample(t *testing.T) {
 		t.Fatal("静态RGB字节×强度/255发布不符", torch.Diffuse, torch.Ambient)
 	}
 	sun := samples[1]
-	// 动画KLAC键{0,0,1}为BGR，即RGB红；方向光取节点-Z。
-	if sun.Point || sun.Vector != [3]float32{0, 0, -1} || !near(sun.Diffuse[0], 1) || sun.Diffuse[1] != 0 || sun.Diffuse[2] != 0 || !near(sun.Ambient[0], .5) {
-		t.Fatal("方向灯方向或动画BGR量化不符", sun)
+	// 动画KLAC键{0,0,1}为BGR，即RGB红；R89c起Directional源也按点光，位置取NodeWorld·pivot（无父，pivot原点）。
+	if !sun.Point || sun.Vector != [3]float32{100, 200, 0} || !near(sun.Diffuse[0], 1) || sun.Diffuse[1] != 0 || sun.Diffuse[2] != 0 || !near(sun.Ambient[0], .5) {
+		t.Fatal("Directional源未按点光发布或动画BGR量化不符", sun)
 	}
 	quoteBytes, quoteWork, err := d.Lights.SampleQuote()
 	if err != nil || quoteBytes < uint64(len(samples)) || quoteWork == 0 {
