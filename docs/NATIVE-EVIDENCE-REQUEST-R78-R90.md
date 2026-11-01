@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | P1 | 在原1.27运行时，对带BillboardedLockZ节点（MDX节点flags 0x40）的模型（如WatchTower），读`6F77EA10`返回后的栈顶48字节，看是否为NaN，并看rope是否实际可见 | F＋A（截图） | 静态结论是NaN、不画。真实资源中有25个模型、87个节点受影响；34个GEOS蒙皮到这些节点，其中20个在Stand可见，例如WatchTower的rope、HeroDemonHunter的heroglowtall、Revenant的ArmLowerRight09／10、Mercenary的ShrunkenHead、FarmScorched的SmokeStack00、Lightningbolt的Plane04与glow；HeroBloodElf和Kael的Sprite First／Second／Third Ref挂点同样为NaN。用户裁决（2026-11-01）：LockZ与原生保持一致，等本项结果再定；在此之前V3保持静态结论（NaN、不画） | [R88b §1](R88b-NODE-RIBBON-PLAN.md)、work37 docs/261 |
 | P2 | KKWE能否无损读回V3保存的图（Q01） | A | V3只写有变化的成员，KKWE每次全量重写；影响已交付的全部作者功能 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
-| P3 | 地形编辑后非固定Z对象的高度（Q04） | A＋F＋I | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z，V3保留原Z；牵涉已交付的高度、悬崖、水编辑 | [R90 §6、E16](R90-KKWE-EDIT-SCOPE.md) |
+| P3 | 地形编辑后非固定Z对象的高度（Q04） | A＋F＋I | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z，V3保留原Z；牵涉已交付的高度、悬崖、水编辑。手册核对引work37 docs/528：Game运行时不按地形重算doodad／destructable的Z（负结果），游戏里的Z就是doo里的Z，所以KKWE另存时是否写回覆盖后的Z（Q04第1、2问）直接决定玩家看到树是贴地还是悬空，宜最先取 | [R90 §6、E16](R90-KKWE-EDIT-SCOPE.md) |
 | P4 | KKWE新放doodad／destructible的默认字节（Q02） | A＋I | V3默认Flags=6找不到依据；R91、R92的Add默认值依赖它 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
 | P5 | 复核work37第387、388两页所涉汇编（见§2 C2、C3） | I | 这两页与已封原件冲突，被引用就会把天气粒子速度改错；V3现与原件一致 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 
@@ -42,6 +42,7 @@
 - 结果为NaN且部件不画：MAIN现行做法即原生，不改。
 - 结果有限，且等于facing水平投影的绕Z基：改用分支codex/r88c-lockz（123c947）已实现的柱面公告板。
 - 结果有限但列序或符号不同：按实测改基。
+- 若不等实测、由用户选择偏离为柱面：Game域0x40应改走MAIN已有的flags&8（Billboarded，`sub_6F77C9D0`）分支，不是并入r88c；r88c的基只在facing水平时与之相同（[手册核对](MANUAL-AUDIT-2026-11-01.md) L3）。
 
 ## 2. 冲突
 
@@ -52,17 +53,22 @@
 | C3 | work37第388页§0-2与§3表“lati/long”行称天气路径不用lati/long；387原转储§3b显示`[ebp-0x28]`就是lati/long散布向量，bit9只决定乘不乘姿态矩阵 | 保留V3现有lati/long散布（现由Hex-Rays顺序与R71 oracle推定） | 研究员补`0x6F19F92C..0x6F19F974`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C4 | work43 S1:94把W3E水字0x4000注为“有水”；work37 381与V3 `war3/w3e/w3e.go:27`都是“边界格” | 以引擎读侧381为准 | 研究员核写侧（并入Q13） | [R90 E09](R90-KKWE-EDIT-SCOPE.md) |
 | C5 | work43 S3:315把荒芜记为运行记录`+12`的bit6；S1:95为bit2，落盘0x20 | 以已经原生纠错的磁盘0x20为准 | 研究员订正S3笔记 | [R90 E07](R90-KKWE-EDIT-SCOPE.md) |
-| C6 | R80规定崖坡不受局部灯；R83在真实GPU看图时发现火把立在ramp或崖格上时，光池中心成硬边暗块 | V3政策：崖坡、ramp、贴地图随所在地表chunk受同组局部灯 | 原机截图，见§3 R80第3条 | [R83 §4](R83-VISUAL-CHECK.md) |
+| C6 | R80规定崖坡不受局部灯；R83在真实GPU看图时发现火把立在ramp或崖格上时，光池中心成硬边暗块 | V3政策：崖坡、ramp、贴地图随所在地表chunk受同组局部灯。手册核对：Game画崖坡前对每个chunk调`GxLights_ApplyForTerrainChunk`，最多8盏，崖坡按chunk受灯得证；V3崖坡只取同chunk前4盏，由R89d补到与地表同上限；贴地图是否设灯手册未写 | 原机截图，见§3 R80第3条 | [R83 §4](R83-VISUAL-CHECK.md)、[手册核对](MANUAL-AUDIT-2026-11-01.md) M24 |
 | C7 | mdx测试`TestR37GameNodeArithmeticAndConsumerClosure/fx_spawn_integrate_and_ribbon_ieee`断言出生速度不受平移污染；R65（cff663a）起出生速度有意复用`1AA660` w0形式，有限基加Inf平移时速度成NaN | 已解决：测试按R65语义修正（9404c66），在MAIN通过 | 不需原机证 | [R88b §1.4](R88b-NODE-RIBBON-PLAN.md) |
 | C8 | 单位HP0且模型无Death序列时仍画默认动作（R85）；Life0 doodad无Death序列时不画（R82） | 两条V3政策各自保留 | 原机证，见§3 R82第5条 | [R85 §6](R85-RENDER-POLISH-PLAN.md) |
 | C9 | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z；V3保留原作者Z，地形编辑和Undo/Redo不跟随 | 现行保留原Z；用户裁决等P3查明KKWE处理方式再定（R95） | 原机证，见P3 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
 | C12 | R80 P1按LITE源Type分灯：Type 0点光衰减，Type 1／2无衰减方向光；R89c在Lordaeron 0D736B6F发现英雄H008的remilia.mdx带一盏Type 2、强度10的LITE，按方向光处理后整图朝上的表面全天被照满，正午、黄昏、午夜三时相同 | V3政策：普通模型LITE不论Type一律点光衰减（依据docs/377 B2：Type没有reader进原生44B记录）；153张图里带非Omni LITE的对象只有这一个 | 原机截图，见§3 R89c行第1条；若原机远处路面夜里也不变暗，R89c的改判须撤回 | [R89c §1](R89c-VISUAL-PASS-PLAN.md) |
 | C11 | R73定DNC灯方向对(0,0,-1)做含平移的点变换（77F1D0／1AAAF0）；KKWE实测DNCLordaeronTerrain太阳的SetLight方向(0.6755,0.4059,-0.6157)等于R·(0,0,-1)，与含平移的结果(328,190,189)不符 | V3政策：只取节点矩阵线性部分（R89b）；正午整帧偏暗约1/6随之消失，Lordaeron地面亮度与按原生数据的预测吻合 | 研究员核`sub_6F87DCE0` mode1逐行，见§3 R89b行 | [R89b §2](R89b-LIGHT-COVERAGE-PLAN.md) |
 | C10 | V2注记与R84 E2：SPN子模型不注册自身事件；R79b：SPN子模型自身EVTS展开一层。旁证是这些中立建筑的父模型自身可视事件只有SPN，地面贴花只在子模型里，原机若不注册，死亡时就不留任何贴花 | V3政策：展开一层 | 原机证，见§3 R79b行 | [R79b §3](R79b-SUBMODEL-PLAN.md) |
+| C13 | R80 P4、R83 §4与R89c定水面不受局部灯；手册496:263-271与docs/521:23-37：原生水面绘制`sub_6F737960`前先调`GxLights_ApplyForTerrainChunk(chunk)` | 按原生改：R89d让水面随所在chunk受同组局部灯；水面用Terrain还是Unit DNC未证，暂沿Unit DNC | 研究员取水面DIP时启用的灯与D3DRS_AMBIENT（F或A） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M19、M39 |
+| C14 | R78、R84定ubersplat BlendMode=1加性、其余alpha；手册496:383-384与527:39-64：overlay绑定`gx_bind_layer_texture2(tex,T2[layer+6·bit9],T1[layer])`只按层取常量（层4为8、T1为2），没有按记录的混合分支；R84自己也记UBR不读BlendMode | 待确认，V3暂不改：`gx_bind_layer_texture2`参数语义仍未定（496:473） | 研究员取层4状态8对应的D3D9混合（I），并统计1.27 UberSplatData中BlendMode=1的行数 | [手册核对](MANUAL-AUDIT-2026-11-01.md) M29、V6 |
+| C15 | V3按KKWE合同（R5:190）任一角湿就建完整四角水面quad；手册496:241称原生`water_build_layer_mesh`要四角cell都有水（来源work16 IDA注释，docs/479:125说未逐行重验） | 待确认，V3暂不改；若原生要四角，V3在岸线外沿多一圈LUT[0]色淡水边，水面影子cell集合（`render/ground_image.go:116`）同步改 | 研究员逐行核`0x6F718A70`与`water_cell_has_water_at_type`，以及是否另判深度（I） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M14 |
 
 ## 3. 渲染缺证请求（按轮）
 
 以下各条V3均已按“V3政策，待原生证”先实现。
+
+[手册核对](MANUAL-AUDIT-2026-11-01.md) §4按work37 docs/496、527、528逐条对过本节与§1、§2：C6、R78第1—3条、R80第2—3条、R84第2、5、6条、R89第2、3、5、8条、R89b第2条、R89c第2条、R85b第3条、P3与Q12已有部分答案或线索，取证时可先看该表，只补其中写明的缺口。
 
 | 轮 | 条目 | 关键VA／样本 | 原文 |
 |---|---|---|---|
@@ -79,6 +85,7 @@
 | R89c局部灯与modelscale | 1. 普通模型LITE实例44B记录gate(+4)的写入者及其是否读源Type。请给Lordaeron 0D736B6F午夜原机截图两张：英雄H008（remilia.mdx）近处，以及离它万余的(2325,−806)路面。2. 选灯键两项的对应：`docs/370` A5.2伪码与原始转储对desc+0x134／0x16C写入rec+0x20／0x1C的方向相反，请逐行确认rec+0x1C是否为KLBI（不衰减项）。并给Dalaran 16DC2C51穹顶(4608,−4608)午夜原机截图，看四棵新年树周围是否出现按chunk对齐的青色方块及其边界位置（512还是1024对齐）。3. Dalaran n001（modelscale 0.01）原机截图，确认粒子出生范围随缩放而quad大小不随缩放。4. special Remove后，原生0x6F741570的置脏矩形是否覆盖footprint外、与覆盖角点相接的cell | `6F13D9C0`族、`77F2D0`、`0x6F741570`；样本0D736B6F、16DC2C51 | [R89c §5](R89c-VISUAL-PASS-PLAN.md) |
 | R79b SPN子模型事件 | 1. 让一座以`buildings\other\Merchant\Merchant`为模型的中立建筑（如dota的`ngme`）死亡，看死亡处是否出现UBRxDHLB地面贴花，寿命是否约为淡入0.2秒、保持5秒、淡出20秒。出现即说明`76C710`所建的SPN精灵给自身EVTS注册了callback。2. 若注册，第2层SPN子模型是否继续注册、有无层数上限（1.27资源里没有第2层可视事件，只影响地图自带模型） | `76C710`（A截图＋F hook） | [R79b §8](R79b-SUBMODEL-PLAN.md) |
 | 原机截图对照 | 影子方向、splat尺寸、光池范围目前只按数据与贴图推断“大体一致”，没有原机截图对照 | R83所用机位与地图 | [R83 §6](R83-VISUAL-CHECK.md) |
+| 手册核对新增 | 1. `terrain_draw_layer`三层：手册称地面chunk四纹理槽硬编码(8,3)(1,3)(6,3)(4,1)、与tileset无关，顶点z＝地高＋2.5，质量档决定画0—3层；V3按W3E逐tile画，没有这三层。请给运行时role 8/1/6/4句柄所指纹理，以及`terrain_draw_layer`与`terrain_draw_layer_pass2`各自的调用者和所画内容。2. 水面绘制位置：坑#1“水在base阶段画”的依据已被推翻，请给`sub_6F737960`的调用者与所在pass。3. 固定影子档位：Game式`min(32·(n+2),0xF0)`（0x00无影、7档）与V3沿KKWE（n＝1为0x60、封顶0xE0）差在n＝0与封顶；请给Game侧n的定义与写回掩码。4. chunk选灯采样点：A[+0x38]取的是chunk哪个cell角（V3取盒心，最多差约256单位）。5. 水面ObjectLUT是否只在KKWE（V3在边界格乘它）；过深色`CTerrain+0x724`是否等于LUT[255]。6. 角点`+12` bit3：分配时`&0xD6`清掉，5F2DF0之外是否还有写者（决定special Z＋20在游戏里是否生效）。7. 步行单位在浅水里出生／站立Z：原生出生取max(地形,水面)，V3步行单位只取地形。8. SPL“2.0”：`7646D0`里row2是否单位向量（V3按四角＋2·row2，即抬2单位）。9. LockZ：docs/260参考方向z分量的来源；`sub_6F77C9D0`叉积实参顺序。10. 手册称23次`world_render_pass`，docs/462只列21个passId | I为主；1、7另需F或A | [手册核对](MANUAL-AUDIT-2026-11-01.md) §6、§7 |
 
 ## 4. KKWE编辑缺证（R90 §6，Q01—Q15）
 
@@ -113,6 +120,7 @@
 | 水面影子、splat水面分支与FPT地表门、跨崖坡贴地 | R89已并入（c9104b7）；跨崖坡贴地核对无问题未改；水面影子在真实图上还没有不被遮挡的看图证据 | [R89](R89-GROUND-IMAGE-PLAN.md) |
 | R89看图时发现：Lordaeron图正午关雾整帧亮度约为贴图的1/6（地面RGB 24,17,11，贴图145,101,54），不画贴地图的诊断版同样暗，问题在光照；Dalaran图16DC2C51的生命之树只见脚下splat与粒子，不见树体；Icecrown图新旧两版都打不开，special doodad的Z＋20因此无法验证 | R89b已并入（f178980）：正午偏暗是DNC太阳方向混进了节点pivot的平移，改为只取线性部分（见C11）；生命之树是地图UnitUI.slk把modelscale设为0.01，V3照数据画，树体高约5单位；Icecrown（4913CAE9）在R86提高实例预算后已能打开，special覆盖角点Z＋20已实现。R89c已并入（20227ca）：整体看图修了Lordaeron地表全天被一盏Ambient灯照满（见C12）；modelscale对PRE2／RIBB的作用与原生资料一致，未改；special覆盖角点变化时贴地图漏重建已修。未改：Dalaran穹顶夜间青色硬边方块，是每个地表chunk 7个灯槽被41盏强灯挤掉树灯，列为缺证 | [R89 §10](R89-GROUND-IMAGE-PLAN.md)、[R89b](R89b-LIGHT-COVERAGE-PLAN.md)、[R89c](R89c-VISUAL-PASS-PLAN.md) |
 | splat的Sound列 | 不做：V3只做画面预览，不播声音（同R93区域声音只读写字段） | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
+| 手册核对：崖坡局部灯只取同chunk前4盏（原生同地表最多8盏，见C6）；水面不受局部灯（原生按chunk设灯，见C13） | R89d进行中 | [手册核对](MANUAL-AUDIT-2026-11-01.md) M19、M24 |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
 | 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画；PREM的TGA／贴图路径不画 | R79b已并入（5bbc6cd）：按1.27客户端与plan-r0的12张图统计，只有SPN子模型自身EVTS有命中（客户端9个父模型、12张图18个摆放，中立建筑死亡时的废墟贴花），已展开一层；其余各项命中为0，只记数；SPN的RIBB出生帧迟一帧保持现状 | [R79b](R79b-SUBMODEL-PLAN.md) |
 | 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
