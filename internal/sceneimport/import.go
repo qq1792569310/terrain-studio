@@ -106,6 +106,8 @@ type Prepared struct {
 	UnitItems            *UnitItemCatalog
 	UnitItemObjects      []render.Object
 	waterWarmCreated     *bool
+	// R89：按W3E地表序的Terrain.slk footprints列（显式0为false）；FPT地表门用（原76E7D0所用列待原生证）。
+	GroundFootprints []bool
 }
 
 type importer struct {
@@ -421,11 +423,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	p.BlightRulesEvidence = i.blightRulesEvidence
 	cliffCold.manifest.GroundRulesID = p.Rules.ID
 	cliffCold.manifest.MaxHeightBits = math.Float32bits(p.Rules.MaxHeight)
+	p.GroundFootprints = make([]bool, len(t.GroundIDs))
 	for index, id := range t.GroundIDs {
 		row := ground.Row(string(id[:]))
 		if row == nil {
 			return nil, fmt.Errorf("地表定义缺少%s", id)
 		}
+		p.GroundFootprints[index] = strings.TrimSpace(row["footprints"]) != "0"
 		texture, object, err := cliffCold.rampPreviewGround(id, row["dir"], row["file"])
 		if err != nil {
 			return nil, fmt.Errorf("地表%s：%w", id, err)

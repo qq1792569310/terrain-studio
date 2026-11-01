@@ -122,6 +122,11 @@ func (i *importer) eventResources(actual string, parent *Profile, definition *md
 		canonical.Write(binding.Texture[:])
 		binary.Write(canonical, binary.LittleEndian, binding.Splat)
 		binary.Write(canonical, binary.LittleEndian, binding.Uber)
+		// R89：只在有水上别名行时追加，无别名的既有冷身份字节不变。
+		if binding.HasWaterSplat {
+			canonical.WriteString("water-splat/1")
+			binary.Write(canonical, binary.LittleEndian, binding.WaterSplat)
+		}
 	}
 	return bindings, nil
 }
@@ -218,29 +223,22 @@ func (i *importer) eventSplat(table *slk.Table, row map[string]string, binding *
 	if rows < 1 || rows > 256 || columns < 1 || columns > 256 {
 		return "SplatData INIT行列数无效", nil
 	}
-	n := eventNumbers{row: row, table: "SplatData"}
-	p := render.EventSplatParams{Rows: uint32(rows), Columns: uint32(columns)}
-	scale, life, decay := n.get("scale"), n.get("lifespan"), n.get("decay")
-	uv := [4]float64{n.get("uvlifespanstart"), n.get("uvlifespanend"), n.get("uvdecaystart"), n.get("uvdecayend")}
-	repeat := [2]float64{n.get("lifespanrepeat"), n.get("decayrepeat")}
-	blend := n.get("blendmode")
-	p.Start, p.Middle, p.End = n.color("start"), n.color("middle"), n.color("end")
-	if n.reason != "" {
-		return n.reason, nil
+	p, reason := eventSplatRow(row, uint32(rows), uint32(columns))
+	if reason != "" {
+		return reason, nil
 	}
-	cells := rows * columns
-	if !(scale > 0) || scale > 1024 || life < 0 || decay < 0 || life+decay > 86400 || repeat[0] < 0 || repeat[1] < 0 || repeat[0] > 1024 || repeat[1] > 1024 {
-		return "SplatData行尺度／寿命／重复无效", nil
-	}
-	for _, v := range uv {
-		if v < 0 || v >= cells {
-			return "SplatData行UV格越出INIT图集", nil
+	// R89：原7646D0水上分支取本行Water列前4字符为别名行（5字节含终止符）；空串或无此行即不画。
+	// 别名行只用一次、不再跟随其Water列；坏别名行只关水上分支，不拒陆上行。
+	if alias := strings.TrimSpace(row["water"]); alias != "" {
+		if len(alias) > 4 {
+			alias = alias[:4]
+		}
+		if waterRow := table.Row(alias); waterRow != nil {
+			if wp, reason := eventSplatRow(waterRow, uint32(rows), uint32(columns)); reason == "" {
+				binding.WaterSplat, binding.HasWaterSplat = wp, true
+			}
 		}
 	}
-	p.Scale, p.Lifespan, p.Decay = float32(scale), float32(life), float32(decay)
-	p.UVLifespanStart, p.UVLifespanEnd, p.UVDecayStart, p.UVDecayEnd = uint32(uv[0]), uint32(uv[1]), uint32(uv[2]), uint32(uv[3])
-	p.LifespanRepeat, p.DecayRepeat = uint32(repeat[0]), uint32(repeat[1])
-	p.Additive = blend == 1
 	name := eventTexturePath(init)
 	texture, err := i.eventTexture(name)
 	if err != nil {
@@ -251,6 +249,34 @@ func (i *importer) eventSplat(table *slk.Table, row map[string]string, binding *
 	}
 	binding.Texture, binding.Splat = texture, p
 	return "", nil
+}
+
+// 一行SplatData的两段key参数；图集行列由INIT行给出，非空reason表示该行不可画。
+func eventSplatRow(row map[string]string, rows, columns uint32) (render.EventSplatParams, string) {
+	n := eventNumbers{row: row, table: "SplatData"}
+	p := render.EventSplatParams{Rows: rows, Columns: columns}
+	scale, life, decay := n.get("scale"), n.get("lifespan"), n.get("decay")
+	uv := [4]float64{n.get("uvlifespanstart"), n.get("uvlifespanend"), n.get("uvdecaystart"), n.get("uvdecayend")}
+	repeat := [2]float64{n.get("lifespanrepeat"), n.get("decayrepeat")}
+	blend := n.get("blendmode")
+	p.Start, p.Middle, p.End = n.color("start"), n.color("middle"), n.color("end")
+	if n.reason != "" {
+		return p, n.reason
+	}
+	cells := float64(rows * columns)
+	if !(scale > 0) || scale > 1024 || life < 0 || decay < 0 || life+decay > 86400 || repeat[0] < 0 || repeat[1] < 0 || repeat[0] > 1024 || repeat[1] > 1024 {
+		return p, "SplatData行尺度／寿命／重复无效"
+	}
+	for _, v := range uv {
+		if v < 0 || v >= cells {
+			return p, "SplatData行UV格越出INIT图集"
+		}
+	}
+	p.Scale, p.Lifespan, p.Decay = float32(scale), float32(life), float32(decay)
+	p.UVLifespanStart, p.UVLifespanEnd, p.UVDecayStart, p.UVDecayEnd = uint32(uv[0]), uint32(uv[1]), uint32(uv[2]), uint32(uv[3])
+	p.LifespanRepeat, p.DecayRepeat = uint32(repeat[0]), uint32(repeat[1])
+	p.Additive = blend == 1
+	return p, ""
 }
 
 // UBR：原763420取BirthTime/PauseTime/Decay/Scale/Dir\file/三色；原未读BlendMode。

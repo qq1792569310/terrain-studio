@@ -66,6 +66,7 @@ type effectDocument struct {
 	attachments               map[attachmentKey]attachmentInstance
 	prem                      map[premKey]premEmitter
 	events                    *eventState
+	eventGround               *eventGround // R89：SPL/FPT出生时的水位与地表footprints查询；暖恢复随新Prepared替换
 	scalarObjects             map[render.ObjectID]scalarObjectState
 	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
@@ -199,8 +200,10 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				return err
 			}
 			assets, textures := preparedEffectCatalog(p)
+			ground := newEventGround(p)
 			commit := func() {
 				old.assets, old.textures, old.shore = assets, textures, p.Shore
+				old.eventGround = ground
 				old.reframe = old.lastBundle != nil && old.hasPreparedModels()
 				result = old
 			}
@@ -222,6 +225,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		}
 		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
+		d.eventGround = newEventGround(p)
 		d.scalarObjects = make(map[render.ObjectID]scalarObjectState)
 		for _, object := range p.Scene.Objects {
 			if value, ok := scalarObjectFor(d.assets[playbackAsset{object.Asset, object.ModelSourceKey}], object, scalarObjectState{}); ok {

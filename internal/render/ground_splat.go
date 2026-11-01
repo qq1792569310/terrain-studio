@@ -22,12 +22,15 @@ const (
 const groundSplatLiftSplat = 2
 
 // 网格只由地形版本、中心、半边长、朝向和层决定；颜色与图集格逐帧经push改，不重建。
+// R89水上方块不读地形：state置nil，改由水皮高z定位。
 type groundSplatShape struct {
 	state  *cliff.State
 	center [2]float32
 	axis   [2]float32
 	half   float32
 	layer  GroundSplatLayer
+	water  bool
+	z      float32
 }
 
 type groundSplatMesh struct {
@@ -47,8 +50,31 @@ type groundSplatFrame struct {
 	meshes map[groundSplatShape]*groundSplatMesh
 }
 
+// R89水上分支：原7646D0四角=pos±Scale·row0±Scale·row1+2·row2，pos.z取水皮；即水平方块，
+// 与地形无关，角点序同贴地cell（BL/BR/TL/TR）。
+func groundSplatWaterQuad(shape groundSplatShape) *groundSplatMesh {
+	m := &groundSplatMesh{}
+	a, b := shape.axis, [2]float32{-shape.axis[1], shape.axis[0]}
+	for _, c := range corners {
+		// 角点=中心＋su·half·a＋sv·half·b；UV同贴地式u=0.5+(d·a)/2h、v=0.5−(d·b)/2h。
+		su, sv := float32(2*c[0]-1), float32(2*c[1]-1)
+		x := shape.center[0] + shape.half*(su*a[0]+sv*b[0])
+		y := shape.center[1] + shape.half*(su*a[1]+sv*b[1])
+		position := [3]float32{x, shape.z + groundSplatLiftSplat, y}
+		m.vertices = append(m.vertices, rendering.Vertex{Position: matrix.Vec3(position), Normal: matrix.Vec3{0, 1, 0}, UV0: matrix.Vec2{0.5 + su/2, 0.5 - sv/2}, Color: matrix.Color{1, 1, 1, 1}})
+		m.box.add(position)
+	}
+	m.indices = []uint32{0, 2, 1, 2, 3, 1}
+	return m
+}
+
 // 覆盖cell取旋转方框AABB；UV在旋转系内线性映射，方框外由groundimage.frag丢弃。
 func groundSplatBuild(t *terrainData, state *cliff.State, shape groundSplatShape) (*groundSplatMesh, error) {
+	if shape.water {
+		m := groundSplatWaterQuad(shape)
+		groundSplatHash(m)
+		return m, nil
+	}
 	extent := shape.half * (float32(math.Abs(float64(shape.axis[0]))) + float32(math.Abs(float64(shape.axis[1]))))
 	origin := t.layout.NativeOrigin()
 	width, height := int(t.source.Width)-1, int(t.source.Height)-1
@@ -82,6 +108,12 @@ func groundSplatBuild(t *terrainData, state *cliff.State, shape groundSplatShape
 			}
 		}
 	}
+	groundSplatHash(m)
+	return m, nil
+}
+
+// 网格hash只由顶点位置、法线、UV与索引决定；水上方块与贴地网格同一编码。
+func groundSplatHash(m *groundSplatMesh) {
 	h := sha256.New()
 	h.Write([]byte("v3/ground-splat/mesh/1\x00"))
 	var word [4]byte
@@ -96,7 +128,6 @@ func groundSplatBuild(t *terrainData, state *cliff.State, shape groundSplatShape
 		h.Write(word[:])
 	}
 	copy(m.hash[:], h.Sum(nil))
-	return m, nil
 }
 
 // 冻结本事件动态splat；同形状网格沿上一成功帧复用，颜色、图集格和绘制序进入帧摘要。
@@ -130,7 +161,14 @@ func (r *Renderer) prepareGroundSplats(input []GroundSplat, f *classicFrame, dig
 		if _, ok := s.textures[g.Texture]; !ok {
 			return fmt.Errorf("%w：动态贴地splat%d纹理未登记", ErrInvalidInput, n)
 		}
-		shape := groundSplatShape{s.terrain.state, g.Center, g.Axis, g.Half, g.Layer}
+		// 水上分支只属SPL/FPT（原UBR记录无水判定）；Z为水皮世界高，须有限且在地形高度域内。
+		if g.Water && (g.Layer != GroundSplatSplat || !finite(g.Z) || math.Abs(float64(g.Z)) > 1<<16) {
+			return fmt.Errorf("%w：动态水上splat%d", ErrInvalidInput, n)
+		}
+		shape := groundSplatShape{state: s.terrain.state, center: g.Center, axis: g.Axis, half: g.Half, layer: g.Layer}
+		if g.Water {
+			shape.state, shape.water, shape.z = nil, true, g.Z
+		}
 		mesh := frame.meshes[shape]
 		if mesh == nil {
 			if mesh = previous[shape]; mesh != nil {
@@ -153,6 +191,8 @@ func (r *Renderer) prepareGroundSplats(input []GroundSplat, f *classicFrame, dig
 			digest.f32(g.Color[k])
 		}
 		digest.flag(g.Additive)
+		// 水位改变绘制pass；水皮高已在网格hash内。
+		digest.flag(g.Water)
 	}
 	f.stats.GroundSplats = uint64(len(input))
 	f.splats = frame
@@ -189,36 +229,68 @@ func (r *Renderer) appendGroundSplats(pass *rendering.ScenePassPacket, page *mod
 	if page.splatGeometry == nil {
 		page.splatGeometry = make(map[AssetKey]pre2GeometryRef, len(needed))
 	}
+	// 修剪已按全部draw（含水上）保留；水上draw留给模型之后的appendWaterGroundSplats。
 	for _, layer := range [2]GroundSplatLayer{GroundSplatUber, GroundSplatSplat} {
 		for _, d := range draws {
-			if d.splat.Layer != layer || len(d.mesh.indices) == 0 || !visible(d.mesh.box, vp) {
+			if d.splat.Layer != layer || d.splat.Water {
 				continue
 			}
-			geometry, ok := page.splatGeometry[d.mesh.hash]
-			if !ok {
-				ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/ground-splat/%x", d.mesh.hash), d.mesh.vertices, d.mesh.indices)
-				if err != nil {
-					return err
-				}
-				geometry = pre2GeometryRef{ref: ref, count: uint32(len(d.mesh.indices))}
-				page.splatGeometry[d.mesh.hash] = geometry
-			}
-			pipeline := r.target.groundImagePipelines[0]
-			if d.splat.Additive {
-				pipeline = r.target.groundImagePipelines[1]
-			}
-			key := d.splat.Texture
-			binding, err := r.binding(r.target, pipeline, [4]AssetKey{key, key, key, key}, r.scene.textures)
-			if err != nil {
+			if err := r.appendGroundSplatRun(pass, page, d, vp); err != nil {
 				return err
 			}
-			world := identity()
-			copy(world[8:12], d.splat.Atlas[:])
-			var offset uint32
-			// params.z=1令groundimage.frag按world[2]图集子矩形重映射；params.w=1加性雾向黑。
-			pass.Push, offset = appendPush(pass.Push, world, d.splat.Color, 1, 4.0/255, true, d.splat.Additive)
-			pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 		}
 	}
+	return nil
+}
+
+// R89：水上SPL/FPT画在模型之后、与水面第二张影子同pass，沿逻辑出生序（V3政策，待原生证）。
+// 页几何已由本帧appendGroundSplats修剪并建好映射。
+func (r *Renderer) appendWaterGroundSplats(pass *rendering.ScenePassPacket, page *modelPacketPage) error {
+	if r.modelFrame == nil || r.modelFrame.splats == nil || page == nil {
+		return nil
+	}
+	vp := multiply(r.view.Projection, r.view.View)
+	for _, d := range r.modelFrame.splats.draws {
+		if !d.splat.Water {
+			continue
+		}
+		if err := r.appendGroundSplatRun(pass, page, d, vp); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Renderer) appendGroundSplatRun(pass *rendering.ScenePassPacket, page *modelPacketPage, d groundSplatDraw, vp [16]float32) error {
+	if len(d.mesh.indices) == 0 || !visible(d.mesh.box, vp) {
+		return nil
+	}
+	if page.splatGeometry == nil {
+		page.splatGeometry = make(map[AssetKey]pre2GeometryRef)
+	}
+	geometry, ok := page.splatGeometry[d.mesh.hash]
+	if !ok {
+		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/ground-splat/%x", d.mesh.hash), d.mesh.vertices, d.mesh.indices)
+		if err != nil {
+			return err
+		}
+		geometry = pre2GeometryRef{ref: ref, count: uint32(len(d.mesh.indices))}
+		page.splatGeometry[d.mesh.hash] = geometry
+	}
+	pipeline := r.target.groundImagePipelines[0]
+	if d.splat.Additive {
+		pipeline = r.target.groundImagePipelines[1]
+	}
+	key := d.splat.Texture
+	binding, err := r.binding(r.target, pipeline, [4]AssetKey{key, key, key, key}, r.scene.textures)
+	if err != nil {
+		return err
+	}
+	world := identity()
+	copy(world[8:12], d.splat.Atlas[:])
+	var offset uint32
+	// params.z=1令groundimage.frag按world[2]图集子矩形重映射；params.w=1加性雾向黑。
+	pass.Push, offset = appendPush(pass.Push, world, d.splat.Color, 1, 4.0/255, true, d.splat.Additive)
+	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	return nil
 }

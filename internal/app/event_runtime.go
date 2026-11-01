@@ -49,6 +49,9 @@ type eventSplat struct {
 	half    float32
 	birth   int64
 	binding render.EventResourceBinding
+	// R89：出生时落水（binding.Splat已换成Water别名行），z为当时水皮高。
+	water bool
+	z     float32
 }
 
 type EventCounters struct {
@@ -426,6 +429,21 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 		f.state.counters.Spawned++
 		f.born++
 	case mdx.EventSplat, mdx.EventFootprint:
+		// R89：原7646D0先取事件XY水位，水皮高于事件Z即走水上分支：pos.z换水皮、不取父朝向（单位行）、
+		// 换Water列别名行，别名缺失即不画；否则FPT先过76E7D0地表门，再按父朝向贴地。
+		if level, wet := f.d.eventWaterLevel(position[0], position[1]); wet && level > position[2] {
+			if !binding.HasWaterSplat {
+				return nil
+			}
+			water := binding
+			water.Splat = binding.WaterSplat
+			f.state.splats = append(f.state.splats, eventSplat{layer: render.GroundSplatSplat, texture: binding.Texture, center: [2]float32{position[0], position[1]}, axis: [2]float32{1, 0}, half: water.Splat.Scale, birth: f.timeline, binding: water, water: true, z: level})
+			f.state.counters.SplatsCreated++
+			return nil
+		}
+		if binding.Kind == mdx.EventFootprint && !f.d.eventFootprintAllowed(position[0], position[1]) {
+			return nil
+		}
 		axis := [2]float32{src.world[0], src.world[1]}
 		length := float32(math.Hypot(float64(axis[0]), float64(axis[1])))
 		if !(length > 1e-6) {
@@ -446,7 +464,7 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 // UBR三段（原763420）：Birth Start→Middle、Pause保Middle、Decay Middle→End；整张贴图。
 func (f *eventFrame) splatVisual(s eventSplat) (render.GroundSplat, bool) {
 	age := float32(float64(f.timeline-s.birth) / 1000)
-	out := render.GroundSplat{Layer: s.layer, Texture: s.texture, Center: s.center, Axis: s.axis, Half: s.half, Atlas: [4]float32{0, 0, 1, 1}}
+	out := render.GroundSplat{Layer: s.layer, Texture: s.texture, Center: s.center, Axis: s.axis, Half: s.half, Atlas: [4]float32{0, 0, 1, 1}, Water: s.water, Z: s.z}
 	if s.layer == render.GroundSplatSplat {
 		p := s.binding.Splat
 		if age > p.Lifespan+p.Decay {

@@ -198,6 +198,14 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
 	}
+	// R89：原pass4在模型批之后画带0x200的type0（水面第二张影子）；水上动态splat同此pass（V3政策）。
+	if err = r.appendWaterGroundImages(&pass); err == nil {
+		err = r.appendWaterGroundSplats(&pass, page)
+	}
+	if err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
+		return nil, err
+	}
 	if err = r.appendWeatherRuns(&pass, page, r.modelFrame.weather); err != nil {
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err

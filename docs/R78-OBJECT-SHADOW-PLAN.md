@@ -25,7 +25,7 @@ V3政策，待原生证：
 - 建筑影子：按固定bshd同解码（alpha>128、底行优先红anchor），每texel 32单位，anchor落`trunc((pos−原点)/32)`；掩码外加1px透明边、线性过滤成软边；颜色取固定bshd单层的shade色（LUT行0索引98，即FoggedTerrain插值，实际客户端约RGBA 12,12,24,130）。
 - ubersplat：建筑才画；`UberSplatData.slk`按uberSplat列选行，贴图`Dir\file`，Scale为半边长（矩形pos±Scale），BlendMode 1加性、其余alpha，静态取Middle RGBA；不做出生／暂停／衰减。抬升同type0的+1。
 - HP0单位（死亡预览）不留影子／ubersplat。
-- shadowOnWater的第二张水面影子未实现，水下仍是陆地影子，由水面覆盖。
+- shadowOnWater的第二张水面影子未实现，水下仍是陆地影子，由水面覆盖。R89起已画，画在模型批之后，见[R89](R89-GROUND-IMAGE-PLAN.md)。
 - 图像矩形外的外圈片元直接丢弃，不依赖边缘texel透明；对原图（透明边）结果相同。
 - 次序：地表→荒芜→崖坡→ubersplat→固定shade→崖坡receiver→type0影子→模型／水队列。光照与雾沿地表vertex，加性雾向黑收敛；R83起另取中心cell所在chunk的局部灯（见[R83](R83-VISUAL-CHECK.md)）。
 
@@ -40,7 +40,7 @@ V3政策，待原生证：
 1. `sub_6F76D720(name,&pos,1)`→`sub_6F713B20`→`sub_6F713920`：建筑影子是写入共享影子图还是独立image记录；尺寸、anchor、32单位texel与颜色（shade LUT或ShadowImageColor）各取自哪里；第三参1的语义。
 2. ubersplat运行时创建链：Scale是半边长还是全边长；是否贴地逐tile网格及Z偏移；BlendMode 0/1/2对应的D3D9混合；建成后颜色取middle还是end；pause／decay是否对已放置建筑生效；非建筑单位的uberSplat是否创建。
 3. image层8/9/13的D3D9状态（ALPHATEST／ALPHAREF／SRCBLEND／ADDRESSU/V），即work63 §9-1；V3现假设alpha混合、不写深度、LEQUAL。
-4. shadowOnWater第二张影子的aboveWater两位语义与绘制位置（work63 §9-4）。
+4. shadowOnWater第二张影子的aboveWater两位语义与绘制位置（work63 §9-4）。R89已按V3政策实现，余项见[R89 §7](R89-GROUND-IMAGE-PLAN.md#7-缺证请求)。
 5. HP0／死亡单位是否保留影子与ubersplat；影子尺寸是否乘摆放或定义scale（V3现不乘）。
 
 ## 6. 改动文件
@@ -62,7 +62,7 @@ V3政策，待原生证：
 
 ## 8. 已知缺口
 
-- 水面影子（shadowOnWater）未画。
+- 水面影子（shadowOnWater）未画。R89已补，见[R89](R89-GROUND-IMAGE-PLAN.md)。
 - 贴地图不进帧Receipt的独立哈希；身份随作者Revision。
 - 调度Apply的`QuoteTerrainApply`未计入贴地图局部重建工作区；sceneimport纹理未入模型冷账。
 - 未做race、GPU实画、产品构建或HTTP新帧／保存冷开验收。

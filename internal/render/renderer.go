@@ -430,11 +430,12 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	if err = r.registerShade(s, &refs); err != nil {
 		return err
 	}
-	if err = r.openGroundImages(s, input.GroundImages, &refs); err != nil {
-		return err
-	}
 	s.water, err = newWater(input.Water, s, input.Textures, input)
 	if err != nil {
+		return err
+	}
+	// R89：贴地图在水系统之后建，水面第二张影子取水皮与水面alpha。
+	if err = r.openGroundImages(s, input.GroundImages, &refs); err != nil {
 		return err
 	}
 	if s.water != nil {
@@ -645,7 +646,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		}
 		blightCandidate.stats.CopiedBytes = blightMath.CopiedBytes
 	}
-	groundImages, err := r.planGroundImages(s, derived.Next, groundImageDirty(s.terrain, derived, delta.Terrain), &refs)
+	groundImages, err := r.planGroundImages(s, derived.Next, groundImageDirty(s.terrain, derived, delta.Terrain), &refs, newGroundWater(s.water, &nextTerrain, terrain.points))
 	if err != nil {
 		return errors.Join(err, r.retire(refs))
 	}

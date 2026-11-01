@@ -32,7 +32,7 @@ mdx编译EVTS定义，可视事件节点并入共同NodePose needed域。sceneim
 | E10 | 上限：每Doc活SPN≤128、单帧新生≤32，超出丢弃并计SpawnsDropped；splat≤1000（原池容量），超出逐出最旧并计SplatsEvicted；render另设1024硬门 | V3上限 |
 | E11 | 绘制序：地表→崖坡实体→静态ubersplat→动态UBR→动态SPL/FPT→shade→receiver→type0影子→模型 | 缺证6 |
 | E12 | 标记：可视事件有消费者后“事件=false”；SND并入“声音”；MRF/MRD等计“其它事件=N” | 任务要求 |
-| E13 | 不实现：水面分支（Water别名行、水上单位朝向）、FPT的Terrain.slk footprints地表门、splat Sound列 | 已知缺口 |
+| E13 | 不实现：水面分支（Water别名行、水上单位朝向）、FPT的Terrain.slk footprints地表门、splat Sound列 | 已知缺口；R89已补水面分支与footprints门，Sound列仍缺（见[R89](R89-GROUND-IMAGE-PLAN.md)） |
 
 ## 4. 接口
 
@@ -61,7 +61,7 @@ mdx编译EVTS定义，可视事件节点并入共同NodePose needed域。sceneim
 4. 76C710“播一次”的实现：所播序列、销毁时机、PRE2/RIBB尾留。
 5. CSplatEmitter逐帧更新：两段格序插值（含Repeat）、颜色插值、BlendMode语义、贴地网格与z偏移。
 6. 76F800 type4 ubersplat与CSplatEmitter splat的先后、混合与过滤。
-7. 76E630水位来源；76E7D0所用Terrain.slk列。
+7. 76E630水位来源；76E7D0所用Terrain.slk列。R89已按V3政策实现，余项见[R89 §7](R89-GROUND-IMAGE-PLAN.md#7-缺证请求)第6条。
 
 ## 8. 已知缺口
 

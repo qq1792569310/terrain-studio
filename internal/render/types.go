@@ -323,6 +323,10 @@ type GroundSplat struct {
 	Atlas    [4]float32
 	Color    [4]float32
 	Additive bool
+	// R89：原7646D0水上分支（水皮高于事件Z）。Z为War3世界水皮高，平面方块画在Z+2，
+	// 只用于SPL/FPT；绘制改到模型之后（V3政策，待原生证）。
+	Water bool
+	Z     float32
 }
 
 // LocalLight为Kaiju XZY世界值；Point时Vector为位置，否则为光线传播方向。
@@ -432,6 +436,9 @@ type EventResourceBinding struct {
 	Texture       AssetKey
 	Splat         EventSplatParams
 	Uber          EventUberParams
+	// R89：SPL/FPT本行Water列别名行（原7646D0水上分支）；无别名或别名行不可画时HasWaterSplat为假，水上不画。
+	WaterSplat    EventSplatParams
+	HasWaterSplat bool
 }
 
 // EventSplatParams取SplatData行与INIT行图集（原762EF0两段key）；颜色为RGBA字节。

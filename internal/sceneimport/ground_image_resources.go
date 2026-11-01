@@ -47,6 +47,8 @@ type GroundImageEntry struct {
 	Color    [4]float32
 	Additive bool
 	Reason   string
+	// R89：单位shadowOnWater（ushr）为真时，原sub_6F64C1E0另建同名同尺寸第二张type0并置AboveWater两位。
+	OnWater bool
 }
 
 type groundImageTexture struct {
@@ -228,6 +230,14 @@ func (g *groundImageResolver) resolve(ordinal uint32, entry UnitItemEntry, v uni
 	e.Size, e.Offset = [2]float32{values[0], values[1]}, [2]float32{values[2], values[3]}
 	if e.Reason == "" && (e.Size[0] <= 0 || e.Size[1] <= 0) {
 		e.Reason = typeID + "的shadowW/H不是正尺寸"
+	}
+	if e.Reason == "" {
+		// 原sub_6F339450读CUnitUI+0x90（shadowOnWater布尔）；建筑与物品不走此路（docs/383 §3）。
+		onWater, err := number("ushr", ui, "shadowOnWater")
+		if err != nil {
+			e.Reason = err.Error()
+		}
+		e.OnWater = onWater != 0
 	}
 	if e.Reason == "" {
 		g.shadow(&e)
@@ -424,5 +434,10 @@ func appendGroundImages(p *Prepared) {
 			}
 		}
 		p.Scene.GroundImages = append(p.Scene.GroundImages, image)
+		if e.OnWater {
+			// 原第二张：同名、同wh／xy、同位置，随后sub_6F76F4E0(1)置0x200与0x400（两参取1为V3读法，待原生证）。
+			image.AboveWater, image.WaterAlpha = true, true
+			p.Scene.GroundImages = append(p.Scene.GroundImages, image)
+		}
 	}
 }

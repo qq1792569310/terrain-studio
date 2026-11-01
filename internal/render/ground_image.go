@@ -29,6 +29,11 @@ type GroundImage struct {
 	Size     [2]float32
 	Color    [4]float32
 	Additive bool
+	// R89：原image flags bit9(0x200)／bit10(0x400)，即SetImageAboveWater两参（work63 §4）。
+	// AboveWater：角点高取max(地形, 水皮+2)（原0x6F740F10），并改到模型之后的pass4（mode2只画此位）。
+	AboveWater bool
+	// WaterAlpha：逐顶点alpha继承该角点水面alpha（原0x6F741330未逐行，V3政策待原生证）。
+	WaterAlpha bool
 }
 
 // 只记目录与上次成功Apply的实际局部重建，不是帧绘制数或显存。
@@ -36,6 +41,8 @@ type GroundImageStats struct {
 	Records, Shadows, Splats, Meshes uint64
 	GeometryCreated, GeometryRetired uint64
 	LastRebuilt                      uint64
+	// R89：AboveWater记录数（水面第二张影子）；无水cell不建网格，不计入Meshes。
+	WaterShadows uint64
 }
 
 // 原type0的Z偏移为+1.0（work63 §5表）；splat无原证，V3沿同值抬离地表避免深度冲突。
@@ -78,22 +85,49 @@ func groundImageCells(t *terrainData, image GroundImage) [4]int {
 }
 
 // 每cell四个独立角点，与普通地表同对角线与同高度，使LEQUAL在抬升后稳定通过。
-func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cells [4]int) ([]rendering.Vertex, []uint32, bounds, error) {
+// w只在AboveWater／WaterAlpha记录使用；无水系统时这类记录不建网格。
+func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cells [4]int, w *groundWater) ([]rendering.Vertex, []uint32, bounds, error) {
 	var vertices []rendering.Vertex
 	var indices []uint32
 	var box bounds
+	if (image.AboveWater || image.WaterAlpha) && w == nil {
+		return nil, nil, box, nil
+	}
 	for y := cells[1]; y < cells[3]; y++ {
 		for x := cells[0]; x < cells[2]; x++ {
+			var water [4]groundWaterCorner
+			if image.AboveWater || image.WaterAlpha {
+				wet := false
+				for ci, c := range corners {
+					var err error
+					if water[ci], err = w.corner(uint32((y+c[1])*int(t.source.Width) + x + c[0])); err != nil {
+						return nil, nil, box, err
+					}
+					wet = wet || water[ci].wet
+				}
+				// V3政策：WaterAlpha沿水面网格的cell集合（任一角湿才画），无水cell的水面alpha按0不建。
+				if image.WaterAlpha && !wet {
+					continue
+				}
+			}
 			base := uint32(len(vertices))
-			for _, c := range corners {
+			for ci, c := range corners {
 				p, err := state.Point(cliff.PointID((y+c[1])*int(t.source.Width) + x + c[0]))
 				if err != nil {
 					return nil, nil, box, err
 				}
-				position := [3]float32{p.Position[0], p.Position[2] + groundImageLift, p.Position[1]}
+				z, alpha := p.Position[2], float32(1)
+				if image.AboveWater {
+					// 原0x6F740F10：Z=max(角点高, 水皮+2.0)，再加type偏移；不判该角水标志。
+					z = max(z, water[ci].z+2)
+				}
+				if image.WaterAlpha {
+					alpha = water[ci].alpha
+				}
+				position := [3]float32{p.Position[0], z + groundImageLift, p.Position[1]}
 				u := (p.Position[0] - image.Min[0]) / image.Size[0]
 				v := 1 - (p.Position[1]-image.Min[1])/image.Size[1]
-				vertices = append(vertices, rendering.Vertex{Position: matrix.Vec3(position), Normal: matrix.Vec3{p.Normal[0], p.Normal[2], p.Normal[1]}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{1, 1, 1, 1}})
+				vertices = append(vertices, rendering.Vertex{Position: matrix.Vec3(position), Normal: matrix.Vec3{p.Normal[0], p.Normal[2], p.Normal[1]}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{1, 1, 1, alpha}})
 				box.add(position)
 			}
 			for _, at := range [6]uint32{0, 2, 1, 2, 3, 1} {
@@ -104,9 +138,9 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 	return vertices, indices, box, nil
 }
 
-func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *groundImageGPU, refs *[]rendering.SceneResourceRef) error {
+func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *groundImageGPU, refs *[]rendering.SceneResourceRef, w *groundWater) error {
 	record.geometry, record.count, record.box = rendering.SceneResourceRef{}, 0, bounds{}
-	vertices, indices, box, err := groundImageMesh(t, state, record.image, record.cells)
+	vertices, indices, box, err := groundImageMesh(t, state, record.image, record.cells, w)
 	if err != nil || len(indices) == 0 {
 		return err
 	}
@@ -121,10 +155,12 @@ func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *
 }
 
 // Open时按当前地形一次建全部网格；影子不入checkpoint／保存写集，恢复由冷目录与终态地形重建。
+// R89：须在水系统建好之后调用，水面影子按s.water取水皮与水面alpha。
 func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]rendering.SceneResourceRef) error {
 	if len(input) == 0 {
 		return nil
 	}
+	w := newGroundWater(s.water, s.terrain, nil)
 	g := &groundImageData{records: make([]groundImageGPU, len(input))}
 	for n, image := range input {
 		if image.Kind != GroundImageShadow && image.Kind != GroundImageSplat {
@@ -145,13 +181,16 @@ func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]r
 		}
 		record := &g.records[n]
 		record.image, record.cells = image, groundImageCells(s.terrain, image)
-		if err := r.buildGroundImage(s.terrain, s.terrain.state, record, refs); err != nil {
+		if err := r.buildGroundImage(s.terrain, s.terrain.state, record, refs, w); err != nil {
 			return err
 		}
 		if image.Kind == GroundImageShadow {
 			g.stats.Shadows++
 		} else {
 			g.stats.Splats++
+		}
+		if image.AboveWater {
+			g.stats.WaterShadows++
 		}
 		if record.geometry.Valid() {
 			g.stats.Meshes++
@@ -192,7 +231,8 @@ func groundImageDirty(t *terrainData, patch cliff.HeightPatch, points []TerrainP
 }
 
 // 只重建与变化cell相交的记录；候选几何在发布前全部创建，失败由调用方整体退休。
-func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef) (*groundImagePatch, error) {
+// w为候选地形的水面视图（水位与水标志都在角点7B内，改动经dirty同样覆盖水面影子）。
+func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef, w *groundWater) (*groundImagePatch, error) {
 	g := s.groundImages
 	if g == nil {
 		return nil, nil
@@ -223,7 +263,7 @@ func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[i
 		}
 		record := g.records[n]
 		before := record.geometry.Valid()
-		if err := r.buildGroundImage(s.terrain, next, &record, refs); err != nil {
+		if err := r.buildGroundImage(s.terrain, next, &record, refs, w); err != nil {
 			return nil, err
 		}
 		if record.geometry.Valid() {
@@ -260,14 +300,24 @@ func (g *groundImageData) commit(p *groundImagePatch) []rendering.SceneResourceR
 	return retired
 }
 
+// 原pass3以mode1只画无0x200的记录；AboveWater记录留给appendWaterGroundImages。
 func (r *Renderer) appendGroundImages(pass *rendering.ScenePassPacket, kind GroundImageKind, vp [16]float32) error {
+	return r.appendGroundImageRuns(pass, vp, func(image GroundImage) bool { return image.Kind == kind && !image.AboveWater })
+}
+
+// R89：原pass4（模型批之后）以mode2只画带0x200的记录，即水面第二张影子画在水面与模型之上。
+func (r *Renderer) appendWaterGroundImages(pass *rendering.ScenePassPacket) error {
+	return r.appendGroundImageRuns(pass, multiply(r.view.Projection, r.view.View), func(image GroundImage) bool { return image.AboveWater })
+}
+
+func (r *Renderer) appendGroundImageRuns(pass *rendering.ScenePassPacket, vp [16]float32, accept func(GroundImage) bool) error {
 	g := r.scene.groundImages
 	if g == nil {
 		return nil
 	}
 	for n := range g.records {
 		record := &g.records[n]
-		if record.image.Kind != kind || !record.geometry.Valid() || !visible(record.box, vp) {
+		if !accept(record.image) || !record.geometry.Valid() || !visible(record.box, vp) {
 			continue
 		}
 		pipeline := r.target.groundImagePipelines[0]
@@ -291,8 +341,13 @@ func (r *Renderer) appendGroundImages(pass *rendering.ScenePassPacket, kind Grou
 	return nil
 }
 
-// 贴地图沿地表vertex（逐顶点地形光与雾），独立fragment；不写深度、LEQUAL、双面。
-func (r *Renderer) buildGroundImagePipelines(out *viewGPU, vs []byte, layout []rendering.SceneBindingLayout) error {
+// 贴地图沿地表光照与雾，独立fragment；不写深度、LEQUAL、双面。
+// R89起vertex改用groundimage.vert（=terrain.vert另透传顶点alpha），白顶点色时结果不变；参数vs不再使用。
+func (r *Renderer) buildGroundImagePipelines(out *viewGPU, _ []byte, layout []rendering.SceneBindingLayout) error {
+	vs, err := shader("groundimage.vert")
+	if err != nil {
+		return err
+	}
 	fs, err := shader("groundimage.frag")
 	if err != nil {
 		return err
