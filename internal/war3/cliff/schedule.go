@@ -955,7 +955,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			// 冷建的两棵调度页不删目录；Topo后仅set改值，页与票据容量不变。
 			// resident每笔从nil累积，空时无旧cap；Stage只需按实际新旧cap修正。
 			stage.rebuildMemory()
-			stage.memory.owned = n.memory.owned - uint64(cap(root.resident))*4 + uint64(cap(frozen.resident))*4
+			stage.memory.owned = n.memory.owned - sliceAllocation(root.resident).bytes + sliceAllocation(frozen.resident).bytes
 			stage.sealKeys()
 			liveBound += freezeOwned
 		} else if e := sealM(stage, n); e != nil {
