@@ -70,7 +70,7 @@
 | 项 | 状态 | 原文 |
 |---|---|---|
 | 5张真实地图打不开或不出帧：F177E9C7、0D736B6F、4913CAE9、87D32F77、3F515EEB（R86草稿已把3F515EEB定位为64KiB分配粒度把小网格放大约13.5倍，打包后能出帧，不需改kaiju） | R86进行中，未并入 | [施工表](CONSTRUCTION-PLAN.md)“阶段”行 |
-| DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87进行中 | [R83 §6](R83-VISUAL-CHECK.md) |
+| DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87已并入（cef466a），静置不再空维护；票据去重表固定32768槽的上限由R87b修 | [R87](R87-IDLE-MAINTENANCE-PLAN.md) |
 | 水面影子、splat水面分支与FPT地表门、跨崖坡贴地 | R89进行中 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R84 E13](R84-VISUAL-EVENTS-PLAN.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
 | 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画（真实资源0命中） | 未排期 | [R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md) |
