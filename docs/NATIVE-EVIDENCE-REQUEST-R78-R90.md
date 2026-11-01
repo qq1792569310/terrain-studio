@@ -122,7 +122,7 @@
 |---|---|---|
 | 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
 | 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
-| 是否静态执行war3map.j里的JASS初始化状态（SetTimeOfDay、SetTerrainFogEx、SetDayNightModels、SetWaterBaseColor等），R85b提出 | 待用户定。根的建议：暂不做。V3的terrain.view按显式小时与雾预览；WE生成的main()里这些调用本身来自w3i，V3已直接读w3i；脚本在触发器里改写的情况静态扫描也取不准。天空例外，因为w3i没有天空字段，R85b已静态取第一个SetSkyModel | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
+| 小时、雾、裁剪距离等显示项（R85b提出：是否静态执行war3map.j里的JASS初始化状态，如SetTimeOfDay、SetTerrainFogEx） | 用户定：V3要的是渲染，这些都应该是可调整项，不是定死项；默认正午、不显示雾、远裁剪距离30000。不静态执行JASS初始化状态。由R85c实现 | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
 | LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画）。柱面公告板实现未并入，保存在分支codex/r88c-lockz（123c947），按P1判定取用 | §1 P1、§2 C1 |
 
 ## 7. 交付
