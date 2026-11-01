@@ -16,11 +16,16 @@ type pre2GeometryRef struct {
 	ref   rendering.SceneResourceRef
 	bytes uint64
 	count uint32
+	first uint32 // R86b：PRE2整页合并几何内本draw的首索引；其它族单独几何恒为0。
 }
 
 // 页只在CPU归还且真实GPU完成后复用；每个旧packet的quad与绑定均保独立引用。
+// R86b：粒子每帧运动使draw hash几乎全换，逐draw登记每帧上千次vkAllocateMemory；
+// 改为本页全部draw合成一份几何（索引按页内顶点基址改写，pre2.vert不读gl_VertexIndex），
+// 同一draw集合原样复用，否则整页换新。
 func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error {
 	needed := make(map[AssetKey]*pre2Draw)
+	var order []*pre2Draw
 	var newBytes uint64
 	for _, q := range f.q24 {
 		d := q.pre2
@@ -31,13 +36,22 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 			continue
 		}
 		needed[d.hash] = d
-		if _, ok := page.pre2Geometry[d.hash]; !ok {
-			n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-			if n > pre2RenderByteLimit || newBytes > pre2RenderByteLimit-n {
-				return ErrCaptureLimit
-			}
-			newBytes += n
+		order = append(order, d)
+		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
+		if n > pre2RenderByteLimit || newBytes > pre2RenderByteLimit-n {
+			return ErrCaptureLimit
 		}
+		newBytes += n
+	}
+	reuse := len(needed) == len(page.pre2Geometry)
+	for key := range needed {
+		if _, ok := page.pre2Geometry[key]; !ok {
+			reuse = false
+			break
+		}
+	}
+	if reuse {
+		newBytes = 0
 	}
 	if held := r.pre2HeldBytes(); held > pre2RenderByteLimit || newBytes > pre2RenderByteLimit-held {
 		return fmt.Errorf("%w：PRE2旧flight与完整GPU资源峰值", ErrUnsupported)
@@ -57,30 +71,40 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 			delete(page.pre2Bindings, key)
 		}
 	}
-	for key, g := range page.pre2Geometry {
-		if _, ok := needed[key]; !ok {
-			if err := r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
-				return err
-			}
-			page.pre2Bytes -= g.bytes
-			delete(page.pre2Geometry, key)
-		}
+	if reuse {
+		return nil
 	}
-	// 按已冻结q24顺序分配；不受map遍历顺序影响。
-	for _, q := range f.q24 {
-		d := q.pre2
-		if d == nil || len(d.indices) == 0 {
-			continue
-		}
-		if _, ok := page.pre2Geometry[d.hash]; ok {
-			continue
-		}
-		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/pre2/%x", d.hash), d.vertices, d.indices)
-		if err != nil {
+	// 整页几何共用一个Ref，任取一项退休即退休整页。
+	for _, g := range page.pre2Geometry {
+		if err := r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
 			return err
 		}
+		break
+	}
+	clear(page.pre2Geometry)
+	page.pre2Bytes = 0
+	if len(order) == 0 {
+		return nil
+	}
+	// 按已冻结q24顺序拼接；不受map遍历顺序影响。
+	var vertices []rendering.Vertex
+	var indices []uint32
+	firsts := make([]uint32, len(order))
+	for i, d := range order {
+		base := uint32(len(vertices))
+		firsts[i] = uint32(len(indices))
+		vertices = append(vertices, d.vertices...)
+		for _, at := range d.indices {
+			indices = append(indices, base+at)
+		}
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/pre2-page/%x", order[0].hash), vertices, indices)
+	if err != nil {
+		return err
+	}
+	for i, d := range order {
 		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-		page.pre2Geometry[d.hash] = pre2GeometryRef{ref, n, uint32(len(d.indices))}
+		page.pre2Geometry[d.hash] = pre2GeometryRef{ref: ref, bytes: n, count: uint32(len(d.indices)), first: firsts[i]}
 		page.pre2Bytes += n
 	}
 	return nil
@@ -169,6 +193,6 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 	for i, v := range f.normalWorld {
 		binary.LittleEndian.PutUint32(push[80+i*4:], math.Float32bits(v))
 	}
-	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	return nil
 }

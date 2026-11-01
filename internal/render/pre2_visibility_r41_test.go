@@ -483,7 +483,7 @@ func R41TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R41Visi
 			}
 			v.Geometry = g.ref
 			for _, run := range p.Passes[0].Runs {
-				if run.Geometry == g.ref {
+				if run.Geometry == g.ref && run.FirstIndex == g.first {
 					if v.Run != nil {
 						return out, ErrConflict
 					}

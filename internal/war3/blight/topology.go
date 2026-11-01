@@ -267,10 +267,11 @@ func OwnedUnionBytes(states []*State) (uint64, error) {
 	runtime.KeepAlive(states)
 	return o.total, nil
 }
+
+// R86b：前后一对最多两份meta根与两份块根，去重工作区只随布局定，不再按固定OwnedUnionWorkspaceBytes拒绝。
+// 原门对193×193图（2304块/37249点）冷维护COW块表后实为2×(2304×10+64)×64+(146×4+64)×64+512≈2.9MB，
+// 超2MiB即返回哨兵，编辑侧报“历史容量不足”，整图首帧不出（0F3A5842、C39F6F4C）。
 func NewOwnedBytes(before, after *State) uint64 {
-	if ownershipWorkspace([]*State{before, after}) > OwnedUnionWorkspaceBytes {
-		return ^uint64(0)
-	}
 	o := blightOwnership{seen: map[ownedPart]bool{}, nodes: map[uintptr]bool{}}
 	walkBlightState(&o, before, false)
 	walkBlightState(&o, after, true)

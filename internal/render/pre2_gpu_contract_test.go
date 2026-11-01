@@ -27,7 +27,7 @@ func R13TestInspectPacket(t testing.TB, r *Renderer, p rendering.SceneFramePacke
 		}
 		found := false
 		for _, run := range p.Passes[0].Runs {
-			if run.Geometry == g.ref && run.IndexCount == uint32(len(d.indices)) {
+			if run.Geometry == g.ref && run.FirstIndex == g.first && run.IndexCount == uint32(len(d.indices)) {
 				found = true
 				break
 			}
