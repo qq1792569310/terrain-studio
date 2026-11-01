@@ -1,6 +1,6 @@
 # R86o：地图加载与纹理内存
 
-2026-11-02。用户继续加载专项并补充War3实开同图约增加200MB的参考；该值不是V3新硬限。基线正式产品为`2e5a086`，维护／诊断来源`1ab2b1432edfb530f38778b486716d99f292759b`；本批已授权完整实现，待根集中验收，无新验证或性能通过结论。其它覆盖路线与worktree保持暂停，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。用户继续加载专项并补充War3实开同图约增加200MB的参考；该值不是V3新硬限。基线产品`2e5a086`／诊断`1ab2b14`，本轮实际构建`e83501a7452bf53b67eea7b37d4e2dc02962cb69`。纹理待登记副本优化已过限定验证，内存下降、正式加载时长未改善；结果见[限定验收](ACCEPTANCE-R86o-MEMORY-LOAD.md)，不表述整体目标完成。其它覆盖路线与worktree保持暂停，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 基线与口径
 
@@ -16,7 +16,7 @@ empty是在观察服务就绪时即测，尚未单独等所有GPU初始化；其
 
 [loaded-flat](../tmp/r86o-memory-load-20261102/loaded-flat.txt)／[loaded-cum](../tmp/r86o-memory-load-20261102/loaded-cum.txt)的inuse_space总1081.07MiB，jpegToRGBA413.49MiB、FW CreateTexture373.86MiB合计72.83%，优先追这两处的实际来源与副本；cloneClassicGeometry17.53MiB非本轮优先。重开采样1083.48MiB、Go live约1.171GB，与首次接近，不能据单次差额判泄漏；累计调用栈与flat也不重复相加，不预报可释放全部采样字节。
 
-## 完整实现合同（已授权完整实现，待根集中验收）
+## 完整实现合同（本轮限定副本优化已验）
 
 以[B稿最上“最终审定候选”](../tmp/r86o-memory-load-20261102/b-plan.md#最终审定候选内联所有权标记与原位纹理目录)取代其历史草案；[C源证](../tmp/r86o-memory-load-20261102/c-plan.md)只支持成功出口与共享正文事实，不纳CPU纹理共享提案。[真实inventory](../tmp/r86o-memory-load-20261102/profiles-texture-r0/texture-import-r0.jsonl)为646 keys／443,619,652像素字节，其中modelSampler455 keys／376,990,940字节；跨wrap重复仅524,284字节，99次已有key重复decode约42MB也暂不纳。停止低占比几何／PRE2候选，先做最大FW登记副本；不预报373MiB必省。
 
@@ -35,7 +35,7 @@ B把原`sourceTextures map[AssetKey]bool`原位改为`map[AssetKey]TextureAsset`
 | B | `internal/render/types.go`、`internal/render/model_material.go`、`internal/render/renderer.go`、`internal/render/resources.go`、`internal/render/model_pages.go`、`internal/render/sky.go`、`internal/render/pre2_material.go`、`internal/render/ribbon_material.go`、`internal/render/terrain_shade.go`、`internal/render/cliff_recovery.go` |
 | C | `internal/sceneimport/import.go` |
 
-B测试仅新增`internal/render/model_texture_lazy_r86o_test.go`及适配既有`internal/render/renderer_r3_gpu_test.go`、`internal/render/renderer_r16_gpu_test.go`、`internal/render/ribbon_gpu_contract_test.go`；最后一份仅补R16 G00／G01真实非空PRE2 q24、有效ref与对应Run断言。C不新增测试或reflect标记镜像测试。维护仅本计划、`docs/CONSTRUCTION-PLAN.md`、`docs/INTERFACES.md`、`docs/EDIT-SAVE-DEPENDENCIES.md`；合计11产品／4测试／4文档。不单独提交计划，与完整实现一起保存第一检查点；B／C已获授权完整实现并READY，owner仅gofmt，未编译或运行函数／产品，待根集中验收。
+B测试仅新增`internal/render/model_texture_lazy_r86o_test.go`及适配既有`internal/render/renderer_r3_gpu_test.go`、`internal/render/renderer_r16_gpu_test.go`、`internal/render/ribbon_gpu_contract_test.go`；最后一份仅补R16 G00／G01真实非空PRE2 q24、有效ref与对应Run断言。C不新增测试或reflect标记镜像测试。实施为11产品／4测试／4合同文档，与完整实现一起保存第一检查点；owner仅gofmt，根随后集中验证，实际来源与结果见末节及限定验收。当前收口只维护本计划、施工表与新增验收报告，接口合同未变。
 
 ## 直接验证与实测
 
@@ -61,4 +61,12 @@ R16本次输出根随`app.Version`（0.17.52），原0.17.0封存输入与mtime�
 
 根新同源产物按同一空窗口→map口径采自然Windows与诊断GC后Go heap／pprof，分别评价；核冷首帧、首次转相机触达先前未登记资源、同进程重开与两PNG。原图Save0，不预填内存／墙钟收益。完整实现后owner仅一次off gofmt，不类型编译、函数或产品；根统一CPU／race＋两GPU。
 
-本轮`tmp/r86o-memory-load-20261102/`上限64MiB。当前owner只维护四文档，不运行Go／测试／产品／Git，不清理、派生或触及config／文件hash／原PE新采；其它覆盖路线与worktree保持暂停。
+## 2026-11-02限定结果与下一步
+
+实际源`e83501a`：11完整父CPU／race与R3／R16两GPU完整父全部通过；正式构建成功。首次Windows统一取loaded.windowsBeforeGC：WorkingSet2,807,832,576→1,977,995,264、Private3,310,616,576→2,532,888,576字节；GC后Go live1,129,914,000→807,094,664。FW待登记拷贝堆采样373.86→60.86MiB，after JPEG仍402.86MiB，不相加不同口径或把诊断GC当产品优化。
+
+诊断冷首帧41.625→38.203秒／重开47.703→50.031秒；正式新PID270744冷41.547／重开48.344秒，对上一正式38.593／45.875未改善。正式新Doc／新帧、首次相机rev2远景与三个PNG已记录，根看cold／far，Save0、产品保持可见。根源记录`?? nul`无产品diff，后置维护不替构建源；命令、结果及未跑范围见[限定验收](ACCEPTANCE-R86o-MEMORY-LOAD.md)。
+
+本轮只收口纹理待登记副本优化，未达用户200MB参考或加载速度目标。下一步候选仅压缩保留模型BLP1-JPEG与cliff账集合CPU，尚未审定／授产品，不列已实现。其它覆盖路线与worktree保持暂停。
+
+本轮`tmp/r86o-memory-load-20261102/`上限64MiB。本次owner只维护计划／当前表／验收报告，不运行Go／测试／产品／Git，不清理、派生或触及config／文件hash／原PE新采。
