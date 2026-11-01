@@ -10,8 +10,8 @@
 
 | 条目 | 回传结论 | V3处置 |
 |---|---|---|
-| P1／C1 LockZ | `6F77EA10`算术不出NaN：docs/261漏读了`mulss`前`movaps`保存的副本（Hex-Rays塌缩），源向量实为(−vx,+vy,0)，水平长h≠0时得绕Z的单位正交基，第三列(0,0,1)，严格柱面。但输入`ctx+0x4C`的写点都在`sub_6F77BE30`内，该函数全镜像零引用，静态不可达；若确无注册，输入恒0、h＝0、NaN不画 | 不改：按用户裁决等P1。定性由“未实现的退化路径”改为“输入源死代码”。原机只需在`0x6F77EA10`入口读`[ecx]..[ecx+8]`：非零则改柱面基（先核r88c列序与符号是否等于batch01 §1.2，R88d做），全零则维持不画 |
-| P5／C2、C3 | 三条路径（`CWeatherEmitter_ctor`、`sub_6F13E0F0`、`sub_6F77ECE0`）都做度→弧度；`[ebp-0x28]`就是lati/long散布向量，bit9（0x200）置位时不乘`+0x198`姿态矩阵；docs/387、388错。另：`sub_6F13E0F0`在源flags 0x20000未置位时经度取2π | V3现状正确，R88d补守护测试 |
+| P1／C1 LockZ | `6F77EA10`算术不出NaN：docs/261漏读了`mulss`前`movaps`保存的副本（Hex-Rays塌缩），源向量实为(−vx,+vy,0)，水平长h≠0时得绕Z的单位正交基，第三列(0,0,1)，严格柱面。但输入`ctx+0x4C`的写点都在`sub_6F77BE30`内，该函数全镜像零引用，静态不可达；若确无注册，输入恒0、h＝0、NaN不画 | 不改：按用户裁决等P1。定性由“未实现的退化路径”改为“输入源死代码”。原机在`0x6F77EA10`入口读`[ecx]..[ecx+8]`：非零则改柱面基，全零则维持不画。R88d核对：r88c只在“M的三行即三轴且原生v＝相机方向”时与batch01 §1.2全同，v取反差180°，按列取轴则左右镜像，P1须同帧记相机eye／target与返回后栈顶48字节。另：Billboarded（`0x6F77E5A0`）读同一`ctx+0x4C`，若该槽恒为0，Billboarded也应NaN不画，与Billboarded部件常见可见不符，说明该槽运行期很可能有静态没扫到的写者；P1请在`0x6F77E5A0`读一个Billboarded节点作对照，研究员补扫`movss`以外的写法 |
+| P5／C2、C3 | 三条路径（`CWeatherEmitter_ctor`、`sub_6F13E0F0`、`sub_6F77ECE0`）都做度→弧度；`[ebp-0x28]`就是lati/long散布向量，bit9（0x200）置位时不乘`+0x198`姿态矩阵；docs/387、388错。另：`sub_6F13E0F0`在源flags 0x20000未置位时经度取2π | V3现状正确；π/180、2π经度与PRE2 bit9已有测试，R88d补天气bit9不乘姿态矩阵的测试 |
 | C13 | 水面draw前调`GxLights_ApplyForTerrainChunk` | R89d已按此改；`D3DRS_AMBIENT`仍缺 |
 | C14／R78第3条 | `gx_bind_layer_texture2`内无按记录的混合分支，`Gx_SetLayerParam`第2参恒白；层8/9/13到D3D9状态的映射在运行期设备虚表后，静态不可达 | ubersplat BlendMode仍按V3政策，待原机抓状态 |
 | C15 | `water_build_layer_mesh`判据是四角任一满足`+12` bit4且水深过阈值就建完整quad；496:241错 | V3现状正确，撤回“多一圈淡水边”的预案 |
@@ -21,18 +21,18 @@
 | 手册核对4 | `terrain_chunk_init_rec`的A[+0x38/+0x3C]取chunk覆盖区域的起始角点，不是盒心（最多差约256） | R89g改采样点 |
 | 手册核对5 | Game水面颜色只有两段：构建期深度LUT（`CTerrain+0x328`）与绘制期全局水色（`+0x324`），没有ObjectLUT，ObjectLUT属KKWE；过深色`+0x724`与`+0x728`／`+0x72C`是`sub_6F706CB0`读档写入的字段，代码不约束其等于LUT[255] | R89g从渲染路径去掉ObjectLUT（KKWE阶段如需再按KKWE加回）；过深色核V3取值是否与原生同源 |
 | 手册核对6 | 角点`+12`：分配时`&0xD6`清bit3；全镜像无`or`置位，地形簇内无按位测试（只查了or／and／test形式） | R89g去掉special覆盖角点Z＋20（只有KKWE的5F2DF0置该位） |
-| 手册核对7 | `agent_applyZ_alongPath`取`Z_getSurface_maxTerrainWater` | R88d把步行单位Z改为max(地形,水面) |
-| 手册核对9 | 参考方向是eval ctx `+0x4C`的vec3；`sub_6F77C9D0`为a5＝cross(a1,a4)，a4＝(−dy,dx,0)归一，a1含dz且不归一，Billboarded随俯仰倾斜 | R88d核MAIN flags&8分支 |
+| 手册核对7 | `agent_applyZ_alongPath`取`Z_getSurface_maxTerrainWater` | R88d已改（78dedfb）：除地上物品外所有单位取max(地形,水面)，建筑与未知移动类型同改（V3政策）；水面仍取所在格湿角最高静水面，`Z_getSurface_maxTerrainWater`逐点算式与第三参待原生证 |
+| 手册核对9 | 参考方向是eval ctx `+0x4C`的vec3；`sub_6F77C9D0`为a5＝cross(a1,a4)，a4＝(−dy,dx,0)归一，a1含dz且不归一，Billboarded随俯仰倾斜 | R88d核对：MAIN flags&8分支与`sub_6F77C9D0`同构，不改 |
 | 手册核对10 | `world_render_pass`共21次（缺16）＋2次`rq_flush_all`，顺序0,1,13,19,9,2,3,8,17,14,5,10,12,11,4,7,6,20,15,18,21 | 与R85b普查一致，不改 |
 | R78第1条 | 建筑影子是独立纹理`ReplaceableTextures\Shadows\<name>`加记录，几何按32单位子格±1 stamp进共享影子图`CTerrain+0x240`（与`shadow_build_map`同图同编码）；宽或高为0不画；anchor为子格单位；灰度按该子格投射计数，无LUT、无ShadowImageColor | 单个建筑影子与V3所用固定bshd单层shade同档；与树影重叠处原生累加计数、V3按层叠加，记为小偏差，不改 |
 | R78第2条 | ubersplat＝image type 4，与splat同系统；Scale为半边长；颜色起→中→终两段插值，时长按1/256定点；`Terrain_Image_AllocInit`只分配槽；顶点构建`sub_6F740F10`按size/128分cell，Z直接取`CTerrain+0xE4`格记录`+0x18` | 半边长、逐cell贴地与V3一致；静态Middle与+1抬升仍是V3政策。batch09只给出该函数一条Z路径，与work63“水皮max、type偏移”的说法待研究员对齐；pause／decay与非建筑单位未查 |
-| R79第5条 | `sub_6F199E10`恒返回1.0 | R88d核V3同值 |
+| R79第5条 | `sub_6F199E10`恒返回1.0 | R88d核对：PREM、PRE2 Density与天气EmissionQuality均为1，不改 |
 | R81第2条 | `CMaterial_CreateFromLayers`对TextureID无边界检查，越界读相邻内存当句柄，不跳过该层 | 原生是未定义行为，V3维持1×1白 |
 | R81第3条 | NRMS计数0时不分配不读，描述符{0,null}；模型顶点格式id是per-object字段，6种格式步长24—44逐4递增，不按有无法线区分 | 渲染侧仍开，V3不改 |
-| R84第1条 | `Track_AdvanceWithLoop`以`a5>=轨道长`判跨圈（含端点）；一帧最多回调一次，循环轨道过冲钳到末尾；轨道时间为整数帧，全局时钟为毫秒，全局时间缩放1.0；seek经绝对时间入口`sub_6F77A4F0`变成大delta，同样只触发一次 | R88d核V3事件触发 |
+| R84第1条 | `Track_AdvanceWithLoop`以`a5>=轨道长`判跨圈（含端点）；一帧最多回调一次，循环轨道过冲钳到末尾；轨道时间为整数帧，全局时钟为毫秒，全局时间缩放1.0；seek经绝对时间入口`sub_6F77A4F0`变成大delta，同样只触发一次 | R88d核对：序列层（含端点、一帧一次）与V3一致，不改。batch06把轨道记录`[12]` bit0注为“循环标志”，按MDX SEQS它是NonLooping（钳到末尾的是非循环序列，循环序列取模），请研究员确认；逐事件键区间判定与seek补发证据未覆盖，V3保持现状 |
 | R89第1条 | `sub_6F741330`：bit7写RGB；bit9与bit10同时置位才写alpha，只写第4字节，按顶点所在cell取水深查深度LUT调制；取不到水面量不写 | R89g核V3水上影子alpha |
 
-仍需原机：P1入口`[ecx]`；role 8/1/6/4纹理；`+0x724`／`+0x728`／`+0x72C`实际值；水面与天空DIP时的`D3DRS_AMBIENT`；层8/9/13的D3D9状态；NRMS缺失时的顶点法线；ubersplat pause／decay与非建筑单位。§1 P2—P4、§4 Q01—Q15与§3其余条目本次未覆盖。
+仍需原机：P1入口`[ecx]`；role 8/1/6/4纹理；`+0x724`／`+0x728`／`+0x72C`实际值；水面与天空DIP时的`D3DRS_AMBIENT`；层8/9/13的D3D9状态；NRMS缺失时的顶点法线；ubersplat pause／decay与非建筑单位；`ctx+0x4C`的运行期写者（原机读或补扫，见P1行）；单位水面逐点算式；逐事件键区间判定与seek补发。§1 P2—P4、§4 Q01—Q15与§3其余条目本次未覆盖。
 
 ## 1. 优先查
 
