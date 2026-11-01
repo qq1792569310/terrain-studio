@@ -69,7 +69,7 @@
 
 | 项 | 状态 | 原文 |
 |---|---|---|
-| 5张真实地图打不开或不出帧：F177E9C7、0D736B6F、4913CAE9、87D32F77、3F515EEB（R86草稿已把3F515EEB定位为64KiB分配粒度把小网格放大约13.5倍，打包后能出帧，不需改kaiju） | R86进行中，未并入 | [施工表](CONSTRUCTION-PLAN.md)“阶段”行 |
+| 5张真实地图打不开或不出帧：F177E9C7、0D736B6F、4913CAE9、87D32F77、3F515EEB（3F515EEB是驱动64KiB分配粒度把首帧小网格取整到8818MiB，地表小网格拼进共享页后出帧，不需改kaiju） | R86已并入（9a9c7ed）；F177E9C7水面未画、pre2粒子几何未打包由R86b接着做 | [R86](R86-OPEN-BUDGET-PLAN.md) |
 | DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87已并入（cef466a），静置不再空维护；票据去重表固定32768槽的上限由R87b修 | [R87](R87-IDLE-MAINTENANCE-PLAN.md) |
 | 水面影子、splat水面分支与FPT地表门、跨崖坡贴地 | R89进行中 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R84 E13](R84-VISUAL-EVENTS-PLAN.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
