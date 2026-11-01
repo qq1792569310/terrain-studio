@@ -180,6 +180,24 @@ C原`sampleDNC(model,hour,scaled,day)`为Legacy薄入口，私有`sampleDNCSourc
 
 同Doc重准备仍比较完整source／各定义Info及源顺序，宿主保clock clone／tail与对象代；组scratch不入Save，原作者写集／同EXE冷开沿现链。九旧scene只机械更新当前v7字面／说明，R49补拒旧v6且保历史对照，无新C主或接口。[0.17.43限定验收](ACCEPTANCE-0.17.43.md)记录此合同的实际来源与消费范围，并保GPU函数通过／运行器后处理失败的区别；阶段只见施工表，不外推完整视觉。
 
+## R85d 地图雾取值、光照与地图天气开关合同
+
+[R85d计划](R85d-MAP-DISPLAY-PLAN.md)在R85c之上：
+
+- **地图雾取值（V3政策，待原生证）。** w3i勾选地形雾（`w3i.HasTerrainFog`）时，`MapFog`取w3i五值，`MapFogOrigin="w3i"`：
+  - FogStyle 0／1／2对应Linear／Exp／Exp2；
+  - Start、End、Density原值；
+  - 颜色为FogBGRA的B、G、R字节÷255，与WE在main生成的`SetTerrainFogEx`一致。
+
+  否则取TerrainZFog链，`MapFogOrigin="TerrainZFog"`。取不到时开图照常：`MapFogOrigin`为空，记`Unsupported{TypeID:"MapFog"}`；只有`FogSource="map"`报错，none／custom照常。
+- **光照。** `TerrainViewControl.Lighting *bool`接`EnvironmentState.LightingEnabled`，默认开，沿环境CAS和位型no-op。
+- **地图天气。** `TerrainViewControl.ShowMapWeather *bool`，默认关，只能单独提交，不推进环境版本，推进Simulation版本。
+  - 打开时按`Prepared.MapWeather`经现有天气运行态Add＋Enable：w3i全图天气用w3e整图矩形排在前，w3r区域天气按文件序。
+  - 宿主开门、呈现全部格、owner自动步进。私有种子按（条目序号，发射器序号）固定派生。
+  - 关闭时移除这些区域，恢复打开前的宿主输入。
+  - 天气系统未初始化时由它以EmptyPoolSeed 0、纹理相对质量0建立，之后显式`weather`命令不再接受Initial。
+- **读面。** TerrainView增`MapFogOrigin`、`Lighting`、`MapWeatherCount`、`ShowMapWeather`；Weather增`MapWeatherShown`。显式`weather`命令语义不变。
+
 ## R85c 显示项默认值与调法合同
 
 [R85c计划](R85c-VIEW-CONTROLS-PLAN.md)按用户裁决：V3要的是渲染，小时、雾、天空、裁剪距离都是可调显示项。开图默认是12时、无雾、显示地图自身天空（未设天空为黑）、远裁剪30000；不静态执行war3map.j的JASS初始化状态。
