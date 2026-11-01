@@ -118,6 +118,28 @@ func TestR87cMemoryUnionMatchesMapWalk(t *testing.T) {
 			t.Fatal("复用census绕过少付拒绝", i, got)
 		}
 	}
+	for i, c := range []struct {
+		states []*State
+		before *State
+	}{
+		{[]*State{a, b, a}, b},
+		{[]*State{small, b, small}, a},
+		{[]*State{small, small}, small},
+	} {
+		exclude := []*State{c.before}
+		census, entries := memoryUnionReceipts(c.states, exclude)
+		count, slots := census.count, len(census.slots)
+		grant := scheduleMemoryUnionQuote(entries, uint64(slots), len(c.states))
+		owned, live := scheduleMemoryUnionWithReceipts(c.states, c.before, census, entries, grant)
+		wantOwned := r87cUnionOracle(c.states[:1], nil)
+		wantLive := r87cUnionOracle(c.states, exclude)
+		if owned != wantOwned || live != wantLive || census.count != count || len(census.slots) != slots {
+			t.Fatal("联合量测与独立单根/排除并集不同", i, owned, wantOwned, live, wantLive)
+		}
+		if owned, live := scheduleMemoryUnionWithReceipts(c.states, c.before, census, entries, grant-1); owned != ^uint64(0) || live != ^uint64(0) {
+			t.Fatal("联合量测少付一字节仍通过", i, owned, live)
+		}
+	}
 	runtime.KeepAlive(bodies)
 	runtime.KeepAlive(shared)
 }

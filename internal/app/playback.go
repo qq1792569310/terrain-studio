@@ -306,21 +306,32 @@ func (c *Controller) advanceModels(now time.Time) error {
 	c.mu.RLock()
 	r := c.renderer
 	c.mu.RUnlock()
-	fatal, pending := false, false
+	fatal, pending, scopeReady := false, false, true
 	if r != nil {
 		s := r.Status()
 		fatal = s.LastError != nil && s.LastError.RecoverRequired
 		pending = s.PresentationPending
+		scopeReady = r.TerrainScopeReady()
 	}
 	c.mu.Lock()
-	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending
+	bootstrapWaiting := c.loading && c.bootstrapJob != "" && !scopeReady
+	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending || bootstrapWaiting
+	if bootstrapWaiting && c.playback != nil {
+		// 初始地形尚不能显示时只换wall基点；模型和水均不补加载时长。
+		c.playback.installed(now)
+	}
 	var err error
 	if c.runtime != nil && c.fx != nil && c.playback != nil {
 		stamp := mdx.PRE2ClockStamp{DocID: c.fx.docID, Revision: c.fx.revision, TerrainOrder: c.fx.terrainOrder, SimulationRevision: c.playback.revision, SampleSerial: c.playback.lastSerial, CameraRevision: c.camera.Revision}
 		paused := frozen || c.playback.paused
 		fx := c.fx
 		c.mu.Unlock()
-		err = c.runtime.globalStep(c.ctx, now, paused, stamp)
+		if bootstrapWaiting {
+			err = c.runtime.rebaseBootstrapClock(c.ctx, fx, now)
+		}
+		if err == nil {
+			err = c.runtime.globalStep(c.ctx, now, paused, stamp)
+		}
 		if err != nil {
 			err = fmt.Errorf("效果全局步进 globalStep 阶段：%w", err)
 		}
@@ -355,6 +366,7 @@ func (c *Controller) prepareModelFrame() error {
 		candidate.water = clock.water.clone()
 		now := c.ownerNow
 		fx := c.fx
+		bootstrapLoading := c.loading && c.bootstrapJob != ""
 		var dncEnvironment render.EnvironmentState
 		if c.prepared != nil {
 			dncEnvironment = c.prepared.Scene.Environment
@@ -365,12 +377,13 @@ func (c *Controller) prepareModelFrame() error {
 			return dncWorkErr
 		}
 		status := r.Status()
-		frozen := status.PresentationPending || status.LastError != nil && status.LastError.RecoverRequired
+		scopeReady := r.TerrainScopeReady()
+		frozen := status.PresentationPending || status.LastError != nil && status.LastError.RecoverRequired || bootstrapLoading && !scopeReady
 		if err := candidate.advance(now, frozen); err != nil {
 			return err
 		}
 		// 本attempt只用renderer已接纳的View；并发期望相机留待下一tick的SetView。
-		input, effects, deferred, err := c.runtime.publishEffectsForScope(c.ctx, fx, &candidate, status.View, now, r.TerrainScopeReady(), dncWork)
+		input, effects, deferred, err := c.runtime.publishEffectsForScope(c.ctx, fx, &candidate, status.View, now, scopeReady, dncWork)
 		if err != nil {
 			return c.publishEffectsFailed(err)
 		}

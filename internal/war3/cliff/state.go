@@ -669,12 +669,7 @@ func freezeMemoryUpper(s *State) uint64 {
 	return max(uint64(8192), head) + (pages*8+8)*512
 }
 
-func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
-	if check != nil {
-		if e := check(0); e != nil {
-			return e
-		}
-	}
+func (s *State) rebuildMemory() {
 	old := s.memory
 	m := &stateMemory{receipt: &memoryReceipt{}}
 	r := m.receipt
@@ -734,6 +729,17 @@ func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
 	r.add(sliceAllocation(m.pages))
 	r.finish()
 	s.memory = m
+}
+
+func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
+	if check != nil {
+		if e := check(0); e != nil {
+			return e
+		}
+	}
+	old := s.memory
+	s.rebuildMemory()
+	m := s.memory
 	if check == nil {
 		m.owned = memoryUnion([]*State{s}, nil)
 		return nil
@@ -822,7 +828,7 @@ func memoryUnionWithReceipts(states, exclude []*State, receipts *receiptSet, ent
 		}
 		visited[i/64] |= 1 << (i % 64)
 		for _, a := range r.allocations {
-			if seen.insert(a) && count {
+			if _, added := seen.insert(a); added && count {
 				total += a.bytes
 			}
 		}
@@ -840,7 +846,8 @@ func memoryUnionWithReceipts(states, exclude []*State, receipts *receiptSet, ent
 		if s == nil {
 			continue
 		}
-		if a := allocationOf(s); seen.insert(a) {
+		a := allocationOf(s)
+		if _, added := seen.insert(a); added {
 			total += a.bytes
 		}
 		if s.memory != nil {
@@ -852,6 +859,78 @@ func memoryUnionWithReceipts(states, exclude []*State, receipts *receiptSet, ent
 	runtime.KeepAlive(states)
 	runtime.KeepAlive(exclude)
 	return total
+}
+
+// 同次维护先排除旧根，再同时量当前单根和实际held并集。
+func scheduleMemoryUnionWithReceipts(states []*State, before *State, receipts *receiptSet, entries, grant uint64) (uint64, uint64) {
+	if scheduleMemoryUnionQuote(entries, uint64(len(receipts.slots)), len(states)) > grant {
+		return ^uint64(0), ^uint64(0)
+	}
+	visited := make([]uint64, (len(receipts.slots)+63)/64)
+	ownedReceipts := make([]uint64, (len(receipts.slots)+63)/64)
+	seen := newAllocationSet(entries + uint64(len(states)))
+	ownedAllocations := make([]uint64, (len(seen.slots)+63)/64)
+	var owned, live uint64
+	var walk func(*memoryReceipt, bool)
+	walk = func(r *memoryReceipt, count bool) {
+		if r == nil {
+			return
+		}
+		i := receipts.find(r)
+		if visited[i/64]&(1<<(i%64)) != 0 {
+			return
+		}
+		visited[i/64] |= 1 << (i % 64)
+		for _, a := range r.allocations {
+			if _, added := seen.insert(a); added && count {
+				live += a.bytes
+			}
+		}
+		for _, child := range r.children {
+			walk(child, count)
+		}
+	}
+	seen.insert(allocationOf(before))
+	walk(before.memory.receipt, false)
+	addOwned := func(a memoryAllocation) {
+		i, added := seen.insert(a)
+		if ownedAllocations[i/64]&(1<<(i%64)) == 0 {
+			ownedAllocations[i/64] |= 1 << (i % 64)
+			owned += a.bytes
+		}
+		if added {
+			live += a.bytes
+		}
+	}
+	var walkOwned func(*memoryReceipt)
+	walkOwned = func(r *memoryReceipt) {
+		if r == nil {
+			return
+		}
+		i := receipts.find(r)
+		if ownedReceipts[i/64]&(1<<(i%64)) != 0 {
+			return
+		}
+		ownedReceipts[i/64] |= 1 << (i % 64)
+		visited[i/64] |= 1 << (i % 64)
+		for _, a := range r.allocations {
+			addOwned(a)
+		}
+		for _, child := range r.children {
+			walkOwned(child)
+		}
+	}
+	addOwned(allocationOf(states[0]))
+	walkOwned(states[0].memory.receipt)
+	for _, s := range states[1:] {
+		if _, added := seen.insert(allocationOf(s)); added {
+			live += uint64(unsafe.Sizeof(*s))
+		}
+		walk(s.memory.receipt, true)
+	}
+	runtime.KeepAlive(states)
+	runtime.KeepAlive(before)
+	return owned, live
 }
 
 const OwnedUnionWorkspaceBytes uint64 = 8 << 20
@@ -909,26 +988,31 @@ type allocationSet struct {
 	shift uint
 }
 
-func newAllocationSet(bound uint64) *allocationSet {
+func allocationSetShape(bound uint64) (uint64, uint) {
 	n, shift := uint64(16), uint(60)
 	for 7*n < 8*bound {
 		n *= 2
 		shift--
 	}
+	return n, shift
+}
+
+func newAllocationSet(bound uint64) *allocationSet {
+	n, shift := allocationSetShape(bound)
 	return &allocationSet{slots: make([]memoryAllocation, n), shift: shift}
 }
 
-// 新身份才落槽并返回true。
-func (t *allocationSet) insert(a memoryAllocation) bool {
+// 返回固定槽号；新身份才落槽并返回true。
+func (t *allocationSet) insert(a memoryAllocation) (int, bool) {
 	mask := len(t.slots) - 1
 	i := int((uint64(a.address)*11400714819323198485 ^ a.bytes*14029467366897019727) >> t.shift)
 	for {
 		switch t.slots[i] {
 		case a:
-			return false
+			return i, false
 		case memoryAllocation{}:
 			t.slots[i] = a
-			return true
+			return i, true
 		}
 		i = (i + 1) & mask
 	}
@@ -974,6 +1058,11 @@ func memoryUnionReceipts(states, exclude []*State) (*receiptSet, uint64) {
 // 字节遍历的已访问位图与分配身份集每entry仍按64B报价（实际约18–37B），报价不变。
 func memoryUnionQuote(entries, slots uint64) uint64 {
 	return 1<<19 + 16*(slots-receiptSetMinSlots) + 64*entries
+}
+
+func scheduleMemoryUnionQuote(entries, receiptSlots uint64, states int) uint64 {
+	allocationSlots, _ := allocationSetShape(entries + uint64(states))
+	return memoryUnionQuote(entries, receiptSlots) + 8*((receiptSlots+63)/64) + 8*((allocationSlots+63)/64)
 }
 func memoryUnionWorkspace(states, exclude []*State) uint64 {
 	return memoryUnionQuote(memoryUnionCount(states, exclude))

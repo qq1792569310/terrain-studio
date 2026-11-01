@@ -123,6 +123,16 @@ func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64
 	return total, nil
 }
 
+// bootstrap加载等待只重基owner私有clock；旧frozen input与已接纳类型相位不变。
+func (r *ProcessRuntime) rebaseBootstrapClock(ctx context.Context, d *effectDocument, now time.Time) error {
+	return r.run(ctx, func() error {
+		if b := d.lastBundle; b != nil {
+			b.clock.installed(now)
+		}
+		return nil
+	})
+}
+
 // 只在完整事件成功后发布；renderer重试只借这个不可变输入，不重进系统。
 func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, error) {
 	input, status, _, err := r.publishEffectsForScope(ctx, d, clock, view, now, true, extra...)

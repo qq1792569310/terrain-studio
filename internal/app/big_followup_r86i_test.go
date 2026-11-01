@@ -91,13 +91,32 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 	if err != nil || deferred || !firstStatus.Present || first.SampleSerial == 0 || first.PRE2 == nil || doc.lastBundle == nil {
 		t.Fatal("scope未Ready时跳过了第一次真实完整发布", err)
 	}
+	// 沿R13的40/80周期：首正delta带门迁Active，global500清门后再次发布才按rate8出生2粒。
+	now = now.Add(250 * time.Millisecond)
+	if err = owner.globalStep(ctx, now, false, stamp()); err != nil {
+		t.Fatal(err)
+	}
+	first = r36HostStep(t, owner, tick, doc, clock, 250)
+	active, err := first.PRE2.Emitter(0)
+	if err != nil || active.RuntimeFlags&0x800 == 0 {
+		t.Fatal("等待期前置未通过真实正delta发布激活PRE2", err)
+	}
+	now = now.Add(250 * time.Millisecond)
+	if err = owner.globalStep(ctx, now, false, stamp()); err != nil {
+		t.Fatal(err)
+	}
+	first = r36HostStep(t, owner, tick, doc, clock, 500)
+	active, err = first.PRE2.Emitter(0)
+	if err != nil || active.RuntimeFlags&0x800 == 0 || active.RuntimeFlags&0x80 != 0 || len(active.Live) != 2 {
+		t.Fatal("等待期前置未沿原40/80周期由rate8真实出生2粒", err)
+	}
 	if err = owner.modelFrameResult(ctx, doc, first, render.ErrTerrainScopePending); err != nil {
 		t.Fatal(err)
 	}
 	object := p.Scene.Objects[0]
 	bundle, snapshot, state := doc.lastBundle, doc.lastSnapshot, doc.scalarObjects[object.ID]
 	pose, acceptedClock := owner.poseSerial, *clock
-	for _, ms := range []int64{250, 500, 750} {
+	for _, ms := range []int64{750, 1000, 1250} {
 		now = time.Unix(400, 0).Add(time.Duration(ms) * time.Millisecond)
 		*tick = uint32(ms)
 		if err = owner.beginHostRound(ctx, now); err != nil {
@@ -156,4 +175,100 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 	if err != nil || deferred || changed.SimulationRevision != clock.revision || changed.PosePublishSerial <= ready.PosePublishSerial {
 		t.Fatal("scope等待跳过了身份已改变的真实完整发布", err)
 	}
+	t.Run("bootstrap加载冻结与Ready重基", func(t *testing.T) {
+		loadingOwner, loadingTick := r36HostOwner(t)
+		wet := *p
+		wet.Scene.Water = r5AppWaterSource(t)
+		loadingDoc, e := loadingOwner.installEffects(ctx, &wet, nil, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		loadingClock := r33AppClock(t, &wet)
+		start := time.Unix(400, 0)
+		if e = loadingClock.advance(start, false); e != nil {
+			t.Fatal(e)
+		}
+		phase := loadingClock.water.states[0]
+		loadingStamp := func() mdx.PRE2ClockStamp {
+			return mdx.PRE2ClockStamp{DocID: loadingDoc.docID, Revision: loadingDoc.revision, TerrainOrder: loadingDoc.terrainOrder, SimulationRevision: loadingClock.revision, SampleSerial: loadingClock.lastSerial, CameraRevision: view.Revision}
+		}
+		loadingClock.installed(start)
+		if e = loadingOwner.globalStep(ctx, start, true, loadingStamp()); e != nil {
+			t.Fatal(e)
+		}
+		initial, initialStatus, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, loadingClock, view, start, false)
+		if e != nil || deferred || !initialStatus.Present || initial.PRE2 == nil || initial.Water == nil {
+			t.Fatal("bootstrap冻结吞掉首次完整发布", e)
+		}
+		if e = loadingOwner.modelFrameResult(ctx, loadingDoc, initial, render.ErrTerrainScopePending); e != nil {
+			t.Fatal(e)
+		}
+		keptBundle, keptSystem := loadingDoc.lastBundle, loadingOwner.system
+		keptPose, keptStep, keptWord := loadingOwner.poseSerial, loadingOwner.stepSerial, r8AppPeek(t, loadingOwner.random)
+		waiting := start
+		for _, seconds := range []int64{1, 15, 60} {
+			waiting = start.Add(time.Duration(seconds) * time.Second)
+			*loadingTick = uint32(seconds * 1000)
+			if e = loadingOwner.beginHostRound(ctx, waiting); e != nil {
+				t.Fatal(e)
+			}
+			// 与Controller窄资格一致，先重基实际clock及owner bundle，再走原frozen全局入口。
+			loadingClock.installed(waiting)
+			if e = loadingOwner.rebaseBootstrapClock(ctx, loadingDoc, waiting); e != nil {
+				t.Fatal(e)
+			}
+			if e = loadingOwner.globalStep(ctx, waiting, true, loadingStamp()); e != nil {
+				t.Fatal(e)
+			}
+			if _, e = loadingOwner.weatherHostRound(ctx, loadingDoc, loadingStamp(), false); e != nil {
+				t.Fatal(e)
+			}
+			candidate := *loadingClock
+			candidate.water = loadingClock.water.clone()
+			if e = candidate.advance(waiting, true); e != nil {
+				t.Fatal(e)
+			}
+			input, status, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, waiting, false)
+			if e != nil || !deferred || input.SampleSerial != 0 || status.Present || loadingDoc.lastBundle != keptBundle || loadingOwner.system != keptSystem || loadingOwner.poseSerial != keptPose || loadingOwner.stepSerial != keptStep || r8AppPeek(t, loadingOwner.random) != keptWord {
+				t.Fatal("bootstrap等待仍clone／步进／重封或消费RNG", e)
+			}
+			if loadingClock.timelineUS != 0 || loadingClock.lastNow != waiting || !loadingClock.suspended || keptBundle.clock.lastNow != waiting || !keptBundle.clock.suspended || !loadingDoc.poseSuspended || loadingOwner.lastNow != waiting {
+				t.Fatal("bootstrap实际或bundle时钟未只重基wall")
+			}
+			r5WaterEqual(t, loadingClock.water.states[0], phase)
+			r5WaterEqual(t, keptBundle.clock.water.states[0], phase)
+			r5WaterEqual(t, initial.Water.Types[0], phase)
+		}
+		readyAt := waiting.Add(250 * time.Millisecond)
+		*loadingTick = 60250
+		if e = loadingOwner.beginHostRound(ctx, readyAt); e != nil {
+			t.Fatal(e)
+		}
+		if e = loadingOwner.globalStep(ctx, readyAt, false, loadingStamp()); e != nil {
+			t.Fatal(e)
+		}
+		candidate := *loadingClock
+		candidate.water = loadingClock.water.clone()
+		if e = candidate.advance(readyAt, false); e != nil {
+			t.Fatal(e)
+		}
+		resumed, _, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, readyAt, true)
+		if e != nil || deferred || resumed.SampleSerial <= initial.SampleSerial || resumed.PosePublishSerial != initial.PosePublishSerial || resumed.TimelineMS != 0 || candidate.timelineUS != 0 || loadingOwner.stepSerial != keptStep+1 || loadingOwner.lastNow != readyAt {
+			t.Fatal("bootstrap Ready未恢复原步进或补跑了加载时长", e)
+		}
+		r5WaterEqual(t, candidate.water.states[0], phase)
+		if e = loadingOwner.modelFrameResult(ctx, loadingDoc, resumed, nil); e != nil {
+			t.Fatal(e)
+		}
+		// 旧bundle重送后沿既有suspended分支解除暂停，再以真实250ms更新模型与水。
+		if e = candidate.advance(readyAt.Add(250*time.Millisecond), false); e != nil {
+			t.Fatal(e)
+		}
+		if e = candidate.advance(readyAt.Add(500*time.Millisecond), false); e != nil {
+			t.Fatal(e)
+		}
+		if candidate.timelineUS != 250000 || candidate.water.lastDeltaMS != 250 || candidate.water.states[0].TextureTime != .25 {
+			t.Fatal("bootstrap恢复未沿原模型／水基点继续真实250ms")
+		}
+	})
 }

@@ -1,6 +1,6 @@
 # R86n：地图冷加载与首帧等待性能
 
-2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；本批最小方案已审定并授权A／C完整实现，待十一父集中验收，其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；首批实现`565445e`冷测未变快，第二完整批已由根审定授源并实现，待集中验收，仍限定十一父，其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 实际责任与整批白名单
 
@@ -17,7 +17,7 @@
 
 A冷Schedule按连续256项页一次构造chunk／pending页，末页零尾保持；逐项bounds、bootstrap、键和顺序不变，封存后才发布，保现预扣／最终成本及后续COW。Stage只在checkPeak刚完整冻结、页／Native／layer／special尚未改变的词法段浅封存：替换State／scheduleRoot／resident／memory／receipt及allocations backing等顶层身份，共享pages／children和真实正文。resident用精确len容量，仅单根Owned同步resident实际cap差额；根receipt.exported与共享chunk导出量保持原值。原预算在分配前、writer.freeze在同步consumer前，后续写入COW／真实checkPeak／失败原子性保持；不跨consumer缓存或改tail／Bind。
 
-C保第一次真实发布完整；只有已接纳、按原Doc／Revision／Order／Camera／Simulation／weather门可重送的pending／暖bundle，且renderer当前TerrainScope未Ready，才延期本次重封。不创建候选／快照／DNC或调用必然ScopePending的renderer准备，不消费新SampleSerial，不覆盖当前clock／effects／weather或伪造Ready／job完成。首次无bundle或原身份不匹配仍走完整发布及错误链；globalStep／weather原流程不改。scope真正Ready后沿原重封、DNC、renderer和回执链消费此时真实system，保RNG、时钟、模拟／粒子、暖恢复、旧flight及错误契约。scope资格只由同owner实际renderer提供，非HTTP输入。
+C保第一次真实发布完整；只有已接纳、按原Doc／Revision／Order／Camera／Simulation／weather门可重送的pending／暖bundle，且renderer当前TerrainScope未Ready，才延期本次重封。不创建候选／快照／DNC或调用必然ScopePending的renderer准备，不消费新SampleSerial，不覆盖当前逻辑时间／effects／weather或伪造Ready／job完成。首次无bundle或原身份不匹配仍走完整发布及错误链；普通scope的globalStep／weather原流程不改，下一批bootstrap加载冻结例外见末节。scope真正Ready后沿原重封、DNC、renderer和回执链消费此时真实system，保RNG算法、暖恢复、旧flight及错误契约。scope资格只由同owner实际renderer提供，非HTTP输入。
 
 C的OwnerQuote窄门仍先Freeze并更新原wanted／目标；在c.mu内核当前尚未被worker取走的schedulePending具有相同Doc／generation／Camera／Policy时，只刷新其最新CycleSerial，省重复Quote／wake。slot已take、身份不符或wanted改变则原Quote→cache→offer，首个机会仍完整报价；已开始M不取消，取走仍是线性化点，Order／Tick由worker真实前驱分配。作者／维护Apply沿原实际quote刷新，不增缓存／额度／队列或弱化CAS。
 
@@ -45,4 +45,14 @@ A用原逐项构造及独立map核冷页／Stage真实拥有量、页尾、旧�
 
 根源审后新构建，同图新PID一次冷计时、HTTP阶段、首个同身份Presented和截图，再做一次同进程重新打开观察开发周转。原图`D:\dzclient\Game\Warcraft III Frozen Throne\Maps\dz\other\一起刷刷刷!_地形2.w3x`只读不保存；保coverage、正确错误和旧flight，不以少效果／缩输入换速度，不追百分百原生数值。以新冷测量评价本批，不拿旧稳态FPS代替加载时间或预填收益。
 
-tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截图在版本bin新槽，复用既有工具。本批已授权完整实现，尚无集中函数／新构建／加载结果，不预填通过；owner不执行函数／产品／Git，不接触config、文件hash、清理、派生或原PE新采，不恢复其它工作树。
+tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截图在版本bin新槽，复用既有工具。首批结果及下一批授权状态见下节，不预填通过；owner不执行函数／产品／Git，不接触config、文件hash、清理、派生或原PE新采，不恢复其它工作树。
+
+## 2026-11-02首批冷测与下一完整批
+
+`565445e`的after-r0首Presented66.593秒、scene16.406秒，较64.844秒基线未变快；首sampleSerial从6344降至4，延期门已有效。[新冷CPU](../tmp/r86n-load-performance-20261102/after-cum-r0.txt)中重封26.41秒消失，但globalStep约34.87／WarmClone22.92、PlanMaintenance47.65／union28.87 CPU秒成为大头，inclusive不相加。原分批证据保持；新scope父的Live0是夹具未走完40/80周期，按原R13的0→250迁Active→global500清门＋500发布真实2粒修前置，再测750／1000／1250，保普通scope的继续Step断言，不改产品或手造粒子。
+
+下一批A沿[a-union-plan](../tmp/r86n-load-performance-20261102/a-union-plan.md)：checkPeak重建票据后不再单独量n.owned，用同次census与已付工作区联合产单根nOwned及exclude-before后的live。before先登记，n用独立receipt visited与allocation-slot own位图保共享before仍计入nOwned，held根只进live；两位图按实际slots预付scratch后才分配，回填owned前不外露，最终Retained仍独立量测。产品仍`state.go`／`schedule.go`，本次新增测试白名单`internal/war3/cliff/state_union_r87c_test.go`，扩原独立map oracle，A四父不变，不提高预算或建缓存。
+
+下一批C仅当`c.loading && c.bootstrapJob != "" && !r.TerrainScopeReady()`时沿已有frozen机制暂停模拟；普通运行及非bootstrap scope等待仍按原globalStep。实际playback clock在等待时调用现`installed(now)`重基模型／water并保类型phase，prepare候选同时使用该冻结资格；effect owner内同步pending／暖bundle私有clock的wall基点，避免Ready重封从`b.clock`拷回旧lastNow。已有冻结globalStep只重设lastNow／poseSuspended、天气沿frozen处理，不clone／补跑加载时长；Ready后正常恢复。首次完整发布与错源／预算错误仍检查，旧flight／frozen input、相位及同身份门不变，不新增时钟缓存／sleep／模式。RNG算法与每次调用消费规则保持，但加载等待不推进模拟，不承诺与旧加载期间随机词数相同。
+
+第二批已由根审定并授权完整实现：C产品仅原`internal/app/playback.go`／`effect_frame.go`，测试仅`big_followup_r86i_test.go`；bootstrap冻结→Ready不追时放原`TestR86nScopePendingDefersFrozenFrame`内，普通scope仍保真实2粒前置及继续Step断言，不加父主。A／C实现待根集中验收；原十一父、CPU120／race360和一次新PID冷测／同进程重开范围不变，本批owner只格式化，不编译、运行函数或产品。

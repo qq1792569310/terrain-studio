@@ -892,22 +892,20 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return fault(CapacityExceeded, "schedule-freeze", fmt.Sprintf("票据/目录freeze首次分配前信用不足：cap=%d live=%d meta=%d reserve=%d markerExtra=%d freezeOwned=%d freezeScratch=%d actions=%d", cap, liveBound, metaBefore, scheduleMetadataReserve(before), markerExtra, freezeOwned, freezeScratch, len(out.Actions)))
 		}
 		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+freezeScratch)
-		if e := n.freezeMemoryWithWorkspace(func(workspace uint64) error {
-			if !scheduleScratchFits(cap, liveBound, metaBefore, freezeOwned, workspace) {
-				return fault(CapacityExceeded, "schedule-freeze", "单根实际目录分配前信用不足")
-			}
-			out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+workspace)
-			return nil
-		}); e != nil {
-			return e
-		}
+		n.rebuildMemory()
 		exclude := []*State{before}
 		receipts, entries := memoryUnionReceipts(states, exclude)
-		workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
+		workspace := scheduleMemoryUnionQuote(entries, uint64(len(receipts.slots)), len(states))
+		if !scheduleScratchFits(cap, liveBound, metaBefore, freezeOwned, workspace) {
+			return fault(CapacityExceeded, "schedule-freeze", "联合量测目录分配前信用不足")
+		}
+		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+workspace)
 		if workspace > cap || extra > cap-workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
-		measured.live = memoryUnionWithReceipts(states, exclude, receipts, entries, workspace)
+		owned, live := scheduleMemoryUnionWithReceipts(states, before, receipts, entries, workspace)
+		n.memory.owned = owned
+		measured.live = live
 		measured.workspace, measured.markerExtra, measured.stateDir, measured.entries = workspace, markerExtra, stateDir, entries
 		measured.heldPrefixCount, measured.stateCount = heldPrefixCount, stateCount
 		return recheckPeak(extra, nativeRequested)
