@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -279,8 +280,8 @@ func TestR86mGEOSViewportSubmission(t *testing.T) {
 				t.Fatal("源顶点变换后的盒没有横跨视野边界")
 			}
 			oldHash, oldStats := frame.hash, frame.stats
-			oldQ20 := append([]modelRecord20(nil), frame.q20...)
-			oldQ24 := append([]modelRecord24(nil), frame.q24...)
+			oldQ20 := slices.Clone(frame.q20)
+			oldQ24 := slices.Clone(frame.q24)
 			geometry := r.scene.models[asset.Key].geosets[0].geometry
 
 			// 直接调用末端消费者：框架内frame仍是真实Prepare结果，仅临时改变当前视图以区分冻结VP来源。
