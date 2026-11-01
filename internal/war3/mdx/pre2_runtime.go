@@ -57,6 +57,28 @@ type PRE2System struct {
 	models                map[PRE2ModelKey]*pre2Model
 	emitters              map[uint64]*pre2Emitter
 	held, active, retired []uint64
+	sums                  pre2BudgetSums
+}
+
+// R86i：Cost()中按发射器/模型/原型逐项累加的部分随增删与池容量变化维护，
+// checkBudget不再每次全表扫描（大图每帧上万次PublishParams各扫一遍）。
+// sums字段自身不计入结构体头字节，RuntimeBytes保持原值。
+type pre2BudgetSums struct {
+	emitterBytes, allocated, directoryBytes uint64
+}
+
+func pre2EmitterBytes(e *pre2Emitter) uint64 {
+	return 512 + uint64(cap(e.particles))*32 + uint64(cap(e.live)+cap(e.free))*4
+}
+
+func (s *PRE2System) addEmitterSums(e *pre2Emitter) {
+	s.sums.emitterBytes += pre2EmitterBytes(e)
+	s.sums.allocated += uint64(cap(e.particles))
+}
+
+func (s *PRE2System) removeEmitterSums(e *pre2Emitter) {
+	s.sums.emitterBytes -= pre2EmitterBytes(e)
+	s.sums.allocated -= uint64(cap(e.particles))
 }
 
 func NewPRE2System(options PRE2SystemOptions) (*PRE2System, error) {
@@ -152,22 +174,34 @@ func (s *PRE2System) Cost() PRE2Cost {
 	if s == nil {
 		return PRE2Cost{}
 	}
-	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters)), RuntimeBytes: max(uint64(256), uint64(unsafe.Sizeof(*s))) + uint64(cap(s.held)+cap(s.active)+cap(s.retired))*8}
+	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters)), RuntimeBytes: s.fixedBytes()}
 	for _, e := range s.emitters {
 		c.AllocatedParticles += uint64(cap(e.particles))
 		c.LiveParticles += uint64(len(e.live))
-		c.RuntimeBytes += 512 + uint64(cap(e.particles))*32 + uint64(cap(e.live)+cap(e.free))*4
+		c.RuntimeBytes += pre2EmitterBytes(e)
 	}
 	for _, m := range s.models {
-		c.RuntimeBytes += 128 + uint64(len(m.emitters))*8
+		c.RuntimeBytes += pre2ModelBytes(m)
 	}
 	for _, p := range s.prototypes {
-		c.RuntimeBytes += 64 + uint64(len(p.emitters))*8
+		c.RuntimeBytes += pre2PrototypeBytes(p)
 	}
 	return c
 }
+func (s *PRE2System) fixedBytes() uint64 {
+	return max(uint64(256), uint64(unsafe.Sizeof(*s)-unsafe.Sizeof(s.sums))) + uint64(cap(s.held)+cap(s.active)+cap(s.retired))*8
+}
+func pre2ModelBytes(m *pre2Model) uint64 { return 128 + uint64(len(m.emitters))*8 }
+func pre2PrototypeBytes(p *pre2Prototype) uint64 {
+	return 64 + uint64(len(p.emitters))*8
+}
+
+// 与Cost()同值的预算三项（EmitterCount/AllocatedParticles/RuntimeBytes），O(1)。
+func (s *PRE2System) budgetCost() PRE2Cost {
+	return PRE2Cost{EmitterCount: uint64(len(s.emitters)), AllocatedParticles: s.sums.allocated, RuntimeBytes: s.fixedBytes() + s.sums.emitterBytes + s.sums.directoryBytes}
+}
 func (s *PRE2System) checkBudget(extraEmitters, extraParticles, extraBytes uint64) error {
-	c := s.Cost()
+	c := s.budgetCost()
 	b := s.options.Budget
 	within := func(now, extra, limit uint64) bool {
 		return extra <= math.MaxUint64-now && (limit == 0 || now+extra <= limit)
@@ -221,6 +255,7 @@ func (s *PRE2System) newEmitter(d *PRE2Definition, ordinal uint32, prototype PRE
 	// M18每节点cursor冷初始化未闭；显式sentinel保既有冷F1公开兼容边界。
 	e.modelTrackCache[7] = -1
 	s.emitters[e.id] = e
+	s.addEmitterSums(e)
 	s.held = append(s.held, e.id)
 	return e, nil
 }
@@ -257,6 +292,7 @@ func (s *PRE2System) RegisterPrototype(id PRE2PrototypeID, d *PRE2Definition, ra
 		p.emitters = append(p.emitters, e.id)
 	}
 	s.prototypes[id] = p
+	s.sums.directoryBytes += pre2PrototypeBytes(p)
 	return nil
 }
 func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, random *kkwerand.Transaction) error {
@@ -293,6 +329,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 		m.emitters = append(m.emitters, e.id)
 	}
 	s.models[key] = m
+	s.sums.directoryBytes += pre2ModelBytes(m)
 	return nil
 }
 func p2remove(directory []uint64, id uint64) []uint64 {
@@ -318,6 +355,7 @@ func (s *PRE2System) retireEmitter(id uint64) {
 		s.active = p2remove(s.active, id)
 	} else {
 		s.held = p2remove(s.held, id)
+		s.removeEmitterSums(e)
 		delete(s.emitters, id)
 	}
 }
@@ -359,6 +397,7 @@ func (s *PRE2System) ReleasePrototype(id PRE2PrototypeID) error {
 	for _, eid := range p.emitters {
 		s.retireEmitter(eid)
 	}
+	s.sums.directoryBytes -= pre2PrototypeBytes(p)
 	delete(s.prototypes, id)
 	return nil
 }
@@ -381,6 +420,7 @@ func (s *PRE2System) ModelReferences(key PRE2ModelKey) uint64 {
 func (s *PRE2System) dropReleasedModels() {
 	for key, m := range s.models {
 		if m.retired && s.ModelReferences(key) == 0 {
+			s.sums.directoryBytes -= pre2ModelBytes(m)
 			delete(s.models, key)
 		}
 	}
@@ -404,6 +444,7 @@ func (s *PRE2System) Step(seconds float32) error {
 		}
 		if len(e.live) == 0 {
 			s.retired = p2remove(s.retired, id)
+			s.removeEmitterSums(e)
 			delete(s.emitters, id)
 		}
 	}
@@ -443,6 +484,8 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 		return err
 	}
 	oldLen := len(e.particles)
+	s.removeEmitterSums(e)
+	defer s.addEmitterSums(e)
 	pool := make([]PRE2Particle, int(desired), int(capacity))
 	copy(pool, e.particles)
 	e.particles = pool
@@ -534,9 +577,11 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		i++
 	}
 	if len(e.live) == 0 && uint64(s.aux.next())*32>>32 == 0 {
+		s.removeEmitterSums(e)
 		e.particles = nil
 		e.live = nil
 		e.free = nil
+		s.addEmitterSums(e)
 	}
 	e.flags &^= 1
 	return nil
