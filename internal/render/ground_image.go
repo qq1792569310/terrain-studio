@@ -48,6 +48,11 @@ type GroundImageStats struct {
 // 原type0的Z偏移为+1.0（work63 §5表）；splat无原证，V3沿同值抬离地表避免深度冲突。
 const groundImageLift = 1
 
+// 原0x6F740F10：角点flag(+12)&8时该顶点Z＋20.0，在水皮max之后、type偏移之前（work63 §5）。
+// R89b：V3把+12对应NativePointRecord.Words[3]，bit3即5F2DF0写的special doodad覆盖位；
+// 两者同一位的对应只按记录布局推得，V3政策，待原生证（docs/R89b §4）。
+const groundImageSpecialLift = 20
+
 type groundImageGPU struct {
 	image    GroundImage
 	cells    [4]int // 已裁到地图的cell范围[x0,y0,x1,y1)，空则x0>=x1
@@ -93,6 +98,8 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 	if (image.AboveWater || image.WaterAlpha) && w == nil {
 		return nil, nil, box, nil
 	}
+	// 读state自身的Native根：Open时即冷根（含special覆盖），编辑时即候选后根。旧dense夹具无Native根，不抬。
+	native := state.NativePoints()
 	for y := cells[1]; y < cells[3]; y++ {
 		for x := cells[0]; x < cells[2]; x++ {
 			var water [4]groundWaterCorner
@@ -112,7 +119,8 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 			}
 			base := uint32(len(vertices))
 			for ci, c := range corners {
-				p, err := state.Point(cliff.PointID((y+c[1])*int(t.source.Width) + x + c[0]))
+				at := uint32((y+c[1])*int(t.source.Width) + x + c[0])
+				p, err := state.Point(cliff.PointID(at))
 				if err != nil {
 					return nil, nil, box, err
 				}
@@ -120,6 +128,15 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 				if image.AboveWater {
 					// 原0x6F740F10：Z=max(角点高, 水皮+2.0)，再加type偏移；不判该角水标志。
 					z = max(z, water[ci].z+2)
+				}
+				if native != nil {
+					record, err := native.Record(at)
+					if err != nil {
+						return nil, nil, box, err
+					}
+					if record.Words[3]&0x08 != 0 {
+						z += groundImageSpecialLift
+					}
 				}
 				if image.WaterAlpha {
 					alpha = water[ci].alpha

@@ -96,8 +96,9 @@ func TestR73DNCEnvironmentOwner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if environment.Terrain.Directional[0].Direction != ([3]float32{3, -4, 0}) || environment.Terrain.Directional[0].Diffuse != ([3]float32{1, 0, 0}) || environment.Unit.Directional[0].Diffuse != ([3]float32{0, 0, 1}) {
-		t.Fatal("C接入丢失真实点变换／双槽", environment)
+	// R89b：DNC方向只取节点线性部分，夹具灯只有平移轨，故方向保持-Z（XZY为(0,-1,0)）。
+	if environment.Terrain.Directional[0].Direction != ([3]float32{0, -1, 0}) || environment.Terrain.Directional[0].Diffuse != ([3]float32{1, 0, 0}) || environment.Unit.Directional[0].Diffuse != ([3]float32{0, 0, 1}) {
+		t.Fatal("C接入丢失真实方向／双槽", environment)
 	}
 	control.environmentBytes = dncEnvironmentBytes(environment)
 	if err = control.measure(); err != nil {

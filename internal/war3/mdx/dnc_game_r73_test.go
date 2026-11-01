@@ -75,8 +75,9 @@ func TestR73DNCGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := midnight.Record(0)
-	if !r.Enabled || r.Positioned || r.SourceType != 1 || r.Vector != ([3]float32{3, 0, -4}) || r.DiffuseRGB != ([3]byte{255, 0, 0}) || r.Diffuse != ([3]float32{1, 0, 0}) {
-		t.Fatal("原Game节点／点变换／动画BGR发布错误", r)
+	// R89b：方向只取节点线性部分，本夹具只有平移轨，故两时刻方向都为(0,0,-1)。
+	if !r.Enabled || r.Positioned || r.SourceType != 1 || r.Vector != ([3]float32{0, 0, -1}) || r.DiffuseRGB != ([3]byte{255, 0, 0}) || r.Diffuse != ([3]float32{1, 0, 0}) {
+		t.Fatal("原Game节点／方向／动画BGR发布错误", r)
 	}
 	if midnight.Info().Time.FrameMS != 100 || midnight.Info().Time.GlobalElapsedMS != 1500 || midnight.Info().Stamp.SampleSerial != 0 {
 		t.Fatal("构造身份／独立global未保留", midnight.Info())

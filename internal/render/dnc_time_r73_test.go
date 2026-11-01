@@ -32,9 +32,10 @@ type R73DNCSample struct {
 }
 
 type R73DNCControl struct {
-	Case  string
-	Pixel [2]int
-	RGBA  [4]byte
+	Case                   string
+	Pixel                  [2]int
+	RGBA                   [4]byte
+	WithoutTranslationRGBA *[4]byte
 }
 
 type R73DNCOracle struct {
@@ -77,6 +78,16 @@ func R73TestReadOracle(t testing.TB) (R73DNCOracle, string) {
 		o.Scaled != 2 || o.Day != 24 || o.GlobalDurationMS != 2000 || o.Width != 512 || o.Height != 512 ||
 		o.SceneCount != 1 || o.ImageCopyCount != 1 || o.CheckedPixels != 3 || o.NativePixelGold || len(o.Controls) != 3 {
 		t.Fatal("R73独立源或规模不符")
+	}
+	// R89b：DNC方向只取节点线性部分（KKWE实测，见mdx/dnc_direction_r89b_test.go）。夹具灯只有平移轨，
+	// 午夜方向与正午同为-Z；GPU控点改取表内withoutTranslationRGBA。
+	for _, s := range []*R73DNCSample{&o.Samples.MidnightHidden, &o.Samples.Midnight} {
+		s.NativePoint, s.RawRendererDirection, s.NormalizedRendererDirection = o.Samples.Noon.NativePoint, o.Samples.Noon.RawRendererDirection, o.Samples.Noon.NormalizedRendererDirection
+	}
+	for i := range o.Controls {
+		if c := &o.Controls[i]; c.WithoutTranslationRGBA != nil {
+			c.RGBA = *c.WithoutTranslationRGBA
+		}
 	}
 	return o, path
 }

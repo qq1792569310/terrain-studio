@@ -139,19 +139,12 @@ func (d dncLightDefinition) prepare(state *dncLightState, time ClassicTime, sequ
 	state.record.Ambient = dncPublishedRGB(state.record.AmbientRGB, state.record.AmbientIntensity)
 }
 
-// 77F1D0/1AAAF0按点变换，保MULSS/ADDSS分离；WORLD已含case1的负pivot。
+// 77F1D0先复制栈顶并以780200(1)→87DCE0处理，再由1AAAF0对(0,0,-1)作点变换。
+// R89b：KKWE实测DNCLordaeronTerrain太阳（pivot非零）的SetLight方向＝R·(0,0,-1)＝(0.6755,0.4059,-0.6157)，
+// 与含平移结果(328,190,189)不符，说明进入1AAAF0的矩阵已无平移；故只取线性部分，平移与pivot不进方向。
+// mode1的逐行语义（是否另归一化缩放）待原生证。
 func dncLightPoint(m ClassicMatrix48) [3]float32 {
-	p := [3]float32{0, 0, -1}
-	x := float32(float32(m[3]*p[1]) + float32(m[0]*p[0]))
-	x = float32(x + float32(m[6]*p[2]))
-	x = float32(x + m[9])
-	y := float32(float32(m[1]*p[0]) + float32(m[4]*p[1]))
-	y = float32(y + float32(m[7]*p[2]))
-	y = float32(y + m[10])
-	z := float32(float32(m[2]*p[0]) + float32(m[5]*p[1]))
-	z = float32(z + float32(m[8]*p[2]))
-	z = float32(z + m[11])
-	return [3]float32{x, y, z}
+	return [3]float32{-m[6], -m[7], -m[8]}
 }
 func dncPublishedRGB(packed [3]byte, intensity float32) (out [3]float32) {
 	coefficient := float32(float64(intensity) * float64(math.Float32frombits(0x3b808081)))
