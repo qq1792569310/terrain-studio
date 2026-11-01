@@ -774,6 +774,11 @@ func TestR41GamePRE2VisibilityConsumersAndIdentity(t *testing.T) {
 			a.VisibilityDomain = pair.visibility
 			if pair.node == mdx.ClassicNodeGameArithmetic {
 				a.SourceKey = GameClassicNodeSourceKey(a.SourceKey)
+				// R46起Game节点域要求同源共同姿态；按validateModelSamplers的取法，RIBB优先于PRE2。
+				a.NodePose = a.PRE2.NodePoseDefinition()
+				if a.Ribbon != nil {
+					a.NodePose = a.Ribbon.NodePoseDefinition()
+				}
 			}
 			if pair.visibility == mdx.PRE2VisibilityGame {
 				a.SourceKey = GamePRE2VisibilitySourceKey(a.SourceKey)

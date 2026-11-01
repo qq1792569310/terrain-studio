@@ -206,6 +206,10 @@ func R42TestCompileAsset(t testing.TB, source R42VisibilitySource, domain mdx.RI
 	if domain == mdx.RIBBVisibilityGame {
 		a.SourceKey = GameRIBBVisibilitySourceKey(a.SourceKey)
 	}
+	if formal {
+		// R46起Game节点域要求同源共同姿态；按validateModelSamplers的取法以RIBB为准。
+		a.NodePose = a.Ribbon.NodePoseDefinition()
+	}
 	return a
 }
 func r42TextureBinding(id, raw uint32) ModelTextureBinding {

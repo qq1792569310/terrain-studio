@@ -373,7 +373,8 @@ func R44TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R42Visi
 func TestR44GameRIBBTextureSlotConsumersAndIdentity(t *testing.T) {
 	oracle := r44ReadCPU(t)
 	t.Run("texture_slot_domain_source_and_physical_sharing", func(t *testing.T) {
-		if unsafe.Sizeof(ModelAsset{}) != 224 || unsafe.Offsetof(ModelAsset{}.NodeDomain) != 99 || unsafe.Offsetof(ModelAsset{}.RibbonTextureSlotDomain) != 100 || unsafe.Offsetof(ModelAsset{}.Definition) != 104 {
+		// 只锁R44两轴落在Definition前的原padding；总尺寸随后续轮次加字段而变，不再锁定。
+		if unsafe.Offsetof(ModelAsset{}.NodeDomain) != 99 || unsafe.Offsetof(ModelAsset{}.RibbonTextureSlotDomain) != 100 || unsafe.Offsetof(ModelAsset{}.Definition) != 104 {
 			t.Fatal("R44 ModelAsset新轴没有使用原padding")
 		}
 		for _, id := range []string{"plain_mode1", "mixed_mode1", "geos_mode1", "geos_mixed_mode1"} {
