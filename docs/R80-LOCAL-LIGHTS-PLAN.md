@@ -24,7 +24,7 @@
 
 | # | 项 | 裁决 |
 |---|---|---|
-| P1 | gate(+4)来源 | 普通模型LITE的`+4`写入者未证（DNC路径从不置）。按源Type：0(Omni)=点光衰减；1/2=无衰减方向光，方向取节点-Z世界轴归一。客户端MPQ只读统计：250条LITE中普通doodad、单位、建筑、技能全为Type 0，Type 1/2只见于DNC、天空、UI及1个过场doodad |
+| P1 | gate(+4)来源 | 普通模型LITE的`+4`写入者未证（DNC路径从不置）。按源Type：0(Omni)=点光衰减；1/2=无衰减方向光，方向取节点-Z世界轴归一。客户端MPQ只读统计：250条LITE中普通doodad、单位、建筑、技能全为Type 0，Type 1/2只见于DNC、天空、UI及1个过场doodad。R89c起改为不论Type一律点光衰减，见[R89c](R89c-VISUAL-PASS-PLAN.md) |
 | P2 | 与DNC并存 | 每个接收者8槽先扣对应DNC槽（模型Unit、地表Terrain）的方向灯数，其余按原键给局部灯；方向族优先、同键保采样序 |
 | P3 | 选灯粒度 | 原生按1024格／8191桶首查询缓存；V3按接收者自身点求选：模型取实例世界包围盒中心，地表取4×4格chunk盒心（同KKWE chunk中心）。只在>8盏竞争时边缘取舍不同 |
 | P4 | 受光范围 | 经典模型GEOS（普通、派生、附件）与地表ground、shade叠层、荒芜；cliff、水、PRE2、RIBB不受局部灯。R83看图后改：cliff／ramp与贴地图（ubersplat、type0影子）随所在chunk受同组局部灯，见[R83](R83-VISUAL-CHECK.md) |
