@@ -1,6 +1,6 @@
 # R86n：地图冷加载与首帧等待性能
 
-2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；首批实现`565445e`冷测未变快，第二完整批已由根审定授源并实现，待集中验收，仍限定十一父，其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。基线`ec7f92985c8003ccff93ccec20d754d0019d6c3c`，原产品`2c7d150`，沿0.17.52。用户要求优先打地图加载基础；首批实现`565445e`冷测未变快，第二批`3292f62`已过十一父CPU／race，诊断冷首帧49.297秒，限定结果见末节；整体加载仍偏慢，继续下一最小优化，尚不收口。其它目标／worktree不恢复，状态只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 实际责任与整批白名单
 
@@ -56,3 +56,22 @@ tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截�
 下一批C仅当`c.loading && c.bootstrapJob != "" && !r.TerrainScopeReady()`时沿已有frozen机制暂停模拟；普通运行及非bootstrap scope等待仍按原globalStep。实际playback clock在等待时调用现`installed(now)`重基模型／water并保类型phase，prepare候选同时使用该冻结资格；effect owner内同步pending／暖bundle私有clock的wall基点，避免Ready重封从`b.clock`拷回旧lastNow。已有冻结globalStep只重设lastNow／poseSuspended、天气沿frozen处理，不clone／补跑加载时长；Ready后正常恢复。首次完整发布与错源／预算错误仍检查，旧flight／frozen input、相位及同身份门不变，不新增时钟缓存／sleep／模式。RNG算法与每次调用消费规则保持，但加载等待不推进模拟，不承诺与旧加载期间随机词数相同。
 
 第二批已由根审定并授权完整实现：C产品仅原`internal/app/playback.go`／`effect_frame.go`，测试仅`big_followup_r86i_test.go`；bootstrap冻结→Ready不追时放原`TestR86nScopePendingDefersFrozenFrame`内，普通scope仍保真实2粒前置及继续Step断言，不加父主。A／C实现待根集中验收；原十一父、CPU120／race360和一次新PID冷测／同进程重开范围不变，本批owner只格式化，不编译、运行函数或产品。
+
+## 2026-11-02第二批限定验证与冷测
+
+第二批完整来源`3292f6222503265e695036b86ebf97f76809fd45`：app／cliff两包原十一完整父CPU／race全部PASS、exit0，无SKIP／FAIL／DATA RACE，含修复后的40/80夹具与bootstrap子项；原件为本轮`app/cliff-*-r2.log`及对应result。[生产r1](../tmp/r86n-load-performance-20261102/product-build-r1/build-result.json)ready=true、exit0，[诊断after-r1构建](../tmp/r86n-load-performance-20261102/profile-build-after-r1.json)exit0。
+
+[实际诊断冷开](../tmp/r86n-load-performance-20261102/load-after-r1.json)首Presented49.297秒、scene安装16.454秒；对原64.844秒减少约24%。[本次CPU](../tmp/r86n-load-performance-20261102/after-cum-r1.txt)中PlanMaintenance31.00、联合量测12.76、insert flat10.08、sceneimport11.50／JPEG8.01 CPU秒，包含不相加；原globalStep／WarmClone加载忙循环已消失。
+
+这只证明定向父主、构建与诊断冷首帧；生产实开截图及同进程重新打开尚未运行，原图未保存。整体加载仍偏慢，当前继续评审下一最小减负与纹理解码提案，尚未授后续源码，不把约24%的局部改善表述成地图加载任务完成。
+
+## 2026-11-02下一批纹理合同（已实现，待根六父验证）
+
+- 白名单仅`internal/sceneimport/assets.go`／`assets_test.go`，已由C纹理owner完整实现并一次gofmt，待根六父验证；以[纹理提案](../tmp/r86n-load-performance-20261102/c-texture-plan.md)为源证，以下六父取代其较宽候选集。
+- 仅明确`.blp`（大小写不敏感）且魔数BLP1时，首级直接一次`decode(0, true)`；其它分派沿旧流程，原mips、错误分类、JPEG裁切及内容身份不变，无新helper／缓存／解码模式。
+- 沿原stage单次真实预付，去掉废弃首级像素高峰；少数仅被旧冗余峰值拒绝的输入可因此成功，不承诺旧拒绝阈值逐值相同；原预算、保活和失败回滚保持。
+- 新父：`TestR86nTextureBLPFirstLevelNative`、`TestR86nTextureBLPFirstLevelCredit`。
+- 旧父：`TestSceneImportKeepsOriginalMipsAndIdentity`、`TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct`、`TestR16SceneImportRibbonCreditBeforeReadAndDecode`、`TestR81ClassicTextureUndecodableSubstitutesAndKeepsModel`。
+- 根沿现off环境集中sceneimport六完整父CPU120秒／race360秒，不扩全JPEG矩阵；预期独立事前固定，不从got回填。
+- 首次decode逐行归因2.91 CPU秒包含非目标输入，不预报墙钟收益；仍由后续同图冷测与截图评价。公共API及保存合同不改，INTERFACES／D02无需新增。
+- A仍只读调查更实质的M减负，SoA仅假说，未授源码；本节纹理模块已获完整实现授权，待根独立保存及六父定向验证。

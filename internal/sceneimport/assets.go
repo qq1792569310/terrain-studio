@@ -94,11 +94,13 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 			return nil, err
 		}
 	}
-	first, err := decode(0, false)
+	// 明确BLP1的原生首级已包含普通解码，无需重复解码。
+	nativeFirst := len(data) >= 4 && string(data[:4]) == "BLP1" && strings.EqualFold(path.Ext(name), ".blp")
+	first, err := decode(0, nativeFirst)
 	if err != nil {
 		return nil, err
 	}
-	if len(data) >= 4 && string(data[:4]) == "BLP1" {
+	if !nativeFirst && len(data) >= 4 && string(data[:4]) == "BLP1" {
 		previous := first
 		first, err = decode(0, true)
 		if err != nil {
