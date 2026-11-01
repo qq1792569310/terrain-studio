@@ -152,9 +152,14 @@ func TestR68SceneImportTerrainFogSource(t *testing.T) {
 			if err != nil {
 				t.Fatal("实际公开Prepare失败", err)
 			}
-			// R85c用户裁决：真实source照旧解析为地图雾MapFog（含初始Table、不被W3I覆盖），开图环境默认无雾。
-			if prepared.Scene.Environment.Revision != 1 || prepared.MapFog != want || prepared.Scene.Environment.Fog != (render.EnvironmentFog{}) {
-				t.Fatalf("真实source未接初始Table、被W3I覆盖或开图仍应用地图雾：%+v %+v", prepared.MapFog, prepared.Scene.Environment)
+			// R85c用户裁决：开图环境默认无雾。R85d根裁决（V3政策，待原生证）：W3I未勾地形雾时MapFog取TerrainZFog链（含初始Table），
+			// 勾了时取W3I五值，即WE在main生成的SetTerrainFogEx；颜色是BGRA的B、G、R字节÷255。
+			expected, origin := want, MapFogTerrainZFog
+			if flags&w3i.HasTerrainFog != 0 {
+				expected, origin = render.EnvironmentFog{Mode: render.FogExp, Evaluation: render.FogEvaluationTable, Start: 11, End: 21, Density: .25, Color: [3]float32{160.0 / 255, 80.0 / 255, 9.0 / 255}}, MapFogW3I
+			}
+			if prepared.Scene.Environment.Revision != 1 || prepared.MapFog != expected || prepared.MapFogOrigin != origin || prepared.Scene.Environment.Fog != (render.EnvironmentFog{}) {
+				t.Fatalf("地图雾来源不对或开图仍应用地图雾：%+v %q %+v", prepared.MapFog, prepared.MapFogOrigin, prepared.Scene.Environment)
 			}
 			for _, unsupported := range prepared.Scene.Unsupported {
 				if unsupported.Feature == "游戏TerrainFog未在编辑器目标启用" {

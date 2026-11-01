@@ -19,6 +19,9 @@ type weatherDocument struct {
 	generation   uint64
 	useOwnerStep bool
 	host         weather.HostInput
+	// R85d：地图天气预览建立的区域句柄；mapSaved非nil即预览打开，记打开前宿主输入。
+	mapHandles []weather.RegionHandle
+	mapSaved   *mapWeatherSaved
 }
 
 type weatherHeightView struct {
@@ -59,7 +62,7 @@ func weatherSummary(d *effectDocument) WeatherSnapshot {
 	}
 	w := d.weather
 	i := w.system.Info()
-	return WeatherSnapshot{Initialized: true, ManagerCreated: i.ManagerCreated, ManagerGate: i.ManagerGate, UseOwnerStep: w.useOwnerStep, EmissionQuality: i.EmissionQuality, Bounds: [4]float32(i.Bounds), GridCount: i.GridCount, GridQ0Count: i.GridQ0Count, GridQ1Count: i.GridQ1Count, RegionCount: i.RegionCount, EmitterCount: i.EmitterCount, AliveCount: i.AliveCount, InputOrder: i.Stamp.InputOrder, SampleSerial: i.Stamp.SampleSerial}
+	return WeatherSnapshot{MapWeatherShown: w.mapSaved != nil, Initialized: true, ManagerCreated: i.ManagerCreated, ManagerGate: i.ManagerGate, UseOwnerStep: w.useOwnerStep, EmissionQuality: i.EmissionQuality, Bounds: [4]float32(i.Bounds), GridCount: i.GridCount, GridQ0Count: i.GridQ0Count, GridQ1Count: i.GridQ1Count, RegionCount: i.RegionCount, EmitterCount: i.EmitterCount, AliveCount: i.AliveCount, InputOrder: i.Stamp.InputOrder, SampleSerial: i.Stamp.SampleSerial}
 }
 
 func (r *ProcessRuntime) describeWeather(ctx context.Context, d *effectDocument, p *sceneimport.Prepared, control *WeatherControl, generation uint64) ([]weather.CreationNeed, *weatherDocument, error) {

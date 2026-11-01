@@ -52,4 +52,5 @@ type WeatherSnapshot struct {
 	GridCount, GridQ0Count, GridQ1Count                    uint32
 	RegionCount, EmitterCount, AliveCount                  uint64
 	InputOrder, SampleSerial                               uint64
+	MapWeatherShown                                        bool // R85d：terrain.view ShowMapWeather预览打开
 }

@@ -38,7 +38,8 @@ func checkFogSource(p *TerrainViewControl) error {
 }
 
 // resolveFogSource把none／map换成完整Fog，后续no-op、CAS与SetEnvironment只走原Fog一条路。
-func resolveFogSource(p TerrainViewControl, mapFog render.EnvironmentFog) (TerrainViewControl, error) {
+// R85d：地图雾不可用（MapFogOrigin为空）时，只有FogSource=map报错。
+func resolveFogSource(p TerrainViewControl, mapFog render.EnvironmentFog, mapFogAvailable bool) (TerrainViewControl, error) {
 	if err := checkFogSource(&p); err != nil || p.FogSource == nil {
 		return p, err
 	}
@@ -46,6 +47,9 @@ func resolveFogSource(p TerrainViewControl, mapFog render.EnvironmentFog) (Terra
 	case FogSourceNone:
 		p.Fog = &render.EnvironmentFog{}
 	case FogSourceMap:
+		if !mapFogAvailable {
+			return p, fmt.Errorf("%w：地图雾不可用，见Unsupported MapFog", render.ErrInvalidInput)
+		}
 		fog := mapFog
 		p.Fog = &fog
 	}
@@ -77,7 +81,7 @@ func fogSourceOf(current, mapFog render.EnvironmentFog) FogSource {
 
 func terrainViewSnapshot(p *sceneimport.Prepared) TerrainViewSnapshot {
 	e := p.Scene.Environment
-	s := TerrainViewSnapshot{EnvironmentRevision: e.Revision, TimeOfDayHours: e.TimeOfDayHours, ShowBlight: e.ShowBlight, Fog: e.Fog, MapFog: p.MapFog, FogSource: fogSourceOf(e.Fog, p.MapFog), ShowSky: !e.HideSky}
+	s := TerrainViewSnapshot{EnvironmentRevision: e.Revision, TimeOfDayHours: e.TimeOfDayHours, ShowBlight: e.ShowBlight, Fog: e.Fog, MapFog: p.MapFog, MapFogOrigin: p.MapFogOrigin, FogSource: fogSourceOf(e.Fog, p.MapFog), ShowSky: !e.HideSky, Lighting: e.LightingEnabled, MapWeatherCount: len(p.MapWeather)}
 	if p.Scene.Sky != nil {
 		s.SkyModel = p.Scene.Sky.Path
 	}

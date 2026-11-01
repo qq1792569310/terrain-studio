@@ -89,7 +89,9 @@ type Prepared struct {
 	Shore                *PreparedShore
 	Weather              *PreparedWeather
 	DNC                  *PreparedDNC
-	MapFog               render.EnvironmentFog // R85c：地图自身雾（TerrainZFog逐键胜出值），开图不应用，供terrain.view FogSource=map取用
+	MapFog               render.EnvironmentFog // R85c：地图自身雾，开图不应用，供terrain.view FogSource=map取用
+	MapFogOrigin         string                // R85d：MapFogW3I／MapFogTerrainZFog；空表示地图雾不可用
+	MapWeather           []MapWeather          // R85d：地图自带天气条目，ShowMapWeather打开才创建
 	WaterPreparation     PreparationFact
 	GameDir              string
 	Scene                render.InitialScene

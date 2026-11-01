@@ -30,7 +30,7 @@ func TestR85cFogSource(t *testing.T) {
 		t.Fatal("只带FogSource的正文未被接受或未冻结复制", err)
 	}
 	e := render.EnvironmentState{Revision: 3, TimeOfDayHours: 12}
-	control, err := resolveFogSource(*cmd.TerrainView, r85cMapFog)
+	control, err := resolveFogSource(*cmd.TerrainView, r85cMapFog, true)
 	if err != nil || control.FogSource != nil || control.Fog == nil || *control.Fog != r85cMapFog {
 		t.Fatal("map未换成地图雾", err)
 	}
@@ -42,14 +42,14 @@ func TestR85cFogSource(t *testing.T) {
 	if _, changed, err = planTerrainView(on, control); err != nil || changed {
 		t.Fatal("重复开地图雾不是no-op", err)
 	}
-	control, _ = resolveFogSource(TerrainViewControl{ExpectedEnvironmentRevision: 4, FogSource: source(FogSourceNone)}, r85cMapFog)
+	control, _ = resolveFogSource(TerrainViewControl{ExpectedEnvironmentRevision: 4, FogSource: source(FogSourceNone)}, r85cMapFog, true)
 	off, changed, err := planTerrainView(on, control)
 	if err != nil || !changed || off.Fog != (render.EnvironmentFog{}) || fogSourceOf(off.Fog, r85cMapFog) != FogSourceNone {
 		t.Fatal("关雾未回零值", err, off.Fog)
 	}
 	custom := r85cMapFog
 	custom.End = 6000
-	control, _ = resolveFogSource(TerrainViewControl{ExpectedEnvironmentRevision: 5, FogSource: source(FogSourceCustom), Fog: &custom}, r85cMapFog)
+	control, _ = resolveFogSource(TerrainViewControl{ExpectedEnvironmentRevision: 5, FogSource: source(FogSourceCustom), Fog: &custom}, r85cMapFog, true)
 	if mine, _, err := planTerrainView(off, control); err != nil || mine.Fog != custom || fogSourceOf(mine.Fog, r85cMapFog) != FogSourceCustom {
 		t.Fatal("自定义雾未按正文生效", err)
 	}

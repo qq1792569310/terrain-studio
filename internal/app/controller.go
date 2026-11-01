@@ -36,6 +36,7 @@ type event struct {
 	err             error
 	playback        *work
 	terrainView     *work
+	mapWeather      *mapWeatherWork // R85d：terrain.view ShowMapWeather随terrainView同事件
 	weather         *weatherWork
 	reply           chan error
 	modelClock      *playbackClock
@@ -1456,6 +1457,7 @@ func (c *Controller) state(forRead bool) Snapshot {
 		s.EditorProfile = &profile
 		if p.Blight != nil {
 			s.TerrainView = terrainViewSnapshot(p)
+			s.TerrainView.ShowMapWeather = c.weather.MapWeatherShown
 		}
 		if d != nil {
 			if !c.loading && p.Scene.DocID == d.State().DocID && len(p.Rules.ID) <= 128 {
