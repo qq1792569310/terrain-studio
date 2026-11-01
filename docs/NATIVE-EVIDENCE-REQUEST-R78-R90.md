@@ -14,6 +14,35 @@
 | P4 | KKWE新放doodad／destructible的默认字节（Q02） | A＋I | V3默认Flags=6找不到依据；R91、R92的Add默认值依赖它 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
 | P5 | 复核work37第387、388两页所涉汇编（见§2 C2、C3） | I | 这两页与已封原件冲突，被引用就会把天气粒子速度改错；V3现与原件一致 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 
+### P1取样与判定
+
+样本取Stand可见、依赖LockZ的部件：
+
+| 模型 | 节点 | 部件 |
+|---|---|---|
+| WatchTower | rope | GEOS0 绳 |
+| HeroDemonHunter | heroglowtall | GEOS14 光柱 |
+| Revenant | ArmLowerRight09／10 | GEOS0／1 手臂 |
+| Mercenary | ShrunkenHead | GEOS3 缩头 |
+| FarmScorched | SmokeStack00 | GEOS0 烟 |
+| Lightningbolt | Plane04、glow | GEOS1／2 闪电与光晕 |
+| FrozenThrone | connectingEnergy | GEOS0 光效 |
+
+现有测试图里没有WatchTower摆放；B26B66C6的CrystalLamp在两种做法下画面有可见差异，可作原机截图对照。
+
+每个样本在Stand起帧、斜俯视相机下记录：
+1. `6F77EA10`入口处xmm5的值、三个分量的来源（相机方向、节点矩阵或其它），以及当帧相机方向。
+2. 传给`6F780070`的三列。
+3. `6F77EA10`返回后的栈顶48字节，以及该节点最终的顶点矩阵。
+4. 该GEOS当帧是否实际画出（截图）。
+
+另外用正俯视相机取一次，看水平投影为零时的实际行为。
+
+判定：
+- 结果为NaN且部件不画：MAIN现行做法即原生，不改。
+- 结果有限，且等于facing水平投影的绕Z基：改用分支codex/r88c-lockz（123c947）已实现的柱面公告板。
+- 结果有限但列序或符号不同：按实测改基。
+
 ## 2. 冲突
 
 | # | 冲突 | 现行处理 | 需要谁核 | 原文 |
@@ -24,7 +53,7 @@
 | C4 | work43 S1:94把W3E水字0x4000注为“有水”；work37 381与V3 `war3/w3e/w3e.go:27`都是“边界格” | 以引擎读侧381为准 | 研究员核写侧（并入Q13） | [R90 E09](R90-KKWE-EDIT-SCOPE.md) |
 | C5 | work43 S3:315把荒芜记为运行记录`+12`的bit6；S1:95为bit2，落盘0x20 | 以已经原生纠错的磁盘0x20为准 | 研究员订正S3笔记 | [R90 E07](R90-KKWE-EDIT-SCOPE.md) |
 | C6 | R80规定崖坡不受局部灯；R83在真实GPU看图时发现火把立在ramp或崖格上时，光池中心成硬边暗块 | V3政策：崖坡、ramp、贴地图随所在地表chunk受同组局部灯 | 原机截图，见§3 R80第3条 | [R83 §4](R83-VISUAL-CHECK.md) |
-| C7 | mdx测试`TestR37GameNodeArithmeticAndConsumerClosure/fx_spawn_integrate_and_ribbon_ieee`断言出生速度不受平移污染；R65（cff663a）起出生速度有意复用`1AA660` w0形式，有限基加Inf平移时速度成NaN | 断言写于R65之前，已过时，列为已知基线失败；R88b按指示未改，待改测试 | 不需原机证 | [R88b §1.4](R88b-NODE-RIBBON-PLAN.md) |
+| C7 | mdx测试`TestR37GameNodeArithmeticAndConsumerClosure/fx_spawn_integrate_and_ribbon_ieee`断言出生速度不受平移污染；R65（cff663a）起出生速度有意复用`1AA660` w0形式，有限基加Inf平移时速度成NaN | 已解决：测试按R65语义修正（9404c66），在MAIN通过 | 不需原机证 | [R88b §1.4](R88b-NODE-RIBBON-PLAN.md) |
 | C8 | 单位HP0且模型无Death序列时仍画默认动作（R85）；Life0 doodad无Death序列时不画（R82） | 两条V3政策各自保留 | 原机证，见§3 R82第5条 | [R85 §6](R85-RENDER-POLISH-PLAN.md) |
 | C9 | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z；V3保留原作者Z，地形编辑和Undo/Redo不跟随 | 现行保留原Z；用户裁决等P3查明KKWE处理方式再定（R95） | 原机证，见P3 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
 
@@ -76,8 +105,8 @@
 | R89看图时发现：Lordaeron图正午关雾整帧亮度约为贴图的1/6（地面RGB 24,17,11，贴图145,101,54），不画贴地图的诊断版同样暗，问题在光照；Dalaran图16DC2C51的生命之树只见脚下splat与粒子，不见树体；Icecrown图新旧两版都打不开，special doodad的Z＋20因此无法验证 | R89b进行中 | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | splat的Sound列 | 不做：V3只做画面预览，不播声音（同R93区域声音只读写字段） | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
-| 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画（真实资源0命中） | 未排期 | [R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md) |
-| 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；PREM的TGA／贴图路径不画；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
+| 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画（真实资源0命中）；PREM的TGA／贴图路径不画 | R79b进行中 | [R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md) |
+| 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
 | 验收覆盖：R88／R88b的可见差在现有验收截图上看不出，驱动没有逐对象seek步骤；R83未查移动单位影子、地上物品影子、HP0单位、作者编辑与Undo后的GPU重建 | 并入0.17.52集中验收 | [R88 §9](R88-NODE-PIVOT-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md)、[R83 §6](R83-VISUAL-CHECK.md) |
 
 ## 6. 用户裁决（2026-11-01）
@@ -86,7 +115,7 @@
 |---|---|---|
 | 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
 | 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
-| LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画），不做柱面公告板 | §2 C1 |
+| LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画）。柱面公告板实现未并入，保存在分支codex/r88c-lockz（123c947），按P1判定取用 | §1 P1、§2 C1 |
 
 ## 7. 交付
 
