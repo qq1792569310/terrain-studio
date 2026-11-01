@@ -122,9 +122,6 @@ type TerrainBudgetRoot struct {
 	Blight       *blight.State
 }
 
-// 调用方在并集函数之前持有此有限目录信用，返回即释放，不进入R或Owned正文。
-const TerrainRootsWorkspaceBytes uint64 = cliff.OwnedUnionWorkspaceBytes + 2<<20
-
 func (p *TerrainPlan) BudgetBeforeCosts() TerrainBudgetCosts {
 	if p == nil {
 		return TerrainBudgetCosts{}
@@ -152,6 +149,7 @@ func TerrainRootsOwnedBytes(roots []TerrainBudgetRoot) (uint64, error) {
 }
 
 // 宿主先核真实目录quote和全部持有量；回调只活在本次量测栈内。
+// quote为崖并集目录加荒芜按布局与不同根数计的去重目录，调用方在并集前持有，返回即释放，不进入R或Owned正文。
 func TerrainRootsOwnedBytesWithWorkspace(roots []TerrainBudgetRoot, check func(workspace uint64) error) (uint64, error) {
 	return terrainRootsOwnedBytes(roots, check)
 }
@@ -200,7 +198,8 @@ func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint
 				return 0, e
 			}
 		}
-		quoted, e := historyAdd(workspace, TerrainRootsWorkspaceBytes-cliff.OwnedUnionWorkspaceBytes)
+		// R86d：荒芜份额按本图布局与不同meta根、块根数报价，替代原固定2MiB。
+		quoted, e := historyAdd(workspace, blight.OwnedUnionWorkspace(b))
 		if e != nil {
 			return 0, e
 		}
@@ -1103,6 +1102,14 @@ func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint6
 		states := []*blight.State{r.blight}
 		for _, s := range p.stages {
 			states = append(states, s.blight.Next)
+		}
+		// R86d：去重目录按本图布局与不同根数报价，先与各stage R、父元数据一起核入trace再量测，替代原固定2MiB门。
+		remaining := r.limits.MaxTraceBytes
+		for _, n := range []uint64{d.batchRetained, surfaceUpper, meta, blight.OwnedUnionWorkspace(states)} {
+			if n > remaining {
+				return ErrHistoryBudget
+			}
+			remaining -= n
 		}
 		n, e := blight.OwnedUnionBytes(states)
 		if e != nil {

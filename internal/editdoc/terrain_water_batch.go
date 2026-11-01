@@ -201,8 +201,9 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		return nil, nil, e
 	}
 	// batchRetained已含本组stage R；只另付父小头及本次目录，不重复加metaBytes。
+	// R86d：荒芜目录按本图布局与不同根数报价，替代原固定2MiB。
 	remaining := current.limits.MaxTraceBytes
-	for _, n := range []uint64{d.batchRetained, outerBytes, workspace, TerrainRootsWorkspaceBytes - cliff.OwnedUnionWorkspaceBytes} {
+	for _, n := range []uint64{d.batchRetained, outerBytes, workspace, blight.OwnedUnionWorkspace(bs)} {
 		if n > remaining {
 			return nil, nil, ErrHistoryBudget
 		}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/special"
@@ -146,8 +147,13 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 			quoted = workspace
 			return nil
 		})
-		if e != nil || gotRoots != wantRoots || calls != 1 || quoted != quote+2<<20 || original.Next.Info() != originalInfo {
-			t.Fatal("held报价未保原两MiB或真实根/Native alias正文", e, gotRoots, wantRoots, quoted, quote)
+		// R86d：荒芜份额按布局与不同根数报价，同一荒芜根重复出现只多一个状态头，不再固定加2MiB。
+		blightQuote := blight.OwnedUnionWorkspace([]*blight.State{root.Blight, root.Blight})
+		if blightQuote != blight.OwnedUnionWorkspace([]*blight.State{root.Blight})+256 {
+			t.Fatal("重复荒芜根被重复计目录", blightQuote)
+		}
+		if e != nil || gotRoots != wantRoots || calls != 1 || quoted != quote+blightQuote || original.Next.Info() != originalInfo {
+			t.Fatal("held报价不等崖目录加荒芜布局报价，或真实根/Native alias正文不符", e, gotRoots, wantRoots, quoted, quote, blightQuote)
 		}
 		refused, e := TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
 			if workspace > quoted-1 {
@@ -158,8 +164,8 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 		if e != ErrHistoryBudget || refused != 0 || original.Next.Info() != originalInfo {
 			t.Fatal("held少付未在量测前拒绝", e, refused)
 		}
-		if got, e := TerrainRootsOwnedBytesWithWorkspace(roots, nil); e != nil || got != wantRoots || TerrainRootsWorkspaceBytes != 10<<20 {
-			t.Fatal("无grant入口或原十MiB默认改变", e, got)
+		if got, e := TerrainRootsOwnedBytesWithWorkspace(roots, nil); e != nil || got != wantRoots {
+			t.Fatal("无grant入口改变", e, got)
 		}
 		var boundary [17]TerrainBudgetRoot
 		for i := range boundary {

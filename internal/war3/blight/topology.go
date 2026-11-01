@@ -151,19 +151,20 @@ type blightOwnership struct {
 	total uint64
 }
 
-const OwnedUnionWorkspaceBytes uint64 = 2 << 20
-
-// 去重工作区按根计：meta根每256点一页，块根每块约10项，每项按64B记，与ownershipWorkspace同式。
+// 去重工作区按根计：meta根每256点一页，块根每块约10项，每项按64B记，与OwnedUnionWorkspace同式。
 func (s *State) metaWorkspaceBytes() uint64  { return ((s.pointCount()+255)/256*4 + 64) * 64 }
 func (s *State) chunkWorkspaceBytes() uint64 { return (s.chunkCount()*10 + 64) * 64 }
 
 // R86c：前后一对（同布局）NewOwnedBytes的去重工作区上界，即两状态头与两份meta根、两份块根全不共享时之和。
-// 编辑侧按本图尺寸预扣，替代固定OwnedUnionWorkspaceBytes：193×193图3040768B（约2.9MiB），17×17测试图38400B。
+// 编辑侧按本图尺寸预扣，替代原固定2MiB：193×193图3040768B（约2.9MiB），17×17测试图38400B。
 func (s *State) PairWorkspaceBytes() uint64 {
 	return 2 * (256 + s.metaWorkspaceBytes() + s.chunkWorkspaceBytes())
 }
 
-func ownershipWorkspace(states []*State) uint64 {
+// R86d：多根并集的去重工作区报价，每状态头256B，每个不同meta根、不同块根各按本布局计一份目录。
+// 调用方在OwnedUnionBytes之前按此报价预扣，返回即释放；根超过64个时返回最大值，使预扣必然拒绝。
+// 原固定2MiB门在257×257图上单状态单根即需2696192B（块目录约2.5MiB），复合笔刷、水批与维护全被拒绝。
+func OwnedUnionWorkspace(states []*State) uint64 {
 	var n uint64
 	var roots [64]uintptr
 	count := 0
@@ -263,9 +264,11 @@ func walkBlightState(o *blightOwnership, s *State, count bool) {
 		o.add(uintptr(unsafe.Pointer(unsafe.StringData(s.stamp.DocumentID))), uint64(len(s.stamp.DocumentID)), count)
 	}
 }
+
+// 工作区已由调用方按OwnedUnionWorkspace预扣，这里只限状态数，不再按固定字节门拒绝。
 func OwnedUnionBytes(states []*State) (uint64, error) {
-	if len(states) > 16 || ownershipWorkspace(states) > OwnedUnionWorkspaceBytes {
-		return 0, fault(CapacityExceeded, "owned-union", "held根或有限目录超过预留")
+	if len(states) > 16 {
+		return 0, fault(CapacityExceeded, "owned-union", "held根超过16个")
 	}
 	o := blightOwnership{seen: map[ownedPart]bool{}, nodes: map[uintptr]bool{}}
 	for _, s := range states {
@@ -278,7 +281,7 @@ func OwnedUnionBytes(states []*State) (uint64, error) {
 	return o.total, nil
 }
 
-// R86b：前后一对最多两份meta根与两份块根，去重工作区只随布局定，不再按固定OwnedUnionWorkspaceBytes拒绝。
+// R86b：前后一对最多两份meta根与两份块根，去重工作区只随布局定，不再按固定2MiB拒绝。
 // 原门对193×193图（2304块/37249点）冷维护COW块表后实为2×(2304×10+64)×64+(146×4+64)×64+512≈2.9MB，
 // 超2MiB即返回哨兵，编辑侧报“历史容量不足”，整图首帧不出（0F3A5842、C39F6F4C）。
 func NewOwnedBytes(before, after *State) uint64 {

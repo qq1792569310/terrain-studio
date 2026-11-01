@@ -7,7 +7,7 @@ import (
 )
 
 // R86c：编辑侧按PairWorkspaceBytes预扣荒芜前后对的去重工作区。它等于同布局一对四根全不共享时的
-// ownershipWorkspace，覆盖共享meta根的常见COW对；并随布局缩放，193×193超过原固定2MiB，17×17远小于它。
+// OwnedUnionWorkspace，覆盖共享meta根的常见COW对；并随布局缩放，193×193超过原固定2MiB，17×17远小于它。
 func TestR86cPairWorkspaceBytesFollowsLayout(t *testing.T) {
 	for _, tc := range []struct {
 		size, chunks uint32
@@ -19,11 +19,11 @@ func TestR86cPairWorkspaceBytesFollowsLayout(t *testing.T) {
 		}
 		before, after := state(), state()
 		got := before.PairWorkspaceBytes()
-		if got != tc.want || got != ownershipWorkspace([]*State{before, after}) {
+		if got != tc.want || got != OwnedUnionWorkspace([]*State{before, after}) {
 			t.Fatal("前后对工作区上界不是本布局四根全不共享之和", tc.size, got, tc.want)
 		}
 		shared := &State{layout: layout, meta: before.meta, chunks: after.chunks}
-		if w := ownershipWorkspace([]*State{before, shared}); w >= got {
+		if w := OwnedUnionWorkspace([]*State{before, shared}); w >= got {
 			t.Fatal("共享meta根的COW对应小于上界", tc.size, w, got)
 		}
 	}

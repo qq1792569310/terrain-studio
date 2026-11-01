@@ -17,7 +17,7 @@ func TestR86bNewOwnedBytesLargeLayoutPair(t *testing.T) {
 	page := new([256]*chunkData)
 	page[0] = c
 	after := &State{layout: layout, meta: before.meta, chunks: table[*chunkData]{root: &tableNode[*chunkData]{page: page}}}
-	if w := ownershipWorkspace([]*State{before, after}); w <= OwnedUnionWorkspaceBytes {
+	if w := OwnedUnionWorkspace([]*State{before, after}); w <= 2<<20 {
 		t.Fatal("夹具未越过原固定工作区", w)
 	}
 	got := NewOwnedBytes(before, after)
