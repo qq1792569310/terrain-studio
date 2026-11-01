@@ -253,8 +253,10 @@ func (b *cliffBuilder) ground(id [4]byte, dir, file string) (render.GroundTextur
 		return render.GroundTexture{}, cliff.TextureObjectKey{}, e
 	}
 	level := b.importer.textures[image.texture].Levels[0]
+	// 4/8列只由宽高比定，格UV按图分数取，不要求每格整像素。
+	// 实图有510×255（69461368的City_Grass）与2×2占位（45F90762的Barrens_DesertDark），不能按高能否被4整除拒图。
 	columns := level.Width * 4 / level.Height
-	if level.Height%4 != 0 || level.Width*4%level.Height != 0 || (columns != 4 && columns != 8) {
+	if level.Width*4%level.Height != 0 || (columns != 4 && columns != 8) {
 		cause := fmt.Errorf("地表%s尺寸不符合原4行4/8列", id)
 		for _, o := range b.manifest.Objects {
 			if o.Object == image.object {

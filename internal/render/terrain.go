@@ -96,11 +96,10 @@ func newTerrainWithNative(s TerrainSource, mapping []GroundTexture, textures map
 	if !finite(s.Center[0]) || !finite(s.Center[1]) {
 		return nil, fmt.Errorf("%w：地形中心[%g,%g]不是有限坐标", ErrInvalidInput, s.Center[0], s.Center[1])
 	}
+	// 原W3E地面表可重复同一TileID（CC3E37FE的Xdrt在下标6与12）；原生按下标逐项查Terrain.slk同一行，
+	// 两个下标取同一纹理。映射按TileID收一份即可，下面按原表逐下标展开，重复下标各自画该纹理。
 	byID := make(map[uint32]GroundTexture, len(mapping))
 	for _, g := range mapping {
-		if _, ok := byID[g.TileID]; ok {
-			return nil, fmt.Errorf("%w：重复地面纹理映射", ErrInvalidInput)
-		}
 		if g.Columns != 4 && g.Columns != 8 {
 			return nil, fmt.Errorf("%w：地面图集列数", ErrInvalidInput)
 		}
