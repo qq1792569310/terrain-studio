@@ -21,7 +21,7 @@ mdx编译EVTS定义，可视事件节点并入共同NodePose needed域。sceneim
 | # | 裁决 | 依据／状态 |
 |---|---|---|
 | E1 | 前三字节分派，ID=name[4:]，SLK行按Row精确匹配（不折叠大小写） | 原765130／strncmp |
-| E2 | 触发入口：普通对象（Game节点域scalar目录）、附件child、岸浪；PREM粒子子模型与SPN子实例不触发 | V2注记；岸浪按任务要求纳入（V2归water域不注册），缺证2 |
+| E2 | 触发入口：普通对象（Game节点域scalar目录）、附件child、岸浪；PREM粒子子模型与SPN子实例不触发 | V2注记；岸浪按任务要求纳入（V2归water域不注册），缺证2。R79b起SPN子实例自身EVTS展开一层，见[R79b](R79b-SUBMODEL-PLAN.md) |
 | E3 | 时间域为当前序列：锚点帧相对Start＋锚点后timeline，NonLooping钳在End，循环展开不取模。新锚点（首见、换序列、seek、换代）窗口为[锚点帧,本次]含端，同锚点为(上次,本次]；每键每帧至多一次，重复键各算一次；GLBS键按该槽已接纳全局帧展开。seek跳过的键不补发 | 缺证1 |
 | E4 | 暂停冻结时间轴，窗口为空；暖恢复／重送走reframe只重封帧头，游标与splat只在publishEffects唯一接纳点提交 | 沿R77/R79 reframe |
 | E5 | 父隐藏（opacity 0、附件未画、岸浪不可见）时只推进游标不触发，恢复后不补发；父本帧未pose时游标标stale，下次pose只建基线。已生SPN与splat不随父隐藏或移除 | 缺证2 |

@@ -56,6 +56,7 @@
 | C7 | mdx测试`TestR37GameNodeArithmeticAndConsumerClosure/fx_spawn_integrate_and_ribbon_ieee`断言出生速度不受平移污染；R65（cff663a）起出生速度有意复用`1AA660` w0形式，有限基加Inf平移时速度成NaN | 已解决：测试按R65语义修正（9404c66），在MAIN通过 | 不需原机证 | [R88b §1.4](R88b-NODE-RIBBON-PLAN.md) |
 | C8 | 单位HP0且模型无Death序列时仍画默认动作（R85）；Life0 doodad无Death序列时不画（R82） | 两条V3政策各自保留 | 原机证，见§3 R82第5条 | [R85 §6](R85-RENDER-POLISH-PLAN.md) |
 | C9 | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z；V3保留原作者Z，地形编辑和Undo/Redo不跟随 | 现行保留原Z；用户裁决等P3查明KKWE处理方式再定（R95） | 原机证，见P3 | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
+| C10 | V2注记与R84 E2：SPN子模型不注册自身事件；R79b：SPN子模型自身EVTS展开一层。旁证是这些中立建筑的父模型自身可视事件只有SPN，地面贴花只在子模型里，原机若不注册，死亡时就不留任何贴花 | V3政策：展开一层 | 原机证，见§3 R79b行 | [R79b §3](R79b-SUBMODEL-PLAN.md) |
 
 ## 3. 渲染缺证请求（按轮）
 
@@ -71,6 +72,7 @@
 | R84可视事件 | 1. CAnimEventObj触发判定：跨键是否含端点，一帧跨多圈触发几次，seek后是否补发，GLBS键用哪个时间域。2. 隐藏或不可见单位是否仍执行事件callback，岸浪／环境精灵是否注册。3. SPN／SPL的朝向与缩放取自实例矩阵还是节点矩阵，row0/row1是否含缩放。4. SPN“播一次”所播序列、销毁时机、PRE2／RIBB是否留尾。5. CSplatEmitter逐帧的两段格序插值（含Repeat）、颜色插值、BlendMode、贴地网格与Z偏移。6. type4 ubersplat与splat的先后、混合与过滤。7. 水位来源与FPT所用的Terrain.slk列 | `765130`上游、`7646D0`、`76C710`（`sub_6F1859D0／185A40`）、`76F800`、`76E630`、`76E7D0` | [R84 §7](R84-VISUAL-EVENTS-PLAN.md) |
 | R88节点挂点 | `77DA20`末尾所减的`a1+56..64`是否为实例原点，SPN与SPL消费端是否再加回 | `77DA20` | [R88 §9](R88-NODE-PIVOT-PLAN.md) |
 | R89水面影子／splat水上分支 | 1. `0x6F741330`逐行：bit10写不写顶点alpha或颜色，取哪个水面量，无水或全干cell怎么处理。2. `sub_6F64C1E0`调`sub_6F76F4E0(1)`时的this与实参，`sub_6F73C770`与`sub_6F73CBE0`是否都以1调用。3. `sub_6F737620`的a4＝1／2与0x200记录的对应，原生画水的passId（n1表与work63 §5不一致）。4. 原生水面是否写深度，陆上影子在水下是否可见。5. `dword_6FA585A0[type+above*6]`各层的D3D9状态，特别是type0 above层。6. 事件取水位与地表时取哪个角点（最近、左下或插值）及事件Z的来源；`sub_6F76E7D0`读Terrain.slk哪一列，荒芜是否参与。7. splat水上分支的贴地方式、深度状态与帧内次序。8. 角点`+12` bit3的语义；若为special doodad覆盖，Z＋20是否对所有image type生效 | `0x6F741330`、`0x6F740F10`、`sub_6F64C1E0`、`sub_6F737620`、`sub_6F76E630`、`sub_6F76E7D0` | [R89 §7](R89-GROUND-IMAGE-PLAN.md) |
+| R79b SPN子模型事件 | 1. 让一座以`buildings\other\Merchant\Merchant`为模型的中立建筑（如dota的`ngme`）死亡，看死亡处是否出现UBRxDHLB地面贴花，寿命是否约为淡入0.2秒、保持5秒、淡出20秒。出现即说明`76C710`所建的SPN精灵给自身EVTS注册了callback。2. 若注册，第2层SPN子模型是否继续注册、有无层数上限（1.27资源里没有第2层可视事件，只影响地图自带模型） | `76C710`（A截图＋F hook） | [R79b §8](R79b-SUBMODEL-PLAN.md) |
 | 原机截图对照 | 影子方向、splat尺寸、光池范围目前只按数据与贴图推断“大体一致”，没有原机截图对照 | R83所用机位与地图 | [R83 §6](R83-VISUAL-CHECK.md) |
 
 ## 4. KKWE编辑缺证（R90 §6，Q01—Q15）
@@ -105,7 +107,7 @@
 | R89看图时发现：Lordaeron图正午关雾整帧亮度约为贴图的1/6（地面RGB 24,17,11，贴图145,101,54），不画贴地图的诊断版同样暗，问题在光照；Dalaran图16DC2C51的生命之树只见脚下splat与粒子，不见树体；Icecrown图新旧两版都打不开，special doodad的Z＋20因此无法验证 | R89b进行中 | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | splat的Sound列 | 不做：V3只做画面预览，不播声音（同R93区域声音只读写字段） | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | 旧`Edit.Height`对带水标志的格整格拒绝（busiwufu约98%的点带水） | 已列入R90编辑差距 | [施工表](CONSTRUCTION-PLAN.md)“待证假设”行 |
-| 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画（真实资源0命中）；PREM的TGA／贴图路径不画 | R79b进行中 | [R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md) |
+| 子模型展开：PREM粒子子模型带PRE2／RIBB不画，自身ATCH／PREM不展开；SPN子模型的ATCH、PREM与自身EVTS不展开（SPN的RIBB已由R88b接上，出生帧迟一帧）；既无GEOS又无PRE2的纯RIBB SPN子模型不画；PREM的TGA／贴图路径不画 | R79b已并入（5bbc6cd）：按1.27客户端与plan-r0的12张图统计，只有SPN子模型自身EVTS有命中（客户端9个父模型、12张图18个摆放，中立建筑死亡时的废墟贴花），已展开一层；其余各项命中为0，只记数；SPN的RIBB出生帧迟一帧保持现状 | [R79b](R79b-SUBMODEL-PLAN.md) |
 | 其它：贴地图不进帧Receipt的独立哈希；`QuoteTerrainApply`未计贴地图局部重建工作区；帧报价未预扣本帧新生SPN的工作；PathModel／CTerrainBounds四边显示 | 未排期 | [R78 §8](R78-OBJECT-SHADOW-PLAN.md)、[R79 §8](R79-PREM-PLAN.md)、[R84 §8](R84-VISUAL-EVENTS-PLAN.md)、[RENDER-BEHAVIOR.md:387](RENDER-BEHAVIOR.md) |
 | 验收覆盖：R88／R88b的可见差在现有验收截图上看不出，驱动没有逐对象seek步骤；R83未查移动单位影子、地上物品影子、HP0单位、作者编辑与Undo后的GPU重建 | 并入0.17.52集中验收 | [R88 §9](R88-NODE-PIVOT-PLAN.md)、[R88b §6](R88b-NODE-RIBBON-PLAN.md)、[R83 §6](R83-VISUAL-CHECK.md) |
 
