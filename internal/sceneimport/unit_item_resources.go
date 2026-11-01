@@ -599,36 +599,47 @@ func unitItemHeight(p *Prepared, v units.Placement, surface *cliff.State, view w
 	if e.Kind == UnitItemGroundItem {
 		return z, "", nil
 	}
-	if move == "fly" || move == "hover" || move == "float" || move == "amph" {
-		if p.Cliffs != nil && p.Cliffs.Ground != nil && p.Water != nil && len(p.Water.Source.Definitions) > 0 {
-			width := uint32(p.Terrain.Width)
-			col, row := uint32(cell)%uint32(p.Terrain.Width-1), uint32(cell)/uint32(p.Terrain.Width-1)
-			indices := [4]uint32{row*width + col, row*width + col + 1, (row+1)*width + col, (row+1)*width + col + 1}
-			var wetHeight float32
-			wet := false
-			for _, index := range indices {
-				corner, err := p.Cliffs.Ground.WaterCorner(view, index, p.Water.Source.Definitions[0].HeightOffset)
-				if err != nil {
-					return 0, "", err
-				}
-				if corner.Wet {
-					if !wet || corner.StaticZ > wetHeight {
-						wetHeight = corner.StaticZ
-					}
-					wet = true
-				}
-			}
-			if wet {
-				z = max(z, wetHeight)
-			}
-		}
-		if move == "fly" || move == "hover" {
-			z += max(float32(0), e.MoveHeight, e.MoveFloor)
-		}
+	// R88d：原生出生（unit_spawn_placeAtGroundZ）与移动（agent_applyZ_alongPath，batch02 §4）都取
+	// Z_getSurface_maxTerrainWater，不分移动类型；步行／马匹／建筑与飞行等同取地形与水皮较大者。
+	// 水皮沿既有湿角政策（所在格四角中湿角的最高静水面）。
+	wetHeight, wet, err := unitItemWetHeight(p, cell, view)
+	if err != nil {
+		return 0, "", err
+	}
+	if wet {
+		z = max(z, wetHeight)
+	}
+	if move == "fly" || move == "hover" {
+		z += max(float32(0), e.MoveHeight, e.MoveFloor)
 		return z, "", nil
 	}
-	if move != "" && move != "_" && move != "none" && move != "foot" && move != "horse" {
+	if move != "" && move != "_" && move != "none" && move != "foot" && move != "horse" && move != "float" && move != "amph" {
 		return z, "未知移动类型按地面预览：" + e.MoveType, nil
 	}
 	return z, "", nil
+}
+
+// 所在格四角中湿角的最高静水面；无水定义或四角皆干时wet为false。
+func unitItemWetHeight(p *Prepared, cell cliff.CellID, view water.GroundView) (float32, bool, error) {
+	if p.Cliffs == nil || p.Cliffs.Ground == nil || p.Water == nil || len(p.Water.Source.Definitions) == 0 {
+		return 0, false, nil
+	}
+	width := uint32(p.Terrain.Width)
+	col, row := uint32(cell)%uint32(p.Terrain.Width-1), uint32(cell)/uint32(p.Terrain.Width-1)
+	indices := [4]uint32{row*width + col, row*width + col + 1, (row+1)*width + col, (row+1)*width + col + 1}
+	var height float32
+	wet := false
+	for _, index := range indices {
+		corner, err := p.Cliffs.Ground.WaterCorner(view, index, p.Water.Source.Definitions[0].HeightOffset)
+		if err != nil {
+			return 0, false, err
+		}
+		if corner.Wet {
+			if !wet || corner.StaticZ > height {
+				height = corner.StaticZ
+			}
+			wet = true
+		}
+	}
+	return height, wet, nil
 }

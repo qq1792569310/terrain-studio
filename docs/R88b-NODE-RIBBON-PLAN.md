@@ -18,6 +18,8 @@
 - 模式0x20由`6F77EA10`处理（docs/69、docs/261）。docs/261的逐寄存器追踪（A级）：`xorps xmm5,xmm5`清零后，三分量先取负再乘0，得到零向量；sqrt(0)=0，`1.0/0=+inf`，`0×inf=NaN`。传给`6F780070`的三行是(0,0,1)、NaN、NaN，栈顶∘该矩阵后，基向量的两列成NaN。docs/261把它定为"未实现的退化路径"。
 - V3：`native_node_transform.go` `nativeNodeBillboard`在Game域`billboardKind==0x40`时照抄两NaN列。节点自身的平移列仍有限；所有子节点的shift乘到NaN基上，整栈成NaN。这与§1.1的分布一致。
 
+> R88d更正（batch01 §1、work37 docs/529）：docs/261漏读了`mulss`前`movaps`保存的副本。`6F77EA10`的算术在水平长h≠0时得绕Z的单位正交基，不出NaN。NaN来自输入：`ctx+0x4C`的写点都在零引用的`sub_6F77BE30`内，若运行期无人调用则输入恒0，落在h＝0极点。定性改为“输入源死代码”；V3行为不变，见[R88d §4](R88d-NATIVE-INTAKE-PLAN.md)。
+
 ### 1.3 裁决
 
 本轮不改代码，保持原生NaN。原因：
