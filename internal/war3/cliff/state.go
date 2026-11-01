@@ -759,25 +759,29 @@ func memoryUnion(states []*State, exclude []*State) uint64 {
 }
 
 func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) uint64 {
-	entries, slots := memoryUnionCount(states, exclude)
+	receipts, entries := memoryUnionReceipts(states, exclude)
+	slots := uint64(len(receipts.slots))
 	if memoryUnionQuote(entries, slots) > grant {
 		return ^uint64(0)
 	}
-	seen := make(map[memoryAllocation]bool, entries)
-	visited := make(map[*memoryReceipt]bool, entries)
+	// 字节遍历沿用计数阶段的票据去重集：已访问记在按槽号的位图里；分配身份进定长开放寻址集，不再建两个动态map。
+	// 身份数上界：每张不同票据的allocations与每个非空State各计入entries；无票据的State另至多一个身份。
+	visited := make([]uint64, (len(receipts.slots)+63)/64)
+	seen := newAllocationSet(entries + uint64(len(states)))
 	var total uint64
 	var walk func(*memoryReceipt, bool)
 	walk = func(r *memoryReceipt, count bool) {
-		if r == nil || visited[r] {
+		if r == nil {
 			return
 		}
-		visited[r] = true
+		i := receipts.find(r)
+		if visited[i/64]&(1<<(i%64)) != 0 {
+			return
+		}
+		visited[i/64] |= 1 << (i % 64)
 		for _, a := range r.allocations {
-			if !seen[a] {
-				seen[a] = true
-				if count {
-					total += a.bytes
-				}
+			if seen.insert(a) && count {
+				total += a.bytes
 			}
 		}
 		for _, c := range r.children {
@@ -786,7 +790,7 @@ func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) u
 	}
 	for _, s := range exclude {
 		if s != nil && s.memory != nil {
-			seen[allocationOf(s)] = true
+			seen.insert(allocationOf(s))
 			walk(s.memory.receipt, false)
 		}
 	}
@@ -794,9 +798,7 @@ func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) u
 		if s == nil {
 			continue
 		}
-		a := allocationOf(s)
-		if !seen[a] {
-			seen[a] = true
+		if a := allocationOf(s); seen.insert(a) {
 			total += a.bytes
 		}
 		if s.memory != nil {
@@ -858,13 +860,51 @@ func (t *receiptSet) insert(r *memoryReceipt) bool {
 	return true
 }
 
+// 分配身份集：开放寻址线性探测，按调用方给的身份数上界一次定长（装载不超过7/8），不扩容。
+// 零值即空槽：票据只收地址与长度均非0的身份（add），State身份亦非0。
+type allocationSet struct {
+	slots []memoryAllocation
+	shift uint
+}
+
+func newAllocationSet(bound uint64) *allocationSet {
+	n, shift := uint64(16), uint(60)
+	for 7*n < 8*bound {
+		n *= 2
+		shift--
+	}
+	return &allocationSet{slots: make([]memoryAllocation, n), shift: shift}
+}
+
+// 新身份才落槽并返回true。
+func (t *allocationSet) insert(a memoryAllocation) bool {
+	mask := len(t.slots) - 1
+	i := int((uint64(a.address)*11400714819323198485 ^ a.bytes*14029467366897019727) >> t.shift)
+	for {
+		switch t.slots[i] {
+		case a:
+			return false
+		case memoryAllocation{}:
+			t.slots[i] = a
+			return true
+		}
+		i = (i + 1) & mask
+	}
+}
+
 func memoryUnionEntries(states, exclude []*State) uint64 {
 	entries, _ := memoryUnionCount(states, exclude)
 	return entries
 }
 
-// 去重集先于动态map；不因同一页被多个CP借用而重复估目录。返回entry数与去重集终槽数。
+// 返回entry数与去重集终槽数。
 func memoryUnionCount(states, exclude []*State) (uint64, uint64) {
+	seen, count := memoryUnionReceipts(states, exclude)
+	return count, uint64(len(seen.slots))
+}
+
+// 去重集先于字节遍历；不因同一页被多个CP借用而重复估目录。返回票据去重集与entry数。
+func memoryUnionReceipts(states, exclude []*State) (*receiptSet, uint64) {
 	seen := newReceiptSet()
 	var count uint64
 	var walk func(*memoryReceipt)
@@ -885,10 +925,11 @@ func memoryUnionCount(states, exclude []*State) (uint64, uint64) {
 			}
 		}
 	}
-	return count, uint64(len(seen.slots))
+	return seen, count
 }
 
-// 1<<19含初始32768槽去重集；翻倍后各代旧表与终表同时计，超出初始的槽每槽16B；动态map每entry 64B。
+// 1<<19含初始32768槽去重集；翻倍后各代旧表与终表同时计，超出初始的槽每槽16B。
+// 字节遍历的已访问位图与分配身份集每entry仍按64B报价（实际约18–37B），报价不变。
 func memoryUnionQuote(entries, slots uint64) uint64 {
 	return 1<<19 + 16*(slots-receiptSetMinSlots) + 64*entries
 }
@@ -899,7 +940,7 @@ func OwnedUnionBytes(states []*State) (uint64, error) {
 	return OwnedUnionBytesWithWorkspace(states, OwnedUnionWorkspaceBytes)
 }
 
-// 仅沿冻结票据报价；去重集不先构造动态并集map。
+// 仅沿冻结票据报价；只建票据去重集，不建字节遍历的位图与分配身份集。
 func OwnedUnionWorkspace(states []*State) (uint64, error) {
 	if e := ownedUnionInputs(states); e != nil {
 		return 0, e
