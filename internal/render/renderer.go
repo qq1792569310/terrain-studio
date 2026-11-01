@@ -42,6 +42,7 @@ type sceneData struct {
 	terrainBoundary                          terrainBoundary
 	terrainMaterials                         *terrainMaterialData
 	groundImages                             *groundImageData
+	sky                                      *skyData
 }
 
 type Renderer struct {
@@ -398,6 +399,9 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	}
 	unsupported := append([]UnsupportedFeature(nil), input.Unsupported...)
 	if err = r.registerClassicModels(s, input.Models, &refs); err != nil {
+		return err
+	}
+	if err = r.openSky(s, input.Sky, &refs); err != nil {
 		return err
 	}
 	for _, m := range input.Models {

@@ -94,7 +94,9 @@ func (c Camera) View(width, height int) (render.ViewState, error) {
 			return render.ViewState{}, errors.New("原生相机float32域溢出")
 		}
 	}
-	return render.ViewState{Revision: c.Revision, Width: uint32(width), Height: uint32(height), View: v, Projection: p, NativeCamera: native, Clear: [4]float32{.13, .16, .19, 1}}, nil
+	// R85b：原设备建成即sub_6F0E3790(0xFF000000)置清屏不透明黑（work9 Z04 §设备工厂），
+	// 未设天空时地平线以上与地图外原生是黑，不是蓝灰。
+	return render.ViewState{Revision: c.Revision, Width: uint32(width), Height: uint32(height), View: v, Projection: p, NativeCamera: native, Clear: [4]float32{0, 0, 0, 1}}, nil
 }
 
 func swap(v [3]float64) [3]float64   { return [3]float64{v[0], v[2], v[1]} }

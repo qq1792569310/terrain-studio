@@ -443,6 +443,8 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
 		return nil, err
 	}
+	// R85b：天空依赖已定的DNC日时节律；失败只记Unsupported，不阻断开图。
+	i.prepareSky(p)
 	if err = i.prepareWaterAndShore(p, progress); err != nil {
 		return nil, err
 	}

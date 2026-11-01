@@ -516,6 +516,8 @@ type InitialScene struct {
 	Unsupported         []UnsupportedFeature
 	// 静态贴地影子／ubersplat目录；网格由当前地形派生，不入影子checkpoint或保存。
 	GroundImages []GroundImage
+	// R85b：地图脚本SetSkyModel选定的天空；nil表示原生同样不画天空。
+	Sky *SkySource
 }
 
 type TerrainPointChange struct {
@@ -718,6 +720,7 @@ type Status struct {
 	Stats                                                                 ResourceStats
 	ShadowUpdate                                                          ShadowUpdateStats
 	GroundImages                                                          GroundImageStats
+	Sky                                                                   SkyStats
 	ShadowRestoreRevision, ShadowReplayCount                              uint64
 	Closed                                                                bool
 	Suspended                                                             bool

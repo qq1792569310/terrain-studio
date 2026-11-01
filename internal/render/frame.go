@@ -210,6 +210,12 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
 		return nil, err
 	}
+	// R85b：天空runs移到pass最前（原pass0在地表之前）。
+	skyUploads, err := r.appendSkyRuns(&pass)
+	if err != nil {
+		r.setError("capture", FrameIdentity{DocID: r.scene.docID, Scene: r.sceneID, Revision: r.scene.revision}, 0, err, true)
+		return nil, err
+	}
 	if r.token == math.MaxUint64 {
 		return nil, fmt.Errorf("帧token耗尽")
 	}
@@ -231,6 +237,7 @@ func (r *Renderer) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering.Scen
 	}
 	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}, Source: append([]byte(nil), sample.uniform...), Revision: id.Token}}
 	uploads = append(uploads, modelUploads...)
+	uploads = append(uploads, skyUploads...)
 	p := rendering.SceneFramePacket{Profile: rendering.ScenePacketProfile{Domain: "v3"}, Identity: rendering.SceneFrameIdentity{Scene: id.Scene, Token: id.Token, Revision: id.Revision, View: 1, ViewEpoch: id.ViewEpoch}, Uploads: uploads, Passes: []rendering.ScenePassPacket{pass}, PresentTarget: r.target.target, Completion: r}
 	if len(frame.Views) > 0 {
 		p.View = frame.Views[0]
