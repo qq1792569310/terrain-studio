@@ -10,7 +10,7 @@
 
 | 条目 | 回传结论 | V3处置 |
 |---|---|---|
-| P1／C1 LockZ | `6F77EA10`算术不出NaN：docs/261漏读了`mulss`前`movaps`保存的副本（Hex-Rays塌缩），源向量实为(−vx,+vy,0)，水平长h≠0时得绕Z的单位正交基，第三列(0,0,1)，严格柱面。但输入`ctx+0x4C`的写点都在`sub_6F77BE30`内，该函数全镜像零引用，静态不可达；若确无注册，输入恒0、h＝0、NaN不画 | 不改：按用户裁决等P1。定性由“未实现的退化路径”改为“输入源死代码”。原机在`0x6F77EA10`入口读`[ecx]..[ecx+8]`：非零则改柱面基，全零则维持不画。R88d核对：r88c只在“M的三行即三轴且原生v＝相机方向”时与batch01 §1.2全同，v取反差180°，按列取轴则左右镜像，P1须同帧记相机eye／target与返回后栈顶48字节。另：Billboarded（`0x6F77E5A0`）读同一`ctx+0x4C`，若该槽恒为0，Billboarded也应NaN不画，与Billboarded部件常见可见不符，说明该槽运行期很可能有静态没扫到的写者；P1请在`0x6F77E5A0`读一个Billboarded节点作对照，研究员补扫`movss`以外的写法 |
+| P1／C1 LockZ | `6F77EA10`算术不出NaN：docs/261漏读了`mulss`前`movaps`保存的副本（Hex-Rays塌缩），源向量实为(−vx,+vy,0)，水平长h≠0时得绕Z的单位正交基，第三列(0,0,1)，严格柱面。但输入`ctx+0x4C`的写点都在`sub_6F77BE30`内，该函数全镜像零引用，静态不可达；若确无注册，输入恒0、h＝0、NaN不画 | 用户2026-11-01改判先合并：R88c柱面公告板已并入（a0b7a78），朝向待P1校正。原机在`0x6F77EA10`入口读`[ecx]..[ecx+8]`：非零则按实测定柱面基的朝向，全零则退回不画。R88d核对：r88c只在“M的三行即三轴且原生v＝相机方向”时与batch01 §1.2全同，v取反差180°，按列取轴则左右镜像，P1须同帧记相机eye／target与返回后栈顶48字节。另：Billboarded（`0x6F77E5A0`）读同一`ctx+0x4C`，若该槽恒为0，Billboarded也应NaN不画，与Billboarded部件常见可见不符，说明该槽运行期很可能有静态没扫到的写者；P1请在`0x6F77E5A0`读一个Billboarded节点作对照，研究员补扫`movss`以外的写法 |
 | P5／C2、C3 | 三条路径（`CWeatherEmitter_ctor`、`sub_6F13E0F0`、`sub_6F77ECE0`）都做度→弧度；`[ebp-0x28]`就是lati/long散布向量，bit9（0x200）置位时不乘`+0x198`姿态矩阵；docs/387、388错。另：`sub_6F13E0F0`在源flags 0x20000未置位时经度取2π | V3现状正确；π/180、2π经度与PRE2 bit9已有测试，R88d补天气bit9不乘姿态矩阵的测试 |
 | C13 | 水面draw前调`GxLights_ApplyForTerrainChunk` | R89d已按此改；`D3DRS_AMBIENT`仍缺 |
 | C14／R78第3条 | `gx_bind_layer_texture2`内无按记录的混合分支，`Gx_SetLayerParam`第2参恒白；层8/9/13到D3D9状态的映射在运行期设备虚表后，静态不可达 | ubersplat BlendMode仍按V3政策，待原机抓状态 |
@@ -38,7 +38,7 @@
 
 | # | 事项 | 方法 | 为什么先查 | 原文 |
 |---|---|---|---|---|
-| P1 | 在原1.27运行时，对带BillboardedLockZ节点（MDX节点flags 0x40）的模型（如WatchTower），读`6F77EA10`返回后的栈顶48字节，看是否为NaN，并看rope是否实际可见 | F＋A（截图） | 静态结论是NaN、不画。真实资源中有25个模型、87个节点受影响；34个GEOS蒙皮到这些节点，其中20个在Stand可见，例如WatchTower的rope、HeroDemonHunter的heroglowtall、Revenant的ArmLowerRight09／10、Mercenary的ShrunkenHead、FarmScorched的SmokeStack00、Lightningbolt的Plane04与glow；HeroBloodElf和Kael的Sprite First／Second／Third Ref挂点同样为NaN。用户裁决（2026-11-01）：LockZ与原生保持一致，等本项结果再定；在此之前V3保持静态结论（NaN、不画） | [R88b §1](R88b-NODE-RIBBON-PLAN.md)、work37 docs/261 |
+| P1 | 在原1.27运行时，对带BillboardedLockZ节点（MDX节点flags 0x40）的模型（如WatchTower），读`6F77EA10`返回后的栈顶48字节，看是否为NaN，并看rope是否实际可见 | F＋A（截图） | 静态结论是NaN、不画。真实资源中有25个模型、87个节点受影响；34个GEOS蒙皮到这些节点，其中20个在Stand可见，例如WatchTower的rope、HeroDemonHunter的heroglowtall、Revenant的ArmLowerRight09／10、Mercenary的ShrunkenHead、FarmScorched的SmokeStack00、Lightningbolt的Plane04与glow；HeroBloodElf和Kael的Sprite First／Second／Third Ref挂点同样为NaN。用户裁决（2026-11-01）原为“等本项结果、此前保持NaN不画”，当日改判先合并：MAIN自a0b7a78起Game域LockZ画绕Z柱面公告板，本项结果用于校正朝向或退回不画 | [R88b §1](R88b-NODE-RIBBON-PLAN.md)、work37 docs/261 |
 | P2 | KKWE能否无损读回V3保存的图（Q01） | A | V3只写有变化的成员，KKWE每次全量重写；影响已交付的全部作者功能 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
 | P3 | 地形编辑后非固定Z对象的高度（Q04） | A＋F＋I | KKWE读DOO时flags&4==0的条目用地形高度覆盖Z，V3保留原Z；牵涉已交付的高度、悬崖、水编辑。手册核对引work37 docs/528：Game运行时不按地形重算doodad／destructable的Z（负结果），游戏里的Z就是doo里的Z，所以KKWE另存时是否写回覆盖后的Z（Q04第1、2问）直接决定玩家看到树是贴地还是悬空，宜最先取 | [R90 §6、E16](R90-KKWE-EDIT-SCOPE.md) |
 | P4 | KKWE新放doodad／destructible的默认字节（Q02） | A＋I | V3默认Flags=6找不到依据；R91、R92的Add默认值依赖它 | [R90 §6](R90-KKWE-EDIT-SCOPE.md) |
@@ -69,16 +69,16 @@
 另外用正俯视相机取一次，看水平投影为零时的实际行为。
 
 判定：
-- 结果为NaN且部件不画：MAIN现行做法即原生，不改。
-- 结果有限，且等于facing水平投影的绕Z基：改用分支codex/r88c-lockz（123c947）已实现的柱面公告板。
-- 结果有限但列序或符号不同：按实测改基。
+- 结果为NaN且部件不画：退回R49静态结论（Game域LockZ写两NaN列、不画）。
+- 结果有限，且等于facing水平投影的绕Z基：MAIN现行（a0b7a78并入的R88c柱面公告板）即原生，不改。
+- 结果有限但列序或符号不同：按实测改基（R88d指出v取反差180°、按列取轴左右镜像）。
 - 若不等实测、由用户选择偏离为柱面：取batch01 §1.2的柱面基（r88c方向），不走flags&8分支；Billboarded（`sub_6F77C9D0`）随俯仰倾斜，与LockZ的基不同。[手册核对](MANUAL-AUDIT-2026-11-01.md) L3改走flags&8的建议依据docs/528，528已由docs/529撤回。
 
 ## 2. 冲突
 
 | # | 冲突 | 现行处理 | 需要谁核 | 原文 |
 |---|---|---|---|---|
-| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 用户裁决（2026-11-01）：与原生保持一致，等P1结果；在此之前保持静态结论（NaN、不画），R88c的柱面公告板草稿不并入；静态回传见§0：算术不出NaN，输入源是死代码 | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
+| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 用户裁决（2026-11-01）原为等P1、此前保持NaN不画；静态回传（§0）证算术不出NaN、只剩输入源写者未证，R88d指出Billboarded读同一槽，用户当日改判先合并：R88c柱面公告板已并入（a0b7a78），朝向待P1 | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
 | C2 | work37第387页§1、§5-1、§7称“radians在任何路径上都不该存在”；V2期构造器取证显示`sub_6F744680`在`sub_6F19FA50`／`sub_6F19FA70`两个调用前乘了`flt_6FB6A70C`（π/180） | 保留V3现有的乘π/180，加守护测试；§0已证V3正确 | 研究员复核这两处`fmul/mulss`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C3 | work37第388页§0-2与§3表“lati/long”行称天气路径不用lati/long；387原转储§3b显示`[ebp-0x28]`就是lati/long散布向量，bit9只决定乘不乘姿态矩阵 | 保留V3现有lati/long散布；§0已证V3正确 | 研究员补`0x6F19F92C..0x6F19F974`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C4 | work43 S1:94把W3E水字0x4000注为“有水”；work37 381与V3 `war3/w3e/w3e.go:27`都是“边界格” | 以引擎读侧381为准 | 研究员核写侧（并入Q13） | [R90 E09](R90-KKWE-EDIT-SCOPE.md) |
@@ -165,7 +165,7 @@
 | 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
 | 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
 | 小时、雾、裁剪距离等显示项（R85b提出：是否静态执行war3map.j里的JASS初始化状态，如SetTimeOfDay、SetTerrainFogEx） | 用户定：V3要的是渲染，这些都应该是可调整项，不是定死项；默认正午、不显示雾、远裁剪距离30000。不静态执行JASS初始化状态。R85c已并入（0baab21）：terrain.view可调TimeOfDayHours、FogSource（none／map／custom）、ShowSky，`/v1/camera`可调Far与FOV；默认正午、无雾、Far 30000，默认眼距不超过15000。R85d已并入（bf8e48a）：terrain.view新增ShowMapWeather（默认关，只能单独提交）与Lighting（默认开）；地图雾在w3i勾选地形雾时取w3i五值，否则取TerrainZFog链，5张真实图w3i五值与war3map.j里SetTerrainFogEx字面值逐项一致；地图雾取不到时照常开图，只记一条Unsupported，FogSource=map时才报错。地图天气：区域天气按w3r在区域矩形上建，全图天气按WE生成的main取w3e整图矩形；预览呈现全部格（原游戏只呈现相机所在格），这一偏离由根定为保留，便于看全图分布；打开预览时若天气系统未建会顺带建好，关闭时恢复打开前的宿主输入。9632A935、CC3E37FE两张图w3i有全图天气但脚本里没有对应调用，按docs/60游戏里应不出现，V3仍按w3i显示，WE视口是否显示见Q07。以上取值与矩形均为“V3政策，待原生证” | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
-| LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画）。柱面公告板实现未并入，保存在分支codex/r88c-lockz（123c947），按P1判定取用 | §1 P1、§2 C1 |
+| LockZ | 原裁决：与原生保持一致，等P1结果，此前保持NaN不画。改判（2026-11-01，静态回传后）：先合并柱面公告板，朝向等P1结果再校正；已并入MAIN（a0b7a78，取自codex/r88c-lockz的123c947） | §1 P1、§2 C1 |
 
 ## 7. 交付
 
