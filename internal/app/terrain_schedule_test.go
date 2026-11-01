@@ -58,7 +58,8 @@ func TestR11ControllerRampScheduleOwnerInputAndScopeQueue(t *testing.T) {
 			owner := &Controller{ctx: context.Background(), doc: d, prepared: p, generation: 1, events: make(chan event, 4), jobs: map[string]Job{}, renderWake: make(chan struct{}), surface: surface, mirrorRevision: 1}
 			var cleanR uint64
 			for step := uint32(1); step <= 4; step++ {
-				request := r11Request(p.Cliffs.State, uint64(step)*7, 1)
+				// 同相机clean机会已是空操作（R87）；每步换相机版本，保持连续clean维护。
+				request := r11Request(p.Cliffs.State, uint64(step)*7, uint64(step))
 				request.Camera.Rect = [4]float32{-16384, -16384, 16384, 16384}
 				for face := range request.Camera.Planes {
 					request.Camera.Planes[face][3] = -16384
@@ -104,7 +105,8 @@ func TestR11ControllerRampScheduleOwnerInputAndScopeQueue(t *testing.T) {
 		order := p.Cliffs.State.ScheduleInfo().Order
 		owner := &Controller{ctx: context.Background(), doc: d, prepared: p, generation: 1, terrainQueuedOrder: order, terrainAcceptedOrder: order, events: make(chan event, 1), jobs: map[string]Job{}, renderWake: make(chan struct{})}
 		owner.terrainBudget.owner.TerrainOwnedBytes = cliff.InstanceBudgetBytes
-		owner.runTerrainSchedule(&terrainScheduleWork{request: r11Request(p.Cliffs.State, 7, 1), docID: "doc", generation: 1})
+		// fixture已按相机1维护；换相机才是需预扣的真实维护（R87起同相机空闲不发起）。
+		owner.runTerrainSchedule(&terrainScheduleWork{request: r11Request(p.Cliffs.State, 7, 2), docID: "doc", generation: 1})
 		if !owner.renderBlocked || !strings.Contains(owner.lastError, "维护候选预扣") || d.State() != before || owner.terrainQueuedOrder != order || len(owner.events) != 0 {
 			t.Fatal("已开始维护被reserve失败静默吞掉或先改逻辑", owner.lastError)
 		}

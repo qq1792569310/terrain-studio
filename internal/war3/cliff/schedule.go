@@ -926,6 +926,10 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 	}
 	destroy := func(id ChunkID) error {
+		// 未构造且无cache的块销毁不分配也不写目录；不为它重冻并遍历整张票据并集。
+		if v := get(id); v.Flags&2 == 0 && !v.CachePresent {
+			return nil
+		}
 		upper := scheduleMetadataReserve(n) + (256 << 10)
 		if c := pageGet(n.chunks, uint32(id)); c != nil {
 			upper += 16 * hotCopied(c)

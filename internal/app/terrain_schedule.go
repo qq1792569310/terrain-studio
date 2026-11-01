@@ -64,7 +64,7 @@ func (c *Controller) runTerrainSchedule(w *terrainScheduleWork) {
 	c.mu.RLock()
 	d := c.doc
 	c.mu.RUnlock()
-	if d == nil {
+	if d == nil || c.scheduleIdle(d, w) {
 		return
 	}
 	ctx := c.ctx
@@ -101,6 +101,21 @@ func (c *Controller) runTerrainSchedule(w *terrainScheduleWork) {
 	}
 	c.queueRenderDelta(id, w.generation, &delta, true)
 	c.send(event{job: id, generation: w.generation, delta: &delta, maintenance: true})
+}
+
+// 无作者变化、无待办维护且相机/政策未变时，维护是真正的空操作：不预扣、不推进Order/Tick、
+// 不发delta，因而也不重发布FX。首可用Open/恢复尚未绑定首维护目标前照常维护。
+// 读当前根失败时交原路径重读并报告。
+func (c *Controller) scheduleIdle(d *editdoc.Document, w *terrainScheduleWork) bool {
+	c.mu.RLock()
+	_, armed := c.goals[c.bootstrapJob]
+	booting := c.bootstrapJob != "" && !armed
+	c.mu.RUnlock()
+	if booting {
+		return false
+	}
+	snapshot, err := d.TerrainRuntime(w.docID, d.State().Revision)
+	return err == nil && snapshot.Surface.ScheduleIdle(w.request.Camera, w.request.Policy)
 }
 
 func (c *Controller) scheduleWorkFailure(w *terrainScheduleWork, err error) {
