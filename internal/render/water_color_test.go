@@ -12,7 +12,6 @@ import (
 func TestR5WaterColorDepthAndMaterial(t *testing.T) {
 	a := [4]byte{101, 157, 209, 233}
 	global := [4]byte{253, 128, 99, 200}
-	lut := [3]byte{117, 203, 51}
 	d := r5Scene(5, true).Water.Definitions[0]
 	d.GlobalRGBA = global
 	for i := range d.DepthRGBA {
@@ -23,31 +22,15 @@ func TestR5WaterColorDepthAndMaterial(t *testing.T) {
 		t.Fatal(e)
 	}
 	for _, z := range []float32{-100, 0, 1, 49, 50, 100, 200} {
-		got, e := waterVertexColor(waterType{d, depth}, z, lut)
-		if e != nil || got != r5ReferenceColor(a, global, lut) {
-			t.Fatal("原两次整数乘色/alpha独立失败", z, got, e)
+		got, e := waterVertexColor(waterType{d, depth}, z)
+		if e != nil || got != r5ReferenceColor(a, global) {
+			t.Fatal("原深度LUT×全局水色整数乘除/alpha独立失败", z, got, e)
 		}
 	}
+	// R89g：ObjectLUT已从水面路径去掉，Object行由TestR89gWaterVertexColorIgnoresObjectLUT另核。
 	s := r5Scene(5, true)
 	r, _ := r4Open(t, s)
 	defer r.Close()
-	// Object行检查独立持有shade值，不改变已Open场景的资源开关或LUT。
-	rgbFixture := sceneData{terrain: r.scene.terrain, shade: &shadeData{source: s.Shade}}
-	rgbFixture.shade.source.LUT[2][0] = [4]byte{11, 22, 33, 9}
-	rgbFixture.shade.source.LUT[2][255] = [4]byte{44, 55, 66, 7}
-	rgbFixture.shade.source.LUT[3][0] = [4]byte{77, 88, 99, 0}
-	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0], s.Terrain.Center[1], nil); got != ([3]byte{11, 22, 33}) {
-		t.Fatal("内部Object行不符", got)
-	}
-	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0]+512, s.Terrain.Center[1]+512, nil); got != ([3]byte{44, 55, 66}) {
-		t.Fatal("最后列/行未取masked endpoint", got)
-	}
-	p := s.Terrain.Points[0]
-	p[4] |= 0x80
-	rgbFixture.shade.source.ShadowEnabled = true
-	if got := waterObjectRGB(&rgbFixture, s.Terrain.Center[0], s.Terrain.Center[1], map[uint32][7]byte{0: p}); got != ([3]byte{77, 88, 99}) {
-		t.Fatal("候选overlay未影响原Object S行", got)
-	}
 	for mode := uint32(0); mode <= 5; mode++ {
 		settings := waterPipelineSettings(mode)
 		b := settings.ColorBlendAttachments[0]

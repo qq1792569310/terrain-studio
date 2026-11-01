@@ -155,6 +155,8 @@ fix后remilia的灯只在其近处保持亮度，离开即随夜变暗，成为�
 
 ## 4. 第3项：special覆盖位dirty
 
+> R89g更正：Z＋20原生不生效（batch01 #6）已去掉，本节为它补的覆盖位置脏`groundImageCoverageDirty`与测试同删，见[R89g](R89g-NATIVE-INTAKE-PLAN.md) §2。
+
 ### 4.1 HTTP实测（Icecrown 4913CAE9）
 
 驱动`r89cspecial.py`：打开→`/v1/special/choices`取热C候选（64个，可作者放置50个，取YCr3 12×12）→`special.edit` Place→`/v1/special`取新句柄→Remove→undo→redo，每步记`Render.GroundImages`与作者点差、截图。Remove只清覆盖位：作者7B不回写（本矩形内作者点差在Place后为7、此后不变），Job Delta的Points为0。

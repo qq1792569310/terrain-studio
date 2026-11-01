@@ -6,14 +6,11 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-// 原5F0090两次byte乘除的独立参考；不调用水生产颜色或shader造期望。
-func r5ReferenceColor(authored, global [4]byte, lut [3]byte) (out [4]byte) {
+// 原深度LUT×全局水色逐通道byte乘除的独立参考；不调用水生产颜色或shader造期望。
+// R89g：Game水面无ObjectLUT（batch03 §2），参考随之只留一次乘除。
+func r5ReferenceColor(authored, global [4]byte) (out [4]byte) {
 	for i := 0; i < 4; i++ {
-		v := int(authored[i]) * int(global[i]) / 255
-		if i < 3 {
-			v = v * int(lut[i]) / 255
-		}
-		out[i] = byte(v)
+		out[i] = byte(int(authored[i]) * int(global[i]) / 255)
 	}
 	return
 }

@@ -4,8 +4,9 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-// R89：贴地图取水皮与水面alpha的只读视图；与水面网格同一WaterCorner、深度表与全局色，
-// 保证同一角点上水面影子的alpha与水面顶点alpha相同。
+// R89：贴地图取水皮与水面alpha的只读视图；与水面网格同一WaterCorner与深度表。
+// R89g：alpha只取深度LUT，不乘全局水色（原0x6F741330查water_depth_color_lookup即LUT本身，
+// 全局水色只在水面绘制期sub_6F72F6E0乘到水面自己的顶点色上，batch04 §2、batch03 §2）。
 type groundWater struct {
 	typ    waterType
 	ground *water.GroundDefinition
@@ -17,7 +18,7 @@ type groundWaterCorner struct {
 	z float32
 	// 同水面网格：该角有水标志且水皮高于地面。
 	wet bool
-	// 水面网格该角点顶点alpha（深度表×GlobalRGBA.a，不乘Object行）。
+	// 该角点深度LUT的alpha（0..1），不乘全局水色。
 	alpha float32
 }
 
@@ -35,7 +36,7 @@ func (g *groundWater) corner(index uint32) (groundWaterCorner, error) {
 	if err != nil {
 		return groundWaterCorner{}, err
 	}
-	c, err := waterVertexColor(g.typ, v.Depth, [3]byte{255, 255, 255})
+	c, err := g.typ.depth.Color(v.Depth)
 	if err != nil {
 		return groundWaterCorner{}, err
 	}

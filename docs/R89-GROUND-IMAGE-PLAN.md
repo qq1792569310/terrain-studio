@@ -16,6 +16,7 @@
 - [work63 §5](../../../war3dll/work63_ground_image/docs/00-结论汇总.md)与[02复核](../../../war3dll/work63_ground_image/docs/02-主代理复核与寻址闭环.md)：`SetImageAboveWater`的两参写flags bit9（0x200）与bit10（0x400）。填充器`0x6F740F10`没有type分支。0x200且terrain+780（水系统）非零时，角点Z＝max(角点高, 角点水皮＋2.0)，水皮＝`((corner+4>>9 & 0x7FFE00)|0x45800000)−6144＋waterRec[+264]`，不判该角水标志。随后角点flag(+12)&8时Z＋20，最后加type偏移（type0＋1.0）。0x400只在尾部调`0x6F741330`（未逐行，§9-4）。填充器不写顶点色。绘制`0x6F737310`按`dword_6FA585A0[type+above*6]`绑纹理层。
 - `work9_war3exe/game_dll/z11_idecomp_6f640000.txt` `sub_6F64C1E0`：非建筑单位的陆上影子存`this+151`（obj+0x25C）。`sub_6F339450`（UnitUI+0x90 shadowOnWater）为真时，再以同名、同宽高、同原点建第二张type0，存`this+152`（obj+0x260），随后`sub_6F76F4E0(1)`。该函数即`sub_6F73C770`（置0x200）＋`sub_6F73CBE0`（置0x400）。建筑走`sub_6F76D720`，物品走`sub_6F638C20`，都不建水面影子（[docs/383](../../../war3dll/work37_native_vs_kaiju_render/docs/383-R79-对象影子真身-地形image-type0.md)）。
 - [n1帧表](../../../war3dll/work37_native_vs_kaiju_render/docs/notes/n1-frame-backend-scene.md) §2.2（`CWorldFrameWar3::Render 0x6F3681C0`）：第8行passId3 `sub_6F737620(0,1,1)`在批次flush #1之前；第17行passId4 `sub_6F737620(0,1,2)`在模型类组（第11–15行）与flush #2之后。V3按mode1＝无0x200记录、mode2＝只画0x200记录解读（缺证3）。work63 §5称水在“pass9”之后，n1表第6行passId9是“网格/路径overlay组6”，两处说法未对齐。
+- R89g更正：n1表第8行passId3在flush #1（第4行）之后、flush #2（第16行）之前。第6行passId9按docs/476 §1是splat×5，n1记作网格/路径overlay、work63记作水5层都不对。“陆上影子在模型之前”的结论不变。角点+12 bit3在Game里恒为0，Z＋20不触发（batch01 #6）；`0x6F741330`已有batch04 §2逐行。见[R89g](R89g-NATIVE-INTAKE-PLAN.md) §2、§5、§6。
 - `z11_idecomp_6f760000.txt` `sub_6F7646D0`：先`sub_6F76E630(pos,&lvl)`。成立且`lvl>pos.z`时走水上分支：z＝lvl，朝向取单位阵，资源取本行Water列别名（前4字符＋结尾0，Storm_506/501拷贝），别名空或缺行不画。否则FPT（`sub_6F765130`“FPT”→a4＝1，“SPL”→a4＝0）在`!sub_6F76E7D0(pos)`时跳过。陆上朝向取父`sub_6F1859D0`。四角＝pos±Scale·row0±Scale·row1＋2·row2，是一张平面方块。
 - [work52 §1、§9](../../../war3dll/work52_z_coordinates/docs/00-结论汇总.md)：`sub_6F76E630`＝`sub_6F771060`＋`terrain_water_level_at 0x6F72DF50`。越界返回0。水皮公式同上，`water_cell_level_test 0x6F72E430`先判。`sub_6F76E7D0`是14字节单例转调，正文未读。
 - 客户端只读核对：UnitUI全部836行shadowOnWater＝1（物编ushr，布尔按整数存）。Terrain.slk footprints列123行为1、54行为0（岩石、砖、大理石、地砖等）。SplatData Water列为WSS0/1、WSL0/1（溅水，UV 128–151，Lifespan 0.5＋Decay 0.5）、W?L*/W?S*（水中血迹）、NULL（FWR0/1），别名行自身指向自己。Water.slk常见Smin_A 10、Smax_A 219、Dmin_A 219、Dmax_A 250，minZ＝maxZ＝0（无波动Z）。MiscData `[Water] MinDepth=10 DeepLevel=64 MaxDepth=72`，`[FogOfWar] ShadowImageColor=170,0,0,0`。
@@ -45,7 +46,7 @@
 | # | 裁决 | 依据／缺证 |
 |---|---|---|
 | P1 | 水面影子AboveWater与WaterAlpha两位同置 | 6F64C1E0调`sub_6F76F4E0(1)`，实参与this未逐行（缺证2） |
-| P2 | WaterAlpha顶点alpha＝该角水面网格alpha，四角全干的cell不建 | 填充器不写顶点色，0x6F741330未逐行（缺证1） |
+| P2 | WaterAlpha顶点alpha＝该角水面网格alpha，四角全干的cell不建 | 填充器不写顶点色，0x6F741330未逐行（缺证1）。R89g按batch04 §2改为只取深度LUT的alpha、不乘全局水色，且须与AboveWater同置；四角全干不建仍为V3政策，见[R89g](R89g-NATIVE-INTAKE-PLAN.md) §6 |
 | P3 | 无水系统时AboveWater记录不建网格 | 原生无水时Z退回角点高，与陆上影子重叠；WaterAlpha在无水时的行为未证（缺证1） |
 | P4 | 水皮与alpha只取首个水类型的HeightOffset与LUT | 同V3水面系统；原生是否按tileset另取未核 |
 | P5 | 陆上type0保持R78位置（模型／水队列之前），水面影子与水上splat在模型批之后 | n1表第8／17行。V3水面不写深度（`water_material.go`），水下陆上影子透过水面alpha可见；原生水是否写深度、陆上影子是否画在水之后未定（缺证3、4） |

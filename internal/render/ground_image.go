@@ -7,7 +7,6 @@ import (
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/cliff"
-	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // GroundImageKind只选绘制层；几何、UV与贴地算法对所有种类同一套（work63 §5）。
@@ -33,7 +32,8 @@ type GroundImage struct {
 	// R89：原image flags bit9(0x200)／bit10(0x400)，即SetImageAboveWater两参（work63 §4）。
 	// AboveWater：角点高取max(地形, 水皮+2)（原0x6F740F10），并改到模型之后的pass4（mode2只画此位）。
 	AboveWater bool
-	// WaterAlpha：逐顶点alpha继承该角点水面alpha（原0x6F741330未逐行，V3政策待原生证）。
+	// WaterAlpha：原0x6F741330（batch04 §2）只在bit9与bit10同置时写顶点alpha，只写第4字节，
+	// 按该角点深度LUT的alpha调制；单置bit10不起作用。V3同取AboveWater&&WaterAlpha。
 	WaterAlpha bool
 }
 
@@ -46,13 +46,12 @@ type GroundImageStats struct {
 	WaterShadows uint64
 }
 
-// 原type0的Z偏移为+1.0（work63 §5表）；splat无原证，V3沿同值抬离地表避免深度冲突。
+// work63 §5的type偏移表为type0 +1.0、type4（ubersplat）+0.78；batch09 §1所列0x6F740F10只见
+// 顶点Z直接取格记录+0x18、无额外偏移，两者待研究员对齐（docs/R89g §8）。V3影子与ubersplat都抬+1：
+// 贴地图与地表同顶点、分属两条管线，LEQUAL不保证逐位同深度，抬升用于避开深度冲突，保留。
+// R89g：原角点(+12)bit3的Z＋20已去掉。Game.dll分配时清bit3，全镜像无置位、无按位测试（batch01 #6），
+// 只有KKWE 5F2DF0置它；点记录里special覆盖位的维护属KKWE侧数据，留给编辑阶段。
 const groundImageLift = 1
-
-// 原0x6F740F10：角点flag(+12)&8时该顶点Z＋20.0，在水皮max之后、type偏移之前（work63 §5）。
-// R89b：V3把+12对应NativePointRecord.Words[3]，bit3即5F2DF0写的special doodad覆盖位；
-// 两者同一位的对应只按记录布局推得，V3政策，待原生证（docs/R89b §4）。
-const groundImageSpecialLift = 20
 
 type groundImageGPU struct {
 	image    GroundImage
@@ -91,20 +90,19 @@ func groundImageCells(t *terrainData, image GroundImage) [4]int {
 }
 
 // 每cell四个独立角点，与普通地表同对角线与同高度，使LEQUAL在抬升后稳定通过。
-// w只在AboveWater／WaterAlpha记录使用；无水系统时这类记录不建网格。
+// w只在AboveWater记录使用；无水系统时这类记录不建网格。
 func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cells [4]int, w *groundWater) ([]rendering.Vertex, []uint32, bounds, error) {
 	var vertices []rendering.Vertex
 	var indices []uint32
 	var box bounds
-	if (image.AboveWater || image.WaterAlpha) && w == nil {
+	if image.AboveWater && w == nil {
 		return nil, nil, box, nil
 	}
-	// 读state自身的Native根：Open时即冷根（含special覆盖），编辑时即候选后根。旧dense夹具无Native根，不抬。
-	native := state.NativePoints()
+	waterAlpha := image.AboveWater && image.WaterAlpha
 	for y := cells[1]; y < cells[3]; y++ {
 		for x := cells[0]; x < cells[2]; x++ {
 			var water [4]groundWaterCorner
-			if image.AboveWater || image.WaterAlpha {
+			if image.AboveWater {
 				wet := false
 				for ci, c := range corners {
 					var err error
@@ -113,8 +111,8 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 					}
 					wet = wet || water[ci].wet
 				}
-				// V3政策：WaterAlpha沿水面网格的cell集合（任一角湿才画），无水cell的水面alpha按0不建。
-				if image.WaterAlpha && !wet {
+				// V3政策：写水alpha的记录沿水面网格的cell集合（任一角湿才画），四角全干的cell不建。
+				if waterAlpha && !wet {
 					continue
 				}
 			}
@@ -130,16 +128,8 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 					// 原0x6F740F10：Z=max(角点高, 水皮+2.0)，再加type偏移；不判该角水标志。
 					z = max(z, water[ci].z+2)
 				}
-				if native != nil {
-					record, err := native.Record(at)
-					if err != nil {
-						return nil, nil, box, err
-					}
-					if record.Words[3]&0x08 != 0 {
-						z += groundImageSpecialLift
-					}
-				}
-				if image.WaterAlpha {
+				if waterAlpha {
+					// 原alpha＝LUT.a×原alpha/255；V3原顶点alpha为1，记录色alpha由push tint另乘。
 					alpha = water[ci].alpha
 				}
 				position := [3]float32{p.Position[0], z + groundImageLift, p.Position[1]}
@@ -250,32 +240,15 @@ func groundImageDirtyPoint(t *terrainData, dirty map[int]bool, index int) {
 	}
 }
 
-// R89c：special Place／Remove及其撤销重做可只改角点覆盖位（Words[3]&8），作者7B与surface都不变，
-// ChangedSurfaceCells不含与覆盖角点共享、却在footprint外的cell。覆盖key不同时逐点比覆盖位，
-// 变化角点的相邻cell置脏，使Z＋20随覆盖增删。key相同时覆盖未变，作者写入已由points覆盖。
-func groundImageCoverageDirty(t *terrainData, dirty map[int]bool, before, after *water.NativePointView) {
-	if before == nil || after == nil || before.SpecialCoverageInfo().CoverageKey == after.SpecialCoverageInfo().CoverageKey {
-		return
-	}
-	count := after.Info().PointCount
-	for slot := uint32(0); slot < count; slot++ {
-		a, _ := before.Record(slot)
-		b, _ := after.Record(slot)
-		if (a.Words[3]^b.Words[3])&0x08 != 0 {
-			groundImageDirtyPoint(t, dirty, int(slot))
-		}
-	}
-}
-
 // 只重建与变化cell相交的记录；候选几何在发布前全部创建，失败由调用方整体退休。
 // w为候选地形的水面视图（水位与水标志都在角点7B内，改动经dirty同样覆盖水面影子）。
+// R89g：贴地图不再读special覆盖位（Z＋20已去），只改覆盖位的编辑不需另行置脏。
 func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef, w *groundWater) (*groundImagePatch, error) {
 	g := s.groundImages
 	if g == nil {
 		return nil, nil
 	}
 	p := &groundImagePatch{records: map[int]groundImageGPU{}}
-	groundImageCoverageDirty(s.terrain, dirty, s.terrain.state.NativePoints(), next.NativePoints())
 	if len(dirty) == 0 {
 		return p, nil
 	}

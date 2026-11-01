@@ -90,6 +90,8 @@ R89修后EXE失败于`render/cliff_recovery.go`“冷三CP构造额外峰值声�
 
 ### 4.2 Z＋20
 
+> R89g更正：Game.dll分配时清+12 bit3，全镜像无置位、无按位测试（batch01 #6），Z＋20原生不生效，已从渲染路径去掉，本节测试同删，见[R89g](R89g-NATIVE-INTAKE-PLAN.md) §2。
+
 - 原生：`0x6F740F10`在水皮max之后读角点flag(+12)，bit3置位时该顶点Z＋20.0，最后加type偏移（work63 §5、02复核表）。work63没有确定该位的语义。
 - V3：28B点记录中+12即`NativePointRecord.Words[3]`，其bit3（0x08）是5F2DF0写入的special doodad覆盖位（`water.WithSpecialCoverage`）。二者是同一位只按记录布局推得，**V3政策，待原生证**（§5-2）。
 - 实现：`render/ground_image.go`的`groundImageMesh`读`state.NativePoints()`（Open时为含special覆盖的冷根，编辑时为候选后根），覆盖角点在`groundImageLift`之前加`groundImageSpecialLift`＝20。影子与ubersplat同一填充器，原式无type分支，所以两种都抬。旧dense夹具没有Native根，不抬。

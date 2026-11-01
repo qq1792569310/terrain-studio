@@ -300,11 +300,7 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 					if e != nil {
 						return nil, e
 					}
-					object, e := waterObjectRGBChecked(s, xy[0], xy[1], patch)
-					if e != nil {
-						return nil, e
-					}
-					color, e := waterVertexColor(typ, samples[ci].Depth, object)
+					color, e := waterVertexColor(typ, samples[ci].Depth)
 					if e != nil {
 						return nil, e
 					}

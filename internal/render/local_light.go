@@ -131,7 +131,10 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 	return s
 }
 
-// KKWE 0x5E5590按chunk中心选8灯，这里同取4×4格chunk盒心；同chunk只选一次。
+// Game GxLights_ApplyForTerrainChunk经terrain_chunk_world_pos取chunk+0x38/+0x3C为XY、两高度平均为Z；
+// +0x38/+0x3C由terrain_chunk_init_rec取chunk覆盖区域起始角点corner[v19+a3·(W+1)]（batch01 #4），
+// 不是盒心（KKWE 0x5E5590取中心）。这里取4×4格chunk起始角点XY（XZY下盒的min X／min Z）、盒高中值；
+// 同chunk只选一次，地表组、荒芜、shade、崖坡、水面与贴地图共用。
 func (r *Renderer) chunkLightSlots(index int) localLightSlots {
 	if r.modelFrame == nil || r.modelFrame.lights == nil || index < 0 || index >= len(r.scene.chunks) {
 		return localLightSlots{}
@@ -142,11 +145,7 @@ func (r *Renderer) chunkLightSlots(index int) localLightSlots {
 	}
 	var s localLightSlots
 	if box := r.scene.chunks[index].box; box.valid {
-		var center [3]float32
-		for i := range center {
-			center[i] = (box.min[i] + box.max[i]) / 2
-		}
-		s = f.choose(center, f.terrain)
+		s = f.choose([3]float32{box.min[0], (box.min[1] + box.max[1]) / 2, box.min[2]}, f.terrain)
 	}
 	f.chunks[index] = s
 	return s
