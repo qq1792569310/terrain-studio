@@ -153,6 +153,16 @@ type blightOwnership struct {
 
 const OwnedUnionWorkspaceBytes uint64 = 2 << 20
 
+// 去重工作区按根计：meta根每256点一页，块根每块约10项，每项按64B记，与ownershipWorkspace同式。
+func (s *State) metaWorkspaceBytes() uint64  { return ((s.pointCount()+255)/256*4 + 64) * 64 }
+func (s *State) chunkWorkspaceBytes() uint64 { return (s.chunkCount()*10 + 64) * 64 }
+
+// R86c：前后一对（同布局）NewOwnedBytes的去重工作区上界，即两状态头与两份meta根、两份块根全不共享时之和。
+// 编辑侧按本图尺寸预扣，替代固定OwnedUnionWorkspaceBytes：193×193图3040768B（约2.9MiB），17×17测试图38400B。
+func (s *State) PairWorkspaceBytes() uint64 {
+	return 2 * (256 + s.metaWorkspaceBytes() + s.chunkWorkspaceBytes())
+}
+
 func ownershipWorkspace(states []*State) uint64 {
 	var n uint64
 	var roots [64]uintptr
@@ -179,9 +189,9 @@ func ownershipWorkspace(states []*State) uint64 {
 			roots[count] = id
 			count++
 			if i == 0 {
-				n += ((s.pointCount()+255)/256*4 + 64) * 64
+				n += s.metaWorkspaceBytes()
 			} else {
-				n += (s.chunkCount()*10 + 64) * 64
+				n += s.chunkWorkspaceBytes()
 			}
 		}
 	}

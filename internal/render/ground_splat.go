@@ -199,7 +199,7 @@ func (r *Renderer) prepareGroundSplats(input []GroundSplat, f *classicFrame, dig
 	return nil
 }
 
-// 页只在GPU完成后复用：按网格hash持本页几何并修剪；UBR层先于SPL/FPT层，层内沿逻辑出生序。
+// 页只在GPU完成后复用：本页合并几何按网格hash集合复用或整页换新；UBR层先于SPL/FPT层，层内沿逻辑出生序。
 func (r *Renderer) appendGroundSplats(pass *rendering.ScenePassPacket, page *modelPacketPage, vp [16]float32) error {
 	var draws []groundSplatDraw
 	if r.modelFrame != nil && r.modelFrame.splats != nil {
@@ -211,25 +211,10 @@ func (r *Renderer) appendGroundSplats(pass *rendering.ScenePassPacket, page *mod
 		}
 		return nil
 	}
-	needed := make(map[AssetKey]bool, len(draws))
-	for _, d := range draws {
-		needed[d.mesh.hash] = true
+	if err := r.packGroundSplatPage(page, draws); err != nil {
+		return err
 	}
-	for key, g := range page.splatGeometry {
-		if !needed[key] {
-			if err := r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
-				return err
-			}
-			delete(page.splatGeometry, key)
-		}
-	}
-	if len(draws) == 0 {
-		return nil
-	}
-	if page.splatGeometry == nil {
-		page.splatGeometry = make(map[AssetKey]pre2GeometryRef, len(needed))
-	}
-	// 修剪已按全部draw（含水上）保留；水上draw留给模型之后的appendWaterGroundSplats。
+	// 页几何已按全部draw（含水上）建好；水上draw留给模型之后的appendWaterGroundSplats。
 	for _, layer := range [2]GroundSplatLayer{GroundSplatUber, GroundSplatSplat} {
 		for _, d := range draws {
 			if d.splat.Layer != layer || d.splat.Water {
@@ -239,6 +224,72 @@ func (r *Renderer) appendGroundSplats(pass *rendering.ScenePassPacket, page *mod
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// R86c：原按可见draw逐网格登记几何；改为本页收本帧全部splat网格（含视锥外，使相机移动不触发重建）
+// 合成一份几何（groundimage.vert不读gl_VertexIndex），网格集合相同即复用，否则整页换新；可见性仍逐draw剔除。
+func (r *Renderer) packGroundSplatPage(page *modelPacketPage, draws []groundSplatDraw) error {
+	needed := make(map[AssetKey]bool, len(draws))
+	for _, d := range draws {
+		if len(d.mesh.indices) != 0 {
+			needed[d.mesh.hash] = true
+		}
+	}
+	reuse := len(needed) == len(page.splatGeometry)
+	for key := range needed {
+		if _, ok := page.splatGeometry[key]; !ok {
+			reuse = false
+			break
+		}
+	}
+	if reuse {
+		return nil
+	}
+	// 整页几何共用一个Ref，任取一项退休即退休整页。
+	for _, g := range page.splatGeometry {
+		if err := r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
+			return err
+		}
+		break
+	}
+	if page.splatGeometry == nil {
+		page.splatGeometry = make(map[AssetKey]pre2GeometryRef, len(needed))
+	}
+	clear(page.splatGeometry)
+	if len(needed) == 0 {
+		return nil
+	}
+	var vertices []rendering.Vertex
+	var indices []uint32
+	placed := make(map[AssetKey]pre2GeometryRef, len(needed))
+	var first AssetKey
+	for _, d := range draws {
+		m := d.mesh
+		if len(m.indices) == 0 {
+			continue
+		}
+		if _, ok := placed[m.hash]; ok {
+			continue
+		}
+		if len(placed) == 0 {
+			first = m.hash
+		}
+		base := uint32(len(vertices))
+		placed[m.hash] = pre2GeometryRef{first: uint32(len(indices)), count: uint32(len(m.indices))}
+		vertices = append(vertices, m.vertices...)
+		for _, at := range m.indices {
+			indices = append(indices, base+at)
+		}
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/ground-splat-page/%x", first), vertices, indices)
+	if err != nil {
+		return err
+	}
+	for key, g := range placed {
+		g.ref = ref
+		page.splatGeometry[key] = g
 	}
 	return nil
 }
@@ -265,17 +316,9 @@ func (r *Renderer) appendGroundSplatRun(pass *rendering.ScenePassPacket, page *m
 	if len(d.mesh.indices) == 0 || !visible(d.mesh.box, vp) {
 		return nil
 	}
-	if page.splatGeometry == nil {
-		page.splatGeometry = make(map[AssetKey]pre2GeometryRef)
-	}
 	geometry, ok := page.splatGeometry[d.mesh.hash]
 	if !ok {
-		ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/ground-splat/%x", d.mesh.hash), d.mesh.vertices, d.mesh.indices)
-		if err != nil {
-			return err
-		}
-		geometry = pre2GeometryRef{ref: ref, count: uint32(len(d.mesh.indices))}
-		page.splatGeometry[d.mesh.hash] = geometry
+		return ErrConflict
 	}
 	pipeline := r.target.groundImagePipelines[0]
 	if d.splat.Additive {
@@ -291,6 +334,6 @@ func (r *Renderer) appendGroundSplatRun(pass *rendering.ScenePassPacket, page *m
 	var offset uint32
 	// params.z=1令groundimage.frag按world[2]图集子矩形重映射；params.w=1加性雾向黑。
 	pass.Push, offset = appendPush(pass.Push, world, d.splat.Color, 1, 4.0/255, true, d.splat.Additive)
-	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, FirstIndex: geometry.first, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	return nil
 }

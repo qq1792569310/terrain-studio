@@ -171,6 +171,14 @@ func (r *Renderer) finishFrameLocked(f *frameProgress) {
 
 // 查询只复制固定状态；大像素只在显式CaptureResult调用中复制。
 func (r *Renderer) RequestCapture(req CaptureRequest) error {
+	return r.RequestCaptureAfter(req, 0)
+}
+
+// R86c：after是调用方在请求时已对外发布的采样序号。控制器先发布序号（State可见），renderer在
+// PrepareModelFrame入口才推进sampleBoundary；两者之间（DNC准备、地形scope待定时的同序号重送）请求截图，
+// 原只按sampleBoundary绑定会把已发布序号的帧绑上，观察层按已发布序号核回执即判“完成边沿不匹配”。
+// 绑定下限取二者较大值，绑定帧必晚于请求时任何已发布采样。
+func (r *Renderer) RequestCaptureAfter(req CaptureRequest, after uint64) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -207,7 +215,7 @@ func (r *Renderer) RequestCapture(req CaptureRequest) error {
 		return ErrCaptureLimit
 	}
 	r.captureSeen[req.ID] = true
-	r.captures[req.ID] = &captureEntry{request: req, minimumSampleSerial: r.sampleBoundary, result: CaptureResult{ID: req.ID, State: CapturePending}}
+	r.captures[req.ID] = &captureEntry{request: req, minimumSampleSerial: max(r.sampleBoundary, after), result: CaptureResult{ID: req.ID, State: CapturePending}}
 	r.requestOrder = append(r.requestOrder, req.ID)
 	return nil
 }

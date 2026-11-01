@@ -2,7 +2,6 @@ package render
 
 import (
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"math"
 	"unsafe"
@@ -17,11 +16,16 @@ type ribbonGeometryRef struct {
 	ref   rendering.SceneResourceRef
 	bytes uint64
 	count uint32
+	first uint32 // R86c：整页合并几何内本strip的首索引。
 }
 
 // 只改已双边释放的page；旧packet从不借当前frame的可写几何。
+// R86c：条带每帧随节点运动重算，逐strip登记每帧最多上百次vkAllocateMemory；同PRE2改为本页全部strip
+// 合成一份几何（索引按页内顶点基址改写，ribbon.vert不读gl_VertexIndex；每strip仍单独DrawIndexed，
+// 条带不跨draw相连），同一strip集合原样复用，否则整页换新。
 func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (err error) {
 	needed := map[AssetKey]*ribbonDraw{}
+	var order []*ribbonDraw
 	var extra uint64
 	for _, q := range f.q24 {
 		d := q.ribbon
@@ -32,12 +36,21 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 			continue
 		}
 		needed[d.hash] = d
-		if _, ok := page.ribbonGeometry[d.hash]; !ok {
-			n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-			if err = ribbonAdd(&extra, n); err != nil {
-				return err
-			}
+		order = append(order, d)
+		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
+		if err = ribbonAdd(&extra, n); err != nil {
+			return err
 		}
+	}
+	reuse := len(needed) == len(page.ribbonGeometry)
+	for key := range needed {
+		if _, ok := page.ribbonGeometry[key]; !ok {
+			reuse = false
+			break
+		}
+	}
+	if reuse {
+		extra = 0
 	}
 	held := r.ribbonHeldBytes()
 	if held > ribbonRenderByteLimit || extra > ribbonRenderByteLimit-held {
@@ -46,14 +59,16 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 	if page.ribbonGeometry == nil {
 		page.ribbonGeometry = map[AssetKey]ribbonGeometryRef{}
 	}
-	for key, g := range page.ribbonGeometry {
-		if _, ok := needed[key]; !ok {
+	if !reuse {
+		// 整页几何共用一个Ref，任取一项退休即退休整页。
+		for _, g := range page.ribbonGeometry {
 			if err = r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
 				return err
 			}
-			delete(page.ribbonGeometry, key)
-			page.ribbonBytes -= g.bytes
+			break
 		}
+		clear(page.ribbonGeometry)
+		page.ribbonBytes = 0
 	}
 	images := map[rendering.SceneResourceRef]bool{}
 	for _, d := range needed {
@@ -69,35 +84,29 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 			delete(page.ribbonBindings, k)
 		}
 	}
-	var created []AssetKey
-	defer func() {
-		if err != nil {
-			var refs []rendering.SceneResourceRef
-			for _, key := range created {
-				g := page.ribbonGeometry[key]
-				refs = append(refs, g.ref)
-				page.ribbonBytes -= g.bytes
-				delete(page.ribbonGeometry, key)
-			}
-			err = errors.Join(err, r.retire(refs))
+	if reuse || len(order) == 0 {
+		return nil
+	}
+	// 按已冻结q24顺序拼接；不受map遍历顺序影响。
+	var vertices []rendering.Vertex
+	var indices []uint32
+	firsts := make([]uint32, len(order))
+	for i, d := range order {
+		base := uint32(len(vertices))
+		firsts[i] = uint32(len(indices))
+		vertices = append(vertices, d.vertices...)
+		for _, at := range d.indices {
+			indices = append(indices, base+at)
 		}
-	}()
-	for _, q := range f.q24 {
-		d := q.ribbon
-		if d == nil || len(d.indices) == 0 || len(d.layers) == 0 {
-			continue
-		}
-		if _, ok := page.ribbonGeometry[d.hash]; ok {
-			continue
-		}
-		ref, e := r.resources.CreateGeometry(fmt.Sprintf("v3/ribbon/word16-u32/%x", d.hash), d.vertices, d.indices)
-		if e != nil {
-			return e
-		}
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/ribbon-page/word16-u32/%x", order[0].hash), vertices, indices)
+	if err != nil {
+		return err
+	}
+	for i, d := range order {
 		n := uint64(len(d.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(d.indices))*4
-		page.ribbonGeometry[d.hash] = ribbonGeometryRef{ref, n, uint32(len(d.indices))}
+		page.ribbonGeometry[d.hash] = ribbonGeometryRef{ref: ref, bytes: n, count: uint32(len(d.indices)), first: firsts[i]}
 		page.ribbonBytes += n
-		created = append(created, d.hash)
 	}
 	return nil
 }
@@ -187,7 +196,7 @@ func (r *Renderer) appendRibbonRuns(pass *rendering.ScenePassPacket, page *model
 			binary.LittleEndian.PutUint32(b[:], v)
 			pass.Push = append(pass.Push, b[:]...)
 		}
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 32})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 32})
 	}
 	return nil
 }

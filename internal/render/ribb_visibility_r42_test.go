@@ -567,7 +567,8 @@ func R42TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R42Visi
 				}
 				v.Geometry = g.ref
 				for _, run := range p.Passes[0].Runs {
-					if run.Geometry == g.ref {
+					// R86c：同页strip共用一份几何，按Ref与页内首索引定位本strip的run。
+					if run.Geometry == g.ref && run.FirstIndex == g.first {
 						if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 32 || int(run.PushOffset+run.PushBytes) > len(p.Passes[0].Push) {
 							return out, ErrConflict
 						}
@@ -583,13 +584,14 @@ func R42TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R42Visi
 					return out, ErrConflict
 				}
 				upload, ok := observer.geometry[g.ref]
-				if !ok || !reflect.DeepEqual(upload.vertices, d.vertices) || !reflect.DeepEqual(upload.indices, d.indices) {
+				if !ok || !pagedDrawMatches(upload.vertices, upload.indices, g.first, g.count, d.vertices, d.indices) {
 					return out, ErrConflict
 				}
-				v.UploadedVertices = append([]rendering.Vertex(nil), upload.vertices...)
-				v.UploadedIndices = append([]uint32(nil), upload.indices...)
-				for tri := 0; tri+2 < len(upload.indices); tri++ {
-					a, b, c := upload.vertices[upload.indices[tri]].Position, upload.vertices[upload.indices[tri+1]].Position, upload.vertices[upload.indices[tri+2]].Position
+				// 页内段已逐项核等于本strip正文；事实沿strip局部顶点/索引记，三角只在本strip内取。
+				v.UploadedVertices = append([]rendering.Vertex(nil), d.vertices...)
+				v.UploadedIndices = append([]uint32(nil), d.indices...)
+				for tri := 0; tri+2 < len(v.UploadedIndices); tri++ {
+					a, b, c := v.UploadedVertices[v.UploadedIndices[tri]].Position, v.UploadedVertices[v.UploadedIndices[tri+1]].Position, v.UploadedVertices[v.UploadedIndices[tri+2]].Position
 					// 本轮有限水平带以Kaiju X/Z即War3 X/Y核面积；位置和索引仍逐槽对独立gold。
 					area := (float64(b[0])-float64(a[0]))*(float64(c[2])-float64(a[2])) - (float64(b[2])-float64(a[2]))*(float64(c[0])-float64(a[0]))
 					if math.IsNaN(area) || math.IsInf(area, 0) {

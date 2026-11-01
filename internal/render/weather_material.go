@@ -225,16 +225,10 @@ func (r *Renderer) appendWeatherRuns(pass *rendering.ScenePassPacket, page *mode
 			delete(page.weatherBindings, key)
 		}
 	}
-	for key, geometry := range page.weatherGeometry {
-		if !needed[key] {
-			if err := r.retire([]rendering.SceneResourceRef{geometry.ref}); err != nil {
-				return err
-			}
-			delete(page.weatherGeometry, key)
-		}
-	}
-	if page.weatherGeometry == nil {
-		page.weatherGeometry = make(map[AssetKey]pre2GeometryRef)
+	// R86c：天气粒子每帧位置变化使draw hash全换；同PRE2按本页全部draw合成一份几何（pre2.vert不读
+	// gl_VertexIndex），同一draw集合原样复用，否则整页换新。
+	if err := r.packWeatherPage(page, frame, needed); err != nil {
+		return err
 	}
 	if page.weatherBindings == nil {
 		page.weatherBindings = make(map[waterBindingKey]rendering.SceneResourceRef)
@@ -242,12 +236,7 @@ func (r *Renderer) appendWeatherRuns(pass *rendering.ScenePassPacket, page *mode
 	for _, draw := range frame.draws {
 		geometry, ok := page.weatherGeometry[draw.hash]
 		if !ok {
-			ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/weather/geometry/%x", draw.hash), draw.vertices, draw.indices)
-			if err != nil {
-				return err
-			}
-			geometry = pre2GeometryRef{ref: ref, count: uint32(len(draw.indices))}
-			page.weatherGeometry[draw.hash] = geometry
+			return ErrConflict
 		}
 		pipeline, err := r.weatherPipeline(draw.flags, draw.filter)
 		if err != nil {
@@ -276,7 +265,57 @@ func (r *Renderer) appendWeatherRuns(pass *rendering.ScenePassPacket, page *mode
 		}
 		binary.LittleEndian.PutUint32(push[64:], alpha)
 		binary.LittleEndian.PutUint32(push[68:], draw.flags)
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, FirstIndex: geometry.first, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	}
+	return nil
+}
+
+// 整页几何共用一个Ref：集合相同即复用，否则任取一项退休整页，再按冻结draw序拼接（同hash只收一次）。
+func (r *Renderer) packWeatherPage(page *modelPacketPage, frame *weatherFrame, needed map[AssetKey]bool) error {
+	reuse := len(needed) == len(page.weatherGeometry)
+	for key := range needed {
+		if _, ok := page.weatherGeometry[key]; !ok {
+			reuse = false
+			break
+		}
+	}
+	if reuse {
+		return nil
+	}
+	for _, g := range page.weatherGeometry {
+		if err := r.retire([]rendering.SceneResourceRef{g.ref}); err != nil {
+			return err
+		}
+		break
+	}
+	if page.weatherGeometry == nil {
+		page.weatherGeometry = make(map[AssetKey]pre2GeometryRef, len(needed))
+	}
+	clear(page.weatherGeometry)
+	if len(needed) == 0 {
+		return nil
+	}
+	var vertices []rendering.Vertex
+	var indices []uint32
+	placed := make(map[AssetKey]pre2GeometryRef, len(needed))
+	for _, draw := range frame.draws {
+		if _, ok := placed[draw.hash]; ok {
+			continue
+		}
+		base := uint32(len(vertices))
+		placed[draw.hash] = pre2GeometryRef{first: uint32(len(indices)), count: uint32(len(draw.indices))}
+		vertices = append(vertices, draw.vertices...)
+		for _, at := range draw.indices {
+			indices = append(indices, base+at)
+		}
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/weather-page/%x", frame.draws[0].hash), vertices, indices)
+	if err != nil {
+		return err
+	}
+	for key, g := range placed {
+		g.ref = ref
+		page.weatherGeometry[key] = g
 	}
 	return nil
 }

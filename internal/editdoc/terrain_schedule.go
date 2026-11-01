@@ -90,7 +90,8 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e != nil {
 			return e
 		}
-		if e = d.preflightDocWorkspace(live, upper+8192+blight.OwnedUnionWorkspaceBytes); e != nil {
+		// R86c：荒芜去重工作区按本图布局预扣（NewOwnedBytes(r.blight, part.Next)同布局一对）。
+		if e = d.preflightDocWorkspace(live, upper+8192+r.blight.PairWorkspaceBytes()); e != nil {
 			return e
 		}
 		part, e := blight.Scheduled(bp.Next, blight.UpdateInput{Before: snapshot, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: d.blightLimits()}, ids)
@@ -500,7 +501,8 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 	if cap > cliff.CandidateBudgetBytes {
 		return ErrHistoryBudget
 	}
-	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + blight.OwnedUnionWorkspaceBytes
+	// R86c：荒芜NewOwnedBytes去重工作区按本图布局计，不再固定2MiB（大图不足、小图多扣）。
+	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + r.blight.PairWorkspaceBytes()
 	chunks := uint64(0)
 	if work != nil {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))

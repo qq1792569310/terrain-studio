@@ -70,9 +70,14 @@ func TestR84GroundSplatMeshAtlasDrawAndValidation(t *testing.T) {
 	}
 	// 帧序：静态ubersplat→动态UBR→动态SPL→shade／影子；输入序先SPL也按层排。
 	runs := packet.Passes[0].Runs
-	at := map[rendering.SceneResourceRef]int{}
+	// R86c：同页splat共用一份几何，run按Ref与页内首索引区分。
+	type slot struct {
+		ref   rendering.SceneResourceRef
+		first uint32
+	}
+	at := map[slot]int{}
 	for n, run := range runs {
-		at[run.Geometry] = n
+		at[slot{run.Geometry, run.FirstIndex}] = n
 	}
 	page := r.modelPages[0]
 	for _, p := range r.modelPages {
@@ -80,8 +85,9 @@ func TestR84GroundSplatMeshAtlasDrawAndValidation(t *testing.T) {
 			page = p
 		}
 	}
-	splAt, ubrAt, staticAt := at[page.splatGeometry[spl.hash].ref], at[page.splatGeometry[ubr.hash].ref], at[r.scene.groundImages.records[1].geometry]
-	shadowAt := at[r.scene.groundImages.records[0].geometry]
+	gs, gu := page.splatGeometry[spl.hash], page.splatGeometry[ubr.hash]
+	splAt, ubrAt, staticAt := at[slot{gs.ref, gs.first}], at[slot{gu.ref, gu.first}], at[slot{r.scene.groundImages.records[1].geometry, 0}]
+	shadowAt := at[slot{r.scene.groundImages.records[0].geometry, 0}]
 	if len(page.splatGeometry) != 2 || !(staticAt < ubrAt && ubrAt < splAt && splAt < shadowAt) {
 		t.Fatal("动态splat帧序或页几何", staticAt, ubrAt, splAt, shadowAt, len(page.splatGeometry))
 	}
@@ -92,7 +98,7 @@ func TestR84GroundSplatMeshAtlasDrawAndValidation(t *testing.T) {
 	if s.Pipeline != r.target.groundImagePipelines[0] || u.Pipeline != r.target.groundImagePipelines[1] || push(s, 32) != 5.0/16 || push(s, 40) != 1.0/16 || push(s, 76) != 0.5 || push(s, 88) != 1 || push(u, 92) != 1 || push(u, 68) != 0.5 || push(s, 16) != 0 {
 		t.Fatal("图集矩形、颜色、params.z或灯数槽未进push")
 	}
-	if g := f.geometry[s.Geometry]; len(g.indices) != len(spl.indices) {
+	if g := f.geometry[s.Geometry]; !pagedDrawMatches(g.vertices, g.indices, s.FirstIndex, s.IndexCount, spl.vertices, spl.indices) {
 		t.Fatal("页几何不是冻结网格")
 	}
 	// 同形状下一帧沿上帧网格复用；颜色变化只改摘要不重建。

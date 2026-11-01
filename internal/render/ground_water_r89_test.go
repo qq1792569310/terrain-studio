@@ -309,11 +309,13 @@ func TestR89WaterGroundSplatQuadAndPass(t *testing.T) {
 		special[ref] = true
 	}
 	waterAt, landAt, firstQueue, lastQueue := -1, -1, len(runs), -1
+	// R86c：同页splat共用一份几何，run按Ref与页内首索引区分。
+	gw, gl := page.splatGeometry[water.hash], page.splatGeometry[land.hash]
 	for n, run := range runs {
 		switch {
-		case run.Geometry == page.splatGeometry[water.hash].ref:
+		case run.Geometry == gw.ref && run.FirstIndex == gw.first:
 			waterAt = n
-		case run.Geometry == page.splatGeometry[land.hash].ref:
+		case run.Geometry == gl.ref && run.FirstIndex == gl.first:
 			landAt = n
 		case special[run.Pipeline]:
 			firstQueue, lastQueue = min(firstQueue, n), max(lastQueue, n)
@@ -322,7 +324,7 @@ func TestR89WaterGroundSplatQuadAndPass(t *testing.T) {
 	if waterAt < 0 || landAt < 0 || lastQueue < 0 || !(landAt < firstQueue && lastQueue < waterAt) {
 		t.Fatal("水上／陆上splat pass次序", landAt, firstQueue, lastQueue, waterAt)
 	}
-	if g := f.geometry[runs[waterAt].Geometry]; len(g.indices) != 6 {
+	if g := f.geometry[runs[waterAt].Geometry]; !pagedDrawMatches(g.vertices, g.indices, runs[waterAt].FirstIndex, runs[waterAt].IndexCount, water.vertices, water.indices) {
 		t.Fatal("水上splat页几何不是冻结方块")
 	}
 	stable := r.modelFrame
