@@ -55,7 +55,7 @@
 - 数据（客户端MPQ只读，`tmp/r83scan`）：TorchHumanOmni白光I=10、aI=0；brazieromni黄光(0.98,0.87,0.19)，KLAI动画9–10（War3x）；LanternPost0白光I=11。白火把照出灰白偏青的光池，原因是Felwood地表本身偏青，不是BGR错位。
 - 范围与亮度：夜里火把光池约130单位内饱和、300单位处约0.2。没有整屏过曝，也没有全黑。火盆照亮近旁的大型中立模型（偏暖）和火盆碗本身，碗体只到橙色饱和，没有变白。
 - 白天：光池还在，但淡，不会冲掉画面（`p3-dota-day-torch-top.png`）。
-- 水：火盆在湖里，水面不受局部灯，湖底被照亮后透过半透明水面显得更亮，属正常。
+- 水：火盆在湖里，水面不受局部灯，湖底被照亮后透过半透明水面显得更亮，属正常。（“水面不受局部灯”：KKWE侧，Game结论不同，R89d已按Game改，Water.slk lighting为真的水型随所在chunk受同组局部灯，见[R89d](R89d-LIGHT-COVERAGE-PLAN.md)、手册核对M19、M40。此处DotA的湖是CSha、lighting=0，R89d后仍不受灯，这条观察不变。）
 - 闪烁：fix2播放态同机位连拍4张，地表光池与崖格采样逐像素不变，只有火焰粒子本身变化（`view/d-torch-run.png`）。
 - 原有画面：远离灯的地表、水面（`view/p-dota-mid.png`）、模型与base一致，没有破坏。
 
@@ -66,7 +66,7 @@
 现象：R80的P4让cliff不受局部灯，而War3的ramp与崖格整格由cliff模型画（含平顶）。火把(1320,3662)站在ramp格上，光池最亮处正好落在这块cliff上，成为硬边暗块；cliff格夜里约RGB 15,17,9，旁边地表约27,39,35。R77图与DotA原图同一位置都能复现。
 - 前后：`view/p-fix1-torch-top.png`（dev｜fix1）、`view/p-fix1-torch-persp.png`、`view/p3-dota-night-torch-top.png`（base｜dev｜fix2）、`view/p3-dota-day-torch-top.png`。
 - 修复后：cliff格约RGB 88,66,35，局部光因子约0.36，地表约0.30，两者一致。剩下的分界是cliff土色贴图比Felwood草地亮，不是光照断开。火盆照亮池壁（`view/p-fix1-braziers.png`）。差分（`view/d-fix1-torch-top.png`）只出现在灯附近的cliff格。
-- 改动：`assets/cliff.vert`引入`local_light.glsl`（binding 7），在材质乘之前并入光和。cliff的32B push本来只剩state.w和material.w两个空word，每个放两个16位的“灯序+1”（0为空），所以cliff最多4盏，取同chunk选灯的前4盏。`cliff_material.go`给管线布局与绑定加binding 7；`cliff.go`的`cliffDraw`加`chunk uint16`（用原尾部填充，结构仍96B）；`cliff_frame.go`为实体与receiver写入chunk序；`local_light.go`新增`chunkLightSlots`按chunk缓存选灯，地表组、荒芜、shade与崖坡共用，另有`cliffLightWords`。无灯时两个word仍为0，与旧push逐字节相同。`cliff.vert.spv`用`glslc --target-env=vulkan1.1`重编（原文件先确认同参逐字节复现），`spirv-val`通过。
+- 改动：`assets/cliff.vert`引入`local_light.glsl`（binding 7），在材质乘之前并入光和。cliff的32B push本来只剩state.w和material.w两个空word，每个放两个16位的“灯序+1”（0为空），所以cliff最多4盏，取同chunk选灯的前4盏。`cliff_material.go`给管线布局与绑定加binding 7；`cliff.go`的`cliffDraw`加`chunk uint16`（用原尾部填充，结构仍96B）；`cliff_frame.go`为实体与receiver写入chunk序；`local_light.go`新增`chunkLightSlots`按chunk缓存选灯，地表组、荒芜、shade与崖坡共用，另有`cliffLightWords`。无灯时两个word仍为0，与旧push逐字节相同。`cliff.vert.spv`用`glslc --target-env=vulkan1.1`重编（原文件先确认同参逐字节复现），`spirv-val`通过。（“cliff最多4盏”：Game结论不同，原生崖坡同地表每chunk最多8盏（手册核对M24），R89d已按Game改为与地表同上限，灯序移到灯表尾部chunk行，`cliffLightWords`已删，见[R89d](R89d-LIGHT-COVERAGE-PLAN.md)。4盏出自V3 push空间，不是KKWE结论。）
 
 ### 4.2 灯靠近建筑时，ubersplat在光池里成暗盘
 
@@ -76,7 +76,7 @@
 
 ### 4.3 V3政策（待原生证）
 
-- cliff／ramp与贴地图都随所在地表chunk取同组局部灯；cliff受push空间限制只取前4盏，地表可取8减DNC方向灯数。只在同一chunk有超过4盏有效灯时两者才不同。
+- cliff／ramp与贴地图都随所在地表chunk取同组局部灯；cliff受push空间限制只取前4盏，地表可取8减DNC方向灯数。只在同一chunk有超过4盏有效灯时两者才不同。（R89d已按Game改：cliff上限同地表，两者不再不同，见[R89d](R89d-LIGHT-COVERAGE-PLAN.md)。）
 - 缺证请求：R80缺证第3条扩为：KKWE `0x5E5590`按chunk选灯后，cliff（`0x5806F0`）、shade overlay（`0x562430`）与image层8/9/13（work63 §9-1）绘制时是否开D3D光照、是否沿用该chunk的最后一次SetLight／LightEnable；最好附一组火把立在ramp上与火把贴近建筑的原机截图。
 
 ## 5. 测试

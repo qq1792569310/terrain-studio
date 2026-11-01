@@ -27,7 +27,8 @@ func r83CliffRun(t *testing.T, r *Renderer, lights []LocalLight) rendering.Scene
 	return p[0]
 }
 
-// R83真实GPU看图：火把立在ramp／崖格上时光池在崖格边硬切。崖坡改为随所在chunk取同组局部灯前4盏。
+// R83真实GPU看图：火把立在ramp／崖格上时光池在崖格边硬切。崖坡改为随所在chunk取同组局部灯；
+// R89d起上限同地表8盏，灯序移到灯表尾部的chunk行，push只带行号与灯数。
 func TestR83CliffLocalLightChunkSlots(t *testing.T) {
 	if unsafe.Sizeof(cliffDraw{}) != 96 {
 		t.Fatal("chunk序应占cliffDraw原尾部填充，不改预算口径", unsafe.Sizeof(cliffDraw{}))
@@ -43,7 +44,7 @@ func TestR83CliffLocalLightChunkSlots(t *testing.T) {
 	}
 	box := r.scene.chunks[cf.entities[0].chunk].box
 	at := [3]float32{(box.min[0] + box.max[0]) / 2, box.max[1] + 50, (box.min[2] + box.max[2]) / 2}
-	// 五盏同位同强度：同键保采样序0..4；地表8槽取5盏，崖坡只放前4盏。
+	// 五盏同位同强度：同键保采样序0..4；地表8槽取5盏，崖坡同取5盏（R89d前只放前4盏）。
 	var lights []LocalLight
 	for range 5 {
 		lights = append(lights, LocalLight{Point: true, Vector: at, Diffuse: [3]float32{1, 1, 1}, Intensity: 10})
@@ -61,8 +62,8 @@ func TestR83CliffLocalLightChunkSlots(t *testing.T) {
 		switch {
 		case cliffs[run.Pipeline]:
 			cliffRuns++
-			if run.PushBytes != 32 || word(push, 3) != 1|2<<16 || word(push, 7) != 3|4<<16 {
-				t.Fatal("崖坡push未按(灯序+1)放同chunk前4盏", word(push, 3), word(push, 7))
+			if run.PushBytes != 32 || word(push, 3)>>16 != 5 || word(push, 7) != 0 || r89dLightRow(t, r, p, word(push, 3)) != [8]uint16{0, 1, 2, 3, 4} {
+				t.Fatal("崖坡push未指向同chunk的5盏灯序行", word(push, 3), word(push, 7))
 			}
 		case run.Pipeline == r.target.pipelines[pipelineKey{terrain: true, blend: BlendOpaque}]:
 			terrain++

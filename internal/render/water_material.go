@@ -57,7 +57,8 @@ func (r *Renderer) waterPipeline(mode uint32) (rendering.SceneResourceRef, error
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}
-	p, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 32, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}}, Pipeline: waterPipelineSettings(mode)})
+	// binding7为帧级局部灯表与chunk灯序行，与地表、崖坡同号（R89d：水面随chunk受局部灯）。
+	p, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 32, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}, {Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex}}, Pipeline: waterPipelineSettings(mode)})
 	if err == nil {
 		r.target.waterPipelines[mode] = p
 	}
@@ -83,7 +84,10 @@ func (r *Renderer) appendWaterRun(pass *rendering.ScenePassPacket, page *modelPa
 	k := waterBindingKey{pipeline, image}
 	binding, ok := page.waterBindings[k]
 	if !ok {
-		binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+		if err = r.ensureLocalLights(); err != nil {
+			return err
+		}
+		binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
 		if err != nil {
 			return err
 		}
@@ -104,6 +108,8 @@ func (r *Renderer) appendWaterRun(pass *rendering.ScenePassPacket, page *modelPa
 	binary.LittleEndian.PutUint32(push[16:], ref)
 	if d.typ.definition.Lighting {
 		binary.LittleEndian.PutUint32(push[20:], 1)
+		// 原sub_6F737960绘制前按chunk设灯（docs/496:263-271）；选灯与衰减同地表，DNC仍用Unit组（M39待证）。
+		binary.LittleEndian.PutUint32(push[28:], r.chunkLightWord(d.chunk.index))
 	}
 	binary.LittleEndian.PutUint32(push[24:], d.typ.definition.FilterMode)
 	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 32})

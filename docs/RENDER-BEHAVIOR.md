@@ -375,14 +375,14 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 普通地面与纹理 | 原生目标UV/质量选mip/采样/分层alpha、含Noise的low14高度局部更新、普通texture及完整7B派生；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md)/[0.13](ACCEPTANCE-0.13.0.md) | 不是所有额外形变/普通地面分支的原生像素oracle |
 | 材质表与调度 | 完整MaterialUniverse、合法append、每块BuiltPalette/执行态、logical cold/延迟维护/Scope与同Doc恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表变化不强迫全图重绑；维护合同不等于原生速度或Go heap峰值 |
 | 荒芜 | 现存荒芜选图/显示及干陆置清、暖派生/显示开关/历史/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | 任意荒芜高度、复杂混合域未统一开放；ShowBlight仅显示状态 |
-| cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略 |
-| 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效 |
+| cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略。局部灯随所在地表chunk取同组，上限同地表8减Terrain DNC方向灯数（[R83](R83-VISUAL-CHECK.md)、[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）；chunk选灯采样点与原生1024格缓存待证（手册核对M34、M35） |
+| 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效。Water.slk lighting为真的水型随所在chunk受同组局部灯，选灯与衰减同地表，法线取朝上；DNC仍用Unit组，原生用哪组未证（[R89d](R89d-LIGHT-COVERAGE-PLAN.md)，手册核对M19、M39） |
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续 | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
 | 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
-| 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
+| 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯（受光范围见[R80](R80-LOCAL-LIGHTS-PLAN.md) P4与[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
 

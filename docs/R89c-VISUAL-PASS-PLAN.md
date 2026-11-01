@@ -66,7 +66,7 @@
 
 - 现象：lit版plaza草地、heroes路面、lamps路面中心窗正午／黄昏／午夜完全相同（如heroes三时都是(166,166,166)），只有水面与建筑侧墙随时间变。dark版同样如此，问题与R89b方向修法无关。
 - 排查：该图无自带DNC，地表灯为客户端`DNCLordaeronTerrain.mdx`。全图LITE共79个对象（objscale只读统计）：D006路灯47、LObz火盆20、YOlb 4、YOr2 4、LOtz 2、ncop 1，均为Type 0；唯一例外是英雄H008（`war3mapImported\remilia.mdx`，坐标(5848,9832)），其LITE为Type 2（Ambient），静态I=10、aI=0。
-- 机制：R80 P1把Type 1/2发布为无衰减方向光，方向取节点−Z（War3朝下）。选灯时方向族优先，于是每个地表chunk与每个模型都分到这盏灯：朝上表面N·L≈1，diffuse＝颜色×10，地表与屋顶全天夹到1；竖墙N·L≈0，只剩DNC，所以夜里墙变蓝、屋顶与地面不变；水不受局部灯，所以只有水正常变暗。
+- 机制：R80 P1把Type 1/2发布为无衰减方向光，方向取节点−Z（War3朝下）。选灯时方向族优先，于是每个地表chunk与每个模型都分到这盏灯：朝上表面N·L≈1，diffuse＝颜色×10，地表与屋顶全天夹到1；竖墙N·L≈0，只剩DNC，所以夜里墙变蓝、屋顶与地面不变；水不受局部灯，所以只有水正常变暗。（“水不受局部灯”：KKWE侧，Game结论不同，R89d已按Game改，Water.slk lighting为真的水型随所在chunk受同组局部灯，见[R89d](R89d-LIGHT-COVERAGE-PLAN.md)；此句描述R89c当时的画面。）
 - 改判（**V3政策，待原生证**）：普通模型LITE不论Type一律点光，位置＝NodeWorld·pivot，衰减同Omni。依据：`docs/377` B2载LITE的Type、AttenuationStart/End都没有reader进44B记录，点／方向只由44B的gate(+4)决定；同一写入者下火把（Type 0）必为点光（原机火把只照近处），所以普通模型LITE应同为点光。R80 P1“按源Type分”与此证据不合。客户端MPQ里Type 1/2只见于DNC、天空、UI与1个过场doodad（R80统计），DNC走R73专用入口，不经此路。
 - 影响面：153图1,317,285个对象中，模型带非Omni LITE的只有这1个（objscale `非Omni LITE=1`）。
 - 实现：`war3/mdx/local_light.go`去掉`point`字段与方向光分支，Sample恒发布点光；`LocalLightCompilerABI` 1→2（编译语义变化，恢复key随之变化）。render侧方向灯路径（选灯方向族优先、shader w=0分支）保留不动，现无生产者。

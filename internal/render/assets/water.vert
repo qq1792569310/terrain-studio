@@ -1,6 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define LOCAL_LIGHT_BINDING 7
+#include "local_light.glsl"
 
 layout(location=0) in vec3 inPosition;
 layout(location=1) in vec3 inNormal;
@@ -21,6 +23,8 @@ void main() {
         light=frame.unitAmbient.rgb;
         for(int i=0;i<int(frame.settings.y);i++)
             light+=frame.unitDiffuse[i].rgb*max(dot(vec3(0.0,1.0,0.0),-frame.unitDirection[i].xyz),0.0);
+        // 原sub_6F737960绘制前按所在chunk设灯（R89d）：state.w为chunk灯序行word，法线同DNC取朝上。
+        light+=chunkLocalLight(position,vec3(0.0,1.0,0.0),water.state.w);
     }
     // 原顶点色先乘未限幅灯和再clamp；alpha不经过DNC。
     waterColor=vec4(clamp(inColor.rgb*light,0.0,1.0),inColor.a);

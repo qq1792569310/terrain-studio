@@ -67,7 +67,7 @@ func (r *Renderer) cliffPipeline(k cliffPipelineKey) (rendering.SceneResourceRef
 		Bindings: []rendering.SceneBindingLayout{
 			{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment},
 			{Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment},
-			// binding7为帧级局部灯表，与地表／模型同号（R83：崖坡随chunk受局部灯）。
+			// binding7为帧级局部灯表与chunk灯序行，与地表／模型同号（崖坡随chunk受局部灯）。
 			{Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex},
 		},
 	})
@@ -135,8 +135,8 @@ func (r *Renderer) appendCliffRun(pass *rendering.ScenePassPacket, page *modelPa
 	}
 	profile := r.scene.cliffs.profile
 	words := cliffPush(profile, r.scene.environment.LightingEnabled, d.normal)
-	// state.w／material.w原恒0且shader不读，这里放所在chunk的局部灯序；无灯仍为0。
-	words[3], words[7] = r.cliffLightWords(d.chunk)
+	// state.w原恒0，这里放所在chunk灯序行的word（与地表同8盏，R89d）；无灯仍为0，material.w保0。
+	words[3] = r.chunkLightWord(int(d.chunk))
 	pipeline, err := r.cliffPipeline(cliffPipelineKey{words[0], d.topology})
 	if err != nil {
 		return err

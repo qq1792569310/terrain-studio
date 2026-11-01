@@ -13,7 +13,13 @@ const localLightDeviceSlots = 8
 // 帧级灯表定长容量；超出部分按采样序截断，不影响已选接收者的8槽规则。
 const localLightCapacity = 4096
 const localLightRecordBytes = 48
-const localLightBufferBytes = localLightCapacity * localLightRecordBytes
+
+// 灯记录区之后是chunk灯序行：每行16B＝8个16位灯序，与地表push的world[0]同格式。
+// 崖坡与水面push放不下8盏，只带行号与灯数（R89d）。容量按480×480图的14400个chunk取整；
+// 本帧用到的chunk超过容量时，多出的chunk不受局部灯。
+const localLightRowCapacity = 16384
+const localLightRowOffset = localLightCapacity * localLightRecordBytes
+const localLightBufferBytes = localLightRowOffset + localLightRowCapacity*16
 
 // 原初始化0E3440(0,0x3a03126f)：linear=0、quadratic≈0.0005，全部局部灯共用（docs/377 B1）。
 var localLightQuadratic = math.Float32frombits(0x3a03126f)
@@ -24,17 +30,17 @@ type localLightSlots struct {
 	count  uint32
 }
 
-// 崖坡32B push只剩state.w与material.w两个空word，各放两个16位(灯序+1)，0表示空，最多4盏。
-const localLightCliffSlots = 4
-
-// 本帧冻结灯表；只在PrepareModelFrame生成，capture只读。
+// 本帧冻结灯表；灯记录只在PrepareModelFrame生成，capture只读。
 type localLightFrame struct {
 	lights        []LocalLight
 	bytes         []byte
 	unit, terrain int
 	objects       map[*objectGPU]localLightSlots
-	// 按地表chunk序缓存选灯，地表组、荒芜、shade与同chunk崖坡共用同一结果。
+	// 按地表chunk序缓存选灯，地表组、荒芜、shade、崖坡与水面共用同一结果。
 	chunks map[int]localLightSlots
+	// capture按首次使用序追加chunk灯序行；同帧只增不改，多次capture的上传前缀一致。
+	rows  []byte
+	words map[int]uint32
 }
 
 func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame {
@@ -42,7 +48,7 @@ func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame
 		return nil
 	}
 	lights := input[:min(len(input), localLightCapacity)]
-	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}, chunks: map[int]localLightSlots{}}
+	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}, chunks: map[int]localLightSlots{}, words: map[int]uint32{}}
 	for i, l := range lights {
 		at := i * localLightRecordBytes
 		w := float32(0)
@@ -160,16 +166,28 @@ func (r *Renderer) terrainLightWorld(index int) [16]float32 {
 	return world
 }
 
-// V3政策（待原生证）：崖坡与ramp随所在地表chunk受同组局部灯，取同chunk选灯的前4盏，
-// 避免火把光池在崖坡／ramp格边硬切。返回写入cliff push state.w、material.w的两个word。
-func (r *Renderer) cliffLightWords(chunk uint16) (uint32, uint32) {
-	s := r.chunkLightSlots(int(chunk))
-	var words [2]uint32
-	for i := uint32(0); i < min(s.count, localLightCliffSlots); i++ {
-		index := (s.packed[i>>1] >> (16 * (i & 1))) & 0xffff
-		words[i>>1] |= (index + 1) << (16 * (i & 1))
+// 原生崖坡与水面同地表，绘制前按所在chunk调GxLights_ApplyForTerrainChunk，最多8盏
+// （work37 docs/496:34-41、263-271；docs/521:23-37；docs/527:270-279）。
+// 返回push用的一个word：低16位为该chunk灯序行在binding7中的vec4序，高16位为灯数；无灯为0。
+func (r *Renderer) chunkLightWord(chunk int) uint32 {
+	s := r.chunkLightSlots(chunk)
+	if s.count == 0 {
+		return 0
 	}
-	return words[0], words[1]
+	f := r.modelFrame.lights
+	if w, ok := f.words[chunk]; ok {
+		return w
+	}
+	row := len(f.rows) / 16
+	if row == localLightRowCapacity {
+		return 0
+	}
+	for _, w := range s.packed {
+		f.rows = binary.LittleEndian.AppendUint32(f.rows, w)
+	}
+	w := uint32(localLightRowOffset/16+row) | s.count<<16
+	f.words[chunk] = w
+	return w
 }
 
 func (r *Renderer) ensureLocalLights() error {
@@ -188,11 +206,16 @@ func (r *Renderer) localLightBinding() rendering.SceneBufferRange {
 }
 
 // 本帧有灯才上传前缀；无灯时各push的count为0，shader不读灯表。
+// chunk灯序行另传到定长偏移；须在本pass的崖坡、水面run都追加之后调用。
 func (r *Renderer) appendLocalLightUpload(pass *rendering.ScenePassPacket, uploads []rendering.SceneUpload) []rendering.SceneUpload {
 	f := r.modelFrame
 	if f == nil || f.lights == nil || len(f.lights.bytes) == 0 {
 		return uploads
 	}
 	pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: r.localLights, Bytes: localLightBufferBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessShaderRead})
-	return append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: r.localLights, Bytes: uint64(len(f.lights.bytes))}, Source: f.lights.bytes, Revision: f.sample})
+	uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: r.localLights, Bytes: uint64(len(f.lights.bytes))}, Source: f.lights.bytes, Revision: f.sample})
+	if rows := f.lights.rows; len(rows) != 0 {
+		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: r.localLights, Offset: localLightRowOffset, Bytes: uint64(len(rows))}, Source: rows, Revision: f.sample})
+	}
+	return uploads
 }

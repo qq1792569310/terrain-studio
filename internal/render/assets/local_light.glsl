@@ -24,3 +24,10 @@ vec3 localLight(vec3 position,vec3 n,uvec4 slots,uint count) {
     }
     return result;
 }
+
+// 崖坡与水面push只带一个word（render.chunkLightWord）：低16位为chunk灯序行的vec4序，
+// 行内8个16位灯序与地表push同格式；高16位为灯数，0为无灯。
+vec3 chunkLocalLight(vec3 position,vec3 n,uint word) {
+    if(word==0u) return vec3(0.0);
+    return localLight(position,n,floatBitsToUint(localLights.values[word&0xffffu]),word>>16u);
+}
