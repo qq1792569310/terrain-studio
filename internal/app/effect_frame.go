@@ -125,17 +125,24 @@ func (r *ProcessRuntime) metadataQuote(replacement *effectDocument, extra uint64
 
 // 只在完整事件成功后发布；renderer重试只借这个不可变输入，不重进系统。
 func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, error) {
+	input, status, _, err := r.publishEffectsForScope(ctx, d, clock, view, now, true, extra...)
+	return input, status, err
+}
+
+// scope只来自同owner的renderer；延期不接纳候选，也不代替第一次真实发布。
+func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, scopeReady bool, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, bool, error) {
 	var input render.ModelFrameInput
 	var status EffectSnapshot
+	deferred := false
 	var dncWork dncFrameWork
 	if len(extra) > 1 {
-		return input, status, errors.New("本帧DNC工作量只能提供一次")
+		return input, status, false, errors.New("本帧DNC工作量只能提供一次")
 	}
 	if len(extra) == 1 {
 		dncWork = extra[0]
 	}
 	if d == nil || clock == nil {
-		return input, status, errors.New("逻辑效果/模型时钟未完整安装")
+		return input, status, false, errors.New("逻辑效果/模型时钟未完整安装")
 	}
 	err := r.run(ctx, func() error {
 		if d.docID != clock.docID || view.Revision == 0 {
@@ -143,6 +150,10 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		}
 		// 同次B准备失败只重送已接纳正文；真实下一pose不以帧号去重。
 		if b := d.lastBundle; b != nil && (b.pending || d.reframe) && b.revision == d.revision && b.order == d.terrainOrder && b.camera == view.Revision && b.input.SimulationRevision == clock.revision && weatherBundleCurrent(d, b.input) {
+			if !scopeReady {
+				deferred = true
+				return nil
+			}
 			// 重送沿真实旧clock，FX不重做pose；仅新增DNC输入才占同一工作上限。
 			dncSteps := dncWork.forGlobal(b.input.GlobalElapsedMS)
 			if !modelPublishWorkAllowed(0, 0, dncSteps) {
@@ -504,7 +515,7 @@ func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, 
 		d.lastBundle = &effectFrameBundle{input: input, status: status, camera: view.Revision, revision: d.revision, order: d.terrainOrder, clock: &savedClock}
 		return nil
 	})
-	return input, status, err
+	return input, status, deferred, err
 }
 
 func modelPublishWorkAllowed(scalar, ribbon, dnc uint64) bool {

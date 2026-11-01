@@ -53,6 +53,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 同Doc暖恢复保完整来源／定义／策略、代次、有序尾、时钟、F、hint与冻结结果；重送只增加sample attempt，不再次推进pose。SaveAs继续只写作者与既有保存依赖，不增加地图成员或运行hint writer。真正新PID从作者／资源冷建，不要求复现暖历史；保存写集和原包保护沿现独立审计。阶段与验证结果只见唯一状态表。
 
+[R86n](R86n-LOAD-PERFORMANCE-PLAN.md)仅在已有同身份pending／暖bundle且当前TerrainScope未Ready时延期候选重封；此时不发生新attempt／DNC／renderer准备，不改当前clock／effects／weather或标完成。第一次真实发布与身份不匹配后的完整发布／错误链保持，globalStep／weather原流程及作者／RNG／暖态／旧flight不变；Ready后才按原链冻结并提交当前真实system。延期不是新pose、冷建或漏掉模拟，不增加保存成员或公开控制。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

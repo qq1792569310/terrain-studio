@@ -753,6 +753,36 @@ func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
 	m.owned = owned
 	return nil
 }
+
+// 仅用于checkPeak后、writer冻结前的Stage小头复制；页和正文仍是同一冻结根。
+func (s *State) freezeScheduleStageMemory(before *State) {
+	old := before.memory
+	m := *old
+	r := *old.receipt
+	r.allocations = make([]memoryAllocation, len(old.receipt.allocations), cap(old.receipt.allocations))
+	copy(r.allocations, old.receipt.allocations)
+	oldResident := sliceAllocation(before.schedule.resident)
+	newResident := sliceAllocation(s.schedule.resident)
+	for i, a := range r.allocations {
+		switch a {
+		case allocationOf(before.schedule):
+			r.allocations[i] = allocationOf(s.schedule)
+		case oldResident:
+			r.allocations[i] = newResident
+		case allocationOf(old):
+			r.allocations[i] = allocationOf(&m)
+		case allocationOf(old.receipt):
+			r.allocations[i] = allocationOf(&r)
+		case sliceAllocation(old.receipt.allocations):
+			r.allocations[i] = sliceAllocation(r.allocations)
+		}
+	}
+	m.receipt = &r
+	m.owned = old.owned - oldResident.bytes + newResident.bytes
+	s.memory = &m
+	s.sealKeys()
+}
+
 func layerMemory(s *special.LayerState, mask uint8) *memoryReceipt {
 	r := &memoryReceipt{}
 	_ = s.VisitOwnedAllocations(mask, func(p special.LayerAllocation) error { r.add(memoryAllocation{p.Identity, p.Bytes}); return nil })

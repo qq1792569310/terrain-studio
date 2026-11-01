@@ -513,11 +513,27 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	h := sha256.New()
 	h.Write([]byte("V3LogicalColdBounds1/PNUp1"))
 	h.Write(n.layout.info.Key[:])
+	var chunks *[256]ChunkSchedule
+	var pending *[256]Key
+	count := n.layout.info.ChunkWidth * n.layout.info.ChunkHeight
 	for _, id := range n.layout.ColdChunkOrder() {
+		if uint32(id)&255 == 0 {
+			chunks = new([256]ChunkSchedule)
+			pending = new([256]Key)
+		}
 		bounds := chunkStoredBounds(n, id)
 		v := ChunkSchedule{ID: id, Dirty: 0x8000, StoredBounds: bounds, StoredBoundsKey: boundsKey(bounds)}
 		h.Write(v.StoredBoundsKey[:])
-		scheduleSet(r, v)
+		chunks[byte(id)] = v
+		pending[byte(id)] = sha256.Sum256(scheduleChunkBytes(v))
+		r.pendingCount++
+		if uint32(id)&255 == 255 || uint32(id)+1 == count {
+			base := uint32(id) &^ 255
+			r.copied += pageDirectoryCopied(r.pendingPages, base) + uint64(unsafe.Sizeof(*pending))
+			r.pendingPages = pageInstall(r.pendingPages, base, pending, 24, keyBytes)
+			r.copied += pageDirectoryCopied(r.chunks, base) + uint64(unsafe.Sizeof(*chunks))
+			r.chunks = pageInstall(r.chunks, base, chunks, 24, scheduleChunkBytes)
+		}
 	}
 	copy(r.bootstrap[:], h.Sum(nil))
 	r.seal(n.layout)
@@ -701,7 +717,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e != nil {
 		return SchedulePatch{}, e
 	}
-	sealM := func(s *State) error {
+	sealM := func(s, stageBefore *State) error {
 		freezeOwned := freezeMemoryUpper(s)
 		var heldMetadata uint64
 		if heldNative != nil {
@@ -719,7 +735,12 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			out.PeakBytes = max(out.PeakBytes, liveBound+nativeUpper+heldMetadata+meta+freezeOwned+workspace)
 			return nil
 		}
-		if e := s.sealWithWorkspace(check); e != nil {
+		if stageBefore != nil {
+			if e := check(0); e != nil {
+				return e
+			}
+			s.freezeScheduleStageMemory(stageBefore)
+		} else if e := s.sealWithWorkspace(check); e != nil {
 			return e
 		}
 		// 新票据可随Stage继续存活；下次checkPeak再以实际并集重基。
@@ -897,12 +918,16 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		}
 		frozen := root
 		frozen.writer = nil
-		frozen.resident = append([]ChunkID(nil), root.resident...)
+		frozen.resident = nil
+		if len(root.resident) != 0 {
+			frozen.resident = make([]ChunkID, len(root.resident))
+			copy(frozen.resident, root.resident)
+		}
 		frozen.seal(n.layout)
 		stage := n.Clone()
 		stage.schedule = &frozen
 		stage.refreshTopologyCost()
-		if e := sealM(stage); e != nil {
+		if e := sealM(stage, n); e != nil {
 			return ScheduleExecution{}, e
 		}
 		writer.freeze()
@@ -1004,7 +1029,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stageSnapshot := snapshot
 		stageSnapshot.View.Native = n.native
 		p, e := guardNativeRead(func() (*TopologyPlan, error) {
-			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, sealM, nil)
+			return prepareTopologyWithSealNative(n, TopologyInput{UpdateInput: UpdateInput{Before: stageSnapshot, Next: n.stamp, Limits: limits}, Catalog: n.catalog, Layers: n.layerState, Work: work}, func(s *State) error { return sealM(s, nil) }, nil)
 		})
 		if e != nil {
 			return fmt.Errorf("%w（维护拓扑阶段：kind=%d chunk=%d）", e, kind, id)

@@ -43,6 +43,62 @@ func r11AcceptCPUController(t *testing.T, c *Controller, surface *terrainSurface
 	c.commitTerrainCredit(credit, c.prepared, render.TerrainRecoveryQuote{})
 }
 
+func TestR86nPendingScheduleCoalescesBeforeOwnerQuote(t *testing.T) {
+	p, d := r11Fixture(t)
+	before, order := d.State(), p.Cliffs.State.ScheduleInfo().Order
+	c := &Controller{doc: d, prepared: p, generation: 3, scheduleWake: make(chan struct{}, 1), jobs: map[string]Job{
+		"open": {DocID: "doc"}, "same": {DocID: "doc"},
+	}, goals: map[string]frameGoal{
+		"open": {ScheduleRequired: true, Camera: 0}, "same": {ScheduleRequired: true, Camera: 1},
+	}, bootstrapJob: "open", terrainQueuedOrder: order, terrainAcceptedOrder: order}
+	one := r11Request(p.Cliffs.State, 7, 1)
+	scope, err := cliff.ScheduleScopeKey(one.Camera, one.Policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 只核真实待办资格；false由正式owner继续Quote，不冒本测试已做GPU报价。
+	if c.coalesceTerrainSchedule(one, scope, "doc", 3) {
+		t.Fatal("首个机会跳过了完整owner报价")
+	}
+	c.offerTerrainSchedule(one, "doc", 3)
+	two := one
+	two.CycleSerial = 99
+	if !c.coalesceTerrainSchedule(two, scope, "doc", 3) || c.schedulePending == nil || c.schedulePending.request.CycleSerial != 99 || len(c.scheduleWake) != 1 || d.State() != before || c.terrainQueuedOrder != order {
+		t.Fatal("同pending未保最新Cycle或重复wake／预分配Order")
+	}
+	if _, exists := c.goals["open"]; exists || c.goals["same"].ScopeKey != render.AssetKey(scope) {
+		t.Fatal("报价前没有按原wanted更新维护目标")
+	}
+	frozen := c.takeTerrainSchedule()
+	three := two
+	three.CycleSerial = 103
+	if frozen == nil || frozen.request.CycleSerial != 99 || c.coalesceTerrainSchedule(three, scope, "doc", 3) {
+		t.Fatal("worker取走后新机会仍跳过完整报价")
+	}
+	c.offerTerrainSchedule(three, "doc", 3)
+	changed := three
+	changed.CycleSerial = 104
+	changed.Camera.CameraRevision++
+	changedScope, err := cliff.ScheduleScopeKey(changed.Camera, changed.Policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.coalesceTerrainSchedule(changed, changedScope, "doc", 3) || c.schedulePending.request.CycleSerial != 103 || frozen.request.CycleSerial != 99 {
+		t.Fatal("新wanted跳过报价或覆盖了已开始维护")
+	}
+	policy := three
+	policy.CycleSerial = 105
+	policy.Policy.Key[0] ^= 1
+	if c.coalesceTerrainSchedule(policy, scope, "doc", 3) || c.coalesceTerrainSchedule(three, scope, "doc", 4) || c.coalesceTerrainSchedule(three, scope, "other", 3) || c.schedulePending.request.CycleSerial != 103 {
+		t.Fatal("policy／Doc／代次改变仍替换已排队机会")
+	}
+	c.offerTerrainSchedule(changed, "doc", 3)
+	next := c.takeTerrainSchedule()
+	if next == nil || next.request != changed || frozen.request != two || d.State() != before || c.terrainAcceptedOrder != order {
+		t.Fatal("新wanted原入队路径丢失或改变了真实作者／维护前驱")
+	}
+}
+
 func TestR11ControllerRampScheduleOwnerInputAndScopeQueue(t *testing.T) {
 	for _, size := range []int{33, 65} {
 		t.Run(fmt.Sprintf("真逻辑冷%d点及连续clean维护", size), func(t *testing.T) {

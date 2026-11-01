@@ -370,9 +370,12 @@ func (c *Controller) prepareModelFrame() error {
 			return err
 		}
 		// 本attempt只用renderer已接纳的View；并发期望相机留待下一tick的SetView。
-		input, effects, err := c.runtime.publishEffects(c.ctx, fx, &candidate, status.View, now, dncWork)
+		input, effects, deferred, err := c.runtime.publishEffectsForScope(c.ctx, fx, &candidate, status.View, now, r.TerrainScopeReady(), dncWork)
 		if err != nil {
 			return c.publishEffectsFailed(err)
+		}
+		if deferred {
+			return nil
 		}
 		c.mu.Lock()
 		c.playback = &candidate

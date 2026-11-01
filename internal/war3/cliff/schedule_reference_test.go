@@ -1,6 +1,7 @@
 package cliff
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"math"
@@ -17,6 +18,39 @@ func r11ScheduleInput(s *State, rect [4]float32) ScheduleInput {
 	return ScheduleInput{DocID: s.stamp.DocumentID, AuthorRevision: s.stamp.Revision, BeforeOrder: q.Order, AfterOrder: q.Order + 1, Tick: q.Tick, BeforeSurfaceKey: s.key, BeforeScheduleKey: q.Key, CurrentPaletteKey: s.PaletteKey(), LayoutKey: s.layout.info.Key, Camera: c, Policy: SchedulePolicy{Key: Key{3}, BootstrapKey: q.BootstrapKey, EditorPathingEnabled: true, EvictInactiveEnabled: true}}
 }
 
+func r86nColdScheduleReference(before *State) *State {
+	n := before.Clone()
+	r := &scheduleRoot{tileQuery: newNativeTileQuery(n)}
+	h := sha256.New()
+	h.Write([]byte("V3LogicalColdBounds1/PNUp1"))
+	h.Write(n.layout.info.Key[:])
+	for _, id := range n.layout.ColdChunkOrder() {
+		bounds := chunkStoredBounds(n, id)
+		v := ChunkSchedule{ID: id, Dirty: 0x8000, StoredBounds: bounds, StoredBoundsKey: boundsKey(bounds)}
+		h.Write(v.StoredBoundsKey[:])
+		scheduleSet(r, v)
+	}
+	copy(r.bootstrap[:], h.Sum(nil))
+	r.seal(n.layout)
+	n.schedule = r
+	n.refreshTopologyCost()
+	n.seal()
+	return n
+}
+
+func r86nCompareColdSchedule(t *testing.T, before, cold *State) {
+	t.Helper()
+	reference := r86nColdScheduleReference(before)
+	if cold.Info() != reference.Info() || cold.ScheduleInfo() != reference.ScheduleInfo() ||
+		cold.NativeTileQueryInfo() != reference.NativeTileQueryInfo() ||
+		!reflect.DeepEqual(cold.ScheduleChunks(), reference.ScheduleChunks()) {
+		t.Fatal("按页冷调度与逐块构造的正文或身份不同")
+	}
+	if owned := r87cUnionOracle([]*State{cold}, nil); cold.Cost().OwnedBytes != owned {
+		t.Fatal("冷调度自有量与独立并集不同", cold.Cost().OwnedBytes, owned)
+	}
+}
+
 func r11ScheduleScaleReference(t *testing.T) {
 	for _, tc := range []struct {
 		edge  uint32
@@ -24,9 +58,14 @@ func r11ScheduleScaleReference(t *testing.T) {
 	}{{33, 64}, {65, 256}} {
 		t.Run(fmt.Sprintf("%d点", tc.edge), func(t *testing.T) {
 			s, snap, _ := r10TopologyFixture(t, tc.edge, tc.edge, 14, false, 1, true)
+			before := s.Info()
 			cold, e := ColdSchedule(s, rlimits())
 			if e != nil {
 				t.Fatal(e)
+			}
+			r86nCompareColdSchedule(t, s, cold)
+			if s.Info() != before {
+				t.Fatal("冷调度构造改写前驱")
 			}
 			old := cold.Info()
 			oldChunks := cold.ScheduleChunks()
@@ -79,6 +118,38 @@ func r11ScheduleScaleReference(t *testing.T) {
 			}
 		})
 	}
+	t.Run("跨页末尾冷目录", func(t *testing.T) {
+		s, _, _ := r10TopologyFixture(t, 69, 69, 14, false, 1, true)
+		before := s.Info()
+		cold, e := ColdSchedule(s, rlimits())
+		if e != nil {
+			t.Fatal(e)
+		}
+		r86nCompareColdSchedule(t, s, cold)
+		if len(cold.ScheduleChunks()) != 289 || s.Info() != before {
+			t.Fatal("跨页冷目录缺块或改写前驱")
+		}
+	})
+}
+
+func r86nCheckStageMemory(t *testing.T, before, stage *State) {
+	t.Helper()
+	if want := r87cUnionOracle([]*State{stage}, nil); stage.Cost().OwnedBytes != want {
+		t.Fatal("Stage单根自有量与独立并集不同", stage.Cost().OwnedBytes, want)
+	}
+	states := []*State{before, stage}
+	got, e := OwnedUnionBytes(states)
+	if want := r87cUnionOracle(states, nil); e != nil || got != want {
+		t.Fatal("Stage与旧根并集不同", got, want, e)
+	}
+	if got, want := NewOwnedBytes(before, stage), r87cUnionOracle([]*State{stage}, []*State{before}); got != want {
+		t.Fatal("Stage相对旧根新增量不同", got, want)
+	}
+	slow := stage.Clone()
+	slow.freezeMemory()
+	if slow.Cost().OwnedBytes != stage.Cost().OwnedBytes || slow.memory.receipt.exported != stage.memory.receipt.exported {
+		t.Fatal("Stage轻量封存与完整冻结的自有量或导出量不同")
+	}
 }
 
 func r11ScheduleStagePins(t *testing.T) {
@@ -105,6 +176,14 @@ func r11ScheduleStagePins(t *testing.T) {
 		if last != nil && (last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks)) {
 			t.Fatal("上一BP pin的Stage被writer写穿")
 		}
+		r86nCheckStageMemory(t, s, step.Surface)
+		if last != nil {
+			states := []*State{last, step.Surface}
+			got, e := OwnedUnionBytes(states)
+			if want := r87cUnionOracle(states, nil); e != nil || got != want {
+				t.Fatal("连续Stage共享票据并集不同", got, want, e)
+			}
+		}
 		last = step.Surface
 		lastInfo = last.Info()
 		lastChunks = last.ScheduleChunks()
@@ -123,6 +202,9 @@ func r11ScheduleStagePins(t *testing.T) {
 	}
 	if len(collector.Executions) != 16 || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
 		t.Fatal("收集入口未冻结/未按真保留收费")
+	}
+	for _, step := range collector.Executions {
+		r86nCheckStageMemory(t, s, step.Surface)
 	}
 	r86kScheduleSealAndRetained(t, s, collector)
 	if collector.After != p.After || collector.Next.Info().Key != p.Next.Info().Key {

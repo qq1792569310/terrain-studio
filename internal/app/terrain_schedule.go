@@ -157,13 +157,6 @@ func (c *Controller) freezeOwnerTerrainSchedule(r *render.Renderer) error {
 	if p == nil || !p.RampReady() || blocked {
 		return nil
 	}
-	quote, err := r.QuoteTerrainRecovery()
-	if err != nil {
-		return err
-	}
-	if err = c.cacheTerrainOwnerQuote(r, quote); err != nil {
-		return err
-	}
 	request, err := r.FreezeTerrainSchedule()
 	if err != nil {
 		return err
@@ -172,20 +165,43 @@ func (c *Controller) freezeOwnerTerrainSchedule(r *render.Renderer) error {
 	if err != nil {
 		return err
 	}
+	if c.coalesceTerrainSchedule(request, scope, p.Scene.DocID, gen) {
+		return nil
+	}
+	quote, err := r.QuoteTerrainRecovery()
+	if err != nil {
+		return err
+	}
+	if err = c.cacheTerrainOwnerQuote(r, quote); err != nil {
+		return err
+	}
+	c.offerTerrainSchedule(request, p.Scene.DocID, gen)
+	return nil
+}
+
+// 只替换尚未被worker取走的同一wanted；首个或已开始的机会仍须真实owner报价。
+func (c *Controller) coalesceTerrainSchedule(request cliff.ScheduleRequest, scope cliff.Key, doc string, generation uint64) bool {
 	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed || c.renderBlocked || c.generation != generation || c.doc == nil || c.prepared == nil || !c.prepared.RampReady() || c.prepared.Scene.DocID != doc {
+		return false
+	}
 	for id, g := range c.goals {
 		if id == c.bootstrapJob && g.Camera != request.Camera.CameraRevision {
 			delete(c.goals, id)
 			continue
 		}
-		if g.ScheduleRequired && g.Camera == request.Camera.CameraRevision && c.jobs[id].DocID == p.Scene.DocID {
+		if g.ScheduleRequired && g.Camera == request.Camera.CameraRevision && c.jobs[id].DocID == doc {
 			g.ScopeKey = render.AssetKey(scope)
 			c.goals[id] = g
 		}
 	}
-	c.mu.Unlock()
-	c.offerTerrainSchedule(request, p.Scene.DocID, gen)
-	return nil
+	w := c.schedulePending
+	if w == nil || w.docID != doc || w.generation != generation || w.request.Camera != request.Camera || w.request.Policy != request.Policy {
+		return false
+	}
+	w.request = request
+	return true
 }
 
 // 首次可用Open在loading期间保有自己首维护的头扩表；普通作者目标不重绑。

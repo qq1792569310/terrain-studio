@@ -1,10 +1,12 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -56,5 +58,102 @@ func TestR86iBootstrapOpenFailsBeforeFirstMaintenance(t *testing.T) {
 				t.Fatal("已完成或不等帧的作业被改")
 			}
 		})
+	}
+}
+
+func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
+	ctx := context.Background()
+	owner, tick := r36HostOwner(t)
+	p := r46HostPrepared(t, "plain_pre2")
+	doc, err := owner.installEffects(ctx, p, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, view := r33AppClock(t, p), r13EffectView(t)
+	now := time.Unix(400, 0)
+	if err = clock.advance(now, false); err != nil {
+		t.Fatal(err)
+	}
+	stamp := func() mdx.PRE2ClockStamp {
+		return mdx.PRE2ClockStamp{DocID: doc.docID, Revision: doc.revision, TerrainOrder: doc.terrainOrder, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, CameraRevision: view.Revision}
+	}
+	if err = owner.globalStep(ctx, now, false, stamp()); err != nil {
+		t.Fatal(err)
+	}
+	// 与Controller同样由实际renderer的scope资格进入窄入口；首发不能借等待吞掉错误。
+	badView := view
+	badView.Revision = 0
+	word := r8AppPeek(t, owner.random)
+	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, badView, now, false); e == nil || deferred || doc.lastBundle != nil || r8AppPeek(t, owner.random) != word {
+		t.Fatal("scope等待吞掉首发身份错误或改了未接纳根", e)
+	}
+	first, firstStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false)
+	if err != nil || deferred || !firstStatus.Present || first.SampleSerial == 0 || first.PRE2 == nil || doc.lastBundle == nil {
+		t.Fatal("scope未Ready时跳过了第一次真实完整发布", err)
+	}
+	if err = owner.modelFrameResult(ctx, doc, first, render.ErrTerrainScopePending); err != nil {
+		t.Fatal(err)
+	}
+	object := p.Scene.Objects[0]
+	bundle, snapshot, state := doc.lastBundle, doc.lastSnapshot, doc.scalarObjects[object.ID]
+	pose, acceptedClock := owner.poseSerial, *clock
+	for _, ms := range []int64{250, 500, 750} {
+		now = time.Unix(400, 0).Add(time.Duration(ms) * time.Millisecond)
+		*tick = uint32(ms)
+		if err = owner.beginHostRound(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+		step := owner.stepSerial
+		if err = owner.globalStep(ctx, now, false, stamp()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = owner.weatherHostRound(ctx, doc, stamp(), true); err != nil {
+			t.Fatal(err)
+		}
+		system, word := owner.system, r8AppPeek(t, owner.random)
+		candidate := *clock
+		candidate.water = clock.water.clone()
+		if err = candidate.advance(now, false); err != nil {
+			t.Fatal(err)
+		}
+		input, status, deferred, e := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, false)
+		if e != nil || !deferred || input.SampleSerial != 0 || status.Present || doc.lastBundle != bundle || doc.lastSnapshot != snapshot || owner.system != system || owner.poseSerial != pose || doc.scalarObjects[object.ID] != state || r8AppPeek(t, owner.random) != word {
+			t.Fatal("等待scope仍创建冻结attempt、改根或重做pose／RNG", e)
+		}
+		if owner.stepSerial != step+1 || clock.lastSerial != acceptedClock.lastSerial || clock.timelineUS != acceptedClock.timelineUS || clock.lastNow != acceptedClock.lastNow {
+			t.Fatal("延期停止了原globalStep或接纳了候选clock")
+		}
+	}
+	if owner.system.Cost().LiveParticles == 0 {
+		t.Fatal("原globalStep没有推进真实已发布PRE2")
+	}
+	candidate := *clock
+	candidate.water = clock.water.clone()
+	if err = candidate.advance(now, false); err != nil {
+		t.Fatal(err)
+	}
+	ready, readyStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, true)
+	if err != nil || deferred || ready.SampleSerial <= first.SampleSerial || ready.PosePublishSerial != first.PosePublishSerial || ready.PRE2.Info().StepSerial != owner.stepSerial || readyStatus.Runtime.LiveParticles != owner.system.Cost().LiveParticles || doc.scalarObjects[object.ID] != state {
+		t.Fatal("scope就绪没有冻结当前真实system或重做节点历史", err)
+	}
+	clock = &candidate
+	if err = owner.modelFrameResult(ctx, doc, ready, nil); err != nil {
+		t.Fatal(err)
+	}
+	warm, err := owner.installEffects(ctx, p, doc, nil)
+	if err != nil || warm != doc || !doc.reframe {
+		t.Fatal("真实同Doc暖恢复没有保留已接纳bundle", err)
+	}
+	bundle = doc.lastBundle
+	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, view, now, false); e != nil || !deferred || doc.lastBundle != bundle || owner.poseSerial != pose {
+		t.Fatal("暖bundle等待scope仍被重封或重做pose", e)
+	}
+	paused := true
+	if !r36HostControl(t, clock, PlaybackControl{Paused: &paused}) {
+		t.Fatal("实际模拟控制没有换代")
+	}
+	changed, _, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false)
+	if err != nil || deferred || changed.SimulationRevision != clock.revision || changed.PosePublishSerial <= ready.PosePublishSerial {
+		t.Fatal("scope等待跳过了身份已改变的真实完整发布", err)
 	}
 }
