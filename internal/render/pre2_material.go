@@ -63,8 +63,12 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 		page.pre2Geometry = make(map[AssetKey]pre2GeometryRef)
 	}
 	images := make(map[rendering.SceneResourceRef]bool)
-	for _, d := range needed {
-		images[r.scene.textures[d.binding.Texture]] = true
+	for _, d := range order {
+		image, err := r.sceneTexture(d.binding.Texture)
+		if err != nil {
+			return err
+		}
+		images[image] = true
 	}
 	for key, ref := range page.pre2Bindings {
 		if !images[key.image] {
@@ -157,9 +161,9 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 	if err != nil {
 		return err
 	}
-	image, ok := r.scene.textures[d.binding.Texture]
-	if !ok {
-		return fmt.Errorf("%w：PRE2实际纹理未驻留", ErrInvalidInput)
+	image, err := r.sceneTexture(d.binding.Texture)
+	if err != nil {
+		return err
 	}
 	if page.pre2Bindings == nil {
 		page.pre2Bindings = make(map[waterBindingKey]rendering.SceneResourceRef)

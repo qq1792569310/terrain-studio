@@ -71,9 +71,13 @@ func (r *Renderer) prepareRibbonPage(page *modelPacketPage, f *classicFrame) (er
 		page.ribbonBytes = 0
 	}
 	images := map[rendering.SceneResourceRef]bool{}
-	for _, d := range needed {
+	for _, d := range order {
 		for _, l := range d.layers {
-			images[r.scene.textures[l.binding.Binding.Texture]] = true
+			image, e := r.sceneTexture(l.binding.Binding.Texture)
+			if e != nil {
+				return e
+			}
+			images[image] = true
 		}
 	}
 	for k, ref := range page.ribbonBindings {
@@ -169,9 +173,9 @@ func (r *Renderer) appendRibbonRuns(pass *rendering.ScenePassPacket, page *model
 		if err != nil {
 			return err
 		}
-		image, ok := r.scene.textures[l.binding.Binding.Texture]
-		if !ok {
-			return ErrConflict
+		image, err := r.sceneTexture(l.binding.Binding.Texture)
+		if err != nil {
+			return err
 		}
 		key := waterBindingKey{pipeline, image}
 		binding, ok := page.ribbonBindings[key]

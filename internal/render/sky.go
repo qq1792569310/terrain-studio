@@ -276,7 +276,14 @@ func (r *Renderer) appendSkyRuns(pass *rendering.ScenePassPacket) ([]rendering.S
 				return nil, fmt.Errorf("%w：天空默认UV未冷登记", ErrConflict)
 			}
 		}
-		binding, err := r.skyBinding(sky, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: sky.storage.ref, Bytes: sky.storage.bytes}, textures: [2]rendering.SceneResourceRef{r.scene.textures[d.texture[0]], r.scene.textures[d.texture[1]]}}, uvBytes)
+		var images [2]rendering.SceneResourceRef
+		for i, key := range d.texture {
+			images[i], err = r.sceneTexture(key)
+			if err != nil {
+				return nil, err
+			}
+		}
+		binding, err := r.skyBinding(sky, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: sky.storage.ref, Bytes: sky.storage.bytes}, textures: images}, uvBytes)
 		if err != nil {
 			return nil, err
 		}

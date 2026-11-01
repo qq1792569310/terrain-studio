@@ -202,6 +202,13 @@ func (r *Renderer) binding(v *viewGPU, pipeline rendering.SceneResourceRef, keys
 	if ref, ok := v.bindings[k]; ok {
 		return ref, nil
 	}
+	for _, key := range keys {
+		if ref, ok := textures[key]; ok && !ref.Valid() {
+			if _, err := r.sceneTexture(key); err != nil {
+				return rendering.SceneResourceRef{}, err
+			}
+		}
+	}
 	ref, err := r.createBinding(pipeline, keys, func(key AssetKey) (rendering.SceneResourceRef, bool) { ref, ok := textures[key]; return ref, ok })
 	if err == nil {
 		v.rememberBinding(k, ref)
@@ -213,7 +220,7 @@ func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]As
 	images := make([]rendering.SceneImageBinding, 4)
 	for i, key := range keys {
 		ref, ok := texture(key)
-		if !ok {
+		if !ok || !ref.Valid() {
 			return rendering.SceneResourceRef{}, fmt.Errorf("%w：绑定纹理不存在", ErrInvalidInput)
 		}
 		images[i] = rendering.SceneImageBinding{Binding: uint32(i + 1), Element: 0, Image: ref, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}
@@ -222,6 +229,32 @@ func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]As
 		return rendering.SceneResourceRef{}, err
 	}
 	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: images})
+}
+
+// 只对目录中已有的可信模型纹理延迟登记；成功后保键并释放本 renderer 的正文引用。
+func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error) {
+	ref, ok := r.scene.textures[key]
+	if !ok {
+		return rendering.SceneResourceRef{}, fmt.Errorf("%w：绑定纹理不存在", ErrInvalidInput)
+	}
+	if ref.Valid() {
+		return ref, nil
+	}
+	asset, ok := r.scene.sourceTextures[key]
+	if !ok || asset.Key != key {
+		return rendering.SceneResourceRef{}, fmt.Errorf("%w：模型纹理正文不存在", ErrInvalidInput)
+	}
+	levels, options, err := modelTextureOptions(asset)
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	ref, err = r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", key), levels, options)
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	r.scene.textures[key] = ref
+	r.scene.sourceTextures[key] = TextureAsset{}
+	return ref, nil
 }
 
 func (v *viewGPU) rememberBinding(k bindingKey, ref rendering.SceneResourceRef) {

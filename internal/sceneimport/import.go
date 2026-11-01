@@ -206,7 +206,12 @@ func (i *importer) objects(name string, leveled bool) (*obj.Table, error) {
 
 // Prepare的所有输出在成功前均为私有；取消/出错由调用方关闭候选Document。
 func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string)) (*Prepared, error) {
-	return prepare(ctx, doc, gameDir, progress, nil, nil, nil)
+	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, nil)
+	if err != nil {
+		return prepared, err
+	}
+	prepared.Scene = render.TakeSceneModelTextures(prepared.Scene)
+	return prepared, nil
 }
 
 func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string), credit ...ModelPreparationCredit) (*Prepared, error) {
@@ -217,7 +222,12 @@ func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir stri
 	if err != nil {
 		return nil, err
 	}
-	return prepare(ctx, doc, gameDir, progress, nil, nil, bank, profile)
+	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, bank, profile)
+	if err != nil {
+		return prepared, err
+	}
+	prepared.Scene = render.TakeSceneModelTextures(prepared.Scene)
+	return prepared, nil
 }
 
 // 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
@@ -255,6 +265,7 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 		fresh.Cliffs.TopologyPreparation = previous.Cliffs.TopologyPreparation
 		fresh.Cliffs.coldFacts = previous.Cliffs.coldFacts
 	}
+	fresh.Scene = render.TakeSceneModelTextures(fresh.Scene)
 	return fresh, nil
 }
 

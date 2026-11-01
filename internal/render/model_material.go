@@ -2,8 +2,10 @@ package render
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
+	"math/bits"
 
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_types"
@@ -166,4 +168,37 @@ func modelTextureOptions(t TextureAsset) ([]rendering.TextureMipRGBA, rendering.
 		levels = levels[:1]
 	}
 	return levels, o, nil
+}
+
+// 与 FW 冷登记校验相同，只检查实际选中的级，不复制像素或描述符。
+func validateModelTextureLevels(levels []rendering.TextureMipRGBA, options rendering.TextureSamplerOptions) error {
+	if len(levels) == 0 {
+		return errors.New("texture mip chain: no supplied levels")
+	}
+	for _, filter := range [2]gpu_types.Filter{options.MinFilter, options.MagFilter} {
+		if filter != gpu_types.FilterNearest && filter != gpu_types.FilterLinear {
+			return errors.New("texture mip chain: filter must be nearest or linear")
+		}
+	}
+	w, h := levels[0].Width, levels[0].Height
+	if w == 0 || h == 0 || w > uint32(1<<31-1) || h > uint32(1<<31-1) {
+		return errors.New("texture mip chain: invalid base dimensions")
+	}
+	if len(levels) > bits.Len32(max(w, h)) {
+		return errors.New("texture mip chain: too many levels for base dimensions")
+	}
+	maxBytes := uint64(^uintptr(0) >> 1)
+	var total uint64
+	for i, level := range levels {
+		if level.Width != w || level.Height != h {
+			return fmt.Errorf("texture mip chain: level %d dimensions are %dx%d, expected %dx%d", i, level.Width, level.Height, w, h)
+		}
+		n := uint64(w) * uint64(h) * 4
+		if n > maxBytes || n != uint64(len(level.Pixels)) || total > maxBytes-n {
+			return fmt.Errorf("texture mip chain: level %d RGBA byte length is invalid", i)
+		}
+		total += n
+		w, h = max(w/2, 1), max(h/2, 1)
+	}
+	return nil
 }

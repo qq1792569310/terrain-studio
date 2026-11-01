@@ -601,6 +601,8 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 [render.InitialScene/ChangeSet/FrameIdentity/Receipt](../internal/render/types.go)区分DocID、作者revision、Scene/Token/View/ViewEpoch、相机、环境、SimulationRevision/SampleSerial。ApplyAccepted不等于完成；真实completion和present齐全且身份匹配才发布新帧。共享backing仍由旧flight/lease持有时不可覆盖。
 
+[R86o](R86o-MEMORY-LOAD-PLAN.md)唯一Go入口`TakeSceneModelTextures(scene InitialScene) InitialScene`零分配设置私有inline标记，将目录／mip／pixel backing全部旧别名转只读；普通未Take Open保原eager复制隔离，三个Prepare仅完整成功尾部Take。B原sourceTextures改TextureAsset值并按真实布局报价，可信`SamplingExistingModel && ModelSampler`独立保asset强引用，eager／首用成功仅清值保key，shade看exists；无新opaque对象／pending目录／C信用字段／全局cache或sceneCold整源回指。冷Open保原key／重复／sampler与实际选中mip校验；mesh／天空／PRE2／RIBB／贴地image／splat首用才原FW登记，有效ref才进binding／packet。登记错误由Open移至首用帧，沿现RecoverRequired=true与同Doc原recover，不改FW／frame／completion／旧flight退休；清B引用不等于其它owner立即释放共享像素。
+
 [R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)保完整准备、身份门、20B／24B各10000前缀／排序和帧摘要，仅末端GEOS run消费同帧uniform前64B冻结VP及现visible；明确屏外少生成blob／push／binding／run，unknown／非有限保画，不改逻辑队列统计或PRE2／RIBB／water等提交。PRE2合页按现扫描合计真实顶点／索引总长，通过原字节／旧flight预算门后精确预分配，保次序／去重／索引／复用／退休，不新增fallback、模式或预算。无API／ABI／摘要版本变化，旧packet／flight／lease不原地改写，边界视觉政策和实际验证范围见计划。
 
 模型/水时钟、PRE2系统及shore实例、Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause跳过FX Step，不以Step(0)冒冻结；模型seek/倍率不改水相位，联合sample整帧成功后发布。

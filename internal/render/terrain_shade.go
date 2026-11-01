@@ -263,7 +263,7 @@ func (p *shadowPatch) commit(r *Renderer) []rendering.SceneResourceRef {
 		}
 		delete(s.shade.uses, key)
 		// 外部原资产的同key即使被shade复用，也不是此局部目录可退休的资源。
-		if s.sourceTextures[key] {
+		if _, exists := s.sourceTextures[key]; exists {
 			continue
 		}
 		if ref, ok := s.textures[key]; ok {

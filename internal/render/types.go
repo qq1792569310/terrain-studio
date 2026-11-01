@@ -489,13 +489,14 @@ type Object struct {
 
 // Open成功后接管常规场景正文；checkpoint/tail是只读借用，成功或失败均不消耗它们。
 type InitialScene struct {
-	DocID         string
-	Revision      uint64
-	Terrain       TerrainSource
-	GroundProfile GroundProfile
-	Ground        []GroundTexture
-	Shade         ShadeSource
-	ShadowMasks   []FixedShadowMask
+	modelTexturesTaken bool
+	DocID              string
+	Revision           uint64
+	Terrain            TerrainSource
+	GroundProfile      GroundProfile
+	Ground             []GroundTexture
+	Shade              ShadeSource
+	ShadowMasks        []FixedShadowMask
 	// 同文档恢复必须继承历史计数并重放未接纳tail；显式新图Open才不带checkpoint。
 	FixedShadowState     *FixedShadowState
 	PendingShadowChanges []ChangeSet
@@ -520,6 +521,14 @@ type InitialScene struct {
 	GroundImages []GroundImage
 	// R85b：地图脚本SetSkyModel选定的天空；nil表示原生同样不画天空。
 	Sky *SkySource
+}
+
+// TakeSceneModelTextures 移交纹理目录、各级描述符和像素正文的只读所有权。
+// 调用后，调用方及其所有别名均不得修改这些目录、描述符或像素；它们仍可用于只读恢复。
+// 未调用此函数的场景保持 Open 时复制纹理正文的原有隔离语义。
+func TakeSceneModelTextures(scene InitialScene) InitialScene {
+	scene.modelTexturesTaken = true
+	return scene
 }
 
 type TerrainPointChange struct {

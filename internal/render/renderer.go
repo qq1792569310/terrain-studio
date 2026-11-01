@@ -19,7 +19,7 @@ type sceneData struct {
 	terrain                                  *terrainData
 	chunks                                   []terrainChunk
 	textures                                 map[AssetKey]rendering.SceneResourceRef
-	sourceTextures                           map[AssetKey]bool
+	sourceTextures                           map[AssetKey]TextureAsset
 	sampling                                 map[AssetKey]TextureSampling
 	shade                                    *shadeData
 	water                                    *waterData
@@ -280,7 +280,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 	}
-	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, dncBindings: input.DNCBindings, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]bool), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
+	s := &sceneData{docID: input.DocID, revision: input.Revision, environment: environment, dncBindings: input.DNCBindings, sampling: make(map[AssetKey]TextureSampling), textures: make(map[AssetKey]rendering.SceneResourceRef), sourceTextures: make(map[AssetKey]TextureAsset), models: make(map[AssetKey]*modelGPU), objects: make(map[ObjectID]*objectGPU), slots: make(map[uint32]ObjectID), indices: make(map[ObjectID]int)}
 	s.terrainBoundary = boundary
 	s.terrainMaterials = materials
 	var refs []rendering.SceneResourceRef
@@ -308,12 +308,21 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if e != nil {
 			return e
 		}
+		if input.modelTexturesTaken && t.Sampling == SamplingExistingModel && t.ModelSampler {
+			if e = validateModelTextureLevels(levels, opts); e != nil {
+				return e
+			}
+			s.textures[t.Key] = rendering.SceneResourceRef{}
+			s.sourceTextures[t.Key] = t
+			s.sampling[t.Key] = t.Sampling
+			continue
+		}
 		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), levels, opts)
 		if e != nil {
 			return e
 		}
 		s.textures[t.Key] = ref
-		s.sourceTextures[t.Key] = true
+		s.sourceTextures[t.Key] = TextureAsset{}
 		s.sampling[t.Key] = t.Sampling
 		refs = append(refs, ref)
 	}

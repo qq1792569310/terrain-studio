@@ -19,6 +19,7 @@ import (
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/app"
 	v3 "terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -231,7 +232,7 @@ func r16GPUReadInputs(t *testing.T) (r16GPUInput, r16GPUOracle, string) {
 	if !filepath.IsAbs(out) {
 		t.Fatal("R16缺新bin输出")
 	}
-	inside(out, filepath.Join(project, "bin", "0.17.0"))
+	inside(out, filepath.Join(project, "bin", app.Version))
 	return in, o, out
 }
 
@@ -340,6 +341,19 @@ func (s *r16GPUSide) capture(t *testing.T, phase string) v3.CaptureResult {
 	v3.R16TestInspectGeometry(t, s.h.renderer, p, refs)
 	if c.Width != 512 || c.Height != 384 || len(c.RGBA) != 512*384*4 || hash == (v3.AssetKey{}) || c.Receipt.RibbonSampleHash != hash || c.Receipt.FlightCount < 3 || c.Receipt.Submission == 0 {
 		t.Fatal("RIBB实际完成组件/尺寸/flight不全", c.Receipt)
+	}
+	if phase == "G00" || phase == "G01" {
+		v3.R16TestInspectPRE2(t, s.h.renderer, p, 134)
+		x, want := 142, [4]byte{255, 255, 255, 255}
+		if phase == "G01" {
+			x, want = 174, [4]byte{167, 170, 174, 255}
+		}
+		at := (210*512 + x) * 4
+		for i, expected := range want {
+			if math.Abs(float64(int(c.RGBA[at+i])-int(expected))) > 3 {
+				t.Fatalf("%s triple粒子独立控点 (%d,210) got=%v want=%v", phase, x, c.RGBA[at:at+4], want)
+			}
+		}
 	}
 	if phase == "G02" {
 		rs := s.h.renderer.Status().Ribbon
@@ -473,6 +487,7 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 			}
 		}
 	}
+	scene = v3.TakeSceneModelTextures(scene)
 	h := startGPUScene(t, scene)
 	r6GPUResize(t, h, 512, 384)
 	h.view = view

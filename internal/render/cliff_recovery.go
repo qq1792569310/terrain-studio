@@ -130,7 +130,7 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	terrainMapBytes(&b, len(t.topologyGround), 4, uint64(unsafe.Sizeof(TopologyGroundBinding{})))
 	terrainMapBytes(&b, len(t.objectTokens), 32, 4)
 	terrainMapBytes(&b, len(s.textures), 32, uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
-	terrainMapBytes(&b, len(s.sourceTextures), 32, 1)
+	terrainMapBytes(&b, len(s.sourceTextures), 32, uint64(unsafe.Sizeof(TextureAsset{})))
 	terrainMapBytes(&b, len(s.sampling), 32, uint64(unsafe.Sizeof(TextureSampling(0))))
 	if v := r.target; v != nil {
 		terrainMapBytes(&b, len(v.bindings), uint64(unsafe.Sizeof(bindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
@@ -653,6 +653,8 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	work.add(uint64(len(input.TerrainMaterials.Bindings)), 4*uint64(unsafe.Sizeof(TopologyGroundBinding{}))+256)
 	work.add(uint64(z.PhysicalCount), uint64(unsafe.Sizeof(cliff.ChunkSchedule{}))+128)
 	work.add(uint64(len(input.Textures)), uint64(unsafe.Sizeof(TextureAsset{}))*2+256)
+	// 原sourceTextures目录值由bool扩为TextureAsset；冷预付补足每项两倍值的差额。
+	work.add(uint64(len(input.Textures)), 2*(uint64(unsafe.Sizeof(TextureAsset{}))-1))
 	var largest uint64
 	for _, t := range input.Textures {
 		var pixels terrainByteBudget

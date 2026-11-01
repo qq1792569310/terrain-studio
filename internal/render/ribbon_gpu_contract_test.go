@@ -234,6 +234,18 @@ func R16TestInspectPacket(t testing.TB, r *Renderer, p rendering.SceneFramePacke
 	}
 }
 
+// 混合夹具须在实际包中提交指定模型的非空粒子；公共检查再核该几何与对应 Run。
+func R16TestInspectPRE2(t testing.TB, r *Renderer, p rendering.SceneFramePacket, model uint64) {
+	t.Helper()
+	R13TestInspectPacket(t, r, p, 0)
+	for _, q := range r.modelFrame.q24 {
+		if d := q.pre2; d != nil && d.emitter.ModelInstanceID == model && len(d.emitter.Live) != 0 && len(d.indices) != 0 {
+			return
+		}
+	}
+	t.Fatal("混合模型没有实际提交非空PRE2", model)
+}
+
 func R16TestRibbonHash(r *Renderer) AssetKey {
 	if r.modelFrame == nil || r.modelFrame.ribbon == nil {
 		return AssetKey{}

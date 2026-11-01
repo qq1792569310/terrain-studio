@@ -477,7 +477,14 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 				return nil, fmt.Errorf("%w：默认UV资源未完整冷登记", ErrConflict)
 			}
 		}
-		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: [2]rendering.SceneResourceRef{r.scene.textures[d.texture[0]], r.scene.textures[d.texture[1]]}}, uvBytes)
+		var images [2]rendering.SceneResourceRef
+		for i, key := range d.texture {
+			images[i], err = r.sceneTexture(key)
+			if err != nil {
+				return nil, err
+			}
+		}
+		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: images}, uvBytes)
 		if err != nil {
 			return nil, err
 		}

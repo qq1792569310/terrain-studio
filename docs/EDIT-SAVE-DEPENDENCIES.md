@@ -55,6 +55,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86n](R86n-LOAD-PERFORMANCE-PLAN.md)对已有同身份pending／暖bundle且TerrainScope未Ready时延期重封，不生成新attempt／DNC／renderer准备或标完成；首次完整发布及身份不匹配后的错误链保持。资源安装前`loading && bootstrapJob为空`暂停globalStep／weather并在prepare候选／DNC／发布／renderer准备前早退，沿旧已接纳帧与原Draw身份；安装后原非空bootstrap且scope未Ready的冻结门接续，普通scope等待继续原模拟。实际模型／水及owner私有bundle clock均沿现installed只重基wall、保类型phase／frozen input，安装成功或失败回旧图都不补等待时长。该前置也覆盖recover，不擅改连续Open旧job／goals，不绕Doc／相机／epoch门。RNG算法与每次调用消费规则不改，但加载等待不推进，不承诺旧加载随机词数相同；作者、同身份暖态、旧flight／保存写集不变，无新公开API、缓存或模式。
 
+[R86o](R86o-MEMORY-LOAD-PLAN.md)仅在三个Prepare各自完整成功尾部以TakeSceneModelTextures移交纹理目录／mip／像素全部旧别名为只读；普通Open保原复制隔离。renderer原目录独立持有可信模型asset到首用成功或自身Close，值清零仍保key，不借当前Prepared作保活凭证，不新增C信用字段或sceneCold整源引用。完整来源／逻辑mip及原selected-mip冷校验保留，首次FW登记错误由Open移至首用帧，沿现RecoverRequired=true／同Doc恢复，成功有效ref才进binding／packet；旧flight／lease／退休和源资源继续真实保活。作者、时钟、历史、Save写集与原包保护不变，不删mip／效果、不改FW或frame／completion。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

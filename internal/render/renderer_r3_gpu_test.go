@@ -236,6 +236,7 @@ func TestR3RendererActualVulkanClassicPipeline(t *testing.T) {
 	input.Models = append(input.Models, singularAsset)
 	input.Environment.Unit.Ambient = [3]float32{.25, .25, .25}
 	input.Environment.Unit.Directional = []v3.DirectionalLight{{Direction: [3]float32{0, -1, 0}, Diffuse: [3]float32{.5, .5, .5}}}
+	input = v3.TakeSceneModelTextures(input)
 	h := startGPUScene(t, input)
 	observer := &r3GPUObserver{h: h, frames: map[rendering.SceneFrameIdentity]*r3GPUObserved{}, packets: map[rendering.SceneFrameIdentity]rendering.SceneFramePacket{}}
 	h.host.SetSceneFrameSource(observer)
