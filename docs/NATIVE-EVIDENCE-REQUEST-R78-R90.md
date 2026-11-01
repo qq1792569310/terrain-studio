@@ -124,7 +124,7 @@
 |---|---|---|
 | 单位／物品（R94） | 可以放置到地面，不提供物编属性修改；已同步[EDIT-SAVE-DEPENDENCIES.md:213](EDIT-SAVE-DEPENDENCIES.md) | [R90 §5](R90-KKWE-EDIT-SCOPE.md) |
 | 非固定Z对象（flags&4==0）地形编辑后是否跟随地高（R95） | 等P3（Q04）查明KKWE的处理方式再定；在此之前V3保持原Z | [R90 E16](R90-KKWE-EDIT-SCOPE.md) |
-| 小时、雾、裁剪距离等显示项（R85b提出：是否静态执行war3map.j里的JASS初始化状态，如SetTimeOfDay、SetTerrainFogEx） | 用户定：V3要的是渲染，这些都应该是可调整项，不是定死项；默认正午、不显示雾、远裁剪距离30000。不静态执行JASS初始化状态。由R85c实现 | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
+| 小时、雾、裁剪距离等显示项（R85b提出：是否静态执行war3map.j里的JASS初始化状态，如SetTimeOfDay、SetTerrainFogEx） | 用户定：V3要的是渲染，这些都应该是可调整项，不是定死项；默认正午、不显示雾、远裁剪距离30000。不静态执行JASS初始化状态。R85c已并入（0baab21）：terrain.view可调TimeOfDayHours、FogSource（none／map／custom）、ShowSky，`/v1/camera`可调Far与FOV；默认正午、无雾、Far 30000，默认眼距不超过15000。R85d补：地图天气（w3r区域与w3i全图）显示开关，默认关；光照开关；地图雾在w3i勾选地形雾时取w3i五值（WE据此生成SetTerrainFogEx），否则取TerrainZFog链，属“V3政策，待原生证”；地图雾坏值不再阻断开图 | [R85b §8](R85b-PASS-CENSUS-PLAN.md) |
 | LockZ | 与原生保持一致，等P1的原机渲染调研结果；在此之前V3保持静态结论（NaN、不画）。柱面公告板实现未并入，保存在分支codex/r88c-lockz（123c947），按P1判定取用 | §1 P1、§2 C1 |
 
 ## 7. 交付
