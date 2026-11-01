@@ -102,7 +102,7 @@
 | 项 | 状态 | 原文 |
 |---|---|---|
 | 5张真实地图打不开或不出帧：F177E9C7、0D736B6F、4913CAE9、87D32F77、3F515EEB（3F515EEB是驱动64KiB分配粒度把首帧小网格取整到8818MiB，地表小网格拼进共享页后出帧，不需改kaiju） | R86已并入（9a9c7ed）；F177E9C7水面未画、pre2粒子几何未打包由R86b接着做 | [R86](R86-OPEN-BUDGET-PLAN.md) |
-| DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87已并入（cef466a），静置不再空维护；票据去重表固定32768槽的上限由R87b修 | [R87](R87-IDLE-MAINTENANCE-PLAN.md) |
+| DotA暂停闲置约1小时后报“崖坡cost：加法溢出”，之后不再出新帧（0.17.51同样） | R87已并入（cef466a），静置不再空维护；R87b已并入（e7f00d1），票据去重表随票据数增长，不再有“表满”。R87c在MAIN上重跑压力场景，并核对默认8MiB授信只能容约12.3万个entry（DotA单根15万）的风险 | [R87](R87-IDLE-MAINTENANCE-PLAN.md)、[R87b](R87b-UNION-TABLE-PLAN.md) |
 | 水面影子、splat水面分支与FPT地表门、跨崖坡贴地 | R89已并入（c9104b7）；跨崖坡贴地核对无问题未改；水面影子在真实图上还没有不被遮挡的看图证据 | [R89](R89-GROUND-IMAGE-PLAN.md) |
 | R89看图时发现：Lordaeron图正午关雾整帧亮度约为贴图的1/6（地面RGB 24,17,11，贴图145,101,54），不画贴地图的诊断版同样暗，问题在光照；Dalaran图16DC2C51的生命之树只见脚下splat与粒子，不见树体；Icecrown图新旧两版都打不开，special doodad的Z＋20因此无法验证 | R89b进行中 | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
 | splat的Sound列 | 不做：V3只做画面预览，不播声音（同R93区域声音只读写字段） | [R89 §10](R89-GROUND-IMAGE-PLAN.md) |
