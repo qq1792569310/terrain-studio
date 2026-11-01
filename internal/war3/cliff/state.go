@@ -734,10 +734,6 @@ func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
 		return nil
 	}
 	workspace := memoryUnionWorkspace([]*State{s}, nil)
-	if workspace == math.MaxUint64 {
-		s.memory = old
-		return fault(CapacityExceeded, "state-freeze", "单根票据目录溢出或表满")
-	}
 	if e := check(workspace); e != nil {
 		s.memory = old
 		return e
@@ -763,8 +759,8 @@ func memoryUnion(states []*State, exclude []*State) uint64 {
 }
 
 func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) uint64 {
-	entries := memoryUnionEntries(states, exclude)
-	if grant < 1<<19 || entries > (grant-(1<<19))/64 {
+	entries, slots := memoryUnionCount(states, exclude)
+	if memoryUnionQuote(entries, slots) > grant {
 		return ^uint64(0)
 	}
 	seen := make(map[memoryAllocation]bool, entries)
@@ -816,32 +812,70 @@ func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) u
 
 const OwnedUnionWorkspaceBytes uint64 = 8 << 20
 
+// 票据去重集：线性探测，装载超过7/8即翻倍，容量只由实际不同票据数决定，没有表满出口。
+// 初始32768槽与原固定表同大；不超过28672张票据的并集分配与报价不变（DotA全图构造约2.6万张）。
+const receiptSetMinSlots = 32768
+
+type receiptSet struct {
+	slots []*memoryReceipt
+	shift uint
+	count int
+}
+
+func newReceiptSet() *receiptSet {
+	return &receiptSet{slots: make([]*memoryReceipt, receiptSetMinSlots), shift: 64 - 15}
+}
+
+// 取乘积高位作槽号，地址各位都参与；乘积低位只由地址低位决定。
+func (t *receiptSet) find(r *memoryReceipt) int {
+	mask := len(t.slots) - 1
+	i := int(uint64(uintptr(unsafe.Pointer(r))) * 11400714819323198485 >> t.shift)
+	for t.slots[i] != nil && t.slots[i] != r {
+		i = (i + 1) & mask
+	}
+	return i
+}
+
+// 已在集内返回false；新票据才计入，必要时先翻倍再落槽。
+func (t *receiptSet) insert(r *memoryReceipt) bool {
+	i := t.find(r)
+	if t.slots[i] == r {
+		return false
+	}
+	if 8*(t.count+1) > 7*len(t.slots) {
+		old := t.slots
+		t.slots = make([]*memoryReceipt, 2*len(old))
+		t.shift--
+		for _, v := range old {
+			if v != nil {
+				t.slots[t.find(v)] = v
+			}
+		}
+		i = t.find(r)
+	}
+	t.slots[i] = r
+	t.count++
+	return true
+}
+
 func memoryUnionEntries(states, exclude []*State) uint64 {
-	// 固定有限的票据去重表先于动态map；不因同一页被多个CP借用而重复估目录。
-	var seen [32768]*memoryReceipt
+	entries, _ := memoryUnionCount(states, exclude)
+	return entries
+}
+
+// 去重集先于动态map；不因同一页被多个CP借用而重复估目录。返回entry数与去重集终槽数。
+func memoryUnionCount(states, exclude []*State) (uint64, uint64) {
+	seen := newReceiptSet()
 	var count uint64
-	overflow := false
 	var walk func(*memoryReceipt)
 	walk = func(r *memoryReceipt) {
-		if r == nil || overflow {
+		if r == nil || !seen.insert(r) {
 			return
 		}
-		slot := uintptr((uint64(uintptr(unsafe.Pointer(r))>>4) * 11400714819323198485) & 32767)
-		for probes := 0; probes < len(seen); probes++ {
-			if seen[slot] == r {
-				return
-			}
-			if seen[slot] == nil {
-				seen[slot] = r
-				count += uint64(len(r.allocations)) + 1
-				for _, c := range r.children {
-					walk(c)
-				}
-				return
-			}
-			slot = (slot + 1) & 32767
+		count += uint64(len(r.allocations)) + 1
+		for _, c := range r.children {
+			walk(c)
 		}
-		overflow = true
 	}
 	for _, list := range [][]*State{states, exclude} {
 		for _, s := range list {
@@ -851,32 +885,26 @@ func memoryUnionEntries(states, exclude []*State) uint64 {
 			}
 		}
 	}
-	if overflow {
-		return ^uint64(0) / 64
-	}
-	return count
+	return count, uint64(len(seen.slots))
+}
+
+// 1<<19含初始32768槽去重集；翻倍后各代旧表与终表同时计，超出初始的槽每槽16B；动态map每entry 64B。
+func memoryUnionQuote(entries, slots uint64) uint64 {
+	return 1<<19 + 16*(slots-receiptSetMinSlots) + 64*entries
 }
 func memoryUnionWorkspace(states, exclude []*State) uint64 {
-	entries := memoryUnionEntries(states, exclude)
-	if entries > (^uint64(0)-(1<<19))/64 {
-		return ^uint64(0)
-	}
-	return 1<<19 + 64*entries
+	return memoryUnionQuote(memoryUnionCount(states, exclude))
 }
 func OwnedUnionBytes(states []*State) (uint64, error) {
 	return OwnedUnionBytesWithWorkspace(states, OwnedUnionWorkspaceBytes)
 }
 
-// 仅沿冻结票据报价；固定去重表不先构造动态并集map。
+// 仅沿冻结票据报价；去重集不先构造动态并集map。
 func OwnedUnionWorkspace(states []*State) (uint64, error) {
 	if e := ownedUnionInputs(states); e != nil {
 		return 0, e
 	}
-	workspace := memoryUnionWorkspace(states, nil)
-	if workspace == math.MaxUint64 {
-		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区溢出或表满")
-	}
-	return workspace, nil
+	return memoryUnionWorkspace(states, nil), nil
 }
 
 // 调用方先付实际quote与全部持有量；本入口只量测，不另授信用。
@@ -909,7 +937,7 @@ func NewOwnedBytes(before, after *State) uint64 {
 	return memoryUnion([]*State{after}, []*State{before})
 }
 
-// 只报价冻结票据并集的临时目录；表满或算术溢出仍返回Max哨兵。
+// 只报价冻结票据并集的临时目录；去重集随票据数增长，报价随终槽数计入。
 func NewOwnedWorkspaceBytes(before, after *State) uint64 {
 	if after == nil {
 		return 0

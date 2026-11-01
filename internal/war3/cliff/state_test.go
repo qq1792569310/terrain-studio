@@ -192,20 +192,6 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 		if NewOwnedWorkspaceBytes(before, nil) != 0 || NewOwnedBytesWithWorkspace(before, nil, 0) != 0 {
 			t.Fatal("空后继错误制造并集分配")
 		}
-		overflow := &memoryReceipt{children: make([]*memoryReceipt, 32768)}
-		for i := range overflow.children {
-			overflow.children[i] = &memoryReceipt{}
-		}
-		full := &State{memory: &stateMemory{receipt: overflow}}
-		if NewOwnedWorkspaceBytes(nil, full) != ^uint64(0) || NewOwnedBytesWithWorkspace(nil, full, ^uint64(0)) != ^uint64(0) {
-			t.Fatal("票据表满被无限workspace参数绕过")
-		}
-		if _, e := OwnedUnionWorkspace([]*State{full}); e == nil {
-			t.Fatal("held报价吞掉票据表满哨兵")
-		}
-		if _, e := OwnedUnionBytesWithWorkspace([]*State{full}, ^uint64(0)); e == nil {
-			t.Fatal("held已付量测吞掉票据表满哨兵")
-		}
 		runtime.KeepAlive(beforeBody)
 		runtime.KeepAlive(afterBody)
 	})
