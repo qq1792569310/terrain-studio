@@ -964,7 +964,7 @@ func (c *Controller) install(e event) (result error) {
 	}()
 	sameDoc := oldDoc != nil && oldDoc == e.doc
 	baseMatchesAuthor := false
-	camera := fitTerrainCamera(prepared, e.surface)
+	camera := fitTerrainCamera(prepared)
 	var surfacePlan terrainSurfacePlan
 	defer func() { surfacePlan.abort() }()
 	if sameDoc && previousCamera.Revision != 0 {

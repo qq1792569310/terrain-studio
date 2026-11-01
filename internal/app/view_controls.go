@@ -91,11 +91,13 @@ func terrainViewSnapshot(p *sceneimport.Prepared) TerrainViewSnapshot {
 // DefaultCameraFar是R85c默认远裁剪；仍可经/v1/camera改。
 const DefaultCameraFar = 30000
 
-// 默认取景距离按地图跨度取，但不超过远裁剪一半。眼高0.8×距离、俯角约48.8°、FOV 45°时，
-// 屏幕上沿射线约在1.67倍距离的深度着地，所以半个Far内整屏仍是地形，离滚轮外推上限0.9×Far也有余量。
-func fitDistance(span float64) float64 {
-	return math.Min(math.Max(512, span*1.05), DefaultCameraFar/2)
-}
+// R85f开图机位照KKWE map2开图实测VIEW（work50 notes/n4 §9、n6 §2）：眼(0,−922.7,1485.9)看地面(0,0,118)，
+// 即距离1650、俯角56°、朝北，与游戏相机默认TargetDistance 1650、AOA 304°相同。
+// FOV仍取V3默认45°（KKWE竖直约34.6°），远裁剪仍取30000。
+const (
+	DefaultCameraDistance = 1650
+	DefaultCameraPitch    = 56
+)
 
 // 滚轮只拦越界方向：已在界外时仍可往界内缩放，避免客户端改小Far后两向都卡死。
 func zoomAllowed(before, after, far float64) bool {

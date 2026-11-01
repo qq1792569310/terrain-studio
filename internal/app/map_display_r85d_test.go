@@ -42,7 +42,7 @@ func TestR85dLightingAndFogAvailability(t *testing.T) {
 	}
 }
 
-// R85d：地图天气经同一天气运行态打开／关闭；打开后区域与宿主就绪，重复打开no-op，关闭后恢复打开前宿主，显式weather照常可用。
+// R85d：地图天气经同一天气运行态打开／关闭；打开后区域与宿主就绪，重复打开no-op，关闭后宿主门关，显式weather照常可用。
 func TestR85dMapWeatherShowHide(t *testing.T) {
 	f := r71AppOpen(t)
 	f.p.MapWeather = []sceneimport.MapWeather{{Rect: [4]float32{-1000, -1000, -600, -600}, Effect: [4]byte{'R', 'A', '7', '1'}, Region: 0}}
@@ -75,7 +75,8 @@ func TestR85dMapWeatherShowHide(t *testing.T) {
 		if changed {
 			f.clock.revision++
 			f.clock.lastSerial++
-			f.p.Weather = f.fx.weather.catalog
+			// R85f：预览建的系统关闭后整体丢掉，fx.weather与目录都为nil。
+			f.p.Weather = mapWeatherCatalog(f.fx)
 		}
 		return changed, summary, refs
 	}
@@ -93,8 +94,8 @@ func TestR85dMapWeatherShowHide(t *testing.T) {
 	if mapWeatherSeed(0, 0) != mapWeatherSeed(0, 0) || mapWeatherSeed(0, 0) == mapWeatherSeed(1, 0) || mapWeatherSeed(0, 0) == mapWeatherSeed(0, 1) {
 		t.Fatal("地图天气种子不是固定派生")
 	}
-	// 天气系统已由地图天气建立，显式Add不带Initial照常可用。
-	if add, _ := f.call(t, r71AppAdd(false)); add.Handle == 0 || f.fx.weather.system.Info().RegionCount != 1 {
+	// R85f：天气系统是预览建的，关闭后整体丢掉；显式weather照首次规则带Initial照常可用。
+	if add, _ := f.call(t, r71AppAdd(true)); add.Handle == 0 || f.fx.weather.system.Info().RegionCount != 1 {
 		t.Fatal("地图天气关闭后显式weather不可用")
 	}
 }

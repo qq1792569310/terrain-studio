@@ -20,9 +20,11 @@ type mapWeatherWork struct {
 }
 
 // mapWeatherSaved记打开地图天气前的宿主输入，关闭时恢复。
+// R85f：created表示天气系统是打开预览时才建的（此前没有显式weather建过），关闭时整体丢掉。
 type mapWeatherSaved struct {
 	host         weather.HostInput
 	useOwnerStep bool
+	created      bool
 }
 
 // V3政策：地图天气的发射器私有种子按（条目序号，发射器序号）固定派生，冷开与暖恢复都可复现。
@@ -84,6 +86,16 @@ func (c *Controller) prepareMapWeather(item work) (*mapWeatherWork, error) {
 	return w, err
 }
 
+// R85f：预览建的天气系统整体丢掉后，资源目录也回到从未建过天气的nil，
+// 之后显式weather照首次规则重新指定Initial（含纹理相对质量），不被丢掉前的质量卡住。
+// 丢掉时渲染侧全部发射器已退役、profile全清，ProfileID从头分配不撞旧身份。
+func mapWeatherCatalog(d *effectDocument) *sceneimport.PreparedWeather {
+	if d.weather == nil {
+		return nil
+	}
+	return d.weather.catalog
+}
+
 // 只改天气运行态并推进Simulation；环境版本不动，ExpectedEnvironmentRevision只核不推进。
 func (c *Controller) acceptMapWeather(e event, fingerprint [32]byte) error {
 	w, cmd := e.mapWeather, e.terrainView.command
@@ -114,7 +126,7 @@ func (c *Controller) acceptMapWeather(e event, fingerprint [32]byte) error {
 	c.mu.Lock()
 	if changed {
 		nextPrepared := *p
-		nextPrepared.Weather = d.weather.catalog
+		nextPrepared.Weather = mapWeatherCatalog(d)
 		c.prepared = &nextPrepared
 		clock.revision = nextSimulation
 		clock.dirty = true
@@ -144,7 +156,8 @@ func (c *Controller) acceptMapWeather(e event, fingerprint [32]byte) error {
 }
 
 // 在克隆上依次Add＋Enable（相当于WE生成的AddWeatherEffect＋EnableWeatherEffect）并打开宿主，
-// 全部成功才换入，失败不改当前天气。关闭时移除这些区域并恢复打开前的宿主输入。
+// 全部成功才换入，失败不改当前天气。关闭时：天气系统是预览建的就整体丢掉，全部发射器退役、计数归零；
+// 打开前已有的，移除这些区域并恢复打开前的宿主输入。
 func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument, w *mapWeatherWork, stamp weather.Stamp, commit func([]weather.EmitterRef, []weather.EmitterRef)) (bool, WeatherSnapshot, error) {
 	changed := false
 	var summary WeatherSnapshot
@@ -178,8 +191,9 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 			}
 		}()
 		var created, retired []weather.EmitterRef
+		drop := !w.show && current.mapSaved.created
 		if w.show {
-			next.mapSaved = &mapWeatherSaved{host: cloneWeatherHost(next.host), useOwnerStep: next.useOwnerStep}
+			next.mapSaved = &mapWeatherSaved{host: cloneWeatherHost(next.host), useOwnerStep: next.useOwnerStep, created: current == nil}
 			next.mapHandles = nil
 			for n, m := range w.prepared.MapWeather {
 				call := weather.NativeCall{Kind: weather.Add, Rect: weather.RectNative(m.Rect), Effect: weather.EffectID(m.Effect)}
@@ -210,6 +224,9 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 				return e
 			}
 			next.host, next.useOwnerStep = host, true
+		} else if drop {
+			// 逐区域Remove会留下同类别跨id共享的发射器，门关后冻结不动；整体丢掉则全部退役。
+			retired = next.system.EmitterRefs()
 		} else {
 			for _, h := range next.mapHandles {
 				got, e := next.system.ApplyCall(stamp, weather.NativeCall{Kind: weather.Remove, Handle: h}, nil)
@@ -227,11 +244,16 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 		}
 		commit(created, retired)
 		ok = true
-		next.catalog = w.addition.Catalog.Retain(next.system.EmitterRefs())
 		if current != nil {
 			current.system.Close()
 		}
-		d.weather = &next
+		if drop {
+			next.system.Close()
+			d.weather = nil
+		} else {
+			next.catalog = w.addition.Catalog.Retain(next.system.EmitterRefs())
+			d.weather = &next
+		}
 		changed = true
 		summary = weatherSummary(d)
 		return nil

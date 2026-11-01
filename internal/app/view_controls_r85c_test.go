@@ -75,20 +75,17 @@ func TestR85cShowSky(t *testing.T) {
 	}
 }
 
-// R85c：默认Far 30000；256×256图默认取景收进Far一半，整屏地形不被远裁剪切掉，滚轮两向都能动。
+// R85c：默认Far 30000；默认机位整屏地形不被远裁剪切掉，滚轮两向都能动。
+// R85f把开图机位改为固定距离1650、俯角56°（见default_view_r85f_test.go），原按跨度取景的眼高断言随之删去。
 func TestR85cFitCameraFar(t *testing.T) {
-	big := FitCamera(editdoc.TerrainSeed{Width: 257, Height: 257})
+	big := FitCamera(editdoc.TerrainSeed{Width: 257, Height: 257, Points: make([]byte, 257*257*7)})
 	off := sub(big.Eye, big.Target)
 	distance := length(off)
 	pitch := math.Asin(off[2] / distance)
 	// 屏幕上沿射线比视轴高FOV/2；着地点的视深＝眼高×cos(FOV/2)/sin(俯角−FOV/2)。
 	depth := off[2] * math.Cos(big.FOV/2) / math.Sin(pitch-big.FOV/2)
-	if big.Far != DefaultCameraFar || big.Validate() != nil || depth >= big.Far || distance >= big.Far*.9 || big.Eye[2] != 12000 {
+	if big.Far != DefaultCameraFar || big.Validate() != nil || depth >= big.Far || distance >= big.Far*.9 {
 		t.Fatal("大图默认相机被远裁剪切掉或无法外推", big, depth, distance)
-	}
-	small := FitCamera(editdoc.TerrainSeed{Width: 65, Height: 65})
-	if small.Far != DefaultCameraFar || math.Abs(small.Eye[2]-0.8*64*128*1.05) > 1e-9 {
-		t.Fatal("小图默认取景距离被改动", small)
 	}
 	for _, c := range []struct {
 		before, after, far float64

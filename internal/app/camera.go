@@ -11,47 +11,34 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-func FitCamera(t editdoc.TerrainSeed) Camera {
-	span := float64(max(t.Width-1, t.Height-1)) * 128
-	cx, cy := float64(t.CenterX)+float64(t.Width-1)*64, float64(t.CenterY)+float64(t.Height-1)*64
-	distance := fitDistance(span)
-	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, distance * .8}, Target: [3]float64{cx, cy, 0}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: DefaultCameraFar}
+// R85f开图机位：目标在地面上，眼在目标正南、距离DefaultCameraDistance、俯角DefaultCameraPitch。
+func defaultCamera(target [3]float64) Camera {
+	pitch := DefaultCameraPitch * math.Pi / 180
+	d := float64(DefaultCameraDistance)
+	return Camera{Revision: 1, Eye: [3]float64{target[0], target[1] - d*math.Cos(pitch), target[2] + d*math.Sin(pitch)}, Target: target, FOV: math.Pi / 4, Near: math.Max(1, d*.0001), Far: DefaultCameraFar}
 }
 
-// 冷首帧取实际发布地表的包围盒；同Doc恢复继续沿原camera，不重新Fit。
-func fitTerrainCamera(p *sceneimport.Prepared, s *terrainSurface) Camera {
+// 目标取w3e点阵中心点（偶数边长取靠下一点）及其作者高度；无崖坡资源时地表即按此高度绘制。
+func FitCamera(t editdoc.TerrainSeed) Camera {
+	x, y := (t.Width-1)/2, (t.Height-1)/2
+	off := (y*t.Width + x) * 7
+	raw := int(t.Points[off]) | int(t.Points[off+1])<<8
+	return defaultCamera([3]float64{float64(t.CenterX) + float64(x)*128, float64(t.CenterY) + float64(y)*128, float64((raw&0x3fff)-8192) / 4})
+}
+
+// 冷首帧取中心点的实际地表位置（含层级与坡道），同Doc恢复继续沿原camera，不重新Fit。
+// 不用已发布地表的包围盒：带地形调度的图冷首帧还没有发布格，包围盒是零盒，
+// 旧取景因此退化到原点、眼高409.6，落在DotA、4913CAE9等图的地面以下。
+func fitTerrainCamera(p *sceneimport.Prepared) Camera {
 	if p == nil {
 		return Camera{}
 	}
-	if p.Cliffs == nil || s == nil {
+	if p.Cliffs == nil {
 		return FitCamera(p.Terrain)
 	}
-	var lo, hi [3]float64
-	if s.root >= 0 {
-		b := s.nodes[s.root].bounds
-		lo, hi = surfaceVec64(b.Min), surfaceVec64(b.Max)
-	} else {
-		// 隐藏地面不造floor；仅冷首帧按A实际点域取景，热mousemove不走此全表遍历。
-		count := uint64(p.Terrain.Width) * uint64(p.Terrain.Height)
-		for n := uint64(0); n < count; n++ {
-			v, e := s.state.Point(cliff.PointID(n))
-			if e != nil {
-				continue
-			}
-			point := surfaceVec64(v.Position)
-			if n == 0 {
-				lo, hi = point, point
-			}
-			for axis := 0; axis < 3; axis++ {
-				lo[axis] = math.Min(lo[axis], point[axis])
-				hi[axis] = math.Max(hi[axis], point[axis])
-			}
-		}
-	}
-	cx, cy, cz := (lo[0]+hi[0])/2, (lo[1]+hi[1])/2, (lo[2]+hi[2])/2
-	span := math.Max(hi[0]-lo[0], hi[1]-lo[1])
-	distance := fitDistance(span)
-	return Camera{Revision: 1, Eye: [3]float64{cx, cy - distance*.7, cz + distance*.8}, Target: [3]float64{cx, cy, cz}, FOV: math.Pi / 4, Near: math.Max(1, distance*.0001), Far: DefaultCameraFar}
+	t := p.Terrain
+	v, _ := p.Cliffs.State.Point(cliff.PointID((t.Height-1)/2*t.Width + (t.Width-1)/2))
+	return defaultCamera(surfaceVec64(v.Position))
 }
 func (c Camera) Validate() error {
 	for _, v := range append(append([]float64{}, c.Eye[:]...), append(c.Target[:], c.FOV, c.Near, c.Far)...) {
