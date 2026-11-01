@@ -4,6 +4,36 @@
 
 标记：“V3政策，待原生证”指缺证时V3按“视觉大差不差”先定的做法，原机结果若相反再按原生改。方法代号沿[R90 §6](R90-KKWE-EDIT-SCOPE.md)：A＝在KKWE里对冻结小图实际操作后另存并逐成员diff，或原机截图；F＝按[work50 Frida取证计划](../../../war3dll/work50_kkwe_launch_modes/docs/01-Frida取证计划.md)在所列VA下hook；I＝IDA静态反编译所列VA。
 
+## 0. 2026-11-01回传：IDA静态batch01—09
+
+研究员按本页§1—§3交回Game.dll 1.27.0.52240的IDA静态取证（方法I，未运行war3），原件在`tmp/r78-r90-user-native-evidence/`（INDEX与batch01—09）；work37另有docs/529（撤回528“Billboarded才是柱面”）及535—539。下表只记结论与V3处置，逐条依据以原件为准；§1—§3原条目保留，与本表冲突处以本表为准。§3手册核对第8条（SPL `7646D0`不在Game.dll地址空间）与C4属KKWE侧，本次未答。
+
+| 条目 | 回传结论 | V3处置 |
+|---|---|---|
+| P1／C1 LockZ | `6F77EA10`算术不出NaN：docs/261漏读了`mulss`前`movaps`保存的副本（Hex-Rays塌缩），源向量实为(−vx,+vy,0)，水平长h≠0时得绕Z的单位正交基，第三列(0,0,1)，严格柱面。但输入`ctx+0x4C`的写点都在`sub_6F77BE30`内，该函数全镜像零引用，静态不可达；若确无注册，输入恒0、h＝0、NaN不画 | 不改：按用户裁决等P1。定性由“未实现的退化路径”改为“输入源死代码”。原机只需在`0x6F77EA10`入口读`[ecx]..[ecx+8]`：非零则改柱面基（先核r88c列序与符号是否等于batch01 §1.2，R88d做），全零则维持不画 |
+| P5／C2、C3 | 三条路径（`CWeatherEmitter_ctor`、`sub_6F13E0F0`、`sub_6F77ECE0`）都做度→弧度；`[ebp-0x28]`就是lati/long散布向量，bit9（0x200）置位时不乘`+0x198`姿态矩阵；docs/387、388错。另：`sub_6F13E0F0`在源flags 0x20000未置位时经度取2π | V3现状正确，R88d补守护测试 |
+| C13 | 水面draw前调`GxLights_ApplyForTerrainChunk` | R89d已按此改；`D3DRS_AMBIENT`仍缺 |
+| C14／R78第3条 | `gx_bind_layer_texture2`内无按记录的混合分支，`Gx_SetLayerParam`第2参恒白；层8/9/13到D3D9状态的映射在运行期设备虚表后，静态不可达 | ubersplat BlendMode仍按V3政策，待原机抓状态 |
+| C15 | `water_build_layer_mesh`判据是四角任一满足`+12` bit4且水深过阈值就建完整quad；496:241错 | V3现状正确，撤回“多一圈淡水边”的预案 |
+| 手册核对1 | `terrain_draw_layer`（FVF3）唯一调用者`terrain_draw_all_layers`；`terrain_draw_layer_pass2`（FVF2）在`sub_6F737620`（terrain base包装）内 | role 8/1/6/4所指纹理仍需原机 |
+| 手册核对2 | 水面不是独立pass：是`sub_6F737620`内的一个块，`CTerrain+0x970` bit4门控，外层水型倒序、内层chunk（batch02更正batch01）；坑#1“水在base阶段画”成立 | R89g核V3水面与贴地图的先后 |
+| 手册核对3 | batch01：`shadow_build_map`见`shl 5`、`cmp 0F0h`与`and 0FEh`，研究员推“7档、封顶0xF0”。batch05：增量stamp `sub_6F713920`算`min(32·(n+2),0xF0)`后按`v27^(v27^old)&0x1F`只并入bit5—7，n为投射计数，n＝1得0x60、封顶实为0xE0，与V3一致 | 两批推断不一致，V3不改；请研究员核`shadow_build_map`写回与读侧实际取哪几位 |
+| 手册核对4 | `terrain_chunk_init_rec`的A[+0x38/+0x3C]取chunk覆盖区域的起始角点，不是盒心（最多差约256） | R89g改采样点 |
+| 手册核对5 | Game水面颜色只有两段：构建期深度LUT（`CTerrain+0x328`）与绘制期全局水色（`+0x324`），没有ObjectLUT，ObjectLUT属KKWE；过深色`+0x724`与`+0x728`／`+0x72C`是`sub_6F706CB0`读档写入的字段，代码不约束其等于LUT[255] | R89g从渲染路径去掉ObjectLUT（KKWE阶段如需再按KKWE加回）；过深色核V3取值是否与原生同源 |
+| 手册核对6 | 角点`+12`：分配时`&0xD6`清bit3；全镜像无`or`置位，地形簇内无按位测试（只查了or／and／test形式） | R89g去掉special覆盖角点Z＋20（只有KKWE的5F2DF0置该位） |
+| 手册核对7 | `agent_applyZ_alongPath`取`Z_getSurface_maxTerrainWater` | R88d把步行单位Z改为max(地形,水面) |
+| 手册核对9 | 参考方向是eval ctx `+0x4C`的vec3；`sub_6F77C9D0`为a5＝cross(a1,a4)，a4＝(−dy,dx,0)归一，a1含dz且不归一，Billboarded随俯仰倾斜 | R88d核MAIN flags&8分支 |
+| 手册核对10 | `world_render_pass`共21次（缺16）＋2次`rq_flush_all`，顺序0,1,13,19,9,2,3,8,17,14,5,10,12,11,4,7,6,20,15,18,21 | 与R85b普查一致，不改 |
+| R78第1条 | 建筑影子是独立纹理`ReplaceableTextures\Shadows\<name>`加记录，几何按32单位子格±1 stamp进共享影子图`CTerrain+0x240`（与`shadow_build_map`同图同编码）；宽或高为0不画；anchor为子格单位；灰度按该子格投射计数，无LUT、无ShadowImageColor | 单个建筑影子与V3所用固定bshd单层shade同档；与树影重叠处原生累加计数、V3按层叠加，记为小偏差，不改 |
+| R78第2条 | ubersplat＝image type 4，与splat同系统；Scale为半边长；颜色起→中→终两段插值，时长按1/256定点；`Terrain_Image_AllocInit`只分配槽；顶点构建`sub_6F740F10`按size/128分cell，Z直接取`CTerrain+0xE4`格记录`+0x18` | 半边长、逐cell贴地与V3一致；静态Middle与+1抬升仍是V3政策。batch09只给出该函数一条Z路径，与work63“水皮max、type偏移”的说法待研究员对齐；pause／decay与非建筑单位未查 |
+| R79第5条 | `sub_6F199E10`恒返回1.0 | R88d核V3同值 |
+| R81第2条 | `CMaterial_CreateFromLayers`对TextureID无边界检查，越界读相邻内存当句柄，不跳过该层 | 原生是未定义行为，V3维持1×1白 |
+| R81第3条 | NRMS计数0时不分配不读，描述符{0,null}；模型顶点格式id是per-object字段，6种格式步长24—44逐4递增，不按有无法线区分 | 渲染侧仍开，V3不改 |
+| R84第1条 | `Track_AdvanceWithLoop`以`a5>=轨道长`判跨圈（含端点）；一帧最多回调一次，循环轨道过冲钳到末尾；轨道时间为整数帧，全局时钟为毫秒，全局时间缩放1.0；seek经绝对时间入口`sub_6F77A4F0`变成大delta，同样只触发一次 | R88d核V3事件触发 |
+| R89第1条 | `sub_6F741330`：bit7写RGB；bit9与bit10同时置位才写alpha，只写第4字节，按顶点所在cell取水深查深度LUT调制；取不到水面量不写 | R89g核V3水上影子alpha |
+
+仍需原机：P1入口`[ecx]`；role 8/1/6/4纹理；`+0x724`／`+0x728`／`+0x72C`实际值；水面与天空DIP时的`D3DRS_AMBIENT`；层8/9/13的D3D9状态；NRMS缺失时的顶点法线；ubersplat pause／decay与非建筑单位。§1 P2—P4、§4 Q01—Q15与§3其余条目本次未覆盖。
+
 ## 1. 优先查
 
 | # | 事项 | 方法 | 为什么先查 | 原文 |
@@ -42,15 +72,15 @@
 - 结果为NaN且部件不画：MAIN现行做法即原生，不改。
 - 结果有限，且等于facing水平投影的绕Z基：改用分支codex/r88c-lockz（123c947）已实现的柱面公告板。
 - 结果有限但列序或符号不同：按实测改基。
-- 若不等实测、由用户选择偏离为柱面：Game域0x40应改走MAIN已有的flags&8（Billboarded，`sub_6F77C9D0`）分支，不是并入r88c；r88c的基只在facing水平时与之相同（[手册核对](MANUAL-AUDIT-2026-11-01.md) L3）。
+- 若不等实测、由用户选择偏离为柱面：取batch01 §1.2的柱面基（r88c方向），不走flags&8分支；Billboarded（`sub_6F77C9D0`）随俯仰倾斜，与LockZ的基不同。[手册核对](MANUAL-AUDIT-2026-11-01.md) L3改走flags&8的建议依据docs/528，528已由docs/529撤回。
 
 ## 2. 冲突
 
 | # | 冲突 | 现行处理 | 需要谁核 | 原文 |
 |---|---|---|---|---|
-| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 用户裁决（2026-11-01）：与原生保持一致，等P1结果；在此之前保持静态结论（NaN、不画），R88c的柱面公告板草稿不并入 | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
-| C2 | work37第387页§1、§5-1、§7称“radians在任何路径上都不该存在”；V2期构造器取证显示`sub_6F744680`在`sub_6F19FA50`／`sub_6F19FA70`两个调用前乘了`flt_6FB6A70C`（π/180） | 保留V3现有的乘π/180，加守护测试 | 研究员复核这两处`fmul/mulss`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
-| C3 | work37第388页§0-2与§3表“lati/long”行称天气路径不用lati/long；387原转储§3b显示`[ebp-0x28]`就是lati/long散布向量，bit9只决定乘不乘姿态矩阵 | 保留V3现有lati/long散布（现由Hex-Rays顺序与R71 oracle推定） | 研究员补`0x6F19F92C..0x6F19F974`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
+| C1 | work37 docs/261的A级逐寄存器追踪认定`6F77EA10`处理的旋转模式0x20把基向量算成NaN（docs/261称“未实现的退化路径”）；但真实资源中蒙皮到LockZ骨、Stand可见的20个部件因此全都不画，美术不太会做永远看不见的部件 | 用户裁决（2026-11-01）：与原生保持一致，等P1结果；在此之前保持静态结论（NaN、不画），R88c的柱面公告板草稿不并入；静态回传见§0：算术不出NaN，输入源是死代码 | 研究员动态取证，见P1 | [R88b §1](R88b-NODE-RIBBON-PLAN.md) |
+| C2 | work37第387页§1、§5-1、§7称“radians在任何路径上都不该存在”；V2期构造器取证显示`sub_6F744680`在`sub_6F19FA50`／`sub_6F19FA70`两个调用前乘了`flt_6FB6A70C`（π/180） | 保留V3现有的乘π/180，加守护测试；§0已证V3正确 | 研究员复核这两处`fmul/mulss`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
+| C3 | work37第388页§0-2与§3表“lati/long”行称天气路径不用lati/long；387原转储§3b显示`[ebp-0x28]`就是lati/long散布向量，bit9只决定乘不乘姿态矩阵 | 保留V3现有lati/long散布；§0已证V3正确 | 研究员补`0x6F19F92C..0x6F19F974`汇编 | [R85 §2](R85-RENDER-POLISH-PLAN.md) |
 | C4 | work43 S1:94把W3E水字0x4000注为“有水”；work37 381与V3 `war3/w3e/w3e.go:27`都是“边界格” | 以引擎读侧381为准 | 研究员核写侧（并入Q13） | [R90 E09](R90-KKWE-EDIT-SCOPE.md) |
 | C5 | work43 S3:315把荒芜记为运行记录`+12`的bit6；S1:95为bit2，落盘0x20 | 以已经原生纠错的磁盘0x20为准 | 研究员订正S3笔记 | [R90 E07](R90-KKWE-EDIT-SCOPE.md) |
 | C6 | R80规定崖坡不受局部灯；R83在真实GPU看图时发现火把立在ramp或崖格上时，光池中心成硬边暗块 | V3政策：崖坡、ramp、贴地图随所在地表chunk受同组局部灯。手册核对：Game画崖坡前对每个chunk调`GxLights_ApplyForTerrainChunk`，最多8盏，崖坡按chunk受灯得证；V3崖坡原只取同chunk前4盏，R89d已并入（b418189），改为与地表同上限；贴地图是否设灯手册未写 | 原机截图，见§3 R80第3条 | [R83 §4](R83-VISUAL-CHECK.md)、[手册核对](MANUAL-AUDIT-2026-11-01.md) M24 |
@@ -61,12 +91,12 @@
 | C11 | R73定DNC灯方向对(0,0,-1)做含平移的点变换（77F1D0／1AAAF0）；KKWE实测DNCLordaeronTerrain太阳的SetLight方向(0.6755,0.4059,-0.6157)等于R·(0,0,-1)，与含平移的结果(328,190,189)不符 | V3政策：只取节点矩阵线性部分（R89b）；正午整帧偏暗约1/6随之消失，Lordaeron地面亮度与按原生数据的预测吻合 | 研究员核`sub_6F87DCE0` mode1逐行，见§3 R89b行 | [R89b §2](R89b-LIGHT-COVERAGE-PLAN.md) |
 | C10 | V2注记与R84 E2：SPN子模型不注册自身事件；R79b：SPN子模型自身EVTS展开一层。旁证是这些中立建筑的父模型自身可视事件只有SPN，地面贴花只在子模型里，原机若不注册，死亡时就不留任何贴花 | V3政策：展开一层 | 原机证，见§3 R79b行 | [R79b §3](R79b-SUBMODEL-PLAN.md) |
 | C13 | R80 P4、R83 §4与R89c定水面不受局部灯；手册496:263-271与docs/521:23-37：原生水面绘制`sub_6F737960`前先调`GxLights_ApplyForTerrainChunk(chunk)` | 已按原生改：R89d已并入（b418189），Water.slk中lighting为真的水型随所在chunk受同组局部灯（DSha、CSha、GSha为0，不受影响）；水面用Terrain还是Unit DNC未证，暂沿Unit DNC；水面法线按`gx_DrawIndexed13`传入的常量{0,0,1}取朝上，属B级推断 | 研究员取水面DIP时启用的灯与D3DRS_AMBIENT（F或A），以及`gx_DrawIndexed13`第4、5参是否为法线（I） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M19、M39 |
-| C14 | R78、R84定ubersplat BlendMode=1加性、其余alpha；手册496:383-384与527:39-64：overlay绑定`gx_bind_layer_texture2(tex,T2[layer+6·bit9],T1[layer])`只按层取常量（层4为8、T1为2），没有按记录的混合分支；R84自己也记UBR不读BlendMode | 待确认，V3暂不改：`gx_bind_layer_texture2`参数语义仍未定（496:473） | 研究员取层4状态8对应的D3D9混合（I），并统计1.27 UberSplatData中BlendMode=1的行数 | [手册核对](MANUAL-AUDIT-2026-11-01.md) M29、V6 |
-| C15 | V3按KKWE合同（R5:190）任一角湿就建完整四角水面quad；手册496:241称原生`water_build_layer_mesh`要四角cell都有水（来源work16 IDA注释，docs/479:125说未逐行重验） | 待确认，V3暂不改；若原生要四角，V3在岸线外沿多一圈LUT[0]色淡水边，水面影子cell集合（`render/ground_image.go:116`）同步改 | 研究员逐行核`0x6F718A70`与`water_cell_has_water_at_type`，以及是否另判深度（I） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M14 |
+| C14 | R78、R84定ubersplat BlendMode=1加性、其余alpha；手册496:383-384与527:39-64：overlay绑定`gx_bind_layer_texture2(tex,T2[layer+6·bit9],T1[layer])`只按层取常量（层4为8、T1为2），没有按记录的混合分支；R84自己也记UBR不读BlendMode | 待确认，V3暂不改；§0：该层无按记录分支，状态映射静态不可达，待原机 | 研究员取层4状态8对应的D3D9混合（I），并统计1.27 UberSplatData中BlendMode=1的行数 | [手册核对](MANUAL-AUDIT-2026-11-01.md) M29、V6 |
+| C15 | V3按KKWE合同（R5:190）任一角湿就建完整四角水面quad；手册496:241称原生`water_build_layer_mesh`要四角cell都有水（来源work16 IDA注释，docs/479:125说未逐行重验） | §0已证V3正确：原生判据是四角任一满足，预案撤回 | 研究员逐行核`0x6F718A70`与`water_cell_has_water_at_type`，以及是否另判深度（I） | [手册核对](MANUAL-AUDIT-2026-11-01.md) M14 |
 
 ## 3. 渲染缺证请求（按轮）
 
-以下各条V3均已按“V3政策，待原生证”先实现。
+以下各条V3均已按“V3政策，待原生证”先实现。2026-11-01静态回传已答R78第1—3条（第2、3条部分）、R79第5条、R81第2—3条、R84第1条、R89第1、8条（第3条部分）、R89b第2条与手册核对新增第1—7、9、10条，状态以§0为准，下表原文不改。
 
 [手册核对](MANUAL-AUDIT-2026-11-01.md) §4按work37 docs/496、527、528逐条对过本节与§1、§2：C6、R78第1—3条、R80第2—3条、R84第2、5、6条、R89第2、3、5、8条、R89b第2条、R89c第2条、R85b第3条、P3与Q12已有部分答案或线索，取证时可先看该表，只补其中写明的缺口。
 
