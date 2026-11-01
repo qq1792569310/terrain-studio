@@ -413,7 +413,7 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		if !math.IsNaN(float64(ring.vertices[ring.tail*2].Position[0])) {
 			t.Fatal("实际ring丢内部IEEE")
 		}
-		// 只把两有限平移相加成Inf；basis有限时实际velocity不得被translation污染。
+		// 只把两有限平移相加成Inf；R65起非ModelSpace速度沿1AA660 w0仍乘平移，Inf·0使速度同为NaN。
 		translation := append([]byte(nil), raw...)
 		for off := 4; off < len(translation); {
 			n := int(binary.LittleEndian.Uint32(translation[off+4:]))
@@ -456,8 +456,8 @@ func TestR37GameNodeArithmeticAndConsumerClosure(t *testing.T) {
 		}
 		for _, slot := range emitter.live {
 			p := emitter.particles[slot]
-			if !nativeNodeFinite(p.Velocity[:]...) || nativeNodeFinite(p.Position[:]...) {
-				t.Fatal("平移污染速度或位置未派生IEEE", p)
+			if nativeNodeFinite(p.Velocity[:]...) || nativeNodeFinite(p.Position[:]...) {
+				t.Fatal("Inf平移未经w0方向变换派生IEEE速度或位置", p)
 			}
 		}
 	})
