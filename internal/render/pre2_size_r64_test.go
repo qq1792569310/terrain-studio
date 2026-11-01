@@ -125,9 +125,11 @@ func R64TestCompileAssets(t testing.TB, o R64SizeOracle, ieee bool) []ModelAsset
 			t.Fatal("R64实际Head／ModelSpace／stage／材质源前提不同", d)
 		}
 		work, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
-		wantWork := uint64(144)
+		// R66（f1476ce）起公共EmissionRate进入采样工作报价，每条三键轨计128+8×3=152；
+		// 本夹具plain、mixed及IEEE变体的PRE2各有一条三键EmissionRate，故由R64时的144／400各加152。
+		wantWork := uint64(144 + 152)
 		if i == 1 {
-			wantWork = 400
+			wantWork = 400 + 152
 		}
 		if err != nil || work != wantWork {
 			t.Fatal("R64真实单次PRE2采样工作报价不同", i, work, err)

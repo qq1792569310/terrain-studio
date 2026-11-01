@@ -412,7 +412,8 @@ func TestR11TerrainRampActualVulkanGeometryPaletteScheduleAndLifetime(t *testing
 	remoteDraw := false
 	for _, pass := range s.observer.packets[r3GPUIdentity(g15.Receipt.Identity)].Passes {
 		for _, run := range pass.Runs {
-			remoteDraw = remoteDraw || run.Geometry == remoteRef
+			// R86起地表网格拼进共享页，capture后run是页Ref；还原为登记虚Ref再比。
+			remoteDraw = remoteDraw || v3.R86TestLogicalRun(t, h.renderer, run).Geometry == remoteRef
 		}
 	}
 	if !remoteDraw {

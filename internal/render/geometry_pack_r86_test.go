@@ -19,6 +19,41 @@ func r86Mesh(base matrix.Float, n int) ([]rendering.Vertex, []uint32) {
 	return v, idx
 }
 
+// R86Test把捕获后的共享页run还原为登记时的虚Ref与成员内起点，供按登记Ref核draw的GPU门助手使用。
+// 页内成员按登记序排列、起点递增：取起点不超过run.FirstIndex的最后一个在册成员。页封存后不留索引，
+// 这里不核成员长度；调用方再按自己登记的几何核Ref、起点与索引数。
+// 没有打包器或run不在页上时原样返回。只用于capture后、成员退休前的包。
+func R86TestLogicalRun(t testing.TB, r *Renderer, run rendering.SceneDrawRun) rendering.SceneDrawRun {
+	t.Helper()
+	if r.packer == nil {
+		return run
+	}
+	p := r.packer
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var page *packedPage
+	for _, m := range p.members {
+		if m.page.ref == run.Geometry {
+			page = m.page
+			break
+		}
+	}
+	if page == nil {
+		return run
+	}
+	for i := len(page.members) - 1; i >= 0; i-- {
+		m, ok := p.members[page.members[i]]
+		if !ok || m.firstIndex > run.FirstIndex {
+			continue
+		}
+		run.Geometry = rendering.SceneResourceRef{Slot: page.members[i], Generation: 1, Epoch: packedEpoch}
+		run.FirstIndex -= m.firstIndex
+		return run
+	}
+	t.Fatal("共享页run找不到在册成员", run)
+	return run
+}
+
 // 地表族小网格共享一页并按页内基点改写索引；模型geoset保持独立；页在全部成员退休后才退休。
 func TestR86GeometryPackerSharesPageAndRetiresLast(t *testing.T) {
 	f := newFakeResources()

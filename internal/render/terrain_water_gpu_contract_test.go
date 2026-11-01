@@ -50,7 +50,9 @@ func R14TestInspectPacket(t *testing.T, r *Renderer, packet rendering.SceneFrame
 	var count uint32
 	seen := map[rendering.SceneResourceRef]bool{}
 	for _, pass := range packet.Passes {
-		for _, run := range pass.Runs {
+		for _, packed := range pass.Runs {
+			// R86起水网格拼进共享页，capture后run是页Ref；按水chunk登记的虚Ref计数。
+			run := R86TestLogicalRun(t, r, packed)
 			if n, ok := refs[run.Geometry]; ok {
 				if n != run.IndexCount || run.InstanceCount != 1 || seen[run.Geometry] {
 					t.Fatal("水draw重复或未消费实际完整索引", run)

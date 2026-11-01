@@ -169,6 +169,11 @@ func r39TextureKey(t testing.TB, id string, textures []R39GEOSTexture) (AssetKey
 
 // 只按独立内存协议验旧M2金值并推当前M3；不调用被测key函数，不改冻结oracle。
 func r39MaterialProtocol(source R39GEOSSource, options mdx.ClassicCompileOptions) (historical, current, shared [32]byte, historicalSource, currentSource [32]byte) {
+	return r39MaterialProtocolNode(source, options, 7)
+}
+
+// node为节点协议标记版本：R39—R40冻结时为v2，R46起v3，R49 v4，R51 v5，734b522 v6，f465fcb起至今为v7。
+func r39MaterialProtocolNode(source R39GEOSSource, options mdx.ClassicCompileOptions, node int) (historical, current, shared [32]byte, historicalSource, currentSource [32]byte) {
 	raw := sha256.Sum256(source.SourceBase64)
 	var input [39]byte
 	copy(input[:32], raw[:])
@@ -200,9 +205,9 @@ func r39MaterialProtocol(source R39GEOSSource, options mdx.ClassicCompileOptions
 	}
 	if source.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		historical = wrap("classic-game-node-arithmetic-definition-v2", historical)
-		current = wrap("classic-game-node-arithmetic-definition-v7", current)
+		current = wrap(fmt.Sprintf("classic-game-node-arithmetic-definition-v%d", node), current)
 		historicalSource = wrap("game-model-node-arithmetic-source-v2", historicalSource)
-		currentSource = wrap("game-model-node-arithmetic-source-v7", currentSource)
+		currentSource = wrap(fmt.Sprintf("game-model-node-arithmetic-source-v%d", node), currentSource)
 	}
 	return
 }

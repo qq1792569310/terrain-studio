@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_enums"
@@ -21,17 +22,24 @@ import (
 
 // 原始输入与期望来自事前审定的仓内夹具；此处只适配实际消费者。
 type R45NativeCase struct {
-	ID             string
-	Format         mdx.ClassicFormat
-	SourceBase64   []byte
-	SourceBytes    int
-	Structure      struct{ HasGeometry, HasPRE2 bool }
+	ID           string
+	Format       mdx.ClassicFormat
+	SourceBase64 []byte
+	SourceBytes  int
+	Structure    struct {
+		HasGeometry, HasPRE2 bool
+		Chunks               []struct {
+			Tag   string
+			Bytes uint64
+		}
+	}
 	ExpectedNative struct {
 		NativeKRTX8Layout bool
 		Quote             struct {
 			ParseWorkspaceUpper, TypedDefinitionsUpper, RetainedUpper uint64
 			WorkspacePeakUpper, WorkStepsUpper, TrackKeyUpper         uint64
 			SourceNodeUpper, EmitterUpper, LayerUpper                 uint64
+			TracksForDerivation                                       uint64
 		}
 	}
 	ExpectedIdentity struct{ NativeDefinitionKeyHex, TypedDefinitionKeyHex string }
@@ -200,6 +208,22 @@ func R45TestCompileAsset(t testing.TB, c R45NativeCase, key byte, formal bool) M
 	options := mdx.ClassicCompileOptions{Format: c.Format, Target: mdx.ClassicKKWEEditorD3D8}
 	q, err := mdx.QuoteGameNativeKRTX8Compile(c.SourceBase64, options, 1<<26)
 	w := c.ExpectedNative.Quote
+	// 夹具报价冻结于R45，当时RIBB定义还没有共同节点姿态。R46（d160b60）把共同姿态并入RIBB定义并改了报价：
+	// 每轨保留由seq*48+128升为seq*64+160，每节点由512升为640，另加三份NodePoseDefinition；
+	// 工作步每轨由seq+1升为2(seq+1)，另加每键4、每节点8；typed同retained，峰值仍为parse+2*retained。
+	// 冻结JSON不改：新预期取冻结报价，加上由夹具自身轨道、键、节点数与SEQS记录数推得的R46增量。
+	var sequences uint64
+	for _, chunk := range c.Structure.Chunks {
+		if chunk.Tag == "SEQS" {
+			sequences = chunk.Bytes / 132
+		}
+	}
+	seq := sequences & 255
+	retained := w.TracksForDerivation*(16*seq+32) + w.SourceNodeUpper*128 + 3*uint64(unsafe.Sizeof(mdx.NodePoseDefinition{}))
+	w.TypedDefinitionsUpper += retained
+	w.RetainedUpper += retained
+	w.WorkspacePeakUpper += 2 * retained
+	w.WorkStepsUpper += w.TracksForDerivation*(seq+1) + w.TrackKeyUpper*4 + w.SourceNodeUpper*8
 	if err != nil || q.NativeKRTX8Layout != c.ExpectedNative.NativeKRTX8Layout || q.ParseWorkspaceUpper != w.ParseWorkspaceUpper || q.TypedDefinitionsUpper != w.TypedDefinitionsUpper || q.RetainedUpper != w.RetainedUpper || q.WorkspacePeakUpper != w.WorkspacePeakUpper || q.WorkStepsUpper != w.WorkStepsUpper || q.TrackKeyUpper != w.TrackKeyUpper || q.SourceNodeUpper != w.SourceNodeUpper || q.EmitterUpper != w.EmitterUpper || q.LayerUpper != w.LayerUpper {
 		t.Fatal("R45原生报价不等事前夹具", c.ID, q, err)
 	}

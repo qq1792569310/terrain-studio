@@ -61,6 +61,15 @@ type R13TestRuntime struct {
 	EmitterCounts                 map[uint64]uint32
 	Process                       *kkwerand.Process
 	StepSerial, PosePublishSerial uint64
+	// 只由Add登记：R37起PRE2发布须带资产节点域，R41起另带显隐域，renderer按资产核发射器域（pre2_frame.go）；
+	// 产品经effect_frame.go按资产填写。R13真实shore源R37起是Game节点域，经Add后按资产发布。
+	// R13TestRuntimeFor建的实例仍发零值域：Legacy资产与旧发布逐字节相同，R37负例靠它核Game资产拒收Legacy发布。
+	Domains map[uint64]R13TestDomains
+}
+
+type R13TestDomains struct {
+	Node       mdx.ClassicNodeDomain
+	Visibility mdx.PRE2VisibilityDomain
 }
 
 func (r *R13TestRuntime) ResolvePRE2Binding(id uint64) (AssetKey, LogicalSourceKey, error) {
@@ -82,7 +91,7 @@ func R13TestRuntimeFor(t testing.TB, doc string, assets []ModelAsset, ids []uint
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &R13TestRuntime{System: s, Bindings: make(map[uint64]R13TestBinding), Keys: make(map[uint64]mdx.PRE2ModelKey), EmitterCounts: make(map[uint64]uint32), Process: p}
+	r := &R13TestRuntime{System: s, Bindings: make(map[uint64]R13TestBinding), Keys: make(map[uint64]mdx.PRE2ModelKey), EmitterCounts: make(map[uint64]uint32), Process: p, Domains: make(map[uint64]R13TestDomains)}
 	if len(assets) != len(ids) {
 		t.Fatal("R13源/实例数量")
 	}
@@ -123,7 +132,8 @@ func (r *R13TestRuntime) PublishAt(t testing.TB, id uint64, world [16]float32, s
 	for ordinal := uint32(0); ordinal < r.EmitterCounts[id]; ordinal++ {
 		deltas = append(deltas, mdx.PRE2EmitterDelta{SourceOrdinal: ordinal, Seconds: seconds})
 	}
-	if err := r.System.PublishParams(key, mdx.PRE2PublishInput{Time: time, ModelWorld: war3World(world), Camera: classicFixtureCamera(), Deltas: deltas}); err != nil {
+	d := r.Domains[id]
+	if err := r.System.PublishParams(key, mdx.PRE2PublishInput{Time: time, ModelWorld: war3World(world), Camera: classicFixtureCamera(), Deltas: deltas, NodeDomain: d.Node, VisibilityDomain: d.Visibility}); err != nil {
 		t.Fatal(err)
 	}
 	r.PosePublishSerial++
@@ -153,6 +163,7 @@ func (r *R13TestRuntime) Add(t testing.TB, doc string, asset ModelAsset, id uint
 	r.Bindings[id] = R13TestBinding{asset.Key, asset.SourceKey}
 	r.Keys[id] = key
 	r.EmitterCounts[id] = asset.PRE2.Info().EmitterCount
+	r.Domains[id] = R13TestDomains{asset.NodeDomain, asset.VisibilityDomain}
 }
 func (r *R13TestRuntime) Input(t testing.TB, renderer *Renderer) ModelFrameInput {
 	t.Helper()

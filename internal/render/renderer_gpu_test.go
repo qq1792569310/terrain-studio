@@ -198,6 +198,11 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 	if s := h.renderer.Status().Stats; s.GeometryCreated != stats.GeometryCreated || s.TextureAssets != stats.TextureAssets || s.ModelAssets != stats.ModelAssets {
 		t.Fatal("对象目录更新重登共享资产", stats, s)
 	}
+	// R3（计划08e38e0，实现1d67957）起负World det不再自动翻frontFace，上面镜像态的单面模型已整体剔除，
+	// 抬高地表没有可遮挡的模型。高度门靠真实遮挡证明消费，先把同一对象暖恢复为正scale，在模型可见的图上比较。
+	o.World[0] = 1
+	h.upsert(t, o)
+	visible := h.capture(t, "镜像后恢复")
 	before := h.initial.Terrain.Points[40]
 	after := before
 	// 固定白环境下以真实遮挡证明高度消费，不能再靠旧自有Lambert的颜色差。
@@ -213,7 +218,7 @@ func TestRendererActualVulkanPersistentEditsFacesAndCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	height := h.capture(t, "局部高度")
-	if bytes.Equal(height.RGBA, mirror.RGBA) || h.renderer.Status().Stats.ChangedChunks != 4 {
+	if bytes.Equal(height.RGBA, visible.RGBA) || h.renderer.Status().Stats.ChangedChunks != 4 {
 		t.Fatal("高度变化未进入实际图像或错误扩大dirty")
 	}
 	o2 := o

@@ -455,8 +455,10 @@ func TestRendererActualVulkanR1GroundMaterialShadeAndEdits(t *testing.T) {
 			t.Fatal(err)
 		}
 		c := h.capture(t, fmt.Sprintf("R1暖World%d", i))
-		if gpuTintedPixels(c.RGBA) < 8 || i%2 == 0 && bytes.Equal(c.RGBA, lit.RGBA) || i%2 == 1 && !bytes.Equal(c.RGBA, lit.RGBA) {
-			t.Fatal("实际暖World/镜像/UndoRedo图像不符", i)
+		// R3（计划08e38e0，实现1d67957）起负World det不再自动翻frontFace，保原固定cull：单面Stand镜像后绕序反转、整体剔除。
+		// 偶数步移位加镜像，应无模型像素且不同于lit；奇数步撤销回原World，须与lit逐字节相同。
+		if i%2 == 0 && (gpuTintedPixels(c.RGBA) != 0 || bytes.Equal(c.RGBA, lit.RGBA)) || i%2 == 1 && (gpuTintedPixels(c.RGBA) < 8 || !bytes.Equal(c.RGBA, lit.RGBA)) {
+			t.Fatal("实际暖World/镜像/UndoRedo图像不符", i, gpuTintedPixels(c.RGBA))
 		}
 		if s := h.renderer.Status().Stats; s.GeometryCreated != afterHeight.GeometryCreated || s.TextureAssets != afterHeight.TextureAssets {
 			t.Fatal("暖World更新重登记了持久资源")

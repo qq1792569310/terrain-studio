@@ -699,10 +699,12 @@ func R12TestWatchGeometry(t *testing.T, r *Renderer) func(rendering.SceneFramePa
 		}
 		seen := map[rendering.SceneResourceRef]bool{}
 		for _, pass := range packet.Passes {
-			for _, run := range pass.Runs {
+			for _, packed := range pass.Runs {
+				// R86起地表族网格拼进共享页，capture后run是页Ref；按登记虚Ref核正文。
+				run := R86TestLogicalRun(t, r, packed)
 				g, ok := o.records[run.Geometry]
-				if !ok || !run.Geometry.Valid() {
-					t.Fatal("Draw没有实际登记几何Ref", run.Geometry)
+				if !ok || !packed.Geometry.Valid() || packed.Geometry.Epoch == packedEpoch {
+					t.Fatal("Draw没有实际登记几何Ref", packed.Geometry)
 				}
 				seen[run.Geometry] = true
 				for _, at := range g.indices {

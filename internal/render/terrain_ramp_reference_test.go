@@ -304,10 +304,12 @@ func R11TestWatchGeometry(t *testing.T, r *Renderer) func(rendering.SceneFramePa
 			receiverVertices, receiverIndices = r11ReceiverUploadBody(t, stage == "hotAfterSeam")
 		}
 		for _, pass := range packet.Passes {
-			for _, run := range pass.Runs {
+			for _, packed := range pass.Runs {
+				// R86起地表族网格拼进共享页，capture后run是页Ref；按登记虚Ref核正文。
+				run := R86TestLogicalRun(t, r, packed)
 				g, ok := o.records[run.Geometry]
-				if !ok || !run.Geometry.Valid() {
-					t.Fatal("Draw未使用真实CreateGeometry返回Ref", run.Geometry)
+				if !ok || !packed.Geometry.Valid() || packed.Geometry.Epoch == packedEpoch {
+					t.Fatal("Draw未使用真实CreateGeometry返回Ref", packed.Geometry)
 				}
 				for _, at := range g.indices {
 					if int(at) >= len(g.vertices) {

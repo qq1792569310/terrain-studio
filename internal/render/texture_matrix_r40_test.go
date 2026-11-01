@@ -155,7 +155,11 @@ func R40TestCompileAsset(t testing.TB, source R40TXANSource, textures []R39GEOST
 	input.ExpectedFullKeyHex, input.ExpectedSharedKeyHex, input.ExpectedSourceKeyHex = "", "", ""
 	a := R39TestCompileAsset(t, input, textures)
 	info := a.Definition.Info()
-	if source.ExpectedFullKeyHex != "" && info.Key != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedFullKeyHex)) || source.ExpectedSharedKeyHex != "" && info.SharedKey != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedSharedKeyHex)) || source.ExpectedSourceKeyHex != "" && a.SourceKey != LogicalSourceKey(r39Hex(t, source.ExpectedSourceKeyHex)) {
+	// A冻结的完整key与逻辑source是0.17.19时节点协议标记v2下的当前M3；R46（d160b60）起标记逐轮升到v7，
+	// 实际Info与SourceKey已由R39TestCompileAsset按当前标记独立推得。此处用同一独立协议的v2版核冻结hex，
+	// 不改oracle、不取被测值；SharedKey不含节点标记，仍按原式核实际值。
+	_, frozen, _, _, frozenSource := r39MaterialProtocolNode(input, mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8}, 2)
+	if source.ExpectedFullKeyHex != "" && frozen != r39Hex(t, source.ExpectedFullKeyHex) || source.ExpectedSharedKeyHex != "" && info.SharedKey != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedSharedKeyHex)) || source.ExpectedSourceKeyHex != "" && frozenSource != r39Hex(t, source.ExpectedSourceKeyHex) {
 		t.Fatal("R40当前M3不等A独立完整身份", source.ID)
 	}
 	geometry := a.Definition.ExportGeometry()
@@ -509,7 +513,9 @@ func R40TestCheckOraclePacket(t testing.TB, o R40TXANOracle, fact R40TXANPacketF
 			}
 		}
 		// 主extent全0、World I、EyeX=-2^-12；Game与Legacy原式都精确为距离平方2^-24。
-		if !found || record.Object != owner || record.Asset != (AssetKey{source.AssetByte}) || record.Geo != 0 || record.CenterBits != ([3]uint32{}) || e.DistanceWords[index] != 0x33800000 || record.Words != ([6]uint32{0, uint32(index), e.DistanceWords[index], tokens[owner], 0, 0}) || tokens[owner] == 0 || record.MaterialDomain != source.MaterialDomain || record.FullKey != mdx.ClassicDefinitionKey(r39Hex(t, source.ExpectedFullKeyHex)) || record.Source != LogicalSourceKey(r39Hex(t, source.ExpectedSourceKeyHex)) {
+		// 冻结hex是节点标记v2时的M3（R40TestCompileAsset已核）；队列记录带当前标记，按同一独立协议的当前版核。
+		_, fullKey, _, _, sourceKey := r39MaterialProtocol(source.R39GEOSSource, mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8})
+		if !found || record.Object != owner || record.Asset != (AssetKey{source.AssetByte}) || record.Geo != 0 || record.CenterBits != ([3]uint32{}) || e.DistanceWords[index] != 0x33800000 || record.Words != ([6]uint32{0, uint32(index), e.DistanceWords[index], tokens[owner], 0, 0}) || tokens[owner] == 0 || record.MaterialDomain != source.MaterialDomain || record.FullKey != mdx.ClassicDefinitionKey(fullKey) || record.Source != LogicalSourceKey(sourceKey) {
 			t.Fatal("R40完整24B/冷目录/对象/作者中心/当前M3归属不符", record)
 		}
 		return n

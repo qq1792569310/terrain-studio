@@ -1115,7 +1115,9 @@ func R15TestPacketSources(t *testing.T, r *Renderer, p rendering.SceneFramePacke
 	var result []string
 	seen := map[uint64]bool{}
 	for _, pass := range p.Passes {
-		for _, run := range pass.Runs {
+		for _, packed := range pass.Runs {
+			// R86起崖坡网格拼进共享页，capture后run是页Ref、FirstIndex含页内起点；还原后对实体draw。
+			run := R86TestLogicalRun(t, r, packed)
 			for _, source := range byGeometry[run.Geometry] {
 				if run.FirstIndex == source.first && run.IndexCount == source.count && !seen[source.slot] {
 					seen[source.slot] = true
