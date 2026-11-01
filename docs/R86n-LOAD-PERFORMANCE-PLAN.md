@@ -65,13 +65,20 @@ tmp本轮`tmp/r86n-load-performance-20261102/`上限64MiB，EXE／profile／截�
 
 这只证明定向父主、构建与诊断冷首帧；生产实开截图及同进程重新打开尚未运行，原图未保存。整体加载仍偏慢，当前继续评审下一最小减负与纹理解码提案，尚未授后续源码，不把约24%的局部改善表述成地图加载任务完成。
 
-## 2026-11-02下一批纹理合同（已实现，待根六父验证）
+## 2026-11-02下一批纹理合同（六父已验，待合批冷测）
 
-- 白名单仅`internal/sceneimport/assets.go`／`assets_test.go`，已由C纹理owner完整实现并一次gofmt，待根六父验证；以[纹理提案](../tmp/r86n-load-performance-20261102/c-texture-plan.md)为源证，以下六父取代其较宽候选集。
+- 白名单仅`internal/sceneimport/assets.go`／`assets_test.go`，已完整实现并保存`a1a7a32`，根集中六父CPU／race全部PASS、exit0；以[纹理提案](../tmp/r86n-load-performance-20261102/c-texture-plan.md)为源证，以下六父取代其较宽候选集。
 - 仅明确`.blp`（大小写不敏感）且魔数BLP1时，首级直接一次`decode(0, true)`；其它分派沿旧流程，原mips、错误分类、JPEG裁切及内容身份不变，无新helper／缓存／解码模式。
 - 沿原stage单次真实预付，去掉废弃首级像素高峰；少数仅被旧冗余峰值拒绝的输入可因此成功，不承诺旧拒绝阈值逐值相同；原预算、保活和失败回滚保持。
 - 新父：`TestR86nTextureBLPFirstLevelNative`、`TestR86nTextureBLPFirstLevelCredit`。
 - 旧父：`TestSceneImportKeepsOriginalMipsAndIdentity`、`TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct`、`TestR16SceneImportRibbonCreditBeforeReadAndDecode`、`TestR81ClassicTextureUndecodableSubstitutesAndKeepsModel`。
 - 根沿现off环境集中sceneimport六完整父CPU120秒／race360秒，不扩全JPEG矩阵；预期独立事前固定，不从got回填。
 - 首次decode逐行归因2.91 CPU秒包含非目标输入，不预报墙钟收益；仍由后续同图冷测与截图评价。公共API及保存合同不改，INTERFACES／D02无需新增。
-- A仍只读调查更实质的M减负，SoA仅假说，未授源码；本节纹理模块已获完整实现授权，待根独立保存及六父定向验证。
+- 纹理验证原件为本轮`sceneimport-cpu-r0.log`／`sceneimport-race-r0.log`及result，未为纹理单独冷开；前批app七父保`3292f62`来源，不重复已过集合。A同步Stage另获授权见下节，SoA／哈希不纳本批。
+
+## 2026-11-02同步Stage窄方案（已实现，待根四父验证）
+
+- 纹理`a1a7a32`六父CPU／race已过保原来源；A两路径已完整READY并经根初审，白名单仅`internal/war3/cliff/schedule.go`／`schedule_reference_test.go`，预算细节与边界以[a-stage-plan](../tmp/r86n-load-performance-20261102/a-stage-plan.md)为准。待根独立保存并集中原四cliff父验证，随后合并冷测，不预填验证或性能收益。
+- 仅Topo刚完整封存、其后仅`set(v)`的紧邻同步Build／Height、非collect，且holder本身nil或当次返回空Native前缀时走局部快路；实际Doc holder返回空前缀、仅持marker元数据。Stage仍真实`rebuildMemory()`更新schedule分配身份，精确owned只按resident实际cap差额调整；ColdSchedule两页树形／票据cap不变，root.resident每M从nil累积、空Stage不带旧cap。
+- consumer前沿原`advance`真实核验Native边际并入owned，随后预扣构造upper、Native building信用、Stage头与`freezeMemoryUpper`，均先于分配。非空holder、其它Stage、collect或临界保守额度均走原完整`checkPeak`精确路径，不提高预算、不跨consumer复用measured，不弱化Native前缀生命周期。
+- 保`writer.freeze→consumer`、真实同步Stage、其余路径与最终Retained；SoA／哈希不改。原四个cliff完整父CPU120秒／race360秒不扩矩阵，和纹理模块一起做新同图冷测。

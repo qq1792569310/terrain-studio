@@ -172,6 +172,8 @@ func r11ScheduleStagePins(t *testing.T) {
 	var last *State
 	var lastInfo StateInfo
 	var lastChunks []ChunkSchedule
+	var stageInfos []StateInfo
+	var stageSchedules []ScheduleSummary
 	p, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(step ScheduleExecution) error {
 		if last != nil && (last.Info() != lastInfo || !reflect.DeepEqual(last.ScheduleChunks(), lastChunks)) {
 			t.Fatal("上一BP pin的Stage被writer写穿")
@@ -187,6 +189,8 @@ func r11ScheduleStagePins(t *testing.T) {
 		last = step.Surface
 		lastInfo = last.Info()
 		lastChunks = last.ScheduleChunks()
+		stageInfos = append(stageInfos, lastInfo)
+		stageSchedules = append(stageSchedules, last.ScheduleInfo())
 		return nil
 	})
 	if e != nil {
@@ -200,11 +204,14 @@ func r11ScheduleStagePins(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(collector.Executions) != 16 || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
+	if len(collector.Executions) != 16 || len(stageInfos) != len(collector.Executions) || collector.Executions[0].Surface.ScheduleInfo().Tick != 0 || collector.Executions[0].Surface.ScheduleChunks()[0].Flags != 2 || collector.RetainedBytes <= p.RetainedBytes {
 		t.Fatal("收集入口未冻结/未按真保留收费")
 	}
-	for _, step := range collector.Executions {
+	for i, step := range collector.Executions {
 		r86nCheckStageMemory(t, s, step.Surface)
+		if step.Surface.Info() != stageInfos[i] || step.Surface.ScheduleInfo() != stageSchedules[i] {
+			t.Fatal("同步Stage与收集阶段的身份或自有量不同", i)
+		}
 	}
 	r86kScheduleSealAndRetained(t, s, collector)
 	if collector.After != p.After || collector.Next.Info().Key != p.Next.Info().Key {

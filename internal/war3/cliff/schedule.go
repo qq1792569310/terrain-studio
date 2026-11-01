@@ -910,9 +910,35 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		measured.heldPrefixCount, measured.stateCount = heldPrefixCount, stateCount
 		return recheckPeak(extra, nativeRequested)
 	}
-	freezeStage := func(kind ScheduleActionKind, id ChunkID) (ScheduleExecution, error) {
-		if e := checkPeak(uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(root.resident))*4); e != nil {
-			return ScheduleExecution{}, e
+	freezeStage := func(kind ScheduleActionKind, id ChunkID, afterBuild bool) (ScheduleExecution, error) {
+		stageHead := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + uint64(len(root.resident))*4
+		fast := afterBuild && !collect && consume != nil
+		var freezeOwned uint64
+		if fast {
+			var heldMetadata uint64
+			var heldNativeRoots []*water.NativePointView
+			if heldNative != nil {
+				if e := nativeCredit.advance(n.native); e != nil {
+					return ScheduleExecution{}, e
+				}
+				heldNativeRoots, heldMetadata = heldNative()
+			}
+			nativeUpper, e := checkedAdd(nativeCredit.owned, nativeCredit.building)
+			if e != nil {
+				return ScheduleExecution{}, e
+			}
+			meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+			freezeOwned = freezeMemoryUpper(n)
+			fast = len(heldNativeRoots) == 0 && scheduleScratchFits(cap, liveBound, nativeUpper, heldMetadata, meta, stageHead, freezeOwned)
+			if fast {
+				out.PeakBytes = max(out.PeakBytes, liveBound+nativeUpper+heldMetadata+meta+stageHead+freezeOwned)
+				liveBound += stageHead
+			}
+		}
+		if !fast {
+			if e := checkPeak(stageHead); e != nil {
+				return ScheduleExecution{}, e
+			}
 		}
 		frozen := root
 		frozen.writer = nil
@@ -925,14 +951,21 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		stage := n.Clone()
 		stage.schedule = &frozen
 		stage.refreshTopologyCost()
-		if e := sealM(stage, n); e != nil {
+		if fast {
+			// 冷建的两棵调度页不删目录；Topo后仅set改值，页与票据容量不变。
+			// resident每笔从nil累积，空时无旧cap；Stage只需按实际新旧cap修正。
+			stage.rebuildMemory()
+			stage.memory.owned = n.memory.owned - uint64(cap(root.resident))*4 + uint64(cap(frozen.resident))*4
+			stage.sealKeys()
+			liveBound += freezeOwned
+		} else if e := sealM(stage, n); e != nil {
 			return ScheduleExecution{}, e
 		}
 		writer.freeze()
 		return ScheduleExecution{Kind: kind, Chunk: id, Surface: stage}, nil
 	}
-	emit := func(kind ScheduleActionKind, id ChunkID) error {
-		step, e := freezeStage(kind, id)
+	emit := func(kind ScheduleActionKind, id ChunkID, afterBuild bool) error {
+		step, e := freezeStage(kind, id, afterBuild)
 		if e != nil {
 			return e
 		}
@@ -1064,7 +1097,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		out.Touched = appendUnique(out.Touched, id)
 		action(kind, id, oldDirty)
 		if kind == ScheduleBuild || kind == ScheduleHeight || kind == ScheduleMaterial && heldNative != nil {
-			return emit(kind, id)
+			return emit(kind, id, kind == ScheduleBuild || kind == ScheduleHeight)
 		}
 		return nil
 	}
@@ -1123,7 +1156,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if pathingConsumer == nil {
 			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
 		}
-		step, e := freezeStage(SchedulePathing, id)
+		step, e := freezeStage(SchedulePathing, id, false)
 		if e != nil {
 			return e
 		}
@@ -1197,7 +1230,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			case 0x10:
 				out.BlightChunks = appendUnique(out.BlightChunks, id)
 				action(ScheduleBlight, id, v.Dirty)
-				if e := emit(ScheduleBlight, id); e != nil {
+				if e := emit(ScheduleBlight, id, false); e != nil {
 					return SchedulePatch{}, e
 				}
 			case 0x20:
