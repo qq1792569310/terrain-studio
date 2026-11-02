@@ -64,3 +64,17 @@
 新增子项直接复用原 `fixtureMips`（4×4红／2×2绿／1×1蓝palette）和 `r6CliffBuilder`，先真实加载同源普通崖，再加载地表。独立字面核mip0与原Key，核完整source／SHA及原raw不变，读取最终asset的实际backing尾只观测零描述符；普通崖仍保全链及20B尾RGBA。另让合法header的第二级像素长度不足，确认原selected-decode错误且零发布。没有GC、压测或新父／新矩阵。
 
 本实现检查点完成两Go文件格式化与三文件暂存白名单／diff检查，尚待唯一父CPU／race。实际环境及结果在执行后另作检查点；经济JPEG净省仍按0口径，不以20B夹具或349,524B理论示例推实际地图总省。owner不bench／产品／清理。
+
+## 7. 2026-11-03 定向结果与归档交接
+
+实际测试源为实现提交 `33fa23470b012c1abdb79b7e1e54ca2d9cc499ec`，执行工作树为本独立wt；CPU及race的结果记录均为dirty空。两次只运行 §4 唯一完整父，CPU／race各首遍 **1父／10子，11含父PASS**、exit0，0 FAIL／SKIP／DATA RACE，零修复／重跑；没有运行其它包或扩矩阵。本结果维护只追加本文，不替换实际测试源。
+
+新增合法palette子项已真实到达完整三原级解码、退账、ground发布及实际backing拥有性断言：独立红／绿／蓝字面像素、mip0／Key／来源SHA／raw保持；ground尾描述符归零，同源非ground仍有16B＋4B的20B尾RGBA；坏第二级在原selected-decode拒绝且零发布。两个原始log均含20B计数与该子项PASS，不是make-only、绕过坏尾或GC推断。
+
+实际入口 `tmp/r86aq-resident-memory/run-correctness.ps1 -Mode cpu|race`，Go参数为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run ^TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole$ [-race] ./internal/sceneimport`。两个同名前缀 `cpu-sceneimport-r0`／`race-sceneimport-r0` 的 `.json` 保提交、工作区、完整参数、UTC及退出码；`.log` 保Go JSON原流。汇总复核只有一个父、全部10子通过且新增目标子存在。
+
+`go-env-r0.json` 记录Go1.26.0、GOTELEMETRY=off，实际目录等于继承TEST_TELEMETRY_DIR（主树 `tmp/r76-preplaced-dead-20261031/telemetry`）；GOENV请求off、实际查询空，GOWORK／GOPROXY／GOSUMDB=off、GOTOOLCHAIN=local，Windows／amd64／v1。沿原共享GOCACHE和只读Kaiju pin `7f68f14cca44633ca5b85c2193262bd2bedddab8`，GOGC／GOMEMLIMIT／GODEBUG未设置，没有新cache、依赖或gitlink变化。
+
+精确保留 `tmp/r86aq-resident-memory/archive-list-r0.json` 的 `files` 数组共13件且含清单自身：两脚本、两组log／result、实际Go env、完整本轮环境、correctness汇总、清单及 `tmp/perf-env` 三文件，共49,917B；两个ignored目录当前同值，低于64MiB，非连续峰值，单日志小于5MB。根待按source／destination映射归档主树 `tmp/r86al-residency-20261103/lanes/r86aq/`，owner未复制或清理。
+
+本轮build work／test.exe／对象仅主树 `bin/0.17.52/verification/r86aq/correctness-r0/go-work/`，含隐藏lock文件当次368文件、164,585,234B；不入产品或证据清单，由根另作受控收口。owner已结束Go，未bench／产品／GPU／HTTP／Save／冷开／GC／压测；经济JPEG净省为0的边界保持，实际地图净省／自然Private／峰值均未测，不据局部通过宣称完整内存目标完成。
