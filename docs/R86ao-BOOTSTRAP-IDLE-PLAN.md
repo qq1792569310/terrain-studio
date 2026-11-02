@@ -119,3 +119,13 @@ full-off进程设置与实际Go值分开：root build实际GOTELEMETRY为off、�
 根已授权本轮只改 `controller.go` 的wakeOwnerForEvent：同代条件再加 `c.loading` 门。所有新增owner等待本就要求loading=true；普通事件仍原样入events但不关闭／创建renderWake。保留原短锁、安装reply、旧代、取消与错误处理，不查worker无权读的GPU scope，不复用含len(events)的完整资格谓词（成功入队后该队列已非空），不加新状态或waiter。既有loading=true发送早醒用例保持，同一新app父扩普通loading=false且通道未建／已存在两种实际send，核通道身份不变、未关闭且事件仍接纳。
 
 此修复只减少普通事件无用广播，不声称已解决时延因果。本实现检查点待同包原4父CPU／race各一次；nativehost三父及真实GPU矩阵不重复。150e296的计数／图像和after11映射继续保原源，不能改挂到修复源；根后续重建最终正式产品做同输入编辑短对照。当前没有追加产品run／bench、profile或保存，原图Save0。
+
+## 2026-11-03：loading门修复的app定向正确性结果
+
+实际执行源为独立修复检查点 `371f01bf25017ffbb9e668c79ff9e09539fc49d6`，工作树 `E:/_Project/war3/model/terrain-studio-kaiju-v3/tmp/wt/r86ao-after-diagnostic`；两源加本计划的执行前statusScope均为 `[]`。同包原4父CPU／race各一次，首遍均4主／43子项通过，两命令exit0／completed=true、failures0，无修复或复验。新增普通send用例实际达到成功入events分支，loading=false时未建通道保持nil、既有通道身份不变且未关闭；原同代loading=true入队早醒、旧代、取消及安装reply用例仍通过。未重跑nativehost三父或GPU矩阵。
+
+复用已归档R86ao正确性脚本，仅改新工作树层级／独立WORK／app四主范围。入口为当前工作树 `tmp/r86ao-bootstrap-idle/wake-fix/run-correctness.ps1 -Mode cpu|race`，argv仍 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <同包原四主精确锚定> ./internal/app`，race另加 `-race`。process full-off、TEST_TELEMETRY_DIR、原GOCACHE与只读FW pin沿既定环境，没有新采go env或改原证据；两Go源gofmt一次exit0。日志／结果保存实际argv、来源、状态范围、主／子项、UTC与各自WORK，新槽为主树 `bin/0.17.52/verification/r86ao-wake-fix-correctness-r0/go-work/`。
+
+需根归档的脚本／来源／环境／格式、两命令jsonl／json及清单自身精确列在当前工作树 `tmp/r86ao-bootstrap-idle/wake-fix/correctness-files-r0.json`；这次清单自身直接位于files数组，不能仅按口头件数交接。after31件已另有上述root receipt且保持冻结。B不清理临时进程目录或WORK，不保整套scratch／cache。
+
+正确性通过仅确认本修复的广播门及相关app边界。150e296的四phase、有效packet、API／Private及图像继续归原诊断／正式来源；本次未重建或运行产品、bench、HTTP编辑、保存或追加profile。根仍须用合并后的实际最终产品源做同输入编辑短对照，结果未到前不写“编辑无退化”或“已解决0.109s差异”。
