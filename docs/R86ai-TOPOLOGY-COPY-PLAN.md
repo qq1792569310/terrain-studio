@@ -35,3 +35,11 @@
 - 组合合主线后根一次 main-only 四阶段自然 allocs／Win 画像及原邻差 top，再停诊断／WaitForExit／精确清本轮 own base 后，一次正式 cold／reopen／far 新帧、Busy、三 PNG 和自然 Win；沿 af 观察入口，原图 Save0。建议仅补一次既有 HTTP 局部抬崖＋Undo 各成功新帧，核真实冷目录接纳后编辑可用及旧作者恢复；不扩 GUI／Save／KKWE。
 - 不新 CPU profile／堆／GPU 门／FPS 矩阵／全仓；结果不确定才定向追证。自然分配周转、Go live、Win Private 分述，旧正式 253／自然 11fec 各保来源，不预填新 source／速度／内存收益。
 - config 任何读写 stat／文件 hash 禁止；原图只读，保暂停旧 worktree、第三方／gitlink 和无关 nul。当前实现／自验获批不等于性能或产品验收完成，整体目标未完成。
+
+## 2026-11-03 定向 correctness 结果
+
+- 实现检查点 `7030074e10f9f4ff4593f0302a9f321bdcb90a3b`，5产品／3测试文件；执行两模式时 worktree clean，无产品或测试修复。8 Go 一次 full-off gofmt exit0。
+- 批准九个完整父 CPU／race 各首遍 exit0，各40含父 PASS（9父＋31子），无 FAIL／SKIP／DATA RACE；包含原两 R15 父的成功共享、实际重复读取、同名正文／来源漂移、后纹理 I/O 及 capture 预算失败零发布。结果只支持所列直接范围，不冒全仓或根产品验收。
+- 两条 `go test` 均显式 `-modfile=tmp/perf-env/local.mod`，CPU120s／race360s；完整继承既有环境，TMP／build work仅换获批槽。真实 GOENV空、GOWORK／GOTELEMETRY off、GOTELEMETRYDIR为原 r76 TEST目录，详见两个 actual-go-env 原件。
+- 原执行 worktree 为 `tmp/wt/r86ai-topology-copy`；10件脚本／格式化／环境／JSONL／结果／summary原件在其 `tmp/r86ai-topology-copy-20261103`，另保 `tmp/perf-env/local.mod`／`local.sum`。提交后由根实际归档到主树 `tmp/r86ai-parallel-perf-20261103/lanes/r86ai/`，保上述 tmp 内相对结构；归档尚待根复制及回执，不把即将移除的 worktree 当永久证据链接。
+- 编辑 bench 冻结入口未改语义；根旧 source5353268 的唯一文件 overlay 前测 exit0，保其原范围／来源。本 owner 未跑 bench／产品构建运行／profile／GPU／Save，组合性能、真实原图编辑新帧及图像仍待根集中观察；整体目标 active。
