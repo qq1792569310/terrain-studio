@@ -1,0 +1,33 @@
+# R86as：同帧普通模型结果发布与计量
+
+草案待根审定后实施。工作树 `tmp/wt/r86as-frame-publication`／基线db5c1a8，产品等价实际1eb；只在此工作树写入，不碰已清旧树。全局阶段只见[施工表](CONSTRUCTION-PLAN.md#当前状态)，不另维护当前表。本批没有产品、Go、测试、bench或运行，未建立工具；tmp暂64MiB。禁止FW、config任何read／stat、文件hash、清理与派生。
+
+## 1. 证据与保留边界
+
+复用实际1eb的after样本：主树 `tmp/r86ap-frame-cost-20261103/steady-cpu-{flat,cum}-after-r0.txt`，10.09s／11.86 CPU秒，Renderer.PrepareModelFrame 3.84s、ProcessRuntime.publishEffectsForScope 2.79s，GC1.54／malloc1.32各inclusive不相加。其中prepareOrdinaryNodes .65s、prepareOrdinaryScalars .43s、frozenModelTimes.ResolveClassicTime .19s是实际消费者；样本不证明这些时间都可省，也不与旧窗口按对象／时点相等强比。已闭合的排序／proof编码不再小修，不新增profile工具或采样。
+
+已排除伪副本：`effect_frame.go:233-237` 仅浅拷贝clock头并清水／观察字段，没有逐帧复制objects／assets；`frozenModelTimes`只有clock指针与两个时标。prepareOrdinaryScalars修改并返回prepareOrdinaryNodes同一候选states，不是第二张state map。候选与d.scalarObjects分离保障后续失败不发布，不能原地复用；不为省计量保留可写state到旧frame。冻结时标与完整时间／来源检查保持，不加时间缓存。
+
+普通states还供event与localLight只读消费，成功后才接纳到d.scalarObjects。标量／节点结果另投影到ModelFrameInput两个Resolver，renderer消费完整ObjectID代次、Asset／Source及结果自身stamp，lastBundle与reframe继续持有其只读结果。新方案必须保持这些消费者与旧frame别名计量，不能只换类型漏掉Root／Owned／Workspace。
+
+## 2. 审定方向的三项局部施工
+
+1. **一份不可变索引。** 当前scalar阶段创建frozenScalarResults，最终freezeNodePoses再建frozenNodePoses；二者都存ObjectID和64B playbackAsset。改为同次独占的ObjectID→行号及完整asset/source索引，Node／Scalar各持自己的不可变result指针列，共用索引但不互相持有另一列；这样旧reframe替换Node目录时，Scalar视图不会隐含pin住旧Node。现有两Resolver接口不变，不存Hint／Scalar可写state，不借旧state map。missing、nil、仅Scalar、仅Node、完整source／generation错误语义保原。旧reframe类型保留并继续识别，普通新视图与旧类型混用时预算遍历均须完整。
+2. **Observation私有值返回。** scalarObservation当前返回临时指针，普通路径立即解引用写map，shore路径再复制进独立holder；改私有值返回，保验证、字段、错误顺序与readout内容。只去中间指针，不减少观察分母或搬求值到HTTP。是否真省heap／多少alloc须实际bench，不先称0alloc。
+3. **同次rootCount只算一次。** measureScalarBytes先计数，随后Workspace和OwnedBytes各重算一次；复用该次同一不变候选的count，收费数学、overflow／错误及根集合不变。不把current、proposed、旧frame或另一frame的计数互借，不建缓存、不加锁／预算。
+
+以amd64字段作逻辑payload示例：旧两种binding value各72B，加两份8B key共160B；新索引key8＋行号8＋asset64＋两列指针16共96B，共同对象差64B（另有常数视图头）。此数不是Go bucket／alloc或Private净省；真实entry分布、map容量及GC效果另测。Observation的可测量为每个实际scalar的临时值／逃逸成本；计量项为同一调用三次根计数变一次，根的真实分配并集不能减少。既有预算上界继续覆盖原峰值，不调常量、阈值或漏报持有者。
+
+## 3. 最小白名单与验证预算
+
+产品仅 `internal/app/effect_frame.go`、`internal/app/node_runtime.go`、`internal/app/scalar_runtime.go`。直接测试只新增 `internal/app/frame_publication_r86as_test.go`，加本计划共5件；不改PRE2、mdx、render、时钟／作者事务、协议或全局表。D的PRE2 WarmClone消费链独立，不在本白名单。
+
+拟固定app七父，CPU／race各一遍，先完整实现中文检查点再执行、结果另存，不全包／整仓矩阵：
+
+- 新：`TestR86asFrameResultDirectoryAndRoots`，核双Resolver、nil／missing／单类、完整键／代、旧frame和reframe混合目录／共享body的Root与Owned等价。
+- 新：`TestR86asObservationAndMeasureAtomicity`，核观察全字段／错误与同次计量、失败保持原state／bundle。
+- 旧：`TestR46HostNodeHintHistoryAndConsumers`、`TestR46HostNodeHintAcceptanceAndRecovery`、`TestR34HostScalarOwnershipAndRecovery`、`TestR43HostGameRIBBScalarLifecycle`、`TestR13EffectsIntegerClockPauseWarmAndFrozenInput`。
+
+根统一同一个冻结bench入口 `BenchmarkR86asOrdinaryFramePublication`，经未变的publishEffectsForScope入口测固定128个普通Game Node／Scalar实例；合法源／owner／初始安装在计时外，只测连续暖帧发布，无PRE2／RIBB／磁盘或HTTP。夹具只从公开编译／安装链准备，不造伪result或放宽生产资格；新直接测试也依赖未变入口及Resolver，不依赖新目录具体类型，以便同一fixture在新HEAD叠旧三源overlay作before、当前三源作after。ReportAllocs并保实际输入规模，不推整帧／Private收益；若该合法夹具适配超出小范围，先报根缩减基准，不另造框架。
+
+工具仍沿既有full-off、原TEST／GOCACHE与根给本地modfile；当前未Go。性能复用1eb资料，后续真实新帧／编辑由根按实际源统一执行，未验证前不预填通过／帧率／时延改善。此计划只求减少同帧目录、中间值与重复计数，完整NodePose／Scalar／sample键、Doc／generation、精度、可见覆盖、旧frame／flight、失败原子性和更新节奏均为保留合同。
