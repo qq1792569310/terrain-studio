@@ -31,3 +31,11 @@
 根统一同一个冻结bench入口 `BenchmarkR86asOrdinaryFramePublication`，经未变的publishEffectsForScope入口测固定128个普通Game Node／Scalar实例；合法源／owner／初始安装在计时外，只测连续暖帧发布，无PRE2／RIBB／磁盘或HTTP。夹具只从公开编译／安装链准备，不造伪result或放宽生产资格；新直接测试也依赖未变入口及Resolver，不依赖新目录具体类型，以便同一fixture在新HEAD叠旧三源overlay作before、当前三源作after。ReportAllocs并保实际输入规模，不推整帧／Private收益；若该合法夹具适配超出小范围，先报根缩减基准，不另造框架。
 
 工具仍沿既有full-off、原TEST／GOCACHE与根给本地modfile；当前未Go。性能复用1eb资料，后续真实新帧／编辑由根按实际源统一执行，未验证前不预填通过／帧率／时延改善。此计划只求减少同帧目录、中间值与重复计数，完整NodePose／Scalar／sample键、Doc／generation、精度、可见覆盖、旧frame／flight、失败原子性和更新节奏均为保留合同。
+
+## 4. 2026-11-03实施检查点（待验）
+
+根已批准上述5件及七父预算。三源实现共享只读身份索引／独立结果列、Observation值返回、同次rootCount复用；保留旧reframe的map类型，根遍历同时识别两种载体。目录仍按原metadata逐实例保守上界和首分配frame quote覆盖：共享索引只持身份，Node／Scalar各列按自身cap保活；MDX的Owned访问者只计正文真实分配并集，不能把目录逻辑payload再冒充MDX正文或Go bucket费用，预算数字未调整。
+
+新两父从公开编码／Game编译和真实owner安装发布得到结果，覆盖单类nil、完整键／代、旧frame与只换Node的reframe持有关系；反射只观察通用持有形状，不依赖新目录类型。Owned expected另用公开MDX访问者构造同份根并集；失败发生在节点准备之后的标量定义校验，核全部候选state／bundle／时钟／RNG保原，另核工作区拒绝与释放。此CPU夹具不证明冷导入、GPU或HTTP编辑。
+
+ignored `tmp/r86as-frame-publication/bench/{frame_publication_bench_test.go,overlay.json}`冻结一个`BenchmarkR86asOrdinaryFramePublication`：128个合法普通实例，先编译／安装／首发，计时仅连续16ms逻辑时标的真实publishEffectsForScope及同owner成功回执，不含GPU、HTTP、磁盘或加载。bench供根以新HEAD叠旧三源作before、同fixture当前三源作after；本owner不运行。correctness脚本复用既有环境入口，仅七父CPU／race各一遍并编译此bench定义；实现检查点尚未执行正确性、性能或产品。

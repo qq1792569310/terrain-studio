@@ -32,6 +32,20 @@ type scalarResultBinding struct {
 }
 type frozenScalarResults map[render.ObjectID]scalarResultBinding
 
+type frozenScalarView struct {
+	index   *ordinaryResultIndex
+	results []*mdx.ClassicScalarResult
+}
+
+func (s frozenScalarView) ResolveClassicScalarResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.ClassicScalarResult, error) {
+	if s.index != nil {
+		if at, ok := s.index.objects[id]; ok && s.index.assets[at] == (playbackAsset{asset, source}) && s.results[at] != nil {
+			return s.results[at], nil
+		}
+	}
+	return nil, errors.New("标量对象代次或完整来源已过期")
+}
+
 func (s frozenScalarResults) ResolveClassicScalarResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.ClassicScalarResult, error) {
 	v, ok := s[id]
 	if !ok || v.asset != (playbackAsset{asset, source}) || v.result == nil {
@@ -237,16 +251,30 @@ func (d *effectDocument) scalarRootCount() (uint64, error) {
 				count++
 			}
 		}
-		if directory, ok := d.lastBundle.input.ScalarResults.(frozenScalarResults); ok {
+		switch directory := d.lastBundle.input.ScalarResults.(type) {
+		case frozenScalarResults:
 			for _, value := range directory {
 				if value.result != nil {
 					count++
 				}
 			}
+		case frozenScalarView:
+			for _, result := range directory.results {
+				if result != nil {
+					count++
+				}
+			}
 		}
-		if directory, ok := d.lastBundle.input.NodePoses.(frozenNodePoses); ok {
+		switch directory := d.lastBundle.input.NodePoses.(type) {
+		case frozenNodePoses:
 			for _, value := range directory {
 				if d.assets[value.asset].Ribbon == nil && value.result != nil {
+					count++
+				}
+			}
+		case frozenNodePoseView:
+			for at, result := range directory.results {
+				if result != nil && d.assets[directory.index.assets[at]].Ribbon == nil {
 					count++
 				}
 			}
@@ -260,6 +288,10 @@ func (d *effectDocument) scalarRootWorkspace() (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
+	return scalarRootWorkspace(count)
+}
+
+func scalarRootWorkspace(count uint64) (uint64, error) {
 	return terrainMemoryBytes(terrainMemoryPart{count, 1024}, terrainMemoryPart{1, 4096})
 }
 
@@ -268,7 +300,7 @@ func (r *ProcessRuntime) measureScalarBytes(d *effectDocument) (uint64, error) {
 	if err != nil || count == 0 {
 		return 0, err
 	}
-	work, err := d.scalarRootWorkspace()
+	work, err := scalarRootWorkspace(count)
 	if err != nil {
 		return 0, err
 	}
@@ -277,12 +309,20 @@ func (r *ProcessRuntime) measureScalarBytes(d *effectDocument) (uint64, error) {
 		return 0, err
 	}
 	defer release()
-	return d.scalarOwnedBytes()
+	return d.scalarOwnedBytesForCount(count)
 }
 
 func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 	count, err := d.scalarRootCount()
-	if err != nil || count > uint64(^uint(0)>>1)/4 {
+	if err != nil {
+		return 0, mdx.ErrPRE2Budget
+	}
+	return d.scalarOwnedBytesForCount(count)
+}
+
+// 调用者在同次不变候选中已计数；根仍按原完整访问者与强身份去重。
+func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) {
+	if count > uint64(^uint(0)>>1)/4 {
 		return 0, mdx.ErrPRE2Budget
 	}
 	roots := make([]mdx.ClassicScalarBudgetRoot, 0, int(count))
@@ -311,10 +351,17 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 		}
 	}
 	if d.lastBundle != nil {
-		if directory, ok := d.lastBundle.input.ScalarResults.(frozenScalarResults); ok {
+		switch directory := d.lastBundle.input.ScalarResults.(type) {
+		case frozenScalarResults:
 			for _, value := range directory {
 				if value.result != nil {
 					roots = append(roots, mdx.ClassicScalarBudgetRoot{Result: value.result})
+				}
+			}
+		case frozenScalarView:
+			for _, result := range directory.results {
+				if result != nil {
+					roots = append(roots, mdx.ClassicScalarBudgetRoot{Result: result})
 				}
 			}
 		}
@@ -335,63 +382,66 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
 		return err
 	}
-	err = mdx.VisitClassicScalarAllocations(roots, visit)
+	err := mdx.VisitClassicScalarAllocations(roots, visit)
 	if err == nil {
 		err = mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), visit)
 	}
 	return total, err
 }
 
-func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicDefinition, stamp mdx.RibbonFrameStamp, pose uint64) (*ScalarObservation, error) {
-	if result == nil || definition == nil || result.Info().DefinitionKey != definition.Info().Key {
-		return nil, errors.New("标量观察缺少同完整定义的冻结结果")
+func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicDefinition, stamp mdx.RibbonFrameStamp, pose uint64) (ScalarObservation, error) {
+	if result == nil || definition == nil {
+		return ScalarObservation{}, errors.New("标量观察缺少同完整定义的冻结结果")
 	}
-	out := &ScalarObservation{Frame: stamp, LogicalPoseSerial: pose, Result: result.Info()}
+	info, source := result.Info(), definition.Info()
+	if info.DefinitionKey != source.Key {
+		return ScalarObservation{}, errors.New("标量观察缺少同完整定义的冻结结果")
+	}
+	out := ScalarObservation{Frame: stamp, LogicalPoseSerial: pose, Result: info}
 	var err error
-	if definition.Info().GeosetCount != 0 {
+	if source.GeosetCount != 0 {
 		out.HasGeoset = true
 		out.GeosetRawBits, out.GeosetAlpha, err = result.Geoset(0)
 		if err != nil {
-			return nil, err
+			return ScalarObservation{}, err
 		}
 	}
-	if definition.Info().LayerCount != 0 {
+	if source.LayerCount != 0 {
 		out.HasLayer = true
 		out.LayerRawBits, out.LayerAlpha, err = result.Layer(0)
 	}
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, frozenScalarResults, map[render.ObjectID]ScalarObservation, error) {
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, map[render.ObjectID]ScalarObservation, error) {
 	if len(states) == 0 {
-		return nil, nil, nil, nil
+		return nil, nil, nil
 	}
-	results := make(frozenScalarResults, len(states))
 	readout := make(map[render.ObjectID]ScalarObservation, len(states))
 	for id, before := range states {
 		anchor, exists := clock.objects[id]
 		if !exists || anchor.asset != before.asset {
-			return nil, nil, nil, errors.New("普通标量目录与同代clock来源不符")
+			return nil, nil, errors.New("普通标量目录与同代clock来源不符")
 		}
 		asset := d.assets[before.asset]
 		definition := gameScalarDefinition(asset)
 		if definition != nil && definition.Info().Key != before.fullKey {
-			return nil, nil, nil, errors.New("普通标量完整源策略改变")
+			return nil, nil, errors.New("普通标量完整源策略改变")
 		}
 		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
 		pub := objects[id].publication
 		if asset.Ribbon != nil && pub == nil {
-			return nil, nil, nil, errors.New("混合标量缺少本次实际publication")
+			return nil, nil, errors.New("混合标量缺少本次实际publication")
 		}
 		if pub != nil {
 			modelTime = pub.ClassicInput(before.opacity).Time
 			if gameNodeDefinition(asset) != nil {
 				before.nodeResult = pub.NodePose()
 				if before.nodeResult == nil {
-					return nil, nil, nil, errors.New("混合模型缺少本次共同节点结果")
+					return nil, nil, errors.New("混合模型缺少本次共同节点结果")
 				}
 			}
 		} else if before.anchor != anchor || before.globalRevision != clock.ribbonGlobalRevision {
@@ -404,7 +454,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		}
 		before.state, before.result, err = prepareScalar(definition, before.state, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: before.opacity, PreF: before.plainF, Publication: pub})
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
 		if pub == nil {
 			before.plainF = true
@@ -412,11 +462,11 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		before.poseSerial = stamp.PosePublishSerial
 		observation, err := scalarObservation(before.result, definition, stamp, before.poseSerial)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, err
 		}
-		states[id], results[id], readout[id] = before, scalarResultBinding{before.asset, before.result}, *observation
+		states[id], readout[id] = before, observation
 	}
-	return states, results, readout, nil
+	return states, readout, nil
 }
 
 func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64, opacity uint8) error {
@@ -444,7 +494,7 @@ func (d *effectDocument) shoreScalarReadout(chunks map[uint32][]effectModel, sta
 			if err != nil {
 				return out, err
 			}
-			out[family] = &ShoreScalarObservation{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, Scalar: *observation}
+			out[family] = &ShoreScalarObservation{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, Scalar: observation}
 		}
 	}
 	return out, nil
