@@ -196,6 +196,8 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		ui.refresh(time.Now())
 		if delay := ownerIdleDelay(state, swapchain.Pending || controller.OwnerFramePending()); delay > 0 {
 			time.Sleep(delay)
+		} else {
+			waitBootstrapIdle(ctx, host.Drawings.HasDrawings(), controller.BootstrapIdleWake)
 		}
 	}
 	startOwnerFrames(host.RunNextFrame, ownerThread, windows.GetCurrentThreadId, func() bool { return closed || host.Closing }, frame, func(err error) {
@@ -220,6 +222,24 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 		result = errors.Join(result, fmt.Errorf("创建原生窗口：%w", err))
 	}
 	return result
+}
+
+// 首维护未Ready且没有有效FW绘制时才等待；事件广播和关闭均可在16ms前早醒。
+func waitBootstrapIdle(ctx context.Context, hasDrawings bool, state func() (<-chan struct{}, bool)) {
+	if hasDrawings {
+		return
+	}
+	wake, pending := state()
+	if !pending {
+		return
+	}
+	timer := time.NewTimer(ownerIdleDelay(app.HostActive, true))
+	defer timer.Stop()
+	select {
+	case <-wake:
+	case <-ctx.Done():
+	case <-timer.C:
+	}
 }
 
 func bootstrapOwnerSwapchain(host *engine.Host, state app.HostLifecycle, gate *swapchainBootstrap, now time.Time) error {

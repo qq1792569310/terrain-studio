@@ -51,3 +51,11 @@ R86al actualsource f604f52（产品等价69ade14）加诊断映射的一次四ph
 工具从既有JSON发现，TEST_TELEMETRY_DIR与full-off、原GOCACHE／根给的 `tmp/perf-env/local.mod` 沿用；根分配新 `bin/0.17.52/verification/r86ao-*` 正确性槽，脚本日志只在当前工作树 `tmp/r86ao-bootstrap-idle/`（上限32MiB），不覆盖R86al原件。B不自行bench或产品run。根统一复用四phase计数／自然口径和既有HTTP局部编辑新帧入口，确认capture下降是否来自这个资格、scopeReady后原有效帧／编辑不退化；不预填TotalAlloc／Private／加载时间收益，不扩全仓、FW、FPS或GPU大矩阵。
 
 当前仅完成此施工计划及静态调用链核对；尚未实施或运行上述七主，等待根审定。
+
+## 2026-11-03：审定后的完整实现检查点（待验证）
+
+根已授权本计划三源、两夹具与七主定向CPU／race。新增getter在owner本轮Tick之后读取真实 `renderer.TerrainScopeReady()`，同锁核本代open／recover bootstrap、实际events和广播；普通帧不读scope。宿主原idle分支保持，只有未命中且FW无Drawings时才作新增有界等待，事件或ctx可早醒。两个生产发送入口都在实际入队之后同代短锁广播，原信用、旧代核验、安装reply和失败路径继续原逻辑。
+
+夹具范围经根明确审定更正：第4节原拟“公开准备路径获得未Ready scope”在app CPU层没有可达构造，零renderer公开scope为Ready，真实 `render.New` 需要GPUDevice。没有扩大render白名单、unsafe／反射塞gold或新增产品测试入口；就近私有locked谓词承载生产资格，冻结bool只核组合，getter传真实scope且不缓存。新app主重点核真实send／sendInstallation队列、捕获广播、当前／旧代、阻塞发送锁、reply失败和取消；public getter只核真实scopeReady立即排除。false-scope的真实renderer接线与实际收益仍由根新GPU诊断资格计数／空capture及scopeReady后的真帧、HTTP编辑验证，不能以布尔单测冒充。
+
+本检查点尚未运行七主CPU／race、产品、bench或GPU；根统一性能与集成结果待补。R86al的26件before工具维持冻结，没有提前生成after工具。
