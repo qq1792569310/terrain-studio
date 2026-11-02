@@ -113,7 +113,10 @@ func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSou
 	if uint64(len(body)) != size {
 		return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：已选成员尺寸在读取间改变", errSpecialSourceIdentity)
 	}
-	prior := i.source(name)
+	prior, known := i.sources[strings.ToLower(name)]
+	if !known {
+		prior = b.sourceBase[strings.ToLower(name)]
+	}
 	i.record(name, origin, body)
 	actual := i.source(name)
 	if prior.SHA256 != "" && prior != actual {

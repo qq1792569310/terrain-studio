@@ -1,6 +1,6 @@
 # R86ai 冷固定模型目录增量事务计划
 
-日期：2026-11-03。当前仅计划／规则检查点，根审定后才整批实现及定向自验；总体目标仍 active，状态只维护在[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+日期：2026-11-03。根已审定计划检查点 `dab7266`，整批授权本白名单实现及九父定向 CPU/race 自验，根集中性能／产品验收待做；总体目标仍 active，状态只维护在[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## 依据与边界
 
@@ -29,9 +29,9 @@
 
 ## 独立 worktree 与集中接纳
 
-- 当前仅本文、AGENTS 最小工作流适配、CONSTRUCTION 顶部三维护，独立中文提交供根审定；未授权产品／测试／Go／格式化。后续子代理只在本 worktree 写入、按批准父定向 correctness 自验和提交；不派生、不清理，根串行合并新 worktree。
+- 计划／规则三维护已独立提交并由根审定，当前完整白名单已授权；子代理只在本 worktree 写入、先交实现检查点，再按批准九父定向 correctness 自验并独立提交真实结果；不派生、不清理、不自行跑 bench／产品，根串行合并新 worktree。
 - 后续 Go 显式使用 `-modfile=tmp/perf-env/local.mod`，只读主树 Kaiju pin `7f68f14`；沿既有 TEST／off 全环境。工具／日志／样本在本 worktree tmp，cap128MiB；build work／EXE 在主树 `bin/0.17.52/verification/r86ai` 独立槽，不把运行 Doc workspace 放 bin。
 - 根统一：复用旧基础编辑 2 父8项各3×300ms 基线，组合后只跑对应后一轮；每 lane 必要实际路径 bench 同 fixture 前后各一次。旧基础项不冒带 TopologyCatalog 的编辑覆盖，不因一次噪声回滚组合。
 - 组合合主线后根一次 main-only 四阶段自然 allocs／Win 画像及原邻差 top，再停诊断／WaitForExit／精确清本轮 own base 后，一次正式 cold／reopen／far 新帧、Busy、三 PNG 和自然 Win；沿 af 观察入口，原图 Save0。建议仅补一次既有 HTTP 局部抬崖＋Undo 各成功新帧，核真实冷目录接纳后编辑可用及旧作者恢复；不扩 GUI／Save／KKWE。
 - 不新 CPU profile／堆／GPU 门／FPS 矩阵／全仓；结果不确定才定向追证。自然分配周转、Go live、Win Private 分述，旧正式 253／自然 11fec 各保来源，不预填新 source／速度／内存收益。
-- config 任何读写 stat／文件 hash 禁止；原图只读，保暂停旧 worktree、第三方／gitlink 和无关 nul。计划审定后再实施，整体目标未完成。
+- config 任何读写 stat／文件 hash 禁止；原图只读，保暂停旧 worktree、第三方／gitlink 和无关 nul。当前实现／自验获批不等于性能或产品验收完成，整体目标未完成。

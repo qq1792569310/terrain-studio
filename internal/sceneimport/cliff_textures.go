@@ -91,7 +91,11 @@ func compactGroundJPEG(raw []byte, sourceMip uint32) []byte {
 func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64, raw []byte, inputHeld uint64) (cliffLoadedTexture, uint64, error) {
 	ground := profile == "ground" || profile == "stock-ground"
 	object := cliffObjectIdentity(profile, normalizedResource(selected), sourceKey, flags)
-	if old, ok := b.objects[object]; ok {
+	old, known := b.objects[object]
+	if !known && b.prewarmBase != nil {
+		old, known = b.prewarmBase.objects[object]
+	}
+	if known {
 		b.budget.refund(charged)
 		return old, 0, nil
 	}
@@ -110,7 +114,11 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 		return cliffLoadedTexture{}, 0, cliffFailure("texture-register", request, selected, b.importer.source(selected), attempts, e)
 	}
 	var inputKept uint64
-	if _, ok := b.images[key]; ok {
+	_, known = b.images[key]
+	if !known && b.prewarmBase != nil {
+		_, known = b.prewarmBase.images[key]
+	}
+	if known {
 		b.budget.refund(charged)
 	} else {
 		b.budget.step("texture-register")
@@ -201,7 +209,11 @@ func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error)
 	locator := fmt.Sprintf("stock:%d/alpha3/argb:%08x", id, packed)
 	sourceKey := render.LogicalSourceKey(sha256.Sum256([]byte("native-stock/v1\x00" + locator)))
 	object := cliffObjectIdentity(profile, locator, sourceKey, flags)
-	if v, ok := b.objects[object]; ok {
+	v, known := b.objects[object]
+	if !known && b.prewarmBase != nil {
+		v, known = b.prewarmBase.objects[object]
+	}
+	if known {
 		return v, nil
 	}
 	if _, e := b.budget.rgba("stock-allocation", locator, 0, 8, 8); e != nil {
@@ -265,7 +277,11 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		}
 		sourceKey := b.importer.logicalSource("cliff-texture", candidate, candidate, decl)
 		object := cliffObjectIdentity(profile, normalizedResource(candidate), sourceKey, flags)
-		if old, ok := b.textureCache[object]; ok {
+		old, known := b.textureCache[object]
+		if !known && b.prewarmBase != nil {
+			old, known = b.prewarmBase.textureCache[object]
+		}
+		if known {
 			return old, nil
 		}
 		directoryBytes, e := cliffLevelDirectoryBytes(candidate, raw, ground)

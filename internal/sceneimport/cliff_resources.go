@@ -80,6 +80,8 @@ type cliffBuilder struct {
 	definitions       map[string]*mdx.TerrainSourceDefinition
 	surfaceBytes      uint64
 	surfaceNodes      uint32
+	// 单模型冷候选只向自有map写；父表在本次同步事务内只读。
+	prewarmBase *cliffBuilder
 }
 
 func newCliffBuilder(i *importer, p *Prepared, limit uint64) (*cliffBuilder, error) {
@@ -217,6 +219,9 @@ func (b *cliffBuilder) appendCliffModel(resources *cliff.Resources, request clif
 	source := b.importer.source(actual)
 	identity := fmt.Sprintf("%d/%s", format, source.SHA256)
 	definition, ok := b.definitions[identity]
+	if !ok && b.prewarmBase != nil {
+		definition, ok = b.prewarmBase.definitions[identity]
+	}
 	if !ok {
 		if uint64(len(data)) > b.budget.remaining {
 			return cliffFailure("source-input", request.RequestedPath, actual, source, attempts, &CliffBudgetError{"source-input", actual, uint64(len(data)), b.budget.remaining})

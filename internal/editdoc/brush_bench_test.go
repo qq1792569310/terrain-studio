@@ -31,3 +31,24 @@ func BenchmarkKKWEContinuousHeight(b *testing.B) {
 		})
 	}
 }
+
+// 复用公开Compile/Bind的真实拓扑目录；每op含局部抬崖、结束及Undo，冷建不计时。
+func BenchmarkTopologyCliffEditUndo(b *testing.B) {
+	d := r10Fixture(b, 17, 17, 8192, false)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		id := fmt.Sprintf("topology-%d", i)
+		r10Begin(b, d, id, CliffRaiseOne, 1)
+		change := r10Stamp(b, d, id, 1, 8, 8).Change
+		if change.Terrain == nil || len(change.Points) == 0 {
+			b.Fatal("局部抬崖未经过实际拓扑作者")
+		}
+		if _, err := d.EndBrush(command(d, id+"-end"), BrushEnd{StrokeID: id, LastSequence: 1}); err != nil {
+			b.Fatal(err)
+		}
+		if _, err := d.Undo(command(d, id+"-undo")); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
