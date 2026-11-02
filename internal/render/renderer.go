@@ -311,7 +311,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if e != nil {
 			return e
 		}
-		if input.modelTexturesTaken && t.Sampling == SamplingExistingModel && t.ModelSampler {
+		if input.modelTexturesTaken && (t.Sampling == SamplingExistingModel && t.ModelSampler || t.Sampling == SamplingNativeWater && !t.ModelSampler) {
 			if e = validateModelTextureLevels(levels, opts, t.modelJPEG != nil); e != nil {
 				return e
 			}

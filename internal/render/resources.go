@@ -231,7 +231,7 @@ func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]As
 	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: images})
 }
 
-// 只对目录中已有的可信模型纹理延迟登记；成功后保键并释放本 renderer 的正文引用。
+// 只对目录中已有的可信模型和水纹理延迟登记；成功后保键并释放本 renderer 的正文引用。
 func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error) {
 	ref, ok := r.scene.textures[key]
 	if !ok {
@@ -242,9 +242,16 @@ func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error
 	}
 	asset, ok := r.scene.sourceTextures[key]
 	if !ok || asset.Key != key {
-		return rendering.SceneResourceRef{}, fmt.Errorf("%w：模型纹理正文不存在", ErrInvalidInput)
+		return rendering.SceneResourceRef{}, fmt.Errorf("%w：纹理正文不存在", ErrInvalidInput)
 	}
-	levels, options, err := modelTextureOptions(asset)
+	levels := asset.Levels
+	var options rendering.TextureSamplerOptions
+	var err error
+	if asset.ModelSampler {
+		levels, options, err = modelTextureOptions(asset)
+	} else {
+		options, err = textureSampler(asset)
+	}
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}

@@ -661,6 +661,7 @@ func (d *decoder) consumeRestart(br *bitReader) error {
 func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockCol int) error {
 	c := sc.comp
 	var block [64]int32
+	var ac uint64
 
 	// 直流系数（差分编码）。
 	s, err := decodeHuffman(br, &d.htDC[sc.td])
@@ -706,6 +707,9 @@ func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockC
 		}
 		natural := zigzag[k]
 		block[natural] = extend(int32(v), size) * d.qt[c.tq].values[natural]
+		if block[natural] != 0 {
+			ac |= uint64(1) << uint(natural)
+		}
 		k++
 	}
 
@@ -713,7 +717,7 @@ func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockC
 	if blockRow >= c.blocksY || blockCol >= c.blocksX {
 		return nil
 	}
-	idct(&block)
+	idct(&block, ac)
 	// 块缓冲按“块对齐的整幅平面”存放，每行跨度是 blocksX*8，
 	// 这样 planeSamples 只需裁剪行尾与末尾多余行。
 	stride := c.blocksX * 8
@@ -753,16 +757,9 @@ func init() {
 	}
 }
 
-// idct 做二维 8x8 反离散余弦变换（可分离两趟），结果就地写回 block。
-func idct(block *[64]int32) {
-	onlyDC := true
-	for _, value := range block[1:] {
-		if value != 0 {
-			onlyDC = false
-			break
-		}
-	}
-	if onlyDC {
+// idct 做二维 8x8 反离散余弦变换；ac 只标记反量化后非零的自然序交流系数。
+func idct(block *[64]int32, ac uint64) {
+	if ac == 0 {
 		value := int32(math.Round(idctWeights[0][0] * (idctWeights[0][0] * float64(block[0]))))
 		for i := range block {
 			block[i] = value
@@ -773,6 +770,14 @@ func idct(block *[64]int32) {
 	var tmp [8][8]float64
 	// 行变换。
 	for y := 0; y < 8; y++ {
+		if ac&(uint64(0xfe)<<uint(y*8)) == 0 {
+			// 零交流行的八个输出相同，保留原首项乘法，不重排其余行的乘加。
+			value := idctWeights[0][0] * float64(block[y*8])
+			for x := 0; x < 8; x++ {
+				tmp[x][y] = value
+			}
+			continue
+		}
 		var row [8]float64
 		for u := range row {
 			row[u] = float64(block[y*8+u])
@@ -782,6 +787,16 @@ func idct(block *[64]int32) {
 		}
 	}
 	// 列变换。
+	if ac>>8 == 0 {
+		// 仅第零频率行非零时，每列只需舍入一次，再广播到原八行。
+		for x := 0; x < 8; x++ {
+			value := int32(math.Round(idctWeights[0][0] * tmp[x][0]))
+			for y := 0; y < 8; y++ {
+				block[y*8+x] = value
+			}
+		}
+		return
+	}
 	for x := 0; x < 8; x++ {
 		for y := 0; y < 8; y++ {
 			block[y*8+x] = int32(math.Round(idctDot(&idctWeights[y], &tmp[x])))

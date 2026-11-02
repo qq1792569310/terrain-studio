@@ -61,6 +61,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86q](R86q-LOAD-CACHE-PLAN.md)只在一次Prepare／nested-fork内复用成功未替代纹理请求；命中保本次取消检查、modelRead元数据预扣及modelStage.sources胜出来源，并重算当前LogicalSource，完整asset及私有JPEG源仍归i.textures。新cache随原fork复制／接纳，nested或外层失败整体退回来源／信用状态；失败及替代不cache，最后模型请求完成后清除，不进Prepared／sceneCold，新的Prepare重新解析。作者／历史／Save写集／原包保护／clock／recover／lease不变，不跨Open缓存、不改FW或首用错误链。
 
+[R86t](R86t-RESOURCE-COMPOSE-PLAN.md)仅给既有Take中的可信原生水纹理增加首用登记，目录／mip／像素旧别名只读范围不扩；冷水asset／完整mip校验与普通未Take Open隔离保持。实际冻结水帧沿sceneTexture取得有效ref后提交，不推进水相位或替换资源身份；首次FW登记错误沿RecoverRequired／同Doc恢复，旧flight与lease继续保活。作者／历史／原包保护／Save写集及clock合同不变，JPEG内部稀疏计算不引入保存或公共接口变化。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

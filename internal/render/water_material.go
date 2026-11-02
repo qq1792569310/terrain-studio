@@ -74,9 +74,9 @@ func (r *Renderer) appendWaterRun(pass *rendering.ScenePassPacket, page *modelPa
 	if err != nil {
 		return err
 	}
-	image, ok := r.scene.textures[d.texture]
-	if !ok {
-		return fmt.Errorf("%w：冻结水槽无GPU目录", ErrInvalidInput)
+	image, err := r.sceneTexture(d.texture)
+	if err != nil {
+		return err
 	}
 	if page.waterBindings == nil {
 		page.waterBindings = make(map[waterBindingKey]rendering.SceneResourceRef)

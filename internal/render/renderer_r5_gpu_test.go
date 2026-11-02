@@ -333,7 +333,7 @@ func (s *r5GPUSide) delayed(t *testing.T, previous v3.CaptureResult) {
 }
 
 func TestR5WaterActualVulkanCompositeAndLifetime(t *testing.T) {
-	input := r5GPUInput(2, 128, 192)
+	input := v3.TakeSceneModelTextures(r5GPUInput(2, 128, 192))
 	h := startGPUScene(t, input)
 	s := &r5GPUSide{h: h, phase: input.Water.Phase, flights: map[uint32]int{}}
 	s.phase.Types = append([]v3.WaterPhaseState(nil), s.phase.Types...)

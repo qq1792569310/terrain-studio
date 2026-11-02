@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
+	"kaijuengine.com/rendering/gpu_types"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -57,6 +59,162 @@ func (s *r5ResolvedTimes) ResolveClassicTime(id ObjectID, key AssetKey) (mdx.Cla
 }
 
 func TestR5WaterAtomicFrameAndOwnership(t *testing.T) {
+	t.Run("可信水帧按冻结槽首用并保留旧页", func(t *testing.T) {
+		input := r5Scene(9, true)
+		firstKey := input.Water.Definitions[0].Frames[0].Texture
+		secondKey := input.Water.Definitions[0].Frames[1].Texture
+		input.Textures[len(input.Textures)-2].Levels = []rendering.TextureMipRGBA{
+			{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{180, 80, 40, 128}, 16)},
+			{Width: 2, Height: 2, Pixels: bytes.Repeat([]byte{90, 40, 20, 64}, 4)},
+			{Width: 1, Height: 1, Pixels: []byte{45, 20, 10, 32}},
+		}
+		firstLevels := input.Textures[len(input.Textures)-2].Levels
+		input = TakeSceneModelTextures(input)
+		r, owner := r86oOpen(t, input)
+		other, otherOwner := r86oOpen(t, input)
+		for _, key := range []AssetKey{firstKey, secondKey} {
+			if r.scene.textures[key].Valid() || other.scene.textures[key].Valid() || len(owner.calls[r86oName(key)]) != 0 || len(otherOwner.calls[r86oName(key)]) != 0 || len(r.scene.sourceTextures[key].Levels) == 0 {
+				t.Fatal("未使用的可信水帧已登记或丢失来源", key)
+			}
+		}
+		r5Prepare(t, r, input, input.Water.Phase)
+		first := r5Packet(t, r)
+		firstRef := r.scene.textures[firstKey]
+		calls := owner.calls[r86oName(firstKey)]
+		if r.Status().Water.QueueAccepted == 0 || !firstRef.Valid() || len(calls) != 1 || len(owner.calls[r86oName(secondKey)]) != 0 || r.scene.textures[secondKey].Valid() || r.scene.sourceTextures[firstKey].Levels != nil || len(other.scene.sourceTextures[firstKey].Levels) == 0 {
+			t.Fatal("首帧没有只登记实际水槽或改变了另一owner")
+		}
+		wantSampler := rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear, RepeatU: true, RepeatV: true}
+		if !reflect.DeepEqual(calls[0].levels, firstLevels) || calls[0].sampler != wantSampler {
+			t.Fatal("水帧原多级正文或采样选项变化", calls[0])
+		}
+		oldRuns := append([]rendering.SceneDrawRun(nil), first.Passes[0].Runs...)
+		phase := input.Water.Phase
+		phase.Types = append([]WaterPhaseState(nil), phase.Types...)
+		phase.Types[0].UpdateSerial++
+		phase.Types[0].TextureIndex = 1
+		r5Prepare(t, r, input, phase)
+		second := r5Packet(t, r)
+		secondRef := r.scene.textures[secondKey]
+		if !secondRef.Valid() || len(owner.calls[r86oName(firstKey)]) != 1 || len(owner.calls[r86oName(secondKey)]) != 1 || !reflect.DeepEqual(owner.calls[r86oName(secondKey)][0].levels, input.Textures[len(input.Textures)-1].Levels) || r.scene.sourceTextures[secondKey].Levels != nil || !reflect.DeepEqual(first.Passes[0].Runs, oldRuns) {
+			t.Fatal("切帧未登记新槽、重复登记或改写旧包")
+		}
+		var firstBound, secondBound bool
+		for _, binding := range owner.bindings {
+			if len(binding.Images) == 1 && binding.Images[0].Binding == 1 {
+				firstBound = firstBound || binding.Images[0].Image == firstRef
+				secondBound = secondBound || binding.Images[0].Image == secondRef
+			}
+		}
+		if !firstBound || !secondBound {
+			t.Fatal("实际水绑定没有消费两个有效帧引用")
+		}
+		if _, retired := owner.retired[firstRef]; retired {
+			t.Fatal("旧页仍持有时退休了首帧纹理")
+		}
+		r86oCheckBindings(t, owner)
+		r86oFinish(r, first)
+		r86oFinish(r, second)
+	})
+
+	t.Run("普通Open隔离与水mip冷校验", func(t *testing.T) {
+		input := r5Scene(9, true)
+		firstKey := input.Water.Definitions[0].Frames[0].Texture
+		secondKey := input.Water.Definitions[0].Frames[1].Texture
+		r, owner := r86oOpen(t, input)
+		if !r.scene.textures[firstKey].Valid() || !r.scene.textures[secondKey].Valid() || len(owner.calls[r86oName(firstKey)]) != 1 || len(owner.calls[r86oName(secondKey)]) != 1 {
+			t.Fatal("普通Open未完整登记水帧")
+		}
+		input.Textures[len(input.Textures)-2].Levels[0].Pixels[0] = 1
+		if owner.calls[r86oName(firstKey)][0].levels[0].Pixels[0] != 180 {
+			t.Fatal("普通Open后的调用方写入改变已登记水帧")
+		}
+		t.Run("原NULL槽保持原采样", func(t *testing.T) {
+			source := r5Scene(9, true)
+			source.Water.Definitions[0].Frames[0].Profile = WaterSlotNullFallbackV2
+			asset := &source.Textures[len(source.Textures)-2]
+			asset.NativeSamplerFlags = 1
+			asset.Levels = []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: bytes.Repeat([]byte{0, 0, 192, 64}, 64)}}
+			r5RefreshSource(source.Water)
+			source = TakeSceneModelTextures(source)
+			candidate, candidateOwner := r86oOpen(t, source)
+			r5Prepare(t, candidate, source, source.Water.Phase)
+			packet := r5Packet(t, candidate)
+			calls := candidateOwner.calls[r86oName(firstKey)]
+			want := rendering.TextureSamplerOptions{MinFilter: gpu_types.FilterLinear, MagFilter: gpu_types.FilterLinear}
+			if len(calls) != 1 || calls[0].sampler != want || !reflect.DeepEqual(calls[0].levels, asset.Levels) {
+				t.Fatal("NULL水槽首用改变原像素或采样")
+			}
+			r86oFinish(candidate, packet)
+		})
+		for name, levels := range map[string][]rendering.TextureMipRGBA{
+			"像素长度": {{Width: 2, Height: 2, Pixels: make([]byte, 15)}},
+			"级尺寸":  {{Width: 4, Height: 4, Pixels: make([]byte, 64)}, {Width: 3, Height: 2, Pixels: make([]byte, 24)}},
+			"重复末级": {{Width: 1, Height: 1, Pixels: make([]byte, 4)}, {Width: 1, Height: 1, Pixels: make([]byte, 4)}},
+		} {
+			t.Run(name, func(t *testing.T) {
+				bad := r5Scene(9, true)
+				bad.Textures[len(bad.Textures)-2].Levels = levels
+				candidate, failingOwner := r86oNewRenderer(t)
+				if err := candidate.Open(TakeSceneModelTextures(bad)); err == nil || len(failingOwner.calls[r86oName(firstKey)]) != 0 {
+					t.Fatal("坏水mip未在冷Open拒绝", err)
+				}
+			})
+		}
+	})
+
+	t.Run("水首用失败保旧包并同文档恢复", func(t *testing.T) {
+		input := TakeSceneModelTextures(r5Scene(9, true))
+		firstKey := input.Water.Definitions[0].Frames[0].Texture
+		secondKey := input.Water.Definitions[0].Frames[1].Texture
+		r, owner := r86oOpen(t, input)
+		r5Prepare(t, r, input, input.Water.Phase)
+		first := r5Packet(t, r)
+		defer first.Lease.Release()
+		firstRef := r.scene.textures[firstKey]
+		completeTestFrame(r, first)
+		presentTestFrame(r, first)
+		previous := *r.Status().LastPresented
+		phase := input.Water.Phase
+		phase.Types = append([]WaterPhaseState(nil), phase.Types...)
+		phase.Types[0].UpdateSerial++
+		phase.Types[0].TextureIndex = 1
+		r5Prepare(t, r, input, phase)
+		failedHash := r.modelFrame.water.hash
+		owner.failName = r86oName(secondKey)
+		packets, err := r.CaptureSceneFrame(engine.RenderFrame{Width: int32(r.view.Width), Height: int32(r.view.Height)})
+		if !errors.Is(err, r86oTextureFailure) || len(packets) != 0 || r.Status().LastError == nil || !r.Status().LastError.RecoverRequired || r.scene.textures[secondKey].Valid() || len(r.scene.sourceTextures[secondKey].Levels) == 0 || *r.Status().LastPresented != previous {
+			t.Fatal("水首用失败未保来源或进入原恢复路径", err)
+		}
+		if _, retired := owner.retired[firstRef]; retired || !firstRef.Valid() {
+			t.Fatal("水首用失败破坏已提交旧帧")
+		}
+		model, err := r.ExportModelState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		shadow, err := r.ExportFixedShadowState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		recovery := input
+		recovery.ModelRecovery, recovery.FixedShadowState = model, &shadow
+		water := *input.Water
+		water.Phase = phase
+		recovery.Water = &water
+		recovered, recoveredOwner := r86oOpen(t, recovery)
+		if recovered.scene.textures[secondKey].Valid() || len(recoveredOwner.calls[r86oName(secondKey)]) != 0 {
+			t.Fatal("同文档恢复提前登记未消费水帧")
+		}
+		r5Prepare(t, recovered, recovery, phase)
+		packet := r5Packet(t, recovered)
+		if !recovered.scene.textures[secondKey].Valid() || len(recoveredOwner.calls[r86oName(secondKey)]) != 1 || !reflect.DeepEqual(recoveredOwner.calls[r86oName(secondKey)][0].levels, input.Textures[len(input.Textures)-1].Levels) || recovered.modelFrame.water.hash != failedHash || !reflect.DeepEqual(recovered.scene.water.lastPhase, phase.Types) {
+			t.Fatal("同文档恢复没有保持相位并按槽首用")
+		}
+		r86oCheckBindings(t, recoveredOwner)
+		r86oFinish(recovered, packet)
+	})
+
 	s := r5Scene(9, true)
 	r, _ := r4Open(t, s)
 	defer r.Close()
