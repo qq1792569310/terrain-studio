@@ -139,10 +139,10 @@ type TextureAsset struct {
 	// 经典模型显式消费最终Gx标志；地表和shade仍走各自原profile。
 	ModelSampler       bool
 	NativeSamplerFlags uint32
-	modelJPEG          *modelJPEGSource
+	modelBLP1          *modelBLP1Source
 }
 
-type modelJPEGSource struct {
+type modelBLP1Source struct {
 	encoded         []byte
 	decodeWorkspace uint64
 	sourceMip       uint32
@@ -152,15 +152,15 @@ type modelJPEGSource struct {
 	ground          bool
 }
 
-// TakeModelJPEGTexture 接收已完整解码验证并计算原 Key 的模型 BLP1 JPEG。
+// TakeModelBLP1Texture 接收已完整解码验证并计算原 Key 的模型 BLP1 JPEG 或调色板纹理。
 // 调用后 encoded 的所有别名均只读；新描述符不修改原 Levels 或像素。
-func TakeModelJPEGTexture(asset TextureAsset, encoded []byte, decodeWorkspace uint64) TextureAsset {
+func TakeModelBLP1Texture(asset TextureAsset, encoded []byte, decodeWorkspace uint64) TextureAsset {
 	levels := make([]rendering.TextureMipRGBA, len(asset.Levels))
 	for i, level := range asset.Levels {
 		levels[i] = rendering.TextureMipRGBA{Width: level.Width, Height: level.Height}
 	}
 	asset.Levels = levels
-	asset.modelJPEG = &modelJPEGSource{encoded: encoded, decodeWorkspace: decodeWorkspace}
+	asset.modelBLP1 = &modelBLP1Source{encoded: encoded, decodeWorkspace: decodeWorkspace}
 	return asset
 }
 
@@ -169,28 +169,28 @@ func TakeModelJPEGTexture(asset TextureAsset, encoded []byte, decodeWorkspace ui
 func TakeGroundJPEGTexture(asset TextureAsset, encoded []byte, sourceMip uint32, decodeWorkspace uint64) TextureAsset {
 	base := groundTextureBaseDigest(asset)
 	level := asset.Levels[0]
-	asset = TakeModelJPEGTexture(asset, encoded, decodeWorkspace)
-	asset.modelJPEG.sourceMip = sourceMip
-	asset.modelJPEG.groundBase = base
-	asset.modelJPEG.groundWidth, asset.modelJPEG.groundHeight = level.Width, level.Height
-	asset.modelJPEG.ground = true
+	asset = TakeModelBLP1Texture(asset, encoded, decodeWorkspace)
+	asset.modelBLP1.sourceMip = sourceMip
+	asset.modelBLP1.groundBase = base
+	asset.modelBLP1.groundWidth, asset.modelBLP1.groundHeight = level.Width, level.Height
+	asset.modelBLP1.ground = true
 	return asset
 }
 
-// ModelJPEGAllocation 返回编码源的身份和实际持有字节，不暴露可写正文。
-func (asset TextureAsset) ModelJPEGAllocation() (identity any, bytes uint64) {
-	if asset.modelJPEG == nil {
+// ModelBLP1Allocation 返回编码源的身份和实际持有字节，不暴露可写正文。
+func (asset TextureAsset) ModelBLP1Allocation() (identity any, bytes uint64) {
+	if asset.modelBLP1 == nil {
 		return nil, 0
 	}
-	return asset.modelJPEG, uint64(unsafe.Sizeof(modelJPEGSource{})) + uint64(cap(asset.modelJPEG.encoded))
+	return asset.modelBLP1, uint64(unsafe.Sizeof(modelBLP1Source{})) + uint64(cap(asset.modelBLP1.encoded))
 }
 
-// ModelJPEGDecodeWorkspace 返回该源预留的解码工作区字节。
-func (asset TextureAsset) ModelJPEGDecodeWorkspace() uint64 {
-	if asset.modelJPEG == nil {
+// ModelBLP1DecodeWorkspace 返回该源预留的解码工作区字节。
+func (asset TextureAsset) ModelBLP1DecodeWorkspace() uint64 {
+	if asset.modelBLP1 == nil {
 		return 0
 	}
-	return asset.modelJPEG.decodeWorkspace
+	return asset.modelBLP1.decodeWorkspace
 }
 
 // WeatherTextureBinding 是同一次资源准备所拥有的原级纹理；质量与出生倍率分开。

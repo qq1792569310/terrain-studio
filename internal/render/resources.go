@@ -255,7 +255,7 @@ func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}
-	levels, err = decodeModelJPEGLevels(asset, levels)
+	levels, err = decodeModelBLP1Levels(asset, levels)
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}
@@ -336,7 +336,7 @@ func (p *shadowPatch) stageBinding(r *Renderer, keys [4]AssetKey, pipeline rende
 		if _, covered := p.textures[keys[0]]; !covered {
 			ref, exists := r.scene.textures[keys[0]]
 			asset, found := r.scene.sourceTextures[keys[0]]
-			if exists && !ref.Valid() && found && asset.Key == keys[0] && asset.Sampling == SamplingNativeGroundSingleLevel && !asset.ModelSampler && asset.modelJPEG != nil && asset.modelJPEG.ground {
+			if exists && !ref.Valid() && found && asset.Key == keys[0] && asset.Sampling == SamplingNativeGroundSingleLevel && !asset.ModelSampler && asset.modelBLP1 != nil && asset.modelBLP1.ground {
 				return nil
 			}
 		}

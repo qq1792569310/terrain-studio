@@ -78,9 +78,9 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 					t.Fatal("紧凑峰值不足新增失败或合法源未接纳", err)
 				}
 				asset := b.importer.textures[loaded.texture]
-				identity, sourceBytes := asset.ModelJPEGAllocation()
-				whole := render.TakeGroundJPEGTexture(render.TextureAsset{Levels: levels}, tc.raw, 0, asset.ModelJPEGDecodeWorkspace())
-				_, wantBytes := whole.ModelJPEGAllocation()
+				identity, sourceBytes := asset.ModelBLP1Allocation()
+				whole := render.TakeGroundJPEGTexture(render.TextureAsset{Levels: levels}, tc.raw, 0, asset.ModelBLP1DecodeWorkspace())
+				_, wantBytes := whole.ModelBLP1Allocation()
 				wantKept, quote := min(tc.held, uint64(cap(tc.raw))), metadata
 				if tc.compact {
 					wantBytes = wantBytes - uint64(cap(tc.raw)) + compactBytes
@@ -124,7 +124,7 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 			}
 			b.budget.refund(held - kept)
 			asset := b.importer.textures[loaded.texture]
-			identity, sourceBytes := asset.ModelJPEGAllocation()
+			identity, sourceBytes := asset.ModelBLP1Allocation()
 			actual := sourceBytes + uint64(cap(asset.Levels))*descriptor
 			if identity == nil || b.budget.limit-b.budget.remaining != register+actual || actual >= pixels || asset.Levels[0].Pixels != nil {
 				t.Fatal("raw双扣、无账保留或未兑现实际元数据", held, b.budget.limit-b.budget.remaining, register+actual)
@@ -152,7 +152,7 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 			_ = b.budget.reserve("夹具已付选中RGBA", "ground.blp", pixels)
 			loaded, kept, err := b.registerTexture("ground", "ground.blp", "ground.blp", 0, render.LogicalSourceKey{1}, levels, sources, nil, pixels, padded, 0)
 			asset := b.importer.textures[loaded.texture]
-			identity, sourceBytes := asset.ModelJPEGAllocation()
+			identity, sourceBytes := asset.ModelBLP1Allocation()
 			if err != nil || kept != 0 || (identity != nil) != (delta < 0) {
 				t.Fatal("严格经济边界未按真实cap和256上界判断", delta, err)
 			}
@@ -175,7 +175,7 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 			t.Fatal(err)
 		}
 		asset := b.importer.textures[loaded.texture]
-		identity, sourceBytes := asset.ModelJPEGAllocation()
+		identity, sourceBytes := asset.ModelBLP1Allocation()
 		directory, err := cliffLevelDirectoryBytes("ground.blp", raw, true)
 		if err != nil {
 			t.Fatal(err)
@@ -193,7 +193,7 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 		}
 		before = b.budget.remaining
 		alias, err := b.texture("alias", 0, true)
-		aliasID, _ := b.importer.textures[alias.texture].ModelJPEGAllocation()
+		aliasID, _ := b.importer.textures[alias.texture].ModelBLP1Allocation()
 		aliasDirectory, _ := cliffLevelDirectoryBytes("alias.blp", raw, true)
 		aliasRequest := uint64(384 + len("alias")*3)
 		aliasRegister := uint64(160 + len("alias") + len("alias.blp") + 80 + 2*112)
@@ -208,7 +208,7 @@ func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
 		}
 		fb.budget.fixedInputs = true
 		candidate, err := fb.texture("ground", 0, true)
-		candidateID, _ := fi.textures[candidate.texture].ModelJPEGAllocation()
+		candidateID, _ := fi.textures[candidate.texture].ModelBLP1Allocation()
 		if err != nil || candidateID == nil {
 			t.Fatal("私有fork未到达编码移交", err)
 		}

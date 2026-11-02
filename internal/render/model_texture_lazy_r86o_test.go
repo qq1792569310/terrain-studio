@@ -125,6 +125,43 @@ func r86pJPEGFixture(t *testing.T, flags uint32) (TextureAsset, []byte) {
 	return asset, raw
 }
 
+// 调色板与各级 alpha 使用独立字面像素，不从解码结果回填期望。
+func r86zPaletteFixture(t *testing.T, flags uint32) (TextureAsset, []byte) {
+	t.Helper()
+	raw := make([]byte, 156+1024)
+	copy(raw, "BLP1")
+	binary.LittleEndian.PutUint32(raw[4:], 1)
+	binary.LittleEndian.PutUint32(raw[8:], 8)
+	binary.LittleEndian.PutUint32(raw[12:], 4)
+	binary.LittleEndian.PutUint32(raw[16:], 4)
+	binary.LittleEndian.PutUint32(raw[24:], 1)
+	copy(raw[156+4:], []byte{56, 34, 12, 0, 123, 90, 78, 0, 178, 201, 234, 0})
+	levels := []struct {
+		size           uint32
+		indices, alpha []byte
+		pixels         []byte
+	}{
+		{4, bytes.Repeat([]byte{1, 2, 3, 1}, 4), bytes.Repeat([]byte{0, 85, 170, 255}, 4), bytes.Repeat([]byte{12, 34, 56, 0, 78, 90, 123, 85, 234, 201, 178, 170, 12, 34, 56, 255}, 4)},
+		{2, []byte{3, 1, 2, 3}, []byte{255, 127, 63, 0}, []byte{234, 201, 178, 255, 12, 34, 56, 127, 78, 90, 123, 63, 234, 201, 178, 0}},
+		{1, []byte{2}, []byte{17}, []byte{78, 90, 123, 17}},
+	}
+	asset := TextureAsset{Key: AssetKey{2}, ModelSampler: true, NativeSamplerFlags: flags}
+	for i, level := range levels {
+		binary.LittleEndian.PutUint32(raw[28+4*i:], uint32(len(raw)))
+		binary.LittleEndian.PutUint32(raw[92+4*i:], uint32(len(level.indices)+len(level.alpha)))
+		raw = append(raw, level.indices...)
+		raw = append(raw, level.alpha...)
+		asset.Levels = append(asset.Levels, rendering.TextureMipRGBA{Width: level.size, Height: level.size, Pixels: level.pixels})
+	}
+	for i, level := range asset.Levels {
+		got, err := blp.DecodeNativeMip(raw, i)
+		if err != nil || got.Width != int(level.Width) || got.Height != int(level.Height) || !bytes.Equal(got.Pix, level.Pixels) {
+			t.Fatal("调色板夹具与独立像素不符", i, got, err)
+		}
+	}
+	return asset, raw
+}
+
 func r86pCheckTextureCall(t *testing.T, call r86oTextureCall, original TextureAsset) {
 	t.Helper()
 	flags := original.NativeSamplerFlags
@@ -133,12 +170,12 @@ func r86pCheckTextureCall(t *testing.T, call r86oTextureCall, original TextureAs
 		wantCount = 1
 	}
 	if len(call.levels) != wantCount {
-		t.Fatal("JPEG 实选级数不同", flags, len(call.levels), wantCount)
+		t.Fatal("纹理实选级数不同", flags, len(call.levels), wantCount)
 	}
 	for i, got := range call.levels {
 		want := original.Levels[i]
 		if got.Width != want.Width || got.Height != want.Height || !bytes.Equal(got.Pixels, want.Pixels) {
-			t.Fatal("JPEG 实选级像素不同", flags, i, got.Width, got.Height)
+			t.Fatal("纹理实选级像素不同", flags, i, got.Width, got.Height)
 		}
 	}
 	filter := gpu_types.FilterLinear
@@ -146,7 +183,7 @@ func r86pCheckTextureCall(t *testing.T, call r86oTextureCall, original TextureAs
 		filter = gpu_types.FilterNearest
 	}
 	if call.sampler.MinFilter != filter || call.sampler.MagFilter != filter || call.sampler.MipmapLinear != (flags&3 == 3) || call.sampler.RepeatU != (flags&4 != 0) || call.sampler.RepeatV != (flags&8 != 0) {
-		t.Fatal("JPEG 原采样标志不同", flags, call.sampler)
+		t.Fatal("纹理原采样标志不同", flags, call.sampler)
 	}
 }
 
@@ -181,8 +218,8 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 					t.Fatal("普通RGBA流式身份与旧字节不同", got, key)
 				}
 				source := TakeGroundJPEGTexture(plain, raw, uint32(mip), 8192)
-				identity, owned := source.ModelJPEGAllocation()
-				if source.Key != key || identity == nil || owned != uint64(cap(raw))+uint64(unsafe.Sizeof(modelJPEGSource{})) || source.ModelJPEGDecodeWorkspace() != 8192 || len(source.Levels) != 1 || source.Levels[0].Pixels != nil || source.Levels[0].Width != level.Width || source.Levels[0].Height != level.Height || &source.Levels[0] == &plain.Levels[0] {
+				identity, owned := source.ModelBLP1Allocation()
+				if source.Key != key || identity == nil || owned != uint64(cap(raw))+uint64(unsafe.Sizeof(modelBLP1Source{})) || source.ModelBLP1DecodeWorkspace() != 8192 || len(source.Levels) != 1 || source.Levels[0].Pixels != nil || source.Levels[0].Width != level.Width || source.Levels[0].Height != level.Height || &source.Levels[0] == &plain.Levels[0] {
 					t.Fatal("地表编码源身份、描述符或所有权不同")
 				}
 				if got := terrainMaterialTextureKey(source, ground, profile); got != key {
@@ -217,7 +254,7 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 					}
 					r, owner := r86oOpen(t, input)
 					if take {
-						if r.scene.textures[key].Valid() || len(owner.calls[r86oName(key)]) != 0 || r.scene.sourceTextures[key].modelJPEG == nil {
+						if r.scene.textures[key].Valid() || len(owner.calls[r86oName(key)]) != 0 || r.scene.sourceTextures[key].modelBLP1 == nil {
 							t.Fatal("移交地表在实际draw前登记或丢失来源")
 						}
 						packet := testFrame(t, r)
@@ -242,14 +279,14 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 
 	t.Run("JPEG 编码源和普通 Open", func(t *testing.T) {
 		original, raw := r86pJPEGFixture(t, 3)
-		if identity, n := original.ModelJPEGAllocation(); identity != nil || n != 0 || original.ModelJPEGDecodeWorkspace() != 0 {
+		if identity, n := original.ModelBLP1Allocation(); identity != nil || n != 0 || original.ModelBLP1DecodeWorkspace() != 0 {
 			t.Fatal("普通纹理意外携带 JPEG 源")
 		}
-		source := TakeModelJPEGTexture(original, raw, 12345)
-		identity, n := source.ModelJPEGAllocation()
+		source := TakeModelBLP1Texture(original, raw, 12345)
+		identity, n := source.ModelBLP1Allocation()
 		copySource := source
-		copyIdentity, copyBytes := copySource.ModelJPEGAllocation()
-		if identity == nil || identity != copyIdentity || n != copyBytes || n != uint64(cap(raw))+uint64(unsafe.Sizeof(modelJPEGSource{})) || source.ModelJPEGDecodeWorkspace() != 12345 {
+		copyIdentity, copyBytes := copySource.ModelBLP1Allocation()
+		if identity == nil || identity != copyIdentity || n != copyBytes || n != uint64(cap(raw))+uint64(unsafe.Sizeof(modelBLP1Source{})) || source.ModelBLP1DecodeWorkspace() != 12345 {
 			t.Fatal("编码源身份、实际字节或工作区不符", n)
 		}
 		if source.Key != original.Key || source.NativeSamplerFlags != original.NativeSamplerFlags || &source.Levels[0] == &original.Levels[0] {
@@ -265,7 +302,7 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 		input.Models[0].Textures[0].NativeSamplerFlags = original.NativeSamplerFlags
 		r, owner := r86oOpen(t, input)
 		calls := owner.calls[r86oName(original.Key)]
-		if len(calls) != 1 || !r.scene.textures[original.Key].Valid() || r.scene.sourceTextures[original.Key].modelJPEG != nil {
+		if len(calls) != 1 || !r.scene.textures[original.Key].Valid() || r.scene.sourceTextures[original.Key].modelBLP1 != nil {
 			t.Fatal("普通 Open 未同步登记 JPEG 或未清源")
 		}
 		r86pCheckTextureCall(t, calls[0], original)
@@ -281,17 +318,17 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 			t.Run(fmt.Sprint(flags), func(t *testing.T) {
 				asset := original
 				asset.NativeSamplerFlags = flags
-				source := TakeModelJPEGTexture(asset, raw, 4096)
+				source := TakeModelBLP1Texture(asset, raw, 4096)
 				input := testScene(5)
 				input.Textures[1] = source
 				input.Models[0].Textures[0].NativeSamplerFlags = flags
 				r, owner := r86oOpen(t, TakeSceneModelTextures(input))
-				if r.scene.textures[asset.Key].Valid() || len(owner.calls[r86oName(asset.Key)]) != 0 || r.scene.sourceTextures[asset.Key].modelJPEG == nil {
+				if r.scene.textures[asset.Key].Valid() || len(owner.calls[r86oName(asset.Key)]) != 0 || r.scene.sourceTextures[asset.Key].modelBLP1 == nil {
 					t.Fatal("JPEG 在首用前登记或丢失来源", flags)
 				}
 				ref, err := r.sceneTexture(asset.Key)
 				calls := owner.calls[r86oName(asset.Key)]
-				if err != nil || !ref.Valid() || len(calls) != 1 || r.scene.sourceTextures[asset.Key].modelJPEG != nil {
+				if err != nil || !ref.Valid() || len(calls) != 1 || r.scene.sourceTextures[asset.Key].modelBLP1 != nil {
 					t.Fatal("JPEG 首用未登记或未清源", flags, err)
 				}
 				r86pCheckTextureCall(t, calls[0], asset)
@@ -301,7 +338,7 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 
 	t.Run("JPEG 冷校验仅检查选中描述符", func(t *testing.T) {
 		original, raw := r86pJPEGFixture(t, 0)
-		source := TakeModelJPEGTexture(original, raw, 4096)
+		source := TakeModelBLP1Texture(original, raw, 4096)
 		source.Levels[1].Width = 3
 		input := testScene(5)
 		input.Textures[1] = source
@@ -324,14 +361,14 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 	t.Run("JPEG 旧 owner 与同文档失败恢复", func(t *testing.T) {
 		original, raw := r86pJPEGFixture(t, 3)
 		input := testScene(9)
-		input.Textures[1] = TakeModelJPEGTexture(original, raw, 4096)
+		input.Textures[1] = TakeModelBLP1Texture(original, raw, 4096)
 		input.Models[0].Textures[0].NativeSamplerFlags = 3
 		input = TakeSceneModelTextures(input)
 		old, oldOwner := r86oOpen(t, input)
 		next, nextOwner := r86oOpen(t, input)
 		oldPacket := testFrame(t, old)
 		oldRef := old.scene.textures[original.Key]
-		if !oldRef.Valid() || next.scene.sourceTextures[original.Key].modelJPEG == nil {
+		if !oldRef.Valid() || next.scene.sourceTextures[original.Key].modelBLP1 == nil {
 			t.Fatal("旧 owner 首用改变了新 owner 的来源")
 		}
 		nextPacket := testFrame(t, next)
@@ -349,7 +386,7 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 		prepareTestModel(t, failed)
 		failingOwner.failName = r86oName(original.Key)
 		_, err := failed.CaptureSceneFrame(engine.RenderFrame{Width: int32(failed.view.Width), Height: int32(failed.view.Height)})
-		if !errors.Is(err, r86oTextureFailure) || failed.Status().LastError == nil || !failed.Status().LastError.RecoverRequired || failed.scene.textures[original.Key].Valid() || failed.scene.sourceTextures[original.Key].modelJPEG == nil {
+		if !errors.Is(err, r86oTextureFailure) || failed.Status().LastError == nil || !failed.Status().LastError.RecoverRequired || failed.scene.textures[original.Key].Valid() || failed.scene.sourceTextures[original.Key].modelBLP1 == nil {
 			t.Fatal("JPEG 首用失败未保源并进入原恢复路径", err)
 		}
 		model, err := failed.ExportModelState()
@@ -370,6 +407,103 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 		r86pCheckTextureCall(t, calls[0], original)
 		r86oCheckBindings(t, recoveredOwner)
 		r86oFinish(recovered, packet)
+	})
+
+	t.Run("调色板 BLP1 首用与恢复", func(t *testing.T) {
+		t.Run("普通 Open 复制隔离", func(t *testing.T) {
+			original, raw := r86zPaletteFixture(t, 3)
+			source := TakeModelBLP1Texture(original, raw, 8192)
+			identity, owned := source.ModelBLP1Allocation()
+			if identity == nil || owned != uint64(unsafe.Sizeof(modelBLP1Source{}))+uint64(cap(raw)) || source.ModelBLP1DecodeWorkspace() != 8192 || source.Key != original.Key || &source.Levels[0] == &original.Levels[0] {
+				t.Fatal("调色板源身份、字节、工作区或描述符不符")
+			}
+			for i, level := range source.Levels {
+				if level.Width != original.Levels[i].Width || level.Height != original.Levels[i].Height || level.Pixels != nil {
+					t.Fatal("调色板源未保原级描述符", i)
+				}
+			}
+			input := testScene(5)
+			input.Textures[1] = source
+			input.Models[0].Textures[0].NativeSamplerFlags = original.NativeSamplerFlags
+			r, owner := r86oOpen(t, input)
+			calls := owner.calls[r86oName(original.Key)]
+			if len(calls) != 1 || !r.scene.textures[original.Key].Valid() || r.scene.sourceTextures[original.Key].modelBLP1 != nil {
+				t.Fatal("普通 Open 未同步登记调色板纹理")
+			}
+			r86pCheckTextureCall(t, calls[0], original)
+			original.Levels[0].Pixels[0] = 99
+			if calls[0].levels[0].Pixels[0] != 12 {
+				t.Fatal("普通 Open 未隔离原像素")
+			}
+		})
+
+		t.Run("全部采样标志与原级像素", func(t *testing.T) {
+			original, raw := r86zPaletteFixture(t, 0)
+			for flags := uint32(0); flags < 64; flags++ {
+				t.Run(fmt.Sprint(flags), func(t *testing.T) {
+					asset := original
+					asset.NativeSamplerFlags = flags
+					input := testScene(5)
+					input.Textures[1] = TakeModelBLP1Texture(asset, raw, 8192)
+					input.Models[0].Textures[0].NativeSamplerFlags = flags
+					r, owner := r86oOpen(t, TakeSceneModelTextures(input))
+					if r.scene.textures[asset.Key].Valid() || len(owner.calls[r86oName(asset.Key)]) != 0 || r.scene.sourceTextures[asset.Key].modelBLP1 == nil {
+						t.Fatal("调色板纹理在首用前登记或丢失来源", flags)
+					}
+					ref, err := r.sceneTexture(asset.Key)
+					calls := owner.calls[r86oName(asset.Key)]
+					if err != nil || !ref.Valid() || len(calls) != 1 || r.scene.sourceTextures[asset.Key].modelBLP1 != nil {
+						t.Fatal("调色板纹理首用登记失败", flags, err)
+					}
+					r86pCheckTextureCall(t, calls[0], asset)
+				})
+			}
+		})
+
+		t.Run("旧 owner 与同文档失败恢复", func(t *testing.T) {
+			original, raw := r86zPaletteFixture(t, 3)
+			input := testScene(9)
+			input.Textures[1] = TakeModelBLP1Texture(original, raw, 8192)
+			input.Models[0].Textures[0].NativeSamplerFlags = original.NativeSamplerFlags
+			input = TakeSceneModelTextures(input)
+			old, oldOwner := r86oOpen(t, input)
+			failed, failedOwner := r86oOpen(t, input)
+			oldPacket := testFrame(t, old)
+			oldRef := old.scene.textures[original.Key]
+			if !oldRef.Valid() || failed.scene.sourceTextures[original.Key].modelBLP1 == nil {
+				t.Fatal("旧 owner 首用改变了另一 owner 的来源")
+			}
+			prepareTestModel(t, failed)
+			failedOwner.failName = r86oName(original.Key)
+			_, err := failed.CaptureSceneFrame(engine.RenderFrame{Width: int32(failed.view.Width), Height: int32(failed.view.Height)})
+			if !errors.Is(err, r86oTextureFailure) || failed.Status().LastError == nil || !failed.Status().LastError.RecoverRequired || failed.scene.textures[original.Key].Valid() || failed.scene.sourceTextures[original.Key].modelBLP1 == nil {
+				t.Fatal("调色板首用失败未保来源及原恢复门", err)
+			}
+			if _, retired := oldOwner.retired[oldRef]; retired {
+				t.Fatal("旧 packet 持有的纹理被提前退休")
+			}
+			model, err := failed.ExportModelState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			shadow, err := failed.ExportFixedShadowState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			input.ModelRecovery, input.FixedShadowState = model, &shadow
+			recovered, recoveredOwner := r86oOpen(t, input)
+			packet := testFrame(t, recovered)
+			calls := recoveredOwner.calls[r86oName(original.Key)]
+			if len(calls) != 1 || !recovered.scene.textures[original.Key].Valid() {
+				t.Fatal("同文档恢复后未登记调色板纹理")
+			}
+			r86pCheckTextureCall(t, oldOwner.calls[r86oName(original.Key)][0], original)
+			r86pCheckTextureCall(t, calls[0], original)
+			r86oCheckBindings(t, oldOwner)
+			r86oCheckBindings(t, recoveredOwner)
+			r86oFinish(old, oldPacket)
+			r86oFinish(recovered, packet)
+		})
 	})
 
 	t.Run("普通Open保留复制隔离", func(t *testing.T) {

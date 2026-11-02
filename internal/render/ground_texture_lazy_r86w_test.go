@@ -157,7 +157,7 @@ func TestR86wGroundTextureFirstUse(t *testing.T) {
 		old := r6Packet(t, r)
 		oldRuns := append([]rendering.SceneDrawRun(nil), old.Passes[0].Runs...)
 		oldRef := r86wCheckGroundCall(t, owner, used, 0)
-		if r.scene.textures[used] != oldRef || r.scene.sourceTextures[used].modelJPEG != nil || r.scene.textures[unused].Valid() || r.scene.sourceTextures[unused].modelJPEG == nil {
+		if r.scene.textures[used] != oldRef || r.scene.sourceTextures[used].modelBLP1 != nil || r.scene.textures[unused].Valid() || r.scene.sourceTextures[unused].modelBLP1 == nil {
 			t.Fatal("首用地表未转成有效引用或未用来源被消费")
 		}
 		var found bool
@@ -197,7 +197,7 @@ func TestR86wGroundTextureFirstUse(t *testing.T) {
 		failOwner.failName = r86oName(used)
 		r86wPrepareScheduled(t, failed)
 		_, err = failed.CaptureSceneFrame(engine.RenderFrame{Width: 1280, Height: 780})
-		if !errors.Is(err, r86oTextureFailure) || failed.Status().LastError == nil || !failed.Status().LastError.RecoverRequired || failed.scene.textures[used].Valid() || failed.scene.sourceTextures[used].modelJPEG == nil {
+		if !errors.Is(err, r86oTextureFailure) || failed.Status().LastError == nil || !failed.Status().LastError.RecoverRequired || failed.scene.textures[used].Valid() || failed.scene.sourceTextures[used].modelBLP1 == nil {
 			t.Fatal("首用失败未保来源及同文档恢复门", err)
 		}
 		restored, restoredOwner := r86wScheduledOpen(t, fresh)
@@ -230,7 +230,7 @@ func TestR86wGroundTextureFirstUse(t *testing.T) {
 			if err := r.Apply(delta); err != nil {
 				t.Fatal("普通Apply未通过真实候选绑定", mip, err)
 			}
-			if owner.geometryCalls <= calls || r.scene.textures[asset.Key].Valid() || len(owner.calls[r86oName(asset.Key)]) != 0 || r.scene.sourceTextures[asset.Key].modelJPEG == nil {
+			if owner.geometryCalls <= calls || r.scene.textures[asset.Key].Valid() || len(owner.calls[r86oName(asset.Key)]) != 0 || r.scene.sourceTextures[asset.Key].modelBLP1 == nil {
 				t.Fatal("普通Apply没有重建地表或提前登记纹理", mip)
 			}
 			packet := testFrame(t, r)
@@ -277,7 +277,7 @@ func TestR86wGroundTextureFirstUse(t *testing.T) {
 		}
 		original, raw := r86pJPEGFixture(t, 0)
 		other := TextureAsset{Key: asset.Key, Sampling: SamplingNativeGroundSingleLevel, Levels: original.Levels[:1]}
-		other = TakeModelJPEGTexture(other, raw, 8192)
+		other = TakeModelBLP1Texture(other, raw, 8192)
 		plain.Textures[0], plain.Ground[0] = other, ground
 		otherRenderer, otherOwner := r86oOpen(t, TakeSceneModelTextures(plain))
 		if !otherRenderer.scene.textures[other.Key].Valid() || len(otherOwner.calls[r86oName(other.Key)]) != 1 {

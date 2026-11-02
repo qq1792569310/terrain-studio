@@ -114,7 +114,7 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		}
 		// 两类首用临时完整顺序返回，沿原单标量只保场景最大值。
 		for _, texture := range prepared.Scene.Textures {
-			renderWorkspace = max(renderWorkspace, texture.ModelJPEGDecodeWorkspace())
+			renderWorkspace = max(renderWorkspace, texture.ModelBLP1DecodeWorkspace())
 		}
 		directory, e := terrainMemoryBytes(terrainMemoryPart{count + 1, uint64(unsafe.Sizeof(modelColdAllocation{}))})
 		if e != nil {

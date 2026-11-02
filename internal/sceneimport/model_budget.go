@@ -571,7 +571,7 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 			if !ok {
 				return errors.New("模型固定资源缺实际纹理正文")
 			}
-			if id, bytes := t.ModelJPEGAllocation(); id != nil {
+			if id, bytes := t.ModelBLP1Allocation(); id != nil {
 				additions[id] = bytes
 			}
 			if p := unsafe.SliceData(t.Levels); p != nil && cap(t.Levels) != 0 {
@@ -751,10 +751,10 @@ func (i *importer) billUnitItemCatalog(catalog *UnitItemCatalog) error {
 type modelTextureQuote struct{ Retained, Workspace uint64 }
 
 // 首用仅解实选原级；此前级的像素仍存活，本级沿原报价计解码峰值。
-func modelJPEGWorkspace(name string, raw []byte, levels []rendering.TextureMipRGBA, flags uint32) (uint64, error) {
+func modelBLP1Workspace(name string, raw []byte, levels []rendering.TextureMipRGBA, flags uint32) (uint64, error) {
 	selected := len(levels)
 	if selected == 0 {
-		return 0, errors.New("模型JPEG没有原级")
+		return 0, errors.New("模型BLP1没有原级")
 	}
 	if flags&3 <= 1 || flags&16 != 0 {
 		selected = 1

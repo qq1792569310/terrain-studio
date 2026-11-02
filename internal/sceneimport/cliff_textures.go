@@ -152,7 +152,7 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 					encoded = compactGroundJPEG(raw, sourceMip)
 				}
 				asset = render.TakeGroundJPEGTexture(asset, encoded, sourceMip, workspace)
-				_, sourceBytes := asset.ModelJPEGAllocation()
+				_, sourceBytes := asset.ModelBLP1Allocation()
 				descriptorBytes := uint64(cap(asset.Levels)) * descriptorQuote
 				if compact {
 					b.budget.refund(sourceQuote - sourceBytes - descriptorBytes)

@@ -173,12 +173,12 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				pixels := bytes.Repeat([]byte{255, 255, 255, 255}, int(tc.size*tc.size))
 				plain := render.TextureAsset{Levels: []rendering.TextureMipRGBA{{Width: tc.size, Height: tc.size, Pixels: pixels}}}
 				asset := b.importer.textures[ground.Texture]
-				identity, owned := asset.ModelJPEGAllocation()
+				identity, owned := asset.ModelBLP1Allocation()
 				headerEnd := uint64(160) + uint64(binary.LittleEndian.Uint32(tc.raw[156:]))
 				offset, scan := binary.LittleEndian.Uint32(tc.raw[28+tc.mip*4:]), binary.LittleEndian.Uint32(tc.raw[92+tc.mip*4:])
 				compactBytes := headerEnd + uint64(scan)
-				whole := render.TakeGroundJPEGTexture(plain, tc.raw, tc.mip, asset.ModelJPEGDecodeWorkspace())
-				_, wholeBytes := whole.ModelJPEGAllocation()
+				whole := render.TakeGroundJPEGTexture(plain, tc.raw, tc.mip, asset.ModelBLP1DecodeWorkspace())
+				_, wholeBytes := whole.ModelBLP1Allocation()
 				if identity == nil || owned != wholeBytes-uint64(cap(tc.raw))+compactBytes || compactBytes >= uint64(len(tc.raw)) || ground.SourceMip != tc.mip || ground.Texture != nativeGroundIdentity(plain.Levels, tc.mip, b.prepared.Scene.GroundProfile) || len(asset.Levels) != 1 || asset.Levels[0].Pixels != nil {
 					t.Fatal("真实客户端未紧凑或改变旧原级/像素身份", owned, compactBytes, ground)
 				}
@@ -204,7 +204,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 					t.Fatal("紧凑原级改变共享头解码/裁取或原输入", err)
 				}
 				alias, err := b.texture(`terrain\alias`, 0, true)
-				aliasID, _ := b.importer.textures[alias.texture].ModelJPEGAllocation()
+				aliasID, _ := b.importer.textures[alias.texture].ModelBLP1Allocation()
 				if err != nil || alias.texture != ground.Texture || alias.object == object || aliasID != identity || len(b.importer.textures) != 1 || b.manifest.Objects[1].SourceKey == entry.SourceKey {
 					t.Fatal("紧凑同内容别名重复占有或混淆来源", err)
 				}
@@ -245,7 +245,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				asset := b.importer.textures[ground.Texture]
 				pixels := bytes.Repeat([]byte{255, 255, 255, 255}, int(tc.size*tc.size))
 				oldLevels := []rendering.TextureMipRGBA{{Width: tc.size, Height: tc.size, Pixels: pixels}}
-				identity, owned := asset.ModelJPEGAllocation()
+				identity, owned := asset.ModelBLP1Allocation()
 				if ground.SourceMip != tc.mip || ground.Columns != 4 || ground.Texture != nativeGroundIdentity(oldLevels, tc.mip, b.prepared.Scene.GroundProfile) || identity == nil || owned < uint64(len(tc.raw)) || len(asset.Levels) != 1 || asset.Levels[0].Width != tc.size || asset.Levels[0].Height != tc.size || asset.Levels[0].Pixels != nil || asset.ModelSampler || asset.Sampling != render.SamplingNativeGroundSingleLevel || asset.NativeSamplerFlags != 0 {
 					t.Fatal("地表编码丢原级、旧像素身份或原采样", ground, asset)
 				}
@@ -254,15 +254,15 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 					t.Fatal(err)
 				}
 				wantWorkspace := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + q.Retained + q.Workspace + 256
-				if asset.ModelJPEGDecodeWorkspace() != wantWorkspace {
-					t.Fatal("未报价实选原级解码峰值", asset.ModelJPEGDecodeWorkspace(), wantWorkspace)
+				if asset.ModelBLP1DecodeWorkspace() != wantWorkspace {
+					t.Fatal("未报价实选原级解码峰值", asset.ModelBLP1DecodeWorkspace(), wantWorkspace)
 				}
 				entry := b.manifest.Objects[0]
 				if entry.Object != object || normalizedResource(entry.Selected) != selected || entry.Source != b.importer.source(selected) || entry.Source.SHA256 == "" || len(entry.Levels) != 1 || entry.Levels[0].Level != tc.mip || entry.Levels[0].SourceSHA256 != entry.Source.SHA256 {
 					t.Fatal("编码保留改变原来源或选中级目录", entry)
 				}
 				alias, err := b.texture(`terrain\alias`, 0, true)
-				aliasIdentity, _ := b.importer.textures[alias.texture].ModelJPEGAllocation()
+				aliasIdentity, _ := b.importer.textures[alias.texture].ModelBLP1Allocation()
 				if err != nil || alias.texture != ground.Texture || alias.object == object || aliasIdentity != identity || len(b.importer.textures) != 1 || b.manifest.Objects[1].SourceKey == entry.SourceKey {
 					t.Fatal("同像素重复移交编码源或混淆逻辑来源", err)
 				}
@@ -275,7 +275,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				}
 				old, _, err := eager.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				plain := eager.importer.textures[old.Texture]
-				plainIdentity, _ := plain.ModelJPEGAllocation()
+				plainIdentity, _ := plain.ModelBLP1Allocation()
 				if err != nil || old != ground || plainIdentity != nil || !bytes.Equal(plain.Levels[0].Pixels, pixels) || !bytes.Equal(tc.raw, before) {
 					t.Fatal("保留编码改变旧RGBA路径或原输入", err)
 				}
@@ -313,7 +313,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				stock, err = b.stock(0, true)
 			}
 			asset := b.importer.textures[ground.texture]
-			identity, _ := asset.ModelJPEGAllocation()
+			identity, _ := asset.ModelBLP1Allocation()
 			if err != nil || stock.texture != ground.texture || stock.object == ground.object || identity != nil || len(b.importer.textures) != 1 || asset.Levels[0].Width != 8 || asset.Levels[0].Height != 8 || len(asset.Levels[0].Pixels) != 256 || !bytes.Equal(asset.Levels[0].Pixels, bytes.Repeat([]byte{0, 0, 0, 255}, 64)) {
 				t.Fatal("stock同键先后序改变原黑RGBA", stockFirst, err)
 			}
@@ -328,7 +328,7 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 			b, _, _ := r6CliffBuilder(t, resourceMap{tc.name: tc.raw})
 			loaded, err := b.texture(tc.name, 0, tc.ground)
 			asset := b.importer.textures[loaded.texture]
-			identity, _ := asset.ModelJPEGAllocation()
+			identity, _ := asset.ModelBLP1Allocation()
 			if err != nil || identity != nil || len(asset.Levels) == 0 || len(asset.Levels[0].Pixels) == 0 || (!tc.ground && len(asset.Levels) != 3) {
 				t.Fatal("编码保留扩大到普通崖或其它格式", tc.name, err)
 			}
@@ -344,14 +344,14 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 			t.Fatal(err)
 		}
 		asset := b.importer.textures[loaded.texture]
-		identity, owned := asset.ModelJPEGAllocation()
-		if identity == nil || asset.Levels[0].Pixels != nil || asset.ModelJPEGDecodeWorkspace() == 0 {
+		identity, owned := asset.ModelBLP1Allocation()
+		if identity == nil || asset.Levels[0].Pixels != nil || asset.ModelBLP1DecodeWorkspace() == 0 {
 			t.Fatal("真实Doc未进入经济编码分支")
 		}
 		if err = document.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if after, bytes := asset.ModelJPEGAllocation(); after != identity || bytes != owned || asset.Key != loaded.texture || asset.Levels[0].Width != 64 {
+		if after, bytes := asset.ModelBLP1Allocation(); after != identity || bytes != owned || asset.Key != loaded.texture || asset.Levels[0].Width != 64 {
 			t.Fatal("原图Close解除地表编码资产所有权")
 		}
 	})

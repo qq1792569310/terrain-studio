@@ -122,11 +122,11 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		if err != nil || !bytes.Equal(decoded.Pix, []byte{255, 255, 255, 255}) {
 			t.Fatal("信用夹具不是已验证的白色JPEG", err)
 		}
-		source := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], raw, 4096)
-		other := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], bytes.Clone(raw), 2048)
+		source := render.TakeModelBLP1Texture(prepared.Scene.Textures[0], raw, 4096)
+		other := render.TakeModelBLP1Texture(prepared.Scene.Textures[0], bytes.Clone(raw), 2048)
 		other.Key[0] ^= 1
 		prepared.Scene.Textures = []render.TextureAsset{source, other}
-		id, sourceBytes := source.ModelJPEGAllocation()
+		id, sourceBytes := source.ModelBLP1Allocation()
 		counter := &effectColdCounter{}
 		if err = counter.record(effectColdRecord{textures: []render.TextureAsset{source, source}}); err != nil || counter.allocations[id] != sourceBytes || len(counter.allocations) != 3 {
 			t.Fatal("共享编码源未按实际owner计一次", err, counter.allocations[id], sourceBytes)
@@ -222,7 +222,7 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		}
 		tooLarge := *prepared
 		tooLarge.Scene = prepared.Scene
-		tooLarge.Scene.Textures = []render.TextureAsset{render.TakeModelJPEGTexture(prepared.Scene.Textures[0], bytes.Clone(raw), effectColdLimit+1)}
+		tooLarge.Scene.Textures = []render.TextureAsset{render.TakeModelBLP1Texture(prepared.Scene.Textures[0], bytes.Clone(raw), effectColdLimit+1)}
 		rejected, err := owner.newModelColdCredit(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -234,7 +234,7 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		// playback_test.go的冻结二进制夹具固定一个GEOS、三个顶点和三个索引。
 		geometry := render.ModelAsset{Definition: r3TestDefinition()}
 		geometryBytes := uint64(3)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 3*4
-		lowJPEG := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], raw, geometryBytes-1)
+		lowJPEG := render.TakeModelBLP1Texture(prepared.Scene.Textures[0], raw, geometryBytes-1)
 		for _, tc := range []struct {
 			name     string
 			models   []render.ModelAsset

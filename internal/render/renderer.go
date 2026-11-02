@@ -311,12 +311,12 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		if e != nil {
 			return e
 		}
-		groundJPEG := t.Sampling == SamplingNativeGroundSingleLevel && !t.ModelSampler && t.modelJPEG != nil && t.modelJPEG.ground
-		if input.modelTexturesTaken && groundJPEG && (len(levels) != 1 || len(levels[0].Pixels) != 0 || levels[0].Width != t.modelJPEG.groundWidth || levels[0].Height != t.modelJPEG.groundHeight) {
+		groundJPEG := t.Sampling == SamplingNativeGroundSingleLevel && !t.ModelSampler && t.modelBLP1 != nil && t.modelBLP1.ground
+		if input.modelTexturesTaken && groundJPEG && (len(levels) != 1 || len(levels[0].Pixels) != 0 || levels[0].Width != t.modelBLP1.groundWidth || levels[0].Height != t.modelBLP1.groundHeight) {
 			return fmt.Errorf("%w：地表JPEG冻结描述符不符", ErrInvalidInput)
 		}
 		if input.modelTexturesTaken && (t.Sampling == SamplingExistingModel && t.ModelSampler || t.Sampling == SamplingNativeWater && !t.ModelSampler || groundJPEG) {
-			if e = validateModelTextureLevels(levels, opts, t.modelJPEG != nil); e != nil {
+			if e = validateModelTextureLevels(levels, opts, t.modelBLP1 != nil); e != nil {
 				return e
 			}
 			s.textures[t.Key] = rendering.SceneResourceRef{}
@@ -324,7 +324,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			s.sampling[t.Key] = t.Sampling
 			continue
 		}
-		levels, e = decodeModelJPEGLevels(t, levels)
+		levels, e = decodeModelBLP1Levels(t, levels)
 		if e != nil {
 			return e
 		}

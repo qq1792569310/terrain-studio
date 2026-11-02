@@ -3,8 +3,10 @@ package sceneimport
 import (
 	"bytes"
 	"errors"
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"testing"
+	"unsafe"
 )
 
 type r16ReadProbe struct {
@@ -12,6 +14,7 @@ type r16ReadProbe struct {
 	reads     int
 	viewReads int
 	drift     bool
+	capacity  int
 }
 
 func (p *r16ReadProbe) ReadOriginalMember(name string) ([]byte, error) {
@@ -19,6 +22,11 @@ func (p *r16ReadProbe) ReadOriginalMember(name string) ([]byte, error) {
 	v, e := p.resourceMap.ReadOriginalMember(name)
 	if p.drift && e == nil {
 		v = append(v, 0)
+	}
+	if e == nil && p.capacity > cap(v) {
+		body := make([]byte, len(v), p.capacity)
+		copy(body, v)
+		v = body
 	}
 	return v, e
 }
@@ -30,11 +38,20 @@ func (p *r16ReadProbe) ReadOriginalTextureView(string) ([]byte, error) {
 }
 
 type r16Credit struct {
-	events []ModelPreparationCost
-	limit  uint64
+	events                []ModelPreparationCost
+	limit                 uint64
+	rejectEncodedTransfer bool
+	transferRejects       int
 }
 
 func (c *r16Credit) Set(v ModelPreparationCost) error {
+	if c.rejectEncodedTransfer && len(c.events) != 0 {
+		previous := c.events[len(c.events)-1]
+		if previous.EncodedBytes != 0 && v.EncodedBytes == 0 && v.WorkspaceBytes > previous.WorkspaceBytes {
+			c.transferRejects++
+			return &ModelPreparationBudgetError{"测试拒绝真实编码移交", v.WorkspaceBytes, previous.WorkspaceBytes}
+		}
+	}
 	n, e := modelSum(v.EncodedBytes, v.WorkspaceBytes, v.RetainedBytes)
 	if e != nil {
 		return e
@@ -184,11 +201,11 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		firstOnly, err := modelJPEGWorkspace("a.blp", jpeg, levels, 0)
+		firstOnly, err := modelBLP1Workspace("a.blp", jpeg, levels, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
-		allLevels, err := modelJPEGWorkspace("a.blp", jpeg, levels, 2)
+		allLevels, err := modelBLP1Workspace("a.blp", jpeg, levels, 2)
 		if err != nil || allLevels <= firstOnly {
 			t.Fatal("裁切较大次级的完整选级峰值未高于仅首级", allLevels, firstOnly, err)
 		}
@@ -231,7 +248,7 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		}
 		found := false
 		for _, texture := range candidate.textures {
-			if id, size := texture.ModelJPEGAllocation(); id != nil {
+			if id, size := texture.ModelBLP1Allocation(); id != nil {
 				found = true
 				if candidate.modelBank().billed[id] != size {
 					t.Fatal("真实FX编码源未进冷账")
@@ -244,6 +261,101 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		candidate.discardResourceFork()
 		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.textures) != 0 {
 			t.Fatal("失败fork残留编码源或信用")
+		}
+	})
+	t.Run("调色板原级额度真实移交拒绝与嵌套回退", func(t *testing.T) {
+		raw := fixtureR86zModelPalette()
+		frozen := bytes.Clone(raw)
+		levels := []rendering.TextureMipRGBA{{Width: 64, Height: 64}, {Width: 32, Height: 32}, {Width: 16, Height: 16}}
+		descriptorBytes := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		const pixelBytes = (64*64 + 32*32 + 16*16) * 4
+		for _, tc := range []struct {
+			flags uint32
+			want  uint64
+		}{{0, descriptorBytes + 64*64*4 + 256}, {2, 3*descriptorBytes + pixelBytes + 256}} {
+			workspace, err := modelBLP1Workspace("a.blp", raw, levels, tc.flags)
+			if err != nil || workspace != tc.want {
+				t.Fatal("调色板所选原级累计峰值错误", tc.flags, workspace, tc.want, err)
+			}
+		}
+		files := r16ResourceFiles(source)
+		files["a.blp"] = raw
+		rejected, game := r3Importer(files)
+		credit := &r16Credit{rejectEncodedTransfer: true}
+		var err error
+		rejected.modelBudget, err = modelCredit([]ModelPreparationCredit{credit})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = rejected.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
+		var budget *ModelPreparationBudgetError
+		if !errors.As(err, &budget) || credit.transferRejects != 1 || game.reads != 0 || rejected.modelBank().cost != (ModelPreparationCost{}) || len(rejected.modelBank().billed) != 0 || len(rejected.modelBank().directories) != 0 || len(rejected.textures) != 0 || len(rejected.sources) != 0 || len(rejected.classicTextureCache) != 0 {
+			t.Fatal("真实调色板移交拒绝被降级或残留候选", err, credit.transferRejects)
+		}
+		document := r86uTextureDocument(t, files)
+		loader, _ := r3Importer(nil)
+		loader.doc = document
+		before := loader.modelBank().cost
+		candidate, err := loader.resourceFork()
+		if err != nil {
+			t.Fatal(err)
+		}
+		model, err := candidate.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
+		if err != nil {
+			t.Fatal("真实文档调色板未到达内层成功", err)
+		}
+		view, err := document.ReadOriginalTextureView("a.blp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var retained rendering.TextureMipRGBA
+		var keptID any
+		var keptBytes uint64
+		for _, texture := range candidate.textures {
+			if id, size := texture.ModelBLP1Allocation(); id != nil {
+				keptID, keptBytes = id, size
+				if size < uint64(cap(view)) || candidate.modelBank().billed[id] != size || texture.ModelBLP1DecodeWorkspace() != 3*descriptorBytes+pixelBytes+256 || len(texture.Levels) != 3 || candidate.modelBank().billed[unsafe.SliceData(texture.Levels)] != uint64(cap(texture.Levels))*descriptorBytes {
+					t.Fatal("共享调色板未按真实源和描述符分别兑现")
+				}
+				for _, level := range texture.Levels {
+					if level.Pixels != nil {
+						t.Fatal("共享经济调色板仍持RGBA正文")
+					}
+				}
+				retained = texture.Levels[0]
+			}
+		}
+		if keptID == nil || retained.Width != 64 || candidate.modelBank().cost.EncodedBytes != 0 {
+			t.Fatal("共享夹具没有到达经济调色板移交")
+		}
+		directory := candidate.modelBank().directories[modelIdentity{model.Key, model.SourceKey}]
+		if directory == nil {
+			t.Fatal("调色板模型缺少固定来源目录")
+		}
+		found := false
+		for _, actual := range directory.sources {
+			found = found || actual.Path == "a.blp" && actual.Source == "map" && actual.Bytes == len(raw) && actual == candidate.source("a.blp")
+		}
+		if !found {
+			t.Fatal("调色板固定目录丢失原胜出来源")
+		}
+		candidate.discardResourceFork()
+		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.modelBank().directories) != 0 || len(loader.textures) != 0 || len(loader.sources) != 0 || len(loader.classicTextureCache) != 0 || !bytes.Equal(view, frozen) {
+			t.Fatal("内层成功后外层失败残留调色板来源或信用")
+		}
+		if _, err = loader.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal("调色板外层回退后的完整请求失败", err)
+		}
+		if err = document.Close(); err != nil || !bytes.Equal(view, frozen) {
+			t.Fatal("文档关闭改写只读调色板正文", err)
+		}
+		found = false
+		for _, texture := range candidate.textures {
+			id, size := texture.ModelBLP1Allocation()
+			found = found || id == keptID && size == keptBytes
+		}
+		if !found {
+			t.Fatal("外层候选旧引用没有继续保活实际编码源")
 		}
 	})
 	t.Run("真实文档纹理读取额度和失败fork保持", func(t *testing.T) {
@@ -282,9 +394,9 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		}
 		found := false
 		for _, texture := range candidate.textures {
-			if identity, size := texture.ModelJPEGAllocation(); identity != nil {
+			if identity, size := texture.ModelBLP1Allocation(); identity != nil {
 				found = true
-				if size < uint64(cap(view)) || candidate.modelBank().billed[identity] != size || texture.ModelJPEGDecodeWorkspace() == 0 {
+				if size < uint64(cap(view)) || candidate.modelBank().billed[identity] != size || texture.ModelBLP1DecodeWorkspace() == 0 {
 					t.Fatal("共享经济JPEG未按原实际编码及额度入账")
 				}
 			}

@@ -119,7 +119,7 @@ func r16GPUUseWhiteJPEG(t *testing.T, scene *v3.InitialScene, key v3.AssetKey) {
 		if len(asset.Levels) != 1 || asset.Levels[0].Width != 1 || asset.Levels[0].Height != 1 || !bytes.Equal(asset.Levels[0].Pixels, decoded.Pix) {
 			t.Fatal("PRE2 白 JPEG 与冻结输入不同", asset)
 		}
-		scene.Textures[i] = v3.TakeModelJPEGTexture(asset, raw, 1<<20)
+		scene.Textures[i] = v3.TakeModelBLP1Texture(asset, raw, 1<<20)
 	}
 	if matches != 1 {
 		t.Fatal("PRE2 白纹理身份不唯一", key, matches)

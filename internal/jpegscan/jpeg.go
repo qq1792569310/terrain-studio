@@ -806,19 +806,81 @@ func idct(block *[64]int32, ac uint64) {
 	}
 }
 
-// 交错八条独立累加链，每个输出仍按原u顺序逐项乘加。
+// 固定展开原u顺序，八条独立累加链复用每个输入。
 func idctDot8(values *[8]float64) [8]float64 {
 	var s0, s1, s2, s3, s4, s5, s6, s7 float64
-	for u, value := range values {
-		s0 += idctWeights[0][u] * value
-		s1 += idctWeights[1][u] * value
-		s2 += idctWeights[2][u] * value
-		s3 += idctWeights[3][u] * value
-		s4 += idctWeights[4][u] * value
-		s5 += idctWeights[5][u] * value
-		s6 += idctWeights[6][u] * value
-		s7 += idctWeights[7][u] * value
-	}
+	value := values[0]
+	s0 += idctWeights[0][0] * value
+	s1 += idctWeights[1][0] * value
+	s2 += idctWeights[2][0] * value
+	s3 += idctWeights[3][0] * value
+	s4 += idctWeights[4][0] * value
+	s5 += idctWeights[5][0] * value
+	s6 += idctWeights[6][0] * value
+	s7 += idctWeights[7][0] * value
+	value = values[1]
+	s0 += idctWeights[0][1] * value
+	s1 += idctWeights[1][1] * value
+	s2 += idctWeights[2][1] * value
+	s3 += idctWeights[3][1] * value
+	s4 += idctWeights[4][1] * value
+	s5 += idctWeights[5][1] * value
+	s6 += idctWeights[6][1] * value
+	s7 += idctWeights[7][1] * value
+	value = values[2]
+	s0 += idctWeights[0][2] * value
+	s1 += idctWeights[1][2] * value
+	s2 += idctWeights[2][2] * value
+	s3 += idctWeights[3][2] * value
+	s4 += idctWeights[4][2] * value
+	s5 += idctWeights[5][2] * value
+	s6 += idctWeights[6][2] * value
+	s7 += idctWeights[7][2] * value
+	value = values[3]
+	s0 += idctWeights[0][3] * value
+	s1 += idctWeights[1][3] * value
+	s2 += idctWeights[2][3] * value
+	s3 += idctWeights[3][3] * value
+	s4 += idctWeights[4][3] * value
+	s5 += idctWeights[5][3] * value
+	s6 += idctWeights[6][3] * value
+	s7 += idctWeights[7][3] * value
+	value = values[4]
+	s0 += idctWeights[0][4] * value
+	s1 += idctWeights[1][4] * value
+	s2 += idctWeights[2][4] * value
+	s3 += idctWeights[3][4] * value
+	s4 += idctWeights[4][4] * value
+	s5 += idctWeights[5][4] * value
+	s6 += idctWeights[6][4] * value
+	s7 += idctWeights[7][4] * value
+	value = values[5]
+	s0 += idctWeights[0][5] * value
+	s1 += idctWeights[1][5] * value
+	s2 += idctWeights[2][5] * value
+	s3 += idctWeights[3][5] * value
+	s4 += idctWeights[4][5] * value
+	s5 += idctWeights[5][5] * value
+	s6 += idctWeights[6][5] * value
+	s7 += idctWeights[7][5] * value
+	value = values[6]
+	s0 += idctWeights[0][6] * value
+	s1 += idctWeights[1][6] * value
+	s2 += idctWeights[2][6] * value
+	s3 += idctWeights[3][6] * value
+	s4 += idctWeights[4][6] * value
+	s5 += idctWeights[5][6] * value
+	s6 += idctWeights[6][6] * value
+	s7 += idctWeights[7][6] * value
+	value = values[7]
+	s0 += idctWeights[0][7] * value
+	s1 += idctWeights[1][7] * value
+	s2 += idctWeights[2][7] * value
+	s3 += idctWeights[3][7] * value
+	s4 += idctWeights[4][7] * value
+	s5 += idctWeights[5][7] * value
+	s6 += idctWeights[6][7] * value
+	s7 += idctWeights[7][7] * value
 	return [8]float64{s0, s1, s2, s3, s4, s5, s6, s7}
 }
 

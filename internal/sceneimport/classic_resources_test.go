@@ -18,6 +18,7 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/obj"
 	"testing"
+	"unsafe"
 )
 
 // 冷导入夹具直接写原chunk：初帧隐藏，未来动作/纹理仍必须完整准备。
@@ -127,6 +128,34 @@ func fixtureR86pModelJPEG(t *testing.T) []byte {
 	return data
 }
 
+// 独立写三个原级的双色索引和8位alpha，不借产品decoder构造期望。
+func fixtureR86zModelPalette() []byte {
+	data := make([]byte, 156+1024+2*(64*64+32*32+16*16))
+	copy(data, "BLP1")
+	binary.LittleEndian.PutUint32(data[4:], 1)
+	binary.LittleEndian.PutUint32(data[8:], 8)
+	binary.LittleEndian.PutUint32(data[12:], 64)
+	binary.LittleEndian.PutUint32(data[16:], 64)
+	binary.LittleEndian.PutUint32(data[24:], 1)
+	copy(data[156+4:], []byte{83, 37, 211, 0, 61, 173, 29, 0})
+	offset := 156 + 1024
+	for level, size := range []int{64, 32, 16} {
+		count := size * size
+		binary.LittleEndian.PutUint32(data[28+level*4:], uint32(offset))
+		binary.LittleEndian.PutUint32(data[92+level*4:], uint32(count*2))
+		alpha := []byte{64, 128, 192}[level]
+		for n := 0; n < count; n++ {
+			data[offset+n] = byte(1 + n%2)
+			data[offset+count+n] = alpha
+			if n%2 != 0 {
+				data[offset+count+n] = 255 - alpha
+			}
+		}
+		offset += count * 2
+	}
+	return data
+}
+
 // 复用既有合法原图和开图规则，专用读取由真实Document提供，不把泛地图冒作独占源。
 func r86uTextureDocument(t *testing.T, members resourceMap) *editdoc.Document {
 	t.Helper()
@@ -225,8 +254,8 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			t.Fatal("同像素来源未复用内容键或混淆逻辑来源", asset.Textures)
 		}
 		deferred := candidate.textures[asset.Textures[0].Texture]
-		id, encodedBytes := deferred.ModelJPEGAllocation()
-		if id == nil || encodedBytes < uint64(len(raw)) || deferred.ModelJPEGDecodeWorkspace() == 0 || len(deferred.Levels) != 3 {
+		id, encodedBytes := deferred.ModelBLP1Allocation()
+		if id == nil || encodedBytes < uint64(len(raw)) || deferred.ModelBLP1DecodeWorkspace() == 0 || len(deferred.Levels) != 3 {
 			t.Fatal("经济JPEG未保留真实编码源", encodedBytes, deferred.Levels)
 		}
 		for n, size := range []uint32{64, 32, 16} {
@@ -243,13 +272,79 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			t.Fatal("压缩来源改变旧模型或完整像素键", e)
 		}
 		original := eager.textures[baseline.Textures[0].Texture]
-		if originalID, _ := original.ModelJPEGAllocation(); originalID != nil {
+		if originalID, _ := original.ModelBLP1Allocation(); originalID != nil {
 			t.Fatal("编码等于像素仍进入压缩分支")
 		}
 		for n, size := range []int{64, 32, 16} {
 			want := bytes.Repeat([]byte{255, 255, 255, 255}, size*size)
 			if !bytes.Equal(original.Levels[n].Pixels, want) {
 				t.Fatal("夹具原级不等于独立固定白色", n)
+			}
+		}
+	})
+	t.Run("模型调色板保原级内容键采样与真实容量门", func(t *testing.T) {
+		raw := fixtureR86zModelPalette()
+		frozen := bytes.Clone(raw)
+		want := []rendering.TextureMipRGBA{
+			{Width: 64, Height: 64, Pixels: bytes.Repeat([]byte{211, 37, 83, 64, 29, 173, 61, 191}, 64*64/2)},
+			{Width: 32, Height: 32, Pixels: bytes.Repeat([]byte{211, 37, 83, 128, 29, 173, 61, 127}, 32*32/2)},
+			{Width: 16, Height: 16, Pixels: bytes.Repeat([]byte{211, 37, 83, 192, 29, 173, 61, 63}, 16*16/2)},
+		}
+		const pixelBytes = (64*64 + 32*32 + 16*16) * 4
+		padded := make([]byte, pixelBytes)
+		copy(padded, raw)
+		files := r3ModelFiles()
+		files["a.blp"], files["b.blp"], files["c.blp"] = raw, padded, raw
+		loader, _ := r3Importer(files)
+		profile := Profile{Path: `Models\Tree.MDX`}
+		model, err := loader.model(&profile)
+		if err != nil || len(model.Textures) != 3 || model.Textures[0].Texture != classicTextureIdentity(want, 2) || model.Textures[0].Texture != model.Textures[1].Texture || model.Textures[0].SourceKey == model.Textures[1].SourceKey || len(loader.textures) != 1 {
+			t.Fatal("调色板原像素键去重或逻辑来源改变", err, model.Textures)
+		}
+		original := loader.textures[model.Textures[0].Texture]
+		identity, sourceBytes := original.ModelBLP1Allocation()
+		if identity == nil || sourceBytes < uint64(len(raw)) || len(original.Levels) != len(want) {
+			t.Fatal("合法经济调色板未保编码源和全部原级")
+		}
+		for n, level := range want {
+			if original.Levels[n].Width != level.Width || original.Levels[n].Height != level.Height || original.Levels[n].Pixels != nil {
+				t.Fatal("调色板编码源没有保留完整只读描述", n)
+			}
+		}
+		keys := map[render.AssetKey]bool{}
+		for rawFlags := uint32(0); rawFlags < 4; rawFlags++ {
+			flags := 2 | rawFlags<<2
+			key, source, substitution, err := loader.classicTexture("a.blp", rawFlags, flags, 0)
+			asset := loader.textures[key]
+			if err != nil || substitution.Feature != "" || key != classicTextureIdentity(want, flags) || keys[key] || source == (render.LogicalSourceKey{}) || asset.NativeSamplerFlags != flags || !asset.ModelSampler || asset.Sampling != render.SamplingExistingModel || asset.RepeatU != (flags&4 != 0) || asset.RepeatV != (flags&8 != 0) {
+				t.Fatal("调色板全sampler或完整原级键改变", rawFlags, err, substitution)
+			}
+			keys[key] = true
+		}
+		again, source, substitution, err := loader.classicTexture("a.tga", 0, 2, 7)
+		if reused, _ := loader.textures[again].ModelBLP1Allocation(); err != nil || substitution.Feature != "" || again != original.Key || reused != identity || source == model.Textures[0].SourceKey {
+			t.Fatal("调色板请求命中丢失原源或当前声明", err)
+		}
+		actual := loader.source("a.blp")
+		if actual.Path != "a.blp" || actual.Source != "map" || actual.Bytes != len(raw) || !bytes.Equal(raw, frozen) {
+			t.Fatal("调色板保留改变原输入或实际来源", actual)
+		}
+		descriptors := len(want) * int(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		boundary := pixelBytes - 256 - descriptors
+		for _, capacity := range []int{boundary - 1, boundary} {
+			probe := &r16ReadProbe{resourceMap: resourceMap{"a.blp": raw}, capacity: capacity}
+			candidate, _ := r3Importer(nil)
+			candidate.doc = probe
+			key, _, substitution, err := candidate.classicTexture("a.blp", 0, 2, 0)
+			asset := candidate.textures[key]
+			id, _ := asset.ModelBLP1Allocation()
+			if err != nil || substitution.Feature != "" || key != original.Key || (id != nil) != (capacity < boundary) || probe.reads != 1 || probe.viewReads != 0 {
+				t.Fatal("调色板容量与元数据的严格经济边界错误", capacity, err)
+			}
+			for n, level := range want {
+				if capacity < boundary && asset.Levels[n].Pixels != nil || capacity == boundary && !bytes.Equal(asset.Levels[n].Pixels, level.Pixels) {
+					t.Fatal("经济或不经济调色板的实际表示错误", capacity, n)
+				}
 			}
 		}
 	})
@@ -263,7 +358,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			t.Fatal("首个JPEG请求未完整读取", err, substitution, probe.reads)
 		}
 		asset := loader.textures[first]
-		encoded, _ := asset.ModelJPEGAllocation()
+		encoded, _ := asset.ModelBLP1Allocation()
 		if encoded == nil || len(asset.Levels) != 3 || asset.Levels[1].Width != 32 || asset.Levels[2].Width != 16 {
 			t.Fatal("首个请求没有保留JPEG原编码和全部原级", asset.Levels)
 		}
@@ -276,7 +371,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		if got := stage.sources["a.blp"]; got != loader.source("a.blp") || got.Path != "a.blp" || stage.held == 0 {
 			t.Fatal("命中未为当前候选预付并记录胜出来源", got, stage.held)
 		}
-		if reused, _ := loader.textures[again].ModelJPEGAllocation(); reused != encoded {
+		if reused, _ := loader.textures[again].ModelBLP1Allocation(); reused != encoded {
 			t.Fatal("重复请求没有复用原JPEG编码源")
 		}
 		stage.release(stage.held)
@@ -407,14 +502,14 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			}
 		}
 		asset := loader.textures[classicTextureIdentity(whiteLevels, 2)]
-		identity, encodedBytes := asset.ModelJPEGAllocation()
-		if identity == nil || encodedBytes < uint64(cap(view)) || asset.ModelJPEGDecodeWorkspace() == 0 {
+		identity, encodedBytes := asset.ModelBLP1Allocation()
+		if identity == nil || encodedBytes < uint64(cap(view)) || asset.ModelBLP1DecodeWorkspace() == 0 {
 			t.Fatal("真实经济JPEG没有强持原编码及首用额度")
 		}
 		if err := document.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if afterIdentity, afterBytes := asset.ModelJPEGAllocation(); afterIdentity != identity || afterBytes != encodedBytes || !bytes.Equal(view, raw) {
+		if afterIdentity, afterBytes := asset.ModelBLP1Allocation(); afterIdentity != identity || afterBytes != encodedBytes || !bytes.Equal(view, raw) {
 			t.Fatal("文档关闭改变了已移交编码源或只读正文")
 		}
 	})
@@ -574,7 +669,7 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		if e != nil || substitution.Feature != "" {
 			t.Fatal("合法小JPEG被替代", substitution, e)
 		}
-		if id, _ := loader.textures[key].ModelJPEGAllocation(); id != nil || len(loader.textures[key].Levels[0].Pixels) == 0 {
+		if id, _ := loader.textures[key].ModelBLP1Allocation(); id != nil || len(loader.textures[key].Levels[0].Pixels) == 0 {
 			t.Fatal("不经济JPEG没有保原像素")
 		}
 		broken := fixtureR86pModelJPEG(t)
@@ -584,6 +679,24 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		key, _, substitution, e = loader.classicTexture("bad.blp", 0, 2, 0)
 		if e != nil || substitution.Feature != "模型贴图坏读替代" || len(loader.textures[key].Levels) != 1 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) {
 			t.Fatal("坏JPEG未保原白替代", substitution, e)
+		}
+	})
+	t.Run("调色板未选坏尾先白替代且失败请求不缓存", func(t *testing.T) {
+		raw := fixtureR86zModelPalette()
+		broken := bytes.Clone(raw)
+		binary.LittleEndian.PutUint32(broken[92+2*4:], 16*16*2-1)
+		files := resourceMap{"palette.blp": broken}
+		loader, game := r3Importer(files)
+		game.files["palette.blp"] = raw
+		key, _, substitution, err := loader.classicTexture("palette.blp", 0, 0, 0)
+		if err != nil || substitution.Feature != "模型贴图坏读替代" || game.reads != 0 || len(loader.textures[key].Levels) != 1 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) || len(loader.classicTextureCache) != 0 {
+			t.Fatal("仅首级采样绕过坏尾或错误转客户端", err, substitution)
+		}
+		files["palette.blp"] = raw
+		key, _, substitution, err = loader.classicTexture("palette.blp", 0, 0, 0)
+		identity, _ := loader.textures[key].ModelBLP1Allocation()
+		if err != nil || substitution.Feature != "" || identity == nil || len(loader.textures[key].Levels) != 3 || game.reads != 0 {
+			t.Fatal("修正后调色板请求仍借坏源替代", err, substitution)
 		}
 	})
 	t.Run("未知同名口和嵌入文档不绕过失败语义", func(t *testing.T) {

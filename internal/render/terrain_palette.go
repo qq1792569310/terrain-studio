@@ -59,7 +59,7 @@ func groundTextureBaseDigest(asset TextureAsset) AssetKey {
 // 与冷来源同一像素+原级+采样编码；只核登记身份，不运行资源loader。
 func terrainMaterialTextureKey(asset TextureAsset, g GroundTexture, p GroundProfile) AssetKey {
 	var base AssetKey
-	if source := asset.modelJPEG; source != nil && source.ground {
+	if source := asset.modelBLP1; source != nil && source.ground {
 		if len(asset.Levels) != 1 || len(asset.Levels[0].Pixels) != 0 || asset.Levels[0].Width != source.groundWidth || asset.Levels[0].Height != source.groundHeight || g.SourceMip != source.sourceMip {
 			return AssetKey{}
 		}

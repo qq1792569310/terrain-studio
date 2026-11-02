@@ -157,7 +157,7 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 		}
 	}
 	for _, texture := range record.textures {
-		if id, bytes := texture.ModelJPEGAllocation(); id != nil {
+		if id, bytes := texture.ModelBLP1Allocation(); id != nil {
 			if err := c.own(id, bytes); err != nil {
 				return err
 			}
@@ -191,7 +191,7 @@ func (c *effectColdCounter) asset(asset render.ModelAsset, definition *mdx.PRE2D
 		if !ok {
 			return errors.New("冷模型绑定缺少实际纹理正文")
 		}
-		if id, bytes := texture.ModelJPEGAllocation(); id != nil {
+		if id, bytes := texture.ModelBLP1Allocation(); id != nil {
 			if e := c.own(id, bytes); e != nil {
 				return e
 			}
