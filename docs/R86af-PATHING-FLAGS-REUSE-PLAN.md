@@ -28,3 +28,13 @@ A已闭、根认可point纯同步链：首次仅围一次k.point保存oldErr→v
 根各一次production／main-only构建，沿R86ae入口先完整首开原图，再采reopen前→新Doc安装，Ready不纳窗；记actualsource／old token／Step／pose与CPU包含，不预填新source。计时观察前核EXE停旧PID281528；诊断核路径停、WaitForExit并精确清本轮base后，才正式cold／reopen／far三PNG／自然Win。Save0，`tmp/r86af-pathing-flags-reuse-20261103/`上限128MiB，`bin/0.17.52/`新source槽，复用现工具。
 
 无新heap／GPU门／全仓／FPS／HTTP编辑Save／KKWE，旧证据保原source，不改FW／GC／版本／AGENTS／旧报告／暂停worktree或nul。A完整实现后仅最后一次full-off gofmt三Go，根在全批完成后保存检查点并集中验收；C仅维护本计划首末／施工表顶部后冻结，不Go／gofmt／test／build／run／Git／清理／派生／config读写stat或文件hash，不写产品／测试／接口。
+
+## 2026-11-03首轮失败归属与必要测试修复
+
+首轮CPU／race实际source为`3a5f38113570a20e8c927878cc4fc7ab2bdedfca`：8父中6父通过，R2／R9失败，无DATA RACE。R2新子在Bind前独立reference得到1c／期望1d，输入漏设Ground[1].Walkable=0；A已补该输入，独立want1d不改，不归新flags产品错误。
+
+R9既有子在special_pathing_test.go:198要求Touched失败；根以旧a24a6b3产品的单文件overlay仅跑该R9，同处同失败，原件在本轮tmp的baseline-r9-r0-result／log。源码确认此raw Height走skipTerrain=true且夹具未BindTerrainRuntime，不能把它当真实M；该overlay只作基线归属，不是额外产品采样。
+
+根必要扩A测试白名单至`internal/editdoc/special_pathing_test.go`，仅原R9该子将Touched期望改为此未绑定M夹具的不触碰，并中文注明证明范围；far／dirty／revision／UndoRedo及全部WPM期望保持。产品／API／INTERFACES／D02不改，原计划正文不重写。
+
+必要测试修复已完成，根按R2／R9两个完整父CPU／race保留复验原件，原6父通过保3a5f381来源；复验详细结果留最终三维护统一收口，不把首轮失败改写为整8父首遍通过。当前待根保存修复检查点后构建／观察，其余范围沿原计划；C仅追加本节与当前表，不碰测试或执行Go／测试／产品工具。

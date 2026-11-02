@@ -547,7 +547,7 @@ func TestR2PathingFullTerrainColdReference(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d, rules := r2Document(t, 9, 9, nil)
-			rules.Ground[1].Buildable = 0
+			rules.Ground[1].Buildable, rules.Ground[1].Walkable = 0, 0
 			rules.Water = WaterPathingRule{Present: true, Height: tc.waterHeight, DeepLevelPathing: 64, Special: tc.waterSpecial}
 			// 细格(10,10)事前固定为tile(2,2)及nearest(3,3)，不从产品投影取预期。
 			d.point(2*9 + 2)[4], d.point(3*9 + 3)[4] = tc.tile, tc.nearest

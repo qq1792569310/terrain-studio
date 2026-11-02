@@ -8,14 +8,14 @@
 |---|---|
 | 轮次 | [R86af](R86af-PATHING-FLAGS-REUSE-PLAN.md)单次地形flags内复用只读输入，根已审定整批授权实现，集中验收待做；总体性能／内存goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | 根已审定局部定长tile／nearest及错误捕获方案，A一产品／两测试已整批授权完整实现，集中验收待做；原类别可达门／后错覆盖前错、失败零发布与WPM派生保存合同保持，不预填结果。 |
-| 基线提交 | 维护基线a24a6b3，继承产品d4e70b398649a1feb40c3662f4970548f5577886；R86ae限定验收及旧GPU／heap／失败恢复各保原source，维护HEAD不替证据，原?? nul保留。 |
-| 允许的未提交改动 | A限定三Go文件与C的R86af计划首末／本表顶部，按owner分工；INTERFACES／D02／旧报告不动，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
-| 本批白名单 | A唯一产品internal/editdoc/pathing_terrain.go、测试pathing_reference_test.go／native_pathing_maintenance_test.go两原父；C仅既定两文档。整批已授，不改terrain_patch.go，不增kernel字段／map／公开接口／counter／harness；精确8完整父范围见计划。 |
-| 下一步 | A完整实现并仅最后一次full-off gofmt三Go后冻结；根在全批完成后保存检查点、集中8完整父CPU120秒／race360秒与两构建／单reopen CPU／正式三PNG／自然Win。旧PID281528留至根计时观察前核EXE停；prewarmSpecial仅后备、pure ClassicDefinition暂缓。 |
+| 阶段 | 原一产品／两测试完整实现已保存；首轮R2输入缺项、R9旧fixture期望失败已定位，必要两测试修复已完成，当前待保存修复检查点后构建／观察。首轮失败／基线原件保留，复验详细结果留最终三维护，产品与原WPM合同不改。 |
+| 基线提交 | 维护基线a24a6b3，R86af首轮CPU／race实际source为3a5f38113570a20e8c927878cc4fc7ab2bdedfca；产品未改、仅两测试修复，复验来源由根原件保持并留最终验收收口。旧R86ae产品d4e70b3及GPU／heap／失败恢复各保原source，维护HEAD不替证据，原?? nul保留。 |
+| 允许的未提交改动 | A仅已授夹具修复：pathing_reference_test.go的R2输入及special_pathing_test.go原R9该子；C仅R86af计划末追加／本表相应行。产品／INTERFACES／D02／旧报告不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停worktree保持，不并入／清理。 |
+| 本批白名单 | 产品仍仅internal/editdoc/pathing_terrain.go；原两测试外，必要新增special_pathing_test.go仅R9既有子Touched期望，far／dirty／revision／UndoRedo／全部WPM期望不变，中文限定未绑定M夹具。C不碰测试，不改terrain_patch.go／API／kernel字段／map／counter／harness。 |
+| 下一步 | 根先保存两测试修复检查点，再做原两构建／单reopen CPU／正式三PNG与自然Win；受影响R2／R9完整父复验原件保留，原6父通过仍保3a5f381来源，详细结果最终统一收口。旧PID281528留至计时前核EXE停；prewarmSpecial后备、pure ClassicDefinition暂缓。 |
 | 禁做项 | 当前文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／INTERFACES／D02／D-01／AGENTS／版本／旧报告，不跨flags缓存或扩kernel字段／map／单位导航／游戏模拟／FW／GC／heap／新GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | R86ae BindPathingRules1.97／allowed1.91／point1.38 CPU秒inclusive不相加；仅消同次flags内重复输入查询，复杂高度核不在本候选解决，不预填耗时／内存收益。成功命中不清旧err、失败按原读取位置重放，point临时err隔离只限同步纯链；不提前读不可达点或cliff。 |
-| 最近验证 | R86af尚无集中验证／构建或新测量结果；最近为[R86ae限定验收](ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md)，actualsource d4e70b3，CPU／race各10父217含父PASS，正式cold15.265／reopen13.312／install9.250秒、三PNG与Busy429限定通过，PID281528可见、Save0。本轮tmp/r86af-pathing-flags-reuse-20261103上限128MiB，不把旧证据改挂新source。 |
+| 待证假设 | R2独立ref在Bind前1c／want1d来自漏设Walkable=0，want保持；R9 Touched在旧a24产品overlay同处失败，raw Height skipTerrain且未绑定M，按本夹具不触碰修正，不冒真实M行为。当前无构建／观察或性能结论，原inclusive／仅同次局部复用边界保持。 |
+| 最近验证 | r0的3a5f381 CPU／race各6完整父通过、R2／R9失败，无DATA RACE；旧a24单文件overlay仅R9同line198失败，baseline-r9-r0-result／log在本轮tmp，不是产品新采样。根已保修复复验原件，详细结果留最终验收，不能称整8父首遍通过；当前待构建／观察，旧证据保原source，本轮tmp上限128MiB、原图Save0。 |
 
 ## 本次维护更正记录
 

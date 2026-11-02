@@ -194,7 +194,8 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 		far := d.pathing.pages[len(d.pathing.pages)-1]
 		old := d.State()
 		applyOK(t, d, "height", Edit{Height: []HeightEdit{{Rect: [4]int{6, 6, 6, 6}, DeltaRaw: 256}}})
-		if !d.State().PathingTouched || d.State().DerivedDirty || &far[0] != &d.pathing.pages[len(d.pathing.pages)-1][0] || old.Revision == d.State().Revision {
+		// 本夹具未绑定TerrainRuntime；raw Height只改作者，真实M的WPM刷新另域。
+		if d.State().PathingTouched || d.State().DerivedDirty || &far[0] != &d.pathing.pages[len(d.pathing.pages)-1][0] || old.Revision == d.State().Revision {
 			t.Fatal("真实low14/远页/一致基线分域不符")
 		}
 		if _, e = d.Undo(command(d, "undo")); e != nil {
