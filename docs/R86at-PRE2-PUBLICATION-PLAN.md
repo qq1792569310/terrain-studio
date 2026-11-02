@@ -90,7 +90,8 @@ mdx原父增加两次借用同冻结正文、cap=len、nil／越界错误、旧g
 
 筛选精确沿第5节五父，各包均为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <原锚定筛选> [-race] -overlay <根overlay> <原包>`，没有重跑。CPU／race各5父0子，日志无 `DATA RACE`；执行窗口UTC为 `2026-11-02T22:41:16.2646213Z` 至 `22:41:59.2384614Z`，四命令结束即向根报告本owner Go静默。
 
-实际Go环境为windows／amd64／v1、CGO1、共享原GOCACHE与 `TEST_TELEMETRY_DIR`、GOWORK／GOPROXY／GOSUMDB off，实际 `GOTELEMETRY=off`、`GOTELEMETRYDIR=tmp/r76-preplaced-dead-20261031/telemetry`（主树绝对路径见原件）；继承的GOMEMLIMIT／GOGC／GODEBUG均空。依赖沿只读main FW `7f68f14cca44633ca5b85c2193262bd2bedddab8` 的既有local.mod，四个Go buildwork留在根给定 `bin/0.17.52/verification/r86at/correctness-r0/go-work/`，未清理。实际argv、环境、源状态、完整JSON日志及外部overlay来源由[精确归档清单](../tmp/r86at-pre2-publication/archive-files-r0.json)逐件列出，清单自身也在files内；本wt本轮scratch及perf-env合计低于64MiB。
+实际Go环境为windows／amd64／v1、CGO1、共享原GOCACHE与 `TEST_TELEMETRY_DIR`、GOWORK／GOPROXY／GOSUMDB off，实际 `GOTELEMETRY=off`、`GOTELEMETRYDIR=tmp/r76-preplaced-dead-20261031/telemetry`（主树绝对路径见原件）；继承的GOMEMLIMIT／GOGC／GODEBUG均空。依赖沿只读main FW `7f68f14cca44633ca5b85c2193262bd2bedddab8` 的既有local.mod，四个Go buildwork留在根给定 `bin/0.17.52/verification/r86at/correctness-r0/go-work/`，未清理。实际argv、环境、源状态、完整JSON日志及外部overlay来源由[精确归档清单](../tmp/r86as-publication-perf-20261103/lanes/r86at/tmp/r86at-pre2-publication/archive-files-r0.json)逐件列出，清单自身也在files内；本wt本轮scratch及perf-env合计低于64MiB。
+根已实际归档18件、30,228B，包含清单自身；[归档回执](../tmp/r86as-publication-perf-20261103/lanes/r86at/root-archive-receipt.json)位于同一归档lane目录。
 
 根统一成对bench首遍退出0，实际源仍为 `7323ff8`、status为空，汇总原件为主树 `tmp/r86as-publication-perf-20261103/pre2-borrow-comparison-r0.json`，raw／result保根原 `edit-bench-r86at-paired-r0.*` 来源。两项同一冻结snapshot扫描778行、776非空row、3,104Live、输入Live111,744B；旧Emitter三次ns/op为82,624／126,966／149,490，Borrow为50,952／41,433／36,841；中位126,966→41,433ns/op，111,746→0B/op，776→0allocs/op。此结果只证该扫描层机制，不外推实图N、FPS、Private或整帧零分配。
 
