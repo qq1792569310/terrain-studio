@@ -149,6 +149,65 @@ func TestR6SceneImportCliffTextureConstructionAndPostDecodeStayDistinct(t *testi
 	}
 }
 func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
+	t.Run("地表调色板尾像素退账后解持且不改同源普通崖", func(t *testing.T) {
+		raw := fixtureMips()
+		before := bytes.Clone(raw)
+		b, _, _ := r6CliffBuilder(t, resourceMap{"palette.blp": raw})
+		ordinary, err := b.texture("palette", 14, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source := b.importer.source("palette.blp")
+		ground, err := b.texture("palette", 0, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []rendering.TextureMipRGBA{{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{255, 0, 0, 255}, 16)}}
+		asset := b.importer.textures[ground.texture]
+		encoded, _ := asset.ModelBLP1Allocation()
+		if encoded != nil || len(asset.Levels) != 1 || cap(asset.Levels) < 3 || ground.sourceMip != 0 || ground.texture != nativeGroundIdentity(want, 0, b.prepared.Scene.GroundProfile) || !reflect.DeepEqual(asset.Levels, want) {
+			t.Fatal("合法调色板未到达完整原链截尾后的RGBA地表分支", ground, asset)
+		}
+		// 读取实际asset backing仅观测本次已退账的强引用，不写只读资产或借用正文。
+		for i, level := range asset.Levels[:cap(asset.Levels)][1:] {
+			if level.Width != 0 || level.Height != 0 || level.Pixels != nil {
+				t.Fatal("地表隐藏尾描述符仍持有已退账正文", i+1, level)
+			}
+		}
+		object := b.manifest.Objects[len(b.manifest.Objects)-1]
+		if source.SHA256 == "" || b.importer.source("palette.blp") != source || object.Source != source || len(object.Levels) != 1 || object.Levels[0].SourceSHA256 != source.SHA256 || object.Levels[0].Level != 0 || !bytes.Equal(raw, before) {
+			t.Fatal("截尾改变原mip0来源、SHA或原始纹理资源", object)
+		}
+		full := b.importer.textures[ordinary.texture]
+		if len(full.Levels) != 3 || full.NativeSamplerFlags != 14 || ordinary.texture == ground.texture {
+			t.Fatal("地表截尾影响同源普通崖目录", full)
+		}
+		var tailBytes int
+		for i, expected := range []struct {
+			size  uint32
+			color []byte
+		}{{4, []byte{255, 0, 0, 255}}, {2, []byte{0, 255, 0, 255}}, {1, []byte{0, 0, 255, 255}}} {
+			level := full.Levels[i]
+			if level.Width != expected.size || level.Height != expected.size || !bytes.Equal(level.Pixels, bytes.Repeat(expected.color, int(expected.size*expected.size))) {
+				t.Fatal("清私有地表尾引用改写了已发布普通崖像素", i, level)
+			}
+			if i != 0 {
+				tailBytes += cap(level.Pixels)
+			}
+		}
+		if tailBytes != 20 {
+			t.Fatal("夹具未形成真实16B加4B尾RGBA", tailBytes)
+		}
+		t.Log("合法调色板原链尾RGBA为20B；地表backing尾强引用归零，同源普通崖保留20B")
+		broken := bytes.Clone(raw)
+		binary.LittleEndian.PutUint32(broken[92+1*4:], 1)
+		bad, _, _ := r6CliffBuilder(t, resourceMap{"broken.blp": broken})
+		_, err = bad.texture("broken", 0, true)
+		var cold *CliffColdError
+		if !errors.As(err, &cold) || cold.Stage != "selected-decode" || cold.Selected != "broken.blp" || len(bad.importer.textures) != 0 || len(bad.manifest.Objects) != 0 {
+			t.Fatal("地表单级消费遮住调色板坏尾或发布了半份资产", err)
+		}
+	})
 	t.Run("客户端地表紧凑原槽保持完整来源与像素", func(t *testing.T) {
 		for _, tc := range []struct {
 			name      string
