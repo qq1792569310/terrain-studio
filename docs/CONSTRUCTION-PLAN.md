@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ap已封](ACCEPTANCE-R86ap-RENDER-PERF.md)；[R86at](R86at-PRE2-PUBLICATION-PLAN.md)只读BorrowEmitter已合并并完成限定产品观察，原Emitter copy／预算／WarmClone保持。R86as发布优化施工中；Private／稳态／加载仍未全面达标，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
-| 版本 | 沿0.17.52，R86at正式actualsource58f55c3e46d98cff980877c283bc245681ae9408，[首次readytrue／exit0](../tmp/r86as-publication-perf-20261103/r86at-product-build-r0/build-result.json)。305820、原1eb正式15492及压力观察311020均已核EXE停／WaitForExit／精确清ownbase，目前无formal窗口。 |
-| 阶段 | R86at实现7323ff8；接手验证者以7323 clean执行CPU／race各mdx1＋render4＝5父0子，四命令首遍exit0。结果678cf4d及链接修正3d1d664已合；[18件30228B含原清单实归档](../tmp/r86as-publication-perf-20261103/lanes/r86at/root-archive-receipt.json)，开发wt已清。B完整实现尚未交／未Go／无bench结果。 |
-| 基线提交 | 当前基线58f55c3；R86at正确性与paired getter bench actual7323、status[]，正式actual58f。旧R86ap EXE仍actual1eb、历史图像／profile／编辑各保来源；维护提交及链接修正不替代实际构建源。 |
-| 允许的未提交改动 | 当前仅本表说明性维护；B产品仅在其独立wt按审定白名单施工，不交叉写入。原??nul、暂停旧wt及无关改动保持；不新增验收报告，新round沿128MiB上限，不预填最终size。 |
-| 本批白名单 | B仅internal/app/{effect_frame,node_runtime,scalar_runtime}.go、新frame_publication_r86as_test.go及本轮计划（未合主线，不链接）：共享只读ObjectID索引＋独立Node／Scalar列、Observation值返回、同次rootCount复用。七父CPU／race各一次已授，未预填通过。 |
-| 下一步 | 审合B完整实现及定向结果，根统一128合法publish固定bench，再做实际最终组合观察；不得把getter扫描收益外推整帧／FPS／Private，不把功能成功替代完整编辑性能结论。不扩大FW或KKWE，保持既有组合。 |
-| 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不访问FW／config、不算文件hash；不改第三方／gitlink／版本。R86at正确性与根paired bench两处Go work已NoForce一次清成功，旧四处残留未动，旧自动审批事件沿原报告，不称全部清理完成。 |
-| 待证假设 | 旧1eb EXE仅临时子进程GOMEMLIMIT=512MiB压力观察，Private1,297,817,600B单点、重开13.516s偏慢，未采用策略；未改产品配置／硬预算／原图，验证Go实际GOMEMLIMIT／GOGC空。B逻辑示例160→96B不是实测Go堆，最终驻留及稳态改善待证。 |
-| 最近验证 | [同snapshot getter对照](../tmp/r86as-publication-perf-20261103/pre2-borrow-comparison-r0.json)三次中位126966→41433ns、111746→0B／776→0alloc，仅扫描层。58f单次冷开＋HTTP四动作／9点／Undo49×7B及新帧通过Save0；[far观察](../tmp/r86as-publication-perf-20261103/r86at-visual-r0.json)RenderError null，根与旧1eb同视角亲看整体无明显差异，非逐像素或性能A/B。 |
+| 轮次 | [R86as／R86at限定检查点](ACCEPTANCE-R86as-RENDER-PERF.md)已形成：只读BorrowEmitter、普通发布链及机制bench／组合产品观察完成，原Emitter copy／预算／WarmClone保持。整体加载／稳态／Private／完整编辑性能仍未达标，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
+| 版本 | 沿0.17.52，最终正式actualsource9d5ec430af74a751e92fc9481cd4486e3f4e2f46，[首次readytrue／exit0](../tmp/r86as-publication-perf-20261103/combo-product-build-r0/build-result.json)，PID201616及只读base保运行。R86at单项305820、原1eb正式15492及压力311020已核EXE停／WaitForExit／精确清ownbase，不重挂后续维护HEAD。 |
+| 阶段 | R86at接手验证者以7323 clean执行CPU-race各5父0子、四命令首遍过，18件30228B实归档。R86as r0五父通过、两旧父有路径／夹具前提问题；r1完整R46过，r2仅R43过，按名最新各7父23子，不冒一次首遍全绿；33件232414B含原清单实归档，失败保留。gofmt回执错误使exit未保存，不补造0。已合开发wt及时清。 |
+| 基线提交 | R86at实现／正确性／getter bench actual7323，结果678cf4d／链接修正3d1d664合58f，单项正式actual58f。R86as三产品从e87未变，f029仅R43夹具／计划更正，结果94e10c7合9d5；普通publish bench actualf029，before同HEAD＋Git db5旧三产品及同fixture。旧R86ap及其它证据各保实际source。 |
+| 允许的未提交改动 | 当前仅本检查点验收报告及施工表维护，产品／测试已冻结，不交叉写入；原??nul、暂停旧wt及无关改动保持。新提案wt独立且未实施，不把它算未清已合wt；本轮原件按实际来源保留。 |
+| 本批白名单 | R86as已完成共享只读ObjectID索引＋独立Node／Scalar列、Observation值返回、同次rootCount一次；追加R43单断言允许既有node-only、只禁目标GEOS scalar state／result，gold／消费者保持。C只两维护，不改产品／计划／接口／规则／旧报告。 |
+| 下一步 | scene_only_proposal在独立R86au-framework-proposal（base9d5）仅源审／提案／ignored patch文本；沿已封R86ar链拟显式V3 scene-only跳旧Font／CSM／ColorDepthFB，保廉价renderpass及真实swapchain／fallback／globalUBO／Scene链。具体待根审，未改／应用FW或gitlink、未Go，不预填可行或收益；第三方pin仍由根固定，owner不改第三方工作树。 |
+| 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不访问FW／config、不算文件hash，不改版本。R86at两处、R86as两bench及两产品Go work已NoForce清成功；R86as correctness OS拒绝保留，旧4＋本处共5残留，未重试，旧自动审批事件沿原报告，不称全清。 |
+| 待证假设 | getter扫描层0alloc、合法publish少54780B／126alloc均非整帧／FPS／Private收益，逻辑160→96B非真实Go堆。最终Private1,556,062,208B对旧1eb单点1,488,613,376B，未证整体内存下降。旧1eb仅子进程512MiB软目标压力点更低但重开13.516s偏慢，未采用固定GC产品策略，未改父环境／产品／硬预算／原图。 |
+| 最近验证 | 两机制三值中位getter126966→41433ns、111746→0B／776→0alloc；128合法publish876610→827201ns区间重叠，432167→377387B／2012→1886alloc，不称稳定加速。最终cold13.203／reopen10.844／install7.250s均较旧1eb单次慢；根看cold／far与旧对应图整体无明显差异。HTTP同1eb输入、四动作新帧／9点／Undo49×7B恢复，观察 .953／.734s、Job queue→Presented .713010／.590355s，单次不全面无退化。新round tmp6,442,154B／248files＜128MiB非连续峰，formal base在旧round。 |
 
 ## 本次维护更正记录
 
