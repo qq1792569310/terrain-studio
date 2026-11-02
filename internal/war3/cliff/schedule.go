@@ -309,13 +309,16 @@ func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint, e
 			}
 		}
 	}
-	copy(n.key[:], h.Sum(nil))
+	h.Sum(n.key[:0])
 	return n, allocated
 }
 func (w *scheduleWriter) freeze() { w.chunks.owned = nil; w.pending.owned = nil }
 
-func scheduleChunkBytes(v ChunkSchedule) []byte {
-	b := appendU32(appendU32(nil, uint32(v.ID)), uint32(v.Dirty))
+const scheduleChunkEncodedBytes = 174
+
+// 固定174B正文按原序追加；页摘要同步消费返回的缓冲借用。
+func scheduleChunkBytes(b []byte, v ChunkSchedule) []byte {
+	b = appendU32(appendU32(b, uint32(v.ID)), uint32(v.Dirty))
 	b = append(b, v.Flags)
 	b = appendU32(b, v.LastUse)
 	for _, key := range []Key{v.BuiltPaletteKey, v.ExecutedWPMKey, v.StoredBoundsKey, v.CacheKey} {
@@ -515,6 +518,8 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	h.Write(n.layout.info.Key[:])
 	var chunks *[256]ChunkSchedule
 	var pending *[256]Key
+	var encoded [scheduleChunkEncodedBytes]byte
+	encode := func(v ChunkSchedule) []byte { return scheduleChunkBytes(encoded[:0], v) }
 	count := n.layout.info.ChunkWidth * n.layout.info.ChunkHeight
 	for _, id := range n.layout.ColdChunkOrder() {
 		if uint32(id)&255 == 0 {
@@ -525,14 +530,14 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 		v := ChunkSchedule{ID: id, Dirty: 0x8000, StoredBounds: bounds, StoredBoundsKey: boundsKey(bounds)}
 		h.Write(v.StoredBoundsKey[:])
 		chunks[byte(id)] = v
-		pending[byte(id)] = sha256.Sum256(scheduleChunkBytes(v))
+		pending[byte(id)] = sha256.Sum256(encode(v))
 		r.pendingCount++
 		if uint32(id)&255 == 255 || uint32(id)+1 == count {
 			base := uint32(id) &^ 255
 			r.copied += pageDirectoryCopied(r.pendingPages, base) + uint64(unsafe.Sizeof(*pending))
 			r.pendingPages = pageInstall(r.pendingPages, base, pending, 24, keyBytes)
 			r.copied += pageDirectoryCopied(r.chunks, base) + uint64(unsafe.Sizeof(*chunks))
-			r.chunks = pageInstall(r.chunks, base, chunks, 24, scheduleChunkBytes)
+			r.chunks = pageInstall(r.chunks, base, chunks, 24, encode)
 		}
 	}
 	copy(r.bootstrap[:], h.Sum(nil))
@@ -1409,8 +1414,9 @@ func sealScheduleCoverageWithSeal(s *State, seal func(*State) error) error {
 	for _, v := range []uint64{r.order, r.required, r.visible} {
 		h.Write(binary.LittleEndian.AppendUint64(nil, v))
 	}
+	var encoded [scheduleChunkEncodedBytes]byte
 	for _, id := range r.resident {
-		h.Write(scheduleChunkBytes(pageGet(r.chunks, uint32(id))))
+		h.Write(scheduleChunkBytes(encoded[:0], pageGet(r.chunks, uint32(id))))
 	}
 	copy(r.coverage[:], h.Sum(nil))
 	r.seal(s.layout)
@@ -1495,21 +1501,23 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 		r.pendingCount--
 	}
 	var key Key
+	var encoded [scheduleChunkEncodedBytes]byte
+	encode := func(v ChunkSchedule) []byte { return scheduleChunkBytes(encoded[:0], v) }
 	if v.Dirty != 0 {
-		key = sha256.Sum256(scheduleChunkBytes(v))
+		key = sha256.Sum256(encode(v))
 	}
 	if r.writer != nil {
 		var a, b uint64
 		if pageGet(r.pendingPages, uint32(v.ID)) != key {
 			r.pendingPages, a = r.writer.pending.set(r.pendingPages, uint32(v.ID), key, 24, keyBytes)
 		}
-		r.chunks, b = r.writer.chunks.set(r.chunks, uint32(v.ID), v, 24, scheduleChunkBytes)
+		r.chunks, b = r.writer.chunks.set(r.chunks, uint32(v.ID), v, 24, encode)
 		r.copied += a + b
 		r.writer.allocated += a + b
 	} else {
 		r.copied += pageDirectoryCopied(r.chunks, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(ChunkSchedule{})) + pageDirectoryCopied(r.pendingPages, uint32(v.ID)) + 256*uint64(unsafe.Sizeof(Key{}))
 		r.pendingPages = pageSet(r.pendingPages, uint32(v.ID), key, keyBytes)
-		r.chunks = pageSet(r.chunks, uint32(v.ID), v, scheduleChunkBytes)
+		r.chunks = pageSet(r.chunks, uint32(v.ID), v, encode)
 	}
 }
 

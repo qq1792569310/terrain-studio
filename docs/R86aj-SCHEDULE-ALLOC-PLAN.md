@@ -54,3 +54,11 @@
 工具从主树`tmp/r77-attachments-20261031/root/environment-r0/tools.json`发现，继承`tmp/r86j-remove-512m-20261102/environment.json`的既定工具环境及TEST/off；执行前将会写入的临时／cache路径限定本工作树，buildwork／test.exe仅主树`bin/0.17.52/verification/r86aj/`独立槽。根已提供本树ignored `tmp/perf-env/local.mod`／`local.sum`，Go argv须带`-modfile=tmp/perf-env/local.mod`；只读主树Kaiju依赖pin为`7f68f14cca44633ca5b85c2193262bd2bedddab8`，来源见本树`tmp/perf-env/environment.json`，不初始化或修改第三方。
 
 本轮工具／日志只写本树`tmp/`，总上限128MiB；根负责清理。config任何读写／stat及文件hash禁，协议／编码SHA原语义保持。不推送、不打标签、不改写历史。当前仅完成源码／既有画像／合同的只读核对与本计划；未运行Go、测试、benchmark、产品或新采样，未作性能结论。计划独立中文提交后冻结，等根审定再产品。
+
+## 2026-11-03 实现待验检查点
+
+根审定后已完成一产品／两新增测试文件，改动限本计划白名单。174B字段与SHA输入原序、局部缓冲借用、writer周期和页／预算计量保持；独立bench只使用原稳定入口，其语义已由根冻结并在旧产品首编运行exit0，性能原件由根保管。本工作树没有运行benchmark或产品。
+
+三Go文件gofmt一次exit0；实际`go env`记录GOTELEMETRY=off、GOTELEMETRYDIR为既有r76 telemetry、GOFLAGS含readonly与本树modfile、GOTMPDIR为主树bin的r86aj独立槽。根明确要求复用既定GOCACHE／GOMODCACHE，撤销另开冷cache的准备方向；仅buildwork／test.exe另槽，不抬预算。原执行环境／脚本暂在本树`tmp/perf-env/`与`tmp/r86aj-validation/`；最终由根归档到主树`tmp/r86ai-parallel-perf-20261103/lanes/r86aj/`，保留原工作树来源。
+
+本检查点仅做格式／环境及源码和固定预期静态核对，尚未运行两包CPU／race；不称正确性验收或加载／内存优化完成。先独立保存实现待验提交，再按上列11父执行并追加实际结果。
