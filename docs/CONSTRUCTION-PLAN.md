@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ai／R86aj／R86ak组合限定验收](ACCEPTANCE-R86ai-PARALLEL-PERF.md)已形成，保留既有组合；单次加载与分配周转改善、视觉及直接编辑观察通过，进程Private未下降，内存目标仍未达。总体goal active，原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
-| 版本 | 沿MAIN0.17.52；两构建actualsource69ade14，正式PID309904保留可见，版本化EXEs／正式只读base／证据及共享cache保留。末次本轮tmp65,721,900B／238文件＜128MiB，非连续峰值；不改版本／标签／封存产物。 |
-| 阶段 | 三lane各自实现／定向CPU-race首遍过，归档12／15／21件后核祖先、无force移除三个已合新wt。根组合6组bench、main-only自然画像、production与正式三图／HTTP after完成；当前仅独立docwt两维护待保存／根合并清理，不冒一次组合完整CPU-race矩阵或全目标完成。 |
-| 基线提交 | 组合实际build／bench／画像／正式source69ade14baa090f20f1c4913c6dcfff9f1e5c5bb8；tracked clean仅??nul，正式commitMatchesWorktree=false因nul、productDiff0且before／after preserved，不称全工作区clean。组件C7030074／A6340c75／Bd1a8a5f各保source；基础bench11fec17＋两维护dirty、拓扑／schedule5353268 overlay、旧正式253bec1／旧自然11fec17均不重挂。 |
-| 允许的未提交改动 | 仅独立tmp/wt/r86ai-acceptance-doc内docs/ACCEPTANCE-R86ai-PARALLEL-PERF.md与本表顶部两维护；源码／测试／接口／AGENTS／旧报告及主树不写。旧开发wt已删不得再写，根正常merge后受控移除此docwt，不涉及那处受阻Go work。 |
-| 本批白名单 | 三项产品／测试均冻结：冷固定模型增量目录、174B调度编码同步局部缓冲、V3高频同锁窄状态。仅报告／本表维护；强身份／预算／失败零发布、旧完整fork／热provider、作者／Save／lease保持，FW灯和相机未改。 |
-| 下一步 | 根审存并串行合两维护、清本docwt；沿用户独立wt并行流程继续只读核实际重复捕获／MPQ分配及驻留持有，收敛具体消费者和所有权后再审计划整批实施，不预授新产品／接口／FW改动，不把周转热点当已证泄漏根因。 |
-| 禁做项 | C不Go／gofmt／测试／build-run／bench／采样／清理／派生／主树写，不碰config任何读写stat／文件hash。无新CPUprofile／heap／独立GPU fixture／全仓／普通FPS大矩阵／HTTP编辑Save／Redo／Recover／保存冷开／failed Open／KKWE；不调GC／GOGC／MemoryLimit，不动第三方／gitlink／旧暂停wt或原??nul。 |
-| 待证假设 | 首开／重开TotalAlloc邻差单次10.67／10.16GB→6.12／6.21GB是累计周转，非驻留。自然far Private1,406,492,672对旧1,397,121,024B基本未降；正式远景后编辑前Private1,554,010,112对旧af1,463,209,984B反高约90.8MB，时点不同不归native／GPU，不宣称内存改善／原生达标。稳态FPS／全部编辑无退化及驻留根因仍未证，不因单次结果回滚组合。 |
-| 最近验证 | C每模式9父40含父PASS、A11父49含父、B12父54含父，均首遍exit0零修复。根6组bench exit0；基础8项allocs不变、时延大体重叠，拓扑编辑31.455→30.789ms，schedule119.307→54.479ms。两构建exit0／production ready；4自然profile及6邻差后处理成功，诊断310440核EXE停／WaitForExit／仅清base60,657,685B后正式。正式cold13.156／reopen11.360／install7.266s、三PNG及根看旧新cold-far整体保持、scalar同前、Busy429／Save0；同输入HTTP四新帧、9点及Undo局部49点全7B恢复。仍余1处Go buildwork清理未完：普通删除拒绝、Force重试被自动审批blocked by policy且第二命令未执行，根已说明并保留，非产品失败。 |
+| 轮次 | [R86am](R86am-MPQ-READ-PLAN.md)冷固定崖纹理客户端读取缓冲待根审定；并行B／R86al核渲染native／GPU驻留和FW过量捕获，D／R86an做PRE2快照目录复用。沿最多3个Sol／max独立tmp wt，根分派／性能／串行合并／受控清已合新wt；整体goal active，原图Save0，内存目标未达。 |
+| 版本 | 沿MAIN0.17.52，产品／画像／已验正式仍69ade14，不改挂维护source。旧正式309904已核EXE停／WaitForExit，仅清base60,657,685B（r86al prior-formal-stop-r0），当前无formal窗口，不重启旧PID；B新诊断／产品观察待工具就绪。 |
+| 阶段 | C仅本wt计划＋本表两维护，产品／Go未授；B定位计划cffb3cd已审合main，准备ignored诊断工具未run；D目录复用计划474ed54已审合main，已授3文件／9父实现自验。单lane源码和账本审定不冒组合或新运行结果。 |
+| 基线提交 | C本lane172414ce85add96487718dea06ccbba46c92ba9b，branch codex/r86am-mpq-read；B／D新计划均为维护，既有actual产品／formal／自然profile仍69ade14。上轮三lane正确性分别保7030074／6340c75／d1a8a5f，前后bench／图片／HTTP仍按[组合限定报告](ACCEPTANCE-R86ai-PARALLEL-PERF.md)原来源，不因HEAD变更重标。 |
+| 允许的未提交改动 | C仅独立tmp/wt/r86am-mpq-read内docs/R86am-MPQ-READ-PLAN.md与本表顶部；根审定计划后才另授6产品／2测试和Go。B／D仅各自wt获批白名单，不跨写；旧开发／验收wt已删禁再写，主树／旧暂停wt／原??nul保持。 |
+| 本批白名单 | 当前两维护。拟gamedata/gamedata.go＋sceneimport/{special_resources,cliff_resources,cliff_textures,cliff_universe,special_universe}.go，new gamedata/buffer_read_test.go及原special_universe_test.go；只冷prewarmBase普通cliff客户端raw，map／普通model／ground编码源／只读视图和热编辑排除。当前不改源码／测试／接口／AGENTS／旧报告或render／nativehost／app效果链。 |
+| 下一步 | 根审C最小可选ReadSourceBuffer、真实Size／Read／来源SHA门及scratch成功／失败cap信用后整批授权；合法真实MPQ贯通fixture必须可达，不只测fake fallback。各lane完整实现／限定正确性后由根统一一个相关bench及必要合批原图／自然画像，工具范围根审，不预授新矩阵／GC／FW改动。 |
+| 禁做项 | 当前C不Go／gofmt／编译／test／build／run／bench／清理／派生／主树写；config任何read／stat／写及文件hash禁。后续full-off沿原TEST／GOCACHE、既有tools及-modfile只读Kaiju pin，不新防御cache。原图Save0、不降Read独占／来源／覆盖，不跨Open缓存，不把工作搬到编辑／Undo／Save，不动第三方／gitlink／版本／旧暂停wt。 |
+| 待证假设 | 同69ade冷采样ReadBuffer约1.09GB，其中Client约1.01GB、冷普通cliff texture约0.90GB，可选短命scratch只求减少该周转；不冒同量Private节省。自然far inuse采样268.53MB、ReadBuffer64.37MB含未回收和最多2GC滞后；map cache／BLP编码源有强持，未定位泄漏或可整块释放。新收益／实际cap分布／预算边界及真实图像覆盖待证。 |
+| 最近验证 | 根仅对既有69ade自然profile再作3项离线后处理exit0：loaded-mpq-alloc-tree及far inuse flat／cum，无新运行／GC；inuse另见TGA22.11MB／newTerrainSurface20.16MB，不当分域总量。上轮正式13.156／11.360秒、三图／HTTP局部Undo通过与Private1,554,010,112B不重标当前。旧formal已精确停／清ownbase；上轮1处Go work删除被自动审批拒绝保原记录，不重试、不当本轮非关键阻塞。 |
 
 ## 本次维护更正记录
 
