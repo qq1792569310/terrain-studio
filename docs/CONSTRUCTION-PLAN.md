@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ap限定检查点](ACCEPTANCE-R86ap-RENDER-PERF.md)已收齐：帧成本before／after、R86ar／R86aq两内存项、B热链正确性／机制bench与最终产品观察已形成。加载／稳态／Private／全部编辑性能尚未全面达标，主目标继续进行，原图Save0，不暂停或标完成。 |
-| 版本 | 沿MAIN0.17.52。最终production及after诊断actualsource1eb7e29ae1dc7d132c802c4ec593cd3eb19506fd，两build首次exit0／正式readytrue；最终PID15492及只读base保运行，其它本轮PID已受控停／清。150e／fb6／3bb及17b诊断保各原来源；结果维护db5c1a8不是实际EXE源。 |
-| 阶段 | R86ar d7c5b29合da0fbf6，单资产JSON及其它结构／文本保持；R86aq实现33fa234／结果3a91661合3bb，CPU-race各1父10子首遍过、13件49917B实归档。B实现7c8726c合1eb、结果f0c19ab后合db5，各模式8父31子／四命令首遍exit0，30件127707B含三清单实归档新round lanes/r86ap。三开发wt已清；当前两维护提交待根审合／清docwt。 |
-| 基线提交 | 本维护wt base3bb750b；before诊断actual17b2c2a＋main-only overlay，与fb6产品仅两维护差。after actual1eb沿同一冻结main，17b→1eb该文件Git diff空、prepare源仍17b，周边产品变化保metadata，不重生映射。bench actual7c：before同HEAD＋Git fb6两旧源overlay／after同fixtures。旧目录中的load／edit仍按各实际source使用，不因路径或后维护HEAD重挂。 |
-| 允许的未提交改动 | 仅独立tmp/wt/r86ap-acceptance-doc内新docs/ACCEPTANCE-R86ap-RENDER-PERF.md及本表，中文两维护限定检查点，根审合后清本docwt。已删除旧wt禁写，主树／他人／暂停旧wt／原??nul保持。 |
-| 本批白名单 | C仅上述两维护，不改产品／测试／计划／接口／规则／工具／旧报告。B已完成model_order指针／LE word等价排序和classic_publication 64B矩阵一次Write及直接验证，不扩大FW／资源覆盖／采样；本报告区分各组件正确性与组合实际观察，不冒一次组合全矩阵。 |
-| 下一步 | B新wt R86as-frame-publication、D新wt R86at-pre2-publication均base db5c1a8（产品1eb），前者审同帧普通节点／标量发布的临时分配与重复工作，后者审PRE2私有状态到只读消费者的重复拷贝。两者仅源审／计划待根审，未授产品／Go／工具／采样；新wt不是未清已合wt。继续核主要驻留，FW大组初始化能力未授，主目标继续进行。 |
-| 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生、主树或旧wt写入；不访问FW及config，不算文件hash，不改第三方／gitlink／版本。本轮9处新Go work NoForce一次全清（含B）；D此前OS拒绝那处＋原3处仍共4残留，无Force／重试，旧自动审批拒绝仍仅r86ak那次，不称全部清理完成。 |
-| 待证假设 | steady before10.04s／11.42CPU，after10.09s／11.86CPU；Renderer.PrepareModelFrame4.27→3.84累计CPU、帧数不同，不作每帧降10%或FPS结论。before publishEffectsForScope2.56在另一goroutine，不误称run2.56或prepareModelFrame内含；after publishEffectsForScope2.79／GC1.54不相加。最终Private1,488,613,376B仍高、仅单时点；未测本轮API差，不推资产去图使235MB全省或内存达标。 |
-| 最近验证 | 两after窗completed／四pprof后处理首遍exit0，edit窗2.12s／3.81CPU含动画，非独占编辑或稳定A/B。两固定bench各三值：4096sorted中位2374327→1096323ns、2alloc保持；64world7876→3553ns、32B／1alloc保持，非整帧FPS。最终cold12.235／reopen10.359／install6.750s、oldLoading Step／pose各0；根看最终cold／far与旧图整体无明显差异。最终HTTP同fb6输入、四动作／9点／Undo49×7B及新帧通过，观察stamp .938／Undo .844s、Job queue→Presented .714763／.625928s，单样本不完整无退化。新round tmp6,912,412B／284files＜128MiB非连续峰，不含旧round最终formal base。 |
+| 轮次 | [R86as／R86at限定检查点](ACCEPTANCE-R86as-RENDER-PERF.md)已形成：只读BorrowEmitter、普通发布链及机制bench／组合产品观察完成，原Emitter copy／预算／WarmClone保持。整体加载／稳态／Private／完整编辑性能仍未达标，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
+| 版本 | 沿0.17.52，最终正式actualsource9d5ec430af74a751e92fc9481cd4486e3f4e2f46，[首次readytrue／exit0](../tmp/r86as-publication-perf-20261103/combo-product-build-r0/build-result.json)，PID201616及只读base保运行。R86at单项305820、原1eb正式15492及压力311020已核EXE停／WaitForExit／精确清ownbase，不重挂后续维护HEAD。 |
+| 阶段 | R86at接手验证者以7323 clean执行CPU-race各5父0子、四命令首遍过，18件30228B实归档。R86as r0五父通过、两旧父有路径／夹具前提问题；r1完整R46过，r2仅R43过，按名最新各7父23子，不冒一次首遍全绿；33件232414B含原清单实归档，失败保留。gofmt回执错误使exit未保存，不补造0。已合开发wt及时清。 |
+| 基线提交 | R86at实现／正确性／getter bench actual7323，结果678cf4d／链接修正3d1d664合58f，单项正式actual58f。R86as三产品从e87未变，f029仅R43夹具／计划更正，结果94e10c7合9d5；普通publish bench actualf029，before同HEAD＋Git db5旧三产品及同fixture。旧R86ap及其它证据各保实际source。 |
+| 允许的未提交改动 | 当前仅本检查点验收报告及施工表维护，产品／测试已冻结，不交叉写入；原??nul、暂停旧wt及无关改动保持。新提案wt独立且未实施，不把它算未清已合wt；本轮原件按实际来源保留。 |
+| 本批白名单 | R86as已完成共享只读ObjectID索引＋独立Node／Scalar列、Observation值返回、同次rootCount一次；追加R43单断言允许既有node-only、只禁目标GEOS scalar state／result，gold／消费者保持。C只两维护，不改产品／计划／接口／规则／旧报告。 |
+| 下一步 | [R86au提案](R86au-SCENE-ONLY-PROPOSAL.md)已合main3764a7b，[文档11165B＋候选patch6135B共17300B已实归档](../tmp/r86as-publication-perf-20261103/lanes/r86au/root-archive-receipt.json)，提案wt已正常清除；仍未实际应用／编译FW或改pin。下一阶段根审定后由根持独立FW checkout串行集成候选／固定pin，owner不写第三方；这是既有分工，不新增用户审批要求，不预填可行或收益。 |
+| 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不访问FW／config、不算文件hash，不改版本。R86at两处、R86as两bench及两产品Go work已NoForce清成功；R86as correctness OS拒绝保留，旧4＋本处共5残留，未重试，旧自动审批事件沿原报告，不称全清。 |
+| 待证假设 | getter扫描层0alloc、合法publish少54780B／126alloc均非整帧／FPS／Private收益，逻辑160→96B非真实Go堆。最终Private1,556,062,208B对旧1eb单点1,488,613,376B，未证整体内存下降。旧1eb仅子进程512MiB软目标压力点更低但重开13.516s偏慢，未采用固定GC产品策略，未改父环境／产品／硬预算／原图。 |
+| 最近验证 | 两机制三值中位getter126966→41433ns、111746→0B／776→0alloc；128合法publish876610→827201ns区间重叠，432167→377387B／2012→1886alloc，不称稳定加速。最终cold13.203／reopen10.844／install7.250s均较旧1eb单次慢；根看cold／far与旧对应图整体无明显差异。HTTP同1eb输入、四动作新帧／9点／Undo49×7B恢复，观察 .953／.734s、Job queue→Presented .713010／.590355s，单次不全面无退化。新round tmp6,442,154B／248files＜128MiB非连续峰，formal base在旧round。 |
 
 ## 本次维护更正记录
 
