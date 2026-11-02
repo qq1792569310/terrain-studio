@@ -46,3 +46,11 @@ production与main-only CPU各构建一次，复用R86ad单reopen入口：原图�
 根测前核EXE停旧正式PID304624；诊断核路径停止、WaitForExit并精确清本轮base后，才正式cold／reopen／far三PNG与自然Win。正式cold绝对时长对前轮17.360秒，重开／安装及去重拆分代价另记；Save0，`tmp/r86ae-model-jpeg-validation-20261102/`上限128MiB、`bin/0.17.52/`新source槽。无新heap／GPU门／全仓／FPS／HTTP编辑Save／KKWE，旧图形／堆／失败恢复各保原source。
 
 不触app／FW／版本／现ABI／AGENTS／第三方／gitlink／旧报告／暂停worktree或nul。C完整修改3产品／2测试及本批文档后，仅一次full-off gofmt五个Go文件，完整继承既有工具配置／环境与TEST目录；不做其它Go／编译／test／build／run／Git／清理／派生／config读写stat或文件hash。完整批交付冻结，由根源审、集中验收。
+
+## 2026-11-03限定验收
+
+actualsource均为`d4e70b398649a1feb40c3662f4970548f5577886`，6产品／4测试无修复；CPU／race各10完整父首遍217个含父PASS、exit0，无FAIL／SKIP／DATA RACE，两构建exit0且production ready=true。新编码域、raw尾参与Key、虚拟预留最终退款与恢复等在限定范围通过，INTERFACES／D02及源码／测试不再改。
+
+重开profile10.09秒／12.03 CPU秒，对R86ad11.40／13.19；新ValidateNativeJPEGMip1.49／jpegscan.Validate1.47被真实采到，完整JPEG1.32／IDCT0.43，对原4.85／1.87，inclusive不相加、不把原JPEG全额当节省或作稳定A-B／wall独占结论。后处理3项有效、未重采；诊断核实际EXE停、WaitForExit后精确清本轮base，再正式观察。
+
+正式cold15.265／reopen13.312／install9.250秒，三PNG及根看cold／far整体保持、原模型统计同前轮，未量化GPU拆分／纹理数；Busy429、Save0、PID281528可见。自然Private1,460,789,248 B较前同名阶段单次约少73MiB，未稳定归因／原生达标；末次tmp64,033,932 B／122文件＜128MiB、非连续峰值，跨日目录不迁。原件与未验范围见[限定验收](ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md)，goal仍active，下一只读热点及授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)，本次仅三维护。
