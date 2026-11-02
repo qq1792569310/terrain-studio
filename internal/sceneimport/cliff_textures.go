@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/render"
@@ -72,12 +73,12 @@ func cliffPhysicalIdentity(levels []rendering.TextureMipRGBA, flags uint32) rend
 	copy(out[:], h.Sum(nil))
 	return out
 }
-func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64) (cliffLoadedTexture, error) {
+func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64, raw []byte, inputHeld uint64) (cliffLoadedTexture, uint64, error) {
 	ground := profile == "ground" || profile == "stock-ground"
 	object := cliffObjectIdentity(profile, normalizedResource(selected), sourceKey, flags)
 	if old, ok := b.objects[object]; ok {
 		b.budget.refund(charged)
-		return old, nil
+		return old, 0, nil
 	}
 	var key render.AssetKey
 	var sourceMip uint32
@@ -91,8 +92,9 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 	}
 	if e := b.budget.reserve("texture-register", selected, uint64(160+len(request)+len(selected)+len(sources)*80+len(attempts)*112)); e != nil {
 		// 登记阶段已有选中对象；由本层参数保全实际来源和原尝试链。
-		return cliffLoadedTexture{}, cliffFailure("texture-register", request, selected, b.importer.source(selected), attempts, e)
+		return cliffLoadedTexture{}, 0, cliffFailure("texture-register", request, selected, b.importer.source(selected), attempts, e)
 	}
+	var inputKept uint64
 	if _, ok := b.images[key]; ok {
 		b.budget.refund(charged)
 	} else {
@@ -104,6 +106,33 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 			asset.NativeSamplerFlags = 0
 			asset.RepeatU, asset.RepeatV = false, false
 		}
+		if profile == "ground" && strings.EqualFold(path.Ext(selected), ".blp") && len(raw) >= 160 && string(raw[:4]) == "BLP1" && binary.LittleEndian.Uint32(raw[4:8]) == 0 {
+			rawBytes := uint64(cap(raw))
+			descriptorQuote := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+			metadataQuote := uint64(256) + descriptorQuote
+			// 资格仍用既有源对象上界；8×8等小图自然保RGBA，不放宽stock同键合同。
+			if rawBytes+metadataQuote < charged {
+				q, e := modelTextureHeaderQuote(selected, raw, int(sourceMip))
+				if e != nil {
+					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
+				}
+				workspace, e := modelSum(descriptorQuote, q.Retained, q.Workspace, 256)
+				if e != nil {
+					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
+				}
+				if e = b.budget.reserve("ground-jpeg-source", selected, metadataQuote); e != nil {
+					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
+				}
+				b.budget.step("ground-jpeg-source")
+				asset = render.TakeGroundJPEGTexture(asset, raw, sourceMip, workspace)
+				_, sourceBytes := asset.ModelJPEGAllocation()
+				metadataBytes := sourceBytes - rawBytes + uint64(cap(asset.Levels))*descriptorQuote
+				b.budget.refund(metadataQuote - metadataBytes)
+				// 原输入峰值只转留真实cap；未覆盖部分从已付选中RGBA平移，不能双扣raw。
+				inputKept = min(inputHeld, rawBytes)
+				b.budget.refund(charged - (rawBytes - inputKept))
+			}
+		}
 		b.importer.textures[key] = asset
 		b.images[key] = true
 	}
@@ -114,7 +143,7 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 	if !ground {
 		b.bindings = append(b.bindings, render.CliffTextureBinding{ObjectKey: object, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey})
 	}
-	return loaded, nil
+	return loaded, inputKept, nil
 }
 
 func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error) {
@@ -150,7 +179,8 @@ func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error)
 	for n := 0; n < len(pixels); n += 4 {
 		copy(pixels[n:n+4], color[:])
 	}
-	return b.registerTexture(profile, locator, locator, flags, sourceKey, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, []CliffMipSource{{Kind: "native-stock", Path: locator, Width: 8, Height: 8}}, nil, 256)
+	loaded, _, e := b.registerTexture(profile, locator, locator, flags, sourceKey, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, []CliffMipSource{{Kind: "native-stock", Path: locator, Width: 8, Height: 8}}, nil, 256, nil, 0)
+	return loaded, e
 }
 
 func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loaded cliffLoadedTexture, result error) {
@@ -192,7 +222,8 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			attempts = append(attempts, attempt)
 			continue
 		}
-		defer b.budget.refund(inputHeld)
+		refundInput := inputHeld
+		defer func() { b.budget.refund(refundInput) }()
 		attempt.Stage = "constructor-selected"
 		attempts = append(attempts, attempt)
 		decl := fmt.Sprintf("profile=%s/fullflags=%08x/quality=2/cap512", profile, flags)
@@ -228,8 +259,10 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			sources = sources[:1]
 		}
 		sourceKey = b.importer.cliffTextureSource(sourceKey, sources)
-		loaded, e = b.registerTexture(profile, request, candidate, flags, sourceKey, levels, sources, attempts, charged)
+		var inputKept uint64
+		loaded, inputKept, e = b.registerTexture(profile, request, candidate, flags, sourceKey, levels, sources, attempts, charged, raw, inputHeld)
 		if e == nil {
+			refundInput -= inputKept
 			if b.textureCache == nil {
 				b.textureCache = map[cliff.TextureObjectKey]cliffLoadedTexture{}
 			}

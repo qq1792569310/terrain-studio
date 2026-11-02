@@ -7,12 +7,14 @@ import (
 	"errors"
 	"image"
 	"image/jpeg"
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
@@ -96,7 +98,7 @@ func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
 	}
 }
 func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
-	t.Run("JPEG源与场景最大解码信用", func(t *testing.T) {
+	t.Run("JPEG源与场景最大首用信用", func(t *testing.T) {
 		ctx := context.Background()
 		owner := r16AppOwner(t, &r16AppTicks{})
 		prepared := r16AppPrepared(t, "jpeg-credit", false, false, true, false)
@@ -155,6 +157,8 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		base := *prepared
 		base.Scene = prepared.Scene
 		base.Scene.Textures = nil
+		base.Scene.Models = nil
+		base.Scene.Sky = nil
 		baseline, err := owner.newModelColdCredit(ctx)
 		if err != nil {
 			t.Fatal("无法建立空来源信用", err)
@@ -162,7 +166,10 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		if err = baseline.keep(&base); err != nil {
 			t.Fatal(err)
 		}
-		directoryBytes := coldBytes()
+		directoryBytes := uint64(unsafe.Sizeof(modelColdAllocation{}))
+		if baseline.renderWorkspace != 0 || coldBytes() != directoryBytes {
+			t.Fatal("空纹理模型天空基线仍带首用信用")
+		}
 		baseline.release()
 		baseline.release()
 		first, err := owner.newModelColdCredit(ctx)
@@ -171,6 +178,9 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		}
 		if err = first.keep(prepared); err != nil {
 			t.Fatal(err)
+		}
+		if first.renderWorkspace != 4096 {
+			t.Fatal("同场景JPEG未取最大首用值", first.renderWorkspace)
 		}
 		pending, err := owner.newModelColdCredit(ctx)
 		if err != nil {
@@ -181,14 +191,17 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 			t.Fatal("旧scene和新准备的恰好信用被拒", err)
 		}
 		if err = pending.Set(sceneimport.ModelPreparationCost{WorkspaceBytes: remaining + 1}); err == nil {
-			t.Fatal("后台准备未计旧scene解码预留")
+			t.Fatal("后台准备未计旧scene首用预留")
 		}
 		pending.release()
 		second, err := owner.newModelColdCredit(ctx)
 		if err != nil {
 			t.Fatal("第二场景信用未接纳", err)
 		}
-		if err = second.keep(prepared); err != nil {
+		next := *prepared
+		next.Scene = prepared.Scene
+		next.Scene.DocID = "jpeg-credit-next"
+		if err = second.keep(&next); err != nil {
 			t.Fatal("第二场景信用未接纳", err)
 		}
 		if got := coldBytes(); got != 2*(directoryBytes+4096) {
@@ -204,7 +217,7 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		}
 		second.release()
 		second.release()
-		if got := coldBytes(); got != 0 {
+		if got := coldBytes(); got != 0 || first.renderWorkspace != 0 || second.renderWorkspace != 0 {
 			t.Fatal("最后scene关闭未归还信用", got)
 		}
 		tooLarge := *prepared
@@ -214,10 +227,84 @@ func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err = rejected.keep(&tooLarge); err == nil || rejected.held || rejected.decodeWorkspace != 0 || len(owner.sceneCold) != 0 {
-			t.Fatal("过额解码预留发布了scene信用", err)
+		if err = rejected.keep(&tooLarge); err == nil || rejected.held || rejected.renderWorkspace != 0 || len(owner.sceneCold) != 0 {
+			t.Fatal("过额首用预留发布了scene信用", err)
 		}
 		rejected.release()
+		// playback_test.go的冻结二进制夹具固定一个GEOS、三个顶点和三个索引。
+		geometry := render.ModelAsset{Definition: r3TestDefinition()}
+		geometryBytes := uint64(3)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 3*4
+		lowJPEG := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], raw, geometryBytes-1)
+		for _, tc := range []struct {
+			name     string
+			models   []render.ModelAsset
+			sky      *render.SkySource
+			textures []render.TextureAsset
+			want     uint64
+		}{
+			{"仅模型几何", []render.ModelAsset{geometry}, nil, nil, geometryBytes},
+			{"仅天空几何", nil, &render.SkySource{Model: geometry}, nil, geometryBytes},
+			{"几何大于JPEG", []render.ModelAsset{geometry}, nil, []render.TextureAsset{lowJPEG}, geometryBytes},
+			{"天空大于JPEG", []render.ModelAsset{{}}, &render.SkySource{Model: geometry}, []render.TextureAsset{lowJPEG}, geometryBytes},
+			{"JPEG大于模型和天空且同信用不相加", []render.ModelAsset{geometry}, &render.SkySource{Model: geometry}, []render.TextureAsset{source, other}, 4096},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				candidate := base
+				candidate.Scene = base.Scene
+				candidate.Scene.Models, candidate.Scene.Sky, candidate.Scene.Textures = tc.models, tc.sky, tc.textures
+				credit, err := owner.newModelColdCredit(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err = credit.keep(&candidate); err != nil || credit.renderWorkspace != tc.want || coldBytes() != directoryBytes+tc.want {
+					t.Fatal("场景首用未取实际最大值", credit.renderWorkspace, tc.want, err)
+				}
+				pending, err := owner.newModelColdCredit(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				remaining := effectColdLimit - directoryBytes - tc.want
+				if err = pending.Set(sceneimport.ModelPreparationCost{WorkspaceBytes: remaining}); err != nil {
+					t.Fatal("首用最大值的恰好剩余额度被拒", err)
+				}
+				if err = pending.Set(sceneimport.ModelPreparationCost{WorkspaceBytes: remaining + 1}); err == nil {
+					t.Fatal("首用最大值漏计后续准备信用")
+				}
+				pending.release()
+				if err = credit.retain(); err != nil {
+					t.Fatal(err)
+				}
+				credit.release()
+				credit.release()
+				if credit.renderWorkspace != tc.want || coldBytes() != directoryBytes+tc.want {
+					t.Fatal("最后holder退出前归还首用信用")
+				}
+				credit.release()
+				if credit.renderWorkspace != 0 || coldBytes() != 0 || len(owner.sceneCold) != 0 {
+					t.Fatal("最后holder未清首用信用")
+				}
+			})
+		}
+		geometryOnly := base
+		geometryOnly.Scene = base.Scene
+		geometryOnly.Scene.Models = []render.ModelAsset{geometry}
+		pendingGeometry, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pendingCost := sceneimport.ModelPreparationCost{WorkspaceBytes: effectColdLimit - directoryBytes - geometryBytes + 1}
+		if err = pendingGeometry.Set(pendingCost); err != nil {
+			t.Fatal(err)
+		}
+		rejectedGeometry, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = rejectedGeometry.keep(&geometryOnly); err == nil || rejectedGeometry.held || rejectedGeometry.renderWorkspace != 0 || len(owner.sceneCold) != 0 || pendingGeometry.cost != pendingCost {
+			t.Fatal("差一几何信用失败发布owner或改写原准备", err)
+		}
+		rejectedGeometry.release()
+		pendingGeometry.release()
 		if err = owner.Close(); err != nil {
 			t.Fatal(err)
 		}

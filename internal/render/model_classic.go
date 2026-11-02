@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
@@ -759,16 +760,8 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 		for i, n := range geo.Normals {
 			normalMax[i%3] = max(normalMax[i%3], math.Abs(float64(n)))
 		}
-		verts := make([]rendering.Vertex, count)
-		for i := range verts {
-			verts[i].Position = matrix.Vec3{geo.Vertices[3*i], geo.Vertices[3*i+1], geo.Vertices[3*i+2]}
-			verts[i].Normal = matrix.Vec3{geo.Normals[3*i], geo.Normals[3*i+1], geo.Normals[3*i+2]}
-			if len(geo.GNDX) != 0 {
-				if len(geo.GNDX) != count {
-					return nil, fmt.Errorf("%w：GNDX正文", ErrInvalidInput)
-				}
-				verts[i].JointIds[0] = int32(geo.GNDX[i])
-			}
+		if len(geo.GNDX) != 0 && len(geo.GNDX) != count {
+			return nil, fmt.Errorf("%w：GNDX正文", ErrInvalidInput)
 		}
 		var uv []byte
 		uvMax := make([][2]float64, len(geo.UVSets))
@@ -789,28 +782,10 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 		if len(uv) == 0 {
 			uv = make([]byte, 4)
 		}
-		var indices []uint32
-		draws := make([]classicPrimitiveGPU, 0, len(geo.Draws))
-		for _, draw := range geo.Draws {
-			first := uint32(len(indices))
-			for _, i := range draw.Indices {
-				if int(i) >= count {
-					return nil, fmt.Errorf("%w：原GEOS索引", ErrInvalidInput)
-				}
-				indices = append(indices, uint32(i))
-			}
-			if draw.Topology == mdx.PrimitiveTriangles {
-				for at := first; int(at)+2 < len(indices); at += 3 {
-					indices[at+1], indices[at+2] = indices[at+2], indices[at+1]
-				}
-			}
-			draws = append(draws, classicPrimitiveGPU{first, uint32(len(draw.Indices)), draw.Topology})
-		}
-		ref, e := r.resources.CreateGeometry(fmt.Sprintf("v3/classic/%x/geo/%d", a.Key, geo.ID), verts, indices)
+		draws, e := classicDrawMetadata(geo, count)
 		if e != nil {
 			return nil, e
 		}
-		*refs = append(*refs, ref)
 		uvRef, e := r.resources.CreateBufferInitialized(rendering.SceneBufferDesc{Bytes: uint64(len(uv)), Usage: rendering.SceneBufferStorage | rendering.SceneBufferTransferTarget}, uv)
 		if e != nil {
 			return nil, e
@@ -849,12 +824,103 @@ func (r *Renderer) registerClassicGeometry(a ModelAsset, textures map[AssetKey]r
 				break
 			}
 		}
-		if out.geometry == (rendering.SceneResourceRef{}) {
-			out.geometry = ref
-		}
-		out.geosets = append(out.geosets, classicGeometryGPU{geometry: ref, uv: uvRef, defaultUV: defaultUV, draws: draws, normalMax: normalMax, uvMax: uvMax})
+		out.geosets = append(out.geosets, classicGeometryGPU{uv: uvRef, defaultUV: defaultUV, draws: draws, normalMax: normalMax, uvMax: uvMax})
 	}
 	return out, nil
+}
+
+func classicDrawMetadata(geo mdx.ClassicGeoset, vertexCount int) ([]classicPrimitiveGPU, error) {
+	indexCount := 0
+	draws := make([]classicPrimitiveGPU, 0, len(geo.Draws))
+	for _, draw := range geo.Draws {
+		first := uint32(indexCount)
+		for _, i := range draw.Indices {
+			if int(i) >= vertexCount {
+				return nil, fmt.Errorf("%w：原GEOS索引", ErrInvalidInput)
+			}
+		}
+		indexCount += len(draw.Indices)
+		draws = append(draws, classicPrimitiveGPU{first, uint32(len(draw.Indices)), draw.Topology})
+	}
+	if indexCount == 0 {
+		return nil, fmt.Errorf("场景冷几何名称或数据为空")
+	}
+	return draws, nil
+}
+
+// 几何正文在冷阶段已独占并校验；只有实际draw才构造FW所需格式。
+func (r *Renderer) ensureClassicGeometry(source *modelSourceGPU, index int) (rendering.SceneResourceRef, error) {
+	gpu := source.gpu
+	entry := &gpu.geosets[index]
+	if entry.geometry.Valid() {
+		return entry.geometry, nil
+	}
+	geo := &gpu.data.Geosets[index]
+	vertices := make([]rendering.Vertex, len(geo.Vertices)/3)
+	for i := range vertices {
+		vertices[i].Position = matrix.Vec3{geo.Vertices[3*i], geo.Vertices[3*i+1], geo.Vertices[3*i+2]}
+		vertices[i].Normal = matrix.Vec3{geo.Normals[3*i], geo.Normals[3*i+1], geo.Normals[3*i+2]}
+		if len(geo.GNDX) != 0 {
+			vertices[i].JointIds[0] = int32(geo.GNDX[i])
+		}
+	}
+	indexCount := 0
+	for _, draw := range geo.Draws {
+		indexCount += len(draw.Indices)
+	}
+	indices := make([]uint32, 0, indexCount)
+	for _, draw := range geo.Draws {
+		first := len(indices)
+		for _, i := range draw.Indices {
+			indices = append(indices, uint32(i))
+		}
+		if draw.Topology == mdx.PrimitiveTriangles {
+			for at := first; at+2 < len(indices); at += 3 {
+				indices[at+1], indices[at+2] = indices[at+2], indices[at+1]
+			}
+		}
+	}
+	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/classic/%x/geo/%d", source.asset.Key, geo.ID), vertices, indices)
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
+	entry.geometry = ref
+	if index == 0 {
+		gpu.geometry = ref
+	}
+	return ref, nil
+}
+
+// 报价只读冻结定义的数量；每次仅一个GEOS的转换切片同时存活。
+func QuoteClassicGeometryWorkspace(scene InitialScene) (uint64, error) {
+	var largest uint64
+	quote := func(asset ModelAsset) error {
+		if asset.Definition == nil {
+			return nil
+		}
+		for i := uint32(0); i < asset.Definition.Info().GeosetCount; i++ {
+			vertices, indices := asset.Definition.GeosetGeometryCounts(i)
+			var cost terrainByteBudget
+			cost.add(vertices, uint64(unsafe.Sizeof(rendering.Vertex{})))
+			cost.add(indices, 4)
+			if cost.err != nil {
+				return cost.err
+			}
+			largest = max(largest, cost.bytes)
+		}
+		return nil
+	}
+	for _, asset := range scene.Models {
+		if err := quote(asset); err != nil {
+			return 0, err
+		}
+	}
+	if scene.Sky != nil {
+		if err := quote(scene.Sky.Model); err != nil {
+			return 0, err
+		}
+	}
+	return largest, nil
 }
 
 func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelTokens, error) {

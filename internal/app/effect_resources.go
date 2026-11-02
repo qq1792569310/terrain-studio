@@ -262,7 +262,7 @@ func (r *ProcessRuntime) currentColdCounter() (*effectColdCounter, error) {
 	}
 	c := &effectColdCounter{allocations: make(map[any]uint64, int(entries))}
 	for credit, rows := range r.sceneCold {
-		if err := c.add(credit.decodeWorkspace); err != nil {
+		if err := c.add(credit.renderWorkspace); err != nil {
 			return nil, err
 		}
 		for _, v := range rows {

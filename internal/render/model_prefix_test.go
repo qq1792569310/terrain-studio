@@ -282,8 +282,6 @@ func TestR86mGEOSViewportSubmission(t *testing.T) {
 			oldHash, oldStats := frame.hash, frame.stats
 			oldQ20 := slices.Clone(frame.q20)
 			oldQ24 := slices.Clone(frame.q24)
-			geometry := r.scene.models[asset.Key].geosets[0].geometry
-
 			// 直接调用末端消费者：框架内frame仍是真实Prepare结果，仅临时改变当前视图以区分冻结VP来源。
 			page, err := r.acquireModelPage()
 			if err != nil {
@@ -297,6 +295,10 @@ func TestR86mGEOSViewportSubmission(t *testing.T) {
 			if err != nil {
 				r.releaseModelPage(page)
 				t.Fatal("冻结frame的末端提交失败", err)
+			}
+			geometry := r.scene.models[asset.Key].geosets[0].geometry
+			if !geometry.Valid() {
+				t.Fatal("可见GEOS未在末端登记")
 			}
 			submitted := r86mSubmittedWorldX(t, page, pass, uploads, geometry)
 			r.releaseModelPage(page)

@@ -1,7 +1,6 @@
 package render
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
@@ -37,23 +36,43 @@ func ownTerrainMaterialState(s *TerrainMaterialState) *TerrainMaterialState {
 	return &out
 }
 
+// 基内容摘要使用原flags、级数、尺寸和像素次序，避免再复制整张图。
+func groundTextureBaseDigest(asset TextureAsset) AssetKey {
+	h := sha256.New()
+	var word [4]byte
+	writeWord := func(v uint32) {
+		binary.LittleEndian.PutUint32(word[:], v)
+		_, _ = h.Write(word[:])
+	}
+	writeWord(0)
+	writeWord(uint32(len(asset.Levels)))
+	for _, l := range asset.Levels {
+		writeWord(l.Width)
+		writeWord(l.Height)
+		_, _ = h.Write(l.Pixels)
+	}
+	var base AssetKey
+	copy(base[:], h.Sum(nil))
+	return base
+}
+
 // 与冷来源同一像素+原级+采样编码；只核登记身份，不运行资源loader。
 func terrainMaterialTextureKey(asset TextureAsset, g GroundTexture, p GroundProfile) AssetKey {
-	var b bytes.Buffer
-	waterWord(&b, 0)
-	waterWord(&b, uint32(len(asset.Levels)))
-	for _, l := range asset.Levels {
-		waterWord(&b, l.Width)
-		waterWord(&b, l.Height)
-		b.Write(l.Pixels)
+	var base AssetKey
+	if source := asset.modelJPEG; source != nil && source.ground {
+		if len(asset.Levels) != 1 || len(asset.Levels[0].Pixels) != 0 || asset.Levels[0].Width != source.groundWidth || asset.Levels[0].Height != source.groundHeight || g.SourceMip != source.sourceMip {
+			return AssetKey{}
+		}
+		base = source.groundBase
+	} else {
+		base = groundTextureBaseDigest(asset)
 	}
-	base := sha256.Sum256(b.Bytes())
-	b.Reset()
-	b.Write(base[:])
-	waterWord(&b, g.SourceMip)
-	b.Write([]byte{byte(SamplingNativeGroundSingleLevel), byte(p.Target), p.TextureQuality, p.UVQualityCache})
-	waterWord(&b, p.LegacyMaxDimension)
-	return AssetKey(sha256.Sum256(b.Bytes()))
+	var identity [44]byte
+	copy(identity[:32], base[:])
+	binary.LittleEndian.PutUint32(identity[32:36], g.SourceMip)
+	identity[36], identity[37], identity[38], identity[39] = byte(SamplingNativeGroundSingleLevel), byte(p.Target), p.TextureQuality, p.UVQualityCache
+	binary.LittleEndian.PutUint32(identity[40:44], p.LegacyMaxDimension)
+	return AssetKey(sha256.Sum256(identity[:]))
 }
 
 func prepareTerrainMaterials(input InitialScene, state *cliff.State) (*terrainMaterialData, error) {

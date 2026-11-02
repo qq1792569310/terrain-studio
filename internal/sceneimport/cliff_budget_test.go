@@ -4,12 +4,135 @@ import (
 	"errors"
 	"math"
 	"testing"
+	"unsafe"
 
+	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/slk"
 )
 
 func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
+	t.Run("地表raw按真实cap转留且仅预扣源元数据", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		i, _, _ := r6CliffImporter(nil)
+		levels, sources, err := i.cliffTextureLevels("ground.blp", raw, newCliffBudget(1<<20), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		levels, sources = levels[:1], sources[:1]
+		pixels, rawBytes := uint64(len(levels[0].Pixels)), uint64(cap(raw))
+		descriptor := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		metadata := uint64(256) + descriptor
+		register := uint64(160 + 2*len("ground.blp") + 80)
+		if rawBytes+metadata >= pixels {
+			t.Fatal("合法JPEG夹具未进入经济门")
+		}
+		for _, held := range []uint64{0, rawBytes / 2, rawBytes, 3 * rawBytes} {
+			b, _, _ := r6CliffBuilder(t, nil)
+			b.budget = newCliffBudget(held + pixels + register + metadata)
+			if err = b.budget.reserve("夹具已付输入和选中RGBA", "ground.blp", held+pixels); err != nil {
+				t.Fatal(err)
+			}
+			loaded, kept, err := b.registerTexture("ground", "ground.blp", "ground.blp", 0, render.LogicalSourceKey{1}, levels, sources, nil, pixels, raw, held)
+			if err != nil || kept != min(held, rawBytes) {
+				t.Fatal("恰好元数据峰值被拒或输入转留不符", held, kept, err)
+			}
+			b.budget.refund(held - kept)
+			asset := b.importer.textures[loaded.texture]
+			identity, sourceBytes := asset.ModelJPEGAllocation()
+			actual := sourceBytes + uint64(cap(asset.Levels))*descriptor
+			if identity == nil || b.budget.limit-b.budget.remaining != register+actual || actual >= pixels || asset.Levels[0].Pixels != nil {
+				t.Fatal("raw双扣、无账保留或未兑现实际元数据", held, b.budget.limit-b.budget.remaining, register+actual)
+			}
+		}
+		b, _, _ := r6CliffBuilder(t, nil)
+		b.budget = newCliffBudget(pixels + register + metadata - 1)
+		_ = b.budget.reserve("夹具已付选中RGBA", "ground.blp", pixels)
+		started := 0
+		b.budget.started = func(stage string) {
+			if stage == "ground-jpeg-source" {
+				started++
+			}
+		}
+		_, kept, err := b.registerTexture("ground", "ground.blp", "ground.blp", 0, render.LogicalSourceKey{1}, levels, sources, nil, pixels, raw, 0)
+		var capacity *CliffBudgetError
+		if !errors.As(err, &capacity) || capacity.Stage != "ground-jpeg-source" || capacity.Required != metadata || capacity.Remaining != metadata-1 || kept != 0 || started != 0 || len(b.images) != 0 || len(b.objects) != 0 || len(b.importer.textures) != 0 || len(b.manifest.Objects) != 0 {
+			t.Fatal("元数据差一额度未在Take及发布前拒绝", err, started)
+		}
+		for _, delta := range []int{-1, 0, 1} {
+			padded := make([]byte, len(raw), int(pixels-metadata)+delta)
+			copy(padded, raw)
+			b, _, _ := r6CliffBuilder(t, nil)
+			b.budget = newCliffBudget(pixels + register + metadata)
+			_ = b.budget.reserve("夹具已付选中RGBA", "ground.blp", pixels)
+			loaded, kept, err := b.registerTexture("ground", "ground.blp", "ground.blp", 0, render.LogicalSourceKey{1}, levels, sources, nil, pixels, padded, 0)
+			asset := b.importer.textures[loaded.texture]
+			identity, sourceBytes := asset.ModelJPEGAllocation()
+			if err != nil || kept != 0 || (identity != nil) != (delta < 0) {
+				t.Fatal("严格经济边界未按真实cap和256上界判断", delta, err)
+			}
+			want := register + pixels
+			if delta < 0 {
+				want = register + sourceBytes + uint64(cap(asset.Levels))*descriptor
+			}
+			if b.budget.limit-b.budget.remaining != want {
+				t.Fatal("经济门边界改变旧像素退款", delta, b.budget.limit-b.budget.remaining, want)
+			}
+		}
+	})
+	t.Run("地表输入defer转留重复与fork保持原域", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw, "alias.blp": raw})
+		b.budget.fixedInputs = true
+		before := b.budget.remaining
+		loaded, err := b.texture("ground", 0, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		asset := b.importer.textures[loaded.texture]
+		identity, sourceBytes := asset.ModelJPEGAllocation()
+		directory, err := cliffLevelDirectoryBytes("ground.blp", raw, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := uint64(384 + len("ground")*3)
+		register := uint64(160 + len("ground") + len("ground.blp") + 80 + 2*112)
+		actual := sourceBytes + uint64(cap(asset.Levels))*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		if identity == nil || before-b.budget.remaining != request+directory+register+actual {
+			t.Fatal("外层defer将已转留raw再次退款或保留输入峰值", before-b.budget.remaining, request+directory+register+actual)
+		}
+		before = b.budget.remaining
+		again, err := b.texture("ground", 0, true)
+		if err != nil || again != loaded || before-b.budget.remaining != request {
+			t.Fatal("请求命中仍转留输入或重建源", err)
+		}
+		before = b.budget.remaining
+		alias, err := b.texture("alias", 0, true)
+		aliasID, _ := b.importer.textures[alias.texture].ModelJPEGAllocation()
+		aliasDirectory, _ := cliffLevelDirectoryBytes("alias.blp", raw, true)
+		aliasRequest := uint64(384 + len("alias")*3)
+		aliasRegister := uint64(160 + len("alias") + len("alias.blp") + 80 + 2*112)
+		if err != nil || alias.texture != loaded.texture || aliasID != identity || before-b.budget.remaining != aliasRequest+aliasDirectory+aliasRegister {
+			t.Fatal("物理去重仍保输入或新RGBA信用", err)
+		}
+		original, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
+		before = original.budget.remaining
+		fi, fp, fb, err := forkTopology(original.importer, original.prepared, original)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fb.budget.fixedInputs = true
+		candidate, err := fb.texture("ground", 0, true)
+		candidateID, _ := fi.textures[candidate.texture].ModelJPEGAllocation()
+		if err != nil || candidateID == nil {
+			t.Fatal("私有fork未到达编码移交", err)
+		}
+		discardTopologyCandidate(fi, fp, fb)
+		if original.budget.remaining != before || len(original.importer.textures) != 0 || len(original.importer.sources) != 0 || len(original.objects) != 0 || len(original.textureCache) != 0 || len(original.images) != 0 || len(original.manifest.Objects) != 0 {
+			t.Fatal("失败候选泄漏纹理来源目录或原256MiB域信用")
+		}
+	})
 	for _, tc := range []struct {
 		name, stage string
 		limit       uint64

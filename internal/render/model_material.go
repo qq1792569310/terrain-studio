@@ -211,7 +211,7 @@ func decodeModelJPEGLevels(asset TextureAsset, levels []rendering.TextureMipRGBA
 	}
 	decoded := make([]rendering.TextureMipRGBA, len(levels))
 	for i, level := range levels {
-		image, err := blp.DecodeNativeMip(asset.modelJPEG.encoded, i)
+		image, err := blp.DecodeNativeMip(asset.modelJPEG.encoded, int(asset.modelJPEG.sourceMip)+i)
 		if err != nil {
 			return nil, fmt.Errorf("模型 JPEG 第 %d 级解码：%w", i, err)
 		}

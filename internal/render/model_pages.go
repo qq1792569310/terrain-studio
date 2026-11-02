@@ -484,6 +484,10 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 				return nil, err
 			}
 		}
+		geometry, err := r.ensureClassicGeometry(g.source, g.index)
+		if err != nil {
+			return nil, err
+		}
 		binding, err := r.nativeBinding(page, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: storage.ref, Bytes: storage.bytes}, textures: images}, uvBytes)
 		if err != nil {
 			return nil, err
@@ -511,7 +515,7 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		for i, w := range words {
 			binary.LittleEndian.PutUint32(push[i*4:], w)
 		}
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geo.geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	}
 	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}, Source: append([]byte(nil), f.uniform...), Revision: f.sample}}
 	for i, blob := range blobs {

@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -149,7 +150,88 @@ func r86pCheckTextureCall(t *testing.T, call r86oTextureCall, original TextureAs
 	}
 }
 
+// 按原地表身份字节序独立构造期望，不从新编码源的结果回填。
+func r86vGroundIdentity(level rendering.TextureMipRGBA, mip uint32, profile GroundProfile) AssetKey {
+	var old bytes.Buffer
+	_ = binary.Write(&old, binary.LittleEndian, uint32(0))
+	_ = binary.Write(&old, binary.LittleEndian, uint32(1))
+	_ = binary.Write(&old, binary.LittleEndian, level.Width)
+	_ = binary.Write(&old, binary.LittleEndian, level.Height)
+	old.Write(level.Pixels)
+	base := sha256.Sum256(old.Bytes())
+	old.Reset()
+	old.Write(base[:])
+	_ = binary.Write(&old, binary.LittleEndian, mip)
+	old.Write([]byte{byte(SamplingNativeGroundSingleLevel), byte(profile.Target), profile.TextureQuality, profile.UVQualityCache})
+	_ = binary.Write(&old, binary.LittleEndian, profile.LegacyMaxDimension)
+	return AssetKey(sha256.Sum256(old.Bytes()))
+}
+
 func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
+	t.Run("地表JPEG原级与冷登记", func(t *testing.T) {
+		for _, mip := range []int{0, 1} {
+			t.Run(fmt.Sprint(mip), func(t *testing.T) {
+				original, raw := r86pJPEGFixture(t, 0)
+				level := original.Levels[mip]
+				profile := DefaultGroundProfile()
+				key := r86vGroundIdentity(level, uint32(mip), profile)
+				plain := TextureAsset{Key: key, Sampling: SamplingNativeGroundSingleLevel, Levels: []rendering.TextureMipRGBA{level}}
+				ground := GroundTexture{Texture: key, Columns: 4, SourceMip: uint32(mip)}
+				if got := terrainMaterialTextureKey(plain, ground, profile); got != key {
+					t.Fatal("普通RGBA流式身份与旧字节不同", got, key)
+				}
+				source := TakeGroundJPEGTexture(plain, raw, uint32(mip), 8192)
+				identity, owned := source.ModelJPEGAllocation()
+				if source.Key != key || identity == nil || owned != uint64(cap(raw))+uint64(unsafe.Sizeof(modelJPEGSource{})) || source.ModelJPEGDecodeWorkspace() != 8192 || len(source.Levels) != 1 || source.Levels[0].Pixels != nil || source.Levels[0].Width != level.Width || source.Levels[0].Height != level.Height || &source.Levels[0] == &plain.Levels[0] {
+					t.Fatal("地表编码源身份、描述符或所有权不同")
+				}
+				if got := terrainMaterialTextureKey(source, ground, profile); got != key {
+					t.Fatal("地表冻结像素身份与原Key不同", got, key)
+				}
+				changedProfile := profile
+				changedProfile.TextureQuality = 1
+				if got, want := terrainMaterialTextureKey(source, ground, changedProfile), r86vGroundIdentity(level, uint32(mip), changedProfile); got != want || got == key {
+					t.Fatal("地表profile未按原字节进入身份", got, want)
+				}
+				for _, mutate := range []func(*TextureAsset, *GroundTexture){
+					func(a *TextureAsset, _ *GroundTexture) { a.Levels = nil },
+					func(a *TextureAsset, _ *GroundTexture) { a.Levels[0].Width++ },
+					func(a *TextureAsset, _ *GroundTexture) { a.Levels[0].Height++ },
+					func(a *TextureAsset, _ *GroundTexture) { a.Levels[0].Pixels = []byte{1} },
+					func(_ *TextureAsset, g *GroundTexture) { g.SourceMip++ },
+				} {
+					bad, badGround := source, ground
+					bad.Levels = append([]rendering.TextureMipRGBA(nil), source.Levels...)
+					mutate(&bad, &badGround)
+					if terrainMaterialTextureKey(bad, badGround, profile) != (AssetKey{}) {
+						t.Fatal("改变地表冻结描述符或来源级仍被接纳")
+					}
+				}
+				for _, take := range []bool{false, true} {
+					input := testScene(5)
+					input.Textures[0] = source
+					ground.TileID = input.Ground[0].TileID
+					input.Ground[0] = ground
+					if take {
+						input = TakeSceneModelTextures(input)
+					}
+					r, owner := r86oOpen(t, input)
+					calls := owner.calls[r86oName(key)]
+					if len(calls) != 1 || !r.scene.textures[key].Valid() || len(calls[0].levels) != 1 || calls[0].levels[0].Width != level.Width || calls[0].levels[0].Height != level.Height || !bytes.Equal(calls[0].levels[0].Pixels, level.Pixels) || calls[0].sampler.MipmapLinear || calls[0].sampler.RepeatU || calls[0].sampler.RepeatV {
+						t.Fatal("地表Open未同步解出原级或采样不同", take, calls)
+					}
+					if err := r.Close(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				plain.Levels[0].Pixels[0] ^= 1
+				if terrainMaterialTextureKey(source, ground, profile) != key {
+					t.Fatal("旧RGBA别名改写了已冻结地表身份")
+				}
+			})
+		}
+	})
+
 	t.Run("JPEG 编码源和普通 Open", func(t *testing.T) {
 		original, raw := r86pJPEGFixture(t, 3)
 		if identity, n := original.ModelJPEGAllocation(); identity != nil || n != 0 || original.ModelJPEGDecodeWorkspace() != 0 {

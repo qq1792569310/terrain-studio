@@ -40,16 +40,52 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	m := r3ClassicModel()
 	m.Materials[0].Layers[0].TextureTrack = &Track{Dimensions: 1, Integer: true, GlobalSequence: -1, Keys: []TrackKey{{Frame: 0, TextureID: 0}, {Frame: 100, TextureID: 1}, {Frame: 200, TextureID: 2}}}
 	m.GeosetAnimations = []GeosetAnimation{{GeosetID: 5, Alpha: 0}}
+	second := m.Geosets[0]
+	second.ID, second.VertexCount = 27, 4
+	second.Vertices = []float32{0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1}
+	second.Normals = []float32{0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}
+	second.UVSets = [][]float32{{0, 0, 1, 0, 0, 1, 1, 1}}
+	second.VertexGroups = []byte{0, 1, 1, 1}
+	second.Indices = []uint16{0, 1, 2, 1, 2, 3}
+	m.Geosets = append(m.Geosets, second)
+	plan, err := BuildGeosetPrimitives(3, []PrimitiveGroup{
+		{Type: 0, Indices: []uint16{0, 2}},
+		{Type: 5, Indices: []uint16{0, 1, 2, 0}},
+		{Type: 6, Indices: []uint16{0, 1, 2, 0}},
+		{Type: 1, Indices: []uint16{0, 1, 2}},
+	})
+	if err != nil {
+		t.Fatal("多绘制夹具构造失败", err)
+	}
+	m.Geosets[0].PrimitivePlan = plan
 	d := r3Compile(t, m)
 	info := d.Info()
-	if info.DefaultSequence != 0 || info.GeosetCount != 1 || info.LayerCount != 2 || info.CompilerABI == 0 || info.RetainedBytes == 0 {
+	if info.DefaultSequence != 0 || info.GeosetCount != 2 || info.LayerCount != 2 || info.CompilerABI == 0 || info.RetainedBytes == 0 {
 		t.Fatal(info)
 	}
 	if len(d.TextureRequirements()) != 3 {
 		t.Fatal("没有冷保未来KMTF贴图")
 	}
 	export := d.ExportGeometry()
+	if len(export.Geosets) != 2 || export.Geosets[0].ID != 5 || export.Geosets[1].ID != 27 || len(export.Geosets[0].Draws) != 4 ||
+		len(export.Geosets[0].Draws[0].Indices) != 2 || len(export.Geosets[0].Draws[1].Indices) != 6 || len(export.Geosets[0].Draws[2].Indices) != 6 || len(export.Geosets[0].Draws[3].Indices) != 3 {
+		t.Fatal("多GEOS和多绘制夹具不符", export.Geosets)
+	}
+	if vertices, indices := d.GeosetGeometryCounts(0); vertices != 3 || indices != 17 {
+		t.Fatal("第一项冻结GEOS计数不符", vertices, indices)
+	}
+	if vertices, indices := d.GeosetGeometryCounts(1); vertices != 4 || indices != 6 {
+		t.Fatal("第二项冻结GEOS计数不符", vertices, indices)
+	}
+	game, err := CompileGameModelNativeKRTX8(r3BinaryMesh(), ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8}, RibbonCompileBudget{MaxWorkspaceBytes: 1 << 26, MaxRetainedBytes: 1 << 26, MaxWorkSteps: 1 << 26})
+	if err != nil || game.Classic == nil || game.Classic.Info().GeosetCount != 1 {
+		t.Fatal("Game二进制夹具未建立经典几何", err)
+	}
 	export.Geosets[0].Vertices[0] = 999
+	export.Geosets[0].Vertices = append(export.Geosets[0].Vertices, 0, 0, 0)
+	export.Geosets[0].Draws[0].Indices = append(export.Geosets[0].Draws[0].Indices, 1)
+	export.Geosets[1].Vertices = nil
+	export.Geosets[1].Draws[0].Indices = nil
 	export.Geosets[0].UVSets[0][0] = 999
 	export.Materials[0].Layers[0].StaticAlpha = 0
 	req := d.TextureRequirements()
@@ -57,10 +93,23 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	seq := d.Sequences()
 	seq[0].Name = "changed"
 	m.Geosets[0].Vertices[0] = 333
+	m.Geosets[0].Vertices = append(m.Geosets[0].Vertices, 0, 0, 0)
+	m.Geosets[0].PrimitivePlan.Draws[0].Indices = append(m.Geosets[0].PrimitivePlan.Draws[0].Indices, 1)
+	m.Geosets[1].Vertices = nil
+	m.Geosets[1].Indices = nil
 	m.Nodes[0].Translation.Keys[0].Value[0] = 555
 	m.Textures[0].Path = "changed"
 	if d.ExportGeometry().Geosets[0].Vertices[0] != 0 || d.TextureRequirements()[0].ReferencedBy[0] == 999 || d.Sequences()[0].Name != "Stand" {
 		t.Fatal("冷出口写回定义")
+	}
+	var vertices0, indices0, vertices1, indices1, gameVertices, gameIndices uint64
+	allocs := testing.AllocsPerRun(3, func() {
+		vertices0, indices0 = d.GeosetGeometryCounts(0)
+		vertices1, indices1 = d.GeosetGeometryCounts(1)
+		gameVertices, gameIndices = game.Classic.GeosetGeometryCounts(0)
+	})
+	if allocs != 0 || vertices0 != 3 || indices0 != 17 || vertices1 != 4 || indices1 != 6 || gameVertices != 3 || gameIndices != 3 || d.Info() != info {
+		t.Fatal("冻结计数被改写或产生分配", vertices0, indices0, vertices1, indices1, gameVertices, gameIndices, allocs)
 	}
 	sample, e := d.NewSampler().Sample(r3Input(0))
 	if e != nil {

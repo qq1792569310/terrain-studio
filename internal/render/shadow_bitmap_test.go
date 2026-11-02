@@ -389,12 +389,8 @@ func TestR2ShadowBitmapEventsAndShadowOnlyGuards(t *testing.T) {
 	// 固定影子的空外观不能代替主mesh的真实透明度与比例输入。
 	ready.Appearance = classicFixtureAppearance()
 	source := r.scene.modelSources[sourceID(ready)]
-	if source == nil || source.gpu == nil || !source.gpu.geometry.Valid() {
-		t.Fatal("恢复drawable缺原已载模型来源")
-	}
-	mesh, ok := f.geometry[source.gpu.geometry]
-	if !ok || len(mesh.vertices) != 3 || !reflect.DeepEqual(mesh.indices, []uint32{0, 2, 1}) {
-		t.Fatal("恢复drawable的原GEOS上传正文或Classic索引不同")
+	if source == nil || source.gpu == nil || source.gpu.geometry.Valid() {
+		t.Fatal("ShadowOnly应保留来源但不登记未画的主网格")
 	}
 	if err := r.Apply(r2Update(r, o, ready, ObjectChangeDefinition)); err != nil {
 		t.Fatal("已载主mesh从ShadowOnly切换失败", err)
@@ -402,6 +398,10 @@ func TestR2ShadowBitmapEventsAndShadowOnlyGuards(t *testing.T) {
 	packet = testFrame(t, r)
 	if len(packet.Passes[0].Runs) != 9 || r.Status().Stats.VisibleObjects != 1 {
 		t.Fatal("恢复drawable未消费原真实主mesh")
+	}
+	mesh, ok := f.geometry[source.gpu.geometry]
+	if !source.gpu.geometry.Valid() || !ok || len(mesh.vertices) != 3 || !reflect.DeepEqual(mesh.indices, []uint32{0, 2, 1}) {
+		t.Fatal("恢复drawable的原GEOS上传正文或Classic索引不同")
 	}
 	modelRuns := 0
 	for _, run := range packet.Passes[0].Runs {

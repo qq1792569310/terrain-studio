@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"unsafe"
 
+	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 )
 
@@ -19,7 +20,7 @@ type modelColdAllocation struct {
 type modelColdCredit struct {
 	runtime         *ProcessRuntime
 	cost            sceneimport.ModelPreparationCost
-	decodeWorkspace uint64
+	renderWorkspace uint64
 	held            bool
 	released        bool
 	holders         uint64
@@ -107,6 +108,14 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		if count >= uint64(^uint(0)>>1) || count == math.MaxUint64 {
 			return errors.New("模型冷收据目录溢出")
 		}
+		renderWorkspace, e := render.QuoteClassicGeometryWorkspace(prepared.Scene)
+		if e != nil {
+			return e
+		}
+		// 两类首用临时完整顺序返回，沿原单标量只保场景最大值。
+		for _, texture := range prepared.Scene.Textures {
+			renderWorkspace = max(renderWorkspace, texture.ModelJPEGDecodeWorkspace())
+		}
 		directory, e := terrainMemoryBytes(terrainMemoryPart{count + 1, uint64(unsafe.Sizeof(modelColdAllocation{}))})
 		if e != nil {
 			return e
@@ -142,11 +151,7 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		if e != nil {
 			return e
 		}
-		var decodeWorkspace uint64
-		for _, texture := range prepared.Scene.Textures {
-			decodeWorkspace = max(decodeWorkspace, texture.ModelJPEGDecodeWorkspace())
-		}
-		if e = counter.add(decodeWorkspace); e != nil {
+		if e = counter.add(renderWorkspace); e != nil {
 			return e
 		}
 		for _, v := range rows {
@@ -176,7 +181,7 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		c.runtime.sceneCold[c] = rows
 		delete(c.runtime.coldCredits, c)
 		c.cost = sceneimport.ModelPreparationCost{}
-		c.decodeWorkspace = decodeWorkspace
+		c.renderWorkspace = renderWorkspace
 		c.held = true
 		return nil
 	})
@@ -211,7 +216,7 @@ func (c *modelColdCredit) release() {
 		delete(c.runtime.coldCredits, c)
 		delete(c.runtime.sceneCold, c)
 		c.cost = sceneimport.ModelPreparationCost{}
-		c.decodeWorkspace = 0
+		c.renderWorkspace = 0
 		c.released = true
 		return nil
 	})

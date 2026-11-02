@@ -283,6 +283,10 @@ func (r *Renderer) appendSkyRuns(pass *rendering.ScenePassPacket) ([]rendering.S
 				return nil, err
 			}
 		}
+		geometry, err := r.ensureClassicGeometry(g.source, g.index)
+		if err != nil {
+			return nil, err
+		}
 		binding, err := r.skyBinding(sky, nativeBindingKey{pipeline: pipeline, uv: uvRef, data: rendering.SceneBufferRange{Resource: sky.storage.ref, Bytes: sky.storage.bytes}, textures: images}, uvBytes)
 		if err != nil {
 			return nil, err
@@ -304,7 +308,7 @@ func (r *Renderer) appendSkyRuns(pass *rendering.ScenePassPacket) ([]rendering.S
 		for i, w := range words {
 			binary.LittleEndian.PutUint32(push[i*4:], w)
 		}
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geo.geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	}
 	runs := append(append([]rendering.SceneDrawRun(nil), pass.Runs[first:]...), pass.Runs[:first]...)
 	pass.Runs = runs

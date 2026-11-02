@@ -120,6 +120,17 @@ func classicMaterialDomain(domains []ClassicMaterialDomain) (ClassicMaterialDoma
 }
 
 func (d *ClassicDefinition) Info() ClassicDefinitionInfo { return d.info }
+
+// GeosetGeometryCounts按冻结GEOS序号返回顶点数和全部绘制索引数；调用方须保证序号小于Info().GeosetCount。
+func (d *ClassicDefinition) GeosetGeometryCounts(index uint32) (vertices, indices uint64) {
+	geo := &d.geometry.Geosets[index]
+	vertices = uint64(len(geo.Vertices) / 3)
+	for _, draw := range geo.Draws {
+		indices += uint64(len(draw.Indices))
+	}
+	return
+}
+
 func (d *ClassicDefinition) Sequences() []ClassicSequenceInfo {
 	return append([]ClassicSequenceInfo(nil), d.sequences...)
 }

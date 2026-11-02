@@ -145,6 +145,11 @@ type TextureAsset struct {
 type modelJPEGSource struct {
 	encoded         []byte
 	decodeWorkspace uint64
+	sourceMip       uint32
+	groundBase      AssetKey
+	groundWidth     uint32
+	groundHeight    uint32
+	ground          bool
 }
 
 // TakeModelJPEGTexture 接收已完整解码验证并计算原 Key 的模型 BLP1 JPEG。
@@ -156,6 +161,19 @@ func TakeModelJPEGTexture(asset TextureAsset, encoded []byte, decodeWorkspace ui
 	}
 	asset.Levels = levels
 	asset.modelJPEG = &modelJPEGSource{encoded: encoded, decodeWorkspace: decodeWorkspace}
+	return asset
+}
+
+// TakeGroundJPEGTexture 接收已完整验证并计算原Key的单级地表BLP1 JPEG。
+// 移交后编码正文的所有别名只读；来源原级及原像素身份随新描述符冻结。
+func TakeGroundJPEGTexture(asset TextureAsset, encoded []byte, sourceMip uint32, decodeWorkspace uint64) TextureAsset {
+	base := groundTextureBaseDigest(asset)
+	level := asset.Levels[0]
+	asset = TakeModelJPEGTexture(asset, encoded, decodeWorkspace)
+	asset.modelJPEG.sourceMip = sourceMip
+	asset.modelJPEG.groundBase = base
+	asset.modelJPEG.groundWidth, asset.modelJPEG.groundHeight = level.Width, level.Height
+	asset.modelJPEG.ground = true
 	return asset
 }
 
