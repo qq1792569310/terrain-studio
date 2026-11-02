@@ -27,3 +27,13 @@
 根沿既有工具在新bin／tmp槽统一测试、正式构建及同图冷开／重开／首次远景新帧与PNG，分别记录自然Windows及诊断heap。这是CPU派生优化，无shader／FW变化，不重复GPU夹具／全仓／FPS矩阵；旧GPU只保原来源，不冒新源结果。原图Save0，作者与保存合同不变。
 
 `tmp/r86r-first-frame-20261102/`上限64MiB。owner仅一次full off gofmt，不Go／产品／Git／清理／派生／config或文件hash；根统一集中操作。计划与完整实现一起第一检查点，根验收后第二检查点；本批已审定并授权A完整实现，待根集中验收。
+
+## 限定验收（2026-11-02）
+
+实际产品／四完整父CPU与race／正式和main诊断构建源均为`b6cf23717a1b692a9cbf3699f473a2af82116766`。四父均PASS、无SKIP、exit0；2产品／1测试限定实现已验，结果与原件入口见[验收报告](ACCEPTANCE-R86r-FIRST-FRAME.md)，后置维护HEAD不替产品来源。
+
+正式PID292724冷24.375／重开28.156秒，对R86q的26.454／30.750秒单次约减少7.9%／8.4%；pprof后处理约3秒与正式冷开重叠，存在测量干扰，不称稳定收益或native parity。oldLoading Step／pose各1；far camera2／token10／SampleSerial12／Order3／error null，三PNG齐，根已看cold／far整体同前，Save0。
+
+诊断PID264416冷25.437／重开28.625秒，loaded自然WS1,319,243,776／private1,874,141,184／Go afterGC485,103,856字节；正式远景后另阶段内存不混此表。新CPU窗口22.38秒／30.01 CPU秒，PlanMaintenance6.48、prepareTopologyWithSealNative2.42、scheduleCamera0.71；对比5a／6cf跨有R86q、窗口不同，inclusive不相加，不把全部下降归本批。Query新未采到不冒全程零调用，源码M明确绕过。
+
+load-probe after-r0的启动前FileExistsError原件保留，唯一cpu-r0复用同EXE且未重构建／删文件。未跑GPU夹具／全仓／FPS／编辑Save／KKWE；旧R86p GPU保原来源，新源真实Vulkan三帧为本轮图形范围。下一项维护相机候选待根启用，加载主线继续，其它覆盖／worktree暂停。
