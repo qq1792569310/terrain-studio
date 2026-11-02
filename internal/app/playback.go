@@ -522,3 +522,24 @@ func (c *Controller) OwnerFramePending() bool {
 	defer c.mu.RUnlock()
 	return c.closed || c.renderer == nil || c.renderBlocked || c.loadingBeforeInstallLocked()
 }
+
+// 仅供GPU owner在本轮Tick之后查询；真实scope与事件队列、广播通道在同一边界核对。
+func (c *Controller) BootstrapIdleWake() (<-chan struct{}, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.loading || c.renderer == nil || !c.bootstrapIdlePendingLocked(c.renderer.TerrainScopeReady()) {
+		return nil, false
+	}
+	if c.renderWake == nil {
+		c.renderWake = make(chan struct{})
+	}
+	return c.renderWake, true
+}
+
+func (c *Controller) bootstrapIdlePendingLocked(scopeReady bool) bool {
+	if c.closed || c.renderBlocked || !c.loading || scopeReady || len(c.events) != 0 || c.bootstrapJob == "" {
+		return false
+	}
+	job, ok := c.jobs[c.bootstrapJob]
+	return ok && job.generation == c.generation && (job.Action == "open" || job.Action == "recover")
+}

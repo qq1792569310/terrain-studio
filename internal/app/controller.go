@@ -623,6 +623,7 @@ func (c *Controller) sendInstallation(e event) {
 	}
 	select {
 	case c.events <- e:
+		c.wakeOwnerForEvent(e.generation)
 		select {
 		case <-e.reply:
 		case <-c.ctx.Done():
@@ -649,6 +650,7 @@ func (c *Controller) finishInstallationEvent(e *event, err error) {
 func (c *Controller) send(value event) {
 	select {
 	case c.events <- value:
+		c.wakeOwnerForEvent(value.generation)
 	case <-c.ctx.Done():
 		if value.doc != nil {
 			c.mu.RLock()
@@ -659,6 +661,15 @@ func (c *Controller) send(value event) {
 			}
 		}
 	}
+}
+
+// 只在真实入队后广播；不持控制器锁发送或等待安装reply，旧代仍交原Tick处理。
+func (c *Controller) wakeOwnerForEvent(generation uint64) {
+	c.mu.Lock()
+	if generation == c.generation {
+		c.wakeRenderLocked()
+	}
+	c.mu.Unlock()
 }
 
 // 所有冷Open共用宿主唯一Process；恢复沿原Document，不能隐式重播种。

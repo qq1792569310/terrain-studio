@@ -51,3 +51,28 @@ R86al actualsource f604f52（产品等价69ade14）加诊断映射的一次四ph
 工具从既有JSON发现，TEST_TELEMETRY_DIR与full-off、原GOCACHE／根给的 `tmp/perf-env/local.mod` 沿用；根分配新 `bin/0.17.52/verification/r86ao-*` 正确性槽，脚本日志只在当前工作树 `tmp/r86ao-bootstrap-idle/`（上限32MiB），不覆盖R86al原件。B不自行bench或产品run。根统一复用四phase计数／自然口径和既有HTTP局部编辑新帧入口，确认capture下降是否来自这个资格、scopeReady后原有效帧／编辑不退化；不预填TotalAlloc／Private／加载时间收益，不扩全仓、FW、FPS或GPU大矩阵。
 
 当前仅完成此施工计划及静态调用链核对；尚未实施或运行上述七主，等待根审定。
+
+## 2026-11-03：审定后的完整实现检查点（待验证）
+
+根已授权本计划三源、两夹具与七主定向CPU／race。新增getter在owner本轮Tick之后读取真实 `renderer.TerrainScopeReady()`，同锁核本代open／recover bootstrap、实际events和广播；普通帧不读scope。宿主原idle分支保持，只有未命中且FW无Drawings时才作新增有界等待，事件或ctx可早醒。两个生产发送入口都在实际入队之后同代短锁广播，原信用、旧代核验、安装reply和失败路径继续原逻辑。
+
+夹具范围经根明确审定更正：第4节原拟“公开准备路径获得未Ready scope”在app CPU层没有可达构造，零renderer公开scope为Ready，真实 `render.New` 需要GPUDevice。没有扩大render白名单、unsafe／反射塞gold或新增产品测试入口；就近私有locked谓词承载生产资格，冻结bool只核组合，getter传真实scope且不缓存。新app主重点核真实send／sendInstallation队列、捕获广播、当前／旧代、阻塞发送锁、reply失败和取消；public getter只核真实scopeReady立即排除。false-scope的真实renderer接线与实际收益仍由根新GPU诊断资格计数／空capture及scopeReady后的真帧、HTTP编辑验证，不能以布尔单测冒充。
+
+本检查点尚未运行七主CPU／race、产品、bench或GPU；根统一性能与集成结果待补。R86al的26件before工具维持冻结，没有提前生成after工具。
+
+## 2026-11-03：B定向正确性结果
+
+实际执行源为实现检查点 `f50fbf699ee3eaa9fb65171da2742fda6b59aa7a`，原工作树为 `E:/_Project/war3/model/terrain-studio-kaiju-v3/tmp/wt/r86al-render-residency`；六件施工文件的执行前 `statusScope` 均为 `[]`，该范围不冒充全树状态。第4节固定七主首遍全部通过，无失败、修复或复验：
+
+| 模式 | app | nativehost | 合计 | 退出 |
+|---|---|---|---|---|
+| CPU | 4主／40子项 | 3主／6子项 | 7主／46子项 | 两命令均0 |
+| race | 4主／40子项 | 3主／6子项 | 7主／46子项 | 两命令均0 |
+
+入口为当前工作树 `tmp/r86ao-bootstrap-idle/run-correctness.ps1 -Mode cpu|race -Package app|nativehost`。每命令用原工具JSON发现的Go，公共argv为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <精确锚定本包主名> ./internal/<包>`，race另加 `-race`；四份结果保存完整argv、七主名单、Git来源、状态范围、UTC时段、退出、WORK和原日志。CPU实际UTC为11月2日20:31:02–20:31:17，race为20:31:47–20:32:14；这是正确性命令含编译的会话时段，不是加载或渲染性能。
+
+`environment-r0.json` 记录既有工具／环境JSON来源及实际 `go env`：GOENV／GOWORK／GOPROXY／GOSUMDB／GOTELEMETRY均off、GOTOOLCHAIN为local，实际GOTELEMETRYDIR等于既有 `tmp/r76-preplaced-dead-20261031/telemetry`；沿原GOCACHE，未改GOGC／GOMEMLIMIT。只用根给的本地modfile映射只读pin，未动go.mod／gitlink。一次gofmt exit0，临时进程目录在本工作树 `tmp/r86ao-bootstrap-idle/process-temp`；四个保留WORK在主树 `bin/0.17.52/verification/r86ao-bootstrap-idle-correctness-r0/go-work/` 各自Go生成子目录。
+
+需由根实际归档的13件原件精确相对路径列于 `tmp/r86ao-bootstrap-idle/correctness-files-r0.json`：两份脚本、环境／格式结果及四命令各自jsonl／json，加该清单自身。R86al before26件沿旧tool-list另行冻结；process-temp、buildwork与cache不纳入这13件，B未清理。当前尚未创建after映射，根后续授权后才复制独立after目录并仅扩实际等待／事件早醒／timeout／ctx四个固定计数，原12计数语义保留。
+
+这批结果只证明被列资格组合、实际队列与广播／旧代／取消／reply边界，以及旧scope、时钟与owner串行用例。false-scope真实renderer尚未在CPU夹具达到；没有运行产品、bench、GPU、HTTP编辑或保存，原图Save0。根仍须在组合源执行真实等待归因计数、scopeReady后的有效帧与HTTP编辑新帧验收；不得据此预填capture、TotalAlloc、Private或加载收益。
