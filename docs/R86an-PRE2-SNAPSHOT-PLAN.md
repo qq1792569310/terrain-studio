@@ -101,3 +101,47 @@ owner 只在根明确审定上述集合与执行窗口后运行；首轮失败�
 已读当前 AGENTS、施工表、接口／D-01／D-02 相关合同、源码直接链和根给定画像文本；已核重复 ID／删除后重注册与公开 slice 出口，未发现要求跨 owner 改动的必要。本文提交前只做文档 diff、源码行号／路径、引用与暂存白名单静态核对。
 
 本检查点未改产品／测试、未运行 Go／gofmt／编译、CPU／race／bench、产品／HTTP／GPU／图像／Save／恢复冷开，未读取或 stat `config.json`，未计算文件 hash，未启动原客户端或读取原 PE，未清理既有暂停工作树。审定前保持此边界，不把计划保存或源审当优化验收。
+
+## 7. 2026-11-03 根审定与完整实现检查点
+
+根已审定计划提交 `474ed54601d25b17a3ec407ec0b3987d4997077a`，授权 §4 三文件完整实施及 §5.1 固定 9 父的三包 CPU／race 各一次；性能与产品仍归根。本节以后为实施记录，§6 保留计划形成时的未运行事实。
+
+实现仅让 `WarmClone` 的独立 prototypes map 借不可变 prototype 头、独立 model 头借构造后只读 ID 数组；其它 map、membership、可写头、完整池 len／cap／free 槽、摘要、RNG 与原保守 2× 准入／owned 计量保持。新增一个公开行为测试覆盖两候选独立退休／原型重注册、重复 ID 拒绝和原根／旧冻结消费者；未镜像全部私有字段。
+
+唯一新增的 `pre2_warm_clone_r86an_test.go` 已含完整链基准，2026-11-03 向根交付后冻结语义；文件当时 8,197B、mtime UTC `2026-11-02T19:35:26.5806368Z`，不计算文件 hash。before 由根把此唯一文件 overlay 到未含本轮产品变化的源；计时外 probe 确认实际推进，计时内保完整克隆／推进／冻结／旧 snapshot 消费，规模指标在计时结束后报告。owner 不执行 bench，不在根 before 后默改冻结语义。
+
+本实现检查点完成两 Go 文件格式化与三文件 diff／白名单静态核对，尚未运行 CPU／race、bench、产品、GPU、HTTP 或保存。本轮 ignored 环境／执行脚本已就绪；下一步仅在根性能 before 窗口之外记录实际环境并执行上述定向 correctness，结果另作中文检查点。
+
+## 8. 2026-11-03 定向正确性结果与归档交接
+
+实际测试源为实现提交 `d2726532fba1e341ea797b45684f28d6f514698a`，执行工作树仍为本独立工作树；六次命令记录的 docs／internal 跟踪改动均为空。根 before 窗口期间 owner 未启动 Go／env／CPU-race，收到放行后才记录实际环境并运行。此后结果维护提交仅追加本文，不替换实际测试源。
+
+| 包 | CPU 首遍 | race 首遍 | 本轮原件前缀 |
+|---|---|---|---|
+| `mdx` | 5 父／0 子，exit0 | 5 父／0 子，exit0 | `cpu-mdx-r0`／`race-mdx-r0` |
+| `render` | 2 父／0 子，exit0 | 2 父／0 子，exit0 | `cpu-render-r0`／`race-render-r0` |
+| `app` | 2 父／0 子，exit0 | 2 父／0 子，exit0 | `cpu-app-r0`／`race-app-r0` |
+
+CPU 与 race 各为 §5.1 精确 9 父／9 终态，六命令全部 exit0、0 fail、0 skip、0 DATA RACE，零修复／重跑；没有新增或扩大矩阵。新增用例真实构造、出生、退休、释放后重注册及两候选／原根／旧 snapshot 消费均已到达目标断言。render 的完成仍为既有模拟票据，不冒真实 GPU。
+
+执行入口为 ignored `tmp/r86an-pre2-snapshot/run-correctness.ps1 -Mode cpu|race -Package mdx|render|app`，实际 Go 参数为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <§5.1各包精确锚定表达式> [-race] <对应包>`。逐次参数、UTC、提交、工作区、退出码及父测试在六个同名前缀 `.json`，Go JSON 流在六个 `.log`；汇总另核通过父集合与原冻结名单完全相等。
+
+`go-env-r0.json` 记录实际 Go1.26.0、GOTELEMETRY=off，GOTELEMETRYDIR 与继承 TEST_TELEMETRY_DIR 同为主树 `tmp/r76-preplaced-dead-20261031/telemetry`；GOENV 请求 off、实际查询为空字符串，GOWORK／GOPROXY／GOSUMDB=off、GOTOOLCHAIN=local、Windows／amd64／v1。沿原共享 GOCACHE、根提供 local.mod 与只读 Kaiju pin；GOGC／GOMEMLIMIT／GODEBUG 未设置，未调整 GC，未初始化 gitlink 或改依赖。
+
+精确保留清单为本工作树 `tmp/r86an-pre2-snapshot/archive-list-r0.json`：两执行／环境脚本、六组 log／result、实际 Go env、完整本轮环境、correctness 汇总、清单自身及 `tmp/perf-env/` 三文件，共 21 件、46,677B；本轮两个 ignored 目录当次合计同值，低于 128MiB，非连续峰值，单日志均未超过 5MB。根按清单映射归档到主树 `tmp/r86al-residency-20261103/lanes/r86an/`，原绝对执行位置保留，不由 owner 复制主树。
+
+build work／test.exe／对象仅在主树 `bin/0.17.52/verification/r86an/correctness-r0/go-work/`，当次共 498 文件、462,212,043B；不纳入产品或上述证据归档。owner 未清理，根在归档、合并后按本轮唯一目录受控收口，不触碰旧暂停工作树或此前受阻的 Go work。
+
+## 9. 根统一性能结果与尚未验证边界
+
+根已执行同一冻结文件的 before／after，均首次编译／运行 exit0，各三次 300ms；owner 只读核原件，未运行 bench。before 实际源 `3640941cb54d137db531f07533bf44f670084c8d` 只增加计划，产品等价已验 `69ade14`，使用唯一 8,197B 新文件 overlay，status 仅 `?? nul`；after 为本工作树 `d272653`、status 为空，显式 local.mod。实际完整参数与时点见主树 `tmp/r86al-residency-20261103/edit-bench-pre2-before-r0-result.json`／`edit-bench-pre2-after-r0-result.json`，同名前缀 `.log` 保原三次输出。
+
+| 指标 | before 三次 | after 三次 | 各自中位 |
+|---|---|---|---|
+| ns/op | 2,949,270／2,607,839／3,071,799 | 3,213,309／2,606,004／2,691,536 | 2,949,270 → 2,691,536；区间重叠，仅作观察。 |
+| B/op | 1,575,960／1,575,964／1,575,924 | 1,569,699／1,569,688／1,569,650 | 1,575,960 → 1,569,688，减少 6,272B，约 0.40%。 |
+| allocs/op | 三次均 5,469 | 三次均 5,078 | 减少 391，约 7.15%。 |
+
+两边规模均为 389 models／780 emitters／3,104 live／24,832 slots，不靠少画、减少粒子、缩池或改预算换收益。该完整克隆／实际推进／旧冻结消费链证明了本小项的分配请求下降，不能据时延中位宣称稳定加速，更不能外推整图 Private、FPS 或全部编辑性能。收益有限按实收口，不扩范围或追加 bench。
+
+本批尚待根主线串行集成及必要真实产品观察；owner 未运行产品、GPU、HTTP、图像、Save、恢复冷开或全仓，原图 Save0、原客户端／原 PE、配置禁读写与无文件 hash 边界保持。CPU／race 与局部 bench 不冒整体加载、驻留内存目标、完整视觉或 KKWE 编辑完成。
