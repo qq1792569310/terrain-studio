@@ -1586,6 +1586,9 @@ func (c *Controller) RequestCapture(req render.CaptureRequest) error {
 	if req.DocID != clock.docID || req.Revision != c.mirrorRevision || req.CameraRevision != c.camera.Revision || req.SimulationRevision != clock.revision || c.prepared == nil || req.EnvironmentRevision != c.prepared.Scene.Environment.Revision {
 		return fmt.Errorf("%w：截图目标不是当前作者/相机/环境/模型控制状态", render.ErrConflict)
 	}
+	if c.loadingBeforeInstallLocked() {
+		return editdoc.ErrBusy
+	}
 	// RequestCapture仅预订CPU冻结样本，不做GPU调用；短读锁防desired状态在此处被换代。
 	// R86c：同锁内把已发布采样序号交给renderer作绑定下限，与观察层按State核回执的边沿一致。
 	return r.RequestCaptureAfter(req, clock.lastSerial)

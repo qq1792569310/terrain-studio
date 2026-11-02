@@ -302,6 +302,11 @@ func (c *Controller) acceptPlayback(e event) error {
 	return nil
 }
 
+// 调用者持有c.mu；只有当前代已安装的bootstrap才有继续首维护的资格。
+func (c *Controller) loadingBeforeInstallLocked() bool {
+	return c.loading && (c.bootstrapJob == "" || c.jobs[c.bootstrapJob].generation != c.generation)
+}
+
 func (c *Controller) advanceModels(now time.Time) error {
 	c.mu.RLock()
 	r := c.renderer
@@ -314,7 +319,7 @@ func (c *Controller) advanceModels(now time.Time) error {
 		scopeReady = r.TerrainScopeReady()
 	}
 	c.mu.Lock()
-	loadingWaiting := c.loading && (c.bootstrapJob == "" || !scopeReady)
+	loadingWaiting := c.loadingBeforeInstallLocked() || (c.loading && !scopeReady)
 	frozen := c.lifecycle != HostActive || c.renderBlocked || r == nil || fatal || pending || loadingWaiting
 	if loadingWaiting && c.playback != nil {
 		// 资源安装前或初始地形等待只换wall基点；模型和水均不补加载时长。
@@ -360,7 +365,7 @@ func (c *Controller) prepareModelFrame() error {
 		c.mu.Unlock()
 		return nil
 	}
-	if c.loading && c.bootstrapJob == "" {
+	if c.loadingBeforeInstallLocked() {
 		// 新资源尚未安装时保旧已接纳帧，不为旧图复制候选或准备DNC／模型。
 		c.mu.Unlock()
 		return nil
@@ -458,7 +463,9 @@ func (c *Controller) failFrameGoals(err error) {
 			if _, armed := c.goals[id]; !armed {
 				ids = append(ids, id)
 			}
-			c.bootstrapJob, c.loading = "", false
+			if j.generation == c.generation {
+				c.bootstrapJob, c.loading = "", false
+			}
 		}
 	}
 	c.mu.Unlock()
@@ -509,9 +516,9 @@ func (c *Controller) recordModelPreparedLocked(input render.ModelFrameInput) {
 	}
 }
 
-// 宿主只取无包/失败标量，避免错误恢复或初始空场景沿FW无包早退忙转。
+// 宿主只取无包、失败或安装前等待标量，复用既有空闲等待，避免FW无包早退忙转。
 func (c *Controller) OwnerFramePending() bool {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.closed || c.renderer == nil || c.renderBlocked
+	return c.closed || c.renderer == nil || c.renderBlocked || c.loadingBeforeInstallLocked()
 }

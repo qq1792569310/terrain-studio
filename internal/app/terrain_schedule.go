@@ -137,8 +137,8 @@ func (c *Controller) scheduleFailure(err error) {
 	c.blockRender()
 	c.mu.Lock()
 	bootstrap := c.bootstrapJob
-	c.bootstrapJob = ""
-	if bootstrap != "" {
+	if bootstrap != "" && c.jobs[bootstrap].generation == c.generation {
+		c.bootstrapJob = ""
 		c.loading = false
 	}
 	c.lastError = fmt.Sprintf("地形维护未完成，作者及完整前缀保持：%v", err)

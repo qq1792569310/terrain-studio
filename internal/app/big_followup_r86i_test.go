@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"kaijuengine.com/engine"
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -368,6 +371,148 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		}
 		if e = controller.prepareModelFrame(); e == nil || !strings.Contains(e.Error(), "效果发布Doc/相机身份无效") || !controller.renderBlocked {
 			t.Fatal("退出loading仍吞原未Open View错误", e)
+		}
+	})
+	t.Run("连续open的旧出包与截图身份先行", func(t *testing.T) {
+		// 字段来源为Submit的既有job代与RequestCapture当前身份；只排队，不执行占位路径的worker。
+		// 零renderer只作ErrNotOpen负控，本子不冒GPU完成或图像证明。
+		current := *p
+		current.Scene = p.Scene
+		current.Scene.Environment.Revision = 1
+		controlClock := r3ClockFixture()
+		controlClock.lastSerial = 3
+		oldJob := Job{ID: "old", Action: "open", Status: "author_committed", generation: 7, order: 1}
+		oldGoal := frameGoal{Scene: 1, AfterToken: 2, Camera: 1, Environment: 1, Simulation: 7, AfterSample: 3}
+		controller := &Controller{ctx: ctx, renderer: &render.Renderer{}, prepared: &current, playback: controlClock,
+			mirrorRevision: 1, camera: Camera{Revision: 1}, generation: 7, loading: true, bootstrapJob: "old",
+			jobs: map[string]Job{"old": oldJob}, goals: map[string]frameGoal{"old": oldGoal}, jobOrder: []string{"old"},
+			queue: make(chan work, 2), renderWake: make(chan struct{})}
+		request := render.CaptureRequest{ID: "capture", DocID: "doc", Revision: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 7}
+		if err := controller.RequestCapture(request); !errors.Is(err, render.ErrNotOpen) || controller.OwnerFramePending() {
+			t.Fatal("本代已安装bootstrap没有放行原截图入口", err)
+		}
+		job, err := controller.Submit(Command{ID: "next-open", Action: "open", Path: "not-run.w3x"})
+		if err != nil || controller.generation != 8 || job.generation != 8 || !controller.loading || controller.bootstrapJob != "old" || !reflect.DeepEqual(controller.jobs["old"], oldJob) || controller.goals["old"] != oldGoal || !controller.OwnerFramePending() {
+			t.Fatal("连续open未按真实Submit换代或改了旧作业", err)
+		}
+		source := &historyFrameSource{Renderer: controller.renderer, controller: controller}
+		packets, err := source.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64})
+		if err != nil || len(packets) != 0 || controller.history.ownerBusy || controller.history.ownerEpoch != 1 || controlClock.lastSerial != 3 {
+			t.Fatal("安装前空包绕过ownerWindow或制造新sample", err)
+		}
+		bad := request
+		bad.DocID = "other"
+		if err = controller.RequestCapture(bad); !errors.Is(err, render.ErrConflict) {
+			t.Fatal("安装前Busy掩盖原截图身份错误", err)
+		}
+		if err = controller.RequestCapture(request); !errors.Is(err, editdoc.ErrBusy) {
+			t.Fatal("安装前新截图没有明确Busy", err)
+		}
+		controller.finishLoadError(work{job: job.ID, generation: 8}, errors.New("新图资源准备失败"))
+		if controller.loading || controller.OwnerFramePending() || !reflect.DeepEqual(controller.jobs["old"], oldJob) || controller.goals["old"] != oldGoal {
+			t.Fatal("新图失败未恢复旧owner或改了旧作业")
+		}
+		if err = controller.RequestCapture(request); !errors.Is(err, render.ErrNotOpen) {
+			t.Fatal("加载失败后仍Busy或先前Busy登记了截图", err)
+		}
+	})
+	t.Run("旧完成与超越不结束新代加载", func(t *testing.T) {
+		_, author := r11Fixture(t)
+		state := author.State()
+		// 回执字段按lifecycle.goalMatches及bootstrapReceiptCurrentLocked冻结：64²、scene1、token2、
+		// sample2、独立完成/呈现时点；Doc与作者revision来自真实r11Fixture，不把该字面当GPU票据。
+		receipt := render.Receipt{Identity: render.FrameIdentity{DocID: state.DocID, Revision: state.Revision, Scene: 1,
+			Token: 2, View: 1, ViewEpoch: 1, CameraRevision: 1, EnvironmentRevision: 1, SimulationRevision: 1, SampleSerial: 2,
+			ScopeKey: render.AssetKey{11}, AuthorKey: render.AssetKey{12}, PaletteKey: render.AssetKey{13}},
+			Submission: 2, DeviceEpoch: 1, FlightCount: 2, Width: 64, Height: 64, CompletedUTC: time.Unix(1, 0).UTC(), PresentedUTC: time.Unix(2, 0).UTC()}
+		var status render.Status
+		status.TerrainScope.DesiredScopeKey = render.AssetKey{11}
+		status.TerrainScope.AuthorKey = render.AssetKey{12}
+		status.TerrainScope.PaletteKey = render.AssetKey{13}
+		for _, test := range []struct {
+			name                string
+			jobGeneration       uint64
+			superseded, waiting bool
+		}{
+			{"旧代完成", 7, false, true}, {"旧代超越", 7, true, true},
+			{"本代完成", 8, false, false}, {"本代超越", 8, true, false},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				input := receipt
+				if test.superseded {
+					input.Identity.CameraRevision = 2
+				}
+				nextJob := Job{ID: "next", Action: "open", Status: "running", generation: 8}
+				controller := &Controller{doc: author, renderer: &render.Renderer{}, generation: 8, loading: true, bootstrapJob: "old",
+					jobs:  map[string]Job{"old": {ID: "old", Action: "open", Status: "author_committed", DocID: state.DocID, Revision: state.Revision, generation: test.jobGeneration}, "next": nextJob},
+					goals: map[string]frameGoal{"old": {Scene: 1, AfterToken: 1, Camera: 1, Environment: 1, Simulation: 1, AfterSample: 1}}}
+				controller.mu.Lock()
+				controller.finishPresentedJobsLocked(&input, status, 64, 64)
+				controller.mu.Unlock()
+				wantStatus := "completed"
+				if test.superseded {
+					wantStatus = "superseded"
+				}
+				got := controller.jobs["old"]
+				if got.Status != wantStatus || controller.loading != test.waiting || controller.OwnerFramePending() != test.waiting || !reflect.DeepEqual(controller.jobs["next"], nextJob) {
+					t.Fatal("旧回执终态或新代加载资格被改变", got.Status, controller.loading)
+				}
+				if _, exists := controller.goals["old"]; exists || (got.Receipt != nil) != !test.superseded {
+					t.Fatal("原完成/超越的goal与receipt规则改变")
+				}
+				if test.waiting && controller.bootstrapJob != "old" || !test.waiting && controller.bootstrapJob != "" {
+					t.Fatal("bootstrap全局状态清理不属于对应代")
+				}
+			})
+		}
+	})
+	t.Run("旧准备和维护失败尾保新代加载", func(t *testing.T) {
+		// 冻结的是旧attempt已开始后Submit换代的到达状态；直接调用实际失败尾，不伪造并发执行或GPU结果。
+		for _, kind := range []string{"预算", "准备", "维护"} {
+			for _, phase := range []struct {
+				name, bootstrap string
+				jobGeneration   uint64
+				waiting         bool
+			}{{"普通旧M无bootstrap", "", 7, true}, {"旧bootstrap", "old", 7, true}, {"当前bootstrap", "old", 8, false}} {
+				t.Run(kind+"/"+phase.name, func(t *testing.T) {
+					nextJob := Job{ID: "next", Action: "open", Status: "running", generation: 8}
+					controller := &Controller{generation: 8, loading: true, bootstrapJob: phase.bootstrap, renderWake: make(chan struct{}),
+						jobs:  map[string]Job{"old": {ID: "old", Action: "open", Status: "author_committed", generation: phase.jobGeneration}, "next": nextJob},
+						goals: map[string]frameGoal{"old": {Scene: 1}}}
+					switch kind {
+					case "预算":
+						_ = controller.publishEffectsFailed(mdx.ErrPRE2Budget)
+					case "准备":
+						_ = controller.finishModelFrame(nil, render.ModelFrameInput{}, render.ErrUnsupported)
+					case "维护":
+						controller.scheduleWorkFailure(&terrainScheduleWork{generation: phase.jobGeneration, docID: "doc"}, errors.New("维护预算拒绝"))
+					}
+					wantStatus := "failed"
+					if kind == "维护" && phase.bootstrap == "" {
+						wantStatus = "author_committed"
+					}
+					if controller.loading != phase.waiting || controller.jobs["old"].Status != wantStatus || !reflect.DeepEqual(controller.jobs["next"], nextJob) || !controller.renderBlocked {
+						t.Fatal("旧失败尾改变新代loading或原作业终态", kind, phase.name, controller.loading, controller.jobs["old"].Status)
+					}
+					if phase.waiting && controller.bootstrapJob != phase.bootstrap || !phase.waiting && controller.bootstrapJob != "" {
+						t.Fatal("失败尾越代清bootstrap")
+					}
+					_, retainedGoal := controller.goals["old"]
+					// controller.fail原路只标终态并保留goal；当前代bootstrap的fail会覆盖维护包装错误。
+					if !retainedGoal {
+						t.Fatal("失败尾改变原goal保留规则")
+					}
+					if kind == "维护" {
+						wantError := "地形维护未完成，作者及完整前缀保持：维护预算拒绝"
+						if phase.bootstrap != "" && phase.jobGeneration == 8 {
+							wantError = "维护预算拒绝"
+						}
+						if controller.lastError != wantError {
+							t.Fatal("维护失败错误记录原路径改变", controller.lastError)
+						}
+					}
+				})
+			}
 		}
 	})
 }

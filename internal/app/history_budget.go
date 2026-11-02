@@ -305,6 +305,12 @@ func (s *historyFrameSource) CaptureSceneFrame(frame engine.RenderFrame) ([]rend
 		return nil, err
 	}
 	defer s.controller.endHistoryOwnerWindow(token)
+	s.controller.mu.RLock()
+	waiting := s.controller.loadingBeforeInstallLocked()
+	s.controller.mu.RUnlock()
+	if waiting {
+		return nil, nil
+	}
 	return s.Renderer.CaptureSceneFrame(frame)
 }
 

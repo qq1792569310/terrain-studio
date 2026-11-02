@@ -141,45 +141,50 @@ func (c *Controller) tickViewAndJobs() error {
 		receipt := status.LastPresented
 		if receipt != nil {
 			c.mu.Lock()
-			for id, j := range c.jobs {
-				if j.Status != "author_committed" && j.Status != "state_accepted" {
-					continue
-				}
-				goal, ok := c.goals[id]
-				if !ok {
-					continue
-				}
-				if goalOrderSuperseded(goal, c.terrainAcceptedOrder) && receipt.Identity.DocID == j.DocID && receipt.Identity.Scene == goal.Scene && receipt.Identity.Token > goal.AfterToken && !receipt.CompletedUTC.IsZero() && !receipt.PresentedUTC.IsZero() {
-					j.Status = "superseded"
-					j.Error = "后继实际队列前缀已接纳，本状态未独立观察"
-					c.jobs[id] = j
-					delete(c.goals, id)
-				} else if goalMatches(goal, j, receipt, w, h) && (id != c.bootstrapJob || c.bootstrapReceiptCurrentLocked(receipt, status)) {
-					j.Status = "completed"
-					copy := *receipt
-					j.Receipt = &copy
-					j.CompletedUTC = receipt.CompletedUTC
-					j.PresentedUTC = receipt.PresentedUTC
-					c.jobs[id] = j
-					c.operationSucceededLocked(j)
-					if id == c.bootstrapJob {
-						c.loading = false
-						c.bootstrapJob = ""
-					}
-					delete(c.goals, id)
-				} else if goalSuperseded(goal, j, receipt) {
-					j.Status = "superseded"
-					j.Error = "后续作者或可见状态已呈现，本状态未独立观察"
-					c.jobs[id] = j
-					if id == c.bootstrapJob {
-						c.loading = false
-						c.bootstrapJob = ""
-					}
-					delete(c.goals, id)
-				}
-			}
+			c.finishPresentedJobsLocked(receipt, status, w, h)
 			c.mu.Unlock()
 		}
 	}
 	return c.pumpGesture()
+}
+
+// 调用者持有c.mu；只消费宿主已完成并呈现的真实回执，不改变旧作业终态规则。
+func (c *Controller) finishPresentedJobsLocked(receipt *render.Receipt, status render.Status, w, h int) {
+	for id, j := range c.jobs {
+		if j.Status != "author_committed" && j.Status != "state_accepted" {
+			continue
+		}
+		goal, ok := c.goals[id]
+		if !ok {
+			continue
+		}
+		if goalOrderSuperseded(goal, c.terrainAcceptedOrder) && receipt.Identity.DocID == j.DocID && receipt.Identity.Scene == goal.Scene && receipt.Identity.Token > goal.AfterToken && !receipt.CompletedUTC.IsZero() && !receipt.PresentedUTC.IsZero() {
+			j.Status = "superseded"
+			j.Error = "后继实际队列前缀已接纳，本状态未独立观察"
+			c.jobs[id] = j
+			delete(c.goals, id)
+		} else if goalMatches(goal, j, receipt, w, h) && (id != c.bootstrapJob || c.bootstrapReceiptCurrentLocked(receipt, status)) {
+			j.Status = "completed"
+			copy := *receipt
+			j.Receipt = &copy
+			j.CompletedUTC = receipt.CompletedUTC
+			j.PresentedUTC = receipt.PresentedUTC
+			c.jobs[id] = j
+			c.operationSucceededLocked(j)
+			if id == c.bootstrapJob && j.generation == c.generation {
+				c.loading = false
+				c.bootstrapJob = ""
+			}
+			delete(c.goals, id)
+		} else if goalSuperseded(goal, j, receipt) {
+			j.Status = "superseded"
+			j.Error = "后续作者或可见状态已呈现，本状态未独立观察"
+			c.jobs[id] = j
+			if id == c.bootstrapJob && j.generation == c.generation {
+				c.loading = false
+				c.bootstrapJob = ""
+			}
+			delete(c.goals, id)
+		}
+	}
 }

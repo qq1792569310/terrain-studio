@@ -406,6 +406,25 @@ func TestR3ControllerNoFrameAndFailedSampleRequestBoundedOwnerIdle(t *testing.T)
 	if !c.OwnerFramePending() {
 		t.Fatal("完整采样失败后没有owner等待")
 	}
+	c.renderBlocked = false
+	c.generation = 8
+	c.jobs = map[string]Job{"old": {generation: 7}, "current": {generation: 8}}
+	for _, test := range []struct {
+		name, bootstrap  string
+		loading, pending bool
+	}{
+		{"普通已安装", "", false, false},
+		{"安装前", "", true, true},
+		{"连续open旧bootstrap", "old", true, true},
+		{"当前代首维护", "current", true, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			c.loading, c.bootstrapJob = test.loading, test.bootstrap
+			if got := c.OwnerFramePending(); got != test.pending {
+				t.Fatal("加载代际与既有16ms空闲入口不同源", got, test.pending)
+			}
+		})
+	}
 }
 
 func TestR3ControllerColdCPUBaseIsCompleteBeforeOwnerInstall(t *testing.T) {
