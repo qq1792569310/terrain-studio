@@ -27,12 +27,21 @@ func (s *PRE2RenderSnapshot) EmitterCount() int {
 	return len(s.emitters)
 }
 func (s *PRE2RenderSnapshot) Emitter(index int) (PRE2EmitterSnapshot, error) {
+	e, err := s.BorrowEmitter(index)
+	if err != nil {
+		return PRE2EmitterSnapshot{}, err
+	}
+	e.Live = append([]PRE2LiveParticle(nil), e.Live...)
+	return e, nil
+}
+
+// BorrowEmitter只读借用已冻结的Live正文；返回值及其别名禁止写入或append。
+// Live的强slice引用独立保活冻结数组，不借用系统可写池。
+func (s *PRE2RenderSnapshot) BorrowEmitter(index int) (PRE2EmitterSnapshot, error) {
 	if s == nil || index < 0 || index >= len(s.emitters) {
 		return PRE2EmitterSnapshot{}, p2err("只读发射器索引越界")
 	}
-	e := s.emitters[index]
-	e.Live = append([]PRE2LiveParticle(nil), e.Live...)
-	return e, nil
+	return s.emitters[index], nil
 }
 
 type p2hash struct {

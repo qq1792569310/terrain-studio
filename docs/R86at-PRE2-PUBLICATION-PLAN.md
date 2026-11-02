@@ -66,3 +66,13 @@ renderer复制metadata后持有的Live slice本身强持对应冻结数组，即
 审定前不执行上述命令。若后续获授，沿根提供的工具／full-off环境、原共享GOCACHE／TEST_TELEMETRY_DIR与ignored `-modfile=tmp/perf-env/local.mod -mod=readonly` 固定只读依赖，不初始化FW／gitlink。日志／scratch仅本wt `tmp/r86at-pre2-publication/`、上限64MiB；buildwork／test.exe仅根给定 `bin/0.17.52/verification/r86at/` 新槽。根统一性能／产品、合并与受控清理，owner不清理／派生。
 
 本草案只做当前源码、现成profile与根给定规模口径核对；保存前核链接、diff及单文档暂存白名单。未改产品／测试，未Go／gofmt／test／bench／run／采样，未读取或stat配置、计算文件hash、触碰FW或已清旧wt。
+
+## 6. 2026-11-03 根审定与完整实现检查点
+
+根已审定草案 `2e4cc672fe3ae8e4e54be5214e491fb25d51ebd9` 的五文件整批范围，D承接唯一render接线，B只做app普通nodes／scalars。实现仅新增只读 `BorrowEmitter`、让旧Emitter继续复制Live，并替换唯一生产getter；WarmClone／reframe、C／B预算原表达式及保守准入均未改。
+
+mdx原父增加两次借用同冻结正文、cap=len、nil／越界错误、旧getter独立副本及候选后继推进不改旧借用的断言；render原旧flight父实际核draw引用来自冻结Live、后继发布／准备和旧packet完成／归还后的原值保持。未写借用元素，不增加父、类型、GC或GPU夹具。
+
+根另要求的最小成对bench仅为 ignored `tmp/r86at-pre2-publication/bench/pre2_borrow_r86at_bench_test.go`，不入产品提交，不新增runner。它复用原 `r86anPRE2Setup`，固定同一真实冻结snapshot；`BenchmarkR86atPRE2FrozenEmitterScan` 两子项分别用旧Emitter／新BorrowEmitter扫描全部row并消费相同粒子字段，ReportAllocs且计时外报告实际rows／nonempty／N／输入Live字节。该规模不是实图N，owner不执行bench；根统一使用既有overlay入口。
+
+根临时内存观察窗口内owner只完成源码／测试／夹具定义与格式化，没有Go CPU／race；根已通知该窗口结束，之后才可按既定五父首遍执行。临时软内存目标实验与本源码优化分开，不引入或继承GOMEMLIMIT产品策略。本实现检查点仅完成四Go产品／测试文件及ignored夹具格式化、五文件diff／暂存核对，尚待correctness及根成对基准。

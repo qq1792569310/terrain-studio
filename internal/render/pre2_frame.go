@@ -110,7 +110,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
 	var definitionWork uint64
 	for i := 0; i < n; i++ {
-		e, err := input.PRE2.Emitter(i)
+		e, err := input.PRE2.BorrowEmitter(i)
 		if err != nil {
 			return err
 		}

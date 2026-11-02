@@ -136,12 +136,20 @@ func TestR13PRE2FrameIdentityAndFailureAtomicity(t *testing.T) {
 func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	s, rt := r13Fixture(t, false)
 	r, f := r13Open(t, s)
-	r13Prepare(t, r, rt)
+	input := r13Prepare(t, r, rt)
+	frozen, err := input.PRE2.BorrowEmitter(0)
+	if err != nil || len(frozen.Live) == 0 {
+		t.Fatal("旧flight夹具没有真实冻结Live", err)
+	}
+	oldParticle := frozen.Live[0]
 	oldHash := r.modelFrame.pre2.hash
 	oldFrame := r.modelFrame
 	old := r13Freeze(t, r)
 	oldPush := append([]byte(nil), old.Passes[0].Push...)
 	oldDraw := oldFrame.pre2.draws[0]
+	if len(oldDraw.emitter.Live) != len(frozen.Live) || &oldDraw.emitter.Live[0] != &frozen.Live[0] {
+		t.Fatal("生产消费者未借用实际冻结Live")
+	}
 	oldRef := old.Lease.(*modelPageLease).page.pre2Geometry[oldDraw.hash].ref
 	oldVertices := append([]rendering.Vertex(nil), f.geometry[oldRef].vertices...)
 	world := identity()
@@ -152,6 +160,9 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	next := r13Freeze(t, r)
 	if oldHash == nextHash || !bytes.Equal(oldPush, old.Passes[0].Push) || !reflect.DeepEqual(f.geometry[oldRef].vertices, oldVertices) || oldFrame.pre2.hash != oldHash {
 		t.Fatal("新sample改写旧packet正文")
+	}
+	if frozen.Live[0] != oldParticle || oldDraw.emitter.Live[0] != oldParticle {
+		t.Fatal("后继发布或准备改写旧flight的冻结Live")
 	}
 	if _, retired := f.retired[oldRef]; retired {
 		t.Fatal("在途PRE2几何提前退休")
@@ -168,6 +179,10 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	}
 	old.Lease.Release()
 	next.Lease.Release()
+	input.PRE2 = nil
+	if oldDraw.emitter.Live[0] != oldParticle {
+		t.Fatal("输入头退出或lease归还改变仍被旧draw引用的正文")
+	}
 	r13Prepare(t, r, rt)
 	last := r13Freeze(t, r)
 	completeTestFrame(r, last)
