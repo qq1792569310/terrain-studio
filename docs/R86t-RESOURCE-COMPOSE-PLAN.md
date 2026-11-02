@@ -37,3 +37,15 @@ GPU180秒仅`TestR5WaterActualVulkanCompositeAndLifetime`；原初始input显式
 根统一新source正式构建，一次同图cold／reopen／far三PNG及正式自然Windows快照；本批影响水常驻及JPEG计算，可复用既有main-only heap／CPU入口各一次测组合，均在新槽且不在正式观察窗口后处理，不引框架。旧profile／heap保原来源，CPU／墙钟／自然Windows／诊断heap分开，不把GC当产品修复，不预填收益。
 
 `tmp/r86t-resource-followup-20261102/`上限64MiB，已有旧6cf heap callers保原source；EXE／PNG沿`bin/0.17.52/`新source槽。计划与完整实现一起第一检查点，验收三维护第二检查点。owner完整后仅一次full off gofmt，不Go／产品／Git／清理／派生／config或文件hash，根统一集中验收及Git；本批已审定并授权B／C完整实现，待根集中验收。
+
+## 限定验收（2026-11-02）
+
+实际产品／6完整父全部子项CPU与race／R5实际GPU／正式及main诊断构建均为`4abd7e52272472285bea9d37e73909157c6f4211`，无测试后修复，构建时仅原`?? nul`。全部PASS，无SKIP／DATA RACE，GPU约2秒真实Vulkan非skip；正式build ready=true、exit0。原件及范围见[验收报告](ACCEPTANCE-R86t-RESOURCE-COMPOSE.md)，后置维护不替产品来源。
+
+正式PID248776冷22.172／重开27.859秒、安装19.265，旧加载Step／pose各0；对R86s的23.766／30.031本次均快，但单次不称稳定或各项贡献。本次正式窗口前pprof已处理完未重叠，R86r旧干扰记录保原报告。far camera2／Token11／SampleSerial13／Order3／error null，三PNG齐，根已看cold／far整体保持，窗口保留、Save0；cold成功token4仍保旧token1 presentation LastError，不写全程无错。
+
+正式重开far后自然WS1,417,789,440／private1,877,893,120／peakWS1,870,614,528字节，未强制GC，对R86s一增一减，不称显著下降。main-only heap诊断冷21.797／重开26.953秒，loaded Go afterGC479,684,160／reopened506,790,816字节，对旧b6cf也是一降一升；不混自然Windows／Go／GPU，不把FW62.32MiB当水专域。
+
+新CPU窗口19.98秒／26.67 CPU秒，对旧b6cf22.38秒／30.01 CPU秒，decodeBlock5.31→4.52、idct2.68→1.97、idctDot0.98→0.77、M6.48→6.09、blight walk2.86→2.64。包含不相加、窗口不同且跨R86s，不报JPEG独占收益；沿主onlyoverlay，无资源统计overlay。旧R86p GPU保原source，其它GPU不冒新通过。
+
+本批限定已验，加载／内存目标仍active；同根blight账复用与窄原成员共享仅后续候选、暂未授源码。未跑全仓／FPS／编辑Save／KKWE，其它覆盖／worktree保持暂停，已有组合不因单次波动撤回。
