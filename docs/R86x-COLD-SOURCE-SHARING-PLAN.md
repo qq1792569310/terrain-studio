@@ -43,3 +43,13 @@ GPU180秒仅原`TestR3RendererActualVulkanClassicPipeline`；新Ground GPU仅保
 完整实现第一检查点后，根集中上述验证、production／main-only heap各构建、原图新PID三PNG＋自然Windows／heap各一次；默认无新CPUprofile／全仓／FPS／HTTP编辑Save／KKWE，Save0。tmp/r86x-cold-source-sharing-20261102上限128MiB，先诊断停清临时base再正式、不并行观察，bin/0.17.52新source槽，旧诊断保来源；验后三维护另存。
 
 三owner完整后各一次full-off gofmt，无自行Go／test／build／run／Git／清理／派生／config或文件hash，根统一操作。根已审定、整批授权实现，待集中验收，唯一状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-11-02限定验收
+
+实际source为`58d1f25d6c104f67bed27a4d6b4029258014c173`，无测试后修复。mdx2／render4／sceneimport3共9完整父CPU／race及全部子项一次过，每模式67个含父PASS行（2／37／28），无FAIL／SKIP／DATA RACE；单R3真实Vulkan含旧包／恢复／全部flight通过，新Ground GPU仍仅保ef4来源。production ready=true／exit0及main-only堆诊断构建同源，不以维护HEAD替实际来源。
+
+正式原图cold17.312／reopen22.547秒，对ef4的18.422／23.594单次快6.03%／4.44%，不称稳定A-B或单项贡献；安装17.954秒，oldLoading Step／pose各1。远景camera2／token9／sample11／order3、error=null；三PNG齐，根看cold／far整体保持，PID264876可见、Save0。初始仍有旧token1 presentation提示／RecoverRequired=false，随后token3成功，本轮未修旧状态、不称全时无错。
+
+正式远景后自然WS991,584,256／Private1,494,491,136／PeakWS1,278,603,264 B，对前单次降4.95%／0.78%／4.80%。独立诊断GoAfterGC loaded290,694,456／reopened292,017,632 B，前310,219,992／328,905,704 B，下降6.29%／11.22%；WindowsBeforeGC、GoAfterGC、pprof采样各守口径，不相加、不以诊断GC冒产品修复。采样282.64MiB，clone未采到不等于0调用，raw61.01与compact15.16不当精确净省。
+
+诊断停清base后才正式，末次tmp64,710,142 B＜128MiB，未连续测峰值。证据、构建槽、正式／诊断分域及未跑边界见[限定验收报告](ACCEPTANCE-R86x-COLD-SOURCE-SHARING.md)。本轮限定收口，整体goal仍active；下一步仅候选只读定位剩余加载CPU热点，未授新源码，其它覆盖／KKWE／worktree暂停。
