@@ -100,3 +100,20 @@ type→heap、实际 type property flags、heap flags／capacity 的 metadata �
 ## 5. 本计划检查点
 
 当前完成规则、既有原件和上述直接调用点只读核对及本文编写；尚未生成overlay、Go、构建、测试或运行，没有新的驻留数字或收益。下步仅交根审定；产品与FW正文保持，后续若发现大项也先报告具体owner／句柄／字节与未证边界，再决定优化，不把本诊断方案当实施授权。
+
+### 2026-11-03：审定后的 ignored 工具交付
+
+根审定 `cffb3cd` 后，B 只在本工作树 `tmp/r86al-render-residency/` 编写工具，生成11个Go overlay输入；原产品／FW正文与gitlink未改。`prepare-metadata.json` 记录 BuildRoot／SourceWt、当时主树与工具工作树提交、受读原输入大小／mtime、fwPin7f68f14及生成映射；没有文件hash。`tool-list-r0.json` 列25件工具／适配输入及清单自身，工具文件共182,767B，不含未来运行原件；原perf-env三文件也在精确保留名单。
+
+入口均在上述工具目录：
+
+1. `prepare.py --build-root <主树绝对路径> --source-wt <本工作树绝对路径>` 已执行，仅生成ignored输入与元数据；本次生成后已一次full-off gofmt，根可直接构建，无需重复生成／格式化。
+2. `build.ps1 -BuildRoot <主树> -SourceWt <本工作树> -Slot diag-r0` 复用原 `memory-build.ps1` 的环境／构建正文与参数，仅适配绝对输入、overlay／modfile、输出槽和元数据。构建EXE／Go work只在主树 `bin/0.17.52/verification/r86al-diag-r0/`，构建记录只在主树 `tmp/r86al-residency-20261103/`。`-EmitOnly` 已静态生成并解析构建适配，未执行Go。
+3. `probe.py --build-root <主树> --source-wt <本工作树> --slot diag-r0` 复用原 `memory-probe.py` 的启动、Win计数、四phase、相机与 accept.Client；唯一运行workspace和快照均在主树本轮目录。它不自行stop，根统一核EXE并结束新诊断PID。
+4. `replay.py --profiles <主树>/tmp/r86al-residency-20261103/snapshots-diag-r0 --output <主树>/tmp/r86al-residency-20261103/replay-diag-r0.json` 离线按seq／Free调用ID回放，按memory申请代处理复用；跨资源别名按有效句柄去重，多个逻辑引用类别合并列示。缺metadata、seq断口、未知释放、未结束Free或截断只记不完整，不补造物理resident。
+
+四phase每项增加 `.api.jsonl`、`.owner.json`、`.scene.json`、`.diag.json`／`.diag.done`；原 `.stats.json` 保自然值并增加 beforeDiag、diag起止和错误，afterProfile是本次诊断完成后的另时点。diag记录owner／scene／flush时间、事件seq起止、owner seq、scene起点seq、缓冲cap与实际字节、丢弃数和12个固定计数器；常规owner轮次不输出JSON。16MiB事件缓冲在empty前建立，快照只列len／cap／handle／小状态，不复制像素、上传、GPU或模型正文。其自身分配与窗口停顿不冒原生产性能或精确同账。
+
+已完成：三个Python入口AST、生成后的PowerShell构建适配静态解析、11个ignored生成Go文件的一次gofmt（`format-r0.json` exit0）、生成映射与暂存范围核对。**未进行Go build／CPU／race／bench／产品run／stop／回放或真实路径采集**；从empty到真实buffer／texture／Free与快照的运行可达性、Go类型／链接及新诊断数据仍待根唯一构建／会话验证，不能记作工具实跑首过。
+
+根已另行核旧formal309904精确EXE、stop／WaitForExit并仅清ownbase60,657,685B，原件为主树 `tmp/r86al-residency-20261103/prior-formal-stop-r0.json`；此操作不是B执行。B现停止格式化和生成代码变更，根在其他lane Go负载冻结后统一运行；若编译／插桩失败，只修对应ignored工具、保原失败，再由根执行对应重试。当前维护提交仍只追加本文，不提交诊断Go正文或工具，没有产品优化或驻留数字结论。
