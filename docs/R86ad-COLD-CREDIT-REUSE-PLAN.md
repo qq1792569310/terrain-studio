@@ -37,3 +37,11 @@ production与同main-only单reopen CPU各构建一次，复用R86ac入口；先�
 无新heap／GPU门／FPS／HTTP编辑Save／KKWE，不改FW／GC／版本或暂停worktree；旧R86aa GPU、R86z heap及R86ac CPU／正式图保各自source。本批已整批授权完整实现，计划与完整实现同检查点保存，验后另按计划末／施工表顶部／新报告三维护收口。
 
 当前C仅按白名单改1产品／1测试与2文档，完整修改后仅一次full-off gofmt两个Go文件，沿既有工具配置及完整环境；不做其它Go／编译／test／build／run／Git／清理／派生／config读写stat或文件hash。完成冻结，由根源审及集中验收，不提前写下一接口。
+
+## 2026-11-02限定验收
+
+actualsource统一为`1f950eb9b8d0e929a57312b364d930b0c94b28a2`，1产品／1测试无修复；CPU一R16父12、race R16＋原FIFO两父13个含父PASS，均exit0、无FAIL／SKIP／DATA RACE。production ready=true／exit0与main-only CPU构建exit0均同source，Set数值复用、keep完整并集及既有生命周期限定通过。
+
+改后reopen窗口11.40秒／13.19 CPU秒，对R86ac15.93／18.68；currentColdCounter累计4.83→0.08 CPU秒，inclusive不相加，不推wall独占收益／稳定A-B或命中率。诊断old token3→4、Step／pose不增，停止前核路径、WaitForExit后精确清本轮base，再正式观察；后处理失败与有效范围保原件，不重采地图。
+
+正式cold17.360／reopen15.422／install11.329秒，三PNG齐、根亲看cold／far整体保持，Busy429，Save0、PID304624可见；未追加failedOpen，沿R86ac原source失败恢复证据。自然Win远景后WS980,123,648／Private1,537,630,208／PeakWS1,246,945,280 B，与前轮阶段不同，未证内存改善。末次tmp63,909,962 B／131文件＜128MiB、非全时峰值；原件及未验范围见[限定验收](ACCEPTANCE-R86ad-COLD-CREDIT-REUSE.md)。整体goal仍active，本次仅三维护，下一只读候选与授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
