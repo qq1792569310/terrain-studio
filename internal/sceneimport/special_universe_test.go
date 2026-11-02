@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/gamedata"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
@@ -47,7 +48,7 @@ func (g *r6CliffGame) SizeSource(name string) (uint64, string, error) {
 var r15HotType = [4]byte{'S', 'C', '0', '1'}
 var r15OtherType = [4]byte{'S', 'C', '0', '2'}
 
-func r15ClassifiedCold(t *testing.T, change func(resourceMap, *Prepared)) (*Prepared, *importer, *cliffBuilder, resourceMap) {
+func r15ClassifiedCold(t *testing.T, change func(resourceMap, *Prepared), clients ...*gamedata.Client) (*Prepared, *importer, *cliffBuilder, resourceMap) {
 	t.Helper()
 	raw := []doo.SpecialDoodad{{TypeID: r9Type, Variation: 0xfedcba98, X: 8, Y: 8}, {TypeID: r9Type, Variation: 17, X: 8, Y: 8}, {TypeID: r9Type, Variation: 33, X: 16, Y: 16}}
 	files, p := r9ColdFiles(t, raw)
@@ -88,8 +89,13 @@ C;X5;K"C"
 	}
 	i, b, ground, table := r9ColdSetup(t, files, p)
 	i.logicalCold = true
-	game := i.game.(*r6CliffGame)
-	game.files[`ui\worldeditdata.txt`] = []byte("[DoodadCategories]\nC=登记\n")
+	if len(clients) != 0 {
+		i.game = clients[0]
+		p.GameDir, p.GamePaths = clients[0].Dir, clients[0].Paths()
+	} else {
+		game := i.game.(*r6CliffGame)
+		game.files[`ui\worldeditdata.txt`] = []byte("[DoodadCategories]\nC=登记\n")
+	}
 	if err := i.prepareNativePoints(p, b.budget); err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +130,21 @@ func r86aiFixedCold(t *testing.T, model []byte) (*cliffBuilder, *r6CliffMap, res
 	b.budget.fixedInputs = true
 	b.prepared.SpecialUniverse = &PreparedSpecialUniverse{pool: &PreparedCliffUniverse{Models: map[cliffUniverseModelKey]cliffUniverseModel{}}}
 	return b, original, files
+}
+
+// 嵌入wrapper是独占读取对照，不具备产品要求的具体Client资格。
+type r86amExclusiveClient struct{ *gamedata.Client }
+
+func r86amFixedClient(t *testing.T) (*cliffBuilder, resourceMap, resourceMap, *gamedata.Client) {
+	t.Helper()
+	b, _, files := r86aiFixedCold(t, r6TerrainModel())
+	clientFiles := resourceMap{"a.tga": files["a.tga"], "b.tga": files["b.tga"], "c.tga": r5WaterTGA(8, 8, []byte{7, 8, 9, 255}), "d.tga": r5WaterTGA(16, 16, []byte{10, 11, 12, 255}), "e.tga": r5WaterTGA(2, 2, []byte{1, 2, 3, 255})[:18], "s.tga": r5WaterTGA(4, 4, []byte{31, 32, 33, 255}), "s_mip1.tga": r5WaterTGA(2, 2, []byte{41, 42, 43, 255}), "ground.blp": r86vGroundJPEG(t, 128, 255)}
+	delete(files, "a.tga")
+	delete(files, "b.tga")
+	client := r86xGroundClient(t, clientFiles)
+	b.importer.game = client
+	b.prepared.GameDir, b.prepared.GamePaths = client.Dir, client.Paths()
+	return b, files, clientFiles, client
 }
 
 func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
@@ -225,6 +246,98 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 		}
 		if reads[`models\one.mdx`] != 1 || reads[`models\two.mdx`] != 1 || reads["a.tga"] != 2 || reads["b.tga"] != 2 || b.prewarmBase != nil || b.budget.sourceBase != nil {
 			t.Fatal("冷命中跳过真实读取或接纳后仍持父事务", reads)
+		}
+	})
+	t.Run("真实客户端冷纹理复用增长与独占资源隔离", func(t *testing.T) {
+		b, files, clientFiles, client := r86amFixedClient(t)
+		i, p := b.importer, b.prepared
+		id := [4]byte{'C', 'L', 'I', 'F'}
+		first := cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}
+		if err := i.prewarmFixedModel(p, b, id, first, &cliffCatalog{}); err != nil || cap(b.readScratch) != len(clientFiles["a.tga"]) || !bytes.Equal(b.readScratch[:len(clientFiles["b.tga"])], clientFiles["b.tga"]) {
+			t.Fatal("真实Client到cold cliff未复用首个allocation", cap(b.readScratch), err)
+		}
+		base := &b.readScratch[0]
+		left := b.budget.remaining
+		_, _, fb, _, err := forkFixedModel(i, p, b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = fb.texture("a.blp", 14, false); err != nil || &fb.readScratch[0] != base || fb.scratchAdded != 0 || !bytes.Equal(b.readScratch, clientFiles["a.tga"]) || b.budget.remaining != left {
+			t.Fatal("真实cache命中没有实际重读到原scratch或误改父信用", err)
+		}
+		control, _, controlFiles := r86aiFixedCold(t, r6TerrainModel())
+		delete(controlFiles, "a.tga")
+		delete(controlFiles, "b.tga")
+		control.importer.game = &r86amExclusiveClient{client}
+		control.prepared.GameDir, control.prepared.GamePaths = client.Dir, client.Paths()
+		for _, row := range []struct {
+			request cliff.ModelRequest
+			body    []byte
+		}{
+			{first, files[first.RequestedPath]},
+			{cliff.ModelRequest{ID: 2, RequestedPath: `models\two.mdx`}, files[`models\two.mdx`]},
+			{cliff.ModelRequest{ID: 3, RequestedPath: `models\three.mdx`}, bytes.ReplaceAll(bytes.ReplaceAll(r6TerrainModel(), []byte("a.blp"), []byte("c.blp")), []byte("b.blp"), []byte("d.blp"))},
+		} {
+			files[row.request.RequestedPath], controlFiles[row.request.RequestedPath] = row.body, row.body
+			if row.request.ID != 1 {
+				if err = i.prewarmFixedModel(p, b, id, row.request, &cliffCatalog{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err = control.importer.prewarmFixedModel(control.prepared, control, id, row.request, &cliffCatalog{}); err != nil {
+				t.Fatal("原独占读取对照未到同一资源", err)
+			}
+		}
+		if cap(b.readScratch) != len(clientFiles["d.tga"]) || &b.readScratch[0] == base || b.scratchAdded != 0 || b.budget.remaining+uint64(cap(b.readScratch)) != control.budget.remaining || control.readScratch != nil || !reflect.DeepEqual(i.textures, control.importer.textures) || !reflect.DeepEqual(i.sources, control.importer.sources) {
+			t.Fatal("C0/X/N增长信用或原Key/来源/像素发生变化", cap(b.readScratch), b.budget.remaining, control.budget.remaining)
+		}
+		for n, want := range [][4]byte{{1, 2, 3, 255}, {4, 5, 6, 255}, {7, 8, 9, 255}, {10, 11, 12, 255}} {
+			asset := i.textures[b.manifest.Objects[n].Texture]
+			if !bytes.Equal(asset.Levels[0].Pixels[:4], want[:]) || i.source(b.manifest.Objects[n].Selected).Source != client.Paths()[0] {
+				t.Fatal("后读覆盖已发布RGBA或实际来源", n)
+			}
+		}
+	})
+	t.Run("真实冷scope在固定池封口前归还scratch", func(t *testing.T) {
+		client := r86xGroundClient(t, resourceMap{`ui\worldeditdata.txt`: []byte("[DoodadCategories]\nC=登记\n"), `terrainart\123.tga`: r5WaterTGA(1, 1, []byte{7, 8, 9, 255}), "b.tga": r5WaterTGA(1, 1, []byte{10, 11, 12, 255})})
+		full, _, builder, _ := r15ClassifiedCold(t, func(files resourceMap, _ *Prepared) {
+			delete(files, `terrainart\123.tga`)
+			delete(files, "b.tga")
+		}, client)
+		if !full.TopologyReady() || builder.readScratch != nil || builder.scratchAdded != 0 {
+			t.Fatal("冷包成功后scratch仍进入稳定目录")
+		}
+	})
+	t.Run("真实候选的map sidecar与ground编码源不借scratch", func(t *testing.T) {
+		b, files, clientFiles, _ := r86amFixedClient(t)
+		i, p := b.importer, b.prepared
+		if err := i.prewarmFixedModel(p, b, [4]byte{'C', 'L', 'I', 'F'}, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil {
+			t.Fatal(err)
+		}
+		_, _, fb, _, err := forkFixedModel(i, p, b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ptr, before := &fb.readScratch[0], bytes.Clone(fb.readScratch)
+		files["map.tga"] = r5WaterTGA(4, 4, []byte{51, 52, 53, 255})
+		if _, err = fb.texture("map.blp", 14, false); err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
+			t.Fatal("地图读取借了客户端scratch", err)
+		}
+		ground, err := fb.texture("ground.blp", 0, true)
+		if err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, before) {
+			t.Fatal("ground读取覆盖了普通cliff输入", err)
+		}
+		groundID, _ := fb.importer.textures[ground.texture].ModelBLP1Allocation()
+		if groundID == nil {
+			t.Fatal("真实JPEG未到达保留编码源正控")
+		}
+		sidecar, err := fb.texture("s.blp", 14, false)
+		asset := fb.importer.textures[sidecar.texture]
+		if err != nil || &fb.readScratch[0] != ptr || !bytes.Equal(fb.readScratch, clientFiles["s.tga"]) || len(asset.Levels) != 3 || !bytes.Equal(asset.Levels[0].Pixels[:4], []byte{31, 32, 33, 255}) || !bytes.Equal(asset.Levels[1].Pixels[:4], []byte{41, 42, 43, 255}) {
+			t.Fatal("sidecar重用了尚在消费的原级输入或像素未独立", err)
+		}
+		if after, _ := fb.importer.textures[ground.texture].ModelBLP1Allocation(); after != groundID {
+			t.Fatal("后读替换了既存ground编码源")
 		}
 	})
 }
@@ -361,6 +474,49 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 			}
 			if !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(b.objects, objects) || !reflect.DeepEqual(b.textureCache, cache) || !reflect.DeepEqual(b.images, images) || !reflect.DeepEqual(b.definitions, definitions) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || p.SpecialUniverse.pool.OwnedBytes != owned || !reflect.DeepEqual(b.manifest, manifest) || !reflect.DeepEqual(b.bindings, bindings) || b.budget != budget || b.budget.remaining != remaining {
 				t.Fatal("失败发布了部分目录、pool或信用", kind)
+			}
+		})
+	}
+	for _, kind := range []string{"真实客户端先读预算", "真实客户端SHA漂移", "增长后坏像素"} {
+		t.Run(kind, func(t *testing.T) {
+			b, files, clientFiles, client := r86amFixedClient(t)
+			i, p := b.importer, b.prepared
+			id := [4]byte{'C', 'L', 'I', 'F'}
+			if err := i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil || cap(b.readScratch) != len(clientFiles["a.tga"]) {
+				t.Fatal("真实旧scratch未到达", err)
+			}
+			if kind == "真实客户端SHA漂移" {
+				// prior冻结自独立不同正文，模拟同源同尺寸漂移；本次实际MPQ仍读原a.tga。
+				i.record("a.tga", client.Paths()[0], r5WaterTGA(4, 4, []byte{21, 22, 23, 255}))
+			}
+			ptr, capacity, remaining, budget := &b.readScratch[0], cap(b.readScratch), b.budget.remaining, b.budget
+			sources, textures, models := maps.Clone(i.sources), maps.Clone(i.textures), maps.Clone(p.SpecialUniverse.pool.Models)
+			manifest, poolBytes := b.manifest, p.SpecialUniverse.pool.OwnedBytes
+			var err error
+			if kind == "真实客户端先读预算" {
+				_, _, fb, _, e := forkFixedModel(i, p, b)
+				if e != nil {
+					t.Fatal(e)
+				}
+				before := bytes.Clone(b.readScratch)
+				fb.budget.remaining = uint64(384+3*len("a.blp")+len(clientFiles["a.tga"])) - 1
+				_, err = fb.texture("a.blp", 14, false)
+				var limit *CliffBudgetError
+				if !errors.As(err, &limit) || limit.Stage != "special-source-input-peak" || !bytes.Equal(b.readScratch, before) {
+					t.Fatal("真实ReadBuffer在H前检查前覆盖父scratch", err)
+				}
+			} else {
+				path := `models\two.mdx`
+				if kind == "增长后坏像素" {
+					files[path] = bytes.ReplaceAll(bytes.ReplaceAll(r6TerrainModel(), []byte("a.blp"), []byte("c.blp")), []byte("b.blp"), []byte("e.blp"))
+				}
+				err = i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 2, RequestedPath: path}, &cliffCatalog{})
+				if kind == "真实客户端SHA漂移" && !errors.Is(err, errSpecialSourceIdentity) {
+					t.Fatal("复用读取绕过prior完整SHA", err)
+				}
+			}
+			if err == nil || &b.readScratch[0] != ptr || cap(b.readScratch) != capacity || b.budget != budget || b.budget.remaining != remaining || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || p.SpecialUniverse.pool.OwnedBytes != poolBytes || !reflect.DeepEqual(b.manifest, manifest) {
+				t.Fatal("失败保留了新cap或污染父资源／账", kind, err)
 			}
 		})
 	}

@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/gamedata"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 )
@@ -246,7 +247,18 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		}
 	}()
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
-		raw, inputHeld, e := b.importer.cliffBudgetRead(candidate, b.budget)
+		var raw []byte
+		var inputHeld uint64
+		var e error
+		borrowed := false
+		if client, ok := b.importer.game.(*gamedata.Client); ok && b.prewarmBase != nil && b.budget.fixedInputs && !ground {
+			borrowed = true
+			raw, _, inputHeld, e = b.importer.specialReadUsing(candidate, b.budget, func(name string) ([]byte, string, error) {
+				return client.ReadSourceBuffer(name, b.readScratch)
+			})
+		} else {
+			raw, inputHeld, e = b.importer.cliffBudgetRead(candidate, b.budget)
+		}
 		source := b.importer.source(candidate)
 		attempt := CliffTextureAttempt{Path: candidate, Source: source}
 		if e != nil {
@@ -260,6 +272,16 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			attempt.Stage = "read-failed"
 			attempts = append(attempts, attempt)
 			return cliffLoadedTexture{}, cliffFailure("texture-read", request, candidate, attempt.Source, attempts, e)
+		}
+		if borrowed && source.Source != "map" && cap(raw) > 0 && unsafe.SliceData(raw) != unsafe.SliceData(b.readScratch) {
+			// 新allocation只能转留已付H；父旧cap仍在，候选自有旧cap先断引用再退。
+			n := uint64(cap(raw))
+			if n <= inputHeld {
+				old := b.scratchAdded
+				b.readScratch, b.scratchAdded = raw, n
+				b.budget.refund(old)
+				inputHeld -= n
+			}
 		}
 		if e = waterTextureProbe(candidate, raw); e != nil {
 			b.budget.refund(inputHeld)

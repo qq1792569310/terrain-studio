@@ -253,6 +253,11 @@ func (i *importer) prepareSpecial(p *Prepared, seed editdoc.SceneSeed, table *sl
 }
 
 func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *Prepared) error {
+	releaseScratch := func() {
+		b.budget.refund(uint64(cap(b.readScratch)))
+		b.readScratch, b.scratchAdded = nil, 0
+	}
+	defer releaseScratch()
 	// 暖预览保原cold provenance；只重核实际资源，不再重做5F3900的coverage生产。
 	var previousSpecial *PreparedSpecial
 	var previousUniverse *PreparedSpecialUniverse
@@ -538,6 +543,8 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		w.fixed(rule.NumVarSourceKey)
 		copy(m.choice.ModelSourceKey[:], w.h.Sum(nil))
 	}
+	// 最后一次冷prewarm已结束；固定池封口及后续Compile不再持这份临时输入信用。
+	releaseScratch()
 	var entries []special.ResourceEntryInput
 	var authors []special.AuthorTypeInput
 	for _, typ := range order {

@@ -816,6 +816,7 @@ func forkFixedModel(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prep
 	fi.sources = make(map[string]ResourceSource)
 	fb.importer, fb.prepared = &fi, &fp
 	fb.prewarmBase, fb.budget.sourceBase = b, i.sources
+	fb.scratchAdded = 0
 	fb.objects = make(map[cliff.TextureObjectKey]cliffLoadedTexture)
 	fb.textureCache = make(map[cliff.TextureObjectKey]cliffLoadedTexture)
 	fb.images = make(map[render.AssetKey]bool)
@@ -871,7 +872,13 @@ func (i *importer) prewarmFixedModel(p *Prepared, b *cliffBuilder, id [4]byte, r
 	b.bindings = append(b.bindings, fb.bindings...)
 	b.manifest.Objects = append(b.manifest.Objects, fb.manifest.Objects...)
 	b.manifest.TextureRequests = append(b.manifest.TextureRequests, fb.manifest.TextureRequests...)
+	oldScratch := uint64(cap(b.readScratch))
+	b.readScratch = fb.readScratch
 	fb.prewarmBase, fb.budget.sourceBase = nil, nil
+	if fb.scratchAdded != 0 {
+		fb.budget.refund(oldScratch)
+	}
+	b.scratchAdded, fb.scratchAdded = 0, 0
 	fb.budget.refund(fork)
 	b.budget = fb.budget
 	return nil
