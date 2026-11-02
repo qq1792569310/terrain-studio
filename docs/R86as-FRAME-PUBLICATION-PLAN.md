@@ -39,3 +39,5 @@
 新两父从公开编码／Game编译和真实owner安装发布得到结果，覆盖单类nil、完整键／代、旧frame与只换Node的reframe持有关系；反射只观察通用持有形状，不依赖新目录类型。Owned expected另用公开MDX访问者构造同份根并集；失败发生在节点准备之后的标量定义校验，核全部候选state／bundle／时钟／RNG保原，另核工作区拒绝与释放。此CPU夹具不证明冷导入、GPU或HTTP编辑。
 
 ignored `tmp/r86as-frame-publication/bench/{frame_publication_bench_test.go,overlay.json}`冻结一个`BenchmarkR86asOrdinaryFramePublication`：128个合法普通实例，先编译／安装／首发，计时仅连续16ms逻辑时标的真实publishEffectsForScope及同owner成功回执，不含GPU、HTTP、磁盘或加载。bench供根以新HEAD叠旧三源作before、同fixture当前三源作after；本owner不运行。correctness脚本复用既有环境入口，仅七父CPU／race各一遍并编译此bench定义；实现检查点尚未执行正确性、性能或产品。
+
+2026-11-03根审定夹具修正：首遍r0的CPU／race各5父20子通过，两处历史相对expected缺失使R46部分／R43未达产品；只读路径适配后r1的R46完整通过，R43实际到消费者后遇旧`len(scalarObjects)==0`前提及缺`R53_ALPHA_EXPECTED`。db5原scalarObjectFor已接纳node-only状态，故白名单增至6件，仅新增`internal/app/ribb_scalars_r43_test.go`的一处断言：无GEOS定义时只禁目标对象的scalar state／result，保node状态和全部gold／后续消费者检查；三产品保持e87da15等价。路径overlay只换为主树只读原件，继续保size／mtime／schema门；R53共同expected沿已封计划，4926B、mtime2026-10-29T20:17:55.7742924Z不改，只在本轮测试环境设置。夹具修正先独立提交，再仅R43一父CPU／race r2；已过另6父不重跑，r0／r1原件不覆盖。
