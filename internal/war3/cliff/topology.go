@@ -655,17 +655,17 @@ func mergeQualification(a, b HeightClosure) HeightClosure {
 	return a
 }
 func prepareTopologyNative(before *State, in TopologyInput) (*TopologyPlan, error) {
-	return prepareTopologyWithSealNative(before, in, nil, nil)
+	return prepareTopologyWithSealNative(before, in, nil, nil, true)
 }
 
 // 有预算调用方按新增页/源构造上界付费，不重复计入旧H整根。
 func PrepareTopologyWithWorkspace(before *State, in TopologyInput, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error) {
 	return guardNativeRead(func() (*TopologyPlan, error) {
-		return prepareTopologyWithSealNative(before, in, nil, check)
+		return prepareTopologyWithSealNative(before, in, nil, check, true)
 	})
 }
 
-func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*State) error, check func(addedUpper, workspace uint64) error) (*TopologyPlan, error) {
+func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*State) error, check func(addedUpper, workspace uint64) error, wantQualification bool) (*TopologyPlan, error) {
 	in.nativeWater = in.Work.Water && before != nil && before.native != nil && in.Before.View.Native != nil
 	if e := validateTopologyNet(before, in.UpdateInput); e != nil {
 		return nil, e
@@ -1247,33 +1247,36 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 		}
 	}
 	sort.Slice(p.patch.DisplayDelta, func(i, j int) bool { return p.patch.DisplayDelta[i].Point < p.patch.DisplayDelta[j].Point })
-	var qualify []PointID
-	qualifySet := map[PointID]bool{}
-	for _, q := range in.Work.QualificationPoints {
-		qualifySet[q] = true
-	}
-	for _, c := range in.Changes {
-		qualifySet[c.Index] = true
-	}
-	for _, id := range in.Work.DirtyRebuildChunks {
-		for _, q := range l.chunkPoints(id) {
+	// M只消费after/patch，不构造随后丢弃的资格目录；普通作者仍保完整结果。
+	if wantQualification {
+		var qualify []PointID
+		qualifySet := map[PointID]bool{}
+		for _, q := range in.Work.QualificationPoints {
 			qualifySet[q] = true
 		}
-	}
-	for q := range qualifySet {
-		qualify = append(qualify, q)
-	}
-	sort.Slice(qualify, func(i, j int) bool { return qualify[i] < qualify[j] })
-	if len(qualify) != 0 {
-		a, e := before.deps.Query(qualify)
-		if e != nil {
-			return nil, e
+		for _, c := range in.Changes {
+			qualifySet[c.Index] = true
 		}
-		b, e := next.deps.Query(qualify)
-		if e != nil {
-			return nil, e
+		for _, id := range in.Work.DirtyRebuildChunks {
+			for _, q := range l.chunkPoints(id) {
+				qualifySet[q] = true
+			}
 		}
-		p.qualification = mergeQualification(a, b)
+		for q := range qualifySet {
+			qualify = append(qualify, q)
+		}
+		sort.Slice(qualify, func(i, j int) bool { return qualify[i] < qualify[j] })
+		if len(qualify) != 0 {
+			a, e := before.deps.Query(qualify)
+			if e != nil {
+				return nil, e
+			}
+			b, e := next.deps.Query(qualify)
+			if e != nil {
+				return nil, e
+			}
+			p.qualification = mergeQualification(a, b)
+		}
 	}
 	p.patch.NativeVisits = append([]ChunkID(nil), in.Work.DirtyRebuildChunks...)
 	for _, id := range in.Work.HeightChunks {

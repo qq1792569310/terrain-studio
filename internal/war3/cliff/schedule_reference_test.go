@@ -155,7 +155,21 @@ func r86nCheckStageMemory(t *testing.T, before, stage *State) {
 }
 
 func r11ScheduleStagePins(t *testing.T) {
-	s, snap, _ := r11ScheduledFixture(t)
+	s, snap, cat := r11ScheduledFixture(t)
+	wall := r10WallInput(s, snap, cat)
+	author, _, e := PrepareAuthor(s, wall, 1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	wallSnapshot := snap
+	wallSnapshot.Stamp = author.After().stamp
+	wallSnapshot.View.Points = append([][7]byte(nil), snap.View.Points...)
+	for _, c := range wall.Changes {
+		wallSnapshot.View.Points[c.Index] = c.After
+	}
+	r86rTopologyQualification(t, author.After(), wallSnapshot, cat)
+	native, nativeSnapshot, nativeCatalog, _, _ := r15Cliff(t)
+	r86rTopologyQualification(t, native, nativeSnapshot, nativeCatalog)
 	info := s.Info()
 	chunks := s.ScheduleChunks()
 	stop := errors.New("受控同步消费失败")
@@ -226,6 +240,101 @@ func r11ScheduleStagePins(t *testing.T) {
 	in.CandidateBytes = 1024
 	if _, e = PrepareScheduleConsumed(s, in, snap, rlimits(), nil); e == nil || s.Info() != info {
 		t.Fatal("分配前小预算拒绝未保原根")
+	}
+}
+
+func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnapshot, catalog *TopologyCatalog) {
+	t.Helper()
+	oldInfo, oldChunks := before.Info(), before.ScheduleChunks()
+	oldNative := before.NativePoints()
+	var oldNativeKey [32]byte
+	if oldNative != nil {
+		oldNativeKey = oldNative.Info().Key
+	}
+	points := make([]SurfacePoint, snapshot.View.PointCount())
+	for q := range points {
+		var e error
+		points[q], e = before.Point(PointID(q))
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	in := TopologyInput{UpdateInput: UpdateInput{Before: snapshot, Next: before.stamp, Limits: rlimits()}, Catalog: catalog, Layers: before.LayerState(), Work: TopologyWork{DirtyRebuildChunks: []ChunkID{5}, QualificationPoints: []PointID{144}, TraceKey: Key{86, 18}, Ramp: true, nativeBaseline: snapshot.View.Native}}
+	full, e := guardNativeRead(func() (*TopologyPlan, error) {
+		return prepareTopologyWithSealNative(before, in, nil, nil, true)
+	})
+	if e != nil {
+		t.Fatal("完整资格参考未到达被测阶段", e)
+	}
+	lean, e := guardNativeRead(func() (*TopologyPlan, error) {
+		return prepareTopologyWithSealNative(before, in, nil, nil, false)
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	// 正文逐字段比较，只另核物理票据账与原生根身份，不把分配地址作内容预期。
+	a, b := *lean.After(), *full.After()
+	a.memory, b.memory = nil, nil
+	a.native, b.native = nil, nil
+	if !reflect.DeepEqual(a, b) || lean.After().Info() != full.After().Info() || lean.After().Cost() != full.After().Cost() {
+		t.Fatal("省资格目录改变完整after或State成本")
+	}
+	x, y := lean.Patch(), full.Patch()
+	x.Next, y.Next = nil, nil
+	if !reflect.DeepEqual(x, y) {
+		t.Fatal("省资格目录改变实际patch")
+	}
+	for _, p := range []*TopologyPlan{full, lean} {
+		if owned := r87cUnionOracle([]*State{p.After()}, nil); p.After().Cost().OwnedBytes != owned || p.patch.OwnedBytes != owned || p.info.AfterKey != p.After().Info().Key {
+			t.Fatal("after真实票据账/patch.Owned/AfterKey不符")
+		}
+	}
+	if (lean.After().NativePoints() == nil) != (full.After().NativePoints() == nil) {
+		t.Fatal("省资格目录改变Native存在性")
+	}
+	if n, expected := lean.After().NativePoints(), full.After().NativePoints(); n != nil {
+		if n.Info() != expected.Info() {
+			t.Fatal("省资格目录改变Native源或结果键")
+		}
+		for q := uint32(0); q < n.Info().PointCount; q++ {
+			a, ea := n.Record(q)
+			b, eb := expected.Record(q)
+			if ea != nil || eb != nil || a != b {
+				t.Fatal("省资格目录改变原生记录或已知位", q, ea, eb)
+			}
+		}
+	}
+	q := full.qualification
+	planDelta := uint64(len(q.QualificationPoints)+len(q.QualificationCells)+len(q.QualificationChunks)) * 4
+	retainedDelta := uint64(cap(q.NativeVisits)+cap(q.ReverseVisits)+cap(q.Execution)+cap(q.PointNormalWrites)+cap(q.SurfaceCells)+cap(q.QualificationPoints)+cap(q.QualificationCells)+cap(q.QualificationChunks)) * 4
+	if planDelta == 0 || retainedDelta == 0 || !reflect.DeepEqual(lean.qualification, HeightClosure{}) || full.info.PlanBytes != lean.info.PlanBytes+planDelta || full.RetainedMetadataBytes() != lean.RetainedMetadataBytes()+retainedDelta {
+		t.Fatal("临时资格元数据未按真实省掉的正文减账", full.info.PlanBytes, lean.info.PlanBytes, planDelta, retainedDelta)
+	}
+	fullInfo := full.Info()
+	fullInfo.PlanBytes = lean.Info().PlanBytes
+	if fullInfo != lean.Info() {
+		t.Fatal("省资格目录改变其它Plan信息")
+	}
+	qa, ea := full.After().HeightDependencies().Query([]PointID{144})
+	qb, eb := lean.After().HeightDependencies().Query([]PointID{144})
+	if ea != nil || eb != nil || !reflect.DeepEqual(qa, qb) {
+		t.Fatal("真实依赖目录或后继查询改变", ea, eb)
+	}
+	bad := in
+	bad.Work = TopologyWork{QualificationPoints: []PointID{PointID(len(points))}, TraceKey: in.Work.TraceKey}
+	if p, e := PrepareTopology(before, bad); e == nil || p != nil {
+		t.Fatal("普通作者入口漏掉显式资格拒绝", e)
+	}
+	if p, e := PrepareTopologyWithWorkspace(before, bad, func(uint64, uint64) error { return nil }); e == nil || p != nil {
+		t.Fatal("已付作者入口漏掉显式资格拒绝", e)
+	}
+	if before.Info() != oldInfo || before.NativePoints() != oldNative || !reflect.DeepEqual(before.ScheduleChunks(), oldChunks) || oldNative != nil && oldNative.Info().Key != oldNativeKey {
+		t.Fatal("参考/减负/拒绝路径改写旧根")
+	}
+	for q, old := range points {
+		if point, e := before.Point(PointID(q)); e != nil || point != old {
+			t.Fatal("旧根点正文被写穿", q, e)
+		}
 	}
 }
 
