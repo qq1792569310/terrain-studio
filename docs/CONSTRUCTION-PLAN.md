@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ah](R86ah-ALLOC-SPACE-PLAN.md#2026-11-03定位结果)自然alloc_space定位完成，当前两维护收口后切换新并行模式；总体goal仍active，加载／稳态／内存共同优化，视觉无大差异且不降低编辑性能，原图Save0，其它覆盖／KKWE／旧worktree暂停。 |
-| 版本 | 沿MAIN 0.17.52，不改版本文件／标签或替换封存产物；诊断EXE及构建Go work在bin/0.17.52新槽，运行work／样本／日志在本轮tmp，CLI原目录规则保持；不新production构建，旧正式来源不重标。 |
-| 阶段 | 一次main-only构建exit0、PID286288四阶段自然allocs completed=true、7项离线后处理exit0；rate524288、profileError空，无强制GC／策略调整，定位首要重复复制热点。当前仅两维护收口，无产品修复或收益验收；本轮C连续文档例外完成，后续任务独立worktree。 |
-| 基线提交 | 本轮诊断buildsource11fec17dca5bbe4314822021349e3cf692c4f0cd，dirty仅两维护＋原?? nul；产品实现3a5f38113570a20e8c927878cc4fc7ab2bdedfca，正式已验253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3及ag自然16b源不改挂。旧GPU／afterGC／失败恢复保原source。 |
-| 允许的未提交改动 | 仅R86ah计划末实际结果与本表顶部；源码／接口／工具／测试／AGENTS／旧报告／新总计划正文不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停旧worktree保持，不并入／清理。 |
-| 本批白名单 | C仅docs/R86ah-ALLOC-SPACE-PLAN.md末结果＋CONSTRUCTION-PLAN.md顶部两维护，完成冻结；不建额外报告，不改产品／接口／工具或第三方，不预填下一批实现／收益。 |
-| 下一步 | 已切用户新模式：最多3个GPT-6.1 Sol/max子代理在tmp独立worktree并行，优先forkTopology重复复制；其它两个热点先核消费者／所有权再实施，不预填收益或强改第三方。根只分派／性能测试／合并／及时清理已合并的新worktree，不继续代写产品维护；参考总计划／work72须核当前source，旧暂停worktree不动。 |
-| 禁做项 | C当前不Go／gofmt／编译／test／build／run／Git写／清理／派生／config任何读写stat或文件hash；不改产品／接口／GC策略／版本／AGENTS／旧报告／新总计划正文，不新production／CPU-race／GPU／FPS／新PNG／全仓／HTTP编辑Save／KKWE，不调GOGC／GOMEMLIMIT／MemProfileRate或强制GC，不动暂停旧worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | loaded／reopened差的forkTopology flat3555.89MB／3550.18MB为采样加权分配，非驻留；list显示textures677.37MB／sources951.46MB／TextureRequests1.54GB，需真实消费者／所有权源审。profile最多滞后2GC、far writer112→113发生1GC，far混合帧／placements／相机，不作精确单次成本／泄漏／性能收益或native／GPU归因。 |
-| 最近验证 | 自然TotalAlloc三邻差10,670,491,536／10,163,439,608／933,983,184 B，profile NumGC empty1→1、loaded79→79、reopened109→109、far112→113；四profileError空。6 flat／cum＋1 fork list共7离线exit0；诊断加载13.329／12.328秒非生产速度。286288已核EXE停／WaitForExit，仅清base60,657,685 B；末次tmp896,202 B／42文件＜128MiB、非连续峰值，Save0，详见计划结果。 |
+| 轮次 | [R86ai](R86ai-TOPOLOGY-COPY-PLAN.md)冷固定模型目录增量事务待根审定；并行 A／R86aj 处理 cliff schedule 编码分配，B／R86ak 处理 V3 窄快照。用户新流程为最多3个 Sol／max 子代理独立 tmp worktree；总体goal active，保既有组合、原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
+| 版本 | 沿MAIN 0.17.52，不改版本／标签／封存产物；lane build work／EXE各用bin/0.17.52/verification新槽，运行work／工具／证据在各自tmp，单轮cap128MiB。未新构建，不重标旧正式图像。 |
+| 阶段 | R86ah一次自然alloc_space调查已完成并保存1eb7829；当前C仅本worktree计划／AGENTS工作流最小适配／本表，独立中文提交待审。产品／测试／Go尚未授权；下一批先审定各lane计划再完整实现、定向correctness自验，根集中性能验收及串行合并。 |
+| 基线提交 | 本lane基线11fec17dca5bbe4314822021349e3cf692c4f0cd，branch codex/r86ai-topology-copy；R86ah实际main-only buildsource11fec17（形成时仅两维护dirty＋原??nul），产品3a5f381、正式已验253bec1各保来源。主树调查收口1eb7829不冒产品；R86z afterGC及旧GPU／失败恢复仍保原source。 |
+| 允许的未提交改动 | C仅独立tmp/wt/r86ai-topology-copy内docs/R86ai-TOPOLOGY-COPY-PLAN.md、AGENTS.md和本表顶部；A／B各独立lane，只写各自计划与获批白名单。主树／他人／旧暂停worktree／原??nul不动，根只分派、性能测试、串行合并及及时清理已合并新wt。 |
+| 本批白名单 | 当前三维护；R86ai拟5产品sceneimport/{cliff_budget,cliff_resources,cliff_textures,cliff_universe,special_resources}.go，扩原special_universe_test.go两R15父，另冷fork分配bench及原editdoc/brush_bench_test.go代表性拓扑编辑bench，具体见计划，当前不授实现。无公开接口／行为合同改变，不改INTERFACES／D01／D02。 |
+| 下一步 | 根审R86ai最小冷增量事务与编辑保护后整批授权；不将工作推迟到首次编辑／Undo／Save。根复用旧基础编辑8项×3×300ms、各lane必要同fixture bench；组合合主线后一次四阶段自然allocs／Win及原邻差top，成功停诊断精确ownbase清理后一次正式cold／reopen／far三PNG／Busy／自然Win；建议仅补一次HTTP局部拓扑编辑＋Undo各新帧，Save0，不新CPUprofile／FPS大矩阵／全仓。 |
+| 禁做项 | 当前不产品／测试／Go／gofmt／build／run／清理／派生，仅允许本lane三维护及检查点Git；config任何读写stat／文件hash禁。后续Go沿既有TEST／off全环境及本wt只读Kaiju pin的-modfile，不init／改第三方。不调GC／GOGC／MemoryLimit、不新全局池／跨Open缓存／延迟编辑成本，不改FW／版本／app／nativehost／Renderer.Status或旧报告；B获批跨域白名单由根另定。 |
+| 待证假设 | ah自然邻差10,670,491,536／10,163,439,608／933,983,184 B为累计周转；forkTopology首开3555.89MB／重开3550.18MB是采样flat分配，非驻留／泄漏／可直接预报的净节省。默认rate524288、最多滞后2GC；far含正常帧／placements／相机，WinPrivate−GoSys不能精确归native／GPU。新方案收益／编辑无退化待证；pure ClassicDefinition暂缓。 |
+| 最近验证 | ah一次诊断构建exit0、PID286288同源四profile completed=true，profileError均空且无强制GC／策略调整；6个邻差flat／cum＋1个forkTopology list后处理exit0。诊断13.329／12.328秒不冒production速度；far writer跨1GC。根核EXE停／WaitForExit后仅清本轮base60,657,685 B，tmp896,202 B／42files＜128MiB非连续峰值；未新production／CPU-race／GPU／PNG／编辑Save。旧正式／自然来源保持，当前无新formal窗口。 |
 
 ## 本次维护更正记录
 
