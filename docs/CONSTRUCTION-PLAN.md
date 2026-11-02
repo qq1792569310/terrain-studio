@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86al组合限定检查点](ACCEPTANCE-R86al-RENDER-PERF.md)已收齐：C／R86am、D／R86an、B／R86ao及轮内loading广播门修复已验证／归档／合并；加载和无效capture样本改善，Private／稳态／编辑时延未全面达标，总体goal active，原图Save0。 |
-| 版本 | 沿MAIN0.17.52。最终production actualsource fb6a5b02012b28a8914e8463443c2d9f653b0bae，readytrue／exit0，PID284776及只读base保运行；source前后仅??nul、productDiff0，不称全工作区clean。150e的冷开／PNG／诊断保其实际source，旧69ade等不重挂。 |
-| 阶段 | 各组件CPU-race首遍过：C actual5450818各11父55含父；D d272653各9父0子；B f50fbf6各7主46子，四命令exit0；修复371f01b仅app4父各4主43子、两命令exit0，未重nativehost／GPU。三lane产品及B诊断／修复wt均已合即清；当前只两维护独立提交待根审合／清docwt。 |
-| 基线提交 | 组合首轮150e29601b524916751280a5325c60a2eda01ae3实际完成诊断／正式冷重远图，最终修复371f01b／结果13d146f合至fb6，仅加loading=false不广播门并重建／复验HTTP编辑。before f604f52＋11映射、prepare3640941产品69ade等价；C correctness5450818 clean、paired bench同源＋两维护dirty；D before364＋唯一overlay／afterd272 clean，来源分别保持。 |
-| 允许的未提交改动 | 仅独立tmp/wt/r86al-acceptance-doc内新docs/ACCEPTANCE-R86al-RENDER-PERF.md及本表，中文两维护检查点；根审定后正常合并／清本docwt。旧开发wt已清禁写，主树／他人／暂停旧wt／原??nul保持。 |
-| 本批白名单 | C此刻只两维护，不改产品／测试／计划／接口／规则／工具／旧报告。C13件147002B、D21件46677B、B原12件131786B、修复10件119220B及before26件／after31件冻结工具均已实际归档。B原清单自身漏存，root-derived索引非原清单，不称13件完整归档，不因此重测正确性。 |
-| 下一步 | B的R86ap-frame-cost与D的R86aq-resident-memory两独立wt均basefb6，目前仅源审／最小profile方案，分别定位实际稳态／编辑帧准备CPU与Private驻留；计划待根审，尚未产品授权。不无限复测、不把功能成功当编辑性能已闭合；FW固定235MB仅只读分类，未授初始化改动，保持既有组合及其它暂停范围。 |
-| 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生或主树写；config任何read／stat／写和文件hash禁。不跨Open缓存、不削资源域／预算常量／来源、不把工作搬到编辑／Undo／Save；不动第三方／gitlink／版本／暂停旧wt。3处Go buildwork残留保留，不Force或重试旧受阻目录。 |
-| 待证假设 | 诊断loaded／reopen TotalAlloc邻差6.020／5.981GB→3.634／3.777GB为周转，after Private点反高；固定scene外API235,216,256B不变，不与GoSys／Private相加成resident，不称235MB可等量释放或泄漏已证。正式150e Private1,493,884,928对旧1,554,010,112B为不同时点，尚未证整体内存达标。九笔编辑虽功能全过，Job UTC presented中位仍偏高，普通广播并非已证原因。 |
-| 最近验证 | 150e before／after四phase及回放首遍完成、issues0；loaded capture99571／empty99565→553／547（有效6，wait157／event1／timeout156），reopen94213／94210→553／548（有效5，158／1／157），不把总差逐轮强归因。150e正式cold12.219／reopen10.359／install6.750s，根看cold／far整体无明显变化，非稳定A/B。三源各3笔同输入HTTP均四新帧／9点／Undo49×7B恢复；stamp Job UTC presented中位69ade .626908、150e .704170、fb6 .712274s，性能未完整闭合。本轮7处buildwork NoForce清成功、另3处仍留；tmp末79,236,337B／459files＜128MiB非连续峰，含最终formal base。 |
+| 轮次 | [R86ap限定检查点](ACCEPTANCE-R86ap-RENDER-PERF.md)已收齐：帧成本before／after、R86ar／R86aq两内存项、B热链正确性／机制bench与最终产品观察已形成。加载／稳态／Private／全部编辑性能尚未全面达标，主目标继续进行，原图Save0，不暂停或标完成。 |
+| 版本 | 沿MAIN0.17.52。最终production及after诊断actualsource1eb7e29ae1dc7d132c802c4ec593cd3eb19506fd，两build首次exit0／正式readytrue；最终PID15492及只读base保运行，其它本轮PID已受控停／清。150e／fb6／3bb及17b诊断保各原来源；结果维护db5c1a8不是实际EXE源。 |
+| 阶段 | R86ar d7c5b29合da0fbf6，单资产JSON及其它结构／文本保持；R86aq实现33fa234／结果3a91661合3bb，CPU-race各1父10子首遍过、13件49917B实归档。B实现7c8726c合1eb、结果f0c19ab后合db5，各模式8父31子／四命令首遍exit0，30件127707B含三清单实归档新round lanes/r86ap。三开发wt已清；当前两维护提交待根审合／清docwt。 |
+| 基线提交 | 本维护wt base3bb750b；before诊断actual17b2c2a＋main-only overlay，与fb6产品仅两维护差。after actual1eb沿同一冻结main，17b→1eb该文件Git diff空、prepare源仍17b，周边产品变化保metadata，不重生映射。bench actual7c：before同HEAD＋Git fb6两旧源overlay／after同fixtures。旧目录中的load／edit仍按各实际source使用，不因路径或后维护HEAD重挂。 |
+| 允许的未提交改动 | 仅独立tmp/wt/r86ap-acceptance-doc内新docs/ACCEPTANCE-R86ap-RENDER-PERF.md及本表，中文两维护限定检查点，根审合后清本docwt。已删除旧wt禁写，主树／他人／暂停旧wt／原??nul保持。 |
+| 本批白名单 | C仅上述两维护，不改产品／测试／计划／接口／规则／工具／旧报告。B已完成model_order指针／LE word等价排序和classic_publication 64B矩阵一次Write及直接验证，不扩大FW／资源覆盖／采样；本报告区分各组件正确性与组合实际观察，不冒一次组合全矩阵。 |
+| 下一步 | B新wt R86as-frame-publication、D新wt R86at-pre2-publication均base db5c1a8（产品1eb），前者审同帧普通节点／标量发布的临时分配与重复工作，后者审PRE2私有状态到只读消费者的重复拷贝。两者仅源审／计划待根审，未授产品／Go／工具／采样；新wt不是未清已合wt。继续核主要驻留，FW大组初始化能力未授，主目标继续进行。 |
+| 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生、主树或旧wt写入；不访问FW及config，不算文件hash，不改第三方／gitlink／版本。本轮9处新Go work NoForce一次全清（含B）；D此前OS拒绝那处＋原3处仍共4残留，无Force／重试，旧自动审批拒绝仍仅r86ak那次，不称全部清理完成。 |
+| 待证假设 | steady before10.04s／11.42CPU，after10.09s／11.86CPU；Renderer.PrepareModelFrame4.27→3.84累计CPU、帧数不同，不作每帧降10%或FPS结论。before publishEffectsForScope2.56在另一goroutine，不误称run2.56或prepareModelFrame内含；after publishEffectsForScope2.79／GC1.54不相加。最终Private1,488,613,376B仍高、仅单时点；未测本轮API差，不推资产去图使235MB全省或内存达标。 |
+| 最近验证 | 两after窗completed／四pprof后处理首遍exit0，edit窗2.12s／3.81CPU含动画，非独占编辑或稳定A/B。两固定bench各三值：4096sorted中位2374327→1096323ns、2alloc保持；64world7876→3553ns、32B／1alloc保持，非整帧FPS。最终cold12.235／reopen10.359／install6.750s、oldLoading Step／pose各0；根看最终cold／far与旧图整体无明显差异。最终HTTP同fb6输入、四动作／9点／Undo49×7B及新帧通过，观察stamp .938／Undo .844s、Job queue→Presented .714763／.625928s，单样本不完整无退化。新round tmp6,912,412B／284files＜128MiB非连续峰，不含旧round最终formal base。 |
 
 ## 本次维护更正记录
 
