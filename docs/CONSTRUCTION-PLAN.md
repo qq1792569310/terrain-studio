@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ap限定检查点](ACCEPTANCE-R86ap-RENDER-PERF.md)已收齐：帧成本before／after、R86ar／R86aq两内存项、B热链正确性／机制bench与最终产品观察已形成。加载／稳态／Private／全部编辑性能尚未全面达标，主目标继续进行，原图Save0，不暂停或标完成。 |
-| 版本 | 沿MAIN0.17.52。最终production及after诊断actualsource1eb7e29ae1dc7d132c802c4ec593cd3eb19506fd，两build首次exit0／正式readytrue；最终PID15492及只读base保运行，其它本轮PID已受控停／清。150e／fb6／3bb及17b诊断保各原来源；结果维护db5c1a8不是实际EXE源。 |
-| 阶段 | R86ar d7c5b29合da0fbf6，单资产JSON及其它结构／文本保持；R86aq实现33fa234／结果3a91661合3bb，CPU-race各1父10子首遍过、13件49917B实归档。B实现7c8726c合1eb、结果f0c19ab后合db5，各模式8父31子／四命令首遍exit0，30件127707B含三清单实归档新round lanes/r86ap。三开发wt已清；当前两维护提交待根审合／清docwt。 |
-| 基线提交 | 本维护wt base3bb750b；before诊断actual17b2c2a＋main-only overlay，与fb6产品仅两维护差。after actual1eb沿同一冻结main，17b→1eb该文件Git diff空、prepare源仍17b，周边产品变化保metadata，不重生映射。bench actual7c：before同HEAD＋Git fb6两旧源overlay／after同fixtures。旧目录中的load／edit仍按各实际source使用，不因路径或后维护HEAD重挂。 |
-| 允许的未提交改动 | 仅独立tmp/wt/r86ap-acceptance-doc内新docs/ACCEPTANCE-R86ap-RENDER-PERF.md及本表，中文两维护限定检查点，根审合后清本docwt。已删除旧wt禁写，主树／他人／暂停旧wt／原??nul保持。 |
-| 本批白名单 | C仅上述两维护，不改产品／测试／计划／接口／规则／工具／旧报告。B已完成model_order指针／LE word等价排序和classic_publication 64B矩阵一次Write及直接验证，不扩大FW／资源覆盖／采样；本报告区分各组件正确性与组合实际观察，不冒一次组合全矩阵。 |
-| 下一步 | B新wt R86as-frame-publication、D新wt R86at-pre2-publication均base db5c1a8（产品1eb），前者审同帧普通节点／标量发布的临时分配与重复工作，后者审PRE2私有状态到只读消费者的重复拷贝。两者仅源审／计划待根审，未授产品／Go／工具／采样；新wt不是未清已合wt。继续核主要驻留，FW大组初始化能力未授，主目标继续进行。 |
-| 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生、主树或旧wt写入；不访问FW及config，不算文件hash，不改第三方／gitlink／版本。本轮9处新Go work NoForce一次全清（含B）；D此前OS拒绝那处＋原3处仍共4残留，无Force／重试，旧自动审批拒绝仍仅r86ak那次，不称全部清理完成。 |
-| 待证假设 | steady before10.04s／11.42CPU，after10.09s／11.86CPU；Renderer.PrepareModelFrame4.27→3.84累计CPU、帧数不同，不作每帧降10%或FPS结论。before publishEffectsForScope2.56在另一goroutine，不误称run2.56或prepareModelFrame内含；after publishEffectsForScope2.79／GC1.54不相加。最终Private1,488,613,376B仍高、仅单时点；未测本轮API差，不推资产去图使235MB全省或内存达标。 |
-| 最近验证 | 两after窗completed／四pprof后处理首遍exit0，edit窗2.12s／3.81CPU含动画，非独占编辑或稳定A/B。两固定bench各三值：4096sorted中位2374327→1096323ns、2alloc保持；64world7876→3553ns、32B／1alloc保持，非整帧FPS。最终cold12.235／reopen10.359／install6.750s、oldLoading Step／pose各0；根看最终cold／far与旧图整体无明显差异。最终HTTP同fb6输入、四动作／9点／Undo49×7B及新帧通过，观察stamp .938／Undo .844s、Job queue→Presented .714763／.625928s，单样本不完整无退化。新round tmp6,912,412B／284files＜128MiB非连续峰，不含旧round最终formal base。 |
+| 轮次 | [R86ap已封](ACCEPTANCE-R86ap-RENDER-PERF.md)；[R86at](R86at-PRE2-PUBLICATION-PLAN.md)只读BorrowEmitter已合并并完成限定产品观察，原Emitter copy／预算／WarmClone保持。R86as发布优化施工中；Private／稳态／加载仍未全面达标，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
+| 版本 | 沿0.17.52，R86at正式actualsource58f55c3e46d98cff980877c283bc245681ae9408，[首次readytrue／exit0](../tmp/r86as-publication-perf-20261103/r86at-product-build-r0/build-result.json)。305820、原1eb正式15492及压力观察311020均已核EXE停／WaitForExit／精确清ownbase，目前无formal窗口。 |
+| 阶段 | R86at实现7323ff8；接手验证者以7323 clean执行CPU／race各mdx1＋render4＝5父0子，四命令首遍exit0。结果678cf4d及链接修正3d1d664已合；[18件30228B含原清单实归档](../tmp/r86as-publication-perf-20261103/lanes/r86at/root-archive-receipt.json)，开发wt已清。B完整实现尚未交／未Go／无bench结果。 |
+| 基线提交 | 当前基线58f55c3；R86at正确性与paired getter bench actual7323、status[]，正式actual58f。旧R86ap EXE仍actual1eb、历史图像／profile／编辑各保来源；维护提交及链接修正不替代实际构建源。 |
+| 允许的未提交改动 | 当前仅本表说明性维护；B产品仅在其独立wt按审定白名单施工，不交叉写入。原??nul、暂停旧wt及无关改动保持；不新增验收报告，新round沿128MiB上限，不预填最终size。 |
+| 本批白名单 | B仅internal/app/{effect_frame,node_runtime,scalar_runtime}.go、新frame_publication_r86as_test.go及本轮计划（未合主线，不链接）：共享只读ObjectID索引＋独立Node／Scalar列、Observation值返回、同次rootCount复用。七父CPU／race各一次已授，未预填通过。 |
+| 下一步 | 审合B完整实现及定向结果，根统一128合法publish固定bench，再做实际最终组合观察；不得把getter扫描收益外推整帧／FPS／Private，不把功能成功替代完整编辑性能结论。不扩大FW或KKWE，保持既有组合。 |
+| 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不访问FW／config、不算文件hash；不改第三方／gitlink／版本。R86at正确性与根paired bench两处Go work已NoForce一次清成功，旧四处残留未动，旧自动审批事件沿原报告，不称全部清理完成。 |
+| 待证假设 | 旧1eb EXE仅临时子进程GOMEMLIMIT=512MiB压力观察，Private1,297,817,600B单点、重开13.516s偏慢，未采用策略；未改产品配置／硬预算／原图，验证Go实际GOMEMLIMIT／GOGC空。B逻辑示例160→96B不是实测Go堆，最终驻留及稳态改善待证。 |
+| 最近验证 | [同snapshot getter对照](../tmp/r86as-publication-perf-20261103/pre2-borrow-comparison-r0.json)三次中位126966→41433ns、111746→0B／776→0alloc，仅扫描层。58f单次冷开＋HTTP四动作／9点／Undo49×7B及新帧通过Save0；[far观察](../tmp/r86as-publication-perf-20261103/r86at-visual-r0.json)RenderError null，根与旧1eb同视角亲看整体无明显差异，非逐像素或性能A/B。 |
 
 ## 本次维护更正记录
 
