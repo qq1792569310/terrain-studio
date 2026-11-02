@@ -13,6 +13,7 @@ import (
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 // 输入及预期只来自声明点/原独立标量，不从产品暖页回填gold。
@@ -190,6 +191,78 @@ func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
 			}
 		})
 	}
+	t.Run("局部点读取错误捕获与维护零发布", func(t *testing.T) {
+		d := waterDoc(t)
+		known := d.nativePoints
+		stage := d.terrainRuntime.surface
+		before, body := d.State(), d.pathing.serialize()
+		inherited := errors.New("本细格前已有读取错误")
+		const tile, nearest = uint32(2*17 + 2), uint32(3*17 + 3)
+		for _, tc := range []struct {
+			name     string
+			unknown  []uint32
+			outside  bool
+			wantSlot int
+			wantFlag byte
+		}{
+			{name: "成功读取保继承错误", wantSlot: -1, wantFlag: 0x10},
+			{name: "成功tile不缓存继承错误", unknown: []uint32{nearest}, wantSlot: int(nearest)},
+			{name: "成功nearest不清tile错误", unknown: []uint32{tile}, wantSlot: int(tile)},
+			{name: "重复tile重放实际错误", unknown: []uint32{tile, nearest}, wantSlot: int(tile)},
+			{name: "边界外不读未知tile", unknown: []uint32{tile}, outside: true, wantSlot: -1, wantFlag: 0x37},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var writes []water.NativePointWrite
+				for _, slot := range tc.unknown {
+					r, err := known.Record(slot)
+					if err != nil {
+						t.Fatal(err)
+					}
+					unknown := r
+					// 来源：water.ProjectNativeAuthor将作者byte4低四位映射到KnownMask[2]低四位。
+					unknown.KnownMask[2] &^= 1
+					writes = append(writes, water.NativePointWrite{SourceSlot: slot, TargetSlot: slot, Before: r, After: unknown})
+				}
+				patch, err := known.Apply(writes, d.nativeLimits())
+				if err != nil {
+					t.Fatal(err)
+				}
+				// 来源：pointPlan.native借真实Native COW候选；err由project赋值，成功投影不清继承错误。
+				view := pointPlan{d: d, native: patch.Next, err: inherited}
+				state := *d.pathing
+				if tc.outside {
+					loX, loY := d.terrain.CenterX+3*128, d.terrain.CenterY+3*128
+					hiX, hiY := state.rules.Bounds[3][0], state.rules.Bounds[3][1]
+					state.rules.Bounds = [4][2]float32{{loX, loY}, {hiX, loY}, {loX, hiY}, {hiX, hiY}}
+				}
+				k := newTerrainPathingKernel(&view, &state)
+				flags := k.flags(10, 10)
+				if tc.wantSlot < 0 {
+					if view.err != inherited || flags != tc.wantFlag {
+						t.Fatal("成功或不可达读取改变继承错误/固定许可位", flags, view.err)
+					}
+				} else {
+					var unknown *water.NativePointUnknownError
+					// 预期来自原point固定mask及声明的物理slot，不从产品错误回填。
+					wantRequired := [7]uint32{0x3fff, 0, 0xf000f, 0x56}
+					if !errors.As(view.err, &unknown) || unknown.Slot != uint32(tc.wantSlot) || unknown.Required != wantRequired {
+						t.Fatal("真实读取失败被继承错误或后续成功命中覆盖", tc.wantSlot, view.err)
+					}
+				}
+				failure := view.err
+				p := newPathingPlan(d.pathing, d.pathing.width*d.pathing.height)
+				// 来源：维护核在完整flags后检查view.err，已有真实读取错误也必须零访问反馈/零候选写入。
+				maintenanceView := pointPlan{d: d, err: failure}
+				result, err := p.rebuildTerrainMaintenanceChunk(&maintenanceView, stage, 0)
+				if err != failure || result != (cliff.SchedulePathingResult{}) || len(p.pages) != 0 || len(p.before) != 0 || p.touched {
+					t.Fatal("Stage成功点读吞掉已有失败或留下部分WPM候选", result, err)
+				}
+				if d.State() != before || d.nativePoints != known || d.terrainRuntime.surface != stage || !bytes.Equal(body, d.pathing.serialize()) {
+					t.Fatal("局部失败发布作者/Native/Stage/WPM")
+				}
+			})
+		}
+	})
 }
 
 func r21MaintenanceInput(d *Document) cliff.ScheduleInput {

@@ -362,93 +362,133 @@ func (k *terrainPathingKernel) inBounds(x, y int) bool {
 	return true
 }
 
-func (k *terrainPathingKernel) allowed(px, py, category int) bool {
-	nx, ny := (px+2)/4, (py+2)/4
-	if category == 3 {
-		return k.point(nx, ny)[4]&0x20 == 0
-	}
+func (k *terrainPathingKernel) flags(px, py int) byte {
 	x, y := px/4, py/4
-	if !k.inBounds(x, y) || k.point(x, y)[4]&0x80 != 0 {
-		return false
+	nx, ny := (px+2)/4, (py+2)/4
+	insideBounds := k.inBounds(x, y)
+	// 两槽只活到本次六类判断结束；笔刷仍可在下一次调用前改pointPlan。
+	var points [2]struct {
+		ready bool
+		value [7]byte
+		err   error
 	}
-	w := k.waterClass(nx, ny)
-	if k.s.rules.Water.Special != 0 {
-		if category != 1 && w != 0 {
-			return false
+	point := func(slot int) [7]byte {
+		p := &points[slot]
+		if !p.ready {
+			oldErr := k.view.err
+			k.view.err = nil
+			if slot == 0 {
+				p.value = k.point(x, y)
+			} else {
+				p.value = k.point(nx, ny)
+			}
+			p.err, p.ready = k.view.err, true
+			// 点读取链不读继承错误；成功只恢复它，不把它记成本次读取错误。
+			if p.err == nil {
+				k.view.err = oldErr
+			}
 		}
-	} else {
-		if w == 2 && (category == 0 || category == 2) || w == 1 && category == 2 {
-			return false
+		if p.err != nil {
+			k.view.err = p.err
 		}
+		return p.value
 	}
-	if i, ok := k.s.terrainSpecial(x, y); ok {
-		if i < 0 {
+	var specialReady, specialFound bool
+	var specialIndex int
+	var pixel struct {
+		ready, inside bool
+		value         [4]byte
+		err           error
+	}
+	allowed := func(category int) bool {
+		if category == 3 {
+			return point(1)[4]&0x20 == 0
+		}
+		if !insideBounds || point(0)[4]&0x80 != 0 {
 			return false
 		}
-		var v [4]byte
-		if runtime := k.s.rules.SpecialRuntime; runtime != nil {
-			pixel, inside, err := runtime.PathingPixel(uint32(i), int32(px), int32(py))
-			if err != nil {
+		w := k.waterClass(nx, ny)
+		if k.s.rules.Water.Special != 0 {
+			if category != 1 && w != 0 {
+				return false
+			}
+		} else {
+			if w == 2 && (category == 0 || category == 2) || w == 1 && category == 2 {
+				return false
+			}
+		}
+		if !specialReady {
+			specialIndex, specialFound = k.s.terrainSpecial(x, y)
+			specialReady = true
+		}
+		if specialFound {
+			if specialIndex < 0 {
+				return false
+			}
+			if !pixel.ready {
+				if runtime := k.s.rules.SpecialRuntime; runtime != nil {
+					pixel.value, pixel.inside, pixel.err = runtime.PathingPixel(uint32(specialIndex), int32(px), int32(py))
+				} else {
+					r := k.s.rules.TerrainDoodads[specialIndex]
+					ix, iy := px-int(r.X)*4, int(r.Y)*4-py+r.Image.Height-1
+					pixel.inside = ix >= 0 && iy >= 0 && ix < r.Image.Width && iy < r.Image.Height
+					if pixel.inside {
+						copy(pixel.value[:], r.Image.RGBA[(iy*r.Image.Width+ix)*4:])
+					}
+				}
+				pixel.ready = true
+			}
+			if pixel.err != nil {
 				if k.stage != nil {
-					k.view.err = err
+					k.view.err = pixel.err
 				}
 				return false
 			}
-			if !inside {
+			if !pixel.inside {
 				return true
 			}
-			v = pixel
-		} else {
-			r := k.s.rules.TerrainDoodads[i]
-			ix, iy := px-int(r.X)*4, int(r.Y)*4-py+r.Image.Height-1
-			if ix < 0 || iy < 0 || ix >= r.Image.Width || iy >= r.Image.Height {
-				return true
+			switch category {
+			case 0, 4, 5:
+				return pixel.value[0] != 255
+			case 1:
+				return pixel.value[1] != 255
+			case 2:
+				return pixel.value[2] != 255
+			default:
+				return false
 			}
-			copy(v[:], r.Image.RGBA[(iy*r.Image.Width+ix)*4:])
 		}
+		if category != 1 {
+			cliff := k.physicalCliff(x, y)
+			if (category == 0 || category == 2) && cliff {
+				return false
+			}
+			if (category == 4 || category == 5) && !(w == 2 || !cliff && category != 4 || k.floodedCorners(x, y) >= 4) {
+				return false
+			}
+		}
+		idx := int(point(1)[4] & 15)
+		if idx >= len(k.palette) {
+			return false
+		}
+		if len(k.palette) == 0 {
+			return false
+		}
+		r := k.s.ground[k.palette[idx]]
 		switch category {
-		case 0, 4, 5:
-			return v[0] != 255
+		case 0:
+			return r.Walkable != 0
 		case 1:
-			return v[1] != 255
+			return r.Flyable != 0
 		case 2:
-			return v[2] != 255
+			return r.Buildable != 0
 		default:
-			return false
+			return true
 		}
 	}
-	if category != 1 {
-		cliff := k.physicalCliff(x, y)
-		if (category == 0 || category == 2) && cliff {
-			return false
-		}
-		if (category == 4 || category == 5) && !(w == 2 || !cliff && category != 4 || k.floodedCorners(x, y) >= 4) {
-			return false
-		}
-	}
-	idx := int(k.point(nx, ny)[4] & 15)
-	if idx >= len(k.palette) {
-		return false
-	}
-	if len(k.palette) == 0 {
-		return false
-	}
-	r := k.s.ground[k.palette[idx]]
-	switch category {
-	case 0:
-		return r.Walkable != 0
-	case 1:
-		return r.Flyable != 0
-	case 2:
-		return r.Buildable != 0
-	default:
-		return true
-	}
-}
-func (k *terrainPathingKernel) flags(x, y int) byte {
 	var out byte
 	for i := 0; i < 6; i++ {
-		if !k.allowed(x, y, i) {
+		if !allowed(i) {
 			out |= 1 << i
 		}
 	}

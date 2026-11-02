@@ -527,6 +527,70 @@ func TestR2PathingFullTerrainColdReference(t *testing.T) {
 			}
 		})
 	}
+	for _, tc := range []struct {
+		name          string
+		tile, nearest byte
+		waterHeight   float32
+		waterSpecial  int32
+		pixel         *[4]byte
+		outside       bool
+		want          byte
+	}{
+		{name: "最近点荒芜与材质", nearest: 0x21, want: 0x1d},
+		{name: "荒芜不借tile点", tile: 0x20, want: 0x10},
+		{name: "tile阻挡仍读最近点荒芜", tile: 0x80, nearest: 0x20, want: 0x3f},
+		{name: "边界外仍读最近点荒芜", nearest: 0x20, outside: true, want: 0x3f},
+		{name: "浅水荒芜与特殊红位", nearest: 0x60, waterHeight: 32, pixel: &[4]byte{255, 0, 0, 255}, want: 0x3d},
+		{name: "深水与特殊绿位", nearest: 0x40, waterHeight: 128, pixel: &[4]byte{0, 255, 0, 255}, want: 0x07},
+		{name: "特殊水仍取飞行像素", nearest: 0x40, waterHeight: 32, waterSpecial: 1, pixel: &[4]byte{0, 255, 0, 255}, want: 0x37},
+		{name: "越界材质仍读荒芜位", nearest: 0x2f, want: 0x3f},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d, rules := r2Document(t, 9, 9, nil)
+			rules.Ground[1].Buildable = 0
+			rules.Water = WaterPathingRule{Present: true, Height: tc.waterHeight, DeepLevelPathing: 64, Special: tc.waterSpecial}
+			// 细格(10,10)事前固定为tile(2,2)及nearest(3,3)，不从产品投影取预期。
+			d.point(2*9 + 2)[4], d.point(3*9 + 3)[4] = tc.tile, tc.nearest
+			if tc.outside {
+				loX, loY := d.terrain.CenterX+3*128, d.terrain.CenterY+3*128
+				hiX, hiY := rules.Bounds[3][0], rules.Bounds[3][1]
+				rules.Bounds = [4][2]float32{{loX, loY}, {hiX, loY}, {loX, hiY}, {hiX, hiY}}
+			}
+			if tc.pixel != nil {
+				id := [4]byte{'D', '0', '0', 'X'}
+				var err error
+				d.dooSpecial, err = doo.BuildSpecial([]doo.SpecialDoodad{{TypeID: id, Variation: 7, X: 2, Y: 2}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				pixels := make([]byte, 8*8*4)
+				for i := 0; i < 64; i++ {
+					copy(pixels[i*4:], tc.pixel[:])
+				}
+				rules.TerrainDoodads = []TerrainDoodadPathingRule{{TypeID: id, Variation: 7, X: 2, Y: 2, Image: *r2Image(8, 8, pixels)}}
+			}
+			seed, err := d.InitialScene()
+			if err != nil {
+				t.Fatal(err)
+			}
+			ref := r2ReferenceTerrain{seed.Terrain, rules, d.brushRules.MaxHeight}
+			if got := ref.flags(10, 10); got != tc.want {
+				t.Fatalf("声明组合未到独立六位预期：got=%02x want=%02x", got, tc.want)
+			}
+			want := make([]byte, 32*32)
+			for y := 0; y < 32; y++ {
+				for x := 0; x < 32; x++ {
+					want[y*32+x] = ref.flags(x, y)
+				}
+			}
+			r2Bind(t, d, rules)
+			for i, value := range want {
+				if got := byte(d.pathing.cell(i).layers); got != value {
+					t.Fatalf("组合冷层cell(%d,%d)：got=%02x want=%02x", i%32, i/32, got, value)
+				}
+			}
+		})
+	}
 }
 
 func r2Hash(body []byte) string { return fmt.Sprintf("%x", sha256.Sum256(body)) }

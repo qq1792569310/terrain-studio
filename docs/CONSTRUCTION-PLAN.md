@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ae](R86ae-MODEL-JPEG-VALIDATION-PLAN.md)经济模型JPEG冷验证与独立编码纹理身份[限定验收](ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md)完成；总体性能／内存goal仍active、未称整体完成，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
+| 轮次 | [R86af](R86af-PATHING-FLAGS-REUSE-PLAN.md)单次地形flags内复用只读输入，根已审定整批授权实现，集中验收待做；总体性能／内存goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | 6产品／4测试已保存且无修复；CPU／race各10完整父首遍217含父PASS、两构建、单reopen CPU／正式三PNG与自然Win限定完成。新编码Key及虚拟Workspace最终退款／恢复通过现父范围，当前仅三维护收口。 |
-| 基线提交 | 维护基线f4175a4；本轮产品／测试／两构建／诊断／正式actualsource均d4e70b398649a1feb40c3662f4970548f5577886，无修复。旧R86ad／R86aa GPU／R86z heap／R86ac失败恢复各保原source，维护HEAD不替证据，原?? nul保留。 |
-| 允许的未提交改动 | 仅R86ae计划末节、本表顶部日期／状态、新ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION；产品／测试／INTERFACES／D02／旧报告不动，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
-| 本批白名单 | 仅docs/R86ae-MODEL-JPEG-VALIDATION-PLAN.md末追加11-03验收、CONSTRUCTION-PLAN.md顶部、新ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md三维护；不改源码／测试／接口／D02或旧报告，不预建下一接口／产品。 |
-| 下一步 | 根已派A只读核BindPathingRules→rebuildAllTerrain→terrainPathingKernel的重复计算，prewarmSpecial仅后备候选，尚无下一产品／接口授权；根审具体方案后再整批实现，不设用户重确认门。pure ClassicDefinition继续暂缓，其它覆盖／KKWE／暂停worktree保持。 |
-| 禁做项 | 当前文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／INTERFACES／D02／D-01／AGENTS／版本／旧报告，不扩公开DTO／字段／全局缓存／规范化器／alias／线程／FW／GC／heap／新GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | 新验证分支实际被采到，重开10.09秒／12.03 CPU秒、完整JPEG1.32／IDCT0.43是单次；inclusive不相加，不把原4.85 CPU秒全当节省或作稳定A-B／wall独占归因。编码拆分是审定合同，尚未量化GPU拆分／纹理数；Private单次约少73MiB不冒稳定改善或原生达标，旧presentation／遮挡resize边界未扩验。 |
-| 最近验证 | CPU／race各217含父PASS、exit0、无FAIL／SKIP／DATA RACE，production ready=true／exit0及main-only构建exit0。正式cold15.265／reopen13.312／install9.250秒，三PNG／根看cold-far整体保持、模型统计同前，Busy429、PID281528可见、Save0；自然WS954,830,848／Private1,460,789,248／PeakWS1,193,615,360 B。旧304624及诊断287160均核EXE停，后者WaitForExit后精确清本轮base再正式；末次tmp64,033,932 B／122文件＜128MiB、非连续峰值，跨日目录不迁；详见R86ae报告。 |
+| 阶段 | 根已审定局部定长tile／nearest及错误捕获方案，A一产品／两测试已整批授权完整实现，集中验收待做；原类别可达门／后错覆盖前错、失败零发布与WPM派生保存合同保持，不预填结果。 |
+| 基线提交 | 维护基线a24a6b3，继承产品d4e70b398649a1feb40c3662f4970548f5577886；R86ae限定验收及旧GPU／heap／失败恢复各保原source，维护HEAD不替证据，原?? nul保留。 |
+| 允许的未提交改动 | A限定三Go文件与C的R86af计划首末／本表顶部，按owner分工；INTERFACES／D02／旧报告不动，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
+| 本批白名单 | A唯一产品internal/editdoc/pathing_terrain.go、测试pathing_reference_test.go／native_pathing_maintenance_test.go两原父；C仅既定两文档。整批已授，不改terrain_patch.go，不增kernel字段／map／公开接口／counter／harness；精确8完整父范围见计划。 |
+| 下一步 | A完整实现并仅最后一次full-off gofmt三Go后冻结；根在全批完成后保存检查点、集中8完整父CPU120秒／race360秒与两构建／单reopen CPU／正式三PNG／自然Win。旧PID281528留至根计时观察前核EXE停；prewarmSpecial仅后备、pure ClassicDefinition暂缓。 |
+| 禁做项 | 当前文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／INTERFACES／D02／D-01／AGENTS／版本／旧报告，不跨flags缓存或扩kernel字段／map／单位导航／游戏模拟／FW／GC／heap／新GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
+| 待证假设 | R86ae BindPathingRules1.97／allowed1.91／point1.38 CPU秒inclusive不相加；仅消同次flags内重复输入查询，复杂高度核不在本候选解决，不预填耗时／内存收益。成功命中不清旧err、失败按原读取位置重放，point临时err隔离只限同步纯链；不提前读不可达点或cliff。 |
+| 最近验证 | R86af尚无集中验证／构建或新测量结果；最近为[R86ae限定验收](ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md)，actualsource d4e70b3，CPU／race各10父217含父PASS，正式cold15.265／reopen13.312／install9.250秒、三PNG与Busy429限定通过，PID281528可见、Save0。本轮tmp/r86af-pathing-flags-reuse-20261103上限128MiB，不把旧证据改挂新source。 |
 
 ## 本次维护更正记录
 
