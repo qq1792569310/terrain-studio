@@ -123,7 +123,8 @@ func TestJPEGDecodeIDCTPreservesPixels(t *testing.T) {
 		{"单分量非均匀边缘", 13, 9, 1, 0, false},
 		{"三分量边缘与重启", 17, 9, 3, 1, false},
 		{"四分量零量化边缘与重启", 17, 17, 4, 2, true},
-		{"四分量原量化直接像素", 15, 13, 4, 0, false},
+		// 跨两个MCU，让第四分量消费后续含AC块，避免仅首个DC块形成常值。
+		{"四分量原量化直接像素", 17, 13, 4, 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, want := r86tJPEG(t, tc.width, tc.height, tc.channels, tc.restart, tc.zeroQuant)
