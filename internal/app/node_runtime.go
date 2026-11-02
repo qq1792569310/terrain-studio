@@ -15,6 +15,26 @@ type nodePoseBinding struct {
 
 type frozenNodePoses map[render.ObjectID]nodePoseBinding
 
+// 两个只读结果视图只共享身份索引，独立结果列不会互相延长旧结果的持有期。
+type ordinaryResultIndex struct {
+	objects map[render.ObjectID]int
+	assets  []playbackAsset
+}
+
+type frozenNodePoseView struct {
+	index   *ordinaryResultIndex
+	results []*mdx.NodePoseResult
+}
+
+func (v frozenNodePoseView) ResolveNodePoseResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.NodePoseResult, error) {
+	if v.index != nil {
+		if at, ok := v.index.objects[id]; ok && v.index.assets[at] == (playbackAsset{asset, source}) && v.results[at] != nil {
+			return v.results[at], nil
+		}
+	}
+	return nil, errors.New("节点结果对象代次或完整来源已过期")
+}
+
 func (v frozenNodePoses) ResolveNodePoseResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.NodePoseResult, error) {
 	b, ok := v[id]
 	if !ok || b.asset != (playbackAsset{asset, source}) || b.result == nil {
@@ -86,14 +106,20 @@ func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.C
 	return err
 }
 
-func freezeNodePoses(states map[render.ObjectID]scalarObjectState) frozenNodePoses {
-	results := make(frozenNodePoses, len(states))
+func freezeOrdinaryResults(states map[render.ObjectID]scalarObjectState, scalarReadout map[render.ObjectID]ScalarObservation) (frozenScalarView, frozenNodePoseView) {
+	index := &ordinaryResultIndex{objects: make(map[render.ObjectID]int, len(states)), assets: make([]playbackAsset, len(states))}
+	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(states))}
+	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(states))}
+	at := 0
 	for id, state := range states {
-		if state.nodeResult != nil {
-			results[id] = nodePoseBinding{state.asset, state.nodeResult}
+		index.objects[id], index.assets[at] = at, state.asset
+		if _, published := scalarReadout[id]; published {
+			scalars.results[at] = state.result
 		}
+		nodes.results[at] = state.nodeResult
+		at++
 	}
-	return results
+	return scalars, nodes
 }
 
 func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (frozenNodePoses, error) {
@@ -205,10 +231,17 @@ func (d *effectDocument) nodeBudgetRoots(capacity int) []mdx.NodePoseBudgetRoot 
 		}
 	}
 	if d.lastBundle != nil {
-		if directory, ok := d.lastBundle.input.NodePoses.(frozenNodePoses); ok {
+		switch directory := d.lastBundle.input.NodePoses.(type) {
+		case frozenNodePoses:
 			for _, value := range directory {
 				if d.assets[value.asset].Ribbon == nil && value.result != nil {
 					roots = append(roots, mdx.NodePoseBudgetRoot{Result: value.result})
+				}
+			}
+		case frozenNodePoseView:
+			for at, result := range directory.results {
+				if result != nil && d.assets[directory.index.assets[at]].Ribbon == nil {
+					roots = append(roots, mdx.NodePoseBudgetRoot{Result: result})
 				}
 			}
 		}

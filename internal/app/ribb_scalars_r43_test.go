@@ -434,7 +434,7 @@ func TestR43HostGameRIBBScalarLifecycle(t *testing.T) {
 				}
 				r43HostCheckSlots(t, input, model.key.ModelInstanceID, gold)
 				asset := fx.assets[model.asset]
-				if asset.Definition == nil && len(fx.scalarObjects) != 0 {
+				if v := fx.scalarObjects[object.ID]; asset.Definition == nil && (v.state != nil || v.result != nil) {
 					t.Fatal("pure RIBB被制造GEOS ScalarState")
 				}
 				stamp := input.Ribbon.Info().RibbonFrameStamp

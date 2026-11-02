@@ -67,6 +67,7 @@ func (d *effectDocument) metadataBytes() (uint64, error) {
 	}
 	parts := []terrainMemoryPart{{1, uint64(unsafe.Sizeof(*d)) + 4096}, {uint64(cap(d.points)), 7}, {uint64(len(d.assets)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, {uint64(len(d.objects)), uint64(unsafe.Sizeof(effectModel{})) + 128}, {uint64(len(d.bindings)), uint64(unsafe.Sizeof(effectBinding{})) + 96}, {uint64(len(d.chunks)), 128}}
 	parts = append(parts, terrainMemoryPart{uint64(cap(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
+	// 普通结果的一份共享索引与两列独立指针仍由原逐实例保守上界覆盖，不混入MDX正文并集。
 	parts = append(parts, terrainMemoryPart{uint64(len(d.scalarObjects)), uint64(unsafe.Sizeof(scalarObjectState{})) + uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 384}, terrainMemoryPart{3, uint64(unsafe.Sizeof(ShoreScalarObservation{}))})
 	// 当前readonly controller页和bundle目录只保存小值；最多当前/旧候选同时持有。
 	parts = append(parts, terrainMemoryPart{uint64(len(d.objects)), uint64(unsafe.Sizeof(mdx.ModelPublicationInfo{})) + uint64(unsafe.Sizeof(render.ObjectID{})) + 128}, terrainMemoryPart{1, uint64(unsafe.Sizeof(effectFrameBundle{}))})
@@ -390,7 +391,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		defer premFrame.abort()
 		derived = premFrame.derived
-		scalarObjects, scalarResults, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
+		scalarObjects, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
 		if e != nil {
 			return e
 		}
@@ -504,9 +505,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
-		input.ScalarResults = scalarResults
+		input.ScalarResults, input.NodePoses = freezeOrdinaryResults(scalarObjects, scalarReadout)
 		input.Weather = freezeWeather(d, stamp)
-		input.NodePoses, input.PosePublishSerial = freezeNodePoses(scalarObjects), stamp.PosePublishSerial
+		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights
 		input.GroundSplats = eventFrame.splats
 		status = EffectSnapshot{Present: true, SystemDigest: info.Digest, Revision: info.Revision, TerrainOrder: info.TerrainOrder, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, ModelCount: uint64(len(objects)), DrawnShoreInstances: uint64(shoreDrawn), Runtime: candidate.Cost(), MetadataBytes: metadata, FrozenBytes: pre2Quote, ColdRetainedBytes: cold, Ribbon: ribbonStatus}
