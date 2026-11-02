@@ -47,3 +47,11 @@ tracked仅两产品文件、`internal/render/model_order_r86ap_test.go`、`inter
 两ignored bench位于 `tmp/r86ap-frame-cost/bench/{render_test.go,mdx_test.go}`，after-overlay.json只接这两文件；根before另合已备 `tmp/r86ap-frame-cost-20261103/bench-before-inputs/old-source-overlay.json` 的fb6原两产品映射。B先期抽取的旧体／before-overlay为未使用scratch，不作根实际before来源，不再抽取或清理。新直接test也只用旧稳定入口，因此新HEAD叠旧两源可直接编译，不为before复制一套测试或另造runner。两个bench只量4096排序／64world证明核，不代表真实帧对象数量、fps或端到端编辑；栈块逃逸／allocs及耗时待根实际测。B只在8父命令带after-overlay编译bench定义，未执行bench。
 
 本检查点尚未执行8父CPU／race或产品运行，诊断source17b2和11件输入不变；产品收益、视觉和编辑尾延迟尚待根在最终实际来源上判断。按根源审更正§2的ProcessRuntime口径，独立列inclusive，不从cum表推断另一goroutine的包含；原profile未重跑。
+
+## 2026-11-03：两热点直接结果
+
+actualsource `7c8726c76776c9da34ae2cacdf2a047920036783`、五白名单执行前status均空。四个定向命令首遍均exit0／completed=true：每种CPU／race均render4主0子、mdx4主31子，即8主／31子，无失败或复验；after-overlay只编译两bench定义，未执行bench。入口为工作树 `tmp/r86ap-frame-cost/correctness/run-correctness.ps1 -Mode cpu|race -Package render|mdx`，原full-off／TEST／GOCACHE及-modfile沿用，新WORK为主树 `bin/0.17.52/verification/r86ap-frame-cost-correctness-r0/go-work/`；完整argv、源、状态、父子与WORK在四份json／jsonl内。
+
+根[四次bench](../tmp/r86ap-frame-cost-20261103/bench-comparison-r0.json)均首遍exit0，actualsource也为7c8726c／status空，before为该新HEAD叠根fb6旧两源与同fixture，after只同fixture。三值中位：sorted20 2,374,327→1,096,323ns（-53.83%），allocs2→2，294,945→294,912B只作摊销差而非结构减少；proof7,876→3,553ns（-54.89%），32B／1alloc保持，不能称0alloc。原日志／结果在主树旧r86al轮 `edit-bench-r86ap-{before,after}-{render,mdx}-r0.*`，这些只证两调用机制，不证明FPS、整体分配／Private或HTTP编辑已加速。
+
+精确归档分三份files清单且都直接含自身：诊断 `tmp/r86ap-frame-cost/input-list-r0.json`（11件）、bench下 `bench-input-list-r0.json`（5件）、correctness下 `correctness-input-list-r0.json`（14件）；外部复用源／根旧体overlay另保其原路径与元数据。B未清理、扩测或再run。17b2两窗口不改挂到7c或后续组合；根合后的最终正式／HTTP短对照与after两窗口仍待其实际原件，当前不预填通过或编辑时延因果。
