@@ -48,3 +48,17 @@ CPU120秒／race360秒，仅8完整父及全部子项：
 无shader／FW变化，不额外GPU夹具，旧R86t R5保原source；根新源正式真实Vulkan cold／reopen／far三PNG与自然Windows，原图Save0。为量CPU遍历及sharing，沿旧main-only CPU／heap入口各一次新槽，不重叠正式窗口；无全仓／FPS／编辑Save／KKWE，旧诊断保原source，不混Win／Go／GPU或把GC当产品修复。
 
 `tmp/r86u-shared-source-maintenance-20261102/`上限64MiB，EXE／PNG沿`bin/0.17.52/`新source槽。计划与完整实现第一检查点，验后三维护第二；owner一次full-off gofmt，不Go／产品／Git／清理／派生／config或文件hash，根统一验收及Git。本批已审定并授权A／C完整实现，待根集中验收，唯一状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 限定验收（2026-11-02）
+
+实际产品／8完整父全部子CPU与race／正式和main诊断构建均为`445be237597ce8713b00800f3f2dd4187a9ed610`，无测试后修复，构建时仅原`?? nul`。三包六result/log全PASS、无SKIP／FAIL／DATA RACE，正式build ready=true、exit0；后置维护不替产品source，原件入口见[验收报告](ACCEPTANCE-R86u-SHARED-SOURCE-MAINTENANCE.md)。
+
+正式PID296348冷18.312／重开22.750秒、重开安装18.125，旧加载Step／pose各0，对4abd单次约快17%／18%，不称稳定或单项贡献。far camera2／Token8／SampleSerial10／Order3／error null，三PNG齐、根看cold／far整体保持，窗口保留、Save0；cold末Presented4仍保旧token1 presentation LastError，不称全程无错。
+
+正式far后自然WS1,352,925,184／private1,852,817,408／peakWS1,847,975,936字节，未强制GC，对4abd小幅降低但仍偏高、不冒200MB同口径达标。堆诊断冷16.969／重开21.984秒，loaded Go480,226,456／reopened481,465,064字节，对前一增一减且Windows重开升；采样454.48MiB、bytes.Clone不在前20，不冒整份Clone归零／省33MB。
+
+CPU诊断窗口24.40秒／31.07 CPU秒、first24.859，比4abd整体更慢，未重跑挑优；M6.09→4.91，blight全相关聚焦0.12含初始构造，不与旧walk2.64同域比、不把新未采到函数写0。源码／oracle／采样共同证明目标遍历减负；idct代码未变而样本1.97→2.69，保单次波动，不称退步或撤回。包含不加，main-only新槽、无资源统计overlay，后处理不重叠正式窗口。
+
+旧4abd geometry查询首次无匹配及修正r1原件保留，35.30MiB为registerClassicGeometry CPU pending、非显存，无新采样或产品改动。本轮无额外GPU fixture，旧R86t R5保原来源，新源图形范围为真实Vulkan三帧；未全仓／FPS／HTTP编辑Save／KKWE，CPU保存fixture不等本图Save。
+
+本批限定已验、目标仍active。下一页私有后备需先裁同lease副本／完成门，不能仅改两flags；35MB几何同为待选候选，未授新源码、不立修复或新状态机／全局池。性能内存主线继续，其它覆盖／KKWE／worktree暂停。
