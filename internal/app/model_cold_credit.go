@@ -24,6 +24,9 @@ type modelColdCredit struct {
 	held            bool
 	released        bool
 	holders         uint64
+	setBaseBytes    uint64
+	setTicket       uint64
+	setValid        bool
 }
 
 func modelColdCost(c sceneimport.ModelPreparationCost) (uint64, error) {
@@ -55,18 +58,31 @@ func (c *modelColdCredit) Set(cost sceneimport.ModelPreparationCost) error {
 		if c.released || c.held || !c.runtime.coldCredits[c] {
 			return errors.New("模型冷信用已经转移或释放")
 		}
-		return c.setOwned(cost)
+		return c.setOwned(cost, true)
 	})
 }
-func (c *modelColdCredit) setOwned(cost sceneimport.ModelPreparationCost) error {
+func (c *modelColdCredit) setOwned(cost sceneimport.ModelPreparationCost, reuseBase bool) error {
 	n, e := modelColdCost(cost)
 	if e != nil {
 		return e
 	}
-	counter, e := c.runtime.currentColdCounter()
-	if e != nil {
-		return e
+	var ticket uint64
+	if reuseBase {
+		c.runtime.mu.Lock()
+		ticket = c.runtime.serving
+		c.runtime.mu.Unlock()
 	}
+	var counter *effectColdCounter
+	// 只读移交输入在相邻同信用Set间不变；其它FIFO事件自然断开资格。
+	if reuseBase && c.setValid && c.setTicket+1 == ticket {
+		counter = &effectColdCounter{bytes: c.setBaseBytes}
+	} else {
+		counter, e = c.runtime.currentColdCounter()
+		if e != nil {
+			return e
+		}
+	}
+	baseBytes := counter.bytes
 	for other := range c.runtime.coldCredits {
 		if other == c || other.held || other.released {
 			continue
@@ -83,6 +99,10 @@ func (c *modelColdCredit) setOwned(cost sceneimport.ModelPreparationCost) error 
 		return e
 	}
 	c.cost = cost
+	if reuseBase {
+		// 只保成功基数与票号，不保活完整扫描的allocation目录。
+		c.setBaseBytes, c.setTicket, c.setValid = baseBytes, ticket, true
+	}
 	return nil
 }
 func modelCreditArgs(c *modelColdCredit) []sceneimport.ModelPreparationCredit {
@@ -125,7 +145,7 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		if e != nil {
 			return e
 		}
-		if e = c.setOwned(peak); e != nil {
+		if e = c.setOwned(peak, false); e != nil {
 			return e
 		}
 		rows := make([]modelColdAllocation, int(count)+1)
