@@ -4,7 +4,7 @@
 
 ## 最小边界与默认行为
 
-采用 V3 在 `host_container.New` 后、`container.Run` 前显式调用 `Host.RequestSceneOnlyRendering()` 的单项预初始化请求；不扩 `nativehost.Options`，不增加第二宿主、缓存、registry、环境开关或模式框架。未请求的 Host／GPUApplication 均为零值 false，保持原字体、光深材质、Color／Depth／Framebuffer 的建立顺序和行为。请求只允许 GPU 初始化前，由现有窗口 owner 启动链调用，不提供运行中切换。
+采用 V3 在 `host_container.New` 后、`container.Run` 前显式调用 `Host.RequestSceneOnlyRendering()` 的单项预初始化请求；不扩 `nativehost.Options`，不增加第二宿主、缓存、registry、环境开关或模式框架。未请求的 Host／GPUApplication 均为零值 false，保持原字体、光深材质、Color／Depth／Framebuffer 的建立顺序和行为。请求只允许 GPU 初始化前，由现有窗口 owner 启动链调用，不提供运行中切换。新增请求仅保留 GPU／instance 已初始化时拒绝的时机合同和现有 `renderConfigMutex`，不增加无当前触发路径的 `host==nil`／`g==nil` 接收者防御。
 
 **保留 `SetupRenderPass` 及其销毁路径。** 当前 V3 `internal/nativehost/stock/swapchain.renderpass:1` 的三个 Image 均不具备有效自建图声明；R86ar 只把首 Image 改为 `{}`，其余两项原本无有效 Mip／Layer。`rendering/gpu_swap_chain.go:164–180` 仍构造三附件的廉价 pass 元数据／handle，`vk_render_pass.go:657–668` 明确允许 swapchain pass 无私有 framebuffer。这避免新增 nil 销毁分支，也不再申请此前重复私有颜色图。此结论依赖 **V3 当前 stock**；本能力不承诺任意调用方的自定义 swapchain 资产都无私有图。
 
@@ -57,13 +57,15 @@ V3 GUI 是 Win32 菜单／窗口（`internal/nativehost/ui_windows.go:302–320�
 
 ## 授权与本次交付清单
 
-当前没有第三方实现授权。[AGENTS](../AGENTS.md#数据运行与产物) 的原文为“Kaiju/libs gitlink 由根固定；owner 不改第三方工作树、依赖指针或 `.gitmodules`。”本次只读 FW；后续实施须由根按具体白名单取得该边界例外，不能把本文或候选补丁当实现授权。
+[AGENTS](../AGENTS.md#数据运行与产物) 的条款原文为“Kaiju/libs gitlink 由根固定；owner 不改第三方工作树、依赖指针或 `.gitmodules`。”
+
+这是根与 owner 的分工约束，条款并未明说每次集成都须新增用户审批。当前仍无本批实施授权；后续须根审定具体白名单，再由根在其持有的独立 checkout 串行集成候选并固定 pin。本交付不授 owner 修改第三方，owner 始终不应用补丁或写入第三方工作树。
 
 清单包含本文自身，只有两项：
 
 | 文件 | 交付性质 |
 |---|---|
 | `docs/R86au-SCENE-ONLY-PROPOSAL.md` | 本文；唯一跟踪／提交的说明性文档。 |
-| `tmp/r86au-framework-proposal/scene-only-candidate.patch` | ignored 候选文本；含四个 FW 文件与一个 V3 调用点的差异，仅供根归档和人工评审，未应用。 |
+| `tmp/r86au-framework-proposal/scene-only-candidate.patch` | ignored 候选文本，6135B；含四个 FW 文件与一个 V3 调用点的差异，仅供根归档和人工评审，未应用。 |
 
 本 worktree 自有临时预算 64MiB；本次只生成上述小型候选文本。检查仅为固定源调用／消费者与候选文本人工核对、文档 diff 和暂存白名单；不运行 patch 检查、Go／gofmt、CPU／race、构建、产品、性能采样或清理，不读／stat `config.json`，不算文件 hash，不改版本／第三方／gitlink／`.gitmodules`，不 push／tag。候选尚未获得可运行或内存收益验收。
