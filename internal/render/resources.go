@@ -231,7 +231,7 @@ func (r *Renderer) createBinding(pipeline rendering.SceneResourceRef, keys [4]As
 	return r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: r.camera, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: images})
 }
 
-// 只对目录中已有的可信模型和水纹理延迟登记；成功后保键并释放本 renderer 的正文引用。
+// 只对目录中已有的可信模型、水和地表JPEG延迟登记；成功后保键并释放本renderer的正文引用。
 func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error) {
 	ref, ok := r.scene.textures[key]
 	if !ok {
@@ -330,6 +330,16 @@ func (p *shadowPatch) stageBinding(r *Renderer, keys [4]AssetKey, pipeline rende
 	}
 	if _, ok := p.bindings[k]; ok {
 		return nil
+	}
+	// 候选地表的真实纹理仍待draw时，保持目录未发布；其它候选仍按原绑定规则校验。
+	if keys[0] == keys[1] && keys[0] == keys[2] && keys[0] == keys[3] {
+		if _, covered := p.textures[keys[0]]; !covered {
+			ref, exists := r.scene.textures[keys[0]]
+			asset, found := r.scene.sourceTextures[keys[0]]
+			if exists && !ref.Valid() && found && asset.Key == keys[0] && asset.Sampling == SamplingNativeGroundSingleLevel && !asset.ModelSampler && asset.modelJPEG != nil && asset.modelJPEG.ground {
+				return nil
+			}
+		}
 	}
 	ref, err := r.createBinding(pipeline, keys, func(key AssetKey) (rendering.SceneResourceRef, bool) {
 		if ref, ok := p.textures[key]; ok {

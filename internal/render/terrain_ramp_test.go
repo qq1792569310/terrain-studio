@@ -41,8 +41,12 @@ func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) 
 	return r11Fixture(t, paletteCount, override, size, true)
 }
 
-func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withSpecial bool) (*editdoc.Document, InitialScene, *kkwerand.Process) {
+func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withSpecial bool, factory ...func(*testing.T, cliff.FourCC, int, GroundProfile) (GroundTexture, TextureAsset, TopologyGroundBinding, editdoc.GroundMaterialRule)) (*editdoc.Document, InitialScene, *kkwerand.Process) {
 	t.Helper()
+	groundFactory := r11Ground
+	if len(factory) != 0 {
+		groundFactory = factory[0]
+	}
 	maintenance := false
 	var native map[string][]byte
 	if os.Getenv("TERRAIN_V3_GPU_TEST") == "1" {
@@ -311,7 +315,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 			continue
 		}
 		seen[tile] = true
-		g, asset, binding, row := r11Ground(t, tile, i, s.GroundProfile)
+		g, asset, binding, row := groundFactory(t, tile, i, s.GroundProfile)
 		s.Ground = append(s.Ground, g)
 		found := false
 		for _, old := range s.Textures {

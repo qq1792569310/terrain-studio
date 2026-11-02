@@ -168,7 +168,7 @@ func r86vGroundIdentity(level rendering.TextureMipRGBA, mip uint32, profile Grou
 }
 
 func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
-	t.Run("地表JPEG原级与冷登记", func(t *testing.T) {
+	t.Run("地表JPEG原级与首用", func(t *testing.T) {
 		for _, mip := range []int{0, 1} {
 			t.Run(fmt.Sprint(mip), func(t *testing.T) {
 				original, raw := r86pJPEGFixture(t, 0)
@@ -216,9 +216,17 @@ func TestR86oModelTextureOwnershipAndLazyBinding(t *testing.T) {
 						input = TakeSceneModelTextures(input)
 					}
 					r, owner := r86oOpen(t, input)
+					if take {
+						if r.scene.textures[key].Valid() || len(owner.calls[r86oName(key)]) != 0 || r.scene.sourceTextures[key].modelJPEG == nil {
+							t.Fatal("移交地表在实际draw前登记或丢失来源")
+						}
+						packet := testFrame(t, r)
+						r86oCheckBindings(t, owner)
+						r86oFinish(r, packet)
+					}
 					calls := owner.calls[r86oName(key)]
 					if len(calls) != 1 || !r.scene.textures[key].Valid() || len(calls[0].levels) != 1 || calls[0].levels[0].Width != level.Width || calls[0].levels[0].Height != level.Height || !bytes.Equal(calls[0].levels[0].Pixels, level.Pixels) || calls[0].sampler.MipmapLinear || calls[0].sampler.RepeatU || calls[0].sampler.RepeatV {
-						t.Fatal("地表Open未同步解出原级或采样不同", take, calls)
+						t.Fatal("地表Open或首用未解出原级或采样不同", take, calls)
 					}
 					if err := r.Close(); err != nil {
 						t.Fatal(err)

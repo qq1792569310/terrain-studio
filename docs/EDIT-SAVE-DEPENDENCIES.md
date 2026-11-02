@@ -67,6 +67,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86v](R86v-COLD-ASSET-MEMORY-PLAN.md)保经典模型原独占深导出与全部冷校验，仅转换／CreateGeometry延至实际GEOS／sky首用，旧flight／输入隔离／恢复保持；几何与纹理解码／FWcopy须完整顺序返回，以原单标量预付max，不新增owner或重复FW pending账。地表仅完整cliffBLPMips／坏尾／来源／旧Key已确定的经济单级BLP1-JPEG转原私有source，原级与像素baseDigest冻结、不额外解码验证；registerTexture尾接raw/inputHeld并回inputKept，外层可变refundInput仅成功减K。R=cap(raw)、P为已付选中RGBA、M=source元数据256上界＋descriptor，R+M<P才移交；新增只付M，K=min(inputHeld,R)输入转留，R-K从P平移，兑现后退P-(R-K)、外层退H-K，净R＋实际metadata，原256MiB域／fork回退保持。stock传nil/0、duplicate／普通RGBA返0；8×8黑RGBA因P=256且M>=256自然不经济，GroundFallback与cliff.go原检查不改、不加尺寸guard，同Key去重安全。sourceMip实际header quote、强slice只读／DocClose／作者／Save／lease合同保持，原图Save0。
 
+[R86w](R86w-GROUND-FIRST-USE-PLAN.md)不减导入完整decode／坏尾／旧Key／来源验证，只将已Take可信单级Ground JPEG的实际decode／FWcopy延到已有draw消费；Apply仅发布已验证逻辑目录；四同key、无candidate覆盖且为当前pending Ground JPEG时，本次不预建或发布该物理binding，实际draw首用再创建，stage不得改当前scene或调用sceneTexture热化。其物理错误由Open／Apply移至Capture，原RecoverRequired／同Doc恢复与旧flight／作者／Save写集保持。terrainAuxiliaryBytes已计view.bindings与textureBindings实际map，historyFrameSource owner window串行并使quote失效，后续guaranteed作者请求先重报再lease；帧原本也建binding，不另造帧专项预付或预算框架，原最大JPEG／GEOS workspace覆盖且串行，未改产品预算。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。
