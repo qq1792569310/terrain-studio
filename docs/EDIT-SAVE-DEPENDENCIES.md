@@ -63,6 +63,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86t](R86t-RESOURCE-COMPOSE-PLAN.md)仅给既有Take中的可信原生水纹理增加首用登记，目录／mip／像素旧别名只读范围不扩；冷水asset／完整mip校验与普通未Take Open隔离保持。实际冻结水帧沿sceneTexture取得有效ref后提交，不推进水相位或替换资源身份；首次FW登记错误沿RecoverRequired／同Doc恢复，旧flight与lease继续保活。作者／历史／原包保护／Save写集及clock合同不变，JPEG内部稀疏计算不引入保存或公共接口变化。
 
+[R86u](R86u-SHARED-SOURCE-MAINTENANCE-PLAN.md)的blight账复用只在一次M会话，原预算／Stage／writer／consumer／旧根／lease不变，失败整M拒接；scratch于Plan封口前退出、最终Retained独立union。ReadOriginalTextureView只让专用纹理借私有独占reader及cache原body，真实cap保留、旧别名只读；普通ReadOriginalMember及W3E／DOO保护分支仍Clone并保Close／错误顺序，仅具体*editdoc.Document类型断言可启用专用读取，泛Map／未知wrapper／fake（含嵌入Doc的方法提升）仍原ReadOriginalMember，不用同名可选结构接口冒认独占或绕过来源／失败语义。原encoded预扣／Size-Read守卫／来源／Key／mip／替代／取消及fork回退保持，Close／驱逐仅解除引用，由JPEG及旧flight强slice保活；不改作者／历史／原成员保护／Save写集或新增通用lease，原图Save0。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

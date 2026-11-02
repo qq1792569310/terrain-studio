@@ -609,6 +609,8 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 [R86t](R86t-RESOURCE-COMPOSE-PLAN.md)沿原Take全纹理目录只读合同，将`SamplingNativeWater && !ModelSampler`纳入原首用待登记目录；普通未Take Open保eager复制隔离，冷Open仍执行textureSampler／FW等价完整mip及水asset校验。sceneTexture原唯一登记点返回实际冻结水帧有效ref后，appendWaterRun才消费；不改水相位／当前帧／资源身份或FW。水首用错误沿原RecoverRequired与同Doc恢复，旧flight／lease／退休保持，不扩大Take所有权范围或新增公开API。
 
+[R86u](R86u-SHARED-SOURCE-MAINTENANCE-PLAN.md)新增一次M内不透明blight.ScheduledMaintenance：BeginScheduledMaintenance预付后量Owned，第二返回值仅scratch进Doc.docLive；Apply第二值为相对M.before新增。仅meta／chunks两root均同一指针才复用账并精确调整State头／DocumentID，真COW／Records／几何变化完整刷新，成功才切current；RebindSurface封键、Plan前退scratch、Retained独立union，原API保持。另新增`Document.ReadOriginalTextureView(name string) ([]byte, error)`，仅私有originalReader成功独占body可入cache后按真实cap只读借用；普通读取及W3E／DOO仍Clone，Close／驱逐不覆写。classicTexture仅对具体*editdoc.Document类型断言成功者opt-in；泛Map／未知wrapper／fake（含嵌入Doc的方法提升）仍原ReadOriginalMember，不用同名可选结构接口绕过来源或失败语义；强Go slice保JPEG／旧flight，不加通用lease／State或Plan字段，不扩公共Map接口。
+
 [R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)保完整准备、身份门、20B／24B各10000前缀／排序和帧摘要，仅末端GEOS run消费同帧uniform前64B冻结VP及现visible；明确屏外少生成blob／push／binding／run，unknown／非有限保画，不改逻辑队列统计或PRE2／RIBB／water等提交。PRE2合页按现扫描合计真实顶点／索引总长，通过原字节／旧flight预算门后精确预分配，保次序／去重／索引／复用／退休，不新增fallback、模式或预算。无API／ABI／摘要版本变化，旧packet／flight／lease不原地改写，边界视觉政策和实际验证范围见计划。
 
 模型/水时钟、PRE2系统及shore实例、Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause跳过FX Step，不以Step(0)冒冻结；模型seek/倍率不改水相位，联合sample整帧成功后发布。

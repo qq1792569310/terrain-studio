@@ -730,7 +730,7 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	selectedExtension := ""
 	for _, extension := range []string{".tga", ".blp"} {
 		candidate := base + extension
-		data, sourceLease, err = i.modelReadLease(candidate)
+		data, sourceLease, err = i.modelReadClassicTextureLease(candidate)
 		if err == nil {
 			actual = candidate
 			selectedExtension = extension

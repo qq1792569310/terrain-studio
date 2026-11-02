@@ -39,6 +39,7 @@ func (c *memberCache) get(name string) ([]byte, bool) {
 	return item.Value.(cacheEntry).data, true
 }
 
+// put接管私有reader返回的独占正文；入缓存后所有别名均只读。
 func (c *memberCache) put(name string, data []byte) {
 	if int64(len(data)) > c.limit {
 		return
@@ -50,7 +51,6 @@ func (c *memberCache) put(name string, data []byte) {
 		delete(c.items, entry.name)
 		c.order.Remove(item)
 	}
-	data = bytes.Clone(data)
 	c.items[name] = c.order.PushFront(cacheEntry{name, data})
 	c.used += int64(len(data))
 }
@@ -79,6 +79,16 @@ func memberName(name string) (string, error) {
 }
 
 func (d *Document) ReadOriginalMember(name string) ([]byte, error) {
+	return d.readOriginalMember(name, false)
+}
+
+// ReadOriginalTextureView仅供已确认只读的纹理解码链；返回切片及其真实cap可被资产长期持有。
+// 驱逐和Close只解除Doc引用，不覆写正文；普通读口及作者原成员仍返回独立副本。
+func (d *Document) ReadOriginalTextureView(name string) ([]byte, error) {
+	return d.readOriginalMember(name, true)
+}
+
+func (d *Document) readOriginalMember(name string, textureView bool) ([]byte, error) {
 	key, err := memberName(name)
 	if err != nil {
 		return nil, err
@@ -98,6 +108,9 @@ func (d *Document) ReadOriginalMember(name string) ([]byte, error) {
 		return bytes.Clone(d.rawDoodads), nil
 	}
 	if data, ok := d.cache.get(key); ok {
+		if textureView {
+			return data, nil
+		}
 		return bytes.Clone(data), nil
 	}
 	if d.reader == nil {
@@ -108,5 +121,8 @@ func (d *Document) ReadOriginalMember(name string) ([]byte, error) {
 		return nil, err
 	}
 	d.cache.put(key, data)
+	if textureView {
+		return data, nil
+	}
 	return bytes.Clone(data), nil
 }

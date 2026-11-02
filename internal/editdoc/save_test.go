@@ -72,6 +72,11 @@ func fakeSaveDocument(t testing.TB) (*Document, string) {
 
 func TestResidentSaveBusyReadersAndCheckpoint(t *testing.T) {
 	d, output := fakeSaveDocument(t)
+	d.reader = &fixtureReader{files: map[string][]byte{"shared.blp": []byte("共享原纹理")}, reads: map[string]int{}}
+	texture, err := d.ReadOriginalTextureView("shared.blp")
+	if err != nil {
+		t.Fatal(err)
+	}
 	applyOK(t, d, "edit", Edit{Height: []HeightEdit{{[4]int{2, 2, 2, 2}, 512}}})
 	entered, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
@@ -116,7 +121,14 @@ func TestResidentSaveBusyReadersAndCheckpoint(t *testing.T) {
 			readDone <- fmt.Errorf("保存阻断空间查询")
 			return
 		}
-		_, err := d.ReadOriginalMember("war3map.w3e")
+		if _, err := d.ReadOriginalMember("war3map.w3e"); err != nil {
+			readDone <- err
+			return
+		}
+		view, err := d.ReadOriginalTextureView("shared.blp")
+		if err == nil && (!bytes.Equal(view, texture) || &view[0] != &texture[0] || cap(view) != cap(texture)) {
+			err = errors.New("保存期间纹理共享正文或真实cap改变")
+		}
 		readDone <- err
 	}()
 	select {
@@ -213,6 +225,7 @@ func (r *fixtureReader) read(name string) ([]byte, error) {
 func (r *fixtureReader) close() error { r.closed = true; return nil }
 
 func TestResidentOriginalCacheBoundsAndFailures(t *testing.T) {
+	t.Run("专用纹理共享与普通读取隔离", r86uOriginalTextureView)
 	d := fixtureDocument(t, 3, 3, 0, OpenOptions{ReadCacheBytes: 10})
 	r := &fixtureReader{files: map[string][]byte{"a": []byte("12345678"), "b": []byte("87654321"), "large": bytes.Repeat([]byte{1}, 20)}, reads: make(map[string]int)}
 	d.reader = r
@@ -254,6 +267,102 @@ func TestResidentOriginalCacheBoundsAndFailures(t *testing.T) {
 	}
 	if err := d.Close(); err != nil || !r.closed {
 		t.Fatalf("关闭没有释放读者：%v", err)
+	}
+}
+
+func r86uOriginalTextureView(t *testing.T) {
+	t.Helper()
+	// 私有reader独占移交不另拷，也不截掉真实容量。
+	var cache memberCache
+	cache.init(100)
+	owned := make([]byte, 8, 32)
+	copy(owned, "12345678")
+	cache.put("owned", owned)
+	got, ok := cache.get("owned")
+	if !ok || &got[0] != &owned[0] || cap(got) != 32 || cache.used != 8 {
+		t.Fatal("私有独占正文被复制或cap失真")
+	}
+	d := fixtureDocument(t, 3, 3, 0, OpenOptions{ReadCacheBytes: 8})
+	r := &fixtureReader{files: map[string][]byte{"a.blp": []byte("12345678"), "b.blp": []byte("87654321"), "large.blp": bytes.Repeat([]byte{7}, 20), "empty.blp": {}}, reads: map[string]int{}}
+	d.reader = r
+	state := d.State()
+	view, e := d.ReadOriginalTextureView("A.BLP")
+	cached, present := d.cache.get("a.blp")
+	if e != nil || !present || string(view) != "12345678" || &view[0] != &cached[0] || cap(view) != cap(cached) {
+		t.Fatal("首次miss未借缓存同一正文", e)
+	}
+	r.files["a.blp"][0] = 'x'
+	if string(view) != "12345678" {
+		t.Fatal("reader移交仍别名外部Map输入")
+	}
+	r.files["a.blp"][0] = '1'
+	copyOut, e := d.ReadOriginalMember("a.blp")
+	if e != nil || &copyOut[0] == &view[0] {
+		t.Fatal("普通读取失去独占副本", e)
+	}
+	copyOut[0] = 0
+	hit, e := d.ReadOriginalTextureView("a.blp")
+	if e != nil || string(hit) != "12345678" || &hit[0] != &view[0] || cap(hit) != cap(view) || r.reads["a.blp"] != 1 {
+		t.Fatal("普通返回改写缓存或hit丢共享", e)
+	}
+	if _, e = d.ReadOriginalTextureView("b.blp"); e != nil {
+		t.Fatal(e)
+	}
+	if _, ok := d.cache.get("a.blp"); ok || string(view) != "12345678" {
+		t.Fatal("驱逐覆写已借正文或未守缓存字节限额")
+	}
+	reloaded, e := d.ReadOriginalTextureView("a.blp")
+	if e != nil || r.reads["a.blp"] != 2 || &reloaded[0] == &view[0] || !bytes.Equal(reloaded, view) {
+		t.Fatal("驱逐后读取冒用旧借用或失原值", e)
+	}
+	large, e := d.ReadOriginalTextureView("large.blp")
+	if e != nil {
+		t.Fatal(e)
+	}
+	largeAgain, e := d.ReadOriginalTextureView("large.blp")
+	if e != nil || r.reads["large.blp"] != 2 || &large[0] == &largeAgain[0] || !bytes.Equal(large, largeAgain) || d.cache.used > 8 {
+		t.Fatal("未缓存大成员语义改变", e)
+	}
+	for i := 0; i < 2; i++ {
+		if data, e := d.ReadOriginalTextureView("empty.blp"); e != nil || len(data) != 0 {
+			t.Fatal("空成员被当缺失", e)
+		}
+	}
+	if r.reads["empty.blp"] != 1 {
+		t.Fatal("空成员未按原条目规则缓存")
+	}
+	for _, name := range []string{"war3map.w3e", "war3map.doo"} {
+		a, e := d.ReadOriginalTextureView(name)
+		if e != nil || len(a) == 0 {
+			t.Fatal(e)
+		}
+		first := a[0]
+		a[0] ^= 255
+		b, e := d.ReadOriginalMember(name)
+		if e != nil || b[0] != first {
+			t.Fatal("保护原成员被专用口暴露可写别名", name, e)
+		}
+	}
+	if _, e := d.ReadOriginalTextureView("missing.blp"); !errors.Is(e, ErrMemberNotFound) {
+		t.Fatal("专用口丢缺失sentinel", e)
+	}
+	marker := errors.New("专用原成员真实坏读")
+	r.err = marker
+	if _, e := d.ReadOriginalTextureView("broken.blp"); !errors.Is(e, marker) || errors.Is(e, ErrMemberNotFound) {
+		t.Fatal("专用口吞真实坏读", e)
+	}
+	r.err = nil
+	if d.State() != state {
+		t.Fatal("原纹理读取改变作者/保存状态")
+	}
+	if e := d.Close(); e != nil || !r.closed || d.cache.used != 0 || len(d.cache.items) != 0 || string(view) != "12345678" || !bytes.Equal(large, largeAgain) {
+		t.Fatal("Close未清引用或覆写已借正文", e)
+	}
+	if _, e := d.ReadOriginalTextureView("a.blp"); !errors.Is(e, ErrClosed) {
+		t.Fatal("关闭后专用读取未拒绝", e)
+	}
+	if _, e := d.ReadOriginalTextureView("../a.blp"); !errors.Is(e, ErrInvalidEdit) {
+		t.Fatal("关闭后的名称错误顺序改变", e)
 	}
 }
 

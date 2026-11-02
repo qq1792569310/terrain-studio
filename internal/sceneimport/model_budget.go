@@ -289,6 +289,10 @@ func (i *importer) billDNC(roots []mdx.DNCBudgetRoot, workspace uint64, addition
 
 // 缺Size能力不得读正文探大小；尺寸和Read必须指向同一真实胜出源。
 func (i *importer) modelRead(name string) ([]byte, func(), error) {
+	return i.modelReadUsing(name, i.read)
+}
+
+func (i *importer) modelReadUsing(name string, read func(string) ([]byte, error)) ([]byte, func(), error) {
 	name = strings.ReplaceAll(strings.TrimSpace(name), "/", `\`)
 	if i.ctx != nil {
 		if e := i.ctx.Err(); e != nil {
@@ -332,7 +336,7 @@ func (i *importer) modelRead(name string) ([]byte, func(), error) {
 			return nil, nil, e
 		}
 	}
-	data, e := i.read(name)
+	data, e := read(name)
 	if e != nil {
 		release()
 		return nil, nil, e
@@ -351,8 +355,15 @@ func (i *importer) modelRead(name string) ([]byte, func(), error) {
 	return data, release, nil
 }
 
-func (i *importer) modelReadLease(name string) ([]byte, *modelEncodedLease, error) {
-	data, release, err := i.modelRead(name)
+func (i *importer) modelReadClassicTextureLease(name string) ([]byte, *modelEncodedLease, error) {
+	read := i.read
+	// 仅接纳文档自身的独占原成员合同；方法提升或同名泛地图能力仍走普通读取。
+	if document, ok := i.doc.(*editdoc.Document); ok {
+		read = func(name string) ([]byte, error) {
+			return i.readWithOriginal(name, document.ReadOriginalTextureView)
+		}
+	}
+	data, release, err := i.modelReadUsing(name, read)
 	if err != nil {
 		return nil, nil, err
 	}

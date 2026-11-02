@@ -82,6 +82,10 @@ func DeferTopology(s *State, in UpdateInput) (Patch, error) {
 
 // 已延期的紧凑作者页是最新值；这里只运行实际选中的resident派生块。
 func Scheduled(s *State, in UpdateInput, chunks []cliff.ChunkID) (Patch, error) {
+	return scheduledWithOwned(s, in, chunks, nil)
+}
+
+func scheduledWithOwned(s *State, in UpdateInput, chunks []cliff.ChunkID, owned func(*State) (uint64, error)) (Patch, error) {
 	in.Surface.Touched = append([]cliff.ChunkID(nil), chunks...)
 	in.Surface.NativeVisits = append([]cliff.ChunkID(nil), chunks...)
 	in.Surface.ReverseVisits = nil
@@ -92,7 +96,97 @@ func Scheduled(s *State, in UpdateInput, chunks []cliff.ChunkID) (Patch, error) 
 	if e != nil {
 		return Patch{}, e
 	}
-	return applyUpdatePlan(s, in, plan, true)
+	return applyUpdatePlanOwned(s, in, plan, true, owned)
+}
+
+// ScheduledMaintenance只在同一次M内复用真实量测；不保索引或跨M缓存。
+type ScheduledMaintenance struct {
+	before, current *State
+	owned, newOwned uint64
+}
+
+// 第二返回值仅为会话存活期间的scratch，不属于返回Plan的Retained。
+func BeginScheduledMaintenance(before *State, check func(workspace uint64) error) (*ScheduledMaintenance, uint64, error) {
+	if check == nil {
+		return nil, 0, fault(InvalidInput, "scheduled-maintenance", "缺工作区预付回调")
+	}
+	retained := uint64(unsafe.Sizeof(ScheduledMaintenance{}))
+	workspace, e := checkedAdd(retained, OwnedUnionWorkspace([]*State{before}))
+	if e != nil {
+		return nil, 0, e
+	}
+	if e = check(workspace); e != nil {
+		return nil, 0, e
+	}
+	owned, e := OwnedUnionBytes([]*State{before})
+	if e != nil {
+		return nil, 0, e
+	}
+	return &ScheduledMaintenance{before: before, current: before, owned: owned}, retained, nil
+}
+
+func blightDocumentPart(s *State) ownedPart {
+	return ownedPart{uintptr(unsafe.Pointer(unsafe.StringData(s.stamp.DocumentID))), uint64(len(s.stamp.DocumentID))}
+}
+
+func (m *ScheduledMaintenance) newHeadBytes(s *State) uint64 {
+	var n uint64
+	if s != m.before {
+		n = uint64(unsafe.Sizeof(*s))
+	}
+	if p := blightDocumentPart(s); p.address != 0 && p != blightDocumentPart(m.before) {
+		n += p.bytes
+	}
+	return n
+}
+
+func (m *ScheduledMaintenance) measure(next *State) (uint64, uint64, error) {
+	if next.meta.root == m.current.meta.root && next.chunks.root == m.current.chunks.root {
+		// 只换小头/借用Surface时，正文身份不变；字符串按实际backing而非值判断新增。
+		owned, e := checkedAdd(m.owned-uint64(len(m.current.stamp.DocumentID)), uint64(len(next.stamp.DocumentID)))
+		if e != nil {
+			return 0, 0, e
+		}
+		added, e := checkedAdd(m.newOwned-m.newHeadBytes(m.current), m.newHeadBytes(next))
+		return owned, added, e
+	}
+	owned, e := OwnedUnionBytes([]*State{next})
+	if e != nil {
+		return 0, 0, e
+	}
+	return owned, NewOwnedBytes(m.before, next), nil
+}
+
+// Apply仍走原规划/构造与验证；只有全部成功后才推进会话当前根。
+func (m *ScheduledMaintenance) Apply(in UpdateInput, chunks []cliff.ChunkID) (Patch, uint64, error) {
+	var added uint64
+	p, e := scheduledWithOwned(m.current, in, chunks, func(next *State) (uint64, error) {
+		owned, n, e := m.measure(next)
+		added = n
+		return owned, e
+	})
+	if e != nil {
+		return Patch{}, 0, e
+	}
+	m.current, m.owned, m.newOwned = p.Next, p.Next.cost.OwnedBytes, added
+	return p, added, nil
+}
+
+func (m *ScheduledMaintenance) RebindSurface(surface *cliff.State) (*State, uint64, error) {
+	if surface == nil {
+		return nil, 0, fault(InvalidInput, "scheduled-maintenance", "缺最终Surface")
+	}
+	next := m.current.Clone()
+	next.surface = surface
+	next.stamp = surface.Info().GroundStamp
+	owned, added, e := m.measure(next)
+	if e != nil {
+		return nil, 0, e
+	}
+	next.cost.OwnedBytes = owned
+	next.seal()
+	m.current, m.owned, m.newOwned = next, owned, added
+	return next, added, nil
 }
 
 // 只建作者紧凑meta与空块目录，首次实际维护才物化荒芜几何。

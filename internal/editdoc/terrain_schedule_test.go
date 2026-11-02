@@ -63,6 +63,8 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	t.Run("真实M前后根的已付目录与保留量分域", func(t *testing.T) {
 		d := r11ScaleDocument(t, 33)
 		before := d.terrainRuntime.surface
+		beforeBlight := d.terrainRuntime.blight
+		beforeBlightInfo := beforeBlight.Info()
 		beforeInfo := before.Info()
 		change := r11Maintain(t, d)
 		p := change.Terrain
@@ -75,6 +77,10 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 			t.Fatal("合法M目录报价或少付拒绝不符", workspace, owned)
 		}
 		metadata := terrainPlanMetadata(p)
+		blightOwned, e := blight.OwnedUnionBytes([]*blight.State{p.AfterBlight()})
+		if e != nil || p.AfterBlight().Cost().OwnedBytes != blightOwned || p.blightNewBytes != blight.NewOwnedBytes(beforeBlight, p.AfterBlight()) || beforeBlight.Info() != beforeBlightInfo {
+			t.Fatal("M会话原根/最终物理Owned或新增量不符", e)
+		}
 		var nativeExtra uint64
 		if p.nativeBefore != nil && p.nativeAfter != nil {
 			var err error

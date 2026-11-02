@@ -35,6 +35,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 	in.CandidateBytes = r.limits.MaxTraceBytes - r.limits.MaxTraceBytes/4
 	bp := blight.Patch{Next: r.blight}
 	var bpLive uint64
+	var bpScratch uint64
 	var pathing *pathingPlan
 	lastKeys := map[cliff.ChunkID]cliff.Key{}
 	markerCalls := &terrainMarkerTrace{}
@@ -44,12 +45,27 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e != nil {
 			return 0, e
 		}
+		n, e = historyAdd(n, bpScratch)
+		if e != nil {
+			return 0, e
+		}
 		n, e = historyAdd(n, pathingLive())
 		if e != nil {
 			return 0, e
 		}
 		return historyAdd(n, markerTraceOwnedBytes(markerCalls))
 	}
+	bpSession, scratch, e := blight.BeginScheduledMaintenance(r.blight, func(workspace uint64) error {
+		live, e := docLive()
+		if e != nil {
+			return e
+		}
+		return d.preflightDocWorkspace(live, workspace)
+	})
+	if e != nil {
+		return ChangeSet{}, e
+	}
+	bpScratch = scratch
 	consume := func(step cliff.ScheduleExecution) error {
 		if (step.Kind == cliff.ScheduleBuild || step.Kind == cliff.ScheduleMaterial) && step.Surface.NativePoints() != nil {
 			l := step.Surface.Layout().Info()
@@ -94,11 +110,11 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		if e = d.preflightDocWorkspace(live, upper+8192+r.blight.PairWorkspaceBytes()); e != nil {
 			return e
 		}
-		part, e := blight.Scheduled(bp.Next, blight.UpdateInput{Before: snapshot, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: d.blightLimits()}, ids)
+		part, added, e := bpSession.Apply(blight.UpdateInput{Before: snapshot, Surface: cliff.HeightPatch{Next: step.Surface}, Limits: d.blightLimits()}, ids)
 		if e != nil {
 			return e
 		}
-		bpLive = blight.NewOwnedBytes(r.blight, part.Next)
+		bpLive = added
 		if bpLive > r.limits.MaxTraceBytes/4 {
 			return ErrHistoryBudget
 		}
@@ -203,10 +219,13 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		return ChangeSet{}, e
 	}
 
-	if bp.Next == r.blight {
-		bpLive = uint64(unsafe.Sizeof(blight.State{}))
+	bp.Next, bpLive, e = bpSession.RebindSurface(sp.Next)
+	if e != nil {
+		return ChangeSet{}, e
 	}
-	bp.Next = blight.RebindSurface(bp.Next, sp.Next)
+	// 会话仅属本次M的scratch；Plan封口继续只记真实返回根。
+	bpSession = nil
+	bpScratch = 0
 	bp.Cost = bp.Next.Info().Cost
 	bp.Cost.ExportBytes = bp.Next.SelectedExportBytes(bp.ChangedChunks) + bp.Next.SelectedExportBytes(bp.RemovedChunks)
 

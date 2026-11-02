@@ -151,11 +151,19 @@ type importer struct {
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
 func (i *importer) read(name string) ([]byte, error) {
+	return i.readWithOriginal(name, nil)
+}
+
+// 专用纹理只替换地图读取函数，其余来源、错误和客户端回退仍共用原路径。
+func (i *importer) readWithOriginal(name string, readOriginal func(string) ([]byte, error)) ([]byte, error) {
 	if err := i.ctx.Err(); err != nil {
 		return nil, err
 	}
 	name = strings.ReplaceAll(strings.TrimSpace(name), "/", `\`)
-	b, err := i.doc.ReadOriginalMember(name)
+	if readOriginal == nil {
+		readOriginal = i.doc.ReadOriginalMember
+	}
+	b, err := readOriginal(name)
 	if err == nil {
 		i.record(name, "map", b)
 		return b, nil

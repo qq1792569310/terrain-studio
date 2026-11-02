@@ -1,6 +1,7 @@
 package sceneimport
 
 import (
+	"bytes"
 	"errors"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"testing"
@@ -8,8 +9,9 @@ import (
 
 type r16ReadProbe struct {
 	resourceMap
-	reads int
-	drift bool
+	reads     int
+	viewReads int
+	drift     bool
 }
 
 func (p *r16ReadProbe) ReadOriginalMember(name string) ([]byte, error) {
@@ -19,6 +21,12 @@ func (p *r16ReadProbe) ReadOriginalMember(name string) ([]byte, error) {
 		v = append(v, 0)
 	}
 	return v, e
+}
+
+// 同名方法不授予泛地图独占合同，专用纹理仍须经过此探针的普通读取。
+func (p *r16ReadProbe) ReadOriginalTextureView(string) ([]byte, error) {
+	p.viewReads++
+	return nil, errors.New("未知地图同名只读口不可替代普通读取")
 }
 
 type r16Credit struct {
@@ -236,6 +244,74 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		candidate.discardResourceFork()
 		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.textures) != 0 {
 			t.Fatal("失败fork残留编码源或信用")
+		}
+	})
+	t.Run("真实文档纹理读取额度和失败fork保持", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		files := r16ResourceFiles(source)
+		files["a.blp"] = raw
+		document := r86uTextureDocument(t, files)
+		loader, _ := r3Importer(nil)
+		loader.doc = document
+		loader.modelBank().limit = uint64(len(raw)) - 1
+		if data, lease, err := loader.modelReadClassicTextureLease("a.blp"); err == nil || data != nil || lease != nil || loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("真实专用读取差一额度未拒或留信用", err)
+		}
+		loader.modelBank().limit = uint64(len(raw))
+		data, lease, err := loader.modelReadClassicTextureLease("a.blp")
+		if err != nil {
+			t.Fatal("真实专用读取恰好encoded额度被拒", err)
+		}
+		view, err := document.ReadOriginalTextureView("a.blp")
+		if err != nil || len(data) == 0 || len(view) != len(raw) || &data[0] != &view[0] || cap(data) != cap(view) || loader.modelBank().cost.EncodedBytes != uint64(len(raw)) {
+			t.Fatal("共享读取改变真实容量或encoded预扣", err, loader.modelBank().cost)
+		}
+		lease.close()
+		if loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("共享encoded信用未原路归还")
+		}
+		loader, _ = r3Importer(nil)
+		loader.doc = document
+		before := loader.modelBank().cost
+		candidate, err := loader.resourceFork()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = candidate.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal("真实文档JPEG候选未到达账断言", err)
+		}
+		found := false
+		for _, texture := range candidate.textures {
+			if identity, size := texture.ModelJPEGAllocation(); identity != nil {
+				found = true
+				if size < uint64(cap(view)) || candidate.modelBank().billed[identity] != size || texture.ModelJPEGDecodeWorkspace() == 0 {
+					t.Fatal("共享经济JPEG未按原实际编码及额度入账")
+				}
+			}
+		}
+		if !found {
+			t.Fatal("真实文档夹具未进入经济JPEG分支")
+		}
+		candidate.discardResourceFork()
+		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.modelBank().directories) != 0 || len(loader.textures) != 0 || len(loader.sources) != 0 || len(loader.classicTextureCache) != 0 || !bytes.Equal(view, raw) {
+			t.Fatal("共享候选失败泄漏正文、来源、请求或信用")
+		}
+		model, err := loader.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
+		if err != nil {
+			t.Fatal("共享候选回滚后重读失败", err)
+		}
+		directory := loader.modelBank().directories[modelIdentity{model.Key, model.SourceKey}]
+		if directory == nil || loader.modelBank().cost.EncodedBytes != 0 {
+			t.Fatal("共享候选成功后缺冷目录或残留读取信用")
+		}
+		for _, name := range []string{"a.blp", "b.blp"} {
+			found := false
+			for _, actual := range directory.sources {
+				found = found || actual.Path == name && actual.Source == "map" && actual.Bytes == len(files[name]) && actual == loader.source(name)
+			}
+			if !found {
+				t.Fatal("真实共享纹理冷目录缺原地图来源", name)
+			}
 		}
 	})
 }

@@ -9,10 +9,12 @@ import (
 	"image/jpeg"
 	"kaijuengine.com/rendering"
 	"math"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"terrainstudiokaijuv3/internal/war3/obj"
 	"testing"
@@ -123,6 +125,47 @@ func fixtureR86pModelJPEG(t *testing.T) []byte {
 		data = append(data, encoded.Bytes()...)
 	}
 	return data
+}
+
+// 复用既有合法原图和开图规则，专用读取由真实Document提供，不把泛地图冒作独占源。
+func r86uTextureDocument(t *testing.T, members resourceMap) *editdoc.Document {
+	t.Helper()
+	files, gameFiles := r8FullColdFiles()
+	for name, body := range members {
+		files[name] = body
+	}
+	mapPath, gameDir := filepath.Join(t.TempDir(), "r86u-texture.w3x"), t.TempDir()
+	r8Archive(t, mapPath, files)
+	r8Archive(t, filepath.Join(gameDir, "war3.mpq"), gameFiles)
+	rules, err := ReadOpenRules(context.Background(), mapPath, gameDir, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	random, err := kkwerand.NewProcess(func() (uint32, error) { return 1, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	document, err := editdoc.Open(mapPath, editdoc.OpenOptions{WorkDir: t.TempDir(), BrushRules: &rules, Random: random})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = document.Close() })
+	return document
+}
+
+// 嵌入文档会提升同名View方法，但覆盖的普通读取仍必须决定此wrapper的来源与失败。
+type r86uDocumentReader struct {
+	*editdoc.Document
+	reads int
+	err   error
+}
+
+func (r *r86uDocumentReader) ReadOriginalMember(name string) ([]byte, error) {
+	r.reads++
+	if r.err != nil {
+		return nil, r.err
+	}
+	return r.Document.ReadOriginalMember(name)
 }
 
 func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *testing.T) {
@@ -267,6 +310,112 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		fresh.doc = freshProbe
 		if _, _, _, err = fresh.classicTexture("a.blp", 0, 2, 0); err != nil || freshProbe.reads != 1 {
 			t.Fatal("新准备错误借用了前次请求缓存", err, freshProbe.reads)
+		}
+	})
+	t.Run("真实文档纹理共享和普通读取隔离", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		palette := fixtureMips()
+		pixel := r2TGA(1, 1, []byte{12, 34, 56, 255})
+		document := r86uTextureDocument(t, resourceMap{"a.blp": raw, "palette.blp": palette, "pixel.tga": pixel,
+			"model.mdl": r16ResourceSource(false, false, 2), "table.txt": []byte("[纹理]\nvalue=1\n")})
+		loader, _ := r3Importer(nil)
+		loader.doc = document
+		borrowed, lease, err := loader.modelReadClassicTextureLease("a.blp")
+		if err != nil {
+			t.Fatal("真实文档首次纹理读取失败", err)
+		}
+		view, err := document.ReadOriginalTextureView("a.blp")
+		if err != nil || len(borrowed) == 0 || len(view) != len(raw) || &borrowed[0] != &view[0] || cap(borrowed) != cap(view) {
+			t.Fatal("专用读取没有借同一正文及真实容量", err)
+		}
+		lease.close()
+		ordinary, release, err := loader.modelRead("a.blp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if &ordinary[0] == &view[0] {
+			t.Fatal("普通模型读取借用了文档纹理正文")
+		}
+		ordinary[0] ^= 0xff
+		release()
+		ordinary, err = loader.read("a.blp")
+		if err != nil || &ordinary[0] == &view[0] || !bytes.Equal(ordinary, raw) {
+			t.Fatal("普通读取未保独占副本", err)
+		}
+		ordinary[0] ^= 0xff
+		if !bytes.Equal(view, raw) || loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("普通副本改写了原纹理或读取信用未归还")
+		}
+		for _, name := range []string{"model.mdl", "table.txt", "war3map.w3e", "war3map.doo"} {
+			original, err := document.ReadOriginalMember(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			copyBody, release, err := loader.modelRead(name)
+			if err != nil || !bytes.Equal(copyBody, original) {
+				t.Fatal("普通原成员读取变化", name, err)
+			}
+			copyBody[0] ^= 0xff
+			release()
+			again, err := loader.read(name)
+			if err != nil || !bytes.Equal(again, original) {
+				t.Fatal("普通MDL、表或作者成员失去副本隔离", name, err)
+			}
+		}
+		whiteLevels := make([]rendering.TextureMipRGBA, 3)
+		for n, size := range []uint32{64, 32, 16} {
+			whiteLevels[n] = rendering.TextureMipRGBA{Width: size, Height: size, Pixels: bytes.Repeat([]byte{255, 255, 255, 255}, int(size*size))}
+		}
+		wrapper := &r86uDocumentReader{Document: document}
+		independent, _ := r3Importer(nil)
+		independent.doc = wrapper
+		for _, tc := range []struct {
+			name   string
+			raw    []byte
+			levels []rendering.TextureMipRGBA
+		}{
+			{"a.blp", raw, whiteLevels},
+			{"palette.blp", palette, []rendering.TextureMipRGBA{
+				{Width: 4, Height: 4, Pixels: bytes.Repeat([]byte{255, 0, 0, 255}, 16)},
+				{Width: 2, Height: 2, Pixels: bytes.Repeat([]byte{0, 255, 0, 255}, 4)},
+				{Width: 1, Height: 1, Pixels: []byte{0, 0, 255, 255}},
+			}},
+			{"pixel.tga", pixel, []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{12, 34, 56, 255}}}},
+		} {
+			key, source, substitution, err := loader.classicTexture(tc.name, 0, 2, 0)
+			if err != nil || substitution.Feature != "" || key != classicTextureIdentity(tc.levels, 2) {
+				t.Fatal("真实只读纹理改变完整原像素键", tc.name, substitution, err)
+			}
+			asset := loader.textures[key]
+			if len(asset.Levels) != len(tc.levels) {
+				t.Fatal("真实只读纹理丢失原mip", tc.name)
+			}
+			for n, level := range tc.levels {
+				if asset.Levels[n].Width != level.Width || asset.Levels[n].Height != level.Height || tc.name != "a.blp" && !bytes.Equal(asset.Levels[n].Pixels, level.Pixels) {
+					t.Fatal("真实只读纹理改变原级尺寸或RGBA", tc.name, n)
+				}
+			}
+			beforeReads := wrapper.reads
+			sameKey, sameSource, otherSubstitution, err := independent.classicTexture(tc.name, 0, 2, 0)
+			if err != nil || otherSubstitution.Feature != "" || sameKey != key || sameSource != source || wrapper.reads != beforeReads+1 {
+				t.Fatal("嵌入Doc的未知wrapper绕过普通读取或改变逻辑来源", tc.name, err, wrapper.reads)
+			}
+			actual := loader.source(tc.name)
+			after, err := document.ReadOriginalTextureView(tc.name)
+			if err != nil || !bytes.Equal(after, tc.raw) || actual.Source != "map" || actual.Path != tc.name || actual.Bytes != len(tc.raw) {
+				t.Fatal("纹理解码改写原输入或丢失地图来源", tc.name, actual, err)
+			}
+		}
+		asset := loader.textures[classicTextureIdentity(whiteLevels, 2)]
+		identity, encodedBytes := asset.ModelJPEGAllocation()
+		if identity == nil || encodedBytes < uint64(cap(view)) || asset.ModelJPEGDecodeWorkspace() == 0 {
+			t.Fatal("真实经济JPEG没有强持原编码及首用额度")
+		}
+		if err := document.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if afterIdentity, afterBytes := asset.ModelJPEGAllocation(); afterIdentity != identity || afterBytes != encodedBytes || !bytes.Equal(view, raw) {
+			t.Fatal("文档关闭改变了已移交编码源或只读正文")
 		}
 	})
 }
@@ -435,6 +584,54 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		key, _, substitution, e = loader.classicTexture("bad.blp", 0, 2, 0)
 		if e != nil || substitution.Feature != "模型贴图坏读替代" || len(loader.textures[key].Levels) != 1 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) {
 			t.Fatal("坏JPEG未保原白替代", substitution, e)
+		}
+	})
+	t.Run("未知同名口和嵌入文档不绕过失败语义", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		probe := &r16ReadProbe{resourceMap: resourceMap{"a.blp": raw}, drift: true}
+		loader, game := r3Importer(nil)
+		loader.doc = probe
+		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); err == nil || !strings.Contains(err.Error(), "来源/尺寸漂移") || probe.reads != 1 || probe.viewReads != 0 || game.reads != 0 || loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("未知同名View绕过尺寸漂移或泄漏读取信用", err, probe.reads, probe.viewReads)
+		}
+		document := r86uTextureDocument(t, resourceMap{"a.blp": raw})
+		bad := errors.New("嵌入文档wrapper明确坏读")
+		wrapper := &r86uDocumentReader{Document: document, err: bad}
+		loader, game = r3Importer(nil)
+		loader.doc = wrapper
+		game.files["a.blp"] = raw
+		var readError *ResourceReadError
+		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.blp" || wrapper.reads != 1 || game.reads != 0 || loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("方法提升绕过wrapper坏读或被客户端掩盖", err, wrapper.reads, game.reads)
+		}
+	})
+	t.Run("真实文档缺失回退和关闭取消保持", func(t *testing.T) {
+		document := r86uTextureDocument(t, nil)
+		pixel := []byte{12, 34, 56, 255}
+		loader, game := r3Importer(nil)
+		loader.doc = document
+		game.files["client.tga"] = r2TGA(1, 1, pixel)
+		key, source, substitution, err := loader.classicTexture("client.blp", 0, 2, 0)
+		want := []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: pixel}}
+		actual := loader.source("client.tga")
+		if err != nil || substitution.Feature != "" || key != classicTextureIdentity(want, 2) || source == (render.LogicalSourceKey{}) || game.reads != 1 || actual.Source != "client/patch.mpq" || actual.Path != "client.tga" {
+			t.Fatal("专用地图缺失改变原客户端来源或像素", err, substitution, actual, game.reads)
+		}
+		if err := document.Close(); err != nil {
+			t.Fatal(err)
+		}
+		closed, _ := r3Importer(nil)
+		closed.doc = document
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		closed.ctx = ctx
+		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, context.Canceled) || closed.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("关闭文档的专用读取没有先保取消", err)
+		}
+		closed.ctx = context.Background()
+		var readError *ResourceReadError
+		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, editdoc.ErrClosed) || !errors.As(err, &readError) || readError.Source != "map" || closed.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("专用读取改变关闭错误或泄漏信用", err)
 		}
 	})
 }

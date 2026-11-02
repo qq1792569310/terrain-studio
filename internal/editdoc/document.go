@@ -32,7 +32,8 @@ const (
 	heightPagePoints          = 1024
 )
 
-// originalReader 隔离原生归档与纯 CPU 合同。它只提供原包读取能力。
+// originalReader隔离原生归档与纯CPU合同，只提供原包读取能力。
+// read成功必须返回独占Go正文，不保外部可写别名，也不由后续read/close覆写；Doc可接管入缓存。
 type originalReader interface {
 	read(string) ([]byte, error)
 	close() error
