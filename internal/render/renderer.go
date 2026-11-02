@@ -309,13 +309,17 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 			return e
 		}
 		if input.modelTexturesTaken && t.Sampling == SamplingExistingModel && t.ModelSampler {
-			if e = validateModelTextureLevels(levels, opts); e != nil {
+			if e = validateModelTextureLevels(levels, opts, t.modelJPEG != nil); e != nil {
 				return e
 			}
 			s.textures[t.Key] = rendering.SceneResourceRef{}
 			s.sourceTextures[t.Key] = t
 			s.sampling[t.Key] = t.Sampling
 			continue
+		}
+		levels, e = decodeModelJPEGLevels(t, levels)
+		if e != nil {
+			return e
 		}
 		ref, e := r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", t.Key), levels, opts)
 		if e != nil {

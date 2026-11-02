@@ -17,11 +17,12 @@ type modelColdAllocation struct {
 
 // 私有票据只受FIFO写；后台I/O不占owner，也不把整Prepared/Native根挂进冷账。
 type modelColdCredit struct {
-	runtime  *ProcessRuntime
-	cost     sceneimport.ModelPreparationCost
-	held     bool
-	released bool
-	holders  uint64
+	runtime         *ProcessRuntime
+	cost            sceneimport.ModelPreparationCost
+	decodeWorkspace uint64
+	held            bool
+	released        bool
+	holders         uint64
 }
 
 func modelColdCost(c sceneimport.ModelPreparationCost) (uint64, error) {
@@ -141,6 +142,13 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		if e != nil {
 			return e
 		}
+		var decodeWorkspace uint64
+		for _, texture := range prepared.Scene.Textures {
+			decodeWorkspace = max(decodeWorkspace, texture.ModelJPEGDecodeWorkspace())
+		}
+		if e = counter.add(decodeWorkspace); e != nil {
+			return e
+		}
 		for _, v := range rows {
 			if e = counter.own(v.identity, v.bytes); e != nil {
 				return e
@@ -168,6 +176,7 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		c.runtime.sceneCold[c] = rows
 		delete(c.runtime.coldCredits, c)
 		c.cost = sceneimport.ModelPreparationCost{}
+		c.decodeWorkspace = decodeWorkspace
 		c.held = true
 		return nil
 	})
@@ -202,6 +211,7 @@ func (c *modelColdCredit) release() {
 		delete(c.runtime.coldCredits, c)
 		delete(c.runtime.sceneCold, c)
 		c.cost = sceneimport.ModelPreparationCost{}
+		c.decodeWorkspace = 0
 		c.released = true
 		return nil
 	})

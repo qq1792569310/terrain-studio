@@ -1,9 +1,12 @@
 package sceneimport
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
+	"image"
+	"image/jpeg"
 	"kaijuengine.com/rendering"
 	"math"
 	"reflect"
@@ -97,6 +100,31 @@ func (g *resourceGame) SizeSource(name string) (uint64, string, error) {
 func r3ModelFiles() resourceMap {
 	return resourceMap{`models\tree.mdx`: r3SourceModel(), `a.blp`: fixtureMips(), `b.blp`: fixtureMips(), `c.blp`: fixtureMips()}
 }
+
+// 独立构造三个白色JPEG级；第二级较大，按BLP尺寸裁到32×32。
+func fixtureR86pModelJPEG(t *testing.T) []byte {
+	t.Helper()
+	data := make([]byte, 160)
+	copy(data, "BLP1")
+	binary.LittleEndian.PutUint32(data[12:], 64)
+	binary.LittleEndian.PutUint32(data[16:], 64)
+	binary.LittleEndian.PutUint32(data[24:], 1)
+	for level, size := range []int{64, 128, 16} {
+		picture := image.NewGray(image.Rect(0, 0, size, size))
+		for n := range picture.Pix {
+			picture.Pix[n] = 255
+		}
+		var encoded bytes.Buffer
+		if err := jpeg.Encode(&encoded, picture, &jpeg.Options{Quality: 100}); err != nil {
+			t.Fatal(err)
+		}
+		binary.LittleEndian.PutUint32(data[28+level*4:], uint32(len(data)))
+		binary.LittleEndian.PutUint32(data[92+level*4:], uint32(encoded.Len()))
+		data = append(data, encoded.Bytes()...)
+	}
+	return data
+}
+
 func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *testing.T) {
 	i, g := r3Importer(r3ModelFiles())
 	p := Profile{Path: `Models\Tree.MDX`, Variation: 0}
@@ -134,6 +162,54 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 	if g.reads != reads {
 		t.Fatal("热对象转换读取资源")
 	}
+	t.Run("模型JPEG保留原编码与原内容键", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		const pixelBytes = (64*64 + 32*32 + 16*16) * 4
+		if len(raw) >= pixelBytes {
+			t.Fatal("夹具没有进入编码经济分支", len(raw))
+		}
+		padded := make([]byte, pixelBytes)
+		copy(padded, raw)
+		files := r3ModelFiles()
+		files["a.blp"], files["b.blp"], files["c.blp"] = raw, padded, raw
+		candidate, _ := r3Importer(files)
+		profile := Profile{Path: `Models\Tree.MDX`}
+		asset, e := candidate.model(&profile)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if len(candidate.textures) != 1 || len(asset.Textures) != 3 || asset.Textures[0].Texture != asset.Textures[1].Texture || asset.Textures[0].SourceKey == asset.Textures[1].SourceKey {
+			t.Fatal("同像素来源未复用内容键或混淆逻辑来源", asset.Textures)
+		}
+		deferred := candidate.textures[asset.Textures[0].Texture]
+		id, encodedBytes := deferred.ModelJPEGAllocation()
+		if id == nil || encodedBytes < uint64(len(raw)) || deferred.ModelJPEGDecodeWorkspace() == 0 || len(deferred.Levels) != 3 {
+			t.Fatal("经济JPEG未保留真实编码源", encodedBytes, deferred.Levels)
+		}
+		for n, size := range []uint32{64, 32, 16} {
+			if deferred.Levels[n].Width != size || deferred.Levels[n].Height != size || len(deferred.Levels[n].Pixels) != 0 {
+				t.Fatal("编码源丢失原级描述或继续持像素", n, deferred.Levels[n])
+			}
+		}
+		eagerFiles := r3ModelFiles()
+		eagerFiles["a.blp"], eagerFiles["b.blp"], eagerFiles["c.blp"] = padded, padded, padded
+		eager, _ := r3Importer(eagerFiles)
+		eagerProfile := Profile{Path: `Models\Tree.MDX`}
+		baseline, e := eager.model(&eagerProfile)
+		if e != nil || baseline.Key != asset.Key || baseline.Textures[0].Texture != asset.Textures[0].Texture {
+			t.Fatal("压缩来源改变旧模型或完整像素键", e)
+		}
+		original := eager.textures[baseline.Textures[0].Texture]
+		if originalID, _ := original.ModelJPEGAllocation(); originalID != nil {
+			t.Fatal("编码等于像素仍进入压缩分支")
+		}
+		for n, size := range []int{64, 32, 16} {
+			want := bytes.Repeat([]byte{255, 255, 255, 255}, size*size)
+			if !bytes.Equal(original.Levels[n].Pixels, want) {
+				t.Fatal("夹具原级不等于独立固定白色", n)
+			}
+		}
+	})
 }
 func TestR3SceneImportLogicalSourcesKeepEncounterOrderAndRecoverCatalog(t *testing.T) {
 	files := r3ModelFiles()
@@ -246,6 +322,25 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	if _, _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.tga" || mapSource.sizeCalls != 1 || mapSource.readCalls != 1 || game.reads != 0 {
 		t.Fatal("坏地图覆盖被客户端掩盖", err)
 	}
+	t.Run("坏JPEG与不经济JPEG保原分派", func(t *testing.T) {
+		tiny := fixtureJPEGRepeatedOnePixelMips(t)
+		loader, _ := r3Importer(resourceMap{"tiny.blp": tiny})
+		key, _, substitution, e := loader.classicTexture("tiny.blp", 0, 2, 0)
+		if e != nil || substitution.Feature != "" {
+			t.Fatal("合法小JPEG被替代", substitution, e)
+		}
+		if id, _ := loader.textures[key].ModelJPEGAllocation(); id != nil || len(loader.textures[key].Levels[0].Pixels) == 0 {
+			t.Fatal("不经济JPEG没有保原像素")
+		}
+		broken := fixtureR86pModelJPEG(t)
+		offset := binary.LittleEndian.Uint32(broken[28:])
+		broken[offset] = 0
+		loader, _ = r3Importer(resourceMap{"bad.blp": broken})
+		key, _, substitution, e = loader.classicTexture("bad.blp", 0, 2, 0)
+		if e != nil || substitution.Feature != "模型贴图坏读替代" || len(loader.textures[key].Levels) != 1 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) {
+			t.Fatal("坏JPEG未保原白替代", substitution, e)
+		}
+	})
 }
 func r3ColorMods(t *testing.T, entries []obj.Entry, leveled bool) *obj.Table {
 	t.Helper()

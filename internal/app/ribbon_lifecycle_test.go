@@ -1,10 +1,15 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
+	"image"
+	"image/jpeg"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 	"testing"
 	"time"
@@ -91,6 +96,132 @@ func TestR16ControllerRibbonPauseHiddenFailureAndFrozenBundle(t *testing.T) {
 	}
 }
 func TestR16ControllerRibbonCrossDocOwnersAndWarmRecovery(t *testing.T) {
+	t.Run("JPEG源与场景最大解码信用", func(t *testing.T) {
+		ctx := context.Background()
+		owner := r16AppOwner(t, &r16AppTicks{})
+		prepared := r16AppPrepared(t, "jpeg-credit", false, false, true, false)
+		picture := image.NewGray(image.Rect(0, 0, 1, 1))
+		for n := range picture.Pix {
+			picture.Pix[n] = 255
+		}
+		var jpegBody bytes.Buffer
+		if err := jpeg.Encode(&jpegBody, picture, &jpeg.Options{Quality: 100}); err != nil {
+			t.Fatal(err)
+		}
+		raw := make([]byte, 160)
+		copy(raw, "BLP1")
+		binary.LittleEndian.PutUint32(raw[12:], 1)
+		binary.LittleEndian.PutUint32(raw[16:], 1)
+		binary.LittleEndian.PutUint32(raw[24:], 1)
+		binary.LittleEndian.PutUint32(raw[28:], 160)
+		binary.LittleEndian.PutUint32(raw[92:], uint32(jpegBody.Len()))
+		raw = append(raw, jpegBody.Bytes()...)
+		decoded, err := blp.DecodeNativeMip(raw, 0)
+		if err != nil || !bytes.Equal(decoded.Pix, []byte{255, 255, 255, 255}) {
+			t.Fatal("信用夹具不是已验证的白色JPEG", err)
+		}
+		source := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], raw, 4096)
+		other := render.TakeModelJPEGTexture(prepared.Scene.Textures[0], bytes.Clone(raw), 2048)
+		other.Key[0] ^= 1
+		prepared.Scene.Textures = []render.TextureAsset{source, other}
+		id, sourceBytes := source.ModelJPEGAllocation()
+		counter := &effectColdCounter{}
+		if err = counter.record(effectColdRecord{textures: []render.TextureAsset{source, source}}); err != nil || counter.allocations[id] != sourceBytes || len(counter.allocations) != 3 {
+			t.Fatal("共享编码源未按实际owner计一次", err, counter.allocations[id], sourceBytes)
+		}
+		active := &effectColdCounter{}
+		textures := map[render.AssetKey]render.TextureAsset{source.Key: source}
+		if err = active.asset(prepared.Scene.Models[0], nil, textures); err != nil || active.allocations[id] != sourceBytes {
+			t.Fatal("活动FX未计JPEG编码源", err)
+		}
+		activeBytes := active.bytes
+		if err = active.asset(prepared.Scene.Models[0], nil, textures); err != nil || active.bytes != activeBytes {
+			t.Fatal("活动FX重复计同一个编码源", err)
+		}
+		coldBytes := func() uint64 {
+			t.Helper()
+			var result uint64
+			if e := owner.run(ctx, func() error {
+				quoted, e := owner.currentColdCounter()
+				if e == nil {
+					result = quoted.bytes
+				}
+				return e
+			}); e != nil {
+				t.Fatal(e)
+			}
+			return result
+		}
+		base := *prepared
+		base.Scene = prepared.Scene
+		base.Scene.Textures = nil
+		baseline, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal("无法建立空来源信用", err)
+		}
+		if err = baseline.keep(&base); err != nil {
+			t.Fatal(err)
+		}
+		directoryBytes := coldBytes()
+		baseline.release()
+		baseline.release()
+		first, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = first.keep(prepared); err != nil {
+			t.Fatal(err)
+		}
+		pending, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		remaining := effectColdLimit - directoryBytes - 4096
+		if err = pending.Set(sceneimport.ModelPreparationCost{WorkspaceBytes: remaining}); err != nil {
+			t.Fatal("旧scene和新准备的恰好信用被拒", err)
+		}
+		if err = pending.Set(sceneimport.ModelPreparationCost{WorkspaceBytes: remaining + 1}); err == nil {
+			t.Fatal("后台准备未计旧scene解码预留")
+		}
+		pending.release()
+		second, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal("第二场景信用未接纳", err)
+		}
+		if err = second.keep(prepared); err != nil {
+			t.Fatal("第二场景信用未接纳", err)
+		}
+		if got := coldBytes(); got != 2*(directoryBytes+4096) {
+			t.Fatal("同场景未取最大值或跨场景预留未分开", got)
+		}
+		first.release()
+		if got := coldBytes(); got != 2*(directoryBytes+4096) {
+			t.Fatal("安装者退出过早归还scene信用", got)
+		}
+		first.release()
+		if got := coldBytes(); got != directoryBytes+4096 {
+			t.Fatal("关闭首scene没有只归还自己的预留", got)
+		}
+		second.release()
+		second.release()
+		if got := coldBytes(); got != 0 {
+			t.Fatal("最后scene关闭未归还信用", got)
+		}
+		tooLarge := *prepared
+		tooLarge.Scene = prepared.Scene
+		tooLarge.Scene.Textures = []render.TextureAsset{render.TakeModelJPEGTexture(prepared.Scene.Textures[0], bytes.Clone(raw), effectColdLimit+1)}
+		rejected, err := owner.newModelColdCredit(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = rejected.keep(&tooLarge); err == nil || rejected.held || rejected.decodeWorkspace != 0 || len(owner.sceneCold) != 0 {
+			t.Fatal("过额解码预留发布了scene信用", err)
+		}
+		rejected.release()
+		if err = owner.Close(); err != nil {
+			t.Fatal(err)
+		}
+	})
 	ctx := context.Background()
 	ticks := &r16AppTicks{}
 	r := r16AppOwner(t, ticks)

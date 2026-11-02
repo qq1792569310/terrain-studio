@@ -1,6 +1,7 @@
 package cliff
 
 import (
+	"errors"
 	"runtime"
 	"testing"
 	"unsafe"
@@ -140,6 +141,157 @@ func TestR87cMemoryUnionMatchesMapWalk(t *testing.T) {
 			t.Fatal("联合量测少付一字节仍通过", i, owned, live)
 		}
 	}
+	r86pCheckScheduleMemoryTally(t, a, b, small)
 	runtime.KeepAlive(bodies)
 	runtime.KeepAlive(shared)
+}
+
+func r86pCheckScheduleMemoryTally(t *testing.T, before, next, borrowed *State) {
+	t.Helper()
+	oldBefore, oldNext, oldBorrowed := before.memory, next.memory, borrowed.memory
+	stop := errors.New("受控增量目录信用不足")
+	var peak uint64
+	run := func(limit uint64, verify bool) (scheduleMemoryTally, error) {
+		var meter scheduleMemoryTally
+		var current *State
+		var held []*State
+		check := func(workspace uint64) error {
+			peak = max(peak, workspace)
+			if workspace > limit {
+				return stop
+			}
+			return nil
+		}
+		assert := func() {
+			if !verify {
+				return
+			}
+			t.Helper()
+			states := append([]*State{current}, held...)
+			wantOwned := r87cUnionOracle([]*State{current}, nil)
+			wantLive := r87cUnionOracle(states, []*State{before})
+			if meter.owned != wantOwned || meter.live != wantLive {
+				t.Fatal("增减票据的单根或排除旧根并集不同", meter.owned, wantOwned, meter.live, wantLive)
+			}
+			seen := map[*memoryReceipt]bool{}
+			var entries, roots uint64
+			var walk func(*memoryReceipt)
+			walk = func(r *memoryReceipt) {
+				if r == nil || seen[r] {
+					return
+				}
+				seen[r] = true
+				entries += uint64(len(r.allocations)) + 1
+				for _, c := range r.children {
+					walk(c)
+				}
+			}
+			for _, s := range append(states, before) {
+				if s != nil {
+					roots++
+					walk(s.memory.receipt)
+				}
+			}
+			if meter.entries != entries || meter.roots != roots || meter.receiptCount != len(seen) {
+				t.Fatal("活票据目录包含退役根或丢重复根引用", meter.entries, entries, meter.roots, roots, meter.receiptCount, len(seen))
+			}
+			for _, slot := range meter.receipts {
+				if slot.receipt != nil && !seen[slot.receipt] {
+					t.Fatal("目录仍钉住已归还的票据")
+				}
+			}
+			if quote := memoryUnionWorkspace(states, []*State{before}); meter.finalWorkspace() < quote {
+				t.Fatal("最终独立并集报价上界不足", meter.finalWorkspace(), quote)
+			}
+		}
+		r := scheduleMemoryRootOf(before)
+		if e := meter.retainRoot(r, scheduleMemoryBefore, check); e != nil {
+			return meter, e
+		}
+		meter.before = r
+		setCurrent := func(s *State) error {
+			if e := meter.setCurrent(s, check); e != nil {
+				return e
+			}
+			current = s
+			assert()
+			return nil
+		}
+		if e := setCurrent(next); e != nil {
+			return meter, e
+		}
+		// 同一个冻结根重复检查不申请目录，也不重走共享分支。
+		if e := meter.setCurrent(next, func(uint64) error { return stop }); e != nil {
+			t.Fatal("相同当前根仍重新分配工作区", e)
+		}
+		for _, s := range []*State{next, next, borrowed, nil} {
+			if e := meter.retainRoot(scheduleMemoryRootOf(s), scheduleMemoryHeld, check); e != nil {
+				return meter, e
+			}
+			held = append(held, s)
+			assert()
+		}
+		if e := setCurrent(before); e != nil {
+			return meter, e
+		}
+		meter.releaseRoot(scheduleMemoryRootOf(held[0]), scheduleMemoryHeld)
+		held = held[1:]
+		assert()
+		meter.releaseRoot(scheduleMemoryRootOf(borrowed), scheduleMemoryHeld)
+		held = []*State{next, nil}
+		assert()
+		if e := setCurrent(borrowed); e != nil {
+			return meter, e
+		}
+		meter.releaseRoot(scheduleMemoryRootOf(next), scheduleMemoryHeld)
+		held = nil
+		assert()
+		// 当前State可原址换memory；退旧根必须用先前保存的真实receipt。
+		mutable := borrowed.Clone()
+		if e := setCurrent(mutable); e != nil {
+			return meter, e
+		}
+		mutable.memory = next.memory
+		if e := setCurrent(mutable); e != nil {
+			return meter, e
+		}
+		if e := setCurrent(next); e != nil {
+			return meter, e
+		}
+		if e := setCurrent(nil); e != nil {
+			return meter, e
+		}
+		meter.releaseRoot(meter.before, scheduleMemoryBefore)
+		meter.before = scheduleMemoryRoot{}
+		if verify {
+			if meter.roots != 0 || meter.entries != 0 || meter.owned != 0 || meter.live != 0 || meter.receiptCount != 0 || meter.allocationCount != 0 {
+				t.Fatal("最后一个根退出后仍保活或收费", meter.roots, meter.entries, meter.owned, meter.live, meter.receiptCount, meter.allocationCount)
+			}
+			for _, slot := range meter.receipts {
+				if slot != (scheduleReceiptSlot{}) {
+					t.Fatal("退役票据指针未清空")
+				}
+			}
+			for _, slot := range meter.allocations {
+				if slot != (scheduleAllocationSlot{}) {
+					t.Fatal("退役分配身份未清空")
+				}
+			}
+		}
+		return meter, nil
+	}
+	if _, e := run(^uint64(0), true); e != nil {
+		t.Fatal(e)
+	}
+	limit := peak - 1
+	if meter, e := run(limit, false); !errors.Is(e, stop) || meter.workspace() > limit {
+		t.Fatal("少付一字节仍创建增长目录", e, meter.workspace(), limit)
+	}
+	var empty scheduleMemoryTally
+	if e := empty.setCurrent(next, func(uint64) error { return stop }); !errors.Is(e, stop) || len(empty.receipts) != 0 || len(empty.allocations) != 0 || empty.roots != 0 {
+		t.Fatal("首次分配前拒绝没有保空目录", e)
+	}
+	if before.memory != oldBefore || next.memory != oldNext || borrowed.memory != oldBorrowed {
+		t.Fatal("目录拒绝或切根改写冻结源")
+	}
 }

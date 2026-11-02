@@ -4,6 +4,7 @@ package render
 import (
 	"errors"
 	"time"
+	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -138,6 +139,40 @@ type TextureAsset struct {
 	// 经典模型显式消费最终Gx标志；地表和shade仍走各自原profile。
 	ModelSampler       bool
 	NativeSamplerFlags uint32
+	modelJPEG          *modelJPEGSource
+}
+
+type modelJPEGSource struct {
+	encoded         []byte
+	decodeWorkspace uint64
+}
+
+// TakeModelJPEGTexture 接收已完整解码验证并计算原 Key 的模型 BLP1 JPEG。
+// 调用后 encoded 的所有别名均只读；新描述符不修改原 Levels 或像素。
+func TakeModelJPEGTexture(asset TextureAsset, encoded []byte, decodeWorkspace uint64) TextureAsset {
+	levels := make([]rendering.TextureMipRGBA, len(asset.Levels))
+	for i, level := range asset.Levels {
+		levels[i] = rendering.TextureMipRGBA{Width: level.Width, Height: level.Height}
+	}
+	asset.Levels = levels
+	asset.modelJPEG = &modelJPEGSource{encoded: encoded, decodeWorkspace: decodeWorkspace}
+	return asset
+}
+
+// ModelJPEGAllocation 返回编码源的身份和实际持有字节，不暴露可写正文。
+func (asset TextureAsset) ModelJPEGAllocation() (identity any, bytes uint64) {
+	if asset.modelJPEG == nil {
+		return nil, 0
+	}
+	return asset.modelJPEG, uint64(unsafe.Sizeof(modelJPEGSource{})) + uint64(cap(asset.modelJPEG.encoded))
+}
+
+// ModelJPEGDecodeWorkspace 返回该源预留的解码工作区字节。
+func (asset TextureAsset) ModelJPEGDecodeWorkspace() uint64 {
+	if asset.modelJPEG == nil {
+		return 0
+	}
+	return asset.modelJPEG.decodeWorkspace
 }
 
 // WeatherTextureBinding 是同一次资源准备所拥有的原级纹理；质量与出生倍率分开。
@@ -523,8 +558,8 @@ type InitialScene struct {
 	Sky *SkySource
 }
 
-// TakeSceneModelTextures 移交纹理目录、各级描述符和像素正文的只读所有权。
-// 调用后，调用方及其所有别名均不得修改这些目录、描述符或像素；它们仍可用于只读恢复。
+// TakeSceneModelTextures 移交纹理目录、各级描述符和像素或 JPEG 编码正文的只读所有权。
+// 调用后，调用方及其所有别名均不得修改这些目录、描述符或正文；它们仍可用于只读恢复。
 // 未调用此函数的场景保持 Open 时复制纹理正文的原有隔离语义。
 func TakeSceneModelTextures(scene InitialScene) InitialScene {
 	scene.modelTexturesTaken = true

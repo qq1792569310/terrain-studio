@@ -85,6 +85,7 @@ func r11ScheduleScaleReference(t *testing.T) {
 			if calls != tc.count || len(p.Rebuilt) != tc.count || len(p.Executions) != 0 || p.After.Tick != 1 || p.After.ResidentCount != uint32(tc.count) || p.PeakBytes > 24<<20 {
 				t.Fatal("全域逐块/峰值/同步消费错误", p.After, calls, p.PeakBytes)
 			}
+			r86kScheduleSealAndRetained(t, cold, p)
 			for i := 0; i < 3; i++ {
 				before := p.Next
 				info := before.Info()
@@ -107,6 +108,7 @@ func r11ScheduleScaleReference(t *testing.T) {
 				if before.Info() != info || !reflect.DeepEqual(before.ScheduleChunks(), chunks) {
 					t.Fatal("clean写穿旧CP")
 				}
+				r86kScheduleSealAndRetained(t, before, q)
 				p = q
 			}
 			if cold.Info() != old || !reflect.DeepEqual(cold.ScheduleChunks(), oldChunks) {

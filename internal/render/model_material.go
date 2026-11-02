@@ -9,6 +9,7 @@ import (
 
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_types"
+	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -170,8 +171,8 @@ func modelTextureOptions(t TextureAsset) ([]rendering.TextureMipRGBA, rendering.
 	return levels, o, nil
 }
 
-// 与 FW 冷登记校验相同，只检查实际选中的级，不复制像素或描述符。
-func validateModelTextureLevels(levels []rendering.TextureMipRGBA, options rendering.TextureSamplerOptions) error {
+// 与 FW 冷登记校验相同，只检查实际选中的级；已验证的 JPEG 源仅检查描述符。
+func validateModelTextureLevels(levels []rendering.TextureMipRGBA, options rendering.TextureSamplerOptions, encoded bool) error {
 	if len(levels) == 0 {
 		return errors.New("texture mip chain: no supplied levels")
 	}
@@ -194,11 +195,28 @@ func validateModelTextureLevels(levels []rendering.TextureMipRGBA, options rende
 			return fmt.Errorf("texture mip chain: level %d dimensions are %dx%d, expected %dx%d", i, level.Width, level.Height, w, h)
 		}
 		n := uint64(w) * uint64(h) * 4
-		if n > maxBytes || n != uint64(len(level.Pixels)) || total > maxBytes-n {
+		if n > maxBytes || (!encoded && n != uint64(len(level.Pixels))) || total > maxBytes-n {
 			return fmt.Errorf("texture mip chain: level %d RGBA byte length is invalid", i)
 		}
 		total += n
 		w, h = max(w/2, 1), max(h/2, 1)
 	}
 	return nil
+}
+
+// 原始 JPEG 已在导入时完整验证；按采样设置只解码本次登记会使用的级。
+func decodeModelJPEGLevels(asset TextureAsset, levels []rendering.TextureMipRGBA) ([]rendering.TextureMipRGBA, error) {
+	if asset.modelJPEG == nil {
+		return levels, nil
+	}
+	decoded := make([]rendering.TextureMipRGBA, len(levels))
+	for i, level := range levels {
+		image, err := blp.DecodeNativeMip(asset.modelJPEG.encoded, i)
+		if err != nil {
+			return nil, fmt.Errorf("模型 JPEG 第 %d 级解码：%w", i, err)
+		}
+		decoded[i] = level
+		decoded[i].Pixels = image.Pix
+	}
+	return decoded, nil
 }

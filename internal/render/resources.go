@@ -248,6 +248,10 @@ func (r *Renderer) sceneTexture(key AssetKey) (rendering.SceneResourceRef, error
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}
+	levels, err = decodeModelJPEGLevels(asset, levels)
+	if err != nil {
+		return rendering.SceneResourceRef{}, err
+	}
 	ref, err = r.resources.CreateTexture(fmt.Sprintf("v3/texture/%x", key), levels, options)
 	if err != nil {
 		return rendering.SceneResourceRef{}, err

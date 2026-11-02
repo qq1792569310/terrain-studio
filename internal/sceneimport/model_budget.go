@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/blp"
@@ -209,6 +210,41 @@ func (b *modelPreparationBudget) hold(kind string, n uint64) (func(), error) {
 }
 func (b *modelPreparationBudget) restore(c ModelPreparationCost) { _ = b.set(c) }
 
+// 编码正文移交时把原读取额度原子转入候选工作区，避免重复扣同一正文。
+type modelEncodedLease struct {
+	bank    *modelPreparationBudget
+	bytes   uint64
+	release func()
+}
+
+func (h *modelEncodedLease) close() {
+	if h.release != nil {
+		release := h.release
+		h.release = nil
+		release()
+	}
+}
+
+func (h *modelEncodedLease) transfer(stage *modelPreparationStage, bytes uint64) error {
+	c := h.bank.cost
+	c.EncodedBytes -= h.bytes
+	var err error
+	c.WorkspaceBytes, err = modelSum(c.WorkspaceBytes, bytes)
+	if err != nil {
+		return err
+	}
+	held, err := modelSum(stage.held, bytes)
+	if err != nil {
+		return err
+	}
+	if err = h.bank.set(c); err != nil {
+		return err
+	}
+	h.release = nil
+	stage.held = held
+	return nil
+}
+
 // DNC沿现冷信用把预扣workspace原子转为实际唯一分配，不另建配额。
 func (i *importer) billDNC(roots []mdx.DNCBudgetRoot, workspace uint64, additions map[any]uint64) error {
 	b := i.modelBank()
@@ -313,6 +349,14 @@ func (i *importer) modelRead(name string) ([]byte, func(), error) {
 		i.modelStage.sources[actual.Path] = actual
 	}
 	return data, release, nil
+}
+
+func (i *importer) modelReadLease(name string) ([]byte, *modelEncodedLease, error) {
+	data, release, err := i.modelRead(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	return data, &modelEncodedLease{bank: i.modelBank(), bytes: uint64(len(data)), release: release}, nil
 }
 
 // 岸浪模型候选需明确区分真实缺席和失败查询，不借布尔Has或纹理回退语义。
@@ -516,6 +560,9 @@ func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 			if !ok {
 				return errors.New("模型固定资源缺实际纹理正文")
 			}
+			if id, bytes := t.ModelJPEGAllocation(); id != nil {
+				additions[id] = bytes
+			}
 			if p := unsafe.SliceData(t.Levels); p != nil && cap(t.Levels) != 0 {
 				additions[p] = uint64(cap(t.Levels)) * uint64(unsafe.Sizeof(t.Levels[0]))
 			}
@@ -691,6 +738,38 @@ func (i *importer) billUnitItemCatalog(catalog *UnitItemCatalog) error {
 
 // 报价沿实际decoder分配域：较大JPEG再crop，不能只看BLP DIB尺寸。
 type modelTextureQuote struct{ Retained, Workspace uint64 }
+
+// 首用仅解实选原级；此前级的像素仍存活，本级沿原报价计解码峰值。
+func modelJPEGWorkspace(name string, raw []byte, levels []rendering.TextureMipRGBA, flags uint32) (uint64, error) {
+	selected := len(levels)
+	if selected == 0 {
+		return 0, errors.New("模型JPEG没有原级")
+	}
+	if flags&3 <= 1 || flags&16 != 0 {
+		selected = 1
+	}
+	descriptors, err := modelMul(uint64(selected), uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})))
+	if err != nil {
+		return 0, err
+	}
+	var held, peak uint64
+	for level := 0; level < selected; level++ {
+		q, e := modelTextureHeaderQuote(name, raw, level)
+		if e != nil {
+			return 0, e
+		}
+		current, e := modelSum(descriptors, held, q.Retained, q.Workspace, 256)
+		if e != nil {
+			return 0, e
+		}
+		peak = max(peak, current)
+		held, e = modelSum(held, q.Retained)
+		if e != nil {
+			return 0, e
+		}
+	}
+	return peak, nil
+}
 
 func modelJPEGQuote(header, scan []byte) (uint64, uint64, error) {
 	// 顺序解析两段，避免为预读SOF先拼整份JPEG。

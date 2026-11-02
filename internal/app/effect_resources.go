@@ -157,6 +157,16 @@ func (c *effectColdCounter) record(record effectColdRecord) error {
 		}
 	}
 	for _, texture := range record.textures {
+		if id, bytes := texture.ModelJPEGAllocation(); id != nil {
+			if err := c.own(id, bytes); err != nil {
+				return err
+			}
+			if p := unsafe.SliceData(texture.Levels); p != nil && cap(texture.Levels) != 0 {
+				if err := c.own(p, uint64(cap(texture.Levels))*uint64(unsafe.Sizeof(texture.Levels[0]))); err != nil {
+					return err
+				}
+			}
+		}
 		for _, level := range texture.Levels {
 			pointer := unsafe.SliceData(level.Pixels)
 			if pointer != nil && cap(level.Pixels) != 0 {
@@ -180,6 +190,11 @@ func (c *effectColdCounter) asset(asset render.ModelAsset, definition *mdx.PRE2D
 		texture, ok := textures[key]
 		if !ok {
 			return errors.New("冷模型绑定缺少实际纹理正文")
+		}
+		if id, bytes := texture.ModelJPEGAllocation(); id != nil {
+			if e := c.own(id, bytes); e != nil {
+				return e
+			}
 		}
 		if p := unsafe.SliceData(texture.Levels); p != nil && cap(texture.Levels) != 0 {
 			if e := c.own(p, uint64(cap(texture.Levels))*uint64(unsafe.Sizeof(texture.Levels[0]))); e != nil {
@@ -246,7 +261,10 @@ func (r *ProcessRuntime) currentColdCounter() (*effectColdCounter, error) {
 		return nil, e
 	}
 	c := &effectColdCounter{allocations: make(map[any]uint64, int(entries))}
-	for _, rows := range r.sceneCold {
+	for credit, rows := range r.sceneCold {
+		if err := c.add(credit.decodeWorkspace); err != nil {
+			return nil, err
+		}
 		for _, v := range rows {
 			if err := c.own(v.identity, v.bytes); err != nil {
 				return nil, err

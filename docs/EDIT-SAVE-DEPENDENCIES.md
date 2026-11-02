@@ -57,6 +57,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86o](R86o-MEMORY-LOAD-PLAN.md)仅在三个Prepare各自完整成功尾部以TakeSceneModelTextures移交纹理目录／mip／像素全部旧别名为只读；普通Open保原复制隔离。renderer原目录独立持有可信模型asset到首用成功或自身Close，值清零仍保key，不借当前Prepared作保活凭证，不新增C信用字段或sceneCold整源引用。完整来源／逻辑mip及原selected-mip冷校验保留，首次FW登记错误由Open移至首用帧，沿现RecoverRequired=true／同Doc恢复，成功有效ref才进binding／packet；旧flight／lease／退休和源资源继续真实保活。作者、时钟、历史、Save写集与原包保护不变，不删mip／效果、不改FW或frame／completion。
 
+[R86p](R86p-LOAD-MEMORY-PLAN.md)仅经济BLP1-JPEG模型候选在完整冷解／旧Key与全sampler确定后保私有不可变编码源，逻辑mip尺寸／顺序保留；首绑定decode实选原级，不路径重读／降画质／丢mip，坏源白替代与其它格式／天空RGBA仍原路。源getter只供身份／真实bytes／decode额度；正文计量只替换原tracked域，逐场景max解码额度沿每个cold credit在keep前预付、持至最后Close，旧新owner与暖恢复共同计，不冒物理驻留或扩大纯Classic正文接纳域。单次M增减计量保before／current／真实held、Owned与exclude-before live、少付拒绝及最终Retained独立量测，不跨M或改State／Plan。作者、时钟、历史、原包保护与Save写集保持，原图Save0；首用错误／旧flight／lease与退休沿R86o原链。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

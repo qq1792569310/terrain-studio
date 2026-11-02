@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -690,11 +691,11 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		base = base[:len(base)-len(ext)]
 	}
 	var data []byte
-	var releaseSource func()
+	var sourceLease *modelEncodedLease
 	var err error
 	actual := ""
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
-		data, releaseSource, err = i.modelRead(candidate)
+		data, sourceLease, err = i.modelReadLease(candidate)
 		if err == nil {
 			actual = candidate
 			break
@@ -706,7 +707,7 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if actual == "" {
 		return i.missingTexture(request, base, rawFlags, flags, replaceable)
 	}
-	defer releaseSource()
+	defer sourceLease.close()
 	levels, err := textureLevels(actual, data, i.modelStage)
 	var content textureContentError
 	if errors.As(err, &content) {
@@ -721,13 +722,53 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, err)
 	}
 	key := classicTextureIdentity(levels, flags)
-	if old, exists := i.textures[key]; exists {
-		for _, level := range levels {
-			i.modelStage.release(uint64(cap(level.Pixels)))
+	if _, exists := i.textures[key]; exists {
+		if i.modelStage != nil {
+			for _, level := range levels {
+				i.modelStage.release(uint64(cap(level.Pixels)))
+			}
 		}
-		levels = old.Levels
+	} else {
+		asset := render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
+		var rgbaBytes uint64
+		for _, level := range levels {
+			rgbaBytes += uint64(len(level.Pixels))
+		}
+		if strings.EqualFold(path.Ext(actual), ".blp") && string(data[:4]) == "BLP1" && binary.LittleEndian.Uint32(data[4:8]) != 1 && uint64(len(data)) < rgbaBytes {
+			workspace, e := modelJPEGWorkspace(actual, data, levels, flags)
+			if e != nil {
+				return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, e)
+			}
+			var sourceQuote uint64
+			if i.modelStage != nil {
+				descriptors, e := modelMul(uint64(len(levels)), uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})))
+				if e != nil {
+					return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+				}
+				sourceQuote, e = modelSum(uint64(cap(data)), descriptors, 256)
+				if e != nil {
+					return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+				}
+				if e = sourceLease.transfer(i.modelStage, sourceQuote); e != nil {
+					return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+				}
+			}
+			asset = render.TakeModelJPEGTexture(asset, data, workspace)
+			if i.modelStage != nil {
+				_, sourceBytes := asset.ModelJPEGAllocation()
+				descriptors := uint64(cap(asset.Levels)) * uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+				actualBytes, e := modelSum(sourceBytes, descriptors)
+				if e != nil {
+					return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+				}
+				i.modelStage.release(sourceQuote - actualBytes)
+				for _, level := range levels {
+					i.modelStage.release(uint64(cap(level.Pixels)))
+				}
+			}
+		}
+		i.textures[key] = asset
 	}
-	i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
 	source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
 	return key, source, textureSubstitution{}, nil
 }

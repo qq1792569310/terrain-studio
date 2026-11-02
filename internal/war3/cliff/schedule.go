@@ -710,6 +710,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	var borrowed *State
 	var liveBound uint64
 	var paidUnionWorkspace uint64
+	var memoryMeter scheduleMemoryTally
+	var pinnedMemory, borrowedMemory scheduleMemoryRoot
 	nativeCredit := scheduleNativeCredit{current: before.native}
 	var beforeNative [1]*water.NativePointView
 	beforeNative[0] = before.native
@@ -717,8 +719,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e != nil {
 		return SchedulePatch{}, e
 	}
-	sealM := func(s, stageBefore *State) error {
-		freezeOwned := freezeMemoryUpper(s)
+	checkMemoryWorkspace := func(workspace, freezeOwned uint64) error {
 		var heldMetadata uint64
 		if heldNative != nil {
 			_, heldMetadata = heldNative()
@@ -728,28 +729,36 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return e
 		}
 		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
-		check := func(workspace uint64) error {
-			if !scheduleScratchFits(cap, liveBound, nativeUpper, heldMetadata, meta, freezeOwned, workspace) {
-				return fault(CapacityExceeded, "schedule-freeze", "单根封存票据/目录分配前信用不足")
-			}
-			out.PeakBytes = max(out.PeakBytes, liveBound+nativeUpper+heldMetadata+meta+freezeOwned+workspace)
-			return nil
+		workspace = max(workspace, memoryMeter.workspace())
+		if !scheduleScratchFits(cap, liveBound, nativeUpper, heldMetadata, meta, freezeOwned, workspace) {
+			return fault(CapacityExceeded, "schedule-freeze", "单根封存票据/目录分配前信用不足")
+		}
+		out.PeakBytes = max(out.PeakBytes, liveBound+nativeUpper+heldMetadata+meta+freezeOwned+workspace)
+		return nil
+	}
+	sealM := func(s, stageBefore *State) error {
+		freezeOwned := freezeMemoryUpper(s)
+		check := func(workspace uint64) error { return checkMemoryWorkspace(workspace, freezeOwned) }
+		if e := check(0); e != nil {
+			return e
 		}
 		if stageBefore != nil {
-			if e := check(0); e != nil {
+			s.freezeScheduleStageMemory(stageBefore)
+		} else {
+			s.rebuildMemory()
+			if e := memoryMeter.setCurrent(s, check); e != nil {
 				return e
 			}
-			s.freezeScheduleStageMemory(stageBefore)
-		} else if e := s.sealWithWorkspace(check); e != nil {
-			return e
+			s.memory.owned = memoryMeter.owned
+			s.sealKeys()
 		}
 		// 新票据可随Stage继续存活；下次checkPeak再以实际并集重基。
 		liveBound += freezeOwned
 		return nil
 	}
 	var measured struct {
-		live, workspace, markerExtra, stateDir, entries uint64
-		heldPrefixCount, stateCount                     int
+		live, workspace, markerExtra, entries uint64
+		heldPrefixCount, stateCount           int
 	}
 	// 仅build的只读报价两步之间复用此精确根账；其余调用先完整checkPeak。
 	recheckPeak := func(extra, nativeRequested uint64) error {
@@ -759,7 +768,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if measured.workspace > cap || extra > cap-measured.workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
-		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + measured.workspace + heightWorkspace + measured.markerExtra + measured.stateDir
+		meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + measured.workspace + heightWorkspace + measured.markerExtra
 		if measured.live > cap || meta > cap-measured.live || extra > cap-measured.live-meta {
 			return fault(CapacityExceeded, "schedule-candidate", fmt.Sprintf("真实held阶段/候选与本阶段分配前上界超过预留：cap=%d live=%d meta=%d extra=%d workspace=%d markerExtra=%d nativeOwned=%d heldPrefixCount=%d stateCount=%d entries=%d unionSentinel=%t", cap, measured.live, meta, extra, measured.workspace, measured.markerExtra, nativeCredit.owned, measured.heldPrefixCount, measured.stateCount, measured.entries, measured.live == math.MaxUint64))
 		}
@@ -814,7 +823,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			if e != nil {
 				return e
 			}
-			baseMeta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+			baseMeta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + memoryMeter.workspace()
 			if !scheduleScratchFits(cap, liveBound, nativeCredit.owned, metadata, baseMeta, dir, table) {
 				return fault(CapacityExceeded, "schedule-marker", "前缀目录首次分配前超信用")
 			}
@@ -855,7 +864,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			}
 			nativeCredit.owned = owned - nativeBase
 			markerExtra = nativeCredit.owned + metadata
-			// 根目录和Many表只属上面的词法scratch；下个State目录窗口不再持有。
+			// Native根目录和Many表只属上面的词法scratch；M票据目录仍继续持有。
 			roots = nil
 		}
 		stateCount := 1 + len(out.Executions)
@@ -865,48 +874,46 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if borrowed != nil {
 			stateCount++
 		}
-		stateDir := uint64(stateCount) * 8
-		if !scheduleScratchFits(cap, liveBound, markerExtra, schedulePatchBytes(out), scheduleMetadataReserve(before), heightWorkspace, stateDir) {
-			return fault(CapacityExceeded, "schedule-marker", "State目录首次分配前超信用")
-		}
-		states := make([]*State, 1, stateCount)
-		states[0] = n
-		if pinned != nil {
-			states = append(states, pinned)
-		}
-		if borrowed != nil {
-			states = append(states, borrowed)
-		}
-		for _, step := range out.Executions {
-			states = append(states, step.Surface)
-		}
 		// 当前几何已由上一阶段信用构造；首次freeze只新增票据和schedule目录元数据。
-		pages := (uint64(n.layout.info.ChunkWidth)*uint64(n.layout.info.ChunkHeight) + 255) / 256
 		freezeOwned := freezeMemoryUpper(n)
-		freezeScratch, e := checkedAdd(memoryUnionWorkspace(states, []*State{before}), (pages*8+8)*16*64)
-		if e != nil {
-			return e
-		}
-		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + markerExtra + stateDir
+		freezeScratch := memoryMeter.workspace()
+		metaBefore := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + markerExtra
 		if liveBound > cap || metaBefore > cap-liveBound || freezeOwned > cap-liveBound-metaBefore || freezeScratch > cap-liveBound-metaBefore-freezeOwned {
 			return fault(CapacityExceeded, "schedule-freeze", fmt.Sprintf("票据/目录freeze首次分配前信用不足：cap=%d live=%d meta=%d reserve=%d markerExtra=%d freezeOwned=%d freezeScratch=%d actions=%d", cap, liveBound, metaBefore, scheduleMetadataReserve(before), markerExtra, freezeOwned, freezeScratch, len(out.Actions)))
 		}
 		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+freezeScratch)
 		n.rebuildMemory()
-		exclude := []*State{before}
-		receipts, entries := memoryUnionReceipts(states, exclude)
-		workspace := scheduleMemoryUnionQuote(entries, uint64(len(receipts.slots)), len(states))
-		if !scheduleScratchFits(cap, liveBound, metaBefore, freezeOwned, workspace) {
-			return fault(CapacityExceeded, "schedule-freeze", "联合量测目录分配前信用不足")
+		check := func(workspace uint64) error {
+			if !scheduleScratchFits(cap, liveBound, metaBefore, freezeOwned, workspace) {
+				return fault(CapacityExceeded, "schedule-freeze", "增量量测目录分配前信用不足")
+			}
+			out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+workspace)
+			return nil
 		}
-		out.PeakBytes = max(out.PeakBytes, liveBound+metaBefore+freezeOwned+workspace)
+		if memoryMeter.before.state == nil {
+			r := scheduleMemoryRootOf(before)
+			if e := memoryMeter.retainRoot(r, scheduleMemoryBefore, check); e != nil {
+				return e
+			}
+			memoryMeter.before = r
+		}
+		if e := memoryMeter.setCurrent(n, check); e != nil {
+			return e
+		}
+		if r := scheduleMemoryRootOf(borrowed); r != borrowedMemory {
+			if e := memoryMeter.retainRoot(r, scheduleMemoryHeld, check); e != nil {
+				return e
+			}
+			memoryMeter.releaseRoot(borrowedMemory, scheduleMemoryHeld)
+			borrowedMemory = r
+		}
+		workspace := memoryMeter.workspace()
 		if workspace > cap || extra > cap-workspace {
 			return fault(CapacityExceeded, "schedule-candidate", "并集目录/阶段分配前信用不足")
 		}
-		owned, live := scheduleMemoryUnionWithReceipts(states, before, receipts, entries, workspace)
-		n.memory.owned = owned
-		measured.live = live
-		measured.workspace, measured.markerExtra, measured.stateDir, measured.entries = workspace, markerExtra, stateDir, entries
+		n.memory.owned = memoryMeter.owned
+		measured.live = memoryMeter.live
+		measured.workspace, measured.markerExtra, measured.entries = workspace, markerExtra, memoryMeter.entries+memoryMeter.roots
 		measured.heldPrefixCount, measured.stateCount = heldPrefixCount, stateCount
 		return recheckPeak(extra, nativeRequested)
 	}
@@ -927,7 +934,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			if e != nil {
 				return ScheduleExecution{}, e
 			}
-			meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace
+			meta := schedulePatchBytes(out) + scheduleMetadataReserve(before) + heightWorkspace + memoryMeter.workspace()
 			freezeOwned = freezeMemoryUpper(n)
 			fast = len(heldNativeRoots) == 0 && scheduleScratchFits(cap, liveBound, nativeUpper, heldMetadata, meta, stageHead, freezeOwned)
 			if fast {
@@ -969,12 +976,22 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if e != nil {
 			return e
 		}
+		if !collect && consume == nil {
+			return nil
+		}
+		retained := scheduleMemoryRootOf(step.Surface)
+		if e := memoryMeter.retainRoot(retained, scheduleMemoryHeld, func(workspace uint64) error { return checkMemoryWorkspace(workspace, 0) }); e != nil {
+			return e
+		}
 		if collect {
 			out.Executions = append(out.Executions, step)
-		} else if consume != nil {
+		} else {
 			if e := consume(step); e != nil {
+				memoryMeter.releaseRoot(retained, scheduleMemoryHeld)
 				return e
 			}
+			memoryMeter.releaseRoot(pinnedMemory, scheduleMemoryHeld)
+			pinnedMemory = retained
 			pinned = step.Surface
 		}
 		return nil
@@ -1167,6 +1184,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return e
 		}
 		feedback, e := pathingConsumer(step)
+		memoryMeter.releaseRoot(borrowedMemory, scheduleMemoryHeld)
+		borrowedMemory = scheduleMemoryRoot{}
 		borrowed = nil
 		if e != nil {
 			return e
@@ -1346,6 +1365,13 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := checkPeak(0); e != nil {
 		return SchedulePatch{}, e
 	}
+	// 单M目录退役后才建最终独立union，两个工作区不同时持有。
+	measured.workspace = max(measured.workspace, memoryMeter.finalWorkspace())
+	if e := recheckPeak(0, 0); e != nil {
+		return SchedulePatch{}, e
+	}
+	memoryMeter = scheduleMemoryTally{}
+	pinnedMemory, borrowedMemory = scheduleMemoryRoot{}, scheduleMemoryRoot{}
 	states := []*State{n}
 	for _, step := range out.Executions {
 		states = append(states, step.Surface)

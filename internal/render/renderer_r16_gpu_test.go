@@ -5,8 +5,10 @@ package render_test
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"math"
@@ -21,6 +23,7 @@ import (
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/app"
 	v3 "terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -84,6 +87,42 @@ type r16GPUOracle struct {
 			P  [3]float32
 			UV [2]float32
 		}
+	}
+}
+
+// 先与冻结输入逐字核对，再把 ID 134 实际使用的白纹理移交为 JPEG 源。
+func r16GPUUseWhiteJPEG(t *testing.T, scene *v3.InitialScene, key v3.AssetKey) {
+	t.Helper()
+	picture := image.NewGray(image.Rect(0, 0, 1, 1))
+	picture.Pix[0] = 255
+	var jpegBytes bytes.Buffer
+	if err := jpeg.Encode(&jpegBytes, picture, &jpeg.Options{Quality: 100}); err != nil {
+		t.Fatal(err)
+	}
+	raw := make([]byte, 160)
+	copy(raw, "BLP1")
+	binary.LittleEndian.PutUint32(raw[12:], 1)
+	binary.LittleEndian.PutUint32(raw[16:], 1)
+	binary.LittleEndian.PutUint32(raw[28:], 160)
+	binary.LittleEndian.PutUint32(raw[92:], uint32(jpegBytes.Len()))
+	raw = append(raw, jpegBytes.Bytes()...)
+	decoded, err := blp.DecodeNativeMip(raw, 0)
+	if err != nil || decoded.Width != 1 || decoded.Height != 1 || !bytes.Equal(decoded.Pix, []byte{255, 255, 255, 255}) {
+		t.Fatal("测试 JPEG 未解出逐字白色", decoded, err)
+	}
+	matches := 0
+	for i, asset := range scene.Textures {
+		if asset.Key != key {
+			continue
+		}
+		matches++
+		if len(asset.Levels) != 1 || asset.Levels[0].Width != 1 || asset.Levels[0].Height != 1 || !bytes.Equal(asset.Levels[0].Pixels, decoded.Pix) {
+			t.Fatal("PRE2 白 JPEG 与冻结输入不同", asset)
+		}
+		scene.Textures[i] = v3.TakeModelJPEGTexture(asset, raw, 1<<20)
+	}
+	if matches != 1 {
+		t.Fatal("PRE2 白纹理身份不唯一", key, matches)
 	}
 }
 
@@ -418,6 +457,8 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 	var normal []r16GPUModel
 	var mass r16GPUModel
 	var objects []v3.Object
+	var pre2JPEGKey v3.AssetKey
+	var pre2JPEGModels int
 	for i, m := range in.Models {
 		body, e := base64.StdEncoding.DecodeString(m.MDXBase64)
 		if e != nil || m.MDXBytes <= 0 || m.MDXBytes > 8<<20 || len(body) != m.MDXBytes || len(body) < 4 || !bytes.Equal(body[:4], []byte("MDLX")) {
@@ -444,6 +485,13 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 		}
 		for j := range a.PRE2Textures {
 			a.PRE2Textures[j].Binding = binding(a.PRE2Textures[j].Binding.TextureID)
+		}
+		if m.ID == 134 {
+			if !m.Mixed || !m.PRE2 || len(a.PRE2Textures) != 1 {
+				t.Fatal("ID 134 不是预期的混合 PRE2 夹具")
+			}
+			pre2JPEGModels++
+			pre2JPEGKey = a.PRE2Textures[0].Binding.Texture
 		}
 		for j := range a.RibbonTextures {
 			a.RibbonTextures[j].Binding = binding(a.RibbonTextures[j].Binding.TextureID)
@@ -487,6 +535,10 @@ func TestR16RibbonActualVulkanStripMaterialsFlightsAndRecovery(t *testing.T) {
 			}
 		}
 	}
+	if pre2JPEGModels != 1 || pre2JPEGKey == (v3.AssetKey{}) {
+		t.Fatal("缺少唯一 ID 134 PRE2 纹理")
+	}
+	r16GPUUseWhiteJPEG(t, &scene, pre2JPEGKey)
 	scene = v3.TakeSceneModelTextures(scene)
 	h := startGPUScene(t, scene)
 	r6GPUResize(t, h, 512, 384)

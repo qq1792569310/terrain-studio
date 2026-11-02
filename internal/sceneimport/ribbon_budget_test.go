@@ -115,4 +115,72 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	t.Run("编码读取信用原子移交与失败候选回滚", func(t *testing.T) {
+		jpeg := fixtureR86pModelJPEG(t)
+		levels, err := textureLevels("a.blp", jpeg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		firstOnly, err := modelJPEGWorkspace("a.blp", jpeg, levels, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		allLevels, err := modelJPEGWorkspace("a.blp", jpeg, levels, 2)
+		if err != nil || allLevels <= firstOnly {
+			t.Fatal("裁切较大次级的完整选级峰值未高于仅首级", allLevels, firstOnly, err)
+		}
+		for _, limit := range []uint64{89, 90} {
+			bank, _ := modelCredit(nil)
+			bank.limit = limit
+			release, err := bank.hold("encoded", 80)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lease := &modelEncodedLease{bank: bank, bytes: 80, release: release}
+			stage := &modelPreparationStage{bank: bank}
+			err = lease.transfer(stage, 90)
+			if limit == 89 {
+				if err == nil || bank.cost.EncodedBytes != 80 || bank.cost.WorkspaceBytes != 0 || stage.held != 0 {
+					t.Fatal("差一拒绝改变原读取信用", err, bank.cost)
+				}
+				lease.close()
+			} else {
+				if err != nil || bank.cost.EncodedBytes != 0 || bank.cost.WorkspaceBytes != 90 || stage.held != 90 {
+					t.Fatal("恰好信用未原子移交", err, bank.cost)
+				}
+				lease.close()
+				stage.release(90)
+			}
+			if bank.cost != (ModelPreparationCost{}) {
+				t.Fatal("编码候选信用未归还", bank.cost)
+			}
+		}
+		files := r16ResourceFiles(source)
+		files["a.blp"] = fixtureR86pModelJPEG(t)
+		loader, _ := r3Importer(files)
+		before := loader.modelBank().cost
+		candidate, err := loader.resourceFork()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = candidate.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, texture := range candidate.textures {
+			if id, size := texture.ModelJPEGAllocation(); id != nil {
+				found = true
+				if candidate.modelBank().billed[id] != size {
+					t.Fatal("真实FX编码源未进冷账")
+				}
+			}
+		}
+		if !found {
+			t.Fatal("夹具没有到达模型JPEG编码分支")
+		}
+		candidate.discardResourceFork()
+		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.textures) != 0 {
+			t.Fatal("失败fork残留编码源或信用")
+		}
+	})
 }

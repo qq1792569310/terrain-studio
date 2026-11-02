@@ -933,6 +933,300 @@ func scheduleMemoryUnionWithReceipts(states []*State, before *State, receipts *r
 	return owned, live
 }
 
+// 仅在一次M内保留活跃票据；三个引用域分别是旧根、当前根和真实held根。
+// 共享子树仅在各域的0↔1边界遍历，分配仍按地址与长度精确去重。
+const (
+	scheduleMemoryBefore = iota
+	scheduleMemoryCurrent
+	scheduleMemoryHeld
+)
+
+type scheduleMemoryRoot struct {
+	state  *State
+	memory *stateMemory
+}
+
+func scheduleMemoryRootOf(s *State) scheduleMemoryRoot {
+	if s == nil {
+		return scheduleMemoryRoot{}
+	}
+	return scheduleMemoryRoot{s, s.memory}
+}
+
+type scheduleReceiptSlot struct {
+	receipt *memoryReceipt
+	refs    [3]uint64
+}
+
+type scheduleAllocationSlot struct {
+	allocation memoryAllocation
+	refs       [3]uint64
+}
+
+type scheduleMemoryTally struct {
+	receipts                      []scheduleReceiptSlot
+	allocations                   []scheduleAllocationSlot
+	receiptShift, allocationShift uint
+	receiptCount, allocationCount int
+	entries, roots, owned, live   uint64
+	before, current               scheduleMemoryRoot
+}
+
+func (t *scheduleMemoryTally) workspace() uint64 {
+	return uint64(unsafe.Sizeof(*t)) + uint64(len(t.receipts))*uint64(unsafe.Sizeof(scheduleReceiptSlot{})) + uint64(len(t.allocations))*uint64(unsafe.Sizeof(scheduleAllocationSlot{}))
+}
+
+// 最终返回集合是当前活根集合的子集；只报旧独立union的目录上界，不重走正文。
+func (t *scheduleMemoryTally) finalWorkspace() uint64 {
+	slots := uint64(receiptSetMinSlots)
+	for 8*uint64(t.receiptCount) > 7*slots {
+		slots *= 2
+	}
+	return memoryUnionQuote(t.entries+t.roots, slots)
+}
+
+func (t *scheduleMemoryTally) receiptIndex(r *memoryReceipt) int {
+	mask := len(t.receipts) - 1
+	i := int(uint64(uintptr(unsafe.Pointer(r))) * 11400714819323198485 >> t.receiptShift)
+	for t.receipts[i].receipt != nil && t.receipts[i].receipt != r {
+		i = (i + 1) & mask
+	}
+	return i
+}
+
+func (t *scheduleMemoryTally) allocationIndex(a memoryAllocation) int {
+	mask := len(t.allocations) - 1
+	i := int((uint64(a.address)*11400714819323198485 ^ a.bytes*14029467366897019727) >> t.allocationShift)
+	for t.allocations[i].allocation != (memoryAllocation{}) && t.allocations[i].allocation != a {
+		i = (i + 1) & mask
+	}
+	return i
+}
+
+func (t *scheduleMemoryTally) growReceipts(check func(uint64) error) error {
+	n, shift := 16, uint(60)
+	if len(t.receipts) != 0 {
+		n, shift = 2*len(t.receipts), t.receiptShift-1
+	}
+	peak, e := checkedAdd(t.workspace(), uint64(n)*uint64(unsafe.Sizeof(scheduleReceiptSlot{})))
+	if e != nil {
+		return e
+	}
+	if e = check(peak); e != nil {
+		return e
+	}
+	old := t.receipts
+	t.receipts, t.receiptShift = make([]scheduleReceiptSlot, n), shift
+	for _, s := range old {
+		if s.receipt != nil {
+			t.receipts[t.receiptIndex(s.receipt)] = s
+		}
+	}
+	return nil
+}
+
+func (t *scheduleMemoryTally) growAllocations(check func(uint64) error) error {
+	n, shift := 16, uint(60)
+	if len(t.allocations) != 0 {
+		n, shift = 2*len(t.allocations), t.allocationShift-1
+	}
+	peak, e := checkedAdd(t.workspace(), uint64(n)*uint64(unsafe.Sizeof(scheduleAllocationSlot{})))
+	if e != nil {
+		return e
+	}
+	if e = check(peak); e != nil {
+		return e
+	}
+	old := t.allocations
+	t.allocations, t.allocationShift = make([]scheduleAllocationSlot, n), shift
+	for _, s := range old {
+		if s.allocation != (memoryAllocation{}) {
+			t.allocations[t.allocationIndex(s.allocation)] = s
+		}
+	}
+	return nil
+}
+
+// 删除后回移探测簇，清空最后的指针槽；不留钉住旧版本的墓碑。
+func (t *scheduleMemoryTally) deleteReceipt(i int) {
+	mask := len(t.receipts) - 1
+	for j := (i + 1) & mask; t.receipts[j].receipt != nil; j = (j + 1) & mask {
+		home := int(uint64(uintptr(unsafe.Pointer(t.receipts[j].receipt))) * 11400714819323198485 >> t.receiptShift)
+		if (j-home)&mask >= (j-i)&mask {
+			t.receipts[i] = t.receipts[j]
+			i = j
+		}
+	}
+	t.receipts[i] = scheduleReceiptSlot{}
+	t.receiptCount--
+}
+
+func (t *scheduleMemoryTally) deleteAllocation(i int) {
+	mask := len(t.allocations) - 1
+	for j := (i + 1) & mask; t.allocations[j].allocation != (memoryAllocation{}); j = (j + 1) & mask {
+		a := t.allocations[j].allocation
+		home := int((uint64(a.address)*11400714819323198485 ^ a.bytes*14029467366897019727) >> t.allocationShift)
+		if (j-home)&mask >= (j-i)&mask {
+			t.allocations[i] = t.allocations[j]
+			i = j
+		}
+	}
+	t.allocations[i] = scheduleAllocationSlot{}
+	t.allocationCount--
+}
+
+func (t *scheduleMemoryTally) retainAllocation(a memoryAllocation, domain int, check func(uint64) error) error {
+	if len(t.allocations) == 0 {
+		if e := t.growAllocations(check); e != nil {
+			return e
+		}
+	}
+	i := t.allocationIndex(a)
+	if t.allocations[i].allocation == (memoryAllocation{}) {
+		if 8*(t.allocationCount+1) > 7*len(t.allocations) {
+			if e := t.growAllocations(check); e != nil {
+				return e
+			}
+			i = t.allocationIndex(a)
+		}
+		t.allocations[i].allocation = a
+		t.allocationCount++
+	}
+	s := &t.allocations[i]
+	wasOwned := s.refs[scheduleMemoryCurrent] != 0
+	wasLive := s.refs[scheduleMemoryBefore] == 0 && (wasOwned || s.refs[scheduleMemoryHeld] != 0)
+	s.refs[domain]++
+	if !wasOwned && s.refs[scheduleMemoryCurrent] != 0 {
+		t.owned += a.bytes
+	}
+	isLive := s.refs[scheduleMemoryBefore] == 0 && (s.refs[scheduleMemoryCurrent] != 0 || s.refs[scheduleMemoryHeld] != 0)
+	if !wasLive && isLive {
+		t.live += a.bytes
+	} else if wasLive && !isLive {
+		t.live -= a.bytes
+	}
+	return nil
+}
+
+func (t *scheduleMemoryTally) releaseAllocation(a memoryAllocation, domain int) {
+	i := t.allocationIndex(a)
+	s := &t.allocations[i]
+	wasOwned := s.refs[scheduleMemoryCurrent] != 0
+	wasLive := s.refs[scheduleMemoryBefore] == 0 && (wasOwned || s.refs[scheduleMemoryHeld] != 0)
+	s.refs[domain]--
+	if wasOwned && s.refs[scheduleMemoryCurrent] == 0 {
+		t.owned -= a.bytes
+	}
+	isLive := s.refs[scheduleMemoryBefore] == 0 && (s.refs[scheduleMemoryCurrent] != 0 || s.refs[scheduleMemoryHeld] != 0)
+	if wasLive && !isLive {
+		t.live -= a.bytes
+	} else if !wasLive && isLive {
+		t.live += a.bytes
+	}
+	if s.refs == ([3]uint64{}) {
+		t.deleteAllocation(i)
+	}
+}
+
+func (t *scheduleMemoryTally) retainReceipt(r *memoryReceipt, domain int, check func(uint64) error) error {
+	if r == nil {
+		return nil
+	}
+	if len(t.receipts) == 0 {
+		if e := t.growReceipts(check); e != nil {
+			return e
+		}
+	}
+	i := t.receiptIndex(r)
+	if t.receipts[i].receipt == nil {
+		if 8*(t.receiptCount+1) > 7*len(t.receipts) {
+			if e := t.growReceipts(check); e != nil {
+				return e
+			}
+			i = t.receiptIndex(r)
+		}
+		t.receipts[i].receipt = r
+		t.receiptCount++
+		t.entries += uint64(len(r.allocations)) + 1
+	}
+	old := t.receipts[i].refs[domain]
+	t.receipts[i].refs[domain]++
+	if old != 0 {
+		return nil
+	}
+	for _, a := range r.allocations {
+		if e := t.retainAllocation(a, domain, check); e != nil {
+			return e
+		}
+	}
+	for _, c := range r.children {
+		if e := t.retainReceipt(c, domain, check); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+func (t *scheduleMemoryTally) releaseReceipt(r *memoryReceipt, domain int) {
+	if r == nil {
+		return
+	}
+	i := t.receiptIndex(r)
+	t.receipts[i].refs[domain]--
+	if t.receipts[i].refs[domain] != 0 {
+		return
+	}
+	if t.receipts[i].refs == ([3]uint64{}) {
+		t.entries -= uint64(len(r.allocations)) + 1
+		t.deleteReceipt(i)
+	}
+	for _, a := range r.allocations {
+		t.releaseAllocation(a, domain)
+	}
+	for _, c := range r.children {
+		t.releaseReceipt(c, domain)
+	}
+}
+
+func (t *scheduleMemoryTally) retainRoot(r scheduleMemoryRoot, domain int, check func(uint64) error) error {
+	if r.state == nil {
+		return nil
+	}
+	if e := t.retainAllocation(allocationOf(r.state), domain, check); e != nil {
+		return e
+	}
+	if e := t.retainReceipt(r.memory.receipt, domain, check); e != nil {
+		return e
+	}
+	t.roots++
+	runtime.KeepAlive(r)
+	return nil
+}
+
+func (t *scheduleMemoryTally) releaseRoot(r scheduleMemoryRoot, domain int) {
+	if r.state == nil {
+		return
+	}
+	t.releaseAllocation(allocationOf(r.state), domain)
+	t.releaseReceipt(r.memory.receipt, domain)
+	t.roots--
+	runtime.KeepAlive(r)
+}
+
+func (t *scheduleMemoryTally) setCurrent(s *State, check func(uint64) error) error {
+	r := scheduleMemoryRootOf(s)
+	if r == t.current {
+		return nil
+	}
+	// 先接新根再退旧根，共享分支始终非零，不反复遍历整张图。
+	if e := t.retainRoot(r, scheduleMemoryCurrent, check); e != nil {
+		return e
+	}
+	t.releaseRoot(t.current, scheduleMemoryCurrent)
+	t.current = r
+	return nil
+}
+
 const OwnedUnionWorkspaceBytes uint64 = 8 << 20
 
 // 票据去重集：线性探测，装载超过7/8即翻倍，容量只由实际不同票据数决定，没有表满出口。
