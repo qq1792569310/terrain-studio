@@ -367,15 +367,16 @@ func schedulePolicy(bootstrap cliff.Key) cliff.SchedulePolicy {
 	return cliff.SchedulePolicy{Key: cliff.Key(sha256.Sum256(b.Bytes())), BootstrapKey: bootstrap, EditorPathingEnabled: true, EvictInactiveEnabled: true}
 }
 
-func (r *Renderer) desiredTerrainScope(view ViewState, epoch uint64) (cliff.Key, error) {
+func (r *Renderer) desiredTerrainScope(view ViewState, epoch uint64) (cliff.ScheduleCamera, cliff.Key, error) {
 	if r.scene == nil || r.scene.terrainMaterials == nil {
-		return cliff.Key{}, nil
+		return cliff.ScheduleCamera{}, cliff.Key{}, nil
 	}
 	c, e := scheduleCamera(view, epoch)
 	if e != nil {
-		return cliff.Key{}, e
+		return cliff.ScheduleCamera{}, cliff.Key{}, e
 	}
-	return cliff.ScheduleScopeKey(c, schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey))
+	scope, e := cliff.ScheduleScopeKey(c, schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey))
+	return c, scope, e
 }
 
 // 只由owner冻结机会；Order/Tick由唯一Document worker开始时取真实前驱并分配。
@@ -393,12 +394,8 @@ func (r *Renderer) FreezeTerrainSchedule() (cliff.ScheduleRequest, error) {
 	if r.terrainCycle == math.MaxUint64 {
 		return out, ErrConflict
 	}
-	c, e := scheduleCamera(r.view, r.target.epoch)
-	if e != nil {
-		return out, e
-	}
 	r.terrainCycle++
-	out = cliff.ScheduleRequest{CycleSerial: r.terrainCycle, Camera: c, Policy: schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey)}
+	out = cliff.ScheduleRequest{CycleSerial: r.terrainCycle, Camera: r.terrainCamera, Policy: schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey)}
 	return out, nil
 }
 

@@ -75,6 +75,7 @@ type Renderer struct {
 	modelPages     []*modelPacketPage
 	modelLeases    map[uint64]*modelPageLease
 	terrainDesired cliff.Key
+	terrainCamera  cliff.ScheduleCamera
 	terrainCycle   uint64
 }
 
@@ -196,7 +197,7 @@ func (r *Renderer) SetView(v ViewState) error {
 			nextEpoch++
 		}
 	}
-	desired, scopeErr := r.desiredTerrainScope(v, nextEpoch)
+	desiredCamera, desired, scopeErr := r.desiredTerrainScope(v, nextEpoch)
 	if scopeErr != nil {
 		return scopeErr
 	}
@@ -218,6 +219,7 @@ func (r *Renderer) SetView(v ViewState) error {
 	}
 	r.view = v
 	r.terrainDesired = desired
+	r.terrainCamera = desiredCamera
 	r.mu.Lock()
 	r.status.View = v
 	r.status.TerrainScope = r.terrainScopeStatus()
@@ -270,12 +272,13 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 		return e
 	}
 	var desired cliff.Key
+	var desiredCamera cliff.ScheduleCamera
 	if materials != nil {
-		camera, e := scheduleCamera(r.view, r.target.epoch)
+		desiredCamera, e = scheduleCamera(r.view, r.target.epoch)
 		if e != nil {
 			return e
 		}
-		desired, e = cliff.ScheduleScopeKey(camera, schedulePolicy(materials.summary.BootstrapKey))
+		desired, e = cliff.ScheduleScopeKey(desiredCamera, schedulePolicy(materials.summary.BootstrapKey))
 		if e != nil {
 			return e
 		}
@@ -470,6 +473,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	}
 	r.scene = s
 	r.terrainDesired = desired
+	r.terrainCamera = desiredCamera
 	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)
 	r.modelState = input.ModelState
 	r.lastSampleSerial = lastSample

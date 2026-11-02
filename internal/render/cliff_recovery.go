@@ -117,6 +117,7 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	s, t := r.scene, r.scene.terrain
 	var b terrainByteBudget
 	b.add(1, uint64(unsafe.Sizeof(*t)))
+	b.add(1, uint64(unsafe.Sizeof(r.terrainCamera)))
 	terrainMapBytes(&b, len(s.derived), uint64(unsafe.Sizeof(derivedModelKey{})), uint64(unsafe.Sizeof((*objectGPU)(nil))))
 	for _, o := range s.derived {
 		b.add(1, uint64(unsafe.Sizeof(objectGPU{})))
@@ -647,6 +648,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	held.add(64, 1)
 	held.add(textureCount.bytes, 2*32+2*4+32)
 	// NewShadow临时terrain镜像、runtime/combined及mask；NewCliff材质校验也有临时目录。
+	work.add(1, uint64(unsafe.Sizeof(cliff.ScheduleCamera{})))
 	work.add(uint64(len(input.Terrain.Points)), 7)
 	work.add(mask.bytes, 4)
 	work.add(uint64(len(input.TerrainMaterials.GroundIDs)), 24+2*uint64(unsafe.Sizeof(GroundTexture{})))

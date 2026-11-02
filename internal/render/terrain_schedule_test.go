@@ -274,6 +274,7 @@ func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
 
 func TestR11TerrainScheduleCameraBindingAndTickIdentity(t *testing.T) {
 	t.Run("冷暖报价先于构造且身份随真实边界", r11TerrainQuoteContract)
+	t.Run("已接纳相机及失败原子性", r11AcceptedScheduleCameraContract)
 	d, s, _ := R11TestFixture(t, 1, nil)
 	r, _ := r11Open(t, s)
 	a, e := r.FreezeTerrainSchedule()
@@ -291,6 +292,10 @@ func TestR11TerrainScheduleCameraBindingAndTickIdentity(t *testing.T) {
 	if e = r.Apply(R11TestBridge(t, c)); e != nil {
 		t.Fatal(e)
 	}
+	current, e := r.FreezeTerrainSchedule()
+	if e != nil || current.Camera != b.Camera || current.Policy != schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey) {
+		t.Fatal("维护后冻结未使用当前政策与已接纳相机", e)
+	}
 	p := r6Packet(t, r)
 	defer p.Lease.Release()
 	id := R10TestFrozenReceipt(t, r, p.Identity).Identity
@@ -306,6 +311,169 @@ func TestR11TerrainScheduleCameraBindingAndTickIdentity(t *testing.T) {
 	}
 	if got, _ := scheduleCamera(r.view, r.target.epoch); got.SourceKey != b.Camera.SourceKey || got.CornerSelection != b.Camera.CornerSelection {
 		t.Fatal("scope不是同次真实相机")
+	}
+}
+
+func r11AcceptedScheduleCameraContract(t *testing.T) {
+	_, scene, _ := R11TestFixture(t, 1, nil)
+	f := newFakeResources()
+	r := newRenderer(f, 1102)
+	r.camera = f.ref()
+	t.Cleanup(func() { _ = r.Close() })
+	view := R11TestView(t, 1, 1280, 780, false)
+	if _, e := r.FreezeTerrainSchedule(); !errors.Is(e, ErrNotOpen) {
+		t.Fatal("未打开场景仍可冻结", e)
+	}
+	if e := r.SetView(view); e != nil {
+		t.Fatal(e)
+	}
+	if r.terrainCamera != (cliff.ScheduleCamera{}) || r.terrainDesired != (cliff.Key{}) {
+		t.Fatal("无场景时不应提前发布调度相机")
+	}
+
+	// 重复纹理在相机已计算之后触发Open失败，不能发布候选相机。
+	failed := scene
+	failed.Textures = append(append([]TextureAsset(nil), scene.Textures...), scene.Textures[0])
+	if e := r.Open(failed); !errors.Is(e, ErrInvalidInput) || r.scene != nil || r.terrainCamera != (cliff.ScheduleCamera{}) || r.terrainDesired != (cliff.Key{}) || r.terrainCycle != 0 {
+		t.Fatal("失败的Open发布了候选状态", e)
+	}
+	if e := r.Open(scene); e != nil {
+		t.Fatal(e)
+	}
+	check := func(wantView ViewState, epoch uint64) cliff.ScheduleRequest {
+		t.Helper()
+		wantCamera, e := scheduleCamera(wantView, epoch)
+		if e != nil {
+			t.Fatal(e)
+		}
+		wantPolicy := schedulePolicy(r.scene.terrainMaterials.summary.BootstrapKey)
+		wantScope, e := cliff.ScheduleScopeKey(wantCamera, wantPolicy)
+		if e != nil {
+			t.Fatal(e)
+		}
+		oldCycle := r.terrainCycle
+		got, e := r.FreezeTerrainSchedule()
+		if e != nil || got.CycleSerial != oldCycle+1 || got.Camera != wantCamera || got.Policy != wantPolicy || r.terrainCamera != wantCamera || r.terrainDesired != wantScope || r.Status().TerrainScope.DesiredScopeKey != AssetKey(wantScope) {
+			t.Fatal("冻结结果与已接纳的相机、范围或政策不符", e)
+		}
+		return got
+	}
+	first := check(view, 1)
+	originalCamera := first.Camera
+	if first.Camera.View != view.View || first.Camera.Projection != view.Projection || first.Camera.Eye != view.NativeCamera.Eye || first.Camera.Target != view.NativeCamera.Target || first.Camera.Direction != view.NativeCamera.Direction {
+		t.Fatal("Open首值没有保留完整输入")
+	}
+	again := check(view, 1)
+	if again.CycleSerial != first.CycleSerial+1 || again.Camera != first.Camera {
+		t.Fatal("重复冻结未保留相机并分配新机会")
+	}
+	if e := r.SetView(view); e != nil {
+		t.Fatal(e)
+	}
+	if same := check(view, 1); same.Camera != first.Camera {
+		t.Fatal("相同View改变了已接纳相机")
+	}
+
+	oldView, oldTarget := r.view, r.target
+	oldCamera, oldDesired, oldCycle := r.terrainCamera, r.terrainDesired, r.terrainCycle
+	invalid := view
+	invalid.Revision++
+	invalid.Width = 0
+	if e := r.SetView(invalid); !errors.Is(e, ErrInvalidInput) || r.view != oldView || r.target != oldTarget || r.terrainCamera != oldCamera || r.terrainDesired != oldDesired || r.terrainCycle != oldCycle {
+		t.Fatal("无效尺寸改变了已接纳状态", e)
+	}
+	bad := view
+	bad.Revision++
+	bad.Projection = [16]float32{}
+	if e := r.SetView(bad); e == nil || r.view != oldView || r.target != oldTarget || r.terrainCamera != oldCamera || r.terrainDesired != oldDesired || r.terrainCycle != oldCycle {
+		t.Fatal("不可逆矩阵改变了已接纳状态", e)
+	}
+	sameRevision := view
+	sameRevision.NativeCamera.Eye[0]++
+	if e := r.SetView(sameRevision); !errors.Is(e, ErrConflict) || r.view != oldView || r.target != oldTarget || r.terrainCamera != oldCamera || r.terrainDesired != oldDesired || r.terrainCycle != oldCycle {
+		t.Fatal("同版本不同View改变了已接纳状态", e)
+	}
+
+	matrixView := view
+	matrixView.Revision++
+	matrixView.View[12] += 10
+	matrixView.Projection[0] *= .9
+	if e := r.SetView(matrixView); e != nil {
+		t.Fatal(e)
+	}
+	matrixRequest := check(matrixView, 1)
+	if matrixRequest.Camera.SourceKey == first.Camera.SourceKey || first.Camera != oldCamera {
+		t.Fatal("矩阵变化未生成新相机或改写旧请求")
+	}
+	nativeView := matrixView
+	nativeView.Revision++
+	nativeView.NativeCamera = R11TestView(t, nativeView.Revision, nativeView.Width, nativeView.Height, true).NativeCamera
+	if e := r.SetView(nativeView); e != nil {
+		t.Fatal(e)
+	}
+	nativeRequest := check(nativeView, 1)
+	if nativeRequest.Camera.Eye != nativeView.NativeCamera.Eye || nativeRequest.Camera.Target != nativeView.NativeCamera.Target || nativeRequest.Camera.Direction != nativeView.NativeCamera.Direction || nativeRequest.Camera.SourceKey == matrixRequest.Camera.SourceKey {
+		t.Fatal("原相机输入没有进入新请求")
+	}
+
+	resized := nativeView
+	resized.Revision++
+	resized.Width, resized.Height = 1024, 768
+	if e := r.SetView(resized); e != nil {
+		t.Fatal(e)
+	}
+	resizeRequest := check(resized, 2)
+	if resizeRequest.Camera.Width != resized.Width || resizeRequest.Camera.Height != resized.Height || resizeRequest.Camera.ViewEpoch != 2 {
+		t.Fatal("调整尺寸未更新相机及目标epoch")
+	}
+	cleared := resized
+	cleared.Revision++
+	cleared.Clear[0] = .3
+	if e := r.SetView(cleared); e != nil {
+		t.Fatal(e)
+	}
+	clearRequest := check(cleared, 3)
+	if clearRequest.Camera.ViewEpoch != 3 {
+		t.Fatal("清屏颜色变化未更新目标epoch")
+	}
+
+	oldView, oldTarget = r.view, r.target
+	oldCamera, oldDesired, oldCycle = r.terrainCamera, r.terrainDesired, r.terrainCycle
+	failedView := cleared
+	failedView.Revision++
+	failedView.Clear[0] = .4
+	failedView.View[12]++
+	f.failPipeline = len(f.pipelines) + 2
+	if e := r.SetView(failedView); e == nil || r.view != oldView || r.target != oldTarget || r.terrainCamera != oldCamera || r.terrainDesired != oldDesired || r.terrainCycle != oldCycle {
+		t.Fatal("管线构造失败改变了已接纳状态", e)
+	}
+	f.failPipeline = 0
+	if retry := check(cleared, 3); retry.Camera != clearRequest.Camera {
+		t.Fatal("管线失败后旧相机不可继续冻结")
+	}
+	if e := r.SetView(failedView); e != nil {
+		t.Fatal("重试成功的View未接纳", e)
+	}
+	check(failedView, 4)
+	if first.Camera != originalCamera || again.Camera != originalCamera {
+		t.Fatal("后继View改写了先前请求")
+	}
+	r.terrainCycle = math.MaxUint64
+	oldCamera, oldDesired = r.terrainCamera, r.terrainDesired
+	if _, e := r.FreezeTerrainSchedule(); !errors.Is(e, ErrConflict) || r.terrainCycle != math.MaxUint64 || r.terrainCamera != oldCamera || r.terrainDesired != oldDesired {
+		t.Fatal("机会序号溢出改变了已接纳状态", e)
+	}
+	if e := r.Close(); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := r.FreezeTerrainSchedule(); !errors.Is(e, ErrClosed) {
+		t.Fatal("关闭后仍可冻结", e)
+	}
+
+	withoutTerrain, _ := testRenderer(t, 5)
+	t.Cleanup(func() { _ = withoutTerrain.Close() })
+	if _, e := withoutTerrain.FreezeTerrainSchedule(); !errors.Is(e, ErrUnsupported) || withoutTerrain.terrainCycle != 0 {
+		t.Fatal("无调度域仍可冻结", e)
 	}
 }
 
