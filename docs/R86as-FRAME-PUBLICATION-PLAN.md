@@ -41,3 +41,11 @@
 ignored `tmp/r86as-frame-publication/bench/{frame_publication_bench_test.go,overlay.json}`冻结一个`BenchmarkR86asOrdinaryFramePublication`：128个合法普通实例，先编译／安装／首发，计时仅连续16ms逻辑时标的真实publishEffectsForScope及同owner成功回执，不含GPU、HTTP、磁盘或加载。bench供根以新HEAD叠旧三源作before、同fixture当前三源作after；本owner不运行。correctness脚本复用既有环境入口，仅七父CPU／race各一遍并编译此bench定义；实现检查点尚未执行正确性、性能或产品。
 
 2026-11-03根审定夹具修正：首遍r0的CPU／race各5父20子通过，两处历史相对expected缺失使R46部分／R43未达产品；只读路径适配后r1的R46完整通过，R43实际到消费者后遇旧`len(scalarObjects)==0`前提及缺`R53_ALPHA_EXPECTED`。db5原scalarObjectFor已接纳node-only状态，故白名单增至6件，仅新增`internal/app/ribb_scalars_r43_test.go`的一处断言：无GEOS定义时只禁目标对象的scalar state／result，保node状态和全部gold／后续消费者检查；三产品保持e87da15等价。路径overlay只换为主树只读原件，继续保size／mtime／schema门；R53共同expected沿已封计划，4926B、mtime2026-10-29T20:17:55.7742924Z不改，只在本轮测试环境设置。夹具修正先独立提交，再仅R43一父CPU／race r2；已过另6父不重跑，r0／r1原件不覆盖。
+
+## 5. 2026-11-03定向结果
+
+实现e87da15；f0293dc只修R43夹具与计划，三产品自e87未再改动。CPU／race分别由e87的r0五父、r1完整R46及f029的r2完整R43按名称去重覆盖7父23子（含一个嵌套中间子，不称终态数），不是一次首遍全绿。r0失败是历史相对输入缺失、相应分支未达产品；r1的R43已到真实消费者，分别因旧目录长度predicate和后续缺R53环境失败；r2仅R43一父两子，两模式exit0，其余已过父未重跑。所有原始失败／通过记录保留，未将它们笼统记成同一层harness失败。实际full-off环境沿原cache／TEST目录，`go env GOENV`为`""`而进程设置为off；唯一gofmt调用后回执脚本误用空PSScriptRoot中断，格式exit未保存，不补造exit。后续定向Go编译与测试覆盖不能替代该格式回执。
+
+根统一[同fixture对照](../tmp/r86as-publication-perf-20261103/ordinary-publication-comparison-r0.json)实际两组均f029／status[]、首遍exit0；before为同HEAD叠Git db5旧三产品正文，after为当前正文，128实例合法publish＋成功回执。三值中位876610→827201 ns/op，区间703817–1104349与683519–898187重叠，不能称稳定加速；432167→377387 B/op，少54780 B/op约12.7%；2012→1886 allocs/op，少126。这只证明本夹具机制，不能推整帧／FPS／Private或HTTP呈现收益，也不与R86at另一case的字节数相加。原始log／result由根保存于旧round的`edit-bench-r86as-{before,after}-r0.*`。
+
+执行原树为`tmp/wt/r86as-frame-publication`；ignored精确清单`tmp/r86as-frame-publication/correctness/input-files-r0.json`实际33条／232414B并包含自身，涵盖三轮原件、脚本／路径overlay／本地mod环境及冻结bench输入，不含scratch／GoWork／cache。根按清单归档后统一给最终入口，本段不冒归档已完成。B未运行产品／GPU／HTTP，最终组合、真实编辑与呈现仍待根验证，未预填整体达标或视觉／编辑无退化。
