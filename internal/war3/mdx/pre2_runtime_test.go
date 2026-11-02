@@ -190,6 +190,24 @@ func TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	borrowed, err := before.BorrowEmitter(0)
+	if err != nil || len(borrowed.Live) == 0 || cap(borrowed.Live) != len(borrowed.Live) {
+		t.Fatal("借用未取得真实冻结Live或容量不符", err)
+	}
+	shared, err := before.BorrowEmitter(0)
+	if err != nil || &shared.Live[0] != &borrowed.Live[0] {
+		t.Fatal("重复只读借用又复制了冻结正文", err)
+	}
+	oldParticle := borrowed.Live[0]
+	for _, index := range []int{-1, before.EmitterCount()} {
+		if _, err = before.BorrowEmitter(index); !errors.Is(err, ErrPRE2Input) {
+			t.Fatal("借用接受了越界发射器", index, err)
+		}
+	}
+	var missing *PRE2RenderSnapshot
+	if _, err = missing.BorrowEmitter(0); !errors.Is(err, ErrPRE2Input) {
+		t.Fatal("借用接受了空快照", err)
+	}
 	candidate, err := s.BeginStep(s.stamp)
 	if err != nil {
 		t.Fatal(err)
@@ -226,10 +244,14 @@ func TestR13PRE2RetiredLifetimeAndWarmCandidateIsolation(t *testing.T) {
 		t.Fatal("暖克隆重抽/重置相位或局部流")
 	}
 	copyEntry, _ := before.Emitter(0)
+	if &copyEntry.Live[0] == &borrowed.Live[0] {
+		t.Fatal("旧getter失去独立Live所有权")
+	}
 	copyEntry.Live[0].Particle.Age = 999
 	again, _ := before.Emitter(0)
-	if again.Live[0].Particle.Age == 999 {
-		t.Fatal("只读样本出口写回冻结体")
+	stillBorrowed, err := before.BorrowEmitter(0)
+	if err != nil || again.Live[0].Particle.Age == 999 || borrowed.Live[0] != oldParticle || stillBorrowed.Live[0] != oldParticle {
+		t.Fatal("候选推进或旧getter写回冻结借用正文", err)
 	}
 	stamp := s.stamp
 	stamp.TerrainOrder++
