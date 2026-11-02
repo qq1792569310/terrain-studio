@@ -52,3 +52,15 @@ R11／R18实际均在render/terrain_schedule_test.go，仅执行不改。GPU180�
 旧445的r86u-jpeg-retained-paths.txt中ground78.61MiB（含special预冷64.67）不是全可省；旧4abd的r86t-geometry-callers-r1为35.30MiB经典CPU pending，非显存，getter／quote／credit不得借旧Open倍数作runtime预付，不预填收益。
 
 `tmp/r86v-cold-asset-memory-20261102/`上限64MiB，旧445 heap查询保source，bin/0.17.52新槽。计划与完整实现第一检查点，验后三维护另存；三owner完整后各一次full-off gofmt，不Go／产品／Git／清理／派生／config或文件hash，根集中Git与验收。根已审定并整批授权实现，待集中验收；唯一状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 限定验收（2026-11-02）
+
+正式产品／构建源为`2cac6912336b45a57e37430e97ae2ad43b049bcb`；完整实现b45179a，2cac仅13行新512级夹具额度合法化，expected／产品未改。CPU最终15完整父全部子项，mdx／render／app r0源b45179a、sceneimport r1源2cac；四包race r0均2cac，每模式147个含父PASS行，无FAIL／SKIP／DATA RACE。失败r0保原件，单R3真实GPU与正式/main heap构建通过；无Sky GPU、ground不冒该fixture，来源入口见[验收报告](ACCEPTANCE-R86v-COLD-ASSET-MEMORY.md)。
+
+正式PID301028冷19.391／重开23.531秒、安装19.453，对445单次慢5.89%／3.43%，不称加载改善或挑优重跑。oldLoading Step／pose本次1／1不写0；cold Presented4、重开新Doc1，far camera2／token9／sample11／order3／error null，三PNG齐，根看cold／far整体相近，窗口保留、Save0。初始旧token1 presentation LastError仍在、RecoverRequired=false，不称全时无错。
+
+正式far后自然WS1,167,253,504／private1,672,876,032／peakWS1,481,482,240字节，未强制GC，对445单次下降13.72%／9.71%／19.83%，不称稳定或单项贡献。堆诊断冷19.360／重开33.297秒也更慢；Go afterGC368,261,240／378,122,672字节下降23.32%／21.46%，自然Windows／Go／Sys／Released／pprof各自分域，GC仅诊断。
+
+堆采样352.52MiB，jpegToRGBA8.43／ground链0.79MiB；ensureClassicGeometry未采到不写0调用或全省旧4abd35.30MiB，不冒显存。无新CPUprofile／全仓／FPS／HTTP编辑Save／KKWE；实际环境go-env原件为GOENV空、GOWORK／GOTELEMETRY off，后置维护不替构建源。
+
+双runtime副本曾约125MB，根仅在诊断PID175064停后精确移除60,657,685B临时base、非原图或证据，收口round64,766,192B低于64MiB，不称全时未超；正式副本随活进程保留。目标仍active，下一地表重复解码／登记仅待消费者核实及计划、未授新产品，页两flags不碰，暂停覆盖／worktree不恢复。
