@@ -30,3 +30,13 @@ desiredTerrainScope的私有返回值同时提供相机与scope。Open复用已�
 根沿R86r既有入口在新bin／tmp槽做正式构建、一次同图冷开／重开／首次远景新帧与三PNG、正式自然Windows快照；临时脚本仅调整包父与截图前缀，不引新框架。本批仅增加固定纯值字段、无新大buffer／租约，重复heap／profile成本缺少新生命周期或大缓冲变化支撑，因此不再跑main-only heap诊断或CPUprofile。旧profile／heap保原source；无新实测栈收益时，仅按源码与测试证明移除重复计算，不宣传墙钟收益。CPU／墙钟／GPU时间分开，不扩全仓／FPS或重复GPU夹具。原图Save0，作者／保存／lease合同不变。
 
 `tmp/r86s-schedule-camera-20261102/`上限64MiB；根协调集中验收与Git，B完整后仅一次full off gofmt，不Go／产品／Git／清理／派生／config或文件hash。计划与完整实现一起第一检查点，验收后维护检查点；最小合同已审定并授权B完整实现，待根集中验收。
+
+## 限定验收（2026-11-02）
+
+实际产品／3完整父CPU与race／正式构建源均为`2c63d9e277af12641b8b12f31dc697c13450ed8a`，构建时仅原`?? nul`。3父含全部子项PASS、无SKIP、exit0，正式build ready=true、exit0；根已保存实现检查点，三份后置维护不替产品来源，原件入口见[验收报告](ACCEPTANCE-R86s-SCHEDULE-CAMERA.md)。
+
+正式PID291384冷23.766／重开30.031秒、重开安装20.860秒，旧加载Step／pose各1；对R86r冷快0.609秒但重开慢1.875秒，不能认定整图墙钟收益。源码／测试承证每次Freeze省去重复投影，本批未新采CPUprofile，不把旧0.71 CPU秒冒作本源节省。far camera2／Scene2／Token8／SampleSerial10／Order3／error null，三PNG齐，根已看cold／far整体观感保持，窗口保留、Save0。
+
+cold末样本仍有历史token1 presentation LastError、RecoverRequired=false而Presented token3成功，不能写全程无错；既有同类状态保留，far为null，不新开调查。正式重开far后自然WS1,408,974,848／private1,914,781,696／peakWS1,835,712,512字节，未forcedGC，不混R86r诊断heap冷表或宣传显著内存下降。
+
+未新跑heap／CPUprofile／GPU夹具／全仓／FPS／编辑Save／KKWE；旧诊断／GPU保原source，本源Vulkan三帧为图形范围。本批限定收口，加载仍慢、内存偏高，JPEG解码及实际M／blight仅待审候选、未授新源码；其它覆盖／KKWE／worktree保持暂停。
