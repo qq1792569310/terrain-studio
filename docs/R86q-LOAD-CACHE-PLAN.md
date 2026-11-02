@@ -1,6 +1,6 @@
 # R86q：成功纹理请求缓存前移
 
-2026-11-02。本批已审定并授权完整实现，待根集中验收。主树HEAD为`5a5969f`，实际继承产品为`6cfb511defc5e6cf4aa976b6e026831e818a2149`，原`?? nul`保留；维护HEAD不替产品来源。[R86p已封验收](ACCEPTANCE-R86p-LOAD-MEMORY.md)不改，其它覆盖／KKWE／worktree继续暂停，唯一当前状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。本批实现及正式／main-only诊断构建源均为`aeb4eef005d3a2da1f9769de8f115fa8b77ecd57`，限定实现与根集中验收已完成；原`?? nul`保留、无产品diff，后置维护HEAD不替产品来源。基线为主树5a5969f／实际产品`6cfb511defc5e6cf4aa976b6e026831e818a2149`。[R86p已封验收](ACCEPTANCE-R86p-LOAD-MEMORY.md)不改，其它覆盖／KKWE／worktree继续暂停，唯一当前状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)，本批结果见[限定验收](ACCEPTANCE-R86q-LOAD-CACHE.md)。
 
 ## 依据与功能合同
 
@@ -32,4 +32,14 @@ sceneimport仅以下5完整父及全部子项，CPU120秒／race360秒；不扩�
 
 不另重跑GPU夹具，6cf旧GPU结果只保原来源，不冒新源通过；本轮图形路径由同图新源正式冷首帧／同进程新Doc重开／首次远景新帧及PNG承证。根复用R86p构建／加载／内存main-only入口，同图墙钟与自然Windows＋诊断heap按原口径分别记录，不预填收益、不将诊断GC当产品优化。
 
-`tmp/r86q-load-cache-20261102/`上限64MiB。计划与完整实现一起第一检查点，集中验证后维护检查点；owner仅一次完整off gofmt，不Go类型／函数／产品／Git／清理／派生／config或文件hash，根统一集中操作。本批已审定并授权完整实现，待根集中验收。
+`tmp/r86q-load-cache-20261102/`上限64MiB。计划与完整实现已保存为aeb4eef第一检查点，集中验证后仅本计划／施工表／新验收报告后置收口；owner仅一次完整off gofmt，不Go类型／函数／产品／Git／清理／派生／config或文件hash，根统一集中操作。
+
+## 限定验证结果
+
+5完整父CPU／race全PASS，无SKIP；正式与main-only诊断构建均成功。成功请求复用由CPU真实读次数等业务断言证明，未新采真实map请求计数或after CPUprofile，不按旧99次重复decode推算收益，也不把全部cgocall归因GPU。旧6cf GPU结果只保原来源，本批未另跑GPU夹具。
+
+正式PID124620冷26.454／同进程新Doc重开30.750秒，对R86p的26.046／30.719秒未见整图墙钟收益，不宣传加速。旧加载Step／pose各0；far camera2／token11／error null，三PNG齐，根已看cold／far整体同构图一致，Save0。
+
+同口径main-only诊断冷24.844／重开30.547秒；loaded自然WS1,307,762,688／private1,789,173,760字节，Go afterGC483,676,032字节。重开及正式另阶段内存见[验收表](ACCEPTANCE-R86q-LOAD-CACHE.md)，Windows／Go／GPU不相加，GC仅诊断、empty未专等GPU。
+
+本批成功请求缓存限定功能已验，整体加载与内存目标未完成；下一项首帧候选待根授启用，未授新源码。未跑全仓／FPS矩阵／新CPUprofile／编辑Save／KKWE，其它覆盖与worktree保持暂停。
