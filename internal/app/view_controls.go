@@ -88,6 +88,16 @@ func terrainViewSnapshot(p *sceneimport.Prepared) TerrainViewSnapshot {
 	return s
 }
 
+// TerrainMenuState每轮只取菜单需要的值，资格与完整State一致，不复制资源或诊断目录。
+func (c *Controller) TerrainMenuState() (environmentRevision uint64, showBlight bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.prepared == nil || c.prepared.Blight == nil {
+		return 0, false
+	}
+	return c.prepared.Scene.Environment.Revision, c.prepared.Scene.Environment.ShowBlight
+}
+
 // DefaultCameraFar是R85c默认远裁剪；仍可经/v1/camera改。
 const DefaultCameraFar = 30000
 

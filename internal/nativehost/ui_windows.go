@@ -561,22 +561,30 @@ func (u *windowUI) blocksInput(x, y float64) bool {
 	return x < 0 || y < 0 || x >= float64(r.Right) || y >= float64(r.Bottom)
 }
 func (u *windowUI) refresh(now time.Time) {
-	view := u.c.State().TerrainView
+	refreshTitle := now.Sub(u.lastRefresh) >= 200*time.Millisecond
+	var s app.Snapshot
+	var environmentRevision uint64
+	var showBlight bool
+	if refreshTitle {
+		s = u.c.State()
+		environmentRevision, showBlight = s.TerrainView.EnvironmentRevision, s.TerrainView.ShowBlight
+	} else {
+		environmentRevision, showBlight = u.c.TerrainMenuState()
+	}
 	checked := uintptr(0)
-	if view.ShowBlight {
+	if showBlight {
 		checked = 8
 	}
 	checkBlightMenuItem.Call(u.menu, menuShowBlight, checked)
 	enabled := uintptr(0)
-	if view.EnvironmentRevision == 0 {
+	if environmentRevision == 0 {
 		enabled = 1
 	}
 	enableBlightMenuItem.Call(u.menu, menuShowBlight, enabled)
-	if now.Sub(u.lastRefresh) < 200*time.Millisecond {
+	if !refreshTitle {
 		return
 	}
 	u.lastRefresh = now
-	s := u.c.State()
 	scope, _, success := u.c.UIErrorScope()
 	u.errors.reconcile(scope, success, s.LastError)
 	var job *app.Job
