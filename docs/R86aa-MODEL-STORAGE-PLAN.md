@@ -41,3 +41,11 @@ production构建一次，再正式新PID对原图cold／同进程新Doc reopen�
 无本轮新heap／CPUprofile／全仓／FPS／HTTP编辑Save／KKWE，R86z堆与R86y CPU保[原验收来源](ACCEPTANCE-R86z-MODEL-BLP1.md)。本轮`tmp/r86aa-model-storage-20261102/`上限128MiB，`bin/0.17.52/`用新source槽，不改版本或替换封存产物；保留原nul、暂停worktree、第三方／gitlink及原图只读。
 
 当前文档owner不Go／gofmt／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash。B获整批授权并完整交付后仅一次full-off gofmt其两个Go文件，工具与完整off环境沿既有tools.json／environment.json，根集中其它工具、验收与Git。计划与完整实现同存第一检查点；验证及必要修复后仅本计划末、施工表顶部和新验收报告三维护另存，不预填通过或构建source。
+
+## 2026-11-02限定验收
+
+实际source为`d5d6a647f2db565984be5a957d9358cd631a87ba`，产品1／测试1无测试后修复；两完整父CPU／race及全部子一次过，每模式5含父PASS、无FAIL／SKIP／DATA RACE，单R3实际Vulkan完整父exit0／1PASS。受控输入证明实际capacity、同packet Ref不换、旧lease／growth／高水位与错误顺序／退busy，未量全图blob／flight／Vk allocation，不推量Private。
+
+production一次ready=true／exit0，同source正式completed=true、far.error=null，cold17.875／reopen22.610／install17.985秒，对R86z单次略慢，不称稳定退化或加速；Step／pose1／1仅采样。cold4／5、新Doc repeat3／4，far camera2／token11／sample13／order3，三PNG齐、根亲看cold／far整体保持，未逐像素；PID303512保留可见、Save0。自然WS975,630,336／Private1,576,947,712／PeakWS1,255,829,504 B，Private升而WS／Peak微降，不称整体内存下降；旧presentation提示仍未修。
+
+旧PID305924已核EXE停止，旧报告保形成时状态；末次tmp63,954,639 B／107文件＜128MiB，排除config、非全时峰值，无heap诊断／删base动作。环境、原件及未跑矩阵见[限定验收](ACCEPTANCE-R86aa-MODEL-STORAGE.md)，旧R86z堆／R86y CPU及其它GPU保原source。整体goal保持active；下一纯ClassicDefinition只读候选及授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)，本次仅三维护，原合同／源码／测试／旧报告不改。
