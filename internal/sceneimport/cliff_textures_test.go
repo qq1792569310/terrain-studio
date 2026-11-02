@@ -113,6 +113,11 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				const selected = `terrain\ground.blp`
 				before := bytes.Clone(tc.raw)
 				b, _, _ := r6CliffBuilder(t, resourceMap{selected: tc.raw, `terrain\alias.blp`: tc.raw})
+				if tc.mip == 1 {
+					// 封顶夹具保完整级并存，局部沿生产目录额度，保留已付目录信用。
+					b.budget.remaining += cliff.CatalogBudgetBytes - b.budget.limit
+					b.budget.limit = cliff.CatalogBudgetBytes
+				}
 				ground, object, err := b.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				if err != nil {
 					t.Fatal(err)
@@ -144,6 +149,10 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				padded := make([]byte, len(pixels))
 				copy(padded, tc.raw)
 				eager, _, _ := r6CliffBuilder(t, resourceMap{selected: padded})
+				if tc.mip == 1 {
+					eager.budget.remaining += cliff.CatalogBudgetBytes - eager.budget.limit
+					eager.budget.limit = cliff.CatalogBudgetBytes
+				}
 				old, _, err := eager.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				plain := eager.importer.textures[old.Texture]
 				plainIdentity, _ := plain.ModelJPEGAllocation()
@@ -153,6 +162,10 @@ func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
 				broken := bytes.Clone(tc.raw)
 				binary.LittleEndian.PutUint32(broken[28+2*4:], 0)
 				bad, _, _ := r6CliffBuilder(t, resourceMap{selected: broken})
+				if tc.mip == 1 {
+					bad.budget.remaining += cliff.CatalogBudgetBytes - bad.budget.limit
+					bad.budget.limit = cliff.CatalogBudgetBytes
+				}
 				_, _, err = bad.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
 				var cold *CliffColdError
 				if !errors.As(err, &cold) || cold.Stage != "selected-decode" || normalizedResource(cold.Selected) != selected || len(bad.importer.textures) != 0 || len(bad.manifest.Objects) != 0 {
