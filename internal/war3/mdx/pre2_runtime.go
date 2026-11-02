@@ -29,12 +29,15 @@ type pre2Emitter struct {
 	particles        []PRE2Particle
 	live, free       []uint32
 }
+
+// 原型头及其ID目录在完整构造后只读；释放只删除所属系统的map项。
 type pre2Prototype struct {
 	definition *PRE2Definition
 	emitters   []uint64
 }
 type pre2Model struct {
-	definition            *PRE2Definition
+	definition *PRE2Definition
+	// ID目录在模型构造后只读，时钟、绑定和退休等可写头仍由候选独占。
 	emitters              []uint64
 	retired               bool
 	time                  ClassicTime
@@ -142,14 +145,11 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	out.retired = p2copyDirectory(s.retired)
 	out.prototypes = make(map[PRE2PrototypeID]*pre2Prototype, len(s.prototypes))
 	for id, p := range s.prototypes {
-		v := *p
-		v.emitters = append([]uint64(nil), p.emitters...)
-		out.prototypes[id] = &v
+		out.prototypes[id] = p
 	}
 	out.models = make(map[PRE2ModelKey]*pre2Model, len(s.models))
 	for key, m := range s.models {
 		v := *m
-		v.emitters = append([]uint64(nil), m.emitters...)
 		out.models[key] = &v
 	}
 	out.emitters = make(map[uint64]*pre2Emitter, len(s.emitters))
