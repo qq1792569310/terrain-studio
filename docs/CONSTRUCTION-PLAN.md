@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ag](R86ag-NATURAL-MEMORY-PLAN.md#2026-11-03自然采样结果)四阶段自然内存调查完成，当前两维护收口；总体goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
-| 版本 | 沿MAIN 0.17.52，不改版本文件／标签或替换封存产物；诊断EXE及构建Go work在bin/0.17.52新槽，运行work／样本／日志在本轮tmp，CLI原目录规则保持；不新production构建，旧正式来源不重标。 |
-| 阶段 | ignored工具最小复用、一次main-only构建exit0与同PID四阶段自然ReadMemStats completed=true；无强制GC／pprof／策略调整，当前只计划末／本表两维护，不单建报告。仍无产品／接口／GC策略／测试授权，未定位具体分配者或泄漏。 |
-| 基线提交 | 诊断buildsource 16b36028380519a8fd73612aebb35edd8bd2e2c4，形成时维护M仅计划／当前表及原?? nul；产品实现3a5f38113570a20e8c927878cc4fc7ab2bdedfca，已验构建／图像253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3不重标。R86z afterGC堆及旧GPU／R86ac失败恢复保原source。 |
-| 允许的未提交改动 | 仅R86ag计划末结果与本表顶部两维护；源码／接口／工具／测试／旧报告不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停worktree保持，不并入／清理。 |
-| 本批白名单 | C仅docs/R86ag-NATURAL-MEMORY-PLAN.md末结果＋CONSTRUCTION-PLAN.md顶部，不建额外报告；ignored脚本／采样原件保本轮tmp，不改产品／接口／工具／GC策略，不预建下一轮。 |
-| 下一步 | B只读已核Go1.26自然alloc_space可用于定位累计周转来源，需记录采样率并考虑最多滞后2个GC周期；根保存ag后审最小定位计划，当前未授profile／新产品／GC策略。far差878,702,928 B还含placements查询／相机及约1.16秒正常帧，不归单次相机；先证据后实现，prewarmSpecial仅CPU后备。 |
-| 禁做项 | C当前不Go／gofmt／编译／test／build／run／Git／清理／派生／config任何读写stat或文件hash；不改产品／接口／GC策略／版本／AGENTS／旧报告，不新production／CPU／race／GPU／FPS／全仓／HTTP编辑Save／KKWE，不调FW／GOGC／MemoryLimit或做强制GC／pprof堆，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | loaded／reopened TotalAlloc约10.15／20.18GB是累计周转，非同时占用或live；自然HeapAlloc含未回收。Idle−Released仅Go idle未还范围，Private−GoSys不能精确归native／GPU，FW无成功Vulkan总字节；不同采样时点不当精确同账，未证泄漏／具体分配者／独立收益，旧afterGC不冒当前。pure ClassicDefinition暂缓。 |
-| 最近验证 | 同PID308160 empty无图→loaded3/4→新Doc reopened2/3→far camera2、7/9，各一次、forcedGC=false；loaded13.219／reopen12.375秒仅诊断观察，GOGC／GOMEMLIMIT空字符串。构建exit0；临时脚本首次PS语法创建失败在执行前，不算产品／采样失败或全工具首遍。旧308340及诊断308160均核EXE停，后者WaitForExit后仅清base60,657,685 B，未留新formal窗口；末次tmp443,253 B／31文件＜128MiB、非连续峰值，Save0，详见计划结果。 |
+| 轮次 | [R86ai](R86ai-TOPOLOGY-COPY-PLAN.md)冷固定模型目录增量事务待根审定；并行 A／R86aj 处理 cliff schedule 编码分配，B／R86ak 处理 V3 窄快照。用户新流程为最多3个 Sol／max 子代理独立 tmp worktree；总体goal active，保既有组合、原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
+| 版本 | 沿MAIN 0.17.52，不改版本／标签／封存产物；lane build work／EXE各用bin/0.17.52/verification新槽，运行work／工具／证据在各自tmp，单轮cap128MiB。未新构建，不重标旧正式图像。 |
+| 阶段 | R86ah一次自然alloc_space调查已完成并保存1eb7829；当前C仅本worktree计划／AGENTS工作流最小适配／本表，独立中文提交待审。产品／测试／Go尚未授权；下一批先审定各lane计划再完整实现、定向correctness自验，根集中性能验收及串行合并。 |
+| 基线提交 | 本lane基线11fec17dca5bbe4314822021349e3cf692c4f0cd，branch codex/r86ai-topology-copy；R86ah实际main-only buildsource11fec17（形成时仅两维护dirty＋原??nul），产品3a5f381、正式已验253bec1各保来源。主树调查收口1eb7829不冒产品；R86z afterGC及旧GPU／失败恢复仍保原source。 |
+| 允许的未提交改动 | C仅独立tmp/wt/r86ai-topology-copy内docs/R86ai-TOPOLOGY-COPY-PLAN.md、AGENTS.md和本表顶部；A／B各独立lane，只写各自计划与获批白名单。主树／他人／旧暂停worktree／原??nul不动，根只分派、性能测试、串行合并及及时清理已合并新wt。 |
+| 本批白名单 | 当前三维护；R86ai拟5产品sceneimport/{cliff_budget,cliff_resources,cliff_textures,cliff_universe,special_resources}.go，扩原special_universe_test.go两R15父，另冷fork分配bench及原editdoc/brush_bench_test.go代表性拓扑编辑bench，具体见计划，当前不授实现。无公开接口／行为合同改变，不改INTERFACES／D01／D02。 |
+| 下一步 | 根审R86ai最小冷增量事务与编辑保护后整批授权；不将工作推迟到首次编辑／Undo／Save。根复用旧基础编辑8项×3×300ms、各lane必要同fixture bench；组合合主线后一次四阶段自然allocs／Win及原邻差top，成功停诊断精确ownbase清理后一次正式cold／reopen／far三PNG／Busy／自然Win；建议仅补一次HTTP局部拓扑编辑＋Undo各新帧，Save0，不新CPUprofile／FPS大矩阵／全仓。 |
+| 禁做项 | 当前不产品／测试／Go／gofmt／build／run／清理／派生，仅允许本lane三维护及检查点Git；config任何读写stat／文件hash禁。后续Go沿既有TEST／off全环境及本wt只读Kaiju pin的-modfile，不init／改第三方。不调GC／GOGC／MemoryLimit、不新全局池／跨Open缓存／延迟编辑成本，不改FW／版本／app／nativehost／Renderer.Status或旧报告；B获批跨域白名单由根另定。 |
+| 待证假设 | ah自然邻差10,670,491,536／10,163,439,608／933,983,184 B为累计周转；forkTopology首开3555.89MB／重开3550.18MB是采样flat分配，非驻留／泄漏／可直接预报的净节省。默认rate524288、最多滞后2GC；far含正常帧／placements／相机，WinPrivate−GoSys不能精确归native／GPU。新方案收益／编辑无退化待证；pure ClassicDefinition暂缓。 |
+| 最近验证 | ah一次诊断构建exit0、PID286288同源四profile completed=true，profileError均空且无强制GC／策略调整；6个邻差flat／cum＋1个forkTopology list后处理exit0。诊断13.329／12.328秒不冒production速度；far writer跨1GC。根核EXE停／WaitForExit后仅清本轮base60,657,685 B，tmp896,202 B／42files＜128MiB非连续峰值；未新production／CPU-race／GPU／PNG／编辑Save。旧正式／自然来源保持，当前无新formal窗口。 |
 
 ## 本次维护更正记录
 
