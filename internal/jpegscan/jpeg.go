@@ -782,8 +782,9 @@ func idct(block *[64]int32, ac uint64) {
 		for u := range row {
 			row[u] = float64(block[y*8+u])
 		}
+		outputs := idctDot8(&row)
 		for x := 0; x < 8; x++ {
-			tmp[x][y] = idctDot(&idctWeights[x], &row)
+			tmp[x][y] = outputs[x]
 		}
 	}
 	// 列变换。
@@ -798,23 +799,27 @@ func idct(block *[64]int32, ac uint64) {
 		return
 	}
 	for x := 0; x < 8; x++ {
+		outputs := idctDot8(&tmp[x])
 		for y := 0; y < 8; y++ {
-			block[y*8+x] = int32(math.Round(idctDot(&idctWeights[y], &tmp[x])))
+			block[y*8+x] = int32(math.Round(outputs[y]))
 		}
 	}
 }
 
-func idctDot(weights, values *[8]float64) float64 {
-	var sum float64
-	sum += weights[0] * values[0]
-	sum += weights[1] * values[1]
-	sum += weights[2] * values[2]
-	sum += weights[3] * values[3]
-	sum += weights[4] * values[4]
-	sum += weights[5] * values[5]
-	sum += weights[6] * values[6]
-	sum += weights[7] * values[7]
-	return sum
+// 交错八条独立累加链，每个输出仍按原u顺序逐项乘加。
+func idctDot8(values *[8]float64) [8]float64 {
+	var s0, s1, s2, s3, s4, s5, s6, s7 float64
+	for u, value := range values {
+		s0 += idctWeights[0][u] * value
+		s1 += idctWeights[1][u] * value
+		s2 += idctWeights[2][u] * value
+		s3 += idctWeights[3][u] * value
+		s4 += idctWeights[4][u] * value
+		s5 += idctWeights[5][u] * value
+		s6 += idctWeights[6][u] * value
+		s7 += idctWeights[7][u] * value
+	}
+	return [8]float64{s0, s1, s2, s3, s4, s5, s6, s7}
 }
 
 func (d *decoder) assemble() (*Image, error) {

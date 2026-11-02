@@ -11,6 +11,7 @@ import (
 )
 
 func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
+	t.Run("整页复制与逐项读取参考一致", r86yPageApplyReference)
 	t.Run("合法作者两次封存回调及拒绝原子性", func(t *testing.T) {
 		state, snap, cat := r10TopologyFixture(t, 17, 17, 14, false, 1, true)
 		cold, e := ColdSchedule(state, rlimits())
@@ -253,6 +254,90 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 	}
 	if _, e = state.ExportChunks([]ChunkID{0, 0}); e == nil {
 		t.Fatal("重复导出未拒")
+	}
+}
+
+// 保留逐项pageGet的旧装页方式，独立核正文、封页身份和声明的复制量。
+func r86yPageApplyOracle[T any](root *pageNode[T], values map[uint32]T, encode func(T) []byte) (*pageNode[T], uint64) {
+	pages := make(map[uint32]*[256]T)
+	for id, v := range values {
+		p := id >> 8
+		arr := pages[p]
+		if arr == nil {
+			arr = new([256]T)
+			for i := range arr {
+				arr[i] = pageGet(root, p<<8|uint32(i))
+			}
+			pages[p] = arr
+		}
+		arr[byte(id)] = v
+	}
+	var copied uint64
+	for id, arr := range pages {
+		copied += 256*uint64(unsafe.Sizeof(*new(T))) + pageDirectoryCopied(root, id<<8)
+		root = pageInstall(root, id<<8, arr, 24, encode)
+	}
+	return root, copied
+}
+
+func r86yPageApplyReference(t *testing.T) {
+	encode := func(v uint8) []byte { return []byte{v} }
+	var before, checkpoint *pageNode[uint8]
+	for _, v := range []struct {
+		id    uint32
+		value uint8
+	}{{3, 17}, {0x109, 23}, {0x20a, 27}, {0x10004, 31}, {0x1000005, 47}} {
+		before = pageSet(before, v.id, v.value, encode)
+		checkpoint = pageSet(checkpoint, v.id, v.value, encode)
+	}
+	for _, tc := range []struct {
+		name   string
+		root   *pageNode[uint8]
+		values map[uint32]uint8
+	}{
+		// 跨页只命中既有目录；缺页和缺分支均为单页批次，不受map安装顺序影响。
+		{"既有目录跨页及同页多写", before, map[uint32]uint8{3: 0, 7: 4, 255: 250, 0x109: 29, 0x10004: 33}},
+		{"缺叶保持其余零值", before, map[uint32]uint8{0x300: 9, 0x3ff: 7}},
+		{"缺分支保持其余零值", before, map[uint32]uint8{0x2000001: 3, 0x20000ff: 8}},
+		{"空根最高页", nil, map[uint32]uint8{0xffffffff: 1, 0xffffff00: 0}},
+		{"同值仍按原粒度复制", before, map[uint32]uint8{3: 17, 0x10004: 31}},
+		{"空更新保留原根", before, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want, wantCopied := r86yPageApplyOracle(tc.root, tc.values, encode)
+			got, copied := pageApply(tc.root, tc.values, encode)
+			if copied != wantCopied || pageKey(got) != pageKey(want) || pageOwned(got) != pageOwned(want) || !reflect.DeepEqual(got, want) {
+				t.Fatal("整页复制的正文、键或计量偏离逐项参考", copied, wantCopied)
+			}
+			if !reflect.DeepEqual(before, checkpoint) {
+				t.Fatal("更新改写了旧页或checkpoint")
+			}
+			if len(tc.values) == 0 {
+				if got != tc.root || copied != 0 {
+					t.Fatal("空更新分配了新根")
+				}
+				return
+			}
+			if tc.root != nil && got.branches[1] != tc.root.branches[1] {
+				t.Fatal("未命中的旧分支没有共享")
+			}
+			if tc.name == "既有目录跨页及同页多写" {
+				oldBranch, newBranch := before.branches[0].branches[0], got.branches[0].branches[0]
+				if newBranch.branches[0].page == oldBranch.branches[0].page || newBranch.branches[1].page == oldBranch.branches[1].page || newBranch.branches[2] != oldBranch.branches[2] {
+					t.Fatal("触达叶未复制或未触达叶失去共享")
+				}
+			}
+		})
+	}
+	// 发布页的浅复制必须保留旧正文指针，不能把共享payload改成深复制或覆盖。
+	old := &GroundCellPublication{Cell: 0, Visible: true, Layers: []GroundLayer{{Variation: 3}}}
+	next := &GroundCellPublication{Cell: 1, Visible: true}
+	root := pageSet[*GroundCellPublication](nil, 0, old, groundPublicationBytes)
+	values := map[uint32]*GroundCellPublication{1: next}
+	want, wantCopied := r86yPageApplyOracle(root, values, groundPublicationBytes)
+	got, copied := pageApply(root, values, groundPublicationBytes)
+	if copied != wantCopied || !reflect.DeepEqual(got, want) || pageGet(got, 0) != old || pageGet(got, 1) != next || pageGet(root, 1) != nil || old.Layers[0].Variation != 3 {
+		t.Fatal("发布指针页没有保持正文、浅共享或旧页隔离")
 	}
 }
 

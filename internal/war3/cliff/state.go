@@ -307,8 +307,13 @@ func pageApply[T any](root *pageNode[T], values map[uint32]T, encode func(T) []b
 		arr := pages[p]
 		if arr == nil {
 			arr = new([256]T)
-			for i := range arr {
-				arr[i] = pageGet(root, p<<8|uint32(i))
+			// 同页只查一次旧叶；数组复制保留原浅复制及旧根只读语义。
+			leaf := root
+			for shift := uint(24); leaf != nil && shift >= 8; shift -= 8 {
+				leaf = leaf.branches[byte(id>>shift)]
+			}
+			if leaf != nil && leaf.page != nil {
+				*arr = *leaf.page
 			}
 			pages[p] = arr
 		}

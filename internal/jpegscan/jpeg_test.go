@@ -8,6 +8,67 @@ import (
 )
 
 func TestJPEGDecodeIDCTPreservesPixels(t *testing.T) {
+	t.Run("八输出保持各自浮点次序", func(t *testing.T) {
+		var weights [8][8]float64
+		const sqrt2 = 1.41421356237309504880
+		for u := 0; u < 8; u++ {
+			cu := 1.0
+			if u == 0 {
+				cu = 1 / sqrt2
+			}
+			for x := 0; x < 8; x++ {
+				weights[x][u] = cu * math.Cos((2*float64(x)+1)*float64(u)*math.Pi/16) / 2
+			}
+		}
+		check := func(values [8]float64) {
+			t.Helper()
+			got := idctDot8(&values)
+			for x := 0; x < 8; x++ {
+				// 独立沿旧单输出循环求和，不消费产品权重或其它输出的中间值。
+				var want float64
+				for u := 0; u < 8; u++ {
+					want += weights[x][u] * values[u]
+				}
+				if math.Float64bits(got[x]) != math.Float64bits(want) {
+					t.Fatalf("输出%d改变原浮点结果：输入=%v 实际=%g 原值=%g", x, values, got[x], want)
+				}
+			}
+		}
+		for _, values := range [][8]float64{
+			{}, {4, -4, 12, -12, 28, -28, 1, -1},
+			{4097, -4096, 1023, -1024, 63, -64, 7, -8},
+			{0.5, -0.5, 1.5, -1.5, 0.125, -0.125, 0.25, -0.25},
+		} {
+			check(values)
+		}
+		for x := 0; x < 8; x++ {
+			for _, boundary := range []float64{-1.5, -0.5, 0.5, 1.5} {
+				for _, target := range []float64{math.Nextafter(boundary, math.Inf(-1)), boundary, math.Nextafter(boundary, math.Inf(1))} {
+					check([8]float64{target / weights[x][0]})
+				}
+			}
+		}
+	})
+	t.Run("八输出与整块变换零额外堆分配", func(t *testing.T) {
+		values := [8]float64{4, -8, 15, -16, 23, -42, 108, -127}
+		var original, got [64]int32
+		var ac uint64
+		for i := range original {
+			original[i] = int32((i*37)%127 - 63)
+			if i != 0 && original[i] != 0 {
+				ac |= uint64(1) << uint(i)
+			}
+		}
+		var outputs [8]float64
+		allocations := testing.AllocsPerRun(100, func() {
+			outputs = idctDot8(&values)
+			got = original
+			idct(&got, ac)
+		})
+		if allocations != 0 || got != r86tDenseIDCT(original) || outputs == ([8]float64{}) {
+			t.Fatal("八输出变换新增堆分配或改变原整数", allocations)
+		}
+	})
 	t.Run("内核保持原舍入", func(t *testing.T) {
 		check := func(block [64]int32) {
 			t.Helper()
@@ -35,6 +96,10 @@ func TestJPEGDecodeIDCTPreservesPixels(t *testing.T) {
 				check(block)
 			}
 		}
+		// DC跨半整数附近，行列交流同时存在，令两趟八输出均到达原Round断言。
+		for dc := int32(-36); dc <= 36; dc++ {
+			check([64]int32{0: dc, 1: 4, 8: -4, 9: 1})
+		}
 		for sample := 0; sample < 8; sample++ {
 			var block [64]int32
 			for i := range block {
@@ -58,6 +123,7 @@ func TestJPEGDecodeIDCTPreservesPixels(t *testing.T) {
 		{"单分量非均匀边缘", 13, 9, 1, 0, false},
 		{"三分量边缘与重启", 17, 9, 3, 1, false},
 		{"四分量零量化边缘与重启", 17, 17, 4, 2, true},
+		{"四分量原量化直接像素", 15, 13, 4, 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, want := r86tJPEG(t, tc.width, tc.height, tc.channels, tc.restart, tc.zeroQuant)
