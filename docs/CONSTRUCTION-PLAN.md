@@ -12,7 +12,7 @@
 | 基线提交 | R86at实现／正确性／getter bench actual7323，结果678cf4d／链接修正3d1d664合58f，单项正式actual58f。R86as三产品从e87未变，f029仅R43夹具／计划更正，结果94e10c7合9d5；普通publish bench actualf029，before同HEAD＋Git db5旧三产品及同fixture。旧R86ap及其它证据各保实际source。 |
 | 允许的未提交改动 | 当前仅本检查点验收报告及施工表维护，产品／测试已冻结，不交叉写入；原??nul、暂停旧wt及无关改动保持。新提案wt独立且未实施，不把它算未清已合wt；本轮原件按实际来源保留。 |
 | 本批白名单 | R86as已完成共享只读ObjectID索引＋独立Node／Scalar列、Observation值返回、同次rootCount一次；追加R43单断言允许既有node-only、只禁目标GEOS scalar state／result，gold／消费者保持。C只两维护，不改产品／计划／接口／规则／旧报告。 |
-| 下一步 | scene_only_proposal在独立R86au-framework-proposal（base9d5）仅源审／提案／ignored patch文本；沿已封R86ar链拟显式V3 scene-only跳旧Font／CSM／ColorDepthFB，保廉价renderpass及真实swapchain／fallback／globalUBO／Scene链。具体待根审，未改／应用FW或gitlink、未Go，不预填可行或收益；第三方pin仍由根固定，owner不改第三方工作树。 |
+| 下一步 | [R86au提案](R86au-SCENE-ONLY-PROPOSAL.md)已合main3764a7b，[文档11165B＋候选patch6135B共17300B已实归档](../tmp/r86as-publication-perf-20261103/lanes/r86au/root-archive-receipt.json)，提案wt已正常清除；仍未实际应用／编译FW或改pin。下一阶段根审定后由根持独立FW checkout串行集成候选／固定pin，owner不写第三方；这是既有分工，不新增用户审批要求，不预填可行或收益。 |
 | 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不访问FW／config、不算文件hash，不改版本。R86at两处、R86as两bench及两产品Go work已NoForce清成功；R86as correctness OS拒绝保留，旧4＋本处共5残留，未重试，旧自动审批事件沿原报告，不称全清。 |
 | 待证假设 | getter扫描层0alloc、合法publish少54780B／126alloc均非整帧／FPS／Private收益，逻辑160→96B非真实Go堆。最终Private1,556,062,208B对旧1eb单点1,488,613,376B，未证整体内存下降。旧1eb仅子进程512MiB软目标压力点更低但重开13.516s偏慢，未采用固定GC产品策略，未改父环境／产品／硬预算／原图。 |
 | 最近验证 | 两机制三值中位getter126966→41433ns、111746→0B／776→0alloc；128合法publish876610→827201ns区间重叠，432167→377387B／2012→1886alloc，不称稳定加速。最终cold13.203／reopen10.844／install7.250s均较旧1eb单次慢；根看cold／far与旧对应图整体无明显差异。HTTP同1eb输入、四动作新帧／9点／Undo49×7B恢复，观察 .953／.734s、Job queue→Presented .713010／.590355s，单次不全面无退化。新round tmp6,442,154B／248files＜128MiB非连续峰，formal base在旧round。 |
