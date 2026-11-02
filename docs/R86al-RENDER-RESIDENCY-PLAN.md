@@ -117,3 +117,40 @@ type→heap、实际 type property flags、heap flags／capacity 的 metadata �
 已完成：三个Python入口AST、生成后的PowerShell构建适配静态解析、11个ignored生成Go文件的一次gofmt（`format-r0.json` exit0）、生成映射与暂存范围核对。**未进行Go build／CPU／race／bench／产品run／stop／回放或真实路径采集**；从empty到真实buffer／texture／Free与快照的运行可达性、Go类型／链接及新诊断数据仍待根唯一构建／会话验证，不能记作工具实跑首过。
 
 根已另行核旧formal309904精确EXE、stop／WaitForExit并仅清ownbase60,657,685B，原件为主树 `tmp/r86al-residency-20261103/prior-formal-stop-r0.json`；此操作不是B执行。B现停止格式化和生成代码变更，根在其他lane Go负载冻结后统一运行；若编译／插桩失败，只修对应ignored工具、保原失败，再由根执行对应重试。当前维护提交仍只追加本文，不提交诊断Go正文或工具，没有产品优化或驻留数字结论。
+
+### 2026-11-03：根首次四phase与回放结果
+
+根[唯一诊断构建](../tmp/r86al-residency-20261103/memory-build-diag-r0.json)首次 exit0，actualsource `f604f52fabbd515d11453678052802326ae766bf` 加11个诊断映射；prepare source3640941与实际构建之间只有文档差异，产品仍等价69ade14。`status=[]` 的范围仅 cmd／internal／scripts／go.mod／go.sum／docs，不称全树clean或改掉原nul。[四phase原件](../tmp/r86al-residency-20261103/memory-diag-r0.json) completed=true，[回放](../tmp/r86al-residency-20261103/replay-diag-r0.json) completed=true／issues0／pendingFree0，未修工具或重跑。所有四个alloc点均实际到达：buffer746、image37、mip-image171、mip-staging171；generic Free695／texture Free91，共1125次成功申请、786次已返回Free。API事件seq1–2698连续、各phase dropped0。
+
+| phase | 期末尚未完成Free的API申请 B | 其中匹配scene目录 B | scene外 B | 本区间owner／capture | 空包／无Drawings |
+|---|---:|---:|---:|---:|---:|
+| empty | 235,216,256 | 0 | 235,216,256 | 1／2（1次窗口事件） | 2／2 |
+| loaded | 334,464,000 | 99,247,744 | 235,216,256 | 99,571／99,571 | 99,565／99,571 |
+| reopened | 320,566,976 | 85,350,720 | 235,216,256 | 94,213／94,213 | 94,210／94,213 |
+| far | 355,281,728 | 120,065,472 | 235,216,256 | 27／27 | 22／27 |
+
+此表是带诊断映射会话的实际计数，不是新production／FPS或收益。全程SceneError0、Drawings0。loaded区间 loading99,566，但 beforeInstall404／现pending406；reopened区间 loading94,212，但 beforeInstall／pending均411。因此大量空捕获确实越过现idle资格，不能把约十万轮都归为安装前或说现gate已经覆盖。far的27轮含相机与查询、其中22空包，也不作为纯稳态窗口。
+
+#### 页与scene内持有
+
+- loaded／reopened／far均仅1个model page、busy1／lease1、storage容量32,768B，V3 pendingRetire0；没有观察到64页池或1MiB页上限的大量物化，不能把页预算列为本次大内存根因。
+- scene资源数718／697／779；buffer目录均470，其中466项initial引用cap合计3,234,696B、shadow0。实际已创建GPU buffer后备只有49／49／66个，API字节1,761,600／1,761,600／1,901,568B，不能把470×10个slot作物理库存。pendingMip引用cap约4.21MB，仅是当前目录引用，不冒全部heap。
+- scene内图像后备80,770,048／77,304,832／93,784,576B为最大项；有效几何9,310,848／5,868,288／12,943,296B，退休几何7,284,096／11,072／11,230,400B，staging121,152／404,928／205,632B。重开后的目录只见新owner2，未见旧owner1残留；各phase submitted／completed为6／5、9／8、14／13，退休项仍有真实未完成flight，不能直接判泄漏。
+- PRE2页内几何的逻辑字节为4,135,464／3,192／6,259,968B，说明时点与可见效果变化；这些逻辑数不再加到上述API后备总量。
+
+#### 固定235,216,256B的直接分类
+
+`snapshots-diag-r0/empty.api.jsonl` 的19个期末申请代在四phase中维持固定scene外合计：
+
+| raw分类 | API字节 | 当前源码映射与使用边界 |
+|---|---:|---|
+| 3张1280×800、samples8的窗口图像（format37两张、125一张） | 102,236,160 | `GPUSwapChain.SetupRenderPass` 先Construct swapchain pass，随后CreateColor／CreateDepth；`swapchain.renderpass` 声明一张有效颜色图，另两张由 `gpu_swap_chain_vulkan.go:120-174` 建立。它们是旧swapchain/renderpass附件申请，不是V3场景MSAA质量设置 |
+| 3张4096×4096、format124／samples1深度图 | 100,663,296 | `engine/host.go:282` 无条件SetupLightMaterials，`light.go:120-133` 载light_depth／csm1／csm2；三份pass各自D16深度附件。此次Drawings0，未进入这些legacy光深pass的实际draw，不能把它们当V3已消费的动态阴影 |
+| 两组1280×800、format97＋76、samples1图像 | 22,937,600 | 与 `transparent.renderpass`／`ui_transparent.renderpass` 的R16G16B16A16／R16 OIT附件一致；日志未记录pass名称，不能仅凭同构extent／format给每个句柄强定具体pass名。此次Drawings无提交，不能据此认作V3实际OIT |
+| 一对1280×800、format37／125、samples1颜色／深度 | 9,175,040 | 与ui_opaque颜色／深度声明一致；同类声明须按源码资格理解，不从尺寸猜当前帧已读写。V3最终scene输出在 `scene_ui.vk.go:176-232` 直接blit到swapchain Images，不经这些legacy附件 |
+| 64×64两张7mip fallback图像 | 171,008 | `gpu_application_instance.go:113-122` 的fallback square／cube shadow cache；不等于实际有shadow绘制 |
+| 三个10880B HostVisible global UBO＋两个小型GPU几何buffer | 33,152 | 32,640＋512B；global UBO在ReadyFrame仍更新，但V3使用独立scene uniform，不能把FW更新冒shader实际消费 |
+
+以上表严格相加为235,216,256B。`Drawings.RenderWithThreads` 在无组时直接返回；本次无legacy Drawings，V3走独立scene packet与FinishSceneFrame，故这些默认pass私有附件存在明确“提前建立但此会话未走其draw消费者”的事实。**真实swapchain Images、acquire／fence／present链仍被V3使用，不能连同默认附件一起删除。** 若要按scene-only／首用推迟这些默认资源，需要FW提供能力或改其初始化，当前第三方只读，不能由本轮越界实施；也没有证据说释放这些DeviceLocal申请就会等量降低Windows Private。
+
+本诊断自身16MiB事件编码区已在empty前建立；loaded／reopened／far诊断请求区间分别约184／194／145ms，beforeDiag到afterProfile的TotalAlloc增量约113／60／83MB还含正常帧与查询／序列化，不能当工具独占或产品驻留。raw WinPrivate四点486,141,952／1,318,813,696／1,512,570,880／1,450,119,168B与Go时点继续分账，不从差额补出driver量。PID310976在原采样结果中processRunning=true；之后根[核精确EXE停止／WaitForExit](../tmp/r86al-residency-20261103/diag-r0-stop-cleanup.json)，仅清ownbase60,657,685B，当前无本轮runtime保留。B未run／stop或改冻结工具。
