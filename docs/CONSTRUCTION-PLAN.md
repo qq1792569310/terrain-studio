@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86af](R86af-PATHING-FLAGS-REUSE-PLAN.md)单次地形flags内复用只读输入[限定验收](ACCEPTANCE-R86af-PATHING-FLAGS-REUSE.md)完成；总体性能／内存goal仍active、未称整体完成，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
-| 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | 一产品／三测试文件已保存，无产品修复；必要R2／R9夹具修复后按名称组合CPU／race各8父49含父PASS，r0失败及baseline保留，不冒同次／首遍通过。两构建／单CPU诊断／正式三PNG与自然Win限定完成，当前仅三维护收口。 |
-| 基线提交 | 产品来源3a5f38113570a20e8c927878cc4fc7ab2bdedfca；必要两测试修复＋两维护保存253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3，两构建／诊断／正式actualsource为253bec1。r0六父与r1两父保各自输入来源，旧GPU／heap／R86ac失败恢复不改挂新source，原?? nul保留。 |
-| 允许的未提交改动 | 仅R86af计划末最终验收、本表顶部、新ACCEPTANCE-R86af-PATHING-FLAGS-REUSE；产品／测试／INTERFACES／D02／旧报告不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停worktree保持，不并入／清理。 |
-| 本批白名单 | 仅docs/R86af-PATHING-FLAGS-REUSE-PLAN.md末追加11-03最终验收、CONSTRUCTION-PLAN.md顶部、新ACCEPTANCE-R86af-PATHING-FLAGS-REUSE.md三维护；源码／测试／接口／D02及旧记录冻结，不预建下一接口／产品或GC策略。 |
-| 下一步 | B只读已定位既有自然内存诊断可复用入口，根审下轮最小采样计划；当前未授采样，不预授新接口／产品／GC策略，不用旧heap或Private−GoSys差额归因native／GPU。prewarmSpecial累计3.33 CPU秒仅CPU后备，pure ClassicDefinition继续暂缓，其它覆盖／KKWE／worktree保持暂停。 |
-| 禁做项 | 当前文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／INTERFACES／D02／D-01／AGENTS／版本／旧报告，不跨flags缓存或扩kernel字段／map／单位导航／游戏模拟／FW／GC／heap／新GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | 重开8.42秒／9.93 CPU秒、BindPathingRules0.83／point0.48为单次，inclusive不相加、不归独占wall；旧allowed合入flags，不推0调用。Private基本持平、WS不硬归因，未证内存改善／原生达标；Native未知位证据来自Record→Apply，Stage成功读只证保旧错与零发布，不冒未知位getter取证。 |
-| 最近验证 | 组合最新CPU／race各8父49含父PASS、无最新FAIL／SKIP／DATA RACE，原r0命令exit1／R9 baseline保留；两构建exit0、production ready=true。正式cold14.782／reopen12.828／install8.734秒、三PNG／根看cold-far整体保持及模型统计同前，Busy429、PID308340可见、Save0；自然WS1,014,337,536／Private1,463,209,984／PeakWS1,187,610,624 B。诊断309836核EXE停并仅清本轮base后才正式；末次tmp63,984,040 B／130文件＜128MiB、非连续峰值，详见R86af报告。 |
+| 轮次 | [R86ag](R86ag-NATURAL-MEMORY-PLAN.md#2026-11-03自然采样结果)四阶段自然内存调查完成，当前两维护收口；总体goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
+| 版本 | 沿MAIN 0.17.52，不改版本文件／标签或替换封存产物；诊断EXE及构建Go work在bin/0.17.52新槽，运行work／样本／日志在本轮tmp，CLI原目录规则保持；不新production构建，旧正式来源不重标。 |
+| 阶段 | ignored工具最小复用、一次main-only构建exit0与同PID四阶段自然ReadMemStats completed=true；无强制GC／pprof／策略调整，当前只计划末／本表两维护，不单建报告。仍无产品／接口／GC策略／测试授权，未定位具体分配者或泄漏。 |
+| 基线提交 | 诊断buildsource 16b36028380519a8fd73612aebb35edd8bd2e2c4，形成时维护M仅计划／当前表及原?? nul；产品实现3a5f38113570a20e8c927878cc4fc7ab2bdedfca，已验构建／图像253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3不重标。R86z afterGC堆及旧GPU／R86ac失败恢复保原source。 |
+| 允许的未提交改动 | 仅R86ag计划末结果与本表顶部两维护；源码／接口／工具／测试／旧报告不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停worktree保持，不并入／清理。 |
+| 本批白名单 | C仅docs/R86ag-NATURAL-MEMORY-PLAN.md末结果＋CONSTRUCTION-PLAN.md顶部，不建额外报告；ignored脚本／采样原件保本轮tmp，不改产品／接口／工具／GC策略，不预建下一轮。 |
+| 下一步 | B只读已核Go1.26自然alloc_space可用于定位累计周转来源，需记录采样率并考虑最多滞后2个GC周期；根保存ag后审最小定位计划，当前未授profile／新产品／GC策略。far差878,702,928 B还含placements查询／相机及约1.16秒正常帧，不归单次相机；先证据后实现，prewarmSpecial仅CPU后备。 |
+| 禁做项 | C当前不Go／gofmt／编译／test／build／run／Git／清理／派生／config任何读写stat或文件hash；不改产品／接口／GC策略／版本／AGENTS／旧报告，不新production／CPU／race／GPU／FPS／全仓／HTTP编辑Save／KKWE，不调FW／GOGC／MemoryLimit或做强制GC／pprof堆，不动暂停worktree、第三方／gitlink／无关nul。 |
+| 待证假设 | loaded／reopened TotalAlloc约10.15／20.18GB是累计周转，非同时占用或live；自然HeapAlloc含未回收。Idle−Released仅Go idle未还范围，Private−GoSys不能精确归native／GPU，FW无成功Vulkan总字节；不同采样时点不当精确同账，未证泄漏／具体分配者／独立收益，旧afterGC不冒当前。pure ClassicDefinition暂缓。 |
+| 最近验证 | 同PID308160 empty无图→loaded3/4→新Doc reopened2/3→far camera2、7/9，各一次、forcedGC=false；loaded13.219／reopen12.375秒仅诊断观察，GOGC／GOMEMLIMIT空字符串。构建exit0；临时脚本首次PS语法创建失败在执行前，不算产品／采样失败或全工具首遍。旧308340及诊断308160均核EXE停，后者WaitForExit后仅清base60,657,685 B，未留新formal窗口；末次tmp443,253 B／31文件＜128MiB、非连续峰值，Save0，详见计划结果。 |
 
 ## 本次维护更正记录
 
