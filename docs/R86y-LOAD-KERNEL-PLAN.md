@@ -48,3 +48,15 @@
 临时目录沿`tmp/r86y-load-cpu-20261102/`，上限128MiB；构建／验证与正式产物放`bin/0.17.52/`新source槽，不覆盖旧封存。工具及完整环境沿既有tools.json／environment.json记录，保TEST_TELEMETRY_DIR及off设置。owner完整实现后仅一次full-off gofmt各自两个Go文件，其余Go／测试／构建／产品／Git／精确清理由根集中；owner禁止Go／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash。
 
 计划与完整实现为第一检查点，验收与必要修复另存；不预填通过或来源。根已审定并整批授权实现，集中验收待做，唯一状态见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 2026-11-02限定检查点与后续边界
+
+前文保施工时计划；实际产品已保存`4728b31f03f61f1b302e71f0fc8daf09c1ad00a2`，夹具单修`dab5f43535d27968584ada3759c8aaf83e1d8f8a`不改产品。最终5完整父及全部子CPU通过：cliff3／render1保4728来源，JPEG1于dab5复验；全部5父race于dab5通过。每模式30个含父PASS行（19／8／3），最终无FAIL／SKIP／DATA RACE。首轮JPEG失败原件保留，新增15×13单MCU使第4分量block6纯DC／135；仅宽改17跨两MCU，未改产品／dense oracle／共享生成器或断言。
+
+production ready=true／exit0、main-only CPU构建exit0，实际source均dab5，未重跑。诊断completed=true／profileReady=true、首Presented17.391秒，baseline17.875秒为不同单次，不作正式稳定A-B；已有pprof四条后处理exit0，窗口17.07／21.15 CPU秒对基线17.47／22.05，PlanMaintenance3.58→3.16、topology2.27→2.05，而jpegscan.Decode5.01→5.25、IDCT2.16→2.42、旧dot0.82→新Dot8 1.13、Round0.58→0.47秒。inclusive不相加，混合观察不证JPEG加速，不因一次坏测量回滚组合。
+
+正式同源dab5观察completed=true／error=null，PID280000保留可见，cold17.875／reopen23.422／install18.875秒，对R86x正式单次慢3.25%／3.88%，不称整体加速或稳定退化。oldLoading Step／pose各0仅本次采样值；cold token4／sample5、重开新Doc token1／sample2、far camera2／token9／sample11／order3／error=null，三PNG齐，根亲看cold／far整体保持、未逐像素。旧token1 presentation提示及RecoverRequired=false仍见加载samples，本轮未修、不称全时无错。19:17:50远景后自然Win为WS970,256,384／Private1,558,892,544／PeakWS1,237,704,704 B，无forcedGC；Private对前单次未下降，不称内存优化达成。无本轮新Go堆／独立GPU门／FPS／全仓／编辑Save，旧样本保原来源，原图Save0。完整证据及真实off环境见[限定检查点报告](ACCEPTANCE-R86y-LOAD-KERNEL.md)。
+
+PID231388 observer尾仍running，清理时已不存在，原因未定、非根终止；after-r0-stop-cleanup记录absentAtCleanup=true／stoppedByRoot=false／removed=[]，不冒根已停或崩溃结论。正式观察后末次tmp为64,285,648 B／148文件＜134,217,728 B，排除config、未连续监测峰值；先前closure的3.4MB仅中途时点。旧GPU／R86x Go堆及旧进程停止记录保原来源。
+
+用户曾短时清除goal，随后已恢复同一goal为active，该停点仅作历史记录，不标complete或paused。本轮限定源码／CPU／race／构建／原图观察检查点已完成，总体性能／内存仍未完成；后续仅可只读研究JPEG累加循环开销与palette编码保留，新产品未授权、不新建轮次。owner维护后冻结给根审，其它覆盖／KKWE／worktree及原`?? nul`保持。

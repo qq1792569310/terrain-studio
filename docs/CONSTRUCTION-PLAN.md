@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-02） |
 |---|---|
-| 轮次 | 加载主线进入[R86y](R86y-LOAD-KERNEL-PLAN.md)：A触达页整页复制＋C八输出交错IDCT，根已审定并整批授权完整实现，集中验收待做。goal仍active，仅本项目渲染／编辑，保持既有组合；其它覆盖／KKWE／worktree暂停。 |
+| 轮次 | [R86y](R86y-LOAD-KERNEL-PLAN.md)源码／定向CPU／race／构建／正式原图观察[限定检查点](ACCEPTANCE-R86y-LOAD-KERNEL.md)已完成，总体性能／内存仍未完成。goal曾短时清除、现已恢复active；保持既有组合，其它覆盖／KKWE／worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | 根已审定并整批授权2产品／2测试，集中验收待做。API／键／预算／常驻表示／生命周期不变；A保原页与分支COW及Key／Owned／Copied，C保原各输出u顺序／Round／DC与零AC快路、冻结dense oracle及完整像素／坏数据合同。 |
-| 基线提交 | 维护基线d0d4a85d9f311b2af595744cfe40095b439065db，继承实际产品58d1f25d6c104f67bed27a4d6b4029258014c173；维护HEAD及CPU诊断不替正式source，原?? nul保留。 |
-| 允许的未提交改动 | 已授权R86y表列2产品／2测试及本计划／本表顶部维护，owner各自完整交付后冻结。原R86x及其它封存不改。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续暂停，不并入／清理。 |
-| 本批白名单 | 已授权A internal/war3/cliff/{state.go,state_test.go}、C internal/jpegscan/{jpeg.go,jpeg_test.go}，配套仅R86y计划／本表顶部；其它既有回归只执行不改，不添父／框架。INTERFACES／D-01／D-02沿现合同、仅引用。 |
-| 下一步 | A／C完成已授权实现检查点后，根集中5完整父CPU120／race360，production与main-only CPU各构建一次、一次改后CPU观察，停诊断后正式新PID同图cold／reopen／首次远景三PNG及自然Windows内存一次。无新增单独GPU夹具／整门矩阵，原图Save0。 |
-| 禁做项 | owner仅已授权源码／测试和配套文档，完整实现后各一次full-off gofmt两个Go文件；除此不执行Go／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash。不扩合同／公开API／通用池／页flags／GC调参，不做全仓／FPS／HTTP编辑Save／KKWE，不恢复暂停worktree。 |
-| 待证假设 | 页重复查询与IDCT调用／依赖减少可能减耗，实际寄存器压力／搬运和收益待新source验证；inclusive CPU不相加，不用跨窗口差值归因，不因一次坏测量回滚现组合。本批无常驻表示变动，不新采GC堆profile；旧GPU与Go堆保原来源。 |
-| 最近验证 | R86y已授权实现，尚无新集中验证。现main-only baseline来源d0d4a85，诊断首Presented17.875秒、窗口17.47秒／22.05 CPU秒，原件tmp/r86y-load-cpu-20261102；R86x正式17.312／22.547秒仅单次参考，9父CPU／race及R3 GPU保[58d1f25原报告](ACCEPTANCE-R86x-COLD-SOURCE-SHARING.md)，不冒本轮通过。 |
+| 阶段 | 2产品／2测试已保存，产品4728b31，JPEG合法夹具单修dab5、产品不变；5完整父最终CPU／race通过，两构建及正式三PNG／根看图／自然Win完成。CPU混合观察、JPEG未证加速；正式cold17.875／reopen23.422秒，不称整体加速／稳定退化或内存优化达成。 |
+| 基线提交 | 维护基线d0d4a85d9f311b2af595744cfe40095b439065db，继承产品58d1f25；本轮产品4728b31f03f61f1b302e71f0fc8daf09c1ad00a2、测试单修dab5f43535d27968584ada3759c8aaf83e1d8f8a。两构建／诊断／正式实际source均dab5，文档脏状态及维护HEAD不替来源，原?? nul保留。 |
+| 允许的未提交改动 | 当前仅R86y计划末／本表顶部／新ACCEPTANCE-R86y及R86x报告末日期化字段更正；源码／测试保持。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
+| 本批白名单 | 当前写集仅docs/R86y-LOAD-KERNEL-PLAN.md末尾、CONSTRUCTION-PLAN.md顶部、ACCEPTANCE-R86y-LOAD-KERNEL.md与ACCEPTANCE-R86x-COLD-SOURCE-SHARING.md末尾字段更正。原合同／源码／测试／旧表原句不改，不新增提案实现。 |
+| 下一步 | 根审本批维护后，后续仅可只读研究JPEG累加循环开销与palette编码保留，尚未授权新产品、不新建轮次。不重跑既有测试／构建／观察，不自动实施下一候选；总体goal保持active，其它路线暂停，原图Save0。 |
+| 禁做项 | 文档owner不Go／gofmt／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／原合同，不实施palette或其它新产品，不扩公开API／通用池／页flags／GC调参／全仓／FPS／HTTP编辑Save／KKWE，不动暂停worktree。 |
+| 待证假设 | 改后单次CPU为维护链降而JPEG／IDCT升，混合观察不证JPEG加速，inclusive不相加。正式对R86x单次慢3.25%／3.88%，Private未下降，不当稳定退化／单项贡献或内存达成，不因一次坏测量回滚组合。无本轮新Go堆，旧GPU／堆保原来源；旧token1 presentation提示未修。 |
+| 最近验证 | 最终CPU5父及全部子：cliff3／render1保4728、JPEG1于dab5复验；race5父全dab5，每模式30含父PASS行、无最终FAIL／SKIP／DATA RACE。两构建及诊断／pprof通过；正式completedtrue／errornull，三PNG齐、根看cold／far整体保持，PID280000可见，Win WS970,256,384／Private1,558,892,544／Peak1,237,704,704 B。末次tmp64,285,648 B／148文件＜128MiB、非全时峰值；详见R86y报告。 |
 
 ## 本次维护更正记录
 

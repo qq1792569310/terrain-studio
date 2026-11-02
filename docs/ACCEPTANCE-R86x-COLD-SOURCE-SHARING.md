@@ -57,3 +57,14 @@ CPU120秒／race360秒的定向集覆盖Borrow共享与零分配、原输入／E
 本轮保原只读合同、定义ABI／Key、保守报价、runtime最大workspace及作者／Save写集；实现、定向CPU／race、R3实际GPU与正式原图三帧已形成限定检查点，整体性能／内存远未最终完成。没有全仓／FPS矩阵／HTTP编辑Save／KKWE或暂停worktree验证，旧Ground GPU仅保原来源；不因单次波动撤回既有组合。
 
 下一候选是用现main-only加载CPU入口只读定位17／23秒剩余热点，尚未授新源码，不盲扩通用池／页flags／GC调参；其它覆盖／KKWE／worktree保持暂停。
+
+## 2026-11-02字段更正：Sys列实际为HeapSys
+
+原结论：上方独立堆诊断表将loaded的682,622,976 B、reopened的1,047,396,352 B列在Sys表头下。新结论：这两个数实际是HeapSys，原表／原句保持不重写；依据为原件`memory-heap-r0.json`的`snapshots.{loaded,reopened}.go.afterGC`，正确字段如下。
+
+| afterGC阶段 | Sys | HeapSys | HeapIdle | HeapReleased |
+|---|---:|---:|---:|---:|
+| loaded | 705,812,728 B | 682,622,976 B | 345,866,240 B | 35,880,960 B |
+| reopened | 1,071,241,464 B | 1,047,396,352 B | 687,054,848 B | 291,209,216 B |
+
+受影响范围仅该表Sys字段名称及据此读取的内存口径；正式计时、WindowsBeforeGC、GoAfterGC及既有验证来源不变。HeapIdle−HeapReleased为同次afterGC空闲未归还页309,985,280／395,845,632 B，不能与BeforeGC Private作差后称为native占用，也不借此重写旧收益结论。
