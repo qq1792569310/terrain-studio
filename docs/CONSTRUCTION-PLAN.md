@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ai](R86ai-TOPOLOGY-COPY-PLAN.md#2026-11-03-定向-correctness-结果)冷固定模型增量事务实现及定向自验完成，待根归档／合并／组合性能；A／R86aj schedule分配与B／R86ak窄快照已合主线。最多3个 Sol／max 子代理独立 tmp worktree；总体goal active，保既有组合、原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
-| 版本 | 沿MAIN 0.17.52，不改版本／标签／封存产物；lane build work／EXE各用bin/0.17.52/verification新槽，运行work／工具／证据在各自tmp，单轮cap128MiB。未新构建，不重标旧正式图像。 |
-| 阶段 | C实现7030074、两模式执行时clean，无修复；九完整父CPU/race各首遍通过，当前仅计划结果／本表维护，冻结供根归档合并。B已合d433d05（产品d1a8a5f／结果b23f908）；A产品6340c75／结果d0b5b2e亦已合，A／B证据实际归档并清新wt。组合性能／产品验收未做，不预填收益。 |
-| 基线提交 | C本lane基线11fec17，计划dab7266、实现／CPU-race实际source7030074；branch codex/r86ai-topology-copy。A／B各按原lane source，不冒组合验证；R86ah实际buildsource11fec17、旧产品3a5f381／正式图像253bec1保持，主树调查收口1eb7829不冒产品。旧堆／GPU／失败恢复原source不重挂。 |
-| 允许的未提交改动 | 当前C仅本wt计划结果与本表两维护，产品／测试已冻结；根实际归档后串行合并、核祖先及精确清该已合并新wt。旧暂停worktree、主树无关文件与原??nul保持，不扩大清理。 |
-| 本批白名单 | 已完成C5产品sceneimport/{cliff_budget,cliff_resources,cliff_textures,cliff_universe,special_resources}.go；原special_universe_test.go两R15父扩充＋冷fork／真实拓扑编辑Undo两个bench，共3测试文件。仅本轮计划／本表结果维护待保存，不改INTERFACES／D01／D02、旧完整fork或热provider。 |
-| 下一步 | 根先归档C显式原件到tmp/r86ai-parallel-perf-20261103/lanes/r86ai、保执行wt来源，再串行合并／清新wt。统一旧基础编辑8项×3×300ms后测、各lane实际路径bench；组合一次四阶段自然allocs／Win及原邻差top，成功停诊断精确ownbase清理后一次正式cold／reopen／far三PNG／Busy／自然Win。HTTP局部cliff＋Undo按同fixture前后各新帧，Save0；不新CPUprofile／FPS大矩阵／全仓。 |
-| 禁做项 | C当前冻结，不继续Go／gofmt／测试／bench／产品build-run／采样／清理／派生；config任何读写stat／文件hash禁。根性能沿既有TEST／off和只读Kaiju pin，不init／改第三方；不调GC／GOGC／MemoryLimit、不新全局池／跨Open缓存／延迟编辑成本，不改FW／版本／旧报告或暂停worktree。 |
-| 待证假设 | ah自然邻差10,670,491,536／10,163,439,608／933,983,184 B为累计周转；forkTopology首开3555.89MB／重开3550.18MB是采样flat分配，非驻留／泄漏／可直接预报的净节省。默认rate524288、最多滞后2GC；far含正常帧／placements／相机，WinPrivate−GoSys不能精确归native／GPU。新方案收益／编辑无退化待证；pure ClassicDefinition暂缓。 |
-| 最近验证 | C 8 Go唯一full-off gofmt exit0；九完整父CPU／race各40含父PASS（9父31子）、首遍exit0，无FAIL／SKIP／DATA RACE，零修复；实际GOENV空／GOWORK和GOTELEMETRY off／r76 TEST目录，归档待根copy。A 11父49含父PASS、B原限定两模式均首遍过，已实归档lanes/r86aj（15件111286B）／r86ak（21件130510B），保各source。根旧253正式构建HTTP前测PID7084、中心7×7、cliff Begin／Stamp／End／Undo四新帧，9点变化及Undo全7B恢复，Save0，已核EXE停／精确base清；stamp／Undo presented单次1.219／0.953s（100ms轮询），不当稳定分布。5353268冻结单bench前测3×300ms exit0；组合after／画像待做。 |
+| 轮次 | [R86ai／R86aj／R86ak组合限定验收](ACCEPTANCE-R86ai-PARALLEL-PERF.md)已形成，保留既有组合；单次加载与分配周转改善、视觉及直接编辑观察通过，进程Private未下降，内存目标仍未达。总体goal active，原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
+| 版本 | 沿MAIN0.17.52；两构建actualsource69ade14，正式PID309904保留可见，版本化EXEs／正式只读base／证据及共享cache保留。末次本轮tmp65,721,900B／238文件＜128MiB，非连续峰值；不改版本／标签／封存产物。 |
+| 阶段 | 三lane各自实现／定向CPU-race首遍过，归档12／15／21件后核祖先、无force移除三个已合新wt。根组合6组bench、main-only自然画像、production与正式三图／HTTP after完成；当前仅独立docwt两维护待保存／根合并清理，不冒一次组合完整CPU-race矩阵或全目标完成。 |
+| 基线提交 | 组合实际build／bench／画像／正式source69ade14baa090f20f1c4913c6dcfff9f1e5c5bb8；tracked clean仅??nul，正式commitMatchesWorktree=false因nul、productDiff0且before／after preserved，不称全工作区clean。组件C7030074／A6340c75／Bd1a8a5f各保source；基础bench11fec17＋两维护dirty、拓扑／schedule5353268 overlay、旧正式253bec1／旧自然11fec17均不重挂。 |
+| 允许的未提交改动 | 仅独立tmp/wt/r86ai-acceptance-doc内docs/ACCEPTANCE-R86ai-PARALLEL-PERF.md与本表顶部两维护；源码／测试／接口／AGENTS／旧报告及主树不写。旧开发wt已删不得再写，根正常merge后受控移除此docwt，不涉及那处受阻Go work。 |
+| 本批白名单 | 三项产品／测试均冻结：冷固定模型增量目录、174B调度编码同步局部缓冲、V3高频同锁窄状态。仅报告／本表维护；强身份／预算／失败零发布、旧完整fork／热provider、作者／Save／lease保持，FW灯和相机未改。 |
+| 下一步 | 根审存并串行合两维护、清本docwt；沿用户独立wt并行流程继续只读核实际重复捕获／MPQ分配及驻留持有，收敛具体消费者和所有权后再审计划整批实施，不预授新产品／接口／FW改动，不把周转热点当已证泄漏根因。 |
+| 禁做项 | C不Go／gofmt／测试／build-run／bench／采样／清理／派生／主树写，不碰config任何读写stat／文件hash。无新CPUprofile／heap／独立GPU fixture／全仓／普通FPS大矩阵／HTTP编辑Save／Redo／Recover／保存冷开／failed Open／KKWE；不调GC／GOGC／MemoryLimit，不动第三方／gitlink／旧暂停wt或原??nul。 |
+| 待证假设 | 首开／重开TotalAlloc邻差单次10.67／10.16GB→6.12／6.21GB是累计周转，非驻留。自然far Private1,406,492,672对旧1,397,121,024B基本未降；正式远景后编辑前Private1,554,010,112对旧af1,463,209,984B反高约90.8MB，时点不同不归native／GPU，不宣称内存改善／原生达标。稳态FPS／全部编辑无退化及驻留根因仍未证，不因单次结果回滚组合。 |
+| 最近验证 | C每模式9父40含父PASS、A11父49含父、B12父54含父，均首遍exit0零修复。根6组bench exit0；基础8项allocs不变、时延大体重叠，拓扑编辑31.455→30.789ms，schedule119.307→54.479ms。两构建exit0／production ready；4自然profile及6邻差后处理成功，诊断310440核EXE停／WaitForExit／仅清base60,657,685B后正式。正式cold13.156／reopen11.360／install7.266s、三PNG及根看旧新cold-far整体保持、scalar同前、Busy429／Save0；同输入HTTP四新帧、9点及Undo局部49点全7B恢复。仍余1处Go buildwork清理未完：普通删除拒绝、Force重试被自动审批blocked by policy且第二命令未执行，根已说明并保留，非产品失败。 |
 
 ## 本次维护更正记录
 
