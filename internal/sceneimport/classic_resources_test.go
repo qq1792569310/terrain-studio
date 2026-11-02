@@ -210,23 +210,88 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			}
 		}
 	})
+	t.Run("成功请求复用原纹理和来源", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		probe := &r16ReadProbe{resourceMap: resourceMap{"a.blp": raw}}
+		loader, _ := r3Importer(nil)
+		loader.doc = probe
+		first, firstSource, substitution, err := loader.classicTexture("A.BLP", 0, 2, 0)
+		if err != nil || substitution.Feature != "" || probe.reads != 1 {
+			t.Fatal("首个JPEG请求未完整读取", err, substitution, probe.reads)
+		}
+		asset := loader.textures[first]
+		encoded, _ := asset.ModelJPEGAllocation()
+		if encoded == nil || len(asset.Levels) != 3 || asset.Levels[1].Width != 32 || asset.Levels[2].Width != 16 {
+			t.Fatal("首个请求没有保留JPEG原编码和全部原级", asset.Levels)
+		}
+		stage := &modelPreparationStage{bank: loader.modelBank()}
+		loader.modelStage = stage
+		again, changedSource, substitution, err := loader.classicTexture("a.tga", 0, 2, 7)
+		if err != nil || substitution.Feature != "" || again != first || changedSource == firstSource || probe.reads != 1 {
+			t.Fatal("重复请求未复用内容或丢失本次声明来源", err, substitution, probe.reads)
+		}
+		if got := stage.sources["a.blp"]; got != loader.source("a.blp") || got.Path != "a.blp" || stage.held == 0 {
+			t.Fatal("命中未为当前候选预付并记录胜出来源", got, stage.held)
+		}
+		if reused, _ := loader.textures[again].ModelJPEGAllocation(); reused != encoded {
+			t.Fatal("重复请求没有复用原JPEG编码源")
+		}
+		stage.release(stage.held)
+		loader.modelStage = nil
+		independent, _ := r3Importer(resourceMap{"a.blp": raw})
+		wantKey, wantSource, _, err := independent.classicTexture("a.tga", 0, 2, 7)
+		if err != nil || wantKey != again || wantSource != changedSource {
+			t.Fatal("命中改变了本次逻辑来源或内容键", err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		loader.ctx = ctx
+		cancel()
+		if _, _, _, err = loader.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, context.Canceled) || probe.reads != 1 {
+			t.Fatal("缓存命中没有先检查取消", err, probe.reads)
+		}
+		loader.ctx = context.Background()
+		stage = &modelPreparationStage{bank: loader.modelBank()}
+		loader.modelStage = stage
+		stage.bank.limit = 1
+		if _, _, _, err = loader.classicTexture("a.blp", 0, 2, 0); err == nil || probe.reads != 1 || stage.held != 0 || len(stage.sources) != 0 {
+			t.Fatal("命中来源预算拒绝后仍登记或读取", err, probe.reads)
+		}
+		stage.bank.limit = ModelColdLimitBytes
+		loader.modelStage = nil
+		wrapped, _, _, err := loader.classicTexture("a.blp", 1, 6, 0)
+		if err != nil || wrapped == first || probe.reads != 2 || !loader.textures[wrapped].RepeatU || loader.textures[wrapped].NativeSamplerFlags != 6 {
+			t.Fatal("不同完整采样标志错误复用请求", err, probe.reads)
+		}
+		freshProbe := &r16ReadProbe{resourceMap: resourceMap{"a.blp": raw}}
+		fresh, _ := r3Importer(nil)
+		fresh.doc = freshProbe
+		if _, _, _, err = fresh.classicTexture("a.blp", 0, 2, 0); err != nil || freshProbe.reads != 1 {
+			t.Fatal("新准备错误借用了前次请求缓存", err, freshProbe.reads)
+		}
+	})
 }
 func TestR3SceneImportLogicalSourcesKeepEncounterOrderAndRecoverCatalog(t *testing.T) {
 	files := r3ModelFiles()
 	files[`models\alias.mdx`] = append([]byte(nil), files[`models\tree.mdx`]...)
 	i, _ := r3Importer(files)
+	probe := &r6CliffMap{files: files}
+	i.doc = probe
 	a := Profile{Path: `models\tree.mdx`}
 	b := Profile{Path: `models\alias.mdx`}
 	first, err := i.model(&a)
 	if err != nil {
 		t.Fatal(err)
 	}
+	firstReads := len(probe.reads)
 	second, err := i.model(&b)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if first.Key != second.Key || first.SourceKey == second.SourceKey {
 		t.Fatal("源身份与GPU内容未分离")
+	}
+	if len(probe.reads) != firstReads+1 || probe.reads[firstReads] != `models\alias.mdx` || !reflect.DeepEqual(first.Textures, second.Textures) {
+		t.Fatal("别名模型重复读取贴图或改变贴图来源", probe.reads)
 	}
 	i.registerModel(second)
 	i.registerModel(first)
@@ -294,16 +359,33 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	files := r3ModelFiles()
 	files[`a.tga`] = r2TGA(1, 1, []byte{12, 34, 56, 255})
 	i, _ := r3Importer(files)
-	key, _, _, err := i.classicTexture("a.BLP", 0, 2, 0)
+	goodTextureProbe := &r16ReadProbe{resourceMap: files}
+	i.doc = goodTextureProbe
+	key, firstSource, _, err := i.classicTexture("a.BLP", 0, 2, 0)
 	if err != nil || i.textures[key].Levels[0].Width != 1 || i.textures[key].Levels[0].Pixels[0] != 12 {
 		t.Fatal("普通加载没有按TGA再BLP真实顺序", err)
 	}
+	again, secondSource, _, err := i.classicTexture("a.TGA", 0, 2, 0)
+	if err != nil || again != key || firstSource == secondSource || goodTextureProbe.reads != 1 || i.textures[again].Levels[0].Pixels[0] != 12 {
+		t.Fatal("TGA胜出后的请求未复用或丢失本次逻辑来源", err, goodTextureProbe.reads)
+	}
 	files[`a.tga`] = []byte("broken")
 	i, _ = r3Importer(files)
+	badTextureProbe := &r16ReadProbe{resourceMap: files}
+	i.doc = badTextureProbe
 	// R81起坏TGA按原197F80换默认纹理：照画替代并记坏读，但仍不得被同名BLP掩盖。
 	key, _, substitution, err := i.classicTexture("a.blp", 0, 2, 0)
 	if err != nil || substitution.Feature != "模型贴图坏读替代" || !strings.Contains(substitution.Detail, "a.tga") || len(i.textures[key].Levels) != 1 || i.textures[key].Levels[0].Pixels[0] != 255 {
 		t.Fatal("坏TGA未按坏读替代或被BLP掩盖", substitution, err)
+	}
+	_, _, repeated, err := i.classicTexture("a.blp", 0, 2, 0)
+	if err != nil || repeated != substitution || badTextureProbe.reads != 2 {
+		t.Fatal("坏正文替代被缓存或改变诊断", err, repeated, badTextureProbe.reads)
+	}
+	files[`a.tga`] = r2TGA(1, 1, []byte{12, 34, 56, 255})
+	key, _, substitution, err = i.classicTexture("a.blp", 0, 2, 0)
+	if err != nil || substitution.Feature != "" || badTextureProbe.reads != 3 || i.textures[key].Levels[0].Pixels[0] != 12 {
+		t.Fatal("坏正文修复后仍复用替代", err, substitution, badTextureProbe.reads)
 	}
 	delete(files, `a.tga`)
 	delete(files, `c.blp`)
@@ -321,6 +403,20 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 	var readError *ResourceReadError
 	if _, _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.tga" || mapSource.sizeCalls != 1 || mapSource.readCalls != 1 || game.reads != 0 {
 		t.Fatal("坏地图覆盖被客户端掩盖", err)
+	}
+	if _, _, _, err = i.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || mapSource.sizeCalls != 2 || mapSource.readCalls != 2 {
+		t.Fatal("真实I/O错误被缓存", err, mapSource.readCalls)
+	}
+	missingFiles := resourceMap{}
+	missing, _ := r3Importer(missingFiles)
+	_, _, absent, err := missing.classicTexture("later.blp", 0, 2, 0)
+	if err != nil || absent.Feature != "模型贴图缺失替代" {
+		t.Fatal("明确缺失分类改变", err, absent)
+	}
+	missingFiles["later.blp"] = fixtureMips()
+	_, _, present, err := missing.classicTexture("later.blp", 0, 2, 0)
+	if err != nil || present.Feature != "" {
+		t.Fatal("缺失替代被缓存", err, present)
 	}
 	t.Run("坏JPEG与不经济JPEG保原分派", func(t *testing.T) {
 		tiny := fixtureJPEGRepeatedOnePixelMips(t)

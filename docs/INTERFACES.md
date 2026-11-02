@@ -605,6 +605,8 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 [R86p](R86p-LOAD-MEMORY-PLAN.md)在R86o上新增单纹理私有modelJPEGSource与`TakeModelJPEGTexture(asset TextureAsset, encoded []byte, decodeWorkspace uint64) TextureAsset`；只消费已完整解码／按原RGBA与全sampler算Key的经济候选，encoded旧别名只读，新小mip描述符保尺寸、Pixels=nil、不改原Levels。`ModelJPEGAllocation()(identity any, bytes uint64)`只读报私有owner及真实对象／编码backing字节，`ModelJPEGDecodeWorkspace() uint64`报首用额度，不暴露raw；未Take普通Open同步解码／eager复制，Take沿原唯一首绑定点decode实选原级再FW登记。C保原FX／shore等tracked计量域，纯Classic不借此加入1GiB effectColdCounter；另对最终场景全部源取max解码额度，keep发布前counter.add、逐credit只计一次并持至最后Close，旧renderer／新Prepare共同核联合门，预留非物理常驻。cliff增减计量器仅一次M栈内，before固定、current／真实held按receipt引用0↔1更新allocation(address,bytes)，保精确Owned／exclude-before live与实际scratch预付，删根放指针；不跨M、不加State／Plan字段，最终Retained独立union。
 
+[R86q](R86q-LOAD-CACHE-PLAN.md)在单次Prepare及现nested-fork内缓存成功未替代纹理请求：规范化base＋完整sampler flags映射原content key／胜出扩展／ResourceSource。命中仍检查取消、沿原modelRead元数据预扣补当前modelStage.sources，并按本次request／rawFlags／replaceable重算LogicalSource；asset从i.textures复用，保完整mip／旧Key／R86p私有JPEG源。首次TGA→BLP及missing／替代／I/O／取消／credit失败原路，失败不cache；新map沿原fork复制／接纳／信用及整体回退，不实施delta-journal。末次模型请求后清cache，不进Prepared／sceneCold、不跨Prepare／Open，不新增公开API。
+
 [R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)保完整准备、身份门、20B／24B各10000前缀／排序和帧摘要，仅末端GEOS run消费同帧uniform前64B冻结VP及现visible；明确屏外少生成blob／push／binding／run，unknown／非有限保画，不改逻辑队列统计或PRE2／RIBB／water等提交。PRE2合页按现扫描合计真实顶点／索引总长，通过原字节／旧flight预算门后精确预分配，保次序／去重／索引／复用／退休，不新增fallback、模式或预算。无API／ABI／摘要版本变化，旧packet／flight／lease不原地改写，边界视觉政策和实际验证范围见计划。
 
 模型/水时钟、PRE2系统及shore实例、Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause跳过FX Step，不以Step(0)冒冻结；模型seek/倍率不改水相位，联合sample整帧成功后发布。

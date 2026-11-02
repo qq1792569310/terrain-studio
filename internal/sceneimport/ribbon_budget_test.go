@@ -103,6 +103,61 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 	if len(owner.events) == 0 {
 		t.Fatal("真实分配未经过外部联合银行")
 	}
+	t.Run("重复纹理来源与失败候选回滚", func(t *testing.T) {
+		files := r16ResourceFiles(source)
+		files["ribbon-copy.mdl"] = append([]byte(nil), source...)
+		probe := &r6CliffMap{files: files}
+		loader, _ := r3Importer(nil)
+		loader.doc = probe
+		if _, err := loader.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal(err)
+		}
+		firstReads := len(probe.reads)
+		second, err := loader.modelRequest(&Profile{Path: "ribbon-copy.mdl"}, true)
+		if err != nil || len(probe.reads) != firstReads+1 || probe.reads[firstReads] != "ribbon-copy.mdl" {
+			t.Fatal("不同模型的相同贴图未复用已验证请求", err, probe.reads)
+		}
+		directory := loader.modelBank().directories[modelIdentity{second.Key, second.SourceKey}]
+		if directory == nil {
+			t.Fatal("重复贴图的模型缺少冷目录")
+		}
+		sources := map[string]ResourceSource{}
+		for _, actual := range directory.sources {
+			sources[actual.Path] = actual
+		}
+		for _, name := range []string{"a.blp", "b.blp"} {
+			if sources[name].Path != name || sources[name] != loader.source(name) {
+				t.Fatal("缓存命中丢失当前模型的纹理来源", name, sources[name])
+			}
+		}
+
+		rollbackProbe := &r6CliffMap{files: files}
+		rollback, _ := r3Importer(nil)
+		rollback.doc = rollbackProbe
+		before := rollback.modelBank().cost
+		candidate, err := rollback.resourceFork()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = candidate.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal(err)
+		}
+		candidate.discardResourceFork()
+		if rollback.modelBank().cost != before || len(rollback.modelBank().billed) != 0 || len(rollback.modelBank().directories) != 0 || len(rollback.textures) != 0 || len(rollback.sources) != 0 {
+			t.Fatal("外层失败保留了内层来源、纹理或信用")
+		}
+		firstReads = len(rollbackProbe.reads)
+		if _, err = rollback.modelRequest(&Profile{Path: "ribbon.mdl"}, true); err != nil {
+			t.Fatal("失败候选后的请求未成功", err)
+		}
+		reads := map[string]int{}
+		for _, name := range rollbackProbe.reads[firstReads:] {
+			reads[name]++
+		}
+		if reads["ribbon.mdl"] != 1 || reads["a.blp"] != 1 || reads["b.blp"] != 1 {
+			t.Fatal("失败候选的纹理请求泄漏到下一次准备", reads)
+		}
+	})
 	// 同allocation异bytes是类型化拒绝；不能以SHA把独立分配假作共享。
 	i, m := r16ImportModel(t, source)
 	ptr := m.Ribbon

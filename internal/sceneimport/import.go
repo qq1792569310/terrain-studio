@@ -137,6 +137,7 @@ type importer struct {
 	events              *eventTables
 	eventDepth          uint8
 	textureCache        map[string]render.AssetKey
+	classicTextureCache map[classicTextureRequest]classicTextureCached
 	sources             map[string]ResourceSource
 	modelConsumer       map[string]string
 	blightRulesEvidence *BlightBrushRulesEvidence
@@ -650,6 +651,8 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		i.unitReserveRelease()
 		i.unitReserveRelease = nil
 	}
+	// 清除模型纹理请求缓存，冷收据只记录已接纳资源。
+	i.classicTextureCache = nil
 	if err = i.freezeModelColdReceipt(p); err != nil {
 		return nil, err
 	}

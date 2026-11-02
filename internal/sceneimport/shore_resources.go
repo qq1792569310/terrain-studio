@@ -161,6 +161,10 @@ func (i *importer) resourceFork() (*importer, error) {
 	for k, v := range i.textureCache {
 		n.textureCache[k] = v
 	}
+	n.classicTextureCache = make(map[classicTextureRequest]classicTextureCached, len(i.classicTextureCache))
+	for k, v := range i.classicTextureCache {
+		n.classicTextureCache[k] = v
+	}
 	n.sources = make(map[string]ResourceSource, len(i.sources))
 	for k, v := range i.sources {
 		n.sources[k] = v
@@ -180,6 +184,7 @@ func (i *importer) acceptResourceFork(n *importer) {
 	n.modelForkBilled, n.modelForkDirectories = nil, nil
 	i.textures, i.models, i.modelOrder = n.textures, n.models, n.modelOrder
 	i.modelCache, i.textureCache, i.sources, i.modelConsumer = n.modelCache, n.textureCache, n.sources, n.modelConsumer
+	i.classicTextureCache = n.classicTextureCache
 }
 
 // 未接纳的候选连同实际信用一起退回，绝不向原池泄漏半份资源。

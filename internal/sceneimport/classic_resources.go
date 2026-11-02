@@ -683,6 +683,17 @@ func classicSamplerFlags(raw uint32) (uint32, error) {
 	return 2 | (raw&1)<<2 | (raw&2)<<2, nil
 }
 
+type classicTextureRequest struct {
+	base  string
+	flags uint32
+}
+
+type classicTextureCached struct {
+	key       render.AssetKey
+	extension string
+	source    ResourceSource
+}
+
 // 第三返回值非空表示已换替代纹理（明确缺失或正文不可解），调用者按其Feature记诊断。
 func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
 	request := strings.ReplaceAll(strings.TrimSpace(name), `\`, "/")
@@ -690,14 +701,39 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if ext := path.Ext(base); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
 		base = base[:len(base)-len(ext)]
 	}
+	cacheKey := classicTextureRequest{base: normalizedResource(base), flags: flags}
+	if cached, ok := i.classicTextureCache[cacheKey]; ok {
+		if i.ctx != nil {
+			if err := i.ctx.Err(); err != nil {
+				return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
+			}
+		}
+		actual := base + cached.extension
+		if i.modelStage != nil {
+			quote := uint64(unsafe.Sizeof(ResourceSource{})) + uint64(len(actual)+len(cached.source.Source))*2 + 320
+			if err := i.modelStage.add(quote); err != nil {
+				return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
+			}
+			if i.modelStage.sources == nil {
+				i.modelStage.sources = map[string]ResourceSource{}
+			}
+			i.modelStage.sources[cached.source.Path] = cached.source
+		}
+		i.sources[normalizedResource(actual)] = cached.source
+		source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
+		return cached.key, source, textureSubstitution{}, nil
+	}
 	var data []byte
 	var sourceLease *modelEncodedLease
 	var err error
 	actual := ""
-	for _, candidate := range []string{base + ".tga", base + ".blp"} {
+	selectedExtension := ""
+	for _, extension := range []string{".tga", ".blp"} {
+		candidate := base + extension
 		data, sourceLease, err = i.modelReadLease(candidate)
 		if err == nil {
 			actual = candidate
+			selectedExtension = extension
 			break
 		}
 		if !errors.Is(err, ErrMissing) {
@@ -722,6 +758,15 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, err)
 	}
 	key := classicTextureIdentity(levels, flags)
+	if i.modelStage != nil {
+		quote, e := modelSum(uint64(unsafe.Sizeof(cacheKey)), uint64(unsafe.Sizeof(classicTextureCached{})), uint64(len(cacheKey.base)), 320)
+		if e != nil {
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+		}
+		if e = i.modelStage.add(quote); e != nil {
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
+		}
+	}
 	if _, exists := i.textures[key]; exists {
 		if i.modelStage != nil {
 			for _, level := range levels {
@@ -769,6 +814,10 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		}
 		i.textures[key] = asset
 	}
+	if i.classicTextureCache == nil {
+		i.classicTextureCache = map[classicTextureRequest]classicTextureCached{}
+	}
+	i.classicTextureCache[cacheKey] = classicTextureCached{key: key, extension: selectedExtension, source: i.source(actual)}
 	source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
 	return key, source, textureSubstitution{}, nil
 }

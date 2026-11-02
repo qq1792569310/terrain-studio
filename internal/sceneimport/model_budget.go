@@ -943,7 +943,7 @@ func (s *modelPreparationStage) textureLevel(name string, raw []byte, level int,
 
 // 固定的小目录在fork前报价；所有分支共用同一bank，失败回滚不泄漏半份资源。
 func (i *importer) forkModelCredit() (func(), error) {
-	n, e := modelMul(uint64(len(i.textures)+len(i.models)+len(i.modelCache)+len(i.textureCache)+len(i.sources)+len(i.modelConsumer)+len(i.modelOrder))+uint64(len(i.modelBank().billed)+len(i.modelBank().directories)), 512)
+	n, e := modelMul(uint64(len(i.textures)+len(i.models)+len(i.modelCache)+len(i.textureCache)+len(i.classicTextureCache)+len(i.sources)+len(i.modelConsumer)+len(i.modelOrder))+uint64(len(i.modelBank().billed)+len(i.modelBank().directories)), 512)
 	if e != nil {
 		return nil, e
 	}
