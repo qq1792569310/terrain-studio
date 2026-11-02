@@ -799,6 +799,32 @@ func (i *importer) prewarmSpecialOrdinaryRow(p *Prepared, b *cliffBuilder, id [4
 	return errors.Join(failures...)
 }
 
+// 冷单模型只持本次增量；父目录只读，仍沿完整分叉的保守工作区前置准入。
+func forkFixedModel(i *importer, p *Prepared, b *cliffBuilder) (*importer, *Prepared, *cliffBuilder, uint64, error) {
+	fi, fp, fb := *i, *p, *b
+	budget := *b.budget
+	fb.budget = &budget
+	owned, err := topologyForkBytes(i, p, b)
+	if err != nil {
+		return nil, nil, nil, 0, err
+	}
+	if err = fb.budget.reserve("topology-private-fork", "", owned); err != nil {
+		return nil, nil, nil, 0, err
+	}
+	fb.budget.step("topology-private-fork")
+	fi.textures = make(map[render.AssetKey]render.TextureAsset)
+	fi.sources = make(map[string]ResourceSource)
+	fb.importer, fb.prepared = &fi, &fp
+	fb.prewarmBase, fb.budget.sourceBase = b, i.sources
+	fb.objects = make(map[cliff.TextureObjectKey]cliffLoadedTexture)
+	fb.textureCache = make(map[cliff.TextureObjectKey]cliffLoadedTexture)
+	fb.images = make(map[render.AssetKey]bool)
+	fb.definitions = make(map[string]*mdx.TerrainSourceDefinition)
+	fb.bindings = nil
+	fb.manifest.Models, fb.manifest.Objects, fb.manifest.TextureRequests = nil, nil, nil
+	return &fi, &fp, &fb, owned, nil
+}
+
 // 单模型分叉失败不污染已备池，也不让其它成功的实际required资源被一并丢掉。
 func (i *importer) prewarmFixedModel(p *Prepared, b *cliffBuilder, id [4]byte, request cliff.ModelRequest, catalog *cliffCatalog) error {
 	u := p.SpecialUniverse.pool
@@ -806,11 +832,7 @@ func (i *importer) prewarmFixedModel(p *Prepared, b *cliffBuilder, id [4]byte, r
 	if _, ok := u.Models[key]; ok {
 		return nil
 	}
-	fi, fp, fb, err := forkTopology(i, p, b)
-	if err != nil {
-		return err
-	}
-	fork, err := topologyForkBytes(i, p, b)
+	fi, fp, fb, fork, err := forkFixedModel(i, p, b)
 	if err != nil {
 		return err
 	}
@@ -823,12 +845,35 @@ func (i *importer) prewarmFixedModel(p *Prepared, b *cliffBuilder, id [4]byte, r
 	if err = u.capture([]cliff.FourCC{cliff.FourCC(id)}, []cliff.ModelRequest{request}, resources, fb.budget, fb.manifest.Models); err != nil {
 		return err
 	}
+	// capture成功之后不再有可失败步骤；只合并本次增量，既存Models仍属原逻辑目录。
+	for k, v := range fi.textures {
+		i.textures[k] = v
+	}
+	if i.sources == nil {
+		i.sources = fi.sources
+	} else {
+		for k, v := range fi.sources {
+			i.sources[k] = v
+		}
+	}
+	for k, v := range fb.objects {
+		b.objects[k] = v
+	}
+	for k, v := range fb.textureCache {
+		b.textureCache[k] = v
+	}
+	for k, v := range fb.images {
+		b.images[k] = v
+	}
+	for k, v := range fb.definitions {
+		b.definitions[k] = v
+	}
+	b.bindings = append(b.bindings, fb.bindings...)
+	b.manifest.Objects = append(b.manifest.Objects, fb.manifest.Objects...)
+	b.manifest.TextureRequests = append(b.manifest.TextureRequests, fb.manifest.TextureRequests...)
+	fb.prewarmBase, fb.budget.sourceBase = nil, nil
 	fb.budget.refund(fork)
-	oldModels := b.manifest.Models
-	*b = *fb
-	b.importer, b.prepared = i, p
-	b.manifest.Models = oldModels
-	i.textures, i.sources = fi.textures, fi.sources
+	b.budget = fb.budget
 	return nil
 }
 

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ai](R86ai-TOPOLOGY-COPY-PLAN.md)冷固定模型目录增量事务待根审定；并行 A／R86aj 处理 cliff schedule 编码分配，B／R86ak 处理 V3 窄快照。用户新流程为最多3个 Sol／max 子代理独立 tmp worktree；总体goal active，保既有组合、原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
+| 轮次 | [R86ai](R86ai-TOPOLOGY-COPY-PLAN.md#2026-11-03-定向-correctness-结果)冷固定模型增量事务实现及定向自验完成，待根归档／合并／组合性能；A／R86aj schedule分配与B／R86ak窄快照已合主线。最多3个 Sol／max 子代理独立 tmp worktree；总体goal active，保既有组合、原图Save0，其它覆盖／KKWE及旧暂停worktree保持。 |
 | 版本 | 沿MAIN 0.17.52，不改版本／标签／封存产物；lane build work／EXE各用bin/0.17.52/verification新槽，运行work／工具／证据在各自tmp，单轮cap128MiB。未新构建，不重标旧正式图像。 |
-| 阶段 | R86ah一次自然alloc_space调查已完成并保存1eb7829；当前C仅本worktree计划／AGENTS工作流最小适配／本表，独立中文提交待审。产品／测试／Go尚未授权；下一批先审定各lane计划再完整实现、定向correctness自验，根集中性能验收及串行合并。 |
-| 基线提交 | 本lane基线11fec17dca5bbe4314822021349e3cf692c4f0cd，branch codex/r86ai-topology-copy；R86ah实际main-only buildsource11fec17（形成时仅两维护dirty＋原??nul），产品3a5f381、正式已验253bec1各保来源。主树调查收口1eb7829不冒产品；R86z afterGC及旧GPU／失败恢复仍保原source。 |
-| 允许的未提交改动 | C仅独立tmp/wt/r86ai-topology-copy内docs/R86ai-TOPOLOGY-COPY-PLAN.md、AGENTS.md和本表顶部；A／B各独立lane，只写各自计划与获批白名单。主树／他人／旧暂停worktree／原??nul不动，根只分派、性能测试、串行合并及及时清理已合并新wt。 |
-| 本批白名单 | 当前三维护；R86ai拟5产品sceneimport/{cliff_budget,cliff_resources,cliff_textures,cliff_universe,special_resources}.go，扩原special_universe_test.go两R15父，另冷fork分配bench及原editdoc/brush_bench_test.go代表性拓扑编辑bench，具体见计划，当前不授实现。无公开接口／行为合同改变，不改INTERFACES／D01／D02。 |
-| 下一步 | 根审R86ai最小冷增量事务与编辑保护后整批授权；不将工作推迟到首次编辑／Undo／Save。根复用旧基础编辑8项×3×300ms、各lane必要同fixture bench；组合合主线后一次四阶段自然allocs／Win及原邻差top，成功停诊断精确ownbase清理后一次正式cold／reopen／far三PNG／Busy／自然Win；建议仅补一次HTTP局部拓扑编辑＋Undo各新帧，Save0，不新CPUprofile／FPS大矩阵／全仓。 |
-| 禁做项 | 当前不产品／测试／Go／gofmt／build／run／清理／派生，仅允许本lane三维护及检查点Git；config任何读写stat／文件hash禁。后续Go沿既有TEST／off全环境及本wt只读Kaiju pin的-modfile，不init／改第三方。不调GC／GOGC／MemoryLimit、不新全局池／跨Open缓存／延迟编辑成本，不改FW／版本／app／nativehost／Renderer.Status或旧报告；B获批跨域白名单由根另定。 |
+| 阶段 | C实现7030074、两模式执行时clean，无修复；九完整父CPU/race各首遍通过，当前仅计划结果／本表维护，冻结供根归档合并。B已合d433d05（产品d1a8a5f／结果b23f908）；A产品6340c75／结果d0b5b2e亦已合，A／B证据实际归档并清新wt。组合性能／产品验收未做，不预填收益。 |
+| 基线提交 | C本lane基线11fec17，计划dab7266、实现／CPU-race实际source7030074；branch codex/r86ai-topology-copy。A／B各按原lane source，不冒组合验证；R86ah实际buildsource11fec17、旧产品3a5f381／正式图像253bec1保持，主树调查收口1eb7829不冒产品。旧堆／GPU／失败恢复原source不重挂。 |
+| 允许的未提交改动 | 当前C仅本wt计划结果与本表两维护，产品／测试已冻结；根实际归档后串行合并、核祖先及精确清该已合并新wt。旧暂停worktree、主树无关文件与原??nul保持，不扩大清理。 |
+| 本批白名单 | 已完成C5产品sceneimport/{cliff_budget,cliff_resources,cliff_textures,cliff_universe,special_resources}.go；原special_universe_test.go两R15父扩充＋冷fork／真实拓扑编辑Undo两个bench，共3测试文件。仅本轮计划／本表结果维护待保存，不改INTERFACES／D01／D02、旧完整fork或热provider。 |
+| 下一步 | 根先归档C显式原件到tmp/r86ai-parallel-perf-20261103/lanes/r86ai、保执行wt来源，再串行合并／清新wt。统一旧基础编辑8项×3×300ms后测、各lane实际路径bench；组合一次四阶段自然allocs／Win及原邻差top，成功停诊断精确ownbase清理后一次正式cold／reopen／far三PNG／Busy／自然Win。HTTP局部cliff＋Undo按同fixture前后各新帧，Save0；不新CPUprofile／FPS大矩阵／全仓。 |
+| 禁做项 | C当前冻结，不继续Go／gofmt／测试／bench／产品build-run／采样／清理／派生；config任何读写stat／文件hash禁。根性能沿既有TEST／off和只读Kaiju pin，不init／改第三方；不调GC／GOGC／MemoryLimit、不新全局池／跨Open缓存／延迟编辑成本，不改FW／版本／旧报告或暂停worktree。 |
 | 待证假设 | ah自然邻差10,670,491,536／10,163,439,608／933,983,184 B为累计周转；forkTopology首开3555.89MB／重开3550.18MB是采样flat分配，非驻留／泄漏／可直接预报的净节省。默认rate524288、最多滞后2GC；far含正常帧／placements／相机，WinPrivate−GoSys不能精确归native／GPU。新方案收益／编辑无退化待证；pure ClassicDefinition暂缓。 |
-| 最近验证 | ah一次诊断构建exit0、PID286288同源四profile completed=true，profileError均空且无强制GC／策略调整；6个邻差flat／cum＋1个forkTopology list后处理exit0。诊断13.329／12.328秒不冒production速度；far writer跨1GC。根核EXE停／WaitForExit后仅清本轮base60,657,685 B，tmp896,202 B／42files＜128MiB非连续峰值；未新production／CPU-race／GPU／PNG／编辑Save。旧正式／自然来源保持，当前无新formal窗口。 |
+| 最近验证 | C 8 Go唯一full-off gofmt exit0；九完整父CPU／race各40含父PASS（9父31子）、首遍exit0，无FAIL／SKIP／DATA RACE，零修复；实际GOENV空／GOWORK和GOTELEMETRY off／r76 TEST目录，归档待根copy。A 11父49含父PASS、B原限定两模式均首遍过，已实归档lanes/r86aj（15件111286B）／r86ak（21件130510B），保各source。根旧253正式构建HTTP前测PID7084、中心7×7、cliff Begin／Stamp／End／Undo四新帧，9点变化及Undo全7B恢复，Save0，已核EXE停／精确base清；stamp／Undo presented单次1.219／0.953s（100ms轮询），不当稳定分布。5353268冻结单bench前测3×300ms exit0；组合after／画像待做。 |
 
 ## 本次维护更正记录
 

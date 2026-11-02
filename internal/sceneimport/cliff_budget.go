@@ -25,6 +25,8 @@ type cliffBudget struct {
 	specialRootBytes uint64
 	fixedInputs      bool
 	started          func(string)
+	// 仅单模型冷候选借父来源表核同名漂移；接纳前断开，不进入已发布目录。
+	sourceBase map[string]ResourceSource
 }
 
 func (b *cliffBudget) catalogBytes(temporary uint64) uint64 {

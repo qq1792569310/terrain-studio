@@ -3,9 +3,13 @@ package sceneimport
 import (
 	"bytes"
 	"errors"
+	"maps"
+	"reflect"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/editdoc"
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/special"
 )
@@ -111,6 +115,17 @@ C;X5;K"C"
 	return p, i, b, files
 }
 
+// 沿原R6手写MDX/TGA与真实size/read桩，只补尚未封存的固定池，直接走生产单模型冷事务。
+func r86aiFixedCold(t *testing.T, model []byte) (*cliffBuilder, *r6CliffMap, resourceMap) {
+	t.Helper()
+	files := resourceMap{`models\one.mdx`: bytes.Clone(model), `models\two.mdx`: bytes.Clone(model), "a.tga": r5WaterTGA(4, 4, []byte{1, 2, 3, 255}), "b.tga": r5WaterTGA(2, 2, []byte{4, 5, 6, 255})}
+	b, original, _ := r6CliffBuilder(t, files)
+	b.budget = newCliffBudget(8 << 20)
+	b.budget.fixedInputs = true
+	b.prepared.SpecialUniverse = &PreparedSpecialUniverse{pool: &PreparedCliffUniverse{Models: map[cliffUniverseModelKey]cliffUniverseModel{}}}
+	return b, original, files
+}
+
 func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 	p, _, _, _ := r15ClassifiedCold(t, nil)
 	u := p.SpecialUniverse
@@ -165,6 +180,53 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 			}
 		}
 	}
+	t.Run("冷单模型增量接纳与实际重复读取", func(t *testing.T) {
+		b, original, _ := r86aiFixedCold(t, r6TerrainModel())
+		i, p := b.importer, b.prepared
+		id := [4]byte{'C', 'L', 'I', 'F'}
+		compiled, registered := 0, 0
+		b.budget.started = func(stage string) {
+			if stage == "source-compile" {
+				compiled++
+			}
+			if stage == "texture-register" {
+				registered++
+			}
+		}
+		if err := i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil {
+			t.Fatal(err)
+		}
+		first := p.SpecialUniverse.pool.Models[cliffUniverseModelKey{id, `models\one.mdx`}]
+		textures := maps.Clone(i.textures)
+		if err := i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 2, RequestedPath: `models\two.mdx`}, &cliffCatalog{}); err != nil {
+			t.Fatal(err)
+		}
+		second := p.SpecialUniverse.pool.Models[cliffUniverseModelKey{id, `models\two.mdx`}]
+		if compiled != 1 || registered != 2 || len(i.textures) != 2 || len(i.sources) != 4 || len(b.objects) != 2 || len(b.images) != 2 || len(b.textureCache) != 2 || len(b.definitions) != 1 || len(b.bindings) != 2 || len(b.manifest.Objects) != 2 || len(b.manifest.TextureRequests) != 4 || len(b.manifest.Models) != 0 || len(p.SpecialUniverse.pool.Models) != 2 {
+			t.Fatal("增量接纳丢既存目录或重复复制实际正文", compiled, registered, len(i.textures), len(i.sources), len(b.manifest.TextureRequests))
+		}
+		if first.Source == nil || second.Source != first.Source || first.Fact.Requested != `models\one.mdx` || second.Fact.Requested != `models\two.mdx` || first.Fact.Resource != i.source(`models\one.mdx`) || second.Fact.Resource != i.source(`models\two.mdx`) || !reflect.DeepEqual(first.Textures, second.Textures) {
+			t.Fatal("同源正文共享抹掉逻辑请求或来源")
+		}
+		for n, request := range []string{"a.blp", "b.blp", "a.blp", "b.blp"} {
+			if b.manifest.TextureRequests[n].Requested != request {
+				t.Fatal("成功请求原顺序变化", b.manifest.TextureRequests)
+			}
+		}
+		for key, asset := range textures {
+			next := i.textures[key]
+			if &asset.Levels[0].Pixels[0] != &next.Levels[0].Pixels[0] {
+				t.Fatal("借用的已完成像素被重复制")
+			}
+		}
+		reads := map[string]int{}
+		for _, name := range original.reads {
+			reads[name]++
+		}
+		if reads[`models\one.mdx`] != 1 || reads[`models\two.mdx`] != 1 || reads["a.tga"] != 2 || reads["b.tga"] != 2 || b.prewarmBase != nil || b.budget.sourceBase != nil {
+			t.Fatal("冷命中跳过真实读取或接纳后仍持父事务", reads)
+		}
+	})
 }
 
 func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
@@ -219,4 +281,87 @@ func TestR15SceneImportSpecialReadyFailuresAndPeakCredit(t *testing.T) {
 		}
 		_ = b
 	})
+	for _, kind := range []string{"fork预算先拒", "模型坏正文", "后纹理I/O失败", "模型同名正文漂移", "纹理同名正文漂移", "纹理实际来源漂移", "capture预算失败"} {
+		t.Run(kind, func(t *testing.T) {
+			model := r6TerrainModel()
+			if kind == "capture预算失败" {
+				// 真实16B VERS-only源无纹理；首轮已编译，后轮48B输入峰值可在128B内完成。
+				model = append([]byte("MDLX"), r6Chunk("VERS", r6Word(800))...)
+			}
+			b, original, files := r86aiFixedCold(t, model)
+			i, p := b.importer, b.prepared
+			id := [4]byte{'C', 'L', 'I', 'F'}
+			if err := i.prewarmFixedModel(p, b, id, cliff.ModelRequest{ID: 1, RequestedPath: `models\one.mdx`}, &cliffCatalog{}); err != nil {
+				t.Fatal("既存成功模型未就绪", err)
+			}
+			request := cliff.ModelRequest{ID: 2, RequestedPath: `models\two.mdx`}
+			wantStage := ""
+			var wantCause error
+			switch kind {
+			case "fork预算先拒", "capture预算失败":
+				fork, err := topologyForkBytes(i, p, b)
+				if err != nil {
+					t.Fatal(err)
+				}
+				b.budget.remaining, wantStage = fork-1, "topology-private-fork"
+				if kind == "capture预算失败" {
+					// 原model-directory为256+路径，余128B只够复用定义后的输入，不够capture最少608B。
+					b.budget.remaining = fork + uint64(256+len(request.RequestedPath)) + 128
+					wantStage = "cliff-universe-capture-workspace"
+				}
+			case "模型坏正文":
+				files[request.RequestedPath] = []byte("MDLX坏正文")
+				wantStage = "source-compile"
+			case "后纹理I/O失败":
+				files[request.RequestedPath] = bytes.ReplaceAll(model, []byte("a.blp"), []byte("c.blp"))
+				files["c.tga"] = r5WaterTGA(4, 4, []byte{7, 8, 9, 255})
+				wantCause = errors.New("真实后纹理读取失败")
+				original.bad = map[string]error{"b.tga": wantCause}
+				wantStage = "source-texture"
+			case "模型同名正文漂移":
+				_, held, err := i.cliffBudgetRead(request.RequestedPath, b.budget)
+				if err != nil {
+					t.Fatal(err)
+				}
+				b.budget.refund(held)
+				files[request.RequestedPath][15] ^= 1
+				wantCause = errSpecialSourceIdentity
+			case "纹理同名正文漂移":
+				files["a.tga"][18] ^= 1
+				wantCause = errSpecialSourceIdentity
+			case "纹理实际来源漂移":
+				i.game.(*r6CliffGame).files["a.tga"] = files["a.tga"]
+				delete(files, "a.tga")
+				wantCause = errSpecialSourceIdentity
+			}
+			// 冻结的是进入本次生产事务前的私有目录及信用；不从失败got反填期望。
+			sources, textures := maps.Clone(i.sources), maps.Clone(i.textures)
+			objects, cache := maps.Clone(b.objects), maps.Clone(b.textureCache)
+			images, definitions := maps.Clone(b.images), maps.Clone(b.definitions)
+			models, owned := maps.Clone(p.SpecialUniverse.pool.Models), p.SpecialUniverse.pool.OwnedBytes
+			manifest, bindings := b.manifest, append([]render.CliffTextureBinding(nil), b.bindings...)
+			budget, remaining, reads := b.budget, b.budget.remaining, len(original.reads)
+			err := i.prewarmFixedModel(p, b, id, request, &cliffCatalog{})
+			if err == nil || wantCause != nil && !errors.Is(err, wantCause) {
+				t.Fatal("真实冷失败未保原分类", err)
+			}
+			if wantStage != "" {
+				var capacity *CliffBudgetError
+				var cold *CliffColdError
+				if errors.As(err, &capacity) {
+					if capacity.Stage != wantStage {
+						t.Fatal("预算失败阶段变化", err)
+					}
+				} else if !errors.As(err, &cold) || cold.Stage != wantStage {
+					t.Fatal("坏源/I/O阶段变化", err)
+				}
+			}
+			if kind == "fork预算先拒" && len(original.reads) != reads || kind == "capture预算失败" && len(original.reads) != reads+1 {
+				t.Fatal("预算拒绝没有发生在声明位置", original.reads[reads:])
+			}
+			if !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(b.objects, objects) || !reflect.DeepEqual(b.textureCache, cache) || !reflect.DeepEqual(b.images, images) || !reflect.DeepEqual(b.definitions, definitions) || !reflect.DeepEqual(p.SpecialUniverse.pool.Models, models) || p.SpecialUniverse.pool.OwnedBytes != owned || !reflect.DeepEqual(b.manifest, manifest) || !reflect.DeepEqual(b.bindings, bindings) || b.budget != budget || b.budget.remaining != remaining {
+				t.Fatal("失败发布了部分目录、pool或信用", kind)
+			}
+		})
+	}
 }
