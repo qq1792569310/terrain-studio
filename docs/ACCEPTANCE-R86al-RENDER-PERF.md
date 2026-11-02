@@ -31,7 +31,7 @@ B原交接声称13件含清单，但files数组实际仅12项；根按数组复�
 | reopened | 320,566,976 | 85,350,720 | 235,216,256 | 94,213／94,210 |
 | far | 355,281,728 | 120,065,472 | 235,216,256 | 27／22 |
 
-固定235,216,256B含旧swapchain/renderpass、光深／透明／UI等提前建立的scene外附件；scene匹配首开约99MB／远景120MB，不与其、GoSys或Windows Private相加成物理resident。API payload／Free返回不等Vk requirements.Size、驱动实际物理库存或Private。before每phase仅1 model page，storage32KiB；目录470 buffer不等470×10库存。详细句柄与固定附件分类沿[R86al已证结果](R86al-RENDER-RESIDENCY-PLAN.md#2026-11-03根首次四phase与回放结果)，不复制一套台账。
+固定235,216,256B含旧swapchain/renderpass、光深／透明／UI等提前建立的scene外附件；scene匹配首开约99MB／远景120MB，不与其、GoSys或Windows Private相加成物理resident。成功API申请的AllocationSize与Free返回量不等物理resident／driver库存／Private。before每phase仅1 model page，storage32KiB；目录470 buffer不等470×10库存。详细句柄与固定附件分类沿[R86al已证结果](R86al-RENDER-RESIDENCY-PLAN.md#2026-11-03根首次四phase与回放结果)，不复制一套台账。
 
 空capture99565／94210是真计数，但loaded的pending406／beforeInstall404、reopened均411，不能把约十万轮全按单一状态强归因；far含相机／查询及正常帧，也非纯稳态窗口。before SceneError0／legacy Drawings0不等V3无画面，scene packet／blit／真实swapchain与present链仍使用；FW可选scene-only模式尚未授实现，不据附件存在直接删FW或承诺等量Private下降。
 

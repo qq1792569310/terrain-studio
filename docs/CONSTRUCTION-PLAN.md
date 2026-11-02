@@ -12,7 +12,7 @@
 | 基线提交 | 组合首轮150e29601b524916751280a5325c60a2eda01ae3实际完成诊断／正式冷重远图，最终修复371f01b／结果13d146f合至fb6，仅加loading=false不广播门并重建／复验HTTP编辑。before f604f52＋11映射、prepare3640941产品69ade等价；C correctness5450818 clean、paired bench同源＋两维护dirty；D before364＋唯一overlay／afterd272 clean，来源分别保持。 |
 | 允许的未提交改动 | 仅独立tmp/wt/r86al-acceptance-doc内新docs/ACCEPTANCE-R86al-RENDER-PERF.md及本表，中文两维护检查点；根审定后正常合并／清本docwt。旧开发wt已清禁写，主树／他人／暂停旧wt／原??nul保持。 |
 | 本批白名单 | C此刻只两维护，不改产品／测试／计划／接口／规则／工具／旧报告。C13件147002B、D21件46677B、B原12件131786B、修复10件119220B及before26件／after31件冻结工具均已实际归档。B原清单自身漏存，root-derived索引非原清单，不称13件完整归档，不因此重测正确性。 |
-| 下一步 | 根审合当前检查点后，优先定位实际稳态／编辑帧准备和提交CPU瓶颈，继续核Private驻留；不无限复测、不把功能成功当编辑性能已闭合。FW固定235MB仅只读分类，未授初始化改动；无下一接口／产品授权，保持既有组合及其它暂停范围。 |
+| 下一步 | B的R86ap-frame-cost与D的R86aq-resident-memory两独立wt均basefb6，目前仅源审／最小profile方案，分别定位实际稳态／编辑帧准备CPU与Private驻留；计划待根审，尚未产品授权。不无限复测、不把功能成功当编辑性能已闭合；FW固定235MB仅只读分类，未授初始化改动，保持既有组合及其它暂停范围。 |
 | 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生或主树写；config任何read／stat／写和文件hash禁。不跨Open缓存、不削资源域／预算常量／来源、不把工作搬到编辑／Undo／Save；不动第三方／gitlink／版本／暂停旧wt。3处Go buildwork残留保留，不Force或重试旧受阻目录。 |
 | 待证假设 | 诊断loaded／reopen TotalAlloc邻差6.020／5.981GB→3.634／3.777GB为周转，after Private点反高；固定scene外API235,216,256B不变，不与GoSys／Private相加成resident，不称235MB可等量释放或泄漏已证。正式150e Private1,493,884,928对旧1,554,010,112B为不同时点，尚未证整体内存达标。九笔编辑虽功能全过，Job UTC presented中位仍偏高，普通广播并非已证原因。 |
 | 最近验证 | 150e before／after四phase及回放首遍完成、issues0；loaded capture99571／empty99565→553／547（有效6，wait157／event1／timeout156），reopen94213／94210→553／548（有效5，158／1／157），不把总差逐轮强归因。150e正式cold12.219／reopen10.359／install6.750s，根看cold／far整体无明显变化，非稳定A/B。三源各3笔同输入HTTP均四新帧／9点／Undo49×7B恢复；stamp Job UTC presented中位69ade .626908、150e .704170、fb6 .712274s，性能未完整闭合。本轮7处buildwork NoForce清成功、另3处仍留；tmp末79,236,337B／459files＜128MiB非连续峰，含最终formal base。 |
