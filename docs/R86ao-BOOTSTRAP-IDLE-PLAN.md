@@ -76,3 +76,56 @@ R86al actualsource f604f52（产品等价69ade14）加诊断映射的一次四ph
 需由根实际归档的13件原件精确相对路径列于 `tmp/r86ao-bootstrap-idle/correctness-files-r0.json`：两份脚本、环境／格式结果及四命令各自jsonl／json，加该清单自身。R86al before26件沿旧tool-list另行冻结；process-temp、buildwork与cache不纳入这13件，B未清理。当前尚未创建after映射，根后续授权后才复制独立after目录并仅扩实际等待／事件早醒／timeout／ctx四个固定计数，原12计数语义保留。
 
 这批结果只证明被列资格组合、实际队列与广播／旧代／取消／reply边界，以及旧scope、时钟与owner串行用例。false-scope真实renderer尚未在CPU夹具达到；没有运行产品、bench、GPU、HTTP编辑或保存，原图Save0。根仍须在组合源执行真实等待归因计数、scopeReady后的有效帧与HTTP编辑新帧验收；不得据此预填capture、TotalAlloc、Private或加载收益。
+
+## 2026-11-03：根实际归档事实更正
+
+上节“13件原件”是B交接时的待归档清单口径，并非根实际归档完成。原 `correctness-files-r0.json` 的 `files` 数组实际只有12行，清单自身另列在 `includeThisFile`；根仅按数组复制，实际保存12件、131,786B，随后已正常移除旧工作树，清单自身漏存。不得将13件／136,265B写成已归档，或重建并伪称原清单／原时间。
+
+执行原件及大小／时间以根[实际归档回执](../tmp/r86al-residency-20261103/lanes/r86ao/root-archive-receipt.json)为准。根另生成[派生归档列表](../tmp/r86al-residency-20261103/lanes/r86ao/root-derived-correctness-list.json)，明确标为“非原清单”，只列现存原件。四份原日志与四份结果、环境／格式及两脚本均已保留；这是归档遗漏更正，不是产品失败或重测依据，七主CPU／race的原执行源及结果不变。
+
+R86al before的26件输入已由根实际归档187,593B，见[before归档回执](../tmp/r86al-residency-20261103/lanes/r86al-before/root-archive-receipt.json)。旧 `r86al-render-residency` 工作树已移除，不再写入；后续after工具只在新 `tmp/wt/r86ao-after-diagnostic` 独立工作树内适配，主线组合源为 `150e29601b524916751280a5325c60a2eda01ae3`，不覆盖before。
+
+## 2026-11-03：after首次诊断结果（实际源150e296）
+
+B从上述before归档复制四脚本／三templates，在新工作树 `tmp/r86ao-bootstrap-idle/diagnostic-after/` 生成11映射。host及main正文均从本次BuildRoot主树读取，main只复用原四phase自然观察hook；没有拿旧host全文盖掉新idle。prepare、三Python静态解析、EmitOnly脚本解析及唯一一次11生成Go的gofmt均成功；B未build／test／run产品。根随后[首次诊断构建](../tmp/r86al-residency-20261103/memory-build-diag-after-r0.json)exit0，无工具修复，actualsource、prepare source与SourceWtHead均为 `150e29601b524916751280a5325c60a2eda01ae3`，两HEAD产品／维护diff及主树产品diff均空，FW pin仍为7f68f14。此处不能用后续维护或广播修复的HEAD替换实际来源。
+
+新四计数从新wait真实进入及select实际返回分支采集；旧12名字／语义不动，replay按counterNames动态差量。`bootstrapEventWakes`表示捕获的renderWake被select选中，既有信用释放／新open也可能关闭该广播，不能冒唯一send事件数量。每次wait只多两次短诊断锁／固定整数加一，无逐轮JSON、时间戳或资源registry。
+
+根[四phase原件](../tmp/r86al-residency-20261103/memory-diag-after-r0.json) completed=true；[首次回放](../tmp/r86al-residency-20261103/replay-diag-after-r0.json) completed=true／issues0／pendingFree0。实测phase差量及Vulkan API期末量为：
+
+| phase | capture／空packet | wait／广播／timeout／ctx | beforeInstall／原pending | API outstanding B | matched scene B |
+|---|---|---|---|---:|---:|
+| empty | 2／2 | 0／0／0／0 | 0／1 | 235,216,256 | 0 |
+| loaded | 553／547 | 157／1／156／0 | 385／390 | 333,686,080 | 98,469,824 |
+| reopened | 553／548 | 158／1／157／0 | 390／390 | 330,626,624 | 95,410,368 |
+| far | 35／29 | 0／0／0／0 | 0／0 | 358,171,520 | 122,955,264 |
+
+before的loaded为99,571／99,565、reopened为94,213／94,210；after新增首维护等待已真实命中，空捕获显著减少，far新增等待0。after三个有场景区间分别仍有6／5／6次非空packet捕获，SceneErrors／Drawings全0。组合源也含C／D优化且各次采样端点／模拟时点不同，不能把全部差额唯一归因B、将非空捕获冒完整视觉／编辑验收，或当production FPS结论。
+
+scene外API申请仍严格为235,216,256B；这仍是成功API申请／Free调用量，不是OS／GPU物理resident。自然WinPrivate在loaded／reopened／far为1,424,920,576／1,572,524,032／1,510,772,736B，far GoSys为1,184,792,824B，仍高；不能从capture下降推出Private已降低，更不作Private−GoSys的driver归因。诊断loaded／reopened 10.781／10.813s含观察构建与本会话节奏，不冒正式构建速度。raw结束时processRunning=true，之后根已[核精确EXE停止PID296552／WaitForExit](../tmp/r86al-residency-20261103/diag-after-r0-stop-cleanup.json)，只清该会话ownbase60,657,685B。
+
+after输入在新工作树 `tmp/r86ao-bootstrap-idle/diagnostic-after/tool-list-r0.json` 冻结：26件核心输入加5件说明／复制与静态执行补充，共31件204,774B；`files`数组直接包括清单自身。核心26含11映射、四脚本／三templates、overlay／prepare／格式／build适配、三perf-env及清单；补充5件为README、copied-inputs、prepare执行json与log、static结果。根已按files实际保存这31件，见[after输入归档回执](../tmp/r86al-residency-20261103/lanes/r86ao-after-inputs/root-archive-receipt.json)，清单自身已保留。after源码和映射不再生成或格式，后续修复不覆盖它们。
+
+full-off进程设置与实际Go值分开：root build实际GOTELEMETRY为off、目录为既有TEST_TELEMETRY_DIR、GOWORK为off，实际GOENV字段为空；进程GOENV设置off见构建environment。实际值见[actual-go-env](../tmp/r86al-residency-20261103/actual-go-env-diag-after-r0.json)，不把“设置off”泛写成所有同名go env输出均为字符串off。
+
+同样更正前述B定向结果中“实际go env的GOENV均off”字面表述：已保存的原 `environment-r0.json.actual.GOENV` 实际也是空字符串，进程设置才为off，其余已记off与TEST目录保原实值；原件在上述R86ao根归档内。不改原证据或重跑env，本次只追加实际口径。
+
+## 2026-11-03：普通事件广播源审与轮内修复（待验证）
+
+直接消费者范围：`recovery.go:858-897` 的reserveRenderSlot和 `playback.go:527-536` 给native owner的新首维护wait读取renderWake；history_budget的等待用独立history.wake。唯一worker主循环 `controller.go:301-310` 只选ctx／scheduleWake／作者queue；四处send（controller:565、terrain_schedule:103、playback:200、blight_view:237）均在该worker同步路径。同一worker发送时不会同时阻塞reserveRenderSlot，未见renderWake直接唤模型循环；普通delta在既有queueRenderDelta末还已广播一次。新增同代send广播确有额外短c.mu锁及close／make通道成本，但未证明它放大普通worker／模型循环或造成时延差。
+
+根正式会话同输入三笔stamp／presented为1.047／.860／1.000s，旧69ade control为.891／.860／.922s，中位数1.000对.891s；轮询100ms、渲染模拟与采样时点不等，区间有重叠而新中位数偏高，不能写“编辑无退化已证”，也不能把0.109s差归因上述源事实。原件为主树本轮 `edit-{after,after-confirm1,after-confirm2,control-before,control-before-confirm1,control-before-confirm2}-r0.json`，最终判断由根实际产品短对照承担。
+
+根已授权本轮只改 `controller.go` 的wakeOwnerForEvent：同代条件再加 `c.loading` 门。所有新增owner等待本就要求loading=true；普通事件仍原样入events但不关闭／创建renderWake。保留原短锁、安装reply、旧代、取消与错误处理，不查worker无权读的GPU scope，不复用含len(events)的完整资格谓词（成功入队后该队列已非空），不加新状态或waiter。既有loading=true发送早醒用例保持，同一新app父扩普通loading=false且通道未建／已存在两种实际send，核通道身份不变、未关闭且事件仍接纳。
+
+此修复只减少普通事件无用广播，不声称已解决时延因果。本实现检查点待同包原4父CPU／race各一次；nativehost三父及真实GPU矩阵不重复。150e296的计数／图像和after11映射继续保原源，不能改挂到修复源；根后续重建最终正式产品做同输入编辑短对照。当前没有追加产品run／bench、profile或保存，原图Save0。
+
+## 2026-11-03：loading门修复的app定向正确性结果
+
+实际执行源为独立修复检查点 `371f01bf25017ffbb9e668c79ff9e09539fc49d6`，工作树 `E:/_Project/war3/model/terrain-studio-kaiju-v3/tmp/wt/r86ao-after-diagnostic`；两源加本计划的执行前statusScope均为 `[]`。同包原4父CPU／race各一次，首遍均4主／43子项通过，两命令exit0／completed=true、failures0，无修复或复验。新增普通send用例实际达到成功入events分支，loading=false时未建通道保持nil、既有通道身份不变且未关闭；原同代loading=true入队早醒、旧代、取消及安装reply用例仍通过。未重跑nativehost三父或GPU矩阵。
+
+复用已归档R86ao正确性脚本，仅改新工作树层级／独立WORK／app四主范围。入口为当前工作树 `tmp/r86ao-bootstrap-idle/wake-fix/run-correctness.ps1 -Mode cpu|race`，argv仍 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <同包原四主精确锚定> ./internal/app`，race另加 `-race`。process full-off、TEST_TELEMETRY_DIR、原GOCACHE与只读FW pin沿既定环境，没有新采go env或改原证据；两Go源gofmt一次exit0。日志／结果保存实际argv、来源、状态范围、主／子项、UTC与各自WORK，新槽为主树 `bin/0.17.52/verification/r86ao-wake-fix-correctness-r0/go-work/`。
+
+需根归档的脚本／来源／环境／格式、两命令jsonl／json及清单自身精确列在当前工作树 `tmp/r86ao-bootstrap-idle/wake-fix/correctness-files-r0.json`；这次清单自身直接位于files数组，不能仅按口头件数交接。after31件已另有上述root receipt且保持冻结。B不清理临时进程目录或WORK，不保整套scratch／cache。
+
+正确性通过仅确认本修复的广播门及相关app边界。150e296的四phase、有效packet、API／Private及图像继续归原诊断／正式来源；本次未重建或运行产品、bench、HTTP编辑、保存或追加profile。根仍须用合并后的实际最终产品源做同输入编辑短对照，结果未到前不写“编辑无退化”或“已解决0.109s差异”。

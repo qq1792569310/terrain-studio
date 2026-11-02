@@ -666,7 +666,7 @@ func (c *Controller) send(value event) {
 // 只在真实入队后广播；不持控制器锁发送或等待安装reply，旧代仍交原Tick处理。
 func (c *Controller) wakeOwnerForEvent(generation uint64) {
 	c.mu.Lock()
-	if generation == c.generation {
+	if generation == c.generation && c.loading {
 		c.wakeRenderLocked()
 	}
 	c.mu.Unlock()
