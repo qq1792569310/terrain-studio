@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86am](R86am-MPQ-READ-PLAN.md)冷固定崖纹理客户端读取缓冲待根审定；并行B／R86al核渲染native／GPU驻留和FW过量捕获，D／R86an做PRE2快照目录复用。沿最多3个Sol／max独立tmp wt，根分派／性能／串行合并／受控清已合新wt；整体goal active，原图Save0，内存目标未达。 |
-| 版本 | 沿MAIN0.17.52，产品／画像／已验正式仍69ade14，不改挂维护source。旧正式309904已核EXE停／WaitForExit，仅清base60,657,685B（r86al prior-formal-stop-r0），当前无formal窗口，不重启旧PID；B新诊断／产品观察待工具就绪。 |
-| 阶段 | C仅本wt计划＋本表两维护，产品／Go未授；B定位计划cffb3cd已审合main，准备ignored诊断工具未run；D目录复用计划474ed54已审合main，已授3文件／9父实现自验。单lane源码和账本审定不冒组合或新运行结果。 |
-| 基线提交 | C本lane172414ce85add96487718dea06ccbba46c92ba9b，branch codex/r86am-mpq-read；B／D新计划均为维护，既有actual产品／formal／自然profile仍69ade14。上轮三lane正确性分别保7030074／6340c75／d1a8a5f，前后bench／图片／HTTP仍按[组合限定报告](ACCEPTANCE-R86ai-PARALLEL-PERF.md)原来源，不因HEAD变更重标。 |
-| 允许的未提交改动 | C仅独立tmp/wt/r86am-mpq-read内docs/R86am-MPQ-READ-PLAN.md与本表顶部；根审定计划后才另授6产品／2测试和Go。B／D仅各自wt获批白名单，不跨写；旧开发／验收wt已删禁再写，主树／旧暂停wt／原??nul保持。 |
-| 本批白名单 | 当前两维护。拟gamedata/gamedata.go＋sceneimport/{special_resources,cliff_resources,cliff_textures,cliff_universe,special_universe}.go，new gamedata/buffer_read_test.go及原special_universe_test.go；只冷prewarmBase普通cliff客户端raw，map／普通model／ground编码源／只读视图和热编辑排除。当前不改源码／测试／接口／AGENTS／旧报告或render／nativehost／app效果链。 |
-| 下一步 | 根审C最小可选ReadSourceBuffer、真实Size／Read／来源SHA门及scratch成功／失败cap信用后整批授权；合法真实MPQ贯通fixture必须可达，不只测fake fallback。各lane完整实现／限定正确性后由根统一一个相关bench及必要合批原图／自然画像，工具范围根审，不预授新矩阵／GC／FW改动。 |
-| 禁做项 | 当前C不Go／gofmt／编译／test／build／run／bench／清理／派生／主树写；config任何read／stat／写及文件hash禁。后续full-off沿原TEST／GOCACHE、既有tools及-modfile只读Kaiju pin，不新防御cache。原图Save0、不降Read独占／来源／覆盖，不跨Open缓存，不把工作搬到编辑／Undo／Save，不动第三方／gitlink／版本／旧暂停wt。 |
-| 待证假设 | 同69ade冷采样ReadBuffer约1.09GB，其中Client约1.01GB、冷普通cliff texture约0.90GB，可选短命scratch只求减少该周转；不冒同量Private节省。自然far inuse采样268.53MB、ReadBuffer64.37MB含未回收和最多2GC滞后；map cache／BLP编码源有强持，未定位泄漏或可整块释放。新收益／实际cap分布／预算边界及真实图像覆盖待证。 |
-| 最近验证 | 根仅对既有69ade自然profile再作3项离线后处理exit0：loaded-mpq-alloc-tree及far inuse flat／cum，无新运行／GC；inuse另见TGA22.11MB／newTerrainSurface20.16MB，不当分域总量。上轮正式13.156／11.360秒、三图／HTTP局部Undo通过与Private1,554,010,112B不重标当前。旧formal已精确停／清ownbase；上轮1处Go work删除被自动审批拒绝保原记录，不重试、不当本轮非关键阻塞。 |
+| 轮次 | [R86am](R86am-MPQ-READ-PLAN.md#2026-11-03-定向正确性结果)冷崖纹理客户端读取缓冲已实现／定向自验且根paired bench通过，待实际归档合并及组合观察；D／R86an已合并清wt，B由R86al诊断收敛R86ao安装前owner idle，三源／两测试／7父已审授权施工、尚未验过。总体goal active，原图Save0，内存目标未达。 |
+| 版本 | 沿MAIN0.17.52；旧正式／自然实际69ade14保来源，旧PID309904已核EXE停／WaitForExit／精确清base60,657,685B，当前无formal窗口。D新产品已合，不冒旧图／画像为新source；C与后续组合尚无新production观察，不重启旧PID。 |
+| 阶段 | C完整6产品／2测试实现5450818、两包11父CPU-race首遍过，结果fd33952后仅本表／计划补根新bench原件并冻结。D产品d272653／结果a61b8bf、9父无子CPU-race均首遍PASS，21件46677B已实归档lanes/r86an、合并／无force清新wt及本轮go-work成功。B before诊断已完，R86ao三源／两测试／7父已授实施，非已验通过。 |
+| 基线提交 | C基线172414ce85add96487718dea06ccbba46c92ba9b、计划0f889d3、实现／正确性actualsource54508184f2356a0adf3eb04a9e617dabe46ad1c5、执行时clean。D实际d272653；旧WarmClone before3640941仅计划69ade等价＋单bench overlay，不重标。B四phase before基于未合C/D产品的69ade等价source，actualsource保其build原件，旧正式／自然69ade及早期结果均不改挂。 |
+| 允许的未提交改动 | 当前C仅独立tmp/wt/r86am-mpq-read内docs/R86am-MPQ-READ-PLAN.md结果及本表；产品／测试已冻结。13件显式原件待根实际复制至tmp/r86al-residency-20261103/lanes/r86am后串行合并、核祖先清该新wt；主树／他人／旧暂停wt／原??nul不动。 |
+| 本批白名单 | C完成gamedata/gamedata.go＋sceneimport/{special_resources,cliff_resources,cliff_textures,cliff_universe,special_universe}.go；new gamedata/buffer_read_test.go及原special_universe_test.go。仅具体Client、私有prewarmBase普通cliff客户端raw复用，map／sidecar／普通model／ground编码源和热编辑排除，不改render／nativehost／app效果链。现只两维护收口。 |
+| 下一步 | 根归档／审合C，paired bench已实际完成，待B完整交付后统一必要原图／自然证据，不复跑本lane正确性矩阵。B按已授R86ao同代bootstrap scope未ready复用现≤16ms可提前wake idle，只含已定位入口，不扩大到全loading sleep／FW／跳有效drawings；不额外扩矩阵。 |
+| 禁做项 | C冻结后不继续Go／gofmt／测试／bench／产品run／采样／清理／派生／主树写；config任何read／stat／写和文件hash禁。Go已沿full-off、原TEST／GOCACHE及-modfile只读Kaiju pin，不新cache；不跨Open缓存、不削资源域／预算常量／来源、不把工作搬到编辑／Undo／Save，不动第三方／gitlink／版本／旧暂停wt。 |
+| 待证假设 | 当前69ade既有cold ReadBuffer约1.09GB、cliff texture约0.90GB是累计分配；C只求减少该周转，scratch真实cap作为临时workspace完整入账，不称旧Remaining阈值逐值不变或Private净省。far inuse ReadBuffer64.37MB含采样／未回收和2GC滞后，map／BLP编码源强持保留；驻留／泄漏／native-GPU分域未由此证实。新加载／内存／视觉收益待根测量，保既有组合。 |
+| 最近验证 | C 8Go唯一full-off gofmt exit0；每模式两包11父55含父PASS（3／4＋8／51），首遍exit0零FAIL／SKIP／DATA RACE及修复，真实MPQ reuse／增长失败父账／scope释放／map-sidecar-ground隔离确达。根5450818＋两维护dirty下paired真实256KiB bench首遍exit0，中位266310→181697ns、262347→200B/op、12→11allocs，只证该机制，非cold／Private收益。D WarmClone bench新省6272B／391allocs、时延区间重叠。B四phase/APIledger replay completed、issues0／pendingFree0，310976已核EXE停／WaitForExit／精确清ownbase；loaded99571capt／99565empty、pending406／beforeInstall404不逐轮强归因。旧受阻GoWork不重试。 |
 
 ## 本次维护更正记录
 

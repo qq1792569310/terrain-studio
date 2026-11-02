@@ -82,6 +82,9 @@ type cliffBuilder struct {
 	surfaceNodes      uint32
 	// 单模型冷候选只向自有map写；父表在本次同步事务内只读。
 	prewarmBase *cliffBuilder
+	// 仅冷普通cliff客户端正文复用，新增cap由本候选输入信用转留，不进发布资源。
+	readScratch  []byte
+	scratchAdded uint64
 }
 
 func newCliffBuilder(i *importer, p *Prepared, limit uint64) (*cliffBuilder, error) {

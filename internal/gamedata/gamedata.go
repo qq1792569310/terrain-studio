@@ -124,6 +124,12 @@ func (c *Client) Read(name string) ([]byte, error) {
 
 // ReadSource在一次实际读取中保留最高优先级来源，坏覆盖不回退下一归档。
 func (c *Client) ReadSource(name string) ([]byte, string, error) {
+	return c.ReadSourceBuffer(name, nil)
+}
+
+// ReadSourceBuffer沿同一选源路径显式借用调用方缓冲；底层不支持时仍独占Read。
+// 非nil缓冲可被本次读取或失败覆盖，Client不持有它；nil保持ReadSource的独占语义。
+func (c *Client) ReadSourceBuffer(name string, buffer []byte) ([]byte, string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, a := range c.archives {
@@ -133,7 +139,15 @@ func (c *Client) ReadSource(name string) ([]byte, string, error) {
 		if !a.Has(name) {
 			continue
 		}
-		data, err := a.Read(name)
+		var data []byte
+		var err error
+		if reusable, ok := a.(interface {
+			ReadBuffer(string, []byte) ([]byte, error)
+		}); ok && buffer != nil {
+			data, err = reusable.ReadBuffer(name, buffer)
+		} else {
+			data, err = a.Read(name)
+		}
 		if err != nil {
 			return nil, a.Path(), fmt.Errorf("gamedata: 读取 %s: %w", name, err)
 		}

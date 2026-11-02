@@ -45,6 +45,11 @@ func (i *importer) cliffBudgetRead(name string, b *cliffBudget) ([]byte, uint64,
 
 // 先锁候选实际源；同suffix坏地图覆盖不偷换客户端，同名两次读取也不能漂移。
 func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSource, uint64, error) {
+	return i.specialReadUsing(name, b, nil)
+}
+
+// 只替换显式冷调用的客户端正文读取；地图与全部先读／实际来源／SHA门共用原流程。
+func (i *importer) specialReadUsing(name string, b *cliffBudget, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, uint64, error) {
 	name = strings.ReplaceAll(name, "/", `\`)
 	found, origin, err := i.cliffPresence(name)
 	if err != nil {
@@ -100,7 +105,11 @@ func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSou
 		ReadSource(string) ([]byte, string, error)
 	}); ok {
 		var actual string
-		body, actual, err = reader.ReadSource(name)
+		if readSource == nil {
+			body, actual, err = reader.ReadSource(name)
+		} else {
+			body, actual, err = readSource(name)
+		}
 		if actual != origin {
 			return nil, ResourceSource{Path: name, Source: actual}, 0, errSpecialSourceIdentity
 		}
