@@ -134,3 +134,21 @@
 两个 bench 父入口已随直接夹具实现，随包编译，不由 B 执行。`BenchmarkR86akStatusSnapshot` 固定 256 项诊断、非空 Receipt／FrameError，对照完整／逐帧状态；`BenchmarkR86akTerrainMenuState` 固定 16 地表项／256 项 app 诊断，对照完整 State 取菜单／两标量，不含 Doc／Manifest／renderer。它们只衡量相应 CPU 读取路径，不能按固定规模外推实际总收益或编辑竞争。
 
 本轮 ignored 环境入口为 `tmp/r86ak-frame-alloc/enter-env.ps1`，正确性 build work 唯一新槽为主树 `bin/0.17.52/verification/r86ak-frame-alloc-correctness-r0/go-work`。`go-env-r0.json` 记录实际 telemetry 为 off，目录与继承 TEST_TELEMETRY_DIR 一致；GOENV 环境设 off、实际 go env 输出空字符串，GOWORK／GOPROXY／GOSUMDB 为 off，GOTOOLCHAIN 为 local，Windows／amd64／v1，GOGC／GOMEMLIMIT 空字符串，未调 GC。local.mod 仍引用根提供的只读依赖 pin，未改依赖或初始化 gitlink。
+
+### 2026-11-03：B 定向正确性结果
+
+实际测试源码为实现提交 `d1a8a5fa885b471b4bb160e322403b33b5d871e1`，分支 `codex/r86ak-frame-alloc`，原执行工作树为 `E:/_Project/war3/model/terrain-studio-kaiju-v3/tmp/wt/r86ak-frame-alloc`；六次执行时 docs／internal 跟踪改动为空。结果维护提交只追加本文，不替换实际测试来源。期间遵守根性能 before 窗口停开 Go，根放行后才执行下列矩阵。
+
+| 包 | CPU | race | 原件文件前缀 |
+|---|---|---|---|
+| render | 首次 3 主／4 子，exit0 | 首次 3 主／4 子，exit0 | `cpu-render-r0`／`race-render-r0` |
+| app | 首次 7 主／38 子，exit0 | 首次 7 主／38 子，exit0 | `cpu-app-r0`／`race-app-r0` |
+| nativehost | 首次 2 主／0 子，exit0 | 首次 2 主／0 子，exit0 | `cpu-nativehost-r0`／`race-nativehost-r0` |
+
+合计 CPU 与 race 各 12 主／42 子、三包各一次，共六命令 exit0，零失败／修复／重跑。主测试名单严格为 §5 固定集合；新两夹具含冻结状态拥有性、真实 Apply／Close 期间窄查询、菜单资格与同锁环境发布的直接断言。旧 CPU／race 不是本轮全仓验收，未运行 GPU 大矩阵。
+
+命令入口为 `run-correctness.ps1 -Mode cpu|race -Package render|app|nativehost`：实际 Go 参数为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <§5该包精确锚定表达式> [-race] ./internal/<包>`，逐次完整参数、提交、UTC 时间与退出码在各 `.json`，原始 Go JSON 流在同名 `.log`。两个 bench 父入口已随 app／render 测试包编译；没有 `-bench` 参数，B 未执行基准或把编译成功当性能收益。
+
+最终保留原件按[精确归档清单](../tmp/r86ai-parallel-perf-20261103/lanes/r86ak/archive-list-r0.json)映射到主树 `tmp/r86ai-parallel-perf-20261103/lanes/r86ak/`，共 21 件、合计小于 1MiB；[汇总](../tmp/r86ai-parallel-perf-20261103/lanes/r86ak/correctness-summary-r0.json)保留原执行工作树与实际来源。清单只含两脚本、六组 log／json、Go 实际 env、完整本轮环境、结果汇总、清单自身及原 perf-env 三文件；不归档 process-temp、整个测试 scratch／缓存或 build work。原 `.json` 的绝对路径继续表示形成时执行位置，归档后由清单定位副本。根负责在合并前按清单实际复制，再清理本新工作树和唯一正确性产物槽；B 未复制主树、删除文件或执行清理。
+
+未运行／待根统一：两 snapshot 基准、集成后的加载与自然分配／内存比较、真实 HTTP 局部编辑与 Undo／必要 Redo、同身份新帧与必要聚焦实图。B 未启动产品、未运行 HTTP／GPU／普通 FPS／SaveAs／保存冷开，原图 Save0。当前只完成本批实现与定向正确性，视觉、编辑集成和实际性能收益仍待根验收；FW 灯光／相机后备未动。
