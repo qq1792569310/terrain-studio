@@ -62,3 +62,36 @@
 三Go文件gofmt一次exit0；实际`go env`记录GOTELEMETRY=off、GOTELEMETRYDIR为既有r76 telemetry、GOFLAGS含readonly与本树modfile、GOTMPDIR为主树bin的r86aj独立槽。根明确要求复用既定GOCACHE／GOMODCACHE，撤销另开冷cache的准备方向；仅buildwork／test.exe另槽，不抬预算。原执行环境／脚本暂在本树`tmp/perf-env/`与`tmp/r86aj-validation/`；最终由根归档到主树`tmp/r86ai-parallel-perf-20261103/lanes/r86aj/`，保留原工作树来源。
 
 本检查点仅做格式／环境及源码和固定预期静态核对，尚未运行两包CPU／race；不称正确性验收或加载／内存优化完成。先独立保存实现待验提交，再按上列11父执行并追加实际结果。
+
+## 2026-11-03 定向正确性结果
+
+实现待验检查点及本次四项实际source均为`6340c758bbcc46810604fe43affaed7c4e8d3fd3`；执行前后工作树干净，无修复或复验。四项串行均完整首遍exit0，CPU／race各11父49项含父PASS，无FAIL／SKIP／panic／DATA RACE；不合并跨模式数字冒更多覆盖。
+
+| 模式／包 | 完整父／含父PASS | 结果 |
+|---|---|---|
+| CPU／cliff | 9／40 | exit0；174B字面编码、跨叶、私有epoch／freeze与原直接回归通过 |
+| CPU／editdoc | 2／9 | exit0；同体调度及维护历史／预算／夹具保存冷开通过 |
+| race／cliff | 9／40 | exit0；同一完整范围，无竞态报告 |
+| race／editdoc | 2／9 | exit0；同一完整范围，无竞态报告 |
+
+确切argv、环境、source与父名单均在下列result原件；统一带本树modfile、count1，CPU timeout120s／race360s，test.exe与Go buildwork在主树`bin/0.17.52/verification/r86aj/`。bench文件随本次cliff包首编通过，但本工作树未执行benchmark、产品、GPU、原图编辑Save或新采样；性能由根统一比较，不凭本结果声称实际Private／加载或编辑尾延迟改善。
+
+原执行工作树为`E:/_Project/war3/model/terrain-studio-kaiju-v3/tmp/wt/r86aj-schedule-alloc`。根合入前将以下15文件保留原相对目录归档到主树`tmp/r86ai-parallel-perf-20261103/lanes/r86aj/`；本代理不复制到主树或自行清理。精确保留文件共111286B＜128MiB，仅为这些文件的末次量，不冒连续峰值或所有build scratch。
+
+- `tmp/perf-env/local.mod`
+- `tmp/perf-env/local.sum`
+- `tmp/perf-env/environment.json`
+- `tmp/perf-env/validation.ps1`
+- `tmp/perf-env/run-correctness.ps1`
+- `tmp/r86aj-validation/environment-r0.json`
+- `tmp/r86aj-validation/go-env-r0.json`
+- `tmp/r86aj-validation/cliff-cpu-r0.log`
+- `tmp/r86aj-validation/cliff-cpu-r0-result.json`
+- `tmp/r86aj-validation/editdoc-cpu-r0.log`
+- `tmp/r86aj-validation/editdoc-cpu-r0-result.json`
+- `tmp/r86aj-validation/cliff-race-r0.log`
+- `tmp/r86aj-validation/cliff-race-r0-result.json`
+- `tmp/r86aj-validation/editdoc-race-r0.log`
+- `tmp/r86aj-validation/editdoc-race-r0-result.json`
+
+四项来源归档入口：[cliff CPU](../tmp/r86ai-parallel-perf-20261103/lanes/r86aj/tmp/r86aj-validation/cliff-cpu-r0-result.json)、[editdoc CPU](../tmp/r86ai-parallel-perf-20261103/lanes/r86aj/tmp/r86aj-validation/editdoc-cpu-r0-result.json)、[cliff race](../tmp/r86ai-parallel-perf-20261103/lanes/r86aj/tmp/r86aj-validation/cliff-race-r0-result.json)、[editdoc race](../tmp/r86ai-parallel-perf-20261103/lanes/r86aj/tmp/r86aj-validation/editdoc-race-r0-result.json)。归档后可删除本次新worktree及测试scratch，清理由根按新职责完成；旧暂停worktree、共享cache和其它会话不纳本批清理。
