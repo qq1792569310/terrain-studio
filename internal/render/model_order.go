@@ -1,9 +1,9 @@
 package render
 
 import (
-	"bytes"
 	"encoding/binary"
 	"math"
+	"math/bits"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
@@ -39,6 +39,25 @@ func (r modelRecord24) bytes() (b [24]byte) {
 }
 
 func compare20(a, b modelRecord20) int {
+	return compare20Records(&a, &b)
+}
+
+// 同原24B的LE逐字节序；只取需要比较的word，不编码临时descriptor。
+func compareNativeDescriptor(a, b *nativeDescriptor) int {
+	for i := range a {
+		av, bv := bits.ReverseBytes32(a[i]), bits.ReverseBytes32(b[i])
+		if av < bv {
+			return -1
+		}
+		if av > bv {
+			return 1
+		}
+	}
+	return 0
+}
+
+// 排序闭包借原记录只读比较，避免每个CRT比较复制完整记录。
+func compare20Records(a, b *modelRecord20) int {
 	less := false
 	a3, b3 := a.words[1]&3 == 3, b.words[1]&3 == 3
 	if a3 != b3 {
@@ -54,8 +73,7 @@ func compare20(a, b modelRecord20) int {
 		} else if a.descriptor[3] != b.descriptor[3] {
 			less = a.descriptor[3] < b.descriptor[3]
 		} else {
-			ab, bb := a.descriptor.bytes(), b.descriptor.bytes()
-			less = bytes.Compare(ab[:], bb[:]) <= 0
+			less = compareNativeDescriptor(&a.descriptor, &b.descriptor) <= 0
 		}
 	} else {
 		if b.words[1]&2 != 0 {
@@ -64,8 +82,7 @@ func compare20(a, b modelRecord20) int {
 		if a.descriptor[3] != b.descriptor[3] {
 			less = a.descriptor[3] < b.descriptor[3]
 		} else {
-			ab, bb := a.descriptor.bytes(), b.descriptor.bytes()
-			c := bytes.Compare(ab[:], bb[:])
+			c := compareNativeDescriptor(&a.descriptor, &b.descriptor)
 			if c != 0 {
 				less = c < 0
 			} else {
@@ -156,7 +173,7 @@ func sorted20(q []modelRecord20) []modelRecord20 {
 	for i := range idx {
 		idx[i] = i
 	}
-	nativeCRT(idx, func(a, b int) int { return compare20(q[a], q[b]) })
+	nativeCRT(idx, func(a, b int) int { return compare20Records(&q[a], &q[b]) })
 	out := make([]modelRecord20, len(q))
 	for i, j := range idx {
 		out[i] = q[j]

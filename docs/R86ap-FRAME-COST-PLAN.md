@@ -18,7 +18,7 @@ actual BuildRoot source是 `17b2c2a5fad7f8d843cb2cfc73926b4595569397`，工具�
 
 `render/completion.go:129` 的CompletedUTC是收到真实fence完成交付时的CPU时间；同文件150行的PresentedUTC是宿主成功呈现回调时间，两者可以先后不同。155–170行只有completed和presented都具备才按token发布LastPresented；app再按完整身份／goal消费，不能把PresentedUTC当GPU完成或显示扫描时刻，也不能把最后100ms查询延迟全部算GPU。首轮只用这些已有字段，不添大规模阶段埋点。
 
-实际profile在主树本轮 `profiles-r0/{steady,edit}.cpu.pprof`；根同EXE离线flat／cum及三份聚焦tree均首遍exit0，见[聚焦回执](../tmp/r86ap-frame-cost-20261103/pprof-focused-r0.json)。steady10.04s／11.42 CPU秒：prepareModelFrame 7.40s inclusive，内含Renderer.PrepareModelFrame 4.27s、ProcessRuntime.publishEffectsForScope 2.56s；GC 1.33s、malloc 1.26s与这些栈有包含关系。edit2.52s／4.24 CPU秒含维护约0.8s，不能将所有CPU都称编辑独占，或拿token差当FPS。以下只针对本轮真实命中且消费者明确的两项，不顺带重写其它热点。
+实际profile在主树本轮 `profiles-r0/{steady,edit}.cpu.pprof`；根同EXE离线flat／cum及三份聚焦tree均首遍exit0，见[聚焦回执](../tmp/r86ap-frame-cost-20261103/pprof-focused-r0.json)。steady10.04s／11.42 CPU秒：prepareModelFrame 7.40s（Renderer.PrepareModelFrame 4.27s）；ProcessRuntime.publishEffectsForScope 2.56s；GC 1.33s、malloc 1.26s，各inclusive不相加，也不从cum列表推断另一goroutine的父子包含。edit2.52s／4.24 CPU秒含维护约0.8s，不能将所有CPU都称编辑独占，或拿token差当FPS。以下只针对本轮真实命中且消费者明确的两项，不顺带重写其它热点。
 
 ## 3. 本批两项完整产品方案
 
@@ -38,4 +38,12 @@ tracked仅两产品文件、`internal/render/model_order_r86ap_test.go`、`inter
 
 两份同调用ignored冻结bench只调旧入口sorted20／publicationProof，分别4096条混合flags／前缀／tie真实排序及64个非平凡world的真实proof，ReportAllocs。根统一在新HEAD加fb6原两产品文件overlay跑before，再用新两源跑after；同fixture、同规模，真实标“新HEAD＋旧两源”，不冒old clean。B不bench或自行运行产品，根按必要同窗口观察／既有HTTP入口保护实际新帧，不扩大GPU／FPS／Save矩阵。
 
-禁止第三方正文或overlay、pin变化、config任何read／stat、文件hash、清理、原图写入、派生代理与全局当前表改动。诊断两脚本与main映射已冻结，不为后续lane重适配或新增埋点；本批唯一gofmt只覆盖受改四Go源。
+禁止第三方正文或overlay、pin变化、config任何read／stat、文件hash、清理、原图写入、派生代理与全局当前表改动。诊断两脚本与main映射已冻结，不为后续lane重适配或新增埋点；本批受改四Go源与两份bench输入在同一次gofmt处理。
+
+## 2026-11-03：完整实现检查点（待直接验证）
+
+已按两源方案落盘：compare20值入口保留并共用只读指针核心，sorted20闭包直接取队列条目地址；LE比较不物化descriptor数组，原CRT与tie返回保持。publicationProof只批量封同一world的16个原f32位，原Scalar／track字节和每次证明继续。新排序测试复用既有独立R3比较器／CRT，核完整记录；新proof测试用事前冻结的128B LE流覆盖零／一／两个world、四种pose／publication选源和特殊IEEE位，不冒公开采样资格。原错误顺序／world位及真实publication旧父继续列在8父范围。
+
+两ignored bench位于 `tmp/r86ap-frame-cost/bench/{render_test.go,mdx_test.go}`，after-overlay.json只接这两文件；根before另合已备 `tmp/r86ap-frame-cost-20261103/bench-before-inputs/old-source-overlay.json` 的fb6原两产品映射。B先期抽取的旧体／before-overlay为未使用scratch，不作根实际before来源，不再抽取或清理。新直接test也只用旧稳定入口，因此新HEAD叠旧两源可直接编译，不为before复制一套测试或另造runner。两个bench只量4096排序／64world证明核，不代表真实帧对象数量、fps或端到端编辑；栈块逃逸／allocs及耗时待根实际测。B只在8父命令带after-overlay编译bench定义，未执行bench。
+
+本检查点尚未执行8父CPU／race或产品运行，诊断source17b2和11件输入不变；产品收益、视觉和编辑尾延迟尚待根在最终实际来源上判断。按根源审更正§2的ProcessRuntime口径，独立列inclusive，不从cum表推断另一goroutine的包含；原profile未重跑。

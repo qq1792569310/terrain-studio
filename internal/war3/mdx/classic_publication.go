@@ -58,10 +58,13 @@ func (d *ClassicDefinition) publicationProof(input ClassicSampleInput) [32]byte 
 	} else if input.Publication != nil {
 		worlds = input.Publication.worlds
 	}
-	for _, m := range worlds {
-		for _, v := range m {
-			f(v)
+	// 同一world仍封全部16个原f32位；只合并Write，不改证明字节流。
+	var worldBytes [64]byte
+	for i := range worlds {
+		for j := range worlds[i] {
+			binary.LittleEndian.PutUint32(worldBytes[j*4:], math.Float32bits(worlds[i][j]))
 		}
+		h.Write(worldBytes[:])
 	}
 	for _, use := range d.samplePlan.tracks {
 		if pose != nil && (use.kind == classicSampleNodeVector || use.kind == classicSampleNodeRotation) {
