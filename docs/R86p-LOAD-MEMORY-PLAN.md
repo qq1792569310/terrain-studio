@@ -1,6 +1,6 @@
 # R86p：模型JPEG保留与单次维护计量
 
-2026-11-02。基线为R86o实际产品`e83501a7452bf53b67eea7b37d4e2dc02962cb69`，当前基础维护提交`d5a67f5`不替产品来源；原`?? nul`保留。R86o限定结果见[已封验收](ACCEPTANCE-R86o-MEMORY-LOAD.md)，不改该报告。本计划两项切口已由根审定并授权A／B／C整批实现，待根集中验收；用户加载／内存主线继续，KKWE及其它覆盖worktree暂停，状态见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+2026-11-02。本批完整实现及实际构建源为`6cfb511defc5e6cf4aa976b6e026831e818a2149`，根集中定向验收已通过，无测试后产品修复；后置维护提交不替产品来源，原`?? nul`保留。比较基线为R86o实际产品`e83501a7452bf53b67eea7b37d4e2dc02962cb69`，其[已封验收](ACCEPTANCE-R86o-MEMORY-LOAD.md)不改。两项加载／纹理内存限定优化已验，用户整体目标尚未完成；用户加载／内存主线继续，KKWE及其它覆盖worktree暂停，状态见[当前表](CONSTRUCTION-PLAN.md#当前状态)，结果见[本批验收](ACCEPTANCE-R86p-LOAD-MEMORY.md)。
 
 ## 模型编码源与单场景解码额度
 
@@ -32,7 +32,7 @@ A仅在一次prepareSchedule／M栈内建可增减计量器：before固定登记
 | B | `internal/render/types.go`、`internal/render/model_material.go`、`internal/render/renderer.go`、`internal/render/resources.go` | `internal/render/model_texture_lazy_r86o_test.go`、`internal/render/renderer_r16_gpu_test.go` |
 | C | `internal/sceneimport/classic_resources.go`、`internal/sceneimport/model_budget.go`、`internal/app/model_cold_credit.go`、`internal/app/effect_resources.go` | `internal/sceneimport/classic_resources_test.go`、`internal/sceneimport/ribbon_budget_test.go`、`internal/sceneimport/ribbon_recovery_test.go`、`internal/app/ribbon_lifecycle_test.go` |
 
-合计10产品／8测试；四文档仅本计划、施工表、INTERFACES、D02。C不新增mirror父；旧4×4 JPEG不进经济分支，须用更大、已知多mip输入核真实经济分支。计划与完整实现一起保存第一检查点，集中验证后第二检查点，不单独提交计划；已审定并授权A／B／C整批实现，待根集中验收。
+合计10产品／8测试；施工合同四文档为本计划、施工表、INTERFACES、D02。C不新增mirror父；旧4×4 JPEG不进经济分支，使用更大、已知多mip输入核真实经济分支。计划与完整实现已由根保存为`6cfb511`第一检查点，集中验证后仅本计划／施工表及新验收报告作后置维护，接口合同不变。
 
 ## 根集中直接验证
 
@@ -51,4 +51,14 @@ GPU180秒仅沿R86o的`TestR3RendererActualVulkanClassicPipeline`／`TestR16Ribb
 
 根新同源正式构建，同图冷首帧／重开／首次远景实际帧与PNG；主函数唯一overlay沿同空服务→首次Open→同进程重开采自然Windows与诊断GC后heap。基线／诊断／正式产品口径分开，不相加Windows／Go／VRAM，不预填内存或时长收益；原图Save0，保存写集不变。
 
-本轮`tmp/r86p-load-memory-20261102/`上限64MiB，根工具复用既有入口。owner完整实现后仅一次完整off gofmt，不类型编译／函数／产品／Git，不清理／派生／触及config或文件hash；本批已审定并授权A／B／C整批实现，待根集中验收。
+本轮`tmp/r86p-load-memory-20261102/`上限64MiB，根工具复用既有入口。owner完整实现后仅一次完整off gofmt，类型／函数／产品／Git由根集中操作，不清理／派生／触及config或文件hash。
+
+## 限定验证结果
+
+实际源`6cfb511`的13完整父CPU／race全过（render4＋sceneimport4＋app1＋cliff4，无FAIL／SKIP），R3／R16两GPU完整父全过。R16白JPEG先逐字核RGBA等价，再实际进入PRE2首绑定断言；五PNG保存在`bin/0.17.52/acceptance/r86p-gpu-r0/`。正式与唯一main overlay诊断构建均成功，0.17.52新源使用独立产物槽，未封存／tag／push。
+
+正式PID219692冷首帧26.046秒、同进程新Doc重开30.719秒，对R86o的41.547／48.344秒明显改善；旧加载Step／pose各0，远景cameraRev2／token10／error null，三PNG齐，根已看cold／far整体构图一致，Save0、产品保持可见。诊断独立口径为24.516／31.141秒，不与正式startup计时混表。
+
+同口径诊断loaded自然Windows WS由1,977,995,264降至1,335,431,168字节、private由2,532,888,576降至1,884,028,928字节；GC后Go live由807,094,664降至489,262,344字节。重开及其它阶段详见[验收表](ACCEPTANCE-R86p-LOAD-MEMORY.md)。GC仅用于诊断，pprof采样不当逐字总量，Windows／Go／GPU不相加。
+
+加载与内存仍有余量，War3约200MB仅用户参考，未建立同口径达标结论。未跑全仓／FPS矩阵／新CPUprofile／编辑Save／KKWE／其它覆盖，R13文件hash GPU门仍未跑；下一步保持加载主线，候选尚未审定，不把本批限定验收写成全部目标完成。
