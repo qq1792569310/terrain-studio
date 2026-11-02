@@ -137,7 +137,7 @@ func (c *Controller) tickViewAndJobs() error {
 	}
 	if time.Since(c.lastFramePoll) >= 20*time.Millisecond {
 		c.lastFramePoll = time.Now()
-		status := r.Status()
+		status := r.FrameStatus()
 		receipt := status.LastPresented
 		if receipt != nil {
 			c.mu.Lock()

@@ -89,7 +89,7 @@
 
 ## 5. 直接验证与性能范围
 
-当前只核文档 diff、引用入口和暂存白名单，未执行 Go、构建、CPU、race、bench、GPU 或产品。以下都是审定后根集中执行的预算，不预填结果。
+计划审定时仅核文档 diff、引用入口和暂存白名单，未执行 Go、构建、CPU、race、bench、GPU 或产品。2026-11-03 根已审定本计划：B 在本工作树定向执行下列 CPU／race 正确性集合，根只统一性能、真实集成与合并，不重复这组正确性矩阵；本节预算不预填结果。
 
 ### CPU／race 的固定直接集合
 
@@ -99,7 +99,7 @@
 | app | 新 `TestR86akTerrainMenuState`；现 `TestR3ControllerClockRealFlagsPauseSpeedAndSuspend`、`TestR3ControllerFrameGoalsBindSimulationAndFreshSample`、`TestR86nScopePendingDefersFrozenFrame`、`TestControllerFrameErrorNeedsCurrentSuccessfulReceipt`、`TestControllerFrameRecoveryPreservesAuthorFailureAndRawHistory`、`TestControllerNavigationRealMovementStillPublishes` |
 | nativehost | 现 `TestNativeUITitleKeepsToolStateAndFailures`、`TestNativeUIBrushAndSuspensionRemainVisible` |
 
-新 renderer 用例从冻结的固定状态核全部值相同，只有 Unsupported 在窄读中省略；修改返回 Receipt／FrameError／完整 Unsupported 不得污染 renderer 或另一快照，并覆盖正在更新／关闭时的并发查询。新 app 用例覆盖空准备、缺 Blight、当前环境、loading、显示切换的同资格值，不用改 renderer／prepared 的私有状态取得断言资格。上述 12 主按精确 `-run` 分包执行 CPU 与 race，各一遍；不匹配 GPU 测试、不扩大历史矩阵。
+新 renderer 用例从冻结的固定状态核全部值相同，只有 Unsupported 在窄读中省略；修改返回 Receipt／FrameError／完整 Unsupported 不得污染 renderer 或另一快照，并覆盖正在更新／关闭时的并发查询。新 app 用例覆盖空准备、缺 Blight、当前环境、loading、显示切换的同资格值，不用改 renderer／prepared 的私有状态取得断言资格。上述 12 主由 B 按精确 `-run` 分包执行 CPU 与 race，各一遍；不匹配 GPU 测试、不扩大历史矩阵。失败收齐后定位修复，只复验直接受影响集合，原失败保留。
 
 ### 最小性能测量
 
@@ -113,7 +113,7 @@
 
 工具只从主树 `tmp/r77-attachments-20261031/root/environment-r0/tools.json` 和 `tmp/r86j-remove-512m-20261102/environment.json` 发现，继承 `TEST_TELEMETRY_DIR` 与项目 off 环境。Go／gofmt 的实际 telemetry 以根当次 go env 为准，不能仅凭环境变量宣称隔离。
 
-根已提供本工作树 ignored `tmp/perf-env/local.mod`／`local.sum`，仅将 Kaiju replace 到主树只读 pin，来源在 `tmp/perf-env/environment.json`。审定后所有 Go argv 使用 `-modfile=tmp/perf-env/local.mod`，不初始化空 gitlink 或修改依赖。工具／日志只放本工作树 `tmp/r86ak-frame-alloc/`，上限 64MiB，不复制已有 profile；build work／测试 EXE／对象只使用根分配的主树 `bin/0.17.52/verification/r86ak-frame-alloc-*` 唯一新槽。B 不启动产品或清理，根负责集中运行、合并及有范围的收口。
+根已提供本工作树 ignored `tmp/perf-env/local.mod`／`local.sum`，仅将 Kaiju replace 到主树只读 pin，来源在 `tmp/perf-env/environment.json`。审定后所有 Go argv 使用 `-modfile=tmp/perf-env/local.mod`，不初始化空 gitlink 或修改依赖。工具／日志只放本工作树 `tmp/r86ak-frame-alloc/`，上限 64MiB，不复制已有 profile；build work／测试 EXE／对象只使用根分配的主树 `bin/0.17.52/verification/r86ak-frame-alloc-*` 唯一新槽。B 只运行已授权的定向正确性集合，不自行 bench、启动产品或清理；根负责性能／真实集成运行、合并及有范围的收口。
 
 ## 6. 三份用户参考的采纳范围
 
@@ -124,3 +124,13 @@
 ## 7. 审定前检查点
 
 当前仅完成规则、来源原件与上述调用链的只读核对及本文编写。灯光／相机分配保留为 FW 后备；V3 五源方案、两夹具和集中验证仍待根审定，未实施、未运行、无收益结论。
+
+### 2026-11-03：审定后的实现检查点
+
+根审定 `c69f26d` 后，B 已在本工作树完成五源与两直接夹具：Status／FrameStatus 共用锁内值快照与回执／错误 clone；只省窄读 Unsupported；原逐帧／20ms 查询保持位置。菜单在每次 refresh 读取本次两标量或到期的单次完整 State，标题／错误仍按原 200ms 路径。未改完整 State／StateForRead、HTTP／MCP、渲染正文、作者事务或 FW。
+
+已执行七文件 gofmt 与 diff／白名单核对；本实现检查点尚未运行 CPU／race，未运行 bench、产品、GPU、HTTP 或保存。B 下一步只执行上列 12 主 CPU／race，根负责性能与真实集成，不能将本检查点记为优化验收完成。
+
+两个 bench 父入口已随直接夹具实现，随包编译，不由 B 执行。`BenchmarkR86akStatusSnapshot` 固定 256 项诊断、非空 Receipt／FrameError，对照完整／逐帧状态；`BenchmarkR86akTerrainMenuState` 固定 16 地表项／256 项 app 诊断，对照完整 State 取菜单／两标量，不含 Doc／Manifest／renderer。它们只衡量相应 CPU 读取路径，不能按固定规模外推实际总收益或编辑竞争。
+
+本轮 ignored 环境入口为 `tmp/r86ak-frame-alloc/enter-env.ps1`，正确性 build work 唯一新槽为主树 `bin/0.17.52/verification/r86ak-frame-alloc-correctness-r0/go-work`。`go-env-r0.json` 记录实际 telemetry 为 off，目录与继承 TEST_TELEMETRY_DIR 一致；GOENV 环境设 off、实际 go env 输出空字符串，GOWORK／GOPROXY／GOSUMDB 为 off，GOTOOLCHAIN 为 local，Windows／amd64／v1，GOGC／GOMEMLIMIT 空字符串，未调 GC。local.mod 仍引用根提供的只读依赖 pin，未改依赖或初始化 gitlink。

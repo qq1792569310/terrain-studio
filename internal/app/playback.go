@@ -313,7 +313,7 @@ func (c *Controller) advanceModels(now time.Time) error {
 	c.mu.RUnlock()
 	fatal, pending, scopeReady := false, false, true
 	if r != nil {
-		s := r.Status()
+		s := r.FrameStatus()
 		fatal = s.LastError != nil && s.LastError.RecoverRequired
 		pending = s.PresentationPending
 		scopeReady = r.TerrainScopeReady()
@@ -386,7 +386,7 @@ func (c *Controller) prepareModelFrame() error {
 		if dncWorkErr != nil {
 			return dncWorkErr
 		}
-		status := r.Status()
+		status := r.FrameStatus()
 		scopeReady := r.TerrainScopeReady()
 		frozen := status.PresentationPending || status.LastError != nil && status.LastError.RecoverRequired || bootstrapLoading && !scopeReady
 		if err := candidate.advance(now, frozen); err != nil {
@@ -427,7 +427,7 @@ func (c *Controller) prepareModelFrame() error {
 	c.mu.Unlock()
 	var dncCredit *terrainWorkspaceCredit
 	var dncErr error
-	input, dncCredit, dncErr = c.prepareDNCFrame(input, r.Status().View)
+	input, dncCredit, dncErr = c.prepareDNCFrame(input, r.FrameStatus().View)
 	if dncErr != nil {
 		c.blockRender()
 		return dncErr

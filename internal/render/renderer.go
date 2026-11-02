@@ -874,6 +874,15 @@ func (r *Renderer) setPresentationPending(value bool) {
 }
 
 func (r *Renderer) Status() Status {
+	return r.statusSnapshot(true)
+}
+
+// FrameStatus供owner逐帧判断；省略未消费的诊断目录，回执与错误仍为独占副本。
+func (r *Renderer) FrameStatus() Status {
+	return r.statusSnapshot(false)
+}
+
+func (r *Renderer) statusSnapshot(includeUnsupported bool) Status {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s := r.status
@@ -885,7 +894,11 @@ func (r *Renderer) Status() Status {
 		v := *s.LastError
 		s.LastError = &v
 	}
-	s.Unsupported = append([]UnsupportedFeature(nil), s.Unsupported...)
+	if includeUnsupported {
+		s.Unsupported = append([]UnsupportedFeature(nil), s.Unsupported...)
+	} else {
+		s.Unsupported = nil
+	}
 	return s
 }
 
