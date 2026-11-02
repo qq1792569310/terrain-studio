@@ -130,7 +130,8 @@ type WaterSource struct {
 	Phase       WaterFrameInput
 }
 
-// Key 必须同时标识像素、mip 和采样方式，不能只标识路径。
+// Key 必须覆盖纹理内容、mip 和采样方式，不能只标识路径。
+// 经济模型 JPEG 使用编码与解码语义版本域；调色板和地表保原像素域。
 type TextureAsset struct {
 	Key              AssetKey
 	Levels           []rendering.TextureMipRGBA
@@ -152,7 +153,8 @@ type modelBLP1Source struct {
 	ground          bool
 }
 
-// TakeModelBLP1Texture 接收已完整解码验证并计算原 Key 的模型 BLP1 JPEG 或调色板纹理。
+// TakeModelBLP1Texture 接收已完成所需原级验证并计算 Key 的 BLP1 纹理。
+// 经济模型 JPEG 可经完整熵验证使用编码与解码语义版本域；调色板和地表保原像素域。
 // 调用后 encoded 的所有别名均只读；新描述符不修改原 Levels 或像素。
 func TakeModelBLP1Texture(asset TextureAsset, encoded []byte, decodeWorkspace uint64) TextureAsset {
 	levels := make([]rendering.TextureMipRGBA, len(asset.Levels))

@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-02） |
 |---|---|
-| 轮次 | [R86ad](R86ad-COLD-CREDIT-REUSE-PLAN.md)连续冷信用Set复用已验证基数[限定验收](ACCEPTANCE-R86ad-COLD-CREDIT-REUSE.md)完成；总体性能／内存goal仍active、未称整体完成，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
+| 轮次 | [R86ae](R86ae-MODEL-JPEG-VALIDATION-PLAN.md)经济模型JPEG冷验证与独立编码纹理身份，根已审定整批授权实现、集中验收待做；总体性能／内存goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | 1产品／1测试已保存且无修复；CPU一R16父／race含原FIFO两父、两构建、单reopen CPU与正式三PNG／自然Win限定完成。Set只保数值基数，keep完整并集／生命周期不变；当前仅三维护收口。 |
-| 基线提交 | 维护基线670b48f；本轮产品／测试／两构建／诊断／正式actualsource均1f950eb9b8d0e929a57312b364d930b0c94b28a2，无修复。R86ac及旧R86aa GPU／R86z heap各保原来源，维护HEAD不替证据，原?? nul保留。 |
-| 允许的未提交改动 | 仅R86ad计划末节、本表顶部、新ACCEPTANCE-R86ad-COLD-CREDIT-REUSE；产品／测试／INTERFACES／D02及旧报告不动，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
-| 本批白名单 | 仅docs/R86ad-COLD-CREDIT-REUSE-PLAN.md末节、CONSTRUCTION-PLAN.md顶部、新ACCEPTANCE-R86ad-COLD-CREDIT-REUSE.md三维护；不改产品／测试／接口／D02／旧报告，不预建下一接口或轮次。 |
-| 下一步 | 低层JPEG调查已完成：DC／Huffman项太小，量化索引仅小候选，不单独强立轮次；现由B只读核冷解码→encoded首用间的必要消费者及可消重复，尚未授新产品。根审具体方案后再整批实现，不设用户重确认门；pure ClassicDefinition缓存继续暂缓，其它目标／暂停worktree不扩。 |
-| 禁做项 | 文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／接口／D02／D-01／AGENTS／版本／旧报告，不扩公开字段／全局缓存／线程／FW／GC／heap／独立GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | 重开窗口11.40秒／13.19 CPU秒、currentColdCounter累计0.08，对R86ac15.93／18.68及4.83为单次；inclusive不相加，不归wall独占／GPU／稳定A-B或命中率。自然Win与前轮观察阶段不同，未证内存改善或原生达标；failedOpen仅沿R86ac原source，旧presentation／遮挡resize边界未修未验。 |
-| 最近验证 | CPU12／race13含父PASS，exit0、无FAIL／SKIP／DATA RACE；两构建exit0，production ready=true。正式cold17.360／reopen15.422／install11.329秒，三PNG／根看cold-far整体保持，Busy429、PID304624可见、Save0；WS980,123,648／Private1,537,630,208／PeakWS1,246,945,280 B。诊断303756核路径后停／WaitForExit并仅清本轮base，末次tmp63,909,962 B／131文件＜128MiB、非全时峰值；详见R86ad报告。 |
+| 阶段 | 四文档／固定Key格式／Frame与BLP最小API已审，6产品／4测试文件按owner整批授权；C的3产品／2测试已完整实现，整批集中验收待做。新编码域、冷验证、虚拟Workspace预留／退款及原首用／keep-close按审定合同，不预填收益。 |
+| 基线提交 | 维护基线f4175a4，继承产品1f950eb9b8d0e929a57312b364d930b0c94b28a2；R86ad限定验收与旧R86aa GPU／R86z heap／R86ac失败恢复各保实际source，维护HEAD不替证据，原?? nul保留。 |
+| 允许的未提交改动 | 仅R86ae计划列明的6产品／4测试文件及本批四文档，按owner独占修改，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
+| 本批白名单 | Cjpeg jpeg.go／jpeg_test.go；A blp/mip.go／新mip_test.go；C sceneimport/{assets,classic_resources,model_budget}.go及classic_resources_test.go三父／ribbon_budget_test.go信用父；B types.go仅合同注释，配套四文档归C。精确父与只复用文件见计划，不越owner。 |
+| 下一步 | 各owner完整实现、各自唯一一次full-off gofmt后冻结，由根源审及集中10父CPU120秒／race360秒、production／main-only单reopen CPU与正式三PNG／自然Win；cold绝对时长对前17.360秒。旧PID304624留至根测前核EXE停；pure ClassicDefinition暂缓。 |
+| 禁做项 | C仅完整修改后一次full-off gofmt五个Go文件，不做其它Go／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改app／FW／现ABI／D-01／AGENTS／版本／旧报告，不扩公开DTO／字段／全局缓存／规范化器／alias／线程／GC／heap／新GPU门／全仓／FPS／编辑Save／KKWE，不动暂停worktree、第三方／gitlink／无关nul。 |
+| 待证假设 | 经济JPEG可省部分冷IDCT／像素物化，但R86ad JPEG累计4.85 CPU秒含熵与回退，不等于可省wall；相同像素不同编码／未读尾不同可拆分并增加资源，损益待测，不称旧RGBA身份等价。1×1后不新增校验但完整raw仍影响新Key；自然Win／旧presentation／遮挡resize边界不冒原生达标。 |
+| 最近验证 | R86ae尚无集中验证／构建或新测量结果；最近为[R86ad限定验收](ACCEPTANCE-R86ad-COLD-CREDIT-REUSE.md)，actualsource 1f950eb，正式cold17.360／reopen15.422／install11.329秒、三PNG与Busy429限定通过，PID304624可见、Save0。未追加failedOpen，原source与自然快照阶段保持；本轮tmp上限128MiB不预填收益。 |
 
 ## 本次维护更正记录
 

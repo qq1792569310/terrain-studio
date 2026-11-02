@@ -76,6 +76,57 @@ func DecodeNativeMip(data []byte, level int) (*Image, error) {
 	return cropNativeJPEGMip(image, info.Width, info.Height)
 }
 
+// ValidateNativeJPEGMip 按既有解码边界验证 BLP1 JPEG 原级，返回裁取后的逻辑尺寸。
+// 顺序单扫描不生成像素；渐进及多扫描沿原 JPEG 解码路径验证。
+func ValidateNativeJPEGMip(data []byte, level int) (width, height int, err error) {
+	if level < 0 || level >= mipCount {
+		return 0, 0, fmt.Errorf("%w: %d（允许 0..%d）", ErrMipLevel, level, mipCount-1)
+	}
+	info, err := Probe(data)
+	if err != nil {
+		if level > 0 && unsupportedMipFormat(data) {
+			return 0, 0, fmt.Errorf("%w: %w", ErrUnsupported, err)
+		}
+		return 0, 0, err
+	}
+	if info.Version != 1 || info.Kind != KindJPEG {
+		return 0, 0, fmt.Errorf("%w: 仅支持 BLP1 JPEG", ErrUnsupported)
+	}
+	for i := 0; i < level; i++ {
+		info.Width = max(1, info.Width/2)
+		info.Height = max(1, info.Height/2)
+	}
+	header, scan, err := jpegPartsMip(data, level)
+	if err != nil {
+		return 0, 0, err
+	}
+	frame, err := jpegscan.Validate(append(append([]byte(nil), header...), scan...))
+	if err != nil {
+		if alt, altErr := jpegscan.Validate(scan); altErr == nil {
+			frame = alt
+		} else {
+			err = fmt.Errorf("blp: JPEG 解码失败（共享头 %d 字节，%d 级数据 %d 字节）: %w", len(header), level, len(scan), err)
+			if level > 0 && errors.Is(err, jpegscan.ErrUnsupported) {
+				err = fmt.Errorf("%w: %w", ErrUnsupported, err)
+			}
+			return 0, 0, err
+		}
+	}
+	if level > 0 && frame.Components != 1 && frame.Components != 3 && frame.Components != 4 {
+		return 0, 0, fmt.Errorf("%w: %d 分量 JPEG", ErrUnsupported, frame.Components)
+	}
+	if frame.Width <= 0 || frame.Height <= 0 || frame.Components == 0 {
+		return 0, 0, fmt.Errorf("blp: JPEG 解出空图像")
+	}
+	if frame.Components != 1 && frame.Components != 3 && frame.Components != 4 {
+		return 0, 0, fmt.Errorf("blp: 不支持 %d 分量 JPEG", frame.Components)
+	}
+	if info.Width <= 0 || info.Height <= 0 || frame.Width < info.Width || frame.Height < info.Height {
+		return 0, 0, fmt.Errorf("blp: JPEG 尺寸 %dx%d 无法覆盖头部选级尺寸 %dx%d", frame.Width, frame.Height, info.Width, info.Height)
+	}
+	return info.Width, info.Height, nil
+}
+
 func selectedMip(data []byte, level int) (offset, size uint32, err error) {
 	if level == 0 {
 		return mip0(data)

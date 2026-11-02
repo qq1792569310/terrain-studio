@@ -2,8 +2,10 @@ package jpegscan
 
 import (
 	"bytes"
+	"errors"
 	"math"
 	"math/bits"
+	"strings"
 	"testing"
 )
 
@@ -150,6 +152,159 @@ func TestJPEGDecodeIDCTPreservesPixels(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestJPEGValidatePreservesDecodeOutcome(t *testing.T) {
+	checkValid := func(t *testing.T, data []byte, want *Image) {
+		t.Helper()
+		original := bytes.Clone(data)
+		frame, err := Validate(data)
+		if err != nil || frame != (Frame{Width: want.Width, Height: want.Height, Components: len(want.Components)}) {
+			t.Fatal("合法JPEG未返回独立预期元信息", frame, err)
+		}
+		decoded, err := Decode(data)
+		if err != nil {
+			t.Fatal("默认Decode未到达原像素断言", err)
+		}
+		if decoded.Width != want.Width || decoded.Height != want.Height || decoded.AdobeTransform != want.AdobeTransform || len(decoded.Components) != len(want.Components) {
+			t.Fatal("默认Decode改变帧声明", decoded)
+		}
+		for c, expected := range want.Components {
+			actual := decoded.Components[c]
+			if actual.ID != expected.ID || actual.H != expected.H || actual.V != expected.V || !bytes.Equal(actual.Samples, expected.Samples) {
+				t.Fatal("验证后默认Decode改变独立预期像素", c)
+			}
+		}
+		if !bytes.Equal(data, original) {
+			t.Fatal("验证或默认解码修改输入")
+		}
+	}
+	checkError := func(t *testing.T, data []byte, want string, unsupported bool) {
+		t.Helper()
+		original := bytes.Clone(data)
+		_, decodeErr := Decode(data)
+		frame, validateErr := Validate(data)
+		if decodeErr == nil || validateErr == nil || !strings.HasPrefix(decodeErr.Error(), want) || validateErr.Error() != decodeErr.Error() {
+			t.Fatal("验证改变原冷错误或夹具未到目标错误", decodeErr, validateErr, want)
+		}
+		if frame != (Frame{}) || errors.Is(decodeErr, ErrUnsupported) != unsupported || errors.Is(validateErr, ErrUnsupported) != unsupported {
+			t.Fatal("验证泄漏失败元信息或改变不支持分类", frame, decodeErr, validateErr)
+		}
+		if !bytes.Equal(data, original) {
+			t.Fatal("错误路径修改输入")
+		}
+	}
+	for _, tc := range []struct {
+		width, height, channels, restart int
+		zeroQuant                        bool
+	}{
+		{13, 9, 1, 0, false},
+		{17, 9, 2, 0, false},
+		{17, 9, 3, 1, false},
+		{17, 17, 4, 2, true},
+	} {
+		data, want := r86tJPEG(t, tc.width, tc.height, tc.channels, tc.restart, tc.zeroQuant)
+		checkValid(t, data, want)
+	}
+	t.Run("顺序验证不创建分量平面", func(t *testing.T) {
+		data, _ := r86tJPEG(t, 17, 17, 4, 2, true)
+		// 来源为本轮jpeg.go的validateOnly分支；直接核共享熵路径未创建分量缓冲。
+		d := &decoder{data: data, adobe: -1, validateOnly: true}
+		if err := d.parse(); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.decodeScan(); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range d.comps {
+			if c.buf != nil {
+				t.Fatal("顺序验证仍创建分量平面", c.id)
+			}
+		}
+	})
+	for _, tc := range []struct {
+		name        string
+		progressive bool
+		channels    int
+	}{
+		{"渐进四分量完整回退", true, 4},
+		{"顺序分量多扫描完整回退", false, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := r86aeMultiScanJPEG(tc.progressive, tc.channels)
+			want := &Image{Width: 8, Height: 8, AdobeTransform: -1}
+			for c := 1; c <= tc.channels; c++ {
+				want.Components = append(want.Components, Plane{ID: byte(c), H: 1, V: 1, Samples: bytes.Repeat([]byte{128}, 64)})
+			}
+			// 真SOF2或首SOS分量子集须实际进入原standard分支，不能只调用API。
+			d := &decoder{data: data, adobe: -1}
+			if err := d.parse(); err != nil || d.progressive != tc.progressive || (!d.progressive && len(d.scan) == len(d.comps)) {
+				t.Fatal("合法多扫描夹具没有形成原回退资格", err)
+			}
+			checkValid(t, data, want)
+			sos := bytes.Index(data, []byte{0xff, 0xda})
+			entropy := sos + 2 + (int(data[sos+2])<<8 | int(data[sos+3]))
+			checkError(t, data[:entropy], "jpegscan: 多扫描 JPEG 解码失败:", false)
+		})
+	}
+	base, want := r86tJPEG(t, 13, 9, 1, 0, false)
+	marker := func(data []byte, value byte) int {
+		t.Helper()
+		at := bytes.Index(data, []byte{0xff, value})
+		if at < 0 {
+			t.Fatal("冻结夹具缺少目标标记", value)
+		}
+		return at
+	}
+	dqt, dht, sof, sos := marker(base, 0xdb), marker(base, 0xc4), marker(base, 0xc0), marker(base, 0xda)
+	entropy := sos + 2 + (int(base[sos+2])<<8 | int(base[sos+3]))
+	alter := func(at int, value byte) []byte {
+		data := bytes.Clone(base)
+		data[at] = value
+		return data
+	}
+	// r86tJPEG的DC类别6首块为-52；DHT首AC符号是8位EOB。
+	badAC := alter(dht+50, 0x0f)
+	badAC[dqt+6] = 0 // 即使对应量化为零，幅值仍须完整读取。
+	badRun := alter(dht+50, 0xf1)
+	badRun = append(badRun[:entropy], 0x62, 0xc0, 0, 0, 0, 3, 0xff, 0xd9)
+	badCode := append(bytes.Clone(base[:entropy]), 0xff, 0, 0xff, 0, 0xff, 0xd9)
+	edge, _ := r86tJPEG(t, 1, 1, 3, 0, false)
+	edgeSOS := marker(edge, 0xda)
+	edgeEntropy := edgeSOS + 2 + (int(edge[edgeSOS+2])<<8 | int(edge[edgeSOS+3]))
+	for _, tc := range []struct {
+		name        string
+		data        []byte
+		want        string
+		unsupported bool
+	}{
+		{"缺SOI", []byte{0xff}, "jpegscan: 缺少 SOI 标记", false},
+		{"量化表未定义", alter(dqt+4, 1), "jpegscan: 使用了未定义的量化表 0", false},
+		{"哈夫曼表未定义", alter(sos+6, 0x10), "jpegscan: 使用了未定义的哈夫曼表", false},
+		{"DC类别越界", alter(dht+27, 17), "jpegscan: 直流位宽 17 非法", false},
+		{"DC幅值截断", base[:entropy+1], "jpegscan: 直流数据提前结束", false},
+		{"零量化AC幅值截断", badAC[:entropy+3], "jpegscan: 交流数据提前结束", false},
+		{"AC游程越界", badRun, "jpegscan: 交流游程越界", false},
+		{"填充字节后非法码", badCode, "jpegscan: 非法哈夫曼码", false},
+		// 首有效块占18位，第三字节余位不足下一填充块的DC幅值。
+		{"边缘填充块仍消费熵", edge[:edgeEntropy+3], "jpegscan: 直流数据提前结束", false},
+		{"原不支持分类", alter(sof+1, 0xc3), "jpegscan: 不支持的 JPEG 特性: SOF 标记", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) { checkError(t, tc.data, tc.want, tc.unsupported) })
+	}
+	t.Run("保持原尾EOI处理", func(t *testing.T) {
+		checkValid(t, base[:len(base)-2], want)
+	})
+	t.Run("保持重启错误与原编号范围", func(t *testing.T) {
+		data, want := r86tJPEG(t, 17, 9, 3, 1, false)
+		rst := marker(data, 0xd0)
+		bad := bytes.Clone(data)
+		bad[rst+1] = 0xd9
+		checkError(t, bad, "jpegscan: 重启位置不是 RSTn 标记", false)
+		checkError(t, data[:rst+1], "jpegscan: 缺少重启标记", false)
+		data[rst+1] = 0xd7
+		checkValid(t, data, want)
+	})
 }
 
 // 冻结来源：2c63d9e 的 internal/jpegscan/jpeg.go:738-802。
@@ -392,4 +547,53 @@ func r86tJPEG(t *testing.T, width, height, channels, restart int, zeroQuant bool
 		want.Components = append(want.Components, Plane{ID: byte(c + 1), H: hs[c], V: vs[c], Samples: samples})
 	}
 	return data, want
+}
+
+// 独立编码零系数的真多扫描JPEG；DQT全1、DC0与AC EOB均为单比特码，原分量全128。
+func r86aeMultiScanJPEG(progressive bool, components int) []byte {
+	data := []byte{0xff, 0xd8}
+	segment := func(marker byte, body []byte) {
+		n := len(body) + 2
+		data = append(data, 0xff, marker, byte(n>>8), byte(n))
+		data = append(data, body...)
+	}
+	dqt := make([]byte, 65)
+	for i := 1; i < len(dqt); i++ {
+		dqt[i] = 1
+	}
+	segment(0xdb, dqt)
+	var dht []byte
+	for _, table := range []byte{0, 0x10} {
+		dht = append(dht, table, 1)
+		dht = append(dht, make([]byte, 15)...)
+		dht = append(dht, 0)
+	}
+	segment(0xc4, dht)
+	sof := []byte{8, 0, 8, 0, 8, byte(components)}
+	for c := 1; c <= components; c++ {
+		sof = append(sof, byte(c), 0x11, 0)
+	}
+	sofMarker := byte(0xc0)
+	if progressive {
+		sofMarker = 0xc2
+	}
+	segment(sofMarker, sof)
+	if progressive {
+		sos := []byte{byte(components)}
+		for c := 1; c <= components; c++ {
+			sos = append(sos, byte(c), 0)
+		}
+		segment(0xda, append(sos, 0, 0, 0))
+		data = append(data, byte((1<<uint(8-components))-1))
+	}
+	for c := 1; c <= components; c++ {
+		sos := []byte{1, byte(c), 0, 0, 63, 0}
+		value := byte(0x3f)
+		if progressive {
+			sos[3], value = 1, 0x7f
+		}
+		segment(0xda, sos)
+		data = append(data, value)
+	}
+	return append(data, 0xff, 0xd9)
 }

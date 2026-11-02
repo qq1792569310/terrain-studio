@@ -20,6 +20,11 @@ import (
 // ErrUnsupported 表示文件使用了本解码器不支持的 JPEG 特性。
 var ErrUnsupported = errors.New("jpegscan: 不支持的 JPEG 特性")
 
+// Frame 是按原解码规则验证后的帧元信息，不含样本平面。
+type Frame struct {
+	Width, Height, Components int
+}
+
 // Image 是解码结果：各分量原始样本平面。
 type Image struct {
 	Width      int
@@ -76,6 +81,7 @@ type decoder struct {
 	restartInt    int
 	adobe         int
 	progressive   bool
+	validateOnly  bool
 
 	qt   [4]quantTable
 	htDC [4]huffmanTable
@@ -97,6 +103,26 @@ func Decode(data []byte) (*Image, error) {
 		return nil, err
 	}
 	return d.assemble()
+}
+
+// Validate 保留原解析与熵错误，顺序全分量扫描只跳过像素重建。
+// 渐进或分量子扫描沿原标准解码完整回退，不把元信息冒充已解码图像。
+func Validate(data []byte) (Frame, error) {
+	d := &decoder{data: data, adobe: -1, validateOnly: true}
+	if err := d.parse(); err != nil {
+		return Frame{}, err
+	}
+	if d.progressive || len(d.scan) != len(d.comps) {
+		image, err := d.decodeStandard()
+		if err != nil {
+			return Frame{}, err
+		}
+		return Frame{Width: image.Width, Height: image.Height, Components: len(image.Components)}, nil
+	}
+	if err := d.decodeScan(); err != nil {
+		return Frame{}, err
+	}
+	return Frame{Width: d.width, Height: d.height, Components: len(d.comps)}, nil
 }
 
 func (d *decoder) parse() error {
@@ -591,7 +617,9 @@ func (d *decoder) decodeScan() error {
 		if !d.qt[c.tq].assigned {
 			return fmt.Errorf("jpegscan: 使用了未定义的量化表 %d", c.tq)
 		}
-		c.buf = make([]byte, c.blocksX*c.blocksY*64)
+		if !d.validateOnly {
+			c.buf = make([]byte, c.blocksX*c.blocksY*64)
+		}
 	}
 	br := &bitReader{data: d.data, pos: d.pos}
 	interleaved := len(d.scan) > 1
@@ -715,6 +743,9 @@ func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockC
 
 	// 边缘 MCU 仍编码完整采样组；越过图像的填充块必须消费熵数据。
 	if blockRow >= c.blocksY || blockCol >= c.blocksX {
+		return nil
+	}
+	if d.validateOnly {
 		return nil
 	}
 	idct(&block, ac)

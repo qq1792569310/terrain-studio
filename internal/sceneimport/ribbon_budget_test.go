@@ -196,6 +196,74 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	t.Run("JPEG验证沿原峰值预扣且虚拟额度明确归还", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		q, err := modelTextureHeaderQuote("a.blp", raw, 0)
+		if err != nil || q.Retained != 64*64*4 {
+			t.Fatal("冻结首级报价改变", err, q)
+		}
+		peak := q.Retained + q.Workspace + 256
+		bank, _ := modelCredit(nil)
+		stage := &modelPreparationStage{bank: bank}
+		validated := 0
+		validate := func() (int, int, error) {
+			validated++
+			return blp.ValidateNativeJPEGMip(raw, 0)
+		}
+		bank.limit = peak - 1
+		var budget *ModelPreparationBudgetError
+		if _, _, err = stage.validateJPEGLevel("a.blp", raw, 0, validate); !errors.As(err, &budget) || validated != 0 || stage.held != 0 || bank.cost != (ModelPreparationCost{}) {
+			t.Fatal("JPEG验证差一峰值未先typed拒绝", err, bank.cost)
+		}
+		bank.limit = peak
+		w, h, err := stage.validateJPEGLevel("a.blp", raw, 0, validate)
+		if err != nil || validated != 1 || w != 64 || h != 64 || stage.held != 64*64*4 || bank.cost != (ModelPreparationCost{WorkspaceBytes: 64 * 64 * 4}) {
+			t.Fatal("无像素时未保原Workspace临时预留", err, stage.held, bank.cost)
+		}
+		stage.release(64 * 64 * 4)
+		if bank.cost != (ModelPreparationCost{}) {
+			t.Fatal("虚拟RGBA预留归还后残账")
+		}
+		// 异常预判只回原路；原mip目录信用仍在坏头检查前拒绝。
+		bad := []byte("BLP1")
+		bank.limit = 16*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + 255
+		budget = nil
+		if _, err = textureLevelsWithJPEGValidation("a.blp", bad, economicModelJPEG("a.blp", bad), stage); !errors.As(err, &budget) || stage.held != 0 {
+			t.Fatal("经济预判抢在原目录预扣前报坏头", err)
+		}
+	})
+	t.Run("JPEG移交与重复来源全退虚拟RGBA", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		loader, _ := r3Importer(resourceMap{"a.blp": raw, "b.blp": raw})
+		stage := &modelPreparationStage{bank: loader.modelBank()}
+		loader.modelStage = stage
+		first, _, substitution, err := loader.classicTexture("a.blp", 0, 2, 0)
+		if err != nil || substitution.Feature != "" {
+			t.Fatal(err, substitution)
+		}
+		asset := loader.textures[first]
+		identity, sourceBytes := asset.ModelBLP1Allocation()
+		descriptor := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		// 冻结原三处预留公式：读取来源元数据、mip目录上界、成功请求条目；a/b名称等长。
+		metadata := uint64(unsafe.Sizeof(ResourceSource{})) + 2*uint64(len("a.blp")+len("map")) + 320 + 16*descriptor + 256 + uint64(unsafe.Sizeof(classicTextureRequest{})) + uint64(unsafe.Sizeof(classicTextureCached{})) + 1 + 320
+		if identity == nil || len(asset.Levels) != 3 || stage.held != metadata+sourceBytes+3*descriptor || loader.modelBank().cost.EncodedBytes != 0 {
+			t.Fatal("移交后仍保虚拟RGBA或未按真实source/descriptor计费", stage.held, sourceBytes)
+		}
+		for _, level := range asset.Levels {
+			if level.Pixels != nil {
+				t.Fatal("验证分支保留了像素")
+			}
+		}
+		before := stage.held
+		second, _, substitution, err := loader.classicTexture("b.blp", 0, 2, 0)
+		if err != nil || substitution.Feature != "" || first != second || len(loader.textures) != 1 || stage.held-before != metadata || loader.modelBank().cost.EncodedBytes != 0 {
+			t.Fatal("duplicate未全退虚拟RGBA或重复保encoded owner", err, substitution, stage.held-before)
+		}
+		stage.release(stage.held)
+		if loader.modelBank().cost != (ModelPreparationCost{}) {
+			t.Fatal("验证候选结束残留信用")
+		}
+	})
 	t.Run("编码读取信用原子移交与失败候选回滚", func(t *testing.T) {
 		jpeg := fixtureR86pModelJPEG(t)
 		levels, err := textureLevels("a.blp", jpeg)
@@ -238,6 +306,17 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 		}
 		files := r16ResourceFiles(source)
 		files["a.blp"] = fixtureR86pModelJPEG(t)
+		rejected, game := r3Importer(files)
+		credit := &r16Credit{rejectEncodedTransfer: true}
+		rejected.modelBudget, err = modelCredit([]ModelPreparationCredit{credit})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = rejected.modelRequest(&Profile{Path: "ribbon.mdl"}, true)
+		var budget *ModelPreparationBudgetError
+		if !errors.As(err, &budget) || credit.transferRejects != 1 || game.reads != 0 || rejected.modelBank().cost != (ModelPreparationCost{}) || len(rejected.modelBank().billed) != 0 || len(rejected.modelBank().directories) != 0 || len(rejected.textures) != 0 || len(rejected.sources) != 0 || len(rejected.classicTextureCache) != 0 {
+			t.Fatal("真实JPEG移交拒绝被降级或残留虚拟额度/候选", err, credit.transferRejects)
+		}
 		loader, _ := r3Importer(files)
 		before := loader.modelBank().cost
 		candidate, err := loader.resourceFork()
@@ -260,7 +339,7 @@ func TestR16SceneImportRibbonCreditBeforeReadAndDecode(t *testing.T) {
 			t.Fatal("夹具没有到达模型JPEG编码分支")
 		}
 		candidate.discardResourceFork()
-		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.textures) != 0 {
+		if loader.modelBank().cost != before || len(loader.modelBank().billed) != 0 || len(loader.modelBank().directories) != 0 || len(loader.textures) != 0 || len(loader.sources) != 0 || len(loader.classicTextureCache) != 0 {
 			t.Fatal("失败fork残留编码源或信用")
 		}
 	})

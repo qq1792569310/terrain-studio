@@ -744,7 +744,8 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 		return i.missingTexture(request, base, rawFlags, flags, replaceable)
 	}
 	defer sourceLease.close()
-	levels, err := textureLevels(actual, data, i.modelStage)
+	validateJPEG := economicModelJPEG(actual, data)
+	levels, err := textureLevelsWithJPEGValidation(actual, data, validateJPEG, i.modelStage)
 	var content textureContentError
 	if errors.As(err, &content) {
 		key, substituteErr := i.substituteTexture(flags)
@@ -757,7 +758,12 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if err != nil {
 		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, err)
 	}
-	key := classicTextureIdentity(levels, flags)
+	var key render.AssetKey
+	if validateJPEG {
+		key = classicEncodedJPEGTextureIdentity(data, levels, flags)
+	} else {
+		key = classicTextureIdentity(levels, flags)
+	}
 	if i.modelStage != nil {
 		quote, e := modelSum(uint64(unsafe.Sizeof(cacheKey)), uint64(unsafe.Sizeof(classicTextureCached{})), uint64(len(cacheKey.base)), 320)
 		if e != nil {
@@ -767,19 +773,28 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
 		}
 	}
+	var rgbaBytes, rgbaCapacity uint64
+	for _, level := range levels {
+		if validateJPEG {
+			// 对应逐级暂留的RGBA准入额度，不是实际像素容量。
+			rgbaBytes += uint64(level.Width) * uint64(level.Height) * 4
+		} else {
+			rgbaBytes += uint64(len(level.Pixels))
+			rgbaCapacity += uint64(cap(level.Pixels))
+		}
+	}
 	if _, exists := i.textures[key]; exists {
 		if i.modelStage != nil {
-			for _, level := range levels {
-				i.modelStage.release(uint64(cap(level.Pixels)))
+			if validateJPEG {
+				i.modelStage.release(rgbaBytes)
+			} else {
+				for _, level := range levels {
+					i.modelStage.release(uint64(cap(level.Pixels)))
+				}
 			}
 		}
 	} else {
 		asset := render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
-		var rgbaBytes, rgbaCapacity uint64
-		for _, level := range levels {
-			rgbaBytes += uint64(len(level.Pixels))
-			rgbaCapacity += uint64(cap(level.Pixels))
-		}
 		if strings.EqualFold(path.Ext(actual), ".blp") && string(data[:4]) == "BLP1" {
 			descriptors, e := modelMul(uint64(len(levels)), uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})))
 			if e != nil {
@@ -812,8 +827,12 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 						return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
 					}
 					i.modelStage.release(sourceQuote - actualBytes)
-					for _, level := range levels {
-						i.modelStage.release(uint64(cap(level.Pixels)))
+					if validateJPEG {
+						i.modelStage.release(rgbaBytes)
+					} else {
+						for _, level := range levels {
+							i.modelStage.release(uint64(cap(level.Pixels)))
+						}
 					}
 				}
 			}
@@ -836,6 +855,24 @@ func classicTextureIdentity(levels []rendering.TextureMipRGBA, flags uint32) ren
 	binary.Write(h, binary.LittleEndian, flags)
 	content := textureIdentity(levels, 0)
 	h.Write(content[:])
+	var key render.AssetKey
+	copy(key[:], h.Sum(nil))
+	return key
+}
+
+// 独立编码域保完整raw（含未读尾）；语义版本绑定原native解码像素，不冒旧RGBA等价。
+func classicEncodedJPEGTextureIdentity(raw []byte, levels []rendering.TextureMipRGBA, flags uint32) render.AssetKey {
+	h := sha256.New()
+	h.Write([]byte("classic-model-blp1-jpeg-encoded-v1\x00"))
+	binary.Write(h, binary.LittleEndian, uint32(1))
+	binary.Write(h, binary.LittleEndian, flags)
+	binary.Write(h, binary.LittleEndian, uint32(len(levels)))
+	for _, level := range levels {
+		binary.Write(h, binary.LittleEndian, level.Width)
+		binary.Write(h, binary.LittleEndian, level.Height)
+	}
+	binary.Write(h, binary.LittleEndian, uint64(len(raw)))
+	h.Write(raw)
 	var key render.AssetKey
 	copy(key[:], h.Sum(nil))
 	return key

@@ -952,6 +952,28 @@ func (s *modelPreparationStage) textureLevel(name string, raw []byte, level int,
 	return image, nil
 }
 
+// 验证不持有像素；原RGBA额度只作Workspace临时预留，移交或去重后由调用方退回。
+func (s *modelPreparationStage) validateJPEGLevel(name string, raw []byte, level int, validate func() (int, int, error)) (int, int, error) {
+	q, e := modelTextureHeaderQuote(name, raw, level)
+	if e != nil {
+		return 0, 0, textureContentError{e}
+	}
+	peak, e := modelSum(q.Retained, q.Workspace, 256)
+	if e != nil {
+		return 0, 0, e
+	}
+	if e = s.add(peak); e != nil {
+		return 0, 0, e
+	}
+	w, h, e := validate()
+	if e != nil {
+		s.release(peak)
+		return 0, 0, e
+	}
+	s.release(peak - q.Retained)
+	return w, h, nil
+}
+
 // 固定的小目录在fork前报价；所有分支共用同一bank，失败回滚不泄漏半份资源。
 func (i *importer) forkModelCredit() (func(), error) {
 	n, e := modelMul(uint64(len(i.textures)+len(i.models)+len(i.modelCache)+len(i.textureCache)+len(i.classicTextureCache)+len(i.sources)+len(i.modelConsumer)+len(i.modelOrder))+uint64(len(i.modelBank().billed)+len(i.modelBank().directories)), 512)

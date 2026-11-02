@@ -3,6 +3,7 @@ package sceneimport
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"image"
@@ -128,6 +129,19 @@ func fixtureR86pModelJPEG(t *testing.T) []byte {
 	return data
 }
 
+// 按R86ae冻结格式与夹具64/32/16三原级独立拼字节，不读producer的Key或Levels。
+func fixtureR86aeJPEGKey(raw []byte, flags uint32) render.AssetKey {
+	payload := []byte("classic-model-blp1-jpeg-encoded-v1\x00")
+	var fields [44]byte
+	for n, word := range [9]uint32{1, flags, 3, 64, 64, 32, 32, 16, 16} {
+		binary.LittleEndian.PutUint32(fields[n*4:], word)
+	}
+	binary.LittleEndian.PutUint64(fields[36:], uint64(len(raw)))
+	payload = append(payload, fields[:]...)
+	payload = append(payload, raw...)
+	return render.AssetKey(sha256.Sum256(payload))
+}
+
 // 独立写三个原级的双色索引和8位alpha，不借产品decoder构造期望。
 func fixtureR86zModelPalette() []byte {
 	data := make([]byte, 156+1024+2*(64*64+32*32+16*16))
@@ -234,7 +248,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 	if g.reads != reads {
 		t.Fatal("热对象转换读取资源")
 	}
-	t.Run("模型JPEG保留原编码与原内容键", func(t *testing.T) {
+	t.Run("模型JPEG编码域与非经济像素域分离", func(t *testing.T) {
 		raw := fixtureR86pModelJPEG(t)
 		const pixelBytes = (64*64 + 32*32 + 16*16) * 4
 		if len(raw) >= pixelBytes {
@@ -250,8 +264,8 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		if e != nil {
 			t.Fatal(e)
 		}
-		if len(candidate.textures) != 1 || len(asset.Textures) != 3 || asset.Textures[0].Texture != asset.Textures[1].Texture || asset.Textures[0].SourceKey == asset.Textures[1].SourceKey {
-			t.Fatal("同像素来源未复用内容键或混淆逻辑来源", asset.Textures)
+		if len(candidate.textures) != 2 || len(asset.Textures) != 3 || asset.Textures[0].Texture == asset.Textures[1].Texture || asset.Textures[0].Texture != asset.Textures[2].Texture || asset.Textures[0].SourceKey == asset.Textures[1].SourceKey || asset.Textures[0].SourceKey == asset.Textures[2].SourceKey || asset.Textures[0].Texture != fixtureR86aeJPEGKey(raw, 2) {
+			t.Fatal("编码相同未共享、不同域误合并或混淆逻辑来源", asset.Textures)
 		}
 		deferred := candidate.textures[asset.Textures[0].Texture]
 		id, encodedBytes := deferred.ModelBLP1Allocation()
@@ -268,8 +282,8 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		eager, _ := r3Importer(eagerFiles)
 		eagerProfile := Profile{Path: `Models\Tree.MDX`}
 		baseline, e := eager.model(&eagerProfile)
-		if e != nil || baseline.Key != asset.Key || baseline.Textures[0].Texture != asset.Textures[0].Texture {
-			t.Fatal("压缩来源改变旧模型或完整像素键", e)
+		if e != nil || baseline.Key == asset.Key || baseline.SourceKey != asset.SourceKey || baseline.Textures[0].Texture != asset.Textures[1].Texture {
+			t.Fatal("派生编码身份未进模型Key或改变模型逻辑来源", e)
 		}
 		original := eager.textures[baseline.Textures[0].Texture]
 		if originalID, _ := original.ModelBLP1Allocation(); originalID != nil {
@@ -478,8 +492,12 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			{"pixel.tga", pixel, []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: []byte{12, 34, 56, 255}}}},
 		} {
 			key, source, substitution, err := loader.classicTexture(tc.name, 0, 2, 0)
-			if err != nil || substitution.Feature != "" || key != classicTextureIdentity(tc.levels, 2) {
-				t.Fatal("真实只读纹理改变完整原像素键", tc.name, substitution, err)
+			wantKey := classicTextureIdentity(tc.levels, 2)
+			if tc.name == "a.blp" {
+				wantKey = fixtureR86aeJPEGKey(tc.raw, 2)
+			}
+			if err != nil || substitution.Feature != "" || key != wantKey {
+				t.Fatal("真实只读纹理未采用对应像素或编码域", tc.name, substitution, err)
 			}
 			asset := loader.textures[key]
 			if len(asset.Levels) != len(tc.levels) {
@@ -501,7 +519,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 				t.Fatal("纹理解码改写原输入或丢失地图来源", tc.name, actual, err)
 			}
 		}
-		asset := loader.textures[classicTextureIdentity(whiteLevels, 2)]
+		asset := loader.textures[fixtureR86aeJPEGKey(raw, 2)]
 		identity, encodedBytes := asset.ModelBLP1Allocation()
 		if identity == nil || encodedBytes < uint64(cap(view)) || asset.ModelBLP1DecodeWorkspace() == 0 {
 			t.Fatal("真实经济JPEG没有强持原编码及首用额度")
@@ -582,6 +600,52 @@ func TestR3SceneImportModelSamplingIdentityCoversWrapAndEveryMip(t *testing.T) {
 	if classicTextureIdentity(levels, 2) == textureIdentity(levels, 2) {
 		t.Fatal("新旧采样profile没有独立身份")
 	}
+	t.Run("JPEG编码域固定字节与全部采样位", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		loader, _ := r3Importer(resourceMap{"encoded.blp": raw})
+		key, _, substitution, err := loader.classicTexture("encoded.blp", 3, 14, 0)
+		if err != nil || substitution.Feature != "" || key != fixtureR86aeJPEGKey(raw, 14) {
+			t.Fatal("生产入口未采用冻结编码Key格式", err, substitution, key)
+		}
+		asset := loader.textures[key]
+		if id, _ := asset.ModelBLP1Allocation(); id == nil || len(asset.Levels) != 3 {
+			t.Fatal("编码Key夹具未进入真实编码源")
+		}
+		seen := map[render.AssetKey]bool{}
+		for flags := uint32(0); flags < 64; flags++ {
+			got := classicEncodedJPEGTextureIdentity(raw, asset.Levels, flags)
+			if got != fixtureR86aeJPEGKey(raw, flags) || seen[got] {
+				t.Fatal("编码域遗漏完整采样位或改变冻结格式", flags)
+			}
+			seen[got] = true
+		}
+	})
+	t.Run("JPEG到1x1后的未读槽仍参与完整编码Key", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		// 已冻结第三段为16×16白JPEG，可覆盖8/4/2/1四级；不重编码或改期望像素。
+		offset := binary.LittleEndian.Uint32(raw[28+2*4:])
+		size := binary.LittleEndian.Uint32(raw[92+2*4:])
+		for level := 3; level <= 6; level++ {
+			binary.LittleEndian.PutUint32(raw[28+level*4:], offset)
+			binary.LittleEndian.PutUint32(raw[92+level*4:], size)
+		}
+		junk := bytes.Clone(raw)
+		binary.LittleEndian.PutUint32(junk[28+7*4:], ^uint32(0))
+		binary.LittleEndian.PutUint32(junk[92+7*4:], 31)
+		loader, _ := r3Importer(resourceMap{"chain.blp": raw, "junk.blp": junk})
+		first, _, substitution, err := loader.classicTexture("chain.blp", 0, 2, 0)
+		if err != nil || substitution.Feature != "" {
+			t.Fatal("合法到1x1链被拒", err, substitution)
+		}
+		second, _, substitution, err := loader.classicTexture("junk.blp", 0, 2, 0)
+		if err != nil || substitution.Feature != "" || first == second || len(loader.textures[first].Levels) != 7 || len(loader.textures[second].Levels) != 7 {
+			t.Fatal("未读槽被拒或未进入完整编码身份", err, substitution)
+		}
+		decoded, err := textureLevels("junk.blp", junk)
+		if err != nil || len(decoded) != 7 || !bytes.Equal(decoded[6].Pixels, []byte{255, 255, 255, 255}) {
+			t.Fatal("未读垃圾改变原native像素或旧默认入口", err)
+		}
+	})
 }
 
 // Size与Read为同一map故障源；尺寸可读不等于正文必定可读。
@@ -679,6 +743,32 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		key, _, substitution, e = loader.classicTexture("bad.blp", 0, 2, 0)
 		if e != nil || substitution.Feature != "模型贴图坏读替代" || len(loader.textures[key].Levels) != 1 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) {
 			t.Fatal("坏JPEG未保原白替代", substitution, e)
+		}
+	})
+	t.Run("经济JPEG未选熵坏尾仍冷白替代", func(t *testing.T) {
+		raw := fixtureR86pModelJPEG(t)
+		broken := bytes.Clone(raw)
+		offset := int(binary.LittleEndian.Uint32(broken[28+2*4:]))
+		size := int(binary.LittleEndian.Uint32(broken[92+2*4:]))
+		scan := broken[offset : offset+size]
+		sos := bytes.Index(scan, []byte{0xff, 0xda})
+		if sos < 0 || sos+4 > len(scan) {
+			t.Fatal("冻结JPEG夹具缺少SOS")
+		}
+		// 保SOF与完整SOS但截去所有MCU熵；仅首级采样不能把坏第三原级拖到首绑。
+		entropy := sos + 2 + int(binary.BigEndian.Uint16(scan[sos+2:]))
+		binary.LittleEndian.PutUint32(broken[92+2*4:], uint32(entropy))
+		files := resourceMap{"entropy.blp": broken}
+		loader, game := r3Importer(files)
+		game.files["entropy.blp"] = raw
+		key, _, substitution, err := loader.classicTexture("entropy.blp", 0, 0, 0)
+		if err != nil || substitution.Feature != "模型贴图坏读替代" || game.reads != 0 || len(loader.classicTextureCache) != 0 || !bytes.Equal(loader.textures[key].Levels[0].Pixels, []byte{255, 255, 255, 255}) {
+			t.Fatal("未选熵坏尾未冷替代、转客户端或缓存失败", err, substitution)
+		}
+		files["entropy.blp"] = raw
+		key, _, substitution, err = loader.classicTexture("entropy.blp", 0, 0, 0)
+		if id, _ := loader.textures[key].ModelBLP1Allocation(); err != nil || substitution.Feature != "" || id == nil || len(loader.textures[key].Levels) != 3 {
+			t.Fatal("修正熵数据后仍复用白替代", err, substitution)
 		}
 	})
 	t.Run("调色板未选坏尾先白替代且失败请求不缓存", func(t *testing.T) {

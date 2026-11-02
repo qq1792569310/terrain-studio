@@ -56,9 +56,35 @@ type textureContentError struct{ error }
 
 func (e textureContentError) Unwrap() error { return e.error }
 
+// 只预判经济资格；异常仍交原逐级路径按原信用与正文顺序处理。
+func economicModelJPEG(name string, data []byte) bool {
+	if !strings.EqualFold(path.Ext(name), ".blp") {
+		return false
+	}
+	info, err := blp.Probe(data)
+	if err != nil || info.Version != 1 || info.Kind != blp.KindJPEG {
+		return false
+	}
+	w, h := info.Width, info.Height
+	var rgbaBytes uint64
+	for level := 0; level < info.MipCount; level++ {
+		rgbaBytes += uint64(w) * uint64(h) * 4
+		if w == 1 && h == 1 {
+			break
+		}
+		w, h = max(1, w/2), max(1, h/2)
+	}
+	return uint64(len(data)) < rgbaBytes
+}
+
 // 原BLP的连续有效mip逐层保留；缺失尾部合法，空洞/半声明/坏正文仍拒绝。
 // 原7BEA60按头宽高折半到1×1计逻辑级数，之后的表项从不读取，这里同样不解码不校验。
 func textureLevels(name string, data []byte, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
+	return textureLevelsWithJPEGValidation(name, data, false, stages...)
+}
+
+// 验证模式只由classicTexture的经济JPEG资格启用，其它入口仍完整物化像素。
+func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
 	if len(stages) > 1 {
 		return nil, errors.New("纹理解码只能有一个候选信用")
 	}
@@ -66,7 +92,27 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 	if len(stages) == 1 {
 		stage = stages[0]
 	}
-	decode := func(level int, native bool) (*blp.Image, error) {
+	decode := func(level int, native bool) (rendering.TextureMipRGBA, uint64, error) {
+		if validateJPEG {
+			run := func() (int, int, error) {
+				w, h, err := blp.ValidateNativeJPEGMip(data, level)
+				if err != nil {
+					return 0, 0, textureContentError{err}
+				}
+				return w, h, nil
+			}
+			var w, h int
+			var err error
+			if stage == nil {
+				w, h, err = run()
+			} else {
+				w, h, err = stage.validateJPEGLevel(name, data, level, run)
+			}
+			if err != nil {
+				return rendering.TextureMipRGBA{}, 0, err
+			}
+			return rendering.TextureMipRGBA{Width: uint32(w), Height: uint32(h)}, uint64(w) * uint64(h) * 4, nil
+		}
 		run := func() (*blp.Image, error) {
 			var image *blp.Image
 			var err error
@@ -80,14 +126,21 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 			}
 			return image, nil
 		}
-		if stage == nil {
-			return run()
-		}
 		quoteLevel := level
 		if !native {
 			quoteLevel = -1
 		}
-		return stage.textureLevel(name, data, quoteLevel, run)
+		var image *blp.Image
+		var err error
+		if stage == nil {
+			image, err = run()
+		} else {
+			image, err = stage.textureLevel(name, data, quoteLevel, run)
+		}
+		if err != nil {
+			return rendering.TextureMipRGBA{}, 0, err
+		}
+		return rendering.TextureMipRGBA{Width: uint32(image.Width), Height: uint32(image.Height), Pixels: image.Pix}, uint64(len(image.Pix)), nil
 	}
 	if stage != nil {
 		if err := stage.add(16*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + 256); err != nil {
@@ -96,21 +149,21 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 	}
 	// 明确BLP1的原生首级已包含普通解码，无需重复解码。
 	nativeFirst := len(data) >= 4 && string(data[:4]) == "BLP1" && strings.EqualFold(path.Ext(name), ".blp")
-	first, err := decode(0, nativeFirst)
+	first, firstBytes, err := decode(0, nativeFirst)
 	if err != nil {
 		return nil, err
 	}
 	if !nativeFirst && len(data) >= 4 && string(data[:4]) == "BLP1" {
 		previous := first
-		first, err = decode(0, true)
+		first, firstBytes, err = decode(0, true)
 		if err != nil {
 			return nil, err
 		}
 		if stage != nil {
-			stage.release(uint64(cap(previous.Pix)))
+			stage.release(uint64(cap(previous.Pixels)))
 		}
 	}
-	levels := []rendering.TextureMipRGBA{{Width: uint32(first.Width), Height: uint32(first.Height), Pixels: first.Pix}}
+	levels := []rendering.TextureMipRGBA{first}
 	if !strings.EqualFold(path.Ext(name), ".blp") && path.Ext(name) != "" {
 		return levels, nil
 	}
@@ -118,8 +171,8 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 		return nil, textureContentError{errors.New("普通纹理仅支持BLP1原mip")}
 	}
 	missing := false
-	total := uint64(len(first.Pix))
-	width, height := first.Width, first.Height
+	total := firstBytes
+	width, height := int(first.Width), int(first.Height)
 	// 真实地图常在1×1之后另写重复/垃圾表项（buildings2.blp、Gargoyle.blp），原生不读；
 	// 级数到1×1为止，缺席的级仍照常折半，保持与原逻辑级号一致。
 	for level := 1; level < 16 && (width > 1 || height > 1); level++ {
@@ -136,14 +189,14 @@ func textureLevels(name string, data []byte, stages ...*modelPreparationStage) (
 		if total+want > 128<<20 {
 			return nil, errors.New("普通纹理mip总正文超过128MiB")
 		}
-		image, err := decode(level, true)
+		image, logicalBytes, err := decode(level, true)
 		if err != nil {
 			return nil, err
 		}
-		if image.Width != width || image.Height != height || uint64(len(image.Pix)) != want {
+		if image.Width != uint32(width) || image.Height != uint32(height) || logicalBytes != want {
 			return nil, textureContentError{fmt.Errorf("BLP mip %d尺寸或正文不符", level)}
 		}
-		levels = append(levels, rendering.TextureMipRGBA{Width: uint32(width), Height: uint32(height), Pixels: image.Pix})
+		levels = append(levels, image)
 		total += want
 	}
 	return levels, nil
