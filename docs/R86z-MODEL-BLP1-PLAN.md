@@ -62,3 +62,13 @@ B核独立palette像素、真实selected mip首绑、普通Open隔离、有效re
 production与main-only heap各构建一次；先做单诊断cold／reopen的Go／自然Windows与heap观察，确认诊断停止并仅按本轮base实际路径精确清理后，再正式新PID cold／reopen／far三PNG及自然Windows。旧正式PID280000已由根核EXE后停止，记录在本轮`previous-product-stop.json`，旧报告保形成时可见状态。不同source／正式／诊断、自然Windows／GoAfterGC／pprof分别陈述，不相加、不以诊断GC作产品修复；原图Save0，不因单次坏测量回滚既有组合。
 
 `tmp/r86z-model-blp1-20261102/`上限128MiB，`bin/0.17.52/`用新source槽；无全仓／FPS／新CPUprofile／HTTP编辑Save／KKWE，不动暂停worktree、FW flags、GC调参、版本、标签、第三方／gitlink或无关nul。各owner完整交付后仅按根单独授权对各自Go白名单一次full-off gofmt：工具取`tmp/r77-attachments-20261031/root/environment-r0/tools.json`的gofmt字段，逐属性完整继承`tmp/r86j-remove-512m-20261102/environment.json`及TEST_TELEMETRY_DIR／off；不运行其它Go／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash。根集中源审／验证与Git，计划与完整实现同存第一检查点，修复／验收另存，不预填来源或通过结果。
+
+## 2026-11-02限定验收
+
+完整实现为`e8cc82f98171b6f0461fed5066e21cdb2def2d67`，测试单修为`c584f55ebef5b0c0b40c21fd71d2c4d704a35e7d`，产品不变。最终10完整父及全部子项CPU／race通过，每模式220个含父PASS行（render159／sceneimport43／app10／jpeg8）。CPU9父保e8来源，仅R16 credit完整父于c584复验；race10父全c584。sceneimport-cpu-r0整命令exit1原件保留，仅另外5完整父保其范围，不把整包写exit0；首因是MDL lease尚存时纹理transfer令Encoded总值下降而非归零，测试探针改严格下降＋Workspace上升，typed拒绝／恰1次／完整回退、expected及产品不改。
+
+production ready=true／exit0与main-only heap构建exit0，实际source均c584，构建时仅原`?? nul`。正式completed=true、far.error=null，cold17.297／reopen22.281／install18.172秒，对R86y单次降3.23%／4.87%，不称稳定A-B或单项贡献；oldLoading Step／pose各0只为采样值。cold与新Doc repeat均token2／sample3，far camera2／token11／sample13／order4，三PNG齐，根亲看cold／far整体保持、未逐像素；PID305924保留可见、Save0。旧token1／sample2 presentation头／RecoverRequired=false仍见samples，本轮未修、不称全时无错。
+
+正式远景后自然WS976,732,160／Private1,481,097,216／PeakWS1,256,022,016 B，forcedGC=false；Private单次降4.99%而WS／Peak略升，不称全部内存域均降或原生达标。独立堆诊断loaded15.922／reopened22.765秒、GoAfterGC HeapAlloc279,021,616／293,344,472 B，对R86x原290,694,456／292,017,632 B分别−4.02%／＋0.45%；Sys／HeapSys／HeapReleased守各字段，WindowsBeforeGC与GoAfterGC分时点、不差算native。loaded采样269.14MiB，decodePalettedMip未进top40不等于0调用／净省；无新CPUprofile，旧R86yCPU保原source，微核只作候选依据。
+
+诊断PID228820已核EXE后停止，仅精确清本轮base60,657,685 B后才正式；末次tmp64,697,730 B／154文件＜128MiB，排除config、非全时峰值。构建、来源分拆、环境、字段与原件入口见[限定验收](ACCEPTANCE-R86z-MODEL-BLP1.md)。未跑新独立GPU／R16 GPU／全仓／FPS／HTTP编辑Save／KKWE，旧GPU保原来源，新source图形范围为三PNG及身份／根看图。整体goal保持active，后续只读候选及授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)；本次仅收口三维护，源码／测试／接口及旧报告保持。
