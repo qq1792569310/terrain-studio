@@ -56,3 +56,11 @@
 ## 5. 计划检查点范围
 
 本检查点已读AGENTS、当前表、接口／D-01／D-02相关合同、指定参考及上述持有／消费者源码；整cache清理因会新增恢复读包而撤回。提交前只做文档链接、路径、diff和暂存白名单静态核对。尚未改产品或测试，未执行Go／gofmt／编译／CPU／race／bench／产品／GPU／HTTP／Save／GC；未读取或stat配置，未计算文件hash，未碰旧wt、原客户端或原PE。
+
+## 6. 2026-11-03 根审定与实现检查点
+
+根已审定计划 `e16812d3fc6de322d7dbc63a5706441e35aa8fea`，授权三文件与唯一原父CPU／race各一次，无需另行等待。产品只在尾像素统计完成、原退账前加 `clear(levels[1:])` 及就近中文说明；`sources` 仅值目录，不额外清理。未改其它importer、预算、cache、解码或消费者。
+
+新增子项直接复用原 `fixtureMips`（4×4红／2×2绿／1×1蓝palette）和 `r6CliffBuilder`，先真实加载同源普通崖，再加载地表。独立字面核mip0与原Key，核完整source／SHA及原raw不变，读取最终asset的实际backing尾只观测零描述符；普通崖仍保全链及20B尾RGBA。另让合法header的第二级像素长度不足，确认原selected-decode错误且零发布。没有GC、压测或新父／新矩阵。
+
+本实现检查点完成两Go文件格式化与三文件暂存白名单／diff检查，尚待唯一父CPU／race。实际环境及结果在执行后另作检查点；经济JPEG净省仍按0口径，不以20B夹具或349,524B理论示例推实际地图总省。owner不bench／产品／清理。

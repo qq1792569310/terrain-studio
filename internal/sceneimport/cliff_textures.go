@@ -324,6 +324,8 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			for _, v := range levels[1:] {
 				tail += uint64(len(v.Pixels))
 			}
+			// 目录尚未发布；退账前断开尾像素引用，缩短slice本身不会解除强持。
+			clear(levels[1:])
 			b.budget.refund(tail)
 			charged -= tail
 			levels = levels[:1]
