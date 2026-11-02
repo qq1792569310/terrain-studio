@@ -76,3 +76,22 @@ mdx原父增加两次借用同冻结正文、cap=len、nil／越界错误、旧g
 根另要求的最小成对bench仅为 ignored `tmp/r86at-pre2-publication/bench/pre2_borrow_r86at_bench_test.go`，不入产品提交，不新增runner。它复用原 `r86anPRE2Setup`，固定同一真实冻结snapshot；`BenchmarkR86atPRE2FrozenEmitterScan` 两子项分别用旧Emitter／新BorrowEmitter扫描全部row并消费相同粒子字段，ReportAllocs且计时外报告实际rows／nonempty／N／输入Live字节。该规模不是实图N，owner不执行bench；根统一使用既有overlay入口。
 
 根临时内存观察窗口内owner只完成源码／测试／夹具定义与格式化，没有Go CPU／race；根已通知该窗口结束，之后才可按既定五父首遍执行。临时软内存目标实验与本源码优化分开，不引入或继承GOMEMLIMIT产品策略。本实现检查点仅完成四Go产品／测试文件及ignored夹具格式化、五文件diff／暂存核对，尚待correctness及根成对基准。
+
+## 7. 2026-11-03 限定 correctness 首遍结果
+
+本次接手保留D的完整实现来源 `7323ff8c49b1148e1af781560cbe8748a19ba2de`，执行前及四命令记录的跟踪改动均为空；未重做实现或格式化。前owner保存实现后因远程上下文整理报 `Selected model at capacity` 终止，根移交前已核尚未启动Go、没有结果或实际环境JSON，不是测试失败。新owner沿原 `enter-env.ps1`／`run-correctness.ps1`，根仅批准后者增加可选Overlay参数；四命令均以根给定 `tmp/r86as-publication-perf-20261103/r86at-bench-overlay-r0.json` 编译冻结bench定义，未执行bench。夹具仍为2,963B、mtime UTC `2026-11-02T22:27:44.6066192Z`。
+
+| 首遍命令 | 通过父／子 | 失败／跳过 | 退出码 |
+|---|---:|---:|---:|
+| CPU mdx | 1／0 | 0／0 | 0 |
+| CPU render | 4／0 | 0／0 | 0 |
+| race mdx | 1／0 | 0／0 | 0 |
+| race render | 4／0 | 0／0 | 0 |
+
+筛选精确沿第5节五父，各包均为 `test -modfile=tmp/perf-env/local.mod -mod=readonly -p=1 -work -json -count=1 -timeout=180s -run <原锚定筛选> [-race] -overlay <根overlay> <原包>`，没有重跑。CPU／race各5父0子，日志无 `DATA RACE`；执行窗口UTC为 `2026-11-02T22:41:16.2646213Z` 至 `22:41:59.2384614Z`，四命令结束即向根报告本owner Go静默。
+
+实际Go环境为windows／amd64／v1、CGO1、共享原GOCACHE与 `TEST_TELEMETRY_DIR`、GOWORK／GOPROXY／GOSUMDB off，实际 `GOTELEMETRY=off`、`GOTELEMETRYDIR=tmp/r76-preplaced-dead-20261031/telemetry`（主树绝对路径见原件）；继承的GOMEMLIMIT／GOGC／GODEBUG均空。依赖沿只读main FW `7f68f14cca44633ca5b85c2193262bd2bedddab8` 的既有local.mod，四个Go buildwork留在根给定 `bin/0.17.52/verification/r86at/correctness-r0/go-work/`，未清理。实际argv、环境、源状态、完整JSON日志及外部overlay来源由[精确归档清单](../tmp/r86at-pre2-publication/archive-files-r0.json)逐件列出，清单自身也在files内；本wt本轮scratch及perf-env合计低于64MiB。
+
+根统一成对bench首遍退出0，实际源仍为 `7323ff8`、status为空，汇总原件为主树 `tmp/r86as-publication-perf-20261103/pre2-borrow-comparison-r0.json`，raw／result保根原 `edit-bench-r86at-paired-r0.*` 来源。两项同一冻结snapshot扫描778行、776非空row、3,104Live、输入Live111,744B；旧Emitter三次ns/op为82,624／126,966／149,490，Borrow为50,952／41,433／36,841；中位126,966→41,433ns/op，111,746→0B/op，776→0allocs/op。此结果只证该扫描层机制，不外推实图N、FPS、Private或整帧零分配。
+
+此处仅限定离线correctness及根给定扫描层bench；没有产品构建／真实GPU／HTTP／Save／PNG／冷重开，owner未自行运行bench或采样。旧flight只为既有模拟票据，最终组合产品及编辑收益尚待根集中承证；旧1eb EXE与自然profile保持其原来源，不迁挂至本源码。
