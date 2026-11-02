@@ -1,6 +1,7 @@
 package sceneimport
 
 import (
+	"encoding/binary"
 	"errors"
 	"math"
 	"testing"
@@ -13,6 +14,89 @@ import (
 )
 
 func TestR6SceneImportCliffBudgetPrecedesDecodeCloneAndRegister(t *testing.T) {
+	t.Run("客户端紧凑Q预付恰差一及原输入退款", func(t *testing.T) {
+		client := r86xGroundClient(t, resourceMap{"ground.blp": fixtureR86pModelJPEG(t)})
+		raw, origin, err := client.ReadSource("ground.blp")
+		if err != nil || origin != client.Paths()[0] {
+			t.Fatal("真实客户端夹具未提供实际来源", err)
+		}
+		i, _, _ := r6CliffImporter(nil)
+		i.record("ground.blp", origin, raw)
+		levels, sources, err := i.cliffTextureLevels("ground.blp", raw, newCliffBudget(1<<20), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		levels, sources = levels[:1], sources[:1]
+		pixels, rawBytes := uint64(len(levels[0].Pixels)), uint64(cap(raw))
+		descriptor := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
+		metadata := uint64(256) + descriptor
+		compactBytes := uint64(160) + uint64(binary.LittleEndian.Uint32(raw[92:]))
+		register := uint64(160 + 2*len("ground.blp") + 80)
+		if binary.LittleEndian.Uint32(raw[156:]) != 0 || rawBytes+metadata >= pixels || compactBytes >= rawBytes {
+			t.Fatal("真实客户端夹具未到达严格经济/紧凑边界")
+		}
+		// 只有首级且正文紧贴固定头，Q恰等于真实cap；无需复制或新预付。
+		only := make([]byte, int(compactBytes))
+		copy(only, raw[:compactBytes])
+		clear(only[32:92])
+		clear(only[96:156])
+		for _, tc := range []struct {
+			name, origin string
+			raw          []byte
+			peak, held   uint64
+			compact      bool
+		}{
+			{"Q加M恰好", origin, raw, compactBytes + metadata, rawBytes, true},
+			{"Q加M差一仍整raw", origin, raw, compactBytes + metadata - 1, rawBytes / 2, false},
+			{"仅M仍整raw", origin, raw, metadata, rawBytes, false},
+			{"无输入预扣的紧凑源", origin, raw, compactBytes + metadata, 0, true},
+			{"地图仍整raw", "map", raw, compactBytes + metadata, rawBytes, false},
+			{"空来源仍整raw", "", raw, compactBytes + metadata, rawBytes, false},
+			{"Q等于cap仍原路", origin, only, compactBytes + metadata, compactBytes, false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				b, _, _ := r6CliffBuilder(t, nil)
+				if tc.origin != "" {
+					b.importer.record("ground.blp", tc.origin, tc.raw)
+				}
+				originalSource := b.importer.source("ground.blp")
+				rowSources := []CliffMipSource{sources[0]}
+				rowSources[0].SourceSHA256 = originalSource.SHA256
+				b.budget = newCliffBudget(tc.held + pixels + register + tc.peak)
+				if err := b.budget.reserve("夹具已付输入和RGBA", "ground.blp", tc.held+pixels); err != nil {
+					t.Fatal(err)
+				}
+				started, leftAtTake := 0, uint64(0)
+				b.budget.started = func(stage string) {
+					if stage == "ground-jpeg-source" {
+						started++
+						leftAtTake = b.budget.remaining
+					}
+				}
+				loaded, kept, err := b.registerTexture("ground", "ground.blp", "ground.blp", 0, render.LogicalSourceKey{1}, levels, rowSources, nil, pixels, tc.raw, tc.held)
+				if err != nil {
+					t.Fatal("紧凑峰值不足新增失败或合法源未接纳", err)
+				}
+				asset := b.importer.textures[loaded.texture]
+				identity, sourceBytes := asset.ModelJPEGAllocation()
+				whole := render.TakeGroundJPEGTexture(render.TextureAsset{Levels: levels}, tc.raw, 0, asset.ModelJPEGDecodeWorkspace())
+				_, wantBytes := whole.ModelJPEGAllocation()
+				wantKept, quote := min(tc.held, uint64(cap(tc.raw))), metadata
+				if tc.compact {
+					wantBytes = wantBytes - uint64(cap(tc.raw)) + compactBytes
+					wantKept, quote = 0, compactBytes+metadata
+				}
+				if identity == nil || kept != wantKept || sourceBytes != wantBytes || started != 1 || leftAtTake != tc.peak-quote || loaded.texture != nativeGroundIdentity(levels, 0, b.prepared.Scene.GroundProfile) || b.manifest.Objects[0].Source != originalSource {
+					t.Fatal("Q预付、整raw转留或原身份不符", kept, wantKept, sourceBytes, wantBytes, leftAtTake, tc.peak-quote)
+				}
+				b.budget.refund(tc.held - kept)
+				wantUsed := register + sourceBytes + uint64(cap(asset.Levels))*descriptor
+				if b.budget.limit-b.budget.remaining != wantUsed {
+					t.Fatal("Q/旧RGBA/输入预扣退款不闭合", b.budget.limit-b.budget.remaining, wantUsed)
+				}
+			})
+		}
+	})
 	t.Run("地表raw按真实cap转留且仅预扣源元数据", func(t *testing.T) {
 		raw := fixtureR86pModelJPEG(t)
 		i, _, _ := r6CliffImporter(nil)

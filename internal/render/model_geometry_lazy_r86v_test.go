@@ -53,6 +53,12 @@ func TestR86vClassicGeometryFirstUse(t *testing.T) {
 		if nearGPU == nil || farGPU == nil || nearGPU != r.scene.modelSources[sourceID(sharedObject)].gpu || nearGPU.geosets[0].geometry.Valid() || farGPU.geosets[0].geometry.Valid() || !nearGPU.geosets[0].uv.Valid() || !farGPU.geosets[0].uv.Valid() {
 			t.Fatal("冷目录丢失共享来源/UV或提前登记几何")
 		}
+		borrowed := input.Models[0].Definition.BorrowGeometry()
+		if nearGPU == farGPU || nearGPU.definition != input.Models[0].Definition || farGPU.definition != input.Models[0].Definition ||
+			&nearGPU.data.Geosets[0] != &borrowed.Geosets[0] || &farGPU.data.Geosets[0] != &borrowed.Geosets[0] ||
+			&nearGPU.data.Geosets[0].Vertices[0] != &borrowed.Geosets[0].Vertices[0] || &farGPU.data.Geosets[0].Draws[0].Indices[0] != &borrowed.Geosets[0].Draws[0].Indices[0] {
+			t.Fatal("不同内容Key未借用同一定义的冻结几何正文")
+		}
 		calls, logical := owner.geometryCalls, r.Status().Stats.GeometryCreated
 		external := input.Models[0].Definition.ExportGeometry()
 		external.Geosets[0].Vertices[0] = 999

@@ -848,7 +848,7 @@ func classicDrawMetadata(geo mdx.ClassicGeoset, vertexCount int) ([]classicPrimi
 	return draws, nil
 }
 
-// 几何正文在冷阶段已独占并校验；只有实际draw才构造FW所需格式。
+// 几何正文在冷阶段已校验并由定义持有；只有实际draw才构造FW所需格式。
 func (r *Renderer) ensureClassicGeometry(source *modelSourceGPU, index int) (rendering.SceneResourceRef, error) {
 	gpu := source.gpu
 	entry := &gpu.geosets[index]

@@ -66,6 +66,24 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	if len(d.TextureRequirements()) != 3 {
 		t.Fatal("没有冷保未来KMTF贴图")
 	}
+	borrow := d.BorrowGeometry()
+	if len(borrow.Geosets) != 2 || len(borrow.Materials) != 1 || len(borrow.Materials[0].Layers) != 2 ||
+		borrow.Geosets[0].ID != 5 || borrow.Geosets[1].ID != 27 || len(borrow.Geosets[0].Draws) != 4 ||
+		!reflect.DeepEqual(borrow.Geosets[0].Vertices, []float32{0, 0, 0, 1, 0, 0, 0, 1, 0}) ||
+		!reflect.DeepEqual(borrow.Geosets[0].UVSets, [][]float32{{0, 0, 1, 0, 0, 1}}) ||
+		!reflect.DeepEqual(borrow.Geosets[0].Draws[0].Indices, []uint16{0, 2}) ||
+		!reflect.DeepEqual(borrow.Geosets[1].Vertices, []float32{0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1}) ||
+		borrow.Materials[0].Layers[0].StaticAlpha != 1 {
+		t.Fatal("借用几何的冻结内容不符")
+	}
+	// 地址比较来自同一冷编译定义的私有冻结正文；只读取，不写借用内容。
+	if &borrow.Geosets[0] != &d.geometry.Geosets[0] ||
+		&borrow.Geosets[0].Vertices[0] != &d.geometry.Geosets[0].Vertices[0] ||
+		&borrow.Geosets[0].UVSets[0][0] != &d.geometry.Geosets[0].UVSets[0][0] ||
+		&borrow.Geosets[0].Draws[0].Indices[0] != &d.geometry.Geosets[0].Draws[0].Indices[0] ||
+		&borrow.Materials[0].Layers[0] != &d.geometry.Materials[0].Layers[0] {
+		t.Fatal("借用几何未共享冻结正文")
+	}
 	export := d.ExportGeometry()
 	if len(export.Geosets) != 2 || export.Geosets[0].ID != 5 || export.Geosets[1].ID != 27 || len(export.Geosets[0].Draws) != 4 ||
 		len(export.Geosets[0].Draws[0].Indices) != 2 || len(export.Geosets[0].Draws[1].Indices) != 6 || len(export.Geosets[0].Draws[2].Indices) != 6 || len(export.Geosets[0].Draws[3].Indices) != 3 {
@@ -83,6 +101,7 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	}
 	export.Geosets[0].Vertices[0] = 999
 	export.Geosets[0].Vertices = append(export.Geosets[0].Vertices, 0, 0, 0)
+	export.Geosets[0].Draws[0].Indices[0] = 1
 	export.Geosets[0].Draws[0].Indices = append(export.Geosets[0].Draws[0].Indices, 1)
 	export.Geosets[1].Vertices = nil
 	export.Geosets[1].Draws[0].Indices = nil
@@ -94,13 +113,25 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	seq[0].Name = "changed"
 	m.Geosets[0].Vertices[0] = 333
 	m.Geosets[0].Vertices = append(m.Geosets[0].Vertices, 0, 0, 0)
+	m.Geosets[0].UVSets[0][0] = 333
+	m.Geosets[0].PrimitivePlan.Draws[0].Indices[0] = 2
 	m.Geosets[0].PrimitivePlan.Draws[0].Indices = append(m.Geosets[0].PrimitivePlan.Draws[0].Indices, 1)
 	m.Geosets[1].Vertices = nil
 	m.Geosets[1].Indices = nil
+	m.Materials[0].Layers[0].Alpha = 0
 	m.Nodes[0].Translation.Keys[0].Value[0] = 555
 	m.Textures[0].Path = "changed"
 	if d.ExportGeometry().Geosets[0].Vertices[0] != 0 || d.TextureRequirements()[0].ReferencedBy[0] == 999 || d.Sequences()[0].Name != "Stand" {
 		t.Fatal("冷出口写回定义")
+	}
+	if borrow.Geosets[0].Vertices[0] != 0 || borrow.Geosets[0].UVSets[0][0] != 0 ||
+		borrow.Geosets[0].Draws[0].Indices[0] != 0 || borrow.Materials[0].Layers[0].StaticAlpha != 1 {
+		t.Fatal("输入或导出副本改写了借用正文")
+	}
+	var borrowedAgain ClassicGeometry
+	borrowAllocs := testing.AllocsPerRun(3, func() { borrowedAgain = d.BorrowGeometry() })
+	if borrowAllocs != 0 || len(borrowedAgain.Geosets) != 2 || &borrowedAgain.Geosets[0] != &borrow.Geosets[0] {
+		t.Fatal("借用几何产生分配或未保共享正文", borrowAllocs)
 	}
 	var vertices0, indices0, vertices1, indices1, gameVertices, gameIndices uint64
 	allocs := testing.AllocsPerRun(3, func() {

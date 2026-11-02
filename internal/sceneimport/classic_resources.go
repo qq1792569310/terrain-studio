@@ -416,7 +416,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		info := prem.Info()
 		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 	}
-	// ExportGeometry与三个需求getter均为自有副本；在调用前保其旧新同时上界。
+	// 材质只读借用冻结几何；需求getter仍有自有副本，保原联合临时上界。
 	exportUpper, quoteErr := modelMul(actualTyped, 2)
 	if quoteErr != nil {
 		return render.ModelAsset{}, evidence, quoteErr
@@ -506,7 +506,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
 	if definition != nil {
-		geometry = definition.ExportGeometry()
+		geometry = definition.BorrowGeometry()
 	}
 	for _, material := range geometry.Materials {
 		// Game普通CModel保父原字交现层消费者；Legacy仍只准0/1。

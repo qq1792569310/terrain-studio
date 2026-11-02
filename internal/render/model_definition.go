@@ -33,7 +33,7 @@ func modelGeometry(a ModelAsset) mdx.ClassicGeometry {
 	if a.Definition == nil {
 		return mdx.ClassicGeometry{}
 	}
-	return a.Definition.ExportGeometry()
+	return a.Definition.BorrowGeometry()
 }
 
 func sameModelDefinitions(g *modelGPU, a ModelAsset) bool {

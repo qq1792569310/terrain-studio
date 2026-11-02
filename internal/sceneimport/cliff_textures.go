@@ -73,6 +73,21 @@ func cliffPhysicalIdentity(levels []rendering.TextureMipRGBA, flags uint32) rend
 	copy(out[:], h.Sum(nil))
 	return out
 }
+
+// 原正文已完整冷验；私有容器只保首用原级，来源目录仍记录完整原资源。
+func compactGroundJPEG(raw []byte, sourceMip uint32) []byte {
+	headerEnd := uint64(160) + uint64(binary.LittleEndian.Uint32(raw[156:]))
+	offset := uint64(binary.LittleEndian.Uint32(raw[28+sourceMip*4:]))
+	size := uint64(binary.LittleEndian.Uint32(raw[92+sourceMip*4:]))
+	compact := make([]byte, headerEnd+size)
+	copy(compact, raw[:headerEnd])
+	clear(compact[28:156])
+	binary.LittleEndian.PutUint32(compact[28+sourceMip*4:], uint32(headerEnd))
+	binary.LittleEndian.PutUint32(compact[92+sourceMip*4:], uint32(size))
+	copy(compact[headerEnd:], raw[offset:offset+size])
+	return compact
+}
+
 func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64, raw []byte, inputHeld uint64) (cliffLoadedTexture, uint64, error) {
 	ground := profile == "ground" || profile == "stock-ground"
 	object := cliffObjectIdentity(profile, normalizedResource(selected), sourceKey, flags)
@@ -120,17 +135,35 @@ func (b *cliffBuilder) registerTexture(profile, request, selected string, flags 
 				if e != nil {
 					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
 				}
-				if e = b.budget.reserve("ground-jpeg-source", selected, metadataQuote); e != nil {
+				sourceQuote := metadataQuote
+				origin := b.importer.source(selected).Source
+				compactBytes := uint64(160) + uint64(binary.LittleEndian.Uint32(raw[156:])) + uint64(binary.LittleEndian.Uint32(raw[92+sourceMip*4:]))
+				// 客户端无Doc缓存共享；新backing的额外峰值不够时仍沿原整raw转留。
+				compact := origin != "" && origin != "map" && compactBytes < rawBytes && compactBytes+metadataQuote <= b.budget.remaining
+				if compact {
+					sourceQuote += compactBytes
+				}
+				if e = b.budget.reserve("ground-jpeg-source", selected, sourceQuote); e != nil {
 					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
 				}
 				b.budget.step("ground-jpeg-source")
-				asset = render.TakeGroundJPEGTexture(asset, raw, sourceMip, workspace)
+				encoded := raw
+				if compact {
+					encoded = compactGroundJPEG(raw, sourceMip)
+				}
+				asset = render.TakeGroundJPEGTexture(asset, encoded, sourceMip, workspace)
 				_, sourceBytes := asset.ModelJPEGAllocation()
-				metadataBytes := sourceBytes - rawBytes + uint64(cap(asset.Levels))*descriptorQuote
-				b.budget.refund(metadataQuote - metadataBytes)
-				// 原输入峰值只转留真实cap；未覆盖部分从已付选中RGBA平移，不能双扣raw。
-				inputKept = min(inputHeld, rawBytes)
-				b.budget.refund(charged - (rawBytes - inputKept))
+				descriptorBytes := uint64(cap(asset.Levels)) * descriptorQuote
+				if compact {
+					b.budget.refund(sourceQuote - sourceBytes - descriptorBytes)
+					b.budget.refund(charged)
+				} else {
+					metadataBytes := sourceBytes - rawBytes + descriptorBytes
+					b.budget.refund(metadataQuote - metadataBytes)
+					// 原输入峰值只转留真实cap；未覆盖部分从已付选中RGBA平移，不能双扣raw。
+					inputKept = min(inputHeld, rawBytes)
+					b.budget.refund(charged - (rawBytes - inputKept))
+				}
 			}
 		}
 		b.importer.textures[key] = asset

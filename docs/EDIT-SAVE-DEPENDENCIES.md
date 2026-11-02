@@ -69,6 +69,8 @@ Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w
 
 [R86w](R86w-GROUND-FIRST-USE-PLAN.md)不减导入完整decode／坏尾／旧Key／来源验证，只将已Take可信单级Ground JPEG的实际decode／FWcopy延到已有draw消费；Apply仅发布已验证逻辑目录；四同key、无candidate覆盖且为当前pending Ground JPEG时，本次不预建或发布该物理binding，实际draw首用再创建，stage不得改当前scene或调用sceneTexture热化。其物理错误由Open／Apply移至Capture，原RecoverRequired／同Doc恢复与旧flight／作者／Save写集保持。terrainAuxiliaryBytes已计view.bindings与textureBindings实际map，historyFrameSource owner window串行并使quote失效，后续guaranteed作者请求先重报再lease；帧原本也建binding，不另造帧专项预付或预算框架，原最大JPEG／GEOS workspace覆盖且串行，未改产品预算。
 
+[R86x](R86x-COLD-SOURCE-SHARING-PLAN.md)几何Borrow仅显式内部只读共享，原Export深拷及输入／旧snapshot隔离保留；所有生产读者不得写或append，强Go引用／slice保活，不增lease／owner。客户端ground紧凑只在原经济资格及真实归档来源满足后进行，map／空来源／stock／非JPEG／多级cliff原路；完整原mips、坏尾、旧Key及ResourceSource/SHA不以紧凑body替换。额外Q+M先预付，兑现实际source／descriptor后退旧P与metadata差额，inputKept=0、外层退全H；Q>=R或峰值不足退回现整raw路径，不新增失败，M仍256＋descriptor、原256MiB域与fork回退不变。按原sourceMip解选中槽，不依连续MipCount，不改原文件／作者／Save／packet／恢复；只改私有保留表示，不泛化原成员共享或加预算框架。
+
 ## R45 Game KRTX原生wire资源与保存合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使ordinary／真实岸浪的Game二进制来源以同一8B策略完成报价、编译及完整资源装配。可能存在不同reader解释的纯FX不得借错缓存；同一Game实际源仍按原RuntimeSourceKey共享PRE2原型／CRT，不额外抽随机数。现有候选／身份／预算、同Doc暖恢复与旧flight强门保留；本轮不承诺同源两reader并行运行，尚未实现。

@@ -111,7 +111,7 @@ const (
 	ClassicVertexGroups
 )
 
-// ClassicGeometry是显式冷导出的自有副本，不与定义或其它调用者共享可写正文。
+// ClassicGeometry的正文所有权由出口决定：导出是自有副本，借用与冻结定义共享且只读。
 type ClassicGeometry struct {
 	Identities           []ClassicNodeIdentity
 	BoneSlotToVisualNode []uint32

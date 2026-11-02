@@ -139,7 +139,7 @@ func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRe
 		b.add([3]float32{})
 		return b, nil
 	}
-	for _, g := range m.Definition.ExportGeometry().Geosets {
+	for _, g := range modelGeometry(m).Geosets {
 		for i := 0; i+2 < len(g.Vertices); i += 3 {
 			b.add([3]float32{g.Vertices[i], g.Vertices[i+2], g.Vertices[i+1]})
 		}

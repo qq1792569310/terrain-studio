@@ -6,12 +6,15 @@ import (
 	"errors"
 	"image"
 	"image/jpeg"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"unsafe"
 
 	"kaijuengine.com/rendering"
+	"terrainstudiokaijuv3/internal/gamedata"
 	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 )
 
@@ -36,6 +39,49 @@ func r86vGroundJPEG(t *testing.T, size int, shade byte) []byte {
 		binary.LittleEndian.PutUint32(raw[92+level*4:], uint32(encoded.Len()))
 		raw = append(raw, encoded.Bytes()...)
 		size = max(1, size/2)
+	}
+	return raw
+}
+
+func r86xGroundClient(t *testing.T, files resourceMap) *gamedata.Client {
+	t.Helper()
+	dir := t.TempDir()
+	r8Archive(t, filepath.Join(dir, "war3.mpq"), files)
+	client, err := gamedata.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = client.Close() })
+	return client
+}
+
+// SOF之前的相同量化前缀作为共享头；原级1复用1024图，冻结裁取期望为512白图。
+func r86xSharedGroundJPEG(t *testing.T) []byte {
+	t.Helper()
+	original := r86vGroundJPEG(t, 1024, 255)
+	firstOffset, firstSize := binary.LittleEndian.Uint32(original[28:]), binary.LittleEndian.Uint32(original[92:])
+	first := original[firstOffset : firstOffset+firstSize]
+	sof := bytes.Index(first, []byte{0xff, 0xc0})
+	if sof <= 2 {
+		t.Fatal("灰度JPEG夹具缺共享量化前缀")
+	}
+	header := first[:sof]
+	raw := make([]byte, 160+len(header))
+	copy(raw, original[:160])
+	copy(raw[160:], header)
+	binary.LittleEndian.PutUint32(raw[156:], uint32(len(header)))
+	for level := 0; level < 3; level++ {
+		offset, size := binary.LittleEndian.Uint32(original[28+level*4:]), binary.LittleEndian.Uint32(original[92+level*4:])
+		body := original[offset : offset+size]
+		if level == 1 {
+			body = first
+		}
+		if !bytes.HasPrefix(body, header) {
+			t.Fatal("共享量化头与真实JPEG不符", level)
+		}
+		binary.LittleEndian.PutUint32(raw[28+level*4:], uint32(len(raw)))
+		binary.LittleEndian.PutUint32(raw[92+level*4:], uint32(len(body)-len(header)))
+		raw = append(raw, body[len(header):]...)
 	}
 	return raw
 }
@@ -103,6 +149,80 @@ func TestR6SceneImportCliffTextureConstructionAndPostDecodeStayDistinct(t *testi
 	}
 }
 func TestR6SceneImportCliffOriginalMipsAndSourcesRemainWhole(t *testing.T) {
+	t.Run("客户端地表紧凑原槽保持完整来源与像素", func(t *testing.T) {
+		for _, tc := range []struct {
+			name      string
+			raw       []byte
+			mip, size uint32
+		}{{"原级0独立JPEG", fixtureR86pModelJPEG(t), 0, 64}, {"原级1共享头裁取", r86xSharedGroundJPEG(t), 1, 512}} {
+			t.Run(tc.name, func(t *testing.T) {
+				const selected = `terrain\ground.blp`
+				before := bytes.Clone(tc.raw)
+				client := r86xGroundClient(t, resourceMap{selected: tc.raw, `terrain\alias.blp`: tc.raw})
+				b, _, _ := r6CliffBuilder(t, nil)
+				b.importer.game = client
+				b.budget.remaining += cliff.CatalogBudgetBytes - b.budget.limit
+				b.budget.limit = cliff.CatalogBudgetBytes
+				b.budget.fixedInputs = tc.mip == 1
+				b.importer.record(selected, client.Paths()[0], tc.raw)
+				originalSource := b.importer.source(selected)
+				ground, object, err := b.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
+				if err != nil {
+					t.Fatal(err)
+				}
+				pixels := bytes.Repeat([]byte{255, 255, 255, 255}, int(tc.size*tc.size))
+				plain := render.TextureAsset{Levels: []rendering.TextureMipRGBA{{Width: tc.size, Height: tc.size, Pixels: pixels}}}
+				asset := b.importer.textures[ground.Texture]
+				identity, owned := asset.ModelJPEGAllocation()
+				headerEnd := uint64(160) + uint64(binary.LittleEndian.Uint32(tc.raw[156:]))
+				offset, scan := binary.LittleEndian.Uint32(tc.raw[28+tc.mip*4:]), binary.LittleEndian.Uint32(tc.raw[92+tc.mip*4:])
+				compactBytes := headerEnd + uint64(scan)
+				whole := render.TakeGroundJPEGTexture(plain, tc.raw, tc.mip, asset.ModelJPEGDecodeWorkspace())
+				_, wholeBytes := whole.ModelJPEGAllocation()
+				if identity == nil || owned != wholeBytes-uint64(cap(tc.raw))+compactBytes || compactBytes >= uint64(len(tc.raw)) || ground.SourceMip != tc.mip || ground.Texture != nativeGroundIdentity(plain.Levels, tc.mip, b.prepared.Scene.GroundProfile) || len(asset.Levels) != 1 || asset.Levels[0].Pixels != nil {
+					t.Fatal("真实客户端未紧凑或改变旧原级/像素身份", owned, compactBytes, ground)
+				}
+				entry := b.manifest.Objects[0]
+				if entry.Object != object || entry.Source != originalSource || entry.Source.Source != client.Paths()[0] || entry.Source.Bytes != len(tc.raw) || len(entry.Levels) != 1 || entry.Levels[0].Level != tc.mip || entry.Levels[0].SourceSHA256 != originalSource.SHA256 {
+					t.Fatal("私有容器冒作原资源来源", entry)
+				}
+				compact := compactGroundJPEG(tc.raw, tc.mip)
+				if uint64(len(compact)) != compactBytes || cap(compact) != len(compact) || &compact[0] == &tc.raw[0] || !bytes.Equal(compact[:28], tc.raw[:28]) || !bytes.Equal(compact[156:headerEnd], tc.raw[156:headerEnd]) || !bytes.Equal(compact[headerEnd:], tc.raw[offset:offset+scan]) {
+					t.Fatal("紧凑容器未独立持有原头与原扫描")
+				}
+				for level := uint32(0); level < 16; level++ {
+					wantOffset, wantSize := uint32(0), uint32(0)
+					if level == tc.mip {
+						wantOffset, wantSize = uint32(headerEnd), scan
+					}
+					if binary.LittleEndian.Uint32(compact[28+level*4:]) != wantOffset || binary.LittleEndian.Uint32(compact[92+level*4:]) != wantSize {
+						t.Fatal("未清其它槽或将原级归零", level)
+					}
+				}
+				decoded, err := blp.DecodeNativeMip(compact, int(tc.mip))
+				if err != nil || uint32(decoded.Width) != tc.size || uint32(decoded.Height) != tc.size || !bytes.Equal(decoded.Pix, pixels) || !bytes.Equal(tc.raw, before) {
+					t.Fatal("紧凑原级改变共享头解码/裁取或原输入", err)
+				}
+				alias, err := b.texture(`terrain\alias`, 0, true)
+				aliasID, _ := b.importer.textures[alias.texture].ModelJPEGAllocation()
+				if err != nil || alias.texture != ground.Texture || alias.object == object || aliasID != identity || len(b.importer.textures) != 1 || b.manifest.Objects[1].SourceKey == entry.SourceKey {
+					t.Fatal("紧凑同内容别名重复占有或混淆来源", err)
+				}
+				broken := bytes.Clone(tc.raw)
+				binary.LittleEndian.PutUint32(broken[28+2*4:], 0)
+				badClient := r86xGroundClient(t, resourceMap{selected: broken})
+				bad, _, _ := r6CliffBuilder(t, nil)
+				bad.importer.game = badClient
+				bad.budget.remaining += cliff.CatalogBudgetBytes - bad.budget.limit
+				bad.budget.limit = cliff.CatalogBudgetBytes
+				_, _, err = bad.ground([4]byte{'L', 'd', 'r', 't'}, "terrain", "ground")
+				var cold *CliffColdError
+				if !errors.As(err, &cold) || cold.Stage != "selected-decode" || len(bad.importer.textures) != 0 || len(bad.manifest.Objects) != 0 {
+					t.Fatal("紧凑资格绕过完整坏尾校验", err)
+				}
+			})
+		}
+	})
 	t.Run("地表编码仍保旧键原级与完整坏尾检查", func(t *testing.T) {
 		for _, tc := range []struct {
 			name      string

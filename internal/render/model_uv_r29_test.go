@@ -625,7 +625,7 @@ func TestR29GameDefaultUVTextureMatrixEntriesAndSnapshots(t *testing.T) {
 			t.Fatal("损坏配对目录未拒", e)
 		}
 		foreign, gpu := *p, *p.gpu
-		gpu.data.Geosets = append([]mdx.ClassicGeoset(nil), p.gpu.data.Geosets...)
+		gpu.data = p.gpu.definition.ExportGeometry()
 		gpu.data.Geosets[0].ID = 99
 		foreign.gpu = &gpu
 		tokens.geos[p.asset.SourceKey] = []uint32{1}

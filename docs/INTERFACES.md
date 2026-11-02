@@ -615,6 +615,8 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 [R86w](R86w-GROUND-FIRST-USE-PLAN.md)仅对已Take、SamplingNativeGroundSingleLevel、!ModelSampler且具私有ground JPEG证书者，复用原sourceTextures／textures零ref目录延后Open解码与FWcopy；Key／采样／单级无pixels／frozen宽高及validateModelTextureLevels完整描述符检查保留，普通eager／RGBA／stock／非ground不变。shadowPatch.stageBinding仅四同key、candidate p.textures无覆盖且为当前pending Ground JPEG时，本次不预建或发布该物理binding，实际draw首用再创建；mixed／missing／其它源仍原验证，不在stage热化scene；实际frame.buildPass resident／visible集合经sceneTexture解原sourceMip，有效ref后建绑定、成功清source，不承诺逐像素可见。首用错误由Open及该binding的Apply延至Capture，沿原RecoverRequired／同Doc恢复，旧帧ref／Key／ColdWork max不改，无新loader／cache／owner／FW／页flags。
 
+[R86x](R86x-COLD-SOURCE-SHARING-PLAN.md)新增ClassicDefinition.BorrowGeometry() ClassicGeometry，结构值共享冻结嵌套正文，调用者禁止写或append；Go不强制只读，生产消费者必须源审，原ExportGeometry仍深拷。定义／compiler ABI／Key／字段及原强引用／source／snapshot不变，modelGPU.data保结构并只读，validate／sky／恢复沿同helper，不删data或添owner／池／逐项防写getter；exportUpper与原4／6倍保守Open报价保持，非实际常驻或runtime预付。经济客户端ground仅在Source为已锁定非空归档路径且不等于map、原rawCap+M<P时可裁取160B头＋共享JPEG头＋原sourceMip scan，清表只填原槽、保原尺寸／flags／原级，原全部mips／坏尾／Key／来源先验证。新backing Q<R且Q+M额外峰值先付才沿原Take／Getters保留；不足仍整raw原路，不新API／source类型或资源失败，源文件／SHA／Save写集不改。
+
 [R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)保完整准备、身份门、20B／24B各10000前缀／排序和帧摘要，仅末端GEOS run消费同帧uniform前64B冻结VP及现visible；明确屏外少生成blob／push／binding／run，unknown／非有限保画，不改逻辑队列统计或PRE2／RIBB／water等提交。PRE2合页按现扫描合计真实顶点／索引总长，通过原字节／旧flight预算门后精确预分配，保次序／去重／索引／复用／退休，不新增fallback、模式或预算。无API／ABI／摘要版本变化，旧packet／flight／lease不原地改写，边界视觉政策和实际验证范围见计划。
 
 模型/水时钟、PRE2系统及shore实例、Surface/Blight暖态、饱和bshd、调度checkpoint与未Apply有序尾在同Doc恢复保持；新Doc重开才冷建。Pause跳过FX Step，不以Step(0)冒冻结；模型seek/倍率不改水相位，联合sample整帧成功后发布。

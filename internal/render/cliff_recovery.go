@@ -484,7 +484,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 			continue
 		}
 		i := m.definition.Info()
-		// bind GEOS、interleaved、UV/descriptor与validate导出均从已编译Info给界。
+		// GEOS、interleaved、UV/descriptor及校验工作仍按已编译Info保守给界。
 		b.add(i.RetainedBytes, 6)
 		b.add(uint64(i.GeosetCount)+uint64(i.LayerCount)+uint64(i.SourceNodeCount), 256)
 		// owned基数已有新owner的U，只补builder D，使此阶段新增U+D=P。
@@ -628,7 +628,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 		}
 		i := m.Definition.Info()
 		held.add(uint64(i.GeosetCount)+uint64(i.LayerCount), 4)
-		// 冷Model持GEOS副本；校验Export、纹理requirements、sampler及临时目录保守合并。
+		// 冷Model借用已冻结GEOS；纹理requirements、sampler及临时目录仍保守合并。
 		work.add(i.RetainedBytes, 4)
 		work.add(uint64(i.GeosetCount)+uint64(i.LayerCount)+uint64(i.SourceNodeCount), 256)
 		for _, o := range input.Objects {

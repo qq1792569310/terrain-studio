@@ -11,7 +11,7 @@ import (
 // ErrClassicUnsupported区分未闭的执行分支与已证明损坏的索引/正文。
 var ErrClassicUnsupported = errors.New("经典主网格执行分支尚未支持")
 
-// ClassicDefinition在冷编译结束后不再写入；所有公开切片出口都返回自有冷副本。
+// ClassicDefinition在冷编译结束后不再写入；普通切片出口返回自有冷副本，显式借用出口只供只读。
 type ClassicDefinition struct {
 	info       ClassicDefinitionInfo
 	geometry   ClassicGeometry
@@ -141,6 +141,10 @@ func (d *ClassicDefinition) TextureRequirements() []ClassicTextureRequirement {
 	}
 	return out
 }
+
+// BorrowGeometry供内部只读借用冻结几何；所有共享切片及其嵌套元素均不得修改或追加。
+func (d *ClassicDefinition) BorrowGeometry() ClassicGeometry { return d.geometry }
+
 func (d *ClassicDefinition) ExportGeometry() ClassicGeometry { return cloneClassicGeometry(d.geometry) }
 
 // 只有冷编译登记过的越界层TextureID可被采样；未登记的越界值仍是坏样本。
