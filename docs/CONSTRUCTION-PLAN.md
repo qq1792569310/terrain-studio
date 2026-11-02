@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-02） |
 |---|---|
-| 轮次 | [R86ac](R86ac-LOAD-DRAW-IDLE-PLAN.md)安装前停止旧图出包与统一加载代际门，根已审定并整批授权C完整实现，集中验收待做；总体性能／内存goal保持active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
+| 轮次 | [R86ac](R86ac-LOAD-DRAW-IDLE-PLAN.md)安装前停止旧图出包与统一加载代际门[限定验收](ACCEPTANCE-R86ac-LOAD-DRAW-IDLE.md)已完成；总体性能／内存goal保持active、未称整体完成，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，本轮不改版本文件／标签或替换已封产物；构建与正式观察用bin/0.17.52新source槽，旧验收保原报告范围。 |
-| 阶段 | C的5产品／2测试完整已授，统一helper／五门／代际清flag及lifecycle私有回执块提取沿已审合同实施；完成交付后根源审／保存并集中验收，本轮测试／构建／profile／正式原图未执行。 |
-| 基线提交 | 维护基线613c9926abc4e8013293f386013ee4b0fcec3ff2，继承产品d5d6a647f2db565984be5a957d9358cd631a87ba；R86ab调查actualsource为fb620，仅ignored main-only overlay，不因维护HEAD重构。旧R86aa GPU／正式观察、R86z堆及其它CPU保原source，原?? nul保留。 |
-| 允许的未提交改动 | C的既定5产品／2测试及R86ac计划、本表顶部、INTERFACES／D02对应R86n现段；D-01／旧报告保持，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
-| 本批白名单 | C产品为internal/app/{history_budget,playback,controller,lifecycle,terrain_schedule}.go，测试仅big_followup_r86i_test.go／playback_test.go；精确路径及两完整父见R86ac计划。配套仅R86ac计划、CONSTRUCTION顶部、INTERFACES／D02当前段，无新字段／公开签名或renderer测试入口。 |
-| 下一步 | C完整交付后仅一次full-off gofmt七个Go文件并冻结，根源审及保存实现检查点后集中两父CPU／race、production＋单reopen CPU、正式三PNG／自然Win及invalid-path Open失败回旧Doc新帧。旧job／goal终态保持，scheduleFailure空bootstrap原不清loading、不加参数，Save0。 |
-| 禁做项 | owner除获准一次full-off gofmt不做其它Go／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不越白名单，不改D-01／AGENTS／版本／旧报告，不扩公开DTO／字段／缓存／线程／FW／GC／额外GPU门／heap／全仓／FPS／编辑Save／KKWE，不动暂停worktree及第三方／gitlink／无关nul。 |
-| 待证假设 | 旧图停出包预期减少实际CPU，但不将13 CPU秒当13 wall秒或inclusive相加；现Win32无Drawings不主动清屏，遮挡／resize／交换链重建不承诺保旧画面。Host完成轮询与16ms owner idle继续；截图身份先核再Busy为明确行为变化，currentColdCounter只作次候选，纯定义缓存暂缓。 |
-| 最近验证 | [R86ab调查](R86ab-REOPEN-CPU-PLAN.md)17.82秒／41.61 CPU秒，old token＋1565、Step／pose各＋1，JSON install17.750／Ready22.125秒；PID207884已停止／精确清本轮base，旧303512停止记录保原来源。本轮尚无产品／测试／正式新帧结果，旧报告保形成时记录。 |
+| 阶段 | 5产品／2测试已保存，无测试后修复；两完整父CPU／race及两构建通过，单次改后reopen CPU、正式三PNG／自然Win及HTTP失败恢复完成。old token＋1、Capture累计0.01 CPU秒，不宣称0调用或等额wall收益。 |
+| 基线提交 | 维护基线613c9926abc4e8013293f386013ee4b0fcec3ff2；本轮产品／测试／构建／诊断／正式实际source均0f5aa727b6fded7a2192f26851dd50ef11b8709c，无测试后修复。R86ab保fb620／产品d5来源，旧R86aa GPU／R86z heap保持，维护HEAD不替来源，原?? nul保留。 |
+| 允许的未提交改动 | 当前仅R86ac计划末节、本表顶部和新ACCEPTANCE-R86ac-LOAD-DRAW-IDLE；产品／测试／INTERFACES／D02及旧报告保持，原?? nul保留。R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）继续不动，不并入／清理。 |
+| 本批白名单 | 仅docs/R86ac-LOAD-DRAW-IDLE-PLAN.md末节、CONSTRUCTION-PLAN.md顶部、新ACCEPTANCE-R86ac-LOAD-DRAW-IDLE.md三维护；原产品／测试／接口／D02／旧报告不改，不预建下一接口或轮次。 |
+| 下一步 | 优先只读核currentColdCounter剩余累计4.83 CPU秒（总18.68约26%，不可相加），B正核重复全并集／可复用账及真实变更点；尚未授新产品，根审具体方案后再整批实现。纯ClassicDefinition缓存继续暂缓，其它覆盖／KKWE／worktree暂停。 |
+| 禁做项 | 文档owner不Go／gofmt／编译／test／build／run／check.ps1／Git／清理／派生／config读写stat或文件hash；不改产品／测试／接口／D02／D-01／AGENTS／版本／旧报告，不扩公开DTO／字段／缓存／线程／FW／GC／独立GPU门／heap／全仓／FPS／编辑Save／KKWE，不动暂停worktree及第三方／gitlink／无关nul。 |
+| 待证假设 | 诊断15.93秒／18.68 CPU秒对R86ab17.82／41.61，inclusive不相加、不当GPU／wall独占节省；末个已开始flight符合预期。失败运行只证同旧Doc新帧，不补钟主要由CPU断言支撑，不外推任意等待；遮挡／resize／交换链重建后旧画面未验。自然Win阶段含失败恢复，不归独占或原生达标，旧presentation提示未修。 |
+| 最近验证 | 两父CPU／race每模式24含父PASS、exit0，无FAIL／SKIP／DATA RACE；正式cold17.313／reopen20.078秒、三PNG／根看cold-far整体保持，PID287584可见、Save0。截图loading Busy429、缺图Open failed后同旧Doc token12→13／sample15新帧恢复；自然WS951,492,608／Private1,508,466,688／PeakWS1,179,938,816 B。诊断300060已停清本轮base后才正式，末次tmp63,963,295 B／121文件＜128MiB、非全时峰值；详见R86ac报告。 |
 
 ## 本次维护更正记录
 

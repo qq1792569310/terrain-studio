@@ -39,3 +39,11 @@ production与同main-only reopen CPU各构建一次；改后仅一次沿R86ab入
 当前文档owner不Go／gofmt／test／build／run／Git／清理／派生／config读写stat或文件hash。完整授权后C只按根许可一次full-off gofmt七个Go文件，工具／完整off环境沿既有来源，根集中其它工具与Git；不预填实际构建source或通过结果。
 
 完整实现与计划同存第一检查点，集中验收及必要修复后再以本计划末／施工表顶部／新验收报告三维护另存；本批限定通过不能冒整体加载／内存或渲染一致性完成。
+
+## 2026-11-02限定验收
+
+实际source为`0f5aa727b6fded7a2192f26851dd50ef11b8709c`，5产品／2测试无测试后修复，两完整父CPU／race每模式24含父PASS、exit0、无FAIL／SKIP／DATA RACE。统一五门、三类失败／完成尾代门与私有lifecycle回执块提取保持原owner／终态规则；production ready=true／exit0与main-only CPU构建exit0均同source。
+
+改后重开窗口15.93秒／18.68 CPU秒，对R86ab原17.82／41.61；old token＋1、Step／pose0／0，对原＋1565／＋1／＋1，Capture累计0.01对13.17 CPU秒。inclusive不相加、不当wall／GPU独占节省，不宣称0调用。正式cold17.313／reopen20.078／install15.953秒，三PNG齐、根亲看cold／far整体保持，未逐像素；加载截图HTTP429、invalid-path Open失败后同旧Doc token12→13／sample15新帧恢复，不补钟由CPU时钟断言支撑，不从短失败外推任意等待。PID287584保留可见、Save0，旧presentation提示未修。
+
+自然Win在远景及预期失败恢复后为WS951,492,608／Private1,508,466,688／PeakWS1,179,938,816 B，forcedGC=false，与前轮阶段不同不归独占。诊断300060已核EXE停并精确清本轮base后才正式；末次tmp63,963,295 B／121文件＜128MiB、非全时峰值。原件／字段与未验范围见[限定验收](ACCEPTANCE-R86ac-LOAD-DRAW-IDLE.md)，无新heap／独立GPU门／全仓／FPS／HTTP编辑Save／KKWE；整体goal保持active，下一只读候选及授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)，本次仅三维护，产品／测试／接口及旧报告保持。
