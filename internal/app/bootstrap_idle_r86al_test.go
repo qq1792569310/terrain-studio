@@ -135,6 +135,30 @@ func TestR86alBootstrapIdleQualificationAndWake(t *testing.T) {
 		wait(t, done, "取消未结束阻塞发送")
 		assertOpen(t, captured, "取消发送伪造了成功广播")
 	})
+	t.Run("ordinary-send-keeps-wake", func(t *testing.T) {
+		for _, initialized := range []bool{false, true} {
+			name := "uninitialized"
+			if initialized {
+				name = "existing"
+			}
+			t.Run(name, func(t *testing.T) {
+				c := newController(context.Background())
+				c.loading = false
+				if initialized {
+					c.renderWake = make(chan struct{})
+				}
+				captured := c.renderWake
+				c.send(event{job: "ordinary", generation: 31})
+				if c.renderWake != captured {
+					t.Fatal("普通事件新建或替换了首维护广播")
+				}
+				assertOpen(t, captured, "普通事件关闭了既有广播")
+				if got := <-c.events; got.job != "ordinary" || got.generation != 31 {
+					t.Fatal("排除广播改变了实际事件接纳")
+				}
+			})
+		}
+	})
 	for _, stale := range []bool{false, true} {
 		name := "installation-current"
 		if stale {
