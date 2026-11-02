@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ag](R86ag-NATURAL-MEMORY-PLAN.md#2026-11-03自然采样结果)四阶段自然内存调查完成，当前两维护收口；总体goal仍active，保持既有组合，原图Save0，其它覆盖／KKWE／worktree暂停。 |
+| 轮次 | [R86ah](R86ah-ALLOC-SPACE-PLAN.md#2026-11-03定位结果)自然alloc_space定位完成，当前两维护收口后切换新并行模式；总体goal仍active，加载／稳态／内存共同优化，视觉无大差异且不降低编辑性能，原图Save0，其它覆盖／KKWE／旧worktree暂停。 |
 | 版本 | 沿MAIN 0.17.52，不改版本文件／标签或替换封存产物；诊断EXE及构建Go work在bin/0.17.52新槽，运行work／样本／日志在本轮tmp，CLI原目录规则保持；不新production构建，旧正式来源不重标。 |
-| 阶段 | ignored工具最小复用、一次main-only构建exit0与同PID四阶段自然ReadMemStats completed=true；无强制GC／pprof／策略调整，当前只计划末／本表两维护，不单建报告。仍无产品／接口／GC策略／测试授权，未定位具体分配者或泄漏。 |
-| 基线提交 | 诊断buildsource 16b36028380519a8fd73612aebb35edd8bd2e2c4，形成时维护M仅计划／当前表及原?? nul；产品实现3a5f38113570a20e8c927878cc4fc7ab2bdedfca，已验构建／图像253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3不重标。R86z afterGC堆及旧GPU／R86ac失败恢复保原source。 |
-| 允许的未提交改动 | 仅R86ag计划末结果与本表顶部两维护；源码／接口／工具／测试／旧报告不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停worktree保持，不并入／清理。 |
-| 本批白名单 | C仅docs/R86ag-NATURAL-MEMORY-PLAN.md末结果＋CONSTRUCTION-PLAN.md顶部，不建额外报告；ignored脚本／采样原件保本轮tmp，不改产品／接口／工具／GC策略，不预建下一轮。 |
-| 下一步 | B只读已核Go1.26自然alloc_space可用于定位累计周转来源，需记录采样率并考虑最多滞后2个GC周期；根保存ag后审最小定位计划，当前未授profile／新产品／GC策略。far差878,702,928 B还含placements查询／相机及约1.16秒正常帧，不归单次相机；先证据后实现，prewarmSpecial仅CPU后备。 |
-| 禁做项 | C当前不Go／gofmt／编译／test／build／run／Git／清理／派生／config任何读写stat或文件hash；不改产品／接口／GC策略／版本／AGENTS／旧报告，不新production／CPU／race／GPU／FPS／全仓／HTTP编辑Save／KKWE，不调FW／GOGC／MemoryLimit或做强制GC／pprof堆，不动暂停worktree、第三方／gitlink／无关nul。 |
-| 待证假设 | loaded／reopened TotalAlloc约10.15／20.18GB是累计周转，非同时占用或live；自然HeapAlloc含未回收。Idle−Released仅Go idle未还范围，Private−GoSys不能精确归native／GPU，FW无成功Vulkan总字节；不同采样时点不当精确同账，未证泄漏／具体分配者／独立收益，旧afterGC不冒当前。pure ClassicDefinition暂缓。 |
-| 最近验证 | 同PID308160 empty无图→loaded3/4→新Doc reopened2/3→far camera2、7/9，各一次、forcedGC=false；loaded13.219／reopen12.375秒仅诊断观察，GOGC／GOMEMLIMIT空字符串。构建exit0；临时脚本首次PS语法创建失败在执行前，不算产品／采样失败或全工具首遍。旧308340及诊断308160均核EXE停，后者WaitForExit后仅清base60,657,685 B，未留新formal窗口；末次tmp443,253 B／31文件＜128MiB、非连续峰值，Save0，详见计划结果。 |
+| 阶段 | 一次main-only构建exit0、PID286288四阶段自然allocs completed=true、7项离线后处理exit0；rate524288、profileError空，无强制GC／策略调整，定位首要重复复制热点。当前仅两维护收口，无产品修复或收益验收；本轮C连续文档例外完成，后续任务独立worktree。 |
+| 基线提交 | 本轮诊断buildsource11fec17dca5bbe4314822021349e3cf692c4f0cd，dirty仅两维护＋原?? nul；产品实现3a5f38113570a20e8c927878cc4fc7ab2bdedfca，正式已验253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3及ag自然16b源不改挂。旧GPU／afterGC／失败恢复保原source。 |
+| 允许的未提交改动 | 仅R86ah计划末实际结果与本表顶部；源码／接口／工具／测试／AGENTS／旧报告／新总计划正文不动，原?? nul保留；R86g（tmp/wt/r86g-ramp-budget）、R86h（tmp/wt/r86h-coverage-census）、R89h（tmp/wt/r89h-cpu-triage）、R83b（tmp/wt/r83b-cliff-ground）暂停旧worktree保持，不并入／清理。 |
+| 本批白名单 | C仅docs/R86ah-ALLOC-SPACE-PLAN.md末结果＋CONSTRUCTION-PLAN.md顶部两维护，完成冻结；不建额外报告，不改产品／接口／工具或第三方，不预填下一批实现／收益。 |
+| 下一步 | 已切用户新模式：最多3个GPT-6.1 Sol/max子代理在tmp独立worktree并行，优先forkTopology重复复制；其它两个热点先核消费者／所有权再实施，不预填收益或强改第三方。根只分派／性能测试／合并／及时清理已合并的新worktree，不继续代写产品维护；参考总计划／work72须核当前source，旧暂停worktree不动。 |
+| 禁做项 | C当前不Go／gofmt／编译／test／build／run／Git写／清理／派生／config任何读写stat或文件hash；不改产品／接口／GC策略／版本／AGENTS／旧报告／新总计划正文，不新production／CPU-race／GPU／FPS／新PNG／全仓／HTTP编辑Save／KKWE，不调GOGC／GOMEMLIMIT／MemProfileRate或强制GC，不动暂停旧worktree、第三方／gitlink／无关nul。 |
+| 待证假设 | loaded／reopened差的forkTopology flat3555.89MB／3550.18MB为采样加权分配，非驻留；list显示textures677.37MB／sources951.46MB／TextureRequests1.54GB，需真实消费者／所有权源审。profile最多滞后2GC、far writer112→113发生1GC，far混合帧／placements／相机，不作精确单次成本／泄漏／性能收益或native／GPU归因。 |
+| 最近验证 | 自然TotalAlloc三邻差10,670,491,536／10,163,439,608／933,983,184 B，profile NumGC empty1→1、loaded79→79、reopened109→109、far112→113；四profileError空。6 flat／cum＋1 fork list共7离线exit0；诊断加载13.329／12.328秒非生产速度。286288已核EXE停／WaitForExit，仅清base60,657,685 B；末次tmp896,202 B／42文件＜128MiB、非连续峰值，Save0，详见计划结果。 |
 
 ## 本次维护更正记录
 
