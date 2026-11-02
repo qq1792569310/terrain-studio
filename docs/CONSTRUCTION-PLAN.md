@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86am](R86am-MPQ-READ-PLAN.md#2026-11-03-定向正确性结果)冷崖纹理客户端读取缓冲已实现／定向自验且根paired bench通过，待实际归档合并及组合观察；D／R86an已合并清wt，B由R86al诊断收敛R86ao安装前owner idle，三源／两测试／7父已审授权施工、尚未验过。总体goal active，原图Save0，内存目标未达。 |
-| 版本 | 沿MAIN0.17.52；旧正式／自然实际69ade14保来源，旧PID309904已核EXE停／WaitForExit／精确清base60,657,685B，当前无formal窗口。D新产品已合，不冒旧图／画像为新source；C与后续组合尚无新production观察，不重启旧PID。 |
-| 阶段 | C完整6产品／2测试实现5450818、两包11父CPU-race首遍过，结果fd33952后仅本表／计划补根新bench原件并冻结。D产品d272653／结果a61b8bf、9父无子CPU-race均首遍PASS，21件46677B已实归档lanes/r86an、合并／无force清新wt及本轮go-work成功。B before诊断已完，R86ao三源／两测试／7父已授实施，非已验通过。 |
-| 基线提交 | C基线172414ce85add96487718dea06ccbba46c92ba9b、计划0f889d3、实现／正确性actualsource54508184f2356a0adf3eb04a9e617dabe46ad1c5、执行时clean。D实际d272653；旧WarmClone before3640941仅计划69ade等价＋单bench overlay，不重标。B四phase before基于未合C/D产品的69ade等价source，actualsource保其build原件，旧正式／自然69ade及早期结果均不改挂。 |
-| 允许的未提交改动 | 当前C仅独立tmp/wt/r86am-mpq-read内docs/R86am-MPQ-READ-PLAN.md结果及本表；产品／测试已冻结。13件显式原件待根实际复制至tmp/r86al-residency-20261103/lanes/r86am后串行合并、核祖先清该新wt；主树／他人／旧暂停wt／原??nul不动。 |
-| 本批白名单 | C完成gamedata/gamedata.go＋sceneimport/{special_resources,cliff_resources,cliff_textures,cliff_universe,special_universe}.go；new gamedata/buffer_read_test.go及原special_universe_test.go。仅具体Client、私有prewarmBase普通cliff客户端raw复用，map／sidecar／普通model／ground编码源和热编辑排除，不改render／nativehost／app效果链。现只两维护收口。 |
-| 下一步 | 根归档／审合C，paired bench已实际完成，待B完整交付后统一必要原图／自然证据，不复跑本lane正确性矩阵。B按已授R86ao同代bootstrap scope未ready复用现≤16ms可提前wake idle，只含已定位入口，不扩大到全loading sleep／FW／跳有效drawings；不额外扩矩阵。 |
-| 禁做项 | C冻结后不继续Go／gofmt／测试／bench／产品run／采样／清理／派生／主树写；config任何read／stat／写和文件hash禁。Go已沿full-off、原TEST／GOCACHE及-modfile只读Kaiju pin，不新cache；不跨Open缓存、不削资源域／预算常量／来源、不把工作搬到编辑／Undo／Save，不动第三方／gitlink／版本／旧暂停wt。 |
-| 待证假设 | 当前69ade既有cold ReadBuffer约1.09GB、cliff texture约0.90GB是累计分配；C只求减少该周转，scratch真实cap作为临时workspace完整入账，不称旧Remaining阈值逐值不变或Private净省。far inuse ReadBuffer64.37MB含采样／未回收和2GC滞后，map／BLP编码源强持保留；驻留／泄漏／native-GPU分域未由此证实。新加载／内存／视觉收益待根测量，保既有组合。 |
-| 最近验证 | C 8Go唯一full-off gofmt exit0；每模式两包11父55含父PASS（3／4＋8／51），首遍exit0零FAIL／SKIP／DATA RACE及修复，真实MPQ reuse／增长失败父账／scope释放／map-sidecar-ground隔离确达。根5450818＋两维护dirty下paired真实256KiB bench首遍exit0，中位266310→181697ns、262347→200B/op、12→11allocs，只证该机制，非cold／Private收益。D WarmClone bench新省6272B／391allocs、时延区间重叠。B四phase/APIledger replay completed、issues0／pendingFree0，310976已核EXE停／WaitForExit／精确清ownbase；loaded99571capt／99565empty、pending406／beforeInstall404不逐轮强归因。旧受阻GoWork不重试。 |
+| 轮次 | [R86al组合限定检查点](ACCEPTANCE-R86al-RENDER-PERF.md)已收齐：C／R86am、D／R86an、B／R86ao及轮内loading广播门修复已验证／归档／合并；加载和无效capture样本改善，Private／稳态／编辑时延未全面达标，总体goal active，原图Save0。 |
+| 版本 | 沿MAIN0.17.52。最终production actualsource fb6a5b02012b28a8914e8463443c2d9f653b0bae，readytrue／exit0，PID284776及只读base保运行；source前后仅??nul、productDiff0，不称全工作区clean。150e的冷开／PNG／诊断保其实际source，旧69ade等不重挂。 |
+| 阶段 | 各组件CPU-race首遍过：C actual5450818各11父55含父；D d272653各9父0子；B f50fbf6各7主46子，四命令exit0；修复371f01b仅app4父各4主43子、两命令exit0，未重nativehost／GPU。三lane产品及B诊断／修复wt均已合即清；当前只两维护独立提交待根审合／清docwt。 |
+| 基线提交 | 组合首轮150e29601b524916751280a5325c60a2eda01ae3实际完成诊断／正式冷重远图，最终修复371f01b／结果13d146f合至fb6，仅加loading=false不广播门并重建／复验HTTP编辑。before f604f52＋11映射、prepare3640941产品69ade等价；C correctness5450818 clean、paired bench同源＋两维护dirty；D before364＋唯一overlay／afterd272 clean，来源分别保持。 |
+| 允许的未提交改动 | 仅独立tmp/wt/r86al-acceptance-doc内新docs/ACCEPTANCE-R86al-RENDER-PERF.md及本表，中文两维护检查点；根审定后正常合并／清本docwt。旧开发wt已清禁写，主树／他人／暂停旧wt／原??nul保持。 |
+| 本批白名单 | C此刻只两维护，不改产品／测试／计划／接口／规则／工具／旧报告。C13件147002B、D21件46677B、B原12件131786B、修复10件119220B及before26件／after31件冻结工具均已实际归档。B原清单自身漏存，root-derived索引非原清单，不称13件完整归档，不因此重测正确性。 |
+| 下一步 | 根审合当前检查点后，优先定位实际稳态／编辑帧准备和提交CPU瓶颈，继续核Private驻留；不无限复测、不把功能成功当编辑性能已闭合。FW固定235MB仅只读分类，未授初始化改动；无下一接口／产品授权，保持既有组合及其它暂停范围。 |
+| 禁做项 | C不Go／gofmt／test／bench／build／产品run／采样／清理／派生或主树写；config任何read／stat／写和文件hash禁。不跨Open缓存、不削资源域／预算常量／来源、不把工作搬到编辑／Undo／Save；不动第三方／gitlink／版本／暂停旧wt。3处Go buildwork残留保留，不Force或重试旧受阻目录。 |
+| 待证假设 | 诊断loaded／reopen TotalAlloc邻差6.020／5.981GB→3.634／3.777GB为周转，after Private点反高；固定scene外API235,216,256B不变，不与GoSys／Private相加成resident，不称235MB可等量释放或泄漏已证。正式150e Private1,493,884,928对旧1,554,010,112B为不同时点，尚未证整体内存达标。九笔编辑虽功能全过，Job UTC presented中位仍偏高，普通广播并非已证原因。 |
+| 最近验证 | 150e before／after四phase及回放首遍完成、issues0；loaded capture99571／empty99565→553／547（有效6，wait157／event1／timeout156），reopen94213／94210→553／548（有效5，158／1／157），不把总差逐轮强归因。150e正式cold12.219／reopen10.359／install6.750s，根看cold／far整体无明显变化，非稳定A/B。三源各3笔同输入HTTP均四新帧／9点／Undo49×7B恢复；stamp Job UTC presented中位69ade .626908、150e .704170、fb6 .712274s，性能未完整闭合。本轮7处buildwork NoForce清成功、另3处仍留；tmp末79,236,337B／459files＜128MiB非连续峰，含最终formal base。 |
 
 ## 本次维护更正记录
 
