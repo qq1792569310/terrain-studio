@@ -38,3 +38,11 @@ R9既有子在special_pathing_test.go:198要求Touched失败；根以旧a24a6b3�
 根必要扩A测试白名单至`internal/editdoc/special_pathing_test.go`，仅原R9该子将Touched期望改为此未绑定M夹具的不触碰，并中文注明证明范围；far／dirty／revision／UndoRedo及全部WPM期望保持。产品／API／INTERFACES／D02不改，原计划正文不重写。
 
 必要测试修复已完成，根按R2／R9两个完整父CPU／race保留复验原件，原6父通过保3a5f381来源；复验详细结果留最终三维护统一收口，不把首轮失败改写为整8父首遍通过。当前待根保存修复检查点后构建／观察，其余范围沿原计划；C仅追加本节与当前表，不碰测试或执行Go／测试／产品工具。
+
+## 2026-11-03最终限定验收
+
+产品来源`3a5f38113570a20e8c927878cc4fc7ab2bdedfca`无产品修复，必要两测试修复及维护保存`253bec1a2e3b0be7a83f1ace0f79c7b984dc85a3`；两构建／诊断／正式actualsource为253bec1。CPU／race按名称组合最新各8父49含父PASS，无最新FAIL／SKIP／DATA RACE：6父保r0，R2／R9为3a5＋两测试输入M的r1，首轮exit1与旧baseline原件保留，不冒整8同次／首遍通过。
+
+两构建exit0且production ready=true；reopen profile8.42秒／9.93 CPU秒，BindPathingRules0.83／point0.48对原1.97／1.38，inclusive不相加、不作独占wall或稳定A-B结论。旧allowed已并入flags，不按旧名消失推0调用；诊断核EXE停、WaitForExit后精确清本轮base再正式，三项后处理有效。
+
+正式cold14.782／reopen12.828／install8.734秒，三PNG／根看cold-far整体保持、模型统计同前，Busy429、Save0、PID308340可见；自然Private1,463,209,984 B基本持平，未证内存改善。末次tmp63,984,040 B／130文件＜128MiB、非连续峰值；来源组合、Native Record→Apply未知位与Stage成功读边界及未验范围见[限定验收](ACCEPTANCE-R86af-PATHING-FLAGS-REUSE.md)。本次仅三维护，产品／测试／合同／旧报告保持，goal仍active，后续授权见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
