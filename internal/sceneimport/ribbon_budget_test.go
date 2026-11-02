@@ -47,7 +47,8 @@ type r16Credit struct {
 func (c *r16Credit) Set(v ModelPreparationCost) error {
 	if c.rejectEncodedTransfer && len(c.events) != 0 {
 		previous := c.events[len(c.events)-1]
-		if previous.EncodedBytes != 0 && v.EncodedBytes == 0 && v.WorkspaceBytes > previous.WorkspaceBytes {
+		// 模型源lease在完整装配返回才退，纹理移交仅减少自身编码额度。
+		if v.EncodedBytes < previous.EncodedBytes && v.WorkspaceBytes > previous.WorkspaceBytes {
 			c.transferRejects++
 			return &ModelPreparationBudgetError{"测试拒绝真实编码移交", v.WorkspaceBytes, previous.WorkspaceBytes}
 		}
