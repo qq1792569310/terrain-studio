@@ -400,13 +400,40 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 	}
 	draws := nativeExecutables(f)
 	limit := r.modelStorageLimit()
-	var blobs [][]byte
-	var total uint64
 	// 使用该帧冻结的视图投影，只在实际提交主网格时剔除屏外盒。
 	var vp [16]float32
 	for i := range vp {
 		vp[i] = math.Float32frombits(binary.LittleEndian.Uint32(f.uniform[i*4:]))
 	}
+	// 原序保留效果与可见网格，并预得每片完整大小；越界仍在原消费位置报错。
+	var blobSizes []uint64
+	var plannedTotal uint64
+	kept := 0
+	for i, draw := range draws {
+		mesh := draw.ribbon == nil && draw.pre2 == nil && draw.water == nil
+		if mesh && !visible(draw.geo.box, vp) {
+			continue
+		}
+		if kept != i {
+			draws[kept] = draw
+		}
+		kept++
+		if !mesh {
+			continue
+		}
+		bytes := uint64(len(draw.geo.groups))*48 + 144
+		if bytes > limit || plannedTotal > modelPacketByteLimit-bytes {
+			break
+		}
+		if len(blobSizes) == 0 || blobSizes[len(blobSizes)-1]+bytes > limit {
+			blobSizes = append(blobSizes, 0)
+		}
+		blobSizes[len(blobSizes)-1] += bytes
+		plannedTotal += bytes
+	}
+	draws = draws[:kept]
+	var blobs [][]byte
+	var total uint64
 	for _, draw := range draws {
 		if draw.ribbon != nil {
 			if err := r.appendRibbonRuns(pass, page, draw.ribbon); err != nil {
@@ -427,9 +454,6 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 			continue
 		}
 		g, d := draw.geo, draw.layer
-		if !visible(g.box, vp) {
-			continue
-		}
 		bytes := uint64(len(g.groups))*48 + 144
 		if bytes > limit || total > modelPacketByteLimit-bytes {
 			return nil, fmt.Errorf("%w：模型完整冻结页超过有界容量", ErrUnsupported)
@@ -451,7 +475,7 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		blob = appendMatrix48(blob, d.matrix[1])
 		blobs[index] = blob
 		total += bytes
-		storage, err := r.ensureModelStorage(page, index, limit)
+		storage, err := r.ensureModelStorage(page, index, blobSizes[index])
 		if err != nil {
 			return nil, err
 		}
