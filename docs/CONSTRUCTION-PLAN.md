@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R93 Scene深度精度修复计划](R93-DEPTH-PRECISION-PLAN.md)根已审定，B整批实施／待根集中验收；继续修具体渲染错误，再补可见种类覆盖，性能仅穿插，整体目标继续进行。 |
-| 版本 | 0.17.52，正式actualsourceb009a03967b877f847ced0ed81a303b9e1aa6df8，readytrue／exit0／source preserved，22556160B；FW7bcb／libs14ec不变。PID324400及原图只读base保留，Save0，维护不替代EXE。 |
-| 阶段 | 正式Scene仍请求D16；同冻结冰岛机位／simulation只改Near16→256后横块及塔底异常消失，只承诊断条件。B实施buildView改D32Sfloat、Near及全部材质／排序策略保持，待根CPU和D32产品新帧。 |
-| 基线提交 | 本计划基线93718b8；实际产品仍b009。[R92f已验报告](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)及各历史验证保原来源，不重挂维护HEAD。 |
-| 允许的未提交改动 | C仅提交四文档：新R93计划、本表顶部、INTERFACES与D-01当前目标格式段；C不产品／不Go。B独立wt按已授白名单施工；原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 产品仅resources.go；新depth_precision_r93_test.go及计划逐件列出的28既有GPU执行文件；新test就近复用recorder，不改renderer_test.go。C四文档。B已获整批授权，旧JSON oracle／gold／expected pixels／报告封存。 |
-| 下一步 | B交完整实现后根集中三CPU父、正式构建与冰岛／绿平台／石平台＋默认距离1650／俯角56°／Near1近景四新capture／PNG，不承FitCamera／Navigate的GUI验收。新产品成功后再退旧正式；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不阻塞其它可见建设。 |
-| 禁做项 | 不改Near／矩阵／材质depth／排序／作者几何与重复摆放，不改FW／pins／版本／GC；不race／旧大GPU矩阵／全仓／独立性能／保存冷开矩阵。根scratch128MiB、C16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
-| 待证假设 | Near唯一变量诊断不是D32通过；四源摘要不锁绿台真实来源，D09Z两笔作者摆放不等于错误。原Game申请D16事实保持，本产品32位选择不冒原机物理精度或逐像素正确，D041仍未决。 |
-| 最近验证 | R93仅已有Near控制实图和根四固定模型源读取build／read0，未CPU或D32产品新帧。[R92f](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)最终8父23子／31PASS及实际两provider贡献、原图右下保持各源；正式PID324400保留。 |
+| 轮次 | [R93 Scene深度精度限定验收](ACCEPTANCE-R93-DEPTH-PRECISION.md)第二检查点：三CPU父／构建／原图四新帧及清理交接已形成；继续修具体渲染错误，再补可见种类覆盖，性能仅穿插，整体目标继续进行。 |
+| 版本 | 0.17.52，正式actualsource3f3a4328a1f371e492e6378f97b049ec5ecbea93，readytrue／exit0，22556160B；build.source.preserved与runtimePackage.sourcePreserved均true，FW7bcb／libs14ec不变。新PID324044及只读base保留，已恢复宽机位Near16／camera6和播放，error空、Save0；维护不替代EXE。 |
+| 阶段 | 共同Scene改D32Sfloat、Near及全部材质／排序策略保持；冰岛宽横块消失、塔底正常，绿台与台阶连续、石台米黄边带恢复，默认1650／56°／Near1近景可见。只承本场静态表面，D041仍在。 |
+| 基线提交 | 计划基线93718b8、B实现9e3814集成为实际3f3a432；旧D16 baseline仍保b009来源。[R92f已验报告](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)及各历史验证不重挂维护HEAD。 |
+| 允许的未提交改动 | 当前仅C验收报告与本表顶部／索引两件；不产品／Go／额外验证，旧计划／合同／报告冻结。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 已验实现为resources.go、新depth_precision_r93_test.go及28旧GPU执行适配，共30Go；renderer_test.go未动。现维护仅两文档，旧JSON oracle／gold／expected pixels／报告保原。 |
+| 下一步 | 保存本限定检查点后继续具体渲染消费者与可见错误，D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不作全局前置，不恢复独立性能深挖。 |
+| 禁做项 | 不改Near／矩阵／材质depth／排序／作者几何与重复摆放，不改FW／pins／版本／GC；本轮未race／旧大GPU矩阵／全仓／独立性能／保存冷开矩阵。根scratch128MiB、C16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
+| 待证假设 | 新旧动画相位未对齐，不作原机／逐像素配对；四源摘要不锁绿台真实来源，D09Z两笔作者摆放不等于错误。原Game申请D16事实保持；D32多约5.71MiB仅格式估算，不冒实测VRAM／内存或性能收益。 |
+| 最近验证 | CPU首次3父0子／3PASS、0fail／skip、exit0；正式构建同3f3a432。原图四capture完成且根亲看，Save0；28旧GPU只承当前类型编译。旧324400核EXE Kill／Wait及唯一oldbase清，4新GoWork一次无Force／重试清成功，旧6不动；本维护wt合后根处理。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R93／0.17.52：[Scene深度精度限定验收](ACCEPTANCE-R93-DEPTH-PRECISION.md)，实际source3f3a432；共同Scene请求D32Sfloat，三CPU父首次3PASS。原图冰岛／绿平台／长石台／Near1近景四完成新帧及根目视，Save0；[计划](R93-DEPTH-PRECISION-PLAN.md)，旧D16原生事实与封存oracle保留，不冒GPU大矩阵或性能收益。
 
 R92f／0.17.52：[Game无网格可视提供者限定验收](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)，正式actualsourceb009a039；CPU旧六父f1ea／app父145／render父b009整父替换8父23子31PASS，首轮夹具及真实Open暖报价失败原件保留。普通纯LIGHT／UBR同冻结MPQ前后真实贡献、原图一机位Save0；[计划](R92f-VISUAL-PROVIDER-PLAN.md)，其它生成场景按CPU分层。
 
