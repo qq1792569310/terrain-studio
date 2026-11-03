@@ -163,7 +163,14 @@ func TestR96RecoverRequiredStickyUntilReplacement(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					return R11TestBridge(t, change)
+					// 沿R18高度夹具：作者Apply只置pending，真实几何构造属于后续维护Apply。
+					if err = r.Apply(R11TestBridge(t, change)); err != nil {
+						t.Fatal(err)
+					}
+					if r.TerrainScopeReady() || r.Status().AppliedRevision != change.Revision {
+						t.Fatal("高度作者事务没有保留正常维护前态")
+					}
+					return R11TestBridge(t, R11TestPlanMaintenance(t, doc, r, nil))
 				}
 			} else {
 				r, resources = testRenderer(t, 17)
@@ -207,6 +214,14 @@ func TestR96RecoverRequiredStickyUntilReplacement(t *testing.T) {
 				}
 			} else if err != nil || r.Status().AppliedRevision != delta.Revision || r.scene.revision != delta.Revision {
 				t.Fatal("合法候选未到成功尾", err)
+			}
+			if name == "调度Apply成功" {
+				// 维护不伪造作者版本增长，以回调前冻结的同体Plan核真实执行提交。
+				wantSchedule := delta.TerrainPlan.Info().AfterSchedule
+				gotSchedule := r.TerrainState().ScheduleInfo()
+				if gotSchedule.Order != wantSchedule.Order || gotSchedule.Key != wantSchedule.Key || r.TerrainState().Info().GroundStamp != delta.TerrainPlan.AfterSurface().Info().GroundStamp || !r.TerrainScopeReady() {
+					t.Fatal("维护Apply未提交冻结的执行根与当前scope")
+				}
 			}
 			assertFatal := func(stage string) {
 				t.Helper()
