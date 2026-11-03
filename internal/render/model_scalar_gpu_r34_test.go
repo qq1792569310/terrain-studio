@@ -99,9 +99,9 @@ func (s *r34ScalarGPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]re
 		if err != nil {
 			s.t.Fatal(err)
 		}
-		support := s.owner.FormatSupport(gpu_types.FormatD16Unorm)
-		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
-			s.t.Fatal("R34实际D16/UNORM能力或target错误", desc, support)
+		support := s.owner.FormatSupport(gpu_types.FormatD32Sfloat)
+		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
+			s.t.Fatal("R34实际RGBA8/D32能力或target错误", desc, support)
 		}
 		color, err := s.owner.TargetColor(p.PresentTarget, 0)
 		if err != nil {
@@ -284,6 +284,7 @@ func TestR34GameScalarAppearanceGPU(t *testing.T) {
 		t.Fatal("R34独立oracle形状错误", err)
 	}
 	e := oracle.Expected
+	// D16保已封oracle的历史元信息，当前实际D32目标由observer另核。
 	if oracle.Target.Width != 512 || oracle.Target.Height != 512 || oracle.Target.Scenes != 1 || oracle.Target.ImageCopies != 1 || oracle.Target.PNGs != 1 || oracle.Target.Format != "FormatR8g8b8a8Unorm" || oracle.Target.DepthFormat != "FormatD16Unorm" || e.SampledInstances != 4 || e.VisibleGeosets != 3 || e.GroundRuns != 4 || e.ModelRuns != 3 || e.AllRuns != 7 || e.CheckedPixels != 324 || e.SourceUVBytes != 96 || e.DefaultUVBytes != 0 || e.DefaultUVBuffers != 0 || e.Tolerance != 0 || e.Queue20.Collected != 0 || e.Queue20.Accepted != 0 || e.Queue20.Truncated != 0 || e.Queue24.Collected != 3 || e.Queue24.Accepted != 3 || e.Queue24.Truncated != 0 {
 		t.Fatal("R34事前冻结规模不符")
 	}

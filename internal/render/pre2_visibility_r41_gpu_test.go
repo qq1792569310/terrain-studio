@@ -48,7 +48,7 @@ func (o *r41GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 		if e != nil {
 			o.t.Fatal(e)
 		}
-		if !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Colors[0].Clear != ([4]float32{0, 0, 0, 1}) || desc.Colors[0].LoadOp != gpu_types.AttachmentLoadOpClear {
+		if !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Colors[0].Clear != ([4]float32{0, 0, 0, 1}) || desc.Colors[0].LoadOp != gpu_types.AttachmentLoadOpClear {
 			o.t.Fatal("R41实际有限黑背景/UNORM/深度附件错误", desc)
 		}
 		color, e := o.owner.TargetColor(p.PresentTarget, 0)

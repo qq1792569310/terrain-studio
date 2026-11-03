@@ -129,9 +129,9 @@ func (s *r33StandObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]render
 		if err != nil {
 			s.t.Fatal(err)
 		}
-		support := s.owner.FormatSupport(gpu_types.FormatD16Unorm)
-		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
-			s.t.Fatal("R33实际512 RGBA/D16目标或能力错误", desc, support)
+		support := s.owner.FormatSupport(gpu_types.FormatD32Sfloat)
+		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
+			s.t.Fatal("R33实际512 RGBA/D32目标或能力错误", desc, support)
 		}
 		color, err := s.owner.TargetColor(p.PresentTarget, 0)
 		if err != nil {
@@ -341,6 +341,7 @@ func TestR33GameStandSelectionGPU(t *testing.T) {
 	if err = json.Unmarshal(oracleBody, &oracle); err != nil || oracle.SchemaVersion != 1 || !oracle.Frozen || len(oracle.Cases) != 2 || len(oracle.Textures) != 2 {
 		t.Fatal("R33独立oracle形状错误", err)
 	}
+	// D16保已封oracle的历史元信息，当前实际D32目标由observer另核。
 	if oracle.Target.Width != 512 || oracle.Target.Height != 512 || oracle.Target.Scenes != 1 || oracle.Target.ImageCopies != 1 || oracle.Target.PNGs != 1 || oracle.Target.Format != "FormatR8g8b8a8Unorm" || oracle.Target.DepthFormat != "FormatD16Unorm" || oracle.Expected.SampledInstances != 2 || oracle.Expected.VisibleGeosets != 2 || oracle.Expected.GroundRuns != 4 || oracle.Expected.ModelRuns != 4 || oracle.Expected.AllRuns != 8 || oracle.Expected.CheckedPixels != 162 || oracle.Expected.DefaultUVBytes != 0 || oracle.Expected.SourceUVBytes != 24 || oracle.Expected.DefaultUVBuffers != 0 || oracle.Expected.Tolerance != 0 || oracle.Expected.Queue20.Collected != 0 || oracle.Expected.Queue20.Accepted != 0 || oracle.Expected.Queue20.Truncated != 0 || oracle.Expected.Queue24.Collected != 2 || oracle.Expected.Queue24.Accepted != 2 || oracle.Expected.Queue24.Truncated != 0 {
 		t.Fatal("R33字面规模与A事前冻结不符")
 	}

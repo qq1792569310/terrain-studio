@@ -97,8 +97,8 @@ func (r *Renderer) buildView(v ViewState, epoch uint64) (out *viewGPU, err error
 			err = errors.Join(err, r.retire(candidate.refs))
 		}
 	}()
-	// Game 1.27 D3D9的0x6F0EC6B0在创建与Reset均申请D16；不推定原驱动物理精度。
-	depth := rendering.SceneAttachmentDesc{Format: gpu_types.FormatD16Unorm, LoadOp: gpu_types.AttachmentLoadOpClear, StoreOp: gpu_types.AttachmentStoreOpStore, InitialLayout: gpu_types.ImageLayoutUndefined, FinalLayout: gpu_types.ImageLayoutDepthStencilAttachmentOptimal, ClearDepth: 1}
+	// Game 1.27 D3D9的0x6F0EC6B0创建与Reset申请D16；V3为自有透视机位选择D32，不推定原驱动物理精度。
+	depth := rendering.SceneAttachmentDesc{Format: gpu_types.FormatD32Sfloat, LoadOp: gpu_types.AttachmentLoadOpClear, StoreOp: gpu_types.AttachmentStoreOpStore, InitialLayout: gpu_types.ImageLayoutUndefined, FinalLayout: gpu_types.ImageLayoutDepthStencilAttachmentOptimal, ClearDepth: 1}
 	out.target, err = r.resources.CreateTarget(rendering.SceneTargetDesc{Width: v.Width, Height: v.Height, Epoch: epoch, PerFlight: true, Colors: []rendering.SceneAttachmentDesc{{Format: gpu_types.FormatR8g8b8a8Unorm, LoadOp: gpu_types.AttachmentLoadOpClear, StoreOp: gpu_types.AttachmentStoreOpStore, InitialLayout: gpu_types.ImageLayoutUndefined, FinalLayout: gpu_types.ImageLayoutColorAttachmentOptimal, Sampled: true, Blend: true, Clear: v.Clear}}, Depth: &depth})
 	if err != nil {
 		return nil, err

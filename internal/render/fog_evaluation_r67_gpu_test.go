@@ -39,7 +39,7 @@ func (o *r67GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 			o.t.Fatal("R67实际pass与present目标不同")
 		}
 		desc, e := o.owner.TargetDescription(p.PresentTarget)
-		if e != nil || !desc.PerFlight || desc.Width != 1024 || desc.Height != 256 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm {
+		if e != nil || !desc.PerFlight || desc.Width != 1024 || desc.Height != 256 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm {
 			o.t.Fatal("R67实际颜色／深度附件不同", e, desc)
 		}
 		color, e := o.owner.TargetColor(p.PresentTarget, 0)
