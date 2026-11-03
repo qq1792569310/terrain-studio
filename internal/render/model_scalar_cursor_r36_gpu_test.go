@@ -106,9 +106,9 @@ func (s *r36ScalarGPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]re
 		if err != nil {
 			s.t.Fatal(err)
 		}
-		support := s.owner.FormatSupport(gpu_types.FormatD16Unorm)
-		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
-			s.t.Fatal("R36实际D16/UNORM能力或target错误", desc, support)
+		support := s.owner.FormatSupport(gpu_types.FormatD32Sfloat)
+		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
+			s.t.Fatal("R36实际RGBA8/D32能力或target错误", desc, support)
 		}
 		color, err := s.owner.TargetColor(p.PresentTarget, 0)
 		if err != nil {
@@ -333,6 +333,7 @@ func TestR36LocalScalarHistoryGPU(t *testing.T) {
 		t.Fatal("R36独立oracle形状错误", err)
 	}
 	e := oracle.Expected
+	// D16保已封oracle的历史元信息，当前实际D32目标由observer另核。
 	if e.TestMains != 1 || e.TestSubtests != 0 || e.Scenes != 1 || e.RGBACopies != 1 || e.Width != 512 || e.Height != 512 || e.ControlPixels != 162 || e.Tolerance != 0 || e.Queue20Collected != 0 || e.Queue20Accepted != 0 || e.Queue20Truncated != 0 || e.Queue24Collected != 2 || e.Queue24Accepted != 2 || e.Queue24Truncated != 0 || e.GroundRuns != 4 || e.ModelRuns != 2 || e.Runs != 6 || e.SourceUVBytes != 24 || e.DefaultUVBytes != 0 || e.DepthFormat != "D16Unorm" || !e.Present {
 		t.Fatal("R36事前冻结规模不符")
 	}

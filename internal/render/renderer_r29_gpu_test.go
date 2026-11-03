@@ -49,8 +49,8 @@ func (s *r29UVObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]rendering
 		if err != nil {
 			s.t.Fatal(err)
 		}
-		if !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm {
-			s.t.Fatal("R29实际目标不是冻结512 RGBA/D16", desc)
+		if !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat {
+			s.t.Fatal("R29当前实际目标不是512 RGBA/D32", desc)
 		}
 		color, err := s.owner.TargetColor(p.PresentTarget, 0)
 		if err != nil || !color.Valid() {

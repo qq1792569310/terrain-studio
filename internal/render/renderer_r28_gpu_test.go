@@ -51,9 +51,9 @@ func (s *r28DepthObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]render
 		if err != nil {
 			s.t.Fatal("R28实际target描述不可读", err)
 		}
-		support := s.owner.FormatSupport(gpu_types.FormatD16Unorm)
-		if !support.DepthAttachment || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm {
-			s.t.Fatal("R28真实target、D16能力或附件合同不符", target, desc, support)
+		support := s.owner.FormatSupport(gpu_types.FormatD32Sfloat)
+		if !support.DepthAttachment || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != p.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm {
+			s.t.Fatal("R28真实target、D32能力或附件合同不符", target, desc, support)
 		}
 		color, err := s.owner.TargetColor(target, 0)
 		if err != nil {
@@ -173,7 +173,8 @@ func TestR28NativeDepthTargetGPU(t *testing.T) {
 	})
 	observer := &r28DepthObserver{r3GPUObserver: &r3GPUObserver{h: h, frames: map[rendering.SceneFrameIdentity]*r3GPUObserved{}, packets: map[rendering.SceneFrameIdentity]rendering.SceneFramePacket{}}, t: t, owner: owner, observations: map[rendering.SceneFrameIdentity]r28DepthObservation{}, scenes: map[uint64]bool{}}
 	h.host.SetSceneFrameSource(observer)
-	capture := h.capture(t, "R28唯一D16共同target读回")
+	// R28原输入与控点保持历史来源，当前执行单独核D32共同目标。
+	capture := h.capture(t, "R28唯一D32共同target读回")
 	observer.verify(t, capture)
 	identity := r3GPUIdentity(capture.Receipt.Identity)
 	observation, ok := observer.observations[identity]
@@ -256,5 +257,5 @@ func TestR28NativeDepthTargetGPU(t *testing.T) {
 	if writeErr != nil || closeErr != nil {
 		t.Fatal("R28真实回执写入失败", writeErr, closeErr)
 	}
-	t.Logf("actualGPUExecuted=true；单场景单RGBA图像copy，D16请求/同源target/前后硬色通过=%t；近格=%s", passed, controls[0].Classification)
+	t.Logf("actualGPUExecuted=true；单场景单RGBA图像copy，D32请求/同源target/前后硬色通过=%t；近格=%s", passed, controls[0].Classification)
 }

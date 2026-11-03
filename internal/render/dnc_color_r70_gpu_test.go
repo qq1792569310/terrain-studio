@@ -48,9 +48,9 @@ func (o *r70GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 		desc, err := o.owner.TargetDescription(packet.PresentTarget)
 		if err != nil || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != packet.Identity.ViewEpoch ||
 			len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm ||
-			desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 ||
+			desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 ||
 			desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
-			o.t.Fatal("R70真实RGBA/D16目标不符", desc, err)
+			o.t.Fatal("R70真实RGBA/D32目标不符", desc, err)
 		}
 		color, err := o.owner.TargetColor(packet.PresentTarget, 0)
 		if err != nil || !color.Valid() {

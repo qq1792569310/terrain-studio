@@ -51,9 +51,9 @@ func (o *r69GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 		if err != nil {
 			o.t.Fatal(err)
 		}
-		support := o.owner.FormatSupport(gpu_types.FormatD16Unorm)
-		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != packet.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
-			o.t.Fatal("R69真实RGBA/D16目标不符", desc, support)
+		support := o.owner.FormatSupport(gpu_types.FormatD32Sfloat)
+		if !support.DepthAttachment || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Epoch != packet.Identity.ViewEpoch || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore {
+			o.t.Fatal("R69真实RGBA/D32目标不符", desc, support)
 		}
 		color, err := o.owner.TargetColor(packet.PresentTarget, 0)
 		if err != nil || !color.Valid() {

@@ -43,7 +43,7 @@ func (o *r63GPUObserver) CaptureSceneFrame(frame engine.RenderFrame) ([]renderin
 			o.t.Fatal("R63实际pass和present目标不同")
 		}
 		desc, e := o.owner.TargetDescription(packet.PresentTarget)
-		if e != nil || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD16Unorm || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Colors[0].LoadOp != gpu_types.AttachmentLoadOpClear || desc.Colors[0].Clear != ([4]float32{0, 0, 0, 1}) {
+		if e != nil || !desc.PerFlight || desc.Width != 512 || desc.Height != 512 || desc.Depth == nil || desc.Depth.Format != gpu_types.FormatD32Sfloat || desc.Depth.ClearDepth != 1 || desc.Depth.LoadOp != gpu_types.AttachmentLoadOpClear || desc.Depth.StoreOp != gpu_types.AttachmentStoreOpStore || len(desc.Colors) != 1 || desc.Colors[0].Format != gpu_types.FormatR8g8b8a8Unorm || desc.Colors[0].LoadOp != gpu_types.AttachmentLoadOpClear || desc.Colors[0].Clear != ([4]float32{0, 0, 0, 1}) {
 			o.t.Fatal("R63实际颜色／深度附件不同", e, desc)
 		}
 		color, e := o.owner.TargetColor(packet.PresentTarget, 0)
