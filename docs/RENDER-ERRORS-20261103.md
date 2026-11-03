@@ -42,3 +42,11 @@
 [指定V2线索与当前V3链复核](../tmp/r92-slk-format-20261103/lanes/d041-v2-cull/source-closure-r0.md)已静态排除同因：V2指定修复针对renderer XZY bounds再次换轴；当前V3主GEOS同帧renderer box直接乘冻结VP，顶点与盒对应同一P·G·p，没有该重复XZY路径，地形native bounds也沿匹配的逆变换／筛选链。
 
 D041已有实际run证据，本次静态排除不等全部剔除／深度或原机像素通过，未独立反汇编SPV，也没有产品改动。D041与用户参考的可见差异仍保未决；不因此新增cull变体、改NoDepthTest／priority或隐藏对象，不重写旧形成时证据。
+
+## 2026-11-03 D041上传前输入与原生球测试增量
+
+[实际输入对照](../tmp/r92d-spn-prem-20261103/d041-input-review-r0.json)来自source96ffb83＋ignored overlay／productBase1b3，非R92d正式e0a；同Doc5df30acab6f09f408502fead734837d8、textureKey6e428434…efa634关联selection／upload／capture。所选地图`TerrainCopy/038e33308d099eaa5f810703.blp`、flags2／source0、9级mip、15个RGBA采样点及纹理选项与事前expected全等，differences[]，根看同机位黑块仍在。只排上传前CPU输入候选，不冒GPU读回或native像素。
+
+[已交研究精确检索](../tmp/r92d-spn-prem-20261103/lanes/research-leaf/closure-r0.md)修正旧“137EF0仅拾取”概括过窄：已有到0D2060的六平面球测试、Sprite／CSpawn更新路径；尚未闭到D041普通实例最终draw资格。KKWE566480已有前段与完整566440有效scale helper，仍缺尾段及cached bounds writer；不把静态球测试、scale函数或SEQS声明候选写成真实cull修复。
+
+后续只列[三项精确原生需求](D041-NATIVE-VISIBILITY-REQUEST.md)：参考帧实际提交／最后拒绝门，137EF0结构+32／+52／+56来源及普通draw连接，566480尾与cached bounds生产者。已查研究Git23b31900与散落facts，不重索整套深度／priority／时钟或原机预检；新一手事实由用户取得，代理不跑原PE。D041保持未决，不阻塞其他可见覆盖建设。

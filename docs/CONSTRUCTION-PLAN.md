@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92d SPN内PREM展开](R92d-SPN-PREM-PLAN.md)完整实现待根验。R92c及旧限定结果保持，继续补真实可见覆盖；性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
-| 版本 | 沿0.17.52，正式actualsource1b3ce1ad017d12120dc76a4cd85aef3ab22dd8e5，readytrue／exit0；FW7bcb／libs14ec不变。旧21a及其他构建保原来源，维护HEAD不替代EXE。 |
-| 阶段 | 根已审定七件整批实现：SPN补PREM准入，原visit就近提为同premFrame方法，SPN本帧pose后续池并同步派生；R84真实冷闭包与新纯／混时间线回归已落地，五Go唯一一次full-off格式退出0。CPU／正式构建／实际粒子新帧尚待根执行。 |
-| 基线提交 | own r92d-coverage-review基线96ffb83；实际已验CPU／正式EXE／r1双面Ribbon新帧仍按1b3，不挂计划维护HEAD。旧结果与失败原件保原来源。 |
-| 允许的未提交改动 | C仅在own wt保存R92d已授七件完整实现／计划的中文待验检查点，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | sceneimport/event_resources.go及event_resources_r84_test.go；app/prem_runtime.go、event_runtime.go及新event_prem_r92d_test.go；R92d计划、施工表顶部，共七件，无公共字段／接口／pipeline变化，旧报告／合同不改。 |
-| 下一步 | 根源审后集中六完整CPU父／正式build／实际MPQ新帧与粒子目视；C不自行运行。D041诊断并行另线，不盲改深度／priority／隐藏，不作建设前置。 |
-| 禁做项 | C唯一一次五Go格式已完成，不再Go／测试／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不顺带ATCH／粒子自身新子效果、悬挂寿命、预算域、depth、缓存／编辑／pins／版本／游戏模拟。 |
-| 待证假设 | SPN候选须从d.prem同key续拷，finished未visit退休，共享ID／RNG／唯一接纳且同步派生；计数不能代粒子实际draw。D041序列声明候选未证真实cull；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
-| 最近验证 | R92d仅五Go格式退出0与静态自检，无CPU／产品结果。[R92c限定验收](ACCEPTANCE-R92c-SPN-PURE-RIBBON.md)仍按1b3合法双面青带新帧／正式一机位原来源保持，Save0；本轮不race／全仓／大GPU／性能／编辑或保存恢复矩阵。 |
+| 轮次 | [R92d SPN内PREM限定验收](ACCEPTANCE-R92d-SPN-PREM.md)形成，继续补真实可见覆盖；R92c及旧限定结果保持，性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 版本 | 沿0.17.52，正式actualsourcee0a3dd7c2da9a9f267b55c503338cfe00d850afb，readytrue／exit0，PID322008保留；FW7bcb／libs14ec不变。维护HEAD不替代EXE与旧证据来源。 |
+| 阶段 | 9968746完整实现已根审合e0a；CPU六父10子16PASS首遍0，两包pass。纯／混由CPU覆盖，实际MPQ首遍根看8个分离青粒子仅承纯PREM；正式原图一右下机位蓝面／地板圆盘保持，黑矩形仍在。 |
+| 基线提交 | 实施base96ffb83；R92d CPU／正式EXE／粒子新帧按e0a。D041上传输入诊断另按96＋overlay／productBase1b3，不重挂e0a；旧报告／失败原件保原来源。 |
+| 允许的未提交改动 | C仅在r92d-acceptance-docs独占wt保存本轮报告、顶表／索引、错误页日期追加与D041最窄需求的中文检查点，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R92d-SPN-PREM.md、CONSTRUCTION-PLAN.md顶部／索引、RENDER-ERRORS-20261103.md仅日期追加、D041-NATIVE-VISIBILITY-REQUEST.md，共四件；产品／测试／旧报告／规则／合同不改。 |
+| 下一步 | 继续按真实消费者缺口补覆盖。D041只列[三项精确事实需求](D041-NATIVE-VISIBILITY-REQUEST.md)，未取得前保未决，不盲改深度／priority／隐藏，也不作其他建设前置。 |
+| 禁做项 | C只四文档静态维护，不Go／测试／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩ATCH／粒子子效果／悬挂寿命／预算域／版本／pins／游戏模拟。旧6处GoWork未动。 |
+| 待证假设 | 实际draw只承已验纯PREM，不外推全部混源。D041只排上传前CPU输入，原生六平面球测试未接到本对象最终普通draw，声明extent仍未证真实cull；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
+| 最近验证 | [R92d新帧](ACCEPTANCE-R92d-SPN-PREM.md)Doc2c72ae8668c06ebf84564e785d6705cc／SampleSerial1120＞1118与粒子PNG；正式6146 placements／renderError null／Save0。3处GoWork／fixture base及D041独立诊断已清，wt归档清；无race／全仓／大GPU／性能／编辑／保存恢复矩阵。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R92d／0.17.52：[SPN内PREM限定验收](ACCEPTANCE-R92d-SPN-PREM.md)，实际sourcee0a3dd7c；CPU六父10子与纯PREM实际MPQ新帧8个分离粒子，正式原图一机位保持，Save0；[计划](R92d-SPN-PREM-PLAN.md)。D041诊断另保96＋overlay／1b3来源及[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)。
 
 R92c／0.17.52：[SPN纯RIBB子源限定验收](ACCEPTANCE-R92c-SPN-PURE-RIBBON.md)，实际source1b3ce1ad；CPU三父10子、合法双面纯Ribbon经真实MPQ完整冷入口与新帧实际draw，r0计数过但目视不通过原件保留，Save0；[计划](R92c-SPN-PURE-RIBBON-PLAN.md)。
 
