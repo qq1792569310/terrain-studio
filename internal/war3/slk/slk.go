@@ -1,7 +1,7 @@
 // Package slk 解析 Warcraft III 使用的 SYLK（.slk）表格。
 //
 // 只需要读取工作簿大小写混排的列名与单元格值，因此实现覆盖到：
-// 头部行（ID;B;...;E）、C 记录的 X/Y/K 字段、跨记录继承 X 与 Y、引号包裹的字符串
+// 头部行（ID;B;...;E）、F/C 记录的 X/Y 与 C 的 K 字段、跨记录继承 X/Y、引号包裹的字符串
 // （含 "" 转义与引号内的分号）。其它字段（格式、公式）被忽略。
 package slk
 
@@ -184,7 +184,7 @@ func Parse(data []byte) (*Table, error) {
 	rows := map[int]map[int]string{}
 	metadata := map[int]map[int]CellInfo{}
 	maxCol, cells := 0, 0
-	// SYLK的C记录省略X/Y时沿用上一记录的列/行；地图导出的覆盖表会只写Y开新行。
+	// SYLK的F/C共用坐标；无K的C注释仍更新位置，只有C的K生成单元。
 	currentRow, col := 0, 0
 	lines := strings.Split(string(data), "\n")
 	for _, raw := range lines {
@@ -192,7 +192,8 @@ func Parse(data []byte) (*Table, error) {
 		if line == "" {
 			continue
 		}
-		if !strings.HasPrefix(line, "C;") {
+		isCell := strings.HasPrefix(line, "C;")
+		if !isCell && !strings.HasPrefix(line, "F;") {
 			continue
 		}
 		fields := splitFields(line)
@@ -217,6 +218,9 @@ func Parse(data []byte) (*Table, error) {
 				}
 				currentRow = n
 			case 'K':
+				if !isCell {
+					continue
+				}
 				value = unquote(f[1:])
 				info = cellInfo(f[1:])
 				hasValue = true

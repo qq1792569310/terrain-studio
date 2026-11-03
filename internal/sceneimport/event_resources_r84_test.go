@@ -96,6 +96,27 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 	if err != nil || other.Key == model.Key || other.Events.Info().Key != model.Events.Info().Key {
 		t.Fatal("内容身份未覆盖事件资源参数", err)
 	}
+	t.Run("F格式覆盖表仍绑定真实事件资源", func(t *testing.T) {
+		files := r84SceneFiles()
+		// 只用事先固定的完整行替换既有合法表；无K注释与F头沿真实Excel源，不用新编码器生成。
+		const header = "C;Y1;X5;A独立注释\nF;X1\nC;K\"Name\""
+		files[`splats\splatdata.slk`] = []byte(strings.Replace(string(files[`splats\splatdata.slk`]), `C;X1;Y1;K"Name"`, header, 1))
+		files[`splats\splatdata.slk`] = []byte(strings.Replace(string(files[`splats\splatdata.slk`]), `C;X7;Y3;K"40"`, "F;X7;Y3\nC;K\"40\"", 1))
+		files[`splats\ubersplatdata.slk`] = []byte(strings.Replace(string(files[`splats\ubersplatdata.slk`]), `C;X1;Y1;K"Name"`, header, 1))
+		files[`splats\ubersplatdata.slk`] = []byte(strings.Replace(string(files[`splats\ubersplatdata.slk`]), `C;X5;Y2;K"190"`, "F;X5;Y2\nC;K\"190\"", 1))
+		formatImporter, _ := r3Importer(files)
+		formatModel, err := formatImporter.model(&Profile{Path: `R84\Parent.mdl`})
+		if err != nil || formatModel.Events == nil || len(formatModel.EventResources) != 3 {
+			t.Fatal("合法F表未到真实模型事件绑定", err, formatModel.EventResources)
+		}
+		formatSplat, formatUber := formatModel.EventResources[0], formatModel.EventResources[1]
+		if formatSplat.SourceOrdinal != 0 || formatSplat.Kind != mdx.EventSplat || formatSplat.Splat != want || formatImporter.textures[formatSplat.Texture].Key != formatSplat.Texture {
+			t.Fatal("F表SPL参数不符独立字面预期", formatSplat)
+		}
+		if formatUber.SourceOrdinal != 2 || formatUber.Kind != mdx.EventUberSplat || formatUber.Uber != (render.EventUberParams{Scale: 190, Birth: 1, Decay: 2, Start: [4]uint8{255, 255, 255, 0}, Middle: [4]uint8{255, 255, 255, 255}, End: [4]uint8{255, 255, 255, 0}, Additive: true}) || formatImporter.textures[formatUber.Texture].Key != formatUber.Texture || formatUber.Texture == formatSplat.Texture {
+			t.Fatal("F表UBR参数或纹理绑定错误", formatUber)
+		}
+	})
 }
 
 // 真实客户端只读核对：设TERRAIN_V3_R78_GAME_DIRECTORY时，逐UnitUI模型冷载并统计四类事件资源。
