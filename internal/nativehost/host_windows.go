@@ -81,6 +81,9 @@ func Run(ctx context.Context, controller *app.Controller, options Options) (resu
 			}
 		}
 	}()
+	if err := host.RequestSceneOnlyRendering(); err != nil {
+		return fmt.Errorf("请求仅场景初始化：%w", err)
+	}
 	stop := func(err error) {
 		if err != nil {
 			result = errors.Join(result, err)
