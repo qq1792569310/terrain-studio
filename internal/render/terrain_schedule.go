@@ -735,7 +735,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	r.pendingRetire = append(r.pendingRetire, retired...)
 	r.mu.Lock()
 	r.status.AppliedRevision = s.revision
-	r.status.LastError = nil
+	if r.status.LastError != nil && !r.status.LastError.RecoverRequired {
+		r.status.LastError = nil
+	}
 	r.status.TerrainScope = r.terrainScopeStatus()
 	r.status.CliffUpdate = cp.stats
 	r.status.ShadowUpdate = shadow.stats
