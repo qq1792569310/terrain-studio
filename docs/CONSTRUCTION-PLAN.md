@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R95 PREM自身效果树限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)已形成第二检查点；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
+| 轮次 | [R96 完成回调／恢复门计划](R96-RENDER-COMPLETION-PLAN.md)方向已源审，现仅计划／合同待根审，不授产品或Go；继续修渲染错误再补可见覆盖，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，正式actualsource7f2a6092e5b0aa6506e691b23662e553b205fa3d，readytrue／exit0／22588928B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID309760及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
-| 阶段 | PREM子模型自身GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根已定向通过；跨死活slot／Gen1复用、死槽保有／活槽draw、中性外观、同出生付费发表及共享候选原子性。三区实际见白P2／青带、白附件／品红下PREM、绿色灯贡献；不扩PREM callback／多层SPN或冒全类原机一致。 |
-| 基线提交 | [计划](R95-PREM-OWN-EFFECTS-PLAN.md)基线5f74320，实现5ad3341合产品7f；f744740与60893ce仅同一个测试修正，最终CPU为6be0ee6e9c51ea2557651a11718ad7634bd431b9。产品7f不重建，旧报告各保来源。 |
-| 允许的未提交改动 | 本轮第二检查点只新增R95报告及本表顶部／索引，不改产品／计划／合同／旧报告。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | R95十五件完整实现及两次同测试夹具修正已合；本次维护仅两文档，见限定报告。无纯核／renderer／宿主／第三方新增产品写集。 |
-| 下一步 | 继续按具体可见渲染消费者与错误推进；D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等新已交事实，不重查已封预检、不作全局前置；不恢复独立性能深挖。 |
-| 禁做项 | 不Retire＋Clone复生／重抽seed／清未证carry，不猜emitter缩放，不改父alpha0隐藏门／原根次序／随机挑序政策／Near／depth／作者数据／pins／版本／GC；不扩声音／多层视觉EVTS。无race／全仓／大GPU／性能／新增保存矩阵，根128MiB、C／B16MiB，config／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 出生FrameStart／delta0与附件复生重基为V3钟政策，未证原机精确dt；三区绘制不外推全部源／组合。D041黑覆盖面仍在，未因本批宣称已修。 |
-| 最近验证 | R2 CPU actual6be：八完整父／两包／17子＝25PASS、0fail／skip、exit0；R0暂停夹具与R1退休释放期望两因各自保失败原件。正式7f三区两新帧及原图冰岛一图根亲看／Save0；八新GoWork一次NoForce全清，五实施／工具／修正wt已归档移除，当前维护合后由根处理。未race／全仓／旧大GPU／性能／新增保存冷开矩阵。 |
+| 阶段 | 拟补ReadbackFailed的finished门与首RecoverRequired全局错误保留，保每capture本次错误／exact identity及released＋finished双门；只改真实Apply／完成回调窗，不改Open clear或发明恢复机制。未实现／未验收。 |
+| 基线提交 | R96基线b62840a62e0c5fe13cc97d6a5ef4532452d4fd97；[R95限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)产品7f、CPU6be来源保留，不因计划重建或改挂EXE。 |
+| 允许的未提交改动 | C仅本计划／当前表顶部／INTERFACES三文档；中文计划提交后由根协调FF至B，完整实现后一次集成，不先当主线产品通过。原??nul与无关改动保持。 |
+| 本批白名单 | 拟七件：B renderer.go／completion.go／terrain_schedule.go三产品及新completion_r96_test.go，C三文档，精确路径见计划；当前不授B产品／Go。model_pages／model_sample／FW／pins不改。 |
+| 下一步 | 根审计划后整批授B，集中四完整CPU父／一包及一次正式构建，原图6146摆放正常Open／camera／一completed新PNG／Save0；新正式成功后才退旧309760。D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等新事实，不作全局阻塞。 |
+| 禁做项 | 不新增API／flag／恢复框架／产品测试挂钩，不改作者／时钟／Near／矩阵／材质／排序／旧flight／版本／GC／pins，不故意破坏真实设备；无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | CPU合法合成完成回调只证状态／身份／lease门，不冒真实GPU故障注入。已有fatal会挡SetSuspended，首Open无旧packet，旧重现前提撤回；正常新PNG也不代故障全覆盖。D041黑覆盖待新已交事实，不改作者或隐藏对象抹差异。 |
+| 最近验证 | R96仅当前源审，无Go／产品结果。[当前7f截图核对](../tmp/r96-render-next-20261104/reference-review-r0.json)两PNG已由根亲看，原图无importUnsupported，余7项属sloc／声音／既定二层SPN；水底地面／左下主体存在。R95八CPU父25PASS及三区新帧／原图一图保持原来源。 |
 
 ## 本次维护更正记录
 
