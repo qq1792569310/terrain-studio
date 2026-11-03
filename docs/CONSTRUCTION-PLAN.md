@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R92f无网格可视提供者](R92f-VISUAL-PROVIDER-PLAN.md)18件／8父已审定整批实施，完整实现待中央验收；R92e限定验收保持。继续种类覆盖与错误修复，性能仅穿插，整体目标继续进行。 |
-| 版本 | 0.17.52，已验正式actualsourcedff18a6744211247966fd6f2b0796476bf192dd4、FW7bcb／libs14ec不变，PID321196及原图只读base按R92e来源保留，Save0；维护不替换EXE。 |
-| 阶段 | 已定位Game compile／cold／clock／renderer三门的纯视觉EVTS／LIGHT实际缺口，下游事件和局部灯已有；A三Go、B四Go已分别待验提交由根集成，C五产品／两测试完整接线待验；不把代码或工具构造当已画。 |
-| 基线提交 | 本轮f79ccdd；原正式及旧九CPU父保dff、新R92e父保989的分源并集不重挂。D041研究23b无更新不重查。 |
-| 允许的未提交改动 | C仅own r92f-provider-review内已授七Go＋四文档，独立中文完整待验提交；A／B按各自白名单实施，B复用已授最小工具。旧计划／报告、原??nul、暂停旧wt和无关改动保持。 |
-| 本批白名单 | 全批18件见[R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)：A三Go、B四Go、C七Go及四文档；整批已授权，无其他产品／规则／第三方写入。 |
-| 下一步 | 根串行集成A＋B＋C第一待验检查点，中央固定8父CPU，普通纯EVTS／LIGHT同小MPQ键前后新帧及真实灯贡献／UBR目视，另原图右下一机位Save0。D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)不作全局前置。 |
-| 禁做项 | C仅七受改Go一次full22seed／off格式与实际go env，不自行CPU／产品／HTTP／工具或额外采样／清理／派生，不访问config或算文件hash；不造GEOS／预算族／DNC模式／PREM粒子子效果／游戏模拟，不改原五类key／ABI／时钟或pins。根新round128MiB、owner scratch16MiB，旧6处GoWork未动。 |
-| 待证假设 | 纯SND／unknown仍拒，VisualCount而非Events非nil表可视资格；新纯provider须Game-only缓存，Light缺body eligibility／保存资格而非已有body字段。实际普通两区域只承该会话，SPN／附件由CPU分层，不能all实际外推。 |
-| 最近验证 | 本轮三方源审与实现／格式检查，无新CPU／产品结果。[R92e限定验收](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)保整父替换10父14子／24PASS、首失败及真实纯ATCH双兄弟／原图一机位；未重测旧矩阵。 |
+| 轮次 | [R92f无网格可视提供者限定验收](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)第二检查点：普通纯LIGHT／UBR真实前后贡献通过，SPN／附件等CPU分层。继续具体渲染错误与种类覆盖，性能仅穿插，整体目标继续进行。 |
+| 版本 | 0.17.52，正式actualsourceb009a03967b877f847ced0ed81a303b9e1aa6df8，readytrue／exit0／source preserved，22556160B；FW7bcb／libs14ec不变。PID324400及原图只读base保留，Save0，维护不替代EXE。 |
+| 阶段 | Game聚合／cold／clock／renderer提供者链及Open后的暖报价漏门已限定闭合；不造GEOS。真实前左灰→绿、右无→红UBR，新帧身份通过，只承本会话，不外推全部效果或原机像素。 |
+| 基线提交 | 初始实现／R0为f1ea2ea；夹具ack／Doc退休修正后app父14520d6，暖报价9cb合b009后render父复验。最终旧六／app一／render一整父替换保各源，旧R92e来源不重挂。 |
+| 允许的未提交改动 | 本检查点仅C验收报告与施工表顶部／索引两说明性文档；已验产品／测试、旧计划／报告／合同冻结。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | [R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)18件及同轮已授夹具／暖报价修复保源；本次仅报告与本表，无其他产品／规则／第三方写入授权。 |
+| 下一步 | 继续按真实资源→runtime→draw的具体可见缺口建设；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不盲改、不作全局前置，不恢复独立性能深挖。 |
+| 禁做项 | 本次不产品／Go／测试／HTTP／额外采样／清理／派生，不访问config或算文件hash；不扩假GEOS／预算族／DNC模式／PREM粒子子效果／游戏模拟／pins。根round128MiB、C scratch16MiB，旧6处GoWork未动。 |
+| 待证假设 | 实际仅普通纯LIGHT／UBR两贡献，SPN／附件／四视觉分类／metadata／预算／Death／缓存由CPU分层，不冒all actual、严格受光范围或全图／原机正确。D041仍未决。 |
+| 最近验证 | 最终8父23子／31PASS、0fail／skip，分源整父替换，不冒首遍全绿。R0 app夹具失败与真实Open暖门失败分层保留；不改输入的R1实际会话及正式原图右下一机位通过，Save0。11新GoWork及已合各wt清成功，旧6不动，正式PID324400保留；本维护wt合后由根处理。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R92f／0.17.52：[Game无网格可视提供者限定验收](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)，正式actualsourceb009a039；CPU旧六父f1ea／app父145／render父b009整父替换8父23子31PASS，首轮夹具及真实Open暖报价失败原件保留。普通纯LIGHT／UBR同冻结MPQ前后真实贡献、原图一机位Save0；[计划](R92f-VISUAL-PROVIDER-PLAN.md)，其它生成场景按CPU分层。
 
 R92e／0.17.52：[SPN自身附件限定验收](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)，正式actualsourcedff18a6；CPU旧九父保dff、新父测试修复后保989，整父替换10父14子／24PASS，首轮失败保留。纯ATCH双兄弟实际MPQ显隐／新帧与原图一机位Save0；[计划](R92e-SPN-ATTACHMENT-PLAN.md)，D041仍待证。
 
