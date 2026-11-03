@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86au仅场景初始化实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)落盘：根已审定四FW＋一nativehost调用点及唯一build pin常量写集，先合计划再串行应用。整体加载／稳态／Private／完整编辑性能未达，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
-| 版本 | 沿0.17.52，现有实际EXE仍9d5ec430af74a751e92fc9481cd4486e3f4e2f46；本批尚未新pin产品构建／验收，不重挂维护HEAD。9d5旧窗WM_CLOSE15s未退出保原件，是旧源观察，不记为本批回归。 |
-| 阶段 | 提案及候选[17300B已实归档](../tmp/r86as-publication-perf-20261103/lanes/r86au/root-archive-receipt.json)，提案wt已清；根已持独立FW checkout，候选尚未应用。旧pin四phase API before已完成：actualdbae602 clean／pin7f68，outsideScene各phase固定201,137,536B、0失败；307316已精确停／清自有base。 |
-| 基线提交 | V3计划基线dbae6025d2f2c7d4cb9953d918ec490968e97069，FW原pin7f68f14；新FW SHA待根实际提交后交B同步scripts/build.ps1唯一常量，libs14ec及其余守卫不变。旧9d5／R86as／R86at及其它证据各保原source，旧报告／提案冻结。 |
-| 允许的未提交改动 | C仅本表、新实施计划及INTERFACES／D-01最小合同段；源码／第三方／依赖指针不写。根持有的独立FW checkout仅按审定写集串行集成，owner不交叉写入；原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 四FW为engine/host.go及rendering/{gpu_application,gpu_application_instance,gpu_logical_device_vulkan}.go；V3为internal/nativehost/host_windows.go预初始化请求、scripts/build.ps1唯一FW SHA常量。根负责实际FW提交／固定pin，V3调用点依根分派，B同步build pin；不扩Options／模式框架／shader／版本。 |
-| 下一步 | 合计划后根串行集成FW／固定pin，分派owner完成V3调用及build pin，完整实现独立存待验检查点；根复用实际构建／API分类、空窗／首开重开新帧、resize／最小化恢复／正常关闭、HTTP四动作及同场图像入口。修复与验收另存，按既有分工推进，不新增用户审批要求。 |
-| 禁做项 | C不Go／产品／采样／清理／派生、主树或旧wt写入，不读／stat／写config、不算文件hash；owner不写第三方／gitlink。新round tmp/r86au-scene-only-20261103上限128MiB，本wt64MiB，仅元数据／工具／日志；bin沿0.17.52新槽，既有五处受阻Go work不动，不扩全仓／FW全套／失败注入框架。 |
-| 待证假设 | 只省当前无Drawings／字体消费者的legacy预建，保SetupRenderPass、真实swapchain／fallback／globalUBO／Scene链；水／透明／地表对象阴影等Scene资源不裁剪。当前stock无有效自建Image不推广任意资产；API AllocationSize／Free分类非物理resident／driver库存／Private，不预填235MB全省或宏观收益。 |
-| 最近验证 | 本计划检查点仅已封调用／消费者、归档候选及文档／白名单静态核对；before是旧pin证据，不是新能力通过。常规失败清屏／旧flight／partial-init源码链保持，未实际触发组合如实列未测，不强制造完整矩阵。原图只读Save0，旧R86as／R86at限定验收继续按原来源使用。 |
+| 轮次 | [R86au限定验收](ACCEPTANCE-R86au-SCENE-ONLY.md)形成：FW pin／native调用／build常量完成本批检查，API冗余申请及正式Private点位下降；WS／峰值未降，整体加载／稳态／完整编辑性能仍未全面达标。主目标继续进行，视觉与编辑性能为硬条件，Save0，不暂停或标完成。 |
+| 版本 | 沿0.17.52，实际EXE source8480cf7c60f6ed84c3e7a302af278ba0f73f9ba1，FW7bcb1025499f5105236c57f58f7b4aa549ec8bbb／libs14ec，[正式构建](../tmp/r86au-scene-only-20261103/product-build-r0/build-result.json)首次readytrue／exit0；PID311440保运行、原图Save0及只读ownbase保留，旧9d5及其它证据各保原source，不重挂维护HEAD。 |
+| 阶段 | before actualdbae602 clean／pin7f68，after8480 clean／pin7bcb，同11overlay及16MiB事件observer；四phase outsideScene 201,137,536→203,648B固定，重放0issues／0申请失败。窗口r2／clean close、正式load／cold远景图像与HTTP四动作均按实际source完成；工具失败原件保留，不冒全种类／全部失败组合通过。 |
+| 基线提交 | 本维护base8480；FW由根独立checkout串行集成，nativehost精确3行及唯一build FW常量由owner落盘，libs／其余守卫不变。旧提案／计划／合同／报告冻结；API诊断含observer／allocs与正式EXE自然采样分域，Scene managed随flight／sample变化，不要求exact相等。 |
+| 允许的未提交改动 | 当前仅新验收报告及本表说明性维护，不改源码／规则／旧报告／旧提案／合同，不交叉写入；原??nul、暂停旧wt及无关改动保持。按两文档独立中文检查点保存实际结果，不扩产品范围。 |
+| 本批白名单 | 预初始化请求完成，未请求FW默认路保源码合同；只省无消费者的legacy预建，保SetupRenderPass、真实swapchain／fallback／global UBO与Scene链，水／透明／地表对象阴影不裁剪。本批根实际构建＋场景生命周期＋HTTP，未跑新CPU-race／全仓／FW全套，不冒应用全覆盖。 |
+| 下一步 | 继续定位加载及工作集开销，B在独立r86aw-pose-demand-review只读审模型需求链，不把probe总数冒真实采样。E的r86av两件9478B已实归档、wt已清；完整Prepare尾释放Doc原成员LRU仅存候选，净收益可能0且同Doc恢复代价未证，未授实施，不列既定必做。 |
+| 禁做项 | C不Go／产品／性能／采样／清理／派生、主树或旧wt写入，不读／stat／写config、不算文件hash。新round上限128MiB，本docwt32MiB；三新build Go work已NoForce全清，旧五受阻未动；未独立触发录制失败／partial-init，不扩Save／Redo／Recover／KKWE／FPS矩阵。 |
+| 待证假设 | 正式远景PNG后编辑前Private1,556,062,208→1,264,197,632B下降，WS969,740,288→975,589,376／PeakWS1,110,786,048→1,171,091,456B未降。诊断与正式各为自然单点，GC／Heap波动不等纯API等额净省，API非物理resident；不能据此宣称整体内存或完整编辑性能达标。 |
+| 最近验证 | 同311372／8480，r0错判历史raw、r1暂停态nil锚为工具失败；r2只改锚，resize／原rect恢复／最小化恢复全门过3.078s，dirty=false WM_CLOSE .766s正常退出，原件保持。正式cold12.234／reopen10.860／install7.266s仅单次，oldLoading Step／pose各0；根看old9d5／new8480 cold远景整体无明显差异。HTTP同输入四新帧／9点／Undo49×7B全恢复；时序以派生r1保ticks，Job Presented .6271532／.6077420s，单样本。新round tmp3,736,365B／165件仅单次非峰，raw／profiles／ownbase在旧入口。 |
 
 ## 本次维护更正记录
 
