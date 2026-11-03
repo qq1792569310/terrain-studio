@@ -292,7 +292,7 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			return err
 		}
 		defer releaseAttachments()
-		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
+		reserveRuntime, reserveFrozen, _, err := r.quoteRibbonConstruction(assetsForQuote, r.system, r.prototypes, nil)
 		if err != nil {
 			return err
 		}
@@ -599,7 +599,7 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			return err
 		}
 		defer releaseAttachments()
-		reserveRuntime, reserveFrozen, err := r.quoteRibbonConstruction(assetsForQuote)
+		reserveRuntime, reserveFrozen, _, err := r.quoteRibbonConstruction(assetsForQuote, r.system, r.prototypes, nil)
 		if err != nil {
 			return err
 		}

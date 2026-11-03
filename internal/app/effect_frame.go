@@ -216,6 +216,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		if e != nil {
 			return e
 		}
+		pre2Initial := pre2Quote
 		pre2Quote, e = terrainMemoryBytes(terrainMemoryPart{1, pre2Quote}, terrainMemoryPart{uint64(len(d.shoreMaintenance)), uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))}, terrainMemoryPart{uint64(len(d.objects)), 256}, terrainMemoryPart{uint64(len(d.bindings)), 128})
 		if e != nil {
 			return e
@@ -375,9 +376,14 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			}
 		}
 		shoreDrawn := len(derived)
-		attachments, derived, attachmentSamples, e := d.prepareAttachments(candidate, plan, clock, objects, chunks, derived, ribbonStamp(stamp), view.NativeCamera, frozen)
+		attachmentFrame, e := d.prepareAttachments(candidate, plan, clock, objects, chunks, derived, ribbonStamp(stamp), view.NativeCamera, frozen)
 		if e != nil {
 			return e
+		}
+		var attachments map[attachmentKey]attachmentInstance
+		var attachmentSamples []AttachmentObservation
+		if attachmentFrame != nil {
+			attachments, derived, attachmentSamples = attachmentFrame.instances, attachmentFrame.derived, attachmentFrame.samples
 		}
 		for _, instance := range attachments {
 			model := instance.model
@@ -396,11 +402,17 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		// R84：EVTS越键只在全部父姿态之后；SPN子实例同为派生模型，局部灯随后一并采样。
-		eventFrame, e := r.prepareEvents(d, clock, candidate, plan, scalarObjects, chunks, attachments, derived, shoreDrawn, premFrame, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		eventFrame, e := r.prepareEvents(d, clock, candidate, plan, scalarObjects, chunks, attachmentFrame, derived, shoreDrawn, premFrame, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, pre2Quote-pre2Initial, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
 		if e != nil {
 			return e
 		}
 		derived = eventFrame.derived
+		if eventFrame.attachments != nil {
+			attachments, attachmentSamples = eventFrame.attachments.instances, eventFrame.attachments.samples
+		}
+		if e = d.finishAttachments(candidate, attachments); e != nil {
+			return e
+		}
 		drawModels = append(drawModels, eventFrame.drawModels...)
 		localLights, e := d.sampleLocalLights(scalarObjects, derived)
 		if e != nil {
@@ -432,13 +444,30 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		for id, binding := range eventFrame.bindings {
 			bindings[id] = binding
 		}
+		if e = eventFrame.refreshFrozenReserve(); e != nil {
+			return e
+		}
+		pre2Quote = eventFrame.pre2Reserve
+		if eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
+			if e = eventFrame.narrowBudget(0, 0, nil); e != nil {
+				return e
+			}
+		}
 		ribbon, publications, ribbonIDs, ribbonDraw, e := plan.snapshot(objects, chunks, attachments, eventFrame.ribbonModels()...)
 		if e != nil {
 			return e
 		}
+		// 快照预留已变成实际Snapshot根，末次收窄只再计实际正文；不回扩PRE2当前额度。
+		plan.reserveFrozen -= plan.snapshotReserve
+		plan.snapshotReserve = 0
 		for _, model := range derived {
 			if d.assets[playbackAsset{model.Asset, model.SourceKey}].Ribbon != nil {
 				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
+			}
+		}
+		if eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
+			if e = eventFrame.narrowBudget(0, 0, ribbon); e != nil {
+				return e
 			}
 		}
 		snapshot, e := candidate.SnapshotForRender(mdx.PRE2SnapshotInput{Stamp: stamp})
