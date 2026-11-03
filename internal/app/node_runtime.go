@@ -77,7 +77,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 				return nil, err
 			}
 			preF := before.nodeF && before.anchor == anchor && before.globalRevision == clock.ribbonGlobalRevision
-			before.nodeState, before.nodeResult, err = prepareNodePose(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: asset.NodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF})
+			before.nodeState, before.nodeResult, err = prepareNodePose(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: asset.NodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
 			if err != nil {
 				return nil, err
 			}
