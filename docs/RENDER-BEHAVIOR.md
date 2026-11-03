@@ -340,6 +340,8 @@ bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)�
 
 [R31普通GEOS外观量化合同](R31-NATIVE-APPEARANCE-PLAN.md)以Game已证逐步float32运算处理静／动GEOA及KMTA字节，现有Legacy路径、原RawAlpha／轨道／节点／FX、整数层色组合、队列和shader保持各自域。合法临界值可跨AlphaRef4；[0.17.11报告](ACCEPTANCE-0.17.11.md)记录限定CPU／race、GPU控点和作者／恢复／保存冷开，未扩成原机配对像素或完整渲染目标。状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+[R91静态源边界](R91-GEOA-STATIC-WIRE-COLOR-PLAN.md)更正为MDX GEOA静态wire RGB在解析时一次归一为typed BGR；MDL静态RGB写内部wire RGB，删除旧预交换，typed消费及R31数值公式不变。KGAC wire loader未闭，不扩大到动态轨道或PRE2。旧GPU第四`opaque_rgb`按旧源保留，不作为新wire边界oracle；实施与新帧验收范围见当前表及R91计划。
+
 [R26](R26-NATIVE-MODEL-QUEUE-PLAN.md)合同将普通实例和派生模型GEOS入队从相机AABB诊断门解耦，保持作者及层可见资格、Scene遇见序、20B／24B各自前10000项与原比较器。[R86m](R86m-VIEWPORT-SUBMISSION-PLAN.md)仅在完整准备／截断／排序／帧摘要之后、appendNativeModels生成GEOS blob／push／binding／run之前，以同帧uniform前64B冻结VP和现visible筛掉明确屏外GEOS；unknown／非有限保画，极端／边界微差由根依据用户整体视觉目标接受。屏外项仍占前缀，不补第10001项；准备统计不冒实际GPU run数。PRE2／RIBB／water等仍原提交，模拟／FX全量，旧packet／lease和全部身份门保持；这是正常视野提交，不永久省对象／效果，不扩早裁或全域GPU证明。Game已封对象生产链不代表整个Game目标、FoW／visGroup或所有factory一致，状态只见唯一当前表。
 
 [R27](R27-NATIVE-SNDS-PLAN.md)合同为共享MDX读入传播SNDS非272B整数倍的结构错误，合法描述字段保持；普通DOO坏模型按profile拒绝并保作者和其它合格实例，固定DNC坏模型则沿环境链使整个准备失败。专用TerrainSource、声音runtime及其它模型资格不扩改；实施和验证状态见唯一当前表，具体证据范围见[0.17.7报告](ACCEPTANCE-0.17.7.md)。
