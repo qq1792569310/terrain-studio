@@ -1,4 +1,4 @@
-// Package units 只读解析经典 TFT 8/11、无 skin 扩展的单位／物品摆放表。
+// Package units 只读解析经典ROC 7/9及TFT 8/11、无skin扩展的单位／物品摆放表。
 // 变长扫描沿 TerrainCopy internal/war3/units/units.go，格式见其 formats/war3map.units.md。
 package units
 
@@ -10,11 +10,7 @@ import (
 
 const FileName = "war3mapUnits.doo"
 
-const (
-	headerSize           = 16
-	fixedBlockSize       = 55
-	minimumPlacementSize = 107
-)
+const headerSize = 16
 
 // File 拥有按原记录顺序排列的值目录，不借用输入缓冲。
 type File struct {
@@ -51,8 +47,13 @@ func Parse(data []byte) (*File, error) {
 		Version:    int32(binary.LittleEndian.Uint32(data[4:])),
 		SubVersion: int32(binary.LittleEndian.Uint32(data[8:])),
 	}
-	if f.Version != 8 || f.SubVersion != 11 {
-		return nil, fmt.Errorf("units: 不支持版本%d/%d，仅支持经典TFT 8/11无skin布局", f.Version, f.SubVersion)
+	minimumPlacementSize := 107
+	switch {
+	case f.Version == 7 && f.SubVersion == 9:
+		minimumPlacementSize = 91
+	case f.Version == 8 && f.SubVersion == 11:
+	default:
+		return nil, fmt.Errorf("units: 不支持版本%d/%d，仅支持经典7/9或8/11无skin布局", f.Version, f.SubVersion)
 	}
 	count := int(int32(binary.LittleEndian.Uint32(data[12:])))
 	if count < 0 || count > (len(data)-headerSize)/minimumPlacementSize {
@@ -76,6 +77,11 @@ func Parse(data []byte) (*File, error) {
 }
 
 func parsePlacement(data []byte, off int, ordinal uint32) (Placement, int, error) {
+	// Parse已核精确pair；此处只按原subversion选择固定段与掉落后扩展，不重建布局政策。
+	fixedBlockSize, extendedBlockSize := 55, 24
+	if binary.LittleEndian.Uint32(data[8:]) == 9 {
+		fixedBlockSize, extendedBlockSize = 51, 12
+	}
 	start := off
 	if len(data)-off < fixedBlockSize {
 		return Placement{}, 0, fmt.Errorf("固定块越界（偏移%d）", off)
@@ -101,10 +107,10 @@ func parsePlacement(data []byte, off int, ordinal uint32) (Placement, int, error
 		}
 		off += nItems * 8
 	}
-	if len(data)-off < 24 {
+	if len(data)-off < extendedBlockSize {
 		return Placement{}, 0, fmt.Errorf("扩展块越界（偏移%d）", off)
 	}
-	off += 24
+	off += extendedBlockSize
 	if len(data)-off < 4 {
 		return Placement{}, 0, fmt.Errorf("库存计数越界（偏移%d）", off)
 	}

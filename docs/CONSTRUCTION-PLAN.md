@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92 SLK F坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)形成；R90／R91两用户主要错本场改善保持，继续补实际覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 轮次 | [R92b ROC单位／物品只读入口](R92b-ROC-UNIT-PREVIEW-PLAN.md)完整计划／版本准入合同已审，八件实现待根验证，继续补实际覆盖。R90／R91本场改善及R92限定结果保持，性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
 | 版本 | 沿0.17.52，正式实际source7be5ed84f5de15907720f7d4b090bbe5e9747a05，readytrue／exit0，PID231156保留；FW7bcb／libs14ec不变。旧561／4c531及诊断各保来源，不挂维护HEAD。 |
-| 阶段 | 5b43990实现已根审合；CPU五完整父13子、18含父PASS首遍exit0／0fail／skip。真实C813冻结表50行、DHLB 19独立字段全等；r1受控fixture分离后两类实际draw根已目视，r0仅计数／区分不足保留。 |
-| 基线提交 | 实施base18c2ca3，实际验证／构建7be5ed84；KGAC更正eeb7423独立说明。r1仅改fixture空间布局，正式产品未重建，原时窗／计数／颜色expected未放宽；不将维护source替换实际结果。 |
-| 允许的未提交改动 | C仅在r92-acceptance-docs独占wt写本轮报告、施工表顶部／索引及错误页日期追加，不改产品／规则／接口／合同／旧报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | docs/ACCEPTANCE-R92-SLK-FORMAT.md、CONSTRUCTION-PLAN.md顶部与索引、RENDER-ERRORS-20261103.md仅R92／D041冷Z补记。不扩ROC7/9、局部灯、预算、GUI或保存链。 |
-| 下一步 | 继续按当前真实资源／消费者选择下一项覆盖块；D041冷Z已排所查位置解释，可见差异仍无具体错误消费链，不阻塞所有建设，不盲改深度／priority或隐藏。性能只穿插，不重启独立深挖。 |
-| 禁做项 | C仅三文档维护，不Go／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、AGENTS或旧报告。本轮5新GoWork清成功，旧6及暂停wt未动，两fixture已退／ownedbase已清，正式保留。 |
-| 待证假设 | R92实际C813只承冻结表解析，受控r1承两类事件draw，不冒原C813整图／所有SYLK或所有事件已画。真正缺行／坏贴图等原拒绝仍保；D041可见差异未闭，[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
-| 最近验证 | [R92完整限定结果](ACCEPTANCE-R92-SLK-FORMAT.md)：正式原刷刷刷6146 placements三图保持比例／蓝面，黑矩形仍在；r1同Doc新frame／聚焦PNG确认分离UBR／SPL，Save0。未race／大GPU／保存冷开／全覆盖，不冒完整渲染或编辑性能达标。 |
+| 阶段 | 精确pair的就近长度选择与原变量段扫描已实现；独立452B事前字面已冻结，真单91B条目与R75原包目录／模型／World回归已补。公开／私有函数签名与类型不扩，尚待根三完整父CPU及实际新帧，不预填通过。 |
+| 基线提交 | 本wt基线47714076f8c3c3a5f16321b72e92d380d62fc934；A事前452B字段方案归档在本轮layout-review，旧524B冻结TFT件不动。实际已验产品仍7be5ed84，不因说明性维护重建。 |
+| 允许的未提交改动 | C只在r92b-roc-unit-preview独占wt写既定八件，计划与完整实现同一中文提交待根验；旧R75计划／验收、524B冻结件及D-02保存链不动。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 已授完整8件：units.go、units_test.go、新testdata/classic-7-9.doo、unit_item_resources_r75_test.go及上述四文档。sceneimport产品不改，不增公开字段／encoder／policy／缓存／预算或GUI。 |
+| 下一步 | C唯一一次三Go full-off gofmt退出0，静态／暂存检查后保存完整待验检查点；根集中两包三父CPU、正式新build＋受控两模型当前新帧／一PNG。B只读同452B复用小图／accept，不加catalog端点或observer。 |
+| 禁做项 | C只一次格式及静态自检，不Go测试／产品／性能／采样／HTTP／清理／派生，不读扫描原图、不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、AGENTS、D-02或旧报告，不扩pins／版本／单位编辑／游戏模拟。 |
+| 待证假设 | 新452B字面及真单91B夹具已落地，尚无Parse／Prepare／draw实际通过结果；交叉pair仍拒，库存／掉落不造实体，保nil-on-error。D041差异保未决、不挡本建设；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)当前正确。 |
+| 最近验证 | [R92限定结果](ACCEPTANCE-R92-SLK-FORMAT.md)仍保实际7be5ed84的CPU／表字段／受控新帧来源，原图Save0；R92b无新Go／产品结果，不冒完整覆盖或编辑性能达标。 |
 
 ## 本次维护更正记录
 
