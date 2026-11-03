@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R96 完成回调与恢复门合同
+
+[R96计划](R96-RENDER-COMPLETION-PLAN.md)沿原Scene／Token／Revision／View／ViewEpoch精确身份，将已证GPU完成的ReadbackFailed接入lease finished门；released与finished仍须齐全才归还非nil GPU页，顺序无关且幂等。标记仍先于progress查找，已删progress的旧回调只可还页，不发布成功或改该capture已有失败；SubmissionFailed／未知状态不授finished，沿原Close teardown。
+
+首个RecoverRequired全局记录的完整身份／提交／错误保至旧renderer关闭，后续setError／failFrameLocked非fatal不降级；每capture仍记自己本次错误。普通／调度Apply及SetSuspended成功尾只清非fatal，成功帧不撤恢复门。已有fatal的SetSuspended会被ownerReady拒绝，本批处理的是入口检查后实际回调窗；首Open无合法旧packet，原clear保持。真正替换renderer后才从新实例空错误状态恢复；不新增API／flag／恢复框架，作者、旧flight、时钟、材质与排序不变。实施／验收范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R95 PREM粒子子模型自身组件合同
 
 [R95计划](R95-PREM-OWN-EFFECTS-PLAN.md)将模型路径PREM粒子子实例的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根接入现共同消费者，沿原Game聚合、真实来源、加载栈切环及资源预算。纯EVTS／SND不凭metadata授PREM可绘资格；新PREM槽及其下树不自动注册视觉或声音callback，多层SPN不扩。实施／已验范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。

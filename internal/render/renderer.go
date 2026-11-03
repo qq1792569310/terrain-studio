@@ -125,7 +125,10 @@ func (r *Renderer) ownerReady() error {
 func (r *Renderer) setError(stage string, id FrameIdentity, serial uint64, err error, recover bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.status.LastError = &FrameError{Stage: stage, Identity: id, Submission: serial, Message: err.Error(), RecoverRequired: recover}
+	// 完成回调可晚于owner入口检查；首个冷恢复原因须保留到旧renderer关闭。
+	if r.status.LastError == nil || !r.status.LastError.RecoverRequired {
+		r.status.LastError = &FrameError{Stage: stage, Identity: id, Submission: serial, Message: err.Error(), RecoverRequired: recover}
+	}
 }
 
 func validateView(v ViewState) error {
@@ -748,7 +751,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	s.terrainBoundary = nextBoundary
 	r.mu.Lock()
 	r.status.AppliedRevision = s.revision
-	r.status.LastError = nil
+	if r.status.LastError != nil && !r.status.LastError.RecoverRequired {
+		r.status.LastError = nil
+	}
 	r.status.Stats.Objects = uint64(len(s.objects))
 	r.status.Stats.GeometryCreated += uint64(createdGeometry)
 	r.status.Stats.GeometryRetired += uint64(oldGeometry)
@@ -821,7 +826,9 @@ func (r *Renderer) SetSuspended(value bool) error {
 			c.result.Error = &FrameError{Stage: "suspended", Message: "视口暂停，截图未完成"}
 		}
 	}
-	r.status.LastError = nil
+	if r.status.LastError != nil && !r.status.LastError.RecoverRequired {
+		r.status.LastError = nil
+	}
 	return nil
 }
 

@@ -40,9 +40,12 @@ func (r *Renderer) failFrameLocked(token uint64, stage string, serial uint64, er
 		return
 	}
 	e := &FrameError{Stage: stage, Identity: f.identity, Submission: serial, Message: err.Error(), RecoverRequired: recover}
-	r.status.LastError = e
+	if r.status.LastError == nil || !r.status.LastError.RecoverRequired {
+		r.status.LastError = e
+	}
 	for _, id := range f.captures {
 		if c := r.captures[id]; c != nil {
+			// 全局保留首个冷恢复原因，每个截图仍记录自己这次完成的错误。
 			v := *e
 			c.result.State = CaptureFailed
 			c.result.Error = &v
@@ -55,7 +58,8 @@ func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if lease := r.modelLeases[value.Identity.Token]; lease != nil && sameIdentity(lease.identity, value.Identity) {
-		if value.Status == rendering.SceneCompletionCompleted || value.Status == rendering.SceneCompletionCancelled || value.Status == rendering.SceneCompletionRecordingFailed {
+		// FW读回失败只在真实fence完成后产生；未知提交失败仍等待关闭的teardown边界。
+		if value.Status == rendering.SceneCompletionCompleted || value.Status == rendering.SceneCompletionCancelled || value.Status == rendering.SceneCompletionRecordingFailed || value.Status == rendering.SceneCompletionReadbackFailed {
 			lease.finished = true
 			lease.releasePageLocked()
 		}
