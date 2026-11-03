@@ -98,7 +98,7 @@ Water在stage R加入batchRetained后、外层defer清账前调用paid gate，�
 
 ## R75 单位／物品只读目录与分页合同
 
-[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`只冷解经典8/11无skin的原map成员；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
+[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`按[R92b准入](R92b-ROC-UNIT-PREVIEW-PLAN.md)冷解精确7/9与8/11无skin的原map成员，每条固定／掉落后扩展／最短长度分别为51／12／91B与55／24／107B，交叉pair拒绝；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
 
 `Document.DisplayHandlesReserveBytes(count int) (uint64,error)`先报价，现workspace hold后调用`ReserveDisplayHandles(count int) ([]Handle,error)`。原DOO槽尾按原总条数永久预留含未Ready／marker的显示Handle，同count复用memo／不同count拒绝，count0也固定；预留全零且不alive、不入free／作者查询／历史／Save，原DOO身份不改。所属Doc内稳定，新Doc不承诺绝对Slot相同。hold保到原冷准备交接／退出，仅本模块预留正文与memo入Doc成本，不重复记模型retained或扩历史预算审计。
 

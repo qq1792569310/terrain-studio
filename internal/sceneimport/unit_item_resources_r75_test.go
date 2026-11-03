@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"math"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -178,6 +179,88 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 		got, err := doc.ReadOriginalMember(units.FileName)
 		if err != nil || !bytes.Equal(got, wire) {
 			t.Fatal("准备／恢复改写库存或原单位成员", err)
+		}
+	})
+	t.Run("ROC字面原包目录模型与World", func(t *testing.T) {
+		wire, err := os.ReadFile(filepath.Join("..", "war3", "units", "testdata", "classic-7-9.doo"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(wire) != 452 {
+			t.Fatal("ROC原包夹具不是事前452B", len(wire))
+		}
+		original := bytes.Clone(wire)
+		files, game := r8FullColdFiles()
+		files[normalizedResource(units.FileName)] = wire
+		files[`units\unitdata.slk`] = r2SLK([]string{"unitID", "movetp"}, []string{"hfoo", "foot"})
+		files[`units\unitui.slk`] = r2SLK([]string{"unitUIID", "file"}, []string{"hfoo", "r92b/unit.mdl"})
+		files[`units\itemdata.slk`] = r2SLK([]string{"itemID", "file"}, []string{"ratf", "r92b/item.mdl"})
+		files[`units\humanunitfunc.txt`] = []byte("[hfoo]\nanimProps=\n")
+		files[`r92b\unit.mdl`] = []byte(r75SceneMesh)
+		files[`r92b\item.mdl`] = []byte(strings.Replace(r75SceneMesh, "ReplaceableId 1,", `Image "r92b/item.tga",`, 1))
+		files[fmtTeamColor(4)] = r2TGA(1, 1, []byte{255, 0, 0, 255})
+		files[`r92b\item.tga`] = r2TGA(1, 1, []byte{0, 255, 255, 255})
+		mapPath, gameDir := filepath.Join(t.TempDir(), "r92b-roc.w3x"), t.TempDir()
+		r8Archive(t, mapPath, files)
+		r8Archive(t, filepath.Join(gameDir, "war3.mpq"), game)
+		doc, prepared, _ := r70SceneOpen(t, mapPath, gameDir)
+		catalog := prepared.UnitItems
+		if catalog == nil || catalog.File.Version != 7 || catalog.File.SubVersion != 9 || len(catalog.File.Placements) != 4 || len(catalog.Entries) != 4 || len(prepared.UnitItemObjects) != 4 || len(prepared.Scene.Objects) != 2 {
+			t.Fatal("ROC原包分母／显示槽或实际对象数错误", catalog, len(prepared.Scene.Objects))
+		}
+		for ordinal, entry := range catalog.Entries {
+			if ordinal >= 2 {
+				if entry.Kind != UnitItemMarker || entry.Ready || entry.Reason == "" {
+					t.Fatal("随机marker被造出运行实体", ordinal, entry)
+				}
+				continue
+			}
+			wantKind := UnitItemUnit
+			if ordinal == 1 {
+				wantKind = UnitItemGroundItem
+			}
+			object := prepared.UnitItemObjects[ordinal]
+			if !entry.Ready || entry.Kind != wantKind || entry.Asset == (render.AssetKey{}) || entry.ModelSourceKey == (render.LogicalSourceKey{}) || object.Asset != entry.Asset || object.ModelSourceKey != entry.ModelSourceKey {
+				t.Fatal("ROC实际类别／模型来源未接显示对象", ordinal, entry, object)
+			}
+			found := false
+			for _, model := range prepared.Scene.Models {
+				if model.Key == entry.Asset && model.SourceKey == entry.ModelSourceKey {
+					found = model.Definition != nil && model.NodePose != nil
+				}
+			}
+			if !found {
+				t.Fatal("ROC目录模型来源未进入实际Scene", ordinal)
+			}
+		}
+		// 既有r8地形原点为0；这两条各有负坐标，沿R75图外政策保原Z。矩阵为事前字面，不取got回填。
+		expectedWorlds := [2][16]float32{
+			{0: .87758255, 2: .47942555, 5: .5, 8: -.9588511, 10: 1.7551651, 12: 128, 13: 37.5, 14: -256, 15: 1},
+			{0: .7266843, 2: -.18555297, 5: 1.25, 8: .12370198, 10: .4844562, 12: -384, 13: -3.25, 14: 64, 15: 1},
+		}
+		for ordinal, expected := range expectedWorlds {
+			object := prepared.UnitItemObjects[ordinal]
+			for element, value := range expected {
+				if math.Abs(float64(object.World[element]-value)) > 1e-6 {
+					t.Fatal("ROC World与独立位置／弧度／非等比scale不符", ordinal, element, object.World, expected)
+				}
+			}
+			published := false
+			for _, sceneObject := range prepared.Scene.Objects {
+				if sceneObject.ID == object.ID && sceneObject.World == object.World && sceneObject.ModelSourceKey == object.ModelSourceKey {
+					published = true
+				}
+			}
+			if !published {
+				t.Fatal("ROC World未随真实对象进入Scene", ordinal)
+			}
+		}
+		if catalog.File.Placements[0].CreationNumber != -7 || catalog.File.Placements[1].CreationNumber != -7 || prepared.UnitItemObjects[0].ID == prepared.UnitItemObjects[1].ID {
+			t.Fatal("重复creation被用作唯一身份")
+		}
+		got, err := doc.ReadOriginalMember(units.FileName)
+		if err != nil || !bytes.Equal(got, original) || !bytes.Equal(wire, original) {
+			t.Fatal("ROC Prepare改写了原成员或借用wire", err)
 		}
 	})
 	t.Run("真实mesh与PRE2及RIBB三绑定", func(t *testing.T) {

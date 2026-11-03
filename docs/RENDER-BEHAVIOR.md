@@ -25,7 +25,7 @@ finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得12
 
 ## R75 真实单位／地上物品进入现模型帧
 
-[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定原8/11顶层固定记录经精确stock／w3u／w3t分类接现Scene.Models／Textures／Objects，英雄／建筑同unit producer，地上item独立；marker／未知／模型未显保ordinal及原因，库存／掉落不增实体。不再只用DOO场景分母描述原地图覆盖，也不把units头155条称已显示；实施与验证状态只见施工表。
+[R75只读预览](R75-UNIT-ITEM-PREVIEW-PLAN.md)的只读准入按[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)扩为精确7/9与8/11；每条固定／掉落后扩展／最短长度分别51／12／91B与55／24／107B，交叉pair仍拒。顶层记录经精确stock／w3u／w3t分类接现Scene.Models／Textures／Objects，英雄／建筑同unit producer，地上item独立；marker／未知／模型未显保ordinal及原因，库存／掉落不增实体。不再只用DOO场景分母描述原地图覆盖，也不把units头155条称已显示；实施与验证状态只见施工表。
 
 两有效颜色同时覆盖主mesh TEXS、PRE2实际emitter／TEXS、RIBB各源层要求，TeamColor与TeamGlow读各自真实资源；旧未设色来源保持。异色共享Definition／NodePose／PRE2／Ribbon及RuntimeSourceKey，逻辑来源／实际绑定分开；现不同AssetKey可各持GPU几何，不扩renderer／shader／SPV或去重层。零发射只能证绑定，不冒已出现粒子。
 
@@ -403,7 +403,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续 | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
-| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
+| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
 | 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯（受光范围见[R80](R80-LOCAL-LIGHTS-PLAN.md) P4与[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
