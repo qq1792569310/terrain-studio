@@ -108,7 +108,7 @@ function Get-V3GitState($Context,[string]$Prefix) {
   $fwLink=Invoke-V3Git $Context $Context.Project @('ls-tree','HEAD','--','third_party/kaiju') ($Prefix+'-framework-link')
   $libsLink=Invoke-V3Git $Context $fw @('ls-tree','HEAD','--','src/libs') ($Prefix+'-libs-link')
   if($rootSHA -notmatch '^[0-9a-f]{40}$' -or $fwLink -notmatch ('^160000 commit '+$fwSHA+'\s') -or $libsLink -notmatch ('^160000 commit '+$libsSHA+'\s')){throw '实际依赖checkout与父仓gitlink不一致'}
-  if($fwSHA -cne '7f68f14cca44633ca5b85c2193262bd2bedddab8' -or $libsSHA -cne '14ec049b64064ce7a2abd4679acbd2b5b00ba3ae'){throw '本阶段固定Kaiju/libs身份不匹配'}
+  if($fwSHA -cne '7bcb1025499f5105236c57f58f7b4aa549ec8bbb' -or $libsSHA -cne '14ec049b64064ce7a2abd4679acbd2b5b00ba3ae'){throw '本阶段固定Kaiju/libs身份不匹配'}
   $rootStatus=Invoke-V3Git $Context $Context.Project @('status','--porcelain=v1','--untracked-files=all') ($Prefix+'-status')
   # dirty状态字符串相同也可能有源码漂移；保存HEAD到当前产品路径的实际diff，不读取用户config。
   $productDiff=Invoke-V3Process $Context $Context.Git @('--no-optional-locks','-c','core.quotepath=false','-C',$Context.Project,'diff','--no-ext-diff','--no-textconv','--binary','HEAD','--','cmd','internal','thirdparty','scripts','build','go.mod','go.sum','.gitattributes','.gitignore','.gitmodules') ($Prefix+'-product-diff')
