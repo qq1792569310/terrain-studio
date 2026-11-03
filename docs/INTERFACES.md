@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R86au V3仅场景初始化合同
+
+[实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)定义Host.RequestSceneOnlyRendering() error显式预初始化请求：V3在原关闭defer安装后、container.Run前调用；Host沿现renderConfigMutex，GPU已有效／GPUApplication已有instance时拒绝。instance初始化复制固定sceneOnly，不在运行中切换或存进临时swapchain；未请求默认false、原初始化路径不变，不扩Options或环境模式。
+
+仅请求者跳FontCache.Init／SetupLightMaterials预热及初建／有效重建中的独立legacy Color／Depth／FrameBuffers。cache构造／SetupCaches、SetupRenderPass、真实Images／views／sync／UBO／fallback／Scene提交与原销毁／旧flight链保持；水／透明／地表对象阴影仍用原Scene资源。资格限当前无Host.Drawings／字体消费者的V3；自定义stock或未来legacy消费者须重审，不能靠运行中补建。作者／Key／编辑／Save合同不变；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R77 附件模型与共同姿态（计划合同）
 
 [R77计划](R77-ATTACHMENT-PLAN.md)与[根裁定](../tmp/r77-attachments-20261031/root/interface-decision-r0.json)明确非空ATCH.Path真实child／正常嵌套，空Path仅挂点，纯ATCH父不造几何；根已审定并授38路径完整实现，以下合同尚待实现与集中验收，不冒当前已画。
