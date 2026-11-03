@@ -9,6 +9,12 @@
 
 仅请求者跳FontCache.Init／SetupLightMaterials预热及初建／有效重建中的独立legacy Color／Depth／FrameBuffers。cache构造／SetupCaches、SetupRenderPass、真实Images／views／sync／UBO／fallback／Scene提交与原销毁／旧flight链保持；水／透明／地表对象阴影仍用原Scene资源。资格限当前无Host.Drawings／字体消费者的V3；自定义stock或未来legacy消费者须重审，不能靠运行中补建。作者／Key／编辑／Save合同不变；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R93 Scene深度目标格式合同
+
+[R93计划](R93-DEPTH-PRECISION-PLAN.md)将本批共同Scene目标深度请求设为`gpu_types.FormatD32Sfloat`，只改`buildView`的附件格式；首建、resize与恢复沿原同一入口、能力失败和旧flight退休。camera／Near／投影及native矩阵、全部材质depth／透明／排序、清除与布局／生命周期保持，无新API／模式／回退／FW或pin改动；实施与验证阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
+
 ## R92f Game无网格可视提供者合同
 
 [R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)扩Game模型的实际消费者集合：原GEOS／PRE2／RIBB／ATCH／PREM或真实LITE、VisualCount>0的EVTS可提供可视贡献；SPL／FPT／UBR／SPN沿现分类，纯SND／unknown仍拒，不以Events非nil或EventCount冒视觉资格。一次完整parse／共享needed／祖先及同源NodePose保持，Legacy／target／版本门与专用DNC入口不扩，不造GEOS。此合同的实施／已验范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。

@@ -354,7 +354,9 @@ bounds三值为empty=(false,false)、finite=(true,false)、unknown=(true,true)�
 
 [R27](R27-NATIVE-SNDS-PLAN.md)合同为共享MDX读入传播SNDS非272B整数倍的结构错误，合法描述字段保持；普通DOO坏模型按profile拒绝并保作者和其它合格实例，固定DNC坏模型则沿环境链使整个准备失败。专用TerrainSource、声音runtime及其它模型资格不扩改；实施和验证状态见唯一当前表，具体证据范围见[0.17.7报告](ACCEPTANCE-0.17.7.md)。
 
-[R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)将实际SceneTarget深度请求从D32Sfloat对齐Game 1.27 D3D9主设备的D16请求，保持现有能力失败和全部目标／pipeline生命周期；[0.17.8报告](ACCEPTANCE-0.17.8.md)记录受限真实GPU和产品恢复证据，当前状态只见唯一当前表。该请求不证明原机物理深度恰为16位或近格像素一致，也不改变其他Game／KKWE分域。
+[R93深度精度合同](R93-DEPTH-PRECISION-PLAN.md)将本批产品SceneTarget请求设为D32Sfloat，只改共同buildView附件格式，保camera／Near／矩阵、全部材质depth／透明／排序与原首建／resize／恢复及退休链。冰岛同冻结机位Near16→256的诊断条件支持精度方向，不是D32实际通过；新产品原图四个完成新capture／PNG及三CPU父的范围以计划和[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)为准，不改作者几何或借Near放大绕过问题。
+
+[R28共同深度附件合同](R28-NATIVE-DEPTH-PLAN.md)形成时把SceneTarget从D32Sfloat对齐Game1.27主设备申请的D16；该原生请求事实、[0.17.8报告](ACCEPTANCE-0.17.8.md)与旧oracle／gold保持历史来源。R93为用户视觉近似目标重新选择32位，不否认原D16申请，也不证明原机物理精度、逐像素一致或旧GPU矩阵已重跑；其它Game／KKWE分域保持。
 
 [R30 Game普通模型源版本合同](R30-NATIVE-VERSION-PLAN.md)以显式源准入处理经典结构的任意uint32 VERS，并按块时序修正共享LITE报价；Legacy最终800门、岸浪、专用TerrainSource和DNC各保既有域。缺VERS与首VERS前非空LITE不新增Game准入，未知高版扩展结构不因数字放行；[0.17.10报告](ACCEPTANCE-0.17.10.md)记录有限CPU／race、GPU及作者／保存冷开证据，当前状态只见唯一状态表。
 

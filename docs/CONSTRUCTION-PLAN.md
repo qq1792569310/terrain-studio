@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R92f无网格可视提供者限定验收](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)第二检查点：普通纯LIGHT／UBR真实前后贡献通过，SPN／附件等CPU分层。继续具体渲染错误与种类覆盖，性能仅穿插，整体目标继续进行。 |
+| 轮次 | [R93 Scene深度精度修复计划](R93-DEPTH-PRECISION-PLAN.md)根已审定，B整批实施／待根集中验收；继续修具体渲染错误，再补可见种类覆盖，性能仅穿插，整体目标继续进行。 |
 | 版本 | 0.17.52，正式actualsourceb009a03967b877f847ced0ed81a303b9e1aa6df8，readytrue／exit0／source preserved，22556160B；FW7bcb／libs14ec不变。PID324400及原图只读base保留，Save0，维护不替代EXE。 |
-| 阶段 | Game聚合／cold／clock／renderer提供者链及Open后的暖报价漏门已限定闭合；不造GEOS。真实前左灰→绿、右无→红UBR，新帧身份通过，只承本会话，不外推全部效果或原机像素。 |
-| 基线提交 | 初始实现／R0为f1ea2ea；夹具ack／Doc退休修正后app父14520d6，暖报价9cb合b009后render父复验。最终旧六／app一／render一整父替换保各源，旧R92e来源不重挂。 |
-| 允许的未提交改动 | 本检查点仅C验收报告与施工表顶部／索引两说明性文档；已验产品／测试、旧计划／报告／合同冻结。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | [R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)18件及同轮已授夹具／暖报价修复保源；本次仅报告与本表，无其他产品／规则／第三方写入授权。 |
-| 下一步 | 继续按真实资源→runtime→draw的具体可见缺口建设；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不盲改、不作全局前置，不恢复独立性能深挖。 |
-| 禁做项 | 本次不产品／Go／测试／HTTP／额外采样／清理／派生，不访问config或算文件hash；不扩假GEOS／预算族／DNC模式／PREM粒子子效果／游戏模拟／pins。根round128MiB、C scratch16MiB，旧6处GoWork未动。 |
-| 待证假设 | 实际仅普通纯LIGHT／UBR两贡献，SPN／附件／四视觉分类／metadata／预算／Death／缓存由CPU分层，不冒all actual、严格受光范围或全图／原机正确。D041仍未决。 |
-| 最近验证 | 最终8父23子／31PASS、0fail／skip，分源整父替换，不冒首遍全绿。R0 app夹具失败与真实Open暖门失败分层保留；不改输入的R1实际会话及正式原图右下一机位通过，Save0。11新GoWork及已合各wt清成功，旧6不动，正式PID324400保留；本维护wt合后由根处理。 |
+| 阶段 | 正式Scene仍请求D16；同冻结冰岛机位／simulation只改Near16→256后横块及塔底异常消失，只承诊断条件。B实施buildView改D32Sfloat、Near及全部材质／排序策略保持，待根CPU和D32产品新帧。 |
+| 基线提交 | 本计划基线93718b8；实际产品仍b009。[R92f已验报告](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)及各历史验证保原来源，不重挂维护HEAD。 |
+| 允许的未提交改动 | C仅提交四文档：新R93计划、本表顶部、INTERFACES与D-01当前目标格式段；C不产品／不Go。B独立wt按已授白名单施工；原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 产品仅resources.go；新depth_precision_r93_test.go及计划逐件列出的28既有GPU执行文件；新test就近复用recorder，不改renderer_test.go。C四文档。B已获整批授权，旧JSON oracle／gold／expected pixels／报告封存。 |
+| 下一步 | B交完整实现后根集中三CPU父、正式构建与冰岛／绿平台／石平台＋默认距离1650／俯角56°／Near1近景四新capture／PNG，不承FitCamera／Navigate的GUI验收。新产品成功后再退旧正式；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不阻塞其它可见建设。 |
+| 禁做项 | 不改Near／矩阵／材质depth／排序／作者几何与重复摆放，不改FW／pins／版本／GC；不race／旧大GPU矩阵／全仓／独立性能／保存冷开矩阵。根scratch128MiB、C16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
+| 待证假设 | Near唯一变量诊断不是D32通过；四源摘要不锁绿台真实来源，D09Z两笔作者摆放不等于错误。原Game申请D16事实保持，本产品32位选择不冒原机物理精度或逐像素正确，D041仍未决。 |
+| 最近验证 | R93仅已有Near控制实图和根四固定模型源读取build／read0，未CPU或D32产品新帧。[R92f](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)最终8父23子／31PASS及实际两provider贡献、原图右下保持各源；正式PID324400保留。 |
 
 ## 本次维护更正记录
 
