@@ -3,6 +3,8 @@ package render
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
+	"math"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -88,7 +90,7 @@ func TestR89dCliffLocalLightRowsMatchTerrain(t *testing.T) {
 }
 
 // M19：原生水面绘制sub_6F737960前按chunk调GxLights_ApplyForTerrainChunk（docs/496:263-271、docs/521:23-37）。
-// Water.slk lighting为真的水型push带所在chunk灯序行，与同chunk地表同一结果；为假时push与旧版逐字节相同。
+// R97当前V3政策按Unit剩额取共享chunk前缀；本旧同额度控例保灯序，为假时push与旧版逐字节相同。
 func TestR89dWaterLocalLightByLighting(t *testing.T) {
 	// 两盏同位同强度：各chunk同键保采样序0、1，行内容不随chunk变。
 	torch := LocalLight{Point: true, Vector: [3]float32{0, 50, 0}, Diffuse: [3]float32{1, 1, 1}, Intensity: 10}
@@ -132,7 +134,7 @@ func TestR89dWaterLocalLightByLighting(t *testing.T) {
 				}
 				continue
 			}
-			if word(push, 5) != 1 || word(push, 7) != r.modelFrame.lights.words[chunk] || word(push, 7)>>16 != 2 || r89dLightRow(t, r, p, word(push, 7)) != [8]uint16{0, 1} {
+			if word(push, 5) != 1 || word(push, 7)&0xffff != r.modelFrame.lights.words[chunk] || word(push, 7)>>16 != 2 || r89dLightRow(t, r, p, word(push, 7)) != [8]uint16{0, 1} {
 				t.Fatal("Lighting为真的水型未带所在chunk的2盏灯序行", chunk, word(push, 7))
 			}
 		}
@@ -171,4 +173,181 @@ func TestR89dWaterLocalLightByLighting(t *testing.T) {
 		p.Lease.Release()
 		_ = r.Close()
 	}
+}
+
+func TestR97WaterLocalLightBudgetsAndFrozenRows(t *testing.T) {
+	// 独立固定序0..7：同方向、同评分；第七和第八盏用于区分接收者自己的额度。
+	lights := make([]LocalLight, 8)
+	for i := range lights {
+		lights[i] = LocalLight{Vector: [3]float32{0, -1, 0}, Diffuse: [3]float32{1.0 / 32, 1.0 / 32, 1.0 / 32}, Intensity: 1}
+	}
+	lights[6].Diffuse, lights[7].Diffuse = [3]float32{0, .5, 0}, [3]float32{0, 0, .5}
+	directions := func(count int) []DirectionalLight {
+		out := make([]DirectionalLight, count)
+		for i := range out {
+			out[i].Direction = [3]float32{0, -1, 0}
+		}
+		return out
+	}
+	open := func(t *testing.T, size, terrainDNC, unitDNC int, enabled, withLights bool) *Renderer {
+		t.Helper()
+		s := r5Scene(size, true)
+		s.Environment.LightingEnabled = enabled
+		s.Environment.Terrain = LightingState{Directional: directions(terrainDNC)}
+		s.Environment.Unit = LightingState{Directional: directions(unitDNC)}
+		r, _ := r4Open(t, s)
+		t.Cleanup(func() { _ = r.Close() })
+		in := r4Input(r, r4Times{assets: s.Models})
+		in.Water = &s.Water.Phase
+		if withLights {
+			in.LocalLights = lights
+		}
+		if err := r.PrepareModelFrame(in); err != nil {
+			t.Fatal("合法水面局部灯样本未到准备尾", err)
+		}
+		return r
+	}
+	rowUpload := func(t *testing.T, r *Renderer, packet rendering.SceneFramePacket) rendering.SceneUpload {
+		t.Helper()
+		for _, upload := range packet.Uploads {
+			if upload.Target.Resource == r.localLights && upload.Target.Offset == localLightRowOffset {
+				return upload
+			}
+		}
+		t.Fatal("实际冻结包缺灯序行上传")
+		return rendering.SceneUpload{}
+	}
+	for _, quota := range []struct{ terrainDNC, unitDNC, terrain, water int }{
+		{2, 1, 6, 7}, {1, 2, 7, 6}, {8, 1, 0, 7}, {1, 8, 7, 0},
+	} {
+		for _, waterFirst := range []bool{false, true} {
+			t.Run(fmt.Sprintf("地%d水%d/先水%t", quota.terrain, quota.water, waterFirst), func(t *testing.T) {
+				// 25点图的末chunk远离固定视口，留给首个实际capture之后追加一行。
+				r := open(t, 25, quota.terrainDNC, quota.unitDNC, true, true)
+				f := r.modelFrame.lights
+				var terrainWord, waterWord uint32
+				if waterFirst {
+					waterWord, terrainWord = r.waterChunkLightWord(0), r.chunkLightWord(0)
+				} else {
+					terrainWord, waterWord = r.chunkLightWord(0), r.waterChunkLightWord(0)
+				}
+				if terrainWord>>16 != uint32(quota.terrain) || waterWord>>16 != uint32(quota.water) || len(f.rows) != 16 || len(f.words) != 1 || f.words[0]>>16 != 0 {
+					t.Fatal("两域额度被首次接收者锁定或重复分行", terrainWord, waterWord, len(f.rows))
+				}
+				for count, word := range map[int]uint32{quota.terrain: terrainWord, quota.water: waterWord} {
+					if count == 0 && word != 0 || count != 0 && word&0xffff != f.words[0] {
+						t.Fatal("零额度或共享行地址错误", count, word)
+					}
+				}
+				var packed [4]uint32
+				for i := 0; i < quota.terrain; i++ {
+					packed[i>>1] |= uint32(i) << (16 * uint(i&1))
+				}
+				if got := r.chunkLightSlots(0); got != (localLightSlots{packed: packed, count: uint32(quota.terrain)}) || f.chunks[0].count != uint32(max(quota.terrain, quota.water)) {
+					t.Fatal("地表截断副本改了原packed或共享完整前缀", got, packed)
+				}
+				world := r.terrainLightWorld(0)
+				if quota.terrain == 0 {
+					if world != identity() {
+						t.Fatal("零地表额度没有保旧单位阵push")
+					}
+				} else {
+					for i, want := range packed {
+						if math.Float32bits(world[i]) != want {
+							t.Fatal("地表push超额位未清或改变旧索引", i)
+						}
+					}
+					if math.Float32bits(world[4]) != uint32(quota.terrain) {
+						t.Fatal("地表push没有独立count")
+					}
+				}
+				first := r5Packet(t, r)
+				t.Cleanup(first.Lease.Release)
+				var wantRow [8]uint16
+				for i := 0; i < max(quota.terrain, quota.water); i++ {
+					wantRow[i] = uint16(i)
+				}
+				if r89dLightRow(t, r, first, f.words[0]) != wantRow {
+					t.Fatal("首次行没有冻结较大额度的完整前缀")
+				}
+				waterRuns := 0
+				for _, run := range first.Passes[0].Runs {
+					if run.PushBytes != 32 {
+						continue
+					}
+					waterRuns++
+					push := first.Passes[0].Push[run.PushOffset:]
+					if binary.LittleEndian.Uint32(push[20:]) != 1 || binary.LittleEndian.Uint32(push[28:])>>16 != uint32(quota.water) {
+						t.Fatal("实际水面run未按Unit剩额提交")
+					}
+				}
+				if waterRuns == 0 {
+					t.Fatal("实际水面run未到达独立额度断言")
+				}
+				oldUpload := rowUpload(t, r, first)
+				prefix := append([]byte(nil), oldUpload.Source...)
+				last := len(r.scene.chunks) - 1
+				if _, used := f.words[last]; used {
+					t.Fatal("固定远chunk已被首capture使用，不能证明追加前缀")
+				}
+				if quota.water != 0 {
+					r.waterChunkLightWord(last)
+				} else {
+					r.chunkLightWord(last)
+				}
+				second := r5Packet(t, r)
+				t.Cleanup(second.Lease.Release)
+				newUpload := rowUpload(t, r, second)
+				if newUpload.Revision != oldUpload.Revision || newUpload.Target.Bytes != oldUpload.Target.Bytes+16 || !bytes.Equal(prefix, oldUpload.Source) || !bytes.Equal(prefix, newUpload.Source[:len(prefix)]) || r.chunkLightWord(0) != terrainWord || r.waterChunkLightWord(0) != waterWord {
+					t.Fatal("追加chunk或重复capture追写了旧行／上传前缀")
+				}
+			})
+		}
+	}
+
+	for _, disabled := range []struct {
+		name                string
+		enabled, withLights bool
+	}{{"无局部灯", true, false}, {"全局灯关闭", false, true}} {
+		t.Run(disabled.name, func(t *testing.T) {
+			r := open(t, 9, 2, 1, disabled.enabled, disabled.withLights)
+			p := r5Packet(t, r)
+			t.Cleanup(p.Lease.Release)
+			if r.modelFrame.lights != nil || r.chunkLightWord(0) != 0 || r.waterChunkLightWord(0) != 0 {
+				t.Fatal("关闭局部灯后仍有选灯或行")
+			}
+			for _, upload := range p.Uploads {
+				if upload.Target.Resource == r.localLights {
+					t.Fatal("无局部灯时仍上传灯记录或行")
+				}
+			}
+		})
+	}
+	t.Run("两域零额度保记录不造行", func(t *testing.T) {
+		r := open(t, 9, 8, 8, true, true)
+		p := r5Packet(t, r)
+		t.Cleanup(p.Lease.Release)
+		if r.chunkLightWord(0) != 0 || r.waterChunkLightWord(0) != 0 || len(r.modelFrame.lights.rows) != 0 {
+			t.Fatal("两域DNC满槽后仍创建局部灯行")
+		}
+		records := false
+		for _, upload := range p.Uploads {
+			if upload.Target.Resource == r.localLights && upload.Target.Offset == 0 {
+				records = upload.Target.Bytes == 8*localLightRecordBytes
+			}
+		}
+		if !records {
+			t.Fatal("零额度擅自改变原灯记录上传行为")
+		}
+	})
+	t.Run("行满仍可复用旧行但不扩容", func(t *testing.T) {
+		r := open(t, 9, 2, 1, true, true)
+		word := r.chunkLightWord(0)
+		f := r.modelFrame.lights
+		prefix := append([]byte(nil), f.rows...)
+		f.rows = append(f.rows, make([]byte, localLightRowCapacity*16-len(f.rows))...)
+		if r.chunkLightWord(0) != word || r.waterChunkLightWord(0) != word&0xffff|7<<16 || r.chunkLightWord(1) != 0 || r.waterChunkLightWord(1) != 0 || len(f.rows) != localLightRowCapacity*16 || len(f.words) != 1 || !bytes.Equal(prefix, f.rows[:len(prefix)]) {
+			t.Fatal("行满后改写旧行或扩展原容量")
+		}
+	})
 }

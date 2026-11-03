@@ -108,8 +108,8 @@ func (r *Renderer) appendWaterRun(pass *rendering.ScenePassPacket, page *modelPa
 	binary.LittleEndian.PutUint32(push[16:], ref)
 	if d.typ.definition.Lighting {
 		binary.LittleEndian.PutUint32(push[20:], 1)
-		// 原sub_6F737960绘制前按chunk设灯（docs/496:263-271）；选灯与衰减同地表，DNC仍用Unit组（M39待证）。
-		binary.LittleEndian.PutUint32(push[28:], r.chunkLightWord(d.chunk.index))
+		// V3仍用Unit DNC，局部灯按其剩余八槽取同chunk共享前缀；M39原生组选组仍未证。
+		binary.LittleEndian.PutUint32(push[28:], r.waterChunkLightWord(d.chunk.index))
 	}
 	binary.LittleEndian.PutUint32(push[24:], d.typ.definition.FilterMode)
 	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 32})
