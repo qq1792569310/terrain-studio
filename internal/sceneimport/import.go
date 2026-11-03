@@ -811,7 +811,12 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 		if v, ok := mods.ResolveInt(id, "btxi"); ok && v >= 0 {
 			p.TextureID = uint32(v)
 		}
-		if mod, ok := findModification(mods, id, prefix+"sca"); ok {
+		// DoodadMetaData将defScale映射到ddes；destructible仍使用原bsca。
+		scaleField := "ddes"
+		if p.Kind == "destructible" {
+			scaleField = "bsca"
+		}
+		if mod, ok := findModification(mods, id, scaleField); ok {
 			if mod.Type == obj.ValueReal || mod.Type == obj.ValueUnreal {
 				p.DefinitionScale = mod.Real
 			} else if mod.Type == obj.ValueInt {

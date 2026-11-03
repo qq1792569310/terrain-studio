@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ax限定收口](ACCEPTANCE-R86ax-STATIC-NODE.md)形成；当前优先[用户两项渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插，不继续独立深挖；主目标继续进行，原图Save0，不暂停或标整体完成。 |
-| 版本 | 沿0.17.52，实际EXE source90fa0f4ed4a7a24f04ba152cc51561cb6b58be90，[首次readytrue／exit0](../tmp/r86ax-static-node-20261103/product-build-r0/build-result.json)，PID312288保运行及只读base。FW7bcb／libs14ec不变，旧8480等证据各保原来源，不挂维护HEAD。 |
-| 阶段 | A ff3cf01各模式6父25子首遍过，22件107393B实归档；C af91／978按完整父最新各4父6子通过，保r0／r1分批来源及失败原件，25件96981B实归档。最小128机制bench、正式build／同图图像及HTTP新帧完成，不冒完整渲染／性能通过。 |
-| 基线提交 | 本维护base90fa0f4；bench同HEAD仅去ordinary Previous作before，前后同128静态Node＋动态Alpha输入；完整实现与测试各保实际source。A manifest总量0及bench-format-r0路径拼接为工具错误，原件保留、更正后只重相应工具，不冒产品修复或首遍全部工具通过。 |
-| 允许的未提交改动 | C仅R86ax验收报告、本表及紧凑错误页说明性维护，不改源码／规则／旧报告／合同，不交叉写入。原??nul、暂停旧wt及无关改动保持；当前读证据不能自动扩大产品或验证授权。 |
-| 本批白名单 | 两错仍待根因／产品修复：B render-error-triage只读追水下ground／Lgrd纹理层tag与圆盘draw；A tree-scale-trace只读追真实目标对象、Scale字段→World→GPU。根已取同图无灯同机位与固定成员probe，未原机取证或改原图，不把候选当已修。 |
-| 下一步 | 先审两错具体链与最小修复，再补未完成渲染；KKWE八张无光照参考按实际视角消费，不把work72全部推测转必修。LRU等旧性能候选只保历史，不列下一批恢复项；counter工具归档未执行，不新增优化／工具／大矩阵。 |
-| 禁做项 | C不Go／产品／性能／采样／清理／派生、主树或旧wt写入，不访问config、不算文件hash，自有tmp≤32MiB。6新build work NoForce清成功；C app旧拒绝加此前5处共6残留不重试。已合优化开发／工具wt已清，两个只读错误分析wt仍在，不写全部wt全清。 |
-| 待证假设 | 机制bench减分配但耗时区间重叠，未测地图eligible比例，不推全帧／FPS／Private；正式Win不证整体内存下降。两版本无灯同机位整体相近但都保留水底观感／尺寸差异，不能当正确性oracle，宏观渲染与性能仍未全面达标。 |
-| 最近验证 | [正式产品／图像／HTTP及完整数字](ACCEPTANCE-R86ax-STATIC-NODE.md#最小组合产品观察)已按90fa收口：oldLoading Step／pose各0，HTTP同8480输入五项全true、四动作新帧／9点／Undo49×7B全恢复Save0。load／Win／编辑均限单次观察，不冒稳定提速或全域无退化；错误排除项与待追链见错误页。 |
+| 轮次 | [R90 doodad定义比例字段修复](R90-DOODAD-DEFSCALE-FIX-PLAN.md)完整实现待根验证；当前优先[用户两项渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插；主目标继续进行，原图Save0，不暂停或标整体完成。 |
+| 版本 | 沿0.17.52，最近已验实际EXE仍source90fa0f4ed4a7a24f04ba152cc51561cb6b58be90，FW7bcb／libs14ec不变；R90尚未构建，旧8480等证据各保原来源，不挂新维护或实现HEAD。 |
+| 阶段 | 根已审定字段错误可独立修复；C已完成doodad改读ddes、destructible保bsca及一个真实物编继承／一次乘法测试，待根CPU四父和同场图像。D06O的ddes=.5不等巨棕榈根因已定，A继续有界定位。 |
+| 基线提交 | R90基线668d206dd9979764342be9ef824f8fbd761ef8f5；字段依据为冻结DoodadMetaData的ddes→defScale／unreal。保原SLK默认、typed继承及DOO比例一次乘法，不改接口／D-01合同。 |
+| 允许的未提交改动 | C仅本轮两产品／测试文件、本计划及本表顶部，全部只写独立doodad-defscale-fix wt；不交叉写入或改旧报告。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | internal/sceneimport/import.go、r2_resources_test.go、docs/R90-DOODAD-DEFSCALE-FIX-PLAN.md及本表顶部。B水下ground／Lgrd路径和A真实巨树定位仍为只读调查，不把字段修复扩大到World／GPU或未知根因。 |
+| 下一步 | 根集中CPU四完整父及实际图像验收，继续闭合水下地面与真正巨棕榈两错，再补未完成渲染；不因当前字段错误已证而宣称巨树已修。LRU等旧性能候选仅保历史，不新增独立优化／工具／大矩阵。 |
+| 禁做项 | C仅一次full-off gofmt及静态自检，不运行Go测试／产品／性能／采样／清理／派生，不写主树或旧wt，不访问config、不算文件hash，自有tmp≤32MiB。此前6处GoWork残留保持不重试，不扩大FW或版本。 |
+| 待证假设 | D06O模型高度仍不足解释用户超大目标，A另作有界定位；水下ground实际纹理层／tag与圆盘draw仍待闭合。当前字段修复不等两错已解决，也不以旧V3优化前后相近图像充当正确性oracle。 |
+| 最近验证 | R90仅完成源码／冻结元数据核对及格式／静态检查，定向测试和实际图像结果待根；旧[R86ax正式产品／图像／HTTP](ACCEPTANCE-R86ax-STATIC-NODE.md#最小组合产品观察)保持90fa来源，不冒本批通过或宏观性能达标。 |
 
 ## 本次维护更正记录
 
