@@ -26,7 +26,7 @@ R0／R1原件均保留，两因不同。退休用例先断pool／draw归零且co
 
 ## 同一新EXE的一图三区实际绘制
 
-[夹具构造](../tmp/r95-prem-own-effects-20261104/fixture-run-r0.json)工具源5f74320，build／construct均0，10份完整MDL解析／22成员，expected先于pack；冻结MPQ为136,663B／四摆放。实际驱动使用7f新EXE，Rate0 before→active两新帧，不是旧EXE对照。
+[夹具构造](../tmp/r95-prem-own-effects-20261104/fixture-run-r0.json)时工作树基线5f74320，实际工具源为[归档fixture.go](../tmp/r95-prem-own-effects-20261104/fixture-source-r0/fixture.go)，build／construct均0，10份完整MDL解析／22成员，expected先于pack；冻结MPQ为136,663B／四摆放。实际驱动使用7f新EXE，Rate0 before→active两新帧，不是旧EXE对照。
 
 [会话](../tmp/r95-prem-own-effects-20261104/fixture-work-r0/summary.json)：PID300284，Docba6f40eb6dc34cdcae5d72dd41539da1、rev1／cam2／env1；before为sim3、sample244>242，active为sim5、882>881。elapsed1256ms仅夹具观察时点；PREM5池／live8／drawn8、ATCH2、PRE2 draw1／8顶点、RIBB2条带／488顶点不代替图像证明。
 
