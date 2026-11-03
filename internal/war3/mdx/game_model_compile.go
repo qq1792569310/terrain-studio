@@ -62,7 +62,16 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	if err != nil {
 		return out, err
 	}
-	if len(m.Geosets)+len(m.ParticleEmitters2)+len(m.RibbonEmitters)+len(m.Attachments)+len(m.ParticleEmitters) == 0 {
+	hasConsumer := len(m.Geosets)+len(m.ParticleEmitters2)+len(m.RibbonEmitters)+len(m.Attachments)+len(m.ParticleEmitters)+len(m.Lights) != 0
+	if !hasConsumer {
+		for _, event := range m.Events {
+			if kind, _ := ClassifyEventName(event.Name); kind.Visual() {
+				hasConsumer = true
+				break
+			}
+		}
+	}
+	if !hasConsumer {
 		return out, ErrNoGeometry
 	}
 	shared := &gameModelCompileShared{handle: handle, defaultSequence: -1}

@@ -13,12 +13,13 @@ import (
 const LocalLightCompilerABI uint32 = 2
 
 type LocalLightDefinitionInfo struct {
-	Key, SourceSHA ClassicDefinitionKey
-	CompilerABI    uint32
-	Format         ClassicFormat
-	Target         ClassicTarget
-	LightCount     uint32
-	RetainedBytes  uint64
+	Key, SourceSHA  ClassicDefinitionKey
+	CompilerABI     uint32
+	Format          ClassicFormat
+	Target          ClassicTarget
+	LightCount      uint32
+	DefaultSequence int32
+	RetainedBytes   uint64
 }
 
 // LocalLightSample为War3 XYZ世界值；普通模型LITE恒为Point，Vector为位置。
@@ -58,6 +59,13 @@ func (d *LocalLightDefinition) Info() LocalLightDefinitionInfo {
 	return d.info
 }
 
+func (d *LocalLightDefinition) Sequences() []ClassicSequenceInfo {
+	if d == nil {
+		return nil
+	}
+	return append([]ClassicSequenceInfo(nil), d.sequences...)
+}
+
 func (d *LocalLightDefinition) NodePoseDefinition() *NodePoseDefinition {
 	if d == nil {
 		return nil
@@ -67,7 +75,7 @@ func (d *LocalLightDefinition) NodePoseDefinition() *NodePoseDefinition {
 
 func compileLocalLightModel(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, shared *gameModelCompileShared) (*LocalLightDefinition, error) {
 	d := &LocalLightDefinition{sequences: shared.sequences, globals: shared.globals, nodePose: shared.nodePose}
-	d.info = LocalLightDefinitionInfo{SourceSHA: source, CompilerABI: LocalLightCompilerABI, Format: options.Format, Target: options.Target, LightCount: uint32(len(m.Lights))}
+	d.info = LocalLightDefinitionInfo{SourceSHA: source, CompilerABI: LocalLightCompilerABI, Format: options.Format, Target: options.Target, LightCount: uint32(len(m.Lights)), DefaultSequence: shared.defaultSequence}
 	h := sha256.New()
 	h.Write([]byte("game-local-light-definition-v1"))
 	h.Write(source[:])
@@ -119,8 +127,14 @@ func compileLocalLightModel(m *Model, source ClassicDefinitionKey, options Class
 			}
 		}
 	}
-	// 共同根与SEQS/GLBS已由同次聚合的其它消费者计入；这里只计本定义自有正文。
+	// 混源共同根由同次聚合的其它定义计入；纯LIGHT没有其它承担者，连同SEQS/GLBS补入一份共同根。
 	d.info.RetainedBytes = uint64(unsafe.Sizeof(*d)) + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d.lights), make(map[sourceAssetVisit]bool)))
+	if len(m.Geosets)+len(m.ParticleEmitters2)+len(m.RibbonEmitters)+len(m.Attachments)+len(m.ParticleEmitters)+len(m.Events) == 0 {
+		d.info.RetainedBytes, ok = ribAdd(d.info.RetainedBytes, shared.nodePose.Info().RetainedBytes)
+		if !ok {
+			return nil, ErrRibbonBudget
+		}
+	}
 	return d, nil
 }
 
