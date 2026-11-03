@@ -1,0 +1,137 @@
+package app
+
+import (
+	"context"
+	"math"
+	"strings"
+	"testing"
+	"time"
+
+	"terrainstudiokaijuv3/internal/render"
+	"terrainstudiokaijuv3/internal/sceneimport"
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+func TestR86axStaticNodePublication(t *testing.T) {
+	// 一节点无TRS／GLBS的公开MDL，仍保真实GEOS与Scalar消费者，不手造节点结果。
+	const source = `Version { FormatVersion 800, }
+Sequences 1 { Anim "Stand" { Interval {0,2000}, } }
+Textures 1 { Bitmap { Image "native.blp", } }
+Materials 1 { Material { Layer { FilterMode Blend, Unshaded, static TextureID 0, static Alpha 0.75, } } }
+Bone "root" { ObjectId 0, GeosetId Multiple, GeosetAnimId None, }
+Geoset { Vertices 3 { {0,0,0},{32,0,0},{0,32,0}, } Normals 3 { {0,0,1},{0,0,1},{0,0,1}, }
+TVertices 3 { {0,0},{1,0},{0,1}, } VertexGroup {0,0,0,} Faces 1 3 { Triangles { {0,1,2}, } }
+Groups 1 1 { Matrices {0}, } MaterialID 0, }
+GeosetAnim { static Alpha 0.5, GeosetId 0, }
+PivotPoints 1 { {0,0,0}, }`
+	encoded, err := mdx.CompileMDL([]byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition, err := mdx.CompileClassicGameNodeArithmetic(encoded.Binary, mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8})
+	if err != nil || definition.NodePoseDefinition() == nil || definition.NodePoseDefinition().Info().SampleNodeCount != 1 {
+		t.Fatal("合法单节点源未到Game定义", err)
+	}
+	asset := render.ModelAsset{Key: render.AssetKey{1}, SourceKey: render.LogicalSourceKey{2}, RuntimeSourceKey: render.LogicalSourceKey{2}, Definition: definition, NodePose: definition.NodePoseDefinition(), NodeDomain: mdx.ClassicNodeGameArithmetic}
+	object := render.Object{ID: render.ObjectID{Slot: 0, Generation: 3}, Asset: asset.Key, ModelSourceKey: asset.SourceKey, World: [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 32, 0, 0, 1}, Appearance: render.ModelAppearance{Opacity: 255}}
+	profile, err := sceneimport.ResolveEditorProfile("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prepared := &sceneimport.Prepared{EditorProfile: profile, Scene: render.InitialScene{DocID: "R86ax-static-node", Revision: 1, Terrain: render.TerrainSource{Width: 9, Height: 9, Points: make([][7]byte, 81)}, Models: []render.ModelAsset{asset}, Objects: []render.Object{object}}}
+	owner, tick := r36HostOwner(t)
+	doc, clock, first := r36HostInstall(t, owner, tick, prepared)
+	view := r13EffectView(t)
+	wantFirst := mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 0}
+	wantMoved := mdx.ClassicMatrix48{1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 0}
+	check := func(frame render.ModelFrameInput, frameMS int32, want mdx.ClassicMatrix48) *mdx.NodePoseResult {
+		t.Helper()
+		node, e := frame.NodePoses.ResolveNodePoseResult(object.ID, asset.Key, asset.SourceKey)
+		if e != nil || node == nil {
+			t.Fatal("真实发布缺节点结果", e)
+		}
+		stamp := mdx.RibbonFrameStamp{DocID: frame.DocID, Revision: doc.revision, TerrainOrder: doc.terrainOrder, SimulationRevision: frame.SimulationRevision, SampleSerial: frame.SampleSerial, PosePublishSerial: frame.PosePublishSerial, CameraRevision: view.Revision}
+		info := node.Info()
+		world, e := node.NodeWorld(0)
+		if e != nil || world != want || info.Time.FrameMS != frameMS || info.RibbonFrameStamp != stamp || info.LastPoseStamp != stamp || info.Camera != view.NativeCamera || !info.Ordinary || !info.Published || info.Key != (mdx.RibbonModelKey{DocID: prepared.Scene.DocID, ModelInstanceID: 1, Generation: 3}) {
+			t.Fatal("新事件头、真实时间或独立矩阵不符", info, world, e)
+		}
+		input := node.ClassicInput(255)
+		input.Scalar, e = frame.ScalarResults.ResolveClassicScalarResult(object.ID, asset.Key, asset.SourceKey)
+		if e != nil {
+			t.Fatal(e)
+		}
+		sample, e := definition.NewSampler().Sample(input)
+		if e != nil || len(sample.Groups) != 1 || sample.Groups[0] != want {
+			t.Fatal("当前节点／Scalar身份未进入真实GEOS消费者", e)
+		}
+		return node
+	}
+	allocations := func(node *mdx.NodePoseResult) map[any]uint64 {
+		t.Helper()
+		out := map[any]uint64{}
+		if e := mdx.VisitNodePoseAllocations([]mdx.NodePoseBudgetRoot{{Result: node}}, func(id any, n uint64) error { out[id] = n; return nil }); e != nil {
+			t.Fatal(e)
+		}
+		return out
+	}
+	shared := func(a, b *mdx.NodePoseResult) int {
+		count, left, right := 0, allocations(a), allocations(b)
+		for id := range left {
+			if _, ok := right[id]; ok {
+				count++
+			}
+		}
+		return count
+	}
+	old := check(first, 0, wantFirst)
+	oldInfo := old.Info()
+	if err = owner.modelFrameResult(context.Background(), doc, first, nil); err != nil {
+		t.Fatal(err)
+	}
+	paused := false
+	r36HostControl(t, clock, PlaybackControl{Paused: &paused})
+	next := r36HostStep(t, owner, tick, doc, clock, 80)
+	fresh := check(next, 80, wantFirst)
+	// node_pose.go的公开visitor计结果头、body头和两矩阵backing；固定一节点无globals应只共享后三项。
+	if fresh == old || fresh.Info().BodyKey != oldInfo.BodyKey || next.SampleSerial <= first.SampleSerial || next.PosePublishSerial <= first.PosePublishSerial || fresh.Info().LastPoseStamp == oldInfo.LastPoseStamp || shared(old, fresh) != 3 || old.Info() != oldInfo || !r86asHoldsResult(first.NodePoses, old) || r86asHoldsResult(fresh, old) {
+		t.Fatal("静态命中未共享正文，或旧bundle／新外头持有关系改变")
+	}
+	if err = owner.modelFrameResult(context.Background(), doc, next, nil); err != nil {
+		t.Fatal(err)
+	}
+	movedObject := object
+	movedObject.World[12] = 96
+	change := render.ChangeSet{DocID: doc.docID, BaseRevision: doc.revision, Revision: doc.revision + 1, Updated: []render.ObjectUpdate{{Before: object, After: movedObject, ChangeMask: render.ObjectChangePosition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}}
+	if err = owner.maintainEffects(context.Background(), doc, change); err != nil {
+		t.Fatal(err)
+	}
+	if err = clock.apply(change); err != nil {
+		t.Fatal(err)
+	}
+	moved := r36HostStep(t, owner, tick, doc, clock, 160)
+	movedNode := check(moved, 160, wantMoved)
+	oldWorld, err := old.NodeWorld(0)
+	if err != nil || oldWorld != wantFirst || old.Info() != oldInfo || movedNode.Info().BodyKey == fresh.Info().BodyKey || shared(fresh, movedNode) != 0 || !r86asHoldsResult(first.NodePoses, old) {
+		t.Fatal("真实World更新未fallback，或覆盖了旧bundle正文", err)
+	}
+	if err = owner.modelFrameResult(context.Background(), doc, moved, nil); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(400, 0).Add(240 * time.Millisecond)
+	*tick = 240
+	if err = owner.beginHostRound(context.Background(), now); err != nil {
+		t.Fatal(err)
+	}
+	if err = clock.advance(now, false); err != nil {
+		t.Fatal(err)
+	}
+	// effect_frame.go在候选全部成功后才接纳这组字段；这里只读冻结前态，不手造opaque hint／结果。
+	accepted, bundle, system, pose, serial, random := doc.scalarObjects[object.ID], doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)
+	bad := view
+	bad.NativeCamera.Present = true
+	bad.NativeCamera.Eye[0] = float32(math.NaN())
+	if _, _, err = owner.publishEffects(context.Background(), doc, clock, bad, now); err == nil || !strings.Contains(err.Error(), "节点pose相机非有限") || doc.scalarObjects[object.ID] != accepted || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || old.Info() != oldInfo {
+		t.Fatal("Previous绕过原验证，或失败发布了候选", err)
+	}
+}
