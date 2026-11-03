@@ -210,6 +210,8 @@ func TestR95PREMOwnEffectsLifecycle(t *testing.T) {
 			if k := r79Particles(again, child); len(k) != 1 || k[0].Time != pausedChildren[0].Time || again.SampleSerial <= paused.SampleSerial || k[0].Publication.Info().LastPoseStamp != pausedChildren[0].Publication.Info().LastPoseStamp || r8AppPeek(t, owner.random) != wordAfterBirth {
 				t.Fatal("重送未保树／只换帧头")
 			}
+			// 暖重送恢复了暂停包的paused=true；下一次真pose前显式恢复播放。
+			clock.paused = false
 			publish(1000, 750)
 			dead, deadStatus := publish(1250, 1000)
 			if len(r79Particles(dead, child)) != 0 || len(dead.PRE2DrawModels) != 0 || len(dead.RibbonDrawModels) != 0 || deadStatus.PREMLiveParticles != 0 || owner.system.Cost().ModelCount != 1 {
