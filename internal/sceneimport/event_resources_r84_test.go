@@ -128,6 +128,39 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 			}
 		}
 	})
+	t.Run("SPN纯PREM子源保粒子网格冷闭包", func(t *testing.T) {
+		files := r84SceneFiles()
+		for name, body := range r79SceneFiles(r79SceneParent("R79/Child.mdl")) {
+			files[name] = body
+		}
+		// SpawnData仍指向R84/FX，只把实际成员换成R79纯PREM；粒子模型由原Path真实读取。
+		files[`r84\fx.mdl`] = files[`r79\parent.mdl`]
+		premImporter, _ := r3Importer(files)
+		parent, err := premImporter.model(&Profile{Path: `R84\Parent.mdl`})
+		if err != nil || len(parent.EventResources) != 3 {
+			t.Fatal("SPN纯PREM冷入口未生成完整事件绑定", err, parent.EventResources)
+		}
+		binding := parent.EventResources[2]
+		child, ok := premImporter.models[modelIdentity{binding.Asset, binding.SourceKey}]
+		if binding.SourceOrdinal != 3 || binding.Kind != mdx.EventSpawn || !ok || child.Definition != nil || child.PRE2 != nil || child.Ribbon != nil || child.PREM == nil || child.NodePose == nil || child.PREM.NodePoseDefinition() != child.NodePose || child.NodeDomain != mdx.ClassicNodeGameArithmetic || len(child.PREMModels) != 1 {
+			t.Fatal("SPN纯PREM未保Game共同节点及粒子绑定", binding, child, ok)
+		}
+		particleBinding := child.PREMModels[0]
+		particle, ok := premImporter.models[modelIdentity{particleBinding.Asset, particleBinding.SourceKey}]
+		if particleBinding.SourceOrdinal != 0 || !ok || particle.Definition == nil || particle.PRE2 != nil || particle.Ribbon != nil || particle.NodePose == nil || len(particle.Textures) != 1 {
+			t.Fatal("SPN的PREM粒子网格未进入真实冷目录", particleBinding, ok)
+		}
+		texture := particle.Textures[0]
+		if asset, ok := premImporter.textures[texture.Texture]; !ok || asset.Key != texture.Texture || len(asset.Levels) != 3 || texture.SourceKey == (render.LogicalSourceKey{}) {
+			t.Fatal("SPN的PREM粒子纹理或来源未闭合", texture, ok)
+		}
+		for _, name := range []string{`r84\fx.mdl`, `r79\child.mdl`, `r79\child.blp`} {
+			source := premImporter.sources[normalizedResource(name)]
+			if normalizedResource(source.Path) != normalizedResource(name) || source.Source != "map" || source.Bytes != len(files[name]) || source.SHA256 == "" {
+				t.Fatal("SPN的PREM冷闭包未保实际读取来源", name, source)
+			}
+		}
+	})
 	t.Run("F格式覆盖表仍绑定真实事件资源", func(t *testing.T) {
 		files := r84SceneFiles()
 		// 只用事先固定的完整行替换既有合法表；无K注释与F头沿真实Excel源，不用新编码器生成。
