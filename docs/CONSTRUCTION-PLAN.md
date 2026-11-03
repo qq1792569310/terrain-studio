@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R95 PREM自身效果树](R95-PREM-OWN-EFFECTS-PLAN.md)根已审定，完整批次已授权实施／待根集中验收；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
-| 版本 | 0.17.52，正式actualsource96edc12f9b572c30116f7dc1838c6363f3ffc838，readytrue／exit0／22556160B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID324264及只读base保留，播放中paused=false、error空、Save0；维护HEAD不替代EXE。 |
-| 阶段 | 已接PREM粒子模型的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根；同slot／Gen1复用、死槽保有、活槽draw，出生RIBB付Quote后当帧发表，统一中性外观。失败只退本次pose／CRT、不撤此前globalStep；不扩PREM callback／多层SPN，待中央CPU及实际图像。 |
-| 基线提交 | R95计划基线5f743203dc96511140d43c023863eea0dd098aaf；产品仍96edc12，[R94限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)及CPU b1d来源保留，维护不重挂EXE。 |
-| 允许的未提交改动 | 原独占WT的R95十五件审定写集，计划与完整实现同一中文待验检查点；仅十一Go一次full22／off格式和实际环境实录，不自CPU／产品。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 十五件：冷入口prem_resources.go、app七产品、三测试、四文档；R92e仅两冻结expected按各一个晚生binding补128B及说明，精确路径见计划。无纯核／renderer／宿主／第三方产品写集。 |
-| 下一步 | 根串行合完整批次，中央八CPU父／两包、正式构建及B最小一图三区实际新帧，原图Save0；限定验收另存。D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不作全局前置。 |
+| 轮次 | [R95 PREM自身效果树限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)已形成第二检查点；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
+| 版本 | 0.17.52，正式actualsource7f2a6092e5b0aa6506e691b23662e553b205fa3d，readytrue／exit0／22588928B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID309760及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
+| 阶段 | PREM子模型自身GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根已定向通过；跨死活slot／Gen1复用、死槽保有／活槽draw、中性外观、同出生付费发表及共享候选原子性。三区实际见白P2／青带、白附件／品红下PREM、绿色灯贡献；不扩PREM callback／多层SPN或冒全类原机一致。 |
+| 基线提交 | [计划](R95-PREM-OWN-EFFECTS-PLAN.md)基线5f74320，实现5ad3341合产品7f；f744740与60893ce仅同一个测试修正，最终CPU为6be0ee6e9c51ea2557651a11718ad7634bd431b9。产品7f不重建，旧报告各保来源。 |
+| 允许的未提交改动 | 本轮第二检查点只新增R95报告及本表顶部／索引，不改产品／计划／合同／旧报告。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | R95十五件完整实现及两次同测试夹具修正已合；本次维护仅两文档，见限定报告。无纯核／renderer／宿主／第三方新增产品写集。 |
+| 下一步 | 继续按具体可见渲染消费者与错误推进；D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等新已交事实，不重查已封预检、不作全局前置；不恢复独立性能深挖。 |
 | 禁做项 | 不Retire＋Clone复生／重抽seed／清未证carry，不猜emitter缩放，不改父alpha0隐藏门／原根次序／随机挑序政策／Near／depth／作者数据／pins／版本／GC；不扩声音／多层视觉EVTS。无race／全仓／大GPU／性能／新增保存矩阵，根128MiB、C／B16MiB，config／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 出生FrameStart／delta0与附件复生重基是明确V3钟政策，不冒原机精确dt；无父tint／team／opacity已由427闭，unset不造默认队色。PREM-origin附件callback按实际实例来源过滤，同源ordinary旧政策保持；未提前宣称完整树已画。 |
-| 最近验证 | R95实现待验，owner仅静态与格式／环境实录，不预填CPU或实际draw；现core／renderer接口沿源审足够。[R94](ACCEPTANCE-R94-SPN-SEQUENCE.md)产品96ed／CPU b1d及五图、清理保持原来源，正式PID324264保留，Save0。 |
+| 待证假设 | 出生FrameStart／delta0与附件复生重基为V3钟政策，未证原机精确dt；三区绘制不外推全部源／组合。D041黑覆盖面仍在，未因本批宣称已修。 |
+| 最近验证 | R2 CPU actual6be：八完整父／两包／17子＝25PASS、0fail／skip、exit0；R0暂停夹具与R1退休释放期望两因各自保失败原件。正式7f三区两新帧及原图冰岛一图根亲看／Save0；八新GoWork一次NoForce全清，五实施／工具／修正wt已归档移除，当前维护合后由根处理。未race／全仓／旧大GPU／性能／新增保存冷开矩阵。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R95／0.17.52：[PREM粒子子模型自身效果树限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)，产品actual7f2a609，CPU actual6be0ee6八完整父17子25PASS；R0暂停恢复与R1退休释放夹具两因原件保留，产品未变。同新EXE一图三区Rate0／active两新帧，白P2／青带、白附件／品红下PREM、绿灯实际可见，另原图冰岛一图Save0；[计划](R95-PREM-OWN-EFFECTS-PLAN.md)，PREM callback与多层SPN不扩。
 
 R94／0.17.52：[SPN出生动作索引0限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)，产品actual96edc12，测试常量修正后CPU actualb1d71ec；R0误包／R1编译错误保留，R2七父17子24PASS。同冻结MPQ旧3f两青且晚退、新源两红且按Birth跨度退出，实际GEOS／Ribbon新帧及原图一图Save0；[计划](R94-SPN-SEQUENCE-PLAN.md)，多层视觉EVTS不扩。
 
