@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R91静态wire颜色限定验收](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)形成；继续修[可见渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 轮次 | [R92 SLK F坐标／可见资源入口](R92-SLK-FORMAT-COORDINATES-PLAN.md)完整计划已审、整批实现待根验证；R90／R91两用户主要错本场已改善，继续补实际覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
 | 版本 | 沿0.17.52，正式实际source561a144ca5aeaa8a9bed3a3183b4f6141f2db4ad，readytrue／exit0，PID314868保运行；FW7bcb／libs14ec不变。旧4c531及诊断各保来源，不挂维护HEAD。 |
-| 阶段 | a2c计划＋bd7A＋0f6B已同一首检查点合561；CPU三完整父16子首遍exit0／0fail／skip。三同机位PNG根已逐图看，棕面恢复蓝色、地板／圆盘可见，尺寸修复保持；黑矩形仍有差异，不冒全部渲染完成。 |
-| 基线提交 | 实施base01864fb，正式构建561；另同561＋既有只读overlay的r3诊断，D03W三slot packed唯一bf6389c9吻合事前expected。该值属CPU提交包，正式PNG属图像证据，不冒GPU值读回。 |
-| 允许的未提交改动 | C仅在r91-acceptance独占wt写本轮验收报告、施工表顶部及现行错误页；不改产品／规则／接口／合同／历史报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | docs/ACCEPTANCE-R91-GEOA-STATIC-WIRE.md、CONSTRUCTION-PLAN.md顶部、RENDER-ERRORS-20261103.md。typed消费者、量化、KGAC、PRE2、水表参数与保存链保持，旧R31 GPU oracle不复用或改写。 |
-| 下一步 | 继续核D041／6019与用户参考的可见差异；原体已支持ZFUNC ALWAYS及PriorityPlane signed升序，源材质／黑alpha贴图实际如此，不称缺纹理或深度bug，不盲改Depth／priority／隐藏。随后补未完成覆盖，不扩GPU／保存恢复矩阵。 |
-| 禁做项 | C仅三文档说明性维护，不Go／产品／额外验证／性能／采样／清理／派生，不访问config、不算文件hash，自有tmp≤32MiB；不写第三方、接口、AGENTS或旧报告。本轮10新GoWork NoForce清成功，旧6残留及暂停wt未动，r3已停、正式保留，不扩FW／版本或独立优化。 |
-| 待证假设 | 本场D03W棕面修复已见正式新帧；并非改水参数，也不证明所有水depth／alpha或所有材质正确。黑矩形真实native提交差异仍未闭；[KGAC通道链](KGAC-WIRE-REVIEW-20261103.md)已闭且当前无需交换，不冒动态数值／原机像素。未跑保存／恢复矩阵，不冒整体性能达标。 |
-| 最近验证 | [R91 CPU／正式构建／图像及独立诊断包](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)按真实来源分层保存，6146 placements／Save0；旧[R90尺寸验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)仍保4c531。r0／r1／r2旧诊断不重标新正式source。 |
+| 阶段 | 根已授C完整实现；F／C共享坐标、仅C的K发单元已落地，独立literal父及R84合法F表绑定回归已补。计划与实现同一待验检查点；KGAC更正独立保存，R92五父CPU／实际新帧均待根执行，不预填通过。 |
+| 基线提交 | 本wt从18c2ca368fdf44deba25a68f5a3f2c4b657eb91e起，独立KGAC维护eeb7423仅说明。R92依据已交37901B完整UberSplatData，第366–411行坐标上下文已核；正式source仍561，不因维护重建。 |
+| 允许的未提交改动 | C仅在render-coverage-next独占wt写既定三Go文件、R92计划与本表顶部，共五件一次提交；不改规则／接口／合同／历史报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | internal/war3/slk/slk.go、carry_r78_test.go，internal/sceneimport/event_resources_r84_test.go及上述两文档。只补F／C坐标承接已有SPL／FPT／UBR，不扩ROC7/9、局部灯、预算、GUI或保存链。 |
+| 下一步 | 根集中五CPU完整父及实际资源→事件绑定→当前新frame／PNG闭合；B独立复用R84最小Map／seek工具。D041暂无具体错误消费链，保未决、不阻塞所有建设，不盲改深度／priority或隐藏。 |
+| 禁做项 | C仅一次full-off三文件gofmt及静态自检，不Go测试／产品／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、接口、AGENTS或旧报告。旧6处GoWork及暂停wt未动，不扩FW／版本或独立优化。 |
+| 待证假设 | F坐标代码与夹具已落地，但尚未运行根验证，不冒实际事件效果已恢复；真正缺行／坏贴图等原拒绝仍保。D041可见差异未闭；[KGAC通道链](KGAC-WIRE-REVIEW-20261103.md)已闭且当前正确，不作为覆盖共同前置或改动态。 |
+| 最近验证 | [R91限定验收](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)仍保561的CPU／图像及独立诊断包分层来源，6146 placements／Save0；[R90尺寸验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)保4c531。本次仅说明／冻结源只读，无新Go或产品结果。 |
 
 ## 本次维护更正记录
 
