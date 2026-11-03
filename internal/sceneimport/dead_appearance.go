@@ -34,7 +34,7 @@ func DeathSequence(sequences []mdx.ClassicSequenceInfo) int32 {
 	return first
 }
 
-// 与C时钟同一序列来源优先级：主网格、Ribbon、PRE2、附件。
+// 保原主网格/Ribbon/PRE2/附件优先级，再补无网格可视提供者的实际序列。
 func modelHasDeath(model render.ModelAsset) bool {
 	var sequences []mdx.ClassicSequenceInfo
 	switch {
@@ -46,6 +46,10 @@ func modelHasDeath(model render.ModelAsset) bool {
 		sequences = model.PRE2.Sequences()
 	case model.Attachments != nil:
 		sequences = model.Attachments.Sequences()
+	case model.Events != nil:
+		sequences = model.Events.Sequences()
+	case model.Lights != nil:
+		sequences = model.Lights.Sequences()
 	}
 	return DeathSequence(sequences) >= 0
 }

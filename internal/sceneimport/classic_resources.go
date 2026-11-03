@@ -134,6 +134,12 @@ func modelNodePoseDefinition(model render.ModelAsset) *mdx.NodePoseDefinition {
 	if model.PREM != nil {
 		return model.PREM.NodePoseDefinition()
 	}
+	if model.Events != nil {
+		return model.Events.NodePoseDefinition()
+	}
+	if model.Lights != nil {
+		return model.Lights.NodePoseDefinition()
+	}
 	return nil
 }
 
@@ -269,7 +275,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	body, bodyKnown := i.modelCache[bodyKey]
-	bodyKnown = bodyKnown && (profile.teamColorKnown || gameSource && (body.Attachments != nil || body.PREM != nil || body.Events != nil))
+	bodyKnown = bodyKnown && (profile.teamColorKnown || gameSource && (body.Attachments != nil || body.PREM != nil || body.Events != nil || body.Lights != nil))
 	var definition *mdx.ClassicDefinition
 	var particle *mdx.PRE2Definition
 	var ribbon *mdx.RibbonDefinition
@@ -338,8 +344,8 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			particle = nil
 			dependencies.PRE2 = false
 		}
-		if definition == nil && particle == nil && ribbon == nil && attachments == nil && prem == nil {
-			return render.ModelAsset{}, evidence, errors.New("模型既无GEOS也无合格PRE2/RIBB/ATCH/PREM消费者")
+		if definition == nil && particle == nil && ribbon == nil && attachments == nil && prem == nil && (events == nil || events.Info().VisualCount == 0) && (lights == nil || lights.Info().LightCount == 0) {
+			return render.ModelAsset{}, evidence, errors.New("模型没有合格GEOS/PRE2/RIBB/ATCH/PREM、可视EVTS或LITE消费者")
 		}
 		if definition != nil {
 			actualTyped += definition.Info().RetainedBytes
@@ -415,6 +421,14 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	} else if prem != nil {
 		info := prem.Info()
 		dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
+	} else if events != nil {
+		info := events.Info()
+		definitionKey, compilerABI = info.Key, info.CompilerABI
+		dependencies.Events, dependencies.LocalLights = info.VisualCount != 0, lights != nil
+	} else if lights != nil {
+		info := lights.Info()
+		definitionKey, compilerABI = info.Key, info.CompilerABI
+		dependencies.LocalLights = true
 	}
 	// 材质只读借用冻结几何；需求getter仍有自有副本，保原联合临时上界。
 	exportUpper, quoteErr := modelMul(actualTyped, 2)
@@ -463,7 +477,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			return render.ModelAsset{}, evidence, errors.New("Game模型缺少同源共同节点定义")
 		}
 		poseKey := result.NodePose.Info().Key
-		var poses [6]*mdx.NodePoseDefinition
+		var poses [7]*mdx.NodePoseDefinition
 		if definition != nil {
 			poses[0] = definition.NodePoseDefinition()
 		}
@@ -481,6 +495,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 		if events != nil {
 			poses[5] = events.NodePoseDefinition()
+		}
+		if lights != nil {
+			poses[6] = lights.NodePoseDefinition()
 		}
 		for _, pose := range poses {
 			if pose != nil && pose.Info().Key != poseKey {
@@ -653,6 +670,10 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	if definition == nil && attachments == nil && prem == nil && !profile.teamColorKnown {
 		legacyEligible := !gameSource || format == mdx.ClassicTextMDL
+		// 新无五类provider只有Game编译／运行消费者，MDL也不能占Legacy共享槽。
+		if particle == nil && ribbon == nil {
+			legacyEligible = false
+		}
 		if !legacyEligible && particle != nil {
 			legacyEligible = particle.Info().SourceVersion == 800
 		} else if !legacyEligible && ribbon != nil {
@@ -665,7 +686,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 	}
 	i.modelCache[cacheKey] = result
-	if profile.teamColorKnown || attachments != nil || prem != nil || events != nil {
+	if profile.teamColorKnown || attachments != nil || prem != nil || events != nil || lights != nil {
 		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, NodePose: modelNodePoseDefinition(result)}
 	}
 	if gameSource && definition == nil {

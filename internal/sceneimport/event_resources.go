@@ -147,7 +147,7 @@ func eventTableIndex(kind mdx.EventKind) int {
 }
 
 // SPN：原76C710取CSpawnModel的Model列建精灵并播一次；子模型沿PREM同一Game加载栈。
-// V3政策：接GEOS、PRE2、RIBB、PREM和/或ATCH子模型（R92e沿同候选增量展开SPN附件）；五类皆缺者具名不画。
+// V3政策：原五类之外接实际可视EVTS或LITE提供者；纯SND/unknown不因事件定义非空取得资格。
 func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *render.EventResourceBinding) (string, error) {
 	name := strings.TrimSpace(row["model"])
 	if nonePath(name) {
@@ -171,8 +171,8 @@ func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *r
 		}
 		return name + "：" + err.Error(), nil
 	}
-	if child.Definition == nil && child.PRE2 == nil && child.Ribbon == nil && child.PREM == nil && child.Attachments == nil {
-		return name + "：SPN子模型缺GEOS/PRE2/RIBB/PREM/ATCH，V3首版不绘制", nil
+	if child.Definition == nil && child.PRE2 == nil && child.Ribbon == nil && child.PREM == nil && child.Attachments == nil && (child.Events == nil || child.Events.Info().VisualCount == 0) && (child.Lights == nil || child.Lights.Info().LightCount == 0) {
+		return name + "：SPN子模型没有合格网格、FX、附件或可视事件/局部灯提供者", nil
 	}
 	i.registerModel(child)
 	binding.Asset, binding.SourceKey = child.Key, child.SourceKey

@@ -9,11 +9,21 @@
 
 仅请求者跳FontCache.Init／SetupLightMaterials预热及初建／有效重建中的独立legacy Color／Depth／FrameBuffers。cache构造／SetupCaches、SetupRenderPass、真实Images／views／sync／UBO／fallback／Scene提交与原销毁／旧flight链保持；水／透明／地表对象阴影仍用原Scene资源。资格限当前无Host.Drawings／字体消费者的V3；自定义stock或未来legacy消费者须重审，不能靠运行中补建。作者／Key／编辑／Save合同不变；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R92f Game无网格可视提供者合同
+
+[R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)扩Game模型的实际消费者集合：原GEOS／PRE2／RIBB／ATCH／PREM或真实LITE、VisualCount>0的EVTS可提供可视贡献；SPL／FPT／UBR／SPN沿现分类，纯SND／unknown仍拒，不以Events非nil或EventCount冒视觉资格。一次完整parse／共享needed／祖先及同源NodePose保持，Legacy／target／版本门与专用DNC入口不扩，不造GEOS。此合同的实施／已验范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+唯一新增纯核公开口为`LocalLightDefinition.Sequences() []ClassicSequenceInfo`（nil安全，复制返回）及`LocalLightDefinitionInfo.DefaultSequence int32`，默认取同次shared.defaultSequence；Events沿已有Sequences／Info.DefaultSequence口。C序列数取len，普通、SPN、附件共同pose与原clock消费同一metadata；Life0／Death资格补两类，不加第二时钟。仅纯LIGHT无原五类及任何EVTS时补共同NodePose retained，LIGHT＋EVTS由Event既有口径承担根，其余混源保持原计费；沿原预算，ABI／旧五类key／默认时钟不变。
+
+C新纯provider限定Game-only缓存；每次命中前仍真实Read及正文来源SHA／长度／格式，SourceKey覆盖实际请求／域。Light body已有字段与命中取回保持，只补只有LIGHT时的复用／保存资格；同根核验纳Lights，canonical纳真实provider Key／ABI与已有有序资源。只对新无五类provider补cold目录／来源账，不重划旧混GEOS预算，坏段／坏读／坏值及typed拒绝／失败零发布保持，不跨Prepare建缓存。
+
+普通提供者沿现scalar节点目录，生成实例借原独立anchor／共同pose／late报价／退休；不为这两类另扩普通FX d.objects，不扩PREM粒子子效果。B的实际消费者门、Game NodePose候选和cold recovery报价同认真实provider，保完整Asset／Source／root及漂移拒绝；零GEOS目录／恢复格式、LocalLights／GroundSplats冻结提交沿现链，无新DTO／shader／管线／FW。LIGHT若照灰网格，后者是独立receiver，不能充提供者几何资格。无新增作者／Save writer。
+
 ## R77 附件模型与共同姿态（计划合同）
 
 [R77计划](R77-ATTACHMENT-PLAN.md)与[根裁定](../tmp/r77-attachments-20261031/root/interface-decision-r0.json)明确非空ATCH.Path真实child／正常嵌套，空Path仅挂点，纯ATCH父不造几何；根已审定并授38路径完整实现，以下合同尚待实现与集中验收，不冒当前已画。
 
-Game冷body预扫预付后唯一调用`mdx.CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (GameModelDefinitions, error)`。固定结果Classic／PRE2／Ribbon／Attachments／NodePose；一次完整parse后from-Model核共享同一个NodePoseDefinition指针，不再各编一份后覆盖。缺消费者为nil，坏段不当缺段，纯空挂点也有真实metadata；原Target／版本／native8／Legacy门与DNC入口保持。仅普通Game实际含ATCH槽的needed计划追加game-attachment-needed-v1／源序roots，无ATCH与DNC原key保持。
+Game冷body预扫预付后唯一调用`mdx.CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, budget RibbonCompileBudget) (GameModelDefinitions, error)`。固定结果Classic／PRE2／Ribbon／Attachments／Lights／PREM／Events／NodePose；一次完整parse后from-Model核共享同一个NodePoseDefinition指针，不再各编一份后覆盖。缺消费者为nil，坏段不当缺段，纯空挂点也有真实metadata；原Target／版本／native8／Legacy门与DNC入口保持。仅普通Game实际含ATCH槽的needed计划追加game-attachment-needed-v1／源序roots，无ATCH与DNC原key保持。
 
 AttachmentDefinition的Info含Key／SourceSHA、CompilerABI uint32、Format／Target／SourceVersion、Slot／SEQS／GLBS及compiled计数、DefaultSequence／CameraDependent／Dependencies／RetainedBytes。CompilerABI由新attachment.go的AttachmentCompilerABI常量给定（初版1），C纯ATCH canonical从该Info取consumer ABI，不借ClassicCompilerABI；Info.Key仍为独立附件tag／真实源／共同pose。Slots／Sequences／GlobalSequences给自有副本，NodePoseDefinition给共同不可变根。`AttachmentSlot{Ordinal, NodeIndex, AttachmentID uint32; Path string}`保源序；`AttachmentSample{Ordinal uint32; World ClassicMatrix48; Visibility float32}`由`Sample(pose *NodePoseResult) ([]AttachmentSample,error)`回本次自有slice，只借同源已发布Game pose的NodeWorld／Time／GLBS，不自行Prepare或证明外层事件身份。`SampleQuote() (resultBytes, workspaceBytes, workSteps uint64, err error)`沿现票据先付后分配；缺轨／compiled0／当前序列无键按V3政策raw1，A不持新时钟／native left／F。
 
