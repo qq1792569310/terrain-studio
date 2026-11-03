@@ -72,9 +72,14 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 			if gpu == nil || len(gpu.data.Geosets) != 0 || gpu.geometry.Valid() || !gpu.box.valid {
 				t.Fatal("纯提供者没有合法零GEOS登记或被造出可绘几何")
 			}
+			// 真实安装在Open后立即读取暖报价，不能只用首冷报价代替此调用序。
+			quote, err := r.QuoteTerrainRecovery()
+			if err != nil || quote.Identity.DocID != scene.DocID || quote.Identity.Revision != scene.Revision || quote.Identity.Scene != r.sceneID || quote.TerrainOwnedBytes == 0 || quote.RecoveryPeakBytes < quote.RecoveryRetainedBytes {
+				t.Fatal("纯提供者Open后的实际暖恢复报价失败", quote, err)
+			}
 			world := identity()
 			world[12] = 128
-			input := ModelFrameInput{DocID: scene.DocID, SimulationRevision: 1, SampleSerial: 1, DerivedModels: []DerivedModelFrame{{ModelInstanceID: 101, Generation: 2, Asset: asset.Key, SourceKey: asset.SourceKey, World: world, Appearance: classicFixtureAppearance()}}}
+			input := ModelFrameInput{DocID: scene.DocID, SimulationRevision: 1, SampleSerial: 1, Times: classicTestTime{error: true, fail: scene.Objects[0].ID}, DerivedModels: []DerivedModelFrame{{ModelInstanceID: 101, Generation: 2, Asset: asset.Key, SourceKey: asset.SourceKey, World: world, Appearance: classicFixtureAppearance()}}}
 			if err := r.PrepareModelFrame(input); err != nil {
 				t.Fatal("普通及动态纯提供者被迫取得GEOS时钟／scalar", err)
 			}
@@ -86,6 +91,10 @@ func TestR92fRendererVisualProviderModels(t *testing.T) {
 			input.DerivedModels[0].World[12] = 256
 			if err := r.PrepareModelFrame(input); err != nil || old.object.World[12] != 128 || r.scene.derived[derivedModelKey{101, 2}].object.World[12] != 256 {
 				t.Fatal("纯提供者新派生帧改写旧对象或未更新", err)
+			}
+			quote, err = r.QuoteTerrainRecovery()
+			if err != nil || quote.Identity.DocID != scene.DocID || quote.Identity.SampleSerial != input.SampleSerial || quote.TerrainOwnedBytes == 0 || quote.RecoveryPeakBytes < quote.RecoveryRetainedBytes {
+				t.Fatal("同源普通及派生纯提供者的暖恢复报价失败", quote, err)
 			}
 			cp, err := r.ExportModelState()
 			if err != nil {
