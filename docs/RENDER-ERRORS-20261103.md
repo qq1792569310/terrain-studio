@@ -36,3 +36,9 @@
 同source正式原刷刷刷6146 placements三旧机位图已由根查看，R90尺寸／R91蓝面保持，黑矩形仍在，原图Save0；旧R90／R91报告及本页上述形成时证据均不重写。
 
 [D041 cold-Z闭合](../tmp/r92-slk-format-20261103/lanes/d041-visibility/cold-z-closure-r1.json)及[flags／作者记录](../tmp/r92-slk-format-20261103/lanes/d041-visibility/flags-and-cold-z-r0.json)给出所查H7各角=118，与DOO.Z吻合，仅排除该位置的冷Z解释；未改产品，不由此证明实际native提交／深度全部正确。可见黑矩形差异继续保未决，不盲改Depth／priority或隐藏对象，不阻塞后继覆盖建设。
+
+## 2026-11-03 V2剔除线索静态补记
+
+[指定V2线索与当前V3链复核](../tmp/r92-slk-format-20261103/lanes/d041-v2-cull/source-closure-r0.md)已静态排除同因：V2指定修复针对renderer XZY bounds再次换轴；当前V3主GEOS同帧renderer box直接乘冻结VP，顶点与盒对应同一P·G·p，没有该重复XZY路径，地形native bounds也沿匹配的逆变换／筛选链。
+
+D041已有实际run证据，本次静态排除不等全部剔除／深度或原机像素通过，未独立反汇编SPV，也没有产品改动。D041与用户参考的可见差异仍保未决；不因此新增cull变体、改NoDepthTest／priority或隐藏对象，不重写旧形成时证据。

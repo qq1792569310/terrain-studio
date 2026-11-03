@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92b ROC单位／物品只读入口](R92b-ROC-UNIT-PREVIEW-PLAN.md)完整计划／版本准入合同已审，八件实现待根验证，继续补实际覆盖。R90／R91本场改善及R92限定结果保持，性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
-| 版本 | 沿0.17.52，正式实际source7be5ed84f5de15907720f7d4b090bbe5e9747a05，readytrue／exit0，PID231156保留；FW7bcb／libs14ec不变。旧561／4c531及诊断各保来源，不挂维护HEAD。 |
-| 阶段 | 精确pair的就近长度选择与原变量段扫描已实现；独立452B事前字面已冻结，真单91B条目与R75原包目录／模型／World回归已补。公开／私有函数签名与类型不扩，尚待根三完整父CPU及实际新帧，不预填通过。 |
-| 基线提交 | 本wt基线47714076f8c3c3a5f16321b72e92d380d62fc934；A事前452B字段方案归档在本轮layout-review，旧524B冻结TFT件不动。实际已验产品仍7be5ed84，不因说明性维护重建。 |
-| 允许的未提交改动 | C只在r92b-roc-unit-preview独占wt写既定八件，计划与完整实现同一中文提交待根验；旧R75计划／验收、524B冻结件及D-02保存链不动。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 已授完整8件：units.go、units_test.go、新testdata/classic-7-9.doo、unit_item_resources_r75_test.go及上述四文档。sceneimport产品不改，不增公开字段／encoder／policy／缓存／预算或GUI。 |
-| 下一步 | C唯一一次三Go full-off gofmt退出0，静态／暂存检查后保存完整待验检查点；根集中两包三父CPU、正式新build＋受控两模型当前新帧／一PNG。B只读同452B复用小图／accept，不加catalog端点或observer。 |
-| 禁做项 | C只一次格式及静态自检，不Go测试／产品／性能／采样／HTTP／清理／派生，不读扫描原图、不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、AGENTS、D-02或旧报告，不扩pins／版本／单位编辑／游戏模拟。 |
-| 待证假设 | 新452B字面及真单91B夹具已落地，尚无Parse／Prepare／draw实际通过结果；交叉pair仍拒，库存／掉落不造实体，保nil-on-error。D041差异保未决、不挡本建设；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)当前正确。 |
-| 最近验证 | [R92限定结果](ACCEPTANCE-R92-SLK-FORMAT.md)仍保实际7be5ed84的CPU／表字段／受控新帧来源，原图Save0；R92b无新Go／产品结果，不冒完整覆盖或编辑性能达标。 |
+| 轮次 | [R92b ROC只读入口限定验收](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)形成，继续补实际覆盖。R90／R91本场改善及R92结果保持；性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 版本 | 沿0.17.52，正式实际source21a0993cfa60f6aa50c30329ad5452f4fddabd38，readytrue／exit0；原刷刷刷PID318840保运行，FW7bcb／libs14ec不变。旧7be5ed84／561等保原来源，不挂维护HEAD。 |
+| 阶段 | 906817b实现已根审合，CPU三完整父18子、21含父PASS首遍0／0fail／skip；受控frame确认红unit／青item实际draw。正式原图一右下机位根已看，比例／蓝面保持，黑矩形仍在，不冒完整覆盖。 |
+| 基线提交 | 实施base47714076，产品／CPU／实际frame按21a；工具构造source477且未导入units包，不能混源。452B与旧524B分别独立，签名／类型、库存／随机实体及保存链不扩。 |
+| 允许的未提交改动 | C仅在r92b-acceptance-docs独占wt写本轮报告、施工表顶部／索引、错误页日期追加；不改产品／规则／合同或旧报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md、CONSTRUCTION-PLAN.md顶部与索引、RENDER-ERRORS-20261103.md仅V2剔除线索同因静态排除日期追加。旧R75／R92／R91报告、D-02及冻结件不改。 |
+| 下一步 | 继续按真实资源／消费者缺口选择覆盖块；V2重复XZY剔除同因已在当前V3链静态排除，D041可见差异保未决，不盲改cull／深度／priority或隐藏，不阻塞所有建设。性能只穿插。 |
+| 禁做项 | C只三文档静态维护，不Go／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩pins／版本／单位编辑／游戏模拟。本轮3新GoWork及fixture base已清，旧6未动，正式保留。 |
+| 待证假设 | CPU承catalog4／Ready2／marker2与图外原Z；HTTP只读playback2及实际字段，受控运行ground0、新帧两模型，不冒公共catalog读回或全ROC地图覆盖。D041仍未决；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
+| 最近验证 | [R92b完整限定结果](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)保持实际21a：受控Doc新frame／PNG、Save0；正式原图6146 placements一机位completed／renderError null。无race／全仓／大GPU／性能／保存冷开或单位编辑矩阵。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)，实际source21a0993；CPU三父18子、独立452B及最短91B入口、原包目录与两模型实际新帧，Save0；[计划](R92b-ROC-UNIT-PREVIEW-PLAN.md)。
 
 R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
