@@ -34,6 +34,49 @@ func TestR2SceneImportObjectConsumesAuthoritativeRuntimeAngle(t *testing.T) {
 	}
 }
 
+func TestSceneImportDoodadDefinitionScaleUsesMetadataField(t *testing.T) {
+	base, child, grand := [4]byte{'D', '0', '0', '0'}, [4]byte{'D', '0', '0', '1'}, [4]byte{'D', '0', '0', '2'}
+	doodads, err := slk.Parse(r2SLK([]string{"ID", "file", "defScale"}, []string{"D000", "Tree.mdx", "2"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := resolveProfile(base, 0, doodads, nil, nil, nil); p.Error != "" || p.Kind != "doodad" || p.DefinitionScale != 2 {
+		t.Fatal("没有物编覆盖时未保留SLK定义比例", p)
+	}
+	ddes, dsca, bsca := [4]byte{'d', 'd', 'e', 's'}, [4]byte{'d', 's', 'c', 'a'}, [4]byte{'b', 's', 'c', 'a'}
+	// 冻结DoodadMetaData的ddes→defScale是unreal；复用Build→Parse建立真实W3D父链索引。
+	mods := r3ColorMods(t, []obj.Entry{
+		{OldID: base, Block: obj.OriginalBlock, Mods: []obj.Modification{{FieldID: ddes, Type: obj.ValueUnreal, Real: .5}, {FieldID: dsca, Type: obj.ValueReal, Real: 9}}},
+		{OldID: base, NewID: child, Block: obj.CustomBlock, Mods: []obj.Modification{{FieldID: dsca, Type: obj.ValueReal, Real: 7}}},
+		{OldID: child, NewID: grand, Block: obj.CustomBlock},
+	}, true)
+	profile := resolveProfile(grand, 0, doodads, nil, mods, nil)
+	if profile.Error != "" || profile.Kind != "doodad" || profile.DefinitionScale != .5 {
+		t.Fatal("自定义父链未继承ddes，或误把dsca当定义比例", profile)
+	}
+	onlyDsca := r3ColorMods(t, []obj.Entry{{OldID: base, Block: obj.OriginalBlock, Mods: []obj.Modification{{FieldID: dsca, Type: obj.ValueReal, Real: 9}}}}, true)
+	if p := resolveProfile(base, 0, doodads, nil, onlyDsca, nil); p.Error != "" || p.DefinitionScale != 2 {
+		t.Fatal("dsca被保留为定义比例兼容别名", p)
+	}
+	placement := editdoc.Placement{TypeID: grand, Position: [3]float32{3, 5, 7}, Angle: 1, Scale: [3]float32{2, 3, 4}, Life: 255}
+	before := placement
+	object := ObjectFor(placement, profile)
+	// 字面期望独立于World构造：定义0.5只乘一次，随后只作既有Y-up换轴。
+	if object.Appearance.EffectiveScale != ([3]float32{1, 1.5, 2}) || object.World != ([16]float32{0: 1, 5: 2, 10: 1.5, 12: 3, 13: 7, 14: 5, 15: 1}) || placement != before {
+		t.Fatal("定义比例重复相乘、轴转换错误或作者Placement被修改", object, placement)
+	}
+	destructibles, err := slk.Parse(r2SLK([]string{"ID", "file", "defScale"}, []string{"B000", "Destructible.mdx", "3"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	destructibleID := [4]byte{'B', '0', '0', '0'}
+	// W3B仍按非leveled布局真实解析，ddes不能覆盖可破坏物的bsca。
+	destructibleMods := r3ColorMods(t, []obj.Entry{{OldID: destructibleID, Block: obj.OriginalBlock, Mods: []obj.Modification{{FieldID: bsca, Type: obj.ValueReal, Real: .75}, {FieldID: ddes, Type: obj.ValueUnreal, Real: .125}}}}, false)
+	if p := resolveProfile(destructibleID, 0, nil, destructibles, nil, destructibleMods); p.Error != "" || p.Kind != "destructible" || p.DefinitionScale != .75 {
+		t.Fatal("可破坏物bsca被错误改路由", p)
+	}
+}
+
 func r2TGA(width, height int, rgba []byte) []byte {
 	out := make([]byte, 18+width*height*4)
 	out[2], out[16], out[17] = 2, 32, 0x28
