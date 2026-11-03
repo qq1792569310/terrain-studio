@@ -213,6 +213,12 @@ GEOS／PRE2／RIBB继续消费同一次真实NodePose，沿现Game可信IEEE、�
 
 确定性主轨迹和独立预期见[R46第6节](R46-GAME-NODE-HINT-PLAN.md#6-直接验证与独立预期)：同实例seek64→自然150有相同x64而left0→2，再loop50保x64；另实例F0 seek50为x50。CPU／必要GPU用可控时钟证明精确结果，HTTP只证公开控制／同身份新帧，不声称墙钟精确毫秒或原机配对像素。实施与通过项只见唯一状态表。
 
+### R86ax 静态正文不等于旧事件头
+
+[计划](R86ax-STATIC-NODE-PUBLICATION-PLAN.md)只在完整原验证／hint克隆后，为ordinary静态定义且同definition／有效world位的Previous共享不可变body与BodyKey；新结果仍有当前Time／Stamp／Camera／PreF／LastPoseStamp，旧bundle／flight正文不可写，不借Reframe冒真实新pose。任一TRS已编译键、相机依赖位、GLBS或world变化等不满足资格时原完整Prepare，derived／RIBB／DNC不接线。
+
+原离屏采样、20／24前缀、FX／RNG／Events／Light／ATCH与实际消费强门保持，不前置AABB裁完整队列；新外头继续原接纳／发布，不能以body相同跳过逻辑事件或效果。静态命中比例与宏观收益未测，不扩动态缓存／GC策略；实施与验证范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R45 Game KRTX原生wire消费合同
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使正式Game二进制KRTX mode2／3沿每键8B的原生reader进入既有effective0、DWORD slot、RT1及unitRect真实消费；其它属性、KMTF、R44的UV算术与旧typed接口保持。不同reader可能存在版式分歧时Ribbon物理Key分域；同runtime不兼容定义、publication／asset／snapshot、PRE2及旧flight强门不放宽。正式普通／岸浪计划选择同一Game读取策略，不预授同源双reader并行、renderer排序或原型目录重构；本轮尚未实现。

@@ -357,6 +357,12 @@ GameRIBBScalarSourceKey的逻辑marker为v2，原包装顺序、同源物理Key�
 
 一次真实pose只推进一份节点历史，所有消费者、key／Equivalent／Sample和proof只借已冻结结果；可见正文相同可复用，真实next仍按实例接纳。pre-F不借plainF／scalarF／PRE2 visibility F，Ribbon沿实际controller，非Ribbon沿现playback控制代接线。retry／暖恢复只重封attempt，保pose／F／hint／时间／矩阵；真实调度事件可给pose=false模型封新事件头，LastPoseStamp／body不变。Quote四字段与VisitNodePoseAllocations覆盖实际根和每实例线性选键工作。Node1完整definition／逻辑source用v3，PRE2／Ribbon物理key／RuntimeSourceKey不拆；ModelAsset.NodePose只读借现定义，不添第四owner。NodePose BodyKey只含实际矩阵，不含carry／F／时间／attempt，原材质／TXAN proof保持。
 
+### R86ax 静态NodePose正文复用
+
+[计划](R86ax-STATIC-NODE-PUBLICATION-PLAN.md)只给NodePosePrepareInput加可选Previous *NodePoseResult，方法签名保持；definition私有staticBody在compile实际order上一次摘要globals空、各节点TRS为nil或compiledCount0且flags&0xf8==0。完整原输入／State验证及cloneHints之后，仅Ordinary、staticBody、Previous.definition同d、有效InstanceWorld逐位同才共享旧body／BodyKey；否则原完整Prepare，不加Doc／Generation／Key重复拒绝。
+
+Previous仅借本次，不存链、不写旧body或slice。新结果仍原公共Info尾，更新当前Time／Stamp／Key／Camera／PreF及LastPoseStamp=input.Stamp，不是Reframe；Quote保完整上界，visitor按真实identity去重并计新头／旧holder。app只原ordinary非RIBB调用传before.nodeResult，derived／RIBB／DNC不接；ABI／Key／预算域／冷finite／LRU不变，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R45 Game KRTX原生wire接口
 
 [R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)新增显式Game原生8B报价与Classic／PRE2／Ribbon编译入口；普通及岸浪Game生产请求使用该合同，旧`ParseSource`、`QuoteRibbonCompile`及现有`Compile*Game`保typed16行为。仅RIBB的KRTX二进制mode2／3按每键8B读取，true MDL沿现typed16内部桥，KMTF及其它轨道不改；不依后缀猜reader、不按失败回退。名称和签名已审定，接口尚未实现；持久夹具及选择的[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)不证明接口运行。
