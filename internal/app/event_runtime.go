@@ -290,6 +290,12 @@ func (f *eventFrame) prepareSpawn(s *eventSpawn) error {
 	if m.definition != nil || m.ribbon != nil {
 		f.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
 	}
+	// SPN共同pose已就绪；沿同一PREM候选续旧池、分配ID与随机事务，派生目录就近接回。
+	f.prem.derived = f.derived
+	if err = f.prem.visit(f.d, false, render.ObjectID{}, *m, s.drawn, appearance); err != nil {
+		return err
+	}
+	f.derived = f.prem.derived
 	return nil
 }
 

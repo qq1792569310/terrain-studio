@@ -157,90 +157,92 @@ func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, ob
 	for _, e := range d.prem {
 		frame.live += uint64(len(e.live))
 	}
-	visit := func(ordinary bool, object render.ObjectID, parent effectModel, visible bool, appearance render.ModelAppearance) error {
-		asset := d.assets[parent.asset]
-		if asset.PREM == nil || len(asset.PREMModels) == 0 {
-			return nil
-		}
-		pose := parent.nodeResult
-		if parent.ribbon != nil && parent.publication != nil {
-			pose = parent.publication.NodePose()
-		}
-		info := pose.Info()
-		key := premKey{ordinary: ordinary, object: object, model: parent.key.ModelInstanceID, generation: parent.key.Generation}
-		if pose == nil || !info.Published || info.SampleSerial != stamp.SampleSerial || info.PosePublishSerial != stamp.PosePublishSerial {
-			// 未pose的父（如未调度岸浪块）保原池不推进，本帧不画。
-			for _, binding := range asset.PREMModels {
-				key.ordinal = binding.SourceOrdinal
-				if old, ok := d.prem[key]; ok {
-					old.drawn = false
-					frame.emitters[key] = old
-				}
-			}
-			return nil
-		}
-		samples, err := asset.PREM.Sample(pose)
-		if err != nil {
-			return err
-		}
-		for _, binding := range asset.PREMModels {
-			key.ordinal = binding.SourceOrdinal
-			if int(binding.SourceOrdinal) >= len(samples) || samples[binding.SourceOrdinal].Ordinal != binding.SourceOrdinal {
-				return errors.New("PREM源ordinal与采样目录不符")
-			}
-			child := playbackAsset{binding.Asset, binding.SourceKey}
-			e, ok := d.prem[key]
-			if ok && e.child == child {
-				// 候选写时复制；失败事件不改已接纳池。
-				e.slots = append([]premSlot(nil), e.slots...)
-				e.live = append([]uint32(nil), e.live...)
-				e.free = append([]uint32(nil), e.free...)
-			} else {
-				if ok {
-					frame.live -= uint64(len(e.live))
-				}
-				e = premEmitter{child: child}
-			}
-			if err = frame.tick(d, &e, samples[binding.SourceOrdinal], appearance); err != nil {
-				return err
-			}
-			e.drawn = visible && appearance.Opacity != 0
-			if e.drawn {
-				for _, index := range e.live {
-					slot := &e.slots[index]
-					m := slot.model
-					frame.derived = append(frame.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: m.appearance, Time: slot.time, DrawOrdinal: uint32(len(frame.derived)), ScalarResult: m.scalarResult, NodePose: m.nodeResult})
-					frame.drawn++
-				}
-			}
-			frame.emitters[key] = e
-		}
-		return nil
-	}
 	drawnRoots := make(map[uint64]bool, len(derived))
 	for _, m := range derived {
 		drawnRoots[m.ModelInstanceID] = true
 	}
 	for _, id := range orderedEffectObjects(objects) {
 		m := objects[id]
-		if err = visit(true, id, m, m.appearance.Opacity != 0, m.appearance); err != nil {
+		if err = frame.visit(d, true, id, m, m.appearance.Opacity != 0, m.appearance); err != nil {
 			return frame, err
 		}
 	}
 	for _, index := range orderedShoreChunks(chunks) {
 		for _, m := range chunks[index] {
-			if err = visit(false, render.ObjectID{}, m, drawnRoots[m.key.ModelInstanceID], m.appearance); err != nil {
+			if err = frame.visit(d, false, render.ObjectID{}, m, drawnRoots[m.key.ModelInstanceID], m.appearance); err != nil {
 				return frame, err
 			}
 		}
 	}
 	for _, key := range orderedAttachmentKeys(attachments) {
 		instance := attachments[key]
-		if err = visit(false, render.ObjectID{}, instance.model, instance.drawn, instance.appearance); err != nil {
+		if err = frame.visit(d, false, render.ObjectID{}, instance.model, instance.drawn, instance.appearance); err != nil {
 			return frame, err
 		}
 	}
 	return frame, nil
+}
+
+// 既有父先行，SPN在本帧pose完成后续入同候选；旧池只从已接纳d.prem按父身份取回。
+func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.ObjectID, parent effectModel, visible bool, appearance render.ModelAppearance) error {
+	asset := d.assets[parent.asset]
+	if asset.PREM == nil || len(asset.PREMModels) == 0 {
+		return nil
+	}
+	pose := parent.nodeResult
+	if parent.ribbon != nil && parent.publication != nil {
+		pose = parent.publication.NodePose()
+	}
+	info := pose.Info()
+	key := premKey{ordinary: ordinary, object: object, model: parent.key.ModelInstanceID, generation: parent.key.Generation}
+	if pose == nil || !info.Published || info.SampleSerial != f.stamp.SampleSerial || info.PosePublishSerial != f.stamp.PosePublishSerial {
+		// 未pose的父（如未调度岸浪块）保原池不推进，本帧不画。
+		for _, binding := range asset.PREMModels {
+			key.ordinal = binding.SourceOrdinal
+			if old, ok := d.prem[key]; ok {
+				old.drawn = false
+				f.emitters[key] = old
+			}
+		}
+		return nil
+	}
+	samples, err := asset.PREM.Sample(pose)
+	if err != nil {
+		return err
+	}
+	for _, binding := range asset.PREMModels {
+		key.ordinal = binding.SourceOrdinal
+		if int(binding.SourceOrdinal) >= len(samples) || samples[binding.SourceOrdinal].Ordinal != binding.SourceOrdinal {
+			return errors.New("PREM源ordinal与采样目录不符")
+		}
+		child := playbackAsset{binding.Asset, binding.SourceKey}
+		e, ok := d.prem[key]
+		if ok && e.child == child {
+			// 候选写时复制；失败事件不改已接纳池。
+			e.slots = append([]premSlot(nil), e.slots...)
+			e.live = append([]uint32(nil), e.live...)
+			e.free = append([]uint32(nil), e.free...)
+		} else {
+			if ok {
+				f.live -= uint64(len(e.live))
+			}
+			e = premEmitter{child: child}
+		}
+		if err = f.tick(d, &e, samples[binding.SourceOrdinal], appearance); err != nil {
+			return err
+		}
+		e.drawn = visible && appearance.Opacity != 0
+		if e.drawn {
+			for _, index := range e.live {
+				slot := &e.slots[index]
+				m := slot.model
+				f.derived = append(f.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: m.appearance, Time: slot.time, DrawOrdinal: uint32(len(f.derived)), ScalarResult: m.scalarResult, NodePose: m.nodeResult})
+				f.drawn++
+			}
+		}
+		f.emitters[key] = e
+	}
+	return nil
 }
 
 // 对位原1991A0：容量→发射门内累加与LIFO出生→活跃循环（寿命、物理、子实例）→swap-with-last。
