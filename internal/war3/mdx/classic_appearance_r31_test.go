@@ -70,6 +70,48 @@ func r31AppearanceSample(t testing.TB, d *ClassicDefinition, input ClassicSample
 	return sample
 }
 
+func TestR91StaticGEOAWireRGBNormalization(t *testing.T) {
+	t.Run("binary_static_wire_rgb", func(t *testing.T) {
+		// 桥只建立无GEOA的合法几何容器；被测静态颜色正文独立写入字面wire。
+		source := r31AppearanceInput(t, r31AppearanceSource("", "", "static Alpha 1,"), ClassicBinaryMDX)
+		var chunk [36]byte
+		copy(chunk[:4], "GEOA")
+		for index, word := range [...]uint32{28, 28, 0x3f800000, 2, 0x3e800000, 0x3f000000, 0x3f400000, 0} {
+			binary.LittleEndian.PutUint32(chunk[4+4*index:], word)
+		}
+		source = append(source, chunk[:]...)
+		model, err := ParseSource(source)
+		if err != nil || len(model.GeosetAnimations) != 1 || model.GeosetAnimations[0].Color != ([3]float32{.75, .5, .25}) {
+			t.Fatal("静态wire RGB未归一为typed BGR", model, err)
+		}
+		for _, domain := range []ClassicMaterialDomain{ClassicMaterialLegacy, ClassicMaterialGameD3D9} {
+			r31AppearanceSample(t, r31AppearanceCompile(t, source, ClassicBinaryMDX, domain), r3Input(0), 0xff3f7fbf, 255, 0x3f800000)
+		}
+	})
+	t.Run("mdl_static_wire_rgb", func(t *testing.T) {
+		source := r31AppearanceSource("static Alpha 1,", "static Color {0.25,0.5,0.75},", "static Alpha 1,")
+		compiled, err := CompileMDL(source)
+		if err != nil {
+			t.Fatal("合法静态MDL未能进入共享表示", err)
+		}
+		at := bytes.Index(compiled.Binary, []byte("GEOA"))
+		if at < 0 || at+36 > len(compiled.Binary) {
+			t.Fatal("静态MDL缺少完整GEOA固定体")
+		}
+		words := [3]uint32{
+			binary.LittleEndian.Uint32(compiled.Binary[at+20:]),
+			binary.LittleEndian.Uint32(compiled.Binary[at+24:]),
+			binary.LittleEndian.Uint32(compiled.Binary[at+28:]),
+		}
+		if words != ([3]uint32{0x3e800000, 0x3f000000, 0x3f400000}) {
+			t.Fatalf("MDL静态RGB写入内部wire的顺序不同：%08x", words)
+		}
+		for _, domain := range []ClassicMaterialDomain{ClassicMaterialLegacy, ClassicMaterialGameD3D9} {
+			r31AppearanceSample(t, r31AppearanceCompile(t, source, ClassicTextMDL, domain), r3Input(0), 0xff3f7fbf, 255, 0x3f800000)
+		}
+	})
+}
+
 func TestR31ClassicGameAppearanceQuantization(t *testing.T) {
 	edge4, edge3 := r31AppearanceNumber(0x3c808040), r31AppearanceNumber(0x3c40c040)
 	staticAlpha := "static Alpha " + edge4 + ","
@@ -114,7 +156,7 @@ func TestR31ClassicGameAppearanceQuantization(t *testing.T) {
 		}
 	})
 	t.Run("dynamic_geoa_rgb_alpha", func(t *testing.T) {
-		// 静态MDL颜色会翻B/R，KGAC轨道保原向量；字面分别写到相同typed BGR。
+		// 静态RGB在MDX解析边界归一为typed BGR，KGAC轨道保原向量；字面分别写到相同typed BGR。
 		geo := "Alpha 1 { DontInterp, 0:" + edge4 + ", }"
 		color := "Color 1 { DontInterp, 0:{0.5," + edge3 + "," + edge4 + "}, }"
 		for _, format := range formats {

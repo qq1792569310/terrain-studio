@@ -296,7 +296,6 @@ func mdlEncodeGeosetAnimation(e *mdlEntry) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	color[0], color[2] = color[2], color[0]
 	b.vec(color)
 	geo, err := e.intProp("GeosetId", -1)
 	if err != nil {
