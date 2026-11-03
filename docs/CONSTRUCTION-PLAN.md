@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R90定义比例修复限定验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)形成；继续处理[当前渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插；主目标继续进行，原图Save0，不暂停或标整体完成。 |
-| 版本 | 沿0.17.52，正式实际source4c531334e6131567d33944362ab93a0fad11e1e7，readytrue／exit0；PID304268运行只读原图。FW7bcb／libs14ec及依赖不变；旧90fa／8480证据各保原来源，不挂维护HEAD。 |
-| 阶段 | c014字段实现已根审合，CPU四完整父首遍exit0／0skip，三同机位PNG根已逐图查看。D01H实际Profile=.1与原W3D ddes=.1吻合，解释旧1的十倍错误；异常高棕榈不再，尺寸整体接近用户参考，不冒全视觉修复。 |
-| 基线提交 | 实现基线668d206，实际产品构建4c531；保SLK默认、typed继承、destructible bsca及DOO比例一次乘法，不改作者／保存／接口或D-01。早期D06O与另四type不是D01H最终证据，历史调查各保原件。 |
-| 允许的未提交改动 | C只在r90-acceptance独立wt写本轮验收报告、本表顶部及错误页，不改产品／规则／合同／旧报告。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | docs/ACCEPTANCE-R90-DOODAD-DEFSCALE.md、CONSTRUCTION-PLAN.md顶部、RENDER-ERRORS-20261103.md。尺寸修复与剩余水色／建筑黑矩形分开记录，不越入未经审定的新产品修改。 |
-| 下一步 | 继续追水色与建筑黑矩形的实际资源／消费者／绘制链，再补未完成可见渲染；不将更清楚的绿色地板与圈纹直接等同水下问题全闭合。LRU等旧性能候选仅保历史，不新增独立优化／工具／大矩阵。 |
-| 禁做项 | C仅说明性维护，不Go／产品／额外验证／采样／性能／清理／派生，不写主树或旧wt、不访问config、不算文件hash，自有tmp≤32MiB。本轮9处新GoWork正常清成功，旧6处拒绝残留未动；A分析与C实现wt已归档移除，不扩大FW或版本。 |
-| 待证假设 | 本场水仍棕橙，建筑有黑矩形；水下ground／Lgrd纹理层tag与圆盘draw的剩余差异仍待证，不冒全部渲染正确或整体性能达标。没有本轮编辑／保存／恢复矩阵。 |
-| 最近验证 | [R90 CPU／正式构建／API及图像](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)按实际4c531收口：6146 placements、三同机位图、D01H Readytrue／Error空、原图Save0。旧[R86ax HTTP与性能](ACCEPTANCE-R86ax-STATIC-NODE.md)仅按90fa原范围沿用，不重标本源。 |
+| 轮次 | [R91 GEOA静态wire颜色修复](R91-GEOA-STATIC-WIRE-COLOR-PLAN.md)计划／最小现行合同已根审定，完整实现已授、验证待做；继续修[可见渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 版本 | 沿0.17.52，已验实际EXE仍source4c531334e6131567d33944362ab93a0fad11e1e7；FW7bcb／libs14ec及依赖不变。R91尚未实现或构建，不挂维护HEAD，旧90fa／8480各保来源。 |
+| 阶段 | A已源审闭合静态wire RGB→原生R／G／B与typed BGR缺归一化；D03W原GEOS颜色解释棕面。根已审三文档并授A完整实现／B窄注释，C保存计划检查点；尚待根CPU及真实新帧，不预填通过。 |
+| 基线提交 | 本批base01864fb86c48c4a5b58b648b30c9c6d10a2bf457；D03W静态原向量[99,137,201]/255，旧packed bfc98963，新源顺序期望bf6389c9，尚非改后实测。原生work15读入record+88／+84／+80最终R／G／B已闭。 |
+| 允许的未提交改动 | C仅在r91-geoa-plan独占wt写R91计划、施工表顶部、D-01的R31小段；不改产品／规则／接口／历史报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | A已授animation.go、mdl_sections.go及classic_appearance_r31_test.go；B仅model_appearance_r31_test.go一处注释；C上述三文档。不改typed消费者、量化、KGAC、PRE2、水参数、纹理、shader或保存链。 |
+| 下一步 | A完成已授实现后，根将C／A／B分支一次串行集成为首检查点，再集中CPU两旧完整父＋TestR91StaticGEOAWireRGBNormalization及正式同图D03W新frame／PNG。建筑黑矩形另循实际链，不扩大GPU／保存恢复矩阵。 |
+| 禁做项 | C仅提交三文档计划检查点，不Go／产品／性能／采样／清理／派生，不访问config、不算文件hash，自有tmp≤32MiB；不写第三方、接口、AGENTS或历史报告。旧6处GoWork残留不动，不扩FW／版本或独立优化。 |
+| 待证假设 | D03W棕面已由GEOS像素命中及去普通water run仍在定位，但新归一化尚无实际新帧；不能称整体水色已修。KGAC wire loader未闭，旧R31GPU第四opaque_rgb原oracle不可复用为新源边界证明。 |
+| 最近验证 | [R90限定验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)保持4c531的四父CPU、尺寸／API及三图来源；R91计划／合同已审，尚无新Go或产品验证，不冒完整渲染／编辑性能达标。 |
 
 ## 本次维护更正记录
 

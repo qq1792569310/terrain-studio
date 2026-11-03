@@ -17,7 +17,7 @@ func r31Number(bits uint32) string {
 	return strconv.FormatFloat(float64(math.Float32frombits(bits)), 'g', -1, 32)
 }
 
-// 静态MDL颜色翻B/R，KGAC保原向量；两条合法作者路径落到同一typed BGR。
+// MDL写静态wire RGB，解析归一为typed BGR；KGAC保原向量。
 func r31Source(dynamic bool, alpha uint32) string {
 	edge4, edge3 := r31Number(0x3c808040), r31Number(0x3c40c040)
 	geoa := "static Alpha " + r31Number(alpha) + ", static Color {" + edge4 + "," + edge3 + ",0.5},"

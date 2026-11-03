@@ -252,7 +252,8 @@ func parseGeosetAnimations(model *Model, body []byte) error {
 		if err != nil {
 			return fmt.Errorf("mdx: GEOA: %w", err)
 		}
-		animation := GeosetAnimation{Alpha: alpha[0], Flags: binary.LittleEndian.Uint32(body[off+8:]), Color: [3]float32{color[0], color[1], color[2]}, GeosetID: int32(binary.LittleEndian.Uint32(body[off+24:])), AlphaTrack: tracks["KGAO"], ColorTrack: tracks["KGAC"]}
+		// 静态GEOA的wire为RGB，在源边界归一为既有typed BGR；KGAC保原轨道顺序。
+		animation := GeosetAnimation{Alpha: alpha[0], Flags: binary.LittleEndian.Uint32(body[off+8:]), Color: [3]float32{color[2], color[1], color[0]}, GeosetID: int32(binary.LittleEndian.Uint32(body[off+24:])), AlphaTrack: tracks["KGAO"], ColorTrack: tracks["KGAC"]}
 		model.GeosetAnimations = append(model.GeosetAnimations, animation)
 		off = end
 	}
