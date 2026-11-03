@@ -464,7 +464,8 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 	}
 	hasAttachments := false
 	for _, m := range s.models {
-		if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil && m.prem == nil {
+		// 驻留模型已在冷登记时核源与组件资格，暖报价不再按GPU可绘字段重判纯提供者。
+		if m == nil {
 			return 0, ErrConflict
 		}
 		if m.attachments != nil {
@@ -496,7 +497,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		}
 		if !o.object.ShadowOnly {
 			m := s.models[o.object.Asset]
-			if m == nil || m.definition == nil && m.pre2 == nil && m.ribbon == nil && m.attachments == nil && m.prem == nil {
+			if m == nil {
 				return 0, ErrConflict
 			}
 			if m.definition != nil {
