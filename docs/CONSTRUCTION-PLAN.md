@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R90 doodad定义比例字段修复](R90-DOODAD-DEFSCALE-FIX-PLAN.md)完整实现待根验证；当前优先[用户两项渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插；主目标继续进行，原图Save0，不暂停或标整体完成。 |
-| 版本 | 沿0.17.52，最近已验实际EXE仍source90fa0f4ed4a7a24f04ba152cc51561cb6b58be90，FW7bcb／libs14ec不变；R90尚未构建，旧8480等证据各保原来源，不挂新维护或实现HEAD。 |
-| 阶段 | 根已审定字段错误可独立修复；C已完成doodad改读ddes、destructible保bsca及一个真实物编继承／一次乘法测试，待根CPU四父和同场图像。D06O的ddes=.5不等巨棕榈根因已定，A继续有界定位。 |
-| 基线提交 | R90基线668d206dd9979764342be9ef824f8fbd761ef8f5；字段依据为冻结DoodadMetaData的ddes→defScale／unreal。保原SLK默认、typed继承及DOO比例一次乘法，不改接口／D-01合同。 |
-| 允许的未提交改动 | C仅本轮两产品／测试文件、本计划及本表顶部，全部只写独立doodad-defscale-fix wt；不交叉写入或改旧报告。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | internal/sceneimport/import.go、r2_resources_test.go、docs/R90-DOODAD-DEFSCALE-FIX-PLAN.md及本表顶部。B水下ground／Lgrd路径和A真实巨树定位仍为只读调查，不把字段修复扩大到World／GPU或未知根因。 |
-| 下一步 | 根集中CPU四完整父及实际图像验收，继续闭合水下地面与真正巨棕榈两错，再补未完成渲染；不因当前字段错误已证而宣称巨树已修。LRU等旧性能候选仅保历史，不新增独立优化／工具／大矩阵。 |
-| 禁做项 | C仅一次full-off gofmt及静态自检，不运行Go测试／产品／性能／采样／清理／派生，不写主树或旧wt，不访问config、不算文件hash，自有tmp≤32MiB。此前6处GoWork残留保持不重试，不扩大FW或版本。 |
-| 待证假设 | D06O模型高度仍不足解释用户超大目标，A另作有界定位；水下ground实际纹理层／tag与圆盘draw仍待闭合。当前字段修复不等两错已解决，也不以旧V3优化前后相近图像充当正确性oracle。 |
-| 最近验证 | R90仅完成源码／冻结元数据核对及格式／静态检查，定向测试和实际图像结果待根；旧[R86ax正式产品／图像／HTTP](ACCEPTANCE-R86ax-STATIC-NODE.md#最小组合产品观察)保持90fa来源，不冒本批通过或宏观性能达标。 |
+| 轮次 | [R90定义比例修复限定验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)形成；继续处理[当前渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插；主目标继续进行，原图Save0，不暂停或标整体完成。 |
+| 版本 | 沿0.17.52，正式实际source4c531334e6131567d33944362ab93a0fad11e1e7，readytrue／exit0；PID304268运行只读原图。FW7bcb／libs14ec及依赖不变；旧90fa／8480证据各保原来源，不挂维护HEAD。 |
+| 阶段 | c014字段实现已根审合，CPU四完整父首遍exit0／0skip，三同机位PNG根已逐图查看。D01H实际Profile=.1与原W3D ddes=.1吻合，解释旧1的十倍错误；异常高棕榈不再，尺寸整体接近用户参考，不冒全视觉修复。 |
+| 基线提交 | 实现基线668d206，实际产品构建4c531；保SLK默认、typed继承、destructible bsca及DOO比例一次乘法，不改作者／保存／接口或D-01。早期D06O与另四type不是D01H最终证据，历史调查各保原件。 |
+| 允许的未提交改动 | C只在r90-acceptance独立wt写本轮验收报告、本表顶部及错误页，不改产品／规则／合同／旧报告。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R90-DOODAD-DEFSCALE.md、CONSTRUCTION-PLAN.md顶部、RENDER-ERRORS-20261103.md。尺寸修复与剩余水色／建筑黑矩形分开记录，不越入未经审定的新产品修改。 |
+| 下一步 | 继续追水色与建筑黑矩形的实际资源／消费者／绘制链，再补未完成可见渲染；不将更清楚的绿色地板与圈纹直接等同水下问题全闭合。LRU等旧性能候选仅保历史，不新增独立优化／工具／大矩阵。 |
+| 禁做项 | C仅说明性维护，不Go／产品／额外验证／采样／性能／清理／派生，不写主树或旧wt、不访问config、不算文件hash，自有tmp≤32MiB。本轮9处新GoWork正常清成功，旧6处拒绝残留未动；A分析与C实现wt已归档移除，不扩大FW或版本。 |
+| 待证假设 | 本场水仍棕橙，建筑有黑矩形；水下ground／Lgrd纹理层tag与圆盘draw的剩余差异仍待证，不冒全部渲染正确或整体性能达标。没有本轮编辑／保存／恢复矩阵。 |
+| 最近验证 | [R90 CPU／正式构建／API及图像](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)按实际4c531收口：6146 placements、三同机位图、D01H Readytrue／Error空、原图Save0。旧[R86ax HTTP与性能](ACCEPTANCE-R86ax-STATIC-NODE.md)仅按90fa原范围沿用，不重标本源。 |
 
 ## 本次维护更正记录
 
