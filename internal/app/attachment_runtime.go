@@ -113,6 +113,54 @@ func (r *ProcessRuntime) attachmentConstructionAssets(d *effectDocument, roots [
 	return out, release, nil
 }
 
+// 同一候选只增本次新根；已接纳的同key实例借值续接，旧树正文不写。
+func (r *ProcessRuntime) appendAttachmentTree(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, next map[attachmentKey]attachmentInstance, parent attachmentParent, root effectModel, tx *kkwerand.Transaction) error {
+	for _, binding := range d.assets[root.asset].AttachmentModels {
+		key := attachmentKey{parent, binding.SourceOrdinal}
+		assetKey := playbackAsset{binding.Asset, binding.SourceKey}
+		instance, exists := d.attachments[key]
+		if !exists || instance.model.asset != assetKey {
+			asset, err := d.modelAsset(assetKey)
+			if err != nil {
+				return err
+			}
+			model, err := r.construct(system, directory, nextPrototype, nextModel, d.docID, 1, asset, root.world, tx)
+			if err != nil {
+				return err
+			}
+			metadata, _, err := modelPlaybackDefinition(asset)
+			if err != nil {
+				return err
+			}
+			sequence, err := sequenceByID(metadata, metadata.defaultSequence)
+			if err != nil {
+				return err
+			}
+			model.sequence, model.sequenceStart = metadata.defaultSequence, sequence.Start
+			instance = attachmentInstance{model: model}
+		}
+		next[key] = instance
+		if err := r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, derivedAttachmentParent(instance.model), instance.model, tx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// 只在完整候选根目录已齐后退休差集，旧flight与冻结帧仍持原只读正文。
+func (d *effectDocument) finishAttachments(system *mdx.PRE2System, next map[attachmentKey]attachmentInstance) error {
+	for _, key := range orderedAttachmentKeys(d.attachments) {
+		old := d.attachments[key]
+		current, exists := next[key]
+		if (!exists || current.model.key != old.model.key) && old.model.definition != nil {
+			if err := system.RetireInstance(old.model.key); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // 子树构造在原CRT事务中，旧无附件根的构造与随机顺序完全先行。
 func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[render.LogicalSourceKey]effectPrototype, nextPrototype, nextModel *uint64, d *effectDocument, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, tx *kkwerand.Transaction) (map[attachmentKey]attachmentInstance, error) {
 	var count uint64
@@ -142,6 +190,13 @@ func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[r
 			}
 		}
 	}
+	if d.events != nil {
+		for _, spawn := range d.events.spawns {
+			if err := countChildren(spawn.model.asset); err != nil {
+				return nil, err
+			}
+		}
+	}
 	if count == 0 && len(d.attachments) == 0 {
 		return nil, nil
 	}
@@ -153,59 +208,28 @@ func (r *ProcessRuntime) syncAttachments(system *mdx.PRE2System, directory map[r
 		return nil, err
 	}
 	next := make(map[attachmentKey]attachmentInstance, int(count))
-	var build func(attachmentParent, effectModel) error
-	build = func(parent attachmentParent, root effectModel) error {
-		for _, binding := range d.assets[root.asset].AttachmentModels {
-			key := attachmentKey{parent, binding.SourceOrdinal}
-			assetKey := playbackAsset{binding.Asset, binding.SourceKey}
-			instance, exists := d.attachments[key]
-			if !exists || instance.model.asset != assetKey {
-				asset, err := d.modelAsset(assetKey)
-				if err != nil {
-					return err
-				}
-				model, err := r.construct(system, directory, nextPrototype, nextModel, d.docID, 1, asset, root.world, tx)
-				if err != nil {
-					return err
-				}
-				metadata, _, err := modelPlaybackDefinition(asset)
-				if err != nil {
-					return err
-				}
-				sequence, err := sequenceByID(metadata, metadata.defaultSequence)
-				if err != nil {
-					return err
-				}
-				model.sequence, model.sequenceStart = metadata.defaultSequence, sequence.Start
-				instance = attachmentInstance{model: model}
-			}
-			next[key] = instance
-			if err := build(derivedAttachmentParent(instance.model), instance.model); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
 	for _, id := range orderedEffectObjects(objects) {
-		if err = build(attachmentParent{ordinary: true, object: id}, objects[id]); err != nil {
+		if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, attachmentParent{ordinary: true, object: id}, objects[id], tx); err != nil {
 			return nil, err
 		}
 	}
 	for _, index := range orderedShoreChunks(chunks) {
 		for _, root := range chunks[index] {
-			if err = build(derivedAttachmentParent(root), root); err != nil {
+			if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, derivedAttachmentParent(root), root, tx); err != nil {
 				return nil, err
 			}
 		}
 	}
-	for _, key := range orderedAttachmentKeys(d.attachments) {
-		old := d.attachments[key]
-		current, exists := next[key]
-		if (!exists || current.model.key != old.model.key) && old.model.definition != nil {
-			if err = system.RetireInstance(old.model.key); err != nil {
+	// SPN出生后脱离原作者父，维护普通/岸浪根时仍按出生序保住这批独立树。
+	if d.events != nil {
+		for _, spawn := range d.events.spawns {
+			if err = r.appendAttachmentTree(system, directory, nextPrototype, nextModel, d, next, derivedAttachmentParent(spawn.model), spawn.model, tx); err != nil {
 				return nil, err
 			}
 		}
+	}
+	if err = d.finishAttachments(system, next); err != nil {
+		return nil, err
 	}
 	return next, nil
 }
@@ -244,6 +268,13 @@ func (d *effectDocument) attachmentSampleQuote() (uint64, uint64, error) {
 			return 0, 0, err
 		}
 	}
+	if d.events != nil {
+		for _, spawn := range d.events.spawns {
+			if err := add(d.assets[spawn.model.asset]); err != nil {
+				return 0, 0, err
+			}
+		}
+	}
 	bytes, err := terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, workspace}, terrainMemoryPart{uint64(len(d.attachments)), uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + uint64(unsafe.Sizeof(render.DerivedModelFrame{})) + 256})
 	return bytes, work, err
 }
@@ -264,105 +295,131 @@ func attachmentAppearance(parent render.ModelAppearance, world [16]float32, visi
 	return parent, nil
 }
 
-// 父结果已由旧两循环准备；只在其后追加附件DFS，不改变旧发布/RNG顺序。
-func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbonFrameContext, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, derived []render.DerivedModelFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, frozen bool) (map[attachmentKey]attachmentInstance, []render.DerivedModelFrame, []AttachmentObservation, error) {
-	if len(d.attachments) == 0 {
-		return nil, derived, nil, nil
+// 本帧局部目录；没有已有附件也没有新生附件时不创建frame或空map。
+type attachmentFrame struct {
+	d         *effectDocument
+	system    *mdx.PRE2System
+	plan      *ribbonFrameContext
+	clock     *playbackClock
+	stamp     mdx.RibbonFrameStamp
+	camera    mdx.ClassicCamera
+	frozen    bool
+	instances map[attachmentKey]attachmentInstance
+	derived   []render.DerivedModelFrame
+	samples   []AttachmentObservation
+	// late只标识事件阶段，prepared按本次实际pose的DFS顺序交给原PREM/EVTS消费者。
+	late     bool
+	prepared []attachmentKey
+}
+
+func (f *attachmentFrame) walk(source map[attachmentKey]attachmentInstance, parent attachmentParent, root effectModel, visible, pose, birth bool) error {
+	asset := f.d.assets[root.asset]
+	if asset.Attachments == nil {
+		return nil
 	}
-	next := make(map[attachmentKey]attachmentInstance, len(d.attachments))
-	observations := make([]AttachmentObservation, 0, min(8, len(d.attachments)))
-	var walk func(attachmentParent, effectModel, bool, bool) error
-	walk = func(parent attachmentParent, root effectModel, visible, pose bool) error {
-		asset := d.assets[root.asset]
-		if asset.Attachments == nil {
-			return nil
+	var samples []mdx.AttachmentSample
+	if pose {
+		// 带RIBB的父姿态由本帧ribbon发布产生，与prepareDerivedNodes同源。
+		result := root.nodeResult
+		if root.ribbon != nil {
+			result = root.publication.NodePose()
 		}
-		var samples []mdx.AttachmentSample
+		var err error
+		samples, err = asset.Attachments.Sample(result)
+		if err != nil {
+			return err
+		}
+	}
+	for _, binding := range asset.AttachmentModels {
+		key := attachmentKey{parent, binding.SourceOrdinal}
+		instance, ok := source[key]
+		if !ok {
+			return errors.New("附件冷绑定缺少同代运行实例")
+		}
+		model := instance.model
+		childAsset := f.d.assets[model.asset]
+		childPose := pose && (!birth || model.ribbon == nil)
 		if pose {
-			// 带RIBB的父姿态由本帧ribbon发布产生，与prepareDerivedNodes同源。
-			result := root.nodeResult
-			if root.ribbon != nil {
-				result = root.publication.NodePose()
+			if int(binding.SourceOrdinal) >= len(samples) || samples[binding.SourceOrdinal].Ordinal != binding.SourceOrdinal {
+				return errors.New("附件源ordinal与采样目录不符")
 			}
-			var err error
-			samples, err = asset.Attachments.Sample(result)
+			sample := samples[binding.SourceOrdinal]
+			model.world = attachmentWorld(sample.World)
+			appearance, err := attachmentAppearance(root.appearance, war3ModelWorld(model.world), sample.Visibility)
 			if err != nil {
 				return err
 			}
-		}
-		for _, binding := range asset.AttachmentModels {
-			key := attachmentKey{parent, binding.SourceOrdinal}
-			instance, ok := d.attachments[key]
-			if !ok {
-				return errors.New("附件冷绑定缺少同代运行实例")
+			if appearance.Opacity != instance.appearance.Opacity {
+				model.scalarF = false
 			}
-			model := instance.model
-			childAsset := d.assets[model.asset]
-			if pose {
-				if int(binding.SourceOrdinal) >= len(samples) || samples[binding.SourceOrdinal].Ordinal != binding.SourceOrdinal {
-					return errors.New("附件源ordinal与采样目录不符")
-				}
-				sample := samples[binding.SourceOrdinal]
-				model.world = attachmentWorld(sample.World)
-				appearance, err := attachmentAppearance(root.appearance, war3ModelWorld(model.world), sample.Visibility)
-				if err != nil {
-					return err
-				}
-				if appearance.Opacity != instance.appearance.Opacity {
-					model.scalarF = false
-				}
-				model.appearance, instance.appearance, instance.visibility = appearance, appearance, sample.Visibility
-				instance.drawn = visible && root.appearance.Opacity != 0 && appearance.Opacity != 0 && sample.Visibility > 0
+			model.appearance, instance.appearance, instance.visibility = appearance, appearance, sample.Visibility
+			instance.drawn = visible && root.appearance.Opacity != 0 && appearance.Opacity != 0 && sample.Visibility > 0
+			if childPose {
 				if instance.anchor.asset == (playbackAsset{}) {
-					instance.anchor = playbackAnchor{asset: model.asset, sequence: model.sequence, frame: model.sequenceStart, timeline: clock.timelineMS()}
+					instance.anchor = playbackAnchor{asset: model.asset, sequence: model.sequence, frame: model.sequenceStart, timeline: f.clock.timelineMS()}
 				}
-				modelTime, err := resolveAnchor(instance.anchor, clock.assets[model.asset], clock.timelineMS(), clock.globalMS())
+				modelTime, err := resolveAnchor(instance.anchor, f.clock.assets[model.asset], f.clock.timelineMS(), f.clock.globalMS())
 				if err != nil {
 					return err
 				}
 				if model.ribbon != nil {
-					if err = plan.publish(&model, camera, true); err != nil {
+					if err = f.plan.publish(&model, f.camera, true); err != nil {
 						return err
 					}
 					modelTime = model.publication.ClassicInput(appearance.Opacity).Time
 				}
-				if err = d.prepareDerivedNodes(&model, modelTime, stamp, camera, clock.ribbonGlobalRevision); err != nil {
+				if err = f.d.prepareDerivedNodes(&model, modelTime, f.stamp, f.camera, f.clock.ribbonGlobalRevision); err != nil {
 					return err
 				}
 				if model.ribbon == nil {
-					if err = publishEffectModel(system, &model, childAsset, modelTime, camera, frozen); err != nil {
+					if err = publishEffectModel(f.system, &model, childAsset, modelTime, f.camera, f.frozen); err != nil {
 						return err
 					}
 				}
-				if err = d.prepareDerivedScalar(&model, modelTime, stamp.PosePublishSerial, appearance.Opacity); err != nil {
+				if err = f.d.prepareDerivedScalar(&model, modelTime, f.stamp.PosePublishSerial, appearance.Opacity); err != nil {
 					return err
 				}
 				instance.time = modelTime
 			} else {
 				instance.drawn = false
-				if err := plan.publish(&model, camera, false); err != nil {
+			}
+		} else {
+			instance.drawn = false
+			if !birth {
+				if err := f.plan.publish(&model, f.camera, false); err != nil {
 					return err
 				}
 			}
-			instance.model = model
-			next[key] = instance
-			if instance.drawn {
-				derived = append(derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: instance.appearance, Time: instance.time, DrawOrdinal: uint32(len(derived)), Publication: model.publication, ScalarResult: model.scalarResult, NodePose: model.nodeResult})
-			}
-			if len(observations) < 8 {
-				observation := attachmentObservation(key, instance)
-				observations = append(observations, observation)
-			}
-			if err := walk(derivedAttachmentParent(model), model, instance.drawn, pose); err != nil {
-				return err
-			}
 		}
-		return nil
+		instance.model = model
+		f.instances[key] = instance
+		if instance.drawn {
+			f.derived = append(f.derived, render.DerivedModelFrame{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation, Asset: model.asset.key, SourceKey: model.asset.source, World: war3ModelWorld(model.world), Appearance: instance.appearance, Time: instance.time, DrawOrdinal: uint32(len(f.derived)), Publication: model.publication, ScalarResult: model.scalarResult, NodePose: model.nodeResult})
+		}
+		if len(f.samples) < 8 {
+			observation := attachmentObservation(key, instance)
+			f.samples = append(f.samples, observation)
+		}
+		if childPose && f.late {
+			f.prepared = append(f.prepared, key)
+		}
+		if err := f.walk(source, derivedAttachmentParent(model), model, instance.drawn, childPose, birth); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+// 父结果已由旧两循环准备；先走原普通/岸浪顺序，SPN由事件阶段增量续入同frame。
+func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbonFrameContext, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, derived []render.DerivedModelFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, frozen bool) (*attachmentFrame, error) {
+	if len(d.attachments) == 0 {
+		return nil, nil
+	}
+	frame := &attachmentFrame{d: d, system: system, plan: plan, clock: clock, stamp: stamp, camera: camera, frozen: frozen, instances: make(map[attachmentKey]attachmentInstance, len(d.attachments)), derived: derived, samples: make([]AttachmentObservation, 0, min(8, len(d.attachments)))}
 	for _, id := range orderedEffectObjects(objects) {
 		root := objects[id]
-		if err := walk(attachmentParent{ordinary: true, object: id}, root, root.appearance.Opacity != 0, true); err != nil {
-			return nil, nil, nil, err
+		if err := frame.walk(d.attachments, attachmentParent{ordinary: true, object: id}, root, root.appearance.Opacity != 0, true, false); err != nil {
+			return nil, err
 		}
 	}
 	visibleRoots := make(map[uint64]bool, len(derived))
@@ -374,17 +431,17 @@ func (d *effectDocument) prepareAttachments(system *mdx.PRE2System, plan *ribbon
 		if d.schedule != nil && d.schedule.Scheduled() {
 			state, err := d.schedule.ScheduleChunk(cliffChunk(index))
 			if err != nil {
-				return nil, nil, nil, err
+				return nil, err
 			}
 			pose = state.Flags&1 != 0
 		}
 		for _, root := range chunks[index] {
-			if err := walk(derivedAttachmentParent(root), root, visibleRoots[root.key.ModelInstanceID], pose); err != nil {
-				return nil, nil, nil, err
+			if err := frame.walk(d.attachments, derivedAttachmentParent(root), root, visibleRoots[root.key.ModelInstanceID], pose, false); err != nil {
+				return nil, err
 			}
 		}
 	}
-	return next, derived, observations, nil
+	return frame, nil
 }
 
 func attachmentObservation(key attachmentKey, instance attachmentInstance) AttachmentObservation {

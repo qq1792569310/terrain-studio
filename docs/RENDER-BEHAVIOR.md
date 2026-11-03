@@ -15,6 +15,8 @@
 
 finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得127、再乘.5得63，同byte供scalar与Appearance；非finite失败保旧接纳。KATV<=0、祖先附件隐藏、父有效opacity==0或本级截断byte==0均从GEOS／两FX draw三名单排除子树，逻辑ID／clock／pose／FX继续；GEOA／KMTA自身透明不能当全父隐藏。可见后不重生，不要求renderer token稳定；删后Undo按现add新建child而非复活退休FX。中间GEOS沿现blend消费，FX只承0／1门控，不冒全blend连续淡化。旧岸浪分母／来源／flight与预算保持，冷body只存四定义共同根，颜色绑定独占逻辑view。根已审定并授完整实现，尚待实现与集中验收；实际已验能力仍按[.50限定报告](ACCEPTANCE-0.17.50.md)，不将计划当已画或原生factory已证。
 
+[R92e](R92e-SPN-ATTACHMENT-PLAN.md)扩SPN纯／混源自身附件：普通→原岸浪→SPN出生序、各树源ordinal稳定DFS，ParentKind沿derived；只birth增量构造，不因原作者父移动／删除丢失独立SPN树。已付本帧成本且可late的GEOS／PRE2附件出生发布，未报价RIBB模型及依赖下树沿原次帧边界，不整树延迟漏无SEQS静态附件、不延长父寿命。child沿共同pose／独立clock与原World／KATV消费，finished树退出候选并退休，旧包保持；单一候选预算收窄不clone／回扩、余额0先拒，仍在原银行／唯一接纳点。该新范围的实际实现／已验边界只见当前表，不外推全类或原机像素。
+
 ## R76 Game骨0几何的WORLD覆盖政策
 
 [R76合同](R76-NOBONE-PREVIEW-PLAN.md)以V3预览政策准入明确Game节点域且实际BoneCount0的GEOS，沿现`ClassicNoAnimationTree`将真实几何交实例WORLD；不把原MTGC／MATS／GNDX当骨蒙皮，不造Bone／HELP palette或替身。原组字段保冷导出，有BONE及Legacy严格检查不变；HANIM、材质／GEOA／TXAN、NodePose与真实PRE2／RIBB仍采样／发布，几何WORLD不等于把动画／效果置静态。

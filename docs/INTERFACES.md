@@ -19,9 +19,13 @@ AttachmentDefinition的Info含Key／SourceSHA、CompilerABI uint32、Format／Ta
 
 render.ModelAsset加`Attachments *mdx.AttachmentDefinition`及`AttachmentModels []AttachmentModelBinding`，binding为`SourceOrdinal uint32; Asset AssetKey; SourceKey LogicalSourceKey`。按源序只绑成功非空child，冷校验核实际模型／Source全目录，拥有副本并参与身份／恢复报价；不新增DerivedModelFrame字段或假三角。body cache不存颜色绑定，canonical含有序child Asset／Source，RuntimeSourceKey仍父实际源；R75有效色逐层传给child自己的三贴图绑定，不继承父纹理覆写。
 
-每父每事件只一次共同NodePose供四消费者；child复用现playbackAnchor，首次取实际发布timeline，独立Stand／默认有效序列。AttachmentSample.World已含父World，展开后不重乘父／DefinitionScale／pivot；DerivedModelFrame与observer才一次war3ModelWorld换轴，EffectiveScale只作列长normal提示。普通根／原岸浪根／源ordinal稳定DFS，DrawnShoreInstances与shore身份／family只取岸浪子集。移动保child身份／anchor，隐藏保状态；删除／换代退休，Undo按现add生成新child，不复活旧FX；同Doc暖／重送只Reframe，不重积分／抽随机。
+每父每事件只一次共同NodePose供四消费者；child复用现playbackAnchor，首次取实际发布timeline，独立Stand／默认有效序列。AttachmentSample.World已含父World，展开后不重乘父／DefinitionScale／pivot；DerivedModelFrame与observer才一次war3ModelWorld换轴，EffectiveScale只作列长normal提示。按[R92e](R92e-SPN-ATTACHMENT-PLAN.md)扩普通根→原岸浪根→SPN出生顺序，各树源ordinal稳定DFS；DrawnShoreInstances与shore身份／family仍只取岸浪子集。普通移动保child身份／anchor，隐藏保状态；删除／换代退休，Undo按现add生成新child，不复活旧FX；独立SPN树不随原作者父Move／Delete重建或销毁，只随自身finished／Doc退出退休。同Doc暖／重送只Reframe，不重积分／抽随机。
 
 finite raw KATV先clamp[0,1]，effectiveOpacity按`byte(float32(parentEffectiveOpacity)*clamped)`逐层截断（255×.5=127，再×.5=63），同byte给scalar与Appearance，不重复烘焙RGB。KATV<=0、祖先附件隐藏、父有效Appearance.opacity==0或本级effectiveOpacity==0时排除DerivedModels／PRE2DrawModels／RibbonDrawModels，逻辑ID／generation／clock／pose／FX继续；GEOA／KMTA自身透明不等于全父隐藏，renderer token不作稳定身份。非finite失败保旧接纳，中间值只承GEOS、FX连续全blend非首版前置。
+
+R92e的SPN自身附件只在birth增量构造，旧普通／岸浪作者sync须保留存活SPN树；本帧已付费且可late接的GEOS／PRE2分支可出生发布，未报价RIBB模型及依赖其共同pose的下树按原迟帧边界下一帧发布。不得整树迟帧而漏掉无SEQS一帧SPN的静态附件，也不延长SPN原寿命。派生／可信bindings／两FX名单／快照／现有PREM和视觉EVTS在同候选闭合，沿原depth1与出生界，不扩PREM粒子自身子效果；任何中途失败不接纳目录、ID或随机流，不改旧包。
+
+唯一新增纯核入口为`func (s *PRE2System) NarrowStepBudget(stamp PRE2ClockStamp, upper PRE2Budget) error`，仅同完整stamp的未接纳独占候选调用。upper非零项与当前options取小，当前零项可收窄为有限非零值，upper零保持；runtime／snapshot有效上限必须有限非零。临时预算复用checkBudget核emitter／particle／当前runtime＋原baseBytes，失败零写；成功只更新options.Budget，configuredBudget、baseBytes、stamp、目录、ID和RNG不改，不clone／回扩。snapshot限额只约束后续Snapshot，C须冻结前收窄。C在新树分配前合并旧roots／旧bundle、本帧实际RIBB候选、candidate prototype目录及未消费构造／发布预留；物理union去重、逻辑ID／代去重，混P2/RIBB一个model。预留转实际不双算，不重扣核心已计的旧PRE2；余额0先typed拒绝，不传零继承、不新造银行或用BeginStep代setter。
 
 现EffectSnapshot仅加以下定长纯值；稳定DFS前8／有效前缀及显式截断，总数不截。8不是实际子树上限，World／Drawn不冒GPU读回；沿现Doc／Revision／Order／PosePublishSerial与完成票据核同事件，不增route／token：
 
@@ -48,7 +52,7 @@ type AttachmentObservation struct {
 }
 ```
 
-ParentKind为ordinary／derived，嵌套附件父属derived；World是实际已接纳Y-up值，Visibility保本槽raw KATV。精确新定义与目录均先付后分配，隐藏实例也入roots／work，state/result逐实例、串行scratch按阶段峰值，inclusive Retained不冒唯一物理内存，不建预算族。Save无child／clock writer；冻结H＋Move(+128X)→Delete→Undo→Redo→Undo后的净写集为DOO／W3E／WPM，保其余units／模型贴图与未写成员，实际字节由独立审计判定。跨SaveAs不强等逻辑键，当前阶段只见施工表。
+ParentKind为ordinary／derived，SPN根及嵌套附件父均属derived，不新增枚举或观察字段；World是实际已接纳Y-up值，Visibility保本槽raw KATV。精确新定义与目录均先付后分配，隐藏实例也入roots／work，state/result逐实例、串行scratch按阶段峰值，inclusive Retained不冒唯一物理内存，不建预算族。Save无child／clock writer；冻结H＋Move(+128X)→Delete→Undo→Redo→Undo后的净写集为DOO／W3E／WPM，保其余units／模型贴图与未写成员，实际字节由独立审计判定。跨SaveAs不强等逻辑键，当前阶段只见施工表。
 
 ## R76 Game无BONE的WORLD预览政策
 

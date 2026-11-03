@@ -161,6 +161,36 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 			}
 		}
 	})
+	t.Run("SPN纯ATCH子源闭合挂点与网格纹理", func(t *testing.T) {
+		files := r84SceneFiles()
+		// 独立字面纯挂点源，无GEOS/PRE2/RIBB/PREM；Path由原SpawnData成员实际递归读取。
+		files[`r84\fx.mdl`] = []byte(`Version { FormatVersion 800, }
+Sequences 1 { Anim "Stand" { Interval {0,2000}, NonLooping, } }
+Attachment "socket" { ObjectId 0, Path "R84/Leaf.mdl", AttachmentID 7, Translation 1 { DontInterp, 0:{5,0,0}, } Visibility 1 { DontInterp, 0:0.5, } }
+PivotPoints 1 { {10,0,0}, }`)
+		files[`r84\leaf.mdl`] = []byte(strings.Replace(r84SceneParent, `EventObject "SPNXCHD1"`, `EventObject "SNDXCHD1"`, 1))
+		loader, _ := r3Importer(files)
+		parent, err := loader.model(&Profile{Path: `R84\Parent.mdl`})
+		if err != nil || len(parent.EventResources) != 3 {
+			t.Fatal("真实SPN纯ATCH入口未闭合", err)
+		}
+		binding := parent.EventResources[2]
+		child, ok := loader.models[modelIdentity{binding.Asset, binding.SourceKey}]
+		if !ok || child.Definition != nil || child.PRE2 != nil || child.Ribbon != nil || child.PREM != nil || child.Attachments == nil || child.NodePose == nil || child.Attachments.NodePoseDefinition() != child.NodePose || len(child.AttachmentModels) != 1 {
+			t.Fatal("纯ATCH未保共同pose/冷子目录", child, ok)
+		}
+		leafBinding := child.AttachmentModels[0]
+		leaf, ok := loader.models[modelIdentity{leafBinding.Asset, leafBinding.SourceKey}]
+		if leafBinding.SourceOrdinal != 0 || !ok || leaf.Definition == nil || len(leaf.Textures) != 1 || loader.textures[leaf.Textures[0].Texture].Key != leaf.Textures[0].Texture {
+			t.Fatal("SPN附件实际网格/纹理来源未闭合", leafBinding, ok)
+		}
+		for _, name := range []string{`r84\fx.mdl`, `r84\leaf.mdl`, `r84\body.blp`} {
+			source := loader.sources[normalizedResource(name)]
+			if source.Source != "map" || source.Bytes != len(files[name]) || source.SHA256 == "" {
+				t.Fatal("SPN附件实际读取来源丢失", name, source)
+			}
+		}
+	})
 	t.Run("F格式覆盖表仍绑定真实事件资源", func(t *testing.T) {
 		files := r84SceneFiles()
 		// 只用事先固定的完整行替换既有合法表；无K注释与F头沿真实Excel源，不用新编码器生成。
