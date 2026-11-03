@@ -113,6 +113,11 @@ func TestR95PREMOwnEffectsLifecycle(t *testing.T) {
 			})
 			clock, view := r13EffectClock(t, p), r13EffectView(t)
 			now := time.Unix(1900, 0)
+			// 此夹具此前只发表pose：首个globalStep只立墙钟基点，不执行Step或抽随机。
+			initialStamp := mdx.PRE2ClockStamp{DocID: doc.docID, Revision: doc.revision, TerrainOrder: doc.terrainOrder, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, StepSerial: owner.stepSerial, PosePublishSerial: owner.poseSerial, CameraRevision: view.Revision}
+			if err := owner.globalStep(ctx, now, false, initialStamp); err != nil {
+				t.Fatal(err)
+			}
 			publish := func(ms, timeline int64) (render.ModelFrameInput, EffectSnapshot) {
 				t.Helper()
 				// 来源为既有R84/R92e夹具的呈现ack，下一调用进入真pose；不冒GPU证明。
@@ -260,8 +265,22 @@ func TestR95PREMOwnEffectsLifecycle(t *testing.T) {
 				t.Fatal(err)
 			}
 			removed, s := publish(1800, 1550)
-			if len(doc.prem) != 0 || s.PREMEmitters != 0 || len(r79Particles(removed, child)) != 0 || owner.system.Cost().ModelCount != 0 {
-				t.Fatal("父池退出未退全部物化FX", s)
+			key := mdx.PRE2ModelKey{DocID: doc.docID, ModelInstanceID: firstID, Generation: 1}
+			// active实例退休先进core队列，即使live0也要下一次Step才释放；本pose先取消拥有与draw。
+			if len(doc.prem) != 0 || s.PREMEmitters != 0 || len(r79Particles(removed, child)) != 0 || len(removed.PRE2DrawModels) != 0 || len(removed.RibbonDrawModels) != 0 || owner.system.Cost().ModelCount != 1 || owner.system.ModelReferences(key) != 1 {
+				t.Fatal("父池退出未接纳退休／取消draw，或提前跳过core退休队列", s)
+			}
+			at := now.Add(1801 * time.Millisecond)
+			stamp := mdx.PRE2ClockStamp{DocID: removed.DocID, Revision: doc.revision, TerrainOrder: doc.terrainOrder, SimulationRevision: removed.SimulationRevision, SampleSerial: removed.SampleSerial, StepSerial: owner.stepSerial, PosePublishSerial: removed.PosePublishSerial, CameraRevision: view.Revision}
+			if err := owner.beginHostRound(ctx, at); err != nil {
+				t.Fatal(err)
+			}
+			if err := owner.globalStep(ctx, at, false, stamp); err != nil {
+				t.Fatal("退休后下一全局维护", err)
+			}
+			// 漏RetireInstance时未退休的active emitter不会被Step删除，引用与model计数必须同时归零。
+			if owner.system.ModelReferences(key) != 0 || owner.system.Cost().ModelCount != 0 {
+				t.Fatal("下一全局维护未释放退休PRE2模型", owner.system.Cost())
 			}
 		})
 	}
