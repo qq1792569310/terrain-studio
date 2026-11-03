@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R96 完成回调／恢复门计划](R96-RENDER-COMPLETION-PLAN.md)方向已源审，现仅计划／合同待根审，不授产品或Go；继续修渲染错误再补可见覆盖，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，正式actualsource7f2a6092e5b0aa6506e691b23662e553b205fa3d，readytrue／exit0／22588928B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID309760及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
-| 阶段 | 拟补ReadbackFailed的finished门与首RecoverRequired全局错误保留，保每capture本次错误／exact identity及released＋finished双门；只改真实Apply／完成回调窗，不改Open clear或发明恢复机制。未实现／未验收。 |
-| 基线提交 | R96基线b62840a62e0c5fe13cc97d6a5ef4532452d4fd97；[R95限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)产品7f、CPU6be来源保留，不因计划重建或改挂EXE。 |
-| 允许的未提交改动 | C仅本计划／当前表顶部／INTERFACES三文档；中文计划提交后由根协调FF至B，完整实现后一次集成，不先当主线产品通过。原??nul与无关改动保持。 |
-| 本批白名单 | 拟七件：B renderer.go／completion.go／terrain_schedule.go三产品及新completion_r96_test.go，C三文档，精确路径见计划；当前不授B产品／Go。model_pages／model_sample／FW／pins不改。 |
-| 下一步 | 根审计划后整批授B，集中四完整CPU父／一包及一次正式构建，原图6146摆放正常Open／camera／一completed新PNG／Save0；新正式成功后才退旧309760。D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等新事实，不作全局阻塞。 |
+| 轮次 | [R96 完成回调／恢复门限定验收](ACCEPTANCE-R96-RENDER-COMPLETION.md)形成第二检查点；继续修渲染错误再补可见覆盖，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，正式actualsourcec280345976494a9d33326e001609655028cbe9ec，readytrue／exit0／22588928B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID319544及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
+| 阶段 | 已补ReadbackFailed的finished与首RecoverRequired完整记录保留，保每capture本次错误／exact identity及lease双门；CPU承合法合成回调／Apply真构造窗，正式一图只承常规呈现，不冒真实GPU故障注入或全类覆盖。Open clear／FW／正常材质与排序保持。 |
+| 基线提交 | [计划](R96-RENDER-COMPLETION-PLAN.md)f622由根FF至B，完整cffd合产品c280345；e802只改调度夹具，CPU实际1acda9019110eb4c8ed93cb2dfd27b22e7919e9c。产品未变／EXE未重建，旧7f参考保来源。 |
+| 允许的未提交改动 | 第二检查点仅新R96验收报告及本表顶部／索引，计划／合同／旧报告冻结；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 计划七件完整实现与单测试窄修已合；当前维护只两文档。model_pages／model_sample／Open clear／FW／pins／版本未改。 |
+| 下一步 | 继续具体渲染错误／可见消费者；D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等异步已请求的新事实，不重查原PE／客户端、不以隐藏对象或作者／深度排序擦掉差异，也不作独立修复的前置。 |
 | 禁做项 | 不新增API／flag／恢复框架／产品测试挂钩，不改作者／时钟／Near／矩阵／材质／排序／旧flight／版本／GC／pins，不故意破坏真实设备；无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | CPU合法合成完成回调只证状态／身份／lease门，不冒真实GPU故障注入。已有fatal会挡SetSuspended，首Open无旧packet，旧重现前提撤回；正常新PNG也不代故障全覆盖。D041黑覆盖待新已交事实，不改作者或隐藏对象抹差异。 |
-| 最近验证 | R96仅当前源审，无Go／产品结果。[当前7f截图核对](../tmp/r96-render-next-20261104/reference-review-r0.json)两PNG已由根亲看，原图无importUnsupported，余7项属sloc／声音／既定二层SPN；水底地面／左下主体存在。R95八CPU父25PASS及三区新帧／原图一图保持原来源。 |
+| 待证假设 | 已有fatal会先挡SetSuspended，其检查后细窗仅源码承证、未由CPU重现；首Open无合法旧packet，旧Open重现前提撤回。CPU合成Apply回调／FW源码与正常新PNG分层，真实设备故障未注入；D041黑覆盖仍在、研究仍23b31900，不冒已修或原机像素一致。 |
+| 最近验证 | R1 CPU actual1ac：四完整父／一包／15子＝19PASS、0fail／skip、exit0，完整重跑；R0调度夹具callbacks0失败原件保留，未归产品。正式c280原图6146摆放／sample12>11／右下一PNG根亲看／Save0；五新GoWork一次NoForce全清，三实施／计划／修正wt已归档移除。未race／全仓／旧大GPU／性能／新增保存矩阵；旧7f两区域参考不改挂。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R96／0.17.52：[完成回调与恢复门限定验收](ACCEPTANCE-R96-RENDER-COMPLETION.md)，产品actualc280345，CPU actual1acda901四完整父15子19PASS；R0调度构造回调夹具未命中原失败保留，单测试修正后完整复验，产品不重建。CPU合法合成回调承错误／lease门，正式原图一右下新PNG只承常规呈现／Save0；[计划](R96-RENDER-COMPLETION-PLAN.md)，不冒真实GPU故障注入。
 
 R95／0.17.52：[PREM粒子子模型自身效果树限定验收](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)，产品actual7f2a609，CPU actual6be0ee6八完整父17子25PASS；R0暂停恢复与R1退休释放夹具两因原件保留，产品未变。同新EXE一图三区Rate0／active两新帧，白P2／青带、白附件／品红下PREM、绿灯实际可见，另原图冰岛一图Save0；[计划](R95-PREM-OWN-EFFECTS-PLAN.md)，PREM callback与多层SPN不扩。
 
