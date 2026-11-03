@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92 SLK F坐标／可见资源入口](R92-SLK-FORMAT-COORDINATES-PLAN.md)完整计划已审、整批实现待根验证；R90／R91两用户主要错本场已改善，继续补实际覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
-| 版本 | 沿0.17.52，正式实际source561a144ca5aeaa8a9bed3a3183b4f6141f2db4ad，readytrue／exit0，PID314868保运行；FW7bcb／libs14ec不变。旧4c531及诊断各保来源，不挂维护HEAD。 |
-| 阶段 | 根已授C完整实现；F／C共享坐标、仅C的K发单元已落地，独立literal父及R84合法F表绑定回归已补。计划与实现同一待验检查点；KGAC更正独立保存，R92五父CPU／实际新帧均待根执行，不预填通过。 |
-| 基线提交 | 本wt从18c2ca368fdf44deba25a68f5a3f2c4b657eb91e起，独立KGAC维护eeb7423仅说明。R92依据已交37901B完整UberSplatData，第366–411行坐标上下文已核；正式source仍561，不因维护重建。 |
-| 允许的未提交改动 | C仅在render-coverage-next独占wt写既定三Go文件、R92计划与本表顶部，共五件一次提交；不改规则／接口／合同／历史报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | internal/war3/slk/slk.go、carry_r78_test.go，internal/sceneimport/event_resources_r84_test.go及上述两文档。只补F／C坐标承接已有SPL／FPT／UBR，不扩ROC7/9、局部灯、预算、GUI或保存链。 |
-| 下一步 | 根集中五CPU完整父及实际资源→事件绑定→当前新frame／PNG闭合；B独立复用R84最小Map／seek工具。D041暂无具体错误消费链，保未决、不阻塞所有建设，不盲改深度／priority或隐藏。 |
-| 禁做项 | C仅一次full-off三文件gofmt及静态自检，不Go测试／产品／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、接口、AGENTS或旧报告。旧6处GoWork及暂停wt未动，不扩FW／版本或独立优化。 |
-| 待证假设 | F坐标代码与夹具已落地，但尚未运行根验证，不冒实际事件效果已恢复；真正缺行／坏贴图等原拒绝仍保。D041可见差异未闭；[KGAC通道链](KGAC-WIRE-REVIEW-20261103.md)已闭且当前正确，不作为覆盖共同前置或改动态。 |
-| 最近验证 | [R91限定验收](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)仍保561的CPU／图像及独立诊断包分层来源，6146 placements／Save0；[R90尺寸验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)保4c531。本次仅说明／冻结源只读，无新Go或产品结果。 |
+| 轮次 | [R92 SLK F坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)形成；R90／R91两用户主要错本场改善保持，继续补实际覆盖。性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 版本 | 沿0.17.52，正式实际source7be5ed84f5de15907720f7d4b090bbe5e9747a05，readytrue／exit0，PID231156保留；FW7bcb／libs14ec不变。旧561／4c531及诊断各保来源，不挂维护HEAD。 |
+| 阶段 | 5b43990实现已根审合；CPU五完整父13子、18含父PASS首遍exit0／0fail／skip。真实C813冻结表50行、DHLB 19独立字段全等；r1受控fixture分离后两类实际draw根已目视，r0仅计数／区分不足保留。 |
+| 基线提交 | 实施base18c2ca3，实际验证／构建7be5ed84；KGAC更正eeb7423独立说明。r1仅改fixture空间布局，正式产品未重建，原时窗／计数／颜色expected未放宽；不将维护source替换实际结果。 |
+| 允许的未提交改动 | C仅在r92-acceptance-docs独占wt写本轮报告、施工表顶部／索引及错误页日期追加，不改产品／规则／接口／合同／旧报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R92-SLK-FORMAT.md、CONSTRUCTION-PLAN.md顶部与索引、RENDER-ERRORS-20261103.md仅R92／D041冷Z补记。不扩ROC7/9、局部灯、预算、GUI或保存链。 |
+| 下一步 | 继续按当前真实资源／消费者选择下一项覆盖块；D041冷Z已排所查位置解释，可见差异仍无具体错误消费链，不阻塞所有建设，不盲改深度／priority或隐藏。性能只穿插，不重启独立深挖。 |
+| 禁做项 | C仅三文档维护，不Go／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不写第三方、AGENTS或旧报告。本轮5新GoWork清成功，旧6及暂停wt未动，两fixture已退／ownedbase已清，正式保留。 |
+| 待证假设 | R92实际C813只承冻结表解析，受控r1承两类事件draw，不冒原C813整图／所有SYLK或所有事件已画。真正缺行／坏贴图等原拒绝仍保；D041可见差异未闭，[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
+| 最近验证 | [R92完整限定结果](ACCEPTANCE-R92-SLK-FORMAT.md)：正式原刷刷刷6146 placements三图保持比例／蓝面，黑矩形仍在；r1同Doc新frame／聚焦PNG确认分离UBR／SPL，Save0。未race／大GPU／保存冷开／全覆盖，不冒完整渲染或编辑性能达标。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，实际source7be5ed84；CPU五父13子、真实冻结表DHLB字段及受控SPL／UBR新帧，Save0，未扩保存／恢复矩阵；[计划](R92-SLK-FORMAT-COORDINATES-PLAN.md)。
 
 | 版本 | 已验产品0.17.51（4fd30cd clean，见[0.17.51验收](ACCEPTANCE-0.17.51.md)）；本批合并完成后由根统一升0.17.52并构建，子轮次不改版本文件。新计划／维护提交不替换实际来源。 |
 |---|---|---|
