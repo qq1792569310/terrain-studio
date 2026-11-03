@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R92f 无网格可视提供者边界
+
+[R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)补纯视觉EVTS或纯LIGHT的完整Game入口，不要求以GEOS／粒子／ATCH／PREM提供者作资格替身。原分类中VisualCount>0或实际LITE才准，纯SND／unknown仍不出画；共享共同节点、祖先、真实Source／canonical／Game-only cache和默认clock，LIGHT仅补只读序列元数据及纯源根归属，旧五类key／ABI／算法保持。
+
+普通、SPN及附件沿原pose／事件／局部灯消费者，零GEOS可保目录与恢复资格；不造假网格或独立FX系统，不扩PREM粒子子效果／音频／游戏模拟／DNC专用路径。现LocalLights／GroundSplats与受光receiver消费不改管线，灰网格是独立受光资产。实际会话以普通纯EVTS与纯LIGHT两分离区域、键50000前后、固定DNC且Lighting=true承UBR与灯贡献差异，SPN／附件按CPU分层；不把计数或计划当实际draw，不冒全类／原机像素，实施与限定结果只见当前表。
+
 ## R77 真实附件与嵌套（计划边界）
 
 [R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
@@ -404,7 +410,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续 | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
+| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续；无网格可视提供者准入合同见[R92f](R92f-VISUAL-PROVIDER-PLAN.md) | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
 | 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
 | 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯（受光范围见[R80](R80-LOCAL-LIGHTS-PLAN.md) P4与[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |

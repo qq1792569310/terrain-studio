@@ -27,7 +27,15 @@ func modelPlaybackDefinition(model render.ModelAsset) (playbackDefinition, uint3
 		info := model.PREM.Info()
 		return playbackDefinition{model.PREM.Sequences(), info.DefaultSequence}, info.SequenceCount, nil
 	}
-	return playbackDefinition{}, 0, errors.New("模型没有完整主网格、PRE2、Ribbon、附件或PREM定义")
+	if model.Events != nil {
+		sequences := model.Events.Sequences()
+		return playbackDefinition{sequences, model.Events.Info().DefaultSequence}, uint32(len(sequences)), nil
+	}
+	if model.Lights != nil {
+		sequences := model.Lights.Sequences()
+		return playbackDefinition{sequences, model.Lights.Info().DefaultSequence}, uint32(len(sequences)), nil
+	}
+	return playbackDefinition{}, 0, errors.New("模型没有完整主网格、FX、附件或可视提供者定义")
 }
 
 func modelSequences(model render.ModelAsset) []mdx.ClassicSequenceInfo {

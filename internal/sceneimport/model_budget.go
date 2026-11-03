@@ -528,11 +528,13 @@ func (i *importer) billShoreSlots(slots []ShoreSlot, stage *modelPreparationStag
 	return nil
 }
 
-// 只计真实FX/通用shore的固定正文；纯Classic正文交还原有renderer目录预算。
+// 计真实FX、通用shore及新纯可视提供者固定正文；原纯Classic正文仍归renderer目录预算。
 func (i *importer) billModel(asset render.ModelAsset, shore bool) error {
 	b := i.modelBank()
 	additions := map[any]uint64{}
-	tracked := asset.PRE2 != nil || asset.Ribbon != nil || asset.Attachments != nil || asset.PREM != nil || shore || len(i.attachmentLoadStack) != 0
+	// 只补新无五类provider目录；旧混GEOS源不因此迁入另一冷预算域。
+	providerOnly := asset.Definition == nil && asset.PRE2 == nil && asset.Ribbon == nil && asset.Attachments == nil && asset.PREM == nil && (asset.Events != nil && asset.Events.Info().VisualCount != 0 || asset.Lights != nil && asset.Lights.Info().LightCount != 0)
+	tracked := asset.PRE2 != nil || asset.Ribbon != nil || asset.Attachments != nil || asset.PREM != nil || providerOnly || shore || len(i.attachmentLoadStack) != 0
 	if tracked && asset.Definition != nil {
 		additions[asset.Definition] = asset.Definition.Info().RetainedBytes
 	}

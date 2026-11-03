@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R92e SPN自身附件限定验收](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)已形成第二检查点：纯ATCH双兄弟真实draw、复杂源CPU分层通过。继续修渲染错误与补具体消费者，性能仅穿插，整体目标继续进行。 |
-| 版本 | 0.17.52，正式actualsourcedff18a6744211247966fd6f2b0796476bf192dd4，readytrue／exit0；FW7bcb／libs14ec不变。PID321196及原图只读base保留，Save0；维护HEAD不替换EXE来源。 |
-| 阶段 | 冷SPN附件、增量树、同候选预算／pose、late PREM／视觉EVTS、重送及退休已限定验；新PRE2冻结账与实际snapshot预留消费闭合。只承本轮范围，不冒全FX实际绘制、原机像素或整体覆盖完成。 |
-| 基线提交 | 实现中央CPU／正式EXE为dff18a6；9898967仅测试两冻结账期望／注释，完整新父复验保该来源，其余九父保dff。旧R92d及D041诊断来源不重挂。 |
-| 允许的未提交改动 | 本检查点仅C独立验收报告与施工表顶部／索引两说明性文档；已验产品／测试、旧计划／报告／合同冻结。原??nul、暂停旧wt和无关改动保持。 |
-| 本批白名单 | 实现14件见[R92e计划](R92e-SPN-ATTACHMENT-PLAN.md)；测试修复仅event_attachment_r92e_test.go两期望及前提注释；本次维护仅报告与本表，无其他产品／规则授权。 |
-| 下一步 | 继续选择有真实资源→runtime→draw缺口的具体渲染消费者；D041[三项精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不盲改、不作全局前置。不恢复独立深度性能优化。 |
-| 禁做项 | 本次不产品／Go／测试／HTTP／额外采样／清理／派生，不访问config或计算文件hash；不扩PREM粒子新子效果／递归上限／寿命／预算域／版本／pins／游戏模拟。根round上限128MiB、C scratch16MiB，旧6处GoWork不动。 |
-| 待证假设 | 双兄弟实际会话只承纯ATCH显隐；PRE2／RIBB／PREM／复杂嵌套由CPU分层，不冒全部actual或全图／原机正确。D041黑矩形仍在，现缺事实维持原需求。 |
-| 最近验证 | 整父替换并集10父14子／24PASS、0fail／skip；首轮两夹具断言失败及各来源保留，不冒十父首遍全绿。正式build及MPQ新帧、原图右下一机位通过，运行Save0；R77 CPU自身历史／Save夹具照原范围执行。7新GoWork及已合实施／工具／修复wt清成功，旧6不动，正式PID321196保留。 |
+| 轮次 | [R92f无网格可视提供者](R92f-VISUAL-PROVIDER-PLAN.md)18件／8父已审定整批实施，完整实现待中央验收；R92e限定验收保持。继续种类覆盖与错误修复，性能仅穿插，整体目标继续进行。 |
+| 版本 | 0.17.52，已验正式actualsourcedff18a6744211247966fd6f2b0796476bf192dd4、FW7bcb／libs14ec不变，PID321196及原图只读base按R92e来源保留，Save0；维护不替换EXE。 |
+| 阶段 | 已定位Game compile／cold／clock／renderer三门的纯视觉EVTS／LIGHT实际缺口，下游事件和局部灯已有；A三Go、B四Go已分别待验提交由根集成，C五产品／两测试完整接线待验；不把代码或工具构造当已画。 |
+| 基线提交 | 本轮f79ccdd；原正式及旧九CPU父保dff、新R92e父保989的分源并集不重挂。D041研究23b无更新不重查。 |
+| 允许的未提交改动 | C仅own r92f-provider-review内已授七Go＋四文档，独立中文完整待验提交；A／B按各自白名单实施，B复用已授最小工具。旧计划／报告、原??nul、暂停旧wt和无关改动保持。 |
+| 本批白名单 | 全批18件见[R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)：A三Go、B四Go、C七Go及四文档；整批已授权，无其他产品／规则／第三方写入。 |
+| 下一步 | 根串行集成A＋B＋C第一待验检查点，中央固定8父CPU，普通纯EVTS／LIGHT同小MPQ键前后新帧及真实灯贡献／UBR目视，另原图右下一机位Save0。D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)不作全局前置。 |
+| 禁做项 | C仅七受改Go一次full22seed／off格式与实际go env，不自行CPU／产品／HTTP／工具或额外采样／清理／派生，不访问config或算文件hash；不造GEOS／预算族／DNC模式／PREM粒子子效果／游戏模拟，不改原五类key／ABI／时钟或pins。根新round128MiB、owner scratch16MiB，旧6处GoWork未动。 |
+| 待证假设 | 纯SND／unknown仍拒，VisualCount而非Events非nil表可视资格；新纯provider须Game-only缓存，Light缺body eligibility／保存资格而非已有body字段。实际普通两区域只承该会话，SPN／附件由CPU分层，不能all实际外推。 |
+| 最近验证 | 本轮三方源审与实现／格式检查，无新CPU／产品结果。[R92e限定验收](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)保整父替换10父14子／24PASS、首失败及真实纯ATCH双兄弟／原图一机位；未重测旧矩阵。 |
 
 ## 本次维护更正记录
 
