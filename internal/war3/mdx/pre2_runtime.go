@@ -130,6 +130,29 @@ func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE
 	out.stamp = stamp
 	return out, nil
 }
+
+// NarrowStepBudget只收窄同一未接纳独占候选；零保持当前额，快照额仅约束后续Snapshot。
+func (s *PRE2System) NarrowStepBudget(stamp PRE2ClockStamp, upper PRE2Budget) error {
+	if s == nil || stamp.DocID == "" || stamp != s.stamp {
+		return p2err("预算收窄必须绑定当前完整逻辑候选")
+	}
+	probe := *s
+	pairs := [][2]*uint64{{&upper.MaxEmitters, &probe.options.Budget.MaxEmitters}, {&upper.MaxParticles, &probe.options.Budget.MaxParticles}, {&upper.MaxRuntimeBytes, &probe.options.Budget.MaxRuntimeBytes}, {&upper.MaxSnapshotBytes, &probe.options.Budget.MaxSnapshotBytes}}
+	for _, p := range pairs {
+		if *p[0] != 0 && (*p[1] == 0 || *p[0] < *p[1]) {
+			*p[1] = *p[0]
+		}
+	}
+	if probe.options.Budget.MaxRuntimeBytes == 0 || probe.options.Budget.MaxSnapshotBytes == 0 {
+		return ErrPRE2Budget
+	}
+	if err := probe.checkBudget(0, 0, 0); err != nil {
+		return err
+	}
+	s.options.Budget = probe.options.Budget
+	return nil
+}
+
 func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	if s == nil {
 		return nil, p2err("系统未构造")
