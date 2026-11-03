@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R97 水面局部灯独立八槽](R97-WATER-LIGHT-SLOTS-PLAN.md)计划／合同检查点；根已审定完整设计及八件范围，待FF至B后授权实施，尚未产品／Go。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，正式actualsourcec280345976494a9d33326e001609655028cbe9ec，readytrue／exit0／22588928B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID319544及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
-| 阶段 | 保水面Unit DNC、地表／崖坡Terrain，将局部灯各按自身DNC剩额取同chunk一次排名的前缀；共享完整行、独立count、旧Terrain packed与多capture冻结边界已列设计，尚未授产品或验证通过。 |
-| 基线提交 | R97源审与计划基线dc2365a3a538079603c38a27fe63878217572302；实际产品仍c280345，CPU最新来源1acda9019110eb4c8ed93cb2dfd27b22e7919e9c。旧R89d D1／报告按形成时事实冻结，维护HEAD不替换EXE。 |
-| 允许的未提交改动 | 当前仅新R97计划、本表顶部、INTERFACES窄合同、D-01普通水能力行四文档；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | 八件范围：B local_light.go／water_material.go、local_light_r89d_test.go／新water_slots_r97_gpu_test.go；C当前四文档。无shader／SPV／FW／producer／ABI变化。 |
-| 下一步 | 根FF计划至B后授权整批实施，集中三CPU父、唯一窄GPU父两capture、正式原图一PNG。R04修复前提已源审撤回，不另加回滚；D041继续等已请求新事实，不作本模块前置。 |
-| 禁做项 | 当前不产品／Go；不改DNC组选组／法线／衰减／作者／时钟／Near／矩阵／材质排序／版本／GC／pins，不新增API／buffer用途／框架。无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | M39水面原生DNC组选组仍未证，本批只修V3自身八槽一致性；两域独立DNC源是合法producer，不冒原图已触发不等计数。新GPU预期事前冻结但未运行，普通图像不替代不同预算验证。D041黑覆盖仍在、研究仍23b31900。 |
-| 最近验证 | [R96报告](ACCEPTANCE-R96-RENDER-COMPLETION.md)已封：CPU actual1ac四父15子＝19PASS、0fail／skip、exit0；正式c280原图6146摆放／sample12>11／右下一PNG根亲看／Save0，五新GoWork已清。R97仅静态源审／提案，无本轮CPU／GPU／产品结果。 |
+| 轮次 | [R97 水面局部灯独立八槽限定验收](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)形成第二检查点；CPU／单GPU父／正式常规呈现均首轮通过，无失败／窄修／重跑。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，正式actualsource0afce4620a56a6ed3a9a8ca33e09ff25eb38a69a，readytrue／exit0／22589952B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID268352及只读base保留，paused=false、error空、原图Save0；维护HEAD不替代EXE。 |
+| 阶段 | 水面保Unit DNC、地表／崖坡Terrain，各按自身剩余八槽取同chunk一次max排名前缀；共享完整行／独立count、旧Terrain packed、多capture冻结与零额度边界通过限定CPU，实际GPU两图承两域6／7灯交换；正式原图仅承正常呈现。 |
+| 基线提交 | C计划8debb50由根FF至B，完整2619505合0afce462；CPU／GPU／正式构建及原图actualsource均0af，无后修复。旧R89d D1／报告按形成时事实冻结，不用本维护替换产品来源。 |
+| 允许的未提交改动 | 当前第二检查点仅新R97验收报告及本表顶部／索引两文档；计划／合同／旧报告冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 原八件完整实现已合／已验，当前维护仅两文档。无shader／SPV／FW／producer／ABI／buffer用途变化；R04仅源审撤回产品修复前提，无产品或新增验证。 |
+| 下一步 | 继续具体渲染错误／可见消费者；M39未知不作全局前置，D041按既有异步需求等新事实，不新做PE／客户端取证，不以隐藏对象或作者／深度排序擦掉差异。R04不另加回滚或防御框架。 |
+| 禁做项 | 当前不产品／Go／额外采样；不改计划／合同／旧报告／DNC组选组／作者／时钟／Near／矩阵／材质排序／版本／GC／pins。未race／全仓／旧R5大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | M39水面原生DNC组选组仍未证，本批只修V3自身八槽政策；GPU只承renderer消费，不冒MPQ importer／原机像素。普通原图一PNG不替代不同预算夹具；D041黑覆盖仍在、研究仍23b31900。 |
+| 最近验证 | actual0af：CPU三完整父／12子＝15PASS、GPU唯一父1PASS，均exit0／0fail／skip、首轮；一个host两120×64新capture的水／地RGBA按事前48／175交换，另原图6146摆放／sample12>11／一PNG／Save0，三图根亲看。四新GoWork一次NoForce全清，三实施／计划／只读wt已归档移除；旧319544及唯一旧base已退，新268352保留。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R97／0.17.52：[水面局部灯独立八槽限定验收](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)，CPU／单GPU父／正式actual0afce462均首轮通过：三CPU父12子15PASS，唯一GPU父1PASS，一host两新图承Terrain／Unit的6／7额度交换，另正式原图一PNG／Save0；[计划](R97-WATER-LIGHT-SLOTS-PLAN.md)。M39仍未证，不冒MPQ producer或全部GPU矩阵；R04源审撤回前提，旧work72不追改。
 
 R96／0.17.52：[完成回调与恢复门限定验收](ACCEPTANCE-R96-RENDER-COMPLETION.md)，产品actualc280345，CPU actual1acda901四完整父15子19PASS；R0调度构造回调夹具未命中原失败保留，单测试修正后完整复验，产品不重建。CPU合法合成回调承错误／lease门，正式原图一右下新PNG只承常规呈现／Save0；[计划](R96-RENDER-COMPLETION-PLAN.md)，不冒真实GPU故障注入。
 
