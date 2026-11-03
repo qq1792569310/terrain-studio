@@ -115,8 +115,8 @@ func validateModel(m ModelAsset, textures map[AssetKey]rendering.SceneResourceRe
 	if err := validatePREMAsset(m); err != nil {
 		return b, err
 	}
-	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) && (m.Attachments == nil || m.Attachments.Info().SlotCount == 0) && (m.PREM == nil || m.PREM.Info().EmitterCount == 0) {
-		return b, fmt.Errorf("%w：模型没有主网格、PRE2、RIBB、附件或PREM消费者", ErrInvalidInput)
+	if m.Key == (AssetKey{}) || m.SourceKey == (LogicalSourceKey{}) || (m.Definition == nil || m.Definition.Info().GeosetCount == 0) && (m.PRE2 == nil || m.PRE2.Info().EmitterCount == 0) && (m.Ribbon == nil || m.Ribbon.Info().EmitterCount == 0) && (m.Attachments == nil || m.Attachments.Info().SlotCount == 0) && (m.PREM == nil || m.PREM.Info().EmitterCount == 0) && (m.NodeDomain != mdx.ClassicNodeGameArithmetic || (m.Events == nil || m.Events.Info().VisualCount == 0) && (m.Lights == nil || m.Lights.Info().LightCount == 0)) {
+		return b, fmt.Errorf("%w：模型没有主网格、PRE2、RIBB、附件、PREM、可视EVTS或局部灯消费者", ErrInvalidInput)
 	}
 	if err := validateRibbonAsset(m); err != nil {
 		return b, err

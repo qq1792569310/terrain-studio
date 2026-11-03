@@ -595,7 +595,7 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	}
 	hasAttachments := false
 	for _, m := range input.Models {
-		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil && m.Attachments == nil && m.PREM == nil {
+		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil && m.Attachments == nil && m.PREM == nil && (m.NodeDomain != mdx.ClassicNodeGameArithmetic || (m.Events == nil || m.Events.Info().VisualCount == 0) && (m.Lights == nil || m.Lights.Info().LightCount == 0)) {
 			return TerrainRecoveryQuote{}, ErrInvalidInput
 		}
 		if m.Attachments != nil {

@@ -462,6 +462,10 @@ func validateModelSamplers(assets []ModelAsset, textures []TextureAsset) error {
 				definition = a.Attachments.NodePoseDefinition()
 			case a.PREM != nil:
 				definition = a.PREM.NodePoseDefinition()
+			case a.Events != nil && a.Events.Info().VisualCount != 0:
+				definition = a.Events.NodePoseDefinition()
+			case a.Lights != nil && a.Lights.Info().LightCount != 0:
+				definition = a.Lights.NodePoseDefinition()
 			}
 			if a.NodePose == nil || definition == nil || a.NodePose.Info().Key != definition.Info().Key {
 				return fmt.Errorf("%w：Game模型缺少同源节点姿态定义", ErrConflict)
