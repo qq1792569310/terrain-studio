@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R97 水面局部灯独立八槽设计合同
+
+[R97计划](R97-WATER-LIGHT-SLOTS-PLAN.md)保水面Unit DNC、地表／崖坡Terrain，各自局部额度为8减本域方向灯数；这是V3政策修正，不证明M39原生组选组。合法两源DNC可有不等方向灯数，既有producer与公开输入不扩；实施／验收只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，封存R89d D1与旧报告不重写。
+
+同chunk在原采样点／评分／稳定行序只排名一次，缓存两域较大额度的最多八索引。Terrain返回截断值副本并清超额packed位，保旧前缀／push正文；16B行首次含完整较大前缀，缓存只记低位地址，各receiver独立拼高位count。行只append，先后receiver／重复capture不改旧上传前缀；沿同modelFrame冻结环境／灯记录、sample revision、PerFlight与16384行上限。任一域零额度不锁另一域，水Lighting=false不请求行／两个push字段保持0；无灯与全局关闭保原无上传，有记录但零额度的原行为不扩改。不新增shader／SPV／ABI／buffer用途／公共字段或排名框架。
+
 ## R96 完成回调与恢复门合同
 
 [R96计划](R96-RENDER-COMPLETION-PLAN.md)沿原Scene／Token／Revision／View／ViewEpoch精确身份，将已证GPU完成的ReadbackFailed接入lease finished门；released与finished仍须齐全才归还非nil GPU页，顺序无关且幂等。标记仍先于progress查找，已删progress的旧回调只可还页，不发布成功或改该capture已有失败；SubmissionFailed／未知状态不授finished，沿原Close teardown。

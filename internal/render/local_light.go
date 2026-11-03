@@ -36,10 +36,11 @@ type localLightFrame struct {
 	bytes         []byte
 	unit, terrain int
 	objects       map[*objectGPU]localLightSlots
-	// 按地表chunk序缓存选灯，地表组、荒芜、shade、崖坡与水面共用同一结果。
+	// 按chunk缓存两域较大额度的选灯前缀，各接收者只取自己的额度。
 	chunks map[int]localLightSlots
 	// capture按首次使用序追加chunk灯序行；同帧只增不改，多次capture的上传前缀一致。
-	rows  []byte
+	rows []byte
+	// 只缓存行地址，灯数由各接收者按本域DNC剩额独立组合。
 	words map[int]uint32
 }
 
@@ -134,8 +135,8 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 // Game GxLights_ApplyForTerrainChunk经terrain_chunk_world_pos取chunk+0x38/+0x3C为XY、两高度平均为Z；
 // +0x38/+0x3C由terrain_chunk_init_rec取chunk覆盖区域起始角点corner[v19+a3·(W+1)]（batch01 #4），
 // 不是盒心（KKWE 0x5E5590取中心）。这里取4×4格chunk起始角点XY（XZY下盒的min X／min Z）、盒高中值；
-// 同chunk只选一次，地表组、荒芜、shade、崖坡、水面与贴地图共用。
-func (r *Renderer) chunkLightSlots(index int) localLightSlots {
+// 同chunk只按两域较大额度选一次，完整前缀也供水面取自己的Unit额度。
+func (r *Renderer) chunkLightCandidates(index int) localLightSlots {
 	if r.modelFrame == nil || r.modelFrame.lights == nil || index < 0 || index >= len(r.scene.chunks) {
 		return localLightSlots{}
 	}
@@ -145,9 +146,23 @@ func (r *Renderer) chunkLightSlots(index int) localLightSlots {
 	}
 	var s localLightSlots
 	if box := r.scene.chunks[index].box; box.valid {
-		s = f.choose([3]float32{box.min[0], (box.min[1] + box.max[1]) / 2, box.min[2]}, f.terrain)
+		s = f.choose([3]float32{box.min[0], (box.min[1] + box.max[1]) / 2, box.min[2]}, max(f.unit, f.terrain))
 	}
 	f.chunks[index] = s
+	return s
+}
+
+// 地表仍返回原Terrain前缀；清除值副本的超额位，不改共享候选或旧push正文。
+func (r *Renderer) chunkLightSlots(index int) localLightSlots {
+	s := r.chunkLightCandidates(index)
+	if s.count == 0 {
+		return s
+	}
+	count := min(s.count, uint32(r.modelFrame.lights.terrain))
+	for i := count; i < s.count; i++ {
+		s.packed[i>>1] &^= uint32(0xffff) << (16 * (i & 1))
+	}
+	s.count = count
 	return s
 }
 
@@ -165,28 +180,44 @@ func (r *Renderer) terrainLightWorld(index int) [16]float32 {
 	return world
 }
 
-// 原生崖坡与水面同地表，绘制前按所在chunk调GxLights_ApplyForTerrainChunk，最多8盏
-// （work37 docs/496:34-41、263-271；docs/521:23-37；docs/527:270-279）。
+// 原生崖坡与水面绘制前按所在chunk设灯；DNC组选组的M39仍未证。
+// V3崖坡按Terrain、水面按Unit各留八槽余量，共用同一次排名和完整行。
 // 返回push用的一个word：低16位为该chunk灯序行在binding7中的vec4序，高16位为灯数；无灯为0。
 func (r *Renderer) chunkLightWord(chunk int) uint32 {
-	s := r.chunkLightSlots(chunk)
-	if s.count == 0 {
+	if r.modelFrame == nil || r.modelFrame.lights == nil {
+		return 0
+	}
+	return r.chunkLightWordFor(chunk, r.modelFrame.lights.terrain)
+}
+
+func (r *Renderer) waterChunkLightWord(chunk int) uint32 {
+	if r.modelFrame == nil || r.modelFrame.lights == nil {
+		return 0
+	}
+	return r.chunkLightWordFor(chunk, r.modelFrame.lights.unit)
+}
+
+func (r *Renderer) chunkLightWordFor(chunk, budget int) uint32 {
+	s := r.chunkLightCandidates(chunk)
+	count := min(s.count, uint32(budget))
+	if count == 0 {
 		return 0
 	}
 	f := r.modelFrame.lights
-	if w, ok := f.words[chunk]; ok {
-		return w
+	address, ok := f.words[chunk]
+	if !ok {
+		row := len(f.rows) / 16
+		if row == localLightRowCapacity {
+			return 0
+		}
+		// 首次即冻结较大额度的完整行，后来接收者只能换count，不能追写旧行。
+		for _, w := range s.packed {
+			f.rows = binary.LittleEndian.AppendUint32(f.rows, w)
+		}
+		address = uint32(localLightRowOffset/16 + row)
+		f.words[chunk] = address
 	}
-	row := len(f.rows) / 16
-	if row == localLightRowCapacity {
-		return 0
-	}
-	for _, w := range s.packed {
-		f.rows = binary.LittleEndian.AppendUint32(f.rows, w)
-	}
-	w := uint32(localLightRowOffset/16+row) | s.count<<16
-	f.words[chunk] = w
-	return w
+	return address | count<<16
 }
 
 func (r *Renderer) ensureLocalLights() error {
