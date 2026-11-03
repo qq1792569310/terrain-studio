@@ -12,8 +12,11 @@
 
 | 已查范围 | 目前已证／已排 | 仍待追，不列确定主因 |
 |---|---|---|
-| 水下ground | 三cell原7B／高度与圆盘作者Z吻合误差＜0.05，所查点无ramp／boundary／special／cliff；scope内383水与地表块均入选且无render错。Water XSha第一圈最大alpha3.92%、global白，已排水本身高alpha不透明与全局水色首因 | B继续追Lgrd实际纹理／层／tag与圆盘draw；块入选不等实际圆盘绘制已经闭合，未授修复 |
+| 水下ground与作者落点 | 三cell原7B／W3E高度与D03M的DOO.Z吻合误差＜0.05，所查点无ramp／boundary／special／cliff；但[D03M实读无GEOS，是效果源](../tmp/render-compare-20261103/basin-model-source-r0.json)。scope内383水与地表块均入选且无render错 | 高度吻合只证作者落点，不证明圆盘面或实际水depth；块入选不等实际绘制闭合，B继续核真实消费者 |
+| 水alpha | 冻结W3E／XSha推算首圈alpha上限3.92%，global白 | 实际GPU顶点／绑定尚未核，不能把推算当产品实测，原“已排水本身高alpha”的结论收窄；未授修复 |
 | 树尺度 | 早期四代表MDX均Bone1／Helper0／HANIMfalse且无KGSC，不属R76；D00P／D05Z／D013／D012及后续D06O均不是最终D01H证据。R90实际API D01H DefinitionScale=.1／Readytrue／Error空与原W3D ddes=.1吻合，根同场图像确认异常尺度消失 | [字段与图像证据](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)仅按4c531保存；水色／建筑黑矩形仍独立未决 |
+
+直接资源消费链已见：[Lgrd地图纹理](../tmp/render-compare-20261103/lgrd-source-r1.json)解码透明近黑；[D079单TGA](../tmp/render-compare-20261103/d079-texture-source-r0.json)绿青石纹正常；实际index39的[Water39.blp](../tmp/render-compare-20261103/water-frame-source-r0.json)从war3.mpq解码为蓝色（meanRGB 105.49／117.99／183.65），而产品水仍棕橙。B当前查上传／VkFormat／swizzle／shader绑定，根因未定，尚未授产品修复。
 
 修复目标是在保持水、地表与对象真实覆盖的前提下闭合可见错误，不以隐藏对象、降低效果或修改原图消掉问题。R90只改定义比例字段，DOO比例一次乘法与作者数据不变；剩余差异须有具体调用链及同场证据后再审最小修复，不从观感直接认定漏几何或材质根因。
 
