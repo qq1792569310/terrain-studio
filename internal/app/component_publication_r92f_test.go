@@ -250,21 +250,22 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 			t.Fatal("第二纯子源失败没有撤前一出生候选", failed)
 		}
 		in, status := publish(600)
-		if status.EventSpawns != 2 || status.EventCounters.Fired != 3 || status.EventCounters.Spawned != 2 || status.EventCounters.SplatsCreated != 1 || len(in.GroundSplats) != 1 || in.GroundSplats[0].Center != ([2]float32{150, 200}) || len(in.LocalLights) != 1 || in.LocalLights[0].Vector != ([3]float32{200, 140, 200}) {
-			t.Fatal("SPN纯事件/灯未出生帧接回消费者", status, in.LocalLights)
+		// R94：SPN取Idle索引0[0,100]，源UBR键200/700不在该区间；普通/附件仍取Stand索引1。
+		if status.EventSpawns != 2 || status.EventCounters.Fired != 2 || status.EventCounters.Spawned != 2 || status.EventCounters.SplatsCreated != 0 || len(in.GroundSplats) != 0 || len(in.LocalLights) != 1 || in.LocalLights[0].Vector != ([3]float32{200, 140, 200}) {
+			t.Fatal("SPN未按索引0窗口处理事件/灯", status, in.LocalLights)
 		}
 		for _, asset := range []render.ModelAsset{event, light} {
 			frames := r79Particles(in, asset)
-			if len(frames) != 1 || frames[0].NodePose == nil || frames[0].ScalarResult != nil || frames[0].Time.Sequence != 1 || frames[0].Time.FrameMS != 200 || frames[0].NodePose.Info().SampleSerial != in.SampleSerial {
-				t.Fatal("纯SPN没有独立默认anchor/同帧pose，或造了scalar替身", frames)
+			if len(frames) != 1 || frames[0].NodePose == nil || frames[0].ScalarResult != nil || frames[0].Time.Sequence != 0 || frames[0].Time.FrameMS != 0 || frames[0].NodePose.Info().SampleSerial != in.SampleSerial {
+				t.Fatal("纯SPN没有索引0独立anchor/同帧pose，或造了scalar替身", frames)
 			}
 		}
 		later, status := publish(1100)
-		if status.EventCounters.Fired != 4 || status.EventCounters.SplatsCreated != 2 || len(later.GroundSplats) != 2 || len(later.LocalLights) != 0 {
-			t.Fatal("SPN自身第二事件键/KLAV门错误", status)
+		if status.EventSpawns != 0 || status.EventCounters.Fired != 2 || status.EventCounters.SplatsCreated != 0 || len(later.GroundSplats) != 0 || len(later.LocalLights) != 0 {
+			t.Fatal("SPN越过索引0跨度后未退休或误发Stand事件", status)
 		}
 		retired, status := publish(1700)
-		if status.EventSpawns != 0 || len(retired.DerivedModels) != 0 || len(retired.LocalLights) != 0 || status.EventCounters.Fired != 4 {
+		if status.EventSpawns != 0 || len(retired.DerivedModels) != 0 || len(retired.LocalLights) != 0 || status.EventCounters.Fired != 2 {
 			t.Fatal("纯provider没有沿一次序列寿命退休", status)
 		}
 	})

@@ -673,12 +673,17 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 		if err != nil {
 			return err
 		}
-		sequence, err := sequenceByID(metadata, metadata.defaultSequence)
+		// 原SPN按数组索引0播放；无有效SEQS仍沿V3原一帧静态政策。
+		selected := int32(0)
+		if metadata.defaultSequence < 0 {
+			selected = -1
+		}
+		sequence, err := sequenceByID(metadata, selected)
 		if err != nil {
 			return err
 		}
-		model.sequence, model.sequenceStart = metadata.defaultSequence, sequence.Start
-		s := eventSpawn{model: model, anchor: playbackAnchor{asset: model.asset, sequence: metadata.defaultSequence, frame: sequence.Start, timeline: f.timeline}}
+		model.sequence, model.sequenceStart = selected, sequence.Start
+		s := eventSpawn{model: model, anchor: playbackAnchor{asset: model.asset, sequence: selected, frame: sequence.Start, timeline: f.timeline}}
 		// 带RIBB的新生子实例本帧未在ribbon计划中预报价：出生帧只建实例不画，下一帧随存活spawn报价发布（迟一帧）。
 		if model.ribbon == nil {
 			if err = f.prepareSpawn(&s, true); err != nil {

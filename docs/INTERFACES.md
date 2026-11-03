@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R94 SPN出生动作选择合同
+
+[R94计划](R94-SPN-SEQUENCE-PLAN.md)只将SPN出生选择定为有效序列索引0，现无有效SEQS时仍以-1保持原零跨度／一帧静态政策；所选值同写模型sequence／sequenceStart与出生anchor，finished按该序列跨度退休。所有GEOS／PRE2／RIBB／ATCH／PREM／LITE及现EVTS provider共用此点，RIBB首publish仍原迟帧并按所选索引seek，共同pose／快照／旧包生命周期保持。
+
+modelPlaybackDefinition及各Info.DefaultSequence仍保原Stand默认，普通／岸浪／附件动作与PREM粒子随机挑序不变；无新字段／API／key／ABI／预算／renderer接口。此选择不授权多层视觉事件或PREM粒子自身新效果树；实施与限定验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧报告不追改。
+
 ## R92f Game无网格可视提供者合同
 
 [R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)扩Game模型的实际消费者集合：原GEOS／PRE2／RIBB／ATCH／PREM或真实LITE、VisualCount>0的EVTS可提供可视贡献；SPL／FPT／UBR／SPN沿现分类，纯SND／unknown仍拒，不以Events非nil或EventCount冒视觉资格。一次完整parse／共享needed／祖先及同源NodePose保持，Legacy／target／版本门与专用DNC入口不扩，不造GEOS。此合同的实施／已验范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
