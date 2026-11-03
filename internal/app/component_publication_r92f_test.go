@@ -96,6 +96,14 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Cleanup按后进先出：先归还当前Doc owner，再执行上方Process关闭；显式退休后不重复归还。
+		t.Cleanup(func() {
+			if owner.documents[doc.docID] == doc {
+				if err := owner.retireEffects(ctx, doc); err != nil {
+					t.Error(err)
+				}
+			}
+		})
 		// 源于installEffects的原五类FX根门：只有节点提供者，不应为本轮伪加FX根/绑定或粒子。
 		if len(doc.objects) != 0 || len(doc.bindings) != 0 || len(doc.scalarObjects) != 2 {
 			t.Fatal("纯provider没有沿原普通节点目录")
@@ -151,6 +159,8 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 		if pose, e := again.NodePoses.ResolveNodePoseResult(p.Scene.Objects[0].ID, event.Key, event.SourceKey); e != nil || pose.Info().SampleSerial != again.SampleSerial {
 			t.Fatal("重送节点身份未更新", e)
 		}
+		// 沿既有R84/R92d夹具显式模拟重送完成的呈现ack，之后才进入下一真pose；不冒真实GPU呈现。
+		doc.lastBundle.pending = false
 		// 删调用方clock的一行走真实metadata失败，保持owner已接纳树和旧bundle，不加产品注入。
 		beforeBundle, beforeSystem, beforeSerial := doc.lastBundle, owner.system, owner.poseSerial
 		assets := clock.assets
@@ -209,6 +219,14 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Cleanup按后进先出：先归还当前Doc owner，再执行上方Process关闭；显式退休后不重复归还。
+		t.Cleanup(func() {
+			if owner.documents[doc.docID] == doc {
+				if err := owner.retireEffects(ctx, doc); err != nil {
+					t.Error(err)
+				}
+			}
+		})
 		clock, view := r13EffectClock(t, p), r13EffectView(t)
 		now := time.Unix(1300, 0)
 		publish := func(ms int64) (render.ModelFrameInput, EffectSnapshot) {
@@ -265,6 +283,14 @@ func TestR92fVisualProviderPublication(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Cleanup按后进先出：先归还当前Doc owner，再执行上方Process关闭；显式退休后不重复归还。
+		t.Cleanup(func() {
+			if owner.documents[doc.docID] == doc {
+				if err := owner.retireEffects(ctx, doc); err != nil {
+					t.Error(err)
+				}
+			}
+		})
 		clock, view := r13EffectClock(t, p), r13EffectView(t)
 		in, status, err := owner.publishEffects(ctx, doc, clock, view, time.Unix(1400, 0))
 		if err != nil {
