@@ -17,7 +17,7 @@ import (
 const premResourceFeature = "PREM粒子子模型未就绪"
 
 // 每个PREM源槽的模型路径冷载一个粒子子模型；沿附件同一加载栈切循环边，成功兄弟保留。
-// V3政策：只接.mdl/.mdx路径且子模型仅含主网格；TGA/贴图路径与带PRE2/RIBB的子模型具名不画。
+// 只接.mdl/.mdx模型及其已接入的可绘消费者；贴图路径与只有callback的源仍具名不画。
 func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PREMDefinition, canonical *bytes.Buffer, unsupported *[]render.UnsupportedFeature) ([]render.PREMModelBinding, error) {
 	name := normalizedResource(actual)
 	for _, active := range i.attachmentLoadStack {
@@ -48,7 +48,7 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 			mark(e, "非模型路径（EmitterUsesTGA或空路径）V3暂不绘制")
 			continue
 		}
-		profile := Profile{Path: e.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}, teamColorKnown: parent.teamColorKnown, teamColor: parent.teamColor}
+		profile := Profile{Path: e.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}}
 		child, evidence, loadErr := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 		if loadErr != nil {
 			var budget *ModelPreparationBudgetError
@@ -64,9 +64,9 @@ func (i *importer) premModels(actual string, parent *Profile, definition *mdx.PR
 			mark(e, loadErr.Error())
 			continue
 		}
-		// 粒子子实例只经派生主网格提交；其自身PRE2/RIBB需另建FX实例，首版不画。
-		if child.Definition == nil || child.PRE2 != nil || child.Ribbon != nil {
-			mark(e, "粒子子模型不是纯主网格（缺GEOS或含PRE2/RIBB），V3首版不绘制")
+		// PREM实例不注册可视／声音callback；纯EVTS不能代替一个实际可绘的模型族。
+		if child.Definition == nil && child.PRE2 == nil && child.Ribbon == nil && child.Attachments == nil && child.PREM == nil && child.Lights == nil {
+			mark(e, "粒子子模型没有GEOS/PRE2/RIBB/ATCH/PREM/LITE可绘消费者")
 			continue
 		}
 		i.registerModel(child)

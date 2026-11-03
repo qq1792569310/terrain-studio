@@ -131,6 +131,14 @@ func (r *ProcessRuntime) visitRibbonRoots(extra []*mdx.RibbonModelState, directo
 				return e
 			}
 		}
+		if e := d.visitPREMModels(false, func(m effectModel) error {
+			if m.ribbon != nil {
+				return visit(mdx.RibbonBudgetRoot{Model: m.ribbon, Publication: m.publication})
+			}
+			return nil
+		}); e != nil {
+			return e
+		}
 	}
 	for _, m := range extra {
 		if m != nil {
@@ -320,6 +328,9 @@ func (r *ProcessRuntime) ribbonCounts(extra ...effectModel) (mdx.RibbonRuntimeCo
 				return out, e
 			}
 		}
+		if e := d.visitPREMModels(false, addModel); e != nil {
+			return out, e
+		}
 	}
 	return out, nil
 }
@@ -446,101 +457,107 @@ type ribbonFrameContext struct {
 	pending                       map[uint64][2]uint64
 	reserveRuntime, reserveFrozen uint64
 	snapshotReserve               uint64
+	models, emitters, points      uint64
+}
+
+// 晚生PREM实例沿原报价叶接入；同实例只登记一次，实际发表后才消费pending。
+func (c *ribbonFrameContext) add(m effectModel, pose bool) error {
+	if _, ok := c.quote[m.key.ModelInstanceID]; ok {
+		return nil
+	}
+	asset := c.assets[m.asset]
+	if pose && m.definition != nil {
+		if asset.PRE2 == nil {
+			return errors.New("PRE2报价缺少同逻辑来源定义")
+		}
+		n, err := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
+		if err != nil {
+			return err
+		}
+		c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, n})
+		if err != nil {
+			return err
+		}
+	}
+	if m.ribbon == nil {
+		return nil
+	}
+	if asset.Ribbon == nil {
+		return errors.New("Ribbon报价缺少同逻辑来源定义")
+	}
+	if pose {
+		visibility, err := asset.Ribbon.QuoteVisibilityWork(asset.RibbonVisibilityDomain)
+		if err != nil {
+			return err
+		}
+		scalar, err := asset.Ribbon.QuoteScalarWork(asset.RibbonScalarDomain)
+		if err != nil {
+			return err
+		}
+		texture, err := asset.Ribbon.QuoteTextureSlotWork(asset.RibbonTextureSlotDomain)
+		if err != nil {
+			return err
+		}
+		c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibility}, terrainMemoryPart{1, scalar}, terrainMemoryPart{1, texture})
+		if err != nil {
+			return err
+		}
+	}
+	calls := uint32(0)
+	if pose {
+		calls = 1
+	}
+	q, err := m.ribbon.QuoteUpdate(calls)
+	if err != nil {
+		return err
+	}
+	own, err := c.owner.ownedRibbonRoots([]mdx.RibbonBudgetRoot{{Model: m.ribbon}})
+	if err != nil {
+		return err
+	}
+	dr, df := uint64(0), uint64(0)
+	if q.RuntimePeakUpper > own.ModelBytes {
+		dr = q.RuntimePeakUpper - own.ModelBytes
+	}
+	if q.FrozenPeakUpper > own.PublicationBytes {
+		df = q.FrozenPeakUpper - own.PublicationBytes
+	}
+	cost := m.ribbon.Cost()
+	// 首个模型付快照基项，其后只付实际新增模型／发射器目录。
+	snapshot, err := terrainMemoryBytes(terrainMemoryPart{1, 4096}, terrainMemoryPart{cost.EmitterCount, 1024})
+	if err != nil {
+		return err
+	}
+	if c.models == 0 {
+		snapshot += 16384
+	}
+	c.reserveRuntime, err = terrainMemoryBytes(terrainMemoryPart{1, c.reserveRuntime}, terrainMemoryPart{1, dr})
+	if err != nil {
+		return err
+	}
+	c.reserveFrozen, err = terrainMemoryBytes(terrainMemoryPart{1, c.reserveFrozen}, terrainMemoryPart{1, df}, terrainMemoryPart{1, snapshot})
+	if err != nil {
+		return err
+	}
+	c.snapshotReserve += snapshot
+	c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, q.WorkStepsUpper})
+	if err != nil {
+		return err
+	}
+	c.models++
+	c.emitters += cost.EmitterCount
+	c.points += cost.PointCapacity
+	if c.models > modelMaxModels || c.emitters > modelMaxEmitters || c.points > modelMaxPointCapacity || c.work > modelPublishMaxWorkSteps {
+		return mdx.ErrRibbonBudget
+	}
+	c.quote[m.key.ModelInstanceID], c.pending[m.key.ModelInstanceID] = q, [2]uint64{dr, df}
+	return nil
 }
 
 func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock, stamp mdx.RibbonFrameStamp, allowPose bool) (*ribbonFrameContext, uint64, uint64, error) {
 	c := &ribbonFrameContext{owner: r, stamp: stamp, clock: clock, assets: d.assets, quote: map[uint64]mdx.RibbonUpdateQuote{}, visited: map[uint64]effectModel{}, pending: map[uint64][2]uint64{}}
-	var runtime, frozen, models, emitters, points uint64
-	add := func(m effectModel, pose bool) error {
-		// 独立PRE2也求KP2V；在无Ribbon早返前沿同一wallet预扣新增工作。
-		if pose && m.definition != nil {
-			asset, present := d.assets[m.asset]
-			if !present || asset.PRE2 == nil {
-				return errors.New("PRE2报价缺少同逻辑来源定义")
-			}
-			visibilityWork, e := asset.PRE2.QuoteVisibilityWork(asset.VisibilityDomain)
-			if e != nil {
-				return e
-			}
-			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibilityWork})
-			if e != nil {
-				return e
-			}
-		}
-		if m.ribbon == nil {
-			return nil
-		}
-		if pose {
-			asset, present := d.assets[m.asset]
-			if !present || asset.Ribbon == nil {
-				return errors.New("Ribbon报价缺少同逻辑来源定义")
-			}
-			visibilityWork, e := asset.Ribbon.QuoteVisibilityWork(asset.RibbonVisibilityDomain)
-			if e != nil {
-				return e
-			}
-			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibilityWork})
-			if e != nil {
-				return e
-			}
-			scalarWork, e := asset.Ribbon.QuoteScalarWork(asset.RibbonScalarDomain)
-			if e != nil {
-				return e
-			}
-			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, scalarWork})
-			if e != nil {
-				return e
-			}
-			textureSlotWork, e := asset.Ribbon.QuoteTextureSlotWork(asset.RibbonTextureSlotDomain)
-			if e != nil {
-				return e
-			}
-			c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, textureSlotWork})
-			if e != nil {
-				return e
-			}
-		}
-		calls := uint32(0)
-		if pose {
-			calls = 1
-		}
-		q, e := m.ribbon.QuoteUpdate(calls)
-		if e != nil {
-			return e
-		}
-		own, e := r.ownedRibbonRoots([]mdx.RibbonBudgetRoot{{Model: m.ribbon}})
-		if e != nil {
-			return e
-		}
-		dr, df := uint64(0), uint64(0)
-		if q.RuntimePeakUpper > own.ModelBytes {
-			dr = q.RuntimePeakUpper - own.ModelBytes
-		}
-		if q.FrozenPeakUpper > own.PublicationBytes {
-			df = q.FrozenPeakUpper - own.PublicationBytes
-		}
-		runtime, e = terrainMemoryBytes(terrainMemoryPart{1, runtime}, terrainMemoryPart{1, dr})
-		if e != nil {
-			return e
-		}
-		frozen, e = terrainMemoryBytes(terrainMemoryPart{1, frozen}, terrainMemoryPart{1, df})
-		if e != nil {
-			return e
-		}
-		c.work, e = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, q.WorkStepsUpper})
-		if e != nil {
-			return e
-		}
-		c.quote[m.key.ModelInstanceID] = q
-		c.pending[m.key.ModelInstanceID] = [2]uint64{dr, df}
-		cost := m.ribbon.Cost()
-		models++
-		emitters += cost.EmitterCount
-		points += cost.PointCapacity
-		return nil
-	}
 	for _, m := range d.objects {
-		if e := add(m, allowPose); e != nil {
+		if e := c.add(m, allowPose); e != nil {
 			return nil, 0, 0, e
 		}
 	}
@@ -554,40 +571,35 @@ func (r *ProcessRuntime) planRibbonFrame(d *effectDocument, clock *playbackClock
 			pose = allowPose && s.Flags&1 != 0
 		}
 		for _, m := range items {
-			if e := add(m, pose); e != nil {
+			if e := c.add(m, pose); e != nil {
 				return nil, 0, 0, e
 			}
 		}
 	}
 	for _, instance := range d.attachments {
-		if e := add(instance.model, allowPose); e != nil {
+		if instance.prem && (allowPose || !instance.drawn) {
+			continue
+		}
+		if e := c.add(instance.model, allowPose); e != nil {
 			return nil, 0, 0, e
 		}
 	}
 	// R88b：存活SPN的RIBB实例同按本帧报价；本帧新生者出生帧不发布，下一帧进入此表。
 	for _, m := range d.eventRibbonSpawns() {
-		if e := add(m, allowPose); e != nil {
+		if e := c.add(m, allowPose); e != nil {
 			return nil, 0, 0, e
 		}
 	}
-	if models > modelMaxModels || emitters > modelMaxEmitters || points > modelMaxPointCapacity || c.work > modelPublishMaxWorkSteps {
-		return nil, 0, 0, mdx.ErrRibbonBudget
-	}
-	if models != 0 {
-		n, e := terrainMemoryBytes(terrainMemoryPart{1, 16384}, terrainMemoryPart{models, 4096}, terrainMemoryPart{emitters, 1024})
-		if e != nil {
-			return nil, 0, 0, e
-		}
-		c.snapshotReserve = n
-		frozen, e = terrainMemoryBytes(terrainMemoryPart{1, frozen}, terrainMemoryPart{1, n})
-		if e != nil {
-			return nil, 0, 0, e
+	if !allowPose {
+		for _, m := range premRibbonModels(d.prem) {
+			if e := c.add(m, false); e != nil {
+				return nil, 0, 0, e
+			}
 		}
 	}
-	c.reserveRuntime, c.reserveFrozen = runtime, frozen
-	return c, runtime, frozen, nil
+	return c, c.reserveRuntime, c.reserveFrozen, nil
 }
-func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, pose bool) error {
+func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, pose bool, childIncrement ...int32) error {
 	if m.ribbon == nil {
 		return nil
 	}
@@ -652,6 +664,9 @@ func (c *ribbonFrameContext) publish(m *effectModel, camera mdx.ClassicCamera, p
 			}
 		} else {
 			increment := c.waterIncrement
+			if len(childIncrement) != 0 {
+				increment = childIncrement[0]
+			}
 			if e = candidate.AdvanceAnimation(mdx.ModelAnimationInput{IncrementMS: &increment}); e != nil {
 				return e
 			}
@@ -705,7 +720,11 @@ func (c *ribbonFrameContext) snapshot(objects map[render.ObjectID]effectModel, c
 		}
 	}
 	for _, key := range orderedAttachmentKeys(attachments) {
-		m := attachments[key].model
+		instance := attachments[key]
+		m := instance.model
+		if instance.prem && !instance.drawn {
+			continue
+		}
 		if m.ribbon != nil && m.publication != nil && m.publication.Info().PosePublished {
 			states = append(states, m.ribbon)
 		}
@@ -778,6 +797,13 @@ func (d *effectDocument) hasRibbon() bool {
 	}
 	if len(d.eventRibbonSpawns()) != 0 {
 		return true
+	}
+	for _, e := range d.prem {
+		for _, slot := range e.slots {
+			if slot.model.ribbon != nil {
+				return true
+			}
+		}
 	}
 	for _, m := range d.objects {
 		if m.ribbon != nil {

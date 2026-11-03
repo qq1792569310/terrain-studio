@@ -533,6 +533,14 @@ func (r *ProcessRuntime) retireEffects(ctx context.Context, d *effectDocument) e
 		if err = d.retireEventSpawns(candidate); err != nil {
 			return err
 		}
+		if err = d.visitPREMModels(false, func(m effectModel) error {
+			if m.definition != nil {
+				return candidate.RetireInstance(m.key)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
 		for _, id := range orderedEffectObjects(d.objects) {
 			model := d.objects[id]
 			if d.assets[model.asset].PRE2 != nil {

@@ -566,6 +566,10 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	for _, key := range orderedAttachmentKeys(d.attachments) {
 		instance := d.attachments[key]
 		model := instance.model
+		if instance.prem && !instance.drawn {
+			attachments[key] = instance
+			continue
+		}
 		if err = plan.publish(&model, view.NativeCamera, false); err != nil {
 			return render.ModelFrameInput{}, EffectSnapshot{}, err
 		}
@@ -582,14 +586,16 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		publicationsByID[model.key.ModelInstanceID] = model.publication
 		nodesByID[model.key.ModelInstanceID] = model.nodeResult
 	}
-	if err = d.reframePREM(ribbonStamp(stamp), nodesByID); err != nil {
+	prem, err := d.reframePREM(plan, view.NativeCamera, ribbonStamp(stamp), nodesByID, publicationsByID)
+	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
 	events, err := d.reframeEvents(plan, view.NativeCamera, ribbonStamp(stamp), nodesByID, publicationsByID)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
-	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments, eventRibbonModels(events)...)
+	derivedRibbon := append(eventRibbonModels(events), premRibbonModels(prem)...)
+	ribbon, publications, ribbonIDs, ribbonDraw, err := plan.snapshot(objects, chunks, attachments, derivedRibbon...)
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err
 	}
@@ -641,7 +647,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 		// 首次重送按原头与重封头的真实并集计量，之后同pose的正文和头数量不变。
 		proposed := *d
 		proposed.chunks, proposed.lastBundle = chunks, bundle
-		proposed.attachments, proposed.events = attachments, events
+		proposed.attachments, proposed.events, proposed.prem = attachments, events, prem
 		scalarBytes, err = r.measureScalarBytes(&proposed)
 		if err != nil {
 			return render.ModelFrameInput{}, EffectSnapshot{}, err
@@ -649,7 +655,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	}
 	bundle.reframeScalarBytes, bundle.reframeScalarBytesKnown = scalarBytes, true
 	r.system, d.objects, d.chunks = candidate, objects, chunks
-	d.attachments, d.events = attachments, events
+	d.attachments, d.events, d.prem = attachments, events, prem
 	d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 	d.reframe = false
 	d.lastBundle, d.scalarBytes = bundle, scalarBytes

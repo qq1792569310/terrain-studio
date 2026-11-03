@@ -17,6 +17,10 @@
 
 [R94 SPN动作合同](R94-SPN-SEQUENCE-PLAN.md)按已交原生`sub_6F12FA70(child,0)`选择SPN的序列索引0，不按Stand名或随机；现无有效SEQS保-1／一帧静态政策。出生anchor、非RIBB共同pose及RIBB首次seek、一次跨度寿命共用该选择，保pause／reframe／退休与旧包；metadata全局默认、普通／岸浪／附件动作、PREM粒子挑序保持。不扩多层视觉EVTS；销毁回调与可视事件分派不能混同，当前实施／已验范围只见施工表。
 
+[R95 PREM自身组件合同](R95-PREM-OWN-EFFECTS-PLAN.md)扩粒子模型自己的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根，保原槽ID／Gen1跨死活复用和首构造随机顺序。死槽已物化整树仍保有／计费但不draw，父池退／DocClose才退；复生只换序列／重锚，不重构种子或清未证carry。出生FrameStart／delta0是V3钟政策；RIBB付实际晚生Quote与联合银行后同帧发表，不因迟帧永久漏短寿粒子，零delta暂无strip不冒漏绘。
+
+427已证粒子不继承父tint／team／opacity：用child白／255及原unset来源，保源材质本色，不猜默认队色；父alpha0／隐藏／未pose门保持。新增PREM-origin附件只入Node／FX／LIGHT，按实例来源过滤initialAttachments与late prepared的可视callback，不改变同源ordinary／shore／SPN附件政策或ParentKind。共享冻结收据统一含实际晚生binding，R92e两夹具各一个128B的expected同步更正；失败仅撤当前pose候选／CRT，不撤此前独立已接纳globalStep。纯EVTS／SND不是本上下文的可绘根，多层视觉SPN不扩；实际范围以当前表与新帧为准，不预填已画或原机像素。
+
 ## R77 真实附件与嵌套（计划边界）
 
 [R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。

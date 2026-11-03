@@ -391,7 +391,12 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
 			}
 		}
-		premFrame, e := r.preparePREM(d, clock, objects, chunks, attachments, derived, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		// 只前移候选初始化；普通scalar与EVTS越键仍在PREM之后原位置执行。
+		eventFrame, e := r.newEventFrame(d, clock, candidate, plan, attachmentFrame, derived, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, pre2Quote-pre2Initial-uint64(len(d.bindings))*128, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
+		if e != nil {
+			return e
+		}
+		premFrame, e := r.preparePREM(d, clock, objects, chunks, attachments, eventFrame, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
 		if e != nil {
 			return e
 		}
@@ -402,8 +407,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			return e
 		}
 		// R84：EVTS越键只在全部父姿态之后；SPN子实例同为派生模型，局部灯随后一并采样。
-		eventFrame, e := r.prepareEvents(d, clock, candidate, plan, scalarObjects, chunks, attachmentFrame, derived, shoreDrawn, premFrame, modelPublishMaxWorkSteps-scalarWork-plan.work-dncSteps, pre2Quote-pre2Initial, ribbonStamp(stamp), view.NativeCamera, absolute, frozen)
-		if e != nil {
+		if e = eventFrame.prepareEvents(scalarObjects, chunks, shoreDrawn); e != nil {
 			return e
 		}
 		derived = eventFrame.derived
@@ -411,6 +415,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			attachments, attachmentSamples = eventFrame.attachments.instances, eventFrame.attachments.samples
 		}
 		if e = d.finishAttachments(candidate, attachments); e != nil {
+			return e
+		}
+		if e = d.finishPREM(candidate, premFrame.emitters); e != nil {
 			return e
 		}
 		drawModels = append(drawModels, eventFrame.drawModels...)
@@ -435,6 +442,11 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		for _, instance := range attachments {
 			currentModels[instance.model.key.ModelInstanceID] = true
 		}
+		for _, emitter := range premFrame.emitters {
+			for _, slot := range emitter.slots {
+				currentModels[slot.model.key.ModelInstanceID] = true
+			}
+		}
 		for id, binding := range d.bindings {
 			key := mdx.PRE2ModelKey{DocID: d.docID, ModelInstanceID: id, Generation: binding.generation}
 			if currentModels[id] || candidate.ModelReferences(key) > 0 {
@@ -444,11 +456,24 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		for id, binding := range eventFrame.bindings {
 			bindings[id] = binding
 		}
-		if e = eventFrame.refreshFrozenReserve(); e != nil {
+		// 晚生但尚未pose的FX也真实驻留，不能等draw才建立冻结的可信目录。
+		for _, instance := range attachments {
+			m := instance.model
+			if m.definition != nil || m.ribbon != nil {
+				bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
+			}
+		}
+		for _, spawn := range eventFrame.state.spawns {
+			m := spawn.model
+			if m.definition != nil || m.ribbon != nil {
+				bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
+			}
+		}
+		if e = eventFrame.refreshFrozenReserve(bindings); e != nil {
 			return e
 		}
 		pre2Quote = eventFrame.pre2Reserve
-		if eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
+		if len(premFrame.emitters) != 0 || eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
 			if e = eventFrame.narrowBudget(0, 0, nil); e != nil {
 				return e
 			}
@@ -465,7 +490,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
-		if eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
+		if len(premFrame.emitters) != 0 || eventFrame.born != 0 || eventFrame.attachments != nil && len(eventFrame.attachments.prepared) != 0 {
 			if e = eventFrame.narrowBudget(0, 0, ribbon); e != nil {
 				return e
 			}
@@ -506,8 +531,14 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			for _, instance := range attachments {
 				add(instance.model)
 			}
-			for _, m := range eventFrame.ribbonModels() {
+			for _, m := range eventRibbonModels(&eventFrame.state) {
 				add(m)
+			}
+			// 死槽仍是拥有状态，运行态收据不能只计本帧可画的PREM模型。
+			for _, emitter := range premFrame.emitters {
+				for _, slot := range emitter.slots {
+					add(slot.model)
+				}
 			}
 		}
 		proposed := *d
