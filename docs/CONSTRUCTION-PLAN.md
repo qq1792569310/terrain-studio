@@ -14,7 +14,7 @@
 | 本批白名单 | docs/ACCEPTANCE-R91-GEOA-STATIC-WIRE.md、CONSTRUCTION-PLAN.md顶部、RENDER-ERRORS-20261103.md。typed消费者、量化、KGAC、PRE2、水表参数与保存链保持，旧R31 GPU oracle不复用或改写。 |
 | 下一步 | 继续核D041／6019与用户参考的可见差异；原体已支持ZFUNC ALWAYS及PriorityPlane signed升序，源材质／黑alpha贴图实际如此，不称缺纹理或深度bug，不盲改Depth／priority／隐藏。随后补未完成覆盖，不扩GPU／保存恢复矩阵。 |
 | 禁做项 | C仅三文档说明性维护，不Go／产品／额外验证／性能／采样／清理／派生，不访问config、不算文件hash，自有tmp≤32MiB；不写第三方、接口、AGENTS或旧报告。本轮10新GoWork NoForce清成功，旧6残留及暂停wt未动，r3已停、正式保留，不扩FW／版本或独立优化。 |
-| 待证假设 | 本场D03W棕面修复已见正式新帧；并非改水参数，也不证明所有水depth／alpha或所有材质正确。黑矩形真实native提交差异、KGAC wire loader等仍未闭，未跑保存／恢复矩阵，不冒整体性能达标。 |
+| 待证假设 | 本场D03W棕面修复已见正式新帧；并非改水参数，也不证明所有水depth／alpha或所有材质正确。黑矩形真实native提交差异仍未闭；[KGAC通道链](KGAC-WIRE-REVIEW-20261103.md)已闭且当前无需交换，不冒动态数值／原机像素。未跑保存／恢复矩阵，不冒整体性能达标。 |
 | 最近验证 | [R91 CPU／正式构建／图像及独立诊断包](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)按真实来源分层保存，6146 placements／Save0；旧[R90尺寸验收](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)仍保4c531。r0／r1／r2旧诊断不重标新正式source。 |
 
 ## 本次维护更正记录
