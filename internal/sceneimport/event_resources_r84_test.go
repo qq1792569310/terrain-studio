@@ -96,6 +96,38 @@ func TestR84SceneImportEventResourcesAndMark(t *testing.T) {
 	if err != nil || other.Key == model.Key || other.Events.Info().Key != model.Events.Info().Key {
 		t.Fatal("内容身份未覆盖事件资源参数", err)
 	}
+	t.Run("SPN纯RIBB子源走真实冷绑定", func(t *testing.T) {
+		files := r84SceneFiles()
+		// R16独立纯源：无GEOS/PRE2，单RIBB含两层a/b纹理；只替换SpawnData原来指向的成员。
+		files[`r84\fx.mdl`] = r16ResourceSource(false, false, 2)
+		files["b.blp"] = fixtureMips()
+		ribbonImporter, _ := r3Importer(files)
+		parent, err := ribbonImporter.model(&Profile{Path: `R84\Parent.mdl`})
+		if err != nil || len(parent.EventResources) != 3 {
+			t.Fatal("SPN纯RIBB冷入口未生成完整事件绑定", err, parent.EventResources)
+		}
+		binding := parent.EventResources[2]
+		child, ok := ribbonImporter.models[modelIdentity{binding.Asset, binding.SourceKey}]
+		if binding.SourceOrdinal != 3 || binding.Kind != mdx.EventSpawn || !ok || child.Definition != nil || child.PRE2 != nil || child.Ribbon == nil || child.NodePose == nil || child.NodeDomain != mdx.ClassicNodeGameArithmetic || len(child.RibbonTextures) != 2 {
+			t.Fatal("SPN纯RIBB未按独立源进入Game冷目录", binding, child, ok)
+		}
+		for n, texture := range child.RibbonTextures {
+			wantFlags := uint32(6)
+			if n == 1 {
+				wantFlags = 10
+			}
+			asset, ok := ribbonImporter.textures[texture.Binding.Texture]
+			if texture.SourceOrdinal != 0 || texture.LayerOrdinal != uint32(n) || texture.ReplaceableID != uint32(31+n) || texture.Binding.TextureID != uint32(n) || texture.Binding.NativeSamplerFlags != wantFlags || texture.Binding.SourceKey == (render.LogicalSourceKey{}) || !ok || asset.Key != texture.Binding.Texture || len(asset.Levels) != 3 {
+				t.Fatal("纯RIBB的层序、sampler、纹理正文或逻辑来源丢失", n, texture, ok)
+			}
+		}
+		for _, name := range []string{`r84\fx.mdl`, "a.blp", "b.blp"} {
+			source := ribbonImporter.sources[normalizedResource(name)]
+			if normalizedResource(source.Path) != normalizedResource(name) || source.Source != "map" || source.Bytes != len(files[name]) || source.SHA256 == "" {
+				t.Fatal("纯RIBB子源或纹理未保本次实际读取来源", name, source)
+			}
+		}
+	})
 	t.Run("F格式覆盖表仍绑定真实事件资源", func(t *testing.T) {
 		files := r84SceneFiles()
 		// 只用事先固定的完整行替换既有合法表；无K注释与F头沿真实Excel源，不用新编码器生成。

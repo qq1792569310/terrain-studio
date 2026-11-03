@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92b ROC只读入口限定验收](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)形成，继续补实际覆盖。R90／R91本场改善及R92结果保持；性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
+| 轮次 | [R92c SPN纯RIBB子源准入](R92c-SPN-PURE-RIBBON-PLAN.md)完整实现待根验证。R92b／R90／R91／R92限定结果保持，继续补真实可见覆盖；性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
 | 版本 | 沿0.17.52，正式实际source21a0993cfa60f6aa50c30329ad5452f4fddabd38，readytrue／exit0；原刷刷刷PID318840保运行，FW7bcb／libs14ec不变。旧7be5ed84／561等保原来源，不挂维护HEAD。 |
-| 阶段 | 906817b实现已根审合，CPU三完整父18子、21含父PASS首遍0／0fail／skip；受控frame确认红unit／青item实际draw。正式原图一右下机位根已看，比例／蓝面保持，黑矩形仍在，不冒完整覆盖。 |
-| 基线提交 | 实施base47714076，产品／CPU／实际frame按21a；工具构造source477且未导入units包，不能混源。452B与旧524B分别独立，签名／类型、库存／随机实体及保存链不扩。 |
-| 允许的未提交改动 | C仅在r92b-acceptance-docs独占wt写本轮报告、施工表顶部／索引、错误页日期追加；不改产品／规则／合同或旧报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | docs/ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md、CONSTRUCTION-PLAN.md顶部与索引、RENDER-ERRORS-20261103.md仅V2剔除线索同因静态排除日期追加。旧R75／R92／R91报告、D-02及冻结件不改。 |
-| 下一步 | 继续按真实资源／消费者缺口选择覆盖块；V2重复XZY剔除同因已在当前V3链静态排除，D041可见差异保未决，不盲改cull／深度／priority或隐藏，不阻塞所有建设。性能只穿插。 |
-| 禁做项 | C只三文档静态维护，不Go／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩pins／版本／单位编辑／游戏模拟。本轮3新GoWork及fixture base已清，旧6未动，正式保留。 |
-| 待证假设 | CPU承catalog4／Ready2／marker2与图外原Z；HTTP只读playback2及实际字段，受控运行ground0、新帧两模型，不冒公共catalog读回或全ROC地图覆盖。D041仍未决；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
-| 最近验证 | [R92b完整限定结果](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)保持实际21a：受控Doc新frame／PNG、Save0；正式原图6146 placements一机位completed／renderError null。无race／全仓／大GPU／性能／保存冷开或单位编辑矩阵。 |
+| 阶段 | 根已审定五件整批实现：eventSpawn准入增Ribbon分支，R84补真实冷loader，R88b保混合控制并扩纯RIBB同时间线／旧快照／重送／退休；三Go唯一一次full-off gofmt退出0，仅静态自检，CPU／实际frame尚待根执行。 |
+| 基线提交 | own render-coverage-next2基线093cc93；已验产品／CPU／实际frame仍按21a原来源，不挂计划维护HEAD。R92b独立452B／旧524B及其catalog／运行边界保持。 |
+| 允许的未提交改动 | C仅在own wt保存已授五件完整实现／计划并中文提交待验，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | sceneimport/event_resources.go及event_resources_r84_test.go、app/event_ribbon_r88b_test.go、R92c计划、施工表顶部，共五件。无公共字段／接口／pipeline合同变化，旧计划／报告不改。 |
+| 下一步 | 根源审合入后集中三完整CPU父、正式build及实际MPQ小图新帧／Ribbon绘制，不能只计数；限定结果另存。D041继续独立调查，不作建设前置。 |
+| 禁做项 | C唯一一次三Go格式已完成，不再Go／产品／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩depth／纯ATCH或PREM准入／预算／缓存／编辑／pins／版本／游戏模拟，根执行测试与产品。 |
+| 待证假设 | 纯RIBB真实SPN须经完整Prepare并跨出生迟帧形成可见strip；旧R88b的GEOS＋RIBB绑定夹具不能代此入口验收。D041可见差异仍未决；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
+| 最近验证 | R92c仅三Go格式退出0与静态检查，尚无本轮CPU／产品结果。[R92b完整限定结果](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)保持实际21a，正式原图6146 placements一机位及受控两模型新帧仍按原来源；无本轮race／全仓／大GPU／性能／保存恢复矩阵。 |
 
 ## 本次维护更正记录
 
