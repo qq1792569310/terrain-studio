@@ -28,3 +28,11 @@
 不把work72旧建议／推测整体转成已确认必修；LRU等旧性能候选归历史，不列下一批恢复项。修复当前错误后再排具体未完成可见覆盖，性能在相应修复和功能中穿插，目标继续进行。
 
 本页无新增代码／接口／测试／性能或保存矩阵，不重做根已看的参考图、不启动KKWE或原客户端取证。原图只读Save0，config任何访问、文件hash、旧wt清理与跨owner写入禁止；新产品与验证须按实际修复范围另授。
+
+## 2026-11-03 R92及D041冷Z补记
+
+[R92限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)actualsource7be5ed84补F／C坐标继承，真实冻结C813表解析50行、DHLB 19项独立字段全等；受控r1把UBR／SPL空间分开后，根实际看见大白方与红小方。r0仅计数通过且重叠区分不足，原件保留；不把受控draw外推原C813整图事件覆盖。
+
+同source正式原刷刷刷6146 placements三旧机位图已由根查看，R90尺寸／R91蓝面保持，黑矩形仍在，原图Save0；旧R90／R91报告及本页上述形成时证据均不重写。
+
+[D041 cold-Z闭合](../tmp/r92-slk-format-20261103/lanes/d041-visibility/cold-z-closure-r1.json)及[flags／作者记录](../tmp/r92-slk-format-20261103/lanes/d041-visibility/flags-and-cold-z-r0.json)给出所查H7各角=118，与DOO.Z吻合，仅排除该位置的冷Z解释；未改产品，不由此证明实际native提交／深度全部正确。可见黑矩形差异继续保未决，不盲改Depth／priority或隐藏对象，不阻塞后继覆盖建设。
