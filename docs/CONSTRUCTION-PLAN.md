@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R92c SPN纯RIBB子源准入](R92c-SPN-PURE-RIBBON-PLAN.md)完整实现待根验证。R92b／R90／R91／R92限定结果保持，继续补真实可见覆盖；性能只随修复／实现穿插，主目标继续进行，原图Save0。 |
-| 版本 | 沿0.17.52，正式实际source21a0993cfa60f6aa50c30329ad5452f4fddabd38，readytrue／exit0；原刷刷刷PID318840保运行，FW7bcb／libs14ec不变。旧7be5ed84／561等保原来源，不挂维护HEAD。 |
-| 阶段 | 根已审定五件整批实现：eventSpawn准入增Ribbon分支，R84补真实冷loader，R88b保混合控制并扩纯RIBB同时间线／旧快照／重送／退休；三Go唯一一次full-off gofmt退出0，仅静态自检，CPU／实际frame尚待根执行。 |
-| 基线提交 | own render-coverage-next2基线093cc93；已验产品／CPU／实际frame仍按21a原来源，不挂计划维护HEAD。R92b独立452B／旧524B及其catalog／运行边界保持。 |
-| 允许的未提交改动 | C仅在own wt保存已授五件完整实现／计划并中文提交待验，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | sceneimport/event_resources.go及event_resources_r84_test.go、app/event_ribbon_r88b_test.go、R92c计划、施工表顶部，共五件。无公共字段／接口／pipeline合同变化，旧计划／报告不改。 |
-| 下一步 | 根源审合入后集中三完整CPU父、正式build及实际MPQ小图新帧／Ribbon绘制，不能只计数；限定结果另存。D041继续独立调查，不作建设前置。 |
-| 禁做项 | C唯一一次三Go格式已完成，不再Go／产品／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩depth／纯ATCH或PREM准入／预算／缓存／编辑／pins／版本／游戏模拟，根执行测试与产品。 |
-| 待证假设 | 纯RIBB真实SPN须经完整Prepare并跨出生迟帧形成可见strip；旧R88b的GEOS＋RIBB绑定夹具不能代此入口验收。D041可见差异仍未决；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
-| 最近验证 | R92c仅三Go格式退出0与静态检查，尚无本轮CPU／产品结果。[R92b完整限定结果](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)保持实际21a，正式原图6146 placements一机位及受控两模型新帧仍按原来源；无本轮race／全仓／大GPU／性能／保存恢复矩阵。 |
+| 轮次 | [R92c SPN纯RIBB限定验收](ACCEPTANCE-R92c-SPN-PURE-RIBBON.md)形成，CPU、合法双面受控实际draw及正式原图一机位完成。旧限定结果保持，继续补真实可见覆盖；性能只穿插，主目标继续进行，原图Save0。 |
+| 版本 | 沿0.17.52，正式actualsource1b3ce1ad017d12120dc76a4cd85aef3ab22dd8e5，readytrue／exit0；FW7bcb／libs14ec不变。旧21a及其他构建保原来源，维护HEAD不替代EXE。 |
+| 阶段 | ea4c681完整实现已审合1b3；CPU三父10子13PASS首遍0。r0计数／几何过但图无青带不承draw；r1仅子Layer加TwoSided，根亲看独立青带，产品未改。正式原图6146 placements／renderError null，根看一右下机位保持修复，黑矩形仍在。 |
+| 基线提交 | 实施base093cc93，CPU／正式EXE／r1实际frame均按1b3；r0失败与r1夹具改变各保原件，不把原计数成功改成绘制成功。R92b历史按21a保持。 |
+| 允许的未提交改动 | C仅在r92c-acceptance-docs独占wt保存本轮报告与施工表顶部／索引的中文限定验收检查点；不改产品／合同／旧报告，不写主树／旧wt。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R92c-SPN-PURE-RIBBON.md、docs/CONSTRUCTION-PLAN.md顶部与索引，共两件。实现／测试／R92c计划／错误页／接口及D-01／D-02均不改。 |
+| 下一步 | 继续按真实消费者缺口补种类覆盖。D041各只读线索仍未证明实际native差异或真实cull，不盲改深度／priority／隐藏，也不作建设前置；性能只随修复／实现穿插。 |
+| 禁做项 | C只两文档静态维护，不Go／产品／额外验证／性能／采样／HTTP／清理／派生，不访问config、不算文件hash，自有tmp≤16MiB；不扩depth／纯ATCH或PREM／预算／缓存／编辑／pins／版本／游戏模拟。旧6处GoWork未动。 |
+| 待证假设 | 只承合法双面纯Ribbon完整冷入口实际draw，未证明所有单面情况修复或全部覆盖。D041序列声明候选未证真实cull；[KGAC链](KGAC-WIRE-REVIEW-20261103.md)正确不再列缺证。 |
+| 最近验证 | [R92c受控新帧](ACCEPTANCE-R92c-SPN-PURE-RIBBON.md)r1 Docfb236ab1e0c0f2faa2a96d4a59f9ae85／SampleSerial868＞866与青带PNG，正式原图PID320732一机位completed／Save0；4处新GoWork／两fixture ownedbase清成功，B工具与C静态审wt已归档清。无race／全仓／大GPU／性能／编辑或保存恢复矩阵。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R92c／0.17.52：[SPN纯RIBB子源限定验收](ACCEPTANCE-R92c-SPN-PURE-RIBBON.md)，实际source1b3ce1ad；CPU三父10子、合法双面纯Ribbon经真实MPQ完整冷入口与新帧实际draw，r0计数过但目视不通过原件保留，Save0；[计划](R92c-SPN-PURE-RIBBON-PLAN.md)。
 
 R92b／0.17.52：[ROC单位／物品只读入口限定验收](ACCEPTANCE-R92b-ROC-UNIT-PREVIEW.md)，实际source21a0993；CPU三父18子、独立452B及最短91B入口、原包目录与两模型实际新帧，Save0；[计划](R92b-ROC-UNIT-PREVIEW-PLAN.md)。
 
