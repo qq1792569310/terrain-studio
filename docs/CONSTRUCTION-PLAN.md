@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R96 完成回调／恢复门限定验收](ACCEPTANCE-R96-RENDER-COMPLETION.md)形成第二检查点；继续修渲染错误再补可见覆盖，性能仅穿插，整体目标继续。 |
+| 轮次 | [R97 水面局部灯独立八槽](R97-WATER-LIGHT-SLOTS-PLAN.md)计划／合同检查点；根已审定完整设计及八件范围，待FF至B后授权实施，尚未产品／Go。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，正式actualsourcec280345976494a9d33326e001609655028cbe9ec，readytrue／exit0／22588928B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID319544及只读base保留，paused=false、error空、原图Save0；CPU／维护HEAD不替代EXE。 |
-| 阶段 | 已补ReadbackFailed的finished与首RecoverRequired完整记录保留，保每capture本次错误／exact identity及lease双门；CPU承合法合成回调／Apply真构造窗，正式一图只承常规呈现，不冒真实GPU故障注入或全类覆盖。Open clear／FW／正常材质与排序保持。 |
-| 基线提交 | [计划](R96-RENDER-COMPLETION-PLAN.md)f622由根FF至B，完整cffd合产品c280345；e802只改调度夹具，CPU实际1acda9019110eb4c8ed93cb2dfd27b22e7919e9c。产品未变／EXE未重建，旧7f参考保来源。 |
-| 允许的未提交改动 | 第二检查点仅新R96验收报告及本表顶部／索引，计划／合同／旧报告冻结；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | 计划七件完整实现与单测试窄修已合；当前维护只两文档。model_pages／model_sample／Open clear／FW／pins／版本未改。 |
-| 下一步 | 继续具体渲染错误／可见消费者；D041按[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)等异步已请求的新事实，不重查原PE／客户端、不以隐藏对象或作者／深度排序擦掉差异，也不作独立修复的前置。 |
-| 禁做项 | 不新增API／flag／恢复框架／产品测试挂钩，不改作者／时钟／Near／矩阵／材质／排序／旧flight／版本／GC／pins，不故意破坏真实设备；无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 已有fatal会先挡SetSuspended，其检查后细窗仅源码承证、未由CPU重现；首Open无合法旧packet，旧Open重现前提撤回。CPU合成Apply回调／FW源码与正常新PNG分层，真实设备故障未注入；D041黑覆盖仍在、研究仍23b31900，不冒已修或原机像素一致。 |
-| 最近验证 | R1 CPU actual1ac：四完整父／一包／15子＝19PASS、0fail／skip、exit0，完整重跑；R0调度夹具callbacks0失败原件保留，未归产品。正式c280原图6146摆放／sample12>11／右下一PNG根亲看／Save0；五新GoWork一次NoForce全清，三实施／计划／修正wt已归档移除。未race／全仓／旧大GPU／性能／新增保存矩阵；旧7f两区域参考不改挂。 |
+| 阶段 | 保水面Unit DNC、地表／崖坡Terrain，将局部灯各按自身DNC剩额取同chunk一次排名的前缀；共享完整行、独立count、旧Terrain packed与多capture冻结边界已列设计，尚未授产品或验证通过。 |
+| 基线提交 | R97源审与计划基线dc2365a3a538079603c38a27fe63878217572302；实际产品仍c280345，CPU最新来源1acda9019110eb4c8ed93cb2dfd27b22e7919e9c。旧R89d D1／报告按形成时事实冻结，维护HEAD不替换EXE。 |
+| 允许的未提交改动 | 当前仅新R97计划、本表顶部、INTERFACES窄合同、D-01普通水能力行四文档；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 八件范围：B local_light.go／water_material.go、local_light_r89d_test.go／新water_slots_r97_gpu_test.go；C当前四文档。无shader／SPV／FW／producer／ABI变化。 |
+| 下一步 | 根FF计划至B后授权整批实施，集中三CPU父、唯一窄GPU父两capture、正式原图一PNG。R04修复前提已源审撤回，不另加回滚；D041继续等已请求新事实，不作本模块前置。 |
+| 禁做项 | 当前不产品／Go；不改DNC组选组／法线／衰减／作者／时钟／Near／矩阵／材质排序／版本／GC／pins，不新增API／buffer用途／框架。无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | M39水面原生DNC组选组仍未证，本批只修V3自身八槽一致性；两域独立DNC源是合法producer，不冒原图已触发不等计数。新GPU预期事前冻结但未运行，普通图像不替代不同预算验证。D041黑覆盖仍在、研究仍23b31900。 |
+| 最近验证 | [R96报告](ACCEPTANCE-R96-RENDER-COMPLETION.md)已封：CPU actual1ac四父15子＝19PASS、0fail／skip、exit0；正式c280原图6146摆放／sample12>11／右下一PNG根亲看／Save0，五新GoWork已清。R97仅静态源审／提案，无本轮CPU／GPU／产品结果。 |
 
 ## 本次维护更正记录
 
