@@ -279,8 +279,9 @@ func TestR92eEventSpawnAttachments(t *testing.T) {
 		if e != nil || asset != child.Key || source != child.SourceKey || !slices.Contains(in.PRE2DrawModels, render.PRE2ModelIdentity{ModelInstanceID: frame.ModelInstanceID, Generation: frame.Generation}) {
 			t.Fatal("PRE2附件缺实际可信绑定/绘制名单", e)
 		}
+		// 父仅GEOS/EVTS，installEffects不会将其加入objects/bindings；出生前普通FX metadata组成独立为0。
 		frozen, e := effectFrozenQuote(owner.system.Cost())
-		if e != nil || status.FrozenBytes != frozen+384 {
+		if e != nil || status.FrozenBytes != frozen {
 			t.Fatal("PRE2附件冻结目录未按本候选增长", e, status.FrozenBytes, frozen)
 		}
 	})
@@ -313,12 +314,12 @@ func TestR92eEventSpawnAttachments(t *testing.T) {
 		if s.AttachmentInstances != 1 || s.DrawnAttachmentInstances != 0 || len(r79Particles(birth, child)) != 0 {
 			t.Fatal("未报价的新RIBB在出生帧被pose", s)
 		}
-		// 此fixture仅一个普通父/原可信binding、无shore；新PRE2 prototype与子实例已实际进入候选cost。
+		// 父仅GEOS/EVTS，不进普通FX根/可信binding且无shore，metadata组成为0；新PRE2目录仍须计入候选cost。
 		frozenNow, e := effectFrozenQuote(owner.system.Cost())
 		if e != nil {
 			t.Fatal(e)
 		}
-		if owner.system.Cost().EmitterCount == 0 || s.FrozenBytes != frozenNow+256+128 || doc.frozenBytes != s.FrozenBytes {
+		if owner.system.Cost().EmitterCount == 0 || s.FrozenBytes != frozenNow || doc.frozenBytes != s.FrozenBytes {
 			t.Fatal("birth后PRE2冻结收据仍沿旧emitter目录", s.FrozenBytes, frozenNow, owner.system.Cost())
 		}
 		in, s := publish(700)
