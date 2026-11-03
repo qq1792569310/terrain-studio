@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R93 Scene深度精度限定验收](ACCEPTANCE-R93-DEPTH-PRECISION.md)第二检查点：三CPU父／构建／原图四新帧及清理交接已形成；继续修具体渲染错误，再补可见种类覆盖，性能仅穿插，整体目标继续进行。 |
+| 轮次 | [R94 SPN出生动作索引0修复计划](R94-SPN-SEQUENCE-PLAN.md)根已审定并授七件整批，完整实现待根验收；先修已证动作／寿命错误，再补具体可见覆盖，性能仅穿插，整体目标继续进行。 |
 | 版本 | 0.17.52，正式actualsource3f3a4328a1f371e492e6378f97b049ec5ecbea93，readytrue／exit0，22556160B；build.source.preserved与runtimePackage.sourcePreserved均true，FW7bcb／libs14ec不变。新PID324044及只读base保留，已恢复宽机位Near16／camera6和播放，error空、Save0；维护不替代EXE。 |
-| 阶段 | 共同Scene改D32Sfloat、Near及全部材质／排序策略保持；冰岛宽横块消失、塔底正常，绿台与台阶连续、石台米黄边带恢复，默认1650／56°／Near1近景可见。只承本场静态表面，D041仍在。 |
-| 基线提交 | 计划基线93718b8、B实现9e3814集成为实际3f3a432；旧D16 baseline仍保b009来源。[R92f已验报告](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)及各历史验证不重挂维护HEAD。 |
-| 允许的未提交改动 | 当前仅C验收报告与本表顶部／索引两件；不产品／Go／额外验证，旧计划／合同／报告冻结。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 已验实现为resources.go、新depth_precision_r93_test.go及28旧GPU执行适配，共30Go；renderer_test.go未动。现维护仅两文档，旧JSON oracle／gold／expected pixels／报告保原。 |
-| 下一步 | 保存本限定检查点后继续具体渲染消费者与可见错误，D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不作全局前置，不恢复独立性能深挖。 |
-| 禁做项 | 不改Near／矩阵／材质depth／排序／作者几何与重复摆放，不改FW／pins／版本／GC；本轮未race／旧大GPU矩阵／全仓／独立性能／保存冷开矩阵。根scratch128MiB、C16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
-| 待证假设 | 新旧动画相位未对齐，不作原机／逐像素配对；四源摘要不锁绿台真实来源，D09Z两笔作者摆放不等于错误。原Game申请D16事实保持；D32多约5.71MiB仅格式估算，不冒实测VRAM／内存或性能收益。 |
-| 最近验证 | CPU首次3父0子／3PASS、0fail／skip、exit0；正式构建同3f3a432。原图四capture完成且根亲看，Save0；28旧GPU只承当前类型编译。旧324400核EXE Kill／Wait及唯一oldbase清，4新GoWork一次无Force／重试清成功，旧6不动；本维护wt合后根处理。 |
+| 阶段 | 已就近将SPN出生改索引0、无有效SEQS仍-1，模型／anchor／RIBB首seek与finished共用；全局默认和原consumer保持。新父含GEOS＋PRE2、纯／混RIBB与无SEQS，R92f仅SPN预期更新，待中央CPU及实际新帧。 |
+| 基线提交 | R94计划基线a94e151f72eeccf5b8d39ae3477bca05e062d8ca；实际正式仍3f3a432。[R93已验报告](ACCEPTANCE-R93-DEPTH-PRECISION.md)及历史来源保持，维护HEAD不替代EXE。 |
+| 允许的未提交改动 | 仅已授一产品／两测试／四文档完整检查点；C只一次三Go full22／off格式与实际env，不自CPU／产品／HTTP。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 产品仅event_runtime.go；新event_spawn_sequence_r94_test.go、component_publication_r92f_test.go仅SPN预期及四文档，共七件已授；其它direct旧父只复用，旧报告／gold不改。 |
+| 下一步 | 完整待验提交后根集中七CPU父、正式构建与旧3f／新源同冻结MPQ的Birth红／Stand青真实新帧及生命周期。PREM ownFX完整树保后继调查；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不作全局前置。 |
+| 禁做项 | 不改全局默认／普通或附件动作／PREM随机序列、Near／矩阵／depth／排序／作者数据／FW／pins／版本／GC；不扩多层SPN或PREM own视觉EVTS。无race／旧大GPU／全仓／性能／保存矩阵；根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
+| 待证假设 | 原图ImpaleTargetDust的depth1 Unsupported不等于漏绘：422／424已更正销毁回调非视觉分派，不能据此盲扩。新索引0修复尚待CPU与实际错色前后新帧，不外推全部渲染或原机像素。 |
+| 最近验证 | R94源审及三Go唯一full22／off格式退出0、实际env已录；C未CPU或新产品，待根七父和新源图像。[R93](ACCEPTANCE-R93-DEPTH-PRECISION.md)实际3f3a432三父／构建／四图及清理保原来源，正式PID324044保留。 |
 
 ## 本次维护更正记录
 

@@ -15,6 +15,8 @@
 
 普通、SPN及附件沿原pose／事件／局部灯消费者，零GEOS可保目录与恢复资格；不造假网格或独立FX系统，不扩PREM粒子子效果／音频／游戏模拟／DNC专用路径。现LocalLights／GroundSplats与受光receiver消费不改管线，灰网格是独立受光资产。实际会话以普通纯EVTS与纯LIGHT两分离区域、键50000前后、固定DNC且Lighting=true承UBR与灯贡献差异，SPN／附件按CPU分层；不把计数或计划当实际draw，不冒全类／原机像素，实施与限定结果只见当前表。
 
+[R94 SPN动作合同](R94-SPN-SEQUENCE-PLAN.md)按已交原生`sub_6F12FA70(child,0)`选择SPN的序列索引0，不按Stand名或随机；现无有效SEQS保-1／一帧静态政策。出生anchor、非RIBB共同pose及RIBB首次seek、一次跨度寿命共用该选择，保pause／reframe／退休与旧包；metadata全局默认、普通／岸浪／附件动作、PREM粒子挑序保持。不扩多层视觉EVTS；销毁回调与可视事件分派不能混同，当前实施／已验范围只见施工表。
+
 ## R77 真实附件与嵌套（计划边界）
 
 [R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
