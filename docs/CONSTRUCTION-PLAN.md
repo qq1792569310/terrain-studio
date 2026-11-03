@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-03） |
 |---|---|
-| 轮次 | [R86ax静态节点正文发布计划](R86ax-STATIC-NODE-PUBLICATION-PLAN.md)落盘：窄资格和接口已根审，先合计划再分批授权A／C，不提前产品／Go。整体加载／稳态／内存／完整编辑性能仍未全面达标，视觉与编辑性能为硬条件，主目标继续进行，Save0。 |
-| 版本 | 沿0.17.52，实际EXE仍source8480cf7c60f6ed84c3e7a302af278ba0f73f9ba1／PID311440，FW7bcb／libs14ec不变。[R86au限定验收](ACCEPTANCE-R86au-SCENE-ONLY.md)及其它历史证据保各原来源，不因本计划重挂实际构建。 |
-| 阶段 | B只读r86aw两件8650B已实归档[本轮lanes/r86aw](../tmp/r86ax-static-node-20261103/lanes/r86aw/)，旧审阅wt已清；A纯核提案已审可行，尚无本轮实现／正确性或性能结果。C只计划与最小接口／D-01合同，不跨写A源码或提案。 |
-| 基线提交 | 计划base ad5c5bb0369a49fa66973ed53ebd96c9b1f7b245；NodePosePrepareInput只加可选Previous，签名／ABI／Key政策不改。compile实际order摘要staticBody，保原强验证／cloneHints，命中只共享body／BodyKey，新结果仍原公共Info尾；不借Reframe冒当前pose。 |
-| 允许的未提交改动 | C仅新计划、本表及INTERFACES／D-01最小合同段，源码未授；原??nul、暂停旧wt及无关改动保持。各owner独立wt，C产品须等根合计划及A接口实现合main后另授，不提前接线或运行Go。 |
-| 本批白名单 | A仅mdx/node_pose.go＋新static_node_body_r86ax_test.go；C后续仅app/node_runtime.go原ordinary非RIBB输入加Previous: before.nodeResult＋新static_node_publication_r86ax_test.go。derived／RIBB／DNC不接，不扩预算域／cache／registry／模式／GC／版本／第三方。 |
-| 下一步 | 根合计划后整批通知A实现／6父CPU-race，审合A接口后再授权C实现／4父CPU-race；根最小适配原128合法发布bench、实际构建／同图load＋PNG＋HTTP四动作。Go不得与根性能并发；未变保存／全部GPU矩阵不重复，修复只复验直接受影响完整父。 |
-| 禁做项 | 当前C不产品／Go／测试／性能／清理／派生、主树或旧wt写入，不访问config、不算文件hash；旧受阻目录不动。round tmp/r86ax-static-node-20261103≤128MiB，本wt≤32MiB，EXE／build work沿bin/0.17.52新槽。原冷finite／LRU不变，LRU候选冻结不实施。 |
-| 待证假设 | eligible比例未测，probes不等真实采样；先机制再实际地图，不预报WS／Private／加载。只在Ordinary、冷staticBody、同definition／有效world位时复用，任一条件不符原完整Prepare；不写旧body／slice、不存previous链，实际收益有限不扩大动态缓存。 |
-| 最近验证 | 本轮仅已审源链／A提案及四文档静态检查，不冒Go／测试通过。保离屏采样、20／24前缀、FX／RNG／Events／Light／ATCH与原AABB队列；新Info更新Time／Stamp／Camera／PreF／LastPoseStamp，原State及外层身份门完整保留，不新增Doc／Generation／Key重复拒绝。 |
+| 轮次 | [R86ax限定收口](ACCEPTANCE-R86ax-STATIC-NODE.md)形成；当前优先[用户两项渲染错误](RENDER-ERRORS-20261103.md)，随后补未完成可见覆盖。性能只随修复／实现穿插，不继续独立深挖；主目标继续进行，原图Save0，不暂停或标整体完成。 |
+| 版本 | 沿0.17.52，实际EXE source90fa0f4ed4a7a24f04ba152cc51561cb6b58be90，[首次readytrue／exit0](../tmp/r86ax-static-node-20261103/product-build-r0/build-result.json)，PID312288保运行及只读base。FW7bcb／libs14ec不变，旧8480等证据各保原来源，不挂维护HEAD。 |
+| 阶段 | A ff3cf01各模式6父25子首遍过，22件107393B实归档；C af91／978按完整父最新各4父6子通过，保r0／r1分批来源及失败原件，25件96981B实归档。最小128机制bench、正式build／同图图像及HTTP新帧完成，不冒完整渲染／性能通过。 |
+| 基线提交 | 本维护base90fa0f4；bench同HEAD仅去ordinary Previous作before，前后同128静态Node＋动态Alpha输入；完整实现与测试各保实际source。A manifest总量0及bench-format-r0路径拼接为工具错误，原件保留、更正后只重相应工具，不冒产品修复或首遍全部工具通过。 |
+| 允许的未提交改动 | C仅R86ax验收报告、本表及紧凑错误页说明性维护，不改源码／规则／旧报告／合同，不交叉写入。原??nul、暂停旧wt及无关改动保持；当前读证据不能自动扩大产品或验证授权。 |
+| 本批白名单 | 两错仍待根因／产品修复：B render-error-triage只读追水下ground／Lgrd纹理层tag与圆盘draw；A tree-scale-trace只读追真实目标对象、Scale字段→World→GPU。根已取同图无灯同机位与固定成员probe，未原机取证或改原图，不把候选当已修。 |
+| 下一步 | 先审两错具体链与最小修复，再补未完成渲染；KKWE八张无光照参考按实际视角消费，不把work72全部推测转必修。LRU等旧性能候选只保历史，不列下一批恢复项；counter工具归档未执行，不新增优化／工具／大矩阵。 |
+| 禁做项 | C不Go／产品／性能／采样／清理／派生、主树或旧wt写入，不访问config、不算文件hash，自有tmp≤32MiB。6新build work NoForce清成功；C app旧拒绝加此前5处共6残留不重试。已合优化开发／工具wt已清，两个只读错误分析wt仍在，不写全部wt全清。 |
+| 待证假设 | 机制bench减分配但耗时区间重叠，未测地图eligible比例，不推全帧／FPS／Private；正式Win不证整体内存下降。两版本无灯同机位整体相近但都保留水底观感／尺寸差异，不能当正确性oracle，宏观渲染与性能仍未全面达标。 |
+| 最近验证 | [正式产品／图像／HTTP及完整数字](ACCEPTANCE-R86ax-STATIC-NODE.md#最小组合产品观察)已按90fa收口：oldLoading Step／pose各0，HTTP同8480输入五项全true、四动作新帧／9点／Undo49×7B全恢复Save0。load／Win／编辑均限单次观察，不冒稳定提速或全域无退化；错误排除项与待追链见错误页。 |
 
 ## 本次维护更正记录
 
