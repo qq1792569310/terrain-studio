@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## R86au V3仅场景初始化边界
+
+[实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。
+
+场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R77 真实附件与嵌套（计划边界）
 
 [R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
