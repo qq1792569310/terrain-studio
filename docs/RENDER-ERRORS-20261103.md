@@ -4,23 +4,26 @@
 
 | 用户指出的问题 | 当前证据 | 当前调查职责 |
 |---|---|---|
-| “一起刷刷刷”地图右下水面下似乎缺地面 | [tmp/截图八张KKWE无光照方向参考](../tmp/截图/)已提供，根确认同图；R90修复后绿色地板与圈纹更清楚，但水仍棕橙，尚未闭合全部水下观感差异 | 继续核实际ground／Lgrd与水材质消费者，不把块入选等同全部真实绘制正确 |
+| “一起刷刷刷”地图右下水面下似乎缺地面 | [R91](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)已纠正D03W的静态GEOA源颜色；正式三同机位图根已看，棕面恢复蓝色，地板／圆盘可见，整体接近[用户无灯KKWE参考](../tmp/截图/) | 本场颜色差异形成限定验收；不外推全部水depth／alpha或全种类渲染正确 |
 | 下方一颗超大树 | [R90](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)已纠正doodad的ddes字段；D01H原定义=.1而旧Profile=1，解释十倍比例错误。根看三同机位图，异常高棕榈不再，南侧巨岩／棕榈整体尺寸接近用户正下参考 | 尺寸字段修复已形成本场限定验收；未冒逐像素或全种类一致 |
-| 建筑黑矩形 | R90同场图像仍见黑矩形，字段修复未消除 | 待定位实际资源／消费者／绘制链，不预填根因或新修复 |
+| 建筑黑矩形 | R91同场仍有差异；已锁D041／slot6019固定黑alpha遮罩，源BLP与材质NoDepthTest／priority均与现已交KKWE／Game原体一致 | 与用户参考的可见差异未决，不称缺纹理或深度bug，不盲改Depth／priority或隐藏对象 |
 
 当前[固定成员probe、同机位state及raw](../tmp/render-compare-20261103/)由根只读取得并读图，不是新增原机取证，未修改原图。
 
 | 已查范围 | 目前已证／已排 | 仍待追，不列确定主因 |
 |---|---|---|
 | 水下ground与作者落点 | 三cell原7B／W3E高度与D03M的DOO.Z吻合误差＜0.05，所查点无ramp／boundary／special／cliff；但[D03M实读无GEOS，是效果源](../tmp/render-compare-20261103/basin-model-source-r0.json)。scope内383水与地表块均入选且无render错 | 高度吻合只证作者落点，不证明圆盘面或实际水depth；块入选不等实际绘制闭合，B继续核真实消费者 |
-| 水alpha | 冻结W3E／XSha推算首圈alpha上限3.92%，global白 | 实际GPU顶点／绑定尚未核，不能把推算当产品实测，原“已排水本身高alpha”的结论收窄；未授修复 |
-| 树尺度 | 早期四代表MDX均Bone1／Helper0／HANIMfalse且无KGSC，不属R76；D00P／D05Z／D013／D012及后续D06O均不是最终D01H证据。R90实际API D01H DefinitionScale=.1／Readytrue／Error空与原W3D ddes=.1吻合，根同场图像确认异常尺度消失 | [字段与图像证据](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)仅按4c531保存；水色／建筑黑矩形仍独立未决 |
+| 水alpha | 冻结W3E／XSha推算首圈alpha上限3.92%，global白；R91没有修改普通水表／参数 | 实际GPU顶点／绑定尚未独立核，不能把推算当产品实测；本次棕面源已定位D03W的GEOS，不由此补证所有水alpha |
+| D03W静态颜色 | [正式561图像与同源独立诊断](ACCEPTANCE-R91-GEOA-STATIC-WIRE.md)分别证明可见棕面转蓝及CPU提交包packed唯一bf6389c9；三slot／同captureIdentity对照吻合事前expected | 不是独立GPU值读回；旧4c531的r1去普通water后棕面仍在，不能把此修复误记成普通水参数调整 |
+| 树尺度 | 早期四代表MDX均Bone1／Helper0／HANIMfalse且无KGSC，不属R76；D00P／D05Z／D013／D012及后续D06O均不是最终D01H证据。R90实际API D01H DefinitionScale=.1／Readytrue／Error空与原W3D ddes=.1吻合，根同场图像确认异常尺度消失；R91南侧图保持修复 | [原字段与图像证据](ACCEPTANCE-R90-DOODAD-DEFSCALE.md)仍按4c531保存；R91图像按561另存，不重挂旧API来源 |
 
-直接资源消费链已见：[Lgrd地图纹理](../tmp/render-compare-20261103/lgrd-source-r1.json)解码透明近黑；[D079单TGA](../tmp/render-compare-20261103/d079-texture-source-r0.json)绿青石纹正常；实际index39的[Water39.blp](../tmp/render-compare-20261103/water-frame-source-r0.json)从war3.mpq解码为蓝色（meanRGB 105.49／117.99／183.65），而产品水仍棕橙。B当前查上传／VkFormat／swizzle／shader绑定，根因未定，尚未授产品修复。
+前期资源消费链已见：[Lgrd地图纹理](../tmp/render-compare-20261103/lgrd-source-r1.json)解码透明近黑；[D079单TGA](../tmp/render-compare-20261103/d079-texture-source-r0.json)绿青石纹正常；实际index39的[Water39.blp](../tmp/render-compare-20261103/water-frame-source-r0.json)从war3.mpq解码为蓝色（meanRGB 105.49／117.99／183.65），但旧产品棕面尚未归属draw。后续实际GEOS像素命中与去普通water的r1已把该棕面定位到D03W，R91修的是静态wire RGB→typed BGR入口，未改纹理上传、普通水表或参数。
 
-修复目标是在保持水、地表与对象真实覆盖的前提下闭合可见错误，不以隐藏对象、降低效果或修改原图消掉问题。R90只改定义比例字段，DOO比例一次乘法与作者数据不变；剩余差异须有具体调用链及同场证据后再审最小修复，不从观感直接认定漏几何或材质根因。
+[D041原体复核](../tmp/r91-geoa-static-20261103/lanes/rect/d041-native-state-review-r0.json)确认KKWE与Game两端都支持Shading0x40→disable4→ZFUNC ALWAYS、PriorityPlane signed升序；D041材质及黑alpha贴图本来如此。该结论不抹去当前可见差异，后续须核实际native提交，不能凭黑矩形直接改深度或priority。
 
-参考为KKWE无光照截图，按实际视角与适用范围消费；[R86ax同机位对照](../tmp/r86ax-static-node-20261103/visual-r0.json)只说明旧优化前后整体相近，不是渲染正确性oracle。[R90同场图像](../tmp/r90-doodad-defscale-20261103/visual-product-r0.json)则证明本场比例修复的可见变化；各版本保实际来源，不冒原机配对／全部渲染覆盖或全部视觉问题已解决。
+修复目标是在保持水、地表与对象真实覆盖的前提下闭合可见错误，不以隐藏对象、降低效果或修改原图消掉问题。R90只改定义比例字段，R91只改静态wire入typed颜色归一化，DOO比例一次乘法与作者数据不变；剩余差异须有具体调用链及同场证据后再审最小修复，不从观感直接认定漏几何或材质根因。
+
+参考为KKWE无光照截图，按实际视角与适用范围消费；[R86ax同机位对照](../tmp/r86ax-static-node-20261103/visual-r0.json)只说明旧优化前后整体相近，不是渲染正确性oracle。[R90图像](../tmp/r90-doodad-defscale-20261103/visual-product-r0.json)与[R91图像](../tmp/r91-geoa-static-20261103/visual-product-r0.json)分别承尺寸和静态颜色修复；各版本保实际来源，不冒原机配对／全部渲染覆盖或全部视觉问题已解决。
 
 不把work72旧建议／推测整体转成已确认必修；LRU等旧性能候选归历史，不列下一批恢复项。修复当前错误后再排具体未完成可见覆盖，性能在相应修复和功能中穿插，目标继续进行。
 
