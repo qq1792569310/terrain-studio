@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R94 SPN出生动作索引0修复计划](R94-SPN-SEQUENCE-PLAN.md)根已审定并授七件整批，完整实现待根验收；先修已证动作／寿命错误，再补具体可见覆盖，性能仅穿插，整体目标继续进行。 |
-| 版本 | 0.17.52，正式actualsource3f3a4328a1f371e492e6378f97b049ec5ecbea93，readytrue／exit0，22556160B；build.source.preserved与runtimePackage.sourcePreserved均true，FW7bcb／libs14ec不变。新PID324044及只读base保留，已恢复宽机位Near16／camera6和播放，error空、Save0；维护不替代EXE。 |
-| 阶段 | 已就近将SPN出生改索引0、无有效SEQS仍-1，模型／anchor／RIBB首seek与finished共用；全局默认和原consumer保持。新父含GEOS＋PRE2、纯／混RIBB与无SEQS，R92f仅SPN预期更新，待中央CPU及实际新帧。 |
-| 基线提交 | R94计划基线a94e151f72eeccf5b8d39ae3477bca05e062d8ca；实际正式仍3f3a432。[R93已验报告](ACCEPTANCE-R93-DEPTH-PRECISION.md)及历史来源保持，维护HEAD不替代EXE。 |
-| 允许的未提交改动 | 仅已授一产品／两测试／四文档完整检查点；C只一次三Go full22／off格式与实际env，不自CPU／产品／HTTP。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 产品仅event_runtime.go；新event_spawn_sequence_r94_test.go、component_publication_r92f_test.go仅SPN预期及四文档，共七件已授；其它direct旧父只复用，旧报告／gold不改。 |
-| 下一步 | 完整待验提交后根集中七CPU父、正式构建与旧3f／新源同冻结MPQ的Birth红／Stand青真实新帧及生命周期。PREM ownFX完整树保后继调查；D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)仍待新事实，不作全局前置。 |
-| 禁做项 | 不改全局默认／普通或附件动作／PREM随机序列、Near／矩阵／depth／排序／作者数据／FW／pins／版本／GC；不扩多层SPN或PREM own视觉EVTS。无race／旧大GPU／全仓／性能／保存矩阵；根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
-| 待证假设 | 原图ImpaleTargetDust的depth1 Unsupported不等于漏绘：422／424已更正销毁回调非视觉分派，不能据此盲扩。新索引0修复尚待CPU与实际错色前后新帧，不外推全部渲染或原机像素。 |
-| 最近验证 | R94源审及三Go唯一full22／off格式退出0、实际env已录；C未CPU或新产品，待根七父和新源图像。[R93](ACCEPTANCE-R93-DEPTH-PRECISION.md)实际3f3a432三父／构建／四图及清理保原来源，正式PID324044保留。 |
+| 轮次 | [R94 SPN索引0限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)第二检查点：动作／寿命修复、CPU与真实旧／新对照通过；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
+| 版本 | 0.17.52，正式actualsource96edc12f9b572c30116f7dc1838c6363f3ffc838，readytrue／exit0／22556160B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID324264及只读base保留，播放中paused=false、error空、Save0；维护HEAD不替代EXE。 |
+| 阶段 | SPN出生统一索引0，无有效SEQS仍-1；模型／anchor／RIBB首seek及寿命共用，全局默认不改。同冻结图旧3f两青且超Birth跨度仍活，新96ed两红且按跨度退休；其它provider由CPU分层。 |
+| 基线提交 | 实现261827合为产品96edc12；常量修正62b458合b1d71ec只一测试，R2 CPU保b1d源、EXE未重建。[R93](ACCEPTANCE-R93-DEPTH-PRECISION.md)与旧3f对照来源保持，不重挂维护。 |
+| 允许的未提交改动 | 当前仅C验收报告与本表顶部／索引两件；不产品／Go／额外验证，旧计划／合同／报告冻结。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 原一产品／两测试／四文档七件及同轮一测试常量修正已验；本次仅两维护。全局metadata默认、ordinary／ATCH断言及其它旧gold保持，不扩PREM树或多层EVTS。 |
+| 下一步 | 保存本限定检查点后审PREM ownFX完整树的槽复用／预算／退休方案，仍未授产品；继续具体可见缺口，D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不作全局前置。 |
+| 禁做项 | 不改全局默认／普通或附件动作／PREM随机序列、Near／矩阵／depth／排序／作者数据／FW／pins／版本／GC；不扩声音或多层视觉EVTS。未race／旧大GPU／全仓／性能／保存冷开新矩阵；根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
+| 待证假设 | ImpaleTargetDust的depth1 Unsupported不等于native漏绘：422／424已更正销毁回调非视觉分派，不盲扩。实际仅承本场两类SPN与原图冰地保持，不外推全部provider实际或原机像素；D041／PREM树仍未完成。 |
+| 最近验证 | R0误包无目标、R1测试常量拼写编译失败均留；R2实际7父17子24PASS／0fail／skip／exit0。新正式构建96ed，同冻结MPQ旧青／新红及退休四图、原图一图共5PNG根亲看，Save0。6新GoWork清成功，旧6未动；旧正式及两专用base已清，新正式保留，本维护wt合后根处理。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R94／0.17.52：[SPN出生动作索引0限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)，产品actual96edc12，测试常量修正后CPU actualb1d71ec；R0误包／R1编译错误保留，R2七父17子24PASS。同冻结MPQ旧3f两青且晚退、新源两红且按Birth跨度退出，实际GEOS／Ribbon新帧及原图一图Save0；[计划](R94-SPN-SEQUENCE-PLAN.md)，多层视觉EVTS不扩。
 
 R93／0.17.52：[Scene深度精度限定验收](ACCEPTANCE-R93-DEPTH-PRECISION.md)，实际source3f3a432；共同Scene请求D32Sfloat，三CPU父首次3PASS。原图冰岛／绿平台／长石台／Near1近景四完成新帧及根目视，Save0；[计划](R93-DEPTH-PRECISION-PLAN.md)，旧D16原生事实与封存oracle保留，不冒GPU大矩阵或性能收益。
 
