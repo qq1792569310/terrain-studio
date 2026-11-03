@@ -15,6 +15,16 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R95 PREM粒子子模型自身组件合同
+
+[R95计划](R95-PREM-OWN-EFFECTS-PLAN.md)将模型路径PREM粒子子实例的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根接入现共同消费者，沿原Game聚合、真实来源、加载栈切环及资源预算。纯EVTS／SND不凭metadata授PREM可绘资格；新PREM槽及其下树不自动注册视觉或声音callback，多层SPN不扩。实施／已验范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+slot首次物化构造，ModelInstanceID／Generation1跨死活复用；PREMSpawn三词→仅首次construct及附件种子→Picker至多两词，无有效SEQS沿现0词。复生不clone／重抽seed／清池或ring，只选随机序列并以当前timeline重锚；ownFX首发表FrameStart／delta0、不补startAge／死期，原粒子物理预积分保持，附件与嵌套PREM同样重基是V3钟政策。所有物化slot与树始终保有／计费，活槽及原可见门才进derived／draw；父池退出／DocClose退树，旧包保持。
+
+child默认白DefinitionRGB／Opacity255，冷profile不传parent.teamColor，unset沿原来源合同，不造默认队色；源材质／贴图本色保持。父alpha0／隐藏／未pose门不因未证语义放开，普通／岸浪／SPN外观政策不改。PREM-origin附件沿中性root继续原KATV与World；来源为实例的私有拥有关系，不按asset path猜，同源ordinary附件仍走原callback。过滤接点是prepareEvents的initialAttachments及late prepared两个循环，ParentKind仍derived，无新公共DTO或模式。
+
+只前移现eventFrame初始化，普通／岸浪／ATCH／SPN的PREM入口共用唯一system候选、CRT、ID／prototype目录与bank；NoEvents不重建frame。实际晚生RIBB在构造付费／实际根登记后另付QuoteUpdate／work／scalar／LIGHT／附件及snapshot增长，再Narrow后同帧publish；已付NodePose不重复收，预留转actual不双扣、不回扩。冻结收据含实际candidate Cost及最终binding目录，含已构造未pose的晚生FX；R92e两直接expected各补其一个binding的128B。旧clone与新slots／树、目录、随机、快照、可信名单在唯一接纳点一起发布，失败只退本次pose候选／CRT，保此前独立已接纳globalStep的基线；不造预算族／核心API／renderer字段。
+
 ## R94 SPN出生动作选择合同
 
 [R94计划](R94-SPN-SEQUENCE-PLAN.md)只将SPN出生选择定为有效序列索引0，现无有效SEQS时仍以-1保持原零跨度／一帧静态政策；所选值同写模型sequence／sequenceStart与出生anchor，finished按该序列跨度退休。所有GEOS／PRE2／RIBB／ATCH／PREM／LITE及现EVTS provider共用此点，RIBB首publish仍原迟帧并按所选索引seek，共同pose／快照／旧包生命周期保持。

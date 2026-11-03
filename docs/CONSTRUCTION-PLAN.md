@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R94 SPN索引0限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)第二检查点：动作／寿命修复、CPU与真实旧／新对照通过；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
+| 轮次 | [R95 PREM自身效果树](R95-PREM-OWN-EFFECTS-PLAN.md)根已审定，完整批次已授权实施／待根集中验收；继续具体渲染错误与可见覆盖，性能仅穿插，整体目标继续进行。 |
 | 版本 | 0.17.52，正式actualsource96edc12f9b572c30116f7dc1838c6363f3ffc838，readytrue／exit0／22556160B，构建及runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID324264及只读base保留，播放中paused=false、error空、Save0；维护HEAD不替代EXE。 |
-| 阶段 | SPN出生统一索引0，无有效SEQS仍-1；模型／anchor／RIBB首seek及寿命共用，全局默认不改。同冻结图旧3f两青且超Birth跨度仍活，新96ed两红且按跨度退休；其它provider由CPU分层。 |
-| 基线提交 | 实现261827合为产品96edc12；常量修正62b458合b1d71ec只一测试，R2 CPU保b1d源、EXE未重建。[R93](ACCEPTANCE-R93-DEPTH-PRECISION.md)与旧3f对照来源保持，不重挂维护。 |
-| 允许的未提交改动 | 当前仅C验收报告与本表顶部／索引两件；不产品／Go／额外验证，旧计划／合同／报告冻结。原??nul、暂停旧wt及无关改动保持。 |
-| 本批白名单 | 原一产品／两测试／四文档七件及同轮一测试常量修正已验；本次仅两维护。全局metadata默认、ordinary／ATCH断言及其它旧gold保持，不扩PREM树或多层EVTS。 |
-| 下一步 | 保存本限定检查点后审PREM ownFX完整树的槽复用／预算／退休方案，仍未授产品；继续具体可见缺口，D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不作全局前置。 |
-| 禁做项 | 不改全局默认／普通或附件动作／PREM随机序列、Near／矩阵／depth／排序／作者数据／FW／pins／版本／GC；不扩声音或多层视觉EVTS。未race／旧大GPU／全仓／性能／保存冷开新矩阵；根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6处GoWork及暂停wt不动。 |
-| 待证假设 | ImpaleTargetDust的depth1 Unsupported不等于native漏绘：422／424已更正销毁回调非视觉分派，不盲扩。实际仅承本场两类SPN与原图冰地保持，不外推全部provider实际或原机像素；D041／PREM树仍未完成。 |
-| 最近验证 | R0误包无目标、R1测试常量拼写编译失败均留；R2实际7父17子24PASS／0fail／skip／exit0。新正式构建96ed，同冻结MPQ旧青／新红及退休四图、原图一图共5PNG根亲看，Save0。6新GoWork清成功，旧6未动；旧正式及两专用base已清，新正式保留，本维护wt合后根处理。 |
+| 阶段 | 已接PREM粒子模型的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE及纯FX根；同slot／Gen1复用、死槽保有、活槽draw，出生RIBB付Quote后当帧发表，统一中性外观。失败只退本次pose／CRT、不撤此前globalStep；不扩PREM callback／多层SPN，待中央CPU及实际图像。 |
+| 基线提交 | R95计划基线5f743203dc96511140d43c023863eea0dd098aaf；产品仍96edc12，[R94限定验收](ACCEPTANCE-R94-SPN-SEQUENCE.md)及CPU b1d来源保留，维护不重挂EXE。 |
+| 允许的未提交改动 | 原独占WT的R95十五件审定写集，计划与完整实现同一中文待验检查点；仅十一Go一次full22／off格式和实际环境实录，不自CPU／产品。原??nul、暂停旧wt及无关改动保持。 |
+| 本批白名单 | 十五件：冷入口prem_resources.go、app七产品、三测试、四文档；R92e仅两冻结expected按各一个晚生binding补128B及说明，精确路径见计划。无纯核／renderer／宿主／第三方产品写集。 |
+| 下一步 | 根串行合完整批次，中央八CPU父／两包、正式构建及B最小一图三区实际新帧，原图Save0；限定验收另存。D041[精确需求](D041-NATIVE-VISIBILITY-REQUEST.md)待新事实，不作全局前置。 |
+| 禁做项 | 不Retire＋Clone复生／重抽seed／清未证carry，不猜emitter缩放，不改父alpha0隐藏门／原根次序／随机挑序政策／Near／depth／作者数据／pins／版本／GC；不扩声音／多层视觉EVTS。无race／全仓／大GPU／性能／新增保存矩阵，根128MiB、C／B16MiB，config／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | 出生FrameStart／delta0与附件复生重基是明确V3钟政策，不冒原机精确dt；无父tint／team／opacity已由427闭，unset不造默认队色。PREM-origin附件callback按实际实例来源过滤，同源ordinary旧政策保持；未提前宣称完整树已画。 |
+| 最近验证 | R95实现待验，owner仅静态与格式／环境实录，不预填CPU或实际draw；现core／renderer接口沿源审足够。[R94](ACCEPTANCE-R94-SPN-SEQUENCE.md)产品96ed／CPU b1d及五图、清理保持原来源，正式PID324264保留，Save0。 |
 
 ## 本次维护更正记录
 

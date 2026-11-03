@@ -2,7 +2,6 @@ package app
 
 import (
 	"errors"
-	"math"
 	"sort"
 	"unsafe"
 
@@ -31,6 +30,7 @@ type premSlot struct {
 	model    effectModel
 	anchor   playbackAnchor
 	time     mdx.ClassicTime
+	born     bool
 }
 
 type premEmitter struct {
@@ -63,6 +63,7 @@ type premFrame struct {
 	globalRev  uint64
 	clock      map[playbackAsset]playbackDefinition
 	poseSerial uint64
+	effects    *eventFrame
 }
 
 func (f *premFrame) abort() {
@@ -143,8 +144,9 @@ func (d *effectDocument) hasPREM() bool {
 
 // 只在旧普通／岸浪／附件发布之后追加；父本事件真实姿态逐槽采样，不改既有发布或RNG次序。
 // 失败时自行Abort随机事务；成功返回的候选由调用者在唯一接纳点commit或abort。
-func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, derived []render.DerivedModelFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (frame *premFrame, err error) {
-	frame = &premFrame{derived: derived, nextModel: r.nextModel, random: r.random, frameMS: int32(absolute), timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, poseSerial: stamp.PosePublishSerial}
+func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, objects map[render.ObjectID]effectModel, chunks map[uint32][]effectModel, attachments map[attachmentKey]attachmentInstance, effects *eventFrame, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (frame *premFrame, err error) {
+	frame = &premFrame{derived: effects.derived, nextModel: r.nextModel, random: r.random, frameMS: int32(absolute), timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, poseSerial: stamp.PosePublishSerial, effects: effects}
+	effects.prem = frame
 	if !d.hasPREM() {
 		return frame, nil
 	}
@@ -157,8 +159,8 @@ func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, ob
 	for _, e := range d.prem {
 		frame.live += uint64(len(e.live))
 	}
-	drawnRoots := make(map[uint64]bool, len(derived))
-	for _, m := range derived {
+	drawnRoots := make(map[uint64]bool, len(frame.derived))
+	for _, m := range frame.derived {
 		drawnRoots[m.ModelInstanceID] = true
 	}
 	for _, id := range orderedEffectObjects(objects) {
@@ -176,6 +178,9 @@ func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, ob
 	}
 	for _, key := range orderedAttachmentKeys(attachments) {
 		instance := attachments[key]
+		if instance.prem {
+			continue
+		}
 		if err = frame.visit(d, false, render.ObjectID{}, instance.model, instance.drawn, instance.appearance); err != nil {
 			return frame, err
 		}
@@ -184,7 +189,7 @@ func (r *ProcessRuntime) preparePREM(d *effectDocument, clock *playbackClock, ob
 }
 
 // 既有父先行，SPN在本帧pose完成后续入同候选；旧池只从已接纳d.prem按父身份取回。
-func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.ObjectID, parent effectModel, visible bool, appearance render.ModelAppearance) error {
+func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.ObjectID, parent effectModel, visible bool, appearance render.ModelAppearance, reborn ...bool) error {
 	asset := d.assets[parent.asset]
 	if asset.PREM == nil || len(asset.PREMModels) == 0 {
 		return nil
@@ -202,6 +207,9 @@ func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.Object
 			if old, ok := d.prem[key]; ok {
 				old.drawn = false
 				f.emitters[key] = old
+				for _, slot := range old.slots {
+					f.retainModel(d, slot.model)
+				}
 			}
 		}
 		return nil
@@ -212,6 +220,9 @@ func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.Object
 	}
 	for _, binding := range asset.PREMModels {
 		key.ordinal = binding.SourceOrdinal
+		if _, visited := f.emitters[key]; visited {
+			continue
+		}
 		if int(binding.SourceOrdinal) >= len(samples) || samples[binding.SourceOrdinal].Ordinal != binding.SourceOrdinal {
 			return errors.New("PREM源ordinal与采样目录不符")
 		}
@@ -228,26 +239,33 @@ func (f *premFrame) visit(d *effectDocument, ordinary bool, object render.Object
 			}
 			e = premEmitter{child: child}
 		}
-		if err = f.tick(d, &e, samples[binding.SourceOrdinal], appearance); err != nil {
-			return err
+		if len(reborn) != 0 && reborn[0] {
+			// 父槽复生只重基其已有树；旧池、剩余寿命与随机状态不重置。
+			e.previousMS, e.started = f.frameMS, true
+			for n := range e.slots {
+				slot := &e.slots[n]
+				slot.anchor.timeline, slot.born = f.timeline, true
+				slot.model.first, slot.model.nodeF, slot.model.scalarF, slot.model.pre2VisibilityF, slot.model.ribbonAnchored = true, false, false, false, false
+			}
 		}
 		e.drawn = visible && appearance.Opacity != 0
-		if e.drawn {
-			for _, index := range e.live {
-				slot := &e.slots[index]
-				m := slot.model
-				f.derived = append(f.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: m.appearance, Time: slot.time, DrawOrdinal: uint32(len(f.derived)), ScalarResult: m.scalarResult, NodePose: m.nodeResult})
-				f.drawn++
+		if err = f.tick(d, &e, samples[binding.SourceOrdinal]); err != nil {
+			return err
+		}
+		for _, slot := range e.slots {
+			if slot.particle.Life <= 0 {
+				f.retainModel(d, slot.model)
 			}
 		}
 		f.emitters[key] = e
 	}
+	f.derived = f.effects.derived
 	return nil
 }
 
 // 对位原1991A0：容量→发射门内累加与LIFO出生→活跃循环（寿命、物理、子实例）→swap-with-last。
 // 槽位按需物化：未出生的容量不建子实例，复用顺序仍先取空闲栈顶。
-func (f *premFrame) tick(d *effectDocument, e *premEmitter, s mdx.PREMSample, appearance render.ModelAppearance) error {
+func (f *premFrame) tick(d *effectDocument, e *premEmitter, s mdx.PREMSample) error {
 	dt := mdx.PRE2PublishDelta(f.frameMS, e.previousMS, !e.started, f.frozen)
 	e.previousMS, e.started = f.frameMS, true
 	if !(dt > 0) {
@@ -273,7 +291,6 @@ func (f *premFrame) tick(d *effectDocument, e *premEmitter, s mdx.PREMSample, ap
 				e.free = e.free[:n-1]
 			} else if uint64(len(e.slots)) < e.capacity {
 				index = uint32(len(e.slots))
-				e.slots = append(e.slots, premSlot{})
 			} else {
 				// 原池满：累加器保留，待槽释放后再发。
 				break
@@ -291,7 +308,7 @@ func (f *premFrame) tick(d *effectDocument, e *premEmitter, s mdx.PREMSample, ap
 		slot.particle.Life = float32(slot.particle.Life - dt)
 		if slot.particle.Life > 0 {
 			mdx.PREMStep(&slot.particle, s.Gravity, dt)
-			if err := f.prepareChild(d, slot, appearance); err != nil {
+			if err := f.prepareChild(d, slot, e.drawn); err != nil {
 				return err
 			}
 			continue
@@ -307,18 +324,52 @@ func (f *premFrame) tick(d *effectDocument, e *premEmitter, s mdx.PREMSample, ap
 }
 
 func (f *premFrame) spawn(d *effectDocument, e *premEmitter, index uint32, s mdx.PREMSample, dt float32) error {
-	slot := &e.slots[index]
 	particle, err := mdx.PREMSpawn(s, dt, f.unit)
 	if err != nil {
 		return err
 	}
+	slot := premSlot{}
+	if int(index) < len(e.slots) {
+		slot = e.slots[index]
+	}
 	slot.particle = particle
 	if slot.model.key.ModelInstanceID == 0 {
-		if f.nextModel == math.MaxUint64 {
-			return errors.New("模型运行ID已用尽")
+		asset, err := d.modelAsset(e.child)
+		if err != nil {
+			return err
 		}
-		f.nextModel++
-		slot.model = effectModel{key: mdx.PRE2ModelKey{DocID: d.docID, ModelInstanceID: f.nextModel, Generation: 1}, asset: e.child, first: true, sequence: -1}
+		assets, release, err := f.effects.r.attachmentConstructionAssets(d, []render.ModelAsset{asset})
+		if err != nil {
+			return err
+		}
+		defer release()
+		if err = f.effects.quoteBirth(assets, true); err != nil {
+			return err
+		}
+		if f.effects.directory == nil {
+			f.effects.directory = clonePrototypes(f.effects.r.prototypes)
+		}
+		world := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, particle.Position[0], particle.Position[1], particle.Position[2], 1}
+		slot.model, err = f.effects.r.construct(f.effects.system, f.effects.directory, &f.effects.nextPrototype, &f.nextModel, d.docID, 1, asset, world, f.tx)
+		if err != nil {
+			return err
+		}
+		f.effects.birthModels = append(f.effects.birthModels, slot.model)
+		if slot.model.definition != nil || slot.model.ribbon != nil {
+			f.effects.bindings[slot.model.key.ModelInstanceID] = effectBinding{slot.model.asset, slot.model.key.Generation, slot.model.definition}
+		}
+		if len(asset.AttachmentModels) != 0 {
+			frame := f.effects.attachmentFrame()
+			if err = f.effects.r.appendAttachmentTree(f.effects.system, f.effects.directory, &f.effects.nextPrototype, &f.nextModel, d, frame.instances, derivedAttachmentParent(slot.model), slot.model, f.tx, true); err != nil {
+				return err
+			}
+		}
+		if err = f.effects.refreshFrozenReserve(); err != nil {
+			return err
+		}
+		if err = f.effects.narrowBudget(0, 0, nil); err != nil {
+			return err
+		}
 	}
 	metadata, ok := f.clock[e.child]
 	if !ok {
@@ -328,25 +379,115 @@ func (f *premFrame) spawn(d *effectDocument, e *premEmitter, index uint32, s mdx
 	if err != nil {
 		return err
 	}
-	// 复用槽换新序列与锚点；旧hint/carry不跨出生续接。
+	// 复用原实例只换序列与锚点；不重构、重抽seed或清FX池／ring。
 	slot.model.sequence, slot.model.sequenceStart = sequence, start
-	slot.model.nodeF, slot.model.scalarF = false, false
+	slot.model.first, slot.model.nodeF, slot.model.scalarF, slot.model.pre2VisibilityF, slot.model.ribbonAnchored = true, false, false, false, false
 	slot.anchor = playbackAnchor{asset: e.child, sequence: sequence, frame: start, timeline: f.timeline}
+	slot.born = true
+	if int(index) == len(e.slots) {
+		e.slots = append(e.slots, slot)
+	} else {
+		e.slots[index] = slot
+	}
 	return nil
 }
 
+// 死槽／未pose父保住完整物化树，但不推进其钟、池或callback。
+func (f *premFrame) retainModel(d *effectDocument, root effectModel) {
+	if root.key.ModelInstanceID == 0 {
+		return
+	}
+	asset := d.assets[root.asset]
+	for _, binding := range asset.PREMModels {
+		key := premKey{model: root.key.ModelInstanceID, generation: root.key.Generation, ordinal: binding.SourceOrdinal}
+		if _, visited := f.emitters[key]; visited {
+			continue
+		}
+		if e, ok := d.prem[key]; ok {
+			e.drawn = false
+			f.emitters[key] = e
+			for _, slot := range e.slots {
+				f.retainModel(d, slot.model)
+			}
+		}
+	}
+	if len(asset.AttachmentModels) == 0 {
+		return
+	}
+	frame := f.effects.attachmentFrame()
+	for _, binding := range asset.AttachmentModels {
+		key := attachmentKey{derivedAttachmentParent(root), binding.SourceOrdinal}
+		instance, ok := frame.instances[key]
+		if !ok {
+			instance, ok = d.attachments[key]
+		}
+		if !ok {
+			continue
+		}
+		instance.prem, instance.drawn = true, false
+		frame.instances[key] = instance
+		f.retainModel(d, instance.model)
+	}
+}
+
+// 只有父池真正退出候选才退其物化模型；死活转换不退休，也不换代。
+func (d *effectDocument) finishPREM(system *mdx.PRE2System, next map[premKey]premEmitter) error {
+	if len(d.prem) == 0 {
+		return nil
+	}
+	retained := make(map[mdx.PRE2ModelKey]bool)
+	for _, e := range next {
+		for _, slot := range e.slots {
+			retained[slot.model.key] = true
+		}
+	}
+	return d.visitPREMModels(false, func(m effectModel) error {
+		if m.definition != nil && !retained[m.key] {
+			return system.RetireInstance(m.key)
+		}
+		return nil
+	})
+}
+
+func premRibbonModels(emitters map[premKey]premEmitter) []effectModel {
+	var models []effectModel
+	for _, key := range orderedPREMKeys(emitters) {
+		e := emitters[key]
+		if !e.drawn {
+			continue
+		}
+		for _, index := range e.live {
+			m := e.slots[index].model
+			if m.ribbon != nil && m.publication != nil && m.publication.Info().PosePublished {
+				models = append(models, m)
+			}
+		}
+	}
+	return models
+}
+
 // 子实例世界=T(粒子位置)·S(1)，无自身朝向；独立钟沿出生锚，节点／标量各Prepare一次。
-func (f *premFrame) prepareChild(d *effectDocument, slot *premSlot, appearance render.ModelAppearance) error {
+func (f *premFrame) prepareChild(d *effectDocument, slot *premSlot, visible bool) error {
 	m := &slot.model
 	m.world = [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, slot.particle.Position[0], slot.particle.Position[1], slot.particle.Position[2], 1}
-	appearance.EffectiveScale = [3]float32{1, 1, 1}
-	if appearance.Opacity != m.appearance.Opacity {
-		m.scalarF = false
-	}
+	appearance := render.ModelAppearance{DefinitionRGB: [3]byte{255, 255, 255}, Opacity: 255, EffectiveScale: [3]float32{1, 1, 1}}
 	m.appearance = appearance
+	if err := f.effects.quotePREMPose(*m); err != nil {
+		return err
+	}
 	modelTime, err := resolveAnchor(slot.anchor, f.clock[m.asset], f.timeline, f.global)
 	if err != nil {
 		return err
+	}
+	if m.ribbon != nil {
+		increment := f.effects.plan.waterIncrement
+		if slot.born {
+			increment = 0
+		}
+		if err = f.effects.plan.publish(m, f.camera, true, increment); err != nil {
+			return err
+		}
+		modelTime = m.publication.ClassicInput(255).Time
 	}
 	if err = d.prepareDerivedNodes(m, modelTime, f.stamp, f.camera, f.globalRev); err != nil {
 		return err
@@ -354,7 +495,32 @@ func (f *premFrame) prepareChild(d *effectDocument, slot *premSlot, appearance r
 	if err = d.prepareDerivedScalar(m, modelTime, f.poseSerial, appearance.Opacity); err != nil {
 		return err
 	}
+	m.currentMS = int32(f.effects.absolute)
+	if m.ribbon == nil {
+		if err = publishEffectModel(f.effects.system, m, d.assets[m.asset], modelTime, f.camera, f.frozen); err != nil {
+			return err
+		}
+	}
 	slot.time = modelTime
+	if visible {
+		f.effects.derived = append(f.effects.derived, render.DerivedModelFrame{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation, Asset: m.asset.key, SourceKey: m.asset.source, World: war3ModelWorld(m.world), Appearance: appearance, Time: modelTime, DrawOrdinal: uint32(len(f.effects.derived)), Publication: m.publication, ScalarResult: m.scalarResult, NodePose: m.nodeResult})
+		f.drawn++
+		if m.definition != nil {
+			f.effects.drawModels = append(f.effects.drawModels, render.PRE2ModelIdentity{ModelInstanceID: m.key.ModelInstanceID, Generation: m.key.Generation})
+		}
+	}
+	if m.definition != nil || m.ribbon != nil {
+		f.effects.bindings[m.key.ModelInstanceID] = effectBinding{m.asset, m.key.Generation, m.definition}
+	}
+	f.derived = f.effects.derived
+	if err = f.visit(d, false, render.ObjectID{}, *m, visible, appearance, slot.born); err != nil {
+		return err
+	}
+	if err = f.effects.prepareModelAttachments(*m, visible, slot.born, true); err != nil {
+		return err
+	}
+	slot.born = false
+	f.derived = f.effects.derived
 	return nil
 }
 
@@ -372,32 +538,48 @@ func orderedPREMKeys(emitters map[premKey]premEmitter) []premKey {
 	return keys
 }
 
-// 重送只换已接纳pose的帧头；不重积分、不抽随机、不改池。
-func (d *effectDocument) reframePREM(stamp mdx.RibbonFrameStamp, nodes map[uint64]*mdx.NodePoseResult) error {
+// 重送只COW活树的帧头；不重积分、不抽随机，死槽正文仍保原根。
+func (d *effectDocument) reframePREM(plan *ribbonFrameContext, camera mdx.ClassicCamera, stamp mdx.RibbonFrameStamp, nodes map[uint64]*mdx.NodePoseResult, publications map[uint64]*mdx.ModelPublication) (map[premKey]premEmitter, error) {
+	if len(d.prem) == 0 {
+		return nil, nil
+	}
+	next := make(map[premKey]premEmitter, len(d.prem))
 	for _, key := range orderedPREMKeys(d.prem) {
 		e := d.prem[key]
+		next[key] = e
 		if !e.drawn {
 			continue
 		}
+		e.slots = append([]premSlot(nil), e.slots...)
 		for _, index := range e.live {
-			m := e.slots[index].model
-			if m.nodeResult == nil {
-				continue
+			m := &e.slots[index].model
+			if m.ribbon != nil {
+				if err := plan.publish(m, camera, false); err != nil {
+					return nil, err
+				}
+				m.nodeResult = m.publication.NodePose()
+			} else if m.nodeResult != nil {
+				var err error
+				m.nodeResult, err = m.nodeResult.Reframe(stamp)
+				if err != nil {
+					return nil, err
+				}
 			}
-			result, err := m.nodeResult.Reframe(stamp)
-			if err != nil {
-				return err
-			}
-			nodes[m.key.ModelInstanceID] = result
+			nodes[m.key.ModelInstanceID] = m.nodeResult
+			publications[m.key.ModelInstanceID] = m.publication
 		}
+		next[key] = e
 	}
-	return nil
+	return next, nil
 }
 
 func (d *effectDocument) premMetadataParts() []terrainMemoryPart {
 	parts := []terrainMemoryPart{{uint64(len(d.prem)), uint64(unsafe.Sizeof(premKey{})) + uint64(unsafe.Sizeof(premEmitter{})) + 128}}
 	for _, e := range d.prem {
 		parts = append(parts, terrainMemoryPart{uint64(cap(e.slots)), uint64(unsafe.Sizeof(premSlot{}))}, terrainMemoryPart{uint64(cap(e.live) + cap(e.free)), 4})
+		for _, slot := range e.slots {
+			parts = append(parts, terrainMemoryPart{uint64(cap(slot.model.deltas)), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
+		}
 	}
 	return parts
 }
