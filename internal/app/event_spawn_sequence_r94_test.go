@@ -56,7 +56,7 @@ PivotPoints 2 { {0,0,0},{0,0,0}, }`, 1)
 		child.PRE2Textures = []render.PRE2TextureBinding{{SourceOrdinal: 0, Binding: binding}}
 	}
 	if c.Ribbon != nil {
-		child.RibbonVisibilityDomain, child.RibbonScalarDomain, child.RibbonTextureSlotDomain = mdx.RIBBVisibilityGame, mdx.RIBBScalarGame, mdx.RibbonTextureSlotGame
+		child.RibbonVisibilityDomain, child.RibbonScalarDomain, child.RibbonTextureSlotDomain = mdx.RIBBVisibilityGame, mdx.RIBBScalarGame, mdx.RIBBTextureSlotGame
 		for n := uint32(0); n < 3; n++ {
 			child.RibbonTextures = append(child.RibbonTextures, render.RibbonTextureBinding{SourceOrdinal: n, LayerOrdinal: 0, Binding: binding})
 		}
