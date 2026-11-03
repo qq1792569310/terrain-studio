@@ -13,7 +13,7 @@ import (
 )
 
 func TestR86axStaticNodePublication(t *testing.T) {
-	// 一节点无TRS／GLBS的公开MDL，仍保真实GEOS与Scalar消费者，不手造节点结果。
+	// GEOA两键保原HANIM，一节点仍无TRS／GLBS；真实GEOS与Scalar消费者不手造节点结果。
 	const source = `Version { FormatVersion 800, }
 Sequences 1 { Anim "Stand" { Interval {0,2000}, } }
 Textures 1 { Bitmap { Image "native.blp", } }
@@ -22,7 +22,7 @@ Bone "root" { ObjectId 0, GeosetId Multiple, GeosetAnimId None, }
 Geoset { Vertices 3 { {0,0,0},{32,0,0},{0,32,0}, } Normals 3 { {0,0,1},{0,0,1},{0,0,1}, }
 TVertices 3 { {0,0},{1,0},{0,1}, } VertexGroup {0,0,0,} Faces 1 3 { Triangles { {0,1,2}, } }
 Groups 1 1 { Matrices {0}, } MaterialID 0, }
-GeosetAnim { static Alpha 0.5, GeosetId 0, }
+GeosetAnim { Alpha 2 { Linear, 0:0.5, 2000:1, } GeosetId 0, }
 PivotPoints 1 { {0,0,0}, }`
 	encoded, err := mdx.CompileMDL([]byte(source))
 	if err != nil {
