@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R112 PRE2页映射流存储合同
+
+[R112计划](R112-PRE2-STREAM-PLAN.md)仅将PRE2页的GPU几何消费改为HostVisible＋PerFlight SceneBuffer／SceneUpload及binding9 vertex pulling；每unique vertex按Position3／UV2／Color4的9个raw word与原WORD解析索引保位型，空Geometry direct run保原triangle／顺序。112B push仅复用state.w，原arena／quad数学／hash／材质／光照／clock不改，weather继续旧标准顶点shader／SPV；无公共API／FW变化。
+
+每页独立stream Ref和CPU Source；Source直到原CPU lease归还保持不可变，页仍须released＋finished双门才重写，PerFlight不替代同primary不同token的正文隔离。固定完整cap上传／尾清零，内容版本不能以sample／token代替；新Ref／range纳binding身份，增长／resize／失败／Close沿原owner与旧flight退休，零quad不提交旧draw但不强退busy页。
+
+真实MaxStorageBufferRange分块保全部triangle及原序；容量按cap(Source)＋FW shadow cap＋SceneMaxFramesInFlight×GPU buffer cap纳held／恢复辅助账与旧＋新增长峰值，物理映像懒建也不减已知份数，仅driver头／对齐／驻留另列。一次核峰值后分配，无二次预算回退；不承逻辑payload即RSS／VRAM，不预报收益。实施及验证只见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R111 成功呈现FPS度量合同
 
 [R111计划](R111-RENDER-FPS-PLAN.md)仅在`render.Status`增加`RenderFPS float64`、`PresentedFrames uint64`，现状态读口／GUI复用，不加API路由或FW字段。成功SceneFramePresented且SceneError=nil、含本renderer.sceneID真实包时，每宿主回调累计一次；同回调多packet只1，同token／姿态真实重呈现继续计。失败、无scene／异Scene、关闭后不计；与原progress／lease／回执循环独立，非pose／token／GPU完成／scanout计数。
