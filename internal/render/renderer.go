@@ -74,9 +74,13 @@ type Renderer struct {
 	sampleBoundary uint64
 	modelPages     []*modelPacketPage
 	modelLeases    map[uint64]*modelPageLease
-	terrainDesired cliff.Key
-	terrainCamera  cliff.ScheduleCamera
-	terrainCycle   uint64
+	// 仅owner同步Capture使用的CPU工作区，不挂到page、draw或旧packet。
+	nativeExecutionScratch []modelExecutable
+	pre2VertexScratch      []rendering.Vertex
+	pre2IndexScratch       []uint32
+	terrainDesired         cliff.Key
+	terrainCamera          cliff.ScheduleCamera
+	terrainCycle           uint64
 }
 
 // New/Open/Apply/SetView/Close 只由 GPU 宿主 owner 线程调用。
@@ -941,5 +945,8 @@ func (r *Renderer) Close() error {
 	r.modelFrame = nil
 	r.modelSnapshots = nil
 	r.target = nil
+	r.nativeExecutionScratch = nil
+	r.pre2VertexScratch = nil
+	r.pre2IndexScratch = nil
 	return err
 }

@@ -328,7 +328,11 @@ func sharedLayerInputs(g *sampledGeoset) bool {
 	return true
 }
 func nativeExecutables(f *classicFrame) []modelExecutable {
-	var out []modelExecutable
+	return nativeExecutablesInto(nil, f)
+}
+
+func nativeExecutablesInto(out []modelExecutable, f *classicFrame) []modelExecutable {
+	out = out[:0]
 	emit := func(g *sampledGeoset, index int, p classicPrimitiveGPU, shared bool, first int, state *[2]mdx.ClassicMatrix48) {
 		d := g.layers[index].draw
 		if shared {
@@ -353,30 +357,36 @@ func nativeExecutables(f *classicFrame) []modelExecutable {
 	}
 	whole := func(g *sampledGeoset, queue24 bool) {
 		state := [2]mdx.ClassicMatrix48{matrixIdentity48(), matrixIdentity48()}
-		var ids []int
+		first := -1
 		for i, l := range g.layers {
 			if l.visibility != 0 {
-				ids = append(ids, i)
+				first = i
+				break
 			}
 		}
-		if len(ids) == 0 {
+		if first < 0 {
 			return
 		}
 		draws := g.source.gpu.geosets[g.index].draws
 		if sharedLayerInputs(g) {
 			// 仅24B A390共享路径在AC00前拒最终alpha0；20B A4A0没有该门。
-			if queue24 && gameClassicMaterial(g.source.asset) && g.layers[ids[0]].draw.packed>>24 == 0 {
+			if queue24 && gameClassicMaterial(g.source.asset) && g.layers[first].draw.packed>>24 == 0 {
 				return
 			}
 			for _, p := range draws {
-				for _, i := range ids {
-					emit(g, i, p, true, ids[0], &state)
+				for i, l := range g.layers {
+					if l.visibility != 0 {
+						emit(g, i, p, true, first, &state)
+					}
 				}
 			}
 		} else {
-			for _, i := range ids {
+			for i, l := range g.layers {
+				if l.visibility == 0 {
+					continue
+				}
 				for _, p := range draws {
-					emit(g, i, p, false, ids[0], &state)
+					emit(g, i, p, false, first, &state)
 				}
 			}
 		}
@@ -421,7 +431,10 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 	if err := r.prepareRibbonPage(page, f); err != nil {
 		return nil, err
 	}
-	draws := nativeExecutables(f)
+	draws := nativeExecutablesInto(r.nativeExecutionScratch, f)
+	r.nativeExecutionScratch = draws[:0]
+	// 参数冻结cull前完整范围；所有出口都清引用，不能只清后来压缩的可见前缀。
+	defer func(all []modelExecutable) { clear(all) }(draws)
 	limit := r.modelStorageLimit()
 	// 使用该帧冻结的视图投影，只在实际提交主网格时剔除屏外盒。
 	var vp [16]float32

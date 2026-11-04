@@ -56,7 +56,21 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 	if reuse {
 		newBytes = 0
 	}
-	if held := r.pre2HeldBytes(); held > pre2PayloadByteLimit || newBytes > pre2PayloadByteLimit-held {
+	var growBytes uint64
+	if !reuse {
+		if cap(r.pre2VertexScratch) < vertexCount {
+			growBytes = uint64(vertexCount) * uint64(unsafe.Sizeof(rendering.Vertex{}))
+		}
+		if cap(r.pre2IndexScratch) < indexCount {
+			bytes := uint64(indexCount) * 4
+			if growBytes > pre2PayloadByteLimit-bytes {
+				return ErrCaptureLimit
+			}
+			growBytes += bytes
+		}
+	}
+	// 旧cap已在held；增长时新数组全量与新FW副本同时计峰值，不只计容量差。
+	if held := r.pre2HeldBytes(); held > pre2PayloadByteLimit || newBytes > pre2PayloadByteLimit-held || growBytes > pre2PayloadByteLimit-held-newBytes {
 		return fmt.Errorf("%w：PRE2旧flight与完整GPU资源峰值", ErrUnsupported)
 	}
 	if page.pre2Geometry == nil {
@@ -94,8 +108,14 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 		return nil
 	}
 	// 按已冻结q24顺序拼接；不受map遍历顺序影响。
-	vertices := make([]rendering.Vertex, 0, vertexCount)
-	indices := make([]uint32, 0, indexCount)
+	if cap(r.pre2VertexScratch) < vertexCount {
+		r.pre2VertexScratch = make([]rendering.Vertex, 0, vertexCount)
+	}
+	if cap(r.pre2IndexScratch) < indexCount {
+		r.pre2IndexScratch = make([]uint32, 0, indexCount)
+	}
+	vertices := r.pre2VertexScratch[:0]
+	indices := r.pre2IndexScratch[:0]
 	firsts := make([]uint32, len(order))
 	for i, d := range order {
 		base := uint32(len(vertices))
@@ -105,6 +125,7 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 			indices = append(indices, base+at)
 		}
 	}
+	// FW冷登记同步复制正文；返回后工作区可再写，旧packet只持独立资源Ref。
 	ref, err := r.resources.CreateGeometry(fmt.Sprintf("v3/pre2-page/%x", order[0].hash), vertices, indices)
 	if err != nil {
 		return err
