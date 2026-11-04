@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R104限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)已收口：ObjectCell／renderer工作区与既有根缓存等价优化、定向CPU／实际GPU／诊断与正式图完成限定检查点。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R106地形局部灯1024格首查询计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)根已审定、B完整源已冻，四父CPU限定通过；候选构建／实际图待完成，产品接纳未定。R104已限定验收，R105水后置负结果已存；渲染错误与覆盖优先，整体目标继续。 |
 | 版本 | 0.17.52，actualsourceaa6fcb6195981facbe4d4c6844116ce4006ac86d，readytrue／exit0／22614016B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328640／base保留，6146摆放／sample12>11／error空／paused=false／Save0，一正式图根亲看；维护HEAD不替代EXE。 |
-| 阶段 | A只替ObjectCell三式且保f32落点／magic短字；B单renderer三CPU工作区、PRE2实际cap／增长峰值与Close清退；C仅无根纯信用放还保原cache、带根失败／真实根退出照失效。Scalar、quad正文／hash、FW副本／旧flight、预算／公共合同均保持。 |
-| 基线提交 | baseline fbe83a3＋诊断overlay；A/C CPU四父与ObjectCell基准保4c97来源，render六父／GPU／candidate诊断／正式build为aa。test-only1083补Key2，产品未变；不把并集或维护HEAD冒全部同源首遍。 |
-| 允许的未提交改动 | 本次仅新R104验收报告＋施工表顶部／索引两docs；已封计划／IFC／D-01／产品及旧报告／gold不动。根用户未提交ANALYSIS-D041分析独立保留，不入R104，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | docs/ACCEPTANCE-R104-FRAME-WORKSPACE.md与docs/CONSTRUCTION-PLAN.md；独立说明性维护，不Go／运行或重建EXE。 |
-| 下一步 | 根合本维护后即时处理当前WT；优先D041水后置只读对照，静态资料存在域冲突，不能直接断言Game水序错，不隐藏对象／改作者抹差异。性能只穿插，不恢复独立大矩阵。 |
-| 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
-| 待证假设 | 仅各一次约10s诊断：分配−19.6%／每pose−31.6%、GC29→22；Token推进率＋19.2%不是FPS。Heap瞬时未下降，较晚RSS不可作严格净省，四步单样本不冒p95或全面编辑性能；D041未修。 |
-| 最近验证 | [根汇总](../tmp/r104-frame-profile-20261104/verification-summary-r0.json)：CPU并集十父28子38PASS／0FAIL／SKIP，真实GPU三图＋formal一图根亲看。fixture Key0与脚本范围／摘要路径纠错按实留；旧三PID／三个自有base已停清，十三新GoWork一次NoForce全清，四实现WT已移除；新328640／base保留，本WT待根合后清。 |
+| 阶段 | B三Go完整fa508be与C四文档保存第一待验检查点；候选以cells替换chunk排名cache，words／rows仍逐chunk，choose／八槽／DNC／模型FX锚不改。根主线尚未接纳R106产品，CPU通过不替代实际图门。 |
+| 基线提交 | 源审c7aa8b93c8069c3dad61021d782c94aafbe58390，B完整三Go fa508be9048ba632130c22dcc4510451e62c0cce；本次CPU为主仓c7aa＋对应三Go overlay。正式产品仍aa6fcb6，R104原证保源；R105为临时overlay，不挂正式EXE。 |
+| 允许的未提交改动 | C仅新R106计划、施工表顶部／索引及过时整类缺口、INTERFACES／D-01局部灯现合同四docs；历史验收／已封计划／gold及用户ANALYSIS文档保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | C四docs见[R106计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)；B已获授local_light.go、新local_light_r106_test.go、local_light_r89d_test.go三Go。未授当前C产品／Go。 |
+| 下一步 | 根完成候选构建、Dalaran dome午夜fogoff同机位before／after实际图，有改善且无明显恶化才接纳，图不佳则不合产品；再核原刷刷刷同机位正常PNG／Save0，不新增synthetic GPU台架。 |
+| 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，旧6残留／暂停wt／nul保持；不跑race／整仓／性能／存盘冷开／旧大GPU矩阵。 |
+| 待证假设 | 1024格首查询可减少格内512chunk换灯接缝，实际改善尚未验；原生全共享collector／首query次序与灯池stamp未完整复刻，模型／FX锚不扩。D041仍未定因，不改cull／作者或隐藏对象。 |
+| 最近验证 | [R106 CPU](../tmp/r106-terrain-light-cell-20261104/cpu-result-r0.json)四完整父16子20PASS／0FAIL／0SKIP／exit0，仅限定CPU；[before](../tmp/r106-terrain-light-cell-20261104/visual-before-r0.json)为aa旧源／1298摆放、根亲看，候选实际图未验。R104原证与[R105负结果](../tmp/r105-water-order-20261104/verification-summary-r0.json)保持，D041未修。 |
 
 ## 本次维护更正记录
 
@@ -69,7 +69,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。R75只读单位／物品与R76明确Game骨0 WORLD政策均已限定通过；后继先审附件合同／范围，PREM、附件／可视事件、一般局部灯与type0对象影子仍未实现，不把E1—E3精细缺证作整体绘制前置。预置死亡外观按实际源核，不从Life0或三条LOSBlocker推出漏画，不升级完整死亡状态机；已有天气／雾／显式DNC不重列缺失。桥面承载／自动日时另域，完整覆盖与视觉未完成、KKWE未启动，地形编辑及验收继续HTTP／MCP。
+当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。单位／物品、PREM、附件、视觉事件、局部灯及固定type0影子已有真实消费者与各轮限定验收；R92c–f、R95与R101已补生成子源／纯provider／ownFX与受光，不按旧整类缺失重开。剩余按具名factory／组合和来源核定：PREM自身视觉回调／多层SPN未自动扩，动态投影、桥面承载／自动日时另域；预置死亡不从Life0或三条LOSBlocker推漏画。完整覆盖与视觉仍未完成、KKWE未启动，地形编辑及验收继续HTTP／MCP。
 
 ## 阶段施工与提交节奏
 
@@ -106,13 +106,15 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 模型与完整场景 | 动态主网格、PRE2／RIBB、时钟／暖恢复及R74／R75已有；R76明确Game骨0 WORLD政策与作者／暖Save冷开限定通过。后继附件先审合同／范围；PREM、附件／可视事件、一般局部灯、type0影子及未覆盖factory仍分域。预置死亡按源核，三条YTlb是无Death的LOSBlocker，Life0不证漏画，不要求完整死亡状态机 |
-| 环境与显示 | R71显式有序天气、R67／R68完整雾及R73显式小时／独立global的DNC两槽已验，非仍仅固定12h／FogNone。自动脚本／世界日时producer、一般局部灯、单位／物品type0及建筑影子、动态投影／显式bake、边界显示与运行形变另列实际范围 |
+| 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；[R92e](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)接SPN附件，[R95](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)接PREM自身GEOS／P2／RIBB／ATCH／嵌套PREM／LITE，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)接FX受光。剩余未覆盖factory／组合按实际输入另核；PREM视觉callback与多层SPN不据旧误读自动扩。预置死亡按源核，三条YTlb／Life0不证漏画，不要求完整死亡状态机 |
+| 环境与显示 | 天气／雾／显式DNC已有；模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅候选chunk族1024格首查询；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake、边界显示与运行形变仍按具体消费者分域 |
 | 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R106／2026-11-04：[地形灯格候选计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)与[A源审](../tmp/r106-terrain-light-cell-20261104/lanes/a-light-selection-r0.md)、[render旧审计复核](../tmp/r106-terrain-light-cell-20261104/lanes/b-render-review-r0.md)、[资源旧审计复核](../tmp/r106-terrain-light-cell-20261104/lanes/c-resource-review-r0.md)是源码层候选依据，不代表CPU或实际图验收。前置[R105水后置负结果](../tmp/r105-water-order-20261104/verification-summary-r0.json)未消除D041黑面、未改产品，不冒原生顺序或剔除证明。
 
 R104／2026-11-04：[帧工作区限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)，CPU并集十父28子38PASS（cliff/app四父4c97，render六父aa），实际GPU三图、正式actualaa原图一PNG通过。窗口分配／每pose下降仅各一次诊断，TokenHz非FPS、净驻留未证；原失败／脚本纠错保实际边界，PID328640／base保留，整体目标继续。
 

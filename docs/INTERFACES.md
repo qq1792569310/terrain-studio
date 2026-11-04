@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R106 chunk族局部灯格缓存合同
+
+[R106计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅将逐chunk排名cache替为`cells map[uint32]localLightSlots`。起始角点XY／盒高中值仍是首query原receiver；XZY只以X、Z各经`floor(f32(f32(512+axis)*0.0009765625))`取格，再将两轴uint16打入uint32完整键。同格首个真实chunk按原`choose`与`max(unit,terrain)`冻结八槽以内完整前缀，后续chunk共享；不按8191桶号混合不同格，高度不入键。
+
+Terrain／Unit各取自身`8-DNC方向灯数`，评分／稳定源序与4096灯保持；`words`／`rows`仍逐chunk追加16B行，保16384行、独立count、旧前缀及PerFlight。每Prepare新建`localLightFrame`刷新cache，旧packet／capture只用自身冻结输入；模型／FX所属实例锚不扩，未复刻全原生共享collector或灯池代数stamp，不称纯帧号。无新公共字段／shader／ABI／API／producer，实际阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R103 DNC两键PROFILE读侧合同
 
 [R103计划](R103-DNC-PROFILE-PLAN.md)只为`[Misc]ScaledAnimTime/DayHours`定义首token标量：公共INI单次遍历对这两键保首见，引号内逗号不拆、重复section不重置；显式空也是已存在的坏winner，不能用后声明修补。其它Misc键、其它section的旧冲突错误及TerrainZFog值链保持，不泛化整个Misc或全局放宽parseINI。

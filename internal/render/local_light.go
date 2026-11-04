@@ -36,8 +36,8 @@ type localLightFrame struct {
 	bytes         []byte
 	unit, terrain int
 	objects       map[*objectGPU]localLightSlots
-	// 按chunk缓存两域较大额度的选灯前缀，各接收者只取自己的额度。
-	chunks map[int]localLightSlots
+	// chunk族按1024格缓存首查询的较大额度前缀，各接收者只取自己的额度。
+	cells map[uint32]localLightSlots
 	// capture按首次使用序追加chunk灯序行；同帧只增不改，多次capture的上传前缀一致。
 	rows []byte
 	// 只缓存行地址，灯数由各接收者按本域DNC剩额独立组合。
@@ -49,7 +49,7 @@ func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame
 		return nil
 	}
 	lights := input[:min(len(input), localLightCapacity)]
-	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}, chunks: map[int]localLightSlots{}, words: map[int]uint32{}}
+	f := &localLightFrame{lights: lights, bytes: make([]byte, len(lights)*localLightRecordBytes), unit: max(0, localLightDeviceSlots-len(e.Unit.Directional)), terrain: max(0, localLightDeviceSlots-len(e.Terrain.Directional)), objects: map[*objectGPU]localLightSlots{}, cells: map[uint32]localLightSlots{}, words: map[int]uint32{}}
 	for i, l := range lights {
 		at := i * localLightRecordBytes
 		w := float32(0)
@@ -73,7 +73,7 @@ func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame
 }
 
 // 原0CC650：方向族优先；点光键=Intensity/(d²·q+d·l+1)+AmbientIntensity，方向光不衰减；
-// 同键保采样序。V3按接收者自身点求选，不复制1024格/8191桶缓存（只影响>8灯时的边缘取舍）。
+// 同键保采样序。chunk族在调用侧复用1024格首查询；模型仍按自身锚，不复制8191桶链。
 func (f *localLightFrame) choose(receiver [3]float32, budget int) localLightSlots {
 	var out localLightSlots
 	if f == nil || budget <= 0 {
@@ -213,21 +213,31 @@ func fxInverseView(view [16]float32) (inverse [16]float32) {
 // Game GxLights_ApplyForTerrainChunk经terrain_chunk_world_pos取chunk+0x38/+0x3C为XY、两高度平均为Z；
 // +0x38/+0x3C由terrain_chunk_init_rec取chunk覆盖区域起始角点corner[v19+a3·(W+1)]（batch01 #4），
 // 不是盒心（KKWE 0x5E5590取中心）。这里取4×4格chunk起始角点XY（XZY下盒的min X／min Z）、盒高中值；
-// 同chunk只按两域较大额度选一次，完整前缀也供水面取自己的Unit额度。
+// 同1024格只按首查询点和两域较大额度选一次，完整前缀也供水面取自己的Unit额度。
 func (r *Renderer) chunkLightCandidates(index int) localLightSlots {
 	if r.modelFrame == nil || r.modelFrame.lights == nil || index < 0 || index >= len(r.scene.chunks) {
 		return localLightSlots{}
 	}
 	f := r.modelFrame.lights
-	if s, ok := f.chunks[index]; ok {
+	box := r.scene.chunks[index].box
+	if !box.valid {
+		return localLightSlots{}
+	}
+	receiver := [3]float32{box.min[0], (box.min[1] + box.max[1]) / 2, box.min[2]}
+	cell := localLightCellKey(receiver)
+	if s, ok := f.cells[cell]; ok {
 		return s
 	}
-	var s localLightSlots
-	if box := r.scene.chunks[index].box; box.valid {
-		s = f.choose([3]float32{box.min[0], (box.min[1] + box.max[1]) / 2, box.min[2]}, max(f.unit, f.terrain))
-	}
-	f.chunks[index] = s
+	s := f.choose(receiver, max(f.unit, f.terrain))
+	f.cells[cell] = s
 	return s
+}
+
+// 原0CC650先两次f32再floor；完整packed格键参与查找，8191只属于原桶实现。
+func localLightCellKey(receiver [3]float32) uint32 {
+	x := int32(math.Floor(float64(float32(float32(512+receiver[0]) * 0.0009765625))))
+	z := int32(math.Floor(float64(float32(float32(512+receiver[2]) * 0.0009765625))))
+	return uint32(uint16(x)) | uint32(uint16(z))<<16
 }
 
 // 地表仍返回原Terrain前缀；清除值副本的超额位，不改共享候选或旧push正文。

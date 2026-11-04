@@ -243,7 +243,8 @@ func TestR97WaterLocalLightBudgetsAndFrozenRows(t *testing.T) {
 				for i := 0; i < quota.terrain; i++ {
 					packed[i>>1] |= uint32(i) << (16 * uint(i&1))
 				}
-				if got := r.chunkLightSlots(0); got != (localLightSlots{packed: packed, count: uint32(quota.terrain)}) || f.chunks[0].count != uint32(max(quota.terrain, quota.water)) {
+				cell := localLightCellKey([3]float32{r.scene.chunks[0].box.min[0], 0, r.scene.chunks[0].box.min[2]})
+				if got := r.chunkLightSlots(0); got != (localLightSlots{packed: packed, count: uint32(quota.terrain)}) || f.cells[cell].count != uint32(max(quota.terrain, quota.water)) {
 					t.Fatal("地表截断副本改了原packed或共享完整前缀", got, packed)
 				}
 				world := r.terrainLightWorld(0)
