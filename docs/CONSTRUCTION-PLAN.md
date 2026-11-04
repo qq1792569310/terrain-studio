@@ -6,17 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R108普通DOO声明盒计划](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定，A／B／C整批实施中；消费新11纠正09／10由部件门推入列的旧推断，集中CPU／正式图待办，未预填黑面消除。渲染错误与覆盖优先，整体目标继续。 |
-| 版本 | 0.17.52，最后正式actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af，readytrue／exit0／22615040B、两来源守卫true，FW7bcb／libs14ec固定。[PID331044已由根停止](../tmp/r107-pre2-storage-20261104/old-formal-stop-r0.json)，旧base尚保，当前无保活正式PID；旧R106证据不改挂，R108成功后另开formal。 |
-| 阶段 | 已审20件／七父预算，锁原始RootExtent、共同NodePose只读头getter与Object.DoodadVisibility；仅普通DOO自身GEOS／P2／RIBB按声明盒提交。不扩Derived／flatten灯／clock模拟、不硬隐藏路径或修min/max，验证未运行。 |
-| 基线提交 | R108源码基线d6f6cb7e74891b23b4904db73411e2d009134863；实际正式仍0f692。用户新11以[路径／size／mtime](../tmp/r108-doodad-visibility-20261104/evidence-intake-r0.json)绑定，不由研究HEAD独自担保；R107仅旧d6提案／baseline，不能作cull后优化收益。 |
-| 允许的未提交改动 | C仅classic_resources.go／import.go／新doodad_visibility_r108_test.go三Go及已审四docs，完整实现后一起保存待验检查点；旧验收／计划／gold及用户ANALYSIS文件保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | 已审A4Go／B9Go／C3Go＋四docs＝20件，精确见[R108计划](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)；三lane严格隔离，C app产品为0，R30旧指针／单槽／版本原断言保留。 |
-| 下一步 | 完整源合齐后根集中三包七完整CPU父；原刷刷刷冻结同机位与Dalaran午夜对照各一新PNG／Save0，核黑覆盖消除及正常声明／FX不大面积误剔。不新GPU框架；R108后再以新源接PRE2优化。 |
-| 禁做项 | C仅受改三Go一次完整22／off格式及actualgoenv；不编译／CPU／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理。根128MiB／owner16MiB，旧6残留／暂停wt／nul保持；不跑race／整仓／性能／存盘冷开／旧大GPU矩阵。 |
-| 待证假设 | 新11声明盒前置门已具静态链，当前Far30000四比较TTFT而非只看跨度；R108实际实现／图像未验。KKWE共享公式不冒新动态现场；无头保旧域、不复刻停tick／撤灯／全列表，R105水后置负结果保独立。 |
-| 最近验证 | [R106汇总](../tmp/r106-terrain-light-cell-20261104/verification-summary-r0.json)保来源；R108仅[A最终设计](../tmp/r108-doodad-visibility-20261104/lanes/a-native-design-r1.md)、[C输入追加](../tmp/r108-doodad-visibility-20261104/lanes/c-input-review-r1.md)及[B方案](../tmp/r108-doodad-visibility-20261104/lanes/b-render-proposal-r1.md)，无本轮CPU／build／实际PNG通过。331044已停、旧base尚保；R107 baseline322108及其base／GoWork／两WT已清，当前无formal。 |
-
+| 轮次 | R108声明盒候选未接纳；[MODL读序审查](REVIEW-R108-D041-MODL-ORDER.md)撤回新11把Radius当MinX而导出的D041反号拒绝结论。普通可见列表存在的静态事实保留，黑覆盖未修；渲染错误与覆盖优先，整体目标继续。 |
+| 版本 | 0.17.52，最后已接纳正式actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af，FW7bcb／libs14ec固定。72de候选构建通过但实际图仍黑；候选PID221320已精确EXE停止并清其60657685B自有base，[已恢复旧正式预览](../tmp/r108-doodad-visibility-20261104/accepted-preview-r0.json)：PID324812／6146摆放／Presented正常／error空／播放中／Save0，无新PNG，不改挂历史EXE来源。 |
+| 阶段 | [43cecb8回撤](../tmp/r108-doodad-visibility-20261104/rollback-r0.json)已将17Go恢复d6，产品差异为空；候选未接纳，不继续修夹具或跑产品。仅五docs收口，删除本批active接口／D-01小节，原计划47行主体与试验／失败原件冻结保留。 |
+| 基线提交 | 回撤43cecb839037bd9aa6a75e099c6d3acd47d08816，产品Go等于d6f6cb7e74891b23b4904db73411e2d009134863；候选完整源f162保codex/r108-doodad-unaccepted分支，8bbb测试修正只留候选，主线R30已还原。R107可按相同产品来源接续既有baseline，不冒跨源收益。 |
+| 允许的未提交改动 | C仅本批五docs：新读序审查、原R108计划末尾日期追加、施工表顶部／索引、接口与D-01仅删除R108 active小节。产品／测试／旧验收／用户ANALYSIS／外部11不改，config.json／原??nul／旧WT／六处残留保持。 |
+| 本批白名单 | docs/REVIEW-R108-D041-MODL-ORDER.md、R108-DOODAD-DECLARED-VISIBILITY-PLAN.md、CONSTRUCTION-PLAN.md、INTERFACES.md、RENDER-BEHAVIOR.md；不新建验收报告，不续修shadow夹具或追加产品范围。 |
+| 下一步 | 保存五docs事实检查点后，按具体渲染差异继续；已恢复0f正式原图预览。D041按具名新事实继续，不能把通用列表门当已证黑面修复；R107按产品同源身份接续，不为撤回候选重复无关测量。 |
+| 禁做项 | 本批不Go／gofmt／CPU／build／产品／HTTP／原机取证／config访问／hash／派生／清理；根128MiB／owner16MiB，原图Save0，旧WT／六处残留／nul不动。不跑race／整仓／大GPU／性能／保存冷开矩阵。 |
+| 待证假设 | [MODL原字节](../tmp/r108-doodad-visibility-20261104/modl-layout-r0.json)是正序Min／Max，不再保“D041反号被门拒”。可见列表静态规则与本场因果分开，D041仍未定因；R105水后置negative保独立，不恢复无证深度／隐藏修改。 |
+| 最近验证 | CPU r0 72de的A／B五完整父通过、C两父失败；r1 f162仅C旧R30父通过，新冷夹具仍因影子类型拒绝，未达七父全绿。[72de一PNG](../tmp/r108-doodad-visibility-20261104/visual-rejection-r0.json)黑面仍在，Dalaran未跑，构建两来源守卫true不代实际接纳；回撤后无新CPU／Dalaran／PNG；[汇总](../tmp/r108-doodad-visibility-20261104/verification-summary-r0.json)记录七新GoWork与已完成实现WT清理，本维护待合后清，旧六处残留不动。 |
 ## 本次维护更正记录
 
 2026-10-27：原规则把“提交前无未提交改动”与保留既有改动并列、同因失败默认归责harness、将假设排除出一切计划，并未区分多人产品轮次与纯评审／文档维护；六份现行入口还重复首CPU前旧状态。现改为暂存白名单与保存完整性检查、先定位失败责任层、允许具名调查／验证假设，并集中到顶部唯一状态表；多人产品分工与R25原批准范围保持。依据为用户本次授权、[本次范围原件](../tmp/rules-review-20261027-09a921d2/scope.json)、现有规则／脚本源码及上表验证回执。既有两文档修改已作为基础保留，六测试修复不入维护提交。
@@ -114,6 +113,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
+R108／2026-11-04：[MODL读序与候选撤回审查](REVIEW-R108-D041-MODL-ORDER.md)，1324B原模型实际Radius先于Min／Max，D041声明盒正序；72de原图一PNG仍黑，Dalaran未跑，分层CPU不冒七父全通过。43cecb8恢复17Go为d6，候选f162及失败原件保留；[原计划末尾更正](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)保形成时原文，非渲染修复验收。
 R106／2026-11-04：[地形局部灯格限定验收](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)，c7aa＋fa三Go overlay首遍四CPU父16子20PASS，候选c7aa＋fa产品overlay在Dalaran同机位实际图有改善且无明显恶化，根接纳；正式actual0f692原刷刷刷一PNG／Save0正常。产品Go等同候选，不冒CPU／候选在0f重跑；[计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)与旧源审冻结，D041及R105负结果独立保持，整体目标继续。
 
 R104／2026-11-04：[帧工作区限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)，CPU并集十父28子38PASS（cliff/app四父4c97，render六父aa），实际GPU三图、正式actualaa原图一PNG通过。窗口分配／每pose下降仅各一次诊断，TokenHz非FPS、净驻留未证；原失败／脚本纠错保实际边界，PID328640／base保留，整体目标继续。
