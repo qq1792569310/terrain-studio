@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R97 水面局部灯独立八槽限定验收](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)形成第二检查点；CPU／单GPU父／正式常规呈现均首轮通过，无失败／窄修／重跑。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R98 水面ObjectLUT消费恢复](R98-WATER-OBJECT-LUT-PLAN.md)十四件完整计划／合同已审定；当前仅保存计划检查点，待B完整实施与根集中验收，未产品／Go。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，正式actualsource0afce4620a56a6ed3a9a8ca33e09ff25eb38a69a，readytrue／exit0／22589952B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec不变。PID268352及只读base保留，paused=false、error空、原图Save0；维护HEAD不替代EXE。 |
-| 阶段 | 水面保Unit DNC、地表／崖坡Terrain，各按自身剩余八槽取同chunk一次max排名前缀；共享完整行／独立count、旧Terrain packed、多capture冻结与零额度边界通过限定CPU，实际GPU两图承两域6／7灯交换；正式原图仅承正常呈现。 |
-| 基线提交 | C计划8debb50由根FF至B，完整2619505合0afce462；CPU／GPU／正式构建及原图actualsource均0af，无后修复。旧R89d D1／报告按形成时事实冻结，不用本维护替换产品来源。 |
-| 允许的未提交改动 | 当前第二检查点仅新R97验收报告及本表顶部／索引两文档；计划／合同／旧报告冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | 原八件完整实现已合／已验，当前维护仅两文档。无shader／SPV／FW／producer／ABI／buffer用途变化；R04仅源审撤回产品修复前提，无产品或新增验证。 |
-| 下一步 | 继续具体渲染错误／可见消费者；M39未知不作全局前置，D041按既有异步需求等新事实，不新做PE／客户端取证，不以隐藏对象或作者／深度排序擦掉差异。R04不另加回滚或防御框架。 |
-| 禁做项 | 当前不产品／Go／额外采样；不改计划／合同／旧报告／DNC组选组／作者／时钟／Near／矩阵／材质排序／版本／GC／pins。未race／全仓／旧R5大GPU／性能／新增保存矩阵。根128MiB、C／B16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | M39水面原生DNC组选组仍未证，本批只修V3自身八槽政策；GPU只承renderer消费，不冒MPQ importer／原机像素。普通原图一PNG不替代不同预算夹具；D041黑覆盖仍在、研究仍23b31900。 |
-| 最近验证 | actual0af：CPU三完整父／12子＝15PASS、GPU唯一父1PASS，均exit0／0fail／skip、首轮；一个host两120×64新capture的水／地RGBA按事前48／175交换，另原图6146摆放／sample12>11／一PNG／Save0，三图根亲看。四新GoWork一次NoForce全清，三实施／计划／只读wt已归档移除；旧319544及唯一旧base已退，新268352保留。 |
+| 阶段 | 设计恢复depthRGBA×Global逐通道／255后仅RGB×ObjectRGB再／255，保第一段alpha；复用Object行2／3与冻结GroundView，首建／暖patch／CP按私有4B基色重查，不写旧cache。ShadowEnabled映射仍V3政策，BoundaryEnabled只控Terrain0／1，未称完整modelFog或产品通过。 |
+| 基线提交 | R98源审／计划基线af859eb707ec8465544b1f94283013a8040ffc52；实际EXE仍0afce462，R97全部验证保其来源。新增更正依据是已交work45定案1／dump[1]，不回写旧R89g计划／报告／gold。 |
+| 允许的未提交改动 | 当前仅新R98计划、本表顶部、INTERFACES窄水色合同、D-01普通水能力／公式行四文档草稿；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 十四件：B五产品terrain_shade／water_color／water／cliff_recovery／terrain_schedule，五测试water_color_test／water_reference_test／water_native_r89g_test／renderer_r5_gpu_test／新water_object_lut_r98_gpu_test；C四文档。后两产品只补基色真实账，不改额度／调度，无producer／core／shader／API／ABI／FW变更。UBR局部灯／尾块只保ignored源审，不并产品。 |
+| 下一步 | 根FF计划至B后完整实施，集中四CPU父、唯一GPU父一host两capture及正式原图一右下PNG；GPU承三段色，CPU精确辨截断，普通原图只承正常显示。D041既有异步需求不作前置，不恢复独立性能深挖。 |
+| 禁做项 | 当前不产品／Go／额外采样；不改封存计划／旧报告／gold／nativeObjectCell／量化器／groundWater depth-only alpha／作者／时钟／Near／矩阵／材质排序／版本／GC／pins。无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、owner16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | Game+21E0 Object reader已交，现ShadowEnabled映射仍V3政策；新水色CPU／GPU尚未运行，完整modelFog未做。M39水面DNC组选组仍未证，R97八槽政策保持；D041黑覆盖未修，不以隐藏对象或作者／排序擦掉差异。 |
+| 最近验证 | [R97报告](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)已封：actual0af三CPU父12子15PASS、唯一GPU父1PASS及原图一PNG均首轮exit0，三图根亲看／Save0；四新GoWork已清、正式268352保留。R98当前仅已交事实与source静态审查，无新产品结果。 |
 
 ## 本次维护更正记录
 

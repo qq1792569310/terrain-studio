@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R98 水面ObjectLUT消费恢复设计合同
+
+[R98计划](R98-WATER-OBJECT-LUT-PLAN.md)据2026-11-04已交Game读取链更正旧“仅KKWE有ObjectLUT”结论：先逐通道`floor(depthRGBA*GlobalRGBA/255)`，再仅RGB逐通道乘ObjectRGB／255并截断，alpha保第一段；不合并两次除法，不将共享LUT端点alpha改255。旧R89g计划／报告／gold冻结，实施与验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+私有objectRGBForViewChecked共用现shade Object行2／3、index0／255 preview与冻结GroundView；Game+21E0 reader已证，而现ShadowEnabled映射仍为V3政策，BoundaryEnabled仍只控制Terrain行0／1，不据此宣称完整modelFog。S关闭只跳内部边界读取，末行／列与出界仍取row2／255，Lighting不等同S；model wrapper、nativeObjectCell、量化器及原typed未知门保持，groundWater影子alpha仍depth-only。
+
+每实际水顶点私有保第一次Depth×Global后的4B基色，入digest／CP integrity与实际预算，slice共享去重；冷建／normal／scheduled候选用已有冻结view，合法CP新LUT／开关重绑只复制旧cache、按CP前缀view与旧顶点XY再查Object，不能以最终作者深度重建旧geometry或二次乘旧最终色。基色共享增量／候选峰值沿原银行，不改额度与调度；保原候选接纳／失败不发布，不写旧packet／flight，无新producer、公共字段、shader／ABI／API或恢复框架。
+
 ## R97 水面局部灯独立八槽设计合同
 
 [R97计划](R97-WATER-LIGHT-SLOTS-PLAN.md)保水面Unit DNC、地表／崖坡Terrain，各自局部额度为8减本域方向灯数；这是V3政策修正，不证明M39原生组选组。合法两源DNC可有不等方向灯数，既有producer与公开输入不扩；实施／验收只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，封存R89d D1与旧报告不重写。
