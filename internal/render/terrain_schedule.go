@@ -215,7 +215,7 @@ func terrainPlanWorkspace(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64
 	if waterTypeCount != 0 && renderWork.WaterChunks != 0 {
 		var water terrainByteBudget
 		water.add(1, uint64(unsafe.Sizeof(waterChunk{})))
-		water.add(uint64(waterTypeCount), uint64(unsafe.Sizeof(waterGeometry{}))+16*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+6*4))
+		water.add(uint64(waterTypeCount), uint64(unsafe.Sizeof(waterGeometry{}))+16*(4*(uint64(unsafe.Sizeof(rendering.Vertex{}))+4)+6*4))
 		if water.err != nil {
 			return 0, 0, water.err
 		}

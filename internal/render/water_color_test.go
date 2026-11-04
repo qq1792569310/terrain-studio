@@ -22,12 +22,12 @@ func TestR5WaterColorDepthAndMaterial(t *testing.T) {
 		t.Fatal(e)
 	}
 	for _, z := range []float32{-100, 0, 1, 49, 50, 100, 200} {
-		got, e := waterVertexColor(waterType{d, depth}, z)
+		_, got, e := waterVertexColor(waterType{d, depth}, z, [3]byte{255, 255, 255})
 		if e != nil || got != r5ReferenceColor(a, global) {
 			t.Fatal("原深度LUT×全局水色整数乘除/alpha独立失败", z, got, e)
 		}
 	}
-	// R89g：ObjectLUT已从水面路径去掉，Object行由TestR89gWaterVertexColorIgnoresObjectLUT另核。
+	// R98的非白Object、两段截断与暖重绑由独立完整父核；此处保白Object下的原材质合同。
 	s := r5Scene(5, true)
 	r, _ := r4Open(t, s)
 	defer r.Close()

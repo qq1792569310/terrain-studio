@@ -21,11 +21,12 @@ type waterType struct {
 	depth      *water.DepthDefinition
 }
 type waterGeometry struct {
-	ref      rendering.SceneResourceRef
-	count    uint32
-	vertices []rendering.Vertex
-	indices  []uint32
-	digest   AssetKey
+	ref        rendering.SceneResourceRef
+	count      uint32
+	vertices   []rendering.Vertex
+	baseColors [][4]byte // 与顶点一一对应；第一次Depth×Global后的不可变基色。
+	indices    []uint32
+	digest     AssetKey
 }
 type waterChunk struct {
 	index            int
@@ -300,7 +301,11 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 					if e != nil {
 						return nil, e
 					}
-					color, e := waterVertexColor(typ, samples[ci].Depth)
+					object, e := s.shade.objectRGBForViewChecked(t, view, [2]float32(xy))
+					if e != nil {
+						return nil, e
+					}
+					baseColor, color, e := waterVertexColor(typ, samples[ci].Depth, object)
 					if e != nil {
 						return nil, e
 					}
@@ -311,6 +316,7 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 					u = float32(u + float32(corner[0])*inv)
 					v = float32(v + float32(corner[1])*inv)
 					geo.vertices = append(geo.vertices, rendering.Vertex{Position: matrix.Vec3{xy[0], samples[ci].StaticZ, xy[1]}, Normal: matrix.Vec3{0, 1, 0}, UV0: matrix.Vec2{u, v}, Color: matrix.Color{float32(color[0]) / 255, float32(color[1]) / 255, float32(color[2]) / 255, float32(color[3]) / 255}})
+					geo.baseColors = append(geo.baseColors, baseColor)
 				}
 				// 原BL/BR/TL/TR的012,213经一次XZY反射换绕序，保宿主CW约定。
 				for _, i := range [6]uint32{0, 2, 1, 2, 3, 1} {
@@ -319,11 +325,26 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 			}
 		}
 		geo.count = uint32(len(geo.indices))
+	}
+	if err := c.seal(); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// 构造和恢复重乘共享内容身份；基色同样是实际缓存正文，不能只签最终显示色。
+func (c *waterChunk) seal() error {
+	for i := range c.geometry {
+		geo := &c.geometry[i]
 		var b bytes.Buffer
 		for _, v := range geo.vertices {
 			for _, n := range []float32{v.Position[0], v.Position[1], v.Position[2], v.UV0[0], v.UV0[1], v.Color[0], v.Color[1], v.Color[2], v.Color[3]} {
 				waterFloat(&b, n)
 			}
+		}
+		waterWord(&b, uint32(len(geo.baseColors)))
+		for _, color := range geo.baseColors {
+			b.Write(color[:])
 		}
 		for _, i := range geo.indices {
 			waterWord(&b, i)
@@ -331,11 +352,11 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 		geo.digest = AssetKey(sha256.Sum256(b.Bytes()))
 	}
 	var b bytes.Buffer
-	waterWord(&b, uint32(index))
+	waterWord(&b, uint32(c.index))
 	for _, a := range [][3]float32{c.min, c.max, c.center} {
 		for _, v := range a {
 			if !finite(v) {
-				return nil, fmt.Errorf("%w：水源chunk范围越界", ErrInvalidInput)
+				return fmt.Errorf("%w：水源chunk范围越界", ErrInvalidInput)
 			}
 			waterFloat(&b, v)
 		}
@@ -344,7 +365,7 @@ func (w *waterData) buildChunk(s *sceneData, index int, patch map[uint32][7]byte
 		waterKey(&b, g.digest)
 	}
 	c.digest = AssetKey(sha256.Sum256(b.Bytes()))
-	return c, nil
+	return nil
 }
 func (r *Renderer) registerWaterChunk(c, old *waterChunk, refs *[]rendering.SceneResourceRef, stats *WaterFrameStats, retainCPU ...bool) error {
 	for i := range c.geometry {
@@ -363,6 +384,7 @@ func (r *Renderer) registerWaterChunk(c, old *waterChunk, refs *[]rendering.Scen
 		}
 		if len(retainCPU) == 0 || !retainCPU[0] {
 			g.vertices = nil
+			g.baseColors = nil
 			g.indices = nil
 		}
 	}
@@ -440,6 +462,7 @@ func copyWaterChunk(c *waterChunk, own, clear bool) *waterChunk {
 		}
 		if own {
 			g.vertices = append([]rendering.Vertex(nil), g.vertices...)
+			g.baseColors = append([][4]byte(nil), g.baseColors...)
 			g.indices = append([]uint32(nil), g.indices...)
 		}
 	}
@@ -452,7 +475,7 @@ func waterBodyBytes(c *waterChunk) uint64 {
 	}
 	n := uint64(unsafe.Sizeof(*c)) + uint64(len(c.geometry))*uint64(unsafe.Sizeof(waterGeometry{}))
 	for _, g := range c.geometry {
-		n += uint64(len(g.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(g.indices))*4
+		n += uint64(len(g.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(g.baseColors))*4 + uint64(len(g.indices))*4
 	}
 	return n
 }
@@ -477,6 +500,10 @@ func waterRecoveryBytes(b *bytes.Buffer, c *waterChunk) {
 		waterKey(b, g.digest)
 		waterWord(b, uint32(len(g.vertices)))
 		_ = binary.Write(b, binary.LittleEndian, g.vertices)
+		waterWord(b, uint32(len(g.baseColors)))
+		for _, color := range g.baseColors {
+			b.Write(color[:])
+		}
 		waterWord(b, uint32(len(g.indices)))
 		for _, i := range g.indices {
 			waterWord(b, i)
@@ -518,7 +545,7 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 			}
 			total += n
 			for _, g := range c.geometry {
-				if len(g.indices) != int(g.count) || g.count != 0 && len(g.vertices) == 0 {
+				if len(g.indices) != int(g.count) || len(g.baseColors) != len(g.vertices) || g.count != 0 && len(g.vertices) == 0 {
 					return nil, ErrConflict
 				}
 				for _, at := range g.indices {
@@ -534,6 +561,31 @@ func (w *waterData) restoreScheduledWater(s *sceneData, input InitialScene) (*wa
 	}
 	points := append([][7]byte(nil), cp.points...)
 	native := cp.nativePoints
+	// CP持有真实旧水几何；只重乘新Object色，不从最终作者深度重建延期缓存。
+	baseTerrain := *s.terrain
+	baseTerrain.source.Points, baseTerrain.state, baseTerrain.native = points, cp.state, native
+	view := w.groundView(&baseTerrain, nil)
+	for _, c := range w.chunks {
+		populated := false
+		for gi := range c.geometry {
+			g := &c.geometry[gi]
+			for vi := range g.vertices {
+				v := &g.vertices[vi]
+				object, e := s.shade.objectRGBForViewChecked(&baseTerrain, view, [2]float32{v.Position[0], v.Position[2]})
+				if e != nil {
+					return nil, e
+				}
+				color := waterObjectColor(g.baseColors[vi], object)
+				v.Color = matrix.Color{float32(color[0]) / 255, float32(color[1]) / 255, float32(color[2]) / 255, float32(color[3]) / 255}
+				populated = true
+			}
+		}
+		if populated {
+			if e := c.seal(); e != nil {
+				return nil, e
+			}
+		}
+	}
 	created := cp.info.WaterCreated
 	for _, delta := range input.PendingCliffChanges {
 		if delta.TerrainPlan == nil {
@@ -696,7 +748,7 @@ func (w *waterData) checkScheduledWaterBudget(r *Renderer, s *sceneData, points 
 				}
 			}
 		}
-		n := uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + quads*uint64(len(w.types))*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+6*4)
+		n := uint64(unsafe.Sizeof(waterChunk{})) + uint64(len(w.types))*uint64(unsafe.Sizeof(waterGeometry{})) + quads*uint64(len(w.types))*(4*(uint64(unsafe.Sizeof(rendering.Vertex{}))+4)+6*4)
 		if e := add(n); e != nil {
 			return e
 		}

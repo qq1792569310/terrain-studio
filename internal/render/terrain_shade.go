@@ -7,6 +7,7 @@ import (
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/cliff"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 type shadeData struct {
@@ -301,17 +302,22 @@ func (s *shadeData) objectRGB(t *terrainData, o Object) [3]byte {
 }
 
 func (s *shadeData) objectRGBChecked(t *terrainData, o Object) ([3]byte, error) {
-	x, y := t.objectCell(o.World[12], o.World[14])
+	return s.objectRGBForViewChecked(t, t.nativeGroundView(nil), [2]float32{o.World[12], o.World[14]})
+}
+
+// 水候选传自己的冻结视图，模型保原wrapper；不能在此重新取nil patch而读回旧边界。
+func (s *shadeData) objectRGBForViewChecked(t *terrainData, view water.GroundView, position [2]float32) ([3]byte, error) {
+	x, y := t.objectCell(position[0], position[1])
 	row, index := 2, 0
 	if x < 0 || y < 0 || x >= int(t.source.Width)-1 || y >= int(t.source.Height)-1 {
 		index = 255
 	} else {
 		// 原corner id有低18位别名，明确按已知查询域消费而不混成SHD像素。
 		at := (x + y*int(t.source.Width)) & 0x3ffff
-		if uint64(at) >= t.nativeGroundView(nil).PointCount() {
+		if uint64(at) >= view.PointCount() {
 			index = 255
 		} else if s.source.ShadowEnabled {
-			p, err := t.nativeGroundView(nil).Project(uint32(at), [7]byte{0, 0, 0, 0x40, 0x80})
+			p, err := view.Project(uint32(at), [7]byte{0, 0, 0, 0x40, 0x80})
 			if err != nil {
 				return [3]byte{}, err
 			}

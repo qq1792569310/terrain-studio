@@ -88,6 +88,9 @@ func terrainWaterBodyBytes(b *terrainByteBudget, c, shared *waterChunk) {
 		if len(g.vertices) > 0 && (len(old.vertices) == 0 || &g.vertices[0] != &old.vertices[0]) {
 			b.add(uint64(cap(g.vertices)), uint64(unsafe.Sizeof(g.vertices[0])))
 		}
+		if len(g.baseColors) > 0 && (len(old.baseColors) == 0 || &g.baseColors[0] != &old.baseColors[0]) {
+			b.add(uint64(cap(g.baseColors)), 4)
+		}
 		if len(g.indices) > 0 && (len(old.indices) == 0 || &g.indices[0] != &old.indices[0]) {
 			b.add(uint64(cap(g.indices)), 4)
 		}

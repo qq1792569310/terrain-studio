@@ -7,7 +7,7 @@ import (
 )
 
 // 原深度LUT×全局水色逐通道byte乘除的独立参考；不调用水生产颜色或shader造期望。
-// R89g：Game水面无ObjectLUT（batch03 §2），参考随之只留一次乘除。
+// 这里只计算可复用的Depth×Global基段；Object第二次乘除由R98独立字面预期核对。
 func r5ReferenceColor(authored, global [4]byte) (out [4]byte) {
 	for i := 0; i < 4; i++ {
 		out[i] = byte(int(authored[i]) * int(global[i]) / 255)
