@@ -928,7 +928,8 @@ func QuoteClassicGeometryWorkspace(scene InitialScene) (uint64, error) {
 }
 
 func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelTokens, error) {
-	tokens := s.modelTokens.clone()
+	tokens := s.modelTokens
+	cloned := false
 	for _, event := range events {
 		if event.after == nil || event.after.object.ShadowOnly {
 			continue
@@ -955,6 +956,11 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 				}
 			}
 			continue
+		}
+		// 新来源连空模型也会写登记标记；首次写前隔离四图，其余路径只改本地next。
+		if _, ok := tokens.models[source.asset.SourceKey]; !ok && !cloned {
+			tokens = tokens.clone()
+			cloned = true
 		}
 		if err := tokens.source(source, s.modelSources); err != nil {
 			return modelTokens{}, err

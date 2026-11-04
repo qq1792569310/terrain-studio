@@ -24,7 +24,7 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 		return nil, modelTokens{}, fmt.Errorf("%w：派生模型完整目录超过预算", ErrUnsupported)
 	}
 	next := make(map[derivedModelKey]*objectGPU, len(input.DerivedModels))
-	tokens := r.scene.modelTokens.clone()
+	tokens := r.scene.modelTokens
 	var previous uint32
 	for i, d := range input.DerivedModels {
 		key := derivedModelKey{d.ModelInstanceID, d.Generation}
