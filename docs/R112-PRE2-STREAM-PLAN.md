@@ -41,3 +41,9 @@
 - .52／FW7bcb／libs14ec固定；root256MiB含运行私有base、owner16MiB。旧两自有会话及base已由根停止清理，目前无保活正式；新源成功后由根开正式预览，不把旧PID写仍运行。
 - config／hash／新原机取证／旧六处GoWork／pausedWT／nul／用户分析不动，根统一清新槽与自有进程；不改R111真实FPS口径／GUI，不重验GUI，不把成功present当scanout。
 - 按根授权独立保存本3docs审定检查点，B并行完整实现；根源审／CPU／GPU／candidate／formal齐后另存限定验收。当前仅计划静态核与来源审查，尚无R112产品效果或收益结论；本批不重开D041无证修改。
+
+## 2026-11-05追加：显式设备能力合同与写集更正
+- 根审B初稿时发现pre2StreamLimit为fake而可选断言Capabilities、缺失时回退math.MaxUint32，不符合本批直接消费既有设备能力的范围；不以测试替身需求在产品加防御回退。
+- [根审定原件](../tmp/r112-pre2-stream-20261105/approval-r0.json)已批准新增唯一产品文件internal/render/resources.go：resourceOwner显式列出FW已有Capabilities，生产直接消费；原renderer_test.go提供合法能力，不改FW或公共API。
+- 本批由B20＋C3＝23件更正为B21＋C3＝24件；B为6产品Go＋13测试Go＋2shader，受改Go共19件，原其余路径／九完整CPU父／两类GPU及容量、失败、旧packet双门合同不变。前文保形成时原件，以本追加为当前写集。
+- 此次仅计划末尾追加与施工表白名单维护；B整批实施、集中验收待办，不预填通过。正常内存仅Windows自然Private／WS，本批不做Heap或pprof采集。

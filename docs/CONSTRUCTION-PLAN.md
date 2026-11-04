@@ -6,12 +6,12 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R112 PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)[根审定](../tmp/r112-pre2-stream-20261105/approval-r0.json)已落，B整批实施中，C保存3docs审定检查点；集中CPU／GPU／candidate及正式验证待办。整体FPS／内存与渲染目标继续。 |
+| 轮次 | [R112 PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)[根审定](../tmp/r112-pre2-stream-20261105/approval-r0.json)已落，B整批实施中，计划3docs检查点已合，本C追加两docs能力合同更正；集中CPU／GPU／candidate及正式验证待办。整体FPS／内存与渲染目标继续。 |
 | 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验正式actualdada54e6ef8ccae078f450b00df20a688519b425；当前dbb产品Go同源。根已精确停止两旧自有会话并清各60,657,685B base，目前无保活正式，新产品来源不得预填。 |
-| 阶段 | 已闭HostVisible＋PerFlight快路、页独立Ref／Source／内容版本及原released＋finished双门；B18Go＋新shader2件整批实施中，C本次仅3docs静态检查，不冒R112实现／运行通过。 |
+| 阶段 | 已闭HostVisible＋PerFlight快路、页独立Ref／Source／内容版本及原released＋finished双门；B19Go＋新shader2件整批实施中，resourceOwner显式要求FW已有Capabilities、生产直接消费且fake提供合法能力；C本次仅2docs静态检查，不冒R112实现／运行通过。 |
 | 基线提交 | dbb6f19841061e2f525864821089a437cb2f4f02；[独占基线](../tmp/r112-pre2-stream-20261105/paired-baseline-r0.json)正常20s与[九点Undo](../tmp/r112-pre2-stream-20261105/edit-baseline-r0.json)已测，非未测；旧R111／R110按形成时范围保留。 |
-| 允许的未提交改动 | 本C仅R112计划／INTERFACES窄存储合同／施工表三docs；B产品与测试已获根整批授权。AGENTS／D-01／历史计划验收／用户分析／config／原??nul／旧WT／六处残留保持。 |
-| 本批白名单 | 共23件：B5产品Go＋13测试Go＋新shader源／SPV2件，C3docs，详见[精确写集](R112-PRE2-STREAM-PLAN.md#精确写集与owner共23件)；本次暂存严格3docs。 |
+| 允许的未提交改动 | 本C仅R112计划末尾日期追加／施工表顶部两docs；B产品与测试已获根整批授权，IFC保持已封原件。AGENTS／D-01／历史计划验收／用户分析／config／原??nul／旧WT／六处残留保持。 |
+| 本批白名单 | 共24件：B6产品Go（新增internal/render/resources.go）＋13测试Go＋新shader源／SPV2件，C3docs；[日期追加](R112-PRE2-STREAM-PLAN.md#2026-11-05追加显式设备能力合同与写集更正)覆盖原23件清单，本次暂存严格计划追加／施工表2docs。 |
 | 下一步 | B完成整批实现后根源审；集中九完整CPU父、新窄GPU两彩图＋旧R101三图，后同场景预热10s／正常20s真实FPS／自然Private及WS（不另启pprof／Heap采集）／九点四动作Undo及正式原图一PNG／Save0。 |
 | 禁做项 | C不Go／格式／运行／HTTP／GUI／config访问／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不跑race／整仓／旧大GPU／Redo／存盘冷开／GUI重复验收。root256MiB含base／owner16MiB。 |
 | 待证假设 | 去PRE2 CreateGeometry仍有Source→shadow→mapped复制，非indexed可能增加vertex执行；已知Source＋shadow＋全flight容量计held／增长峰值，driver头／对齐另列，不先承FPS／Private／RSS下降。D041不借本批无证修改。 |
