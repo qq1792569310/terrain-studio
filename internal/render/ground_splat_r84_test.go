@@ -1,8 +1,10 @@
 package render
 
 import (
+	"bytes"
 	"encoding/binary"
 	"math"
+	"reflect"
 	"testing"
 
 	"kaijuengine.com/engine"
@@ -131,4 +133,169 @@ func TestR84GroundSplatMeshAtlasDrawAndValidation(t *testing.T) {
 	if r.modelFrame.splats != nil || !pruned || !r.scene.groundImages.records[1].geometry.Valid() {
 		t.Fatal("空动态列表未清帧或未修剪页几何")
 	}
+}
+
+func TestR99DynamicUberSplatLocalLightPolicy(t *testing.T) {
+	t.Run("各自裁剪覆盖中心", func(t *testing.T) {
+		input, origin := r78GroundScene(t)
+		r, _ := r78Renderer(t, input)
+		defer r.Close()
+		for _, c := range []struct {
+			name         string
+			center, axis [2]float32
+			half         float32
+			cells        [4]int
+			chunk        int
+		}{
+			{"跨边界", [2]float32{384, 384}, [2]float32{1, 0}, 128, [4]int{2, 2, 5, 5}, 0},
+			{"旋转跨块", [2]float32{640, 384}, [2]float32{.6, .8}, 160, [4]int{3, 1, 7, 5}, 1},
+			{"地图裁剪", [2]float32{-64, 512}, [2]float32{1, 0}, 256, [4]int{0, 2, 2, 7}, 2},
+		} {
+			shape := groundSplatShape{state: r.scene.terrain.state, center: [2]float32{origin[0] + c.center[0], origin[1] + c.center[1]}, axis: c.axis, half: c.half, layer: GroundSplatUber}
+			mesh, err := groundSplatBuild(r.scene.terrain, shape.state, shape)
+			count := (c.cells[2] - c.cells[0]) * (c.cells[3] - c.cells[1])
+			if err != nil || mesh.lightChunk != c.chunk || len(mesh.vertices) != count*4 || len(mesh.indices) != count*6 {
+				t.Fatal("实际裁剪网格或chunk不等独立预期", c.name, mesh, err)
+			}
+			if mesh.box.min[0] != origin[0]+float32(c.cells[0])*128 || mesh.box.min[2] != origin[1]+float32(c.cells[1])*128 || mesh.box.max[0] != origin[0]+float32(c.cells[2])*128 || mesh.box.max[2] != origin[1]+float32(c.cells[3])*128 {
+				t.Fatal("灯chunk没有沿实际mesh覆盖", c.name, mesh.box)
+			}
+		}
+		// 同名义矩形：静态多一层原外圈，不能为求同灯把动态区间扩成静态。
+		image := GroundImage{Min: [2]float32{origin[0] + 256, origin[1] + 256}, Size: [2]float32{256, 256}}
+		if got := groundImageCells(r.scene.terrain, image); got != ([4]int{2, 2, 6, 6}) {
+			t.Fatal("静态原覆盖反例改变", got)
+		}
+		outside, err := groundSplatBuild(r.scene.terrain, r.scene.terrain.state, groundSplatShape{center: [2]float32{origin[0] - 2048, origin[1] - 2048}, axis: [2]float32{1, 0}, half: 32, layer: GroundSplatUber})
+		if err != nil || len(outside.indices) != 0 {
+			t.Fatal("地图外空网格被补画", err)
+		}
+	})
+
+	t.Run("Terrain额度与原页负控", func(t *testing.T) {
+		input, origin := r78GroundScene(t)
+		input.Objects = nil
+		wet := r5Scene(9, true)
+		input.Terrain.Points, input.Water = wet.Terrain.Points, wet.Water
+		for _, texture := range wet.Textures {
+			if texture.Sampling == SamplingNativeWater {
+				input.Textures = append(input.Textures, texture)
+			}
+		}
+		directions := func(n int) []DirectionalLight {
+			out := make([]DirectionalLight, n)
+			for i := range out {
+				out[i].Direction = [3]float32{0, -1, 0}
+			}
+			return out
+		}
+		input.Environment.Terrain.Directional, input.Environment.Unit.Directional = directions(2), directions(1)
+		r, resources := r78Renderer(t, input)
+		defer r.Close()
+		texture := input.GroundImages[1].Texture
+		splats := []GroundSplat{
+			{Layer: GroundSplatSplat, Texture: texture, Center: [2]float32{origin[0] + 512, origin[1] + 512}, Axis: [2]float32{0, 1}, Half: 100, Atlas: [4]float32{5.0 / 16, 0, 1.0 / 16, 1.0 / 16}, Color: [4]float32{1, 1, 1, .5}},
+			{Layer: GroundSplatUber, Texture: texture, Center: [2]float32{origin[0] + 384, origin[1] + 384}, Axis: [2]float32{1, 0}, Half: 128, Atlas: [4]float32{.125, .25, .5, .5}, Color: [4]float32{1, .5, .25, .75}},
+			{Layer: GroundSplatUber, Texture: texture, Center: [2]float32{origin[0] - 64, origin[1] + 512}, Axis: [2]float32{1, 0}, Half: 256, Atlas: [4]float32{0, 0, 1, 1}, Color: [4]float32{.5, 1, .75, 1}, Additive: true},
+			{Layer: GroundSplatSplat, Texture: texture, Center: [2]float32{origin[0] + 700, origin[1] + 300}, Axis: [2]float32{1, 0}, Half: 35, Atlas: [4]float32{0, .5, 1.0 / 16, 1.0 / 16}, Color: [4]float32{1, 1, 1, .25}, Water: true, Z: 32},
+			{Layer: GroundSplatUber, Texture: texture, Center: [2]float32{origin[0] - 2048, origin[1] - 2048}, Axis: [2]float32{1, 0}, Half: 32, Atlas: [4]float32{0, 0, 1, 1}, Color: [4]float32{1, 1, 1, 1}},
+		}
+		capture := func(lights []LocalLight) rendering.SceneFramePacket {
+			in := r4Input(r, r4Times{assets: input.Models})
+			in.Water, in.GroundSplats, in.LocalLights = &input.Water.Phase, splats, lights
+			if err := r.PrepareModelFrame(in); err != nil {
+				t.Fatal(err)
+			}
+			return r5Packet(t, r)
+		}
+		find := func(packet rendering.SceneFramePacket, mesh *groundSplatMesh) (int, rendering.SceneDrawRun) {
+			t.Helper()
+			for _, page := range r.modelPages {
+				geometry, ok := page.splatGeometry[mesh.hash]
+				if !ok {
+					continue
+				}
+				for i, run := range packet.Passes[0].Runs {
+					if run.Geometry == geometry.ref && run.FirstIndex == geometry.first && run.IndexCount == geometry.count {
+						return i, run
+					}
+				}
+			}
+			t.Fatal("实际packet缺独立splat run")
+			return 0, rendering.SceneDrawRun{}
+		}
+		lights := make([]LocalLight, 8)
+		for i := range lights {
+			lights[i] = LocalLight{Vector: [3]float32{0, -1, 0}, Diffuse: [3]float32{0, .125, 0}, Intensity: 1}
+		}
+		packet := capture(lights)
+		defer packet.Lease.Release()
+		frame := r.modelFrame.splats
+		positions := make([]int, 4)
+		var sharedGeometry rendering.SceneResourceRef
+		for i := range positions {
+			at, run := find(packet, frame.draws[i].mesh)
+			positions[i] = at
+			word := func(offset int) uint32 {
+				return binary.LittleEndian.Uint32(packet.Passes[0].Push[int(run.PushOffset)+offset:])
+			}
+			count := uint32(0)
+			if splats[i].Layer == GroundSplatUber {
+				count = 6
+			}
+			if word(16) != count || run.PushBytes != 96 || run.InstanceCount != 1 || word(88) != math.Float32bits(1) {
+				t.Fatal("Terrain额度或SPL/FPT原零灯门不符", i, word(16), count)
+			}
+			if count != 0 {
+				for k, want := range [4]uint32{0x00010000, 0x00030002, 0x00050004, 0} {
+					if word(k*4) != want {
+						t.Fatal("稳定前六灯未进入实际UBR push", i, k, word(k*4))
+					}
+				}
+			}
+			for k := range 4 {
+				if word(32+k*4) != math.Float32bits(splats[i].Atlas[k]) || word(64+k*4) != math.Float32bits(splats[i].Color[k]) {
+					t.Fatal("局部灯覆盖Atlas或颜色", i, k)
+				}
+			}
+			additive := float32(0)
+			if splats[i].Additive {
+				additive = 1
+			}
+			if word(92) != math.Float32bits(additive) {
+				t.Fatal("原混合参数改变", i)
+			}
+			if i == 0 {
+				sharedGeometry = run.Geometry
+			} else if run.Geometry != sharedGeometry {
+				t.Fatal("同帧splat被拆成额外几何页")
+			}
+		}
+		if !(positions[1] < positions[2] && positions[2] < positions[0] && positions[0] < positions[3]) || r.chunkLightCandidates(0).count != 7 {
+			t.Fatal("层/出生/水上顺序或共享max排名前缀改变", positions)
+		}
+		oldPush := append([]byte(nil), packet.Passes[0].Push...)
+		body := resources.geometry[sharedGeometry]
+		oldVertices, oldIndices := append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)
+		next := capture(nil)
+		defer next.Lease.Release()
+		if r.modelFrame.stats.GroundSplatMeshesBuilt != 0 || r.modelFrame.stats.GroundSplatMeshesReused != uint64(len(splats)) {
+			t.Fatal("仅灯表改变触发mesh重建", r.modelFrame.stats)
+		}
+		for i, draw := range r.modelFrame.splats.draws {
+			if draw.mesh != frame.draws[i].mesh {
+				t.Fatal("复用时改写了mesh或其chunk身份", i)
+			}
+			if len(draw.mesh.indices) == 0 {
+				continue
+			}
+			_, run := find(next, draw.mesh)
+			if binary.LittleEndian.Uint32(next.Passes[0].Push[int(run.PushOffset)+16:]) != 0 {
+				t.Fatal("无灯帧残留UBR灯数")
+			}
+		}
+		if !bytes.Equal(oldPush, packet.Passes[0].Push) || !reflect.DeepEqual(oldVertices, resources.geometry[sharedGeometry].vertices) || !reflect.DeepEqual(oldIndices, resources.geometry[sharedGeometry].indices) {
+			t.Fatal("后帧覆盖旧packet或旧页几何")
+		}
+	})
 }

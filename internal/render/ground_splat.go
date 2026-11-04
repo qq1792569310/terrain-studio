@@ -34,10 +34,11 @@ type groundSplatShape struct {
 }
 
 type groundSplatMesh struct {
-	vertices []rendering.Vertex
-	indices  []uint32
-	box      bounds
-	hash     AssetKey
+	vertices   []rendering.Vertex
+	indices    []uint32
+	box        bounds
+	hash       AssetKey
+	lightChunk int // 仅UBR使用本次实际裁剪覆盖中心；随不可变mesh冻结。
 }
 
 type groundSplatDraw struct {
@@ -87,6 +88,10 @@ func groundSplatBuild(t *terrainData, state *cliff.State, shape groundSplatShape
 		lift = groundSplatLiftSplat
 	}
 	m := &groundSplatMesh{}
+	if shape.layer == GroundSplatUber && x0 < x1 && y0 < y1 {
+		// V3一致性政策：和静态image使用同一归chunk公式，保各自原覆盖区间与几何。
+		m.lightChunk = ((y0+y1)/2/chunkTiles)*t.columns + (x0+x1)/2/chunkTiles
+	}
 	a, b := shape.axis, [2]float32{-shape.axis[1], shape.axis[0]}
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {
@@ -330,6 +335,9 @@ func (r *Renderer) appendGroundSplatRun(pass *rendering.ScenePassPacket, page *m
 		return err
 	}
 	world := identity()
+	if d.splat.Layer == GroundSplatUber {
+		world = r.terrainLightWorld(d.mesh.lightChunk)
+	}
 	copy(world[8:12], d.splat.Atlas[:])
 	var offset uint32
 	// params.z=1令groundimage.frag按world[2]图集子矩形重映射；params.w=1加性雾向黑。
