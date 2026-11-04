@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"runtime"
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
@@ -1370,24 +1371,21 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	if e := checkPeak(0); e != nil {
 		return SchedulePatch{}, e
 	}
-	// 单M目录退役后才建最终独立union，两个工作区不同时持有。
+	// 保原最终独立union的信用门；实际返回差集和同值报价只读已有槽表。
 	measured.workspace = max(measured.workspace, memoryMeter.finalWorkspace())
 	if e := recheckPeak(0, 0); e != nil {
 		return SchedulePatch{}, e
 	}
+	retained, workspace := memoryMeter.returnedMemory(collect, 2+uint64(len(out.Executions)))
+	// 与原union相同，分配身份只存uintptr；强根保活至终态扫描结束。
+	runtime.KeepAlive(before)
+	runtime.KeepAlive(n)
+	runtime.KeepAlive(out.Executions)
 	memoryMeter = scheduleMemoryTally{}
 	pinnedMemory, borrowedMemory = scheduleMemoryRoot{}, scheduleMemoryRoot{}
-	states := []*State{n}
-	for _, step := range out.Executions {
-		states = append(states, step.Surface)
-	}
-	exclude := []*State{before}
-	receipts, entries := memoryUnionReceipts(states, exclude)
-	workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
 	if workspace > paidUnionWorkspace {
 		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录超出本次已付工作区")
 	}
-	retained := memoryUnionWithReceipts(states, exclude, receipts, entries, workspace)
 	if retained == math.MaxUint64 {
 		return SchedulePatch{}, fault(CapacityExceeded, "schedule-candidate", "最终并集目录表满或信用不足")
 	}

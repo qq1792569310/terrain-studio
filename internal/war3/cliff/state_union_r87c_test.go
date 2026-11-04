@@ -2,6 +2,7 @@ package cliff
 
 import (
 	"errors"
+	"reflect"
 	"runtime"
 	"testing"
 	"unsafe"
@@ -66,6 +67,12 @@ func TestR87cMemoryUnionMatchesMapWalk(t *testing.T) {
 		r.add(allocationOf(bodies[i]))
 		if i%7 == 0 {
 			r.add(allocationOf(shared))
+		}
+		if i%11 == 0 {
+			// 同一真实backing首地址的不同申报长度仍是两个分配身份。
+			a := allocationOf(shared)
+			a.bytes /= 2
+			r.add(a)
 		}
 		r.finish()
 		receipts[i] = r
@@ -203,6 +210,31 @@ func r86pCheckScheduleMemoryTally(t *testing.T, before, next, borrowed *State) {
 			if quote := memoryUnionWorkspace(states, []*State{before}); meter.finalWorkspace() < quote {
 				t.Fatal("最终独立并集报价上界不足", meter.finalWorkspace(), quote)
 			}
+			for _, includeHeld := range []bool{false, true} {
+				returned := []*State{current}
+				if includeHeld {
+					returned = append(returned, held...)
+				}
+				var rootEntries uint64
+				for _, s := range append(returned, before) {
+					if s != nil && s.memory != nil {
+						rootEntries++
+					}
+				}
+				wantRetained := r87cUnionOracle(returned, []*State{before})
+				wantWorkspace := memoryUnionWorkspace(returned, []*State{before})
+				oldCounts := [6]uint64{meter.owned, meter.live, meter.entries, meter.roots, uint64(meter.receiptCount), uint64(meter.allocationCount)}
+				oldCapacity := [2]int{cap(meter.receipts), cap(meter.allocations)}
+				for pass := 0; pass < 2; pass++ {
+					retained, workspace := meter.returnedMemory(includeHeld, rootEntries)
+					if retained != wantRetained || workspace != wantWorkspace {
+						t.Fatal("终态槽表与原返回域差集或实际报价不同", includeHeld, pass, retained, wantRetained, workspace, wantWorkspace)
+					}
+					if counts := [6]uint64{meter.owned, meter.live, meter.entries, meter.roots, uint64(meter.receiptCount), uint64(meter.allocationCount)}; counts != oldCounts || [2]int{cap(meter.receipts), cap(meter.allocations)} != oldCapacity {
+						t.Fatal("终态只读计量改变活根账或目录容量")
+					}
+				}
+			}
 		}
 		r := scheduleMemoryRootOf(before)
 		if e := meter.retainRoot(r, scheduleMemoryBefore, check); e != nil {
@@ -264,6 +296,11 @@ func r86pCheckScheduleMemoryTally(t *testing.T, before, next, borrowed *State) {
 		meter.releaseRoot(meter.before, scheduleMemoryBefore)
 		meter.before = scheduleMemoryRoot{}
 		if verify {
+			for _, includeHeld := range []bool{false, true} {
+				if retained, workspace := meter.returnedMemory(includeHeld, 0); retained != 0 || workspace != memoryUnionWorkspace(nil, nil) {
+					t.Fatal("空终态槽表仍收费或改变空并集报价", includeHeld, retained, workspace)
+				}
+			}
 			if meter.roots != 0 || meter.entries != 0 || meter.owned != 0 || meter.live != 0 || meter.receiptCount != 0 || meter.allocationCount != 0 {
 				t.Fatal("最后一个根退出后仍保活或收费", meter.roots, meter.entries, meter.owned, meter.live, meter.receiptCount, meter.allocationCount)
 			}
@@ -294,4 +331,88 @@ func r86pCheckScheduleMemoryTally(t *testing.T, before, next, borrowed *State) {
 	if before.memory != oldBefore || next.memory != oldNext || borrowed.memory != oldBorrowed {
 		t.Fatal("目录拒绝或切根改写冻结源")
 	}
+}
+
+func TestR114ScheduleReturnedMemory(t *testing.T) {
+	// 来源：schedule_reference_test.go既有17×17真实冷调度夹具及独立map封口断言。
+	before, snapshot, _ := r11ScheduledFixture(t)
+	in := r11ScheduleInput(before, [4]float32{-4096, -4096, 8192, 8192})
+	in.CandidateBytes = 24 << 20
+	oldInfo, oldMemory := before.Info(), before.memory
+	oldChunks := before.ScheduleChunks()
+	assertBefore := func() {
+		t.Helper()
+		if before.Info() != oldInfo || before.memory != oldMemory || !reflect.DeepEqual(before.ScheduleChunks(), oldChunks) {
+			t.Fatal("终态计量或拒绝路径改写冻结前驱")
+		}
+	}
+	var pinned *State
+	var pinnedInfo StateInfo
+	var pinnedChunks []ChunkSchedule
+	var stageInfos []StateInfo
+	var stageSchedules []ScheduleSummary
+	streaming, e := PrepareScheduleConsumed(before, in, snapshot, rlimits(), func(step ScheduleExecution) error {
+		if pinned != nil && (pinned.Info() != pinnedInfo || !reflect.DeepEqual(pinned.ScheduleChunks(), pinnedChunks)) {
+			t.Fatal("终态流式路径写穿上一冻结Stage")
+		}
+		pinned = step.Surface
+		pinnedInfo, pinnedChunks = pinned.Info(), pinned.ScheduleChunks()
+		stageInfos = append(stageInfos, pinnedInfo)
+		stageSchedules = append(stageSchedules, pinned.ScheduleInfo())
+		return nil
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if pinned == nil || len(stageInfos) != 16 || len(streaming.Executions) != 0 || pinned.Info() != pinnedInfo || !reflect.DeepEqual(pinned.ScheduleChunks(), pinnedChunks) {
+		t.Fatal("流式终态丢Stage、保Execution或改写最后pin")
+	}
+	r86kScheduleSealAndRetained(t, before, streaming)
+	returned := r87cUnionOracle([]*State{streaming.Next}, []*State{before})
+	withPin := r87cUnionOracle([]*State{streaming.Next, pinned}, []*State{before})
+	if withPin <= returned {
+		t.Fatal("夹具未形成只属峰值的Held独占体", withPin, returned)
+	}
+	assertBefore()
+	collector, e := PrepareSchedule(before, in, snapshot, rlimits())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(collector.Executions) != len(stageInfos) || collector.After != streaming.After || collector.Next.Info().Key != streaming.Next.Info().Key || collector.RetainedBytes <= streaming.RetainedBytes {
+		t.Fatal("collect与streaming的终态身份或实际保留域不同")
+	}
+	for i, step := range collector.Executions {
+		if step.Surface.Info() != stageInfos[i] || step.Surface.ScheduleInfo() != stageSchedules[i] {
+			t.Fatal("collect与streaming的实际Stage身份不同", i)
+		}
+	}
+	r86kScheduleSealAndRetained(t, before, collector)
+	assertBefore()
+	stop := errors.New("受控终态同步消费失败")
+	calls := 0
+	failed, e := PrepareScheduleConsumed(before, in, snapshot, rlimits(), func(ScheduleExecution) error {
+		calls++
+		if calls == 2 {
+			return stop
+		}
+		return nil
+	})
+	if !errors.Is(e, stop) || failed.Next != nil || calls != 2 {
+		t.Fatal("同步消费失败仍返回半笔终态", e, calls)
+	}
+	assertBefore()
+	for _, tc := range []struct {
+		name string
+		cap  uint64
+	}{{"峰值少一字节", streaming.PeakBytes - 1}, {"首次分配不足", 1024}} {
+		t.Run(tc.name, func(t *testing.T) {
+			limited := in
+			limited.CandidateBytes = tc.cap
+			if failed, e := PrepareScheduleConsumed(before, limited, snapshot, rlimits(), func(ScheduleExecution) error { return nil }); e == nil || failed.Next != nil {
+				t.Fatal("低预算仍接纳终态候选", tc.cap, e)
+			}
+			assertBefore()
+		})
+	}
+	runtime.KeepAlive(pinned)
 }

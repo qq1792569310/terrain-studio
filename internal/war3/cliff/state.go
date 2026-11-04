@@ -990,6 +990,30 @@ func (t *scheduleMemoryTally) finalWorkspace() uint64 {
 	return memoryUnionQuote(t.entries+t.roots, slots)
 }
 
+// 沿已有槽表量返回根；流式消费的临时Held只属峰值，不进入返回差集。
+// rootEntries包含返回根与Before的实际引用数，保持旧census对重复State的计数。
+func (t *scheduleMemoryTally) returnedMemory(includeHeld bool, rootEntries uint64) (retained, workspace uint64) {
+	entries := rootEntries
+	var receiptCount uint64
+	for _, slot := range t.receipts {
+		if slot.receipt == nil || slot.refs[scheduleMemoryBefore] == 0 && slot.refs[scheduleMemoryCurrent] == 0 && (!includeHeld || slot.refs[scheduleMemoryHeld] == 0) {
+			continue
+		}
+		receiptCount++
+		entries += uint64(len(slot.receipt.allocations)) + 1
+	}
+	slots := uint64(receiptSetMinSlots)
+	for 8*receiptCount > 7*slots {
+		slots *= 2
+	}
+	for _, slot := range t.allocations {
+		if slot.refs[scheduleMemoryBefore] == 0 && (slot.refs[scheduleMemoryCurrent] != 0 || includeHeld && slot.refs[scheduleMemoryHeld] != 0) {
+			retained += slot.allocation.bytes
+		}
+	}
+	return retained, memoryUnionQuote(entries, slots)
+}
+
 func (t *scheduleMemoryTally) receiptIndex(r *memoryReceipt) int {
 	mask := len(t.receipts) - 1
 	i := int(uint64(uintptr(unsafe.Pointer(r))) * 11400714819323198485 >> t.receiptShift)
