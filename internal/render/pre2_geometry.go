@@ -84,11 +84,23 @@ func (s *pre2GeometryStorage) reset() {
 	s.vertices, s.indices, s.order, s.depth = s.vertices[:0], s.indices[:0], s.order[:0], s.depth[:0]
 }
 
+// 首申和大跳只付必要容量；小幅增长保留约25%余量，长度及draw分段仍取真实需求。
+func pre2GrowthCapacity(current, needed int) int {
+	if needed <= current || current == 0 {
+		return max(current, needed)
+	}
+	extra := max(current/4, 1)
+	if current > int(^uint(0)>>1)-extra {
+		return needed
+	}
+	return max(needed, current+extra)
+}
+
 func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int, held, work uint64) error {
 	var grow [4]int
 	for i, sizes := range [4][2]int{{cap(s.vertices), vertices}, {cap(s.indices), indices}, {cap(s.order), order}, {cap(s.depth), depth}} {
 		if sizes[0] < sizes[1] {
-			grow[i] = sizes[1]
+			grow[i] = pre2GrowthCapacity(sizes[0], sizes[1])
 		}
 	}
 	// candidate旧cap仍在场；所有增长数组付全量，同时保旧current、页、R104工作区及getter。
@@ -99,22 +111,22 @@ func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int, held,
 		held += n
 	}
 	if cap(s.vertices) < vertices {
-		s.vertices = make([]rendering.Vertex, vertices)
+		s.vertices = make([]rendering.Vertex, vertices, grow[0])
 	} else {
 		s.vertices = s.vertices[:vertices]
 	}
 	if cap(s.indices) < indices {
-		s.indices = make([]uint32, indices)
+		s.indices = make([]uint32, indices, grow[1])
 	} else {
 		s.indices = s.indices[:indices]
 	}
 	if cap(s.order) < order {
-		s.order = make([]int, order)
+		s.order = make([]int, order, grow[2])
 	} else {
 		s.order = s.order[:order]
 	}
 	if cap(s.depth) < depth {
-		s.depth = make([]pre2Depth, depth)
+		s.depth = make([]pre2Depth, depth, grow[3])
 	} else {
 		s.depth = s.depth[:depth]
 	}
