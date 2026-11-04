@@ -6,12 +6,12 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R113 PRE2首写分离计划](R113-PRE2-COW-PLAN.md)根已审定，A两Go整批实施中，C保存三docs正式合同；集中CPU／定向race／旧GPU／正常FPS及编辑等待待验，整体目标继续。 |
+| 轮次 | [R113 PRE2首写分离计划](R113-PRE2-COW-PLAN.md)根已审定，A三Go整批实施中，三docs合同已存，本C追加既有增长台架更正；集中CPU／定向race／旧GPU／正常FPS及编辑等待待验，整体目标继续。 |
 | 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验产品actualf1a4feaf7caafcc61e8b886d370a5c33e758a54c；当前5ba产品同源。旧正式335168和本轮诊断333520均已精确停止并Wait，两base暂保留，当前无保活正式，不预填新源／PID。 |
-| 阶段 | 当前profile已支持WarmClone候选：累计alloc785.62MiB／10.31%含cold＋steady，edit CPU cum290ms／10.58%是inclusive样本非wall／正常FPS；候选正确性／收益尚未通过。原R112限定验收保持，不重跑历史大矩阵。 |
+| 阶段 | 当前profile已支持WarmClone候选：累计alloc785.62MiB／10.31%含cold＋steady，edit CPU cum290ms／10.58%是inclusive样本非wall／正常FPS；根已在未合COW的5ba复核旧增长父，确认229→230／cap256是既有台架错误，独立更正已冻；候选正确性／收益仍待验。原R112限定验收保持，不扩矩阵。 |
 | 基线提交 | 5ba6844634b4ffb590ac69ac11f35b6a132418fe／实际产品f1；[诊断来源](../tmp/r113-pre2-cow-20261105/profile-findings-r0.json)已冻，正常baseline／candidate由根依实际票据比较，不拿profile或旧累计量冒正常收益。 |
-| 允许的未提交改动 | C仅R113计划／IFC候选隔离窄合同／本表顶部与索引；A仅pre2_runtime.go及新pre2_cow_r113_test.go。保cee性能表正文、R112历史及已封计划／AGENTS／用户分析／config／nul／旧WT／六处残留。 |
-| 本批白名单 | 共5件：A2Go＋C3docs，见[R113精确写集](R113-PRE2-COW-PLAN.md#精确写集共5件)；本次暂存仅docs/R113-PRE2-COW-PLAN.md、docs/INTERFACES.md、docs/CONSTRUCTION-PLAN.md。 |
+| 允许的未提交改动 | C本次仅R113计划末尾追加／本表顶部两docs，IFC已封不改；A仅pre2_runtime.go、新pre2_cow_r113_test.go及旧pre2_runtime_test.go该增长断言与中文说明。保cee性能表正文、R112历史及已封计划／AGENTS／用户分析／config／nul／旧WT／六处残留。 |
+| 本批白名单 | 共6件：A3Go＋C3docs；[日期追加](R113-PRE2-COW-PLAN.md#2026-11-05追加既有增长台架与六件写集更正)覆盖原5件清单，新增仅internal/war3/mdx/pre2_runtime_test.go旧台架窄纠错。本次暂存仅计划／施工表两docs。 |
 | 下一步 | 根集中两包十完整CPU父、仅appFIFO共享owner一父race、旧R101三图；正常10s预热／20s FPS及Windows自然Private／WS、九点Undo／等待和原图PNG／Save0。候选若真实不收益或影响编辑，按实裁定，不预报净省。 |
 | 禁做项 | C不Go／格式／运行／HTTP／GUI／config／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不扩race／整仓／新GPU／Redo／保存冷开。root256MiB含base／owner16MiB，根统一新槽与自有进程清理。 |
 | 待证假设 | 三数组无真实写的clone可省拷贝，真实活跃池仍可能global／pose各写；source／clone双向隔离且保原Cost／base／完整峰值，不以共享退款换准入。正常FPS与Private／WS、作者／客户端等待必须分层，D041不借本批无证修改。 |

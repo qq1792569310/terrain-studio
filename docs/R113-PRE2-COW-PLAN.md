@@ -36,3 +36,9 @@
 - 单次诊断PID333520及旧正式335168已精确停止并Wait，两自有base暂保留，当前无保活正式；新正式源与预览由根验证后再记，不把旧PID写仍运行。
 - C只3docs静态受改链接／白名单核及中文检查点；不Go／产品／config／hash／原机取证／派生／清理，不动旧六处／pausedWT／nul／用户分析／R112历史或cee性能表正文。
 - 本批保存审定合同和完整A源于同一实施阶段；根集中收齐结果后另存限定验收，当前无R113正确性／性能通过结论，整体渲染与内存／编辑目标继续，本批不重开黑面调查。
+
+## 2026-11-05追加：既有增长台架与六件写集更正
+- 根在未合COW的src5ba基线先跑旧TestR13PRE2PoolGrowthReservesWholeNewArrays，已因旧expected229、实际len230／cap256失败，原始baseline-growth-result-r0／jsonl保留；这是现V3旧台架纠错，不是COW产品失败或新原生事实。
+- [事前独立更正](../tmp/r113-pre2-cow-20261105/expected-growth-correction-r1.json)冻结factor位型0x3f933333、f32(100×factor)=115、再f32(115×2)=230；不改ensurePool数学／原expected-r0／native原件。前文len229保形成时原文，本批增长预期以230／cap256为准。
+- 根仅补授权A第三件internal/war3/mdx/pre2_runtime_test.go，更正该旧断言及中文说明；A3Go＋C3docs＝6件，原两新父、其余旧父和race／GPU／正常对照预算不变，无新产品范围。
+- 本次仅计划末尾追加与施工表同步，C不Go／产品；其余隔离／Cost／峰值合同不变，集中验收仍待根收齐，不预填通过。
