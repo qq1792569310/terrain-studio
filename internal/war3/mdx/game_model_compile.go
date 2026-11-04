@@ -7,16 +7,14 @@ import (
 
 // GameModelDefinitions固定持有同一源的各消费者及唯一共同节点根；Lights只在源含LITE时存在。
 type GameModelDefinitions struct {
-	HasRootExtent bool
-	RootExtent    ModelExtent
-	Classic       *ClassicDefinition
-	PRE2          *PRE2Definition
-	Ribbon        *RibbonDefinition
-	Attachments   *AttachmentDefinition
-	Lights        *LocalLightDefinition
-	PREM          *PREMDefinition
-	Events        *EventDefinition
-	NodePose      *NodePoseDefinition
+	Classic     *ClassicDefinition
+	PRE2        *PRE2Definition
+	Ribbon      *RibbonDefinition
+	Attachments *AttachmentDefinition
+	Lights      *LocalLightDefinition
+	PREM        *PREMDefinition
+	Events      *EventDefinition
+	NodePose    *NodePoseDefinition
 }
 
 // 仅在一次完整解析内借用；不向调用者暴露可写Model或另建冷缓存。
@@ -181,6 +179,5 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 		return GameModelDefinitions{}, ErrRibbonBudget
 	}
 	out.NodePose = shared.nodePose
-	out.RootExtent, out.HasRootExtent = shared.nodePose.RootExtent()
 	return out, nil
 }

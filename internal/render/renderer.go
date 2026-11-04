@@ -54,7 +54,6 @@ type Renderer struct {
 	localLights         rendering.SceneResourceRef
 	scene               *sceneData
 	view                ViewState
-	doodadView          mdx.DoodadCullView
 	target              *viewGPU
 	nextGeometry, token uint64
 	mu                  sync.Mutex
@@ -198,10 +197,6 @@ func (r *Renderer) SetView(v ViewState) error {
 	if r.view == v {
 		return nil
 	}
-	doodadView, err := freezeDoodadCullView(v)
-	if err != nil {
-		return err
-	}
 	nextEpoch := uint64(1)
 	if r.target != nil {
 		nextEpoch = r.target.epoch
@@ -230,7 +225,6 @@ func (r *Renderer) SetView(v ViewState) error {
 		}
 	}
 	r.view = v
-	r.doodadView = doodadView
 	r.terrainDesired = desired
 	r.terrainCamera = desiredCamera
 	r.mu.Lock()

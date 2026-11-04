@@ -57,7 +57,7 @@ func newModelSnapshotCache(bytes uint64, entries int) *modelSnapshotCache {
 }
 
 func sameSnapshotObject(a, b Object) bool {
-	if a.ID != b.ID || a.Asset != b.Asset || a.ModelSourceKey != b.ModelSourceKey || a.DoodadVisibility != b.DoodadVisibility || a.ShadowOnly != b.ShadowOnly || a.ShadowMask != b.ShadowMask || a.Appearance.DefinitionRGB != b.Appearance.DefinitionRGB || a.Appearance.Opacity != b.Appearance.Opacity {
+	if a.ID != b.ID || a.Asset != b.Asset || a.ModelSourceKey != b.ModelSourceKey || a.ShadowOnly != b.ShadowOnly || a.ShadowMask != b.ShadowMask || a.Appearance.DefinitionRGB != b.Appearance.DefinitionRGB || a.Appearance.Opacity != b.Appearance.Opacity {
 		return false
 	}
 	for i, v := range a.World {
@@ -452,12 +452,6 @@ func (w *modelFrameDigest) instance(id ObjectID, time mdx.ClassicTime, body Asse
 	w.u32(time.GlobalElapsedMS)
 	w.hash.Write(body[:])
 	w.count++
-}
-func (w *modelFrameDigest) doodadVisibility(id ObjectID, visible bool) {
-	w.bytes([]byte("doodad-declared-visibility/1\x00"))
-	w.u32(id.Slot)
-	w.u32(id.Generation)
-	w.flag(visible)
 }
 func (w *modelFrameDigest) finish() AssetKey {
 	w.u64(w.count)

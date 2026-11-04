@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"math"
 	"path"
 	"slices"
 	"strconv"
@@ -97,7 +96,6 @@ func (i *importer) modelGameShore(profile *Profile) (render.ModelAsset, modelReq
 
 // 纯FX缓存只持canonical物理正文；正式Game请求返回独立节点及实际效果策略view。
 func gameNodeFXView(model render.ModelAsset) render.ModelAsset {
-	model.RootExtent, model.HasRootExtent = modelNodePoseDefinition(model).RootExtent()
 	if model.NodeDomain == mdx.ClassicNodeGameArithmetic {
 		return model
 	}
@@ -262,7 +260,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		cacheKey += fmt.Sprintf("|team-color=%d", profile.teamColor)
 	}
 	if model, ok := i.modelCache[cacheKey]; ok {
-		model.RootExtent, model.HasRootExtent = modelNodePoseDefinition(model).RootExtent()
 		if gameSource && model.Definition == nil {
 			return gameNodeFXView(model), evidence, nil
 		}
@@ -444,8 +441,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	defer i.modelStage.release(exportUpper)
 
 	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
-	// 共同节点已在同次解析保存原MODL头；纯FX与缓存命中都不另编译或借缺失Classic。
-	result.RootExtent, result.HasRootExtent = modelNodePoseDefinition(result).RootExtent()
 	declaration := fmt.Sprintf("format=%d/target=%d/abi=%d/replace=%d/%s", format, mdx.ClassicKKWEEditorD3D8, compilerABI, profile.TextureID, normalizedResource(profile.TextureFile))
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
@@ -546,12 +541,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	var canonical bytes.Buffer
 	canonical.Write(definitionKey[:])
 	binary.Write(&canonical, binary.LittleEndian, compilerABI)
-	if result.HasRootExtent {
-		canonical.WriteString("declared-root-extent/1\x00")
-		for _, value := range [7]float32{result.RootExtent.Radius, result.RootExtent.Minimum[0], result.RootExtent.Minimum[1], result.RootExtent.Minimum[2], result.RootExtent.Maximum[0], result.RootExtent.Maximum[1], result.RootExtent.Maximum[2]} {
-			_ = binary.Write(&canonical, binary.LittleEndian, math.Float32bits(value))
-		}
-	}
 	var requirements []mdx.ClassicTextureRequirement
 	if definition != nil {
 		requirements = definition.TextureRequirements()
@@ -698,7 +687,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	i.modelCache[cacheKey] = result
 	if profile.teamColorKnown || attachments != nil || prem != nil || events != nil || lights != nil {
-		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, NodePose: modelNodePoseDefinition(result), HasRootExtent: result.HasRootExtent, RootExtent: result.RootExtent}
+		i.modelCache[bodyKey] = render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, NodePose: modelNodePoseDefinition(result)}
 	}
 	if gameSource && definition == nil {
 		return gameNodeFXView(result), evidence, nil

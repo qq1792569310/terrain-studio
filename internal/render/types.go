@@ -442,9 +442,6 @@ type ModelAsset struct {
 	Key              AssetKey
 	SourceKey        LogicalSourceKey
 	RuntimeSourceKey LogicalSourceKey
-	// 普通DOO声明资格保留原MODL两角，不以实际GEOS或排序后的盒替代。
-	HasRootExtent bool
-	RootExtent    mdx.ModelExtent
 	// 发射可见性属于逻辑视图，不拆同源物理FX定义或原型。
 	VisibilityDomain mdx.PRE2VisibilityDomain
 	// 带状发射可见性独立于节点和PRE2，仅属于本逻辑视图。
@@ -535,8 +532,6 @@ type Object struct {
 	ID             ObjectID
 	Asset          AssetKey
 	ModelSourceKey LogicalSourceKey
-	// 普通doodad／destructible来源；单位、岸浪与生成实例不借同源资产继承此门。
-	DoodadVisibility bool
 	// 主mesh不支持时仍可保留原固定影子贡献，不借alpha零伪装为可绘对象。
 	ShadowOnly bool
 	// 预置Life0且模型有Death类序列：C时钟锁在该序列末帧，渲染端不另判；作者Life字节不改写。

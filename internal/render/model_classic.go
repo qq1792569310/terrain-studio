@@ -988,5 +988,5 @@ func (s *sceneData) stageModelInstances(events []plannedObjectEvent) (modelToken
 }
 
 func sameSourceDefinition(a, b ModelAsset) bool {
-	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, prem: a.PREM}, b) && bytes.Equal(a.Key[:], b.Key[:]) && a.HasRootExtent == b.HasRootExtent && (!a.HasRootExtent || rootExtentWords(a.RootExtent) == rootExtentWords(b.RootExtent))
+	return sameModelDefinitions(&modelGPU{definition: a.Definition, pre2: a.PRE2, ribbon: a.Ribbon, attachments: a.Attachments, prem: a.PREM}, b) && bytes.Equal(a.Key[:], b.Key[:])
 }

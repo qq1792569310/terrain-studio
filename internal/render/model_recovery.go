@@ -45,12 +45,6 @@ func modelCatalogHash(assets []ModelAsset) (out AssetKey) {
 	for _, a := range assets {
 		h.Write(a.Key[:])
 		h.Write(a.SourceKey[:])
-		if a.HasRootExtent {
-			h.Write([]byte("doodad-root-extent/1\x00"))
-			for _, bits := range rootExtentWords(a.RootExtent) {
-				put(uint64(bits))
-			}
-		}
 		if a.NodeDomain != 0 {
 			h.Write([]byte("node-arithmetic/1\x00"))
 			put(uint64(a.NodeDomain))

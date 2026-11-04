@@ -872,7 +872,7 @@ func finite(f float32) bool { return !math.IsNaN(float64(f)) && !math.IsInf(floa
 func ObjectFor(p editdoc.Placement, profile Profile) render.Object {
 	s, c := float32(math.Sin(float64(p.RuntimeAngle))), float32(math.Cos(float64(p.RuntimeAngle)))
 	sx, sy, sz := p.Scale[0]*profile.DefinitionScale, p.Scale[1]*profile.DefinitionScale, p.Scale[2]*profile.DefinitionScale
-	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, DoodadVisibility: true, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), DeathAppearance: p.Life == 0, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
+	return render.Object{ID: render.ObjectID{Slot: p.Handle.Slot, Generation: p.Handle.Generation}, Asset: profile.Asset, ModelSourceKey: profile.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: profile.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, ShadowMask: placementShadow(p, profile), DeathAppearance: p.Life == 0, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, p.Position[0], p.Position[2], p.Position[1], 1}}
 }
 
 func placementShadow(p editdoc.Placement, profile Profile) render.AssetKey {

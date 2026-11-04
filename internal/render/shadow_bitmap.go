@@ -88,9 +88,6 @@ func shadowStateIntegrity(state FixedShadowState) (out AssetKey) {
 		} else {
 			word(0)
 		}
-		if o.DoodadVisibility {
-			h.Write([]byte("doodad-visibility/1\x00"))
-		}
 		for _, n := range o.World {
 			word(uint64(math.Float32bits(n)))
 		}

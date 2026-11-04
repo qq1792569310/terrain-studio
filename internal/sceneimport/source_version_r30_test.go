@@ -414,8 +414,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 			}
 			i, _ := r3Importer(resourceMap{`models\fx.mdx`: source, "a.blp": fixtureMips()})
 			m, e := r30Load(t, i, true, `models\fx.mdx`)
-			// R80／R92f已接通有序LITE消费者，改核真实灯和共同根，不再要求历史未支持说明。
-			if e != nil || m.PRE2 == nil || m.Definition != nil || m.PRE2.Info().SourceVersion != version || m.PRE2.Info().RetainedBytes > q.WorkspacePeakUpper || m.Lights == nil || m.Lights.Info().LightCount != 1 || m.Lights.NodePoseDefinition() != m.PRE2.NodePoseDefinition() {
+			if e != nil || m.PRE2 == nil || m.Definition != nil || m.PRE2.Info().SourceVersion != version || m.PRE2.Info().RetainedBytes > q.WorkspacePeakUpper || len(m.Unsupported) == 0 {
 				t.Fatal("有序灯真实producer或预算错误", version, e)
 			}
 		}
