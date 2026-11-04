@@ -45,3 +45,10 @@
 无runtime原机采样／race／整仓／存盘冷开／大矩阵／性能测试。R107仅提案与旧d6 baseline留`tmp/r107-pre2-storage-20261104`，不充cull改后优化收益；R108接纳后再以新源接PRE2优化。最后正式来源0f692；[PID331044已停止](../tmp/r107-pre2-storage-20261104/old-formal-stop-r0.json)，旧base尚保，R107 baseline进程／base／GoWork／两WT已清，当前无保活正式PID，R108成功后根另开新formal。
 
 证据`tmp/r108-doodad-visibility-20261104`≤128MiB，A／B／C lane各≤16MiB；0.17.52／FW7bcb／libs14ec保持。owner仅受改Go一次完整22seed／off格式及actualgoenv，各用新versioned槽；编译／CPU／产品由根集中并负责清理。禁config访问／文件hash／PE／IDA／RPM／客户端取证／派生，旧WT／六处残留／nul及原图保护不动。本检查点待集中验收，不把格式或源审充产品通过，整体目标继续。
+## 2026-11-04：MODL读序更正与候选撤回
+
+原主体按形成时冻结；其中D041“反号MODL／四比较TTFT先拒”的结论撤回。[原字节读序](../tmp/r108-doodad-visibility-20261104/modl-layout-r0.json)确认1324B交付模型body+340起七float为`[1280,-1280,-1280,-1280,1280,1280,1280]`：首项是Radius，随后Min／Max均正序；V3既有reader与交付native MODL_reader同序。11错把Radius当MinX，不能据此推D041被可见列表门拒。
+
+CDoodads存在普通可见列表声明盒门的静态事实保留，但它不是本场黑面已定因。CPU r0的A／B五完整父通过；C旧R30在r1通过，新冷夹具仍在公开Prepare前因影子类型输入失败，未达七父全通过。实际72de源一PNG黑覆盖仍在，Dalaran未跑；构建及两来源守卫通过不等效果接纳。
+
+根已以[43cecb8](../tmp/r108-doodad-visibility-20261104/rollback-r0.json)将本候选17Go恢复d6，产品差异为空；候选完整源f162及8bbb测试修正保留在候选历史，主线R30原文已还原。现行接口与D-01的本批active合同删除，用户ANALYSIS／外部11不修改。已验0f正式[预览已恢复](../tmp/r108-doodad-visibility-20261104/accepted-preview-r0.json)，PID324812／正常Presented／Save0，无新PNG；最终记录见[读序审查](REVIEW-R108-D041-MODL-ORDER.md)及[当前表](CONSTRUCTION-PLAN.md#当前状态)，不继续修夹具或运行产品。
