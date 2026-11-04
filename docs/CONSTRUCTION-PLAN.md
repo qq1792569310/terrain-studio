@@ -134,8 +134,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | F08／L10／M07 shader与GC | 现材质／深度／雾消费者保持；已做分配削减，产品未引入固定GC调参策略 | shader专项优化、剩余GC成本按实测评估，不以删效果或强制GC作为收益 |
 
 ## 已验阶段与原件索引
-R112／2026-11-05：[PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)，actualf1；九父二十四子33PASS含Weather入口补路径定向复验，两GPU父首跑四PNG。两对正常FPS合并+10.03%、Private均降，WS／加载／编辑方向不同，作者等待保留；[根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)分层，整体性能／黑面目标继续。
-R112／2026-11-05：[PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)完整实现已集成，当前集中验收范围及未完成项只见[顶部状态](#当前状态)；[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保页独立Ref与全部flight容量，不冒候选FPS或内存收益。
+R112／2026-11-05：[PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)，actualf1；九父二十四子33PASS含Weather入口补路径定向复验，两GPU父首跑四PNG。两对正常FPS合并+10.03%、Private均降，WS／加载／编辑方向不同，作者等待保留；[根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)分层，[计划](R112-PRE2-STREAM-PLAN.md)／[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保完整范围，整体性能／黑面目标继续。
 
 R111／2026-11-04：[真实FPS／GUI限定验收](ACCEPTANCE-R111-RENDER-FPS.md)，actualdada六CPU父四子10PASS首过；正常无pprof同Scene63帧／10.0241788s＝6.2848041FPS，真实标题／HTTP与最小化0／恢复通过，原图一场景PNG／Save0。UI工具初始化失败后采用自有PID／HWND的既有Win32路径，不冒完整桌面截图、scanout或优化收益；[计划](R111-RENDER-FPS-PLAN.md)及持久规范冻结，整体性能／黑面目标继续。
 

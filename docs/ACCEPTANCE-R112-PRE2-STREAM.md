@@ -9,7 +9,7 @@
 
 ## CPU与真实GPU
 - [CPU首轮](../tmp/r112-pre2-stream-20261105/cpu-result-r0.json)八父二十一子29PASS；R71Weather因根漏既有expected环境路径在readOracle失败，未进正文。[仅补路径重该完整父](../tmp/r112-pre2-stream-20261105/cpu-weather-result-r1.json)一父三子4PASS，产品／oracle未改；去重覆盖九父二十四子33PASS，最终0FAIL／0SKIP，不写九父首遍全绿。
-- [GPU](../tmp/r112-pre2-stream-20261105/gpu-result-r0.json)两个完整父首跑通过，四PNG均根亲看：R112在首函数前简化为静态两cell同图两ROI，MDL色序按源码修输入且独立预期先冻；R101三灯图在独立r101子目录，原oracle／RGBA不改。不是原计划两张演化图、不是旧R58／大GPU矩阵。
+- [GPU](../tmp/r112-pre2-stream-20261105/gpu-result-r0.json)两个完整父首跑通过，四PNG均根亲看；根在首函数前审定静态两cell单PNG（原预算最多两图），同图两ROI，MDL色序按源码修输入且独立预期先冻；R101三灯图在独立r101子目录，原oracle／RGBA不改，不扩旧R58／大GPU矩阵。
 - [R112两cell](../bin/0.17.52/acceptance/r112-pre2-stream-gpu-r0/two-cells.png)承实际UV／索引／非白顶点色；R101三图承原灯／关灯，旧flight／失败原子性由CPU分层，不冒全部设备或所有坏float像素。
 
 ## 正常性能与编辑限制
