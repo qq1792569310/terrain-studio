@@ -58,7 +58,7 @@ func TestR98WaterObjectPaletteColorAndWarmReplay(t *testing.T) {
 		}
 	})
 
-	t.Run("冷网格与公开候选边界", func(t *testing.T) {
+	t.Run("两冷源网格与旧包冻结", func(t *testing.T) {
 		s := r98WaterColorScene()
 		r, f := r4Open(t, s)
 		defer r.Close()
@@ -86,22 +86,20 @@ func TestR98WaterObjectPaletteColorAndWarmReplay(t *testing.T) {
 		held := r5Packet(t, r)
 		defer held.Lease.Release()
 		push := append([]byte(nil), held.Passes[0].Push...)
-		delta := ChangeSet{DocID: s.DocID, BaseRevision: 1, Revision: 2}
-		for i, before := range s.Terrain.Points {
-			after := before
-			after[4] &^= 0x80
-			delta.Terrain = append(delta.Terrain, TerrainPointChange{Index: uint32(i), Before: before, After: after})
+		// 普通Apply不接受边界位编辑；第二份合法冷源只清此位，不扩大产品写入资格。
+		nextSource := r98WaterColorScene()
+		for i := range nextSource.Terrain.Points {
+			nextSource.Terrain.Points[i][4] &^= 0x80
 		}
-		if err := r.Apply(delta); err != nil {
-			t.Fatal(err)
+		other, nextResources := r4Open(t, nextSource)
+		defer other.Close()
+		next := other.scene.water.chunks[0]
+		if next == old || other.Status().AppliedRevision != 1 || r.Status().AppliedRevision != 1 {
+			t.Fatal("冷重开应保持各自原始版本")
 		}
-		next := r.scene.water.chunks[0]
-		if next == old || next.geometry[0].ref == old.geometry[0].ref || r.Status().AppliedRevision != 2 {
-			t.Fatal("公开Apply未发布新水候选")
-		}
-		check(f.geometry[next.geometry[0].ref].vertices, [4]byte{174, 99, 41, 142})
+		check(nextResources.geometry[next.geometry[0].ref].vertices, [4]byte{174, 99, 41, 142})
 		if !reflect.DeepEqual(frozen, f.geometry[old.geometry[0].ref].vertices) || !bytes.Equal(push, held.Passes[0].Push) {
-			t.Fatal("新颜色覆盖旧geometry或已冻结packet")
+			t.Fatal("第二冷源覆盖旧geometry或已冻结packet")
 		}
 	})
 
