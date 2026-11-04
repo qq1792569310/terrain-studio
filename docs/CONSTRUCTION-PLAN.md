@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R106地形局部灯1024格首查询计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)根已审定、B完整源已冻，四父CPU限定通过；候选构建／实际图待完成，产品接纳未定。R104已限定验收，R105水后置负结果已存；渲染错误与覆盖优先，整体目标继续。 |
-| 版本 | 0.17.52，actualsourceaa6fcb6195981facbe4d4c6844116ce4006ac86d，readytrue／exit0／22614016B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328640／base保留，6146摆放／sample12>11／error空／paused=false／Save0，一正式图根亲看；维护HEAD不替代EXE。 |
-| 阶段 | B三Go完整fa508be与C四文档保存第一待验检查点；候选以cells替换chunk排名cache，words／rows仍逐chunk，choose／八槽／DNC／模型FX锚不改。根主线尚未接纳R106产品，CPU通过不替代实际图门。 |
-| 基线提交 | 源审c7aa8b93c8069c3dad61021d782c94aafbe58390，B完整三Go fa508be9048ba632130c22dcc4510451e62c0cce；本次CPU为主仓c7aa＋对应三Go overlay。正式产品仍aa6fcb6，R104原证保源；R105为临时overlay，不挂正式EXE。 |
-| 允许的未提交改动 | C仅新R106计划、施工表顶部／索引及过时整类缺口、INTERFACES／D-01局部灯现合同四docs；历史验收／已封计划／gold及用户ANALYSIS文档保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | C四docs见[R106计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)；B已获授local_light.go、新local_light_r106_test.go、local_light_r89d_test.go三Go。未授当前C产品／Go。 |
-| 下一步 | 根完成候选构建、Dalaran dome午夜fogoff同机位before／after实际图，有改善且无明显恶化才接纳，图不佳则不合产品；再核原刷刷刷同机位正常PNG／Save0，不新增synthetic GPU台架。 |
+| 轮次 | [R106限定验收](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已通过CPU、候选实际图接纳与正式原图正常呈现。仅chunk族1024格首查询复用，非完整原生灯collector；渲染错误与覆盖优先，整体目标继续。 |
+| 版本 | 0.17.52，actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af，readytrue／exit0／22615040B、两来源守卫true，FW7bcb／libs14ec固定。正式PID331044／base保留，6146摆放／sample10>9／error空／paused=false／Save0，正式图根亲看；维护HEAD不替代EXE。 |
+| 阶段 | cells替换chunk排名cache，words／rows仍逐chunk，choose／八槽／DNC／模型FX锚不改。Dalaran同机位突兀青绿矩形消失、树灯周围更自然且无明显恶化，根已接纳；不冒原机同像素或D041修复。 |
+| 基线提交 | B完整三Go fa508be＋四文档14cd5ef合为0f692e2；CPU为c7aa＋fa三Go overlay，候选为c7aa＋fa产品overlay，未在0f直接重跑。源审确认正式产品Go等同候选；R104／R105原证保源。 |
+| 允许的未提交改动 | 本次仅新R106验收报告＋施工表顶部／索引两docs；计划主体／IFC／D-01／历史报告／gold及产品冻结，用户ANALYSIS文件保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | docs/ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md、docs/CONSTRUCTION-PLAN.md，仅限定验收维护，不Go／运行／清理或重建EXE。 |
+| 下一步 | 按具名可见差异继续渲染错误／覆盖，D041不作全局前置。R104既有profile中的PRE2几何重复分配可作后续穿插候选，本批不扩实现／性能矩阵。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，旧6残留／暂停wt／nul保持；不跑race／整仓／性能／存盘冷开／旧大GPU矩阵。 |
-| 待证假设 | 1024格首查询可减少格内512chunk换灯接缝，实际改善尚未验；原生全共享collector／首query次序与灯池stamp未完整复刻，模型／FX锚不扩。D041仍未定因，不改cull／作者或隐藏对象。 |
-| 最近验证 | [R106 CPU](../tmp/r106-terrain-light-cell-20261104/cpu-result-r0.json)四完整父16子20PASS／0FAIL／0SKIP／exit0，仅限定CPU；[before](../tmp/r106-terrain-light-cell-20261104/visual-before-r0.json)为aa旧源／1298摆放、根亲看，候选实际图未验。R104原证与[R105负结果](../tmp/r105-water-order-20261104/verification-summary-r0.json)保持，D041未修。 |
+| 待证假设 | 1024格边仍可换灯，原生全共享collector／完整首query次序与灯池stamp未完整复刻，模型／FX锚不扩。D041仍未定因，R105负结果保持独立；无性能／净内存／完整编辑时延声明。 |
+| 最近验证 | [根汇总](../tmp/r106-terrain-light-cell-20261104/verification-summary-r0.json)：CPU首遍四父16子20PASS／0FAIL／0SKIP；Dalaran before／after两实际图及正式原图一PNG根亲看，全部Save0。旧正式／before／候选已停清自有base，四新GoWork与A／B新WT已清；新331044保留，本维护WT待根合后清。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R106／2026-11-04：[地形灯格候选计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)与[A源审](../tmp/r106-terrain-light-cell-20261104/lanes/a-light-selection-r0.md)、[render旧审计复核](../tmp/r106-terrain-light-cell-20261104/lanes/b-render-review-r0.md)、[资源旧审计复核](../tmp/r106-terrain-light-cell-20261104/lanes/c-resource-review-r0.md)是源码层候选依据，不代表CPU或实际图验收。前置[R105水后置负结果](../tmp/r105-water-order-20261104/verification-summary-r0.json)未消除D041黑面、未改产品，不冒原生顺序或剔除证明。
+R106／2026-11-04：[地形局部灯格限定验收](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)，c7aa＋fa三Go overlay首遍四CPU父16子20PASS，候选c7aa＋fa产品overlay在Dalaran同机位实际图有改善且无明显恶化，根接纳；正式actual0f692原刷刷刷一PNG／Save0正常。产品Go等同候选，不冒CPU／候选在0f重跑；[计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)与旧源审冻结，D041及R105负结果独立保持，整体目标继续。
 
 R104／2026-11-04：[帧工作区限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)，CPU并集十父28子38PASS（cliff/app四父4c97，render六父aa），实际GPU三图、正式actualaa原图一PNG通过。窗口分配／每pose下降仅各一次诊断，TokenHz非FPS、净驻留未证；原失败／脚本纠错保实际边界，PID328640／base保留，整体目标继续。
 
