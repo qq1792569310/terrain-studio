@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R102计划日期追加](R102-LITE-TYPE-GATE-PLAN.md)补设备方向：原raw采样／ABI3正确，GPU r0仅当时V3实现通过，blue255不冒native完整视觉。根已审定设备归一增量并授B整批实施，尚待集中验收；整体目标继续。 |
-| 版本 | 0.17.52，原10件actual5a269cbc089e65993058690fe0ac543febf211e1的EXE ready／exit0／22611456B、两来源守卫true，但315620仅临时、非最终交付；停止／base待根票据，旧328260保持至最终源成功，FW／libs固定，维护HEAD不替代实际来源。 |
-| 阶段 | A raw非0方向保原长／ABI3，原A/C四父三子7PASS沿actual5a；B设备增量d42a4cf已完整保存，按D3D9规则在pack单位化一次。仅B产品local_light.go／新CPU／原GPU三Go，不改shader／FW或新存储；r1独立蓝159目标尚待集中验收，r0全部原件保持。 |
-| 基线提交 | 完整10件集成5a269cbc089e65993058690fe0ac543febf211e1，CPU before／after、GPU及新build均actual5a，无失败／修复／复跑。旧R101 CPU1cf、GPU／正式f154与原件保持，不改挂维护HEAD。 |
-| 允许的未提交改动 | C仅R102计划末日期追加、现行INTERFACES／D-01、CONSTRUCTION与新验收草稿五文档；本合同检查点只保存前四件，验收页仍草稿不提交。不改计划原文／5a首检查点／r0原件／旧R89c／R101／R101A／gold。原??nul／暂停旧wt／旧6残留不动，B独占设备增量三Go。 |
-| 本批白名单 | C合同检查点为docs/R102-LITE-TYPE-GATE-PLAN.md（只追加）、INTERFACES.md、RENDER-BEHAVIOR.md、CONSTRUCTION-PLAN.md；ACCEPTANCE-R102-LITE-TYPE-GATE.md只留草稿。B精确三Go与增量预算见计划追加，不扩产品或图库。 |
-| 下一步 | 根将C合同与B完整产品共同集成，仅增render新设备父＋旧R80 packet父，再唯一GPU r1三图、新build／正式一PNG，因为产品确有变化。原A/C四父沿5a不重跑；D041不作全局前置、不新采集，性能仅穿插。 |
+| 轮次 | [R102限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)已按raw采样／设备归一分层收口：CPU并集9PASS、GPU r1三图1PASS、正式构建与原图新帧通过。r0 blue255仅旧V3断言，规范更正不记运行失败或native完整视觉；整体目标继续。 |
+| 版本 | 0.17.52，最终actualsource433a26e8de144bdc8ebb4463c5dedc85788e2879，readytrue／exit0／22611456B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328184／base保留，6146摆放／sample12>11／error空／paused=false／Save0；维护HEAD不替代EXE。 |
+| 阶段 | A raw Type0点光／非0负第三基方向与ABI3，C canonical／Point／XZY桥保持；B pack每盏非Point非零方向归一一次，保零方向原ambient。原A/C四父沿5a、设备两父及GPU r1沿433，六父三子9PASS／0FAIL／SKIP；无shader／FW或新增存储。 |
+| 基线提交 | 原10件5a269cbc089e65993058690fe0ac543febf211e1承A/C CPU与r0；设备合同6052b33＋B d42a4cf集成433a26e8de144bdc8ebb4463c5dedc85788e2879承设备CPU／GPU r1／最终build和正式图。并集非六父同源重跑，全部旧原件保留。 |
+| 允许的未提交改动 | 本次仅新R102验收报告与施工表顶部／索引两文档；已封R102计划日期追加、INTERFACES／D-01及旧R89c／R101／R101A／gold不动。原??nul／暂停旧wt／旧六GoWork残留不动，不运行Go／产品。 |
+| 本批白名单 | docs/ACCEPTANCE-R102-LITE-TYPE-GATE.md与docs/CONSTRUCTION-PLAN.md；说明性维护独立保存，不改产品、已封合同或其他文件，不重建EXE。 |
+| 下一步 | 根合本维护后处理当前WT；继续具体渲染错误与覆盖，性能仅穿插。D041仅KKWE原参考域未定因，已交Game字段保持闭项，不作全局前置或新增采集要求。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
 | 待证假设 | Type→rec+4与mode1清t已闭；raw采样非0原长与设备非Point单位方向是两层，不能以r0蓝255推出native设备照明。零方向仅保现V3 ambient语义；R101 owner槽／法线桥及D041／C14／M39／modelFog余域保持，不扩原生调查。 |
-| 最近验证 | [原CPU actual5a](../tmp/r102-lite-type-gate-20261104/cpu-summary-r0.json)四父三子7PASS保raw采样；原GPU r0三图按当时V3模型通过，Type1 blue255规范不足，不能视native完整通过。B新两父／GPU r1／最终产品尚未执行，C仅文档／官方规范核对，不Go或启动产品。 |
+| 最近验证 | [根汇总](../tmp/r102-lite-type-gate-20261104/verification-summary-r1.json)：CPU并集六父三子9PASS；GPU r1唯一父首遍1PASS，根亲看最终灰32／蓝159／绿159及正常原图四PNG，另旧r0三图共七。旧328260／中间315620已停且仅删各自base共121315370B，十新GoWork一次NoForce全清；旧六残留不动，本维护WT待根合后处理。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R102／2026-11-04：[计划日期更正](R102-LITE-TYPE-GATE-PLAN.md)补设备归一与r1独立蓝159预期，根已审定并授B整批实施；原5a四CPU父7PASS保raw，GPU r0 blue255只承原V3目标，不能冒native完整视觉。旧r0原件冻结，新增B两父／GPU r1／最终构建与正式图待验，验收页仍草稿不提交。
+R102／2026-11-04：[LITE Type与设备方向限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)，CPU并集六父三子9PASS（原四父5a／设备两父433），GPU r1三图唯一父1PASS；actual433正式构建与原图一机位新帧通过。r0 blue255仅旧V3目标，规范层更正不作运行失败；原件保留，最终PID328184／base保留，整体目标继续。
 
 R101A／2026-11-04：[DNC／D041补证入账及10追加](R101A-DNC-D041-EVIDENCE-INTAKE.md)，mode1／field5相机域／R99相机纠错保持；按用户RPM报告关闭Game四实例、6019有效变换及部件／骨byte缺项，入队只条件推导。KKWE原参考域未定因，不再索已交Game字段、不授cull／新增采集；独立维护不改R101产品／接口／D-01／旧验收。
 
