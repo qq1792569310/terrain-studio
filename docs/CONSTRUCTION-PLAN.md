@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R109普通DOO通用声明盒限定验收](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)已由根接纳，正确D041应留且不设消黑门；黑覆盖仍在，Windows内存目标未完成。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual6e2c8d19e8a6077f9227d78c7da9949092cde73c／22,650,368B／ready及exit0／两来源守卫true；原图PID325984／6146摆放／正常呈现／error空／播放中／Save0及base保留，维护HEAD不替EXE。 |
-| 阶段 | 通用MODL声明能力已完成限定接回，旧GEOS晚裁剪及R107 arena／cap／峰值／失败所有权保持。CPU按整父去重七父36子43PASS，原图与Dalaran两新PNG根亲看无明显误剔；不是首轮七父全过或原机像素／性能通过。 |
-| 基线提交 | e5b4af8基线产品同已验6d；完整21件集成08d95c1，CPU原六父保08d来源；6e仅新C测试SLK file值纠正后复验该父，正式构建／两实际图来源6e。历史R108未接纳事实与R107报告保持。 |
-| 允许的未提交改动 | C仅新ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md及本表顶部／索引两docs，独立中文限定验收提交；计划／IFC／D-01／产品／旧报告／用户ANALYSIS／外部11不动，config.json／原??nul／旧WT／六处残留保持。 |
-| 本批白名单 | docs/ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md、docs/CONSTRUCTION-PLAN.md；不新Go／GPU／性能／原机取证或追加实现。 |
-| 下一步 | 继续具体渲染差异，并组合降低加载／渲染内存与复制开销；保通用声明门、正确D041原字回归及R107存储复用。黑面仍未定因，不以具名隐藏／改作者或无证深度策略抹差异，也不设为其他覆盖的全局前置。 |
-| 禁做项 | C不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／自行清理，原图只读Save0。未新独立GPU／性能／race／整仓／编辑保存冷开；新正式325984／base保留，本维护WT待根合后清。 |
-| 待证假设 | [临时预算偏差](../tmp/r109-doodad-generic-20261104/tmp-budget-deviation-r0.json)如实保留：两运行base至少198,894,718B曾超128MiB，其他scratch另计、峰值未记；清后排除config单点约63,933,375B不等全程合规或净省。D041黑覆盖／Windows内存目标继续。 |
-| 最近验证 | [根汇总](../tmp/r109-doodad-generic-20261104/verification-summary-r0.json)／[CPU分源覆盖](../tmp/r109-doodad-generic-20261104/cpu-coverage-r0.json)：首轮六父35子过、新C冷父因r2SLK `%q`路径编码失败，仅该父复验通过；[两图](../tmp/r109-doodad-generic-20261104/visual-review-r0.json)根亲看无明显误剔，[清理](../tmp/r109-doodad-generic-20261104/owned-cleanup-r0.json)已退旧323428／Dalaran303472、两自有base／七新GoWork；四已合WT已清，旧六处残留不动。 |
+| 轮次 | [R110 PRE2增长／Scalar组合计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)根已审定完整七件，B／runtime_memory五Go实现已落、集中验收待办。B arena／页scratch25%余量增长＋runtime_memory删除Node第二次外层去重；保R109通用声明门和R107所有权，Windows内存目标仍未完成。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验正式actual6e2c8d19e8a6077f9227d78c7da9949092cde73c／22,650,368B。为独占本轮测量，[旧PID325984已停／Wait](../tmp/r110-memory-copy-20261104/old-formal-stop-r0.json)，base／EXE保至新源成功；当前无保活正式预览，不写旧PID仍运行。 |
+| 阶段 | 78be诊断overlay baseline已测completed／九点／Undo／Save0，不由旧6d累计heap替代；[PID327268已停／Wait](../tmp/r110-memory-copy-20261104/baseline-stop-r0.json)，base待根清。candidate／新CPU／GPU／正式图未运行；五Go完整源已集成2bc0aac7142cfccafa65528b84994dae2d2546bb并快进本WT，两docs保存第一待验检查点；五父／七件预算不变。 |
+| 基线提交 | 78becab867afcac0857c075bfcf5e4f4e50b6ce6，产品同已验6e；[本轮基线](../tmp/r110-memory-copy-20261104/frame-cost-baseline-r0.json)与[四动作](../tmp/r110-memory-copy-20261104/edit-profile-baseline-r0.json)按实际源保留，R107旧6d heap只作离线热点定位，非R110定量收益基线。 |
+| 允许的未提交改动 | 本C仅新R110-PRE2-GROWTH-SCALAR-PLAN.md及施工表顶部／索引两docs，以2bc完整五Go为父源保存中文待验检查点，不Go或修改产品。B三Go／runtime_memory两Go均已完成；IFC／D-01／R107／R109历史／用户分析／config.json／原??nul／旧WT／六处残留不动。 |
+| 本批白名单 | 计划C两docs；B已冻pre2_geometry.go／pre2_material.go／新pre2_growth_r110_test.go三Go；runtime_memory锁scalar_runtime.go与既有frame_publication_r86as_test.go两Go，共七件。无A产品／公共API／FW／IFC／D-01变更，不自行造测试名或扩写集。 |
+| 下一步 | 根集中render三父＋app两父共五完整CPU、既有R101三图GPU、candidate一次同机位10s＋四动作九点Undo／Save0及同阶段自然Heap／Windows、新正式原图一PNG，不新台架／Redo／大矩阵。 |
+| 禁做项 | C当前不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；root256MiB含运行私有base／并存副本，owner16MiB，沿22seed／off新槽。旧六处残留／暂停WT／nul／原图保护保持，不做新保存冷开／race／整仓／GC策略。 |
+| 待证假设 | 余量增长仅一次选实际cap并核完整峰值，预算失败不二次退精确；保所有原len／算术／packing／FW／lease／drop。Node visitor内部去重且Scalar／Node强身份不相交，仍进同terrainMemoryBytes溢出sum；根／visitor／rootCount／workspace／seen预分配不改，不缓存／浅拷贝WarmClone。实际retained可能增加，不预报Private／WS／RSS净省，TokenHz非FPS。 |
+| 最近验证 | [78be基线计划](../tmp/r110-memory-copy-20261104/baseline-plan-r0.json)／[frame-cost](../tmp/r110-memory-copy-20261104/frame-cost-baseline-r0.json)与四动作已完成；[B r1方案](../tmp/r110-memory-copy-20261104/lanes/b-proposal-r1.md)／[runtime源审](../tmp/r110-memory-copy-20261104/lanes/runtime-review-r0.md)及[Scalar小定案](../tmp/r110-memory-copy-20261104/lanes/scalar-proposal-r0.md)仅源码证边界；完整五Go已落2bc并经根源审，两个产品WT已合即清；本轮CPU／GPU／candidate／新正式无通过。[R109已验](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)与其预算偏差保持，黑面未修。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R110／2026-11-04：[PRE2增长／Scalar计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)完整七件已审，五Go已集成2bc0aac，78be baseline已完成／九点Undo；CPU／GPU／candidate及新正式待验，B三Go／runtime_memory两Go＋两docs共七件，render三父／app两父共五完整CPU已锁。不二次预算回退、不删Node根或改WarmClone，余量可能增retained，未预报总体内存／FPS收益。
 
 R109／2026-11-04：[通用声明盒限定验收](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)，CPU按完整父去重七父36子43PASS（原六父08d／新C父6e复验），正式actual6e及原图／Dalaran两PNG通过，无明显误剔；正确D041保留、黑面仍在。SLK路径编码首失败与超128MiB临时预算偏差均保原件，不冒首遍全绿、全程预算合规或内存净省；[计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)冻结，整体目标继续。
 
