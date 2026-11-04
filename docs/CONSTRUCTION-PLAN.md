@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R109普通DOO通用声明盒计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定，A／B／C整批实施、集中验收待办；按用户要求独立接回通用声明能力，正确D041必须保留，不设消黑门，已有GEOS实际盒晚裁剪仍在。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual6d9dfced4371090c56538e6ff91ba351a8c6ac02／22,626,816B／PID323428／6146摆放／error空／播放中／Save0及base保留；R107已验来源不改挂R109草稿或后维护HEAD，新源成功后根再退旧者。 |
-| 阶段 | 根已批准A4／B9／C4共17Go加四docs完整21件；三lane整批实施，集中CPU／实际图未运行。复用f162通用差异并更正真D041和合法shadow输入，保R107七Go、arena所有权与全部原预算／失败边界。 |
-| 基线提交 | e5b4af85d209640b032a7754af9f00b8b0e0d5d7，[入账](../tmp/r109-doodad-generic-20261104/intake-r0.json)核其产品同已验6d；候选f162仅作差异来源，不整文件覆盖本基线，不复活R108消黑推断或回写旧失败原件。 |
-| 允许的未提交改动 | C仅sceneimport四Go及R109计划／施工表／IFC／D-01四docs，完整实现后一起保存中文待验检查点；不编译／测试／产品。历史R107／R108计划／验收／Review、用户ANALYSIS／外部11／config.json／原??nul／旧WT／六处残留不动。 |
-| 本批白名单 | 已审完整21件=A4Go、B9Go、C4Go及四docs，精确见[R109写集](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)。C app产品为0，R30仅旧LITE断言维护，不放宽报价／SourceKey／版本／共享门。 |
-| 下一步 | 三lane完整源提交后根串行集成，集中原七完整CPU父／三包、原刷刷刷同机位与Dalaran午夜各一新PNG／完整receipt／Save0；不新GPU／性能台架，通用声明／正常地标／FX无明显误剔为门，D041应留。 |
-| 禁做项 | C仅受改四Go一次完整22／off格式与actualenv；不编译／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；根128MiB／owner16MiB，原图只读。无race／整仓／新GPU／大矩阵／性能／新增编辑保存冷开，不扩列表空间索引／停tick。 |
-| 待证假设 | R109通用MODL与实际GEOS／FX范围差异由独立非D041输入证门；真D041正序TTTT／六面过是已冻数据回归，不证明原机最终成员或黑面定因。Windows内存目标仍未完成，R107每pose改进不掩盖Private／WS／HeapSys增长，R109不作净省承诺。 |
-| 最近验证 | [R107限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)保六CPU父／三GPU图／正式一PNG及单样本性能与内存边界；R109仅[入账](../tmp/r109-doodad-generic-20261104/intake-r0.json)与[A定案](../tmp/r109-doodad-generic-20261104/lanes/a-decision-r0.md)／[C草稿](../tmp/r109-doodad-generic-20261104/lanes/c-plan-draft-r0.md)，整批实施中，无本轮集中CPU或实际图通过，D041黑覆盖仍在。 |
+| 轮次 | [R109普通DOO通用声明盒限定验收](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)已由根接纳，正确D041应留且不设消黑门；黑覆盖仍在，Windows内存目标未完成。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual6e2c8d19e8a6077f9227d78c7da9949092cde73c／22,650,368B／ready及exit0／两来源守卫true；原图PID325984／6146摆放／正常呈现／error空／播放中／Save0及base保留，维护HEAD不替EXE。 |
+| 阶段 | 通用MODL声明能力已完成限定接回，旧GEOS晚裁剪及R107 arena／cap／峰值／失败所有权保持。CPU按整父去重七父36子43PASS，原图与Dalaran两新PNG根亲看无明显误剔；不是首轮七父全过或原机像素／性能通过。 |
+| 基线提交 | e5b4af8基线产品同已验6d；完整21件集成08d95c1，CPU原六父保08d来源；6e仅新C测试SLK file值纠正后复验该父，正式构建／两实际图来源6e。历史R108未接纳事实与R107报告保持。 |
+| 允许的未提交改动 | C仅新ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md及本表顶部／索引两docs，独立中文限定验收提交；计划／IFC／D-01／产品／旧报告／用户ANALYSIS／外部11不动，config.json／原??nul／旧WT／六处残留保持。 |
+| 本批白名单 | docs/ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md、docs/CONSTRUCTION-PLAN.md；不新Go／GPU／性能／原机取证或追加实现。 |
+| 下一步 | 继续具体渲染差异，并组合降低加载／渲染内存与复制开销；保通用声明门、正确D041原字回归及R107存储复用。黑面仍未定因，不以具名隐藏／改作者或无证深度策略抹差异，也不设为其他覆盖的全局前置。 |
+| 禁做项 | C不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／自行清理，原图只读Save0。未新独立GPU／性能／race／整仓／编辑保存冷开；新正式325984／base保留，本维护WT待根合后清。 |
+| 待证假设 | [临时预算偏差](../tmp/r109-doodad-generic-20261104/tmp-budget-deviation-r0.json)如实保留：两运行base至少198,894,718B曾超128MiB，其他scratch另计、峰值未记；清后排除config单点约63,933,375B不等全程合规或净省。D041黑覆盖／Windows内存目标继续。 |
+| 最近验证 | [根汇总](../tmp/r109-doodad-generic-20261104/verification-summary-r0.json)／[CPU分源覆盖](../tmp/r109-doodad-generic-20261104/cpu-coverage-r0.json)：首轮六父35子过、新C冷父因r2SLK `%q`路径编码失败，仅该父复验通过；[两图](../tmp/r109-doodad-generic-20261104/visual-review-r0.json)根亲看无明显误剔，[清理](../tmp/r109-doodad-generic-20261104/owned-cleanup-r0.json)已退旧323428／Dalaran303472、两自有base／七新GoWork；四已合WT已清，旧六处残留不动。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R109／2026-11-04：[通用声明盒独立接回计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定整批实施，基线e5b4／产品6d；锁17Go／七完整CPU父／两真实PNG，无新GPU／性能。真D041正序应留且不设消黑门，现GEOS晚裁剪和R107 arena边界保持；集中待验，不写通过。
+R109／2026-11-04：[通用声明盒限定验收](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)，CPU按完整父去重七父36子43PASS（原六父08d／新C父6e复验），正式actual6e及原图／Dalaran两PNG通过，无明显误剔；正确D041保留、黑面仍在。SLK路径编码首失败与超128MiB临时预算偏差均保原件，不冒首遍全绿、全程预算合规或内存净省；[计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)冻结，整体目标继续。
 
 R107／2026-11-04：[PRE2整帧存储限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)，实际6d六CPU父14子20PASS、原R101三图GPU及正式一PNG首过。d6→6d单窗口每pose分配-4.54%／TokenHz+6.92%（非FPS），但窗口总分配+1.07%／GC21→22、Private+21.43%／WS+13.33%／HeapSys+14.99%；不称总体内存下降或广泛编辑无退化，D041仍在，整体目标继续。[历史计划](R107-PRE2-FRAME-STORAGE-PLAN.md)冻结。
 
