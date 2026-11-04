@@ -604,6 +604,18 @@ FullKey、逻辑源`S1(M3(L))`与只允许的`L→S1(M3(L))`／`M3(L)→S1(M3(L)
 R33合同区分API参数与raw：实际消费的非有限Compiled Stand参数返回ErrPRE2Input且Range前失败，但现raw MDX parser会记录错误并给普通GEOS兼容Rarity0，Classic未消费旧错误，PRE2／Ribbon沿原资格。该信号丢失及Game原pow／CVTT异常仍未闭，不新增普通Classic严格加载门、Info字段或第二解析，也不把它当NativeBinaryRejected。本批有限合法流程、极值Range与真实维护重建条件见计划，实施状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 [R32岸浪内部接口合同](R32-NATIVE-SHORE-PLAN.md)以唯一`ShoreFamily.Slots`保存三族原声明数、有序Ready／已证NativeRejected及真实来源；正常Prepare明确Game请求二进制分派、Game源资格与Game材质域，旧Legacy入口保持。`QuoteGameShoreCompile`与旧Quote共用单遍core，common源项按R39作7n保守延展；私有模式及有序槽事实进入目录键和恢复比较，模型缓存另含实际Format。严格来源读、冷叶信用及精确私有签名见计划，不新增公网DTO或作者动作。证据与边界见[0.17.12报告](ACCEPTANCE-0.17.12.md)，当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R116 PRE2完整验证与最终提交
+
+[R116 renderer合同](R116-RUNTIME-WORK-PLAN.md#b完整校验与最终绘制分离)保原PRE2阶段完整snapshot／代／来源／绑定／ABI／目录／Age／长度校验及head／tail／Stage／Atlas首错，只按已审实际错误条件前置，不新finite门。原收集10000前缀、晚R109过滤与排序保持，不回填拒绘位置；最终accepted才构造原quad／WORD／stream并计算geometry hash，未接受项不伪造旧hash。
+
+私有completed域升v2，仍含完整snapshot digest、来源／绑定／eligible／collected／accepted目录、View／uniform／projection和原q24序；主ModelSampleHash可因无receiver slots消失而改变。资产Key／ABI、公开API／DTO及实际接受者shader／灯数学不变。arena按accepted实际cap与增长旧新峰值预付，完整目录／getter工作区、旧current／spare／全部GPU页held仍计；reserve后移所需极端预算错晚于Times的变化获批，不新额度／虚拟账。失败不发布并归还候选，旧packet／lease／真实GPU退休保持。
+
+仅复用原denied map去无用普通自身receiver或无几何PRE2 receiver选择；混合RIBB、非普通／shore／derived／世界尾迹及全部光源生产者不撤，Terrain／Unit额度／评分／R106格cache不改。实施与实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+## R116 岸浪WORLD重定位
+
+[R116合同](R116-RUNTIME-WORK-PLAN.md)新增内部纯核`mdx.RepositionShoreModelWorld(world [16]float32, position [3]float32, zRotation float32) ([16]float32,error)`：调用者只传由同rotation的ShoreModelWorld生成且槽内rotation未变的可信WORLD。初构仍走原入口，不重验basis或新增cache／状态。helper只按原finite／0x34800000阈值分支更新平移，保±0与原错误zero返回，其余13字原样，不改旋转算法／Key／ABI或公网输入。
+
+宿主每pose仍完整ShorePose，保当前地形水位／phaseZ及view校验；三position与现world平移位型相同沿用，不同借旧basis重定位。候选world及全部Node／Scalar／PRE2／RIBB／子树／灯／事件／快照在原接纳点提交，联合预算／工作量门不减，失败保旧包及此前独立已接纳globalStep，旧flight不覆写。实施状态与实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 [无RIBB派生时基窄修](R32-NATIVE-SHORE-PLAN.md#2026-10-28首轮真实open失败后的派生时基修复追加)允许逻辑owner冻结的岸浪实例Time与文档scalar global分域；保原waterIncrement／sequenceElapsed及local／GLBS适配，不向生产者硬写文档global。renderer保相机、Doc／scene／simulation／sample、实例／generation／source／ordinal、PrepareSampleKey／Sample及digest校验，普通DOO原同域约束和RIBB publication强绑定保持。该V3兼容合同不宣称一般Game GLBS原机producer已证。
 
 [R31普通GEOS外观接口合同](R31-NATIVE-APPEARANCE-PLAN.md)复用既有`ClassicMaterialGameD3D9`限定GEOA RGB／alpha、实例opacity及KMTA层字节的Game逐步float32打包；Legacy保现有x87近似。材质域与源版本资格保持独立，不新增Target／Domain／Info／公网DTO；共同raw publication、FullKey／SharedKey及效果物理源继续按原合同。实际实施与验证状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。

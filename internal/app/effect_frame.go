@@ -288,9 +288,12 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				if e != nil {
 					return e
 				}
-				model.world, e = mdx.ShoreModelWorld(position, model.selection.Rotation)
-				if e != nil {
-					return e
+				// 原槽的旋转与basis只读；ShorePose仍逐帧核当前水位和phaseZ。
+				if math.Float32bits(position[0]) != math.Float32bits(model.world[12]) || math.Float32bits(position[1]) != math.Float32bits(model.world[13]) || math.Float32bits(position[2]) != math.Float32bits(model.world[14]) {
+					model.world, e = mdx.RepositionShoreModelWorld(model.world, position, model.selection.Rotation)
+					if e != nil {
+						return e
+					}
 				}
 				modelTime := mdx.ClassicTime{}
 				if model.ribbon != nil {

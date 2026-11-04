@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -242,6 +243,121 @@ func TestR32ShoreSlotsRandomLifecycleAndRecovery(t *testing.T) {
 		tx.Abort()
 		if err == nil || draws != 1 || r8AppPeek(t, p) != 38 || o.system.Cost().PrototypeCount != 0 {
 			t.Fatal("事务失败仍提交随机或原型：", draws, err)
+		}
+	})
+	t.Run("岸浪WORLD复用随phaseZ与水位更新", func(t *testing.T) {
+		ctx := context.Background()
+		o, _ := r32AppOwner(t, 1)
+		p := r13EffectPrepared(t, "world-reposition", true, true)
+		d, err := o.installEffects(ctx, p, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := o.retireEffects(ctx, d); err != nil {
+				t.Error("岸浪owner退休失败：", err)
+			}
+		})
+		clock, view := r13EffectClock(t, p), r13EffectView(t)
+		now := time.Unix(116, 0)
+		var serial uint64
+		sawRotation := false
+		publish := func(phaseZ float32, elapsed time.Duration) render.ModelFrameInput {
+			t.Helper()
+			// 沿R13受信水时钟的冻结Offset输入；和既有呈现ack一样，下一次须真正走pose。
+			if d.lastBundle != nil {
+				d.lastBundle.pending = false
+			}
+			clock.water.states[0].Offset[2] = phaseZ
+			frame, status, err := o.publishEffects(ctx, d, clock, view, now.Add(elapsed))
+			if err != nil || frame.SampleSerial <= serial {
+				t.Fatal("岸浪真实pose未推进：", err, frame.SampleSerial, serial)
+			}
+			serial = frame.SampleSerial
+			worlds := map[uint64][16]float32{}
+			for _, models := range d.chunks {
+				for _, model := range models {
+					position, err := d.shore.Ground.ShorePose(d.groundView(), model.selection, d.shore.Rules, phaseZ)
+					if err != nil {
+						t.Fatal(err)
+					}
+					// 旧完整数学入口独立作参考，不从新helper或got构造expected。
+					want, err := mdx.ShoreModelWorld(position, model.selection.Rotation)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for n := range want {
+						if math.Float32bits(model.world[n]) != math.Float32bits(want[n]) {
+							t.Fatalf("岸浪WORLD第%d字偏离旧数学：%08x/%08x", n, math.Float32bits(model.world[n]), math.Float32bits(want[n]))
+						}
+					}
+					sawRotation = sawRotation || model.selection.Rotation != 0
+					worlds[model.key.ModelInstanceID] = war3ModelWorld(want)
+				}
+			}
+			if len(worlds) == 0 || status.ShoreInstances != uint64(len(worlds)) || len(frame.DerivedModels) != len(worlds) {
+				t.Fatal("岸浪可信实例或绘制目录不完整：", len(worlds), status.ShoreInstances, len(frame.DerivedModels))
+			}
+			for _, model := range frame.DerivedModels {
+				want, exists := worlds[model.ModelInstanceID]
+				if !exists || model.Generation != 1 {
+					t.Fatal("岸浪实例来源或代次漂移")
+				}
+				for n := range want {
+					if math.Float32bits(model.World[n]) != math.Float32bits(want[n]) {
+						t.Fatalf("派生WORLD第%d字未沿原换轴：%08x/%08x", n, math.Float32bits(model.World[n]), math.Float32bits(want[n]))
+					}
+				}
+			}
+			return frame
+		}
+		old := publish(0, 0)
+		oldModels := append([]render.DerivedModelFrame(nil), old.DerivedModels...)
+		oldDigest := old.PRE2.Info().Digest
+		publish(7.25, 16*time.Millisecond)
+		publish(7.25, 32*time.Millisecond)
+		clock.paused = true
+		publish(7.25, 48*time.Millisecond)
+		clock.paused = false
+		publish(-3.5, 64*time.Millisecond)
+		if !sawRotation {
+			t.Fatal("岸浪夹具未到非零旋转分支")
+		}
+		change := render.ChangeSet{DocID: d.docID, BaseRevision: d.revision, Revision: d.revision + 1, Dirty: []render.DirtyChunk{{X: 0, Y: 0, Mask: render.DirtyShoreline}, {X: 1, Y: 0, Mask: render.DirtyShoreline}, {X: 0, Y: 1, Mask: render.DirtyShoreline}, {X: 1, Y: 1, Mask: render.DirtyShoreline}}}
+		for index, point := range d.points {
+			if point[4]&0x40 != 0 {
+				after := point
+				binary.LittleEndian.PutUint16(after[2:4], binary.LittleEndian.Uint16(point[2:4])+4)
+				change.Terrain = append(change.Terrain, render.TerrainPointChange{Index: uint32(index), Before: point, After: after})
+			}
+		}
+		if err := o.maintainEffects(ctx, d, change); err != nil {
+			t.Fatal("水位作者维护失败：", err)
+		}
+		publish(-3.5, 80*time.Millisecond)
+		beforeSystem, beforePose := o.system, o.poseSerial
+		beforeModels := make(map[uint64][16]float32)
+		for _, models := range d.chunks {
+			for _, model := range models {
+				beforeModels[model.key.ModelInstanceID] = model.world
+			}
+		}
+		// 非有限phase仍须在原ShorePose门拒绝，不能靠旧basis跳过输入校验。
+		d.lastBundle.pending = false
+		clock.water.states[0].Offset[2] = float32(math.NaN())
+		if _, _, err := o.publishEffects(ctx, d, clock, view, now.Add(96*time.Millisecond)); err == nil || o.system != beforeSystem || o.poseSerial != beforePose {
+			t.Fatal("非法phase未拒或失败接纳了候选：", err)
+		}
+		for _, models := range d.chunks {
+			for _, model := range models {
+				if model.world != beforeModels[model.key.ModelInstanceID] {
+					t.Fatal("失败覆盖原岸浪WORLD")
+				}
+			}
+		}
+		publish(-3.5, 112*time.Millisecond)
+		if old.PRE2.Info().Digest != oldDigest || !reflect.DeepEqual(old.DerivedModels, oldModels) {
+			t.Fatal("新pose或失败污染旧冻结包")
 		}
 	})
 	t.Run("dirty_shore_history_and_old_bundle", func(t *testing.T) {
