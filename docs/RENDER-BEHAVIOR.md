@@ -11,9 +11,9 @@
 
 ## R102 普通LITE源Type纠错边界
 
-[R102合同](R102-LITE-TYPE-GATE-PLAN.md)按已交GxuLight+4 writer保Type0点光、非0方向：点保原world×pivot，方向取原负第三基{-m6,-m7,-m8}、不加平移／pivot且不归一化。ABI3沿原盐分身份；旧全点光为R89c形成时政策，现行行为据新闭来源更正，不回写历史验收。
+[R102合同及追加更正](R102-LITE-TYPE-GATE-PLAN.md)按已交GxuLight+4 writer保Type0点光、非0方向：raw采样点保原world×pivot，方向取原负第三基{-m6,-m7,-m8}、不加平移／pivot且不归一化。ABI3沿原盐分身份；设备pack阶段对非Point非零方向每盏单位化一次，保raw输入与Point位置；零方向原ambient为V3兼容，不当作微软原生保证。旧全点光为R89c形成时政策，历史验收不回写。
 
-五轨／颜色／强度／visibility及原XYZ→XZY桥保持，renderer已有方向评分／衰减分流，本批不改render产品／shader／DNC／R101 FX灯域。GPU真实编译采样的三Type独立色差与CPU ordinary／derived发布分层，正式原图只承常规呈现，不冒完整原机设备灯组、全部CLight或精确像素；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+五轨／颜色／强度／visibility及原XYZ→XZY桥保持，只在现renderer灯表pack补设备归一，不改评分／槽预算、shader／DNC／R101 FX灯域或新建存储。D3D9允许raw非单位Direction而在设备变换时归一，故r0的blue255只承原V3实现，r1规范目标blue159，原raw长度2与ABI3不改。CPU原采样／新设备pack、GPU真实三Type及正式常规图分层，不冒完整原机设备灯组、全部CLight或精确像素；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## R101 PRE2／RIBB局部受光政策
 

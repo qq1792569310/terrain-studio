@@ -39,3 +39,15 @@ GPU输入pivot(5,7,11)、Translation单键(11,13,17)、world diag(3,4,2)及t=(20
 根集中四CPU／唯一GPU／构建／产品；各owner只在整批授权后对受改Go唯一gofmt及实际goenv，沿完整22seed／off、r76 telemetry、GOENV空、GOWORK／GOTELEMETRY off、GC不设。新格式GoWork沿`bin/0.17.52/verification/r102-{a,b,c}-format-r0/go-work`，由根集中清理。
 
 根证据128MiB、owner scratch16MiB，版本0.17.52／FW7bcb／libs14ec固定，所有新GoWork独立versioned槽；原图Save0、旧6拒绝残留／暂停WT／nul不动。禁止owner test／build／产品／HTTP／PE／RPM／Frida、配置任何访问、文件hash、自行清理或派生；不跑race／整仓／性能矩阵／新增编辑保存冷开，不造防御框架。
+
+## 2026-11-04追加：raw采样与设备方向分层更正
+
+原10件检查点`5a269cbc089e65993058690fe0ac543febf211e1`及r0 expected／三图／actual保留，不重写本计划原文。原“方向原长2使蓝255、归一为错”的GPU依据混淆采样和设备两层：微软[Camera Space Transformations（D3D9）](https://learn.microsoft.com/en-us/windows/win32/direct3d9/camera-space-transformations)规定方向光转相机空间后归一化；[D3DLIGHT9.Direction](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dlight9)允许非单位输入不等于设备按原长照明。r0只验证当时V3 raw-dot实现，不能作为native完整视觉通过。
+
+A的raw Sample不归一、ABI3及C原XZY桥保持，原A/C四CPU父7PASS沿actual5a、不重跑。本增量B仅三Go：产品`internal/render/local_light.go`在现pack循环对每盏非Point非零方向用float64求长、单位化一次并写原灯表，保input／raw记录／颜色强度／Point位置；零向量保现0及ambient语义，这是V3兼容而非微软允许零向量的结论。不新增存储／quota／模式，不改shader／FW／mdx或公共API。
+
+B新`internal/render/local_light_type_r102_test.go`父`TestR102LocalLightDeviceDirection`，根仅追加它与直接旧`TestR80LocalLightPacketModelAndTerrain`两完整父／一个render包；承raw不改、设备unit、Point原位、零向量及旧packet冻结，不重原四父或扩矩阵。
+
+B只改原`internal/render/local_light_type_r102_gpu_test.go`的设备数学／Type1蓝255→159及新输出槽`bin/0.17.52/acceptance/r102-lite-type-gate-r1`／`actual-r1.json`。唯一GPU仍三合法MDL、原相机／ROI／容差／三图：源方向raw(0,-2,0)保持，设备为(0,-1,0)，Type1 (.125+.5)×255=159.375，故RGBA(32,32,159,255)；Type0灰32与Type2绿159不变。r1独立规范expected先冻，不从got回填，不覆盖r0。
+
+C本次仅计划追加、当前INTERFACES／D-01、CONSTRUCTION及验收草稿五文档。B仅三Go一次full22/off格式及actualenv，新槽`bin/0.17.52/verification/r102-b-device-format-r0/go-work`；根集中新增两CPU父、唯一GPU r1三图、新build和正式原图一PNG，因为产品确有变化。5a临时PID315620不作最终交付，停止／base处理按根实际回执，旧328260保至最终源成功；原保护／128MiB及owner16MiB预算不扩。根已审定设备增量并授B整批实施，尚待集中验收，不预填通过，不授其他归一化／灯源或防御框架；[A独立设备复核](../tmp/r102-lite-type-gate-20261104/lanes/a-device-review-r0/device-expected-review-r0.md)仅承运行前规范／数学核对。
