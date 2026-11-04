@@ -67,7 +67,7 @@ func (i *importer) sourceList() []ResourceSource {
 
 type ini map[string]map[string]string
 
-// 雾按原PROFILE追加值链，其它配置保持原冲突策略。
+// 雾按原PROFILE追加值链；DNC仅两键保首token，其它配置保持原冲突策略。
 func parseINI(data []byte) (ini, error) {
 	out, _, err := parseINIWithFog(data)
 	return out, err
@@ -97,6 +97,19 @@ func parseINIWithFog(data []byte) (ini, map[string][]string, error) {
 		value = strings.TrimSpace(value)
 		if key == "" {
 			return nil, nil, fmt.Errorf("配置第%d行键为空", lineNo+1)
+		}
+		if section == "misc" && (key == "scaledanimtime" || key == "dayhours") {
+			// 先行profile读者也须接受同两键的合法追加；显式空首值不由后项补齐。
+			if _, found := out[section][key]; !found {
+				var token string
+				if strings.HasPrefix(value, "\"") {
+					token, _, _ = strings.Cut(value[1:], "\"")
+				} else {
+					token, _, _ = strings.Cut(value, ",")
+				}
+				out[section][key] = token
+			}
+			continue
 		}
 		if section == "terrainzfog" {
 			// 其它旧读者只需标量视图；实际雾必须读取完整token链。
@@ -461,8 +474,8 @@ func (i *importer) prepareEnvironment(p *Prepared, tileset byte) error {
 	return i.prepareDNC(p, names, mdx.DNCCompileConfig{ScaledAnimTime: clock[0], DayHours: clock[1]})
 }
 func (i *importer) dncConfig() ([2]float32, error) {
-	values := ini{}
-	for _, name := range []string{`Units\MiscData.txt`, `UI\MiscData.txt`, `UI\MiscUI.txt`, `UI\SoundInfo\MiscData.txt`, `Units\MiscGame.txt`} {
+	values := ini{"misc": map[string]string{}}
+	for n, name := range []string{`Units\MiscData.txt`, `UI\MiscData.txt`, `UI\MiscUI.txt`, `UI\SoundInfo\MiscData.txt`, `Units\MiscGame.txt`, `war3campaignMisc.txt`, `war3mapMisc.txt`} {
 		p, err := i.profile(name)
 		if errors.Is(err, ErrMissing) {
 			continue
@@ -470,17 +483,17 @@ func (i *importer) dncConfig() ([2]float32, error) {
 		if err != nil {
 			return [2]float32{}, err
 		}
-		mergeINI(values, p)
-	}
-	data, err := i.doc.ReadOriginalMember("war3mapMisc.txt")
-	if err == nil {
-		p, e := parseINI(data)
-		if e != nil {
-			return [2]float32{}, e
+		for _, key := range []string{"scaledanimtime", "dayhours"} {
+			value, found := p["misc"][key]
+			if !found {
+				continue
+			}
+			// 基础四文件追加到同一PROFILE；后三层各自按键覆盖。
+			if _, present := values["misc"][key]; n < 4 && present {
+				continue
+			}
+			values["misc"][key] = value
 		}
-		mergeINI(values, p)
-	} else if !errors.Is(err, editdoc.ErrMemberNotFound) {
-		return [2]float32{}, err
 	}
 	a, err := iniFloat(values, "Misc", "ScaledAnimTime")
 	if err != nil {
