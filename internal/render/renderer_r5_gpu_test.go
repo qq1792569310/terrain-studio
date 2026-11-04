@@ -527,9 +527,9 @@ func TestR5WaterActualVulkanCompositeAndLifetime(t *testing.T) {
 		t.Fatal("Z控例缺实际深度交叉或固定模型/水队列", h.renderer.Status().Models)
 	}
 	// 非对称原byte色/全局色，再乘>1的Unit灯：先clamp灯和会明显失败。
-	// R89g：Game水面无ObjectLUT（batch03 §2）。Object行2/3仍填非白，作为“不再乘Object行”的反证：
-	// 顶点色＝(201,147,93,233)×(253,128,99,200)/255＝(199,73,36,182)；×灯(3,1.5,8)夹1后×贴图(180,80,40)
-	// 得(180,34,40,182)。旧值(180,27,9,182)含Object行(117,203,51)，先clamp灯和得(140,23,6)。
+	// R98按已交Game读色链恢复Object第二乘：先得基色(199,73,36,182)，再乘Object(117,203,51,255)
+	// 得(91,58,7,182)；乘灯(3,1.5,8)后clamp，再乘贴图(180,80,40)，得到(180,27,9,182)。
+	// 此处只纠正现执行字面断言；不回填封存gold或旧报告，也不以本轮窄GPU冒R5大矩阵复验。
 	colorInput := r5GPUInput(0, 255, 254)
 	cd := &colorInput.Water.Definitions[0]
 	cd.GlobalRGBA = [4]byte{253, 128, 99, 200}
@@ -549,7 +549,7 @@ func TestR5WaterActualVulkanCompositeAndLifetime(t *testing.T) {
 	colorInput.Water.Phase.CatalogHash = colorHash
 	s.install(t, colorInput)
 	colored := s.capture(t, "原整数色与原限幅次序")
-	r5GPUAssertPixel(t, "量化先于顶点DNC且alpha独立", colored, 4, 4, [4]byte{180, 34, 40, 182}, 1)
+	r5GPUAssertPixel(t, "量化先于顶点DNC且alpha独立", colored, 4, 4, [4]byte{180, 27, 9, 182}, 1)
 	// 六种原mode与191/192、3/4分类均在本门实际执行，数值差异Errorf集中收集。
 	for mode := uint32(0); mode <= 5; mode++ {
 		a, b := byte(128), byte(192)
