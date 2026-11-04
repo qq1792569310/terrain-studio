@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R103 DNC配置两键选择边界
+
+[R103](R103-DNC-PROFILE-PLAN.md)限定`[Misc]ScaledAnimTime/DayHours`按基础四PROFILE文件首值、MiscGame→campaign→map逐键覆盖，各层读首token；公共INI先行读者对同两键保首见，避免合法重复在到DNC前被拒。非目标键／section仍原冲突错误，TerrainZFog原链及消费者不改。
+
+两标量沿原DNCCompileConfig／定义身份／snapshot／暖恢复链进入真实灯采样，胜出坏值不补后token或低层；不改序列选择、相位数学、小时／global、CLight、Fog、renderer／shader或公共输入。CPU实际Prepare冷暖与新Doc分层证明配置和snapshot，正式常规图不冒冲突输入像素；历史R68／R72／R73计划及验收不回写，阶段仅见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R102 普通LITE源Type纠错边界
 
 [R102合同及追加更正](R102-LITE-TYPE-GATE-PLAN.md)按已交GxuLight+4 writer保Type0点光、非0方向：raw采样点保原world×pivot，方向取原负第三基{-m6,-m7,-m8}、不加平移／pivot且不归一化。ABI3沿原盐分身份；设备pack阶段对非Point非零方向每盏单位化一次，保raw输入与Point位置；零方向原ambient为V3兼容，不当作微软原生保证。旧全点光为R89c形成时政策，历史验收不回写。

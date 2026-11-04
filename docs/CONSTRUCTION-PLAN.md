@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R102限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)已按raw采样／设备归一分层收口：CPU并集9PASS、GPU r1三图1PASS、正式构建与原图新帧通过。r0 blue255仅旧V3断言，规范更正不记运行失败或native完整视觉；整体目标继续。 |
+| 轮次 | [R103 DNC两键PROFILE计划](R103-DNC-PROFILE-PLAN.md)已根审定并授C完整两Go实施，尚待根集中验收。纠正基础四源后载胜、缺campaign与目标重复键早拒三个实际输入缺口；渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，最终actualsource433a26e8de144bdc8ebb4463c5dedc85788e2879，readytrue／exit0／22611456B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328184／base保留，6146摆放／sample12>11／error空／paused=false／Save0；维护HEAD不替代EXE。 |
-| 阶段 | A raw Type0点光／非0负第三基方向与ABI3，C canonical／Point／XZY桥保持；B pack每盏非Point非零方向归一一次，保零方向原ambient。原A/C四父沿5a、设备两父及GPU r1沿433，六父三子9PASS／0FAIL／SKIP；无shader／FW或新增存储。 |
-| 基线提交 | 原10件5a269cbc089e65993058690fe0ac543febf211e1承A/C CPU与r0；设备合同6052b33＋B d42a4cf集成433a26e8de144bdc8ebb4463c5dedc85788e2879承设备CPU／GPU r1／最终build和正式图。并集非六父同源重跑，全部旧原件保留。 |
-| 允许的未提交改动 | 本次仅新R102验收报告与施工表顶部／索引两文档；已封R102计划日期追加、INTERFACES／D-01及旧R89c／R101／R101A／gold不动。原??nul／暂停旧wt／旧六GoWork残留不动，不运行Go／产品。 |
-| 本批白名单 | docs/ACCEPTANCE-R102-LITE-TYPE-GATE.md与docs/CONSTRUCTION-PLAN.md；说明性维护独立保存，不改产品、已封合同或其他文件，不重建EXE。 |
-| 下一步 | 根合本维护后处理当前WT；继续具体渲染错误与覆盖，性能仅穿插。D041仅KKWE原参考域未定因，已交Game字段保持闭项，不作全局前置或新增采集要求。 |
+| 阶段 | C拟仅resources.go原单pass对Misc两键保首token／首见，dncConfig基础四源缺键才补、后三层逐键覆盖；非目标冲突和Fog链不变，不建新parser框架／常驻目录。公开Prepare前置读者、DNC定义／snapshot、同Doc恢复及新Doc冷建闭为同批。 |
+| 基线提交 | R103基线661ae7bb580658564c9e881358893741e6d3d3a7；正式仍actual433。R102原A/C四父5a与设备两父／GPU／build433来源及全部r0原件保持，不拿本计划或后续维护HEAD替代EXE。 |
+| 允许的未提交改动 | 计划检查点仅新R103计划、施工表顶部、INTERFACES和D-01窄合同四文档＋own ignored提案；其后按根整批授权只改两Go，完整实现另存待验提交。旧计划／验收／gold、config.json、原??nul／旧WT／旧六GoWork残留不动。 |
+| 本批白名单 | 本计划检查点四docs；完整批次仅internal/sceneimport/resources.go＋新dnc_profile_r103_test.go和同四docs共六件，无app／mdx／render产品或公共接口扩展。精确四父与预期见计划。 |
+| 下一步 | C闭合已授两Go、一次full22/off格式与actualenv后保存待验源，根集中四CPU父及正式原图一个新帧／Save0；无新GPU夹具，不重跑无关矩阵。D041已有Game字段保持闭项，不设为独立输入修复前置。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
-| 待证假设 | Type→rec+4与mode1清t已闭；raw采样非0原长与设备非Point单位方向是两层，不能以r0蓝255推出native设备照明。零方向仅保现V3 ambient语义；R101 owner槽／法线桥及D041／C14／M39／modelFog余域保持，不扩原生调查。 |
-| 最近验证 | [根汇总](../tmp/r102-lite-type-gate-20261104/verification-summary-r1.json)：CPU并集六父三子9PASS；GPU r1唯一父首遍1PASS，根亲看最终灰32／蓝159／绿159及正常原图四PNG，另旧r0三图共七。旧328260／中间315620已停且仅删各自base共121315370B，十新GoWork一次NoForce全清；旧六残留不动，本维护WT待根合后处理。 |
+| 待证假设 | DNC两键来源胜出已由docs371§4／work45 06 T2.1闭，不扩其它INI接受集；真实Prepare前置拒绝与现DNC配置／暖比较调用链已静态定位。序列选择、CLight、Fog及其它已封余域不混本批，不恢复原PE或旧大清单。 |
+| 最近验证 | R103仅规则／源码／已交文本与[事前字面输入](../tmp/r103-dnc-profile-20261104/independent-input-freeze-r0.json)静态核对，未Go／格式／CPU／产品；[R102限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)来源不变、正式328184／base保留，原图Save0。 |
 
 ## 本次维护更正记录
 
