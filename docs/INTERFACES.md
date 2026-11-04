@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R102 普通LITE Type与方向合同
+
+[R102计划](R102-LITE-TYPE-GATE-PLAN.md)据已交writer纠正原全点光政策：私有point取Type==0；Type0沿共同NodeWorld×pivot含平移，非0直接Point=false及{-world[6],-world[7],-world[8]}，不加t／pivot、不归一化，不新增枚举拒绝。色／两强度／五轨／visibility、共同节点、DNC专用入口与R101 owner槽保持。
+
+LocalLightCompilerABI 2→3沿原定义域／ABI盐纳Key；sceneimport现canonical保实际Key／CompilerABI，Quote及typed账用原聚合／Info.RetainedBytes，app原样保Point并仅XYZ→XZY一次，renderer沿已有方向路径。无新公共字段／API、shader／FW或预算域；旧packet保原冻结记录，不将旧ABI定义冒新域。旧R89c记录不重写，实际实施／验证范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R101 PRE2／RIBB所属模型局部灯设计合同
 
 [R101合同](R101-FX-LOCAL-LIGHTS-PLAN.md)沿现同帧LocalLights／模型slots给PRE2与RIBB补局部受光，普通、岸浪、附件、SPN与PREM子实例均按效果自身owner取槽。复用Unit DNC占槽后的模型预算，八槽直接push，不新增／占用chunk行或扩cap，不逐粒子／emitter／条带点重选；纯FX无GEOS不因此缺资格。此为V3视觉近似政策，原生FX不独立选灯不等于所有递归提交始终继承最初父模型灯组。

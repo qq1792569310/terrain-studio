@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R101局部受光限定验收](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)完成CPU／唯一GPU三图／正式构建与原图一新帧；CPU缺参、GPU入口语法失败及清理路径纠错原件保留，不冒首遍全绿。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R102普通LITE Type纠错计划](R102-LITE-TYPE-GATE-PLAN.md)已根审定并授整批实施；A唯一产品／C定向app测试／B唯一GPU分工，尚待集中验收，不预填通过。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，正式actualsourcef154d91158c2e126e63f4bdb8168fa330134270c，readytrue／exit0／22611456B，两来源守卫true；FW7bcb／libs14ec固定。PID328260／base保留，6146摆放／sample12>11／error空／paused=false／Save0，根亲看第四PNG；维护HEAD不替代EXE。 |
-| 阶段 | owner八槽、112B／48B及PerFlight inverseView按V3政策接通，资格门／weather零灯保持；CPU按父并集四父11子15PASS，GPU r1一host三图1PASS，正式原图正常呈现。4KiB仅逻辑payload，GPU物理分配另计；D041仍黑，不把限定通过当整体渲染完成。 |
-| 基线提交 | 完整集成1cf53d5b27f2a24e67de0bddc74f947b7a7a548d为CPU实际源；唯一GPU测试2631fa1修复合f154d91158c2e126e63f4bdb8168fa330134270c，GPU／正式actualf154。B产品Go不变，R99旧实际899401仍保历史来源。 |
-| 允许的未提交改动 | 本批仅D041现行需求、R101A追加10及本表顶部／索引三文档；第一R101验收四文档已根合0d77d27，已封验收／产品不动。R101A只追加、不重写旧正文，冻结计划／R100／其他旧报告保持；原??nul、暂停旧wt及旧6处GoWork拒绝残留不动。 |
-| 本批白名单 | docs/D041-NATIVE-VISIBILITY-REQUEST.md、R101A-DNC-D041-EVIDENCE-INTAKE.md、CONSTRUCTION-PLAN.md；不改R101验收／接口／D-01／产品，不重建或替换actualf154来源。本维护WT待根合后处理，不访问已清旧路径。 |
-| 下一步 | 继续具体渲染错误与可见覆盖；LITE type1／2的既有writer已足供后继候选，另审实施，不扩本R101。D041只保[KKWE原参考域与最终呈现边界](D041-NATIVE-VISIBILITY-REQUEST.md)，不作全局前置、不新增采集；性能仅穿插。 |
-| 禁做项 | 当前C不Go／format／测试／新frame／build／产品／HTTP，不改旧R80／R83／gold／版本／GC／pins，不造新灯池或取证框架。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动；不跑race／全套／性能／新增保存矩阵。 |
-| 待证假设 | owner slots与法线桥仍为V3政策；[R101A追加10](R101A-DNC-D041-EVIDENCE-INTAKE.md)按用户RPM报告闭Game四实例、6019矩阵及部件／骨byte，不再重复索取；入队／黑面仅静态条件推导、非queue／DIP实测。KKWE原参考域仍未定因，不授cull／新增采集；mode1／field5域与R99相机纠错保持，LITE type候选不扩R101，C14／M39／modelFog余域保持。 |
-| 最近验证 | [汇总](../tmp/r101-fx-local-lights-20261104/verification-summary-r0.json)：CPU actual1cf并集15PASS、GPU actualf154 r1为1PASS／三图，均最新0FAIL／SKIP，另正式新帧／一PNG，四图根亲看。八新GoWork一次NoForce全清；旧PID已无／ExitCode未知，首轮base路径错未删文件后纠正清真实旧base，新328260保留；C无Go／产品动作。 |
+| 阶段 | R102只改A local_light.go私有Type分流与ABI3；C确认canonical／Quote／typed／Point桥已有、不改产品，B renderer方向已有。10件／CPU四完整父两包／唯一GPU一host三图已审定整批实施中，尚待根集中验收。 |
+| 基线提交 | R102起点b3478d4e9db28646dfd84d46b5b273971a1fcf39；当前正式仍actualf154／PID328260。R101的CPU1cf、GPU／正式f154及已封失败原件保持，不拿新计划或维护HEAD替换实际EXE来源。 |
+| 允许的未提交改动 | 当前C仅新R102计划、本表顶部／索引、INTERFACES与D-01四文档加一个app测试，A/B独占其各自Go白名单。计划与完整实现合批，旧R89c／R101／R101A及其他报告／gold冻结，原??nul／暂停旧wt／旧6拒绝残留不动。 |
+| 本批白名单 | 设计10件：A产品1Go＋新/旧测试3Go，C app测试1Go，B新GPU1Go，加C四文档；精确路径见R102计划。无sceneimport／app／render产品、shader／FW改动，不扩大导入图库或helper。 |
+| 下一步 | A/B/C按已审范围完成实施并各自保存，根合批集中CPU四父／唯一GPU三图及正式原图一PNG／Save0；新正式ready前保留328260。继续具体可见覆盖，D041不作全局前置、不新采集，性能仅穿插。 |
+| 禁做项 | 当前不test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；整批授权后仅受改Go一次全22/off格式及actualenv。根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／新增编辑保存冷开。 |
+| 待证假设 | Type→rec+4与mode1清t已闭，不再作未知writer前置；非0负第三基不归一／无t，Type0原点光保持。R101 owner槽／法线桥仍V3政策，D041仅KKWE原参考域未定因，不重索已交Game字段／扩采集；C14／M39／modelFog余域保持。 |
+| 最近验证 | R102当前仅指定源／设计与C自动接线静态核对，未Go／测试／产品。[R101限定验收](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)按CPU1cf与GPU／正式f154来源沿用，不冒本轮复验；正式328260／base保留，原图Save0。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R102／2026-11-04：[普通LITE源Type门控已审定计划](R102-LITE-TYPE-GATE-PLAN.md)，Type0点光／非0原负第三基方向、ABI3及自动canonical／Point桥范围已定；根已授整批实施，尚待集中验收，不预填通过，不重写R89c历史。
 
 R101A／2026-11-04：[DNC／D041补证入账及10追加](R101A-DNC-D041-EVIDENCE-INTAKE.md)，mode1／field5相机域／R99相机纠错保持；按用户RPM报告关闭Game四实例、6019有效变换及部件／骨byte缺项，入队只条件推导。KKWE原参考域未定因，不再索已交Game字段、不授cull／新增采集；独立维护不改R101产品／接口／D-01／旧验收。
 
