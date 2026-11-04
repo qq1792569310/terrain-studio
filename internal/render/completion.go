@@ -137,6 +137,27 @@ func (r *Renderer) CompleteSceneFrame(value rendering.SceneFrameCompletion) {
 func (r *Renderer) SceneFramePresented(frame engine.RenderFrame, presented bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	// FW每次宿主Swap后回调一次；统计独立于可能已消费的逐packet回执目录。
+	if !r.closed && presented && frame.SceneError == nil {
+		for _, p := range frame.ScenePackets {
+			if p.Identity.Scene != r.sceneID {
+				continue
+			}
+			now := time.Now()
+			r.status.PresentedFrames++
+			if r.presentSampleAt.IsZero() {
+				r.presentSampleAt = now
+				r.presentSampleBase = r.status.PresentedFrames
+				r.status.RenderFPS = 0
+			} else if elapsed := now.Sub(r.presentSampleAt); elapsed >= time.Second {
+				r.status.RenderFPS = float64(r.status.PresentedFrames-r.presentSampleBase) / elapsed.Seconds()
+				r.presentSampleAt = now
+				r.presentSampleBase = r.status.PresentedFrames
+			}
+			r.lastPresentAt = now
+			break
+		}
+	}
 	for _, p := range frame.ScenePackets {
 		f := r.progress[p.Identity.Token]
 		if f == nil || !sameIdentity(f.identity, p.Identity) {

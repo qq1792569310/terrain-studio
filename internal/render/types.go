@@ -786,15 +786,18 @@ type Status struct {
 	BlightUpdate                                                          BlightUpdateStats
 	TerrainScope                                                          TerrainScopeStatus
 	LastPresented                                                         *Receipt
-	LastError                                                             *FrameError
-	Unsupported                                                           []UnsupportedFeature
-	Stats                                                                 ResourceStats
-	ShadowUpdate                                                          ShadowUpdateStats
-	GroundImages                                                          GroundImageStats
-	Sky                                                                   SkyStats
-	ShadowRestoreRevision, ShadowReplayCount                              uint64
-	Closed                                                                bool
-	Suspended                                                             bool
+	// 成功宿主Present的累计与约一秒采样；不按packet、pose或GPU完成次数计帧。
+	RenderFPS                                float64
+	PresentedFrames                          uint64
+	LastError                                *FrameError
+	Unsupported                              []UnsupportedFeature
+	Stats                                    ResourceStats
+	ShadowUpdate                             ShadowUpdateStats
+	GroundImages                             GroundImageStats
+	Sky                                      SkyStats
+	ShadowRestoreRevision, ShadowReplayCount uint64
+	Closed                                   bool
+	Suspended                                bool
 	// 与显式暂停分开：逻辑设备仍有效，但尚不能捕获具有真实drawable/交换链的帧。
 	PresentationPending bool
 }
