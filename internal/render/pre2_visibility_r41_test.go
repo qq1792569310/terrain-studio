@@ -483,13 +483,13 @@ func R41TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R41Visi
 			}
 			v.Geometry = g.ref
 			for _, run := range p.Passes[0].Runs {
-				if run.Geometry == g.ref && run.FirstIndex == g.first {
+				if r112RunMatches(page.page, run, g.ref, g.first, g.count) {
 					if v.Run != nil {
 						return out, ErrConflict
 					}
 					copyRun := run
 					v.Run = &copyRun
-					if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 112 || int(run.PushOffset+run.PushBytes) > len(p.Passes[0].Push) {
+					if run.VertexCount != uint32(len(d.indices)) || run.PushBytes != 112 || int(run.PushOffset+run.PushBytes) > len(p.Passes[0].Push) {
 						return out, ErrConflict
 					}
 					v.Push = append([]byte(nil), p.Passes[0].Push[run.PushOffset:run.PushOffset+run.PushBytes]...)

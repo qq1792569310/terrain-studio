@@ -154,11 +154,15 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 		if page == nil {
 			continue
 		}
-		// 页上的地形descriptor目录仍等CPU Release和真实finished；这里只记CPU小目录。
+		// 页目录仍等CPU Release和真实finished；PRE2另记Source、mirror及全部flight描述容量。
 		terrainMapBytes(&b, len(page.waterBindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
 		terrainMapBytes(&b, len(page.cliffBindings), uint64(unsafe.Sizeof(cliffBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
-		terrainMapBytes(&b, len(page.pre2Bindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
-		terrainMapBytes(&b, len(page.pre2Geometry), 32, uint64(unsafe.Sizeof(pre2GeometryRef{})))
+		terrainMapBytes(&b, len(page.pre2Bindings), uint64(unsafe.Sizeof(pre2BindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		terrainMapBytes(&b, len(page.pre2Geometry), 32, uint64(unsafe.Sizeof(pre2DrawRanges{})))
+		b.add(uint64(cap(page.pre2Streams)), uint64(unsafe.Sizeof(pre2StreamPage{})))
+		for _, ranges := range page.pre2Geometry {
+			b.add(uint64(cap(ranges.more)), uint64(unsafe.Sizeof(pre2StreamRange{})))
+		}
 		b.add(page.pre2Bytes, 1)
 		terrainMapBytes(&b, len(page.ribbonBindings), uint64(unsafe.Sizeof(waterBindingKey{})), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
 		terrainMapBytes(&b, len(page.ribbonGeometry), 32, uint64(unsafe.Sizeof(ribbonGeometryRef{})))

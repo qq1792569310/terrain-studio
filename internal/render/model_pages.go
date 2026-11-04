@@ -39,9 +39,12 @@ type modelPacketPage struct {
 	bindings        map[nativeBindingKey]rendering.SceneResourceRef
 	waterBindings   map[waterBindingKey]rendering.SceneResourceRef
 	cliffBindings   map[cliffBindingKey]rendering.SceneResourceRef
-	pre2Bindings    map[waterBindingKey]rendering.SceneResourceRef
-	pre2Geometry    map[AssetKey]pre2GeometryRef
+	pre2Bindings    map[pre2BindingKey]rendering.SceneResourceRef
+	pre2Geometry    map[AssetKey]pre2DrawRanges
 	pre2Bytes       uint64
+	pre2Streams     []pre2StreamPage
+	pre2Active      int
+	pre2Revision    uint64
 	ribbonBindings  map[waterBindingKey]rendering.SceneResourceRef
 	ribbonGeometry  map[AssetKey]ribbonGeometryRef
 	ribbonBytes     uint64
@@ -578,6 +581,11 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	}
 	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}, Source: append([]byte(nil), f.uniform...), Revision: f.sample}}
+	for _, stream := range page.pre2Streams[:page.pre2Active] {
+		// 固定完整span与页内容版本；同sample的新正文也不能命中旧mirror版本。
+		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: stream.ref, Bytes: stream.bytes}, Source: stream.source, Revision: page.pre2Revision})
+		pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: stream.ref, Bytes: stream.bytes, SourceStage: rendering.SceneStageHost, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessHostWrite, TargetAccess: rendering.SceneAccessShaderRead})
+	}
 	if page.fxView.Valid() && f.pre2 != nil {
 		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: page.fxView, Bytes: fxViewUniformBytes}, Source: encodeFXView(f.pre2.inverseView), Revision: f.sample})
 		pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: page.fxView, Bytes: fxViewUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead})

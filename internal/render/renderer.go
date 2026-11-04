@@ -82,8 +82,6 @@ type Renderer struct {
 	modelLeases    map[uint64]*modelPageLease
 	// 仅owner同步Capture使用的CPU工作区，不挂到page、draw或旧packet。
 	nativeExecutionScratch []modelExecutable
-	pre2VertexScratch      []rendering.Vertex
-	pre2IndexScratch       []uint32
 	pre2Spare              *pre2GeometryStorage
 	terrainDesired         cliff.Key
 	terrainCamera          cliff.ScheduleCamera
@@ -966,7 +964,9 @@ func (r *Renderer) Close() error {
 	r.modelSnapshots = nil
 	r.target = nil
 	r.nativeExecutionScratch = nil
-	r.pre2VertexScratch = nil
-	r.pre2IndexScratch = nil
+	for _, page := range r.modelPages {
+		page.pre2Streams, page.pre2Geometry, page.pre2Bindings = nil, nil, nil
+		page.pre2Bytes, page.pre2Active = 0, 0
+	}
 	return err
 }

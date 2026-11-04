@@ -58,8 +58,12 @@ func TestR13PRE2PureAndMixedSources(t *testing.T) {
 				t.Fatal("合法混合GEOS未提交")
 			}
 			p := r13Freeze(t, r)
-			if f.geometryCalls != calls+1 || !p.Lease.(*modelPageLease).page.pre2Geometry[r.modelFrame.pre2.draws[0].hash].ref.Valid() {
-				t.Fatal("实际资源owner没有收到PRE2几何")
+			wantCalls := calls
+			if mixed {
+				wantCalls++
+			}
+			if f.geometryCalls != wantCalls || !p.Lease.(*modelPageLease).page.pre2Geometry[r.modelFrame.pre2.draws[0].hash].ref.Valid() || !r112DrawMatches(p.Lease.(*modelPageLease).page, r.modelFrame.pre2.draws[0]) {
+				t.Fatal("实际资源owner没有收到PRE2 mapped流或仍创建Geometry")
 			}
 			if len(p.ImageReadbacks) != 0 {
 				t.Fatal("无capture请求却复制图像")
@@ -151,14 +155,16 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 		t.Fatal("生产消费者未借用实际冻结Live")
 	}
 	oldRef := old.Lease.(*modelPageLease).page.pre2Geometry[oldDraw.hash].ref
-	oldVertices := append([]rendering.Vertex(nil), f.geometry[oldRef].vertices...)
+	oldPage := old.Lease.(*modelPageLease).page
+	oldSource := append([]byte(nil), r112Source(oldPage, oldRef)...)
+	oldRevision := oldPage.pre2Revision
 	world := identity()
 	world[12] = 128
 	rt.Publish(t, 101, world, 0, 0)
 	r13Prepare(t, r, rt)
 	nextHash := r.modelFrame.pre2.hash
 	next := r13Freeze(t, r)
-	if oldHash == nextHash || !bytes.Equal(oldPush, old.Passes[0].Push) || !reflect.DeepEqual(f.geometry[oldRef].vertices, oldVertices) || oldFrame.pre2.hash != oldHash {
+	if oldHash == nextHash || !bytes.Equal(oldPush, old.Passes[0].Push) || !bytes.Equal(r112Source(oldPage, oldRef), oldSource) || oldFrame.pre2.hash != oldHash {
 		t.Fatal("新sample改写旧packet正文")
 	}
 	if frozen.Live[0] != oldParticle || oldDraw.emitter.Live[0] != oldParticle {
@@ -188,8 +194,8 @@ func TestR13PRE2FlightCopyOnWriteAndReceipt(t *testing.T) {
 	completeTestFrame(r, last)
 	presentTestFrame(r, last)
 	last.Lease.Release()
-	if _, retired := f.retired[oldRef]; !retired {
-		t.Fatal("完成归还后旧几何未按页退休")
+	if _, retired := f.retired[oldRef]; retired || oldPage.pre2Revision <= oldRevision || bytes.Equal(r112Source(oldPage, oldRef), oldSource) {
+		t.Fatal("完成归还后未按页更新mapped正文或误退同容量buffer")
 	}
 }
 
@@ -271,9 +277,9 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	vertices := append([]rendering.Vertex(nil), draw.vertices...)
 	indices := append([]uint32(nil), draw.indices...)
 	cost := rt.System.Cost()
-	f.failGeometry = f.geometryCalls + 1
+	f.failBuffer = f.bufferCalls + 2
 	if _, err := r.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64}); err == nil {
-		t.Fatal("未命中真实资源owner几何失败")
+		t.Fatal("未命中真实资源owner stream缓冲失败")
 	}
 	if r.modelFrame != frozen || frozen.pre2.hash != hash || !reflect.DeepEqual(draw.vertices, vertices) || !reflect.DeepEqual(draw.indices, indices) || rt.System.Cost() != cost || r13Next(t, rt) != before {
 		t.Fatal("GPU准备失败重播逻辑sample")
@@ -281,7 +287,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	if status := r.Status(); status.LastError == nil || !status.LastError.RecoverRequired || status.LastPresented != nil {
 		t.Fatal("真实GPU资源失败没有保持冷恢复门", status)
 	}
-	f.failGeometry = 0
+	f.failBuffer = 0
 	calls = f.geometryCalls
 	if packets, err := r.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64}); err == nil || len(packets) != 0 || f.geometryCalls != calls {
 		t.Fatal("移除故障注入后错误复用已失效GPU owner", err, len(packets))
@@ -301,7 +307,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	}
 	s.ModelRecovery = cp
 	s.FixedShadowState = &shadow
-	next, resources := r13Open(t, s)
+	next, _ := r13Open(t, s)
 	rt.System = warm
 	if next.lastSampleSerial != cp.Info().LastSampleSerial || next.scene.objects[s.Objects[0].ID].token != r.scene.objects[s.Objects[0].ID].token {
 		t.Fatal("恢复丢失sample边界或重分模型token")
@@ -314,7 +320,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	}
 	p := r13Freeze(t, next)
 	ref := p.Lease.(*modelPageLease).page.pre2Geometry[recoveredDraw.hash].ref
-	if !ref.Valid() || !reflect.DeepEqual(resources.geometry[ref].vertices, vertices) || !reflect.DeepEqual(resources.geometry[ref].indices, indices) {
+	if !ref.Valid() || !r112DrawMatches(p.Lease.(*modelPageLease).page, recoveredDraw) {
 		t.Fatal("恢复后的实际资源owner没有收到原冻结PRE2几何")
 	}
 	completeTestFrame(next, p)
