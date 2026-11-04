@@ -9,7 +9,6 @@ import (
 	"testing"
 	"unsafe"
 
-	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
