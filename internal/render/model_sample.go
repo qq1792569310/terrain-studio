@@ -320,6 +320,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err = r.prepareSkyFrame(f, environment); err != nil {
 		return err
 	}
+	r.filterDoodadDraws(input, f, digest)
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
 	if err = r.finishPRE2Frame(f); err != nil {

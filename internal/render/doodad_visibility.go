@@ -1,0 +1,149 @@
+package render
+
+import (
+	"fmt"
+	"math"
+
+	"terrainstudiokaijuv3/internal/war3/mdx"
+)
+
+// 只冻结本次实际VP的几何，不借带地形身份／摘要／选角表的ScheduleCamera。
+func freezeDoodadCullView(view ViewState) (out mdx.DoodadCullView, err error) {
+	m := multiply(view.Projection, view.View)
+	inverse, ok := inverseWaterMatrix(m)
+	if !ok {
+		return out, fmt.Errorf("%w：普通DOO视锥不可逆", ErrInvalidInput)
+	}
+	lo := [2]float32{float32(math.Inf(1)), float32(math.Inf(1))}
+	hi := [2]float32{float32(math.Inf(-1)), float32(math.Inf(-1))}
+	for i := 0; i < 8; i++ {
+		clip := [4]float64{-1, -1, 0, 1}
+		if i&1 != 0 {
+			clip[0] = 1
+		}
+		if i&2 != 0 {
+			clip[1] = 1
+		}
+		if i&4 != 0 {
+			clip[2] = 1
+		}
+		var p [4]float64
+		for row := 0; row < 4; row++ {
+			for col := 0; col < 4; col++ {
+				p[row] += inverse[col*4+row] * clip[col]
+			}
+		}
+		if p[3] == 0 {
+			return out, fmt.Errorf("%w：普通DOO视锥角点无穷远", ErrInvalidInput)
+		}
+		xy := [2]float32{float32(p[0] / p[3]), float32(p[2] / p[3])}
+		for a, n := range xy {
+			if !finite(n) {
+				return out, fmt.Errorf("%w：普通DOO视锥角点非有限", ErrInvalidInput)
+			}
+			lo[a], hi[a] = min(lo[a], n), max(hi[a], n)
+		}
+	}
+	out.Rect = [4]float32{lo[0] - 256, lo[1] - 256, hi[0] + 256, hi[1] + 256}
+	for i := 0; i < 6; i++ {
+		var q [4]float32
+		for c := 0; c < 4; c++ {
+			switch i {
+			case 0:
+				q[c] = -(m[c*4+3] + m[c*4])
+			case 1:
+				q[c] = m[c*4] - m[c*4+3]
+			case 2:
+				q[c] = -(m[c*4+3] + m[c*4+1])
+			case 3:
+				q[c] = m[c*4+1] - m[c*4+3]
+			case 4:
+				q[c] = -m[c*4+2]
+			case 5:
+				q[c] = m[c*4+2] - m[c*4+3]
+			}
+		}
+		out.Planes[i] = [4]float32{q[0], q[2], q[1], q[3]}
+	}
+	return out, nil
+}
+
+// 半径也保身份，但列表盒只用原始两角；按位比较允许同源IEEE正文保持不变。
+func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
+	out[0] = math.Float32bits(e.Radius)
+	for i := 0; i < 3; i++ {
+		out[1+i] = math.Float32bits(e.Minimum[i])
+		out[4+i] = math.Float32bits(e.Maximum[i])
+	}
+	return
+}
+
+// 所有取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
+func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) {
+	var objects map[ObjectID]bool
+	var particles map[*pre2Draw]bool
+	var ribbons map[*ribbonDraw]bool
+	for _, id := range r.scene.order {
+		o := r.scene.objects[id].object
+		if o.ShadowOnly || !o.DoodadVisibility {
+			continue
+		}
+		a := r.scene.modelSources[sourceID(o)].asset
+		visible := true
+		if a.HasRootExtent {
+			box := mdx.DoodadDeclaredCullBox(a.RootExtent, [3]float32{o.World[12], o.World[14], o.World[13]}, o.Appearance.EffectiveScale)
+			visible = mdx.DoodadVisibleInView(box, r.doodadView)
+		}
+		digest.doodadVisibility(id, visible)
+		if visible {
+			continue
+		}
+		if objects == nil {
+			objects = make(map[ObjectID]bool)
+			particles = make(map[*pre2Draw]bool)
+			ribbons = make(map[*ribbonDraw]bool)
+		}
+		objects[id] = true
+		if f.pre2 != nil {
+			for _, d := range f.pre2.byModel[input.PRE2ObjectInstances[id]] {
+				if d.emitter.Generation == uint64(id.Generation) {
+					particles[d] = true
+				}
+			}
+		}
+		if f.ribbon != nil {
+			if m := f.ribbon.models[derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}]; m != nil {
+				for _, d := range m.draws {
+					ribbons[d] = true
+				}
+			}
+		}
+	}
+	if len(objects) == 0 {
+		return
+	}
+	deniedGEOS := func(g *sampledGeoset) bool {
+		return g != nil && g.object.object.DoodadVisibility && objects[g.object.object.ID]
+	}
+	old20, old24 := f.q20, f.q24
+	out20, out24 := old20[:0], old24[:0]
+	for _, q := range old20 {
+		if !deniedGEOS(q.geo) {
+			out20 = append(out20, q)
+		}
+	}
+	for _, q := range old24 {
+		switch {
+		case deniedGEOS(q.geo):
+		case particles[q.pre2]:
+			f.pre2.stats.Accepted--
+		case ribbons[q.ribbon]:
+			f.ribbon.stats.Accepted--
+		default:
+			out24 = append(out24, q)
+		}
+	}
+	clear(old20[len(out20):])
+	clear(old24[len(out24):])
+	f.q20, f.q24 = out20, out24
+}
