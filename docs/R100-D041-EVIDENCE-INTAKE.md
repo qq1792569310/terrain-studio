@@ -32,3 +32,9 @@
 本轮无产品／Go／测试／新frame／构建／GPU矩阵，没有修改接口、D-01或旧验收；未运行原PE／IDA／客户端，未访问配置、计算文件hash或清理。仅静态核受改链接与三文档暂存；A/B只读WT已归档移除，C维护WT由根合后处理。
 
 正式产品仍为[R99已验](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)的actual899401bbb34e0b72f6d1e79b642acf5fc4f05934／0.17.52／PID326156，FW7bcb／libs14ec不变，原图Save0；本轮维护HEAD不替代其构建来源。旧6处GoWork拒绝残留、暂停WT与nul保持；后继继续具体渲染错误与覆盖，性能仅穿插。
+
+## 2026-11-04追加：09补证后的KKWE域归属更正
+
+形成时上表把5AF330命中field5的cube分支与普通D041待证并列；[09专门源审](../tmp/r101-fx-local-lights-20261104/lanes/d041-dnc-review-r0/source-conclusion-r0.md)现由相机记录目录／key、构造字符串及相机模型缩放consumer闭链，确认该field5属于相机域。撤回其向普通DOOD／D041的推广及相应producer／scale烘焙前提，原函数分支算术不因此否定。
+
+566480的局部盒×有效XYZ scale＋原点／0.1长宽比修正规则保留；未找到缓存生产者不等于缓存恒0，仍不足以判定D041参考帧提交。其余形成时正文与旧V3冻结输入不重写，现行域边界见[R101A入账](R101A-DNC-D041-EVIDENCE-INTAKE.md)和[原帧需求](D041-NATIVE-VISIBILITY-REQUEST.md)，本次不新增采集或产品修复。

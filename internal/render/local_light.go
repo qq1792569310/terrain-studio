@@ -132,6 +132,75 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 	return s
 }
 
+// 复用所属实例已经冻结的Unit槽；纯FX也按其现有box/原点选一次，不按粒子或条带重新排名。
+func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, derived map[derivedModelKey]*objectGPU, digest *modelFrameDigest) {
+	if f.pre2 == nil && f.ribbon == nil {
+		return
+	}
+	assign := func(key derivedModelKey, object *objectGPU) {
+		hasPRE2 := f.pre2 != nil && len(f.pre2.byModel[key.id]) != 0
+		hasRibbon := f.ribbon != nil && f.ribbon.models[key] != nil
+		if !hasPRE2 && !hasRibbon {
+			return
+		}
+		slots := f.lights.object(object)
+		if f.pre2 != nil {
+			for _, draw := range f.pre2.byModel[key.id] {
+				if draw.emitter.Generation == key.generation {
+					draw.lightSlots = slots
+				}
+			}
+		}
+		if f.ribbon != nil {
+			if model := f.ribbon.models[key]; model != nil {
+				for _, draw := range model.draws {
+					draw.lightSlots = slots
+				}
+			}
+		}
+		// 世界旧粒子几何可不变而owner移动换灯；接收槽必须进入主帧摘要，不能冒geomhash变化。
+		digest.u64(key.id)
+		digest.u64(key.generation)
+		digest.u32(slots.count)
+		for _, word := range slots.packed {
+			digest.u32(word)
+		}
+	}
+	digest.bytes([]byte("fx-owner-local-lights/1"))
+	for _, id := range r.scene.order {
+		object := r.scene.objects[id]
+		if object.object.ShadowOnly {
+			continue
+		}
+		particle, ribbon := input.PRE2ObjectInstances[id], input.RibbonObjectInstances[id]
+		if particle != 0 {
+			assign(derivedModelKey{particle, uint64(id.Generation)}, object)
+		}
+		if ribbon != 0 && ribbon != particle {
+			assign(derivedModelKey{ribbon, uint64(id.Generation)}, object)
+		}
+	}
+	// 沿既有实际派生提交序，不借同source指针共享实例槽。
+	for _, model := range input.DerivedModels {
+		key := derivedModelKey{model.ModelInstanceID, model.Generation}
+		assign(key, derived[key])
+	}
+}
+
+// NativeCamera的现有正交View门允许此转置桥；平移只取View，不能用未与其强绑定的Eye。
+func fxInverseView(view [16]float32) (inverse [16]float32) {
+	for c := 0; c < 3; c++ {
+		for row := 0; row < 3; row++ {
+			inverse[c*4+row] = view[row*4+c]
+		}
+	}
+	for row := 0; row < 3; row++ {
+		inverse[12+row] = float32(-(float64(inverse[row])*float64(view[12]) + float64(inverse[4+row])*float64(view[13]) + float64(inverse[8+row])*float64(view[14])))
+	}
+	inverse[15] = 1
+	return
+}
+
 // Game GxLights_ApplyForTerrainChunk经terrain_chunk_world_pos取chunk+0x38/+0x3C为XY、两高度平均为Z；
 // +0x38/+0x3C由terrain_chunk_init_rec取chunk覆盖区域起始角点corner[v19+a3·(W+1)]（batch01 #4），
 // 不是盒心（KKWE 0x5E5590取中心）。这里取4×4格chunk起始角点XY（XZY下盒的min X／min Z）、盒高中值；

@@ -418,6 +418,17 @@ func TestR71WeatherRendererConsumers(t *testing.T) {
 			if len(old.Passes) != 1 || len(old.Passes[0].Runs) < 2 || old.Passes[0].Runs[len(old.Passes[0].Runs)-2].IndexCount != 12 || old.Passes[0].Runs[len(old.Passes[0].Runs)-1].IndexCount != 12 {
 				t.Fatal("原天气阶段顺序或索引不同")
 			}
+			for _, run := range old.Passes[0].Runs[len(old.Passes[0].Runs)-2:] {
+				push := old.Passes[0].Push[run.PushOffset : run.PushOffset+run.PushBytes]
+				if run.PushBytes != 112 || binary.LittleEndian.Uint32(push[72:]) != 0 {
+					t.Fatal("天气未保共享112B布局与零局部灯门")
+				}
+				for _, b := range push[96:112] {
+					if b != 0 {
+						t.Fatal("天气不应继承模型局部灯槽")
+					}
+				}
+			}
 			for i, expected := range [][2][4][3]float32{{o.Rain.Geometry.HeadView, o.Rain.Geometry.TailView}, {o.Snow.Geometry.HeadView, o.Snow.Geometry.TailView}} {
 				draw := r.modelFrame.weather.draws[i]
 				for q := 0; q < 2; q++ {

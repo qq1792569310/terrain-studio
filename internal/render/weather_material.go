@@ -200,7 +200,7 @@ func (r *Renderer) weatherPipeline(flags, filter uint32) (rendering.SceneResourc
 	}
 	settings := nativePipelineSettings(key)
 	settings.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
-	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}}, Pipeline: settings})
+	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 112, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}, {Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex}, {Binding: 8, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex}}, Pipeline: settings})
 	if err == nil {
 		r.target.weatherPipelines[key] = ref
 	}
@@ -245,14 +245,21 @@ func (r *Renderer) appendWeatherRuns(pass *rendering.ScenePassPacket, page *mode
 		key := waterBindingKey{pipeline, draw.image}
 		binding, ok := page.weatherBindings[key]
 		if !ok {
-			binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: draw.image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+			if err = r.ensureLocalLights(); err != nil {
+				return err
+			}
+			if err = r.ensureFXView(page); err != nil {
+				return err
+			}
+			binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}, {Binding: 8, Range: rendering.SceneBufferRange{Resource: page.fxView, Bytes: fxViewUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: draw.image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
 			if err != nil {
 				return err
 			}
 			page.weatherBindings[key] = binding
 		}
 		offset := uint32(len(pass.Push))
-		pass.Push = append(pass.Push, make([]byte, 96)...)
+		// 天气共享shader布局，但保持原cfg0=9的不受光语义；新增count/slots始终为零。
+		pass.Push = append(pass.Push, make([]byte, 112)...)
 		push := pass.Push[offset:]
 		for i, v := range frame.projection {
 			binary.LittleEndian.PutUint32(push[4*i:], math.Float32bits(v))
@@ -265,7 +272,7 @@ func (r *Renderer) appendWeatherRuns(pass *rendering.ScenePassPacket, page *mode
 		}
 		binary.LittleEndian.PutUint32(push[64:], alpha)
 		binary.LittleEndian.PutUint32(push[68:], draw.flags)
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, FirstIndex: geometry.first, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry.ref, FirstIndex: geometry.first, IndexCount: geometry.count, InstanceCount: 1, PushOffset: offset, PushBytes: 112})
 	}
 	return nil
 }

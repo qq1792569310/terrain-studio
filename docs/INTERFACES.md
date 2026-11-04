@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R101 PRE2／RIBB所属模型局部灯设计合同
+
+[R101计划](R101-FX-LOCAL-LIGHTS-PLAN.md)定义根已审定、完整实现待集中验收的合同：沿现同帧LocalLights／模型slots给PRE2与RIBB补局部受光，普通、岸浪、附件、SPN与PREM子实例均按效果自身owner取槽。复用Unit DNC占槽后的模型预算，八槽直接push，不新增／占用chunk行或扩cap，不逐粒子／emitter／条带点重选；纯FX无GEOS不因此缺资格。此为V3视觉近似政策，原生FX不独立选灯不等于所有递归提交始终继承最初父模型灯组。
+
+保现`requested & ~disableMask` bit0、PRE2自有材质与RIBB逐层Unshaded门，全局关灯／无灯及原DNC行为不变。PRE2保NativeCamera／正交View门、projection×VIEW quad／normal／geomhash，96B push追加uvec4至112B、state.z=count；RIBB用现world顶点，32B追加uvec4至48B、textureState.z=count。PRE2每页64B正交inverseView UBO用binding8恢复world点，逆与origin从冻结View求而非Eye，binding7沿现world灯表；64页／4KiB仅逻辑payload上界，PerFlight的实际复制／对齐、资源头和driver另计，不作GPU物理上界。沿原page预算、owner Destroy／退休，不扩descriptor系统。weather只适配112B布局、slots／count0和合法7／8绑定，保cfg9不受光；内部GLSL／SPV同步，无公共字段或输入API变化。
+
+owner槽、灯表和view同帧冻结，旧packet／flight只用自己的前缀、页、绑定及push；不借未来capture或活动clock回填，预算与资源真实退休沿原链。sceneimport／app／纯核输入已有，不新建producer／灯池／模式；源审、实际GPU和正式图分层，实施／验证状态只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧R80／R83范围不回写。
+
 ## R99 动态UBR局部受光一致性设计合同
 
 [R99计划](R99-DYNAMIC-UBER-LIGHT-PLAN.md)仅让GroundSplatUber的私有mesh保存本次实际裁剪覆盖cell中心归chunk的lightChunk，append调用现terrainLightWorld后保Atlas。static／dynamic各用原实际覆盖、采用同一归chunk公式，不改mesh／nx／UV，不承相同矩形跨chunk一定同灯。保R97同chunk一次max排名、Terrain前缀与冻结行，不强拆或改评分／衰减／分域；Atlas、+1高度偏移、一run、出生／层顺序及原页／旧flight生命周期保持。无灯／全局Lighting关闭保原零灯行为，SPL／FPT及水上分支不装新局部灯，原+2／pass／UV保持。

@@ -57,7 +57,7 @@ func TestR13PRE2MaterialsAndBindingIdentity(t *testing.T) {
 					continue
 				}
 				found = true
-				if run.Bindings != binding || run.PushBytes != 96 || !run.Geometry.Valid() || run.IndexCount == 0 {
+				if run.Bindings != binding || run.PushBytes != 112 || !run.Geometry.Valid() || run.IndexCount == 0 {
 					t.Fatal("真实PRE2 Run/资源ref")
 				}
 				push := p.Passes[0].Push[run.PushOffset : run.PushOffset+run.PushBytes]

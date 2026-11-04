@@ -38,7 +38,7 @@ func TestR16RibbonGXMaterialStateAndSourceReplacement(t *testing.T) {
 			continue
 		}
 		runs++
-		if run.IndexCount != 10 || run.PushBytes != 32 {
+		if run.IndexCount != 10 || run.PushBytes != 48 {
 			t.Fatal("非原完整strip")
 		}
 		push := packet.Passes[0].Push[run.PushOffset:]

@@ -15,6 +15,7 @@ import (
 
 const modelPageBytes = 1 << 20
 const modelPacketByteLimit = 64 << 20
+const fxViewUniformBytes = 64
 
 type nativePipelineKey struct {
 	flags, blend uint32
@@ -33,6 +34,7 @@ type modelPacketPage struct {
 	busy            bool
 	epoch           uint64
 	uniform         rendering.SceneResourceRef
+	fxView          rendering.SceneResourceRef
 	storage         []modelStoragePage
 	bindings        map[nativeBindingKey]rendering.SceneResourceRef
 	waterBindings   map[waterBindingKey]rendering.SceneResourceRef
@@ -144,6 +146,27 @@ func (r *Renderer) acquireModelPage() (*modelPacketPage, error) {
 	return page, nil
 }
 func (r *Renderer) releaseModelPage(p *modelPacketPage) { r.mu.Lock(); p.busy = false; r.mu.Unlock() }
+
+// 每页至多一份64B逆View，与原uniform一样只在双边释放后更新；最多64页为4KiB逻辑payload。
+// PerFlight复制、对齐与资源头沿owner计量，不把逻辑正文当成GPU物理内存上界。
+func (r *Renderer) ensureFXView(page *modelPacketPage) error {
+	if page.fxView.Valid() {
+		return nil
+	}
+	ref, err := r.resources.CreateBufferInitialized(rendering.SceneBufferDesc{Bytes: fxViewUniformBytes, Usage: rendering.SceneBufferUniform | rendering.SceneBufferTransferTarget, PerFlight: true}, encodeFXView(identity()))
+	if err == nil {
+		page.fxView = ref
+	}
+	return err
+}
+
+func encodeFXView(view [16]float32) []byte {
+	body := make([]byte, fxViewUniformBytes)
+	for i, value := range view {
+		binary.LittleEndian.PutUint32(body[i*4:], math.Float32bits(value))
+	}
+	return body
+}
 func (r *Renderer) modelStorageLimit() uint64 {
 	limit := uint64(modelPageBytes)
 	if c, ok := r.resources.(interface {
@@ -542,6 +565,10 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: geometry, IndexCount: draw.primitive.count, FirstIndex: draw.primitive.first, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
 	}
 	uploads := []rendering.SceneUpload{{Target: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}, Source: append([]byte(nil), f.uniform...), Revision: f.sample}}
+	if page.fxView.Valid() && f.pre2 != nil {
+		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: page.fxView, Bytes: fxViewUniformBytes}, Source: encodeFXView(f.pre2.inverseView), Revision: f.sample})
+		pass.Barriers = append(pass.Barriers, rendering.SceneBarrier{Resource: page.fxView, Bytes: fxViewUniformBytes, SourceStage: rendering.SceneStageTransfer, TargetStage: rendering.SceneStageVertex, SourceAccess: rendering.SceneAccessTransferWrite, TargetAccess: rendering.SceneAccessUniformRead})
+	}
 	for i, blob := range blobs {
 		storage := page.storage[i]
 		uploads = append(uploads, rendering.SceneUpload{Target: rendering.SceneBufferRange{Resource: storage.ref, Bytes: uint64(len(blob))}, Source: blob, Revision: f.sample})

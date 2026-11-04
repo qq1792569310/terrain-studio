@@ -1,6 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define LOCAL_LIGHT_BINDING 7
+#include "local_light.glsl"
+layout(set=0,binding=8,std140) uniform FXView {mat4 inverseView;} fxView;
 layout(location=0) in vec3 inPosition;
 layout(location=1) in vec3 inNormal;
 layout(location=3) in vec2 inUV;
@@ -8,7 +11,7 @@ layout(location=4) in vec4 inColor;
 layout(location=0) out vec2 particleUV;
 layout(location=1) out vec4 particleColor;
 layout(location=2) out float particleFog;
-layout(push_constant) uniform PRE2Push {mat4 projection;uvec4 state;vec4 normalWorld;} particle;
+layout(push_constant) uniform PRE2Push {mat4 projection;uvec4 state;vec4 normalWorld;uvec4 localSlots;} particle;
 
 void main() {
     particleUV=inUV;
@@ -17,6 +20,10 @@ void main() {
         light=frame.unitAmbient.rgb;
         for(int i=0;i<int(frame.settings.y);i++)
             light+=frame.unitDiffuse[i].rgb*max(dot(particle.normalWorld.xyz,-frame.unitDirection[i].xyz),0.0);
+        if(particle.state.z!=0u) {
+            vec3 worldPosition=(fxView.inverseView*vec4(inPosition,1.0)).xyz;
+            light+=localLight(worldPosition,particle.normalWorld.xyz,particle.localSlots,particle.state.z);
+        }
     }
     precise vec3 rgb=inColor.rgb*light;
     for(int c=0;c<3;c++) if(inColor[c]==0.0) rgb[c]=0.0;

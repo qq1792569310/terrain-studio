@@ -327,7 +327,7 @@ func TestR66PRE2RateRGBConsumersAndIdentity(t *testing.T) {
 		oldFact := R66TestCheckPacket(t, r, old, rt, o, 0)
 		additive := false
 		for _, p := range resources.pipelines {
-			if p.PushBytes != 96 || len(p.Pipeline.ColorBlendAttachments) != 1 {
+			if p.PushBytes != 112 || len(p.Pipeline.ColorBlendAttachments) != 1 {
 				continue
 			}
 			b := p.Pipeline.ColorBlendAttachments[0]
