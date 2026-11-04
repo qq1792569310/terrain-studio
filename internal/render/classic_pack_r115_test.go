@@ -13,7 +13,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// 两个原始triangle、两组、三层；Game共享层最终沿第一层AC00矩阵，不能按原层矩阵打包。
+// 相邻triangle列表原会合并；第二组用三顶点strip，精确展开仍[0,2,3]，保两draw／两组／三层。
+// Game共享层最终沿第一层AC00矩阵，不能按原层矩阵打包。
 const r115PackSource = `Version { FormatVersion 800, }
 Sequences 1 { Anim "Stand" { Interval {0,1000}, NonLooping, } }
 Textures 1 { Bitmap { Image "a.blp", } }
@@ -31,7 +32,7 @@ Geoset {
  Normals 4 { {0,0,1}, {0,0,1}, {0,0,1}, {0,0,1}, }
  TVertices 4 { {0.25,0.25}, {0.25,0.25}, {0.25,0.25}, {0.25,0.25}, }
  VertexGroup { 0,1,0,1, }
- Faces 2 6 { Triangles { {0,1,2}, {0,2,3}, } }
+ Faces 2 6 { Triangles { {0,1,2}, } TriangleStrip { {0,2,3}, } }
  Groups 2 2 { Matrices {0}, Matrices {1}, }
  MaterialID 0, MinimumExtent {-64,-64,128}, MaximumExtent {64,64,128},
 }
