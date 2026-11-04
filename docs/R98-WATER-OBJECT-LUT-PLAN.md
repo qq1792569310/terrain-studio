@@ -37,3 +37,13 @@ sceneimport仍生成完整Object两行及两flags，按现真实Misc／W3I来源
 根一次正式构建、原图只读一右下completed新PNG／6146摆放／Save0，只承正常显示；独立GPU承水色消费，不把原图统计或单机位冒原机像素／全图覆盖。实际source依真实构建记录，维护HEAD不替换EXE。无race／整仓／性能／新增编辑Save冷开矩阵。
 
 根round `tmp/r98-ground-receivers-20261104`≤128MiB，owner scratch各≤16MiB；沿R97完整22项／off及r76实际TEST telemetry，GOENV实际空、GOWORK／GOTELEMETRY off，不设GC变量。审定后B十Go唯一格式及actual go env，格式／CPU／GPU／产品用根指定新GoWork槽，CPU／GPU／产品均根集中；C不Go。旧6处拒绝残留／暂停wt／nul不动，config任何访问／文件hash／派生禁止。D041等既有异步新事实不作本模块前置，整体渲染目标继续。
+
+## 2026-11-04夹具入口与验收范围更正
+
+首轮CPU actualsource`4891fa93546350e409280a36d89dc602bb556d66`，[原结果](../tmp/r98-ground-receivers-20261104/cpu-result-r0.json)与[原日志](../tmp/r98-ground-receivers-20261104/cpu-r0.jsonl)保留：四父／四子＝6PASS、2FAIL、0skip、exit1，仅R98父及“冷网格与公开候选边界”子失败。普通无TerrainPlan的ChangeSet清b4.80被`terrain.go:440–441`原资格门拒绝，计划／夹具审定漏核此门，不能默认归产品缺陷或扩大公共准入；GPU尚未运行。
+
+撤回原主体中“GPU公开Apply清边界／第二图承暖Apply”的入口证明。B两测试修复29b74bb已交，仅改`water_native_r89g_test.go`、`water_object_lut_r98_gpu_test.go`：CPU第2冷网格子例保冷源行选择、两份独立合法Open与旧renderer所持packet冻结；真实候选patch由第三checked口子例承，真正warm／延期／重绑由第四R14 CP子例承，不缩减已实现功能或改生产合同。
+
+GPU仍一host两capture，相机／D／Global／Object／opaque／ROI／阈值及两RGBA完全不变，改为合法旧Close后新Renderer以Scene901→902、两次Revision1分别Open，保持新sample／submission门；第二PNG改名`object-row2-after-reopen.png`，只承两合法冷源的真实水色，不再承暖Apply。B运行前独立冻结的[r1 expected](../tmp/r98-ground-receivers-20261104/lanes/b-fixture-r1/gpu-expected-r1.json)与[入口更正](../tmp/r98-ground-receivers-20261104/lanes/b-fixture-r1/入口更正-r1.md)已归档，r0原件不覆盖；本条未记R1通过。根将四CPU完整父重跑、GPU首跑，分步精确性与暖范围仍按CPU／GPU分层。
+
+正式构建已readytrue／exit0，actualsource仍4891fa9，22,595,584B，source.preserved与runtimePackage.sourcePreserved均true，0.17.52／FW7bcb／libs14ec固定；[正式原图一PNG](../tmp/r98-ground-receivers-20261104/visual-review-r0.json)已完成且根亲看／Save0，只承常规呈现，不代CPU／GPU复验，D041黑覆盖仍在。测试与本说明性修正不得替代EXE来源，原主体／接口／D-01／旧报告与gold冻结。
