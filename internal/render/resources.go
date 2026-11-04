@@ -15,6 +15,7 @@ var shaders embed.FS
 
 // 仅把实际使用的资源边界抽出，便于失败注入；生产直接使用 FW owner。
 type resourceOwner interface {
+	Capabilities() rendering.SceneDeviceCapabilities
 	CreateGeometry(string, []rendering.Vertex, []uint32) (rendering.SceneResourceRef, error)
 	CreateTexture(string, []rendering.TextureMipRGBA, rendering.TextureSamplerOptions) (rendering.SceneResourceRef, error)
 	CreateBuffer(rendering.SceneBufferDesc) (rendering.SceneResourceRef, error)

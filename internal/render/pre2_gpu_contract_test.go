@@ -27,12 +27,12 @@ func R13TestInspectPacket(t testing.TB, r *Renderer, p rendering.SceneFramePacke
 		}
 		found := false
 		for _, run := range p.Passes[0].Runs {
-			if run.Geometry == g.ref && run.FirstIndex == g.first && run.IndexCount == uint32(len(d.indices)) {
+			if r112RunMatches(page, run, g.ref, g.first, uint32(len(d.indices))) {
 				found = true
 				break
 			}
 		}
-		if !found {
+		if !found || !r112DrawMatches(page, d) {
 			t.Fatal("已接受PRE2没有实际Run", d.emitter.ModelInstanceID, d.emitter.SourceOrdinal)
 		}
 		if d.emitter.ModelInstanceID == zeroModel {

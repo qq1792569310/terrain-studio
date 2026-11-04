@@ -89,7 +89,8 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		first := r13Freeze(t, r)
 		defer first.Lease.Release()
 		ref := first.Lease.(*modelPageLease).page.pre2Geometry[firstDraw.hash].ref
-		body := resources.geometry[ref]
+		firstPage := first.Lease.(*modelPageLease).page
+		body := r112Body(firstPage, ref)
 		oldBody := fakeGeometry{append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)}
 		oldPush := append([]byte(nil), first.Passes[0].Push...)
 		world := identity()
@@ -114,12 +115,12 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		if current.pre2.stats.OwnedBytes != current.pre2.directory+liveBytes+a.bytes() {
 			t.Fatal("当前OwnedBytes未按实际arena cap记或重复计排序", current.pre2.stats.OwnedBytes)
 		}
-		held := current.pre2.stats.OwnedBytes - current.pre2.directory + b.bytes() + uint64(cap(r.pre2VertexScratch))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(cap(r.pre2IndexScratch))*4
+		held := current.pre2.stats.OwnedBytes - current.pre2.directory + b.bytes()
 		for _, p := range r.modelPages {
 			held += p.pre2Bytes
 		}
 		if r.pre2HeldBytes() != held {
-			t.Fatal("current／spare／GPU页／R104工作区不在同账", r.pre2HeldBytes(), held)
+			t.Fatal("current／spare／全部stream份数不在同账", r.pre2HeldBytes(), held)
 		}
 		// spare是可写候选数值体；哨兵确认真实PRE2已覆盖它，随后既有GEOS时基口才返回错误。
 		b.vertices[:cap(b.vertices)][0].Position[0] = 123456
@@ -132,7 +133,7 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		}
 		retry := r13Freeze(t, r)
 		defer retry.Lease.Release()
-		if r.modelFrame != current || r.progress[retry.Identity.Token].receipt.PRE2SampleHash != current.pre2.hash || !reflect.DeepEqual(resources.geometry[ref], oldBody) || !bytes.Equal(first.Passes[0].Push, oldPush) {
+		if r.modelFrame != current || r.progress[retry.Identity.Token].receipt.PRE2SampleHash != current.pre2.hash || !reflect.DeepEqual(r112Body(firstPage, ref), oldBody) || !bytes.Equal(first.Passes[0].Push, oldPush) {
 			t.Fatal("失败后旧capture／旧GPU副本或摘要失效")
 		}
 		if _, retired := resources.retired[ref]; retired {

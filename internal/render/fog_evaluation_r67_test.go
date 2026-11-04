@@ -327,8 +327,8 @@ func R67TestInspectPacket(t testing.TB, r *Renderer, p rendering.SceneFramePacke
 	for _, d := range f.pre2.draws {
 		if d.emitter.ModelInstanceID == 102 && !d.emitter.Retired && d.definition.Tail && !d.definition.Head && len(d.emitter.Live) == 1 && len(d.vertices) == 4 && len(d.indices) == 6 {
 			g, ok := lease.page.pre2Geometry[d.hash]
-			if !ok || !g.ref.Valid() {
-				t.Fatal("真实Tail geometry未绑定")
+			if !ok || !g.ref.Valid() || !r112DrawMatches(lease.page, d) {
+				t.Fatal("真实Tail紧凑stream未绑定")
 			}
 			particle := d.emitter.Live[0].Particle
 			if particle.Position != ([3]float32{}) || particle.Velocity != ([3]float32{0, 0, 1}) || particle.Age != 0 {

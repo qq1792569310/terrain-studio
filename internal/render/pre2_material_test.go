@@ -50,14 +50,16 @@ func TestR13PRE2MaterialsAndBindingIdentity(t *testing.T) {
 			if blend.SrcColorBlendFactor != wantSrc || blend.DstColorBlendFactor != wantDst || blend.SrcAlphaBlendFactor != wantSrc || blend.DstAlphaBlendFactor != wantDst {
 				t.Fatal("RGB/alpha共同Gx因子", blend)
 			}
-			binding := page.pre2Bindings[waterBindingKey{pipeline, r.scene.textures[a.PRE2Textures[0].Binding.Texture]}]
+			g := page.pre2Geometry[actual.hash]
+			stream := page.pre2Streams[g.stream]
+			binding := page.pre2Bindings[pre2BindingKey{pipeline, r.scene.textures[a.PRE2Textures[0].Binding.Texture], stream.ref, stream.bytes}]
 			found := false
 			for _, run := range p.Passes[0].Runs {
 				if run.Pipeline != pipeline {
 					continue
 				}
 				found = true
-				if run.Bindings != binding || run.PushBytes != 112 || !run.Geometry.Valid() || run.IndexCount == 0 {
+				if run.Bindings != binding || run.PushBytes != 112 || !r112RunMatches(page, run, g.ref, g.first, g.count) {
 					t.Fatal("真实PRE2 Run/资源ref")
 				}
 				push := p.Passes[0].Push[run.PushOffset : run.PushOffset+run.PushBytes]

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"math"
-	"reflect"
 	"testing"
 	"unsafe"
 
@@ -57,12 +56,9 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 
 		r, resources := testRenderer(t, 5)
 		defer r.Close()
-		r.pre2VertexScratch = make([]rendering.Vertex, 0, 32)
-		r.pre2IndexScratch = make([]uint32, 0, 48)
-		baseV, baseI := &r.pre2VertexScratch[:32][0], &r.pre2IndexScratch[:48][0]
 		var vertices []rendering.Vertex
 		var indices []uint32
-		for n := range 9 {
+		for n := range 8 {
 			v, at := r86cQuad(float32(n))
 			base := uint32(len(vertices))
 			vertices = append(vertices, v...)
@@ -71,16 +67,32 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 			}
 		}
 		draw := &pre2Draw{hash: AssetKey{110}, binding: ModelTextureBinding{Texture: AssetKey{2}}, vertices: vertices, indices: indices}
-		frame := &classicFrame{q24: []modelRecord24{{pre2: draw}}}
-		page := &modelPacketPage{}
-		// 沿R104虚拟held，同时付旧scratch、新FW正文和完整新scratch；纹理是testScene真目录。
-		r.modelPages = []*modelPacketPage{{pre2Bytes: math.MaxUint64 - oldBytes - 2*exactBytes}}
-		calls := resources.geometryCalls
-		err := r.preparePRE2Page(page, frame)
-		r.modelPages = nil
-		if !errors.Is(err, ErrUnsupported) || resources.geometryCalls != calls || page.pre2Geometry != nil || &r.pre2VertexScratch[:32][0] != baseV || &r.pre2IndexScratch[:48][0] != baseI || cap(r.pre2VertexScratch) != 32 || cap(r.pre2IndexScratch) != 48 {
-			t.Fatal("scratch完整峰值拒绝前改了旧体／资源或退精确", err)
+		page, err := r.acquireModelPage()
+		if err != nil {
+			t.Fatal(err)
 		}
+		defer r.releaseModelPage(page)
+		if err = r.preparePRE2Page(page, &classicFrame{q24: []modelRecord24{{pre2: draw}}}); err != nil {
+			t.Fatal(err)
+		}
+		oldStream := page.pre2Streams[0]
+		oldSource := append([]byte(nil), oldStream.source...)
+		v, at := r86cQuad(8)
+		vertices = append(vertices, v...)
+		for _, i := range at {
+			indices = append(indices, 32+i)
+		}
+		draw = &pre2Draw{hash: AssetKey{111}, binding: draw.binding, vertices: vertices, indices: indices}
+		// 旧1344B流，需1512B而实际选1680B；所有已知副本完整峰值一次核，不退精确。
+		exact := pre2StreamBytes(9 * 168)
+		r.modelPages = append(r.modelPages, &modelPacketPage{pre2Bytes: math.MaxUint64 - page.pre2Bytes - exact})
+		calls := resources.bufferCalls
+		err = r.preparePRE2Page(page, &classicFrame{q24: []modelRecord24{{pre2: draw}}})
+		r.modelPages = r.modelPages[:1]
+		if !errors.Is(err, ErrUnsupported) || resources.bufferCalls != calls || page.pre2Streams[0].ref != oldStream.ref || !bytes.Equal(page.pre2Streams[0].source, oldSource) {
+			t.Fatal("stream完整增长峰值回退/写了旧页", err)
+		}
+
 	})
 
 	t.Run("真实逐粒增长复用和旧packet冻结", func(t *testing.T) {
@@ -91,8 +103,8 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 		first := r13Freeze(t, r)
 		defer first.Lease.Release()
 		oldRef := first.Lease.(*modelPageLease).page.pre2Geometry[firstDraw.hash].ref
-		body := resources.geometry[oldRef]
-		oldBody := fakeGeometry{append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)}
+		firstPage := first.Lease.(*modelPageLease).page
+		oldBody := append([]byte(nil), r112Source(firstPage, oldRef)...)
 		oldPush := append([]byte(nil), first.Passes[0].Push...)
 		live := len(firstDraw.emitter.Live)
 		if live != 4 {
@@ -101,6 +113,7 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 		// 同规模第二次Prepare先建立独立B体；旧packet持页0，后继页借还仍走真实Capture。
 		r13Prepare(t, r, rt)
 		warm := r13Freeze(t, r)
+		streamPage := warm.Lease.(*modelPageLease).page
 		warm.Lease.Release()
 		var arenaReuse, scratchReuse int
 		for step := range 14 {
@@ -125,22 +138,22 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 			if p.stats.OwnedBytes != p.directory+uint64(live)*uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))+actualBytes {
 				t.Fatal("余量未按实际cap进入OwnedBytes", step, p.stats.OwnedBytes)
 			}
-			oldScratchCap := cap(r.pre2VertexScratch)
-			oldScratchBase := &r.pre2VertexScratch[:oldScratchCap][0]
+			oldScratchCap := cap(streamPage.pre2Streams[0].source)
+			oldScratchBase := &streamPage.pre2Streams[0].source[0]
 			packet := r13Freeze(t, r)
 			geometry := packet.Lease.(*modelPageLease).page.pre2Geometry[d.hash]
-			currentBody := resources.geometry[geometry.ref]
-			if len(currentBody.vertices) != 4*live || len(currentBody.indices) != 6*live || !pagedDrawMatches(currentBody.vertices, currentBody.indices, geometry.first, geometry.count, d.vertices, d.indices) {
+			currentBody := r112Body(streamPage, geometry.ref)
+			if len(currentBody.vertices) != 4*live || len(currentBody.indices) != 6*live || !r112DrawMatches(streamPage, d) {
 				t.Fatal("余量进入FW正文或合页几何改变", step)
 			}
-			if 4*live <= oldScratchCap {
-				if &r.pre2VertexScratch[:cap(r.pre2VertexScratch)][0] != oldScratchBase {
+			if 168*live <= oldScratchCap {
+				if &streamPage.pre2Streams[0].source[0] != oldScratchBase {
 					t.Fatal("增长区间本可复用scratch却换base", step)
 				}
 				scratchReuse++
 			}
 			packet.Lease.Release()
-			if !reflect.DeepEqual(resources.geometry[oldRef], oldBody) || !bytes.Equal(first.Passes[0].Push, oldPush) {
+			if !bytes.Equal(r112Source(firstPage, oldRef), oldBody) || !bytes.Equal(first.Passes[0].Push, oldPush) {
 				t.Fatal("增长写坏在途旧packet或FW副本", step)
 			}
 			if _, retired := resources.retired[oldRef]; retired {

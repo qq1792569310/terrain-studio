@@ -97,7 +97,7 @@ func (r *Renderer) pre2HeldBytes() uint64 {
 		}
 		n += p.pre2Bytes
 	}
-	for _, bytes := range [3]uint64{uint64(cap(r.pre2VertexScratch)) * uint64(unsafe.Sizeof(rendering.Vertex{})), uint64(cap(r.pre2IndexScratch)) * 4, r.pre2Spare.bytes()} {
+	for _, bytes := range [1]uint64{r.pre2Spare.bytes()} {
 		if bytes > math.MaxUint64-n {
 			return math.MaxUint64
 		}

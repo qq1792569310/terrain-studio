@@ -397,7 +397,7 @@ func TestR86mGEOSViewportSubmission(t *testing.T) {
 			if run.Geometry == geometry {
 				meshRuns++
 			}
-			if run.Geometry == particle.ref && particle.ref.Valid() {
+			if particle.ref.Valid() && r112RunMatches(page, run, particle.ref, particle.first, particle.count) {
 				particleRuns++
 			}
 		}

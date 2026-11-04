@@ -20,17 +20,20 @@ type fakeGeometry struct {
 	indices  []uint32
 }
 type fakeResources struct {
-	next          uint32
-	initial       map[rendering.SceneResourceRef][]byte
-	geometry      map[rendering.SceneResourceRef]fakeGeometry
-	colors        map[rendering.SceneResourceRef]rendering.SceneResourceRef
-	retired       map[rendering.SceneResourceRef]uint64
-	pipelines     []rendering.SceneGraphicsPipelineDesc
-	bindings      []rendering.SceneBindingsDesc
-	failGeometry  int
-	geometryCalls int
-	failPipeline  int
-	destroyed     bool
+	next                    uint32
+	initial                 map[rendering.SceneResourceRef][]byte
+	geometry                map[rendering.SceneResourceRef]fakeGeometry
+	colors                  map[rendering.SceneResourceRef]rendering.SceneResourceRef
+	retired                 map[rendering.SceneResourceRef]uint64
+	pipelines               []rendering.SceneGraphicsPipelineDesc
+	bindings                []rendering.SceneBindingsDesc
+	failGeometry            int
+	geometryCalls           int
+	buffers                 map[rendering.SceneResourceRef]rendering.SceneBufferDesc
+	bufferCalls, failBuffer int
+	storageLimit            uint32
+	failPipeline            int
+	destroyed               bool
 }
 
 func newFakeResources() *fakeResources {
@@ -52,8 +55,24 @@ func (f *fakeResources) CreateGeometry(_ string, v []rendering.Vertex, i []uint3
 func (f *fakeResources) CreateTexture(string, []rendering.TextureMipRGBA, rendering.TextureSamplerOptions) (rendering.SceneResourceRef, error) {
 	return f.ref(), nil
 }
-func (f *fakeResources) CreateBuffer(rendering.SceneBufferDesc) (rendering.SceneResourceRef, error) {
-	return f.ref(), nil
+func (f *fakeResources) CreateBuffer(d rendering.SceneBufferDesc) (rendering.SceneResourceRef, error) {
+	f.bufferCalls++
+	if f.failBuffer != 0 && f.bufferCalls == f.failBuffer {
+		return rendering.SceneResourceRef{}, errors.New("定向缓冲失败")
+	}
+	ref := f.ref()
+	if f.buffers == nil {
+		f.buffers = make(map[rendering.SceneResourceRef]rendering.SceneBufferDesc)
+	}
+	f.buffers[ref] = d
+	return ref, nil
+}
+func (f *fakeResources) Capabilities() rendering.SceneDeviceCapabilities {
+	limit := f.storageLimit
+	if limit == 0 {
+		limit = 128 << 20
+	}
+	return rendering.SceneDeviceCapabilities{MaxStorageBufferRange: limit, MaxUniformBufferRange: 65536, MaxPushBytes: 128}
 }
 func (f *fakeResources) CreateBufferInitialized(d rendering.SceneBufferDesc, data []byte) (rendering.SceneResourceRef, error) {
 	r, e := f.CreateBuffer(d)
