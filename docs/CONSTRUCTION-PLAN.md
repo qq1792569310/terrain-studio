@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R110 PRE2增长／Scalar限定验收](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)已由根接纳为分配／自然内存优化；两组编辑总等待方向相反、stamp均较慢，不称广泛编辑无退化或长期净省。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual601b09f029e6c86707a3cdad373165441219f326／22,652,416B／ready及exit0／两来源守卫true；原图PID330412／6146摆放／播放中／error空／一新PNG／Save0及base保留，后维护HEAD不替EXE。 |
-| 阶段 | 五Go＋两计划docs完整源601b已完成限定验收：两包五CPU父23子28PASS、原R101三图GPU均首过，根亲看三图及正式一图；保R107所有权／R109声明门，不改作者事务或WarmClone，D041黑面仍在。 |
-| 基线提交 | baseline实际78becab，candidate／CPU／GPU／正式实际601b；各一次同输入约10s。TotalAlloc-19.17%／每pose-23.81%／GC20→17／TokenHz+5.15%（非FPS），Windows Private-3.58%／WS-4.46%及自然Heap正负字段按原件，不用旧6d累计heap作收益。 |
-| 允许的未提交改动 | 本C仅新ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md及施工表顶部／索引两docs，独立中文验收提交；历史计划／IFC／D-01／产品／R107／R109报告／用户分析／config.json／原??nul／旧WT／六处残留不动。 |
-| 本批白名单 | docs/ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md、docs/CONSTRUCTION-PLAN.md；不新Go／工具／运行或补验证。 |
-| 下一步 | 按真实热点继续组合降低加载／渲染内存与复制开销，后继优先审FW几何副本和资源执行热点，另行定案；不直接浅拷贝WarmClone，不以无证隐藏／深度修改抹黑面差异，整体目标保持进行中。 |
-| 禁做项 | C不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／自行清理；沿256MiB含运行base／owner16MiB预算、22seed／off。无race／整仓／大矩阵／Redo／新保存冷开／GC策略，原图只读Save0。 |
-| 待证假设 | 含采样四步总1656→1749ms、追加无采样1640→1594ms；stamp656→719／687→735ms均较慢，不能称stamp无退化、p95或全域编辑已证。附加stamp有效Queued／Apply阶段见原件，NoOp哨兵派生负值不作时延；自然内存仅同阶段单点，长期／总体目标未完成。 |
-| 最近验证 | [根汇总](../tmp/r110-memory-copy-20261104/verification-summary-r0.json)／[性能](../tmp/r110-memory-copy-20261104/comparison-r0.json)／[两组编辑](../tmp/r110-memory-copy-20261104/edit-coverage-r1.json)与[阶段更正](../tmp/r110-memory-copy-20261104/edit-phase-scope-r1.json)保全部结果；诊断／复测四PID及旧325984已退，[先清两base](../tmp/r110-memory-copy-20261104/profile-base-cleanup-r0.json)、[后清三base／八GoWork](../tmp/r110-memory-copy-20261104/owned-cleanup-r0.json)，三已合WT已清，本维护待合后清，旧六处残留不动。 |
+| 轮次 | 用户要求后续真实性能纳入渲染FPS并GUI实时显示；[R111计划](R111-RENDER-FPS-PLAN.md)根已审定全10件，完整六Go已落、集中验收待办。每真实成功Scene呈现宿主回调计1，非Token／pose／packet，GUI只消费统计；不宣称优化收益，整体目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，当前正式actual601b09f029e6c86707a3cdad373165441219f326／PID330412仍活，原图6146摆放／base保留；R110实际构建及历史证据不改挂新草稿，R111新源成功后根退旧者。 |
+| 阶段 | B四Go／GUI两Go完整实现已合4b1fef990ed7f053111918fef306197f95714436并快进本WT，四docs保存第一待验检查点；Status锁RenderFPS float64／PresentedFrames uint64，GUI200ms刷新、版本后FPS一位小数／未采样0.0。当前无R111集中CPU／真实标题或10s FPS通过。 |
+| 基线提交 | ad61da575861307adce597319a763f5d1bbf66fb，产品同已验601b；旧R110 TokenHz及pprof窗口只保原语义，不追算正常FPS。后续窗口同Status.Scene累计差／实际时长，产品源与正常／采样状态分别记录。 |
+| 允许的未提交改动 | 计划C仅新R111-RENDER-FPS-PLAN.md、CON顶部／索引、INTERFACES窄计数合同、AGENTS原普通FPS条款最小修正；以完整六Go源4b1fef9为父保存四docs中文待验检查点，不Go或修改产品；B／GUI源已审合并归档清理，R110历史／D-01／用户分析／config.json／原??nul／旧WT／六处残留不动。 |
+| 本批白名单 | 已审10件：B render的types.go／renderer.go／completion.go／新present_fps_r111_test.go；GUI nativehost的ui_windows.go／ui_windows_test.go；C上述四docs。锁两包六完整CPU父，具体见[R111计划](R111-RENDER-FPS-PLAN.md)，不扩编辑／API路由／GPU／FW。 |
+| 下一步 | 根集中render新一父＋nativehost新一父和旧四父，正式原图正常未暂停标题／HTTP累计同口径10s、最小化0／恢复及一完成PNG／Save0；正常窗口排除pprof／并发诊断负载，不新大矩阵或保存冷开。 |
+| 禁做项 | C当前不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；root256MiB含运行base／owner16MiB，旧六处残留／暂停WT／nul／原图保持。无新GPU台架／编辑控件／额外刷新／性能优化收益声明。 |
+| 待证假设 | 约1s FPS和成功Present累计不等scanout／GPU timer；首采样及停绘超1s／暂停pending等FPS0，读取不推进累计，暖恢复新Scene不跨减。公平场景正常FPS为后续首要帧率指标，Token／pose及分配／内存／编辑等待另列，采样开销运行不能冒正常FPS。 |
+| 最近验证 | [B定案](../tmp/r111-render-fps-20261104/lanes/b-proposal-r0.md)／[GUI定案](../tmp/r111-render-fps-20261104/lanes/gui-proposal-r0.md)已源审且完整六Go已集成4b1fef9、两产品WT已归档清理，当前R111无运行通过；[R110限定验收](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)及其两组编辑／自然内存正负值冻结，D041黑面仍在，整体目标未完成。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R111／2026-11-04：[成功呈现FPS与GUI计划](R111-RENDER-FPS-PLAN.md)全10件根已审定、完整六Go已集成4b1fef9，Status两固定字段按真实宿主成功Scene呈现计帧、GUI复用200ms标题；已审10件／六CPU父及原图真实标题／HTTP10s／最小化恢复／一PNG。旧TokenHz不追算FPS，pprof采样不冒正常值，尚待集中验收，不预填通过。
 
 R110／2026-11-04：[PRE2增长／Scalar限定验收](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)，actual601b五CPU父23子28PASS及既有R101三图／正式一PNG首过；78be→601b单窗口总分配-19.17%／每pose-23.81%、自然Private-3.58%／WS-4.46%。两组编辑总等待方向相反、stamp均较慢，NoOp哨兵不作时延，不冒广泛无退化／长期净省；[计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)冻结，整体目标继续。
 

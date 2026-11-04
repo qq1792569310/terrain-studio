@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R111 成功呈现FPS度量合同
+
+[R111计划](R111-RENDER-FPS-PLAN.md)仅在`render.Status`增加`RenderFPS float64`、`PresentedFrames uint64`，现状态读口／GUI复用，不加API路由或FW字段。成功SceneFramePresented且SceneError=nil、含本renderer.sceneID真实包时，每宿主回调累计一次；同回调多packet只1，同token／姿态真实重呈现继续计。失败、无scene／异Scene、关闭后不计；与原progress／lease／回执循环独立，非pose／token／GPU完成／scanout计数。
+
+首真实present立单调采样基数，后续elapsed≥1s按累计差／实际秒更新约1s RenderFPS；Status／FrameStatus查询只给副本，无场景／未采样／Closed／Suspended／PresentationPending或末present超1s返回FPS0，不推进累计／基数。累计按renderer／Status.Scene生命周期，新renderer从0，作者／view／环境／暂停不重置累计；暂停切换／pending(true)仅清FPS与私有采样起点、保累计，恢复首present重立基数；Close保最终累计／FPS0；旧身份／完成／错误／页退休合同不改。
+
+GUI只读RenderFPS，沿现200ms刷新在版本后、工具前固定一位小数，无效采样0.0；原标题状态保留，不加编辑控件／计时器／提交。正常性能窗口以同Scene累计差／真实单调时长算成功呈现FPS，Token／pose另列；公平场景／配置／预热与采样开销如实标注，pprof运行不冒正常值，成功Present不等GPU timer／显示器扫描。旧报告不追算、无本轮优化收益承诺，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R109 普通DOO通用声明绘制资格合同
 
 [R109计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)以共同NodePose同次parse保存的raw MODL值与nil安全`RootExtent() (ModelExtent,bool)`保Game／Legacy纯FX物理共享；`GameModelDefinitions`／`ModelAsset`的`HasRootExtent`／`RootExtent`按值穿result／body／canonical／命中／source／catalog及恢复，不拆cache、重复parse或改ABI。头原位型纳同源与CP完整性；无头保原绘制域，不补零／排序或以GEOS代声明。
