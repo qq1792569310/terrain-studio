@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R99 动态UBR局部受光政策
+
+[R99设计](R99-DYNAMIC-UBER-LIGHT-PLAN.md)仅将动态GroundSplatUber与现静态image受光政策统一：各自实际裁剪覆盖cell中心采用同一归chunk公式，取Terrain DNC方向灯占槽后的局部灯前缀，沿R97共享排名／冻结行。static／dynamic原覆盖不同，不改mesh／nx／UV、不承同矩形跨chunk一定同灯；不强拆，Atlas、+1、一run、原顺序／页保持。SPL／FPT含水上保持原有灯域与无新增局部灯、+2／pass／UV，不从UBR外推。
+
+此为V3视觉近似政策，CTerrain UBR逐记录灯状态C14仍待证，不冒work72 R01对三类的旧宽建议已证。实际receiver分支由定向GPU承，正常原图不代原机像素／全覆盖；实施和验收范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧报告／gold冻结。
+
 ## R92f 无网格可视提供者边界
 
 [R92f计划](R92f-VISUAL-PROVIDER-PLAN.md)补纯视觉EVTS或纯LIGHT的完整Game入口，不要求以GEOS／粒子／ATCH／PREM提供者作资格替身。原分类中VisualCount>0或实际LITE才准，纯SND／unknown仍不出画；共享共同节点、祖先、真实Source／canonical／Game-only cache和默认clock，LIGHT仅补只读序列元数据及纯源根归属，旧五类key／ABI／算法保持。

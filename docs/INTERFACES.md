@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R99 动态UBR局部受光一致性设计合同
+
+[R99计划](R99-DYNAMIC-UBER-LIGHT-PLAN.md)仅让GroundSplatUber的私有mesh保存本次实际裁剪覆盖cell中心归chunk的lightChunk，append调用现terrainLightWorld后保Atlas。static／dynamic各用原实际覆盖、采用同一归chunk公式，不改mesh／nx／UV，不承相同矩形跨chunk一定同灯。保R97同chunk一次max排名、Terrain前缀与冻结行，不强拆或改评分／衰减／分域；Atlas、+1高度偏移、一run、出生／层顺序及原页／旧flight生命周期保持。无灯／全局Lighting关闭保原零灯行为，SPL／FPT及水上分支不装新局部灯，原+2／pass／UV保持。
+
+这是V3静／动态UBR一致性政策，不证明C14原机逐记录灯状态，不将work72 R01一揽子建议授给SPL／FPT。现producer的LocalLights与GroundSplats已同帧冻结，CP／恢复沿原链；无新公共字段、API、shader／SPV、ABI、FW或缓存框架。阶段及实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R98 水面ObjectLUT消费恢复设计合同
 
 [R98计划](R98-WATER-OBJECT-LUT-PLAN.md)据2026-11-04已交Game读取链更正旧“仅KKWE有ObjectLUT”结论：先逐通道`floor(depthRGBA*GlobalRGBA/255)`，再仅RGB逐通道乘ObjectRGB／255并截断，alpha保第一段；不合并两次除法，不将共享LUT端点alpha改255。旧R89g计划／报告／gold冻结，实施与验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
