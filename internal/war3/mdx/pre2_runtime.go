@@ -28,6 +28,7 @@ type pre2Emitter struct {
 	sortCenter       [3]float32
 	particles        []PRE2Particle
 	live, free       []uint32
+	poolShared       bool
 }
 
 // 原型头及其ID目录在完整构造后只读；释放只删除所属系统的map项。
@@ -177,17 +178,29 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	}
 	out.emitters = make(map[uint64]*pre2Emitter, len(s.emitters))
 	for id, e := range s.emitters {
+		// 双方都标共享，使旧根后续写入和候选首写遵守同一分离门。
+		e.poolShared = true
 		v := *e
-		v.particles = make([]PRE2Particle, len(e.particles), cap(e.particles))
-		copy(v.particles, e.particles)
-		v.live = make([]uint32, len(e.live), cap(e.live))
-		copy(v.live, e.live)
-		v.free = make([]uint32, len(e.free), cap(e.free))
-		copy(v.free, e.free)
 		out.emitters[id] = &v
 	}
 	return &out, nil
 }
+
+// 首次真正写池前兑现原WarmClone已准入的整份三数组，保留实际cap和旧槽。
+func (e *pre2Emitter) detachPool() {
+	if !e.poolShared {
+		return
+	}
+	particles := make([]PRE2Particle, len(e.particles), cap(e.particles))
+	copy(particles, e.particles)
+	live := make([]uint32, len(e.live), cap(e.live))
+	copy(live, e.live)
+	free := make([]uint32, len(e.free), cap(e.free))
+	copy(free, e.free)
+	e.particles, e.live, e.free = particles, live, free
+	e.poolShared = false
+}
+
 func p2copyDirectory(source []uint64) []uint64 {
 	out := make([]uint64, len(source), cap(source))
 	copy(out, source)
@@ -521,10 +534,14 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	for i := oldLen; i < int(desired); i++ {
 		e.free = append(e.free, uint32(i))
 	}
+	e.poolShared = false
 	return nil
 }
 func (s *PRE2System) spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32, error) {
 	var spawned uint32
+	if len(e.free) > 0 && count != 0 {
+		e.detachPool()
+	}
 	for len(e.free) > 0 && count != 0 {
 		count--
 		slot := e.free[len(e.free)-1]
@@ -582,6 +599,9 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		e.accumulator = float32(e.accumulator - float32(spawned))
 	}
 	definition := e.definition.emitters[e.ordinal].public
+	if len(e.live) > 0 {
+		e.detachPool()
+	}
 	for i := 0; i < len(e.live); {
 		slot := e.live[i]
 		p := &e.particles[slot]
@@ -604,6 +624,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		e.particles = nil
 		e.live = nil
 		e.free = nil
+		e.poolShared = false
 		s.addEmitterSums(e)
 	}
 	e.flags &^= 1

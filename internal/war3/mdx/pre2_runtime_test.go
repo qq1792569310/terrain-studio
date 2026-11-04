@@ -300,8 +300,9 @@ func TestR13PRE2PoolGrowthReservesWholeNewArrays(t *testing.T) {
 		t.Fatal("扩容只扣净增长，已make/copy后才发现峰值", err)
 	}
 	s.options.Budget.MaxRuntimeBytes = before.RuntimeBytes + s.baseBytes + 256*40
-	if err := s.ensurePool(e); err != nil || cap(e.particles) != 256 || len(e.particles) != 229 {
-		t.Fatal("原1.149999976扩池/允许峰值边界不符", len(e.particles), cap(e.particles), err)
+	// 两次f32落点：100乘1.149999976先为115，再乘寿命2得到230。
+	if err := s.ensurePool(e); err != nil || cap(e.particles) != 256 || len(e.particles) != 230 {
+		t.Fatal("两次f32扩池/允许峰值边界不符", len(e.particles), cap(e.particles), err)
 	}
 }
 
