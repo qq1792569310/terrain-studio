@@ -290,7 +290,8 @@ func (b *modelSnapshot) ownedBytes() uint64 {
 
 type snapshotDigestWriter struct {
 	hash hash.Hash
-	word [8]byte
+	// 数值写入同步复用自有正文，不再为每个矩阵或tokens调用分配临时块。
+	word [48]byte
 }
 
 func newSnapshotDigest(domain string) *snapshotDigestWriter {
@@ -299,8 +300,8 @@ func newSnapshotDigest(domain string) *snapshotDigestWriter {
 	return w
 }
 func (w *snapshotDigestWriter) u64(v uint64) {
-	binary.LittleEndian.PutUint64(w.word[:], v)
-	w.hash.Write(w.word[:])
+	binary.LittleEndian.PutUint64(w.word[:8], v)
+	w.hash.Write(w.word[:8])
 }
 func (w *snapshotDigestWriter) u32(v uint32) {
 	binary.LittleEndian.PutUint32(w.word[:4], v)
@@ -320,22 +321,20 @@ func (w *snapshotDigestWriter) bytes(v []byte) {
 }
 func (w *snapshotDigestWriter) tokens(v []uint32) {
 	w.u64(uint64(len(v)))
-	var block [1024]byte
 	for len(v) != 0 {
-		n := min(len(v), len(block)/4)
+		n := min(len(v), len(w.word)/4)
 		for i, value := range v[:n] {
-			binary.LittleEndian.PutUint32(block[i*4:], value)
+			binary.LittleEndian.PutUint32(w.word[i*4:], value)
 		}
-		w.hash.Write(block[:n*4])
+		w.hash.Write(w.word[:n*4])
 		v = v[n:]
 	}
 }
 func (w *snapshotDigestWriter) matrix(v mdx.ClassicMatrix48) {
-	var block [48]byte
 	for i, n := range v {
-		binary.LittleEndian.PutUint32(block[i*4:], math.Float32bits(n))
+		binary.LittleEndian.PutUint32(w.word[i*4:], math.Float32bits(n))
 	}
-	w.hash.Write(block[:])
+	w.hash.Write(w.word[:])
 }
 func (w *snapshotDigestWriter) finish() (out AssetKey) {
 	w.hash.Sum(out[:0])

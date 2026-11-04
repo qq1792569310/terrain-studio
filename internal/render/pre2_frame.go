@@ -1,6 +1,7 @@
 package render
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"math"
@@ -326,7 +327,9 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 }
 
 func pre2DrawHash(d *pre2Draw) AssetKey {
-	w := newSnapshotDigest("v3/pre2-draw/v1\x00")
+	h := sha256.New()
+	h.Write([]byte("v3/pre2-draw/v1\x00"))
+	w := &snapshotDigestWriter{hash: h}
 	e := d.emitter
 	w.bytes(e.DefinitionKey[:])
 	if e.NodeDomain != mdx.ClassicNodeLegacy {
@@ -373,12 +376,12 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 		binary.LittleEndian.PutUint32(record[32:36], math.Float32bits(l.Particle.Age))
 		used += 36
 		if used == len(block) {
-			w.hash.Write(block[:])
+			h.Write(block[:])
 			used = 0
 		}
 	}
 	if used != 0 {
-		w.hash.Write(block[:used])
+		h.Write(block[:used])
 	}
 	w.u64(uint64(len(d.vertices)))
 	used = 0
@@ -398,12 +401,12 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 		}
 		used += 48
 		if used == len(block) {
-			w.hash.Write(block[:])
+			h.Write(block[:])
 			used = 0
 		}
 	}
 	if used != 0 {
-		w.hash.Write(block[:used])
+		h.Write(block[:used])
 	}
 	w.u64(uint64(len(d.indices)))
 	used = 0
@@ -411,15 +414,15 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 		binary.LittleEndian.PutUint32(block[used:], n)
 		used += 4
 		if used == len(block) {
-			w.hash.Write(block[:])
+			h.Write(block[:])
 			used = 0
 		}
 	}
 	if used != 0 {
-		w.hash.Write(block[:used])
+		h.Write(block[:used])
 	}
 	var out AssetKey
-	w.hash.Sum(out[:0])
+	h.Sum(out[:0])
 	return out
 }
 
