@@ -377,12 +377,13 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
 		return err
 	}
-	seen := make(map[any]bool, int(count)*4)
+	// 只记录强身份是否出现；不存恒true值，原预留和收费保持。
+	seen := make(map[any]struct{}, int(count)*4)
 	visit := func(identity any, bytes uint64) error {
-		if seen[identity] {
+		if _, present := seen[identity]; present {
 			return nil
 		}
-		seen[identity] = true
+		seen[identity] = struct{}{}
 		return sum(bytes)
 	}
 	err := mdx.VisitClassicScalarAllocations(roots, visit)
