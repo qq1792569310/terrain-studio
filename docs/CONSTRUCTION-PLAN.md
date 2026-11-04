@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | 正式接续[R107 PRE2整帧存储计划](R107-PRE2-FRAME-STORAGE-PLAN.md)，根已审定、B完整七Go已落、集中验收待办；整帧V／I＋order／depth arena与唯一spare，不扩app／公共合同。渲染错误与覆盖优先，性能仅穿插，整体目标继续；R108候选已撤回，本批不重开D041。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定；已接纳actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af的[正式预览](../tmp/r108-doodad-visibility-20261104/accepted-preview-r0.json)PID324812／6146摆放／Presented正常／error空／播放中／Save0与base保留，无新PNG。新正式源验成后根再退旧者，维护HEAD不替EXE。 |
-| 阶段 | 完整九件批次已齐；B七Go源3fd34d023900f5d590ffb28a9cb88b70a20181d7已快进本WT，C两docs保存第一待验检查点，CPU／GPU／candidate实际待办。d6基线已经测量，R108回撤后产品Go仍同源，不因轮次文档变化重复基线。 |
-| 基线提交 | 本批基线78dbb85eec14876a61277bd143efd9d96323c928，根已核其产品Go／cmd／scripts／依赖／pins与既测d6f6cb7e74891b23b4904db73411e2d009134863无差异；B完整实现源3fd34d0不冒基线或未来实际EXE来源；R108完整候选及失败原件保分支／round，均未接纳。 |
-| 允许的未提交改动 | C仅新R107-PRE2-FRAME-STORAGE-PLAN.md与本表顶部／索引两docs，以已快进的B完整七Go为父源保存中文待验检查点；不改产品或Go运行，R109仅ignored后继草稿不入此提交。IFC／D-01／R108更正／旧验收／用户ANALYSIS不动，config.json／原??nul／旧WT／六处残留保持。 |
-| 本批白名单 | B五产品pre2_geometry.go／pre2_frame.go／model_sample.go／renderer.go／cliff_recovery.go，加新pre2_storage_r107_test.go与旧pre2_directory_r86f_test.go；C仅本计划和施工表，共九件，精确见[R107计划](R107-PRE2-FRAME-STORAGE-PLAN.md)。 |
-| 下一步 | 根集中六完整CPU父、唯一现R101三图GPU、同机位candidate一次10s＋begin／stamp／end／undo及同阶段自然内存，另正式原图一PNG／Save0。无Redo／新台架，不预报收益。 |
-| 禁做项 | C当前不Go／格式／测试／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；根128MiB／owner16MiB，原图只读。无race／整仓／旧大GPU／存盘冷开／性能大矩阵，本批不重开D041或R108试验。 |
-| 待证假设 | CPU存储复用须保当前／spare／candidate互不写、所有后段失败／View／显式退场、实际cap与全量增长峰值及原GPU页双门；不降预算或改算术／hash。累计热点不等净省，TokenHz不等FPS；Windows／Heap与单样本编辑按实报告。 |
-| 最近验证 | [B冻结提案](../tmp/r107-pre2-storage-20261104/lanes/b-storage-proposal-r0.md)与[C生命周期源审](../tmp/r107-pre2-storage-20261104/lanes/c-lifecycle-review-r0.md)支持无app产品方案；d6既有baseline保来源。[R108收口](REVIEW-R108-D041-MODL-ORDER.md)仅否定候选，43ce回撤至本批基线产品同d6；R107完整实现已落，尚无集中CPU／GPU／candidate通过。 |
+| 轮次 | [R107 PRE2整帧存储限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)已由根接纳为每pose分配／Token吞吐改进；窗口总分配／GC与Windows Private／WS／HeapSys增加，不称总体内存下降。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，正式actualsource6d9dfced4371090c56538e6ff91ba351a8c6ac02／22,626,816B／ready及exit0／两来源守卫true，FW7bcb／libs14ec固定；PID323428及base保留，原图6146摆放／error空／播放中／一新PNG／Save0。后维护SHA不替EXE。 |
+| 阶段 | 七Go＋两计划docs第一检查点已完成集中限定验收：六CPU父14子20PASS、既有R101三图GPU首过，根亲看GPU及正式图并对照before0f整体无明显恶化。每pose分配-4.54%、TokenHz+6.92%不是FPS；其余正负指标见报告。 |
+| 基线提交 | baseline实际d6f6cb7e74891b23b4904db73411e2d009134863；本批基线78dbb85产品与d6同源已核，candidate profile／CPU／GPU／正式实际均6d9dfce。各一次10s及四动作，不由后维护提交回填来源；R108仍未接纳。 |
+| 允许的未提交改动 | C仅新ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md与本表顶部／索引两docs，独立中文限定验收提交；已封计划／IFC／D-01／产品／旧验收／用户分析不改，config.json／原??nul／旧WT／六处残留保持。R109准备不入本提交。 |
+| 本批白名单 | docs/ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md、docs/CONSTRUCTION-PLAN.md；无新增Go／shader／API／额度／原机工作。 |
+| 下一步 | R109独立接回普通DOO通用声明盒，修正真D041正序数据及合法shadow夹具，按通用自身GEOS／P2／RIBB能力验收；正确D041应留，不设消黑门。新基线与写集由根另授，不在本维护扩实现。 |
+| 禁做项 | C不Go／格式／测试／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；根round128MiB／owner16MiB，原图只读Save0。未跑race／整仓／性能大矩阵／Redo／新保存冷开或原机像素。 |
+| 待证假设 | 自然内存同阶段观测仍非净省：Private+21.43%／WS+13.33%／HeapSys+14.99%，活跃堆下降不能掩盖增长；窗口总分配+1.07%／GC21→22。begin15→172ms为单样本，四步总1921→1906ms不证明广泛编辑无退化；D041黑面仍在。 |
+| 最近验证 | [根汇总](../tmp/r107-pre2-storage-20261104/verification-summary-r0.json)／[对照](../tmp/r107-pre2-storage-20261104/comparison-r0.json)保六CPU父、原R101三图、正式一PNG及单窗口／四动作来源；[两旧PID及五GoWork](../tmp/r107-pre2-storage-20261104/candidate-owned-cleanup-r0.json)已清，[两已合WT](../tmp/r107-pre2-storage-20261104/merged-worktree-cleanup-r0.json)已归档移除，本维护WT待合后清。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R107／2026-11-04：[PRE2整帧存储计划](R107-PRE2-FRAME-STORAGE-PLAN.md)接续d6既测baseline，本批基线产品Go同源，完整七Go已落3fd34d0；九件／六CPU父／唯一R101三图与candidate一次10s＋四动作预算已审定；仅内部存储等价优化，尚待集中验收，不用TokenHz冒FPS或账面下降冒净省。
+R107／2026-11-04：[PRE2整帧存储限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)，实际6d六CPU父14子20PASS、原R101三图GPU及正式一PNG首过。d6→6d单窗口每pose分配-4.54%／TokenHz+6.92%（非FPS），但窗口总分配+1.07%／GC21→22、Private+21.43%／WS+13.33%／HeapSys+14.99%；不称总体内存下降或广泛编辑无退化，D041仍在，整体目标继续。[历史计划](R107-PRE2-FRAME-STORAGE-PLAN.md)冻结。
 
 R108／2026-11-04：[MODL读序与候选撤回审查](REVIEW-R108-D041-MODL-ORDER.md)，1324B原模型实际Radius先于Min／Max，D041声明盒正序；72de原图一PNG仍黑，Dalaran未跑，分层CPU不冒七父全通过。43cecb8恢复17Go为d6，候选f162及失败原件保留；[原计划末尾更正](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)保形成时原文，非渲染修复验收。
 R106／2026-11-04：[地形局部灯格限定验收](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)，c7aa＋fa三Go overlay首遍四CPU父16子20PASS，候选c7aa＋fa产品overlay在Dalaran同机位实际图有改善且无明显恶化，根接纳；正式actual0f692原刷刷刷一PNG／Save0正常。产品Go等同候选，不冒CPU／候选在0f重跑；[计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)与旧源审冻结，D041及R105负结果独立保持，整体目标继续。
