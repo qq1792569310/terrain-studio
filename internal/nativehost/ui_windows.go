@@ -212,7 +212,7 @@ func windowTitle(s app.Snapshot, job *app.Job, localFailure string) string {
 	if tool == "" {
 		tool = "浏览"
 	}
-	title := "地形工作室 V3 " + app.Version + " [" + tool + "]"
+	title := fmt.Sprintf("地形工作室 V3 %s | FPS %.1f [%s]", app.Version, s.Render.RenderFPS, tool)
 	if s.Tool == "raise" || s.Tool == "lower" || s.Tool == "plateau" || s.Tool == "smooth" || s.Tool == "texture" || s.Tool == "blight" {
 		shape := "圆"
 		if s.Brush.Shape == editdoc.BrushSquare {

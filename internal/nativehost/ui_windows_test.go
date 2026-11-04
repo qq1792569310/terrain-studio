@@ -73,6 +73,32 @@ func TestNativeUITitleKeepsToolStateAndFailures(t *testing.T) {
 	}
 }
 
+func TestNativeUITitleRenderFPS(t *testing.T) {
+	s := app.Snapshot{Tool: "raise", Loading: true, Stage: "准备地表", Document: editdoc.State{Dirty: true, SourcePath: "map.w3x"}}
+	for _, tc := range []struct {
+		name string
+		fps  float64
+		want string
+	}{
+		{"实际采样", 59.94, "59.9"},
+		{"采样清零", 0, "0.0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s.Render.RenderFPS = tc.fps
+			title := windowTitle(s, nil, "")
+			prefix := "地形工作室 V3 " + app.Version + " | FPS " + tc.want + " [升高]"
+			if !strings.HasPrefix(title, prefix) || strings.Count(title, "FPS ") != 1 {
+				t.Fatalf("真实FPS未按一位小数置于工具前或仍留旧值：%s", title)
+			}
+			for _, part := range []string{"未保存", "后台准备：准备地表", "map.w3x"} {
+				if !strings.Contains(title, part) {
+					t.Fatalf("FPS标题覆盖原状态%s：%s", part, title)
+				}
+			}
+		})
+	}
+}
+
 func TestNativeUIBrushAndSuspensionRemainVisible(t *testing.T) {
 	s := app.Snapshot{Tool: "smooth", Brush: app.BrushSettings{Size: 6, Shape: editdoc.BrushSquare}, HostLifecycle: app.HostSuspended, Document: editdoc.State{Dirty: true}}
 	job := &app.Job{Status: "author_committed"}
