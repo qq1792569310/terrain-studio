@@ -53,10 +53,19 @@ func newLocalLightFrame(e EnvironmentState, input []LocalLight) *localLightFrame
 	for i, l := range lights {
 		at := i * localLightRecordBytes
 		w := float32(0)
+		vector := l.Vector
 		if l.Point {
 			w = 1
+		} else {
+			// D3D9设备将方向变换后归一；现正交相机桥允许在WORLD表先归一，raw源与选灯输入保原长。
+			x, y, z := float64(vector[0]), float64(vector[1]), float64(vector[2])
+			length := math.Sqrt(x*x + y*y + z*z)
+			// 现V3可省方向只发ambient；零方向保0，不能归一为NaN或新增拒绝门。
+			if length != 0 {
+				vector = [3]float32{float32(x / length), float32(y / length), float32(z / length)}
+			}
 		}
-		for j, v := range [12]float32{l.Vector[0], l.Vector[1], l.Vector[2], w, l.Diffuse[0], l.Diffuse[1], l.Diffuse[2], 0, l.Ambient[0], l.Ambient[1], l.Ambient[2], 0} {
+		for j, v := range [12]float32{vector[0], vector[1], vector[2], w, l.Diffuse[0], l.Diffuse[1], l.Diffuse[2], 0, l.Ambient[0], l.Ambient[1], l.Ambient[2], 0} {
 			binary.LittleEndian.PutUint32(f.bytes[at+j*4:], math.Float32bits(v))
 		}
 	}

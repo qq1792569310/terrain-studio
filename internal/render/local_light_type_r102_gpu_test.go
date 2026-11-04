@@ -17,7 +17,7 @@ func TestR102LocalLightSourceTypeGPU(t *testing.T) {
 		t.Skip("需根入口显式执行R102唯一实际GPU父")
 	}
 	output := os.Getenv("TERRAIN_V3_R102_GPU_OUTPUT_DIRECTORY")
-	wantOutput, err := filepath.Abs(filepath.Join("..", "..", "bin", "0.17.52", "acceptance", "r102-lite-type-gate-r0"))
+	wantOutput, err := filepath.Abs(filepath.Join("..", "..", "bin", "0.17.52", "acceptance", "r102-lite-type-gate-r1"))
 	if err != nil || !filepath.IsAbs(output) || !strings.EqualFold(filepath.Clean(output), wantOutput) {
 		t.Fatal("R102缺根预建的唯一版本化GPU槽", output, err)
 	}
@@ -62,7 +62,7 @@ func TestR102LocalLightSourceTypeGPU(t *testing.T) {
 		want                        [4]byte
 	}{
 		{"type0-point", "Omnidirectional", "1,0,0", "0,0,0", .5, 0, true, [3]float32{20048, 30080, 40056}, [3]float32{0, 0, .5}, [3]float32{}, [4]byte{32, 32, 32, 255}},
-		{"type1-directional", "Directional", "1,0,0", "0,0,0", .5, 0, false, [3]float32{0, 0, -2}, [3]float32{0, 0, .5}, [3]float32{}, [4]byte{32, 32, 255, 255}},
+		{"type1-directional", "Directional", "1,0,0", "0,0,0", .5, 0, false, [3]float32{0, 0, -2}, [3]float32{0, 0, .5}, [3]float32{}, [4]byte{32, 32, 159, 255}},
 		{"type2-ambient", "Ambient", "0,0,0", "0,1,0", 0, .5, false, [3]float32{0, 0, -2}, [3]float32{}, [3]float32{0, .5, 0}, [4]byte{32, 159, 32, 255}},
 	} {
 		// MDL静态Color沿已有BGR桥；节点Translation必须使用合法单键轨，不能写static Translation。
@@ -127,7 +127,8 @@ PivotPoints 1 { {5,7,11}, }
 		}
 		r97GPUWritePNG(t, filepath.Join(output, control.name+".png"), capture)
 		cx, cy := int(capture.Width)/2, int(capture.Height)/2
-		// Type0全平面超Range，仅DNC灰32；Type1 dot=2蓝夹255；Type2绿ambient+.125→159。
+		// Type0超Range灰32；D3D9设备方向归一后Type1 dot=1，(.125+.5)*255→蓝159；Type2绿159不变。
+		// 归一仅在GPU表副本，前面的真实Sample仍断原长2；旧r0蓝255不冒原生设备视觉。
 		for y := cy - 2; y <= cy+2; y++ {
 			for x := cx - 2; x <= cx+2; x++ {
 				r5GPUAssertPixel(t, control.name, capture, x, y, control.want, 2)
@@ -145,7 +146,7 @@ PivotPoints 1 { {5,7,11}, }
 			Receipt      *v3.Receipt
 		}{control.name, source, definition, pose.Info(), sample, light, control.want, [4]byte(capture.RGBA[at : at+4]), capture.Receipt})
 	}
-	file, err := os.OpenFile(filepath.Join(output, "actual-r0.json"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	file, err := os.OpenFile(filepath.Join(output, "actual-r1.json"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		t.Fatal(err)
 	}
