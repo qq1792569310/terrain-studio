@@ -46,11 +46,11 @@ func TestR108SceneImportDoodadDeclaredVisibility(t *testing.T) {
 			files[name] = fixtureMips()
 		}
 		game[`doodads\doodads.slk`] = r2SLK([]string{"ID", "file", "pathTex", "shadow", "defScale"},
-			[]string{"D108", `models\tree.mdx`, "_", "0", "2"},
-			[]string{"D10F", `r108\fx.mdx`, "_", "0", "1"},
-			[]string{"D10N", `r108\no-root.mdx`, "_", "0", "1"})
+			[]string{"D108", `models\tree.mdx`, "_", "_", "2"},
+			[]string{"D10F", `r108\fx.mdx`, "_", "_", "1"},
+			[]string{"D10N", `r108\no-root.mdx`, "_", "_", "1"})
 		game[`units\destructabledata.slk`] = r2SLK([]string{"ID", "file", "pathTex", "pathTexDeath", "shadow", "walkable", "defScale"},
-			[]string{"B108", `models\tree.mdx`, "_", "_", "0", "0", "0.5"})
+			[]string{"B108", `models\tree.mdx`, "_", "_", "_", "0", "0.5"})
 		entries := []doo.Entry{
 			{TypeID: [4]byte{'D', '1', '0', '8'}, X: 3, Y: 5, Z: 7, Angle: 1, ScaleX: -2, ScaleY: 3, ScaleZ: -4, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 10},
 			{TypeID: [4]byte{'B', '1', '0', '8'}, X: 64, Y: 96, Z: 11, ScaleX: 2, ScaleY: 4, ScaleZ: 6, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 11},
