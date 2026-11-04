@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R113 PRE2首写分离限定验收](ACCEPTANCE-R113-PRE2-COW.md)根已接纳隔离正确性及采样分配减少；正常FPS／Private没有稳定收益结论，编辑等待仍有波动，保此基础继续优化，整体性能／渲染目标active。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，实际构建／CPU／单FIFO race／GPU／候选正常源0dea445073e59d6992c7f6d4da03367180940024，ready／exit0／两来源守卫true；正式PID329768可见播放／无error／Save0及base保留，维护HEAD不替EXE。 |
-| 阶段 | 两包十CPU父五子15PASS／0FAIL／0SKIP，app共享owner FIFO仅一父race1PASS，旧R101一GPU父首跑三PNG；根已看三GPU及原图两PNG，无明显恶化，D041仍在。race模板两包字段由实际命令范围更正，不冒mdx race。 |
-| 基线提交 | baseline正式产品f1／5ba同源，候选actual0dea；d250实现与e864既有growth测试纠错已冻。旧229在未合COW基线已失败，独立f32修230／cap256，不是COW回归；无后续产品代码修复，不回写历史源。 |
-| 允许的未提交改动 | 本C仅新R113验收报告及本表顶部／单一R113索引两docs；保cee性能表正文、R112历史／已封计划／IFC／产品／AGENTS／用户分析／config／nul／旧WT／六处残留。 |
-| 本批白名单 | docs/ACCEPTANCE-R113-PRE2-COW.md、docs/CONSTRUCTION-PLAN.md；原六件实现已封，不Go／产品／补验证或改历史合同。 |
-| 下一步 | 持续真实热点与编辑等待优化，正常公平FPS／Private／WS／采样分配分别报告；总等方向不同且stamp／undo Apply→Present两对均稍长，不能称全面编辑不退。既有／剩余候选仍见[性能对照](#性能候选与现有实现对照)，不无证改黑面。 |
-| 禁做项 | C不Go／格式／运行／HTTP／GUI／config／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不扩race／整仓／新GPU／Redo／保存冷开／重复GUI验证或强制GC。root256MiB含base／owner16MiB。 |
-| 待证假设 | 采样总alloc -0.91%、每pose -4.18%，GC15／15；WarmClone须加detach看785.62→670.15MB。两对正常FPS+1.50%／+0.067%，合并+0.789%；Private -0.375%／+1.514%，WS +0.676%／+1.733%，无净驻留／稳定FPS收益；编辑总等2.358→2.454／2.515→2.390s，不冒显著性或完整目标已成。 |
-| 最近验证 | [根汇总](../tmp/r113-pre2-cow-20261105/verification-summary-r0.json)／[两对正常](../tmp/r113-pre2-cow-20261105/comparison-r1.json)／[采样](../tmp/r113-pre2-cow-20261105/profile-comparison-r0.json)／[读图](../tmp/r113-pre2-cow-20261105/visual-review-r0.json)与[清理](../tmp/r113-pre2-cow-20261105/owned-cleanup-r0.json)齐。六旧base／十GoWork／两已合WT清，保329768/base，本维护待合后清；瞬时标题10.4与“*未保存”不替正常均值／作者clean。 |
+| 轮次 | [R114 Schedule终态计量复用计划](R114-SCHEDULE-MEMORY-REUSE-PLAN.md)根已审定，A三Go实施／集中验收待办；只复用已有三域终态信息，保同实际quote与全部预算门，不预填性能或候选接纳。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验产品actual0dea445073e59d6992c7f6d4da03367180940024，HEAD f85同产品源。本轮baseline336504已严格停止Wait、base暂保，暂无R114新验正式来源，后维护HEAD不替EXE。 |
+| 阶段 | 当前0dea edit采样prepareSchedule680ms cum／PlanMaintenance740ms／runTerrainSchedule820ms为嵌套热点，非可相加wall；R104 rootCache、R87 idle和三域增量已实现，本批不重做。新终态等价／编辑收益待根集中验证。 |
+| 基线提交 | f85e99595e9ab3b6aec9746cb568725866b0a38e／actual0dea；[首baseline](../tmp/r114-edit-meter-20261105/paired-baseline-r0.json)已测6.34167FPS／20.026s、九点Undo总等2.313s／Save0，不冒candidate。旧R113及R112来源保形成时范围。 |
+| 允许的未提交改动 | C仅新R114计划／施工表顶部与唯一R114索引；A仅state.go／schedule.go终态计量及既有state_union_r87c_test.go。保IFC／D-01／cee性能表正文／已封历史／用户分析／config／nul／旧WT／六处残留。 |
+| 本批白名单 | 依[根approval](../tmp/r114-edit-meter-20261105/approval-r0.json)共5件（A3Go＋C2docs）；本次暂存仅docs/R114-SCHEDULE-MEMORY-REUSE-PLAN.md、docs/CONSTRUCTION-PLAN.md，不Go／产品。 |
+| 下一步 | A完整源后根集中四CPU父／三包，不race／GPU／Save冷开；正常两对10warm／20s FPS及Private／WS、固定九点Undo／作者及渲染等待，每来源一次新PNG／Save0。根源审、构建、性能与清理，按实决定接纳。 |
+| 禁做项 | C不Go／格式／运行／HTTP／GUI／config／hash／原PE／原机／派生／清理；不改FW／libs／API／版本或公共合同，不扩全仓／race／GPU／Redo／存盘冷开。root256MiB含base／owner16MiB，正常不启pprof或GC变量覆盖。 |
+| 待证假设 | 仅去终态重复目录／递归访客／身份插入，仍扫描现两表并算相同实际workspace；保持finalWorkspace／recheckPeak／已付额度比较／Max出口，不靠省账或减少语义做收益。编辑等待与正常FPS／视觉均待实际比较，D041不借本批无证修改。 |
+| 最近验证 | [根审定](../tmp/r114-edit-meter-20261105/approval-r0.json)／[独立expected](../tmp/r114-edit-meter-20261105/expected-r0.json)／[A定案](../tmp/r114-edit-meter-20261105/lanes/a-proposal-r0.md)／[C消费者](../tmp/r114-edit-meter-20261105/lanes/c-consumer-review-r0.md)已落；当前只有源码、同源采样和首baseline，新correctness／candidate／正式与清理票据待根。 |
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
@@ -134,6 +134,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | F08／L10／M07 shader与GC | 现材质／深度／雾消费者保持；已做分配削减，产品未引入固定GC调参策略 | shader专项优化、剩余GC成本按实测评估，不以删效果或强制GC作为收益 |
 
 ## 已验阶段与原件索引
+R114／2026-11-05：[Schedule终态计量复用计划](R114-SCHEDULE-MEMORY-REUSE-PLAN.md)根已审定、集中验收待办；只用现三域表顺序筛同返回域和实际quote，所有峰值门保持。[A定案](../tmp/r114-edit-meter-20261105/lanes/a-proposal-r0.md)／[C消费者审查](../tmp/r114-edit-meter-20261105/lanes/c-consumer-review-r0.md)与首baseline保来源，不预填编辑收益。
 R113／2026-11-05：[PRE2首写分离限定验收](ACCEPTANCE-R113-PRE2-COW.md)，actual0dea；十父五子15PASS、仅app FIFO race一父、R101三图通过。有限接纳隔离与采样分配减少；正常FPS合并+0.789%、Private／WS与编辑没有稳定整体收益，继续真实热点／等待。[计划](R113-PRE2-COW-PLAN.md)／[根汇总](../tmp/r113-pre2-cow-20261105/verification-summary-r0.json)保来源和边界，R112历史不变。
 R112／2026-11-05：[PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)，actualf1；九父二十四子33PASS含Weather入口补路径定向复验，两GPU父首跑四PNG。两对正常FPS合并+10.03%、Private均降，WS／加载／编辑方向不同，作者等待保留；[根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)分层，[计划](R112-PRE2-STREAM-PLAN.md)／[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保完整范围，整体性能／黑面目标继续。
 
