@@ -17,7 +17,7 @@
 
 ## R101 PRE2／RIBB所属模型局部灯设计合同
 
-[R101计划](R101-FX-LOCAL-LIGHTS-PLAN.md)定义根已审定、完整实现待集中验收的合同：沿现同帧LocalLights／模型slots给PRE2与RIBB补局部受光，普通、岸浪、附件、SPN与PREM子实例均按效果自身owner取槽。复用Unit DNC占槽后的模型预算，八槽直接push，不新增／占用chunk行或扩cap，不逐粒子／emitter／条带点重选；纯FX无GEOS不因此缺资格。此为V3视觉近似政策，原生FX不独立选灯不等于所有递归提交始终继承最初父模型灯组。
+[R101合同](R101-FX-LOCAL-LIGHTS-PLAN.md)沿现同帧LocalLights／模型slots给PRE2与RIBB补局部受光，普通、岸浪、附件、SPN与PREM子实例均按效果自身owner取槽。复用Unit DNC占槽后的模型预算，八槽直接push，不新增／占用chunk行或扩cap，不逐粒子／emitter／条带点重选；纯FX无GEOS不因此缺资格。此为V3视觉近似政策，原生FX不独立选灯不等于所有递归提交始终继承最初父模型灯组。
 
 保现`requested & ~disableMask` bit0、PRE2自有材质与RIBB逐层Unshaded门，全局关灯／无灯及原DNC行为不变。PRE2保NativeCamera／正交View门、projection×VIEW quad／normal／geomhash，96B push追加uvec4至112B、state.z=count；RIBB用现world顶点，32B追加uvec4至48B、textureState.z=count。PRE2每页64B正交inverseView UBO用binding8恢复world点，逆与origin从冻结View求而非Eye，binding7沿现world灯表；64页／4KiB仅逻辑payload上界，PerFlight的实际复制／对齐、资源头和driver另计，不作GPU物理上界。沿原page预算、owner Destroy／退休，不扩descriptor系统。weather只适配112B布局、slots／count0和合法7／8绑定，保cfg9不受光；内部GLSL／SPV同步，无公共字段或输入API变化。
 
