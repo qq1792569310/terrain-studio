@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R98 水面ObjectLUT消费恢复](R98-WATER-OBJECT-LUT-PLAN.md)完整实现已合，集中首CPU暴露夹具入口资格错误，当前仅修两测试及计划末／本表说明，待根复验；渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R98 水面ObjectLUT消费恢复限定验收](ACCEPTANCE-R98-WATER-OBJECT-LUT.md)形成第二检查点；CPU完整复验、单GPU父首次运行及正式原图常规呈现已过，保首CPU夹具失败原件与分源。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，R98正式构建actualsource4891fa93546350e409280a36d89dc602bb556d66，readytrue／exit0／22595584B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec固定。正式原图PID300620／6146摆放／sample12>11／error空／paused=false／一PNG根亲看／Save0；测试／维护提交不替代4891产品来源。 |
-| 阶段 | 已恢复分段Object RGB消费与私有4B基色／CP预算闭包；R0精确公式、typed口、真实R14 CP重绑尾及旧三父通过。原无TerrainPlan公开Apply清b4.80夹具被既有门拒绝，不改生产准入；GPU改承合法冷源重开，暖范围由CPU候选／CP分层。 |
-| 基线提交 | 计划5d178a2与完整实现集成4891fa93546350e409280a36d89dc602bb556d66，亦为CPU首源及实际构建源；B两测试修复29b74bb已交，待根复验，不改五生产Go。R97等旧来源及旧R89g／gold保持形成时证据。 |
-| 允许的未提交改动 | C当前仅R98计划末尾日期更正与本表顶部两文档；原计划主体／INTERFACES／D-01／旧报告／gold冻结。B自有wt仅获授两测试夹具修正；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | B仅water_native_r89g_test.go、water_object_lut_r98_gpu_test.go两测试；C仅计划末／本表。五生产Go不改，无API／ABI／FW／准入范围变化，不扩大UBR局部灯／尾块或新dirty系统。 |
-| 下一步 | 根集成两测试修正后重跑原四CPU完整父、首次执行唯一GPU父一host两冷Open capture；颜色／阈值不改，暖更新由CPU checked口／R14 CP承证。4891正式原图已完成一机位，不代上述色控；D041异步需求不作前置，不恢复独立性能深挖。 |
-| 禁做项 | 当前C不Go／产品／额外采样；不改五生产Go／原计划主体／接口／D-01／旧报告／gold／准入／版本／GC／pins。无race／全仓／旧大GPU／性能／新增保存矩阵。根128MiB、owner16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | R0失败不自动归产品：原计划与夹具漏核普通ChangeSet旧门；GPU尚未运行，合法重开与R1 CPU结果待根。Game+21E0读者已证但ShadowEnabled映射仍V3政策，完整modelFog未做；M39／D041等未决边界保持。 |
-| 最近验证 | CPU actual4891／一包：四父四子＝6PASS、2FAIL、0skip、exit1，仅R98父及冷网格子失败；其余子及旧三父过，原日志保留，未冒整组通过。正式4891build／原图一PNG已过常规门，CPU复验／GPU首跑尚待根；[R97已验](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)仍保0af来源。 |
+| 阶段 | 已恢复分段Object RGB消费与共同冻结view；仅保留CPU水正文时多私有4B基色／vertex＋slice头，普通非scheduled登记后沿原策略清除。共享账／CP integrity／候选峰值已闭；GPU承两合法冷Open水色，候选patch／warm／延期／CP重绑由CPU分层，不冒GPU暖Apply。 |
+| 基线提交 | 计划5d178a2＋完整50aa2dd合产品4891fa9；B两测试29b74bb合CPU实际461210766aa98f025fc841fcd0fad77b04f41436；C入口更正2f7fdd5合GPU实际15f3b3686f83fa86caa626e15fefd155107a122a。生产Go未变，EXE不重建，各实际来源不混挂。 |
+| 允许的未提交改动 | 当前第二检查点仅新R98验收报告及本表顶部／索引两文档；计划含纠错追加／INTERFACES／D-01／旧报告／gold冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 原十四件完整实现及两测试／两文档入口修正已合／限定验收；当前只两说明文档。ground_water深度alpha／公共准入／shader／producer／API／ABI／版本／FW不改，不扩大UBR局部灯／尾块或新dirty系统。 |
+| 下一步 | 继续具体渲染错误／可见覆盖，性能仅穿插；D041原异步请求待新事实，不作其他独立模块前置。R01整类漏灯必修前提撤回、UBR仅候选，尾块不列本轮必修，不用防御框架或隐藏作者对象抹差异。 |
+| 禁做项 | 当前不Go／产品／额外采样；不改计划追加／接口／D-01／旧报告／gold／准入／版本／GC／pins。未race／全仓／旧大R5 GPU／性能／新增编辑Save冷开矩阵。根128MiB、owner16MiB，config任何访问／文件hash／派生禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | Game+21E0读者已证但ShadowEnabled映射仍V3政策，完整modelFog未做；新交付文本未跟踪，研究HEAD不独自绑定，provenance保原身份。GPU不承暖Apply／原机像素，普通图不代Object分支；M39／D041未决边界保持。 |
+| 最近验证 | CPU R1 actual4612107：四完整父四子＝8PASS、0fail／skip、exit0，完整重跑；R0 actual4891六PASS两FAIL夹具入口原件保留。GPU首次actual15f3b36唯一父1PASS／exit0，两120×64新capture按事前79/78/8/142→174/99/41/142；正式4891原图6146／一PNG／Save0，共三图根亲看。六新GoWork一次NoForce全清，五已完成wt已归档移除，正式300620/base保留。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R98／0.17.52：[水面ObjectLUT消费恢复限定验收](ACCEPTANCE-R98-WATER-OBJECT-LUT.md)，产品／正式actual4891fa9，CPU actual4612107四父四子8PASS完整复验，GPU actual15f3b36唯一父首跑1PASS；首CPU夹具入口拒绝原件保留、生产Go未改。两合法冷Open承Object色与alpha，候选／warm／CP由CPU分层，正式一图／Save0；[计划及入口更正](R98-WATER-OBJECT-LUT-PLAN.md)，不冒GPU暖Apply／原机像素。
 
 R97／0.17.52：[水面局部灯独立八槽限定验收](ACCEPTANCE-R97-WATER-LIGHT-SLOTS.md)，CPU／单GPU父／正式actual0afce462均首轮通过：三CPU父12子15PASS，唯一GPU父1PASS，一host两新图承Terrain／Unit的6／7额度交换，另正式原图一PNG／Save0；[计划](R97-WATER-LIGHT-SLOTS-PLAN.md)。M39仍未证，不冒MPQ producer或全部GPU矩阵；R04源审撤回前提，旧work72不追改。
 
