@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R99 动态UBR局部受光一致性](R99-DYNAMIC-UBER-LIGHT-PLAN.md)八件完整计划／合同已审定；当前仅保存计划检查点，待B完整实现与根集中验收，未产品／Go。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，R98正式构建actualsource4891fa93546350e409280a36d89dc602bb556d66，readytrue／exit0／22595584B，构建与runtimePackage来源守卫true；FW7bcb／libs14ec固定。正式原图PID300620／6146摆放／sample12>11／error空／paused=false／一PNG根亲看／Save0；测试／维护提交不替代4891产品来源。 |
-| 阶段 | 设计仅GroundSplatUber私有mesh存实际覆盖中心lightChunk，接现Terrain局部灯；各自覆盖采用同一归chunk公式，不改static／dynamic的mesh／nx／UV或承同矩形跨chunk必同灯。保R97 rank／前缀、Atlas／+1／一run／顺序／页，SPL／FPT水上不扩，尚待实现／验收。 |
-| 基线提交 | R99源审／计划基线ab9fc3c3e2b302475f9f1d3cc387cfa251e5ef14；实际EXE仍4891fa9。R98产品4891／CPU4612107／GPU15f3各来源保持，旧报告不回写。 |
-| 允许的未提交改动 | C当前仅新R99计划、本表顶部、INTERFACES receiver窄合同及D-01动态UBR政策段四文档草稿；原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | 八件：B产品ground_splat.go，测试ground_splat_r84_test.go／water_slots_r97_gpu_test.go／新ground_splat_light_r99_gpu_test.go；C四文档。既有有水helper严格门保持，无producer／API／shader／ABI／FW／版本变化，A独立DNC源审不并产品。 |
-| 下一步 | 根FF计划至B后完整实施，集中新R99＋旧两CPU父、唯一GPU一host三区域off/on两帧及正式原图一PNG；实际分支与普通呈现分层。D041新事实不作前置，不恢复独立性能深挖。 |
-| 禁做项 | 当前不Go／产品／额外采样；不改SPL／FPT／水上分支／producer／公共字段／旧报告／gold／版本／GC／pins，不新建渲染或验收框架。无race／全仓／大R5 GPU／性能／新增保存矩阵。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／清理禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 本批V3一致性政策不冒C14原机逐记录状态／SPL受光已闭，跨chunk不强拆属近似，M39／modelFog／D041边界保持。A[独立DNC源审](../tmp/r99-dynamic-uber-light-20261104/lanes/a-dnc-review-r0/source-conclusion-r0.md)撤回work45必须补父平移前提、mode1正文仍缺，维持R89b已验太阳，不授DNC产品。R99尚无实际通过。 |
-| 最近验证 | [R98已验](ACCEPTANCE-R98-WATER-OBJECT-LUT.md)：CPU4612107四父四子8PASS、GPU15f3唯一父首跑1PASS、产品4891正式一PNG，保R0夹具失败及分源；原图Save0、六新GoWork已清。R99目前仅沿稳定源审草拟合同，无新Go／图像验证。 |
+| 轮次 | [R99 动态UBR局部受光一致性限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)形成第二检查点；CPU／单GPU父／正式构建与原图均首轮通过，无失败／修复／重跑。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，actualsource899401bbb34e0b72f6d1e79b642acf5fc4f05934，readytrue／exit0／22595584B，两来源守卫true；FW7bcb／libs14ec固定。正式PID326156及base保留，6146摆放／sample12>11／error空／paused=false／一PNG根亲看／Save0；维护HEAD不替代EXE。 |
+| 阶段 | 仅GroundSplatUber以各自实际覆盖中心按同一公式归chunk，接现Terrain灯；mesh/hash／Atlas／+1／一run／顺序／页及R97 rank／前缀保持，不承同矩形跨chunk必同灯。SPL／FPT含水上不扩，GPU静／动态UBR灰转绿与SPL灰负控已过；C14仍未闭。 |
+| 基线提交 | 计划b7cb6c1＋B四Go c1ad02bd合899401bbb34e0b72f6d1e79b642acf5fc4f05934；CPU／GPU／产品／原图actual均899401，无窄修或重跑。旧R98等来源及报告冻结，不改挂后续维护。 |
+| 允许的未提交改动 | 当前第二检查点仅新R99验收报告及本表顶部／索引两文档；计划／接口／D-01／旧报告／gold冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 原八件完整实现已合／限定验收，当前只两说明文档。旧r97 helper仅增splats与nil-water条件，旧有水strict门源级保持，R97／R98 GPU父未重跑；无producer／API／shader／ABI／FW／版本变化。 |
+| 下一步 | 继续具体渲染错误与可见覆盖，性能仅穿插；D041原异步请求待事实，不作独立工作前置。DNC只保独立源审结论与R89b已验太阳，不据未闭mode1补通用变换或另开native请求。 |
+| 禁做项 | 当前不Go／产品／额外采样；不改计划／接口／D-01／旧报告／gold／SPL／FPT水上政策／版本／GC／pins，不新建渲染或验收框架。未race／全仓／大R5 GPU／性能／新增保存矩阵。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | 本批是V3静／动态一致性政策，不冒C14原机逐记录灯／SPL受光已闭；GPU负控不代水上FPT实际，普通图不代原机像素。A[独立DNC源审](../tmp/r99-dynamic-uber-light-20261104/lanes/a-dnc-review-r0/source-conclusion-r0.md)撤回必须补父平移前提、87DCE0正文仍缺，不授产品；M39／modelFog／D041保持原边界。 |
+| 最近验证 | actual899401：CPU三完整父两子＝5PASS，GPU唯一父1PASS，均首轮exit0／0fail／skip；同host两120×64新capture静／动态UBR64灰→64/191/64绿、SPL仍灰，正式原图6146／一PNG／Save0，共三PNG根亲看。四新GoWork一次NoForce全清，三完成wt已归档移除；旧300620/base已退，新326156/base保留。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R99／0.17.52：[动态UBR局部受光一致性限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)，CPU／GPU／产品／正式actual899401均首轮通过：三CPU父两子5PASS，唯一GPU父1PASS，三ROI off/on两新帧承静／动态UBR与SPL负控，另正式一图／Save0；[计划](R99-DYNAMIC-UBER-LIGHT-PLAN.md)。C14未闭，SPL／FPT含水上不扩；DNC仅源审、不授代码。
 
 R98／0.17.52：[水面ObjectLUT消费恢复限定验收](ACCEPTANCE-R98-WATER-OBJECT-LUT.md)，产品／正式actual4891fa9，CPU actual4612107四父四子8PASS完整复验，GPU actual15f3b36唯一父首跑1PASS；首CPU夹具入口拒绝原件保留、生产Go未改。两合法冷Open承Object色与alpha，候选／warm／CP由CPU分层，正式一图／Save0；[计划及入口更正](R98-WATER-OBJECT-LUT-PLAN.md)，不冒GPU暖Apply／原机像素。
 
