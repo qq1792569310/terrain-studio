@@ -47,12 +47,13 @@ func TestR108SceneImportDoodadDeclaredVisibility(t *testing.T) {
 			files[name] = fixtureMips()
 		}
 		// 原SLK的doodad shadow是数值类型；destructible同名列是资源路径，不能共用无值token。
+		// r2SLK以%q输出单元，文件字段用正斜杠，避免反斜杠被转义成重复路径分隔符。
 		game[`doodads\doodads.slk`] = r2SLK([]string{"ID", "file", "pathTex", "shadow", "defScale"},
-			[]string{"D108", `models\tree.mdx`, "_", "0", "2"},
-			[]string{"D10F", `r108\fx.mdx`, "_", "0", "1"},
-			[]string{"D10N", `r108\no-root.mdx`, "_", "0", "1"})
+			[]string{"D108", `models/tree.mdx`, "_", "0", "2"},
+			[]string{"D10F", `r108/fx.mdx`, "_", "0", "1"},
+			[]string{"D10N", `r108/no-root.mdx`, "_", "0", "1"})
 		game[`units\destructabledata.slk`] = r2SLK([]string{"ID", "file", "pathTex", "pathTexDeath", "shadow", "walkable", "defScale"},
-			[]string{"B108", `models\tree.mdx`, "_", "_", "_", "0", "0.5"})
+			[]string{"B108", `models/tree.mdx`, "_", "_", "_", "0", "0.5"})
 		entries := []doo.Entry{
 			{TypeID: [4]byte{'D', '1', '0', '8'}, X: 3, Y: 5, Z: 7, Angle: 1, ScaleX: -2, ScaleY: 3, ScaleZ: -4, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 10},
 			{TypeID: [4]byte{'B', '1', '0', '8'}, X: 64, Y: 96, Z: 11, ScaleX: 2, ScaleY: 4, ScaleZ: 6, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 11},
@@ -69,8 +70,8 @@ func TestR108SceneImportDoodadDeclaredVisibility(t *testing.T) {
 			{TypeID: [4]byte{'r', 'a', 't', 'f'}, X: 48, Y: 16, Scale: [3]float32{1, 1, 1}, HitPoints: -1, CustomColor: -1},
 		}, false)
 		game[`units\unitdata.slk`] = r2SLK([]string{"unitID", "movetp"}, []string{"hfoo", "foot"})
-		game[`units\unitui.slk`] = r2SLK([]string{"unitUIID", "file"}, []string{"hfoo", `models\tree.mdx`})
-		game[`units\itemdata.slk`] = r2SLK([]string{"itemID", "file"}, []string{"ratf", `models\tree.mdx`})
+		game[`units\unitui.slk`] = r2SLK([]string{"unitUIID", "file"}, []string{"hfoo", `models/tree.mdx`})
+		game[`units\itemdata.slk`] = r2SLK([]string{"itemID", "file"}, []string{"ratf", `models/tree.mdx`})
 		mapPath, gameDir := filepath.Join(t.TempDir(), "r108.w3x"), t.TempDir()
 		r8Archive(t, mapPath, files)
 		r8Archive(t, filepath.Join(gameDir, "war3.mpq"), game)
