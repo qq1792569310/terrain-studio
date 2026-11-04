@@ -87,38 +87,63 @@ func TestR98WaterObjectPaletteGPU(t *testing.T) {
 	if info, err := os.Stat(output); err != nil || !info.IsDir() {
 		t.Fatal("R98输出槽须由根预建", err)
 	}
-	// 此host沿内存/嵌入AssetDatabase初始化，不调用app配置加载；相机和环境两图不变。
+	// 此host沿内存/嵌入AssetDatabase初始化；两次冷Open只承源行选择，不冒暖边界编辑。
 	h := startGPUScene(t, r98GPUWaterScene())
+	firstScene := h.renderer.Status().Scene
 	var results []struct {
 		Name         string
 		Want, Center [4]byte
 		Receipt      *v3.Receipt
 	}
 	previousSubmission := uint64(0)
+	previousSample := uint64(0)
 	for i, control := range []struct {
-		name     string
-		revision uint64
-		want     [4]byte
+		name string
+		want [4]byte
 	}{
-		{"object-row3", 1, [4]byte{79, 78, 8, 142}},
-		{"object-row2-after-apply", 2, [4]byte{174, 99, 41, 142}},
+		{"object-row3", [4]byte{79, 78, 8, 142}},
+		{"object-row2-after-reopen", [4]byte{174, 99, 41, 142}},
 	} {
 		if i == 1 {
-			delta := v3.ChangeSet{DocID: h.initial.DocID, BaseRevision: 1, Revision: 2}
-			for at, before := range h.initial.Terrain.Points {
-				after := before
-				after[4] &^= 0x80
-				delta.Terrain = append(delta.Terrain, v3.TerrainPointChange{Index: uint32(at), Before: before, After: after})
+			next := r98GPUWaterScene()
+			for at := range next.Terrain.Points {
+				next.Terrain.Points[at][4] &^= 0x80
 			}
-			if err := h.renderer.Apply(delta); err != nil {
-				t.Fatal("R98公开边界Apply失败", err)
+			// 沿R5合法换scene路径等待旧提交；不用旧observer，也不修改作者编辑位白名单。
+			h.device.WaitForSceneTeardown()
+			if err := h.device.PollSceneCompletions(); err != nil {
+				t.Fatal(err)
 			}
+			h.host.SetSceneFrameSource(nil)
+			if err := h.renderer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			replacement, err := v3.New(h.device, firstScene+1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				h.host.SetSceneFrameSource(nil)
+				if err := replacement.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			h.renderer, h.initial = replacement, next
+			// 保同相机和累计样本号；新Renderer仍以Revision1冷Open，Scene代次递增。
+			if err := replacement.SetView(h.view); err != nil {
+				t.Fatal(err)
+			}
+			if err := replacement.Open(next); err != nil {
+				t.Fatal("R98第二冷源Open失败", err)
+			}
+			h.host.SetSceneFrameSource(replacement)
 		}
 		capture := r97GPUCapture(t, h, control.name, nil, previousSubmission)
 		previousSubmission = capture.Receipt.Submission
-		if capture.Receipt.Identity.Revision != control.revision {
-			t.Fatal("R98捕获不是该次Apply版本", capture.Receipt)
+		if capture.Receipt.Identity.Revision != 1 || capture.Receipt.Identity.Scene != firstScene+uint64(i) || capture.Receipt.Identity.SampleSerial <= previousSample {
+			t.Fatal("R98冷源捕获的Scene/版本/新样本不符", capture.Receipt)
 		}
+		previousSample = capture.Receipt.Identity.SampleSerial
 		r97GPUWritePNG(t, filepath.Join(output, control.name+".png"), capture)
 		center := r98GPUWaterControl(t, control.name, capture, control.want)
 		results = append(results, struct {
