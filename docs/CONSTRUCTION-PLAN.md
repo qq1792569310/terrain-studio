@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R103 DNC两键PROFILE计划](R103-DNC-PROFILE-PLAN.md)已根审定并授C完整两Go实施，尚待根集中验收。纠正基础四源后载胜、缺campaign与目标重复键早拒三个实际输入缺口；渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，最终actualsource433a26e8de144bdc8ebb4463c5dedc85788e2879，readytrue／exit0／22611456B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328184／base保留，6146摆放／sample12>11／error空／paused=false／Save0；维护HEAD不替代EXE。 |
-| 阶段 | C拟仅resources.go原单pass对Misc两键保首token／首见，dncConfig基础四源缺键才补、后三层逐键覆盖；非目标冲突和Fog链不变，不建新parser框架／常驻目录。公开Prepare前置读者、DNC定义／snapshot、同Doc恢复及新Doc冷建闭为同批。 |
-| 基线提交 | R103基线661ae7bb580658564c9e881358893741e6d3d3a7；正式仍actual433。R102原A/C四父5a与设备两父／GPU／build433来源及全部r0原件保持，不拿本计划或后续维护HEAD替代EXE。 |
-| 允许的未提交改动 | 计划检查点仅新R103计划、施工表顶部、INTERFACES和D-01窄合同四文档＋own ignored提案；其后按根整批授权只改两Go，完整实现另存待验提交。旧计划／验收／gold、config.json、原??nul／旧WT／旧六GoWork残留不动。 |
-| 本批白名单 | 本计划检查点四docs；完整批次仅internal/sceneimport/resources.go＋新dnc_profile_r103_test.go和同四docs共六件，无app／mdx／render产品或公共接口扩展。精确四父与预期见计划。 |
-| 下一步 | C闭合已授两Go、一次full22/off格式与actualenv后保存待验源，根集中四CPU父及正式原图一个新帧／Save0；无新GPU夹具，不重跑无关矩阵。D041已有Game字段保持闭项，不设为独立输入修复前置。 |
+| 轮次 | [R103限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)已收口：两键PROFILE输入、公开冷暖／新Doc与真实LIGHT快照、正式构建／常规新帧通过。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，actualsource4b0cadc4105993f6f6aff14f315eb3eadef1dfb2，readytrue／exit0／22611456B、两来源守卫true，FW7bcb／libs14ec固定。正式PID330100／base保留，6146摆放／sample10>9／error空／paused=false／Save0，开灯fogoff原图一PNG根亲看；维护HEAD不替代EXE。 |
+| 阶段 | resources.go原单pass仅Misc两键保首token／首见；基础四源先值胜、MiscGame／campaign／map逐键覆盖，非目标冲突和Fog链保持。首轮四父11子15PASS／0FAIL／SKIP；真实Prepare／Recovery／新Doc及黑白LIGHT由CPU承，原图仅常规呈现，无新GPU。 |
+| 基线提交 | R103起点661ae7bb580658564c9e881358893741e6d3d3a7，计划6880bd8与实现e1e377a合为实际CPU／build／原图源4b0cadc4105993f6f6aff14f315eb3eadef1dfb2，首轮未修复／复跑。已封R102原件及旧source保持，不改挂维护HEAD。 |
+| 允许的未提交改动 | 本次仅新R103验收报告与施工表顶部／索引两文档；已封R103计划／INTERFACES／D-01、旧报告／gold不回写，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | docs/ACCEPTANCE-R103-DNC-PROFILE.md与docs/CONSTRUCTION-PLAN.md；说明性维护独立保存，不改产品或已封合同，不重建EXE。 |
+| 下一步 | 根合两文档后及时处理当前WT；继续具体渲染错误与覆盖，性能仅穿插。D041已有Game字段保持闭项，不作全局前置；CLight仅保待证域，不据旧清单另加灯或扩大此轮。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
-| 待证假设 | DNC两键来源胜出已由docs371§4／work45 06 T2.1闭，不扩其它INI接受集；真实Prepare前置拒绝与现DNC配置／暖比较调用链已静态定位。序列选择、CLight、Fog及其它已封余域不混本批，不恢复原PE或旧大清单。 |
-| 最近验证 | R103仅规则／源码／已交文本与[事前字面输入](../tmp/r103-dnc-profile-20261104/independent-input-freeze-r0.json)静态核对，未Go／格式／CPU／产品；[R102限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)来源不变、正式328184／base保留，原图Save0。 |
+| 待证假设 | DNC两键index0／逐键取层已由A实际getter及PROFILE首链闭，CPU承真实Config／snapshot黑白差值，不扩其它INI接受集或改序列／时钟／Fog。CLight及D041原参考域仍分域，不恢复新取证或旧大清单。 |
+| 最近验证 | [根汇总](../tmp/r103-dnc-profile-20261104/verification-summary-r0.json)：actual4b四完整父11子15PASS／0FAIL／SKIP、正式build ready／exit0；开灯fogoff一严格新帧及PNG亲看通过常规呈现，D041黑覆盖仍在。旧328184／自有base已停清，三个新GoWork一次NoForce全清；新330100／base保留，当前WT待根合后处理。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R103／2026-11-04：[DNC两键PROFILE限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)，actual4b四完整父11子15PASS首轮0失败／跳过，真实Prepare冷暖／新Doc及LIGHT黑白差值完成；同源正式构建与开灯fogoff原图一PNG常规呈现通过，PID330100／base保留。无新GPU、未冒原机像素／性能／保存冷开；整体目标继续。
 
 R102／2026-11-04：[LITE Type与设备方向限定验收](ACCEPTANCE-R102-LITE-TYPE-GATE.md)，CPU并集六父三子9PASS（原四父5a／设备两父433），GPU r1三图唯一父1PASS；actual433正式构建与原图一机位新帧通过。r0 blue255仅旧V3目标，规范层更正不作运行失败；原件保留，最终PID328184／base保留，整体目标继续。
 
