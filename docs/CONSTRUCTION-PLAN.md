@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R104帧工作区计划](R104-FRAME-WORKSPACE-PLAN.md)已落盘待根最终审，当前仅两docs、不产品。方向为ObjectCell临时数值分配、renderer重复工作区及纯workspace归还的既有根缓存，保真实预算结论；渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，已验正式actual4b0cadc4105993f6f6aff14f315eb3eadef1dfb2来源保原；330100已按同EXE停供独占测量，当前327148是fbe诊断、非新正式。FW7bcb／libs14ec固定，原图Save0，未给退出码／base回执不预填。 |
+| 轮次 | [R104限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)已收口：ObjectCell／renderer工作区与既有根缓存等价优化、定向CPU／实际GPU／诊断与正式图完成限定检查点。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，actualsourceaa6fcb6195981facbe4d4c6844116ce4006ac86d，readytrue／exit0／22614016B、两来源守卫true，FW7bcb／libs14ec固定。正式PID328640／base保留，6146摆放／sample12>11／error空／paused=false／Save0，一正式图根亲看；维护HEAD不替代EXE。 |
 | 阶段 | A只替ObjectCell三式且保f32落点／magic短字；B单renderer三CPU工作区、PRE2实际cap／增长峰值与Close清退；C仅无根纯信用放还保原cache、带根失败／真实根退出照失效。Scalar、quad正文／hash、FW副本／旧flight、预算／公共合同均保持。 |
-| 基线提交 | R104基线fbe83a37447d0e3aa132354b7dbca92222117637的Go与正式4b相同，baseline为main-only overlay诊断。已封R103／R102及实际build来源保持，后续计划／维护HEAD不代旧EXE或重挂诊断票据。 |
-| 允许的未提交改动 | 当前仅新R104计划＋本表顶部及own ignored提案；完整产品待根审后整批授A/B/C。旧计划／验收／gold／INTERFACES／D-01冻结，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | 计划检查点两docs；全批精确十一件＝A两Go、B五Go、C两Go及两docs，路径／十完整父见计划，无跨owner写入或新框架。C拟只recovery.go＋新terrain_accounting_r104_test.go，当前不提前施工。 |
-| 下一步 | 根最终审计划后授A/B/C完整实现；根集中十父三包、既有R101唯一GPU三图、同冻结candidate诊断／四动作与ObjectCell唯一bench，再新正式原图新帧。D041／CLight不混此批，性能不扩独立大矩阵。 |
+| 基线提交 | baseline fbe83a3＋诊断overlay；A/C CPU四父与ObjectCell基准保4c97来源，render六父／GPU／candidate诊断／正式build为aa。test-only1083补Key2，产品未变；不把并集或维护HEAD冒全部同源首遍。 |
+| 允许的未提交改动 | 本次仅新R104验收报告＋施工表顶部／索引两docs；已封计划／IFC／D-01／产品及旧报告／gold不动。根用户未提交ANALYSIS-D041分析独立保留，不入R104，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | docs/ACCEPTANCE-R104-FRAME-WORKSPACE.md与docs/CONSTRUCTION-PLAN.md；独立说明性维护，不Go／运行或重建EXE。 |
+| 下一步 | 根合本维护后即时处理当前WT；优先D041水后置只读对照，静态资料存在域冲突，不能直接断言Game水序错，不隐藏对象／改作者抹差异。性能只穿插，不恢复独立大矩阵。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
-| 待证假设 | candidate收益待实际分配率／GC／pose工作量，不能以累计heap top归窗口或逻辑计量下降推RSS净省；晚取自然内存baseline只观察。ObjectCell九组字面与B独立队列／索引／生命周期预期先冻，原预算、alias／pinned／COW不弱化。 |
-| 最近验证 | R104当前只有根baseline诊断及A/B/C只读源审，owner未Go／format／CPU／产品；[R103限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)actual4b四父11子15PASS及正常原图一机位保原件，不冒本轮复验。 |
+| 待证假设 | 仅各一次约10s诊断：分配−19.6%／每pose−31.6%、GC29→22；Token推进率＋19.2%不是FPS。Heap瞬时未下降，较晚RSS不可作严格净省，四步单样本不冒p95或全面编辑性能；D041未修。 |
+| 最近验证 | [根汇总](../tmp/r104-frame-profile-20261104/verification-summary-r0.json)：CPU并集十父28子38PASS／0FAIL／SKIP，真实GPU三图＋formal一图根亲看。fixture Key0与脚本范围／摘要路径纠错按实留；旧三PID／三个自有base已停清，十三新GoWork一次NoForce全清，四实现WT已移除；新328640／base保留，本WT待根合后清。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R104／2026-11-04：[帧工作区限定验收](ACCEPTANCE-R104-FRAME-WORKSPACE.md)，CPU并集十父28子38PASS（cliff/app四父4c97，render六父aa），实际GPU三图、正式actualaa原图一PNG通过。窗口分配／每pose下降仅各一次诊断，TokenHz非FPS、净驻留未证；原失败／脚本纠错保实际边界，PID328640／base保留，整体目标继续。
 
 R103／2026-11-04：[DNC两键PROFILE限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)，actual4b四完整父11子15PASS首轮0失败／跳过，真实Prepare冷暖／新Doc及LIGHT黑白差值完成；同源正式构建与开灯fogoff原图一PNG常规呈现通过，PID330100／base保留。无新GPU、未冒原机像素／性能／保存冷开；整体目标继续。
 
