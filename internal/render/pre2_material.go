@@ -138,7 +138,7 @@ func (r *Renderer) pre2Pipeline(k nativePipelineKey) (rendering.SceneResourceRef
 	settings := nativePipelineSettings(k)
 	// 原VIEW quad和WORD索引均保原序，没有Classic登记时的索引交换，故专用正面与其相反。
 	settings.Rasterization.FrontFace = gpu_enums.FrontFaceCounterClockwise
-	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 96, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}}, Pipeline: settings})
+	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 112, StandardVertex: true, Target: r.target.target, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}, {Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex}, {Binding: 8, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex}}, Pipeline: settings})
 	if err == nil {
 		r.target.pre2Pipelines[k] = ref
 	}
@@ -171,7 +171,13 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 	k := waterBindingKey{pipeline, image}
 	binding, ok := page.pre2Bindings[k]
 	if !ok {
-		binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+		if err = r.ensureLocalLights(); err != nil {
+			return err
+		}
+		if err = r.ensureFXView(page); err != nil {
+			return err
+		}
+		binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}, {Binding: 8, Range: rendering.SceneBufferRange{Resource: page.fxView, Bytes: fxViewUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
 		if err != nil {
 			return err
 		}
@@ -182,7 +188,7 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 		return ErrConflict
 	}
 	offset := uint32(len(pass.Push))
-	pass.Push = append(pass.Push, make([]byte, 96)...)
+	pass.Push = append(pass.Push, make([]byte, 112)...)
 	push := pass.Push[offset:]
 	for i, v := range f.projection {
 		binary.LittleEndian.PutUint32(push[i*4:], math.Float32bits(v))
@@ -197,9 +203,17 @@ func (r *Renderer) appendPRE2Run(pass *rendering.ScenePassPacket, page *modelPac
 	}
 	binary.LittleEndian.PutUint32(push[64:], ref)
 	binary.LittleEndian.PutUint32(push[68:], flags)
+	slots := d.lightSlots
+	if flags&1 == 0 {
+		slots = localLightSlots{}
+	}
+	binary.LittleEndian.PutUint32(push[72:], slots.count)
 	for i, v := range f.normalWorld {
 		binary.LittleEndian.PutUint32(push[80+i*4:], math.Float32bits(v))
 	}
-	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 96})
+	for i, word := range slots.packed {
+		binary.LittleEndian.PutUint32(push[96+i*4:], word)
+	}
+	pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 112})
 	return nil
 }

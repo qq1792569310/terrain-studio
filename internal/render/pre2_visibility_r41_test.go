@@ -489,7 +489,7 @@ func R41TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R41Visi
 					}
 					copyRun := run
 					v.Run = &copyRun
-					if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 96 || int(run.PushOffset+run.PushBytes) > len(p.Passes[0].Push) {
+					if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 112 || int(run.PushOffset+run.PushBytes) > len(p.Passes[0].Push) {
 						return out, ErrConflict
 					}
 					v.Push = append([]byte(nil), p.Passes[0].Push[run.PushOffset:run.PushOffset+run.PushBytes]...)
@@ -570,7 +570,7 @@ func R41TestCheckGPUOracle(t testing.TB, oracle R41VisibilityGPUOracle, fact R41
 			continue
 		}
 		runs++
-		if draw.Run == nil || draw.Run.PushBytes != 96 || len(draw.Push) != 96 || binary.LittleEndian.Uint32(draw.Push[64:]) != 4 || binary.LittleEndian.Uint32(draw.Push[68:]) != 20 {
+		if draw.Run == nil || draw.Run.PushBytes != 112 || len(draw.Push) != 112 || binary.LittleEndian.Uint32(draw.Push[64:]) != 4 || binary.LittleEndian.Uint32(draw.Push[68:]) != 20 {
 			t.Fatal("R41实际push/原alpha与flags错误", draw.ID)
 		}
 		for i, v := range oracle.View.Projection {

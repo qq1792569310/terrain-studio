@@ -223,7 +223,7 @@ func R16TestInspectPacket(t testing.TB, r *Renderer, p rendering.SceneFramePacke
 			// R86c：同页strip共用一份几何，按Ref与页内首索引定位本strip的run。
 			if run.Geometry == g.ref && run.FirstIndex == g.first {
 				runs++
-				if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 32 {
+				if run.IndexCount != uint32(len(d.indices)) || run.PushBytes != 48 {
 					t.Fatal("RIBB实际run不完整")
 				}
 			}

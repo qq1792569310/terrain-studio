@@ -142,7 +142,7 @@ func (r *Renderer) ribbonPipeline(k nativePipelineKey) (rendering.SceneResourceR
 	if err != nil {
 		return rendering.SceneResourceRef{}, err
 	}
-	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 32, StandardVertex: true, Target: r.target.target, Pipeline: s, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}}})
+	ref, err := r.resources.CreateGraphicsPipeline(rendering.SceneGraphicsPipelineDesc{VertexSPV: vs, FragmentSPV: fs, PushBytes: 48, StandardVertex: true, Target: r.target.target, Pipeline: s, Bindings: []rendering.SceneBindingLayout{{Binding: 0, Count: 1, Type: rendering.SceneDescriptorUniformBuffer, Stages: rendering.SceneStageVertex | rendering.SceneStageFragment}, {Binding: 1, Count: 1, Type: rendering.SceneDescriptorSampledImage, Stages: rendering.SceneStageFragment}, {Binding: 7, Count: 1, Type: rendering.SceneDescriptorStorageBuffer, Stages: rendering.SceneStageVertex}}})
 	if err == nil {
 		if r.target.ribbonPipelines == nil {
 			r.target.ribbonPipelines = map[nativePipelineKey]rendering.SceneResourceRef{}
@@ -180,7 +180,10 @@ func (r *Renderer) appendRibbonRuns(pass *rendering.ScenePassPacket, page *model
 		key := waterBindingKey{pipeline, image}
 		binding, ok := page.ribbonBindings[key]
 		if !ok {
-			binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
+			if err = r.ensureLocalLights(); err != nil {
+				return err
+			}
+			binding, err = r.resources.CreateBindings(rendering.SceneBindingsDesc{Pipeline: pipeline, Buffers: []rendering.SceneBufferBinding{{Binding: 0, Range: rendering.SceneBufferRange{Resource: page.uniform, Bytes: frameUniformBytes}}, {Binding: 7, Range: r.localLightBinding()}}, Images: []rendering.SceneImageBinding{{Binding: 1, Image: image, Layout: gpu_types.ImageLayoutShaderReadOnlyOptimal}}})
 			if err != nil {
 				return err
 			}
@@ -193,14 +196,18 @@ func (r *Renderer) appendRibbonRuns(pass *rendering.ScenePassPacket, page *model
 		} else if l.descriptor[5] == 1 {
 			ref = 192
 		}
-		words := [8]uint32{d.emitter.PackedARGB, ref, flags, l.source.Layer.Shading & 1, l.descriptor[1], l.descriptor[2], 0, 0}
+		slots := d.lightSlots
+		if flags&1 == 0 || l.source.Layer.Shading&1 != 0 {
+			slots = localLightSlots{}
+		}
+		words := [12]uint32{d.emitter.PackedARGB, ref, flags, l.source.Layer.Shading & 1, l.descriptor[1], l.descriptor[2], slots.count, 0, slots.packed[0], slots.packed[1], slots.packed[2], slots.packed[3]}
 		offset := uint32(len(pass.Push))
 		for _, v := range words {
 			var b [4]byte
 			binary.LittleEndian.PutUint32(b[:], v)
 			pass.Push = append(pass.Push, b[:]...)
 		}
-		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 32})
+		pass.Runs = append(pass.Runs, rendering.SceneDrawRun{Pipeline: pipeline, Bindings: binding, Geometry: g.ref, FirstIndex: g.first, IndexCount: g.count, InstanceCount: 1, PushOffset: offset, PushBytes: 48})
 	}
 	return nil
 }

@@ -27,6 +27,7 @@ type pre2Draw struct {
 	hash       AssetKey
 	collected  bool
 	token      uint32
+	lightSlots localLightSlots
 }
 type pre2Frame struct {
 	info        mdx.PRE2SnapshotInfo
@@ -36,6 +37,7 @@ type pre2Frame struct {
 	hash        AssetKey
 	projection  [16]float32
 	normalWorld [3]float32
+	inverseView [16]float32
 	eligible    map[derivedModelKey]bool
 	// R86f：目录字节（帧头与逐发射器draw、map、切片开销）只随发射器数定，按布局单列，
 	// 不进负载池；stats.OwnedBytes仍是目录＋负载，供B辅助账。
@@ -96,7 +98,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 	if held > pre2PayloadByteLimit || len(input.PRE2DrawModels) > n {
 		return fmt.Errorf("%w：PRE2旧flight负载已满或提交目录多于发射器", ErrUnsupported)
 	}
-	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, eligible: make(map[derivedModelKey]bool)}
+	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, inverseView: fxInverseView(r.view.View), eligible: make(map[derivedModelKey]bool)}
 	for _, id := range input.PRE2DrawModels {
 		k := derivedModelKey{id.ModelInstanceID, id.Generation}
 		if k.id == 0 || k.generation == 0 || p.eligible[k] {

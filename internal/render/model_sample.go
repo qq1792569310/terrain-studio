@@ -313,6 +313,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		digest.bytes([]byte("local-lights/1"))
 		digest.bytes(f.lights.bytes)
 	}
+	r.freezeFXLightSlots(input, f, derived, digest)
 	if err = r.prepareGroundSplats(input.GroundSplats, f, digest); err != nil {
 		return err
 	}

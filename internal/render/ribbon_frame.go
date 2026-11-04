@@ -16,13 +16,14 @@ type ribbonLayerDraw struct {
 	descriptor nativeDescriptor
 }
 type ribbonDraw struct {
-	emitter  mdx.RibbonEmitterSnapshot
-	source   *modelSourceGPU
-	layers   []ribbonLayerDraw
-	vertices []rendering.Vertex
-	indices  []uint32
-	token    uint32
-	hash     AssetKey
+	emitter    mdx.RibbonEmitterSnapshot
+	source     *modelSourceGPU
+	layers     []ribbonLayerDraw
+	vertices   []rendering.Vertex
+	indices    []uint32
+	token      uint32
+	hash       AssetKey
+	lightSlots localLightSlots
 }
 type ribbonModelFrame struct {
 	value     mdx.RibbonModelSnapshot
