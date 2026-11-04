@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R106 地形局部灯首查询格边界
+
+[R106合同](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅让chunk族在同一1024格内复用首个真实chunk的原XYZ排名：XZY取X／Z，按`floor(f32(f32(512+axis)*0.0009765625))`与两轴uint16完整键定位；保起始角点采样、原choose、4096灯与各域八槽／DNC额度。同格共享max额度前缀，Terrain／Unit仍独立截取；逐chunk行／追加顺序和旧flight不改，地表／shade／blight／崖坡／水／静动态贴地图沿原chunk入口消费。
+
+每Prepare新建localLightFrame是本政策失效边界，模型／FX所属实例锚不扩；未复刻原生模型／地形全共享collector、完整首query顺序或灯池代数stamp。1024格边仍可能变色，不承诺全灯池视觉或D041修复；实际图有改善且无明显恶化才接纳，CPU槽不是像素，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R103 DNC配置两键选择边界
 
 [R103](R103-DNC-PROFILE-PLAN.md)限定`[Misc]ScaledAnimTime/DayHours`按基础四PROFILE文件首值、MiscGame→campaign→map逐键覆盖，各层读首token；公共INI先行读者对同两键保首见，避免合法重复在到DNC前被拒。非目标键／section仍原冲突错误，TerrainZFog原链及消费者不改。
@@ -439,7 +445,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 普通地面与纹理 | 原生目标UV/质量选mip/采样/分层alpha、含Noise的low14高度局部更新、普通texture及完整7B派生；[0.2](ACCEPTANCE-0.2.0.md)/[0.3](ACCEPTANCE-0.3.0.md)/[0.13](ACCEPTANCE-0.13.0.md) | 不是所有额外形变/普通地面分支的原生像素oracle |
 | 材质表与调度 | 完整MaterialUniverse、合法append、每块BuiltPalette/执行态、logical cold/延迟维护/Scope与同Doc恢复；[0.12](ACCEPTANCE-0.12.0.md) | 作者表变化不强迫全图重绑；维护合同不等于原生速度或Go heap峰值 |
 | 荒芜 | 现存荒芜选图/显示及干陆置清、暖派生/显示开关/历史/保存；[0.8](ACCEPTANCE-0.8.0.md)/[0.9](ACCEPTANCE-0.9.0.md) | 任意荒芜高度、复杂混合域未统一开放；ShowBlight仅显示状态 |
-| cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略。局部灯随所在地表chunk取同组，上限同地表8减Terrain DNC方向灯数（[R83](R83-VISUAL-CHECK.md)、[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）；chunk选灯采样点取chunk起始角点XY与盒高中值（[R89g](R89g-NATIVE-INTAKE-PLAN.md) §3），原生1024格缓存未复刻（手册核对M35） |
+| cliff/ramp | 普通几何/法线/bounds/receiver、五层级算子/完整水尾135、CliffID真追加、native/composite坡道；[0.12](ACCEPTANCE-0.12.0.md)/[0.15](ACCEPTANCE-0.15.0.md) | 仍核完整资源和资格，不由已有工具推出全部混合作者语义；sticky头是明确V3策略。局部灯随所在地表chunk取同组，上限同地表8减Terrain DNC方向灯数（[R83](R83-VISUAL-CHECK.md)、[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）；首query采样仍取chunk起始角点XY与盒高中值（[R89g](R89g-NATIVE-INTAKE-PLAN.md) §3），[R106](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅补chunk族1024格首查询候选，非完整原生共享collector，接纳阶段见当前表 |
 | 普通水 | 真实Water.slk全帧槽、ground/layer/ramp深度/色、UV/Z/纹理phase、deep/shallow、Dormant首型与暖全干保持、Native packedXY及直接派生；[0.15](ACCEPTANCE-0.15.0.md) | 运行形变/未初始化heap仍未完成，未知实际所需字段typed拒绝，不冒大图整域或任意水位等效。[R98设计](R98-WATER-OBJECT-LUT-PLAN.md)据2026-11-04已交Game证据更正旧“不乘ObjectLUT”结论：depthRGBA×Global先／255，再仅RGB×ObjectRGB／255，保第一段alpha；复用Object行2／3与冻结输入，ShadowEnabled映射仍为V3政策，BoundaryEnabled仅Terrain0／1，完整modelFog未做。封存[R89g §1](R89g-NATIVE-INTAKE-PLAN.md)不重写，恢复实施／验证见[当前表](CONSTRUCTION-PLAN.md#当前状态)。Water.slk lighting为真的水型已有所在chunk局部灯，采样点／评分／衰减与朝上法线保持；[R97](R97-WATER-LIGHT-SLOTS-PLAN.md)保Unit DNC、按本域八槽剩额取同chunk一次排名前缀，地表／崖坡仍按Terrain，行共享而count独立；M39原生组选组仍未证。 |
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
