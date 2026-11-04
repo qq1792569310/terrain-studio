@@ -9,6 +9,14 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R101 PRE2／RIBB局部受光政策
+
+[R101设计](R101-FX-LOCAL-LIGHTS-PLAN.md)已经根审定，按既有受光资格给PRE2／RIBB接所属模型slots，普通及岸浪／附件／SPN／PREM自身owner共用原模型选灯与Unit八槽预算，直接push八槽，不占chunk行、不逐粒子或条带点重选。原生FX消费当时设备槽，尚不能证明全部递归／纯FX继承细节；本政策不冒完整原机复刻。
+
+保PRE2材质disable bit0、RIBB逐层Unshaded及全局Lighting门，原DNC、法线桥、颜色／alpha、blend／队列／模拟不变。PRE2保现NativeCamera正交View门、projection×VIEW quad／normal／geomhash，内部push96→112B追加八槽、state.z=count，并用每页64B inverseView UBO(binding8)恢复world点，逆与origin从冻结View求而非Eye，binding7沿现灯表；RIBB用现world顶点，push32→48B追加八槽、textureState.z=count。64页／4KiB只限逻辑payload，PerFlight的FW实际复制／对齐、资源头与driver另计，不冒真实GPU上界；沿原预算与owner Destroy／退休。weather适配112B布局及合法7／8绑定、slots／count0，cfg9仍不受光。旧flight及同帧灯前缀冻结沿原链。
+
+R80／R83的旧“不做”按形成时保留；旧原图FX计数和R95 Unshaded实图均不代局部受光。新分支需定向GPU明显色差与Unshaded／关灯控制，正式原图一PNG只承正常显示；完整实现已分别保存、尚待根集中验收，状态只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R99 动态UBR局部受光政策
 
 [R99设计](R99-DYNAMIC-UBER-LIGHT-PLAN.md)仅将动态GroundSplatUber与现静态image受光政策统一：各自实际裁剪覆盖cell中心采用同一归chunk公式，取Terrain DNC方向灯占槽后的局部灯前缀，沿R97共享排名／冻结行。static／dynamic原覆盖不同，不改mesh／nx／UV、不承同矩形跨chunk一定同灯；不强拆，Atlas、+1、一run、原顺序／页保持。SPL／FPT含水上保持原有灯域与无新增局部灯、+2／pass／UV，不从UBR外推。

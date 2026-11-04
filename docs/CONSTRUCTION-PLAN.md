@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R100 D041事实入账与需求纠错](R100-D041-EVIDENCE-INTAKE.md)仅说明性维护；新球来源／KKWE尾段与真实普通提交链已入账，08的Pick链普通render解释撤回。黑覆盖未修，渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R101 PRE2／RIBB局部受光计划](R101-FX-LOCAL-LIGHTS-PLAN.md)26件／定向预算已根审定，A GPU与B完整实现已分别提交，待根集成及集中验收；A已闭受光资格，C无产品输入改动。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，actualsource899401bbb34e0b72f6d1e79b642acf5fc4f05934，readytrue／exit0／22595584B，两来源守卫true；FW7bcb／libs14ec固定。正式PID326156及base保留，6146摆放／sample12>11／error空／paused=false／一PNG根亲看／Save0；维护HEAD不替代EXE。 |
-| 阶段 | MODL／SEQS与KKWE5AF330／566480新静态事实按层采纳；368E30→184EE0→139190→1375C0及部件可见byte已有正文。旧V3冻结原点在相机内不代native帧，当前没有已证可安全授写集的产品差异。 |
-| 基线提交 | 本轮只读／维护基线e0db5334214f1e4803814f05c6bd627beff76be5；实际EXE仍R99的899401。R99及更早已验来源冻结，维护HEAD不改挂构建／验证。 |
-| 允许的未提交改动 | 仅新R100事实入账、现行D041需求及本表顶部／源审索引三文档；接口／D-01／旧计划／验收／gold冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | docs/R100-D041-EVIDENCE-INTAKE.md、docs/D041-NATIVE-VISIBILITY-REQUEST.md、docs/CONSTRUCTION-PLAN.md；只入账与缩减原需求，无产品／API／shader／ABI／FW／版本变化。 |
-| 下一步 | 继续具体渲染错误与可见覆盖；D041仅保[原参考帧实际提交边界](D041-NATIVE-VISIBILITY-REQUEST.md)，不新增动态抓取或原生整树调研，不作独立工作前置。DNC维持R89b，性能仅穿插。 |
-| 禁做项 | 不Go／format／测试／新frame／build／产品／HTTP／GPU矩阵，不改接口／D-01／旧报告／gold／版本／GC／pins，不造cull或取证框架。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 只留同D041参考帧实例／节点、实际部件可见byte与是否进入真实提交路径；entry+4／field5 reader不闭writer或scale烘焙，ctor负结果不升恒0，不默认maxScale。MODL／SEQS来源、139190正文与566480尾段不再列缺；C14／M39／modelFog及[独立DNC源审](../tmp/r99-dynamic-uber-light-20261104/lanes/a-dnc-review-r0/source-conclusion-r0.md)边界保持。 |
-| 最近验证 | R100仅A/B/C源审、旧冻结输入离线算术及三文档静态核对，无新运行证据。A/B只读WT已归档移除，C维护WT待根合后处理；[R99限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)仍按actual899401沿用，不冒本轮复验。 |
+| 阶段 | 新增owner八槽直接push为V3政策、不占chunk行；PRE2 112B／RIBB 48B与每页64B PerFlight inverseView UBO完整实现已交。4KiB仅逻辑payload上界，FW复制／对齐及资源头／driver另计；weather零槽／cfg9保持，CPU四父／GPU唯一父≤三图尚待集中验收，不预填通过。 |
+| 基线提交 | R101起点b5929e4d330a00bd069a7adc540e6965ed51c0fd；B完整实现3213a430f65daefa1518cc86c9df36846cc6a601、A GPU b63d41f693b62a965f29f03e83993f02bc44cd90，待根串行集成。实际EXE仍R99的899401，旧已验来源不改挂维护／待验提交。 |
+| 允许的未提交改动 | 原R101由C维护四文档，A独占GPU1Go、B独占其余15Go及6shader产物，完整后各自提交由根集成同一检查点，不提前单独提交计划。旧R80／R83历史、其他旧计划／验收／gold冻结，原??nul、暂停旧wt及旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | 原R101 C仅docs/R101-FX-LOCAL-LIGHTS-PLAN.md、CONSTRUCTION-PLAN.md、INTERFACES.md、RENDER-BEHAVIOR.md；A GPU1Go＋B其余15Go＋3GLSL及各自SPV，与C四文档合26件，精确路径见计划，不向app／sceneimport／mdx／FW扩写。 |
+| 下一步 | 根串行集成完整26件，再集中四CPU父／唯一GPU父≤三图、正式构建／原图一新PNG／Save0；新正式源成功前保留R99正式。D041按[已缩减原需求](D041-NATIVE-VISIBILITY-REQUEST.md)保边界，不作独立工作前置。 |
+| 禁做项 | 当前C不Go／format／测试／新frame／build／产品／HTTP，不改旧R80／R83／gold／版本／GC／pins，不造新灯池或取证框架。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动；不跑race／全套／性能／新增保存矩阵。 |
+| 待证假设 | owner slots与现法线桥是V3政策，不冒完整原生设备组继承；Unshaded与disable门、weather零灯不扩，旧R95实图不代受光像素。[R100](R100-D041-EVIDENCE-INTAKE.md)真实提交边界及C14／M39／modelFog／DNC余域保持，不重复索旧材料。 |
+| 最近验证 | R101源审与独立expected已封，B15Go唯一格式／actualenv及3shader compile／val均exit0；未运行CPU／GPU测试或新产品。旧原图FX计数只承已有draw，[R99限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)仍按actual899401沿用，正式326156／base保留，不冒复验。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R101／2026-11-04：[PRE2／RIBB局部受光待验完整实现](R101-FX-LOCAL-LIGHTS-PLAN.md)，A GPU b63d41f、B其余15Go与shader 3213a43均已交，C确认冷定义／原层与同包LocalLights可达；采用所属模型slots的V3政策。待根集成／集中验收，格式／shader自检不冒GPU通过，旧R80／R83按形成时冻结。
 
 R100／2026-11-04：[D041事实入账与需求纠错](R100-D041-EVIDENCE-INTAKE.md)，采纳用户静态球来源／KKWE分支尾段，撤回Pick链普通render解释；A最终补真实139190入队／部件可见byte，C区分真实声明和旧World／相机来源。[原需求](D041-NATIVE-VISIBILITY-REQUEST.md)仅保原参考帧实际提交边界；无产品或新Go／frame／build，D041未修。
 
