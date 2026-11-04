@@ -6,16 +6,17 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R115稳态打包与局部集合计划](R115-STEADY-PACK-PLAN.md)首批A／B／C已串合bbe397e，根补审B2派生tokens借用／首个新来源写前分离；全批13路径／15CPU父及唯一GPU待集中，保字节／额度／顺序／隔离，不预填通过或收益。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验正式actual711e47a4ef9ebdd2ed0b52c71770d694d3712f12；诊断基线379与711e同组件，当前bbe已含首批A／B／C实现；B2合齐后R115实际构建与最终预览待根票据，维护HEAD不替实际EXE，不沿旧PID存活推断。 |
-| 阶段 | 当前组件steady Node／Scalar Prepare、计量和hash为候选热点；A／B字节流批写、B旧logical分片下compact共享、A／C局部空set在本批，不造缓存或逐run plan。B2只值借四图、局部bool在首个models新SourceKey写前clone，next独立，无新持久flag／cache。R110／R113／R114既有修复不重复，全部correctness／性能待验。 |
-| 基线提交 | 379b7295c1063dd812b0817758749ddebac28ea2／actual711e；首baseline normal约6.8933FPS／client2.265s／Save0已测，同PID附5轮暖态也已完成并停336772，自有base处理按根票据，不冒candidate结果。旧0dea组件采样与cliff差异分开，不用累计alloc_space冒10s净驻留。 |
-| 允许的未提交改动 | 本C仅未封R115计划／施工表顶部及唯一索引两docs，原C一Go已合不再改；B2三Go按补充批准隔离施工。保IFC／D-01、cee性能表正文、已封历史、用户分析／config／nul／旧WT／六残留。 |
-| 本批白名单 | [补充approval](../tmp/r115-steady-pack-20261105/approval-r1.json)共13路径（A2／B5／B2三Go／C3）；本次C暂存仅docs/R115-STEADY-PACK-PLAN.md、docs/CONSTRUCTION-PLAN.md，不写产品／IFC或gold。 |
-| 下一步 | 根合B2完整源后集中15CPU父／三包，唯一新GPU一PNG仍按已冻45像素／两对象12run门；normal两对10warm／20s actualFPS及Private／WS，r0原一次9点Undo后同PID附五计时、不新PID／额外warm，r1保fresh一次；全部等待／视觉按实决定接纳。 |
-| 禁做项 | 本C只两docs静态，不Go／格式／test／build／产品／HTTP／GUI／config／hash／原PE／派生／清理；不改FW／libs／API／版本／作者，不扩race／整仓／大GPU／Save冷开／Redo。root256MiB含base／owner16MiB，根统一新槽与自有进程清理。 |
-| 待证假设 | B压实际blob而仍按旧logical额度及分片，不把buffer高水位当释放；短命map及批写／空set真实收益待测。prepareOrdinary候选是可写状态，冷账uint64值含尺寸校验不改；不承119MB全部消失／稳定FPS或Private净省，D041不借本批无证修改。 |
-| 最近验证 | [根审定](../tmp/r115-steady-pack-20261105/approval-r0.json)／[独立expected](../tmp/r115-steady-pack-20261105/expected-r0.json)／[A](../tmp/r115-steady-pack-20261105/lanes/a-proposal-r0.md)／[B](../tmp/r115-steady-pack-20261105/lanes/b-proposal-r0.md)／[C](../tmp/r115-steady-pack-20261105/lanes/c-proposal-r0.md)已落；C一Go唯一[格式／实际env](../tmp/r115-steady-pack-20261105/lanes/c-run-r0/format-result-r0.json)exit0，首批源码与格式已齐，新增[目录借用方案](../tmp/r115-steady-pack-20261105/lanes/b2-proposal-r0.md)／[expected-r1](../tmp/r115-steady-pack-20261105/expected-r1.json)已审；完整产品correctness／唯一GPU／正常及编辑结果待根，不回写R114有限接纳。 |
+| 轮次 | [R115限定验收](ACCEPTANCE-R115-STEADY-PACK.md)接纳当前单图FPS及削重改造；[计划](R115-STEADY-PACK-PLAN.md)与原13实现路径保持，整体性能／编辑目标active，不承所有地图／编辑或稳态净省。 |
+| 版本 | 最终actual69cf34efe52f4bf652882bebd3e85fca08aa5966／.52／22,685,696B，build ready／exit0、两来源守卫true，FW7bcb／libs14ec固定；正式PID328728可见播放、无error／Save0，维护HEAD不替EXE。 |
+| 阶段 | CPU整父并集16父38子／0FAIL／SKIP，原14父及cd500 pack父后以69cf三父替两父并加R4，非一次全跑；原4／4合法合并的fixture失败与等价4＋5修正保。GPU实际cd500一父45像素一PNG首PASS，仅未改hash字节／pack矩阵／shader层携证。 |
+| 基线提交 | baseline actual711e两正常窗口沿用；中间cd500两对正常／fresh与五暖态全冻结。最终69cf r2／r3另槽，正常合计6.893274→9.737611FPS（+41.2625%），不覆原件／重跑baseline或把TokenHz当FPS。 |
+| 允许的未提交改动 | 本次仅未封R115计划、新限定验收及本表顶部／唯一R115索引三docs中文收口；产品／IFC／AGENTS／D-01不动，保CEE性能正文、已封历史、用户分析／config／nul／旧WT／六残留。 |
+| 本批白名单 | 原13实现路径不扩，hash仅原model_snapshot.go／pre2_frame.go；当前三docs静态核对与提交，不Go／格式／产品／补验证／清理。 |
+| 下一步 | 继续加载／内存大头与编辑等待；当前固定输入未见超既有波动的持续退化，不据单图或少量编辑样本认整体完成，不靠改harness／限帧／跳效果过门。 |
+| 禁做项 | 不扩race／整仓／GPU／Save冷开／Redo／GUI矩阵／原机取证，不改FW／libs／API／版本／作者；root256MiB含base／owner16MiB，正常窗无pprof／强制GC，原图Save0。 |
+| 待证假设 | 最终fresh client-2.075%／+0.706%，五暖态client中位+0.702%／-2.583%、server+0.592%／-4.463%、Apply+3.398%／-2.838%均保。Private／WS自然点小降不承净驻留；Open小差不报明显加载改善；cd500旧fresh稍长及暖态mixed不抹去。 |
+| 最近验证 | [总汇](../tmp/r115-steady-pack-20261105/verification-summary-r0.json)／[最终比较](../tmp/r115-steady-pack-20261105/comparison-r3.json)／[目视](../tmp/r115-steady-pack-20261105/visual-review-r0.json)：根看1GPU＋3原图PNG，无明显恶化／D041保持。已清6停止base／15新GoWork／7开发WT，无Force／重试，round73,790,969B＜256MiB；当前第8维护WT待合后清。 |
+
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
@@ -134,7 +135,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | F08／L10／M07 shader与GC | 现材质／深度／雾消费者保持；已做分配削减，产品未引入固定GC调参策略 | shader专项优化、剩余GC成本按实测评估，不以删效果或强制GC作为收益 |
 
 ## 已验阶段与原件索引
-R115／2026-11-05：[稳态打包／目录借用／局部集合计划](R115-STEADY-PACK-PLAN.md)首批A／B／C已集成、B2补充待集中；[approval-r1](../tmp/r115-steady-pack-20261105/approval-r1.json)锁13路径／15CPU父、唯一GPU45像素及两对normal＋原r0后五暖态，保旧logical准入／摘要字节／失败旧根，不预填通过或收益。
+
+R115／2026-11-05：[限定验收](ACCEPTANCE-R115-STEADY-PACK.md)／[组合计划](R115-STEADY-PACK-PLAN.md)，actual69cf构建／最终正常已验；CPU16父38子为分源整父并集，GPU实际cd500一父45像素按未改字节／pack层携证。正常合计FPS+41.2625%，fresh与两五暖态所有正负结果及cd500中间结果保留；Private／WS仅自然点，D041保持，后续继续加载／内存与编辑等待。
 R114／2026-11-05：[Schedule终态计量复用限定验收](ACCEPTANCE-R114-SCHEDULE-MEMORY-REUSE.md)，actual711e四父十五子19PASS／build／两图通过；有限接纳终态等价与补五轮client中位-5.604%，保原两对编辑稍长与正常FPS／内存不稳定。[根汇总](../tmp/r114-edit-meter-20261105/verification-summary-r0.json)／[暖态结果](../tmp/r114-edit-meter-20261105/focused-comparison-r1.json)分层，[已封计划](R114-SCHEDULE-MEMORY-REUSE-PLAN.md)保持，整体目标继续。
 R113／2026-11-05：[PRE2首写分离限定验收](ACCEPTANCE-R113-PRE2-COW.md)，actual0dea；十父五子15PASS、仅app FIFO race一父、R101三图通过。有限接纳隔离与采样分配减少；正常FPS合并+0.789%、Private／WS与编辑没有稳定整体收益，继续真实热点／等待。[计划](R113-PRE2-COW-PLAN.md)／[根汇总](../tmp/r113-pre2-cow-20261105/verification-summary-r0.json)保来源和边界，R112历史不变。
 R112／2026-11-05：[PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)，actualf1；九父二十四子33PASS含Weather入口补路径定向复验，两GPU父首跑四PNG。两对正常FPS合并+10.03%、Private均降，WS／加载／编辑方向不同，作者等待保留；[根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)分层，[计划](R112-PRE2-STREAM-PLAN.md)／[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保完整范围，整体性能／黑面目标继续。
