@@ -29,16 +29,18 @@ func r101GPUScene(t *testing.T) (v3.InitialScene, *v3.R16TestRuntime) {
 		}
 	}
 	for i, unshaded := range []string{"", "Unshaded,"} {
+		// 通用节点位移使用常量单键轨道；显式SEQS使键进入编译窗，保原几何偏移和像素期望。
 		body := fmt.Sprintf(`Version {FormatVersion 800,}
+Sequences 1 {Anim "Stand" {Interval {0,10000},}}
 Textures 1 {Bitmap {Image "r101-white.blp",}}
 Materials 1 {Material {Layer {FilterMode None, TwoSided, %s static TextureID 0, static Alpha 1,}}}
 RibbonEmitter "R101-ribbon" {
- ObjectId 0, static Translation {-20,0,0},
+ ObjectId 0, Translation 1 {DontInterp, 0:{-20,0,0},}
  static HeightAbove 6, static HeightBelow 6, static Alpha 1, static Color {1,1,1},
  LifeSpan 20, EmissionRate 4, Rows 1, Columns 1, static TextureSlot 0, MaterialID 0, Gravity 0,
 }
 ParticleEmitter2 "R101-pre2" {
- ObjectId 1, static Translation {4,0,0}, %s ModelSpace, Blend, Head,
+ ObjectId 1, Translation 1 {DontInterp, 0:{4,0,0},} %s ModelSpace, Blend, Head,
  static Speed 0, static Variation 0, static Latitude 0, static Gravity 0,
  LifeSpan 10, static EmissionRate 16, static Width 0, static Length 0,
  Rows 1, Columns 1, TailLength 0, Time 0.5,
