@@ -9,6 +9,14 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R109 普通DOO通用声明盒边界
+
+[R109合同](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)只补Game普通doodad／destructible自身GEOS／PRE2／RIBB的raw MODL声明门，保原signed有效scale／原点／0.1短正跨度修正／f32落点与严格2D再六面规则；原GEOS实际AABB晚裁剪仍随后执行。两种范围不同而不能互代，不新增全部视锥剔除，不归一反号或硬编码Type／slot／路径；无头及非普通来源保原域。
+
+声明头／普通来源位在同源、共享定义、canonical、CP及冷暖／热构造中完整保真，成功view冻八角XY外扩256／六面，坏绑定仍失败且旧包不变。只筛自身绘制输出，不扩派生／flattened LIGHT／GroundSplats／clock／模拟／懒载／停tick；ShadowOnly原主draw门、正常材质／顺序及R107 arena／GPU页所有权保持。
+
+真D041原七float首Radius，其正序声明沿当前冻结视图应保留，黑覆盖可继续存在；通用接回不承担消黑或原机最终列表成员证明。原图／Dalaran两实际图核正常对象与FX无明显误剔，CPU槽／角值不充像素。Windows内存目标未完成，不作净省／性能承诺；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R106 地形局部灯首查询格边界
 
 [R106合同](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅让chunk族在同一1024格内复用首个真实chunk的原XYZ排名：XZY取X／Z，按`floor(f32(f32(512+axis)*0.0009765625))`与两轴uint16完整键定位；保起始角点采样、原choose、4096灯与各域八槽／DNC额度。同格共享max额度前缀，Terrain／Unit仍独立截取；逐chunk行／追加顺序和旧flight不改，地表／shade／blight／崖坡／水／静动态贴地图沿原chunk入口消费。

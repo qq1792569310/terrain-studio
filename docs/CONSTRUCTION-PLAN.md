@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R107 PRE2整帧存储限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)已由根接纳为每pose分配／Token吞吐改进；窗口总分配／GC与Windows Private／WS／HeapSys增加，不称总体内存下降。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，正式actualsource6d9dfced4371090c56538e6ff91ba351a8c6ac02／22,626,816B／ready及exit0／两来源守卫true，FW7bcb／libs14ec固定；PID323428及base保留，原图6146摆放／error空／播放中／一新PNG／Save0。后维护SHA不替EXE。 |
-| 阶段 | 七Go＋两计划docs第一检查点已完成集中限定验收：六CPU父14子20PASS、既有R101三图GPU首过，根亲看GPU及正式图并对照before0f整体无明显恶化。每pose分配-4.54%、TokenHz+6.92%不是FPS；其余正负指标见报告。 |
-| 基线提交 | baseline实际d6f6cb7e74891b23b4904db73411e2d009134863；本批基线78dbb85产品与d6同源已核，candidate profile／CPU／GPU／正式实际均6d9dfce。各一次10s及四动作，不由后维护提交回填来源；R108仍未接纳。 |
-| 允许的未提交改动 | C仅新ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md与本表顶部／索引两docs，独立中文限定验收提交；已封计划／IFC／D-01／产品／旧验收／用户分析不改，config.json／原??nul／旧WT／六处残留保持。R109准备不入本提交。 |
-| 本批白名单 | docs/ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md、docs/CONSTRUCTION-PLAN.md；无新增Go／shader／API／额度／原机工作。 |
-| 下一步 | R109独立接回普通DOO通用声明盒，修正真D041正序数据及合法shadow夹具，按通用自身GEOS／P2／RIBB能力验收；正确D041应留，不设消黑门。新基线与写集由根另授，不在本维护扩实现。 |
-| 禁做项 | C不Go／格式／测试／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；根round128MiB／owner16MiB，原图只读Save0。未跑race／整仓／性能大矩阵／Redo／新保存冷开或原机像素。 |
-| 待证假设 | 自然内存同阶段观测仍非净省：Private+21.43%／WS+13.33%／HeapSys+14.99%，活跃堆下降不能掩盖增长；窗口总分配+1.07%／GC21→22。begin15→172ms为单样本，四步总1921→1906ms不证明广泛编辑无退化；D041黑面仍在。 |
-| 最近验证 | [根汇总](../tmp/r107-pre2-storage-20261104/verification-summary-r0.json)／[对照](../tmp/r107-pre2-storage-20261104/comparison-r0.json)保六CPU父、原R101三图、正式一PNG及单窗口／四动作来源；[两旧PID及五GoWork](../tmp/r107-pre2-storage-20261104/candidate-owned-cleanup-r0.json)已清，[两已合WT](../tmp/r107-pre2-storage-20261104/merged-worktree-cleanup-r0.json)已归档移除，本维护WT待合后清。 |
+| 轮次 | [R109普通DOO通用声明盒计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定，A／B／C整批实施、集中验收待办；按用户要求独立接回通用声明能力，正确D041必须保留，不设消黑门，已有GEOS实际盒晚裁剪仍在。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual6d9dfced4371090c56538e6ff91ba351a8c6ac02／22,626,816B／PID323428／6146摆放／error空／播放中／Save0及base保留；R107已验来源不改挂R109草稿或后维护HEAD，新源成功后根再退旧者。 |
+| 阶段 | 根已批准A4／B9／C4共17Go加四docs完整21件；三lane整批实施，集中CPU／实际图未运行。复用f162通用差异并更正真D041和合法shadow输入，保R107七Go、arena所有权与全部原预算／失败边界。 |
+| 基线提交 | e5b4af85d209640b032a7754af9f00b8b0e0d5d7，[入账](../tmp/r109-doodad-generic-20261104/intake-r0.json)核其产品同已验6d；候选f162仅作差异来源，不整文件覆盖本基线，不复活R108消黑推断或回写旧失败原件。 |
+| 允许的未提交改动 | C仅sceneimport四Go及R109计划／施工表／IFC／D-01四docs，完整实现后一起保存中文待验检查点；不编译／测试／产品。历史R107／R108计划／验收／Review、用户ANALYSIS／外部11／config.json／原??nul／旧WT／六处残留不动。 |
+| 本批白名单 | 已审完整21件=A4Go、B9Go、C4Go及四docs，精确见[R109写集](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)。C app产品为0，R30仅旧LITE断言维护，不放宽报价／SourceKey／版本／共享门。 |
+| 下一步 | 三lane完整源提交后根串行集成，集中原七完整CPU父／三包、原刷刷刷同机位与Dalaran午夜各一新PNG／完整receipt／Save0；不新GPU／性能台架，通用声明／正常地标／FX无明显误剔为门，D041应留。 |
+| 禁做项 | C仅受改四Go一次完整22／off格式与actualenv；不编译／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；根128MiB／owner16MiB，原图只读。无race／整仓／新GPU／大矩阵／性能／新增编辑保存冷开，不扩列表空间索引／停tick。 |
+| 待证假设 | R109通用MODL与实际GEOS／FX范围差异由独立非D041输入证门；真D041正序TTTT／六面过是已冻数据回归，不证明原机最终成员或黑面定因。Windows内存目标仍未完成，R107每pose改进不掩盖Private／WS／HeapSys增长，R109不作净省承诺。 |
+| 最近验证 | [R107限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)保六CPU父／三GPU图／正式一PNG及单样本性能与内存边界；R109仅[入账](../tmp/r109-doodad-generic-20261104/intake-r0.json)与[A定案](../tmp/r109-doodad-generic-20261104/lanes/a-decision-r0.md)／[C草稿](../tmp/r109-doodad-generic-20261104/lanes/c-plan-draft-r0.md)，整批实施中，无本轮集中CPU或实际图通过，D041黑覆盖仍在。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R109／2026-11-04：[通用声明盒独立接回计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定整批实施，基线e5b4／产品6d；锁17Go／七完整CPU父／两真实PNG，无新GPU／性能。真D041正序应留且不设消黑门，现GEOS晚裁剪和R107 arena边界保持；集中待验，不写通过。
 
 R107／2026-11-04：[PRE2整帧存储限定验收](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)，实际6d六CPU父14子20PASS、原R101三图GPU及正式一PNG首过。d6→6d单窗口每pose分配-4.54%／TokenHz+6.92%（非FPS），但窗口总分配+1.07%／GC21→22、Private+21.43%／WS+13.33%／HeapSys+14.99%；不称总体内存下降或广泛编辑无退化，D041仍在，整体目标继续。[历史计划](R107-PRE2-FRAME-STORAGE-PLAN.md)冻结。
 
