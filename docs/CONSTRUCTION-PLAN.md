@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R99 动态UBR局部受光一致性限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)形成第二检查点；CPU／单GPU父／正式构建与原图均首轮通过，无失败／修复／重跑。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 轮次 | [R100 D041事实入账与需求纠错](R100-D041-EVIDENCE-INTAKE.md)仅说明性维护；新球来源／KKWE尾段与真实普通提交链已入账，08的Pick链普通render解释撤回。黑覆盖未修，渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
 | 版本 | 0.17.52，actualsource899401bbb34e0b72f6d1e79b642acf5fc4f05934，readytrue／exit0／22595584B，两来源守卫true；FW7bcb／libs14ec固定。正式PID326156及base保留，6146摆放／sample12>11／error空／paused=false／一PNG根亲看／Save0；维护HEAD不替代EXE。 |
-| 阶段 | 仅GroundSplatUber以各自实际覆盖中心按同一公式归chunk，接现Terrain灯；mesh/hash／Atlas／+1／一run／顺序／页及R97 rank／前缀保持，不承同矩形跨chunk必同灯。SPL／FPT含水上不扩，GPU静／动态UBR灰转绿与SPL灰负控已过；C14仍未闭。 |
-| 基线提交 | 计划b7cb6c1＋B四Go c1ad02bd合899401bbb34e0b72f6d1e79b642acf5fc4f05934；CPU／GPU／产品／原图actual均899401，无窄修或重跑。旧R98等来源及报告冻结，不改挂后续维护。 |
-| 允许的未提交改动 | 当前第二检查点仅新R99验收报告及本表顶部／索引两文档；计划／接口／D-01／旧报告／gold冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
-| 本批白名单 | 原八件完整实现已合／限定验收，当前只两说明文档。旧r97 helper仅增splats与nil-water条件，旧有水strict门源级保持，R97／R98 GPU父未重跑；无producer／API／shader／ABI／FW／版本变化。 |
-| 下一步 | 继续具体渲染错误与可见覆盖，性能仅穿插；D041原异步请求待事实，不作独立工作前置。DNC只保独立源审结论与R89b已验太阳，不据未闭mode1补通用变换或另开native请求。 |
-| 禁做项 | 当前不Go／产品／额外采样；不改计划／接口／D-01／旧报告／gold／SPL／FPT水上政策／版本／GC／pins，不新建渲染或验收框架。未race／全仓／大R5 GPU／性能／新增保存矩阵。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动。 |
-| 待证假设 | 本批是V3静／动态一致性政策，不冒C14原机逐记录灯／SPL受光已闭；GPU负控不代水上FPT实际，普通图不代原机像素。A[独立DNC源审](../tmp/r99-dynamic-uber-light-20261104/lanes/a-dnc-review-r0/source-conclusion-r0.md)撤回必须补父平移前提、87DCE0正文仍缺，不授产品；M39／modelFog／D041保持原边界。 |
-| 最近验证 | actual899401：CPU三完整父两子＝5PASS，GPU唯一父1PASS，均首轮exit0／0fail／skip；同host两120×64新capture静／动态UBR64灰→64/191/64绿、SPL仍灰，正式原图6146／一PNG／Save0，共三PNG根亲看。四新GoWork一次NoForce全清，三完成wt已归档移除；旧300620/base已退，新326156/base保留。 |
+| 阶段 | MODL／SEQS与KKWE5AF330／566480新静态事实按层采纳；368E30→184EE0→139190→1375C0及部件可见byte已有正文。旧V3冻结原点在相机内不代native帧，当前没有已证可安全授写集的产品差异。 |
+| 基线提交 | 本轮只读／维护基线e0db5334214f1e4803814f05c6bd627beff76be5；实际EXE仍R99的899401。R99及更早已验来源冻结，维护HEAD不改挂构建／验证。 |
+| 允许的未提交改动 | 仅新R100事实入账、现行D041需求及本表顶部／源审索引三文档；接口／D-01／旧计划／验收／gold冻结。原??nul、暂停旧wt与旧6处GoWork拒绝残留保持。 |
+| 本批白名单 | docs/R100-D041-EVIDENCE-INTAKE.md、docs/D041-NATIVE-VISIBILITY-REQUEST.md、docs/CONSTRUCTION-PLAN.md；只入账与缩减原需求，无产品／API／shader／ABI／FW／版本变化。 |
+| 下一步 | 继续具体渲染错误与可见覆盖；D041仅保[原参考帧实际提交边界](D041-NATIVE-VISIBILITY-REQUEST.md)，不新增动态抓取或原生整树调研，不作独立工作前置。DNC维持R89b，性能仅穿插。 |
+| 禁做项 | 不Go／format／测试／新frame／build／产品／HTTP／GPU矩阵，不改接口／D-01／旧报告／gold／版本／GC／pins，不造cull或取证框架。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动。 |
+| 待证假设 | 只留同D041参考帧实例／节点、实际部件可见byte与是否进入真实提交路径；entry+4／field5 reader不闭writer或scale烘焙，ctor负结果不升恒0，不默认maxScale。MODL／SEQS来源、139190正文与566480尾段不再列缺；C14／M39／modelFog及[独立DNC源审](../tmp/r99-dynamic-uber-light-20261104/lanes/a-dnc-review-r0/source-conclusion-r0.md)边界保持。 |
+| 最近验证 | R100仅A/B/C源审、旧冻结输入离线算术及三文档静态核对，无新运行证据。A/B只读WT已归档移除，C维护WT待根合后处理；[R99限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)仍按actual899401沿用，不冒本轮复验。 |
 
 ## 本次维护更正记录
 
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R100／2026-11-04：[D041事实入账与需求纠错](R100-D041-EVIDENCE-INTAKE.md)，采纳用户静态球来源／KKWE分支尾段，撤回Pick链普通render解释；A最终补真实139190入队／部件可见byte，C区分真实声明和旧World／相机来源。[原需求](D041-NATIVE-VISIBILITY-REQUEST.md)仅保原参考帧实际提交边界；无产品或新Go／frame／build，D041未修。
 
 R99／0.17.52：[动态UBR局部受光一致性限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)，CPU／GPU／产品／正式actual899401均首轮通过：三CPU父两子5PASS，唯一GPU父1PASS，三ROI off/on两新帧承静／动态UBR与SPL负控，另正式一图／Save0；[计划](R99-DYNAMIC-UBER-LIGHT-PLAN.md)。C14未闭，SPL／FPT含水上不扩；DNC仅源审、不授代码。
 
