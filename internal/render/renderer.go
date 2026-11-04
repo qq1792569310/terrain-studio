@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 	"sync"
+	"time"
 
 	"kaijuengine.com/rendering"
 	"kaijuengine.com/rendering/gpu_types"
@@ -59,18 +60,22 @@ type Renderer struct {
 	nextGeometry, token uint64
 	mu                  sync.Mutex
 	status              Status
-	lastSubmission      uint64
-	progress            map[uint64]*frameProgress
-	captures            map[string]*captureEntry
-	captureSeen         map[string]bool
-	requestOrder        []string
-	closed              bool
-	pendingRetire       []rendering.SceneResourceRef
-	suspended           bool
-	modelState          ModelState
-	modelFrame          *classicFrame
-	modelSnapshots      *modelSnapshotCache
-	lastSampleSerial    uint64
+	// 单调时钟与固定累计基数只在mu内更新，查询不推进采样。
+	presentSampleAt   time.Time
+	presentSampleBase uint64
+	lastPresentAt     time.Time
+	lastSubmission    uint64
+	progress          map[uint64]*frameProgress
+	captures          map[string]*captureEntry
+	captureSeen       map[string]bool
+	requestOrder      []string
+	closed            bool
+	pendingRetire     []rendering.SceneResourceRef
+	suspended         bool
+	modelState        ModelState
+	modelFrame        *classicFrame
+	modelSnapshots    *modelSnapshotCache
+	lastSampleSerial  uint64
 	// mu保护请求接受边界；正在进行的Sample不能在接受请求后冒作新Sample。
 	sampleBoundary uint64
 	modelPages     []*modelPacketPage
@@ -827,6 +832,8 @@ func (r *Renderer) SetSuspended(value bool) error {
 	r.dropModelFrame()
 	r.status.Suspended = value
 	r.status.PresentationPending = false
+	r.status.RenderFPS = 0
+	r.presentSampleAt = time.Time{}
 	r.status.LastPresented = nil
 	for token := range r.progress {
 		r.failFrameLocked(token, "suspended", 0, fmt.Errorf("视口暂停，原冻结帧不再作为恢复后的呈现证据"), false)
@@ -876,6 +883,8 @@ func (r *Renderer) setPresentationPending(value bool) {
 	defer r.mu.Unlock()
 	if value {
 		r.dropModelFrame()
+		r.status.RenderFPS = 0
+		r.presentSampleAt = time.Time{}
 	}
 	if value && !r.status.PresentationPending {
 		r.status.LastPresented = nil
@@ -904,6 +913,10 @@ func (r *Renderer) statusSnapshot(includeUnsupported bool) Status {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s := r.status
+	// 空闲无回调也会过期；只清返回副本，累计与窗口不受查询频率影响。
+	if s.DocID == "" || s.Closed || s.Suspended || s.PresentationPending || r.lastPresentAt.IsZero() || time.Since(r.lastPresentAt) > time.Second {
+		s.RenderFPS = 0
+	}
 	if s.LastPresented != nil {
 		v := *s.LastPresented
 		s.LastPresented = &v
