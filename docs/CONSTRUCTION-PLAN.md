@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R106限定验收](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已通过CPU、候选实际图接纳与正式原图正常呈现。仅chunk族1024格首查询复用，非完整原生灯collector；渲染错误与覆盖优先，整体目标继续。 |
-| 版本 | 0.17.52，actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af，readytrue／exit0／22615040B、两来源守卫true，FW7bcb／libs14ec固定。正式PID331044／base保留，6146摆放／sample10>9／error空／paused=false／Save0，正式图根亲看；维护HEAD不替代EXE。 |
-| 阶段 | cells替换chunk排名cache，words／rows仍逐chunk，choose／八槽／DNC／模型FX锚不改。Dalaran同机位突兀青绿矩形消失、树灯周围更自然且无明显恶化，根已接纳；不冒原机同像素或D041修复。 |
-| 基线提交 | B完整三Go fa508be＋四文档14cd5ef合为0f692e2；CPU为c7aa＋fa三Go overlay，候选为c7aa＋fa产品overlay，未在0f直接重跑。源审确认正式产品Go等同候选；R104／R105原证保源。 |
-| 允许的未提交改动 | 本次仅新R106验收报告＋施工表顶部／索引两docs；计划主体／IFC／D-01／历史报告／gold及产品冻结，用户ANALYSIS文件保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | docs/ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md、docs/CONSTRUCTION-PLAN.md，仅限定验收维护，不Go／运行／清理或重建EXE。 |
-| 下一步 | 按具名可见差异继续渲染错误／覆盖，D041不作全局前置。R104既有profile中的PRE2几何重复分配可作后续穿插候选，本批不扩实现／性能矩阵。 |
-| 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，旧6残留／暂停wt／nul保持；不跑race／整仓／性能／存盘冷开／旧大GPU矩阵。 |
-| 待证假设 | 1024格边仍可换灯，原生全共享collector／完整首query次序与灯池stamp未完整复刻，模型／FX锚不扩。D041仍未定因，R105负结果保持独立；无性能／净内存／完整编辑时延声明。 |
-| 最近验证 | [根汇总](../tmp/r106-terrain-light-cell-20261104/verification-summary-r0.json)：CPU首遍四父16子20PASS／0FAIL／0SKIP；Dalaran before／after两实际图及正式原图一PNG根亲看，全部Save0。旧正式／before／候选已停清自有base，四新GoWork与A／B新WT已清；新331044保留，本维护WT待根合后清。 |
+| 轮次 | [R108普通DOO声明盒计划](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)根已审定，A／B／C整批实施中；消费新11纠正09／10由部件门推入列的旧推断，集中CPU／正式图待办，未预填黑面消除。渲染错误与覆盖优先，整体目标继续。 |
+| 版本 | 0.17.52，最后正式actualsource0f692e2b66c874b55410f65cbac05e0fcb4b05af，readytrue／exit0／22615040B、两来源守卫true，FW7bcb／libs14ec固定。[PID331044已由根停止](../tmp/r107-pre2-storage-20261104/old-formal-stop-r0.json)，旧base尚保，当前无保活正式PID；旧R106证据不改挂，R108成功后另开formal。 |
+| 阶段 | 已审20件／七父预算，锁原始RootExtent、共同NodePose只读头getter与Object.DoodadVisibility；仅普通DOO自身GEOS／P2／RIBB按声明盒提交。不扩Derived／flatten灯／clock模拟、不硬隐藏路径或修min/max，验证未运行。 |
+| 基线提交 | R108源码基线d6f6cb7e74891b23b4904db73411e2d009134863；实际正式仍0f692。用户新11以[路径／size／mtime](../tmp/r108-doodad-visibility-20261104/evidence-intake-r0.json)绑定，不由研究HEAD独自担保；R107仅旧d6提案／baseline，不能作cull后优化收益。 |
+| 允许的未提交改动 | C仅classic_resources.go／import.go／新doodad_visibility_r108_test.go三Go及已审四docs，完整实现后一起保存待验检查点；旧验收／计划／gold及用户ANALYSIS文件保持，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | 已审A4Go／B9Go／C3Go＋四docs＝20件，精确见[R108计划](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)；三lane严格隔离，C app产品为0，R30旧指针／单槽／版本原断言保留。 |
+| 下一步 | 完整源合齐后根集中三包七完整CPU父；原刷刷刷冻结同机位与Dalaran午夜对照各一新PNG／Save0，核黑覆盖消除及正常声明／FX不大面积误剔。不新GPU框架；R108后再以新源接PRE2优化。 |
+| 禁做项 | C仅受改三Go一次完整22／off格式及actualgoenv；不编译／CPU／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理。根128MiB／owner16MiB，旧6残留／暂停wt／nul保持；不跑race／整仓／性能／存盘冷开／旧大GPU矩阵。 |
+| 待证假设 | 新11声明盒前置门已具静态链，当前Far30000四比较TTFT而非只看跨度；R108实际实现／图像未验。KKWE共享公式不冒新动态现场；无头保旧域、不复刻停tick／撤灯／全列表，R105水后置负结果保独立。 |
+| 最近验证 | [R106汇总](../tmp/r106-terrain-light-cell-20261104/verification-summary-r0.json)保来源；R108仅[A最终设计](../tmp/r108-doodad-visibility-20261104/lanes/a-native-design-r1.md)、[C输入追加](../tmp/r108-doodad-visibility-20261104/lanes/c-input-review-r1.md)及[B方案](../tmp/r108-doodad-visibility-20261104/lanes/b-render-proposal-r1.md)，无本轮CPU／build／实际PNG通过。331044已停、旧base尚保；R107 baseline322108及其base／GoWork／两WT已清，当前无formal。 |
 
 ## 本次维护更正记录
 
