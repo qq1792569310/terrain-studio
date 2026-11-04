@@ -388,3 +388,19 @@ func ShoreModelWorld(position [3]float32, zRotation float32) ([16]float32, error
 	}
 	return [16]float32(classicMatrix16(world)), nil
 }
+
+// RepositionShoreModelWorld只重定位由同一不变旋转生成的岸浪WORLD，其余槽保持原位型。
+// 旋转分支的三个平移乘积及前两次和均为正零，末次加法仍将负零位置变为正零。
+func RepositionShoreModelWorld(world [16]float32, position [3]float32, zRotation float32) ([16]float32, error) {
+	if !nativeNodeFinite(position[:]...) || !p2finite(zRotation) {
+		return [16]float32{}, p2err("岸浪模型WORLD输入非有限")
+	}
+	if math.Abs(float64(zRotation)) >= float64(math.Float32frombits(0x34800000)) {
+		for i, value := range position {
+			world[12+i] = p2ieeeStore(float64(0) + float64(value))
+		}
+	} else {
+		world[12], world[13], world[14] = position[0], position[1], position[2]
+	}
+	return world, nil
+}

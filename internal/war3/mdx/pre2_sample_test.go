@@ -231,4 +231,84 @@ func TestR13PRE2SharedTransformAndShoreWorldNativeLeaf(t *testing.T) {
 			t.Fatal("4BA8F0先FST(1-cos)丢失", world)
 		}
 	}
+	checkWorldBits := func(t *testing.T, got, want [16]float32) {
+		t.Helper()
+		for i := range got {
+			if math.Float32bits(got[i]) != math.Float32bits(want[i]) {
+				t.Fatalf("岸浪WORLD第%d字不同：got=%08x want=%08x", i, math.Float32bits(got[i]), math.Float32bits(want[i]))
+			}
+		}
+	}
+	t.Run("岸浪连续重定位保旋转", func(t *testing.T) {
+		angle := math.Float32frombits(0x3fc90fdb)
+		world, err := ShoreModelWorld([3]float32{1, 2, 3}, angle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, position := range [][3]float32{{10, -20, 30}, {10, -20, 31.25}, {-5, 4, 31.25}} {
+			want, e := ShoreModelWorld(position, angle)
+			if e != nil {
+				t.Fatal(e)
+			}
+			world, err = RepositionShoreModelWorld(world, position, angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkWorldBits(t, world, want)
+		}
+		if allocations := testing.AllocsPerRun(10, func() {
+			world, err = RepositionShoreModelWorld(world, [3]float32{7, 8, 9}, angle)
+		}); err != nil || allocations != 0 {
+			t.Fatal("合法岸浪重定位仍分配或失败", allocations, err)
+		}
+	})
+	t.Run("岸浪重定位阈值与正负零", func(t *testing.T) {
+		negativeZero := math.Float32frombits(0x80000000)
+		position := [3]float32{negativeZero, 0, negativeZero}
+		for _, tc := range []struct {
+			angleBits, wantZeroBits uint32
+		}{{0, 0x80000000}, {0x80000000, 0x80000000}, {0x347fffff, 0x80000000}, {0x34800000, 0}, {0xb4800000, 0}} {
+			angle := math.Float32frombits(tc.angleBits)
+			world, err := ShoreModelWorld([3]float32{1, 2, 3}, angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := RepositionShoreModelWorld(world, position, angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Float32bits(got[12]) != tc.wantZeroBits || math.Float32bits(got[13]) != 0 || math.Float32bits(got[14]) != tc.wantZeroBits {
+				t.Fatal("原旋转阈值的负零平移分支改变", tc, got)
+			}
+			want, err := ShoreModelWorld(position, angle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkWorldBits(t, got, want)
+		}
+	})
+	t.Run("岸浪重定位非有限仍拒绝", func(t *testing.T) {
+		world, err := ShoreModelWorld([3]float32{1, 2, 3}, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			position [3]float32
+			angle    float32
+		}{
+			{[3]float32{float32(math.NaN()), 2, 3}, 1},
+			{[3]float32{1, float32(math.Inf(1)), 3}, 1},
+			{[3]float32{1, 2, float32(math.Inf(-1))}, 1},
+			{[3]float32{1, 2, 3}, float32(math.NaN())},
+			{[3]float32{1, 2, 3}, float32(math.Inf(1))},
+		} {
+			want, wantErr := ShoreModelWorld(tc.position, tc.angle)
+			got, gotErr := RepositionShoreModelWorld(world, tc.position, tc.angle)
+			if wantErr == nil || gotErr == nil || gotErr.Error() != wantErr.Error() {
+				t.Fatal("非有限岸浪重定位错误边界改变", tc, gotErr, wantErr)
+			}
+			checkWorldBits(t, got, want)
+			checkWorldBits(t, got, [16]float32{})
+		}
+	})
 }
