@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R110 PRE2增长／Scalar组合计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)根已审定完整七件，B／runtime_memory五Go实现已落、集中验收待办。B arena／页scratch25%余量增长＋runtime_memory删除Node第二次外层去重；保R109通用声明门和R107所有权，Windows内存目标仍未完成。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验正式actual6e2c8d19e8a6077f9227d78c7da9949092cde73c／22,650,368B。为独占本轮测量，[旧PID325984已停／Wait](../tmp/r110-memory-copy-20261104/old-formal-stop-r0.json)，base／EXE保至新源成功；当前无保活正式预览，不写旧PID仍运行。 |
-| 阶段 | 78be诊断overlay baseline已测completed／九点／Undo／Save0，不由旧6d累计heap替代；[PID327268已停／Wait](../tmp/r110-memory-copy-20261104/baseline-stop-r0.json)，base待根清。candidate／新CPU／GPU／正式图未运行；五Go完整源已集成2bc0aac7142cfccafa65528b84994dae2d2546bb并快进本WT，两docs保存第一待验检查点；五父／七件预算不变。 |
-| 基线提交 | 78becab867afcac0857c075bfcf5e4f4e50b6ce6，产品同已验6e；[本轮基线](../tmp/r110-memory-copy-20261104/frame-cost-baseline-r0.json)与[四动作](../tmp/r110-memory-copy-20261104/edit-profile-baseline-r0.json)按实际源保留，R107旧6d heap只作离线热点定位，非R110定量收益基线。 |
-| 允许的未提交改动 | 本C仅新R110-PRE2-GROWTH-SCALAR-PLAN.md及施工表顶部／索引两docs，以2bc完整五Go为父源保存中文待验检查点，不Go或修改产品。B三Go／runtime_memory两Go均已完成；IFC／D-01／R107／R109历史／用户分析／config.json／原??nul／旧WT／六处残留不动。 |
-| 本批白名单 | 计划C两docs；B已冻pre2_geometry.go／pre2_material.go／新pre2_growth_r110_test.go三Go；runtime_memory锁scalar_runtime.go与既有frame_publication_r86as_test.go两Go，共七件。无A产品／公共API／FW／IFC／D-01变更，不自行造测试名或扩写集。 |
-| 下一步 | 根集中render三父＋app两父共五完整CPU、既有R101三图GPU、candidate一次同机位10s＋四动作九点Undo／Save0及同阶段自然Heap／Windows、新正式原图一PNG，不新台架／Redo／大矩阵。 |
-| 禁做项 | C当前不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／清理；root256MiB含运行私有base／并存副本，owner16MiB，沿22seed／off新槽。旧六处残留／暂停WT／nul／原图保护保持，不做新保存冷开／race／整仓／GC策略。 |
-| 待证假设 | 余量增长仅一次选实际cap并核完整峰值，预算失败不二次退精确；保所有原len／算术／packing／FW／lease／drop。Node visitor内部去重且Scalar／Node强身份不相交，仍进同terrainMemoryBytes溢出sum；根／visitor／rootCount／workspace／seen预分配不改，不缓存／浅拷贝WarmClone。实际retained可能增加，不预报Private／WS／RSS净省，TokenHz非FPS。 |
-| 最近验证 | [78be基线计划](../tmp/r110-memory-copy-20261104/baseline-plan-r0.json)／[frame-cost](../tmp/r110-memory-copy-20261104/frame-cost-baseline-r0.json)与四动作已完成；[B r1方案](../tmp/r110-memory-copy-20261104/lanes/b-proposal-r1.md)／[runtime源审](../tmp/r110-memory-copy-20261104/lanes/runtime-review-r0.md)及[Scalar小定案](../tmp/r110-memory-copy-20261104/lanes/scalar-proposal-r0.md)仅源码证边界；完整五Go已落2bc并经根源审，两个产品WT已合即清；本轮CPU／GPU／candidate／新正式无通过。[R109已验](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)与其预算偏差保持，黑面未修。 |
+| 轮次 | [R110 PRE2增长／Scalar限定验收](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)已由根接纳为分配／自然内存优化；两组编辑总等待方向相反、stamp均较慢，不称广泛编辑无退化或长期净省。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actual601b09f029e6c86707a3cdad373165441219f326／22,652,416B／ready及exit0／两来源守卫true；原图PID330412／6146摆放／播放中／error空／一新PNG／Save0及base保留，后维护HEAD不替EXE。 |
+| 阶段 | 五Go＋两计划docs完整源601b已完成限定验收：两包五CPU父23子28PASS、原R101三图GPU均首过，根亲看三图及正式一图；保R107所有权／R109声明门，不改作者事务或WarmClone，D041黑面仍在。 |
+| 基线提交 | baseline实际78becab，candidate／CPU／GPU／正式实际601b；各一次同输入约10s。TotalAlloc-19.17%／每pose-23.81%／GC20→17／TokenHz+5.15%（非FPS），Windows Private-3.58%／WS-4.46%及自然Heap正负字段按原件，不用旧6d累计heap作收益。 |
+| 允许的未提交改动 | 本C仅新ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md及施工表顶部／索引两docs，独立中文验收提交；历史计划／IFC／D-01／产品／R107／R109报告／用户分析／config.json／原??nul／旧WT／六处残留不动。 |
+| 本批白名单 | docs/ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md、docs/CONSTRUCTION-PLAN.md；不新Go／工具／运行或补验证。 |
+| 下一步 | 按真实热点继续组合降低加载／渲染内存与复制开销，后继优先审FW几何副本和资源执行热点，另行定案；不直接浅拷贝WarmClone，不以无证隐藏／深度修改抹黑面差异，整体目标保持进行中。 |
+| 禁做项 | C不Go／格式／CPU／构建／产品／HTTP／config访问／hash／原PE／原机／派生／自行清理；沿256MiB含运行base／owner16MiB预算、22seed／off。无race／整仓／大矩阵／Redo／新保存冷开／GC策略，原图只读Save0。 |
+| 待证假设 | 含采样四步总1656→1749ms、追加无采样1640→1594ms；stamp656→719／687→735ms均较慢，不能称stamp无退化、p95或全域编辑已证。附加stamp有效Queued／Apply阶段见原件，NoOp哨兵派生负值不作时延；自然内存仅同阶段单点，长期／总体目标未完成。 |
+| 最近验证 | [根汇总](../tmp/r110-memory-copy-20261104/verification-summary-r0.json)／[性能](../tmp/r110-memory-copy-20261104/comparison-r0.json)／[两组编辑](../tmp/r110-memory-copy-20261104/edit-coverage-r1.json)与[阶段更正](../tmp/r110-memory-copy-20261104/edit-phase-scope-r1.json)保全部结果；诊断／复测四PID及旧325984已退，[先清两base](../tmp/r110-memory-copy-20261104/profile-base-cleanup-r0.json)、[后清三base／八GoWork](../tmp/r110-memory-copy-20261104/owned-cleanup-r0.json)，三已合WT已清，本维护待合后清，旧六处残留不动。 |
 
 ## 本次维护更正记录
 
@@ -114,7 +114,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R110／2026-11-04：[PRE2增长／Scalar计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)完整七件已审，五Go已集成2bc0aac，78be baseline已完成／九点Undo；CPU／GPU／candidate及新正式待验，B三Go／runtime_memory两Go＋两docs共七件，render三父／app两父共五完整CPU已锁。不二次预算回退、不删Node根或改WarmClone，余量可能增retained，未预报总体内存／FPS收益。
+R110／2026-11-04：[PRE2增长／Scalar限定验收](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)，actual601b五CPU父23子28PASS及既有R101三图／正式一PNG首过；78be→601b单窗口总分配-19.17%／每pose-23.81%、自然Private-3.58%／WS-4.46%。两组编辑总等待方向相反、stamp均较慢，NoOp哨兵不作时延，不冒广泛无退化／长期净省；[计划](R110-PRE2-GROWTH-SCALAR-PLAN.md)冻结，整体目标继续。
 
 R109／2026-11-04：[通用声明盒限定验收](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)，CPU按完整父去重七父36子43PASS（原六父08d／新C父6e复验），正式actual6e及原图／Dalaran两PNG通过，无明显误剔；正确D041保留、黑面仍在。SLK路径编码首失败与超128MiB临时预算偏差均保原件，不冒首遍全绿、全程预算合规或内存净省；[计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)冻结，整体目标继续。
 
