@@ -11,14 +11,16 @@ import (
 
 // 共同定义借已解析的源及冷编译节点；不持实例时钟或可写历史。
 type NodePoseDefinition struct {
-	info       NodePoseDefinitionInfo
-	nodes      []classicNode
-	order      []int
-	needed     []bool
-	bindings   []nodeHintBinding
-	sequences  []ClassicSequenceInfo
-	globals    []uint32
-	staticBody bool
+	info          NodePoseDefinitionInfo
+	nodes         []classicNode
+	order         []int
+	needed        []bool
+	bindings      []nodeHintBinding
+	sequences     []ClassicSequenceInfo
+	globals       []uint32
+	staticBody    bool
+	hasRootExtent bool
+	rootExtent    ModelExtent
 }
 
 type NodePoseDefinitionInfo struct {
@@ -111,6 +113,14 @@ func (d *NodePoseDefinition) Info() NodePoseDefinitionInfo {
 	return d.info
 }
 
+// RootExtent 按值返回同次源解析的 MODL 声明盒，不向缓存借用者暴露可写正文。
+func (d *NodePoseDefinition) RootExtent() (ModelExtent, bool) {
+	if d == nil {
+		return ModelExtent{}, false
+	}
+	return d.rootExtent, d.hasRootExtent
+}
+
 func compileNodePoseDefinition(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle bool, dncRootSet ...[]uint32) (*NodePoseDefinition, error) {
 	dnc := len(dncRootSet) != 0
 	var dncRoots []uint32
@@ -158,6 +168,9 @@ func compileGameNodePoseDefinition(m *Model, source ClassicDefinitionKey, option
 
 func compileNodePoseRoots(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, sequences []ClassicSequenceInfo, globals []uint32, nodes []classicNode, handle, dnc bool, dncRoots, attachmentRoots, premRoots, lightRoots, eventRoots []uint32) (*NodePoseDefinition, error) {
 	d := &NodePoseDefinition{sequences: sequences, globals: globals, needed: make([]bool, len(m.Nodes)), bindings: make([]nodeHintBinding, len(m.Nodes))}
+	if m.RootExtent != nil {
+		d.hasRootExtent, d.rootExtent = true, *m.RootExtent
+	}
 	d.info = NodePoseDefinitionInfo{SourceSHA: source, Format: options.Format, Target: options.Target, VisualNodeCount: uint32(len(m.Nodes))}
 	h := sha256.New()
 	h.Write([]byte("classic-game-node-hint-bone-help-three-left-v3"))
