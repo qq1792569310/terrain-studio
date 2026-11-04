@@ -102,12 +102,18 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 |---|---|
 | 地形作者 | 含Noise的五height水／邻水约束、deep／shallow、普通cliff五算子与完整水尾、texture／干陆荒芜、native／composite坡道 |
 | 地形显示与材质 | 真实作者表／可达材质／合法append、局部BuiltPalette与延迟维护；普通地面／水岸浪／cliff／荒芜和特殊地形直接派生 |
-| 模型与宿主 | 合格经典动态网格、真实单位／地上item只读目录与队色三绑定、PRE2／RIBB共同消费者、局部World／实例时钟及暖恢复、后台加载和有身份的新帧 |
+| 模型与宿主 | 合格经典动态网格、真实单位／地上item只读目录与队色三绑定、PRE2／PREM／RIBB、真实附件树与可视事件、局部World／实例时钟及暖恢复、后台加载和有身份的新帧 |
+| 环境与显示 | 地图天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光、单位／物品／建筑type0影子；限定范围见[施工表](docs/CONSTRUCTION-PLAN.md#尚未完成的路线) |
+| 性能度量 | [R111](docs/ACCEPTANCE-R111-RENDER-FPS.md)真实成功Present累计／FPS及GUI实时显示已验；正常FPS与Token／pose分列，候选落实情况见[性能对照](docs/CONSTRUCTION-PLAN.md#性能候选与现有实现对照) |
 | 编辑与保存 | 单一队列、CAS／memo／原序历史、特殊尾sticky canonical、真实写集／独立审计和同EXE新PID |
 
-此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围现由R74设计，Legacy及其它factory不随之放宽。
+此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围已按[R74限定验收](docs/ACCEPTANCE-0.17.48.md)完成，Legacy及其它factory不随之放宽。
 
-单位／物品只读导入、局部地形World及暖Save冷建已按R75限定通过，不等于新增其编辑操作；复杂图目录与受控item绘制各保证据范围。Game骨0GEOS已按R76明确WORLD政策限定通过，不伪造Bone或清HANIM，受控源不冒原DotA漏例修复；预置死亡仍按源核，三条YTlb是无Death的LOSBlocker，[既有纠错](docs/ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)保持，完整死亡状态机非门槛。PREM、真实附件／可视事件、一般局部灯及type0对象影子仍未实现，附件先审合同／范围；不把精细余证作整体绘制前置，已有PRE2／RIBB、天气／雾／DNC不重报整类缺失。桥面承载／自动日时另域，声音／导航／全脚本模拟非视觉预览必修；完整渲染未完成、KKWE未启动。
+单位／物品只读导入、局部地形World及暖Save冷建已按R75限定通过，不等于新增其编辑操作；复杂图目录与受控item绘制各保证据范围。Game骨0GEOS已按R76明确WORLD政策限定通过，不伪造Bone或清HANIM，受控源不冒原DotA漏例修复；预置死亡仍按源核，三条YTlb是无Death的LOSBlocker，[既有纠错](docs/ACCEPTANCE-0.17.49.md#2026-10-31事实更正三条ytlb来源)保持，完整死亡状态机非门槛。
+
+真实附件树已由[0.17.51](docs/ACCEPTANCE-0.17.51.md)限定验收，SPN附件、PREM自身GEOS／PRE2／RIBB／附件／嵌套PREM／LITE分别见[R92e](docs/ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)与[R95](docs/ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)；局部灯、可视事件与type0对象影子按[当前能力边界](docs/CONSTRUCTION-PLAN.md#尚未完成的路线)保已有消费者，不再列为整类缺失。
+
+剩余包括D041黑色遮挡、桥面承载、未覆盖factory／效果组合及整体视觉收口；PREM视觉callback与多层SPN仍按具体来源另核。自动脚本／日时producer与运行形变另域，声音／导航／全脚本模拟非视觉预览必修；完整渲染未完成、KKWE未启动。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 

@@ -61,11 +61,11 @@ R80／R83的旧“不做”按形成时保留；旧原图FX计数和R95 Unshaded
 
 427已证粒子不继承父tint／team／opacity：用child白／255及原unset来源，保源材质本色，不猜默认队色；父alpha0／隐藏／未pose门保持。新增PREM-origin附件只入Node／FX／LIGHT，按实例来源过滤initialAttachments与late prepared的可视callback，不改变同源ordinary／shore／SPN附件政策或ParentKind。共享冻结收据统一含实际晚生binding，R92e两夹具各一个128B的expected同步更正；失败仅撤当前pose候选／CRT，不撤此前独立已接纳globalStep。纯EVTS／SND不是本上下文的可绘根，多层视觉SPN不扩；实际范围以当前表与新帧为准，不预填已画或原机像素。
 
-## R77 真实附件与嵌套（计划边界）
+## R77 真实附件与嵌套消费合同
 
-[R77](R77-ATTACHMENT-PLAN.md)拟绘制非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
+[R77](R77-ATTACHMENT-PLAN.md)已接入非空ATCH.Path的真实child及正常嵌套，空Path只挂点；纯ATCH父可提供共同姿态，不造假网格。父／child各自一次共同NodePose供GEOS／PRE2／RIBB／下级附件共用，沿现World边界换轴一次，child独立clockAnchor和R75有效色，不重乘父World／类型scale。
 
-finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得127、再乘.5得63，同byte供scalar与Appearance；非finite失败保旧接纳。KATV<=0、祖先附件隐藏、父有效opacity==0或本级截断byte==0均从GEOS／两FX draw三名单排除子树，逻辑ID／clock／pose／FX继续；GEOA／KMTA自身透明不能当全父隐藏。可见后不重生，不要求renderer token稳定；删后Undo按现add新建child而非复活退休FX。中间GEOS沿现blend消费，FX只承0／1门控，不冒全blend连续淡化。旧岸浪分母／来源／flight与预算保持，冷body只存四定义共同根，颜色绑定独占逻辑view。根已审定并授完整实现，尚待实现与集中验收；实际已验能力仍按[.50限定报告](ACCEPTANCE-0.17.50.md)，不将计划当已画或原生factory已证。
+finite中间KATV按父有效Appearance byte×clamped KATV逐层截断，255得127、再乘.5得63，同byte供scalar与Appearance；非finite失败保旧接纳。KATV<=0、祖先附件隐藏、父有效opacity==0或本级截断byte==0均从GEOS／两FX draw三名单排除子树，逻辑ID／clock／pose／FX继续；GEOA／KMTA自身透明不能当全父隐藏。可见后不重生，不要求renderer token稳定；删后Undo按现add新建child而非复活退休FX。中间GEOS沿现blend消费，FX只承0／1门控，不冒全blend连续淡化。旧岸浪分母／来源／flight与预算保持，冷body只存四定义共同根，颜色绑定独占逻辑view。上述限定附件链已按[0.17.51报告](ACCEPTANCE-0.17.51.md)通过，不再以.50或待实施描述当前能力；不外推原生factory或全部效果组合。
 
 [R92e](R92e-SPN-ATTACHMENT-PLAN.md)扩SPN纯／混源自身附件：普通→原岸浪→SPN出生序、各树源ordinal稳定DFS，ParentKind沿derived；只birth增量构造，不因原作者父移动／删除丢失独立SPN树。已付本帧成本且可late的GEOS／PRE2附件出生发布，未报价RIBB模型及依赖下树沿原次帧边界，不整树延迟漏无SEQS静态附件、不延长父寿命。child沿共同pose／独立clock与原World／KATV消费，finished树退出候选并退休，旧包保持；单一候选预算收窄不clone／回扩、余额0先拒，仍在原银行／唯一接纳点。该新范围的实际实现／已验边界只见当前表，不外推全类或原机像素。
 
@@ -93,7 +93,7 @@ World由原XY／弧度／非等比scale及当前真实surface／静水按本版�
 
 [R74计划](R74-MODEL-COVERAGE-PLAN.md)优先解合法Game普通模型的父材质整件拒载。C真实资源入口与B现Game注册域同批接受原父uint32，不把ConstantColor／TwoSided／Unfogged／SortPrimsNearZ／SortPrimsFarZ／FullResolution解释成新层状态；Legacy原门保持。A只读三个原生MDL词到原word，Layer Wrap双位不推sampler；实际Unshaded逐层受光旁路、现雾／alpha／blend／cull与独立PriorityPlane保持。
 
-必要GPU设计为父0／3f两真实源、各lit／Unshaded两GEOS，1scene／1copy四模型点＋背景；黑色线性雾与非白Unit ambient区分父位错误下放，真实源／纹理／节点采样到同帧四run。C另真实MPQ公开Prepare，HTTP依[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改.47原29成员内R006／R008两实际MDX父word，R005保原game NagaBirth来源／Ready对照，全部几何／轨道／纹理与PRE2／RIBB保持；不冒GPU用了地图Prepare或HTTP用了两MDL。完整实施已获批，原字、事前期望与21路径见计划，尚待集中运行／验收。
+R74的GPU验证以父0／3f两真实源、各lit／Unshaded两GEOS，1scene／1copy四模型点＋背景，黑色线性雾与非白Unit ambient区分父位错误下放；C另真实MPQ公开Prepare，HTTP依[输入r1](../tmp/r74-native-parity-20261031/root/http-input-addendum-r1.json)只改.47原29成员内R006／R008两实际MDX父word，R005保原game NagaBirth来源／Ready对照。实际来源及限定通过范围见[0.17.48验收](ACCEPTANCE-0.17.48.md)，不再列待运行；GPU、Prepare与HTTP各保其真实输入，不外推全部factory或完整原机视觉。
 
 当前目标按种类覆盖全面第一、整体视觉接近第二推进，细微差异可略；FX排序末位与原机逐像素配对不作当前完成前置。单位／物品只读显示按[R75限定验收](ACCEPTANCE-0.17.49.md)保范围，Game骨0源接续R76政策；PREM／附件／一般局部灯／实际对象影子仍分域，已有天气／雾／显式日时不是整类缺画。
 
@@ -129,7 +129,7 @@ A输出原有序VIEW四角／UV／ARGB／索引，B只用成对投影，独立�
 
 共享两份真实单键MDL的I1／A2异组数据，C经MPQ／公开Prepare核两槽Env，B直接解析／实际Game采样送现renderer；不把gold注入当来源或把B GPU说成调用Prepare。唯一单scene／单图copy三点为Terrain[195,65,0]、受光Unit[0,195,130]两差异和Unshaded白控；模型页合法buffer观察与地表像素／绑定分层，camera不冒回读能力。旧flight／同Doc整Env暖态和原代／lease门保持，真实作者／Save审计／新PID冷建另验。
 
-原固定时刻和采样正文不顺改，完整动态DNC属性0→同实例帧仍独立。[0.17.44报告](ACCEPTANCE-0.17.44.md)记录三包5主6子／11终态及实际GPU两差异／一白控均首轮通过，函数与runner均0修复；资源Prepare／GPU／HTTP按原层级分开，原机配对视觉不据此通过。实际阶段只见施工表，完整原生视觉／KKWE未完成。
+原固定时刻和采样正文不顺改；R70形成时独立的动态DNC属性0→同实例帧交接已由[R73限定验收](ACCEPTANCE-0.17.47.md)承接，不再列该整段未接入。[0.17.44报告](ACCEPTANCE-0.17.44.md)保R70三包5主6子／11终态及实际GPU两差异／一白控首轮通过的原记录；资源Prepare／GPU／HTTP按原层级分开，原机配对视觉不据此通过。实际阶段只见施工表，完整原生视觉／KKWE未完成。
 
 ## R69 Game二／三成员矩阵组消费合同
 
@@ -157,7 +157,7 @@ Evaluation公开Vertex0／Table1。VERTEX各顶点取abs(cameraZ)、求式后smo
 
 实际覆盖terrain、shade、blight、water、cliff、model、RIBB、PRE2八个片元家族。前四沿现恒开资格，后四分别读真实push bit1；Unfogged／filter disable保持，不能以factor==1猜门。共享frame.glsl与PRE2旧重复式统一；672B页不扩，652零、668内部selector0／1W／2Z随真实View／Env冻结。六vertex与八fragment的14份实际SPV全部重编／val，旧包及地表PerFlight／model自有页保原身份，不绕blight SPV自然目录变动。
 
-唯一GPU固定1024×256、同scene三copy／20次检查：透视Vertex旧冻结包、新TableW包先完成再旧包完成，正交TableZ第三图；八家族真实几何／效果、Unfogged负控及实际完成／present分别核。地表PerFlight的668提交字节／ref／旧flight为输入证据，实际分歧像素承消费者；其buffer无TransferSource，不加标志或非法回读，已有TransferSource的model页binding0可实际回读，不混淆两层。R6 raw8192、layer2／3真实高0／128，不将地面当cliff、伪粒子当FX或负控当差异点。最终逐f32输入／oracle允许与获批完整实现并行，B独立表、A一次交叉、根首相关函数前冻结；这些是设计范围，未宣称已运行或全20点均差异。CPU／fresh race固定4包8主5子／13终态；HTTP显示override／作者新帧／暖保／Save不写原fog／新PID冷建独立验收，完整原生视觉与KKWE未完成。
+R67的GPU范围固定1024×256、同scene三copy／20次检查：透视Vertex旧冻结包、新TableW包先完成再旧包完成，正交TableZ第三图；八家族真实几何／效果、Unfogged负控及实际完成／present分别核。地表PerFlight的668提交字节／ref／旧flight为输入证据，实际分歧像素承消费者；其buffer无TransferSource，不加标志或非法回读，已有TransferSource的model页binding0可实际回读，不混淆两层。R6 raw8192、layer2／3真实高0／128，不将地面当cliff、伪粒子当FX或负控当差异点。CPU／race、GPU与HTTP显示override／作者新帧／暖保／Save不写原fog／新PID冷建的实际来源和限定结果已记录于[0.17.41验收](ACCEPTANCE-0.17.41.md)，不再写待运行；并非全部20点都要求出现差异，也不冒完整原生视觉或KKWE完成。
 
 ## R66 公共PRE2 Rate与构造RGB消费设计
 
@@ -275,9 +275,9 @@ GEOS／PRE2／RIBB继续消费同一次真实NodePose，沿现Game可信IEEE、�
 
 ## R45 Game KRTX原生wire消费合同
 
-[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使正式Game二进制KRTX mode2／3沿每键8B的原生reader进入既有effective0、DWORD slot、RT1及unitRect真实消费；其它属性、KMTF、R44的UV算术与旧typed接口保持。不同reader可能存在版式分歧时Ribbon物理Key分域；同runtime不兼容定义、publication／asset／snapshot、PRE2及旧flight强门不放宽。正式普通／岸浪计划选择同一Game读取策略，不预授同源双reader并行、renderer排序或原型目录重构；本轮尚未实现。
+[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)使正式Game二进制KRTX mode2／3沿每键8B的原生reader进入既有effective0、DWORD slot、RT1及unitRect真实消费；其它属性、KMTF、R44的UV算术与旧typed接口保持。不同reader可能存在版式分歧时Ribbon物理Key分域；同runtime不兼容定义、publication／asset／snapshot、PRE2及旧flight强门不放宽。正式普通／岸浪采用同一Game读取策略，已按[0.17.24限定验收](ACCEPTANCE-0.17.24.md)完成，不扩同源双reader并行、renderer排序或原型目录重构。
 
-以两个独立原生MDX、mode2／3各两键和两块9×9蓝色控点验证有限面积真实采样，并核完整顶点／索引／排序行／绑定／receipt；持久夹具已[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)，GPU单次输入与期望仍须在首次执行前按来源门独立冻结。此为已审定验收合同，尚未运行，不是新GPU或原Game配对像素已验。
+两个独立原生MDX、mode2／3各两键及两块9×9蓝色控点承有限面积采样，完整顶点／索引／排序行／绑定／receipt的实际结果见[0.17.24报告](ACCEPTANCE-0.17.24.md)。[静态审定夹具](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)与实际GPU／HTTP原件分层保留；限定通过不等原Game配对像素或全域一致。
 
 ## Game RIBB KRTX与unitRect UV消费合同
 
@@ -444,7 +444,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 
 此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
 
-完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。当前优先补原地图单位／物品只读输入、合法整对象拒载和PREM／附件／一般局部灯／对象影子等明显缺类；已实现的PRE2／RIBB、天气、雾及显式DNC按其真实输入范围保持。细微数值与逐像素配对不作共同前置，具体未闭factory／来源与外层运行输入另分域，地形编辑及验收仍走HTTP／MCP。
+完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。单位／物品只读输入、Game准入扩围、PREM／附件、可视事件、局部灯及对象影子均已有相应消费者，不再列整类缺失。剩余按D041可见差异、桥面承载、未覆盖factory／效果组合及[当前路线](CONSTRUCTION-PLAN.md#尚未完成的路线)逐项推进；细微数值与逐像素配对不作共同前置，地形编辑及验收仍走HTTP／MCP。
 
 ## 当前能力与缺口
 
@@ -458,11 +458,11 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 岸浪与PRE2 | 实际三族、W3I门、mask／变体／Stand、PRE2及局部生灭／暖恢复沿[0.14](ACCEPTANCE-0.14.0.md)；Game二进制请求、原声明拒绝槽及无RIBB派生时基分域见[0.17.12](ACCEPTANCE-0.17.12.md) | 一般Stand权重、完整Game GLBS及原机逐像素未闭；RuntimeSourceKey缓存与非有限primitive消费是明确V3裁决 |
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态，通用PRE2／RIBB已有实际draw；Game父材质按R74限定，Game骨0WORLD由R76政策接续；无网格可视提供者准入合同见[R92f](R92f-VISUAL-PROVIDER-PLAN.md) | NoBone不泛指所有特殊构造；本项不冒原生WORLD。预置死亡外观按实际源待核，PREM／真实附件等分域；主mesh不代表全部附带效果，末位排序非覆盖前置 |
-| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑、导航或type0影子 |
-| 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)已有真实消费；FogOfWar／LUT、SavedSHD receiver及固定destructible bshd保持 | 自动脚本／世界日时producer、一般模型局部灯（受光范围见[R80](R80-LOCAL-LIGHTS-PLAN.md) P4与[R89d](R89d-LIGHT-COVERAGE-PLAN.md)）、单位／物品type0及建筑影子、动态投影与显式GenerateShadows另列实际范围；不重报天气／雾／DNC整类未画 |
+| 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态；Game父材质与骨0WORLD分别沿R74／R76限定政策。PRE2／RIBB、[真实附件树](ACCEPTANCE-0.17.51.md)、[SPN附件](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)、[PREM自身效果](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)及[纯可视provider](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)已有消费者 | 不冒全部factory或原生WORLD；PREM视觉callback、多层SPN和未覆盖组合另核，预置死亡按实际源政策，不要求完整死亡状态机。主mesh不代表全部附带效果，末位排序非覆盖前置 |
+| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；R78／R89已有单位／物品type0与建筑影子消费者，typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑或导航；现有影子不等动态投影或生成阴影图 |
+| 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)、R85b天空及R78／R89对象影子／贴花已有消费者；模型、地表族、水和静动态UBR局部灯已有，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)补FX受光；SavedSHD receiver与固定destructible bshd保持 | 自动脚本／世界日时producer、动态投影与显式GenerateShadows另域；[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳1024格首query复用，但原生完整共享灯域／M39未闭。不把天空、天气、雾、DNC、局部灯或对象影子重报为整类缺失 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
-| PathModel/边界等 | WPM作为编辑/保存派生已验 | PathModel/CTerrainBounds四边显示、完整剔除/拾取、零售整帧和配对性能未闭 |
+| 编辑器辅助显示与拾取 | WPM作为编辑／保存派生已验；Game地形预览与KKWE视口辅助层分域 | 按[R85b范围](R85b-PASS-CENSUS-PLAN.md)，PathModel／CTerrainBounds边线、区域框和镜头gizmo不列Game渲染必补项；完整拾取另域，既有GEOS／普通DOO声明门不重报为完全无剔除 |
 
 显式配置为KKWEEditorD3D8、Quality2、BLP cap512、UV cache0和12:00与无雾。R85c起这两项就是产品开图默认（另有显示地图自身天空、远裁剪30000），不再需要验收另行固定，仍可经`terrain.view`与`/v1/camera`调整；不静态执行war3map.j的JASS初始化状态。R85d另有光照开关（默认开）和地图天气开关（默认关；打开后按w3i全图天气与w3r区域天气建预览天气）。TGA保原W/H、当前质量选源mip0，不套BLP capsFold；去扩展后TGA→BLP，来源优先级在各格式内部解析。完整底层来源见[依赖导入](DEPENDENCY-IMPORTS.md)及各阶段计划。
 

@@ -6,17 +6,19 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R112 PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)[根审定](../tmp/r112-pre2-stream-20261105/approval-r0.json)已落，B整批实施中，计划3docs检查点已合，本C追加两docs能力合同更正；集中CPU／GPU／candidate及正式验证待办。整体FPS／内存与渲染目标继续。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验正式actualdada54e6ef8ccae078f450b00df20a688519b425；当前dbb产品Go同源。根已精确停止两旧自有会话并清各60,657,685B base，目前无保活正式，新产品来源不得预填。 |
-| 阶段 | 已闭HostVisible＋PerFlight快路、页独立Ref／Source／内容版本及原released＋finished双门；B19Go＋新shader2件整批实施中，resourceOwner显式要求FW已有Capabilities、生产直接消费且fake提供合法能力；C本次仅2docs静态检查，不冒R112实现／运行通过。 |
+| 轮次 | [R112 PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)完整实现已由f1a4fea集成，集中验收进行中；CPU／GPU原件已形成，candidate性能／编辑及正式图结论待根汇总。整体FPS／内存与渲染目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后完成限定验收的正式源为dada54e6ef8ccae078f450b00df20a688519b425；R112产品实现来源f1a4fea，后续说明维护不替换实际构建来源。旧会话停止／base清理及新运行身份均按本轮原件记录，不沿用旧PID。 |
+| 阶段 | HostVisible＋PerFlight、页独立Ref／Source／内容版本及原released＋finished双门的完整实现已提交；resourceOwner消费FW既有Capabilities。集中[CPU](../tmp/r112-pre2-stream-20261105/cpu-result-r0.json)／[天气定向复验](../tmp/r112-pre2-stream-20261105/cpu-weather-result-r1.json)与[GPU](../tmp/r112-pre2-stream-20261105/gpu-result-r0.json)已记录，不冒一次首过或整体R112验收完成；正常FPS／内存／编辑与正式图待根收口。 |
 | 基线提交 | dbb6f19841061e2f525864821089a437cb2f4f02；[独占基线](../tmp/r112-pre2-stream-20261105/paired-baseline-r0.json)正常20s与[九点Undo](../tmp/r112-pre2-stream-20261105/edit-baseline-r0.json)已测，非未测；旧R111／R110按形成时范围保留。 |
-| 允许的未提交改动 | 本C仅R112计划末尾日期追加／施工表顶部两docs；B产品与测试已获根整批授权，IFC保持已封原件。AGENTS／D-01／历史计划验收／用户分析／config／原??nul／旧WT／六处残留保持。 |
+| 允许的未提交改动 | R112产品／测试沿原24件授权；用户另行授权的说明维护仅README.md、docs/RENDER-BEHAVIOR.md及本表的过期状态／候选对照，不改合同。AGENTS／IFC／历史计划验收／用户分析／config／原??nul／旧WT／六处残留保持。 |
 | 本批白名单 | 共24件：B6产品Go（新增internal/render/resources.go）＋13测试Go＋新shader源／SPV2件，C3docs；[日期追加](R112-PRE2-STREAM-PLAN.md#2026-11-05追加显式设备能力合同与写集更正)覆盖原23件清单，本次暂存严格计划追加／施工表2docs。 |
-| 下一步 | B完成整批实现后根源审；集中九完整CPU父、新窄GPU两彩图＋旧R101三图，后同场景预热10s／正常20s真实FPS／自然Private及WS（不另启pprof／Heap采集）／九点四动作Undo及正式原图一PNG／Save0。 |
+| 下一步 | 根继续同场景预热10s／正常20s真实FPS／自然Private及WS（不另启pprof／Heap采集）、九点四动作Undo及正式原图一PNG／Save0的候选对照与限定验收；已落实优化与剩余候选见[性能对照](#性能候选与现有实现对照)，不重做已验功能。 |
 | 禁做项 | C不Go／格式／运行／HTTP／GUI／config访问／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不跑race／整仓／旧大GPU／Redo／存盘冷开／GUI重复验收。root256MiB含base／owner16MiB。 |
 | 待证假设 | 去PRE2 CreateGeometry仍有Source→shadow→mapped复制，非indexed可能增加vertex执行；已知Source＋shadow＋全flight容量计held／增长峰值，driver头／对齐另列，不先承FPS／Private／RSS下降。D041不借本批无证修改。 |
-| 最近验证 | [B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)及[独立预期](../tmp/r112-pre2-stream-20261105/expected-r0.json)已落；当前只有已测baseline和源码结论，R112 candidate／正式／清理票据待根。 |
+| 最近验证 | [实现集成](../tmp/r112-pre2-stream-20261105/implementation-integration-r0.json)、CPU／定向复验与GPU原件已落，[独占baseline](../tmp/r112-pre2-stream-20261105/paired-baseline-r0.json)已测；[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)与[独立预期](../tmp/r112-pre2-stream-20261105/expected-r0.json)保来源，candidate性能及正式限定结论待根。 |
 ## 本次维护更正记录
+
+2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
 
 2026-10-27：原规则把“提交前无未提交改动”与保留既有改动并列、同因失败默认归责harness、将假设排除出一切计划，并未区分多人产品轮次与纯评审／文档维护；六份现行入口还重复首CPU前旧状态。现改为暂存白名单与保存完整性检查、先定位失败责任层、允许具名调查／验证假设，并集中到顶部唯一状态表；多人产品分工与R25原批准范围保持。依据为用户本次授权、[本次范围原件](../tmp/rules-review-20261027-09a921d2/scope.json)、现有规则／脚本源码及上表验证回执。既有两文档修改已作为基础保留，六测试修复不入维护提交。
 
@@ -106,13 +108,33 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；[R92e](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)接SPN附件，[R95](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)接PREM自身GEOS／P2／RIBB／ATCH／嵌套PREM／LITE，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)接FX受光。剩余未覆盖factory／组合按实际输入另核；PREM视觉callback与多层SPN不据旧误读自动扩。预置死亡按源核，三条YTlb／Life0不证漏画，不要求完整死亡状态机 |
-| 环境与显示 | 天气／雾／显式DNC已有；模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅候选chunk族1024格首查询；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake、边界显示与运行形变仍按具体消费者分域 |
+| 环境与显示 | 天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳chunk族1024格首query复用；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake与运行形变仍分域。PathModel／CTerrainBounds等KKWE辅助层按[R85b](R85b-PASS-CENSUS-PLAN.md)不列Game渲染必补项 |
 | 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
 
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
+## 性能候选与现有实现对照
+
+本节对照[优化候选原件](../tmp/V3-PERF-MEM-LOAD-OPTIMIZATION-PLAN-20261103.md)及用户交付的[work68建议](../../../war3dll/work68_render_resource_execution/docs/war3现代化优化.md)，只记已落实部分与尚未覆盖范围；当轮实施／验证仍只见[顶部状态](#当前状态)。参考文档的收益估算不是V3实测，单项已有实现不代表整类完成，未实施候选也不自动成为产品必修或获准施工。
+
+| 对应候选 | 已落实部分与依据 | 剩余范围 |
+|---|---|---|
+| O01／M01／E06 性能度量 | [R111](ACCEPTANCE-R111-RENDER-FPS.md)真实Present累计／FPS与GUI已验；已有自然内存、分配及局部编辑观察 | 稳定尾延迟、完整内存归属及广泛编辑无退化尚未证明；Token／pose不冒FPS |
+| L02 地形／寻路去重 | [R86af](ACCEPTANCE-R86af-PATHING-FLAGS-REUSE.md)同次flags输入复用已验 | 冷建与维护跨阶段合并、有界并行仍需另核 |
+| L03／L05 计量复用 | [R86ad](ACCEPTANCE-R86ad-COLD-CREDIT-REUSE.md)冷信用数值基数复用、[R110](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)Node计量减少重复去重；定义RetainedBytes已有缓存 | 编译期反射遍历、全面增量账本未替换，不重复建设已有结果缓存 |
+| L01／L04／L07 编译与解码 | 普通Game聚合已单次parse；资源已按唯一源共享 | importer／纹理有界多核并行、Legacy多消费者合并parse未整体实现；多代理开发不等于运行时加载并行 |
+| L08／L09／M02 资源复用 | [R86q](ACCEPTANCE-R86q-LOAD-CACHE.md)单次Prepare成功请求缓存、[R86x](ACCEPTANCE-R86x-COLD-SOURCE-SHARING.md)冻结几何共享与地表紧凑编码已有 | 全局跨Open缓存、MPQ并发／预取及进一步重复解析削减未整体实施 |
+| L06／M05 首用与纹理 | 模型／部分地表首用登记、编码保留及[R86ae](ACCEPTANCE-R86ae-MODEL-JPEG-VALIDATION.md)经济JPEG冷验证已有 | 完整异步流式／后台编译预热、GPU BC块压缩直传未实现；CPU编码保留不等GPU压缩 |
+| L11／L12 加载与初始化 | [R86ac](ACCEPTANCE-R86ac-LOAD-DRAW-IDLE.md)加载期旧图停包及[R86au](ACCEPTANCE-R86au-SCENE-ONLY.md)冗余legacy初始化削减已验 | 原生库／I/O剩余重复成本按新热点另核，不重报已完成项 |
+| F01／F02 数学与摘要 | [R86l](R86l-STEADY-PREVIEW-PLAN.md)局部显示数学／摘要批量写入、[R86ap](ACCEPTANCE-R86ap-RENDER-PERF.md)排序／矩阵编码及[R104](ACCEPTANCE-R104-FRAME-WORKSPACE.md)临时大数削减已有 | 只查剩余热点；未整体改变状态演化、RNG或摘要消费者 |
+| F03／F05／M06 缓冲与分配 | [R104](ACCEPTANCE-R104-FRAME-WORKSPACE.md)、[R107](ACCEPTANCE-R107-PRE2-FRAME-STORAGE.md)、[R110](ACCEPTANCE-R110-PRE2-GROWTH-SCALAR.md)工作区、整帧存储与容量增长已验；pipeline／binding已有缓存 | FW几何复制／上传继续由R112范围推进；分配下降不能换算为同幅FPS收益 |
+| F04／F09 合批与提交 | 已有几何合页、共享静态几何及shader矩阵变换；R112映射流的当轮结论只见顶部 | 普通模型硬件实例化、地形纹理数组／大规模合批、全面提交削减未实现；合页不等一次Draw |
+| F06／F07 不变量与快照 | 既有快照缓存、[R86as／at](ACCEPTANCE-R86as-RENDER-PERF.md)发布／只读借用及[R86ax](ACCEPTANCE-R86ax-STATIC-NODE.md)静态节点正文共享已有 | atlas／stage专项细化与动态miss削减待热点支持，不列整个快照复用为从零待建 |
+| F10／空间活跃集 | GEOS末端视锥提交、[R109](ACCEPTANCE-R109-DOODAD-DECLARED-VISIBILITY.md)普通DOO声明门及[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)局部灯格首query复用已有 | 采样前完整空间筛选、粒子／天气／贴花活跃集与紧凑SoA池未整体实现；现有晚剔除不等省去全部准备成本 |
+| F08／L10／M07 shader与GC | 现材质／深度／雾消费者保持；已做分配削减，产品未引入固定GC调参策略 | shader专项优化、剩余GC成本按实测评估，不以删效果或强制GC作为收益 |
+
 ## 已验阶段与原件索引
-R112／2026-11-05：[PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)根已审定、B整批实施中／集中验收待办；[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保页独立Ref与全部flight容量，基线已测不冒候选收益。
+R112／2026-11-05：[PRE2页映射流计划](R112-PRE2-STREAM-PLAN.md)完整实现已集成，当前集中验收范围及未完成项只见[顶部状态](#当前状态)；[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保页独立Ref与全部flight容量，不冒候选FPS或内存收益。
 
 R111／2026-11-04：[真实FPS／GUI限定验收](ACCEPTANCE-R111-RENDER-FPS.md)，actualdada六CPU父四子10PASS首过；正常无pprof同Scene63帧／10.0241788s＝6.2848041FPS，真实标题／HTTP与最小化0／恢复通过，原图一场景PNG／Save0。UI工具初始化失败后采用自有PID／HWND的既有Win32路径，不冒完整桌面截图、scanout或优化收益；[计划](R111-RENDER-FPS-PLAN.md)及持久规范冻结，整体性能／黑面目标继续。
 
