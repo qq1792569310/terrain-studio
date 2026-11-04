@@ -9,8 +9,8 @@ import (
 )
 
 // LocalLightCompilerABI区分普通Game模型LITE消费者；DNC两槽沿原CompileDNCGame。
-// 2：R89c起普通模型LITE不按源Type分点光／方向光，一律点光（见Sample）。
-const LocalLightCompilerABI uint32 = 2
+// 3：保留源Type的点光门；非0类型发布未归一化的负第三列方向。
+const LocalLightCompilerABI uint32 = 3
 
 type LocalLightDefinitionInfo struct {
 	Key, SourceSHA  ClassicDefinitionKey
@@ -22,7 +22,7 @@ type LocalLightDefinitionInfo struct {
 	RetainedBytes   uint64
 }
 
-// LocalLightSample为War3 XYZ世界值；普通模型LITE恒为Point，Vector为位置。
+// LocalLightSample为War3 XYZ世界值；Type0为Point位置，其他类型的Vector为方向。
 // Diffuse/Ambient已按原44B记录的字节色×强度/255发布，Intensity/AmbientIntensity另供选灯键。
 type LocalLightSample struct {
 	Ordinal                     uint32
@@ -39,6 +39,7 @@ type localLightDefinition struct {
 	color, ambientColor         [3]float32
 	intensity, ambientIntensity float32
 	tracks                      [5]*classicTrack
+	point                       bool
 }
 
 // LocalLightDefinition只持不可变源LITE与共同节点根，不持实例状态或时钟。
@@ -91,10 +92,8 @@ func compileLocalLightModel(m *Model, source ClassicDefinitionKey, options Class
 		if light.NodeIndex < 0 || light.NodeIndex >= len(m.Nodes) || light.NodeIndex >= len(m.Pivots) || !d.nodePose.needed[light.NodeIndex] {
 			return nil, fmt.Errorf("LITE%d节点未入共同节点根", i)
 		}
-		// V3政策（待原生证）：原44B门控+4的写入者未证；LITE的Type无reader进44B（docs/377 B2），
-		// 同一写入者下火把须为点光，故普通模型LITE不论Type一律点光衰减。R80曾按Type 1/2取无衰减方向光，
-		// 导致一盏自定义英雄Ambient灯（remilia.mdx，I=10）全天把整图地表与屋顶照满（R89c）。
-		l := localLightDefinition{node: uint32(light.NodeIndex), pivot: m.Pivots[light.NodeIndex], color: light.Color, ambientColor: light.AmbientColor, intensity: light.Intensity, ambientIntensity: light.AmbientIntensity}
+		// 原6F13D9C0写44B门控+4=(LITE.type==0)；非0类型沿77F1D0使用不含平移的方向。
+		l := localLightDefinition{node: uint32(light.NodeIndex), pivot: m.Pivots[light.NodeIndex], color: light.Color, ambientColor: light.AmbientColor, intensity: light.Intensity, ambientIntensity: light.AmbientIntensity, point: light.Type == 0}
 		for k, t := range [5]*Track{light.VisibilityTrack, light.ColorTrack, light.AmbientColorTrack, light.IntensityTrack, light.AmbientIntensityTrack} {
 			dim := 1
 			if k == 1 || k == 2 {
@@ -177,11 +176,16 @@ func (d *LocalLightDefinition) Sample(pose *NodePoseResult) ([]LocalLightSample,
 				ambientRGB[c] = animatedGameLightColorByte(v[2-c])
 			}
 		}
-		sample := LocalLightSample{Ordinal: uint32(i), Point: true, Intensity: max(0, d.scalar(l.tracks[3], pose, l.intensity)), AmbientIntensity: max(0, d.scalar(l.tracks[4], pose, l.ambientIntensity))}
+		sample := LocalLightSample{Ordinal: uint32(i), Point: l.point, Intensity: max(0, d.scalar(l.tracks[3], pose, l.intensity)), AmbientIntensity: max(0, d.scalar(l.tracks[4], pose, l.ambientIntensity))}
 		sample.Diffuse = dncPublishedRGB(diffuseRGB, sample.Intensity)
 		sample.Ambient = dncPublishedRGB(ambientRGB, sample.AmbientIntensity)
-		for a := 0; a < 3; a++ {
-			sample.Vector[a] = float32(float64(world[a])*float64(l.pivot[0]) + float64(world[3+a])*float64(l.pivot[1]) + float64(world[6+a])*float64(l.pivot[2]) + float64(world[9+a]))
+		if l.point {
+			for a := 0; a < 3; a++ {
+				sample.Vector[a] = float32(float64(world[a])*float64(l.pivot[0]) + float64(world[3+a])*float64(l.pivot[1]) + float64(world[6+a])*float64(l.pivot[2]) + float64(world[9+a]))
+			}
+		} else {
+			// 原mode1只清平移；保留第三列的长度，不加pivot或额外归一化。
+			sample.Vector = [3]float32{-world[6], -world[7], -world[8]}
 		}
 		// Game节点算术在退化输入下可合法产出NaN世界（如锁Z父遇相机水平投影为零、零scale列经DontInheritScale归一）；
 		// 该灯不发布，不让单灯拖垮整帧，几何侧沿原非有限顶点裁除。
