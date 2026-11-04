@@ -142,13 +142,15 @@ func (l *GridLayout) ObjectCell(p Vec2) ([2]int16, error) {
 		if !finite(v) {
 			return out, fault(InvalidInput, "objectCell", "非有限坐标")
 		}
-		shift := store(sub(n32(v), ni(64)))
-		q := store(add(div(sub(n32(shift), n32(l.info.NativeOrigin[a])), ni(128)), n32(.5)))
+		// NativeOrigin为128整数倍；显示查询域内的有效位可由float64精确承载。
+		// 保留三处f32落点，减64不能合并，否则负半单位边界会改变。
+		shift := float32(float64(v) - 64)
+		q := float32((float64(shift)-float64(l.info.NativeOrigin[a]))/128 + .5)
 		if !finite(q) {
 			return out, fault(UnsupportedDomain, "objectCell", "转换溢出")
 		}
 		sign := int32(math.Float32bits(q) >> 31)
-		mag := store(add(n32(float32(math.Abs(float64(q)))), ni(65536)))
+		mag := float32(math.Abs(float64(q)) + 65536)
 		i := int32((math.Float32bits(mag) >> 7) & 0x7fff)
 		out[a] = int16((i ^ (-sign)) + sign)
 	}
