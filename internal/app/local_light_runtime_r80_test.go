@@ -1,13 +1,14 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// 合法Game源：灯在pivot(0,0,90)，实例T(100,200,0)；expected事前固定为Kaiju XZY(100,90,200)。
+// 合法Game源：灯在pivot(0,0,90)，实例world与独立expected在完整父中按字面冻结。
 const r80AppLightSource = `Version { FormatVersion 800, }
 Sequences 1 { Anim "Stand" { Interval {0,1000}, } }
 Textures 1 { Bitmap { Image "light.blp", } }
@@ -27,45 +28,60 @@ Geoset {
 `
 
 func TestR80LocalLightRuntimeSampling(t *testing.T) {
-	o := mdx.ClassicCompileOptions{Format: mdx.ClassicTextMDL, Target: mdx.ClassicKKWEEditorD3D8}
-	q, err := mdx.QuoteGameNativeKRTX8Compile([]byte(r80AppLightSource), o, 1<<30)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defs, err := mdx.CompileGameModelNativeKRTX8([]byte(r80AppLightSource), o, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
-	if err != nil || defs.Lights == nil {
-		t.Fatal("合法LITE源未到运行断言", err)
-	}
-	state, err := defs.NodePose.NewState()
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, pose, err := defs.NodePose.Prepare(state, mdx.NodePosePrepareInput{Stamp: mdx.RibbonFrameStamp{DocID: "r80", SampleSerial: 1, PosePublishSerial: 1}, Key: mdx.RibbonModelKey{DocID: "r80", ModelInstanceID: 1, Generation: 1}, Ordinary: true, NodeDomain: mdx.ClassicNodeGameArithmetic, Time: mdx.ClassicTime{FrameMS: 0}, InstanceWorld: [16]float32{0: 1, 5: 1, 10: 1, 15: 1, 12: 100, 13: 200}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	key := playbackAsset{render.AssetKey{8}, render.LogicalSourceKey{8}}
-	d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: {Key: key.key, SourceKey: key.source, Lights: defs.Lights, NodePose: defs.NodePose}}}
-	shown, hidden := render.ObjectID{Slot: 2, Generation: 1}, render.ObjectID{Slot: 1, Generation: 1}
-	states := map[render.ObjectID]scalarObjectState{
-		shown:  {asset: key, opacity: 255, nodeResult: pose},
-		hidden: {asset: key, opacity: 0, nodeResult: pose},
-	}
-	derived := []render.DerivedModelFrame{{Asset: key.key, SourceKey: key.source, Appearance: render.ModelAppearance{Opacity: 255}, NodePose: pose}}
-	lights, err := d.sampleLocalLights(states, derived)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// 普通opacity零不发布；普通与派生各一盏，同为XZY位置与发布色。
-	if len(lights) != 2 || lights[0] != lights[1] || !lights[0].Point || lights[0].Vector != [3]float32{100, 90, 200} || lights[0].Intensity != 10 || lights[0].Diffuse[0] != 10 {
-		t.Fatal("局部灯运行采样的门控、换轴或发布值不符", lights)
-	}
-	bytes, work, err := d.localLightSampleQuote()
-	if err != nil || bytes != 0 || work != 0 {
-		t.Fatal("无实例目录时报价应为零", bytes, work, err)
-	}
-	d.scalarObjects = states
-	if bytes, work, err = d.localLightSampleQuote(); err != nil || bytes == 0 || work == 0 {
-		t.Fatal("局部灯采样未报价", bytes, work, err)
+	// 第三基(1,2,4)、t(100,200,300)与pivot90独立得到位置(190,380,660)；方向为(-1,-2,-4)。
+	world := [16]float32{0: 1, 5: 1, 8: 1, 9: 2, 10: 4, 12: 100, 13: 200, 14: 300, 15: 1}
+	for _, test := range []struct {
+		name, sourceType string
+		point            bool
+		vector           [3]float32
+	}{
+		{"Type0点光", "Omnidirectional", true, [3]float32{190, 660, 380}},
+		{"Type1方向", "Directional", false, [3]float32{-1, -4, -2}},
+		{"Type2方向", "Ambient", false, [3]float32{-1, -4, -2}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			source := []byte(strings.Replace(r80AppLightSource, "Omnidirectional,", test.sourceType+",", 1))
+			o := mdx.ClassicCompileOptions{Format: mdx.ClassicTextMDL, Target: mdx.ClassicKKWEEditorD3D8}
+			q, err := mdx.QuoteGameNativeKRTX8Compile(source, o, 1<<30)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defs, err := mdx.CompileGameModelNativeKRTX8(source, o, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+			if err != nil || defs.Lights == nil {
+				t.Fatal("合法LITE源未到运行断言", err)
+			}
+			state, err := defs.NodePose.NewState()
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, pose, err := defs.NodePose.Prepare(state, mdx.NodePosePrepareInput{Stamp: mdx.RibbonFrameStamp{DocID: "r102-app", SampleSerial: 1, PosePublishSerial: 1}, Key: mdx.RibbonModelKey{DocID: "r102-app", ModelInstanceID: 1, Generation: 1}, Ordinary: true, NodeDomain: mdx.ClassicNodeGameArithmetic, Time: mdx.ClassicTime{FrameMS: 0}, InstanceWorld: world})
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := playbackAsset{render.AssetKey{8}, render.LogicalSourceKey{8}}
+			d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: {Key: key.key, SourceKey: key.source, Lights: defs.Lights, NodePose: defs.NodePose}}}
+			shown, hidden := render.ObjectID{Slot: 2, Generation: 1}, render.ObjectID{Slot: 1, Generation: 1}
+			states := map[render.ObjectID]scalarObjectState{
+				shown:  {asset: key, opacity: 255, nodeResult: pose},
+				hidden: {asset: key, opacity: 0, nodeResult: pose},
+			}
+			derived := []render.DerivedModelFrame{{Asset: key.key, SourceKey: key.source, Appearance: render.ModelAppearance{Opacity: 255}, NodePose: pose}}
+			lights, err := d.sampleLocalLights(states, derived)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// 普通opacity零不发布；两入口各一盏，Point照传，XYZ只换轴一次且方向不归一化。
+			if len(lights) != 2 || lights[0] != lights[1] || lights[0].Point != test.point || lights[0].Vector != test.vector || lights[0].Intensity != 10 || lights[0].Diffuse[0] != 10 {
+				t.Fatal("源Type的门控、换轴或发布值不符", lights)
+			}
+			bytes, work, err := d.localLightSampleQuote()
+			if err != nil || bytes != 0 || work != 0 {
+				t.Fatal("无实例目录时报价应为零", bytes, work, err)
+			}
+			d.scalarObjects = states
+			if bytes, work, err = d.localLightSampleQuote(); err != nil || bytes == 0 || work == 0 {
+				t.Fatal("局部灯采样未报价", bytes, work, err)
+			}
+		})
 	}
 }

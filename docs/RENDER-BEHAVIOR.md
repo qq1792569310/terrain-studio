@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R102 普通LITE源Type纠错边界
+
+[R102合同](R102-LITE-TYPE-GATE-PLAN.md)按已交GxuLight+4 writer保Type0点光、非0方向：点保原world×pivot，方向取原负第三基{-m6,-m7,-m8}、不加平移／pivot且不归一化。ABI3沿原盐分身份；旧全点光为R89c形成时政策，现行行为据新闭来源更正，不回写历史验收。
+
+五轨／颜色／强度／visibility及原XYZ→XZY桥保持，renderer已有方向评分／衰减分流，本批不改render产品／shader／DNC／R101 FX灯域。GPU真实编译采样的三Type独立色差与CPU ordinary／derived发布分层，正式原图只承常规呈现，不冒完整原机设备灯组、全部CLight或精确像素；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R101 PRE2／RIBB局部受光政策
 
 [R101合同](R101-FX-LOCAL-LIGHTS-PLAN.md)按既有受光资格给PRE2／RIBB接所属模型slots，普通及岸浪／附件／SPN／PREM自身owner共用原模型选灯与Unit八槽预算，直接push八槽，不占chunk行、不逐粒子或条带点重选。原生FX消费当时设备槽，尚不能证明全部递归／纯FX继承细节；本政策不冒完整原机复刻。
