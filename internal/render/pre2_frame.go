@@ -357,37 +357,56 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 	b := d.descriptor.bytes()
 	w.bytes(b[:])
 	w.u64(uint64(len(e.Live)))
-	var block [48]byte
+	// 固定块只合并Write，段间先写余数；所有原字段、长度和位型顺序保持。
+	var block [2304]byte
+	used := 0
 	for _, l := range e.Live {
-		binary.LittleEndian.PutUint32(block[0:4], l.PoolSlot)
+		record := block[used : used+36]
+		binary.LittleEndian.PutUint32(record[0:4], l.PoolSlot)
 		for i, n := range l.Particle.Position {
-			binary.LittleEndian.PutUint32(block[4+i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[4+i*4:], math.Float32bits(n))
 		}
-		binary.LittleEndian.PutUint32(block[16:20], l.Particle.Stage)
+		binary.LittleEndian.PutUint32(record[16:20], l.Particle.Stage)
 		for i, n := range l.Particle.Velocity {
-			binary.LittleEndian.PutUint32(block[20+i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[20+i*4:], math.Float32bits(n))
 		}
-		binary.LittleEndian.PutUint32(block[32:36], math.Float32bits(l.Particle.Age))
-		w.hash.Write(block[:36])
+		binary.LittleEndian.PutUint32(record[32:36], math.Float32bits(l.Particle.Age))
+		used += 36
+		if used == len(block) {
+			w.hash.Write(block[:])
+			used = 0
+		}
+	}
+	if used != 0 {
+		w.hash.Write(block[:used])
 	}
 	w.u64(uint64(len(d.vertices)))
+	used = 0
 	for _, v := range d.vertices {
+		record := block[used : used+48]
 		for i, n := range v.Position {
-			binary.LittleEndian.PutUint32(block[i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[i*4:], math.Float32bits(n))
 		}
 		for i, n := range v.Normal {
-			binary.LittleEndian.PutUint32(block[12+i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[12+i*4:], math.Float32bits(n))
 		}
 		for i, n := range v.UV0 {
-			binary.LittleEndian.PutUint32(block[24+i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[24+i*4:], math.Float32bits(n))
 		}
 		for i, n := range v.Color {
-			binary.LittleEndian.PutUint32(block[32+i*4:], math.Float32bits(n))
+			binary.LittleEndian.PutUint32(record[32+i*4:], math.Float32bits(n))
 		}
-		w.hash.Write(block[:])
+		used += 48
+		if used == len(block) {
+			w.hash.Write(block[:])
+			used = 0
+		}
+	}
+	if used != 0 {
+		w.hash.Write(block[:used])
 	}
 	w.u64(uint64(len(d.indices)))
-	used := 0
+	used = 0
 	for _, n := range d.indices {
 		binary.LittleEndian.PutUint32(block[used:], n)
 		used += 4
@@ -400,7 +419,7 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 		w.hash.Write(block[:used])
 	}
 	var out AssetKey
-	copy(out[:], w.hash.Sum(nil))
+	w.hash.Sum(out[:0])
 	return out
 }
 
@@ -468,6 +487,6 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 		}
 	}
 	f.pre2.stats.Truncated = f.pre2.stats.Collected - f.pre2.stats.Accepted
-	copy(f.pre2.hash[:], w.hash.Sum(nil))
+	w.hash.Sum(f.pre2.hash[:0])
 	return nil
 }

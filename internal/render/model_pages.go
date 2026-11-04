@@ -418,12 +418,11 @@ func nativeExecutablesInto(out []modelExecutable, f *classicFrame) []modelExecut
 	return out
 }
 func appendMatrix48(dst []byte, m mdx.ClassicMatrix48) []byte {
-	for _, v := range m {
-		var w [4]byte
-		binary.LittleEndian.PutUint32(w[:], math.Float32bits(v))
-		dst = append(dst, w[:]...)
+	var words [48]byte
+	for i, v := range m {
+		binary.LittleEndian.PutUint32(words[i*4:], math.Float32bits(v))
 	}
-	return dst
+	return append(dst, words[:]...)
 }
 
 func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *modelPacketPage) ([]rendering.SceneUpload, error) {
@@ -446,7 +445,9 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 	}
 	// 原序保留效果与可见网格，并预得每片完整大小；越界仍在原消费位置报错。
 	var blobSizes []uint64
-	var plannedTotal uint64
+	var plannedTotal, blobUsed uint64
+	// 两遍共用同一短命目录；只在原逻辑分片内复用同一冻结GEOS的palette和normal。
+	paletteOffsets := make(map[*sampledGeoset][2]uint32)
 	kept := 0
 	for i, draw := range draws {
 		mesh := draw.ribbon == nil && draw.pre2 == nil && draw.water == nil
@@ -464,15 +465,25 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		if bytes > limit || plannedTotal > modelPacketByteLimit-bytes {
 			break
 		}
-		if len(blobSizes) == 0 || blobSizes[len(blobSizes)-1]+bytes > limit {
+		if len(blobSizes) == 0 || blobUsed+bytes > limit {
 			blobSizes = append(blobSizes, 0)
+			blobUsed = 0
+			clear(paletteOffsets)
 		}
-		blobSizes[len(blobSizes)-1] += bytes
+		actual := uint64(96)
+		if _, known := paletteOffsets[draw.geo]; !known {
+			actual += uint64(len(draw.geo.groups))*48 + 48
+			paletteOffsets[draw.geo] = [2]uint32{}
+		}
+		blobSizes[len(blobSizes)-1] += actual
+		blobUsed += bytes
 		plannedTotal += bytes
 	}
 	draws = draws[:kept]
+	clear(paletteOffsets)
 	var blobs [][]byte
 	var total uint64
+	blobUsed = 0
 	for _, draw := range draws {
 		if draw.ribbon != nil {
 			if err := r.appendRibbonRuns(pass, page, draw.ribbon); err != nil {
@@ -497,23 +508,31 @@ func (r *Renderer) appendNativeModels(pass *rendering.ScenePassPacket, page *mod
 		if bytes > limit || total > modelPacketByteLimit-bytes {
 			return nil, fmt.Errorf("%w：模型完整冻结页超过有界容量", ErrUnsupported)
 		}
-		if len(blobs) == 0 || uint64(len(blobs[len(blobs)-1]))+bytes > limit {
-			blobs = append(blobs, nil)
+		if len(blobs) == 0 || blobUsed+bytes > limit {
+			blobs = append(blobs, make([]byte, 0, int(blobSizes[len(blobs)])))
+			blobUsed = 0
+			clear(paletteOffsets)
 		}
 		index := len(blobs) - 1
 		blob := blobs[index]
-		start := uint32(len(blob) / 4)
-		for _, m := range g.groups {
-			blob = appendMatrix48(blob, m)
+		offsets, known := paletteOffsets[g]
+		if !known {
+			offsets[0] = uint32(len(blob) / 4)
+			for _, m := range g.groups {
+				blob = appendMatrix48(blob, m)
+			}
+			offsets[1] = uint32(len(blob) / 4)
+			blob = appendMatrix48(blob, g.normal)
+			paletteOffsets[g] = offsets
 		}
-		normal := uint32(len(blob) / 4)
-		blob = appendMatrix48(blob, g.normal)
+		start, normal := offsets[0], offsets[1]
 		tex0 := uint32(len(blob) / 4)
 		blob = appendMatrix48(blob, d.matrix[0])
 		tex1 := uint32(len(blob) / 4)
 		blob = appendMatrix48(blob, d.matrix[1])
 		blobs[index] = blob
 		total += bytes
+		blobUsed += bytes
 		storage, err := r.ensureModelStorage(page, index, blobSizes[index])
 		if err != nil {
 			return nil, err

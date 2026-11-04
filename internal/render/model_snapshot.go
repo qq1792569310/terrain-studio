@@ -320,17 +320,25 @@ func (w *snapshotDigestWriter) bytes(v []byte) {
 }
 func (w *snapshotDigestWriter) tokens(v []uint32) {
 	w.u64(uint64(len(v)))
-	for _, n := range v {
-		w.u32(n)
+	var block [1024]byte
+	for len(v) != 0 {
+		n := min(len(v), len(block)/4)
+		for i, value := range v[:n] {
+			binary.LittleEndian.PutUint32(block[i*4:], value)
+		}
+		w.hash.Write(block[:n*4])
+		v = v[n:]
 	}
 }
 func (w *snapshotDigestWriter) matrix(v mdx.ClassicMatrix48) {
-	for _, n := range v {
-		w.f32(n)
+	var block [48]byte
+	for i, n := range v {
+		binary.LittleEndian.PutUint32(block[i*4:], math.Float32bits(n))
 	}
+	w.hash.Write(block[:])
 }
 func (w *snapshotDigestWriter) finish() (out AssetKey) {
-	copy(out[:], w.hash.Sum(nil))
+	w.hash.Sum(out[:0])
 	return
 }
 
