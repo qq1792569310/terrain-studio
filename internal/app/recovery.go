@@ -574,6 +574,11 @@ func (c *Controller) acquireTerrainWorkspace(n uint64, roots ...editdoc.TerrainB
 	for j, used := range c.terrainBudget.work {
 		if used == nil {
 			if _, err := c.terrainInstanceBytesLocked(c.renderReserved, n, roots...); err != nil {
+				if len(roots) != 0 {
+					// 候选根未进入work，失败不能留下没有持有者保证的弱身份。
+					c.terrainBudget.rootCacheN = 0
+					c.terrainBudget.rootCache = [24]terrainRootIdentity{}
+				}
 				return nil, err
 			}
 			credit := &terrainWorkspaceCredit{controller: c, bytes: n, rootCount: len(roots), holders: 1}
@@ -619,9 +624,11 @@ func (credit *terrainWorkspaceCredit) release() {
 				// 完整Export已签发且在失败后仍保留的CP，接替已结束的导出Peak。
 				c.terrainBudget.cpRoot, c.terrainBudget.cpRetained = credit.cpRoot, credit.cpRetained
 			}
-			// 最后持有者变化后作废无引用缓存，地址复用不能命中旧分配并集。
-			c.terrainBudget.rootCacheN = 0
-			c.terrainBudget.rootCache = [24]terrainRootIdentity{}
+			// 纯工作区只归还字节；真实根移出或重基才作废弱身份缓存。
+			if credit.rootCount != 0 || credit.retiredN != 0 || credit.committed || credit.checkpoint {
+				c.terrainBudget.rootCacheN = 0
+				c.terrainBudget.rootCache = [24]terrainRootIdentity{}
+			}
 			c.terrainBudget.work[j] = nil
 			credit.roots = [2]editdoc.TerrainBudgetRoot{}
 			credit.retired = [maxRenderTail]renderTailEntry{}
