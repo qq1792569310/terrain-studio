@@ -142,6 +142,11 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		}
 	}
 	f := &classicFrame{author: r.scene.revision, camera: r.view.Revision, environment: environment.Revision, simulation: input.SimulationRevision, sample: input.SampleSerial, viewEpoch: r.target.epoch, timeline: input.TimelineMS, global: input.GlobalElapsedMS, uniform: r.encodeEnvironmentUniform(environment), terrain: r.scene.terrainBoundary}
+	defer func() {
+		if err != nil {
+			r.returnPRE2Storage(f.pre2)
+		}
+	}()
 	digest := newModelFrameDigest(r, f)
 	vp := multiply(r.view.Projection, r.view.View)
 	var pending []modelSnapshotUpdate
@@ -340,7 +345,9 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if f.water != nil {
 		r.scene.water.lastPhase = append([]WaterPhaseState(nil), f.water.phase...)
 	}
+	previous := r.modelFrame
 	r.modelFrame = f
+	r.commitPRE2Storage(previous)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.status.ReadySimulationRevision = f.simulation

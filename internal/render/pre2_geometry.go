@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
@@ -47,16 +48,101 @@ type pre2Depth struct {
 	depth float32
 }
 
+// 一份只含数值的整帧正文；当前frame与renderer唯一spare各自独占，不挂到GPU页。
+type pre2GeometryStorage struct {
+	vertices []rendering.Vertex
+	indices  []uint32
+	order    []int
+	depth    []pre2Depth
+}
+
+func pre2StorageBytes(vertices, indices, order, depth int) uint64 {
+	var n uint64
+	for _, part := range [4]struct {
+		count int
+		size  uint64
+	}{
+		{vertices, uint64(unsafe.Sizeof(rendering.Vertex{}))}, {indices, 4},
+		{order, uint64(unsafe.Sizeof(int(0)))}, {depth, uint64(unsafe.Sizeof(pre2Depth{}))},
+	} {
+		if uint64(part.count) > (math.MaxUint64-n)/part.size {
+			return math.MaxUint64
+		}
+		n += uint64(part.count) * part.size
+	}
+	return n
+}
+
+func (s *pre2GeometryStorage) bytes() uint64 {
+	if s == nil {
+		return 0
+	}
+	return pre2StorageBytes(cap(s.vertices), cap(s.indices), cap(s.order), cap(s.depth))
+}
+
+func (s *pre2GeometryStorage) reset() {
+	s.vertices, s.indices, s.order, s.depth = s.vertices[:0], s.indices[:0], s.order[:0], s.depth[:0]
+}
+
+func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int, held, work uint64) error {
+	var grow [4]int
+	for i, sizes := range [4][2]int{{cap(s.vertices), vertices}, {cap(s.indices), indices}, {cap(s.order), order}, {cap(s.depth), depth}} {
+		if sizes[0] < sizes[1] {
+			grow[i] = sizes[1]
+		}
+	}
+	// candidate旧cap仍在场；所有增长数组付全量，同时保旧current、页、R104工作区及getter。
+	for _, n := range [3]uint64{work, s.bytes(), pre2StorageBytes(grow[0], grow[1], grow[2], grow[3])} {
+		if n > pre2PayloadByteLimit-held {
+			return fmt.Errorf("%w：PRE2整帧存储完整增长峰值", ErrUnsupported)
+		}
+		held += n
+	}
+	if cap(s.vertices) < vertices {
+		s.vertices = make([]rendering.Vertex, vertices)
+	} else {
+		s.vertices = s.vertices[:vertices]
+	}
+	if cap(s.indices) < indices {
+		s.indices = make([]uint32, indices)
+	} else {
+		s.indices = s.indices[:indices]
+	}
+	if cap(s.order) < order {
+		s.order = make([]int, order)
+	} else {
+		s.order = s.order[:order]
+	}
+	if cap(s.depth) < depth {
+		s.depth = make([]pre2Depth, depth)
+	} else {
+		s.depth = s.depth[:depth]
+	}
+	return nil
+}
+
 // 70BB10/70BBA0的1基最大堆：相等插入上浮、相等子节点选右，不能用稳定sort替换。
 func pre2ParticleOrder(live []mdx.PRE2LiveParticle, m mdx.ClassicMatrix48, sortDepth bool) []int {
 	out := make([]int, len(live))
+	var h []pre2Depth
+	if sortDepth {
+		h = make([]pre2Depth, len(live)+1)
+	}
+	return pre2ParticleOrderInto(live, m, sortDepth, out, h)
+}
+
+func pre2ParticleOrderInto(live []mdx.PRE2LiveParticle, m mdx.ClassicMatrix48, sortDepth bool, out []int, h []pre2Depth) []int {
+	out = out[:len(live)]
 	if !sortDepth {
 		for i := range out {
 			out[i] = i
 		}
 		return out
 	}
-	h := make([]pre2Depth, 1, len(live)+1)
+	if len(live) == 0 {
+		return out
+	}
+	h = h[:1]
 	for i, l := range live {
 		p := l.Particle.Position
 		e := pre2Depth{i, pre2DepthValue(m, p)}
@@ -92,10 +178,6 @@ func pre2ParticleOrder(live []mdx.PRE2LiveParticle, m mdx.ClassicMatrix48, sortD
 }
 
 func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48) ([]rendering.Vertex, []uint32, error) {
-	m := view
-	if e.RuntimeFlags&0x200 != 0 {
-		m = pre2Multiply(view, e.NodeWorld)
-	}
 	count := 0
 	if e.RuntimeFlags&4 != 0 {
 		count++
@@ -108,7 +190,24 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 	}
 	vertices := make([]rendering.Vertex, 0, len(e.Live)*count*4)
 	indices := make([]uint32, 0, len(e.Live)*count*6)
-	for _, at := range pre2ParticleOrder(e.Live, m, e.RuntimeFlags&0x10 != 0) {
+	order := make([]int, len(e.Live))
+	var depth []pre2Depth
+	if e.RuntimeFlags&0x10 != 0 {
+		depth = make([]pre2Depth, len(e.Live)+1)
+	}
+	return pre2QuadGeometryInto(d, e, view, vertices, indices, order, depth)
+}
+
+func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []rendering.Vertex, indices []uint32, order []int, depth []pre2Depth) ([]rendering.Vertex, []uint32, error) {
+	m := view
+	if e.RuntimeFlags&0x200 != 0 {
+		m = pre2Multiply(view, e.NodeWorld)
+	}
+	if e.RuntimeFlags&12 == 0 {
+		return nil, nil, fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
+	}
+	vertices, indices = vertices[:0], indices[:0]
+	for _, at := range pre2ParticleOrderInto(e.Live, m, e.RuntimeFlags&0x10 != 0, order, depth) {
 		p := e.Live[at].Particle
 		if p.Stage >= 2 {
 			return nil, nil, fmt.Errorf("%w：PRE2 stage越界", ErrInvalidInput)

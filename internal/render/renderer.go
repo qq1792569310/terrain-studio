@@ -78,6 +78,7 @@ type Renderer struct {
 	nativeExecutionScratch []modelExecutable
 	pre2VertexScratch      []rendering.Vertex
 	pre2IndexScratch       []uint32
+	pre2Spare              *pre2GeometryStorage
 	terrainDesired         cliff.Key
 	terrainCamera          cliff.ScheduleCamera
 	terrainCycle           uint64
@@ -817,7 +818,7 @@ func (r *Renderer) SetSuspended(value bool) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.suspended = value
-	r.modelFrame = nil
+	r.dropModelFrame()
 	r.status.Suspended = value
 	r.status.PresentationPending = false
 	r.status.LastPresented = nil
@@ -868,7 +869,7 @@ func (r *Renderer) setPresentationPending(value bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if value {
-		r.modelFrame = nil
+		r.dropModelFrame()
 	}
 	if value && !r.status.PresentationPending {
 		r.status.LastPresented = nil
@@ -942,7 +943,7 @@ func (r *Renderer) Close() error {
 	r.mu.Unlock()
 	err := r.resources.Destroy()
 	r.scene = nil
-	r.modelFrame = nil
+	r.dropModelFrame()
 	r.modelSnapshots = nil
 	r.target = nil
 	r.nativeExecutionScratch = nil

@@ -39,11 +39,51 @@ type pre2Frame struct {
 	normalWorld [3]float32
 	inverseView [16]float32
 	eligible    map[derivedModelKey]bool
+	storage     *pre2GeometryStorage
 	// R86f：目录字节（帧头与逐发射器draw、map、切片开销）只随发射器数定，按布局单列，
 	// 不进负载池；stats.OwnedBytes仍是目录＋负载，供B辅助账。
 	directory uint64
 }
 type derivedModelKey struct{ id, generation uint64 }
+
+func (p *pre2Frame) detachStorage() *pre2GeometryStorage {
+	if p == nil || p.storage == nil {
+		return nil
+	}
+	s := p.storage
+	p.storage = nil
+	for _, d := range p.draws {
+		d.vertices, d.indices = nil, nil
+	}
+	s.reset()
+	return s
+}
+
+func (r *Renderer) returnPRE2Storage(p *pre2Frame) {
+	if s := p.detachStorage(); s != nil {
+		r.pre2Spare = s
+	}
+}
+
+func (r *Renderer) commitPRE2Storage(previous *classicFrame) {
+	if r.modelFrame.pre2 == nil || r.modelFrame.pre2.storage == nil {
+		if previous != nil {
+			previous.pre2.detachStorage()
+		}
+		r.pre2Spare = nil
+		return
+	}
+	if previous != nil {
+		r.returnPRE2Storage(previous.pre2)
+	}
+}
+
+func (r *Renderer) dropModelFrame() {
+	if r.modelFrame != nil {
+		r.modelFrame.pre2.detachStorage()
+	}
+	r.modelFrame, r.pre2Spare = nil, nil
+}
 
 // 负载池计粒子quad、定义getter、GPU页几何与合页工作区；上一帧目录和native目录不占池。
 func (r *Renderer) pre2HeldBytes() uint64 {
@@ -57,7 +97,7 @@ func (r *Renderer) pre2HeldBytes() uint64 {
 		}
 		n += p.pre2Bytes
 	}
-	for _, bytes := range [2]uint64{uint64(cap(r.pre2VertexScratch)) * uint64(unsafe.Sizeof(rendering.Vertex{})), uint64(cap(r.pre2IndexScratch)) * 4} {
+	for _, bytes := range [3]uint64{uint64(cap(r.pre2VertexScratch)) * uint64(unsafe.Sizeof(rendering.Vertex{})), uint64(cap(r.pre2IndexScratch)) * 4, r.pre2Spare.bytes()} {
 		if bytes > math.MaxUint64-n {
 			return math.MaxUint64
 		}
@@ -65,7 +105,7 @@ func (r *Renderer) pre2HeldBytes() uint64 {
 	}
 	return n
 }
-func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) error {
+func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err error) {
 	if input.PRE2 == nil {
 		if len(input.DerivedModels) != 0 {
 			for _, d := range input.DerivedModels {
@@ -113,7 +153,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		p.eligible[k] = true
 	}
 	seen := make(map[uint64]bool, n)
-	view := pre2View(r.view.View)
+	var vertexCount, indexCount, orderCount, depthCount int
 	textureTokens := make(map[LogicalSourceKey]uint32)
 	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
 	var definitionWork uint64
@@ -183,11 +223,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 		if e.RuntimeFlags&8 != 0 {
 			count++
 		}
-		workspace := uint64(8)
-		if e.RuntimeFlags&0x10 != 0 {
-			workspace += uint64(unsafe.Sizeof(pre2Depth{}))
-		}
-		bytes := uint64(len(e.Live)) * (uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{})) + workspace + count*(4*uint64(unsafe.Sizeof(rendering.Vertex{}))+24))
+		bytes := uint64(len(e.Live)) * uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))
 		if bytes > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-bytes {
 			return fmt.Errorf("%w：PRE2完整quad超过预算", ErrUnsupported)
 		}
@@ -213,13 +249,22 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			// 706330仅养尾与回收；46DBC0/46F100只遍历当前模型数组，没有系统退休目录提交。
 			p.stats.RetiredEmitters++
 		} else {
-			draw.vertices, draw.indices, err = pre2QuadGeometry(*d, e, view)
-			if err != nil {
-				return err
+			quads := uint64(len(e.Live)) * count
+			maxInt := uint64(^uint(0) >> 1)
+			if quads > maxInt/6 || uint64(vertexCount) > maxInt-quads*4 || uint64(indexCount) > maxInt-quads*6 {
+				return fmt.Errorf("%w：PRE2整帧几何长度溢出", ErrUnsupported)
+			}
+			vertexCount += int(quads * 4)
+			indexCount += int(quads * 6)
+			orderCount = max(orderCount, len(e.Live))
+			if e.RuntimeFlags&0x10 != 0 && len(e.Live) != 0 {
+				if uint64(len(e.Live)) == maxInt {
+					return fmt.Errorf("%w：PRE2深度工作区长度溢出", ErrUnsupported)
+				}
+				depthCount = max(depthCount, len(e.Live)+1)
 			}
 			p.byModel[e.ModelInstanceID] = append(p.byModel[e.ModelInstanceID], draw)
 		}
-		draw.hash = pre2DrawHash(draw)
 		p.draws = append(p.draws, draw)
 	}
 	for _, list := range p.byModel {
@@ -236,7 +281,45 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) erro
 			return fmt.Errorf("%w：PRE2提交目录没有同代活动快照", ErrConflict)
 		}
 	}
-	p.stats.OwnedBytes = directory + owned
+	// 目录完整后只reserve一次；所有draw切固定段，后续不再增长或移动早先正文。
+	var empty pre2GeometryStorage
+	storage := &empty
+	if vertexCount != 0 {
+		storage, r.pre2Spare = r.pre2Spare, nil
+		if storage == nil {
+			storage = &pre2GeometryStorage{}
+		}
+		p.storage = storage
+		defer func() {
+			if err != nil {
+				r.returnPRE2Storage(p)
+			}
+		}()
+		if err = storage.reserve(vertexCount, indexCount, orderCount, depthCount, r.pre2HeldBytes(), owned+definitionWork); err != nil {
+			return err
+		}
+	}
+	view := pre2View(r.view.View)
+	vStart, iStart := 0, 0
+	for _, draw := range p.draws {
+		if !draw.emitter.Retired {
+			count := 0
+			if draw.emitter.RuntimeFlags&4 != 0 {
+				count++
+			}
+			if draw.emitter.RuntimeFlags&8 != 0 {
+				count++
+			}
+			vn, in := len(draw.emitter.Live)*count*4, len(draw.emitter.Live)*count*6
+			draw.vertices, draw.indices, err = pre2QuadGeometryInto(draw.definition, draw.emitter, view, storage.vertices[vStart:vStart:vStart+vn], storage.indices[iStart:iStart:iStart+in], storage.order, storage.depth)
+			if err != nil {
+				return err
+			}
+			vStart, iStart = vStart+vn, iStart+in
+		}
+		draw.hash = pre2DrawHash(draw)
+	}
+	p.stats.OwnedBytes = directory + owned + p.storage.bytes()
 	p.directory = directory
 	f.pre2 = p
 	return nil

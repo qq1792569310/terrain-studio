@@ -30,7 +30,7 @@ func TestR86fPRE2DirectoryOutsidePayloadPool(t *testing.T) {
 	if err := r.PrepareModelFrame(rt.Input(t, r)); err != nil || r.modelFrame == before || r.modelFrame.pre2 == nil {
 		t.Fatal("同布局两份目录同时存在被拒", err)
 	}
-	if next := r.modelFrame.pre2; next.directory != want || r.Status().PRE2.OwnedBytes != next.stats.OwnedBytes || next.stats.LiveParticles == 0 || next.stats.OwnedBytes <= next.directory || r.pre2HeldBytes() != next.stats.OwnedBytes-next.directory {
+	if next := r.modelFrame.pre2; next.directory != want || r.Status().PRE2.OwnedBytes != next.stats.OwnedBytes || next.stats.LiveParticles == 0 || next.stats.OwnedBytes <= next.directory || r.pre2HeldBytes() != next.stats.OwnedBytes-next.directory+r.pre2Spare.bytes() {
 		t.Fatal("状态OwnedBytes不再是目录＋负载", r.Status().PRE2.OwnedBytes, next.directory)
 	}
 

@@ -145,6 +145,7 @@ func (r *Renderer) terrainAuxiliaryBytes(withFrame bool) (uint64, error) {
 	}
 	if withFrame {
 		b.add(uint64(cap(r.pendingRetire)), uint64(unsafe.Sizeof(rendering.SceneResourceRef{})))
+		b.add(r.pre2Spare.bytes(), 1)
 	}
 	for _, page := range r.modelPages {
 		if !withFrame {
