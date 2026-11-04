@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R109 普通DOO通用声明绘制资格合同
+
+[R109计划](R109-DOODAD-DECLARED-VISIBILITY-PLAN.md)以共同NodePose同次parse保存的raw MODL值与nil安全`RootExtent() (ModelExtent,bool)`保Game／Legacy纯FX物理共享；`GameModelDefinitions`／`ModelAsset`的`HasRootExtent`／`RootExtent`按值穿result／body／canonical／命中／source／catalog及恢复，不拆cache、重复parse或改ABI。头原位型纳同源与CP完整性；无头保原绘制域，不补零／排序或以GEOS代声明。
+
+`Object.DoodadVisibility`只标Game普通DOO来源，doodad／destructible自身GEOS／PRE2／RIBB同门；signed EffectiveScale沿原DOO轴×定义缩放，World平移回XYZ，无旋转基反解／abs／重复字段。ShadowOnly原跳主draw优先，非普通同源、unit/item、shore、派生及flattened灯／clock／模拟不扩。完整采样校验后按既有q20／q24资格筛自身，随后仍执行finish，GEOS实际盒晚裁剪仍在；对象bool纳缓存／CP／摘要，失败保旧view／frame／packet／lease，R107 arena所有权／cap与旧GPU页边界不改。
+
+普通声明门有独立静态依据，实际D041声明正序、当前冻结视图应保留，不设消黑门或具名隐藏；不复刻空间列表／停tick，不承原机最终成员或总体内存净省。实施／实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧R108形成时原件不改。
+
 ## R106 chunk族局部灯格缓存合同
 
 [R106计划](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅将逐chunk排名cache替为`cells map[uint32]localLightSlots`。起始角点XY／盒高中值仍是首query原receiver；XZY只以X、Z各经`floor(f32(f32(512+axis)*0.0009765625))`取格，再将两轴uint16打入uint32完整键。同格首个真实chunk按原`choose`与`max(unit,terrain)`冻结八槽以内完整前缀，后续chunk共享；不按8191桶号混合不同格，高度不入键。
