@@ -372,19 +372,25 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		}
 	}
 	var total uint64
+	sum := func(bytes uint64) error {
+		var err error
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
+		return err
+	}
 	seen := make(map[any]bool, int(count)*4)
 	visit := func(identity any, bytes uint64) error {
 		if seen[identity] {
 			return nil
 		}
 		seen[identity] = true
-		var err error
-		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, bytes})
-		return err
+		return sum(bytes)
 	}
 	err := mdx.VisitClassicScalarAllocations(roots, visit)
 	if err == nil {
-		err = mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), visit)
+		// Node访问者已完整去重，且其动态指针类型与Scalar域不相交。
+		err = mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), func(_ any, bytes uint64) error {
+			return sum(bytes)
+		})
 	}
 	return total, err
 }

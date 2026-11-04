@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -272,6 +273,101 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		fresh, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0))
 		if err != nil || fresh.PosePublishSerial <= retry.PosePublishSerial || oldNode.Info() != oldInfo || !r86asHoldsResult(old.NodePoses, oldNode) {
 			t.Fatal("新pose覆盖了旧帧保活结果", err)
+		}
+	})
+	t.Run("r110_domain_sum_reference_and_overflow", func(t *testing.T) {
+		for _, kind := range []string{"both", "node", "scalar"} {
+			t.Run(kind, func(t *testing.T) {
+				owner, doc, clock, view, input := r86asOrdinaryRuntime(t, 2, kind)
+				// 首次真实发布的bundle与实例保同一结果；独立保留旧式跨域身份并集。
+				var scalars []mdx.ClassicScalarBudgetRoot
+				var nodes []mdx.NodePoseBudgetRoot
+				for id, state := range doc.scalarObjects {
+					if state.result != nil {
+						result, err := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
+						if err != nil || result != state.result {
+							t.Fatal("独立计量前的Scalar冻结根不同", err)
+						}
+					}
+					if state.nodeResult != nil {
+						result, err := input.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
+						if err != nil || result != state.nodeResult {
+							t.Fatal("独立计量前的Node冻结根不同", err)
+						}
+					}
+					scalars = append(scalars, mdx.ClassicScalarBudgetRoot{State: state.state, Result: state.result}, mdx.ClassicScalarBudgetRoot{Result: state.result})
+					nodes = append(nodes, mdx.NodePoseBudgetRoot{State: state.nodeState, Result: state.nodeResult}, mdx.NodePoseBudgetRoot{Result: state.nodeResult})
+				}
+				seen := map[any]bool{}
+				var want uint64
+				visit := func(id any, bytes uint64) error {
+					if !seen[id] {
+						seen[id] = true
+						want += bytes
+					}
+					return nil
+				}
+				// 两个原访问者按actual cap报正文，重复State／Result只计同一身份一次。
+				if err := mdx.VisitClassicScalarAllocations(scalars, visit); err != nil {
+					t.Fatal(err)
+				}
+				if err := mdx.VisitNodePoseAllocations(nodes, visit); err != nil {
+					t.Fatal(err)
+				}
+				owned, err := owner.measureScalarBytes(doc)
+				if err != nil || want == 0 || owned != want || doc.scalarBytes != want || owner.ownerWorkspace != 0 {
+					t.Fatal("分域计量未保旧式强身份并集或工作区归还", owned, want, err)
+				}
+				if kind != "both" {
+					return
+				}
+				id := render.ObjectID{Slot: 0, Generation: 3}
+				state := doc.scalarObjects[id]
+				oldNode, oldScalar := state.nodeResult, state.result
+				oldInfo := oldNode.Info()
+				if err = owner.modelFrameResult(context.Background(), doc, input, errors.New("R110重送共享正文")); err != nil {
+					t.Fatal(err)
+				}
+				retry, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0))
+				if err != nil {
+					t.Fatal(err)
+				}
+				nextNode, ne := retry.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
+				nextScalar, se := retry.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
+				if ne != nil || se != nil || nextNode == oldNode || nextScalar != oldScalar || nextNode.Info().BodyKey != oldInfo.BodyKey || oldNode.Info() != oldInfo {
+					t.Fatal("计量夹具未保真实多头共享body与state", ne, se)
+				}
+				want = r86asExpectedOwned(t, doc, retry)
+				count, ce := doc.scalarRootCount()
+				work, we := doc.scalarRootWorkspace()
+				owned, err = doc.scalarOwnedBytes()
+				if ce != nil || we != nil || err != nil || count != 6 || len(doc.nodeBudgetRoots(int(count))) != 4 || work != 10240 || owned != want || doc.scalarBytes != want {
+					t.Fatal("共享body计量漏根、重复计量或固定工作区改变", count, work, owned, want, ce, we, err)
+				}
+				before := map[render.ObjectID]scalarObjectState{}
+				for id, value := range doc.scalarObjects {
+					before[id] = value
+				}
+				bundle, scalarBytes, workspace := doc.lastBundle, doc.scalarBytes, owner.ownerWorkspace
+				for _, count := range []uint64{uint64(^uint(0)>>1)/4 + 1, math.MaxUint64} {
+					owned, err = doc.scalarOwnedBytesForCount(count)
+					if owned != 0 || !errors.Is(err, mdx.ErrPRE2Budget) || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || doc.scalarBytes != scalarBytes || owner.ownerWorkspace != workspace || oldNode.Info() != oldInfo {
+						t.Fatal("计数溢出未在分配前拒绝或改写已接纳状态", count, owned, err)
+					}
+				}
+			})
+		}
+		empty := &effectDocument{}
+		owned, err := empty.scalarOwnedBytesForCount(0)
+		work, we := scalarRootWorkspace(0)
+		if err != nil || we != nil || owned != 0 || work != 4096 {
+			t.Fatal("空根计量或固定工作区改变", owned, work, err, we)
+		}
+		if work, err = scalarRootWorkspace(math.MaxUint64); work != 0 || !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("工作区乘法溢出被接纳", work, err)
+		}
+		if total, err := terrainMemoryBytes(terrainMemoryPart{1, math.MaxUint64}, terrainMemoryPart{1, 1}); total != 0 || !errors.Is(err, editdoc.ErrHistoryBudget) {
+			t.Fatal("共同累计依赖未拒绝加法溢出", total, err)
 		}
 	})
 }
