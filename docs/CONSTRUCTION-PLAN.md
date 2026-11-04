@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-04） |
 |---|---|
-| 轮次 | [R103限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)已收口：两键PROFILE输入、公开冷暖／新Doc与真实LIGHT快照、正式构建／常规新帧通过。渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
-| 版本 | 0.17.52，actualsource4b0cadc4105993f6f6aff14f315eb3eadef1dfb2，readytrue／exit0／22611456B、两来源守卫true，FW7bcb／libs14ec固定。正式PID330100／base保留，6146摆放／sample10>9／error空／paused=false／Save0，开灯fogoff原图一PNG根亲看；维护HEAD不替代EXE。 |
-| 阶段 | resources.go原单pass仅Misc两键保首token／首见；基础四源先值胜、MiscGame／campaign／map逐键覆盖，非目标冲突和Fog链保持。首轮四父11子15PASS／0FAIL／SKIP；真实Prepare／Recovery／新Doc及黑白LIGHT由CPU承，原图仅常规呈现，无新GPU。 |
-| 基线提交 | R103起点661ae7bb580658564c9e881358893741e6d3d3a7，计划6880bd8与实现e1e377a合为实际CPU／build／原图源4b0cadc4105993f6f6aff14f315eb3eadef1dfb2，首轮未修复／复跑。已封R102原件及旧source保持，不改挂维护HEAD。 |
-| 允许的未提交改动 | 本次仅新R103验收报告与施工表顶部／索引两文档；已封R103计划／INTERFACES／D-01、旧报告／gold不回写，不动config.json／原??nul／旧WT／六处拒绝残留。 |
-| 本批白名单 | docs/ACCEPTANCE-R103-DNC-PROFILE.md与docs/CONSTRUCTION-PLAN.md；说明性维护独立保存，不改产品或已封合同，不重建EXE。 |
-| 下一步 | 根合两文档后及时处理当前WT；继续具体渲染错误与覆盖，性能仅穿插。D041已有Game字段保持闭项，不作全局前置；CLight仅保待证域，不据旧清单另加灯或扩大此轮。 |
+| 轮次 | [R104帧工作区计划](R104-FRAME-WORKSPACE-PLAN.md)已落盘待根最终审，当前仅两docs、不产品。方向为ObjectCell临时数值分配、renderer重复工作区及纯workspace归还的既有根缓存，保真实预算结论；渲染错误与覆盖优先，性能仅穿插，整体目标继续。 |
+| 版本 | 0.17.52，已验正式actual4b0cadc4105993f6f6aff14f315eb3eadef1dfb2来源保原；330100已按同EXE停供独占测量，当前327148是fbe诊断、非新正式。FW7bcb／libs14ec固定，原图Save0，未给退出码／base回执不预填。 |
+| 阶段 | A只替ObjectCell三式且保f32落点／magic短字；B单renderer三CPU工作区、PRE2实际cap／增长峰值与Close清退；C仅无根纯信用放还保原cache、带根失败／真实根退出照失效。Scalar、quad正文／hash、FW副本／旧flight、预算／公共合同均保持。 |
+| 基线提交 | R104基线fbe83a37447d0e3aa132354b7dbca92222117637的Go与正式4b相同，baseline为main-only overlay诊断。已封R103／R102及实际build来源保持，后续计划／维护HEAD不代旧EXE或重挂诊断票据。 |
+| 允许的未提交改动 | 当前仅新R104计划＋本表顶部及own ignored提案；完整产品待根审后整批授A/B/C。旧计划／验收／gold／INTERFACES／D-01冻结，不动config.json／原??nul／旧WT／六处拒绝残留。 |
+| 本批白名单 | 计划检查点两docs；全批精确十一件＝A两Go、B五Go、C两Go及两docs，路径／十完整父见计划，无跨owner写入或新框架。C拟只recovery.go＋新terrain_accounting_r104_test.go，当前不提前施工。 |
+| 下一步 | 根最终审计划后授A/B/C完整实现；根集中十父三包、既有R101唯一GPU三图、同冻结candidate诊断／四动作与ObjectCell唯一bench，再新正式原图新帧。D041／CLight不混此批，性能不扩独立大矩阵。 |
 | 禁做项 | 当前C不Go／format／test／build／产品／HTTP／PE／RPM／Frida，不访问config或计算hash，不派生／自行清理；根128MiB／owner16MiB，不动旧6残留／暂停wt／nul；不跑race／整仓／性能矩阵／旧大GPU／新增编辑保存冷开。 |
-| 待证假设 | DNC两键index0／逐键取层已由A实际getter及PROFILE首链闭，CPU承真实Config／snapshot黑白差值，不扩其它INI接受集或改序列／时钟／Fog。CLight及D041原参考域仍分域，不恢复新取证或旧大清单。 |
-| 最近验证 | [根汇总](../tmp/r103-dnc-profile-20261104/verification-summary-r0.json)：actual4b四完整父11子15PASS／0FAIL／SKIP、正式build ready／exit0；开灯fogoff一严格新帧及PNG亲看通过常规呈现，D041黑覆盖仍在。旧328184／自有base已停清，三个新GoWork一次NoForce全清；新330100／base保留，当前WT待根合后处理。 |
+| 待证假设 | candidate收益待实际分配率／GC／pose工作量，不能以累计heap top归窗口或逻辑计量下降推RSS净省；晚取自然内存baseline只观察。ObjectCell九组字面与B独立队列／索引／生命周期预期先冻，原预算、alias／pinned／COW不弱化。 |
+| 最近验证 | R104当前只有根baseline诊断及A/B/C只读源审，owner未Go／format／CPU／产品；[R103限定验收](ACCEPTANCE-R103-DNC-PROFILE.md)actual4b四父11子15PASS及正常原图一机位保原件，不冒本轮复验。 |
 
 ## 本次维护更正记录
 
