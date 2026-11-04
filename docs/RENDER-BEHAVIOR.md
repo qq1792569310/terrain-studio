@@ -9,6 +9,12 @@
 
 场景输出仍向已acquire的真实Images提交，空包不造新revision，resize／最小化恢复、旧flight／lease退休与正常关闭沿原链；已acquire后录制失败的故障清屏／present及partial-init关闭不顺带改写。源码链保持不等失败组合已实测；API AllocationSize／Free返回不等物理resident／driver库存／Private，不预填净省。实施及实际验收边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R108 普通DOO声明盒绘制边界
+
+[R108合同](R108-DOODAD-DECLARED-VISIBILITY-PLAN.md)消费已交11，纠正09／10由部件非零byte／push条件推可见列表成员的旧推断：普通doodad／destructible有声明MODL前置门，原反号角不修。仅普通DOO自身GEOS／PRE2／RIBB先严格2D、再六面判资格，保signed有效scale、原点、0.1正跨度修正及原运算落点，不按路径／slot硬隐藏；无头及非普通来源保原域，原实际GEOS AABB仍是随后额外裁剪。
+
+只补静态draw资格，不复刻列表空间索引／懒载／停tick，不扩Derived、flattened LIGHT、GroundSplats或clock／EVTS模拟。当前成功view冻结八角XY外扩256及六面，失败保旧frame；不能把反号当恒拒、把单独六面通过当列表通过，或把Far5000例替代当前Far30000四比较。用户ANALYSIS仅引用，历史验收不回写；正式实际图与未验边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R106 地形局部灯首查询格边界
 
 [R106合同](R106-TERRAIN-LIGHT-CELL-PLAN.md)仅让chunk族在同一1024格内复用首个真实chunk的原XYZ排名：XZY取X／Z，按`floor(f32(f32(512+axis)*0.0009765625))`与两轴uint16完整键定位；保起始角点采样、原choose、4096灯与各域八槽／DNC额度。同格共享max额度前缀，Terrain／Unit仍独立截取；逐chunk行／追加顺序和旧flight不改，地表／shade／blight／崖坡／水／静动态贴地图沿原chunk入口消费。
