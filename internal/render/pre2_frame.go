@@ -27,6 +27,8 @@ type pre2Draw struct {
 	indices    []uint32
 	hash       AssetKey
 	collected  bool
+	accepted   bool
+	visible    bool
 	token      uint32
 	lightSlots localLightSlots
 }
@@ -154,7 +156,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 		p.eligible[k] = true
 	}
 	seen := make(map[uint64]bool, n)
-	var vertexCount, indexCount, orderCount, depthCount int
+	var vertexCount, indexCount int
 	textureTokens := make(map[LogicalSourceKey]uint32)
 	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
 	var definitionWork uint64
@@ -243,7 +245,7 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 			textureToken = uint32(len(textureTokens) + 1)
 			textureTokens[b.SourceKey] = textureToken
 		}
-		draw := &pre2Draw{emitter: e, definition: *d, source: s, binding: b, token: uint32(i + 1), descriptor: nativeDescriptor{d.Material.DisableFlags, 1, 0, textureToken, 0, d.Material.GXBlendMode}}
+		draw := &pre2Draw{emitter: e, definition: *d, source: s, binding: b, visible: true, token: uint32(i + 1), descriptor: nativeDescriptor{d.Material.DisableFlags, 1, 0, textureToken, 0, d.Material.GXBlendMode}}
 		p.stats.Emitters++
 		p.stats.LiveParticles += uint64(len(e.Live))
 		if e.Retired {
@@ -257,12 +259,10 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 			}
 			vertexCount += int(quads * 4)
 			indexCount += int(quads * 6)
-			orderCount = max(orderCount, len(e.Live))
 			if e.RuntimeFlags&0x10 != 0 && len(e.Live) != 0 {
 				if uint64(len(e.Live)) == maxInt {
 					return fmt.Errorf("%w：PRE2深度工作区长度溢出", ErrUnsupported)
 				}
-				depthCount = max(depthCount, len(e.Live)+1)
 			}
 			p.byModel[e.ModelInstanceID] = append(p.byModel[e.ModelInstanceID], draw)
 		}
@@ -282,47 +282,90 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 			return fmt.Errorf("%w：PRE2提交目录没有同代活动快照", ErrConflict)
 		}
 	}
-	// 目录完整后只reserve一次；所有draw切固定段，后续不再增长或移动早先正文。
-	var empty pre2GeometryStorage
-	storage := &empty
-	if vertexCount != 0 {
-		storage, r.pre2Spare = r.pre2Spare, nil
-		if storage == nil {
-			storage = &pre2GeometryStorage{}
-		}
-		p.storage = storage
-		defer func() {
-			if err != nil {
-				r.returnPRE2Storage(p)
+	// 全目录先验后仍按原draw序检查可失败条件，不为拒绘绕过坏输入。
+	view := pre2View(r.view.View)
+	for _, draw := range p.draws {
+		if !draw.emitter.Retired {
+			if err = validatePRE2QuadInput(draw.definition, draw.emitter, view, held, owned+definitionWork); err != nil {
+				return err
 			}
-		}()
-		if err = storage.reserve(vertexCount, indexCount, orderCount, depthCount, r.pre2HeldBytes(), owned+definitionWork); err != nil {
-			return err
 		}
+	}
+	p.stats.OwnedBytes = directory + owned
+	p.directory = directory
+	f.pre2 = p
+	return nil
+}
+
+// 最终前缀、声明门和排序均已确定，只有真正提交者拥有quad；不回填原队列空位。
+func (r *Renderer) materializePRE2Frame(f *classicFrame) (err error) {
+	p := f.pre2
+	if p == nil {
+		return nil
+	}
+	var vertexCount, indexCount, orderCount, depthCount int
+	for _, q := range f.q24 {
+		d := q.pre2
+		if d == nil || d.accepted {
+			continue
+		}
+		d.accepted = true
+		count := 0
+		if d.emitter.RuntimeFlags&4 != 0 {
+			count++
+		}
+		if d.emitter.RuntimeFlags&8 != 0 {
+			count++
+		}
+		vertexCount += len(d.emitter.Live) * count * 4
+		indexCount += len(d.emitter.Live) * count * 6
+		orderCount = max(orderCount, len(d.emitter.Live))
+		if d.emitter.RuntimeFlags&0x10 != 0 && len(d.emitter.Live) != 0 {
+			depthCount = max(depthCount, len(d.emitter.Live)+1)
+		}
+	}
+	if vertexCount == 0 {
+		return nil
+	}
+	storage := r.pre2Spare
+	r.pre2Spare = nil
+	if storage == nil {
+		storage = &pre2GeometryStorage{}
+	}
+	p.storage = storage
+	defer func() {
+		if err != nil {
+			r.returnPRE2Storage(p)
+		}
+	}()
+	// getter工作区已在前段消亡；此时只报价实际存活的逻辑Live、旧held及全部新旧arena cap。
+	if err = storage.reserve(vertexCount, indexCount, orderCount, depthCount, r.pre2HeldBytes(), p.stats.OwnedBytes-p.directory); err != nil {
+		return err
 	}
 	view := pre2View(r.view.View)
 	vStart, iStart := 0, 0
-	for _, draw := range p.draws {
-		if !draw.emitter.Retired {
-			count := 0
-			if draw.emitter.RuntimeFlags&4 != 0 {
-				count++
-			}
-			if draw.emitter.RuntimeFlags&8 != 0 {
-				count++
-			}
-			vn, in := len(draw.emitter.Live)*count*4, len(draw.emitter.Live)*count*6
-			draw.vertices, draw.indices, err = pre2QuadGeometryInto(draw.definition, draw.emitter, view, storage.vertices[vStart:vStart:vStart+vn], storage.indices[iStart:iStart:iStart+in], storage.order, storage.depth)
-			if err != nil {
-				return err
-			}
-			vStart, iStart = vStart+vn, iStart+in
+	for _, d := range p.draws {
+		if !d.accepted {
+			continue
 		}
-		draw.hash = pre2DrawHash(draw)
+		count := 0
+		if d.emitter.RuntimeFlags&4 != 0 {
+			count++
+		}
+		if d.emitter.RuntimeFlags&8 != 0 {
+			count++
+		}
+		vn, in := len(d.emitter.Live)*count*4, len(d.emitter.Live)*count*6
+		d.vertices, d.indices, err = pre2QuadGeometryInto(d.definition, d.emitter, view, storage.vertices[vStart:vStart:vStart+vn], storage.indices[iStart:iStart:iStart+in], storage.order, storage.depth)
+		if err != nil {
+			return err
+		}
+		vStart, iStart = vStart+vn, iStart+in
+		if len(d.indices) != 0 {
+			d.hash = pre2DrawHash(d)
+		}
 	}
-	p.stats.OwnedBytes = directory + owned + p.storage.bytes()
-	p.directory = directory
-	f.pre2 = p
+	p.stats.OwnedBytes += storage.bytes()
 	return nil
 }
 
@@ -454,7 +497,7 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 	if f.pre2 == nil {
 		return nil
 	}
-	w := newSnapshotDigest("v3/pre2-completed-packet/v1\x00")
+	w := newSnapshotDigest("v3/pre2-completed-packet/v2\x00")
 	i := f.pre2.info
 	w.bytes([]byte(i.DocID))
 	w.u64(i.Revision)
@@ -469,20 +512,46 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 	for _, v := range r.view.Projection {
 		w.f32(v)
 	}
+	w.u64(uint64(len(f.pre2.draws)))
 	for _, d := range f.pre2.draws {
-		if !d.emitter.Retired && f.pre2.eligible[derivedModelKey{d.emitter.ModelInstanceID, d.emitter.Generation}] && !d.collected {
+		e := d.emitter
+		eligible := f.pre2.eligible[derivedModelKey{e.ModelInstanceID, e.Generation}]
+		if !e.Retired && eligible && !d.collected {
 			return fmt.Errorf("%w：PRE2提交目录内没有实际模型消费者", ErrConflict)
 		}
-		w.bytes(d.hash[:])
+		// 全量逻辑正文由info.Digest担保；本层补实际来源、绑定和消费资格，不伪造拒绘几何hash。
+		w.bytes(e.DefinitionKey[:])
+		w.u64(e.ModelInstanceID)
+		w.u64(e.EmitterInstanceID)
+		w.u64(e.Generation)
+		w.u32(e.SourceOrdinal)
+		w.u32(e.RuntimeFlags)
+		w.u32(uint32(e.NodeDomain))
+		w.u32(uint32(e.VisibilityDomain))
+		w.bytes(d.source.asset.Key[:])
+		w.bytes(d.source.asset.SourceKey[:])
+		w.bytes(d.source.asset.RuntimeSourceKey[:])
+		w.bytes(d.binding.Texture[:])
+		w.bytes(d.binding.SourceKey[:])
+		w.u32(d.binding.TextureID)
+		w.u32(d.binding.NativeSamplerFlags)
+		b := d.descriptor.bytes()
+		w.bytes(b[:])
+		w.flag(e.Retired)
+		w.flag(eligible)
 		w.flag(d.collected)
+		w.flag(d.visible)
+		w.flag(d.accepted)
 	}
+
 	// 完整共同24B接受顺序参与绑定；被前缀截掉的FX不能冒作实际draw。
 	for _, q := range f.q24 {
 		b := q.bytes()
 		w.bytes(b[:])
 		if q.pre2 != nil {
-			w.bytes(q.pre2.hash[:])
+			w.flag(len(q.pre2.indices) != 0)
 			if len(q.pre2.indices) != 0 {
+				w.bytes(q.pre2.hash[:])
 				f.pre2.stats.Draws++
 				f.pre2.stats.Vertices += uint64(len(q.pre2.vertices))
 				f.pre2.stats.Indices += uint64(len(q.pre2.indices))

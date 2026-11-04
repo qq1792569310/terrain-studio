@@ -210,6 +210,39 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 	return pre2QuadGeometryInto(d, e, view, vertices, indices, order, depth)
 }
 
+// 全目录已检查Age有限；Stage采样除此之外没有错误。这里只保留原quad的实际错误条件。
+func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, held, work uint64) error {
+	if e.RuntimeFlags&12 == 0 {
+		return fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
+	}
+	if len(e.Live) != 0 && (d.Rows == 0 || d.Columns == 0) {
+		first := 0
+		if e.RuntimeFlags&0x10 != 0 {
+			// 仅坏Atlas需要原堆首项来区分Stage/Atlas首错，不让正常接受者重复排序。
+			bytes := pre2StorageBytes(0, 0, len(e.Live), len(e.Live)+1)
+			if work > pre2PayloadByteLimit-held || bytes > pre2PayloadByteLimit-held-work {
+				return fmt.Errorf("%w：PRE2零图集校验完整工作区峰值", ErrUnsupported)
+			}
+			m := view
+			if e.RuntimeFlags&0x200 != 0 {
+				m = pre2Multiply(view, e.NodeWorld)
+			}
+			first = pre2ParticleOrder(e.Live, m, true)[0]
+		}
+		if e.Live[first].Particle.Stage >= 2 {
+			return fmt.Errorf("%w：PRE2 stage越界", ErrInvalidInput)
+		}
+		_, err := pre2Atlas(0, d.Rows, d.Columns)
+		return err
+	}
+	for _, l := range e.Live {
+		if l.Particle.Stage >= 2 {
+			return fmt.Errorf("%w：PRE2 stage越界", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
 func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []rendering.Vertex, indices []uint32, order []int, depth []pre2Depth) ([]rendering.Vertex, []uint32, error) {
 	m := view
 	if e.RuntimeFlags&0x200 != 0 {

@@ -122,14 +122,14 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		if r.pre2HeldBytes() != held {
 			t.Fatal("current／spare／全部stream份数不在同账", r.pre2HeldBytes(), held)
 		}
-		// spare是可写候选数值体；哨兵确认真实PRE2已覆盖它，随后既有GEOS时基口才返回错误。
+		// R116先完成全部逻辑验证；Times失败时尚未借arena，spare及旧包必须原样保留。
 		b.vertices[:cap(b.vertices)][0].Position[0] = 123456
 		world[12] = 192
 		rt.Publish(t, 101, world, 0, 0)
 		bad := rt.Input(t, r)
 		bad.Times = classicTestTime{fail: s.Objects[0].ID, error: true}
-		if err := r.PrepareModelFrame(bad); err == nil || r.modelFrame != current || r.pre2Spare != b || b.vertices[:cap(b.vertices)][0].Position[0] == 123456 || len(b.vertices) != 0 {
-			t.Fatal("未到PRE2后真实失败／未归还candidate或改变旧frame", err)
+		if err := r.PrepareModelFrame(bad); err == nil || r.modelFrame != current || r.pre2Spare != b || b.vertices[:cap(b.vertices)][0].Position[0] != 123456 || len(b.vertices) != 0 {
+			t.Fatal("逻辑失败借写了spare或改变旧frame", err)
 		}
 		retry := r13Freeze(t, r)
 		defer retry.Lease.Release()
@@ -140,8 +140,8 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 			t.Fatal("CPU arena归还提前退休在途GPU页")
 		}
 		r13Prepare(t, r, rt)
-		if r.modelFrame.pre2.storage != b || r.pre2Spare != a {
-			t.Fatal("失败重送没有复用归还的candidate")
+		if r.modelFrame.pre2.storage != b || r.pre2Spare != a || b.vertices[0].Position[0] == 123456 {
+			t.Fatal("合法重送未复用spare并实际写入accepted几何")
 		}
 		before := r.modelFrame
 		v := r.view

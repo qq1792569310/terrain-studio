@@ -79,7 +79,7 @@ func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
 }
 
 // 所有取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
-func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) {
+func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest) map[ObjectID]bool {
 	var objects map[ObjectID]bool
 	var particles map[*pre2Draw]bool
 	var ribbons map[*ribbonDraw]bool
@@ -107,6 +107,7 @@ func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, dig
 		if f.pre2 != nil {
 			for _, d := range f.pre2.byModel[input.PRE2ObjectInstances[id]] {
 				if d.emitter.Generation == uint64(id.Generation) {
+					d.visible = false
 					particles[d] = true
 				}
 			}
@@ -120,7 +121,7 @@ func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, dig
 		}
 	}
 	if len(objects) == 0 {
-		return
+		return nil
 	}
 	deniedGEOS := func(g *sampledGeoset) bool {
 		return g != nil && g.object.object.DoodadVisibility && objects[g.object.object.ID]
@@ -146,4 +147,5 @@ func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, dig
 	clear(old20[len(out20):])
 	clear(old24[len(out24):])
 	f.q20, f.q24 = out20, out24
+	return objects
 }

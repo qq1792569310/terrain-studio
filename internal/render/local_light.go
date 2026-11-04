@@ -142,12 +142,20 @@ func (f *localLightFrame) object(o *objectGPU) localLightSlots {
 }
 
 // 复用所属实例已经冻结的Unit槽；纯FX也按其现有box/原点选一次，不按粒子或条带重新排名。
-func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, derived map[derivedModelKey]*objectGPU, digest *modelFrameDigest) {
+func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, derived map[derivedModelKey]*objectGPU, digest *modelFrameDigest, denied map[ObjectID]bool) {
 	if f.pre2 == nil && f.ribbon == nil {
 		return
 	}
 	assign := func(key derivedModelKey, object *objectGPU) {
-		hasPRE2 := f.pre2 != nil && len(f.pre2.byModel[key.id]) != 0
+		hasPRE2 := false
+		if f.pre2 != nil {
+			for _, draw := range f.pre2.byModel[key.id] {
+				if draw.emitter.Generation == key.generation && len(draw.indices) != 0 {
+					hasPRE2 = true
+					break
+				}
+			}
+		}
 		hasRibbon := f.ribbon != nil && f.ribbon.models[key] != nil
 		if !hasPRE2 && !hasRibbon {
 			return
@@ -178,7 +186,7 @@ func (r *Renderer) freezeFXLightSlots(input ModelFrameInput, f *classicFrame, de
 	digest.bytes([]byte("fx-owner-local-lights/1"))
 	for _, id := range r.scene.order {
 		object := r.scene.objects[id]
-		if object.object.ShadowOnly {
+		if object.object.ShadowOnly || object.object.DoodadVisibility && denied[id] {
 			continue
 		}
 		particle, ribbon := input.PRE2ObjectInstances[id], input.RibbonObjectInstances[id]

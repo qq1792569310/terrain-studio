@@ -310,24 +310,31 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 			}
 		}
 	}
-	// 局部灯在全部GEOS收齐后按实例冻结选择；capture只读同一结果。
+	// 完整光源表仍冻结；接收槽等晚资格确定后再选，不撤任何光源生产者。
 	if f.lights = newLocalLightFrame(environment, input.LocalLights); f.lights != nil {
-		for _, g := range f.geos {
-			f.lights.object(g.object)
-		}
 		digest.bytes([]byte("local-lights/1"))
 		digest.bytes(f.lights.bytes)
 	}
-	r.freezeFXLightSlots(input, f, derived, digest)
 	if err = r.prepareGroundSplats(input.GroundSplats, f, digest); err != nil {
 		return err
 	}
 	if err = r.prepareSkyFrame(f, environment); err != nil {
 		return err
 	}
-	r.filterDoodadDraws(input, f, digest)
+	denied := r.filterDoodadDraws(input, f, digest)
 	f.q20 = sorted20(f.q20)
 	f.q24 = sorted24(f.q24)
+	if err = r.materializePRE2Frame(f); err != nil {
+		return err
+	}
+	if f.lights != nil {
+		for _, g := range f.geos {
+			if !g.object.object.DoodadVisibility || !denied[g.object.object.ID] {
+				f.lights.object(g.object)
+			}
+		}
+	}
+	r.freezeFXLightSlots(input, f, derived, digest, denied)
 	if err = r.finishPRE2Frame(f); err != nil {
 		return err
 	}
