@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R112 PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)已由根接纳：实际流／灯图、两对正常FPS与Private有改善；总体性能、编辑等待及D041黑面目标继续，不称所有编辑无退化或任务整体完成。 |
-| 版本 | 0.17.52／FW7bcb／libs14ec固定，正式actualf1a4feaf7caafcc61e8b886d370a5c33e758a54c／ready及exit0／两来源守卫true；PID335168／原图6146／播放中／error空／Save0及base保留。cee仅README／D-01／施工表说明、产品diff=[]，维护HEAD不替EXE。 |
-| 阶段 | CPU首八父二十一子通过，Weather漏expected入口后仅补路径重一父三子，去重九父二十四子33PASS／0FAIL／0SKIP；两GPU父首跑四PNG通过。根已看四GPU图和原图两张对照图，无明显画面恶化；黑面仍在。 |
-| 基线提交 | 原dbb／dada产品基线及补对照均按冻结源，candidate／CPU／GPU／正式actualf1；B完整6ced，后cee仅说明。两对各10s预热／20s正常，无pprof，内部同Scene累计差分，历史R111／R110范围不追改。 |
-| 允许的未提交改动 | 本C仅新R112验收报告及施工表顶部／验收索引两docs；保cee其余说明、性能候选对照正文、已封计划／IFC／产品／AGENTS／用户分析／config／原??nul／旧WT／六处残留。 |
-| 本批白名单 | docs/ACCEPTANCE-R112-PRE2-STREAM.md、docs/CONSTRUCTION-PLAN.md；原24件实现已封，不回写历史计划／预期，不Go／产品／补验证。 |
-| 下一步 | 继续真实资源／渲染热点并定位作者及客户端编辑等待；保公平正常FPS为首要帧率指标，Private／WS与加载／编辑分列。既有实现及剩余候选仍见[性能对照](#性能候选与现有实现对照)，不重做已验功能或无证改D041。 |
-| 禁做项 | C不Go／格式／运行／HTTP／GUI／config访问／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不扩race／整仓／大GPU／Redo／存盘冷开。本轮不做Heap／pprof／分配采集，root256MiB含base／owner16MiB。 |
-| 待证假设 | 两对FPS+5.56%／+15.02%，合并239／40.024743→263／40.027382为5.9713→6.5705FPS（+10.03%）；Private -4.79%／-5.15%，WS +0.20%／-9.33%。总编辑等待2.172→2.313／2.516→2.500s，作者阶段更慢，不能冒净驻留／显著性或所有编辑无退化。 |
-| 最近验证 | [根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)／[两对比较](../tmp/r112-pre2-stream-20261105/comparison-r0.json)／[读图](../tmp/r112-pre2-stream-20261105/visual-review-r0.json)与[清理](../tmp/r112-pre2-stream-20261105/owned-cleanup-r0.json)齐。五新GoWork及三已合WT清，补对照base清；保正式335168/base，本维护待合后清。标题FPS9.0仅瞬时，Undo后仍“*未保存”，Save0不等作者clean。 |
+| 轮次 | [R113 PRE2首写分离计划](R113-PRE2-COW-PLAN.md)根已审定，A两Go整批实施中，C保存三docs正式合同；集中CPU／定向race／旧GPU／正常FPS及编辑等待待验，整体目标继续。 |
+| 版本 | 0.17.52／FW7bcb／libs14ec固定，最后已验产品actualf1a4feaf7caafcc61e8b886d370a5c33e758a54c；当前5ba产品同源。旧正式335168和本轮诊断333520均已精确停止并Wait，两base暂保留，当前无保活正式，不预填新源／PID。 |
+| 阶段 | 当前profile已支持WarmClone候选：累计alloc785.62MiB／10.31%含cold＋steady，edit CPU cum290ms／10.58%是inclusive样本非wall／正常FPS；候选正确性／收益尚未通过。原R112限定验收保持，不重跑历史大矩阵。 |
+| 基线提交 | 5ba6844634b4ffb590ac69ac11f35b6a132418fe／实际产品f1；[诊断来源](../tmp/r113-pre2-cow-20261105/profile-findings-r0.json)已冻，正常baseline／candidate由根依实际票据比较，不拿profile或旧累计量冒正常收益。 |
+| 允许的未提交改动 | C仅R113计划／IFC候选隔离窄合同／本表顶部与索引；A仅pre2_runtime.go及新pre2_cow_r113_test.go。保cee性能表正文、R112历史及已封计划／AGENTS／用户分析／config／nul／旧WT／六处残留。 |
+| 本批白名单 | 共5件：A2Go＋C3docs，见[R113精确写集](R113-PRE2-COW-PLAN.md#精确写集共5件)；本次暂存仅docs/R113-PRE2-COW-PLAN.md、docs/INTERFACES.md、docs/CONSTRUCTION-PLAN.md。 |
+| 下一步 | 根集中两包十完整CPU父、仅appFIFO共享owner一父race、旧R101三图；正常10s预热／20s FPS及Windows自然Private／WS、九点Undo／等待和原图PNG／Save0。候选若真实不收益或影响编辑，按实裁定，不预报净省。 |
+| 禁做项 | C不Go／格式／运行／HTTP／GUI／config／hash／原PE／原机／派生／清理；不改FW／API／版本／作者／clock，不扩race／整仓／新GPU／Redo／保存冷开。root256MiB含base／owner16MiB，根统一新槽与自有进程清理。 |
+| 待证假设 | 三数组无真实写的clone可省拷贝，真实活跃池仍可能global／pose各写；source／clone双向隔离且保原Cost／base／完整峰值，不以共享退款换准入。正常FPS与Private／WS、作者／客户端等待必须分层，D041不借本批无证修改。 |
+| 最近验证 | [根审定](../tmp/r113-pre2-cow-20261105/approval-r0.json)／[A定案](../tmp/r113-pre2-cow-20261105/lanes/a-proposal-r0.md)／[C消费者源审](../tmp/r113-pre2-cow-20261105/lanes/c-consumer-review-r0.md)已落，无需app产品或新物理visitor；当前只有源码与单次诊断／九点Undo，candidate运行票据待根。 |
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
@@ -134,6 +134,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | F08／L10／M07 shader与GC | 现材质／深度／雾消费者保持；已做分配削减，产品未引入固定GC调参策略 | shader专项优化、剩余GC成本按实测评估，不以删效果或强制GC作为收益 |
 
 ## 已验阶段与原件索引
+R113／2026-11-05：[PRE2首写分离计划](R113-PRE2-COW-PLAN.md)根已审定，A整批实施／集中验收待办；[当前诊断](../tmp/r113-pre2-cow-20261105/profile-findings-r0.json)仅热点依据，[A定案](../tmp/r113-pre2-cow-20261105/lanes/a-proposal-r0.md)／[C消费者审查](../tmp/r113-pre2-cow-20261105/lanes/c-consumer-review-r0.md)保双向首写隔离与原Cost峰值，不预填正常收益。
 R112／2026-11-05：[PRE2页映射流限定验收](ACCEPTANCE-R112-PRE2-STREAM.md)，actualf1；九父二十四子33PASS含Weather入口补路径定向复验，两GPU父首跑四PNG。两对正常FPS合并+10.03%、Private均降，WS／加载／编辑方向不同，作者等待保留；[根汇总](../tmp/r112-pre2-stream-20261105/verification-summary-r0.json)分层，[计划](R112-PRE2-STREAM-PLAN.md)／[B定案](../tmp/r112-pre2-stream-20261105/lanes/b-proposal-r0.md)／[生命周期审查](../tmp/r112-pre2-stream-20261105/lanes/lifecycle-review-r0.md)保完整范围，整体性能／黑面目标继续。
 
 R111／2026-11-04：[真实FPS／GUI限定验收](ACCEPTANCE-R111-RENDER-FPS.md)，actualdada六CPU父四子10PASS首过；正常无pprof同Scene63帧／10.0241788s＝6.2848041FPS，真实标题／HTTP与最小化0／恢复通过，原图一场景PNG／Save0。UI工具初始化失败后采用自有PID／HWND的既有Win32路径，不冒完整桌面截图、scanout或优化收益；[计划](R111-RENDER-FPS-PLAN.md)及持久规范冻结，整体性能／黑面目标继续。

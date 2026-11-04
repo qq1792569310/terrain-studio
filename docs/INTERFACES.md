@@ -15,6 +15,12 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R113 PRE2候选首写隔离与保守Cost合同
+
+[R113计划](R113-PRE2-COW-PLAN.md)只允许WarmClone三粒子数组的backing延迟到首写分离；目录／model／emitter可写头独占，source／clone双向、sibling／再clone各自首写都隔离。spawnCount与非空live步进在首次写之前保原len／cap完整分离；增长直接沿原完整新三数组路径获独占，释放／nil及只改头的skip不复制旧backing。私有所有权标记不入逻辑摘要，RNG／slot／Stage／TTL／运动及旧snapshot值不变，不把Step(0)或publish泛判只读。
+
+原2×Cost准入、baseBytes旧基线、current＋base、sums、全数组增长峰值及Narrow均保持；共享不向app退款／增信用，不新增PRE2物理visitor或预算域。global／pose／作者／Close各候选失败隔离不省，旧冻结快照仍复制粒子值，失败不回滚此前独立接纳globalStep；本轮无需app产品／公共接口或FW改动。实施与验证仅见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R112 PRE2页映射流存储合同
 
 [R112计划](R112-PRE2-STREAM-PLAN.md)仅将PRE2页的GPU几何消费改为HostVisible＋PerFlight SceneBuffer／SceneUpload及binding9 vertex pulling；每unique vertex按Position3／UV2／Color4的9个raw word与原WORD解析索引保位型，空Geometry direct run保原triangle／顺序。112B push仅复用state.w，原arena／quad数学／hash／材质／光照／clock不改，weather继续旧标准顶点shader／SPV；无公共API／FW变化。
