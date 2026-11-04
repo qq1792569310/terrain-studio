@@ -86,9 +86,11 @@ func TestR86bPRE2PagePacksDrawsIntoOneGeometry(t *testing.T) {
 		for _, index := range moreIndices {
 			bIndices = append(bIndices, index+4)
 		}
-		a := &pre2Draw{hash: AssetKey{1}, vertices: aVertices, indices: aIndices}
-		b := &pre2Draw{hash: AssetKey{2}, vertices: bVertices, indices: bIndices}
-		empty := &pre2Draw{hash: AssetKey{3}, vertices: aVertices}
+		// 沿testScene已登记的模型纹理Key2补全绑定，不新增纹理或改几何金值。
+		binding := ModelTextureBinding{Texture: AssetKey{2}}
+		a := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: aVertices, indices: aIndices}
+		b := &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: bVertices, indices: bIndices}
+		empty := &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: aVertices}
 		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: empty}, {pre2: a}, {pre2: b}}}
 		page := &modelPacketPage{}
 		calls := resources.geometryCalls

@@ -63,8 +63,10 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 		for _, i := range moreI {
 			bi = append(bi, i+4)
 		}
-		a, b := &pre2Draw{hash: AssetKey{1}, vertices: av, indices: ai}, &pre2Draw{hash: AssetKey{2}, vertices: bv, indices: bi}
-		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, vertices: av}}, {pre2: a}, {pre2: b}}}
+		// testScene已登记模型纹理Key2；合页阶段也解析真实绑定，不能沿零值Key绕过目录。
+		binding := ModelTextureBinding{Texture: AssetKey{2}}
+		a, b := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: av, indices: ai}, &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: bv, indices: bi}
+		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: av}}, {pre2: a}, {pre2: b}}}
 		page := &modelPacketPage{}
 		r.pre2VertexScratch = make([]rendering.Vertex, 0, 2)
 		r.pre2IndexScratch = make([]uint32, 0, 2)
