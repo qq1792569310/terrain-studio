@@ -54,9 +54,13 @@ func r97GPUScene() v3.InitialScene {
 }
 
 // 只复用公开场景捕获与完成门；不挂逐上传读回observer或更改buffer用途。
-func r97GPUCapture(t *testing.T, h *gpuHarness, id string, lights []v3.LocalLight, previousSubmission uint64) v3.CaptureResult {
+func r97GPUCapture(t *testing.T, h *gpuHarness, id string, lights []v3.LocalLight, previousSubmission uint64, splats ...v3.GroundSplat) v3.CaptureResult {
 	t.Helper()
 	before := h.renderer.Status()
+	var water *v3.WaterFrameInput
+	if h.initial.Water != nil {
+		water = &h.initial.Water.Phase
+	}
 	if err := h.renderer.RequestCapture(v3.CaptureRequest{ID: id, DocID: before.DocID, Revision: before.AppliedRevision, CameraRevision: before.View.Revision, EnvironmentRevision: before.EnvironmentRevision, SimulationRevision: before.DesiredSimulationRevision}); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +69,7 @@ func r97GPUCapture(t *testing.T, h *gpuHarness, id string, lights []v3.LocalLigh
 		h.sample = max(h.sample, current.ReadySampleSerial) + 1
 		if err := h.renderer.PrepareModelFrame(v3.ModelFrameInput{
 			DocID: current.DocID, SimulationRevision: current.DesiredSimulationRevision, SampleSerial: h.sample,
-			Times: gpuClassicTimes{assets: h.initial.Models, frame: 0}, Water: &h.initial.Water.Phase, LocalLights: lights,
+			Times: gpuClassicTimes{assets: h.initial.Models, frame: 0}, Water: water, LocalLights: lights, GroundSplats: splats,
 		}); err != nil {
 			t.Fatal("R97合法水面与局部灯准备失败", err)
 		}
@@ -84,7 +88,7 @@ func r97GPUCapture(t *testing.T, h *gpuHarness, id string, lights []v3.LocalLigh
 			continue
 		}
 		receipt := capture.Receipt
-		if receipt == nil || receipt.Identity.DocID != before.DocID || receipt.Identity.Scene != before.Scene || receipt.Identity.Revision != before.AppliedRevision || receipt.Identity.CameraRevision != before.View.Revision || receipt.Identity.EnvironmentRevision != before.EnvironmentRevision || receipt.Identity.SimulationRevision != before.DesiredSimulationRevision || receipt.Identity.SampleSerial <= before.ReadySampleSerial || receipt.Identity.Token <= before.LastToken || receipt.Identity.View != 1 || receipt.Identity.ViewEpoch == 0 || receipt.Submission <= previousSubmission || receipt.DeviceEpoch == 0 || receipt.FlightCount == 0 || receipt.FlightCount != uint32(len(h.device.LogicalDevice.SwapChain.Images)) || receipt.FlightSlot >= receipt.FlightCount || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() || receipt.WaterSampleHash == (v3.AssetKey{}) || receipt.Width != h.view.Width || receipt.Height != h.view.Height || capture.Width != h.view.Width || capture.Height != h.view.Height || len(capture.RGBA) != int(capture.Width*capture.Height)*4 {
+		if receipt == nil || receipt.Identity.DocID != before.DocID || receipt.Identity.Scene != before.Scene || receipt.Identity.Revision != before.AppliedRevision || receipt.Identity.CameraRevision != before.View.Revision || receipt.Identity.EnvironmentRevision != before.EnvironmentRevision || receipt.Identity.SimulationRevision != before.DesiredSimulationRevision || receipt.Identity.SampleSerial <= before.ReadySampleSerial || receipt.Identity.Token <= before.LastToken || receipt.Identity.View != 1 || receipt.Identity.ViewEpoch == 0 || receipt.Submission <= previousSubmission || receipt.DeviceEpoch == 0 || receipt.FlightCount == 0 || receipt.FlightCount != uint32(len(h.device.LogicalDevice.SwapChain.Images)) || receipt.FlightSlot >= receipt.FlightCount || receipt.CompletedUTC.IsZero() || receipt.PresentedUTC.IsZero() || water != nil && receipt.WaterSampleHash == (v3.AssetKey{}) || receipt.Width != h.view.Width || receipt.Height != h.view.Height || capture.Width != h.view.Width || capture.Height != h.view.Height || len(capture.RGBA) != int(capture.Width*capture.Height)*4 {
 			t.Fatal("R97捕获没有经过同身份严格新样本与真实完成双门", receipt)
 		}
 		h.renderer.ReleaseCapture(id)
