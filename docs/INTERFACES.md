@@ -17,9 +17,11 @@
 
 ## R102 普通LITE Type与方向合同
 
-[R102计划](R102-LITE-TYPE-GATE-PLAN.md)据已交writer纠正原全点光政策：私有point取Type==0；Type0沿共同NodeWorld×pivot含平移，非0直接Point=false及{-world[6],-world[7],-world[8]}，不加t／pivot、不归一化，不新增枚举拒绝。色／两强度／五轨／visibility、共同节点、DNC专用入口与R101 owner槽保持。
+[R102计划及设备层更正](R102-LITE-TYPE-GATE-PLAN.md)据已交writer纠正原全点光政策：raw采样私有point取Type==0；Type0沿共同NodeWorld×pivot含平移，非0直接Point=false及{-world[6],-world[7],-world[8]}，不加t／pivot、不归一化，不新增枚举拒绝。色／两强度／五轨／visibility、共同节点、DNC专用入口与R101 owner槽保持。
 
-LocalLightCompilerABI 2→3沿原定义域／ABI盐纳Key；sceneimport现canonical保实际Key／CompilerABI，Quote及typed账用原聚合／Info.RetainedBytes，app原样保Point并仅XYZ→XZY一次，renderer沿已有方向路径。无新公共字段／API、shader／FW或预算域；旧packet保原冻结记录，不将旧ABI定义冒新域。旧R89c记录不重写，实际实施／验证范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+LocalLightCompilerABI 2→3沿原定义域／ABI盐纳Key；sceneimport现canonical保实际Key／CompilerABI，Quote及typed账用原聚合／Info.RetainedBytes，app保Point并仅XYZ→XZY一次。renderer在原设备pack循环将每盏非Point非零方向单位化一次后入原GPU灯表，保input与冻结raw记录；零向量保原ambient语义，Point位置／色强度不变。此设备层依D3D9方向变换规则，与raw Sample不归一分层，不用raw长度放大N·L。
+
+无新公共字段／API、shader／FW、存储或预算域；旧packet保自身raw与设备字流，不回查活动输入。r0 blue255仅原V3实现验证，设备规范目标为blue159，实际来源／r1验收只见[当前表](CONSTRUCTION-PLAN.md#当前状态)；旧R89c记录及原R102计划主体不重写。
 
 ## R101 PRE2／RIBB所属模型局部灯设计合同
 
