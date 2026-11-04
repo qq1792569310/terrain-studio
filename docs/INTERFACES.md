@@ -15,6 +15,14 @@
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
+## R103 DNC两键PROFILE读侧合同
+
+[R103计划](R103-DNC-PROFILE-PLAN.md)只为`[Misc]ScaledAnimTime/DayHours`定义首token标量：公共INI单次遍历对这两键保首见，引号内逗号不拆、重复section不重置；显式空也是已存在的坏winner，不能用后声明修补。其它Misc键、其它section的旧冲突错误及TerrainZFog值链保持，不泛化整个Misc或全局放宽parseINI。
+
+基础四源依Units\MiscData、UI\MiscData、UI\MiscUI、UI\SoundInfo\MiscData顺序首值胜；其后Units\MiscGame、war3campaignMisc、war3mapMisc逐键覆盖，缺键才保低层。沿现profile／read／record和完整来源，不增加常驻目录或再建解析链；坏读、非有限、缺必需键及DayHours≤0保持原失败，不回退低层／后token。
+
+实际Config仍进入原DNC定义／Key和冷收据；同Doc恢复按既有完整源及Config位比较复用，新Doc按原身份重建。公开Prepare之前的ReadOpenRules／brushRules／misc也适用相同两键准入，不能只修末端helper。序列选择、小时／global时钟、CLight、Fog消费、API／ABI／版本与保存链均不扩；当前实施／验证只见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R102 普通LITE Type与方向合同
 
 [R102计划及设备层更正](R102-LITE-TYPE-GATE-PLAN.md)据已交writer纠正原全点光政策：raw采样私有point取Type==0；Type0沿共同NodeWorld×pivot含平移，非0直接Point=false及{-world[6],-world[7],-world[8]}，不加t／pivot、不归一化，不新增枚举拒绝。色／两强度／五轨／visibility、共同节点、DNC专用入口与R101 owner槽保持。
