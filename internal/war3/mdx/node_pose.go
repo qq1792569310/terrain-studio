@@ -535,31 +535,32 @@ func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error
 }
 func (r *NodePoseResult) bodyKey() [32]byte {
 	h := sha256.New()
-	var b [4]byte
-	put := func(v float32) { binary.LittleEndian.PutUint32(b[:], math.Float32bits(v)); h.Write(b[:]) }
-	for _, v := range r.info.InstanceWorld {
-		put(v)
+	var b [64]byte
+	for i, v := range r.info.InstanceWorld {
+		binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
 	}
+	h.Write(b[:])
 	for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
 		for _, matrix := range matrices {
-			for _, v := range matrix {
-				put(v)
+			for i, v := range matrix {
+				binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
 			}
+			h.Write(b[:])
 		}
 	}
 	var key [32]byte
-	copy(key[:], h.Sum(nil))
+	h.Sum(key[:0])
 	return key
 }
 
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
 func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
-	seen := make(map[any]bool, len(roots)*8)
+	seen := make(map[any]struct{}, len(roots)*8)
 	add := func(identity any, bytes uint64) error {
-		if seen[identity] {
+		if _, ok := seen[identity]; ok {
 			return nil
 		}
-		seen[identity] = true
+		seen[identity] = struct{}{}
 		return visit(identity, bytes)
 	}
 	for _, root := range roots {
