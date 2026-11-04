@@ -14,7 +14,7 @@
 | 本批白名单 | 原R101 C仅docs/R101-FX-LOCAL-LIGHTS-PLAN.md、CONSTRUCTION-PLAN.md、INTERFACES.md、RENDER-BEHAVIOR.md；A GPU1Go＋B其余15Go＋3GLSL及各自SPV，与C四文档合26件，精确路径见计划，不向app／sceneimport／mdx／FW扩写。 |
 | 下一步 | 根串行集成完整26件，再集中四CPU父／唯一GPU父≤三图、正式构建／原图一新PNG／Save0；新正式源成功前保留R99正式。D041按[已缩减原需求](D041-NATIVE-VISIBILITY-REQUEST.md)保边界，不作独立工作前置。 |
 | 禁做项 | 当前C不Go／format／测试／新frame／build／产品／HTTP，不改旧R80／R83／gold／版本／GC／pins，不造新灯池或取证框架。根128MiB、owner16MiB，config任何访问／文件hash／原PE客户端取证／派生／自行清理禁止，旧6残留及暂停wt不动；不跑race／全套／性能／新增保存矩阵。 |
-| 待证假设 | owner slots与现法线桥是V3政策，不冒完整原生设备组继承；Unshaded与disable门、weather零灯不扩，旧R95实图不代受光像素。[R100](R100-D041-EVIDENCE-INTAKE.md)真实提交边界及C14／M39／modelFog／DNC余域保持，不重复索旧材料。 |
+| 待证假设 | owner slots与现法线桥是V3政策，Unshaded／disable及weather零灯保持；旧R95图不代受光。[R101A补证](R101A-DNC-D041-EVIDENCE-INTAKE.md)已闭mode1清t、维持R89b，field5属相机并撤回普通D041前提；LITE type→+4已闭仅下轮候选，不扩R101。D041只保原帧真实提交边界，C14／M39／modelFog余域保持，不增采集。 |
 | 最近验证 | R101源审与独立expected已封，B15Go唯一格式／actualenv及3shader compile／val均exit0；未运行CPU／GPU测试或新产品。旧原图FX计数只承已有draw，[R99限定验收](ACCEPTANCE-R99-DYNAMIC-UBER-LIGHT.md)仍按actual899401沿用，正式326156／base保留，不冒复验。 |
 
 ## 本次维护更正记录
@@ -113,6 +113,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 已验阶段与原件索引
+
+R101A／2026-11-04：[DNC／D041补证入账](R101A-DNC-D041-EVIDENCE-INTAKE.md)，关闭mode1正文缺项、保R89b；更正field5相机域与R99正式相机已记录，普通LITE type→+4作为下一候选。独立说明性提交，不改R101产品／接口／D-01／旧验收，不授D041 cull或新增采集。
 
 R101／2026-11-04：[PRE2／RIBB局部受光待验完整实现](R101-FX-LOCAL-LIGHTS-PLAN.md)，A GPU b63d41f、B其余15Go与shader 3213a43均已交，C确认冷定义／原层与同包LocalLights可达；采用所属模型slots的V3政策。待根集成／集中验收，格式／shader自检不冒GPU通过，旧R80／R83按形成时冻结。
 
