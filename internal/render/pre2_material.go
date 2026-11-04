@@ -57,12 +57,15 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 		newBytes = 0
 	}
 	var growBytes uint64
+	var vertexCapacity, indexCapacity int
 	if !reuse {
 		if cap(r.pre2VertexScratch) < vertexCount {
-			growBytes = uint64(vertexCount) * uint64(unsafe.Sizeof(rendering.Vertex{}))
+			vertexCapacity = pre2GrowthCapacity(cap(r.pre2VertexScratch), vertexCount)
+			growBytes = pre2StorageBytes(vertexCapacity, 0, 0, 0)
 		}
 		if cap(r.pre2IndexScratch) < indexCount {
-			bytes := uint64(indexCount) * 4
+			indexCapacity = pre2GrowthCapacity(cap(r.pre2IndexScratch), indexCount)
+			bytes := pre2StorageBytes(0, indexCapacity, 0, 0)
 			if growBytes > pre2PayloadByteLimit-bytes {
 				return ErrCaptureLimit
 			}
@@ -109,10 +112,10 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) error
 	}
 	// 按已冻结q24顺序拼接；不受map遍历顺序影响。
 	if cap(r.pre2VertexScratch) < vertexCount {
-		r.pre2VertexScratch = make([]rendering.Vertex, 0, vertexCount)
+		r.pre2VertexScratch = make([]rendering.Vertex, 0, vertexCapacity)
 	}
 	if cap(r.pre2IndexScratch) < indexCount {
-		r.pre2IndexScratch = make([]uint32, 0, indexCount)
+		r.pre2IndexScratch = make([]uint32, 0, indexCapacity)
 	}
 	vertices := r.pre2VertexScratch[:0]
 	indices := r.pre2IndexScratch[:0]
