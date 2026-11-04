@@ -45,7 +45,7 @@ type pre2Frame struct {
 }
 type derivedModelKey struct{ id, generation uint64 }
 
-// 负载池只计粒子quad、定义getter与GPU页几何；上一帧的目录不占池。
+// 负载池计粒子quad、定义getter、GPU页几何与合页工作区；上一帧目录和native目录不占池。
 func (r *Renderer) pre2HeldBytes() uint64 {
 	var n uint64
 	if r.modelFrame != nil && r.modelFrame.pre2 != nil {
@@ -56,6 +56,12 @@ func (r *Renderer) pre2HeldBytes() uint64 {
 			return math.MaxUint64
 		}
 		n += p.pre2Bytes
+	}
+	for _, bytes := range [2]uint64{uint64(cap(r.pre2VertexScratch)) * uint64(unsafe.Sizeof(rendering.Vertex{})), uint64(cap(r.pre2IndexScratch)) * 4} {
+		if bytes > math.MaxUint64-n {
+			return math.MaxUint64
+		}
+		n += bytes
 	}
 	return n
 }
