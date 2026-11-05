@@ -134,27 +134,69 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 			{retry, uint64(unsafe.Sizeof(*retry))},
 			{noBody, uint64(unsafe.Sizeof(*noBody))},
 		}
-		var got []allocation
-		err = VisitNodePoseAllocations(roots, func(identity any, bytes uint64) error {
-			got = append(got, allocation{identity, bytes})
-			return nil
-		})
-		if err != nil || !slices.Equal(got, want) {
-			t.Fatal("重复根／共享body的typed身份、cap字节或回调顺序改变", got, want, err)
+		// 同型叶的起点相同而cap不同，仍沿原先到达的切片尺寸，不提升为最大cap。
+		hints := make([]nodeHint, 0, 4)
+		aliasState := &NodeHintState{type0: hints[:0:2], type3: hints}
+		matrices := make([]nativeNodeMatrix, 0, 3)
+		aliasBody := &nodePoseBody{globals: make([]uint32, 0, 4), stacks: matrices[:0:2], worlds: matrices}
+		aliasPose := &NodePoseResult{body: aliasBody}
+		aliasWant := []allocation{
+			{aliasState, uint64(unsafe.Sizeof(*aliasState))},
+			{unsafe.SliceData(hints), 2 * uint64(unsafe.Sizeof(nodeHint{}))},
+			{aliasPose, uint64(unsafe.Sizeof(*aliasPose))},
+			{aliasBody, uint64(unsafe.Sizeof(*aliasBody))},
+			{unsafe.SliceData(aliasBody.globals), 4 * uint64(unsafe.Sizeof(uint32(0)))},
+			{unsafe.SliceData(matrices), 2 * uint64(unsafe.Sizeof(nativeNodeMatrix{}))},
 		}
 		failure := errors.New("R115首错见证")
-		for stop := range want {
-			got = nil
-			err = VisitNodePoseAllocations(roots, func(identity any, bytes uint64) error {
-				got = append(got, allocation{identity, bytes})
-				if len(got) == stop+1 {
-					return failure
+		for _, tc := range []struct {
+			name  string
+			roots []NodePoseBudgetRoot
+			want  []allocation
+		}{
+			{"单根State", []NodePoseBudgetRoot{{State: state}}, want[:3]},
+			{"单根Result", []NodePoseBudgetRoot{{Result: pose}}, want[3:8]},
+			{"单根八身份", []NodePoseBudgetRoot{{State: state, Result: pose}}, want[:8]},
+			{"单根同型叶别名与零长度", []NodePoseBudgetRoot{{State: aliasState, Result: aliasPose}}, aliasWant},
+			{"多根重复与共享正文", roots, want},
+			{"多根同型叶别名与零长度", []NodePoseBudgetRoot{{State: aliasState, Result: aliasPose}, {State: aliasState, Result: aliasPose}}, aliasWant},
+			{"空目录", nil, nil},
+			{"空根", []NodePoseBudgetRoot{{}}, nil},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var got []allocation
+				err := VisitNodePoseAllocations(tc.roots, func(identity any, bytes uint64) error {
+					got = append(got, allocation{identity, bytes})
+					return nil
+				})
+				if err != nil || !slices.Equal(got, tc.want) {
+					t.Fatal("typed身份、首次cap尺寸或回调顺序改变", got, tc.want, err)
 				}
-				return nil
+				for stop := range tc.want {
+					got = nil
+					err = VisitNodePoseAllocations(tc.roots, func(identity any, bytes uint64) error {
+						got = append(got, allocation{identity, bytes})
+						if len(got) == stop+1 {
+							return failure
+						}
+						return nil
+					})
+					if err != failure || !slices.Equal(got, tc.want[:stop+1]) {
+						t.Fatal("visitor没有在原回调首错处停止", stop, got, err)
+					}
+				}
 			})
-			if err != failure || !slices.Equal(got, want[:stop+1]) {
-				t.Fatal("visitor没有在原回调首错处停止", stop, got, err)
-			}
+		}
+		oneRoot := []NodePoseBudgetRoot{{State: state, Result: pose}}
+		var total, expected uint64
+		for _, row := range want[:8] {
+			expected += row.bytes
+		}
+		if allocations := testing.AllocsPerRun(10, func() {
+			total = 0
+			err = VisitNodePoseAllocations(oneRoot, func(_ any, bytes uint64) error { total += bytes; return nil })
+		}); err != nil || allocations != 0 || total != expected {
+			t.Fatal("单根访问分配或真实字节改变", allocations, total, expected, err)
 		}
 	})
 }

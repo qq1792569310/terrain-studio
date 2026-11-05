@@ -555,45 +555,70 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
 func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
-	seen := make(map[any]struct{}, len(roots)*8)
-	add := func(identity any, bytes uint64) error {
-		if _, ok := seen[identity]; ok {
-			return nil
+	// 单根最多八个强类型身份；局部槽只在本次访问内保活，不改变多根原预留。
+	single := len(roots) <= 1
+	var identities [8]any
+	used := 0
+	var seen map[any]struct{}
+	if !single {
+		seen = make(map[any]struct{}, len(roots)*8)
+	}
+	add := func(identity any, bytes uint64) (bool, error) {
+		if single {
+			for _, previous := range identities[:used] {
+				if previous == identity {
+					return false, nil
+				}
+			}
+			identities[used] = identity
+			used++
+		} else {
+			if _, ok := seen[identity]; ok {
+				return false, nil
+			}
+			seen[identity] = struct{}{}
 		}
-		seen[identity] = struct{}{}
-		return visit(identity, bytes)
+		return true, visit(identity, bytes)
 	}
 	for _, root := range roots {
 		if s := root.State; s != nil {
-			if err := add(s, uint64(unsafe.Sizeof(*s))); err != nil {
+			fresh, err := add(s, uint64(unsafe.Sizeof(*s)))
+			if err != nil {
 				return err
 			}
-			for _, bank := range [][]nodeHint{s.type0, s.type3} {
-				if cap(bank) != 0 {
-					if err := add(unsafe.SliceData(bank), uint64(cap(bank))*uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
-						return err
+			if fresh {
+				for _, bank := range [][]nodeHint{s.type0, s.type3} {
+					if cap(bank) != 0 {
+						if _, err := add(unsafe.SliceData(bank), uint64(cap(bank))*uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
+							return err
+						}
 					}
 				}
 			}
 		}
 		if r := root.Result; r != nil {
-			if err := add(r, uint64(unsafe.Sizeof(*r))); err != nil {
+			fresh, err := add(r, uint64(unsafe.Sizeof(*r)))
+			if err != nil {
 				return err
 			}
-			if r.body == nil {
+			if !fresh || r.body == nil {
 				continue
 			}
-			if err := add(r.body, uint64(unsafe.Sizeof(*r.body))); err != nil {
+			fresh, err = add(r.body, uint64(unsafe.Sizeof(*r.body)))
+			if err != nil {
 				return err
 			}
+			if !fresh {
+				continue
+			}
 			if cap(r.body.globals) != 0 {
-				if err := add(unsafe.SliceData(r.body.globals), uint64(cap(r.body.globals))*4); err != nil {
+				if _, err := add(unsafe.SliceData(r.body.globals), uint64(cap(r.body.globals))*4); err != nil {
 					return err
 				}
 			}
 			for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
 				if cap(matrices) != 0 {
-					if err := add(unsafe.SliceData(matrices), uint64(cap(matrices))*64); err != nil {
+					if _, err := add(unsafe.SliceData(matrices), uint64(cap(matrices))*64); err != nil {
 						return err
 					}
 				}
