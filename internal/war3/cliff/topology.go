@@ -1467,6 +1467,18 @@ func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, c
 		mark(id, 8)
 		produceNativeTileQuery(&r, id, original.TraceKey)
 	}
+	if original.CliffPalette {
+		// 崖表作者（含Undo/Redo）：display将重算的块所需的崖GroundTile/UpperTile并入本作者运行表。
+		var display []ChunkID
+		for id, v := range updates {
+			if v.Dirty&0x8004 != 0 {
+				display = append(display, ChunkID(id))
+			}
+		}
+		if e := n.appendCliffDisplayTiles(in.Catalog, in.Before, display); e != nil {
+			return nil, SchedulePatch{}, e
+		}
+	}
 	for _, v := range updates {
 		scheduleSet(&r, v)
 	}

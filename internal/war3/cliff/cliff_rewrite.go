@@ -2,6 +2,7 @@ package cliff
 
 import (
 	"reflect"
+	"sort"
 	"unsafe"
 )
 
@@ -129,3 +130,42 @@ func PaletteOnlyChange(c PointChange) bool {
 // PaletteChangeUpperBytes：递延作者期每个纯下标改动的分配上界（原byte页项、4个incident候选格、
 // 变化格与点副本）；高度/拓扑改动仍按8KiB。
 const PaletteChangeUpperBytes uint64 = 1024
+
+// appendCliffDisplayTiles：崖表作者把维护期display将追加的GroundTile/UpperTile提前追加进同一作者Plan的
+// 运行地面表，使表头追加与崖表操作同一revision、同一历史；与topology display同序（块升序、块内点序），
+// 维护重建时已在表内，不再另起追加。chunks为本作者标了display重算（0x8000/0x0004）的块。
+func (s *State) appendCliffDisplayTiles(c *TopologyCatalog, g GroundSnapshot, chunks []ChunkID) error {
+	sort.Slice(chunks, func(i, j int) bool { return chunks[i] < chunks[j] })
+	for _, id := range chunks {
+		for _, q := range s.layout.chunkPoints(id) {
+			pd, e := c.displayPlan(g, q)
+			if e != nil {
+				return e
+			}
+			if pd.typ < 0 || int(pd.typ) >= len(c.cliff) {
+				continue
+			}
+			row, ok := c.rows[uint32(pd.typ)]
+			if !ok {
+				return fault(MissingResource, "topology-display", "实际类型行缺失")
+			}
+			tile := row.GroundTile
+			if pd.upper {
+				tile = row.UpperTile
+			}
+			if tile.Kind == CliffTileNothing || tile.Kind == CliffTileID && tile.ID == (FourCC{}) {
+				continue
+			}
+			if tile.Kind != CliffTileID {
+				return fault(MalformedResource, "topology-display", "tile分型不符")
+			}
+			if !c.groundSet[tile.ID] {
+				return fault(MissingResource, "topology-display", "真实Ground池缺项")
+			}
+			if e := s.appendRuntime(tile.ID); e != nil {
+				return e
+			}
+		}
+	}
+	return nil
+}

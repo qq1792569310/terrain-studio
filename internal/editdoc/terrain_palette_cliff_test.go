@@ -23,6 +23,15 @@ var (
 
 // tcDoc：17×17调度文档，崖表[CLdi,CLgr]；右上象限点崖型为1，其余为0，层级均为2。
 func tcDoc(t *testing.T) *Document {
+	return tcDocWith(t, func(x, y int, v []byte) {
+		if x > 8 && y < 8 {
+			v[6] = 0x12
+		}
+	})
+}
+
+// tcDocWith：同tcDoc的文档与绑定，point按坐标改写初始7B（基值层级2、崖型0）。
+func tcDocWith(t *testing.T, point func(x, y int, v []byte)) *Document {
 	t.Helper()
 	terrain, rules, path := r8Input(17, 17, BuildBlightDCT(0, 0, 0, 0, 0))
 	terrain.CenterX, terrain.CenterY = -1024, -1024
@@ -30,9 +39,7 @@ func tcDoc(t *testing.T) *Document {
 	for y := 0; y < 17; y++ {
 		for x := 0; x < 17; x++ {
 			v := []byte{0, 32, 0, 32, 0, 7, 2}
-			if x > 8 && y < 8 {
-				v[6] = 0x12
-			}
+			point(x, y, v)
 			copy(terrain.Points[(y*17+x)*7:], v)
 		}
 	}
@@ -56,7 +63,8 @@ func tcDoc(t *testing.T) *Document {
 }
 
 // tcTransition在测试universe内为新头编出目录过渡：新增走前缀追加，替换/删除走整表改写。
-func tcTransition(t *testing.T, d *Document, after [][4]byte, add bool) *cliff.CliffPrefixTransition {
+// tile非空时新目录各行GroundTile改为tile[0]（表外地面，用于display追加）。
+func tcTransition(t *testing.T, d *Document, after [][4]byte, add bool, tile ...[4]byte) *cliff.CliffPrefixTransition {
 	t.Helper()
 	before := d.terrainRuntime.catalog
 	ids := cliffFourCCs(after)
@@ -71,9 +79,13 @@ func tcTransition(t *testing.T, d *Document, after [][4]byte, add bool) *cliff.C
 	if e != nil {
 		t.Fatal(e)
 	}
+	tileID := cliff.FourCC(in.Initial.GroundIDs[0])
+	if len(tile) > 0 {
+		tileID = cliff.FourCC(tile[0])
+	}
 	var rows []cliff.CliffTypeRow
 	for _, q := range plan.RequiredCliffTypes() {
-		rows = append(rows, cliff.CliffTypeRow{PaletteIndex: q.PaletteIndex, ID: q.ID, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: in.Initial.GroundIDs[0]}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}})
+		rows = append(rows, cliff.CliffTypeRow{PaletteIndex: q.PaletteIndex, ID: q.ID, ModelStem: "Cliffs\\Cliff0", RampStem: "CliffTrans\\CliffTrans", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: tileID}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing, Raw: "_"}})
 	}
 	step, e := cliff.BeginTopologyCatalog(plan, rows)
 	for e == nil && step.Selection == nil {
@@ -223,5 +235,42 @@ func TestTerrainPaletteCliffRemoveKeepsSentinel(t *testing.T) {
 	}
 	if remap(2) != 2 || remap(3) != 0 || remap(4) != 3 || remap(14) != 13 || remap(15) != 15 {
 		t.Fatal("崖型重映射错误", remap(3), remap(4), remap(14), remap(15))
+	}
+}
+
+// 崖表替换为GroundTile在表外的崖型：display地面行在同一作者revision、同一历史内追加，
+// 维护不再另起追加；Undo把地面表与崖表一并恢复，Redo再现。
+func TestTerrainPaletteCliffReplaceMergesDisplayGround(t *testing.T) {
+	// 右半层级3：x=8|9处是CLdi崖边，崖下点的display取崖型GroundTile。
+	d := tcDocWith(t, func(x, y int, v []byte) {
+		if x >= 9 {
+			v[6] = 3
+		}
+	})
+	r11Maintain(t, d)
+	base := append([][4]byte(nil), d.terrain.GroundIDs...)
+	tile := [4]byte{'N', 'E', 'W', '1'}
+	grown := append(append([][4]byte(nil), base...), tile)
+	rev, cursor := d.revision, d.cursor
+	sq := tcCLsq
+	v := tcApply(t, d, "c-display", TerrainPaletteOp{Op: "replace", Index: tpInt(0), CliffID: &sq}, tcTransition(t, d, [][4]byte{tcCLsq, tcCLgr}, false, tile))
+	delta := v.Terrain.PaletteDelta()
+	if d.revision != rev+1 || d.cursor != cursor+1 || !sameGroundIDs(d.terrain.GroundIDs, grown) || len(delta.Appended) != 1 || delta.Appended[0].GroundID != tile || delta.Appended[0].Reason != PaletteAppendDisplay {
+		t.Fatal("崖表替换未把display地面行并入同一作者", d.revision-rev, d.terrain.GroundIDs, delta.Appended)
+	}
+	r11Maintain(t, d)
+	if d.revision != rev+1 || !sameGroundIDs(d.terrain.GroundIDs, grown) {
+		t.Fatal("维护又另起地面追加或推进revision", d.revision-rev, d.terrain.GroundIDs)
+	}
+	if _, e := d.Undo(command(d, "c-display-undo")); e != nil || !sameGroundIDs(d.terrain.GroundIDs, base) || !slices.Equal(d.terrain.CliffIDs, [][4]byte{tcCLdi, tcCLgr}) {
+		t.Fatal("Undo未恢复地面表与崖表", e, d.terrain.GroundIDs, d.terrain.CliffIDs)
+	}
+	undone := d.revision
+	r11Maintain(t, d)
+	if d.revision != undone || !sameGroundIDs(d.terrain.GroundIDs, base) {
+		t.Fatal("Undo后维护追加了地面行", d.terrain.GroundIDs)
+	}
+	if _, e := d.Redo(command(d, "c-display-redo")); e != nil || !sameGroundIDs(d.terrain.GroundIDs, grown) || !slices.Equal(d.terrain.CliffIDs, [][4]byte{tcCLsq, tcCLgr}) {
+		t.Fatal("Redo未再现地面表与崖表", e, d.terrain.GroundIDs, d.terrain.CliffIDs)
 	}
 }
