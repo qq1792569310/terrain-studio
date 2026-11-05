@@ -21,6 +21,16 @@
 - 刷刷刷原wpm与V3重派生差11712格，全部在可玩区上沿地形行248–250：w3i上沿补边为8，原wpm按补边5生成（推测改过可玩区未重生成wpm）。保存wpm按格增量写：打开时记每格派生基线与原字节，保存只写派生相对基线变化的格，其余格保原字节，旧带不编辑就不改，整图工具Undo后Dirty=false；尺寸／可玩区变化与原wpm缺失或无效时整份重派生。
 - 同批修正：调度表面的历史回放只置脏位、块重建与寻路留给维护，作者工作区预估不再按块计COW，整图净变化可Undo／Redo。
 
+## brush.stroke 一次调用笔画合同
+
+`brush.stroke`携`Command.BrushStroke`：与BrushBegin相同的笔刷参数（Tool、Size、Shape、Texture／Cliff／Water／Composite／Ramp、RulesID），不带StrokeID（手势身份为命令ID），加`Points`（1..256个，每点`World[2]`与可选`Shift`）。HTTP与MCP `v3_command`同一严格解码，带其它命令正文或StrokeID拒绝；原begin／stamp／end不变。
+
+- 语义等同begin＋按序N次stamp＋end：一条历史；同随机状态下作者点、寻路、HistoryBytes与分开调用逐字节相同；revision推进次数等于有变化的stamp数。
+- 任一点失败整笔取消、不进历史，revision、HistoryBytes与笔前Redo分支不变，作业返回该点的错误；已执行stamp消耗的随机数不退回，与分开调用一致。
+- 回执同brush.end：`Job.Brush{StrokeID,NextSequence,Ended,Cancelled}`，`Job.Delta`为整笔净变化（BaseRevision为笔前），超256项按原规则截断；作业到最终revision新帧呈现后completed；同ID同正文重放返回Replayed。
+- 文档侧整笔一次事务，中间stamp不各留memo、不各发布State；提交后各stamp的delta按序交给渲染，中间stamp不各等帧。
+- 已知缺口：补交渲染期间，超出4项渲染尾的中间Plan不计入地形实例预算；补交时渲染失败，recover报前缀不符。
+
 ## R98 地面／崖表增换删合同
 
 `terrain.palette`携`Command.TerrainPalette`，只含`Ground`或`Cliff`之一，一条命令一个操作、一条历史；HTTP与MCP `v3_command`同一严格解码（未知字段、null、其它正文拒绝）。ID为4字节数组，`Index`／`Replacement`取0..15，用不到的字段省略。

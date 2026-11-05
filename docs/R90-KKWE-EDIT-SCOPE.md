@@ -37,7 +37,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | 面 | 现状 | 位置 |
 |---|---|---|
-| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、shadow.bake、map.resize、map.bounds、profile.prepare、undo、redo、save、recover、brush.begin／stamp／end、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
+| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、shadow.bake、map.resize、map.bounds、profile.prepare、undo、redo、save、recover、brush.begin／stamp／end、brush.stroke、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
 | 非作者命令 | playback、terrain.view、weather单独排队，不改作者Revision，不进保存写集；weather不写W3I | app/controller.go:321-332；[EDIT-SAVE-DEPENDENCIES.md:42](EDIT-SAVE-DEPENDENCIES.md) |
 | 笔刷 | raise、lower、plateau、noise、smooth、texture、blight、cliff、ramp、deep、shallow、composite；Size 1..8，circle／square；一个Begin…End手势记一条外层历史 | editdoc/types.go:159-172；observe/brush.go:68-94；editdoc/brush.go:66-227、571 |
 | 对象编辑 | `Edit{Add,Remove,Update,Height}`；Update有Handle、Position（[x,y]或[x,y,z]，Z按R95）、Angle、Scale、SetAngle及可选Variation、Flags；单位、区域、地图镜头另走`unit.edit`、`region.edit`、`camera.edit` | editdoc/types.go:84-89、116-123；editdoc/placement.go:159-228 |
