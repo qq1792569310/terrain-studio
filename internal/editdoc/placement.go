@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"terrainstudiokaijuv3/internal/war3/doo"
+	"terrainstudiokaijuv3/internal/war3/water"
 )
 
 const bucketWorldSize = 512
@@ -156,10 +157,10 @@ func validSpec(spec PlacementSpec) bool {
 	return ok
 }
 
-// points为同一事务已规划的高度变化；flags&4==0的对象Z由其后的地面派生。
-func (d *Document) planPlacements(edit Edit, points []TerrainPointChange) (placementPlan, error) {
+// points为同一事务已规划的高度变化，native为其后的Native视图（无Native为nil）；flags&4==0的对象Z由其后的地面派生。
+func (d *Document) planPlacements(edit Edit, points []TerrainPointChange, native *water.NativePointView) (placementPlan, error) {
 	var plan placementPlan
-	ground := d.groundSampler(points)
+	ground := d.groundSampler(points, native)
 	seen := make(map[Handle]struct{}, len(edit.Remove))
 	for _, handle := range edit.Remove {
 		if _, duplicate := seen[handle]; duplicate {

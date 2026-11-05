@@ -380,7 +380,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	var follow []PlacementChange
 	if authorChanged {
-		if follow, err = d.planGroundFollow(points, nil); err != nil {
+		if follow, err = d.planGroundFollow(points, native.After(), nil); err != nil {
 			return BrushReceipt{}, err
 		}
 	}
