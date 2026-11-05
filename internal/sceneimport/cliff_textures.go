@@ -280,7 +280,7 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 				return client.ReadSourceBuffer(name, b.readScratch)
 			})
 		} else {
-			raw, inputHeld, e = b.importer.cliffBudgetRead(candidate, b.budget)
+			raw, inputHeld, e = b.importer.cliffTextureBudgetRead(candidate, b.budget)
 		}
 		source := b.importer.source(candidate)
 		attempt := CliffTextureAttempt{Path: candidate, Source: source}

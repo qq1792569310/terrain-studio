@@ -54,7 +54,13 @@ func (i *importer) record(name, source string, data []byte) {
 	}
 	digest := sha256.Sum256(data)
 	name = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(name), "/", `\`))
-	i.sources[strings.ToLower(name)] = ResourceSource{Path: name, Source: source, SHA256: hex.EncodeToString(digest[:]), Bytes: len(data)}
+	// 同名同源同正文重读沿用已登记值，manifest与各attempt共享同一组字符串，不再逐次新建。
+	var sha [64]byte
+	hex.Encode(sha[:], digest[:])
+	if old, ok := i.sources[name]; ok && old.Source == source && old.Bytes == len(data) && old.SHA256 == string(sha[:]) {
+		return
+	}
+	i.sources[name] = ResourceSource{Path: name, Source: source, SHA256: string(sha[:]), Bytes: len(data)}
 }
 func (i *importer) sourceList() []ResourceSource {
 	out := make([]ResourceSource, 0, len(i.sources))

@@ -72,7 +72,7 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 	base := strings.TrimSuffix(strings.ReplaceAll(strings.TrimRight(dir, `\/`)+`\`+file, `\`, "/"), path.Ext(file))
 	for _, ext := range []string{".tga", ".blp"} {
 		name := base + ext
-		raw, inputHeld, err := b.importer.cliffBudgetRead(name, b.budget)
+		raw, inputHeld, err := b.importer.cliffTextureBudgetRead(name, b.budget)
 		if errors.Is(err, ErrMissing) {
 			continue
 		}

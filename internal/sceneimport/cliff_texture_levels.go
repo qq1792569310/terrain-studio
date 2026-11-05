@@ -102,7 +102,7 @@ func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, g
 		s := CliffMipSource{Level: level, Kind: "V2-generated", Path: lastPath, SourceSHA256: lastSHA, Width: uint32(w), Height: uint32(h)}
 		if external {
 			candidate := fmt.Sprintf("%s_mip%d.tga", name[:len(name)-4], level)
-			data, inputHeld, err := i.cliffBudgetRead(candidate, b)
+			data, inputHeld, err := i.cliffTextureBudgetRead(candidate, b)
 			if errors.Is(err, ErrMissing) {
 				external = false
 			} else if err != nil {
