@@ -53,7 +53,8 @@ Z跟随实现与验收（edit-zfollow，合入dd9613b）：Add／Update的Z同�
 - 已修：terrain.palette地面remove在LostTemple需前移约2.2万点下标，被作者期上界（每点8KiB）拒绝；整表纯下标改动改按1024B／点后（合入1a41430），9e3c379实图add、replace、remove（3.65s）通过，表外纹理笔刷自动追加Ldrg。
 - 已修：terrain.palette崖表add实图冷开后直接提交即“历史预算准入忙”。worker先冻结历史准入、崖表准备后才取工作区信用，admit核对恒不符；改为取信用后再冻结（合入b697111），实图复验通过。
 - 已修（合入f2ff43e，16237db正式EXE复验通过）：崖表replace（CLgr→CFgr）需追加新崖型的地面行Fgrs，原由维护display单独推进revision（一条命令6→8）、不进历史，作业以superseded结束，全部Undo后Fgrs留表尾；改为崖表作者在同一Plan内预先追加，崖表历史记前后地面表。子代理自建EXE实图单revision、Undo回原。
-- 进行中（bigmap-cliff）：梦之神域（481²、冷开19.0s）开图后TopologyPrepared=false，原因“崖坡预算前置拒绝：ramp-ground-decode-and-upload TerrainArt/Cityscape/City_Dirt.blp需2778060，剩1400821”，崖目录已用135254089B；该图崖、坡道、水笔刷不可用，高度与纹理正常。
+- 进行中（bigmap-cliff）：梦之神域（481²、冷开19.0s）开图后TopologyPrepared=false，原因“崖坡预算前置拒绝：ramp-ground-decode-and-upload TerrainArt/Cityscape/City_Dirt.blp需2778060，剩1400821”，崖目录已用135254089B；`GET /v1/terrain-choices`（ramp_materials）返回422“首期尚未支持”，census取地面表即停，崖、坡道、水笔刷不可用，高度与纹理笔刷未测。
+- 进行中（bigmap-cliff追加）：[11张自定义图冷开普查](../tmp/edit-batch-20261105/accept/survey-custom-m17.json)（fdb8185，65²–321²，冷开3.2–13.3s）10张TopologyPrepared=true；弓手大作战1.5.11（193²）为false，原因“资源明确缺失：完整坡道材质TerrainArt\Village/Village_Dirt缺原可构造纹理”（`sceneimport/ramp_resources.go` `rampTextureWorkspace`的.tga／.blp都未取到可用纹理），后果同大图。11张冷开首帧LastError都是“宿主未成功呈现此帧”，交open-speed。
 - 已修（合入16237db）：重排改写`SetCameraBounds`时只把紧贴数字的负号算入字面量，DotA脚本写作`- 7552.0`，左右收4格后成了`- -7040.0`；改为逐参数解析，负号连同空格一起替换，子代理自建EXE复测得`- 7040.0`／`7040.0`、脚本字节数不变。
 
 ### 普通DOO矩阵修复结果与边界
