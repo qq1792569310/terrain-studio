@@ -78,3 +78,31 @@ func TestPatchCameraBoundsSpacedMinus(t *testing.T) {
 		t.Fatalf("同值整数写法应保留：%v\n%s", ok, same)
 	}
 }
+
+// config里按序号找DefineStartLocation；触发器里的同名调用与非字面量写法不改；DotA隔空格负号保原写法。
+func TestPatchStartLocationKeepsWriting(t *testing.T) {
+	script := "function Trig takes nothing returns nothing\r\n    call DefineStartLocation( 1, 1.0, 2.0 )\r\nendfunction\r\n" +
+		"function config takes nothing returns nothing\r\n" +
+		"    call DefineStartLocation( 0, 1280.0, -6848.0 )\r\n    call DefineStartLocation( 1, -6784.0, -2752.0 )\r\nendfunction\r\n"
+	got, ok := patchStartLocation([]byte(script), 1, -6400, -2752)
+	if want := strings.Replace(script, "( 1, -6784.0, -2752.0 )", "( 1, -6400.0, -2752.0 )", 1); !ok || string(got) != want {
+		t.Fatalf("WE写法改写错误：\n%s", got)
+	}
+	if same, ok := patchStartLocation([]byte(script), 0, 1280, -6848); !ok || string(same) != script {
+		t.Fatal("同坐标应原样")
+	}
+	for _, bad := range []string{strings.Replace(script, "function config", "function setup", 1), strings.Replace(script, "( 1, -6784.0", "( 1, GetStartX(1)", 1)} {
+		if _, ok := patchStartLocation([]byte(bad), 1, 0, 0); ok {
+			t.Fatalf("找不到config或非字面量时不应改写：\n%s", bad)
+		}
+	}
+	dota := "function config takes nothing returns nothing\r\n    call DefineStartLocation(0, - 5760.0, - 6144.0)\r\nendfunction\r\n"
+	got, ok = patchStartLocation([]byte(dota), 0, -5760, -6000)
+	if want := strings.Replace(dota, "- 6144.0", "- 6000.0", 1); !ok || string(got) != want {
+		t.Fatalf("DotA隔空格负号改写错误：\n%s", got)
+	}
+	got, _ = patchStartLocation([]byte(dota), 0, 100, -6144)
+	if want := strings.Replace(dota, "- 5760.0", "100.0", 1); string(got) != want {
+		t.Fatalf("符号翻转改写错误：\n%s", got)
+	}
+}

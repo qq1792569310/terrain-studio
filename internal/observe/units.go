@@ -165,7 +165,7 @@ func addUnitSchema(command map[string]any) mcpTool {
 	add := mcpObject(map[string]any{"TypeID": vector(byteValue, 4), "Owner": owner, "Position": vector(number, 2), "Facing": number}, "TypeID", "Owner", "Position")
 	add["description"] = "War3世界XY；Facing为弧度，省略为0；Z由地形派生。其余实例字段按本图同类型模板或经典空默认，不提供物编属性。新类型先profile.prepare(TypeID,Owner)。"
 	update := mcpObject(map[string]any{"Handle": handle, "Position": vector(number, 2), "Facing": number, "Owner": owner}, "Handle")
-	update["description"] = "只更新显式字段，省略保原值，null无效；起始位置sloc不可改。"
+	update["description"] = "只更新显式字段，省略保原值，null无效；起始位置sloc只能改Position（须在可玩区内），同一事务改W3I该玩家起点与脚本DefineStartLocation，sloc不能增删。"
 	list := func(item any) map[string]any {
 		return map[string]any{"type": "array", "maxItems": limits.Add, "items": item}
 	}

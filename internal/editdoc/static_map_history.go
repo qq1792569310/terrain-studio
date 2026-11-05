@@ -96,6 +96,11 @@ func (d *Document) replayStatic(h *staticHistory, redo bool, hb *historyBudgetAt
 	if err != nil {
 		return nil, err
 	}
+	if p.units != nil {
+		if p.starts, err = d.planStartLocations(p.units.changes); err != nil {
+			return nil, err
+		}
+	}
 	if p.regions != nil {
 		p.mask |= MetadataRegions
 	}
@@ -266,5 +271,8 @@ func (d *Document) serializeStatic(out *saveData) error {
 	}); err != nil {
 		return err
 	}
-	return d.serializeUnits(out)
+	if err := d.serializeUnits(out); err != nil {
+		return err
+	}
+	return d.serializeStartLocations(out)
 }

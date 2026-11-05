@@ -160,6 +160,8 @@ type staticPlan struct {
 	units   *staticTablePlan[units.Record]
 	history *staticHistory
 	mask    MetadataMask
+	// 本次sloc移动的回执；见start_location.go。
+	starts map[Handle]*StartLocationChange
 }
 
 func staticStrings[T staticRecord](v T) uint64 {
@@ -678,6 +680,9 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 		p.history.units = plan.changes
 		if len(plan.changes) != 0 {
 			p.mask = MetadataUnits
+		}
+		if p.starts, err = d.planStartLocations(plan.changes); err != nil {
+			return nil, err
 		}
 	}
 	return p, nil
