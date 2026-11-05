@@ -6,18 +6,28 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：接入用户提供的普通DOO世界矩阵次序修复，解决D041黑色遮罩；R93区域／镜头保持已验边界，Life和游戏行为保持排除。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-regions-cameras-20261105/product-build-r0/build-result.json)实际b4922f498a7923b086cc26f3d5ca61bb42a81121，23,045,632B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-regions-cameras-20261105/kept-preview-r0.json)PID317920打开缺失区域／镜头新增保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
-| 阶段 | 根已源审用户worktree的381b6a6／a02be2e，核work45附篇十同实例矩阵与HiveWE次序，并查看分支实际两机位PNG。接纳T*S*R成因，待串合与当前主线集中验收，不把分支旧源记录标作当前EXE。 |
-| 基线提交 | 3c87a66；来件branch codex/doodad-world-scale-order基于78af9f5，两提交只改ObjectFor两个乘数、新纯核父及现行说明。R93实际b4922f4及测试f085e64保原来源。 |
-| 允许的未提交改动 | 根维护CONSTRUCTION-PLAN／D-01／D-02／INTERFACES／D041需求页及README；串合用户来件，不派子代理做审计。若有产品失败，复用对应实施者在新tmp worktree修。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 轮次 | 完整编辑阶段：普通DOO世界矩阵次序修复已收口，本图D041黑色遮罩已解决；R93区域／镜头保持已验边界，Life和游戏行为保持排除。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/doodad-world-order-main-20261105/product-build-r0/build-result.json)实际79624b96ab4e019de6eb10b0fb439ff126625304，23,045,632B／ready／exit0／两来源守卫true。[可见预览](../tmp/doodad-world-order-main-20261105/kept-preview-r0.json)PID214028打开刷刷刷原图，正常播放，[窗口观察](../tmp/doodad-world-order-main-20261105/visible-preview-r0.json)标题实时FPS有效；私有base保留，维护HEAD不替EXE。 |
+| 阶段 | [当前主线原件](../tmp/doodad-world-order-main-20261105/verification-summary-r0.json)：5完整CPU父／2子通过。实际两机位、D041交换XY缩放重现黑条／Undo逐字节恢复原画面、Redo／暖恢复、新帧、Save1独立642成员审计及同EXE新PID冷开通过。 |
+| 基线提交 | 3c87a66；用户来件381b6a6／a02be2e串合为2f07585／09fd310，当前合同与实际CPU／EXE来源79624b9。来件旧源红绿及画面对照保原381b6a6来源，R93实际b4922f4及测试f085e64不改写。 |
+| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN及必要现行说明；本批未委派审计／调研给子代理，已完整串合来件，无产品待合。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
 | 本批白名单 | sceneimport/import.go及placement_world_order_test.go；根合同、来件接纳与验证工具。只改普通DOO世界矩阵，不扩单位物品、材质、包围盒、队列或作者字段，不改render／FW／libs；root临时512MiB，修复owner16MiB。 |
-| 下一步 | 串合来件，集中五个直接CPU父；正式构建后实际原图两机位、D041非等比热变换／UndoRedo／暖恢复、新帧和Save副本独立DOO审计／冷开。保正常Present FPS观察；随后继续R94限定地面放置。 |
+| 下一步 | 继续核R94单位／物品限定地面放置的现解析、显示句柄和变长记录保全，再按模块闭环施工；不扩生命、库存、物编属性或游戏行为。渲染／性能按具体消费者实际问题穿插。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
-| 最近验证 | CPU首轮5完整父通过，三处夹具失败后[定向复验](../tmp/edit-regions-cameras-20261105/cpu-result-r1.json)三完整父通过，最终无缺父／skip；[原图保存审计](../tmp/edit-regions-cameras-20261105/save-audit-main-r0.json)642成员及[缺失副本审计](../tmp/edit-regions-cameras-20261105/save-audit-absent-r0.json)640原成员通过。正常1280×780[10.010s窗口](../tmp/edit-regions-cameras-20261105/normal-fps-r0.json)85次成功Present，8.492FPS，仅功能观察，无pprof／优化收益对照。五新WT、六GoWork及四停止会话base已清，tmp约64.9MB，见[清理](../tmp/edit-regions-cameras-20261105/cleanup-r0.json)。 |
+| 最近验证 | [CPU](../tmp/doodad-world-order-main-20261105/cpu-result-r0.json)5父／2子首过，0fail／skip；[实际主链](../tmp/doodad-world-order-main-20261105/actual-main-r1.json)／[冷开](../tmp/doodad-world-order-main-20261105/actual-cold-r1.json)及[保存审计](../tmp/doodad-world-order-main-20261105/save-audit-r0.json)通过。正常1280×780[10.024s窗口](../tmp/doodad-world-order-main-20261105/normal-fps-r0.json)110次成功Present，10.973FPS，无pprof／收益对照。三新GoWork及停止会话base已清，本批tmp约64.3MB；来件WT因含子模块被Git普通移除拒绝，按一次规则保留、不重试，见[清理](../tmp/doodad-world-order-main-20261105/cleanup-r0.json)。 |
 
 本批接纳合同：`ObjectFor`统一用于普通DOO冷建、热变换、历史及暖恢复；按Game实测及HiveWE生成T*S*R，保持原作者Scale／RuntimeAngle、EffectiveScale、声明盒、换轴、来源、时钟及保存字段。根限定CPU为`TestSceneImportPlacementScalesAlongWorldAxesAfterRotation`、`TestSceneImportCaseInsensitiveModelExtensionAndAxes`、`TestR2ControllerRecoveryRetainsAuthoritativeRuntimeAngle`、`TestPlacementAttributeBridge`、`TestStaticMapHostBridge`。来件已有独立旧源红／绿及两机位对照，保原来源采用，不重复构造旧EXE或完整矩阵；当前主线只补直接消费者与实际编辑闭环。不新建归档报告，原件在`tmp/doodad-world-order-main-20261105`，不跑整仓、race或独立GPU矩阵，不追原机逐像素。
+
+### 普通DOO矩阵修复结果与边界
+
+用户来件已按[源审与验收摘要](../tmp/doodad-world-order-main-20261105/verification-summary-r0.json)接纳：ObjectFor原T*R*S改为T*S*R，只交换两个乘数。依据是已交work45附篇十6019同实例矩阵与HiveWE通用构造，非按贴图名、类型名或可见性门消黑；通用声明包围盒保持。根查看当前主线[原图机位](../bin/0.17.52/acceptance/doodad-world-order-main-r0/main-r105.png)及四实例远景，花园石墙和栏杆完整露出。实际HTTP临时交换6019的XY缩放后[黑矩形重现](../bin/0.17.52/acceptance/doodad-world-order-main-r0/swapped.png)，Undo与暂停时原图PNG逐字节相同；Redo及恢复原缩放后X加128的编辑、同Doc暖恢复均保完整新帧。直接证明冷建与热变换共用修正后的次序，不只沿用分支旧截图。
+
+Save1副本只写DOO，独立审计642成员／6146条记录：仅6019原记录的X四字节按事前期望加128，原角度／缩放、Flags／Life、掉落／创建号、其它记录、特殊尾及512B前缀保全；同EXE新PID[冷开画面](../bin/0.17.52/acceptance/doodad-world-order-main-r0/cold-r105.png)与作者字段通过。原图只读，当前可见预览另开原图，正常FPS只记本次功能观察，不冒优化收益。原分支10父／6子及旧源两机位红绿对照未重跑，保原来源采用；当前主线五父／两子全部实际79624b9。
+
+临时工具两次失败均保原件：停止脚本的Regex字面量展开导致解析失败，未执行Stop／删除；首个HTTP驱动将Angle的JSON float32短小数按float64直接比，未到编辑，修为位比较后新PID／新r1目录完成。未改expected或产品迁就工具。公共临时启动器只加可选`visible`参数，默认隐藏行为保持，通过CLI保留原图预览；Computer Use观察标题FPS成功，AX不可读，不扩GUI测试。
+
+分支原件与产物已按[迁移映射](../tmp/doodad-world-order-main-20261105/adopted-evidence-move-r0.json)同盘移至主仓对应tmp／bin位置，不复制或改写原记录中的绝对来源；原381b6a6产品仍保该来源，当前79624b9另槽。根一次普通`git worktree remove`因含子模块被拒，目录和原分支保留，未强删或重试。三新GoWork及已停止会话base已清，当前PID214028与其base保留。未跑整仓、race／独立GPU矩阵、其它地图／全图库、原机／KKWE配对像素或单位物品矩阵扩展；完整项目目标仍未完成。
 
 ### 编辑R93结果与边界
 
@@ -35,7 +45,7 @@ CPU按完整父计8父／13子：b4922f4首轮五父通过，旧MCP工具顺序�
 
 两实施子任务十二Go已串合，新增三个父加三个直接旧父一次通过，全部实际965d9c7。实际刷刷刷原图6146条，MCP Add省略Flags／Life得到6／255；已准备APms/0换到/2后再将Flags置0，热编辑与历史均保同Scene，附近寻路编码不变。双Undo／Redo和暖恢复后属性正确，根查看[变体0](../bin/0.17.52/acceptance/edit-object-attributes/before.png)、[变体2](../bin/0.17.52/acceptance/edit-object-attributes/after.png)及[新PID冷开](../bin/0.17.52/acceptance/edit-object-attributes/cold.png)：高锥双蘑菇替换成三蘑菇，Life仍255。源内原记录用例另证0xe2高位保留、Life73及掉落／创建号／其它行保全。
 
-Save副本独立审计642成员，业务正文仅DOO变化，原6146记录、特殊尾及512B前缀逐字节保全，新增最终条目变体2／Flags0／Life255；同EXE新PID冷开不先准备即可显示。变体／Flags命令到完成新帧观察0.687s／0.733s，Open暖主／冷副本观察9.895s／9.725s，单次正常FPS仅作功能可用性观察，不作优化收益对照。不跑整仓／race／独立GPU矩阵或其它地图性能对照，不据此声明全部静态编辑完成。原预览323024与暖主338776已严格Stop／Wait并清私有base，当前仅328380及base保留。
+Save副本独立审计642成员，业务正文仅DOO变化，原6146记录、特殊尾及512B前缀逐字节保全，新增最终条目变体2／Flags0／Life255；同EXE新PID冷开不先准备即可显示。变体／Flags命令到完成新帧观察0.687s／0.733s，Open暖主／冷副本观察9.895s／9.725s，单次正常FPS仅作功能可用性观察，不作优化收益对照。不跑整仓／race／独立GPU矩阵或其它地图性能对照，不据此声明全部静态编辑完成。原预览323024与暖主338776已严格Stop／Wait并清私有base，该轮结束时仅328380及base保留；后继轮次的当前进程只见顶部状态表。
 
 ### 编辑R91结果与来源
 
