@@ -546,8 +546,11 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	p.budgetBefore = d.terrainBudgetCosts()
 	p.info = TerrainPlanInfo{DocID: d.id, CommandID: meta.CommandID, BaseRevision: d.revision, Revision: next.Revision, Kind: kind, CatalogKey: r.catalog.Info().Key, BeforeSurfaceKey: r.surface.Info().Key, BeforeBlightKey: r.blight.Info().Key, BeforeLayerKey: r.surface.LayerState().Info().Key, AuthorChanged: authorChanged, RandomDraws: draws, TraceKey: terrainTrace(in.Changes, kind)}
 	var queries []cliff.PointID
+	// 作者改点下标集：层保持的Point回调按下标查，不逐点回扫全部改动（整图N²）。
+	changed := make(map[uint32]bool, len(in.Changes))
 	for _, c := range in.Changes {
 		queries = append(queries, c.Index)
+		changed[uint32(c.Index)] = true
 	}
 	var e error
 	if r.surface.Scheduled() {
@@ -580,10 +583,8 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 				if uint64(q) >= uint64(len(r.author)) {
 					return [7]byte{}, ErrInvalidEdit
 				}
-				for _, c := range in.Changes {
-					if uint32(c.Index) == q {
-						return in.Before.View.Point(q)
-					}
+				if changed[q] {
+					return in.Before.View.Point(q)
 				}
 				return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
 			}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
@@ -633,10 +634,8 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 			if uint64(q) >= uint64(len(r.author)) {
 				return [7]byte{}, ErrInvalidEdit
 			}
-			for _, c := range in.Changes {
-				if uint32(c.Index) == q {
-					return in.Before.View.Point(q)
-				}
+			if changed[q] {
+				return in.Before.View.Point(q)
 			}
 			return in.Before.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15})
 		}, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxOwnedBytes}})
