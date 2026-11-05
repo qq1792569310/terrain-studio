@@ -25,10 +25,10 @@ work66／work67（JASS VM、KK地图脚本链）与本阶段无关，只在§7�
 
 ## 0. 结论
 
-1. **地形**：五种高度算子、原palette前16项的地面纹理、荒芜、五层悬崖算子及CliffID追加、坡道、深浅水、Nothing／Unnothing边界都已有HTTP／MCP作者链和保存冷开验收（[EDIT-SAVE-DEPENDENCIES.md:199-211](EDIT-SAVE-DEPENDENCIES.md)）。缺地面／崖palette替换删除、全图工具和自由水位；坡道／水／崖层边界格及固定bshd接收域的部分编辑被能力门拒绝（§2 E01-E10）。
+1. **地形**：五种高度算子、原palette前16项的地面纹理、荒芜、五层悬崖算子及CliffID追加、坡道、深浅水、Nothing／Unnothing边界都已有HTTP／MCP作者链和保存冷开验收（[EDIT-SAVE-DEPENDENCIES.md:199-211](EDIT-SAVE-DEPENDENCIES.md)）。地面／崖表的增、换、删（`terrain.palette`，点下标随之重映射）与整图／矩形高度工具（R97）已合入，大表remove上界与崖表读面在修；仍缺自由水位。固定bshd接收域与无水运行体干图上的坡道崖笔刷仍被能力门拒绝（§2 E01-E10、E24、E25）。
 2. **对象**：doodad／destructible可从完整定义目录选本图未用类型／变体，经`profile.prepare`取得Editable后Add／Remove；Update支持Position／Angle／Scale及可选Variation／Flags低三位。Life只保全，不作新增作者编辑或游戏行为；当前实现与限定验收只见施工表（E11-E15）。
-3. **单位／物品、区域、镜头、地图尺寸／W3I**：V3没有这些作者入口。单位只读，无writer；w3r已有地图天气读取所用解析，区域作者／writer及w3c仍缺；W3I只读环境字段（E18-E23）。
-4. **已证行为差**：KKWE读DOO时，flags bit2为0的条目用地形高度覆盖Z（`[实证]` S4r:146／156、S4c:114）；V3保留DOO原Z，不跟随局部地形（`[源]` sceneimport/import.go:833-837，[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)）。进入对象编辑前须先定政策（§5 R95）。
+3. **单位／物品、区域、镜头、地图尺寸／W3I**：单位／物品可增删、移动、转向、改玩家（R94，`unit.edit`），物编实例属性与起始位置不改；区域与地图镜头可增删改（R93，`region.edit`／`camera.edit`）；`map.resize`／`map.bounds`改尺寸与可玩区并重排相关成员（R99）。war3map.j的`SetCameraBounds`与W3I玩家起点不改写（E18-E23）。
+4. **已证行为差**：KKWE读DOO时，flags bit2为0的条目用地形高度覆盖Z（`[实证]` S4r:146／156、S4c:114）；V3（R95）在地形作者变化和Add／Update时按同一规则给普通条目取地面Z并在保存时写回；冷开仍直接读文件Z，未经编辑的条目与KKWE读后的Z可能不同（IceCrown原图差值全部小于256）。
 5. **保存**：KKWE每次保存全量重写所有成员并重建MPQ（S1:29-31、186）；V3只写变化成员，保留未知成员与512B前缀（editdoc/save.go:39-124）。字段语义可以对齐，字节不同；KKWE能否无损读回V3保存的图未确认（§6 Q01）。
 
 ## 1. 现有HTTP／MCP编辑面与保存写集
@@ -37,16 +37,16 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | 面 | 现状 | 位置 |
 |---|---|---|
-| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、undo、redo、save、recover、brush.begin／stamp／end、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
+| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、map.resize、map.bounds、profile.prepare、undo、redo、save、recover、brush.begin／stamp／end、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
 | 非作者命令 | playback、terrain.view、weather单独排队，不改作者Revision，不进保存写集；weather不写W3I | app/controller.go:321-332；[EDIT-SAVE-DEPENDENCIES.md:42](EDIT-SAVE-DEPENDENCIES.md) |
 | 笔刷 | raise、lower、plateau、noise、smooth、texture、blight、cliff、ramp、deep、shallow、composite；Size 1..8，circle／square；一个Begin…End手势记一条外层历史 | editdoc/types.go:159-172；observe/brush.go:68-94；editdoc/brush.go:66-227、571 |
-| 对象编辑 | `Edit{Add,Remove,Update,Height}`；Update只有Handle、Position、Angle、Scale、SetAngle | editdoc/types.go:84-89、116-123；editdoc/placement.go:159-228 |
+| 对象编辑 | `Edit{Add,Remove,Update,Height}`；Update有Handle、Position（[x,y]或[x,y,z]，Z按R95）、Angle、Scale、SetAngle及可选Variation、Flags；单位、区域、地图镜头另走`unit.edit`、`region.edit`、`camera.edit` | editdoc/types.go:84-89、116-123；editdoc/placement.go:159-228 |
 | 特殊地形 | special.edit有序Steps：Place{TypeID,World}、Remove{Handle}、Reset{Handle,TargetTypeID,World} | editdoc/special.go:14-30；[INTERFACES.md:482](INTERFACES.md) |
-| 读面 | `/v1/state`、profiles、placements、terrain、pathing、terrain-choices、jobs、captures／png；MCP八工具 | [PROTOCOL-AND-EVIDENCE.md:84-97](PROTOCOL-AND-EVIDENCE.md)；observe/mcp.go:472-479 |
+| 读面 | `/v1/state`、profiles、placements、units、regions、cameras、object-catalog、terrain、pathing、terrain-choices、jobs、captures／png；MCP有对应工具，另有`v3_cliff_choices` | [PROTOCOL-AND-EVIDENCE.md:84-97](PROTOCOL-AND-EVIDENCE.md)；observe/mcp.go:472-479 |
 | 上限 | Add／Remove／Update各128，HeightEdits 64，HeightPoints 4096，PathingCells 4096，PageSize 256 | observe/types.go:29-31；observe/routes.go:323-336 |
 | 能力门 | 每格拒绝原因：坡道、水、崖层边界；有固定bshd的destructible锁其接收矩形，投影未知时锁全图；对象须为Editable profile且Life≠0。统计只写冷日志，没有HTTP汇总 | sceneimport/capabilities.go:213-251、254-280、486-503；app/controller.go:1402-1403 |
-| 保存写集 | 只可能写war3map.w3e（palette或点变化）、war3map.doo（对象或special变化；原包没有时可新建）、war3map.wpm（pathing被触及），其余成员和512B前缀保持原字节；实际写集由SaveReceipt.WrittenMembers报告 | editdoc/save.go:39-124、67-99；editdoc/types.go:391-398 |
-| 打开 | Document只读w3e／doo，单位由sceneimport另行解析；MPQ层能扩哈希表新增成员（`SetMaxFileCount`），但w3r／w3c／Units.doo没有任何写路径 | editdoc/document.go:203-260；mpq/archive.go:36-44 |
+| 保存写集 | 按净变化写war3map.w3e（palette或点变化）、war3map.doo（对象或special变化；原包没有时可新建）、war3map.wpm（pathing被触及）、war3mapUnits.doo、war3map.w3r、war3map.w3c，尺寸／可玩区变化另写war3map.w3i、war3map.shd；其余成员和512B前缀保持原字节；实际写集由SaveReceipt.WrittenMembers报告 | editdoc/save.go:39-124、67-99；editdoc/types.go:391-398 |
+| 打开 | Document读w3e／doo及w3r／w3c／Units.doo静态表，W3I供尺寸重排；MPQ层能扩哈希表新增成员（`SetMaxFileCount`） | editdoc/document.go:203-260；mpq/archive.go:36-44 |
 
 ## 2. 编辑操作清单
 
@@ -56,9 +56,9 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
-| E01 | 高度：抬／降／平台／平滑／噪声 | 核`sub_5A54D0`；平台取`ct[594]`，噪声为旧值＋`sub_5A51F0(100)`，平滑核`[[1,2,1],[2,0,2],[1,2,1]]`配INI权（T1:25、216-217、231）；脏位0x103不触发pathing（S1:181）`[实证]` | 已实现：editdoc/brush_height.go:128-147、editdoc/brush_noise.go；raw高度钳在0..16383（editdoc/height.go:53-108）；INI规则取自客户端（sceneimport/resources.go:200-225）；水格只放行干陆高度（sceneimport/capabilities.go:228-229） | w3e；KKWE是否同时同步贴地doodad在doo里的z为`[推测]`（S1:181、U6 533-536） | 地表几何、法线、ShadeReceiver、Bounds、岸线（app/terrain_changes.go:123-142）；单位镜像跟随Z（app/unit_item_preview.go:32-96），DOO对象不跟随（E16） |
-| E02 | 地面纹理（含数量上限与替换） | 核`sub_55EE30`：`desc[3]`为纹理id 0..15，`desc[7]`为变体（S3:200、212）；record[8]低4位写盘，palette取`CTerrain+240/+244`，mask 4触发pathing（S1:95、182）`[实证]`；Modify Tileset的替换／删除及超过16种的行为未确认（Q09） | 部分：纹理笔刷只认原palette前16项，表外ID返回ErrUnsupported（editdoc/brush_texture.go:12-28）；变体-1..31（observe/brush.go:79-82）；palette只经composite／ramp追加（editdoc/terrain_plan.go:906-941），没有替换／删除 | w3e（palette变化时整表重写，editdoc/save.go:39-64）；wpm | 地面材质、贴地对象、CPU pathing；追加的材质须已在Universe内 |
-| E03 | 悬崖层级与崖型 | 核`sub_57F870`：`desc[3]`只有0..4有效，是层级操作；`desc[4]`为崖组id（S3:214）`[实证]`；崖palette替换未确认（Q09） | 已实现五算子（observe/brush.go:91-94）；CliffID须在palette内或经前缀追加（editdoc/brush_cliff.go:48-58、editdoc/terrain_cliff_palette.go:78-108）；没有崖palette替换 | w3e；wpm | 拓扑、崖模型、几何、材质、岸线、水尾、贴地对象 |
+| E01 | 高度：抬／降／平台／平滑／噪声 | 核`sub_5A54D0`；平台取`ct[594]`，噪声为旧值＋`sub_5A51F0(100)`，平滑核`[[1,2,1],[2,0,2],[1,2,1]]`配INI权（T1:25、216-217、231）；脏位0x103不触发pathing（S1:181）`[实证]` | 已实现：editdoc/brush_height.go:128-147、editdoc/brush_noise.go；raw高度钳在0..16383（editdoc/height.go:53-108）；INI规则取自客户端（sceneimport/resources.go:200-225）；水格只放行干陆高度（sceneimport/capabilities.go:228-229） | w3e；KKWE是否同时同步贴地doodad在doo里的z为`[推测]`（S1:181、U6 533-536） | 地表几何、法线、ShadeReceiver、Bounds、岸线（app/terrain_changes.go:123-142）；单位镜像跟随Z（app/unit_item_preview.go:32-96），普通DOO对象Z跟随（E16） |
+| E02 | 地面纹理（含数量上限与替换） | 核`sub_55EE30`：`desc[3]`为纹理id 0..15，`desc[7]`为变体（S3:200、212）；record[8]低4位写盘，palette取`CTerrain+240/+244`，mask 4触发pathing（S1:95、182）`[实证]`；Modify Tileset的替换／删除及超过16种的行为未确认（Q09） | 已合入：纹理笔刷遇表外GroundID在表未满16项时自动追加；`terrain.palette`可增、换、删地面表行，点下标随之重映射（E25）；变体-1..31（observe/brush.go:79-82） | w3e（palette变化时整表重写，editdoc/save.go:39-64）；wpm | 地面材质、贴地对象、CPU pathing；追加的材质须已在Universe内 |
+| E03 | 悬崖层级与崖型 | 核`sub_57F870`：`desc[3]`只有0..4有效，是层级操作；`desc[4]`为崖组id（S3:214）`[实证]`；崖palette替换未确认（Q09） | 已实现五算子（observe/brush.go:91-94）；CliffID须在palette内或经前缀追加（editdoc/brush_cliff.go:48-58、editdoc/terrain_cliff_palette.go:78-108）；崖表增、换、删经`terrain.palette`（E25） | w3e；wpm | 拓扑、崖模型、几何、材质、岸线、水尾、贴地对象 |
 | E04 | 坡道 | 核`sub_5A8FD0`：a2区分加／清，不用尺寸和形状（S3:215）；写`+12` bit1，落盘为0x10（S3:314、S1:95）`[实证]` | 已实现：native／composite两入口，保留伪id（editdoc/brush_ramp.go:147、observe/brush.go:122-125） | w3e；wpm | 坡道拓扑、几何、材质、pathing |
 | E05 | 深浅水 | 核`sub_5F0510`：a2为5深／6浅，a3为水组id；与plateau(size+2)、cliff(2)串成一个group内3个action（S3:216、M0:48）；水工具写0x40（S1:183）`[实证]` | 受支持域已实现：Water正文只有CliffID，不接受自由水型或水位（observe/brush.go:87-90；editdoc/brush_water.go:71、102） | w3e；wpm；shd不变（S1:183） | 水面、岸线、PRE2岸浪、pathing、几何 |
 | E06 | 全图水位／WaterID | 现有KKWE资料未找到全图水位入口，未确认（Q10） | 缺失：协议没有任意水位／WaterID入口（[PROTOCOL-AND-EVIDENCE.md:99](PROTOCOL-AND-EVIDENCE.md)） | w3e水字低14位 | 全水面、岸线、pathing |
@@ -71,7 +71,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
-| E11 | 放置本图已有类型 | `sub_5292F0`→`sub_550140`→`sub_549620`追加模板，life%置0x64（P2:54-60、87-91）；doodad与destructible同表（P2:282-291），原默认variation／角度／缩放／Z／flags未确认（Q02） | 新条目ItemTable=-1、UniqueID取nextCreation；Flags／Life省略取profile默认，Flags显式0..7可用，Life仍等默认。既有Flags6、doodad Life255／destructible Life100为V3政策，Z由调用方给出，不据未证默认阻断后续模块 | doo | 对象实例、固定影子、footprint→pathing |
+| E11 | 放置本图已有类型 | `sub_5292F0`→`sub_550140`→`sub_549620`追加模板，life%置0x64（P2:54-60、87-91）；doodad与destructible同表（P2:282-291），原默认variation／角度／缩放／Z／flags未确认（Q02） | 新条目ItemTable=-1、UniqueID取nextCreation；Flags省略默认2（R95，原6），显式0..7可用；Life省略取profile默认（doodad 255／destructible 100，V3政策）；Z按R95取地面，固定Z位为1时用给出的Z | doo | 对象实例、固定影子、footprint→pathing |
 | E12 | 放置本图没有的类型 | 调色板项经`sub_54FD10`取字段（P2:54）；原调色板构成未确认不阻断V3全表政策 | 已有对象类型目录、`profile.prepare`与renderer同Scene资源追加，限定验收见施工表；客户端只选类型，资源仍由宿主解析和授予资格 | doo；已有w3d／w3b只读，不新增物编定义 | 模型／纹理、实例、影子、footprint及保存冷开 |
 | E13 | 移动／旋转／缩放 | 统一拆分器`sub_565C60`→`sub_563E10`（近零缩放置1.0）→重挂（M0:44、S1:294-327）；三个具体setter未逐字段核实（S1 U2:507-513） | 已实现：edit.Update（editdoc/placement.go:173-196、312-329） | doo | 实例变换、影子、footprint→pathing |
 | E14 | 删除 | `sub_564D90`用swap-with-last压紧，没有空闲链（S1:35-38、255）`[实证]` | 已实现：edit.Remove；保存保持创建序（editdoc/placement.go:162、246-255），与KKWE行序不同（§3） | doo | 移除实例、影子、pathing |
@@ -84,18 +84,18 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
 | E18 | 放置／移动／旋转／删除 | 与doodad同392B表、同新增链；`sub_54F970`按uDNR／bDNR／iDNR／sloc判类别（P2:282-291）；同一writer `sub_62BB10`以a3选版本7／9或8／11（S4:85-86；不按文件名硬定，见[EDIT-SAVE-DEPENDENCIES.md:258](EDIT-SAVE-DEPENDENCIES.md)）`[实证]` | 已实现（R94，2026-11-05）：`unit.edit`增改删、`GET /v1/units`／MCP `v3_units`，作者域复用R93静态表，按净变化写出Units.doo；合同见[INTERFACES](INTERFACES.md#r94-单位物品放置作者合同) | war3mapUnits.doo | 单位实例、贴地影子／ubersplat、队伍色、HP0 Death锁帧 |
-| E19 | 属性：玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落 | 单位扩展块经slot54虚调用和`sub_62C390`（`rec+188`起的子容器）写出（S4:103、113），逐字段未展开，未确认（Q06） | 缺失：只读Owner、HitPoints等定长字段（war3/units/units.go:169-170） | war3mapUnits.doo | 队伍色、死亡外观、ubersplat |
-| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 只读：列入`GET /v1/units`（Kind=startloc），不能新增、修改或删除；与w3i玩家起点的关系未查明 | war3mapUnits.doo；可能涉w3i | 无模型 |
+| E19 | 属性：玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落 | 单位扩展块经slot54虚调用和`sub_62C390`（`rec+188`起的子容器）写出（S4:103、113），逐字段未展开，未确认（Q06） | R94只开玩家（`unit.edit` Update的Owner，新色须已准备）；HP%、MP%、自定义色、英雄等级、库存、掉落按用户2026-11-01决定不改，原字节保全 | war3mapUnits.doo | 队伍色、死亡外观、ubersplat |
+| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 只读：列入`GET /v1/units`（Kind=startloc），不能新增、修改或删除；与w3i玩家起点的关系未查明，`map.resize`不改写W3I玩家起点与war3map.j（R99） | war3mapUnits.doo；可能涉w3i | 无模型 |
 
 ### 2.4 区域、镜头、地图与全局
 
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
-| E21 | 区域增删改 | 核`sub_5AAC60`：`Storm_401(336)`建region对象，名字`"%s %03d"`，rect来自两个世界点，不建20B action（S3:218、351）；writer `sub_62ACF0`→`sub_62AD10`为保存第15步（S1:156、219）`[实证]`；字段与默认值未确认（Q07） | 缺失：internal/下没有w3r解析；R71天气不写W3R（[EDIT-SAVE-DEPENDENCIES.md:42](EDIT-SAVE-DEPENDENCIES.md)） | war3map.w3r | KKWE视口是否画区域框未确认（Q07）；V3政策，待原生证：不画 |
-| E22 | 镜头增删改 | writer `sub_5AEBB0`直接`fopen "wb"`，为保存第16步（S1:157、220）`[实证]`；创建入口与字段未确认（Q08） | 缺失：没有w3c解析；`/v1/camera`只是视口相机，不是w3c对象（[PROTOCOL-AND-EVIDENCE.md:91](PROTOCOL-AND-EVIDENCE.md)） | war3map.w3c | 不画镜头gizmo（V3政策，待原生证）；可选“视口跳到该镜头” |
+| E21 | 区域增删改 | 核`sub_5AAC60`：`Storm_401(336)`建region对象，名字`"%s %03d"`，rect来自两个世界点，不建20B action（S3:218、351）；writer `sub_62ACF0`→`sub_62AD10`为保存第15步（S1:156、219）`[实证]`；字段与默认值未确认（Q07） | 已实现（R93）：`region.edit`增删改、`GET /v1/regions`／MCP `v3_regions`；经典W3R 5／7编解码与尾正文保全，区域天气由当前作者区域导出；合同见[INTERFACES](INTERFACES.md#编辑r93-区域与地图镜头合同) | war3map.w3r | KKWE视口是否画区域框未确认（Q07）；V3政策，待原生证：不画 |
+| E22 | 镜头增删改 | writer `sub_5AEBB0`直接`fopen "wb"`，为保存第16步（S1:157、220）`[实证]`；创建入口与字段未确认（Q08） | 已实现（R93）：`camera.edit`增删改、`GET /v1/cameras`／MCP `v3_cameras`，经典W3C v0；`/v1/camera`仍是视口相机（[PROTOCOL-AND-EVIDENCE.md:91](PROTOCOL-AND-EVIDENCE.md)） | war3map.w3c | 不画镜头gizmo（V3政策，待原生证）；可选“视口跳到该镜头” |
 | E23 | 地图尺寸与初始参数（W3I） | writer `sub_4E1200`→`sub_4DFDB0`，版本25（TFT）／18（RoC）由a3选；8个float镜头边界在`info+1060`（S4:204-217）`[实证]`；改尺寸时各成员的重排规则未确认（Q11） | 已实现（R99，2026-11-05）：`map.resize`四边扩缩与`map.bounds`可玩区，整场景冷重建、新DocID、清空历史；w3e／w3i／doo／Units.doo／w3r／w3c／shd／wpm按规则重排，合同见[INTERFACES](INTERFACES.md#r99-地图尺寸与可玩区合同)；war3map.j的SetCameraBounds与W3I玩家起点不改写 | 改尺寸牵连w3e、doo、Units.doo、w3r、wpm、shd、w3i、小地图 | 整场景冷重建 |
 | E24 | 全图工具（Randomize、全图Smooth N次） | `sub_5A4F10`多次调`sub_5A54D0(…,4,…)`后`sub_56D880(0x8000)`给全部chunk置位，不靠delta回滚（S3:349、T1:284、429）`[实证]`；菜单参数与撤销未确认（Q10） | 已实现（R97，2026-11-05）：`terrain.global`整图或矩形smooth／randomize／offset，一条命令一条历史，与同域方形笔刷一次stamp逐点相同；合同见[INTERFACES](INTERFACES.md#r97-全图矩形高度工具合同)；调度地图单命令约2.3万净变化点上限，超出提交前拒绝 | w3e | 全图几何及派生 |
-| E25 | 地面／崖palette替换、删除 | 写侧palette来自`CTerrain+240/+244`（S1:182）；替换／删除入口和点重映射没有调研，未确认（Q09） | 缺失：只有追加（E02、E03） | w3e整表 | 引用被换索引的所有chunk材质 |
+| E25 | 地面／崖palette替换、删除 | 写侧palette来自`CTerrain+240/+244`（S1:182）；替换／删除入口和点重映射没有调研，未确认（Q09） | 已合入（edit-tileset）：`terrain.palette`的Ground／Cliff各有add、replace、remove，remove把引用改指Replacement、高位下标前移；LostTemple实图add、replace通过，大表remove被作者期上界拒绝、`v3_cliff_choices`把36项CliffTypes全列为当前表行，修复中 | w3e整表 | 引用被换索引的所有chunk材质 |
 | E26 | 影子烘焙（war3map.shd） | .shd无头，值只有0x00／0xFF，源`CTerrain+0x240`（S4:191-202），每次保存都写（S1:213）；count来源与计算时机未确认（S4 U4:404、Q12） | 缺失：读侧保留原SHD（sceneimport/resources.go:418-424）；dshd只在显式GenerateShadows时bake，不自动（[EDIT-SAVE-DEPENDENCIES.md:234](EDIT-SAVE-DEPENDENCIES.md)） | war3map.shd | ShadeReceiver |
 | E27 | 小地图预览 | 保存第11步写Map.tga／blp及.mmp（S1:161-162、215）；算法未确认（Q12） | 不做：保留原字节 | — | — |
 | E28 | 撤销粒度 | 一次拖动＝N+2个24B group，每group一个20B action（水位3个）；没有事务和回滚（S3:25、31、183；M0:48） | V3政策：一个Begin…End手势记一条历史，失败整笔不提交（editdoc/brush.go:66-227、571；editdoc/edit.go:351-352）；不按KKWE粒度对齐（[EDIT-SAVE-DEPENDENCIES.md:201](EDIT-SAVE-DEPENDENCIES.md)） | — | — |
@@ -108,8 +108,8 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | W3E保留位 | 高度字取`&0x3FFF`，水字取`>>18`后按`record[12]&0x80`或上0x4000（S1:93-94）；byte6高4位原样写（S1:97） | 保留原字节，只改已授权位，高位变化被拒（app/terrain_changes.go:99；app/deltas.go:207）；写回原尾字节（editdoc/save.go:59-61） | 已授权字段一致。原图高度字bit14-15或水字bit15非0时，KKWE重存会清零（由S1:93-94公式推得`[推测]`）；实际读回见Q01 |
 | DOO版本 | version=`(a3!=0)+7`，subversion=`2*(a3!=0)+9`（S4:85-86） | 保留原版本，接受7/9和8/11（war3/doo/doo.go:21-22、117） | a3在两个成员上的取值未确认（Q14）；[EDIT-SAVE-DEPENDENCIES.md:258](EDIT-SAVE-DEPENDENCIES.md)已更正为“不按文件名硬定” |
 | DOO行序 | 删除用swap-with-last，存盘序即新数组序（S1:185） | 保持创建序（editdoc/placement.go:246-255） | 条目集合一致、行序不同；KKWE重存是否改尾部int32（rec+344）编号未确认（Q14） |
-| DOO flags字节 | 写盘时现算3位（S4:102） | 保留原字节；新条目用profile默认6（sceneimport/import.go:658） | 默认6的依据未确认（Q02） |
-| DOO Z | `(flags&4)==0`时读侧用地高覆盖（S4c:114） | 保留原Z | V3地形编辑后KKWE重开会改变对象高度；政策见R95 |
+| DOO flags字节 | 写盘时现算3位（S4:102） | 保留原字节；新条目省略Flags时默认2（R95） | KKWE新放默认未确认（Q02） |
+| DOO Z | `(flags&4)==0`时读侧用地高覆盖（S4c:114） | R95：地形作者变化与Add／Update时普通条目取地面Z并写回；冷开读文件Z | 编辑过的条目一致；未编辑条目的文件Z与地高之差在KKWE重开时被覆盖 |
 | SHD／小地图 | 每次保存都写（S1:213-215）；SHD是保存时重算还是只写上次“计算阴影”的结果未确认（Q12） | 保留原字节 | V3改地形后SHD与小地图可能过期；KKWE再存时的结果见Q12 |
 
 ## 4. 差距矩阵
@@ -120,13 +120,13 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 |---|---|---|---|---|---|
 | G01 | 本图未用doodad／destructible选型（目录＋按需准备） | M-L | 已接入显式资源追加，不替换整场景；实际接纳范围见施工表 | V3全定义目录政策；原调色板Q03不作共同前置 | R91合同保留，实施已转当前表 |
 | G02 | 对象属性：Variation／Flags，Life保全 | M | G01已提供变体profile准备；两属性现链路见施工表 | 原位义可继续参考Q05，不扩生命作者目标 | R92合同 |
-| G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93 |
-| G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93 |
+| G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93已完成 |
+| G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93已完成 |
 | G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94已完成（2026-11-05） |
-| G06 | 非固定Z对象跟随地形 | M | 用户定：等Q04查明KKWE处理方式再定政策；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95已完成（2026-11-05） |
+| G06 | 非固定Z对象跟随地形 | M | 已按读侧覆盖规则实施，KKWE编辑期行为（Q04）仍未证 | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95已完成（2026-11-05） |
 | G07 | 能力门：坡道／水／崖层边界格、固定bshd接收域、荒芜格高度。2026-11-05已修崖/水笔刷在坡道、岸、水、崖边格“作者提交后渲染拒绝”，并删除荒芜高度门；三图实测零拒绝。固定bshd接收域、无水运行体干图上的坡道崖笔刷仍在提交前拒绝 | M（每门） | 0.17.52冷日志实测拒绝分布 | 部分：门来自V3派生消费者未接（sceneimport/capabilities.go:231-238、279）；所开门的原生派生证据在R96开工时逐门核对 | R96 |
 | G08 | 全图工具与全图水位 | M | 全图预算 | 缺：参数、撤销、水位入口（Q10） | R97高度工具已完成（2026-11-05）；全图水位仍缺 |
-| G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：入口与点重映射（Q09） | R98 |
+| G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：KKWE入口与点重映射未证（Q09），V3按下标前移实施 | R98已合入，修复后复验 |
 | G10 | W3I镜头边界、地图尺寸 | L | 整场景冷重建；E09的0x4000写者 | 部分：w3i布局已证（S4:204-217），重排规则缺（Q11、Q13） | R99已完成（2026-11-05） |
 | G11 | 显式影子烘焙（SHD） | M | dshd caster资格（[EDIT-SAVE-DEPENDENCIES.md:234](EDIT-SAVE-DEPENDENCIES.md)） | 部分：格式已证（S4:191-202），算法与count缺（Q12） | R100 |
 | G12 | KKWE读回V3保存图的修正 | 未知 | Q01实测 | 缺 | R101（条件轮） |
@@ -222,13 +222,13 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 - 宿主／导入只改`internal/app`／`internal/sceneimport`：深复制typed输入，进入现历史预算与队列，metadata-only作者也推进同Doc镜像及真实完成新帧，保当前Scene、视口、地形、对象与时钟。delta复制／计量／恢复包含metadata mask，暖恢复读当前作者静态区域而非倒退原W3R。MapWeather保W3I全图项，按当前区域顺序导出区域天气；关闭时只更新目录，开启时沿现资源准备／owner weather事务替换原map-owned区域，保显式天气与原开关前宿主快照、种子政策、帧／退休边界，编辑失败后沿原作者与渲染错误合同处理。不新增游戏逻辑或声音播放。
 - 精简新父限定`TestRegionFilePreservation`、`TestMapCameraFilePreservation`、`TestStaticMapAuthor`、`TestStaticMapProtocol`、`TestStaticMapHostBridge`，根另选三个直接旧父（保存检查点、MCP、地图天气开关），不跑整仓／race／独立GPU矩阵。实际刷刷刷地图优先，按原元数据事前冻结：两域Add／Update／Remove、UndoRedo／暖恢复、Save副本独立逐字段／成员审计及同EXE新PID冷开；paused同视口／同环境metadata无可视变化时PNG字节相同，天气开启的区域变化另按新帧／现预览状态承证。缺失成员创建用一实际派生副本验证，不改原图、不生成脚本。正常FPS只作功能观察，不承诺优化收益。
 
-**R94**　范围（用户2026-11-01定）：单位、物品可以放置到地面，不提供物编属性修改。Add取类型、玩家、位置、朝向；Update只改位置与朝向；Remove删除。不开玩家、HP%、MP%、英雄等级、库存、掉落等实例字段的修改。最大风险是显示句柄由固定数改为作者句柄（editdoc/document.go:403-456）。V3政策，待原生证（Q06）：英雄、库存、技能、掉落、随机块保持原字节；新增单位只复制同类型已有条目的这些块，本图没有同类型条目时取KKWE新放默认。第3步：Add后新帧出现该单位且队伍色正确；Update后新帧位置与朝向变化；Remove后实例与影子消失。第6步WrittenMembers={war3mapUnits.doo}；第7步只有目标条目的目标字段变化。一轮做不完时拆成R94a（writer、作者、保存，只开Update／Remove）和R94b（Add与新类型）。
+**R94**　已完成（2026-11-05），现行合同见[INTERFACES](INTERFACES.md#r94-单位物品放置作者合同)。范围（用户2026-11-01定）：单位、物品可放置到地面，不提供物编属性修改；Update改位置、朝向与玩家。
 
-**R95**　前置：用户定（2026-11-01）等Q04查明KKWE的处理方式，再决定是否改[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)的“保DOO原作者Z”；在此之前V3保持原Z，本轮不开工。候选政策，待原生证（Q04）：flags&4==0的条目Z随地形派生，并在保存时写回。这应与KKWE读后再存的结果一致`[推测]`：依据是S4c:114加上Z写自`rec+20`（S4:97），但param→rec的搬运尚未展开（S4 U2:402）。第3步：两棵树分别为flags&4==0和flags&4==4，在其下raise；前者跟随新地形帧，后者不动。第6步WrittenMembers={war3map.w3e, war3map.doo}；第7步只有flags&4==0条目的Z变化，值等于新地高。
+**R95**　已完成（2026-11-05），按读侧覆盖规则实施：flags&4==0的条目Z随地面并在保存时写回，固定Z条目不动；KKWE编辑期行为（Q04）仍未证。现行合同见[INTERFACES](INTERFACES.md#r95-普通doo地面z合同)。
 
 **R96**　第0步：从0.17.52冷日志`拒绝分类`统计各门的拒绝格数，按影响排序。只开第一门（候选：崖层边界、坡道格、水格、固定bshd接收域），其余门留给后续轮。第3步：在被开放类别的格上重放原被拒命令，结果变为completed，派生（材质、岸线、影子）正确。
 
-**R97-R101**　开工前先把对应Q的结论写成V3规则：R97的全图预算独立于局部上限（observe/types.go:29-31不放宽），WrittenMembers={war3map.w3e, war3map.wpm}；R98的w3e头palette与点索引按重映射规则重写；R99的尺寸变化牵连成员全部重写并走整场景冷建；R100的war3map.shd与KKWE同图同操作的输出逐字节对比；R101按Q01的差异逐项修，最后由用户在KKWE中打开、另存并逐成员diff，确认没有语义差异。
+**R97-R101**　开工前先把对应Q的结论写成V3规则：R97的全图预算独立于局部上限（observe/types.go:29-31不放宽），WrittenMembers为w3e、wpm及跟随的doo；R98的w3e头palette与点索引按重映射规则重写；R99的尺寸变化牵连成员全部重写并走整场景冷建；R100的war3map.shd与KKWE同图同操作的输出逐字节对比；R101按Q01的差异逐项修，最后由用户在KKWE中打开、另存并逐成员diff，确认没有语义差异。
 
 ## 6. 待调研需求
 

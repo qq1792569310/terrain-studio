@@ -87,14 +87,15 @@ R22已消费用户既有[KKWE实测与静态交付](R22-KKWE-DELIVERED-EVIDENCE.
 | GET `/v1/profiles`、`/v1/placements` | 有界已载资源目录与对象查询 |
 | GET `/v1/terrain`、`/v1/pathing` | 同 Doc/revision 的有界矩形完整 7B 点或 pathing 正文 |
 | GET `/v1/terrain-choices` | `ramp_entries`/`ramp_materials` 小页，绑定当前完整作者表和真实可达来源 |
-| POST `/v1/commands`；GET `/v1/jobs/{id}` | Open、edit、brush.begin/stamp/end、undo、redo、save、recover、playback、terrain.view 及各 Job 终态 |
+| GET `/v1/units`、`/v1/regions`、`/v1/cameras`、`/v1/object-catalog` | 同 Doc/revision 分页的单位／物品、区域、地图镜头与对象类型目录 |
+| POST `/v1/commands`；GET `/v1/jobs/{id}` | open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、map.resize、map.bounds、profile.prepare、brush.begin/stamp/end、undo、redo、save、recover、playback、terrain.view、weather 及各 Job 终态 |
 | POST `/v1/camera` | 实际相机代；没有原子相机 CAS 承诺 |
 | GET `/v1/playback`、`/v1/model-sequences` | 有界运行体/动作查询 |
 | POST `/v1/captures`；GET/DELETE `/v1/captures/{id}` | 显式截图请求、结果与释放 |
 | GET/POST `/v1/captures/{id}/png` | PNG 读取/落盘，结果绑定完整新帧身份 |
 | `/mcp` | Streamable HTTP MCP，协议版本 `2025-11-25` |
 
-R15当前MCP有八工具：`v3_state`、`v3_cliff_choices`、`v3_terrain_read`、`v3_command`、`v3_job`、`v3_terrain_choices`、`v3_special_read`、`v3_special_choices`，真实P00已核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
+当前MCP有十二个工具：`v3_state`、`v3_command`、`v3_job`、`v3_terrain_read`、`v3_terrain_choices`、`v3_cliff_choices`、`v3_special_read`、`v3_special_choices`、`v3_object_catalog`、`v3_units`、`v3_regions`、`v3_cameras`；R15八工具已经真实P00核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
 
 已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，公网不上传rules、MaterialGrant、模型或资源授予能力；既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
 
