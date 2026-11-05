@@ -113,6 +113,15 @@ func (d *Document) cliffHistoryWork(h *terrainPaletteHistory, redo bool, points 
 	if err != nil {
 		return nil, err
 	}
+	w := d.cliffPaletteWork(to, points)
+	if h.afterGround != nil {
+		// 正向并入了display地面行：同一Plan按历史目标整表改写地面表。
+		ground, err := d.groundHistoryTarget(h, redo)
+		if err != nil {
+			return nil, err
+		}
+		w.PaletteRewrite, w.GroundIDs = true, cliffFourCCs(ground)
+	}
 	d.pendingCliff = cliffRewriteDelta(t, to)
-	return d.cliffPaletteWork(to, points), nil
+	return w, nil
 }

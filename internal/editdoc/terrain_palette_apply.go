@@ -111,6 +111,10 @@ func (d *Document) commitTerrainPalette(meta Meta, result ChangeSet, f [32]byte,
 	if err != nil {
 		return ChangeSet{}, err
 	}
+	if h.afterCliff != nil && len(terrain.palette.Appended) != 0 {
+		// 崖表操作并入的display地面行追加与本命令同一历史项；Undo时地面表一并恢复。
+		h.beforeGround, h.afterGround = append([][4]byte(nil), d.terrain.GroundIDs...), append([][4]byte(nil), terrain.palette.AfterGroundIDs...)
+	}
 	pathing, err := d.planPathingWork(points, nil, nil, nil, nil, work)
 	if err != nil {
 		return ChangeSet{}, err
@@ -209,6 +213,15 @@ func (d *Document) paletteHistoryWork(h *terrainPaletteHistory, redo bool, point
 	if h.afterCliff != nil {
 		return d.cliffHistoryWork(h, redo, points)
 	}
+	target, err := d.groundHistoryTarget(h, redo)
+	if err != nil {
+		return nil, err
+	}
+	return d.paletteWork(target, points), nil
+}
+
+// groundHistoryTarget：当前表须以历史另一侧为前缀；目标为历史目标表加其后display追加、目标未含的尾项。
+func (d *Document) groundHistoryTarget(h *terrainPaletteHistory, redo bool) ([][4]byte, error) {
 	from, to := h.afterGround, h.beforeGround
 	if redo {
 		from, to = h.beforeGround, h.afterGround
@@ -227,7 +240,7 @@ func (d *Document) paletteHistoryWork(h *terrainPaletteHistory, redo bool, point
 			target = append(target, id)
 		}
 	}
-	return d.paletteWork(target, points), nil
+	return target, nil
 }
 
 // palettePathing补建只因表行规则变化（点字节未变）而改变寻路的块；点净变化块已由常规路径重建。
