@@ -1,6 +1,9 @@
 package cliff
 
-import "sort"
+import (
+	"math"
+	"sort"
+)
 
 type HeightDependencies struct {
 	layout                *GridLayout
@@ -62,6 +65,14 @@ func PlanNativeVisits(l *GridLayout, ordered []PointID) ([]ChunkID, error) {
 	if l == nil {
 		return nil, fault(InvalidInput, "nativeVisit", "layout为空")
 	}
+	// 每轴下标只取决于该轴原坐标与角向，按（轴、坐标位、向）缓存精确换算；块按首次出现序去重，结果与逐角重算相同。
+	type axisKey struct {
+		axis int
+		bits uint32
+		dir  int64
+	}
+	axes := map[axisKey]uint32{}
+	seen := make([]bool, uint64(l.info.ChunkWidth)*uint64(l.info.ChunkHeight))
 	var out []ChunkID
 	for _, id := range ordered {
 		xy, e := l.PointXY(id)
@@ -71,15 +82,24 @@ func PlanNativeVisits(l *GridLayout, ordered []PointID) ([]ChunkID, error) {
 		for _, c := range [4][2]int64{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}} {
 			var q [2]uint32
 			for a := range q {
-				world := store(add(n32(xy[a]), ni(c[a]*129)))
-				v, e := trunc(div(sub(n32(world), n32(l.info.NativeOrigin[a])), ni(512)))
-				if e != nil {
-					return nil, e
+				k := axisKey{a, math.Float32bits(xy[a]), c[a]}
+				v, ok := axes[k]
+				if !ok {
+					world := store(add(n32(xy[a]), ni(c[a]*129)))
+					t, e := trunc(div(sub(n32(world), n32(l.info.NativeOrigin[a])), ni(512)))
+					if e != nil {
+						return nil, e
+					}
+					v = uint32(t)
+					axes[k] = v
 				}
-				q[a] = uint32(v)
+				q[a] = v
 			}
 			if q[0] < l.info.ChunkWidth && q[1] < l.info.ChunkHeight {
-				out = appendUnique(out, ChunkID(q[1]*l.info.ChunkWidth+q[0]))
+				if chunk := q[1]*l.info.ChunkWidth + q[0]; !seen[chunk] {
+					seen[chunk] = true
+					out = append(out, ChunkID(chunk))
+				}
 			}
 		}
 	}
