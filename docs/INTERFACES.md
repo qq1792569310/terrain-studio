@@ -300,9 +300,10 @@ Water在stage R加入batchRetained后、外层defer清账前调用paid gate，�
 - 命令：`Action:"unit.edit"`，正文`Command.Unit`独占，与其它正文或null并存即拒绝。`Add:[{TypeID:[4]byte, Owner:0..15, Position:[x,y], Facing?}]`前三项必填，Facing为弧度、省略取0。`Update:[{Handle, Position?:[x,y], Facing?, Owner?}]`只改给出字段，null拒绝。`Remove:[Handle]`。数组长度精确、多余字段拒绝，与`region.edit`同规则。
 - 读面：`GET /v1/units?docId=&revision=&offset=&limit=`与MCP `v3_units`同参数，limit 1..256，按revision做CAS。页为`docId, revision, offset, limit, total, items, hasMore`；条目为`Handle, Ordinal（当前保存序）, TypeID, Kind（unit／item／startloc／unknown）, Owner, Position[3], Facing, Ready, Reason?`。已显示单位的`Position[2]`取显示World Z，否则取记录Z。
 - 类型准备：`profile.prepare`追加可选`ProfilePrepare.Owner`（0..15，省略按中立12）。`GET /v1/object-catalog`同时列出unit／item（Variations=1，名称w3u／w3t自定义优先）；起始位置与随机占位不列。DOO类型带Owner拒绝。
-- 作者门：Add与改Owner要求该类型在新有效色下已准备，否则在提交前拒绝。有效色依次取摆放CustomColor、类型customTeamColor、玩家0..11、中立12；物品固定中立。`sloc`只读；uDNR／bDNR／iDNR不能新增，已有的可移动、删除。
+- 作者门：Add与改Owner要求该类型在新有效色下已准备，否则在提交前拒绝。有效色依次取摆放CustomColor、类型customTeamColor、玩家0..11、中立12；物品固定中立。`sloc`只能改Position（Facing／Owner拒绝，不能Add／Remove）；uDNR／bDNR／iDNR不能新增，已有的可移动、删除。
 - 新增记录：本图有同TypeID记录时复制第一条的变长块及Variation／Scale／Flags；没有时用经典空默认（无掉落、库存、技能，随机模式-1，金币12500，警戒-1，英雄等级1，Flags 2）。HP%、MP%、自定义色、传送门目标写-1；CreationNumber取最大值+1，Undo不回退编号。
 - 地面Z：已绑定地形运行面时按真实三角面插值，否则按W3E四角视觉高度；不叠水面或飞行高度。显示仍按R75（取水面较高值并加飞行高度）。
+- 起始位置：sloc新位置须在可玩区内（含边界），W3I边界未知或没有该玩家记录时拒绝。历史只记Units.doo的sloc；保存时由当前sloc派生W3I该玩家起点X、Y与war3map.j（含`scripts\war3map.j`）`config`里`DefineStartLocation(序号, x, y)`的坐标（序号为W3I玩家记录序，逐参数替换保原写法），只改相对原图移动过的起点，撤销回原位后三处都不写；脚本找不到该调用时只改Units.doo与W3I。回执`Job.Delta.Units[i].StartLocation{Player, Index, Before, After, Scripts, Note}`，Undo时前后已交换。
 - 内部：`ChangeSet.Units []UnitChange{Handle, Before, After, BeforePresent, AfterPresent}`，`MetadataUnits`为4；`render.ChangeSet.GroundImageOwners／GroundImages`按owner整组替换贴地影子与ubersplat。热新增单位用模型默认动作，冷开才按R75选Stand变体。
 
 R75的只读显示链（有效色、replaceable绑定、HP0 Death末帧、`PlaybackObject.UnitItem`）保持；新增条目走同一Scene的Upsert／Updated／Remove，不重建场景。保存与冷开边界见[D-02](EDIT-SAVE-DEPENDENCIES.md#r94-单位物品放置的派生暖恢复与保存)。

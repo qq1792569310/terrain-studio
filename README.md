@@ -13,7 +13,7 @@
 | 装饰物／可破坏物 | 全定义类型目录与 `profile.prepare` 按需暖准备，Add／Remove／Update（位置、角度、缩放、Variation、Flags 低三位），Life 只保全；非固定 Z 条目随地形编辑贴地、Add／Update 的 Z 由地面派生（固定 Z 位保持作者 Z），新放置默认 Flags 2 |
 | 区域与地图镜头 | W3R／W3C 增改删、分页读面、历史与保存；区域天气同步到已开启的地图天气预览 |
 | 地图尺寸与可玩区 | `map.resize` 四边扩缩、`map.bounds` 改可玩区，整场景冷重建并清空历史；w3e／w3i／doo／Units.doo／w3r／w3c／shd／wpm 按规则重排，图外对象删除；war3map.j 的 `SetCameraBounds` 跟随新镜头边界，起点会落到可玩区外时拒绝 |
-| 单位／物品 | `unit.edit` 增改删（位置、朝向、玩家）、`GET /v1/units`、新类型经 `profile.prepare` 按玩家队色准备；保存写 `war3mapUnits.doo`。模型／队色／PRE2／RIBB、按地形派生 Z 与跟随、影子随增删改、暖恢复与冷建。不改物编属性，起始位置只读 |
+| 单位／物品 | `unit.edit` 增改删（位置、朝向、玩家）、`GET /v1/units`、新类型经 `profile.prepare` 按玩家队色准备；保存写 `war3mapUnits.doo`。模型／队色／PRE2／RIBB、按地形派生 Z 与跟随、影子随增删改、暖恢复与冷建。不改物编属性；起始位置可移动，同改 W3I 与脚本 `DefineStartLocation` |
 | 地形显示与材质 | 普通地面、水与岸浪、cliff／ramp、荒芜、特殊地形的局部派生；局部 BuiltPalette 与延迟维护 |
 | 模型与效果 | 经典动态网格、PRE2／PREM／RIBB、附件树、视觉事件、无网格 LIGHT／UBR 提供者、默认可替换纹理 |
 | 环境与显示 | 天空、天气、TABLE／VERTEX 雾、显式 DNC 日时、模型与 FX 局部灯、地表／水／UBR 受光、type0 对象影子 |

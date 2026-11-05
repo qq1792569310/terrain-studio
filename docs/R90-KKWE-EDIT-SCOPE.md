@@ -27,7 +27,7 @@ work66／work67（JASS VM、KK地图脚本链）与本阶段无关，只在§7�
 
 1. **地形**：五种高度算子、原palette前16项的地面纹理、荒芜、五层悬崖算子及CliffID追加、坡道、深浅水、Nothing／Unnothing边界都已有HTTP／MCP作者链和保存冷开验收（[EDIT-SAVE-DEPENDENCIES.md:199-211](EDIT-SAVE-DEPENDENCIES.md)）。地面／崖表的增、换、删（`terrain.palette`，点下标随之重映射）（R98）与整图／矩形高度工具（R97）已合入并经实图验收；仍缺自由水位。固定bshd接收域与无水运行体干图上的坡道崖笔刷仍被能力门拒绝（§2 E01-E10、E24、E25）。
 2. **对象**：doodad／destructible可从完整定义目录选本图未用类型／变体，经`profile.prepare`取得Editable后Add／Remove；Update支持Position／Angle／Scale及可选Variation／Flags低三位。Life只保全，不作新增作者编辑或游戏行为；当前实现与限定验收只见施工表（E11-E15）。
-3. **单位／物品、区域、镜头、地图尺寸／W3I**：单位／物品可增删、移动、转向、改玩家（R94，`unit.edit`），物编实例属性与起始位置不改；区域与地图镜头可增删改（R93，`region.edit`／`camera.edit`）；`map.resize`／`map.bounds`改尺寸与可玩区并重排相关成员，war3map.j的`SetCameraBounds`随之改写（R99）。游戏里的预放单位、区域、镜头与起点由WE生成的war3map.j创建（LostTemple原脚本117处`CreateUnit`、4处`DefineStartLocation`，DotA脚本有`CreateRegions`），V3不重新生成脚本，这几类编辑要经KKWE另存重新生成脚本后才在游戏里生效；地形、装饰物由游戏直接读成员，不受此限（E18-E23）。
+3. **单位／物品、区域、镜头、地图尺寸／W3I**：单位／物品可增删、移动、转向、改玩家（R94，`unit.edit`），物编实例属性不改，起始位置可移动（同改W3I与脚本）；区域与地图镜头可增删改（R93，`region.edit`／`camera.edit`）；`map.resize`／`map.bounds`改尺寸与可玩区并重排相关成员，war3map.j的`SetCameraBounds`随之改写（R99）。游戏里的预放单位、区域、镜头与起点由WE生成的war3map.j创建（LostTemple原脚本117处`CreateUnit`、4处`DefineStartLocation`，DotA脚本有`CreateRegions`），V3不重新生成脚本，这几类编辑要经KKWE另存重新生成脚本后才在游戏里生效；地形、装饰物由游戏直接读成员，不受此限（E18-E23）。
 4. **已证行为差**：KKWE读DOO时，flags bit2为0的条目用地形高度覆盖Z（`[实证]` S4r:146／156、S4c:114）；V3（R95）在地形作者变化和Add／Update时按同一规则给普通条目取地面Z并在保存时写回；冷开仍直接读文件Z，未经编辑的条目与KKWE读后的Z可能不同（IceCrown原图差值全部小于256）。
 5. **保存**：KKWE每次保存全量重写所有成员并重建MPQ（S1:29-31、186）；V3只写变化成员，保留未知成员与512B前缀（editdoc/save.go:39-124）。字段语义可以对齐，字节不同；KKWE能否无损读回V3保存的图未确认（§6 Q01）。
 
@@ -85,7 +85,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 |---|---|---|---|---|---|
 | E18 | 放置／移动／旋转／删除 | 与doodad同392B表、同新增链；`sub_54F970`按uDNR／bDNR／iDNR／sloc判类别（P2:282-291）；同一writer `sub_62BB10`以a3选版本7／9或8／11（S4:85-86；不按文件名硬定，见[EDIT-SAVE-DEPENDENCIES.md:258](EDIT-SAVE-DEPENDENCIES.md)）`[实证]` | 已实现（R94，2026-11-05）：`unit.edit`增改删、`GET /v1/units`／MCP `v3_units`，作者域复用R93静态表，按净变化写出Units.doo；合同见[INTERFACES](INTERFACES.md#r94-单位物品放置作者合同) | war3mapUnits.doo | 单位实例、贴地影子／ubersplat、队伍色、HP0 Death锁帧 |
 | E19 | 属性：玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落 | 单位扩展块经slot54虚调用和`sub_62C390`（`rec+188`起的子容器）写出（S4:103、113），逐字段未展开，未确认（Q06） | R94只开玩家（`unit.edit` Update的Owner，新色须已准备）；HP%、MP%、自定义色、英雄等级、库存、掉落按用户2026-11-01决定不改，原字节保全 | war3mapUnits.doo | 队伍色、死亡外观、ubersplat |
-| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 只读：列入`GET /v1/units`（Kind=startloc），不能新增、修改或删除；与w3i玩家起点的关系未查明，`map.resize`不改写W3I玩家起点与war3map.j（R99） | war3mapUnits.doo；可能涉w3i | 无模型 |
+| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 可移动（2026-11-06）：`unit.edit`改sloc的Position，同事务改W3I该玩家起点与war3map.j的`DefineStartLocation`；不能新增、删除、改朝向或玩家；重排使起点落到可玩区外时拒绝（R99） | war3mapUnits.doo；可能涉w3i | 无模型 |
 
 ### 2.4 区域、镜头、地图与全局
 
