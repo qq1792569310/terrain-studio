@@ -289,7 +289,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 		for _, id := range work.GroundIDs {
 			palette = append(palette, [4]byte(id))
 		}
-		skip = skip || work.Ramp || work.History || work.Water
+		skip = skip || work.Ramp || work.History || work.Water || work.CliffPalette
 		if d.specialPending != nil && d.specialPending.explicit {
 			skip = true
 		}
@@ -320,6 +320,9 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 		if e = p.rebuildTerrainChunks(&view, sortedCliffChunks(set)); e != nil {
 			return nil, e
 		}
+	}
+	if e == nil && work != nil && work.PaletteRewrite && d.pathing != nil {
+		p, e = d.palettePathing(p, points, palette)
 	}
 	if e != nil || work == nil || work.RampFailure || work.History || len(work.PrimaryDisplayChunks) == 0 {
 		return p, e

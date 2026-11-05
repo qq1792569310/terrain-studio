@@ -832,7 +832,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "terrain.palette" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {

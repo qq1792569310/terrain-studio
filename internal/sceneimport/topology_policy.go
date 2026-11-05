@@ -53,6 +53,11 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		return fail("special作者没有不可伪造transition")
 	}
 	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
+	// 作者「修改地形设置」与纹理自动追加后，可寻址上界取本Plan的完整After表，而非开图冷表长度。
+	groundCount := m.groundCount
+	if ids := p.PaletteDelta().AfterGroundIDs; ids != nil {
+		groundCount = min(16, len(ids))
+	}
 	wi, hasWater := p.WaterInfo()
 	waterAuthor := hasWater && wi.CatalogKey != ([32]byte{}) && (wi.Origin == editdoc.TerrainWaterOriginDeepShallow || wi.Origin == editdoc.TerrainWaterOriginCliffTail)
 	if waterAuthor && (!m.waterHeightReady || !m.waterReady || m.waterCatalog != wi.CatalogKey) {
@@ -71,6 +76,8 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		return fail("完整Ramp材质/普通水消费者未准备或不同源")
 	}
 	seen := map[[2]int]bool{}
+	// 作者崖表整表改写（cliff包编出的不可伪造过渡）只重映射raw[6]高4位崖型，低4位层级仍按普通门。
+	cliffRemap := p.CliffPaletteDelta().Transition.Rewrite()
 	for _, point := range in.Points {
 		xy := [2]int{point.X, point.Y}
 		if point.X < 0 || point.Y < 0 || point.X >= m.width || point.Y >= m.height || seen[xy] {
@@ -98,10 +105,10 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		if (a[1]^b[1])&0xc0 != 0 || (a[3]^b[3])&0xc0 != 0 || !waterAuthor && (a[2] != b[2] || a[3] != b[3]) || changedBlocked != 0 {
 			return fail("尚未支持的作者位")
 		}
-		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !specialAuthor && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
+		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !specialAuthor && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6] && !(cliffRemap && (a[6]^b[6])&15 == 0)) {
 			return fail("普通计划不能伪装层级作者位")
 		}
-		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
+		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= groundCount {
 			return fail("作者纹理不在原表")
 		}
 	}

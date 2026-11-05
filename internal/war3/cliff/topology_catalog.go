@@ -22,6 +22,8 @@ type TopologyCatalogInput struct {
 	// 仅PrefixInput可借出已封存请求；新目录不得重新编号旧ModelID。
 	prefixModels        []ModelRequest
 	prefixSpecialModels []ModelID
+	// rewrite：RewriteInput已按新头重排请求，即使为空也不回落开图冷选择。
+	rewrite bool
 }
 type TopologyCatalogInfo struct {
 	UniverseKey, CliffPaletteKey               Key
@@ -220,7 +222,10 @@ func planTopologyCatalogNative(in TopologyCatalogInput) (*TopologyCatalogPlan, e
 	sort.Slice(p.types, func(i, j int) bool { return p.types[i] < p.types[j] })
 	req := map[uint32]CliffFieldMask{}
 	for _, r := range p0.required {
-		req[r.PaletteIndex] |= r.Fields
+		// 整表删除后冷选择的高位下标可能已不在新头内。
+		if int(r.PaletteIndex) < len(in.Initial.CliffIDs) {
+			req[r.PaletteIndex] |= r.Fields
+		}
 	}
 	for _, t := range p.types {
 		req[t] |= NeedGroundTile | NeedUpperTile | NeedTexture
@@ -351,7 +356,7 @@ func topologyCatalogStep(c *TopologyCatalogCursor) (TopologyCatalogStep, error) 
 	}
 	s := &TopologyCatalogSelection{plan: c.plan, rows: c.rows, groups: append([]catalogProbeGroup(nil), c.groups...), proof: c.proof}
 	models, specialModels := c.plan.input.InitialSelection.models, c.plan.input.InitialSelection.specialModels
-	if len(c.plan.input.prefixModels) != 0 {
+	if len(c.plan.input.prefixModels) != 0 || c.plan.input.rewrite {
 		models, specialModels = c.plan.input.prefixModels, c.plan.input.prefixSpecialModels
 	}
 	s.models = append([]ModelRequest(nil), models...)

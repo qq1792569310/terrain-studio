@@ -33,7 +33,21 @@ func TestR15SpecialStrictProtocolAndDiscovery(t *testing.T) {
 			if props["Special"] == nil {
 				t.Fatal("MCP无Special schema")
 			}
-			if len(v.InputSchema["allOf"].([]any)) != 2 {
+			// 各命令正文各追加一条if/then独占规则；这里只核special.edit那一条在且要求Special。
+			exclusive := false
+			for _, rule := range v.InputSchema["allOf"].([]any) {
+				r := rule.(map[string]any)
+				cond, _ := r["if"].(map[string]any)
+				then, _ := r["then"].(map[string]any)
+				if cond == nil || then == nil || then["not"] == nil {
+					continue
+				}
+				props, _ := cond["properties"].(map[string]any)
+				action, _ := props["Action"].(map[string]any)
+				required, _ := then["required"].([]string)
+				exclusive = exclusive || action != nil && action["const"] == "special.edit" && len(required) != 0 && required[0] == "Special"
+			}
+			if !exclusive {
 				t.Fatal("MCP schema未限定Special/action独占")
 			}
 		}

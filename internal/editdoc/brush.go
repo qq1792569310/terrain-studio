@@ -32,6 +32,8 @@ type brushSession struct {
 	// 普通DOO的Z跟随与地形同一手势累计，End时并入同一历史项。
 	follow             map[Handle]PlacementChange
 	historyFollowSlots uint64
+	// paletteBefore：纹理笔画首次自动追加地面行前的完整表头；nil表示本笔画未改表。
+	paletteBefore [][4]byte
 }
 
 func brushFingerprint(meta Meta, kind byte, value any) ([32]byte, error) {
@@ -307,7 +309,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			work = &v
 		}
 	case BrushTexture:
-		points, err = d.planTexture(s, request, random)
+		points, work, err = d.planTextureWork(s, request, random)
 	case BrushBlight:
 		points, err = d.planBlight(s, request, random)
 	default:
@@ -418,6 +420,16 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 			return BrushReceipt{}, err
 		}
 	}
+	if s.begin.Tool == BrushTexture && (s.paletteBefore != nil || work != nil && work.AuthorAppendCount > 0) {
+		n := len(d.terrain.GroundIDs)
+		if s.paletteBefore != nil {
+			n = len(s.paletteBefore)
+		}
+		if count == 0 {
+			cost = historyEntryBaseCost
+		}
+		cost += texturePaletteCost(n)
+	}
 	// Z跟随记录与地形同一历史项计费：每条按一次对象更新加一个事件报价。
 	followCount, _ := s.groundFollowCount(follow)
 	if followCount != 0 {
@@ -521,6 +533,11 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		d.dropRedo()
 		s.branched = true
 	}
+	if nextHistory.paletteBefore != nil && !s.branched {
+		d.dropRedo()
+		s.branched = true
+	}
+	s.paletteBefore = nextHistory.paletteBefore
 	if len(follow) != 0 {
 		if !s.branched {
 			d.dropRedo()
@@ -618,7 +635,7 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	}
 	defer hb.close()
 	terrainAuthor := len(s.points) != 0 || s.special != nil || s.begin.Tool == BrushComposite && len(s.nativeRecords) != 0
-	if terrainAuthor || len(s.follow) != 0 {
+	if terrainAuthor || len(s.follow) != 0 || s.paletteBefore != nil {
 		indexBytes, e := historyMul(uint64(len(s.points)), uint64(unsafe.Sizeof(int(0))))
 		if e != nil {
 			return BrushReceipt{}, e
@@ -639,6 +656,16 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 			return BrushReceipt{}, e
 		}
 		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
+		if s.paletteBefore != nil {
+			if e = hb.hold(uint64(unsafe.Sizeof(terrainPaletteHistory{})) + 4*uint64(2*len(s.paletteBefore)+1)); e != nil {
+				return BrushReceipt{}, e
+			}
+			// 本笔画只追加了笔刷那一行；维护随后追加的display尾由历史回放按前缀保留。
+			after := make([][4]byte, len(s.paletteBefore)+1)
+			copy(after, s.paletteBefore)
+			after[len(s.paletteBefore)] = s.begin.Texture.GroundID
+			entry.palette = &terrainPaletteHistory{beforeGround: s.paletteBefore, afterGround: after}
+		}
 		// 只剩Z跟随时没有组合净证可封，按普通历史回放。
 		if s.begin.Tool == BrushComposite && terrainAuthor {
 			if e = hb.hold(uint64(unsafe.Sizeof(compositeHistorySeal{}))); e != nil {

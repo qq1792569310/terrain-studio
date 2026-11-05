@@ -22,6 +22,7 @@ type historyEntry struct {
 	events         []PlacementEvent
 	cost           int64
 	terrainSource  TerrainHistorySource
+	palette        *terrainPaletteHistory
 }
 
 const nativeHistoryRecordBytes = int64(unsafe.Sizeof(water.NativePointWrite{}))
@@ -571,6 +572,12 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	if work != nil && (entry.waterOrigin == TerrainWaterOriginDeepShallow || entry.waterOrigin == TerrainWaterOriginCliffTail) {
 		work.Water = true
+	}
+	if entry.palette != nil {
+		defer func() { d.pendingCliff = TerrainCliffPaletteDelta{} }()
+		if work, err = d.paletteHistoryWork(entry.palette, redo, result.Points); err != nil {
+			return ChangeSet{}, err
+		}
 	}
 	changed := true
 	if entry.composite != nil {

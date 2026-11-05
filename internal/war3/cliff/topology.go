@@ -27,7 +27,11 @@ type TopologyWork struct {
 	Ramp, RampFailure, History, Deferred                   bool
 	GroundIDs                                              []FourCC
 	AuthorAppendCount                                      uint32
-	nativeBaseline                                         *water.NativePointView
+	// PaletteRewrite：GroundIDs为作者整表替换/删除后的完整新表，不按前缀追加。
+	// Material：纯材质作者（纹理自动追加、地面表操作），Plan仍按高度/材质类别准入，不冒层级作者。
+	// CliffPalette：作者崖表操作；Prefix改义的崖型下标在维护时重建（字节未变的点也补标）。
+	PaletteRewrite, Material, CliffPalette bool
+	nativeBaseline                         *water.NativePointView
 }
 type TopologyInput struct {
 	Prefix *CliffPrefixTransition
@@ -784,7 +788,9 @@ func prepareTopologyWithSealNative(before *State, in TopologyInput, seal func(*S
 	}
 	next.layerState = in.Layers
 	next.exportLimit = in.Limits.MaxExportBytes
-	if len(in.Work.GroundIDs) > 0 {
+	if in.Work.PaletteRewrite {
+		next.rewriteRuntime(in.Work.GroundIDs)
+	} else if len(in.Work.GroundIDs) > 0 {
 		if len(in.Work.GroundIDs) < int(before.runtimeCount) {
 			return nil, fault(IdentityMismatch, "palette", "完整表不得缩小")
 		}
@@ -1444,6 +1450,17 @@ func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, c
 	for _, id := range original.PrimaryDisplayChunks {
 		if !original.RampFailure && !original.History {
 			mark(id, 0x0004)
+		}
+	}
+	if original.PaletteRewrite {
+		for _, id := range paletteRewriteChunks(before, n) {
+			mark(id, 0x0004)
+		}
+	}
+	if original.CliffPalette && in.Prefix != nil {
+		// 崖型不入寻路核，不另置0x0100；0x8000重建仍按原destroy→pathing→build次序重派生。
+		for _, id := range cliffRewriteChunks(before, n, in.Before) {
+			mark(id, 0x8014)
 		}
 	}
 	for _, id := range original.TileQueryChunks {

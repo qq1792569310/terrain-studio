@@ -179,7 +179,8 @@ func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint
 		if firstSurface {
 			firstSurface = false
 			stamp, layout, catalog = info.GroundStamp, info.LayoutKey, r.Surface.TopologyCatalogKey()
-		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || (r.Surface.TopologyCatalogKey() != catalog && !s[0].TopologyCatalog().PrefixCompatible(r.Surface.TopologyCatalog())) {
+		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || (r.Surface.TopologyCatalogKey() != catalog && !s[0].TopologyCatalog().PrefixCompatible(r.Surface.TopologyCatalog()) && !s[0].TopologyCatalog().RewriteCompatible(r.Surface.TopologyCatalog())) {
+			// 作者崖表整表替换/删除后，同universe前后目录不再互为前缀，仍是同一文档的合法根。
 			return 0, ErrInvalidEdit
 		}
 		s = append(s, r.Surface, r.Blight.SurfaceRoot())
@@ -532,7 +533,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	if len(points) == 0 && authorChanged {
 		kind = TerrainPlanStampOnly
 	}
-	if work != nil {
+	if work != nil && !work.Material {
 		kind = TerrainPlanTopology
 		if work.Ramp {
 			kind = TerrainPlanRamp
@@ -889,11 +890,14 @@ func (d *Document) completeTerrainIdentity(p *TerrainPlan, meta Meta, work *clif
 		authorCount = work.AuthorAppendCount
 	}
 	delta, e := d.paletteDelta(r.surface, p.surface.Next, authorCount)
+	if work != nil && work.PaletteRewrite {
+		delta, e = d.paletteRewriteDelta(r.surface, p.surface.Next)
+	}
 	if e != nil {
 		return e
 	}
 	p.palette = delta
-	p.info.AuthorChanged = p.info.AuthorChanged || len(delta.Appended) > 0
+	p.info.AuthorChanged = p.info.AuthorChanged || len(delta.Appended) > 0 || delta.Rewrite
 	if r.surface.Scheduled() {
 		p.schedule.Next = p.surface.Next
 		p.schedule.Surface = p.surface

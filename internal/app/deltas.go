@@ -180,6 +180,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		return out, err
 	}
 	out.TerrainChanges = kinds
+	groundLimit := terrainGroundLimit(d, p)
 	for _, v := range d.Points {
 		if v.X < 0 || v.Y < 0 || v.X >= p.Terrain.Width || v.Y >= p.Terrain.Height {
 			return out, errors.New("作者点索引越界")
@@ -216,7 +217,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		if (v.Before[4]^v.After[4])&0x20 != 0 && !p.BlightAuthorReady() {
 			return out, errors.New("荒芜作者delta缺少同文档完整准备资源")
 		}
-		if !composite && !ramp && !water && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= min(16, len(p.Terrain.GroundIDs)) {
+		if !composite && !ramp && !water && (v.Before[4]^v.After[4])&15 != 0 && int(v.After[4]&15) >= groundLimit {
 			return out, errors.New("纹理净证不在原已驻留palette内")
 		}
 		out.Terrain = append(out.Terrain, render.TerrainPointChange{Index: uint32(index), Before: v.Before, After: v.After})
