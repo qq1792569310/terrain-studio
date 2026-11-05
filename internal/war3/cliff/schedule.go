@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"math/big"
 	"runtime"
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -628,7 +629,14 @@ func chunkStoredBounds(s *State, id ChunkID) AABB {
 func scheduleRect(bounds AABB, rect [4]float32) bool {
 	return bounds.Max[0] > rect[0] && bounds.Min[0] < rect[2] && bounds.Max[1] > rect[1] && bounds.Min[1] < rect[3]
 }
+
+// 每条原指令独立落RNE64，与n32/mul/add逐步新建等值；接收者各不相同且不与操作数别名，
+// 尾数在六个平面间复用，不再每步新建big.Float。
 func scheduleFrustum(bounds AABB, camera ScheduleCamera) bool {
+	var x, y, p, q, s, t big.Float
+	for _, f := range []*big.Float{&x, &y, &p, &q, &s, &t} {
+		f.SetPrec(64).SetMode(big.ToNearestEven)
+	}
 	for i, plane := range camera.Planes {
 		var point Vec3
 		for a := range point {
@@ -637,7 +645,14 @@ func scheduleFrustum(bounds AABB, camera ScheduleCamera) bool {
 				point[a] = bounds.Max[a]
 			}
 		}
-		v := store(add(add(add(mul(n32(plane[0]), n32(point[0])), mul(n32(plane[1]), n32(point[1]))), mul(n32(plane[2]), n32(point[2]))), n32(plane[3])))
+		// ((p0*x + p1*y) + p2*z) + p3
+		p.Mul(x.SetFloat64(float64(plane[0])), y.SetFloat64(float64(point[0])))
+		q.Mul(x.SetFloat64(float64(plane[1])), y.SetFloat64(float64(point[1])))
+		s.Add(&p, &q)
+		p.Mul(x.SetFloat64(float64(plane[2])), y.SetFloat64(float64(point[2])))
+		t.Add(&s, &p)
+		s.Add(&t, x.SetFloat64(float64(plane[3])))
+		v := store(&s)
 		if !finite(v) || math.Float32bits(v)&0x80000000 == 0 {
 			return false
 		}

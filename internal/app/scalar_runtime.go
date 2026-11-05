@@ -320,6 +320,8 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 	return d.scalarOwnedBytesForCount(count)
 }
 
+var scalarIdentitySlot reuseSlot[map[any]struct{}]
+
 // 调用者在同次不变候选中已计数；根仍按原完整访问者与强身份去重。
 func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) {
 	if count > uint64(^uint(0)>>1)/4 {
@@ -378,7 +380,10 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		return err
 	}
 	// 只记录强身份是否出现；不存恒true值，原预留和收费保持。
-	seen := make(map[any]struct{}, int(count)*4)
+	// 去重表取自单槽复用：只活在本次量测内，返回前清空再放回。
+	slot := scalarIdentitySlot.take(func() map[any]struct{} { return make(map[any]struct{}, int(count)*4) })
+	seen := *slot
+	defer func() { clear(seen); scalarIdentitySlot.put(slot) }()
 	visit := func(identity any, bytes uint64) error {
 		if _, present := seen[identity]; present {
 			return nil
@@ -425,13 +430,18 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		return nil, nil, nil
 	}
 	// 各实例只读共享目录与本帧publication、只写自己的槽；states与readout在串行合并时写回。
-	ids := make([]render.ObjectID, 0, len(states))
+	// 槽取自帧内复用池，published未写的槽为零值false。
+	scratch := takeFrameScratch()
+	defer scratch.release()
+	ids := scratch.ids
 	for id := range states {
 		ids = append(ids, id)
 	}
-	out := make([]scalarObjectState, len(ids))
-	observed := make([]ScalarObservation, len(ids))
-	published := make([]bool, len(ids))
+	scratch.ids = ids
+	scratch.states = frameSlots(scratch.states, len(ids))
+	scratch.observed = frameSlots(scratch.observed, len(ids))
+	scratch.published = frameSlots(scratch.published, len(ids))
+	out, observed, published := scratch.states, scratch.observed, scratch.published
 	err := parallelFrameRange(len(ids), func(i int) error {
 		id := ids[i]
 		before := states[id]

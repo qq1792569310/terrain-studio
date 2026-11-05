@@ -47,13 +47,15 @@ func (r *pre2Random) next() uint32 {
 	r.indices = uint32(ix[0])<<24 | uint32(ix[1])<<16 | uint32(ix[2])<<8 | uint32(ix[3])
 	return r.value
 }
+
+// u∈[1,2)为f32；u-1、2-u、u-2按Sterbenz在f64中无舍入，与原64位逐条减法同值同号（u=1时同为+0），只新建一个big.Float。
 func p2unsigned(word uint32) *big.Float {
-	return p2sub(p2f(math.Float32frombits(word&0x7fffff|0x3f800000)), p2f(1))
+	return p2num().SetFloat64(float64(math.Float32frombits(word&0x7fffff|0x3f800000)) - 1)
 }
 func p2signed(word uint32) *big.Float {
-	u := p2f(math.Float32frombits(word&0x7fffff | 0x3f800000))
+	u := float64(math.Float32frombits(word&0x7fffff | 0x3f800000))
 	if int32(word) < 0 {
-		return p2sub(p2f(2), u)
+		return p2num().SetFloat64(2 - u)
 	}
-	return p2sub(u, p2f(2))
+	return p2num().SetFloat64(u - 2)
 }
