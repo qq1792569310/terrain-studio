@@ -30,7 +30,8 @@
 - 读面：地面`GET /v1/terrain-choices?subject=ramp_materials`，当前行带`ListedPaletteIndex`，表外候选带`ExpectedAppendIndex`，`CliffTile:true`的行（当前崖型的GroundTile／UpperTile）不能replace或remove；崖表走MCP `v3_cliff_choices`，当前行无`ExpectedAppendIndex`，表外候选带该字段，只有`Selectable:true`可add或replace。
 - 错误：ID不是Terrain.slk／CliffTypes真实行、开图时未冷备、表满、CliffTile行、场景未调度为ErrUnsupported；形状、下标、重复为ErrInvalidEdit。整表纯下标改动的作者期上界按1024B／点计（高度类改动仍8KiB），LostTemple整图约2.5万点可一次完成。
 - 派生：点重映射走局部patch；地面行的可走／可飞／可建规则变化时重派生WPM；崖型含义改变的块按destroy、pathing、build重建崖模型。保存写w3e整表头与点，崖表操作另写内容不变的wpm。
-- 已知缺口：崖表replace需要新崖型的地面行时，该追加单独推进一次revision，命令作业以superseded结束；全部Undo后该行仍留在地面表尾且无点引用。开图时已满15项崖型的图上崖表replace返回ErrUnsupported。
+- 崖表操作（含Undo／Redo）需要的崖GroundTile／UpperTile在同一作者Plan内按display同序预先追加进地面表，与崖表操作同一revision、同一历史；崖表历史项记前后地面表。
+- 已知缺口：开图时已满15项崖型的图上崖表replace返回ErrUnsupported。
 
 ## R99 地图尺寸与可玩区合同
 
