@@ -366,7 +366,7 @@ func R37TestInspectNodePacket(r *Renderer, p rendering.SceneFramePacket) (R37Nod
 		out.PRE2Stats = f.stats
 		for _, d := range f.draws {
 			if d.collected {
-				out.PRE2 = append(out.PRE2, r37FXFact(d.emitter.ModelInstanceID, d.emitter.NodeDomain, d.vertices, d.indices))
+				out.PRE2 = append(out.PRE2, r37FXFact(d.emitter.ModelInstanceID, d.emitter.NodeDomain, r117Expanded(d.vertices), d.indices))
 			}
 		}
 	}

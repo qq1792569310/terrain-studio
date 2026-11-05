@@ -118,7 +118,7 @@ func TestR101FXLocalLightOwnershipAndFreeze(t *testing.T) {
 		}
 		oldPush := append([]byte(nil), packet.Passes[0].Push...)
 		oldInverse := append([]byte(nil), inverse...)
-		oldVertices := append([]rendering.Vertex(nil), pre2.vertices...)
+		oldVertices := r117Expanded(pre2.vertices)
 		oldHash := frame.hash
 		oldGeometry := make(map[rendering.SceneResourceRef]fakeGeometry)
 		for _, run := range packet.Passes[0].Runs {
@@ -135,7 +135,7 @@ func TestR101FXLocalLightOwnershipAndFreeze(t *testing.T) {
 		next := capture(lights)
 		defer next.Lease.Release()
 		current := r.modelFrame.pre2.draws[0]
-		if !reflect.DeepEqual(oldVertices, current.vertices) || current.lightSlots.packed != ([4]uint32{0x00070006, 8, 0x00020001, 0}) || r.modelFrame.hash == oldHash {
+		if !reflect.DeepEqual(oldVertices, r117Expanded(current.vertices)) || current.lightSlots.packed != ([4]uint32{0x00070006, 8, 0x00020001, 0}) || r.modelFrame.hash == oldHash {
 			t.Fatal("WORLD旧粒子相同而owner换灯未进入主帧身份", current.lightSlots)
 		}
 		without := capture(nil)
