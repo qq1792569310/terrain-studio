@@ -189,6 +189,17 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Remove = append([]editdoc.Handle(nil), cmd.Edit.Remove...)
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
 	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
+	for index := range cmd.Edit.Update {
+		update := &cmd.Edit.Update[index]
+		if update.Variation != nil {
+			value := *update.Variation
+			update.Variation = &value
+		}
+		if update.Flags != nil {
+			value := *update.Flags
+			update.Flags = &value
+		}
+	}
 	if err := cloneSpecialCommand(&cmd); err != nil {
 		return Job{}, err
 	}
@@ -427,13 +438,7 @@ func (c *Controller) worker() {
 						case "special.edit":
 							delta, err = doc.ApplySpecial(meta, *item.command.Special)
 						case "edit":
-							for _, v := range item.command.Edit.Add {
-								p, ok := prepared.FindProfile(v.TypeID, v.Variation)
-								if !ok || !p.Editable || v.Flags != p.Flags || v.Life != p.Life {
-									err = fmt.Errorf("%s/%d不是已准备的普通模型或作者profile不符", v.TypeID, v.Variation)
-									break
-								}
-							}
+							err = resolvePlacementAdds(&item.command.Edit, prepared)
 							if err == nil {
 								apply := func() error { delta, err = doc.Apply(meta, item.command.Edit); return err }
 								if len(item.command.Edit.Height) > 0 && authorPolicy != nil {
