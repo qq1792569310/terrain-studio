@@ -56,6 +56,27 @@ func TestR87bMemoryUnionBeyond32768Receipts(t *testing.T) {
 	if _, e := OwnedUnionBytesWithWorkspace([]*State{a, b}, quote-1); e == nil {
 		t.Fatal("少付一字节仍量测")
 	}
+	// 报价与字节遍历共用一次census：与分开调用同值同错。
+	census, e := NewOwnedUnionCensus([]*State{a, b})
+	if e != nil || census.Workspace() != quote {
+		t.Fatal("census报价与OwnedUnionWorkspace不同", e)
+	}
+	if got, e := census.UnionBytes(quote); e != nil || got != wantBytes {
+		t.Fatal("census足付并集与OwnedUnionBytesWithWorkspace不同", got, wantBytes, e)
+	}
+	if _, e := census.UnionBytes(quote - 1); e == nil {
+		t.Fatal("census少付一字节仍量测")
+	}
+	if _, e := NewOwnedUnionCensus([]*State{a, nil}); e == nil {
+		t.Fatal("census未按OwnedUnionWorkspace校验缺票据根")
+	}
+	delta := NewOwnedDeltaCensus(b, a)
+	if w := delta.Workspace(); w != NewOwnedWorkspaceBytes(b, a) || delta.DeltaBytes(w) != NewOwnedBytesWithWorkspace(b, a, w) || delta.DeltaBytes(OwnedUnionWorkspaceBytes) != NewOwnedBytes(b, a) || delta.DeltaBytes(w-1) != ^uint64(0) {
+		t.Fatal("差量census与NewOwned*不同")
+	}
+	if none := NewOwnedDeltaCensus(b, nil); none != nil || none.Workspace() != 0 || none.DeltaBytes(0) != 0 {
+		t.Fatal("after为nil的差量census应等同0")
+	}
 	// 不超过初始表7/8装载的小并集保持原固定表报价。
 	small := root(receipts[:100])
 	if got := memoryUnionWorkspace([]*State{small}, nil); got != 1<<19+64*memoryUnionEntries([]*State{small}, nil) {

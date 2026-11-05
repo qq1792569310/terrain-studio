@@ -1476,6 +1476,60 @@ func NewOwnedBytesWithWorkspace(before, after *State, workspaceLimit uint64) uin
 	return memoryUnionWithWorkspace([]*State{after}, []*State{before}, workspaceLimit)
 }
 
+// 同一组冻结根的票据census：报价与随后的字节遍历共用一次去重集，不再各做一遍。
+// 只在同一量测栈内使用；根在报价与遍历之间不改变（冻结票据只读），结果与分开调用逐字节相同。
+type OwnedCensus struct {
+	states, exclude []*State
+	receipts        *receiptSet
+	entries         uint64
+}
+
+func newOwnedCensus(states, exclude []*State) *OwnedCensus {
+	receipts, entries := memoryUnionReceipts(states, exclude)
+	return &OwnedCensus{states: states, exclude: exclude, receipts: receipts, entries: entries}
+}
+
+// 与OwnedUnionWorkspace同校验、同报价。
+func NewOwnedUnionCensus(states []*State) (*OwnedCensus, error) {
+	if e := ownedUnionInputs(states); e != nil {
+		return nil, e
+	}
+	return newOwnedCensus(states, nil), nil
+}
+
+// after为nil时返回nil，对应NewOwnedWorkspaceBytes与NewOwnedBytes*的0。
+func NewOwnedDeltaCensus(before, after *State) *OwnedCensus {
+	if after == nil {
+		return nil
+	}
+	return newOwnedCensus([]*State{after}, []*State{before})
+}
+
+// 与OwnedUnionWorkspace/NewOwnedWorkspaceBytes同值。
+func (c *OwnedCensus) Workspace() uint64 {
+	if c == nil {
+		return 0
+	}
+	return memoryUnionQuote(c.entries, uint64(len(c.receipts.slots)))
+}
+
+// 与NewOwnedBytes（grant=OwnedUnionWorkspaceBytes）/NewOwnedBytesWithWorkspace同值，超grant同样返回^0。
+func (c *OwnedCensus) DeltaBytes(grant uint64) uint64 {
+	if c == nil {
+		return 0
+	}
+	return memoryUnionWithReceipts(c.states, c.exclude, c.receipts, c.entries, grant)
+}
+
+// 与OwnedUnionBytes（grant=OwnedUnionWorkspaceBytes）/OwnedUnionBytesWithWorkspace同值同错。
+func (c *OwnedCensus) UnionBytes(grant uint64) (uint64, error) {
+	n := memoryUnionWithReceipts(c.states, nil, c.receipts, c.entries, grant)
+	if n == math.MaxUint64 {
+		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区超过预留")
+	}
+	return n, nil
+}
+
 // 冻结时已缓存每块导出长度，报价不遍历GEOS节点、更不复制正文。
 func (s *State) SelectedExportBytes(ids []ChunkID) uint64 {
 	if s == nil {

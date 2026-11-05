@@ -559,11 +559,13 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 	single := len(roots) <= 1
 	var identities [8]any
 	used := 0
-	var seen map[any]struct{}
+	// 多根去重键为（地址, 动态类型）：六种身份各占一位，同址异类型仍是不同身份，与按any比较等价；
+	// 指针键避开接口哈希，键宽减半。
+	var seen map[unsafe.Pointer]uint8
 	if !single {
-		seen = make(map[any]struct{}, len(roots)*8)
+		seen = make(map[unsafe.Pointer]uint8, len(roots)*8)
 	}
-	add := func(identity any, bytes uint64) (bool, error) {
+	add := func(identity any, at unsafe.Pointer, kind uint8, bytes uint64) (bool, error) {
 		if single {
 			for _, previous := range identities[:used] {
 				if previous == identity {
@@ -573,23 +575,32 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 			identities[used] = identity
 			used++
 		} else {
-			if _, ok := seen[identity]; ok {
+			kinds := seen[at]
+			if kinds&kind != 0 {
 				return false, nil
 			}
-			seen[identity] = struct{}{}
+			seen[at] = kinds | kind
 		}
 		return true, visit(identity, bytes)
 	}
+	const (
+		stateKind uint8 = 1 << iota
+		hintKind
+		resultKind
+		bodyKind
+		globalKind
+		matrixKind
+	)
 	for _, root := range roots {
 		if s := root.State; s != nil {
-			fresh, err := add(s, uint64(unsafe.Sizeof(*s)))
+			fresh, err := add(s, unsafe.Pointer(s), stateKind, uint64(unsafe.Sizeof(*s)))
 			if err != nil {
 				return err
 			}
 			if fresh {
 				for _, bank := range [][]nodeHint{s.type0, s.type3} {
 					if cap(bank) != 0 {
-						if _, err := add(unsafe.SliceData(bank), uint64(cap(bank))*uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
+						if _, err := add(unsafe.SliceData(bank), unsafe.Pointer(unsafe.SliceData(bank)), hintKind, uint64(cap(bank))*uint64(unsafe.Sizeof(nodeHint{}))); err != nil {
 							return err
 						}
 					}
@@ -597,14 +608,14 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 			}
 		}
 		if r := root.Result; r != nil {
-			fresh, err := add(r, uint64(unsafe.Sizeof(*r)))
+			fresh, err := add(r, unsafe.Pointer(r), resultKind, uint64(unsafe.Sizeof(*r)))
 			if err != nil {
 				return err
 			}
 			if !fresh || r.body == nil {
 				continue
 			}
-			fresh, err = add(r.body, uint64(unsafe.Sizeof(*r.body)))
+			fresh, err = add(r.body, unsafe.Pointer(r.body), bodyKind, uint64(unsafe.Sizeof(*r.body)))
 			if err != nil {
 				return err
 			}
@@ -612,13 +623,13 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 				continue
 			}
 			if cap(r.body.globals) != 0 {
-				if _, err := add(unsafe.SliceData(r.body.globals), uint64(cap(r.body.globals))*4); err != nil {
+				if _, err := add(unsafe.SliceData(r.body.globals), unsafe.Pointer(unsafe.SliceData(r.body.globals)), globalKind, uint64(cap(r.body.globals))*4); err != nil {
 					return err
 				}
 			}
 			for _, matrices := range [][]nativeNodeMatrix{r.body.stacks, r.body.worlds} {
 				if cap(matrices) != 0 {
-					if _, err := add(unsafe.SliceData(matrices), uint64(cap(matrices))*64); err != nil {
+					if _, err := add(unsafe.SliceData(matrices), unsafe.Pointer(unsafe.SliceData(matrices)), matrixKind, uint64(cap(matrices))*64); err != nil {
 						return err
 					}
 				}

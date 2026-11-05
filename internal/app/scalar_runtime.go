@@ -424,31 +424,40 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 	if len(states) == 0 {
 		return nil, nil, nil
 	}
-	readout := make(map[render.ObjectID]ScalarObservation, len(states))
-	for id, before := range states {
+	// 各实例只读共享目录与本帧publication、只写自己的槽；states与readout在串行合并时写回。
+	ids := make([]render.ObjectID, 0, len(states))
+	for id := range states {
+		ids = append(ids, id)
+	}
+	out := make([]scalarObjectState, len(ids))
+	observed := make([]ScalarObservation, len(ids))
+	published := make([]bool, len(ids))
+	err := parallelFrameRange(len(ids), func(i int) error {
+		id := ids[i]
+		before := states[id]
 		anchor, exists := clock.objects[id]
 		if !exists || anchor.asset != before.asset {
-			return nil, nil, errors.New("普通标量目录与同代clock来源不符")
+			return errors.New("普通标量目录与同代clock来源不符")
 		}
 		asset := d.assets[before.asset]
 		definition := gameScalarDefinition(asset)
 		if definition != nil && definition.Info().Key != before.fullKey {
-			return nil, nil, errors.New("普通标量完整源策略改变")
+			return errors.New("普通标量完整源策略改变")
 		}
 		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
 		pub := objects[id].publication
 		if asset.Ribbon != nil && pub == nil {
-			return nil, nil, errors.New("混合标量缺少本次实际publication")
+			return errors.New("混合标量缺少本次实际publication")
 		}
 		if pub != nil {
 			modelTime = pub.ClassicInput(before.opacity).Time
 			if gameNodeDefinition(asset) != nil {
 				before.nodeResult = pub.NodePose()
 				if before.nodeResult == nil {
-					return nil, nil, errors.New("混合模型缺少本次共同节点结果")
+					return errors.New("混合模型缺少本次共同节点结果")
 				}
 			}
 		} else if before.anchor != anchor || before.globalRevision != clock.ribbonGlobalRevision {
@@ -456,12 +465,12 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		}
 		before.anchor, before.globalRevision = anchor, clock.ribbonGlobalRevision
 		if definition == nil {
-			states[id] = before
-			continue
+			out[i] = before
+			return nil
 		}
 		before.state, before.result, err = prepareScalar(definition, before.state, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: before.opacity, PreF: before.plainF, Publication: pub})
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
 		if pub == nil {
 			before.plainF = true
@@ -469,9 +478,20 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		before.poseSerial = stamp.PosePublishSerial
 		observation, err := scalarObservation(before.result, definition, stamp, before.poseSerial)
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
-		states[id], readout[id] = before, observation
+		out[i], observed[i], published[i] = before, observation, true
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	readout := make(map[render.ObjectID]ScalarObservation, len(ids))
+	for i, id := range ids {
+		states[id] = out[i]
+		if published[i] {
+			readout[id] = observed[i]
+		}
 	}
 	return states, readout, nil
 }
