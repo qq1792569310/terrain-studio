@@ -6,17 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R117计划](R117-FRAME-MEMORY-LOAD-PLAN.md)三模块根已[整批审定](../tmp/r117-frame-memory-load-20261105/approval-r0.json)，A NodePose同次访客、B PRE2生产36B、C JPEG熵消费可选系数输出完整实现，A／B已根源审串合，集中验收待办。 |
-| 版本 | .52／FW7bcb／libs14ec固定，最后已验产品actuala38e10f8af2a5f1fde31149d5e8eaac0610868d8；当前3acf1be产品同源。旧预览329772已Stop＋Wait，Open profile328256及本轮正常基线332584亦停，当前无运行预览；候选构建／预览待根，维护HEAD不替EXE。 |
-| 阶段 | A2Go／B13Go／C2Go＋3docs共20件已授；A／B已源审入主10875ae／9ee78eb但未获测试通过结论，C先落三docs再完成JPEG／原父增强，唯一格式／actual env均exit0，五件同中文待验检查点；14完整CPU父／5包及复用R116唯一GPU125像素一图、实际Open／正常FPS／内存／编辑待根集中，不预填通过或收益。 |
-| 基线提交 | 3acf1be5938ea78e1ff1c5d0da6e7cf4789f8a56；本轮actuala38正常基线11.9333FPS、原九点Undo一次＋五暖态已完成且停，不以R116旧平均替代。Open采样11.875s／约3.299GB分配／35GC、CPU13.04s另域，JPEG包含cum不相加或冒可省总额。 |
-| 允许的未提交改动 | C仅internal/jpegscan/jpeg.go／jpeg_test.go及新R117计划／IFC必要合同／本表顶部与唯一R117索引五件，先落docs再代码；A／B独立写集不交叉。CEE正文／已封R116与历史／AGENTS／D-01、用户分析／config／nul／旧WT／六残留保护。 |
-| 本批白名单 | [approval](../tmp/r117-frame-memory-load-20261105/approval-r0.json)精确20件：A同次visitor去重复／单根8槽，B实际CPU36B无108B镜像，C一个熵循环nil输出；不新cache／ledger／decoder／flag／预算或移活首编辑，bitReader／实际像素／Key不改。 |
-| 下一步 | 各owner完整实现／唯一格式后独立中文待验提交，根串合集中14父与唯一GPU、实际Open／正常Present FPS、自然Private／WS与Go heap分层、九点Undo／新帧Save0；完整来源与不利结果如实保，不靠改harness／质量过门。 |
-| 禁做项 | owner不Go test／build／产品／HTTP／config／hash／原PE／派生／清理，仅各自受改Go新槽原22／off格式及actual env元数据；不FW／pins／质量／mip／LRU／额度／作者／保存／GC策略变更，不扩race／整仓／Redo／Save冷开／GUI矩阵。root256MiB含base／owner16MiB。 |
-| 待证假设 | JPEG现validateOnly已免planes／IDCT，本次只省无输出coef；A真实引用／alias／cap／顺序／首错全保，B固定Normal的旧v1字节oracle与实际cap峰值全保。Open／物理内存仍有大差距，未承候选收益或整体完成，D041不借本批改。 |
-| 最近验证 | [Open基线](../tmp/r117-frame-memory-load-20261105/open-baseline-r0.json)／[Open CPU](../tmp/r117-frame-memory-load-20261105/open-cpu-cum-r0.txt)／[C源审](../tmp/r117-frame-memory-load-20261105/lanes/c-proposal-r0.md)及[正常／一次编辑基线](../tmp/r117-frame-memory-load-20261105/paired-baseline-r0.json)／[五暖态](../tmp/r117-frame-memory-load-20261105/focused-baseline-r0.json)与[旧预览停止](../tmp/r117-frame-memory-load-20261105/previous-preview-stop-r0.json)已落；C[唯一格式／actual env](../tmp/r117-frame-memory-load-20261105/lanes/c-run-r0/format-result-r0.json)exit0，未编译／CPU／产品；本轮集中correctness和实际性能待办，不冒R117已过。 |
-
+| 轮次 | [R117限定记录](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[计划](R117-FRAME-MEMORY-LOAD-PLAN.md)：A同次NodePose访客、B PRE2生产36B、C JPEG nil系数输出完整实现；依[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)记录正确性与自然内存下降，维护待审；两组FPS下降，不宣称整体性能成功。 |
+| 版本 | .52／FW7bcb／libs14ec固定；正式actualf2c0f719660f04bfbcf1f2dd08d4f57299bba392，22,696,448B／ready／exit0／两来源守卫true。当前可见PID329612及base保留，6146／播放／error=null／dirty=false／Save0；0c9d与后维护HEAD不替EXE。 |
+| 阶段 | 开发22件＝19Go＋3docs（原20＋两旧夹具窄适配）；[CPU](../tmp/r117-frame-memory-load-20261105/cpu-union-r0.json)16父96子分源并集，不冒一次全跑。GPU实际f2c复用R116唯一父125像素一图通过；初编译／R37缺NodePose输入失败与修后定向完整父证据保留，不写实际跑过独立基线失败。 |
+| 基线提交 | 3acf1be产品同已验a38；两组本轮实际a38→f2c，10s预热／20s正常，11.9333→11.1485（−6.58%）、11.8888→11.6480FPS（−2.02%）；不拿R116旧平均、pprof或瞬时标题替代正常窗。 |
+| 允许的未提交改动 | 本维护仅新R117限定记录、未封R117计划、施工表顶部及唯一R117索引三docs；不改IFC／AGENTS／D-01／已封历史或产品。CEE正文／用户分析／config／nul／旧WT／六残留保护。 |
+| 本批白名单 | 三docs仅记录实际来源、14→16父／开发20→22路径窄增、双组全部正负指标与当前预览／清理；不新增cache／ledger／decoder／flag／预算／运行或产品变更。 |
+| 下一步 | 三docs静态受改链接／diff／暂存范围核对，根审定后独立中文限定记录提交；继续按具名热点改善加载／物理内存与正常FPS，保编辑QoS，整体目标active，不因本轮正确性通过宣称完成。 |
+| 禁做项 | 本维护不Go／格式／测试／build／产品／HTTP／config／hash／原PE／派生／清理；不改FW／pins／质量／mip／LRU／额度／作者／保存／GC策略。不扩race／整仓／额外GPU或GUI／Redo／Save冷开。root256MiB含base／owner16MiB。 |
+| 待证假设 | [性能对照](../tmp/r117-frame-memory-load-20261105/performance-comparison-r0.json)：Open +10.58%／−2.53%，自然Private／WS两组下降不冒长期净驻留；五暖态总等待中位−3.10%／−0.60%，author −15.35%／+13.61%方向不一，不承全场景编辑不退。D041保持独立未修。 |
+| 最近验证 | [总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)／[当前预览](../tmp/r117-frame-memory-load-20261105/preview-state-r0.json)／[清理](../tmp/r117-frame-memory-load-20261105/owned-cleanup-r0.json)：6停止base、13新GoWork与5实现／修复WT已根清，维护WT待合后清。FPS标题12.5→12.9只读沿R111，当前11.2为状态非均值；首宿主未present原件保留，后续已正常。 |
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
@@ -136,7 +135,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R117／2026-11-05：[帧内存／加载计划](R117-FRAME-MEMORY-LOAD-PLAN.md)／[整批审定](../tmp/r117-frame-memory-load-20261105/approval-r0.json)，A同次NodePose访客／B PRE2生产36B／C JPEG唯一熵循环nil输出共20件审定，C JPEG两Go及三docs已落／仅格式env过，14完整父5包／复用R116一GPU图及实际Open／正常FPS／自然内存／编辑集中待验，保参数／错误／真实cap／旧alias与生命周期，不预填收益。
+R117／2026-11-05：[帧内存／加载限定记录](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[计划与合法夹具更正](R117-FRAME-MEMORY-LOAD-PLAN.md)／[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)／[分源CPU并集](../tmp/r117-frame-memory-load-20261105/cpu-union-r0.json)／[双组性能](../tmp/r117-frame-memory-load-20261105/performance-comparison-r0.json)：16父96子与125像素GPU通过，EXE实际f2c；正常FPS两组−6.58%／−2.02%，Open混合、自然内存下降、暖态author方向不一，保失败原件，不冒整体性能成功或目标完成。
 
 R116／2026-11-05：[限定验收](ACCEPTANCE-R116-RUNTIME-WORK.md)／[完整计划](R116-RUNTIME-WORK-PLAN.md)，产品actuala38、CPU分源8父37子与GPU actualec一父125像素／一PNG已验，首编译错误保。正常合计FPS+24.385226%，暖态全部正负及author首组+15.43%保留，限接纳当前单图／固定输入；PID329772预览／清理已齐，加载／物理内存／其它地图编辑目标继续。
 

@@ -1,6 +1,6 @@
 # R117 帧内存与加载减工实施计划
 
-2026-11-05；根已先行落盘[整批审定](../tmp/r117-frame-memory-load-20261105/approval-r0.json)，A／B完整实现已根源审串合，C JPEG与原父增强完整实现；集中correctness／构建／实际性能待办。先计划／合同后完整源码，一并中文待验提交，不预填候选收益。
+2026-11-05；根已先行落盘[整批审定](../tmp/r117-frame-memory-load-20261105/approval-r0.json)，A／B／C完整实现及合法夹具窄修已入主，分源correctness／构建与两组实测已成，按[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)限定记录；当前状态只查[施工表](CONSTRUCTION-PLAN.md#当前状态)。以下原范围与形成时输入保留，实际扩展见末节。
 
 ## 来源、目标与不变边界
 
@@ -26,7 +26,7 @@
 - 两路同一熵循环，完整Huffman／DC与AC幅值／dcPred／原ZRL／EOB／首错保持，量化0也完整读幅值；bitReader／8bit前缀／FF00／restart／marker／standard回退不动，不新decoder／flag／cache或宽松坏输入。
 - 原BLP全级验证／选mip／像素与encoded或RGBA Key／解码语义版本、峰值预扣／失败回退／首用lease保持；不重复宣称R86ae已省的planes／IDCT收益，不以系数少物化改workspace报价。
 
-## 精确白名单（20件）
+## 初始精确白名单（20件）
 
 | owner | 文件 |
 |---|---|
@@ -40,11 +40,17 @@
 - B七完整父：TestR117PRE2CompactVertexStorage、TestR107PRE2FrameStorageReuse、TestR110PRE2GrowthCapacity、TestR116PRE2FinalDrawQualification、TestR112PRE2StreamUploadAndFreeze、TestR115SnapshotDigestByteIdentity、TestR86kPRE2DrawDigestOldSequence；独立旧108B参考、固定Normal的v1字节流与全生命周期不改。
 - C三完整父：TestJPEGDecodeIDCTPreservesPixels、TestJPEGValidatePreservesDecodeOutcome、TestBLPValidateNativeJPEGMipPreservesDecodeOutcome；扩原Validate父核nil输出逐块位流／dcPred同、非零AC与零量化完整幅值，原独立像素及坏流／padding／restart／ErrUnsupported负控全保，不从got回填。
 - C新增六块/DC预测器／首块18位／非零AC与零量化幅值的[事前字面预期](../tmp/r117-frame-memory-load-20261105/lanes/c-jpeg-expected-r0.json)已落，不以物化支路got反填，原独立像素参考保持。
-- 合计14完整父／5包，根集中；唯一GPU复用TestR116PRE2FinalDrawQualificationGPU的原两actor／五ROI／125像素／一host一PNG，根仅临时test overlay换新输出槽，旧输入／颜色预期不改，原GPU测试无tracked diff，不新台架／observer。
+- 初始合计14完整父／5包，根集中；唯一GPU复用TestR116PRE2FinalDrawQualificationGPU的原两actor／五ROI／125像素／一host一PNG，根仅临时test overlay换新输出槽，旧输入／颜色预期不改，原GPU测试无tracked diff，不新台架／observer。
 - 根测实际Open、正常PresentedFrames差／真实时长FPS、自然Private／WS与Go heap、logical Owned分层，固定九点Undo及必要原图新帧／Save0；所有不利项及失败原件保留，不把Token／pose／pprof率冒正常FPS或Owned冒RSS。
 
 ## 环境与检查点
 
-- .52／FW7bcb／libs14ec固定；root256MiB含运行base／owner16MiB，原配置／用户分析／nul／旧WT／六残留／封存产物保护。R116五WT已根清，本轮A／B实现WT已根NoForce清，当前C完整提交后由根串合清理，不预填本WT已删。
+- .52／FW7bcb／libs14ec固定；root256MiB含运行base／owner16MiB，原配置／用户分析／nul／旧WT／六残留／封存产物保护。五个本轮实现／修复WT已根NoForce清；最终维护WT待其提交合并后根清，不预填已删。
 - owner仅各自受改Go一次原22seed／off格式与actual go env元数据，GOGC／GOMEMLIMIT清空、r76真实telemetry目录；C新bin/.52/verification/r117-c-format-r0/go-work，[两Go唯一格式／actual env](../tmp/r117-frame-memory-load-20261105/lanes/c-run-r0/format-result-r0.json)均exit0，GOENV空、GOWORK／telemetry off。未compile／test／build／产品／HTTP／清理／派生，根统一验证。
 - 不扩race／整仓／Redo／Save冷开／GUI矩阵／原机取证；完整实现与计划一起保存待验检查点，来源／接纳由后置票据收口，整体加载／物理内存／编辑目标active，不预报净省或全场景达标。
+
+## 2026-11-05 集中验证范围与合法输入更正
+
+- 初次render编译暴露两旧测试引用原顶点类型，新增窄适配internal/render/fx_local_light_r101_test.go、model_node_arithmetic_r37_test.go；原输入／数值oracle保持，开发白名单由20增至22件（19Go＋3docs），最终验收报告另增一文档。额外定向完整父为TestR101FXLocalLightOwnershipAndFreeze及TestR37GameNodeArithmeticConsumersAndIEEE，总预算16父／5包，不扩GPU。
+- R37派生子例另缺真实NodePose与PosePublishSerial，依[单文件批准](../tmp/r117-frame-memory-load-20261105/approval-r37-fixture-r0.json)在原测试中补公开合法输入；不放宽产品／严格门／预期。源码确认的既有输入缺项不表述为实际跑过基线失败，初编译／缺输入失败原件全部保留。
+- [CPU完整父并集](../tmp/r117-frame-memory-load-20261105/cpu-union-r0.json)16父96子分源完成；产品／GPU实际f2c，R37修后仅该父在0c9d重跑。两组正常FPS下降与Open／编辑正负样本均按[性能对照](../tmp/r117-frame-memory-load-20261105/performance-comparison-r0.json)入账，不以正确性通过代替收益；最终来源／预览／清理及限制见[限定报告](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)，不宣称整体性能目标完成。
