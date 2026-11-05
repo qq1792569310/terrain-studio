@@ -7,8 +7,9 @@ import (
 
 // 帧内逐实例准备彼此独立：按连续区段分给少量goroutine，结果写回调用方按下标预分配的槽，
 // 合并仍由调用方串行完成。实例少时直接串行。区段按下标升序，返回首个出错区段的错误即下标最小者，与串行首错一致。
+// 至多4路：实测8路与4路稳态FPS相同，但8路使同时运行的编辑worker（StampBrush/维护）CPU时间多约30%。
 func parallelFrameRange(n int, work func(i int) error) error {
-	workers := min(runtime.GOMAXPROCS(0), 8, n/32)
+	workers := min(runtime.GOMAXPROCS(0), 4, n/32)
 	if workers <= 1 {
 		for i := 0; i < n; i++ {
 			if err := work(i); err != nil {

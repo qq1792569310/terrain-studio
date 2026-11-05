@@ -8,9 +8,9 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// 与app.parallelFrameRange同形：连续区段分给至多8个goroutine，每段至少32个实例，少则串行。
+// 与app.parallelFrameRange同形：连续区段分给至多4个goroutine，每段至少32个实例，少则串行。
 func parallelModelRange(n int, work func(i int)) {
-	workers := min(runtime.GOMAXPROCS(0), 8, n/32)
+	workers := min(runtime.GOMAXPROCS(0), 4, n/32)
 	if workers <= 1 {
 		for i := 0; i < n; i++ {
 			work(i)
