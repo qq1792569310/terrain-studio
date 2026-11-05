@@ -6,16 +6,17 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R116运行时计划](R116-RUNTIME-WORK-PLAN.md)岸浪A已源审集成、C五件完整实现，集中验收待办；每pose保ShorePose，复用已有basis重定位，不新cache／字段或减效果。B最终PRE2资格模块已按[renderer审定](../tmp/r116-memory-load-20261105/approval-render-r0.json)授实施，完整验证／原前缀与晚过滤保持，最终accepted才造几何／摘要。 |
-| 版本 | .52／FW7bcb／libs14ec固定，最后已验正式actual69cf34efe52f4bf652882bebd3e85fca08aa5966／22,685,696B；当前基线d7f91ae产品同69cf；旧正式328728、诊断325592及正常基线332628均已核路径Stop＋Wait，当前无运行预览，R116新预览待根恢复，维护HEAD不替EXE。 |
-| 阶段 | 根[approval-shore](../tmp/r116-memory-load-20261105/approval-shore-r0.json)先行落盘，A helper完整父在actual9014318首跑1父3子PASS，MDX未变则携证；C调用／原业务子例已齐、B实施，另C2／B5父及唯一GPU一PNG／实际性能图像待根集中，全批预算8父3包，不预填通过或候选收益。 |
-| 基线提交 | d7f91ae236157c08a55acbf7019748231e0f376d；正常基线8.748801FPS／Open12.027154s、自然Private1,264,193,536B／WS893,493,248B，一次＋五暖态九点Undo已过且停，只是baseline。诊断10s分配增5,296,569,952B／GC16；累计岸浪约2044.19MB非窗口净驻留。 |
-| 允许的未提交改动 | C仅effect_frame.go、shore_game_r32_test.go、新R116计划、IFC必要窄合同、本表顶部／唯一R116索引五件；已先落计划／合同再代码，五件一并中文待验提交；两Go唯一格式／actual env均exit0。保CEE性能正文、历史／AGENTS／D-01、用户分析／config／nul／旧WT／六残留。 |
-| 本批白名单 | 全批15件：A两Go、B八Go、C两Go＋三docs；接口锁RepositionShoreModelWorld。B私有completed v2／无receiver主hash及accepted实际cap错误时序变化获批，不扩额度／FW／shader，A克隆头／原型与C冷body变体不施工。 |
-| 下一步 | 各owner完整源码后根串合集中八CPU父、唯一GPU／实际构建／正常FPS／Private／WS／加载、原九点Undo后同PID五暖态与整图目视；C岸浪不等B提交，不以改harness或跳效果过门。 |
-| 禁做项 | owner不Go编译／test／build／产品／HTTP／config／文件hash／原PE／派生／清理；仅受改Go唯一全22／off格式及工具actual env，根集中验收与清理。root256MiB含base／owner16MiB，不race／整仓／GPU矩阵／Save冷开／Redo，原图Save0。 |
-| 待证假设 | phaseZ可能逐帧改变，故不只三位置相等快路；新helper保有限／阈值／±0与全16字参考，NormalFPS／自然Private或编辑收益仍待实测。globalStep与pose是独立提交，不能省成一次clone；D041不借本批无证修改。 |
-| 最近验证 | [A定案](../tmp/r116-memory-load-20261105/lanes/a-shore-basis-proposal-r2.md)／[C调用](../tmp/r116-memory-load-20261105/lanes/c-runtime-proposal-r2.md)、[profile停止](../tmp/r116-memory-load-20261105/profile-stop-r0.json)／[正常基线停止](../tmp/r116-memory-load-20261105/normal-baseline-stop-r0.json)与[当前分配](../tmp/r116-memory-load-20261105/heap-alloc_space-cum-r0.txt)已落；C[唯一格式／actual env](../tmp/r116-memory-load-20261105/lanes/c-run-r0/format-result-r0.json)exit0，未编译／CPU／产品。R115既有证据不冒R116通过。 |
+| 轮次 | [R116限定验收](ACCEPTANCE-R116-RUNTIME-WORK.md)接纳固定计算／拒绘几何简化、当前单图FPS与暖态样本；[计划](R116-RUNTIME-WORK-PLAN.md)按A实际代表3子／GPU两actor收窄。整体目标active，不承全部地图／编辑／QoS均不退。 |
+| 版本 | 正式actuala38e10f8af2a5f1fde31149d5e8eaac0610868d8／.52／22,692,864B，ready／exit0、两来源守卫true；ec296d9仅test未用import更正，产品不重建，FW7bcb／libs14ec保持。PID329772可见播放、无error／Dirty=false／6146／Save0，维护HEAD不替EXE。 |
+| 阶段 | CPU A901一父三子、Cbc281两父八子、Bec296五父二十六子，整父分源并集8父37子／0FAIL／SKIP；最初a38编译未到测试的未用import错误保。GPU actualec一父125像素一PNG首PASS，不写8父一次首过或全在ec重跑。 |
+| 基线提交 | d7f91ae产品同69cf；两组正常合计8.9960834→11.1897987FPS（+24.385226%），各+32.4596%／+16.7441%。Open -4.1767%／-2.3783%、Private -1.4123%／-1.8381%、WS -0.8650%／-2.5098%仅自然小差，不承稳定净驻留／明显加载改善。 |
+| 允许的未提交改动 | 本次后置维护仅新验收报告、未封R116计划与本表顶部／唯一索引三docs中文定稿提交；不IFC／D-01／AGENTS／产品／Go／格式／运行／清理，保CEE正文与所有已封历史。 |
+| 本批白名单 | 原15件实现不扩；当前三docs只校正实际覆盖／分源与全部正负值。head／原型／body变体未施工，不靠文案扩大CPU／GPU矩阵或补验证；R116维护WT待根合后处理。 |
+| 下一步 | 继续加载／物理内存与运行热点，并关注编辑等待。两组五暖态client中位-4.49%／-10.39%，author+15.43%／-13.52%全部保留；交换次序后作者不利样本未呈持续一致方向，不以样本改善宣布完整QoS目标完成。 |
+| 禁做项 | 不扩race／整仓／额外GPU矩阵／Redo／Save冷开／GUI生命周期／原机取证，不改FW／版本／作者／质量／mip／保存／GC；原图Save0，原配置／用户分析／nul／旧WT／六残留保护。root256MiB／owner16MiB。 |
+| 待证假设 | 诊断近pose分配-21.94%／PRE2Owned-22.56%，GC16→17，含采样不当正常FPS；加载只小差、物理内存大差距与其它地图／全部编辑仍未验。标题2.8初热／后10.8皆瞬时，不替20s均值；D041仍在。 |
+| 最近验证 | [总汇](../tmp/r116-memory-load-20261105/verification-summary-r0.json)／[两组正常](../tmp/r116-memory-load-20261105/comparison-r1.json)／[目视](../tmp/r116-memory-load-20261105/visual-review-r0.json)／[保留预览](../tmp/r116-memory-load-20261105/kept-preview-r0.json)已齐；六停止base／13新GoWork／四开发修复WT已清，唯一正式base保。[可扫描tmp](../tmp/r116-memory-load-20261105/tmp-budget-r0.json)68,455,511B＜256MiB（排除config、含预览base），当前维护WT未预填已删。 |
+
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。
@@ -135,7 +136,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 ## 已验阶段与原件索引
 
-R116／2026-11-05：[运行时工作计划](R116-RUNTIME-WORK-PLAN.md)／[岸浪审定](../tmp/r116-memory-load-20261105/approval-shore-r0.json)，A两Go＋B八Go＋C两Go／三docs共15件已授实施；八CPU父三包／唯一GPU一PNG及正常／编辑／图像集中待验。保动态ShorePose、原basis／±0／错误与双事务隔离；B完整验证、原10000前缀／晚过滤与旧packet保持，不预填R116收益。
+R116／2026-11-05：[限定验收](ACCEPTANCE-R116-RUNTIME-WORK.md)／[完整计划](R116-RUNTIME-WORK-PLAN.md)，产品actuala38、CPU分源8父37子与GPU actualec一父125像素／一PNG已验，首编译错误保。正常合计FPS+24.385226%，暖态全部正负及author首组+15.43%保留，限接纳当前单图／固定输入；PID329772预览／清理已齐，加载／物理内存／其它地图编辑目标继续。
 
 R115／2026-11-05：[限定验收](ACCEPTANCE-R115-STEADY-PACK.md)／[组合计划](R115-STEADY-PACK-PLAN.md)，actual69cf构建／最终正常已验；CPU16父38子为分源整父并集，GPU实际cd500一父45像素按未改字节／pack层携证。正常合计FPS+41.2625%，fresh与两五暖态所有正负结果及cd500中间结果保留；Private／WS仅自然点，D041保持，后续继续加载／内存与编辑等待。
 R114／2026-11-05：[Schedule终态计量复用限定验收](ACCEPTANCE-R114-SCHEDULE-MEMORY-REUSE.md)，actual711e四父十五子19PASS／build／两图通过；有限接纳终态等价与补五轮client中位-5.604%，保原两对编辑稍长与正常FPS／内存不稳定。[根汇总](../tmp/r114-edit-meter-20261105/verification-summary-r0.json)／[暖态结果](../tmp/r114-edit-meter-20261105/focused-comparison-r1.json)分层，[已封计划](R114-SCHEDULE-MEMORY-REUSE-PLAN.md)保持，整体目标继续。
