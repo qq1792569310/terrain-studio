@@ -98,6 +98,7 @@ type Controller struct {
 	renderReserved                           int
 	renderWake                               chan struct{}
 	renderBlocked                            bool
+	strokeFeeding                            bool
 	terrainBudget                            terrainBudgetLedger
 	history                                  historyBudgetState
 	terrainQueuedOrder, terrainAcceptedOrder uint64
@@ -177,7 +178,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "brush.stroke", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -236,6 +237,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneBrushCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneBrushStrokeCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	c.mu.Lock()
@@ -388,6 +392,10 @@ func (c *Controller) worker() {
 			item.command = bound
 			if err := commandDocument(item.command, state); err != nil {
 				c.rejectWork(item, err)
+				continue
+			}
+			if item.command.Action == "brush.stroke" {
+				c.runBrushStroke(item, doc, prepared, state)
 				continue
 			}
 			if mapResizeAction(item.command.Action) {

@@ -61,6 +61,10 @@ func (d *Document) beginBrushCommand(meta Meta, kind byte, request any) (BrushRe
 	return receipt, f, replay, err
 }
 func (d *Document) rememberBrush(receipt BrushReceipt, f [32]byte) {
+	// brush.stroke的内部begin/stamp/end不各占memo；整笔只在提交时留一条。
+	if d.strokeBatch != nil {
+		return
+	}
 	d.remember(receipt.Change, f)
 	m := d.memos[receipt.Change.CommandID]
 	m.stroke, m.nextSequence, m.ended, m.cancelled = receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled
