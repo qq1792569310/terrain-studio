@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"sync"
 	"unsafe"
 )
 
@@ -553,6 +554,8 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 	return key
 }
 
+var nodeIdentityPool = sync.Pool{New: func() any { return map[unsafe.Pointer]uint8{} }}
+
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
 func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
 	// 单根最多八个强类型身份；局部槽只在本次访问内保活，不改变多根原预留。
@@ -563,7 +566,9 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 	// 指针键避开接口哈希，键宽减半。
 	var seen map[unsafe.Pointer]uint8
 	if !single {
-		seen = make(map[unsafe.Pointer]uint8, len(roots)*8)
+		// 去重表取自复用池：只活在本次访问内，返回前清空再放回，不跨次保留身份。
+		seen = nodeIdentityPool.Get().(map[unsafe.Pointer]uint8)
+		defer func() { clear(seen); nodeIdentityPool.Put(seen) }()
 	}
 	add := func(identity any, at unsafe.Pointer, kind uint8, bytes uint64) (bool, error) {
 		if single {

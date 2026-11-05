@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"math"
+	"sync"
 	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
@@ -320,6 +321,8 @@ func (d *effectDocument) scalarOwnedBytes() (uint64, error) {
 	return d.scalarOwnedBytesForCount(count)
 }
 
+var scalarIdentityPool = sync.Pool{New: func() any { return map[any]struct{}{} }}
+
 // 调用者在同次不变候选中已计数；根仍按原完整访问者与强身份去重。
 func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) {
 	if count > uint64(^uint(0)>>1)/4 {
@@ -378,7 +381,9 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		return err
 	}
 	// 只记录强身份是否出现；不存恒true值，原预留和收费保持。
-	seen := make(map[any]struct{}, int(count)*4)
+	// 去重表取自复用池：只活在本次量测内，返回前清空再放回。
+	seen := scalarIdentityPool.Get().(map[any]struct{})
+	defer func() { clear(seen); scalarIdentityPool.Put(seen) }()
 	visit := func(identity any, bytes uint64) error {
 		if _, present := seen[identity]; present {
 			return nil
