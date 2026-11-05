@@ -97,6 +97,7 @@ func (d *Document) serialize() (saveData, error) {
 	if err := d.serializeStatic(&out); err != nil {
 		return saveData{}, err
 	}
+	d.serializeResize(&out)
 	if d.pathing != nil && d.pathing.touched {
 		body := d.pathing.serialize()
 		out.writes["war3map.wpm"], out.expected["war3map.wpm"] = body, body
@@ -255,6 +256,9 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 		d.pathing.headerDiff = false
 	}
 	d.savedRevision = receipt.Revision
+	if d.resize != nil {
+		d.resize.saved = true
+	}
 	d.publishState()
 	d.mu.Unlock()
 	d.logf("[V3文档] 另存完成：版本%d，写入%d个成员，原包保持只读", receipt.Revision, len(receipt.WrittenMembers))

@@ -78,6 +78,9 @@ type Document struct {
 	cameras       staticTable[w3c.Camera]
 	units         unitDomain
 	pendingStatic *staticPlan
+	// 地图尺寸摘要与整图重排替换成员（仅重排得到的新文档非nil）。
+	mapInfo MapInfo
+	resize  *resizeState
 	// 写事务、保存与关闭串行；已发布状态读取不等待文档写锁或保存磁盘操作。
 	opMu sync.Mutex
 	mu   sync.RWMutex
@@ -205,6 +208,11 @@ func normalizeOptions(opts OpenOptions) (OpenOptions, error) {
 // Open 只在冷加载时复制原包到私有目录，之后原资源读取使用该不可变副本。
 // 外部原图被改动时仍可观察当前文档，但 SaveAs 会拒绝冒用旧基底身份。
 func Open(path string, opts OpenOptions) (*Document, error) {
+	return openDocument(path, opts, nil)
+}
+
+// overlay非nil时以其中成员替换原包副本同名成员（整图重排），其余仍读原包副本。
+func openDocument(path string, opts OpenOptions, overlay map[string][]byte) (*Document, error) {
 	opts, err := normalizeOptions(opts)
 	if err != nil {
 		return nil, err
@@ -234,7 +242,12 @@ func Open(path string, opts OpenOptions) (*Document, error) {
 		_ = removeOwnedDirectory(opts.WorkDir, directory)
 		return nil, err
 	}
-	r := archiveReader{archive}
+	var r originalReader = archiveReader{archive}
+	var resized *resizeState
+	if overlay != nil {
+		resized = &resizeState{members: overlay}
+		r = overlayReader{archiveReader{archive}, resized}
+	}
 	rawTerrain, err := r.read("war3map.w3e")
 	if err != nil {
 		_ = archive.Close()
@@ -257,7 +270,9 @@ func Open(path string, opts OpenOptions) (*Document, error) {
 	d.sourcePath, d.basePath, d.baseSHA = source, base, digest
 	d.workDir, d.ownedDir = opts.WorkDir, directory
 	d.reader = r
+	d.resize = resized
 	d.loadStaticMembers()
+	d.loadMapInfo()
 	d.protected = append([]string{source, base, archive.Path()}, opts.ProtectedPaths...)
 	d.publishState()
 	opts.Logf("[V3文档] 已常驻：地形%d×%d，摆放%d，原包副本只读", d.terrain.Width, d.terrain.Height, d.aliveCount)
@@ -347,9 +362,9 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved,
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
-		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
+		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed, Map: d.mapInfo}
 	state.PathingReady = d.pathing != nil
 	state.PathingTouched = d.pathing != nil && d.pathing.touched
 	state.DerivedDirty = d.derivedDirty()

@@ -53,6 +53,8 @@ func (d *Document) BindPathingRules(rules PathingRules) error {
 			s.diff++
 		}
 	}
+	// 整图重排后边界与尺寸已变，WPM一律由完整寻路重生成写出。
+	s.touched = d.resize != nil
 	d.pathing = s
 	d.publishState()
 	d.logf("[V3寻路] 完整冷规则已绑定：%d×%d，原WPM有效=%t；尚未触发重生成保存", s.width, s.height, valid)
