@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/mpq"
@@ -66,15 +65,14 @@ func TestR2PathingSaveTouchedCheckpointAndSecondSave(t *testing.T) {
 	if d.State().DerivedDirty || d.State().Dirty || !d.State().PathingTouched {
 		t.Fatal("作者净Undo后仍报dirty")
 	}
-	want := original
 	for _, name := range []string{"first.w3x", "second.w3x"} {
 		receipt, err := d.SaveAs(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		latest := saved[len(saved)-1]
-		if len(latest) != 1 || !bytes.Equal(latest["war3map.wpm"], want) || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.wpm"}) {
-			t.Fatal("净零SaveAs未保留原WPM字节或写作者净零成员")
+		// 暖态WPM与原包逐字节相同：不写、不报。
+		if latest := saved[len(saved)-1]; len(latest) != 0 || len(receipt.WrittenMembers) != 0 {
+			t.Fatal("净零SaveAs写了与原包相同的成员", receipt.WrittenMembers)
 		}
 		if d.State().Dirty || d.State().DerivedDirty || !d.State().PathingTouched {
 			t.Fatal("保存checkpoint与单调touched混淆")
@@ -92,8 +90,8 @@ func TestR2PathingSaveTouchedCheckpointAndSecondSave(t *testing.T) {
 	if _, err := d.SaveAs(filepath.Join(dir, "third.w3x")); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(saved[len(saved)-1]["war3map.wpm"], want) {
-		t.Fatal("后续Save未复用当前暖正文")
+	if len(saved[len(saved)-1]) != 0 {
+		t.Fatal("后续净零Save写了与原包相同的WPM")
 	}
 }
 
@@ -193,8 +191,8 @@ func TestR2PathingArchiveWholeGridPreservesUnknown(t *testing.T) {
 	for _, name := range []string{"saved-1.w3x", "saved-2.w3x"} {
 		output := filepath.Join(dir, name)
 		receipt, err := opened.SaveAs(output)
-		if err != nil || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.wpm"}) {
-			t.Fatal("全份WPM保存失败", err)
+		if err != nil || len(receipt.WrittenMembers) != 0 {
+			t.Fatal("净零WPM仍进写集", err, receipt.WrittenMembers)
 		}
 		raw, err := os.ReadFile(output)
 		if err != nil || !bytes.Equal(raw[:512], prefix) {
@@ -258,8 +256,9 @@ func TestR2PathingSaveKeepsStaleCellsPerCell(t *testing.T) {
 	if _, err := d.Undo(command(d, "undo-saved")); err != nil || !d.State().DerivedDirty {
 		t.Fatal("保存后Undo未报派生dirty", err)
 	}
-	if _, err := d.SaveAs(filepath.Join(dir, "undo.w3x")); err != nil || !bytes.Equal(wpm, original) || d.State().Dirty {
-		t.Fatal("回到打开基线的格未写回原字节", err)
+	// 全部格回到打开基线：WPM与原包相同，不写，检查点照常推进。
+	if _, err := d.SaveAs(filepath.Join(dir, "undo.w3x")); err != nil || wpm != nil || d.State().Dirty {
+		t.Fatal("回到打开基线仍写了与原包相同的WPM", err)
 	}
 	// 整图重排：边界已变，整份重新派生写出，不保留旧带。
 	resized, rules := r2Document(t, 9, 9, nil)

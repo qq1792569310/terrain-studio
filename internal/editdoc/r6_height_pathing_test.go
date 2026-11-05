@@ -127,8 +127,8 @@ func TestR6DryCliffRampHeightPathingHotReference(t *testing.T) {
 			if bytes.Equal(baseline, bytes.Repeat([]byte{0x40}, 1024)) {
 				t.Fatal("夹具没有区别原手工WPM")
 			}
-			if !bytes.Equal(writes["war3map.wpm"], r2WPM(32, 32, bytes.Repeat([]byte{0x40}, 1024))) {
-				t.Fatal("派生未偏离基线却改写原WPM字节")
+			if _, written := writes["war3map.wpm"]; written {
+				t.Fatal("派生未偏离基线却写了与原包相同的WPM")
 			}
 			// 抬高区内的flags2对象按R95随地面写DOO的Z。
 			for n := range writes {

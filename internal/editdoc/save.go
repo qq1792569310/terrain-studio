@@ -225,6 +225,7 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	if err != nil {
 		return SaveReceipt{}, err
 	}
+	d.dropUnchangedWrites(&data)
 	receipt := SaveReceipt{DocID: d.id, Revision: d.revision, Path: output, BaseSHA256: d.baseSHA}
 	for name := range data.writes {
 		receipt.WrittenMembers = append(receipt.WrittenMembers, name)
