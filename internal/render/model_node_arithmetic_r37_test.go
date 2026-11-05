@@ -464,7 +464,18 @@ func TestR37GameNodeArithmeticConsumersAndIEEE(t *testing.T) {
 		tm := mdx.ClassicTime{Sequence: 0, FrameMS: 16777217, GlobalElapsedMS: 1000}
 		_, res := r34ScalarPrepare(t, a.Definition, nil, tm, 255, false, nil)
 		in := r34ScalarFrame(r, nil, 1000)
-		in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 501, Generation: 3, Asset: a.Key, SourceKey: a.SourceKey, World: identity(), Appearance: classicFixtureAppearance(), Time: tm, ScalarResult: res}}
+		// 派生Game网格也借真实已接纳姿态；保原时基与算术，不借普通对象的身份。
+		in.PosePublishSerial = in.SampleSerial
+		state, err := a.NodePose.NewState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		stamp := mdx.RibbonFrameStamp{DocID: in.DocID, Revision: r.scene.revision, TerrainOrder: r.scene.terrainBoundary.order, SimulationRevision: in.SimulationRevision, SampleSerial: in.SampleSerial, PosePublishSerial: in.PosePublishSerial, CameraRevision: r.view.Revision}
+		_, pose, err := a.NodePose.Prepare(state, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: in.DocID, ModelInstanceID: 501, Generation: 3}, Ordinary: false, NodeDomain: a.NodeDomain, Time: tm, InstanceWorld: war3World(identity()), Camera: r.view.NativeCamera})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in.DerivedModels = []DerivedModelFrame{{ModelInstanceID: 501, Generation: 3, Asset: a.Key, SourceKey: a.SourceKey, World: identity(), Appearance: classicFixtureAppearance(), Time: tm, ScalarResult: res, NodePose: pose}}
 		if err := r.PrepareModelFrame(in); err != nil || math.Float32bits(r.modelFrame.geos[0].groups[0][9]) != 0x40800000 {
 			t.Fatal("派生未用实际Game算术", err)
 		}
