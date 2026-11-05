@@ -43,6 +43,8 @@ type modelPreparationBudget struct {
 	limit       uint64
 	billed      map[any]uint64
 	directories map[modelIdentity]*modelColdDirectory
+	// 本次准备的内容寻址纯计算记录；见rebuildMemo。
+	memo *rebuildMemo
 }
 type modelColdAllocation struct {
 	identity any

@@ -76,6 +76,8 @@ type Unsupported struct {
 	MainMeshDisplayed bool
 }
 type Prepared struct {
+	// 只读继承给下一次同会话准备；本Prepared发布后不再写入。
+	memo                 *rebuildMemo
 	ModelPreparationCost ModelPreparationCost
 	modelColdAllocations []modelColdAllocation
 	EditorProfile        EditorProfile
@@ -361,6 +363,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	defer game.Close()
 	if bank == nil {
 		bank, _ = modelCredit(nil)
+	}
+	if bank.memo == nil {
+		var seed *rebuildMemo
+		if previous != nil {
+			seed = previous.memo
+		}
+		bank.memo = seed.clone()
 	}
 	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
 	defer func() {
@@ -672,6 +681,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err = i.freezeModelColdReceipt(p); err != nil {
 		return nil, err
 	}
+	p.memo = bank.memo
 	progress("资源准备完成，等待GPU登记")
 	return p, nil
 }
