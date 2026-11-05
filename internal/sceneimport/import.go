@@ -141,6 +141,7 @@ type importer struct {
 	textureCache        map[string]render.AssetKey
 	classicTextureCache map[classicTextureRequest]classicTextureCached
 	sources             map[string]ResourceSource
+	readFacts           map[string]readFact
 	modelConsumer       map[string]string
 	blightRulesEvidence *BlightBrushRulesEvidence
 	topologyDisabled    bool
@@ -371,7 +372,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		bank.memo = seed.clone()
 	}
-	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}}
+	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, readFacts: map[string]readFact{}}
 	defer func() {
 		if i.unitReserveRelease != nil {
 			i.unitReserveRelease()
