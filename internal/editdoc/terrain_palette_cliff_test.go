@@ -210,3 +210,18 @@ func TestTerrainPaletteCliffOpsRemapHistoryAndSave(t *testing.T) {
 		t.Fatal("冷开读回崖表/崖型错误", cold.terrain.CliffIDs)
 	}
 }
+
+// 崖头超过15项时删除可寻址行：前移只到第14行，崖型15哨兵不动。
+func TestTerrainPaletteCliffRemoveKeepsSentinel(t *testing.T) {
+	table := make([][4]byte, 17)
+	for i := range table {
+		table[i] = [4]byte{'C', 'X', byte('a' + i/10), byte('0' + i%10)}
+	}
+	after, remap, err := paletteRewrite(table, &TerrainPaletteOp{Op: "remove", Index: tpInt(3), Replacement: tpInt(0)}, [4]byte{}, cliffPaletteLimit)
+	if err != nil || len(after) != 16 {
+		t.Fatal(err, len(after))
+	}
+	if remap(2) != 2 || remap(3) != 0 || remap(4) != 3 || remap(14) != 13 || remap(15) != 15 {
+		t.Fatal("崖型重映射错误", remap(3), remap(4), remap(14), remap(15))
+	}
+}
