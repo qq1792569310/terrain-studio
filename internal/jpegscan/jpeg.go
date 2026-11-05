@@ -686,35 +686,37 @@ func (d *decoder) consumeRestart(br *bitReader) error {
 	return nil
 }
 
-func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockCol int) error {
+// decodeCoefficients始终消费同一DC／AC熵序列；nil输出仅省去无消费者的系数物化。
+func (d *decoder) decodeCoefficients(br *bitReader, sc *scanComponent, block *[64]int32) (uint64, error) {
 	c := sc.comp
-	var block [64]int32
 	var ac uint64
 
 	// 直流系数（差分编码）。
 	s, err := decodeHuffman(br, &d.htDC[sc.td])
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var diff int32
 	if s > 0 {
 		if s > 16 {
-			return fmt.Errorf("jpegscan: 直流位宽 %d 非法", s)
+			return 0, fmt.Errorf("jpegscan: 直流位宽 %d 非法", s)
 		}
 		v, ok := br.get(s)
 		if !ok {
-			return fmt.Errorf("jpegscan: 直流数据提前结束")
+			return 0, fmt.Errorf("jpegscan: 直流数据提前结束")
 		}
 		diff = extend(int32(v), s)
 	}
 	sc.dcPred += diff
-	block[0] = sc.dcPred * d.qt[c.tq].values[0]
+	if block != nil {
+		block[0] = sc.dcPred * d.qt[c.tq].values[0]
+	}
 
 	// 交流系数（之字形 + 游程）。
 	for k := 1; k < 64; {
 		rs, err := decodeHuffman(br, &d.htAC[sc.ta])
 		if err != nil {
-			return err
+			return 0, err
 		}
 		run := rs >> 4
 		size := rs & 0x0F
@@ -727,26 +729,36 @@ func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockC
 		}
 		k += run
 		if k > 63 {
-			return fmt.Errorf("jpegscan: 交流游程越界")
+			return 0, fmt.Errorf("jpegscan: 交流游程越界")
 		}
 		v, ok := br.get(size)
 		if !ok {
-			return fmt.Errorf("jpegscan: 交流数据提前结束")
+			return 0, fmt.Errorf("jpegscan: 交流数据提前结束")
 		}
-		natural := zigzag[k]
-		block[natural] = extend(int32(v), size) * d.qt[c.tq].values[natural]
-		if block[natural] != 0 {
-			ac |= uint64(1) << uint(natural)
+		if block != nil {
+			natural := zigzag[k]
+			block[natural] = extend(int32(v), size) * d.qt[c.tq].values[natural]
+			if block[natural] != 0 {
+				ac |= uint64(1) << uint(natural)
+			}
 		}
 		k++
 	}
 
-	// 边缘 MCU 仍编码完整采样组；越过图像的填充块必须消费熵数据。
-	if blockRow >= c.blocksY || blockCol >= c.blocksX {
-		return nil
+	return ac, nil
+}
+
+func (d *decoder) decodeBlock(br *bitReader, sc *scanComponent, blockRow, blockCol int) error {
+	c := sc.comp
+	// 验证和越界填充块仍完整读熵、更新DC预测器；不为它们清零或写64项系数。
+	if d.validateOnly || blockRow >= c.blocksY || blockCol >= c.blocksX {
+		_, err := d.decodeCoefficients(br, sc, nil)
+		return err
 	}
-	if d.validateOnly {
-		return nil
+	var block [64]int32
+	ac, err := d.decodeCoefficients(br, sc, &block)
+	if err != nil {
+		return err
 	}
 	idct(&block, ac)
 	// 块缓冲按“块对齐的整幅平面”存放，每行跨度是 blocksX*8，

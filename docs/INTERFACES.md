@@ -604,6 +604,12 @@ FullKey、逻辑源`S1(M3(L))`与只允许的`L→S1(M3(L))`／`M3(L)→S1(M3(L)
 R33合同区分API参数与raw：实际消费的非有限Compiled Stand参数返回ErrPRE2Input且Range前失败，但现raw MDX parser会记录错误并给普通GEOS兼容Rarity0，Classic未消费旧错误，PRE2／Ribbon沿原资格。该信号丢失及Game原pow／CVTT异常仍未闭，不新增普通Classic严格加载门、Info字段或第二解析，也不把它当NativeBinaryRejected。本批有限合法流程、极值Range与真实维护重建条件见计划，实施状态只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 [R32岸浪内部接口合同](R32-NATIVE-SHORE-PLAN.md)以唯一`ShoreFamily.Slots`保存三族原声明数、有序Ready／已证NativeRejected及真实来源；正常Prepare明确Game请求二进制分派、Game源资格与Game材质域，旧Legacy入口保持。`QuoteGameShoreCompile`与旧Quote共用单遍core，common源项按R39作7n保守延展；私有模式及有序槽事实进入目录键和恢复比较，模型缓存另含实际Format。严格来源读、冷叶信用及精确私有签名见计划，不新增公网DTO或作者动作。证据与边界见[0.17.12报告](ACCEPTANCE-0.17.12.md)，当前进度只见[唯一当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R117 同次访客与生产紧凑体
+
+[R117合同](R117-FRAME-MEMORY-LOAD-PLAN.md)的VisitNodePoseAllocations仅在同次只读输入内去重复State／Result／body下钻；单根固定8个局部any身份槽，多根保原map容量。typed身份、首次尺寸／alias／实际cap、回调顺序与首错、root集合／quote／workspace均保持，不缓存跨次结果／共享可写state或退信用。
+
+PRE2生产CPU draw／current／spare直接36B Position3／UV2／Color4；旧108B展开仅测试参考，不保镜像。原v1逐顶点48B hash仍补固定Normal(+0,+0,1)，其它IEEE／字段序与原quad／WORD／排序／R116最终资格不改，仅收窄不可能生产的可变Normal合成输入。真实cap与增长旧新峰值按36B且旧held全计；GPU stream／页Source／shadow／PF／lease、weather／Classic／FW／shader保持，额度不变。阶段与实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R116 PRE2完整验证与最终提交
 
 [R116 renderer合同](R116-RUNTIME-WORK-PLAN.md#b完整校验与最终绘制分离)保原PRE2阶段完整snapshot／代／来源／绑定／ABI／目录／Age／长度校验及head／tail／Stage／Atlas首错，只按已审实际错误条件前置，不新finite门。原收集10000前缀、晚R109过滤与排序保持，不回填拒绘位置；最终accepted才构造原quad／WORD／stream并计算geometry hash，未接受项不伪造旧hash。
@@ -753,7 +759,7 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 [R86ae合同](R86ae-MODEL-JPEG-VALIDATION-PLAN.md)仅给classicTexture内经济BLP1 JPEG另立编码纹理域，接替上段该子集的旧RGBA Key与冷像素物化要求；主mesh／PRE2／RIBB及普通附件等实际消费者同源使用，非经济JPEG／palette／TGA／天空／地表／水／天气原路。新Key固定为SHA256依次输入：ASCII `classic-model-blp1-jpeg-encoded-v1`及单NUL字节、LE32解码语义版本1、LE32完整sampler flags、LE32逻辑mip数、按级序各LE32宽及LE32高、LE64完整raw长度、raw全部字节；不含路径或cap。尺寸为原native裁取后的目标，版本1绑定现DecodeNativeMip像素语义，未来像素语义变须另换该版本；不升MDX ParseABI／ClassicCompilerABI。相同编码与采样可共享；同像素不同编码或未读尾字节不同允许拆分，不证明raw与旧RGBA身份等价，不设规范化／alias或跨Prepare缓存。1×1后槽及尾字节仍不解析／不拒绝，但完整raw使它们参与新Key。纹理binding自然进入ModelAsset canonical及恢复CatalogHash，R86q成功请求cache在该子集承接新域Key；逻辑SourceKey／RuntimeSourceKey保持原来源规则，同Doc恢复仍核完整目录，不给旧RGBA目录暖迁移资格；地表MaterialUniverse与作者／Save无变化。
 
-内部`jpegscan.Frame`仅含Width／Height／Components三个int字段，`Validate(data []byte)(Frame,error)`复用原parse／MCU熵／反量化／边缘块／restart，只在原顺序全分量单扫描路径省分量缓冲、IDCT与像素装配；渐进或子scan保原decodeStandard完整回退，不扩拒绝或顺带优化算术。`blp.ValidateNativeJPEGMip(data []byte,level int)(width,height int,err error)`返回原native逻辑尺寸、无Pixels；仅拼接候选验证失败才试独立scan，胜出后分量／尺寸覆盖错误不重试。C经济预判复用Probe及MipCount，按逻辑尺寸到1×1求Σw*h*4，异常仅回旧路、不提前报错；原目录预扣、连续级／缺尾／空洞、逐级quote与128MiB顺序保持，坏正文冷发现后仍白替代，I/O／来源／取消／信用失败不替代。每级q.Retained只作原Workspace内临时准入预留，非实际像素持有：原峰值预扣后验证，保留该虚拟额度至transfer或duplicate分支全部退款；最终仅计真实source／encoded cap／descriptor，不能因Pixels=nil跳账。原Size-Read、lease原子移交、实际cap退款、成功请求cache／nested整体回退及首用完整selected-mip decode max／keep到最后Close保持；首用仍原DecodeNativeMip与FW登记、旧flight／lease不变，公开DTO／字段与FW不扩。阶段与验证仅见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+内部`jpegscan.Frame`仅含Width／Height／Components三个int字段，`Validate(data []byte)(Frame,error)`复用原parse／MCU熵／完整幅值／DC预测器／边缘块／restart；[R117](R117-FRAME-MEMORY-LOAD-PLAN.md#cjpeg唯一熵循环的可选系数输出)沿唯一DC／AC循环以nil输出省验证及原padding的64系数物化／反量化／ac位图，原顺序全分量单扫描仍不建分量缓冲／IDCT／像素；实际Decode系数与像素保持，bitReader／首错／零量化完整幅值不变；渐进或子scan保原decodeStandard完整回退，不扩拒绝或顺带优化算术。`blp.ValidateNativeJPEGMip(data []byte,level int)(width,height int,err error)`返回原native逻辑尺寸、无Pixels；仅拼接候选验证失败才试独立scan，胜出后分量／尺寸覆盖错误不重试。C经济预判复用Probe及MipCount，按逻辑尺寸到1×1求Σw*h*4，异常仅回旧路、不提前报错；原目录预扣、连续级／缺尾／空洞、逐级quote与128MiB顺序保持，坏正文冷发现后仍白替代，I/O／来源／取消／信用失败不替代。每级q.Retained只作原Workspace内临时准入预留，非实际像素持有：原峰值预扣后验证，保留该虚拟额度至transfer或duplicate分支全部退款；最终仅计真实source／encoded cap／descriptor，不能因Pixels=nil跳账。原Size-Read、lease原子移交、实际cap退款、成功请求cache／nested整体回退及首用完整selected-mip decode max／keep到最后Close保持；首用仍原DecodeNativeMip与FW登记、旧flight／lease不变，公开DTO／字段与FW不扩。阶段与验证仅见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 [R86q](R86q-LOAD-CACHE-PLAN.md)在单次Prepare及现nested-fork内缓存成功未替代纹理请求：规范化base＋完整sampler flags映射原content key／胜出扩展／ResourceSource。命中仍检查取消、沿原modelRead元数据预扣补当前modelStage.sources，并按本次request／rawFlags／replaceable重算LogicalSource；asset从i.textures复用，保完整mip／旧Key／R86p私有JPEG源。首次TGA→BLP及missing／替代／I/O／取消／credit失败原路，失败不cache；新map沿原fork复制／接纳／信用及整体回退，不实施delta-journal。末次模型请求后清cache，不进Prepared／sceneCold、不跨Prepare／Open，不新增公开API。
 

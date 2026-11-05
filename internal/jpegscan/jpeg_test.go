@@ -206,6 +206,58 @@ func TestJPEGValidatePreservesDecodeOutcome(t *testing.T) {
 		data, want := r86tJPEG(t, tc.width, tc.height, tc.channels, tc.restart, tc.zeroQuant)
 		checkValid(t, data, want)
 	}
+	t.Run("纯熵消费保逐块状态与零量化幅值", func(t *testing.T) {
+		// 既有独立编码器产生六块：DC、稀疏／稠密AC及末块量化为零的非零幅值。
+		data, want := r86tJPEG(t, 48, 8, 1, 0, true)
+		checkValid(t, data, want)
+		d := &decoder{data: data, adobe: -1}
+		if err := d.parse(); err != nil {
+			t.Fatal("受控熵流未到原单扫描入口", err)
+		}
+		materialized, discarded := d.scan[0], d.scan[0]
+		outputBits := bitReader{data: data, pos: d.pos}
+		discardBits := outputBits
+		var firstBits bitReader
+		for i, predicted := range []int32{-52, -39, -26, -13, 0, 13} {
+			var block [64]int32
+			ac, err := d.decodeCoefficients(&outputBits, &materialized, &block)
+			if err != nil {
+				t.Fatal("合法实际系数流失败", i, err)
+			}
+			nilAC, err := d.decodeCoefficients(&discardBits, &discarded, nil)
+			if err != nil || nilAC != 0 || materialized.dcPred != predicted || discarded.dcPred != predicted || block[0] != predicted {
+				t.Fatal("无输出消费改变DC预测器或泄漏AC位图", i, err, nilAC, materialized.dcPred, discarded.dcPred, block[0])
+			}
+			if outputBits.pos != discardBits.pos || outputBits.n != discardBits.n || outputBits.bits != discardBits.bits || outputBits.atMark != discardBits.atMark {
+				t.Fatal("无输出消费改变逐块位流状态", i)
+			}
+			if i == 0 {
+				// 首DC类别6共4+6位，加8位EOB，须精确消费18位而非提前跳块。
+				if outputBits.pos != d.pos+3 || outputBits.n != 6 {
+					t.Fatal("首块未消费冻结18位", outputBits.pos-d.pos, outputBits.n)
+				}
+				firstBits = outputBits
+			}
+			if i == 1 && (block[1] != 34 || block[3] != -9 || block[7] != 10 || ac != 0x8a) {
+				t.Fatal("非零AC的旧系数／位图改变", block[1], block[3], block[7], ac)
+			}
+			if i == 5 && (block[2] != 0 || block[16] != 0 || ac != 0) {
+				t.Fatal("零量化幅值未保原无AC输出", block[2], block[16], ac)
+			}
+		}
+		if outputBits.pos != len(data)-2 || outputBits.n < 0 || outputBits.n > 7 {
+			t.Fatal("完整六块未止于原EOI之前", outputBits.pos, outputBits.n)
+		}
+		// 来源为原decodeBlock越界padding资格；即使无平面仍须消费首块和DC差分。
+		padding := d.scan[0]
+		paddingBits := bitReader{data: data, pos: d.pos}
+		if err := d.decodeBlock(&paddingBits, &padding, padding.comp.blocksY, 0); err != nil {
+			t.Fatal("填充块消费失败", err)
+		}
+		if padding.dcPred != -52 || paddingBits.pos != firstBits.pos || paddingBits.n != firstBits.n || paddingBits.bits != firstBits.bits || paddingBits.atMark != firstBits.atMark || padding.comp.buf != nil {
+			t.Fatal("填充块未完整消费或错误物化平面")
+		}
+	})
 	t.Run("顺序验证不创建分量平面", func(t *testing.T) {
 		data, _ := r86tJPEG(t, 17, 17, 4, 2, true)
 		// 来源为本轮jpeg.go的validateOnly分支；直接核共享熵路径未创建分量缓冲。
