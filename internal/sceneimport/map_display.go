@@ -25,6 +25,22 @@ type MapWeather struct {
 	Region int // w3r区域序号；全图天气为-1
 }
 
+// MapWeatherForRegions保留W3I全图项，只以当前作者序重建区域天气目录。
+func MapWeatherForRegions(previous []MapWeather, regions []editdoc.Region) []MapWeather {
+	var out []MapWeather
+	for _, entry := range previous {
+		if entry.Region < 0 {
+			out = append(out, entry)
+		}
+	}
+	for index, region := range regions {
+		if region.WeatherID != ([4]byte{}) {
+			out = append(out, MapWeather{Rect: region.Rect, Effect: region.WeatherID, Region: index})
+		}
+	}
+	return out
+}
+
 // V3政策，待原生证：w3i勾选地形雾时取w3i五值（WE据此在main生成SetTerrainFogEx，玩家所见即此），
 // 否则取TerrainZFog链。取不到不阻断开图。
 func (i *importer) mapFog(p *Prepared, env *w3i.Environment) {
@@ -72,11 +88,22 @@ func (i *importer) mapWeather(p *Prepared, env *w3i.Environment) {
 		p.MapWeather = append(p.MapWeather, MapWeather{Rect: [4]float32{t.CenterX, t.CenterY, t.CenterX + float32(t.Width-1)*128, t.CenterY + float32(t.Height-1)*128}, Effect: env.WeatherID, Region: -1})
 	}
 	data, err := i.doc.ReadOriginalMember("war3map.w3r")
-	if errors.Is(err, editdoc.ErrMemberNotFound) {
-		return
-	}
 	if err == nil {
 		i.record("war3map.w3r", "map", data)
+	}
+	if reader, ok := i.doc.(interface {
+		ReadRegionTable(string, uint64) ([]editdoc.Region, error)
+	}); ok {
+		var regions []editdoc.Region
+		regions, err = reader.ReadRegionTable(p.Scene.DocID, p.Scene.Revision)
+		if err == nil {
+			p.MapWeather = MapWeatherForRegions(p.MapWeather, regions)
+			return
+		}
+	} else if errors.Is(err, editdoc.ErrMemberNotFound) {
+		return
+	} else if err == nil {
+		// 独立原始资源reader没有作者域；仅该入口沿原codec读取，不让Document重复解析。
 		var regions []w3r.Region
 		if regions, err = w3r.Parse(data); err == nil {
 			for n, g := range regions {

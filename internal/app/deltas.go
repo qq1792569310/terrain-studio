@@ -113,7 +113,11 @@ func eventStillCurrent(e event, generation uint64, docID string) bool {
 	return e.generation == generation || (e.delta != nil && docID != "" && e.delta.DocID == docID)
 }
 func deltaSize(d editdoc.ChangeSet) int {
-	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents)
+	metadata := 0
+	if d.MetadataChanges != 0 {
+		metadata = 1
+	}
+	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + metadata
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Terrain = nil
@@ -354,6 +358,9 @@ func (c *Controller) apply(e event) (err error) {
 			c.blockRender()
 		}
 	}()
+	if e.err != nil {
+		return fmt.Errorf("作者版本%d已保留，区域天气资源准备失败：%w", e.delta.Revision, e.err)
+	}
 	if err = c.renderApplyOrder(e); err != nil {
 		return err
 	}
@@ -452,6 +459,9 @@ func (c *Controller) apply(e event) (err error) {
 			return fmt.Errorf("作者版本%d已保留，真实岸浪维护待恢复：%w", d.Revision, err)
 		}
 	}
+	if err = c.applyRegionWeather(e, p, r, fx, clock); err != nil {
+		return fmt.Errorf("作者版本%d已保留，区域天气刷新待恢复：%w", d.Revision, err)
+	}
 	if err = r.Apply(delta); err != nil {
 		return fmt.Errorf("作者版本%d已保留，局部呈现失败：%w", d.Revision, err)
 	}
@@ -485,6 +495,9 @@ func (c *Controller) apply(e event) (err error) {
 		p.Blight.State = p.Scene.Blight.State
 	}
 	updatePreparedMirror(p, d)
+	if e.mapWeather != nil {
+		p.MapWeather = e.mapWeather.prepared.MapWeather
+	}
 	for _, point := range d.Points {
 		index := point.Y*p.Terrain.Width + point.X
 		if index < len(p.Scene.Terrain.Points) {

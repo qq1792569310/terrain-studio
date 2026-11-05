@@ -175,7 +175,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -201,6 +201,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		}
 	}
 	if err := cloneSpecialCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneStaticMapCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneProfilePrepareCommand(&cmd); err != nil {
@@ -437,6 +440,10 @@ func (c *Controller) worker() {
 						switch item.command.Action {
 						case "special.edit":
 							delta, err = doc.ApplySpecial(meta, *item.command.Special)
+						case "region.edit":
+							delta, err = doc.ApplyRegions(meta, *item.command.Region)
+						case "camera.edit":
+							delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
 						case "edit":
 							err = resolvePlacementAdds(&item.command.Edit, prepared)
 							if err == nil {
@@ -577,7 +584,19 @@ func (c *Controller) worker() {
 			}
 			if terrainNeedsRender(delta) {
 				c.queueRenderDelta(item.job, item.generation, &delta, reserved)
-				c.send(event{job: item.job, generation: item.generation, delta: &delta})
+				value := event{job: item.job, generation: item.generation, delta: &delta}
+				if delta.MetadataChanges&editdoc.MetadataRegions != 0 {
+					value.mapWeather, value.err = c.prepareRegionWeather(item, doc, delta.Revision)
+					value.reply = make(chan error, 1)
+				}
+				c.send(value)
+				if value.reply != nil {
+					select {
+					case <-value.reply:
+					case <-item.ctx.Done():
+						c.fail(item.job, item.ctx.Err())
+					}
+				}
 			} else if reserved {
 				c.releaseRenderReservation()
 			}
@@ -624,7 +643,15 @@ func (c *Controller) recoverDocument(item work, doc *editdoc.Document, prepared 
 		c.finishLoadError(item, err)
 		return
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit, modelCredit: modelCredit})
+	mapWeather, err := c.prepareMapWeatherRefresh(item, doc, fresh)
+	if err != nil {
+		c.finishLoadError(item, err)
+		return
+	}
+	if mapWeather.addition != nil {
+		fresh.Weather = mapWeather.addition.Catalog
+	}
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: fresh, recoveryCapture: true, recoveryOrder: captureOrder, terrainCredit: credit, modelCredit: modelCredit, mapWeather: mapWeather})
 }
 
 func (c *Controller) sendInstallation(e event) {
@@ -950,12 +977,16 @@ func (c *Controller) Tick() error {
 				continue
 			}
 			if value.delta != nil {
-				if err := c.apply(value); err != nil {
+				err := c.apply(value)
+				if err != nil {
 					if value.maintenance {
 						c.scheduleFailure(err)
 					} else {
 						c.fail(value.job, err)
 					}
+				}
+				if value.reply != nil {
+					value.reply <- err
 				}
 			}
 		default:
@@ -1402,7 +1433,7 @@ func (c *Controller) install(e event) (result error) {
 			}
 		}
 		if err == nil {
-			restoredWeather, commitWeather, abortWeather, err = c.stageWeatherRecovery(r, oldEffects, prepared, sameDoc, e.generation)
+			restoredWeather, commitWeather, abortWeather, err = c.stageWeatherRecovery(r, oldEffects, prepared, sameDoc, e.generation, e.mapWeather)
 		}
 		if err == nil {
 			_, err = c.runtime.installEffects(c.ctx, prepared, oldEffects, commitInstallation)

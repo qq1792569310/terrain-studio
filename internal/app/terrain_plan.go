@@ -55,6 +55,9 @@ func terrainNeedsRender(d editdoc.ChangeSet) bool {
 	if d.Replayed {
 		return false
 	}
+	if d.MetadataChanges != 0 {
+		return true
+	}
 	if !d.Noop {
 		return true
 	}

@@ -22,6 +22,7 @@ type weatherDocument struct {
 	// R85d：地图天气预览建立的区域句柄；mapSaved非nil即预览打开，记打开前宿主输入。
 	mapHandles []weather.RegionHandle
 	mapSaved   *mapWeatherSaved
+	mapEntries []sceneimport.MapWeather
 }
 
 type weatherHeightView struct {
@@ -179,13 +180,15 @@ func rebaseWeather(d *effectDocument, change render.ChangeSet) error {
 	return e
 }
 
-func (c *Controller) stageWeatherRecovery(r *render.Renderer, d *effectDocument, p *sceneimport.Prepared, sameDoc bool, generation uint64) (*weatherDocument, func(), func(), error) {
+func (c *Controller) stageWeatherRecovery(r *render.Renderer, d *effectDocument, p *sceneimport.Prepared, sameDoc bool, generation uint64, refresh ...*mapWeatherWork) (*weatherDocument, func(), func(), error) {
 	if !sameDoc || d == nil || d.weather == nil {
 		return nil, func() {}, func() {}, nil
 	}
 	var next *weatherDocument
 	var refs []weather.EmitterRef
+	var candidate effectDocument
 	err := c.runtime.run(c.ctx, func() error {
+		candidate = *d
 		w := *d.weather
 		w.system = d.weather.system.Clone()
 		w.catalog = p.Weather
@@ -193,13 +196,26 @@ func (c *Controller) stageWeatherRecovery(r *render.Renderer, d *effectDocument,
 		w.host.Presented = append([]weather.GridID(nil), w.host.Presented...)
 		w.host.Step = nil
 		next = &w
+		candidate.weather = next
 		refs = w.system.EmitterRefs()
 		return nil
 	})
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	commit, abort, err := r.PrepareWeatherBindings(p.Weather.Bindings())
+	if len(refresh) != 0 && refresh[0] != nil && refresh[0].refresh {
+		stamp := next.system.Info().Stamp
+		stamp.Revision, stamp.TerrainOrder, stamp.Generation = candidate.revision, candidate.terrainOrder, generation
+		_, _, err = c.runtime.applyMapWeather(c.ctx, &candidate, refresh[0], stamp, func([]weather.EmitterRef, []weather.EmitterRef) {})
+		if err != nil {
+			next.system.Close()
+			return nil, nil, nil, err
+		}
+		next = candidate.weather
+		refs = next.system.EmitterRefs()
+	}
+	p.Weather = next.catalog
+	commit, abort, err := r.PrepareWeatherBindings(next.catalog.Bindings())
 	if err != nil {
 		next.system.Close()
 		return nil, nil, nil, err

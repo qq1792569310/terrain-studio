@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -15,8 +16,86 @@ import (
 // 地图天气复用显式weather同一运行态（Add→Enable→Host），不另写粒子。
 type mapWeatherWork struct {
 	show     bool
+	refresh  bool
 	prepared *sceneimport.Prepared
 	addition *sceneimport.PreparedWeatherAddition
+}
+
+// 区域作者提交后，唯一worker捕获同版目录；后续作者命令等待本次owner接纳。
+func (c *Controller) prepareRegionWeather(item work, doc *editdoc.Document, revision uint64) (*mapWeatherWork, error) {
+	regions, err := doc.ReadRegionTable(item.command.DocID, revision)
+	if err != nil {
+		return nil, err
+	}
+	c.mu.RLock()
+	if c.prepared == nil {
+		c.mu.RUnlock()
+		return nil, errors.New("区域天气所需准备目录未安装")
+	}
+	next := *c.prepared
+	next.MapWeather = sceneimport.MapWeatherForRegions(next.MapWeather, regions)
+	next.Scene.Revision = revision
+	c.mu.RUnlock()
+	return c.prepareMapWeatherRefresh(item, doc, &next)
+}
+
+func (c *Controller) prepareMapWeatherRefresh(item work, doc *editdoc.Document, prepared *sceneimport.Prepared) (*mapWeatherWork, error) {
+	c.mu.RLock()
+	d := c.fx
+	c.mu.RUnlock()
+	w := &mapWeatherWork{prepared: prepared}
+	quality := uint32(0)
+	if err := c.runtime.run(item.ctx, func() error {
+		if d != nil && d.weather != nil {
+			w.show = d.weather.mapSaved != nil
+			w.refresh = w.show && !slices.Equal(prepared.MapWeather, d.weather.mapEntries)
+			quality = d.weather.quality
+			prepared.Weather = d.weather.catalog
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	if !w.refresh {
+		return w, nil
+	}
+	var needs []weather.CreationNeed
+	for _, entry := range prepared.MapWeather {
+		needs = append(needs, weather.CreationNeed{Effect: weather.EffectID(entry.Effect)})
+	}
+	var err error
+	w.addition, err = sceneimport.PrepareWeatherResources(item.ctx, doc, prepared, needs, quality)
+	return w, err
+}
+
+// 作者已经提交；沿现weather资源事务接纳直接消费者，失败由完整作者尾恢复。
+func (c *Controller) applyRegionWeather(e event, p *sceneimport.Prepared, r *render.Renderer, d *effectDocument, clock *playbackClock) error {
+	w := e.mapWeather
+	if w == nil || !w.refresh {
+		return nil
+	}
+	if d == nil || clock == nil || clock.revision == ^uint64(0) || clock.lastSerial == ^uint64(0) {
+		return errors.New("区域天气所需运行态或Simulation身份不可用")
+	}
+	commit, abort, err := r.PrepareWeatherBindings(w.addition.Bindings)
+	if err != nil {
+		return err
+	}
+	nextSimulation := clock.revision + 1
+	changed, summary, err := c.runtime.applyMapWeather(c.ctx, d, w, weatherStamp(d, nextSimulation, clock.lastSerial+1, e.generation, 0), commit)
+	if err != nil || !changed {
+		abort()
+		return err
+	}
+	c.mu.Lock()
+	p.Weather = mapWeatherCatalog(d)
+	clock.revision, clock.dirty = nextSimulation, true
+	c.weather = summary
+	c.mu.Unlock()
+	if err = r.SetModelState(render.ModelState{DocID: d.docID, SimulationRevision: nextSimulation}); err != nil {
+		return fmt.Errorf("区域天气已接纳，模型状态同步失败：%w", err)
+	}
+	return nil
 }
 
 // mapWeatherSaved记打开地图天气前的宿主输入，关闭时恢复。
@@ -164,7 +243,7 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 	err := r.run(ctx, func() error {
 		current := d.weather
 		shown := current != nil && current.mapSaved != nil
-		if w.show == shown || w.show && len(w.prepared.MapWeather) == 0 {
+		if w.show == shown && !w.refresh || w.show && !shown && len(w.prepared.MapWeather) == 0 {
 			summary = weatherSummary(d)
 			return nil
 		}
@@ -193,8 +272,19 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 		var created, retired []weather.EmitterRef
 		drop := !w.show && current.mapSaved.created
 		if w.show {
-			next.mapSaved = &mapWeatherSaved{host: cloneWeatherHost(next.host), useOwnerStep: next.useOwnerStep, created: current == nil}
+			if shown && w.refresh {
+				for _, handle := range next.mapHandles {
+					got, e := next.system.ApplyCall(stamp, weather.NativeCall{Kind: weather.Remove, Handle: handle}, nil)
+					if e != nil {
+						return e
+					}
+					retired = append(retired, got.Retired...)
+				}
+			} else {
+				next.mapSaved = &mapWeatherSaved{host: cloneWeatherHost(next.host), useOwnerStep: next.useOwnerStep, created: current == nil}
+			}
 			next.mapHandles = nil
+			next.mapEntries = w.prepared.MapWeather
 			for n, m := range w.prepared.MapWeather {
 				call := weather.NativeCall{Kind: weather.Add, Rect: weather.RectNative(m.Rect), Effect: weather.EffectID(m.Effect)}
 				needs, e := next.system.DescribeAdd(call.Rect, call.Effect)
@@ -240,7 +330,7 @@ func (r *ProcessRuntime) applyMapWeather(ctx context.Context, d *effectDocument,
 				return e
 			}
 			next.host, next.useOwnerStep = cloneWeatherHost(saved.host), saved.useOwnerStep
-			next.mapHandles, next.mapSaved = nil, nil
+			next.mapHandles, next.mapSaved, next.mapEntries = nil, nil, nil
 		}
 		commit(created, retired)
 		ok = true

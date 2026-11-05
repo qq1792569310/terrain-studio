@@ -249,6 +249,7 @@ func terrainPreparedResident(p *sceneimport.Prepared, controllerAccounting ...bo
 		{uint64(cap(p.Scene.Terrain.GroundTiles)), 4},
 		{uint64(cap(p.Scene.Objects)), uint64(unsafe.Sizeof(render.Object{}))},
 		{uint64(cap(p.UnitItemObjects)), uint64(unsafe.Sizeof(render.Object{}))},
+		{uint64(cap(p.MapWeather)), uint64(unsafe.Sizeof(sceneimport.MapWeather{}))},
 		{uint64(len(p.Placements)), 2 * (uint64(unsafe.Sizeof(editdoc.Handle{})) + uint64(unsafe.Sizeof(editdoc.Placement{})) + 64)},
 		{1, p.Cliffs.SurfaceIndexBytes},
 	}
@@ -830,7 +831,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "special.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {
