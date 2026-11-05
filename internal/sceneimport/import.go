@@ -477,6 +477,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err = i.prepareEnvironment(p, t.MainTileset); err != nil {
 		return nil, err
 	}
+	// 本文档显式烘焙过SHD时，接收基底取当前作者正文；来源登记仍是原包成员（R100）。
+	if shd, ok := doc.BakedShadow(); ok {
+		p.Scene.Shade.SavedSHD, p.Scene.Shade.SavedPresent = shd, true
+	}
 	// R85b：天空依赖已定的DNC日时节律；失败只记Unsupported，不阻断开图。
 	i.prepareSky(p)
 	if err = i.prepareWaterAndShore(p, progress); err != nil {

@@ -576,6 +576,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	if e = shadow.planTerrainMarker(s.shade, s.terrain, delta.TerrainPlan); e != nil {
 		return e
 	}
+	if e = shadow.planSaved(s.shade, delta.SavedShadow, s.terrain.columns); e != nil {
+		return e
+	}
 	groundSet, cliffSet, blightSet := map[int]bool{}, map[int]bool{}, map[int]bool{}
 	for _, i := range append(append([]cliff.ChunkID(nil), sp.Rebuilt...), sp.CacheCreated...) {
 		groundSet[int(i)] = true

@@ -653,6 +653,9 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 	if err != nil {
 		return err
 	}
+	if err = shadow.planSaved(s.shade, delta.SavedShadow, s.terrain.columns); err != nil {
+		return err
+	}
 	chunks := make([]terrainChunk, len(terrain.chunks))
 	nextTerrain := *s.terrain
 	nextTerrain.state, nextTerrain.native = derived.Next, afterNative

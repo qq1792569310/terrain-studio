@@ -355,6 +355,8 @@ type ChangeSet struct {
 	Units           []UnitChange
 	Pathing         []PathingChange
 	Terrain         *TerrainPlan `json:"-"`
+	// 显式影子烘焙及其Undo/Redo的SHD像素净变化（R100）。
+	Shadow []ShadowCell `json:",omitempty"`
 }
 
 type TerrainSeed struct {

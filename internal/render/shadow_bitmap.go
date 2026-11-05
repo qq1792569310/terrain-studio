@@ -239,8 +239,21 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 	if cp.markerBasis.present {
 		mask = 1
 	}
+	// 冷基础取当前作者SHD；未接纳tail里的显式烘焙之前，checkpoint应持各像素首次净变化的前态。
+	pre := map[int]byte{}
+	for _, delta := range input.PendingShadowChanges {
+		for _, c := range delta.SavedShadow {
+			if _, ok := pre[int(c.Index)]; !ok {
+				pre[int(c.Index)] = savedBit(c.Before)
+			}
+		}
+	}
 	for at, value := range cp.Runtime {
-		if value&mask != s.shade.runtime[at]&mask {
+		base := s.shade.runtime[at]
+		if b, ok := pre[at]; ok {
+			base = base&^1 | b
+		}
+		if value&mask != base&mask {
 			return fmt.Errorf("%w：影子checkpoint的SavedSHD/boundary基底改变", ErrConflict)
 		}
 		n := int((value>>1)&7) + int(value&1)
@@ -325,6 +338,9 @@ func (s *sceneData) restoreFixedShadow(input InitialScene) error {
 			return err
 		}
 		if err = patch.planTerrainMarker(s.shade, work.terrain, delta.TerrainPlan); err != nil {
+			return err
+		}
+		if err = patch.planSaved(s.shade, delta.SavedShadow, s.terrain.columns); err != nil {
 			return err
 		}
 		for at, value := range patch.runtime {

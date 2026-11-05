@@ -24,6 +24,7 @@ type historyEntry struct {
 	terrainSource  TerrainHistorySource
 	global         bool
 	palette        *terrainPaletteHistory
+	shadow         []ShadowCell
 }
 
 const nativeHistoryRecordBytes = int64(unsafe.Sizeof(water.NativePointWrite{}))
@@ -641,6 +642,9 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	metadata.install()
 	if metadata != nil {
 		result.MetadataChanges, result.Units = metadata.mask, unitChanges(metadata)
+	}
+	if len(entry.shadow) != 0 {
+		result.Shadow = d.setShadowCells(entry.shadow, redo)
 	}
 	for _, change := range result.Points {
 		d.setPoint(change)

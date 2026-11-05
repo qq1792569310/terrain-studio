@@ -356,8 +356,16 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	case len(r.CameraScripts) == 0:
 		r.ScriptNote = strings.Join(found, "、") + "的SetCameraBounds已与新镜头边界一致，脚本未改"
 	}
-	// SHD按4×格分辨率平移：新区域无阴影，移出新图的删除。
-	if raw, err := d.ReadOriginalMember("war3map.shd"); err == nil {
+	// SHD按4×格分辨率平移当前作者内容（显式烘焙后取烘焙结果）：新区域无阴影，移出新图的删除。
+	original, err := d.ReadOriginalMember("war3map.shd")
+	baseSHD, baked := data.writes["war3map.shd"]
+	if baked && errors.Is(err, ErrMemberNotFound) {
+		original, err = make([]byte, len(baseSHD)), nil
+	}
+	if !baked {
+		baseSHD = original
+	}
+	if err == nil {
 		ow, oh, nw, nh := int(before.Tiles[0])*4, int(before.Tiles[1])*4, int(next.Width-1)*4, int(next.Height-1)*4
 		shd := make([]byte, nw*nh)
 		dx, dy := int(e.Left)*4, int(e.Bottom)*4
@@ -365,10 +373,10 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 			x := max(0, dx)
 			end := min(nw, ow+dx)
 			if x < end {
-				copy(shd[y*nw+x:y*nw+end], raw[(y-dy)*ow+x-dx:])
+				copy(shd[y*nw+x:y*nw+end], baseSHD[(y-dy)*ow+x-dx:])
 			}
 		}
-		final["war3map.shd"], source["war3map.shd"] = shd, raw
+		final["war3map.shd"], source["war3map.shd"] = shd, original
 	} else if !errors.Is(err, ErrMemberNotFound) {
 		return nil, r, err
 	}

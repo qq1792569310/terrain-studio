@@ -661,6 +661,8 @@ type ChangeSet struct {
 	NativePoints      *editdoc.NativePointDelta `json:"-"`
 	terrainBinding    *TerrainPlanBinding
 	TerrainMaterials  *editdoc.TerrainPaletteDelta `json:"-"`
+	// 显式影子烘焙及其Undo/Redo对SavedSHD的像素净变化（R100）。
+	SavedShadow []editdoc.ShadowCell `json:"-"`
 }
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。

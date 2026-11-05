@@ -9,8 +9,8 @@ import (
 )
 
 func TestR24HistoryStorageIndependentCapAliasAndOverflowReference(t *testing.T) {
-	// amd64：三指针24B（metadata、composite、special）、native切片24B、waterOrigin及对齐8B、五切片120B、cost8B、uint8来源及对齐8B、palette指针8B，共200B。
-	if unsafe.Sizeof(uintptr(0)) == 8 && (unsafe.Sizeof(historyEntry{}) != 200 || unsafe.Sizeof(Handle{}) != 8 || unsafe.Sizeof(PlacementEvent{}) != 12) {
+	// amd64：三指针24B（metadata、composite、special）、native切片24B、waterOrigin及对齐8B、五切片120B、cost8B、uint8来源及对齐8B、palette指针8B、shadow切片24B，共224B。
+	if unsafe.Sizeof(uintptr(0)) == 8 && (unsafe.Sizeof(historyEntry{}) != 224 || unsafe.Sizeof(Handle{}) != 8 || unsafe.Sizeof(PlacementEvent{}) != 12) {
 		t.Fatal("64位独立DOO清单的字段对齐合同改变")
 	}
 	points := make([]TerrainPointChange, 2, 9)

@@ -832,7 +832,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "terrain.palette" || action == "terrain.global" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "terrain.palette" || action == "terrain.global" || action == "shadow.bake" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {
@@ -1016,6 +1016,14 @@ func updatePreparedMirror(p *sceneimport.Prepared, d editdoc.ChangeSet) {
 	}
 	for _, v := range d.Updated {
 		p.Placements[v.After.Handle] = v.After
+	}
+	if len(d.Shadow) != 0 {
+		shd := make([]byte, int(p.Scene.Terrain.Width-1)*int(p.Scene.Terrain.Height-1)*16)
+		copy(shd, p.Scene.Shade.SavedSHD)
+		for _, c := range d.Shadow {
+			shd[c.Index] = c.After
+		}
+		p.Scene.Shade.SavedSHD, p.Scene.Shade.SavedPresent = shd, true
 	}
 }
 

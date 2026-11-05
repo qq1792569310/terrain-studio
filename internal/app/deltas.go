@@ -117,7 +117,7 @@ func deltaSize(d editdoc.ChangeSet) int {
 	if d.MetadataChanges != 0 {
 		metadata = 1
 	}
-	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + len(d.Units) + metadata
+	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + len(d.Units) + len(d.Shadow) + metadata
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Terrain = nil
@@ -130,6 +130,7 @@ func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Pathing = append([]editdoc.PathingChange(nil), d.Pathing...)
 	d.PlacementEvents = append([]editdoc.PlacementEvent(nil), d.PlacementEvents...)
 	d.Units = append([]editdoc.UnitChange(nil), d.Units...)
+	d.Shadow = append([]editdoc.ShadowCell(nil), d.Shadow...)
 	return d
 }
 func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision uint64) (render.ChangeSet, error) {
@@ -289,6 +290,7 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 	if err := appendUnitItemEdits(p, d, &out); err != nil {
 		return out, err
 	}
+	out.SavedShadow = d.Shadow
 	return out, nil
 }
 

@@ -177,7 +177,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "terrain.palette", "terrain.global", "shadow.bake", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -215,6 +215,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneTerrainGlobalCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneShadowBakeCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneMapResizeCommand(&cmd); err != nil {
@@ -427,6 +430,7 @@ func (c *Controller) worker() {
 			meta := editdoc.Meta{CommandID: item.command.ID, ExpectedRevision: item.command.ExpectedRevision}
 			var brush *editdoc.BrushReceipt
 			var global *editdoc.TerrainGlobalReceipt
+			var bake *editdoc.ShadowBakeReceipt
 			reserved := false
 			if renderWritingAction(item.command.Action) {
 				if err = c.reserveRenderSlot(item.ctx, state.DocID, item.generation); err != nil {
@@ -448,7 +452,7 @@ func (c *Controller) worker() {
 				if err != nil {
 					break
 				}
-				delta, brush, global = editdoc.ChangeSet{}, nil, nil
+				delta, brush, global, bake = editdoc.ChangeSet{}, nil, nil, nil
 				var prefixCredit *terrainWorkspaceCredit
 				scope, prepareErr := c.beginHistoryAttempt(item, doc, prepared)
 				if prepareErr != nil {
@@ -491,6 +495,10 @@ func (c *Controller) worker() {
 							var v editdoc.TerrainGlobalReceipt
 							delta, v, err = doc.ApplyTerrainGlobal(meta, *item.command.TerrainGlobal, gate)
 							global = &v
+						case "shadow.bake":
+							var v editdoc.ShadowBakeReceipt
+							delta, v, err = doc.ApplyShadowBake(meta, shadowCasters(prepared))
+							bake = &v
 						case "undo":
 							delta, err = doc.Undo(meta)
 						case "redo":
@@ -607,6 +615,7 @@ func (c *Controller) worker() {
 					j.Brush = &b
 				}
 				j.TerrainGlobal = global
+				j.ShadowBake = bake
 				if !terrainNeedsRender(delta) {
 					j.Status = "completed"
 					j.CompletedUTC = time.Now().UTC()
