@@ -42,11 +42,17 @@ func seamPair(a, b *slotState) error {
 						if slot == a && n == nodeIndex && v == vi {
 							continue
 						}
-						dx, dy, dz := sub(n32(p[0]), n32(q[0])), sub(n32(p[1]), n32(q[1])), sub(n32(p[2]), n32(q[2]))
-						d := add(add(mul(dz, dz), mul(dy, dy)), mul(dx, dx))
-						if d.Cmp(ni64Four()) <= 0 {
-							refs = append(refs, &other.Normal[v])
+						// float64预筛：输入是精确float32，平方和相对误差约1e-15；只有贴近阈值4时才走原高精度比较，结果相同。
+						fx, fy, fz := float64(p[0])-float64(q[0]), float64(p[1])-float64(q[1]), float64(p[2])-float64(q[2])
+						if f := fz*fz + fy*fy + fx*fx; f > 4+1e-9 {
+							continue
+						} else if f >= 4-1e-9 {
+							dx, dy, dz := sub(n32(p[0]), n32(q[0])), sub(n32(p[1]), n32(q[1])), sub(n32(p[2]), n32(q[2]))
+							if add(add(mul(dz, dz), mul(dy, dy)), mul(dx, dx)).Cmp(ni64Four()) > 0 {
+								continue
+							}
 						}
+						refs = append(refs, &other.Normal[v])
 					}
 				}
 			}
