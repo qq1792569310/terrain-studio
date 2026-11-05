@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/mpq"
@@ -681,69 +680,5 @@ func TestR12NoiseScheduledCheckpointTailAndRetry(t *testing.T) {
 	r12CheckDerived(t, other, R12TestExpectedBody(true))
 	if other.Status().AppliedRevision != d.State().Revision || !other.TerrainScopeReady() {
 		t.Fatal("同Doc恢复没有覆盖当前Noise作者")
-	}
-}
-
-// 原CreateGeometry入参复制后仍交给真实owner，返回Ref必须实际进入Draw。
-// 这里只验普通干陆顶点，不能把未绘制prototype目录当原生cliff像素证明。
-func R12TestWatchGeometry(t *testing.T, r *Renderer) func(rendering.SceneFramePacket, bool) {
-	t.Helper()
-	o := &r11GeometryOwner{resourceOwner: r.resources, records: map[rendering.SceneResourceRef]fakeGeometry{}}
-	r.resources = o
-	return func(packet rendering.SceneFramePacket, after bool) {
-		t.Helper()
-		body := R12TestExpectedBody(after)
-		points := make([][7]byte, 289)
-		for i := range points {
-			copy(points[i][:], body[i*7:])
-		}
-		seen := map[rendering.SceneResourceRef]bool{}
-		for _, pass := range packet.Passes {
-			for _, packed := range pass.Runs {
-				// R86起地表族网格拼进共享页，capture后run是页Ref；按登记虚Ref核正文。
-				run := R86TestLogicalRun(t, r, packed)
-				g, ok := o.records[run.Geometry]
-				if !ok || !packed.Geometry.Valid() || packed.Geometry.Epoch == packedEpoch {
-					t.Fatal("Draw没有实际登记几何Ref", packed.Geometry)
-				}
-				seen[run.Geometry] = true
-				for _, at := range g.indices {
-					if int(at) >= len(g.vertices) {
-						t.Fatal("Draw索引越界")
-					}
-				}
-				for _, v := range g.vertices {
-					x, y := int(math.Round(float64(v.Position[0]+1024)/128)), int(math.Round(float64(v.Position[2]+1024)/128))
-					if x < 0 || x > 16 || y < 0 || y > 16 {
-						t.Fatal("本门出现普通干陆以外顶点", v.Position)
-					}
-					z := float32(binary.LittleEndian.Uint16(points[y*17+x][:2])&16383)*.25 - 2048
-					n := reference571CE0(points, 17, 17, x, y)
-					if v.Position != ([3]float32{float32(-1024 + x*128), z, float32(-1024 + y*128)}) {
-						t.Fatal("真实GPU几何位置不等独立Noise7B", v.Position, x, y, z)
-					}
-					for a := range n {
-						if math.Float32bits(v.Normal[a]) != math.Float32bits(n[a]) {
-							t.Fatal("真实GPU几何normal不等原独立核", x, y, a, v.Normal, n)
-						}
-					}
-				}
-			}
-		}
-		if len(seen) == 0 {
-			t.Fatal("实际packet没有普通地表Draw")
-		}
-		if packet.Identity.Revision != r.Status().AppliedRevision {
-			t.Fatal("冻结包不是当前已接纳作者")
-		}
-	}
-}
-
-// 保留一次显式scope未完成探针，不能用旧可绘帧替代新作者维护。
-func R12TestPendingPacket(t *testing.T, r *Renderer) {
-	t.Helper()
-	p, e := r.CaptureSceneFrame(engine.RenderFrame{Width: 256, Height: 256})
-	if e != nil || len(p) != 0 {
-		t.Fatal("Noise待维护阶段产生了可绘packet", e, len(p))
 	}
 }

@@ -125,8 +125,14 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 			input := r37HostSeek(t, owner, tick, doc, clock, object, 16777217)
 			r37HostActualDomains(t, doc, input)
 			if kind == "pre2" {
-				if len(doc.scalarObjects) != 0 || input.PRE2 == nil || input.PRE2.EmitterCount() != 1 {
-					t.Fatal("纯PRE2为节点域创建了标量或漏实际消费者")
+				// R46起Game节点域对象都进共同姿态目录；纯PRE2只登记姿态，不得带标量定义、状态或结果。
+				for _, state := range doc.scalarObjects {
+					if state.fullKey != (mdx.ClassicDefinitionKey{}) || state.state != nil || state.result != nil {
+						t.Fatal("纯PRE2为节点域创建了标量")
+					}
+				}
+				if input.PRE2 == nil || input.PRE2.EmitterCount() != 1 {
+					t.Fatal("纯PRE2漏实际消费者")
 				}
 				continue
 			}
@@ -172,7 +178,14 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		model := pDoc.objects[object.ID]
 		asset := pDoc.assets[model.asset]
 		random := r8AppPeek(t, pOwner.random)
-		if err := publishEffectModel(pOwner.system, &model, asset, mdx.ClassicTime{Sequence: -1, GlobalElapsedMS: 900}, r13EffectView(t).NativeCamera, true); err != nil || r8AppPeek(t, pOwner.random) != random {
+		// 同产品帧路径：PRE2发布前先以同一时间与相机求共同姿态。
+		minusOne, camera := mdx.ClassicTime{Sequence: -1, GlobalElapsedMS: 900}, r13EffectView(t).NativeCamera
+		var err error
+		model.nodeState, model.nodeResult, err = prepareNodePose(gameNodeDefinition(asset), nil, mdx.NodePosePrepareInput{Key: mdx.RibbonModelKey{DocID: pDoc.docID, ModelInstanceID: uint64(object.ID.Slot) + 1, Generation: uint64(object.ID.Generation)}, Ordinary: true, NodeDomain: asset.NodeDomain, Time: minusOne, InstanceWorld: model.world, Camera: camera})
+		if err != nil {
+			t.Fatal("旧PRE2 -1组合的共同姿态被新增SEQ要求拒绝", err)
+		}
+		if err = publishEffectModel(pOwner.system, &model, asset, minusOne, camera, true); err != nil || r8AppPeek(t, pOwner.random) != random {
 			t.Fatal("旧PRE2 -1组合被新增SEQ要求或随机拒绝", err)
 		}
 	})

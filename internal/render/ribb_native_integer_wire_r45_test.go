@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,7 +15,6 @@ import (
 	"unsafe"
 
 	"kaijuengine.com/rendering"
-	"kaijuengine.com/rendering/gpu_enums"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -114,60 +112,6 @@ type R45NativeFixture struct {
 	Policy        string
 	Cases         []R45NativeCase
 	GPU           R45NativeGPUFixture
-}
-
-// 只旁录实际FW创建请求及其成功返回的资源，不改写转发的正文。
-type R45TextureCreation struct {
-	Name    string
-	Ref     rendering.SceneResourceRef
-	Levels  []rendering.TextureMipRGBA
-	Sampler rendering.TextureSamplerOptions
-}
-
-type R45TextureObserver struct {
-	resourceOwner
-	name  string
-	calls []R45TextureCreation
-}
-
-func (o *R45TextureObserver) CreateTexture(name string, levels []rendering.TextureMipRGBA, sampler rendering.TextureSamplerOptions) (rendering.SceneResourceRef, error) {
-	var captured []rendering.TextureMipRGBA
-	if name == o.name {
-		captured = make([]rendering.TextureMipRGBA, len(levels))
-		for i, level := range levels {
-			captured[i] = level
-			captured[i].Pixels = append([]byte(nil), level.Pixels...)
-		}
-	}
-	ref, err := o.resourceOwner.CreateTexture(name, levels, sampler)
-	if err == nil && name == o.name {
-		o.calls = append(o.calls, R45TextureCreation{Name: name, Ref: ref, Levels: captured, Sampler: sampler})
-	}
-	return ref, err
-}
-
-func (o *R45TextureObserver) Capabilities() rendering.SceneDeviceCapabilities {
-	if c, ok := o.resourceOwner.(interface {
-		Capabilities() rendering.SceneDeviceCapabilities
-	}); ok {
-		return c.Capabilities()
-	}
-	return rendering.SceneDeviceCapabilities{}
-}
-
-func R45TestObserveTexture(r *Renderer) *R45TextureObserver {
-	o := &R45TextureObserver{resourceOwner: r.resources, name: fmt.Sprintf("v3/texture/%x", AssetKey{200})}
-	r.resources = o
-	R42TestObserve(r)
-	return o
-}
-
-func (o *R45TextureObserver) AtlasRequest(t testing.TB) R45TextureCreation {
-	t.Helper()
-	if o == nil || len(o.calls) != 1 || !o.calls[0].Ref.Valid() {
-		t.Fatal("R45实际FW图集创建请求不是唯一有效", o)
-	}
-	return o.calls[0]
 }
 
 func R45TestReadFixture(t testing.TB, path string) R45NativeFixture {
@@ -375,41 +319,6 @@ func r45CheckDraw(t testing.TB, d R42VisibilityDrawFact, o R45NativeObject, pose
 	for j, want := range o.ExpectedPushWords {
 		if binary.LittleEndian.Uint32(d.Push[0][j*4:]) != want {
 			t.Fatal("R45每run 32B push不同", o.ID, j)
-		}
-	}
-}
-
-// Prefix是按真实模型目录重组的排后行；真实输入目录另行核对。
-func R45TestCheckPacket(t testing.TB, g R45NativeGPUFixture, f R44TextureSlotPacketFact, rt *R42VisibilityRuntime) {
-	t.Helper()
-	w := g.Expected
-	if rt.PrototypeCount != g.PrototypeCount || rt.PRE2 != nil || f.Queue20 != w.Queue20 || len(f.Sorted) != w.Queue24 || f.TotalRuns != w.TotalRuns || f.ModelStorageBytes != uint64(w.ModelStorageBytes) || len(f.Draws) != 2 || len(f.Pipelines) != 2 || len(f.MaterialDescriptors) != 2 || len(f.TextureTokens) != 2 || len(f.TextureSlotDomains) != 2 || len(f.ScalarDomains) != 2 || f.Stats.Collected != 2 || f.Stats.Accepted != 2 || f.Stats.NonEmptyStrips != uint64(w.RibbonRuns) || f.Stats.LayerRuns != uint64(w.RibbonRuns) || f.Stats.Vertices != uint64(w.VertexCount) || f.Stats.WordIndices != uint64(w.WORDCount) || f.NondegenerateTriangles != 4 || f.DegenerateTriangles != 4 {
-		t.Fatal("R45双源实际packet规模或原型不同", f.Stats)
-	}
-	if !reflect.DeepEqual(f.Prefix, w.FullRows) || !reflect.DeepEqual(f.Sorted, w.FullRows) || len(f.ModelDirectory) != 2 || len(f.OrdinaryInputDirectory) != 2 || !f.TextureImage.Valid() || f.TextureTokens[0] == 0 || f.TextureTokens[0] != f.TextureTokens[1] {
-		t.Fatal("R45实际输入目录、排序行或图集身份不同")
-	}
-	if w.PushBytes != 64 || w.GroundRuns != 4 || w.TotalRuns != 6 || w.PushWordsEach != ([8]uint32{0xffffffff, 256, 13, 1, 1, 0, 0, 0}) || !reflect.DeepEqual(w.IndicesEach, []uint16{0, 1, 2, 3, 4, 5}) {
-		t.Fatal("R45事前WORD/push/地表预算不同")
-	}
-	for i, o := range g.Objects {
-		a := rt.Assets[o.ModelInstanceID]
-		id := R42VisibilityInputModel{ID: o.ID, Model: o.ModelInstanceID, Generation: o.Generation, Asset: a.Key, Source: a.SourceKey, EmitterFirst: uint32(i), EmitterCount: 1}
-		if w.InputOrder[i] != o.ID || w.SortedOrder[i] != f.Sorted[i].ID || f.ModelDirectory[i] != id || f.OrdinaryInputDirectory[i] != id || f.Draws[i].Source != a.SourceKey || f.Draws[i].Emitter.DefinitionKey != a.Ribbon.Info().Key || f.Draws[i].Domain != mdx.RIBBVisibilityGame || f.ScalarDomains[i] != mdx.RIBBScalarGame || f.TextureSlotDomains[i] != mdx.RIBBTextureSlotGame || o.ExpectedPushWords != w.PushWordsEach {
-			t.Fatal("R45实际源、原目录或Game执行域不同", o.ID)
-		}
-		r45CheckDraw(t, f.Draws[i], o, 2)
-		p := f.Pipelines[i]
-		if len(p.Pipeline.ColorBlendAttachments) != 1 || p.PushBytes != 32 || !p.Pipeline.DepthStencil.DepthWriteEnable || p.Pipeline.DepthStencil.DepthCompareOp != gpu_enums.CompareOpLessOrEqual || p.Pipeline.Rasterization.CullMode != gpu_enums.CullModeNone {
-			t.Fatal("R45实际深度、剔除或push管线不同", o.ID)
-		}
-		b := p.Pipeline.ColorBlendAttachments[0]
-		if b.BlendEnable || b.SrcColorBlendFactor != gpu_enums.BlendFactorOne || b.DstColorBlendFactor != gpu_enums.BlendFactorZero || b.SrcAlphaBlendFactor != gpu_enums.BlendFactorOne || b.DstAlphaBlendFactor != gpu_enums.BlendFactorZero || b.ColorBlendOp != gpu_enums.BlendOpAdd || b.AlphaBlendOp != gpu_enums.BlendOpAdd || b.ColorWriteMask != gpu_enums.ColorComponentRBit|gpu_enums.ColorComponentGBit|gpu_enums.ColorComponentBBit|gpu_enums.ColorComponentABit {
-			t.Fatal("R45实际opaque材质管线不同", o.ID)
-		}
-		d := f.MaterialDescriptors[i]
-		if len(d) != 24 || binary.LittleEndian.Uint32(d[0:]) != 18 || binary.LittleEndian.Uint32(d[4:]) != 1 || binary.LittleEndian.Uint32(d[8:]) != 0 || binary.LittleEndian.Uint32(d[12:]) != f.TextureTokens[i] || binary.LittleEndian.Uint32(d[16:]) != 0 || binary.LittleEndian.Uint32(d[20:]) != 0 {
-			t.Fatal("R45实际图集描述符不同", o.ID)
 		}
 	}
 }
