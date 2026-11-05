@@ -1,6 +1,7 @@
 package sceneimport
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -46,9 +47,8 @@ func r79bSceneFiles() resourceMap {
 	return files
 }
 
-// SPN子模型自身EVTS展开一层：第1层子绑定UBR与再一层SPN，第2层孙具名不注册；
-// 同路径顶层请求与SPN子请求分缓存、分逻辑来源，合并目录无"同来源不同内容"。
-func TestR79bSceneImportSpawnChildEventsOneLevel(t *testing.T) {
+// 非循环SPN树完整绑定到孙层UBR，同路径同域的顶层请求共享完整资产与来源。
+func TestSceneImportSpawnEventTree(t *testing.T) {
 	i, _ := r3Importer(r79bSceneFiles())
 	parent, err := i.model(&Profile{Path: `R79b\Parent.mdl`})
 	if err != nil {
@@ -70,23 +70,24 @@ func TestR79bSceneImportSpawnChildEventsOneLevel(t *testing.T) {
 	}
 	deep := kid.EventResources[1]
 	grand, ok := i.models[modelIdentity{deep.Asset, deep.SourceKey}]
-	if !ok || grand.PRE2 == nil || grand.Events == nil || len(grand.EventResources) != 0 {
-		t.Fatal("第2层SPN孙应登记且不带事件资源", ok, grand.EventResources)
+	if !ok || grand.PRE2 == nil || grand.Events == nil || len(grand.EventResources) != 1 {
+		t.Fatal("第2层SPN孙未完整登记自身事件资源", ok, grand.EventResources)
 	}
-	named := false
-	for _, f := range grand.Unsupported {
-		named = named || f.Feature == eventResourceFeature && strings.Contains(f.Detail, "UBRLUBR1") && strings.Contains(f.Detail, "第2层SPN子模型自身事件不注册")
+	if ubr := grand.EventResources[0]; ubr.SourceOrdinal != 0 || ubr.Kind != mdx.EventUberSplat || ubr.Uber.Scale != 190 || i.textures[ubr.Texture].Key != ubr.Texture {
+		t.Fatal("最末孙层UBR源、参数或纹理未绑定", ubr)
 	}
-	if !named {
-		t.Fatal("第2层SPN孙的可视事件未具名", grand.Unsupported)
+	for _, asset := range []render.ModelAsset{parent, kid, grand} {
+		if len(asset.Unsupported) != 0 {
+			t.Fatal("合法非循环事件树不应留下缺失项", asset.Unsupported)
+		}
 	}
-	// 同路径同Game域的顶层请求：自身事件照常展开（其SPN孙落第1层而绑定UBR），与第1层子分开缓存与来源。
+	// 使用与SPN行相同的请求、域和纹理声明，顶层复用子层完整内容及来源。
 	top, _, err := i.modelRequestDomain(&Profile{Path: "R79b/Kid.mdl", DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}}, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 	if err != nil {
 		t.Fatal("顶层同路径请求未到断言", err)
 	}
-	if top.SourceKey == kid.SourceKey || top.Key == kid.Key || len(top.EventResources) != 2 {
-		t.Fatal("顶层与SPN子请求共用了缓存或逻辑来源", len(top.EventResources))
+	if !reflect.DeepEqual(top, kid) {
+		t.Fatal("顶层与SPN子请求未共用完整资产及逻辑来源", top.Key, kid.Key, top.SourceKey, kid.SourceKey)
 	}
 	// 顶层模型由prepare登记（import.go），此处同样登记父与顶层子。
 	i.registerModel(parent)
@@ -98,7 +99,29 @@ func TestR79bSceneImportSpawnChildEventsOneLevel(t *testing.T) {
 		}
 		contents[id.Source] = id.Asset
 	}
-	if len(contents) != 5 {
-		t.Fatal("目录应含父、第1层子、第2层孙、顶层子及其第1层孙", len(contents))
+	if len(contents) != 3 || len(i.modelOrder) != 3 {
+		t.Fatal("目录应只含父、子、孙三份完整来源", len(contents), len(i.modelOrder))
 	}
+	t.Run("真实循环边具名且保留后续有效兄弟", func(t *testing.T) {
+		files := r79bSceneFiles()
+		files[`r79b\kid.mdl`] = []byte(strings.Replace(r79bSceneKid, `EventObject "UBRLUBR1" { ObjectId 1, EventTrack 1 { 0, } }
+EventObject "SPNXGRD1" { ObjectId 2, EventTrack 1 { 200, } }`, `EventObject "SPNXKID1" { ObjectId 1, EventTrack 1 { 0, } }
+EventObject "UBRLUBR1" { ObjectId 2, EventTrack 1 { 200, } }`, 1))
+		i, _ := r3Importer(files)
+		parent, err := i.model(&Profile{Path: `R79b\Parent.mdl`})
+		if err != nil || len(parent.EventResources) != 1 {
+			t.Fatal("循环子边不应取消合法父绑定", err, parent.EventResources)
+		}
+		spawn := parent.EventResources[0]
+		kid, ok := i.models[modelIdentity{spawn.Asset, spawn.SourceKey}]
+		if !ok || len(kid.EventResources) != 1 || kid.EventResources[0].SourceOrdinal != 1 || kid.EventResources[0].Kind != mdx.EventUberSplat || kid.EventResources[0].Uber.Scale != 190 {
+			t.Fatal("切循环边后丢失后续有效UBR兄弟", ok, kid.EventResources)
+		}
+		if len(kid.Unsupported) != 1 || kid.Unsupported[0].Feature != eventResourceFeature || !strings.Contains(kid.Unsupported[0].Detail, "SPNXKID1") || !strings.Contains(kid.Unsupported[0].Detail, "事件资源循环") || !strings.Contains(kid.Unsupported[0].Detail, `r79b\kid.mdl`) {
+			t.Fatal("真实循环边未具名", kid.Unsupported)
+		}
+		if len(i.attachmentLoadStack) != 0 {
+			t.Fatal("完成后实际加载栈未退出", i.attachmentLoadStack)
+		}
+	})
 }

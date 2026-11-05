@@ -222,7 +222,7 @@ func (f *eventFrame) prepareEvents(states map[render.ObjectID]scalarObjectState,
 			return err
 		}
 	}
-	// 原SPN根先按出生序callback，再续实际pose的SPN附件DFS。新源仍受原depth1/32出生上限。
+	// SPN根先按出生序callback，再续实际pose的SPN附件DFS；同帧新增子孙继续入列，沿用32出生／128存活上限。
 	spawnIndex, attachmentIndex := 0, 0
 	for spawnIndex < len(f.state.spawns) || f.attachments != nil && attachmentIndex < len(f.attachments.prepared) {
 		for spawnIndex < len(f.state.spawns) {

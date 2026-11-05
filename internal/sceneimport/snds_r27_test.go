@@ -178,8 +178,11 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 		if err != nil || good.Definition == nil || !good.Definition.Info().Dependencies.Sounds || !strings.EqualFold(goodProfile.Path, "models/good0.mdx") {
 			t.Fatal("失败后合法SNDS模型未准备或丢失实际源：", goodProfile, err)
 		}
-		if len(good.Unsupported) == 0 || !strings.Contains(good.Unsupported[0].Detail, "声音=true") {
-			t.Fatal("合法SNDS的未实现声音消费者诊断丢失：", good.Unsupported)
+		if len(good.Unsupported) != 1 || good.Unsupported[0].Feature != modelSoundFeature || !strings.Contains(good.Unsupported[0].Detail, "声音=true") || !strings.Contains(good.Unsupported[0].Detail, "不播放") || i.modelConsumer[modelConsumerKey(goodProfile)] != "" {
+			t.Fatal("合法SNDS的非视觉诊断丢失或误阻模型消费者资格：", good.Unsupported)
+		}
+		if !attachmentOnlyUnsupported(good) {
+			t.Fatal("非视觉声音诊断误阻已有附件／岸浪资格")
 		}
 	})
 
@@ -209,8 +212,19 @@ func TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback(t *testing.T) {
 		if bad.TypeID != badID || badReady || bad.Ready || !strings.Contains(bad.Error, "SNDS") || !strings.Contains(strings.ToLower(bad.Error), "bad0.mdx") {
 			t.Fatal("坏profile未保已选源及SNDS错误：", bad)
 		}
-		if !goodReady || !good.Ready || good.Editable || good.ConsumerReason == "" || good.Error != "" || good.Asset == (render.AssetKey{}) || good.ModelSourceKey == (render.LogicalSourceKey{}) || !strings.EqualFold(good.Path, "models/good0.mdx") {
-			t.Fatal("合法SNDS主网格资格或声音消费者诊断错误：", good)
+		if !goodReady || !good.Ready || !good.Editable || good.ConsumerReason != "" || good.Error != "" || good.Asset == (render.AssetKey{}) || good.ModelSourceKey == (render.LogicalSourceKey{}) || !strings.EqualFold(good.Path, "models/good0.mdx") {
+			t.Fatal("合法SNDS主网格应Ready且可编辑：", good)
+		}
+		named := false
+		for _, model := range prepared.Scene.Models {
+			if model.Key == good.Asset && model.SourceKey == good.ModelSourceKey {
+				for _, feature := range model.Unsupported {
+					named = named || feature.Feature == modelSoundFeature && strings.Contains(feature.Detail, "声音=true") && strings.Contains(feature.Detail, "不播放")
+				}
+			}
+		}
+		if !named {
+			t.Fatal("可编辑合法模型丢失声音未播放诊断")
 		}
 		if len(prepared.Scene.Environment.Terrain.Directional) != 1 || len(prepared.Scene.Environment.Unit.Directional) != 1 {
 			t.Fatal("合法SNDS的一灯DNC未实际到达两环境槽")

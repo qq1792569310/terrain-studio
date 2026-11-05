@@ -19,6 +19,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
+const modelSoundFeature = "模型声音未播放"
+
 type modelIdentity struct {
 	Asset  render.AssetKey
 	Source render.LogicalSourceKey
@@ -238,13 +240,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	// 已读源的真实身份入缓存键；同路径新正文不得复用旧定义掩盖坏值。
 	source := i.source(actual)
 	legacyCacheKey := fmt.Sprintf("%s|request=%s|source=%q/%s/%d|format=%d", consumerKey, normalizedResource(request), source.Source, source.SHA256, source.Bytes, format)
-	// R79b：SPN子模型的事件资源随嵌套层数不同（第1层展开自身EVTS，更深不展开），
-	// 层数进缓存键与逻辑来源，免得同路径不同内容冒同一来源；顶层键逐字不变。
-	eventDepth := ""
-	if i.eventDepth != 0 {
-		eventDepth = fmt.Sprintf("|event-depth-%d", min(i.eventDepth, eventSpawnExpandDepth+1))
-	}
-	canonicalCacheKey := legacyCacheKey + eventDepth
+	canonicalCacheKey := legacyCacheKey
 	if gameSource && compileQuote.NativeKRTX8Layout {
 		// 只有真实RIBB属性可能按两种stride解释时才分开纯效果正文。
 		canonicalCacheKey += "|ribb-krtx-native8-v1"
@@ -450,7 +446,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if profile.teamColorKnown {
 		declaration += fmt.Sprintf("/team-color=%d", profile.teamColor)
 	}
-	declaration += eventDepth
 	result.SourceKey = i.logicalSource("classic-model", request, actual, declaration)
 	if definition != nil && domain == mdx.ClassicMaterialGameD3D9 {
 		result.SourceKey = render.GameClassicMaterialSourceKey(result.SourceKey)
@@ -515,15 +510,18 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	}
 	d := dependencies
 	// R80／R79／R84：Game聚合已编LITE、PREM或EVTS时对应项有实际消费者；Legacy入口仍无。
-	// 事件只指无消费者的可视EVTS；SND并入声音列，MRF/MRD等其它类单列。
+	// 事件只指无消费者的可视EVTS；MRF/MRD等其它类单列，声音另记非视觉诊断。
 	localLights := d.LocalLights && lights == nil
 	visualEvents, otherEvents, sounds := d.Events && events == nil, uint32(0), d.Sounds
 	if events != nil {
 		info := events.Info()
 		otherEvents, sounds = info.UnsupportedCount, sounds || info.SoundCount != 0
 	}
-	if d.PREM && prem == nil || d.Attachments && attachments == nil || localLights || visualEvents || otherEvents != 0 || sounds {
-		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 其它事件=%d 声音=%t；保独立消费者资格", d.PREM && prem == nil, d.Attachments && attachments == nil, localLights, visualEvents, otherEvents, sounds))
+	if d.PREM && prem == nil || d.Attachments && attachments == nil || localLights || visualEvents || otherEvents != 0 {
+		mark("附带消费者未实现", fmt.Sprintf("PREM=%t 附件=%t 局部灯=%t 事件=%t 其它事件=%d；保独立消费者资格", d.PREM && prem == nil, d.Attachments && attachments == nil, localLights, visualEvents, otherEvents))
+	}
+	if sounds {
+		mark(modelSoundFeature, "声音=true；非视觉声音描述当前不播放，不影响模型编辑资格")
 	}
 	// 仅冷检查实际材质消费者，不以初始可见性删除源层。
 	var geometry mdx.ClassicGeometry
@@ -673,8 +671,11 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if i.modelConsumer == nil {
 		i.modelConsumer = map[string]string{}
 	}
-	if len(result.Unsupported) > 0 {
-		i.modelConsumer[consumerKey] = "主网格已准备，但存在尚未支持的实际模型消费者"
+	for _, feature := range result.Unsupported {
+		if feature.Feature != modelSoundFeature {
+			i.modelConsumer[consumerKey] = "主网格已准备，但存在尚未支持的实际模型消费者"
+			break
+		}
 	}
 	if i.modelCache == nil {
 		i.modelCache = map[string]render.ModelAsset{}

@@ -133,9 +133,8 @@ type importer struct {
 	modelOrder          []modelIdentity
 	modelCache          map[string]render.ModelAsset
 	attachmentLoadStack []string
-	// R84：事件三表与图集解码的只读缓存；R79b：eventDepth为SPN子模型的嵌套层数（顶层0）。
+	// 事件三表与图集解码的只读缓存。
 	events              *eventTables
-	eventDepth          uint8
 	textureCache        map[string]render.AssetKey
 	classicTextureCache map[classicTextureRequest]classicTextureCached
 	sources             map[string]ResourceSource
