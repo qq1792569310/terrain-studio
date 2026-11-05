@@ -45,6 +45,7 @@ type Command struct {
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd
+	BrushStroke      *editdoc.BrushStroke `json:",omitempty"`
 	Playback         *PlaybackControl
 	TerrainView      *TerrainViewControl
 	Weather          *WeatherControl        `json:",omitempty"`

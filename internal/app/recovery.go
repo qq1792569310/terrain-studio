@@ -324,8 +324,9 @@ func terrainBridgeWorkspace(d editdoc.ChangeSet, p *sceneimport.Prepared) (uint6
 }
 
 // 只在唯一worker的真实边界刷新D和前缀；已开始候选由32MiB信用覆盖，不读半事务。
+// brush.stroke补交渲染尾期间文档已在整笔终态，尾尚未追上，同样跳过。
 func (c *Controller) refreshTerrainDocumentLocked() error {
-	if c.prepared == nil || !c.prepared.RampReady() || c.doc == nil || c.renderReserved != 0 {
+	if c.prepared == nil || !c.prepared.RampReady() || c.doc == nil || c.renderReserved != 0 || c.strokeFeeding {
 		return nil
 	}
 	state := c.doc.State()

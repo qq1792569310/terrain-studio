@@ -137,6 +137,7 @@ type Document struct {
 	terrainPolicy                                 TerrainPolicy
 	placementPolicy                               PlacementPolicy
 	stroke                                        *brushSession
+	strokeBatch                                   *brushStrokeBatch
 	pathing                                       *pathingState
 	random                                        *kkwerand.Process
 	blightGround                                  byte
@@ -364,6 +365,10 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 }
 
 func (d *Document) publishState() {
+	// brush.stroke整笔内的中间revision不对外发布，结束时一次发布或按笔前状态发布。
+	if d.strokeBatch != nil && !d.dead.Load() {
+		return
+	}
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
 		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved || d.shadowDirty(),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
