@@ -62,7 +62,7 @@ func TestObjectResourceAppend(t *testing.T) {
 			t.Fatal("新增延迟纹理、固定影子或旧引用持有错误")
 		}
 		object := Object{ID: ObjectID{2, 1}, Asset: added.Key, ModelSourceKey: added.SourceKey, ShadowMask: AssetKey{43}, World: identity(), Appearance: classicFixtureAppearance()}
-		if err = r.Apply(ChangeSet{DocID: input.DocID, BaseRevision: 1, Revision: 2, Upsert: []Object{object}}); err != nil {
+		if err = r.Apply(ChangeSet{DocID: input.DocID, BaseRevision: 1, Revision: 2, Upsert: []Object{object}, ObjectEvents: []ObjectEvent{{ObjectEventAdd, object.ID}}}); err != nil {
 			t.Fatal("追加后实际Add失败", err)
 		}
 		nextPacket := testFrame(t, r)
