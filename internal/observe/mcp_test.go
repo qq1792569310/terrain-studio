@@ -416,12 +416,30 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 			Tools []mcpTool `json:"tools"`
 		} `json:"result"`
 	}
-	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 8 {
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 9 {
 		t.Fatal(w.Body.String())
 	}
-	for n, name := range []string{"v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices"} {
+	for n, name := range []string{"v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices", "v3_object_catalog"} {
 		if list.Result.Tools[n].Name != name {
-			t.Fatal("八工具顺序/发现不符")
+			t.Fatal("工具目录顺序/发现不符")
+		}
+	}
+	validPrepare := `{"ID":"prepare-shape","Action":"profile.prepare","DocID":"doc-1","ExpectedRevision":1,"ProfilePrepare":{"TypeID":[83,48,48,48],"Variation":0}}`
+	preparedCommand, err := decodeRawCommand(json.RawMessage(validPrepare))
+	if err != nil || preparedCommand.ProfilePrepare == nil || preparedCommand.ProfilePrepare.TypeID != ([4]byte{'S', '0', '0', '0'}) || s.validateCommand(preparedCommand) != nil {
+		t.Fatal("对象准备typed入口不可达", err)
+	}
+	for _, body := range []string{
+		strings.Replace(validPrepare, `[83,48,48,48]`, `[83,48,48]`, 1),
+		strings.Replace(validPrepare, `[83,48,48,48]`, `[83,48,48,48,49]`, 1),
+		strings.Replace(validPrepare, `[83,48,48,48]`, `[83,48,null,48]`, 1),
+		strings.Replace(validPrepare, `"Variation":0`, `"Variation":null`, 1),
+		strings.Replace(validPrepare, `,"Variation":0`, ``, 1),
+		strings.Replace(validPrepare, `"ProfilePrepare":{`, `"Edit":null,"ProfilePrepare":{`, 1),
+		`{"ID":"wrong-arm","Action":"undo","DocID":"doc-1","ExpectedRevision":1,"ProfilePrepare":null}`,
+	} {
+		if _, err := decodeRawCommand(json.RawMessage(body)); err == nil {
+			t.Fatal("对象准备固定数组或typed互斥未拒绝", body)
 		}
 	}
 	state := r10Tool(t, s, "v3_state", map[string]any{})
@@ -633,7 +651,7 @@ func TestR11MCPRampDiscoveryAndCommandsUseRealQueue(t *testing.T) {
 func TestR25MCPCompositeDiscoveryAndCommandsUseRealQueue(t *testing.T) {
 	s, q := r10MCPServer(t, true, true)
 	tools := mcpTools()
-	if len(tools) != 8 {
+	if len(tools) != 9 {
 		t.Fatal("组合错误增加工具数量", len(tools))
 	}
 	schema, e := json.Marshal(tools)

@@ -38,6 +38,7 @@ type event struct {
 	terrainView     *work
 	mapWeather      *mapWeatherWork // R85d：terrain.view ShowMapWeather随terrainView同事件
 	weather         *weatherWork
+	profilePrepare  *profilePrepareWork
 	reply           chan error
 	modelClock      *playbackClock
 	modelRecovery   *render.ModelRecoveryState
@@ -121,6 +122,8 @@ type Controller struct {
 	effects                                  EffectSnapshot
 	authorPolicy                             *sceneimport.PolicyHolder
 	activeModelCredit                        *modelColdCredit
+	profilePrepareMemos                      map[string]profilePrepareMemo
+	profilePrepareMemoOrder                  []string
 }
 
 func New(ctx context.Context, options Options) (*Controller, error) {
@@ -172,7 +175,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather":
+	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -187,6 +190,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	cmd.Edit.Height = append([]editdoc.HeightEdit(nil), cmd.Edit.Height...)
 	cmd.Edit.Update = append([]editdoc.PlacementTransform(nil), cmd.Edit.Update...)
 	if err := cloneSpecialCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneProfilePrepareCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneTerrainViewCommand(&cmd); err != nil {
@@ -329,6 +335,10 @@ func (c *Controller) worker() {
 			}
 			if item.command.Action == "weather" {
 				c.queueWeather(item)
+				continue
+			}
+			if item.command.Action == "profile.prepare" {
+				c.queueProfilePrepare(item)
 				continue
 			}
 			state := doc.State()
@@ -872,6 +882,9 @@ func (c *Controller) Tick() error {
 				docID = currentDoc.State().DocID
 			}
 			if !eventStillCurrent(value, current, docID) {
+				if value.profilePrepare != nil {
+					value.profilePrepare.close()
+				}
 				if value.weather != nil {
 					value.weather.closeUnused()
 				}
@@ -904,6 +917,15 @@ func (c *Controller) Tick() error {
 			if value.weather != nil {
 				err := c.acceptWeather(value)
 				value.weather.closeUnused()
+				if err != nil {
+					c.fail(value.job, err)
+				}
+				value.reply <- err
+				continue
+			}
+			if value.profilePrepare != nil {
+				err := c.acceptProfilePrepare(value)
+				value.profilePrepare.close()
 				if err != nil {
 					c.fail(value.job, err)
 				}
@@ -1297,6 +1319,8 @@ func (c *Controller) install(e event) (result error) {
 			c.terrainViewMemoOrder = nil
 			c.weatherMemos = nil
 			c.weatherMemoOrder = nil
+			c.profilePrepareMemos = nil
+			c.profilePrepareMemoOrder = nil
 		}
 		c.scene = nextScene
 		if sameDoc {
@@ -1693,6 +1717,9 @@ func (c *Controller) Close() error {
 	for {
 		select {
 		case e := <-c.events:
+			if e.profilePrepare != nil {
+				e.profilePrepare.close()
+			}
 			if e.weather != nil {
 				e.weather.closeUnused()
 			}

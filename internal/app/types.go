@@ -41,13 +41,19 @@ type Command struct {
 	BrushEnd         *editdoc.BrushEnd
 	Playback         *PlaybackControl
 	TerrainView      *TerrainViewControl
-	Weather          *WeatherControl `json:",omitempty"`
+	Weather          *WeatherControl        `json:",omitempty"`
+	ProfilePrepare   *ProfilePrepareControl `json:",omitempty"`
 	Path             string
 	GameDir          string
 	EditorProfileID  string `json:"EditorProfileID,omitempty"`
 	gui              bool
 	cameraRevision   uint64
 	pointerInput     uint64
+}
+
+type ProfilePrepareControl struct {
+	TypeID    [4]byte
+	Variation int32
 }
 
 type Job struct {

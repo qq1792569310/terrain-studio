@@ -114,6 +114,11 @@ func modelCreditArgs(c *modelColdCredit) []sceneimport.ModelPreparationCredit {
 
 // 先报价自有收据目录，再由不回指Prepared的叶身份保资源到对应scene Close。
 func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
+	return c.keepReplacing(prepared, nil)
+}
+
+// 同Scene追加沿实际叶身份去重，旧目录仍活到提交；工作区只预扣较大值的增量。
+func (c *modelColdCredit) keepReplacing(prepared *sceneimport.Prepared, previous *modelColdCredit) error {
 	if c == nil {
 		return nil
 	}
@@ -135,6 +140,12 @@ func (c *modelColdCredit) keep(prepared *sceneimport.Prepared) error {
 		// 两类首用临时完整顺序返回，沿原单标量只保场景最大值。
 		for _, texture := range prepared.Scene.Textures {
 			renderWorkspace = max(renderWorkspace, texture.ModelBLP1DecodeWorkspace())
+		}
+		if previous != nil {
+			if previous.runtime != c.runtime || previous.released || !previous.held {
+				return errors.New("模型追加冷信用前态已过期")
+			}
+			renderWorkspace = max(renderWorkspace, previous.renderWorkspace) - previous.renderWorkspace
 		}
 		directory, e := terrainMemoryBytes(terrainMemoryPart{count + 1, uint64(unsafe.Sizeof(modelColdAllocation{}))})
 		if e != nil {

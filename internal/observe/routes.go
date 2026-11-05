@@ -25,7 +25,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writeJSON(w, http.StatusOK, versionResponse{Protocol: s.identity.Protocol, Version: app.Version, PID: s.identity.PID,
 			ProcessCreatedFileTime: s.identity.ProcessCreatedFileTime, ProcessCreatedUTC: s.identity.ProcessCreatedUTC, SessionID: s.identity.SessionID,
-			Limits: limits, Capabilities: []string{"state", "profiles", "editor-profile", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "noise", "deep", "shallow", "texture", "blight", "cliff", "ramp", "composite", "terrain-choices", "special.edit", "special", "special-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences", "weather"}})
+			Limits: limits, Capabilities: []string{"state", "profiles", "object-catalog", "profile.prepare", "editor-profile", "placements", "terrain", "terrain.view", "pathing", "open", "edit", "brush.begin", "brush.stamp", "brush.end", "noise", "deep", "shallow", "texture", "blight", "cliff", "ramp", "composite", "terrain-choices", "special.edit", "special", "special-choices", "mcp", "mcp/2025-11-25", "undo", "redo", "save", "recover", "camera", "capture", "png", "playback", "model-sequences", "weather"}})
 	case "/v1/state":
 		if !s.method(w, r, http.MethodGet) || !s.query(w, r) {
 			return
@@ -44,6 +44,10 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) {
 	case "/v1/profiles":
 		if s.method(w, r, http.MethodGet) {
 			s.profiles(w, r)
+		}
+	case "/v1/object-catalog":
+		if s.method(w, r, http.MethodGet) {
+			s.objectCatalog(w, r)
 		}
 	case "/v1/placements":
 		if s.method(w, r, http.MethodGet) {
@@ -291,7 +295,7 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return fmt.Errorf("路径过长")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather":
+	case "open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return fmt.Errorf("首期不支持该命令")
 	}
@@ -347,6 +351,9 @@ func (s *Server) validateCommand(cmd app.Command) error {
 		return err
 	}
 	if err := validateWeatherCommand(cmd); err != nil {
+		return err
+	}
+	if err := validateProfilePrepareCommand(cmd); err != nil {
 		return err
 	}
 	return nil
