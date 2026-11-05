@@ -6,16 +6,26 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：编辑R93区域／地图镜头静态作者及保存闭环。对象属性R92已收口，Life编辑和游戏行为保持排除。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-object-attributes-20261105/product-build-r0/build-result.json)实际965d9c723f3a0b430db826c887977dad9b61b9c8，22,835,200B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-object-attributes-20261105/kept-preview-r0.json)PID328380打开变体与Flags保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
-| 阶段 | 按[R93当前合同](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)已串合codec、静态作者／历史／保存／协议及已有天气开关同步；根源审修正经典尾正文保全，待集中验收。 |
-| 基线提交 | 78af9f5；原R92实际965d9c7及其CPU／实图证据保原来源，新轮计划不替已验证产品。 |
-| 允许的未提交改动 | 根维护CONSTRUCTION-PLAN／R90／INTERFACES／D-01／D-02及必要README；三个实施者已停写，新WT均串合后一次NoForce清理。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 轮次 | 完整编辑阶段：编辑R93区域／地图镜头静态作者及保存闭环已限定收口；Life编辑、死亡流程和游戏行为保持排除。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-regions-cameras-20261105/product-build-r0/build-result.json)实际b4922f498a7923b086cc26f3d5ca61bb42a81121，23,045,632B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-regions-cameras-20261105/kept-preview-r0.json)PID317920打开缺失区域／镜头新增保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
+| 阶段 | [集中原件](../tmp/edit-regions-cameras-20261105/verification-summary-r0.json)：8完整父／13子分源并集通过；实际两域增改删／历史／同Scene新帧、天气刷新清空／暖恢复、paused元数据PNG不变、两份Save独立审计及同EXE新PID冷开通过，只接纳R93范围。 |
+| 基线提交 | 78af9f5；实现12272e3／2cdddf6／9fdcff1及尾保全8c07a76，合同b4922f4为实际EXE／实图来源。48fbde7／f085e64只改测试，三父在f085e64复验，产品不重建；源差异与重跑原因保留。 |
+| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN及必要范围文档；三个实施者已停写，五新WT均串合后一次NoForce清理。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
 | 本批白名单 | R93：internal/war3/w3r及w3c（完整经典布局）、internal/editdoc（两静态作者域／历史／保存／预算）、internal/observe（读面与typed命令）、internal/app／sceneimport（队列、镜像及地图天气同步）和五个精简新父；根合同与验证工具。不改render／FW／libs，实际缺陷再协调owner。 |
-| 下一步 | 集中五新父及三个直接旧父，再实际两域增改删／历史／暖恢复、新帧、成员／字段审计及冷开；缺失成员用派生副本验。随后限定单位／物品落地放置，Life和游戏行为不列待恢复。 |
+| 下一步 | 核R94单位／物品限定地面放置所需的现解析、显示句柄及变长记录保全，再实施增改删与完整历史／保存闭环；不开放物编属性、生命、库存或游戏行为。渲染和性能按相关功能的实际问题穿插。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
-| 最近验证 | [CPU](../tmp/edit-object-attributes-20261105/cpu-result-r0.json)6父／14子一次通过，0fail／skip；实际[暖态](../tmp/edit-object-attributes-20261105/actual-main-r0.json)／[冷开](../tmp/edit-object-attributes-20261105/actual-cold-r0.json)／[独立保存审计](../tmp/edit-object-attributes-20261105/save-audit-r0.json)通过。正常1280×780[10.028s窗口](../tmp/edit-object-attributes-20261105/normal-fps-r0.json)131次成功Present，13.063FPS，无pprof／收益对比。三新WT、三新GoWork及两停止会话base已清，tmp约64.3MB，见[清理](../tmp/edit-object-attributes-20261105/cleanup-r0.json)。 |
+| 最近验证 | CPU首轮5完整父通过，三处夹具失败后[定向复验](../tmp/edit-regions-cameras-20261105/cpu-result-r1.json)三完整父通过，最终无缺父／skip；[原图保存审计](../tmp/edit-regions-cameras-20261105/save-audit-main-r0.json)642成员及[缺失副本审计](../tmp/edit-regions-cameras-20261105/save-audit-absent-r0.json)640原成员通过。正常1280×780[10.010s窗口](../tmp/edit-regions-cameras-20261105/normal-fps-r0.json)85次成功Present，8.492FPS，仅功能观察，无pprof／优化收益对照。五新WT、六GoWork及四停止会话base已清，tmp约64.9MB，见[清理](../tmp/edit-regions-cameras-20261105/cleanup-r0.json)。 |
+
+### 编辑R93结果与边界
+
+经典W3R 5／7及W3C 0补完整编解码、稳定作者句柄、稀疏字段修改、分页、历史和保存检查点。HTTP／MCP同队列，地图镜头数据不移动当前视口；区域环境声音只保字段。根源审发现首次实现对经典非空尾部额外拒绝，已在验收前改为保留原尾并传回Build，未知版本／坏布局仍只关闭对应作者域，不阻断地图打开。全部新增和修复均由实施者完成，根集中源审／测试／串合／清理。
+
+实际刷刷刷原图两静态成员均为8字节空表。MCP／HTTP两域增改删、分页、稳定身份／顺序的UndoRedo和同Scene真实完成新revision通过；暂停模型、固定视口／环境后，[纯元数据编辑PNG](../bin/0.17.52/acceptance/edit-regions-cameras/after.png)与编辑前字节相同。已有地图天气开关消费RLlr区域，开启时移动、清空、UndoRedo及暖恢复均有新帧与正确目录／开关状态；以存活粒子和呈现票据承证，不冒原机天气像素。未开启时不自动播放，不加声音、JASS或游戏模拟。根查看主链及[冷开PNG](../bin/0.17.52/acceptance/edit-regions-cameras/cold.png)，不将现有整体渲染问题算作本模块已修。
+
+原图和独立移除W3R／W3C的实际派生副本分别Save1；独立审计逐字段核最终各一记录，业务写集分别为两成员修改／新增，原642／640成员的其余正文及512B前缀保全，生成元数据另列。两份副本均经同EXE新PID冷开，不依赖暖态作者数据。四次Open观察10.271–11.690s，主链作者命令到完成新帧0.591–1.159s；这批没有性能收益对照，正常FPS仍偏低，后续随功能处理，不据此扩大纯性能专项。
+
+CPU按完整父计8父／13子：b4922f4首轮五父通过，旧MCP工具顺序与两处历史天气夹具路径使另三父失败；测试修正并将独立SLK／TGA输入裁剪到当前testdata后，仅在f085e64复验三失败完整父。产品正文未变，EXE及实图保b4922f4来源。首轮原始失败jsonl／日志保留；r1临时脚本曾误沿r0汇总／环境文件名，r1实际结果已移至独立槽，r0汇总按原jsonl重归纳，r0实际go env原件未保留，未伪造补写。详见[原件汇总](../tmp/edit-regions-cameras-20261105/verification-summary-r0.json)。不跑整仓、race／独立GPU矩阵、原机配对像素或KKWE用户端另存；完整编辑仍未完成。
 
 ### 编辑R92结果与边界
 
