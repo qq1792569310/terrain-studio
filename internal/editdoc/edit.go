@@ -327,7 +327,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	hb.commit()
 	result.Revision = d.revision
 	if metadata != nil {
-		result.MetadataChanges = metadata.mask
+		result.MetadataChanges, result.Units = metadata.mask, unitChanges(metadata)
 	}
 	result.Added = placements.added
 	result.Removed = placements.removed
@@ -346,6 +346,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 func (d *Document) retainHistory(entry historyEntry) {
 	retainStaticHistory(&d.regions, staticRegionChanges(entry.metadata), true)
 	retainStaticHistory(&d.cameras, staticCameraChanges(entry.metadata), true)
+	retainStaticHistory(&d.units.table, staticUnitChanges(entry.metadata), true)
 	for _, handles := range [][]Handle{entry.added, entry.removed} {
 		for _, handle := range handles {
 			slot, _ := d.slot(handle)
@@ -362,6 +363,7 @@ func (d *Document) dropRedo() {
 	for _, entry := range d.history[d.cursor:] {
 		retainStaticHistory(&d.regions, staticRegionChanges(entry.metadata), false)
 		retainStaticHistory(&d.cameras, staticCameraChanges(entry.metadata), false)
+		retainStaticHistory(&d.units.table, staticUnitChanges(entry.metadata), false)
 		d.historyUsed -= entry.cost
 		for _, handles := range [][]Handle{entry.added, entry.removed} {
 			for _, handle := range handles {
@@ -609,7 +611,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	d.applyPlacementEvents(result.PlacementEvents, result.Updated)
 	metadata.install()
 	if metadata != nil {
-		result.MetadataChanges = metadata.mask
+		result.MetadataChanges, result.Units = metadata.mask, unitChanges(metadata)
 	}
 	for _, change := range result.Points {
 		d.setPoint(change)

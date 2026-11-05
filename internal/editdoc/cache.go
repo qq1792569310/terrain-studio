@@ -110,6 +110,8 @@ func (d *Document) readOriginalMember(name string, textureView bool) ([]byte, er
 		return staticOriginal(&d.regions)
 	case "war3map.w3c":
 		return staticOriginal(&d.cameras)
+	case "war3mapunits.doo":
+		return staticOriginal(&d.units.table)
 	}
 	if data, ok := d.cache.get(key); ok {
 		if textureView {

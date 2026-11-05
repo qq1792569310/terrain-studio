@@ -46,6 +46,8 @@ func (d *Document) OriginalMemberSize(name string) (uint64, error) {
 		return staticOriginalSize(&d.regions)
 	case "war3map.w3c":
 		return staticOriginalSize(&d.cameras)
+	case "war3mapunits.doo":
+		return staticOriginalSize(&d.units.table)
 	}
 	if item := d.cache.items[key]; item != nil {
 		return uint64(len(item.Value.(cacheEntry).data)), nil
@@ -77,6 +79,8 @@ func (d *Document) HasOriginalMember(name string) (bool, error) {
 		return d.regions.present, d.regions.readErr
 	case "war3map.w3c":
 		return d.cameras.present, d.cameras.readErr
+	case "war3mapunits.doo":
+		return d.units.table.present, d.units.table.readErr
 	}
 	r, ok := d.reader.(interface{ has(string) (bool, error) })
 	if !ok {

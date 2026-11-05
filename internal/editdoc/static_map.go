@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"terrainstudiokaijuv3/internal/war3/units"
 	"terrainstudiokaijuv3/internal/war3/w3c"
 	"terrainstudiokaijuv3/internal/war3/w3r"
 )
@@ -94,7 +95,9 @@ type MapCameraPage struct {
 	HasMore  bool        `json:"hasMore"`
 }
 
-type staticRecord interface{ w3r.Region | w3c.Camera }
+type staticRecord interface {
+	w3r.Region | w3c.Camera | units.Record
+}
 
 type staticSlot[T staticRecord] struct {
 	handle     Handle
@@ -134,6 +137,7 @@ type staticChange[T staticRecord] struct {
 type staticHistory struct {
 	regions []staticChange[w3r.Region]
 	cameras []staticChange[w3c.Camera]
+	units   []staticChange[units.Record]
 }
 
 type staticTablePlan[T staticRecord] struct {
@@ -153,6 +157,7 @@ type staticTablePlan[T staticRecord] struct {
 type staticPlan struct {
 	regions *staticTablePlan[w3r.Region]
 	cameras *staticTablePlan[w3c.Camera]
+	units   *staticTablePlan[units.Record]
 	history *staticHistory
 	mask    MetadataMask
 }
@@ -163,6 +168,8 @@ func staticStrings[T staticRecord](v T) uint64 {
 		return uint64(len(x.Name)) + uint64(len(x.AmbientSound))
 	case w3c.Camera:
 		return uint64(len(x.Name))
+	case units.Record:
+		return uint64(len(x.Raw))
 	}
 	return 0
 }
@@ -208,6 +215,15 @@ func staticEqual[T staticRecord](a, b T) bool {
 			}
 		}
 		return x.Name == y.Name
+	case units.Record:
+		y := any(b).(units.Record)
+		// 派生Z与保存序Ordinal不算作者差异；Raw只在新增时产生。
+		for _, v := range [...][2]float32{{x.X, y.X}, {x.Y, y.Y}, {x.Rotation, y.Rotation}, {x.Scale[0], y.Scale[0]}, {x.Scale[1], y.Scale[1]}, {x.Scale[2], y.Scale[2]}} {
+			if math.Float32bits(v[0]) != math.Float32bits(v[1]) {
+				return false
+			}
+		}
+		return x.TypeID == y.TypeID && x.Variation == y.Variation && x.Flags == y.Flags && x.Owner == y.Owner && x.HitPoints == y.HitPoints && x.CustomColor == y.CustomColor && x.CreationNumber == y.CreationNumber && x.RandomMode == y.RandomMode
 	}
 	return false
 }
@@ -244,6 +260,9 @@ func loadStaticTable[T staticRecord](table *staticTable[T], raw []byte, readErr 
 		if region, ok := any(value).(w3r.Region); ok && int64(region.CreationNumber) >= table.nextCreation {
 			table.nextCreation = int64(region.CreationNumber) + 1
 		}
+		if unit, ok := any(value).(units.Record); ok && int64(unit.CreationNumber) >= table.nextCreation {
+			table.nextCreation = int64(unit.CreationNumber) + 1
+		}
 	}
 	if len(values) != 0 {
 		table.first, table.last = 0, len(values)-1
@@ -273,6 +292,7 @@ func (d *Document) loadStaticMembers() {
 		}
 	}
 	loadStaticTable(&d.regions, raw, readErr, version, regions, tail, parseErr)
+	d.loadUnits()
 	raw, readErr = d.reader.read("war3map.w3c")
 	var cameras []w3c.Camera
 	tail = nil
@@ -502,6 +522,9 @@ func (p *staticPlan) install() {
 	if p.cameras != nil {
 		p.cameras.install()
 	}
+	if p.units != nil {
+		p.units.install()
+	}
 }
 
 func (d *Document) ApplyRegions(meta Meta, edit RegionEdit) (ChangeSet, error) {
@@ -513,10 +536,16 @@ func (d *Document) ApplyCameras(meta Meta, edit MapCameraEdit) (ChangeSet, error
 }
 
 func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan, error) {
-	if edit.Regions == nil && edit.Cameras == nil {
+	if edit.Regions == nil && edit.Cameras == nil && edit.Units == nil {
 		return nil, nil
 	}
-	if edit.Regions != nil && edit.Cameras != nil || len(edit.Add)+len(edit.Remove)+len(edit.Update)+len(edit.Height) != 0 {
+	exclusive := 0
+	for _, present := range []bool{edit.Regions != nil, edit.Cameras != nil, edit.Units != nil} {
+		if present {
+			exclusive++
+		}
+	}
+	if exclusive != 1 || len(edit.Add)+len(edit.Remove)+len(edit.Update)+len(edit.Height) != 0 {
 		return nil, fmt.Errorf("%w：静态作者正文必须独占事务", ErrInvalidEdit)
 	}
 	if err := hb.hold(uint64(unsafe.Sizeof(staticPlan{}) + unsafe.Sizeof(staticHistory{}))); err != nil {
@@ -638,6 +667,17 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 		p.history.cameras = plan.changes
 		if len(plan.changes) != 0 {
 			p.mask = MetadataCameras
+		}
+	}
+	if e := edit.Units; e != nil {
+		plan, err := d.planUnits(e, hb)
+		if err != nil {
+			return nil, err
+		}
+		p.units = plan
+		p.history.units = plan.changes
+		if len(plan.changes) != 0 {
+			p.mask = MetadataUnits
 		}
 	}
 	return p, nil
@@ -774,6 +814,7 @@ func writeStaticFingerprint(h hash.Hash, edit Edit) {
 			}
 		}
 	}
+	writeUnitFingerprint(h, edit.Units)
 	if optional(edit.Cameras != nil) {
 		e := edit.Cameras
 		put(uint64(len(e.Add)))
