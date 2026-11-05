@@ -297,7 +297,7 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 		value, err = s.callMCPTool(p.Name, p.Arguments)
 		if err != nil {
 			value = mcpToolResult{Content: []mcpText{{"text", mcpBoundedError(err)}}, IsError: true}
-		} else {
+		} else if _, image := value.(mcpImageResult); !image {
 			value = mcpToolResult{Content: []mcpText{{"text", "结果见structuredContent；作业接纳不代表已完成或呈现"}}, StructuredContent: value}
 		}
 	default:
@@ -446,7 +446,7 @@ func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 		}
 		return v, nil
 	}
-	return nil, errors.New("未知MCP工具")
+	return s.callParityTool(name, raw)
 }
 
 func mcpObject(properties map[string]any, required ...string) map[string]any {
@@ -515,7 +515,7 @@ func mcpTools() []mcpTool {
 	addTerrainPaletteSchema(command)
 	addTerrainGlobalSchema(command)
 	addShadowBakeSchema(command)
-	return []mcpTool{
+	return append([]mcpTool{
 		{"v3_regions", "按同Doc/revision分页读取当前静态区域作者记录", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
 		{"v3_cameras", "按同Doc/revision分页读取当前地图镜头作者记录；不改变视口", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
 		{"v3_special_read", "读取同Doc/revision/order的当前特殊地形与真实Native已知摘要", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
@@ -528,7 +528,7 @@ func mcpTools() []mcpTool {
 		{"v3_terrain_choices", "按当前完整作者表读取坡道入口/材质小页；保重复、首匹配与真实可达来源，不加载资源或改作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "subject": map[string]any{"type": "string", "enum": []string{"ramp_entries", "ramp_materials"}}, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "subject", "offset", "limit")},
 		{"v3_object_catalog", "按当前文档分页读取类型目录；列出类型不代表资源已准备或可编辑", mcpObject(map[string]any{"docId": str, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}})},
 		unitTool,
-	}
+	}, parityTools()...)
 }
 
 // REST和MCP共同解码命令；固定数组不能由encoding/json静默丢弃多余CliffID元素。
