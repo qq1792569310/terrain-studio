@@ -121,16 +121,24 @@ func TestR8ControllerBlightBackpressureAndFailure(t *testing.T) {
 	c := &Controller{ctx: ctx, cancel: cancel, opts: Options{Random: process}, prepared: p, generation: 1, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}}
 	cause := errors.New("受信作者政策拒绝")
 	reject := false
-	doc := r8AppOpen(t, c, p, func(v editdoc.TerrainIntent) error {
+	policy := func(v editdoc.TerrainIntent) error {
 		if reject && len(v.Points) > 0 {
 			return cause
 		}
 		return nil
-	})
+	}
+	doc := r8AppOpen(t, c, p, policy)
 	c.doc = doc
 	go c.worker()
 	defer c.Close()
-	r8AppBegin(t, doc, p, "worker", 8)
+	// 历史预算政策须在任何笔画前绑定（同产品Open）；笔画经唯一队列开始，不在Doc上直接Begin。
+	begin, err := c.Submit(Command{ID: "worker-begin", DocID: "doc", ExpectedRevision: 1, Action: "brush.begin", BrushBegin: &editdoc.BrushBegin{StrokeID: "worker", Tool: editdoc.BrushBlight, Size: 8, Shape: editdoc.BrushSquare, RulesID: p.Rules.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := r8WaitJob(t, c, begin.ID, func(j Job) bool { return j.Status == "completed" || j.Status == "failed" }); j.Status != "completed" {
+		t.Fatal(j.Error)
+	}
 	for n := 0; n < maxRenderTail; n++ {
 		if err := c.reserveRenderSlot(ctx, "doc", 1); err != nil {
 			t.Fatal(err)
@@ -199,19 +207,24 @@ func TestR8ControllerBlightBackpressureAndFailure(t *testing.T) {
 	if err = c.reserveRenderSlot(ctx, "doc", 1); err == nil {
 		t.Fatal("失败背压仍放新写")
 	}
-	if _, err = doc.EndBrush(editdoc.Meta{CommandID: "end-worker", ExpectedRevision: 2}, editdoc.BrushEnd{StrokeID: "worker", LastSequence: 1}); err != nil {
-		t.Fatal(err)
-	}
-	// 失败候选在实际A policy后Abort，正文、版本和共享相位均不动。
-	reject = true
-	r8AppBegin(t, doc, p, "reject", 1)
-	before, err := doc.InitialScene()
+	end, err := c.Submit(Command{ID: "end-worker", DocID: "doc", ExpectedRevision: 2, Action: "brush.end", BrushEnd: &editdoc.BrushEnd{StrokeID: "worker", LastSequence: 1}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = doc.StampBrush(editdoc.Meta{CommandID: "reject-stamp", ExpectedRevision: 2}, editdoc.BrushStamp{StrokeID: "reject", Sequence: 1, World: [2]float64{128, 128}})
-	after, readErr := doc.InitialScene()
-	if !errors.Is(err, cause) || readErr != nil || doc.State().Revision != 2 || !bytes.Equal(before.Terrain.Points, after.Terrain.Points) || r8AppPeek(t, process) != committedPhase {
+	if j := r8WaitJob(t, c, end.ID, func(j Job) bool { return j.Status == "completed" || j.Status == "failed" }); j.Status != "completed" {
+		t.Fatal(j.Error)
+	}
+	// 失败候选在实际A policy后Abort，正文、版本和共享相位均不动；用未绑定宿主政策的同进程文档直接验证Doc事务。
+	reject = true
+	rejectDoc := r8AppOpen(t, c, p, policy)
+	r8AppBegin(t, rejectDoc, p, "reject", 1)
+	before, err := rejectDoc.InitialScene()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = rejectDoc.StampBrush(editdoc.Meta{CommandID: "reject-stamp", ExpectedRevision: 1}, editdoc.BrushStamp{StrokeID: "reject", Sequence: 1, World: [2]float64{128, 128}})
+	after, readErr := rejectDoc.InitialScene()
+	if !errors.Is(err, cause) || readErr != nil || rejectDoc.State().Revision != 1 || !bytes.Equal(before.Terrain.Points, after.Terrain.Points) || r8AppPeek(t, process) != committedPhase {
 		t.Fatal("失败事务未Abort", err, readErr)
 	}
 }
