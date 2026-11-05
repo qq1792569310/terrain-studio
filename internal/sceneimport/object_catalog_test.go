@@ -85,6 +85,38 @@ func TestProfilePrepareResources(t *testing.T) {
 	if len(previous.ObjectCatalog) != 3 || len(previous.Profiles) != 0 || len(previous.Scene.Models) != 0 {
 		t.Fatal("目录建立预载了未摆放模型或漏类型", previous.ObjectCatalog)
 	}
+	// 沿宿主冷接纳顺序绑定真实运行根，再捕获作者基线；纯Prepare输出尚未进入Document。
+	if err = doc.BindNativePoints(previous.Scene.DocID, previous.Scene.Revision, previous.Scene.NativePoints); err != nil {
+		t.Fatal("绑定同版Native运行根", err)
+	}
+	if err = doc.BindPathingRules(previous.PathingRules); err != nil {
+		t.Fatal("绑定同版寻路规则", err)
+	}
+	if previous.TopologyReady() {
+		if previous.Water != nil || previous.Scene.Water != nil || previous.Scene.WaterResources != nil {
+			t.Fatal("源内干图夹具意外产生普通水根")
+		}
+		topology := previous.Cliffs.Topology
+		var materials *editdoc.MaterialUniverse
+		if previous.Ramp != nil {
+			materials = previous.Ramp.Universe
+		}
+		binding := editdoc.TerrainRuntimeBinding{DocID: previous.Scene.DocID, Revision: previous.Scene.Revision, Catalog: topology.Catalog, Surface: previous.Cliffs.State, Materials: materials, ScheduleEnabled: previous.RampReady(), Blight: previous.Scene.Blight.State, CliffRules: editdoc.CliffBrushRules{CatalogKey: topology.Catalog.Info().Key, Height: topology.Height, SourceKey: [32]byte(topology.SourceKey)}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20, MaxWorkSteps: 16777216, MaxTraceBytes: 32 << 20}}
+		if err = doc.BindTerrainRuntime(binding); err != nil {
+			t.Fatal("绑定同版地形运行根", err)
+		}
+		if previous.SpecialUniverse != nil && previous.SpecialUniverse.Universe != nil {
+			if err = doc.BindSpecialUniverse(previous.Scene.DocID, previous.Scene.Revision, previous.SpecialUniverse.Universe, previous.SpecialUniverse); err != nil {
+				t.Fatal("绑定同版特殊对象资源", err)
+			}
+		}
+		runtime, err := doc.TerrainRuntime(previous.Scene.DocID, previous.Scene.Revision)
+		if err != nil {
+			t.Fatal("读取已接纳地形运行根", err)
+		}
+		previous.Cliffs.State, previous.Scene.Cliffs.State = runtime.Surface, runtime.Surface
+		previous.Blight.State, previous.Scene.Blight.State = runtime.Blight, runtime.Blight
+	}
 	before, state := *previous, doc.State()
 	credit := &r16Credit{}
 	id := [4]byte{'N', 'E', 'W', '1'}
