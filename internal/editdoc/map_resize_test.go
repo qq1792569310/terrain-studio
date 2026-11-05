@@ -69,10 +69,10 @@ func TestResizeDocumentRewritesMembersAndSavesNewLayout(t *testing.T) {
 	if !state.Map.BoundsKnown || state.Map.Tiles != [2]int32{32, 32} || state.Map.Unplayable != (MapEdges{2, 2, 2, 2}) {
 		t.Fatalf("冷开地图信息错误：%+v", state.Map)
 	}
-	if _, _, err := d.Resize(Meta{CommandID: "small", ExpectedRevision: 1}, MapResize{Edges: MapEdges{Left: -1}}, opts); !errors.Is(err, ErrInvalidEdit) {
+	if _, _, err := d.Resize(Meta{CommandID: "small", ExpectedRevision: 1}, MapResize{Edges: MapEdges{Left: -1}}, opts, nil); !errors.Is(err, ErrInvalidEdit) {
 		t.Fatalf("小于32格未拒绝：%v", err)
 	}
-	next, receipt, err := d.Resize(Meta{CommandID: "resize", ExpectedRevision: 1}, MapResize{Edges: MapEdges{Left: -4, Right: 8, Top: 4}}, opts)
+	next, receipt, err := d.Resize(Meta{CommandID: "resize", ExpectedRevision: 1}, MapResize{Edges: MapEdges{Left: -4, Right: 8, Top: 4}}, opts, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestResizeDocumentRewritesMembersAndSavesNewLayout(t *testing.T) {
 	if reopened.State().Map != receipt.After || reopened.State().PlacementCount != 1 || env.CameraBounds != receipt.After.CameraBounds {
 		t.Fatalf("冷开读回错误：%+v", reopened.State().Map)
 	}
-	if _, again, err := reopened.Resize(Meta{CommandID: "same", ExpectedRevision: 1}, MapResize{}, opts); err != nil || !again.Noop {
+	if _, again, err := reopened.Resize(Meta{CommandID: "same", ExpectedRevision: 1}, MapResize{}, opts, nil); err != nil || !again.Noop {
 		t.Fatalf("一致地图的零增量应为Noop：%+v %v", again, err)
 	}
 }

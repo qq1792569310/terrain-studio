@@ -98,9 +98,12 @@ func resizeFingerprint(meta Meta, spec MapResize) [32]byte {
 	return [32]byte(h.Sum(nil))
 }
 
+// ResizeRules 由宿主按新成员（读口已含替换正文）重算工具规则；规则身份依赖W3E来源，不能沿用原图规则。
+type ResizeRules func(read func(string) ([]byte, error)) (BrushRules, error)
+
 // Resize 由当前作者正文整图重排出新文档（新DocID、空历史，同原图与基底身份），原文档不变；
 // 宿主冷安装成功后才替换并关闭旧文档。可玩区设置同走此路，按经典WE清空作者历史。
-func (d *Document) Resize(meta Meta, spec MapResize, opts OpenOptions) (*Document, ResizeReceipt, error) {
+func (d *Document) Resize(meta Meta, spec MapResize, opts OpenOptions, rules ResizeRules) (*Document, ResizeReceipt, error) {
 	if d.dead.Load() {
 		return nil, ResizeReceipt{}, ErrClosed
 	}
@@ -125,6 +128,19 @@ func (d *Document) Resize(meta Meta, spec MapResize, opts OpenOptions) (*Documen
 	receipt.DocID, receipt.BaseRevision = d.id, d.revision
 	if receipt.Noop {
 		return nil, receipt, nil
+	}
+	if rules != nil {
+		overlay := &resizeState{members: members}
+		value, err := rules(func(name string) ([]byte, error) {
+			if body, ok := overlay.lookup(name); ok {
+				return bytes.Clone(body), nil
+			}
+			return d.ReadOriginalMember(name)
+		})
+		if err != nil {
+			return nil, ResizeReceipt{}, err
+		}
+		opts.BrushRules = &value
 	}
 	next, err := openDocument(d.sourcePath, opts, members)
 	if err != nil {

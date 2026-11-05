@@ -175,7 +175,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "unit.edit", "map.resize", "map.bounds", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -207,6 +207,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneUnitCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneMapResizeCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneProfilePrepareCommand(&cmd); err != nil {
@@ -265,6 +268,10 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 	if cmd.Action == "recover" {
 		c.loading = true
 		c.stage = "等待后台冷恢复"
+	}
+	if mapResizeAction(cmd.Action) {
+		c.loading = true
+		c.stage = "等待后台整图重排"
 	}
 	c.nextJob++
 	job := Job{ID: NewID(), CommandID: cmd.ID, Action: cmd.Action, Status: "queued", QueuedUTC: time.Now().UTC(), order: c.nextJob, generation: generation}
@@ -370,6 +377,10 @@ func (c *Controller) worker() {
 			item.command = bound
 			if err := commandDocument(item.command, state); err != nil {
 				c.rejectWork(item, err)
+				continue
+			}
+			if mapResizeAction(item.command.Action) {
+				c.resizeDocument(item, doc, prepared)
 				continue
 			}
 			if item.command.Action == "save" {
@@ -763,6 +774,11 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, err)
 		return
 	}
+	c.installOpened(item, doc, gameDir, profile, rules.ID, policy)
+}
+
+// installOpened 对已冷打开的候选文档做完整冷准备并交owner安装；Open与整图重排共用。
+func (c *Controller) installOpened(item work, doc *editdoc.Document, gameDir string, profile sceneimport.EditorProfile, rulesID string, policy *sceneimport.PolicyHolder) {
 	seedCredit, err := quoteInitialTerrainSeed(doc)
 	if err != nil {
 		doc.Close()
@@ -794,7 +810,7 @@ func (c *Controller) load(item work) {
 		c.finishLoadError(item, fmt.Errorf("首次seed准备身份／信用结束：%w", err))
 		return
 	}
-	if prepared.Rules.ID != rules.ID {
+	if prepared.Rules.ID != rulesID {
 		doc.Close()
 		c.finishLoadError(item, errors.New("打开期间工具配置来源改变"))
 		return
@@ -869,7 +885,7 @@ func (c *Controller) finishLoadError(item work, err error) {
 	}
 }
 func (c *Controller) rejectWork(item work, err error) {
-	if item.command.Action == "recover" {
+	if item.command.Action == "recover" || mapResizeAction(item.command.Action) {
 		c.mu.Lock()
 		if item.generation == c.generation {
 			c.loading = false
