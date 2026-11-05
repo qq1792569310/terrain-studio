@@ -19,23 +19,13 @@ W3R／W3C冷读并解析一次，作者增改删和Undo／Redo只保存受影响
 
 `profile.prepare`只准备当前地图定义中选定类型／变体的模型、纹理、活死footprint及固定影子，不修改作者revision、dirty、历史、DOO或WPM；目录存在不授予Editable。候选资源、能力与追加寻路规则在同Doc当前revision一次接纳，失败保旧态。真正Add／Remove仍沿现局部寻路、固定影子、历史与保存链；无寻路正文变化的新增对象只写DOO，实际WPM变化按既有规则进入写集，w3d／w3b定义只读。暖恢复保已准备但尚未摆放的类型及原作者清单身份；保存冷开只按实际摆放准备资源。实际范围与来源见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
-## R75 只读单位目录的地形派生、暖尾与保存
+## R94 单位／物品放置的派生、暖恢复与保存
 
-[R75合同](R75-UNIT-ITEM-PREVIEW-PLAN.md)的目录独立于DOO作者Placements，实施与验证状态只见施工表。原units只冷读／Parse一次，typed File／Entries／Cells／来源冻结；显示Handle按全部原ordinal在现槽尾预留，含marker／未Ready条，既不alive也不进free／history／Save。预留不改Revision／dirty／creation／order，后继DOO新增越过该段。报价→workspace hold→Reserve沿冷owner串行，hold到原交接／退出；仅本模块固定Doc成本接入，不扩历史预算审计或重复模型记账。
+单位作者事务与区域／镜头共用静态表历史：Add／Update／Remove和Undo／Redo各提交一条新revision，由真实新帧承证。地形作者变化后，bridgeDelta仍按ChangedSurfaceCells命中单位并追加Position更新，单位随地形移动；这是显示派生，不写回记录Z。
 
-作者仍经现HTTP／MCP FIFO及TerrainPlan。bridgeDelta在原作者事件核验后按ChangedSurfaceCells／必要水邻域命中冻结Cells，借Plan.AfterSurface与同来源After GroundView，只为实际变Z条目追加Position ObjectUpdate／ObjectEvent；不Parse原包／重编模型或全场景重建。现clock.plan／maintainEffects消费同更新，renderer.Apply成功后才发布独占UnitItemObjects及原terrain镜像。失败保作者／错误、旧World与原renderTail，不回写原Z或把旧帧标新revision。
+暖恢复复制逐槽镜像后，按渲染尾用同一套桥接重放；冷建部分从Document当前单位表重建，冻结的类型缓存共享，不重新解析。
 
-Undo／Redo是原地形历史，通过同派生桥回到对应World，没有单位作者历史。纯World更新保持Asset／SourceKey、动画／FX锚及随机实例；冷动作种子先选Stand／属性／HP0 Death，暖过程不再挑冷默认。
-
-同Doc PrepareRecovery借旧冻结File／catalog和真实编译／纹理来源，不重读／Parse；先clone旧World小数组，再沿现有序tail逐条同桥派生，最终核fresh原ordinal目录及World。原时钟clone／模型checkpoint、PendingShadowChanges承接的完整ChangeSet及generation／lease门保持，不另建unit恢复队列；冷Scene与旧flight的backing不被热镜像覆盖。
-
-同体Plan的marker尾依[compact合同](INTERFACES.md)持有真实call的只读来源Info与C0／完整KnownMask捕获，`MarkerRefreshC0`替代旧完整Native getter；宿主仍只校Seal并转交同Plan，不复制快照或另建恢复队列。ScheduledBuild／Material、Nothing和历史目标在原时点捕获，composite按原序复用child已封正文；Undo／Redo从本次真实目标捕获，不能重放旧forward快照或借final Native回填。Doc／Revision／Order／ParentStages及原端点身份门保持。
-
-marker不再持有完整Native中间前缀，原root／叶端点、Surface、checkpoint及旧flight仍按实际生命周期保留。实际矩形32B／格、头／来源目录／引用容量及扩容旧新并存沿现信用分配前计价，正文物理共享一次收费、各目录真实cap分别计；Plan RetainedBytes／ExportBytes和原暖尾holder账同步，不靠省报端点、抬阈值或缩scope换成功。失败仍保原作者／错误／旧尾与旧图身份；仅真实全scope完成可签完成票据，自然tick重试不冒有界续游标。这些运行态捕获不增加地图writer或Save写集。
-
-Save仍由真实作者W3E／DOO／WPM变化决定写集；`war3mapUnits.doo`、w3u／w3t、SLK／TXT、模型／纹理及未知成员从原包完整保留，不Build单位文件、重编号、展开库存／掉落／随机段或把缺失单位文件另写空文件。独立审计分别核实际Written／ByteChanged、原unit变长正文、物编、未改资源与前缀；attributes元数据只按已核范围列明，不冒独立重算checksum。
-
-同EXE新PID开唯一Save副本，重新按新Doc原DOO尾预留显示槽、冷读／Parse／组装初始目录与动作。按原ordinal／TypeID／类别／模型来源／有效色／World及真实Ready数核冷建，不比较跨Doc绝对Slot、不要求继承旧时钟。只读分页UnitItem信息取当前World纯值，不增加writer、单位编辑／导航／JASS／VM或type0影子。实际HTTP作者新帧／暖Save1审计／新PID冷Save0和未运行范围见计划与施工表，当前不预填通过。
+保存只在单位表有净变化时写`war3mapUnits.doo`；原图没有该成员时新建（版本8/11），净撤销回原状态不写，版本与子版本沿用原文件。只为新增和改过的记录重算Z，未改记录逐字节保留。w3u／w3t、SLK、模型与贴图只读。同EXE新进程冷开保存副本按原规则读回并显示。
 
 ## R73 DNC运行态、暖恢复与保存设计
 

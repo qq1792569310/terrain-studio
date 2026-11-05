@@ -6,23 +6,24 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。本批四个分支：`edit-units`（单位／物品放置作者域）、`edit-tileset`（地面／悬崖图块表修改与纹理笔刷自动追加）、`edit-gates`（作者已提交而渲染拒绝的缺陷与荒芜高度门）、`edit-zfollow`（非固定Z装饰物跟随地形、新放置默认Flags）。 |
-| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建仍为79624b9（见下文D041节）。本批实测与剖析用该EXE及[0bb179c剖析版](../tmp/edit-batch-20261105/profile/)，只作现状测量，不作验收来源；合并后由根统一正式构建。 |
-| 阶段 | 子代理在各自worktree实施中；根完成三图实测与编辑延迟剖析，准备验收工具，待逐分支源审、串行合并、集中验收。 |
-| 基线提交 | 0bb179c（四个worktree均由此分出）。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`（崖/水笔刷作者与渲染放行一致、荒芜格高度）、`edit-units`（单位／物品放置作者域）。进行中：`edit-tileset`（地面／悬崖图块表修改）、`edit-zfollow`（装饰物Z跟随、新放置默认Flags）、`edit-latency`（编辑延迟）、`map-resize`（地图尺寸与可玩区）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；正式构建[d93089a](../tmp/edit-batch-20261105/accept/build-edit-batch-m1/build-result.json)，23,228,416B，ready／exit0。 |
+| 阶段 | 主线d93089a已合入gates与units，单位实图验收通过；其余四分支实施中，收齐后串行合并、正式构建与集中验收（含三图census复测）。 |
+| 基线提交 | 0bb179c分出edit-tileset／edit-zfollow；d93089a分出edit-latency／map-resize。 |
 | 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
-| 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-gates另可写自己的开发EXE槽和 `census-*-gates-*.json`。不改FW／libs、版本文件、原图。 |
-| 下一步 | 收齐四分支后逐个源审、串行合并、正式构建，实际地图HTTP验收（单位增改删、图块表、三图census复测、Z跟随、保存审计、新PID冷开），提交并清理worktree；随后处理编辑延迟热点（见下文剖析）。 |
+| 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-latency另可在自己的verification槽构建剖析版EXE做前后对照。不改FW／libs、版本文件、原图。 |
+| 下一步 | 收齐tileset与zfollow后合并、正式构建，验收图块表、Z跟随、三图census复测与保存冷开；再合入延迟优化（census与剖析对照）和地图尺寸（LostTemple扩缩、保存冷开）。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
-| 最近验证 | [三图实测](../tmp/edit-gate-census-20261105/)：刷刷刷110／DotA132／LostTemple110次尝试，成功笔画中位约1.0–1.4s（含三条命令与新帧），Open 14–18s；发现两类缺陷见下文。[剖析](../tmp/edit-batch-20261105/profile/edit-profile-shua-raise-r0.json)：刷刷刷同笔20次raise stamp中位0.70s。 |
+| 最近验证 | [单位验收](../tmp/edit-batch-20261105/accept/)（d93089a正式EXE）：刷刷刷走新类型路径（hfoo先`profile.prepare`），DotA 155条走模板路径（ngol）；未准备类型与玩家均在提交前拒绝；增改删、撤销到底、重做、recover均有新帧；保存写集仅`war3mapUnits.doo`，[独立审计](../tmp/edit-batch-20261105/accept/units-audit-dota-m1.json)写集与512B前缀一致；新PID冷开读回。gates分支在开发EXE上三图census零拒绝零渲染失败（[原件](../tmp/edit-gate-census-20261105/)），正式EXE复测待集中验收。 |
 
 ## 编辑批次实测与政策裁定（2026-11-05）
 
 三图实测用79624b9正式EXE，每类地块（ramp、blight、water、shore、cliffedge、dry）取两格，逐工具做一笔 size2 方形 stamp，成功即Undo，结果在 `tmp/edit-gate-census-20261105/census-*-r1.json`。
 
-- 严重缺陷：cliff升／降、shallow、deep 笔刷在 ramp、shore、water、cliffedge 地块上，作者门放行并提交新revision，局部渲染随即以“本批仅支持高度低十四位和原地表/变体/荒芜置清位”拒绝（`internal/render/terrain.go` `planPatchWithSpecial`）；多数情况下 recover 与 Undo 也同样失败，文档只能重开。三张图都复现，干陆上同样笔刷正常。交 edit-gates 按“作者门放行的必须能渲染，做不到的在提交前拒绝”修复。
-- 能力缺口：DotA 5134个荒芜格，raise／lower／noise 在荒芜格及其附近被“荒芜高度作者消费者未闭”拒绝，大半地图不能改高度。交 edit-gates 补荒芜高度消费者。
+- 已修（edit-gates，合入d93089a）：cliff升／降、shallow、deep 笔刷在 ramp、shore、water、cliffedge 地块上，作者提交后局部渲染以“本批仅支持高度低十四位和原地表/变体/荒芜置清位”拒绝，recover 与 Undo 也失败。原因是崖笔刷和深浅水会清掉格上的坡道位，渲染入口只对坡道计划和组合笔刷放开该位；Undo/Redo时回放类型记成“坡道”而水位检查只认“拓扑”。修复后受信水作者与坡道历史回放获同等授权，三图复测零拒绝、零渲染失败、单进程跑完。
+- 已修：DotA 5134个荒芜格上 raise／lower／noise 被“荒芜高度作者消费者未闭”拒绝。消费者实际已存在（高度变化标脏块，维护时重建荒芜几何），删门即可。高度笔刷保留荒芜位，不复刻原生可能有的荒芜清理尾链。
+- 仍在提交前拒绝：无水运行体的干图上，崖笔刷改到坡道格；固定bshd接收域。三张测试图都碰不到。
 - 其余组合（含水上高度／纹理、岸线、荒芜置清、干陆崖与水笔刷）实测正常；旧冷日志“拒绝分类”中的水格计数不等于实际编辑被拒。
 
 装饰物Z跟随（取代R90 R95“等Q04再定”的暂缓）：地形作者变化后，受影响范围内 flags&4==0 的普通DOO条目Z设为新地面高度，与地形同一笔历史，保存写新Z；flags&4!=0（固定Z）不动，冷开直接读文件Z。依据是KKWE读DOO时 `(flags&4)==0` 用地高覆盖Z（[R90 E16](R90-KKWE-EDIT-SCOPE.md)）、HiveWE地形笔刷默认更新装饰物Z（`HiveWE/src/brush/terrain_brush.cpp`），以及Blizzard原图实测分布：[LostTemple 5317条 2:4031／3:1282／6:4，IceCrown 5957条 2:5809／6:138／3:10](../tmp/edit-gate-census-20261105/doo-flags-r0.json)，flags&4!=0 的条目大多远离地面。同一依据把新放置装饰物默认Flags由6改为2（原6会让新对象带固定Z位）。

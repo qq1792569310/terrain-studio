@@ -83,9 +83,9 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
-| E18 | 放置／移动／旋转／删除 | 与doodad同392B表、同新增链；`sub_54F970`按uDNR／bDNR／iDNR／sloc判类别（P2:282-291）；同一writer `sub_62BB10`以a3选版本7／9或8／11（S4:85-86；不按文件名硬定，见[EDIT-SAVE-DEPENDENCIES.md:258](EDIT-SAVE-DEPENDENCIES.md)）`[实证]` | 缺失：只读解析8／11（war3/units/units.go:43-78），跳过掉落、扩展、库存、技能、随机块，没有writer；明确不授权单位编辑（[EDIT-SAVE-DEPENDENCIES.md:20、213](EDIT-SAVE-DEPENDENCIES.md)；[CONSTRUCTION-PLAN.md:113](CONSTRUCTION-PLAN.md)）；显示句柄数量固定（editdoc/document.go:403-456） | war3mapUnits.doo | 单位实例、贴地影子／ubersplat、队伍色、HP0 Death锁帧 |
+| E18 | 放置／移动／旋转／删除 | 与doodad同392B表、同新增链；`sub_54F970`按uDNR／bDNR／iDNR／sloc判类别（P2:282-291）；同一writer `sub_62BB10`以a3选版本7／9或8／11（S4:85-86；不按文件名硬定，见[EDIT-SAVE-DEPENDENCIES.md:258](EDIT-SAVE-DEPENDENCIES.md)）`[实证]` | 已实现（R94，2026-11-05）：`unit.edit`增改删、`GET /v1/units`／MCP `v3_units`，作者域复用R93静态表，按净变化写出Units.doo；合同见[INTERFACES](INTERFACES.md#r94-单位物品放置作者合同) | war3mapUnits.doo | 单位实例、贴地影子／ubersplat、队伍色、HP0 Death锁帧 |
 | E19 | 属性：玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落 | 单位扩展块经slot54虚调用和`sub_62C390`（`rec+188`起的子容器）写出（S4:103、113），逐字段未展开，未确认（Q06） | 缺失：只读Owner、HitPoints等定长字段（war3/units/units.go:169-170） | war3mapUnits.doo | 队伍色、死亡外观、ubersplat |
-| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 缺失：只读，作为编辑器标记不生成模型（sceneimport/unit_item_resources.go:319-321） | war3mapUnits.doo；可能涉w3i | 无模型 |
+| E20 | 起始位置（sloc） | 与doodad同表的类别（P2:290-291）；是否同步W3I玩家起点未确认（Q06） | 只读：列入`GET /v1/units`（Kind=startloc），不能新增、修改或删除；与w3i玩家起点的关系未查明 | war3mapUnits.doo；可能涉w3i | 无模型 |
 
 ### 2.4 区域、镜头、地图与全局
 
@@ -122,9 +122,9 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | G02 | 对象属性：Variation／Flags，Life保全 | M | G01已提供变体profile准备；两属性现链路见施工表 | 原位义可继续参考Q05，不扩生命作者目标 | R92合同 |
 | G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93 |
 | G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93 |
-| G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94 |
+| G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94已完成（2026-11-05） |
 | G06 | 非固定Z对象跟随地形 | M | 用户定：等Q04查明KKWE处理方式再定政策；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95 |
-| G07 | 能力门：坡道／水／崖层边界格、固定bshd接收域、荒芜格高度（R87c实测DotA天灾一侧raise被`sceneimport/topology_policy.go:139`“荒芜高度作者消费者未闭”拒绝） | M（每门） | 0.17.52冷日志实测拒绝分布 | 部分：门来自V3派生消费者未接（sceneimport/capabilities.go:231-238、279）；所开门的原生派生证据在R96开工时逐门核对 | R96 |
+| G07 | 能力门：坡道／水／崖层边界格、固定bshd接收域、荒芜格高度。2026-11-05已修崖/水笔刷在坡道、岸、水、崖边格“作者提交后渲染拒绝”，并删除荒芜高度门；三图实测零拒绝。固定bshd接收域、无水运行体干图上的坡道崖笔刷仍在提交前拒绝 | M（每门） | 0.17.52冷日志实测拒绝分布 | 部分：门来自V3派生消费者未接（sceneimport/capabilities.go:231-238、279）；所开门的原生派生证据在R96开工时逐门核对 | R96 |
 | G08 | 全图工具与全图水位 | M | 全图预算 | 缺：参数、撤销、水位入口（Q10） | R97 |
 | G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：入口与点重映射（Q09） | R98 |
 | G10 | W3I镜头边界、地图尺寸 | L | 整场景冷重建；E09的0x4000写者 | 部分：w3i布局已证（S4:204-217），重排规则缺（Q11、Q13） | R99 |

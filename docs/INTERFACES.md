@@ -238,19 +238,19 @@ Water在stage R加入batchRetained后、外层defer清账前调用paid gate，�
 
 旧raw 8／10MiB、512／32MiB总限及根数／Source／Native／alias保持，无新State／Plan字段或框架。[.50报告](ACCEPTANCE-0.17.50.md)记录分批直接验证与真实H／UndoRedo／暖保存冷开闭环，不从原M-only路径缺口推导原生Author必拒；当前状态只见施工表。
 
-## R75 单位／物品只读目录与分页合同
+## R94 单位／物品放置作者合同
 
-[R75计划](R75-UNIT-ITEM-PREVIEW-PLAN.md)规定只读预览合同，实施与验证状态只见施工表。`units.Parse([]byte) (*units.File,error)`按[R92b准入](R92b-ROC-UNIT-PREVIEW-PLAN.md)冷解精确7/9与8/11无skin的原map成员，每条固定／掉落后扩展／最短长度分别为51／12／91B与55／24／107B，交叉pair拒绝；File拥有值型Placements，Ordinal保原序，原creation不是身份。明确缺失为空目录，坏读／坏布局不回退客户端。typed目录冻结，热作者／tick／同Doc恢复不重读或Parse；新Doc冷建一次，无单位文件writer。
+单位文件仍按[R92b准入](R92b-ROC-UNIT-PREVIEW-PLAN.md)解析精确7/9与8/11无skin布局。`units.Build`与之对称，未改记录逐字节写回原Raw，变长块（掉落、扩展、库存、技能、随机）不展开。作者域复用R93静态表（`staticTable[units.Record]`），共用稳定槽、CAS／memo、Undo/Redo、历史预算与保存检查点，不进DOO寻路与WPM派生。单位有独立`{Slot, Generation}`句柄，渲染对象ID为`UnitSlotBase(1<<31)+Slot`，DOO增删不影响单位身份。R75在DOO槽尾预留显示句柄的机制（`DisplayHandlesReserveBytes`／`ReserveDisplayHandles`）已删除。
 
-`Document.DisplayHandlesReserveBytes(count int) (uint64,error)`先报价，现workspace hold后调用`ReserveDisplayHandles(count int) ([]Handle,error)`。原DOO槽尾按原总条数永久预留含未Ready／marker的显示Handle，同count复用memo／不同count拒绝，count0也固定；预留全零且不alive、不入free／作者查询／历史／Save，原DOO身份不改。所属Doc内稳定，新Doc不承诺绝对Slot相同。hold保到原冷准备交接／退出，仅本模块预留正文与memo入Doc成本，不重复记模型retained或扩历史预算审计。
+- 命令：`Action:"unit.edit"`，正文`Command.Unit`独占，与其它正文或null并存即拒绝。`Add:[{TypeID:[4]byte, Owner:0..15, Position:[x,y], Facing?}]`前三项必填，Facing为弧度、省略取0。`Update:[{Handle, Position?:[x,y], Facing?, Owner?}]`只改给出字段，null拒绝。`Remove:[Handle]`。数组长度精确、多余字段拒绝，与`region.edit`同规则。
+- 读面：`GET /v1/units?docId=&revision=&offset=&limit=`与MCP `v3_units`同参数，limit 1..256，按revision做CAS。页为`docId, revision, offset, limit, total, items, hasMore`；条目为`Handle, Ordinal（当前保存序）, TypeID, Kind（unit／item／startloc／unknown）, Owner, Position[3], Facing, Ready, Reason?`。已显示单位的`Position[2]`取显示World Z，否则取记录Z。
+- 类型准备：`profile.prepare`追加可选`ProfilePrepare.Owner`（0..15，省略按中立12）。`GET /v1/object-catalog`同时列出unit／item（Variations=1，名称w3u／w3t自定义优先）；起始位置与随机占位不列。DOO类型带Owner拒绝。
+- 作者门：Add与改Owner要求该类型在新有效色下已准备，否则在提交前拒绝。有效色依次取摆放CustomColor、类型customTeamColor、玩家0..11、中立12；物品固定中立。`sloc`只读；uDNR／bDNR／iDNR不能新增，已有的可移动、删除。
+- 新增记录：本图有同TypeID记录时复制第一条的变长块及Variation／Scale／Flags；没有时用经典空默认（无掉落、库存、技能，随机模式-1，金币12500，警戒-1，英雄等级1，Flags 2）。HP%、MP%、自定义色、传送门目标写-1；CreationNumber取最大值+1，Undo不回退编号。
+- 地面Z：已绑定地形运行面时按真实三角面插值，否则按W3E四角视觉高度；不叠水面或飞行高度。显示仍按R75（取水面较高值并加飞行高度）。
+- 内部：`ChangeSet.Units []UnitChange{Handle, Before, After, BeforePresent, AfterPresent}`，`MetadataUnits`为4；`render.ChangeSet.GroundImageOwners／GroundImages`按owner整组替换贴地影子与ubersplat。热新增单位用模型默认动作，冷开才按R75选Stand变体。
 
-`Prepared.UnitItems *UnitItemCatalog`持冻结File／Handles／Entries／Cells／Sources；Entries按原ordinal同长，Ready、Kind、实际Asset／ModelSourceKey、颜色／位置参数及未显Reason分列。`UnitItemObjects []render.Object`为当前独占World镜像，与冷Scene.Objects不同backing。`sceneimport.UnitItemObjectFor(*Prepared,uint32,*cliff.State,water.GroundView) (render.Object,string,error)`仅消费已解目录及同版surface／GroundView，字符串为位置兼容说明，不I/O／Parse／编译。
-
-有效色由摆放custom→类型显式色→owner0..11选定，固定中立为12；原值保留。主mesh／PRE2／RIBB各真实replaceable需求沿现资源优先级绑定：显式profile替换优先，replaceable1／2不被非空TEXS.Path屏蔽，PRE2 own0继承TEXS标识后也应用有效色。同色声明进入逻辑SourceKey／绑定view，异色共享不可变编译正文及RuntimeSourceKey；旧未设色声明／key保持，不加render材质覆写或去重API。具体字段来源、原Z／地面／静水／飞高及Stand／属性预览政策见计划；HP0单位锁Death末帧的DeathAppearance沿R82／R85，不冒Game所有分支真值。
-
-现`PlaybackObject.UnitItem *UnitItemPlaybackInfo`为可选`json:"UnitItem,omitempty"`，正文精确为`Ordinal uint32`、`TypeID,Kind string`、`Owner int32`、`EffectiveColor uint8`、`OriginalZ float32`、`World [16]float32`；Kind仅unit／item。现Handle／Asset／SourceKey／sequence继续表达实际实例，World取当前镜像，DOO为nil。`ReadPlayback`按同读锁及现Doc／Revision／Simulation／mirror门填当前页纯值，保128上限，不复制全catalog或新route；未Ready不造clock。覆盖分母取typed总目录，不能用playback.Total或文件头数冒显示数。
-
-只读显示不授权Document单位变换／删除、单位编辑／导航／JASS／VM、type0影子或PREM。局部地形、暖尾和原成员Save合同见[D-02](EDIT-SAVE-DEPENDENCIES.md#r75-只读单位目录的地形派生暖尾与保存)，实际阶段只见施工表。
+R75的只读显示链（有效色、replaceable绑定、HP0 Death末帧、`PlaybackObject.UnitItem`）保持；新增条目走同一Scene的Upsert／Updated／Remove，不重建场景。保存与冷开边界见[D-02](EDIT-SAVE-DEPENDENCIES.md#r94-单位物品放置的派生暖恢复与保存)。
 
 ## 共享模型发布工作量合同
 
