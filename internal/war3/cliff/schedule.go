@@ -249,71 +249,106 @@ type SchedulePathingResult struct {
 type SchedulePathingConsumer func(ScheduleExecution) (SchedulePathingResult, error)
 
 // writer只服务本笔私有schedule页；freeze撤销本epoch所有写权，旧pageSet完全不变。
+// 私有页写入只改值并标脏；键在下次读取（重建票据或封口）前由flush对每个脏节点自底向上算一次，
+// 与原逐次整页重算的结果相同。owned仍逐次增量维护，refreshTopologyCost随时可读。
 type scheduleWriter struct {
 	chunks    privatePageWriter[ChunkSchedule]
 	pending   privatePageWriter[Key]
 	allocated uint64
 }
-type privatePageWriter[T any] struct{ owned map[uintptr]bool }
+type privatePageWriter[T any] struct {
+	// owned记本epoch私有节点，值为自上次flush后是否待重算键；dirty按层（shift/8）记待重算节点。
+	owned map[uintptr]bool
+	dirty [4][]*pageNode[T]
+}
 
-func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint, encode func(T) []byte) (*pageNode[T], uint64) {
+func (w *privatePageWriter[T]) set(n *pageNode[T], id uint32, v T, shift uint) (*pageNode[T], uint64) {
 	var allocated uint64
 	if w.owned == nil {
 		w.owned = map[uintptr]bool{}
 	}
-	if n == nil || !w.owned[uintptr(unsafe.Pointer(n))] {
+	stale, own := false, false
+	if n != nil {
+		stale, own = w.owned[uintptr(unsafe.Pointer(n))]
+	}
+	if !own {
 		old := n
 		n = &pageNode[T]{}
 		if old != nil {
 			*n = *old
 		}
 		allocated += uint64(unsafe.Sizeof(*n))
-		w.owned[uintptr(unsafe.Pointer(n))] = true
 		if shift == 0 {
 			n.page = new([256]T)
 			if old != nil && old.page != nil {
 				*n.page = *old.page
 			}
 			allocated += uint64(unsafe.Sizeof(*n.page))
+			n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
 		} else {
 			n.branches = make(map[byte]*pageNode[T])
 			if old != nil {
 				for k, c := range old.branches {
 					n.branches[k] = c
 				}
+			} else {
+				n.owned = uint64(unsafe.Sizeof(*n))
 			}
 			allocated += uint64(len(n.branches)+1) * 16
 		}
 	}
+	if !stale {
+		w.owned[uintptr(unsafe.Pointer(n))] = true
+		w.dirty[shift/8] = append(w.dirty[shift/8], n)
+	}
 	if shift == 0 {
 		n.page[byte(id)] = v
-	} else {
-		key := byte(id >> shift)
-		var a uint64
-		n.branches[key], a = w.set(n.branches[key], id, v, shift-8, encode)
-		allocated += a
+		return n, allocated
 	}
-	h := sha256.New()
-	n.owned = uint64(unsafe.Sizeof(*n))
-	if shift == 0 {
-		for _, x := range n.page {
-			h.Write(encode(x))
-		}
-		n.owned += uint64(unsafe.Sizeof(*n.page))
+	key := byte(id >> shift)
+	prev, had := n.branches[key]
+	// 子节点可能原地改写，先取旧owned再下行。
+	var prevOwned uint64
+	if had {
+		prevOwned = prev.owned
 	} else {
-		n.owned += uint64(len(n.branches)) * 16
-		for i := 0; i < 256; i++ {
-			if p := n.branches[byte(i)]; p != nil {
-				h.Write([]byte{byte(i)})
-				h.Write(p.key[:])
-				n.owned += p.owned
-			}
-		}
+		n.owned += 16
 	}
-	h.Sum(n.key[:0])
-	return n, allocated
+	child, a := w.set(prev, id, v, shift-8)
+	n.branches[key] = child
+	n.owned += child.owned - prevOwned
+	return n, allocated + a
 }
-func (w *scheduleWriter) freeze() { w.chunks.owned = nil; w.pending.owned = nil }
+
+// 叶先于其目录：目录读到的子键已是本次flush后的值。
+func (w *privatePageWriter[T]) flush(encode func(T) []byte) {
+	for level := range w.dirty {
+		for _, n := range w.dirty[level] {
+			w.owned[uintptr(unsafe.Pointer(n))] = false
+			h := sha256.New()
+			if level == 0 {
+				for _, x := range n.page {
+					h.Write(encode(x))
+				}
+			} else {
+				for i := 0; i < 256; i++ {
+					if p := n.branches[byte(i)]; p != nil {
+						h.Write([]byte{byte(i)})
+						h.Write(p.key[:])
+					}
+				}
+			}
+			h.Sum(n.key[:0])
+		}
+		w.dirty[level] = w.dirty[level][:0]
+	}
+}
+func (w *scheduleWriter) flush() {
+	var encoded [scheduleChunkEncodedBytes]byte
+	w.chunks.flush(func(v ChunkSchedule) []byte { return scheduleChunkBytes(encoded[:0], v) })
+	w.pending.flush(keyBytes)
+}
+func (w *scheduleWriter) freeze() { w.flush(); w.chunks.owned = nil; w.pending.owned = nil }
 
 const scheduleChunkEncodedBytes = 174
 
@@ -897,11 +932,10 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 			return nil
 		}
 		if memoryMeter.before.state == nil {
-			r := scheduleMemoryRootOf(before)
-			if e := memoryMeter.retainRoot(r, scheduleMemoryBefore, check); e != nil {
+			// 首次checkPeak之前三域均空；旧根一次遍历同时作Current/Held的基底。
+			if e := memoryMeter.seedRoot(scheduleMemoryRootOf(before), check); e != nil {
 				return e
 			}
-			memoryMeter.before = r
 		}
 		if e := memoryMeter.setCurrent(n, check); e != nil {
 			return e
@@ -953,6 +987,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 				return ScheduleExecution{}, e
 			}
 		}
+		// 冻结根与当前根共用私有页，封口前补齐其延后的键。
+		writer.flush()
 		frozen := root
 		frozen.writer = nil
 		frozen.resident = nil
@@ -1318,6 +1354,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	}
 	root.scope = scope
 	root.visible = root.required
+	writer.freeze()
 	root.writer = nil
 	n.schedule = &root
 	n.refreshTopologyCost()
@@ -1418,7 +1455,9 @@ func sealScheduleCoverageWithSeal(s *State, seal func(*State) error) error {
 	}
 	copy(r.coverage[:], h.Sum(nil))
 	r.seal(s.layout)
-	return seal(s)
+	// coverage与调度键只改schedule小头的键值，正文、页与票据都未变；首次seal的冻结量继续有效，只重封键。
+	s.sealKeys()
+	return nil
 }
 
 // WPM由Doc分层核实际执行后返回小页键；这里不重跑地形或推进tick。
@@ -1507,9 +1546,9 @@ func scheduleSet(r *scheduleRoot, v ChunkSchedule) {
 	if r.writer != nil {
 		var a, b uint64
 		if pageGet(r.pendingPages, uint32(v.ID)) != key {
-			r.pendingPages, a = r.writer.pending.set(r.pendingPages, uint32(v.ID), key, 24, keyBytes)
+			r.pendingPages, a = r.writer.pending.set(r.pendingPages, uint32(v.ID), key, 24)
 		}
-		r.chunks, b = r.writer.chunks.set(r.chunks, uint32(v.ID), v, 24, encode)
+		r.chunks, b = r.writer.chunks.set(r.chunks, uint32(v.ID), v, 24)
 		r.copied += a + b
 		r.writer.allocated += a + b
 	} else {

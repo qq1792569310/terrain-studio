@@ -37,6 +37,7 @@ func BenchmarkR86ajScheduleEpoch(b *testing.B) {
 			v.CacheKey = Key{byte(id), 0x33}
 			scheduleSet(&root, v)
 		}
+		writer.freeze()
 		root.writer = nil
 		r86ajScheduleBenchKey = pageKey(root.chunks)
 	}

@@ -112,8 +112,9 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 				t.Fatal("已付Bind改变默认键、顺序或旧根", e)
 			}
 			quote := cliff.NewOwnedWorkspaceBytes(nil, bound.Next)
-			if len(workspaces) != 5 || workspaces[0] != 0 || workspaces[1] != 0 || workspaces[2] != quote || workspaces[3] != 0 || workspaces[4] != quote {
-				t.Fatal("空/非空Bind未先付元数据再闭合两次single封存", workspaces, quote)
+			// coverage重封只改键值，正文与票据沿用首次single封存，不再二次冻结。
+			if len(workspaces) != 3 || workspaces[0] != 0 || workspaces[1] != 0 || workspaces[2] != quote {
+				t.Fatal("空/非空Bind未先付元数据再闭合一次single封存", workspaces, quote)
 			}
 			pair := cliff.NewOwnedWorkspaceBytes(original.Next, bound.Next)
 			if measured := cliff.NewOwnedBytesWithWorkspace(original.Next, bound.Next, pair); measured > added {

@@ -675,6 +675,10 @@ func freezeMemoryUpper(s *State) uint64 {
 }
 
 func (s *State) rebuildMemory() {
+	if s.schedule != nil && s.schedule.writer != nil {
+		// 私有schedule页键延到读前补算；票据以页键作版本。
+		s.schedule.writer.flush()
+	}
 	old := s.memory
 	m := &stateMemory{receipt: &memoryReceipt{}}
 	r := m.receipt
@@ -1253,6 +1257,30 @@ func (t *scheduleMemoryTally) setCurrent(s *State, check func(uint64) error) err
 	}
 	t.releaseRoot(t.current, scheduleMemoryCurrent)
 	t.current = r
+	return nil
+}
+
+// 首次计量只完整遍历旧根一次：Before收齐后把同一引用数顺序复制给Current与Held，
+// 相当于两域各持一个旧根（Held的这份到M结束不释放，不计roots）。旧根分配都在Before域，
+// 故live与retained不变；之后切当前根和借/钉Stage只在与旧根不同的票据上越过0↔1边界。
+// 仅在三域均空时调用。
+func (t *scheduleMemoryTally) seedRoot(r scheduleMemoryRoot, check func(uint64) error) error {
+	if e := t.retainRoot(r, scheduleMemoryBefore, check); e != nil {
+		return e
+	}
+	for i := range t.receipts {
+		s := &t.receipts[i]
+		s.refs[scheduleMemoryCurrent], s.refs[scheduleMemoryHeld] = s.refs[scheduleMemoryBefore], s.refs[scheduleMemoryBefore]
+	}
+	for i := range t.allocations {
+		s := &t.allocations[i]
+		if s.refs[scheduleMemoryBefore] != 0 {
+			s.refs[scheduleMemoryCurrent], s.refs[scheduleMemoryHeld] = s.refs[scheduleMemoryBefore], s.refs[scheduleMemoryBefore]
+			t.owned += s.allocation.bytes
+		}
+	}
+	t.roots++
+	t.before, t.current = r, r
 	return nil
 }
 
