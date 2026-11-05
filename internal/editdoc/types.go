@@ -91,6 +91,7 @@ type Edit struct {
 	Update  []PlacementTransform
 	Regions *RegionEdit    `json:"-"`
 	Cameras *MapCameraEdit `json:"-"`
+	Units   *UnitEdit      `json:"-"`
 }
 
 // TerrainPointChange保留完整磁盘点。作者写域为高度低14位、普通地表低4位、
@@ -347,6 +348,7 @@ type ChangeSet struct {
 	DirtyChunks     []DirtyChunk
 	Updated         []PlacementChange
 	PlacementEvents []PlacementEvent
+	Units           []UnitChange
 	Pathing         []PathingChange
 	Terrain         *TerrainPlan `json:"-"`
 }

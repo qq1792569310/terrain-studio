@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -142,7 +143,7 @@ func TestR78SceneImportObjectShadowsAndUberSplat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fresh.UnitItems != p.UnitItems || !SameResources(p, fresh) {
+	if !reflect.DeepEqual(fresh.UnitItems.GroundImages, p.UnitItems.GroundImages) || !SameResources(p, fresh) {
 		t.Fatal("暖恢复重读或改变影子目录")
 	}
 	check(fresh)

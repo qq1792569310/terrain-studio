@@ -248,6 +248,7 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	d.heightDiff, d.placementDiff = 0, 0
 	d.regions.checkpoint()
 	d.cameras.checkpoint()
+	d.units.table.checkpoint()
 	if data.savedPathing != nil {
 		d.pathing.saved = data.savedPathing
 		d.pathing.diff = 0

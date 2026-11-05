@@ -676,7 +676,7 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 			bp.chunks[i] = nil
 		}
 	}
-	groundImages, e := r.planGroundImages(s, surface.Next, groundImageDirty(s.terrain, surface, delta.Terrain), &refs, newGroundWater(waterNext, &nextTerrain, points.points))
+	groundImages, e := r.planGroundImages(s, surface.Next, groundImageDirty(s.terrain, surface, delta.Terrain), &refs, newGroundWater(waterNext, &nextTerrain, points.points), delta)
 	if e != nil {
 		return e
 	}

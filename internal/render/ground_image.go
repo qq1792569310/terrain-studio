@@ -70,6 +70,9 @@ type groundImagePatch struct {
 	records map[int]groundImageGPU
 	meshes  int64
 	created uint64
+	// 按owner整组替换：removed为旧记录下标，added为已建好几何的新记录。
+	removed map[int]bool
+	added   []groundImageGPU
 }
 
 func (g *groundImageData) statistics() GroundImageStats {
@@ -165,27 +168,16 @@ func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *
 // Open时按当前地形一次建全部网格；影子不入checkpoint／保存写集，恢复由冷目录与终态地形重建。
 // R89：须在水系统建好之后调用，水面影子按s.water取水皮，湿角另取深度LUT的alpha。
 func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]rendering.SceneResourceRef) error {
+	// 空目录也建容器，供后续单位作者热追加。
+	s.groundImages = &groundImageData{}
 	if len(input) == 0 {
 		return nil
 	}
 	w := newGroundWater(s.water, s.terrain, nil)
 	g := &groundImageData{records: make([]groundImageGPU, len(input))}
 	for n, image := range input {
-		if image.Kind != GroundImageShadow && image.Kind != GroundImageSplat {
-			return fmt.Errorf("%w：贴地图%d种类", ErrInvalidInput, n)
-		}
-		for axis := 0; axis < 2; axis++ {
-			if !finite(image.Min[axis]) || math.Abs(float64(image.Min[axis])) > 1<<20 || !finite(image.Size[axis]) || image.Size[axis] <= 0 || image.Size[axis] > 65536 {
-				return fmt.Errorf("%w：贴地图%d矩形", ErrInvalidInput, n)
-			}
-		}
-		for _, c := range image.Color {
-			if !finite(c) || c < 0 || c > 1 {
-				return fmt.Errorf("%w：贴地图%d颜色", ErrInvalidInput, n)
-			}
-		}
-		if _, ok := s.textures[image.Texture]; !ok {
-			return fmt.Errorf("%w：贴地图%d纹理未登记", ErrInvalidInput, n)
+		if err := validGroundImage(s, image); err != nil {
+			return fmt.Errorf("贴地图%d：%w", n, err)
 		}
 		record := &g.records[n]
 		record.image, record.cells = image, groundImageCells(s.terrain, image)
@@ -207,6 +199,26 @@ func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]r
 	}
 	g.stats.Records = uint64(len(input))
 	s.groundImages = g
+	return nil
+}
+
+func validGroundImage(s *sceneData, image GroundImage) error {
+	if image.Kind != GroundImageShadow && image.Kind != GroundImageSplat {
+		return fmt.Errorf("%w：贴地图种类", ErrInvalidInput)
+	}
+	for axis := 0; axis < 2; axis++ {
+		if !finite(image.Min[axis]) || math.Abs(float64(image.Min[axis])) > 1<<20 || !finite(image.Size[axis]) || image.Size[axis] <= 0 || image.Size[axis] > 65536 {
+			return fmt.Errorf("%w：贴地图矩形", ErrInvalidInput)
+		}
+	}
+	for _, c := range image.Color {
+		if !finite(c) || c < 0 || c > 1 {
+			return fmt.Errorf("%w：贴地图颜色", ErrInvalidInput)
+		}
+	}
+	if _, ok := s.textures[image.Texture]; !ok {
+		return fmt.Errorf("%w：贴地图纹理未登记", ErrInvalidInput)
+	}
 	return nil
 }
 
@@ -243,12 +255,37 @@ func groundImageDirtyPoint(t *terrainData, dirty map[int]bool, index int) {
 // 只重建与变化cell相交的记录；候选几何在发布前全部创建，失败由调用方整体退休。
 // w为候选地形的水面视图（水位与水标志都在角点7B内，改动经dirty同样覆盖水面影子）。
 // R89g：贴地图不再读special覆盖位（Z＋20已去），只改覆盖位的编辑不需另行置脏。
-func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef, w *groundWater) (*groundImagePatch, error) {
+func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[int]bool, refs *[]rendering.SceneResourceRef, w *groundWater, delta ChangeSet) (*groundImagePatch, error) {
 	g := s.groundImages
 	if g == nil {
 		return nil, nil
 	}
 	p := &groundImagePatch{records: map[int]groundImageGPU{}}
+	if len(delta.GroundImageOwners) != 0 {
+		owners := make(map[ObjectID]bool, len(delta.GroundImageOwners))
+		for _, id := range delta.GroundImageOwners {
+			owners[id] = true
+		}
+		p.removed = map[int]bool{}
+		for n := range g.records {
+			if owners[g.records[n].image.Owner] {
+				p.removed[n] = true
+			}
+		}
+		for _, image := range delta.GroundImages {
+			if !owners[image.Owner] {
+				return nil, fmt.Errorf("%w：贴地图owner不在替换组", ErrInvalidInput)
+			}
+			if err := validGroundImage(s, image); err != nil {
+				return nil, err
+			}
+			record := groundImageGPU{image: image, cells: groundImageCells(s.terrain, image)}
+			if err := r.buildGroundImage(s.terrain, next, &record, refs, w); err != nil {
+				return nil, err
+			}
+			p.added = append(p.added, record)
+		}
+	}
 	if len(dirty) == 0 {
 		return p, nil
 	}
@@ -260,7 +297,7 @@ func (r *Renderer) planGroundImages(s *sceneData, next *cliff.State, dirty map[i
 	}
 	for n := range g.records {
 		c := g.records[n].cells
-		if c[0] >= c[2] || c[1] >= c[3] || c[2] <= box[0] || c[0] > box[2] || c[3] <= box[1] || c[1] > box[3] {
+		if p.removed[n] || c[0] >= c[2] || c[1] >= c[3] || c[2] <= box[0] || c[0] > box[2] || c[3] <= box[1] || c[1] > box[3] {
 			continue
 		}
 		hit := false
@@ -306,8 +343,43 @@ func (g *groundImageData) commit(p *groundImagePatch) []rendering.SceneResourceR
 	}
 	g.stats.Meshes = uint64(int64(g.stats.Meshes) + p.meshes)
 	g.stats.GeometryCreated += p.created
-	g.stats.GeometryRetired += uint64(len(retired))
 	g.stats.LastRebuilt = uint64(len(p.records))
+	if p.removed != nil {
+		count := func(record groundImageGPU, delta int64) {
+			if record.image.Kind == GroundImageShadow {
+				g.stats.Shadows = uint64(int64(g.stats.Shadows) + delta)
+			} else {
+				g.stats.Splats = uint64(int64(g.stats.Splats) + delta)
+			}
+			if record.image.AboveWater {
+				g.stats.WaterShadows = uint64(int64(g.stats.WaterShadows) + delta)
+			}
+			if record.geometry.Valid() {
+				g.stats.Meshes = uint64(int64(g.stats.Meshes) + delta)
+			}
+		}
+		records := make([]groundImageGPU, 0, len(g.records)-len(p.removed)+len(p.added))
+		for n, record := range g.records {
+			if !p.removed[n] {
+				records = append(records, record)
+				continue
+			}
+			if record.geometry.Valid() {
+				retired = append(retired, record.geometry)
+			}
+			count(record, -1)
+		}
+		for _, record := range p.added {
+			if record.geometry.Valid() {
+				g.stats.GeometryCreated++
+			}
+			count(record, 1)
+			records = append(records, record)
+		}
+		g.records = records
+		g.stats.Records = uint64(len(records))
+	}
+	g.stats.GeometryRetired += uint64(len(retired))
 	return retired
 }
 

@@ -337,6 +337,12 @@ func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 			return nil, err
 		}
 		return s.readStaticMap(query, name == "v3_cameras")
+	case "v3_units":
+		query, err := decodeStaticQuery(raw)
+		if err != nil {
+			return nil, err
+		}
+		return s.readUnits(query)
 	case "v3_object_catalog":
 		var p struct {
 			DocID  string `json:"docId"`
@@ -504,6 +510,7 @@ func mcpTools() []mcpTool {
 		}
 		command["allOf"] = append(command["allOf"].([]any), map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": branch.action}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{branch.field, "DocID", "ExpectedRevision"}, "not": map[string]any{"anyOf": forbidden}}, "else": map[string]any{"not": map[string]any{"required": []string{branch.field}}}})
 	}
+	unitTool := addUnitSchema(command)
 	return []mcpTool{
 		{"v3_regions", "按同Doc/revision分页读取当前静态区域作者记录", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
 		{"v3_cameras", "按同Doc/revision分页读取当前地图镜头作者记录；不改变视口", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
@@ -516,6 +523,7 @@ func mcpTools() []mcpTool {
 		{"v3_job", "读取原Job；不重放命令、不重抽随机", mcpObject(map[string]any{"id": str}, "id")},
 		{"v3_terrain_choices", "按当前完整作者表读取坡道入口/材质小页；保重复、首匹配与真实可达来源，不加载资源或改作者", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "subject": map[string]any{"type": "string", "enum": []string{"ramp_entries", "ramp_materials"}}, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "subject", "offset", "limit")},
 		{"v3_object_catalog", "按当前文档分页读取类型目录；列出类型不代表资源已准备或可编辑", mcpObject(map[string]any{"docId": str, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}})},
+		unitTool,
 	}
 }
 
@@ -533,6 +541,9 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 		return cmd, err
 	}
 	if err := decodeStaticCommand(outer, cmd); err != nil {
+		return cmd, err
+	}
+	if err := decodeUnitCommand(outer, cmd); err != nil {
 		return cmd, err
 	}
 	find := func(v map[string]json.RawMessage, name string) json.RawMessage {

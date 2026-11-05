@@ -5,6 +5,7 @@ import (
 	"math"
 	"unsafe"
 
+	"terrainstudiokaijuv3/internal/war3/units"
 	"terrainstudiokaijuv3/internal/war3/w3c"
 	"terrainstudiokaijuv3/internal/war3/w3r"
 )
@@ -21,6 +22,13 @@ func staticCameraChanges(h *staticHistory) []staticChange[w3c.Camera] {
 		return nil
 	}
 	return h.cameras
+}
+
+func staticUnitChanges(h *staticHistory) []staticChange[units.Record] {
+	if h == nil {
+		return nil
+	}
+	return h.units
 }
 
 func retainStaticHistory[T staticRecord](t *staticTable[T], changes []staticChange[T], retain bool) {
@@ -84,11 +92,18 @@ func (d *Document) replayStatic(h *staticHistory, redo bool, hb *historyBudgetAt
 	if err != nil {
 		return nil, err
 	}
+	p.units, err = replayStaticTable(&d.units.table, h.units, redo, hb)
+	if err != nil {
+		return nil, err
+	}
 	if p.regions != nil {
 		p.mask |= MetadataRegions
 	}
 	if p.cameras != nil {
 		p.mask |= MetadataCameras
+	}
+	if p.units != nil {
+		p.mask |= MetadataUnits
 	}
 	return p, nil
 }
@@ -104,6 +119,10 @@ func (d *Document) staticProjectedBytes(before uint64) (uint64, error) {
 		next += t.table.ownedFor(t.capacity, max(t.capacity, cap(t.table.free)), t.length, t.valueStrings)
 	}
 	if t := p.cameras; t != nil {
+		old += t.table.owned()
+		next += t.table.ownedFor(t.capacity, max(t.capacity, cap(t.table.free)), t.length, t.valueStrings)
+	}
+	if t := p.units; t != nil {
 		old += t.table.owned()
 		next += t.table.ownedFor(t.capacity, max(t.capacity, cap(t.table.free)), t.length, t.valueStrings)
 	}
@@ -126,6 +145,17 @@ func (v *historyInventory) static(h *staticHistory) error {
 	if e := historySlice(v, h.cameras, 13); e != nil {
 		return e
 	}
+	if e := historySlice(v, h.units, 15); e != nil {
+		return e
+	}
+	// 单位记录正文只读共享：Before/After同指一段时按kind合并，只计一次。
+	for _, c := range h.units {
+		for _, raw := range [][]byte{c.Before.Raw, c.After.Raw} {
+			if e := v.region(unsafe.Pointer(unsafe.SliceData(raw)), uint64(len(raw)), 1, 16); e != nil {
+				return e
+			}
+		}
+	}
 	text := func(s string) error { return v.region(unsafe.Pointer(unsafe.StringData(s)), uint64(len(s)), 1, 14) }
 	for _, c := range h.regions {
 		for _, x := range []string{c.Before.Name, c.Before.AmbientSound, c.After.Name, c.After.AmbientSound} {
@@ -146,7 +176,14 @@ func (v *historyInventory) static(h *staticHistory) error {
 }
 
 func staticHistoryCost(h *staticHistory) (uint64, error) {
-	n := uint64(unsafe.Sizeof(*h)) + uint64(cap(h.regions))*uint64(unsafe.Sizeof(staticChange[w3r.Region]{})) + uint64(cap(h.cameras))*uint64(unsafe.Sizeof(staticChange[w3c.Camera]{}))
+	n := uint64(unsafe.Sizeof(*h)) + uint64(cap(h.regions))*uint64(unsafe.Sizeof(staticChange[w3r.Region]{})) + uint64(cap(h.cameras))*uint64(unsafe.Sizeof(staticChange[w3c.Camera]{})) + uint64(cap(h.units))*uint64(unsafe.Sizeof(staticChange[units.Record]{}))
+	for _, c := range h.units {
+		var err error
+		n, err = historyAdd(n, staticStrings(c.Before)+staticStrings(c.After))
+		if err != nil {
+			return 0, err
+		}
+	}
 	for _, c := range h.regions {
 		var err error
 		n, err = historyAdd(n, staticStrings(c.Before)+staticStrings(c.After))
@@ -224,7 +261,10 @@ func (d *Document) serializeStatic(out *saveData) error {
 	}); err != nil {
 		return err
 	}
-	return staticSaveMember(out, &d.cameras, "war3map.w3c", func() ([]byte, error) {
+	if err := staticSaveMember(out, &d.cameras, "war3map.w3c", func() ([]byte, error) {
 		return (&w3c.File{Version: d.cameras.version, Cameras: d.cameras.values(), Tail: d.cameras.tail}).Build()
-	})
+	}); err != nil {
+		return err
+	}
+	return d.serializeUnits(out)
 }

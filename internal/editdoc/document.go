@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/mpq"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -77,6 +76,7 @@ type documentStateView struct {
 type Document struct {
 	regions       staticTable[w3r.Region]
 	cameras       staticTable[w3c.Camera]
+	units         unitDomain
 	pendingStatic *staticPlan
 	// 写事务、保存与关闭串行；已发布状态读取不等待文档写锁或保存磁盘操作。
 	opMu sync.Mutex
@@ -108,8 +108,6 @@ type Document struct {
 
 	slots                                         []placementSlot
 	free                                          []uint32
-	displayReserved                               bool
-	displayHandles                                []Handle
 	buckets                                       map[bucketKey]map[Handle]struct{}
 	nextCreation                                  int64
 	nextStableID                                  uint64
@@ -293,7 +291,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		}
 	}
 	d := &Document{
-		regions: newStaticTable[w3r.Region](5), cameras: newStaticTable[w3c.Camera](0),
+		regions: newStaticTable[w3r.Region](5), cameras: newStaticTable[w3c.Camera](0), units: newUnitDomain(),
 		id: opts.DocumentID, revision: 1, savedRevision: 1,
 		terrain: terrain, pointOffset: offset, rawTerrain: bytes.Clone(rawTerrain),
 		rawDoodads: bytes.Clone(rawDoodads), dooPresent: dooPresent,
@@ -349,7 +347,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
 	state.PathingReady = d.pathing != nil
@@ -406,64 +404,6 @@ func (d *Document) InitialScene() (SceneSeed, error) {
 	return s, nil
 }
 
-// DisplayHandlesReserveBytes 只报价首次预留的精确新分配；同数量重试不再分配。
-// 冷准备队列在报价与预留之间保持作者串行，并沿现workspace信用持有此峰值。
-func (d *Document) DisplayHandlesReserveBytes(count int) (uint64, error) {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	if d.dead.Load() {
-		return 0, ErrClosed
-	}
-	return d.displayHandlesReserveBytes(count)
-}
-
-func (d *Document) displayHandlesReserveBytes(count int) (uint64, error) {
-	if count < 0 {
-		return 0, fmt.Errorf("%w：显示句柄数量不能为负数", ErrInvalidEdit)
-	}
-	if d.displayReserved {
-		if count != len(d.displayHandles) {
-			return 0, fmt.Errorf("%w：显示句柄数量已固定为%d，不能改为%d", ErrInvalidEdit, len(d.displayHandles), count)
-		}
-		return 0, nil
-	}
-	end := uint64(len(d.slots)) + uint64(count)
-	if end > uint64(math.MaxUint32)+1 {
-		return 0, fmt.Errorf("%w：显示预留超出对象槽容量", ErrInvalidEdit)
-	}
-	if count == 0 {
-		return 0, nil
-	}
-	return end*uint64(unsafe.Sizeof(placementSlot{})) + uint64(count)*uint64(unsafe.Sizeof(Handle{})), nil
-}
-
-// ReserveDisplayHandles 在作者槽尾永久预留显示身份，返回的memo只读借用。
-// 预留槽保持全零，不进入作者、历史、free或保存；原文件创建号不参与分配。
-func (d *Document) ReserveDisplayHandles(count int) ([]Handle, error) {
-	if err := d.lockWrite(); err != nil {
-		return nil, err
-	}
-	defer d.unlockWrite()
-	if _, err := d.displayHandlesReserveBytes(count); err != nil {
-		return nil, err
-	}
-	if d.displayReserved {
-		return d.displayHandles, nil
-	}
-	if count != 0 {
-		start := len(d.slots)
-		slots := make([]placementSlot, start+count)
-		copy(slots, d.slots)
-		handles := make([]Handle, count)
-		for ordinal := range handles {
-			handles[ordinal] = Handle{Slot: uint32(start + ordinal), Generation: 1}
-		}
-		d.slots, d.displayHandles = slots, handles
-	}
-	d.displayReserved = true
-	return d.displayHandles, nil
-}
-
 func (d *Document) Close() error {
 	d.opMu.Lock()
 	defer d.opMu.Unlock()
@@ -485,7 +425,7 @@ func (d *Document) Close() error {
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
 	d.regions, d.cameras, d.pendingStatic = staticTable[w3r.Region]{}, staticTable[w3c.Camera]{}, nil
-	d.displayHandles, d.displayReserved = nil, false
+	d.units = unitDomain{}
 	d.stroke, d.brushRules = nil, nil
 	d.pathing = nil
 	// 仅解除Doc私有根；已发布的不可变Plan/State仍由原持有者保活。

@@ -38,6 +38,7 @@ type Command struct {
 	Special          *editdoc.SpecialEdit   `json:"Special,omitempty"`
 	Region           *editdoc.RegionEdit    `json:"Region,omitempty"`
 	MapCamera        *editdoc.MapCameraEdit `json:"MapCamera,omitempty"`
+	Unit             *editdoc.UnitEdit      `json:"Unit,omitempty"`
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd
@@ -56,6 +57,8 @@ type Command struct {
 type ProfilePrepareControl struct {
 	TypeID    [4]byte
 	Variation int32
+	// 单位类型按玩家决定队色模型；省略时准备中立色12。DOO类型不接受。
+	Owner *int32 `json:"Owner,omitempty"`
 }
 
 type Job struct {

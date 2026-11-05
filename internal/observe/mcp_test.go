@@ -416,10 +416,10 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 			Tools []mcpTool `json:"tools"`
 		} `json:"result"`
 	}
-	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 11 {
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 12 {
 		t.Fatal(w.Body.String())
 	}
-	for n, name := range []string{"v3_regions", "v3_cameras", "v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices", "v3_object_catalog"} {
+	for n, name := range []string{"v3_regions", "v3_cameras", "v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices", "v3_object_catalog", "v3_units"} {
 		if list.Result.Tools[n].Name != name {
 			t.Fatal("工具目录顺序/发现不符")
 		}
@@ -651,7 +651,7 @@ func TestR11MCPRampDiscoveryAndCommandsUseRealQueue(t *testing.T) {
 func TestR25MCPCompositeDiscoveryAndCommandsUseRealQueue(t *testing.T) {
 	s, q := r10MCPServer(t, true, true)
 	tools := mcpTools()
-	if len(tools) != 11 {
+	if len(tools) != 12 {
 		t.Fatal("组合错误增加工具数量", len(tools))
 	}
 	schema, e := json.Marshal(tools)

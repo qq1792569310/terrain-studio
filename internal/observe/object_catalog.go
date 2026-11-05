@@ -102,5 +102,12 @@ func decodeProfilePrepare(raw json.RawMessage, control *app.ProfilePrepareContro
 	if err := mcpDecode(specialFind(fields, "Variation"), &control.Variation); err != nil || control.Variation < 0 {
 		return errors.New("ProfilePrepare.Variation必须显式为非负int32")
 	}
+	if raw := specialFind(fields, "Owner"); len(raw) != 0 {
+		var owner int32
+		if err := mcpDecode(raw, &owner); err != nil || owner < 0 || owner > 15 {
+			return errors.New("ProfilePrepare.Owner必须为0..15，不接受null")
+		}
+		control.Owner = &owner
+	}
 	return nil
 }

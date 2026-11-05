@@ -1,7 +1,6 @@
 package sceneimport
 
 import (
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
@@ -50,17 +49,40 @@ type UnitItemCellEntry struct {
 	Ordinal uint32
 }
 
-// 文件、类型与来源冻结共享；显示Handle借Document永久预留，不属于作者DOO。
+// UnitItemCatalog按Document单位槽索引（ordinal即槽号）：File/Handles/Entries/Cells/GroundImages是
+// 当前作者镜像，只在owner成功Apply后发布；已删槽保持零值。Types/TypeCatalog/Sources是冻结类型缓存，
+// 同Doc暖恢复共享，按需准备只复制追加。Handles为渲染ObjectID空间（UnitSlotBase+槽）。
 type UnitItemCatalog struct {
 	File    *units.File
 	Handles []editdoc.Handle
 	Entries []UnitItemEntry
 	Cells   []UnitItemCellEntry
 	Sources []ResourceSource
-	// 对象影子／ubersplat冷目录，按原ordinal序；暖恢复随本目录共享，不重读。
+	// 对象影子／ubersplat目录，按槽冷建序；热增删按owner整组追加／退休。
 	GroundImages []GroundImageEntry
+	Types        map[[4]byte]*UnitItemType
+	TypeCatalog  []ObjectCatalogEntry
 }
 
+// UnitItemType是类型级冻结解析：队色模型按有效色懒准备，Images为该类型影子／ubersplat模板。
+type UnitItemType struct {
+	Entry       UnitItemEntry
+	Error       string
+	Path        string
+	CustomColor int
+	Models      map[uint8]UnitItemModel
+	Images      []GroundImageEntry
+	ImagesKnown bool
+}
+
+type UnitItemModel struct {
+	Asset    render.AssetKey
+	Source   render.LogicalSourceKey
+	HasDeath bool
+	Error    string
+}
+
+// 只比较冻结类型缓存与来源；作者镜像另由恢复尾核对World与目录长度。
 func sameUnitItems(a, b *UnitItemCatalog) bool {
 	if a == b {
 		return true
@@ -68,108 +90,21 @@ func sameUnitItems(a, b *UnitItemCatalog) bool {
 	if a == nil || b == nil {
 		return false
 	}
-	return reflect.DeepEqual(a.File, b.File) && reflect.DeepEqual(a.Entries, b.Entries) && reflect.DeepEqual(a.Cells, b.Cells) && reflect.DeepEqual(a.Sources, b.Sources) && reflect.DeepEqual(a.GroundImages, b.GroundImages)
+	return reflect.DeepEqual(a.Types, b.Types) && reflect.DeepEqual(a.Sources, b.Sources)
 }
 
 func (i *importer) prepareUnitItems(p, previous *Prepared) error {
-	if previous != nil && previous.UnitItems != nil {
-		p.UnitItems = previous.UnitItems
-		if i.sources == nil {
-			i.sources = map[string]ResourceSource{}
-		}
-		for _, source := range p.UnitItems.Sources {
-			i.sources[source.Path] = source
-		}
-		for _, texture := range previous.Scene.Textures {
-			i.textures[texture.Key] = texture
-		}
-		byID := make(map[modelIdentity]render.ModelAsset, len(previous.Scene.Models))
-		for _, model := range previous.Scene.Models {
-			byID[modelIdentity{model.Key, model.SourceKey}] = model
-		}
-		seen := map[modelIdentity]bool{}
-		// 单位父的队色child只由该父冷建；暖恢复须沿原绑定递归登记整棵子树。
-		var retain func(modelIdentity) error
-		retain = func(id modelIdentity) error {
-			if seen[id] {
-				return nil
-			}
-			model, found := byID[id]
-			if !found {
-				return errors.New("暖恢复缺少单位原模型正文")
-			}
-			i.modelStage = &modelPreparationStage{bank: i.modelBank()}
-			if err := i.billModel(model, true); err != nil {
-				return err
-			}
-			i.modelStage = nil
-			i.registerModel(model)
-			seen[id] = true
-			for _, binding := range model.AttachmentModels {
-				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
-					return err
-				}
-			}
-			for _, binding := range model.PREMModels {
-				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
-					return err
-				}
-			}
-			// R84：SPN事件子模型同由该父冷建，暖恢复沿原绑定登记。
-			for _, binding := range model.EventResources {
-				if binding.Kind != mdx.EventSpawn {
-					continue
-				}
-				if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-		for _, entry := range p.UnitItems.Entries {
-			if !entry.Ready {
-				continue
-			}
-			if err := retain(modelIdentity{entry.Asset, entry.ModelSourceKey}); err != nil {
-				return err
-			}
-		}
-		return i.billUnitItemCatalog(p.UnitItems)
-	}
 	reader, ok := i.doc.(interface {
-		OriginalMemberSize(string) (uint64, error)
-		DisplayHandlesReserveBytes(int) (uint64, error)
-		ReserveDisplayHandles(int) ([]editdoc.Handle, error)
+		ReadUnitTable(string, uint64) (editdoc.UnitTable, error)
 	})
 	if !ok {
-		return errors.New("单位只读准备缺少原包尺寸／显示槽能力")
+		return errors.New("单位准备缺少作者目录能力")
 	}
-	size, err := reader.OriginalMemberSize(units.FileName)
-	if errors.Is(err, editdoc.ErrMemberNotFound) {
-		p.UnitItems = &UnitItemCatalog{File: &units.File{}}
-		return i.billUnitItemCatalog(p.UnitItems)
-	}
+	table, err := reader.ReadUnitTable(p.Scene.DocID, p.Scene.Revision)
 	if err != nil {
 		return &ResourceReadError{Path: units.FileName, Source: "map", Cause: err}
 	}
-	release, err := i.modelBank().hold("encoded", size)
-	if err != nil {
-		return err
-	}
-	defer release()
-	raw, err := i.doc.ReadOriginalMember(units.FileName)
-	if err != nil {
-		return &ResourceReadError{Path: units.FileName, Source: "map", Cause: err}
-	}
-	if uint64(len(raw)) != size {
-		return errors.New("单位文件Size与Read长度改变")
-	}
-	i.record(units.FileName, "map", raw)
-	count := uint64(0)
-	if len(raw) >= 16 {
-		count = uint64(binary.LittleEndian.Uint32(raw[12:16]))
-	}
-	workspace, err := modelMul(count, uint64(unsafe.Sizeof(units.Placement{}))+uint64(unsafe.Sizeof(UnitItemEntry{}))+uint64(unsafe.Sizeof(UnitItemCellEntry{})))
+	workspace, err := modelMul(uint64(table.Slots), uint64(unsafe.Sizeof(units.Placement{}))+uint64(unsafe.Sizeof(UnitItemEntry{}))+uint64(unsafe.Sizeof(UnitItemCellEntry{}))+uint64(unsafe.Sizeof(editdoc.Handle{})))
 	if err != nil {
 		return err
 	}
@@ -178,148 +113,131 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 		return err
 	}
 	defer freeTyped()
-	file, err := units.Parse(raw)
-	if err != nil {
-		return err
+	c := &UnitItemCatalog{File: &units.File{Version: table.Version, SubVersion: table.SubVersion}, Handles: make([]editdoc.Handle, table.Slots), Entries: make([]UnitItemEntry, table.Slots)}
+	if table.Slots != 0 {
+		c.File.Placements = make([]units.Placement, table.Slots)
 	}
-	peak, err := reader.DisplayHandlesReserveBytes(len(file.Placements))
-	if err != nil {
-		return err
+	for _, unit := range table.Units {
+		slot := unit.Handle.Slot
+		unit.Placement.Ordinal = slot
+		c.File.Placements[slot], c.Handles[slot] = unit.Placement, unitRenderHandle(unit.Handle)
 	}
-	i.unitReserveRelease, err = i.modelBank().hold("workspace", peak)
-	if err != nil {
-		return err
-	}
-	handles, err := reader.ReserveDisplayHandles(len(file.Placements))
-	if err != nil {
-		return err
-	}
-	p.UnitItems = &UnitItemCatalog{File: file, Handles: handles, Entries: make([]UnitItemEntry, len(file.Placements))}
-	if len(file.Placements) == 0 {
-		p.UnitItems.Sources = i.sourceList()
-		return i.billUnitItemCatalog(p.UnitItems)
-	}
-	var releases []func()
-	defer func() {
-		for _, done := range releases {
-			done()
+	p.UnitItems = c
+	var tables *unitItemTables
+	if previous != nil && previous.UnitItems != nil {
+		old := previous.UnitItems
+		c.Types, c.TypeCatalog, c.Sources = old.Types, old.TypeCatalog, old.Sources
+		if i.sources == nil {
+			i.sources = map[string]ResourceSource{}
 		}
-	}()
-	readTable := func(name string) (*slk.Table, error) {
-		data, done, e := i.modelRead(name)
-		if errors.Is(e, ErrMissing) {
-			return nil, nil
+		for _, source := range c.Sources {
+			i.sources[source.Path] = source
 		}
-		if e != nil {
-			return nil, e
+		for _, texture := range previous.Scene.Textures {
+			i.textures[texture.Key] = texture
 		}
-		defer done()
-		hold, e := i.modelBank().hold("workspace", uint64(len(data))*24+4096)
-		if e != nil {
-			return nil, e
+		if err = i.retainUnitItemModels(previous); err != nil {
+			return err
 		}
-		releases = append(releases, hold)
-		return slk.Parse(data)
-	}
-	unitData, err := readTable(`Units\UnitData.slk`)
-	if err != nil {
-		return err
-	}
-	unitUI, err := readTable(`Units\UnitUI.slk`)
-	if err != nil {
-		return err
-	}
-	itemData, err := readTable(`Units\ItemData.slk`)
-	if err != nil {
-		return err
-	}
-	readMods := func(name string) (*obj.Table, error) {
-		size, e := reader.OriginalMemberSize(name)
-		if errors.Is(e, editdoc.ErrMemberNotFound) {
-			return nil, nil
+	} else {
+		tables, err = i.loadUnitItemTables(p.Scene.Shade.LUT)
+		if err != nil {
+			return err
 		}
-		if e != nil {
-			return nil, e
-		}
-		hold, e := i.modelBank().hold("workspace", size*8+4096)
-		if e != nil {
-			return nil, e
-		}
-		releases = append(releases, hold)
-		return i.objects(name, false)
+		defer tables.release()
+		c.Types = map[[4]byte]*UnitItemType{}
+		c.TypeCatalog = tables.catalog()
 	}
-	uMods, err := readMods("war3map.w3u")
-	if err != nil {
-		return err
-	}
-	tMods, err := readMods("war3map.w3t")
-	if err != nil {
-		return err
-	}
-	funcs := ini{}
-	for _, race := range []string{"Campaign", "Human", "Neutral", "NightElf", "Orc", "Undead"} {
-		name := `Units\` + race + `UnitFunc.txt`
-		data, done, e := i.modelRead(name)
-		if errors.Is(e, ErrMissing) {
+	for slot := range c.Entries {
+		if c.Handles[slot].Generation == 0 {
 			continue
 		}
-		if e != nil {
-			return e
+		v := c.File.Placements[slot]
+		t := c.Types[v.TypeID]
+		if t == nil {
+			if tables == nil {
+				return errors.New("暖恢复缺少单位类型缓存")
+			}
+			t = tables.resolveType(v.TypeID)
+			c.Types[v.TypeID] = t
 		}
-		hold, e := i.modelBank().hold("workspace", uint64(len(data))*16+4096)
-		if e != nil {
-			done()
-			return e
+		if tables != nil {
+			tables.ensure(t, unitItemColor(t, v))
 		}
-		releases = append(releases, hold)
-		// 本producer只消费动作属性；stock UI键允许重复，不交给通用严格解析器。
-		var selected strings.Builder
-		for _, rawLine := range strings.Split(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
-			line := strings.TrimSpace(rawLine)
-			key, _, assignment := strings.Cut(line, "=")
-			if strings.HasPrefix(line, "[") || assignment && strings.EqualFold(strings.TrimSpace(key), "animProps") {
-				selected.WriteString(line)
-				selected.WriteByte('\n')
+		entry := UnitItemEntryFor(t, v)
+		if tables != nil && entry.Ready && !t.ImagesKnown {
+			tables.images(t, v.TypeID)
+		}
+		c.Entries[slot] = entry
+		c.GroundImages = append(c.GroundImages, unitItemImages(t, entry, v, uint32(slot))...)
+	}
+	if tables != nil {
+		c.Sources = i.sourceList()
+	}
+	return i.billUnitItemCatalog(c)
+}
+
+// 同Doc暖恢复沿原父模型递归登记整棵子树；不重读或重编任何单位资源。
+func (i *importer) retainUnitItemModels(previous *Prepared) error {
+	byID := make(map[modelIdentity]render.ModelAsset, len(previous.Scene.Models))
+	for _, model := range previous.Scene.Models {
+		byID[modelIdentity{model.Key, model.SourceKey}] = model
+	}
+	seen := map[modelIdentity]bool{}
+	var retain func(modelIdentity) error
+	retain = func(id modelIdentity) error {
+		if seen[id] {
+			return nil
+		}
+		model, found := byID[id]
+		if !found {
+			return errors.New("暖恢复缺少单位原模型正文")
+		}
+		i.modelStage = &modelPreparationStage{bank: i.modelBank()}
+		if err := i.billModel(model, true); err != nil {
+			return err
+		}
+		i.modelStage = nil
+		i.registerModel(model)
+		seen[id] = true
+		for _, binding := range model.AttachmentModels {
+			if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+				return err
 			}
 		}
-		profile, e := parseINI([]byte(selected.String()))
-		done()
-		if e != nil {
-			return fmt.Errorf("%s：%w", name, e)
-		}
-		mergeINI(funcs, profile)
-	}
-	images, err := i.newGroundImageResolver(readTable, unitUI, uMods, p.Scene.Shade.LUT)
-	if err != nil {
-		return fmt.Errorf("对象影子／ubersplat资源：%w", err)
-	}
-	for n, placement := range file.Placements {
-		entry, path, e := resolveUnitItem(placement, unitData, unitUI, itemData, uMods, tMods, funcs)
-		if e != nil {
-			entry.Reason = e.Error()
-		}
-		if entry.Kind == UnitItemUnit || entry.Kind == UnitItemGroundItem {
-			if e == nil {
-				profile := Profile{Path: path, DefinitionScale: entry.DefinitionScale, DefinitionRGB: entry.DefinitionRGB, teamColorKnown: true, teamColor: entry.TeamColor}
-				model, _, loadErr := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
-				if loadErr != nil {
-					entry.Reason = loadErr.Error()
-				} else {
-					entry.Asset, entry.ModelSourceKey, entry.Ready = model.Key, model.SourceKey, true
-					entry.HasDeath = modelHasDeath(model)
-					i.registerModel(model)
-				}
+		for _, binding := range model.PREMModels {
+			if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+				return err
 			}
 		}
-		if entry.Ready {
-			images.resolve(uint32(n), entry, placement)
+		// R84：SPN事件子模型同由该父冷建，暖恢复沿原绑定登记。
+		for _, binding := range model.EventResources {
+			if binding.Kind != mdx.EventSpawn {
+				continue
+			}
+			if err := retain(modelIdentity{binding.Asset, binding.SourceKey}); err != nil {
+				return err
+			}
 		}
-		entry.MoveType, entry.AnimProps = strings.Clone(entry.MoveType), strings.Clone(entry.AnimProps)
-		p.UnitItems.Entries[n] = entry
+		return nil
 	}
-	p.UnitItems.GroundImages = images.entries
-	p.UnitItems.Sources = i.sourceList()
-	return i.billUnitItemCatalog(p.UnitItems)
+	// 本会话已准备的全部单位队色模型均保留，删除最后一实例不撤销Undo所需资源。
+	wanted := map[modelIdentity]bool{}
+	for _, t := range previous.UnitItems.Types {
+		for _, m := range t.Models {
+			if m.Error == "" {
+				wanted[modelIdentity{m.Asset, m.Source}] = true
+			}
+		}
+	}
+	for _, model := range previous.Scene.Models {
+		if id := (modelIdentity{model.Key, model.SourceKey}); wanted[id] {
+			if err := retain(id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func resolveUnitItem(v units.Placement, unitData, unitUI, itemData *slk.Table, uMods, tMods *obj.Table, funcs ini) (UnitItemEntry, string, error) {
@@ -492,6 +410,9 @@ func (i *importer) prepareUnitItemObjects(p *Prepared) error {
 	newCells := p.UnitItems.Cells == nil
 	for ordinal, entry := range p.UnitItems.Entries {
 		placement := p.UnitItems.File.Placements[ordinal]
+		if p.UnitItems.Handles[ordinal].Generation == 0 {
+			continue
+		}
 		if !entry.Ready {
 			p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "未显示只读单位／物品", Detail: fmt.Sprintf("ordinal=%d type=%s：%s", ordinal, placement.TypeID, entry.Reason)})
 			continue
@@ -527,16 +448,19 @@ func UnitItemObjectFor(p *Prepared, ordinal uint32, surface *cliff.State, view w
 	if catalog == nil || int(ordinal) >= len(catalog.Entries) || !catalog.Entries[ordinal].Ready {
 		return render.Object{}, "", errors.New("单位显示ordinal未准备")
 	}
-	v, e := catalog.File.Placements[ordinal], catalog.Entries[ordinal]
+	h := catalog.Handles[ordinal]
+	return unitItemObject(p, catalog.File.Placements[ordinal], catalog.Entries[ordinal], render.ObjectID{Slot: h.Slot, Generation: h.Generation}, surface, view)
+}
+
+func unitItemObject(p *Prepared, v units.Placement, e UnitItemEntry, id render.ObjectID, surface *cliff.State, view water.GroundView) (render.Object, string, error) {
 	z, note, err := unitItemHeight(p, v, surface, view, e)
 	if err != nil {
 		return render.Object{}, "", err
 	}
 	s, c := float32(math.Sin(float64(v.Rotation))), float32(math.Cos(float64(v.Rotation)))
 	sx, sy, sz := v.Scale[0]*e.DefinitionScale, v.Scale[1]*e.DefinitionScale, v.Scale[2]*e.DefinitionScale
-	h := catalog.Handles[ordinal]
 	// HP明确为0且模型有Death类序列：复用R82死亡外观锁定（C时钟停在Death末帧）；无Death者按R75保可见默认动作。
-	o := render.Object{ID: render.ObjectID{Slot: h.Slot, Generation: h.Generation}, Asset: e.Asset, ModelSourceKey: e.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: e.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, DeathAppearance: v.HitPoints == 0 && e.HasDeath, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, v.X, z, v.Y, 1}}
+	o := render.Object{ID: id, Asset: e.Asset, ModelSourceKey: e.ModelSourceKey, Appearance: render.ModelAppearance{DefinitionRGB: e.DefinitionRGB, Opacity: 255, EffectiveScale: [3]float32{sx, sy, sz}}, DeathAppearance: v.HitPoints == 0 && e.HasDeath, World: [16]float32{c * sx, 0, s * sx, 0, 0, sz, 0, 0, -s * sy, 0, c * sy, 0, v.X, z, v.Y, 1}}
 	return o, note, nil
 }
 
