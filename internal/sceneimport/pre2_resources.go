@@ -37,7 +37,7 @@ func (i *importer) pre2Textures(definition *mdx.PRE2Definition, profile *Profile
 			case 2:
 				name = modelTeamTexture(profile, 2)
 			default:
-				return nil, fmt.Errorf("TEXS%d缺少实际路径/可达替换，声明replace=%d emitter own=%d", requirement.TextureID, tex.ReplaceableID, requirement.ReplaceableID)
+				name = modelReplaceablePath(replaceable)
 			}
 		}
 		flags, err := classicSamplerFlags(requirement.RawSamplerFlags)

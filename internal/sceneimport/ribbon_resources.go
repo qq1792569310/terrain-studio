@@ -73,7 +73,7 @@ func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Pro
 			case 2:
 				name = modelTeamTexture(profile, 2)
 			default:
-				return nil, fmt.Errorf("RIBB源层%d/%d TEXS%d没有实际路径/已证替换", requirement.SourceOrdinal, requirement.SourceLayer, requirement.TextureID)
+				name = modelReplaceablePath(requirement.ReplaceableID)
 			}
 		}
 		flags, e := classicSamplerFlags(requirement.RawSamplerFlags)
