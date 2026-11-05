@@ -67,8 +67,8 @@ func (i *importer) attachmentModels(actual string, parent *Profile, definition *
 
 func attachmentOnlyUnsupported(asset render.ModelAsset) bool {
 	for _, feature := range asset.Unsupported {
-		// 具名未就绪的事件资源与附件／PREM只取消单项；非视觉声音诊断也不取消整槽资格。
-		if feature.Feature != attachmentResourceFeature && feature.Feature != premResourceFeature && feature.Feature != eventResourceFeature && feature.Feature != modelSoundFeature {
+		// 事件资源与附件／PREM保原“只取消单项”政策；已处理诊断也不取消整槽资格。
+		if feature.Feature != attachmentResourceFeature && feature.Feature != premResourceFeature && feature.Feature != eventResourceFeature && !modelHandledDiagnostic(feature.Feature) {
 			return false
 		}
 	}

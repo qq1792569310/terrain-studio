@@ -21,6 +21,15 @@ import (
 
 const modelSoundFeature = "模型声音未播放"
 
+// 已处理或非视觉诊断保留可见说明，不单独构成缺消费者；其它未支持项仍沿原门。
+func modelHandledDiagnostic(feature string) bool {
+	switch feature {
+	case modelSoundFeature, "模型源法线修复", "模型静态轴心修复", "模型源值替代", "模型贴图坏读替代", "模型贴图缺失替代":
+		return true
+	}
+	return false
+}
+
 type modelIdentity struct {
 	Asset  render.AssetKey
 	Source render.LogicalSourceKey
@@ -599,6 +608,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	if definition != nil && definition.Info().SourceNormalsRepaired {
 		mark("模型源法线修复", "GEOS源法线缺失或含非有限值，按V3政策由三角形重建后照画")
 	}
+	if definition != nil && definition.Info().SourcePivotsRepaired {
+		mark("模型静态轴心修复", "静态Game源PIVT非有限分量已在冷加载时置0后照画，原资源不变")
+	}
 	preparedTextures := map[uint32]render.ModelTextureBinding{}
 	for _, requirement := range requirements {
 		if requirement.OutsideTEXS {
@@ -672,7 +684,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		i.modelConsumer = map[string]string{}
 	}
 	for _, feature := range result.Unsupported {
-		if feature.Feature != modelSoundFeature {
+		if !modelHandledDiagnostic(feature.Feature) {
 			i.modelConsumer[consumerKey] = "主网格已准备，但存在尚未支持的实际模型消费者"
 			break
 		}
