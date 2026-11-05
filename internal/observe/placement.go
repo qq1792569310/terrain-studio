@@ -90,7 +90,7 @@ func placementEditSchema() map[string]any {
 		return map[string]any{"type": "array", "items": number, "minItems": 2, "maxItems": 3, "description": description}
 	}
 	addPosition := position("两元[x,y]或三元[x,y,z]。flags&4==0时Z取该XY地面高，第三元忽略；flags&4!=0时第三元为固定Z，省略则取地面高。图外XY无地面，按第三元（省略为0）。")
-	updatePosition := position("两元[x,y]或三元[x,y,z]。新flags&4==0时Z取新XY地面高（值4位由1改0即贴地），第三元忽略；值4位由0改1保持当前Z；仍为固定Z时第三元为新Z，省略则保持当前Z。图外XY无地面，按第三元（省略保持当前Z）。")
+	updatePosition := position("两元[x,y]或三元[x,y,z]。只看更新后的flags：flags&4==0时Z取新XY地面高（值4位由1改0即贴地），第三元忽略；flags&4!=0时第三元为新Z（含由0改1，钉在指定高度），省略则保持当前Z。图外XY无地面，按第三元（省略保持当前Z）。")
 	scale := vector(number, 3)
 	handle := mcpObject(map[string]any{"Slot": map[string]any{"type": "integer", "minimum": 0, "maximum": uint64(4294967295)}, "Generation": map[string]any{"type": "integer", "minimum": 1, "maximum": uint64(4294967295)}}, "Slot", "Generation")
 	add := mcpObject(map[string]any{

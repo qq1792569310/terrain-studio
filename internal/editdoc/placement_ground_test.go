@@ -129,7 +129,7 @@ func TestR95GroundFollowStrokeHistoryAndSave(t *testing.T) {
 	}
 }
 
-// Add/Update的Z由地面派生：同事务高度变化之后的地面；固定Z位按给出值或保持当前值；值4位1改0贴地、0改1保持。
+// Add/Update的Z由地面派生：同事务高度变化之后的地面；固定Z只看更新后Flags：三元用给出值、两元保持当前值；值4位1改0贴地。
 func TestR95PlacementZFromGround(t *testing.T) {
 	tree := func(x, y, z float32, flags byte, id int32) doo.Entry {
 		return doo.Entry{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, X: x, Y: y, Z: z, ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: flags, Life: 255, ItemTable: -1, UniqueID: id}
@@ -155,7 +155,7 @@ func TestR95PlacementZFromGround(t *testing.T) {
 	update := Edit{Update: []PlacementTransform{
 		{Handle: a, Position: [3]float32{32, 0, 999}, Scale: [3]float32{1, 1, 1}},
 		{Handle: b, Position: [3]float32{16, 16, 300}, Scale: [3]float32{1, 1, 1}, Flags: &two},
-		{Handle: c, Position: [3]float32{-64, 0, 999}, Scale: [3]float32{1, 1, 1}, Flags: &six},
+		{Handle: c, Position: [3]float32{-64, 0, 40}, Scale: [3]float32{1, 1, 1}, Flags: &six},
 		{Handle: e, Position: [3]float32{128, 0, 0}, Scale: [3]float32{1, 1, 1}, OmitZ: true},
 	}}
 	second, err := d.Apply(meta, update)
@@ -164,8 +164,12 @@ func TestR95PlacementZFromGround(t *testing.T) {
 	}
 	east := g + (groundFollowExpected(d, 9, 8)-g)/4
 	diagonal := g + (groundFollowExpected(d, 9, 8)-g)/8 + (groundFollowExpected(d, 8, 9)-g)/8
-	if len(second.Updated) != 4 || z(a) != east || z(b) != diagonal || z(c) != half || z(e) != 50 {
-		t.Fatal("Update的Z未按新XY地面／Flags值4位迁移／两元保持当前", z(a), z(b), z(c), z(e))
+	if len(second.Updated) != 4 || z(a) != east || z(b) != diagonal || z(e) != 50 {
+		t.Fatal("Update的Z未按新XY地面／值4位1改0贴地／两元保持当前", z(a), z(b), z(e))
+	}
+	// 值4位0改1且带三元：钉在给出的Z，不保持原地面Z。
+	if z(c) != 40 || half == 40 {
+		t.Fatal("值4位0改1未用三元给出的Z", z(c), half)
 	}
 	update.Update[3].OmitZ = false
 	if _, err := d.Apply(meta, update); !errors.Is(err, ErrCommandConflict) {

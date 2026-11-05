@@ -96,12 +96,12 @@ func (g groundSampler) addZ(spec PlacementSpec) (float32, error) {
 	return spec.Position[2], nil
 }
 
-// updateZ 派生变换后Z：after.Flags为新Flags。flags&4==0时取新XY地面（值4位从1改0立即贴地）；
-// 值4位从0改1保持当前Z；仍为固定Z时用给出的Z，两元Position保持当前Z。
+// updateZ 派生变换后Z，只看更新后的Flags（after.Flags）：值4位为1时三元用给出的Z（含0改1，即钉在指定高度），
+// 两元Position保持当前Z；值4位为0时取新XY地面（含1改0立即贴地）。
 // 图外XY没有地面，按给出的Z，两元Position保持当前Z。
 func (g groundSampler) updateZ(before, after Placement, update PlacementTransform) (float32, error) {
 	if after.Flags&placementFixedZ != 0 {
-		if before.Flags&placementFixedZ == 0 || update.OmitZ {
+		if update.OmitZ {
 			return before.Position[2], nil
 		}
 		return update.Position[2], nil
