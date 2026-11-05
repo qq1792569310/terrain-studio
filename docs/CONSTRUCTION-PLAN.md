@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`。进行中：map-resize 宿主完成链修复、edit-tileset 大图表删除与崖表读面修复、`frame-cost`（帧成本）、`terrain-global`（全图／矩形高度工具）。 |
-| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[a2b12d0](../tmp/edit-batch-20261105/accept/build-edit-batch-m6/build-result.json)，23,438,336B，ready／exit0；延迟合入的验收EXE为[4715d21](../tmp/edit-batch-20261105/accept/build-edit-batch-m4/build-result.json)。 |
-| 阶段 | 主线a2b12d0已合入六个分支；gates、units、zfollow、latency实图验收通过；map-resize与tileset实图各发现一处缺陷，已派回修复。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`。进行中：edit-tileset 大图表删除与崖表读面修复、`frame-cost`（帧成本）、`terrain-global`（全图／矩形高度工具）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[a53f9dc](../tmp/edit-batch-20261105/accept/build-edit-batch-m7/build-result.json)，23,438,336B，ready／exit0；延迟合入的验收EXE为[4715d21](../tmp/edit-batch-20261105/accept/build-edit-batch-m4/build-result.json)。 |
+| 阶段 | 主线a53f9dc已合入六个分支并含map-resize修复；gates、units、zfollow、latency、map-resize实图验收通过；tileset实图发现地面表remove与崖表读面问题，已派回。 |
 | 基线提交 | 0bb179c分出edit-tileset；d93089a分出map-resize；dd9613b分出terrain-global；4715d21分出frame-cost。 |
 | 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
 | 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-latency另可在自己的verification槽构建剖析版EXE做前后对照。不改FW／libs、版本文件、原图。 |
-| 下一步 | map-resize修复后在LostTemple复验扩、改可玩区、新区域编辑、保存冷开、缩小删除、Noop；tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；随后合入frame-cost（FPS与编辑延迟对照）与terrain-global。刷刷刷单位画面换机位重拍。 |
+| 下一步 | tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；合入frame-cost（FPS与编辑延迟对照）与terrain-global（DotA整图smooth、LostTemple矩形randomize）。刷刷刷单位画面换机位重拍。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
 | 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。 |
@@ -33,7 +33,7 @@ Z跟随实现与验收（edit-zfollow，合入dd9613b）：Add／Update的Z同�
 编辑延迟（edit-latency，合入4715d21）：0bb179c剖析刷刷刷同笔20次raise，每stamp中位0.70s，约一半在地形调度维护 `cliff.prepareSchedule`。三处热点已消：调度私有页写入只标脏、读前每个脏页算一次键（原每次写整页SHA256）；首次计量只遍历旧根一次，借还寻路Stage只走差集；coverage重封只重算键。剖面里 `prepareSchedule` 7.19s→0.89s，每stamp中位约0.8s→0.48s；水笔刷deep／shallow 2.4–3.9s→0.85–1.0s，Undo 2.1–3.5s→0.5–0.7s。子代理用临时A/B探针核对计量输出逐字相同。剩余延迟主要在owner帧（`prepareModelFrame`）与2–3次帧边界等待，交frame-cost；暖恢复3.6s来自模型／纹理重新导入，未处理。
 
 本批实图发现、已派回的缺陷：
-- map.resize／map.bounds：宿主冷安装后首帧完成链（`terrain_schedule.go`、`playback.go` 的bootstrap判定）只认open／recover，重排作业停在author_committed、loading不清除。回执本身正确（LostTemple四边+32后224×224、不可玩{48,52,50,50}、镜头边界不变）。
+- 已修：map.resize／map.bounds的宿主首帧完成链只认open／recover，重排作业停在author_committed。加`bootstrapAction`后（合入a53f9dc），LostTemple实图通过：四边+32得224×224、对象世界坐标不变、不可撤销；改可玩区后可玩116×124、镜头x±6912；新区域可笔刷编辑；保存写集shd／w3e／w3i／wpm，512B前缀保全，新PID冷开一致；左-60其余-32缩小删DOO 870条、单位22条，写集加doo与Units.doo，冷开4447条；原图同值bounds为Noop不换文档。扩、改可玩区各约17s，与整图打开同量级。
 - terrain.palette地面remove：LostTemple删下标2需前移下标3..7约2.2万点，被“历史容量不足”拒绝；`v3_cliff_choices` 在LostTemple把36项CliffTypes全列为当前表行，疑把universe全表当成了W3E崖表。
 
 ### 普通DOO矩阵修复结果与边界

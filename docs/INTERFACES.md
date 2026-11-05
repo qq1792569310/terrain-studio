@@ -9,6 +9,26 @@
 
 两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R99 地图尺寸与可玩区合同
+
+- `map.resize`：正文`MapResize{Edges{Left,Right,Bottom,Top}, Playable?}`。Edges为整数格（-480..480，正扩负缩）；Playable可选，为四边不可玩绝对格数，省略时各边不可玩宽度随该边增量平移（可玩区世界范围不变，钳到0）。
+- `map.bounds`：正文`MapBounds{Left,Right,Bottom,Top}`，四边不可玩宽度，尺寸不变。
+- 两者需DocID／ExpectedRevision，正文独占、四边必填、null拒绝；HTTP与MCP `v3_command`同一解码和队列。`GET /v1/state`的`Document.Map`给`Tiles, Center, Unplayable, PlayableSize, CameraBounds[4], BoundsKnown`。作业回执`Job.Resize`含新旧DocID、前后MapInfo、删除计数（DOO、特殊、单位、区域、镜头）、裁剪区域数和改写成员；无变化时Noop且不换文档。
+- 两个命令都走整场景冷重建：候选文档经与Open相同的准备和安装路径，得到新DocID、revision 1、空Undo/Redo（与经典WE一致）；安装成功前旧文档、场景和历史不变。笔刷规则按新成员重算。
+- 尺寸限制：每轴32..480格、可玩区至少9×5，新原点须通过`cliff.CompileLayout`，W3I须可读；不要求32的倍数。
+
+| 成员 | 规则 |
+|---|---|
+| w3e | 新角点复制最近旧角点（清坡道位）；0x4000按四边不可玩宽度重写，最后一行／列清零 |
+| w3i | 只补镜头边界、补边与可玩尺寸（HiveWE公式，三张实图原值可复现） |
+| doo | 新图外条目删除；特殊尾按左／下增量平移，按原点格过滤 |
+| Units.doo／w3c | 图外单位、目标在图外的镜头删除 |
+| w3r | 区域裁到新图内，裁空的删除 |
+| shd | 按4×格分辨率平移，新区域无影子 |
+| wpm | 按新边界整图重派生，图外不可走／飞／建 |
+
+保存只写实际变化的成员加wpm。未做：war3map.j中`SetCameraBounds`不改写，W3I玩家起点不更新，小地图与预览图不重生成，特殊装饰物只按原点格过滤，扩出的地面变体沿用边缘角点（不随机）。
+
 ## R95 普通DOO地面Z合同
 
 flags&4（固定Z位）为0的普通DOO条目，Z始终取所在XY的地面高；固定Z条目保持作者Z。地面高与渲染同一套H7规则和格内对角线插值（`fx+fy<=1`取左下三角），不含水面；绑定Native的文档经本事务之后的Native视图取值。
