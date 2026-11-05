@@ -8,7 +8,6 @@ import (
 	"reflect"
 	"testing"
 
-	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -191,7 +190,8 @@ func r86kOldPRE2DrawDigest(d *pre2Draw) AssetKey {
 		for _, v := range vertex.Position {
 			writeFloat(v)
 		}
-		for _, v := range vertex.Normal {
+		// 原quad固定法线仍占旧48B流；其余IEEE位型继续从独立输入逐字段写出。
+		for _, v := range [3]float32{0, 0, 1} {
 			writeFloat(v)
 		}
 		for _, v := range vertex.UV0 {
@@ -244,10 +244,9 @@ func TestR86kPRE2DrawDigestOldSequence(t *testing.T) {
 					Velocity: [3]float32{values[(i+3)%len(values)], values[(i+4)%len(values)], values[(i+5)%len(values)]}, Age: values[(i+6)%len(values)],
 				}}
 			}
-			draw.vertices = make([]rendering.Vertex, tc.vertices)
+			draw.vertices = make([]pre2Vertex, tc.vertices)
 			for i := range draw.vertices {
 				draw.vertices[i].Position = [3]float32{values[i%len(values)], values[(i+1)%len(values)], values[(i+2)%len(values)]}
-				draw.vertices[i].Normal = [3]float32{values[(i+3)%len(values)], values[(i+4)%len(values)], values[(i+5)%len(values)]}
 				draw.vertices[i].UV0 = [2]float32{values[(i+6)%len(values)], values[i%len(values)]}
 				draw.vertices[i].Color = [4]float32{values[(i+1)%len(values)], values[(i+2)%len(values)], values[(i+3)%len(values)], values[(i+4)%len(values)]}
 			}

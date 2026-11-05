@@ -27,12 +27,13 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 		if len(first) != 8 || cap(first) != 8 || cap(indices) != 12 || &first[0] != &s.vertices[0] || !reflect.DeepEqual(indices, []uint32{0, 1, 2, 3, 2, 1, 4, 5, 6, 7, 6, 5}) {
 			t.Fatal("第一draw没有固定段／原局部WORD", len(first), indices)
 		}
+		expanded := r117Expanded(first)
 		for i, p := range want {
-			if first[i].Position != p || first[i].Normal != ([3]float32{0, 0, 1}) {
+			if first[i].Position != p || expanded[i].Normal != ([3]float32{0, 0, 1}) {
 				t.Fatal("原head/tail几何字面改变", i, first[i])
 			}
 		}
-		old := append([]rendering.Vertex(nil), first...)
+		old := append([]pre2Vertex(nil), first...)
 		e.Live = append(e.Live, e.Live[0])
 		e.Live[1].Particle.Position[0] += 100
 		second, local, err := pre2QuadGeometryInto(d, e, matrixIdentity48(), s.vertices[8:8:24], s.indices[12:12:36], s.order, s.depth)
@@ -58,11 +59,11 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 			t.Fatal(err)
 		}
 		v, i := &s.vertices[0], &s.indices[0]
-		want := uint64(8)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 12*4 + uint64(unsafe.Sizeof(int(0)))
+		want := uint64(8)*uint64(unsafe.Sizeof(pre2Vertex{})) + 12*4 + uint64(unsafe.Sizeof(int(0)))
 		if err := s.reserve(4, 6, 1, 0, 0, 0); err != nil || s.bytes() != want || &s.vertices[0] != v || &s.indices[0] != i {
 			t.Fatal("缩len冒释放或未复用实际cap", err, s.bytes(), want)
 		}
-		growth := uint64(16)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 24*4 + 2*uint64(unsafe.Sizeof(int(0))) + 3*uint64(unsafe.Sizeof(pre2Depth{}))
+		growth := uint64(16)*uint64(unsafe.Sizeof(pre2Vertex{})) + 24*4 + 2*uint64(unsafe.Sizeof(int(0))) + 3*uint64(unsafe.Sizeof(pre2Depth{}))
 		// 沿R86f／R104虚拟held：只付差额恰过，旧cap＋完整新数组同时在场必须拒。
 		if err := s.reserve(16, 24, 2, 3, math.MaxUint64-growth, 0); !errors.Is(err, ErrUnsupported) || &s.vertices[0] != v || &s.indices[0] != i || s.bytes() != want {
 			t.Fatal("完整增长峰值漏记旧cap或拒绝后改了正文", err)

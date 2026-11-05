@@ -475,7 +475,7 @@ func R41TestInspectPacket(r *Renderer, p rendering.SceneFramePacket, rt *R41Visi
 		if !d.collected {
 			continue
 		}
-		v := R41VisibilityDrawFact{ID: rt.labels[d.emitter.ModelInstanceID], Model: d.emitter.ModelInstanceID, Domain: d.emitter.VisibilityDomain, Source: d.source.asset.SourceKey, Definition: d.emitter.DefinitionKey, Emitter: d.emitter, Vertices: append([]rendering.Vertex(nil), d.vertices...), Indices: append([]uint32(nil), d.indices...), Hash: d.hash, Binding: d.binding, Descriptor: [6]uint32(d.descriptor)}
+		v := R41VisibilityDrawFact{ID: rt.labels[d.emitter.ModelInstanceID], Model: d.emitter.ModelInstanceID, Domain: d.emitter.VisibilityDomain, Source: d.source.asset.SourceKey, Definition: d.emitter.DefinitionKey, Emitter: d.emitter, Vertices: r117Expanded(d.vertices), Indices: append([]uint32(nil), d.indices...), Hash: d.hash, Binding: d.binding, Descriptor: [6]uint32(d.descriptor)}
 		if len(d.indices) > 0 {
 			g, found := page.page.pre2Geometry[d.hash]
 			if !found || !g.ref.Valid() {

@@ -79,9 +79,9 @@ func TestR86bPRE2PagePacksDrawsIntoOneGeometry(t *testing.T) {
 			bi = append(bi, i+4)
 		}
 		binding := ModelTextureBinding{Texture: AssetKey{2}}
-		a := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: av, indices: ai}
-		b := &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: bv, indices: bi}
-		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: av}}, {pre2: a}, {pre2: b}}}
+		a := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: r117Compact(av), indices: ai}
+		b := &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: r117Compact(bv), indices: bi}
+		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: r117Compact(av)}}, {pre2: a}, {pre2: b}}}
 		page, err := r.acquireModelPage()
 		if err != nil {
 			t.Fatal(err)

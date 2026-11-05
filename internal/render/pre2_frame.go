@@ -8,7 +8,6 @@ import (
 	"sort"
 	"unsafe"
 
-	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -23,7 +22,7 @@ type pre2Draw struct {
 	source     *modelSourceGPU
 	binding    ModelTextureBinding
 	descriptor nativeDescriptor
-	vertices   []rendering.Vertex
+	vertices   []pre2Vertex
 	indices    []uint32
 	hash       AssetKey
 	collected  bool
@@ -433,9 +432,10 @@ func pre2DrawHash(d *pre2Draw) AssetKey {
 		for i, n := range v.Position {
 			binary.LittleEndian.PutUint32(record[i*4:], math.Float32bits(n))
 		}
-		for i, n := range v.Normal {
-			binary.LittleEndian.PutUint32(record[12+i*4:], math.Float32bits(n))
-		}
+		// 生产quad的原Normal恒为(+0,+0,1)，紧凑存储不改变v1的48B顶点字节流。
+		binary.LittleEndian.PutUint32(record[12:16], 0)
+		binary.LittleEndian.PutUint32(record[16:20], 0)
+		binary.LittleEndian.PutUint32(record[20:24], 0x3f800000)
 		for i, n := range v.UV0 {
 			binary.LittleEndian.PutUint32(record[24+i*4:], math.Float32bits(n))
 		}

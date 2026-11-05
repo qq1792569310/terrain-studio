@@ -157,7 +157,7 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 			t.Fatal("同源非普通被误删")
 		}
 		v, i, err := pre2QuadGeometry(accepted.definition, accepted.emitter, pre2View(r.view.View))
-		if err != nil || !reflect.DeepEqual(v, accepted.vertices) || !reflect.DeepEqual(i, accepted.indices) {
+		if err != nil || !reflect.DeepEqual(v, r117Expanded(accepted.vertices)) || !reflect.DeepEqual(i, accepted.indices) {
 			t.Fatal("accepted算术／WORD变化", err)
 		}
 		if len(f.pre2.storage.vertices) != len(v) || len(f.pre2.storage.indices) != len(i) {

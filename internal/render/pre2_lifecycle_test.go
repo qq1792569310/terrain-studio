@@ -274,7 +274,7 @@ func TestR13PRE2BudgetAndGPUPrepareRetry(t *testing.T) {
 	frozen := r.modelFrame
 	hash := frozen.pre2.hash
 	draw := frozen.pre2.draws[0]
-	vertices := append([]rendering.Vertex(nil), draw.vertices...)
+	vertices := append([]pre2Vertex(nil), draw.vertices...)
 	indices := append([]uint32(nil), draw.indices...)
 	cost := rt.System.Cost()
 	f.failBuffer = f.bufferCalls + 2

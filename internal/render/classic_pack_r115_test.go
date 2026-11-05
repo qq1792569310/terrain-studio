@@ -261,7 +261,8 @@ func r115ReferencePRE2Hash(d *pre2Draw) AssetKey {
 		for _, x := range v.Position {
 			f32(x)
 		}
-		for _, x := range v.Normal {
+		// 实际PRE2法线恒定；reference仍独立写完整48B，不改摘要字段位置。
+		for _, x := range [3]float32{0, 0, 1} {
 			f32(x)
 		}
 		for _, x := range v.UV0 {
@@ -325,11 +326,10 @@ func TestR115SnapshotDigestByteIdentity(t *testing.T) {
 			l.Particle.Stage = uint32(i % 2)
 			l.Particle.Age = float32(i) * .125
 		}
-		d.vertices = make([]rendering.Vertex, sizes[1])
+		d.vertices = make([]pre2Vertex, sizes[1])
 		for i := range d.vertices {
 			v := &d.vertices[i]
 			v.Position[0] = m[i%12]
-			v.Normal[2] = m[(i+1)%12]
 			v.UV0[0] = .25
 			v.Color[0] = .5
 			v.Color[3] = 1

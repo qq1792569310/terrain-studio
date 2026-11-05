@@ -47,8 +47,8 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 			t.Fatal(err)
 		}
 		oldV, oldI := &s.vertices[0], &s.indices[0]
-		oldBytes := uint64(32)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 48*4
-		exactBytes := uint64(36)*uint64(unsafe.Sizeof(rendering.Vertex{})) + 54*4
+		oldBytes := uint64(32)*uint64(unsafe.Sizeof(pre2Vertex{})) + 48*4
+		exactBytes := uint64(36)*uint64(unsafe.Sizeof(pre2Vertex{})) + 54*4
 		// 旧cap与原need恰能放下，但40V／60I的已选新cap不够，不能另报精确容量。
 		if err := s.reserve(36, 54, 0, 0, math.MaxUint64-oldBytes-exactBytes, 0); !errors.Is(err, ErrUnsupported) || &s.vertices[0] != oldV || &s.indices[0] != oldI || cap(s.vertices) != 32 || cap(s.indices) != 48 || len(s.vertices) != 32 || len(s.indices) != 48 {
 			t.Fatal("arena完整峰值拒绝前改了旧体或退精确", err)
@@ -66,7 +66,7 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 				indices = append(indices, base+i)
 			}
 		}
-		draw := &pre2Draw{hash: AssetKey{110}, binding: ModelTextureBinding{Texture: AssetKey{2}}, vertices: vertices, indices: indices}
+		draw := &pre2Draw{hash: AssetKey{110}, binding: ModelTextureBinding{Texture: AssetKey{2}}, vertices: r117Compact(vertices), indices: indices}
 		page, err := r.acquireModelPage()
 		if err != nil {
 			t.Fatal(err)
@@ -82,7 +82,7 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 		for _, i := range at {
 			indices = append(indices, 32+i)
 		}
-		draw = &pre2Draw{hash: AssetKey{111}, binding: draw.binding, vertices: vertices, indices: indices}
+		draw = &pre2Draw{hash: AssetKey{111}, binding: draw.binding, vertices: r117Compact(vertices), indices: indices}
 		// 旧1344B流，需1512B而实际选1680B；所有已知副本完整峰值一次核，不退精确。
 		exact := pre2StreamBytes(9 * 168)
 		r.modelPages = append(r.modelPages, &modelPacketPage{pre2Bytes: math.MaxUint64 - page.pre2Bytes - exact})
@@ -134,7 +134,7 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 				}
 				arenaReuse++
 			}
-			actualBytes := uint64(cap(p.storage.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(cap(p.storage.indices))*4 + uint64(cap(p.storage.order))*uint64(unsafe.Sizeof(int(0))) + uint64(cap(p.storage.depth))*uint64(unsafe.Sizeof(pre2Depth{}))
+			actualBytes := uint64(cap(p.storage.vertices))*uint64(unsafe.Sizeof(pre2Vertex{})) + uint64(cap(p.storage.indices))*4 + uint64(cap(p.storage.order))*uint64(unsafe.Sizeof(int(0))) + uint64(cap(p.storage.depth))*uint64(unsafe.Sizeof(pre2Depth{}))
 			if p.stats.OwnedBytes != p.directory+uint64(live)*uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))+actualBytes {
 				t.Fatal("余量未按实际cap进入OwnedBytes", step, p.stats.OwnedBytes)
 			}

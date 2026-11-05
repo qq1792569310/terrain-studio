@@ -109,7 +109,7 @@ func TestR112PRE2StreamUploadAndFreeze(t *testing.T) {
 		vertices[2].Position[2] = float32(math.Inf(1))
 		indices = append(indices, indices...)
 		indices = append(indices, indices...)
-		d := &pre2Draw{hash: AssetKey{112}, binding: ModelTextureBinding{Texture: AssetKey{2}}, vertices: vertices, indices: indices}
+		d := &pre2Draw{hash: AssetKey{112}, binding: ModelTextureBinding{Texture: AssetKey{2}}, vertices: r117Compact(vertices), indices: indices}
 		calls := resources.geometryCalls
 		if err = r.preparePRE2Page(page, &classicFrame{q24: []modelRecord24{{pre2: d}}}); err != nil {
 			t.Fatal(err)
@@ -140,7 +140,7 @@ func TestR112PRE2StreamUploadAndFreeze(t *testing.T) {
 			t.Fatal("变文未更新页内容版本", err)
 		}
 		// 65535后的原WORD回0仍指向本draw顶点前缀，不重造粒子数学。
-		wrap := make([]rendering.Vertex, 65536)
+		wrap := make([]pre2Vertex, 65536)
 		wrap[65535].Position[0] = 99
 		word := &pre2Draw{vertices: wrap, indices: []uint32{65535, 0, 1}}
 		plans, err := planPRE2Streams([]*pre2Draw{word}, 128<<20)

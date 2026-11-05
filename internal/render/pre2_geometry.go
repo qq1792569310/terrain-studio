@@ -48,9 +48,16 @@ type pre2Depth struct {
 	depth float32
 }
 
+// PRE2只保shader实际消费的9个数值；固定VIEW法线由push和旧摘要正文分别承接。
+type pre2Vertex struct {
+	Position matrix.Vec3
+	UV0      matrix.Vec2
+	Color    matrix.Color
+}
+
 // 一份只含数值的整帧正文；当前frame与renderer唯一spare各自独占，不挂到GPU页。
 type pre2GeometryStorage struct {
-	vertices []rendering.Vertex
+	vertices []pre2Vertex
 	indices  []uint32
 	order    []int
 	depth    []pre2Depth
@@ -62,7 +69,7 @@ func pre2StorageBytes(vertices, indices, order, depth int) uint64 {
 		count int
 		size  uint64
 	}{
-		{vertices, uint64(unsafe.Sizeof(rendering.Vertex{}))}, {indices, 4},
+		{vertices, uint64(unsafe.Sizeof(pre2Vertex{}))}, {indices, 4},
 		{order, uint64(unsafe.Sizeof(int(0)))}, {depth, uint64(unsafe.Sizeof(pre2Depth{}))},
 	} {
 		if uint64(part.count) > (math.MaxUint64-n)/part.size {
@@ -111,7 +118,7 @@ func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int, held,
 		held += n
 	}
 	if cap(s.vertices) < vertices {
-		s.vertices = make([]rendering.Vertex, vertices, grow[0])
+		s.vertices = make([]pre2Vertex, vertices, grow[0])
 	} else {
 		s.vertices = s.vertices[:vertices]
 	}
@@ -200,14 +207,23 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 	if count == 0 {
 		return nil, nil, fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
 	}
-	vertices := make([]rendering.Vertex, 0, len(e.Live)*count*4)
+	vertices := make([]pre2Vertex, 0, len(e.Live)*count*4)
 	indices := make([]uint32, 0, len(e.Live)*count*6)
 	order := make([]int, len(e.Live))
 	var depth []pre2Depth
 	if e.RuntimeFlags&0x10 != 0 {
 		depth = make([]pre2Depth, len(e.Live)+1)
 	}
-	return pre2QuadGeometryInto(d, e, view, vertices, indices, order, depth)
+	vertices, indices, err := pre2QuadGeometryInto(d, e, view, vertices, indices, order, depth)
+	if err != nil {
+		return nil, nil, err
+	}
+	// 旧参考入口仅供测试展开；生产materialize直接写紧凑arena，不保留108B镜像。
+	expanded := make([]rendering.Vertex, len(vertices))
+	for i, v := range vertices {
+		expanded[i] = rendering.Vertex{Position: v.Position, Normal: matrix.Vec3{0, 0, 1}, UV0: v.UV0, Color: v.Color}
+	}
+	return expanded, indices, nil
 }
 
 // 全目录已检查Age有限；Stage采样除此之外没有错误。这里只保留原quad的实际错误条件。
@@ -243,7 +259,7 @@ func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapsho
 	return nil
 }
 
-func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []rendering.Vertex, indices []uint32, order []int, depth []pre2Depth) ([]rendering.Vertex, []uint32, error) {
+func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, vertices []pre2Vertex, indices []uint32, order []int, depth []pre2Depth) ([]pre2Vertex, []uint32, error) {
 	m := view
 	if e.RuntimeFlags&0x200 != 0 {
 		m = pre2Multiply(view, e.NodeWorld)
@@ -266,7 +282,7 @@ func pre2QuadGeometryInto(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot
 		appendQuad := func(pos [4][3]float32, uv [4][2]float32) error {
 			base := uint32(len(vertices))
 			for i, q := range pos {
-				vertices = append(vertices, rendering.Vertex{Position: matrix.Vec3(q), Normal: matrix.Vec3{0, 0, 1}, UV0: matrix.Vec2(uv[i]), Color: color})
+				vertices = append(vertices, pre2Vertex{Position: matrix.Vec3(q), UV0: matrix.Vec2(uv[i]), Color: color})
 			}
 			// 原0x84索引是WORD，完整保留原溢出取低16位，不截粒子或扩成另一数学。
 			for _, i := range [6]uint32{0, 1, 2, 3, 2, 1} {

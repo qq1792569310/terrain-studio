@@ -63,8 +63,8 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 			bi = append(bi, i+4)
 		}
 		binding := ModelTextureBinding{Texture: AssetKey{2}}
-		a := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: av, indices: ai}
-		b := &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: bv, indices: bi}
+		a := &pre2Draw{hash: AssetKey{1}, binding: binding, vertices: r117Compact(av), indices: ai}
+		b := &pre2Draw{hash: AssetKey{2}, binding: binding, vertices: r117Compact(bv), indices: bi}
 		page, err := r.acquireModelPage()
 		if err != nil {
 			t.Fatal(err)
@@ -75,7 +75,7 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 		}
 		old := page.pre2Streams[0]
 		oldSource := append([]byte(nil), old.source...)
-		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: av}}, {pre2: a}, {pre2: b}}}
+		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: r117Compact(av)}}, {pre2: a}, {pre2: b}}}
 		bytes := pre2StreamBytes(12*36 + 18*4)
 		// 仅容量差恰过，实际旧stream全部副本与完整新cap共存必须拒绝。
 		r.modelPages = append(r.modelPages, &modelPacketPage{pre2Bytes: math.MaxUint64 - bytes})
