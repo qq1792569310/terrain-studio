@@ -5,7 +5,7 @@
 
 ## 当前视觉目标与岸线影子
 
-先补齐渲染，再推进完整编辑；性能随功能施工改善。整体视觉不明显失真即可，不以复刻原生算术、随机序列或逐像素相同为完成条件，现有资源身份与旧帧生命周期仍保持。
+渲染为编辑提供可正确观察的结果；阻碍开图、待编辑对象不可见或妨碍结果判断的问题及时修复，罕见兼容、全图库巡检及轻微偏差不作编辑阶段的统一前置。性能随功能施工改善，整体视觉不明显失真即可；不以复刻原生算术、随机序列或逐像素相同为完成条件，现有资源身份与旧帧生命周期仍保持。具体阶段只见施工表。
 
 贴地 image 同置 AboveWater／WaterAlpha 时，只对实际湿角点用深度 LUT alpha 调制，干角点保留图像自身透明度（顶点 alpha=1，记录色另由 tint 相乘）。水面高度、绘制次序及只置 WaterAlpha 的行为不变；全干 cell 继续沿既有 V3 政策跳过，避免增加陆地重复影子。依据 [work45 附篇十二 B-2/B-3](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)；实现与验证进度只见施工表。
 
@@ -460,7 +460,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 
 此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
 
-完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。单位／物品只读输入、Game准入扩围、PREM／附件、可视事件、局部灯及对象影子均已有相应消费者，不再列整类缺失。剩余按实际地图视觉问题、桥面承载、未覆盖factory／效果组合及[当前路线](CONSTRUCTION-PLAN.md#尚未完成的路线)逐项推进；D041不再以错误的原生必剔除前提列必修，细微数值与逐像素配对不作共同前置，地形编辑及验收仍走HTTP／MCP。
+完整种类覆盖与视觉兼容仍有具名限制。单位／物品只读输入、Game准入扩围、PREM／附件、可视事件、局部灯及对象影子均已有相应消费者，不再列整类缺失。剩余按编辑实际用例、桥面承载、未覆盖factory／效果组合及[当前路线](CONSTRUCTION-PLAN.md#尚未完成的路线)处理，罕见兼容与巡检排后；D041不再以错误的原生必剔除前提列必修，不把轻微差异作为完整编辑的统一前置。地形编辑及验收仍走HTTP／MCP。
 
 ## 当前能力与缺口
 
@@ -475,7 +475,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 | 特殊地形 | 原冷预览及R15有序C类作者、自动层清退、全部直接Build/历史/恢复/保存冷开；[0.16](ACCEPTANCE-0.16.0.md) | 模型读域不被footprint裁剪；特殊尾不存普通Angle/Scale/Z；普通B桥top另域 |
 | 原点映射与未闭空间域 | Center导入、非对齐AuthorOrigin／NativeOrigin与局部映射已在；ground SurfaceTriangle/BVH不等模型top | 普通B桥top另域；special全表格偏移的完整父流程未知，不造地图平移协议或补写HTTP验成，见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 经典模型 | 合格经典主网格、TRS／GEOA／材质／TXAN、实例时钟、共同队列和暖态；Game父材质与骨0WORLD分别沿R74／R76限定政策。PRE2／RIBB、[真实附件树](ACCEPTANCE-0.17.51.md)、[SPN附件](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)、[PREM自身效果](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)及[纯可视provider](ACCEPTANCE-R92f-VISUAL-PROVIDERS.md)已有消费者 | 不冒全部factory或原生WORLD；PREM视觉callback、多层SPN和未覆盖组合另核，预置死亡按实际源政策，不要求完整死亡状态机。主mesh不代表全部附带效果，末位排序非覆盖前置 |
-| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；R78／R89已有单位／物品type0与建筑影子消费者，typed总数／Ready／未显原因分列，实际范围见施工表 | 不以头条数或playback.Total冒显示数，不展开库存／随机／脚本对象，不扩单位／物品编辑或导航；现有影子不等动态投影或生成阴影图 |
+| 单位／物品 | [R75](R75-UNIT-ITEM-PREVIEW-PLAN.md)及[R92b](R92b-ROC-UNIT-PREVIEW-PLAN.md)接精确7/9、8/11／stock与物编／模型及三绑定；R78／R89已有单位／物品type0与建筑影子消费者，typed总数／Ready／未显原因分列，实际范围见施工表 | 显示验收不证明R90限定地面放置作者已完成；不以目录数冒显示数，不展开库存／随机／脚本或物编属性／导航。现有影子不等动态投影或生成阴影图 |
 | 环境与影子 | [R71显式天气](ACCEPTANCE-0.17.45.md)、[R67／R68雾](ACCEPTANCE-0.17.42.md)、[R73显式小时／独立global DNC两槽](ACCEPTANCE-0.17.47.md)、R85b天空及R78／R89对象影子／贴花已有消费者；模型、地表族、水和静动态UBR局部灯已有，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)补FX受光；SavedSHD receiver与固定destructible bshd保持 | 自动脚本／世界日时producer、动态投影与显式GenerateShadows另域；[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳1024格首query复用，但原生完整共享灯域／M39未闭。不把天空、天气、雾、DNC、局部灯或对象影子重报为整类缺失 |
 | 宿主与呈现 | 后台加载、实际drawable/相机/视口代、局部Apply、旧flight/lease、同Doc暖恢复、completion＋present和新帧/PNG | 现有票据不代替原目标二进制/后端的实际配对；0.4 GUI动作内seek未验成保历史限制 |
 | 编辑器辅助显示与拾取 | WPM作为编辑／保存派生已验；Game地形预览与KKWE视口辅助层分域 | 按[R85b范围](R85b-PASS-CENSUS-PLAN.md)，PathModel／CTerrainBounds边线、区域框和镜头gizmo不列Game渲染必补项；完整拾取另域，既有GEOS／普通DOO声明门不重报为完全无剔除 |

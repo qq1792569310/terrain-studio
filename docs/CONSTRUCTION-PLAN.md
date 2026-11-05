@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 渲染优先：接入未显式绑定的默认可替换纹理，补普通GEOS／PRE2／RIBB的整件漏画。静态矿洞修复已收口；沿用现行计划，不逐版本归档。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-static-pivot-20261105/product-build-r0/build-result.json)实际e62615d0c951eab7ce40a84d241714e8a945daa7，22,700,032B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-static-pivot-20261105/kept-preview-r0.json)PID122556及base保留；后续维护HEAD不替EXE。 |
-| 阶段 | 旧图库EEC2DCB6的DAar六摆放因空名replaceable11未显示。根已核默认表及八种客户端实际资源；两个C子任务已完整实现并由根源审串合，新WT已清，待集中CPU及实际地图验证。 |
-| 基线提交 | a082f91；正式产品仍e62615d，上一批验证来源不改。桥顶预置取高无实际差异证据，不列当前渲染必修；不扩导航或游戏模拟。 |
-| 允许的未提交改动 | 根三现行docs；两个C子任务各自独立WT写下列范围。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | 核心：sceneimport/{classic_resources.go,texture_substitute.go,replaceable_textures.go,replaceable_textures_test.go}；FX：{pre2_resources.go,ribbon_resources.go,replaceable_fx_test.go}。根CONSTRUCTION-PLAN／RENDER-BEHAVIOR／INTERFACES；不改shader／命令／FW／libs／版本。 |
-| 下一步 | 根集中五个直接CPU完整父、EEC2DCB6实际DAar新帧／PNG与位移Undo、刷刷刷兼容及正常FPS观察。两C实施已串合；实际原包256,766,598B，Save0。 |
-| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。root512MiB容纳私有base与临时，owner16MiB；不改产品加载预算。 |
-| 待证假设 | 默认资源为V3兼容政策，参考HiveWE且31选夏树，不冒Game原生默认表。对象覆盖／源路径／队色优先级保持；未知绑定保白替代诊断及来源身份，不能伪称已读到资源或坏读I/O降缺失。 |
-| 最近验证 | [CPU来源归并](../tmp/render-static-pivot-20261105/cpu-final-r0.json)5父／25子；[矿洞实际会话](../tmp/render-static-pivot-20261105/visual-model-r1.json)、[补看机位](../tmp/render-static-pivot-20261105/model-focus-r0.json)及[刷刷刷兼容](../tmp/render-static-pivot-20261105/visual-original-r0.json)完成，共3PNG。正常1280×780原机位[10.004s窗口](../tmp/render-static-pivot-20261105/normal-fps-r0.json)128次成功Present，12.794FPS，无pprof／收益对比。四新WT、三新GoWork及已停止矿洞base已清，见[清理](../tmp/render-static-pivot-20261105/cleanup-r0.json)。 |
+| 轮次 | 完整编辑阶段：以现有渲染覆盖为基线，推进约定作者数据、局部派生、Undo／Redo、保存及冷开闭环。默认可替换纹理本轮已收口，不继续扩成新渲染专项。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-replaceable-20261105/product-build-r0/build-result.json)实际7cb16743283b7e8e986a3cfd422b5ca310065aab，22,702,080B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-replaceable-20261105/kept-preview-r0.json)PID336560及base保留；后续维护HEAD不替EXE。 |
+| 阶段 | 默认纹理七Go已串合，五CPU完整父／14子首次通过；EEC2DCB6的376条profile全部Ready／Editable，DAar位移／Undo与完成PNG通过；刷刷刷6146摆放／296条profile兼容、第二PNG完成，Save0。根已接续work80及work43编辑资料，待核定首个编辑模块写集。 |
+| 基线提交 | a082f91；产品6c7b9a2／4d97028，完整实现与合同7cb1674为真实构建／测试来源。阶段调整按用户旁支已确认转告执行，记录于[本轮范围](../tmp/render-replaceable-20261105/approval-r0.json)；不声称所有渲染问题已解决。 |
+| 允许的未提交改动 | 根仅AGENTS／README／CONSTRUCTION-PLAN／RENDER-BEHAVIOR／INTERFACES维护；两个实施子任务均停写，无待合并产品改动。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | 七Go及三原合同docs已完成；当前只收口实际结果、更新阶段优先级与过时入口，共五维护文件。新编辑功能须根核定范围后另列白名单，仍由最多三个Sol／max子代理独立WT实施。 |
+| 下一步 | 先按当前API与源码核定旧R90“对象类型目录与按需准备”：本图未出现的TypeID／Variation从目录选取、暖准备、Add，再闭合历史／保存冷开；先查当前资源追加与恢复路径，不沿f07b旧行号盲写。随后按约定覆盖对象属性、区域／镜头及限定单位／物品落地放置等缺口。 |
+| 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
+| 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
+| 最近验证 | [CPU](../tmp/render-replaceable-20261105/cpu-result-r0.json)5父／14子首过；[EEC2DCB6](../tmp/render-replaceable-20261105/visual-model-r0.json)及[刷刷刷](../tmp/render-replaceable-20261105/visual-original-r0.json)实际新帧／两PNG完成且无渲染错误。正常1280×780原机位[10.015s窗口](../tmp/render-replaceable-20261105/normal-fps-r0.json)121次成功Present，12.082FPS，无pprof／收益对比。两新WT、三GoWork及停止会话base已清，当前tmp约63.9MB，见[清理](../tmp/render-replaceable-20261105/cleanup-r0.json)。 |
 
 ### 本批实施与参考裁定
 
@@ -23,7 +23,7 @@
 
 | 已核项目 | 当前处置 |
 |---|---|
-| 无路径replaceable使模型整件未画 | 旧GEOS／PRE2／RIBB均有提前拒绝，实际EEC2DCB6 DAar/0为FootSwitch.mdx／replaceable11。已实施[本地HiveWE表](../../HiveWE/src/file_formats/mdx/mdx.ixx)的11及31–37资源，31用夏树为V3选择；不据缺纹理丢掉其它有效几何，实际验证待根。 |
+| 无路径replaceable使模型整件未画 | 已补GEOS／PRE2／RIBB默认绑定；实际EEC2DCB6 DAar/0 FootSwitch.mdx现Ready／Editable，无Cliff0白替代或其它诊断，真实位移／Undo及新帧通过。采用[本地HiveWE表](../../HiveWE/src/file_formats/mdx/mdx.ixx)的11及31–37资源，31夏树为V3选择。 |
 | 默认资源是否实际存在 | 根[只读读取](../tmp/render-replaceable-20261105/default-assets-r0.json)确认八种BLP在当前客户端存在，Cliff0为90,592B；TGA候选明确缺失，继续原TGA／BLP顺序，不把默认绑定实现冒成虚构资源。 |
 | 实际矿洞静态模型NaN轴心 | [五源结构](../tmp/render-gap-audit-20261105/pivt-sources-r0.json)：各一Bone，flags=0x80000000、无TRS，无FX／EVTS，几何正文存在。已实施并验收限定静态Game GEOS冷边界兼容，保有限分量、不改原包；不推成所有非有限源都可放行。 |
 | 已处理诊断与编辑资格 | 声音未播放、法线重建、静态轴心修复、TextureID／纹理白替代均已有实际处理，不等于缺消费者；保诊断与其它Ready／路径门，真实未支持组件／子资源仍阻断。不得用Unsupported条数替代消费者资格。 |
@@ -40,6 +40,14 @@
 | R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
 
 本批按[整批范围](../tmp/render-replaceable-20261105/approval-r0.json)集中五个完整父：两新TestSceneImportReplaceableTextureDefaults、TestSceneImportFXReplaceableTextureDefaults，以及直接旧TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct、TestR13PureEffectsEmitterTexturesRuntimeSourceAndMeshReplacement、TestR16SceneImportRibbonLayersReplacementMipsAndSourceIdentity。仅sceneimport一包，源内彩色TGA验证真实默认绑定、原覆盖／队色、sampler与own／TEXS／层身份，未知空绑定白替代／诊断／无路径I/O；不以映射镜像或旧归档正文作预期。实际EEC2DCB6与刷刷刷兼容为主，不扩整仓／race／GPU矩阵／保存冷开，原图Save0。
+
+默认纹理实际结果：EEC2DCB6原包256,766,598B、15914摆放／376条profile，加载观察12.631s，全部profile Ready／Editable。DAar slot203从x=5120移至5152后Undo完整恢复，revision及完成新帧递增；所取FootSwitch机位PNG由根查看。刷刷刷加载观察11.353s、6146摆放／296条profile兼容，第二PNG由根查看。新预览336560保持播放及标题FPS；旧122556和313900均精确Stop／Wait后清私有base。本批仅限定通过，不冒全图库或所有新FX默认纹理的独立GPU像素验证。
+
+### 编辑阶段参考与采用边界
+
+用户已确认收口当前默认纹理后进入完整编辑；渲染兼容保具名限制，按编辑用例决定优先级，不统一阻断阶段切换。性能继续伴随功能，HTTP／MCP仍为编辑和验收入口。
+
+根已读取[work80全流程](../../../war3dll/work80_kkwe_terrain_edit_flow/docs/01-KKWE地形编辑全流程.md)的编辑数据、写入／派生、对象、历史、保存、提速与边界部分，以及[从头核查](../../../war3dll/work80_kkwe_terrain_edit_flow/docs/02-IDA从头核查-2026-11-05.md)、[work43覆盖矩阵](../../../war3dll/work43_v3_kkwe_readiness/docs/00-KKWE需求与覆盖矩阵.md)，并接续[R90既定编辑范围](R90-KKWE-EDIT-SCOPE.md)。采用W3E作者字段与7B重组、局部派生、对象生命周期、历史及保存后冷开要求；不复制KKWE全成员重写／替换原图、N+2组／取消不回滚或原GPU后端。work80勘误按02优先：24B全记录排序、smooth float表、O(M)条件执行与29成员表只用于所涉语义；不因此重验无关渲染。现有事务／稳定句柄／局部patch／未改成员保全保持，旧统计与未决原机端点不当共同前置。
 
 ## 本次维护更正记录
 
@@ -95,7 +103,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。单位／物品、PREM、附件、视觉事件、局部灯及固定type0影子已有真实消费者与各轮限定验收；R92c–f、R95与R101已补生成子源／纯provider／ownFX与受光，当前非循环多层SPN资源树也已补齐，不按旧整类缺失重开。剩余按具名factory／组合和来源核定；动态投影、桥面承载／自动日时另域，PREM未注册回调不再列漏画前提；预置死亡不从Life0或三条LOSBlocker推漏画。完整覆盖与视觉仍未完成、KKWE未启动，地形编辑及验收继续HTTP／MCP。
+当前以已有渲染覆盖进入完整编辑，渲染为待编辑对象及结果观察提供支持。单位／物品、PREM、附件、视觉事件、局部灯及固定type0影子已有消费者；生成子源／纯provider／ownFX、非循环多层SPN、静态坏轴心兼容及默认替换纹理已补，不按旧整类缺失重开。动态投影、桥面承载、自动日时及其它具名兼容仍保留限制，按编辑实际需要处理；罕见兼容、全图库巡检、轻微视觉偏差排后，不再统一挡在编辑前。整体功能仍未完成，地形编辑及验收继续HTTP／MCP。
 
 ## 阶段施工与提交节奏
 
@@ -128,6 +136,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 | 范围 | 当前边界与实施门 |
 |---|---|
+| 对象目录与作者属性 | 先核定并补齐本图未出现TypeID／Variation的目录、按需资源准备与Add闭环；既有普通DOO增删移旋缩不重做。Variation／Life／Flags等按R90约定与当前源逐项核定，必须连同局部派生、历史、保存冷开实现 |
+| 区域／镜头与限定单位放置 | 沿R90既定范围核定w3r／w3c作者链、单位／物品落地放置与Units.doo保全writer；单位放置不扩物编属性／库存等编辑。尺寸／边界等跨成员操作后置核定，渲染显示验收不冒这些作者已完成 |
 | 其余地形工具与组合 | R25限定528F30 case6的已冻组合、M热尾及Mode1正常空rules域，执行状态见[唯一状态表](#当前状态)；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
@@ -136,7 +146,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 环境与显示 | 天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳chunk族1024格首query复用；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake与运行形变仍分域。PathModel／CTerrainBounds等KKWE辅助层按[R85b](R85b-PASS-CENSUS-PLAN.md)不列Game渲染必补项 |
 | 视觉参考 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game／KKWE只按相关显示上下文使用。舍弃逐帧1:1、现场FP／CRT／locale复刻及全量原生oracle目标；只有影响功能或明显视觉问题的具体缺项才补证，取消的原证工具不恢复 |
 
-单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
+单位／物品只读显示按R75完成的限定闭环，不证明R90约定的地面放置作者已实现；该放置范围不含物编属性或整游戏UI／脚本模拟。R75实际item绘制仍由受控GPU承证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
 ## 性能候选与现有实现对照
 

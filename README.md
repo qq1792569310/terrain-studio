@@ -6,9 +6,9 @@
 
 [R75单位／物品只读预览合同](docs/R75-UNIT-ITEM-PREVIEW-PLAN.md)接真实经典8/11固定单位（含英雄／建筑）与地上item、双色主mesh／PRE2／RIBB绑定、局部地形World／动画／UndoRedo／暖尾及原单位成员Save保全／冷建。DOO槽尾预留稳定显示Handle，沿现playback分页加可选UnitItem信息，不增加单位编辑／导航／JASS／VM、type0影子或PREM。[0.17.49限定验收](docs/ACCEPTANCE-0.17.49.md)记录真实DotA作者／暖Save审计／同EXE新PID冷开、受控item绘制及分批真实来源；目录数不冒全部已绘制，实际版本与阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
-[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。其形成时单位／物品缺口由R75接续，Game骨0由R76有限WORLD政策承接；PREM／附件／一般局部灯与type0对象影子仍分域，预置死亡按源核，完整渲染未完成、KKWE未启动。
+[R74模型覆盖合同](docs/R74-MODEL-COVERAGE-PLAN.md)解除部分Game普通模型父材质整件拒载，并补Material Unfogged及Layer WrapWidth／WrapHeight原生词；保原word／来源、Legacy及现层消费者，不猜Wrap采样或补NoBone替身。[0.17.48限定验收](docs/ACCEPTANCE-0.17.48.md)记录535a5e8 clean实际来源、CPU／race／GPU首过及真实HTTP作者／暖Save审计／同EXE新PID冷开，HTTP源雾黑图不冒广泛视觉。其形成时单位／物品缺口由R75接续，Game骨0由R76有限WORLD政策承接；PREM／附件／一般局部灯与type0对象影子仍分域，预置死亡按源核，当前阶段与剩余范围只见施工表。
 
-[R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整原机视觉未完成、KKWE真实编辑未启动。
+[R73显式原生DNC日时合同](docs/R73-NATIVE-DNC-TIME-PLAN.md)从真实两源冷编译接同HMODEL的LIGHT时钟／Game节点与hint、独立owner global、本帧Terrain／Unit和暖恢复／保存冷建，沿现terrain.view控制与672B消费者；不把一般LITE余叶当共同门。[0.17.47限定验收](docs/ACCEPTANCE-0.17.47.md)记录分批CPU／race、独立GPU及真实HTTP小时换色／playing GLBS、作者新帧／暖Save审计／同EXE新PID冷12h，保冷目录Open失败、定向修复与实际dirty构建来源，不冒完整原机视觉或全部编辑完成。阶段只见[唯一施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 [R72输入消费合同](docs/R72-NATIVE-INPUT-CONSUMPTION-PLAN.md)接雾INI追加链／首索引及Game材质已证默认／忽略消费，保原始身份、Legacy／父RenderMode／RIBB边界。[0.17.46限定验收](docs/ACCEPTANCE-0.17.46.md)保b4322a1实际产品来源、CPU／race原9＋定向2及一行测试夹具修复，GPU整个入口五点首过，派生真实输入／作者／暖Save审计／同EXE冷开通过；进度只见[施工表](docs/CONSTRUCTION-PLAN.md#当前状态)，完整视觉未完成、KKWE未启动。
 
