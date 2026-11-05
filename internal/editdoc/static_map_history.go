@@ -220,11 +220,11 @@ func staticSaveMember[T staticRecord](out *saveData, table *staticTable[T], name
 
 func (d *Document) serializeStatic(out *saveData) error {
 	if err := staticSaveMember(out, &d.regions, "war3map.w3r", func() ([]byte, error) {
-		return (&w3r.File{Version: d.regions.version, Regions: d.regions.values()}).Build()
+		return (&w3r.File{Version: d.regions.version, Regions: d.regions.values(), Tail: d.regions.tail}).Build()
 	}); err != nil {
 		return err
 	}
 	return staticSaveMember(out, &d.cameras, "war3map.w3c", func() ([]byte, error) {
-		return (&w3c.File{Version: d.cameras.version, Cameras: d.cameras.values()}).Build()
+		return (&w3c.File{Version: d.cameras.version, Cameras: d.cameras.values(), Tail: d.cameras.tail}).Build()
 	})
 }

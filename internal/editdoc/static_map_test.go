@@ -73,11 +73,12 @@ func TestStaticMapAuthor(t *testing.T) {
 	other := region
 	other.Name = "重复创建号"
 	camera := w3c.Camera{Target: [2]float32{10, 20}, ZOffset: 30, Rotation: 40, AngleOfAttack: 50, Distance: 600, Roll: 7, FOV: 70, FarZ: 5000, NearZ: 1, Name: "原镜头"}
-	regionRaw, err := (&w3r.File{Version: 7, Regions: []w3r.Region{region, other}}).Build()
+	regionTail, cameraTail := []byte{0xde, 0xad, 0, 0xff}, []byte{0, 0x7f, 0x80, 0x5a}
+	regionRaw, err := (&w3r.File{Version: 7, Regions: []w3r.Region{region, other}, Tail: regionTail}).Build()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cameraRaw, err := (&w3c.File{Version: 0, Cameras: []w3c.Camera{camera, camera}}).Build()
+	cameraRaw, err := (&w3c.File{Version: 0, Cameras: []w3c.Camera{camera, camera}, Tail: cameraTail}).Build()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,8 +156,12 @@ func TestStaticMapAuthor(t *testing.T) {
 			t.Fatal("静态写集或保存检查点错误", err, receipt)
 		}
 		savedRegions, err := w3r.ParseFile(writes["war3map.w3r"])
-		if err != nil || savedRegions.Version != 7 || len(savedRegions.Regions) != 2 || savedRegions.Regions[0].BlockCamera != 11 || savedRegions.Regions[0].MinimapColor != 99 || savedRegions.Regions[1].CreationNumber != 18 {
-			t.Fatal("区域原字段未写回", err)
+		if err != nil || savedRegions.Version != 7 || len(savedRegions.Regions) != 2 || savedRegions.Regions[0].BlockCamera != 11 || savedRegions.Regions[0].MinimapColor != 99 || savedRegions.Regions[1].CreationNumber != 18 || !bytes.Equal(savedRegions.Tail, regionTail) {
+			t.Fatal("区域原字段或尾正文未写回", err)
+		}
+		savedCameras, err := w3c.Parse(writes["war3map.w3c"])
+		if err != nil || !bytes.Equal(savedCameras.Tail, cameraTail) {
+			t.Fatal("地图镜头尾正文未写回", err)
 		}
 		cold := fixtureDocument(t, 17, 17, 0, OpenOptions{})
 		cold.reader = &r2OriginalReader{members: writes}
@@ -233,16 +238,13 @@ func TestStaticMapAuthor(t *testing.T) {
 		}
 	})
 
-	t.Run("坏布局坏读与未知尾隔离", func(t *testing.T) {
-		for _, kind := range []string{"布局", "读取", "尾部"} {
+	t.Run("坏布局坏读隔离", func(t *testing.T) {
+		for _, kind := range []string{"布局", "读取"} {
 			t.Run(kind, func(t *testing.T) {
 				body := []byte{3, 0, 0, 0, 0, 0, 0, 0}
 				failures := map[string]error{}
 				if kind == "读取" {
 					failures["war3map.w3r"] = errors.New("受控成员坏读")
-				}
-				if kind == "尾部" {
-					body = append(bytes.Clone(regionRaw), 0x5a)
 				}
 				d, _ := staticTestDoc(t, map[string][]byte{"war3map.w3r": body, "war3map.w3c": cameraRaw}, failures)
 				if _, err := d.InitialScene(); err != nil {

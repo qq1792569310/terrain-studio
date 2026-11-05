@@ -107,6 +107,8 @@ type staticSlot[T staticRecord] struct {
 
 // 两种静态表共用槽与历史规则；正文只在受影响槽更新，完整成员只在保存时生成。
 type staticTable[T staticRecord] struct {
+	// 尾正文借用不可变raw的末段，不重复分配或计费。
+	tail                       []byte
 	slots                      []staticSlot[T]
 	free                       []uint32
 	original, saved            map[Handle]T
@@ -214,7 +216,7 @@ func newStaticTable[T staticRecord](version uint32) staticTable[T] {
 	return staticTable[T]{version: version, first: -1, last: -1, rawKnown: true, original: make(map[Handle]T), saved: make(map[Handle]T)}
 }
 
-func loadStaticTable[T staticRecord](table *staticTable[T], raw []byte, readErr error, version uint32, values []T, parseErr error) {
+func loadStaticTable[T staticRecord](table *staticTable[T], raw []byte, readErr error, version uint32, values []T, tail []byte, parseErr error) {
 	*table = newStaticTable[T](version)
 	if errors.Is(readErr, ErrMemberNotFound) {
 		return
@@ -227,6 +229,7 @@ func loadStaticTable[T staticRecord](table *staticTable[T], raw []byte, readErr 
 		table.authorErr = fmt.Errorf("%w：静态成员读取失败：%v", ErrUnsupported, readErr)
 		return
 	}
+	table.tail = table.raw[len(table.raw)-len(tail):]
 	if parseErr != nil {
 		table.authorErr = fmt.Errorf("%w：静态成员布局：%v", ErrUnsupported, parseErr)
 		return
@@ -254,15 +257,13 @@ func loadStaticTable[T staticRecord](table *staticTable[T], raw []byte, readErr 
 func (d *Document) loadStaticMembers() {
 	raw, readErr := d.reader.read("war3map.w3r")
 	var regions []w3r.Region
+	var tail []byte
 	version, parseErr := uint32(5), error(nil)
 	if readErr == nil {
 		var f *w3r.File
 		f, parseErr = w3r.ParseFile(raw)
 		if parseErr == nil {
-			version, regions = f.Version, f.Regions
-			if len(f.Tail) != 0 {
-				parseErr = errors.New("区域表含未解释尾部")
-			}
+			version, regions, tail = f.Version, f.Regions, f.Tail
 			for _, value := range regions {
 				if !validRegion(value) {
 					parseErr = errors.New("区域表含无效作者字段")
@@ -271,18 +272,16 @@ func (d *Document) loadStaticMembers() {
 			}
 		}
 	}
-	loadStaticTable(&d.regions, raw, readErr, version, regions, parseErr)
+	loadStaticTable(&d.regions, raw, readErr, version, regions, tail, parseErr)
 	raw, readErr = d.reader.read("war3map.w3c")
 	var cameras []w3c.Camera
+	tail = nil
 	version, parseErr = 0, nil
 	if readErr == nil {
 		var f *w3c.File
 		f, parseErr = w3c.Parse(raw)
 		if parseErr == nil {
-			version, cameras = f.Version, f.Cameras
-			if len(f.Tail) != 0 {
-				parseErr = errors.New("地图镜头表含未解释尾部")
-			}
+			version, cameras, tail = f.Version, f.Cameras, f.Tail
 			for _, value := range cameras {
 				if !validCamera(value) {
 					parseErr = errors.New("地图镜头表含无效作者字段")
@@ -291,7 +290,7 @@ func (d *Document) loadStaticMembers() {
 			}
 		}
 	}
-	loadStaticTable(&d.cameras, raw, readErr, version, cameras, parseErr)
+	loadStaticTable(&d.cameras, raw, readErr, version, cameras, tail, parseErr)
 }
 
 func (t *staticTable[T]) slot(h Handle) (*staticSlot[T], bool) {
