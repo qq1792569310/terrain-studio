@@ -39,3 +39,42 @@ func TestPatchCameraBoundsRewritesOnlyMainNumbers(t *testing.T) {
 		}
 	}
 }
+
+// DotA写法：括号后不空格，负号与数字隔一个空格。
+const dotaCameraScript = "function main takes nothing returns nothing\r\n" +
+	"    call SetCameraBounds(- 7552.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), - 7936.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM), 7552.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), 7424.0 - GetCameraMargin(CAMERA_MARGIN_TOP), - 7552.0 + GetCameraMargin(CAMERA_MARGIN_LEFT), 7424.0 - GetCameraMargin(CAMERA_MARGIN_TOP), 7552.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT), - 7936.0 + GetCameraMargin(CAMERA_MARGIN_BOTTOM))\r\n" +
+	"    call DefineStartLocation(0, - 5760.0, - 6144.0)\r\n" +
+	"endfunction\r\n"
+
+// 负号隔空格时连同空格一起算入字面量；值未变的保留原写法，变了的沿用原负号写法；符号翻转仍正确。
+func TestPatchCameraBoundsSpacedMinus(t *testing.T) {
+	before := [4][2]float32{{-7040, -7680}, {7040, 7168}, {-7040, 7168}, {7040, -7680}}
+	script := []byte(dotaCameraScript)
+	if same, ok := patchCameraBounds(script, before); !ok || !bytes.Equal(same, script) {
+		t.Fatalf("DotA原边界应原样：%v\n%s", ok, same)
+	}
+	// 根验收m12：左右可玩区各收4格，W3I四点x由±7040变±6528。
+	after := [4][2]float32{{-6528, -7680}, {6528, 7168}, {-6528, 7168}, {6528, -7680}}
+	got, ok := patchCameraBounds(script, after)
+	want := strings.ReplaceAll(dotaCameraScript, "- 7552.0 + GetCameraMargin(CAMERA_MARGIN_LEFT)", "- 7040.0 + GetCameraMargin(CAMERA_MARGIN_LEFT)")
+	want = strings.ReplaceAll(want, "7552.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT)", "7040.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT)")
+	if !ok || string(got) != want {
+		t.Fatalf("DotA左右边界改写错误：\n%s", got)
+	}
+	compact := strings.ReplaceAll(strings.ReplaceAll(dotaCameraScript, "- 7", "-7"), " + ", "+")
+	want = strings.ReplaceAll(strings.ReplaceAll(want, "- 7", "-7"), " + ", "+")
+	if got, ok := patchCameraBounds([]byte(compact), after); !ok || string(got) != want {
+		t.Fatalf("紧凑写法改写错误：\n%s", got)
+	}
+	flip := [4][2]float32{{612, -7680}, {-612, 7168}, {612, 7168}, {-612, -7680}}
+	got, ok = patchCameraBounds(script, flip)
+	want = strings.ReplaceAll(dotaCameraScript, "- 7552.0 + GetCameraMargin(CAMERA_MARGIN_LEFT)", "100.0 + GetCameraMargin(CAMERA_MARGIN_LEFT)")
+	want = strings.ReplaceAll(want, "7552.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT)", "-100.0 - GetCameraMargin(CAMERA_MARGIN_RIGHT)")
+	if !ok || string(got) != want {
+		t.Fatalf("符号翻转改写错误：\n%s", got)
+	}
+	integer := strings.ReplaceAll(dotaCameraScript, "7424.0 - ", "7424 - ")
+	if same, ok := patchCameraBounds([]byte(integer), before); !ok || string(same) != integer {
+		t.Fatalf("同值整数写法应保留：%v\n%s", ok, same)
+	}
+}
