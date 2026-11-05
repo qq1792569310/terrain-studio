@@ -222,8 +222,13 @@ func TestR89WaterShadowScheduledFirstWater(t *testing.T) {
 		}
 		w, ok := surface[at]
 		// 由已接纳作者水标志和地面／水皮高低判湿，不从影子自身颜色生成预期。
+		// terrain_native.go:32的pointValue在Native暖态读AuthorPoint，不能借开图旧盘水标志。
+		point, err := r.scene.terrain.pointValue(uint32(at), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 		wantAlpha := float32(1)
-		if r.scene.terrain.source.Points[at][4]&0x40 != 0 && w[0] > p.Position[2] {
+		if point[4]&0x40 != 0 && w[0] > p.Position[2] {
 			wantAlpha = w[1]
 			wetCount++
 		} else {
