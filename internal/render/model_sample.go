@@ -177,7 +177,8 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err != nil {
 		return err
 	}
-	for _, id := range r.scene.order {
+	plans := r.planModelSamples(input, f)
+	for n, id := range r.scene.order {
 		o := r.scene.objects[id]
 		if o.object.ShadowOnly {
 			continue
@@ -210,75 +211,25 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		if !r.view.NativeCamera.Present {
 			return fmt.Errorf("%w：可画模型缺少同版原相机", ErrInvalidInput)
 		}
-		var time mdx.ClassicTime
-		if source.asset.Ribbon != nil {
-			time = published.Time
-		} else {
-			var e error
-			time, e = input.Times.ResolveClassicTime(id, o.object.Asset)
-			if e != nil {
-				return e
-			}
-		}
-		if source.asset.Ribbon == nil && time.GlobalElapsedMS != input.GlobalElapsedMS {
-			return fmt.Errorf("%w：实例global域与本轮冻结输入不同", ErrConflict)
-		}
-		sampleInput := mdx.ClassicSampleInput{Time: time, InstanceWorld: war3World(o.object.World), Camera: r.view.NativeCamera, Opacity: o.object.Appearance.Opacity}
-		if source.asset.Ribbon != nil {
-			sampleInput = published
-		} else if source.asset.NodeDomain == mdx.ClassicNodeGameArithmetic {
-			if input.NodePoses == nil {
-				return fmt.Errorf("%w：普通模型缺少节点姿态目录", ErrConflict)
-			}
-			pose, e := input.NodePoses.ResolveNodePoseResult(id, o.object.Asset, o.object.ModelSourceKey)
-			if e != nil {
-				return fmt.Errorf("模型%v节点姿态来源：%w", id, e)
-			}
-			sampleInput, e = r.nodePoseInput(pose, f, source, derivedModelKey{uint64(id.Slot) + 1, uint64(id.Generation)}, true, o.object.World, o.object.Appearance.Opacity, input.PosePublishSerial)
-			if e != nil {
-				return e
-			}
-			if sampleInput.Time != time {
-				return fmt.Errorf("%w：普通节点姿态与冻结时基不同", ErrConflict)
-			}
-		}
-		if source.asset.Definition.Info().ScalarDomain == mdx.ClassicScalarGame {
-			if input.ScalarResults == nil {
-				return fmt.Errorf("%w：普通模型缺少冻结Game标量结果", ErrConflict)
-			}
-			sampleInput.Scalar, err = input.ScalarResults.ResolveClassicScalarResult(id, o.object.Asset, o.object.ModelSourceKey)
-			if err != nil {
-				return fmt.Errorf("模型%v标量来源：%w", id, err)
-			}
-		}
 		f.stats.SnapshotProbeCount++
-		key, e := source.asset.Definition.PrepareSampleKey(sampleInput)
-		if e != nil {
-			return fmt.Errorf("模型%v：%w", id, e)
-		}
-		// 实际角点/LUT输入每次查询；别的对象或地形变化也可能改变当前源色。
-		lut, e := r.scene.shade.objectRGBChecked(r.scene.terrain, o.object)
-		if e != nil {
-			return fmt.Errorf("模型%v：%w", id, e)
-		}
-		body := r.modelSnapshots.lookup(o, source, r.scene.modelTokens, lut, key)
-		if body != nil {
-			f.stats.ReusedSnapshots++
+		var time mdx.ClassicTime
+		var body *modelSnapshot
+		var fresh bool
+		var e error
+		if source.asset.Ribbon == nil {
+			time, body, fresh, e = plans[n].time, plans[n].body, plans[n].fresh, plans[n].err
 		} else {
+			time, body, fresh, e = r.sampleModel(input, f, o, source, published)
+		}
+		if e != nil {
+			return e
+		}
+		if fresh {
 			f.stats.SamplerCalls++
-			sample, e := o.sampler.Sample(sampleInput)
-			if e != nil {
-				return fmt.Errorf("模型%v：%w", id, e)
-			}
-			if sample.Definition != source.asset.Definition.Info().Key || sample.Time != time || len(sample.Geosets) != len(source.gpu.data.Geosets) {
-				return fmt.Errorf("%w：采样定义/时间/GEOS身份", ErrInvalidInput)
-			}
-			body, e = prepareModelSnapshot(o, source, r.scene.modelTokens, lut, key, sample)
-			if e != nil {
-				return e
-			}
 			f.stats.PaletteCopiedBytes += body.paletteBytes
 			pending = append(pending, modelSnapshotUpdate{id: id, body: body})
+		} else {
+			f.stats.ReusedSnapshots++
 		}
 		f.stats.SampledInstances++
 		f.stats.PaletteBytes += body.paletteBytes
