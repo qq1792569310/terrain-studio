@@ -67,13 +67,21 @@ func (i *importer) cliffPresence(name string) (bool, string, error) {
 }
 
 func (i *importer) cliffRead(name string) ([]byte, error) {
+	return i.cliffReadUsing(name, nil)
+}
+
+// readMember只替换地图成员读取；nil沿普通独立副本读口，客户端回退与来源记录不变。
+func (i *importer) cliffReadUsing(name string, readMember func(string) ([]byte, error)) ([]byte, error) {
 	if i.ctx != nil {
 		if e := i.ctx.Err(); e != nil {
 			return nil, e
 		}
 	}
 	name = strings.ReplaceAll(name, "/", `\`)
-	data, e := i.doc.ReadOriginalMember(name)
+	if readMember == nil {
+		readMember = i.doc.ReadOriginalMember
+	}
+	data, e := readMember(name)
 	if e == nil {
 		i.record(name, "map", data)
 		return data, nil

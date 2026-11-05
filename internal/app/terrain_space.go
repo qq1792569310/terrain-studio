@@ -79,7 +79,8 @@ func newTerrainSurface(p *sceneimport.Prepared) (*terrainSurface, error) {
 	if cells == 0 || capacity != cells*4-1 || capacity > uint64(math.MaxInt32) || p.Cliffs.SurfaceIndexBytes != capacity*80+cells*8+128 {
 		return nil, errors.New("surface目录预留/布局不一致")
 	}
-	s := &terrainSurface{state: state, nodes: make([]terrainSurfaceNode, int(capacity)), cells: make([][2]int32, int(cells)), scratch: make([]terrainSurfaceUpdate, int(capacity)), marks: make([]uint32, int(capacity)), root: -1}
+	// scratch只装本笔计划实际触及的节点，按需增长；SurfaceIndexBytes仍按满容量预留。
+	s := &terrainSurface{state: state, nodes: make([]terrainSurfaceNode, int(capacity)), cells: make([][2]int32, int(cells)), marks: make([]uint32, int(capacity)), root: -1}
 	for cell := range s.cells {
 		s.cells[cell] = [2]int32{-1, -1}
 		for tri := uint8(0); tri < 2; tri++ {
@@ -122,6 +123,7 @@ func (s *terrainSurface) clearPlan() {
 	for n := 0; n < s.count; n++ {
 		s.marks[s.scratch[n].node] = 0
 	}
+	s.scratch = s.scratch[:0]
 	s.count = 0
 }
 func (s *terrainSurface) mark(id int32) int {
@@ -130,7 +132,7 @@ func (s *terrainSurface) mark(id int32) int {
 	}
 	n := s.count
 	s.count++
-	s.scratch[n] = terrainSurfaceUpdate{node: id, bounds: s.nodes[id].bounds, padding: uint32(s.nodes[id].padding[0])}
+	s.scratch = append(s.scratch, terrainSurfaceUpdate{node: id, bounds: s.nodes[id].bounds, padding: uint32(s.nodes[id].padding[0])})
 	s.marks[id] = uint32(n + 1)
 	return n
 }

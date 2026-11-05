@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/texture"
@@ -43,6 +44,20 @@ func (i *importer) cliffBudgetRead(name string, b *cliffBudget) ([]byte, uint64,
 	return body, held, err
 }
 
+// 崖/地表纹理解码链只读输入；地图成员借Doc缓存正文，不另存独立副本，保留的JPEG源与缓存共用backing。
+func (i *importer) cliffTextureBudgetRead(name string, b *cliffBudget) ([]byte, uint64, error) {
+	var readMember func(string) ([]byte, error)
+	if document, ok := i.doc.(*editdoc.Document); ok {
+		readMember = document.ReadOriginalTextureView
+	}
+	if b == nil || !b.fixedInputs {
+		body, err := i.cliffReadUsing(name, readMember)
+		return body, 0, err
+	}
+	body, _, held, err := i.specialReadMember(name, b, nil, readMember)
+	return body, held, err
+}
+
 // 先锁候选实际源；同suffix坏地图覆盖不偷换客户端，同名两次读取也不能漂移。
 func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSource, uint64, error) {
 	return i.specialReadUsing(name, b, nil)
@@ -50,6 +65,11 @@ func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSou
 
 // 只替换显式冷调用的客户端正文读取；地图与全部先读／实际来源／SHA门共用原流程。
 func (i *importer) specialReadUsing(name string, b *cliffBudget, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, uint64, error) {
+	return i.specialReadMember(name, b, readSource, nil)
+}
+
+// readMember只替换地图成员读取；nil沿普通独立副本读口。
+func (i *importer) specialReadMember(name string, b *cliffBudget, readSource func(string) ([]byte, string, error), readMember func(string) ([]byte, error)) ([]byte, ResourceSource, uint64, error) {
 	name = strings.ReplaceAll(name, "/", `\`)
 	found, origin, err := i.cliffPresence(name)
 	if err != nil {
@@ -100,7 +120,10 @@ func (i *importer) specialReadUsing(name string, b *cliffBudget, readSource func
 	}()
 	var body []byte
 	if origin == "map" {
-		body, err = i.doc.ReadOriginalMember(name)
+		if readMember == nil {
+			readMember = i.doc.ReadOriginalMember
+		}
+		body, err = readMember(name)
 	} else if reader, ok := i.game.(interface {
 		ReadSource(string) ([]byte, string, error)
 	}); ok {
