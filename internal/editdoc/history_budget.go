@@ -286,6 +286,9 @@ func (v *historyInventory) special(g *specialHistoryGroup, depth int) error {
 	return nil
 }
 func (v *historyInventory) entry(h historyEntry) error {
+	if e := v.static(h.metadata); e != nil {
+		return e
+	}
 	if h.composite != nil {
 		if e := v.region(unsafe.Pointer(h.composite), 1, uint64(unsafe.Sizeof(*h.composite)), 9); e != nil {
 			return e
@@ -492,6 +495,10 @@ func (a *historyBudgetAttempt) project(s historyStorageView, p *TerrainPlan, cha
 			return ErrHistoryBudget
 		}
 		after.DocumentOwnedBytes, e = historyAdd(after.DocumentOwnedBytes-a.before.HistoryManagedBytes, n)
+		if e != nil {
+			return e
+		}
+		after.DocumentOwnedBytes, e = a.d.staticProjectedBytes(after.DocumentOwnedBytes)
 		if e != nil {
 			return e
 		}

@@ -11,6 +11,7 @@ import (
 )
 
 type historyEntry struct {
+	metadata       *staticHistory
 	composite      *compositeHistorySeal
 	special        *specialHistoryGroup
 	native         []water.NativePointWrite
@@ -101,6 +102,7 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		put(uint64(uint32(p.DeltaRaw)))
 	}
 	var out [32]byte
+	writeStaticFingerprint(h, edit)
 	copy(out[:], h.Sum(nil))
 	return out
 }
@@ -163,7 +165,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	}
 	defer d.unlockWrite()
 	d.resetNativeCandidate()
-	defer func() { d.resetNativeCandidate(); d.specialPending = nil }()
+	defer func() { d.resetNativeCandidate(); d.specialPending = nil; d.pendingStatic = nil }()
 	result, fingerprint, replayed, err := d.begin(meta, 'a', edit)
 	if err != nil || replayed {
 		return result, err
@@ -176,6 +178,11 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	defer hb.close()
+	metadata, err := d.planStatic(edit, hb)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	d.pendingStatic = metadata
 	placements, err := d.planPlacements(edit)
 	if err != nil {
 		return ChangeSet{}, err
@@ -190,12 +197,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		d.pendingNative = delta.after
 	}
 	dirty := d.dirtyChunks(points)
-	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0
+	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0 || metadata.changed()
 	terrain, err := d.planTerrain(meta, points, authorChanged, nil, 0)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	if len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) == 0 {
+	if !authorChanged {
 		if err := hb.projectUnchanged(nil); err != nil {
 			return ChangeSet{}, err
 		}
@@ -243,15 +250,24 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	entry := historyEntry{points: points, updated: updated, events: events, cost: quota}
+	if metadata.changed() {
+		entry.metadata = metadata.history
+		cost, err := staticHistoryCost(entry.metadata)
+		if err != nil || cost > uint64(math.MaxInt64-entry.cost) {
+			return ChangeSet{}, ErrHistoryBudget
+		}
+		entry.cost += int64(cost)
+	}
 	if native != nil {
 		entry.native, err = historyClone(hb, native.writes)
 		if err != nil {
 			return ChangeSet{}, err
 		}
-		entry.cost, err = historyQuotaCost(len(points), len(placements.added)+len(placements.removed), len(placements.updated), len(result.PlacementEvents), len(entry.native))
-		if err != nil {
-			return ChangeSet{}, err
+		baseCost, e := historyQuotaCost(len(points), len(placements.added)+len(placements.removed), len(placements.updated), len(result.PlacementEvents), len(entry.native))
+		if e != nil {
+			return ChangeSet{}, e
 		}
+		entry.cost += baseCost - quota
 	}
 	if len(points) != 0 {
 		entry.terrainSource = TerrainHistoryRawHeight
@@ -291,6 +307,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	}
 	// 从这里起没有可失败步骤；先占用计划中的空槽，再释放被新分支截断的历史。
 	d.installPlacements(placements)
+	metadata.install()
 	d.dropRedo()
 	d.retainHistory(entry)
 	d.applyPlacementEvents(result.PlacementEvents, placements.updated)
@@ -309,6 +326,9 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	d.revision++
 	hb.commit()
 	result.Revision = d.revision
+	if metadata != nil {
+		result.MetadataChanges = metadata.mask
+	}
 	result.Added = placements.added
 	result.Removed = placements.removed
 	result.Points = append([]TerrainPointChange(nil), points...)
@@ -324,6 +344,8 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 }
 
 func (d *Document) retainHistory(entry historyEntry) {
+	retainStaticHistory(&d.regions, staticRegionChanges(entry.metadata), true)
+	retainStaticHistory(&d.cameras, staticCameraChanges(entry.metadata), true)
 	for _, handles := range [][]Handle{entry.added, entry.removed} {
 		for _, handle := range handles {
 			slot, _ := d.slot(handle)
@@ -338,6 +360,8 @@ func (d *Document) retainHistory(entry historyEntry) {
 
 func (d *Document) dropRedo() {
 	for _, entry := range d.history[d.cursor:] {
+		retainStaticHistory(&d.regions, staticRegionChanges(entry.metadata), false)
+		retainStaticHistory(&d.cameras, staticCameraChanges(entry.metadata), false)
 		d.historyUsed -= entry.cost
 		for _, handles := range [][]Handle{entry.added, entry.removed} {
 			for _, handle := range handles {
@@ -369,7 +393,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	}
 	defer d.unlockWrite()
 	d.resetNativeCandidate()
-	defer func() { d.resetNativeCandidate(); d.specialPending = nil }()
+	defer func() { d.resetNativeCandidate(); d.specialPending = nil; d.pendingStatic = nil }()
 	kind := byte('u')
 	if redo {
 		kind = 'r'
@@ -410,6 +434,11 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
+	metadata, err := d.replayStatic(entry.metadata, redo, hb)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	d.pendingStatic = metadata
 	if entry.composite != nil {
 		d.compositeReplay = entry.composite
 	}
@@ -578,6 +607,10 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	d.applyPlacementEvents(result.PlacementEvents, result.Updated)
+	metadata.install()
+	if metadata != nil {
+		result.MetadataChanges = metadata.mask
+	}
 	for _, change := range result.Points {
 		d.setPoint(change)
 	}

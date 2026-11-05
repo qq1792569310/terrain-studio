@@ -106,6 +106,10 @@ func (d *Document) readOriginalMember(name string, textureView bool) ([]byte, er
 			return nil, ErrMemberNotFound
 		}
 		return bytes.Clone(d.rawDoodads), nil
+	case "war3map.w3r":
+		return staticOriginal(&d.regions)
+	case "war3map.w3c":
+		return staticOriginal(&d.cameras)
 	}
 	if data, ok := d.cache.get(key); ok {
 		if textureView {

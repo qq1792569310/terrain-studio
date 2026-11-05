@@ -21,7 +21,9 @@ import (
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/special"
+	"terrainstudiokaijuv3/internal/war3/w3c"
 	"terrainstudiokaijuv3/internal/war3/w3e"
+	"terrainstudiokaijuv3/internal/war3/w3r"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -73,6 +75,9 @@ type documentStateView struct {
 }
 
 type Document struct {
+	regions       staticTable[w3r.Region]
+	cameras       staticTable[w3c.Camera]
+	pendingStatic *staticPlan
 	// 写事务、保存与关闭串行；已发布状态读取不等待文档写锁或保存磁盘操作。
 	opMu sync.Mutex
 	mu   sync.RWMutex
@@ -254,6 +259,7 @@ func Open(path string, opts OpenOptions) (*Document, error) {
 	d.sourcePath, d.basePath, d.baseSHA = source, base, digest
 	d.workDir, d.ownedDir = opts.WorkDir, directory
 	d.reader = r
+	d.loadStaticMembers()
 	d.protected = append([]string{source, base, archive.Path()}, opts.ProtectedPaths...)
 	d.publishState()
 	opts.Logf("[V3文档] 已常驻：地形%d×%d，摆放%d，原包副本只读", d.terrain.Width, d.terrain.Height, d.aliveCount)
@@ -287,6 +293,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		}
 	}
 	d := &Document{
+		regions: newStaticTable[w3r.Region](5), cameras: newStaticTable[w3c.Camera](0),
 		id: opts.DocumentID, revision: 1, savedRevision: 1,
 		terrain: terrain, pointOffset: offset, rawTerrain: bytes.Clone(rawTerrain),
 		rawDoodads: bytes.Clone(rawDoodads), dooPresent: dooPresent,
@@ -342,7 +349,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed}
 	state.PathingReady = d.pathing != nil
@@ -477,6 +484,7 @@ func (d *Document) Close() error {
 	d.readMu.Unlock()
 	d.mu.Lock()
 	d.pointPages, d.slots, d.free, d.history = nil, nil, nil, nil
+	d.regions, d.cameras, d.pendingStatic = staticTable[w3r.Region]{}, staticTable[w3c.Camera]{}, nil
 	d.displayHandles, d.displayReserved = nil, false
 	d.stroke, d.brushRules = nil, nil
 	d.pathing = nil

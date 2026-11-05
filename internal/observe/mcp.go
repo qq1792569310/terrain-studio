@@ -331,6 +331,12 @@ func boundedState(v app.Snapshot) stateResponse {
 }
 func (s *Server) callMCPTool(name string, raw json.RawMessage) (any, error) {
 	switch name {
+	case "v3_regions", "v3_cameras":
+		query, err := decodeStaticQuery(raw)
+		if err != nil {
+			return nil, err
+		}
+		return s.readStaticMap(query, name == "v3_cameras")
 	case "v3_object_catalog":
 		var p struct {
 			DocID  string `json:"docId"`
@@ -478,6 +484,9 @@ func mcpTools() []mcpTool {
 	command["properties"].(map[string]any)["ProfilePrepare"] = mcpObject(map[string]any{"TypeID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Variation": map[string]any{"type": "integer", "minimum": 0, "maximum": int64(2147483647)}}, "TypeID", "Variation")
 	command["properties"].(map[string]any)["Special"] = specialCommandSchema()
 	command["properties"].(map[string]any)["Weather"] = weatherCommandSchema()
+	command["properties"].(map[string]any)["Region"] = staticCommandSchema(false)
+	command["properties"].(map[string]any)["MapCamera"] = staticCommandSchema(true)
+	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = append(command["properties"].(map[string]any)["Action"].(map[string]any)["enum"].([]string), "region.edit", "camera.edit")
 	command["allOf"] = []any{
 		map[string]any{"if": map[string]any{"required": []string{"EditorProfileID"}}, "then": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "open"}}}},
 		map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "special.edit"}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{"Special"}, "not": map[string]any{"anyOf": []any{map[string]any{"required": []string{"Edit"}}, map[string]any{"required": []string{"BrushBegin"}}, map[string]any{"required": []string{"BrushStamp"}}, map[string]any{"required": []string{"BrushEnd"}}, map[string]any{"required": []string{"Playback"}}, map[string]any{"required": []string{"TerrainView"}}}}}, "else": map[string]any{"not": map[string]any{"required": []string{"Special"}}}},
@@ -488,7 +497,16 @@ func mcpTools() []mcpTool {
 		otherPrepareFields = append(otherPrepareFields, map[string]any{"required": []string{field}})
 	}
 	command["allOf"] = append(command["allOf"].([]any), map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": "profile.prepare"}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{"ProfilePrepare", "DocID", "ExpectedRevision"}, "not": map[string]any{"anyOf": otherPrepareFields}}, "else": map[string]any{"not": map[string]any{"required": []string{"ProfilePrepare"}}}})
+	for _, branch := range []struct{ action, field, other string }{{"region.edit", "Region", "MapCamera"}, {"camera.edit", "MapCamera", "Region"}} {
+		var forbidden []any
+		for _, name := range []string{"Edit", "Special", "BrushBegin", "BrushStamp", "BrushEnd", "Playback", "TerrainView", "Weather", "ProfilePrepare", "Path", "GameDir", "EditorProfileID", branch.other} {
+			forbidden = append(forbidden, map[string]any{"required": []string{name}})
+		}
+		command["allOf"] = append(command["allOf"].([]any), map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": branch.action}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{branch.field, "DocID", "ExpectedRevision"}, "not": map[string]any{"anyOf": forbidden}}, "else": map[string]any{"not": map[string]any{"required": []string{branch.field}}}})
+	}
 	return []mcpTool{
+		{"v3_regions", "按同Doc/revision分页读取当前静态区域作者记录", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
+		{"v3_cameras", "按同Doc/revision分页读取当前地图镜头作者记录；不改变视口", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
 		{"v3_special_read", "读取同Doc/revision/order的当前特殊地形与真实Native已知摘要", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
 		{"v3_special_choices", "读取受信热C候选及明确不可用原因", mcpObject(map[string]any{"docId": str, "expectedRevision": u64, "expectedTerrainOrder": integer, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "expectedRevision", "expectedTerrainOrder", "offset", "limit")},
 		{"v3_state", "读取当前文档、真实BrushRulesID与有界准备/作业/渲染状态", mcpObject(map[string]any{})},
@@ -512,6 +530,9 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 	}
 	var outer map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &outer); err != nil {
+		return cmd, err
+	}
+	if err := decodeStaticCommand(outer, cmd); err != nil {
 		return cmd, err
 	}
 	find := func(v map[string]json.RawMessage, name string) json.RawMessage {

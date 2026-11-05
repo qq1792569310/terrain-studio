@@ -94,6 +94,9 @@ func (d *Document) serialize() (saveData, error) {
 	}
 	// 冷WPM原字节与四层冷建分别保留；首次真实依赖编辑后，始终从本次暖态
 	// selector3整份生成，不能用作者净Undo或旧history游标跳过sticky31派生状态。
+	if err := d.serializeStatic(&out); err != nil {
+		return saveData{}, err
+	}
 	if d.pathing != nil && d.pathing.touched {
 		body := d.pathing.serialize()
 		out.writes["war3map.wpm"], out.expected["war3map.wpm"] = body, body
@@ -243,6 +246,8 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 	d.savedAlive = data.savedAlive
 	d.savedPoints, d.savedValues = data.savedPoints, data.savedValues
 	d.heightDiff, d.placementDiff = 0, 0
+	d.regions.checkpoint()
+	d.cameras.checkpoint()
 	if data.savedPathing != nil {
 		d.pathing.saved = data.savedPathing
 		d.pathing.diff = 0

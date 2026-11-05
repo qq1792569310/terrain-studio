@@ -988,6 +988,11 @@ func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint6
 		p.schedule.Surface = p.surface
 	}
 	afterDoc := p.budgetBefore.DocumentOwnedBytes
+	var staticErr error
+	afterDoc, staticErr = d.staticProjectedBytes(afterDoc)
+	if staticErr != nil {
+		return staticErr
+	}
 	if p.palette.AfterGroundIDs != nil {
 		if !d.currentPaletteShared() {
 			afterDoc -= uint64(cap(d.terrain.GroundIDs)) * 4

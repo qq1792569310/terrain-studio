@@ -85,10 +85,12 @@ type HeightEdit struct {
 
 // Edit 的所有分项先统一预检；同点的多个高度操作按输入顺序累积。
 type Edit struct {
-	Add    []PlacementSpec
-	Remove []Handle
-	Height []HeightEdit
-	Update []PlacementTransform
+	Add     []PlacementSpec
+	Remove  []Handle
+	Height  []HeightEdit
+	Update  []PlacementTransform
+	Regions *RegionEdit    `json:"-"`
+	Cameras *MapCameraEdit `json:"-"`
 }
 
 // TerrainPointChange保留完整磁盘点。作者写域为高度低14位、普通地表低4位、
@@ -331,6 +333,7 @@ type PathingView struct {
 // ChangeSet 的切片由调用方独占，可跨帧保留或修改，不引用文档正文。
 // 重试结果只返回原命令的身份和版本元数据，不重复发送原变更。
 type ChangeSet struct {
+	MetadataChanges MetadataMask
 	Native          *NativePointDelta `json:"-"`
 	DocID           string
 	CommandID       string

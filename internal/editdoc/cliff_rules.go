@@ -255,6 +255,7 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	r := d.terrainRuntime
 	var out TerrainBudgetCosts
 	var n uint64
+	n += d.regions.owned() + d.cameras.owned()
 	// 固定八槽及同体发布头只存小值，不pinSurface、Definition或Native；各收费一次。
 	n += uint64(unsafe.Sizeof(d.specialReads)) + uint64(unsafe.Sizeof(specialReadHead{})) + uint64(unsafe.Sizeof(d.specialReadMu))
 	// 本模块只计固定永久预留正文，既有DOO槽与free计量范围保持。
