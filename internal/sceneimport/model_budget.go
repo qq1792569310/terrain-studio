@@ -66,6 +66,27 @@ func (p *Prepared) VisitModelColdAllocations(yield func(identity any, bytes uint
 	}
 	return nil
 }
+
+// 按需候选继承实际共享叶，不继承旧收据数组，避免每次追加都保留整条收据历史。
+func (b *modelPreparationBudget) inheritModelColdReceipt(previous *Prepared) (uint64, error) {
+	var shared uint64
+	for _, allocation := range previous.modelColdAllocations {
+		if allocation.identity == unsafe.SliceData(previous.modelColdAllocations) {
+			continue
+		}
+		var err error
+		shared, err = modelSum(shared, allocation.bytes)
+		if err != nil {
+			return 0, err
+		}
+		b.billed[allocation.identity] = allocation.bytes
+		if directory, ok := allocation.identity.(*modelColdDirectory); ok {
+			b.directories[modelIdentity{directory.asset.Key, directory.asset.SourceKey}] = directory
+		}
+	}
+	return shared, nil
+}
+
 func (i *importer) freezeModelColdReceipt(p *Prepared) error {
 	b := i.modelBank()
 	count := uint64(len(b.billed)) + 1

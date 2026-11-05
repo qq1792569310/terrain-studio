@@ -1,4 +1,4 @@
-// Package sceneimport 只在打开或显式冷恢复时解析资源，不参与编辑热路。
+// Package sceneimport 在打开、显式恢复或按需准备对象时解析资源，不参与编辑热路。
 package sceneimport
 
 import (
@@ -96,6 +96,7 @@ type Prepared struct {
 	GameDir              string
 	Scene                render.InitialScene
 	Profiles             []Profile
+	ObjectCatalog        []ObjectCatalogEntry
 	Unsupported          []Unsupported
 	Terrain              editdoc.TerrainSeed
 	GroundBytes          []byte
@@ -487,6 +488,7 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if e2 != nil && !errors.Is(e2, ErrMissing) {
 		return nil, e2
 	}
+	p.ObjectCatalog = buildObjectCatalog(doodads, destructs, dmods, bmods)
 	type itemKey struct {
 		ID        [4]byte
 		Variation int32
@@ -689,42 +691,12 @@ func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, prev
 
 func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Table) Profile {
 	p := Profile{TypeID: id, Variation: variation, DefinitionScale: 1, Flags: 6, Life: 255}
-	var row map[string]string
-	var mods *obj.Table
+	row, mods, kind := objectDefinitionRow(id, d, b, dm, bm)
+	p.Kind = kind
 	prefix := "d"
-	if dm != nil {
-		base := dm.BaseID(id)
-		if d != nil {
-			row = d.Row(string(base[:]))
-			if row != nil {
-				p.Kind = "doodad"
-				mods = dm
-			}
-		}
-		if _, ok := dm.Find(id); ok {
-			mods = dm
-			p.Kind = "doodad"
-		}
-	}
-	if row == nil && d != nil {
-		row = d.Row(string(id[:]))
-		if row != nil {
-			mods = dm
-			p.Kind = "doodad"
-		}
-	}
-	if row == nil {
+	if kind == "destructible" {
 		prefix = "b"
-		p.Kind = "destructible"
 		p.Life = 100
-		mods = bm
-		base := id
-		if bm != nil {
-			base = bm.BaseID(id)
-		}
-		if b != nil {
-			row = b.Row(string(base[:]))
-		}
 	}
 	if row == nil {
 		p.Error = "没有可用普通对象定义"
@@ -769,6 +741,9 @@ func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Ta
 		p.DefinitionScale = float32(scale)
 	}
 	if mods != nil {
+		if v, ok := mods.ResolveString(id, prefix+"nam"); ok {
+			p.Name = v
+		}
 		if v, ok := mods.ResolveString(id, prefix+"fil"); ok {
 			p.Path = v
 		}

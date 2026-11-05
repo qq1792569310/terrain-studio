@@ -55,7 +55,7 @@ type CapabilityManifest struct {
 	stats              CapabilityStats
 }
 
-// PolicyHolder一份Document只发布一次；恢复重新准备渲染资源不会偷换其作者规则。
+// PolicyHolder初次发布后保地形准入；对象目录仅通过同Doc当前清单的显式交换追加。
 type PolicyHolder struct {
 	value        atomic.Pointer[CapabilityManifest]
 	legacyHeight atomic.Bool
@@ -66,6 +66,28 @@ func (h *PolicyHolder) Publish(m *CapabilityManifest) error {
 		return errors.New("能力清单为空或已发布")
 	}
 	return nil
+}
+
+// 只交换对象目录候选，不重新计算地形资格；调用方以已接纳资源对应的当前清单做CAS。
+func (h *PolicyHolder) ReplaceProfiles(previous, next *CapabilityManifest) error {
+	if h == nil || previous == nil || next == nil || previous.docID == "" || previous.docID != next.docID || !h.value.CompareAndSwap(previous, next) {
+		return errors.New("对象能力清单不是同Doc当前候选")
+	}
+	return nil
+}
+
+func (m *CapabilityManifest) withProfile(profile Profile) *CapabilityManifest {
+	next := *m
+	next.profiles = make(map[profileKey]Profile, len(m.profiles)+1)
+	for key, value := range m.profiles {
+		next.profiles[key] = value
+	}
+	next.profiles[profileKey{profile.TypeID, profile.Variation}] = profile
+	next.stats.TotalProfiles = len(next.profiles)
+	if profile.Editable {
+		next.stats.EditableProfiles++
+	}
+	return &next
 }
 func (h *PolicyHolder) Terrain(v editdoc.TerrainIntent) error {
 	m := h.value.Load()

@@ -175,6 +175,14 @@ func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.C
 	if err != nil {
 		return render.ModelAsset{}, evidence, err
 	}
+	// 已登记的同内容／来源正文继续共享；新解析候选由原stage释放，不能为合并目录重复保留。
+	if existing, ok := candidate.models[modelIdentity{model.Key, model.SourceKey}]; ok {
+		if model.Definition != existing.Definition || model.PRE2 != existing.PRE2 || model.Ribbon != existing.Ribbon || model.Attachments != existing.Attachments || model.PREM != existing.PREM || model.Events != existing.Events || model.Lights != existing.Lights {
+			// 新编译正文不进入常驻收据，临时请求缓存也不能继续持有；原暖命中无需清缓存。
+			candidate.modelCache = map[string]render.ModelAsset{}
+		}
+		model = existing
+	}
 	if err = candidate.billModel(model, exact); err != nil {
 		return render.ModelAsset{}, evidence, err
 	}

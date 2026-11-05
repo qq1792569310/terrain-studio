@@ -101,6 +101,48 @@ func (i *importer) footprint(name string) (*editdoc.FootprintImage, error) {
 	}
 	return &editdoc.FootprintImage{Width: image.Width, Height: image.Height, RGBA: append([]byte(nil), image.Pix...), SourceSHA256: sha}, nil
 }
+
+// 单个普通对象的完整直接派生，冷加载与按需准备共用，不重算地形或已有摆放贡献。
+func (i *importer) prepareProfileR2(v *Profile) (editdoc.PlacementPathingRule, *render.FixedShadowMask, error) {
+	var rule editdoc.PlacementPathingRule
+	if !v.PathingKnown {
+		return rule, nil, fmt.Errorf("完整寻路对象%s/%d的类型/活死footprint定义未知", v.TypeID, v.Variation)
+	}
+	if !v.WalkableKnown {
+		reason := v.WalkableReason
+		if reason == "" {
+			reason = "没有已核对的类型/walkable定义"
+		}
+		return rule, nil, fmt.Errorf("完整寻路对象%s/%d：%s", v.TypeID, v.Variation, reason)
+	}
+	alive, err := i.footprint(v.PathingAlive)
+	if err != nil {
+		return rule, nil, fmt.Errorf("对象%s/%d alive footprint：%w", v.TypeID, v.Variation, err)
+	}
+	dead, err := i.footprint(v.PathingDead)
+	if err != nil {
+		return rule, nil, fmt.Errorf("对象%s/%d dead footprint：%w", v.TypeID, v.Variation, err)
+	}
+	rule = editdoc.PlacementPathingRule{TypeID: v.TypeID, Variation: v.Variation, Kind: v.Kind, Walkable: v.Walkable, Alive: alive, Dead: dead}
+	v.PathingPrepared = true
+	if !v.ShadowKnown {
+		return rule, nil, fmt.Errorf("对象%s/%d影子类型未知", v.TypeID, v.Variation)
+	}
+	var mask *render.FixedShadowMask
+	if !nonePath(v.Shadow) {
+		if v.Kind != "destructible" {
+			return rule, nil, fmt.Errorf("对象%s使用未支持的固定影子handler", v.TypeID)
+		}
+		value, err := i.fixedShadow(v.Shadow)
+		if err != nil {
+			return rule, nil, fmt.Errorf("对象%s/%d bshd：%w", v.TypeID, v.Variation, err)
+		}
+		v.ShadowMask, mask = value.Key, &value
+	}
+	v.ShadowPrepared = true
+	qualifyProfile(v)
+	return rule, mask, nil
+}
 func strictSLKInt(row map[string]string, key string) (int32, error) {
 	raw, exists := row[strings.ToLower(key)]
 	value, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 32)
@@ -159,42 +201,14 @@ func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, groun
 	for n := range p.Profiles {
 		v := &p.Profiles[n]
 		// 资源定义独立于主mesh能否解析；完整DOO贡献不能只取可编辑目录。
-		if !v.PathingKnown {
-			return fmt.Errorf("完整寻路对象%s/%d的类型/活死footprint定义未知", v.TypeID, v.Variation)
-		}
-		if !v.WalkableKnown {
-			reason := v.WalkableReason
-			if reason == "" {
-				reason = "没有已核对的类型/walkable定义"
-			}
-			return fmt.Errorf("完整寻路对象%s/%d：%s", v.TypeID, v.Variation, reason)
-		}
-		alive, err := i.footprint(v.PathingAlive)
+		rule, mask, err := i.prepareProfileR2(v)
 		if err != nil {
-			return fmt.Errorf("对象%s/%d alive footprint：%w", v.TypeID, v.Variation, err)
+			return err
 		}
-		dead, err := i.footprint(v.PathingDead)
-		if err != nil {
-			return fmt.Errorf("对象%s/%d dead footprint：%w", v.TypeID, v.Variation, err)
+		rules.Placements = append(rules.Placements, rule)
+		if mask != nil {
+			masks[mask.Key] = *mask
 		}
-		rules.Placements = append(rules.Placements, editdoc.PlacementPathingRule{TypeID: v.TypeID, Variation: v.Variation, Kind: v.Kind, Walkable: v.Walkable, Alive: alive, Dead: dead})
-		v.PathingPrepared = true
-		if !v.ShadowKnown {
-			return fmt.Errorf("对象%s/%d影子类型未知", v.TypeID, v.Variation)
-		}
-		if !nonePath(v.Shadow) {
-			if v.Kind != "destructible" {
-				return fmt.Errorf("对象%s使用未支持的固定影子handler", v.TypeID)
-			}
-			mask, err := i.fixedShadow(v.Shadow)
-			if err != nil {
-				return fmt.Errorf("对象%s/%d bshd：%w", v.TypeID, v.Variation, err)
-			}
-			v.ShadowMask = mask.Key
-			masks[mask.Key] = mask
-		}
-		v.ShadowPrepared = true
-		qualifyProfile(v)
 	}
 	// 特殊terrain表不按普通DOO或主mesh目录过滤，原variation不用于拼资源后缀。
 	body, err := i.doc.ReadOriginalMember(doo.FileName)
