@@ -1,6 +1,7 @@
 package sceneimport
 
 import (
+	"reflect"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/war3/blp"
@@ -38,6 +39,36 @@ func TestRebuildMemoJPEGMatchesValidation(t *testing.T) {
 	next.jpeg[rebuildJPEGKey{level: 99}] = [2]int{1, 1}
 	if _, ok := memo.jpeg[rebuildJPEGKey{level: 99}]; ok {
 		t.Fatal("克隆写穿上一Prepared")
+	}
+}
+
+// 同正文地表第二次准备只replay预算不解码：Key、原像素身份、描述符、预算消耗与清单均与完整解码相同。
+func TestRebuildMemoGroundReplayMatchesDecode(t *testing.T) {
+	raw := fixtureR86pModelJPEG(t)
+	memo := (*rebuildMemo)(nil).clone()
+	run := func() (cliffLoadedTexture, uint64, *cliffBuilder) {
+		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
+		b.importer.modelBank().memo = memo
+		before := b.budget.remaining
+		loaded, err := b.texture("ground", 0, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return loaded, before - b.budget.remaining, b
+	}
+	cold, coldUsed, coldB := run()
+	if g := memo.lookupGround("ground.blp", raw, coldB.prepared.Scene.GroundProfile); g == nil || g.hit == nil || g.hit.key != cold.texture {
+		t.Fatal("完整解码登记后未写入记录")
+	}
+	warm, warmUsed, warmB := run()
+	a, b := coldB.importer.textures[cold.texture], warmB.importer.textures[warm.texture]
+	baseA, okA := a.GroundJPEGBase()
+	baseB, okB := b.GroundJPEGBase()
+	if warm != cold || warmUsed != coldUsed || !okA || !okB || baseA != baseB || !reflect.DeepEqual(a, b) {
+		t.Fatal("replay登记与完整解码不同", warmUsed, coldUsed, okA, okB)
+	}
+	if !reflect.DeepEqual(coldB.manifest.Objects, warmB.manifest.Objects) || !reflect.DeepEqual(coldB.manifest.TextureRequests, warmB.manifest.TextureRequests) {
+		t.Fatal("replay清单与完整解码不同")
 	}
 }
 

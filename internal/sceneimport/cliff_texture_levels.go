@@ -80,7 +80,7 @@ func (i *importer) cliffDecodeTGA(name string, raw []byte, level uint32, stage s
 }
 func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, ground bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
 	if strings.EqualFold(path.Ext(name), ".blp") {
-		return i.cliffBLPMips(name, raw, b)
+		return i.cliffBLPMips(name, raw, b, false)
 	}
 	first, e := i.cliffDecodeTGA(name, raw, 0, "base-decode", b, 0, 0)
 	if e != nil {
@@ -132,7 +132,9 @@ func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, g
 	}
 	return levels, sources, nil
 }
-func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
+
+// replay只用于同正文此前已完整解码成功的地表：预算报价、预留与退款照原序执行，只省解码，各级不带像素。
+func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget, replay bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
 	if e := waterTextureProbe(name, raw); e != nil {
 		return nil, nil, e
 	}
@@ -171,12 +173,15 @@ func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget) ([]rend
 			return nil, nil, e
 		}
 		b.step("blp-decode")
-		image, e := blp.DecodeNativeMip(raw, sourceLevel)
-		if e != nil {
-			return nil, nil, e
-		}
-		if uint32(image.Width) != w || uint32(image.Height) != h || uint64(len(image.Pix)) != n {
-			return nil, nil, fmt.Errorf("BLP原mip%d实际正文不符", sourceLevel)
+		image := &blp.Image{}
+		if !replay {
+			image, e = blp.DecodeNativeMip(raw, sourceLevel)
+			if e != nil {
+				return nil, nil, e
+			}
+			if uint32(image.Width) != w || uint32(image.Height) != h || uint64(len(image.Pix)) != n {
+				return nil, nil, fmt.Errorf("BLP原mip%d实际正文不符", sourceLevel)
+			}
 		}
 		if terminal {
 			b.refund(n)

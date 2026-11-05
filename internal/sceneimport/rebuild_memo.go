@@ -3,8 +3,11 @@ package sceneimport
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"maps"
+	"path"
+	"strings"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -15,7 +18,25 @@ import (
 // 来源仍每次真实读取并计算身份；同字节必得同结果，所以只省重复计算，不放宽来源或预算门。
 // 冷Open新建空表；同会话recover与整图重排从上一Prepared复制继承，各Prepared互不共享写入。
 type rebuildMemo struct {
-	jpeg map[rebuildJPEGKey][2]int
+	jpeg   map[rebuildJPEGKey][2]int
+	ground map[rebuildGroundKey]rebuildGround
+}
+
+// 地表BLP1 JPEG：同正文+同地表profile的登记Key与原像素身份均由正文决定。
+type rebuildGroundKey struct {
+	sha     [32]byte
+	profile render.GroundProfile
+}
+
+type rebuildGround struct {
+	key, base render.AssetKey
+}
+
+// groundHit 是一次地表纹理请求的记录查询结果；hit为nil时照常完整解码。
+type groundHit struct {
+	memo *rebuildMemo
+	key  rebuildGroundKey
+	hit  *rebuildGround
 }
 
 type rebuildJPEGKey struct {
@@ -25,9 +46,28 @@ type rebuildJPEGKey struct {
 
 func (m *rebuildMemo) clone() *rebuildMemo {
 	if m == nil {
-		return &rebuildMemo{jpeg: map[rebuildJPEGKey][2]int{}}
+		return &rebuildMemo{jpeg: map[rebuildJPEGKey][2]int{}, ground: map[rebuildGroundKey]rebuildGround{}}
 	}
-	return &rebuildMemo{jpeg: maps.Clone(m.jpeg)}
+	return &rebuildMemo{jpeg: maps.Clone(m.jpeg), ground: maps.Clone(m.ground)}
+}
+
+// lookupGround 只对.blp的BLP1 JPEG地表查询；其它地表不经记录。
+func (m *rebuildMemo) lookupGround(name string, raw []byte, profile render.GroundProfile) *groundHit {
+	if m == nil || !strings.EqualFold(path.Ext(name), ".blp") || len(raw) < 160 || string(raw[:4]) != "BLP1" || binary.LittleEndian.Uint32(raw[4:8]) != 0 {
+		return nil
+	}
+	g := &groundHit{memo: m, key: rebuildGroundKey{sha256.Sum256(raw), profile}}
+	if v, ok := m.ground[g.key]; ok {
+		g.hit = &v
+	}
+	return g
+}
+
+// record 只在完整解码并按JPEG地表登记成功后调用。
+func (g *groundHit) record(key render.AssetKey, asset render.TextureAsset) {
+	if base, ok := asset.GroundJPEGBase(); g != nil && ok {
+		g.memo.ground[g.key] = rebuildGround{key: key, base: base}
+	}
 }
 
 // validateJPEGMip 与blp.ValidateNativeJPEGMip同结果；只缓存成功，失败照原路径每次重验。
