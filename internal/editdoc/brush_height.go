@@ -87,7 +87,6 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 	if req.Shift {
 		weights = d.brushRules.SmoothReverse
 	}
-	kernel := [9]float64{1, 2, 1, 2, 0, 2, 1, 2, 1}
 	for x := x0; x <= x1; x++ {
 		for y := y0; y <= y1; y++ {
 			dx, dy := float64(x-cx), float64(y-cy)
@@ -101,20 +100,11 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 			index := y*w + x
 			selected = append(selected, index)
 			if s.begin.Tool == BrushSmooth {
-				var sum, total float64
-				nx0, ny0 := max(0, x-1), max(0, y-1)
-				// 原边沿分支的核从裁后矩形左上开始，不能另行平移成中心对齐核。
-				for ny := ny0; ny <= min(h-1, y+1); ny++ {
-					for nx := nx0; nx <= min(w-1, x+1); nx++ {
-						weight := kernel[(ny-ny0)*3+nx-nx0]
-						sum += rawHeight(p.project(ny*w+nx, [7]byte{255, 63})) * weight
-						total += weight
-					}
+				v, err := p.smoothHeight(x, y, weights)
+				if err != nil {
+					return nil, 0, err
 				}
-				if total == 0 {
-					return nil, 0, fmt.Errorf("%w：平滑邻域没有有效权重", ErrUnsupported)
-				}
-				scratch = append(scratch, float32(sum/total*float64(weights[1])+rawHeight(p.project(index, [7]byte{255, 63}))*float64(weights[0])))
+				scratch = append(scratch, v)
 			}
 		}
 	}
@@ -172,6 +162,26 @@ func (d *Document) planBrush(s *brushSession, req BrushStamp, random *kkwerand.T
 		return nil, 0, p.err
 	}
 	return changes, anchor, nil
+}
+
+// 平滑核读当前覆盖值；笔刷与全图工具共用，调用方先冻结一轮输入再统一写回。
+func (p *pointPlan) smoothHeight(x, y int, weights [2]float32) (float32, error) {
+	w, h := int(p.d.terrain.Width), int(p.d.terrain.Height)
+	kernel := [9]float64{1, 2, 1, 2, 0, 2, 1, 2, 1}
+	var sum, total float64
+	nx0, ny0 := max(0, x-1), max(0, y-1)
+	// 原边沿分支的核从裁后矩形左上开始，不能另行平移成中心对齐核。
+	for ny := ny0; ny <= min(h-1, y+1); ny++ {
+		for nx := nx0; nx <= min(w-1, x+1); nx++ {
+			weight := kernel[(ny-ny0)*3+nx-nx0]
+			sum += rawHeight(p.project(ny*w+nx, [7]byte{255, 63})) * weight
+			total += weight
+		}
+	}
+	if total == 0 {
+		return 0, fmt.Errorf("%w：平滑邻域没有有效权重", ErrUnsupported)
+	}
+	return float32(sum/total*float64(weights[1]) + rawHeight(p.project(y*w+x, [7]byte{255, 63}))*float64(weights[0])), nil
 }
 
 // 原5A65A0/5A6710以深度优先访问八邻点；用显式栈保顺序，避免Go调用栈随地图扩大。

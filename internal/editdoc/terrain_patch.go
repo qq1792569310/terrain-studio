@@ -20,6 +20,8 @@ type pointPlan struct {
 	records      map[int]water.NativePointRecord
 	err          error
 	nativeWrites uint64
+	// frozen中的点不被任何工具或松弛改写，仍作为邻点参与核与坡度约束（全图工具的跳过点）。
+	frozen map[int]bool
 }
 
 func (p *pointPlan) point(index int) [7]byte {
@@ -123,6 +125,9 @@ func (p *pointPlan) setValue(index int, value [7]byte) error {
 	return nil
 }
 func (p *pointPlan) setHeight(index int, height float64) (bool, error) {
+	if p.frozen[index] {
+		return false, nil
+	}
 	raw := math.Trunc((height + 2048) * 4)
 	if math.IsNaN(raw) || math.IsInf(raw, 0) || raw < 0 || raw > 16383 {
 		return false, fmt.Errorf("%w：量化高度超出0..16383", ErrInvalidEdit)

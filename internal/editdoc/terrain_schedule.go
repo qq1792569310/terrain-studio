@@ -524,7 +524,10 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + r.blight.PairWorkspaceBytes()
 	chunks := uint64(0)
 	if work != nil {
-		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
+		// 调度历史回放只置脏位，块重建与寻路留给维护；特殊结构回放仍按块重建寻路。
+		if !work.History || d.specialPending != nil {
+			chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
+		}
 		doc += uint64(len(work.PathingPoints)+len(work.QualificationPoints)) * 32
 	}
 	if maintenance != nil {
@@ -547,7 +550,8 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 
 func terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
 	chunks := uint64(0)
-	if work != nil {
+	// 历史回放的作者步清空三类块表（prepareAuthorWithWorkspace），不计块COW。
+	if work != nil && !work.History {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
 	}
 	return uint64(len(points))*8192 + chunks*(256*512+64<<10)

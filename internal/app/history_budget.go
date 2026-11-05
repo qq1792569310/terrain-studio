@@ -355,7 +355,7 @@ func (c *Controller) prepareHistoryOwner(ctx context.Context, b *historyBudgetBi
 
 func historyRequestIdentity(cmd Command) (editdoc.HistoryBudgetMutation, string, uint64) {
 	switch cmd.Action {
-	case "edit", "region.edit", "camera.edit", "unit.edit", "terrain.palette":
+	case "edit", "region.edit", "camera.edit", "unit.edit", "terrain.palette", "terrain.global":
 		return editdoc.HistoryBudgetApply, "", 0
 	case "special.edit":
 		return editdoc.HistoryBudgetSpecial, "", 0

@@ -51,7 +51,8 @@ type Command struct {
 	ProfilePrepare   *ProfilePrepareControl `json:",omitempty"`
 	Path             string
 	GameDir          string
-	EditorProfileID  string `json:"EditorProfileID,omitempty"`
+	EditorProfileID  string                     `json:"EditorProfileID,omitempty"`
+	TerrainGlobal    *editdoc.TerrainGlobalEdit `json:"TerrainGlobal,omitempty"`
 	gui              bool
 	cameraRevision   uint64
 	pointerInput     uint64
@@ -77,6 +78,7 @@ type Job struct {
 	Save                                                        *editdoc.SaveReceipt
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
+	TerrainGlobal                                               *editdoc.TerrainGlobalReceipt `json:",omitempty"`
 	Playback                                                    *PlaybackReceipt
 	Weather                                                     *WeatherReceipt
 	TerrainRuntime                                              *TerrainRuntimeSnapshot
