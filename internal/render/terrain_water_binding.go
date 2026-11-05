@@ -294,8 +294,10 @@ func waterPlanAllowsWrite(p *editdoc.TerrainPlan) bool {
 		return i.binding
 	}
 	info := p.Info()
+	// 历史回放净证带ramp/边界位时Kind记为Ramp；来源仍由封存的HistorySource决定。
+	replay := info.History && (info.Kind == editdoc.TerrainPlanTopology || info.Kind == editdoc.TerrainPlanRamp)
 	if i.origin == editdoc.TerrainWaterOriginDeepShallow {
-		return info.Kind == editdoc.TerrainPlanWater && !info.History || info.Kind == editdoc.TerrainPlanTopology && info.History && info.HistorySource == editdoc.TerrainHistoryWater
+		return info.Kind == editdoc.TerrainPlanWater && !info.History || replay && info.HistorySource == editdoc.TerrainHistoryWater
 	}
-	return i.origin == editdoc.TerrainWaterOriginCliffTail && info.Kind == editdoc.TerrainPlanTopology && (!info.History || info.HistorySource == editdoc.TerrainHistoryTopology)
+	return i.origin == editdoc.TerrainWaterOriginCliffTail && (info.Kind == editdoc.TerrainPlanTopology && !info.History || replay && info.HistorySource == editdoc.TerrainHistoryTopology)
 }

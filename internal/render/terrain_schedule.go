@@ -514,7 +514,9 @@ func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	}
 	_, compositeAuthor := delta.TerrainPlan.CompositeInfo()
 	// 私有组合seal已逐位校真来源；借旧局部patch入口接纳其C0/ramp域，不改写旧Kind/Ramp标量。
-	points, e := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, true, delta.TerrainPlan.Info().Ramp || compositeAuthor, waterPlanAllowsWrite(delta.TerrainPlan))
+	// 受信水/崖水尾作者与宿主桥同样不封byte4：原崖尾清无效ramp、深浅水平整均可清ramp位。
+	waterAuthor := waterPlanAllowsWrite(delta.TerrainPlan)
+	points, e := s.terrain.planPatchWithSpecial(delta.Terrain, specialProof, true, delta.TerrainPlan.Info().Ramp || compositeAuthor || waterAuthor, waterAuthor)
 	if e != nil {
 		return e
 	}
