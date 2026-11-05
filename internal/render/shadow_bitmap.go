@@ -768,7 +768,8 @@ func (p *shadowPatch) planTerrainMarker(s *shadeData, t *terrainData, plan *edit
 func (p *shadowPatch) planCombined(s *shadeData, columns int) {
 	clear(p.combined)
 	p.chunks = p.chunks[:0]
-	affected := make(map[int]bool, len(p.runtime)*4)
+	// 每个raw最多带出4个seam格，但总数不超过整张网格；容量提示按此封顶，整图维护不再预分配4倍网格。
+	affected := make(map[int]bool, min(len(p.runtime)*4, s.width*s.height))
 	chunks := make(map[int]bool)
 	for at := range p.runtime {
 		x, y := at%s.width, at/s.width

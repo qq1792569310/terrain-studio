@@ -857,3 +857,31 @@ func r29CheckStorageLimit(t *testing.T) {
 		}
 	}
 }
+
+// 冷三CP报价每多一个同模型对象只多一份sampler私有scratch，不再按整份模型RetainedBytes重复计。
+func TestBigmapColdRecoveryQuotesOneSamplerPerObject(t *testing.T) {
+	_, base, _ := R11TestFixture(t, 1, nil)
+	one := r29Scene(t, R29TestDefaultUVSource(2))
+	one.DocID, one.Revision, one.ModelState = base.DocID, base.Revision, base.ModelState
+	one.Terrain, one.NativePoints, one.GroundProfile, one.Ground, one.Textures = base.Terrain, base.NativePoints, base.GroundProfile, base.Ground, append(append([]TextureAsset(nil), base.Textures...), one.Textures[1:]...)
+	one.Cliffs, one.Blight, one.TerrainMaterials = base.Cliffs, base.Blight, base.TerrainMaterials
+	two := one
+	extra := one.Objects[0]
+	extra.ID = ObjectID{Slot: 4096, Generation: 1}
+	two.Objects = append(append([]Object(nil), one.Objects...), extra)
+	a, e := QuoteColdTerrainRecovery(one)
+	if e != nil {
+		t.Fatal(e)
+	}
+	b, e := QuoteColdTerrainRecovery(two)
+	if e != nil {
+		t.Fatal(e)
+	}
+	d := one.Models[0].Definition
+	i := d.Info()
+	held := 2*(uint64(unsafe.Sizeof(Object{}))+uint64(unsafe.Sizeof(recoveredModelInstance{}))) + (uint64(i.GeosetCount)+uint64(i.LayerCount))*4
+	work := 2*d.SamplerBytes() + uint64(unsafe.Sizeof(objectGPU{}))*4 + 256
+	if b.RecoveryRetainedBytes-a.RecoveryRetainedBytes != held || b.RecoveryPeakBytes-a.RecoveryPeakBytes != 3*held+work || 2*d.SamplerBytes() >= i.RetainedBytes {
+		t.Fatal("每对象冷构造额外峰值不是一份sampler", a, b, d.SamplerBytes(), i.RetainedBytes)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"math"
 	"reflect"
 	"testing"
+	"unsafe"
 )
 
 func r3Track(dimension int, frames []int32, values [][4]float32) *Track {
@@ -337,5 +338,24 @@ Geoset {
 	layer := m.SampleLayer(m.Materials[0].Layers[0], PreviewPose{})
 	if layer.TextureID != 0 || layer.Alpha != 1 {
 		t.Fatal(layer)
+	}
+}
+
+// SamplerBytes须等于NewSampler真实分配；Sample只写既有slice，不再增长。
+func TestBigmapClassicSamplerBytesMatchAllocation(t *testing.T) {
+	m := r3ClassicModel()
+	m.Nodes = []Node{{Kind: "HELP", ObjectID: 0, FileObjectID: 999, ParentID: -1}, {Kind: "BONE", ObjectID: 1, FileObjectID: 7, ParentID: -1, Translation: r3Track(3, []int32{0}, [][4]float32{{10}})}, {Kind: "BONE", ObjectID: 2, FileObjectID: 7, ParentID: -1, Translation: r3Track(3, []int32{0}, [][4]float32{{20}})}}
+	m.SourceNodes = append([]Node(nil), m.Nodes...)
+	m.Pivots = make([][3]float32, 3)
+	m.Geosets[0].MatrixGroups = [][]uint32{{1}}
+	m.Geosets[0].VertexGroups = []byte{255}
+	d := r3Compile(t, m)
+	s := d.NewSampler()
+	if _, e := s.Sample(r3Input(0)); e != nil {
+		t.Fatal(e)
+	}
+	real := uint64(unsafe.Sizeof(*s)) + uint64(cap(s.stacks)+cap(s.worlds))*uint64(unsafe.Sizeof(nativeNodeMatrix{})) + uint64(cap(s.bones)+cap(s.groups))*uint64(unsafe.Sizeof(ClassicMatrix48{})) + uint64(cap(s.geos))*uint64(unsafe.Sizeof(ClassicGeosetSample{})) + uint64(cap(s.layers))*uint64(unsafe.Sizeof(ClassicLayerSample{})) + uint64(cap(s.textures))*uint64(unsafe.Sizeof(ClassicTextureMatrixSample{}))
+	if len(s.stacks) == 0 || len(s.bones) == 0 || len(s.groups) == 0 || d.SamplerBytes() != real {
+		t.Fatal("实例scratch字节与真实分配不符", d.SamplerBytes(), real)
 	}
 }
