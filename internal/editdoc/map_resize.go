@@ -55,6 +55,9 @@ type ResizeReceipt struct {
 	ClippedRegions   int
 	RemovedCameras   int
 	RewrittenMembers []string
+	// CameraScripts 是SetCameraBounds八个数实际改变的脚本成员；为空时ScriptNote说明脚本为何未改。
+	CameraScripts []string
+	ScriptNote    string
 }
 
 // resizeState 只在重排得到的新文档上存在：members为替换原包副本的成员正文，saved为是否已另存过。
@@ -193,6 +196,16 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	x0, y0 := next.CenterX, next.CenterY
 	x1, y1 := x0+float32(next.Width-1)*128, y0+float32(next.Height-1)*128
 	inside := func(x, y float32) bool { return x >= x0 && x <= x1 && y >= y0 && y <= y1 }
+	// 起始位置政策：V3不移动起点，W3I玩家起点或sloc落到新可玩区外即拒绝并写明玩家；
+	// 通过时起点世界坐标不变，W3I、脚本DefineStartLocation与sloc保持原有一致。
+	px0, py0 := x0+float32(comp.Left)*128, y0+float32(comp.Bottom)*128
+	px1, py1 := x0+float32(next.Width-1-comp.Right)*128, y0+float32(next.Height-1-comp.Top)*128
+	startOutside := func(what string, player int32, x, y float32) error {
+		if x >= px0 && x <= px1 && y >= py0 && y <= py1 {
+			return nil
+		}
+		return fmt.Errorf("%w：%s玩家%d的起始位置(%g,%g)不在新可玩区x[%g,%g] y[%g,%g]内；V3不移动起始位置，请少缩或另设可玩区", ErrInvalidEdit, what, player+1, x, y, px0, px1, py0, py1)
+	}
 	if raw, ok := data.expected[doo.FileName]; ok {
 		f, err := doo.Parse(raw)
 		if err != nil {
@@ -235,6 +248,11 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 		}
 		kept := t.Records[:0]
 		for _, record := range t.Records {
+			if record.TypeID == [4]byte{'s', 'l', 'o', 'c'} {
+				if err := startOutside("Units.doo起始位置单位：", record.Owner, record.X, record.Y); err != nil {
+					return nil, r, err
+				}
+			}
 			if inside(record.X, record.Y) {
 				kept = append(kept, record)
 			}
@@ -291,10 +309,46 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	if err != nil {
 		return nil, r, err
 	}
+	starts, err := w3i.StartLocations(raw)
+	if err != nil {
+		return nil, r, err
+	}
+	for _, s := range starts {
+		if err := startOutside("W3I", s.Player, s.X, s.Y); err != nil {
+			return nil, r, err
+		}
+	}
 	if final["war3map.w3i"], err = w3i.PatchBounds(raw, r.After.CameraBounds, [4]int32{comp.Left, comp.Right, comp.Bottom, comp.Top}, r.After.PlayableSize); err != nil {
 		return nil, r, err
 	}
 	source["war3map.w3i"] = raw
+	// WE生成的SetCameraBounds八个数随W3I新镜头四点改写，其余脚本字节不动；缺脚本或找不到调用时不改。
+	var scripts, found []string
+	for _, name := range cameraScriptMembers {
+		raw, err := d.ReadOriginalMember(name)
+		if errors.Is(err, ErrMemberNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, r, err
+		}
+		scripts = append(scripts, name)
+		if body, ok := patchCameraBounds(raw, r.After.CameraBounds); ok {
+			final[name], source[name] = body, raw
+			found = append(found, name)
+			if !bytes.Equal(body, raw) {
+				r.CameraScripts = append(r.CameraScripts, name)
+			}
+		}
+	}
+	switch {
+	case len(scripts) == 0:
+		r.ScriptNote = `地图没有war3map.j（含scripts\war3map.j），脚本未改`
+	case len(found) == 0:
+		r.ScriptNote = strings.Join(scripts, "、") + "里找不到WE生成的SetCameraBounds调用，脚本未改"
+	case len(r.CameraScripts) == 0:
+		r.ScriptNote = strings.Join(found, "、") + "的SetCameraBounds已与新镜头边界一致，脚本未改"
+	}
 	// SHD按4×格分辨率平移：新区域无阴影，移出新图的删除。
 	if raw, err := d.ReadOriginalMember("war3map.shd"); err == nil {
 		ow, oh, nw, nh := int(before.Tiles[0])*4, int(before.Tiles[1])*4, int(next.Width-1)*4, int(next.Height-1)*4

@@ -37,6 +37,7 @@ type Environment struct {
 	fogOffset                    int
 	lightOffset                  int
 	waterOffset                  int
+	playersOffset                int // 环境段之后玩家记录（计数起）的位置
 }
 
 // ParseEnvironment supports the RoC v18 and classic TFT v25 layouts. Later
@@ -102,6 +103,7 @@ func ParseEnvironment(data []byte) (*Environment, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
+	e.playersOffset = r.off
 	return e, nil
 }
 
