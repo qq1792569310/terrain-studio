@@ -6,7 +6,7 @@
 
 | 字段 | 唯一当前记录（2026-11-06） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`（含`sloc-move`）、`edit-zfollow`、`edit-latency`、`map-resize`（含`resize-script`、`resize-script2`）、`edit-tileset`（含三轮修复）、`terrain-global`（含`global-budget`、`wpm-diff`、`wpm-cells`）、`frame-cost`（含`frame-alloc`）、`rebuild-speed`、`mem-owner`、`shadow-bake`（编辑R100显式影子烘焙）、`open-speed`（冷打开提速，含首帧残留错误）、`test-detach`（主仓测试不再读tmp归档与环境变量冻结表）、`mcp-parity`（MCP补placements、profiles、pathing、视口相机与截图）。进行中：`bigmap-cliff`（481²大图崖坡准备预算、弓手大作战坡道材质）、`brush-stroke`（一次调用完成一笔）、`water-history`（大水图水格高度类笔刷被历史预算拒绝）。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`（含`sloc-move`）、`edit-zfollow`、`edit-latency`、`map-resize`（含`resize-script`、`resize-script2`）、`edit-tileset`（含三轮修复）、`terrain-global`（含`global-budget`、`wpm-diff`、`wpm-cells`）、`frame-cost`（含`frame-alloc`）、`rebuild-speed`、`mem-owner`、`shadow-bake`（编辑R100显式影子烘焙）、`open-speed`（冷打开提速，含首帧残留错误）、`test-detach`（主仓测试不再读tmp归档与环境变量冻结表）、`mcp-parity`（MCP补placements、profiles、pathing、视口相机与截图）。进行中：`bigmap-cliff`（481²大图崖坡准备预算、弓手大作战坡道材质）、`brush-stroke`（一次调用完成一笔）、`water-history`（大水图水格高度类笔刷被历史预算拒绝）；待派：`palette-edge`（原图地面／崖表的空行与无引用行）。 |
 | 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[e6c67cd](../tmp/edit-batch-20261105/accept/build-edit-batch-m18/build-result.json)，ready／exit0。 |
 | 阶段 | 主线68e04d9已合入二十二个分支；编辑各项实图验收通过（含刷刷刷整图三算子与LostTemple显式影子烘焙），frame-cost／frame-alloc刷刷刷FPS通过，rebuild-speed与resize-script LostTemple通过。 |
 | 基线提交 | 045e2a3分出bigmap-cliff；5aeb095分出brush-stroke；42853ee分出water-history。 |
@@ -61,6 +61,7 @@ MCP读面补齐（mcp-parity，合入68e04d9）：新增`v3_placements`、`v3_pr
 - 已修（合入f2ff43e，16237db正式EXE复验通过）：崖表replace（CLgr→CFgr）需追加新崖型的地面行Fgrs，原由维护display单独推进revision（一条命令6→8）、不进历史，作业以superseded结束，全部Undo后Fgrs留表尾；改为崖表作者在同一Plan内预先追加，崖表历史记前后地面表。子代理自建EXE实图单revision、Undo回原。
 - 进行中（bigmap-cliff）：梦之神域（481²、冷开19.0s）开图后TopologyPrepared=false，原因“崖坡预算前置拒绝：ramp-ground-decode-and-upload TerrainArt/Cityscape/City_Dirt.blp需2778060，剩1400821”，崖目录已用135254089B；`GET /v1/terrain-choices`（ramp_materials）返回422“首期尚未支持”，census取地面表即停，崖、坡道、水笔刷不可用，高度与纹理笔刷未测。
 - 进行中（bigmap-cliff追加）：[11张自定义图冷开普查](../tmp/edit-batch-20261105/accept/survey-custom-m17.json)（fdb8185，65²–321²，冷开3.2–13.3s）10张TopologyPrepared=true；弓手大作战1.5.11（193²）为false，原因“资源明确缺失：完整坡道材质TerrainArt\Village/Village_Dirt缺原可构造纹理”（`sceneimport/ramp_resources.go` `rampTextureWorkspace`的.tga／.blp都未取到可用纹理），后果同大图。同轮11张冷开首帧LastError都是“宿主未成功呈现此帧”，open-speed合入后已消除（e6c67cd普查）。
+- 待派（palette-edge）：[按底图字符各取一张的冷开普查](../tmp/edit-batch-20261105/accept/survey-tilesets-m18.json)（e6c67cd，18种底图20张Blizzard图）18张正常；`(3)Nighthaven`打不开，“地表定义缺少CAc2”，该ID在地面表第8行但无点引用；`(10)DustwallowKeys`TopologyPrepared=false，崖表第3行为四个0字节、被954点引用。底图V的Human03、DeathRoad1.2、SunrockCove正常，弓手大作战的Village_Dirt问题只在该图。
 - 进行中（water-history）：[不死武夫地形.基地census](../tmp/edit-gate-census-20261105/census-buswf-m18.json)（e6c67cd，321²，水96191格）在shore与water格上raise／lower／plateau／smooth／noise／shallow／deep全部失败（“历史预算准入忙”或“历史容量不足”），66次28次失败；同格texture与cliff正常，dry格全部正常。[冷开第一笔探针](../tmp/edit-batch-20261105/accept/hist-buswf-shore-m18.json)岸格size 2 raise即“历史容量不足”、HistoryBytes 0，是单笔报价随全图水域超限，不是累积。BUG开局（161²，水13239格）同类格全部正常。
 - 已修（合入16237db）：重排改写`SetCameraBounds`时只把紧贴数字的负号算入字面量，DotA脚本写作`- 7552.0`，左右收4格后成了`- -7040.0`；改为逐参数解析，负号连同空格一起替换，子代理自建EXE复测得`- 7040.0`／`7040.0`、脚本字节数不变。
 
