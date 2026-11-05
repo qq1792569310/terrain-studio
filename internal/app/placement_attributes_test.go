@@ -38,7 +38,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 	prepared, doc = r16BootstrapAuthorDocument(t, runtime, prepared, doc)
 	profile0, ok0 := prepared.FindProfile(id, 0)
 	profile1, ok1 := prepared.FindProfile(id, 1)
-	if !ok0 || !ok1 || !profile0.Editable || !profile1.Editable || profile0.Asset == profile1.Asset || profile0.ModelSourceKey == profile1.ModelSourceKey || profile0.Flags != 6 || profile0.Life != 255 {
+	if !ok0 || !ok1 || !profile0.Editable || !profile1.Editable || profile0.Asset == profile1.Asset || profile0.ModelSourceKey == profile1.ModelSourceKey || profile0.Flags != 2 || profile0.Life != 255 {
 		t.Fatal("合法双变体及默认值夹具未到达目标", profile0, profile1)
 	}
 	fx, err := runtime.installEffects(ctx, prepared, nil, nil)
@@ -91,7 +91,7 @@ func TestPlacementAttributeBridge(t *testing.T) {
 		return delta
 	}
 	defaults := editdoc.Edit{Add: []editdoc.PlacementSpec{{TypeID: id, Position: [3]float32{128, 128, 0}, Scale: [3]float32{1, 1, 1}, UseDefaultFlags: true, UseDefaultLife: true}}}
-	if err = resolvePlacementAdds(&defaults, prepared); err != nil || defaults.Add[0].Flags != 6 || defaults.Add[0].Life != 255 || defaults.Add[0].UseDefaultFlags || defaults.Add[0].UseDefaultLife {
+	if err = resolvePlacementAdds(&defaults, prepared); err != nil || defaults.Add[0].Flags != 2 || defaults.Add[0].Life != 255 || defaults.Add[0].UseDefaultFlags || defaults.Add[0].UseDefaultLife {
 		t.Fatal("Add缺省意图未在指纹前消费", defaults, err)
 	}
 	meta := editdoc.Meta{CommandID: "r92-default-add", ExpectedRevision: doc.State().Revision}

@@ -29,6 +29,9 @@ type brushSession struct {
 	cost                                            int64
 	historyPointSlots, historyNativeSlots           uint64
 	endHistoryCredit                                uint64
+	// 普通DOO的Z跟随与地形同一手势累计，End时并入同一历史项。
+	follow             map[Handle]PlacementChange
+	historyFollowSlots uint64
 }
 
 func brushFingerprint(meta Meta, kind byte, value any) ([32]byte, error) {
@@ -375,6 +378,12 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if terrain != nil {
 		authorChanged = terrain.info.AuthorChanged
 	}
+	var follow []PlacementChange
+	if authorChanged {
+		if follow, err = d.planGroundFollow(points, nil); err != nil {
+			return BrushReceipt{}, err
+		}
+	}
 	count := len(s.points)
 	for _, change := range points {
 		index := change.Y*int(d.terrain.Width) + change.X
@@ -408,6 +417,18 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		if err != nil {
 			return BrushReceipt{}, err
 		}
+	}
+	// Z跟随记录与地形同一历史项计费：每条按一次对象更新加一个事件报价。
+	followCount, _ := s.groundFollowCount(follow)
+	if followCount != 0 {
+		n, e := historyMul(uint64(followCount), 256+16)
+		if e == nil && cost == 0 {
+			n, e = historyAdd(n, uint64(historyEntryBaseCost))
+		}
+		if e != nil || n > uint64(math.MaxInt64-cost) {
+			return BrushReceipt{}, ErrHistoryBudget
+		}
+		cost += int64(n)
 	}
 	retained := d.historyUsed
 	if !s.branched {
@@ -450,7 +471,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if authorChanged && d.revision == math.MaxUint64 {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
-	nextHistory, err := hb.prepareStroke(s, points, native, count, terrain, authorChanged)
+	nextHistory, err := hb.prepareStroke(s, points, native, count, terrain, authorChanged, follow)
 	if err != nil {
 		return BrushReceipt{}, err
 	}
@@ -499,6 +520,14 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 && !s.branched {
 		d.dropRedo()
 		s.branched = true
+	}
+	if len(follow) != 0 {
+		if !s.branched {
+			d.dropRedo()
+			s.branched = true
+		}
+		d.applyPlacementEvents(groundFollowEvents(nil, follow), follow)
+		s.mergeGroundFollow(follow)
 	}
 	if (count != 0 || s.begin.Tool == BrushComposite) && native != nil {
 		if s.nativeRecords == nil {
@@ -552,10 +581,12 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	}
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
 	s.historyPointSlots, s.historyNativeSlots, s.endHistoryCredit = nextHistory.historyPointSlots, nextHistory.historyNativeSlots, nextHistory.endHistoryCredit
+	s.historyFollowSlots = nextHistory.historyFollowSlots
 	hb.commit()
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, !authorChanged
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
+	receipt.Change.Updated, receipt.Change.PlacementEvents = follow, groundFollowEvents(nil, follow)
 	receipt.Change.Terrain = terrain
 	receipt.Change.Native = native
 	if pathing != nil {
@@ -586,7 +617,8 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 		return BrushReceipt{}, err
 	}
 	defer hb.close()
-	if len(s.points) != 0 || s.special != nil || s.begin.Tool == BrushComposite && len(s.nativeRecords) != 0 {
+	terrainAuthor := len(s.points) != 0 || s.special != nil || s.begin.Tool == BrushComposite && len(s.nativeRecords) != 0
+	if terrainAuthor || len(s.follow) != 0 {
 		indexBytes, e := historyMul(uint64(len(s.points)), uint64(unsafe.Sizeof(int(0))))
 		if e != nil {
 			return BrushReceipt{}, e
@@ -607,7 +639,8 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 			return BrushReceipt{}, e
 		}
 		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
-		if s.begin.Tool == BrushComposite {
+		// 只剩Z跟随时没有组合净证可封，按普通历史回放。
+		if s.begin.Tool == BrushComposite && terrainAuthor {
 			if e = hb.hold(uint64(unsafe.Sizeof(compositeHistorySeal{}))); e != nil {
 				return BrushReceipt{}, e
 			}
@@ -639,6 +672,9 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 		for _, id := range nativeIDs {
 			entry.native = append(entry.native, s.nativeRecords[uint32(id)])
 		}
+		if entry.updated, e = hb.sealGroundFollow(s); e != nil {
+			return BrushReceipt{}, e
+		}
 		historyPlan, e := hb.appendPlan(entry)
 		if e != nil {
 			return BrushReceipt{}, e
@@ -649,6 +685,7 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 		if e = hb.admitFinal(); e != nil {
 			return BrushReceipt{}, e
 		}
+		d.retainHistory(entry)
 		historyPlan.install(d)
 		d.cursor++
 		d.historyUsed += entry.cost

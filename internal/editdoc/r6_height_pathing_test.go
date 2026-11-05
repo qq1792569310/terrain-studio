@@ -130,8 +130,9 @@ func TestR6DryCliffRampHeightPathingHotReference(t *testing.T) {
 			if bytes.Equal(writes["war3map.wpm"][16:], bytes.Repeat([]byte{0x40}, 1024)) {
 				t.Fatal("夹具没有区别原手工WPM")
 			}
+			// 抬高区内的flags2对象按R95随地面写DOO的Z。
 			for n := range writes {
-				if n != "war3map.wpm" && n != "war3map.w3e" {
+				if n != "war3map.wpm" && n != "war3map.w3e" && n != doo.FileName {
 					t.Fatal("意外保存写集", n)
 				}
 			}

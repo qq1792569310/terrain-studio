@@ -225,6 +225,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err := d.bindTerrainPathing(terrain, pathing, nil); err != nil {
 		return ChangeSet{}, err
 	}
+	// 普通DOO的Z跟随并入同一历史项；不进入寻路事件，Z变化不重挂footprint。
+	follow, err := d.planGroundFollow(points, &placements)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	placements.updated = append(placements.updated, follow...)
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
@@ -306,6 +312,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	// 从这里起没有可失败步骤；先占用计划中的空槽，再释放被新分支截断的历史。
+	result.PlacementEvents = groundFollowEvents(result.PlacementEvents, follow)
 	d.installPlacements(placements)
 	metadata.install()
 	d.dropRedo()
@@ -587,6 +594,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
 		return ChangeSet{}, e
 	}
+	result.PlacementEvents = appendGroundFollowEvents(result.PlacementEvents, result.Updated)
 	if entry.composite != nil {
 		terrain, err = d.wrapCompositeHistory(meta, entry, redo, terrain)
 		if err != nil {

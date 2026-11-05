@@ -692,7 +692,8 @@ func (i *importer) prepareCapabilities(p *Prepared, seed editdoc.SceneSeed, prev
 }
 
 func resolveProfile(id [4]byte, variation int32, d, b *slk.Table, dm, bm *obj.Table) Profile {
-	p := Profile{TypeID: id, Variation: variation, DefinitionScale: 1, Flags: 6, Life: 255}
+	// 新放置默认可见＋实心、不固定Z（flags 2），之后随地形作者跟随地面；固定Z位只由显式Flags设置。
+	p := Profile{TypeID: id, Variation: variation, DefinitionScale: 1, Flags: 2, Life: 255}
 	row, mods, kind := objectDefinitionRow(id, d, b, dm, bm)
 	p.Kind = kind
 	prefix := "d"

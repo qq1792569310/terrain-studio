@@ -870,6 +870,12 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if e = d.bindTerrainPathing(plan, path, &work); e != nil {
 		return ChangeSet{}, e
 	}
+	var follow []PlacementChange
+	if changed {
+		if follow, e = d.planGroundFollow(points, nil); e != nil {
+			return ChangeSet{}, e
+		}
+	}
 	native, e := d.nativeDelta(points)
 	if e != nil {
 		return ChangeSet{}, e
@@ -878,7 +884,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if e != nil || specialBytes > math.MaxInt64 {
 		return ChangeSet{}, ErrHistoryBudget
 	}
-	cost, e := historyQuotaCost(len(points), 0, 0, 0, 0)
+	cost, e := historyQuotaCost(len(points), 0, len(follow), 0, 0)
 	if e != nil || specialBytes > uint64(math.MaxInt64-cost) {
 		return ChangeSet{}, ErrHistoryBudget
 	}
@@ -895,7 +901,11 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 		if e != nil {
 			return ChangeSet{}, e
 		}
-		historyPlan, e = hb.appendPlan(historyEntry{points: stored, special: t.group, terrainSource: TerrainHistorySpecial, cost: cost})
+		storedFollow, e := historyClone(hb, follow)
+		if e != nil {
+			return ChangeSet{}, e
+		}
+		historyPlan, e = hb.appendPlan(historyEntry{points: stored, updated: storedFollow, special: t.group, terrainSource: TerrainHistorySpecial, cost: cost})
 		if e != nil {
 			return ChangeSet{}, e
 		}
@@ -913,6 +923,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	}
 	if changed {
 		d.dropRedo()
+		d.retainHistory(historyPlan.entry)
 		historyPlan.install(d)
 		d.cursor++
 		d.historyUsed += cost
@@ -921,6 +932,9 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	for _, p := range points {
 		d.setPoint(p)
 	}
+	result.PlacementEvents = groundFollowEvents(nil, follow)
+	d.applyPlacementEvents(result.PlacementEvents, follow)
+	result.Updated = follow
 	d.installPathing(path)
 	d.installTerrain(plan)
 	d.specialCanonical = d.specialCanonical || t.structural
