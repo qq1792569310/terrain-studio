@@ -179,7 +179,8 @@ func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint
 		if firstSurface {
 			firstSurface = false
 			stamp, layout, catalog = info.GroundStamp, info.LayoutKey, r.Surface.TopologyCatalogKey()
-		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || (r.Surface.TopologyCatalogKey() != catalog && !s[0].TopologyCatalog().PrefixCompatible(r.Surface.TopologyCatalog())) {
+		} else if info.GroundStamp.DocumentID != stamp.DocumentID || info.GroundStamp.SourceSHA != stamp.SourceSHA || info.LayoutKey != layout || (r.Surface.TopologyCatalogKey() != catalog && !s[0].TopologyCatalog().PrefixCompatible(r.Surface.TopologyCatalog()) && !s[0].TopologyCatalog().RewriteCompatible(r.Surface.TopologyCatalog())) {
+			// 作者崖表整表替换/删除后，同universe前后目录不再互为前缀，仍是同一文档的合法根。
 			return 0, ErrInvalidEdit
 		}
 		s = append(s, r.Surface, r.Blight.SurfaceRoot())
