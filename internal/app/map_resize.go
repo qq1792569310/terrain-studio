@@ -88,6 +88,7 @@ func (c *Controller) resizeDocument(item work, doc *editdoc.Document, prepared *
 	c.updateJob(item.job, func(j *Job) {
 		value := receipt
 		value.RewrittenMembers = append([]string(nil), receipt.RewrittenMembers...)
+		value.CameraScripts = append([]string(nil), receipt.CameraScripts...)
 		j.Resize = &value
 		j.DocID, j.Revision = receipt.DocID, receipt.BaseRevision
 		if next == nil {
@@ -98,8 +99,8 @@ func (c *Controller) resizeDocument(item work, doc *editdoc.Document, prepared *
 		fail("已打开：整图重排无变化", nil)
 		return
 	}
-	c.log("整图重排：原文档=%s 新文档=%s %v→%v格 不可玩%+v 删除DOO=%d 特殊=%d 单位=%d 区域=%d（裁剪%d） 镜头=%d 改写=%v",
-		receipt.DocID, receipt.NewDocID, receipt.Before.Tiles, receipt.After.Tiles, receipt.After.Unplayable, receipt.RemovedDoodads, receipt.RemovedSpecial, receipt.RemovedUnits, receipt.RemovedRegions, receipt.ClippedRegions, receipt.RemovedCameras, receipt.RewrittenMembers)
+	c.log("整图重排：原文档=%s 新文档=%s %v→%v格 不可玩%+v 删除DOO=%d 特殊=%d 单位=%d 区域=%d（裁剪%d） 镜头=%d 改写=%v 脚本镜头边界=%v%s",
+		receipt.DocID, receipt.NewDocID, receipt.Before.Tiles, receipt.After.Tiles, receipt.After.Unplayable, receipt.RemovedDoodads, receipt.RemovedSpecial, receipt.RemovedUnits, receipt.RemovedRegions, receipt.ClippedRegions, receipt.RemovedCameras, receipt.RewrittenMembers, receipt.CameraScripts, receipt.ScriptNote)
 	item.reuse = prepared
 	c.installOpened(item, next, gameDir, profile, rulesID, policy)
 }
