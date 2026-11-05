@@ -3,6 +3,10 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
 
+## 编辑R92 变体与Flags保存边界
+
+对象Update只增加Variation与Flags两属性：热路仅使用已准备profile，不解析资源；作者Handle、原Life、创建号、掉落和特殊尾保全。换变体沿现对象来源替换及完整局部派生，低三位Flags更新保原高位；当前寻路footprint没有按Flags切换，不能把字节修改冒成新的阻挡语义。Undo／Redo与保存沿原PlacementChange及Entry，未变业务成员仍保全；实际字段／成员审计和冷开范围只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。本轮不开放Life属性编辑或游戏生命行为。
+
 ## 编辑R91 类型准备与放置保存边界
 
 `profile.prepare`只准备当前地图定义中选定类型／变体的模型、纹理、活死footprint及固定影子，不修改作者revision、dirty、历史、DOO或WPM；目录存在不授予Editable。候选资源、能力与追加寻路规则在同Doc当前revision一次接纳，失败保旧态。真正Add／Remove仍沿现局部寻路、固定影子、历史与保存链；无寻路正文变化的新增对象只写DOO，实际WPM变化按既有规则进入写集，w3d／w3b定义只读。暖恢复保已准备但尚未摆放的类型及原作者清单身份；保存冷开只按实际摆放准备资源。实际范围与来源见[当前表](CONSTRUCTION-PLAN.md#当前状态)。

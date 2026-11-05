@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## 编辑R92 变体与低位Flags合同
+
+[当前合同](R90-KKWE-EDIT-SCOPE.md#r92当前施工合同2026-11-05)在现`Edit.Update`完整变换参数上追加可选`Variation *int32`与`Flags *byte`；省略保原值、null拒绝。Variation非负并须由既有`profile.prepare`准备；Flags输入0..7，只替换作者byte低三位，保原高位。指纹包含存在性和值，宿主队列深复制指针；沿现换源、局部派生和时钟，不增第二队列或GUI编辑控件。
+
+HTTP／MCP Add省略Flags／Life时以`PlacementSpec.UseDefaultFlags`／`UseDefaultLife`传递意图（均`json:"-"`），宿主解析为已准备profile默认并清除后才入作者事务；显式0不等于省略。公开新Add.Flags为0..7，Add.Life仍受原默认门约束；Document内部byte构造合同不变。不增加Update.Life、生命跨0或死活运行行为，既有静态数据和显示保全。进度及实际来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R91 对象类型目录与按需准备合同
 
 [当前施工范围](R90-KKWE-EDIT-SCOPE.md#r91当前施工合同2026-11-05)为现HTTP／MCP补`GET /v1/object-catalog`分页读面与`profile.prepare`命令。目录只保类型元数据，不等于可编辑profile；`Command.ProfilePrepare`含`TypeID [4]byte`和`Variation int32`，沿当前Doc／ExpectedRevision、generation及命令ID语义执行。准备完成不增加作者revision／历史，不伪造呈现票据；后续`edit.Add`仍由真实新帧承证。

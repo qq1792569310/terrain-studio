@@ -197,7 +197,17 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 - 子代理仅实施与gofmt，不运行测试／产品／性能、不写文档、不清理。根集中CPU最多五个新增完整父（目录、目标资源、renderer追加、命令、寻路规则）及不超过三个直接旧父；不跑全仓／race／独立GPU矩阵。以实际刷刷刷地图准备本图未用类型、同Scene新增、Undo／Redo、完成PNG、Save副本独立成员审计及同EXE新PID冷开为主；必要受控坏资源只检失败后旧状态不变。FPS只作同机位正常成功Present观察，不把本功能承诺为帧率提升。
 - 计划／完整实现与修复／限定验收分别保存中文检查点；不新增一套轮次验收文档，结果收回施工计划与现有合同。其它编辑缺口及具名渲染限制继续保留。
 
-**R92**　开工先查：destructible Life=0的死亡footprint／pathing在V3是否已有消费者。没有则本轮只开doodad Life和destructible非0 Life，Life=0留到后续。V3政策，待原生证（Q02、Q05）：Life按0..255原值写；Flags只开bit0／1／2，其余位保留；Add缺省值取profile。第3步：Update改Variation，新帧模型变化；改Flags实心位，GET `/v1/pathing`相应变化（或明确不变）。第6步WrittenMembers={war3map.doo}，pathing变化时加war3map.wpm；第7步DOO只有目标条目的variation／flags／life字节变化。
+**R92**　按用户2026-11-05明确的非游戏内预览／编辑范围，本轮只实现Variation与Flags属性。Life保原记录及已有静态显示，不增加主动修改、生命跨0或死活切换，不作为本轮待恢复功能。Flags只改低三位、保原高位，沿现消费，不推断未证的可见／实心／Z勾选位。当前footprint没有按Flags切换，实际验证明确记录不变；原Z跟随仍按R95等待Q04。Add省略Flags／Life时取既有profile默认，Life显式值仍受原默认门约束。DOO写入只涉及指定变体／Flags字节，实际寻路变化沿既有规则写WPM。
+
+#### R92当前施工合同（2026-11-05）
+
+- 基线9b23b1b，.52／FW7bcb／libs14ec不动；最多三个Sol／max子代理，本批两个分别实施作者／协议与宿主，新tmp worktree互不交叉；根调研、合同、审源、集中测试、串合及清理。root临时512MiB、每子代理16MiB。子代理仅实施／gofmt，不运行测试、构建、产品、性能，不写文档／调研／清理。
+- 作者／协议实施者只改`internal/editdoc`及`internal/observe`必要Go：在现`PlacementTransform`增加可选`Variation *int32`、`Flags *byte`，保当前完整Position／Angle／Scale更新合同。Variation非负；Flags输入0..7，替换旧字节低三位并保旧高位。未提供属性保旧值，输入null拒绝。指纹包含两属性的存在性与值，槽记录／差分／Undo／Redo／保存均更新这些字段，保Life、原创建号、掉落、扩展及特殊尾；不增加Update.Life。
+- `PlacementSpec`保现byte字段，增加`UseDefaultFlags bool`、`UseDefaultLife bool`且`json:"-"`，仅表示传输省略字段到宿主解析的意图；Go直接构造的既有byte仍视为显式值。HTTP／MCP共用解码仅在Add缺字段时置标志，显式0保留、null拒绝；宿主在入作者指纹前以profile补默认值，不额外发命令。公开MCP Edit schema列出Add／Remove／Update／Height及新属性，Flags／Life的Add默认值依profile而非schema常数。
+- 宿主实施者只改`internal/app`必要Go：深复制两属性指针，入作者指纹前解析并清掉Add默认意图；放开原Add.Flags必须等profile的旧门并限0..7，Add.Life仍必须等profile默认。目标profile须已准备且Editable，沿现模型来源替换、Definition mask、时钟及FX路径实现变体；同资产Flags改变保原实例与时钟，不重建Scene／全图／其它实例，不增加Life0绘制域转换。
+- sceneimport与render复用现资源和来源替换接口，不改原Life编辑资格／静态外观，Update热路不解析模型／纹理／footprint／影子。如有实际缺陷由根协调对应owner修复。Document内部PlacementSpec保原byte构造合同，公开HTTP／MCP及宿主约束新Flags；不为内部原始数据另加限制。
+- 精简新增父限定`TestPlacementAttributes`（作者／历史／字段保存）、`TestPlacementAttributeProtocol`（HTTP／MCP形状与缺省）、`TestPlacementAttributeBridge`（换源、指针隔离、默认与clock／FX）；根另选最多三个直接旧父，不跑整仓、race或独立GPU矩阵。实际刷刷刷地图优先：蘑菇变体切换、Flags低三位及当前寻路不变、Undo／Redo、暖恢复、完成PNG、副本保存独立成员／属性字节审计及同EXE新PID冷开。期望事前冻结，Life及未改字段须保全，不从结果回填。
+- 计划／完整实现与修复／限定验收分中文提交；根沿施工表及现D-01／D-02／接口维护，不新建轮次归档。正常成功Present FPS、加载及编辑延迟仅作本次功能观察，不承诺未经对照的优化收益。
 
 **R93**　开工先查：原图没有w3r／w3c时，经mpq.SaveChecked新增成员能否成功（mpq/archive.go:36-44能扩表；save.go目前只对doo有新建分支，见67-94）。V3政策，待原生证（Q07、Q08）：公开格式字段全保留；新区域按KKWE命名`"%s %03d"`；不画区域框和镜头gizmo，不播区域天气／声音。第3步：region.edit与camera.edit的Add／Update／Remove与GET `/v1/regions`、`/v1/cameras`一致。第6步WrittenMembers={war3map.w3r}或{war3map.w3c}；第7步按公开格式逐字段比对。第4步改为编辑前后视口PNG相同（本轮没有渲染影响）。
 
