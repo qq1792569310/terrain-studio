@@ -164,7 +164,14 @@ func (m *terrainMaterialData) plan(delta ChangeSet, state *cliff.State) (*terrai
 		return nil, e
 	}
 	got := delta.TerrainMaterials
-	if !paletteDeltaEqual(*got, want) || got.UniverseKey != m.state.Universe.Info().Key || got.BeforePaletteKey != m.state.PaletteKey || got.BeforeCount != uint32(len(m.state.GroundIDs)) || got.AfterPaletteKey != editdoc.TerrainPaletteKey(got.AfterGroundIDs) || !sameTerrainGroundIDs(got.AfterGroundIDs, state.GroundIDs()) || len(got.AfterGroundIDs) != len(m.state.GroundIDs)+len(got.Appended) || !slices.Equal(got.AfterGroundIDs[:len(m.state.GroundIDs)], m.state.GroundIDs) {
+	// 作者「修改地形设置」整表改写：不按前缀/append序，只证同前驱、同After表且每行都有已登记绑定。
+	rewrite := got.Rewrite && len(got.Appended) == 0 && len(got.Grants) == 0
+	for _, id := range got.AfterGroundIDs {
+		if _, ok := m.bindings[id]; rewrite && !ok {
+			return nil, fmt.Errorf("%w：改写表含未登记材质", ErrConflict)
+		}
+	}
+	if !paletteDeltaEqual(*got, want) || got.Rewrite && !rewrite || got.UniverseKey != m.state.Universe.Info().Key || got.BeforePaletteKey != m.state.PaletteKey || got.BeforeCount != uint32(len(m.state.GroundIDs)) || got.AfterPaletteKey != editdoc.TerrainPaletteKey(got.AfterGroundIDs) || !sameTerrainGroundIDs(got.AfterGroundIDs, state.GroundIDs()) || !rewrite && (len(got.AfterGroundIDs) != len(m.state.GroundIDs)+len(got.Appended) || !slices.Equal(got.AfterGroundIDs[:len(m.state.GroundIDs)], m.state.GroundIDs)) {
 		return nil, fmt.Errorf("%w：完整palette前驱/Plan/append序不同", ErrConflict)
 	}
 	for _, g := range got.Grants {
@@ -253,7 +260,7 @@ func (m *terrainMaterialData) validateCompositePalette(p *editdoc.TerrainPlan, d
 }
 
 func paletteDeltaEqual(a, b editdoc.TerrainPaletteDelta) bool {
-	return a.UniverseKey == b.UniverseKey && a.BeforePaletteKey == b.BeforePaletteKey && a.AfterPaletteKey == b.AfterPaletteKey && a.BeforeCount == b.BeforeCount && slices.Equal(a.AfterGroundIDs, b.AfterGroundIDs) && slices.Equal(a.Appended, b.Appended) && slices.Equal(a.Grants, b.Grants)
+	return a.UniverseKey == b.UniverseKey && a.BeforePaletteKey == b.BeforePaletteKey && a.AfterPaletteKey == b.AfterPaletteKey && a.BeforeCount == b.BeforeCount && a.Rewrite == b.Rewrite && slices.Equal(a.AfterGroundIDs, b.AfterGroundIDs) && slices.Equal(a.Appended, b.Appended) && slices.Equal(a.Grants, b.Grants)
 }
 
 func sameTerrainGroundIDs(a [][4]byte, b []cliff.FourCC) bool {

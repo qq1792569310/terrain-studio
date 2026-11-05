@@ -143,6 +143,8 @@ type TerrainPaletteDelta struct {
 	AfterGroundIDs                                 [][4]byte
 	Appended                                       []TerrainPaletteAppend
 	Grants                                         []*TerrainMaterialGrant
+	// Rewrite：作者「修改地形设置」整表替换/删除；AfterGroundIDs不是旧表前缀加追加，Appended/Grants为空。
+	Rewrite bool
 }
 
 type TerrainPaletteSnapshot struct {
@@ -150,6 +152,8 @@ type TerrainPaletteSnapshot struct {
 	Revision                       uint64
 	UniverseKey, CurrentPaletteKey [32]byte
 	GroundIDs                      [][4]byte
+	// CliffGroundTiles：当前崖型的GroundTile/UpperTile，terrain.palette不能替换或删除这些行。
+	CliffGroundTiles map[[4]byte]bool
 }
 
 // 只拒typed ordinary的原整数哨兵，精确字节无大小写或字符集归一。
@@ -203,7 +207,11 @@ func (d *Document) ReadTerrainPalette(expectedRevision uint64) (TerrainPaletteSn
 	if uint64(len(d.terrain.GroundIDs))*4 > r.limits.MaxExportBytes {
 		return TerrainPaletteSnapshot{}, ErrHistoryBudget
 	}
-	return TerrainPaletteSnapshot{DocID: d.id, RulesID: r.materials.info.RulesID, Revision: d.revision, UniverseKey: r.materials.info.Key, CurrentPaletteKey: terrainPaletteKey(d.terrain.GroundIDs), GroundIDs: append([][4]byte(nil), d.terrain.GroundIDs...)}, nil
+	locked := map[[4]byte]bool{}
+	for id := range r.surface.TopologyCatalog().CliffGroundTiles() {
+		locked[[4]byte(id)] = true
+	}
+	return TerrainPaletteSnapshot{DocID: d.id, RulesID: r.materials.info.RulesID, Revision: d.revision, UniverseKey: r.materials.info.Key, CurrentPaletteKey: terrainPaletteKey(d.terrain.GroundIDs), GroundIDs: append([][4]byte(nil), d.terrain.GroundIDs...), CliffGroundTiles: locked}, nil
 }
 
 func clonePaletteDelta(d TerrainPaletteDelta) TerrainPaletteDelta {
