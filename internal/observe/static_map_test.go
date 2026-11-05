@@ -124,7 +124,7 @@ func TestStaticMapProtocol(t *testing.T) {
 			}
 		}
 		tools := mcpTools()
-		if len(tools) != 11 {
+		if len(tools) != 12 {
 			t.Fatal("静态工具目录数量错误", len(tools))
 		}
 		for _, tool := range tools {
