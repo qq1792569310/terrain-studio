@@ -24,6 +24,8 @@ type CliffPrefixTransition struct {
 	info          CliffPrefixInfo
 	before, after *TopologyCatalog
 	ids           []FourCC
+	// rewrite：整表替换/删除过渡（CompileCliffRewrite），非前缀追加。
+	rewrite bool
 }
 
 func CliffPaletteKey(ids []FourCC) Key {

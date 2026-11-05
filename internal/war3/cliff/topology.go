@@ -29,8 +29,9 @@ type TopologyWork struct {
 	AuthorAppendCount                                      uint32
 	// PaletteRewrite：GroundIDs为作者整表替换/删除后的完整新表，不按前缀追加。
 	// Material：纯材质作者（纹理自动追加、地面表操作），Plan仍按高度/材质类别准入，不冒层级作者。
-	PaletteRewrite, Material bool
-	nativeBaseline           *water.NativePointView
+	// CliffPalette：作者崖表操作；Prefix改义的崖型下标在维护时重建（字节未变的点也补标）。
+	PaletteRewrite, Material, CliffPalette bool
+	nativeBaseline                         *water.NativePointView
 }
 type TopologyInput struct {
 	Prefix *CliffPrefixTransition
@@ -1454,6 +1455,11 @@ func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, c
 	if original.PaletteRewrite {
 		for _, id := range paletteRewriteChunks(before, n) {
 			mark(id, 0x0004)
+		}
+	}
+	if original.CliffPalette && in.Prefix != nil {
+		for _, id := range cliffRewriteChunks(before, n, in.Before) {
+			mark(id, 0x8114)
 		}
 	}
 	for _, id := range original.TileQueryChunks {
