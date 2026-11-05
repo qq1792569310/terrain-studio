@@ -196,10 +196,11 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		exports += s.info.ExportBytes
 	}
 	outerBytes := uint64(unsafe.Sizeof(*outer)) + uint64(cap(outer.stages))*8 + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(outer.points)+cap(outer.cells)+cap(outer.chunks))*4 + surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + scheduleListBytes(outer.schedule) + uint64(cap(outer.ensures))*uint64(unsafe.Sizeof(TerrainWaterEnsure{}))
-	workspace, e := cliff.OwnedUnionWorkspace(states)
+	census, e := cliff.NewOwnedUnionCensus(states)
 	if e != nil {
 		return nil, nil, e
 	}
+	workspace := census.Workspace()
 	// batchRetained已含本组stage R；只另付父小头及本次目录，不重复加metaBytes。
 	// R86d：荒芜目录按本图布局与不同根数报价，替代原固定2MiB。
 	remaining := current.limits.MaxTraceBytes
@@ -209,7 +210,7 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		}
 		remaining -= n
 	}
-	if _, e = cliff.OwnedUnionBytesWithWorkspace(states, workspace); e != nil {
+	if _, e = census.UnionBytes(workspace); e != nil {
 		return nil, nil, e
 	}
 	if _, e = blight.OwnedUnionBytes(bs); e != nil {

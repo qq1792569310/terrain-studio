@@ -191,12 +191,15 @@ func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint
 	var x uint64
 	var e error
 	var workspace uint64
+	// 有报价时census与随后的字节遍历共用。
+	var census *cliff.OwnedCensus
 	if check != nil {
 		if len(s) > 0 {
-			workspace, e = cliff.OwnedUnionWorkspace(s)
+			census, e = cliff.NewOwnedUnionCensus(s)
 			if e != nil {
 				return 0, e
 			}
+			workspace = census.Workspace()
 		}
 		// R86d：荒芜份额按本图布局与不同meta根、块根数报价，替代原固定2MiB。
 		quoted, e := historyAdd(workspace, blight.OwnedUnionWorkspace(b))
@@ -211,7 +214,7 @@ func terrainRootsOwnedBytes(roots []TerrainBudgetRoot, check func(workspace uint
 		if check == nil {
 			x, e = cliff.OwnedUnionBytes(s)
 		} else {
-			x, e = cliff.OwnedUnionBytesWithWorkspace(s, workspace)
+			x, e = census.UnionBytes(workspace)
 		}
 	}
 	if e != nil {
@@ -1065,6 +1068,8 @@ func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint6
 	}
 	var workspace, snew uint64
 	var states []*cliff.State
+	// 报价与字节遍历共用同一census；无报价分支仍由NewOwnedBytes自做一次。
+	var census *cliff.OwnedCensus
 	if p.composite != nil {
 		states = append(states, r.surface)
 		surfaceUpper = 0
@@ -1077,19 +1082,25 @@ func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint6
 			}
 		}
 		var e error
-		workspace, e = cliff.OwnedUnionWorkspace(states)
+		census, e = cliff.NewOwnedUnionCensus(states)
 		if e != nil {
 			return e
 		}
+		workspace = census.Workspace()
 	} else if surfaceUpper != 0 || p.info.EventKind == TerrainEventMaintenance {
-		workspace = cliff.NewOwnedWorkspaceBytes(r.surface, p.surface.Next)
+		census = cliff.NewOwnedDeltaCensus(r.surface, p.surface.Next)
+		workspace = census.Workspace()
 	}
 	paidWorkspace := workspace > cliff.OwnedUnionWorkspaceBytes
 	if !paidWorkspace && p.composite == nil {
-		snew = cliff.NewOwnedBytes(r.surface, p.surface.Next)
+		if census != nil {
+			snew = census.DeltaBytes(cliff.OwnedUnionWorkspaceBytes)
+		} else {
+			snew = cliff.NewOwnedBytes(r.surface, p.surface.Next)
+		}
 	}
 	if p.composite != nil && !paidWorkspace {
-		n, e := cliff.OwnedUnionBytes(states)
+		n, e := census.UnionBytes(cliff.OwnedUnionWorkspaceBytes)
 		if e != nil {
 			return e
 		}
@@ -1148,9 +1159,9 @@ func (d *Document) sealTerrainBudgetWithUpper(p *TerrainPlan, surfaceUpper uint6
 			}
 		}
 		if p.composite == nil {
-			snew = cliff.NewOwnedBytesWithWorkspace(r.surface, p.surface.Next, workspace)
+			snew = census.DeltaBytes(workspace)
 		} else {
-			n, e := cliff.OwnedUnionBytesWithWorkspace(states, workspace)
+			n, e := census.UnionBytes(workspace)
 			if e != nil {
 				return e
 			}
