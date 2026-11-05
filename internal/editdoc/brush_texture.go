@@ -1,6 +1,7 @@
 package editdoc
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"math"
 
@@ -24,7 +25,18 @@ func (d *Document) textureIndex(brush *TextureBrush) (int, error) {
 			return i, nil
 		}
 	}
-	return 0, fmt.Errorf("%w：本批不热新增或重排地面palette", ErrUnsupported)
+	// 表外真实地面：未满16行时由本笔画追加到表尾（索引=当前表长），满16明确拒绝。
+	r := d.terrainRuntime
+	if r == nil || r.materials == nil || !r.surface.Scheduled() {
+		return 0, fmt.Errorf("%w：本场景不热新增地面palette", ErrUnsupported)
+	}
+	if _, ok := r.materials.Rule(brush.GroundID); !ok || RampGroundReserved(brush.GroundID) {
+		return 0, fmt.Errorf("%w：%s不是Terrain.slk/材质universe内的真实地面", ErrUnsupported, brush.GroundID)
+	}
+	if len(d.terrain.GroundIDs) >= 16 {
+		return 0, fmt.Errorf("%w：地面表已满16项，%s无法自动追加；请先用terrain.palette替换或删除", ErrUnsupported, brush.GroundID)
+	}
+	return len(d.terrain.GroundIDs), nil
 }
 
 // 原4D7050以4D6150(1,sum)的半开区间抽权重，4D09B0用GetTickCount启动进程共享rand。
@@ -61,25 +73,42 @@ func textureVariation(weights [18]int32, random *kkwerand.Transaction) (int32, e
 }
 
 func (d *Document) planTexture(s *brushSession, request BrushStamp, random *kkwerand.Transaction) ([]TerrainPointChange, error) {
+	points, _, err := d.planTextureWork(s, request, random)
+	return points, err
+}
+
+// planTextureWork在表外地面未满16时返回同笔追加work；Plan沿既有palette追加/Grant机制发布新行。
+func (d *Document) planTextureWork(s *brushSession, request BrushStamp, random *kkwerand.Transaction) ([]TerrainPointChange, *cliff.TopologyWork, error) {
 	if d.pathing == nil {
-		return nil, fmt.Errorf("%w：纹理需要完整冷寻路规则", ErrUnsupported)
+		return nil, nil, fmt.Errorf("%w：纹理需要完整冷寻路规则", ErrUnsupported)
 	}
 	idx, err := d.textureIndex(s.begin.Texture)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	var palette [][4]byte
+	var work *cliff.TopologyWork
+	if d.compositeGroundIndex == nil && idx == len(d.terrain.GroundIDs) {
+		palette = append(append([][4]byte(nil), d.terrain.GroundIDs...), s.begin.Texture.GroundID)
+		work = &cliff.TopologyWork{Material: true, AuthorAppendCount: 1, GroundIDs: make([]cliff.FourCC, len(palette))}
+		for i, id := range palette {
+			work.GroundIDs[i] = cliff.FourCC(id)
+		}
+		k := sha256.Sum256(append([]byte("V3/TextureAppend/1"), s.begin.Texture.GroundID[:]...))
+		work.TraceKey = cliff.Key(k)
 	}
 	w, h := int(d.terrain.Width), int(d.terrain.Height)
 	cx, validX := brushPointIndex(request.World[0], d.terrain.CenterX, w)
 	cy, validY := brushPointIndex(request.World[1], d.terrain.CenterY, h)
 	if !validX || !validY {
-		return nil, ErrInvalidEdit
+		return nil, nil, ErrInvalidEdit
 	}
 	size := int(s.begin.Size)
 	p := pointPlan{d: d, values: make(map[int][7]byte)}
 	var touch *cliffAuthor
 	if d.compositeGroundIndex != nil {
 		if e := d.preflightDocWorkspace(0, uint64((size*2-1)*(size*2-1))*256+8192); e != nil {
-			return nil, e
+			return nil, nil, e
 		}
 		touch = d.newCliffAuthor(nil, -1, nil)
 	}
@@ -99,10 +128,10 @@ func (d *Document) planTexture(s *brushSession, request BrushStamp, random *kkwe
 			if d.compositeGroundIndex != nil {
 				r, e := p.record(index)
 				if e != nil {
-					return nil, e
+					return nil, nil, e
 				}
 				if r.KnownMask[3]&1 == 0 {
-					return nil, &water.NativePointUnknownError{Slot: uint32(index), Required: [7]uint32{0, 0, 0, 1}, KnownMask: r.KnownMask}
+					return nil, nil, &water.NativePointUnknownError{Slot: uint32(index), Required: [7]uint32{0, 0, 0, 1}, KnownMask: r.KnownMask}
 				}
 				if r.Words[3]&1 != 0 {
 					continue
@@ -114,32 +143,32 @@ func (d *Document) planTexture(s *brushSession, request BrushStamp, random *kkwe
 			if variation == -1 {
 				variation, err = textureVariation(d.brushRules.TextureWeights, random)
 				if err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 			}
 			after[4] = after[4]&0xf0 | byte(idx)&15
 			after[5] = after[5]&0xe0 | byte(variation)
 			after[4] &^= 0x20
 			if err := p.setValue(index, after); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if touch != nil {
 				touch.p = p
 				record, e := p.record(index)
 				if e != nil {
-					return nil, e
+					return nil, nil, e
 				}
 				target := int(record.Words[1] & 0x3ffff)
 				touch.primaryAt(target%w, target/w)
 				if touch.err != nil {
-					return nil, touch.err
+					return nil, nil, touch.err
 				}
 			}
 			selected = append(selected, TerrainPointChange{X: x, Y: y, Before: before, After: after})
 		}
 	}
 	// 原5EE2A0对所有被笔刷触及的chunk取完整5×5；不能只对净变化点清blight。
-	k := newTerrainPathingKernel(&p, d.pathing)
+	k := newTerrainPathingKernelPalette(&p, d.pathing, palette)
 	if c := d.compositeCapture; c != nil {
 		old := c.role
 		c.role = TerrainCompositeBlightCleanup
@@ -163,11 +192,11 @@ func (d *Document) planTexture(s *brushSession, request BrushStamp, random *kkwe
 				if value[4]&0x20 != 0 && !k.canBlight(x, y) {
 					value[4] &^= 0x20
 					if err := p.setValue(index, value); err != nil {
-						return nil, err
+						return nil, nil, err
 					}
 				}
 			}
 		}
 	}
-	return p.changes(), nil
+	return p.changes(), work, nil
 }

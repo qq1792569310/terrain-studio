@@ -315,6 +315,9 @@ func (v *historyInventory) entry(h historyEntry) error {
 	if e := historySlice(v, h.events, 5); e != nil {
 		return e
 	}
+	if e := v.palette(h.palette); e != nil {
+		return e
+	}
 	return v.special(h.special, 0)
 }
 
@@ -342,6 +345,9 @@ func (v *historyInventory) collect(s historyStorageView) error {
 	}
 	if s.stroke != nil {
 		if e := historySlice(v, s.stroke.compositeProof, 10); e != nil {
+			return e
+		}
+		if e := historySlice(v, s.stroke.paletteBefore, 16); e != nil {
 			return e
 		}
 		if e := v.special(s.stroke.specialBuffered, 0); e != nil {
@@ -728,6 +734,12 @@ func (a *historyBudgetAttempt) endLease(points, native int, stroke *brushSession
 			return 0, e
 		}
 	}
+	if stroke.paletteBefore != nil {
+		n, e = historyAdd(n, uint64(unsafe.Sizeof(terrainPaletteHistory{}))+8*uint64(len(stroke.paletteBefore)+1))
+		if e != nil {
+			return 0, e
+		}
+	}
 	if a.d.cursor >= cap(a.d.history) {
 		c, e := historyCapacity(cap(a.d.history), a.d.cursor+1)
 		if e != nil {
@@ -936,8 +948,16 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	if p != nil && len(p.cliffPalette.Appended) > 0 {
 		next.begin.CliffPrefix = nil
 	}
+	// 纹理自动追加：首个追加stamp固定笔画前表头，EndBrush据此封存表历史，Undo恢复原表。
+	if p != nil && s.begin.Tool == BrushTexture && len(p.palette.Appended) > 0 && next.paletteBefore == nil {
+		if e := a.hold(4 * uint64(len(a.d.terrain.GroundIDs))); e != nil {
+			return nil, e
+		}
+		next.paletteBefore = make([][4]byte, len(a.d.terrain.GroundIDs))
+		copy(next.paletteBefore, a.d.terrain.GroundIDs)
+	}
 	lease := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
-	if count != 0 || next.special != nil || s.begin.Tool == BrushComposite && nativeCount != 0 {
+	if count != 0 || next.special != nil || s.begin.Tool == BrushComposite && nativeCount != 0 || next.paletteBefore != nil {
 		lease, e = a.endLease(count, nativeCount, &next)
 		if e != nil {
 			return nil, e
@@ -951,7 +971,7 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	next.endHistoryCredit = lease
 	entries := a.d.history
 	t := a.d.specialPending
-	if !s.branched && (len(points) != 0 || s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 || t != nil && (t.structural || s.special != nil) && changed) {
+	if !s.branched && (len(points) != 0 || s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 || t != nil && (t.structural || s.special != nil) && changed || next.paletteBefore != nil) {
 		entries = entries[:a.d.cursor]
 	}
 	if e = a.project(historyStorageView{entries: entries, directory: a.d.history, stroke: &next, lease: lease}, p, changed); e != nil {

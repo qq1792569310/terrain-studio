@@ -321,6 +321,9 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 			return nil, e
 		}
 	}
+	if e == nil && work != nil && work.PaletteRewrite && d.pathing != nil {
+		p, e = d.palettePathing(p, points, palette)
+	}
 	if e != nil || work == nil || work.RampFailure || work.History || len(work.PrimaryDisplayChunks) == 0 {
 		return p, e
 	}

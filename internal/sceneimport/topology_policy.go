@@ -53,6 +53,11 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		return fail("special作者没有不可伪造transition")
 	}
 	ramp := i.Kind == editdoc.TerrainPlanRamp || i.Ramp
+	// 作者「修改地形设置」与纹理自动追加后，可寻址上界取本Plan的完整After表，而非开图冷表长度。
+	groundCount := m.groundCount
+	if ids := p.PaletteDelta().AfterGroundIDs; ids != nil {
+		groundCount = min(16, len(ids))
+	}
 	wi, hasWater := p.WaterInfo()
 	waterAuthor := hasWater && wi.CatalogKey != ([32]byte{}) && (wi.Origin == editdoc.TerrainWaterOriginDeepShallow || wi.Origin == editdoc.TerrainWaterOriginCliffTail)
 	if waterAuthor && (!m.waterHeightReady || !m.waterReady || m.waterCatalog != wi.CatalogKey) {
@@ -101,7 +106,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 		if (i.Kind != editdoc.TerrainPlanTopology || heightMaterialHistory) && !specialAuthor && !ramp && !waterAuthor && ((a[5]^b[5])&0xe0 != 0 || a[6] != b[6]) {
 			return fail("普通计划不能伪装层级作者位")
 		}
-		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= m.groundCount {
+		if !ramp && !waterAuthor && (a[4]^b[4])&15 != 0 && int(b[4]&15) >= groundCount {
 			return fail("作者纹理不在原表")
 		}
 	}

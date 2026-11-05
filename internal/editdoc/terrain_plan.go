@@ -532,7 +532,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 	if len(points) == 0 && authorChanged {
 		kind = TerrainPlanStampOnly
 	}
-	if work != nil {
+	if work != nil && !work.Material {
 		kind = TerrainPlanTopology
 		if work.Ramp {
 			kind = TerrainPlanRamp
@@ -889,11 +889,14 @@ func (d *Document) completeTerrainIdentity(p *TerrainPlan, meta Meta, work *clif
 		authorCount = work.AuthorAppendCount
 	}
 	delta, e := d.paletteDelta(r.surface, p.surface.Next, authorCount)
+	if work != nil && work.PaletteRewrite {
+		delta, e = d.paletteRewriteDelta(r.surface, p.surface.Next)
+	}
 	if e != nil {
 		return e
 	}
 	p.palette = delta
-	p.info.AuthorChanged = p.info.AuthorChanged || len(delta.Appended) > 0
+	p.info.AuthorChanged = p.info.AuthorChanged || len(delta.Appended) > 0 || delta.Rewrite
 	if r.surface.Scheduled() {
 		p.schedule.Next = p.surface.Next
 		p.schedule.Surface = p.surface
