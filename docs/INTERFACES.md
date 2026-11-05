@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## 编辑R93 区域与地图镜头合同
+
+[当前合同](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)补经典W3R 5／7和W3C 0完整编解码及静态作者。`region.edit`携`Command.Region`，`camera.edit`携`Command.MapCamera`，两者复用现队列、CAS、指纹、预算、Native发布和历史；`GET /v1/regions`／`/v1/cameras`及MCP的`v3_regions`／`v3_cameras`按同Doc／revision分页读取。地图镜头数据不改变当前视口，原`/v1/camera`保持视口语义。
+
+两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## 编辑R92 变体与低位Flags合同
 
 [当前合同](R90-KKWE-EDIT-SCOPE.md#r92当前施工合同2026-11-05)在现`Edit.Update`完整变换参数上追加可选`Variation *int32`与`Flags *byte`；省略保原值、null拒绝。Variation非负并须由既有`profile.prepare`准备；Flags输入0..7，只替换作者byte低三位，保原高位。指纹包含存在性和值，宿主队列深复制指针；沿现换源、局部派生和时钟，不增第二队列或GUI编辑控件。

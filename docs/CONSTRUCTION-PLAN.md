@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：编辑R92对象Variation／Flags限定收口。按用户非游戏内范围，不开放Life修改或死活切换；原字段及既有静态显示保全。 |
+| 轮次 | 完整编辑阶段：编辑R93区域／地图镜头静态作者及保存闭环。对象属性R92已收口，Life编辑和游戏行为保持排除。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-object-attributes-20261105/product-build-r0/build-result.json)实际965d9c723f3a0b430db826c887977dad9b61b9c8，22,835,200B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-object-attributes-20261105/kept-preview-r0.json)PID328380打开变体与Flags保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
-| 阶段 | [集中原件](../tmp/edit-object-attributes-20261105/verification-summary-r0.json)：6完整父／14子首过；实际刷刷刷MCP省略默认Add、变体0→2、Flags6→0、寻路不变、双Undo／Redo、暖恢复及三PNG通过。Save1独立642成员审计／同EXE新PID冷开通过，Life保全；只接纳本模块，完整编辑继续。 |
-| 基线提交 | 9b23b1b；实现075acb4／bf0a986与当前合同965d9c7为实际CPU／产品／实图来源；[本批记录](../tmp/edit-object-attributes-20261105/approval-r0.json)及输入事前冻结。旧R91实际81b10bb及其测试修复按原来源保留，维护HEAD不替已测产品。 |
-| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN／R90／README及必要合同；两个实施者已停写，产品无待合并。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | R92：internal/editdoc（两可选属性／指纹／槽记录／历史保存）、internal/observe（共用解码及schema）、internal/app（默认值／指针隔离／桥接）及三个精简新父；根合同与验证工具。sceneimport／render复用，有实际缺陷才协调对应owner，不改FW或libs。 |
-| 下一步 | 核定R93区域／镜头的现解析、作者及保存路径，实施静态数据的增改删、历史及保存冷开；随后限定单位／物品落地放置。Life编辑和游戏行为不列待恢复，渲染／性能仅按相关功能实际需要推进。 |
+| 阶段 | 按[R93当前合同](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)已串合codec、静态作者／历史／保存／协议及已有天气开关同步；根源审修正经典尾正文保全，待集中验收。 |
+| 基线提交 | 78af9f5；原R92实际965d9c7及其CPU／实图证据保原来源，新轮计划不替已验证产品。 |
+| 允许的未提交改动 | 根维护CONSTRUCTION-PLAN／R90／INTERFACES／D-01／D-02及必要README；三个实施者已停写，新WT均串合后一次NoForce清理。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | R93：internal/war3/w3r及w3c（完整经典布局）、internal/editdoc（两静态作者域／历史／保存／预算）、internal/observe（读面与typed命令）、internal/app／sceneimport（队列、镜像及地图天气同步）和五个精简新父；根合同与验证工具。不改render／FW／libs，实际缺陷再协调owner。 |
+| 下一步 | 集中五新父及三个直接旧父，再实际两域增改删／历史／暖恢复、新帧、成员／字段审计及冷开；缺失成员用派生副本验。随后限定单位／物品落地放置，Life和游戏行为不列待恢复。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
 | 最近验证 | [CPU](../tmp/edit-object-attributes-20261105/cpu-result-r0.json)6父／14子一次通过，0fail／skip；实际[暖态](../tmp/edit-object-attributes-20261105/actual-main-r0.json)／[冷开](../tmp/edit-object-attributes-20261105/actual-cold-r0.json)／[独立保存审计](../tmp/edit-object-attributes-20261105/save-audit-r0.json)通过。正常1280×780[10.028s窗口](../tmp/edit-object-attributes-20261105/normal-fps-r0.json)131次成功Present，13.063FPS，无pprof／收益对比。三新WT、三新GoWork及两停止会话base已清，tmp约64.3MB，见[清理](../tmp/edit-object-attributes-20261105/cleanup-r0.json)。 |

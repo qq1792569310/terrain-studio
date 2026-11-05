@@ -21,6 +21,8 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 对象类型目录只列定义，不提前构造全目录的模型／纹理；显式`profile.prepare`只追加选型资源，保当前场景、地形、播放和已存在对象。准备不修改DOO／WPM或作者历史；真正放置时仍走完整作者、局部寻路／投影派生、Undo／Redo及保存依赖。变体编辑使用已准备模型来源，替换目标实例且保当前Scene；仅Flags变化沿现消费并保同来源时钟，不引入未知的显示／阻挡／Z语义。本轮不开放Life编辑或生命变化，原地图Life与已有静态外观保持。当前实施和实际验证见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 
+区域和地图镜头是静态作者数据，metadata-only更新保持当前Scene、视口、对象和时钟，仍需呈现作者新revision。区域天气接已有地图天气预览开关：开启时按当前作者目录刷新其私有发射器，保显式天气及关闭后的原宿主输入；关闭时不自动播放。地图镜头修改不跳视口，不增加区域框／gizmo或环境声音。合同见[R93](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)，实际验证只见施工表。
+
 ## R86au V3仅场景初始化边界
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。

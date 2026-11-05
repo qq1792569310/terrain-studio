@@ -209,7 +209,18 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 - 精简新增父限定`TestPlacementAttributes`（作者／历史／字段保存）、`TestPlacementAttributeProtocol`（HTTP／MCP形状与缺省）、`TestPlacementAttributeBridge`（换源、指针隔离、默认与clock／FX）；根另选最多三个直接旧父，不跑整仓、race或独立GPU矩阵。实际刷刷刷地图优先：蘑菇变体切换、Flags低三位及当前寻路不变、Undo／Redo、暖恢复、完成PNG、副本保存独立成员／属性字节审计及同EXE新PID冷开。期望事前冻结，Life及未改字段须保全，不从结果回填。
 - 计划／完整实现与修复／限定验收分中文提交；根沿施工表及现D-01／D-02／接口维护，不新建轮次归档。正常成功Present FPS、加载及编辑延迟仅作本次功能观察，不承诺未经对照的优化收益。
 
-**R93**　开工先查：原图没有w3r／w3c时，经mpq.SaveChecked新增成员能否成功（mpq/archive.go:36-44能扩表；save.go目前只对doo有新建分支，见67-94）。V3政策，待原生证（Q07、Q08）：公开格式字段全保留；新区域按KKWE命名`"%s %03d"`；不画区域框和镜头gizmo，不播区域天气／声音。第3步：region.edit与camera.edit的Add／Update／Remove与GET `/v1/regions`、`/v1/cameras`一致。第6步WrittenMembers={war3map.w3r}或{war3map.w3c}；第7步按公开格式逐字段比对。第4步改为编辑前后视口PNG相同（本轮没有渲染影响）。
+**R93**　78af9f5源码已核：MPQ通用保存预扩容后逐成员Upsert并回读，支持新成员；需在Document静态数据分支补expected／missing和保存检查点，不改底层MPQ。W3R现仅最小只读子集，W3C缺；采用本地HiveWE `regions.ixx`／`game_cameras.ixx`的盘布局，保War3世界单位，不复制其坐标归一、固定v7写法或颜色alpha读取。范围为区域／地图镜头静态作者，不画区域框或镜头gizmo，不跳转视口，不播放环境音，不生成JASS。已打开的地图天气预览随区域数据同步，未打开时不自动播放。具体合同如下，结果只见施工表。
+
+#### R93当前施工合同（2026-11-05）
+
+- 基线78af9f5，.52／FW7bcb／libs14ec不动；三个Sol／max子代理分别只实施codec、作者／协议、宿主／导入，各在独立新tmp worktree。根调研、合同、审源、集中测试、串合及清理；root临时512MiB、每子代理16MiB。子代理只实施／gofmt，不运行测试／构建／产品／性能，不写文档、调研、归档或清理。
+- Codec只改`internal/war3/w3r`及新`w3c`：W3R保现`Parse([]byte)([]Region,error)`调用，补`File{Version uint32, Regions []Region, Tail []byte}`、`ParseFile`与`(*File).Build`。Region保原Rect／Name／CreationNumber／WeatherID，加`AmbientSound string`、`ColorBGRA [4]byte`、`BlockCamera uint32`、`MinimapColor uint32`；版本5／7及盘序、原字符串字节、浮点位和尾正文保全。W3C只按1.27经典v0：`Camera{Target [2]float32; ZOffset,Rotation,AngleOfAttack,Distance,Roll,FOV,FarZ,NearZ float32; Name string}`、`File{Version uint32,Cameras []Camera,Tail []byte}`、`Parse`／Build；不猜1.31额外字段或v3。结构解析只做一次格式边界校验，作者层对不支持布局保留原成员并明确拒相应编辑，不误当缺失或阻断地形打开。
+- 作者／协议只改`internal/editdoc`与`internal/observe`：公共`Region{Handle; w3r.Region}`、`MapCamera{Handle; w3c.Camera}`。`RegionSpec`含Rect、Name（空则自动Region %03d）、WeatherID、AmbientSound、可选ColorBGRA（缺省盘序红色0/0/255/255）；Update含Handle及上述各字段指针。创建号由原最大值＋1分配，原重复／特殊值不重写，v7额外字段只保留。`MapCameraEdit.Add`取经典Camera全部数值字段（不引入隐含相机默认）；空Name自动Camera %03d，Update为Handle及各字段指针，Remove为Handle。输入数组长度／数值／NUL在边界校验，不加任意资源硬上限。
+- 公共方法冻结为`ApplyRegions(Meta,RegionEdit)`、`ApplyCameras(Meta,MapCameraEdit)`及`ReadRegions(docID,revision,offset,limit)`／`ReadCameras(...)`，返回具docId／revision／offset／limit／total／items／hasMore的页；为导入提供`ReadRegionTable(docID,revision)([]Region,error)`。冷Open读两静态成员一次，缺失为空；坏或不支持仅使对应作者读写报错，未改成员仍原样保全。纯核fixture允许显式冻结成员，不能以假缺失掩盖坏读。
+- 复用现Apply／Undo／Redo／CAS／memo／预算／Native发布强门。内部`Edit.Regions *RegionEdit`、`Edit.Cameras *MapCameraEdit`均`json:"-"`供typed入口共用事务，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；指纹含完整操作与字段存在性，所有历史重放保静态数据。作者槽和历史只改受影响条目，不按命令重建全目录／序列化成员；新增／删除／恢复保稳定Handle、顺序与generation。静态根、字符串及历史加入现预算报价；Save时才组完整目标成员，保存检查点与Undo回到已存状态精确对应。原不存在成员的新增与净撤销须正确处理，未知成员／前缀保全。
+- HTTP `GET /v1/regions`、`GET /v1/cameras`按docId／revision分页；MCP追加`v3_regions`、`v3_cameras`。`Action=region.edit`携`Command.Region *RegionEdit`，`camera.edit`携`Command.MapCamera *MapCameraEdit`，其余正文互斥；HTTP／MCP同队列和typed解码，数组不能截断或零补，null不冒省略，不增加GUI控件。视口`/v1/camera`保持原语义。
+- 宿主／导入只改`internal/app`／`internal/sceneimport`：深复制typed输入，进入现历史预算与队列，metadata-only作者也推进同Doc镜像及真实完成新帧，保当前Scene、视口、地形、对象与时钟。delta复制／计量／恢复包含metadata mask，暖恢复读当前作者静态区域而非倒退原W3R。MapWeather保W3I全图项，按当前区域顺序导出区域天气；关闭时只更新目录，开启时沿现资源准备／owner weather事务替换原map-owned区域，保显式天气与原开关前宿主快照、种子政策、帧／退休边界，编辑失败后沿原作者与渲染错误合同处理。不新增游戏逻辑或声音播放。
+- 精简新父限定`TestRegionFilePreservation`、`TestMapCameraFilePreservation`、`TestStaticMapAuthor`、`TestStaticMapProtocol`、`TestStaticMapHostBridge`，根另选三个直接旧父（保存检查点、MCP、地图天气开关），不跑整仓／race／独立GPU矩阵。实际刷刷刷地图优先，按原元数据事前冻结：两域Add／Update／Remove、UndoRedo／暖恢复、Save副本独立逐字段／成员审计及同EXE新PID冷开；paused同视口／同环境metadata无可视变化时PNG字节相同，天气开启的区域变化另按新帧／现预览状态承证。缺失成员创建用一实际派生副本验证，不改原图、不生成脚本。正常FPS只作功能观察，不承诺优化收益。
 
 **R94**　范围（用户2026-11-01定）：单位、物品可以放置到地面，不提供物编属性修改。Add取类型、玩家、位置、朝向；Update只改位置与朝向；Remove删除。不开玩家、HP%、MP%、英雄等级、库存、掉落等实例字段的修改。最大风险是显示句柄由固定数改为作者句柄（editdoc/document.go:403-456）。V3政策，待原生证（Q06）：英雄、库存、技能、掉落、随机块保持原字节；新增单位只复制同类型已有条目的这些块，本图没有同类型条目时取KKWE新放默认。第3步：Add后新帧出现该单位且队伍色正确；Update后新帧位置与朝向变化；Remove后实例与影子消失。第6步WrittenMembers={war3mapUnits.doo}；第7步只有目标条目的目标字段变化。一轮做不完时拆成R94a（writer、作者、保存，只开Update／Remove）和R94b（Add与新类型）。
 
@@ -259,7 +270,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | 其它成员 | .w3s、.imp、.wts、war3mapExtra.txt保持原字节 |
 | W3I非地形字段 | 玩家、势力、载入画面、选项等不编辑；镜头边界与尺寸只在R99做 |
 | 单位导航与游戏模拟 | WPM只作编辑派生与保存依赖（[AGENTS.md:20](../AGENTS.md)） |
-| 区域天气／声音播放 | R93只读写字段，不播放 |
+| 区域新增播放系统／环境声音 | R93只将当前区域接到已有地图天气预览开关；不另建天气系统，不播放环境声音 |
 | 桥top与地图平移 | category-B桥top另域；special全表偏移的父流程未知，不造平移API（[CONSTRUCTION-PLAN.md:108](CONSTRUCTION-PLAN.md)） |
 | 与KKWE整包字节相同的保存 | 不做全量重写或MPQ重建，目标是成员语义一致（§3） |
 | pathing笔刷 | KKWE七核里没有（E10） |
