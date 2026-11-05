@@ -19,6 +19,10 @@ W3R／W3C冷读并解析一次，作者增改删和Undo／Redo只保存受影响
 
 `profile.prepare`只准备当前地图定义中选定类型／变体的模型、纹理、活死footprint及固定影子，不修改作者revision、dirty、历史、DOO或WPM；目录存在不授予Editable。候选资源、能力与追加寻路规则在同Doc当前revision一次接纳，失败保旧态。真正Add／Remove仍沿现局部寻路、固定影子、历史与保存链；无寻路正文变化的新增对象只写DOO，实际WPM变化按既有规则进入写集，w3d／w3b定义只读。暖恢复保已准备但尚未摆放的类型及原作者清单身份；保存冷开只按实际摆放准备资源。实际范围与来源见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R95 普通DOO地面Z的历史与保存
+
+Z跟随记录与地形变化同一历史项计费：每条按一次对象更新加一个事件报价，超预算整笔拒绝。跟随只改Position Z，不进入寻路事件，不重挂footprint。保存时DOO按净变化写回，跟随条目只改Z字段（独立审计实测变化字节落在记录偏移16-19的Z内），其余字段与未变条目逐字节保全；有跟随的地形笔画写集为w3e、wpm、doo。暖恢复从Document当前作者值重建。
+
 ## R94 单位／物品放置的派生、暖恢复与保存
 
 单位作者事务与区域／镜头共用静态表历史：Add／Update／Remove和Undo／Redo各提交一条新revision，由真实新帧承证。地形作者变化后，bridgeDelta仍按ChangedSurfaceCells命中单位并追加Position更新，单位随地形移动；这是显示派生，不写回记录Z。

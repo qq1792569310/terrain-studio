@@ -76,7 +76,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | E13 | 移动／旋转／缩放 | 统一拆分器`sub_565C60`→`sub_563E10`（近零缩放置1.0）→重挂（M0:44、S1:294-327）；三个具体setter未逐字段核实（S1 U2:507-513） | 已实现：edit.Update（editdoc/placement.go:173-196、312-329） | doo | 实例变换、影子、footprint→pathing |
 | E14 | 删除 | `sub_564D90`用swap-with-last压紧，没有空闲链（S1:35-38、255）`[实证]` | 已实现：edit.Remove；保存保持创建序（editdoc/placement.go:162、246-255），与KKWE行序不同（§3） | doo | 移除实例、影子、pathing |
 | E15 | 变体／Flags及Life保全 | 原写盘flags现算三位、life%取rec+332（S4:102-104）；具体勾选位义未确认（Q05） | Update已有Variation／Flags可选输入、指纹和槽记录写回；Flags保原高位，Life及既有静态显示保持，范围见当前合同 | doo | 变体换模型；Flags沿现消费，当前寻路不变；不增加生命切换 |
-| E16 | 地形变化后对象Z | 读DOO时（v≥6）取磁盘flags字节，`(flags&4)==0`时用`sub_5A5B20(xy,7)`覆盖Z（S4r:146、156；S4c:93-125）`[实证]`；编辑期高度笔刷是否即时改记录Z未确认（S1:533-536、Q04） | 缺失（既定政策）：DOO保原作者Z，局部地形和Undo/Redo不跟随（[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)；sceneimport/import.go:833-837）；render侧对DirtyGroundedObjects只做校验，本轮未找到消费者（render/terrain.go:507-523） | 若跟随，保存时须把新地高写入doo的Z | 对象World、影子、footprint |
+| E16 | 地形变化后对象Z | 读DOO时（v≥6）取磁盘flags字节，`(flags&4)==0`时用`sub_5A5B20(xy,7)`覆盖Z（S4r:146、156；S4c:93-125）`[实证]`；编辑期高度笔刷是否即时改记录Z未确认（S1:533-536、Q04） | 已实现（R95，2026-11-05）：地形作者变化后flags&4==0的普通DOO条目Z随新地面，与地形同一历史项，保存写新Z；固定Z条目不动；Add／Update的Z也由地面派生，见[INTERFACES](INTERFACES.md#r95-普通doo地面z合同) | 若跟随，保存时须把新地高写入doo的Z | 对象World、影子、footprint |
 | E17 | 特殊地形doodad（category-C） | 见R15证据与[R22](R22-KKWE-DELIVERED-EVIDENCE.md) | 受支持域已实现：special.edit（[EDIT-SAVE-DEPENDENCIES.md:210](EDIT-SAVE-DEPENDENCIES.md)）；未覆盖组合与category-B桥top另域（[CONSTRUCTION-PLAN.md:107-108](CONSTRUCTION-PLAN.md)） | doo special尾 | special层 |
 
 ### 2.3 单位／物品
@@ -123,7 +123,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93 |
 | G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93 |
 | G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94已完成（2026-11-05） |
-| G06 | 非固定Z对象跟随地形 | M | 用户定：等Q04查明KKWE处理方式再定政策；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95 |
+| G06 | 非固定Z对象跟随地形 | M | 用户定：等Q04查明KKWE处理方式再定政策；G02同改placement.go／deltas.go | 部分：读侧覆盖已证（S4c:114），编辑期行为缺（Q04） | R95已完成（2026-11-05） |
 | G07 | 能力门：坡道／水／崖层边界格、固定bshd接收域、荒芜格高度。2026-11-05已修崖/水笔刷在坡道、岸、水、崖边格“作者提交后渲染拒绝”，并删除荒芜高度门；三图实测零拒绝。固定bshd接收域、无水运行体干图上的坡道崖笔刷仍在提交前拒绝 | M（每门） | 0.17.52冷日志实测拒绝分布 | 部分：门来自V3派生消费者未接（sceneimport/capabilities.go:231-238、279）；所开门的原生派生证据在R96开工时逐门核对 | R96 |
 | G08 | 全图工具与全图水位 | M | 全图预算 | 缺：参数、撤销、水位入口（Q10） | R97 |
 | G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：入口与点重映射（Q09） | R98 |

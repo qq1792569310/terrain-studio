@@ -9,6 +9,14 @@
 
 两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R95 普通DOO地面Z合同
+
+flags&4（固定Z位）为0的普通DOO条目，Z始终取所在XY的地面高；固定Z条目保持作者Z。地面高与渲染同一套H7规则和格内对角线插值（`fx+fy<=1`取左下三角），不含水面；绑定Native的文档经本事务之后的Native视图取值。
+
+- 地形作者变化（笔刷、raw `edit.Height`、special.edit）：受影响格所在空间桶内的普通DOO条目随新地面，记入同一历史项，Undo／Redo回放保存的前后值。高度变化的影响半径为一格，坡道位或层变化为三格。本事务已显式修改或删除的条目、对象政策不放行的条目不动。
+- `edit.Add`／`edit.Update`的`Position`接受`[x,y]`或`[x,y,z]`，其它长度和null拒绝。更新后flags&4为0时Z取地面，给出的Z不用；为1时三元用给出的Z，两元在Add取地面、在Update保持当前Z。图外XY没有地面，按给出的Z（两元为0或当前Z）。同一请求ID下`[x,y]`与`[x,y,0]`指纹不同。
+- 新放置装饰物省略Flags时默认2（原6）。冷开直接读文件Z，不按地面覆盖；IceCrown原图5819条非固定条目文件Z与地面差全部小于256。
+
 ## 编辑R92 变体与低位Flags合同
 
 [当前合同](R90-KKWE-EDIT-SCOPE.md#r92当前施工合同2026-11-05)在现`Edit.Update`完整变换参数上追加可选`Variation *int32`与`Flags *byte`；省略保原值、null拒绝。Variation非负并须由既有`profile.prepare`准备；Flags输入0..7，只替换作者byte低三位，保原高位。指纹包含存在性和值，宿主队列深复制指针；沿现换源、局部派生和时钟，不增第二队列或GUI编辑控件。
@@ -200,7 +208,7 @@ ParentKind为ordinary／derived，SPN根及嵌套附件父均属derived，不新
 
 Game骨0时源MTGC／MATS／GNDX仍保冷导出，但不作蒙皮；不伪造Bone／HELP palette、不清HANIM。原材质／GEOA／TXAN／NodePose、HELP的真实PRE2／RIBB及现时钟／global保持。无新字段／API／布局／ABI／key／tag；原成功定义不变，旧拒绝候选无成功Definition可迁移，不建alias。本项是V3覆盖政策，不能把471DB0或空MTGC从全局palette取输入的事实解释成原生WORLD已证。
 
-资源、作者／暖恢复／Save沿原入口，无新增公开World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒DOO render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO权威PositionZ及局部高度／UndoRedo政策不变，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。[0.17.50限定验收](ACCEPTANCE-0.17.50.md)只承本政策与闭环，原DotA三条LOSBlocker不作NoBone具名漏例，当前路线只见施工表。
+资源、作者／暖恢复／Save沿原入口，无新增公开World读面。`/v1/placements`回DOO作者全值，playback现Handle／Asset／Source／Sequence／Frame不冒DOO render.World；实际WORLD由真实生命周期测试读scene／renderer对象，HTTP由资源／锚、完成receipt和聚焦PNG承证。DOO PositionZ按R95地面Z合同派生，暖保资源／时钟／尾，Save保原DOO／模型／纹理；不增D02 writer合同。[0.17.50限定验收](ACCEPTANCE-0.17.50.md)只承本政策与闭环，原DotA三条LOSBlocker不作NoBone具名漏例，当前路线只见施工表。
 
 ## Maintenance并集的已付工作区
 

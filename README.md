@@ -10,7 +10,7 @@
 |---|---|
 | 地形作者 | raise／lower／plateau／smooth／noise 五种高度笔刷（含 135 水／邻水约束）、raw `edit.Height`、原表地面纹理与变体、干陆荒芜置清、普通 cliff 五算子与完整水尾、deep／shallow（含坡道、岸、水、崖边格）、native／composite 坡道、Nothing／Unnothing 边界、组合笔刷；荒芜格可改高度 |
 | 特殊地形 | category-C 有序 Place／Remove／Reset、显式 TargetTypeID、层清退与 canonical 特殊尾保存 |
-| 装饰物／可破坏物 | 全定义类型目录与 `profile.prepare` 按需暖准备，Add／Remove／Update（位置、角度、缩放、Variation、Flags 低三位），Life 只保全 |
+| 装饰物／可破坏物 | 全定义类型目录与 `profile.prepare` 按需暖准备，Add／Remove／Update（位置、角度、缩放、Variation、Flags 低三位），Life 只保全；非固定 Z 条目随地形编辑贴地、Add／Update 的 Z 由地面派生（固定 Z 位保持作者 Z），新放置默认 Flags 2 |
 | 区域与地图镜头 | W3R／W3C 增改删、分页读面、历史与保存；区域天气同步到已开启的地图天气预览 |
 | 单位／物品 | `unit.edit` 增改删（位置、朝向、玩家）、`GET /v1/units`、新类型经 `profile.prepare` 按玩家队色准备；保存写 `war3mapUnits.doo`。模型／队色／PRE2／RIBB、按地形派生 Z 与跟随、影子随增删改、暖恢复与冷建。不改物编属性，起始位置只读 |
 | 地形显示与材质 | 普通地面、水与岸浪、cliff／ramp、荒芜、特殊地形的局部派生；局部 BuiltPalette 与延迟维护 |

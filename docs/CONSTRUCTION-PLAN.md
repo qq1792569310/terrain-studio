@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`（崖/水笔刷作者与渲染放行一致、荒芜格高度）、`edit-units`（单位／物品放置作者域）。进行中：`edit-tileset`（地面／悬崖图块表修改）、`edit-zfollow`（装饰物Z跟随、新放置默认Flags）、`edit-latency`（编辑延迟）、`map-resize`（地图尺寸与可玩区）。 |
-| 版本 | .52／FW7bcb／libs14ec固定；正式构建[d93089a](../tmp/edit-batch-20261105/accept/build-edit-batch-m1/build-result.json)，23,228,416B，ready／exit0。 |
-| 阶段 | 主线d93089a已合入gates与units，单位实图验收通过；其余四分支实施中，收齐后串行合并、正式构建与集中验收（含三图census复测）。 |
-| 基线提交 | 0bb179c分出edit-tileset／edit-zfollow；d93089a分出edit-latency／map-resize。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`（崖/水笔刷作者与渲染放行一致、荒芜格高度）、`edit-units`（单位／物品放置作者域）、`edit-zfollow`（普通DOO地面Z）。进行中：`edit-tileset`（地面／悬崖图块表修改）、`edit-latency`（编辑延迟）、`map-resize`（地图尺寸与可玩区）、`terrain-global`（全图／矩形高度工具）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；正式构建[dd9613b](../tmp/edit-batch-20261105/accept/build-edit-batch-m3/build-result.json)，23,256,064B，ready／exit0。 |
+| 阶段 | 主线dd9613b已合入gates、units、zfollow并完成实图验收；其余四分支实施中，逐个合并后集中验收。 |
+| 基线提交 | 0bb179c分出edit-tileset；d93089a分出edit-latency／map-resize；dd9613b分出terrain-global。 |
 | 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
 | 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-latency另可在自己的verification槽构建剖析版EXE做前后对照。不改FW／libs、版本文件、原图。 |
-| 下一步 | 收齐tileset与zfollow后合并、正式构建，验收图块表、Z跟随、三图census复测与保存冷开；再合入延迟优化（census与剖析对照）和地图尺寸（LostTemple扩缩、保存冷开）。 |
+| 下一步 | 收齐tileset后合并验收图块表；延迟优化合入后三图census与剖析对照；地图尺寸（LostTemple扩缩、保存冷开）；全图工具（DotA整图smooth、LostTemple矩形randomize）。刷刷刷单位画面换机位重拍。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
-| 最近验证 | [单位验收](../tmp/edit-batch-20261105/accept/)（d93089a正式EXE）：刷刷刷走新类型路径（hfoo先`profile.prepare`），DotA 155条走模板路径（ngol）；未准备类型与玩家均在提交前拒绝；增改删、撤销到底、重做、recover均有新帧；保存写集仅`war3mapUnits.doo`，[独立审计](../tmp/edit-batch-20261105/accept/units-audit-dota-m1.json)写集与512B前缀一致；新PID冷开读回。gates分支在开发EXE上三图census零拒绝零渲染失败（[原件](../tmp/edit-gate-census-20261105/)），正式EXE复测待集中验收。 |
+| 最近验证 | dd9613b正式EXE：[Z跟随](../tmp/edit-batch-20261105/accept/)IceCrown／LostTemple通过（抬高后非固定Z条目Z等于地面、固定Z不动、撤销重做、Add两元／三元贴地、固定Z新增保留给定Z、两元Update贴新地面、清固定位贴地、recover；保存写集w3e／wpm／doo，[独立审计](../tmp/edit-batch-20261105/accept/zfollow-audit-icecrown-m3.json)DOO 18条变化中17条只改Z、1条为移动，新增2条，512B前缀保全；新PID冷开读回）。[census](../tmp/edit-gate-census-20261105/)DotA 105 ok／27 noop、LostTemple 100 ok／10 noop，零拒绝零渲染失败、单进程，成功笔画中位0.87s／0.84s，最慢为LostTemple岸上cliffdown 7.0s、shallow 5.2s。单位验收见d93089a记录（[原件](../tmp/edit-batch-20261105/accept/)）。 |
 
 ## 编辑批次实测与政策裁定（2026-11-05）
 
@@ -27,6 +27,8 @@
 - 其余组合（含水上高度／纹理、岸线、荒芜置清、干陆崖与水笔刷）实测正常；旧冷日志“拒绝分类”中的水格计数不等于实际编辑被拒。
 
 装饰物Z跟随（取代R90 R95“等Q04再定”的暂缓）：地形作者变化后，受影响范围内 flags&4==0 的普通DOO条目Z设为新地面高度，与地形同一笔历史，保存写新Z；flags&4!=0（固定Z）不动，冷开直接读文件Z。依据是KKWE读DOO时 `(flags&4)==0` 用地高覆盖Z（[R90 E16](R90-KKWE-EDIT-SCOPE.md)）、HiveWE地形笔刷默认更新装饰物Z（`HiveWE/src/brush/terrain_brush.cpp`），以及Blizzard原图实测分布：[LostTemple 5317条 2:4031／3:1282／6:4，IceCrown 5957条 2:5809／6:138／3:10](../tmp/edit-gate-census-20261105/doo-flags-r0.json)，flags&4!=0 的条目大多远离地面。同一依据把新放置装饰物默认Flags由6改为2（原6会让新对象带固定Z位）。
+
+Z跟随实现与验收（edit-zfollow，合入dd9613b）：Add／Update的Z同样由地面派生，`Position`允许两元；更新后flags&4为1时三元用给出的Z（钉在指定高度），两元保持当前Z。根实图验收发现一处缺陷并已修：地面采样只读编辑文档的作者点数组，绑定Native（有水运行体）的文档里该数组是全零长度目录，只有提交点回写的净变化是真值，于是未改过的位置Add得Z=-2304、笔刷边缘对象跟随被拉低。改为绑定Native时经本事务之后的Native视图取值后，IceCrown四个探点派生Z与地面一致（[诊断](../tmp/edit-batch-20261105/accept/zdiag-icecrown.json)）。合同见[INTERFACES R95](INTERFACES.md#r95-普通doo地面z合同)。
 
 编辑延迟剖析（0bb179c剖析版，刷刷刷同笔20次raise，见[原件](../tmp/edit-batch-20261105/profile/)）：每stamp作业中位0.70s；约48%在地形调度维护 `cliff.prepareSchedule`，其中每tick对全部可见chunk写LastUse引发分页SHA256重算（约107ms／stamp）、寻路Stage冻结与计量（约146ms／stamp）；作者StampBrush本身约63ms／stamp。合并后作为编辑性能项处理，不降低效果。
 
