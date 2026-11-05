@@ -15,31 +15,43 @@ const placementFixedZ = 4
 // 活动手势每条Z跟随记录的预算：完整前后值加map条目开销。
 const groundFollowSlotBytes = uint64(unsafe.Sizeof(PlacementChange{})) + 48
 
-// groundSampler 按作者W3E点（含层与坡道）求格内地面高，与渲染同一对角线插值，不含水面；
-// 本事务尚未安装的点以覆盖读取。
+// groundSampler 按作者W3E点（含层与坡道）求格内地面高，与渲染同一对角线插值，不含水面。
+// native是本事务之后的Native视图（已含points，即将安装为nativePoints），文档未绑定Native时为nil。
+// 绑定Native时r.author只是全零长度目录，所有取值经native；核不允许Native再叠外部Patch，
+// 所以points只在无Native的dense分支作覆盖读取（r.author仅在提交点回写）。
 type groundSampler struct {
 	d      *Document
 	w, h   int
 	height func(int) (float32, error)
 }
 
-func (d *Document) groundSampler(points []TerrainPointChange) groundSampler {
+func (d *Document) groundSampler(points []TerrainPointChange, native *water.NativePointView) groundSampler {
 	w, h := int(d.terrain.Width), int(d.terrain.Height)
-	overlay := make(map[uint32][7]byte, len(points))
-	for _, c := range points {
-		overlay[uint32(c.Y*w+c.X)] = c.After
+	var overlay map[uint32][7]byte
+	if native == nil {
+		overlay = make(map[uint32][7]byte, len(points))
+		for _, c := range points {
+			overlay[uint32(c.Y*w+c.X)] = c.After
+		}
 	}
 	g := groundSampler{d: d, w: w, h: h}
 	g.height = func(q int) (float32, error) {
-		p, ok := overlay[uint32(q)]
-		if !ok {
+		var p [7]byte
+		if native != nil {
+			var e error
+			if p, e = native.AuthorPoint(uint32(q)); e != nil {
+				return 0, e
+			}
+		} else if v, ok := overlay[uint32(q)]; ok {
+			p = v
+		} else {
 			p = d.pointValue(q)
 		}
 		return float32(int32(binary.LittleEndian.Uint16(p[:2])&0x3fff)-8192+int32(p[6]&15)*512-1024) * 0.25, nil
 	}
 	if r := d.terrainRuntime; r != nil {
-		// 有真实地面规则时与冷建表面同取H7（含坡道偏移）。
-		view := water.GroundView{Width: uint32(w), Height: uint32(h), Points: r.author, Patch: overlay, Deformation: water.GroundDeformationInactive}
+		// 有真实地面规则时与冷建表面同取H7（含坡道偏移）；Native视图来源与terrain_schedule的GroundView相同。
+		view := water.GroundView{Width: uint32(w), Height: uint32(h), Points: r.author, Native: native, Patch: overlay, Deformation: water.GroundDeformationInactive}
 		rules := r.rules.Height.Ground()
 		g.height = func(q int) (float32, error) { return water.GroundSurfaceHeight(view, uint32(q), rules) }
 	}
@@ -116,9 +128,9 @@ func (g groundSampler) updateZ(before, after Placement, update PlacementTransfor
 	return update.Position[2], nil
 }
 
-// planGroundFollow 为本次地形作者净变化派生普通DOO的Z跟随。
+// planGroundFollow 为本次地形作者净变化派生普通DOO的Z跟随；native同groundSampler。
 // 只从受影响格所在的空间桶取对象；flags&4!=0、对象政策不放行及本事务已显式修改/删除的对象保持原值。
-func (d *Document) planGroundFollow(points []TerrainPointChange, explicit *placementPlan) ([]PlacementChange, error) {
+func (d *Document) planGroundFollow(points []TerrainPointChange, native *water.NativePointView, explicit *placementPlan) ([]PlacementChange, error) {
 	if len(points) == 0 || d.placementPolicy == nil {
 		return nil, nil
 	}
@@ -141,7 +153,7 @@ func (d *Document) planGroundFollow(points []TerrainPointChange, explicit *place
 	if len(cells) == 0 {
 		return nil, nil
 	}
-	g := d.groundSampler(points)
+	g := d.groundSampler(points, native)
 	skip := map[Handle]bool{}
 	if explicit != nil {
 		for _, p := range explicit.removed {

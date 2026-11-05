@@ -870,15 +870,15 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if e = d.bindTerrainPathing(plan, path, &work); e != nil {
 		return ChangeSet{}, e
 	}
-	var follow []PlacementChange
-	if changed {
-		if follow, e = d.planGroundFollow(points, nil); e != nil {
-			return ChangeSet{}, e
-		}
-	}
 	native, e := d.nativeDelta(points)
 	if e != nil {
 		return ChangeSet{}, e
+	}
+	var follow []PlacementChange
+	if changed {
+		if follow, e = d.planGroundFollow(points, native.After(), nil); e != nil {
+			return ChangeSet{}, e
+		}
 	}
 	specialBytes, e := checkedSpecialHistoryBytes(t.group, hb)
 	if e != nil || specialBytes > math.MaxInt64 {

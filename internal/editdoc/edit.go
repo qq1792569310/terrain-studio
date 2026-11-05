@@ -196,14 +196,15 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	placements, err := d.planPlacements(edit, points)
-	if err != nil {
-		return ChangeSet{}, err
-	}
 	if delta, e := d.nativeDelta(points); e != nil {
 		return ChangeSet{}, e
 	} else if delta != nil {
 		d.pendingNative = delta.after
+	}
+	// 绑定Native时地面Z只能经本事务之后的Native视图取值，故先求Native再规划对象。
+	placements, err := d.planPlacements(edit, points, d.pendingNative)
+	if err != nil {
+		return ChangeSet{}, err
 	}
 	dirty := d.dirtyChunks(points)
 	authorChanged := len(placements.added)+len(placements.removed)+len(placements.updated)+len(points) != 0 || metadata.changed()
@@ -235,7 +236,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	// 普通DOO的Z跟随并入同一历史项；不进入寻路事件，Z变化不重挂footprint。
-	follow, err := d.planGroundFollow(points, &placements)
+	follow, err := d.planGroundFollow(points, d.pendingNative, &placements)
 	if err != nil {
 		return ChangeSet{}, err
 	}
