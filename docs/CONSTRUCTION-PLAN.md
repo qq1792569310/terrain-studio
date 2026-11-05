@@ -6,20 +6,32 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：普通DOO世界矩阵次序修复已收口，本图D041黑色遮罩已解决；R93区域／镜头保持已验边界，Life和游戏行为保持排除。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/doodad-world-order-main-20261105/product-build-r0/build-result.json)实际79624b96ab4e019de6eb10b0fb439ff126625304，23,045,632B／ready／exit0／两来源守卫true。[可见预览](../tmp/doodad-world-order-main-20261105/kept-preview-r0.json)PID214028打开刷刷刷原图，正常播放，[窗口观察](../tmp/doodad-world-order-main-20261105/visible-preview-r0.json)标题实时FPS有效；私有base保留，维护HEAD不替EXE。 |
-| 阶段 | [当前主线原件](../tmp/doodad-world-order-main-20261105/verification-summary-r0.json)：5完整CPU父／2子通过。实际两机位、D041交换XY缩放重现黑条／Undo逐字节恢复原画面、Redo／暖恢复、新帧、Save1独立642成员审计及同EXE新PID冷开通过。 |
-| 基线提交 | 3c87a66；用户来件381b6a6／a02be2e串合为2f07585／09fd310，当前合同与实际CPU／EXE来源79624b9。来件旧源红绿及画面对照保原381b6a6来源，R93实际b4922f4及测试f085e64不改写。 |
-| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN及必要现行说明；本批未委派审计／调研给子代理，已完整串合来件，无产品待合。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | sceneimport/import.go及placement_world_order_test.go；根合同、来件接纳与验证工具。只改普通DOO世界矩阵，不扩单位物品、材质、包围盒、队列或作者字段，不改render／FW／libs；root临时512MiB，修复owner16MiB。 |
-| 下一步 | 继续核R94单位／物品限定地面放置的现解析、显示句柄和变长记录保全，再按模块闭环施工；不扩生命、库存、物编属性或游戏行为。渲染／性能按具体消费者实际问题穿插。 |
-| 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
-| 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
-| 最近验证 | [CPU](../tmp/doodad-world-order-main-20261105/cpu-result-r0.json)5父／2子首过，0fail／skip；[实际主链](../tmp/doodad-world-order-main-20261105/actual-main-r1.json)／[冷开](../tmp/doodad-world-order-main-20261105/actual-cold-r1.json)及[保存审计](../tmp/doodad-world-order-main-20261105/save-audit-r0.json)通过。正常1280×780[10.024s窗口](../tmp/doodad-world-order-main-20261105/normal-fps-r0.json)110次成功Present，10.973FPS，无pprof／收益对照。三新GoWork及停止会话base已清，本批tmp约64.3MB；来件WT因含子模块被Git普通移除拒绝，按一次规则保留、不重试，见[清理](../tmp/doodad-world-order-main-20261105/cleanup-r0.json)。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。本批四个分支：`edit-units`（单位／物品放置作者域）、`edit-tileset`（地面／悬崖图块表修改与纹理笔刷自动追加）、`edit-gates`（作者已提交而渲染拒绝的缺陷与荒芜高度门）、`edit-zfollow`（非固定Z装饰物跟随地形、新放置默认Flags）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建仍为79624b9（见下文D041节）。本批实测与剖析用该EXE及[0bb179c剖析版](../tmp/edit-batch-20261105/profile/)，只作现状测量，不作验收来源；合并后由根统一正式构建。 |
+| 阶段 | 子代理在各自worktree实施中；根完成三图实测与编辑延迟剖析，准备验收工具，待逐分支源审、串行合并、集中验收。 |
+| 基线提交 | 0bb179c（四个worktree均由此分出）。 |
+| 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
+| 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-gates另可写自己的开发EXE槽和 `census-*-gates-*.json`。不改FW／libs、版本文件、原图。 |
+| 下一步 | 收齐四分支后逐个源审、串行合并、正式构建，实际地图HTTP验收（单位增改删、图块表、三图census复测、Z跟随、保存审计、新PID冷开），提交并清理worktree；随后处理编辑延迟热点（见下文剖析）。 |
+| 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
+| 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
+| 最近验证 | [三图实测](../tmp/edit-gate-census-20261105/)：刷刷刷110／DotA132／LostTemple110次尝试，成功笔画中位约1.0–1.4s（含三条命令与新帧），Open 14–18s；发现两类缺陷见下文。[剖析](../tmp/edit-batch-20261105/profile/edit-profile-shua-raise-r0.json)：刷刷刷同笔20次raise stamp中位0.70s。 |
 
-本批接纳合同：`ObjectFor`统一用于普通DOO冷建、热变换、历史及暖恢复；按Game实测及HiveWE生成T*S*R，保持原作者Scale／RuntimeAngle、EffectiveScale、声明盒、换轴、来源、时钟及保存字段。根限定CPU为`TestSceneImportPlacementScalesAlongWorldAxesAfterRotation`、`TestSceneImportCaseInsensitiveModelExtensionAndAxes`、`TestR2ControllerRecoveryRetainsAuthoritativeRuntimeAngle`、`TestPlacementAttributeBridge`、`TestStaticMapHostBridge`。来件已有独立旧源红／绿及两机位对照，保原来源采用，不重复构造旧EXE或完整矩阵；当前主线只补直接消费者与实际编辑闭环。不新建归档报告，原件在`tmp/doodad-world-order-main-20261105`，不跑整仓、race或独立GPU矩阵，不追原机逐像素。
+## 编辑批次实测与政策裁定（2026-11-05）
+
+三图实测用79624b9正式EXE，每类地块（ramp、blight、water、shore、cliffedge、dry）取两格，逐工具做一笔 size2 方形 stamp，成功即Undo，结果在 `tmp/edit-gate-census-20261105/census-*-r1.json`。
+
+- 严重缺陷：cliff升／降、shallow、deep 笔刷在 ramp、shore、water、cliffedge 地块上，作者门放行并提交新revision，局部渲染随即以“本批仅支持高度低十四位和原地表/变体/荒芜置清位”拒绝（`internal/render/terrain.go` `planPatchWithSpecial`）；多数情况下 recover 与 Undo 也同样失败，文档只能重开。三张图都复现，干陆上同样笔刷正常。交 edit-gates 按“作者门放行的必须能渲染，做不到的在提交前拒绝”修复。
+- 能力缺口：DotA 5134个荒芜格，raise／lower／noise 在荒芜格及其附近被“荒芜高度作者消费者未闭”拒绝，大半地图不能改高度。交 edit-gates 补荒芜高度消费者。
+- 其余组合（含水上高度／纹理、岸线、荒芜置清、干陆崖与水笔刷）实测正常；旧冷日志“拒绝分类”中的水格计数不等于实际编辑被拒。
+
+装饰物Z跟随（取代R90 R95“等Q04再定”的暂缓）：地形作者变化后，受影响范围内 flags&4==0 的普通DOO条目Z设为新地面高度，与地形同一笔历史，保存写新Z；flags&4!=0（固定Z）不动，冷开直接读文件Z。依据是KKWE读DOO时 `(flags&4)==0` 用地高覆盖Z（[R90 E16](R90-KKWE-EDIT-SCOPE.md)）、HiveWE地形笔刷默认更新装饰物Z（`HiveWE/src/brush/terrain_brush.cpp`），以及Blizzard原图实测分布：[LostTemple 5317条 2:4031／3:1282／6:4，IceCrown 5957条 2:5809／6:138／3:10](../tmp/edit-gate-census-20261105/doo-flags-r0.json)，flags&4!=0 的条目大多远离地面。同一依据把新放置装饰物默认Flags由6改为2（原6会让新对象带固定Z位）。
+
+编辑延迟剖析（0bb179c剖析版，刷刷刷同笔20次raise，见[原件](../tmp/edit-batch-20261105/profile/)）：每stamp作业中位0.70s；约48%在地形调度维护 `cliff.prepareSchedule`，其中每tick对全部可见chunk写LastUse引发分页SHA256重算（约107ms／stamp）、寻路Stage冻结与计量（约146ms／stamp）；作者StampBrush本身约63ms／stamp。合并后作为编辑性能项处理，不降低效果。
 
 ### 普通DOO矩阵修复结果与边界
+
+接纳合同：`ObjectFor`统一用于普通DOO冷建、热变换、历史及暖恢复；按Game实测及HiveWE生成T*S*R，保持原作者Scale／RuntimeAngle、EffectiveScale、声明盒、换轴、来源、时钟及保存字段。根限定CPU为`TestSceneImportPlacementScalesAlongWorldAxesAfterRotation`、`TestSceneImportCaseInsensitiveModelExtensionAndAxes`、`TestR2ControllerRecoveryRetainsAuthoritativeRuntimeAngle`、`TestPlacementAttributeBridge`、`TestStaticMapHostBridge`。来件已有独立旧源红／绿及两机位对照，保原来源采用，不重复构造旧EXE或完整矩阵；当前主线只补直接消费者与实际编辑闭环。不新建归档报告，原件在`tmp/doodad-world-order-main-20261105`，不跑整仓、race或独立GPU矩阵，不追原机逐像素。
 
 用户来件已按[源审与验收摘要](../tmp/doodad-world-order-main-20261105/verification-summary-r0.json)接纳：ObjectFor原T*R*S改为T*S*R，只交换两个乘数。依据是已交work45附篇十6019同实例矩阵与HiveWE通用构造，非按贴图名、类型名或可见性门消黑；通用声明包围盒保持。根查看当前主线[原图机位](../bin/0.17.52/acceptance/doodad-world-order-main-r0/main-r105.png)及四实例远景，花园石墙和栏杆完整露出。实际HTTP临时交换6019的XY缩放后[黑矩形重现](../bin/0.17.52/acceptance/doodad-world-order-main-r0/swapped.png)，Undo与暂停时原图PNG逐字节相同；Redo及恢复原缩放后X加128的编辑、同Doc暖恢复均保完整新帧。直接证明冷建与热变换共用修正后的次序，不只沿用分支旧截图。
 
