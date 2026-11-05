@@ -531,8 +531,14 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		doc += uint64(len(work.PathingPoints)+len(work.QualificationPoints)) * 32
 	}
 	if maintenance != nil {
+		// 整轮维护先付寻路页COW与逐块键的最坏上界；逐格before项随实际改格增长，
+		// 由consumePathing每块分配前后按实际持有量核同一1/4 Doc信用，不再按全部脏块格数预扣（大图整图改动）。
 		unique, calls := r.surface.SchedulePathingUpperBound(*maintenance)
-		doc += d.pathingWorkspaceUpper(uint64(unique)) + uint64(calls)*128
+		if d.pathing != nil && unique != 0 {
+			pages := min(uint64(len(d.pathing.pages)), uint64(unique)*4)
+			doc += pages*(pathingPageCells*uint64(unsafe.Sizeof(pathingCell{}))+64) + uint64(unique)*128 + 8192
+		}
+		doc += uint64(calls) * 128
 	} else {
 		doc += chunks * (pathingPageCells*uint64(unsafe.Sizeof(pathingCell{})) + 8192)
 	}
@@ -540,7 +546,7 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		return ErrHistoryBudget
 	}
 	if maintenance == nil {
-		cow := terrainAuthorCowUpper(points, work)
+		cow := d.terrainAuthorCowUpper(points, work)
 		if cow > cap*3/4 {
 			return ErrHistoryBudget
 		}
@@ -548,13 +554,18 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 	return nil
 }
 
-func terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
+func (d *Document) terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
 	chunks := uint64(0)
 	// 历史回放的作者步清空三类块表（prepareAuthorWithWorkspace），不计块COW。
 	if work != nil && !work.History {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
 	}
-	return uint64(len(points))*8192 + chunks*(256*512+64<<10)
+	// terrain.global（含其Undo/Redo）在调度表面递延作者，与cliff同按GlobalChangeUpperBytes；笔刷与普通Edit仍按8KiB。
+	perPoint := uint64(8192)
+	if d.terrainGlobal && d.terrainRuntime.surface.Scheduled() {
+		perPoint = cliff.GlobalChangeUpperBytes
+	}
+	return uint64(len(points))*perPoint + chunks*(256*512+64<<10)
 }
 
 func (d *Document) paletteWorkspaceUpper() uint64 {

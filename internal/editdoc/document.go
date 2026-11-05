@@ -163,6 +163,7 @@ type Document struct {
 	terrainBatchNext                              cliff.GroundStamp
 	pendingCliff                                  TerrainCliffPaletteDelta
 	pendingNativeErr                              error
+	terrainGlobal                                 bool
 
 	readMu sync.Mutex
 	reader originalReader

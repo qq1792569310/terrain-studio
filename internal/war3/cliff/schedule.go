@@ -1587,9 +1587,18 @@ func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
 	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
 }
 
+// GlobalChangeUpperBytes：terrain.global（含其Undo/Redo）递延作者期每改点上界。递延不写点值、法线与槽热复制，
+// 只留原byte页项、incident候选格、变化格、资格表与依赖闭包临时表；刷刷刷257²整图实测作者步堆增量约220–270B/点
+// （GOGC=10）。笔刷与普通Edit仍按8KiB。
+const GlobalChangeUpperBytes uint64 = 1024
+
 // 沿现COW页和实例源报价新增体；不以完整After或净Owned差充当新增量。
 func topologyWorkspaceUpper(s *State, in TopologyInput) (uint64, error) {
-	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192 + uint64(len(in.Changes))*8192
+	perChange := uint64(8192)
+	if in.Work.Deferred && in.Work.Global {
+		perChange = GlobalChangeUpperBytes
+	}
+	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192 + uint64(len(in.Changes))*perChange
 	var pages uint64
 	previous := uint32(math.MaxUint32)
 	var heights []PointID

@@ -22,6 +22,7 @@ type historyEntry struct {
 	events         []PlacementEvent
 	cost           int64
 	terrainSource  TerrainHistorySource
+	global         bool
 	palette        *terrainPaletteHistory
 }
 
@@ -591,7 +592,10 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 			changed = changed || d.effectiveSpecialTailKey(t.beforeCanonical, [32]byte(t.before.AuthorKey())) != d.effectiveSpecialTailKey(t.beforeCanonical || t.structural, [32]byte(t.after.AuthorKey()))
 		}
 	}
+	// terrain.global的历史回放沿用正向递延报价（见terrainAuthorCowUpper）。
+	d.terrainGlobal = entry.global
 	terrain, err := d.planTerrain(meta, result.Points, changed, work, 0)
+	d.terrainGlobal = false
 	if err != nil {
 		return ChangeSet{}, err
 	}

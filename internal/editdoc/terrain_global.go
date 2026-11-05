@@ -243,7 +243,10 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
 	dirty := d.dirtyChunks(points)
+	// 全图预算独立于笔刷/Edit：仅本次planTerrain按GlobalChangeUpperBytes报价（R97）。
+	d.terrainGlobal = true
 	terrain, err := d.planTerrain(meta, points, true, nil, random.Draws())
+	d.terrainGlobal = false
 	if err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
@@ -269,7 +272,7 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 	if err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
-	entry := historyEntry{points: points, updated: updated, terrainSource: TerrainHistoryHeightMaterial}
+	entry := historyEntry{points: points, updated: updated, terrainSource: TerrainHistoryHeightMaterial, global: true}
 	if native != nil {
 		if entry.native, err = historyClone(hb, native.writes); err != nil {
 			return ChangeSet{}, TerrainGlobalReceipt{}, err
