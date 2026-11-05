@@ -467,7 +467,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		return nil, e
 	}
 	lim := r.limits
-	surfaceUpper := terrainAuthorCowUpper(points, work)
+	surfaceUpper := d.terrainAuthorCowUpper(points, work)
 	if uint64(len(points)) > lim.MaxWorkSteps || uint64(len(points))*uint64(unsafe.Sizeof(cliff.PointChange{})) > lim.MaxTraceBytes {
 		return nil, ErrHistoryBudget
 	}
@@ -555,6 +555,7 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		if work != nil {
 			w = *work
 		}
+		w.Global = d.terrainGlobal
 		if len(w.GroundIDs) == 0 {
 			w.GroundIDs = r.surface.GroundIDs()
 		}

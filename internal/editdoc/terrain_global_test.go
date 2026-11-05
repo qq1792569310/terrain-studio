@@ -78,21 +78,26 @@ func TestTerrainGlobalSmoothMatchesBrushAndHistory(t *testing.T) {
 
 // 调度表面上整图净变化的Undo/Redo按回放实际作者步计预算：块重建与寻路留给维护，不按块重复计费。
 func TestTerrainGlobalWholeMapUndoOnScheduledSurface(t *testing.T) {
-	d := r11ScaleDocument(t, 129)
+	// 257²（66049点）即刷刷刷尺寸：旧每点8KiB报价约2.3万点即超作者上限，整图在提交前被拒；
+	// 旧维护预扣按全部脏块格数计寻路before项（约86MB），超1/4 Doc信用，作者已提交却出不了新帧。
+	d := r11ScaleDocument(t, 257)
 	// 夹具绑定32MiB候选上限；生产按cliff.CandidateBudgetBytes绑定（app/terrain_plan.go）。
 	d.terrainRuntime.limits.MaxTraceBytes = cliff.CandidateBudgetBytes
 	initial := terrainGlobalPoints(d)
 	change, receipt, err := d.ApplyTerrainGlobal(command(d, "whole"), TerrainGlobalEdit{Op: TerrainGlobalOffset, Offset: 16}, nil)
-	if err != nil || change.Terrain == nil || receipt.Changed != 129*129 {
+	if err != nil || change.Terrain == nil || receipt.Changed != 257*257 {
 		t.Fatal("调度整图offset失败", err, receipt)
 	}
+	r11Maintain(t, d)
 	after := terrainGlobalPoints(d)
-	if _, err = d.Undo(command(d, "whole-undo")); err != nil || !slices.Equal(terrainGlobalPoints(d), initial) {
+	if _, err = d.Undo(command(d, "whole-undo")); err != nil || !slices.Equal(terrainGlobalPoints(d), initial) || d.State().Dirty {
 		t.Fatal("整图Undo未回到前态", err)
 	}
+	r11Maintain(t, d)
 	if _, err = d.Redo(command(d, "whole-redo")); err != nil || !slices.Equal(terrainGlobalPoints(d), after) {
 		t.Fatal("整图Redo未回到后态", err)
 	}
+	r11Maintain(t, d)
 }
 
 func TestTerrainGlobalRandomizeOffsetGateAndLimits(t *testing.T) {

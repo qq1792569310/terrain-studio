@@ -531,8 +531,14 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		doc += uint64(len(work.PathingPoints)+len(work.QualificationPoints)) * 32
 	}
 	if maintenance != nil {
+		// 整轮维护先付寻路页COW与逐块键的最坏上界；逐格before项随实际改格增长，
+		// 由consumePathing每块分配前后按实际持有量核同一1/4 Doc信用，不再按全部脏块格数预扣（大图整图改动）。
 		unique, calls := r.surface.SchedulePathingUpperBound(*maintenance)
-		doc += d.pathingWorkspaceUpper(uint64(unique)) + uint64(calls)*128
+		if d.pathing != nil && unique != 0 {
+			pages := min(uint64(len(d.pathing.pages)), uint64(unique)*4)
+			doc += pages*(pathingPageCells*uint64(unsafe.Sizeof(pathingCell{}))+64) + uint64(unique)*128 + 8192
+		}
+		doc += uint64(calls) * 128
 	} else {
 		doc += chunks * (pathingPageCells*uint64(unsafe.Sizeof(pathingCell{})) + 8192)
 	}
@@ -540,7 +546,7 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 		return ErrHistoryBudget
 	}
 	if maintenance == nil {
-		cow := terrainAuthorCowUpper(points, work)
+		cow := d.terrainAuthorCowUpper(points, work)
 		if cow > cap*3/4 {
 			return ErrHistoryBudget
 		}
@@ -548,18 +554,23 @@ func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *
 	return nil
 }
 
-func terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
+func (d *Document) terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
 	chunks := uint64(0)
 	// 历史回放的作者步清空三类块表（prepareAuthorWithWorkspace），不计块COW。
 	if work != nil && !work.History {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
 	}
-	// 调度作者均递延（cliff同按PaletteOnlyChange收费）：纯表下标重映射不付高度改动的8KiB上界。
+	// 调度作者均递延：整表纯下标重映射（cliff同按PaletteOnlyChange）与terrain.global（含其Undo/Redo，cliff同按
+	// GlobalChangeUpperBytes）不付高度改动的8KiB上界；笔刷与普通Edit仍按8KiB。
+	global := d.terrainGlobal && d.terrainRuntime.surface.Scheduled()
 	var n uint64
 	for _, c := range points {
-		if work != nil && (work.PaletteRewrite || work.CliffPalette) && cliff.PaletteOnlyChange(cliff.PointChange{Before: c.Before, After: c.After}) {
+		switch {
+		case work != nil && (work.PaletteRewrite || work.CliffPalette) && cliff.PaletteOnlyChange(cliff.PointChange{Before: c.Before, After: c.After}):
 			n += cliff.PaletteChangeUpperBytes
-		} else {
+		case global:
+			n += cliff.GlobalChangeUpperBytes
+		default:
 			n += 8192
 		}
 	}
