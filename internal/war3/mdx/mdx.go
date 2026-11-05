@@ -133,6 +133,7 @@ type Model struct {
 	lightError            error
 	nativeTracksBound     bool
 	classicNormalError    error // 源法线缺失/非有限时已按三角形修复；经典定义照画并以Info标明修复，不冒原法线。
+	sourcePivotsRepaired  bool  // 仅Game原生二进制的静态GEOS在冷边界修复非有限轴心。
 
 	// 按源顺序记录损坏/不能解析的PREM/RIBB以及未实现CORN，各tag一次。
 	// 完整解析且父链可用的经典功能不再误列为不支持；空chunk不代表发射器。
@@ -265,7 +266,8 @@ func parseModelWithWire(data []byte, preserveObjectIDs, nativeKRTX8 bool) (*Mode
 				return nil, err
 			}
 		case "PIVT":
-			values, err := floats(data[body:body+size], 3)
+			// 原生Game先保结构和原分量，待完整模型确定静态资格；其它入口保持原有限值门。
+			values, err := floatValues(data[body:body+size], 3, !nativeKRTX8)
 			if err != nil {
 				model.skinError = fmt.Errorf("mdx: PIVT: %w", err)
 				model.nodeParseError = model.skinError
@@ -348,6 +350,9 @@ func parseModelWithWire(data []byte, preserveObjectIDs, nativeKRTX8 bool) (*Mode
 	}
 	if off != len(data) {
 		return nil, fmt.Errorf("mdx: 文件末尾有 %d 字节残缺 chunk 头", len(data)-off)
+	}
+	if nativeKRTX8 {
+		model.finishNativePivots()
 	}
 	model.publishVisualNodes()
 	model.validateGlobalTrackReferences()

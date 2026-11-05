@@ -53,6 +53,7 @@ type ClassicDefinitionInfo struct {
 	ScalarDomain                                     ClassicScalarDomain
 	NodeDomain                                       ClassicNodeDomain
 	SourceNormalsRepaired                            bool // 源NRMS缺失或含非有限值，已由三角形重建（V3政策，待原生证）；占原填充字节。
+	SourcePivotsRepaired                             bool // 限定的静态Game二进制GEOS已有非有限PIVT分量在冷边界置0。
 	SourceVersion                                    uint32
 	GeosetCount, MaterialCount, LayerCount           uint32
 	SourceNodeCount, VisualNodeCount, BoneCount      uint32

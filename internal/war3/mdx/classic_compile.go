@@ -59,7 +59,7 @@ func compileClassicModelPrepared(m *Model, source [32]byte, sourceBytes uint64, 
 	}
 	d := &ClassicDefinition{}
 	d.info = ClassicDefinitionInfo{Key: classicNodeKey(classicScalarKey(source, options, domain, scalar), node), SharedKey: classicKey(source, options), SourceSHA: source, CompilerABI: ClassicCompilerABI,
-		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, NodeDomain: node, SourceNormalsRepaired: m.classicNormalError != nil, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
+		Format: options.Format, Target: options.Target, MaterialDomain: domain, ScalarDomain: scalar, NodeDomain: node, SourceNormalsRepaired: m.classicNormalError != nil, SourcePivotsRepaired: m.sourcePivotsRepaired, SourceVersion: m.SourceVersion, DefaultSequence: -1, HasAnimationHandle: handle,
 		SequenceCount: uint32(len(m.Sequences)), CompiledSequenceCount: uint32(len(m.Sequences) & 255), GlobalSequenceCount: uint32(len(m.GlobalSequences)), CompiledGlobalSequenceCount: uint32(len(m.GlobalSequences) & 255)}
 	d.info.Dependencies = ClassicDependencies{PRE2: m.HasParticleEmitters2(), PREM: len(m.ParticleEmitters) > 0, RIBB: len(m.RibbonEmitters) > 0,
 		Attachments: len(m.Attachments) > 0, LocalLights: m.HasSceneLights(), Events: m.HasEventObjects(), Sounds: len(m.SoundEmitters) > 0 || len(m.Sounds) > 0}
