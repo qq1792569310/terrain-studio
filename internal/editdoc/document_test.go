@@ -365,7 +365,8 @@ func TestResidentSerializePreservesUntouchedRecordsAndNetUndo(t *testing.T) {
 	original, _ := doo.Parse(originalDoodads)
 	change := applyOK(t, d, "mixed", Edit{Add: []PlacementSpec{simplePlacement(7, 8)}, Remove: []Handle{{1, 1}}, Height: []HeightEdit{{[4]int{2, 2, 2, 2}, 512}}})
 	data, err := d.serialize()
-	if err != nil || len(data.writes) != 3 {
+	// ef07aec起raw正向高度不再物化WPM，夹具对象也无footprint；写集只含W3E与DOO。
+	if err != nil || len(data.writes) != 2 || data.writes["war3map.wpm"] != nil {
 		t.Fatalf("保存写集异常：%v", err)
 	}
 	file, err := doo.Parse(data.writes[doo.FileName])
