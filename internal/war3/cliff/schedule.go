@@ -1589,7 +1589,15 @@ func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
 
 // 沿现COW页和实例源报价新增体；不以完整After或净Owned差充当新增量。
 func topologyWorkspaceUpper(s *State, in TopologyInput) (uint64, error) {
-	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192 + uint64(len(in.Changes))*8192
+	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192
+	for _, c := range in.Changes {
+		// 递延作者只记原byte与incident候选格；整表操作的纯下标重映射不改高度/层/坡/水位，不需要高度改动的8KiB上界。
+		if in.Work.Deferred && (in.Work.PaletteRewrite || in.Work.CliffPalette) && PaletteOnlyChange(c) {
+			upper += PaletteChangeUpperBytes
+		} else {
+			upper += 8192
+		}
+	}
 	var pages uint64
 	previous := uint32(math.MaxUint32)
 	var heights []PointID
