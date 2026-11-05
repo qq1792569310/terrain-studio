@@ -9,6 +9,16 @@
 
 两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+## R97 全图／矩形高度工具合同
+
+`terrain.global`携`Command.TerrainGlobal{Op, Rect?, Passes?, Amplitude?, Offset?, Shift?}`，HTTP与MCP `v3_command`共用解码，正文独占、不得为null、无未知字段，形状错误返回400，数值越界在文档层判为ErrInvalidEdit（Job failed）。
+
+- `Rect`为点坐标闭区间`[x0,y0,x1,y1]`，省略即整图。
+- `smooth`：`Passes` 0..64（0或省略为1次），`Shift`改用反向平滑权；`randomize`：`Amplitude` 0..1024世界高度（省略为64），每点增量`(j×6.4−64)×A/64`，j取现有随机源`Range(0,20)`；`offset`：非零世界高度，|v|≤4096。不适用当前Op的参数须为0或false。
+- 语义等同笔刷一次stamp：每个pass冻结整轮输入后统一写回，再对矩形覆盖的块做与笔刷相同的坡度、层高与水限松弛，只写高度低14位。逐点门与笔刷高度准入相同，不放行的点冻结为原值后整笔重算，不整笔拒绝，回执`Job.TerrainGlobal{Op,Rect,Passes,Selected,Changed,Skipped}`。
+- 一条命令一条历史，历史来源同高度笔刷；装饰物Z跟随并入同一历史；不主动刷新地形寻路。超出历史或地形工作区预算时提交前拒绝，错误写明作用点数与净变化点数，提示用Rect分块。调度地图上单命令约2.3万净变化点（作者候选按每点8KiB预估）。
+- 同批修正：调度表面的历史回放只置脏位、块重建与寻路留给维护，作者工作区预估不再按块计COW，整图净变化可Undo／Redo。
+
 ## R99 地图尺寸与可玩区合同
 
 - `map.resize`：正文`MapResize{Edges{Left,Right,Bottom,Top}, Playable?}`。Edges为整数格（-480..480，正扩负缩）；Playable可选，为四边不可玩绝对格数，省略时各边不可玩宽度随该边增量平移（可玩区世界范围不变，钳到0）。

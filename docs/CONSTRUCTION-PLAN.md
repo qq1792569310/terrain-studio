@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`。进行中：edit-tileset 大图表删除与崖表读面修复、`frame-cost`（帧成本）、`terrain-global`（全图／矩形高度工具）。 |
-| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[a53f9dc](../tmp/edit-batch-20261105/accept/build-edit-batch-m7/build-result.json)，23,438,336B，ready／exit0；延迟合入的验收EXE为[4715d21](../tmp/edit-batch-20261105/accept/build-edit-batch-m4/build-result.json)。 |
-| 阶段 | 主线a53f9dc已合入六个分支并含map-resize修复；gates、units、zfollow、latency、map-resize实图验收通过；tileset实图发现地面表remove与崖表读面问题，已派回。 |
-| 基线提交 | 0bb179c分出edit-tileset；d93089a分出map-resize；dd9613b分出terrain-global；4715d21分出frame-cost。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`、`terrain-global`。进行中：edit-tileset 大图表删除与崖表读面修复、`frame-cost`（帧成本）、`rebuild-speed`（整图重建提速）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[e26d258](../tmp/edit-batch-20261105/accept/build-edit-batch-m8/build-result.json)，23,484,928B，ready／exit0。 |
+| 阶段 | 主线e26d258已合入七个分支；gates、units、zfollow、latency、map-resize、terrain-global实图验收通过；tileset实图发现地面表remove与崖表读面问题，修复中。 |
+| 基线提交 | 0bb179c分出edit-tileset（已跟上主线）；4715d21分出frame-cost；9b4f06e分出rebuild-speed。 |
 | 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
 | 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-latency另可在自己的verification槽构建剖析版EXE做前后对照。不改FW／libs、版本文件、原图。 |
-| 下一步 | tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；合入frame-cost（FPS与编辑延迟对照）与terrain-global（DotA整图smooth、LostTemple矩形randomize）。刷刷刷单位画面换机位重拍。 |
+| 下一步 | tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；合入frame-cost（FPS与编辑延迟对照）与rebuild-speed（重排、recover耗时对照）。刷刷刷单位画面换机位重拍。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
-| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。 |
+| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。。e26d258：[全图工具](../tmp/edit-batch-20261105/accept/)DotA整图smooth（选16641、改323、DOO跟随95，0.77s）与整图offset+16（改16639、跟随5190，作者3.35s、Undo 2.87s）、LostTemple矩形randomize（改1560、跟随459）均Undo回原且Dirty=false、Redo、recover、保存写集w3e／doo／wpm、512B前缀保全、新PID冷开一致；刷刷刷整图offset（净变化66047点）提交前拒绝、版本不变；形状错误400。 |
 
 ## 编辑批次实测与政策裁定（2026-11-05）
 
