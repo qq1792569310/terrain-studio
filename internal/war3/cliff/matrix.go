@@ -1,6 +1,9 @@
 package cliff
 
-import "math"
+import (
+	"math"
+	"sync"
+)
 
 type matrix16 [16]float32
 
@@ -30,8 +33,12 @@ func rotation(angle float32) (matrix16, error) {
 	m[10] = store(add(mul(mul(z, z), t), c))
 	return m, nil
 }
+
+// 地形旋转角是常量，原高精度sincos逐项展开很贵；同输入同输出，只算一次。
+var terrainRotation = sync.OnceValues(func() (matrix16, error) { return rotation(terrainAngle()) })
+
 func worldMatrix(anchor Vec3) (matrix16, matrix16, error) {
-	r, e := rotation(terrainAngle())
+	r, e := terrainRotation()
 	if e != nil {
 		return matrix16{}, matrix16{}, e
 	}

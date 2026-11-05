@@ -92,10 +92,16 @@ func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool
 	if len(stages) == 1 {
 		stage = stages[0]
 	}
+	var memo *rebuildMemo
+	if stage != nil && stage.bank != nil {
+		memo = stage.bank.memo
+	}
+	var sum [32]byte
+	summed := false
 	decode := func(level int, native bool) (rendering.TextureMipRGBA, uint64, error) {
 		if validateJPEG {
 			run := func() (int, int, error) {
-				w, h, err := blp.ValidateNativeJPEGMip(data, level)
+				w, h, err := memo.validateJPEGMip(data, level, &sum, &summed)
 				if err != nil {
 					return 0, 0, textureContentError{err}
 				}

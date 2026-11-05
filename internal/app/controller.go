@@ -26,6 +26,8 @@ type work struct {
 	command    Command
 	generation uint64
 	ctx        context.Context
+	// 整图重排继承上一Prepared的纯计算记录；Open为nil。
+	reuse *sceneimport.Prepared
 }
 type event struct {
 	job             string
@@ -811,7 +813,7 @@ func (c *Controller) installOpened(item work, doc *editdoc.Document, gameDir str
 		return
 	}
 	defer modelCredit.release()
-	prepared, err := sceneimport.PrepareWithProfile(item.ctx, doc, gameDir, profile, func(stage string) {
+	prepared, err := sceneimport.PrepareRebuildWithProfile(item.ctx, doc, gameDir, profile, item.reuse, func(stage string) {
 		c.mu.Lock()
 		if c.generation == item.generation {
 			c.stage = stage

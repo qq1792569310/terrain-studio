@@ -82,6 +82,61 @@ func pageSetAt[T any](r *pageNode[T], id uint32, value T, shift uint, encode fun
 	return n
 }
 
+// pageSetMany 与按序逐个pageSet结果相同（同值覆盖、键与owned一致，未触及子树共享），
+// 但每个触及的页与分支只复制并重算一次哈希。
+func pageSetMany[T any](r *pageNode[T], values map[uint32]T, shift uint, encode func(T) []byte) *pageNode[T] {
+	n := &pageNode[T]{}
+	if r != nil {
+		*n = *r
+	}
+	if shift == 0 {
+		n.page = new([256]T)
+		if r != nil && r.page != nil {
+			*n.page = *r.page
+		}
+		for id, value := range values {
+			n.page[byte(id)] = value
+		}
+		h := sha256.New()
+		for _, v := range n.page {
+			h.Write(encode(v))
+		}
+		copy(n.key[:], h.Sum(nil))
+		n.owned = uint64(unsafe.Sizeof(*n)) + uint64(unsafe.Sizeof(*n.page))
+		return n
+	}
+	groups := map[byte]map[uint32]T{}
+	for id, value := range values {
+		k := byte(id >> shift)
+		if groups[k] == nil {
+			groups[k] = map[uint32]T{}
+		}
+		groups[k][id] = value
+	}
+	n.branches = make(map[byte]*pageNode[T])
+	if r != nil {
+		for k, v := range r.branches {
+			n.branches[k] = v
+		}
+	}
+	for k, group := range groups {
+		n.branches[k] = pageSetMany(n.branches[k], group, shift-8, encode)
+	}
+	h := sha256.New()
+	for i := 0; i < 256; i++ {
+		if p := n.branches[byte(i)]; p != nil {
+			h.Write([]byte{byte(i)})
+			h.Write(p.key[:])
+		}
+	}
+	copy(n.key[:], h.Sum(nil))
+	n.owned = uint64(unsafe.Sizeof(*n)) + uint64(len(n.branches))*16
+	for _, c := range n.branches {
+		n.owned += c.owned
+	}
+	return n
+}
+
 type pointValue struct {
 	surface   SurfacePoint
 	variation byte

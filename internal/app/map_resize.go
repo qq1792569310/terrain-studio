@@ -100,5 +100,6 @@ func (c *Controller) resizeDocument(item work, doc *editdoc.Document, prepared *
 	}
 	c.log("整图重排：原文档=%s 新文档=%s %v→%v格 不可玩%+v 删除DOO=%d 特殊=%d 单位=%d 区域=%d（裁剪%d） 镜头=%d 改写=%v",
 		receipt.DocID, receipt.NewDocID, receipt.Before.Tiles, receipt.After.Tiles, receipt.After.Unplayable, receipt.RemovedDoodads, receipt.RemovedSpecial, receipt.RemovedUnits, receipt.RemovedRegions, receipt.ClippedRegions, receipt.RemovedCameras, receipt.RewrittenMembers)
+	item.reuse = prepared
 	c.installOpened(item, next, gameDir, profile, rulesID, policy)
 }
