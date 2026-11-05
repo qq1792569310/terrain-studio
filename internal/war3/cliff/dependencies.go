@@ -382,8 +382,18 @@ func chunkDependencyLists(c *chunkState) (raw, normal, reads []PointID) {
 }
 func (d *HeightDependencies) updateChunks(chunks *pageNode[*chunkState], ids []ChunkID) *HeightDependencies {
 	n := *d.pagedCopy()
+	// 先在本次批内累积改动值，最后每棵页树一次写回；读取先看批内值，与逐个pageSet结果相同。
+	rawChanges, normalChanges := map[uint32][]ChunkID{}, map[uint32][]ChunkID{}
+	readChanges := map[uint32][]PointID{}
 	change := func(root **pageNode[[]ChunkID], q PointID, id ChunkID, add bool) {
-		old := pageGet(*root, uint32(q))
+		pending := rawChanges
+		if root == &n.normalPages {
+			pending = normalChanges
+		}
+		old, ok := pending[uint32(q)]
+		if !ok {
+			old = pageGet(*root, uint32(q))
+		}
 		v := make([]ChunkID, 0, len(old)+1)
 		for _, x := range old {
 			if x != id {
@@ -396,10 +406,13 @@ func (d *HeightDependencies) updateChunks(chunks *pageNode[*chunkState], ids []C
 		sort.Slice(v, func(i, j int) bool { return v[i] < v[j] })
 		n.payloadBytes -= uint64(len(old)) * 4
 		n.payloadBytes += uint64(len(v)) * 4
-		*root = pageSet(*root, uint32(q), v, chunkIDsBytes)
+		pending[uint32(q)] = v
 	}
 	for _, id := range ids {
-		previous := n.readAt(id)
+		previous, ok := readChanges[uint32(id)]
+		if !ok {
+			previous = n.readAt(id)
+		}
 		raw, normal, reads := chunkDependencyLists(pageGet(chunks, uint32(id)))
 		rawSet, normalSet := map[PointID]bool{}, map[PointID]bool{}
 		for _, p := range raw {
@@ -418,7 +431,16 @@ func (d *HeightDependencies) updateChunks(chunks *pageNode[*chunkState], ids []C
 		}
 		n.payloadBytes -= uint64(len(previous)) * 4
 		n.payloadBytes += uint64(len(reads)) * 4
-		n.readPages = pageSet(n.readPages, uint32(id), reads, pointIDsBytes)
+		readChanges[uint32(id)] = reads
+	}
+	if len(rawChanges) != 0 {
+		n.rawPages = pageSetMany(n.rawPages, rawChanges, 24, chunkIDsBytes)
+	}
+	if len(normalChanges) != 0 {
+		n.normalPages = pageSetMany(n.normalPages, normalChanges, 24, chunkIDsBytes)
+	}
+	if len(readChanges) != 0 {
+		n.readPages = pageSetMany(n.readPages, readChanges, 24, pointIDsBytes)
 	}
 	n.refreshBytes()
 	return &n
