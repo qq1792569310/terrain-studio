@@ -3,11 +3,8 @@ package sceneimport
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"maps"
-	"path"
-	"strings"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -20,6 +17,8 @@ import (
 type rebuildMemo struct {
 	jpeg   map[rebuildJPEGKey][2]int
 	ground map[rebuildGroundKey]rebuildGround
+	// 仅冷Open的prepare期间非nil；clone不继承。
+	prefetch *groundPrefetch
 }
 
 // 地表BLP1 JPEG：同正文+同地表profile的登记Key与原像素身份均由正文决定。
@@ -44,6 +43,12 @@ type rebuildJPEGKey struct {
 	level int
 }
 
+// stopPrefetch 取消并等完后台预解码，之后记录不再引用它。
+func (m *rebuildMemo) stopPrefetch() {
+	m.prefetch.stop()
+	m.prefetch = nil
+}
+
 func (m *rebuildMemo) clone() *rebuildMemo {
 	if m == nil {
 		return &rebuildMemo{jpeg: map[rebuildJPEGKey][2]int{}, ground: map[rebuildGroundKey]rebuildGround{}}
@@ -52,12 +57,19 @@ func (m *rebuildMemo) clone() *rebuildMemo {
 }
 
 // lookupGround 只对.blp的BLP1 JPEG地表查询；其它地表不经记录。
+// 冷Open时记录未命中再等同名预解码；正文与profile相符的预解码结果同样是完整解码成功的结果，并入记录。
 func (m *rebuildMemo) lookupGround(name string, raw []byte, profile render.GroundProfile) *groundHit {
-	if m == nil || !strings.EqualFold(path.Ext(name), ".blp") || len(raw) < 160 || string(raw[:4]) != "BLP1" || binary.LittleEndian.Uint32(raw[4:8]) != 0 {
+	if m == nil || !groundJPEGSource(name, raw) {
 		return nil
 	}
 	g := &groundHit{memo: m, key: rebuildGroundKey{sha256.Sum256(raw), profile}}
-	if v, ok := m.ground[g.key]; ok {
+	v, ok := m.ground[g.key]
+	if !ok {
+		if v, ok = m.prefetch.wait(name, g.key); ok {
+			m.ground[g.key] = v
+		}
+	}
+	if ok {
 		g.hit = &v
 	}
 	return g

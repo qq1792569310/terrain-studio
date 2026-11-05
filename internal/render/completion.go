@@ -185,6 +185,11 @@ func (r *Renderer) finishFrameLocked(f *frameProgress) {
 		v := f.receipt
 		r.status.LastPresented = &v
 	}
+	// 宿主未呈现只说明那一帧；同Doc同Scene更晚的帧已真实完成并呈现，这条非致命记录随之失效。
+	// 冷恢复原因不受影响。
+	if e := r.status.LastError; e != nil && !e.RecoverRequired && e.Stage == "presentation" && e.Identity.DocID == f.identity.DocID && e.Identity.Scene == f.identity.Scene && e.Identity.Token < f.identity.Token {
+		r.status.LastError = nil
+	}
 	for _, id := range f.captures {
 		if c := r.captures[id]; c != nil {
 			v := f.receipt

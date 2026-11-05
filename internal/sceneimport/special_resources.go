@@ -149,7 +149,7 @@ func (i *importer) specialReadMember(name string, b *cliffBudget, readSource fun
 	if !known {
 		prior = b.sourceBase[strings.ToLower(name)]
 	}
-	i.record(name, origin, body)
+	i.recordRead(name, origin, body)
 	actual := i.source(name)
 	if prior.SHA256 != "" && prior != actual {
 		return nil, actual, 0, errSpecialSourceIdentity

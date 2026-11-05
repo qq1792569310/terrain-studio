@@ -83,7 +83,7 @@ func (i *importer) cliffReadUsing(name string, readMember func(string) ([]byte, 
 	}
 	data, e := readMember(name)
 	if e == nil {
-		i.record(name, "map", data)
+		i.recordRead(name, "map", data)
 		return data, nil
 	}
 	if !errors.Is(e, editdoc.ErrMemberNotFound) {
@@ -120,7 +120,7 @@ func (i *importer) cliffReadUsing(name string, readMember func(string) ([]byte, 
 			return nil, &ResourceReadError{Path: name, Source: source, Cause: e}
 		}
 	}
-	i.record(name, source, data)
+	i.recordRead(name, source, data)
 	return data, nil
 }
 
