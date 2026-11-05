@@ -9,6 +9,8 @@
 
 sceneimport只解析选中类型及直接依赖，返回不修改旧体的Prepared候选，保地形／规则准入与未改资源；manifest只追加已准备profile。renderer的`PrepareObjectResources(InitialScene)`在现GPU owner线程事务式追加纹理、模型来源及固定影子，不替换现Scene／对象／token／时钟／flight。宿主只追加寻路规则、FX及播放资源目录，提交失败保原作者与旧资源；不从原WPM反推新贡献，不全图重建。实际来源、测试与保存冷开边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+同Doc暖恢复继承原作者Manifest身份，保恢复后下一次profile追加的CAS连续；资源依然沿现来源一致性与完整恢复检查。准备后的完成Job不含作者／呈现票据，命令重放沿既有新Job标记Replayed的语义，不把Job ID相同作为协议要求。
+
 ## R86au V3仅场景初始化合同
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)定义Host.RequestSceneOnlyRendering() error显式预初始化请求：V3在原关闭defer安装后、container.Run前调用；Host沿现renderConfigMutex，GPU已有效／GPUApplication已有instance时拒绝。instance初始化复制固定sceneOnly，不在运行中切换或存进临时swapchain；未请求默认false、原初始化路径不变，不扩Options或环境模式。

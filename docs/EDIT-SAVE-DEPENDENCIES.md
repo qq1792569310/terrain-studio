@@ -3,6 +3,10 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护编辑／保存合同与已验依赖边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)的case6把结构→材质→尾Height作为一次候选／CRT事务／作者发布与一笔stroke历史，逐叶真实资源资格及私有palette grant在各自前缀检查。最多五实际叶；Water保三段，ramp在内部消费材质、跳外层材质而继续尾Height。任何政策／预算／Native未知失败均整笔不发布，失败ID可重试；合法memo保持旧CAS优先和零新H／CRT／计划。
 
 
+## 编辑R91 类型准备与放置保存边界
+
+`profile.prepare`只准备当前地图定义中选定类型／变体的模型、纹理、活死footprint及固定影子，不修改作者revision、dirty、历史、DOO或WPM；目录存在不授予Editable。候选资源、能力与追加寻路规则在同Doc当前revision一次接纳，失败保旧态。真正Add／Remove仍沿现局部寻路、固定影子、历史与保存链；无寻路正文变化的新增对象只写DOO，实际WPM变化按既有规则进入写集，w3d／w3b定义只读。暖恢复保已准备但尚未摆放的类型及原作者清单身份；保存冷开只按实际摆放准备资源。实际范围与来源见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R75 只读单位目录的地形派生、暖尾与保存
 
 [R75合同](R75-UNIT-ITEM-PREVIEW-PLAN.md)的目录独立于DOO作者Placements，实施与验证状态只见施工表。原units只冷读／Parse一次，typed File／Entries／Cells／来源冻结；显示Handle按全部原ordinal在现槽尾预留，含marker／未Ready条，既不alive也不进free／history／Save。预留不改Revision／dirty／creation／order，后继DOO新增越过该段。报价→workspace hold→Reserve沿冷owner串行，hold到原交接／退出；仅本模块固定Doc成本接入，不扩历史预算审计或重复模型记账。

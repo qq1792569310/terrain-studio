@@ -6,18 +6,26 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：以现有渲染覆盖为基线，推进约定作者数据、局部派生、Undo／Redo、保存及冷开闭环。默认可替换纹理本轮已收口，不继续扩成新渲染专项。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-replaceable-20261105/product-build-r0/build-result.json)实际7cb16743283b7e8e986a3cfd422b5ca310065aab，22,702,080B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-replaceable-20261105/kept-preview-r0.json)PID336560及base保留；后续维护HEAD不替EXE。 |
-| 阶段 | R91三路实现与恢复后Manifest身份连续修复已串合，三新WT已移除；按[R90当前合同](R90-KKWE-EDIT-SCOPE.md#r91当前施工合同2026-11-05)补轻量目录、选型依赖准备、同Scene资源追加及HTTP／MCP接线，待根8父CPU／正式构建与实际保存冷开集中验收。 |
-| 基线提交 | 06ba568；实现0e9b0ab／957bfdb／0a2b7ca及同轮恢复身份修复已串合；此前默认纹理实际7cb1674证据保原来源。阶段调整按用户旁支已确认转告执行，[本批范围](../tmp/r91-object-prepare-20261105/approval-r0.json)及事前实际APms/2输入已冻结；不声称所有渲染问题已解决。 |
-| 允许的未提交改动 | 根维护R90／CONSTRUCTION-PLAN／INTERFACES／RENDER-BEHAVIOR及必要README；子代理已停写，本批产品无待合并。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 轮次 | 完整编辑阶段：编辑R91对象目录与按需暖准备限定收口；继续约定作者属性、局部派生、Undo／Redo、保存及冷开闭环。既有默认纹理已收口，不继续扩成新渲染专项。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建r1](../tmp/r91-object-prepare-20261105/product-build-r1/build-result.json)实际81b10bb262237ead5693ef51163c6320a3f4ab32，22,815,744B／ready／exit0／两来源守卫true。[可见预览](../tmp/r91-object-prepare-20261105/kept-preview-r0.json)PID323024打开新增APms的保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
+| 阶段 | [本轮总汇](../tmp/r91-object-prepare-20261105/verification-summary-r0.json)：8父／15子按完整父分源通过，正式刷刷刷1005类型目录、APms/2暖准备、未摆放先恢复后再准备另一变体、Add／Undo／Redo及两PNG通过；Save1独立642成员审计与同EXE新PID冷开通过。仅本模块限定接纳，完整编辑继续。 |
+| 基线提交 | 06ba568；产品0e9b0ab／957bfdb／0a2b7ca及恢复身份修复37b8231，完整合同／构建81b10bb；三夹具修正至a1be189仅改测试，[来源携带](../tmp/r91-object-prepare-20261105/product-source-carry-r0.json)不重编产品。此前7cb1674证据保原来源，[本批范围](../tmp/r91-object-prepare-20261105/approval-r0.json)与实际输入事前冻结。 |
+| 允许的未提交改动 | 根收口R90／CONSTRUCTION-PLAN／INTERFACES／D-01／D-02及README；三个实施者已停写，本批产品无待合并。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
 | 本批白名单 | R91：internal/sceneimport（目录、选型资源、profile能力）、internal/render（事务式资源追加）、internal/app／observe（命令与读面）、internal/editdoc（仅追加placement寻路规则）及各直接精简测试；根合同与验证工具。子代理仅具体实施，根集中测试／串合／清理，不改FW或libs。 |
-| 下一步 | 三子任务实施后串合，选实际地图未出现的类型，验证暖准备→Add新帧→Undo／Redo→副本保存审计→同EXE新PID冷开。随后推进对象属性、区域／镜头及限定单位／物品落地放置等缺口。 |
+| 下一步 | 核定R92对象Variation／Life／Flags当前输入、死亡footprint与外观消费者，按完整直接依赖实施属性作者链；本图未用类型的目录／按需准备不再重列缺口。随后推进区域／镜头及限定单位／物品落地放置，性能伴随功能。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
-| 最近验证 | [CPU](../tmp/render-replaceable-20261105/cpu-result-r0.json)5父／14子首过；[EEC2DCB6](../tmp/render-replaceable-20261105/visual-model-r0.json)及[刷刷刷](../tmp/render-replaceable-20261105/visual-original-r0.json)实际新帧／两PNG完成且无渲染错误。正常1280×780原机位[10.015s窗口](../tmp/render-replaceable-20261105/normal-fps-r0.json)121次成功Present，12.082FPS，无pprof／收益对比。两新WT、三GoWork及停止会话base已清，当前tmp约63.9MB，见[清理](../tmp/render-replaceable-20261105/cleanup-r0.json)。 |
+| 最近验证 | CPU [首轮](../tmp/r91-object-prepare-20261105/cpu-result-r0.json)五完整父通过，三非法夹具保失败原件；[修正复验](../tmp/r91-object-prepare-20261105/cpu-result-r1.json)三完整父通过。实际[暖态](../tmp/r91-object-prepare-20261105/actual-main-r0.json)／[冷开](../tmp/r91-object-prepare-20261105/actual-cold-r0.json)／[独立保存审计](../tmp/r91-object-prepare-20261105/save-audit-r0.json)通过；正常1280×780[10.022s窗口](../tmp/r91-object-prepare-20261105/normal-fps-r0.json)130次成功Present，12.971FPS，无pprof／收益对比。六新WT、四新GoWork及两停止会话base已清，tmp约64.2MB，见[清理](../tmp/r91-object-prepare-20261105/cleanup-r0.json)。 |
 
-### 本批实施与参考裁定
+### 编辑R91结果与来源
+
+轻量目录保全部可解析基础／自定义定义和变体数量，不按tileset过滤，不预载全目录资源或常驻四张完整表。`profile.prepare`只在worker解析选型直接依赖，owner事务式追加模型／纹理／固定影子、profile寻路、FX与播放目录；保当前Scene、对象、时钟、历史与作者版本。源审修复同Doc恢复清单身份连续，避免恢复后下一次准备CAS失败；范围仍见[R90合同](R90-KKWE-EDIT-SCOPE.md#r91当前施工合同2026-11-05)。
+
+实际刷刷刷原图6146条，HTTP／MCP同目录1005类型。事前选择未用APms/2，暖准备观察0.246s，恢复后另准备APms/1再放置/2；Add／Undo／Redo均有完成新帧，热作者不替换Scene。Save副本独立审计642成员，业务正文仅DOO变化、恰增一条至6147，旧记录／特殊尾／512B前缀保全；生成元数据另列。同EXE新PID冷开不先调用准备即可显示目标，根亲看[暖态PNG](../bin/0.17.52/acceptance/r91-object-prepare/main.png)与[冷开PNG](../bin/0.17.52/acceptance/r91-object-prepare/cold.png)，中心绿色蘑菇正常；不冒所有可选类型／FX的逐项GPU或原机像素。
+
+CPU为8个完整父／15子分源并集，不是最终HEAD一次全跑。首轮三夹具分别缺Native运行根接纳、Add事件及shadow声明，修正后仅复验三失败完整父；原失败保留。首次构建因11月3日旧`r91-product-r0`目录拒覆盖，改用新`edit-object-product-r1`成功，旧槽不清。三夹具修复均不改变81b10bb产品输入，来源按Git diff携带；不跑整仓／race／独立GPU矩阵，也不将一次正常FPS观察写成优化收益。
+
+### 已收口渲染参考裁定
 
 根承担调查、资料裁定、文档及集中测试；最多三个GPT-6.1 Sol／max子代理仅在各自tmp worktree实施已确定的功能／修复。相同参考点沿本表处置，不反复重验。
 
@@ -41,7 +49,7 @@
 
 本批按[整批范围](../tmp/render-replaceable-20261105/approval-r0.json)集中五个完整父：两新TestSceneImportReplaceableTextureDefaults、TestSceneImportFXReplaceableTextureDefaults，以及直接旧TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct、TestR13PureEffectsEmitterTexturesRuntimeSourceAndMeshReplacement、TestR16SceneImportRibbonLayersReplacementMipsAndSourceIdentity。仅sceneimport一包，源内彩色TGA验证真实默认绑定、原覆盖／队色、sampler与own／TEXS／层身份，未知空绑定白替代／诊断／无路径I/O；不以映射镜像或旧归档正文作预期。实际EEC2DCB6与刷刷刷兼容为主，不扩整仓／race／GPU矩阵／保存冷开，原图Save0。
 
-默认纹理实际结果：EEC2DCB6原包256,766,598B、15914摆放／376条profile，加载观察12.631s，全部profile Ready／Editable。DAar slot203从x=5120移至5152后Undo完整恢复，revision及完成新帧递增；所取FootSwitch机位PNG由根查看。刷刷刷加载观察11.353s、6146摆放／296条profile兼容，第二PNG由根查看。新预览336560保持播放及标题FPS；旧122556和313900均精确Stop／Wait后清私有base。本批仅限定通过，不冒全图库或所有新FX默认纹理的独立GPU像素验证。
+默认纹理实际结果：EEC2DCB6原包256,766,598B、15914摆放／376条profile，加载观察12.631s，全部profile Ready／Editable。DAar slot203从x=5120移至5152后Undo完整恢复，revision及完成新帧递增；所取FootSwitch机位PNG由根查看。刷刷刷加载观察11.353s、6146摆放／296条profile兼容，第二PNG由根查看。当时预览336560已在本轮精确Stop／Wait并清私有base，现预览只见顶部；旧122556和313900原停止结果保持。此为限定通过，不冒全图库或所有新FX默认纹理的独立GPU像素验证。
 
 ### 编辑阶段参考与采用边界
 
@@ -136,7 +144,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 | 范围 | 当前边界与实施门 |
 |---|---|
-| 对象目录与作者属性 | 先核定并补齐本图未出现TypeID／Variation的目录、按需资源准备与Add闭环；既有普通DOO增删移旋缩不重做。Variation／Life／Flags等按R90约定与当前源逐项核定，必须连同局部派生、历史、保存冷开实现 |
+| 对象作者属性 | 目录、未用TypeID／Variation的暖准备和Add闭环已按本轮限定验收接入，不再重做。Update的Variation／Life／Flags等按R90约定与当前源逐项核定，必须连同局部派生、历史、保存冷开实现；既有普通DOO增删移旋缩保持 |
 | 区域／镜头与限定单位放置 | 沿R90既定范围核定w3r／w3c作者链、单位／物品落地放置与Units.doo保全writer；单位放置不扩物编属性／库存等编辑。尺寸／边界等跨成员操作后置核定，渲染显示验收不冒这些作者已完成 |
 | 其余地形工具与组合 | R25限定528F30 case6的已冻组合、M热尾及Mode1正常空rules域，执行状态见[唯一状态表](#当前状态)；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |

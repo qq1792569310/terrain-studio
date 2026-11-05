@@ -106,6 +106,7 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 | 环境与显示 | 地图天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光、单位／物品／建筑type0影子；限定范围见[施工表](docs/CONSTRUCTION-PLAN.md#尚未完成的路线) |
 | 性能度量 | [R111](docs/ACCEPTANCE-R111-RENDER-FPS.md)真实成功Present累计／FPS及GUI实时显示已验；正常FPS与Token／pose分列，候选落实情况见[性能对照](docs/CONSTRUCTION-PLAN.md#性能候选与现有实现对照) |
 | 编辑与保存 | 单一队列、CAS／memo／原序历史、特殊尾sticky canonical、真实写集／独立审计和同EXE新PID |
+| 对象选型 | HTTP／MCP全定义类型目录与`profile.prepare`按需暖准备，支持本图未用类型／变体再Add；不预载全目录，不改变准备前作者版本／历史。限定实图保存冷开结果见[当前表](docs/CONSTRUCTION-PLAN.md#当前状态) |
 
 此前category-C特殊作者及直接派生、canonical尾保存等范围保[0.16报告](docs/ACCEPTANCE-0.16.0.md)；R16失败与维修沿新报告保原始记录，不追改[停工交接](docs/HANDOFF-2026-10-26-R16.md)。R16形成时普通CModel父材质只准raw0／1；Game整对象准入扩围已按[R74限定验收](docs/ACCEPTANCE-0.17.48.md)完成，Legacy及其它factory不随之放宽。
 
