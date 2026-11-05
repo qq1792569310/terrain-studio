@@ -332,8 +332,8 @@ func TestR98WaterObjectPaletteColorAndWarmReplay(t *testing.T) {
 	})
 }
 
-// R89g（batch04 §2）：0x6F741330只在bit9与bit10同置时写alpha，按该角深度LUT的alpha调制，不乘全局水色。
-// 全局水色alpha取128，水面网格alpha随之减半，水面影子alpha仍只取LUT；只置WaterAlpha的记录与陆地影子相同。
+// R89g（batch04 §2）：bit9与bit10同置时仅湿角取深度LUT的alpha，干角保1，不乘全局水色。
+// 全局水色alpha取128只影响水面网格；影子湿角仍取LUT，干角保1，单置WaterAlpha仍与陆地影子相同。
 func TestR89gWaterShadowAlphaDepthLUTOnly(t *testing.T) {
 	s, origin, _ := r89WaterScene(t)
 	s.Water.Definitions[0].GlobalRGBA = [4]byte{255, 255, 255, 128}
@@ -348,7 +348,7 @@ func TestR89gWaterShadowAlphaDepthLUTOnly(t *testing.T) {
 		t.Fatal("贴地图目录统计", got)
 	}
 	// 深度LUT：min10、max72、deep64，分段222；A通道10→219、219→250。手算各角alpha（深度＝水皮64−16x）。
-	lut := map[int]float32{1: 156, 2: 94, 3: 32, 4: 10}
+	lut := map[int]uint32{1: 156, 2: 94, 3: 32, 4: 10}
 	surface := map[int]float32{}
 	for _, c := range r.scene.water.chunks {
 		for _, geo := range c.geometry {
@@ -365,13 +365,18 @@ func TestR89gWaterShadowAlphaDepthLUTOnly(t *testing.T) {
 	}
 	for _, v := range water.vertices {
 		at := r89Corner(origin, v)
-		want := lut[at%9] / 255
+		x := at % 9
+		want := float32(1)
+		if x <= 3 {
+			want = float32(lut[x]) / 255
+		}
 		if v.Color[3] != want {
-			t.Fatal("水面影子alpha不是深度LUT的alpha", at, v.Color[3], want)
+			t.Fatal("水面影子湿角未取LUT或干角未保1", at, v.Color[3], want)
 		}
 		// 水面网格同角alpha已乘全局128/255（整数），与影子不同。
-		if a, ok := surface[at]; !ok || a == want {
-			t.Fatal("水面网格alpha应含全局水色", at, a, ok)
+		wantWater := float32(lut[x]*128/255) / 255
+		if a, ok := surface[at]; !ok || a != wantWater {
+			t.Fatal("水面网格alpha应保独立Global128预期", at, a, wantWater, ok)
 		}
 	}
 	only := f.geometry[g.records[3].geometry]

@@ -33,7 +33,7 @@ type GroundImage struct {
 	// AboveWater：角点高取max(地形, 水皮+2)（原0x6F740F10），并改到模型之后的pass4（mode2只画此位）。
 	AboveWater bool
 	// WaterAlpha：原0x6F741330（batch04 §2）只在bit9与bit10同置时写顶点alpha，只写第4字节，
-	// 按该角点深度LUT的alpha调制；单置bit10不起作用。V3同取AboveWater&&WaterAlpha。
+	// 仅实际湿角按深度LUT的alpha调制，干角顶点alpha保1；单置bit10不起作用，图像色另乘。
 	WaterAlpha bool
 }
 
@@ -128,8 +128,8 @@ func groundImageMesh(t *terrainData, state *cliff.State, image GroundImage, cell
 					// 原0x6F740F10：Z=max(角点高, 水皮+2.0)，再加type偏移；不判该角水标志。
 					z = max(z, water[ci].z+2)
 				}
-				if waterAlpha {
-					// 原alpha＝LUT.a×原alpha/255；V3原顶点alpha为1，记录色alpha由push tint另乘。
+				if waterAlpha && water[ci].wet {
+					// 湿角alpha＝LUT.a×原alpha/255；干角保1，记录色alpha由push tint另乘。
 					alpha = water[ci].alpha
 				}
 				position := [3]float32{p.Position[0], z + groundImageLift, p.Position[1]}
@@ -163,7 +163,7 @@ func (r *Renderer) buildGroundImage(t *terrainData, state *cliff.State, record *
 }
 
 // Open时按当前地形一次建全部网格；影子不入checkpoint／保存写集，恢复由冷目录与终态地形重建。
-// R89：须在水系统建好之后调用，水面影子按s.water取水皮与水面alpha。
+// R89：须在水系统建好之后调用，水面影子按s.water取水皮，湿角另取深度LUT的alpha。
 func (r *Renderer) openGroundImages(s *sceneData, input []GroundImage, refs *[]rendering.SceneResourceRef) error {
 	if len(input) == 0 {
 		return nil

@@ -62,18 +62,8 @@ func TestR89WaterShadowMeshAlphaAndPass(t *testing.T) {
 	if g.records[2].geometry.Valid() {
 		t.Fatal("干地上的水面影子不应建网格")
 	}
-	// 水面网格同角点的顶点alpha是真值；水面影子逐角点继承之。
-	waterAlpha := map[int]float32{}
-	for _, c := range r.scene.water.chunks {
-		for _, geo := range c.geometry {
-			if !geo.ref.Valid() {
-				continue
-			}
-			for _, v := range f.geometry[geo.ref].vertices {
-				waterAlpha[r89Corner(origin, v)] = v.Color[3]
-			}
-		}
-	}
+	// 深度48／32／16的湿角独立取LUT字节156／94／32；x4虽有水位但无水标志，顶点alpha保1。
+	waterAlpha := map[int]float32{1: 156.0 / 255, 2: 94.0 / 255, 3: 32.0 / 255, 4: 1}
 	land, water := f.geometry[g.records[0].geometry], f.geometry[g.records[1].geometry]
 	// 图像cell[1,4)…裁后x∈[1,5)、y∈[1,5)：陆地4×4；水面只留任一角湿的x=1..3共12格。
 	if len(land.vertices) != 16*4 || len(water.vertices) != 12*4 {
@@ -93,14 +83,14 @@ func TestR89WaterShadowMeshAlphaAndPass(t *testing.T) {
 		if want := max(0, surface+2) + groundImageLift; v.Position[1] != want {
 			t.Fatal("水面影子顶点高", at, v.Position[1], want)
 		}
-		a, ok := waterAlpha[at]
+		a, ok := waterAlpha[x]
 		if !ok || v.Color[3] != a || v.Color[0] != 1 {
-			t.Fatal("水面影子alpha没有逐角点继承水面alpha", at, v.Color, a, ok)
+			t.Fatal("水面影子湿角LUT／干角1的独立预期", at, v.Color, a, ok)
 		}
 		alphas[a] = true
 	}
 	if len(alphas) != 4 {
-		t.Fatal("测试场应有四档水深alpha", alphas)
+		t.Fatal("测试场应有三档湿角alpha与一档干角1", alphas)
 	}
 	// 帧序：陆地影子在模型／水之前（原pass3），水面影子在模型／水之后（原pass4）。
 	r5Prepare(t, r, s, s.Water.Phase)
@@ -175,8 +165,8 @@ func TestR89WaterShadowMeshAlphaAndPass(t *testing.T) {
 	for _, v := range f.geometry[g.records[1].geometry].vertices {
 		if r89Corner(origin, v) == int(index) {
 			found = true
-			// 地面40高于水皮+2=34，取地面；该角深度为负，水面alpha取深度表首格，仍与水面网格相同。
-			if v.Position[1] != 40+groundImageLift || v.Color[3] != newAlpha[int(index)] || v.Color[3] != 10.0/255 {
+			// 地面40高于水皮32，已是干角，影子alpha保1；水面网格仍沿原深度表首格10/255。
+			if v.Position[1] != 40+groundImageLift || v.Color[3] != 1 || newAlpha[int(index)] != 10.0/255 {
 				t.Fatal("抬地后水面影子高或alpha", v.Position, v.Color, newAlpha[int(index)])
 			}
 		}
@@ -187,7 +177,7 @@ func TestR89WaterShadowMeshAlphaAndPass(t *testing.T) {
 }
 
 // 调度路径：开图时水未建（无水系统，水面影子无网格）；首浅水笔经作者Apply激活水、维护发布后，
-// 水面影子按候选水面视图建出，逐角点高与alpha同实际水面网格。
+// 水面影子按候选水面视图建出；高度沿水皮，只有湿角取深度alpha，干角保1。
 func TestR89WaterShadowScheduledFirstWater(t *testing.T) {
 	d, s, _ := R14TestFixture(t)
 	shadow := AssetKey{0x89, 2}
@@ -223,7 +213,7 @@ func TestR89WaterShadowScheduledFirstWater(t *testing.T) {
 			}
 		}
 	}
-	checked, raised := 0, 0
+	checked, raised, wetCount, dryCount := 0, 0, 0, 0
 	for _, v := range f.geometry[g.records[1].geometry].vertices {
 		at := corner(v)
 		p, err := r.scene.terrain.state.Point(cliff.PointID(at))
@@ -231,7 +221,15 @@ func TestR89WaterShadowScheduledFirstWater(t *testing.T) {
 			t.Fatal(err)
 		}
 		w, ok := surface[at]
-		if !ok || v.Position[1] != max(p.Position[2], w[0]+2)+groundImageLift || v.Color[3] != w[1] {
+		// 由已接纳作者水标志和地面／水皮高低判湿，不从影子自身颜色生成预期。
+		wantAlpha := float32(1)
+		if r.scene.terrain.source.Points[at][4]&0x40 != 0 && w[0] > p.Position[2] {
+			wantAlpha = w[1]
+			wetCount++
+		} else {
+			dryCount++
+		}
+		if !ok || v.Position[1] != max(p.Position[2], w[0]+2)+groundImageLift || v.Color[3] != wantAlpha {
 			t.Fatal("调度水面影子顶点", at, v.Position, v.Color, w, ok, p.Position[2])
 		}
 		checked++
@@ -240,10 +238,10 @@ func TestR89WaterShadowScheduledFirstWater(t *testing.T) {
 		}
 	}
 	// 浅水笔把层降一级：湖底低于水皮，至少部分角点由水皮抬起。
-	if checked == 0 || raised == 0 {
-		t.Fatal("调度水面影子无顶点或无一角被水皮抬起", checked, raised)
+	if checked == 0 || raised == 0 || wetCount == 0 || dryCount == 0 {
+		t.Fatal("调度水面影子缺顶点／抬升／湿角／干角", checked, raised, wetCount, dryCount)
 	}
-	t.Logf("调度水面影子顶点%d，水皮抬起%d", checked, raised)
+	t.Logf("调度水面影子顶点%d，水皮抬起%d，湿角%d，干角%d", checked, raised, wetCount, dryCount)
 }
 
 // 无水系统：水面影子不建网格、不报错；陆地影子照常。
