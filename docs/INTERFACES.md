@@ -18,7 +18,7 @@
 - 语义等同笔刷一次stamp：每个pass冻结整轮输入后统一写回，再对矩形覆盖的块做与笔刷相同的坡度、层高与水限松弛，只写高度低14位。逐点门与笔刷高度准入相同，不放行的点冻结为原值后整笔重算，不整笔拒绝，回执`Job.TerrainGlobal{Op,Rect,Passes,Selected,Changed,Skipped}`。
 - 一条命令一条历史，历史来源同高度笔刷；装饰物Z跟随并入同一历史；不主动刷新地形寻路。超出历史或地形工作区预算时提交前拒绝，错误写明作用点数与净变化点数，提示用Rect分块。调度表面上terrain.global正向及其Undo／Redo的作者候选按每改点1024B报价（笔刷与普通Edit仍8KiB），刷刷刷257²整图（约6.6万点）一次完成。
 - 维护（所有地形维护）先付寻路页COW、逐块键与调用的最坏值；逐格寻路记录由consumePathing每块按实际持有核同一1/4 Doc信用，不按全部脏块格数预扣。
-- 刷刷刷原wpm与V3重派生差11712格，全部在可玩区上沿地形行248–250：w3i上沿补边为8，原wpm按补边5生成（推测改过可玩区未重生成wpm）。现行保存按重派生写整块wpm，这条带被改写，整图工具Undo后Dirty=true；按格增量写（只写派生相对打开时变化的格）实施中。
+- 刷刷刷原wpm与V3重派生差11712格，全部在可玩区上沿地形行248–250：w3i上沿补边为8，原wpm按补边5生成（推测改过可玩区未重生成wpm）。保存wpm按格增量写：打开时记每格派生基线与原字节，保存只写派生相对基线变化的格，其余格保原字节，旧带不编辑就不改，整图工具Undo后Dirty=false；尺寸／可玩区变化与原wpm缺失或无效时整份重派生。
 - 同批修正：调度表面的历史回放只置脏位、块重建与寻路留给维护，作者工作区预估不再按块计COW，整图净变化可Undo／Redo。
 
 ## R98 地面／崖表增换删合同
@@ -55,6 +55,16 @@
 - 起点：W3I玩家起点或Units.doo `sloc`落到新可玩区外时提交前拒绝，报错写来源、玩家号（WE从1编号）、坐标与新可玩区；通过时三处坐标不变。
 
 保存只写实际变化的成员加wpm。未做：脚本里按坐标`CreateUnit`的预放单位不随缩图删除改写，小地图与预览图不重生成，特殊装饰物只按原点格过滤，扩出的地面变体沿用边缘角点（不随机）。
+
+## 编辑R100 显式影子烘焙合同
+
+`shadow.bake`只带DocID与ExpectedRevision，HTTP与MCP `v3_command`同一解码和队列，按当前地形与全部DOO重算整张war3map.shd（每格4×4，值0x00／0xFF）。
+
+- 一条命令一条历史，Undo恢复烘焙前SHD，文档Dirty；结果与当前SHD逐字节相同为Noop、不进历史。普通地形与装饰物编辑不自动烘焙，SHD保持上次烘焙或原包的值。
+- 回执`Job.ShadowBake{Width,Height,Casters,Skipped,Shadowed,Terrain,Doodad,Changed}`：Terrain为地形自遮挡像素，Doodad为仅被装饰物遮挡的像素，两者之和为Shadowed；模型未就绪的dshd类型计入Skipped。`ChangeSet.Shadow`给像素净变化（行主序Index、Before、After），超过256项按既有规则截断。
+- 算法（V3政策）：光自西南（方位225°）、仰角正切0.58；地形按角点双线性可视高度做对角地平线扫描；dshd装饰物（profile.ModelShadow）取所选模型bind pose全部三角，按RuntimeAngle与缩放摆放，沿光向剪切投到地面后光栅化，与地形结果取并。destructible固定bshd不属本域，仍由渲染端独立叠加。
+- 保存只在当前SHD与原包成员不同时写war3map.shd；map.resize／map.bounds平移当前SHD。渲染端只翻SavedSHD位并局部重算强度、接缝平均与chunk贴图，Recover与checkpoint回放同链。
+- 与WE所存SHD逐字节一致约97%；原图SHD全零（WE未计算）的图烘焙后会明显变暗。
 
 ## R95 普通DOO地面Z合同
 

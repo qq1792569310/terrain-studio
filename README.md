@@ -8,7 +8,7 @@
 
 | 范围 | 内容与限制 |
 |---|---|
-| 地形作者 | raise／lower／plateau／smooth／noise 五种高度笔刷（含 135 水／邻水约束）、raw `edit.Height`、地面纹理与变体（表外ID自动追加）、`terrain.palette` 地面／崖表增换删、干陆荒芜置清、普通 cliff 五算子与完整水尾、deep／shallow（含坡道、岸、水、崖边格）、native／composite 坡道、Nothing／Unnothing 边界、组合笔刷；荒芜格可改高度；`terrain.global` 整图或矩形 smooth／randomize／offset |
+| 地形作者 | raise／lower／plateau／smooth／noise 五种高度笔刷（含 135 水／邻水约束）、raw `edit.Height`、地面纹理与变体（表外ID自动追加）、`terrain.palette` 地面／崖表增换删、干陆荒芜置清、普通 cliff 五算子与完整水尾、deep／shallow（含坡道、岸、水、崖边格）、native／composite 坡道、Nothing／Unnothing 边界、组合笔刷；荒芜格可改高度；`terrain.global` 整图或矩形 smooth／randomize／offset；`shadow.bake` 按当前地形与装饰物显式重算 war3map.shd |
 | 特殊地形 | category-C 有序 Place／Remove／Reset、显式 TargetTypeID、层清退与 canonical 特殊尾保存 |
 | 装饰物／可破坏物 | 全定义类型目录与 `profile.prepare` 按需暖准备，Add／Remove／Update（位置、角度、缩放、Variation、Flags 低三位），Life 只保全；非固定 Z 条目随地形编辑贴地、Add／Update 的 Z 由地面派生（固定 Z 位保持作者 Z），新放置默认 Flags 2 |
 | 区域与地图镜头 | W3R／W3C 增改删、分页读面、历史与保存；区域天气同步到已开启的地图天气预览 |
@@ -20,7 +20,7 @@
 | 编辑与保存 | HTTP／MCP 单一队列、CAS／memo、一手势一条历史、Undo／Redo、recover 暖恢复；保存只写真实变化成员，未改成员与 512B 前缀保全，同 EXE 新进程冷开 |
 | 性能度量 | 真实成功 Present 累计／FPS 与 GUI 实时显示；正常 FPS 与 Token／pose 分列，候选落实情况见[性能对照](docs/CONSTRUCTION-PLAN.md#性能候选与现有实现对照) |
 
-剩余缺口（影子烘焙、全图水位、桥面承载等）见[施工计划未完成路线](docs/CONSTRUCTION-PLAN.md#尚未完成的路线)和 [R90 编辑范围](docs/R90-KKWE-EDIT-SCOPE.md)。
+剩余缺口（全图水位、桥面承载等）见[施工计划未完成路线](docs/CONSTRUCTION-PLAN.md#尚未完成的路线)和 [R90 编辑范围](docs/R90-KKWE-EDIT-SCOPE.md)。
 
 ## 使用与构建
 

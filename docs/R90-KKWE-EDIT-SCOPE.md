@@ -37,7 +37,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | 面 | 现状 | 位置 |
 |---|---|---|
-| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、map.resize、map.bounds、profile.prepare、undo、redo、save、recover、brush.begin／stamp／end、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
+| 命令 | POST `/v1/commands`返回202，Job经queued→running→author_committed→completed；CAS用ExpectedRevision，CommandID幂等。Action为open、edit、special.edit、region.edit、camera.edit、unit.edit、terrain.palette、terrain.global、shadow.bake、map.resize、map.bounds、profile.prepare、undo、redo、save、recover、brush.begin／stamp／end、playback、terrain.view、weather | observe/routes.go:76-97、294；app/controller.go:174 |
 | 非作者命令 | playback、terrain.view、weather单独排队，不改作者Revision，不进保存写集；weather不写W3I | app/controller.go:321-332；[EDIT-SAVE-DEPENDENCIES.md:42](EDIT-SAVE-DEPENDENCIES.md) |
 | 笔刷 | raise、lower、plateau、noise、smooth、texture、blight、cliff、ramp、deep、shallow、composite；Size 1..8，circle／square；一个Begin…End手势记一条外层历史 | editdoc/types.go:159-172；observe/brush.go:68-94；editdoc/brush.go:66-227、571 |
 | 对象编辑 | `Edit{Add,Remove,Update,Height}`；Update有Handle、Position（[x,y]或[x,y,z]，Z按R95）、Angle、Scale、SetAngle及可选Variation、Flags；单位、区域、地图镜头另走`unit.edit`、`region.edit`、`camera.edit` | editdoc/types.go:84-89、116-123；editdoc/placement.go:159-228 |
@@ -45,7 +45,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | 读面 | `/v1/state`、profiles、placements、units、regions、cameras、object-catalog、terrain、pathing、terrain-choices、jobs、captures／png；MCP有对应工具，另有`v3_cliff_choices` | [PROTOCOL-AND-EVIDENCE.md:84-97](PROTOCOL-AND-EVIDENCE.md)；observe/mcp.go:472-479 |
 | 上限 | Add／Remove／Update各128，HeightEdits 64，HeightPoints 4096，PathingCells 4096，PageSize 256 | observe/types.go:29-31；observe/routes.go:323-336 |
 | 能力门 | 每格拒绝原因：坡道、水、崖层边界；有固定bshd的destructible锁其接收矩形，投影未知时锁全图；对象须为Editable profile且Life≠0。统计只写冷日志，没有HTTP汇总 | sceneimport/capabilities.go:213-251、254-280、486-503；app/controller.go:1402-1403 |
-| 保存写集 | 按净变化写war3map.w3e（palette或点变化）、war3map.doo（对象或special变化；原包没有时可新建）、war3map.wpm（pathing被触及）、war3mapUnits.doo、war3map.w3r、war3map.w3c，尺寸／可玩区变化另写war3map.w3i、war3map.shd；其余成员和512B前缀保持原字节；实际写集由SaveReceipt.WrittenMembers报告 | editdoc/save.go:39-124、67-99；editdoc/types.go:391-398 |
+| 保存写集 | 按净变化写war3map.w3e（palette或点变化）、war3map.doo（对象或special变化；原包没有时可新建）、war3map.wpm（pathing被触及）、war3mapUnits.doo、war3map.w3r、war3map.w3c，尺寸／可玩区变化另写war3map.w3i、war3map.shd及脚本的SetCameraBounds，显式影子烘焙写war3map.shd，移动起点写war3map.w3i与脚本的DefineStartLocation；其余成员和512B前缀保持原字节；实际写集由SaveReceipt.WrittenMembers报告 | editdoc/save.go:39-124、67-99；editdoc/types.go:391-398 |
 | 打开 | Document读w3e／doo及w3r／w3c／Units.doo静态表，W3I供尺寸重排；MPQ层能扩哈希表新增成员（`SetMaxFileCount`） | editdoc/document.go:203-260；mpq/archive.go:36-44 |
 
 ## 2. 编辑操作清单
@@ -93,10 +93,10 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 |---|---|---|---|---|---|
 | E21 | 区域增删改 | 核`sub_5AAC60`：`Storm_401(336)`建region对象，名字`"%s %03d"`，rect来自两个世界点，不建20B action（S3:218、351）；writer `sub_62ACF0`→`sub_62AD10`为保存第15步（S1:156、219）`[实证]`；字段与默认值未确认（Q07） | 已实现（R93）：`region.edit`增删改、`GET /v1/regions`／MCP `v3_regions`；经典W3R 5／7编解码与尾正文保全，区域天气由当前作者区域导出；合同见[INTERFACES](INTERFACES.md#编辑r93-区域与地图镜头合同) | war3map.w3r | KKWE视口是否画区域框未确认（Q07）；V3政策，待原生证：不画 |
 | E22 | 镜头增删改 | writer `sub_5AEBB0`直接`fopen "wb"`，为保存第16步（S1:157、220）`[实证]`；创建入口与字段未确认（Q08） | 已实现（R93）：`camera.edit`增删改、`GET /v1/cameras`／MCP `v3_cameras`，经典W3C v0；`/v1/camera`仍是视口相机（[PROTOCOL-AND-EVIDENCE.md:91](PROTOCOL-AND-EVIDENCE.md)） | war3map.w3c | 不画镜头gizmo（V3政策，待原生证）；可选“视口跳到该镜头” |
-| E23 | 地图尺寸与初始参数（W3I） | writer `sub_4E1200`→`sub_4DFDB0`，版本25（TFT）／18（RoC）由a3选；8个float镜头边界在`info+1060`（S4:204-217）`[实证]`；改尺寸时各成员的重排规则未确认（Q11） | 已实现（R99，2026-11-05）：`map.resize`四边扩缩与`map.bounds`可玩区，整场景冷重建、新DocID、清空历史；w3e／w3i／doo／Units.doo／w3r／w3c／shd／wpm按规则重排，合同见[INTERFACES](INTERFACES.md#r99-地图尺寸与可玩区合同)；war3map.j的SetCameraBounds与W3I玩家起点不改写 | 改尺寸牵连w3e、doo、Units.doo、w3r、wpm、shd、w3i、小地图 | 整场景冷重建 |
+| E23 | 地图尺寸与初始参数（W3I） | writer `sub_4E1200`→`sub_4DFDB0`，版本25（TFT）／18（RoC）由a3选；8个float镜头边界在`info+1060`（S4:204-217）`[实证]`；改尺寸时各成员的重排规则未确认（Q11） | 已实现（R99，2026-11-05）：`map.resize`四边扩缩与`map.bounds`可玩区，整场景冷重建、新DocID、清空历史；w3e／w3i／doo／Units.doo／w3r／w3c／shd／wpm按规则重排，合同见[INTERFACES](INTERFACES.md#r99-地图尺寸与可玩区合同)；war3map.j的SetCameraBounds随新镜头边界改写，起点会落到新可玩区外时提交前拒绝 | 改尺寸牵连w3e、doo、Units.doo、w3r、wpm、shd、w3i、小地图 | 整场景冷重建 |
 | E24 | 全图工具（Randomize、全图Smooth N次） | `sub_5A4F10`多次调`sub_5A54D0(…,4,…)`后`sub_56D880(0x8000)`给全部chunk置位，不靠delta回滚（S3:349、T1:284、429）`[实证]`；菜单参数与撤销未确认（Q10） | 已实现（R97，2026-11-05）：`terrain.global`整图或矩形smooth／randomize／offset，一条命令一条历史，与同域方形笔刷一次stamp逐点相同；合同见[INTERFACES](INTERFACES.md#r97-全图矩形高度工具合同)；刷刷刷257²整图smooth／randomize／offset实图通过 | w3e | 全图几何及派生 |
 | E25 | 地面／崖palette替换、删除 | 写侧palette来自`CTerrain+240/+244`（S1:182）；替换／删除入口和点重映射没有调研，未确认（Q09） | 已合入（edit-tileset）：`terrain.palette`的Ground／Cliff各有add、replace、remove，remove把引用改指Replacement、高位下标前移；LostTemple实图地面与崖表的add、replace、remove（崖型1→0约2.5万点重映射）、表外纹理自动追加、逐步Undo／Redo、recover、保存冷开通过；合同见[INTERFACES](INTERFACES.md#r98-地面崖表增换删合同) | w3e整表 | 引用被换索引的所有chunk材质 |
-| E26 | 影子烘焙（war3map.shd） | .shd无头，值只有0x00／0xFF，源`CTerrain+0x240`（S4:191-202），每次保存都写（S1:213）；count来源与计算时机未确认（S4 U4:404、Q12） | 缺失：读侧保留原SHD（sceneimport/resources.go:418-424）；dshd只在显式GenerateShadows时bake，不自动（[EDIT-SAVE-DEPENDENCIES.md:234](EDIT-SAVE-DEPENDENCIES.md)） | war3map.shd | ShadeReceiver |
+| E26 | 影子烘焙（war3map.shd） | .shd无头，值只有0x00／0xFF，源`CTerrain+0x240`（S4:191-202），每次保存都写（S1:213）；count来源与计算时机未确认（S4 U4:404、Q12） | 已实现（编辑R100，2026-11-06）：`shadow.bake`按当前地形与全部dshd装饰物重算整张SHD，一条命令一条历史，普通编辑不自动烘焙；与WE所存SHD逐字节一致约97%，合同见[INTERFACES](INTERFACES.md#编辑r100-显式影子烘焙合同) | war3map.shd | ShadeReceiver |
 | E27 | 小地图预览 | 保存第11步写Map.tga／blp及.mmp（S1:161-162、215）；算法未确认（Q12） | 不做：保留原字节 | — | — |
 | E28 | 撤销粒度 | 一次拖动＝N+2个24B group，每group一个20B action（水位3个）；没有事务和回滚（S3:25、31、183；M0:48） | V3政策：一个Begin…End手势记一条历史，失败整笔不提交（editdoc/brush.go:66-227、571；editdoc/edit.go:351-352）；不按KKWE粒度对齐（[EDIT-SAVE-DEPENDENCIES.md:201](EDIT-SAVE-DEPENDENCIES.md)） | — | — |
 
@@ -110,7 +110,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | DOO行序 | 删除用swap-with-last，存盘序即新数组序（S1:185） | 保持创建序（editdoc/placement.go:246-255） | 条目集合一致、行序不同；KKWE重存是否改尾部int32（rec+344）编号未确认（Q14） |
 | DOO flags字节 | 写盘时现算3位（S4:102） | 保留原字节；新条目省略Flags时默认2（R95） | KKWE新放默认未确认（Q02） |
 | DOO Z | `(flags&4)==0`时读侧用地高覆盖（S4c:114） | R95：地形作者变化与Add／Update时普通条目取地面Z并写回；冷开读文件Z | 编辑过的条目一致；未编辑条目的文件Z与地高之差在KKWE重开时被覆盖 |
-| SHD／小地图 | 每次保存都写（S1:213-215）；SHD是保存时重算还是只写上次“计算阴影”的结果未确认（Q12） | 保留原字节 | V3改地形后SHD与小地图可能过期；KKWE再存时的结果见Q12 |
+| SHD／小地图 | 每次保存都写（S1:213-215）；SHD是保存时重算还是只写上次“计算阴影”的结果未确认（Q12） | SHD：显式`shadow.bake`后写重算结果，否则保留原字节；小地图保留原字节 | 不烘焙时V3改地形后SHD可能过期，小地图总会过期；KKWE再存时的结果见Q12 |
 
 ## 4. 差距矩阵
 
@@ -128,7 +128,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | G08 | 全图工具与全图水位 | M | 全图预算 | 缺：参数、撤销、水位入口（Q10） | R97高度工具已完成（2026-11-05）；全图水位仍缺 |
 | G09 | 地面／崖palette替换、删除 | M | 全部引用chunk的材质重绑 | 缺：KKWE入口与点重映射未证（Q09），V3按下标前移实施 | R98已完成（2026-11-06） |
 | G10 | W3I镜头边界、地图尺寸 | L | 整场景冷重建；E09的0x4000写者 | 部分：w3i布局已证（S4:204-217），重排规则缺（Q11、Q13） | R99已完成（2026-11-05） |
-| G11 | 显式影子烘焙（SHD） | M | dshd caster资格（[EDIT-SAVE-DEPENDENCIES.md:234](EDIT-SAVE-DEPENDENCIES.md)） | 部分：格式已证（S4:191-202），算法与count缺（Q12） | R100 |
+| G11 | 显式影子烘焙（SHD） | M | dshd caster资格（[EDIT-SAVE-DEPENDENCIES.md:266](EDIT-SAVE-DEPENDENCIES.md)） | 已实现（编辑R100）：格式已证（S4:191-202）；算法为V3政策（西南光、地形地平线扫描加dshd三角投影），与WE所存SHD逐字节一致约97%；count与KKWE计算时机未证（Q12） | R100 |
 | G12 | KKWE读回V3保存图的修正 | 未知 | Q01实测 | 缺 | R101（条件轮） |
 | G13 | 小地图重生成 | M | 渲染下采样 | 缺（Q12） | 本阶段不排（§7） |
 | G14 | pathing笔刷 | — | — | KKWE没有该核（S3:212-219） | 不做（§7） |
