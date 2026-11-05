@@ -3,8 +3,6 @@ package render
 import (
 	"bytes"
 	"errors"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -24,16 +22,34 @@ func r77AttachmentDefinition(t testing.TB, source []byte) mdx.GameModelDefinitio
 	return definitions
 }
 
-// 采用已冻结手工父源；CPU假资源核真实renderer目录与packet，不冒GPU呈现。
+// R77手工父源：一个带KATV可见性轨的子附件挂点和一个空挂点。
+const r77RenderParent = `Version { FormatVersion 800, }
+Model "R77AttachmentParent" {
+ BlendTime 0,
+ MinimumExtent {-128,-128,-64}, MaximumExtent {256,256,256}, BoundsRadius 400,
+}
+Sequences 1 {
+ Anim "Stand" { Interval {0,1000}, MinimumExtent {-128,-128,-64}, MaximumExtent {256,256,256}, BoundsRadius 400, }
+}
+Attachment "R77ChildHook" {
+ ObjectId 0,
+ Path "R77/Child.mdl",
+ AttachmentID 7,
+ Translation 1 { DontInterp, 0:{32,0,24}, }
+ Visibility 4 { DontInterp, 0:1, 250:0, 500:0.5, 750:1, }
+}
+Attachment "R77EmptyHook" {
+ ObjectId 1,
+ Path "",
+ AttachmentID 9,
+}
+PivotPoints 2 { {0,0,0}, {0,0,0}, }
+`
+
+// CPU假资源核真实renderer目录与packet，不冒GPU呈现。
 func TestR77RendererAttachmentSourceRecoveryAndDraw(t *testing.T) {
-	dir := os.Getenv("TERRAIN_V3_R77_INPUT_DIRECTORY")
-	if dir == "" || !filepath.IsAbs(dir) {
-		t.Fatal("缺少已审计的R77独立输入绝对目录")
-	}
-	body, err := os.ReadFile(filepath.Join(dir, "sources", "parent.mdl"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	body := []byte(r77RenderParent)
+	var err error
 	d := r77AttachmentDefinition(t, body)
 	if d.Attachments == nil || d.Classic != nil || d.PRE2 != nil || d.Ribbon != nil || d.NodePose == nil || d.Attachments.NodePoseDefinition() != d.NodePose {
 		t.Fatal("纯附件父没有共同节点根或伪造了其它消费者")

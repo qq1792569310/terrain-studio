@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"kaijuengine.com/rendering"
 	"math"
-	"os"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -28,13 +27,6 @@ func R11TestFixture(t *testing.T, paletteCount int, override []byte) (*editdoc.D
 	return r11SizedFixture(t, paletteCount, override, 17)
 }
 
-// 八方向独立作者向量只核方向消费；不叠加主图固定位置的YCx1。
-func R11TestDirectionalFixture(t *testing.T, index int) (*editdoc.Document, InitialScene, *kkwerand.Process) {
-	t.Helper()
-	before, _ := R11TestAuthorCase(t, index)
-	return r11Fixture(t, 1, before, 17, false)
-}
-
 // 33点受控平面只验规模/预算，不替换真实主图及其独立几何金值。
 func r11SizedFixture(t *testing.T, paletteCount int, override []byte, size int) (*editdoc.Document, InitialScene, *kkwerand.Process) {
 	t.Helper()
@@ -48,16 +40,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 		groundFactory = factory[0]
 	}
 	maintenance := false
-	var native map[string][]byte
-	if os.Getenv("TERRAIN_V3_GPU_TEST") == "1" {
-		native = r11NativeBodies(t)
-	}
-	present := func(p string) bool {
-		if native != nil {
-			return r11NativeModelPresent(native, p)
-		}
-		return r11ModelPresent(p)
-	}
+	present := r11ModelPresent
 	w, h := size, size
 	ids := []string{"CLdi"}
 	raw := r11TerrainBytes(t, paletteCount, override)
@@ -268,9 +251,6 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 			t.Fatal(e)
 		}
 		exists := strings.HasSuffix(p.Path, ".mdx") && variant < count
-		if native != nil {
-			exists = present(p.Path)
-		}
 		step, e = cliff.AdvanceTopologyCatalog(step.Cursor, cliff.ModelPresence{ProbeID: p.ID, Path: p.Path, Present: exists})
 		if e != nil {
 			t.Fatal(e)

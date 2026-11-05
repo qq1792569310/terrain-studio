@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"testing"
 
-	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -86,31 +85,6 @@ func r34ScalarFrame(r *Renderer, inputs r34ScalarInputs, global uint32) ModelFra
 }
 func r34ScalarBindingFor(a ModelAsset, result *mdx.ClassicScalarResult) r34ScalarBinding {
 	return r34ScalarBinding{asset: a.Key, source: a.SourceKey, result: result, time: result.Info().Time}
-}
-
-// 独立外包GPU沿已有packet旁录核全部GEOS，包括因零alpha未产生run的源。
-type R34ScalarPacketFact struct {
-	Sources []R30VersionFact
-	Geosets []R31AppearanceFact
-}
-
-func R34TestInspectScalarPacket(r *Renderer, p rendering.SceneFramePacket) (R34ScalarPacketFact, error) {
-	sources, err := R30TestVersionFacts(r, p)
-	if err != nil {
-		return R34ScalarPacketFact{}, err
-	}
-	if r.modelFrame == nil {
-		return R34ScalarPacketFact{}, ErrConflict
-	}
-	out := R34ScalarPacketFact{Sources: sources}
-	for _, g := range r.modelFrame.geos {
-		if len(g.layers) != 1 {
-			return out, ErrConflict
-		}
-		layer := g.layers[0]
-		out.Geosets = append(out.Geosets, R31AppearanceFact{Object: g.object.object.ID, Definition: g.source.asset.Definition.Info().Key, RawAlphaBits: math.Float32bits(g.state.RawAlpha), PackedBGRA: g.state.PackedBGRA, LayerVisibility: layer.visibility, Packed: layer.draw.packed, Blend: layer.draw.descriptor[5], Unshaded: layer.draw.source.Shading & 1})
-	}
-	return out, nil
 }
 
 func TestR34GameScalarFrameConsumersAndRecovery(t *testing.T) {

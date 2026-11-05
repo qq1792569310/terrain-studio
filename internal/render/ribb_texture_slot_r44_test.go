@@ -1,7 +1,6 @@
 package render
 
 import (
-	"bytes"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -40,14 +39,6 @@ func R44TestTexture(rgba []byte) TextureAsset {
 	a.Levels[0].Width, a.Levels[0].Height = 4, 4
 	a.Levels[0].Pixels = append([]byte(nil), rgba...)
 	return a
-}
-func R44TestTextureSampler(t testing.TB, a TextureAsset) rendering.TextureSamplerOptions {
-	t.Helper()
-	levels, options, err := modelTextureOptions(a)
-	if err != nil || len(levels) != 1 || levels[0].Width != 4 || levels[0].Height != 4 || !bytes.Equal(levels[0].Pixels, a.Levels[0].Pixels) {
-		t.Fatal("R44实际纹理采样输入不同", err)
-	}
-	return options
 }
 func R44TestNewRuntime(t testing.TB, doc string, assets []ModelAsset, objects []R44TextureSlotObject) *R42VisibilityRuntime {
 	t.Helper()
