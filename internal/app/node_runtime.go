@@ -63,27 +63,42 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
 func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera) (map[render.ObjectID]scalarObjectState, error) {
-	states := make(map[render.ObjectID]scalarObjectState, len(d.scalarObjects))
-	for id, before := range d.scalarObjects {
+	// 各实例只读共享目录、只写自己的槽；目录map在串行合并时建立。
+	ids := make([]render.ObjectID, 0, len(d.scalarObjects))
+	for id := range d.scalarObjects {
+		ids = append(ids, id)
+	}
+	out := make([]scalarObjectState, len(ids))
+	err := parallelFrameRange(len(ids), func(i int) error {
+		id := ids[i]
+		before := d.scalarObjects[id]
 		asset := d.assets[before.asset]
 		definition := gameNodeDefinition(asset)
 		if definition != nil && asset.Ribbon == nil {
 			anchor, ok := clock.objects[id]
 			if !ok || anchor.asset != before.asset {
-				return nil, errors.New("普通节点目录与同代播放来源不符")
+				return errors.New("普通节点目录与同代播放来源不符")
 			}
 			modelTime, err := times.ResolveClassicTime(id, before.asset.key)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			preF := before.nodeF && before.anchor == anchor && before.globalRevision == clock.ribbonGlobalRevision
 			before.nodeState, before.nodeResult, err = prepareNodePose(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: asset.NodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
 			if err != nil {
-				return nil, err
+				return err
 			}
 			before.nodeF = true
 		}
-		states[id] = before
+		out[i] = before
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	states := make(map[render.ObjectID]scalarObjectState, len(ids))
+	for i, id := range ids {
+		states[id] = out[i]
 	}
 	return states, nil
 }
