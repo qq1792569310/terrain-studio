@@ -1,0 +1,17 @@
+{
+  "weatherSlkText": "ID;PWXL;N;E\nC;X1;Y1;K\"effectid\"\nC;X2;Y1;K\"height\"\nC;X3;Y1;K\"angx\"\nC;X4;Y1;K\"angy\"\nC;X5;Y1;K\"emrate\"\nC;X6;Y1;K\"lifespan\"\nC;X7;Y1;K\"veloc\"\nC;X8;Y1;K\"accel\"\nC;X9;Y1;K\"var\"\nC;X10;Y1;K\"particles\"\nC;X11;Y1;K\"texr\"\nC;X12;Y1;K\"head\"\nC;X13;Y1;K\"tail\"\nC;X14;Y1;K\"taillen\"\nC;X15;Y1;K\"lati\"\nC;X16;Y1;K\"long\"\nC;X17;Y1;K\"midtime\"\nC;X18;Y1;K\"texdir\"\nC;X19;Y1;K\"ambientsound\"\nC;X20;Y1;K\"alphamode\"\nC;X21;Y1;K\"usefog\"\nC;X22;Y1;K\"texc\"\nC;X23;Y1;K\"texfile\"\nC;X24;Y1;K\"redstart\"\nC;X25;Y1;K\"greenstart\"\nC;X26;Y1;K\"bluestart\"\nC;X27;Y1;K\"alphastart\"\nC;X28;Y1;K\"scalestart\"\nC;X29;Y1;K\"huvstart\"\nC;X30;Y1;K\"tuvstart\"\nC;X31;Y1;K\"redmid\"\nC;X32;Y1;K\"greenmid\"\nC;X33;Y1;K\"bluemid\"\nC;X34;Y1;K\"alphamid\"\nC;X35;Y1;K\"scalemid\"\nC;X36;Y1;K\"huvmid\"\nC;X37;Y1;K\"tuvmid\"\nC;X38;Y1;K\"redend\"\nC;X39;Y1;K\"greenend\"\nC;X40;Y1;K\"blueend\"\nC;X41;Y1;K\"alphaend\"\nC;X42;Y1;K\"scaleend\"\nC;X43;Y1;K\"huvend\"\nC;X44;Y1;K\"tuvend\"\nC;X1;Y2;K\"RA71\"\nC;X2;Y2;K256\nC;X3;Y2;K0\nC;X4;Y2;K0\nC;X5;Y2;K8\nC;X6;Y2;K4\nC;X7;Y2;K-128\nC;X8;Y2;K0\nC;X9;Y2;K0\nC;X10;Y2;K1\nC;X11;Y2;K1\nC;X12;Y2;K1\nC;X13;Y2;K1\nC;X14;Y2;K0.5\nC;X15;Y2;K0\nC;X16;Y2;K0\nC;X17;Y2;K0.5\nC;X18;Y2;K\"Textures\"\nC;X19;Y2;K\"\"\nC;X20;Y2;K1\nC;X21;Y2;K1\nC;X22;Y2;K1\nC;X23;Y2;K\"R71Rain.tga\"\nC;X24;Y2;K255\nC;X25;Y2;K0\nC;X26;Y2;K0\nC;X27;Y2;K128\nC;X28;Y2;K16\nC;X29;Y2;K0\nC;X30;Y2;K0\nC;X31;Y2;K255\nC;X32;Y2;K0\nC;X33;Y2;K0\nC;X34;Y2;K128\nC;X35;Y2;K16\nC;X36;Y2;K0\nC;X37;Y2;K0\nC;X38;Y2;K255\nC;X39;Y2;K0\nC;X40;Y2;K0\nC;X41;Y2;K128\nC;X42;Y2;K16\nC;X43;Y2;K0\nC;X44;Y2;K0\nC;X1;Y3;K\"SN71\"\nC;X2;Y3;K256\nC;X3;Y3;K0\nC;X4;Y3;K0\nC;X5;Y3;K8\nC;X6;Y3;K4\nC;X7;Y3;K-128\nC;X8;Y3;K0\nC;X9;Y3;K0\nC;X10;Y3;K1\nC;X11;Y3;K1\nC;X12;Y3;K1\nC;X13;Y3;K1\nC;X14;Y3;K0.5\nC;X15;Y3;K0\nC;X16;Y3;K0\nC;X17;Y3;K0.5\nC;X18;Y3;K\"Textures\"\nC;X19;Y3;K\"\"\nC;X20;Y3;K0\nC;X21;Y3;K0\nC;X22;Y3;K2\nC;X23;Y3;K\"R71Snow.tga\"\nC;X24;Y3;K255\nC;X25;Y3;K255\nC;X26;Y3;K255\nC;X27;Y3;K255\nC;X28;Y3;K16\nC;X29;Y3;K0\nC;X30;Y3;K1\nC;X31;Y3;K255\nC;X32;Y3;K255\nC;X33;Y3;K255\nC;X34;Y3;K255\nC;X35;Y3;K16\nC;X36;Y3;K0\nC;X37;Y3;K1\nC;X38;Y3;K255\nC;X39;Y3;K255\nC;X40;Y3;K255\nC;X41;Y3;K255\nC;X42;Y3;K16\nC;X43;Y3;K0\nC;X44;Y3;K1\nE\n",
+  "textures": [
+    {
+      "path": "Textures\\R71Rain.tga",
+      "tgaBase64": "AAACAAAAAAAAAAAAAQABACAo/////w=="
+    },
+    {
+      "path": "Textures\\R71Snow.tga",
+      "tgaBase64": "AAACAAAAAAAAAAAABAACACAoAP8A/wD/AP//AAD//wAA/wD/AP8A/wD//wAA//8AAP8="
+    },
+    {
+      "path": "Textures\\R71Model.tga",
+      "tgaBase64": "AAACAAAAAAAAAAAAAQABACAoAP8A/w=="
+    }
+  ]
+}

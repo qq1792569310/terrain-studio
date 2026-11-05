@@ -20,13 +20,12 @@ import (
 	"terrainstudiokaijuv3/internal/war3/weather"
 )
 
-type r71AppOracle struct {
-	SchemaVersion   int
-	Policy, Version string
-	Source          struct {
-		WeatherSlkText string
-		Textures       []struct{ Path, TGABase64 string }
-	}
+type r71AppSource struct {
+	WeatherSlkText string `json:"weatherSlkText"`
+	Textures       []struct {
+		Path      string `json:"path"`
+		TGABase64 string `json:"tgaBase64"`
+	} `json:"textures"`
 }
 type r71AppFixture struct {
 	owner *ProcessRuntime
@@ -38,24 +37,25 @@ type r71AppFixture struct {
 
 func r71AppOpen(t *testing.T, completeTerrain ...bool) *r71AppFixture {
 	t.Helper()
-	body, e := os.ReadFile(os.Getenv("TERRAIN_V3_R71_EXPECTED_PATH"))
+	// 源夹具取自独立R71输入，只冻结SLK与TGA原始数据，不携带历史验收或像素预期。
+	body, e := os.ReadFile(filepath.Join("testdata", "weather_source.json"))
 	if e != nil {
 		t.Fatal(e)
 	}
-	var o r71AppOracle
-	if e = json.Unmarshal(body, &o); e != nil || o.SchemaVersion != 1 || o.Policy != "r71-native-weather-independent-r0" || o.Version != "0.17.45" {
-		t.Fatal("R71唯一表不符", e)
+	var source r71AppSource
+	if e = json.Unmarshal(body, &source); e != nil {
+		t.Fatal("天气源夹具无法解码", e)
 	}
 	p, doc := r9AppPrepared(t, 0, false, func(m, g map[string][]byte) {
 		// 真实冷Prepare仍需完整自动雾源，沿R68已证标准五键，不借W3I补默认。
 		m["war3mapmisc.txt"] = []byte("[TerrainZFog]\nStyle=0\nStart=3000\nEnd=5000\nDensity=0.5\nColor=255,0,0,0\n")
-		m[`TerrainArt\Weather.slk`] = []byte(o.Source.WeatherSlkText)
+		m[`TerrainArt\Weather.slk`] = []byte(source.WeatherSlkText)
 		if len(completeTerrain) != 0 && completeTerrain[0] {
 			// 仅高度子提供完整可达地形资源；旧r9的三列预览表不能授予真实M。
 			m[`terrainart\clifftypes.slk`] = []byte("ID;PWXL;N;E\nC;X1;Y1;K\"cliffID\"\nC;X2;K\"cliffModelDir\"\nC;X3;K\"rampModelDir\"\nC;X4;K\"groundTile\"\nC;X5;K\"upperTile\"\nC;X6;K\"texDir\"\nC;X7;K\"texFile\"\nC;X1;Y2;K\"CLIF\"\nC;X2;K\"Cliffs\"\nC;X3;K\"CliffTrans\"\nC;X4;K\"Ldrt\"\nC;X5;K\"_\"\nC;X6;K\"replacement\"\nC;X7;K\"cliff\"\nE\n")
 			m[`replacement\cliff.tga`] = bytes.Clone(m[`ground\tile.tga`])
 		}
-		for _, v := range o.Source.Textures {
+		for _, v := range source.Textures {
 			raw, err := base64.StdEncoding.DecodeString(v.TGABase64)
 			if err != nil {
 				t.Fatal(err)
