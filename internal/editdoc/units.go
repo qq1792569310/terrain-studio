@@ -45,6 +45,8 @@ type UnitChange struct {
 	Handle                      Handle
 	Before, After               units.Placement
 	BeforePresent, AfterPresent bool
+	// 起始位置（sloc）移动时给出W3I与脚本同变回执。
+	StartLocation *StartLocationChange `json:",omitempty"`
 }
 
 type UnitPage struct {
@@ -77,7 +79,7 @@ func newUnitDomain() unitDomain {
 
 func startLocation(id [4]byte) bool { return id == [4]byte{'s', 'l', 'o', 'c'} }
 
-// 起始位置与w3i玩家起点相关，本模块只列出不编辑。
+// 起始位置（sloc）只能改Position；W3I玩家起点与脚本DefineStartLocation在保存时由当前sloc派生。
 func (d *Document) loadUnits() {
 	d.units = newUnitDomain()
 	raw, readErr := d.reader.read(units.FileName)
@@ -123,13 +125,22 @@ func (d *Document) planUnits(e *UnitEdit, hb *historyBudgetAttempt) (*staticTabl
 	}
 	for _, u := range e.Update {
 		s, ok := t.slot(u.Handle)
-		if !ok || !s.alive || startLocation(s.value.TypeID) {
-			return nil, fmt.Errorf("%w：单位句柄无效或为起始位置", ErrInvalidEdit)
+		if !ok || !s.alive {
+			return nil, fmt.Errorf("%w：单位句柄无效", ErrInvalidEdit)
+		}
+		start := startLocation(s.value.TypeID)
+		if start && (u.Facing != nil || u.Owner != nil) {
+			return nil, fmt.Errorf("%w：起始位置只能改Position", ErrInvalidEdit)
 		}
 		value := s.value
 		if u.Position != nil {
 			if !validUnitPosition(*u.Position, 0) {
 				return nil, ErrInvalidEdit
+			}
+			if start {
+				if err := d.checkStartPosition(*u.Position); err != nil {
+					return nil, err
+				}
 			}
 			value.X, value.Y = u.Position[0], u.Position[1]
 			value.Z = d.unitGroundZ(value.X, value.Y, value.Z)
@@ -223,7 +234,7 @@ func unitChanges(p *staticPlan) []UnitChange {
 	}
 	out := make([]UnitChange, len(p.units.changes))
 	for n, c := range p.units.changes {
-		out[n] = UnitChange{Handle: c.Handle, Before: c.Before.Placement, After: c.After.Placement, BeforePresent: c.BeforePresent, AfterPresent: c.AfterPresent}
+		out[n] = UnitChange{Handle: c.Handle, Before: c.Before.Placement, After: c.After.Placement, BeforePresent: c.BeforePresent, AfterPresent: c.AfterPresent, StartLocation: p.starts[c.Handle]}
 	}
 	return out
 }

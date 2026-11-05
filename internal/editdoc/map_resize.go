@@ -181,6 +181,13 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	if err != nil {
 		return nil, r, err
 	}
+	// 当前正文优先：sloc移动已派生的W3I与脚本在写集里，其余读原包（含前次重排覆盖层）。
+	current := func(name string) ([]byte, error) {
+		if body, ok := data.expected[name]; ok {
+			return body, nil
+		}
+		return d.ReadOriginalMember(name)
+	}
 	terrain, offset, err := parseTerrainEnvelope(data.expected["war3map.w3e"])
 	if err != nil {
 		return nil, r, err
@@ -305,7 +312,7 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	}
 	r.After = MapInfo{Tiles: [2]int32{next.Width - 1, next.Height - 1}, Center: [2]float32{next.CenterX, next.CenterY}, Unplayable: comp, BoundsKnown: true}
 	r.After.CameraBounds, r.After.PlayableSize = w3i.MapBounds(next.Width, next.Height, next.CenterX, next.CenterY, [4]int32{comp.Left, comp.Right, comp.Bottom, comp.Top})
-	raw, err := d.ReadOriginalMember("war3map.w3i")
+	raw, err := current("war3map.w3i")
 	if err != nil {
 		return nil, r, err
 	}
@@ -325,7 +332,7 @@ func (d *Document) planResize(spec MapResize) (map[string][]byte, ResizeReceipt,
 	// WE生成的SetCameraBounds八个数随W3I新镜头四点改写，其余脚本字节不动；缺脚本或找不到调用时不改。
 	var scripts, found []string
 	for _, name := range cameraScriptMembers {
-		raw, err := d.ReadOriginalMember(name)
+		raw, err := current(name)
 		if errors.Is(err, ErrMemberNotFound) {
 			continue
 		}
