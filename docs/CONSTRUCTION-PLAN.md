@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 渲染优先：非循环多层SPN资源树与声音非阻断编辑已完成本批限定验收；继续确认具名渲染缺口，不转长期纯性能施工。沿用现行计划，不逐版本归档。 |
+| 轮次 | 渲染优先：修复实际图库静态GEOS因无用NaN轴心整件漏画，并纠正已处理源诊断误阻编辑。非循环多层SPN已完成上一批限定验收；沿用现行计划，不逐版本归档。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-spn-tree-20261105/product-build-r0/build-result.json)实际6aff411b73db490b37f8567c5c32b6b9a788b68d，22,696,448B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-spn-tree-20261105/kept-preview-r0.json)PID337748及base保留；后续维护HEAD不替EXE。 |
-| 阶段 | 六直接CPU父／14子通过；原图6146摆放正常加载，296条profile全部Ready／Editable，原五个声音类型解除误阻。D03I真实跨46233键出生，YI00城门位移／Undo及新帧通过；CLID自指边具名，不无限展开。 |
-| 基线提交 | af348ea；产品实现5de7f12、用例精简3a1dad7、实际构建6aff411。桥模型本体已有，桥顶参与预置取高尚无实际差异证据，不列当前渲染必修；不借此扩导航或游戏模拟。 |
-| 允许的未提交改动 | 根仅CONSTRUCTION-PLAN.md收口；C无待合并改动。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | 已完成C的sceneimport六Go与app两Go、根三现行docs；本次只更新施工表的实际结果与剩余范围，不新增产品写集／公网字段／shader／缓存或额度。 |
-| 下一步 | 根按实际输入确认PREM自身视觉回调及其它具名factory／组合是否存在明显漏画，再派发实施；不把已有消费者整类重开。加载、实际呈现FPS、内存和编辑延迟随相关功能记录，保持原32出生／128存活及事务生命周期。 |
-| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。root256MiB／owner16MiB。 |
-| 待证假设 | 正常非循环多层链已由直接用例验证；真实图CLID为自指，不能作为必须无限展开的证据。实际图的出生／完成PNG不等于全链逐像素配对或全部地图覆盖，PREM视觉回调等剩余项仍按实际消费者核定。 |
+| 阶段 | 根已确认五个实际矿洞源均为一个静态Bone、无TRS且PIVT三分量NaN，旧reader因此整件拒绝。A／C已完整实施并由根源审串合，两个新WT已清；待根集中CPU与实际地图验证。 |
+| 基线提交 | 122564c；正式产品仍为6aff411，上一批实际结果保持。桥模型本体已有，桥顶参与预置取高尚无实际差异证据，不列当前渲染必修；不借此扩导航或游戏模拟。 |
+| 允许的未提交改动 | 根三现行docs；A／C仅各自WT下述写集。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | A：mdx/{mdx.go,classic_definition_types.go,classic_compile.go,static_pivot.go,static_pivot_test.go}。C：sceneimport/{classic_resources.go,attachment_resources.go,static_pivot_test.go}。根CONSTRUCTION-PLAN／RENDER-BEHAVIOR／INTERFACES；不改shader／公共命令／FW／libs／版本。 |
+| 下一步 | A补Game静态GEOS非有限轴心按分量置0并显式标记；C接诊断、解除已完成修复／替代的误阻。根源审后集中两新直接父及必要旧父、实际022C66FE漏画模型的新帧／PNG与位移Undo、刷刷刷兼容及正常FPS观察；Save0。 |
+| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。实际022C66FE原包296,121,601B，本轮root512MiB容纳私有base与兼容图，owner仍16MiB；不改产品加载预算。 |
+| 待证假设 | 轴心修复是V3实际坏源兼容政策，不声称原生NaN恢复一致。范围仅Game二进制、至少一GEOS、无FX／EVTS且全部视觉节点为无TRS、低8位flags为0的Bone／Helper；其它模型与结构坏读保持拒绝，不放宽每帧World／Camera门。 |
 | 最近验证 | [CPU](../tmp/render-spn-tree-20261105/cpu-result-r0.json)6父／14子首次pass；[原图HTTP与两PNG](../tmp/render-spn-tree-20261105/actual-r0.json)完成、Save0、无渲染错误。可见1280×780原机位正常[10.085s窗口](../tmp/render-spn-tree-20261105/normal-fps-r0.json)126次成功Present，12.494FPS；无pprof／收益对比。旧预览已Stop／Wait并清base，新WT及四新GoWork已清，两格式槽已不存在，见[清理](../tmp/render-spn-tree-20261105/cleanup-r0.json)。 |
 
 ### 本批实施与参考裁定
@@ -23,6 +23,10 @@
 
 | 已核项目 | 当前处置 |
 |---|---|
+| 实际矿洞静态模型NaN轴心 | [五源结构](../tmp/render-gap-audit-20261105/pivt-sources-r0.json)：各一Bone，flags=0x80000000、无TRS，无FX／EVTS，几何正文存在。采用静态Game GEOS冷边界兼容，保有限分量、不改原包；不能将这一组推成所有非有限源都可放行。 |
+| 已处理诊断与编辑资格 | 声音未播放、法线重建、静态轴心修复、TextureID／纹理白替代均已有实际处理，不等于缺消费者；保诊断与其它Ready／路径门，真实未支持组件／子资源仍阻断。不得用Unsupported条数替代消费者资格。 |
+| PREM自身视觉回调 | work45附篇十二D-7明确出生路径未注册回调，当前premModels及运行过滤一致。撤下“未自动注册即漏画”的必修前提；保R95已接入的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE，不凭旧待办加画。 |
+| work72 R-10多水型 | 当前sceneimport仍只准备一种水定义；首型水皮／范围是潜伏扩展边界，非现有实际地图漏画证据，本批不扩多水型输入。 |
 | 当前原图ImpaleTargetDust EVTS源0 SPNxCLID | 更正前提：原图D03I在46233触发CLID；stock模型Birth[45267,48267]同键又指回自身。采用完整非循环链能力，真实循环边具名，不把这一条称作普通漏资源或强制无限展开。 |
 | 当前D03M／D043／D07C／D07Q／YI00五类声音诊断 | 声音不是视觉缺口，也不需要阻挡DOO编辑。保SNDS结构坏读拒绝与声音未播放说明；其它真实未支持消费者仍阻断。 |
 | 桥面承载 | 未证的取高问题，不据旧待办增加桥网格取高。模型已有绘制，完整拾取／承载策略在编辑阶段按实际需求核定。 |
@@ -33,9 +37,11 @@
 | work79全流程及work68／work72 | 作为可视种类、数据链和优化线索，不把原循环／堆／精度／游戏模拟的全复刻作为施工门。已完成类型不重列缺失。 |
 | R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
 
-本批已运行TestSceneImportSpawnEventTree、TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback、TestEventSpawnNestedSources，以及直接旧TestR79bEventSpawnChildOwnEvents、TestR94EventSpawnSequenceZero、TestR92eEventSpawnAttachments；未跑整仓／race／独立GPU矩阵／保存冷开。冷夹具父→子→孙的最末UBR绑定、顶层与子层相同完整源共享、循环具名及有效兄弟保留通过；合法声音不阻编辑，坏SNDS仍拒。新运行用例验证多级出生／孙UBR、非零自身时钟与独立退休，暂停／失败候选沿直接R92e旧父覆盖，不重复新增。
+上一批已运行TestSceneImportSpawnEventTree、TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback、TestEventSpawnNestedSources，以及直接旧TestR79bEventSpawnChildOwnEvents、TestR94EventSpawnSequenceZero、TestR92eEventSpawnAttachments；未跑整仓／race／独立GPU矩阵／保存冷开。冷夹具父→子→孙的最末UBR绑定、顶层与子层相同完整源共享、循环具名及有效兄弟保留通过；合法声音不阻编辑，坏SNDS仍拒。新运行用例验证多级出生／孙UBR、非零自身时钟与独立退休，暂停／失败候选沿直接R92e旧父覆盖，不重复新增。
 
 实际原图D03I slot4676在46200前置后正常运行跨46233，Spawned从24增至25，完成同身份新PNG；YI00 slot1375从x=7552移至7616后Undo恢复原摆放，作者revision及完成新帧递增，Save0。实际驱动中的profileCount=289按TypeID去重，不是profile条目总数；完整分页观察为296条／289类型，296条全部Ready／Editable。根已查看两张PNG，未把出生计数或Ready当作粉尘逐像素确认。窗口标题实时FPS与正常10s均值使用同一成功Present计数；约1s瞬时值不要求等于10s均值，本批不宣称性能收益。
+
+本批按[整批范围](../tmp/render-static-pivot-20261105/approval-r0.json)实施；两新直接父为TestGameStaticGeosetPivotRepair、TestSceneImportStaticPivotRepairAndDiagnostics，三直接旧父为TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback、TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct、TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene。纯核预期由静态三角形与事前给定实例变换冻结，须验证修复标记／有限pose、有限源不变、非静态／FX／结构坏读及Legacy仍拒绝；导入验证修复模型Ready／Editable、已处理诊断保留与真正未支持消费者仍阻断，不读归档正文作为预期。岸浪保原三类子资源仅取消单项政策，不借诊断分类改成整槽拒绝。根实际图为主，不扩整仓；root512MiB／每owner16MiB，只清本批新WT与GoWork。
 
 ## 本次维护更正记录
 
@@ -91,7 +97,7 @@ R24计划＋完整实现检查点为46a06e35f833a69042fd09fd98c016de9ff1bedf。[
 
 历史R15特殊地形热作者及更早已验域保各版报告，[0.16.0](ACCEPTANCE-0.16.0.md)为R16前版。[停工交接](HANDOFF-2026-10-26-R16.md)只记录形成时现场；R16接续基线为[HEAD a75852e／启动10dirty](../tmp/r16-resume-20261026/root-coordination/session-r1/initial.json)，前版A-1起点为f50b238、实施与实际构建检查点为e7ad497；本批C-1起点5515efa、计划＋实现检查点ef07aec。
 
-当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。单位／物品、PREM、附件、视觉事件、局部灯及固定type0影子已有真实消费者与各轮限定验收；R92c–f、R95与R101已补生成子源／纯provider／ownFX与受光，当前非循环多层SPN资源树也已补齐，不按旧整类缺失重开。剩余按具名factory／组合和来源核定：PREM自身视觉回调，动态投影、桥面承载／自动日时另域；预置死亡不从Life0或三条LOSBlocker推漏画。完整覆盖与视觉仍未完成、KKWE未启动，地形编辑及验收继续HTTP／MCP。
+当前优先全面显示地形上的实际对象与效果，其次使整体视觉接近War3 1.27；细微差异可略，逐位／逐像素配对不作完成前置。单位／物品、PREM、附件、视觉事件、局部灯及固定type0影子已有真实消费者与各轮限定验收；R92c–f、R95与R101已补生成子源／纯provider／ownFX与受光，当前非循环多层SPN资源树也已补齐，不按旧整类缺失重开。剩余按具名factory／组合和来源核定；动态投影、桥面承载／自动日时另域，PREM未注册回调不再列漏画前提；预置死亡不从Life0或三条LOSBlocker推漏画。完整覆盖与视觉仍未完成、KKWE未启动，地形编辑及验收继续HTTP／MCP。
 
 ## 阶段施工与提交节奏
 
@@ -128,7 +134,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
 | 拾取与未闭空间操作 | 桥模型已有绘制；普通category-B walkable桥top取高尚无实际差异证据，不列当前渲染必修。完整拾取留编辑阶段按需求核定；Center导入／非对齐映射已有，未闭special全表格偏移父流程不据此造地图平移API |
-| 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；非循环多层SPN资源树已补齐并完成本批限定验收，真实循环边具名保有效兄弟。PREM视觉callback仍按实际输入另核，不把预置死亡或三条YTlb／Life0推成整类漏画，不要求完整游戏状态机 |
+| 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；非循环多层SPN资源树已补齐并完成本批限定验收，真实循环边具名保有效兄弟。本批先解决实际静态GEOS坏轴心整件漏画；PREM不注册回调有交付依据，不把预置死亡或三条YTlb／Life0推成整类漏画，不要求完整游戏状态机 |
 | 环境与显示 | 天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳chunk族1024格首query复用；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake与运行形变仍分域。PathModel／CTerrainBounds等KKWE辅助层按[R85b](R85b-PASS-CENSUS-PLAN.md)不列Game渲染必补项 |
 | 视觉参考 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game／KKWE只按相关显示上下文使用。舍弃逐帧1:1、现场FP／CRT／locale复刻及全量原生oracle目标；只有影响功能或明显视觉问题的具体缺项才补证，取消的原证工具不恢复 |
 

@@ -794,3 +794,9 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
 当前按完整渲染、完整编辑、综合性能的顺序推进，舍弃原生1:1要求，保持整体视觉不明显失真。单位／物品、PREM、附件／可视事件、一般局部灯与type0对象影子已有消费者，范围见[D-01](RENDER-BEHAVIOR.md)；不再列整类未实现或以精细原生缺证作为共同前置。主仓测试不读取历史验收／归档正文作预期；当前任务与结果只见施工表，KKWE完整编辑仍未完成。
+
+## 静态Game GEOS轴心修复与已处理诊断
+
+`ClassicDefinitionInfo.SourcePivotsRepaired bool`标识D-01限定的静态Game二进制GEOS源轴心兼容；默认false，实际发生非有限分量置0才为true。与原SourceNormalsRepaired同样仅报告源处理，源字节身份和当前模型／资源生命周期保持，无新HTTP命令或renderer字段。非静态／FX／结构坏读与Legacy仍按原门拒绝。
+
+sceneimport将该标记转成“模型静态轴心修复”诊断；声音未播放、源法线修复、该轴心修复、源TextureID白替代及贴图缺失／坏读白替代只报告已处理事实，不单独阻断Profile.ConsumerReason或岸浪资格。普通Profile仍阻断其它真实未支持消费者及子资源，Ready／路径／投影门保持；岸浪保原附件／PREM／事件资源缺项只取消单项的资格，不改整槽政策。不以len(Unsupported)推导缺消费者。实际进度与验证来源只见施工表。
