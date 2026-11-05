@@ -250,7 +250,7 @@ Water在stage R加入batchRetained后、外层defer清账前调用paid gate，�
 
 Game沿已有节点姿态、PRE2真实token回调与RIBB tick／publication执行；hook消费、执行域绑定、source／stamp／instance身份、预算、candidate reject／Abort／Freeze和旧flight强门保留。Legacy presence拒绝、畸形SNDS／节点／轨道拒绝、相机／WORLD及专门非有限支均不删除，不吞错或跳过FX。不新增策略轴、API／字段／布局／ABI／key／时钟／额度；原成功Game运算不变，先前被门拒绝的Game候选无成功publication可迁移。
 
-`Dependencies`及Scene.Unsupported说明继续保留：准入独立RIBB／PRE2不代表实现PREM、附件、一般局部灯、事件或声音消费者。NoBone不混入本修复；实施、实际构建与验证范围只见施工表。
+`Dependencies`及Scene.Unsupported说明继续保留：该准入修复本身不新增PREM、附件、一般局部灯、事件或声音消费者。PREM、附件、可视事件与局部灯现有能力见[D-01](RENDER-BEHAVIOR.md)，不能用本节历史范围判定整类缺失。NoBone不混入本修复；实际构建与验证范围只见施工表。
 
 ## R74 Game普通模型覆盖设计合同
 
@@ -487,7 +487,7 @@ Previous仅借本次，不存链、不写旧body或slice。新结果仍原公共
 
 ## R45 Game KRTX原生wire接口
 
-[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)新增显式Game原生8B报价与Classic／PRE2／Ribbon编译入口；普通及岸浪Game生产请求使用该合同，旧`ParseSource`、`QuoteRibbonCompile`及现有`Compile*Game`保typed16行为。仅RIBB的KRTX二进制mode2／3按每键8B读取，true MDL沿现typed16内部桥，KMTF及其它轨道不改；不依后缀猜reader、不按失败回退。名称和签名已审定，接口尚未实现；持久夹具及选择的[静态审定](../tmp/r45-game-ribb-native-wire-20261029/root/independent-fixture-and-selection-review-r0.json)不证明接口运行。
+[R45计划](R45-GAME-RIBB-NATIVE-WIRE-PLAN.md)提供显式Game原生8B报价与Classic／PRE2／Ribbon编译入口；普通及岸浪Game生产请求使用该合同，旧`ParseSource`、`QuoteRibbonCompile`及现有`Compile*Game`保typed16行为。仅RIBB的KRTX二进制mode2／3按每键8B读取，true MDL沿现typed16内部桥，KMTF及其它轨道不改；不依后缀猜reader、不按失败回退。名称和签名沿已接入实现，实际范围见[当前表](CONSTRUCTION-PLAN.md#当前状态)，不再以实施前静态审定描述当前接口未实现。
 
 报价中返回受信版式分歧标志：只在原生二进制RIBB属性区实际扫到KRTX mode2／3时为真，且仅报价成功后可用；它不是完整解析通过证明。纯FX只在解释相同的受信条件下借共同正文；可能分歧时Game与typed各走独立缓存槽。原生受影响Ribbon定义Key按原Key和具名marker确定性分域，raw0／1、无KRTX和MDL不变；原RuntimeSourceKey／PRE2／CRT共享、同runtime不兼容Ribbon定义强拒绝。未授同源双reader并行、额外原型或排序重构。
 
@@ -791,4 +791,4 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。
 
-当前以种类覆盖全面、整体视觉大体接近为顺序；单位／物品真实导入与R76骨0 WORLD已按限定范围承证，PREM、附件／可视事件、一般局部灯及type0对象影子仍未实现，不把已有天气／雾／DNC重列缺失。下一步附件先审合同／范围，必要余叶按消费者补齐，不以E1—E3精细缺证或逐像素配对作整体绘制前置，不从V3 got回填native gold。完整目标未完成、KKWE未启动，取消的预检不恢复。
+当前按完整渲染、完整编辑、综合性能的顺序推进，舍弃原生1:1要求，保持整体视觉不明显失真。单位／物品、PREM、附件／可视事件、一般局部灯与type0对象影子已有消费者，范围见[D-01](RENDER-BEHAVIOR.md)；不再列整类未实现或以精细原生缺证作为共同前置。主仓测试不读取历史验收／归档正文作预期；当前任务与结果只见施工表，KKWE完整编辑仍未完成。

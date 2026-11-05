@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 
+## 当前视觉目标与岸线影子
+
+先补齐渲染，再推进完整编辑；性能随功能施工改善。整体视觉不明显失真即可，不以复刻原生算术、随机序列或逐像素相同为完成条件，现有资源身份与旧帧生命周期仍保持。
+
+贴地 image 同置 AboveWater／WaterAlpha 时，只对实际湿角点用深度 LUT alpha 调制，干角点保留图像自身透明度（顶点 alpha=1，记录色另由 tint 相乘）。水面高度、绘制次序及只置 WaterAlpha 的行为不变；全干 cell 继续沿既有 V3 政策跳过，避免增加陆地重复影子。依据 [work45 附篇十二 B-2/B-3](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)；实现与验证进度只见施工表。
+
 ## R86au V3仅场景初始化边界
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。
@@ -15,7 +21,7 @@
 
 声明头／普通来源位在同源、共享定义、canonical、CP及冷暖／热构造中完整保真，成功view冻八角XY外扩256／六面，坏绑定仍失败且旧包不变。只筛自身绘制输出，不扩派生／flattened LIGHT／GroundSplats／clock／模拟／懒载／停tick；ShadowOnly原主draw门、正常材质／顺序及R107 arena／GPU页所有权保持。
 
-真D041原七float首Radius，其正序声明沿当前冻结视图应保留，黑覆盖可继续存在；通用接回不承担消黑或原机最终列表成员证明。原图／Dalaran两实际图核正常对象与FX无明显误剔，CPU槽／角值不充像素。Windows内存目标未完成，不作净省／性能承诺；阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+真D041原七float首Radius，声明盒正序；[work45 附篇十二 A-1](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)已撤回旧“原生／KKWE必剔除”结论，并与既有原机黑面提交证据对齐。不能再把强制剔除D041当作渲染修复；通用包围盒保留，参考截图差异须先区分显示上下文与作者数据。原图／Dalaran两实际图核正常对象与FX无明显误剔，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## R106 地形局部灯首查询格边界
 
@@ -444,7 +450,7 @@ R22仅更正[既有KKWE交付事实](R22-KKWE-DELIVERED-EVIDENCE.md)：指定样
 
 此前R15特殊热作者／直接延迟Build和R14水域闭环保[0.16报告](ACCEPTANCE-0.16.0.md)／[0.15报告](ACCEPTANCE-0.15.0.md)。受支持域按真实dirty／Build／Water／Shore调度；Native normal沿原维护生成，未知实际所需字段仍拒绝。失败和[停工交接](HANDOFF-2026-10-26-R16.md)保形成时事实。
 
-完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。单位／物品只读输入、Game准入扩围、PREM／附件、可视事件、局部灯及对象影子均已有相应消费者，不再列整类缺失。剩余按D041可见差异、桥面承载、未覆盖factory／效果组合及[当前路线](CONSTRUCTION-PLAN.md#尚未完成的路线)逐项推进；细微数值与逐像素配对不作共同前置，地形编辑及验收仍走HTTP／MCP。
+完整种类覆盖与整体视觉接近尚未完成，KKWE未启动。单位／物品只读输入、Game准入扩围、PREM／附件、可视事件、局部灯及对象影子均已有相应消费者，不再列整类缺失。剩余按实际地图视觉问题、桥面承载、未覆盖factory／效果组合及[当前路线](CONSTRUCTION-PLAN.md#尚未完成的路线)逐项推进；D041不再以错误的原生必剔除前提列必修，细微数值与逐像素配对不作共同前置，地形编辑及验收仍走HTTP／MCP。
 
 ## 当前能力与缺口
 

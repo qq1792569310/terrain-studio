@@ -6,16 +6,31 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R117限定记录](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[计划](R117-FRAME-MEMORY-LOAD-PLAN.md)：A同次NodePose访客、B PRE2生产36B、C JPEG nil系数输出完整实现；依[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)记录正确性与自然内存下降；两组FPS下降，不宣称整体性能成功。 |
-| 版本 | .52／FW7bcb／libs14ec固定；正式actualf2c0f719660f04bfbcf1f2dd08d4f57299bba392，22,696,448B／ready／exit0／两来源守卫true。当前可见PID329612及base保留，6146／播放／error=null／dirty=false／Save0；0c9d与后维护HEAD不替EXE。 |
-| 阶段 | 开发22件＝19Go＋3docs（原20＋两旧夹具窄适配）；[CPU](../tmp/r117-frame-memory-load-20261105/cpu-union-r0.json)16父96子分源并集，不冒一次全跑。GPU实际f2c复用R116唯一父125像素一图通过；初编译／R37缺NodePose输入失败与修后定向完整父证据保留，不写实际跑过独立基线失败。 |
-| 基线提交 | 3acf1be产品同已验a38；两组本轮实际a38→f2c，10s预热／20s正常，11.9333→11.1485（−6.58%）、11.8888→11.6480FPS（−2.02%）；不拿R116旧平均、pprof或瞬时标题替代正常窗。 |
-| 允许的未提交改动 | 本维护仅新R117限定记录、未封R117计划、施工表顶部及唯一R117索引三docs；不改IFC／AGENTS／D-01／已封历史或产品。CEE正文／用户分析／config／nul／旧WT／六残留保护。 |
-| 本批白名单 | 三docs仅记录实际来源、14→16父／开发20→22路径窄增、双组全部正负指标与当前预览／清理；不新增cache／ledger／decoder／flag／预算／运行或产品变更。 |
-| 下一步 | 继续按具名热点改善加载／物理内存与正常FPS，保编辑QoS，整体目标active，不因本轮正确性通过宣称完成。 |
-| 禁做项 | 本维护不Go／格式／测试／build／产品／HTTP／config／hash／原PE／派生／清理；不改FW／pins／质量／mip／LRU／额度／作者／保存／GC策略。不扩race／整仓／额外GPU或GUI／Redo／Save冷开。root256MiB含base／owner16MiB。 |
-| 待证假设 | [性能对照](../tmp/r117-frame-memory-load-20261105/performance-comparison-r0.json)：Open +10.58%／−2.53%，自然Private／WS两组下降不冒长期净驻留；五暖态总等待中位−3.10%／−0.60%，author −15.35%／+13.61%方向不一，不承全场景编辑不退。D041保持独立未修。 |
-| 最近验证 | [总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)／[当前预览](../tmp/r117-frame-memory-load-20261105/preview-state-r0.json)／[清理](../tmp/r117-frame-memory-load-20261105/owned-cleanup-r0.json)：6停止base、13新GoWork与5实现／修复WT已根清，维护WT清理见根后续集成票据。FPS标题12.5→12.9只读沿R111，当前11.2为状态非均值；首宿主未present原件保留，后续已正常。 |
+| 轮次 | 恢复渲染优先：本批修岸线影子的干角点透明度。按完整渲染→完整编辑→综合性能推进，舍弃原生1:1；不新开纯性能轮次或每版本归档。 |
+| 版本 | .52／FW7bcb／libs14ec固定；当前正式actualf2c0f719660f04bfbcf1f2dd08d4f57299bba392。可见预览PID329612及base保留；新渲染修复尚未构建，不拿维护HEAD替EXE。 |
+| 阶段 | 根已核[work45附篇十二](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)与当前groundImageMesh：F1干角alpha确实误取LUT；D041原生必剔除前提已作废。根定计划与文档，B只实施三个Go文件，验证待根。 |
+| 基线提交 | 9da7a88：R117开发与维护已收口，实际产品仍为f2c；此前两组FPS不利、Open混合及内存下降保持原结论，不再以性能调查占据当前主线。 |
+| 允许的未提交改动 | 根仅AGENTS.md、CONSTRUCTION-PLAN.md、RENDER-BEHAVIOR.md、INTERFACES.md；B仅下述三Go。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | B：internal/render/ground_image.go、ground_water_r89_test.go、water_native_r89g_test.go；只修实际湿角门及直接旧预期。根四份规则／现行文档，不新API／shader／归档文件。 |
+| 下一步 | B在独立WT完整实现，根源审后串合；仅三个直接CPU父及刷刷刷／Dalaran两实际图Open／完成帧／PNG兼容检查，FPS沿实际present指标读取。继续核完整渲染实际缺口，再推进完整编辑，优化穿插。 |
+| 禁做项 | 子代理不调研／归档／核查，不运行产品或功能测试、不清理；仅受改Go按原环境格式。禁改FW／pins／mip／质量／时钟／GC／预算／作者保存，不扩race／整仓／GPU矩阵／Save冷开。root256MiB／owner16MiB。 |
+| 待证假设 | 原图6146摆放但GroundImages=0，能验证场景兼容，不能冒已实际覆盖岸线影子。该分支由现行源内自建夹具核验；无历史归档输入。PREM随机流细节不追原生逐位，全干cell继续跳过为V3视觉政策。 |
+| 最近验证 | [R117限定结果](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[最终集成清理](../tmp/r117-frame-memory-load-20261105/integration-c-record-r0.json)：16父96子源并集与旧GPU125px限定通过，6新WT／13GoWork／6停止base已清。R111 FPS与GUI当前成品仍接通；本批岸线修复尚未测试，不预填通过。 |
+
+### 本批实施与参考裁定
+
+根承担调查、资料裁定、文档及集中测试；最多三个GPT-6.1 Sol／max子代理仅在各自tmp worktree实施已确定的功能／修复。相同参考点沿本表处置，不反复重验。
+
+| 已核项目 | 当前处置 |
+|---|---|
+| work45附篇十二B-2，岸线干角alpha | 采用。只将深度alpha调制限于waterAlpha且wet的角点；干角顶点alpha=1、图像自身tint照常相乘。 |
+| 同篇B-3，全干cell与原生双影 | 保留已有V3跳过全干cell政策；不为1:1补画陆地第二重影。 |
+| 同篇B-1／D-4，PREM随机流与挑序边缘 | 记录为已知原生差异，当前不实施原生RNG复刻；整体视觉与功能覆盖优先，必要时采用Go实现。 |
+| 同篇A-1，D041声明盒 | 采用Radius在先、Min/Max正序及原机也画黑面的更正；撤回“原生必剔除所以V3必须消黑”的必修前提，通用包围盒保留。 |
+| work79全流程及work68／work72 | 作为可视种类、数据链和优化线索，不把原循环／堆／精度／游戏模拟的全复刻作为施工门。已完成类型不重列缺失。 |
+| R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
+
+B最小修复同时适配三个现行完整父：TestR89WaterShadowMeshAlphaAndPass、TestR89WaterShadowScheduledFirstWater、TestR89gWaterShadowAlphaDepthLUTOnly。9×9夹具湿列x=1/2/3的alpha仍为156/255、94/255、32/255；干列x=4及抬至40高于水皮32的(2,2)角改为1。保原cell集合、位置／UV、pass、tint、首水激活及暖高度重建，不从新got生成预期。根只跑这一直接集合与两实际图兼容；Dalaran使用E:/temp/TerrainCopy/testmaps/rpg/16DC2C51C86B6EA0746C7DD3CEE1D56C.w3x源地图，不用旧验收副本，实际影子目录有无均如实记录，不新增大型GPU／生命周期矩阵。
 
 ## 本次维护更正记录
 
@@ -110,7 +125,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
 | 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；[R92e](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)接SPN附件，[R95](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)接PREM自身GEOS／P2／RIBB／ATCH／嵌套PREM／LITE，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)接FX受光。剩余未覆盖factory／组合按实际输入另核；PREM视觉callback与多层SPN不据旧误读自动扩。预置死亡按源核，三条YTlb／Life0不证漏画，不要求完整死亡状态机 |
 | 环境与显示 | 天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳chunk族1024格首query复用；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake与运行形变仍分域。PathModel／CTerrainBounds等KKWE辅助层按[R85b](R85b-PASS-CENSUS-PLAN.md)不列Game渲染必补项 |
-| 原生对照 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game.dll D3D9／GL与KKWE D3D8按PE／factory分域。用户已交KKWE实际状态／同帧数据，后续只补[未覆盖项](NATIVE-EVIDENCE-REQUEST-R17.md)：资源绑定、完整顶点／索引、FX历史与lit区分样本等；现场FP/CRT/locale、零售逐帧1:1与配对性能仍未闭。现有GPU合同不是完整原生oracle，取消的原证工具不列当前施工 |
+| 视觉参考 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game／KKWE只按相关显示上下文使用。舍弃逐帧1:1、现场FP／CRT／locale复刻及全量原生oracle目标；只有影响功能或明显视觉问题的具体缺项才补证，取消的原证工具不恢复 |
 
 单位／物品只读显示已按R75完成限定闭环，不等于授权单位／物品编辑或整游戏UI／脚本模拟；真实图无地上item，实际item绘制由受控GPU另证。已有GUI保留，地形作者与验收走HTTP／MCP；取消的新GUI编辑要求不恢复。0.4 GUI动作内seek未验成按历史报告保留。
 
