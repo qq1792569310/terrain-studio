@@ -555,6 +555,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		work.Water = true
 	}
 	if entry.palette != nil {
+		defer func() { d.pendingCliff = TerrainCliffPaletteDelta{} }()
 		if work, err = d.paletteHistoryWork(entry.palette, redo, result.Points); err != nil {
 			return ChangeSet{}, err
 		}

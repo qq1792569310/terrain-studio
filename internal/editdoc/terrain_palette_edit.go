@@ -29,6 +29,8 @@ type terrainPaletteHistory struct {
 	beforeGround, afterGround   [][4]byte
 	beforeCliff, afterCliff     [][4]byte
 	beforeCatalog, afterCatalog *cliff.TopologyCatalog
+	// catalogBytes：崖表历史保活两版目录元数据的封存配额（不含共享模型/纹理正文）。
+	catalogBytes uint64
 }
 
 // ValidateTerrainPaletteEdit只核协议形状；表长度、候选与资源由Document按当前表判定。

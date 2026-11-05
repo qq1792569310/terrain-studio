@@ -289,7 +289,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 		for _, id := range work.GroundIDs {
 			palette = append(palette, [4]byte(id))
 		}
-		skip = skip || work.Ramp || work.History || work.Water
+		skip = skip || work.Ramp || work.History || work.Water || work.CliffPalette
 		if d.specialPending != nil && d.specialPending.explicit {
 			skip = true
 		}

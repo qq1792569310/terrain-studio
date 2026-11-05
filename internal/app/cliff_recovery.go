@@ -81,12 +81,16 @@ func prepareCliffRecovery(previous, fresh *sceneimport.Prepared, revision uint64
 				}
 			}
 			if change.Transition != nil {
-				beforeIDs := make([]cliff.FourCC, int(change.BeforeCount))
-				if len(change.AfterCliffIDs) < len(beforeIDs) {
-					return plan, errors.New("恢复尾部Cliff前缀头长度无效")
-				}
-				for i := range beforeIDs {
-					beforeIDs[i] = cliff.FourCC(change.AfterCliffIDs[i])
+				// 整表替换/删除过渡核当前目录完整旧头；前缀追加核After前缀。
+				beforeIDs := current.CliffIDs()
+				if !change.Transition.Rewrite() {
+					beforeIDs = make([]cliff.FourCC, int(change.BeforeCount))
+					if len(change.AfterCliffIDs) < len(beforeIDs) {
+						return plan, errors.New("恢复尾部Cliff前缀头长度无效")
+					}
+					for i := range beforeIDs {
+						beforeIDs[i] = cliff.FourCC(change.AfterCliffIDs[i])
+					}
 				}
 				if err := change.Transition.Validate(current, beforeIDs); err != nil {
 					return plan, err

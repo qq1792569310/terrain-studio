@@ -1458,8 +1458,9 @@ func prepareAuthorWithWorkspace(before *State, in TopologyInput, order uint64, c
 		}
 	}
 	if original.CliffPalette && in.Prefix != nil {
+		// 崖型不入寻路核，不另置0x0100；0x8000重建仍按原destroy→pathing→build次序重派生。
 		for _, id := range cliffRewriteChunks(before, n, in.Before) {
-			mark(id, 0x8114)
+			mark(id, 0x8014)
 		}
 	}
 	for _, id := range original.TileQueryChunks {

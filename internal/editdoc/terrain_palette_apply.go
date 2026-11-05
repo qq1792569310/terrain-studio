@@ -181,7 +181,7 @@ func paletteHistoryBytes(h *terrainPaletteHistory) uint64 {
 	if h == nil {
 		return 0
 	}
-	return uint64(unsafe.Sizeof(*h)) + 4*uint64(cap(h.beforeGround)+cap(h.afterGround)+cap(h.beforeCliff)+cap(h.afterCliff))
+	return uint64(unsafe.Sizeof(*h)) + 4*uint64(cap(h.beforeGround)+cap(h.afterGround)+cap(h.beforeCliff)+cap(h.afterCliff)) + h.catalogBytes
 }
 
 // texturePaletteCost是纹理笔画自动追加在EndBrush封存的表头历史配额；n为追加前表长。
@@ -206,6 +206,9 @@ func (v *historyInventory) palette(h *terrainPaletteHistory) error {
 
 // paletteHistoryWork把地面表恢复为历史目标表；维护期间由display追加、目标未含的尾项保留在后。
 func (d *Document) paletteHistoryWork(h *terrainPaletteHistory, redo bool, points []TerrainPointChange) (*cliff.TopologyWork, error) {
+	if h.afterCliff != nil {
+		return d.cliffHistoryWork(h, redo, points)
+	}
 	from, to := h.afterGround, h.beforeGround
 	if redo {
 		from, to = h.beforeGround, h.afterGround

@@ -42,12 +42,17 @@ func validateCliffPrefixPlan(p *editdoc.TerrainPlan, before *cliff.State, expect
 	}
 	i := d.Transition.Info()
 	c := before.TopologyCatalog()
-	if c == nil || expectedUniverse == (AssetKey{}) || i.UniverseKey != cliff.Key(expectedUniverse) || d.UniverseKey != [32]byte(expectedUniverse) || i.BeforeCatalogKey != before.TopologyCatalogKey() || i.BeforePaletteKey != c.Info().CliffPaletteKey || i.BeforeCount != d.BeforeCount || uint64(d.BeforeCount) > uint64(len(d.AfterCliffIDs)) || i.AfterCount != uint32(len(d.AfterCliffIDs)) || i.BeforePaletteKey != cliff.Key(d.BeforePaletteKey) || i.AfterPaletteKey != cliff.Key(d.AfterPaletteKey) || i.BeforeCatalogKey != d.BeforeCatalogKey || i.AfterCatalogKey != d.AfterCatalogKey {
+	rewrite := d.Transition.Rewrite()
+	if c == nil || expectedUniverse == (AssetKey{}) || i.UniverseKey != cliff.Key(expectedUniverse) || d.UniverseKey != [32]byte(expectedUniverse) || i.BeforeCatalogKey != before.TopologyCatalogKey() || i.BeforePaletteKey != c.Info().CliffPaletteKey || i.BeforeCount != d.BeforeCount || !rewrite && uint64(d.BeforeCount) > uint64(len(d.AfterCliffIDs)) || i.AfterCount != uint32(len(d.AfterCliffIDs)) || i.BeforePaletteKey != cliff.Key(d.BeforePaletteKey) || i.AfterPaletteKey != cliff.Key(d.AfterPaletteKey) || i.BeforeCatalogKey != d.BeforeCatalogKey || i.AfterCatalogKey != d.AfterCatalogKey {
 		return fmt.Errorf("%w：Cliff前缀与当前目录/完整头不同", ErrConflict)
 	}
-	ids := make([]cliff.FourCC, int(d.BeforeCount))
-	for index := range ids {
-		ids[index] = cliff.FourCC(d.AfterCliffIDs[index])
+	// 前缀追加核After前缀即旧头；整表替换/删除核当前目录的完整旧头。
+	ids := c.CliffIDs()
+	if !rewrite {
+		ids = make([]cliff.FourCC, int(d.BeforeCount))
+		for index := range ids {
+			ids[index] = cliff.FourCC(d.AfterCliffIDs[index])
+		}
 	}
 	if err := d.Transition.Validate(c, ids); err != nil {
 		return err

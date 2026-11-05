@@ -36,9 +36,65 @@ func cloneTerrainPaletteCommand(cmd *Command) error {
 	return nil
 }
 
-// applyTerrainPalette在worker内执行；崖表目录（下一检查点）也在这里由真实universe预编后交Doc。
-func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit) (editdoc.ChangeSet, error) {
+// applyTerrainPalette在worker内执行：崖表操作先在真实universe内预编目录过渡（新增走前缀追加，
+// 替换/删除走整表改写），工作区信用由调用方在提交后释放；Doc锁内不解析资源。
+func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit) (editdoc.ChangeSet, error) {
+	if edit.Cliff != nil {
+		if err := c.prepareCliffPalette(doc, prepared, meta, &edit, credit); err != nil {
+			return editdoc.ChangeSet{}, err
+		}
+	}
 	return doc.ApplyTerrainPalette(meta, edit)
+}
+
+func (c *Controller) prepareCliffPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit *editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit) error {
+	snapshot, err := doc.ReadTerrainCliffPalette(meta.ExpectedRevision)
+	if errors.Is(err, editdoc.ErrRevisionConflict) {
+		// 版本不符时交Doc按命令指纹重放或报冲突。
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	after, err := editdoc.TerrainCliffPaletteTarget(snapshot.CliffIDs, edit.Cliff)
+	if err != nil {
+		return err
+	}
+	runtime, err := doc.TerrainRuntime(snapshot.DocID, meta.ExpectedRevision)
+	if err != nil {
+		return err
+	}
+	c.mu.RLock()
+	view := *prepared
+	if prepared.Cliffs != nil {
+		cliffs := *prepared.Cliffs
+		if cliffs.Topology != nil {
+			topology := *cliffs.Topology
+			cliffs.Topology = &topology
+		}
+		view.Cliffs = &cliffs
+	}
+	c.mu.RUnlock()
+	var quote sceneimport.CliffPrefixQuote
+	if edit.Cliff.Op == "add" {
+		quote, err = view.QuoteCliffPrefix(runtime.Catalog, snapshot.CliffIDs, *edit.Cliff.CliffID)
+	} else {
+		quote, err = view.QuoteCliffRewrite(runtime.Catalog, after)
+	}
+	if err != nil {
+		return err
+	}
+	if quote.AdditionalPeakBytes != 0 {
+		if *credit, err = c.acquireTerrainWorkspace(quote.AdditionalPeakBytes); err != nil {
+			return err
+		}
+	}
+	if edit.Cliff.Op == "add" {
+		edit.CliffTransition, err = view.CliffPrefix(runtime.Catalog, snapshot.CliffIDs, *edit.Cliff.CliffID)
+	} else {
+		edit.CliffTransition, err = view.CliffRewrite(runtime.Catalog, after)
+	}
+	return err
 }
 
 // terrainGroundLimit：作者纹理净证可寻址上界取同体Plan的After表（含本笔追加/整表改写），不超过16。

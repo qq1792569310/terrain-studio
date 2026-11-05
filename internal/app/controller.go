@@ -448,7 +448,7 @@ func (c *Controller) worker() {
 						case "camera.edit":
 							delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
 						case "terrain.palette":
-							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette)
+							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette, &prefixCredit)
 						case "edit":
 							err = resolvePlacementAdds(&item.command.Edit, prepared)
 							if err == nil {
