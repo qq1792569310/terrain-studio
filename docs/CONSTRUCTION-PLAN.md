@@ -6,16 +6,18 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：编辑R93区域／地图镜头静态作者及保存闭环已限定收口；Life编辑、死亡流程和游戏行为保持排除。 |
+| 轮次 | 完整编辑阶段：接入用户提供的普通DOO世界矩阵次序修复，解决D041黑色遮罩；R93区域／镜头保持已验边界，Life和游戏行为保持排除。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-regions-cameras-20261105/product-build-r0/build-result.json)实际b4922f498a7923b086cc26f3d5ca61bb42a81121，23,045,632B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-regions-cameras-20261105/kept-preview-r0.json)PID317920打开缺失区域／镜头新增保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
-| 阶段 | [集中原件](../tmp/edit-regions-cameras-20261105/verification-summary-r0.json)：8完整父／13子分源并集通过；实际两域增改删／历史／同Scene新帧、天气刷新清空／暖恢复、paused元数据PNG不变、两份Save独立审计及同EXE新PID冷开通过，只接纳R93范围。 |
-| 基线提交 | 78af9f5；实现12272e3／2cdddf6／9fdcff1及尾保全8c07a76，合同b4922f4为实际EXE／实图来源。48fbde7／f085e64只改测试，三父在f085e64复验，产品不重建；源差异与重跑原因保留。 |
-| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN及必要范围文档；三个实施者已停写，五新WT均串合后一次NoForce清理。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | R93：internal/war3/w3r及w3c（完整经典布局）、internal/editdoc（两静态作者域／历史／保存／预算）、internal/observe（读面与typed命令）、internal/app／sceneimport（队列、镜像及地图天气同步）和五个精简新父；根合同与验证工具。不改render／FW／libs，实际缺陷再协调owner。 |
-| 下一步 | 核R94单位／物品限定地面放置所需的现解析、显示句柄及变长记录保全，再实施增改删与完整历史／保存闭环；不开放物编属性、生命、库存或游戏行为。渲染和性能按相关功能的实际问题穿插。 |
+| 阶段 | 根已源审用户worktree的381b6a6／a02be2e，核work45附篇十同实例矩阵与HiveWE次序，并查看分支实际两机位PNG。接纳T*S*R成因，待串合与当前主线集中验收，不把分支旧源记录标作当前EXE。 |
+| 基线提交 | 3c87a66；来件branch codex/doodad-world-scale-order基于78af9f5，两提交只改ObjectFor两个乘数、新纯核父及现行说明。R93实际b4922f4及测试f085e64保原来源。 |
+| 允许的未提交改动 | 根维护CONSTRUCTION-PLAN／D-01／D-02／INTERFACES／D041需求页及README；串合用户来件，不派子代理做审计。若有产品失败，复用对应实施者在新tmp worktree修。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | sceneimport/import.go及placement_world_order_test.go；根合同、来件接纳与验证工具。只改普通DOO世界矩阵，不扩单位物品、材质、包围盒、队列或作者字段，不改render／FW／libs；root临时512MiB，修复owner16MiB。 |
+| 下一步 | 串合来件，集中五个直接CPU父；正式构建后实际原图两机位、D041非等比热变换／UndoRedo／暖恢复、新帧和Save副本独立DOO审计／冷开。保正常Present FPS观察；随后继续R94限定地面放置。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
 | 最近验证 | CPU首轮5完整父通过，三处夹具失败后[定向复验](../tmp/edit-regions-cameras-20261105/cpu-result-r1.json)三完整父通过，最终无缺父／skip；[原图保存审计](../tmp/edit-regions-cameras-20261105/save-audit-main-r0.json)642成员及[缺失副本审计](../tmp/edit-regions-cameras-20261105/save-audit-absent-r0.json)640原成员通过。正常1280×780[10.010s窗口](../tmp/edit-regions-cameras-20261105/normal-fps-r0.json)85次成功Present，8.492FPS，仅功能观察，无pprof／优化收益对照。五新WT、六GoWork及四停止会话base已清，tmp约64.9MB，见[清理](../tmp/edit-regions-cameras-20261105/cleanup-r0.json)。 |
+
+本批接纳合同：`ObjectFor`统一用于普通DOO冷建、热变换、历史及暖恢复；按Game实测及HiveWE生成T*S*R，保持原作者Scale／RuntimeAngle、EffectiveScale、声明盒、换轴、来源、时钟及保存字段。根限定CPU为`TestSceneImportPlacementScalesAlongWorldAxesAfterRotation`、`TestSceneImportCaseInsensitiveModelExtensionAndAxes`、`TestR2ControllerRecoveryRetainsAuthoritativeRuntimeAngle`、`TestPlacementAttributeBridge`、`TestStaticMapHostBridge`。来件已有独立旧源红／绿及两机位对照，保原来源采用，不重复构造旧EXE或完整矩阵；当前主线只补直接消费者与实际编辑闭环。不新建归档报告，原件在`tmp/doodad-world-order-main-20261105`，不跑整仓、race或独立GPU矩阵，不追原机逐像素。
 
 ### 编辑R93结果与边界
 
