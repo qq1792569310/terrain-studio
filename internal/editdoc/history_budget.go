@@ -145,7 +145,7 @@ func (d *Document) beginHistoryBudget(meta Meta, mutation HistoryBudgetMutation,
 	work := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
 	remaining := uint64(0)
 	if mutation == HistoryBudgetEnd {
-		if work > before.HistoryTransferLeaseBytes && d.stroke != nil && (len(d.stroke.points) > 0 || d.stroke.special != nil) {
+		if work > before.HistoryTransferLeaseBytes && d.stroke != nil && (len(d.stroke.points) > 0 || d.stroke.special != nil || len(d.stroke.follow) > 0) {
 			return nil, ErrHistoryBudget
 		}
 		used := min(work, before.HistoryTransferLeaseBytes)
@@ -434,7 +434,11 @@ func historyStorageBytes(s historyStorageView, a *historyBudgetAttempt) (uint64,
 		if e != nil {
 			return 0, e
 		}
-		for _, x := range []uint64{uint64(unsafe.Sizeof(*b)), p, q} {
+		f, e := historyMul(max(b.historyFollowSlots, uint64(len(b.follow))), groundFollowSlotBytes)
+		if e != nil {
+			return 0, e
+		}
+		for _, x := range []uint64{uint64(unsafe.Sizeof(*b)), p, q, f} {
 			n, e = historyAdd(n, x)
 			if e != nil {
 				return 0, e
@@ -706,8 +710,8 @@ func historyQuotaCost(points, handles, updated, events, native int) (int64, erro
 	return int64(n), nil
 }
 
-func (a *historyBudgetAttempt) endLease(points, native int, stroke *brushSession) (uint64, error) {
-	if points < 0 || native < 0 {
+func (a *historyBudgetAttempt) endLease(points, native, follow int, stroke *brushSession) (uint64, error) {
+	if points < 0 || native < 0 || follow < 0 {
 		return 0, ErrHistoryBudget
 	}
 	n, e := historyMul(uint64(points), uint64(unsafe.Sizeof(TerrainPointChange{}))+uint64(unsafe.Sizeof(int(0))))
@@ -715,6 +719,15 @@ func (a *historyBudgetAttempt) endLease(points, native int, stroke *brushSession
 		return 0, e
 	}
 	w, e := historyMul(uint64(native), uint64(nativeHistoryRecordBytes)+uint64(unsafe.Sizeof(int(0))))
+	if e != nil {
+		return 0, e
+	}
+	n, e = historyAdd(n, w)
+	if e != nil {
+		return 0, e
+	}
+	// End把Z跟随map转成按作者顺序的切片。
+	w, e = historyMul(uint64(follow), uint64(unsafe.Sizeof(PlacementChange{})))
 	if e != nil {
 		return 0, e
 	}
@@ -848,7 +861,7 @@ func historyBrushSettings(b BrushBegin) (uint64, error) {
 	}
 	return n, nil
 }
-func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPointChange, native *NativePointDelta, count int, p *TerrainPlan, changed bool) (*brushSession, error) {
+func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPointChange, native *NativePointDelta, count int, p *TerrainPlan, changed bool, follow []PlacementChange) (*brushSession, error) {
 	if e := a.hold(uint64(unsafe.Sizeof(brushSession{}))); e != nil {
 		return nil, e
 	}
@@ -904,6 +917,16 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	if e != nil {
 		return nil, e
 	}
+	followCount, followAdded := s.groundFollowCount(follow)
+	next.historyFollowSlots = max(s.historyFollowSlots, uint64(len(s.follow))+followAdded)
+	y, e = historyMul(next.historyFollowSlots-max(s.historyFollowSlots, uint64(len(s.follow))), groundFollowSlotBytes)
+	if e != nil {
+		return nil, e
+	}
+	x, e = historyAdd(x, y)
+	if e != nil {
+		return nil, e
+	}
 	if e = a.hold(x); e != nil {
 		return nil, e
 	}
@@ -937,8 +960,8 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 		next.begin.CliffPrefix = nil
 	}
 	lease := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
-	if count != 0 || next.special != nil || s.begin.Tool == BrushComposite && nativeCount != 0 {
-		lease, e = a.endLease(count, nativeCount, &next)
+	if count != 0 || next.special != nil || s.begin.Tool == BrushComposite && nativeCount != 0 || followCount != 0 {
+		lease, e = a.endLease(count, nativeCount, followCount, &next)
 		if e != nil {
 			return nil, e
 		}
@@ -951,7 +974,7 @@ func (a *historyBudgetAttempt) prepareStroke(s *brushSession, points []TerrainPo
 	next.endHistoryCredit = lease
 	entries := a.d.history
 	t := a.d.specialPending
-	if !s.branched && (len(points) != 0 || s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 || t != nil && (t.structural || s.special != nil) && changed) {
+	if !s.branched && (len(points) != 0 || len(follow) != 0 || s.begin.Tool == BrushComposite && native != nil && len(native.writes) != 0 || t != nil && (t.structural || s.special != nil) && changed) {
 		entries = entries[:a.d.cursor]
 	}
 	if e = a.project(historyStorageView{entries: entries, directory: a.d.history, stroke: &next, lease: lease}, p, changed); e != nil {

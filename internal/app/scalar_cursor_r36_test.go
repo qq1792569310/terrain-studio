@@ -113,7 +113,8 @@ func r36HostPrepared(t *testing.T, effects, ordinary bool) (*sceneimport.Prepare
 			if parseErr != nil {
 				t.Fatal(parseErr)
 			}
-			rows.Entries = []doo.Entry{{TypeID: [4]byte{'R', '0', '3', '6'}, ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: 2, Life: 255, ItemTable: -1, UniqueID: 1}}
+			// R42..R45冻结步把对象放到世界Z=256；R95起flags&4==0的Z由地面派生，故用固定Z（flags 6）保持该世界Z。
+			rows.Entries = []doo.Entry{{TypeID: [4]byte{'R', '0', '3', '6'}, ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: 6, Life: 255, ItemTable: -1, UniqueID: 1}}
 			files["war3map.doo"], parseErr = rows.Build()
 			if parseErr != nil {
 				t.Fatal(parseErr)

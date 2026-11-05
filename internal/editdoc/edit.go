@@ -57,7 +57,12 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		for _, value := range p.Scale {
 			put(uint64(math.Float32bits(value)))
 		}
-		put(uint64(p.Flags))
+		// 两元Position与Z=0三元的语义不同，并入Flags字的空闲位；三元请求指纹不变。
+		flags := uint64(p.Flags)
+		if p.OmitZ {
+			flags |= 1 << 8
+		}
+		put(flags)
 		put(uint64(p.Life))
 	}
 	put(uint64(len(edit.Remove)))
@@ -76,11 +81,14 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		for _, v := range p.Scale {
 			put(uint64(math.Float32bits(v)))
 		}
+		angle := uint64(0)
 		if p.SetAngle {
-			put(1)
-		} else {
-			put(0)
+			angle = 1
 		}
+		if p.OmitZ {
+			angle |= 2
+		}
+		put(angle)
 		if p.Variation != nil {
 			put(1)
 			put(uint64(uint32(*p.Variation)))
@@ -183,11 +191,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	d.pendingStatic = metadata
-	placements, err := d.planPlacements(edit)
+	// 先规划高度：本事务新增/变换对象的地面Z取高度变化之后的地面。
+	points, err := d.planHeights(edit.Height)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	points, err := d.planHeights(edit.Height)
+	placements, err := d.planPlacements(edit, points)
 	if err != nil {
 		return ChangeSet{}, err
 	}
@@ -225,6 +234,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err := d.bindTerrainPathing(terrain, pathing, nil); err != nil {
 		return ChangeSet{}, err
 	}
+	// 普通DOO的Z跟随并入同一历史项；不进入寻路事件，Z变化不重挂footprint。
+	follow, err := d.planGroundFollow(points, &placements)
+	if err != nil {
+		return ChangeSet{}, err
+	}
+	placements.updated = append(placements.updated, follow...)
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
@@ -306,6 +321,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	// 从这里起没有可失败步骤；先占用计划中的空槽，再释放被新分支截断的历史。
+	result.PlacementEvents = groundFollowEvents(result.PlacementEvents, follow)
 	d.installPlacements(placements)
 	metadata.install()
 	d.dropRedo()
@@ -589,6 +605,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if e := d.bindTerrainPathing(terrain, pathing, work); e != nil {
 		return ChangeSet{}, e
 	}
+	result.PlacementEvents = appendGroundFollowEvents(result.PlacementEvents, result.Updated)
 	if entry.composite != nil {
 		terrain, err = d.wrapCompositeHistory(meta, entry, redo, terrain)
 		if err != nil {

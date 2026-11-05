@@ -522,7 +522,7 @@ func r25CompositeNativeOnlyEnd(t *testing.T) {
 	seed.compositeProof = d.compositeCapture.points
 	d.compositeCapture = nil
 	delta := &NativePointDelta{before: input.Next, after: actual.Next, writes: actual.Writes}
-	next, e := hb.prepareStroke(&seed, nil, delta, 0, nil, false)
+	next, e := hb.prepareStroke(&seed, nil, delta, 0, nil, false, nil)
 	if e != nil {
 		t.Fatal(e)
 	}

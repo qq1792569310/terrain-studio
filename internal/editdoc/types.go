@@ -76,6 +76,8 @@ type PlacementSpec struct {
 	// 仅由传输省略字段置位，宿主在提交作者事务前取已准备profile的默认值。
 	UseDefaultFlags bool `json:"-"`
 	UseDefaultLife  bool `json:"-"`
+	// 传输Position只给两元[x,y]时置位；Z按flags&4由地面派生或保持，见addZ。
+	OmitZ bool `json:"-"`
 }
 
 type HeightEdit struct {
@@ -129,6 +131,8 @@ type PlacementTransform struct {
 	// 省略属性时保原值；Flags只替换原字节的低三位。
 	Variation *int32 `json:"Variation,omitempty"`
 	Flags     *byte  `json:"Flags,omitempty"`
+	// 传输Position只给两元[x,y]时置位；Z按flags&4由地面派生或保持当前值，见updateZ。
+	OmitZ bool `json:"-"`
 }
 type PlacementChange struct{ Before, After Placement }
 

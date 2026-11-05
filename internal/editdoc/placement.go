@@ -156,8 +156,10 @@ func validSpec(spec PlacementSpec) bool {
 	return ok
 }
 
-func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
+// points为同一事务已规划的高度变化；flags&4==0的对象Z由其后的地面派生。
+func (d *Document) planPlacements(edit Edit, points []TerrainPointChange) (placementPlan, error) {
 	var plan placementPlan
+	ground := d.groundSampler(points)
 	seen := make(map[Handle]struct{}, len(edit.Remove))
 	for _, handle := range edit.Remove {
 		if _, duplicate := seen[handle]; duplicate {
@@ -196,6 +198,12 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 		if !validSpec(PlacementSpec{TypeID: next.TypeID, Variation: next.Variation, Position: next.Position, Angle: next.Angle, Scale: next.Scale, Flags: next.Flags, Life: next.Life}) {
 			return plan, fmt.Errorf("%w：对象变换参数无效", ErrInvalidEdit)
 		}
+		// 输入先按原值校验，再由地面派生Z；地面高总为有限值。
+		z, err := ground.updateZ(slot.placement, next, update)
+		if err != nil {
+			return plan, err
+		}
+		next.Position[2] = z
 		if !sameRuntimePlacement(slot.placement, next) {
 			plan.updated = append(plan.updated, PlacementChange{slot.placement, next})
 		}
@@ -208,6 +216,11 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 		if !validSpec(spec) {
 			return plan, fmt.Errorf("%w：新增对象%d参数无效", ErrInvalidEdit, index)
 		}
+		z, err := ground.addZ(spec)
+		if err != nil {
+			return plan, err
+		}
+		spec.Position[2] = z
 		var handle Handle
 		if plan.reused < len(d.free) {
 			slotIndex := d.free[len(d.free)-1-plan.reused]
