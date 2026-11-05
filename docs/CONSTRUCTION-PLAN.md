@@ -6,16 +6,17 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | [R117限定记录](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[计划](R117-FRAME-MEMORY-LOAD-PLAN.md)：A同次NodePose访客、B PRE2生产36B、C JPEG nil系数输出完整实现；依[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)记录正确性与自然内存下降，维护待审；两组FPS下降，不宣称整体性能成功。 |
+| 轮次 | [R117限定记录](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[计划](R117-FRAME-MEMORY-LOAD-PLAN.md)：A同次NodePose访客、B PRE2生产36B、C JPEG nil系数输出完整实现；依[根总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)记录正确性与自然内存下降；两组FPS下降，不宣称整体性能成功。 |
 | 版本 | .52／FW7bcb／libs14ec固定；正式actualf2c0f719660f04bfbcf1f2dd08d4f57299bba392，22,696,448B／ready／exit0／两来源守卫true。当前可见PID329612及base保留，6146／播放／error=null／dirty=false／Save0；0c9d与后维护HEAD不替EXE。 |
 | 阶段 | 开发22件＝19Go＋3docs（原20＋两旧夹具窄适配）；[CPU](../tmp/r117-frame-memory-load-20261105/cpu-union-r0.json)16父96子分源并集，不冒一次全跑。GPU实际f2c复用R116唯一父125像素一图通过；初编译／R37缺NodePose输入失败与修后定向完整父证据保留，不写实际跑过独立基线失败。 |
 | 基线提交 | 3acf1be产品同已验a38；两组本轮实际a38→f2c，10s预热／20s正常，11.9333→11.1485（−6.58%）、11.8888→11.6480FPS（−2.02%）；不拿R116旧平均、pprof或瞬时标题替代正常窗。 |
 | 允许的未提交改动 | 本维护仅新R117限定记录、未封R117计划、施工表顶部及唯一R117索引三docs；不改IFC／AGENTS／D-01／已封历史或产品。CEE正文／用户分析／config／nul／旧WT／六残留保护。 |
 | 本批白名单 | 三docs仅记录实际来源、14→16父／开发20→22路径窄增、双组全部正负指标与当前预览／清理；不新增cache／ledger／decoder／flag／预算／运行或产品变更。 |
-| 下一步 | 三docs静态受改链接／diff／暂存范围核对，根审定后独立中文限定记录提交；继续按具名热点改善加载／物理内存与正常FPS，保编辑QoS，整体目标active，不因本轮正确性通过宣称完成。 |
+| 下一步 | 继续按具名热点改善加载／物理内存与正常FPS，保编辑QoS，整体目标active，不因本轮正确性通过宣称完成。 |
 | 禁做项 | 本维护不Go／格式／测试／build／产品／HTTP／config／hash／原PE／派生／清理；不改FW／pins／质量／mip／LRU／额度／作者／保存／GC策略。不扩race／整仓／额外GPU或GUI／Redo／Save冷开。root256MiB含base／owner16MiB。 |
 | 待证假设 | [性能对照](../tmp/r117-frame-memory-load-20261105/performance-comparison-r0.json)：Open +10.58%／−2.53%，自然Private／WS两组下降不冒长期净驻留；五暖态总等待中位−3.10%／−0.60%，author −15.35%／+13.61%方向不一，不承全场景编辑不退。D041保持独立未修。 |
-| 最近验证 | [总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)／[当前预览](../tmp/r117-frame-memory-load-20261105/preview-state-r0.json)／[清理](../tmp/r117-frame-memory-load-20261105/owned-cleanup-r0.json)：6停止base、13新GoWork与5实现／修复WT已根清，维护WT待合后清。FPS标题12.5→12.9只读沿R111，当前11.2为状态非均值；首宿主未present原件保留，后续已正常。 |
+| 最近验证 | [总汇](../tmp/r117-frame-memory-load-20261105/verification-summary-r0.json)／[当前预览](../tmp/r117-frame-memory-load-20261105/preview-state-r0.json)／[清理](../tmp/r117-frame-memory-load-20261105/owned-cleanup-r0.json)：6停止base、13新GoWork与5实现／修复WT已根清，维护WT清理见根后续集成票据。FPS标题12.5→12.9只读沿R111，当前11.2为状态非均值；首宿主未present原件保留，后续已正常。 |
+
 ## 本次维护更正记录
 
 2026-11-05：按用户要求核对过期的完成／待办描述，修正README与D-01将R45、R74、附件、PREM、局部灯及对象影子仍列待实施的措辞，并在本页集中对照加载／帧率候选的既有实现和剩余范围。依据各已封验收、当前源码与R112实际集成／验证原件；仅说明维护，不改产品合同、历史报告／已封计划、构建来源或像素预期，不运行产品或测试，不将R112实现与局部检查写成整体收益通过。

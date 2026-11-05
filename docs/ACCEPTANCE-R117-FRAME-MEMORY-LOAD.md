@@ -44,4 +44,4 @@
 - 正式f2c[保留预览](../tmp/r117-frame-memory-load-20261105/kept-preview-r0.json)PID329612及其base；[当前状态](../tmp/r117-frame-memory-load-20261105/preview-state-r0.json)6146摆放／1280×780／播放／error=null／dirty=false／Save0。标题11.2与RenderFPS11.191只是瞬时状态，不替正常均值。[初次预览输入](../tmp/r117-frame-memory-load-20261105/preview-input-r0.json)曾记录首宿主帧未成功present，后续已正常；原件保留，不写首次无错。
 - [前四base](../tmp/r117-frame-memory-load-20261105/base-cleanup-r0.json)及[后两base／13新GoWork](../tmp/r117-frame-memory-load-20261105/owned-cleanup-r0.json)已根一次NoForce清理、无错误／重试；五个实现／修复WT已根清，当前维护WT待提交合并后根清。旧WT／六残留／nul／用户分析／原图保护；root256MiB／owner16MiB沿批准范围。
 - 各owner格式与实际环境沿原22／off，GOENV空、GOWORK／telemetry off、r76实际目录，GC变量未设；本维护未运行Go／产品。未跑race／整仓／额外GPU或GUI／最小化恢复矩阵／Redo／存盘冷开／新原机取证／强制GC或剪WS，原图Save0。
-- 整体加载／物理内存／编辑与渲染目标仍active；本稿保留不利数据，后续按真实热点推进。
+- 整体加载／物理内存／编辑与渲染目标仍active；本记录保留不利数据，后续按真实热点推进。
