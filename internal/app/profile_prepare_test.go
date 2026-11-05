@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -12,6 +13,10 @@ import (
 
 func TestProfilePrepareCommand(t *testing.T) {
 	prepared, doc := r9AppPrepared(t, 1, false, func(files, _ map[string][]byte) {
+		// 普通DOO行明确使用无footprint、无模型影子定义，保留原model0资源。
+		table := bytes.Replace(files[`doodads\doodads.slk`], []byte("C;X4;K\"pathTex\"\n"), []byte("C;X4;K\"pathTex\"\nC;X5;K\"shadow\"\n"), 1)
+		table = bytes.Replace(table, []byte("C;X4;K\"path.blp\"\n"), []byte("C;X4;K\"_\"\n"), 1)
+		files[`doodads\doodads.slk`] = append(table, []byte("C;X5;Y2;K0\n")...)
 		file, err := doo.Parse(files["war3map.doo"])
 		if err != nil {
 			t.Fatal(err)
