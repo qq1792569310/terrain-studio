@@ -38,11 +38,16 @@ func cloneTerrainPaletteCommand(cmd *Command) error {
 
 // applyTerrainPalette在worker内执行：崖表操作先在真实universe内预编目录过渡（新增走前缀追加，
 // 替换/删除走整表改写），工作区信用由调用方在提交后释放；Doc锁内不解析资源。
-func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit) (editdoc.ChangeSet, error) {
+// 历史准入须在取得工作区信用之后才冻结（与brush.begin前缀同序）：先冻结再取信用时，
+// admit核对的work信用向量与冻结值恒不符，崖表命令每次都报“历史预算准入忙”。
+func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit, seal func() error) (editdoc.ChangeSet, error) {
 	if edit.Cliff != nil {
 		if err := c.prepareCliffPalette(doc, prepared, meta, &edit, credit); err != nil {
 			return editdoc.ChangeSet{}, err
 		}
+	}
+	if err := seal(); err != nil {
+		return editdoc.ChangeSet{}, err
 	}
 	return doc.ApplyTerrainPalette(meta, edit)
 }

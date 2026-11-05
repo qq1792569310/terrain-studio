@@ -455,7 +455,7 @@ func (c *Controller) worker() {
 					err = prepareErr
 				} else {
 					err = c.runtime.run(item.ctx, func() error {
-						if item.command.Action != "brush.begin" {
+						if item.command.Action != "brush.begin" && item.command.Action != "terrain.palette" {
 							if err = c.sealHistoryAttempt(scope); err != nil {
 								return err
 							}
@@ -472,7 +472,7 @@ func (c *Controller) worker() {
 								delta, err = doc.ApplyUnits(meta, *item.command.Unit)
 							}
 						case "terrain.palette":
-							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette, &prefixCredit)
+							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette, &prefixCredit, func() error { return c.sealHistoryAttempt(scope) })
 						case "edit":
 							err = resolvePlacementAdds(&item.command.Edit, prepared)
 							if err == nil {
