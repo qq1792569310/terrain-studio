@@ -472,7 +472,7 @@ func mcpTools() []mcpTool {
 	compositeBody := mcpObject(map[string]any{"Structure": map[string]any{"oneOf": structureBranches}, "Material": map[string]any{"oneOf": materialBranches}, "Height": mcpObject(map[string]any{"Tool": map[string]any{"type": "string", "enum": []string{"raise", "lower", "plateau", "noise", "smooth"}}}, "Tool")}, "Structure", "Material")
 	compositeBegin := mcpObject(map[string]any{"StrokeID": str, "Tool": map[string]any{"const": "composite"}, "RulesID": str, "Size": map[string]any{"type": "integer", "minimum": 1, "maximum": 8}, "Shape": map[string]any{"type": "string", "enum": []string{"circle", "square"}}, "Composite": compositeBody}, "StrokeID", "Tool", "RulesID", "Size", "Shape", "Composite")
 	begin = map[string]any{"oneOf": []any{begin, rampBegin, waterBegin, compositeBegin}}
-	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": map[string]any{"type": "object"}, "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
+	command := mcpObject(map[string]any{"ID": str, "DocID": str, "ExpectedRevision": u64, "Action": map[string]any{"type": "string", "enum": []string{"open", "edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view"}}, "Path": map[string]any{"type": "string", "maxLength": 4096}, "GameDir": map[string]any{"type": "string", "maxLength": 4096}, "Edit": placementEditSchema(), "BrushBegin": begin, "BrushStamp": mcpObject(map[string]any{"StrokeID": str, "Sequence": u64, "World": array(map[string]any{"type": "number"}, 2), "Shift": boolType}, "StrokeID", "Sequence", "World"), "BrushEnd": mcpObject(map[string]any{"StrokeID": str, "LastSequence": integer, "Cancelled": boolType}, "StrokeID", "LastSequence"), "Playback": map[string]any{"type": "object"}, "TerrainView": map[string]any{"type": "object"}}, "ID", "Action")
 	command["properties"].(map[string]any)["EditorProfileID"] = map[string]any{"type": "string", "enum": app.EditorProfileIDs()}
 	command["properties"].(map[string]any)["Action"].(map[string]any)["enum"] = []string{"open", "edit", "special.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare"}
 	command["properties"].(map[string]any)["ProfilePrepare"] = mcpObject(map[string]any{"TypeID": array(map[string]any{"type": "integer", "minimum": 0, "maximum": 255}, 4), "Variation": map[string]any{"type": "integer", "minimum": 0, "maximum": int64(2147483647)}}, "TypeID", "Variation")
@@ -521,6 +521,11 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 			}
 		}
 		return nil
+	}
+	if rawEdit := find(outer, "Edit"); len(rawEdit) != 0 {
+		if err := decodePlacementEdit(rawEdit, &cmd.Edit); err != nil {
+			return cmd, err
+		}
 	}
 	if rawPrepare := find(outer, "ProfilePrepare"); len(rawPrepare) != 0 {
 		if cmd.Action != "profile.prepare" {

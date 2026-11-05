@@ -80,6 +80,18 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		} else {
 			put(0)
 		}
+		if p.Variation != nil {
+			put(1)
+			put(uint64(uint32(*p.Variation)))
+		} else {
+			put(0)
+		}
+		if p.Flags != nil {
+			put(1)
+			put(uint64(*p.Flags))
+		} else {
+			put(0)
+		}
 	}
 	put(uint64(len(edit.Height)))
 	for _, p := range edit.Height {

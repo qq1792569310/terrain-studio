@@ -276,7 +276,7 @@ func TestR2FootprintOrderedHistoryAndSticky31(t *testing.T) {
 		p, _ := d.Placement(Handle{1, 1})
 		position := p.Position
 		position[0] += 32
-		v := applyOK(t, d, "mixed", Edit{Remove: []Handle{{0, 1}}, Add: []PlacementSpec{simplePlacement(-512, -1536)}, Update: []PlacementTransform{{p.Handle, position, p.Angle, p.Scale, false}}})
+		v := applyOK(t, d, "mixed", Edit{Remove: []Handle{{0, 1}}, Add: []PlacementSpec{simplePlacement(-512, -1536)}, Update: []PlacementTransform{{Handle: p.Handle, Position: position, Angle: p.Angle, Scale: p.Scale}}})
 		want := []PlacementEvent{{PlacementEventRemove, Handle{0, 1}}, {PlacementEventAdd, v.Added[0].Handle}, {PlacementEventUpdate, p.Handle}}
 		if !reflect.DeepEqual(v.PlacementEvents, want) {
 			t.Fatalf("原向顺序=%+v", v.PlacementEvents)
@@ -338,14 +338,14 @@ func TestR2FootprintOrderedHistoryAndSticky31(t *testing.T) {
 		r2Bind(t, d, rules)
 		p, _ := d.Placement(Handle{0, 1})
 		old := d.pathing.pages[0]
-		v := applyOK(t, d, "scale", Edit{Update: []PlacementTransform{{p.Handle, p.Position, p.Angle, [3]float32{2, 3, 4}, false}}})
+		v := applyOK(t, d, "scale", Edit{Update: []PlacementTransform{{Handle: p.Handle, Position: p.Position, Angle: p.Angle, Scale: [3]float32{2, 3, 4}}}})
 		if len(v.Pathing) != 0 || d.State().PathingTouched || &old[0] != &d.pathing.pages[0][0] {
 			t.Fatal("scale错误拆挂")
 		}
 		p = v.Updated[0].After
 		position := p.Position
 		position[2] += 1
-		v = applyOK(t, d, "z", Edit{Update: []PlacementTransform{{p.Handle, position, p.Angle, p.Scale, false}}})
+		v = applyOK(t, d, "z", Edit{Update: []PlacementTransform{{Handle: p.Handle, Position: position, Angle: p.Angle, Scale: p.Scale}}})
 		if len(v.Pathing) != 0 || !d.State().PathingTouched {
 			t.Fatal("Z应拆挂但磁盘最终可相同")
 		}

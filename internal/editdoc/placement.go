@@ -181,6 +181,15 @@ func (d *Document) planPlacements(edit Edit) (placementPlan, error) {
 		}
 		next := slot.placement
 		next.Position, next.Angle, next.Scale = update.Position, update.Angle, update.Scale
+		if update.Variation != nil {
+			next.Variation = *update.Variation
+		}
+		if update.Flags != nil {
+			if *update.Flags > 7 {
+				return plan, fmt.Errorf("%w：对象Flags必须为0..7", ErrInvalidEdit)
+			}
+			next.Flags = next.Flags&^7 | *update.Flags
+		}
 		if update.SetAngle || math.Float32bits(update.Angle) != math.Float32bits(slot.placement.Angle) {
 			next.RuntimeAngle = nativePlacementAngle(update.Angle, false)
 		}
@@ -316,7 +325,8 @@ func (d *Document) setPlacement(next Placement) {
 		d.originalUpdated--
 	}
 	d.removeBucket(slot.placement)
-	// 只改明确变换字段，原创建号、掉落、flags/life与未知尾部继续由原Entry持有。
+	// 只改明确变换与属性字段，原创建号、掉落、Life与未知尾部继续由原Entry持有。
+	slot.entry.Variation, slot.entry.Flags = next.Variation, next.Flags
 	slot.entry.X, slot.entry.Y, slot.entry.Z = next.Position[0], next.Position[1], next.Position[2]
 	slot.entry.Angle = next.Angle
 	slot.entry.ScaleX, slot.entry.ScaleY, slot.entry.ScaleZ = next.Scale[0], next.Scale[1], next.Scale[2]

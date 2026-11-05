@@ -73,6 +73,9 @@ type PlacementSpec struct {
 	Scale     [3]float32
 	Flags     byte
 	Life      byte
+	// 仅由传输省略字段置位，宿主在提交作者事务前取已准备profile的默认值。
+	UseDefaultFlags bool `json:"-"`
+	UseDefaultLife  bool `json:"-"`
 }
 
 type HeightEdit struct {
@@ -120,6 +123,9 @@ type PlacementTransform struct {
 	Scale    [3]float32
 	// SetAngle允许显式将与作者raw相同的值作为热弧度重新赋给运行姿态。
 	SetAngle bool
+	// 省略属性时保原值；Flags只替换原字节的低三位。
+	Variation *int32 `json:"Variation,omitempty"`
+	Flags     *byte  `json:"Flags,omitempty"`
 }
 type PlacementChange struct{ Before, After Placement }
 
