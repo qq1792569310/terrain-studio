@@ -787,6 +787,8 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 
 ## 当前证据边界
 
+当前SPN资源合同由实际依赖图决定，不按顶层／第几层生成不同缓存或逻辑来源；同请求、来源、编译域、纹理和队色共用完整只读资源。真实循环边沿原加载栈具名，运行实例仍独立ID／generation、时钟、游标与寿命，不改出生／存活额度。声音未播放是非视觉诊断，不再单独写入Profile.ConsumerReason阻断编辑；坏SNDS、其它真实未实现消费者及资源／路径／投影门保持。实际进度与证据只见施工表。
+
 [0.17.3正式报告](ACCEPTANCE-0.17.3.md)记录R21六包类型、CPU28＋1归并29主64子、首次race29主64子、真实后继M全P1与touched、Scene换代但LoadGeneration同代、唯一恢复图／Save1和真新PID冷读。公开仍只有selector3／聚合Scope与匹配receipt，四层计数／逐call键由CPU核；没有为验收新增端点。
 
 [0.17.2正式报告](ACCEPTANCE-0.17.2.md)记录R18形成时CPU分批归并29主45子、首次race29主45子、四图HTTP／两Save和新PID冷读，所有自启PID严格身份受控Stop。前版[0.17.1报告](ACCEPTANCE-0.17.1.md)记录该版一包8主／16子CPU与race、唯一Vulkan一copy和HTTP两新帧，Save0；三个失败预检／窗口原件保留，两个自启PID均严格身份受控Stop。前版[0.17.0报告](ACCEPTANCE-0.17.0.md)的各100主／140子、五copy＋N00、HTTP14作者／八图和保存新PID冷开沿用原范围，本批未重跑；该版Save逻辑Written为DOO／WPM、ByteChanged仅DOO、主Save1／冷开Save0。各版均不冒正常GUI Close／device-loss或完整V3验收。

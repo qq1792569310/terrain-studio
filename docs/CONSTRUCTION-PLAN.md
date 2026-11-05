@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 渲染优先：岸线影子干角透明度已限定修复。按完整渲染→完整编辑→综合性能推进，舍弃原生1:1；不新开纯性能轮次或每版本归档。 |
+| 轮次 | 渲染优先：本批补齐实际地图的多层SPN事件链，并纠正声音描述误阻视觉模型编辑资格。岸线影子修复已收口；沿用现行计划，不逐版本归档。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-water-alpha-20261105/product-build-r0/build-result.json)实际86dcb57d83b78a1ea20e0dbabf66795aef67eba4，22,696,448B／ready／exit0／两来源守卫true。可见原图预览PID330880及base保留，后续测试／维护HEAD不替EXE。 |
-| 阶段 | [结果](../tmp/render-water-alpha-20261105/result-r0.json)：生产仅湿角调制水alpha，干角保1。三个直接CPU父分两次完整通过；两实际源地图Open／完成PNG／Save0兼容通过。首水夹具曾误读旧盘，已改读当前Native作者根，原失败保留。整体渲染／编辑目标仍active。 |
-| 基线提交 | 9da7a88；B实现串合d50b9e5，规则／计划86dcb57，单测试读取修正146015d。正式产品仍按实际86dcb57来源，不重建未变生产。R117性能正负结果沿原记录，不再占当前主线。 |
-| 允许的未提交改动 | 本批开发写集已收口；根仅本页更新结果与下一步。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | 已交B三个Go：ground_image.go、ground_water_r89_test.go、water_native_r89g_test.go；根四份规则／现行文档。无新API／shader／归档文件；两个新实施／修复WT已根串合清理。 |
-| 下一步 | 由根核未覆盖factory／效果组合及桥面承载的实际可见缺口，确认后只派功能施工；不把游戏脚本、原生内部逐位差异或已覆盖整类重开为共同前置。完成渲染后推进完整编辑，优化穿插。 |
+| 阶段 | 根已读当前原图296类全部Ready，5类仅因声音描述不可编辑；[实际诊断](../tmp/render-coverage-20261105/render-unsupported-r0.json)有第二层SPNxCLID被深度政策切断。[源事件](../tmp/render-coverage-20261105/actual-event-sources-r1.json)进一步证实CLID自指ImpaleTargetDust，改判为循环边而非普通缺资源。C已完整实现，待根集中验证。 |
+| 基线提交 | af348ea；当前正式产品仍为86dcb57。桥模型本体已有，桥顶参与预置取高尚无实际差异证据，移出当前渲染必修前提；不借此扩导航或游戏模拟。 |
+| 允许的未提交改动 | 根仅CONSTRUCTION-PLAN.md、RENDER-BEHAVIOR.md、INTERFACES.md；C仅下述8Go。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | C：sceneimport/{event_resources.go,classic_resources.go,import.go,attachment_resources.go,event_resources_r79b_test.go,snds_r27_test.go}；app/{event_runtime.go,event_spawn_nested_test.go}。根三现行docs；无新公网字段／shader／缓存或额度。 |
+| 下一步 | C完整实现任意非循环SPN依赖、共用资源身份和声音非阻断诊断；根源审后集中直接CPU、原图真实事件链新帧／PNG及一个原被声音误拒类型的HTTP编辑与Undo。保持原32出生／128存活与事务生命周期，不扩无关矩阵。 |
 | 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。root256MiB／owner16MiB。 |
-| 待证假设 | 原图6146摆放／GroundImages=0；Dalaran1298摆放／8贴地图含7影子、1贴花、3水面记录。两图承实际兼容，湿／干角变化由源内自建夹具承证，不冒已实测湿角像素。原图单次正常10s观察7.1827FPS，后GUI近1s标题10.1；无前后对照，不宣称性能收益。 |
-| 最近验证 | [CPU初次](../tmp/render-water-alpha-20261105/cpu-result-r0.json)两父过／首水夹具失败＋[单父复验](../tmp/render-water-alpha-20261105/cpu-result-r1.json)通过，合计三个完整父；正式两新PNG由根亲看，无明显新增缺失。[清理](../tmp/render-water-alpha-20261105/cleanup-r0.json)五新GoWork／两新WT／停止Dalaran base已清，旧预览已Stop／Wait并清其base；新330880保留。未跑race／整仓／独立GPU矩阵／保存冷开。 |
+| 待证假设 | 旧一层限制属V3政策，正常非循环链不应任意截断；prepareEvents已有新增SPN动态名单。真实图CLID循环不能作为必须无限展开的证据，沿加载栈切边并保有效兄弟，原图兼容与实际显示待根，不宣称循环效果1:1。 |
+| 最近验证 | [源目录](../tmp/render-coverage-20261105/original-catalog-r0.json)及[精确未支持项](../tmp/render-coverage-20261105/render-unsupported-r0.json)：5个声音项、1个深SPN项、sloc编辑器标记；未把Ready等同整链已画。旧岸线[结果](../tmp/render-water-alpha-20261105/result-r0.json)维持3父及两图兼容通过；本批实现／测试未完成。 |
 
 ### 本批实施与参考裁定
 
@@ -23,6 +23,9 @@
 
 | 已核项目 | 当前处置 |
 |---|---|
+| 当前原图ImpaleTargetDust EVTS源0 SPNxCLID | 更正前提：原图D03I在46233触发CLID；stock模型Birth[45267,48267]同键又指回自身。采用完整非循环链能力，真实循环边具名，不把这一条称作普通漏资源或强制无限展开。 |
+| 当前D03M／D043／D07C／D07Q／YI00五类声音诊断 | 声音不是视觉缺口，也不需要阻挡DOO编辑。保SNDS结构坏读拒绝与声音未播放说明；其它真实未支持消费者仍阻断。 |
+| 桥面承载 | 未证的取高问题，不据旧待办增加桥网格取高。模型已有绘制，完整拾取／承载策略在编辑阶段按实际需求核定。 |
 | work45附篇十二B-2，岸线干角alpha | 采用。只将深度alpha调制限于waterAlpha且wet的角点；干角顶点alpha=1、图像自身tint照常相乘。 |
 | 同篇B-3，全干cell与原生双影 | 保留已有V3跳过全干cell政策；不为1:1补画陆地第二重影。 |
 | 同篇B-1／D-4，PREM随机流与挑序边缘 | 记录为已知原生差异，当前不实施原生RNG复刻；整体视觉与功能覆盖优先，必要时采用Go实现。 |
@@ -30,7 +33,7 @@
 | work79全流程及work68／work72 | 作为可视种类、数据链和优化线索，不把原循环／堆／精度／游戏模拟的全复刻作为施工门。已完成类型不重列缺失。 |
 | R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
 
-B最小修复适配三个现行完整父：TestR89WaterShadowMeshAlphaAndPass、TestR89WaterShadowScheduledFirstWater、TestR89gWaterShadowAlphaDepthLUTOnly。9×9夹具湿列x=1/2/3的alpha仍为156/255、94/255、32/255；干列x=4及抬至40高于水皮32的(2,2)角改为1。原cell集合、位置／UV、pass、tint、首水激活及暖高度重建保持，预期未由新got生成。首水测试已从旧盘读取改为pointValue的Native暖态作者读取；两个未受影响父保86dcb57来源，只重跑失败父至146015d通过。Dalaran使用E:/temp/TerrainCopy/testmaps/rpg/16DC2C51C86B6EA0746C7DD3CEE1D56C.w3x源地图，不用旧验收副本；两新图见[结果](../tmp/render-water-alpha-20261105/result-r0.json)，不新增大型GPU／生命周期矩阵或逐版本报告。
+本批定向集合为改名后的TestSceneImportSpawnEventTree、现TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback、新TestEventSpawnNestedSources，以及直接旧TestR79bEventSpawnChildOwnEvents、TestR94EventSpawnSequenceZero、TestR92eEventSpawnAttachments；不跑整仓。冷夹具父→子→孙的最末UBR必须绑定，同一路径作顶层与SPN子层共用完整内容／来源，真实循环边具名且兄弟不丢；声音合法源可编辑、坏SNDS仍隔离。运行夹具用自身时钟验证多级出生／孙UBR、暂停／失败候选／独立退休，预期由字面链与事件键预先给定，不读取历史验收正文。实际图先消除深度诊断并验证真实事件新帧，再只对一个原被声音误拒的摆放做位移与Undo；Save0，不改原包。
 
 ## 本次维护更正记录
 
@@ -122,8 +125,8 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 | 其余地形工具与组合 | R25限定528F30 case6的已冻组合、M热尾及Mode1正常空rules域，执行状态见[唯一状态表](#当前状态)；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
 | 未覆盖的特殊组合 | category-C热作者的完整直接链已在[0.16](ACCEPTANCE-0.16.0.md)受支持域通过；未覆盖组合仍需按真实依赖另核。特殊尾不新增普通Angle/Scale/Z，方向由显式TargetTypeID表达 |
-| 桥面与未闭空间操作 | 普通category-B walkable桥top另域；Center导入／非对齐映射已有。5F37A0仅special全表格偏移leaf，其完整父流程未知，不据此造地图平移API或补写HTTP验成；见[R22](R22-KKWE-DELIVERED-EVIDENCE.md) |
-| 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有；[R92e](ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)接SPN附件，[R95](ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)接PREM自身GEOS／P2／RIBB／ATCH／嵌套PREM／LITE，[R101](ACCEPTANCE-R101-FX-LOCAL-LIGHTS.md)接FX受光。剩余未覆盖factory／组合按实际输入另核；PREM视觉callback与多层SPN不据旧误读自动扩。预置死亡按源核，三条YTlb／Life0不证漏画，不要求完整死亡状态机 |
+| 拾取与未闭空间操作 | 桥模型已有绘制；普通category-B walkable桥top取高尚无实际差异证据，不列当前渲染必修。完整拾取留编辑阶段按需求核定；Center导入／非对齐映射已有，未闭special全表格偏移父流程不据此造地图平移API |
+| 模型与完整场景 | 主网格／PRE2／RIBB、PREM／附件树、视觉EVTS及纯LIGHT／EVTS provider已有。当前多层SPN已有实际漏绑定，沿本批施工补齐；PREM视觉callback仍按实际输入另核，不把预置死亡或三条YTlb／Life0推成整类漏画，不要求完整游戏状态机 |
 | 环境与显示 | 天空、天气／雾／显式DNC、模型与FX局部灯、地表族／水／静动态UBR受光及R78／R89单位／物品／建筑type0影子已有，不列整类待补。[R106](ACCEPTANCE-R106-TERRAIN-LIGHT-CELL.md)已接纳chunk族1024格首query复用；原生完整共享灯域／M39、自动脚本／日时producer、动态投影／显式bake与运行形变仍分域。PathModel／CTerrainBounds等KKWE辅助层按[R85b](R85b-PASS-CENSUS-PLAN.md)不列Game渲染必补项 |
 | 视觉参考 | 既有静态协议已[入账](R17-EXISTING-EVIDENCE-INTAKE.md)，Game／KKWE只按相关显示上下文使用。舍弃逐帧1:1、现场FP／CRT／locale复刻及全量原生oracle目标；只有影响功能或明显视觉问题的具体缺项才补证，取消的原证工具不恢复 |
 

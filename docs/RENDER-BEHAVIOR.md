@@ -9,6 +9,8 @@
 
 贴地 image 同置 AboveWater／WaterAlpha 时，只对实际湿角点用深度 LUT alpha 调制，干角点保留图像自身透明度（顶点 alpha=1，记录色另由 tint 相乘）。水面高度、绘制次序及只置 WaterAlpha 的行为不变；全干 cell 继续沿既有 V3 政策跳过，避免增加陆地重复影子。依据 [work45 附篇十二 B-2/B-3](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)；实现与验证进度只见施工表。
 
+SPN可视事件按实际资源依赖递归冷准备，移除旧的“一层展开”政策；循环边沿已有加载栈具名，非循环兄弟保留。同路径、纹理／队色及Game域相同的完整资源不再按SPN深度拆身份，旧32出生／128存活限制、出生序、各自时钟和事务／旧帧生命周期保持。声音描述保诊断及坏SNDS拒绝，但不以未播放声音阻断视觉模型的编辑资格；其它真实未支持项沿原门。
+
 ## R86au V3仅场景初始化边界
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。
