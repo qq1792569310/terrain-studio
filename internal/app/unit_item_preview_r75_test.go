@@ -267,7 +267,8 @@ func TestR75UnitItemWarmRecoveryAndSave(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh.Scene.ModelRecovery, fresh.Scene.CliffRecovery = model, cliffCheckpoint
-	if fresh.UnitItems != p.UnitItems {
+	// 作者镜像按当前单位表重组，冻结类型缓存与来源必须共享不重解。
+	if fmt.Sprintf("%p", fresh.UnitItems.Types) != fmt.Sprintf("%p", p.UnitItems.Types) || !sceneimport.SameResources(p, fresh) {
 		t.Fatal("暖恢复重解单位目录")
 	}
 	// 同冷三CP保存真实首M、作者H、后继M完整尾，不把未发布PN当维护结果。

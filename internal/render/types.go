@@ -654,10 +654,13 @@ type ChangeSet struct {
 	Updated                []ObjectUpdate
 	Remove                 []ObjectID
 	ObjectEvents           []ObjectEvent
-	TerrainPlan            *editdoc.TerrainPlan      `json:"-"`
-	NativePoints           *editdoc.NativePointDelta `json:"-"`
-	terrainBinding         *TerrainPlanBinding
-	TerrainMaterials       *editdoc.TerrainPaletteDelta `json:"-"`
+	// 单位作者增删改：GroundImageOwners列出的owner旧贴地图整组退休，GroundImages为其新记录。
+	GroundImageOwners []ObjectID
+	GroundImages      []GroundImage
+	TerrainPlan       *editdoc.TerrainPlan      `json:"-"`
+	NativePoints      *editdoc.NativePointDelta `json:"-"`
+	terrainBinding    *TerrainPlanBinding
+	TerrainMaterials  *editdoc.TerrainPaletteDelta `json:"-"`
 }
 
 // 矩阵列主序，GLSL 使用 projection*view*world；尺寸是 drawable 像素。

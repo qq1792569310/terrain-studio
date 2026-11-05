@@ -117,7 +117,7 @@ func deltaSize(d editdoc.ChangeSet) int {
 	if d.MetadataChanges != 0 {
 		metadata = 1
 	}
-	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + metadata
+	return len(d.Added) + len(d.Removed) + len(d.Updated) + len(d.Points) + len(d.DirtyChunks) + len(d.Pathing) + len(d.PlacementEvents) + len(d.Units) + metadata
 }
 func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.Terrain = nil
@@ -129,6 +129,7 @@ func cloneDelta(d editdoc.ChangeSet) editdoc.ChangeSet {
 	d.DirtyChunks = append([]editdoc.DirtyChunk(nil), d.DirtyChunks...)
 	d.Pathing = append([]editdoc.PathingChange(nil), d.Pathing...)
 	d.PlacementEvents = append([]editdoc.PlacementEvent(nil), d.PlacementEvents...)
+	d.Units = append([]editdoc.UnitChange(nil), d.Units...)
 	return d
 }
 func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision uint64) (render.ChangeSet, error) {
@@ -282,6 +283,9 @@ func bridgeDelta(d editdoc.ChangeSet, p *sceneimport.Prepared, mirrorRevision ui
 		return out, err
 	}
 	if err := appendUnitItemUpdates(p, d, &out); err != nil {
+		return out, err
+	}
+	if err := appendUnitItemEdits(p, d, &out); err != nil {
 		return out, err
 	}
 	return out, nil
@@ -486,6 +490,7 @@ func (c *Controller) apply(e event) (err error) {
 	}
 	clock.commit(clockPatch)
 	publishUnitItemMirror(p, delta)
+	publishUnitItemEdits(p, d, delta)
 	if p.RampReady() {
 		c.terrainBudget.clockOwned = clockAfterOwned
 	}

@@ -13,6 +13,7 @@ import (
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
+	"terrainstudiokaijuv3/internal/war3/units"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -831,7 +832,7 @@ type renderTailEntry struct {
 }
 
 func renderWritingAction(action string) bool {
-	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
+	return action == "edit" || action == "special.edit" || action == "region.edit" || action == "camera.edit" || action == "unit.edit" || action == "undo" || action == "redo" || action == "brush.stamp"
 }
 
 func (c *Controller) wakeRenderLocked() {
@@ -1052,6 +1053,18 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 	}
 	mirror := *previous
 	mirror.UnitItemObjects = append([]render.Object(nil), previous.UnitItemObjects...)
+	if previous.UnitItems != nil {
+		// 作者镜像逐槽数组独立复制，重放不触旧owner正文；冻结类型缓存共享。
+		catalog := *previous.UnitItems
+		file := *catalog.File
+		file.Placements = append([]units.Placement(nil), file.Placements...)
+		catalog.File = &file
+		catalog.Handles = append([]editdoc.Handle(nil), catalog.Handles...)
+		catalog.Entries = append([]sceneimport.UnitItemEntry(nil), catalog.Entries...)
+		catalog.Cells = append([]sceneimport.UnitItemCellEntry(nil), catalog.Cells...)
+		catalog.GroundImages = append([]sceneimport.GroundImageEntry(nil), catalog.GroundImages...)
+		mirror.UnitItems = &catalog
+	}
 	mirror.GroundBytes = bytes.Clone(previous.GroundBytes)
 	mirror.Scene.Terrain.Points = append([][7]byte(nil), previous.Scene.Terrain.Points...)
 	if previous.Cliffs != nil {
@@ -1106,6 +1119,7 @@ func prepareRenderRecovery(previous, fresh *sceneimport.Prepared, revision uint6
 		}
 		pending = append(pending, converted)
 		publishUnitItemMirror(&mirror, converted)
+		publishUnitItemEdits(&mirror, d, converted)
 		updatePreparedMirror(&mirror, d)
 		if err := publishWaterMirror(&mirror, nil, d.Terrain); err != nil {
 			return fmt.Errorf("恢复水镜像来源未闭：%w", err)

@@ -688,7 +688,7 @@ func (r *Renderer) Apply(delta ChangeSet) (err error) {
 		}
 		blightCandidate.stats.CopiedBytes = blightMath.CopiedBytes
 	}
-	groundImages, err := r.planGroundImages(s, derived.Next, groundImageDirty(s.terrain, derived, delta.Terrain), &refs, newGroundWater(s.water, &nextTerrain, terrain.points))
+	groundImages, err := r.planGroundImages(s, derived.Next, groundImageDirty(s.terrain, derived, delta.Terrain), &refs, newGroundWater(s.water, &nextTerrain, terrain.points), delta)
 	if err != nil {
 		return errors.Join(err, r.retire(refs))
 	}

@@ -26,6 +26,11 @@ func (c profilePreparationCredit) Set(cost ModelPreparationCost) error {
 // PrepareProfile只准备一个类型／变体的直接依赖；宿主在owner捕获previous浅快照并在接纳时重基动态镜像。
 // 已有profile原体返回；失败候选不修改旧目录、规则或收据。
 func PrepareProfile(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32, credit ...ModelPreparationCredit) (*Prepared, error) {
+	return PrepareProfileOwner(ctx, doc, previous, id, variation, nil, credit...)
+}
+
+// PrepareProfileOwner在目录Kind为unit/item时转到单位类型准备；owner只对单位有效色有意义。
+func PrepareProfileOwner(ctx context.Context, doc *editdoc.Document, previous *Prepared, id [4]byte, variation int32, owner *int32, credit ...ModelPreparationCredit) (*Prepared, error) {
 	if doc == nil || previous == nil || previous.Manifest == nil {
 		return nil, errors.New("对象按需准备缺少原资源与能力清单")
 	}
@@ -44,6 +49,16 @@ func PrepareProfile(ctx context.Context, doc *editdoc.Document, previous *Prepar
 	index := sort.Search(len(previous.ObjectCatalog), func(n int) bool { return string(previous.ObjectCatalog[n].TypeID[:]) >= string(id[:]) })
 	if index == len(previous.ObjectCatalog) || previous.ObjectCatalog[index].TypeID != id || variation < 0 || variation >= previous.ObjectCatalog[index].Variations {
 		return nil, fmt.Errorf("%w：对象%s/%d不在可准备类型或变体范围", editdoc.ErrUnsupported, id, variation)
+	}
+	if kind := previous.ObjectCatalog[index].Kind; kind == "unit" || kind == "item" {
+		color := int32(12)
+		if owner != nil {
+			color = *owner
+		}
+		return PrepareUnitType(ctx, doc, previous, id, color, credit...)
+	}
+	if owner != nil {
+		return nil, fmt.Errorf("%w：Owner只适用于单位／物品类型", editdoc.ErrInvalidEdit)
 	}
 	bank, err := modelCredit(credit)
 	if err != nil {

@@ -568,8 +568,13 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		p.Profiles = append(p.Profiles, profile)
 	}
 	if err = i.prepareUnitItems(p, previous); err != nil {
-		return nil, fmt.Errorf("单位／物品只读资源：%w", err)
+		return nil, fmt.Errorf("单位／物品资源：%w", err)
 	}
+	// 单位／物品定义并入同一对象目录，按需准备由PrepareProfile按Kind分流。
+	p.ObjectCatalog = append(p.ObjectCatalog, p.UnitItems.TypeCatalog...)
+	sort.Slice(p.ObjectCatalog, func(a, b int) bool {
+		return string(p.ObjectCatalog[a].TypeID[:]) < string(p.ObjectCatalog[b].TypeID[:])
+	})
 	progress("准备完整寻路与固定阴影资源")
 	if previous != nil && previous.TopologyReady() {
 		p.Special = previous.Special

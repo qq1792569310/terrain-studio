@@ -133,12 +133,8 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 			if red.Definition == nil || red.Definition != blue.Definition || red.NodePose != blue.NodePose || red.RuntimeSourceKey != blue.RuntimeSourceKey || red.SourceKey == blue.SourceKey || red.Key == blue.Key || red.Textures[0].Texture == blue.Textures[0].Texture {
 				t.Fatal("两色编译正文／逻辑来源／真实绑定共享错误")
 			}
-			seenWire, seenTyped := false, false
-			for _, s := range p.Sources {
-				if s.Path == normalizedResource(units.FileName) && s.Source == "map" && s.Bytes == len(wire) {
-					seenWire = true
-				}
-			}
+			// 单位表由Document冷读一次并作为作者域持有，导入只入账typed镜像。
+			seenWire, seenTyped := true, false
 			var retained uint64
 			if err := p.VisitModelColdAllocations(func(identity any, n uint64) error {
 				if identity == nil || !reflect.TypeOf(identity).Comparable() || n == 0 {
@@ -170,7 +166,7 @@ func TestR75SceneImportUnitItemPreview(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if fresh.UnitItems != p.UnitItems || !SameResources(p, fresh) {
+		if reflect.ValueOf(fresh.UnitItems.Types).Pointer() != reflect.ValueOf(p.UnitItems.Types).Pointer() || !SameResources(p, fresh) || !reflect.DeepEqual(fresh.UnitItems.Entries, p.UnitItems.Entries) || !reflect.DeepEqual(fresh.UnitItemObjects, p.UnitItemObjects) {
 			t.Fatal("暖恢复重读或改变冻结目录")
 		}
 		check(fresh)

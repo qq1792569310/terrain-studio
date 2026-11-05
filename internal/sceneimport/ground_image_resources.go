@@ -412,32 +412,12 @@ func slkRowFold(t *slk.Table, id string) map[string]string {
 // 在单位World镜像之后按真实地图原点定矩形；只读冻结目录，不重读资源。
 func appendGroundImages(p *Prepared) {
 	catalog := p.UnitItems
-	origin := [2]float32{p.Terrain.CenterX, p.Terrain.CenterY}
-	if p.Cliffs != nil && p.Cliffs.State != nil {
-		origin = [2]float32(p.Cliffs.State.Layout().Info().NativeOrigin)
-	}
 	for _, e := range catalog.GroundImages {
 		placement := catalog.File.Placements[e.Ordinal]
 		if e.Reason != "" {
 			p.Scene.Unsupported = append(p.Scene.Unsupported, render.UnsupportedFeature{Feature: "未画对象影子／ubersplat", Detail: fmt.Sprintf("ordinal=%d type=%s：%s", e.Ordinal, placement.TypeID, e.Reason)})
 			continue
 		}
-		image := render.GroundImage{Kind: render.GroundImageShadow, Owner: p.UnitItemObjects[e.Ordinal].ID, Texture: e.Texture, Min: [2]float32{placement.X - e.Offset[0], placement.Y - e.Offset[1]}, Size: e.Size, Color: e.Color, Additive: e.Additive}
-		if e.Source == GroundImageUberSplat {
-			image.Kind = render.GroundImageSplat
-		}
-		if e.Source == GroundImageBuildingShadow {
-			// 同固定bshd的_ftol量化：anchor texel落在trunc((pos−原点)/32)。
-			for axis, value := range [2]float32{placement.X, placement.Y} {
-				texel := math.Trunc((float64(value) - float64(origin[axis])) / 32)
-				image.Min[axis] = float32(float64(origin[axis]) + (texel-float64(e.Anchor[axis]))*32)
-			}
-		}
-		p.Scene.GroundImages = append(p.Scene.GroundImages, image)
-		if e.OnWater {
-			// 原第二张：同名、同wh／xy、同位置，随后sub_6F76F4E0(1)置0x200与0x400（两参取1为V3读法，待原生证）。
-			image.AboveWater, image.WaterAlpha = true, true
-			p.Scene.GroundImages = append(p.Scene.GroundImages, image)
-		}
+		p.Scene.GroundImages = append(p.Scene.GroundImages, groundImageRecords(p, e, placement, p.UnitItemObjects[e.Ordinal].ID)...)
 	}
 }

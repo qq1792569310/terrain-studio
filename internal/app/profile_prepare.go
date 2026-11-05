@@ -39,6 +39,7 @@ func cloneProfilePrepareCommand(cmd *Command) error {
 		return errors.New("profile.prepare需要唯一typed正文、类型和非负变体")
 	}
 	x := *v
+	x.Owner = cloneStaticValue(v.Owner)
 	cmd.ProfilePrepare = &x
 	return nil
 }
@@ -108,7 +109,7 @@ func (c *Controller) queueProfilePrepare(item work) {
 		}
 		defer w.credit.release()
 		control := item.command.ProfilePrepare
-		w.candidate, err = sceneimport.PrepareProfile(item.ctx, doc, snapshot, control.TypeID, control.Variation, modelCreditArgs(w.credit)...)
+		w.candidate, err = sceneimport.PrepareProfileOwner(item.ctx, doc, snapshot, control.TypeID, control.Variation, control.Owner, modelCreditArgs(w.credit)...)
 		if err != nil {
 			c.fail(item.job, err)
 			return
@@ -146,6 +147,12 @@ func rebaseProfileCandidate(candidate, previous *sceneimport.Prepared, revision 
 	next.Cliffs, next.Blight, next.Special, next.SpecialUniverse = previous.Cliffs, previous.Blight, previous.Special, previous.SpecialUniverse
 	next.Water, next.Shore, next.Weather = previous.Water, previous.Shore, previous.Weather
 	next.Placements, next.UnitItems, next.UnitItemObjects = previous.Placements, previous.UnitItems, previous.UnitItemObjects
+	if candidate.UnitItems != nil && previous.UnitItems != nil && candidate.UnitItems.File == nil {
+		// 单位类型准备只带冻结类型缓存；逐槽作者镜像沿当前owner正文。
+		catalog := *previous.UnitItems
+		catalog.Types, catalog.Sources = candidate.UnitItems.Types, candidate.UnitItems.Sources
+		next.UnitItems = &catalog
+	}
 	return &next
 }
 
@@ -259,7 +266,9 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 					additions = append(additions, rule)
 				}
 			}
-			if len(additions) != 1 {
+			// 单位类型准备不追加寻路profile（D-02：单位不贡献编辑器pathing）。
+			unitType := w.candidate.UnitItems != nil && w.candidate.UnitItems.File == nil
+			if len(additions) != 1 && !(unitType && len(additions) == 0) {
 				return errors.New("对象准备缺少唯一寻路profile")
 			}
 			c.mu.Lock()
