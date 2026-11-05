@@ -230,7 +230,7 @@ func (c *Controller) armBootstrapGoalStatus(e event, before, status render.Statu
 	c.mu.Lock()
 	id := c.bootstrapJob
 	j, ok := c.jobs[id]
-	if !ok || !c.loading || j.generation != c.generation || e.generation != c.generation || j.Action != "open" && j.Action != "recover" || status.View.Revision != c.camera.Revision || status.View.Width != uint32(c.width) || status.View.Height != uint32(c.height) {
+	if !ok || !c.loading || j.generation != c.generation || e.generation != c.generation || !bootstrapAction(j.Action) || status.View.Revision != c.camera.Revision || status.View.Width != uint32(c.width) || status.View.Height != uint32(c.height) {
 		c.mu.Unlock()
 		return
 	}

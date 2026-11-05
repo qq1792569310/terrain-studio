@@ -13,6 +13,11 @@ import (
 
 func mapResizeAction(action string) bool { return action == "map.resize" || action == "map.bounds" }
 
+// bootstrapAction 为冷安装后由首帧／首次调度链完成的作业：Open、恢复与整图重排共用同一完成链。
+func bootstrapAction(action string) bool {
+	return action == "open" || action == "recover" || mapResizeAction(action)
+}
+
 func cloneMapResizeCommand(cmd *Command) error {
 	if !mapResizeAction(cmd.Action) {
 		if cmd.MapResize != nil || cmd.MapBounds != nil {

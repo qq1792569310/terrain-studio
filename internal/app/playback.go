@@ -541,5 +541,5 @@ func (c *Controller) bootstrapIdlePendingLocked(scopeReady bool) bool {
 		return false
 	}
 	job, ok := c.jobs[c.bootstrapJob]
-	return ok && job.generation == c.generation && (job.Action == "open" || job.Action == "recover")
+	return ok && job.generation == c.generation && bootstrapAction(job.Action)
 }
