@@ -425,13 +425,18 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 		return nil, nil, nil
 	}
 	// 各实例只读共享目录与本帧publication、只写自己的槽；states与readout在串行合并时写回。
-	ids := make([]render.ObjectID, 0, len(states))
+	// 槽取自帧内复用池，published未写的槽为零值false。
+	scratch := takeFrameScratch()
+	defer scratch.release()
+	ids := scratch.ids
 	for id := range states {
 		ids = append(ids, id)
 	}
-	out := make([]scalarObjectState, len(ids))
-	observed := make([]ScalarObservation, len(ids))
-	published := make([]bool, len(ids))
+	scratch.ids = ids
+	scratch.states = frameSlots(scratch.states, len(ids))
+	scratch.observed = frameSlots(scratch.observed, len(ids))
+	scratch.published = frameSlots(scratch.published, len(ids))
+	out, observed, published := scratch.states, scratch.observed, scratch.published
 	err := parallelFrameRange(len(ids), func(i int) error {
 		id := ids[i]
 		before := states[id]

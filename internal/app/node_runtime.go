@@ -63,12 +63,16 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
 func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera) (map[render.ObjectID]scalarObjectState, error) {
-	// 各实例只读共享目录、只写自己的槽；目录map在串行合并时建立。
-	ids := make([]render.ObjectID, 0, len(d.scalarObjects))
+	// 各实例只读共享目录、只写自己的槽；目录map在串行合并时建立。槽取自帧内复用池。
+	scratch := takeFrameScratch()
+	defer scratch.release()
+	ids := scratch.ids
 	for id := range d.scalarObjects {
 		ids = append(ids, id)
 	}
-	out := make([]scalarObjectState, len(ids))
+	scratch.ids = ids
+	scratch.states = frameSlots(scratch.states, len(ids))
+	out := scratch.states
 	err := parallelFrameRange(len(ids), func(i int) error {
 		id := ids[i]
 		before := d.scalarObjects[id]
