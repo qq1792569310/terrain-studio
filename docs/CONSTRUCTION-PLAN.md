@@ -15,7 +15,7 @@
 | 下一步 | tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；合入rebuild-speed（重排、recover耗时对照）、global-budget（刷刷刷整图三算子一条历史）与frame-alloc（分配率与FPS对照）。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
-| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。。e26d258：[全图工具](../tmp/edit-batch-20261105/accept/)DotA整图smooth（选16641、改323、DOO跟随95，0.77s）与整图offset+16（改16639、跟随5190，作者3.35s、Undo 2.87s）、LostTemple矩形randomize（改1560、跟随459）均Undo回原且Dirty=false、Redo、recover、保存写集w3e／doo／wpm、512B前缀保全、新PID冷开一致；刷刷刷整图offset（净变化66047点）提交前拒绝、版本不变；形状错误400。3b74024：刷刷刷稳态FPS 12.30／12.20（frame-cost交错对照的基线约10.1）；census 91 ok／19 noop，零拒绝零渲染失败，成功笔画中位1.01s→0.72s；第43–47次（坡道格raise等）1.2–2.2s，与子代理并发构建同时段，判外部负载，未重测。 |
+| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。e26d258：[全图工具](../tmp/edit-batch-20261105/accept/)DotA整图smooth（选16641、改323、DOO跟随95，0.77s）与整图offset+16（改16639、跟随5190，作者3.35s、Undo 2.87s）、LostTemple矩形randomize（改1560、跟随459）均Undo回原且Dirty=false、Redo、recover、保存写集w3e／doo／wpm、512B前缀保全、新PID冷开一致；刷刷刷整图offset（净变化66047点）提交前拒绝、版本不变；形状错误400。3b74024：刷刷刷稳态FPS 12.30／12.20（frame-cost交错对照的基线约10.1）；census 91 ok／19 noop，零拒绝零渲染失败，成功笔画中位1.01s→0.72s；第43–47次（坡道格raise等）1.2–2.2s，与子代理并发构建同时段，判外部负载，未重测。9e3c379：LostTemple map.resize四边+32由17.1s降到8.7s、缩小10.5s→4.9s，map.bounds 16.4s→15.1s；写集与冷开同m7。 |
 
 ## 编辑批次实测与政策裁定（2026-11-05）
 
@@ -36,7 +36,8 @@ Z跟随实现与验收（edit-zfollow，合入dd9613b）：Add／Update的Z同�
 
 本批实图发现、已派回的缺陷：
 - 已修：map.resize／map.bounds的宿主首帧完成链只认open／recover，重排作业停在author_committed。加`bootstrapAction`后（合入a53f9dc），LostTemple实图通过：四边+32得224×224、对象世界坐标不变、不可撤销；改可玩区后可玩116×124、镜头x±6912；新区域可笔刷编辑；保存写集shd／w3e／w3i／wpm，512B前缀保全，新PID冷开一致；左-60其余-32缩小删DOO 870条、单位22条，写集加doo与Units.doo，冷开4447条；原图同值bounds为Noop不换文档。扩、改可玩区各约17s，与整图打开同量级。
-- terrain.palette地面remove：LostTemple删下标2需前移下标3..7约2.2万点，被“历史容量不足”拒绝；`v3_cliff_choices` 在LostTemple把36项CliffTypes全列为当前表行，疑把universe全表当成了W3E崖表。
+- 已修：terrain.palette地面remove在LostTemple需前移约2.2万点下标，被作者期上界（每点8KiB）拒绝；整表纯下标改动改按1024B／点后（合入1a41430），9e3c379实图add、replace、remove（3.65s）通过，表外纹理笔刷自动追加Ldrg。
+- terrain.palette崖表add：9e3c379实图冷开后直接add即“历史预算准入忙”，重发30次不消失，地面表命令正常；已派回修（[复现](../tmp/edit-batch-20261105/accept/busy-probe-m10c.json)）。
 
 ### 普通DOO矩阵修复结果与边界
 
