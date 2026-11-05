@@ -76,6 +76,25 @@ func TestTerrainGlobalSmoothMatchesBrushAndHistory(t *testing.T) {
 	}
 }
 
+// 调度表面上整图净变化的Undo/Redo按回放实际作者步计预算：块重建与寻路留给维护，不按块重复计费。
+func TestTerrainGlobalWholeMapUndoOnScheduledSurface(t *testing.T) {
+	d := r11ScaleDocument(t, 129)
+	// 夹具绑定32MiB候选上限；生产按cliff.CandidateBudgetBytes绑定（app/terrain_plan.go）。
+	d.terrainRuntime.limits.MaxTraceBytes = cliff.CandidateBudgetBytes
+	initial := terrainGlobalPoints(d)
+	change, receipt, err := d.ApplyTerrainGlobal(command(d, "whole"), TerrainGlobalEdit{Op: TerrainGlobalOffset, Offset: 16}, nil)
+	if err != nil || change.Terrain == nil || receipt.Changed != 129*129 {
+		t.Fatal("调度整图offset失败", err, receipt)
+	}
+	after := terrainGlobalPoints(d)
+	if _, err = d.Undo(command(d, "whole-undo")); err != nil || !slices.Equal(terrainGlobalPoints(d), initial) {
+		t.Fatal("整图Undo未回到前态", err)
+	}
+	if _, err = d.Redo(command(d, "whole-redo")); err != nil || !slices.Equal(terrainGlobalPoints(d), after) {
+		t.Fatal("整图Redo未回到后态", err)
+	}
+}
+
 func TestTerrainGlobalRandomizeOffsetGateAndLimits(t *testing.T) {
 	// randomize默认幅度与同域方形Noise一次stamp逐点同抽样序、同松弛。
 	brush, _ := r12NoiseFixture(t, 17, 17, 7, 60)
