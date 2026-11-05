@@ -63,56 +63,6 @@ func r53AlphaExpected(t testing.TB) r53AlphaOracle {
 	return o
 }
 
-// 四旧ID只在本轮被替换的step使用新字面，其余旧gold正文保持。
-func r53R43Override(t testing.TB, id string, step int) (r53AlphaOverride, bool) {
-	t.Helper()
-	switch id {
-	case "alpha_negative_q", "alpha_infinite_q", "plain_alpha_write_error", "mixed_alpha_write_error":
-		o := r53AlphaExpected(t)
-		w, ok := o.R43Overrides[id]
-		if !ok {
-			t.Fatal("R53缺少四旧ID覆盖", id)
-		}
-		return w, step == w.StepIndex
-	default:
-		return r53AlphaOverride{}, false
-	}
-}
-
-func r53CheckR43Publication(t testing.TB, s *RibbonModelState, w r53AlphaOverride) {
-	t.Helper()
-	r := w.Ring
-	snap := r16Snapshot(t, s)
-	e, err := snap.Emitter(0)
-	if r == nil || err != nil || !w.Accepted || w.Error != "" || w.BeforeTick || e.PackedARGB != w.PackedARGB || e.PackedARGB>>24 != w.AlphaByte || e.Capacity != r.Capacity || e.Head != r.Head || e.Tail != r.Tail || e.IndexCount != r.IndexCount || e.VertexCount != r.VertexCount || e.RuntimeFlags != r.RuntimeFlags || s.rings[0].ready != r.Ready || s.rings[0].lastTick != r.LastTick || s.rings[0].above != r.Above || s.rings[0].below != r.Below || s.rings[0].rate != r.EmissionRate || s.rings[0].life != r.LifeSpan {
-		t.Fatal("R53旧合法源的当前接纳/字节/环不同", e, r, err)
-	}
-	if len(r.LivePositions)+r.RemainingZeroVertices != int(e.VertexCount) || len(r.WORD) != int(e.IndexCount) {
-		t.Fatal("R53新增环预期范围不同")
-	}
-	for i := uint32(0); i < e.VertexCount; i++ {
-		v, err := snap.Vertex(0, i)
-		want := [3]float32{}
-		if int(i) < len(r.LivePositions) {
-			want = r.LivePositions[i]
-		}
-		if err != nil || v.Position != want {
-			t.Fatal("R53新接纳step的全部位置", i, v, want, err)
-		}
-	}
-	for i, word := range r.WORD {
-		got, err := snap.Index(0, uint32(i))
-		if err != nil || got != word {
-			t.Fatal("R53新接纳step的WORD", i, got, word, err)
-		}
-	}
-	for _, age := range s.rings[0].ages {
-		if age != 0 {
-			t.Fatal("R53单个阈值端点出生后年龄应为0", age)
-		}
-	}
-}
-
 func r53AlphaDefinition(t testing.TB, alpha string) *RibbonDefinition {
 	t.Helper()
 	node := strings.Replace(r16Node(0, -1), "static Alpha 1,", alpha, 1)

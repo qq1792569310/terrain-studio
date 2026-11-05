@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"unsafe"
@@ -179,19 +177,7 @@ func (p *r15CatalogProvider) CompileSpecialCatalog(in editdoc.SpecialCatalogInpu
 
 func r15Work(t *testing.T) string {
 	t.Helper()
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("R15源码位置不可得")
-	}
-	base := filepath.Join(filepath.Dir(file), "..", "..", "tmp", "r15-20261026", "b-cpu-work")
-	if err := os.MkdirAll(base, 0755); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(base, "case-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return dir
+	return t.TempDir()
 }
 
 // CPU输入是明示源形状，不是产品变换结果；GPU另由独立工具生成全部原始MDX字节。

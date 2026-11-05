@@ -8,11 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -63,40 +61,7 @@ func r9CPUPoints(rev int, joint bool) [][7]byte {
 }
 func r9CPUWork(t *testing.T) string {
 	t.Helper()
-	root, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	for {
-		if b, e := os.ReadFile(filepath.Join(root, "go.mod")); e == nil && bytes.Contains(b, []byte("module terrainstudiokaijuv3")) {
-			break
-		}
-		next := filepath.Dir(root)
-		if next == root {
-			t.Fatal("未找到V3根")
-		}
-		root = next
-	}
-	base := filepath.Join(root, "tmp")
-	if e = os.MkdirAll(base, 0o755); e != nil {
-		t.Fatal(e)
-	}
-	dir, e := os.MkdirTemp(base, "r9-cpu-author-")
-	if e != nil {
-		t.Fatal(e)
-	}
-	t.Cleanup(func() {
-		absolute, e := filepath.Abs(dir)
-		rel, re := filepath.Rel(base, absolute)
-		if e != nil || re != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) || !strings.HasPrefix(filepath.Base(absolute), "r9-cpu-author-") {
-			t.Error("拒绝越界清理")
-			return
-		}
-		if e = os.RemoveAll(absolute); e != nil {
-			t.Error(e)
-		}
-	})
-	return dir
+	return t.TempDir()
 }
 func r9CPUMeta(d *editdoc.Document, name string) editdoc.Meta {
 	return editdoc.Meta{CommandID: name, ExpectedRevision: d.State().Revision}

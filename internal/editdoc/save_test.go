@@ -20,34 +20,7 @@ import (
 
 func testDirectory(t testing.TB) string {
 	t.Helper()
-	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-			break
-		}
-		parent := filepath.Dir(root)
-		if parent == root {
-			t.Fatal("找不到测试所属项目根目录")
-		}
-		root = parent
-	}
-	root = filepath.Join(root, "tmp")
-	if err := os.MkdirAll(root, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(root, "editdoc-test-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := removeOwnedDirectory(root, dir); err != nil {
-			t.Error(err)
-		}
-	})
-	return dir
+	return t.TempDir()
 }
 
 func fakeSaveDocument(t testing.TB) (*Document, string) {

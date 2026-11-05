@@ -19,9 +19,6 @@ var R60TestGPUSource = strings.NewReplacer(
 	"LifeSpanUVAnim {0,1,200}, DecayUVAnim {0,1,1},", "LifeSpanUVAnim {0,1,200}, DecayUVAnim {0,1,200},",
 ).Replace(R59TestGPUSource)
 
-// 外部 GPU 测试读取同一真实系统成本；不改变实例、步次或粒子。
-func R60TestParticleCost(rt *R41VisibilityRuntime) mdx.PRE2Cost { return rt.particles.System.Cost() }
-
 func r60Packet(t testing.TB, r *Renderer, rt *R41VisibilityRuntime) (rendering.SceneFramePacket, R41VisibilityPacketFact) {
 	t.Helper()
 	if err := r.PrepareModelFrame(r56StepInput(t, r, rt)); err != nil {

@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -49,42 +48,7 @@ func r8GPUExpected(mode int) [][7]byte {
 
 func r8GPUWorkDir(t *testing.T) string {
 	t.Helper()
-	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		data, readErr := os.ReadFile(filepath.Join(root, "go.mod"))
-		if readErr == nil && bytes.Contains(data, []byte("module terrainstudiokaijuv3")) {
-			break
-		}
-		parent := filepath.Dir(root)
-		if parent == root {
-			t.Fatal("未找到独立V3项目，禁止把GPU作者夹具写到系统临时目录")
-		}
-		root = parent
-	}
-	base := filepath.Join(root, "tmp")
-	if err := os.MkdirAll(base, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(base, "r8-author-gpu-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		// 递归清理之前重新解析绝对目标，限定为本次创建的项目tmp子目录。
-		absolute, e := filepath.Abs(dir)
-		rel, relErr := filepath.Rel(base, absolute)
-		if e != nil || relErr != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) || !strings.HasPrefix(filepath.Base(absolute), "r8-author-gpu-") {
-			t.Error("拒绝清理越界的GPU作者夹具目录", dir, e, relErr)
-			return
-		}
-		if err := os.RemoveAll(absolute); err != nil {
-			t.Error(err)
-		}
-	})
-	return dir
+	return t.TempDir()
 }
 
 func r8GPUAuthor(t *testing.T) (*editdoc.Document, *kkwerand.Process, []byte) {

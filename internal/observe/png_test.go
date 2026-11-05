@@ -43,7 +43,7 @@ func TestObservePNGHTTPFileAndLease(t *testing.T) {
 	if w := call(s, "POST", "/v1/captures/image/png", map[string]string{"path": receipt.Path}); w.Code != 409 {
 		t.Fatal("PNG目的地被覆盖")
 	}
-	if w := call(s, "POST", "/v1/captures/image/png", map[string]string{"path": filepath.Join(s.projectDir, "tmp", "escape.png")}); w.Code != 400 {
+	if w := call(s, "POST", "/v1/captures/image/png", map[string]string{"path": filepath.Join(s.projectDir, "escape.png")}); w.Code != 400 {
 		t.Fatal("PNG逃出bin未拒绝")
 	}
 	if w := call(s, "POST", "/v1/captures/image/png", map[string]string{"path": "../outside.png"}); w.Code != 400 {

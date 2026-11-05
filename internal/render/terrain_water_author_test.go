@@ -7,9 +7,7 @@ import (
 	"errors"
 	"kaijuengine.com/rendering"
 	"math"
-	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -24,19 +22,7 @@ import (
 
 func r14CPUWork(t testing.TB) string {
 	t.Helper()
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("R14源码位置不可得")
-	}
-	base := filepath.Join(filepath.Dir(file), "..", "..", "tmp", "r14-20261025", "b-cpu-work")
-	if err := os.MkdirAll(base, 0755); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(base, "case-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return dir
+	return t.TempDir()
 }
 
 // 受控模型正文复用旧地形格式夹具；Native冷根、水目录与作者绑定均在本阶段重新构造。

@@ -7,8 +7,7 @@ import (
 
 // R85守护：天气出生速度=发布姿态矩阵（1AA660，w0）×lati/long局部散布向量，且lati/long在
 // 构造器744680里已乘π/180（docs/R85-RENDER-POLISH-PLAN.md §2）。数据取客户端Weather.slk的RAhr行
-// （重雨：angx=angy=15、lati=4.5、long=180、veloc=-1200、var=0），来源为既有
-// terrain-studio/tmp/environment-stage2/evidence/weather-definitions-private.json，不回填got。
+// （重雨：angx=angy=15、lati=4.5、long=180、veloc=-1200、var=0），按该行原值写入，不回填got。
 func TestR85WeatherVelocityDirection(t *testing.T) {
 	d := testDefinition("RAhr")
 	d.Angles, d.Latitude, d.Longitude, d.Velocity, d.Variation = [2]float32{15, 15}, 4.5, 180, -1200, 0
