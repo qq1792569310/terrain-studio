@@ -6,16 +6,24 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 完整编辑阶段：编辑R92对象Variation／Flags作者与直接派生闭环。按用户非游戏内范围，本轮不开放Life修改或死活切换；原字段及既有静态显示保全。 |
-| 版本 | .52／FW7bcb／libs14ec固定；[正式构建r1](../tmp/r91-object-prepare-20261105/product-build-r1/build-result.json)实际81b10bb262237ead5693ef51163c6320a3f4ab32，22,815,744B／ready／exit0／两来源守卫true。[可见预览](../tmp/r91-object-prepare-20261105/kept-preview-r0.json)PID323024打开新增APms的保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
-| 阶段 | 按用户澄清收窄为两属性与Add既有默认值，已派作者／协议和宿主两个实施任务；不改生命运行态。按[R92当前合同](R90-KKWE-EDIT-SCOPE.md#r92当前施工合同2026-11-05)实施，待集中验收。 |
-| 基线提交 | 9b23b1b；R92两属性范围按[本批记录](../tmp/edit-object-attributes-20261105/approval-r0.json)冻结。R91正式产品81b10bb及三夹具修正分源证据保原来源，不把新轮次计划或维护HEAD替作已验证产品。 |
-| 允许的未提交改动 | 根维护R90／CONSTRUCTION-PLAN／INTERFACES／D-01／D-02及必要README；两个新WT分别实施editdoc／observe、app，未启用的导入WT由根清理。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 轮次 | 完整编辑阶段：编辑R92对象Variation／Flags限定收口。按用户非游戏内范围，不开放Life修改或死活切换；原字段及既有静态显示保全。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/edit-object-attributes-20261105/product-build-r0/build-result.json)实际965d9c723f3a0b430db826c887977dad9b61b9c8，22,835,200B／ready／exit0／两来源守卫true。[可见预览](../tmp/edit-object-attributes-20261105/kept-preview-r0.json)PID328380打开变体与Flags保存副本，播放及标题FPS有效，私有base保留；维护HEAD不替EXE。 |
+| 阶段 | [集中原件](../tmp/edit-object-attributes-20261105/verification-summary-r0.json)：6完整父／14子首过；实际刷刷刷MCP省略默认Add、变体0→2、Flags6→0、寻路不变、双Undo／Redo、暖恢复及三PNG通过。Save1独立642成员审计／同EXE新PID冷开通过，Life保全；只接纳本模块，完整编辑继续。 |
+| 基线提交 | 9b23b1b；实现075acb4／bf0a986与当前合同965d9c7为实际CPU／产品／实图来源；[本批记录](../tmp/edit-object-attributes-20261105/approval-r0.json)及输入事前冻结。旧R91实际81b10bb及其测试修复按原来源保留，维护HEAD不替已测产品。 |
+| 允许的未提交改动 | 根收口CONSTRUCTION-PLAN／R90／README及必要合同；两个实施者已停写，产品无待合并。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
 | 本批白名单 | R92：internal/editdoc（两可选属性／指纹／槽记录／历史保存）、internal/observe（共用解码及schema）、internal/app（默认值／指针隔离／桥接）及三个精简新父；根合同与验证工具。sceneimport／render复用，有实际缺陷才协调对应owner，不改FW或libs。 |
-| 下一步 | 两路具体实施后串合，集中三新父及最多三直接旧父，再实际刷刷刷地图完成变体／Flags、寻路不变、Undo／Redo／暖恢复、PNG／副本保存审计与新PID冷开，Life保全；随后区域／镜头及限定单位放置。 |
+| 下一步 | 核定R93区域／镜头的现解析、作者及保存路径，实施静态数据的增改删、历史及保存冷开；随后限定单位／物品落地放置。Life编辑和游戏行为不列待恢复，渲染／性能仅按相关功能实际需要推进。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
-| 最近验证 | CPU [首轮](../tmp/r91-object-prepare-20261105/cpu-result-r0.json)五完整父通过，三非法夹具保失败原件；[修正复验](../tmp/r91-object-prepare-20261105/cpu-result-r1.json)三完整父通过。实际[暖态](../tmp/r91-object-prepare-20261105/actual-main-r0.json)／[冷开](../tmp/r91-object-prepare-20261105/actual-cold-r0.json)／[独立保存审计](../tmp/r91-object-prepare-20261105/save-audit-r0.json)通过；正常1280×780[10.022s窗口](../tmp/r91-object-prepare-20261105/normal-fps-r0.json)130次成功Present，12.971FPS，无pprof／收益对比。六新WT、四新GoWork及两停止会话base已清，tmp约64.2MB，见[清理](../tmp/r91-object-prepare-20261105/cleanup-r0.json)。 |
+| 最近验证 | [CPU](../tmp/edit-object-attributes-20261105/cpu-result-r0.json)6父／14子一次通过，0fail／skip；实际[暖态](../tmp/edit-object-attributes-20261105/actual-main-r0.json)／[冷开](../tmp/edit-object-attributes-20261105/actual-cold-r0.json)／[独立保存审计](../tmp/edit-object-attributes-20261105/save-audit-r0.json)通过。正常1280×780[10.028s窗口](../tmp/edit-object-attributes-20261105/normal-fps-r0.json)131次成功Present，13.063FPS，无pprof／收益对比。三新WT、三新GoWork及两停止会话base已清，tmp约64.3MB，见[清理](../tmp/edit-object-attributes-20261105/cleanup-r0.json)。 |
+
+### 编辑R92结果与边界
+
+采用旧施工清单时曾将Life作者修改和跨0切换排入本轮。用户明确非游戏内预览／编辑后已从白名单、实现和验收移除；既有Life、静态死亡外观及原限制保持，不建设生命变化或死亡运行行为。当前只增加`Edit.Update`的Variation／Flags，Add省略字段仍取既有profile默认。Flags替换低三位并保原高位；当前寻路不按Flags切换，不能将字节保存称作新的可见／实心勾选语义。
+
+两实施子任务十二Go已串合，新增三个父加三个直接旧父一次通过，全部实际965d9c7。实际刷刷刷原图6146条，MCP Add省略Flags／Life得到6／255；已准备APms/0换到/2后再将Flags置0，热编辑与历史均保同Scene，附近寻路编码不变。双Undo／Redo和暖恢复后属性正确，根查看[变体0](../bin/0.17.52/acceptance/edit-object-attributes/before.png)、[变体2](../bin/0.17.52/acceptance/edit-object-attributes/after.png)及[新PID冷开](../bin/0.17.52/acceptance/edit-object-attributes/cold.png)：高锥双蘑菇替换成三蘑菇，Life仍255。源内原记录用例另证0xe2高位保留、Life73及掉落／创建号／其它行保全。
+
+Save副本独立审计642成员，业务正文仅DOO变化，原6146记录、特殊尾及512B前缀逐字节保全，新增最终条目变体2／Flags0／Life255；同EXE新PID冷开不先准备即可显示。变体／Flags命令到完成新帧观察0.687s／0.733s，Open暖主／冷副本观察9.895s／9.725s，单次正常FPS仅作功能可用性观察，不作优化收益对照。不跑整仓／race／独立GPU矩阵或其它地图性能对照，不据此声明全部静态编辑完成。原预览323024与暖主338776已严格Stop／Wait并清私有base，当前仅328380及base保留。
 
 ### 编辑R91结果与来源
 
@@ -144,7 +152,7 @@ R25三个开发owner的GPT-6.1 Sol／max配置只适用于该轮；R26由A／B�
 
 | 范围 | 当前边界与实施门 |
 |---|---|
-| 对象作者属性 | 目录、未用TypeID／Variation的暖准备和Add闭环已按本轮限定验收接入，不再重做。Update的Variation／Life／Flags等按R90约定与当前源逐项核定，必须连同局部派生、历史、保存冷开实现；既有普通DOO增删移旋缩保持 |
+| 对象作者属性 | 目录、未用TypeID／Variation暖准备与Add，以及Update变体／Flags低三位已按限定验收接入，不再重做。Life仅原值保全，不列新的作者修改目标；其它静态属性按真实需求核定，已有增删移旋缩保持 |
 | 区域／镜头与限定单位放置 | 沿R90既定范围核定w3r／w3c作者链、单位／物品落地放置与Units.doo保全writer；单位放置不扩物编属性／库存等编辑。尺寸／边界等跨成员操作后置核定，渲染显示验收不冒这些作者已完成 |
 | 其余地形工具与组合 | R25限定528F30 case6的已冻组合、M热尾及Mode1正常空rules域，执行状态见[唯一状态表](#当前状态)；其余未覆盖分支按真实依赖另核。已有含Noise的五种高度工具、干陆层级、荒芜和旧坡道不重复列为未实现 |
 | 未覆盖的水与地形组合 | 深浅水、普通cliff完整水尾、CliffID追加与首型激活已在0.15受支持域通过；其余组合、运行形变、Native未知heap域仍未完成。原盘保全不能补运行未知，不把18行Sha误作同时多类型要求 |
@@ -300,4 +308,3 @@ R92／0.17.52：[SLK格式坐标限定验收](ACCEPTANCE-R92-SLK-FORMAT.md)，�
 | [0.17.51](ACCEPTANCE-0.17.51.md) | R77真实附件child／grandchild、KATV显隐与逐级截断opacity、逐级身份／World及作者／暖恢复／Save审计／同EXE新PID冷开限定通过；产品4fd30cd clean，两处HTTP工具断言修于r1副本，单位父附件超出前8观察窗只由CPU与PNG承证，非原机逐像素 | [R77](R77-ATTACHMENT-PLAN.md) |
 
 历史验收报告、已封阶段计划、历次失败、tmp原始回执和bin封存保持形成时原件；当前未收口阶段计划可维护合同与状态引用，不另立进度。旧入口全文可由Git追溯，不在现行正文继续嵌套。研究起点见[时点基线](RESEARCH-BASELINE-2026-10-22.md)，其旧“当前”语态不代表当前产品。
-

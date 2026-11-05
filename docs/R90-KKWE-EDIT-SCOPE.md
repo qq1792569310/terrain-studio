@@ -26,7 +26,7 @@ work66／work67（JASS VM、KK地图脚本链）与本阶段无关，只在§7�
 ## 0. 结论
 
 1. **地形**：五种高度算子、原palette前16项的地面纹理、荒芜、五层悬崖算子及CliffID追加、坡道、深浅水、Nothing／Unnothing边界都已有HTTP／MCP作者链和保存冷开验收（[EDIT-SAVE-DEPENDENCIES.md:199-211](EDIT-SAVE-DEPENDENCIES.md)）。缺地面／崖palette替换删除、全图工具和自由水位；坡道／水／崖层边界格及固定bshd接收域的部分编辑被能力门拒绝（§2 E01-E10）。
-2. **对象**：doodad／destructible可从完整定义目录选择本图未用类型／变体，经`profile.prepare`取得Editable后Add／Remove；当前实现与限定验收只见施工表。Update仍只改Position／Angle／Scale，Variation／Life／Flags作者链继续按R92实施（E11-E15）。
+2. **对象**：doodad／destructible可从完整定义目录选本图未用类型／变体，经`profile.prepare`取得Editable后Add／Remove；Update支持Position／Angle／Scale及可选Variation／Flags低三位。Life只保全，不作新增作者编辑或游戏行为；当前实现与限定验收只见施工表（E11-E15）。
 3. **单位／物品、区域、镜头、地图尺寸／W3I**：V3没有这些作者入口。单位只读，无writer；w3r已有地图天气读取所用解析，区域作者／writer及w3c仍缺；W3I只读环境字段（E18-E23）。
 4. **已证行为差**：KKWE读DOO时，flags bit2为0的条目用地形高度覆盖Z（`[实证]` S4r:146／156、S4c:114）；V3保留DOO原Z，不跟随局部地形（`[源]` sceneimport/import.go:833-837，[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)）。进入对象编辑前须先定政策（§5 R95）。
 5. **保存**：KKWE每次保存全量重写所有成员并重建MPQ（S1:29-31、186）；V3只写变化成员，保留未知成员与512B前缀（editdoc/save.go:39-124）。字段语义可以对齐，字节不同；KKWE能否无损读回V3保存的图未确认（§6 Q01）。
@@ -71,11 +71,11 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 
 | # | 操作 | KKWE行为（证据） | V3现状 | 保存成员 | 需重建的渲染部分 |
 |---|---|---|---|---|---|
-| E11 | 放置本图已有类型 | `sub_5292F0`→`sub_550140`（经`sub_54FD10`由调色板项造392B模板并选类别位）→`sub_549620`（调`sub_564900`在表尾追加，index取当前count，随即设life% 0x64）（P2:54-60、87-91）；doodad与destructible同表（P2:282-291）`[实证]`；默认variation／角度／缩放／Z／flags未确认（Q02） | 部分：edit.Add新条目ItemTable=-1，UniqueID取nextCreation（editdoc/placement.go:198-221）；Add要求Flags／Life等于profile默认值（app/controller.go:418-425），默认Flags=6、Life=255，destructible Life=100（sceneimport/import.go:658、686），该默认值自首个提交c0158fc起就在，未见文档依据；Z由调用方给出，不取地形高度 | doo | 对象实例、固定影子、footprint→pathing |
+| E11 | 放置本图已有类型 | `sub_5292F0`→`sub_550140`→`sub_549620`追加模板，life%置0x64（P2:54-60、87-91）；doodad与destructible同表（P2:282-291），原默认variation／角度／缩放／Z／flags未确认（Q02） | 新条目ItemTable=-1、UniqueID取nextCreation；Flags／Life省略取profile默认，Flags显式0..7可用，Life仍等默认。既有Flags6、doodad Life255／destructible Life100为V3政策，Z由调用方给出，不据未证默认阻断后续模块 | doo | 对象实例、固定影子、footprint→pathing |
 | E12 | 放置本图没有的类型 | 调色板项经`sub_54FD10`取字段（P2:54）；原调色板构成未确认不阻断V3全表政策 | 已有对象类型目录、`profile.prepare`与renderer同Scene资源追加，限定验收见施工表；客户端只选类型，资源仍由宿主解析和授予资格 | doo；已有w3d／w3b只读，不新增物编定义 | 模型／纹理、实例、影子、footprint及保存冷开 |
 | E13 | 移动／旋转／缩放 | 统一拆分器`sub_565C60`→`sub_563E10`（近零缩放置1.0）→重挂（M0:44、S1:294-327）；三个具体setter未逐字段核实（S1 U2:507-513） | 已实现：edit.Update（editdoc/placement.go:173-196、312-329） | doo | 实例变换、影子、footprint→pathing |
 | E14 | 删除 | `sub_564D90`用swap-with-last压紧，没有空闲链（S1:35-38、255）`[实证]` | 已实现：edit.Remove；保存保持创建序（editdoc/placement.go:162、246-255），与KKWE行序不同（§3） | doo | 移除实例、影子、pathing |
-| E15 | 变体／生命／flags | 写盘时flags现算：bit0=`sub_5E73A0(&rec+12)==0`，bit1=`!vtbl[50]`，bit2=`rec+132&8`；life%取`rec+332`（S4:102-104）`[实证]`；属性面板各项写哪个字段未确认（Q05） | 缺失：PlacementTransform没有Variation／Life／Flags（editdoc/types.go:116-123）；CheckPlacement与桥接都拒Life=0（sceneimport/capabilities.go:498；app/deltas.go:232-240） | doo | 变体换模型；Life过0切换死亡外观与destructible影子；flags实心位若有消费者则涉pathing（未确认） |
+| E15 | 变体／Flags及Life保全 | 原写盘flags现算三位、life%取rec+332（S4:102-104）；具体勾选位义未确认（Q05） | Update已有Variation／Flags可选输入、指纹和槽记录写回；Flags保原高位，Life及既有静态显示保持，范围见当前合同 | doo | 变体换模型；Flags沿现消费，当前寻路不变；不增加生命切换 |
 | E16 | 地形变化后对象Z | 读DOO时（v≥6）取磁盘flags字节，`(flags&4)==0`时用`sub_5A5B20(xy,7)`覆盖Z（S4r:146、156；S4c:93-125）`[实证]`；编辑期高度笔刷是否即时改记录Z未确认（S1:533-536、Q04） | 缺失（既定政策）：DOO保原作者Z，局部地形和Undo/Redo不跟随（[RENDER-BEHAVIOR.md:18](RENDER-BEHAVIOR.md)；sceneimport/import.go:833-837）；render侧对DirtyGroundedObjects只做校验，本轮未找到消费者（render/terrain.go:507-523） | 若跟随，保存时须把新地高写入doo的Z | 对象World、影子、footprint |
 | E17 | 特殊地形doodad（category-C） | 见R15证据与[R22](R22-KKWE-DELIVERED-EVIDENCE.md) | 受支持域已实现：special.edit（[EDIT-SAVE-DEPENDENCIES.md:210](EDIT-SAVE-DEPENDENCIES.md)）；未覆盖组合与category-B桥top另域（[CONSTRUCTION-PLAN.md:107-108](CONSTRUCTION-PLAN.md)） | doo special尾 | special层 |
 
@@ -119,7 +119,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | # | 缺口 | 难度 | 依赖 | 证据充分度 | 轮次 |
 |---|---|---|---|---|---|
 | G01 | 本图未用doodad／destructible选型（目录＋按需准备） | M-L | 已接入显式资源追加，不替换整场景；实际接纳范围见施工表 | V3全定义目录政策；原调色板Q03不作共同前置 | R91合同保留，实施已转当前表 |
-| G02 | 对象属性编辑：Variation／Life／Flags | M | G01（换变体要有该变体的profile） | 部分：flags／life写侧已证（S4:102-103），属性面板setter缺（Q05） | R92 |
+| G02 | 对象属性：Variation／Flags，Life保全 | M | G01已提供变体profile准备；两属性现链路见施工表 | 原位义可继续参考Q05，不扩生命作者目标 | R92合同 |
 | G03 | 区域（w3r）读写与HTTP编辑 | M | 无 | 部分：writer入口已证（S1:156），字段未展开（Q07） | R93 |
 | G04 | 镜头（w3c）读写与HTTP编辑 | M | 无，与G03同轮 | 部分：writer入口已证（S1:157），字段未展开（Q08） | R93 |
 | G05 | 单位／物品放置与Units.doo writer | L | 用户已定纳入，只放置、不改物编属性（2026-11-01）；新类型依赖G01；save.go与G03串行 | 部分：版本与子容器入口已证（S4:85-86、113），单位扩展字段缺（Q06） | R94 |
@@ -156,7 +156,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | R91 | 对象类型目录与按需准备 | sceneimport `object_catalog.go`／`profile_prepare.go`，app `profile_prepare.go`，render `object_resources.go`显式暖追加；不复用整场景PrepareRecovery | observe HTTP／MCP目录与typed命令；editdoc仅追加placement寻路规则 | 现行合同与限定验收见施工表，不再列未实现前置 | 1 |
 | R93 | 区域与镜头作者 | A：新`war3/w3r`、`war3/w3c`纯parse／build；editdoc新`regions.go`、`cameras.go`；document.go、save.go接线；observe新`regions.go` | C：app桥接；docs | 无 | 1 |
 | R96 | 能力门实测与首门开放 | C：sceneimport新policy文件，capabilities.go改对应门 | A：editdoc对应派生（视门而定） | 根在0.17.52集中验收时留冷日志`拒绝分类`（app/controller.go:1403） | 1 |
-| R92 | 对象属性：Variation／Life／Flags | A：editdoc/types.go:116-123、editdoc/placement.go:173-196、editdoc/edit.go；observe/routes.go validateCommand | C：app/controller.go:418-425放宽Add门；app/deltas.go:232-240、286-303 | R91 | 2 |
+| R92 | 对象属性：Variation／Flags | A：editdoc类型／指纹／记录，observe共用解码及Edit schema | C：app默认值与指针隔离，复用现换源桥；不扩Life编辑 | R91资源准备 | 2 |
 | R94 | 单位／物品放置与Units.doo writer（只放置，不改物编属性） | A：war3/units新`build.go`；editdoc新`units.go`、save.go接线、document.go:403-456显示句柄改作者句柄；observe新DTO | C：app/unit_item_preview.go由只读镜像改作者upsert／remove（deltas.go:280调用点不变）；B：确认render.Object增删已覆盖 | 用户已定纳入（2026-11-01）；R93（save.go、document.go串行）；新类型依赖R91 | 2 |
 | R95 | 非固定Z对象跟随地形 | A：editdoc新`placement_ground.go`（TerrainPlan提交时对flags&4==0条目派生Z） | C：sceneimport/import.go:833-837冷开同规则；app/deltas.go Position更新 | 政策待Q04查明KKWE处理方式后定；R92（同改placement.go、deltas.go）；Q04 | 3 |
 | R97 | 全图高度工具与全图水位 | A：editdoc新`terrain_global.go`、独立预算；observe新action | C：app | Q10 | 3 |
@@ -229,7 +229,7 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 | Q02 | 用调色板新放doodad和destructible各一个，各重复3次。记录DOO新条目的variation、角度、缩放、Z、flags字节3位、life、byte37、尾部int32（rec+344）分配规则，以及`sub_550140`、`sub_563EF0`内的默认值来源 | A＋I | R91、R92 |
 | Q03 | doodad／destructible调色板是否按tileset过滤，是否含本图w3d／w3b自定义行；每项变体数从哪来（`sub_54FD10`） | A（调色板截图）＋I | R91 |
 | Q04 | 两棵树分别为flags&4==0和flags&4==4，在其下用高度笔刷抬升：视口里是否跟随；不重开直接另存时doo里的Z是否变化；Game.dll 1.27读DOO是否也按flags&4覆盖Z | A＋F（`sub_609860`、`sub_62BA10`断点）＋I（Game.dll DOO读侧） | R95 |
-| Q05 | 属性面板改变体、生命%以及可见／实心／固定Z等勾选项后，各写doo哪个字段哪一位；`sub_60B9E0`、`sub_60BF50`、`sub_60C210`分别是哪个setter（S1 U2:507-513） | A＋I | R92 |
+| Q05 | 属性面板改变体及可见／实心／固定Z等勾选项后，各写doo哪个字段哪一位；既有三个setter的对应（S1 U2:507-513）。Life仅保原字段，不请求新增修改或生命行为 | A＋I | 静态属性语义参考，不作R93前置 |
 | Q06 | 新放普通单位、英雄、物品、起始位置各一个，再移动、旋转、删除：war3mapUnits.doo各字段（玩家、朝向、HP%、MP%、自定义色、英雄等级、库存、掉落）的新放默认值与逐字段diff；slot54虚调用与`sub_62C390`的字段表；移动起始位置是否同时改w3i。R94只做放置（用户2026-11-01定），不需要改属性后的diff | A＋I | R94 |
 | Q07 | 区域新建、改名、改rect、设天气／声音／颜色、删除后的w3r diff：版本号、字段顺序、默认名与颜色、删除后的编号；视口是否画区域框，是否播区域天气（`sub_62AD10`） | A＋I | R93 |
 | Q08 | 镜头新建（是否取当前视角）、改名、删除后的w3c diff：版本、字段、默认值（`sub_5AEBB0`） | A＋I | R93 |
