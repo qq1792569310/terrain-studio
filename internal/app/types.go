@@ -79,6 +79,7 @@ type Job struct {
 	Receipt                                                     *render.Receipt
 	Brush                                                       *editdoc.BrushReceipt
 	TerrainGlobal                                               *editdoc.TerrainGlobalReceipt `json:",omitempty"`
+	ShadowBake                                                  *editdoc.ShadowBakeReceipt    `json:",omitempty"`
 	Playback                                                    *PlaybackReceipt
 	Weather                                                     *WeatherReceipt
 	TerrainRuntime                                              *TerrainRuntimeSnapshot

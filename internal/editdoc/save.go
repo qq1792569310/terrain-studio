@@ -32,6 +32,7 @@ type saveData struct {
 	savedGroundIDs       [][4]byte
 	savedCliffIDs        [][4]byte
 	savedNativeAuthorKey [32]byte
+	savedShadow          []byte
 }
 
 // serialize 只在 SaveAs 持操作锁时调用；查询读者仍能并行访问稳定的作者正文。
@@ -95,6 +96,9 @@ func (d *Document) serialize() (saveData, error) {
 	// 冷WPM原字节与四层冷建分别保留；首次真实依赖编辑后，始终从本次暖态
 	// selector3整份生成，不能用作者净Undo或旧history游标跳过sticky31派生状态。
 	if err := d.serializeStatic(&out); err != nil {
+		return saveData{}, err
+	}
+	if err := d.serializeShadow(&out); err != nil {
 		return saveData{}, err
 	}
 	d.serializeResize(&out)
@@ -254,6 +258,9 @@ func (d *Document) SaveAs(path string) (SaveReceipt, error) {
 		d.pathing.saved = data.savedPathing
 		d.pathing.diff = 0
 		d.pathing.headerDiff = false
+	}
+	if data.savedShadow != nil {
+		d.shadow.saved, d.shadow.diff = data.savedShadow, 0
 	}
 	d.savedRevision = receipt.Revision
 	if d.resize != nil {

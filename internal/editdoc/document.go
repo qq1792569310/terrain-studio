@@ -81,6 +81,8 @@ type Document struct {
 	// 地图尺寸摘要与整图重排替换成员（仅重排得到的新文档非nil）。
 	mapInfo MapInfo
 	resize  *resizeState
+	// 首次显式影子烘焙后才有当前SHD（R100）。
+	shadow *shadowState
 	// 写事务、保存与关闭串行；已发布状态读取不等待文档写锁或保存磁盘操作。
 	opMu sync.Mutex
 	mu   sync.RWMutex
@@ -362,7 +364,7 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 
 func (d *Document) publishState() {
 	state := State{DocID: d.id, Revision: d.revision, SavedRevision: d.savedRevision,
-		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved,
+		SourcePath: d.sourcePath, BaseSHA256: d.baseSHA, Dirty: d.terrainAuthorDirty() || d.placementDiff != 0 || d.regions.diff != 0 || d.cameras.diff != 0 || d.units.table.diff != 0 || d.derivedDirty() || d.specialDirty() || !sameGroundIDs(d.terrain.GroundIDs, d.savedGroundIDs) || !sameGroundIDs(d.terrain.CliffIDs, d.savedCliffIDs) || d.resize != nil && !d.resize.saved || d.shadowDirty(),
 		CanUndo: d.cursor > 0, CanRedo: d.cursor < len(d.history), Closed: d.dead.Load(), Saving: d.saving,
 		PlacementCount: d.aliveCount, TerrainWidth: int(d.terrain.Width), TerrainHeight: int(d.terrain.Height), HistoryBytes: d.historyUsed, Map: d.mapInfo}
 	state.PathingReady = d.pathing != nil

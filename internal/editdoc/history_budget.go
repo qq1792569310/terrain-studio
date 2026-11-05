@@ -318,6 +318,9 @@ func (v *historyInventory) entry(h historyEntry) error {
 	if e := v.palette(h.palette); e != nil {
 		return e
 	}
+	if e := historySlice(v, h.shadow, 17); e != nil {
+		return e
+	}
 	return v.special(h.special, 0)
 }
 
