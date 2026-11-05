@@ -16,8 +16,9 @@ import (
 )
 
 // 只声明独立ABI库存，不调用产品history计量函数反填金值。
-// R25目录新增composite指针；即使普通DOO该字段为nil，64位固定头仍由176B增至184B。
+// 与editdoc.historyEntry同布局：R25 composite、R93 metadata、terrain.palette palette三个指针即使普通DOO为nil也计入，64位固定头200B。
 type r24HistoryEntryReference struct {
+	metadata       unsafe.Pointer
 	composite      unsafe.Pointer
 	special        unsafe.Pointer
 	native         []byte
@@ -28,13 +29,14 @@ type r24HistoryEntryReference struct {
 	events         []editdoc.PlacementEvent
 	cost           int64
 	source         uint8
+	palette        unsafe.Pointer
 }
 
 func r24SingleAddHistoryReference(t *testing.T) uint64 {
 	t.Helper()
 	n := uint64(unsafe.Sizeof(r24HistoryEntryReference{})) + uint64(unsafe.Sizeof(editdoc.Handle{})) + uint64(unsafe.Sizeof(editdoc.PlacementEvent{}))
-	if unsafe.Sizeof(uintptr(0)) == 8 && n != 204 {
-		t.Fatal("64位独立目录184+Handle8+event12的声明发生变化", n)
+	if unsafe.Sizeof(uintptr(0)) == 8 && n != 220 {
+		t.Fatal("64位独立目录200+Handle8+event12的声明发生变化", n)
 	}
 	return n
 }
@@ -229,10 +231,10 @@ func TestR24ControllerHistoryStorageLedgerAndCreditBoundary(t *testing.T) {
 		expected := r24SingleAddHistoryReference(t)
 		stored := r24Snapshot(t, d)
 		if stored.HistoryManagedBytes != expected || stored.HistoryTransferLeaseBytes != 0 || stored.HistoryEpoch != before.HistoryEpoch+1 {
-			t.Fatal("独立204B库存或无lease/epoch合同错误", stored, expected)
+			t.Fatal("独立220B库存或无lease/epoch合同错误", stored, expected)
 		}
 		if stored.Costs.DocumentOwnedBytes < before.Costs.DocumentOwnedBytes || stored.Costs.DocumentOwnedBytes-before.Costs.DocumentOwnedBytes != expected {
-			t.Fatal("纯DOO的D增量不等独立204B库存，可能未入账或重复收费", before.Costs.DocumentOwnedBytes, stored.Costs.DocumentOwnedBytes, expected)
+			t.Fatal("纯DOO的D增量不等独立220B库存，可能未入账或重复收费", before.Costs.DocumentOwnedBytes, stored.Costs.DocumentOwnedBytes, expected)
 		}
 		r24CheckActualSettlement(t, c, d)
 		quota := d.State().HistoryBytes
