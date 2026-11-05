@@ -116,6 +116,10 @@ func TestR86ajSchedulePageEpochKeys(t *testing.T) {
 				}
 				beforeCopied := root.copied
 				scheduleSet(&root, step.value)
+				if private {
+					// 私有页键延到读前补算；生产路径在重建票据与封口前flush，owned仍逐次维护。
+					writer.flush()
+				}
 				expectedChunks = pageSet(expectedChunks, uint32(step.value.ID), step.value, encode)
 				var pending Key
 				if step.value.Dirty != 0 {
