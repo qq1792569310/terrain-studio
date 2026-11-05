@@ -15,6 +15,10 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 声音及已经完成的法线重建、静态轴心修复、源TextureID／纹理白替代属于已处理诊断，不能单独写入普通Profile缺消费者原因；资源／路径／投影等资格与真正未支持的组件、附件／PREM／事件子资源门保持。岸浪仍沿既有三类子资源只取消单项的政策，六诊断也不取消整槽资格。PREM粒子子模型未注册事件回调有work45附篇十二D-7依据，不据此自动加画。
 
+普通GEOS／PRE2／RIBB最终纹理名为空时，共用默认可替换纹理：11为Cliff/Cliff0，31为LordaeronTree/LordaeronSummerTree，32–37为AshenvaleTree/AshenTree、BarrensTree/BarrensTree、NorthrendTree/NorthTree、Mushroom/MushroomTree、RuinsTree/RuinsTree、OutlandMushroomTree/MushroomTree，均在ReplaceableTextures下。已有源路径、对象显式覆盖与队色规则先执行；正常名沿既有TGA／BLP派发、sampler及内容共享。此为参考HiveWE的V3兼容政策，31夏树不冒原生已证。
+
+未识别的空路径绑定沿1×1白替代，记“模型源值替代”并说明原replaceable及未绑定事实，不做空路径I/O或伪称实际文件缺失。逻辑来源含原ID及sampler信息，保诊断但不误阻普通DOO编辑；坏读I/O、预算与取消仍走原错误，不丢整件其它几何。PRE2 ownID与TEXS、RIBB源层身份不合并。
+
 ## R86au V3仅场景初始化边界
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。

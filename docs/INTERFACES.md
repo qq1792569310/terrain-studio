@@ -800,3 +800,9 @@ W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布
 `ClassicDefinitionInfo.SourcePivotsRepaired bool`标识D-01限定的静态Game二进制GEOS源轴心兼容；默认false，实际发生非有限分量置0才为true。与原SourceNormalsRepaired同样仅报告源处理，源字节身份和当前模型／资源生命周期保持，无新HTTP命令或renderer字段。非静态／FX／结构坏读与Legacy仍按原门拒绝。
 
 sceneimport将该标记转成“模型静态轴心修复”诊断；声音未播放、源法线修复、该轴心修复、源TextureID白替代及贴图缺失／坏读白替代只报告已处理事实，不单独阻断Profile.ConsumerReason或岸浪资格。普通Profile仍阻断其它真实未支持消费者及子资源，Ready／路径／投影门保持；岸浪保原附件／PREM／事件资源缺项只取消单项的资格，不改整槽政策。不以len(Unsupported)推导缺消费者。实际进度与验证来源只见施工表。
+
+## 未显式绑定的可替换纹理
+
+sceneimport内部`modelReplaceablePath(id uint32) string`返回D-01限定的非队色默认基础路径，未知返回空串。`classicTexture`仅在最终名为空时接默认资源或白替代，已有显式名的来源和缓存键不变。未知绑定复用“模型源值替代”已处理诊断；其逻辑来源标未绑定、原replaceable、rawFlags及gx sampler，不造实际资源来源。GPU白像素继续共享，逻辑身份保持可区分。
+
+GEOS、PRE2、RIBB各自原覆盖／队色判定先执行；PRE2沿现已决定的有效replaceable预填缺省名，TEXS来源与ownID仍分别进入原绑定身份，不改其它材质语义。无新公共命令／renderer字段，原读错／预算／取消与资源退休门保持；实际验证只见施工表。

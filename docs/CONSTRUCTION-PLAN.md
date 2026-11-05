@@ -6,15 +6,15 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 渲染优先：静态GEOS坏轴心整件漏画与已处理诊断误阻编辑已完成本批限定验收。继续实际资源缺口，不转长期纯性能施工；沿用现行计划，不逐版本归档。 |
+| 轮次 | 渲染优先：接入未显式绑定的默认可替换纹理，补普通GEOS／PRE2／RIBB的整件漏画。静态矿洞修复已收口；沿用现行计划，不逐版本归档。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-static-pivot-20261105/product-build-r0/build-result.json)实际e62615d0c951eab7ce40a84d241714e8a945daa7，22,700,032B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-static-pivot-20261105/kept-preview-r0.json)PID122556及base保留；后续维护HEAD不替EXE。 |
-| 阶段 | 五CPU完整父／25子按真实来源通过；实际022C66FE的373条profile全部Ready／Editable，五个矿洞源已接入且保修复诊断，D01Q位移／Undo及新帧完成。刷刷刷6146摆放／296条profile保持Ready／Editable，两图均无渲染错误，Save0。 |
-| 基线提交 | 122564c；产品58da10d／ed583f4，首实现计划3a3702c；32c11db／e62615d仅修两测试输入，正式EXE来源e62615d。桥顶预置取高仍无实际差异证据，不列当前渲染必修；不扩导航或游戏模拟。 |
-| 允许的未提交改动 | 根仅CONSTRUCTION-PLAN.md收口；A／C无待合并改动。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | 已完成A五Go、C三Go及补授classic_resources_test.go、根三现行docs。当前只更新施工表实际结果与剩余范围，不加产品写集／shader／公共命令／FW／libs／版本。 |
-| 下一步 | 根核定旧图库中replaceable缺显式纹理等剩余具名资源问题，确认现代码仍受影响后再派实施；不重开PREM未注册回调或单水型潜伏边界。加载、正常呈现FPS、内存及编辑延迟继续伴随相关功能记录，完整渲染后再推进完整编辑。 |
-| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。实际022C66FE原包296,121,601B，本轮root512MiB容纳私有base与兼容图，owner仍16MiB；不改产品加载预算。 |
-| 待证假设 | 轴心修复是V3实际坏源兼容政策，不声称原生NaN恢复一致。范围仅Game二进制、至少一GEOS、无FX／EVTS且全部视觉节点为无TRS、低8位flags为0的Bone／Helper；其它模型与结构坏读保持拒绝，不放宽每帧World／Camera门。 |
+| 阶段 | 旧图库EEC2DCB6的DAar六摆放因空名replaceable11未显示。根已核默认表及八种客户端实际资源；两个C子任务已完整实现并由根源审串合，新WT已清，待集中CPU及实际地图验证。 |
+| 基线提交 | a082f91；正式产品仍e62615d，上一批验证来源不改。桥顶预置取高无实际差异证据，不列当前渲染必修；不扩导航或游戏模拟。 |
+| 允许的未提交改动 | 根三现行docs；两个C子任务各自独立WT写下列范围。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | 核心：sceneimport/{classic_resources.go,texture_substitute.go,replaceable_textures.go,replaceable_textures_test.go}；FX：{pre2_resources.go,ribbon_resources.go,replaceable_fx_test.go}。根CONSTRUCTION-PLAN／RENDER-BEHAVIOR／INTERFACES；不改shader／命令／FW／libs／版本。 |
+| 下一步 | 根集中五个直接CPU完整父、EEC2DCB6实际DAar新帧／PNG与位移Undo、刷刷刷兼容及正常FPS观察。两C实施已串合；实际原包256,766,598B，Save0。 |
+| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。root512MiB容纳私有base与临时，owner16MiB；不改产品加载预算。 |
+| 待证假设 | 默认资源为V3兼容政策，参考HiveWE且31选夏树，不冒Game原生默认表。对象覆盖／源路径／队色优先级保持；未知绑定保白替代诊断及来源身份，不能伪称已读到资源或坏读I/O降缺失。 |
 | 最近验证 | [CPU来源归并](../tmp/render-static-pivot-20261105/cpu-final-r0.json)5父／25子；[矿洞实际会话](../tmp/render-static-pivot-20261105/visual-model-r1.json)、[补看机位](../tmp/render-static-pivot-20261105/model-focus-r0.json)及[刷刷刷兼容](../tmp/render-static-pivot-20261105/visual-original-r0.json)完成，共3PNG。正常1280×780原机位[10.004s窗口](../tmp/render-static-pivot-20261105/normal-fps-r0.json)128次成功Present，12.794FPS，无pprof／收益对比。四新WT、三新GoWork及已停止矿洞base已清，见[清理](../tmp/render-static-pivot-20261105/cleanup-r0.json)。 |
 
 ### 本批实施与参考裁定
@@ -23,6 +23,8 @@
 
 | 已核项目 | 当前处置 |
 |---|---|
+| 无路径replaceable使模型整件未画 | 旧GEOS／PRE2／RIBB均有提前拒绝，实际EEC2DCB6 DAar/0为FootSwitch.mdx／replaceable11。已实施[本地HiveWE表](../../HiveWE/src/file_formats/mdx/mdx.ixx)的11及31–37资源，31用夏树为V3选择；不据缺纹理丢掉其它有效几何，实际验证待根。 |
+| 默认资源是否实际存在 | 根[只读读取](../tmp/render-replaceable-20261105/default-assets-r0.json)确认八种BLP在当前客户端存在，Cliff0为90,592B；TGA候选明确缺失，继续原TGA／BLP顺序，不把默认绑定实现冒成虚构资源。 |
 | 实际矿洞静态模型NaN轴心 | [五源结构](../tmp/render-gap-audit-20261105/pivt-sources-r0.json)：各一Bone，flags=0x80000000、无TRS，无FX／EVTS，几何正文存在。已实施并验收限定静态Game GEOS冷边界兼容，保有限分量、不改原包；不推成所有非有限源都可放行。 |
 | 已处理诊断与编辑资格 | 声音未播放、法线重建、静态轴心修复、TextureID／纹理白替代均已有实际处理，不等于缺消费者；保诊断与其它Ready／路径门，真实未支持组件／子资源仍阻断。不得用Unsupported条数替代消费者资格。 |
 | PREM自身视觉回调 | work45附篇十二D-7明确出生路径未注册回调，当前premModels及运行过滤一致。撤下“未自动注册即漏画”的必修前提；保R95已接入的GEOS／PRE2／RIBB／ATCH／嵌套PREM／LITE，不凭旧待办加画。 |
@@ -37,13 +39,7 @@
 | work79全流程及work68／work72 | 作为可视种类、数据链和优化线索，不把原循环／堆／精度／游戏模拟的全复刻作为施工门。已完成类型不重列缺失。 |
 | R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
 
-本批按[整批范围](../tmp/render-static-pivot-20261105/approval-r0.json)实施；两新直接父为TestGameStaticGeosetPivotRepair、TestSceneImportStaticPivotRepairAndDiagnostics，三直接旧父为TestR27SceneImportSNDSRejectsCorruptSourceWithoutFallback、TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct、TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene。纯核预期由静态三角形与事前给定实例变换冻结，须验证修复标记／有限pose、有限源不变、非静态／FX／结构坏读及Legacy仍拒绝；导入验证修复模型Ready／Editable、已处理诊断保留与真正未支持消费者仍阻断，不读归档正文作为预期。岸浪保原三类子资源仅取消单项政策，不借诊断分类改成整槽拒绝。根实际图为主，不扩整仓；root512MiB／每owner16MiB，只清本批新WT与GoWork。
-
-本批集中结果：首CPU三父通过；另两父因非法零键TRS正对照及旧夹具缺Game标量票据而未到目标断言，原件保cpu-r0，两个实施者仅修各自测试输入后复验两个完整父通过。最终5父／25子按3a3702c与e62615d真实来源归并，不把三已过父重跑或冒成同一次运行；未跑整仓／race／独立GPU矩阵／保存冷开。
-
-实际022C66FE原包296,121,601B、17252摆放，加载观察14.583s，五个矿洞源D01Q／D01R／D01S／D01T／D020均Ready／Editable并各保轴心修复诊断。D01Q slot237真实位移后，脚本用float64比较JSON最短float32小数而误报；保visual-model-r0与[坐标观察](../tmp/render-static-pivot-20261105/edit-position-observation-r0.json)，在同PID／Doc revision2按协议float32位型核对后继续Undo到revision3，未重载或重发位移。首PNG受文字模型遮挡，另用事前分页所得同类型slot291补看；根查看两张局部图，不以Ready宣称五模型逐像素原机一致。
-
-刷刷刷新PID122556加载观察9.972s、6146摆放／296条profile兼容，第三张完成PNG由根查看；正常10s呈现窗口及标题实时FPS已记录，仅当前状态观察，无优化收益结论。旧337748与矿洞339344均精确Stop／Wait后枚举并清私有base；当前预览/base保留，本批保留tmp约64.0MB。完整渲染与KKWE完整编辑目标仍未完成。
+本批按[整批范围](../tmp/render-replaceable-20261105/approval-r0.json)集中五个完整父：两新TestSceneImportReplaceableTextureDefaults、TestSceneImportFXReplaceableTextureDefaults，以及直接旧TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct、TestR13PureEffectsEmitterTexturesRuntimeSourceAndMeshReplacement、TestR16SceneImportRibbonLayersReplacementMipsAndSourceIdentity。仅sceneimport一包，源内彩色TGA验证真实默认绑定、原覆盖／队色、sampler与own／TEXS／层身份，未知空绑定白替代／诊断／无路径I/O；不以映射镜像或旧归档正文作预期。实际EEC2DCB6与刷刷刷兼容为主，不扩整仓／race／GPU矩阵／保存冷开，原图Save0。
 
 ## 本次维护更正记录
 
