@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 恢复渲染优先：本批修岸线影子的干角点透明度。按完整渲染→完整编辑→综合性能推进，舍弃原生1:1；不新开纯性能轮次或每版本归档。 |
-| 版本 | .52／FW7bcb／libs14ec固定；当前正式actualf2c0f719660f04bfbcf1f2dd08d4f57299bba392。可见预览PID329612及base保留；新渲染修复尚未构建，不拿维护HEAD替EXE。 |
-| 阶段 | 根已核[work45附篇十二](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)与当前groundImageMesh：F1干角alpha确实误取LUT；D041原生必剔除前提已作废。根定计划与文档，B只实施三个Go文件，验证待根。 |
-| 基线提交 | 9da7a88：R117开发与维护已收口，实际产品仍为f2c；此前两组FPS不利、Open混合及内存下降保持原结论，不再以性能调查占据当前主线。 |
-| 允许的未提交改动 | 根仅AGENTS.md、CONSTRUCTION-PLAN.md、RENDER-BEHAVIOR.md、INTERFACES.md；B仅下述三Go。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | B：internal/render/ground_image.go、ground_water_r89_test.go、water_native_r89g_test.go；只修实际湿角门及直接旧预期。根四份规则／现行文档，不新API／shader／归档文件。 |
-| 下一步 | B在独立WT完整实现，根源审后串合；仅三个直接CPU父及刷刷刷／Dalaran两实际图Open／完成帧／PNG兼容检查，FPS沿实际present指标读取。继续核完整渲染实际缺口，再推进完整编辑，优化穿插。 |
-| 禁做项 | 子代理不调研／归档／核查，不运行产品或功能测试、不清理；仅受改Go按原环境格式。禁改FW／pins／mip／质量／时钟／GC／预算／作者保存，不扩race／整仓／GPU矩阵／Save冷开。root256MiB／owner16MiB。 |
-| 待证假设 | 原图6146摆放但GroundImages=0，能验证场景兼容，不能冒已实际覆盖岸线影子。该分支由现行源内自建夹具核验；无历史归档输入。PREM随机流细节不追原生逐位，全干cell继续跳过为V3视觉政策。 |
-| 最近验证 | [R117限定结果](ACCEPTANCE-R117-FRAME-MEMORY-LOAD.md)／[最终集成清理](../tmp/r117-frame-memory-load-20261105/integration-c-record-r0.json)：16父96子源并集与旧GPU125px限定通过，6新WT／13GoWork／6停止base已清。R111 FPS与GUI当前成品仍接通；本批岸线修复尚未测试，不预填通过。 |
+| 轮次 | 渲染优先：岸线影子干角透明度已限定修复。按完整渲染→完整编辑→综合性能推进，舍弃原生1:1；不新开纯性能轮次或每版本归档。 |
+| 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-water-alpha-20261105/product-build-r0/build-result.json)实际86dcb57d83b78a1ea20e0dbabf66795aef67eba4，22,696,448B／ready／exit0／两来源守卫true。可见原图预览PID330880及base保留，后续测试／维护HEAD不替EXE。 |
+| 阶段 | [结果](../tmp/render-water-alpha-20261105/result-r0.json)：生产仅湿角调制水alpha，干角保1。三个直接CPU父分两次完整通过；两实际源地图Open／完成PNG／Save0兼容通过。首水夹具曾误读旧盘，已改读当前Native作者根，原失败保留。整体渲染／编辑目标仍active。 |
+| 基线提交 | 9da7a88；B实现串合d50b9e5，规则／计划86dcb57，单测试读取修正146015d。正式产品仍按实际86dcb57来源，不重建未变生产。R117性能正负结果沿原记录，不再占当前主线。 |
+| 允许的未提交改动 | 本批开发写集已收口；根仅本页更新结果与下一步。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | 已交B三个Go：ground_image.go、ground_water_r89_test.go、water_native_r89g_test.go；根四份规则／现行文档。无新API／shader／归档文件；两个新实施／修复WT已根串合清理。 |
+| 下一步 | 由根核未覆盖factory／效果组合及桥面承载的实际可见缺口，确认后只派功能施工；不把游戏脚本、原生内部逐位差异或已覆盖整类重开为共同前置。完成渲染后推进完整编辑，优化穿插。 |
+| 禁做项 | 子代理不调研／归档／核查，不自行运行产品或功能测试、不清理。禁以削效果换性能，不扩1:1复刻／无关整仓或GPU矩阵／原PE取证；原图只读。root256MiB／owner16MiB。 |
+| 待证假设 | 原图6146摆放／GroundImages=0；Dalaran1298摆放／8贴地图含7影子、1贴花、3水面记录。两图承实际兼容，湿／干角变化由源内自建夹具承证，不冒已实测湿角像素。原图单次正常10s观察7.1827FPS，后GUI近1s标题10.1；无前后对照，不宣称性能收益。 |
+| 最近验证 | [CPU初次](../tmp/render-water-alpha-20261105/cpu-result-r0.json)两父过／首水夹具失败＋[单父复验](../tmp/render-water-alpha-20261105/cpu-result-r1.json)通过，合计三个完整父；正式两新PNG由根亲看，无明显新增缺失。[清理](../tmp/render-water-alpha-20261105/cleanup-r0.json)五新GoWork／两新WT／停止Dalaran base已清，旧预览已Stop／Wait并清其base；新330880保留。未跑race／整仓／独立GPU矩阵／保存冷开。 |
 
 ### 本批实施与参考裁定
 
@@ -30,7 +30,7 @@
 | work79全流程及work68／work72 | 作为可视种类、数据链和优化线索，不把原循环／堆／精度／游戏模拟的全复刻作为施工门。已完成类型不重列缺失。 |
 | R117后的冷Y复用／同View资格复用候选 | 尚未实施；不启动专门性能施工，后续相关渲染或编辑功能触及时再按当时热点判断。 |
 
-B最小修复同时适配三个现行完整父：TestR89WaterShadowMeshAlphaAndPass、TestR89WaterShadowScheduledFirstWater、TestR89gWaterShadowAlphaDepthLUTOnly。9×9夹具湿列x=1/2/3的alpha仍为156/255、94/255、32/255；干列x=4及抬至40高于水皮32的(2,2)角改为1。保原cell集合、位置／UV、pass、tint、首水激活及暖高度重建，不从新got生成预期。根只跑这一直接集合与两实际图兼容；Dalaran使用E:/temp/TerrainCopy/testmaps/rpg/16DC2C51C86B6EA0746C7DD3CEE1D56C.w3x源地图，不用旧验收副本，实际影子目录有无均如实记录，不新增大型GPU／生命周期矩阵。
+B最小修复适配三个现行完整父：TestR89WaterShadowMeshAlphaAndPass、TestR89WaterShadowScheduledFirstWater、TestR89gWaterShadowAlphaDepthLUTOnly。9×9夹具湿列x=1/2/3的alpha仍为156/255、94/255、32/255；干列x=4及抬至40高于水皮32的(2,2)角改为1。原cell集合、位置／UV、pass、tint、首水激活及暖高度重建保持，预期未由新got生成。首水测试已从旧盘读取改为pointValue的Native暖态作者读取；两个未受影响父保86dcb57来源，只重跑失败父至146015d通过。Dalaran使用E:/temp/TerrainCopy/testmaps/rpg/16DC2C51C86B6EA0746C7DD3CEE1D56C.w3x源地图，不用旧验收副本；两新图见[结果](../tmp/render-water-alpha-20261105/result-r0.json)，不新增大型GPU／生命周期矩阵或逐版本报告。
 
 ## 本次维护更正记录
 
