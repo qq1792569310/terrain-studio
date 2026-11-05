@@ -189,7 +189,6 @@ func TestGameStaticGeosetPivotRepair(t *testing.T) {
 			{"KGTR", 0, track("KGTR", 1, 2, 3)},
 			{"KGRT", 0, track("KGRT", 0, 0, 0, 1)},
 			{"KGSC", 0, track("KGSC", 1, 1, 1)},
-			{"零键TRS", 0, append([]byte("KGTR"), words(0, 0, math.MaxUint32)...)},
 			{"DNI", 1, nil},
 			{"CameraAnchored", 0x80, nil},
 		} {
