@@ -185,4 +185,16 @@ func TestProfilePrepareResources(t *testing.T) {
 	if profile, ready := recovered.FindProfile(id, 1); !ready || !profile.Editable || len(recovered.Scene.Models) != 3 {
 		t.Fatal("冷恢复丢失未摆放暖profile或其直接资源", profile)
 	}
+	if recovered.Manifest != next.Manifest || !SameResources(next, recovered) {
+		t.Fatal("同Doc恢复改变作者清单身份或原资源资料")
+	}
+	// 恢复后继续准备同类型另一变体，CAS旧值必须仍是holder当前author清单。
+	continued, err := PrepareProfile(ctx, doc, recovered, id, 0)
+	if err != nil {
+		t.Fatal("恢复后不能继续准备新变体", err)
+	}
+	intent.After.Variation = 0
+	if holder.Placement(intent) == nil || holder.ReplaceProfiles(recovered.Manifest, continued.Manifest) != nil || holder.Placement(intent) != nil || len(recovered.Profiles) != 1 || len(continued.Profiles) != 2 || doc.State() != state {
+		t.Fatal("恢复后新profile不能沿当前清单CAS接续，或改变了旧体／作者")
+	}
 }

@@ -274,6 +274,8 @@ func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepa
 		fresh.Cliffs.TopologyPreparation = previous.Cliffs.TopologyPreparation
 		fresh.Cliffs.coldFacts = previous.Cliffs.coldFacts
 	}
+	// 同Doc恢复不重新发布作者政策；保已追加profile及原地形准入的当前清单身份。
+	fresh.Manifest = previous.Manifest
 	fresh.Scene = render.TakeSceneModelTextures(fresh.Scene)
 	return fresh, nil
 }
