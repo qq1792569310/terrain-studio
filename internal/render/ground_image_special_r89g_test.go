@@ -50,7 +50,7 @@ func TestR89gGroundImageIgnoresSpecialCoverage(t *testing.T) {
 		}
 	}
 	var refs []rendering.SceneResourceRef
-	p, err := r.planGroundImages(r.scene, after.scene.terrain.state, map[int]bool{}, &refs, nil)
+	p, err := r.planGroundImages(r.scene, after.scene.terrain.state, map[int]bool{}, &refs, nil, ChangeSet{})
 	if err != nil || len(p.records) != 0 || len(refs) != 0 {
 		t.Fatal("只清覆盖位不应重建贴地图", len(p.records), len(refs), err)
 	}
