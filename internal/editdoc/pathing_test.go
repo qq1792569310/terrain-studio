@@ -333,7 +333,10 @@ func TestR2FootprintOrderedHistoryAndSticky31(t *testing.T) {
 		}
 	})
 	t.Run("scale不拆挂而位置含Z拆挂", func(t *testing.T) {
-		d, rules := r2Document(t, 9, 9, []doo.Entry{r2Entry(id, -768, -1792)})
+		// R95起flags&4==0的Z由地面派生；显式改Z须用固定Z对象。
+		fixed := r2Entry(id, -768, -1792)
+		fixed.Flags = 6
+		d, rules := r2Document(t, 9, 9, []doo.Entry{fixed})
 		rules.Placements[0].Alive = r2Solid(1, 1, 1, 0, 0)
 		r2Bind(t, d, rules)
 		p, _ := d.Placement(Handle{0, 1})

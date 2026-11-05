@@ -66,6 +66,18 @@ func TestPlacementAttributeProtocol(t *testing.T) {
 			for _, attributes := range []string{`,"Variation":null`, `,"Flags":null`, `,"Variation":-1`, `,"Variation":2147483648`, `,"Flags":8`, `,"Life":0`} {
 				submit(command(`{"Update":[{`+update+attributes+`}]}`), false)
 			}
+			// Position两元省略Z、三元给出Z；其它长度与null拒绝，不被定长数组零填或截断。
+			for _, position := range []string{`[1,2]`, `[1,2,3]`, `[1]`, `[1,2,3,4]`, `null`} {
+				accepted, omit := position == `[1,2]` || position == `[1,2,3]`, position == `[1,2]`
+				submit(command(`{"Add":[{`+strings.Replace(add, `[1,2,3]`, position, 1)+`}],"Update":[{`+strings.Replace(update, `[1,2,3]`, position, 1)+`}]}`), accepted)
+				want := [3]float32{1, 2, 3}
+				if omit {
+					want[2] = 0
+				}
+				if got := f.commands[len(f.commands)-1].Edit; accepted && (got.Add[0].OmitZ != omit || got.Update[0].OmitZ != omit || got.Add[0].Position != want || got.Update[0].Position != want) {
+					t.Fatal("两元/三元Position意图失真", position, got)
+				}
+			}
 		})
 	}
 
@@ -104,8 +116,13 @@ func TestPlacementAttributeProtocol(t *testing.T) {
 		if updateFields["Flags"].(map[string]any)["maximum"] != 7 || addFields["Flags"].(map[string]any)["maximum"] != 7 {
 			t.Fatal("Flags输入未限定低三位")
 		}
-		encoded, err := json.Marshal(app.Command{Edit: editdoc.Edit{Add: []editdoc.PlacementSpec{{UseDefaultFlags: true, UseDefaultLife: true}}, Update: []editdoc.PlacementTransform{{}}}})
-		if err != nil || strings.Contains(string(encoded), "UseDefault") || strings.Contains(string(encoded), `"Variation":null`) || strings.Contains(string(encoded), `"Flags":null`) {
+		for _, position := range []map[string]any{addFields["Position"].(map[string]any), updateFields["Position"].(map[string]any)} {
+			if position["minItems"] != 2 || position["maxItems"] != 3 || !strings.Contains(fmt.Sprint(position["description"]), "地面") {
+				t.Fatal("Position未公开两元/三元及地面Z合同", position)
+			}
+		}
+		encoded, err := json.Marshal(app.Command{Edit: editdoc.Edit{Add: []editdoc.PlacementSpec{{UseDefaultFlags: true, UseDefaultLife: true, OmitZ: true}}, Update: []editdoc.PlacementTransform{{OmitZ: true}}}})
+		if err != nil || strings.Contains(string(encoded), "UseDefault") || strings.Contains(string(encoded), "OmitZ") || strings.Contains(string(encoded), `"Variation":null`) || strings.Contains(string(encoded), `"Flags":null`) {
 			t.Fatal("内部缺省意图或空指针泄漏到传输字段", err)
 		}
 	})

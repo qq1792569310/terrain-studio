@@ -57,7 +57,12 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		for _, value := range p.Scale {
 			put(uint64(math.Float32bits(value)))
 		}
-		put(uint64(p.Flags))
+		// 两元Position与Z=0三元的语义不同，并入Flags字的空闲位；三元请求指纹不变。
+		flags := uint64(p.Flags)
+		if p.OmitZ {
+			flags |= 1 << 8
+		}
+		put(flags)
 		put(uint64(p.Life))
 	}
 	put(uint64(len(edit.Remove)))
@@ -76,11 +81,14 @@ func requestFingerprint(meta Meta, kind byte, edit Edit) [32]byte {
 		for _, v := range p.Scale {
 			put(uint64(math.Float32bits(v)))
 		}
+		angle := uint64(0)
 		if p.SetAngle {
-			put(1)
-		} else {
-			put(0)
+			angle = 1
 		}
+		if p.OmitZ {
+			angle |= 2
+		}
+		put(angle)
 		if p.Variation != nil {
 			put(1)
 			put(uint64(uint32(*p.Variation)))
@@ -183,11 +191,12 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	d.pendingStatic = metadata
-	placements, err := d.planPlacements(edit)
+	// 先规划高度：本事务新增/变换对象的地面Z取高度变化之后的地面。
+	points, err := d.planHeights(edit.Height)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	points, err := d.planHeights(edit.Height)
+	placements, err := d.planPlacements(edit, points)
 	if err != nil {
 		return ChangeSet{}, err
 	}

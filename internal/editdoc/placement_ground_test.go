@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -125,5 +126,52 @@ func TestR95GroundFollowStrokeHistoryAndSave(t *testing.T) {
 	}
 	if _, err = d.Undo(command(d, "undo-raw")); err != nil || z(a) != ground {
 		t.Fatal("raw Height的Undo未恢复Z", err, z(a))
+	}
+}
+
+// Add/Update的Z由地面派生：同事务高度变化之后的地面；固定Z位按给出值或保持当前值；值4位1改0贴地、0改1保持。
+func TestR95PlacementZFromGround(t *testing.T) {
+	tree := func(x, y, z float32, flags byte, id int32) doo.Entry {
+		return doo.Entry{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, X: x, Y: y, Z: z, ScaleX: 1, ScaleY: 1, ScaleZ: 1, Flags: flags, Life: 255, ItemTable: -1, UniqueID: id}
+	}
+	d := groundFollowFixture(t, []doo.Entry{tree(0, 0, 7, 2, 10), tree(16, 16, 300, 6, 11), tree(-64, 0, 5, 2, 12), tree(128, 128, 50, 6, 13)})
+	a, b, c, e := Handle{0, 1}, Handle{1, 1}, Handle{2, 1}, Handle{3, 1}
+	z := func(handle Handle) float32 { p, _ := d.Placement(handle); return p.Position[2] }
+	add := func(z float32, flags byte, omit bool) PlacementSpec {
+		return PlacementSpec{TypeID: [4]byte{'Z', 'P', 'f', 'w'}, Variation: 3, Position: [3]float32{0, 0, z}, Scale: [3]float32{1, 1, 1}, Flags: flags, Life: 255, OmitZ: omit}
+	}
+	first := applyOK(t, d, "add-height", Edit{Add: []PlacementSpec{add(999, 2, false), add(0, 6, true), add(77, 6, false)}, Height: []HeightEdit{{[4]int{8, 8, 8, 8}, 128}}})
+	g := groundFollowExpected(d, 8, 8)
+	half := (groundFollowExpected(d, 7, 8) + g) / 2
+	if g == 0 || len(first.Added) != 3 || first.Added[0].Position[2] != g || first.Added[1].Position[2] != g || first.Added[2].Position[2] != 77 {
+		t.Fatal("Add的Z未取同事务高度之后的地面或未按固定Z", g, first.Added)
+	}
+	if len(first.Updated) != 2 || z(a) != g || z(b) != 300 || z(c) != half {
+		t.Fatal("同事务既有对象跟随错误", z(a), z(b), z(c))
+	}
+	two := byte(2)
+	six := byte(6)
+	meta := command(d, "update")
+	update := Edit{Update: []PlacementTransform{
+		{Handle: a, Position: [3]float32{32, 0, 999}, Scale: [3]float32{1, 1, 1}},
+		{Handle: b, Position: [3]float32{16, 16, 300}, Scale: [3]float32{1, 1, 1}, Flags: &two},
+		{Handle: c, Position: [3]float32{-64, 0, 999}, Scale: [3]float32{1, 1, 1}, Flags: &six},
+		{Handle: e, Position: [3]float32{128, 0, 0}, Scale: [3]float32{1, 1, 1}, OmitZ: true},
+	}}
+	second, err := d.Apply(meta, update)
+	if err != nil {
+		t.Fatal(err)
+	}
+	east := g + (groundFollowExpected(d, 9, 8)-g)/4
+	diagonal := g + (groundFollowExpected(d, 9, 8)-g)/8 + (groundFollowExpected(d, 8, 9)-g)/8
+	if len(second.Updated) != 4 || z(a) != east || z(b) != diagonal || z(c) != half || z(e) != 50 {
+		t.Fatal("Update的Z未按新XY地面／Flags值4位迁移／两元保持当前", z(a), z(b), z(c), z(e))
+	}
+	update.Update[3].OmitZ = false
+	if _, err := d.Apply(meta, update); !errors.Is(err, ErrCommandConflict) {
+		t.Fatal("重试指纹遗漏两元Position", err)
+	}
+	if _, err := d.Undo(command(d, "undo-update")); err != nil || z(a) != g || z(b) != 300 || z(c) != half || z(e) != 50 {
+		t.Fatal("Update的Undo未恢复原Z", err, z(a), z(b))
 	}
 }

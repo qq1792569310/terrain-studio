@@ -15,18 +15,116 @@ const placementFixedZ = 4
 // 活动手势每条Z跟随记录的预算：完整前后值加map条目开销。
 const groundFollowSlotBytes = uint64(unsafe.Sizeof(PlacementChange{})) + 48
 
+// groundSampler 按作者W3E点（含层与坡道）求格内地面高，与渲染同一对角线插值，不含水面；
+// 本事务尚未安装的点以覆盖读取。
+type groundSampler struct {
+	d      *Document
+	w, h   int
+	height func(int) (float32, error)
+}
+
+func (d *Document) groundSampler(points []TerrainPointChange) groundSampler {
+	w, h := int(d.terrain.Width), int(d.terrain.Height)
+	overlay := make(map[uint32][7]byte, len(points))
+	for _, c := range points {
+		overlay[uint32(c.Y*w+c.X)] = c.After
+	}
+	g := groundSampler{d: d, w: w, h: h}
+	g.height = func(q int) (float32, error) {
+		p, ok := overlay[uint32(q)]
+		if !ok {
+			p = d.pointValue(q)
+		}
+		return float32(int32(binary.LittleEndian.Uint16(p[:2])&0x3fff)-8192+int32(p[6]&15)*512-1024) * 0.25, nil
+	}
+	if r := d.terrainRuntime; r != nil {
+		// 有真实地面规则时与冷建表面同取H7（含坡道偏移）。
+		view := water.GroundView{Width: uint32(w), Height: uint32(h), Points: r.author, Patch: overlay, Deformation: water.GroundDeformationInactive}
+		rules := r.rules.Height.Ground()
+		g.height = func(q int) (float32, error) { return water.GroundSurfaceHeight(view, uint32(q), rules) }
+	}
+	return g
+}
+
+// cell 返回XY所在格及格内偏移；图外XY没有地面，返回false。
+func (g groundSampler) cell(x, y float32) (col, row int, fx, fy float64, ok bool) {
+	u := (float64(x) - float64(g.d.terrain.CenterX)) / 128
+	v := (float64(y) - float64(g.d.terrain.CenterY)) / 128
+	if u < 0 || v < 0 || u > float64(g.w-1) || v > float64(g.h-1) {
+		return 0, 0, 0, 0, false
+	}
+	col, row = min(int(u), g.w-2), min(int(v), g.h-2)
+	return col, row, u - float64(col), v - float64(row), true
+}
+
+func (g groundSampler) ground(col, row int, fx, fy float64) (float32, error) {
+	var z [4]float64
+	for n, q := range [4]int{row*g.w + col, row*g.w + col + 1, (row+1)*g.w + col, (row+1)*g.w + col + 1} {
+		value, err := g.height(q)
+		if err != nil {
+			return 0, err
+		}
+		z[n] = float64(value)
+	}
+	ground := z[3] + (z[2]-z[3])*(1-fx) + (z[1]-z[3])*(1-fy)
+	if fx+fy <= 1 {
+		ground = z[0] + (z[1]-z[0])*fx + (z[2]-z[0])*fy
+	}
+	return float32(ground), nil
+}
+
+// at 返回XY处地面高；图外返回false。
+func (g groundSampler) at(x, y float32) (float32, bool, error) {
+	col, row, fx, fy, ok := g.cell(x, y)
+	if !ok {
+		return 0, false, nil
+	}
+	z, err := g.ground(col, row, fx, fy)
+	return z, true, err
+}
+
+// addZ 派生新对象Z：flags&4==0时取XY处地面，调用方Z不用；固定Z对象用给出的Z，未给出时同样取地面。
+// 图外XY没有地面，保留输入Z（两元Position为0）。
+func (g groundSampler) addZ(spec PlacementSpec) (float32, error) {
+	if spec.Flags&placementFixedZ != 0 && !spec.OmitZ {
+		return spec.Position[2], nil
+	}
+	z, ok, err := g.at(spec.Position[0], spec.Position[1])
+	if err != nil || ok {
+		return z, err
+	}
+	return spec.Position[2], nil
+}
+
+// updateZ 派生变换后Z：after.Flags为新Flags。flags&4==0时取新XY地面（值4位从1改0立即贴地）；
+// 值4位从0改1保持当前Z；仍为固定Z时用给出的Z，两元Position保持当前Z。
+// 图外XY没有地面，按给出的Z，两元Position保持当前Z。
+func (g groundSampler) updateZ(before, after Placement, update PlacementTransform) (float32, error) {
+	if after.Flags&placementFixedZ != 0 {
+		if before.Flags&placementFixedZ == 0 || update.OmitZ {
+			return before.Position[2], nil
+		}
+		return update.Position[2], nil
+	}
+	z, ok, err := g.at(after.Position[0], after.Position[1])
+	if err != nil || ok {
+		return z, err
+	}
+	if update.OmitZ {
+		return before.Position[2], nil
+	}
+	return update.Position[2], nil
+}
+
 // planGroundFollow 为本次地形作者净变化派生普通DOO的Z跟随。
 // 只从受影响格所在的空间桶取对象；flags&4!=0、对象政策不放行及本事务已显式修改/删除的对象保持原值。
-// 地面高取作者W3E点（含层与坡道）在格内按渲染同一对角线插值，不含水面；points尚未安装，以覆盖读取。
 func (d *Document) planGroundFollow(points []TerrainPointChange, explicit *placementPlan) ([]PlacementChange, error) {
 	if len(points) == 0 || d.placementPolicy == nil {
 		return nil, nil
 	}
 	w, h := int(d.terrain.Width), int(d.terrain.Height)
 	cells := map[[2]int]bool{}
-	overlay := make(map[uint32][7]byte, len(points))
 	for _, c := range points {
-		overlay[uint32(c.Y*w+c.X)] = c.After
 		// 高度只影响相邻四格；坡道/层位还改变邻点的坡道偏移，按坡道判定邻域放宽。
 		r := 0
 		if (c.Before[4]^c.After[4])&0x10 != 0 || (c.Before[6]^c.After[6])&15 != 0 {
@@ -43,19 +141,7 @@ func (d *Document) planGroundFollow(points []TerrainPointChange, explicit *place
 	if len(cells) == 0 {
 		return nil, nil
 	}
-	height := func(q int) (float32, error) {
-		p, ok := overlay[uint32(q)]
-		if !ok {
-			p = d.pointValue(q)
-		}
-		return float32(int32(binary.LittleEndian.Uint16(p[:2])&0x3fff)-8192+int32(p[6]&15)*512-1024) * 0.25, nil
-	}
-	if r := d.terrainRuntime; r != nil {
-		// 有真实地面规则时与冷建表面同取H7（含坡道偏移）。
-		view := water.GroundView{Width: uint32(w), Height: uint32(h), Points: r.author, Patch: overlay, Deformation: water.GroundDeformationInactive}
-		rules := r.rules.Height.Ground()
-		height = func(q int) (float32, error) { return water.GroundSurfaceHeight(view, uint32(q), rules) }
-	}
+	g := d.groundSampler(points)
 	skip := map[Handle]bool{}
 	if explicit != nil {
 		for _, p := range explicit.removed {
@@ -83,30 +169,16 @@ func (d *Document) planGroundFollow(points []TerrainPointChange, explicit *place
 				continue
 			}
 			p := slot.placement
-			u := (float64(p.Position[0]) - float64(d.terrain.CenterX)) / 128
-			v := (float64(p.Position[1]) - float64(d.terrain.CenterY)) / 128
-			if u < 0 || v < 0 || u > float64(w-1) || v > float64(h-1) {
+			col, row, fx, fy, ok := g.cell(p.Position[0], p.Position[1])
+			if !ok || !cells[[2]int{col, row}] {
 				continue
 			}
-			col, row := min(int(u), w-2), min(int(v), h-2)
-			if !cells[[2]int{col, row}] {
-				continue
-			}
-			var z [4]float64
-			for n, q := range [4]int{row*w + col, row*w + col + 1, (row+1)*w + col, (row+1)*w + col + 1} {
-				value, err := height(q)
-				if err != nil {
-					return nil, err
-				}
-				z[n] = float64(value)
-			}
-			fx, fy := u-float64(col), v-float64(row)
-			ground := z[3] + (z[2]-z[3])*(1-fx) + (z[1]-z[3])*(1-fy)
-			if fx+fy <= 1 {
-				ground = z[0] + (z[1]-z[0])*fx + (z[2]-z[0])*fy
+			ground, err := g.ground(col, row, fx, fy)
+			if err != nil {
+				return nil, err
 			}
 			next := p
-			next.Position[2] = float32(ground)
+			next.Position[2] = ground
 			if math.Float32bits(next.Position[2]) == math.Float32bits(p.Position[2]) {
 				continue
 			}
