@@ -35,7 +35,13 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 声明头／普通来源位在同源、共享定义、canonical、CP及冷暖／热构造中完整保真，成功view冻八角XY外扩256／六面，坏绑定仍失败且旧包不变。只筛自身绘制输出，不扩派生／flattened LIGHT／GroundSplats／clock／模拟／懒载／停tick；ShadowOnly原主draw门、正常材质／顺序及R107 arena／GPU页所有权保持。
 
-真D041原七float首Radius，声明盒正序；[work45 附篇十二 A-1](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)已撤回旧“原生／KKWE必剔除”结论，并与既有原机黑面提交证据对齐。不能再把强制剔除D041当作渲染修复；通用包围盒保留，参考截图差异须先区分显示上下文与作者数据。原图／Dalaran两实际图核正常对象与FX无明显误剔，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+真D041原七float首Radius，声明盒正序；[work45 附篇十二 A-1](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)已撤回旧“原生／KKWE必剔除”结论，并与既有原机黑面提交证据对齐。不能再把强制剔除D041当作渲染修复；通用包围盒保留。黑矩形实际成因是摆放世界矩阵的缩放次序，见下节。原图／Dalaran两实际图核正常对象与FX无明显误剔，阶段只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
+## 普通摆放世界矩阵次序
+
+War3摆放世界矩阵为T*S*R：先绕Z旋转，再沿世界X/Y施加DOO缩放×DefinitionScale；非等比XY缩放且角度非0/180度时与常规T*R*S不同。依据为Game运行时slot6019实例矩阵（[work45附篇十§3.2](../../../war3dll/work45_v3_consistency_audit/10-动态取证进展-2026-11-04.md)：局部X→世界+Y×52、局部Y→世界-X×14），本地[HiveWE math_operations.ixx](../../HiveWE/src/utilities/math_operations.ixx)注明同一次序。`sceneimport.ObjectFor`按此生成World；EffectiveScale、声明盒（局部盒×有效XYZ缩放＋原点，不含旋转）、平移与换轴不变。
+
+刷刷刷原图受影响35条。D041 slot6019／559由此成为南北向渐变带，与759／2016合成四边暗框，落在岛屿间空处；旧V3把这两块排成东西向横带，压在花园石墙和左侧岛屿上，即此前的“D041黑色遮挡”。同图D05S花园栏杆由断口／双柱变为连续单柱接缝。单位／物品`UnitItemObjectFor`沿用旧式，暂无同类原生证据，未改。验证范围见提交说明，不冒原机像素或全图库巡检。
 
 ## R106 地形局部灯首查询格边界
 

@@ -8,6 +8,8 @@
 
 2026-11-04（10动态报告）更正：[最新源审](../tmp/r101-fx-local-lights-20261104/lanes/d041-dynamic-review-r0/source-conclusion-r0.md)按用户RPM报告层采纳Game四实例匹配、6019有效矩阵及部件／骨可见byte，关闭这些已交字段缺项，不再索取Game部件／骨byte。原始RPM JSON／TXT未随交不恢复字段请求；下文仅保KKWE原参考域差异。
 
+2026-11-05更正：原结论“KKWE原参考域未定因”；新结论为黑矩形由V3摆放世界矩阵缩放次序造成。依据是同一份10报告的6019矩阵：局部X→世界+Y×52、局部Y→世界-X×14，属T*S*R；旧V3按T*R*S把该块排成东西向。修正后D041仍提交并绘制，只是落回原生方位，见[D-01](RENDER-BEHAVIOR.md#普通摆放世界矩阵次序)。本页剩余的参考帧提交需求随之撤下，不再索取；下文按形成时保留。
+
 ## 已有事实，不重复索取
 
 - [现有原体复核](../tmp/r91-geoa-static-20261103/lanes/rect/d041-native-state-review-r0.json)支持NoDepthTest／ZFUNC ALWAYS和signed priority；[冷Z](../tmp/r92-slk-format-20261103/lanes/d041-visibility/cold-z-closure-r1.json)与[V2双XZY同因排除](../tmp/r92-slk-format-20261103/lanes/d041-v2-cull/source-closure-r0.md)各保原层级，不再索取整套深度／priority或重复换轴资料。
