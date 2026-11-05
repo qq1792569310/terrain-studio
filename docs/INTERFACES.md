@@ -63,7 +63,7 @@ GUI只读RenderFPS，沿现200ms刷新在版本后、工具前固定一位小数
 
 `Object.DoodadVisibility`只标Game普通DOO来源，doodad／destructible自身GEOS／PRE2／RIBB同门；signed EffectiveScale沿原DOO轴×定义缩放，World平移回XYZ，无旋转基反解／abs／重复字段。ShadowOnly原跳主draw优先，非普通同源、unit/item、shore、派生及flattened灯／clock／模拟不扩。完整采样校验后按既有q20／q24资格筛自身，随后仍执行finish，GEOS实际盒晚裁剪仍在；对象bool纳缓存／CP／摘要，失败保旧view／frame／packet／lease，R107 arena所有权／cap与旧GPU页边界不改。
 
-普通声明门有独立静态依据，实际D041声明正序、当前冻结视图应保留，不设消黑门或具名隐藏；不复刻空间列表／停tick，不承原机最终成员或总体内存净省。实施／实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧R108形成时原件不改。
+普通声明门有独立静态依据，实际D041声明正序，不设消黑门或具名隐藏。普通DOO的World由`sceneimport.ObjectFor`统一按T*S*R生成；signed EffectiveScale、声明盒和来源位保持原合同，冷建／热变换／历史／暖恢复共用同一入口。已交同实例矩阵及黑色遮罩成因见[D-01](RENDER-BEHAVIOR.md#普通摆放世界矩阵次序)。不复刻空间列表／停tick，不承原机最终成员或总体内存净省。实施／实际验证只见[当前表](CONSTRUCTION-PLAN.md#当前状态)，旧R108形成时原件不改。
 
 ## R106 chunk族局部灯格缓存合同
 

@@ -115,7 +115,7 @@ R24已验范围是全作者history存储、End租约与宿主准入／归账。C
 
 真实附件树已由[0.17.51](docs/ACCEPTANCE-0.17.51.md)限定验收，SPN附件、PREM自身GEOS／PRE2／RIBB／附件／嵌套PREM／LITE分别见[R92e](docs/ACCEPTANCE-R92e-SPN-ATTACHMENTS.md)与[R95](docs/ACCEPTANCE-R95-PREM-OWN-EFFECTS.md)；局部灯、可视事件与type0对象影子按[当前能力边界](docs/CONSTRUCTION-PLAN.md#尚未完成的路线)保已有消费者，不再列为整类缺失。
 
-剩余包括桥面承载、未覆盖factory／效果组合及整体视觉收口；PREM视觉callback与多层SPN仍按具体来源另核。自动脚本／日时producer与运行形变另域，声音／导航／全脚本模拟非视觉预览必修；完整渲染未完成、KKWE未启动。
+剩余包括桥面承载、未覆盖factory／效果组合及整体视觉收口；PREM视觉callback与多层SPN仍按具体来源另核。自动脚本／日时producer与运行形变另域，声音／导航／全脚本模拟非视觉预览必修；完整渲染及完整静态编辑仍未完成，实际阶段见[当前施工表](docs/CONSTRUCTION-PLAN.md#当前状态)。
 
 VIEW法线光照桥、有限缓存归一、非有限primitive安全消费及特殊尾sticky保存为明确V3裁决；Native未初始化字段保未知，未知W3E布局编辑未支持。特殊尾无普通Angle／Scale／Z，方向由显式TargetTypeID表达。
 
