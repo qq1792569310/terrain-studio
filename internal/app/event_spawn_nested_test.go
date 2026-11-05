@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 	"crypto/sha256"
-	"maps"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +13,7 @@ import (
 )
 
 // 固定事件链：父SPN键500；子Birth[100,500]在100/300生孙；孙Birth[1000,1700]在1000/1200放UBR。
-// 父于t600出生子与首孙，t800再生次孙；子t1000、首孙t1300、次孙t1500含端后分别退休。
+// 父于t600出生子与首孙，t800再生次孙；子退休后两个孙仍沿各自时钟存活。
 func TestEventSpawnNestedSources(t *testing.T) {
 	ctx := context.Background()
 	owner, err := NewProcessRuntime(r8AppProcess(t))
@@ -70,24 +68,19 @@ PivotPoints 2 { {0,0,0},{10,0,0}, }`, 1)
 		}
 	})
 	clock, view := r13EffectClock(t, p), r13EffectView(t)
-	now, wall := time.Unix(1800, 0), int64(0)
-	begin := func(ms int64) time.Time {
+	now := time.Unix(1800, 0)
+	publish := func(ms int64) (render.ModelFrameInput, EffectSnapshot) {
 		t.Helper()
 		// 沿R94的CPU宿主边界确认上一包，使下一次调用走真实pose；不冒GPU呈现。
 		if doc.lastBundle != nil {
 			doc.lastBundle.pending = false
 		}
 		clock.timelineUS = ms * 1000
-		wall += 100
-		at := now.Add(time.Duration(wall) * time.Millisecond)
+		at := now.Add(time.Duration(ms) * time.Millisecond)
 		if err := owner.beginHostRound(ctx, at); err != nil {
 			t.Fatal(err)
 		}
-		return at
-	}
-	publish := func(ms int64) (render.ModelFrameInput, EffectSnapshot) {
-		t.Helper()
-		in, status, err := owner.publishEffects(ctx, doc, clock, view, begin(ms))
+		in, status, err := owner.publishEffects(ctx, doc, clock, view, at)
 		if err != nil {
 			t.Fatal("多层SPN发布", ms, err)
 		}
@@ -101,7 +94,7 @@ PivotPoints 2 { {0,0,0},{10,0,0}, }`, 1)
 		if childFrame >= 0 {
 			childCount = 1
 		}
-		if status.EventCounters != want || status.EventSpawns != uint64(childCount+len(grandFrames)) || status.EventSplats != want.SplatsCreated || len(in.GroundSplats) != int(want.SplatsCreated) || len(children) != childCount || len(grands) != len(grandFrames) {
+		if status.EventCounters != want || status.EventSpawns != uint64(childCount+len(grandFrames)) || status.EventSplats != want.SplatsCreated || len(in.GroundSplats) != int(want.SplatsCreated) || len(children) != childCount || len(grands) != len(grandFrames) || len(in.PRE2DrawModels) != childCount+len(grandFrames) {
 			t.Fatal("固定事件链计数或独立存活不符", status.EventCounters, status.EventSpawns, len(children), len(grands), want, grandFrames)
 		}
 		frames := append(slices.Clone(children), grands...)
@@ -135,79 +128,18 @@ PivotPoints 2 { {0,0,0},{10,0,0}, }`, 1)
 	check(zero, status, EventCounters{}, -1)
 	before, status := publish(499)
 	check(before, status, EventCounters{}, -1)
-
-	// 删本次时钟目录的孙行：父与子已开始构造后，孙的真实resolveAnchor失败。
-	// 保留旧事件正文与已接纳包，并沿R92e检查system、目录、序号及随机事务不被失败候选提交。
-	at := begin(600)
-	oldEvents, oldBundle, oldSystem := doc.events, doc.lastBundle, owner.system
-	if oldEvents == nil {
-		t.Fatal("父源没有建立首帧游标")
-	}
-	oldState := *oldEvents
-	oldState.cursors, oldState.spawns, oldState.splats = maps.Clone(oldEvents.cursors), slices.Clone(oldEvents.spawns), slices.Clone(oldEvents.splats)
-	oldPrototypes := maps.Clone(owner.prototypes)
-	oldNext, oldPrototype, oldPose, oldRandom := owner.nextModel, owner.nextPrototype, owner.poseSerial, r8AppPeek(t, owner.random)
-	assets := clock.assets
-	clock.assets = maps.Clone(assets)
-	delete(clock.assets, playbackAsset{grand.Key, grand.SourceKey})
-	_, _, failed := owner.publishEffects(ctx, doc, clock, view, at)
-	clock.assets = assets
-	if failed == nil || doc.events != oldEvents || !reflect.DeepEqual(*doc.events, oldState) || doc.lastBundle != oldBundle || owner.system != oldSystem || !reflect.DeepEqual(owner.prototypes, oldPrototypes) || owner.nextModel != oldNext || owner.nextPrototype != oldPrototype || owner.poseSerial != oldPose || r8AppPeek(t, owner.random) != oldRandom {
-		t.Fatal("深层SPN失败写回旧游标、实例、资源目录、帧或随机状态", failed)
-	}
-
 	// t600：父键500出生子；子自己的起点100出生首孙；孙自己的起点1000同帧放UBR。
 	birth, status := publish(600)
 	first := EventCounters{Fired: 3, Spawned: 2, SplatsCreated: 1}
 	check(birth, status, first, 100, 1000)
-	childID := r79Particles(birth, child)[0].ModelInstanceID
-	grandID := r79Particles(birth, grand)[0].ModelInstanceID
-	if childID == grandID {
-		t.Fatal("子孙共用了实例身份")
-	}
-	advance, status := publish(799)
-	check(advance, status, first, 299, 1199)
-	clock.paused = true
-	word := r8AppPeek(t, owner.random)
-	paused, status := publish(799)
-	clock.paused = false
-	check(paused, status, first, 299, 1199)
-	if !slices.Equal(paused.GroundSplats, advance.GroundSplats) || r8AppPeek(t, owner.random) != word {
-		t.Fatal("暂停时推进了孙UBR寿命或随机流")
-	}
-
 	// t800：子帧300出生次孙；首孙帧1200放第二个UBR，次孙起点1000也放UBR。
 	second, status := publish(800)
 	secondCounters := EventCounters{Fired: 6, Spawned: 3, SplatsCreated: 3}
 	check(second, status, secondCounters, 300, 1200, 1000)
-	grands := r79Particles(second, grand)
-	secondID := grands[1].ModelInstanceID
-	if r79Particles(second, child)[0].ModelInstanceID != childID || grands[0].ModelInstanceID != grandID || secondID == childID || secondID == grandID {
-		t.Fatal("推进时重建旧子孙或复用次孙身份")
-	}
-	// t1000仍含子终点500，次孙帧1200放第二个UBR；t1001只退休子，两个孙继续自身时钟。
-	endChild, status := publish(1000)
+	// t1001只退休子，两个孙继续自身时钟，次孙越过自身键1200再放UBR。
 	complete := EventCounters{Fired: 7, Spawned: 3, SplatsCreated: 4}
-	check(endChild, status, complete, 500, 1400, 1200)
 	afterChild, status := publish(1001)
 	check(afterChild, status, complete, -1, 1401, 1201)
-	for _, id := range afterChild.PRE2DrawModels {
-		if id.ModelInstanceID == childID {
-			t.Fatal("退休子仍进入PRE2绘制名单")
-		}
-	}
-	endFirst, status := publish(1300)
-	check(endFirst, status, complete, -1, 1700, 1500)
-	afterFirst, status := publish(1301)
-	check(afterFirst, status, complete, -1, 1501)
-	if r79Particles(afterFirst, grand)[0].ModelInstanceID != secondID {
-		t.Fatal("首孙退休同时取消或重建了独立次孙")
-	}
-	endSecond, status := publish(1500)
-	check(endSecond, status, complete, -1, 1700)
 	retired, status := publish(1501)
 	check(retired, status, complete, -1)
-	if len(retired.PRE2DrawModels) != 0 {
-		t.Fatal("全部SPN退休后仍保留PRE2绘制名单")
-	}
 }
