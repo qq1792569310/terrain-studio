@@ -175,7 +175,7 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, errors.New("命令标识超过128字节")
 	}
 	switch cmd.Action {
-	case "open", "edit", "special.edit", "region.edit", "camera.edit", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
+	case "open", "edit", "special.edit", "region.edit", "camera.edit", "terrain.palette", "undo", "redo", "save", "recover", "brush.begin", "brush.stamp", "brush.end", "playback", "terrain.view", "weather", "profile.prepare":
 	default:
 		return Job{}, errors.New("不支持的作者操作")
 	}
@@ -204,6 +204,9 @@ func (c *Controller) Submit(cmd Command) (Job, error) {
 		return Job{}, err
 	}
 	if err := cloneStaticMapCommand(&cmd); err != nil {
+		return Job{}, err
+	}
+	if err := cloneTerrainPaletteCommand(&cmd); err != nil {
 		return Job{}, err
 	}
 	if err := cloneProfilePrepareCommand(&cmd); err != nil {
@@ -444,6 +447,8 @@ func (c *Controller) worker() {
 							delta, err = doc.ApplyRegions(meta, *item.command.Region)
 						case "camera.edit":
 							delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
+						case "terrain.palette":
+							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette)
 						case "edit":
 							err = resolvePlacementAdds(&item.command.Edit, prepared)
 							if err == nil {

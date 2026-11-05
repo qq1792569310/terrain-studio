@@ -504,6 +504,7 @@ func mcpTools() []mcpTool {
 		}
 		command["allOf"] = append(command["allOf"].([]any), map[string]any{"if": map[string]any{"properties": map[string]any{"Action": map[string]any{"const": branch.action}}, "required": []string{"Action"}}, "then": map[string]any{"required": []string{branch.field, "DocID", "ExpectedRevision"}, "not": map[string]any{"anyOf": forbidden}}, "else": map[string]any{"not": map[string]any{"required": []string{branch.field}}}})
 	}
+	addTerrainPaletteSchema(command)
 	return []mcpTool{
 		{"v3_regions", "按同Doc/revision分页读取当前静态区域作者记录", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
 		{"v3_cameras", "按同Doc/revision分页读取当前地图镜头作者记录；不改变视口", mcpObject(map[string]any{"docId": str, "revision": u64, "offset": integer, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 256}}, "docId", "revision", "offset", "limit")},
@@ -533,6 +534,9 @@ func decodeRawCommand(raw json.RawMessage) (app.Command, error) {
 		return cmd, err
 	}
 	if err := decodeStaticCommand(outer, cmd); err != nil {
+		return cmd, err
+	}
+	if err := decodeTerrainPaletteCommand(outer, &cmd); err != nil {
 		return cmd, err
 	}
 	find := func(v map[string]json.RawMessage, name string) json.RawMessage {

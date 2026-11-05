@@ -35,9 +35,10 @@ type Command struct {
 	ExpectedRevision uint64
 	Action           string // 作者、连续笔刷、历史与保存均进入同一队列。
 	Edit             editdoc.Edit
-	Special          *editdoc.SpecialEdit   `json:"Special,omitempty"`
-	Region           *editdoc.RegionEdit    `json:"Region,omitempty"`
-	MapCamera        *editdoc.MapCameraEdit `json:"MapCamera,omitempty"`
+	Special          *editdoc.SpecialEdit        `json:"Special,omitempty"`
+	Region           *editdoc.RegionEdit         `json:"Region,omitempty"`
+	MapCamera        *editdoc.MapCameraEdit      `json:"MapCamera,omitempty"`
+	TerrainPalette   *editdoc.TerrainPaletteEdit `json:"TerrainPalette,omitempty"`
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd

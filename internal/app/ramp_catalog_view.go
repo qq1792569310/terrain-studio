@@ -11,16 +11,18 @@ import (
 
 // 每行是自有小值；来源键只供查询，不是客户可回传的资源授权。
 type TerrainChoice struct {
-	Entry                                        editdoc.RampEntry          `json:",omitempty"`
-	MaterialKinds                                []editdoc.RampMaterialKind `json:",omitempty"`
-	GroundID                                     *[4]byte                   `json:",omitempty"`
-	ListedPaletteIndex                           *uint32                    `json:",omitempty"`
-	FirstMatchIndex                              *uint32                    `json:",omitempty"`
-	ExpectedAppendIndex                          *uint32                    `json:",omitempty"`
-	FullIndex                                    uint32
-	RawNibble                                    byte
-	EffectiveGroundID                            *[4]byte `json:",omitempty"`
-	GroundSelectable                             bool
+	Entry               editdoc.RampEntry          `json:",omitempty"`
+	MaterialKinds       []editdoc.RampMaterialKind `json:",omitempty"`
+	GroundID            *[4]byte                   `json:",omitempty"`
+	ListedPaletteIndex  *uint32                    `json:",omitempty"`
+	FirstMatchIndex     *uint32                    `json:",omitempty"`
+	ExpectedAppendIndex *uint32                    `json:",omitempty"`
+	FullIndex           uint32
+	RawNibble           byte
+	EffectiveGroundID   *[4]byte `json:",omitempty"`
+	GroundSelectable    bool
+	// CliffTile：该行是当前崖型GroundTile/UpperTile，terrain.palette不能replace/remove。
+	CliffTile                                    bool   `json:",omitempty"`
 	Reason                                       string `json:",omitempty"`
 	SourceKey, ObjectKey, TextureKey, ProfileKey [32]byte
 	Buildable, Walkable, Flyable, BlightPriority int32
@@ -86,7 +88,7 @@ func terrainChoicesPage(s editdoc.TerrainPaletteSnapshot, u *editdoc.MaterialUni
 	out.Total = uint32(total)
 	add := func(id [4]byte, listed *uint32) {
 		row, ok := u.Rule(id)
-		v := TerrainChoice{GroundID: &id, ListedPaletteIndex: listed, GroundSelectable: ok && !editdoc.RampGroundReserved(id) && id != ([4]byte{})}
+		v := TerrainChoice{GroundID: &id, ListedPaletteIndex: listed, GroundSelectable: ok && !editdoc.RampGroundReserved(id) && id != ([4]byte{}), CliffTile: s.CliffGroundTiles[id]}
 		if !ok {
 			v.Reason = "当前表项不在完整受信目录"
 		} else {
