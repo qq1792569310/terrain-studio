@@ -15,7 +15,7 @@ import (
 )
 
 // 原1324B交付MODL的独立wire：先radius1280，再min=(-1280,-1280,-1280)、max=(1280,1280,1280)。
-// 原字节依据为tmp/r108-doodad-visibility-20261104/modl-layout-r0.json，不沿旧11错读或从getter生成输入。
+// 原字节依据为R108对交付MODL的布局核对，不沿旧11错读或从getter生成输入。
 // 只替换夹具的MODL块，不从产品getter反推输入，也不修改GEOS或旧参考夹具。
 func r108DeclaredRootSource(source []byte) []byte {
 	out := bytes.Clone(source)

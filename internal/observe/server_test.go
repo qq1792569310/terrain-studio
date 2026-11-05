@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -136,39 +135,7 @@ func (f *fakeController) ReleaseCapture(id string) {
 
 func testProject(t testing.TB) string {
 	t.Helper()
-	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-			break
-		}
-		parent := filepath.Dir(root)
-		if parent == root {
-			t.Fatal("找不到项目根目录")
-		}
-		root = parent
-	}
-	parent := filepath.Join(root, "tmp")
-	if err := os.MkdirAll(parent, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	project, err := os.MkdirTemp(parent, "observe-test-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		rel, err := filepath.Rel(parent, project)
-		if err != nil || filepath.Dir(rel) != "." || !strings.HasPrefix(rel, "observe-test-") {
-			t.Error("拒绝清理非测试目录")
-			return
-		}
-		if err := os.RemoveAll(project); err != nil {
-			t.Error(err)
-		}
-	})
-	return project
+	return t.TempDir()
 }
 
 func testServer(t testing.TB) (*Server, *fakeController) {

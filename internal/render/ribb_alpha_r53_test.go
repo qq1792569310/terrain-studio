@@ -57,35 +57,6 @@ func r53RenderOracle(t testing.TB) r53RenderExpected {
 	return o
 }
 
-// R43旧失败源只替换本次已证的接纳步骤；独立新环预期不改历史gold。
-func r53CheckRenderOverride(t testing.TB, snapshot *mdx.RibbonRenderSnapshot, w r53RenderOverride) {
-	t.Helper()
-	e, err := snapshot.Emitter(0)
-	r := w.Ring
-	if err != nil || !w.Accepted || w.Error != "" || w.BeforeTick || e.PackedARGB != w.PackedARGB || e.PackedARGB>>24 != w.AlphaByte || e.Capacity != r.Capacity || e.Head != r.Head || e.Tail != r.Tail || e.IndexCount != r.IndexCount || e.VertexCount != r.VertexCount || e.RuntimeFlags != r.RuntimeFlags {
-		t.Fatal("R53旧源新接纳环或alpha不同", e, w, err)
-	}
-	if len(r.LivePositions)+r.RemainingZeroVertices != int(e.VertexCount) || len(r.WORD) != int(e.IndexCount) {
-		t.Fatal("R53独立环槽目录不同")
-	}
-	for i := uint32(0); i < e.VertexCount; i++ {
-		v, err := snapshot.Vertex(0, i)
-		want := [3]float32{}
-		if int(i) < len(r.LivePositions) {
-			want = r.LivePositions[i]
-		}
-		if err != nil || v.Position != want {
-			t.Fatal("R53新接纳槽位置不同", i, v, want, err)
-		}
-	}
-	for i, want := range r.WORD {
-		got, err := snapshot.Index(0, uint32(i))
-		if err != nil || got != want {
-			t.Fatal("R53新接纳WORD不同", i, got, want, err)
-		}
-	}
-}
-
 func TestR53GameRibbonAlphaPacket(t *testing.T) {
 	w := r53RenderOracle(t).PublicationWitness
 	source := r16Source(false, false, 1)

@@ -209,10 +209,3 @@ func r13Open(t testing.TB, s InitialScene) (*Renderer, *fakeResources) {
 	})
 	return r, f
 }
-
-func R13TestPRE2Hash(r *Renderer) AssetKey {
-	if r.modelFrame == nil || r.modelFrame.pre2 == nil {
-		return AssetKey{}
-	}
-	return r.modelFrame.pre2.hash
-}

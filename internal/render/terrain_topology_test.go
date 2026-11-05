@@ -1168,12 +1168,10 @@ const r10FrozenInput = `{
   "Schema": "v3/r10/b-gpu-declared-input/v1",
   "EvidenceLayer": "仅事前固定输入与独立格式编码/简单投影；无产品或Go/GPU运行，不是原PE/FPCW现场oracle",
   "MathematicalSource": {
-    "APath": "tmp/r10-candidate/a-editing-r0/independent-author-vectors-r0.json",
     "SHA256": "17b5b5b95139fd9463580920899bb82c4b72b4a4f5a4ce5e85b22a16834e3885",
     "Case": "V01_17x17_raise_one",
     "GeometryOwner": "A另冻16顶点/normal/read域；不从产品Prepare或readback造期望",
     "WallReference": {
-      "Path": "tmp/r10-candidate/a-editing-r0/four-wall-reference-r0.json",
       "Length": 38808,
       "SHA256": "7a0c0a67d55be316f16e5dd947bcbc6d5afa36afa38e4bc2bb3a6dd8690086e8",
       "DirtyRebuildOrder": [
@@ -2353,7 +2351,6 @@ const r10FrozenInput = `{
     }
   },
   "Maintenance": {
-    "ProofPath": "tmp/r10-candidate/a-editing-r0/noop-maintenance-proof-r0.json",
     "ProofBytes": 11020,
     "ProofSHA256": "644d1ee5250d22b133a5fa81c9fb10688cc652cec764e28fbd779cff4bd2d002",
     "AOriginalProofPreserved": true,

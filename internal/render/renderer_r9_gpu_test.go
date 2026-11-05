@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 
 	"kaijuengine.com/engine"
@@ -64,39 +63,7 @@ func r9GPUMeta(d *editdoc.Document, name string) editdoc.Meta {
 
 func r9GPUAuthor(t *testing.T) (*editdoc.Document, *special.Definition, *special.HeightDefinition, []byte) {
 	t.Helper()
-	root, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	for {
-		if b, e := os.ReadFile(filepath.Join(root, "go.mod")); e == nil && bytes.Contains(b, []byte("module terrainstudiokaijuv3")) {
-			break
-		}
-		p := filepath.Dir(root)
-		if p == root {
-			t.Fatal("未找到V3根")
-		}
-		root = p
-	}
-	base := filepath.Join(root, "tmp")
-	if e = os.MkdirAll(base, 0o755); e != nil {
-		t.Fatal(e)
-	}
-	dir, e := os.MkdirTemp(base, "r9-gpu-author-")
-	if e != nil {
-		t.Fatal(e)
-	}
-	t.Cleanup(func() {
-		abs, e := filepath.Abs(dir)
-		rel, re := filepath.Rel(base, abs)
-		if e != nil || re != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) || !strings.HasPrefix(filepath.Base(abs), "r9-gpu-author-") {
-			t.Error("拒绝越界清理")
-			return
-		}
-		if e = os.RemoveAll(abs); e != nil {
-			t.Error(e)
-		}
-	})
+	dir := t.TempDir()
 	raw, doo := r9GPUBytes(t, r9GPUW3EHex), r9GPUBytes(t, r9GPUDOOHex)
 	if fmt.Sprintf("%x", sha256.Sum256(raw)) != "9b8be271fa53888540640b4993317cdf96d124556a1014cf3695c4903eacdc1c" {
 		t.Fatal("独立W3E非事前字节")

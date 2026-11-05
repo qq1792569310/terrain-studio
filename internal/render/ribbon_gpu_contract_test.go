@@ -4,13 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"math"
 	"reflect"
 	"testing"
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
-	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 func TestR16RibbonFlightsCompletionAndWarmRecovery(t *testing.T) {
@@ -246,65 +244,6 @@ func R16TestInspectPRE2(t testing.TB, r *Renderer, p rendering.SceneFramePacket,
 	t.Fatal("混合模型没有实际提交非空PRE2", model)
 }
 
-func R16TestRibbonHash(r *Renderer) AssetKey {
-	if r.modelFrame == nil || r.modelFrame.ribbon == nil {
-		return AssetKey{}
-	}
-	return r.modelFrame.ribbon.hash
-}
-
-type R16TestGeometry struct {
-	ID            uint64
-	SourceOrdinal uint32
-	Vertices      []mdx.RibbonVertex
-	WORD          []uint16
-	PackedARGB    uint32
-}
-
-// 与事前独立原环正文逐槽比较，不能只核连续索引个数。
-func R16TestInspectGeometry(t testing.TB, r *Renderer, p rendering.SceneFramePacket, expected []R16TestGeometry) {
-	t.Helper()
-	page := p.Lease.(*modelPageLease).page
-	for _, ref := range expected {
-		m := r.modelFrame.ribbon.models[derivedModelKey{ref.ID, 1}]
-		if m == nil || int(ref.SourceOrdinal) >= len(m.draws) {
-			t.Fatal("事前原槽位参考无源", ref.ID)
-		}
-		d := m.draws[ref.SourceOrdinal]
-		if d.emitter.PackedARGB != ref.PackedARGB {
-			t.Fatal("当前常量色未按独立static/KRCO literal覆盖整条strip", ref.ID, d.emitter.PackedARGB, ref.PackedARGB)
-		}
-		if len(d.indices) == 0 {
-			continue
-		}
-		g, ok := page.ribbonGeometry[d.hash]
-		if !ok || !g.ref.Valid() {
-			t.Fatal("实际原槽位GPU Ref缺失")
-		}
-		if len(ref.Vertices) != len(d.vertices) || len(ref.WORD) != len(d.indices) {
-			t.Fatal("独立原槽位大小不同", ref.ID, len(ref.WORD), len(d.indices))
-		}
-		for i, n := range ref.WORD {
-			if d.indices[i] != uint32(n) {
-				t.Fatal("WORD未逐值零扩", ref.ID, i)
-			}
-		}
-		for i, v := range ref.Vertices {
-			want := [3]float32{v.Position[0], v.Position[2], v.Position[1]}
-			for k := 0; k < 3; k++ {
-				if math.Abs(float64(d.vertices[i].Position[k]-want[k])) > 0.002 {
-					t.Fatal("实际完整槽位位置偏离独立方程", ref.ID, i, k, d.vertices[i].Position[k], want[k])
-				}
-			}
-			for k := 0; k < 2; k++ {
-				if math.Abs(float64(d.vertices[i].UV0[k]-v.UV[k])) > 0.000002 {
-					t.Fatal("实际槽位UV偏离独立方程", ref.ID, i, k)
-				}
-			}
-		}
-	}
-}
-
 // 保留真正旧包的几何/页/推常量，核新frame有独立CPU正文且不能改旧Ref。
 func R16TestRetainFrameCheck(t testing.TB, r *Renderer, p rendering.SceneFramePacket) func(testing.TB) {
 	t.Helper()
@@ -331,31 +270,5 @@ func R16TestRetainFrameCheck(t testing.TB, r *Renderer, p rendering.SceneFramePa
 				}
 			}
 		}
-	}
-}
-
-// G02必须截掉确实可画的后续GEOS/PRE2，不能只有空消费者被截的计数。
-func R16TestInspectTruncatedMixed(t testing.TB, r *Renderer) {
-	t.Helper()
-	f := r.modelFrame
-	if f == nil || f.pre2 == nil || len(f.q24) != nativeQueueLimit {
-		t.Fatal("共同前缀缺实际混合消费者")
-	}
-	geos, particles := false, false
-	for _, g := range f.geos {
-		if g.state.Visible && len(g.layers) != 0 && g.layers[0].draw.descriptor[5] >= 2 {
-			geos = true
-		}
-	}
-	for _, d := range f.pre2.draws {
-		particles = particles || len(d.indices) != 0
-	}
-	for _, q := range f.q24 {
-		if q.ribbon == nil {
-			t.Fatal("共同前10000被后续GEOS/PRE2挤入")
-		}
-	}
-	if !geos || !particles {
-		t.Fatal("被截断GEOS/PRE2没有非空实际几何", geos, particles)
 	}
 }
