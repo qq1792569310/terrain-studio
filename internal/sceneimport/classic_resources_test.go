@@ -917,11 +917,29 @@ func TestR3SceneImportUnsupportedMaterialCannotPoisonWholeScene(t *testing.T) {
 		}
 		world := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
 		baseline, flagged := plain.Definition.NewSampler(), model.Definition.NewSampler()
+		oldState, err := plain.Definition.NewScalarState()
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotState, err := model.Definition.NewScalarState()
+		if err != nil {
+			t.Fatal(err)
+		}
 		for _, sample := range []struct {
 			sequence, frame, texture int32
 		}{{0, 0, 0}, {0, 100, 1}, {1, 200, 2}} {
 			input := mdx.ClassicSampleInput{Time: mdx.ClassicTime{Sequence: sample.sequence, FrameMS: sample.frame}, InstanceWorld: world, Opacity: 255}
+			// 沿当前Game标量入口，各定义分别准备同时间／opacity的票据，不跨定义复用。
+			scalarInput := mdx.ClassicScalarPrepareInput{Time: input.Time, Opacity: input.Opacity, PreF: true}
+			oldState, input.Scalar, err = plain.Definition.PrepareScalar(oldState, scalarInput)
+			if err != nil {
+				t.Fatal("原定义标量准备失败", sample, err)
+			}
 			old, oldErr := baseline.Sample(input)
+			gotState, input.Scalar, err = model.Definition.PrepareScalar(gotState, scalarInput)
+			if err != nil {
+				t.Fatal("RenderMode1定义标量准备失败", sample, err)
+			}
 			got, gotErr := flagged.Sample(input)
 			if oldErr != nil || gotErr != nil || len(got.Layers) != 1 || got.Layers[0].TextureID != sample.texture || !reflect.DeepEqual(got.Layers, old.Layers) || !reflect.DeepEqual(got.Geosets, old.Geosets) || !reflect.DeepEqual(got.Groups, old.Groups) {
 				t.Fatal("父word另造采样/颜色分支或遗漏未来KMTF", sample, got, oldErr, gotErr)
