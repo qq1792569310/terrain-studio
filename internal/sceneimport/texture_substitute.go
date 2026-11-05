@@ -10,11 +10,11 @@ import (
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
-// textureSubstitution非空表示已换替代纹理；Feature区分“缺失”与“坏读”两类，调用者按原分类记诊断。
+// textureSubstitution非空表示已换替代纹理；Feature区分未绑定源值、缺失与坏读，调用者按原分类记诊断。
 type textureSubstitution struct{ Feature, Detail string }
 
 // 原贴图回调197ED0/197F80解码失败时换默认纹理并记“replaced with default”；默认像素未取证，
-// V3以1×1不透明白作明确替代（V3政策，待原生证）。用于正文不可解、TEXS索引坏值与明确缺失；坏读I/O不走此处。
+// V3以1×1不透明白作明确替代（V3政策，待原生证）。用于未绑定、正文不可解、TEXS索引坏值与明确缺失；坏读I/O不走此处。
 func (i *importer) substituteTexture(flags uint32) (render.AssetKey, error) {
 	pixels := []byte{255, 255, 255, 255}
 	if i.modelStage != nil {
@@ -32,6 +32,16 @@ func (i *importer) substituteTexture(flags uint32) (render.AssetKey, error) {
 	}
 	i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
 	return key, nil
+}
+
+// 空绑定没有实际资源名，不做路径I/O，也不记成文件缺失；原ID与采样声明只区分逻辑来源。
+func (i *importer) unboundReplaceableTexture(rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
+	key, err := i.substituteTexture(flags)
+	if err != nil {
+		return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
+	}
+	source := i.logicalSource("classic-texture", "", "", fmt.Sprintf("raw=%d/gx=%d/replace=%d/unbound-substitute=white-1x1-v1", rawFlags, flags, replaceable))
+	return key, source, textureSubstitution{"模型源值替代", fmt.Sprintf("replaceable %d未绑定且无默认资源，按V3政策以1×1白替代", replaceable)}, nil
 }
 
 // 层TextureID超出TEXS：原6F13CA00不校验即按索引取句柄，未取到纹理的stage按D3D固定管线读作白；

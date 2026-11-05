@@ -636,8 +636,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 				name = modelTeamTexture(profile, 1)
 			case 2:
 				name = modelTeamTexture(profile, 2)
-			default:
-				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s可达贴图%d的replaceable %d没有明确资源", actual, requirement.TextureID, tex.ReplaceableID)
 			}
 		}
 		flags, err := classicSamplerFlags(tex.Flags)
@@ -739,20 +737,26 @@ type classicTextureCached struct {
 	source    ResourceSource
 }
 
-// 第三返回值非空表示已换替代纹理（明确缺失或正文不可解），调用者按其Feature记诊断。
+// 第三返回值非空表示已换替代纹理（未绑定、明确缺失或正文不可解），调用者按其Feature记诊断。
 func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint32) (render.AssetKey, render.LogicalSourceKey, textureSubstitution, error) {
+	if i.ctx != nil {
+		if err := i.ctx.Err(); err != nil {
+			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
+		}
+	}
 	request := strings.ReplaceAll(strings.TrimSpace(name), `\`, "/")
+	if request == "" {
+		request = modelReplaceablePath(replaceable)
+		if request == "" {
+			return i.unboundReplaceableTexture(rawFlags, flags, replaceable)
+		}
+	}
 	base := request
 	if ext := path.Ext(base); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
 		base = base[:len(base)-len(ext)]
 	}
 	cacheKey := classicTextureRequest{base: normalizedResource(base), flags: flags}
 	if cached, ok := i.classicTextureCache[cacheKey]; ok {
-		if i.ctx != nil {
-			if err := i.ctx.Err(); err != nil {
-				return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
-			}
-		}
 		actual := base + cached.extension
 		if i.modelStage != nil {
 			quote := uint64(unsafe.Sizeof(ResourceSource{})) + uint64(len(actual)+len(cached.source.Source))*2 + 320
