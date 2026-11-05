@@ -32,6 +32,7 @@ type Environment struct {
 	WaterBGRA                    [4]byte
 	WeatherID                    [4]byte // 经典TFT全图天气原始四字节，零表示未声明。
 	weatherOffset                int
+	boundsOffset                 int
 	flagsOffset                  int
 	fogOffset                    int
 	lightOffset                  int
@@ -53,6 +54,7 @@ func ParseEnvironment(data []byte) (*Environment, error) {
 	for i := 0; i < 4; i++ {
 		r.str()
 	}
+	e.boundsOffset = r.off
 	for n := range e.CameraBounds {
 		for axis := range e.CameraBounds[n] {
 			e.CameraBounds[n][axis] = r.f32()

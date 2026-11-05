@@ -39,6 +39,8 @@ type Command struct {
 	Region           *editdoc.RegionEdit    `json:"Region,omitempty"`
 	MapCamera        *editdoc.MapCameraEdit `json:"MapCamera,omitempty"`
 	Unit             *editdoc.UnitEdit      `json:"Unit,omitempty"`
+	MapResize        *editdoc.MapResize     `json:"MapResize,omitempty"`
+	MapBounds        *editdoc.MapEdges      `json:"MapBounds,omitempty"`
 	BrushBegin       *editdoc.BrushBegin
 	BrushStamp       *editdoc.BrushStamp
 	BrushEnd         *editdoc.BrushEnd
@@ -77,6 +79,7 @@ type Job struct {
 	Playback                                                    *PlaybackReceipt
 	Weather                                                     *WeatherReceipt
 	TerrainRuntime                                              *TerrainRuntimeSnapshot
+	Resize                                                      *editdoc.ResizeReceipt `json:",omitempty"`
 	order, generation                                           uint64
 }
 

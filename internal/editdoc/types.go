@@ -401,6 +401,8 @@ type State struct {
 	// PathingTouched为本Doc单调物化资格，保存成功也不清除；DerivedDirty才比较最近checkpoint。
 	PathingTouched bool
 	DerivedDirty   bool
+	// 地图尺寸、中心、四边不可玩宽度与镜头四点。
+	Map MapInfo
 }
 
 type SaveReceipt struct {

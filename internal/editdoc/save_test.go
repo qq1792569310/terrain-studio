@@ -406,7 +406,8 @@ func TestResidentArchiveSaveAndReopen(t *testing.T) {
 	applyOK(t, d, "edit", Edit{Add: []PlacementSpec{simplePlacement(7, 8)}, Height: []HeightEdit{{[4]int{2, 2, 2, 2}, 512}}})
 	output := filepath.Join(dir, "saved.w3x")
 	receipt, err := d.SaveAs(output)
-	if err != nil || receipt.OutputSHA256 == "" || len(receipt.WrittenMembers) != 3 {
+	// raw正向高度不物化WPM（ef07aec），写集只含W3E与DOO。
+	if err != nil || receipt.OutputSHA256 == "" || len(receipt.WrittenMembers) != 2 {
 		t.Fatalf("原生归档保存失败：%+v %v", receipt, err)
 	}
 	savedBytes, err := os.ReadFile(output)
