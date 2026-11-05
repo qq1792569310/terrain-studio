@@ -8,11 +8,11 @@
 |---|---|
 | 轮次 | 完整编辑阶段：以现有渲染覆盖为基线，推进约定作者数据、局部派生、Undo／Redo、保存及冷开闭环。默认可替换纹理本轮已收口，不继续扩成新渲染专项。 |
 | 版本 | .52／FW7bcb／libs14ec固定；[正式构建](../tmp/render-replaceable-20261105/product-build-r0/build-result.json)实际7cb16743283b7e8e986a3cfd422b5ca310065aab，22,702,080B／ready／exit0／两来源守卫true。[可见预览](../tmp/render-replaceable-20261105/kept-preview-r0.json)PID336560及base保留；后续维护HEAD不替EXE。 |
-| 阶段 | 默认纹理七Go已串合，五CPU完整父／14子首次通过；EEC2DCB6的376条profile全部Ready／Editable，DAar位移／Undo与完成PNG通过；刷刷刷6146摆放／296条profile兼容、第二PNG完成，Save0。根已接续work80及work43编辑资料，待核定首个编辑模块写集。 |
-| 基线提交 | a082f91；产品6c7b9a2／4d97028，完整实现与合同7cb1674为真实构建／测试来源。阶段调整按用户旁支已确认转告执行，记录于[本轮范围](../tmp/render-replaceable-20261105/approval-r0.json)；不声称所有渲染问题已解决。 |
-| 允许的未提交改动 | 根仅AGENTS／README／CONSTRUCTION-PLAN／RENDER-BEHAVIOR／INTERFACES维护；两个实施子任务均停写，无待合并产品改动。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
-| 本批白名单 | 七Go及三原合同docs已完成；当前只收口实际结果、更新阶段优先级与过时入口，共五维护文件。新编辑功能须根核定范围后另列白名单，仍由最多三个Sol／max子代理独立WT实施。 |
-| 下一步 | 先按当前API与源码核定旧R90“对象类型目录与按需准备”：本图未出现的TypeID／Variation从目录选取、暖准备、Add，再闭合历史／保存冷开；先查当前资源追加与恢复路径，不沿f07b旧行号盲写。随后按约定覆盖对象属性、区域／镜头及限定单位／物品落地放置等缺口。 |
+| 阶段 | R91三路实现与恢复后Manifest身份连续修复已串合，三新WT已移除；按[R90当前合同](R90-KKWE-EDIT-SCOPE.md#r91当前施工合同2026-11-05)补轻量目录、选型依赖准备、同Scene资源追加及HTTP／MCP接线，待根8父CPU／正式构建与实际保存冷开集中验收。 |
+| 基线提交 | 06ba568；实现0e9b0ab／957bfdb／0a2b7ca及同轮恢复身份修复已串合；此前默认纹理实际7cb1674证据保原来源。阶段调整按用户旁支已确认转告执行，[本批范围](../tmp/r91-object-prepare-20261105/approval-r0.json)及事前实际APms/2输入已冻结；不声称所有渲染问题已解决。 |
+| 允许的未提交改动 | 根维护R90／CONSTRUCTION-PLAN／INTERFACES／RENDER-BEHAVIOR及必要README；子代理已停写，本批产品无待合并。保留用户分析／nul、config、旧WT／六残留和封存产物。 |
+| 本批白名单 | R91：internal/sceneimport（目录、选型资源、profile能力）、internal/render（事务式资源追加）、internal/app／observe（命令与读面）、internal/editdoc（仅追加placement寻路规则）及各直接精简测试；根合同与验证工具。子代理仅具体实施，根集中测试／串合／清理，不改FW或libs。 |
+| 下一步 | 三子任务实施后串合，选实际地图未出现的类型，验证暖准备→Add新帧→Undo／Redo→副本保存审计→同EXE新PID冷开。随后推进对象属性、区域／镜头及限定单位／物品落地放置等缺口。 |
 | 禁做项 | 不再新增独立渲染专项；阻碍开图、对象不可见或结果观察的问题随编辑及时修，其余兼容／巡检／轻微差异排后。子代理不调研／文档／核查／清理；不恢复原PE／原机取证、1:1、大矩阵、GUI编辑／物编属性／游戏模拟或连续纯性能轮。原图只读；本轮root512MiB、owner16MiB。 |
 | 待证假设 | R90各缺口须与当前实现核对，不能把旧“缺失”当现状；work80的KKWE全量保存、N+2历史组、无事务及原后端不是V3必须复制的架构。采用字段与派生语义，保现事务、局部更新和未改成员保全；未知原机端点不作整编辑共同前置。 |
 | 最近验证 | [CPU](../tmp/render-replaceable-20261105/cpu-result-r0.json)5父／14子首过；[EEC2DCB6](../tmp/render-replaceable-20261105/visual-model-r0.json)及[刷刷刷](../tmp/render-replaceable-20261105/visual-original-r0.json)实际新帧／两PNG完成且无渲染错误。正常1280×780原机位[10.015s窗口](../tmp/render-replaceable-20261105/normal-fps-r0.json)121次成功Present，12.082FPS，无pprof／收益对比。两新WT、三GoWork及停止会话base已清，当前tmp约63.9MB，见[清理](../tmp/render-replaceable-20261105/cleanup-r0.json)。 |

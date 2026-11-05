@@ -3,6 +3,12 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## R91 对象类型目录与按需准备合同
+
+[当前施工范围](R90-KKWE-EDIT-SCOPE.md#r91当前施工合同2026-11-05)为现HTTP／MCP补`GET /v1/object-catalog`分页读面与`profile.prepare`命令。目录只保类型元数据，不等于可编辑profile；`Command.ProfilePrepare`含`TypeID [4]byte`和`Variation int32`，沿当前Doc／ExpectedRevision、generation及命令ID语义执行。准备完成不增加作者revision／历史，不伪造呈现票据；后续`edit.Add`仍由真实新帧承证。
+
+sceneimport只解析选中类型及直接依赖，返回不修改旧体的Prepared候选，保地形／规则准入与未改资源；manifest只追加已准备profile。renderer的`PrepareObjectResources(InitialScene)`在现GPU owner线程事务式追加纹理、模型来源及固定影子，不替换现Scene／对象／token／时钟／flight。宿主只追加寻路规则、FX及播放资源目录，提交失败保原作者与旧资源；不从原WPM反推新贡献，不全图重建。实际来源、测试与保存冷开边界只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R86au V3仅场景初始化合同
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)定义Host.RequestSceneOnlyRendering() error显式预初始化请求：V3在原关闭defer安装后、container.Run前调用；Host沿现renderConfigMutex，GPU已有效／GPUApplication已有instance时拒绝。instance初始化复制固定sceneOnly，不在运行中切换或存进临时swapchain；未请求默认false、原初始化路径不变，不扩Options或环境模式。

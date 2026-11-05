@@ -185,7 +185,17 @@ HTTP／MCP是唯一编辑与验收入口（[AGENTS.md:18-19](../AGENTS.md)）。
 7. 独立audit-save：只有期望成员变化，成员内只有期望条目／字段的字节变化；其余成员和原512B前缀逐字节相同。
 8. 严格Stop后，同EXE新PID冷开副本：读面等于第3步的值，并出新帧PNG。
 
-**R91**　开工先查：PrepareRecovery能否装入新模型资产而不整场景替换。不能则停在这一步，向根报告。V3政策，待原生证（Q03）：目录列Doodads.slk、DestructableData.slk全部行加本图w3d／w3b自定义行，不按tileset过滤。第3步：GET `/v1/object-catalog`分页→`profile.prepare`本图没有的一个TypeID→GET `/v1/profiles`显示Editable→`edit.Add`→新帧可见该模型。第6步WrittenMembers={war3map.doo}；第7步DOO恰多1条，字段等于Add正文；第8步冷开时该类型由placements准备到Ready。
+**R91**　2026-11-05按当前06ba568源码重新核定：`PrepareRecovery`仍重做场景准备，不能作为热追加实现；本批补充显式资源追加，不替换renderer、不重建地形。V3政策：目录列Doodads.slk、DestructableData.slk全部行加本图w3d／w3b自定义行，不按tileset过滤。第3步：GET `/v1/object-catalog`分页→`profile.prepare`本图没有的一个TypeID／Variation→GET `/v1/profiles`显示Editable→`edit.Add`→新帧可见该模型。准备本身不修改作者revision／历史／存盘成员。第6步选无footprint实际对象时WrittenMembers={war3map.doo}；有实际寻路变化时按既有依赖加入WPM，不为固定旧集合伪造无变化。第7步DOO恰多1条，字段等于Add正文，其余成员保全；第8步冷开时该类型由placements准备到Ready。
+
+#### R91当前施工合同（2026-11-05）
+
+- 根统一调查、合同、测试、集成及清理，最多三个Sol／max子代理各在新tmp worktree实施。基线06ba568，.52／FW7bcb／libs14ec不动；root临时512MiB、每子代理16MiB，产品／保存副本进入既有版本bin，新GoWork验证后清理。
+- C只改`internal/sceneimport`：开图读取现有四表时建立轻量`ObjectCatalog []ObjectCatalogEntry`，条目含`TypeID [4]byte`、`Name`、`Kind`、`Variations int32`，按原字节ID稳定排序，保自定义覆盖、种类和变体数量；不预载目录中的模型。新`PrepareProfile(ctx, doc, previous, id, variation, credit...) (*Prepared, error)`只读取选中类型与直接模型／纹理／footprint／固定影子依赖。返回候选体与旧地形／规则根共享，旧Prepared不被修改；已有profile返回原体，非法类型／变体及准备失败不发布半套资格。候选合并模型、纹理、影子、资源来源及模型内存收据；Manifest只替换profile目录，保原地形准入事实。`PolicyHolder.ReplaceProfiles(previous, next *CapabilityManifest) error`仅以当前清单身份交换同文档对象目录，不放宽其它规则。
+- B只改`internal/render`：新`PrepareObjectResources(input InitialScene) (commit func(), abort func(), err error)`接收候选完整资源目录，检查当前Doc／Revision，在GPU owner线程中仅登记新增纹理／模型来源／固定影子；复用已存在内容，不替换旧正文、对象、token、时钟或flight。成功commit更新目录／modelCatalog及资源统计；失败／abort沿原退休链释放新增引用，不丢旧引用。准备本身不制造呈现帧或新作者版本。
+- 宿主与作者实施者只改`internal/app`、`internal/observe`及必要`internal/editdoc`：新增`ProfilePrepareControl{TypeID [4]byte, Variation int32}`与`Command.ProfilePrepare`，Action=`profile.prepare`；HTTP／MCP同队列、同Doc／ExpectedRevision与generation检查。worker解析依赖，owner接纳资源后发布Prepared、能力、追加寻路profile及现有FX／播放资源目录；不重建运行实例，不重置当前动画、天气或地形。通过现有命令ID重放规则处理重放，完成Job保Doc／Revision且无需伪造新帧；真正Add仍等待其完成新帧。
+- 只增加同Doc当前revision的placement寻路规则，不重算／替换原WPM四层或既有贡献，不改变作者历史／保存状态；原图只读。HTTP `GET /v1/object-catalog`沿现profiles的分页／docId规则，MCP同能力可见。目录可列出尚未准备的类型，不能据此宣称模型可编辑。
+- 子代理仅实施与gofmt，不运行测试／产品／性能、不写文档、不清理。根集中CPU最多五个新增完整父（目录、目标资源、renderer追加、命令、寻路规则）及不超过三个直接旧父；不跑全仓／race／独立GPU矩阵。以实际刷刷刷地图准备本图未用类型、同Scene新增、Undo／Redo、完成PNG、Save副本独立成员审计及同EXE新PID冷开为主；必要受控坏资源只检失败后旧状态不变。FPS只作同机位正常成功Present观察，不把本功能承诺为帧率提升。
+- 计划／完整实现与修复／限定验收分别保存中文检查点；不新增一套轮次验收文档，结果收回施工计划与现有合同。其它编辑缺口及具名渲染限制继续保留。
 
 **R92**　开工先查：destructible Life=0的死亡footprint／pathing在V3是否已有消费者。没有则本轮只开doodad Life和destructible非0 Life，Life=0留到后续。V3政策，待原生证（Q02、Q05）：Life按0..255原值写；Flags只开bit0／1／2，其余位保留；Add缺省值取profile。第3步：Update改Variation，新帧模型变化；改Flags实心位，GET `/v1/pathing`相应变化（或明确不变）。第6步WrittenMembers={war3map.doo}，pathing变化时加war3map.wpm；第7步DOO只有目标条目的variation／flags／life字节变化。
 

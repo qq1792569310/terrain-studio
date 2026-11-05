@@ -19,6 +19,8 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 未识别的空路径绑定沿1×1白替代，记“模型源值替代”并说明原replaceable及未绑定事实，不做空路径I/O或伪称实际文件缺失。逻辑来源含原ID及sampler信息，保诊断但不误阻普通DOO编辑；坏读I/O、预算与取消仍走原错误，不丢整件其它几何。PRE2 ownID与TEXS、RIBB源层身份不合并。
 
+对象类型目录只列定义，不提前构造全目录的模型／纹理；显式`profile.prepare`只追加选型资源，保当前场景、地形、播放和已存在对象。准备不修改DOO／WPM或作者历史；真正放置时仍走完整作者、局部寻路／投影派生、Undo／Redo及保存依赖。当前实施和实际验证见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
+
 ## R86au V3仅场景初始化边界
 
 [实施计划](R86au-SCENE-ONLY-IMPLEMENTATION-PLAN.md)只跳当前V3无消费者的legacy字体／光深预热和独立Color／Depth／Framebuffer；未请求FW默认路径保持，请求不可运行中切换。保廉价SetupRenderPass、真实swapchain／fallback／global UBO及Scene target／pipeline／bindings，水、模型透明、地表／对象阴影、局部灯的原Scene消费不受该资格裁剪。
