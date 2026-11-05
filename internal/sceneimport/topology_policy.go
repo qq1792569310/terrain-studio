@@ -132,14 +132,7 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			if !ramp && cliffAuthor && !waterAuthor && (a[4]|b[4])&w3e.RampFlag != 0 {
 				return fail("本批只开放无ramp干陆层级作者")
 			}
-			if !ramp && !cliffAuthor && (a[4]|b[4])&0x20 != 0 {
-				// 原高度作者门保持；纯材质不因此被永久冷表烙印。
-				for _, net := range in.Points {
-					if net.Before[0] != net.After[0] || (net.Before[1]^net.After[1])&63 != 0 {
-						return fail("荒芜高度作者消费者未闭")
-					}
-				}
-			}
+			// 荒芜格高度：调度维护按高度dirty重建荒芜独立几何（ScheduleHeight→BlightChunks），材质与寻路不随高度变化，不再拒绝。
 		}
 		return m.checkShoreSelection(in.View, x, y, p)
 	}
