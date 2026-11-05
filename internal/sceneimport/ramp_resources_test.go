@@ -165,3 +165,30 @@ func TestR11SceneImportRampMaterialUniverseSourcesAndBudget(t *testing.T) {
 	}
 	// 该资源事实不是ordinary许可；typed入口及发现已单独拒绝该ground模式。
 }
+
+// 完整材质只按冷目录真实持有计：TGA留一份RGBA，JPEG地表只留编码源；上传副本归渲染器，不再按每材质两份RGBA常驻预留。
+func TestBigmapRampUniverseKeepsOnlyRealTextureBytes(t *testing.T) {
+	const side = 256
+	base := uint64(side * side * 4)
+	catalog := func(extra []byte, name string) uint64 {
+		p, _, _, _ := r11ColdFixture(t, func(files resourceMap, _ *Prepared) {
+			files[`terrainart\terrain.slk`] = r2SLK([]string{"tileID", "dir", "file", "buildable", "walkable", "flyable", "blightPri"}, []string{"Ldrt", "grounddir", "ground", "1", "1", "1", "2"}, []string{"Xtra", "extra", "one", "1", "1", "1", "1"})
+			files[`extra\one.tga`] = r5WaterTGA(1, 1, []byte{5, 6, 7, 255})
+			if extra != nil {
+				delete(files, `extra\one.tga`)
+				files[name] = extra
+			}
+		})
+		if !p.RampReady() {
+			t.Fatal("完整材质未完成", p.Cliffs.TopologyPreparation)
+		}
+		return p.Cliffs.CatalogBytes
+	}
+	plain := catalog(nil, "")
+	if tga := catalog(r5WaterTGA(side, side, []byte{9, 8, 7, 255}), `extra\one.tga`) - plain; tga < base-4 || tga >= 2*base {
+		t.Fatal("TGA材质应只多留一份RGBA", tga, base)
+	}
+	if jpeg := catalog(r86vGroundJPEG(t, side, 200), `extra\one.blp`) - plain; jpeg >= base {
+		t.Fatal("JPEG地表材质不应按RGBA常驻", jpeg, base)
+	}
+}

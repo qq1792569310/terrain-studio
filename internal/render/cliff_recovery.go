@@ -509,7 +509,8 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 				return 0, ErrConflict
 			}
 			if m.definition != nil {
-				b.add(m.definition.Info().RetainedBytes, 2)
+				// 与冷报价同：每实例只多一份sampler私有scratch。
+				b.add(m.definition.SamplerBytes(), 2)
 			}
 		}
 		b.add(1, uint64(unsafe.Sizeof(objectGPU{}))+256)
@@ -525,7 +526,7 @@ func (r *Renderer) terrainRecoveryOpenWorkspace() (uint64, error) {
 		b.add(1, uint64(unsafe.Sizeof(objectGPU{}))+256)
 		b.add(uint64(len(o.geoTokens)+len(o.descTokens)), 8)
 		if m.definition != nil {
-			b.add(m.definition.Info().RetainedBytes, 2)
+			b.add(m.definition.SamplerBytes(), 2)
 		}
 	}
 	// 完整来源目录校核与新owner各自持有附件绑定；节点冷根由C借用并沿原账。
@@ -643,7 +644,8 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 		for _, o := range input.Objects {
 			if o.Asset == m.Key {
 				held.add(uint64(i.GeosetCount)+uint64(i.LayerCount), 4)
-				work.add(i.RetainedBytes, 2)
+				// 每实例只新建sampler私有scratch；GEOS/动画正文由同Definition共享，不按对象重复计。
+				work.add(m.Definition.SamplerBytes(), 2)
 			}
 		}
 	}

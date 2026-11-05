@@ -176,8 +176,10 @@ func terrainPlanWorkspace(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64
 		if marker.GridWidth == 0 || marker.GridHeight == 0 || marker.RowStrideBytes != marker.GridWidth || marker.RawUniqueUpper > area || marker.CombinedSeamUpper > area || marker.TextureChunkUpper > uint64(p.AfterSurface().ScheduleInfo().PhysicalCount) {
 			return 0, 0, fmt.Errorf("%w：marker纯值工作上界不符", ErrConflict)
 		}
-		work.add(marker.RawUniqueUpper, 256)
-		work.add(marker.CombinedSeamUpper, 256)
+		// 每项按真实map计：map[int]byte/bool每8槽一组136B，扩容后装载率不低于7/16，约39B/项。
+		// raw只进runtime；seam进affected（容量提示已封顶于area）与combined两张表；各留约1.6倍余量。
+		work.add(marker.RawUniqueUpper, 64)
+		work.add(marker.CombinedSeamUpper, 128)
 		work.add(marker.TextureChunkUpper, 4096)
 		kept.add(marker.TextureChunkUpper, 2048)
 	}

@@ -3,6 +3,7 @@ package mdx
 import (
 	"fmt"
 	"math"
+	"unsafe"
 )
 
 // ClassicSampler只有实例私有scratch，不持时钟、不消耗RNG，也不写Definition。
@@ -29,6 +30,19 @@ func (d *ClassicDefinition) NewSampler() *ClassicSampler {
 	}
 	s.groups = make([]ClassicMatrix48, count)
 	return s
+}
+
+// SamplerBytes是NewSampler为一个实例私有scratch实际分配的字节（含头与各slice底层），
+// Sample只写这些既有slice、不再增长；共享Definition正文不在内。
+func (d *ClassicDefinition) SamplerBytes() uint64 {
+	if d == nil {
+		return 0
+	}
+	groups := 0
+	for _, g := range d.geometry.Geosets {
+		groups += len(g.GroupBindBounds)
+	}
+	return uint64(unsafe.Sizeof(ClassicSampler{})) + 2*uint64(len(d.nodes))*uint64(unsafe.Sizeof(nativeNodeMatrix{})) + uint64(len(d.geometry.BoneSlotToVisualNode)+groups)*uint64(unsafe.Sizeof(ClassicMatrix48{})) + uint64(len(d.geos))*uint64(unsafe.Sizeof(ClassicGeosetSample{})) + uint64(len(d.layers))*uint64(unsafe.Sizeof(ClassicLayerSample{})) + uint64(len(d.txans))*uint64(unsafe.Sizeof(ClassicTextureMatrixSample{}))
 }
 
 // Reset使借用正文和成功资格失效；存储仍归本实例，调用者须在此前复制帧。

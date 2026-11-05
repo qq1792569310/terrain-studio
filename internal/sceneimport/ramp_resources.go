@@ -66,9 +66,10 @@ func rampGroundProfileKey(p render.GroundProfile) [32]byte {
 	return key
 }
 
-// 预留下一次真正decode的临时输入/解码副本与后续atlas/上传持有副本。
+// 预留下一次真正decode的临时输入/解码副本，解码后整笔退还。
 // 已有cliffTextureLevels仍逐级扣真实RGBA；这里不能拿约54MiB替代实际头。
-func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retained uint64, result error) {
+// 冷目录不建atlas；上传副本归渲染器（JPEG地表首绘才建），与原表地表一样不计入本账。
+func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary uint64, result error) {
 	base := strings.TrimSuffix(strings.ReplaceAll(strings.TrimRight(dir, `\/`)+`\`+file, `\`, "/"), path.Ext(file))
 	for _, ext := range []string{".tga", ".blp"} {
 		name := base + ext
@@ -77,7 +78,7 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 			continue
 		}
 		if err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		if waterTextureProbe(name, raw) != nil {
 			b.budget.refund(inputHeld)
@@ -93,12 +94,12 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 		} else {
 			w, h, err = waterTGAHeader(name, raw)
 			if err != nil {
-				return 0, 0, err
+				return 0, err
 			}
 		}
 		baseBytes, err := waterRGBABytes(w, h)
 		if err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		all := baseBytes
 		if ext == ".blp" {
@@ -106,51 +107,43 @@ func (b *cliffBuilder) rampTextureWorkspace(dir, file string) (temporary, retain
 				w, h = max(uint64(1), w/2), max(uint64(1), h/2)
 				n, e := waterRGBABytes(w, h)
 				if e != nil {
-					return 0, 0, e
+					return 0, e
 				}
 				all, e = cliffAdd(all, n)
 				if e != nil {
-					return 0, 0, e
+					return 0, e
 				}
 			}
 		}
 		temporary, err = cliffMul(all, 2)
 		if err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		input, err := cliffMul(uint64(len(raw)), 2)
 		if err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		temporary, err = cliffAdd(temporary, input)
 		if err != nil {
-			return 0, 0, err
+			return 0, err
 		}
-		retained, err = cliffMul(baseBytes, 2)
-		if err != nil {
-			return 0, 0, err
-		}
-		total, err := cliffAdd(temporary, retained)
-		if err != nil {
-			return 0, 0, err
-		}
-		if err = b.budget.reserve("ramp-ground-decode-and-upload", name, total); err != nil {
-			return 0, 0, err
+		if err = b.budget.reserve("ramp-ground-decode-and-upload", name, temporary); err != nil {
+			return 0, err
 		}
 		b.budget.step("ramp-ground-decode-and-upload")
-		return temporary, retained, nil
+		return temporary, nil
 	}
-	return 0, 0, fmt.Errorf("%w：完整坡道材质%s/%s缺原可构造纹理", ErrMissing, dir, file)
+	return 0, fmt.Errorf("%w：完整坡道材质%s/%s缺原可构造纹理", ErrMissing, dir, file)
 }
 
 // 原表地表先于可选完整目录首次解码；该临时峰值不能由后面的Master扣账追认。
-// 真实RGBA由builder原账保留；此刻尚无atlas/上传副本，附加工作区在解码后释放。
+// 真实RGBA由builder原账保留；附加工作区在解码后释放。
 func (b *cliffBuilder) rampPreviewGround(id [4]byte, dir, file string) (render.GroundTexture, cliff.TextureObjectKey, error) {
-	temporary, retained, err := b.rampTextureWorkspace(dir, file)
+	temporary, err := b.rampTextureWorkspace(dir, file)
 	if err != nil {
 		return render.GroundTexture{}, cliff.TextureObjectKey{}, err
 	}
-	defer b.budget.refund(temporary + retained)
+	defer b.budget.refund(temporary)
 	return b.ground(id, dir, file)
 }
 
@@ -159,7 +152,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 		return errors.New("完整材质表为空")
 	}
 	count := uint64(len(table.Rows))
-	storage, err := topologyMemoryBytes(topologyMemoryPart{count, 2 * uint64(unsafe.Sizeof(editdoc.GroundMaterialRule{}))}, topologyMemoryPart{count, uint64(unsafe.Sizeof(RampMaterialSource{})) + 6*uint64(unsafe.Sizeof(CliffFieldSource{})) + 256}, topologyMemoryPart{count, uint64(unsafe.Sizeof(render.TopologyGroundBinding{})) + uint64(unsafe.Sizeof(editdoc.GroundPathingRule{}))}, topologyMapPart(len(table.Rows), unsafe.Sizeof([4]byte{}), unsafe.Sizeof(true)), topologyMapPart(len(table.Rows), unsafe.Sizeof(render.AssetKey{}), unsafe.Sizeof(true)), topologyMemoryPart{1, 4096}, topologyMemoryPart{uint64(len(p.Terrain.GroundIDs)) + count, 32})
+	storage, err := topologyMemoryBytes(topologyMemoryPart{count, 2 * uint64(unsafe.Sizeof(editdoc.GroundMaterialRule{}))}, topologyMemoryPart{count, uint64(unsafe.Sizeof(RampMaterialSource{})) + 6*uint64(unsafe.Sizeof(CliffFieldSource{})) + 256}, topologyMemoryPart{count, uint64(unsafe.Sizeof(render.TopologyGroundBinding{})) + uint64(unsafe.Sizeof(editdoc.GroundPathingRule{}))}, topologyMapPart(len(table.Rows), unsafe.Sizeof([4]byte{}), unsafe.Sizeof(true)), topologyMemoryPart{1, 4096}, topologyMemoryPart{uint64(len(p.Terrain.GroundIDs)) + count, 32})
 	if err != nil {
 		return err
 	}
@@ -171,7 +164,6 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 	sources := make([]RampMaterialSource, 0, len(table.Rows))
 	bindings := make([]render.TopologyGroundBinding, 0, len(table.Rows))
 	seen := make(map[[4]byte]bool, len(table.Rows))
-	pixels := make(map[render.AssetKey]bool, len(table.Rows))
 	column := strings.ToLower(table.Columns[1])
 	profile := rampGroundProfileKey(p.Scene.GroundProfile)
 	tableSource := i.source(`TerrainArt\Terrain.slk`)
@@ -219,7 +211,7 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 		if err = b.budget.reserve("ramp-material-fields", text, textBytes); err != nil {
 			return err
 		}
-		temporary, retained, e := b.rampTextureWorkspace(dir, file)
+		temporary, e := b.rampTextureWorkspace(dir, file)
 		if e != nil {
 			return e
 		}
@@ -227,11 +219,6 @@ func (i *importer) prepareRampMaterials(p *Prepared, table *slk.Table, b *cliffB
 		b.budget.refund(temporary)
 		if e != nil {
 			return e
-		}
-		if pixels[texture.Texture] {
-			b.budget.refund(retained)
-		} else {
-			pixels[texture.Texture] = true
 		}
 		binding, e := b.topologyGroundObject(object, texture.Texture)
 		if e != nil {
