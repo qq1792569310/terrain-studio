@@ -23,10 +23,14 @@ type pathingState struct {
 	special       map[int]int // 仅legacy；R9直接查询同一不可变Definition。
 	width, height int
 	pages         [][]pathingCell
-	saved         []byte
-	headerDiff    bool
-	diff          int
-	touched       bool
+	// base是打开时各格派生值，original是同时的原WPM格字节（无可保留原图时即base）。
+	// 保存时派生偏离base的格写派生，其余格写original：原图派生不出的旧带不改动就原样保留。
+	base, original []byte
+	saved          []byte // 最近检查点（或打开时）的格字节，dirty按写出值与它比较。
+	// headerDiff：原WPM缺失、无效或整图重排，首次保存整份重写。
+	headerDiff bool
+	diff       int // 写出值与saved不同的格数。
+	touched    bool
 }
 
 func (s *pathingState) terrainSpecial(x, y int) (int, bool) {
@@ -185,11 +189,10 @@ func (d *Document) installPathing(p *pathingPlan) {
 	}
 	s := p.source
 	for index, before := range p.before {
-		after := pathingDisk(p.cell(index).layers, 3)
-		if before != s.saved[index] {
+		if s.diskCell(index, before) != s.saved[index] {
 			s.diff--
 		}
-		if after != s.saved[index] {
+		if s.diskCell(index, pathingDisk(p.cell(index).layers, 3)) != s.saved[index] {
 			s.diff++
 		}
 	}
@@ -197,6 +200,23 @@ func (d *Document) installPathing(p *pathingPlan) {
 		s.pages[index] = page
 	}
 	s.touched = s.touched || p.touched
+}
+
+// diskCell：派生值v偏离打开基线才写派生，否则写原字节。
+func (p *pathingState) diskCell(index int, v byte) byte {
+	if v == p.base[index] {
+		return p.original[index]
+	}
+	return v
+}
+
+// diskBody按格增量生成保存正文。
+func (p *pathingState) diskBody() []byte {
+	body := p.serialize()
+	for i, v := range body[16:] {
+		body[16+i] = p.diskCell(i, v)
+	}
+	return body
 }
 
 func (p *pathingState) serialize() []byte {

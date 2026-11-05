@@ -409,11 +409,25 @@ func TestR21MaintenancePathingSaveRecoveryHistoryAndBudget(t *testing.T) {
 	if e != nil || len(member) != 4112 {
 		t.Fatal("保存WPM成员坏", e)
 	}
+	// 按格增量：派生偏离打开基线p0的格写p1派生，其余格保留原WPM字节17。
+	disk := func(c pathingCell) byte {
+		return (r2ReferenceCell{layers: [4]byte{byte(c.layers), byte(c.layers >> 8), byte(c.layers >> 16), byte(c.layers >> 24)}}).disk(3)
+	}
+	kept, changed := 0, 0
 	for i, c := range p1 {
-		want := (r2ReferenceCell{layers: [4]byte{byte(c.layers), byte(c.layers >> 8), byte(c.layers >> 16), byte(c.layers >> 24)}}).disk(3)
-		if member[16+i] != want {
-			t.Fatal("保存selector3未等独立完整预期", i)
+		want := byte(17)
+		if v := disk(c); v != disk(p0[i]) {
+			want = v
+			changed++
+		} else {
+			kept++
 		}
+		if member[16+i] != want {
+			t.Fatal("保存selector3未按格增量", i)
+		}
+	}
+	if kept == 0 || changed == 0 {
+		t.Fatal("夹具未同时覆盖保留格与改动格", kept, changed)
 	}
 	if b, e := os.ReadFile(source); e != nil || !bytes.Equal(b, original) {
 		t.Fatal("原包被改写", e)

@@ -92,14 +92,14 @@ func (d *Document) serialize() (saveData, error) {
 	} else {
 		out.missing = []string{doo.FileName}
 	}
-	// 冷WPM原字节与四层冷建分别保留；首次真实依赖编辑后，始终从本次暖态
-	// selector3整份生成，不能用作者净Undo或旧history游标跳过sticky31派生状态。
+	// 冷WPM原字节与四层冷建分别保留；首次真实依赖编辑后，按格比较本次暖态selector3
+	// 与打开时派生基线：偏离的格写派生（含sticky31留下的差异），其余格写原字节。
 	if err := d.serializeStatic(&out); err != nil {
 		return saveData{}, err
 	}
 	d.serializeResize(&out)
 	if d.pathing != nil && d.pathing.touched {
-		body := d.pathing.serialize()
+		body := d.pathing.diskBody()
 		out.writes["war3map.wpm"], out.expected["war3map.wpm"] = body, body
 		out.savedPathing = bytes.Clone(body[16:])
 	}

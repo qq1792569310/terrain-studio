@@ -31,8 +31,9 @@ func r2SavePaths(t testing.TB, d *Document) string {
 
 func TestR2PathingSaveTouchedCheckpointAndSecondSave(t *testing.T) {
 	d, rules := r2Document(t, 9, 9, nil)
-	// 原包的手工值不当作terrain层；首次真实高度尾链将全图换为原生冷/暖合成。
-	d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": r2WPM(32, 32, bytes.Repeat([]byte{0xee}, 1024))}}
+	// 原包的手工值不当作terrain层；派生未偏离打开基线的格保存时保留原字节。
+	original := r2WPM(32, 32, bytes.Repeat([]byte{0xee}, 1024))
+	d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": original}}
 	r2Bind(t, d, rules)
 	dir := r2SavePaths(t, d)
 	var saved []map[string][]byte
@@ -62,10 +63,10 @@ func TestR2PathingSaveTouchedCheckpointAndSecondSave(t *testing.T) {
 	if _, err := d.Undo(command(d, "undo-height")); err != nil {
 		t.Fatal(err)
 	}
-	if !d.State().DerivedDirty || !d.State().Dirty || !d.State().PathingTouched {
-		t.Fatal("作者净Undo丢首次物化义务")
+	if d.State().DerivedDirty || d.State().Dirty || !d.State().PathingTouched {
+		t.Fatal("作者净Undo后仍报dirty")
 	}
-	want := r2WPM(32, 32, bytes.Repeat([]byte{0x40}, 1024))
+	want := original
 	for _, name := range []string{"first.w3x", "second.w3x"} {
 		receipt, err := d.SaveAs(filepath.Join(dir, name))
 		if err != nil {
@@ -73,7 +74,7 @@ func TestR2PathingSaveTouchedCheckpointAndSecondSave(t *testing.T) {
 		}
 		latest := saved[len(saved)-1]
 		if len(latest) != 1 || !bytes.Equal(latest["war3map.wpm"], want) || !reflect.DeepEqual(receipt.WrittenMembers, []string{"war3map.wpm"}) {
-			t.Fatal("二次SaveAs错误退回原WPM或写作者净零成员")
+			t.Fatal("净零SaveAs未保留原WPM字节或写作者净零成员")
 		}
 		if d.State().Dirty || d.State().DerivedDirty || !d.State().PathingTouched {
 			t.Fatal("保存checkpoint与单调touched混淆")
@@ -203,7 +204,7 @@ func TestR2PathingArchiveWholeGridPreservesUnknown(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for member, want := range map[string][]byte{"war3map.wpm": r2WPM(32, 32, bytes.Repeat([]byte{0x40}, 1024)), "war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "unknown/opaque.bin": unknown} {
+		for member, want := range map[string][]byte{"war3map.wpm": originalWPM, "war3map.w3e": d.rawTerrain, "war3map.doo": d.rawDoodads, "unknown/opaque.bin": unknown} {
 			got, err := reopened.ReadOriginalMember(member)
 			if err != nil || !bytes.Equal(got, want) {
 				reopened.Close()
@@ -216,5 +217,58 @@ func TestR2PathingArchiveWholeGridPreservesUnknown(t *testing.T) {
 	}
 	if raw, err := os.ReadFile(source); err != nil || !bytes.Equal(raw, original) {
 		t.Fatal("原包被改", err)
+	}
+}
+
+// 按格增量写：原图派生不出的旧带不改动就原样保留；派生回到打开基线的格写回原字节。
+func TestR2PathingSaveKeepsStaleCellsPerCell(t *testing.T) {
+	d, rules := r2Document(t, 9, 9, nil)
+	rules.Placements[0].Alive = r2Solid(1, 1, 1, 0, 0)
+	original := r2WPM(32, 32, bytes.Repeat([]byte{0x40}, 1024))
+	for i := 16; i < 16+64; i++ {
+		original[i] = 0x4a // 前两行旧带：与派生0x40不同。
+	}
+	d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": original}}
+	r2Bind(t, d, rules)
+	dir := r2SavePaths(t, d)
+	var wpm []byte
+	d.saver = func(_ string, _ string, writes map[string][]byte, checks mpq.SaveChecks, _ mpq.Logf) error {
+		wpm = bytes.Clone(writes["war3map.wpm"])
+		*checks.PublishedSHA256 = fmt.Sprintf("%x", sha256.Sum256(wpm))
+		return nil
+	}
+	v := applyOK(t, d, "add", Edit{Add: []PlacementSpec{simplePlacement(-768, -1792)}})
+	if len(v.Pathing) == 0 || !d.State().DerivedDirty {
+		t.Fatal("夹具对象未改寻路")
+	}
+	if _, err := d.Undo(command(d, "undo")); err != nil || d.State().Dirty || d.State().DerivedDirty || !d.State().PathingTouched {
+		t.Fatal("Undo回打开基线仍报dirty", err)
+	}
+	if _, err := d.Redo(command(d, "redo")); err != nil {
+		t.Fatal(err)
+	}
+	want := bytes.Clone(original)
+	for _, c := range v.Pathing {
+		want[16+c.Y*32+c.X] = c.After
+	}
+	if _, err := d.SaveAs(filepath.Join(dir, "edit.w3x")); err != nil || !bytes.Equal(wpm, want) || d.State().Dirty {
+		t.Fatal("局部编辑保存未按格增量或改动旧带", err)
+	}
+	// 保存后Undo：写出值改回原字节，与检查点不同即dirty。
+	if _, err := d.Undo(command(d, "undo-saved")); err != nil || !d.State().DerivedDirty {
+		t.Fatal("保存后Undo未报派生dirty", err)
+	}
+	if _, err := d.SaveAs(filepath.Join(dir, "undo.w3x")); err != nil || !bytes.Equal(wpm, original) || d.State().Dirty {
+		t.Fatal("回到打开基线的格未写回原字节", err)
+	}
+	// 整图重排：边界已变，整份重新派生写出，不保留旧带。
+	resized, rules := r2Document(t, 9, 9, nil)
+	resized.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": original}}
+	resized.resize = &resizeState{}
+	r2Bind(t, resized, rules)
+	r2SavePaths(t, resized)
+	resized.saver = d.saver
+	if _, err := resized.SaveAs(filepath.Join(dir, "resized.w3x")); err != nil || !bytes.Equal(wpm, resized.pathing.serialize()) || bytes.Equal(wpm, original) {
+		t.Fatal("整图重排未整份重写WPM", err)
 	}
 }

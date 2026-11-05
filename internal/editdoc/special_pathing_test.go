@@ -217,7 +217,7 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 			t.Fatal("作者资格失败发布部分状态", e)
 		}
 	})
-	t.Run("首次物化与失败绑定", func(t *testing.T) {
+	t.Run("净Undo与失败绑定", func(t *testing.T) {
 		d, rules, _ := r9CPUAuthor(t, 9, 9, false)
 		bad := rules
 		bad.TerrainDoodads = append([]TerrainDoodadPathingRule(nil), rules.TerrainDoodads...)
@@ -236,8 +236,8 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 		if _, e := d.Undo(command(d, "undo")); e != nil {
 			t.Fatal(e)
 		}
-		if !d.State().DerivedDirty || !d.State().Dirty || d.State().CanUndo || d.heightDiff != 0 {
-			t.Fatal("净作者Undo误清首次WPM物化义务")
+		if d.State().DerivedDirty || d.State().Dirty || d.State().CanUndo || d.heightDiff != 0 {
+			t.Fatal("净作者Undo后仍报dirty")
 		}
 		grid, _ := d.ReadPathing(d.revision, [4]int{0, 0, 31, 31})
 		if !bytes.Equal(grid.Cells, r9PathingExpected(9, 9)[16:]) {
