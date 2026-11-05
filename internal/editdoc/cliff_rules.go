@@ -287,7 +287,7 @@ func (d *Document) terrainBudgetCosts() TerrainBudgetCosts {
 	}
 	if d.pathing != nil {
 		p := d.pathing
-		n += uint64(unsafe.Sizeof(*p)) + uint64(len(p.pages))*uint64(unsafe.Sizeof([]pathingCell{})) + uint64(len(p.saved))
+		n += uint64(unsafe.Sizeof(*p)) + uint64(len(p.pages))*uint64(unsafe.Sizeof([]pathingCell{})) + uint64(len(p.saved)+len(p.base)+len(p.original)) // 三片共享时按上界计
 		for _, v := range p.pages {
 			n += uint64(len(v)) * uint64(unsafe.Sizeof(pathingCell{}))
 		}

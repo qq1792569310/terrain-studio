@@ -40,7 +40,7 @@ func TestR2PathingBindingAndColdInputOwnership(t *testing.T) {
 		d.reader = &r2OriginalReader{map[string][]byte{"war3map.wpm": original}}
 		r2Bind(t, d, rules)
 		view, err := d.ReadPathing(1, [4]int{0, 0, 0, 0})
-		if err != nil || view.Cells[0] != 0x40 || d.State().Dirty || d.State().PathingTouched || d.pathing.diff == 0 {
+		if err != nil || view.Cells[0] != 0x40 || d.State().Dirty || d.State().PathingTouched || d.pathing.original[0] != 0xee || d.pathing.base[0] != 0x40 {
 			t.Fatalf("冷建混入原WPM或未触发即dirty：%+v %v", view, err)
 		}
 		if raw, _ := d.ReadOriginalMember("war3map.wpm"); !bytes.Equal(raw, original) {

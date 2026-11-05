@@ -160,7 +160,7 @@ func TestR8BlightRandomTransactionAndDualDocument(t *testing.T) {
 }
 
 func TestR8BlightStrokeHistoryAndBudget(t *testing.T) {
-	t.Run("V14同手势净零仍保派生物化", func(t *testing.T) {
+	t.Run("V14同手势净零不留派生dirty", func(t *testing.T) {
 		terrain, rules, pathing := r8Input(7, 7, BuildBlightDCT(0, 0, 0, 0, 0))
 		for n := 0; n < 49; n++ {
 			terrain.Points[n*7+4] = 1
@@ -181,8 +181,8 @@ func TestR8BlightStrokeHistoryAndBudget(t *testing.T) {
 		}
 		endOK(t, d, "gesture", 2, false)
 		state := d.State()
-		if !bytes.Equal(r8Points(t, d), terrain.Points) || state.Revision != 3 || state.CanUndo || state.CanRedo || state.HistoryBytes != 0 || !state.PathingTouched || !state.DerivedDirty || !state.Dirty || d.originalDiff != 0 || d.placementDiff != 0 {
-			t.Fatal("作者净0被混同首次WPM物化义务", state)
+		if !bytes.Equal(r8Points(t, d), terrain.Points) || state.Revision != 3 || state.CanUndo || state.CanRedo || state.HistoryBytes != 0 || !state.PathingTouched || state.DerivedDirty || state.Dirty || d.originalDiff != 0 || d.placementDiff != 0 {
+			t.Fatal("作者净0后仍留派生dirty", state)
 		}
 	})
 	t.Run("取消封存完整外层历史与Noop不清Redo", func(t *testing.T) {

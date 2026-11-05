@@ -73,7 +73,7 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 			t.Fatal("Undo回滚了暖计数快照", err)
 		}
 	})
-	t.Run("V14作者净0首次完整WPM与失败checkpoint", func(t *testing.T) {
+	t.Run("V14作者净0保留原WPM与失败checkpoint", func(t *testing.T) {
 		terrain, rules, pathing := r8Input(7, 7, BuildBlightDCT(0, 0, 0, 0, 0))
 		for n := 0; n < 49; n++ {
 			terrain.Points[n*7+4] = 1
@@ -95,18 +95,19 @@ func TestR8BlightPathingSaveAndReopen(t *testing.T) {
 		}
 		r8Stamp(t, d, "net", 2, 3, 3, true)
 		endOK(t, d, "net", 2, false)
-		want := r8ExpectedWPM(24, 24, 3, 3, false)
-		if got, err := d.ReadPathing(3, [4]int{0, 0, 23, 23}); err != nil || !bytes.Equal(got.Cells, want[16:]) {
+		if got, err := d.ReadPathing(3, [4]int{0, 0, 23, 23}); err != nil || !bytes.Equal(got.Cells, r8ExpectedWPM(24, 24, 3, 3, false)[16:]) {
 			t.Fatal("clear后完整576格不是40", err)
 		}
-		if !d.State().Dirty || !d.State().DerivedDirty || d.State().CanUndo || d.originalDiff != 0 {
-			t.Fatal("净作者/首次物化脏未分域")
+		// 派生回到打开基线，原WPM全0字节原样保留。
+		want := r2WPM(24, 24, make([]byte, 576))
+		if d.State().Dirty || d.State().DerivedDirty || d.State().CanUndo || d.originalDiff != 0 {
+			t.Fatal("作者净0后仍报dirty")
 		}
 		state := d.State()
 		failure := errors.New("首份WPM发布失败")
 		d.saver = func(_, _ string, writes map[string][]byte, _ mpq.SaveChecks, _ mpq.Logf) error {
 			if len(writes) != 1 || !bytes.Equal(writes["war3map.wpm"], want) {
-				t.Fatal("作者净0省略整WPM或错误写W3E/DOO")
+				t.Fatal("作者净0未保留原WPM字节或错误写W3E/DOO")
 			}
 			return failure
 		}

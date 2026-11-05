@@ -260,6 +260,7 @@ func r11DocUnboundSeedBudget(t *testing.T) {
 		t.Fatal(e)
 	}
 	p.saved = append([]byte(nil), p.serialize()[16:]...)
+	p.base, p.original = p.saved, p.saved
 	d.pathing = p
 	d.publishState()
 	t.Cleanup(func() {

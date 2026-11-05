@@ -123,12 +123,12 @@ func TestR6DryCliffRampHeightPathingHotReference(t *testing.T) {
 			if _, e = d.SaveAs(filepath.Join(dir, "dry-r6.w3x")); e != nil {
 				t.Fatal(e)
 			}
-			if !bytes.Equal(writes["war3map.wpm"], r2WPM(32, 32, baseline)) {
-				t.Fatal("WPM不等独立完整selector3基线")
-			}
-			// 原手工WPM为0x40；首次真实height保存物化派生基线，不能声称原包字节不变。
-			if bytes.Equal(writes["war3map.wpm"][16:], bytes.Repeat([]byte{0x40}, 1024)) {
+			// 原手工WPM为0x40且与派生基线不同；dry height不改派生，按格保存原样保留原字节。
+			if bytes.Equal(baseline, bytes.Repeat([]byte{0x40}, 1024)) {
 				t.Fatal("夹具没有区别原手工WPM")
+			}
+			if !bytes.Equal(writes["war3map.wpm"], r2WPM(32, 32, bytes.Repeat([]byte{0x40}, 1024))) {
+				t.Fatal("派生未偏离基线却改写原WPM字节")
 			}
 			// 抬高区内的flags2对象按R95随地面写DOO的Z。
 			for n := range writes {

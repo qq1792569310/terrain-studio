@@ -138,6 +138,7 @@ func prepareFixturePathing(t testing.TB, d *Document) {
 		t.Fatal(err)
 	}
 	p.saved = append([]byte(nil), p.serialize()[16:]...)
+	p.base, p.original = p.saved, p.saved
 	d.pathing = p
 	d.publishState()
 }

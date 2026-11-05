@@ -39,25 +39,26 @@ func (d *Document) BindPathingRules(rules PathingRules) error {
 		return fmt.Errorf("读取原寻路成员：%w", err)
 	}
 	count := s.width * s.height
-	s.saved = make([]byte, count)
 	valid := err == nil && len(raw) == 16+count && string(raw[:4]) == "MP3W" && binary.LittleEndian.Uint32(raw[4:]) == 0 && uint64(binary.LittleEndian.Uint32(raw[8:])) == uint64(s.width) && uint64(binary.LittleEndian.Uint32(raw[12:])) == uint64(s.height)
-	s.headerDiff = !valid
-	if valid {
-		copy(s.saved, raw[16:])
-	}
-	for i := 0; i < count; i++ {
-		value := pathingDisk(s.cell(i).layers, 3)
-		if !valid {
-			s.saved[i] = value
-		} else if value != s.saved[i] {
-			s.diff++
+	// 打开时记下每格派生基线；保存只写偏离基线的格，原图里派生不出的旧格原样保留。
+	s.base = s.serialize()[16:]
+	// 整图重排后边界与尺寸已变，WPM一律由完整寻路重生成整份写出。
+	s.touched = d.resize != nil
+	s.headerDiff = !valid || s.touched
+	s.original = s.base
+	stale := 0
+	if !s.headerDiff {
+		s.original = bytes.Clone(raw[16:])
+		for i, v := range s.base {
+			if v != s.original[i] {
+				stale++
+			}
 		}
 	}
-	// 整图重排后边界与尺寸已变，WPM一律由完整寻路重生成写出。
-	s.touched = d.resize != nil
+	s.saved = s.original
 	d.pathing = s
 	d.publishState()
-	d.logf("[V3寻路] 完整冷规则已绑定：%d×%d，原WPM有效=%t；尚未触发重生成保存", s.width, s.height, valid)
+	d.logf("[V3寻路] 完整冷规则已绑定：%d×%d，原WPM有效=%t，与派生不同%d格（未改动时保留原字节）；整份重写=%t", s.width, s.height, valid, stale, s.headerDiff)
 	return nil
 }
 

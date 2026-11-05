@@ -17,7 +17,7 @@ import (
 func TestR9SpecialArchiveSaveAndReopen(t *testing.T) {
 	raw, rawDOO := r9DocMembers(t, 9, 9)
 	wantWPM := r9PathingExpected(9, 9)
-	// 原WPM刻意全0，和native冷基线不一致；本例明确核首次完整物化写集。
+	// 原WPM刻意全0，和native冷基线不一致；高度编辑不改派生，保存保留原字节。
 	members := map[string][]byte{"war3map.w3e": raw, "war3map.doo": rawDOO, "war3map.wpm": r2WPM(32, 32, make([]byte, 1024)), "war3map.shd": bytes.Repeat([]byte{0x49}, 1024), "war3mapMisc.txt": []byte("[Terrain]\nMaxHeight=1536\n"), "opaque/r9.bin": {0, 0xff, 0x99, 0x41}}
 	dir := testDirectory(t)
 	bodyPath := filepath.Join(dir, "input.mpq")
@@ -127,9 +127,6 @@ func TestR9SpecialArchiveSaveAndReopen(t *testing.T) {
 	for name, want := range members {
 		if name == "war3map.w3e" {
 			want = wantTerrain
-		}
-		if name == "war3map.wpm" {
-			want = wantWPM
 		}
 		got, e := fresh.ReadOriginalMember(name)
 		if e != nil || !bytes.Equal(got, want) {
