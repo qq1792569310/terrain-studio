@@ -15,8 +15,10 @@ var cameraScriptMargin = [2]float32{512, 256}
 // 八个数按W3I四点顺序（左下、右上、左上、右下）各取x、y；左／下外扩为减，右／上为加。
 var cameraScriptSign = [4][2]float32{{-1, -1}, {1, 1}, {-1, 1}, {1, -1}}
 
-// patchCameraBounds 只改main里第一处SetCameraBounds调用的八个数字字面量，其余字节不动。
-// 找不到main、调用或字面量不是恰好八个时返回false（脚本保持原样）。
+// patchCameraBounds 只改main里第一处SetCameraBounds调用八个参数开头的数字字面量，其余字节不动。
+// 每个参数须以带符号数字开头：负号可与数字隔空格（DotA写作“- 7552.0”），连同空格算入字面量一起替换。
+// 值与新边界相同的字面量保留原写法，所以一致的脚本原样返回。
+// 找不到main、调用，或参数不是恰好八个且各以数字开头时返回false（脚本保持原样）。
 func patchCameraBounds(script []byte, bounds [4][2]float32) ([]byte, bool) {
 	main := bytes.Index(script, []byte("function main takes nothing returns nothing"))
 	if main < 0 {
@@ -26,58 +28,75 @@ func patchCameraBounds(script []byte, bounds [4][2]float32) ([]byte, bool) {
 	if at < 0 {
 		return nil, false
 	}
-	start := main + at + len("SetCameraBounds(")
-	end, depth := start, 1
-	for ; end < len(script) && depth > 0; end++ {
-		switch script[end] {
-		case '(':
-			depth++
-		case ')':
-			depth--
+	type literal struct {
+		start, end int     // 含负号与其后空格的整段
+		sign       string  // 原负号写法（“-”或“- ”等），正数为空
+		value      float64 // 原字面量的值
+	}
+	var args []literal
+	i, depth := main+at+len("SetCameraBounds("), 1
+	for depth > 0 {
+		for i < len(script) && (script[i] == ' ' || script[i] == '\t') {
+			i++
 		}
-	}
-	if depth != 0 {
-		return nil, false
-	}
-	// 数字字面量：不跟在标识符字符之后；紧贴的负号算入字面量（WE写作 -7936.0）。
-	var spans [][2]int
-	word := func(c byte) bool {
-		return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-	}
-	for i := start; i < end; {
-		c := script[i]
-		if word(c) && !(c >= '0' && c <= '9') {
-			for i < end && word(script[i]) {
+		lit := literal{start: i}
+		if i < len(script) && script[i] == '-' {
+			i++
+			for i < len(script) && (script[i] == ' ' || script[i] == '\t') {
 				i++
 			}
-			continue
+			lit.sign = string(script[lit.start:i])
 		}
-		digit := c >= '0' && c <= '9'
-		if c == '-' && i+1 < end && script[i+1] >= '0' && script[i+1] <= '9' {
-			digit = true
-		}
-		if !digit {
+		digits := i
+		for i < len(script) && (script[i] >= '0' && script[i] <= '9' || script[i] == '.') {
 			i++
-			continue
 		}
-		j := i + 1
-		for j < end && (script[j] >= '0' && script[j] <= '9' || script[j] == '.') {
-			j++
+		v, err := strconv.ParseFloat(string(script[digits:i]), 64)
+		if err != nil {
+			return nil, false
 		}
-		spans = append(spans, [2]int{i, j})
-		i = j
+		if lit.sign != "" {
+			v = -v
+		}
+		lit.end, lit.value = i, v
+		args = append(args, lit)
+		// 跳过本参数其余部分（如 + GetCameraMargin(...)）到顶层逗号或调用右括号。
+		for ; i < len(script); i++ {
+			if c := script[i]; c == '(' {
+				depth++
+			} else if c == ')' {
+				depth--
+				if depth == 0 {
+					break
+				}
+			} else if c == ',' && depth == 1 {
+				break
+			}
+		}
+		if i >= len(script) {
+			return nil, false
+		}
+		i++
 	}
-	if len(spans) != 8 {
+	if len(args) != 8 {
 		return nil, false
 	}
 	var out bytes.Buffer
 	last := 0
-	for n, s := range spans {
+	for n, lit := range args {
 		corner, axis := n/2, n%2
 		v := bounds[corner][axis] + cameraScriptSign[corner][axis]*cameraScriptMargin[axis]
-		out.Write(script[last:s[0]])
-		out.WriteString(jassReal(v))
-		last = s[1]
+		if float32(lit.value) == v {
+			continue
+		}
+		out.Write(script[last:lit.start])
+		if v < 0 && lit.sign != "" {
+			// 原为负数时沿用原负号写法，只换绝对值。
+			out.WriteString(lit.sign + jassReal(-v))
+		} else {
+			out.WriteString(jassReal(v))
+		}
+		last = lit.end
 	}
 	out.Write(script[last:])
 	return out.Bytes(), true
