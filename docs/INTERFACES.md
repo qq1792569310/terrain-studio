@@ -19,6 +19,17 @@
 - 一条命令一条历史，历史来源同高度笔刷；装饰物Z跟随并入同一历史；不主动刷新地形寻路。超出历史或地形工作区预算时提交前拒绝，错误写明作用点数与净变化点数，提示用Rect分块。调度地图上单命令约2.3万净变化点（作者候选按每点8KiB预估）。
 - 同批修正：调度表面的历史回放只置脏位、块重建与寻路留给维护，作者工作区预估不再按块计COW，整图净变化可Undo／Redo。
 
+## R98 地面／崖表增换删合同
+
+`terrain.palette`携`Command.TerrainPalette`，只含`Ground`或`Cliff`之一，一条命令一个操作、一条历史；HTTP与MCP `v3_command`同一严格解码（未知字段、null、其它正文拒绝）。ID为4字节数组，`Index`／`Replacement`取0..15，用不到的字段省略。
+
+- 操作：`add{GroundID|CliffID}`追加到表尾；`replace{Index, GroundID|CliffID}`换该行定义，目标ID已在表内时拒绝；`remove{Index, Replacement}`要求两者不同，引用Index的点改指Replacement，下标高于Index的前移一位。地面表至多16项，崖表至多15项（崖型15为哨兵，remove不移动它），崖表只剩一行时不能删。
+- 纹理笔刷遇表外GroundID且地面表未满时自动追加，与该笔同一历史；表满时拒绝。
+- 读面：地面`GET /v1/terrain-choices?subject=ramp_materials`，当前行带`ListedPaletteIndex`，表外候选带`ExpectedAppendIndex`，`CliffTile:true`的行（当前崖型的GroundTile／UpperTile）不能replace或remove；崖表走MCP `v3_cliff_choices`，当前行无`ExpectedAppendIndex`，表外候选带该字段，只有`Selectable:true`可add或replace。
+- 错误：ID不是Terrain.slk／CliffTypes真实行、开图时未冷备、表满、CliffTile行、场景未调度为ErrUnsupported；形状、下标、重复为ErrInvalidEdit。整表纯下标改动的作者期上界按1024B／点计（高度类改动仍8KiB），LostTemple整图约2.5万点可一次完成。
+- 派生：点重映射走局部patch；地面行的可走／可飞／可建规则变化时重派生WPM；崖型含义改变的块按destroy、pathing、build重建崖模型。保存写w3e整表头与点，崖表操作另写内容不变的wpm。
+- 已知缺口：崖表replace需要新崖型的地面行时，该追加单独推进一次revision，命令作业以superseded结束；全部Undo后该行仍留在地面表尾且无点引用。开图时已满15项崖型的图上崖表replace返回ErrUnsupported。
+
 ## R99 地图尺寸与可玩区合同
 
 - `map.resize`：正文`MapResize{Edges{Left,Right,Bottom,Top}, Playable?}`。Edges为整数格（-480..480，正扩负缩）；Playable可选，为四边不可玩绝对格数，省略时各边不可玩宽度随该边增量平移（可玩区世界范围不变，钳到0）。

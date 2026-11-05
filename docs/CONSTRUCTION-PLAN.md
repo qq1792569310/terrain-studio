@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-05） |
 |---|---|
-| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`、`terrain-global`、`frame-cost`。进行中：edit-tileset 大图表删除与崖表读面修复、`rebuild-speed`（整图重建提速）、`global-budget`（大图整图高度工具）、`frame-alloc`（稳态帧分配，frame-cost续一轮）。 |
-| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[3b74024](../tmp/edit-batch-20261105/accept/build-edit-batch-m9/build-result.json)，23,501,312B，ready／exit0。 |
-| 阶段 | 主线3b74024已合入八个分支；gates、units、zfollow、latency、map-resize、terrain-global实图验收通过，frame-cost刷刷刷FPS与census通过；tileset实图发现地面表remove与崖表读面问题，修复中。 |
-| 基线提交 | 0bb179c分出edit-tileset（已跟上主线）；9b4f06e分出rebuild-speed；9a46b4f分出global-budget；3b74024分出frame-alloc。 |
+| 轮次 | 编辑能力快速开发批次：用户明确启用 `tmp/wt` 多子代理并行（同时不超过4个）。已合入主线：`edit-gates`、`edit-units`、`edit-zfollow`、`edit-latency`、`map-resize`、`edit-tileset`（含两轮修复）、`terrain-global`、`frame-cost`、`rebuild-speed`。进行中：`global-budget`（大图整图高度工具）、`frame-alloc`（稳态帧分配）、`resize-script`（重排后war3map.j镜头边界与起点）、`mem-owner`（常驻内存归属）。 |
+| 版本 | .52／FW7bcb／libs14ec固定；最近正式构建[b697111](../tmp/edit-batch-20261105/accept/build-edit-batch-m11/build-result.json)，23,533,568B，ready／exit0。 |
+| 阶段 | 主线b697111已合入九个分支；gates、units、zfollow、latency、map-resize、terrain-global、tileset实图验收通过，frame-cost刷刷刷FPS与census通过，rebuild-speed重排耗时通过。 |
+| 基线提交 | 9a46b4f分出global-budget；3b74024分出frame-alloc；9e3c379分出resize-script与mem-owner。 |
 | 允许的未提交改动 | 根维护本表、批次结论与[批次工具](../tmp/edit-batch-20261105/)、[实测原件](../tmp/edit-gate-census-20261105/)；保留用户分析／nul、config、旧暂停WT和封存产物。 |
 | 本批白名单 | 各子代理只改自己worktree；热点共享文件只做追加接线。edit-latency另可在自己的verification槽构建剖析版EXE做前后对照。不改FW／libs、版本文件、原图。 |
-| 下一步 | tileset修复后复验地面／崖表增删换、纹理自动追加、撤销重做、保存冷开；合入rebuild-speed（重排、recover耗时对照）、global-budget（刷刷刷整图三算子一条历史）与frame-alloc（分配率与FPS对照）。 |
+| 下一步 | 合入global-budget（刷刷刷整图三算子一条历史）、frame-alloc（分配率与FPS对照）、resize-script（LostTemple扩缩后war3map.j与起点）、mem-owner（Private前后）；有空位时派回崖表replace附带地面行追加的历史归属。 |
 | 禁做项 | 不新增独立渲染专项；不恢复1:1、原机取证、大矩阵、GUI编辑、物编属性、游戏模拟或连续纯性能轮。原图只读。 |
 | 待证假设 | KKWE编辑期抬高地形时非固定Z装饰物即时跟随（据读侧覆盖与HiveWE默认行为推定，未与KKWE同图同操作逐字节对照）；不阻塞实施。 |
-| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。e26d258：[全图工具](../tmp/edit-batch-20261105/accept/)DotA整图smooth（选16641、改323、DOO跟随95，0.77s）与整图offset+16（改16639、跟随5190，作者3.35s、Undo 2.87s）、LostTemple矩形randomize（改1560、跟随459）均Undo回原且Dirty=false、Redo、recover、保存写集w3e／doo／wpm、512B前缀保全、新PID冷开一致；刷刷刷整图offset（净变化66047点）提交前拒绝、版本不变；形状错误400。3b74024：刷刷刷稳态FPS 12.30／12.20（frame-cost交错对照的基线约10.1）；census 91 ok／19 noop，零拒绝零渲染失败，成功笔画中位1.01s→0.72s；第43–47次（坡道格raise等）1.2–2.2s，与子代理并发构建同时段，判外部负载，未重测。9e3c379：LostTemple map.resize四边+32由17.1s降到8.7s、缩小10.5s→4.9s，map.bounds 16.4s→15.1s；写集与冷开同m7。 |
+| 最近验证 | 4715d21正式EXE（延迟合入）三图census：刷刷刷91 ok／19 noop、DotA 105／27、LostTemple 100／10，零拒绝零渲染失败、各单进程；成功笔画中位刷刷刷1.43s→1.01s、DotA 0.87→0.74s、LostTemple 0.84→0.69s，最慢由5.33s／7.02s降到1.84s／1.20s。提交→Undo→Redo→recover→Undo复测：DotA 75 ok、LostTemple 59 ok／1 noop（[原件](../tmp/edit-gate-census-20261105/)）。a2b12d0：LostTemple地面表add、replace通过且画面随之换纹理，remove被历史预算拒绝（见下）；map.resize作业停在author_committed（见下）。e26d258：[全图工具](../tmp/edit-batch-20261105/accept/)DotA整图smooth（选16641、改323、DOO跟随95，0.77s）与整图offset+16（改16639、跟随5190，作者3.35s、Undo 2.87s）、LostTemple矩形randomize（改1560、跟随459）均Undo回原且Dirty=false、Redo、recover、保存写集w3e／doo／wpm、512B前缀保全、新PID冷开一致；刷刷刷整图offset（净变化66047点）提交前拒绝、版本不变；形状错误400。3b74024：刷刷刷稳态FPS 12.30／12.20（frame-cost交错对照的基线约10.1）；census 91 ok／19 noop，零拒绝零渲染失败，成功笔画中位1.01s→0.72s；第43–47次（坡道格raise等）1.2–2.2s，与子代理并发构建同时段，判外部负载，未重测。9e3c379：LostTemple map.resize四边+32由17.1s降到8.7s、缩小10.5s→4.9s，map.bounds 16.4s→15.1s；写集与冷开同m7。b697111：[LostTemple地形设置](../tmp/edit-batch-20261105/accept/tileset-losttemple-m11c.json)地面add／replace／remove（3.4s）、表外纹理自动追加、崖表add、replace、删新增行、remove 1→0（25309点崖型重映射，画面崖面材质随之改变）均出新帧无渲染错误；8步Undo点与崖表回原、8步Redo、recover一致；保存写集w3e／wpm（wpm内容不变）、512B前缀保全、新PID冷开表头与点一致。崖表replace作业以superseded结束（见下）。 |
 
 ## 编辑批次实测与政策裁定（2026-11-05）
 
@@ -37,7 +37,8 @@ Z跟随实现与验收（edit-zfollow，合入dd9613b）：Add／Update的Z同�
 本批实图发现、已派回的缺陷：
 - 已修：map.resize／map.bounds的宿主首帧完成链只认open／recover，重排作业停在author_committed。加`bootstrapAction`后（合入a53f9dc），LostTemple实图通过：四边+32得224×224、对象世界坐标不变、不可撤销；改可玩区后可玩116×124、镜头x±6912；新区域可笔刷编辑；保存写集shd／w3e／w3i／wpm，512B前缀保全，新PID冷开一致；左-60其余-32缩小删DOO 870条、单位22条，写集加doo与Units.doo，冷开4447条；原图同值bounds为Noop不换文档。扩、改可玩区各约17s，与整图打开同量级。
 - 已修：terrain.palette地面remove在LostTemple需前移约2.2万点下标，被作者期上界（每点8KiB）拒绝；整表纯下标改动改按1024B／点后（合入1a41430），9e3c379实图add、replace、remove（3.65s）通过，表外纹理笔刷自动追加Ldrg。
-- terrain.palette崖表add：9e3c379实图冷开后直接add即“历史预算准入忙”，重发30次不消失，地面表命令正常；已派回修（[复现](../tmp/edit-batch-20261105/accept/busy-probe-m10c.json)）。
+- 已修：terrain.palette崖表add实图冷开后直接提交即“历史预算准入忙”。worker先冻结历史准入、崖表准备后才取工作区信用，admit核对恒不符；改为取信用后再冻结（合入b697111），实图复验通过。
+- 待派回：崖表replace（CLgr→CFgr）需追加新崖型的地面行Fgrs，该追加单独推进一次revision（一条命令6→8），命令作业因此以superseded结束；8步全部Undo后Fgrs仍留在地面表尾且无点引用。
 
 ### 普通DOO矩阵修复结果与边界
 
