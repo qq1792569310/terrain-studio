@@ -41,7 +41,7 @@ func TestSetMapEdgesIncludesRightTopCorner(t *testing.T) {
 	src.SetMapEdges(1, 1, 0, 2)
 	for y := 0; y < 7; y++ {
 		for x := 0; x < 7; x++ {
-			edge := x < 1 || x >= 5 || y >= 4
+			edge := x < 6 && y < 6 && (x < 1 || x >= 5 || y >= 4)
 			if IsBoundary(src.GetTP(x, y)) != edge {
 				t.Fatalf("角点(%d,%d)边缘位=%t", x, y, !edge)
 			}

@@ -31,7 +31,8 @@ func (t *Terrain) Resize(left, right, bottom, top int) *Terrain {
 }
 
 // SetMapEdges 按四边不可玩格数重写全部角点水字 0x4000（地图边缘位）。
-// 一格以其左下角点为准，所以右／上非零时多含一列角点（HiveWE set_unplayable_boundaries）。
+// 一格以其左下角点为准，所以右／上非零时多含一列角点（HiveWE set_unplayable_boundaries）；
+// 最后一行／列角点不是任何格的左下角，按实图（LostTemple、刷刷刷）一律清零。
 func (t *Terrain) SetMapEdges(left, right, bottom, top int) {
 	w, h := int(t.Width), int(t.Height)
 	if right > 0 {
@@ -44,7 +45,7 @@ func (t *Terrain) SetMapEdges(left, right, bottom, top int) {
 		for x := 0; x < w; x++ {
 			p := t.Points[(y*w+x)*TPBytes:]
 			word := binary.LittleEndian.Uint16(p[2:]) &^ BoundaryFlag
-			if x < left || x >= w-right || y < bottom || y >= h-top {
+			if x < w-1 && y < h-1 && (x < left || x >= w-right || y < bottom || y >= h-top) {
 				word |= BoundaryFlag
 			}
 			binary.LittleEndian.PutUint16(p[2:], word)

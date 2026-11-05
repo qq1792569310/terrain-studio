@@ -89,7 +89,7 @@ func TestResizeDocumentRewritesMembersAndSavesNewLayout(t *testing.T) {
 		t.Fatal("重排改动了原文档")
 	}
 	// 原(4,2)平移到(0,2)；下边2行为边缘，右侧不可玩10格含第26..36列角点。
-	if p := next.point(2 * 37); p[5] != 6 || w3e.IsBoundary(p) || !w3e.IsBoundary(next.point(2*37+26)) || w3e.IsBoundary(next.point(2*37+25)) || !w3e.IsBoundary(next.point(37)) {
+	if p := next.point(2 * 37); p[5] != 6 || w3e.IsBoundary(p) || !w3e.IsBoundary(next.point(2*37+26)) || w3e.IsBoundary(next.point(2*37+25)) || !w3e.IsBoundary(next.point(37)) || w3e.IsBoundary(next.point(2*37+36)) {
 		t.Fatal("角点平移或0x4000边缘位错误")
 	}
 	output := filepath.Join(dir, "resized.w3x")
