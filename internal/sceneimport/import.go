@@ -444,6 +444,10 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err != nil {
 		return nil, fmt.Errorf("地表定义：%w", err)
 	}
+	if len(bank.memo.ground) == 0 {
+		bank.memo.prefetch = startGroundPrefetch(ctx, game, groundPrefetchNames(ground, t.GroundIDs), p.Scene.GroundProfile)
+		defer bank.memo.stopPrefetch()
+	}
 	// 作者工具规则也读Terrain表：与已解析Master并存的第二份parse工作区先扣。
 	if err = cliffCold.budget.reserve("ramp-tool-rules-terrain-copy", "TerrainArt/Terrain.slk", i.rampTableParseBytes); err != nil {
 		return nil, err
