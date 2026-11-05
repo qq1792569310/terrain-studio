@@ -419,7 +419,7 @@ func TestR10MCPDiscoveryAndTerrainCommandsUseRealQueue(t *testing.T) {
 	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Result.Tools) != 11 {
 		t.Fatal(w.Body.String())
 	}
-	for n, name := range []string{"v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices", "v3_object_catalog"} {
+	for n, name := range []string{"v3_regions", "v3_cameras", "v3_special_read", "v3_special_choices", "v3_state", "v3_cliff_choices", "v3_terrain_read", "v3_command", "v3_job", "v3_terrain_choices", "v3_object_catalog"} {
 		if list.Result.Tools[n].Name != name {
 			t.Fatal("工具目录顺序/发现不符")
 		}
