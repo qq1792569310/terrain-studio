@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"sync"
+	"sync/atomic"
 	"unsafe"
 )
 
@@ -554,7 +554,7 @@ func (r *NodePoseResult) bodyKey() [32]byte {
 	return key
 }
 
-var nodeIdentityPool = sync.Pool{New: func() any { return map[unsafe.Pointer]uint8{} }}
+var nodeIdentitySlot atomic.Pointer[map[unsafe.Pointer]uint8]
 
 // 这里只访问本核新分配；借用Doc字符串由已有Doc或Ribbon身份根计一次。
 func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity any, bytes uint64) error) error {
@@ -566,9 +566,15 @@ func VisitNodePoseAllocations(roots []NodePoseBudgetRoot, visit func(identity an
 	// 指针键避开接口哈希，键宽减半。
 	var seen map[unsafe.Pointer]uint8
 	if !single {
-		// 去重表取自复用池：只活在本次访问内，返回前清空再放回，不跨次保留身份。
-		seen = nodeIdentityPool.Get().(map[unsafe.Pointer]uint8)
-		defer func() { clear(seen); nodeIdentityPool.Put(seen) }()
+		// 去重表取自单槽复用（sync.Pool放回在本P私有位，换P即取不到）：只活在本次访问内，
+		// 返回前清空再放回，不跨次保留身份；并发调用者取到空槽时自建。
+		slot := nodeIdentitySlot.Swap(nil)
+		if slot == nil {
+			m := make(map[unsafe.Pointer]uint8, len(roots)*8)
+			slot = &m
+		}
+		seen = *slot
+		defer func() { clear(seen); nodeIdentitySlot.Store(slot) }()
 	}
 	add := func(identity any, at unsafe.Pointer, kind uint8, bytes uint64) (bool, error) {
 		if single {
