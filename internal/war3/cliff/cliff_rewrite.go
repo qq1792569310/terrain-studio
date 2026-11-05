@@ -118,3 +118,14 @@ func cliffRewriteChunks(before, after *State, s GroundSnapshot) []ChunkID {
 	}
 	return out
 }
+
+// PaletteOnlyChange：点只改地面表下标（raw[4]低4位）与/或崖型下标（raw[6]高4位），
+// 高度、层级、坡道/水/荒芜标志与变体都不变；用于整表操作的作者期上界。
+func PaletteOnlyChange(c PointChange) bool {
+	a, b := c.Before, c.After
+	return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3] && (a[4]^b[4])&0xf0 == 0 && a[5] == b[5] && (a[6]^b[6])&15 == 0
+}
+
+// PaletteChangeUpperBytes：递延作者期每个纯下标改动的分配上界（原byte页项、4个incident候选格、
+// 变化格与点副本）；高度/拓扑改动仍按8KiB。
+const PaletteChangeUpperBytes uint64 = 1024

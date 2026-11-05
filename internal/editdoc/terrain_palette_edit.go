@@ -111,7 +111,8 @@ func paletteRewrite(table [][4]byte, op *TerrainPaletteOp, id [4]byte, limit int
 		switch {
 		case int(v) == i:
 			return target
-		case int(v) > i && int(v) < n:
+		case int(v) > i && int(v) < min(n, limit):
+			// 崖头超过15项时第15行不可寻址，崖型15是哨兵，不随前移。
 			return v - 1
 		}
 		return v

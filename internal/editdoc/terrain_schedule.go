@@ -554,7 +554,16 @@ func terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork
 	if work != nil && !work.History {
 		chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
 	}
-	return uint64(len(points))*8192 + chunks*(256*512+64<<10)
+	// 调度作者均递延（cliff同按PaletteOnlyChange收费）：纯表下标重映射不付高度改动的8KiB上界。
+	var n uint64
+	for _, c := range points {
+		if work != nil && (work.PaletteRewrite || work.CliffPalette) && cliff.PaletteOnlyChange(cliff.PointChange{Before: c.Before, After: c.After}) {
+			n += cliff.PaletteChangeUpperBytes
+		} else {
+			n += 8192
+		}
+	}
+	return n + chunks*(256*512+64<<10)
 }
 
 func (d *Document) paletteWorkspaceUpper() uint64 {
