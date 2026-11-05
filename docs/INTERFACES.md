@@ -829,7 +829,7 @@ PRE2固定VIEW法线经相机正交转置到Unit light域为V3光照桥，原Gx�
 
 ## app、renderer 与宿主
 
-[app.Command/Job/Snapshot/Observation](../internal/app/types.go)是唯一公开桥；队列64、Job元数据128，公开delta最多256项并标截断，作者事务正文保持完整。观察协议和八MCP工具见[协议](PROTOCOL-AND-EVIDENCE.md)，类型实现仍归A的observe。
+[app.Command/Job/Snapshot/Observation](../internal/app/types.go)是唯一公开桥；队列64、Job元数据128，公开delta最多256项并标截断，作者事务正文保持完整。观察协议和MCP工具见[协议](PROTOCOL-AND-EVIDENCE.md)，类型实现仍归A的observe。
 
 worker执行Open/Save/恢复；R13由[ProcessRuntime](../internal/app/process_runtime.go)统一串行作者和FX CPU事件，宿主线程保GPU安装/Apply/绘制。原序为GlobalStep旧参数→实际Schedule建退→water/shorepose→对象pose→Snapshot；Publish可按原立即Step，重试不再推进。冷候选按generation接纳，同Doc恢复保现运行体和完整尾。
 

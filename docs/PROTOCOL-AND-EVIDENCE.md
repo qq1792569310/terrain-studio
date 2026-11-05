@@ -95,7 +95,7 @@ R22已消费用户既有[KKWE实测与静态交付](R22-KKWE-DELIVERED-EVIDENCE.
 | GET/POST `/v1/captures/{id}/png` | PNG 读取/落盘，结果绑定完整新帧身份 |
 | `/mcp` | Streamable HTTP MCP，协议版本 `2025-11-25` |
 
-当前MCP有十二个工具：`v3_state`、`v3_command`、`v3_job`、`v3_terrain_read`、`v3_terrain_choices`、`v3_cliff_choices`、`v3_special_read`、`v3_special_choices`、`v3_object_catalog`、`v3_units`、`v3_regions`、`v3_cameras`；R15八工具已经真实P00核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
+当前MCP有十七个工具：`v3_state`、`v3_command`、`v3_job`、`v3_terrain_read`、`v3_terrain_choices`、`v3_cliff_choices`、`v3_special_read`、`v3_special_choices`、`v3_object_catalog`、`v3_units`、`v3_regions`、`v3_cameras`、`v3_placements`、`v3_profiles`、`v3_pathing`、`v3_camera`、`v3_capture`。`v3_placements`／`v3_profiles`／`v3_pathing`与对应GET路由同参数同返回；`v3_camera`等同POST `/v1/camera`，只改视口、不碰W3C地图镜头，不接受Revision字段；`v3_capture`等当前作者／相机／环境／运行态之后的新帧（刚移视口时在20s内重试登记），返回image/png（base64，alpha置255）加一行摘要，structuredContent为PNG回执加sourceWidth／sourceHeight；按比例缩入maxWidth×maxHeight（16..4096，默认1024，不放大），超出单次2MiB回复再按面积缩小，所以拿不到1280×780原尺寸图；与`/v1/captures`共用登记、限额与每会话4096个ID，取完即释放，编码槽满时排队而不返回429。R15八工具已经真实P00核发现与双读。声明和REST命令共用严格解码，见[mcp.go](../internal/observe/mcp.go)、[routes.go](../internal/observe/routes.go)。当前没有独立REST cliff-choices路由，不能从MCP名称推造端点。
 
 已验BrushTool为raise/lower/plateau/smooth/noise/texture/blight/cliff/ramp/deep/shallow；noise无强度/seed，deep/shallow只接受Water{CliffID}四数值字节，Size/Shape/RulesID复用。R15以special.edit提供有序Steps，不混普通Edit/Brush，完整受支持HTTP/MCP/保存冷开已过。任意水位/WaterID无入口，公网不上传rules、MaterialGrant、模型或资源授予能力；既有Size1..8、circle/square、cliff0..4及Ramp严格正文保持。
 
