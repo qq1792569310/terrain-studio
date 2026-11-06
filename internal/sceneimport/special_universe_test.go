@@ -257,10 +257,20 @@ func TestR15SceneImportSpecialClassifiedUniverseAndSources(t *testing.T) {
 			t.Fatal("真实Client到cold cliff未复用首个allocation", cap(b.readScratch), err)
 		}
 		base := &b.readScratch[0]
+		parentScratch := b.readScratch
+		textures, sources := maps.Clone(i.textures), maps.Clone(i.sources)
+		objects, cache := maps.Clone(b.objects), maps.Clone(b.textureCache)
 		_, _, fb := forkFixedModel(i, p, b)
 		var err error
-		if _, err = fb.texture("a.blp", 14, false); err != nil || &fb.readScratch[0] != base || !bytes.Equal(b.readScratch, clientFiles["a.tga"]) {
-			t.Fatal("真实cache命中没有实际重读到原scratch或误改父目录", err)
+		if _, err = fb.texture("a.blp", 14, false); err != nil {
+			t.Fatal("真实cache重读失败", err)
+		}
+		// 候选正文按本次读取长度核对；共享scratch可重写，父切片头和发布目录不随候选改变。
+		if &fb.readScratch[0] != base || !bytes.Equal(fb.readScratch, clientFiles["a.tga"]) {
+			t.Fatalf("真实cache命中未重读到原scratch：同一缓冲=%t，候选长度/容量=%d/%d", &fb.readScratch[0] == base, len(fb.readScratch), cap(fb.readScratch))
+		}
+		if &b.readScratch[0] != base || len(b.readScratch) != len(parentScratch) || cap(b.readScratch) != cap(parentScratch) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(b.objects, objects) || !reflect.DeepEqual(b.textureCache, cache) {
+			t.Fatal("真实cache候选修改了父scratch切片头或发布目录")
 		}
 		control, _, controlFiles := r86aiFixedCold(t, r6TerrainModel())
 		delete(controlFiles, "a.tga")

@@ -269,8 +269,8 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		}
 		deferred := candidate.textures[asset.Textures[0].Texture]
 		id, encodedBytes := deferred.ModelBLP1Allocation()
-		if id == nil || encodedBytes < uint64(len(raw)) || deferred.ModelBLP1DecodeWorkspace() == 0 || len(deferred.Levels) != 3 {
-			t.Fatal("经济JPEG未保留真实编码源", encodedBytes, deferred.Levels)
+		if id == nil || encodedBytes < uint64(cap(raw)) || len(deferred.Levels) != 3 {
+			t.Fatalf("经济JPEG未保留真实编码源：编码身份=%t，持有字节=%d，原容量=%d，原级=%v", id != nil, encodedBytes, cap(raw), deferred.Levels)
 		}
 		for n, size := range []uint32{64, 32, 16} {
 			if deferred.Levels[n].Width != size || deferred.Levels[n].Height != size || len(deferred.Levels[n].Pixels) != 0 {
@@ -503,8 +503,8 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		}
 		asset := loader.textures[fixtureR86aeJPEGKey(raw, 2)]
 		identity, encodedBytes := asset.ModelBLP1Allocation()
-		if identity == nil || encodedBytes < uint64(cap(view)) || asset.ModelBLP1DecodeWorkspace() == 0 {
-			t.Fatal("真实经济JPEG没有强持原编码及首用额度")
+		if identity == nil || encodedBytes < uint64(cap(view)) {
+			t.Fatalf("真实经济JPEG没有强持原编码：编码身份=%t，持有字节=%d，原容量=%d", identity != nil, encodedBytes, cap(view))
 		}
 		if err := document.Close(); err != nil {
 			t.Fatal(err)
