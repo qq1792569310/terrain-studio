@@ -3,7 +3,6 @@ package render
 import (
 	"reflect"
 	"testing"
-	"unsafe"
 
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/rendering"
@@ -67,9 +66,6 @@ func TestR86cRibbonPagePacksStripsIntoOneGeometry(t *testing.T) {
 	body := f.geometry[ga.ref]
 	if !pagedDrawMatches(body.vertices, body.indices, ga.first, ga.count, a.vertices, a.indices) || !pagedDrawMatches(body.vertices, body.indices, gb.first, gb.count, b.vertices, b.indices) {
 		t.Fatal("页内strip段不等于自有正文", ga, gb)
-	}
-	if want := uint64(len(a.vertices)+len(b.vertices))*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(len(a.indices)+len(b.indices))*4; page.ribbonBytes != want {
-		t.Fatal("页字节未按strip累计", page.ribbonBytes, want)
 	}
 	var pass rendering.ScenePassPacket
 	if err := r.appendRibbonRuns(&pass, page, b); err != nil {

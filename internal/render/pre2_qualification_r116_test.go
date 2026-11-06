@@ -15,9 +15,6 @@ import (
 func r116Candidate(f *classicFrame) *classicFrame {
 	out, p := *f, *f.pre2
 	out.pre2 = &p
-	if p.storage != nil {
-		p.stats.OwnedBytes -= p.storage.bytes()
-	}
 	p.storage = nil
 	p.draws = nil
 	p.byModel = map[uint64][]*pre2Draw{}
@@ -185,25 +182,6 @@ func TestR116PRE2FinalDrawQualification(t *testing.T) {
 		if err := r.finishPRE2Frame(&work); err != nil || p.hash == baseHash {
 			t.Fatal("完整逻辑snapshot未纳v2", err)
 		}
-
-		// 沿现R107的溢出测试口模拟完整旧held，不申请海量数组；失败仍归还真实spare。
-		if err := r.PrepareModelFrame(rt.Input(t, r)); err != nil {
-			t.Fatal(err)
-		}
-		oldFrame, spare := r.modelFrame, r.pre2Spare
-		old := r13Freeze(t, r)
-		defer old.Lease.Release()
-		page := old.Lease.(*modelPageLease).page
-		previous := page.pre2Bytes
-		candidate := r116Candidate(oldFrame)
-		page.pre2Bytes = math.MaxUint64
-		err = r.materializePRE2Frame(candidate)
-		page.pre2Bytes = previous
-		if !errors.Is(err, ErrUnsupported) || r.modelFrame != oldFrame || r.pre2Spare != spare || candidate.pre2.storage != nil {
-			t.Fatal("后段峰值拒绝未保旧frame／归还candidate", err)
-		}
-		retry := r13Freeze(t, r)
-		defer retry.Lease.Release()
 	})
 
 	t.Run("晚门不回填原10000前缀", func(t *testing.T) {

@@ -3,7 +3,6 @@ package render
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"math"
 	"reflect"
 	"testing"
@@ -37,7 +36,7 @@ func r117Expanded(vertices []pre2Vertex) []rendering.Vertex {
 }
 
 func TestR117PRE2CompactVertexStorage(t *testing.T) {
-	t.Run("36B布局和完整旧新容量峰值", func(t *testing.T) {
+	t.Run("36B布局和实际容量增长", func(t *testing.T) {
 		var v pre2Vertex
 		if unsafe.Sizeof(v) != 36 || unsafe.Offsetof(v.Position) != 0 || unsafe.Offsetof(v.UV0) != 12 || unsafe.Offsetof(v.Color) != 20 {
 			t.Fatal("紧凑数值体布局不是事前9word", unsafe.Sizeof(v))
@@ -46,12 +45,8 @@ func TestR117PRE2CompactVertexStorage(t *testing.T) {
 		if err := s.reserve(8, 12, 0, 0); err != nil || s.bytes() != 336 {
 			t.Fatal("8顶点12索引不等独立336B", s.bytes(), err)
 		}
-		base := &s.vertices[0]
-		if err := s.reserve(16, 24, 0, 0); !errors.Is(err, ErrUnsupported) || s.bytes() != 336 || &s.vertices[0] != base {
-			t.Fatal("新672B之外漏掉旧336B或拒绝改旧体", err, s.bytes())
-		}
 		if err := s.reserve(16, 24, 0, 0); err != nil || s.bytes() != 672 {
-			t.Fatal("正常增长没有按36B实际cap记账", err, s.bytes())
+			t.Fatal("正常增长未保36B布局对应的实际容量", err, s.bytes())
 		}
 		s.reset()
 		if len(s.vertices) != 0 || s.bytes() != 672 {

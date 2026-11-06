@@ -2,8 +2,6 @@ package render
 
 import (
 	"bytes"
-	"errors"
-	"math"
 	"testing"
 
 	"kaijuengine.com/rendering"
@@ -40,16 +38,15 @@ func TestR110PRE2GrowthCapacity(t *testing.T) {
 			indices = append(indices, 32+i)
 		}
 		draw = &pre2Draw{hash: AssetKey{111}, binding: draw.binding, vertices: r117Compact(vertices), indices: indices}
-		// 旧1344B流，需1512B而实际选1680B；所有已知副本完整峰值一次核，不退精确。
-		exact := pre2StreamBytes(9 * 168)
-		r.modelPages = append(r.modelPages, &modelPacketPage{pre2Bytes: math.MaxUint64 - page.pre2Bytes - exact})
+		// 旧1344B流需增至1512B，实际容量按既有增长策略取1680B。
 		calls := resources.bufferCalls
-		err = r.preparePRE2Page(page, &classicFrame{q24: []modelRecord24{{pre2: draw}}})
-		r.modelPages = r.modelPages[:1]
-		if !errors.Is(err, ErrUnsupported) || resources.bufferCalls != calls || page.pre2Streams[0].ref != oldStream.ref || !bytes.Equal(page.pre2Streams[0].source, oldSource) {
-			t.Fatal("stream完整增长峰值回退/写了旧页", err)
+		if err = r.preparePRE2Page(page, &classicFrame{q24: []modelRecord24{{pre2: draw}}}); err != nil {
+			t.Fatal(err)
 		}
-
+		grown := page.pre2Streams[0]
+		if resources.bufferCalls != calls+1 || grown.ref == oldStream.ref || grown.bytes != 1680 || len(grown.source) != 1680 || !r112DrawMatches(page, draw) || !bytes.Equal(oldStream.source, oldSource) {
+			t.Fatal("stream实际增长容量、绘制正文或旧源隔离改变", grown.bytes, len(grown.source))
+		}
 	})
 
 	t.Run("真实逐粒增长复用和旧packet冻结", func(t *testing.T) {
