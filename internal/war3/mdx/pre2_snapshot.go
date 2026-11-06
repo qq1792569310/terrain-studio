@@ -237,6 +237,48 @@ func (s *PRE2System) SnapshotForRender(input PRE2SnapshotInput) (*PRE2RenderSnap
 	return s.snapshot(input, true)
 }
 
+// SnapshotForRenderModels只冻结明确选择的可提交模型；空选择不回退到全Doc。
+func (s *PRE2System) SnapshotForRenderModels(input PRE2SnapshotInput, models []PRE2ModelKey) (*PRE2RenderSnapshot, error) {
+	if s == nil || input.Stamp.DocID == "" {
+		return nil, p2err("只读样本文档身份无效")
+	}
+	if input.Stamp != s.stamp {
+		return nil, p2err("只读样本必须绑定当前完整逻辑候选")
+	}
+	seen := make(map[PRE2ModelKey]struct{}, len(models))
+	emitterCount := 0
+	for _, key := range models {
+		if key.DocID != input.Stamp.DocID {
+			return nil, p2err("渲染选择包含其它文档模型")
+		}
+		if _, exists := seen[key]; exists {
+			return nil, p2err("渲染选择包含重复模型")
+		}
+		seen[key] = struct{}{}
+		m := s.models[key]
+		if m == nil || m.retired {
+			return nil, p2err("渲染选择模型不存在、代不符或已退休")
+		}
+		emitterCount += len(m.emitters)
+	}
+	ids := make([]uint64, 0, emitterCount)
+	liveCount := 0
+	for _, key := range models {
+		for _, id := range s.models[key].emitters {
+			e := s.emitters[id]
+			if s.omitPristineRenderEmitter(e) {
+				continue
+			}
+			ids = append(ids, id)
+			liveCount += len(e.live)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	out := s.freezeSnapshot(input.Stamp, ids, len(ids), liveCount)
+	out.info.Digest = out.renderDigest(input.Stamp)
+	return out, nil
+}
+
 func (s *PRE2RenderSnapshot) renderDigest(stamp PRE2ClockStamp) [32]byte {
 	h := p2hash{h: sha256.New()}
 	h.text("V3-PRE2-RENDER-1\x00")
@@ -301,7 +343,17 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	stamp := input.Stamp
-	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
+	out := s.freezeSnapshot(stamp, ids, docEmitters, liveCount)
+	if renderOnly {
+		out.info.Digest = out.renderDigest(stamp)
+	} else {
+		out.info.Digest = s.digest(stamp, ids)
+	}
+	return out, nil
+}
+
+func (s *PRE2System) freezeSnapshot(stamp PRE2ClockStamp, ids []uint64, emitterCount, liveCount int) *PRE2RenderSnapshot {
+	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision}, emitters: make([]PRE2EmitterSnapshot, 0, emitterCount)}
 	live := make([]PRE2LiveParticle, liveCount)
 	liveOffset := 0
 	for _, id := range ids {
@@ -318,10 +370,5 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 		liveOffset = liveEnd
 		out.emitters = append(out.emitters, v)
 	}
-	if renderOnly {
-		out.info.Digest = out.renderDigest(stamp)
-	} else {
-		out.info.Digest = s.digest(stamp, ids)
-	}
-	return out, nil
+	return out
 }

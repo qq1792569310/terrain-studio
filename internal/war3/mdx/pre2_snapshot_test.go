@@ -309,3 +309,109 @@ func TestPRE2SnapshotRenderDigestScope(t *testing.T) {
 		t.Fatal("完整stamp未进入render摘要", err)
 	}
 }
+
+func TestPRE2SnapshotForRenderModelsSelection(t *testing.T) {
+	// 公开夹具有退休尾、两个已发布模型和一个pristine模型，池与目录均由真实入口形成。
+	f := r86anPRE2Setup(t, 4)
+	take := func(models []PRE2ModelKey) *PRE2RenderSnapshot {
+		t.Helper()
+		snapshot, err := f.system.SnapshotForRenderModels(PRE2SnapshotInput{Stamp: f.stamp}, models)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return snapshot
+	}
+	all, err := f.system.SnapshotForRender(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil || all.EmitterCount() != 6 {
+		t.Fatal("公开夹具未形成完整render目录", err)
+	}
+	single := take([]PRE2ModelKey{f.keys[1]})
+	if single.EmitterCount() != 2 {
+		t.Fatal("单模型选择没有保留两个源发射器")
+	}
+	oldInfo := single.Info()
+	oldEntries := make([]PRE2EmitterSnapshot, 2)
+	for i := range oldEntries {
+		oldEntries[i], err = single.Emitter(i)
+		want, wantErr := all.Emitter(i + 2)
+		borrowed, borrowErr := single.BorrowEmitter(i)
+		if err != nil || wantErr != nil || borrowErr != nil || !reflect.DeepEqual(oldEntries[i], want) || cap(borrowed.Live) != len(borrowed.Live) {
+			t.Fatal("选择项与全render正文不同或借用容量越界", i, err, wantErr, borrowErr)
+		}
+	}
+	forward := take([]PRE2ModelKey{f.keys[1], f.keys[2]})
+	reverse := take([]PRE2ModelKey{f.keys[2], f.keys[1]})
+	if forward.EmitterCount() != 4 || reverse.Info() != forward.Info() {
+		t.Fatal("输入模型顺序影响有序目录或摘要")
+	}
+	for i := 0; i < 4; i++ {
+		first, _ := forward.Emitter(i)
+		second, _ := reverse.Emitter(i)
+		want, _ := all.Emitter(i + 2)
+		if !reflect.DeepEqual(first, want) || !reflect.DeepEqual(second, want) {
+			t.Fatal("选择项未按EmitterInstanceID保持源序", i)
+		}
+	}
+	// 空快照的预期从输入stamp独立编码，保同render域且不借全Doc摘要。
+	tag := "V3-PRE2-RENDER-1\x00"
+	stream := binary.LittleEndian.AppendUint64(nil, uint64(len(tag)))
+	stream = append(stream, tag...)
+	stream = binary.LittleEndian.AppendUint64(stream, uint64(len(f.stamp.DocID)))
+	stream = append(stream, f.stamp.DocID...)
+	for _, v := range []uint64{f.stamp.Revision, f.stamp.TerrainOrder, f.stamp.SimulationRevision, f.stamp.SampleSerial, f.stamp.StepSerial, f.stamp.PosePublishSerial, f.stamp.CameraRevision, 0} {
+		stream = binary.LittleEndian.AppendUint64(stream, v)
+	}
+	wantEmpty := PRE2SnapshotInfo{DocID: f.stamp.DocID, Revision: f.stamp.Revision, TerrainOrder: f.stamp.TerrainOrder, SimulationRevision: f.stamp.SimulationRevision, SampleSerial: f.stamp.SampleSerial, StepSerial: f.stamp.StepSerial, PosePublishSerial: f.stamp.PosePublishSerial, CameraRevision: f.stamp.CameraRevision, Digest: sha256.Sum256(stream)}
+	for _, models := range [][]PRE2ModelKey{nil, {}, {f.keys[3]}} {
+		empty := take(models)
+		if empty.EmitterCount() != 0 || empty.Info() != wantEmpty {
+			t.Fatal("空选择或pristine选择未形成完整stamp的空render快照", empty.Info())
+		}
+	}
+	otherDoc, otherGeneration, missing := f.keys[1], f.keys[1], f.keys[1]
+	otherDoc.DocID = "其它文档"
+	otherGeneration.Generation++
+	missing.ModelInstanceID = 100
+	for _, tc := range []struct {
+		name   string
+		models []PRE2ModelKey
+	}{
+		{"异Doc", []PRE2ModelKey{otherDoc}},
+		{"异代", []PRE2ModelKey{otherGeneration}},
+		{"重复", []PRE2ModelKey{f.keys[1], f.keys[1]}},
+		{"不存在", []PRE2ModelKey{f.keys[1], missing}},
+		{"已退休", []PRE2ModelKey{f.keys[1], f.keys[0]}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, selectErr := f.system.SnapshotForRenderModels(PRE2SnapshotInput{Stamp: f.stamp}, tc.models)
+			if got != nil || !errors.Is(selectErr, ErrPRE2Input) {
+				t.Fatal("非法选择没有拒绝或泄漏了半快照", selectErr)
+			}
+		})
+	}
+	unchanged, err := f.system.Snapshot(PRE2SnapshotInput{Stamp: f.stamp})
+	if err != nil || unchanged.Info() != f.snapshot.Info() {
+		t.Fatal("选择入口改写了完整运行态", err)
+	}
+	oldUnselected, _ := all.Emitter(4)
+	if err = f.system.Step(.125); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.system.PublishParams(f.keys[2], r13Publish(2, .125)); err != nil {
+		t.Fatal(err)
+	}
+	returned := take([]PRE2ModelKey{f.keys[2]})
+	latest, err := returned.Emitter(0)
+	if err != nil || len(latest.Live) != 5 || latest.Live[0].Particle.Age <= oldUnselected.Live[0].Particle.Age {
+		t.Fatal("未选模型没有持续步进、出生并返回最新Live", err)
+	}
+	if single.Info() != oldInfo {
+		t.Fatal("运行态后续步进改写了旧选择快照身份")
+	}
+	for i, want := range oldEntries {
+		got, getErr := single.Emitter(i)
+		if getErr != nil || !reflect.DeepEqual(got, want) {
+			t.Fatal("运行态后续步进改写了旧选择快照正文", i, getErr)
+		}
+	}
+}
