@@ -89,6 +89,8 @@ func TestR115NodePoseBodyKeyAndAllocationVisit(t *testing.T) {
 					t.Fatal("分块写改变World／stacks／worlds字节流", got, want)
 				}
 				pose.body.globals[0]++
+				pose.body.inputKey[0]++
+				pose.body.hasInputKey = true
 				pose.info.PreF = true
 				if got := pose.bodyKey(); got != want {
 					t.Fatal("非矩阵元数据进入BodyKey", got, want)

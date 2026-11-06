@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"math/bits"
 	"reflect"
 	"sync/atomic"
 	"unsafe"
@@ -71,6 +72,8 @@ type NodePoseResultInfo struct {
 type nodePoseBody struct {
 	globals        []uint32
 	stacks, worlds []nativeNodeMatrix
+	inputKey       [32]byte
+	hasInputKey    bool
 }
 
 // 结果不回指hint；同正文的两个结果也不能替换彼此的未来历史。
@@ -368,7 +371,12 @@ func (d *NodePoseDefinition) Quote() (NodePoseQuote, error) {
 			work += keys * 8
 		}
 	}
-	return NodePoseQuote{StateBytes: state, ResultBytes: result, WorkspacePeakUpper: 4096, WorkStepsUpper: work}, nil
+	workspace := uint64(4096)
+	if !d.staticBody && len(d.order) != 0 {
+		capacity := uint64(1) << bits.Len(uint(len(d.order)-1))
+		workspace += uint64(unsafe.Sizeof([]nodePoseSample{})) + capacity*uint64(unsafe.Sizeof(nodePoseSample{}))
+	}
+	return NodePoseQuote{StateBytes: state, ResultBytes: result, WorkspacePeakUpper: workspace, WorkStepsUpper: work}, nil
 }
 
 func (d *NodePoseDefinition) NewState() (*NodeHintState, error) {
@@ -419,11 +427,43 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	var context NativeNodeContext
 	var next *NodeHintState
 	var body *nodePoseBody
+	var samples []nodePoseSample
+	sampleInputs := input.Ordinary && !d.staticBody
+	if sampleInputs {
+		next = cloneNodeHintState(before)
+		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), hasInputKey: true}
+		for i, duration := range d.globals {
+			if input.GlobalFrames != nil {
+				body.globals[i] = input.GlobalFrames[i]
+			} else if duration != 0 {
+				body.globals[i] = input.Time.GlobalElapsedMS % duration
+			}
+		}
+		slot := borrowNodePoseSamples(len(d.order))
+		defer releaseNodePoseSamples(slot)
+		if slot != nil {
+			samples = *slot
+		}
+		for ordinal, i := range d.order {
+			samples[ordinal] = d.sampleNode(i, next, &input, body.globals, lightHints)
+		}
+		body.inputKey = nodePoseSampleKey(samples)
+		reuse = previous != nil && previous.definition == d && previous.body.hasInputKey && previous.body.inputKey == body.inputKey &&
+			classicSampleFloatBits(previous.info.InstanceWorld[:], input.InstanceWorld[:]) && previous.info.Camera.Present == input.Camera.Present &&
+			classicSampleFloatBits(previous.info.Camera.Eye[:], input.Camera.Eye[:]) && classicSampleFloatBits(previous.info.Camera.Target[:], input.Camera.Target[:]) &&
+			classicSampleFloatBits(previous.info.Camera.Direction[:], input.Camera.Direction[:])
+		if reuse {
+			// GLBS和hint仍属本次；只有真实输入未变的矩阵正文借用上次结果。
+			body.stacks, body.worlds = previous.body.stacks, previous.body.worlds
+		}
+	}
 	if reuse {
-		// 静态正文（无全局序列、无TRS关键帧、无相机依赖节点）且世界矩阵逐位未变：共享上次正文，不重算根分解与
-		// 相机上下文（只供正文求值）；hint仍按原合同独立克隆，结果仍新建并盖本帧stamp。
-		// 上次世界矩阵已通过根分解检查，逐位相同即同样有效。
-		next, body = cloneNodeHintState(before), previous.body
+		if !sampleInputs {
+			// 静态正文（无全局序列、无TRS关键帧、无相机依赖节点）且世界矩阵逐位未变：共享上次正文，不重算根分解与
+			// 相机上下文（只供正文求值）；hint仍按原合同独立克隆，结果仍新建并盖本帧stamp。
+			// 上次世界矩阵已通过根分解检查，逐位相同即同样有效。
+			next, body = cloneNodeHintState(before), previous.body
+		}
 	} else {
 		var err error
 		root, err = nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.InstanceWorld)))
@@ -438,18 +478,23 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 			}
 			context.CameraPosition, context.CameraTarget = &eye, &target
 		}
-		next = cloneNodeHintState(before)
+		if next == nil {
+			next = cloneNodeHintState(before)
+		}
 	}
 	if !reuse {
-		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes))}
-		for i, duration := range d.globals {
-			if input.GlobalFrames != nil {
-				body.globals[i] = input.GlobalFrames[i]
-			} else if duration != 0 {
-				body.globals[i] = input.Time.GlobalElapsedMS % duration
+		if body == nil {
+			body = &nodePoseBody{globals: make([]uint32, len(d.globals))}
+			for i, duration := range d.globals {
+				if input.GlobalFrames != nil {
+					body.globals[i] = input.GlobalFrames[i]
+				} else if duration != 0 {
+					body.globals[i] = input.Time.GlobalElapsedMS % duration
+				}
 			}
 		}
-		for _, i := range d.order {
+		body.stacks, body.worlds = make([]nativeNodeMatrix, len(d.nodes)), make([]nativeNodeMatrix, len(d.nodes))
+		for ordinal, i := range d.order {
 			n := d.nodes[i]
 			if n.flags&0xf8 != 0 && !input.Camera.Present {
 				return nil, nil, fmt.Errorf("节点pose缺原相机")
@@ -458,33 +503,17 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 			if n.parent >= 0 {
 				parent, pivot = body.stacks[n.parent], d.nodes[n.parent].pivot
 			}
-			t, s, r := ribTrackTime(n.trs.translation, input.Time, body.globals), ribTrackTime(n.trs.scaling, input.Time, body.globals), ribTrackTime(n.trs.rotation, input.Time, body.globals)
-			translation, scale := [3]float32{}, [3]float32{1, 1, 1}
-			q := [4]float32{0, 0, 0, 1}
-			rotationWrite := false
-			binding := d.bindings[i]
-			var hint *nodeHint
-			if binding.bank == 1 {
-				hint = &next.type0[binding.ordinal]
-			} else if binding.bank == 2 {
-				hint = &next.type3[binding.ordinal]
-			} else if binding.bank == 3 {
-				hint = &lightHints[binding.ordinal]
-			}
-			if hint != nil {
-				translation = n.trs.translation.hintVector(t, d.sequences, d.globals, translation, input.PreF, &hint.left[0])
-				scale = n.trs.scaling.hintVector(s, d.sequences, d.globals, scale, input.PreF, &hint.left[2])
-				q, rotationWrite = n.trs.rotation.hintRotation(r, d.sequences, d.globals, input.PreF, &hint.left[1])
+			var sample nodePoseSample
+			if sampleInputs {
+				sample = samples[ordinal]
 			} else {
-				translation = n.trs.translation.nodeVector(t, d.sequences, d.globals, translation, input.NodeDomain)
-				scale = n.trs.scaling.nodeVector(s, d.sequences, d.globals, scale, input.NodeDomain)
-				q, rotationWrite = n.trs.rotation.nodeRotationSample(r, d.sequences, d.globals, input.NodeDomain)
+				sample = d.sampleNode(i, next, &input, body.globals, lightHints)
 			}
 			var rotation nativeNodeMatrix
-			if rotationWrite {
-				rotation = classicMatrix16(classicQuaternion48(q))
+			if sample.rotationWrite {
+				rotation = classicMatrix16(classicQuaternion48(sample.rotation))
 			}
-			stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, translation, scale, q, n.flags, context, &root.basis, &rotation, input.NodeDomain, rotationWrite)
+			stack, world, e := nativeNodeTransformPreparedForNodeDomain(parent, n.pivot, pivot, sample.translation, sample.scale, sample.rotation, n.flags, context, &root.basis, &rotation, input.NodeDomain, sample.rotationWrite)
 			if e != nil {
 				return nil, nil, e
 			}

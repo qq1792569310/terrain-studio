@@ -180,6 +180,7 @@ func TestR86axStaticNodeBodyFallback(t *testing.T) {
 	type fallbackCase struct {
 		name, nodeFields string
 		globals          bool
+		reuseMatrices    bool
 		change           func(*NodePosePrepareInput)
 	}
 	cases := []fallbackCase{
@@ -189,12 +190,12 @@ func TestR86axStaticNodeBodyFallback(t *testing.T) {
 		{name: "world_negative_zero", change: func(in *NodePosePrepareInput) { in.InstanceWorld[1] = math.Float32frombits(0x80000000) }},
 		{name: "different_definition"},
 		{name: "ancestor_translation", nodeFields: `Translation 2 { Linear, 0:{0,0,0}, 200:{200,0,0}, }`},
-		{name: "constant_scaling", nodeFields: `Scaling 1 { DontInterp, 0:{1,1,1}, }`},
-		{name: "constant_rotation", nodeFields: `Rotation 1 { DontInterp, 0:{0,0,0,1}, }`},
-		{name: "globals_without_node_tracks", globals: true},
+		{name: "constant_scaling", nodeFields: `Scaling 1 { DontInterp, 0:{1,1,1}, }`, reuseMatrices: true},
+		{name: "constant_rotation", nodeFields: `Rotation 1 { DontInterp, 0:{0,0,0,1}, }`, reuseMatrices: true},
+		{name: "globals_without_node_tracks", globals: true, reuseMatrices: true},
 	}
 	for _, flag := range []string{"Billboarded", "BillboardedLockX", "BillboardedLockY", "BillboardedLockZ", "CameraAnchored"} {
-		cases = append(cases, fallbackCase{name: flag, nodeFields: flag + ","})
+		cases = append(cases, fallbackCase{name: flag, nodeFields: flag + ",", reuseMatrices: true})
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -229,7 +230,10 @@ func TestR86axStaticNodeBodyFallback(t *testing.T) {
 			}
 			_, current := r86axPrepareNode(t, d, before, in)
 			if current.body == old.body {
-				t.Fatal("不满足静态复用资格仍借用了旧正文")
+				t.Fatal("动态发布或完整回退错误借用了旧GLBS外壳")
+			}
+			if (unsafe.SliceData(current.body.stacks) == unsafe.SliceData(old.body.stacks)) != tc.reuseMatrices || (unsafe.SliceData(current.body.worlds) == unsafe.SliceData(old.body.worlds)) != tc.reuseMatrices {
+				t.Fatal("实际采样输入未按新合同决定矩阵复用", tc.reuseMatrices)
 			}
 			if tc.name == "ancestor_translation" || tc.name == "world_translation" {
 				wantX := float32(210)
