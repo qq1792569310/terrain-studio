@@ -206,10 +206,10 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 		}
 		r37HostActualDomains(t, doc, accepted)
 		bundle, system, pose, random := doc.lastBundle, owner.system, owner.poseSerial, r8AppPeek(t, owner.random)
-		owner.ownerWorkspace = effectMetadataLimit
-		_, _, err := owner.publishEffects(context.Background(), doc, clock, r13EffectView(t), time.Unix(400, 0))
-		owner.ownerWorkspace = 0
-		if !errors.Is(err, mdx.ErrPRE2Budget) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
+		canceled, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, _, err := owner.publishEffects(canceled, doc, clock, r13EffectView(t), time.Unix(400, 0))
+		if !errors.Is(err, context.Canceled) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 			t.Fatal("域候选预算失败改变了真实根或RNG", err)
 		}
 		before := doc.objects[p.Scene.Objects[0].ID].publication

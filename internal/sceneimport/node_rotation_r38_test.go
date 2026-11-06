@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"maps"
 	"strings"
 	"testing"
 
@@ -90,13 +89,12 @@ func TestR38SceneGameNodeRotationIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cost, billed, directories := i.modelBank().cost, maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 			second, err := r30Load(t, i, !gameFirst, "ribbon.mdl")
 			if err != nil {
 				t.Fatal(err)
 			}
 			r37CheckFXViews(t, first, second)
-			r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+
 			for range 2 {
 				game, err := r30Load(t, i, true, "ribbon.mdl")
 				if err != nil || len(i.modelCache) != 1 {

@@ -15,7 +15,7 @@ func r77AttachmentDefinition(t testing.TB, source []byte) mdx.GameModelDefinitio
 	if err != nil {
 		t.Fatal("附件来源报价失败", err)
 	}
-	definitions, err := mdx.CompileGameModelNativeKRTX8(source, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
+	definitions, err := mdx.CompileGameModelNativeKRTX8(source, options, mdx.RibbonCompileBudget{MaxWorkSteps: quote.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("附件来源编译失败", err)
 	}
@@ -113,9 +113,6 @@ func TestR77RendererAttachmentSourceRecoveryAndDraw(t *testing.T) {
 		t.Fatal("调用者修改了renderer已接纳绑定")
 	}
 	s.Models[2].AttachmentModels[0].SourceKey = child.SourceKey
-	if _, err := r.terrainRecoveryOpenWorkspace(); err != nil {
-		t.Fatal("纯附件父未进入暖恢复报价", err)
-	}
 
 	// 同一已发布混合child由宿主以派生模型提交，三类消费者共用原帧。
 	in := rt.Input(t, r)

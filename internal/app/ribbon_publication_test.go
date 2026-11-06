@@ -95,7 +95,7 @@ func r16AppPrepared(t *testing.T, docID string, mixed, geometry, animated, shore
 	if e != nil {
 		t.Fatal(e)
 	}
-	ribbon, e := mdx.CompileRibbon(source, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	ribbon, e := mdx.CompileRibbon(source, options, mdx.RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if e != nil {
 		t.Fatal(e)
 	}

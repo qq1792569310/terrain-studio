@@ -73,7 +73,7 @@ func r66RateNew(t testing.TB, in r66RateSourceInput, density float32) *r63Gravit
 	if err != nil {
 		t.Fatal("R66合法wire未到PRE2", err)
 	}
-	s, err := NewPRE2System(PRE2SystemOptions{Density: density, Budget: PRE2Budget{MaxEmitters: 100, MaxParticles: 10000, MaxRuntimeBytes: 4 << 20, MaxSnapshotBytes: 1 << 20}})
+	s, err := NewPRE2System(PRE2SystemOptions{Density: density, Budget: PRE2Budget{MaxEmitters: 100, MaxParticles: 10000}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func r66RateNew(t testing.TB, in r66RateSourceInput, density float32) *r63Gravit
 		if e != nil {
 			t.Fatal(e)
 		}
-		rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+		rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkStepsUpper})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -459,7 +459,7 @@ func r66RatePair(t testing.TB) [2]*r63GravityFixture {
 			if e != nil {
 				t.Fatal(e)
 			}
-			rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+			rd, e := CompileRibbonGame(raw, opt, RibbonCompileBudget{q.WorkStepsUpper})
 			if e != nil {
 				t.Fatal(e)
 			}

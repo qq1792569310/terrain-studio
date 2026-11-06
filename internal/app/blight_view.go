@@ -320,21 +320,12 @@ func (c *Controller) acceptTerrainView(e event) error {
 	}
 	if changed {
 		var dncCandidate *dncRuntime
-		var dncCredit *terrainWorkspaceCredit
 		if p.DNC != nil {
 			if beforeDNC == nil || clock == nil {
 				return errors.New("日时所需同Doc运行态未安装")
 			}
 			global := clock.globalMS()
-			work, e := beforeDNC.workspace(next, global)
-			if e != nil {
-				return e
-			}
-			dncCredit, e = c.acquireTerrainWorkspace(work)
-			if e != nil {
-				return e
-			}
-			defer dncCredit.release()
+			var e error
 			stamp := beforeDNC.snapshots[0].Info().Stamp
 			stamp.DocID, stamp.Revision, stamp.SimulationRevision = state.DocID, state.Revision, clock.revision
 			stamp.CameraRevision = r.Status().View.Revision
@@ -347,10 +338,7 @@ func (c *Controller) acceptTerrainView(e event) error {
 			if e != nil {
 				return e
 			}
-			dncCandidate.environmentBytes = dncEnvironmentBytes(next)
-			if e = dncCandidate.measure(); e != nil {
-				return e
-			}
+
 		}
 		if err = r.SetEnvironment(next); err != nil {
 			return err

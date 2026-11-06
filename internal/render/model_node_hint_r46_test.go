@@ -138,11 +138,11 @@ func R46TestMixedRuntime(t testing.TB, doc string, asset ModelAsset, ids [2]uint
 	rt := R16TestNewRuntime(t, doc, []ModelAsset{asset}, []uint64{ids[0]})
 	rt.Assets[ids[1]] = asset
 	rt.Objects[ObjectID{2, 1}] = ids[1]
-	quote, err := rt.States[ids[0]].QuoteNativeClone()
+	_, err := rt.States[ids[0]].QuoteNativeClone()
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt.checkPeak(t, quote.RuntimePeakUpper, quote.FrozenPeakUpper)
+
 	rt.States[ids[1]], err = rt.States[ids[0]].CloneNative(mdx.RibbonModelKey{DocID: doc, ModelInstanceID: ids[1], Generation: 1}, 0, r16Budget())
 	if err != nil {
 		t.Fatal(err)
@@ -185,7 +185,7 @@ func R46TestPublishBatch(t testing.TB, rt *R16TestRuntime, r *Renderer, steps [2
 		if e != nil {
 			t.Fatal(e)
 		}
-		rt.checkPeak(t, quote.RuntimePeakUpper, quote.FrozenPeakUpper)
+
 		candidate, e := rt.States[step.ID].BeginUpdate(stamp, quote, r16Budget())
 		if e != nil {
 			t.Fatal(e)

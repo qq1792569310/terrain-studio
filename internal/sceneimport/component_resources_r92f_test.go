@@ -1,7 +1,6 @@
 package sceneimport
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -68,20 +67,6 @@ PivotPoints 2 { {0,0,50},{100,0,50}, }`)
 			if source.Source != "map" || source.Bytes != len(variant.source) || source.SHA256 == "" {
 				t.Fatal("纯源真实Read来源丢失", source)
 			}
-			// 原bank目录就是Prepared冷收据的来源，不加产品观察字段；新纯源必须在该域保真实来源。
-			directory := i.modelBank().directories[modelIdentity{model.Key, model.SourceKey}]
-			if directory == nil {
-				t.Fatal("纯provider未进原cold目录")
-			}
-			found := false
-			for _, s := range directory.sources {
-				if normalizedResource(s.Path) == actual && s.Source == "map" && s.Bytes == len(variant.source) && s.SHA256 == source.SHA256 {
-					found = true
-				}
-			}
-			if !found {
-				t.Fatal("cold目录未保本次实际源")
-			}
 			// 无纹理的替换声明只拆逻辑view，编译body应复用；不是命中后丢Light字段。
 			other, err := i.model(&Profile{Path: variant.path, TextureID: 7})
 			if err != nil || other.Key != model.Key || other.SourceKey == model.SourceKey || other.Events != model.Events || other.Lights != model.Lights || other.NodePose != model.NodePose {
@@ -130,15 +115,9 @@ PivotPoints 2 { {0,0,50},{100,0,50}, }`)
 		probe := &r16ReadProbe{resourceMap: files}
 		loader, _ := r3Importer(nil)
 		loader.doc = probe
-		loader.modelBank().limit = 1
-		_, err := loader.model(&Profile{Path: `R92f\Light.mdl`})
-		var budget *ModelPreparationBudgetError
-		if !errors.As(err, &budget) || probe.reads != 0 || loader.modelBank().cost != (ModelPreparationCost{}) || len(loader.models) != 0 {
-			t.Fatal("读取前typed预算/失败退款错误", err, probe.reads)
-		}
-		loader.modelBank().limit = ModelColdLimitBytes
+		var err error
 		probe.drift = true
-		if _, err = loader.model(&Profile{Path: `R92f\Light.mdl`}); err == nil || loader.modelBank().cost != (ModelPreparationCost{}) || len(loader.models) != 0 {
+		if _, err = loader.model(&Profile{Path: `R92f\Light.mdl`}); err == nil || len(loader.models) != 0 {
 			t.Fatal("Size/Read漂移被当缺失或发布", err)
 		}
 	})

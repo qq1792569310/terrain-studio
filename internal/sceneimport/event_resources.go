@@ -178,8 +178,8 @@ func (i *importer) eventSpawn(row map[string]string, parent *Profile, binding *r
 	profile := Profile{Path: name, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}, teamColorKnown: parent.teamColorKnown, teamColor: parent.teamColor}
 	child, evidence, err := i.modelRequestDomain(&profile, true, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 	if err != nil {
-		var budget *ModelPreparationBudgetError
-		if errors.As(err, &budget) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, mdx.ErrPRE2Budget) || errors.Is(err, mdx.ErrRibbonBudget) {
+
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, mdx.ErrPRE2Budget) || errors.Is(err, mdx.ErrRibbonBudget) {
 			return "", err
 		}
 		if evidence.Source.Path != "" {

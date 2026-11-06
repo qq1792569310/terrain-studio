@@ -168,23 +168,18 @@ func (i *importer) modelRequestDomain(profile *Profile, exact bool, domain mdx.C
 	if err != nil {
 		return render.ModelAsset{}, modelRequestEvidence{}, err
 	}
-	defer candidate.discardResourceFork()
-	candidate.modelStage = &modelPreparationStage{bank: candidate.modelBank()}
 	copied := *profile
 	model, evidence, err := candidate.loadModelRequest(&copied, exact, domain, gameSource, dispatch)
 	if err != nil {
 		return render.ModelAsset{}, evidence, err
 	}
-	// 已登记的同内容／来源正文继续共享；新解析候选由原stage释放，不能为合并目录重复保留。
+	// 已登记的同内容／来源正文继续共享，未接纳的解析候选由本次调用释放。
 	if existing, ok := candidate.models[modelIdentity{model.Key, model.SourceKey}]; ok {
 		if model.Definition != existing.Definition || model.PRE2 != existing.PRE2 || model.Ribbon != existing.Ribbon || model.Attachments != existing.Attachments || model.PREM != existing.PREM || model.Events != existing.Events || model.Lights != existing.Lights {
-			// 新编译正文不进入常驻收据，临时请求缓存也不能继续持有；原暖命中无需清缓存。
+			// 临时请求缓存不继续持有未接纳的新编译正文；暖命中保留。
 			candidate.modelCache = map[string]render.ModelAsset{}
 		}
 		model = existing
-	}
-	if err = candidate.billModel(model, exact); err != nil {
-		return render.ModelAsset{}, evidence, err
 	}
 	i.acceptResourceFork(candidate)
 	*profile = copied
@@ -201,14 +196,13 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		candidates = []string{base + ".mdx", base + ".mdl"}
 	}
 	var data []byte
-	var releaseSource func()
 	var err error
 	actual := ""
 	for _, candidate := range candidates {
 		if dispatch == modelDispatchGameShoreMDL {
-			data, releaseSource, err = i.modelReadShore(candidate)
+			data, err = i.modelReadShore(candidate)
 		} else {
-			data, releaseSource, err = i.modelRead(candidate)
+			data, err = i.modelRead(candidate)
 		}
 		if err == nil {
 			actual = candidate
@@ -228,7 +222,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		}
 		return render.ModelAsset{}, evidence, fmt.Errorf("模型缺失%s：%w", request, err)
 	}
-	defer releaseSource()
 	profile.Path = actual
 	consumerKey := modelConsumerKey(*profile)
 	format := mdx.ClassicBinaryMDX
@@ -302,7 +295,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 	var dependencies mdx.ClassicDependencies
 	var definitionKey mdx.ClassicDefinitionKey
 	var compilerABI uint32
-	actualTyped := uint64(0)
 	if !bodyKnown {
 		if !gameSource {
 			compileQuote, err = mdx.QuoteRibbonCompile(data, options, ModelCompileMaxWorkSteps)
@@ -310,12 +302,9 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 				return render.ModelAsset{}, evidence, fmt.Errorf("模型%s编译前报价：%w", actual, err)
 			}
 		}
-		if err = i.modelStage.add(compileQuote.WorkspacePeakUpper); err != nil {
-			return render.ModelAsset{}, evidence, err
-		}
 		if gameSource {
 			var compiled mdx.GameModelDefinitions
-			compiled, err = mdx.CompileGameModelNativeKRTX8(data, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps})
+			compiled, err = mdx.CompileGameModelNativeKRTX8(data, options, mdx.RibbonCompileBudget{MaxWorkSteps: ModelCompileMaxWorkSteps})
 			definition, particle, ribbon, attachments, lights, prem, events = compiled.Classic, compiled.PRE2, compiled.Ribbon, compiled.Attachments, compiled.Lights, compiled.PREM, compiled.Events
 		} else {
 			definition, err = mdx.CompileClassic(data, options, domain)
@@ -328,7 +317,7 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
 		}
 		if !gameSource && (dependencies.RIBB || definition == nil && compileQuote.EmitterUpper != 0) {
-			budget := mdx.RibbonCompileBudget{MaxWorkspaceBytes: compileQuote.WorkspacePeakUpper, MaxRetainedBytes: compileQuote.RetainedUpper, MaxWorkSteps: ModelCompileMaxWorkSteps}
+			budget := mdx.RibbonCompileBudget{MaxWorkSteps: ModelCompileMaxWorkSteps}
 			if gameSource {
 				ribbon, err = mdx.CompileRibbonGameNativeKRTX8(data, options, budget)
 			} else {
@@ -363,31 +352,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		if definition == nil && particle == nil && ribbon == nil && attachments == nil && prem == nil && (events == nil || events.Info().VisualCount == 0) && (lights == nil || lights.Info().LightCount == 0) {
 			return render.ModelAsset{}, evidence, errors.New("模型没有合格GEOS/PRE2/RIBB/ATCH/PREM、可视EVTS或LITE消费者")
 		}
-		if definition != nil {
-			actualTyped += definition.Info().RetainedBytes
-		}
-		if particle != nil {
-			actualTyped += particle.Info().RetainedBytes
-		}
-		if ribbon != nil {
-			actualTyped += ribbon.Info().RetainedBytes
-		}
-		if attachments != nil {
-			actualTyped += attachments.Info().RetainedBytes
-		}
-		if lights != nil {
-			actualTyped += lights.Info().RetainedBytes
-		}
-		if prem != nil {
-			actualTyped += prem.Info().RetainedBytes
-		}
-		if events != nil {
-			actualTyped += events.Info().RetainedBytes
-		}
-		if actualTyped > compileQuote.WorkspacePeakUpper {
-			return render.ModelAsset{}, evidence, errors.New("模型typed正文超过编译前峰值报价")
-		}
-		i.modelStage.release(compileQuote.WorkspacePeakUpper - actualTyped)
 	} else {
 		definition, particle, ribbon, attachments, lights, prem, events = body.Definition, body.PRE2, body.Ribbon, body.Attachments, body.Lights, body.PREM, body.Events
 		if definition != nil {
@@ -399,27 +363,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		} else if particle != nil {
 			info := particle.Info()
 			dependencies, definitionKey, compilerABI = info.Dependencies, info.Key, info.CompilerABI
-		}
-		if definition != nil {
-			actualTyped += definition.Info().RetainedBytes
-		}
-		if particle != nil {
-			actualTyped += particle.Info().RetainedBytes
-		}
-		if ribbon != nil {
-			actualTyped += ribbon.Info().RetainedBytes
-		}
-		if attachments != nil {
-			actualTyped += attachments.Info().RetainedBytes
-		}
-		if lights != nil {
-			actualTyped += lights.Info().RetainedBytes
-		}
-		if prem != nil {
-			actualTyped += prem.Info().RetainedBytes
-		}
-		if events != nil {
-			actualTyped += events.Info().RetainedBytes
 		}
 	}
 	if definition != nil {
@@ -446,16 +389,6 @@ func (i *importer) loadModelRequest(profile *Profile, exact bool, domain mdx.Cla
 		definitionKey, compilerABI = info.Key, info.CompilerABI
 		dependencies.LocalLights = true
 	}
-	// 材质只读借用冻结几何；需求getter仍有自有副本，保原联合临时上界。
-	exportUpper, quoteErr := modelMul(actualTyped, 2)
-	if quoteErr != nil {
-		return render.ModelAsset{}, evidence, quoteErr
-	}
-	if err = i.modelStage.add(exportUpper); err != nil {
-		return render.ModelAsset{}, evidence, err
-	}
-	defer i.modelStage.release(exportUpper)
-
 	result := render.ModelAsset{Definition: definition, PRE2: particle, Ribbon: ribbon, Attachments: attachments, Lights: lights, PREM: prem, Events: events, RuntimeSourceKey: i.logicalSource("runtime-model-source-v1", actual, actual, "selected-source-only")}
 	// 共同节点已在同次解析保存原MODL头；纯FX与缓存命中都不另编译或借缺失Classic。
 	result.RootExtent, result.HasRootExtent = modelNodePoseDefinition(result).RootExtent()
@@ -766,28 +699,17 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	cacheKey := classicTextureRequest{base: normalizedResource(base), flags: flags}
 	if cached, ok := i.classicTextureCache[cacheKey]; ok {
 		actual := base + cached.extension
-		if i.modelStage != nil {
-			quote := uint64(unsafe.Sizeof(ResourceSource{})) + uint64(len(actual)+len(cached.source.Source))*2 + 320
-			if err := i.modelStage.add(quote); err != nil {
-				return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, err
-			}
-			if i.modelStage.sources == nil {
-				i.modelStage.sources = map[string]ResourceSource{}
-			}
-			i.modelStage.sources[cached.source.Path] = cached.source
-		}
 		i.sources[normalizedResource(actual)] = cached.source
 		source := i.logicalSource("classic-texture", request, actual, fmt.Sprintf("raw=%d/gx=%d/replace=%d/model-quality=2", rawFlags, flags, replaceable))
 		return cached.key, source, textureSubstitution{}, nil
 	}
 	var data []byte
-	var sourceLease *modelEncodedLease
 	var err error
 	actual := ""
 	selectedExtension := ""
 	for _, extension := range []string{".tga", ".blp"} {
 		candidate := base + extension
-		data, sourceLease, err = i.modelReadClassicTextureLease(candidate)
+		data, err = i.modelReadClassicTexture(candidate)
 		if err == nil {
 			actual = candidate
 			selectedExtension = extension
@@ -800,9 +722,8 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	if actual == "" {
 		return i.missingTexture(request, base, rawFlags, flags, replaceable)
 	}
-	defer sourceLease.close()
 	validateJPEG := economicModelJPEG(actual, data)
-	levels, err := textureLevelsWithJPEGValidation(actual, data, validateJPEG, i.modelStage)
+	levels, err := textureLevelsWithJPEGValidation(actual, data, validateJPEG, i.memo)
 	var content textureContentError
 	if errors.As(err, &content) {
 		key, substituteErr := i.substituteTexture(flags)
@@ -821,15 +742,6 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 	} else {
 		key = classicTextureIdentity(levels, flags)
 	}
-	if i.modelStage != nil {
-		quote, e := modelSum(uint64(unsafe.Sizeof(cacheKey)), uint64(unsafe.Sizeof(classicTextureCached{})), uint64(len(cacheKey.base)), 320)
-		if e != nil {
-			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
-		}
-		if e = i.modelStage.add(quote); e != nil {
-			return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
-		}
-	}
 	var rgbaBytes, rgbaCapacity uint64
 	for _, level := range levels {
 		if validateJPEG {
@@ -840,17 +752,7 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 			rgbaCapacity += uint64(cap(level.Pixels))
 		}
 	}
-	if _, exists := i.textures[key]; exists {
-		if i.modelStage != nil {
-			if validateJPEG {
-				i.modelStage.release(rgbaBytes)
-			} else {
-				for _, level := range levels {
-					i.modelStage.release(uint64(cap(level.Pixels)))
-				}
-			}
-		}
-	} else {
+	if _, exists := i.textures[key]; !exists {
 		asset := render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}
 		if strings.EqualFold(path.Ext(actual), ".blp") && string(data[:4]) == "BLP1" {
 			descriptors, e := modelMul(uint64(len(levels)), uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})))
@@ -866,32 +768,7 @@ func (i *importer) classicTexture(name string, rawFlags, flags, replaceable uint
 				economic = sourceQuote < rgbaCapacity
 			}
 			if economic {
-				workspace, e := modelBLP1Workspace(actual, data, levels, flags)
-				if e != nil {
-					return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, fmt.Errorf("贴图%s：%w", actual, e)
-				}
-				if i.modelStage != nil {
-					if e = sourceLease.transfer(i.modelStage, sourceQuote); e != nil {
-						return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
-					}
-				}
-				asset = render.TakeModelBLP1Texture(asset, data, workspace)
-				if i.modelStage != nil {
-					_, sourceBytes := asset.ModelBLP1Allocation()
-					descriptors := uint64(cap(asset.Levels)) * uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
-					actualBytes, e := modelSum(sourceBytes, descriptors)
-					if e != nil {
-						return render.AssetKey{}, render.LogicalSourceKey{}, textureSubstitution{}, e
-					}
-					i.modelStage.release(sourceQuote - actualBytes)
-					if validateJPEG {
-						i.modelStage.release(rgbaBytes)
-					} else {
-						for _, level := range levels {
-							i.modelStage.release(uint64(cap(level.Pixels)))
-						}
-					}
-				}
+				asset = render.TakeModelBLP1Texture(asset, data, 0)
 			}
 		}
 		i.textures[key] = asset

@@ -46,26 +46,25 @@ func TestRebuildMemoJPEGMatchesValidation(t *testing.T) {
 func TestRebuildMemoGroundReplayMatchesDecode(t *testing.T) {
 	raw := fixtureR86pModelJPEG(t)
 	memo := (*rebuildMemo)(nil).clone()
-	run := func() (cliffLoadedTexture, uint64, *cliffBuilder) {
+	run := func() (cliffLoadedTexture, *cliffBuilder) {
 		b, _, _ := r6CliffBuilder(t, resourceMap{"ground.blp": raw})
-		b.importer.modelBank().memo = memo
-		before := b.budget.remaining
+		b.importer.memo = memo
 		loaded, err := b.texture("ground", 0, true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return loaded, before - b.budget.remaining, b
+		return loaded, b
 	}
-	cold, coldUsed, coldB := run()
+	cold, coldB := run()
 	if g := memo.lookupGround("ground.blp", raw, coldB.prepared.Scene.GroundProfile); g == nil || g.hit == nil || g.hit.key != cold.texture {
 		t.Fatal("完整解码登记后未写入记录")
 	}
-	warm, warmUsed, warmB := run()
+	warm, warmB := run()
 	a, b := coldB.importer.textures[cold.texture], warmB.importer.textures[warm.texture]
 	baseA, okA := a.GroundJPEGBase()
 	baseB, okB := b.GroundJPEGBase()
-	if warm != cold || warmUsed != coldUsed || !okA || !okB || baseA != baseB || !reflect.DeepEqual(a, b) {
-		t.Fatal("replay登记与完整解码不同", warmUsed, coldUsed, okA, okB)
+	if warm != cold || !okA || !okB || baseA != baseB || !reflect.DeepEqual(a, b) {
+		t.Fatal("replay登记与完整解码不同", okA, okB)
 	}
 	if !reflect.DeepEqual(coldB.manifest.Objects, warmB.manifest.Objects) || !reflect.DeepEqual(coldB.manifest.TextureRequests, warmB.manifest.TextureRequests) {
 		t.Fatal("replay清单与完整解码不同")

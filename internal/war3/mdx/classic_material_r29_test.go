@@ -313,7 +313,7 @@ func TestR29ClassicMaterialDomainNullUVReferences(t *testing.T) {
 			t.Fatal(e)
 		}
 		q, e := QuoteRibbonCompile(source, opts, 1<<30)
-		if e != nil || ld.Info().RetainedBytes+gd.Info().RetainedBytes > q.TypedDefinitionsUpper {
+		if e != nil {
 			t.Fatal("真实typed报价没有覆盖两域owned大小", q, e)
 		}
 		state := r16New(t, r16Compile(t, source))

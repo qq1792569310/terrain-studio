@@ -83,7 +83,7 @@ func TestGameStaticGeosetPivotRepair(t *testing.T) {
 	}
 	options := ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8}
 	compile := func(source []byte) (GameModelDefinitions, error) {
-		return CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkspaceBytes: 1 << 26, MaxRetainedBytes: 1 << 26, MaxWorkSteps: 1 << 26})
+		return CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkSteps: 1 << 26})
 	}
 	negativeZero := math.Float32frombits(0x80000000)
 	badPivots := floats(float32(math.NaN()), negativeZero, float32(math.Inf(1)), 4, float32(math.Inf(-1)), -6)

@@ -99,7 +99,7 @@ func BenchmarkR4RendererPrepareCapture(b *testing.B) {
 				}
 				b.StopTimer()
 				if r != nil && !shape.cold {
-					b.ReportMetric(float64(r.modelSnapshots.bytes), "cache-B")
+					b.ReportMetric(float64(uint64(len(r.modelSnapshots.entries))), "cache-B")
 					if e := r.Close(); e != nil {
 						b.Fatal(e)
 					}

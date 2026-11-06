@@ -96,7 +96,7 @@ func TestR3ClassicDefinitionColdOwnershipAndAllLayers(t *testing.T) {
 	if vertices, indices := d.GeosetGeometryCounts(1); vertices != 4 || indices != 6 {
 		t.Fatal("第二项冻结GEOS计数不符", vertices, indices)
 	}
-	game, err := CompileGameModelNativeKRTX8(r3BinaryMesh(), ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8}, RibbonCompileBudget{MaxWorkspaceBytes: 1 << 26, MaxRetainedBytes: 1 << 26, MaxWorkSteps: 1 << 26})
+	game, err := CompileGameModelNativeKRTX8(r3BinaryMesh(), ClassicCompileOptions{Format: ClassicBinaryMDX, Target: ClassicKKWEEditorD3D8}, RibbonCompileBudget{MaxWorkSteps: 1 << 26})
 	if err != nil || game.Classic == nil || game.Classic.Info().GeosetCount != 1 {
 		t.Fatal("Game二进制夹具未建立经典几何", err)
 	}

@@ -62,7 +62,7 @@ func r30Asset(t testing.TB, body []byte, key byte, mesh, pre2, ribbon bool) Mode
 		}
 	}
 	if ribbon {
-		a.Ribbon, err = mdx.CompileRibbonGame(body, o, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: 1 << 26})
+		a.Ribbon, err = mdx.CompileRibbonGame(body, o, mdx.RibbonCompileBudget{MaxWorkSteps: 1 << 26})
 		if err != nil {
 			t.Fatal(err)
 		}

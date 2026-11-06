@@ -1,24 +1,17 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
-	"fmt"
 	"math"
 	"reflect"
-	"sort"
-	"strings"
 	"testing"
 	"time"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 	"terrainstudiokaijuv3/internal/war3/mdx"
-	"terrainstudiokaijuv3/internal/war3/slk"
-	"terrainstudiokaijuv3/internal/war3/w3e"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -43,103 +36,6 @@ func r32StandAsset(t *testing.T) render.ModelAsset {
 }
 
 // 原字节夹具走正式Prepare，槽冷叶由真实bank收据而非手造Prepared提供。
-func r32InstallColdCreditFixture(t *testing.T, owner *ProcessRuntime) {
-	t.Helper()
-	original, doc := r9AppPrepared(t, 0, false, func(files, _ map[string][]byte) {
-		terrain, err := w3e.Parse(files["war3map.w3e"])
-		if err != nil {
-			t.Fatal(err)
-		}
-		for n := 0; n < 289; n++ {
-			x, y := n%17, n/17
-			point := []byte{128, 31, 0, 32, 0, 7, 2}
-			if x >= 4 && x <= 12 && y >= 4 && y <= 12 {
-				point[4] = 0x40
-			}
-			copy(terrain.Points[n*7:], point)
-		}
-		files["war3map.w3e"] = terrain.Build()
-		flags := binary.LittleEndian.Uint32(files["war3map.w3i"][72:])
-		binary.LittleEndian.PutUint32(files["war3map.w3i"][72:], flags|1<<11|1<<12)
-		row := map[string]string{"height": "0", "cells": "2", "numtex": "1", "texrate": "1", "texoffset": "0", "lighting": "1", "alphamode": "0", "texfile": `water\frame`, "revx": "1", "revy": "0", "mmred": "1", "mmgreen": "2", "mmblue": "3", "mmalpha": "4", "shoreinfog": "1", "impassable": "0", "shoresvar": "1", "shoreocvar": "0", "shoreicvar": "1", "shoredir": "shore", "shoresfile": "bad", "shoreicfile": "good"}
-		for _, axis := range []string{"x", "y", "z"} {
-			row["min"+axis] = "0"
-			row["max"+axis] = "256"
-			row["rate"+axis] = "8"
-		}
-		for _, name := range []string{"smin", "smax", "dmin", "dmax"} {
-			for _, c := range []string{"r", "g", "b", "a"} {
-				row[name+"_"+c] = "128"
-			}
-		}
-		keys := make([]string, 0, len(row))
-		for key := range row {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		var table strings.Builder
-		table.WriteString("ID;PWXL;N;E\nC;X1;Y1;K\"waterID\"\nC;X1;Y2;K\"LSha\"\n")
-		// SYLK仅将内部双引号加倍，不采用Go字符串反斜线转义。
-		quote := func(value string) string { return `"` + strings.ReplaceAll(value, `"`, `""`) + `"` }
-		for n, key := range keys {
-			fmt.Fprintf(&table, "C;X%d;Y1;K%s\nC;X%d;Y2;K%s\n", n+2, quote(key), n+2, quote(row[key]))
-		}
-		table.WriteString("E\n")
-		files[`terrainart\water.slk`] = []byte(table.String())
-		files[`ui\miscdata.txt`] = append(files[`ui\miscdata.txt`], []byte("\n[Water]\nMinDepth=10\nMaxDepth=74\nDeepLevel=42\nWavesDepth=16\n")...)
-		files[`water\frame00.tga`] = bytes.Clone(files["pixel.tga"])
-		waterTable, parseErr := slk.Parse(files[`terrainart\water.slk`])
-		if parseErr != nil || waterTable.Get("LSha", "texfile") != `water\frame` {
-			t.Fatal("冷信用夹具的SYLK水贴图前缀不是单反斜线：", parseErr)
-		}
-		field, present := waterTable.Cell("LSha", "texfile")
-		if !present || field.Kind != slk.CellString || field.MalformedQuote || field.Token != `"water\frame"` || len(files[`water\frame00.tga`]) == 0 {
-			t.Fatal("冷信用夹具水贴图字符串或首帧成员前置不合法：", field)
-		}
-		files["native.tga"] = bytes.Clone(files["pixel.tga"])
-		files[`shore\bad\bad0.mdl`] = []byte("text")
-		binaryModel, err := mdx.CompileMDL([]byte(r32StandSource))
-		if err != nil {
-			t.Fatal(err)
-		}
-		files[`shore\good\good0.mdl`] = binaryModel.Binary
-	})
-	ctx := context.Background()
-	credit, err := owner.newModelColdCredit(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	profile, err := sceneimport.ResolveEditorProfile("")
-	if err != nil {
-		t.Fatal(err)
-	}
-	prepared, err := sceneimport.PrepareWithProfile(ctx, doc, original.GameDir, profile, nil, credit)
-	if err != nil || prepared == nil || prepared.Shore == nil || !prepared.Shore.Complete() || len(prepared.Shore.Families[0].Slots) != 1 || len(prepared.Shore.Families[2].Slots) != 1 || prepared.Shore.Families[0].Slots[0].Reject != sceneimport.ShoreRejectNativeBinary || prepared.Shore.Families[2].Slots[0].State != sceneimport.ShoreSlotReady {
-		t.Fatal("真实岸浪producer信用前置失败：", err)
-	}
-	if err = credit.keep(prepared); err != nil {
-		t.Fatal("真实冷收据接纳：", err)
-	}
-	rows := owner.sceneCold[credit]
-	slot := unsafe.SliceData(prepared.Shore.Families[0].Slots)
-	found := false
-	for _, entry := range rows {
-		if entry.identity == slot && entry.bytes == uint64(cap(prepared.Shore.Families[0].Slots))*uint64(unsafe.Sizeof(sceneimport.ShoreSlot{})) {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("真实槽冷叶没有进入sceneCold")
-	}
-	credit.release()
-	if len(owner.sceneCold) != 1 {
-		t.Fatal("安装返回过早释放scene冷叶")
-	}
-	credit.release()
-	if len(owner.sceneCold) != 0 {
-		t.Fatal("场景关闭后冷叶未释放")
-	}
-}
 
 func r32AppOwner(t *testing.T, seed uint32) (*ProcessRuntime, *kkwerand.Process) {
 	t.Helper()
@@ -421,6 +317,5 @@ func TestR32ShoreSlotsRandomLifecycleAndRecovery(t *testing.T) {
 		if _, err = o.installEffects(ctx, &changed, d, nil); err == nil || r8AppPeek(t, pRandom) != next || d.shore != p.Shore {
 			t.Fatal("异目录暖恢复未拒或污染当前：", err)
 		}
-		r32InstallColdCreditFixture(t, o)
 	})
 }

@@ -659,7 +659,7 @@ func (d *Document) specialCandidateCatalog(base *cliff.TopologyCatalog, snapshot
 		return nil, nil, ErrUnsupported
 	}
 	lim := d.terrainRuntime.limits
-	layer, e := special.CompileLayerState(special.LayerInput{Definition: after, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Point: func(q uint32) ([7]byte, error) { return snapshot.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps, MaxOwnedBytes: lim.MaxTraceBytes}})
+	layer, e := special.CompileLayerState(special.LayerInput{Definition: after, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), Point: func(q uint32) ([7]byte, error) { return snapshot.View.Project(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{MaxValidationPoints: lim.MaxWorkSteps}})
 	if e != nil {
 		return nil, nil, e
 	}
@@ -675,19 +675,19 @@ func (d *Document) specialCandidateCatalog(base *cliff.TopologyCatalog, snapshot
 	q := t.quote
 	if q.BeforeCatalogKey != d.terrainRuntime.catalog.Info().Key || q.CliffPaletteKey != cliff.CliffPaletteKey(ids) {
 		var e error
-		q, e = d.specialCatalogs.QuoteSpecialCatalog(SpecialCatalogQuoteInput{Before: d.terrainRuntime.catalog, CliffIDs: ids, MaxRuntimeCount: max(after.Info().RuntimeCount, t.quote.MaxRuntimeCount), MaxOwnedBytes: lim.MaxTraceBytes})
+		q, e = d.specialCatalogs.QuoteSpecialCatalog(SpecialCatalogQuoteInput{Before: d.terrainRuntime.catalog, CliffIDs: ids, MaxRuntimeCount: max(after.Info().RuntimeCount, t.quote.MaxRuntimeCount)})
 		if e != nil {
 			return nil, nil, e
 		}
 	}
 	if q.Key == (cliff.Key{}) || q.ResourceUniverseKey != base.Info().UniverseKey {
-		return nil, nil, ErrHistoryBudget
+		return nil, nil, ErrInvalidEdit
 	}
-	c, e := d.specialCatalogs.CompileSpecialCatalog(SpecialCatalogInput{Before: d.terrainRuntime.catalog, Base: base, After: after, Native: snapshot.View.Native, Stamp: snapshot.Stamp, GroundIDs: d.terrainRuntime.surface.GroundIDs(), CliffIDs: ids, Quote: q, Limits: cliff.Limits{MaxOwnedBytes: q.MetadataOwnedUpper, MaxExportBytes: lim.MaxExportBytes}})
+	c, e := d.specialCatalogs.CompileSpecialCatalog(SpecialCatalogInput{Before: d.terrainRuntime.catalog, Base: base, After: after, Native: snapshot.View.Native, Stamp: snapshot.Stamp, GroundIDs: d.terrainRuntime.surface.GroundIDs(), CliffIDs: ids, Quote: q, Limits: cliff.Limits{}})
 	if e != nil {
 		return nil, nil, e
 	}
-	if c == nil || c.Info().UniverseKey != base.Info().UniverseKey || c.MetadataBytes() > q.MetadataOwnedUpper || !base.PrefixCompatible(c) {
+	if c == nil || c.Info().UniverseKey != base.Info().UniverseKey || !base.PrefixCompatible(c) {
 		return nil, nil, ErrInvalidEdit
 	}
 	if len(t.planEvents) == 0 && len(t.events) == 0 {
@@ -825,7 +825,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if e = d.sealSpecialTransition(plan, t.before, t.after, t.events); e != nil {
 		return ChangeSet{}, e
 	}
-	if e = d.sealTerrainBudget(plan); e != nil {
+	if e = d.sealTerrainPlan(plan); e != nil {
 		return ChangeSet{}, e
 	}
 	path, e := d.planPathingWork(points, nil, nil, nil, nil, &work)

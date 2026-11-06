@@ -237,7 +237,7 @@ func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialS
 	if o.alias18 {
 		data = r6Alias18SourceBytes()
 	}
-	definition, err := mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	definition, err := mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if err != nil {
 		t.Fatal(err)
 	}

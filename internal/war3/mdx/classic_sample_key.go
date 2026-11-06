@@ -42,6 +42,11 @@ type classicSamplePlan struct {
 	known, cameraEye, cameraDirection bool
 }
 
+// StaticPose只认可无全局序列、无有效时间轨道且节点不依赖相机的冻结定义。
+func (d *ClassicDefinition) StaticPose() bool {
+	return d != nil && d.samplePlan.known && len(d.globals) == 0 && len(d.samplePlan.tracks) == 0 && !d.samplePlan.cameraEye && !d.samplePlan.cameraDirection && d.nodePose != nil && d.nodePose.staticBody
+}
+
 // PrepareSampleKey与Sample保持输入错误顺序；成功或失败均不构成Sample尝试，
 // 不触碰scratch或终结此前借用，也不证明后续节点、组或材质求值必定成功。
 func (d *ClassicDefinition) PrepareSampleKey(input ClassicSampleInput) (ClassicSampleKey, error) {

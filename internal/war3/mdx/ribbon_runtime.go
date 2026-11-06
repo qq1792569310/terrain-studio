@@ -65,7 +65,7 @@ func NewRibbonModel(d *RibbonDefinition, input RibbonModelCreateInput) (*RibbonM
 	if err != nil {
 		return nil, err
 	}
-	if err = ribCheckBudget(input.Budget, q.RuntimePeakUpper, q.FrozenPeakUpper, q.WorkStepsUpper, uint64(len(d.emitters)), q.PointCapacity); err != nil {
+	if err = ribCheckBudget(input.Budget, q.WorkStepsUpper, uint64(len(d.emitters)), q.PointCapacity); err != nil {
 		return nil, err
 	}
 	if input.Key.ModelInstanceID == 0 || input.Key.Generation == 0 || len(input.Key.DocID) > 128 {
@@ -96,7 +96,7 @@ func (s *RibbonModelState) CloneNative(key RibbonModelKey, cachedMS uint32, budg
 	if key.ModelInstanceID == 0 || key.Generation == 0 || len(key.DocID) > 128 {
 		return nil, riberr("clone身份无效")
 	}
-	if err = ribCheckBudget(budget, q.RuntimePeakUpper, q.FrozenPeakUpper, q.WorkStepsUpper, uint64(len(s.rings)), q.PointCapacity); err != nil {
+	if err = ribCheckBudget(budget, q.WorkStepsUpper, uint64(len(s.rings)), q.PointCapacity); err != nil {
 		return nil, err
 	}
 	v := *s
@@ -155,7 +155,7 @@ func (s *RibbonModelState) BeginUpdate(stamp RibbonFrameStamp, q RibbonUpdateQuo
 	if q != expected {
 		return nil, riberr("候选报价不符")
 	}
-	if err = ribCheckBudget(budget, q.RuntimePeakUpper, q.FrozenPeakUpper, q.WorkStepsUpper, uint64(len(s.rings)), s.Cost().PointCapacity); err != nil {
+	if err = ribCheckBudget(budget, q.WorkStepsUpper, uint64(len(s.rings)), s.Cost().PointCapacity); err != nil {
 		return nil, err
 	}
 	c := &RibbonModelCandidate{before: s, next: *s, quote: q}

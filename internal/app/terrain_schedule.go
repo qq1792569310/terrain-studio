@@ -172,11 +172,11 @@ func (c *Controller) freezeOwnerTerrainSchedule(r *render.Renderer) error {
 	if c.coalesceTerrainSchedule(request, scope, p.Scene.DocID, gen) {
 		return nil
 	}
-	quote, err := r.QuoteTerrainRecovery()
+	quote, err := r.TerrainIdentity()
 	if err != nil {
 		return err
 	}
-	if err = c.cacheTerrainOwnerQuote(r, quote); err != nil {
+	if err = c.validateTerrainOwnerIdentity(r, quote); err != nil {
 		return err
 	}
 	c.offerTerrainSchedule(request, p.Scene.DocID, gen)

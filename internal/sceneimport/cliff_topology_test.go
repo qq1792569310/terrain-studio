@@ -195,114 +195,35 @@ func TestR10SceneImportTopologyProbeAndSourceStagesStaySeparate(t *testing.T) {
 	}
 }
 
-func TestR10SceneImportTopologyOptionalBundlePreservesPreviewAndBudget(t *testing.T) {
+func TestTopologyOptionalBundlePreservesPreview(t *testing.T) {
 	p, i, b, _ := r10ColdFixture(t, func(files resourceMap, _ *Prepared) {
 		files[`terrainart\clifftypes.slk`] = r2SLK([]string{"cliffID", "texDir", "texFile"}, []string{"CLIF", "TerrainArt", "123"})
 	})
 	if p.TopologyReady() || p.Cliffs.State.TopologyCatalogKey() != (cliff.Key{}) {
 		t.Fatal("不完整未来域没有保原preview")
 	}
-	// 使用同一实际冷输入重做受限分叉；任何目录预检失败不能碰旧State/注册表。
 	preview := p.Cliffs.State
-	objects := len(b.objects)
-	textures := len(i.textures)
-	remaining := b.budget.remaining
+	objects, textures := len(b.objects), len(i.textures)
 	in, selection := r10InitialSelection(t, p)
-	b.budget.remaining = 1
 	i.prepareOptionalTopology(p, nil, b, in, selection, nil)
-	if p.TopologyReady() || p.Cliffs.State != preview || len(b.objects) != objects || len(i.textures) != textures || b.budget.remaining != 1 {
-		t.Fatal("分叉失败污染源/预算")
+	if p.TopologyReady() || p.Cliffs.State != preview || len(b.objects) != objects || len(i.textures) != textures {
+		t.Fatal("坏未来目录的失败分叉污染原预览")
 	}
-	b.budget.remaining = remaining
-	t.Run("私有目录逐项前置与正文共享", func(t *testing.T) {
-		need, err := topologyForkBytes(i, p, b)
-		if err != nil || need == 0 {
-			t.Fatal(need, err)
+	fi, fp, fb := forkTopology(i, p, b)
+	if fp.Cliffs == p.Cliffs || fb.preparation == b.preparation {
+		t.Fatal("分叉未私有")
+	}
+	for key, asset := range i.textures {
+		copyAsset := fi.textures[key]
+		if len(asset.Levels) > 0 && len(asset.Levels[0].Pixels) > 0 && &asset.Levels[0].Pixels[0] != &copyAsset.Levels[0].Pixels[0] {
+			t.Fatal("不可变像素被重复复制")
 		}
-		b.budget.remaining = need - 1
-		started := 0
-		b.budget.started = func(stage string) {
-			if stage == "topology-private-fork" {
-				started++
-			}
+		delete(fi.textures, key)
+		if _, ok := i.textures[key]; !ok {
+			t.Fatal("私有注册表改变原表")
 		}
-		_, _, _, err = forkTopology(i, p, b)
-		var capacity *CliffBudgetError
-		if !errors.As(err, &capacity) || capacity.Stage != "topology-private-fork" || started != 0 || p.Cliffs.State != preview || b.budget.remaining != need-1 {
-			t.Fatal("私有目录超额先复制或污染原包", err)
-		}
-		b.budget.remaining, b.budget.started = remaining, nil
-		fi, fp, fb, err := forkTopology(i, p, b)
-		if err != nil || fp.Cliffs == p.Cliffs || fb.budget == b.budget {
-			t.Fatal("分叉未私有", err)
-		}
-		for key, asset := range i.textures {
-			copyAsset := fi.textures[key]
-			if len(asset.Levels) > 0 && len(asset.Levels[0].Pixels) > 0 && &asset.Levels[0].Pixels[0] != &copyAsset.Levels[0].Pixels[0] {
-				t.Fatal("不可变像素被无声明重复制")
-			}
-			delete(fi.textures, key)
-			if _, ok := i.textures[key]; !ok {
-				t.Fatal("私有注册表改了原表")
-			}
-			break
-		}
-	})
-	t.Run("raw0表和pool构造前拒绝", func(t *testing.T) {
-		si, _, _ := r6CliffImporter(resourceMap{`terrainart\clifftypes.slk`: []byte("坏SLK正文")})
-		sb := &cliffBuilder{budget: newCliffBudget(0)}
-		started := 0
-		sb.budget.started = func(string) { started++ }
-		_, err := si.topologyCliffTable(sb, "topology-initial-table")
-		var capacity *CliffBudgetError
-		if !errors.As(err, &capacity) || capacity.Stage != "topology-initial-table" || started != 0 {
-			t.Fatal("raw0坏表先Parse而非预算前拒", err)
-		}
-		_, err = sb.topologyGroundPool(nil, []cliff.FourCC{{'L', 'd', 'r', 't'}})
-		if !errors.As(err, &capacity) || capacity.Stage != "topology-ground-pool" || started != 0 {
-			t.Fatal("pool在扣账前已创建或读row", err)
-		}
-	})
-	// R86f：5866728（R14）起CompileTopologyCatalog改用只读VisitLayerTextures，不再Export深拷贝GEOS；
-	// 该前检随之改为按模型/绑定目录报价的topology-texture-validation-workspace。原断言按旧Export阶段名与
-	// RetainedBytes写，自那时起即失败（产品无此阶段），属过时测试；改核现行阶段仍在调用前单独前检。
-	t.Run("目录Export临时正文单独前检", func(t *testing.T) {
-		full, importer, builder, _ := r10ColdFixture(t, func(files resourceMap, _ *Prepared) {
-			files[`doodads\terrain\cliffs\cliffsaaab0.mdx`] = r6TerrainModel()
-		})
-		if !full.TopologyReady() || len(full.Cliffs.Topology.Manifest.Resources.Models) != 1 {
-			t.Fatal("独立单源夹具未闭", full.Cliffs.TopologyPreparation)
-		}
-		resources := full.Cliffs.Topology.Manifest.Resources
-		want, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(resources.Models)), 256}, topologyMemoryPart{uint64(len(resources.Textures)), 128})
-		if err != nil || want == 0 {
-			t.Fatal("只读纹理校核工作区报价为零", want, err)
-		}
-		fi, fp, fb, err := forkTopology(importer, full, builder)
-		if err != nil {
-			t.Fatal(err)
-		}
-		in, selected := r10InitialSelection(t, full)
-		table, err := fi.table(`TerrainArt\Terrain.slk`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		exported := 0
-		fb.budget.started = func(stage string) {
-			if stage == "topology-catalog-metadata" {
-				fb.budget.remaining = want - 1
-			}
-			if stage == "topology-texture-validation-workspace" {
-				exported++
-			}
-		}
-		state, hash := full.Cliffs.State, full.Cliffs.CatalogHash
-		err = fi.compileTopology(fp, table, fb, in, selected)
-		var capacity *CliffBudgetError
-		if !errors.As(err, &capacity) || capacity.Stage != "topology-texture-validation-workspace" || capacity.Required != want || exported != 0 || full.Cliffs.State != state || full.Cliffs.CatalogHash != hash {
-			t.Fatal("额外Export预算不足仍调用或发布", err)
-		}
-	})
+		break
+	}
 	// 受信夹具故意令Rules不同于直接Terrain源；正常生产Rules也读取Terrain节。
 	files, q := r9ColdFiles(t, nil)
 	q.Terrain.CliffIDs = q.Terrain.CliffIDs[:1]

@@ -117,7 +117,7 @@ func TestR7BlightJointFailureAtomicityAndRetry(t *testing.T) {
 			raw := append([][7]byte(nil), r.scene.terrain.source.Points...)
 			oldWater := append([]WaterPhaseState(nil), r.scene.water.lastPhase...)
 			status := r.Status()
-			cacheBytes := r.modelSnapshots.bytes
+			cacheBytes := uint64(len(r.modelSnapshots.entries))
 			d := r6Delta(r, 3, 48)
 			if !late {
 				d = r6Delta(r, 4*9+4, 48)
@@ -136,7 +136,7 @@ func TestR7BlightJointFailureAtomicityAndRetry(t *testing.T) {
 			if !late && len(f.blightAllocated) != 1 || late && (len(f.blightAllocated) == 0 || f.cliffCalls == 0 || f.waterCalls == 0) {
 				t.Fatal("失败前缺真实私有域分配", len(f.blightAllocated), f.cliffCalls, f.waterCalls)
 			}
-			if r.modelFrame != oldFrame || r.scene.terrain.state != oldSurface || r.scene.blight.source.State != oldBlight || r.scene.revision != 1 || !reflect.DeepEqual(raw, r.scene.terrain.source.Points) || !reflect.DeepEqual(oldWater, r.scene.water.lastPhase) || r.Status().Stats != status.Stats || r.Status().BlightUpdate != status.BlightUpdate || r.Status().ReadySampleSerial != status.ReadySampleSerial || r.modelSnapshots.bytes != cacheBytes {
+			if r.modelFrame != oldFrame || r.scene.terrain.state != oldSurface || r.scene.blight.source.State != oldBlight || r.scene.revision != 1 || !reflect.DeepEqual(raw, r.scene.terrain.source.Points) || !reflect.DeepEqual(oldWater, r.scene.water.lastPhase) || r.Status().Stats != status.Stats || r.Status().BlightUpdate != status.BlightUpdate || r.Status().ReadySampleSerial != status.ReadySampleSerial || uint64(len(r.modelSnapshots.entries)) != cacheBytes {
 				t.Fatal("失败污染联合旧态/phase/cache/ready/stats")
 			}
 			for i, c := range r.scene.blight.chunks {

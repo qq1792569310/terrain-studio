@@ -12,7 +12,6 @@ import (
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/blp"
 	"terrainstudiokaijuv3/internal/war3/texture"
-	"unsafe"
 )
 
 func (i *importer) texture(name string, flags uint32) (render.AssetKey, error) {
@@ -79,22 +78,18 @@ func economicModelJPEG(name string, data []byte) bool {
 
 // 原BLP的连续有效mip逐层保留；缺失尾部合法，空洞/半声明/坏正文仍拒绝。
 // 原7BEA60按头宽高折半到1×1计逻辑级数，之后的表项从不读取，这里同样不解码不校验。
-func textureLevels(name string, data []byte, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
-	return textureLevelsWithJPEGValidation(name, data, false, stages...)
+func textureLevels(name string, data []byte, memos ...*rebuildMemo) ([]rendering.TextureMipRGBA, error) {
+	return textureLevelsWithJPEGValidation(name, data, false, memos...)
 }
 
 // 验证模式只由classicTexture的经济JPEG资格启用，其它入口仍完整物化像素。
-func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool, stages ...*modelPreparationStage) ([]rendering.TextureMipRGBA, error) {
-	if len(stages) > 1 {
-		return nil, errors.New("纹理解码只能有一个候选信用")
-	}
-	var stage *modelPreparationStage
-	if len(stages) == 1 {
-		stage = stages[0]
+func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool, memos ...*rebuildMemo) ([]rendering.TextureMipRGBA, error) {
+	if len(memos) > 1 {
+		return nil, errors.New("纹理解码只接受一个复用目录")
 	}
 	var memo *rebuildMemo
-	if stage != nil && stage.bank != nil {
-		memo = stage.bank.memo
+	if len(memos) == 1 {
+		memo = memos[0]
 	}
 	var sum [32]byte
 	summed := false
@@ -107,13 +102,7 @@ func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool
 				}
 				return w, h, nil
 			}
-			var w, h int
-			var err error
-			if stage == nil {
-				w, h, err = run()
-			} else {
-				w, h, err = stage.validateJPEGLevel(name, data, level, run)
-			}
+			w, h, err := run()
 			if err != nil {
 				return rendering.TextureMipRGBA{}, 0, err
 			}
@@ -132,26 +121,11 @@ func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool
 			}
 			return image, nil
 		}
-		quoteLevel := level
-		if !native {
-			quoteLevel = -1
-		}
-		var image *blp.Image
-		var err error
-		if stage == nil {
-			image, err = run()
-		} else {
-			image, err = stage.textureLevel(name, data, quoteLevel, run)
-		}
+		image, err := run()
 		if err != nil {
 			return rendering.TextureMipRGBA{}, 0, err
 		}
 		return rendering.TextureMipRGBA{Width: uint32(image.Width), Height: uint32(image.Height), Pixels: image.Pix}, uint64(len(image.Pix)), nil
-	}
-	if stage != nil {
-		if err := stage.add(16*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + 256); err != nil {
-			return nil, err
-		}
 	}
 	// 明确BLP1的原生首级已包含普通解码，无需重复解码。
 	nativeFirst := len(data) >= 4 && string(data[:4]) == "BLP1" && strings.EqualFold(path.Ext(name), ".blp")
@@ -160,13 +134,9 @@ func textureLevelsWithJPEGValidation(name string, data []byte, validateJPEG bool
 		return nil, err
 	}
 	if !nativeFirst && len(data) >= 4 && string(data[:4]) == "BLP1" {
-		previous := first
 		first, firstBytes, err = decode(0, true)
 		if err != nil {
 			return nil, err
-		}
-		if stage != nil {
-			stage.release(uint64(cap(previous.Pixels)))
 		}
 	}
 	levels := []rendering.TextureMipRGBA{first}

@@ -17,17 +17,9 @@ type textureSubstitution struct{ Feature, Detail string }
 // V3以1×1不透明白作明确替代（V3政策，待原生证）。用于未绑定、正文不可解、TEXS索引坏值与明确缺失；坏读I/O不走此处。
 func (i *importer) substituteTexture(flags uint32) (render.AssetKey, error) {
 	pixels := []byte{255, 255, 255, 255}
-	if i.modelStage != nil {
-		if err := i.modelStage.add(uint64(cap(pixels))); err != nil {
-			return render.AssetKey{}, err
-		}
-	}
 	levels := []rendering.TextureMipRGBA{{Width: 1, Height: 1, Pixels: pixels}}
 	key := classicTextureIdentity(levels, flags)
 	if old, exists := i.textures[key]; exists {
-		if i.modelStage != nil {
-			i.modelStage.release(uint64(cap(pixels)))
-		}
 		levels = old.Levels
 	}
 	i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0, Sampling: render.SamplingExistingModel, ModelSampler: true, NativeSamplerFlags: flags}

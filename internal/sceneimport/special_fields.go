@@ -88,18 +88,8 @@ func writeSpecialField(w cliffHashWriter, f SpecialFieldSource) {
 	w.fixed(f.DataPtr)
 }
 
-// 先计字符串及目录，再复制、hash；合法S数字仍是S，不套INI整数转换器。
-func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table, b *cliffBudget) (SpecialFieldSource, error) {
-	n, err := cliffAdd(512, uint64(len(f.RawToken)))
-	if err == nil {
-		n, err = cliffAdd(n, uint64(len(f.StringValue)))
-	}
-	if err != nil {
-		return f, err
-	}
-	if err = b.reserve("special-field-directory", f.Field, n); err != nil {
-		return f, err
-	}
+// 冻结字符串和来源身份；合法S数字仍是S，不套INI整数转换器。
+func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table) SpecialFieldSource {
 	f.RawToken, f.StringValue = strings.Clone(f.RawToken), strings.Clone(f.StringValue)
 	w := cliffHashWriter{sha256.New()}
 	w.text("v3/special-field/v1")
@@ -109,7 +99,7 @@ func (i *importer) finishSpecialField(f SpecialFieldSource, mods *obj.Table, b *
 		w.source(i.source("war3map.w3d"))
 	}
 	copy(f.Key[:], w.h.Sum(nil))
-	return f, nil
+	return f
 }
 
 func specialFieldFailure(f SpecialFieldSource, reason string) error {
@@ -117,7 +107,7 @@ func specialFieldFailure(f SpecialFieldSource, reason string) error {
 }
 
 // 只支持已审定的无继承单一直接typed修改；不经Find或递归Resolve吞重复。
-func (i *importer) specialField(table *slk.Table, mods *obj.Table, typeID [4]byte, field string, b *cliffBudget) (SpecialFieldSource, error) {
+func (i *importer) specialField(table *slk.Table, mods *obj.Table, typeID [4]byte, field string) (SpecialFieldSource, error) {
 	column, fieldID := specialFieldName(field)
 	f := SpecialFieldSource{TypeID: typeID, Field: column, FieldID: fieldID, Adapter: "v3/special-direct/v1", RowID: string(typeID[:]), Block: -1, EntryOrdinal: -1, ModOrdinal: -1, Resource: i.source(`Doodads\Doodads.slk`)}
 	if column == "" {
@@ -232,11 +222,11 @@ func (i *importer) specialField(table *slk.Table, mods *obj.Table, typeID [4]byt
 	if column != "numvar" && (strings.ContainsRune(f.StringValue, 0) || len(f.StringValue) > 259 || strings.HasPrefix(strings.ToUpper(f.StringValue), "WESTRING_")) {
 		return f, specialFieldFailure(f, "路径含NUL、超安全表述域或未挂载本地化")
 	}
-	return i.finishSpecialField(f, mods, b)
+	return i.finishSpecialField(f, mods), nil
 }
 
 // 保有效字段自身的来源；地图同值覆盖仍产生独立身份。
-func (i *importer) specialHeight(b *cliffBudget) (*special.HeightDefinition, SpecialHeightSource, error) {
+func (i *importer) specialHeight() (*special.HeightDefinition, SpecialHeightSource, error) {
 	f := SpecialHeightSource{Section: "Terrain", Field: "MaxHeight", State: "missing"}
 	base, err := i.profile(`UI\MiscData.txt`)
 	if err != nil {
@@ -274,9 +264,6 @@ func (i *importer) specialHeight(b *cliffBudget) (*special.HeightDefinition, Spe
 	}
 	v, err := iniFloat(ini{"terrain": {"maxheight": raw}}, "Terrain", "MaxHeight")
 	if err != nil {
-		return nil, f, err
-	}
-	if err = b.reserve("special-height-source", "MaxHeight", uint64(512+len(raw))); err != nil {
 		return nil, f, err
 	}
 	f.Raw = strings.Clone(f.Raw)

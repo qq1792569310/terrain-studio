@@ -369,7 +369,7 @@ func compositeStageInfo(p *TerrainPlan, n, step uint32, a compositeAuthorStage) 
 
 func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, before *terrainRuntime, native *water.NativePointView, children []*TerrainPlan, infos []TerrainCompositeStageInfo, program []compositeProgramStep, authored []compositeAuthorStage, draws uint64) (*TerrainPlan, error) {
 	first, last := children[0], children[len(children)-1]
-	p := &TerrainPlan{stages: children, nativeBefore: native, nativeAfter: last.nativeAfter, ground: first.ground, before: first.before, next: last.next, surface: last.surface, blight: last.blight, schedule: last.schedule, catalogBefore: first.catalogBefore, catalogAfter: last.catalogAfter, cliffPalette: first.cliffPalette, budgetBefore: first.budgetBefore, budgetAfter: last.budgetAfter}
+	p := &TerrainPlan{stages: children, nativeBefore: native, nativeAfter: last.nativeAfter, ground: first.ground, before: first.before, next: last.next, surface: last.surface, blight: last.blight, schedule: last.schedule, catalogBefore: first.catalogBefore, catalogAfter: last.catalogAfter, cliffPalette: first.cliffPalette}
 	p.info = last.info
 	p.info.Kind = TerrainPlanComposite
 	p.info.BaseRevision = meta.ExpectedRevision
@@ -478,8 +478,6 @@ func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, b
 		p.specialTransition.info.AuthorChanged = changed
 	}
 	mergeWaterStagePatches(p)
-	p.info.SurfaceCost.ExportBytes = p.surface.Next.SelectedExportBytes(p.surface.Touched)
-	p.info.BlightCost.ExportBytes = p.blight.Next.SelectedExportBytes(p.blight.ChangedChunks) + p.blight.Next.SelectedExportBytes(p.blight.RemovedChunks)
 	p.schedule.Before = first.schedule.Before
 	ci := TerrainCompositeInfo{Mode: TerrainCompositeForward, DocID: p.info.DocID, CommandID: p.info.CommandID, StrokeID: req.StrokeID, BaseRevision: p.info.BaseRevision, Revision: p.info.Revision, Sequence: req.Sequence, ProgramStepCount: uint32(len(program)), ActualStageCount: uint32(len(children)), ReplayProofCount: uint32(len(c.points)), BeforeOrder: p.info.BeforeOrder, AfterOrder: p.info.AfterOrder, BeforeNativeKey: native.Info().Key, AfterNativeKey: p.nativeAfter.Info().Key, BeforeSurfaceKey: p.info.BeforeSurfaceKey, AfterSurfaceKey: p.info.AfterSurfaceKey, BeforeBlightKey: p.info.BeforeBlightKey, AfterBlightKey: p.info.AfterBlightKey, BeforeCatalogKey: p.catalogBefore.Info().Key, AfterCatalogKey: p.catalogAfter.Info().Key, BeforePaletteKey: p.info.BeforePaletteKey, AfterPaletteKey: p.info.AfterPaletteKey, BeforeTileQueryKey: before.surface.NativeTileQueryInfo().StateKey, AfterTileQueryKey: p.surface.Next.NativeTileQueryInfo().StateKey, BeforeCreated: before.waterCreated, AfterCreated: infos[len(infos)-1].AfterCreated, EnsureCount: uint32(len(p.ensures))}
 	if before.water != nil {

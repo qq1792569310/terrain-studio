@@ -28,15 +28,12 @@ type ProcessRuntime struct {
 	hostIncrementMS          int32
 	weatherDelta             float32
 	weatherDeltaPresent      bool
-	ownerWorkspace           uint64
 	prototypes               map[render.LogicalSourceKey]effectPrototype
 	nextPrototype, nextModel uint64
 	stepSerial, poseSerial   uint64
 	lastNow                  time.Time
 	documents                map[string]*effectDocument
 	retained                 map[mdx.PRE2ModelKey]effectColdRecord
-	coldCredits              map[*modelColdCredit]bool
-	sceneCold                map[*modelColdCredit][]modelColdAllocation
 	closed                   atomic.Bool
 }
 
@@ -74,7 +71,7 @@ func newProcessRuntimeWithTicks(random *kkwerand.Process, ticks *ribbonTickSourc
 		}
 		return previous, nil
 	}
-	system, err := mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 65536, MaxParticles: 4194304, MaxRuntimeBytes: 128 << 20, MaxSnapshotBytes: 64 << 20}})
+	system, err := mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 65536, MaxParticles: 4194304}})
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +132,7 @@ func (r *ProcessRuntime) globalStep(ctx context.Context, now time.Time, frozen b
 		}
 		seconds := float32(float64(now.Sub(r.lastNow)) / float64(time.Second))
 		stamp.StepSerial = r.stepSerial + 1
-		candidate, err := r.beginEffects(stamp, 0, 0)
+		candidate, err := r.beginEffects(stamp)
 		if err != nil {
 			return err
 		}
@@ -164,7 +161,7 @@ func (r *ProcessRuntime) Close() error {
 		return nil
 	}
 	return r.run(context.Background(), func() error {
-		if len(r.documents) != 0 || len(r.coldCredits) != 0 || len(r.sceneCold) != 0 {
+		if len(r.documents) != 0 {
 			return errors.New("仍有Doc资源owner，不能结束进程FX系统")
 		}
 		r.system = nil

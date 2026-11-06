@@ -65,11 +65,10 @@ type BlightManifest struct {
 	Profile                       render.BlightProfile
 }
 type PreparedBlight struct {
-	CatalogHash           render.AssetKey
-	Definition            *blight.Definition
-	State                 *blight.State
-	Manifest              BlightManifest
-	CatalogIncrementBytes uint64
+	CatalogHash render.AssetKey
+	Definition  *blight.Definition
+	State       *blight.State
+	Manifest    BlightManifest
 }
 
 var errBlightSourceIdentity = errors.New("荒芜资源来源身份漂移或存在查询失败")
@@ -148,8 +147,7 @@ func (i *importer) recordBlightSource(name, origin string, raw []byte) (Resource
 }
 
 func blightHardFailure(e error) bool {
-	var budget *CliffBudgetError
-	return errors.As(e, &budget) || errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, errBlightSourceIdentity)
+	return errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, errBlightSourceIdentity)
 }
 
 // 配置整体先经原typed门；仅字段选择保原CSV字节，不改变共享INI接受集。
@@ -225,11 +223,8 @@ func blightFields(raw string) ([]string, error) {
 	return append(out, strings.Trim(strings.TrimSpace(raw[start:]), "\"")), nil
 }
 
-func (i *importer) loadBlight(request string, profile render.BlightProfile, budget *cliffBudget) (BlightManifest, []rendering.TextureMipRGBA, error) {
+func (i *importer) loadBlight(request string, profile render.BlightProfile, p *terrainPreparation) (BlightManifest, []rendering.TextureMipRGBA, error) {
 	m := BlightManifest{Requested: request, Profile: profile}
-	if e := budget.reserve("blight-request-directory", request, uint64(512+len(request)*4)); e != nil {
-		return m, nil, blightFailure("directory", m, ResourceSource{}, e)
-	}
 	base := strings.ReplaceAll(request, `\`, "/")
 	base = strings.TrimSuffix(base, path.Ext(base))
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
@@ -240,26 +235,16 @@ func (i *importer) loadBlight(request string, profile render.BlightProfile, budg
 			if errors.Is(e, ErrMissing) {
 				a.Stage = BlightMissing
 			}
-			if charge := blightAttemptReserve(budget, a); charge != nil {
-				return m, nil, blightFailure("attempt-directory", m, source, charge)
-			}
 			m.Attempts = append(m.Attempts, a)
 			if blightHardFailure(e) {
 				return m, nil, blightFailure("initial-read", m, source, e)
 			}
 			continue
 		}
-		before := budget.remaining
-		initial, e := i.blightInitial(candidate, raw, budget, profile.Ground)
+		initial, e := i.blightInitial(candidate, raw, p, profile.Ground)
 		if e != nil {
 			hard := blightHardFailure(e)
-			if !hard {
-				budget.refund(before - budget.remaining)
-			}
 			a.Stage, a.Message = BlightBadDecode, e.Error()
-			if charge := blightAttemptReserve(budget, a); charge != nil {
-				return m, nil, blightFailure("attempt-directory", m, source, charge)
-			}
 			m.Attempts = append(m.Attempts, a)
 			if hard {
 				return m, nil, blightFailure("initial-decode", m, source, e)
@@ -270,12 +255,8 @@ func (i *importer) loadBlight(request string, profile render.BlightProfile, budg
 		m.OriginalWidth, m.OriginalHeight = initial.originalWidth, initial.originalHeight
 		m.Extended = int32(m.OriginalWidth) > int32(m.OriginalHeight)
 		a.Stage = BlightConstructorSelected
-		if e = blightAttemptReserve(budget, a); e != nil {
-			m.Attempts = append(m.Attempts, a)
-			return m, nil, blightFailure("selected-directory", m, source, e)
-		}
 		m.Attempts = append(m.Attempts, a)
-		levels, sources, e := i.blightCompleteLevels(initial, raw, budget)
+		levels, sources, e := i.blightCompleteLevels(initial, raw, p)
 		if e != nil {
 			var level *blightLevelError
 			if errors.As(e, &level) {
@@ -290,25 +271,11 @@ func (i *importer) loadBlight(request string, profile render.BlightProfile, budg
 	m.Outcome = render.BlightNativeNullFallback
 	m.Selected = "stock:2/alpha1/argb:80ff0000"
 	m.Binding.NativeSamplerFlags = 0x80ff0001
-	if _, e := budget.rgba("blight-stock", m.Selected, 0, 8, 8); e != nil {
-		return m, nil, blightFailure("stock", m, ResourceSource{}, e)
-	}
-	budget.step("blight-stock")
+	p.step("blight-stock")
 	pixels := make([]byte, 256)
 	for n := 0; n < len(pixels); n += 4 {
 		copy(pixels[n:n+4], []byte{255, 0, 0, 128})
 	}
 	m.Mips = []CliffMipSource{{Kind: "native-stock", Path: m.Selected, Width: 8, Height: 8}}
 	return m, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, nil
-}
-func blightAttemptReserve(b *cliffBudget, a BlightTextureAttempt) error {
-	n := uint64(128)
-	for _, s := range []string{a.Candidate, a.Source.Path, a.Source.Source, a.Source.SHA256, a.Message} {
-		var e error
-		n, e = cliffAdd(n, uint64(len(s)))
-		if e != nil {
-			return fmt.Errorf("%w：%w", errBlightSourceIdentity, e)
-		}
-	}
-	return b.reserve("blight-attempt-directory", a.Candidate, n)
 }

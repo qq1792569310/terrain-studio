@@ -43,11 +43,11 @@ func TestR9SpecialFootprintSelectionAndFailureContext(t *testing.T) {
 			}
 			marker := errors.New("归档读失败")
 			i.doc = &r9ReadFailureMap{files: files, bad: map[bool]string{true: "p.tga"}[tc.badRead], cause: marker}
-			field, err := i.specialField(table, nil, r9Type, "pathTex", newCliffBudget(1<<20))
+			field, err := i.specialField(table, nil, r9Type, "pathTex")
 			if err != nil {
 				t.Fatal(err)
 			}
-			fp, source, _, err := i.specialImage(0, r9Type, field, newCliffBudget(1<<20))
+			fp, source, err := i.specialImage(0, r9Type, field, &terrainPreparation{})
 			if err != nil || fp.Kind != special.PathTexImage || source.Selected != `p.blp` || source.Resource.Source != "map" || len(source.Attempts) != 2 || source.Attempts[1].Stage != "selected" {
 				t.Fatal("构造分阶段未选下一suffix", source, err)
 			}
@@ -60,28 +60,28 @@ func TestR9SpecialFootprintSelectionAndFailureContext(t *testing.T) {
 	for _, shape := range [][3]int{{8, 8, 0}, {6, 10, 120}, {3, 3, 17}} {
 		i, table := r9FieldImporter(t, `"m"`, "1", `"p.blp"`)
 		i.doc = &r6CliffMap{files: resourceMap{"p.tga": r5WaterTGA(shape[0], shape[1], []byte{1, 2, 3, byte(shape[2])})}}
-		field, err := i.specialField(table, nil, r9Type, "pathTex", newCliffBudget(1<<20))
+		field, err := i.specialField(table, nil, r9Type, "pathTex")
 		if err != nil {
 			t.Fatal(err)
 		}
-		fp, src, _, err := i.specialImage(0, r9Type, field, newCliffBudget(1<<20))
+		fp, src, err := i.specialImage(0, r9Type, field, &terrainPreparation{})
 		if err != nil || fp.Width != uint32(shape[0]) || fp.Height != uint32(shape[1]) || fp.RGBA[3] != byte(shape[2]) || src.Width != fp.Width {
 			t.Fatal("alpha0/未知alpha/小图/非4倍被None或R2门替代", fp, err)
 		}
 	}
 	i, table := r9FieldImporter(t, `"m"`, "1", `"p.blp"`)
-	field, err := i.specialField(table, nil, r9Type, "pathTex", newCliffBudget(1<<20))
+	field, err := i.specialField(table, nil, r9Type, "pathTex")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, _, err = i.specialImage(2, r9Type, field, newCliffBudget(1<<20))
+	_, _, err = i.specialImage(2, r9Type, field, &terrainPreparation{})
 	var typed *SpecialResourceError
 	if !errors.As(err, &typed) || typed.Stage != "image-unavailable" || typed.RawOrdinal != 2 || !errors.Is(err, ErrMissing) || len(typed.Attempts) != 2 {
 		t.Fatal("所有失败误造None或丢上下文", err)
 	}
 	marker := errors.New("选中map坏读")
 	i.doc = &r9ReadFailureMap{files: resourceMap{"p.tga": []byte("存在")}, bad: "p.tga", cause: marker}
-	_, _, _, err = i.specialImage(2, r9Type, field, newCliffBudget(1<<20))
+	_, _, err = i.specialImage(2, r9Type, field, &terrainPreparation{})
 	if !errors.Is(err, marker) || !errors.As(err, &typed) || typed.Attempts[0].Source.Source != "map" {
 		t.Fatal("全失败丢原坏读因果链", err)
 	}
@@ -89,7 +89,7 @@ func TestR9SpecialFootprintSelectionAndFailureContext(t *testing.T) {
 	i.doc = original
 	i.game = game
 	game.presenceError = errors.New("真实存在查询失败")
-	_, _, _, err = i.specialImage(0, r9Type, field, newCliffBudget(1<<20))
+	_, _, err = i.specialImage(0, r9Type, field, &terrainPreparation{})
 	if !errors.Is(err, errSpecialSourceIdentity) {
 		t.Fatal("坏存在查询降格缺失", err)
 	}
@@ -149,33 +149,21 @@ func TestR9SpecialModelSourceAndReplacementClosure(t *testing.T) {
 	}
 }
 
-func TestR9SpecialResourceBudgetPrecedesDecodeAndPublication(t *testing.T) {
+func TestSpecialResourcesDecodeAndShareWithoutByteCredit(t *testing.T) {
 	i, table := r9FieldImporter(t, `"m"`, "1", `"p.blp"`)
 	i.doc = &r6CliffMap{files: resourceMap{"p.tga": r5WaterTGA(8, 8, []byte{1, 2, 3, 0})}}
-	field, err := i.specialField(table, nil, r9Type, "pathTex", newCliffBudget(1<<20))
+	field, err := i.specialField(table, nil, r9Type, "pathTex")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, limit := range []uint64{0, 600, 1024} {
-		b := newCliffBudget(limit)
-		started := false
-		b.started = func(string) { started = true }
-		_, _, _, err := i.specialImage(0, r9Type, field, b)
-		var capacity *CliffBudgetError
-		if !errors.As(err, &capacity) || started || len(i.textures) != 0 {
-			t.Fatal("预算拒绝晚于解码/登记", limit, started, err)
-		}
+	fp, _, err := i.specialImage(0, r9Type, field, &terrainPreparation{})
+	if err != nil || len(fp.RGBA) != 8*8*4 {
+		t.Fatal("合法footprint被拒", err)
 	}
-	files, p := r9ColdFiles(t, r9DefaultRaw())
+	files, p := r9ColdFiles(t, []doo.SpecialDoodad{{TypeID: r9Type, X: 8, Y: 8}, {TypeID: r9Type, X: 9, Y: 9}})
 	i, b, _, table := r9ColdSetup(t, files, p)
-	b.budget.remaining = 100
-	if err = i.prepareSpecial(p, r9Seed(p), table, nil, b, nil); err == nil || p.Special != nil || p.Scene.Cliffs != nil {
-		t.Fatal("目录不足仍发布Prepared", err)
-	}
-	files, p = r9ColdFiles(t, []doo.SpecialDoodad{{TypeID: r9Type, X: 8, Y: 8}, {TypeID: r9Type, X: 9, Y: 9}})
-	i, b, _, table = r9ColdSetup(t, files, p)
 	decodes := 0
-	b.budget.started = func(s string) {
+	b.preparation.started = func(s string) {
 		if s == "special-image-decode" {
 			decodes++
 		}
@@ -183,10 +171,7 @@ func TestR9SpecialResourceBudgetPrecedesDecodeAndPublication(t *testing.T) {
 	if err = i.prepareSpecial(p, r9Seed(p), table, nil, b, nil); err != nil {
 		t.Fatal(err)
 	}
-	if decodes != 1 || p.Special.Manifest.DefinitionBytes == 0 || p.Special.Manifest.DirectoryBytes == 0 || p.Special.Definition.Info().Cost.ImagePixels != 64 {
-		t.Fatal("共享图像重复解码/预算遗漏", decodes, p.Special.Manifest)
-	}
-	if b.budget.limit-b.budget.remaining < p.Special.Manifest.DefinitionBytes+p.Special.Manifest.DirectoryBytes {
-		t.Fatal("最终目录遗漏special唯一体")
+	if decodes != 1 || p.Special.Definition.Info().Cost.ImagePixels != 64 {
+		t.Fatal("共享图像重复解码或像素不符", decodes, p.Special.Manifest)
 	}
 }

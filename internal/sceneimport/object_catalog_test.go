@@ -118,9 +118,8 @@ func TestProfilePrepareResources(t *testing.T) {
 		previous.Blight.State, previous.Scene.Blight.State = runtime.Blight, runtime.Blight
 	}
 	before, state := *previous, doc.State()
-	credit := &r16Credit{}
 	id := [4]byte{'N', 'E', 'W', '1'}
-	next, err := PrepareProfile(ctx, doc, previous, id, 1, credit)
+	next, err := PrepareProfile(ctx, doc, previous, id, 1)
 	if err != nil || next == nil {
 		t.Fatal("合法目标未进入按需资源闭环", err)
 	}
@@ -164,24 +163,6 @@ func TestProfilePrepareResources(t *testing.T) {
 			t.Fatal("目标直接依赖未合并实际来源", name)
 		}
 	}
-	// model_budget.go的收据最后一叶是其自身数组；新信用不重复扣旧共享叶，新收据也不回链旧数组。
-	var shared uint64
-	for _, allocation := range previous.modelColdAllocations {
-		if allocation.identity != unsafe.SliceData(previous.modelColdAllocations) {
-			shared += allocation.bytes
-		}
-	}
-	if len(credit.events) == 0 || credit.events[len(credit.events)-1].RetainedBytes != next.ModelPreparationCost.RetainedBytes-shared {
-		t.Fatal("新信用重复计入旧常驻资源")
-	}
-	if err = next.VisitModelColdAllocations(func(identity any, _ uint64) error {
-		if identity == unsafe.SliceData(previous.modelColdAllocations) {
-			return errors.New("新收据保留了旧收据数组")
-		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
 	intent := editdoc.PlacementIntent{AfterPresent: true, After: editdoc.Placement{TypeID: id, Variation: 1, Life: 100}}
 	if holder.Placement(intent) == nil || holder.ReplaceProfiles(previous.Manifest, next.Manifest) != nil || holder.Placement(intent) != nil || holder.ReplaceProfiles(previous.Manifest, next.Manifest) == nil {
 		t.Fatal("对象清单没有以当前身份交换或重复CAS被接纳")
@@ -201,9 +182,6 @@ func TestProfilePrepareResources(t *testing.T) {
 		if candidate, err := PrepareProfile(ctx, doc, next, request.id, request.variation); err == nil || candidate != nil || len(next.Profiles) != 1 || doc.State() != state {
 			t.Fatal("坏类型、变体或资源发布了半套候选", request, err)
 		}
-	}
-	if candidate, err := PrepareProfile(ctx, doc, previous, id, 1, &r16Credit{limit: 1}); err == nil || candidate != nil || !reflect.DeepEqual(*previous, before) {
-		t.Fatal("信用拒绝改变旧目录", err)
 	}
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()

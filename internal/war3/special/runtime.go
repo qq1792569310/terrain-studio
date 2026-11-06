@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
-	"unsafe"
 )
 
 const catalogBudget uint64 = 256 << 20
@@ -45,9 +44,6 @@ type inputPlan struct {
 func preflight(in Input) (inputPlan, error) {
 	var p inputPlan
 	id, lim := in.Identity, in.Limits
-	if lim.MaxRecords == 0 || lim.MaxImagePixels == 0 || lim.MaxValidationPoints == 0 || lim.MaxOwnedBytes == 0 || lim.MaxOwnedBytes > catalogBudget {
-		return p, fail(InvalidInput, "limits", 0, "必须给出目录联合上限内的全部正预算")
-	}
 	if id.DocumentID == "" || len(id.DocumentID) > 128 || id.W3ESHA == (Key{}) || id.DOOTailSHA == (Key{}) || id.Width < 2 || id.Height < 2 || id.Width > math.MaxInt32 || id.Height > math.MaxInt32 || in.CapturedRevision == 0 || in.Height == nil || in.Height.ground == nil {
 		return p, fail(InvalidInput, "input", 0, "文档、原源、尺寸、版本或真实Height规则无效")
 	}
@@ -58,25 +54,9 @@ func preflight(in Input) (inputPlan, error) {
 	if points > math.MaxUint32 || !in.validationOnly && in.Native == nil && points != uint64(len(in.Points)) || in.Native != nil && (in.Native.Info().Width != id.Width || in.Native.Info().Height != id.Height || in.Native.Info().SourceSHA != [32]byte(id.W3ESHA)) || len(in.Records) != len(in.Footprints) || uint64(len(in.Records)) > math.MaxUint32 {
 		return p, fail(InvalidInput, "input", 0, "点正文或完整原记录/footprint数量不符")
 	}
-	if uint64(len(in.Records)) > lim.MaxRecords {
-		return p, fail(CapacityExceeded, "preflight", 0, "原记录数量超预算")
-	}
-	metaPer := uint64(unsafe.Sizeof(RawInfo{})) + uint64(unsafe.Sizeof(RuntimeInfo{})) + uint64(unsafe.Sizeof(imagePage{})) + 4 + 4 + uint64(unsafe.Sizeof(Range{})) + 64
-	meta, err := multiply(uint64(len(in.Records)), metaPer)
-	if err != nil {
-		return p, err
-	}
-	p.ownedUpper, err = add(meta, uint64(unsafe.Sizeof(Definition{}))+uint64(unsafe.Sizeof(HeightDefinition{}))+uint64(unsafe.Sizeof(*in.Height.ground))+uint64(len(id.DocumentID)))
-	if err != nil {
-		return p, err
-	}
-	if p.ownedUpper > lim.MaxOwnedBytes {
-		return p, fail(CapacityExceeded, "preflight", 0, "记录与暂存元数据预算不足")
-	}
 	p.ranges = make([]Range, len(in.Records))
 	p.rawImages = make([]uint32, len(in.Records))
 	unique := make(map[imageIdentity]uint32)
-	var cells uint64
 	for i, f := range in.Footprints {
 		if f.FieldSourceKey == (Key{}) {
 			return p, fail(MissingResource, "footprint", uint32(i), "缺真实pathTex字段来源")
@@ -109,13 +89,6 @@ func preflight(in Input) (inputPlan, error) {
 			if err != nil {
 				return p, err
 			}
-			p.ownedUpper, err = add(p.ownedUpper, body)
-			if err != nil {
-				return p, err
-			}
-			if p.pixels > lim.MaxImagePixels || p.ownedUpper > lim.MaxOwnedBytes {
-				return p, fail(CapacityExceeded, "preflight", uint32(i), "唯一图像或目录预算不足")
-			}
 			at = uint32(len(p.images))
 			unique[key] = at
 			p.images = append(p.images, imagePage{key, f.RGBA})
@@ -137,38 +110,9 @@ func preflight(in Input) (inputPlan, error) {
 		if err != nil {
 			return p, err
 		}
-		if r.X1 >= r.X0 && r.Y1 >= r.Y0 {
-			area, err := multiply(uint64(int64(r.X1)-int64(r.X0)+1), uint64(int64(r.Y1)-int64(r.Y0)+1))
-			if err != nil {
-				return p, err
-			}
-			cells, err = add(cells, area)
-			if err != nil {
-				return p, err
-			}
-		}
-		if p.work > lim.MaxValidationPoints || p.work > math.MaxUint32 {
+		if lim.MaxValidationPoints != 0 && p.work > lim.MaxValidationPoints || p.work > math.MaxUint32 {
 			return p, fail(CapacityExceeded, "preflight", uint32(i), "准入访问/诊断最大数量超预算")
 		}
-	}
-	diag, err := multiply(p.work, uint64(unsafe.Sizeof(Diagnostic{})))
-	if err != nil {
-		return p, err
-	}
-	cover, err := multiply(cells, coverageEntryBytes)
-	if err != nil {
-		return p, err
-	}
-	p.ownedUpper, err = add(p.ownedUpper, diag)
-	if err != nil {
-		return p, err
-	}
-	p.ownedUpper, err = add(p.ownedUpper, cover)
-	if err != nil {
-		return p, err
-	}
-	if p.ownedUpper > lim.MaxOwnedBytes {
-		return p, fail(CapacityExceeded, "preflight", 0, "覆盖及最大诊断页预留超过目录预算")
 	}
 	// 同一个实际图像源不得用不一致解码正文冒共享；比较在完整预检后执行。
 	for i, f := range in.Footprints {
@@ -268,14 +212,7 @@ func compile(in Input, own bool) (*Definition, error) {
 	}
 	d.info.RuntimeCount, d.info.DiagnosticCount = uint32(len(d.runtime)), uint32(len(d.diagnostics))
 	d.nextHandle = uint32(len(in.Records))
-	owned := uint64(unsafe.Sizeof(Definition{})) + uint64(unsafe.Sizeof(HeightDefinition{})) + uint64(unsafe.Sizeof(*in.Height.ground)) + uint64(len(in.Identity.DocumentID)) + uint64(len(d.raw))*uint64(unsafe.Sizeof(RawInfo{})) + uint64(len(d.runtime))*uint64(unsafe.Sizeof(RuntimeInfo{})) + uint64(len(d.handles))*uint64(unsafe.Sizeof(Handle{})) + uint64(len(d.diagnostics))*uint64(unsafe.Sizeof(Diagnostic{})) + uint64(len(d.runtimeImage))*4 + uint64(len(d.types))*4 + uint64(len(d.images))*uint64(unsafe.Sizeof(imagePage{})) + uint64(len(d.coverage))*coverageEntryBytes
-	for _, image := range d.images {
-		owned += uint64(len(image.rgba))
-	}
-	d.info.Cost = Cost{owned, p.pixels, visited}
-	if owned > in.Limits.MaxOwnedBytes {
-		return nil, fail(CapacityExceeded, "compile", 0, "实际目录预算不足")
-	}
+	d.info.Cost = Cost{ImagePixels: p.pixels, ValidationPoints: visited}
 	d.seal()
 	if own {
 		for i := range d.images {

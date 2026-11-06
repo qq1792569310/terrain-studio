@@ -24,7 +24,7 @@ func r47ColorCompile(t testing.TB, source []byte) *RibbonDefinition {
 	if err != nil {
 		t.Fatal("合法源未到编译", err)
 	}
-	d, err := CompileRibbonGame(source, options, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+	d, err := CompileRibbonGame(source, options, RibbonCompileBudget{q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法KRCO未到实际定义", err)
 	}

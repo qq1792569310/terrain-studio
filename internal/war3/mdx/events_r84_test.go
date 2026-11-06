@@ -33,13 +33,13 @@ func TestR84EventNameDispatch(t *testing.T) {
 }
 
 func TestR84EventDefinitionCompilePositionAndRoots(t *testing.T) {
-	d, q := r77CompileAttachments(t, []byte(r84EventSource), ClassicTextMDL)
+	d, _ := r77CompileAttachments(t, []byte(r84EventSource), ClassicTextMDL)
 	if d.Events == nil || d.Events.NodePoseDefinition() != d.NodePose {
 		t.Fatal("EVTS未编或未借共同根")
 	}
 	info := d.Events.Info()
-	if info.CompilerABI != EventCompilerABI || info.EventCount != 5 || info.VisualCount != 3 || info.SoundCount != 1 || info.UnsupportedCount != 1 || info.GlobalCount != 1 || info.KeyCount != 8 || info.RetainedBytes == 0 || info.RetainedBytes > q.RetainedUpper {
-		t.Fatal("事件metadata或报价不符", info, q.RetainedUpper)
+	if info.CompilerABI != EventCompilerABI || info.EventCount != 5 || info.VisualCount != 3 || info.SoundCount != 1 || info.UnsupportedCount != 1 || info.GlobalCount != 1 || info.KeyCount != 8 || info.RetainedBytes == 0 {
+		t.Fatal("模型来源、数值或目录不符")
 	}
 	events := d.Events.Events()
 	if events[0].Kind != EventSplat || events[0].ID != "BLD1" || len(events[0].Frames) != 3 || events[3].GlobalSequence != 0 || events[1].Kind != EventSound {

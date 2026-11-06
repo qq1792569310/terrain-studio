@@ -1,9 +1,7 @@
 package cliff
 
 import (
-	"errors"
 	"reflect"
-	"runtime"
 	"testing"
 	"unsafe"
 
@@ -12,190 +10,6 @@ import (
 
 func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 	t.Run("整页复制与逐项读取参考一致", r86yPageApplyReference)
-	t.Run("合法作者两次封存回调及拒绝原子性", func(t *testing.T) {
-		state, snap, cat := r10TopologyFixture(t, 17, 17, 14, false, 1, true)
-		cold, e := ColdSchedule(state, rlimits())
-		if e != nil {
-			t.Fatal(e)
-		}
-		author := TopologyInput{UpdateInput: rupdate(t, cold, snap, []PointID{0}, 8), Catalog: cat, Layers: cold.LayerState(), Work: TopologyWork{TraceKey: Key{0x76, 10}}}
-		before := cold.Info()
-		raw, rawSchedule, e := PrepareAuthor(cold, author, 1)
-		if e != nil || raw == nil || rawSchedule.Next != raw.After() || cold.Info() != before {
-			t.Fatal("合法raw作者前置或旧根不符", e)
-		}
-		denied := errors.New("拒绝本次作者目录")
-		for _, rejectFirst := range []bool{true, false} {
-			if p, sp, e := PrepareAuthorWithWorkspace(cold, author, 1, func(_, workspace uint64) error {
-				if rejectFirst || workspace != 0 {
-					return denied
-				}
-				return nil
-			}); !errors.Is(e, denied) || p != nil || sp.Next != nil || cold.Info() != before {
-				t.Fatal("作者预扣/目录拒绝未保原子", e)
-			}
-		}
-		var quotes int
-		p, sp, e := PrepareAuthorWithWorkspace(cold, author, 1, func(addedUpper, workspace uint64) error {
-			if workspace != 0 {
-				quotes++
-			}
-			if !scheduleScratchFits(24<<20, addedUpper, workspace) {
-				return denied
-			}
-			return nil
-		})
-		if e != nil || quotes != 2 || p == nil || sp.Next != p.After() || sp.Next.Cost().OwnedBytes == ^uint64(0) || sp.After != rawSchedule.After || p.After().Info().Key != raw.After().Info().Key || cold.Info() != before {
-			t.Fatal("已付作者未闭两次封存或改变raw作者结果", e, quotes)
-		}
-		bad := author
-		bad.Work.PrimaryDisplayChunks = []ChunkID{ChunkID(cold.Layout().Info().ChunkWidth * cold.Layout().Info().ChunkHeight)}
-		if _, e := PrepareTopologyWithWorkspace(cold, bad, func(uint64, uint64) error { t.Fatal("坏块在资格检查前报价"); return nil }); e == nil {
-			t.Fatal("paid拓扑未保块资格门")
-		}
-	})
-	t.Run("单根freeze先付票据再付真实目录且拒绝不改缓存", func(t *testing.T) {
-		// 只测chunkMemory对真实base lane分配的冻结，不借地图规模或模型语义造上界。
-		const count = 123000
-		l, _ := rsnapshot(t, 9, 9, Vec2{})
-		c := &chunkState{slots: []slotState{{base: make([][]Vec3, count+1)}}}
-		for i := 0; i < count; i++ {
-			c.slots[0].base[i] = []Vec3{{float32(i), 0, 0}}
-		}
-		c.slots[0].base[count] = c.slots[0].base[0]
-		s := &State{layout: l, chunks: pageSet[*chunkState](nil, 0, c, chunkBytes)}
-		s.freezeMemory()
-		quote := memoryUnionWorkspace([]*State{s}, nil)
-		if quote <= OwnedUnionWorkspaceBytes || quote > 24<<20 || s.Cost().OwnedBytes != ^uint64(0) {
-			t.Fatal("单根夹具没有命中默认freeze哨兵", quote, s.Cost().OwnedBytes)
-		}
-		old := s.memory
-		denied := errors.New("本子例拒绝未付单根目录")
-		var calls []uint64
-		check := func(limit uint64) func(uint64) error {
-			return func(workspace uint64) error {
-				calls = append(calls, workspace)
-				if workspace > limit {
-					return denied
-				}
-				return nil
-			}
-		}
-		if e := s.freezeMemoryWithWorkspace(check(quote - 1)); !errors.Is(e, denied) || s.memory != old || s.Cost().OwnedBytes != ^uint64(0) || !reflect.DeepEqual(calls, []uint64{0, quote}) {
-			t.Fatal("少付未拒绝、先make或改写原缓存", e, calls)
-		}
-		calls = nil
-		if e := s.freezeMemoryWithWorkspace(func(workspace uint64) error { calls = append(calls, workspace); return denied }); !errors.Is(e, denied) || s.memory != old || !reflect.DeepEqual(calls, []uint64{0}) {
-			t.Fatal("票据分配前拒绝未保持原缓存", e, calls)
-		}
-		calls = nil
-		if e := s.freezeMemoryWithWorkspace(check(quote)); e != nil || s.Cost().OwnedBytes == ^uint64(0) || s.Cost().OwnedBytes == quote || !reflect.DeepEqual(calls, []uint64{0, quote}) {
-			t.Fatal("足付没有测量并缓存真实owned", e, s.Cost().OwnedBytes, calls)
-		}
-		if got := NewOwnedBytesWithWorkspace(nil, s, quote); got != s.Cost().OwnedBytes {
-			t.Fatal("单根缓存与真实alias并集不符", got, s.Cost().OwnedBytes)
-		}
-		checkpoint := s.Clone()
-		s.freezeMemory()
-		if s.Cost().OwnedBytes != ^uint64(0) || checkpoint.Cost().OwnedBytes == ^uint64(0) {
-			t.Fatal("瞬时grant泄漏到默认freeze或改写旧根")
-		}
-		runtime.KeepAlive(c)
-	})
-	t.Run("已付并集工作区不改变默认八MiB及alias边界", func(t *testing.T) {
-		// 只构造state.go的冻结分配票据；正文均为真实分配，不冒地图或模型夹具。
-		const count, shared = 62000, 128
-		beforeBody, afterBody := make([]*[8]byte, count), make([]*[8]byte, count)
-		for i := range beforeBody {
-			beforeBody[i] = new([8]byte)
-			if i < shared {
-				afterBody[i] = beforeBody[i]
-			} else {
-				afterBody[i] = new([8]byte)
-			}
-		}
-		freeze := func(body []*[8]byte) *State {
-			r := &memoryReceipt{allocations: make([]memoryAllocation, 0, len(body)+4)}
-			m := &stateMemory{receipt: r}
-			r.add(allocationOf(m))
-			for _, p := range body {
-				r.add(allocationOf(p))
-			}
-			r.finish()
-			return &State{memory: m}
-		}
-		before, after := freeze(beforeBody), freeze(afterBody)
-		for _, state := range []*State{before, after} {
-			if NewOwnedWorkspaceBytes(nil, state) > OwnedUnionWorkspaceBytes || NewOwnedBytes(nil, state) == ^uint64(0) {
-				t.Fatal("夹具单根不应越默认工作区")
-			}
-		}
-		workspace := NewOwnedWorkspaceBytes(before, after)
-		if workspace <= OwnedUnionWorkspaceBytes || workspace > 24<<20 || NewOwnedBytes(before, after) != ^uint64(0) {
-			t.Fatal("未付并集没有保留八MiB门", workspace)
-		}
-		if _, err := OwnedUnionBytes([]*State{before, after}); err == nil {
-			t.Fatal("默认held入口误取得额外工作区")
-		}
-		want := uint64(unsafe.Sizeof(*after))
-		for _, a := range after.memory.receipt.allocations {
-			want += a.bytes
-		}
-		want -= shared * uint64(unsafe.Sizeof([8]byte{}))
-		if got := NewOwnedBytesWithWorkspace(before, after, workspace); got != want {
-			t.Fatal("已付并集遗漏正文或alias重复收费", got, want)
-		}
-		held := []*State{before, after}
-		heldWorkspace, e := OwnedUnionWorkspace(held)
-		if e != nil || heldWorkspace != workspace || heldWorkspace <= OwnedUnionWorkspaceBytes {
-			t.Fatal("held真实报价未覆盖八MiB外的目录", e, heldWorkspace, workspace)
-		}
-		wantHeld := want + uint64(unsafe.Sizeof(*before))
-		for _, a := range before.memory.receipt.allocations {
-			wantHeld += a.bytes
-		}
-		if got, e := OwnedUnionBytesWithWorkspace(held, heldWorkspace); e != nil || got != wantHeld {
-			t.Fatal("held足付未按真实alias计量", e, got, wantHeld)
-		}
-		for _, grant := range []uint64{0, heldWorkspace - 1} {
-			if got, e := OwnedUnionBytesWithWorkspace(held, grant); e == nil || got != 0 {
-				t.Fatal("held少付仍分配并接纳正文", grant, got, e)
-			}
-		}
-		var boundary [33]*State
-		for i := range boundary {
-			boundary[i] = held[i%len(held)]
-		}
-		quote32, e := OwnedUnionWorkspace(boundary[:32])
-		if e != nil || quote32 != heldWorkspace+30*64 {
-			t.Fatal("32根报价丢失真实State出现次数", quote32, e)
-		}
-		if got, e := OwnedUnionBytesWithWorkspace(boundary[:32], quote32); e != nil || got != wantHeld {
-			t.Fatal("32根把共享正文按引用数收费", got, e)
-		}
-		if _, e := OwnedUnionWorkspace(boundary[:]); e == nil {
-			t.Fatal("报价放宽32根边界")
-		}
-		if _, e := OwnedUnionBytesWithWorkspace(boundary[:], ^uint64(0)); e == nil {
-			t.Fatal("已付量测放宽32根边界")
-		}
-		for _, invalid := range [][]*State{{nil}, {{}}} {
-			if _, e := OwnedUnionWorkspace(invalid); e == nil {
-				t.Fatal("报价接受未冻结票据")
-			}
-			if _, e := OwnedUnionBytesWithWorkspace(invalid, ^uint64(0)); e == nil {
-				t.Fatal("已付量测接受未冻结票据")
-			}
-		}
-		if NewOwnedBytesWithWorkspace(before, after, workspace-1) != ^uint64(0) || NewOwnedBytesWithWorkspace(before, after, 0) != ^uint64(0) {
-			t.Fatal("少付或小于固定目录的信用未拒绝")
-		}
-		if NewOwnedWorkspaceBytes(before, nil) != 0 || NewOwnedBytesWithWorkspace(before, nil, 0) != 0 {
-			t.Fatal("空后继错误制造并集分配")
-		}
-		runtime.KeepAlive(beforeBody)
-		runtime.KeepAlive(afterBody)
-	})
 	p := KKWEEditorPreviewProfile()
 	p.ColdSeam = false
 	state, s := rcliff(t, 65, 65, Vec2{}, p, []Vec3{{-64, 64, 0}}, []Vec3{{0, 1, 0}}, 1)
@@ -249,8 +63,8 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 	}
 	bad = rupdate(t, state, s, []PointID{10}, 4)
 	bad.Limits.MaxOwnedBytes = 1
-	if out, e := HeightUpdate(state, bad); e == nil || out.Next != nil {
-		t.Fatal("预算失败不原子", e)
+	if out, e := HeightUpdate(state, bad); e != nil || out.Next == nil || state.Info() != beforeInfo {
+		t.Fatal("旧额度阻止合法COW或污染前驱", e)
 	}
 	if _, e = state.ExportChunks([]ChunkID{0, 0}); e == nil {
 		t.Fatal("重复导出未拒")

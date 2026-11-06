@@ -86,7 +86,7 @@ func tsfixture(normal bool, nan bool) []byte {
 	return append(b, tstop("GEOS", g)...)
 }
 func tsopts(format ClassicFormat) TerrainSourceOptions {
-	return TerrainSourceOptions{format, TerrainSourceLimits{1 << 20, 32 << 20}}
+	return TerrainSourceOptions{format, TerrainSourceLimits{1 << 20}}
 }
 
 func TestR6TerrainSourceKeepsRawGeosetsAndLayers(t *testing.T) {
@@ -183,20 +183,15 @@ Groups 1 1 { Matrices { 0 }, } MaterialID 0, }`)
 	o := tsopts(ClassicBinaryMDX)
 	o.Limits.MaxSourceBytes = uint64(len(b) - 1)
 	if _, e = CompileTerrainSource(b, o); e == nil {
-		t.Fatal("源预算未预检")
+		t.Fatal("源解析长度未校验")
 	}
 	o = tsopts(ClassicBinaryMDX)
-	o.Limits.MaxRetainedBytes = uint64(len(b))*16 + 4095
-	if _, e = CompileTerrainSource(b, o); e == nil {
-		t.Fatal("复制预留边界未预检")
-	}
-	o.Limits.MaxRetainedBytes++
 	if _, e = CompileTerrainSource(b, o); e != nil {
 		t.Fatal(e)
 	}
 	o = tsopts(ClassicTextMDL)
-	o.Limits.MaxRetainedBytes = 4096
-	if _, e = CompileTerrainSource(text, o); e == nil {
-		t.Fatal("MDL词法上界未在bridge前拒绝")
+	if _, e = CompileTerrainSource(text, o); e != nil {
+		t.Fatal(e)
 	}
+
 }

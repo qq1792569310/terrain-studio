@@ -8,7 +8,6 @@ import (
 	"maps"
 	"path"
 	"strings"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -129,16 +128,7 @@ func (f ShoreFamily) Complete() bool {
 
 // 预冷候选只分享不可变已完成资源；失败不把半份未来资源装进当前场景。
 func (i *importer) resourceFork() (*importer, error) {
-	bank := i.modelBank()
-	before := bank.cost
-	free, err := i.forkModelCredit()
-	if err != nil {
-		return nil, err
-	}
 	n := *i
-	n.modelForkCost, n.modelForkFree = before, free
-	n.modelForkBilled = cloneMap(bank.billed)
-	n.modelForkDirectories = cloneMap(bank.directories)
 	n.textures = cloneMap(i.textures)
 	n.models = cloneMap(i.models)
 	n.modelOrder = append([]modelIdentity(nil), i.modelOrder...)
@@ -159,28 +149,11 @@ func cloneMap[M ~map[K]V, K comparable, V any](m M) M {
 }
 
 func (i *importer) acceptResourceFork(n *importer) {
-	if n.modelForkFree != nil {
-		n.modelForkFree()
-		n.modelForkFree = nil
-	}
-	n.modelForkBilled, n.modelForkDirectories = nil, nil
 	i.textures, i.models, i.modelOrder = n.textures, n.models, n.modelOrder
 	i.modelCache, i.textureCache, i.sources, i.modelConsumer = n.modelCache, n.textureCache, n.sources, n.modelConsumer
 	i.classicTextureCache = n.classicTextureCache
 	// 事件表与贴图解码只读共享：接纳后留给后续顶层请求，命中时补登原来源。
 	i.events = n.events
-}
-
-// 未接纳的候选连同实际信用一起退回，绝不向原池泄漏半份资源。
-func (i *importer) discardResourceFork() {
-	if i.modelForkFree == nil {
-		return
-	}
-	i.modelForkFree = nil
-	i.modelBank().restore(i.modelForkCost)
-	i.modelBank().billed = i.modelForkBilled
-	i.modelBank().directories = i.modelForkDirectories
-	i.modelForkBilled, i.modelForkDirectories = nil, nil
 }
 
 func (i *importer) prepareWaterAndShore(p *Prepared, progress func(string)) error {
@@ -199,10 +172,10 @@ func (i *importer) prepareWaterAndShoreWithMode(p *Prepared, progress func(strin
 	if forkErr != nil {
 		return forkErr
 	}
-	defer n.discardResourceFork()
+
 	private := *p
 	private.Water, private.Scene.Water = nil, nil
-	if err := n.prepareWaterBudgetMode(&private, progress, waterColdBudget, true); err != nil {
+	if err := n.prepareWaterMode(&private, progress, true); err != nil {
 		p.WaterPreparation = PreparationFact{State: "unavailable", Stage: "water-resource", Reason: err.Error()}
 		if created {
 			return err
@@ -337,34 +310,6 @@ func (i *importer) prepareShore(p *Prepared, mode shoreRequestMode) *PreparedSho
 			f.Fact = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: forkErr.Error()}
 			continue
 		}
-		slotBytes, e := modelMul(uint64(count), uint64(unsafe.Sizeof(ShoreSlot{})))
-		if e != nil {
-			candidate.discardResourceFork()
-			f.Fact = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: e.Error()}
-			continue
-		}
-		pathLength, e := modelSum(uint64(len(dir)), uint64(len(stem)), uint64(len(stem)), 7)
-		if e != nil {
-			candidate.discardResourceFork()
-			f.Fact = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: e.Error()}
-			continue
-		}
-		pathWork, e := modelMul(pathLength, uint64(count)*6)
-		if e == nil {
-			pathWork, e = modelSum(pathWork, slotBytes, uint64(count)*1024)
-		}
-		if e != nil {
-			candidate.discardResourceFork()
-			f.Fact = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: e.Error()}
-			continue
-		}
-		familyStage := &modelPreparationStage{bank: candidate.modelBank()}
-		e = familyStage.add(pathWork)
-		if e != nil {
-			candidate.discardResourceFork()
-			f.Fact = PreparationFact{State: "unavailable", Stage: "model-quote", Reason: e.Error()}
-			continue
-		}
 		slots := make([]ShoreSlot, int(count))
 		for variation := int32(0); variation < count; variation++ {
 			request := fmt.Sprintf(`%s\%s\%s%1d.mdl`, dir, stem, stem, variation)
@@ -402,15 +347,6 @@ func (i *importer) prepareShore(p *Prepared, mode shoreRequestMode) *PreparedSho
 				candidate.registerModel(model)
 				slot.State, slot.Asset = ShoreSlotReady, model
 			}
-			stringBytes, quoteErr := modelSum(uint64(len(slot.Requested)), uint64(len(slot.Selected)), uint64(len(slot.Source.Path)), uint64(len(slot.Source.Source)), uint64(len(slot.Source.SHA256)))
-			if quoteErr != nil {
-				e = quoteErr
-				break
-			}
-			if quoteErr = familyStage.add(stringBytes); quoteErr != nil {
-				e = quoteErr
-				break
-			}
 			slot.Requested = strings.Clone(slot.Requested)
 			slot.Selected = strings.Clone(slot.Selected)
 			slot.Source.Path = strings.Clone(slot.Source.Path)
@@ -424,14 +360,10 @@ func (i *importer) prepareShore(p *Prepared, mode shoreRequestMode) *PreparedSho
 				e = errors.New("岸浪声明槽/来源事实不一致")
 			}
 		}
-		if e == nil {
-			e = candidate.billShoreSlots(slots, familyStage)
-		}
 		if e != nil {
 			f.Slots = nil
 			slots = nil
-			familyStage.release(familyStage.held)
-			candidate.discardResourceFork()
+
 			f.Fact = PreparationFact{State: "unavailable", Stage: "model-resource", Reason: e.Error()}
 			continue
 		}

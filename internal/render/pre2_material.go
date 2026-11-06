@@ -167,22 +167,13 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) (err 
 		for len(streams) < active {
 			streams = append(streams, pre2StreamPage{})
 		}
-		var growth uint64
 		for i, p := range plans {
 			need := uint64(p.vertices*36 + p.indices*4)
 			if streams[i].bytes >= need {
 				continue
 			}
 			capacity := min(uint64(pre2GrowthCapacity(int(streams[i].bytes/4), int(need/4)))*4, r.pre2StreamLimit())
-			bytes := pre2StreamBytes(capacity)
-			if bytes > pre2PayloadByteLimit-growth {
-				return ErrUnsupported
-			}
-			growth += bytes
 			streams[i] = pre2StreamPage{modelStoragePage: modelStoragePage{bytes: capacity}}
-		}
-		if held := r.pre2HeldBytes(); growth > pre2PayloadByteLimit-held {
-			return fmt.Errorf("%w：PRE2 stream旧页与完整增长峰值", ErrUnsupported)
 		}
 		for i := range plans {
 			if streams[i].ref.Valid() {
@@ -274,10 +265,6 @@ func (r *Renderer) preparePRE2Page(page *modelPacketPage, f *classicFrame) (err 
 	}
 	page.pre2Streams, page.pre2Geometry, page.pre2Bindings = streams, geometry, bindings
 	page.pre2Active = active
-	page.pre2Bytes = 0
-	for _, s := range streams {
-		page.pre2Bytes += uint64(cap(s.source)) + (1+rendering.SceneMaxFramesInFlight)*s.bytes
-	}
 	committed = true
 	return nil
 }

@@ -7,55 +7,6 @@ import (
 	"math"
 )
 
-// terrainReserve在调用共享reader之前以原字节/词法token的保守逻辑上界预留。
-// 每token最多一个语法节点或固定记录，1024B涵盖本桥最大固定记录及目录；不冒总heap。
-func terrainReserve(data []byte, format ClassicFormat, limit uint64) error {
-	var n uint64
-	if format == ClassicTextMDL {
-		quoted, word := false, false
-		for i := 0; i < len(data); i++ {
-			b := data[i]
-			if quoted {
-				// 与既有MDL lexer一致：反斜杠是普通路径字符，首个双引号结束字符串。
-				if b == '"' {
-					quoted = false
-				}
-				continue
-			}
-			if b == '"' {
-				n++
-				quoted = true
-				word = false
-				continue
-			}
-			if b == ' ' || b == '\t' || b == '\r' || b == '\n' {
-				word = false
-				continue
-			}
-			if b == '{' || b == '}' || b == ',' || b == ':' {
-				n++
-				word = false
-			} else if !word {
-				n++
-				word = true
-			}
-		}
-		if n > (^uint64(0)-uint64(len(data))-4096)/1024 {
-			return fmt.Errorf("MDL预留溢出")
-		}
-		n = n*1024 + uint64(len(data)) + 4096
-	} else {
-		if uint64(len(data)) > (^uint64(0)-4096)/16 {
-			return fmt.Errorf("MDX预留溢出")
-		}
-		n = uint64(len(data))*16 + 4096
-	}
-	if n > limit {
-		return fmt.Errorf("专用源编译预留%d超过剩余预算%d", n, limit)
-	}
-	return nil
-}
-
 func CompileTerrainSource(data []byte, o TerrainSourceOptions) (*TerrainSourceDefinition, error) {
 	fail := func(section string, err error) (*TerrainSourceDefinition, error) {
 		return nil, &TerrainSourceError{Section: section, Cause: err}
@@ -63,11 +14,8 @@ func CompileTerrainSource(data []byte, o TerrainSourceOptions) (*TerrainSourceDe
 	if o.Format != ClassicBinaryMDX && o.Format != ClassicTextMDL {
 		return fail("format", fmt.Errorf("格式未指定"))
 	}
-	if o.Limits.MaxSourceBytes == 0 || o.Limits.MaxRetainedBytes == 0 || uint64(len(data)) > o.Limits.MaxSourceBytes {
-		return fail("budget", fmt.Errorf("源正文超过预算"))
-	}
-	if err := terrainReserve(data, o.Format, o.Limits.MaxRetainedBytes); err != nil {
-		return fail("budget", err)
+	if o.Limits.MaxSourceBytes == 0 || uint64(len(data)) > o.Limits.MaxSourceBytes {
+		return fail("source-size", fmt.Errorf("源正文超过解析长度上限"))
 	}
 	sha := sha256.Sum256(data)
 	body := data
@@ -183,9 +131,6 @@ func CompileTerrainSource(data []byte, o TerrainSourceOptions) (*TerrainSourceDe
 	s.Info.MaterialCount = uint32(len(s.Materials))
 	s.Info.TextureCount = uint32(len(s.Textures))
 	s.Info.RetainedBytes = terrainSourceBytes(s)
-	if s.Info.RetainedBytes > o.Limits.MaxRetainedBytes {
-		return fail("budget", fmt.Errorf("专用源保留量超过预算"))
-	}
 	key := sha256.New()
 	key.Write([]byte("R6/TerrainSource/1"))
 	key.Write(sha[:])

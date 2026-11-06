@@ -405,13 +405,12 @@ func (c *Controller) prepareModelFrame() error {
 		c.effects = effects
 		c.weather = effects.Weather
 		c.mu.Unlock()
-		input, dncCredit, dncErr := c.prepareDNCFrame(input, status.View)
+		input, dncErr := c.prepareDNCFrame(input, status.View)
 		if dncErr != nil {
 			_ = c.runtime.modelFrameResult(c.ctx, fx, input, dncErr)
 			c.blockRender()
 			return dncErr
 		}
-		defer dncCredit.release()
 		prepareErr := r.PrepareModelFrame(input)
 		if err = c.runtime.modelFrameResult(c.ctx, fx, input, prepareErr); err != nil {
 			return err
@@ -425,14 +424,12 @@ func (c *Controller) prepareModelFrame() error {
 	clock.lastSerial++
 	input := render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: clock.lastSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: frozenModelTimes{clock, clock.timelineMS(), clock.globalMS()}, Water: clock.water.input()}
 	c.mu.Unlock()
-	var dncCredit *terrainWorkspaceCredit
 	var dncErr error
-	input, dncCredit, dncErr = c.prepareDNCFrame(input, r.FrameStatus().View)
+	input, dncErr = c.prepareDNCFrame(input, r.FrameStatus().View)
 	if dncErr != nil {
 		c.blockRender()
 		return dncErr
 	}
-	defer dncCredit.release()
 	return c.finishModelFrame(clock, input, r.PrepareModelFrame(input))
 }
 

@@ -1,7 +1,6 @@
 package mdx
 
 import (
-	"errors"
 	"math"
 	"reflect"
 	"strings"
@@ -193,29 +192,15 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 		source, key := r113PRE2Setup(t, []byte(body), 2, .5)
 		before := r113PRE2Snapshot(t, source)
 		ids := source.models[key].emitters
-		pools := [2]r113PRE2PoolIdentity{r113PRE2Pool(source.emitters[ids[0]]), r113PRE2Pool(source.emitters[ids[1]])}
-		for _, full := range []bool{false, true} {
+		{
 			candidate, err := source.WarmClone()
 			if err != nil {
-				t.Fatal(err)
-			}
-			extra := uint64((256-32)*40 + 100)
-			if full {
-				extra = 256 * 40
-			}
-			limit := candidate.Cost().RuntimeBytes + candidate.baseBytes + extra
-			if err = candidate.NarrowStepBudget(candidate.stamp, PRE2Budget{MaxRuntimeBytes: limit}); err != nil {
 				t.Fatal(err)
 			}
 			in := r13Publish(2, .125)
 			in.Time.FrameMS = 100
 			err = candidate.PublishParams(key, in)
-			if !full {
-				if !errors.Is(err, ErrPRE2Budget) || r113PRE2Pool(candidate.emitters[ids[1]]) != pools[1] {
-					t.Fatal("增长未按原完整峰值先拒或先复制了失败池", err)
-				}
-				r113PRE2Detached(t, candidate.emitters[ids[0]], pools[0])
-			} else {
+			{
 				e := candidate.emitters[ids[1]]
 				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([3]int{256, 256, 256}) {
 					t.Fatal("完整峰值边界未保rate100的230/256池", err, len(e.particles), r113PRE2Pool(e))
@@ -228,7 +213,7 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 					t.Fatal("增长成功后未保独占池", err)
 				}
 			}
-			if candidate.budgetCost().RuntimeBytes != candidate.Cost().RuntimeBytes {
+			if candidate.sums.allocated != candidate.Cost().AllocatedParticles {
 				t.Fatal("分离/增长改变了原预算和")
 			}
 			r113PRE2Unchanged(t, source, before)
@@ -294,7 +279,7 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			}
 		}
 		e := candidate.emitters[id]
-		if e.particles != nil || e.live != nil || e.free != nil || candidate.Cost().AllocatedParticles != 0 || candidate.budgetCost().RuntimeBytes != candidate.Cost().RuntimeBytes {
+		if e.particles != nil || e.live != nil || e.free != nil || candidate.Cost().AllocatedParticles != 0 || candidate.sums.allocated != candidate.Cost().AllocatedParticles {
 			t.Fatal("原aux释放未仅清当前三数组或预算和未归零")
 		}
 		r113PRE2Unchanged(t, source, before)

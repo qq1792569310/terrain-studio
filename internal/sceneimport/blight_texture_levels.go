@@ -31,7 +31,7 @@ func (e *blightLevelError) Error() string {
 func (e *blightLevelError) Unwrap() error { return e.cause }
 
 // 初始容器和实际首待用基级eager构造成功即锁源；不重复解码该级。
-func (i *importer) blightInitial(name string, raw []byte, b *cliffBudget, p render.GroundProfile) (blightConstructor, error) {
+func (i *importer) blightInitial(name string, raw []byte, b *terrainPreparation, p render.GroundProfile) (blightConstructor, error) {
 	c := blightConstructor{name: name}
 	if p.Target != render.GroundKKWEEditorD3D8 || p.TextureQuality > 2 || p.LegacyMaxDimension == 0 {
 		return c, fmt.Errorf("%w：荒芜质量输入", errBlightSourceIdentity)
@@ -39,13 +39,7 @@ func (i *importer) blightInitial(name string, raw []byte, b *cliffBudget, p rend
 	if e := waterTextureProbe(name, raw); e != nil {
 		return c, e
 	}
-	directory, e := cliffLevelDirectoryBytes(name, raw, false)
-	if e != nil {
-		return c, e
-	}
-	if e = b.reserve("blight-mip-directory", name, directory); e != nil {
-		return c, e
-	}
+	var e error
 	if strings.EqualFold(path.Ext(name), ".tga") {
 		if p.TextureQuality != 2 {
 			return c, fmt.Errorf("%w：TGA只开放已闭质量2", errBlightSourceIdentity)
@@ -70,7 +64,7 @@ func (i *importer) blightInitial(name string, raw []byte, b *cliffBudget, p rend
 	if _, e = waterRGBABytes(uint64(w), uint64(h)); e != nil {
 		return c, fmt.Errorf("%w：声明算术：%w", errBlightSourceIdentity, e)
 	}
-	n, e := b.rgba("blight-initial-decode", name, c.level, uint64(w), uint64(h))
+	n, e := waterRGBABytes(uint64(w), uint64(h))
 	if e != nil {
 		return c, e
 	}
@@ -82,7 +76,7 @@ func (i *importer) blightInitial(name string, raw []byte, b *cliffBudget, p rend
 	return c, e
 }
 
-func (i *importer) blightCompleteLevels(c blightConstructor, raw []byte, b *cliffBudget) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
+func (i *importer) blightCompleteLevels(c blightConstructor, raw []byte, b *terrainPreparation) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
 	levels := []rendering.TextureMipRGBA{{Width: uint32(c.first.Width), Height: uint32(c.first.Height), Pixels: c.first.Pix}}
 	sources := []CliffMipSource{{Level: c.level, Kind: "original", Path: c.name, SourceSHA256: i.source(c.name).SHA256, Width: uint32(c.first.Width), Height: uint32(c.first.Height)}}
 	if strings.EqualFold(path.Ext(c.name), ".blp") {
@@ -110,7 +104,7 @@ func (i *importer) blightCompleteLevels(c blightConstructor, raw []byte, b *clif
 			}
 			terminal := w == 1 && h == 1
 			w, h = max(uint32(1), w/2), max(uint32(1), h/2)
-			n, e := b.rgba("blight-selected-blp", c.name, level, uint64(w), uint64(h))
+			n, e := waterRGBABytes(uint64(w), uint64(h))
 			if e != nil {
 				return nil, nil, e
 			}
@@ -123,7 +117,6 @@ func (i *importer) blightCompleteLevels(c blightConstructor, raw []byte, b *clif
 				return nil, nil, fmt.Errorf("BLP锁源后mip%d正文不符", level)
 			}
 			if terminal {
-				b.refund(n)
 				continue
 			}
 			levels = append(levels, rendering.TextureMipRGBA{Width: w, Height: h, Pixels: image.Pix})
@@ -160,9 +153,6 @@ func (i *importer) blightCompleteLevels(c blightConstructor, raw []byte, b *clif
 			}
 		}
 		if image == nil {
-			if _, e := b.rgba("blight-generated-mip", lastPath, level, uint64(w), uint64(h)); e != nil {
-				return nil, nil, e
-			}
 			b.step("blight-generated-mip")
 			var e error
 			image, e = waterGeneratedTGAMip(last, w, h)

@@ -89,7 +89,7 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 		}
 		ga, gb := page.pre2Geometry[a.hash], page.pre2Geometry[b.hash]
 		body := r112Body(page, ga.ref)
-		if ga.ref != gb.ref || gb.first != 0 || gb.count != 12 || ga.first != 12 || ga.count != 6 || page.pre2Bytes != bytes {
+		if ga.ref != gb.ref || gb.first != 0 || gb.count != 12 || ga.first != 12 || ga.count != 6 {
 			t.Fatal("去重顺序/范围或全部份数不同", ga, gb, page.pre2Bytes)
 		}
 		if !reflect.DeepEqual(body.indices, []uint32{0, 1, 2, 3, 2, 1, 4, 5, 6, 7, 6, 5, 8, 9, 10, 11, 10, 9}) || len(body.vertices) != 12 {
@@ -99,9 +99,6 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 			if body.vertices[i].Position != p || body.vertices[i].UV0 != ([2]float32{float32(i % 4), p[0]}) {
 				t.Fatal("原Position/UV字面不同", i)
 			}
-		}
-		if r.pre2HeldBytes() != bytes {
-			t.Fatal("held不等Source/mirror/全部flight", r.pre2HeldBytes(), bytes)
 		}
 		calls = resources.bufferCalls
 		if err = r.preparePRE2Page(page, frame); err != nil || resources.bufferCalls != calls {

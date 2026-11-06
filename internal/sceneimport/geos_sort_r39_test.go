@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
-	"maps"
 	"math"
 	"path/filepath"
 	"strings"
@@ -245,13 +244,12 @@ func TestR39SceneGameGEOSSortKeyIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cost, billed, directories := i.modelBank().cost, maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 			second, err := r30Load(t, i, !gameFirst, "ribbon.mdl")
 			if err != nil {
 				t.Fatal(err)
 			}
 			r37CheckFXViews(t, first, second)
-			r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+
 			game, err := r30Load(t, i, true, "ribbon.mdl")
 			if err != nil || len(i.modelCache) != 1 {
 				t.Fatal("M2升级拆了纯FX canonical槽", err)

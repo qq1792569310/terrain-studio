@@ -101,7 +101,7 @@ func r9ColdSetup(t *testing.T, files resourceMap, p *Prepared) (*importer, *clif
 	i, _, _ := r6CliffImporter(files)
 	p.Rules = r8PolicyRules(p.Terrain.GroundIDs)
 	p.Rules.MaxHeight = 1536
-	b, err := newCliffBuilder(i, p, 256<<20)
+	b, err := newCliffBuilder(i, p)
 	if err != nil {
 		t.Fatal(err)
 	}

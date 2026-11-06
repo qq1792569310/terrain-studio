@@ -35,9 +35,6 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 	if err != nil {
 		return out, err
 	}
-	if budget.MaxRetainedBytes == 0 || budget.MaxWorkspaceBytes == 0 || q.RetainedUpper > budget.MaxRetainedBytes || q.WorkspacePeakUpper > budget.MaxWorkspaceBytes {
-		return out, ErrRibbonBudget
-	}
 	owned := append([]byte(nil), source...)
 	var m *Model
 	switch options.Format {
@@ -145,40 +142,6 @@ func CompileGameModelNativeKRTX8(source []byte, options ClassicCompileOptions, b
 		if err != nil {
 			return GameModelDefinitions{}, err
 		}
-	}
-	// 各定义延续inclusive口径，共同根可能被保守计入多次；不称物理唯一内存。
-	var retained uint64
-	var consumerBytes [7]uint64
-	if out.Classic != nil {
-		consumerBytes[0] = out.Classic.Info().RetainedBytes
-	}
-	if out.PRE2 != nil {
-		consumerBytes[1] = out.PRE2.Info().RetainedBytes
-	}
-	if out.Ribbon != nil {
-		consumerBytes[2] = out.Ribbon.Info().RetainedBytes
-	}
-	if out.Attachments != nil {
-		consumerBytes[3] = out.Attachments.Info().RetainedBytes
-	}
-	if out.Lights != nil {
-		consumerBytes[4] = out.Lights.Info().RetainedBytes
-	}
-	if out.PREM != nil {
-		consumerBytes[5] = out.PREM.Info().RetainedBytes
-	}
-	if out.Events != nil {
-		consumerBytes[6] = out.Events.Info().RetainedBytes
-	}
-	for _, bytes := range consumerBytes {
-		var ok bool
-		retained, ok = ribAdd(retained, bytes)
-		if !ok {
-			return GameModelDefinitions{}, ErrRibbonBudget
-		}
-	}
-	if retained > q.RetainedUpper || retained > budget.MaxRetainedBytes {
-		return GameModelDefinitions{}, ErrRibbonBudget
 	}
 	out.NodePose = shared.nodePose
 	out.RootExtent, out.HasRootExtent = shared.nodePose.RootExtent()

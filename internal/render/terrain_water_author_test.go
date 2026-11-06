@@ -622,11 +622,9 @@ func TestR14WaterAuthorBudgetIdentityAndCandidateAtomicity(t *testing.T) {
 	r, f := r14Open(t, s)
 	R11TestMaintain(t, d, r)
 	c := R14TestBridge(t, R14TestWater(t, d, "首深水", editdoc.BrushDeep, [2]float64{512, 0}, nil, [4]byte{'C', 'L', 'd', 'i'}))
-	a, b, err := terrainPlanWorkspace(c.TerrainPlan, 0)
-	x, y, err1 := terrainPlanWorkspace(c.TerrainPlan, 1)
-	activation, err2 := waterActivationBytes(c.TerrainPlan, 1)
-	if err != nil || err1 != nil || err2 != nil || a != x || b != y || activation == 0 {
-		t.Fatal("外部旧类型数0不能把候选1型漏账", a, b, x, y, activation, err, err1, err2)
+	created, err := r.candidateWaterCreated(c.TerrainPlan)
+	if err != nil || !created {
+		t.Fatal("真实ensure未产生候选水类型", err)
 	}
 	identity, _ := r.terrainBudgetIdentity()
 	bad := c

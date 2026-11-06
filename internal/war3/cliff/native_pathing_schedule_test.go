@@ -243,12 +243,12 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 	if _, e := PrepareSchedulePathingConsumed(s, in, snap, rlimits(), nil, func(step ScheduleExecution) (SchedulePathingResult, error) {
 		called = true
 		return r21SchedulePathingReference(step)
-	}); e == nil || called {
-		t.Fatal("预算未在消费者前拒绝", e, called)
+	}); e != nil || !called {
+		t.Fatal("旧候选额度仍阻止真实寻路消费", e, called)
 	}
 }
 
-// 物理0100寻路块信用不足时留待下一笔：已执行块清位，余块保留0100且本笔不再取，下一笔续做。
+// 物理0100寻路块可由消费者按工作量延期：已执行块清位，余块保留0100供下一笔。
 func TestScheduledPathingDeferredToNextPass(t *testing.T) {
 	rect := [4]float32{-4096, -4096, 8192, 8192}
 	s, snap, _ := r11ScheduledFixture(t)
