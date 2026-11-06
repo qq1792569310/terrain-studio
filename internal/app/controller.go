@@ -466,13 +466,19 @@ func (c *Controller) worker() {
 					case "camera.edit":
 						delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
 					case "unit.edit":
-						if err = resolveUnitEdit(*item.command.Unit, doc, prepared); err == nil {
+						// owner发布会替换UnitItems目录，读资格时沿同一宿主锁借用。
+						c.mu.RLock()
+						err = resolveUnitEdit(*item.command.Unit, doc, prepared)
+						c.mu.RUnlock()
+						if err == nil {
 							delta, err = doc.ApplyUnits(meta, *item.command.Unit)
 						}
 					case "terrain.palette":
 						delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette)
 					case "edit":
+						c.mu.RLock()
 						err = resolvePlacementAdds(&item.command.Edit, prepared)
+						c.mu.RUnlock()
 						if err == nil {
 							apply := func() error { delta, err = doc.Apply(meta, item.command.Edit); return err }
 							if len(item.command.Edit.Height) > 0 && authorPolicy != nil {
@@ -490,8 +496,12 @@ func (c *Controller) worker() {
 						delta, v, err = doc.ApplyTerrainGlobal(meta, *item.command.TerrainGlobal, gate)
 						global = &v
 					case "shadow.bake":
+						// 投影回调在Doc锁内执行，只捕获本次借出的不可变模型和profile目录。
+						c.mu.RLock()
+						resourceView := *prepared
+						c.mu.RUnlock()
 						var v editdoc.ShadowBakeReceipt
-						delta, v, err = doc.ApplyShadowBake(meta, shadowCasters(prepared))
+						delta, v, err = doc.ApplyShadowBake(meta, shadowCasters(&resourceView))
 						bake = &v
 					case "undo":
 						delta, err = doc.Undo(meta)
