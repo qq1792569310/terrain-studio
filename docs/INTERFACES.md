@@ -8,6 +8,9 @@
 
 第三批允许按renderer同帧普通声明盒结果选择PRE2渲染投影。`SnapshotForRenderModels(input, models)`显式空选择为空快照，选中的同Doc同代模型仍按真实EmitterInstanceID排序，保pristine规则及完整冻结字段；全量两个旧入口不变。投影省略不修改全局或实例运行态。实际可画记录源序保持，普通屏外模型的提交前检查随消费者一同省去，可见对象的来源／完整stamp及GPU资源生命周期仍验证。Render.PRE2统计只描述该次快照，Effects.Runtime仍是完整系统。
 
+第四批PRE2私有槽布局改为live前缀＋free栈顶→栈底的反向后缀，只有一个uint32目录backing；粒子池容量、可见live顺序、逻辑free LIFO与全部随机/步进顺序不变。完整Snapshot仍按旧逻辑free底→顶序写摘要，不把物理分区方式写入身份。候选头可连续分配，首写隔离与旧系统分支继续有效。普通结果的ObjectID/asset身份索引按作者目录生命周期冻结复用，每帧结果列独立，不能持有整个可写作者或hint根。
+
+
 
 
 
