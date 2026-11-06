@@ -6,15 +6,9 @@ import (
 	"fmt"
 	"math"
 	"sort"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
-
-const pre2RenderByteLimit uint64 = 64 << 20
-
-// PRE2负载继续统计新旧quad、定义getter和GPU页，只检查字节数可表示范围，不设固定内存配额。
-const pre2PayloadByteLimit uint64 = math.MaxUint64
 
 type pre2Draw struct {
 	emitter    mdx.PRE2EmitterSnapshot
@@ -42,9 +36,6 @@ type pre2Frame struct {
 	inverseView [16]float32
 	eligible    map[derivedModelKey]bool
 	storage     *pre2GeometryStorage
-	// R86f：目录字节（帧头与逐发射器draw、map、切片开销）只随发射器数定，按布局单列，
-	// 不进负载池；stats.OwnedBytes仍是目录＋负载，供B辅助账。
-	directory uint64
 }
 type derivedModelKey struct{ id, generation uint64 }
 
@@ -87,26 +78,6 @@ func (r *Renderer) dropModelFrame() {
 	r.modelFrame, r.pre2Spare = nil, nil
 }
 
-// 负载池计粒子quad、定义getter、GPU页几何与合页工作区；上一帧目录和native目录不占池。
-func (r *Renderer) pre2HeldBytes() uint64 {
-	var n uint64
-	if r.modelFrame != nil && r.modelFrame.pre2 != nil {
-		n = r.modelFrame.pre2.stats.OwnedBytes - r.modelFrame.pre2.directory
-	}
-	for _, p := range r.modelPages {
-		if p.pre2Bytes > math.MaxUint64-n {
-			return math.MaxUint64
-		}
-		n += p.pre2Bytes
-	}
-	for _, bytes := range [1]uint64{r.pre2Spare.bytes()} {
-		if bytes > math.MaxUint64-n {
-			return math.MaxUint64
-		}
-		n += bytes
-	}
-	return n
-}
 func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err error) {
 	if input.PRE2 == nil {
 		if len(input.DerivedModels) != 0 {
@@ -135,16 +106,8 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 		return fmt.Errorf("%w：PRE2采样/相机/绑定/提交目录身份", ErrConflict)
 	}
 	n := input.PRE2.EmitterCount()
-	if n < 0 || uint64(n) > pre2RenderByteLimit/uint64(unsafe.Sizeof(pre2Draw{})) {
-		return fmt.Errorf("%w：PRE2发射器目录预算", ErrUnsupported)
-	}
-	// R86f：新帧发布前旧帧仍保回退，同布局两份目录同时存在；原把两份目录一起计入64MiB，
-	// 发射器超过约20970即拒。目录改按本帧发射器数单列报价，上限只是上面的发射器数门。
-	directory := uint64(unsafe.Sizeof(pre2Frame{})) + 1024 + uint64(n)*(uint64(unsafe.Sizeof(pre2Draw{}))+1024)
-	var owned uint64
-	held := r.pre2HeldBytes()
-	if held > pre2PayloadByteLimit || len(input.PRE2DrawModels) > n {
-		return fmt.Errorf("%w：PRE2旧flight负载已满或提交目录多于发射器", ErrUnsupported)
+	if len(input.PRE2DrawModels) > n {
+		return fmt.Errorf("%w：PRE2提交目录多于发射器", ErrInvalidInput)
 	}
 	p := &pre2Frame{info: info, byModel: make(map[uint64][]*pre2Draw), draws: make([]*pre2Draw, 0, n), projection: r.view.Projection, normalWorld: [3]float32{r.view.View[2], r.view.View[6], r.view.View[10]}, inverseView: fxInverseView(r.view.View), eligible: make(map[derivedModelKey]bool)}
 	for _, id := range input.PRE2DrawModels {
@@ -158,7 +121,6 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 	var vertexCount, indexCount int
 	textureTokens := make(map[LogicalSourceKey]uint32)
 	definitions := make(map[*modelSourceGPU][]mdx.PRE2EmitterDefinition)
-	var definitionWork uint64
 	for i := 0; i < n; i++ {
 		e, err := input.PRE2.BorrowEmitter(i)
 		if err != nil {
@@ -185,14 +147,6 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 		internalIEEE := e.NodeDomain == mdx.ClassicNodeGameArithmetic
 		defs, knownDefinition := definitions[s]
 		if !knownDefinition {
-			bytes := uint64(s.asset.PRE2.Info().EmitterCount) * uint64(unsafe.Sizeof(mdx.PRE2EmitterDefinition{}))
-			if bytes > pre2RenderByteLimit || definitionWork > pre2RenderByteLimit-bytes {
-				return fmt.Errorf("%w：PRE2定义getter完整工作区", ErrUnsupported)
-			}
-			definitionWork += bytes
-			if held > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-held || definitionWork > pre2PayloadByteLimit-held-owned {
-				return fmt.Errorf("%w：PRE2getter与旧flight同时峰值", ErrUnsupported)
-			}
 			defs = s.asset.PRE2.PRE2Emitters()
 			definitions[s] = defs
 		}
@@ -224,14 +178,6 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 		}
 		if e.RuntimeFlags&8 != 0 {
 			count++
-		}
-		bytes := uint64(len(e.Live)) * uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))
-		if bytes > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-bytes {
-			return fmt.Errorf("%w：PRE2完整quad超过预算", ErrUnsupported)
-		}
-		owned += bytes
-		if held > pre2PayloadByteLimit || owned > pre2PayloadByteLimit-held || definitionWork > pre2PayloadByteLimit-held-owned {
-			return fmt.Errorf("%w：PRE2候选与旧flight同时峰值 held=%d owned=%d getter=%d limit=%d", ErrUnsupported, held, owned, definitionWork, pre2PayloadByteLimit)
 		}
 		// 已核来源与代的系统快照可含运动产生的IEEE值；节点矩阵仍受上方节点域门约束。
 		for _, l := range e.Live {
@@ -285,13 +231,11 @@ func (r *Renderer) preparePRE2Frame(input ModelFrameInput, f *classicFrame) (err
 	view := pre2View(r.view.View)
 	for _, draw := range p.draws {
 		if !draw.emitter.Retired {
-			if err = validatePRE2QuadInput(draw.definition, draw.emitter, view, held, owned+definitionWork); err != nil {
+			if err = validatePRE2QuadInput(draw.definition, draw.emitter, view); err != nil {
 				return err
 			}
 		}
 	}
-	p.stats.OwnedBytes = directory + owned
-	p.directory = directory
 	f.pre2 = p
 	return nil
 }
@@ -337,8 +281,8 @@ func (r *Renderer) materializePRE2Frame(f *classicFrame) (err error) {
 			r.returnPRE2Storage(p)
 		}
 	}()
-	// getter工作区已在前段消亡；此时只报价实际存活的逻辑Live、旧held及全部新旧arena cap。
-	if err = storage.reserve(vertexCount, indexCount, orderCount, depthCount, r.pre2HeldBytes(), p.stats.OwnedBytes-p.directory); err != nil {
+	// 只为最终提交的quad扩容，原空闲arena继续复用。
+	if err = storage.reserve(vertexCount, indexCount, orderCount, depthCount); err != nil {
 		return err
 	}
 	view := pre2View(r.view.View)
@@ -364,7 +308,6 @@ func (r *Renderer) materializePRE2Frame(f *classicFrame) (err error) {
 			d.hash = pre2DrawHash(d)
 		}
 	}
-	p.stats.OwnedBytes += storage.bytes()
 	return nil
 }
 

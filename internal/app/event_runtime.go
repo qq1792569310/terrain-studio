@@ -67,32 +67,32 @@ type eventState struct {
 
 // 一次pose事件的候选；接纳点与PREM同一处提交，随机事务共享premFrame。
 type eventFrame struct {
-	r                                                       *ProcessRuntime
-	d                                                       *effectDocument
-	plan                                                    *ribbonFrameContext
-	prem                                                    *premFrame
-	system                                                  *mdx.PRE2System
-	state                                                   eventState
-	derived                                                 []render.DerivedModelFrame
-	drawModels                                              []render.PRE2ModelIdentity
-	bindings                                                map[uint64]effectBinding
-	splats                                                  []render.GroundSplat
-	directory                                               map[render.LogicalSourceKey]effectPrototype
-	nextPrototype                                           uint64
-	born                                                    uint32
-	absolute                                                uint32
-	timeline                                                int64
-	global                                                  uint32
-	frozen                                                  bool
-	stamp                                                   mdx.RibbonFrameStamp
-	camera                                                  mdx.ClassicCamera
-	globalRev                                               uint64
-	clock                                                   map[playbackAsset]playbackDefinition
-	attachments                                             *attachmentFrame
-	workRemaining, pre2Reserve, pre2Overhead, birthMetadata uint64
+	r             *ProcessRuntime
+	d             *effectDocument
+	plan          *ribbonFrameContext
+	prem          *premFrame
+	system        *mdx.PRE2System
+	state         eventState
+	derived       []render.DerivedModelFrame
+	drawModels    []render.PRE2ModelIdentity
+	bindings      map[uint64]effectBinding
+	splats        []render.GroundSplat
+	directory     map[render.LogicalSourceKey]effectPrototype
+	nextPrototype uint64
+	born          uint32
+	absolute      uint32
+	timeline      int64
+	global        uint32
+	frozen        bool
+	stamp         mdx.RibbonFrameStamp
+	camera        mdx.ClassicCamera
+	globalRev     uint64
+	clock         map[playbackAsset]playbackDefinition
+	attachments   *attachmentFrame
+	workRemaining uint64
 	// 新生根在加入spawns之前也必须进入实际银行；仅本帧持有，不形成历史链。
 	birthModels []effectModel
-	// 旧活槽与旧附件已进原scalarFrameQuote；晚生／复生仅补本帧未预付的实际实例。
+	// 旧活槽与旧附件已进原scalarFrameWork；晚生／复生仅补本帧未预付的实际实例。
 	poseQuoted map[mdx.PRE2ModelKey]bool
 }
 
@@ -133,11 +133,8 @@ func (f *premFrame) txn() error {
 }
 
 // 仅前移候选初始化给PREM共用；事件越键仍由prepareEvents在普通标量之后执行。
-func (r *ProcessRuntime) newEventFrame(d *effectDocument, clock *playbackClock, system *mdx.PRE2System, plan *ribbonFrameContext, attachments *attachmentFrame, derived []render.DerivedModelFrame, workRemaining, pre2Overhead uint64, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (*eventFrame, error) {
-	f := &eventFrame{r: r, d: d, plan: plan, system: system, derived: derived, nextPrototype: r.nextPrototype, absolute: absolute, timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, bindings: map[uint64]effectBinding{}, attachments: attachments, workRemaining: workRemaining, pre2Overhead: pre2Overhead}
-	if err := f.refreshFrozenReserve(); err != nil {
-		return nil, err
-	}
+func (r *ProcessRuntime) newEventFrame(d *effectDocument, clock *playbackClock, system *mdx.PRE2System, plan *ribbonFrameContext, attachments *attachmentFrame, derived []render.DerivedModelFrame, workRemaining uint64, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, absolute uint32, frozen bool) (*eventFrame, error) {
+	f := &eventFrame{r: r, d: d, plan: plan, system: system, derived: derived, nextPrototype: r.nextPrototype, absolute: absolute, timeline: clock.timelineMS(), global: clock.globalMS(), frozen: frozen, stamp: stamp, camera: camera, globalRev: clock.ribbonGlobalRevision, clock: clock.assets, bindings: map[uint64]effectBinding{}, attachments: attachments, workRemaining: workRemaining}
 	return f, nil
 }
 
@@ -418,49 +415,9 @@ func (f *eventFrame) candidateModels() []effectModel {
 	return models
 }
 
-// 构造增长的PRE2冻结目录以当前候选计；普通metadata组成沿本次原报价，不把birth前数冒实际。
-func (f *eventFrame) refreshFrozenReserve(finalBindings ...frozenEffectBindings) error {
-	bytes, err := effectFrozenQuote(f.system.Cost())
-	if err != nil {
-		return err
-	}
-	bindings := uint64(len(f.d.bindings))
-	for id := range f.bindings {
-		if _, old := f.d.bindings[id]; !old {
-			bindings++
-		}
-	}
-	if len(finalBindings) != 0 {
-		bindings = uint64(len(finalBindings[0]))
-	}
-	f.pre2Reserve, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, f.pre2Overhead}, terrainMemoryPart{bindings, 128})
-	return err
-}
-
-func (f *eventFrame) narrowBudget(runtimeReserve, frozenReserve uint64, snapshot *mdx.RibbonRenderSnapshot) error {
+// 联合发射器和模型条数仍按候选真实目录检查。
+func (f *eventFrame) checkCounts() error {
 	models := f.candidateModels()
-	roots := make([]*mdx.RibbonModelState, 0, len(models))
-	for _, model := range models {
-		if model.ribbon != nil {
-			roots = append(roots, model.ribbon)
-		}
-	}
-	owned, err := f.r.ribbonOwned(roots, f.directory, snapshot)
-	if err != nil {
-		return err
-	}
-	frozen, err := f.r.frozenOwned()
-	if err != nil {
-		return err
-	}
-	used, err := terrainMemoryBytes(terrainMemoryPart{1, owned.ModelBytes}, terrainMemoryPart{1, f.plan.reserveRuntime}, terrainMemoryPart{1, runtimeReserve})
-	if err != nil || used >= modelRuntimeLimitBytes {
-		return mdx.ErrRibbonBudget
-	}
-	frozen, err = terrainMemoryBytes(terrainMemoryPart{1, frozen}, terrainMemoryPart{1, owned.PublicationBytes}, terrainMemoryPart{1, owned.SnapshotBytes}, terrainMemoryPart{1, f.plan.reserveFrozen}, terrainMemoryPart{1, f.pre2Reserve}, terrainMemoryPart{1, frozenReserve})
-	if err != nil || frozen >= effectFrozenLimit {
-		return mdx.ErrRibbonBudget
-	}
 	counts, err := f.r.ribbonCounts(models...)
 	if err != nil {
 		return err
@@ -480,7 +437,7 @@ func (f *eventFrame) narrowBudget(runtimeReserve, frozenReserve uint64, snapshot
 		return mdx.ErrRibbonBudget
 	}
 	stamp := mdx.PRE2ClockStamp{DocID: f.stamp.DocID, Revision: f.stamp.Revision, TerrainOrder: f.stamp.TerrainOrder, SimulationRevision: f.stamp.SimulationRevision, SampleSerial: f.stamp.SampleSerial, StepSerial: f.r.stepSerial, PosePublishSerial: f.stamp.PosePublishSerial, CameraRevision: f.stamp.CameraRevision}
-	return f.system.NarrowStepBudget(stamp, mdx.PRE2Budget{MaxRuntimeBytes: modelRuntimeLimitBytes - used, MaxSnapshotBytes: effectFrozenLimit - frozen, MaxEmitters: modelMaxEmitters - counts.EmitterCount})
+	return f.system.NarrowStepBudget(stamp, mdx.PRE2Budget{MaxEmitters: modelMaxEmitters - counts.EmitterCount})
 }
 
 // 构造与late pose仍消费原工作/元数据域。这里只建立报价视图，不构造实例或采样结果。
@@ -489,46 +446,10 @@ func (f *eventFrame) quoteBirth(assets []render.ModelAsset, prem ...bool) error 
 	if directory == nil {
 		directory = f.r.prototypes
 	}
-	runtime, frozen, work, err := f.r.quoteRibbonConstruction(assets, f.system, directory, f.candidateModels())
+	work, err := f.r.ribbonConstructionWork(assets, f.system, directory, f.candidateModels())
 	if err != nil {
 		return err
 	}
-	// 新PRE2的prototype/instance emitter都会进入同次Snapshot，先付冻结目录增长再构造。
-	seenPRE2 := map[render.LogicalSourceKey]bool{}
-	var emitters uint64
-	for _, asset := range assets {
-		if asset.PRE2 == nil {
-			continue
-		}
-		copies := uint64(1)
-		if directory[asset.RuntimeSourceKey].Definition == nil && !seenPRE2[asset.RuntimeSourceKey] {
-			copies++
-			seenPRE2[asset.RuntimeSourceKey] = true
-		}
-		emitters, err = terrainMemoryBytes(terrainMemoryPart{1, emitters}, terrainMemoryPart{copies, uint64(asset.PRE2.Info().EmitterCount)})
-		if err != nil {
-			return err
-		}
-	}
-	frozen, err = terrainMemoryBytes(terrainMemoryPart{1, frozen}, terrainMemoryPart{emitters, 256})
-	if err != nil {
-		return err
-	}
-	parts := []terrainMemoryPart{{uint64(len(assets)), uint64(unsafe.Sizeof(eventSpawn{})) + uint64(unsafe.Sizeof(attachmentKey{})) + uint64(unsafe.Sizeof(attachmentInstance{})) + uint64(unsafe.Sizeof(render.DerivedModelFrame{})) + 512}}
-	for _, asset := range assets {
-		if asset.PRE2 != nil {
-			parts = append(parts, terrainMemoryPart{uint64(asset.PRE2.Info().EmitterCount), uint64(unsafe.Sizeof(mdx.PRE2EmitterDelta{}))})
-		}
-	}
-	bytes, err := terrainMemoryBytes(parts...)
-	if err != nil {
-		return err
-	}
-	release, err := f.r.holdEffectWorkspace(bytes)
-	if err != nil {
-		return err
-	}
-	defer release()
 	quote := effectDocument{assets: f.d.assets, events: &eventState{}}
 	for _, asset := range assets {
 		// RIBB未预报价的姿态及其后代不在出生帧执行；此处按全部非RIBB上界预付，绝不漏账。
@@ -546,7 +467,7 @@ func (f *eventFrame) quoteBirth(assets []render.ModelAsset, prem ...bool) error 
 			}
 		}
 	}
-	publication, poseWork, err := quote.scalarFrameQuote()
+	poseWork, err := quote.scalarFrameWork()
 	if err != nil {
 		return err
 	}
@@ -554,22 +475,14 @@ func (f *eventFrame) quoteBirth(assets []render.ModelAsset, prem ...bool) error 
 	if err != nil || work > f.workRemaining {
 		return mdx.ErrPRE2Budget
 	}
-	metadata, err := terrainMemoryBytes(terrainMemoryPart{1, f.birthMetadata}, terrainMemoryPart{1, bytes}, terrainMemoryPart{1, publication})
-	if err != nil {
-		return err
-	}
-	if _, err = f.r.metadataQuote(f.d, metadata); err != nil {
-		return err
-	}
-	if err = f.narrowBudget(runtime, frozen, nil); err != nil {
+	if err = f.checkCounts(); err != nil {
 		return err
 	}
 	f.workRemaining -= work
-	f.birthMetadata = metadata
 	return nil
 }
 
-// PREM本次实际pose前补付报价：RIBB节点已含在QuoteUpdate，标量／灯／附件仍沿原单根叶。
+// PREM实际pose沿现有工作量策略计数，不报价内存。
 func (f *eventFrame) quotePREMPose(m effectModel) error {
 	if f.poseQuoted == nil {
 		f.poseQuoted = make(map[mdx.PRE2ModelKey]bool)
@@ -578,11 +491,11 @@ func (f *eventFrame) quotePREMPose(m effectModel) error {
 			f.poseQuoted[instance.model.key] = true
 		}
 	}
-	var bytes, work uint64
+	var work uint64
 	if !f.poseQuoted[m.key] {
 		quote := effectDocument{assets: f.d.assets, events: &eventState{spawns: []eventSpawn{{model: m}}}}
 		var err error
-		bytes, work, err = quote.scalarFrameQuote()
+		work, err = quote.scalarFrameWork()
 		if err != nil {
 			return err
 		}
@@ -595,21 +508,11 @@ func (f *eventFrame) quotePREMPose(m effectModel) error {
 	if err != nil || work > f.workRemaining {
 		return mdx.ErrPRE2Budget
 	}
-	metadata, err := terrainMemoryBytes(terrainMemoryPart{1, f.birthMetadata}, terrainMemoryPart{1, bytes})
-	if err != nil {
-		return err
-	}
-	if _, err = f.r.metadataQuote(f.d, metadata); err != nil {
-		return err
-	}
-	if err = f.refreshFrozenReserve(); err != nil {
-		return err
-	}
-	if err = f.narrowBudget(0, 0, nil); err != nil {
+	if err = f.checkCounts(); err != nil {
 		return err
 	}
 	f.workRemaining -= work
-	f.birthMetadata, f.poseQuoted[m.key] = metadata, true
+	f.poseQuoted[m.key] = true
 	return nil
 }
 
@@ -737,11 +640,10 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 		}
 		world := src.world
 		world[12], world[13], world[14] = position[0], position[1], position[2]
-		assets, release, err := f.r.attachmentConstructionAssets(f.d, []render.ModelAsset{asset})
+		assets, err := f.r.attachmentConstructionAssets(f.d, []render.ModelAsset{asset})
 		if err != nil {
 			return err
 		}
-		defer release()
 		if err = f.quoteBirth(assets); err != nil {
 			return err
 		}
@@ -762,11 +664,8 @@ func (f *eventFrame) emit(src eventSource, definition *mdx.EventDefinition, bind
 				return err
 			}
 		}
-		// 构造预留已转为真实root，联合银行不再同时扣同一预留；核心Narrow不会回扩旧额度。
-		if err = f.refreshFrozenReserve(); err != nil {
-			return err
-		}
-		if err = f.narrowBudget(0, 0, nil); err != nil {
+		// 构造后核对联合发射器和模型条数。
+		if err = f.checkCounts(); err != nil {
 			return err
 		}
 		metadata, _, err := modelPlaybackDefinition(asset)

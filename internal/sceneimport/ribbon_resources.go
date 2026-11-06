@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -14,13 +13,7 @@ import (
 // 源层身份、原TEXS与实际选中纹理分域；不借PRE2的emitter own替换规则。
 func (i *importer) ribbonTextures(definition *mdx.RibbonDefinition, profile *Profile, canonical *bytes.Buffer, mark func(feature, detail string)) ([]render.RibbonTextureBinding, error) {
 	info := definition.Info()
-	n, e := modelMul(uint64(info.LayerCount), uint64(unsafe.Sizeof(mdx.RibbonTextureRequirement{}))+uint64(unsafe.Sizeof(render.RibbonTextureBinding{}))+256)
-	if e != nil {
-		return nil, e
-	}
-	if e = i.modelStage.add(n + 512); e != nil {
-		return nil, e
-	}
+	var e error
 	requirements := definition.TextureRequirements()
 	if uint64(len(requirements)) != uint64(info.LayerCount) {
 		return nil, fmt.Errorf("RIBB纹理声明目录长度与全层计数不符")

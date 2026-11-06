@@ -116,7 +116,7 @@ func New(device *rendering.GPUDevice, sceneID uint64) (*Renderer, error) {
 }
 
 func newRenderer(owner resourceOwner, sceneID uint64) *Renderer {
-	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool), modelLeases: make(map[uint64]*modelPageLease), modelSnapshots: newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)}
+	return &Renderer{resources: owner, sceneID: sceneID, status: Status{Scene: sceneID}, progress: make(map[uint64]*frameProgress), captures: make(map[string]*captureEntry), captureSeen: make(map[string]bool), modelLeases: make(map[uint64]*modelPageLease), modelSnapshots: newModelSnapshotCache()}
 }
 
 func (r *Renderer) ownerReady() error {
@@ -495,7 +495,7 @@ func (r *Renderer) Open(input InitialScene) (err error) {
 	r.scene = s
 	r.terrainDesired = desired
 	r.terrainCamera = desiredCamera
-	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, modelSnapshotEntryLimit)
+	r.modelSnapshots = newModelSnapshotCache()
 	r.modelState = input.ModelState
 	r.lastSampleSerial = lastSample
 	r.sampleBoundary = lastSample

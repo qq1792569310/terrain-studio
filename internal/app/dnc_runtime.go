@@ -13,15 +13,13 @@ import (
 
 // 本Doc仅持两份实际运行态；不可变冷定义继续由Prepared拥有。
 type dncRuntime struct {
-	prepared         *sceneimport.PreparedDNC
-	states           [2]*mdx.DNCState
-	snapshots        [2]*mdx.DNCSnapshot
-	hour             float32
-	global           uint32
-	environment      uint64
-	coldSnapshots    bool
-	environmentBytes uint64
-	ownedBytes       uint64
+	prepared      *sceneimport.PreparedDNC
+	states        [2]*mdx.DNCState
+	snapshots     [2]*mdx.DNCSnapshot
+	hour          float32
+	global        uint32
+	environment   uint64
+	coldSnapshots bool
 }
 
 // 私有值参数只描述额外DNC工作及可重贴的global，不另建帧配额。
@@ -71,9 +69,6 @@ func newDNCRuntime(p *sceneimport.Prepared) (*dncRuntime, error) {
 		}
 		next.states[slot] = state.Clone()
 	}
-	if err := next.measure(); err != nil {
-		return nil, err
-	}
 	return next, nil
 }
 
@@ -95,64 +90,11 @@ func (d *dncRuntime) cloneFor(p *sceneimport.Prepared) (*dncRuntime, error) {
 	if next.coldSnapshots {
 		next.snapshots = p.DNC.InitialSnapshots
 	}
-	next.environmentBytes = dncEnvironmentBytes(p.Scene.Environment)
-	if err := next.measure(); err != nil {
-		return nil, err
-	}
 	return &next, nil
-}
-
-func (d *dncRuntime) measure() error {
-	if d == nil {
-		return nil
-	}
-	var roots [2]mdx.DNCBudgetRoot
-	for slot, state := range d.states {
-		roots[slot].State = state
-		// 冷snapshot已经在冷receipt，重贴header不使其正文成为另一份热分配。
-		if !d.coldSnapshots {
-			roots[slot].Snapshot = d.snapshots[slot]
-		}
-	}
-	bytes, err := terrainMemoryBytes(terrainMemoryPart{1, uint64(unsafe.Sizeof(*d))}, terrainMemoryPart{1, d.environmentBytes})
-	if err != nil {
-		return err
-	}
-	err = mdx.VisitDNCAllocations(roots[:], func(_ any, amount uint64) error {
-		var err error
-		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{1, amount})
-		return err
-	})
-	if err == nil {
-		d.ownedBytes = bytes
-	}
-	return err
-}
-
-func dncEnvironmentBytes(e render.EnvironmentState) uint64 {
-	return uint64(cap(e.Terrain.Directional)+cap(e.Unit.Directional)) * uint64(unsafe.Sizeof(render.DirectionalLight{}))
 }
 
 func (d *dncRuntime) sameInput(e render.EnvironmentState, global uint32) bool {
 	return d != nil && d.environment == e.Revision && math.Float32bits(d.hour) == math.Float32bits(e.TimeOfDayHours) && d.global == global
-}
-
-func (d *dncRuntime) workspace(e render.EnvironmentState, global uint32) (uint64, error) {
-	if d == nil {
-		return 0, nil
-	}
-	quote, err := d.prepared.RuntimeQuote()
-	if err != nil {
-		return 0, err
-	}
-	if quote.WorkStepsUpper > modelPublishMaxWorkSteps {
-		return 0, mdx.ErrPRE2Budget
-	}
-	peak := quote.PreparePeakBytes
-	if d.sameInput(e, global) {
-		peak = quote.ReframeBytes
-	}
-	return terrainMemoryBytes(terrainMemoryPart{1, peak}, terrainMemoryPart{1, quote.LightingCopyBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(dncRuntime{}))})
 }
 
 // 两源成功前不改before；同逻辑输入只重贴真实sample身份，不再推进hint。
@@ -176,22 +118,16 @@ func (d *dncRuntime) prepare(e render.EnvironmentState, global uint32, stamp mdx
 		}
 		next.states[slot], next.snapshots[slot], output[slot] = state, snapshot, snapshot
 	}
-	if err := next.measure(); err != nil {
-		return nil, output, err
-	}
 	return &next, output, nil
 }
 
 func (c *Controller) acceptDNCLocked(next *dncRuntime) {
 	c.dnc = next
-	c.terrainBudget.dncOwned = 0
-	if next != nil {
-		c.terrainBudget.dncOwned = next.ownedBytes
-	}
+
 }
 
 // 只有publishEffects最终返回的global和stamp能用于本次真正光采样。
-func (c *Controller) prepareDNCFrame(input render.ModelFrameInput, view render.ViewState) (render.ModelFrameInput, *terrainWorkspaceCredit, error) {
+func (c *Controller) prepareDNCFrame(input render.ModelFrameInput, view render.ViewState) (render.ModelFrameInput, error) {
 	c.mu.RLock()
 	before, prepared, environment := c.dnc, c.prepared, render.EnvironmentState{}
 	if prepared != nil {
@@ -200,32 +136,22 @@ func (c *Controller) prepareDNCFrame(input render.ModelFrameInput, view render.V
 	stamp := mdx.RibbonFrameStamp{DocID: input.DocID, Revision: c.mirrorRevision, TerrainOrder: c.terrainAcceptedOrder, SimulationRevision: input.SimulationRevision, SampleSerial: input.SampleSerial, PosePublishSerial: input.PosePublishSerial, CameraRevision: view.Revision}
 	c.mu.RUnlock()
 	if prepared == nil || prepared.DNC == nil {
-		return input, nil, nil
+		return input, nil
 	}
 	if before == nil || before.prepared != prepared.DNC {
-		return input, nil, errors.New("DNC样本缺少同源运行态")
-	}
-	work, err := before.workspace(environment, input.GlobalElapsedMS)
-	if err != nil {
-		return input, nil, err
-	}
-	credit, err := c.acquireTerrainWorkspace(work)
-	if err != nil {
-		return input, nil, err
+		return input, errors.New("DNC样本缺少同源运行态")
 	}
 	next, snapshots, err := before.prepare(environment, input.GlobalElapsedMS, stamp)
 	if err != nil {
-		credit.release()
-		return input, nil, err
+		return input, err
 	}
 	c.mu.Lock()
 	if c.closed || c.prepared != prepared || c.dnc != before || c.prepared.Scene.Environment.Revision != environment.Revision {
 		c.mu.Unlock()
-		credit.release()
-		return input, nil, editdoc.ErrRevisionConflict
+		return input, editdoc.ErrRevisionConflict
 	}
 	c.acceptDNCLocked(next)
 	c.mu.Unlock()
 	input.DNC = snapshots
-	return input, credit, nil
+	return input, nil
 }

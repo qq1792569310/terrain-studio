@@ -338,11 +338,10 @@ func (f *premFrame) spawn(d *effectDocument, e *premEmitter, index uint32, s mdx
 		if err != nil {
 			return err
 		}
-		assets, release, err := f.effects.r.attachmentConstructionAssets(d, []render.ModelAsset{asset})
+		assets, err := f.effects.r.attachmentConstructionAssets(d, []render.ModelAsset{asset})
 		if err != nil {
 			return err
 		}
-		defer release()
 		if err = f.effects.quoteBirth(assets, true); err != nil {
 			return err
 		}
@@ -364,10 +363,7 @@ func (f *premFrame) spawn(d *effectDocument, e *premEmitter, index uint32, s mdx
 				return err
 			}
 		}
-		if err = f.effects.refreshFrozenReserve(); err != nil {
-			return err
-		}
-		if err = f.effects.narrowBudget(0, 0, nil); err != nil {
+		if err = f.effects.checkCounts(); err != nil {
 			return err
 		}
 	}

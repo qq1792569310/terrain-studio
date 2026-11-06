@@ -104,18 +104,15 @@ func (m *rebuildMemo) validateJPEGMip(data []byte, level int, sum *[32]byte, sum
 
 // PrepareRebuildWithProfile 是整图重排的冷准备：语义与PrepareWithProfile相同（新Doc、从零建拓扑、
 // 重新读取并核对全部来源），只继承reuse已证实的纯计算结果。reuse为nil时等同PrepareWithProfile。
-func PrepareRebuildWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, reuse *Prepared, progress func(string), credit ...ModelPreparationCredit) (*Prepared, error) {
+func PrepareRebuildWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, reuse *Prepared, progress func(string)) (*Prepared, error) {
 	if !profile.valid() {
 		return nil, errors.New("冷准备缺少登记的编辑器profile")
 	}
-	bank, err := modelCredit(credit)
-	if err != nil {
-		return nil, err
-	}
+	var memo *rebuildMemo
 	if reuse != nil {
-		bank.memo = reuse.memo.clone()
+		memo = reuse.memo.clone()
 	}
-	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, bank, profile)
+	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, memo, profile)
 	if err != nil {
 		return prepared, err
 	}

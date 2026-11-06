@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
@@ -104,15 +103,6 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 	if err != nil {
 		return &ResourceReadError{Path: units.FileName, Source: "map", Cause: err}
 	}
-	workspace, err := modelMul(uint64(table.Slots), uint64(unsafe.Sizeof(units.Placement{}))+uint64(unsafe.Sizeof(UnitItemEntry{}))+uint64(unsafe.Sizeof(UnitItemCellEntry{}))+uint64(unsafe.Sizeof(editdoc.Handle{})))
-	if err != nil {
-		return err
-	}
-	freeTyped, err := i.modelBank().hold("workspace", workspace+4096)
-	if err != nil {
-		return err
-	}
-	defer freeTyped()
 	c := &UnitItemCatalog{File: &units.File{Version: table.Version, SubVersion: table.SubVersion}, Handles: make([]editdoc.Handle, table.Slots), Entries: make([]UnitItemEntry, table.Slots)}
 	if table.Slots != 0 {
 		c.File.Placements = make([]units.Placement, table.Slots)
@@ -144,7 +134,6 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 		if err != nil {
 			return err
 		}
-		defer tables.release()
 		c.Types = map[[4]byte]*UnitItemType{}
 		c.TypeCatalog = tables.catalog()
 	}
@@ -174,7 +163,7 @@ func (i *importer) prepareUnitItems(p, previous *Prepared) error {
 	if tables != nil {
 		c.Sources = i.sourceList()
 	}
-	return i.billUnitItemCatalog(c)
+	return nil
 }
 
 // 同Doc暖恢复沿原父模型递归登记整棵子树；不重读或重编任何单位资源。
@@ -193,11 +182,6 @@ func (i *importer) retainUnitItemModels(previous *Prepared) error {
 		if !found {
 			return errors.New("暖恢复缺少单位原模型正文")
 		}
-		i.modelStage = &modelPreparationStage{bank: i.modelBank()}
-		if err := i.billModel(model, true); err != nil {
-			return err
-		}
-		i.modelStage = nil
 		i.registerModel(model)
 		seen[id] = true
 		for _, binding := range model.AttachmentModels {
@@ -396,11 +380,6 @@ func (i *importer) prepareUnitItemObjects(p *Prepared) error {
 		return nil
 	}
 	count := len(p.UnitItems.Entries)
-	done, err := i.modelBank().hold("workspace", uint64(count)*uint64(unsafe.Sizeof(render.Object{}))*2)
-	if err != nil {
-		return err
-	}
-	defer done()
 	p.UnitItemObjects = make([]render.Object, count)
 	view := water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Native: p.Scene.NativePoints, Deformation: water.GroundDeformationInactive}
 	var surface *cliff.State
@@ -439,7 +418,7 @@ func (i *importer) prepareUnitItemObjects(p *Prepared) error {
 		})
 	}
 	appendGroundImages(p)
-	return i.billUnitItemCatalog(p.UnitItems)
+	return nil
 }
 
 // 只取真实surface三角和当前GroundView；热路不会重新读取或解析资源。

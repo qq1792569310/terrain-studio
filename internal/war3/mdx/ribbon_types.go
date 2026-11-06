@@ -10,7 +10,7 @@ const RibbonCompilerABI uint32 = 1
 var (
 	ErrRibbonInput          = errors.New("RIBB输入无效")
 	ErrRibbonUnsupported    = errors.New("RIBB实际消费者尚未支持")
-	ErrRibbonBudget         = errors.New("RIBB完整候选超过预算")
+	ErrRibbonBudget         = errors.New("RIBB候选超过工作量或条数策略")
 	ErrNativeBinaryRejected = errors.New("原Game二进制读取器明确拒绝")
 )
 
@@ -63,11 +63,11 @@ type RibbonTextureRequirement struct {
 	ReplaceableID, RawSamplerFlags uint32
 	Source                         Texture
 }
-type RibbonCompileBudget struct{ MaxWorkspaceBytes, MaxRetainedBytes, MaxWorkSteps uint64 }
+type RibbonCompileBudget struct{ MaxWorkSteps uint64 }
 type RibbonCompileQuote struct {
 	SourceSHA                                                               ClassicDefinitionKey
-	SourceBytes, ParseWorkspaceUpper, TypedDefinitionsUpper                 uint64
-	WorkspacePeakUpper, RetainedUpper, WorkStepsUpper                       uint64
+	SourceBytes                                                             uint64
+	WorkStepsUpper                                                          uint64
 	SourceNodeUpper, EmitterUpper, TrackKeyUpper, LayerUpper, CapacityUpper uint64
 	GameVersionAdmissible                                                   bool // 仅源声明/首LITE顺序门，不代表语法、结构或实际消费者已合格。
 	NativeKRTX8Layout                                                       bool // 仅成功预扫的原生RIBB属性区含mode2/3的KRTX时为真。
@@ -81,7 +81,7 @@ type RibbonFrameStamp struct {
 	Revision, TerrainOrder, SimulationRevision, SampleSerial, PosePublishSerial, CameraRevision uint64
 }
 type RibbonBudget struct {
-	MaxModels, MaxEmitters, MaxPointCapacity, MaxWorkSteps, MaxRuntimeBytes, MaxSnapshotBytes uint64
+	MaxModels, MaxEmitters, MaxPointCapacity, MaxWorkSteps uint64
 }
 type RibbonRuntimeCost struct{ ModelCount, EmitterCount, PointCapacity, LivePairs, MetadataBytes, OwnedBytes uint64 }
 type RibbonModelCreateInput struct {
@@ -89,14 +89,14 @@ type RibbonModelCreateInput struct {
 	Budget RibbonBudget
 }
 type RibbonUpdateQuote struct {
-	BeforeDigest                                                                                              [32]byte
-	MaxPoseCalls                                                                                              uint32
-	RetainedUpper, WorkspacePeakUpper, AdditionalPeakUpper, WorkStepsUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+	BeforeDigest   [32]byte
+	MaxPoseCalls   uint32
+	WorkStepsUpper uint64
 }
 type RibbonModelQuote struct {
-	DefinitionKey                                                                                                            ClassicDefinitionKey
-	BeforeDigest                                                                                                             [32]byte
-	PointCapacity, RetainedUpper, WorkspacePeakUpper, AdditionalPeakUpper, WorkStepsUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+	DefinitionKey                 ClassicDefinitionKey
+	BeforeDigest                  [32]byte
+	PointCapacity, WorkStepsUpper uint64
 }
 
 // Hold为V3锁帧政策：置位后AdvanceAnimation不推进本序列局部帧（不回绕），GLBS与PRE2增量照常。
@@ -188,12 +188,5 @@ type RibbonSnapshotInfo struct {
 }
 type RibbonSnapshotInput struct{ Stamp RibbonFrameStamp }
 type RibbonSnapshotQuote struct {
-	ModelCount, EmitterCount                                                                       uint64
-	MetadataOwnedUpper, WorkspacePeakUpper, AdditionalPeakUpper, RuntimePeakUpper, FrozenPeakUpper uint64
+	ModelCount, EmitterCount uint64
 }
-type RibbonBudgetRoot struct {
-	Model       *RibbonModelState
-	Publication *ModelPublication
-	Snapshot    *RibbonRenderSnapshot
-}
-type RibbonOwnedCost struct{ ModelBytes, PublicationBytes, SnapshotBytes, TotalBytes uint64 }

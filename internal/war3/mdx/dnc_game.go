@@ -47,7 +47,7 @@ type DNCLighting struct {
 	Ambient     [3]float32
 	Directional []DNCDirectional
 }
-type DNCCompileQuote struct{ WorkspacePeakUpper, RetainedUpper, WorkStepsUpper uint64 }
+type DNCCompileQuote struct{ WorkStepsUpper uint64 }
 type DNCQuote struct {
 	NewStateBytes, SnapshotBytes, PreparePeakBytes uint64
 	CloneBytes, ReframeBytes, LightingCopyBytes    uint64
@@ -104,23 +104,11 @@ func QuoteDNCGameCompile(source RibbonCompileQuote, maxWorkSteps uint64) (DNCCom
 	if err != nil {
 		return DNCCompileQuote{}, err
 	}
-	extra, err := dncSize(uint64(unsafe.Sizeof(DNCDefinition{})), dncProduct(n, uint64(unsafe.Sizeof(dncLightDefinition{}))+4), dncProduct(rows, uint64(unsafe.Sizeof(dncAllocation{}))))
-	if err != nil {
-		return DNCCompileQuote{}, err
-	}
-	retained, err := dncSize(source.TypedDefinitionsUpper, extra)
-	if err != nil {
-		return DNCCompileQuote{}, err
-	}
-	workspace, err := dncSize(source.WorkspacePeakUpper, extra, dncProduct(rows, 64), 4096)
-	if err != nil {
-		return DNCCompileQuote{}, err
-	}
 	work, err := dncSize(source.WorkStepsUpper, rows, dncProduct(n, 8))
 	if err != nil || work > maxWorkSteps {
 		return DNCCompileQuote{}, ErrRibbonBudget
 	}
-	return DNCCompileQuote{workspace, retained, work}, nil
+	return DNCCompileQuote{work}, nil
 }
 func dncProduct(a, b uint64) uint64 {
 	v, ok := ribMul(a, b)

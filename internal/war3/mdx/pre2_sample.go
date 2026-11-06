@@ -309,9 +309,6 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	if err := s.reserveDirectory(&s.active, newActive); err != nil {
 		return err
 	}
-	if err := s.checkBudget(0, 0, uint64(len(m.definition.nodes))*64+4096); err != nil {
-		return err
-	}
 	stacks, err := m.definition.sampleNodes(input)
 	if err != nil {
 		return err
@@ -340,7 +337,7 @@ func (s *PRE2System) PublishParams(key PRE2ModelKey, input PRE2PublishInput) err
 	}
 	m.time = input.Time
 	m.published = true
-	return s.checkBudget(0, 0, 0)
+	return nil
 }
 
 // 两条发布入口只共用原70AEE0后端状态转换，不重采时钟或祖先姿态。
