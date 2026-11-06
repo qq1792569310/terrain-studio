@@ -151,5 +151,5 @@ func (s *PRE2System) PublishModelNode(key PRE2ModelKey, node *ModelNodePublicati
 	m.time = ClassicTime{Sequence: node.sequence, FrameMS: node.frame}
 	m.published = true
 	node.consumed = true
-	return s.checkBudget(0, 0, 0)
+	return nil
 }

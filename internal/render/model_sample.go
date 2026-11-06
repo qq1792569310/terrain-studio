@@ -246,7 +246,11 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		f.stats.SampledInstances++
 		f.stats.PaletteBytes += body.paletteBytes
 		f.stats.NormalFallbackMatrices += body.normalFallbacks
-		digest.instance(id, time, body.digest)
+		if source.asset.Definition.StaticPose() {
+			digest.instance(id, mdx.ClassicTime{}, body.digest)
+		} else {
+			digest.instance(id, time, body.digest)
+		}
 		anyVisible := false
 		for _, g := range body.geos {
 			f.geos = append(f.geos, g)

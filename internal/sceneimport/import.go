@@ -77,41 +77,39 @@ type Unsupported struct {
 }
 type Prepared struct {
 	// 只读继承给下一次同会话准备；本Prepared发布后不再写入。
-	memo                 *rebuildMemo
-	ModelPreparationCost ModelPreparationCost
-	modelColdAllocations []modelColdAllocation
-	EditorProfile        EditorProfile
-	Ramp                 *PreparedRamp
-	Special              *PreparedSpecial
-	SpecialUniverse      *PreparedSpecialUniverse
-	specialCurrent       *special.Definition
-	Blight               *PreparedBlight
-	Cliffs               *PreparedCliffs
-	Water                *PreparedWater
-	Shore                *PreparedShore
-	Weather              *PreparedWeather
-	DNC                  *PreparedDNC
-	MapFog               render.EnvironmentFog // R85c：地图自身雾，开图不应用，供terrain.view FogSource=map取用
-	MapFogOrigin         string                // R85d：MapFogW3I／MapFogTerrainZFog；空表示地图雾不可用
-	MapWeather           []MapWeather          // R85d：地图自带天气条目，ShowMapWeather打开才创建
-	WaterPreparation     PreparationFact
-	GameDir              string
-	Scene                render.InitialScene
-	Profiles             []Profile
-	ObjectCatalog        []ObjectCatalogEntry
-	Unsupported          []Unsupported
-	Terrain              editdoc.TerrainSeed
-	GroundBytes          []byte
-	GamePaths            []string
-	Rules                editdoc.BrushRules
-	BlightRulesEvidence  *BlightBrushRulesEvidence
-	PathingRules         editdoc.PathingRules
-	Sources              []ResourceSource
-	Manifest             *CapabilityManifest
-	Placements           map[editdoc.Handle]editdoc.Placement
-	UnitItems            *UnitItemCatalog
-	UnitItemObjects      []render.Object
-	waterWarmCreated     *bool
+	memo                *rebuildMemo
+	EditorProfile       EditorProfile
+	Ramp                *PreparedRamp
+	Special             *PreparedSpecial
+	SpecialUniverse     *PreparedSpecialUniverse
+	specialCurrent      *special.Definition
+	Blight              *PreparedBlight
+	Cliffs              *PreparedCliffs
+	Water               *PreparedWater
+	Shore               *PreparedShore
+	Weather             *PreparedWeather
+	DNC                 *PreparedDNC
+	MapFog              render.EnvironmentFog // R85c：地图自身雾，开图不应用，供terrain.view FogSource=map取用
+	MapFogOrigin        string                // R85d：MapFogW3I／MapFogTerrainZFog；空表示地图雾不可用
+	MapWeather          []MapWeather          // R85d：地图自带天气条目，ShowMapWeather打开才创建
+	WaterPreparation    PreparationFact
+	GameDir             string
+	Scene               render.InitialScene
+	Profiles            []Profile
+	ObjectCatalog       []ObjectCatalogEntry
+	Unsupported         []Unsupported
+	Terrain             editdoc.TerrainSeed
+	GroundBytes         []byte
+	GamePaths           []string
+	Rules               editdoc.BrushRules
+	BlightRulesEvidence *BlightBrushRulesEvidence
+	PathingRules        editdoc.PathingRules
+	Sources             []ResourceSource
+	Manifest            *CapabilityManifest
+	Placements          map[editdoc.Handle]editdoc.Placement
+	UnitItems           *UnitItemCatalog
+	UnitItemObjects     []render.Object
+	waterWarmCreated    *bool
 	// R89：按W3E地表序的Terrain.slk footprints列（显式0为false）；FPT地表门用（原76E7D0所用列待原生证）。
 	GroundFootprints []bool
 	// cliffAlias：崖表头缺CliffTypes行的ID→取行替身ID（见cliffRowAlias），由崖表目录构造时登记。
@@ -119,17 +117,12 @@ type Prepared struct {
 }
 
 type importer struct {
-	modelBudget          *modelPreparationBudget
-	modelStage           *modelPreparationStage
-	modelForkCost        ModelPreparationCost
-	modelForkBilled      map[any]uint64
-	modelForkDirectories map[modelIdentity]*modelColdDirectory
-	modelForkFree        func()
-	dncPrevious          *PreparedDNC
-	editorProfile        EditorProfile
-	ctx                  context.Context
-	doc                  interface{ ReadOriginalMember(string) ([]byte, error) }
-	game                 interface {
+	memo          *rebuildMemo
+	dncPrevious   *PreparedDNC
+	editorProfile EditorProfile
+	ctx           context.Context
+	doc           interface{ ReadOriginalMember(string) ([]byte, error) }
+	game          interface {
 		Has(string) bool
 		Read(string) ([]byte, error)
 	}
@@ -151,7 +144,6 @@ type importer struct {
 	rampTableParseBytes uint64
 	rampTerrainSource   ResourceSource
 	specialCliffTable   *cliffCatalog
-	unitReserveRelease  func()
 }
 
 // Read严格区分地图缺失与坏读；坏地图覆盖不得被客户端同名资源掩盖。
@@ -228,15 +220,11 @@ func Prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	return prepared, nil
 }
 
-func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string), credit ...ModelPreparationCredit) (*Prepared, error) {
+func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir string, profile EditorProfile, progress func(string)) (*Prepared, error) {
 	if !profile.valid() {
 		return nil, errors.New("冷准备缺少登记的编辑器profile")
 	}
-	bank, err := modelCredit(credit)
-	if err != nil {
-		return nil, err
-	}
-	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, bank, profile)
+	prepared, err := prepare(ctx, doc, gameDir, progress, nil, nil, nil, profile)
 	if err != nil {
 		return prepared, err
 	}
@@ -245,15 +233,11 @@ func PrepareWithProfile(ctx context.Context, doc *editdoc.Document, gameDir stri
 }
 
 // 冷恢复仍准备本会话已经允许的全部资产，删除最后一实例不撤销Undo所需资源。
-func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared, credit ...ModelPreparationCredit) (*Prepared, error) {
+func PrepareRecovery(ctx context.Context, doc *editdoc.Document, previous *Prepared) (*Prepared, error) {
 	if previous == nil {
 		return nil, errors.New("没有可恢复的资源清单")
 	}
-	bank, err := modelCredit(credit)
-	if err != nil {
-		return nil, err
-	}
-	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous, bank)
+	fresh, err := prepare(ctx, doc, previous.GameDir, nil, previous.Profiles, previous, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +321,7 @@ func previewCatalogDifference(a, b *Prepared) string {
 	return fmt.Sprintf("目录键%x→%x", a.Cliffs.CatalogHash, b.Cliffs.CatalogHash)
 }
 
-func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, bank *modelPreparationBudget, editorProfiles ...EditorProfile) (*Prepared, error) {
+func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progress func(string), required []Profile, previous *Prepared, memo *rebuildMemo, editorProfiles ...EditorProfile) (*Prepared, error) {
 	profile, _ := ResolveEditorProfile("")
 	if previous != nil && previous.EditorProfile.valid() {
 		profile = previous.EditorProfile
@@ -364,22 +348,14 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		return nil, err
 	}
 	defer game.Close()
-	if bank == nil {
-		bank, _ = modelCredit(nil)
-	}
-	if bank.memo == nil {
+	if memo == nil {
 		var seed *rebuildMemo
 		if previous != nil {
 			seed = previous.memo
 		}
-		bank.memo = seed.clone()
+		memo = seed.clone()
 	}
-	i := &importer{modelBudget: bank, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, readFacts: map[string]readFact{}}
-	defer func() {
-		if i.unitReserveRelease != nil {
-			i.unitReserveRelease()
-		}
-	}()
+	i := &importer{memo: memo, ctx: ctx, doc: doc, game: game, editorProfile: profile, textures: map[render.AssetKey]render.TextureAsset{}, models: map[modelIdentity]render.ModelAsset{}, modelCache: map[string]render.ModelAsset{}, textureCache: map[string]render.AssetKey{}, readFacts: map[string]readFact{}}
 	if previous != nil {
 		i.dncPrevious = previous.DNC
 	}
@@ -446,9 +422,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 	if err != nil {
 		return nil, fmt.Errorf("地表定义：%w", err)
 	}
-	if len(bank.memo.ground) == 0 {
-		bank.memo.prefetch = startGroundPrefetch(ctx, game, groundPrefetchNames(ground, t.GroundIDs), p.Scene.GroundProfile)
-		defer bank.memo.stopPrefetch()
+	if len(memo.ground) == 0 {
+		memo.prefetch = startGroundPrefetch(ctx, game, groundPrefetchNames(ground, t.GroundIDs), p.Scene.GroundProfile)
+		defer memo.stopPrefetch()
 	}
 	// 作者工具规则也读Terrain表：与已解析Master并存的第二份parse工作区先扣。
 	if err = cliffCold.budget.reserve("ramp-tool-rules-terrain-copy", "TerrainArt/Terrain.slk", i.rampTableParseBytes); err != nil {
@@ -696,16 +672,9 @@ func prepare(ctx context.Context, doc *editdoc.Document, gameDir string, progres
 		}
 		p.freezeCliffFacts()
 	}
-	if i.unitReserveRelease != nil {
-		i.unitReserveRelease()
-		i.unitReserveRelease = nil
-	}
 	// 清除模型纹理请求缓存，冷收据只记录已接纳资源。
 	i.classicTextureCache = nil
-	if err = i.freezeModelColdReceipt(p); err != nil {
-		return nil, err
-	}
-	p.memo = bank.memo
+	p.memo = memo
 	progress("资源准备完成，等待GPU登记")
 	return p, nil
 }

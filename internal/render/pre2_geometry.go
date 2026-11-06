@@ -103,19 +103,12 @@ func pre2GrowthCapacity(current, needed int) int {
 	return max(needed, current+extra)
 }
 
-func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int, held, work uint64) error {
+func (s *pre2GeometryStorage) reserve(vertices, indices, order, depth int) error {
 	var grow [4]int
 	for i, sizes := range [4][2]int{{cap(s.vertices), vertices}, {cap(s.indices), indices}, {cap(s.order), order}, {cap(s.depth), depth}} {
 		if sizes[0] < sizes[1] {
 			grow[i] = pre2GrowthCapacity(sizes[0], sizes[1])
 		}
-	}
-	// candidate旧cap仍在场；所有增长数组付全量，同时保旧current、页、R104工作区及getter。
-	for _, n := range [3]uint64{work, s.bytes(), pre2StorageBytes(grow[0], grow[1], grow[2], grow[3])} {
-		if n > pre2PayloadByteLimit-held {
-			return fmt.Errorf("%w：PRE2整帧存储完整增长峰值", ErrUnsupported)
-		}
-		held += n
 	}
 	if cap(s.vertices) < vertices {
 		s.vertices = make([]pre2Vertex, vertices, grow[0])
@@ -227,7 +220,7 @@ func pre2QuadGeometry(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, vi
 }
 
 // 全目录已检查Age有限；Stage采样除此之外没有错误。这里只保留原quad的实际错误条件。
-func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48, held, work uint64) error {
+func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapshot, view mdx.ClassicMatrix48) error {
 	if e.RuntimeFlags&12 == 0 {
 		return fmt.Errorf("%w：PRE2无head/tail", ErrInvalidInput)
 	}
@@ -235,10 +228,6 @@ func validatePRE2QuadInput(d mdx.PRE2EmitterDefinition, e mdx.PRE2EmitterSnapsho
 		first := 0
 		if e.RuntimeFlags&0x10 != 0 {
 			// 仅坏Atlas需要原堆首项来区分Stage/Atlas首错，不让正常接受者重复排序。
-			bytes := pre2StorageBytes(0, 0, len(e.Live), len(e.Live)+1)
-			if work > pre2PayloadByteLimit-held || bytes > pre2PayloadByteLimit-held-work {
-				return fmt.Errorf("%w：PRE2零图集校验完整工作区峰值", ErrUnsupported)
-			}
 			m := view
 			if e.RuntimeFlags&0x200 != 0 {
 				m = pre2Multiply(view, e.NodeWorld)

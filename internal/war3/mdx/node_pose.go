@@ -535,6 +535,21 @@ func (r *NodePoseResult) ClassicInput(opacity uint8) ClassicSampleInput {
 	}
 	return ClassicSampleInput{Time: r.info.Time, InstanceWorld: r.info.InstanceWorld, Camera: r.info.Camera, Opacity: opacity, NodePose: r}
 }
+
+// 普通静态实例跳过Prepare；正文及hint不变，只更新同实例的发布头。
+func (r *NodePoseResult) ReuseStatic(stamp RibbonFrameStamp, time ClassicTime, camera ClassicCamera) (*NodePoseResult, error) {
+	if r == nil || r.definition == nil || !r.definition.staticBody || !r.info.Ordinary {
+		return nil, fmt.Errorf("节点静态复用资格不符")
+	}
+	next, err := r.Reframe(stamp)
+	if err != nil {
+		return nil, err
+	}
+	next.info.Time, next.info.Camera, next.info.PreF = time, camera, true
+	next.info.LastPoseStamp = stamp
+	return next, nil
+}
+
 func (r *NodePoseResult) Reframe(stamp RibbonFrameStamp) (*NodePoseResult, error) {
 	if r == nil || !r.info.Published || stamp.DocID != r.info.DocID || stamp.PosePublishSerial < r.info.PosePublishSerial || stamp.SampleSerial <= r.info.SampleSerial {
 		return nil, fmt.Errorf("节点pose重封身份不符")

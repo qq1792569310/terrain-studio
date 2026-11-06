@@ -213,23 +213,11 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 	if input.Stamp != s.stamp {
 		return nil, p2err("只读样本必须绑定当前完整逻辑候选")
 	}
-	bytes := uint64(256) + uint64(len(s.emitters))*8
 	docEmitters := 0
 	for _, e := range s.emitters {
 		if e.model.DocID == input.Stamp.DocID {
 			docEmitters++
-			extra := uint64(192) + uint64(len(e.live))*36
-			if extra > math.MaxUint64-bytes {
-				return nil, ErrPRE2Budget
-			}
-			bytes += extra
 		}
-	}
-	if limit := s.options.Budget.MaxSnapshotBytes; limit != 0 && bytes > limit {
-		return nil, ErrPRE2Budget
-	}
-	if err := s.checkBudget(0, 0, bytes); err != nil {
-		return nil, err
 	}
 	ids := make([]uint64, 0, len(s.emitters))
 	for id := range s.emitters {

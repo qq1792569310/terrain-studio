@@ -1203,7 +1203,6 @@ func (c *Controller) preserveInitialRenderBase(e event, checkpoint *render.Fixed
 		return false
 	}
 	c.doc, c.prepared = e.doc, e.prepared
-	c.activeModelCredit = e.modelCredit
 	c.authorPolicy = e.authorPolicy
 	c.installHistoryBindingLocked(e.historyBinding)
 	c.camera, c.cameraPending = camera, false

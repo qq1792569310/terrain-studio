@@ -7,7 +7,6 @@ import (
 	"math"
 	"reflect"
 	"strings"
-	"unsafe"
 )
 
 // 预扫不创建token／节点数组；所有parser分配的count仍须受原encoded跨度约束。
@@ -128,59 +127,8 @@ func quoteRibbonCompile(source []byte, options ClassicCompileOptions, maxWorkSte
 		}
 		return v
 	}
-	// Game源中心的16B私有值按含页取整的GEOS组件延展一倍源长，只作逻辑owned上界。
-	parse, err := sum(mul(n, 7), mul(counts.tokens, 80), mul(counts.keys, 72), mul(counts.tracks, 96), mul(counts.nodes, 256), mul(counts.layers, 128), 65536)
-	if err != nil {
-		return q, err
-	}
 	emitterLayers := mul(counts.emitters, counts.layers)
-	retained, err := sum(mul(n, 8), mul(counts.tokens, 48), mul(counts.keys, 256), mul(counts.tracks, seq*64+160), mul(counts.nodes, 640), mul(counts.layers, 256), mul(emitterLayers, 256), mul(counts.emitters, 1024), uint64(unsafe.Sizeof(NodePoseDefinition{}))*3, 65536)
-	if err != nil {
-		return q, err
-	}
-	if counts.attachments != 0 {
-		// 只增实际ATCH定义：源槽／KATV／metadata及其inclusive共同根，不改无附件报价。
-		attachment, e := sum(uint64(unsafe.Sizeof(AttachmentDefinition{})), mul(counts.attachments, uint64(unsafe.Sizeof(attachmentSlotDefinition{}))+260), mul(counts.attachmentKeys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.attachmentTracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
-			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
-		if e != nil {
-			return q, e
-		}
-		retained, err = sum(retained, attachment)
-		if err != nil {
-			return q, err
-		}
-	}
-	if counts.prems != 0 {
-		// 只增实际PREM定义：源槽／七轨／路径／metadata及inclusive共同根，不改无PREM报价。
-		prem, e := sum(uint64(unsafe.Sizeof(PREMDefinition{})), mul(counts.prems, uint64(unsafe.Sizeof(premEmitterDefinition{}))+260), mul(counts.premKeys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.premTracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
-			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
-		if e != nil {
-			return q, e
-		}
-		retained, err = sum(retained, prem)
-		if err != nil {
-			return q, err
-		}
-	}
-	if counts.events != 0 {
-		// 只增实际EVTS定义：源对象／名字／帧及inclusive共同根，不改无事件报价。
-		event, e := sum(uint64(unsafe.Sizeof(EventDefinition{})), mul(counts.events, uint64(unsafe.Sizeof(EventObjectInfo{}))+2*260), mul(counts.eventKeys, 4), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n,
-			uint64(unsafe.Sizeof(NodePoseDefinition{})), mul(counts.nodes, uint64(unsafe.Sizeof(classicNode{}))+uint64(unsafe.Sizeof(nodeHintBinding{}))+9), mul(counts.keys, uint64(unsafe.Sizeof(TrackKey{}))), mul(counts.tracks, uint64(unsafe.Sizeof(classicTrack{}))+seq*uint64(unsafe.Sizeof(TrackWindow{}))), mul(counts.sequences, uint64(unsafe.Sizeof(ClassicSequenceInfo{}))), n)
-		if e != nil {
-			return q, e
-		}
-		retained, err = sum(retained, event)
-		if err != nil {
-			return q, err
-		}
-	}
-	q.ParseWorkspaceUpper = parse
-	q.TypedDefinitionsUpper = retained
-	q.RetainedUpper = retained
-	q.WorkspacePeakUpper, err = sum(parse, retained, retained)
-	if err != nil {
-		return q, err
-	}
+	var err error
 	var keyWork uint64
 	if q.NativeKRTX8Layout {
 		keyWork = 57
@@ -253,9 +201,6 @@ func compileRibbonSourceWire(source []byte, options ClassicCompileOptions, budge
 	q, err := quoteRibbonCompile(source, options, budget.MaxWorkSteps, false, nativeKRTX8)
 	if err != nil {
 		return nil, err
-	}
-	if budget.MaxRetainedBytes == 0 || budget.MaxWorkspaceBytes == 0 || q.RetainedUpper > budget.MaxRetainedBytes || q.WorkspacePeakUpper > budget.MaxWorkspaceBytes {
-		return nil, ErrRibbonBudget
 	}
 	var m *Model
 	if options.Format == ClassicBinaryMDX {
@@ -461,9 +406,6 @@ func compileRibbonModel(m *Model, q RibbonCompileQuote, options ClassicCompileOp
 		return nil, err
 	}
 	d.info.RetainedBytes = uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
-	if d.info.RetainedBytes > q.RetainedUpper || d.info.RetainedBytes > budget.MaxRetainedBytes {
-		return nil, ErrRibbonBudget
-	}
 	return d, nil
 }
 

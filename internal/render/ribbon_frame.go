@@ -3,7 +3,6 @@ package render
 import (
 	"fmt"
 	"math"
-	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -145,9 +144,6 @@ func validateRibbonSamplers(assets []ModelAsset, textures []TextureAsset) error 
 
 func ownRibbonSource(s *modelSourceGPU, textures map[AssetKey]rendering.SceneResourceRef) error {
 	a := s.asset
-	if ribbonSourceWorkspace(a) > ribbonRenderByteLimit {
-		return ErrCaptureLimit
-	}
 	s.ribbonTextures = make(map[ribbonLayerKey]RibbonTextureBinding, len(a.RibbonTextures))
 	s.asset.RibbonTextures = append([]RibbonTextureBinding(nil), a.RibbonTextures...)
 	for _, p := range a.RibbonTextures {
@@ -215,22 +211,7 @@ func (t *modelTokens) ribbonSource(s *modelSourceGPU) error {
 	return nil
 }
 
-func (r *Renderer) ribbonHeldBytes() uint64 {
-	var n uint64
-	if r.modelFrame != nil && r.modelFrame.ribbon != nil {
-		n = r.modelFrame.ribbon.stats.OwnedBytes
-	}
-	for _, p := range r.modelPages {
-		n += p.ribbonBytes
-	}
-	return n
-}
-
 func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) error {
-	// 共同DerivedModels门在任何新增RIBB目录分配前执行，不能先长成无界map再在后段拒绝。
-	if uint64(len(input.DerivedModels)) > pre2RenderByteLimit/(uint64(unsafe.Sizeof(objectGPU{}))+1024) {
-		return ErrCaptureLimit
-	}
 	requested := map[derivedModelKey]modelSourceID{}
 	for _, id := range r.scene.order {
 		o := r.scene.objects[id]
@@ -279,15 +260,9 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 		return fmt.Errorf("%w：RIBB完整frame/相机/目录", ErrConflict)
 	}
 	nm, ne := input.Ribbon.ModelCount(), input.Ribbon.EmitterCount()
-	if nm < 0 || ne < 0 || uint64(nm) > ribbonRenderByteLimit/1024 || uint64(ne) > ribbonRenderByteLimit/1024 || len(input.RibbonDrawModels) > nm {
+	if len(input.RibbonDrawModels) > nm {
 		return ErrCaptureLimit
 	}
-	owned := uint64(unsafe.Sizeof(ribbonFrame{})) + uint64(nm)*1024 + uint64(ne)*(uint64(unsafe.Sizeof(ribbonDraw{}))+256)
-	held := r.ribbonHeldBytes()
-	if err := ribbonAdd(&owned, held); err != nil {
-		return err
-	}
-	owned -= held
 	p := &ribbonFrame{info: i, models: make(map[derivedModelKey]*ribbonModelFrame, nm), eligible: make(map[derivedModelKey]bool), order: make([]derivedModelKey, 0, nm)}
 	for _, d := range input.RibbonDrawModels {
 		k := derivedModelKey{d.ModelInstanceID, d.Generation}
@@ -353,10 +328,6 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 			d := &ribbonDraw{emitter: e, source: source, token: uint32(ei + 1)}
 			// 原不提交模型保小目录/身份；不为其制造可画几何或推进系统。
 			if p.eligible[k] {
-				layerCount := uint64(source.asset.Ribbon.Info().LayerCount)
-				if err = ribbonAdd(&owned, layerCount*(uint64(unsafe.Sizeof(ribbonLayerDraw{}))+uint64(unsafe.Sizeof(mdx.RibbonLayerDefinition{})))); err != nil {
-					return err
-				}
 				layers, e2 := source.asset.Ribbon.MaterialLayers(ordinal)
 				if e2 != nil {
 					return e2
@@ -370,13 +341,6 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 					d.layers = append(d.layers, ribbonLayerDraw{source: l, binding: b})
 				}
 				if len(d.layers) != 0 && e.IndexCount != 0 {
-					bytes := uint64(e.VertexCount)*uint64(unsafe.Sizeof(rendering.Vertex{})) + uint64(e.IndexCount)*4
-					if err = ribbonAdd(&owned, bytes); err != nil {
-						return err
-					}
-					if owned > ribbonRenderByteLimit-held {
-						return ErrCaptureLimit
-					}
 					d.vertices, d.indices, err = ribbonGeometryForNodeDomain(input.Ribbon, ei, e, m.NodeDomain)
 					if err != nil {
 						return err
@@ -400,12 +364,8 @@ func (r *Renderer) prepareRibbonFrame(input ModelFrameInput, f *classicFrame) er
 			return ErrConflict
 		}
 	}
-	if owned > ribbonRenderByteLimit-held {
-		return ErrCaptureLimit
-	}
 	p.stats.Models = uint64(nm)
 	p.stats.Emitters = uint64(ne)
-	p.stats.OwnedBytes = owned
 	f.ribbon = p
 	return nil
 }

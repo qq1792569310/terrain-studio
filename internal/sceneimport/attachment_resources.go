@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -26,15 +25,6 @@ func (i *importer) attachmentModels(actual string, parent *Profile, definition *
 	previous := i.attachmentLoadStack
 	i.attachmentLoadStack = append(i.attachmentLoadStack, name)
 	defer func() { i.attachmentLoadStack = previous }()
-	n := uint64(definition.Info().SlotCount)
-	workspace, err := modelMul(n, uint64(unsafe.Sizeof(mdx.AttachmentSlot{}))+uint64(unsafe.Sizeof(render.AttachmentModelBinding{})))
-	if err != nil {
-		return nil, err
-	}
-	if err = i.modelStage.add(workspace); err != nil {
-		return nil, err
-	}
-	defer i.modelStage.release(workspace)
 	var bindings []render.AttachmentModelBinding
 	for _, slot := range definition.Slots() {
 		if strings.TrimSpace(slot.Path) == "" {
@@ -43,8 +33,8 @@ func (i *importer) attachmentModels(actual string, parent *Profile, definition *
 		profile := Profile{Path: slot.Path, DefinitionScale: 1, DefinitionRGB: [3]byte{255, 255, 255}, teamColorKnown: parent.teamColorKnown, teamColor: parent.teamColor}
 		child, evidence, loadErr := i.modelRequestDomain(&profile, false, mdx.ClassicMaterialGameD3D9, true, modelDispatchSelectedExtension)
 		if loadErr != nil {
-			var budget *ModelPreparationBudgetError
-			if errors.As(loadErr, &budget) || errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
+
+			if errors.Is(loadErr, context.Canceled) || errors.Is(loadErr, context.DeadlineExceeded) || errors.Is(loadErr, mdx.ErrPRE2Budget) || errors.Is(loadErr, mdx.ErrRibbonBudget) {
 				return nil, loadErr
 			}
 			*unsupported = append(*unsupported, render.UnsupportedFeature{Feature: attachmentResourceFeature, Detail: fmt.Sprintf("%s 槽%d Path=%s：%v", actual, slot.Ordinal, slot.Path, loadErr)})

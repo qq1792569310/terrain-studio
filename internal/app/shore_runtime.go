@@ -8,7 +8,6 @@ import (
 	"slices"
 	"sort"
 	"time"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
@@ -68,7 +67,6 @@ type effectDocument struct {
 	events                    *eventState
 	eventGround               *eventGround // R89：SPL/FPT出生时的水位与地表footprints查询；暖恢复随新Prepared替换
 	scalarObjects             map[render.ObjectID]scalarObjectState
-	scalarBytes               uint64
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
 	nativeAnchor              time.Time
@@ -77,7 +75,6 @@ type effectDocument struct {
 	lastSnapshot              *mdx.PRE2RenderSnapshot
 	lastRibbonSnapshot        *mdx.RibbonRenderSnapshot
 	lastBundle                *effectFrameBundle
-	frozenBytes               uint64
 	shoreMaintenance          []ShoreMaintenanceEvent
 	shoreMaintenanceTruncated bool
 }
@@ -189,16 +186,6 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			if !sameEffectCatalog(old, p) {
 				return errors.New("同Doc恢复岸浪/PRE2冷目录改变")
 			}
-			if _, err := r.coldQuote(p); err != nil {
-				return err
-			}
-			owned, err := old.metadataBytes()
-			if err != nil {
-				return err
-			}
-			if _, err = r.metadataQuote(old, owned); err != nil {
-				return err
-			}
 			assets, textures := preparedEffectCatalog(p)
 			ground := newEventGround(p)
 			commit := func() {
@@ -212,16 +199,6 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 			}
 			commit()
 			return nil
-		}
-		coldBytes, err := terrainMemoryBytes(terrainMemoryPart{uint64(len(p.Scene.Terrain.Points)), 7}, terrainMemoryPart{uint64(len(p.Scene.Models)), uint64(unsafe.Sizeof(render.ModelAsset{})) + 128}, terrainMemoryPart{uint64(len(p.Scene.Objects)), uint64(unsafe.Sizeof(effectModel{})) + 512})
-		if err != nil || coldBytes > effectMetadataLimit {
-			return mdx.ErrPRE2Budget
-		}
-		if _, err = r.metadataQuote(nil, coldBytes); err != nil {
-			return err
-		}
-		if _, err = r.coldQuote(p); err != nil {
-			return err
 		}
 		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
@@ -265,13 +242,6 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		for _, plan := range plans {
 			plannedCount += uint64(len(plan))
 		}
-		plannedBytes, err := terrainMemoryBytes(terrainMemoryPart{plannedCount, uint64(unsafe.Sizeof(effectModel{})) + 512})
-		if err != nil {
-			return err
-		}
-		if _, err = r.metadataQuote(d, plannedBytes); err != nil {
-			return err
-		}
 		assetsForQuote := make([]render.ModelAsset, 0, len(p.Scene.Objects)+int(plannedCount)*2)
 		for _, o := range p.Scene.Objects {
 			if !o.ShadowOnly {
@@ -287,17 +257,16 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 				}
 			}
 		}
-		assetsForQuote, releaseAttachments, err := r.attachmentConstructionAssets(d, assetsForQuote)
+		assetsForQuote, err := r.attachmentConstructionAssets(d, assetsForQuote)
 		if err != nil {
 			return err
 		}
-		defer releaseAttachments()
-		reserveRuntime, reserveFrozen, _, err := r.quoteRibbonConstruction(assetsForQuote, r.system, r.prototypes, nil)
+		_, err = r.ribbonConstructionWork(assetsForQuote, r.system, r.prototypes, nil)
 		if err != nil {
 			return err
 		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: d.revision, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}
-		candidate, err := r.beginEffects(stamp, reserveRuntime, reserveFrozen)
+		candidate, err := r.beginEffects(stamp)
 		if err != nil {
 			return err
 		}
@@ -561,24 +530,6 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		for _, update := range change.Updated {
 			coldObjects = append(coldObjects, update.After)
 		}
-		if err := r.checkPlannedCold(d, plans, coldObjects); err != nil {
-			return err
-		}
-		owned, err := d.metadataBytes()
-		if err != nil {
-			return err
-		}
-		traceRows := uint64(0)
-		if len(operations) != 0 {
-			traceRows = maxShoreMaintenance
-		}
-		additional, err := terrainMemoryBytes(terrainMemoryPart{1, owned}, terrainMemoryPart{uint64(len(operations))*16 + uint64(len(change.Upsert)), uint64(unsafe.Sizeof(effectModel{})) + 512}, terrainMemoryPart{traceRows, uint64(unsafe.Sizeof(ShoreMaintenanceEvent{}))})
-		if err != nil {
-			return err
-		}
-		if _, err = r.metadataQuote(d, additional); err != nil {
-			return err
-		}
 		var assetsForQuote []render.ModelAsset
 		for _, o := range coldObjects {
 			assetsForQuote = append(assetsForQuote, d.assets[playbackAsset{o.Asset, o.ModelSourceKey}])
@@ -594,17 +545,16 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 				}
 			}
 		}
-		assetsForQuote, releaseAttachments, err := r.attachmentConstructionAssets(d, assetsForQuote)
+		assetsForQuote, err := r.attachmentConstructionAssets(d, assetsForQuote)
 		if err != nil {
 			return err
 		}
-		defer releaseAttachments()
-		reserveRuntime, reserveFrozen, _, err := r.quoteRibbonConstruction(assetsForQuote, r.system, r.prototypes, nil)
+		_, err = r.ribbonConstructionWork(assetsForQuote, r.system, r.prototypes, nil)
 		if err != nil {
 			return err
 		}
 		stamp := mdx.PRE2ClockStamp{DocID: d.docID, Revision: change.Revision, TerrainOrder: order, StepSerial: r.stepSerial, PosePublishSerial: r.poseSerial}
-		candidate, err := r.beginEffects(stamp, reserveRuntime, reserveFrozen)
+		candidate, err := r.beginEffects(stamp)
 		if err != nil {
 			return err
 		}
@@ -730,16 +680,12 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 			return err
 		}
 		proposed.attachments = attachments
-		scalarBytes, err := r.measureScalarBytes(&proposed)
-		if err != nil {
-			return err
-		}
 		if err = rebaseWeather(d, change); err != nil {
 			return err
 		}
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
-		d.objects, d.scalarObjects, d.scalarBytes = objects, scalarObjects, scalarBytes
+		d.objects, d.scalarObjects = objects, scalarObjects
 		d.attachments = attachments
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))

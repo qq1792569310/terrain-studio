@@ -55,7 +55,6 @@ type PRE2System struct {
 	configuredBudget      PRE2Budget
 	stamp                 PRE2ClockStamp
 	nextID                uint64
-	baseBytes             uint64
 	aux                   pre2Random
 	prototypes            map[PRE2PrototypeID]*pre2Prototype
 	models                map[PRE2ModelKey]*pre2Model
@@ -64,11 +63,9 @@ type PRE2System struct {
 	sums                  pre2BudgetSums
 }
 
-// R86i：Cost()中按发射器/模型/原型逐项累加的部分随增删与池容量变化维护，
-// checkBudget不再每次全表扫描（大图每帧上万次PublishParams各扫一遍）。
-// sums字段自身不计入结构体头字节，RuntimeBytes保持原值。
+// 粒子池容量只供既有条数策略使用。
 type pre2BudgetSums struct {
-	emitterBytes, allocated, directoryBytes uint64
+	allocated uint64
 }
 
 func pre2EmitterBytes(e *pre2Emitter) uint64 {
@@ -76,12 +73,10 @@ func pre2EmitterBytes(e *pre2Emitter) uint64 {
 }
 
 func (s *PRE2System) addEmitterSums(e *pre2Emitter) {
-	s.sums.emitterBytes += pre2EmitterBytes(e)
 	s.sums.allocated += uint64(cap(e.particles))
 }
 
 func (s *PRE2System) removeEmitterSums(e *pre2Emitter) {
-	s.sums.emitterBytes -= pre2EmitterBytes(e)
 	s.sums.allocated -= uint64(cap(e.particles))
 }
 
@@ -103,7 +98,7 @@ func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE
 		ceiling := s.configuredBudget
 		effective := ceiling
 		requested := budget[0]
-		pairs := [][3]*uint64{{&requested.MaxEmitters, &ceiling.MaxEmitters, &effective.MaxEmitters}, {&requested.MaxParticles, &ceiling.MaxParticles, &effective.MaxParticles}, {&requested.MaxRuntimeBytes, &ceiling.MaxRuntimeBytes, &effective.MaxRuntimeBytes}, {&requested.MaxSnapshotBytes, &ceiling.MaxSnapshotBytes, &effective.MaxSnapshotBytes}}
+		pairs := [][3]*uint64{{&requested.MaxEmitters, &ceiling.MaxEmitters, &effective.MaxEmitters}, {&requested.MaxParticles, &ceiling.MaxParticles, &effective.MaxParticles}}
 		for _, p := range pairs {
 			if *p[0] != 0 {
 				if *p[1] != 0 && *p[0] > *p[1] {
@@ -111,9 +106,6 @@ func (s *PRE2System) BeginStep(stamp PRE2ClockStamp, budget ...PRE2Budget) (*PRE
 				}
 				*p[2] = *p[0]
 			}
-		}
-		if effective.MaxRuntimeBytes == 0 || effective.MaxSnapshotBytes == 0 {
-			return nil, ErrPRE2Budget
 		}
 		v := *s
 		v.options.Budget = effective
@@ -138,16 +130,13 @@ func (s *PRE2System) NarrowStepBudget(stamp PRE2ClockStamp, upper PRE2Budget) er
 		return p2err("预算收窄必须绑定当前完整逻辑候选")
 	}
 	probe := *s
-	pairs := [][2]*uint64{{&upper.MaxEmitters, &probe.options.Budget.MaxEmitters}, {&upper.MaxParticles, &probe.options.Budget.MaxParticles}, {&upper.MaxRuntimeBytes, &probe.options.Budget.MaxRuntimeBytes}, {&upper.MaxSnapshotBytes, &probe.options.Budget.MaxSnapshotBytes}}
+	pairs := [][2]*uint64{{&upper.MaxEmitters, &probe.options.Budget.MaxEmitters}, {&upper.MaxParticles, &probe.options.Budget.MaxParticles}}
 	for _, p := range pairs {
 		if *p[0] != 0 && (*p[1] == 0 || *p[0] < *p[1]) {
 			*p[1] = *p[0]
 		}
 	}
-	if probe.options.Budget.MaxRuntimeBytes == 0 || probe.options.Budget.MaxSnapshotBytes == 0 {
-		return ErrPRE2Budget
-	}
-	if err := probe.checkBudget(0, 0, 0); err != nil {
+	if err := probe.checkBudget(0, 0); err != nil {
 		return err
 	}
 	s.options.Budget = probe.options.Budget
@@ -158,12 +147,7 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	if s == nil {
 		return nil, p2err("系统未构造")
 	}
-	cost := s.Cost()
-	if cost.RuntimeBytes > math.MaxUint64-cost.RuntimeBytes || (s.options.Budget.MaxRuntimeBytes != 0 && cost.RuntimeBytes*2 > s.options.Budget.MaxRuntimeBytes) {
-		return nil, ErrPRE2Budget
-	}
 	out := *s
-	out.baseBytes = cost.RuntimeBytes
 	out.held = p2copyDirectory(s.held)
 	out.active = p2copyDirectory(s.active)
 	out.retired = p2copyDirectory(s.retired)
@@ -186,7 +170,7 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 	return &out, nil
 }
 
-// 首次真正写池前兑现原WarmClone已准入的整份三数组，保留实际cap和旧槽。
+// 首次写共享池时复制三数组，保留实际容量和旧槽。
 func (e *pre2Emitter) detachPool() {
 	if !e.poolShared {
 		return
@@ -232,23 +216,18 @@ func pre2PrototypeBytes(p *pre2Prototype) uint64 {
 	return 64 + uint64(len(p.emitters))*8
 }
 
-// 与Cost()同值的预算三项（EmitterCount/AllocatedParticles/RuntimeBytes），O(1)。
-func (s *PRE2System) budgetCost() PRE2Cost {
-	return PRE2Cost{EmitterCount: uint64(len(s.emitters)), AllocatedParticles: s.sums.allocated, RuntimeBytes: s.fixedBytes() + s.sums.emitterBytes + s.sums.directoryBytes}
-}
-func (s *PRE2System) checkBudget(extraEmitters, extraParticles, extraBytes uint64) error {
-	c := s.budgetCost()
+func (s *PRE2System) checkBudget(extraEmitters, extraParticles uint64) error {
 	b := s.options.Budget
 	within := func(now, extra, limit uint64) bool {
 		return extra <= math.MaxUint64-now && (limit == 0 || now+extra <= limit)
 	}
-	if !within(c.EmitterCount, extraEmitters, b.MaxEmitters) || !within(c.AllocatedParticles, extraParticles, b.MaxParticles) || !within(c.RuntimeBytes, s.baseBytes, 0) || !within(c.RuntimeBytes+s.baseBytes, extraBytes, b.MaxRuntimeBytes) {
+	if !within(uint64(len(s.emitters)), extraEmitters, b.MaxEmitters) || !within(s.sums.allocated, extraParticles, b.MaxParticles) {
 		return ErrPRE2Budget
 	}
 	return nil
 }
 
-// 目录只在预算通过后整块扩容；cap也计入Cost，退休的空槽不会隐形消失。
+// 目录整块扩容，保留索引表示范围约束。
 func (s *PRE2System) reserveDirectory(directory *[]uint64, extra int) error {
 	if extra < 0 || extra > math.MaxInt-len(*directory) {
 		return ErrPRE2Budget
@@ -259,9 +238,6 @@ func (s *PRE2System) reserveDirectory(directory *[]uint64, extra int) error {
 	}
 	if uint64(size) > math.MaxUint64/8 {
 		return ErrPRE2Budget
-	}
-	if err := s.checkBudget(0, 0, uint64(size)*8); err != nil {
-		return err
 	}
 	buffer := make([]uint64, len(*directory), size)
 	copy(buffer, *directory)
@@ -310,7 +286,7 @@ func (s *PRE2System) RegisterPrototype(id PRE2PrototypeID, d *PRE2Definition, ra
 		return p2err("原型身份已绑定另一正文")
 	}
 	count := uint64(len(d.emitters))
-	if err := s.checkBudget(count, 0, count*528+64); err != nil {
+	if err := s.checkBudget(count, 0); err != nil {
 		return err
 	}
 	if s.nextID > math.MaxUint64-count {
@@ -328,7 +304,7 @@ func (s *PRE2System) RegisterPrototype(id PRE2PrototypeID, d *PRE2Definition, ra
 		p.emitters = append(p.emitters, e.id)
 	}
 	s.prototypes[id] = p
-	s.sums.directoryBytes += pre2PrototypeBytes(p)
+
 	return nil
 }
 func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, random *kkwerand.Transaction) error {
@@ -343,7 +319,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 		return p2err("模型身份已存在")
 	}
 	count := uint64(len(p.emitters))
-	if err := s.checkBudget(count, 0, count*528+128); err != nil {
+	if err := s.checkBudget(count, 0); err != nil {
 		return err
 	}
 	if s.nextID > math.MaxUint64-count {
@@ -365,7 +341,7 @@ func (s *PRE2System) CloneInstance(key PRE2ModelKey, prototype PRE2PrototypeID, 
 		m.emitters = append(m.emitters, e.id)
 	}
 	s.models[key] = m
-	s.sums.directoryBytes += pre2ModelBytes(m)
+
 	return nil
 }
 func p2remove(directory []uint64, id uint64) []uint64 {
@@ -433,7 +409,7 @@ func (s *PRE2System) ReleasePrototype(id PRE2PrototypeID) error {
 	for _, eid := range p.emitters {
 		s.retireEmitter(eid)
 	}
-	s.sums.directoryBytes -= pre2PrototypeBytes(p)
+
 	delete(s.prototypes, id)
 	return nil
 }
@@ -456,7 +432,7 @@ func (s *PRE2System) ModelReferences(key PRE2ModelKey) uint64 {
 func (s *PRE2System) dropReleasedModels() {
 	for key, m := range s.models {
 		if m.retired && s.ModelReferences(key) == 0 {
-			s.sums.directoryBytes -= pre2ModelBytes(m)
+
 			delete(s.models, key)
 		}
 	}
@@ -485,7 +461,7 @@ func (s *PRE2System) Step(seconds float32) error {
 		}
 	}
 	s.dropReleasedModels()
-	return s.checkBudget(0, 0, 0)
+	return s.checkBudget(0, 0)
 }
 func (s *PRE2System) globalStepEmitter(e *pre2Emitter, seconds float32) error {
 	if e.flags&0x40 == 0 {
@@ -515,8 +491,8 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 		return ErrPRE2Budget
 	}
 	extra := capacity - oldCap
-	// 候选旧池仍被引用时分配新池，先扣整个新池而非仅最终增量。
-	if err := s.checkBudget(0, extra, capacity*40); err != nil {
+	// 粒子池增长保留既有粒子条数策略。
+	if err := s.checkBudget(0, extra); err != nil {
 		return err
 	}
 	oldLen := len(e.particles)
