@@ -188,7 +188,7 @@ func r86asHoldsResult(value any, target any) bool {
 	return visit(reflect.ValueOf(value))
 }
 
-func r86asDirectoryShape(value any) (index uintptr, assets, nodes, scalars int) {
+func r86asDirectoryShape(value any) (index uintptr, sources, nodes, scalars int) {
 	v := reflect.ValueOf(value)
 	if v.Kind() != reflect.Struct {
 		return
@@ -199,8 +199,8 @@ func r86asDirectoryShape(value any) (index uintptr, assets, nodes, scalars int) 
 			index = field.Pointer()
 			for m := 0; m < field.Elem().NumField(); m++ {
 				column := field.Elem().Field(m)
-				if column.Kind() == reflect.Slice && column.Type().Elem() == reflect.TypeOf(playbackAsset{}) {
-					assets = column.Cap()
+				if column.Kind() == reflect.Slice && column.Type().Elem() == reflect.TypeOf(ordinaryResultSource{}) {
+					sources = column.Len()
 				}
 			}
 		}
@@ -247,10 +247,15 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 						}
 					}
 				}
-				nodeIndex, nodeAssets, nodeCap, _ := r86asDirectoryShape(input.NodePoses)
-				scalarIndex, scalarAssets, _, scalarCap := r86asDirectoryShape(input.ScalarResults)
-				if nodeIndex != 0 && (nodeIndex != scalarIndex || nodeAssets != 2 || scalarAssets != 2 || nodeCap != 2 || scalarCap != 2) {
-					t.Fatal("只读索引未共享或结果列容量不完整")
+				nodeIndex, nodeSources, nodeCap, _ := r86asDirectoryShape(input.NodePoses)
+				scalarIndex, scalarSources, _, scalarCap := r86asDirectoryShape(input.ScalarResults)
+				if nodeIndex == 0 || nodeIndex != scalarIndex || nodeSources != 1 || scalarSources != 1 || nodeCap != 2 || scalarCap != 2 {
+					t.Fatal("只读来源未去重共享或结果列容量不完整")
+				}
+				// 来源于node_runtime.go的只读槽与来源目录；同源两实例只保一个定义入口。
+				index := doc.ordinaryIndex
+				if len(index.slots) != 2 || index.slots[0].source != index.slots[1].source || index.sources[index.slots[0].source].asset != doc.scalarObjects[index.slots[0].id].asset {
+					t.Fatal("稳定对象槽未引用同一完整来源")
 				}
 
 			})
@@ -323,12 +328,14 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 		changed := doc.scalarObjects[id]
 		changed.fullKey[31]++
 		doc.scalarObjects[id] = changed
+		// shore_runtime.go的成功作者提交会失效索引；此处只复现其后的帧内候选构造。
+		doc.ordinaryIndex = nil
 		before := map[render.ObjectID]scalarObjectState{}
 		for id, state := range doc.scalarObjects {
 			before[id] = state
 		}
 		bundle, system, pose, serial, random := doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)
-		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random {
+		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || !strings.Contains(err.Error(), "普通标量完整源策略改变") || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || doc.ordinaryIndex != nil {
 			t.Fatal("节点准备之后标量失败发布了候选", err)
 		}
 

@@ -146,7 +146,11 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		frozenClock.ribbonPublished = nil
 		frozenClock.scalarPublished = nil
 		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
-		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera)
+		ordinaryIndex := d.ordinaryIndex
+		if ordinaryIndex == nil {
+			ordinaryIndex = d.buildOrdinaryResultIndex()
+		}
+		ordinaryStates, e := d.prepareOrdinaryNodes(ordinaryIndex, clock, times, ribbonStamp(stamp), view.NativeCamera)
 		if e != nil {
 			return e
 		}
@@ -316,7 +320,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		defer premFrame.abort()
 		derived = premFrame.derived
-		scalarObjects, scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), ordinaryStates)
+		scalarObjects, scalarReadout, e := d.prepareOrdinaryScalars(ordinaryIndex, clock, times, objects, ribbonStamp(stamp), ordinaryStates)
 		if e != nil {
 			return e
 		}
@@ -442,13 +446,14 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		eventFrame.commit()
 		premFrame.commit()
 		d.scalarObjects, d.reframe = scalarObjects, false
+		d.ordinaryIndex = ordinaryIndex
 		d.poseSuspended = false
 		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
-		input.ScalarResults, input.NodePoses = d.freezeOrdinaryResults(scalarReadout)
+		input.ScalarResults, input.NodePoses = freezeOrdinaryResults(ordinaryIndex, scalarObjects, scalarReadout)
 		input.Weather = freezeWeather(d, stamp)
 		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights

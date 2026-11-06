@@ -40,7 +40,7 @@ type frozenScalarView struct {
 
 func (s frozenScalarView) ResolveClassicScalarResult(id render.ObjectID, asset render.AssetKey, source render.LogicalSourceKey) (*mdx.ClassicScalarResult, error) {
 	if s.index != nil {
-		if at, ok := s.index.objects[id]; ok && s.index.assets[at] == (playbackAsset{asset, source}) && s.results[at] != nil {
+		if at, ok := s.index.objects[id]; ok && s.index.sources[s.index.slots[at].source].asset == (playbackAsset{asset, source}) && s.results[at] != nil {
 			return s.results[at], nil
 		}
 	}
@@ -230,7 +230,7 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, map[render.ObjectID]ScalarObservation, error) {
+func (d *effectDocument) prepareOrdinaryScalars(index *ordinaryResultIndex, clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, map[render.ObjectID]ScalarObservation, error) {
 	if len(states) == 0 {
 		return nil, nil, nil
 	}
@@ -238,25 +238,22 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 	// 槽取自帧内复用池，published未写的槽为零值false。
 	scratch := takeFrameScratch()
 	defer scratch.release()
-	ids := scratch.ids
-	for id := range states {
-		ids = append(ids, id)
-	}
-	scratch.ids = ids
-	scratch.states = frameSlots(scratch.states, len(ids))
-	scratch.observed = frameSlots(scratch.observed, len(ids))
-	scratch.published = frameSlots(scratch.published, len(ids))
+	slots := index.slots
+	scratch.states = frameSlots(scratch.states, len(slots))
+	scratch.observed = frameSlots(scratch.observed, len(slots))
+	scratch.published = frameSlots(scratch.published, len(slots))
 	out, observed, published := scratch.states, scratch.observed, scratch.published
-	err := parallelFrameRange(len(ids), func(i int) error {
-		id := ids[i]
+	err := parallelFrameRange(len(slots), func(i int) error {
+		slot := slots[i]
+		id := slot.id
 		before := states[id]
 		anchor, exists := clock.objects[id]
 		if !exists || anchor.asset != before.asset {
 			return errors.New("普通标量目录与同代clock来源不符")
 		}
-		asset := d.assets[before.asset]
-		definition := gameScalarDefinition(asset)
-		if definition != nil && definition.Info().Key != before.fullKey {
+		source := &index.sources[slot.source]
+		definition := source.scalar
+		if definition != nil && source.scalarKey != before.fullKey {
 			return errors.New("普通标量完整源策略改变")
 		}
 		modelTime, err := times.ResolveClassicTime(id, before.asset.key)
@@ -264,12 +261,12 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 			return err
 		}
 		pub := objects[id].publication
-		if asset.Ribbon != nil && pub == nil {
+		if source.ribbon && pub == nil {
 			return errors.New("混合标量缺少本次实际publication")
 		}
 		if pub != nil {
 			modelTime = pub.ClassicInput(before.opacity).Time
-			if gameNodeDefinition(asset) != nil {
+			if source.node != nil {
 				before.nodeResult = pub.NodePose()
 				if before.nodeResult == nil {
 					return errors.New("混合模型缺少本次共同节点结果")
@@ -305,11 +302,11 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 	if err != nil {
 		return nil, nil, err
 	}
-	readout := make(map[render.ObjectID]ScalarObservation, len(ids))
-	for i, id := range ids {
-		states[id] = out[i]
+	readout := make(map[render.ObjectID]ScalarObservation, len(slots))
+	for i, slot := range slots {
+		states[slot.id] = out[i]
 		if published[i] {
-			readout[id] = observed[i]
+			readout[slot.id] = observed[i]
 		}
 	}
 	return states, readout, nil
