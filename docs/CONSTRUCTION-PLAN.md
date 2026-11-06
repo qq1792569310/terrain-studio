@@ -9,13 +9,13 @@
 | 轮次 | 综合性能第六批：普通状态／查询连续列、可见性摘要固定域复用；前五批保正式实图来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c7b51e4／perf-node-index-r4。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图9.596 FPS、冷开11.986s、保存1.873s、稳态Private1528MiB。小笔画较第四批0.419→0.517s，综合优秀目标未完成。 |
-| 基线提交 | 第五批产品fbc9895（含fed4988），正式构建及后续诊断c7b51e4；正常与采样结果分列，维护HEAD不替换真实来源。 |
+| 基线提交 | 正常对照仍为c7b51e4／第五批产品fbc9895；第六批产品be03aab（含8c4a367）已合入，等待正式实图。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
 | 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、shore_runtime.go、effect_frame.go、playback_clock.go、playback_query.go、event_runtime.go、local_light_runtime.go、frame_parallel.go，必要私有连续列helper及直接测试；B：render/model_snapshot.go。公开HTTP／render接口、mdx及PRE2布局不改。 |
-| 下一步 | 两WT perf-ordinary-columns／perf-visible-domain实施，根审查并组合正常实图对照c7b51e4。粒子池复制留后续存储设计，不改逻辑原子性或停屏外模拟。 |
+| 下一步 | 两路已合入，根组合CPU四父通过，构建perf-columns-r5并按原流程实图对照c7b51e4；两WT已清、分支保留。粒子池复制留后续设计，不改原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
-| 最近验证 | 第五批节点12父、PRE2目录14父分源及根fbc9895六父通过；c7b51e4正常实图三类编辑／历史／恢复、三成员审计、冷开全点和镜头返回通过。独立20秒采样187帧、26自然GC／0强制GC；非最终全仓、未测独立GPU时间。 |
+| 最近验证 | 第六批C六父、B一父／十一子首轮通过，根be03aab组合四父通过（combined6-r0.jsonl）；尚未跑第六批正式实图。最近正常c7b51e4仍9.596 FPS，非最终全仓、未测独立GPU时间。 |
 
 ## 综合性能第六批实施合同（2026-11-07）
 
@@ -29,6 +29,8 @@
 - B只消除modelFrameDigest.doodadVisibility的固定域字符串→[]byte分配：先沿原u64写域长度，copy固定字符串到writer自有word并写真实长度，再写原Slot、Generation、visible。word仍48字节，域29字节可容纳；不改其它摘要域、字段、长度、次序或hash类型，不加全局可写缓存。沿现TestR108RendererDoodadDeclaredVisibility父验证，不为该局部同字流改动另造框架或测试矩阵。
 
 C最小直接CPU：TestStaticOrdinaryFrameReuse、TestR86asFrameResultDirectoryAndRoots、TestR86asObservationAndMeasureAtomicity、TestR86axStaticNodePublication、TestR80LocalLightRuntimeSampling、TestR84EventCrossingSpawnSplatPauseSeekHideReframe六父；沿原测试补新列独立、纯节点缺观测、作者增删／来源换与重送只改Frame的必要断言，避免逐布局细节堆测试。根合并后集中最小生命周期消费者与正式实图（编辑／历史／保存审计／冷开／镜头返回），不重跑前五批无关集合。
+
+第六批实现检查点：B 821a604→8c4a367，C dbec365→be03aab；两WT已清、分支保留，本批未遇清理拒绝。B原TestR108父及十一子、C约定六父分别一次通过，原件visible-domain-cpu-r0.jsonl、ordinary-columns-cpu-r0.jsonl。根源审连续列所有权、作者布局重建与同Doc恢复冷目录合同，随后在be03aab运行app三父／render一父生命周期组合通过（combined6-r0.jsonl）。均实际遥测off；未跑整包／race，尚待正式实图，不冒综合目标完成。
 
 ## 综合性能第五批实施合同（2026-11-07）
 
