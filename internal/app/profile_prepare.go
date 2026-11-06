@@ -230,7 +230,6 @@ func (c *Controller) acceptProfilePrepare(e event) error {
 				fx.assets, fx.textures, clock.assets = nextFX.assets, nextFX.textures, assets
 				c.prepared = candidate
 				c.recovery, c.modelRecovery, c.cliffRecovery = nil, nil, nil
-				c.history.quoteValid = false
 				return nil
 			})
 		})

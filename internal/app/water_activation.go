@@ -174,53 +174,6 @@ func prepareWaterBegin(d *editdoc.Document, p *sceneimport.Prepared, begin *edit
 	return nil
 }
 
-func quoteWaterBeginWorkspace(d *editdoc.Document, p *sceneimport.Prepared, begin *editdoc.BrushBegin, revision uint64) (uint64, error) {
-	if begin == nil {
-		return 0, nil
-	}
-	var target [4]byte
-	if begin.Tool == editdoc.BrushDeep || begin.Tool == editdoc.BrushShallow {
-		if begin.Water == nil {
-			return 0, nil
-		}
-		target = begin.Water.CliffID
-	} else if begin.Tool == editdoc.BrushCliff {
-		if begin.Cliff == nil {
-			return 0, nil
-		}
-		target = begin.Cliff.CliffID
-	} else if begin.Tool == editdoc.BrushComposite {
-		if err := editdoc.ValidateCompositeBrush(begin.Composite); err != nil {
-			return 0, err
-		}
-		structure := begin.Composite.Structure
-		if structure.Kind != editdoc.CompositeDeep && structure.Kind != editdoc.CompositeShallow && structure.Kind != editdoc.CompositeCliff {
-			return 0, nil
-		}
-		if structure.CliffID == nil {
-			return 0, editdoc.ErrInvalidEdit
-		}
-		target = *structure.CliffID
-	} else {
-		return 0, nil
-	}
-	snapshot, err := d.ReadTerrainCliffPalette(revision)
-	if err != nil {
-		return 0, err
-	}
-	for _, id := range snapshot.CliffIDs {
-		if id == target {
-			return 0, nil
-		}
-	}
-	runtime, err := d.TerrainRuntime(snapshot.DocID, revision)
-	if err != nil {
-		return 0, err
-	}
-	quote, err := p.QuoteCliffPrefix(runtime.Catalog, snapshot.CliffIDs, target)
-	return quote.AdditionalPeakBytes, err
-}
-
 // 混合计划只读同体binding摘要，不把整root伪装成单一水作者来源。
 type hostTerrainPlanWaterState struct {
 	hasBinding, composite, beforeCreated, afterCreated bool

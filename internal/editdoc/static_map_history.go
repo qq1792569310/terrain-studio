@@ -45,11 +45,11 @@ func retainStaticHistory[T staticRecord](t *staticTable[T], changes []staticChan
 	}
 }
 
-func replayStaticTable[T staticRecord](t *staticTable[T], changes []staticChange[T], redo bool, hb *historyBudgetAttempt) (*staticTablePlan[T], error) {
+func replayStaticTable[T staticRecord](t *staticTable[T], changes []staticChange[T], redo bool) (*staticTablePlan[T], error) {
 	if len(changes) == 0 {
 		return nil, nil
 	}
-	p, err := newStaticPlan(t, 0, len(changes), hb)
+	p, err := newStaticPlan(t, 0, len(changes))
 	if err != nil {
 		return nil, err
 	}
@@ -75,24 +75,21 @@ func replayStaticTable[T staticRecord](t *staticTable[T], changes []staticChange
 	return p, nil
 }
 
-func (d *Document) replayStatic(h *staticHistory, redo bool, hb *historyBudgetAttempt) (*staticPlan, error) {
+func (d *Document) replayStatic(h *staticHistory, redo bool) (*staticPlan, error) {
 	if h == nil {
 		return nil, nil
 	}
-	if err := hb.hold(uint64(unsafe.Sizeof(staticPlan{}))); err != nil {
-		return nil, err
-	}
 	p := &staticPlan{}
 	var err error
-	p.regions, err = replayStaticTable(&d.regions, h.regions, redo, hb)
+	p.regions, err = replayStaticTable(&d.regions, h.regions, redo)
 	if err != nil {
 		return nil, err
 	}
-	p.cameras, err = replayStaticTable(&d.cameras, h.cameras, redo, hb)
+	p.cameras, err = replayStaticTable(&d.cameras, h.cameras, redo)
 	if err != nil {
 		return nil, err
 	}
-	p.units, err = replayStaticTable(&d.units.table, h.units, redo, hb)
+	p.units, err = replayStaticTable(&d.units.table, h.units, redo)
 	if err != nil {
 		return nil, err
 	}
@@ -135,49 +132,6 @@ func (d *Document) staticProjectedBytes(before uint64) (uint64, error) {
 		return 0, ErrHistoryBudget
 	}
 	return historyAdd(before-old, next)
-}
-
-func (v *historyInventory) static(h *staticHistory) error {
-	if h == nil {
-		return nil
-	}
-	if e := v.region(unsafe.Pointer(h), 1, uint64(unsafe.Sizeof(*h)), 11); e != nil {
-		return e
-	}
-	if e := historySlice(v, h.regions, 12); e != nil {
-		return e
-	}
-	if e := historySlice(v, h.cameras, 13); e != nil {
-		return e
-	}
-	if e := historySlice(v, h.units, 15); e != nil {
-		return e
-	}
-	// 单位记录正文只读共享：Before/After同指一段时按kind合并，只计一次。
-	for _, c := range h.units {
-		for _, raw := range [][]byte{c.Before.Raw, c.After.Raw} {
-			if e := v.region(unsafe.Pointer(unsafe.SliceData(raw)), uint64(len(raw)), 1, 16); e != nil {
-				return e
-			}
-		}
-	}
-	text := func(s string) error { return v.region(unsafe.Pointer(unsafe.StringData(s)), uint64(len(s)), 1, 14) }
-	for _, c := range h.regions {
-		for _, x := range []string{c.Before.Name, c.Before.AmbientSound, c.After.Name, c.After.AmbientSound} {
-			if e := text(x); e != nil {
-				return e
-			}
-		}
-	}
-	for _, c := range h.cameras {
-		if e := text(c.Before.Name); e != nil {
-			return e
-		}
-		if e := text(c.After.Name); e != nil {
-			return e
-		}
-	}
-	return nil
 }
 
 func staticHistoryCost(h *staticHistory) (uint64, error) {

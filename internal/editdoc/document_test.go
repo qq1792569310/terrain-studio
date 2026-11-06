@@ -322,17 +322,12 @@ func TestResidentHeightRangeAndDirtyHalo(t *testing.T) {
 
 func TestResidentBudgetsAndCreationOverflow(t *testing.T) {
 	d := fixtureDocument(t, 4, 4, 1, OpenOptions{HistoryBytes: 128})
-	before := d.State()
-	if _, err := d.Apply(command(d, "too-large"), Edit{Add: []PlacementSpec{simplePlacement(0, 0)}}); !errors.Is(err, ErrHistoryBudget) || d.State() != before {
-		t.Fatalf("历史容量未原子拒绝：%v", err)
-	}
-	d.historyLimit = 1024
 	d.nextCreation = math.MaxInt32
 	first := applyOK(t, d, "last-id", Edit{Add: []PlacementSpec{simplePlacement(0, 0)}})
 	if d.slots[first.Added[0].Handle.Slot].entry.UniqueID != math.MaxInt32 {
 		t.Fatal("最后一个合法编号错误")
 	}
-	before = d.State()
+	before := d.State()
 	if _, err := d.Apply(command(d, "overflow"), Edit{Add: []PlacementSpec{simplePlacement(1, 0)}}); !errors.Is(err, ErrInvalidEdit) || d.State() != before {
 		t.Fatalf("编号溢出修改文档：%v", err)
 	}

@@ -53,7 +53,6 @@ type event struct {
 	terrainCredit   *terrainWorkspaceCredit
 	coldBudget      *terrainColdBudget
 	authorPolicy    *sceneimport.PolicyHolder
-	historyBinding  *historyBudgetBinding
 }
 
 // Controller的权威正文属于editdoc；互斥锁只保护小状态，不包围文件或GPU操作。
@@ -98,9 +97,8 @@ type Controller struct {
 	renderWake                               chan struct{}
 	renderBlocked                            bool
 	strokeFeeding                            bool
-	strokePending                            []*editdoc.ChangeSet // brush.stroke已提交未入尾的stamp delta（按序），照计地形实例预算
+	strokePending                            []*editdoc.ChangeSet // brush.stroke已提交未入尾的stamp delta（按序）
 	terrainBudget                            terrainBudgetLedger
-	history                                  historyBudgetState
 	terrainQueuedOrder, terrainAcceptedOrder uint64
 	schedulePending                          *terrainScheduleWork
 	scheduleWake                             chan struct{}
@@ -455,137 +453,100 @@ func (c *Controller) worker() {
 					continue
 				}
 			}
-			originalCommand := item.command
-			var postCommitErr error
-			admissionStart := time.Now()
-			for attempt := 0; ; attempt++ {
-				item.command = originalCommand
-				err = cloneBrushCommand(&item.command)
-				if err != nil {
-					break
-				}
-				delta, brush, global, bake = editdoc.ChangeSet{}, nil, nil, nil
-				var prefixCredit *terrainWorkspaceCredit
-				scope, prepareErr := c.beginHistoryAttempt(item, doc, prepared)
-				if prepareErr != nil {
-					err = prepareErr
-				} else {
-					err = c.runtime.run(item.ctx, func() error {
-						if item.command.Action != "brush.begin" && item.command.Action != "terrain.palette" {
-							if err = c.sealHistoryAttempt(scope); err != nil {
-								return err
+			err = cloneBrushCommand(&item.command)
+			if err == nil {
+				err = c.runtime.run(item.ctx, func() error {
+					switch item.command.Action {
+					case "special.edit":
+						delta, err = doc.ApplySpecial(meta, *item.command.Special)
+					case "region.edit":
+						delta, err = doc.ApplyRegions(meta, *item.command.Region)
+					case "camera.edit":
+						delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
+					case "unit.edit":
+						// owner发布会替换UnitItems目录，读资格时沿同一宿主锁借用。
+						c.mu.RLock()
+						err = resolveUnitEdit(*item.command.Unit, doc, prepared)
+						c.mu.RUnlock()
+						if err == nil {
+							delta, err = doc.ApplyUnits(meta, *item.command.Unit)
+						}
+					case "terrain.palette":
+						delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette)
+					case "edit":
+						c.mu.RLock()
+						err = resolvePlacementAdds(&item.command.Edit, prepared)
+						c.mu.RUnlock()
+						if err == nil {
+							apply := func() error { delta, err = doc.Apply(meta, item.command.Edit); return err }
+							if len(item.command.Edit.Height) > 0 && authorPolicy != nil {
+								err = authorPolicy.WithLegacyHeight(apply)
+							} else {
+								err = apply()
 							}
 						}
-						switch item.command.Action {
-						case "special.edit":
-							delta, err = doc.ApplySpecial(meta, *item.command.Special)
-						case "region.edit":
-							delta, err = doc.ApplyRegions(meta, *item.command.Region)
-						case "camera.edit":
-							delta, err = doc.ApplyCameras(meta, *item.command.MapCamera)
-						case "unit.edit":
-							if err = resolveUnitEdit(*item.command.Unit, doc, prepared); err == nil {
-								delta, err = doc.ApplyUnits(meta, *item.command.Unit)
-							}
-						case "terrain.palette":
-							delta, err = c.applyTerrainPalette(doc, prepared, meta, *item.command.TerrainPalette, &prefixCredit, func() error { return c.sealHistoryAttempt(scope) })
-						case "edit":
-							err = resolvePlacementAdds(&item.command.Edit, prepared)
-							if err == nil {
-								apply := func() error { delta, err = doc.Apply(meta, item.command.Edit); return err }
-								if len(item.command.Edit.Height) > 0 && authorPolicy != nil {
-									err = authorPolicy.WithLegacyHeight(apply)
-								} else {
-									err = apply()
-								}
-							}
-						case "terrain.global":
-							var gate editdoc.TerrainHeightGate
-							if authorPolicy != nil {
-								gate = authorPolicy.HeightPointsAllowed
-							}
-							var v editdoc.TerrainGlobalReceipt
-							delta, v, err = doc.ApplyTerrainGlobal(meta, *item.command.TerrainGlobal, gate)
-							global = &v
-						case "shadow.bake":
-							var v editdoc.ShadowBakeReceipt
-							delta, v, err = doc.ApplyShadowBake(meta, shadowCasters(prepared))
-							bake = &v
-						case "undo":
-							delta, err = doc.Undo(meta)
-						case "redo":
-							delta, err = doc.Redo(meta)
-						case "brush.begin":
-							if meta.ExpectedRevision == state.Revision && state.ActiveStrokeID == "" {
-								// 热发布会替换Shore/当前目录指针；只借同一短锁下的不可变资源视图，后续Doc读不持c.mu。
-								c.mu.RLock()
-								resourceView := *prepared
-								if prepared.Cliffs != nil {
-									cliffs := *prepared.Cliffs
-									resourceView.Cliffs = &cliffs
-									if cliffs.Topology != nil {
-										topology := *cliffs.Topology
-										cliffs.Topology = &topology
-									}
-								}
-								c.mu.RUnlock()
-								var quote uint64
-								quote, err = quoteWaterBeginWorkspace(doc, &resourceView, item.command.BrushBegin, state.Revision)
-								if err != nil {
-									break
-								}
-								if quote != 0 {
-									prefixCredit, err = c.acquireTerrainWorkspace(quote)
-									if err != nil {
-										break
-									}
-								}
-								if err = prepareWaterBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
-									break
-								}
-								if err = prepareRampBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
-									break
-								}
-							}
-							if err = c.sealHistoryAttempt(scope); err != nil {
-								return err
-							}
-							v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
-							brush = &v
-							err = e
-							delta = v.Change
-						case "brush.stamp":
-							v, e := doc.StampBrush(meta, *item.command.BrushStamp)
-							brush = &v
-							err = e
-							delta = v.Change
-						case "brush.end":
-							v, e := doc.EndBrush(meta, *item.command.BrushEnd)
-							brush = &v
-							err = e
-							delta = v.Change
+					case "terrain.global":
+						var gate editdoc.TerrainHeightGate
+						if authorPolicy != nil {
+							gate = authorPolicy.HeightPointsAllowed
 						}
-						return err
-					})
-				}
-				if item.command.BrushBegin != nil {
-					item.command.BrushBegin.CliffPrefix = nil
-					item.command.BrushBegin.MaterialGrant = nil
-				}
-				cleanupErr := c.finishHistoryAttempt(scope, doc)
-				prefixCredit.release()
-				if err == nil && cleanupErr != nil {
-					postCommitErr = cleanupErr
-					break
-				}
-				err = historyAttemptError(err, cleanupErr)
-				if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && time.Since(admissionStart) < historyAdmissionWait {
-					if err = waitHistoryRetry(item.ctx, attempt); err != nil {
-						break
+						var v editdoc.TerrainGlobalReceipt
+						delta, v, err = doc.ApplyTerrainGlobal(meta, *item.command.TerrainGlobal, gate)
+						global = &v
+					case "shadow.bake":
+						// 投影回调在Doc锁内执行，只捕获本次借出的不可变模型和profile目录。
+						c.mu.RLock()
+						resourceView := *prepared
+						c.mu.RUnlock()
+						var v editdoc.ShadowBakeReceipt
+						delta, v, err = doc.ApplyShadowBake(meta, shadowCasters(&resourceView))
+						bake = &v
+					case "undo":
+						delta, err = doc.Undo(meta)
+					case "redo":
+						delta, err = doc.Redo(meta)
+					case "brush.begin":
+						if meta.ExpectedRevision == state.Revision && state.ActiveStrokeID == "" {
+							// 热发布会替换Shore/当前目录指针；只借同一短锁下的不可变资源视图，后续Doc读不持c.mu。
+							c.mu.RLock()
+							resourceView := *prepared
+							if prepared.Cliffs != nil {
+								cliffs := *prepared.Cliffs
+								resourceView.Cliffs = &cliffs
+								if cliffs.Topology != nil {
+									topology := *cliffs.Topology
+									cliffs.Topology = &topology
+								}
+							}
+							c.mu.RUnlock()
+							if err = prepareWaterBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
+								break
+							}
+							if err = prepareRampBegin(doc, &resourceView, item.command.BrushBegin, state.Revision); err != nil {
+								break
+							}
+						}
+						v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
+						brush = &v
+						err = e
+						delta = v.Change
+					case "brush.stamp":
+						v, e := doc.StampBrush(meta, *item.command.BrushStamp)
+						brush = &v
+						err = e
+						delta = v.Change
+					case "brush.end":
+						v, e := doc.EndBrush(meta, *item.command.BrushEnd)
+						brush = &v
+						err = e
+						delta = v.Change
 					}
-					continue
-				}
-				break
+					return err
+				})
+			}
+			if item.command.BrushBegin != nil {
+				item.command.BrushBegin.CliffPrefix = nil
+				item.command.BrushBegin.MaterialGrant = nil
 			}
 			if err != nil {
 				if reserved {
@@ -594,21 +555,9 @@ func (c *Controller) worker() {
 				c.fail(item.job, err)
 				continue
 			}
-			var jobCredit *terrainWorkspaceCredit
 			copyDelta := deltaSize(delta) <= 256
-			if copyDelta && deltaSize(delta) != 0 && prepared.RampReady() {
-				copyBytes, quoteErr := terrainDeltaOwned(&delta)
-				if quoteErr == nil {
-					jobCredit, quoteErr = c.acquireTerrainWorkspace(copyBytes)
-				}
-				// 小型公开摘要允许截断，不能为了摘要越预算或丢掉canonical已提交尾。
-				copyDelta = quoteErr == nil
-			}
 			c.updateJob(item.job, func(j *Job) {
 				j.TerrainRuntime = terrainRuntimeSummary(delta.Terrain)
-				if postCommitErr != nil {
-					j.Error = postCommitErr.Error()
-				}
 				j.DocID = delta.DocID
 				j.Revision = delta.Revision
 				j.Replayed = delta.Replayed
@@ -633,7 +582,6 @@ func (c *Controller) worker() {
 					j.CompletedUTC = time.Now().UTC()
 				}
 			})
-			jobCredit.release()
 			if item.command.gui && item.command.Action == "brush.end" && brush != nil {
 				accepted := uint64(0)
 				if brush.NextSequence > 0 {
@@ -729,7 +677,7 @@ func (c *Controller) finishInstallationEvent(e *event, err error) {
 
 	e.prepared, e.doc, e.modelClock, e.modelRecovery, e.shadowRecovery, e.cliffRecovery, e.surface, e.terrainCredit, e.coldBudget = nil, nil, nil, nil, nil, nil, nil, nil, nil
 	credit.release()
-	e.authorPolicy, e.historyBinding = nil, nil
+	e.authorPolicy = nil
 	if reply != nil {
 		reply <- err
 	}
@@ -854,12 +802,6 @@ func (c *Controller) installOpened(item work, doc *editdoc.Document, gameDir str
 		c.finishLoadError(item, fmt.Errorf("绑定真实完整地形运行体：%w", err))
 		return
 	}
-	historyBinding, err := c.newHistoryBinding(doc, prepared, item.generation)
-	if err != nil {
-		doc.Close()
-		c.finishLoadError(item, fmt.Errorf("绑定通用历史预算：%w", err))
-		return
-	}
 	if err = policy.Publish(prepared.Manifest); err != nil {
 		doc.Close()
 		c.finishLoadError(item, err)
@@ -889,7 +831,7 @@ func (c *Controller) installOpened(item work, doc *editdoc.Document, gameDir str
 		c.finishLoadError(item, err)
 		return
 	}
-	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget, authorPolicy: policy, historyBinding: historyBinding})
+	c.sendInstallation(event{job: item.job, generation: item.generation, doc: doc, prepared: prepared, modelClock: clock, modelRecovery: modelCP, shadowRecovery: shadowCP, cliffRecovery: cliffCP, surface: surface, coldBudget: coldBudget, authorPolicy: policy})
 }
 func (c *Controller) finishLoadError(item work, err error) {
 	c.mu.Lock()
@@ -928,11 +870,6 @@ func commandDocument(cmd Command, state editdoc.State) error {
 // Attach/Tick/Close仅宿主owner线程调用；状态查询不等待GPU或后台保存。
 func (c *Controller) Attach(host *engine.Host) { c.host = host }
 func (c *Controller) Tick() error {
-	token, err := c.beginHistoryOwnerWindow(c.ctx)
-	if err != nil {
-		return err
-	}
-	defer c.endHistoryOwnerWindow(token)
 	if c.host == nil {
 		return errors.New("宿主尚未接入")
 	}
@@ -1349,9 +1286,8 @@ func (c *Controller) install(e event) (result error) {
 		c.doc = e.doc
 		if !sameDoc {
 			c.authorPolicy = e.authorPolicy
-			c.installHistoryBindingLocked(e.historyBinding)
 		}
-		c.history.observed = historyActual
+
 		c.prepared = prepared
 
 		c.renderer = r
@@ -1762,7 +1698,6 @@ func (c *Controller) Close() error {
 		return nil
 	}
 	c.closed = true
-	c.wakeHistoryOwnerLocked()
 	c.wakeRenderLocked()
 	c.cancel()
 	r, d := c.renderer, c.doc
@@ -1820,7 +1755,6 @@ func (c *Controller) Close() error {
 				}
 			}
 			c.terrainBudget = terrainBudgetLedger{}
-			c.history = historyBudgetState{}
 			if c.prepared != nil && c.prepared.RampReady() {
 				c.renderTail, c.renderReserved = nil, 0
 				c.recovery, c.modelRecovery, c.cliffRecovery, c.surfaceBase = nil, nil, nil, nil

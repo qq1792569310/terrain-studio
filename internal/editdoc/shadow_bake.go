@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"unsafe"
 )
 
@@ -229,19 +230,8 @@ func (d *Document) ApplyShadowBake(meta Meta, lookup ShadowCasterLookup) (result
 		}
 	}
 	receipt.Changed = len(cells)
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetApply, "", 0)
-	if err != nil {
-		return ChangeSet{}, ShadowBakeReceipt{}, err
-	}
-	defer hb.close()
 	if len(cells) == 0 {
-		if err = hb.projectUnchanged(nil); err != nil {
-			return ChangeSet{}, ShadowBakeReceipt{}, err
-		}
-		if err = hb.admitFinal(); err != nil {
-			return ChangeSet{}, ShadowBakeReceipt{}, err
-		}
-		hb.commit()
+
 		result.Noop = true
 		d.remember(result, f)
 		return result, receipt, nil
@@ -253,29 +243,13 @@ func (d *Document) ApplyShadowBake(meta Meta, lookup ShadowCasterLookup) (result
 	if err != nil {
 		return ChangeSet{}, ShadowBakeReceipt{}, err
 	}
-	stored, err := historyClone(hb, cells)
-	if err != nil {
-		return ChangeSet{}, ShadowBakeReceipt{}, err
-	}
+	stored := slices.Clone(cells)
 	entry := historyEntry{shadow: stored, cost: historyEntryBaseCost + int64(len(stored))*int64(unsafe.Sizeof(ShadowCell{}))}
-	retained := d.historyUsed
-	for _, old := range d.history[d.cursor:] {
-		retained -= old.cost
-	}
-	if entry.cost > d.historyLimit-retained {
-		return ChangeSet{}, ShadowBakeReceipt{}, fmt.Errorf("%w：影子烘焙改%d像素需%d字节，历史上限%d、已用%d", ErrHistoryBudget, len(cells), entry.cost, d.historyLimit, retained)
-	}
-	historyPlan, err := hb.appendPlan(entry)
+	historyPlan, err := d.appendHistoryPlan(entry)
 	if err != nil {
-		return ChangeSet{}, ShadowBakeReceipt{}, err
-	}
-	if err = hb.project(historyPlan.view(d), terrain, true); err != nil {
 		return ChangeSet{}, ShadowBakeReceipt{}, err
 	}
 	if err = d.checkPoliciesTerrain(nil, nil, nil, nil, nil, terrain); err != nil {
-		return ChangeSet{}, ShadowBakeReceipt{}, err
-	}
-	if err = hb.admitFinal(); err != nil {
 		return ChangeSet{}, ShadowBakeReceipt{}, err
 	}
 	// 从这里起没有可失败步骤；首次烘焙时saved即烘焙前内容（原包或重排替换成员）。
@@ -290,7 +264,7 @@ func (d *Document) ApplyShadowBake(meta Meta, lookup ShadowCasterLookup) (result
 	d.cursor++
 	d.historyUsed += entry.cost
 	d.revision++
-	hb.commit()
+
 	result.Revision, result.Terrain = d.revision, terrain
 	d.remember(result, f)
 	d.publishState()

@@ -27,11 +27,10 @@ type brushSession struct {
 	hasAnchor, branched                             bool
 	points                                          map[int]TerrainPointChange
 	cost                                            int64
-	historyPointSlots, historyNativeSlots           uint64
-	endHistoryCredit                                uint64
+
 	// 普通DOO的Z跟随与地形同一手势累计，End时并入同一历史项。
-	follow             map[Handle]PlacementChange
-	historyFollowSlots uint64
+	follow map[Handle]PlacementChange
+
 	// paletteBefore：纹理笔画首次自动追加地面行前的完整表头；nil表示本笔画未改表。
 	paletteBefore [][4]byte
 }
@@ -170,28 +169,6 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	if (request.Tool == BrushComposite && compositeNeedsRandom(request.Composite) || request.Tool == BrushDeep || request.Tool == BrushShallow || request.Tool == BrushNoise || request.Tool == BrushCliff || request.Tool == BrushBlight || request.Tool == BrushTexture && request.Texture.Variation == -1 || request.Tool == BrushRamp && rampNeedsRandom(request.Ramp)) && !d.random.Ready() {
 		return BrushReceipt{}, fmt.Errorf("%w：%w", ErrUnsupported, kkwerand.ErrUninitialized)
 	}
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetBegin, request.StrokeID, 0)
-	if err != nil {
-		return BrushReceipt{}, err
-	}
-	defer hb.close()
-	settings, err := historyBrushSettings(request)
-	if err != nil {
-		return BrushReceipt{}, err
-	}
-	settings, err = historyAdd(settings, uint64(unsafe.Sizeof(brushSession{})))
-	if err != nil {
-		return BrushReceipt{}, err
-	}
-	if request.CliffPrefix != nil {
-		settings, err = historyAdd(settings, request.CliffPrefix.RetainedMetadataBytes())
-		if err != nil {
-			return BrushReceipt{}, err
-		}
-	}
-	if err = hb.hold(settings); err != nil {
-		return BrushReceipt{}, err
-	}
 	if request.Texture != nil {
 		copyTexture := *request.Texture
 		request.Texture = &copyTexture
@@ -206,36 +183,19 @@ func (d *Document) BeginBrush(meta Meta, request BrushBegin) (BrushReceipt, erro
 	}
 	request.Ramp = cloneRamp(request.Ramp)
 	request.Composite = CloneCompositeBrush(request.Composite)
-	if request.CliffPrefix != nil {
-		q := request.CliffPrefix.Info()
-		if request.CliffPrefix.RetainedMetadataBytes() > uint64(d.historyLimit) || q.AfterCount < q.BeforeCount {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-	}
-	// 空End也需要同锁事务小头；只保障固定小头，不预造不存在的entry或目录。
-	endHeader := uint64(unsafe.Sizeof(historyBudgetAttempt{}))
-	if err = hb.hold(endHeader); err != nil {
-		return BrushReceipt{}, err
-	}
-	stroke := &brushSession{begin: request, points: make(map[int]TerrainPointChange), endHistoryCredit: endHeader}
-	if err = hb.project(historyStorageView{entries: d.history, directory: d.history, stroke: stroke, lease: endHeader}, nil, false); err != nil {
-		return BrushReceipt{}, err
-	}
+	stroke := &brushSession{begin: request, points: make(map[int]TerrainPointChange)}
 	if err = d.terrainPolicy(TerrainIntent{}); err != nil {
 		return BrushReceipt{}, err
 	}
-	if err = hb.admitFinal(); err != nil {
-		return BrushReceipt{}, err
-	}
 	d.stroke = stroke
-	hb.commit()
+
 	receipt.StrokeID, receipt.NextSequence, receipt.Change.Noop = request.StrokeID, 1, true
 	d.rememberBrush(receipt, f)
 	d.publishState()
 	return receipt, nil
 }
 
-// StampBrush先完成实际松弛、政策与活动历史预算规划，之后才一次提交局部页。
+// StampBrush先完成实际松弛、政策与活动历史规划，之后才一次提交局部页。
 func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, error) {
 	if err := d.lockWrite(); err != nil {
 		return BrushReceipt{}, err
@@ -252,17 +212,11 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.Sequence == 0 || request.Sequence == math.MaxUint64 || request.Sequence != s.sequence+1 {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetStamp, request.StrokeID, request.Sequence)
-	if err != nil {
-		return BrushReceipt{}, err
-	}
-	defer hb.close()
 	if d.specialUniverse != nil {
 		if _, e := d.beginSpecialCandidate(d.currentSpecial().Info().RuntimeCount); e != nil {
 			return BrushReceipt{}, e
 		}
-		d.nativeHeld[0] = d.nativePoints
-		d.nativeHeldCount = 1
+
 	}
 	var points []TerrainPointChange
 	anchor := s.anchor
@@ -434,82 +388,35 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		}
 		cost += texturePaletteCost(n)
 	}
-	// Z跟随记录与地形同一历史项计费：每条按一次对象更新加一个事件报价。
+	// Z跟随记录并入地形历史；这里只累计公开状态的字节统计。
 	followCount, _ := s.groundFollowCount(follow)
 	if followCount != 0 {
-		n, e := historyMul(uint64(followCount), 256+16)
-		if e == nil && cost == 0 {
-			n, e = historyAdd(n, uint64(historyEntryBaseCost))
+		if cost == 0 {
+			cost = historyEntryBaseCost
 		}
-		if e != nil || n > uint64(math.MaxInt64-cost) {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-		cost += int64(n)
-	}
-	retained := d.historyUsed
-	if !s.branched {
-		for _, entry := range d.history[d.cursor:] {
-			retained -= entry.cost
-		}
-	}
-	if cost > d.historyLimit-retained {
-		return BrushReceipt{}, ErrHistoryBudget
+		cost += int64(followCount) * (256 + 16)
 	}
 	if t := d.specialPending; t != nil && t.structural || s.special != nil {
-		extra, e := checkedSpecialHistoryBytes(s.specialBuffered, hb)
-		if e != nil {
-			return BrushReceipt{}, e
+		cost += int64(specialHistoryBytes(s.specialBuffered))
+		if t != nil {
+			cost += int64(specialHistoryBytes(t.group))
 		}
-		if d.specialPending != nil {
-			v, e := checkedSpecialHistoryBytes(d.specialPending.group, hb)
-			if e != nil {
-				return BrushReceipt{}, e
-			}
-			extra, e = historyAdd(extra, v)
-			if e != nil {
-				return BrushReceipt{}, e
-			}
-		}
-		if extra > uint64(d.historyLimit-retained) || cost > d.historyLimit-retained-int64(extra) {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-		cost += int64(extra)
 		if count == 0 {
-			if cost > math.MaxInt64-historyEntryBaseCost {
-				return BrushReceipt{}, ErrHistoryBudget
-			}
 			cost += historyEntryBaseCost
-		}
-		if cost > d.historyLimit-retained {
-			return BrushReceipt{}, ErrHistoryBudget
 		}
 	}
 	if authorChanged && d.revision == math.MaxUint64 {
 		return BrushReceipt{}, ErrInvalidEdit
 	}
-	nextHistory, err := hb.prepareStroke(s, points, native, count, terrain, authorChanged, follow)
+	nextHistory, err := d.prepareStrokeHistory(s, terrain)
 	if err != nil {
 		return BrushReceipt{}, err
 	}
 	if s.begin.Tool == BrushComposite && (count != 0 || nativeCount != 0 || nextHistory.special != nil) {
-		bytes, e := historyMul(uint64(len(nextHistory.compositeProof)), uint64(compositeProofBytes))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		bytes, e = historyAdd(bytes, uint64(unsafe.Sizeof(compositeHistorySeal{})))
-		if e != nil || bytes > uint64(math.MaxInt64-cost) {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-		cost += int64(bytes)
-		if cost > d.historyLimit-retained {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
+		cost += int64(len(nextHistory.compositeProof))*int64(compositeProofBytes) + int64(unsafe.Sizeof(compositeHistorySeal{}))
 	}
 	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
 		return BrushReceipt{}, e
-	}
-	if err = hb.admitFinal(); err != nil {
-		return BrushReceipt{}, err
 	}
 	// 之后只有无错发布；无变化事件仍接受序号，但不清已有Redo分支。
 	if len(points) != 0 {
@@ -601,9 +508,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		s.waterOrigin = terrain.waterInfo.Origin
 	}
 	s.cost, s.sequence, s.anchor, s.hasAnchor = cost, request.Sequence, anchor, true
-	s.historyPointSlots, s.historyNativeSlots, s.endHistoryCredit = nextHistory.historyPointSlots, nextHistory.historyNativeSlots, nextHistory.endHistoryCredit
-	s.historyFollowSlots = nextHistory.historyFollowSlots
-	hb.commit()
+
 	receipt.StrokeID, receipt.NextSequence = request.StrokeID, request.Sequence+1
 	receipt.Change.Revision, receipt.Change.Noop = d.revision, !authorChanged
 	receipt.Change.Points, receipt.Change.DirtyChunks = points, dirty
@@ -633,37 +538,15 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 	if s == nil || request.StrokeID != s.begin.StrokeID || request.LastSequence != s.sequence {
 		return BrushReceipt{}, ErrStrokeSequence
 	}
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetEnd, request.StrokeID, request.LastSequence)
-	if err != nil {
-		return BrushReceipt{}, err
-	}
-	defer hb.close()
 	terrainAuthor := len(s.points) != 0 || s.special != nil || s.begin.Tool == BrushComposite && len(s.nativeRecords) != 0
 	if terrainAuthor || len(s.follow) != 0 || s.paletteBefore != nil {
-		indexBytes, e := historyMul(uint64(len(s.points)), uint64(unsafe.Sizeof(int(0))))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.hold(indexBytes); e != nil {
-			return BrushReceipt{}, e
-		}
 		indices := make([]int, 0, len(s.points))
 		for index := range s.points {
 			indices = append(indices, index)
 		}
 		sort.Ints(indices)
-		pointBytes, e := historyMul(uint64(len(indices)), uint64(unsafe.Sizeof(TerrainPointChange{})))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.hold(pointBytes); e != nil {
-			return BrushReceipt{}, e
-		}
 		entry := historyEntry{cost: s.cost, points: make([]TerrainPointChange, 0, len(indices)), terrainSource: brushTerrainHistorySource(s.begin.Tool), waterOrigin: s.waterOrigin, special: s.special}
 		if s.paletteBefore != nil {
-			if e = hb.hold(uint64(unsafe.Sizeof(terrainPaletteHistory{})) + 4*uint64(2*len(s.paletteBefore)+1)); e != nil {
-				return BrushReceipt{}, e
-			}
 			// 本笔画只追加了笔刷那一行；维护随后追加的display尾由历史回放按前缀保留。
 			after := make([][4]byte, len(s.paletteBefore)+1)
 			copy(after, s.paletteBefore)
@@ -672,64 +555,32 @@ func (d *Document) EndBrush(meta Meta, request BrushEnd) (BrushReceipt, error) {
 		}
 		// 只剩Z跟随时没有组合净证可封，按普通历史回放。
 		if s.begin.Tool == BrushComposite && terrainAuthor {
-			if e = hb.hold(uint64(unsafe.Sizeof(compositeHistorySeal{}))); e != nil {
-				return BrushReceipt{}, e
-			}
 			entry.composite = &compositeHistorySeal{points: s.compositeProof}
 		}
 		for _, index := range indices {
 			entry.points = append(entry.points, s.points[index])
-		}
-		indexBytes, e = historyMul(uint64(len(s.nativeRecords)), uint64(unsafe.Sizeof(int(0))))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.hold(indexBytes); e != nil {
-			return BrushReceipt{}, e
 		}
 		nativeIDs := make([]int, 0, len(s.nativeRecords))
 		for id := range s.nativeRecords {
 			nativeIDs = append(nativeIDs, int(id))
 		}
 		sort.Ints(nativeIDs)
-		nativeBytes, e := historyMul(uint64(len(nativeIDs)), uint64(nativeHistoryRecordBytes))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.hold(nativeBytes); e != nil {
-			return BrushReceipt{}, e
-		}
 		entry.native = make([]water.NativePointWrite, 0, len(nativeIDs))
 		for _, id := range nativeIDs {
 			entry.native = append(entry.native, s.nativeRecords[uint32(id)])
 		}
-		if entry.updated, e = hb.sealGroundFollow(s); e != nil {
-			return BrushReceipt{}, e
-		}
-		historyPlan, e := hb.appendPlan(entry)
+		entry.updated = d.sealGroundFollow(s)
+		historyPlan, e := d.appendHistoryPlan(entry)
 		if e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.project(historyPlan.view(d), nil, false); e != nil {
-			return BrushReceipt{}, e
-		}
-		if e = hb.admitFinal(); e != nil {
 			return BrushReceipt{}, e
 		}
 		d.retainHistory(entry)
 		historyPlan.install(d)
 		d.cursor++
 		d.historyUsed += entry.cost
-	} else {
-		if err = hb.project(historyStorageView{entries: d.history, directory: d.history}, nil, false); err != nil {
-			return BrushReceipt{}, err
-		}
-		if err = hb.admitFinal(); err != nil {
-			return BrushReceipt{}, err
-		}
 	}
 	d.stroke = nil
-	hb.commit()
+
 	receipt.StrokeID, receipt.NextSequence, receipt.Ended, receipt.Cancelled = request.StrokeID, request.LastSequence+1, true, request.Cancelled
 	receipt.Change.Noop = true
 	d.rememberBrush(receipt, f)

@@ -34,12 +34,12 @@ func (s BrushStroke) Begin(strokeID string) BrushBegin {
 // brushStrokeBatch保存整笔开始前会被begin/stamp/end原地改写的全部作者状态；
 // 中途失败时按它回到笔前，成功时丢弃。不可变对象（Surface/Blight/Native/目录）只记指针。
 type brushStrokeBatch struct {
-	fingerprint                  [32]byte
-	revision                     uint64
-	cursor                       int
-	redo                         []historyEntry
-	historyUsed                  int64
-	budget                       historyBudgetState
+	fingerprint [32]byte
+	revision    uint64
+	cursor      int
+	redo        []historyEntry
+	historyUsed int64
+
 	free, regionFree, cameraFree int
 	unitFree                     int
 	runtime                      *terrainRuntime
@@ -68,7 +68,7 @@ func (d *Document) BeginBrushStroke(meta Meta, request BrushStroke) (BrushReceip
 	if d.stroke != nil || d.strokeBatch != nil {
 		return BrushReceipt{}, false, ErrStrokeActive
 	}
-	b := &brushStrokeBatch{fingerprint: f, revision: d.revision, cursor: d.cursor, historyUsed: d.historyUsed, budget: d.historyBudget,
+	b := &brushStrokeBatch{fingerprint: f, revision: d.revision, cursor: d.cursor, historyUsed: d.historyUsed,
 		free: len(d.free), regionFree: len(d.regions.free), cameraFree: len(d.cameras.free), unitFree: len(d.units.table.free),
 		runtime: d.terrainRuntime, pathing: d.pathing, native: d.nativePoints, groundIDs: d.terrain.GroundIDs, cliffIDs: d.terrain.CliffIDs,
 		brushRules: d.brushRules, blightGround: d.blightGround, specialCanonical: d.specialCanonical}
@@ -150,9 +150,6 @@ func (d *Document) AbortBrushStroke() error {
 		d.units.table.free = d.units.table.free[:b.unitFree]
 	}
 	d.historyUsed = b.historyUsed
-	epoch := d.historyBudget.epoch
-	d.historyBudget = b.budget
-	d.historyBudget.epoch = epoch
 	d.revision = b.revision
 	d.stroke = nil
 	d.publishState()

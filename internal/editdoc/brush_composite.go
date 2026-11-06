@@ -158,15 +158,12 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 	if !validRampWorld(req.World) {
 		return nil, ErrInvalidEdit
 	}
-	if e := d.preflightDocWorkspace(0, uint64(len(d.pathing.pages))*24+16384); e != nil {
-		return nil, e
-	}
 	startRuntime, startNative, startPath := d.terrainRuntime, d.nativePoints, d.pathing
 	startGround, startCliff := d.terrain.GroundIDs, d.terrain.CliffIDs
 	startBlight := d.blightGround
 	startBrushRules := d.brushRules
 	startPending, startInput := d.pendingNative, d.pendingInputNative
-	d.nativeCompleted = append(d.nativeCompleted, startNative)
+
 	defer func() {
 		d.terrainRuntime = startRuntime
 		d.nativePoints = startNative
@@ -201,7 +198,7 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 	var authored []compositeAuthorStage
 	var children []*TerrainPlan
 	var stageInfos []TerrainCompositeStageInfo
-	combinedPath := newPathingPlan(startPath, max(1, int(min(d.historyLimit/16, 1<<20))))
+	combinedPath := newPathingPlan(startPath, 0)
 	order := meta.TerrainOrder
 	if order == 0 {
 		order = startRuntime.surface.ScheduleInfo().Order + 1
@@ -214,9 +211,6 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 	appendStage := func(a compositeAuthorStage) error {
 		if len(children) >= 5 || a.native == nil {
 			return ErrInvalidEdit
-		}
-		if e := d.preflightDocWorkspace(0, uint64(len(a.points))*128+uint64(len(a.proof))*uint64(compositeProofBytes)+8192); e != nil {
-			return e
 		}
 		if t := d.specialPending; t != nil {
 			t.planAfter = a.special
@@ -277,13 +271,6 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 				read = p.nativeAfter
 			}
 			for _, rect := range a.markers {
-				upper, e := markerAppendUpper(p.markerTrace, read, rect)
-				if e != nil {
-					return e
-				}
-				if e = d.preflightDocWorkspace(markerTraceOwnedBytes(p.markerTrace), upper); e != nil {
-					return e
-				}
 				if e = appendMarkerRefresh(p.markerTrace, TerrainMarkerNothingImmediate, TerrainMarkerNoLeaf, p.info.BeforeOrder, p.info.AfterOrder, [32]byte(a.work.TraceKey), read, rect); e != nil {
 					return e
 				}
@@ -307,7 +294,7 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 		if p.cliffPalette.AfterCliffIDs != nil {
 			d.terrain.CliffIDs = p.cliffPalette.AfterCliffIDs
 		}
-		d.nativeCompleted = append(d.nativeCompleted, p.nativeAfter)
+
 		return nil
 	}
 	beginLeaf := func(source TerrainCompositeSource) {

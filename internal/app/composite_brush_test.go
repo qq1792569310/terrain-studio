@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -17,23 +16,11 @@ import (
 )
 
 // 真实Native、水、Master和路径规则冷绑定；renderer=nil只验证作者与宿主合同。
-func r25CompositeController(t *testing.T, wrapper r24PolicyWrapper) (*Controller, *editdoc.Document, *sceneimport.Prepared) {
+func r25CompositeController(t *testing.T) (*Controller, *editdoc.Document, *sceneimport.Prepared) {
 	t.Helper()
 	p, d := r14WaterAppFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &Controller{ctx: ctx, cancel: cancel, doc: d, prepared: p, generation: 1, mirrorRevision: d.State().Revision, lifecycle: HostActive, queue: make(chan work, 64), events: make(chan event, 64), done: make(chan struct{}), jobs: map[string]Job{}, goals: map[string]frameGoal{}, renderWake: make(chan struct{}), terrainQueuedOrder: p.Cliffs.State.ScheduleInfo().Order, terrainAcceptedOrder: p.Cliffs.State.ScheduleInfo().Order}
-	snapshot := r24Snapshot(t, d)
-	b := &historyBudgetBinding{id: 1, generation: 1, docID: snapshot.DocID, ceiling: cliff.InstanceBudgetBytes, guaranteed: true, initial: snapshot}
-	c.history.nextBinding, c.history.binding, c.history.observed = 1, b, snapshot
-	if err := d.BindHistoryBudgetPolicy(b.docID, snapshot.Revision, b.ceiling, func(q editdoc.HistoryBudgetQuote) error {
-		actual := func() error { return c.admitHistory(b, q) }
-		if wrapper != nil {
-			return wrapper(q, actual)
-		}
-		return actual()
-	}); err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(cancel)
 	return c, d, p
 }
@@ -133,15 +120,7 @@ func TestR25ControllerCompositeCloneGrantAndAtomicHistory(t *testing.T) {
 	})
 
 	t.Run("同FIFO五叶共同版与单Replay历史", func(t *testing.T) {
-		var callbacks, planFinals atomic.Int32
-		c, d, p := r25CompositeController(t, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
-			callbacks.Add(1)
-			err := actual()
-			if err == nil && q.Phase == editdoc.HistoryBudgetFinal && q.HasTerrainPlan {
-				planFinals.Add(1)
-			}
-			return err
-		})
+		c, d, p := r25CompositeController(t)
 		cliffID, groundID, variation := p.Terrain.CliffIDs[0], [4]byte{'L', 'd', 'r', 'o'}, int32(7)
 		body := &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeShallow, CliffID: &cliffID}, Material: editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &groundID, Variation: &variation}, Height: &editdoc.CompositeHeight{Tool: editdoc.BrushRaise}}
 		begin := r25CompositeBegin(d, p, "r25-five", body)
@@ -211,9 +190,9 @@ func TestR25ControllerCompositeCloneGrantAndAtomicHistory(t *testing.T) {
 		if end.Status != "completed" || !d.State().CanUndo {
 			t.Fatal("End未形成整笔历史", end)
 		}
-		beforeMemo, calls := r24Snapshot(t, d), callbacks.Load()
+		beforeMemo := r24Snapshot(t, d)
 		memo := r24Submit(t, c, stamp)
-		if memo.Status != "completed" || !memo.Replayed || memo.TerrainRuntime != nil || callbacks.Load() != calls || r24Snapshot(t, d) != beforeMemo {
+		if memo.Status != "completed" || !memo.Replayed || memo.TerrainRuntime != nil || r24Snapshot(t, d) != beforeMemo {
 			t.Fatal("合法旧CAS memo重复政策/计划/epoch", memo)
 		}
 		for n, action := range []string{"undo", "redo"} {
@@ -241,53 +220,14 @@ func TestR25ControllerCompositeCloneGrantAndAtomicHistory(t *testing.T) {
 		c.mu.RLock()
 		tail, reserved, blocked := len(c.renderTail), c.renderReserved, c.renderBlocked
 		c.mu.RUnlock()
-		if tail != 3 || reserved != 0 || blocked || planFinals.Load() != 3 {
-			t.Fatal("五叶被拆成多笔tail或Final", tail, reserved, blocked, planFinals.Load())
+		if tail != 3 || reserved != 0 || blocked {
+			t.Fatal("五叶被拆成多笔tail或Final", tail, reserved, blocked)
 		}
-		r24CheckActualSettlement(t, c, d)
-	})
 
-	t.Run("最终H拒绝整笔候选可原ID重试", func(t *testing.T) {
-		var reject atomic.Bool
-		reject.Store(true)
-		c, d, p := r25CompositeController(t, func(q editdoc.HistoryBudgetQuote, actual func() error) error {
-			if q.CommandID == "r25-final-stamp" && q.Phase == editdoc.HistoryBudgetFinal && reject.Load() {
-				return editdoc.ErrHistoryBudget
-			}
-			return actual()
-		})
-		r24StartHistoryWorker(t, c)
-		body := &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampNothing}, Height: &editdoc.CompositeHeight{Tool: editdoc.BrushRaise}}
-		if j := r24Submit(t, c, r25CompositeBegin(d, p, "r25-final", body)); j.Status != "completed" {
-			t.Fatal(j)
-		}
-		before, state := r24Snapshot(t, d), d.State()
-		native, err := d.ReadNativePoints(state.DocID, state.Revision)
-		if err != nil {
-			t.Fatal(err)
-		}
-		cmd := Command{ID: "r25-final-stamp", Action: "brush.stamp", DocID: state.DocID, ExpectedRevision: state.Revision, BrushStamp: &editdoc.BrushStamp{StrokeID: "r25-final", Sequence: 1, World: [2]float64{0, 0}}}
-		j := r24Submit(t, c, cmd)
-		after, err := d.ReadNativePoints(state.DocID, state.Revision)
-		if err != nil || j.Status != "failed" || !j.AuthorCommittedUTC.IsZero() || d.State() != state || r24Snapshot(t, d) != before || native.Info().Key != after.Info().Key {
-			t.Fatal("H Final拒绝泄漏作者/Native/历史/序号", j, err)
-		}
-		c.mu.RLock()
-		tail, reserved := len(c.renderTail), c.renderReserved
-		c.mu.RUnlock()
-		if tail != 0 || reserved != 0 {
-			t.Fatal("失败占用外层render槽", tail, reserved)
-		}
-		reject.Store(false)
-		_, delta := r25CompositeEvent(t, c, cmd)
-		if delta.Replayed || delta.Terrain == nil || d.State().StrokeSequence != 1 {
-			t.Fatal("失败ID被记成成功memo")
-		}
-		r24CheckActualSettlement(t, c, d)
 	})
 
 	t.Run("真实同值触及保运行Noop与空End", func(t *testing.T) {
-		c, d, p := r25CompositeController(t, nil)
+		c, d, p := r25CompositeController(t)
 		r24StartHistoryWorker(t, c)
 		ground, variation := p.Terrain.GroundIDs[0], int32(0)
 		body := &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampGround, GroundID: &ground, Variation: &variation}}
@@ -301,10 +241,10 @@ func TestR25ControllerCompositeCloneGrantAndAtomicHistory(t *testing.T) {
 			t.Fatal("同值调用被删掉或从touch误增作者版", change.Noop, i, s, err)
 		}
 		end := r24Submit(t, c, Command{ID: "r25-same-end", Action: "brush.end", DocID: d.State().DocID, ExpectedRevision: 1, BrushEnd: &editdoc.BrushEnd{StrokeID: "r25-same", LastSequence: 1}})
-		if end.Status != "completed" || d.State().CanUndo || d.State().ActiveStrokeID != "" || r24Snapshot(t, d).HistoryTransferLeaseBytes != 0 {
+		if end.Status != "completed" || d.State().CanUndo || d.State().ActiveStrokeID != "" {
 			t.Fatal("只有运行触及却造空历史或保留End lease", end)
 		}
-		r24CheckActualSettlement(t, c, d)
+
 	})
 }
 
@@ -412,46 +352,6 @@ func TestR25ControllerCompositeRecoveryOwnerWindowAndBudget(t *testing.T) {
 		if _, err := c.terrainInstanceBytesLocked(0, 0); err != nil || c.terrainBudget.accounting != (terrainPlanAccountingWorkspace{}) {
 			t.Fatal("无prepared早退未清引用", err)
 		}
-	})
-
-	t.Run("组合End等待owner退出再接H租约", func(t *testing.T) {
-		c, d, p := r25CompositeController(t, nil)
-		r24StartHistoryWorker(t, c)
-		body := &editdoc.CompositeBrush{Structure: editdoc.CompositeStructure{Kind: editdoc.CompositeNone}, Material: editdoc.RampMaterial{Kind: editdoc.RampNothing}}
-		if j := r24Submit(t, c, r25CompositeBegin(d, p, "r25-owner", body)); j.Status != "completed" {
-			t.Fatal(j)
-		}
-		r25CompositeEvent(t, c, Command{ID: "r25-owner-stamp", Action: "brush.stamp", DocID: d.State().DocID, ExpectedRevision: d.State().Revision, BrushStamp: &editdoc.BrushStamp{StrokeID: "r25-owner", Sequence: 1, World: [2]float64{0, 0}}})
-		token, err := c.beginHistoryOwnerWindow(c.ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer c.endHistoryOwnerWindow(token)
-		before := d.State()
-		j, err := c.Submit(Command{ID: "r25-owner-end", Action: "brush.end", DocID: before.DocID, ExpectedRevision: before.Revision, BrushEnd: &editdoc.BrushEnd{StrokeID: "r25-owner", LastSequence: 1}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for until := time.Now().Add(time.Second); ; {
-			c.mu.RLock()
-			pending := c.history.pending != nil
-			c.mu.RUnlock()
-			if pending {
-				break
-			}
-			if time.Now().After(until) {
-				t.Fatal("End未在Process票外等待owner")
-			}
-			time.Sleep(time.Millisecond)
-		}
-		if d.State() != before {
-			t.Fatal("owner活跃时End提前释放stroke")
-		}
-		c.endHistoryOwnerWindow(token)
-		if done := r24AwaitJob(t, c, j.ID); done.Status != "completed" || d.State().ActiveStrokeID != "" {
-			t.Fatal(done)
-		}
-		r24CheckActualSettlement(t, c, d)
 	})
 
 	t.Run("真实三CP四外层尾保M与逻辑P来源", func(t *testing.T) {

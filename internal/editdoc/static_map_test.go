@@ -193,26 +193,12 @@ func TestStaticMapAuthor(t *testing.T) {
 		}
 	})
 
-	t.Run("缺失成员净撤销复用与预算失败", func(t *testing.T) {
+	t.Run("缺失成员净撤销与槽复用", func(t *testing.T) {
 		d, _ := staticTestDoc(t, nil, nil)
-		before := d.State()
-		deny := true
-		if err := d.BindHistoryBudgetPolicy(d.id, d.revision, 64<<20, func(q HistoryBudgetQuote) error {
-			if deny && q.Phase == HistoryBudgetFinal {
-				return ErrHistoryAdmissionBusy
-			}
-			return nil
-		}); err != nil {
-			t.Fatal(err)
-		}
 		spec := RegionEdit{Add: []RegionSpec{{Rect: [4]float32{0, 0, 32, 32}}}}
-		meta := command(d, "预算后重试")
-		if _, err := d.ApplyRegions(meta, spec); !errors.Is(err, ErrHistoryAdmissionBusy) || d.State() != before {
-			t.Fatal("预算拒绝发生部分发布", err)
-		}
-		deny = false
+		meta := command(d, "新增区域")
 		if _, err := d.ApplyRegions(meta, spec); err != nil {
-			t.Fatal("预算恢复后合法输入未达作者", err)
+			t.Fatal("合法输入未达作者", err)
 		}
 		page, _ := d.ReadRegions(d.id, d.revision, 0, 256)
 		old := page.Items[0].Handle

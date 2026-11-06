@@ -37,13 +37,10 @@ type MaterialUniverse struct {
 }
 
 func NewMaterialUniverse(in MaterialUniverseInput) (*MaterialUniverse, error) {
-	if in.RulesID == "" || in.SourceKey == ([32]byte{}) || len(in.Rows) == 0 || uint64(len(in.Rows)) > uint64(^uint32(0)) || in.MaxOwnedBytes == 0 || in.MaxOwnedBytes > cliff.CatalogBudgetBytes {
-		return nil, fmt.Errorf("%w：完整材质目录来源或预算无效", ErrInvalidEdit)
+	if in.RulesID == "" || in.SourceKey == ([32]byte{}) || len(in.Rows) == 0 || uint64(len(in.Rows)) > uint64(^uint32(0)) {
+		return nil, fmt.Errorf("%w：完整材质目录来源无效", ErrInvalidEdit)
 	}
 	owned := uint64(unsafe.Sizeof(MaterialUniverse{})) + uint64(len(in.RulesID)) + uint64(len(in.Rows))*(uint64(unsafe.Sizeof(GroundMaterialRule{}))+48)
-	if owned > in.MaxOwnedBytes {
-		return nil, ErrHistoryBudget
-	}
 	u := &MaterialUniverse{rows: append([]GroundMaterialRule(nil), in.Rows...), index: make(map[[4]byte]uint32, len(in.Rows))}
 	h := sha256.New()
 	h.Write([]byte("R11/MaterialUniverse/1"))
@@ -203,9 +200,6 @@ func (d *Document) ReadTerrainPalette(expectedRevision uint64) (TerrainPaletteSn
 	r := d.terrainRuntime
 	if r == nil || r.materials == nil {
 		return TerrainPaletteSnapshot{}, ErrUnsupported
-	}
-	if uint64(len(d.terrain.GroundIDs))*4 > r.limits.MaxExportBytes {
-		return TerrainPaletteSnapshot{}, ErrHistoryBudget
 	}
 	locked := map[[4]byte]bool{}
 	for id := range r.surface.TopologyCatalog().CliffGroundTiles() {

@@ -3,7 +3,6 @@ package editdoc
 import (
 	"crypto/sha256"
 	"encoding/binary"
-	"fmt"
 	"io"
 	"math"
 	"sort"
@@ -440,19 +439,7 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
 		ids = appendChunkUnique(ids, sorted...)
 	}
-	retained := p.info.RetainedBytes
-	var added uint64
-	sp, e := cliff.BindSchedulePathingWithWorkspace(p.schedule, d.executedPathingKeys(pathing, ids), func(addedUpper, workspace uint64) error {
-		added = addedUpper
-		cap := d.terrainRuntime.limits.MaxTraceBytes
-		for _, n := range []uint64{d.batchRetained, retained, addedUpper, workspace} {
-			if n > cap {
-				return ErrHistoryBudget
-			}
-			cap -= n
-		}
-		return nil
-	})
+	sp, e := cliff.BindSchedulePathingWithWorkspace(p.schedule, d.executedPathingKeys(pathing, ids), nil)
 	if e != nil {
 		return e
 	}
@@ -472,11 +459,7 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 			return e
 		}
 	}
-	upper, e := historyAdd(retained, added)
-	if e != nil {
-		return e
-	}
-	if e := d.sealTerrainBudgetWithUpper(p, upper); e != nil {
+	if e := d.sealTerrainBudget(p); e != nil {
 		return e
 	}
 	return nil
@@ -515,111 +498,12 @@ func appendCellUnique(dst []cliff.CellID, src ...cliff.CellID) []cliff.CellID {
 	return dst
 }
 
-// cliff.CandidateBudgetBytes预留分为纯核最多3/4和Doc表/路径/导出最多1/4，重体分配前即拒绝。
-func (d *Document) preflightTerrainCandidate(points []TerrainPointChange, work *cliff.TopologyWork, maintenance *cliff.ScheduleInput) error {
-	r := d.terrainRuntime
-	if r == nil || !r.surface.Scheduled() {
-		return nil
-	}
-	cap := r.limits.MaxTraceBytes
-	if cap > cliff.CandidateBudgetBytes {
-		return ErrHistoryBudget
-	}
-	// R86c：荒芜NewOwnedBytes去重工作区按本图布局计，不再固定2MiB（大图不足、小图多扣）。
-	doc := d.batchRetained + uint64(unsafe.Sizeof(TerrainPlan{})) + d.paletteWorkspaceUpper() + uint64(len(points))*160 + r.blight.PairWorkspaceBytes()
-	chunks := uint64(0)
-	if work != nil {
-		// 调度历史回放只置脏位，块重建与寻路留给维护；特殊结构回放仍按块重建寻路。
-		// 水作者不走地形寻路重建（plateau段的块寻路另按实际块预检），特殊结构真变时才按块重建。
-		special := d.specialPending != nil && (!work.Water || d.specialPending.structural)
-		if !work.History && !work.Water || special {
-			chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
-		}
-		doc += uint64(len(work.PathingPoints)+len(work.QualificationPoints)) * 32
-	}
-	if maintenance != nil {
-		// 整轮维护先付寻路页COW与逐块键的最坏上界；逐格before项随实际改格增长，
-		// 由consumePathing每块分配前后按实际持有量核同一1/4 Doc信用，不再按全部脏块格数预扣（大图整图改动）。
-		unique, calls := r.surface.SchedulePathingUpperBound(*maintenance)
-		if d.pathing != nil && unique != 0 {
-			pages := min(uint64(len(d.pathing.pages)), uint64(unique)*4)
-			doc += pages*(pathingPageCells*uint64(unsafe.Sizeof(pathingCell{}))+64) + uint64(unique)*128 + 8192
-		}
-		doc += uint64(calls) * 128
-	} else {
-		doc += chunks * (pathingPageCells*uint64(unsafe.Sizeof(pathingCell{})) + 8192)
-	}
-	if doc > cap/4 {
-		return candidateBudgetError("作者候选Doc表/寻路/导出工作区", doc, cap/4)
-	}
-	if maintenance == nil {
-		cow := d.terrainAuthorCowUpper(points, work)
-		if cow > cap*3/4 {
-			return candidateBudgetError(fmt.Sprintf("作者候选地形COW（%d点）", len(points)), cow, cap*3/4)
-		}
-	}
+// 地形维护调用侧迁移期间保留签名；作者不再预付工作区或COW。
+func (d *Document) preflightTerrainCandidate([]TerrainPointChange, *cliff.TopologyWork, *cliff.ScheduleInput) error {
 	return nil
 }
+func (d *Document) preflightDocWorkspace(uint64, uint64) error { return nil }
+func (d *Document) paletteWorkspaceUpper() uint64              { return 0 }
 
-// 重体分配前按预算拒绝：写明哪项预算、需多少、剩多少。
-func candidateBudgetError(stage string, need, remain uint64) error {
-	return fmt.Errorf("%w：%s需%d字节，剩%d", ErrHistoryBudget, stage, need, remain)
-}
-
-func (d *Document) terrainAuthorCowUpper(points []TerrainPointChange, work *cliff.TopologyWork) uint64 {
-	scheduled := d.terrainRuntime.surface.Scheduled()
-	chunks := uint64(0)
-	// 历史回放的作者步清空三类块表（prepareAuthorWithWorkspace），不计块COW。
-	// 调度表面作者均递延（prepareAuthorWithWorkspace）：重建块与高度块只置脏位交维护，作者期只复制主显示块。
-	if work != nil && !work.History {
-		switch {
-		case !scheduled:
-			chunks = uint64(len(work.PrimaryDisplayChunks) + len(work.DirtyRebuildChunks) + len(work.HeightChunks))
-		case !work.RampFailure:
-			chunks = uint64(len(work.PrimaryDisplayChunks))
-		}
-	}
-	// 递延作者每改点同cliff报价：整表纯下标重映射按PaletteChangeUpperBytes，其余按DeferredChangeUpperBytes；
-	// 非调度表面的高度改动按8KiB。
-	var n uint64
-	for _, c := range points {
-		switch {
-		case work != nil && (work.PaletteRewrite || work.CliffPalette) && cliff.PaletteOnlyChange(cliff.PointChange{Before: c.Before, After: c.After}):
-			n += cliff.PaletteChangeUpperBytes
-		case scheduled:
-			n += cliff.DeferredChangeUpperBytes
-		default:
-			n += 8192
-		}
-	}
-	return n + chunks*(256*512+64<<10)
-}
-
-func (d *Document) paletteWorkspaceUpper() uint64 {
-	r := d.terrainRuntime
-	n := uint64(r.surface.RuntimeGroundCount())
-	if r.materials != nil {
-		n += uint64(r.materials.info.MaterialCount)
-	}
-	return n*(32+uint64(unsafe.Sizeof(TerrainPaletteAppend{}))+uint64(unsafe.Sizeof(TerrainMaterialGrant{}))+8) + 8192
-}
-func (d *Document) pathingWorkspaceUpper(chunks uint64) uint64 {
-	if d.pathing == nil || chunks == 0 {
-		return 0
-	}
-	cells := min(uint64(d.pathing.width)*uint64(d.pathing.height), chunks*256)
-	pages := min(uint64(len(d.pathing.pages)), chunks*4)
-	return pages*(pathingPageCells*uint64(unsafe.Sizeof(pathingCell{}))+64) + cells*64 + chunks*128 + 8192
-}
-
-func (d *Document) preflightDocWorkspace(live, extra uint64) error {
-	cap := d.terrainRuntime.limits.MaxTraceBytes / 4
-	if d.batchRetained > cap {
-		return candidateBudgetError("Doc工作区（批内已留）", d.batchRetained, cap)
-	}
-	cap -= d.batchRetained
-	if live > cap || extra > cap-live {
-		return candidateBudgetError(fmt.Sprintf("Doc工作区（已持%d字节）本步", live), extra, cap-min(live, cap))
-	}
-	return nil
-}
+func (d *Document) terrainAuthorCowUpper([]TerrainPointChange, *cliff.TopologyWork) uint64 { return 0 }
+func (d *Document) pathingWorkspaceUpper(uint64) uint64                                    { return 0 }

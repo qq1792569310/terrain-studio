@@ -62,13 +62,6 @@ func (d *Document) ReadTerrainCliffPalette(revision uint64) (TerrainCliffPalette
 	if revision != d.revision {
 		return TerrainCliffPaletteSnapshot{}, ErrRevisionConflict
 	}
-	limit := uint64(d.historyLimit)
-	if d.terrainRuntime != nil {
-		limit = d.terrainRuntime.limits.MaxExportBytes
-	}
-	if uint64(len(d.terrain.CliffIDs))*4 > limit {
-		return TerrainCliffPaletteSnapshot{}, ErrHistoryBudget
-	}
 	var u [32]byte
 	if d.terrainRuntime != nil {
 		u = d.terrainRuntime.catalog.Info().UniverseKey
