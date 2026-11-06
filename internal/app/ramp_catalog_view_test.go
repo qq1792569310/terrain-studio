@@ -46,7 +46,7 @@ func TestR11ControllerRampDiscoveryIsBoundedAndOwned(t *testing.T) {
 	for j, id := range ids {
 		rows[j] = editdoc.GroundMaterialRule{ID: id, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}}
 	}
-	u, err := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: "r", SourceKey: [32]byte{5}, Rows: rows, MaxOwnedBytes: 1 << 20})
+	u, err := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: "r", SourceKey: [32]byte{5}, Rows: rows})
 	if err != nil {
 		t.Fatal(err)
 	}

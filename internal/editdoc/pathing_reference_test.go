@@ -143,7 +143,7 @@ func (c r2ReferenceCell) disk(selector int) byte {
 
 func TestR2PathingSelectorsAndPackedReference(t *testing.T) {
 	s := &pathingState{width: 1, height: 1, pages: [][]pathingCell{{{}}}, saved: []byte{0}}
-	p := newPathingPlan(s, 16)
+	p := newPathingPlan(s)
 	state := uint32(0x12345678)
 	for n := 0; n < 4096; n++ {
 		state = state*1664525 + 1013904223

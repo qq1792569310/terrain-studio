@@ -198,7 +198,7 @@ func (d *Document) planComposite(s *brushSession, req BrushStamp, meta Meta, ran
 	var authored []compositeAuthorStage
 	var children []*TerrainPlan
 	var stageInfos []TerrainCompositeStageInfo
-	combinedPath := newPathingPlan(startPath, 0)
+	combinedPath := newPathingPlan(startPath)
 	order := meta.TerrainOrder
 	if order == 0 {
 		order = startRuntime.surface.ScheduleInfo().Order + 1

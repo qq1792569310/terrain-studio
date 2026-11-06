@@ -307,7 +307,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 		bindings = append(bindings, binding)
 		rows = append(rows, row)
 	}
-	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: id + "规则", SourceKey: [32]byte{11, 44}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: id + "规则", SourceKey: [32]byte{11, 44}, Rows: rows})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -1037,7 +1037,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 		bindings = append(bindings, b)
 		rules = append(rules, r)
 	}
-	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: doc, SourceKey: [32]byte{11, 76}, Rows: rules, MaxOwnedBytes: 16 << 20})
+	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: doc, SourceKey: [32]byte{11, 76}, Rows: rules})
 	if e != nil {
 		t.Fatal(e)
 	}

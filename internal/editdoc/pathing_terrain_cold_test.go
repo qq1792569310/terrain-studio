@@ -49,7 +49,7 @@ func TestPathingColdParallelMatchesSerial(t *testing.T) {
 		for i := 0; i < s.width*s.height; i += pathingPageCells {
 			s.pages = append(s.pages, make([]pathingCell, min(pathingPageCells, s.width*s.height-i)))
 		}
-		p := newPathingPlan(&s, s.width*s.height)
+		p := newPathingPlan(&s)
 		p.cold = true
 		view := pointPlan{d: d}
 		var err error

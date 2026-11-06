@@ -580,7 +580,7 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	row.TextureKey = [32]byte(g.Texture)
 	s.Ground = []GroundTexture{g}
 	s.Textures = append(s.Textures, asset)
-	material, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: rules.ID, SourceKey: [32]byte{15, 12}, Rows: []editdoc.GroundMaterialRule{row}, MaxOwnedBytes: 16 << 20})
+	material, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: rules.ID, SourceKey: [32]byte{15, 12}, Rows: []editdoc.GroundMaterialRule{row}})
 	if e != nil {
 		t.Fatal(e)
 	}

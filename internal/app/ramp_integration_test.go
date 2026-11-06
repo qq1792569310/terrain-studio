@@ -104,7 +104,7 @@ func r11InstallFixtureMaterials(t *testing.T, p *sceneimport.Prepared) {
 		g.TileID = binary.LittleEndian.Uint32(id[:])
 		bindings[j] = render.TopologyGroundBinding{Ground: g, ObjectKey: cliff.TextureObjectKey{2}, SourceKey: render.LogicalSourceKey{3}, ProfileKey: render.LogicalSourceKey{4}}
 	}
-	u, err := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: p.Rules.ID, SourceKey: [32]byte{7}, Rows: rows, MaxOwnedBytes: 1 << 20})
+	u, err := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: p.Rules.ID, SourceKey: [32]byte{7}, Rows: rows})
 	if err != nil {
 		t.Fatal(err)
 	}
