@@ -3,7 +3,6 @@ package water
 import (
 	"fmt"
 	"math"
-	"unsafe"
 )
 
 // NativeSemanticEqual对应6085E0的真实短路次序；display/stamp/padding不在比较域。
@@ -58,10 +57,6 @@ func (v *NativePointView) WithNormals(values []NativePointNormal, limits NativeP
 	if v == nil || uint64(len(values)) > limits.MaxWorkSteps {
 		return nil, invalid("normal生产输入或工作量无效")
 	}
-	workspace := uint64(len(values)) * uint64(unsafe.Sizeof(NativePointWrite{}))
-	if v.info.OwnedBytes > limits.MaxOwnedBytes || workspace > limits.MaxOwnedBytes-v.info.OwnedBytes {
-		return nil, fmt.Errorf("%w：normal写目录超预算", ErrUnsupported)
-	}
 	writes := make([]NativePointWrite, 0, len(values))
 	for _, n := range values {
 		r, e := v.Record(n.Slot)
@@ -80,7 +75,6 @@ func (v *NativePointView) WithNormals(values []NativePointNormal, limits NativeP
 			writes = append(writes, NativePointWrite{SourceSlot: n.Slot, TargetSlot: n.Slot, Before: r, After: after})
 		}
 	}
-	limits.MaxOwnedBytes -= workspace
 	p, e := v.Apply(writes, limits)
 	return p.Next, e
 }

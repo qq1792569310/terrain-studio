@@ -9,7 +9,6 @@ import (
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
-	"unsafe"
 )
 
 // 维护不占公网memo或历史；唯一worker已冻结的scope可穿插于活动笔画。
@@ -110,7 +109,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 		p.chunks = append(p.chunks, id)
 	}
 	sort.Slice(p.chunks, func(i, j int) bool { return p.chunks[i] < p.chunks[j] })
-	if e := d.sealTerrainBudget(p); e != nil {
+	if e := d.sealTerrainPlan(p); e != nil {
 		return ChangeSet{}, e
 	}
 	if e := d.checkPoliciesTerrain(nil, nil, nil, nil, nil, p); e != nil {
@@ -311,7 +310,7 @@ func (d *Document) bindTerrainPathing(p *TerrainPlan, pathing *pathingPlan, work
 			return e
 		}
 	}
-	if e := d.sealTerrainBudget(p); e != nil {
+	if e := d.sealTerrainPlan(p); e != nil {
 		return e
 	}
 	return nil
@@ -351,11 +350,3 @@ func appendCellUnique(dst []cliff.CellID, src ...cliff.CellID) []cliff.CellID {
 }
 
 // 地形维护调用侧迁移期间保留签名；作者不再预付工作区或COW。
-func (d *Document) preflightTerrainCandidate([]TerrainPointChange, *cliff.TopologyWork, *cliff.ScheduleInput) error {
-	return nil
-}
-func (d *Document) preflightDocWorkspace(uint64, uint64) error { return nil }
-func (d *Document) paletteWorkspaceUpper() uint64              { return 0 }
-
-func (d *Document) terrainAuthorCowUpper([]TerrainPointChange, *cliff.TopologyWork) uint64 { return 0 }
-func (d *Document) pathingWorkspaceUpper(uint64) uint64                                    { return 0 }

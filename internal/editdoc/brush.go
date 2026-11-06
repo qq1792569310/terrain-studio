@@ -330,7 +330,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		terrain.waterInfo.AfterCreated = author.waterCreated
 		terrain.ensures = append([]TerrainWaterEnsure(nil), author.ensures...)
 		terrain.info.RuntimeChanged = terrain.info.RuntimeChanged || terrain.waterInfo.BeforeCreated != author.waterCreated || len(author.ensures) != 0
-		if e := d.sealTerrainBudget(terrain); e != nil {
+		if e := d.sealTerrainPlan(terrain); e != nil {
 			return BrushReceipt{}, e
 		}
 	}

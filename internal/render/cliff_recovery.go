@@ -14,7 +14,7 @@ import (
 )
 
 // 报价绑定owner实际已接纳边界；连续窗口内不得穿插Apply/Prepare/SetView。
-type TerrainBudgetIdentity struct {
+type TerrainRuntimeIdentity struct {
 	DocID                                       string
 	Revision, Scene, Order                      uint64
 	SurfaceKey, BlightKey, PaletteKey, ScopeKey AssetKey
@@ -28,26 +28,18 @@ type TerrainBudgetIdentity struct {
 	SimulationRevision, SampleSerial            uint64
 }
 
-type TerrainRecoveryQuote struct {
-	Identity              TerrainBudgetIdentity
-	TerrainOwnedBytes     uint64
-	RecoveryRetainedBytes uint64
-	// Peak已含Retained；调用方只扣Peak一次，阶段结束才降到Retained。
-	RecoveryPeakBytes uint64
-}
-
-func (r *Renderer) terrainBudgetIdentity() (TerrainBudgetIdentity, error) {
+func (r *Renderer) terrainRuntimeIdentity() (TerrainRuntimeIdentity, error) {
 	r.mu.Lock()
 	closed := r.closed
 	r.mu.Unlock()
 	if closed {
-		return TerrainBudgetIdentity{}, ErrClosed
+		return TerrainRuntimeIdentity{}, ErrClosed
 	}
 	s := r.scene
 	if s == nil || s.terrain == nil || s.terrain.state == nil {
-		return TerrainBudgetIdentity{}, ErrNotOpen
+		return TerrainRuntimeIdentity{}, ErrNotOpen
 	}
-	id := TerrainBudgetIdentity{DocID: s.docID, Revision: s.revision, Scene: r.sceneID, Order: s.terrainBoundary.order, SurfaceKey: AssetKey(s.terrain.state.Info().Key), PaletteKey: s.terrainBoundary.palette, ScopeKey: s.terrainBoundary.scope, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial}
+	id := TerrainRuntimeIdentity{DocID: s.docID, Revision: s.revision, Scene: r.sceneID, Order: s.terrainBoundary.order, SurfaceKey: AssetKey(s.terrain.state.Info().Key), PaletteKey: s.terrainBoundary.palette, ScopeKey: s.terrainBoundary.scope, SimulationRevision: r.modelState.SimulationRevision, SampleSerial: r.lastSampleSerial}
 	if s.blight != nil && s.blight.source.State != nil {
 		id.BlightKey = AssetKey(s.blight.source.State.Info().Key)
 	}
@@ -65,20 +57,20 @@ func (r *Renderer) terrainBudgetIdentity() (TerrainBudgetIdentity, error) {
 }
 
 // 读取已接纳根的身份；不扫描CPU/GPU正文或预估恢复内存。
-func (r *Renderer) QuoteTerrainRecovery() (TerrainRecoveryQuote, error) {
-	id, err := r.terrainBudgetIdentity()
+func (r *Renderer) TerrainIdentity() (TerrainRuntimeIdentity, error) {
+	id, err := r.terrainRuntimeIdentity()
 	if err != nil {
-		return TerrainRecoveryQuote{}, err
+		return TerrainRuntimeIdentity{}, err
 	}
 	if r.scene.shade == nil {
-		return TerrainRecoveryQuote{}, ErrConflict
+		return TerrainRuntimeIdentity{}, ErrConflict
 	}
-	return TerrainRecoveryQuote{Identity: id}, nil
+	return id, nil
 }
 
 // 冷入口只校验初根与绑定身份，不建立内存报价。
-func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) {
-	var q TerrainRecoveryQuote
+func ColdTerrainIdentity(input InitialScene) (TerrainRuntimeIdentity, error) {
+	var q TerrainRuntimeIdentity
 	// 首次报价先于clock构造，ModelState可全零；模型构造器仍核其后实际非零时基。
 	if input.DocID == "" || input.Revision == 0 || input.ModelState.DocID != "" && input.ModelState.DocID != input.DocID || input.Cliffs == nil || input.Cliffs.State == nil || input.Blight == nil || input.Blight.State == nil || input.TerrainMaterials == nil || input.ModelRecovery != nil || input.FixedShadowState != nil || input.CliffRecovery != nil || len(input.PendingCliffChanges) != 0 || len(input.PendingShadowChanges) != 0 {
 		return q, ErrConflict
@@ -88,24 +80,24 @@ func QuoteColdTerrainRecovery(input InitialScene) (TerrainRecoveryQuote, error) 
 	if !s.LogicalCold() || !s.Scheduled() || z.Order != 0 || z.Tick != 0 || z.ResidentCount != 0 || s.Info().SlotCount != 0 || input.Blight.State.Cost().QuadCount != 0 || input.Blight.State.Info().SurfaceKey != s.Info().Key || s.Info().GroundStamp.DocumentID != input.DocID || s.Info().GroundStamp.Revision != input.Revision || input.TerrainMaterials.PaletteKey != s.PaletteKey() || uint64(len(input.Terrain.Points)) != uint64(input.Terrain.Width)*uint64(input.Terrain.Height) {
 		return q, ErrConflict
 	}
-	q.Identity = TerrainBudgetIdentity{DocID: input.DocID, Revision: input.Revision, SurfaceKey: AssetKey(s.Info().Key), BlightKey: AssetKey(input.Blight.State.Info().Key), PaletteKey: AssetKey(s.PaletteKey()), SimulationRevision: input.ModelState.SimulationRevision}
+	q = TerrainRuntimeIdentity{DocID: input.DocID, Revision: input.Revision, SurfaceKey: AssetKey(s.Info().Key), BlightKey: AssetKey(input.Blight.State.Info().Key), PaletteKey: AssetKey(s.PaletteKey()), SimulationRevision: input.ModelState.SimulationRevision}
 	if input.Water != nil {
-		q.Identity.WaterCatalog = input.Water.Phase.CatalogHash
-		q.Identity.WaterCreated = true
-		q.Identity.WaterPreparedCatalog = input.Water.Phase.CatalogHash
+		q.WaterCatalog = input.Water.Phase.CatalogHash
+		q.WaterCreated = true
+		q.WaterPreparedCatalog = input.Water.Phase.CatalogHash
 	}
 	if input.WaterResources != nil {
-		q.Identity.WaterPreparedCatalog = input.WaterResources.info.CatalogHash
+		q.WaterPreparedCatalog = input.WaterResources.info.CatalogHash
 	}
-	q.Identity.NativePointsKey = nativePointsKey(input.NativePoints)
-	q.Identity.CliffPaletteKey, q.Identity.CliffCatalogKey, q.Identity.CliffResourceUniverse = cliffStateIdentities(s)
-	q.Identity.SpecialRuntimeKey, q.Identity.SpecialAuthorKey = specialStateKeys(s)
+	q.NativePointsKey = nativePointsKey(input.NativePoints)
+	q.CliffPaletteKey, q.CliffCatalogKey, q.CliffResourceUniverse = cliffStateIdentities(s)
+	q.SpecialRuntimeKey, q.SpecialAuthorKey = specialStateKeys(s)
 	if input.Terrain.Width < 2 || input.Terrain.Height < 2 {
-		return TerrainRecoveryQuote{}, ErrInvalidInput
+		return TerrainRuntimeIdentity{}, ErrInvalidInput
 	}
 	for _, m := range input.Models {
 		if m.Definition == nil && m.PRE2 == nil && m.Ribbon == nil && m.Attachments == nil && m.PREM == nil && (m.NodeDomain != mdx.ClassicNodeGameArithmetic || (m.Events == nil || m.Events.Info().VisualCount == 0) && (m.Lights == nil || m.Lights.Info().LightCount == 0)) {
-			return TerrainRecoveryQuote{}, ErrInvalidInput
+			return TerrainRuntimeIdentity{}, ErrInvalidInput
 		}
 	}
 	return q, nil
@@ -285,7 +277,7 @@ func NewCliffRecoveryState(input InitialScene) (*CliffRecoveryState, error) {
 		return nil, ErrInvalidInput
 	}
 	if input.TerrainMaterials != nil {
-		_, err := QuoteColdTerrainRecovery(input)
+		_, err := ColdTerrainIdentity(input)
 		if err != nil {
 			return nil, err
 		}
@@ -482,7 +474,7 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 			return nil, e
 		}
 		if delta.TerrainPlan != nil {
-			if e := validateTerrainBudgetBefore(delta.TerrainPlan, state, extra); e != nil {
+			if e := validateTerrainPlanBefore(delta.TerrainPlan, state, extra); e != nil {
 				return nil, e
 			}
 		}

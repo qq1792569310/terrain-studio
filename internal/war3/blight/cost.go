@@ -97,11 +97,8 @@ func fullCost(layout cliff.GridInfo, quads uint64, documentBytes uint64) (Cost, 
 	return Cost{OwnedBytes: owned, ExportBytes: exported, QuadCount: quads, VertexCount: vertices, IndexCount: indices}, nil
 }
 func within(c Cost, points uint64, l Limits) error {
-	if points > l.MaxPoints || c.QuadCount > l.MaxQuads || c.OwnedBytes > l.MaxOwnedBytes || c.ExportBytes > l.MaxExportBytes {
-		return fault(CapacityExceeded, "cost", "候选数量或完整自有/本次导出超过显式预算")
-	}
-	if c.OwnedBytes > uint64(^uint(0)>>1) || c.ExportBytes > uint64(^uint(0)>>1) {
-		return fault(CapacityExceeded, "cost", "逻辑分配超出本机整数域")
+	if points > l.MaxPoints || c.QuadCount > l.MaxQuads {
+		return fault(CapacityExceeded, "cost", "候选点数或四边形数量超出输入范围")
 	}
 	return nil
 }

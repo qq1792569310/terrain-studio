@@ -379,13 +379,13 @@ func (c *Controller) apply(e event) (err error) {
 		return errors.New("作者已提交，但渲染器未就绪")
 	}
 	d := *e.delta
-	var ownerQuote render.TerrainRecoveryQuote
+	var ownerQuote render.TerrainRuntimeIdentity
 	if p.RampReady() {
-		ownerQuote, err = r.QuoteTerrainRecovery()
+		ownerQuote, err = r.TerrainIdentity()
 		if err != nil {
 			return err
 		}
-		if err = c.cacheTerrainOwnerQuote(r, ownerQuote); err != nil {
+		if err = c.validateTerrainOwnerIdentity(r, ownerQuote); err != nil {
 			return err
 		}
 	}
@@ -420,11 +420,11 @@ func (c *Controller) apply(e event) (err error) {
 	defer surfacePlan.abort()
 	status := r.Status()
 	if p.RampReady() {
-		quote, quoteErr := r.QuoteTerrainApply(delta)
+		quote, quoteErr := r.TerrainApplyIdentity(delta)
 		if quoteErr != nil {
 			return quoteErr
 		}
-		if quote.Identity != ownerQuote.Identity || quote.CommandID != d.CommandID || quote.AfterRevision != d.Revision || quote.AfterOrder != d.Terrain.Info().AfterOrder {
+		if quote.Identity != ownerQuote || quote.CommandID != d.CommandID || quote.AfterRevision != d.Revision || quote.AfterOrder != d.Terrain.Info().AfterOrder {
 			return errors.New("局部Apply报价不在同owner/原Plan终点")
 		}
 	}
@@ -447,12 +447,12 @@ func (c *Controller) apply(e event) (err error) {
 		return errors.New("实际Apply接纳State与原同体Plan不符")
 	}
 	if p.RampReady() {
-		ownerQuote, err = r.QuoteTerrainRecovery()
+		ownerQuote, err = r.TerrainIdentity()
 		if err != nil {
 			return err
 		}
 		i := d.Terrain.Info()
-		if ownerQuote.Identity.DocID != d.DocID || ownerQuote.Identity.Revision != d.Revision || ownerQuote.Identity.Order != i.AfterOrder || ownerQuote.Identity.SurfaceKey != render.AssetKey(i.AfterSurfaceKey) || ownerQuote.Identity.BlightKey != render.AssetKey(i.AfterBlightKey) || ownerQuote.Identity.PaletteKey != render.AssetKey(i.AfterPaletteKey) {
+		if ownerQuote.DocID != d.DocID || ownerQuote.Revision != d.Revision || ownerQuote.Order != i.AfterOrder || ownerQuote.SurfaceKey != render.AssetKey(i.AfterSurfaceKey) || ownerQuote.BlightKey != render.AssetKey(i.AfterBlightKey) || ownerQuote.PaletteKey != render.AssetKey(i.AfterPaletteKey) {
 			return errors.New("成功Apply的实际owner报价与After边界不符")
 		}
 	}

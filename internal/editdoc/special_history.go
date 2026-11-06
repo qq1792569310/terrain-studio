@@ -825,7 +825,7 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 	if e = d.sealSpecialTransition(plan, t.before, t.after, t.events); e != nil {
 		return ChangeSet{}, e
 	}
-	if e = d.sealTerrainBudget(plan); e != nil {
+	if e = d.sealTerrainPlan(plan); e != nil {
 		return ChangeSet{}, e
 	}
 	path, e := d.planPathingWork(points, nil, nil, nil, nil, &work)

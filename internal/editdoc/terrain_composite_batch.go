@@ -369,7 +369,7 @@ func compositeStageInfo(p *TerrainPlan, n, step uint32, a compositeAuthorStage) 
 
 func (d *Document) finishComposite(meta Meta, s *brushSession, req BrushStamp, before *terrainRuntime, native *water.NativePointView, children []*TerrainPlan, infos []TerrainCompositeStageInfo, program []compositeProgramStep, authored []compositeAuthorStage, draws uint64) (*TerrainPlan, error) {
 	first, last := children[0], children[len(children)-1]
-	p := &TerrainPlan{stages: children, nativeBefore: native, nativeAfter: last.nativeAfter, ground: first.ground, before: first.before, next: last.next, surface: last.surface, blight: last.blight, schedule: last.schedule, catalogBefore: first.catalogBefore, catalogAfter: last.catalogAfter, cliffPalette: first.cliffPalette, budgetBefore: first.budgetBefore, budgetAfter: last.budgetAfter}
+	p := &TerrainPlan{stages: children, nativeBefore: native, nativeAfter: last.nativeAfter, ground: first.ground, before: first.before, next: last.next, surface: last.surface, blight: last.blight, schedule: last.schedule, catalogBefore: first.catalogBefore, catalogAfter: last.catalogAfter, cliffPalette: first.cliffPalette}
 	p.info = last.info
 	p.info.Kind = TerrainPlanComposite
 	p.info.BaseRevision = meta.ExpectedRevision

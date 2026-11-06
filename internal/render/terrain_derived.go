@@ -102,7 +102,7 @@ func (b terrainByteBudget) check(stage string) error {
 	return nil
 }
 
-func validateTerrainBudgetBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
+func validateTerrainPlanBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
 	if p == nil || surface == nil || extra == nil {
 		return ErrInvalidInput
 	}

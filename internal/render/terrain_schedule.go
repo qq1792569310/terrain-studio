@@ -17,8 +17,8 @@ import (
 // 等待真实维护是正常背压，不是渲染故障；旧flight仍按原身份完成。
 var ErrTerrainScopePending = errors.New("地形等待同作用域的实际维护")
 
-type TerrainApplyQuote struct {
-	Identity                                         TerrainBudgetIdentity
+type TerrainApplyIdentity struct {
+	Identity                                         TerrainRuntimeIdentity
 	CommandID                                        string
 	AfterRevision, AfterOrder                        uint64
 	AfterSurfaceKey, AfterBlightKey, AfterPaletteKey AssetKey
@@ -28,15 +28,12 @@ type TerrainApplyQuote struct {
 	AfterNativePointsKey                             AssetKey
 	AfterCliffPaletteKey, AfterCliffCatalogKey       AssetKey
 	AfterSpecialRuntimeKey, AfterSpecialAuthorKey    AssetKey
-	RetainedBytes                                    uint64
-	// 含Retained，排C桥接bundle、A共享根及Plan.R。
-	PeakBytes uint64
 }
 
 // 校验同体计划、真实前驱和候选资源身份。
-func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error) {
-	var q TerrainApplyQuote
-	id, e := r.terrainBudgetIdentity()
+func (r *Renderer) TerrainApplyIdentity(delta ChangeSet) (TerrainApplyIdentity, error) {
+	var q TerrainApplyIdentity
+	id, e := r.terrainRuntimeIdentity()
 	if e != nil {
 		return q, e
 	}
@@ -54,10 +51,10 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	if _, e = validateSpecialTerrainPlan(p, s.terrain.state, s.terrain.cliffResources); e != nil {
 		return q, e
 	}
-	if e = validateTerrainBudgetBefore(p, s.terrain.state, s.blight.source.State); e != nil {
+	if e = validateTerrainPlanBefore(p, s.terrain.state, s.blight.source.State); e != nil {
 		return q, e
 	}
-	q = TerrainApplyQuote{Identity: id, CommandID: i.CommandID, AfterRevision: i.Revision, AfterOrder: i.AfterOrder, AfterSurfaceKey: AssetKey(i.AfterSurfaceKey), AfterBlightKey: AssetKey(i.AfterBlightKey), AfterPaletteKey: AssetKey(i.AfterPaletteKey)}
+	q = TerrainApplyIdentity{Identity: id, CommandID: i.CommandID, AfterRevision: i.Revision, AfterOrder: i.AfterOrder, AfterSurfaceKey: AssetKey(i.AfterSurfaceKey), AfterBlightKey: AssetKey(i.AfterBlightKey), AfterPaletteKey: AssetKey(i.AfterPaletteKey)}
 	created, e := r.candidateWaterCreated(p)
 	if e != nil {
 		return q, e
@@ -78,14 +75,6 @@ func (r *Renderer) QuoteTerrainApply(delta ChangeSet) (TerrainApplyQuote, error)
 	q.AfterCliffPaletteKey, q.AfterCliffCatalogKey, _ = cliffStateIdentities(p.AfterSurface())
 	q.AfterSpecialRuntimeKey, q.AfterSpecialAuthorKey = specialStateKeys(p.AfterSurface())
 	return q, nil
-}
-
-// 暂保旧调用签名；校验计划身份，不再计算工作区字节。
-func TerrainPlanWorkspaceBytes(p *editdoc.TerrainPlan, waterTypeCount uint32) (uint64, error) {
-	if waterTypeCount > 1 {
-		return 0, ErrUnsupported
-	}
-	return 0, validateTerrainConsumerSeals(p)
 }
 
 // 此摘要只封已接纳前缀，不提供可写驻留表、几何全文或新的诊断端点。
@@ -312,7 +301,7 @@ func terrainChunkRefs(c terrainChunk) []rendering.SceneResourceRef {
 
 func (r *Renderer) applyScheduledTerrain(delta ChangeSet) (err error) {
 	s := r.scene
-	quote, e := r.QuoteTerrainApply(delta)
+	quote, e := r.TerrainApplyIdentity(delta)
 	if e != nil {
 		return e
 	}
