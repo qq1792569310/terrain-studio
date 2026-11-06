@@ -83,7 +83,7 @@ type RibbonFrameStamp struct {
 type RibbonBudget struct {
 	MaxModels, MaxEmitters, MaxPointCapacity, MaxWorkSteps uint64
 }
-type RibbonRuntimeCost struct{ ModelCount, EmitterCount, PointCapacity, LivePairs, MetadataBytes, OwnedBytes uint64 }
+type RibbonRuntimeCost struct{ ModelCount, EmitterCount, PointCapacity, LivePairs uint64 }
 type RibbonModelCreateInput struct {
 	Key    RibbonModelKey
 	Budget RibbonBudget
@@ -154,7 +154,6 @@ type ModelPublicationInfo struct {
 	PreviewGlobalElapsedMS                           uint32
 	FullControllerMode, PosePublished                bool
 	Digest, VisualKey, ClockDigest                   [32]byte
-	RetainedBytes                                    uint64
 }
 type RibbonVertex struct {
 	Position [3]float32
@@ -184,7 +183,6 @@ type RibbonEmitterSnapshot struct {
 type RibbonSnapshotInfo struct {
 	RibbonFrameStamp
 	Digest, ClockDigest [32]byte
-	RetainedBytes       uint64
 }
 type RibbonSnapshotInput struct{ Stamp RibbonFrameStamp }
 type RibbonSnapshotQuote struct {

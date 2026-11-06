@@ -394,8 +394,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					ribbonStatus.Runtime.EmitterCount += v.EmitterCount
 					ribbonStatus.Runtime.PointCapacity += v.PointCapacity
 					ribbonStatus.Runtime.LivePairs += v.LivePairs
-					ribbonStatus.Runtime.MetadataBytes += v.MetadataBytes
-					ribbonStatus.Runtime.OwnedBytes += v.OwnedBytes
+
 				}
 			}
 			for _, m := range objects {

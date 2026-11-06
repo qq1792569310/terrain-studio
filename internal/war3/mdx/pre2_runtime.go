@@ -3,7 +3,6 @@ package mdx
 import (
 	"math"
 	"math/bits"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
 )
@@ -66,10 +65,6 @@ type PRE2System struct {
 // 粒子池容量只供既有条数策略使用。
 type pre2BudgetSums struct {
 	allocated uint64
-}
-
-func pre2EmitterBytes(e *pre2Emitter) uint64 {
-	return 512 + uint64(cap(e.particles))*32 + uint64(cap(e.live)+cap(e.free))*4
 }
 
 func (s *PRE2System) addEmitterSums(e *pre2Emitter) {
@@ -194,26 +189,12 @@ func (s *PRE2System) Cost() PRE2Cost {
 	if s == nil {
 		return PRE2Cost{}
 	}
-	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters)), RuntimeBytes: s.fixedBytes()}
+	c := PRE2Cost{PrototypeCount: uint64(len(s.prototypes)), ModelCount: uint64(len(s.models)), EmitterCount: uint64(len(s.emitters))}
 	for _, e := range s.emitters {
 		c.AllocatedParticles += uint64(cap(e.particles))
 		c.LiveParticles += uint64(len(e.live))
-		c.RuntimeBytes += pre2EmitterBytes(e)
-	}
-	for _, m := range s.models {
-		c.RuntimeBytes += pre2ModelBytes(m)
-	}
-	for _, p := range s.prototypes {
-		c.RuntimeBytes += pre2PrototypeBytes(p)
 	}
 	return c
-}
-func (s *PRE2System) fixedBytes() uint64 {
-	return max(uint64(256), uint64(unsafe.Sizeof(*s)-unsafe.Sizeof(s.sums))) + uint64(cap(s.held)+cap(s.active)+cap(s.retired))*8
-}
-func pre2ModelBytes(m *pre2Model) uint64 { return 128 + uint64(len(m.emitters))*8 }
-func pre2PrototypeBytes(p *pre2Prototype) uint64 {
-	return 64 + uint64(len(p.emitters))*8
 }
 
 func (s *PRE2System) checkBudget(extraEmitters, extraParticles uint64) error {

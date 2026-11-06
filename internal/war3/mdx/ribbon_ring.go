@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
-	"unsafe"
 )
 
 type ribbonRing struct {
@@ -50,9 +49,6 @@ func (r *ribbonRing) next(v uint32) uint32 {
 		return 0
 	}
 	return v
-}
-func (r *ribbonRing) bytes() uint64 {
-	return uint64(unsafe.Sizeof(*r)) + uint64(cap(r.ages))*4 + uint64(cap(r.vertices))*uint64(unsafe.Sizeof(RibbonVertex{})) + uint64(cap(r.words))*2
 }
 func (r *ribbonRing) world(m ClassicMatrix48) {
 	if r.flags&3 != 3 {

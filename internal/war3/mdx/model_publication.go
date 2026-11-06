@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
-	"unsafe"
 )
 
 // 正文不回指模型／环；视觉时间和当前controller小值分开保存。
@@ -85,18 +84,8 @@ func (p *ModelPublication) clone() *ModelPublication {
 	}
 	return &v
 }
-func (p *ModelPublication) bytes() uint64 {
-	if p == nil {
-		return 0
-	}
-	bytes := uint64(unsafe.Sizeof(*p)) + uint64(cap(p.globals))*4 + uint64(cap(p.stacks)+cap(p.worlds))*64 + uint64(len(p.info.DocID)+len(p.info.Key.DocID)+len(p.info.LastPoseStamp.DocID))
-	if p.nodePose != nil {
-		bytes += uint64(unsafe.Sizeof(*p.nodePose)) + uint64(unsafe.Sizeof(nodePoseBody{}))
-	}
-	return bytes
-}
+
 func (p *ModelPublication) rehash() {
-	p.info.RetainedBytes = p.bytes()
 	h := sha256.New()
 	var b [8]byte
 	put := func(v uint64) { binary.LittleEndian.PutUint64(b[:], v); h.Write(b[:]) }

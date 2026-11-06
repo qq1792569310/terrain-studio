@@ -67,11 +67,11 @@ func (r *ProcessRuntime) ribbonCounts(extra ...effectModel) (mdx.RibbonRuntimeCo
 		}
 		c := state.Cost()
 		var e error
-		out.EmitterCount, e = terrainMemoryBytes(terrainMemoryPart{1, out.EmitterCount}, terrainMemoryPart{1, c.EmitterCount})
+		out.EmitterCount, e = modelWork(modelWorkPart{1, out.EmitterCount}, modelWorkPart{1, c.EmitterCount})
 		if e != nil {
 			return e
 		}
-		out.PointCapacity, e = terrainMemoryBytes(terrainMemoryPart{1, out.PointCapacity}, terrainMemoryPart{1, c.PointCapacity})
+		out.PointCapacity, e = modelWork(modelWorkPart{1, out.PointCapacity}, modelWorkPart{1, c.PointCapacity})
 		if !pre2 {
 			out.ModelCount++
 		}
@@ -194,7 +194,7 @@ func (r *ProcessRuntime) ribbonConstructionWork(assets []render.ModelAsset, syst
 			copies++
 			seen[asset.RuntimeSourceKey] = true
 		}
-		work, e = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{copies, q.WorkStepsUpper})
+		work, e = modelWork(modelWorkPart{1, work}, modelWorkPart{copies, q.WorkStepsUpper})
 		if e != nil || work > modelPublishMaxWorkSteps {
 			return 0, mdx.ErrRibbonBudget
 		}
@@ -262,7 +262,7 @@ func (c *ribbonFrameContext) add(m effectModel, pose bool) error {
 		if err != nil {
 			return err
 		}
-		c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, n})
+		c.work, err = modelWork(modelWorkPart{1, c.work}, modelWorkPart{1, n})
 		if err != nil {
 			return err
 		}
@@ -286,7 +286,7 @@ func (c *ribbonFrameContext) add(m effectModel, pose bool) error {
 		if err != nil {
 			return err
 		}
-		c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, visibility}, terrainMemoryPart{1, scalar}, terrainMemoryPart{1, texture})
+		c.work, err = modelWork(modelWorkPart{1, c.work}, modelWorkPart{1, visibility}, modelWorkPart{1, scalar}, modelWorkPart{1, texture})
 		if err != nil {
 			return err
 		}
@@ -300,7 +300,7 @@ func (c *ribbonFrameContext) add(m effectModel, pose bool) error {
 		return err
 	}
 	cost := m.ribbon.Cost()
-	c.work, err = terrainMemoryBytes(terrainMemoryPart{1, c.work}, terrainMemoryPart{1, q.WorkStepsUpper})
+	c.work, err = modelWork(modelWorkPart{1, c.work}, modelWorkPart{1, q.WorkStepsUpper})
 	if err != nil {
 		return err
 	}
@@ -573,4 +573,18 @@ func (d *effectDocument) hasRibbon() bool {
 		}
 	}
 	return false
+}
+
+// 工作步数及条数使用整数溢出检查，与内存字节无关。
+type modelWorkPart struct{ count, steps uint64 }
+
+func modelWork(parts ...modelWorkPart) (uint64, error) {
+	var total uint64
+	for _, part := range parts {
+		if part.count != 0 && part.steps > (math.MaxUint64-total)/part.count {
+			return 0, mdx.ErrRibbonBudget
+		}
+		total += part.count * part.steps
+	}
+	return total, nil
 }
