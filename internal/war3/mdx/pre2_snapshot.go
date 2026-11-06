@@ -44,21 +44,64 @@ func (s *PRE2RenderSnapshot) BorrowEmitter(index int) (PRE2EmitterSnapshot, erro
 	return s.emitters[index], nil
 }
 
+// 只合并底层写入，字段、原始键及文本仍按原字流顺序追加。
 type p2hash struct {
-	h       hash.Hash
-	scratch [8]byte
+	h      hash.Hash
+	buffer [512]byte
+	used   int
 }
 
+func (h *p2hash) flush() {
+	if h.used != 0 {
+		h.h.Write(h.buffer[:h.used])
+		h.used = 0
+	}
+}
 func (h *p2hash) u64(v uint64) {
-	binary.LittleEndian.PutUint64(h.scratch[:], v)
-	h.h.Write(h.scratch[:])
+	if len(h.buffer)-h.used < 8 {
+		h.flush()
+	}
+	binary.LittleEndian.PutUint64(h.buffer[h.used:h.used+8], v)
+	h.used += 8
 }
 func (h *p2hash) u32(v uint32) {
-	binary.LittleEndian.PutUint32(h.scratch[:4], v)
-	h.h.Write(h.scratch[:4])
+	if len(h.buffer)-h.used < 4 {
+		h.flush()
+	}
+	binary.LittleEndian.PutUint32(h.buffer[h.used:h.used+4], v)
+	h.used += 4
 }
 func (h *p2hash) f32(v float32) { h.u32(math.Float32bits(v)) }
-func (h *p2hash) text(v string) { h.u64(uint64(len(v))); h.h.Write([]byte(v)) }
+func (h *p2hash) raw(v []byte) {
+	for len(v) != 0 {
+		n := copy(h.buffer[h.used:], v)
+		h.used += n
+		v = v[n:]
+		if h.used == len(h.buffer) {
+			h.flush()
+		}
+	}
+}
+func (h *p2hash) text(v string) {
+	h.u64(uint64(len(v)))
+	for len(v) != 0 {
+		n := copy(h.buffer[h.used:], v)
+		h.used += n
+		v = v[n:]
+		if h.used == len(h.buffer) {
+			h.flush()
+		}
+	}
+}
+func (h *p2hash) sum() (out [32]byte) {
+	h.flush()
+	h.h.Sum(out[:0])
+	return out
+}
+func (h *p2hash) reset() {
+	h.h.Reset()
+	h.used = 0
+}
 func (h *p2hash) model(k PRE2ModelKey) {
 	h.text(k.DocID)
 	h.u64(k.ModelInstanceID)
@@ -83,9 +126,7 @@ func (h *p2hash) stamp(s PRE2ClockStamp) {
 func (s *PRE2System) digest(stamp PRE2ClockStamp, ids []uint64) [32]byte {
 	h := p2hash{h: sha256.New()}
 	s.writeLogicalDigest(&h, stamp, ids)
-	var out [32]byte
-	h.h.Sum(out[:0])
-	return out
+	return h.sum()
 }
 
 // 原完整逻辑字流就近复用；render条件包装复用同一hasher，不另建System摘要。
@@ -107,7 +148,7 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 	for _, id := range ids {
 		e := s.emitters[id]
 		h.u64(e.id)
-		h.h.Write(e.definition.info.Key[:])
+		h.raw(e.definition.info.Key[:])
 		h.u32(e.ordinal)
 		h.u32(uint32(e.nodeDomain))
 		if m := s.models[e.model]; m != nil && m.nodeDomainBound {
@@ -213,10 +254,16 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 	if input.Stamp != s.stamp {
 		return nil, p2err("只读样本必须绑定当前完整逻辑候选")
 	}
-	docEmitters := 0
+	docEmitters, liveCount := 0, 0
+	omitted := false
 	for _, e := range s.emitters {
 		if e.model.DocID == input.Stamp.DocID {
+			if renderOnly && s.omitPristineRenderEmitter(e) {
+				omitted = true
+				continue
+			}
 			docEmitters++
+			liveCount += len(e.live)
 		}
 	}
 	ids := make([]uint64, 0, len(s.emitters))
@@ -227,35 +274,36 @@ func (s *PRE2System) snapshot(input PRE2SnapshotInput, renderOnly bool) (*PRE2Re
 	stamp := input.Stamp
 	h := p2hash{h: sha256.New()}
 	s.writeLogicalDigest(&h, stamp, ids)
-	var full [32]byte
-	h.h.Sum(full[:0])
+	full := h.sum()
 	out := &PRE2RenderSnapshot{info: PRE2SnapshotInfo{DocID: stamp.DocID, Revision: stamp.Revision, TerrainOrder: stamp.TerrainOrder, SimulationRevision: stamp.SimulationRevision, SampleSerial: stamp.SampleSerial, StepSerial: stamp.StepSerial, PosePublishSerial: stamp.PosePublishSerial, CameraRevision: stamp.CameraRevision, Digest: full}, emitters: make([]PRE2EmitterSnapshot, 0, docEmitters)}
-	omitted := false
+	live := make([]PRE2LiveParticle, liveCount)
+	liveOffset := 0
 	for _, id := range ids {
 		e := s.emitters[id]
 		if e.model.DocID != stamp.DocID {
 			continue
 		}
 		if renderOnly && s.omitPristineRenderEmitter(e) {
-			omitted = true
 			continue
 		}
 		v := PRE2EmitterSnapshot{DefinitionKey: e.definition.info.Key, ModelInstanceID: e.model.ModelInstanceID, EmitterInstanceID: e.id, Generation: e.model.Generation, SourceOrdinal: e.ordinal, NodeDomain: e.nodeDomain, VisibilityDomain: e.visibilityDomain, NodeWorld: e.world, SortCenter: e.sortCenter, RuntimeFlags: e.flags, Retired: e.flags&0x100 != 0}
-		v.Live = make([]PRE2LiveParticle, 0, len(e.live))
-		for _, slot := range e.live {
-			v.Live = append(v.Live, PRE2LiveParticle{PoolSlot: slot, Particle: e.particles[slot]})
+		liveEnd := liveOffset + len(e.live)
+		v.Live = live[liveOffset:liveEnd:liveEnd]
+		for i, slot := range e.live {
+			v.Live[i] = PRE2LiveParticle{PoolSlot: slot, Particle: e.particles[slot]}
 		}
+		liveOffset = liveEnd
 		out.emitters = append(out.emitters, v)
 	}
 	if omitted {
-		h.h.Reset()
-		h.h.Write(full[:])
+		h.reset()
+		h.raw(full[:])
 		h.text("KKWE-PRE2-RENDER-COLD-1\x00")
 		h.u64(uint64(len(out.emitters)))
 		for _, e := range out.emitters {
 			h.u64(e.EmitterInstanceID)
 		}
-		h.h.Sum(out.info.Digest[:0])
+		out.info.Digest = h.sum()
 	}
 	return out, nil
 }
