@@ -1,5 +1,7 @@
 # D-01：当前渲染行为矩阵
 
+性能阶段的地形调度视锥点积采用Go float64逐项中间值，保原float32落点、CornerSelection、六面顺序及有限性／符号门（+0拒绝、-0接纳）。允许近边界末位差异，不再模拟64位有效尾数，不加epsilon或扩大驻留范围；普通DOO声明盒与GEOS晚裁剪仍是各自既有范围。实施与验证状态只见下方唯一状态入口。
+
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护渲染合同与已验能力边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)一个组合Plan保最多五真实叶及连续Native／Surface／Order前缀，B按完整root封装一次Apply、一次flight／packet及原三CP／四外层尾生命周期。M使用真实560280回调的clear／set与对应Native时点，不新增A全图marker根，也不把marker10直接当几何隐藏；既有561840边界LUT与真实shade draw消费者继续分域。
 
 

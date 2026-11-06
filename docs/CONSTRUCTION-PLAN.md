@@ -6,16 +6,27 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第六批已验：普通状态／查询连续列、可见性摘要固定域复用；前五批保正式来源。 |
+| 轮次 | 综合性能第七批：地形调度视锥点积原生浮点；前六批保正式实图来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式0ccb2a1／perf-columns-r5。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图11.288 FPS、冷开12.092s、保存1.765s、稳态Private1498MiB、小笔画0.495s；综合优秀目标未完成。 |
 | 基线提交 | 第六批产品be03aab（含8c4a367），正式构建0ccb2a1；后续维护HEAD不替换已验来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | C：app/node_runtime.go、scalar_runtime.go、shore_runtime.go、effect_frame.go、playback_clock.go、playback_query.go、event_runtime.go、local_light_runtime.go、frame_parallel.go，必要私有连续列helper及直接测试；B：render/model_snapshot.go。公开HTTP／render接口、mdx及PRE2布局不改。 |
-| 下一步 | 两路实图已验、WT已清；下一步处理已定位的scheduleFrustum高精度临时运算，按视觉近似政策审定原生float64路径。粒子池复制留后续设计，不改原子性或停屏外模拟。 |
+| 本批白名单 | A：internal/war3/cliff/schedule.go中的scheduleFrustum与直接受影响测试；不扩其它cliff算术、mdx、app/render接口或调度状态布局。 |
+| 下一步 | 新WT perf-schedule-float实施，最小调度CPU后集中正式实图；正常对照0ccb2a1。粒子池复制留后续设计，不改原子性或停屏外模拟。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
 | 最近验证 | 第六批C六父、B一父／十一子及根be03aab组合四父通过；正式0ccb2a1正常实图三类编辑／历史／恢复、三成员审计、新PID全点冷开与镜头返回通过。非最终全仓、未测独立GPU时间。 |
+
+## 综合性能第七批实施合同（2026-11-07）
+
+根从未改变的r5 profile定位math/big.nat.make约451万次分配，其中约448万来自ScheduleIdle每块调用的scheduleFrustum；源码六个big.Float只为六平面逐项点积。旧原生64位有效尾数不再是性能阶段要求，不新增缓存或额外正确性框架。
+
+- 只把`((p0*x+p1*y)+p2*z)+p3`改为Go float64逐项乘加中间值，明确分组／转换，不融合FMA；最终仍在同一位置转float32。
+- CornerSelection选点、平面顺序、finite门和最终符号位判定保持：+0仍拒绝、-0仍接纳。允许近边界末位舍入差异，不扩epsilon、不统一翻号、不改变scope/key、调度动作、驻留／销毁／dirty／200帧淘汰和作者／保存语义。
+- 删除该文件已无用途的math/big导入，不顺带替换其它几何／网格／寻路算术。旧帧、State/Plan COW、旧资源退休和错误传播不改。
+- 沿现TestR11RampPaletteEpochAndDeferredFallbackReference（含r11ScheduleEdges的负面／正零／负零）与TestR87ScheduleIdleMatchesMaintenance两完整父定向一次；不造新矩阵，不改expected以求通过。根随后沿实际地图开图、编辑／历史、保存冷开、广角／返回视觉及正常FPS检查，不进行原机取证或逐位比较。
+
+独立WT tmp/wt/perf-schedule-float、branch codex/perf-schedule-float，临时证据仍沿tmp/perf-20261107；同一实际地图流程和2GiB临时证据范围不变。
 
 ## 综合性能第六批实施合同（2026-11-07）
 
