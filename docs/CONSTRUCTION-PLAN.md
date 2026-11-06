@@ -6,13 +6,13 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第五批：普通节点实际采样输入不变时复用矩阵；第四批四段实现已实图验证，保原来源。 |
+| 轮次 | 综合性能第五批：普通节点输入不变时复用矩阵、PRE2发射器身份目录复用；第四批四段实现已实图验证，保原来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d36c1c5／perf-state-r3。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图8.842 FPS、冷开11.949s、保存1.856s、稳态Private1528MiB，综合优秀目标未完成。 |
 | 基线提交 | 第四批产品8256ce0（含8db055a、7b95c82、b60a891），正式构建d36c1c5；正常实图来源不随后续维护HEAD改写。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：internal/war3/mdx/node_pose.go、必要的私有节点采样临时槽helper、对应直接测试。无app/render接口变化，不触PRE2/RIBB状态布局。 |
-| 下一步 | 新WT perf-node-input-reuse实施；根源审与最小组合CPU后用同一正式实图流程对照d36c1c5。旧两WT已清，不重复已验集合。 |
+| 本批白名单 | 节点：mdx/node_pose.go、必要私有节点采样helper和直接测试；PRE2：mdx/pre2_runtime.go／pre2_sample.go／pre2_publication.go／pre2_snapshot.go、必要私有目录helper及布局直接测试。无app/render接口变化，不改RIBB状态。 |
+| 下一步 | 两WT perf-node-input-reuse／perf-pre2-index独立实施；根源审与最小组合CPU后用同一正式实图流程对照d36c1c5。旧两WT已清，不重复已验集合。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 32帧约52%动态实例的矩阵BodyKey重复，节点加权38.2%；当前段严格零／单键且无相机依赖仅覆盖16.0%需要节点。实际采样输入复用可能覆盖更多，需下批实现与实图测量，不能据此承诺FPS。 |
 | 最近验证 | d36c1c5正常实图FPS8.842、小笔画0.419s、峰值1772MiB；三类编辑/Undo/Redo/recover、三成员保存审计、新PID全点冷开和镜头返回通过。CPU分源与根8256ce0组合通过，非最终全仓；未测独立GPU时间。 |
@@ -26,6 +26,13 @@
 - 上次结果属于同一NodePoseDefinition，实际采样输入摘要、InstanceWorld位型以及Camera全部实际字段相同，才能共享上次stacks/worlds并沿用原输出BodyKey。相机存在性、Eye／Target／Direction均纳入条件；正负零不得合并。当前GLBS目录和新发布头必须更新，不能直接复用整份旧时间信息。首帧／输入变化沿原根分解、节点变换和矩阵BodyKey逻辑，动态失败与原错误保持。
 - 非Ordinary、RIBB和DNC保持原路径；不增加跨实例缓存、来源重验、generation或内存额度。现Quote／allocation visitor按真实新增私有字段与临时槽记账，不重新建立字节准入。旧冻结正文永不原地改写。
 - 最小CPU覆盖：新采样复用对照同输入Previous=nil的完整求值结果及hint、全局推进、相机／世界变化、rotationWrite、旧根隔离；沿用直接R46历史／不同hint同输出、R86ax静态、R49相机、R115矩阵摘要／访问测试，不跑整包。旧测试的“不满足旧静态资格必然分配新矩阵”断言按本合同收窄，不能放宽实际输出／历史／失败断言。根随后集中实图，收益按整体记录。
+
+同批PRE2目录实施：第四批已缩小头与延迟状态正文复制，但WarmClone仍每次遍历并重建全部EmitterID→头指针map；r3剖析该map累计约201MiB分配，第四批未改变该语句。沿用PRE2代理，新WT perf-pre2-index：
+
+- system的可写发射器头放紧凑指针列，每候选仍连续分配独立小头；EmitterID→列槽的只读索引独立共享。WarmClone只复制头和指针列，复用索引，不逐ID重新插入map；models/prototypes目录本批不扩。
+- 索引共享标记放共享私有目录头，保证BeginStep系统临时浅拷贝也约束真实源根。只有新发射器插入或真实删除时才COW索引；头和指针列始终候选独占。删除可用末项补槽并更新被移动ID索引，清尾指针；不留随累计EmitterID增长的洞，也不另建free池。
+- 紧凑列的物理顺序不进入逻辑协议：held／active／retired、模型的EmitterID目录及出生随机顺序保持；完整和render快照照真实EmitterID排序，不误用列下标作ID。原始ID查询不存在仍为nil，各现有调用者错误语义保持。状态正文与粒子/槽两层COW沿第四批，不原地覆盖旧根或冻结视图。
+- 直接私有布局测试机械适配，但粒子、顺序、随机和摘要expected不改。新增目录共享／插入／中间删除换槽、兄弟/重克隆/源根分支测试；复用最小COW、退休、full/render选择和混合publication父集。索引只作现有查询的数据布局，不新增通用缓存框架或预算。
 
 ## 综合性能第四批实施合同（2026-11-07）
 
