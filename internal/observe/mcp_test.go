@@ -235,7 +235,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc-1", Revision: 1, SourceSHA: sha256.Sum256(body)}, Ground: height.Ground(), View: water.GroundView{Width: width, Height: width, Points: points, Deformation: water.GroundDeformationInactive}}
 	// R25独立full夹具显式绑定真实28B；旧legacy/ramp夹具原域保持。
 	if len(ramp) > 1 && ramp[1] {
-		native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: width, Height: width, CenterX: -1024, CenterY: -1024, GroundCount: 1, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(body), Width: width, Height: width, CenterX: -1024, CenterY: -1024, GroundCount: 1, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -244,7 +244,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 		}
 		snapshot.View.Native = native
 	}
-	limits := cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
+	limits := cliff.Limits{}
 	input := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(groundID)}, CliffIDs: []cliff.FourCC{cliff.FourCC(cliffID)}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
 	planSelection, compileCold := cliff.PlanSelection, cliff.CompileCold
 	compileBlight := blight.CompileCold
@@ -291,7 +291,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: width, Height: width, Point: func(id uint32) ([7]byte, error) { return points[id], nil }, Limits: special.LayerLimits{MaxOwnedBytes: 512 << 20, MaxValidationPoints: 16777216}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: width, Height: width, Point: func(id uint32) ([7]byte, error) { return points[id], nil }, Limits: special.LayerLimits{MaxValidationPoints: 16777216}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -309,7 +309,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	bstate, e := compileBlight(blight.ColdInput{Definition: definition, Surface: surface, Ground: snapshot, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256, MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}})
+	bstate, e := compileBlight(blight.ColdInput{Definition: definition, Surface: surface, Ground: snapshot, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256}})
 	if e != nil {
 		t.Fatal(e)
 	}
