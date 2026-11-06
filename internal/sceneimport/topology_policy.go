@@ -112,11 +112,17 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			return fail("作者纹理不在原表")
 		}
 	}
+	// 同次Plan/View只检查每格一次；三路资格仍按原顺序遍历并各自核范围。
+	checkedCells := make([]uint64, (uint64(m.width-1)*uint64(m.height-1)+63)/64)
 	checkCell := func(id cliff.CellID) error {
 		if uint64(id) >= uint64(m.width-1)*uint64(m.height-1) {
 			return fail("完整资格cell越界")
 		}
 		index := int(id)
+		word, bit := index/64, uint64(1)<<uint(index%64)
+		if checkedCells[word]&bit != 0 {
+			return nil
+		}
 		if index >= len(m.heightAllowed) || index >= len(m.heightReasons) {
 			return fail("完整静态消费者域未准备")
 		}
@@ -141,7 +147,11 @@ func (m *CapabilityManifest) checkTerrainPlan(in editdoc.TerrainIntent, legacy .
 			}
 			// 荒芜格高度：调度维护按高度dirty重建荒芜独立几何（ScheduleHeight→BlightChunks），材质与寻路不随高度变化，不再拒绝。
 		}
-		return m.checkShoreSelection(in.View, x, y, p)
+		if err := m.checkShoreSelection(in.View, x, y, p); err != nil {
+			return err
+		}
+		checkedCells[word] |= bit
+		return nil
 	}
 	if e = p.QualificationCells(checkCell); e != nil {
 		return e
@@ -378,11 +388,17 @@ func (m *CapabilityManifest) checkCompositePrefix(plan *editdoc.TerrainPlan, vie
 			}
 		}
 	}
+	// 每个组合叶独占本次位图，不沿用其它Native前缀或历史计划的检查结果。
+	checkedCells := make([]uint64, (uint64(m.width-1)*uint64(m.height-1)+63)/64)
 	checkCell := func(id cliff.CellID) error {
 		if uint64(id) >= uint64(m.width-1)*uint64(m.height-1) {
 			return fail("组合完整资格cell越界")
 		}
 		index := int(id)
+		word, bit := index/64, uint64(1)<<uint(index%64)
+		if checkedCells[word]&bit != 0 {
+			return nil
+		}
 		if index >= len(m.heightAllowed) || index >= len(m.heightReasons) {
 			return fail("组合完整静态消费者域未准备")
 		}
@@ -407,7 +423,11 @@ func (m *CapabilityManifest) checkCompositePrefix(plan *editdoc.TerrainPlan, vie
 		if waterPresent && !m.waterHeightReady {
 			return fail("组合真实水/岸浪消费者未准备")
 		}
-		return m.checkShoreSelection(view, x, y, plan)
+		if err := m.checkShoreSelection(view, x, y, plan); err != nil {
+			return err
+		}
+		checkedCells[word] |= bit
+		return nil
 	}
 	if err := plan.QualificationCells(checkCell); err != nil {
 		return err
