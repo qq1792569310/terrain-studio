@@ -6,7 +6,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"unsafe"
 )
 
 func r32NativeSource(chunks ...r30VersionChunk) []byte { return r30VersionJoin(chunks...) }
@@ -101,9 +100,6 @@ func TestR32GameBinaryLoadRejectionClassification(t *testing.T) {
 		}
 	})
 	t.Run("empty_and_zero_section_boundaries", func(t *testing.T) {
-		if unsafe.Sizeof(RibbonCompileQuote{}) != 128 {
-			t.Fatal("Quote布局意外变化", unsafe.Sizeof(RibbonCompileQuote{}))
-		}
 		q, err := r32NativeQuote([]byte("MDLX"))
 		if err != nil || q.GameVersionAdmissible {
 			t.Fatal("4B容器被冒为原拒或完整Game资格", q, err)

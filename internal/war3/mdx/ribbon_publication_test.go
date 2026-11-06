@@ -270,13 +270,53 @@ func TestR16PRE2PublicationNodeAuthorityAndLegacyPath(t *testing.T) {
 	if err = ps.PublishModelNode(key, held); err == nil {
 		t.Fatal("过期token获准")
 	}
-	legacy := r13System(t)
+	legacy := r16PRE2Candidate(t, r13System(t), r16Stamp(1))
 	ld := r13PRE2Definition(t, 1, "", "", nil)
 	r13Construct(t, legacy, ld, key)
-	if err = legacy.PublishParams(key, r13Publish(1, 0)); err != nil {
+	if err = legacy.PublishParams(key, r13Publish(1, .25)); err != nil {
 		t.Fatal("旧无Ribbon发布改变", err)
 	}
-	if _, err = legacy.BeginStep(r13Stamp("r16"), PRE2Budget{}); !errors.Is(err, ErrPRE2Budget) {
-		t.Fatal("事件收窄未先于复制", err)
+	before, err := legacy.Snapshot(PRE2SnapshotInput{legacy.stamp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	frozen, err := before.Emitter(0)
+	if err != nil || len(frozen.Live) != 2 {
+		t.Fatal("旧发布夹具未按rate8乘delta.25产生两粒", frozen, err)
+	}
+	stamp := legacy.stamp
+	stamp.SimulationRevision++
+	stamp.SampleSerial++
+	stamp.StepSerial++
+	stamp.PosePublishSerial++
+	// 空策略继承原条数配置；新候选仍须保持事件顺序、帧身份和旧根隔离。
+	next, err := legacy.BeginStep(stamp, PRE2Budget{})
+	if err != nil {
+		t.Fatal("空事件策略拒绝合法候选", err)
+	}
+	if err = next.Step(.25); err != nil {
+		t.Fatal(err)
+	}
+	if err = next.PublishParams(key, r13Publish(1, .25)); err != nil {
+		t.Fatal(err)
+	}
+	after, err := next.Snapshot(PRE2SnapshotInput{stamp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	published, err := after.Emitter(0)
+	if err != nil || len(published.Live) != 4 || published.Live[0].Particle.Age != frozen.Live[0].Particle.Age+.25 {
+		t.Fatal("新事件出生数量或全局步与发布的推进顺序改变", published, err)
+	}
+	if _, err = next.Snapshot(PRE2SnapshotInput{legacy.stamp}); !errors.Is(err, ErrPRE2Input) {
+		t.Fatal("新候选接受旧帧身份", err)
+	}
+	old, err := legacy.Snapshot(PRE2SnapshotInput{legacy.stamp})
+	if err != nil || old.Info() != before.Info() {
+		t.Fatal("新候选写回旧运行根", err)
+	}
+	stillFrozen, err := before.Emitter(0)
+	if err != nil || !reflect.DeepEqual(stillFrozen, frozen) {
+		t.Fatal("新候选写回旧快照正文", err)
 	}
 }
