@@ -548,7 +548,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		proposed.scalarObjects, proposed.chunks, proposed.lastBundle = scalarObjects, chunks, nil
 		proposed.attachments, proposed.prem = attachments, premFrame.emitters
 		proposed.events = eventFrame.proposed()
-		scalarBytes, e := r.measureScalarBytes(&proposed)
+		// 每帧只记上界（不低估），精确去重留给维护/重送检查点。
+		scalarBytes, e := proposed.scalarUpperBytes()
 		if e != nil {
 			return e
 		}
