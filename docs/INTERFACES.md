@@ -9,6 +9,8 @@
 
 两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
+区域`AmbientSound`在Add或Update实际改值时，只接受空串或同图`war3map.w3s`版本1已定义的完整声音名（如`gg_snd_xxx`）；无效值提交前返回`ErrUnsupported`，revision不变，错误列出可用名（最多32项）或“图中无声音”。冷Open只读一次声音表，不新增声音、改写w3s或生成脚本。未改的原环境音不追溯校验；w3s坏读／坏布局会保留错误，只有空串及未改原值可继续使用。
+
 ## R97 全图／矩形高度工具合同
 
 `terrain.global`携`Command.TerrainGlobal{Op, Rect?, Passes?, Amplitude?, Offset?, Shift?}`，HTTP与MCP `v3_command`共用解码，正文独占、不得为null、无未知字段，形状错误返回400，数值越界在文档层判为ErrInvalidEdit（Job failed）。
