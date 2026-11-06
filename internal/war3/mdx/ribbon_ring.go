@@ -153,7 +153,7 @@ func (r *ribbonRing) uv(age float32, domain RIBBTextureSlotDomain) (u0, u1, v fl
 	return
 }
 func (r *ribbonRing) step(tick uint32, domain RIBBTextureSlotDomain) error {
-	dt := p2store(p2mul(p2i(int64(uint32(tick-r.lastTick))), p2f(float32(.001))))
+	dt := float32(float64(uint32(tick-r.lastTick)) * float64(float32(.001)))
 	r.lastTick = tick
 	if dt >= r.life {
 		r.oldPos, r.oldTangent, r.oldUp = r.newPos, r.newTangent, r.newUp
@@ -165,16 +165,17 @@ func (r *ribbonRing) step(tick uint32, domain RIBBTextureSlotDomain) error {
 		r.tail = r.next(r.tail)
 	}
 	if r.flags&3 == 3 && r.ready {
-		total := p2store(p2add(p2mul(p2f(dt), p2f(r.rate)), p2f(r.carry)))
+		rateDT := float64(float64(dt) * float64(r.rate))
+		total := float32(rateDT + float64(r.carry))
 		if total >= 1 {
 			n := uint64(math.Floor(float64(total)-1)) + 1
 			if n > uint64(r.capacity) {
 				return riberr("发射阈值超过已证环容量")
 			}
-			inv := p2store(p2div(p2f(1), p2sub(p2f(total), p2f(r.carry))))
+			inv := float32(1 / (float64(total) - float64(r.carry)))
 			for k := uint64(1); k <= n; k++ {
-				fraction := p2store(p2mul(p2sub(p2i(int64(k)), p2f(r.carry)), p2f(inv)))
-				age := p2store(p2mul(p2f(-fraction), p2f(dt)))
+				fraction := float32((float64(k) - float64(r.carry)) * float64(inv))
+				age := float32(float64(-fraction) * float64(dt))
 				r.insert(age, fraction, true)
 			}
 		}
@@ -186,17 +187,16 @@ func (r *ribbonRing) step(tick uint32, domain RIBBTextureSlotDomain) error {
 	}
 	for p := r.tail; p != r.head; p = r.next(p) {
 		age := r.ages[p]
-		delta := p2mul(p2mul(p2add(p2add(p2f(age), p2f(age)), p2f(dt)), p2f(r.gravity)), p2f(dt))
+		// 环步进保原运算次序与f32落点，中间值按性能合同使用binary64。
+		delta := float64(float64(age) + float64(age))
+		delta = float64(delta + float64(dt))
+		delta = float64(delta * float64(r.gravity))
+		delta = float64(delta * float64(dt))
 		for j := uint32(0); j < 2; j++ {
 			v := &r.vertices[p*2+j]
-			if r.nodeDomain == ClassicNodeGameArithmetic && !p2finite(v.Position[2]) {
-				d, _ := delta.Float64()
-				v.Position[2] = float32(float64(v.Position[2]) + d)
-			} else {
-				v.Position[2] = p2store(p2add(p2f(v.Position[2]), delta))
-			}
+			v.Position[2] = float32(float64(v.Position[2]) + delta)
 		}
-		r.ages[p] = p2store(p2add(p2f(age), p2f(dt)))
+		r.ages[p] = float32(float64(age) + float64(dt))
 		u0, u1, v := r.uv(r.ages[p], domain)
 		r.vertices[p*2].UV = [2]float32{u0, v}
 		r.vertices[p*2+1].UV = [2]float32{u1, v}
