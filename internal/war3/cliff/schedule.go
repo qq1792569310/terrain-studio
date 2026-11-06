@@ -1011,12 +1011,19 @@ func BindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key) SchedulePatch {
 	n := p.Next.Clone()
 	root := *n.schedule
 	n.schedule = &root
+	// 最终绑定期间没有阶段观察者；同页只复制一次，封口后仍是不可变根。
+	writer := &scheduleWriter{}
+	root.writer = writer
+	var executed privatePageWriter[Key]
 	for id, key := range keys {
 		v := pageGet(root.chunks, uint32(id))
 		v.ExecutedWPMKey = key
 		scheduleSet(&root, v)
-		n.executedWPM = pageSet(n.executedWPM, uint32(id), key, keyBytes)
+		n.executedWPM, _ = executed.set(n.executedWPM, uint32(id), key, 24)
 	}
+	executed.flush(keyBytes)
+	writer.freeze()
+	root.writer = nil
 	n.refreshTopologyCost()
 	sealScheduleCoverage(n)
 	p.CopiedBytes = root.copied

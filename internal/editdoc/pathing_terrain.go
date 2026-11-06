@@ -26,6 +26,13 @@ type terrainPathingKernel struct {
 	physical         map[int]bool
 	waterCorners     map[int]int
 	special          map[int]int
+	// 只在单个冻结维护阶段内复用实际点读；作者核的可变pointPlan不启用。
+	stagePoints map[int]terrainPathingPoint
+}
+
+type terrainPathingPoint struct {
+	value [7]byte
+	err   error
 }
 
 func newTerrainPathingKernel(view *pointPlan, s *pathingState) *terrainPathingKernel {
@@ -57,10 +64,26 @@ func newTerrainPathingKernelPalette(view *pointPlan, s *pathingState, ids [][4]b
 }
 func (k *terrainPathingKernel) point(x, y int) [7]byte {
 	index := y*int(k.view.d.terrain.Width) + x
+	var inherited error
+	if k.stagePoints != nil {
+		if cached, ok := k.stagePoints[index]; ok {
+			if cached.err != nil {
+				k.view.err = cached.err
+			}
+			return cached.value
+		}
+		inherited, k.view.err = k.view.err, nil
+	}
 	q := k.project(index, [7]byte{255, 63, 0, 0, 255, 0, 15})
 	if q[4]&0x40 != 0 && k.s != nil && k.s.rules.Water.Present {
 		v := k.project(index, [7]byte{0, 0, 255, 63})
 		q[2], q[3] = v[2], v[3]
+	}
+	if k.stagePoints != nil {
+		k.stagePoints[index] = terrainPathingPoint{value: q, err: k.view.err}
+		if k.view.err == nil {
+			k.view.err = inherited
+		}
 	}
 	return q
 }
@@ -599,6 +622,7 @@ func (p *pathingPlan) rebuildTerrainMaintenanceChunk(view *pointPlan, stage *cli
 	k := newTerrainPathingKernelPalette(view, &state, palette[:n])
 	k.s = &state
 	k.stage = stage
+	k.stagePoints = make(map[int]terrainPathingPoint)
 	// 原矩形核第一坐标在外；反馈比较selector1，不是raw byte或Save3。
 	for x := x0; x < x1; x++ {
 		for y := y0; y < y1; y++ {

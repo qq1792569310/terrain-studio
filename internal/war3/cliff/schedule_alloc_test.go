@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -50,6 +51,46 @@ func TestR86ajScheduleChunkEncoding(t *testing.T) {
 	var storage [174]byte
 	if got := scheduleChunkBytes(storage[:0], ChunkSchedule{}); !bytes.Equal(got, make([]byte, 174)) {
 		t.Fatal("零值块正文不是固定174个零字节")
+	}
+}
+
+func TestBindSchedulePathingPageBatchIdentity(t *testing.T) {
+	s, _, _ := r10TopologyFixture(t, 69, 69, 14, false, 1, true)
+	cold, err := ColdSchedule(s, rlimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := make(map[ChunkID]Key)
+	for _, c := range cold.ScheduleChunks() {
+		keys[c.ID] = Key{byte(c.ID), byte(uint32(c.ID) >> 8), 0x71}
+	}
+	p := SchedulePatch{Next: cold, Surface: HeightPatch{Next: cold}, Before: cold.ScheduleInfo(), After: cold.ScheduleInfo()}
+	for _, binding := range []map[ChunkID]Key{nil, keys, {0: {9}, 255: {8}, 256: {7}, 288: {6}}} {
+		held, info, schedule := p.Next, p.Next.Info(), p.Next.ScheduleInfo()
+		chunks := held.ScheduleChunks()
+		// 参考沿用未改的逐项COW写入；逐页实现必须产生完全相同的正文及身份。
+		reference := held.Clone()
+		root := *reference.schedule
+		reference.schedule = &root
+		for id, key := range binding {
+			v := pageGet(root.chunks, uint32(id))
+			v.ExecutedWPMKey = key
+			scheduleSet(&root, v)
+			reference.executedWPM = pageSet(reference.executedWPM, uint32(id), key, keyBytes)
+		}
+		reference.refreshTopologyCost()
+		sealScheduleCoverage(reference)
+		got := BindSchedulePathing(p, binding)
+		if got.Next.Info() != reference.Info() || got.After != reference.ScheduleInfo() || !reflect.DeepEqual(got.Next.ScheduleChunks(), reference.ScheduleChunks()) || pageKey(got.Next.executedWPM) != pageKey(reference.executedWPM) {
+			t.Fatal("批量寻路绑定改变正文、执行键或调度身份")
+		}
+		if got.Surface.Next != got.Next || got.Before != p.Before || got.After.Order != schedule.Order || got.After.Tick != schedule.Tick || got.Next.schedule.writer != nil {
+			t.Fatal("绑定改变同体根、顺序或泄漏私有写权")
+		}
+		if held.Info() != info || held.ScheduleInfo() != schedule || !reflect.DeepEqual(held.ScheduleChunks(), chunks) {
+			t.Fatal("后续绑定写穿旧根")
+		}
+		p = got
 	}
 }
 
