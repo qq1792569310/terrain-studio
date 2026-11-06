@@ -4,8 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"math"
-	"reflect"
 	"strings"
 )
 
@@ -123,10 +121,10 @@ func compilePRE2SourceWire(source []byte, options ClassicCompileOptions, gameSou
 	if err != nil {
 		return nil, err
 	}
-	return compilePRE2Model(m, sha256.Sum256(owned), uint64(len(owned)), options, gameSource, nil)
+	return compilePRE2Model(m, sha256.Sum256(owned), options, gameSource, nil)
 }
 
-func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64, options ClassicCompileOptions, gameSource bool, shared *gameModelCompileShared) (*PRE2Definition, error) {
+func compilePRE2Model(m *Model, source ClassicDefinitionKey, options ClassicCompileOptions, gameSource bool, shared *gameModelCompileShared) (*PRE2Definition, error) {
 	if gameSource {
 		if err := m.gameSourceVersionError(options.Format); err != nil {
 			return nil, err
@@ -344,10 +342,6 @@ func compilePRE2Model(m *Model, source ClassicDefinitionKey, sourceBytes uint64,
 	}
 	if err != nil {
 		return nil, err
-	}
-	d.info.RetainedBytes = sourceBytes + uint64(sourceAssetRetainedBytes(reflect.ValueOf(d), make(map[sourceAssetVisit]bool)))
-	if d.info.RetainedBytes > math.MaxInt64 {
-		return nil, p2err("定义保留字节超出表示")
 	}
 	return d, nil
 }

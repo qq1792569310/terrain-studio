@@ -20,7 +20,7 @@ func TestR81bPRE2BadParameterDisablesOnlyThatEmitter(t *testing.T) {
 				t.Fatal(err)
 			}
 			tc.mutate(&m.ParticleEmitters2[1])
-			d, err := compilePRE2Model(m, [32]byte{3}, 1, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil)
+			d, err := compilePRE2Model(m, [32]byte{3}, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil)
 			if err != nil {
 				t.Fatal("单个坏参数发射器拒了整个PRE2", err)
 			}
@@ -57,7 +57,7 @@ func TestR81bPRE2FilterModeBeyondFourKeepsNativeZeroMaterialAndEmits(t *testing.
 		t.Fatal(err)
 	}
 	m.ParticleEmitters2[0].FilterMode = 7
-	d, err := compilePRE2Model(m, [32]byte{4}, 1, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil)
+	d, err := compilePRE2Model(m, [32]byte{4}, ClassicCompileOptions{Format: ClassicTextMDL, Target: ClassicKKWEEditorD3D8}, false, nil)
 	if err != nil || len(d.DisabledEmitters()) != 0 || d.PRE2Emitters()[0].Material != (PRE2Material{3, 0}) {
 		t.Fatal("FilterMode>4未按原清零材质叠节点位", err, d.DisabledEmitters())
 	}
