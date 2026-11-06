@@ -1,6 +1,6 @@
-# 停工交接（2026-11-06）
+# 开发接续交接（2026-11-06）
 
-同日用户要求继续并复用原子代理，已复工；停工时四个未合入分支均已合入（§3），进度以[施工表](CONSTRUCTION-PLAN.md#当前状态)为准，§4–§7仍是现行接手资料。
+同日用户要求继续后已复工，停工时四个分支和本轮去内存预算实现均已合入。最新六个失败父测试已定向修正；实际构建、实图结果、剩余项和子代理状态以[施工表](CONSTRUCTION-PLAN.md#当前状态)为准。本文保留接手工具和已知边界，不另立进度入口。
 
 停工时：用户要求“停止任务，做好交接文档”。根已停下全部自身测试（KKWE读回驱动、KKWE与jasshelper进程均已退出），通知4个子代理停工，并结束了仍在运行的子代理测试进程；各分支停在§3所列状态，worktree都保留。当前状态的唯一入口仍是[施工表](CONSTRUCTION-PLAN.md#当前状态)，本文记录接手所需的现场、工具与待办。旧[R16停工交接](HANDOFF-2026-10-26-R16.md)只是历史现场。
 
@@ -25,11 +25,11 @@
 
 | 项 | 现状 |
 |---|---|
-| 主线 | 最近产品合入790331e（区域环境音）；后续状态见施工表，未推送 |
-| 最近正式EXE | m27 = 790331e，路径`bin/0.17.52/<sha>/edit-batch-mN/terrain-studio-kaiju-v3-0.17.52.exe`；去预算前的正式基线。m26 = f972228为上一构建 |
+| 主线 | 接续合入7be2e18；20715d7之后仅测试与维护差异，产品继续使用m29来源。最新状态见施工表，未推送 |
+| 本轮正式EXE | m29 = 20715d7，路径`bin/0.17.52/20715d7b621de6e12ed03a1f1fc1d3eac223ef3f/edit-batch-m29/terrain-studio-kaiju-v3-0.17.52.exe`；m27 = 790331e为去预算前基线。构建记录在`tmp/edit-batch-20261105/accept/build-edit-batch-m29/build-result.json` |
 | 构建 | `pwsh -NoProfile -File tmp/edit-batch-20261105/accept/build.ps1 -RunName edit-batch-mN` |
 | 环境 | `export WT_NAME=<名>; source tmp/edit-batch-20261105/env.sh` |
-| worktree | `bash tmp/edit-batch-20261105/new-wt.sh <名>`建`codex/<名>`；`rm-wt.sh <名>`删worktree、`tmp/wt/<名>-temp`与`bin/0.17.52/verification/<名>`，保留分支 |
+| worktree | `bash tmp/edit-batch-20261105/new-wt.sh <名>`建`codex/<名>`。清理先核合入与改动，非递归拆`third_party/kaiju`联接后移除本轮worktree，保分支；现行证据目录保留。`rm-wt.sh`还会删除对应temp与verification，不可直接套用于仍有被引用证据的目录 |
 | 审计 | `bin/0.17.52/verification/root-batch/audit.exe <原> <存> <out.json> <期望成员,逗号分隔>`（898799b后已重编，可读doo 7/11） |
 
 ## 3. 停工时未合入的分支（已全部合入）
@@ -38,9 +38,7 @@
 
 ## 4. KKWE读回测试（R90 G12）
 
-工具在`tmp/kkwe-readback/`：
-- `kkwe.ps1`：用PrintWindow截窗口，窗口被挡也能截；用PostMessage发菜单命令和按钮点击，不抢焦点、不发键盘。
-- `readback.py <tag> [样本…]`：每个样本依次执行复制、打开、处理对话框、截图、保存、关闭、audit。记录写`readback-<tag>.json`，副本与截图在`bin/0.17.52/acceptance/kkwe-readback/`。
+历史工具和记录在`tmp/kkwe-readback/`，副本与截图在`bin/0.17.52/acceptance/kkwe-readback/`。`kkwe.ps1`和`readback.py`曾使用Win32／ctypes驱动，保留为历史资料；当前桌面交互只由根使用官方Computer Use。官方控件树／截图失败后，不恢复这些旧自动化作为绕过路径。CLI仍可用`KKWE.exe -loadfile <bin下副本>`启动；原图只读。
 
 已摸清的KKWE行为：
 - 启动后先弹“欢迎使用”对话框，点确定即可。
@@ -64,14 +62,14 @@
 
 结论：这批样本里，KKWE能读回V3写出的地形、装饰物、单位、区域、镜头、起点与地图尺寸，另存后地形编辑保留；确认的V3缺陷是`region.edit`接受任意AmbientSound。修复已合入790331e：新值限于空串或同图w3s声音名，原区域未改值保全。d5fad07自建EXE的HTTP拒绝／保存／新进程冷开已过（[记录](../tmp/edit-batch-20261105/accept/region-sound-r0/http-r0.json)）。根用KKWE打开新刷刷刷副本，日志和标题确认载入；Computer Use控件树不可读，截图响应丢失／超时，未执行保存，故KKWE保存成功仍未验证（[受阻记录](../tmp/kkwe-readback/region-sound-r0/result.json)）。测试进程已结束、测量锁已释放，不以HTTP通过代替KKWE保存验收。
 
-## 5. 待用户决定
+## 5. 既有范围遗留（本轮未实施）
 
-1. **两处war3map.j改写是否删除。** V3现在会改写两处脚本：
+1. **两处war3map.j改写仍在现有产品中。** V3现在会改写两处脚本：
    - `map.resize`／`map.bounds`改写`SetCameraBounds`（[INTERFACES:64](INTERFACES.md)）；
    - 移动起点时改写`DefineStartLocation`（[INTERFACES:326](INTERFACES.md)）。
 
-   这两处属于用户11-06划出范围的“游戏脚本”。KKWE另存时会按w3i重新生成`SetCameraBounds`和`DefineStartLocation`，数值与V3所写相同（§4）。根的建议是删掉这两处，只改w3i与Units.doo，war3map.j保原字节。实施前要等用户确认。
-2. **单位／物品、区域、镜头、地图尺寸W3I是否仍在范围。** 这几项在11-06以前已按用户要求做完。用户新说“只负责地形相关”，根暂按“保留现有功能、不再扩展”处理，需要用户确认。
+   这两处属于用户11-06划出范围的“游戏脚本”。KKWE另存时会按w3i重新生成`SetCameraBounds`和`DefineStartLocation`，数值与V3所写相同（§4）。后续范围收缩应只保w3i与Units.doo作者结果、使war3map.j保原字节；当前去预算批次未修改这两条产品路径，不将它们作为本批验收的阻塞项。
+2. **既有单位／物品、区域、镜头、地图尺寸W3I能力。** 这些在11-06以前已按用户要求实现。当前保留已有能力，只推进地形预览与编辑所需部分，不扩游戏配置、脚本同步或游戏运行时。
 
 ## 6. 已知限制（已记入施工表，不是待办）
 
@@ -90,6 +88,8 @@
   - `cap-wide.py`：抬高广角截图；
   - `m24-accept.py`：CVdi与立即／空闲save对比；
   - `common.py`：MAPS表、launch、stroke、save、audit等公共函数。
+  - `nomem-integrated.py <exe> <map key> <tag> [--full]`：新进程冷开、真实PresentedFrames／进程内存、一笔、全点Undo／Redo；`--full`补recover、截图、SaveAs、独立审计与新PID冷开。不死武夫显式开135，岸格[160,169]应改100933点。
+  - `nomem-compare.py <m27 exe> <m29 exe> <tag>`：复用上一工具串行交替；LostTemple／梦之神域各两对，两慢图及整湖各一对。先取`measure-lock.sh`锁，确保其它编译／测试／产品和KKWE结束；比较同阶段Private及PeakPrivate，不能把恢复／保存的额外峰值混入笔画对照。
 - 能力门普查：`tmp/edit-gate-census-20261105/census-r1.py <map key> <exe> <tag>`。
 - 只读检查工具在`bin/0.17.52/verification/root-batch/`：
   - `w3escan`：地形集、崖表、坡道与水点数；
@@ -97,7 +97,8 @@
   - `mpqpeek`：成员头字段（BLP1、TGA、W3do）；
   - `jdump`。
 - 等“维护收敛”要看`TerrainOrder`连续几秒不变；`DerivedDirty`只在保存后清零，不能拿来判断。
-- 测FPS或冷开前，先确认同机没有别的产品进程，子代理并发会让数字失真。
+- 测FPS或冷开前，先确认同机没有别的产品进程，子代理并发会让数字失真。m27／m29的五图首轮对照已完成：四图改善，整湖回退需接续，详见施工表。不要重复已过矩阵来等待修复。
+- 整湖诊断沿现`profile/open2/profile_hook.go`通过overlay注入，入口`accept/nomem-lake-profile.py`，原件`profile/pprof-lake-nomem-r0`。诊断耗时不代正常运行；原件已确认PlanMaintenance累计约5.06s CPU、资格检查3.72s、最终寻路绑定0.75s，这些调用包含关系不能相加当作独立墙钟。
 - 工具层会把`\\`压成`\`：Python里的Windows路径用`chr(92)`拼，脚本写文件用`newline='\n'`。
 - 文件含NUL字节时，grep要加`-a`。
 - worktree里普通`git status`会因kaiju目录联接报错，要加`--ignore-submodules=all`。

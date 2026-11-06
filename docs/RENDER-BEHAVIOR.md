@@ -5,7 +5,7 @@
 
 ## 当前视觉目标与岸线影子
 
-渲染为编辑提供可正确观察的结果；阻碍开图、待编辑对象不可见或妨碍结果判断的问题及时修复，罕见兼容、全图库巡检及轻微偏差不作编辑阶段的统一前置。性能随功能施工改善，整体视觉不明显失真即可；不以复刻原生算术、随机序列或逐像素相同为完成条件，现有资源身份与旧帧生命周期仍保持。具体阶段只见施工表。
+渲染为编辑提供可正确观察的结果；阻碍开图、待编辑对象不可见或妨碍结果判断的问题及时修复，罕见兼容、全图库巡检及轻微偏差不作编辑阶段的统一前置。性能随功能施工改善，整体视觉不明显失真即可；不以复刻原生算术、随机序列或逐像素相同为完成条件，现有资源身份与旧帧生命周期仍保持。内存以实际占用优化，不用内部字节预算拒绝资源或绘制；CPU／GPU对象的真实引用、旧flight、来源和帧身份照常保留。已验旧轮次中的预算条款不再定义现行内存准入，当前合同见[接口](INTERFACES.md)。具体阶段只见施工表。
 
 贴地 image 同置 AboveWater／WaterAlpha 时，只对实际湿角点用深度 LUT alpha 调制，干角点保留图像自身透明度（顶点 alpha=1，记录色另由 tint 相乘）。水面高度、绘制次序及只置 WaterAlpha 的行为不变；全干 cell 继续沿既有 V3 政策跳过，避免增加陆地重复影子。依据 [work45 附篇十二 B-2/B-3](../../../war3dll/work45_v3_consistency_audit/12-R93至R115格式解析与应用复检-2026-11-05.md)；实现与验证进度只见施工表。
 
@@ -17,7 +17,7 @@ Game原生二进制入口对已发现的静态GEOS坏轴心采用冷边界兼容
 
 普通GEOS／PRE2／RIBB最终纹理名为空时，共用默认可替换纹理：11为Cliff/Cliff0，31为LordaeronTree/LordaeronSummerTree，32–37为AshenvaleTree/AshenTree、BarrensTree/BarrensTree、NorthrendTree/NorthTree、Mushroom/MushroomTree、RuinsTree/RuinsTree、OutlandMushroomTree/MushroomTree，均在ReplaceableTextures下。已有源路径、对象显式覆盖与队色规则先执行；正常名沿既有TGA／BLP派发、sampler及内容共享。此为参考HiveWE的V3兼容政策，31夏树不冒原生已证。
 
-未识别的空路径绑定沿1×1白替代，记“模型源值替代”并说明原replaceable及未绑定事实，不做空路径I/O或伪称实际文件缺失。逻辑来源含原ID及sampler信息，保诊断但不误阻普通DOO编辑；坏读I/O、预算与取消仍走原错误，不丢整件其它几何。PRE2 ownID与TEXS、RIBB源层身份不合并。
+未识别的空路径绑定沿1×1白替代，记“模型源值替代”并说明原replaceable及未绑定事实，不做空路径I/O或伪称实际文件缺失。逻辑来源含原ID及sampler信息，保诊断但不误阻普通DOO编辑；坏读I/O与取消仍走各自错误，不丢整件其它几何。PRE2 ownID与TEXS、RIBB源层身份不合并。
 
 对象类型目录只列定义，不提前构造全目录的模型／纹理；显式`profile.prepare`只追加选型资源，保当前场景、地形、播放和已存在对象。准备不修改DOO／WPM或作者历史；真正放置时仍走完整作者、局部寻路／投影派生、Undo／Redo及保存依赖。变体编辑使用已准备模型来源，替换目标实例且保当前Scene；仅Flags变化沿现消费并保同来源时钟，不引入未知的显示／阻挡／Z语义。本轮不开放Life编辑或生命变化，原地图Life与已有静态外观保持。当前实施和实际验证见[施工表](CONSTRUCTION-PLAN.md#当前状态)。
 

@@ -3,9 +3,21 @@
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
 
+## 内存使用与资源身份（2026-11-06）
+
+现行政策是优化实际内存占用，不按内部字节额度拒绝打开、作者事务、资源准备或渲染。纯内存报价、预扣、并集票据、准入忙重试和按字节裁剪历史已退出当前接口；本轮剩余收口及验证状态见施工表。下文引用旧轮次时，其预算数字只属于当时的历史验收边界，不再授予现行字节准入语义。
+
+- `State.HistoryBytes`继续作历史占用统计，`OpenOptions.HistoryBytes`容量输入已删除；Undo／Redo、CAS／memo、失败回滚和真实句柄引用保持。
+- Doc锁、进程FIFO、GPU Completion／Lease、Native端点、来源／快照／发布身份仍保留。单位／对象资格在宿主读锁内取资源，进入Doc前释放宿主锁；不再包围整个Tick等待预算窗口。
+- 实际格式／索引／RGBA尺寸和输入长度校验、既有独立数量／工作量策略继续适用；由字节额度换算的数量门同样删除。资源缺失、坏读和真实GPU失败仍按各自语义返回。
+- `Renderer.TerrainIdentity()`和`ColdTerrainIdentity(InitialScene)`返回`TerrainRuntimeIdentity`，只描述真实根身份；`Renderer.TerrainApplyIdentity(ChangeSet)`返回前后身份。它们取代恢复／Apply内存报价，不再扫描CPU／GPU正文计费。
+- 静态模型复用要求无有效时间轨道、无全局序列及相机依赖，实例世界矩阵和透明度不变，且无须持续模拟的附属效果。共享冻结正文、更新当前发布头；作者改动及动态效果仍沿原准备和发布链。
+- `special.Limits`／`LayerLimits`仅保留`MaxValidationPoints`，`water.NativePointLimits`仅保留`MaxWorkSteps`，`blight.Limits`仅保留`MaxPoints`／`MaxQuads`；`cliff.Limits`暂保空参数形状。独立工作量字段的0表示不设该额度，正值限制实际访问工作。`CheckTerrainPlanBudget`暂保旧名，当前只校验真实计划终点与身份。
+- `doo.EncodeSpecialProjection(count, reader)`与`MeasureSpecialProjection(count, reader)`不再接收字节上限，仍核真实数量、输出长度与记录格式；失败不返回半份特殊尾。少量冷Info统计、旧字节Quote／visitor及零值兼容字段尚在，不将本轮改动表述为全源码零计量。
+
 ## 编辑R93 区域与地图镜头合同
 
-[当前合同](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)补经典W3R 5／7和W3C 0完整编解码及静态作者。`region.edit`携`Command.Region`，`camera.edit`携`Command.MapCamera`，两者复用现队列、CAS、指纹、预算、Native发布和历史；`GET /v1/regions`／`/v1/cameras`及MCP的`v3_regions`／`v3_cameras`按同Doc／revision分页读取。地图镜头数据不改变当前视口，原`/v1/camera`保持视口语义。
+[当前合同](R90-KKWE-EDIT-SCOPE.md#r93当前施工合同2026-11-05)补经典W3R 5／7和W3C 0完整编解码及静态作者。`region.edit`携`Command.Region`，`camera.edit`携`Command.MapCamera`，两者复用现队列、CAS、指纹、Native发布和历史；`GET /v1/regions`／`/v1/cameras`及MCP的`v3_regions`／`v3_cameras`按同Doc／revision分页读取。地图镜头数据不改变当前视口，原`/v1/camera`保持视口语义。
 
 两域只修改受影响作者槽，`ChangeSet.MetadataChanges`低位1为区域、2为地图镜头；元数据修改也须提交同Doc的新revision并由真实完成新帧承证。区域目录供已有地图天气预览消费：关闭时更新目录，开启时沿原资源准备与owner事务刷新；暖恢复读取当前作者数据。坏布局只使对应编辑域不可用，未改原成员照常保全；不新增声音播放、脚本或游戏状态逻辑。实际实施和验收来源只见[当前表](CONSTRUCTION-PLAN.md#当前状态)。
 
@@ -18,10 +30,10 @@
 - `Rect`为点坐标闭区间`[x0,y0,x1,y1]`，省略即整图。
 - `smooth`：`Passes` 0..64（0或省略为1次），`Shift`改用反向平滑权；`randomize`：`Amplitude` 0..1024世界高度（省略为64），每点增量`(j×6.4−64)×A/64`，j取现有随机源`Range(0,20)`；`offset`：非零世界高度，|v|≤4096。不适用当前Op的参数须为0或false。
 - 语义等同笔刷一次stamp：每个pass冻结整轮输入后统一写回，再对矩形覆盖的块做与笔刷相同的坡度、层高与水限松弛，只写高度低14位。逐点门与笔刷高度准入相同，不放行的点冻结为原值后整笔重算，不整笔拒绝，回执`Job.TerrainGlobal{Op,Rect,Passes,Selected,Changed,Skipped}`。
-- 一条命令一条历史，历史来源同高度笔刷；装饰物Z跟随并入同一历史；不主动刷新地形寻路。超出历史或地形工作区预算时提交前拒绝，错误写明作用点数与净变化点数，提示用Rect分块。调度表面上的递延作者（笔刷、Edit、terrain.global及其Undo／Redo）按每改点1024B报价（`cliff.DeferredChangeUpperBytes`），作者COW只计作者阶段真正复制的主显示块；非递延的高度／层／坡／水位改动仍按8KiB。刷刷刷257²整图（约6.6万点）一次完成。
-- 维护（所有地形维护）先付寻路页COW、逐块键与调用的最坏值；逐格寻路记录由consumePathing每块按实际持有核同一1/4 Doc信用，不按全部脏块格数预扣；用掉一半Doc信用后其余寻路块留到下一笔维护，可见区需整块重建的块当笔做完。历史增长按1MiB一档准入。
+- 一条命令一条历史，历史来源同高度笔刷；装饰物Z跟随并入同一历史；不主动刷新地形寻路。候选仍用原COW、同一事务和失败回滚，不按每点折算字节报价或历史容量拒绝；历史占用只作统计。整图与Rect使用相同作者语义。
+- 维护按真实阶段顺序生成几何、荒芜与寻路结果，不再预扣寻路页、按Doc字节信用分笔或分档准入历史；既有实际工作量／执行顺序约束保留。保存前由worker补完未完成的真实WPM维护依赖。
 - 刷刷刷原wpm与V3重派生差11712格，全部在可玩区上沿地形行248–250：w3i上沿补边为8，原wpm按补边5生成（推测改过可玩区未重生成wpm）。保存wpm按格增量写：打开时记每格派生基线与原字节，保存只写派生相对基线变化的格，其余格保原字节，旧带不编辑就不改，整图工具Undo后Dirty=false；尺寸／可玩区变化与原wpm缺失或无效时整份重派生。
-- 同批修正：调度表面的历史回放只置脏位、块重建与寻路留给维护，作者工作区预估不再按块计COW，整图净变化可Undo／Redo。
+- 调度表面的历史回放只置脏位，块重建与寻路留给维护；真实作者COW与整图净变化的Undo／Redo保持。
 
 ## brush.stroke 一次调用笔画合同
 
@@ -31,7 +43,7 @@
 - 任一点失败整笔取消、不进历史，revision、HistoryBytes与笔前Redo分支不变，作业返回该点的错误；已执行stamp消耗的随机数不退回，与分开调用一致。
 - 回执同brush.end：`Job.Brush{StrokeID,NextSequence,Ended,Cancelled}`，`Job.Delta`为整笔净变化（BaseRevision为笔前），超256项按原规则截断；作业到最终revision新帧呈现后completed；同ID同正文重放返回Replayed。
 - 文档侧整笔一次事务，中间stamp不各留memo、不各发布State；提交后各stamp的delta按序交给渲染，中间stamp不各等帧。
-- 已知缺口：补交渲染期间，超出4项渲染尾的中间Plan不计入地形实例预算；补交时渲染失败，recover报前缀不符。
+- 已知缺口：补交渲染期间发生失败且超出四项渲染尾的恢复能力时，recover仍可能报前缀不符；作者终态可保存后重开，但重开不保留撤销历史。中间Plan已不参与字节预算判断。
 
 ## R98 地面／崖表增换删合同
 
@@ -40,8 +52,8 @@
 - 操作：`add{GroundID|CliffID}`追加到表尾；`replace{Index, GroundID|CliffID}`换该行定义，目标ID已在表内时拒绝；`remove{Index, Replacement}`要求两者不同，引用Index的点改指Replacement，下标高于Index的前移一位。地面表至多16项，崖表至多15项（崖型15为哨兵，remove不移动它），崖表只剩一行时不能删。
 - 纹理笔刷遇表外GroundID且地面表未满时自动追加，与该笔同一历史；表满时拒绝。
 - 读面：地面`GET /v1/terrain-choices?subject=ramp_materials`，当前行带`ListedPaletteIndex`，表外候选带`ExpectedAppendIndex`，`CliffTile:true`的行（当前崖型的GroundTile／UpperTile）不能replace或remove；崖表走MCP `v3_cliff_choices`，当前行无`ExpectedAppendIndex`，表外候选带该字段，只有`Selectable:true`可add或replace。
-- 错误：ID不是Terrain.slk／CliffTypes真实行、开图时未冷备、表满、CliffTile行、场景未调度为ErrUnsupported；形状、下标、重复为ErrInvalidEdit。整表纯下标改动的作者期上界按1024B／点计（高度类改动仍8KiB），LostTemple整图约2.5万点可一次完成。
-- 派生：点重映射走局部patch；地面行的可走／可飞／可建规则变化时重派生WPM；崖型含义改变的块按destroy、pathing、build重建崖模型。保存写w3e整表头与点，崖表操作另写内容不变的wpm。
+- 错误：ID不是Terrain.slk／CliffTypes真实行、开图时未冷备、表满、CliffTile行、场景未调度为ErrUnsupported；形状、下标、重复为ErrInvalidEdit。整表纯下标改动与高度改动均不按每点字节报价拒绝。
+- 派生：点重映射走局部patch；地面行的可走／可飞／可建规则变化时重派生WPM；崖型含义改变的块按destroy、pathing、build重建崖模型。保存写变化的w3e表头与点；WPM序列化后与原成员相同则不进入写集。
 - 崖表操作（含Undo／Redo）需要的崖GroundTile／UpperTile在同一作者Plan内按display同序预先追加进地面表，与崖表操作同一revision、同一历史；崖表历史项记前后地面表。
 - 已知缺口：开图时已满15项崖型的图上崖表replace返回ErrUnsupported。
 
@@ -112,11 +124,11 @@ sceneimport只解析选中类型及直接依赖，返回不修改旧体的Prepar
 
 原R28交付的Game1.27主设备D16申请及历史oracle的D16字段保持为形成时证据；新产品为用户视觉近似目标选择32位，不宣称原机物理精度或旧GPU矩阵已重验。只适配当前执行代码对真实target的格式合同，原JSON／gold／expected pixels／报告不改。
 
-## R113 PRE2候选首写隔离与保守Cost合同
+## R113 PRE2候选首写隔离合同
 
 [R113计划](R113-PRE2-COW-PLAN.md)只允许WarmClone三粒子数组的backing延迟到首写分离；目录／model／emitter可写头独占，source／clone双向、sibling／再clone各自首写都隔离。spawnCount与非空live步进在首次写之前保原len／cap完整分离；增长直接沿原完整新三数组路径获独占，释放／nil及只改头的skip不复制旧backing。私有所有权标记不入逻辑摘要，RNG／slot／Stage／TTL／运动及旧snapshot值不变，不把Step(0)或publish泛判只读。
 
-原2×Cost准入、baseBytes旧基线、current＋base、sums、全数组增长峰值及Narrow均保持；共享不向app退款／增信用，不新增PRE2物理visitor或预算域。global／pose／作者／Close各候选失败隔离不省，旧冻结快照仍复制粒子值，失败不回滚此前独立接纳globalStep；本轮无需app产品／公共接口或FW改动。实施与验证仅见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。
+原R113计划中的2×Cost、baseBytes、current＋base、增长峰值与Narrow字节准入现已退出执行链；实际条数／工作量策略、首写隔离和GPU长度边界继续适用。global／pose／作者／Close各候选失败隔离保留，旧冻结快照仍复制粒子值，失败不回滚此前独立接纳的globalStep。实施与验证仅见[当前状态](CONSTRUCTION-PLAN.md#当前状态)。
 
 ## R112 PRE2页映射流存储合同
 
