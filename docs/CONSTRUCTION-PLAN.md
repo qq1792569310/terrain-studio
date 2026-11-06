@@ -6,16 +6,26 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第一批：PRE2 数值分配、快照摘要与渲染目录联合优化。三个模块已串行合入 4749f9b，三个本批 worktree 已清，分支保留；根集中验收中。 |
-| 版本 | 保持 0.17.52、FW 7bcb102／libs 14ec 固定；基线正式 m30 来自 fd68b9d。新产物使用独立构建槽，不覆盖封存产物。 |
-| 阶段 | 用户明确改为整体性能优化；渲染与编辑能力大体完成，仅在优化中顺带修复。整体验收未完成。 |
-| 基线提交 | bb99ba5；其产品源码与正式 m30／fd68b9d 相同。成本证据见下方西方世界诊断与 XFSJ-RENDER-EDIT-COST。 |
-| 允许的未提交改动 | 用户 docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md 与 untracked nul 保留；本批规则、计划及接口维护。 |
-| 本批白名单 | A：mdx PRE2 出生／随机浮点转换／发射累计及直接测试；B：mdx pre2_snapshot.go 与直接测试；C：render PRE2 帧目录、modelSourceGPU 的冻结定义引用及直接测试。根维护现行文档与 tmp 验收工具；不跨写其它代理文件。 |
-| 下一步 | 完成组合 CPU 与正式构建，集中运行西方世界优化后正常 EXE 对照、HTTP 编辑历史／恢复／SaveAs 审计／新进程冷开及画面检查。 |
-| 禁做项 | 不恢复 1:1、内存额度准入、原机取证、大矩阵、GUI 编辑或游戏脚本／运行时。原图只读；config.json 不读／改／移／删，FW／libs 固定；不推送、打标签、改写历史或清旧暂停 WT。 |
-| 待证假设 | 三个热点组合能降低 CPU 和分配，改善真实 FPS 与编辑完成等待；不预报倍数。未测独立 GPU 时间；加载／保存暂作为综合对照，后续依据剩余瓶颈实施。 |
-| 最近验证 | 本批基线 m30：冷开13.858s、实际3.198 FPS、三小笔画中位1.223s，矩形9927点及保存新PID冷开通过。直接CPU：A 13父、B 2父、C 9父各首轮通过；组合与优化后实图待验。 |
+| 轮次 | 综合性能第二批：节点／Ribbon数值热路径、渲染快照摘要分域、独立静态节点／标量复用。第一批三路已验收，详见XFSJ成本报告。 |
+| 版本 | 0.17.52，FW7bcb102／libs14ec固定；第一批正式产物2854a32／perf-pre2-r0，基线m30／fd68b9d。 |
+| 阶段 | 整体性能优化进行中；第一批实图FPS3.198→4.593，小笔画1.223→0.964s、稳态Private1584→1550MiB，加载保存基本持平，未达到综合优秀目标。 |
+| 基线提交 | 第二批从2854a32产品状态接续；本次维护不替换第一批构建来源。 |
+| 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本报告维护。 |
+| 本批白名单 | A：mdx native_node_ieee.go、ribbon_ring.go及直接测试；B：mdx pre2_snapshot.go及直接测试；C：app node_runtime.go／scalar_runtime.go与mdx node_pose.go的静态资格只读API及直接测试。根维护文档与tmp工具。 |
+| 下一步 | 依下方第二批合同实施，根检查组合CPU并复用西方世界相同正常测量／保存冷开；前一批作直接对照，不重复原始m30全流程。 |
+| 禁做项 | 不恢复1:1、内存额度、原机取证、大矩阵、GUI编辑、游戏脚本／运行时。原图只读，config不读改移删；FW／libs固定，不推送、打标签、改历史或清旧暂停WT。 |
+| 待证假设 | 新剩余热点可组合继续降低帧长与分配；未知收益不预填。尚未独立优化开图／保存，也未测GPU时间。 |
+| 最近验证 | 第一批24父分支定向通过，4749f9b根app四父集成通过；2854a32正常实图编辑历史、恢复、SaveAs三成员审计与新PID冷开通过，两个机位未见明显视觉差异。完整原件见XFSJ报告。 |
+
+## 综合性能第二批实施合同（2026-11-07）
+
+第一批验收已收口并独立保留来源；当前剩余工作依据其后新的20秒CPU／分配证据，见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)。下一批不重做未命中热点或原生取证。
+
+- A沿用数值代理：Game节点曲线 `nodeCurveForDomain` 采用已有 `nodeCurveComponentIEEE` 的float64中间值与原f32存储点；`nodeRibbonDistance/Offset/Product` 用当前IEEE叶统一有限路径；Ribbon ring步进的高精度加乘改原生浮点。随机、节点拓扑、矩阵顺序、条带membership／历史与原store点保持，允许末位舍入差异；不扩冷编译、Legacy曲线或DNC。
+- B沿用快照代理：`Snapshot`保完整系统逻辑摘要；`SnapshotForRender`只摘要实际冻结的render正文与完整clock stamp，使用独立明确的render域。字段须覆盖所有已暴露emitter身份／定义／域／矩阵／sortcenter／flags／retired及Live槽／粒子；不再把系统空闲槽、随机续态、其它Doc等不被本快照消费的正文重复写入。仍处理同样emitter／Live目录，不引入可见性裁剪、不改模拟。现有SystemDigest状态字段解释为所发布快照摘要，不证明完整隐藏运行态；full Snapshot继续供完整诊断。renderer真实缓存／回执绑定当前快照，新域自然换身份，生命周期检查不删。
+- C新派app实施：普通节点静态资格由NodePoseDefinition既有staticBody独立决定，静态scalar仍用ClassicDefinition.StaticPose；只排除走RIBB publication的对象，不因模型带PRE2／PREM／附件／事件／灯而禁止其不变节点或scalar复用。效果本身仍逐帧更新。World／opacity变化、源／实例变化、播放锚／global修订按原失效路径处理；旧冻结结果不改，动态节点／标量保原采样。
+
+三个独立tmp worktree；仅CPU编译和各模块最小直接正确性由实施者做，性能仍由根在无编译窗口集中测量。无产品模式开关、无新增额度或防御机制。第二批仍用同一tmp根和现行报告，最终不另造版本归档。
 
 ## 综合性能第一批实施合同（2026-11-07）
 

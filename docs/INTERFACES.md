@@ -4,6 +4,9 @@
 
 当前工作范围与验证只见[施工计划](CONSTRUCTION-PLAN.md#当前状态)。PRE2 出生随机浮点转换、出生 Age 与 density／rate 累计允许 Go float64 中间值，保既有 float32 存储点、随机抽词与步进顺序；不再要求这些中间算术模拟 x87 的 64 位有效数。共享 DNC／RIBB、未触及的冷权重和其余阶段按现有实现。全量／render Snapshot 的摘要字流与冻结正文保持，批量哈希和连续切片分配不改协议身份。渲染器可共享每源冻结定义和帧内连续 draw 正文，不能覆盖仍被旧帧／lease 持有的内容。
 
+第二批合同：Game节点曲线与条带几何／步进可用float64中间值并保原f32存储点，不要求x87逐位一致。普通节点staticBody与Classic静态scalar资格独立，附带效果本身照常更新。PRE2 `Snapshot`继续表示完整逻辑摘要；`SnapshotForRender`改用独立render域摘要实际冻结正文和完整stamp，Effects.SystemDigest跟随该已发布快照，不再承诺空闲池与随机续态全文；不改变公开字段形状或作者保存格式。具体摘要域与字流在实现后补入本节。
+
+
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
 
