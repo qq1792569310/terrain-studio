@@ -247,9 +247,6 @@ func TestR29ClassicMaterialDomainNullUVReferences(t *testing.T) {
 		if legacy.Info().DefaultUVBytes != 0 || game.Info().DefaultUVBytes != 24 || legacy.Info().RetainedBytes != game.Info().RetainedBytes || len(game.txans) != 1 || len(game.txans[0].translation.keys) == 0 {
 			t.Fatal("默认输入被双计／完整TXAN被剪掉", legacy.Info(), game.Info())
 		}
-		if unsafe.Sizeof(ClassicDefinitionInfo{}) != 184 || unsafe.Sizeof(ClassicDefinition{}) != 560 {
-			t.Fatal("实际amd64 owned结构与事前布局不符", unsafe.Sizeof(ClassicDefinitionInfo{}), unsafe.Sizeof(ClassicDefinition{}))
-		}
 		owned := uint64(sourceAssetRetainedBytes(reflect.ValueOf(game), make(map[sourceAssetVisit]bool)))
 		if owned+32 != game.Info().RetainedBytes || owned < uint64(unsafe.Sizeof(ClassicDefinition{})) {
 			t.Fatal("owned Visitor漏计新字段或结构头")

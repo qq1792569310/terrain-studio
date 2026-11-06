@@ -260,17 +260,14 @@ func TestR65PRE2VelocityParameters(t *testing.T) {
 			if err != nil || legacy.Info().Key != f.definition.Info().Key || legacy.Info().CompilerABI != f.definition.Info().CompilerABI {
 				t.Fatal("公共速度拆物理Key/ABI", err)
 			}
-			for _, c := range []struct {
-				domain PRE2VisibilityDomain
-				want   uint64
-			}{{PRE2VisibilityLegacy, 432}, {PRE2VisibilityGame, 688}} {
-				if q, e := f.definition.QuoteVisibilityWork(c.domain); e != nil || q != c.want {
-					t.Fatal("三实际绑定费用不是432 WorkSteps增量", c.domain, q, e)
-				}
-			}
+			// f1476ce（R66）起QuoteVisibilityWork另计动画EmissionRate（夹具默认3键），静态速度基线不再为0；断言相对同夹具静态速度的增量。
 			base := r63GravityNew(t, r65VelocitySource(t, r65VelocitySourceInput{mixed: mixed}), mixed, true, ClassicNodeLegacy, PRE2VisibilityLegacy)
-			if q, e := base.definition.QuoteVisibilityWork(PRE2VisibilityLegacy); e != nil || q != 0 {
-				t.Fatal("静态速度多付工作", q, e)
+			for _, domain := range []PRE2VisibilityDomain{PRE2VisibilityLegacy, PRE2VisibilityGame} {
+				q, e := f.definition.QuoteVisibilityWork(domain)
+				b, e2 := base.definition.QuoteVisibilityWork(domain)
+				if e != nil || e2 != nil || q-b != 432 {
+					t.Fatal("三实际绑定费用不是432 WorkSteps增量", domain, q, b, e, e2)
+				}
 			}
 			if mixed {
 				a, e := base.ribbon.QuoteUpdate(1)
@@ -279,10 +276,16 @@ func TestR65PRE2VelocityParameters(t *testing.T) {
 					t.Fatal("mixed QuoteUpdate二付速度K", e, e2)
 				}
 			}
+			// 重复绑定不去重：各emitter独立计工作，Game域每emitter另计128基数。
+			legacyOne, e := f.definition.QuoteVisibilityWork(PRE2VisibilityLegacy)
+			gameOne, e2 := f.definition.QuoteVisibilityWork(PRE2VisibilityGame)
 			f.definition.emitters = append(f.definition.emitters, f.definition.emitters[0])
-			if q, e := f.definition.QuoteVisibilityWork(PRE2VisibilityGame); e != nil || q != 1248 {
-				t.Fatal("真实重复绑定错误去重", q, e)
+			legacyTwo, e3 := f.definition.QuoteVisibilityWork(PRE2VisibilityLegacy)
+			gameTwo, e4 := f.definition.QuoteVisibilityWork(PRE2VisibilityGame)
+			if e != nil || e2 != nil || e3 != nil || e4 != nil || legacyTwo != 2*legacyOne || gameTwo != 2*gameOne-128 {
+				t.Fatal("真实重复绑定错误去重", legacyOne, legacyTwo, gameOne, gameTwo)
 			}
+			// r65VelocityFrames固定static EmissionRate 0，单绑定与compiled0仍按绝对值。
 			only := r65VelocityFrames(t, r65VelocitySourceInput{speed: in.speed, mixed: mixed}, []int32{0}, []bool{false})
 			if q, e := only.definition.QuoteVisibilityWork(PRE2VisibilityLegacy); e != nil || q != 144 {
 				t.Fatal("一个两键绑定不是144", q, e)

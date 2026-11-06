@@ -155,7 +155,8 @@ func TestR92fPureLocalLightProvider(t *testing.T) {
 				t.Fatal("纯LIGHT丢根或伪造其它消费者")
 			}
 			info := d.Lights.Info()
-			if info.CompilerABI != 2 || info.LightCount != 1 || info.DefaultSequence != 1 || d.NodePose.Info().SampleNodeCount != 2 {
+			// ac67b8d按LITE源类型修正点光门时LocalLightCompilerABI升为3；随常量比对。
+			if info.CompilerABI != LocalLightCompilerABI || info.LightCount != 1 || info.DefaultSequence != 1 || d.NodePose.Info().SampleNodeCount != 2 {
 				t.Fatal("纯LIGHT元数据或祖先共同根不符", info, d.NodePose.Info())
 			}
 			sequences := d.Lights.Sequences()
