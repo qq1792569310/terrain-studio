@@ -35,7 +35,7 @@ func r6AppPrepared(t *testing.T, w, h int, origin [2]float32) *sceneimport.Prepa
 	if e != nil {
 		t.Fatal(e)
 	}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: "doc", SourceSHA: sha256.Sum256(p.GroundBytes), Revision: 1}, Ground: ground, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}
 	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: l, Snapshot: snapshot, GroundIDs: []cliff.FourCC{cliff.FourCC(id)}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits})
 	if e != nil {
@@ -70,7 +70,7 @@ func r6SurfaceUpdate(t *testing.T, p *sceneimport.Prepared, s *terrainSurface, i
 	next := stamp
 	next.Revision++
 	patch := map[uint32][7]byte{id: after}
-	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: cliff.PointID(id), Before: before, After: after}}, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Patch: patch, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: cliff.PointID(id), Before: before, After: after}}, Limits: cliff.Limits{}}
 	plan, e := s.plan([]cliff.PointID{cliff.PointID(id)}, in.Before)
 	if e != nil {
 		t.Fatal(e)

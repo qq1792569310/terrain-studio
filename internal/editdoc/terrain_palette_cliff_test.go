@@ -51,7 +51,7 @@ func tcDocWith(t *testing.T, point func(x, y int, v []byte)) *Document {
 	for i := range points {
 		copy(points[i][:], terrain.Points[i*7:])
 	}
-	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: 17, Height: 17, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -117,7 +117,7 @@ func tcTransition(t *testing.T, d *Document, after [][4]byte, add bool, tile ...
 	if add {
 		compile = cliff.CompileCliffPrefix
 	}
-	p, e := compile(cliff.CliffPrefixInput{UniverseKey: before.Info().UniverseKey, Before: before, After: compiled, BeforeIDs: before.CliffIDs(), AfterIDs: ids, MaxOwnedBytes: 32 << 20, MaxExportBytes: 32 << 20})
+	p, e := compile(cliff.CliffPrefixInput{UniverseKey: before.Info().UniverseKey, Before: before, After: compiled, BeforeIDs: before.CliffIDs(), AfterIDs: ids})
 	if e != nil {
 		t.Fatal(e)
 	}

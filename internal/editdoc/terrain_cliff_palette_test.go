@@ -57,7 +57,7 @@ func r14Prefix(t testing.TB, d *Document, id [4]byte) *cliff.CliffPrefixTransiti
 	if e != nil {
 		t.Fatal(e)
 	}
-	p, e := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: before.Info().UniverseKey, Before: before, After: after, BeforeIDs: ids[:len(ids)-1], AfterIDs: ids, MaxOwnedBytes: 32 << 20, MaxExportBytes: 32 << 20})
+	p, e := cliff.CompileCliffPrefix(cliff.CliffPrefixInput{UniverseKey: before.Info().UniverseKey, Before: before, After: after, BeforeIDs: ids[:len(ids)-1], AfterIDs: ids})
 	if e != nil {
 		t.Fatal(e)
 	}

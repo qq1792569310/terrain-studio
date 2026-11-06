@@ -59,7 +59,7 @@ func groundFollowFixture(t *testing.T, entries []doo.Entry, native bool) *Docume
 		for i := range points {
 			copy(points[i][:], terrain.Points[i*7:])
 		}
-		view, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: w, Height: h, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		view, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(d.rawTerrain), Width: w, Height: h, GroundCount: uint32(len(terrain.GroundIDs)), CenterX: -1024, CenterY: -1024, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 		if e != nil {
 			t.Fatal(e)
 		}

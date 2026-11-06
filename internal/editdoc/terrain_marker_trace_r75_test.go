@@ -5,11 +5,10 @@ import (
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"testing"
-	"unsafe"
 )
 
 func TestR75TerrainMarkerC0Snapshots(t *testing.T) {
-	limits := water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 20}
+	limits := water.NativePointLimits{MaxWorkSteps: 1 << 20}
 	points := make([][7]byte, 81)
 	for n := range points {
 		points[n][4] = 0x80
@@ -59,9 +58,9 @@ func TestR75TerrainMarkerC0Snapshots(t *testing.T) {
 				t.Fatal("冻结C0与原实际读取不符", n, got, e, prior)
 			}
 		}
-		owned, e := water.NativePointsOwnedBytes([]*water.NativePointView{native, normal})
-		if e != nil || trace.captureOwned >= owned-native.Info().OwnedBytes || unsafe.Sizeof(terrainMarkerC0Cell{}) != 32 {
-			t.Fatal("紧凑正文仍按无关法线页收费", trace.captureOwned, owned, e)
+		cellCount := int((rect.SetSourceCellRect[2] - rect.SetSourceCellRect[0]) * (rect.SetSourceCellRect[3] - rect.SetSourceCellRect[1]))
+		if len(trace.captured[0].cells) != cellCount || len(trace.captured[1].cells) != cellCount {
+			t.Fatal("紧凑捕获包含无关法线页或丢失矩形单元")
 		}
 		if _, e = trace.captured[0].C0(0); e != ErrInvalidEdit {
 			t.Fatal("捕获泄露矩形外读取", e)
@@ -122,7 +121,7 @@ func TestR75TerrainMarkerC0Snapshots(t *testing.T) {
 		}
 	})
 
-	t.Run("真实复合父子共享及端点预算封印", func(t *testing.T) {
+	t.Run("真实复合父子共享及端点身份封印", func(t *testing.T) {
 		d := waterDoc(t)
 		r25Begin(t, d, "c0-frozen", r25Nothing(RampNothing), 1)
 		v := r25Stamp(t, d, "c0-frozen", 1, r25World(d, 8, 8), false)
@@ -130,12 +129,7 @@ func TestR75TerrainMarkerC0Snapshots(t *testing.T) {
 		if p == nil || p.markerTrace == nil || p.ValidateMarkerTraceSeal() != nil {
 			t.Fatal("真实复合未形成合法捕获计划")
 		}
-		var roots [12]*water.NativePointView
-		roots[0], roots[1] = p.nativeBefore, p.nativeAfter
-		count := 2
 		for _, child := range p.stages {
-			roots[count], roots[count+1] = child.nativeBefore, child.nativeAfter
-			count += 2
 			if child.markerTrace == nil {
 				continue
 			}
@@ -149,14 +143,11 @@ func TestR75TerrainMarkerC0Snapshots(t *testing.T) {
 				}
 			}
 		}
-		owned, e := water.NativePointsOwnedBytes(roots[:count])
-		if e != nil {
-			t.Fatal(e)
+		if err := p.validateNativeEndpoints(); err != nil {
+			t.Fatal("真实原生端点身份不符", err)
 		}
-		got, e := d.sealTerrainNativeBudget(p, 0)
-		want := owned - p.nativeBefore.Info().OwnedBytes + p.markerTrace.captureOwned
-		if e != nil || got != want {
-			t.Fatal("真实端点与共享捕获账不闭合", got, want, e)
+		if err := d.sealTerrainNativeTrace(p); err != nil {
+			t.Fatal("真实端点与共享捕获封印失败", err)
 		}
 		forged := *p.markerTrace.captured[0]
 		forged.info.SetSourceCellRect[0]++

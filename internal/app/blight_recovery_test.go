@@ -25,7 +25,7 @@ func r7RecoveryBlight(t *testing.T, p *sceneimport.Prepared) {
 		t.Fatal(e)
 	}
 	layout := p.Cliffs.State.Layout().Info()
-	s, e := blight.CompileCold(blight.ColdInput{Definition: d, Surface: p.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight), MaxOwnedBytes: 1 << 24, MaxExportBytes: 1 << 24}})
+	s, e := blight.CompileCold(blight.ColdInput{Definition: d, Surface: p.Cliffs.State, Ground: cliff.GroundSnapshot{Stamp: p.Cliffs.State.Info().GroundStamp, Ground: p.Cliffs.Ground, View: water.GroundView{Width: p.Scene.Terrain.Width, Height: p.Scene.Terrain.Height, Points: p.Scene.Terrain.Points, Deformation: water.GroundDeformationInactive}}, Limits: blight.Limits{MaxPoints: uint64(layout.Width) * uint64(layout.Height), MaxQuads: uint64(layout.CellWidth) * uint64(layout.CellHeight)}})
 	if e != nil {
 		t.Fatal(e)
 	}

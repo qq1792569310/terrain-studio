@@ -193,7 +193,7 @@ func r25QualifiedNativeDoc(t testing.TB, template *Document, native *water.Nativ
 		for n := range points {
 			points[n] = d.pointValue(n)
 		}
-		native, e = water.CompileNativePoints(water.NativePointColdInput{SourceSHA: template.terrainRuntime.surface.Info().GroundStamp.SourceSHA, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), GroundCount: uint32(len(d.terrain.GroundIDs)), CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, DiskPoints: points, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
+		native, e = water.CompileNativePoints(water.NativePointColdInput{SourceSHA: template.terrainRuntime.surface.Info().GroundStamp.SourceSHA, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), GroundCount: uint32(len(d.terrain.GroundIDs)), CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, DiskPoints: points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 		if e != nil {
 			t.Fatal(e)
 		}

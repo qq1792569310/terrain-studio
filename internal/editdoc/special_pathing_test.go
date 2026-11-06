@@ -67,7 +67,7 @@ func r9DocRules(t testing.TB, d *Document) (PathingRules, *special.HeightDefinit
 	if e != nil {
 		t.Fatal(e)
 	}
-	in := special.Input{Identity: special.Identity{DocumentID: d.id, W3ESHA: special.Key(sha256.Sum256(d.rawTerrain)), DOOTailSHA: special.Key(sha256.Sum256(d.dooSpecial)), Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height)}, CapturedRevision: 1, Height: height, Limits: special.Limits{MaxRecords: 64, MaxImagePixels: 1024, MaxValidationPoints: 1024, MaxOwnedBytes: 1 << 20}}
+	in := special.Input{Identity: special.Identity{DocumentID: d.id, W3ESHA: special.Key(sha256.Sum256(d.rawTerrain)), DOOTailSHA: special.Key(sha256.Sum256(d.dooSpecial)), Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height)}, CapturedRevision: 1, Height: height, Limits: special.Limits{MaxValidationPoints: 1024}}
 	for i := 0; i < int(d.terrain.Width*d.terrain.Height); i++ {
 		in.Points = append(in.Points, d.pointValue(i))
 	}
@@ -183,7 +183,7 @@ func TestR9SpecialSharedRuntimePathingAndHistory(t *testing.T) {
 		for _, id := range rules.SpecialRuntime.ActiveTypes() {
 			models = append(models, special.ModelRule{TypeID: id, File: "Floor", NumVar: 1, FileSourceKey: special.Key{1}, NumVarSourceKey: special.Key{2}})
 		}
-		plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: d.id, SourceSHA: sha256.Sum256(d.rawTerrain), Revision: 1}, View: water.GroundView{Width: 33, Height: 33, Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}, GroundIDs: []cliff.FourCC{{'T', '0', '0', '0'}}, CliffIDs: []cliff.FourCC{{'C', '0', '0', '0'}}, SpecialRuntime: rules.SpecialRuntime, SpecialModels: models, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{MaxOwnedBytes: 32 << 20, MaxExportBytes: 32 << 20}})
+		plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: d.id, SourceSHA: sha256.Sum256(d.rawTerrain), Revision: 1}, View: water.GroundView{Width: 33, Height: 33, Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}, GroundIDs: []cliff.FourCC{{'T', '0', '0', '0'}}, CliffIDs: []cliff.FourCC{{'C', '0', '0', '0'}}, SpecialRuntime: rules.SpecialRuntime, SpecialModels: models, Profile: cliff.KKWEEditorPreviewProfile(), Limits: cliff.Limits{}})
 		if e != nil {
 			t.Fatal(e)
 		}
