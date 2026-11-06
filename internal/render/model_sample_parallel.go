@@ -39,12 +39,12 @@ type modelSamplePlan struct {
 }
 
 // 无RIBB的普通实例只读冻结输入、场景目录与上一帧快照缓存，采样器为实例私有，可并行；
-// 写frame/digest/缓存的部分仍按scene.order串行。条件与串行循环进入sampleModel前的判定相同。
-func (r *Renderer) planModelSamples(input ModelFrameInput, f *classicFrame) []modelSamplePlan {
+// 写frame/digest/缓存的部分仍按scene.order串行。条件与串行循环进入sampleModel前的判定相同；声明剔除的对象不采样。
+func (r *Renderer) planModelSamples(input ModelFrameInput, f *classicFrame, culled map[ObjectID]bool) []modelSamplePlan {
 	plans := make([]modelSamplePlan, len(r.scene.order))
 	parallelModelRange(len(r.scene.order), func(i int) {
 		o := r.scene.objects[r.scene.order[i]]
-		if o.object.ShadowOnly {
+		if o.object.ShadowOnly || culled[o.object.ID] {
 			return
 		}
 		source := r.scene.modelSources[sourceID(o.object)]

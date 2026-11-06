@@ -179,9 +179,10 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 	if err != nil {
 		return err
 	}
-	plans := r.planModelSamples(input, f)
-	// 先剔屏外（声明盒），一万条队列上限只对剩下的可见记录按场景序计。
+	// 先剔屏外（声明盒），一万条队列上限只对剩下的可见记录按场景序计。被剔除的无RIBB普通实例不采样、
+	// 不写逐实例digest，快照缓存保留其旧条目，回到视野时按当帧时间与键重采；其PRE2/RIBB仍照常收集与模拟。
 	culled := r.doodadCulled()
+	plans := r.planModelSamples(input, f, culled)
 	for n, id := range r.scene.order {
 		o := r.scene.objects[id]
 		f.culled = culled[id]
@@ -207,6 +208,12 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 				if err = r.appendRibbonModel(f, derivedModelKey{input.RibbonObjectInstances[id], uint64(id.Generation)}, sourceID(o.object)); err != nil {
 					return err
 				}
+			}
+			continue
+		}
+		if f.culled && source.asset.Ribbon == nil {
+			if err = r.appendObjectPRE2(input, f, id, source); err != nil {
+				return err
 			}
 			continue
 		}
