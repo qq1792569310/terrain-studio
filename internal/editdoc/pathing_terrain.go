@@ -494,17 +494,6 @@ func (k *terrainPathingKernel) flags(px, py int) byte {
 	}
 	return out
 }
-func (p *pathingPlan) rebuildAllTerrain(view *pointPlan) error {
-	k := newTerrainPathingKernelPalette(view, p.source, p.palette)
-	for y := 0; y < p.source.height; y++ {
-		for x := 0; x < p.source.width; x++ {
-			if err := p.replaceLayer(y*p.source.width+x, 0, k.flags(x, y)); err != nil {
-				return err
-			}
-		}
-	}
-	return view.err
-}
 func pointChunks(points []TerrainPointChange, w, h int) [][2]int {
 	set := make(map[[2]int]struct{})
 	for _, c := range points {
