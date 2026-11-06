@@ -35,3 +35,17 @@ func (s *State) ScheduleIdle(camera ScheduleCamera, policy SchedulePolicy) bool 
 	}
 	return true
 }
+
+// PathingPending 报告是否还有物理寻路块（0x0100）待真实维护消费。
+// 分笔维护按信用把余块留到下一笔，期间Doc寻路仍是旧派生；保存序列化wpm前须做到为假。
+func (s *State) PathingPending() bool {
+	if !s.Scheduled() {
+		return false
+	}
+	for _, id := range s.layout.ColdChunkOrder() {
+		if pageGet(s.schedule.chunks, uint32(id)).Dirty&0x0100 != 0 {
+			return true
+		}
+	}
+	return false
+}
