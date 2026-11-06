@@ -15,7 +15,7 @@ func (f *File) Build() ([]byte, error) {
 		return nil, fmt.Errorf("doo: 文件为空")
 	}
 	if !supportedVersion(f.Version, f.SubVersion) {
-		return nil, fmt.Errorf("doo: 不支持版本 %d/%d，仅支持经典 ROC 7/9 与 TFT 8/11 无 skin 布局", f.Version, f.SubVersion)
+		return nil, fmt.Errorf("doo: 不支持版本 %d/%d，仅支持经典 ROC 7/9、7/11 与 TFT 8/11 无 skin 布局", f.Version, f.SubVersion)
 	}
 	if len(f.Entries) > math.MaxInt32 {
 		return nil, fmt.Errorf("doo: 条目数超过有符号计数范围")
@@ -37,7 +37,7 @@ func (f *File) Build() ([]byte, error) {
 func (e Entry) build(roc bool) ([]byte, error) {
 	// 不能为了写回旧版而悄悄丢弃调用方新增的 TFT 掉落字段。
 	if roc && (e.ItemTable != -1 || len(e.ItemSets) != 0) {
-		return nil, fmt.Errorf("ROC 7/9 不支持掉落表或掉落组")
+		return nil, fmt.Errorf("ROC 主版本 7 不支持掉落表或掉落组")
 	}
 	if len(e.ItemSets) > 1<<20 {
 		return nil, fmt.Errorf("掉落组数超出支持范围")
