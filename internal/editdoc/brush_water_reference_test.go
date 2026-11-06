@@ -110,7 +110,7 @@ func r14BindWaterDoc(t testing.TB, d *Document, count int, displayGround ...[4]b
 			t.Fatal(e)
 		}
 	}
-	source, e := mdx.CompileTerrainSource([]byte(r10SourceText), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	source, e := mdx.CompileTerrainSource([]byte(r10SourceText), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

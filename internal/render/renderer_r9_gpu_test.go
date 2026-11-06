@@ -252,7 +252,7 @@ func r9GPUInput(t *testing.T, doc *editdoc.Document, definition *special.Definit
 	if len(mdxBytes) != 925 || fmt.Sprintf("%x", sha256.Sum256(mdxBytes)) != "1178d33a7886b7e22435a4b2795b4ee86ce5edf2d6a3d3932fc2dcf322162a6a" {
 		t.Fatal("B原PVTX021源身份不同")
 	}
-	source, e := mdx.CompileTerrainSource(mdxBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	source, e := mdx.CompileTerrainSource(mdxBytes, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

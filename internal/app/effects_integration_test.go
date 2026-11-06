@@ -162,9 +162,6 @@ func TestR13EffectsFIFOSharedProcessSourceOwnersAndAbort(t *testing.T) {
 	if err = owner.retireEffects(ctx, doc2); err != nil || owner.system.Cost().EmitterCount != 0 || len(owner.prototypes) != 0 {
 		t.Fatal("最后Held owner/原型未释放", err, owner.system.Cost())
 	}
-	if n, e := owner.coldQuote(nil); e != nil || n != 0 {
-		t.Fatal("最后冷目录未解除", n, e)
-	}
 
 	entered, release := make(chan struct{}), make(chan struct{})
 	var order []int
@@ -288,10 +285,6 @@ func TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dry := r13EffectPrepared(t, "dry-classic", false, true)
-	if cold, e := owner.coldQuote(dry); e != nil || cold != 0 {
-		t.Fatal("新增FX冷门误卡无关Classic-only干图", cold, e)
-	}
 	p := r13EffectPrepared(t, "shore", true, true)
 	doc, err := owner.installEffects(ctx, p, nil, nil)
 	if err != nil {
@@ -331,29 +324,10 @@ func TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback(t *testing.T) {
 	if err != nil || empty.ShoreInstances != 0 || len(doc.bindings) != 0 {
 		t.Fatal("高度跨阈值后旧纯GEOS目录未删除", err)
 	}
-	word := r8AppPeek(t, owner.random)
-	large := *p
-	large.Scene = p.Scene
-	large.Scene.DocID = "too-large"
-	// 固定配额已取消；用不可表示的计数触发旧失败原子性，不分配巨型夹具。
-	owner.ownerWorkspace = effectMetadataLimit
-	_, err = owner.installEffects(ctx, &large, nil, nil)
-	owner.ownerWorkspace = 0
-	if !errors.Is(err, mdx.ErrPRE2Budget) || r8AppPeek(t, owner.random) != word {
-		t.Fatal("元数据计数无法表示时仍构造/抽样", err)
-	}
 	if err = owner.retireEffects(ctx, doc); err != nil {
 		t.Fatal(err)
 	}
 	if err = owner.Close(); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestR86jEffectMetadataBeyond512MiB(t *testing.T) {
-	owner := &ProcessRuntime{ownerWorkspace: (512 << 20) + 1}
-	got, err := owner.metadataQuote(nil, 4096)
-	if err != nil || got != (512<<20)+1+4096 {
-		t.Fatal("效果元数据仍受512MiB固定配额限制", got, err)
 	}
 }

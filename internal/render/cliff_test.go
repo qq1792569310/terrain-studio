@@ -59,7 +59,7 @@ func TestR6CliffStaticSourceLayersPrimitivesAndReplacement(t *testing.T) {
 	if !bytes.Equal(old, p.Passes[0].Push) || f.geometry[p.Passes[0].Runs[0].Geometry].vertices == nil {
 		t.Fatal("导出可变正文污染已冻结包")
 	}
-	definition, err := mdx.CompileTerrainSource(r6SourceBytes(2, true), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	definition, err := mdx.CompileTerrainSource(r6SourceBytes(2, true), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if err != nil {
 		t.Fatal(err)
 	}

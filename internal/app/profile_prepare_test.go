@@ -51,7 +51,6 @@ func TestProfilePrepareCommand(t *testing.T) {
 			if err != nil {
 				owner.fail(e.job, err)
 			}
-			e.profilePrepare.close()
 			e.reply <- err
 			return e, err
 		case <-time.After(5 * time.Second):

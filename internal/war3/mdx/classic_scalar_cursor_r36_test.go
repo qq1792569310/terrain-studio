@@ -185,7 +185,7 @@ func TestR36ClassicGameLocalScalarCursor(t *testing.T) {
 	t.Run("immutable_quotes_and_linear_work", func(t *testing.T) {
 		d, raw := r34ScalarCompile(t, r34ScalarSource(r36CursorSequences, "", r36CursorGeo, r36CursorLayer), ClassicBinaryMDX)
 		q, err := d.QuoteScalar()
-		if err != nil || unsafe.Sizeof(classicScalarGeo{}) != 12 || unsafe.Sizeof(classicScalarLayer{}) != 12 || unsafe.Offsetof(classicScalarGeo{}.left) != 4 || unsafe.Offsetof(classicScalarGeo{}.alpha) != 8 || unsafe.Offsetof(classicScalarLayer{}.visibility) != 8 || unsafe.Sizeof(ClassicScalarState{}) != 88 || q.StateBytes != 112 || q.ResultBytes != 120 || q.WorkspacePeakUpper != 2048 || q.WorkStepsUpper != 432 {
+		if err != nil || unsafe.Sizeof(classicScalarGeo{}) != 12 || unsafe.Sizeof(classicScalarLayer{}) != 12 || unsafe.Offsetof(classicScalarGeo{}.left) != 4 || unsafe.Offsetof(classicScalarGeo{}.alpha) != 8 || unsafe.Offsetof(classicScalarLayer{}.visibility) != 8 || unsafe.Sizeof(ClassicScalarState{}) != 88 || q.StateBytes != 112 || q.ResultBytes != 120 || q.WorkStepsUpper != 432 {
 			t.Fatal("真实布局/逐绑定工作报价不符", q, err)
 		}
 		before, _ := d.NewScalarState()

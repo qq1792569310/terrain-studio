@@ -9,7 +9,6 @@ import (
 	"image/color"
 	"image/jpeg"
 	"testing"
-	"unsafe"
 
 	"kaijuengine.com/rendering"
 	"terrainstudiokaijuv3/internal/editdoc"
@@ -53,27 +52,9 @@ func TestR86nTextureBLPFirstLevelNative(t *testing.T) {
 		{2, bytes.Repeat([]byte{0, 255, 0, 255}, 4)},
 		{1, []byte{0, 0, 255, 255}},
 	}
-	for _, tc := range []struct {
-		name   string
-		staged bool
-	}{
-		{"普通小写.blp", false},
-		{"普通大写.BLP", false},
-		{"信用小写.blp", true},
-		{"信用大写.BLP", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var levels []rendering.TextureMipRGBA
-			var err error
-			if tc.staged {
-				bank, e := modelCredit(nil)
-				if e != nil {
-					t.Fatal(e)
-				}
-				levels, err = textureLevels(tc.name, fixtureMips(), &modelPreparationStage{bank: bank})
-			} else {
-				levels, err = textureLevels(tc.name, fixtureMips())
-			}
+	for _, name := range []string{"普通小写.blp", "普通大写.BLP"} {
+		t.Run(name, func(t *testing.T) {
+			levels, err := textureLevels(name, fixtureMips())
 			if err != nil || len(levels) != len(want) {
 				t.Fatalf("原mip级数不符：%d，%v", len(levels), err)
 			}
@@ -87,63 +68,20 @@ func TestR86nTextureBLPFirstLevelNative(t *testing.T) {
 	}
 }
 
-func TestR86nTextureBLPFirstLevelCredit(t *testing.T) {
+func TestTextureBLPFirstLevelAndBadContent(t *testing.T) {
 	data := fixtureMips()
 	binary.LittleEndian.PutUint32(data[12:], 1)
 	binary.LittleEndian.PutUint32(data[16:], 1)
-	quote, err := modelTextureHeaderQuote("测试.blp", data, 0)
-	if err != nil || quote.Retained != 4 || quote.Workspace != 0 {
-		t.Fatalf("单像素调色板报价不符：%+v，%v", quote, err)
-	}
-	// 级目录和单像素正文分别预留，解码入口另固定预留256字节。
-	directory := 16*uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) + 256
-	peak := directory + 4 + 256
-	bank, err := modelCredit(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	bank.limit = peak
-	stage := &modelPreparationStage{bank: bank}
-	levels, err := textureLevels("测试.blp", data, stage)
+	levels, err := textureLevels("测试.blp", data)
 	if err != nil || len(levels) != 1 || levels[0].Width != 1 || levels[0].Height != 1 || !bytes.Equal(levels[0].Pixels, []byte{255, 0, 0, 255}) {
-		t.Fatalf("单次峰值应足够取得原像素：%v，%v", levels, err)
+		t.Fatal("原单像素解码不符", err)
 	}
-	if stage.held != directory+4 || bank.cost.WorkspaceBytes != directory+4 {
-		t.Fatalf("成功后信用未保实际正文：%d，%+v", stage.held, bank.cost)
-	}
-
-	// 偏移指向空调色板，可报价但实际读取索引时应报正文错误。
-	bad := append([]byte(nil), data...)
-	binary.LittleEndian.PutUint32(bad[28:], 156)
-	binary.LittleEndian.PutUint32(bad[92:], 1)
-	for _, tc := range []struct {
-		name       string
-		limit      uint64
-		wantBudget bool
-	}{
-		{"差一先拒", peak - 1, true},
-		{"足额后正文坏值", peak, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			bank, e := modelCredit(nil)
-			if e != nil {
-				t.Fatal(e)
-			}
-			bank.limit = tc.limit
-			stage := &modelPreparationStage{bank: bank}
-			got, e := textureLevels("测试.blp", bad, stage)
-			var budget *ModelPreparationBudgetError
-			var content textureContentError
-			if got != nil || e == nil || errors.As(e, &budget) != tc.wantBudget || errors.As(e, &content) == tc.wantBudget {
-				t.Fatalf("预算与正文错误分类不符：%v，%v", got, e)
-			}
-			if tc.wantBudget && (budget.Required != peak || budget.Limit != peak-1) {
-				t.Fatalf("预算拒绝的实际峰值不符：%+v", budget)
-			}
-			if stage.held != directory || bank.cost.WorkspaceBytes != directory {
-				t.Fatalf("失败后的信用不符：%d，%+v", stage.held, bank.cost)
-			}
-		})
+	binary.LittleEndian.PutUint32(data[28:], 156)
+	binary.LittleEndian.PutUint32(data[92:], 1)
+	_, err = textureLevels("测试.blp", data)
+	var content textureContentError
+	if !errors.As(err, &content) {
+		t.Fatal("坏正文未保错误分类", err)
 	}
 }
 

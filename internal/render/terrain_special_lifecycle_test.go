@@ -115,13 +115,13 @@ func r15Prefix(t *testing.T, d *editdoc.Document, in R15TestInput, target cliff.
 		if e != nil {
 			t.Fatal(e)
 		}
-		source, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+		source, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 		if e != nil {
 			t.Fatal(e)
 		}
 		p.sources[strings.ToLower(m.RequestedPath)] = source
 	}
-	p.sources["ordinary"], e = mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	p.sources["ordinary"], e = mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

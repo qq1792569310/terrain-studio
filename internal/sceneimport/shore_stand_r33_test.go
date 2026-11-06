@@ -89,7 +89,7 @@ func TestR33SceneImportShoreStandModeAndRecovery(t *testing.T) {
 		importer, _ := r32ShoreImporter(r13ShoreFiles(r13ShoreRow()))
 		prepared := r5WaterPrepared()
 		before := bytes.Clone(prepared.GroundBytes)
-		if err := importer.prepareWaterAndShoreWithMode(prepared, nil, shoreRequestInvalid); err == nil || prepared.Shore != nil || importer.modelBudget != nil || !bytes.Equal(before, prepared.GroundBytes) {
+		if err := importer.prepareWaterAndShoreWithMode(prepared, nil, shoreRequestInvalid); err == nil || prepared.Shore != nil || !bytes.Equal(before, prepared.GroundBytes) {
 			t.Fatal("正式invalid未在fork前拒绝或改了状态：", err)
 		}
 	})

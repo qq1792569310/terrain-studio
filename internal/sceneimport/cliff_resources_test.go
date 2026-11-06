@@ -68,7 +68,7 @@ func (g *r16CliffGameProbe) ReadSource(name string) ([]byte, string, error) {
 
 func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 	source := r6TerrainModel()
-	definition, e := mdx.CompileTerrainSource(source, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 1 << 20}})
+	definition, e := mdx.CompileTerrainSource(source, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -146,7 +146,7 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 				t.Fatal("手写材质负例布局错误")
 			}
 			binary.LittleEndian.PutUint32(candidate[at+8+tc.offset:], tc.value)
-			raw, err := mdx.CompileTerrainSource(candidate, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 1 << 20}})
+			raw, err := mdx.CompileTerrainSource(candidate, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 			if err != nil {
 				t.Fatal("专用静态源不应受普通材质发布门筛选", err)
 			}
@@ -184,8 +184,8 @@ func TestR6SceneImportCliffRawSourcesKeepAllStaticLayers(t *testing.T) {
 			if _, err = i.modelRequest(&profile, false); err == nil || err.Error() != tc.reason || profile.Path != "models/r6-unsupported.mdx" {
 				t.Fatal("未在真实普通材质发布门按原字段拒绝", profile.Path, err)
 			}
-			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 || len(i.sources) != 0 || i.source(profile.Path) != (ResourceSource{}) || i.modelBank().cost != (ModelPreparationCost{}) || len(i.modelBank().billed) != 0 || len(i.modelBank().directories) != 0 {
-				t.Fatal("失败候选把半模型/纹理/来源/预算发布进父目录", i.models, i.modelCache, i.textures, i.sources, i.modelBank().cost)
+			if len(i.models) != 0 || len(i.modelOrder) != 0 || len(i.modelCache) != 0 || len(i.textures) != 0 || len(i.textureCache) != 0 || len(i.modelConsumer) != 0 || len(i.sources) != 0 || i.source(profile.Path) != (ResourceSource{}) {
+				t.Fatal("模型来源、数值或目录不符")
 			}
 			wanted := []r16CliffSourceCall{
 				{operation: "map-size", name: `models\r6-unsupported0.mdx`, err: editdoc.ErrMemberNotFound},

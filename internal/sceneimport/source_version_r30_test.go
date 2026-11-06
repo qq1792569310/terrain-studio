@@ -257,7 +257,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 					i, _ := r3Importer(files)
 					first, err := r30Load(t, i, gameFirst, `models\fx.mdx`)
 					if !gameFirst && version == 9999 {
-						if err == nil || len(i.modelCache) != 0 || i.modelBank().cost.RetainedBytes != 0 {
+						if err == nil || len(i.modelCache) != 0 {
 							t.Fatal("非800 Legacy先请求未回滚", v.name, err)
 						}
 						first, err = r30Load(t, i, true, `models\fx.mdx`)
@@ -268,8 +268,6 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 					if first.PRE2 != nil && first.PRE2.Info().SourceVersion != version || first.Ribbon != nil && first.Ribbon.Info().SourceVersion != version {
 						t.Fatal("纯效果未保真实源版本", v.name, version)
 					}
-					cost := i.modelBank().cost
-					billed, directories := maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 					cache := maps.Clone(i.modelCache)
 					second, err := r30Load(t, i, !gameFirst, `models\fx.mdx`)
 					if version == 9999 {
@@ -286,17 +284,16 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 						r37CheckFXViews(t, first, second)
 					}
 					// R37只分节点逻辑view；物理单槽仍不变，新增真实目录须如实计费。
-					r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+
 					if len(i.modelCache) != 1 || !reflect.DeepEqual(cache, i.modelCache) {
 						t.Fatal("纯效果暖／拒绝改变单槽或bank", v.name, version)
 					}
-					cost = i.modelBank().cost
 					game := first
 					if game.NodeDomain != mdx.ClassicNodeGameArithmetic {
 						game = second
 					}
 					warm, e := r30Load(t, i, true, `models\fx.mdx`)
-					if e != nil || warm.NodeDomain != mdx.ClassicNodeGameArithmetic || warm.PRE2 != first.PRE2 || warm.Ribbon != first.Ribbon || warm.Key != first.Key || warm.SourceKey != game.SourceKey || warm.RuntimeSourceKey != first.RuntimeSourceKey || i.modelBank().cost != cost || len(i.modelCache) != 1 {
+					if e != nil || warm.NodeDomain != mdx.ClassicNodeGameArithmetic || warm.PRE2 != first.PRE2 || warm.Ribbon != first.Ribbon || warm.Key != first.Key || warm.SourceKey != game.SourceKey || warm.RuntimeSourceKey != first.RuntimeSourceKey || len(i.modelCache) != 1 {
 						t.Fatal("纯效果Game暖命中改变typed、来源或bank", v.name, e)
 					}
 				}
@@ -315,14 +312,12 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 				if first.PRE2 != nil && first.PRE2.Info().SourceVersion != 9999 || first.Ribbon != nil && first.Ribbon.Info().SourceVersion != 9999 {
 					t.Fatal("纯效果文本typed未保真实源声明", v.name)
 				}
-				cost := i.modelBank().cost
-				billed, directories := maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 				second, e := r30Load(t, i, !gameFirst, `models\fx.mdl`)
 				if e != nil || len(i.modelCache) != 1 {
 					t.Fatal("文本真实声明未保原内部800共享", e)
 				}
 				r37CheckFXViews(t, first, second)
-				r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+
 			}
 		}
 		// 首VERS前旧可达缓存不能成为Game绕过顺序资格的捷径。
@@ -344,10 +339,9 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 		if e != nil || legacy.Definition != nil || legacy.PRE2 == nil || legacy.Ribbon != nil || len(i.modelCache) != 1 || len(legacy.Unsupported) == 0 {
 			t.Fatal("首前灯Legacy完整producer与单槽前置不可达", e)
 		}
-		bank := i.modelBank()
-		cost, billed, directories := bank.cost, maps.Clone(bank.billed), maps.Clone(bank.directories)
+
 		cache, textures, textureCache, sources, consumers := maps.Clone(i.modelCache), maps.Clone(i.textures), maps.Clone(i.textureCache), maps.Clone(i.sources), maps.Clone(i.modelConsumer)
-		if _, e = r30Load(t, i, true, `models\fx.mdx`); e == nil || !reflect.DeepEqual(cache, i.modelCache) || !reflect.DeepEqual(textures, i.textures) || !reflect.DeepEqual(textureCache, i.textureCache) || !reflect.DeepEqual(sources, i.sources) || !reflect.DeepEqual(consumers, i.modelConsumer) || bank.cost != cost || !reflect.DeepEqual(billed, bank.billed) || !reflect.DeepEqual(directories, bank.directories) {
+		if _, e = r30Load(t, i, true, `models\fx.mdx`); e == nil || !reflect.DeepEqual(cache, i.modelCache) || !reflect.DeepEqual(textures, i.textures) || !reflect.DeepEqual(textureCache, i.textureCache) || !reflect.DeepEqual(sources, i.sources) || !reflect.DeepEqual(consumers, i.modelConsumer) {
 			t.Fatal("Game借用首前灯缓存或污染原资源", e)
 		}
 	})
@@ -387,8 +381,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 			t.Fatal("合法前驱失败", e)
 		}
 		i.registerModel(seed)
-		bank := i.modelBank()
-		cost, billed, dirs := bank.cost, maps.Clone(bank.billed), maps.Clone(bank.directories)
+
 		models, order, cache := maps.Clone(i.models), slices.Clone(i.modelOrder), maps.Clone(i.modelCache)
 		textures, textureCache, sources, consumers := maps.Clone(i.textures), maps.Clone(i.textureCache), maps.Clone(i.sources), maps.Clone(i.modelConsumer)
 		reads := client.reads
@@ -398,7 +391,7 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 		if _, e = i.model(&p); e == nil || p != before || client.reads != reads || !reflect.DeepEqual(tracked.reads, []string{`models\bad0.mdx`}) {
 			t.Fatal("坏首选VERS被回退或改变profile", e, tracked.reads)
 		}
-		if bank.cost != cost || !reflect.DeepEqual(bank.billed, billed) || !reflect.DeepEqual(bank.directories, dirs) || !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, order) || !reflect.DeepEqual(i.modelCache, cache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
+		if !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, order) || !reflect.DeepEqual(i.modelCache, cache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
 			t.Fatal("坏源污染资源fork或预算")
 		}
 		if _, e = r30Load(t, i, true, `models\tree.mdx`); e != nil {
@@ -409,13 +402,13 @@ func TestR30SceneImportSourceVersionConsumersAndRecovery(t *testing.T) {
 		for _, version := range []uint32{699, 700} {
 			source := r30PureLight(t, version, false)
 			q, e := mdx.QuoteRibbonCompile(source, mdx.ClassicCompileOptions{Format: mdx.ClassicBinaryMDX, Target: mdx.ClassicKKWEEditorD3D8}, ModelCompileMaxWorkSteps)
-			if e != nil || !q.GameVersionAdmissible || q.SourceNodeUpper != 2 || q.TrackKeyUpper != 2 || q.WorkspacePeakUpper == 0 {
+			if e != nil || !q.GameVersionAdmissible || q.SourceNodeUpper != 2 || q.TrackKeyUpper != 2 || q.WorkStepsUpper == 0 {
 				t.Fatal("已见VERS后的灯报价错误", version, q, e)
 			}
 			i, _ := r3Importer(resourceMap{`models\fx.mdx`: source, "a.blp": fixtureMips()})
 			m, e := r30Load(t, i, true, `models\fx.mdx`)
 			// R80／R92f已接通有序LITE消费者，改核真实灯和共同根，不再要求历史未支持说明。
-			if e != nil || m.PRE2 == nil || m.Definition != nil || m.PRE2.Info().SourceVersion != version || m.PRE2.Info().RetainedBytes > q.WorkspacePeakUpper || m.Lights == nil || m.Lights.Info().LightCount != 1 || m.Lights.NodePoseDefinition() != m.PRE2.NodePoseDefinition() {
+			if e != nil || m.PRE2 == nil || m.Definition != nil || m.PRE2.Info().SourceVersion != version || m.Lights == nil || m.Lights.Info().LightCount != 1 || m.Lights.NodePoseDefinition() != m.PRE2.NodePoseDefinition() {
 				t.Fatal("有序灯真实producer或预算错误", version, e)
 			}
 		}

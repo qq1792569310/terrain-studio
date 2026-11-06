@@ -11,7 +11,7 @@ import (
 )
 
 func r16Budget() mdx.RibbonBudget {
-	return mdx.RibbonBudget{MaxModels: 20000, MaxEmitters: 20000, MaxPointCapacity: 1 << 22, MaxWorkSteps: 1 << 24, MaxRuntimeBytes: 128 << 20, MaxSnapshotBytes: 64 << 20}
+	return mdx.RibbonBudget{MaxModels: 20000, MaxEmitters: 20000, MaxPointCapacity: 1 << 22, MaxWorkSteps: 1 << 24}
 }
 
 func r16Compile(t testing.TB, body []byte, format mdx.ClassicFormat) *mdx.RibbonDefinition {
@@ -21,7 +21,7 @@ func r16Compile(t testing.TB, body []byte, format mdx.ClassicFormat) *mdx.Ribbon
 	if e != nil {
 		t.Fatal(e)
 	}
-	d, e := mdx.CompileRibbon(body, o, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	d, e := mdx.CompileRibbon(body, o, mdx.RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -121,27 +121,27 @@ func R16TestNewRuntime(t testing.TB, doc string, assets []ModelAsset, ids []uint
 		id := ids[i]
 		r.Assets[id] = a
 		r.Objects[ObjectID{uint32(i + 1), 1}] = id
-		quote, e := mdx.QuoteNewRibbonModel(a.Ribbon)
+		_, e := mdx.QuoteNewRibbonModel(a.Ribbon)
 		if e != nil {
 			t.Fatal(e)
 		}
-		r.checkPeak(t, quote.RuntimePeakUpper, quote.FrozenPeakUpper)
+
 		proto, e := mdx.NewRibbonModel(a.Ribbon, mdx.RibbonModelCreateInput{Key: mdx.RibbonModelKey{ModelInstanceID: id, Generation: 1}, Budget: r16Budget()})
 		if e != nil {
 			t.Fatal(e)
 		}
-		quote, e = proto.QuoteNativeClone()
+		_, e = proto.QuoteNativeClone()
 		if e != nil {
 			t.Fatal(e)
 		}
-		r.checkPeak(t, quote.RuntimePeakUpper, quote.FrozenPeakUpper)
+
 		r.States[id], e = proto.CloneNative(mdx.RibbonModelKey{DocID: doc, ModelInstanceID: id, Generation: 1}, 0, r16Budget())
 		if e != nil {
 			t.Fatal(e)
 		}
 		if a.PRE2 != nil {
 			if r.PRE2 == nil {
-				r.PRE2, e = mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 20000, MaxParticles: 100000, MaxRuntimeBytes: 64 << 20, MaxSnapshotBytes: 64 << 20}})
+				r.PRE2, e = mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 20000, MaxParticles: 100000}})
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -167,25 +167,6 @@ func R16TestNewRuntime(t testing.TB, doc string, assets []ModelAsset, ids []uint
 }
 
 // 台架也按实际旧根并集加完整本事件峰值，不让每模型各领取一整份银行。
-func (r *R16TestRuntime) checkPeak(t testing.TB, runtimePeak, frozenPeak uint64) {
-	t.Helper()
-	var roots []mdx.RibbonBudgetRoot
-	for id, state := range r.States {
-		roots = append(roots, mdx.RibbonBudgetRoot{Model: state, Publication: r.Publications[id]})
-	}
-	cost, e := mdx.RibbonRootsOwnedBytes(roots)
-	if e != nil {
-		t.Fatal(e)
-	}
-	pre2 := uint64(0)
-	if r.PRE2 != nil {
-		pre2 = r.PRE2.Cost().RuntimeBytes
-	}
-	b := r16Budget()
-	if cost.ModelBytes+pre2+runtimePeak > b.MaxRuntimeBytes || cost.PublicationBytes+cost.SnapshotBytes+frozenPeak > b.MaxSnapshotBytes {
-		t.Fatal("台架旧根并集与候选峰值超联合银行", cost, pre2, runtimePeak, frozenPeak)
-	}
-}
 
 func (r *R16TestRuntime) Publish(t testing.TB, id uint64, world [16]float32, camera mdx.ClassicCamera, cameraRev uint64, cachedMS, tick uint32) {
 	t.Helper()
@@ -200,7 +181,7 @@ func (r *R16TestRuntime) Publish(t testing.TB, id uint64, world [16]float32, cam
 	if e != nil {
 		t.Fatal(e)
 	}
-	r.checkPeak(t, q.RuntimePeakUpper, q.FrozenPeakUpper)
+
 	c, e := r.States[id].BeginUpdate(stamp, q, r16Budget())
 	if e != nil {
 		t.Fatal(e)
@@ -282,7 +263,7 @@ func (rt *R16TestRuntime) Input(t testing.TB, r *Renderer) ModelFrameInput {
 		if e != nil {
 			t.Fatal(e)
 		}
-		rt.checkPeak(t, q.RuntimePeakUpper, q.FrozenPeakUpper)
+
 		c, e := rt.States[id].BeginUpdate(stamp, q, r16Budget())
 		if e != nil {
 			t.Fatal(e)
@@ -298,7 +279,7 @@ func (rt *R16TestRuntime) Input(t testing.TB, r *Renderer) ModelFrameInput {
 	if e != nil {
 		t.Fatal(e)
 	}
-	rt.checkPeak(t, q.RuntimePeakUpper, q.FrozenPeakUpper)
+
 	snapshot, e := mdx.SnapshotRibbon(mdx.RibbonSnapshotInput{Stamp: stamp}, models, q, r16Budget())
 	if e != nil {
 		t.Fatal(e)

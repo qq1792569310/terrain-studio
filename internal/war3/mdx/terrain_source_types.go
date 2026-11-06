@@ -5,7 +5,7 @@ import "fmt"
 const TerrainSourceCompilerABI uint32 = 1
 
 type TerrainSourceKey [32]byte
-type TerrainSourceLimits struct{ MaxSourceBytes, MaxRetainedBytes uint64 }
+type TerrainSourceLimits struct{ MaxSourceBytes uint64 }
 type TerrainSourceOptions struct {
 	Format ClassicFormat
 	Limits TerrainSourceLimits

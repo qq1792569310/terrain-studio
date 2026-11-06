@@ -84,7 +84,7 @@ func TestR31SceneImportGameAppearanceDomainsAndRecovery(t *testing.T) {
 			if gameInfo.Key == legacyInfo.Key || gameInfo.SharedKey != legacyInfo.SharedKey || game.Key == legacy.Key || game.SourceKey == legacy.SourceKey || game.SourceKey != wantSource || game.RuntimeSourceKey != legacy.RuntimeSourceKey {
 				t.Fatal("相同物理源的完整材质域或共享身份错误")
 			}
-			cost, cacheCount := i.modelBank().cost, len(i.modelCache)
+			cacheCount := len(i.modelCache)
 			if cacheCount != 2 {
 				t.Fatal("同源两域没有独立冷缓存：", cacheCount)
 			}
@@ -94,7 +94,7 @@ func TestR31SceneImportGameAppearanceDomainsAndRecovery(t *testing.T) {
 				if expectedGame {
 					expected = game
 				}
-				if again.Definition != expected.Definition || again.Key != expected.Key || again.SourceKey != expected.SourceKey || again.RuntimeSourceKey != expected.RuntimeSourceKey || len(i.modelCache) != cacheCount || i.modelBank().cost != cost {
+				if again.Definition != expected.Definition || again.Key != expected.Key || again.SourceKey != expected.SourceKey || again.RuntimeSourceKey != expected.RuntimeSourceKey || len(i.modelCache) != cacheCount {
 					t.Fatal("暖命中改变定义、完整来源或模型预算：", expectedGame)
 				}
 			}

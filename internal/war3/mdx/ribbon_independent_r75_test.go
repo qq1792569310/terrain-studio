@@ -14,7 +14,7 @@ func TestR75GameRibbonIndependentDependencies(t *testing.T) {
 	if err != nil {
 		t.Fatal("合法复合源报价失败", err)
 	}
-	definition, err := CompileRibbonGameNativeKRTX8(source, options, RibbonCompileBudget{quote.WorkspacePeakUpper, quote.RetainedUpper, quote.WorkStepsUpper})
+	definition, err := CompileRibbonGameNativeKRTX8(source, options, RibbonCompileBudget{quote.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法复合源未保完整 Ribbon 定义", err)
 	}

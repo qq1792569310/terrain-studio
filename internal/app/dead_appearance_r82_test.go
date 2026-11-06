@@ -36,7 +36,7 @@ func r82AppPreparedSource(t *testing.T, source []byte) (*sceneimport.Prepared, [
 	if err != nil {
 		t.Fatal(err)
 	}
-	ribbon, err := mdx.CompileRibbon(source, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	ribbon, err := mdx.CompileRibbon(source, options, mdx.RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -55,7 +55,7 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		}
 		info := first.PRE2.Info()
 		stamp := mdx.RibbonFrameStamp{DocID: info.DocID, Revision: info.Revision, TerrainOrder: info.TerrainOrder, SimulationRevision: info.SimulationRevision, SampleSerial: info.SampleSerial, PosePublishSerial: info.PosePublishSerial, CameraRevision: info.CameraRevision}
-		plan, _, _, err := owner.planRibbonFrame(doc, clock, stamp, true)
+		plan, err := owner.planRibbonFrame(doc, clock, stamp, true)
 		if err != nil || plan.work != 144 {
 			t.Fatal("R63无Ribbon早返前未按真实绑定预付一次144工作", err)
 		}
@@ -94,10 +94,10 @@ func TestR63HostPRE2GravityLifecycle(t *testing.T) {
 		if err != nil || doc.hasPreparedModels() || !before.pre2VisibilityF {
 			t.Fatal("R63重送前态不是已接纳Legacy0实例", err)
 		}
-		owner.ownerWorkspace = effectMetadataLimit
-		_, _, err = owner.publishEffects(ctx, doc, clock, r13EffectView(t), time.Unix(400, 0))
-		owner.ownerWorkspace = 0
-		if !errors.Is(err, mdx.ErrPRE2Budget) || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || doc.lastBundle != bundle || !reflect.DeepEqual(doc.objects[object.ID], before) {
+		canceled, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, _, err = owner.publishEffects(canceled, doc, clock, r13EffectView(t), time.Unix(400, 0))
+		if !errors.Is(err, context.Canceled) || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || doc.lastBundle != bundle || !reflect.DeepEqual(doc.objects[object.ID], before) {
 			t.Fatal("R63预算失败改变已接纳根／F／锚／随机", err)
 		}
 		if err = owner.modelFrameResult(ctx, doc, accepted, render.ErrConflict); err != nil {

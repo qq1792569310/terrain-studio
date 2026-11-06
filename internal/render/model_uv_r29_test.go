@@ -13,7 +13,6 @@ import (
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
-	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
@@ -650,126 +649,8 @@ func TestR29GameDefaultUVTextureMatrixEntriesAndSnapshots(t *testing.T) {
 			}
 		}
 	})
-	t.Run("default_uv_quote_owned_and_work", r29DefaultUVQuote)
-	t.Run("default_uv_limits_overflow", func(t *testing.T) {
-		for _, construction := range []bool{false, true} {
-			var b terrainByteBudget
-			addDefaultUVBudget(&b, mdx.ClassicDefinitionInfo{DefaultUVBytes: math.MaxUint64, GeosetCount: 1}, construction)
-			if !errors.Is(b.err, ErrInvalidInput) {
-				t.Fatal("默认UV乘加溢出未拒", b)
-			}
-		}
-		var at, over terrainByteBudget
-		at.add(cliff.InstanceBudgetBytes, 1)
-		if e := at.check("R29额度等号"); e != nil {
-			t.Fatal(e)
-		}
-		over = at
-		addDefaultUVBudget(&over, mdx.ClassicDefinitionInfo{DefaultUVBytes: 24, GeosetCount: 1}, true)
-		if !errors.Is(over.check("R29新增资源越界"), ErrUnsupported) {
-			t.Fatal("默认UV新增峰值越过额度未拒")
-		}
-		var zero terrainByteBudget
-		addDefaultUVBudget(&zero, mdx.ClassicDefinitionInfo{GeosetCount: math.MaxUint32}, true)
-		if zero.bytes != 0 || zero.err != nil {
-			t.Fatal("D0虚增资源头")
-		}
-		r29CheckStorageLimit(t)
-	})
-}
-
-func r29DefaultUVQuote(t *testing.T) {
-	r29FWDefaultUVLayout(t)
-	_, base, _ := R11TestFixture(t, 1, nil)
-	defaultSource := R29TestDefaultUVSource(2)
-	with := r29Scene(t, defaultSource)
-	// RetainedBytes含源长度；以合法空白补齐数值字段，保持完整源计费相等。
-	normalSource := strings.Replace(defaultSource, "CoordId 4294967295", "CoordId "+strings.Repeat(" ", 9)+"0", 1)
-	normalSource = strings.ReplaceAll(normalSource, "TVertexAnimId -2", "TVertexAnimId -1")
-	if len(normalSource) != len(defaultSource) {
-		t.Fatal("预算对照源长度不等")
-	}
-	normal := r29Scene(t, normalSource)
-	for _, target := range []*InitialScene{&with, &normal} {
-		target.DocID, target.Revision, target.ModelState = base.DocID, base.Revision, base.ModelState
-		target.Terrain, target.NativePoints, target.GroundProfile, target.Ground, target.Textures = base.Terrain, base.NativePoints, base.GroundProfile, base.Ground, append(append([]TextureAsset(nil), base.Textures...), target.Textures[1:]...)
-		target.Cliffs, target.Blight, target.TerrainMaterials = base.Cliffs, base.Blight, base.TerrainMaterials
-	}
-	// 两场只改等长标量UV字段，定义图/CP规模相同，新增资源信用应恰为P。
-	if with.Models[0].Definition.Info().RetainedBytes != normal.Models[0].Definition.Info().RetainedBytes {
-		t.Fatal("预算对照定义规模不等")
-	}
-	u, p := uint64(2*24+2048), uint64(3*24+2048)
-	for _, duplicate := range []bool{false, true} {
-		a, b := with, normal
-		if duplicate {
-			a.Models = append(append([]ModelAsset(nil), with.Models...), with.Models[0])
-			b.Models = append(append([]ModelAsset(nil), normal.Models...), normal.Models[0])
-			a.Models[1].SourceKey = LogicalSourceKey{120}
-			b.Models[1].SourceKey = LogicalSourceKey{120}
-		}
-		qa, e := QuoteColdTerrainRecovery(a)
-		if e != nil {
-			t.Fatal(e)
-		}
-		qb, e := QuoteColdTerrainRecovery(b)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if qa.RecoveryRetainedBytes != qb.RecoveryRetainedBytes || qa.RecoveryPeakBytes-qb.RecoveryPeakBytes != p {
-			t.Fatal("冷CP误计U/同Asset重复计P", duplicate, qa, qb)
-		}
-		r29DefaultUVWarmQuote(t, a, b, u, p)
-	}
-}
-
-func r29DefaultUVWarmQuote(t *testing.T, with, normal InitialScene, u, p uint64) {
-	t.Helper()
-	r, _ := r4Open(t, with)
-	defer r.Close()
-	n, _ := r4Open(t, normal)
-	defer n.Close()
-	if n.scene.models[normal.Models[0].Key].geosets[0].defaultUV.Valid() || len(n.scene.models[normal.Models[0].Key].geosets[0].uvMax) != 1 {
-		t.Fatal("D0仍分配默认资源或扩作者UV目录")
-	}
-	if len(r.scene.models) != 1 || len(r.scene.modelSources) != len(with.Models) {
-		t.Fatal("暖默认资源未按Asset去重/逻辑来源丢失")
-	}
-	for _, withFrame := range []bool{false, true} {
-		a, e := r.terrainAuxiliaryBytes(withFrame)
-		if e != nil {
-			t.Fatal(e)
-		}
-		b, e := n.terrainAuxiliaryBytes(withFrame)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if a-b != u {
-			t.Fatal("暖当前owner U错误", withFrame, a, b)
-		}
-	}
-	a, e := r.terrainRecoveryOpenWorkspace()
-	if e != nil {
-		t.Fatal(e)
-	}
-	b, e := n.terrainRecoveryOpenWorkspace()
-	if e != nil {
-		t.Fatal(e)
-	}
-	if a-b != p {
-		t.Fatal("暖Open基数U又加整P而重复计", a, b)
-	}
-	qa, e := r.QuoteTerrainRecovery()
-	if e != nil {
-		t.Fatal(e)
-	}
-	qb, e := n.QuoteTerrainRecovery()
-	if e != nil {
-		t.Fatal(e)
-	}
-	if qa.TerrainOwnedBytes-qb.TerrainOwnedBytes != u || qa.RecoveryRetainedBytes != qb.RecoveryRetainedBytes {
-		t.Fatal("暖旧owner/CP信用分域错误", qa, qb)
-	}
+	t.Run("default_uv_layout", r29FWDefaultUVLayout)
+	t.Run("default_uv_gpu_range", r29CheckStorageLimit)
 }
 
 // 只沿真实字段类型读布局，不创建设备、不读取私有值，也不解引用unsafe指针。
@@ -859,29 +740,3 @@ func r29CheckStorageLimit(t *testing.T) {
 }
 
 // 冷三CP报价每多一个同模型对象只多一份sampler私有scratch，不再按整份模型RetainedBytes重复计。
-func TestBigmapColdRecoveryQuotesOneSamplerPerObject(t *testing.T) {
-	_, base, _ := R11TestFixture(t, 1, nil)
-	one := r29Scene(t, R29TestDefaultUVSource(2))
-	one.DocID, one.Revision, one.ModelState = base.DocID, base.Revision, base.ModelState
-	one.Terrain, one.NativePoints, one.GroundProfile, one.Ground, one.Textures = base.Terrain, base.NativePoints, base.GroundProfile, base.Ground, append(append([]TextureAsset(nil), base.Textures...), one.Textures[1:]...)
-	one.Cliffs, one.Blight, one.TerrainMaterials = base.Cliffs, base.Blight, base.TerrainMaterials
-	two := one
-	extra := one.Objects[0]
-	extra.ID = ObjectID{Slot: 4096, Generation: 1}
-	two.Objects = append(append([]Object(nil), one.Objects...), extra)
-	a, e := QuoteColdTerrainRecovery(one)
-	if e != nil {
-		t.Fatal(e)
-	}
-	b, e := QuoteColdTerrainRecovery(two)
-	if e != nil {
-		t.Fatal(e)
-	}
-	d := one.Models[0].Definition
-	i := d.Info()
-	held := 2*(uint64(unsafe.Sizeof(Object{}))+uint64(unsafe.Sizeof(recoveredModelInstance{}))) + (uint64(i.GeosetCount)+uint64(i.LayerCount))*4
-	work := 2*d.SamplerBytes() + uint64(unsafe.Sizeof(objectGPU{}))*4 + 256
-	if b.RecoveryRetainedBytes-a.RecoveryRetainedBytes != held || b.RecoveryPeakBytes-a.RecoveryPeakBytes != 3*held+work || 2*d.SamplerBytes() >= i.RetainedBytes {
-		t.Fatal("每对象冷构造额外峰值不是一份sampler", a, b, d.SamplerBytes(), i.RetainedBytes)
-	}
-}

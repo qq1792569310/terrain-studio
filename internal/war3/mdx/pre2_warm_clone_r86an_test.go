@@ -24,7 +24,7 @@ func r86anPRE2Setup(t testing.TB, modelCount int) r86anPRE2Fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	system, err := NewPRE2System(PRE2SystemOptions{Density: 1, Budget: PRE2Budget{MaxEmitters: 65536, MaxParticles: 4194304, MaxRuntimeBytes: 128 << 20, MaxSnapshotBytes: 64 << 20}})
+	system, err := NewPRE2System(PRE2SystemOptions{Density: 1, Budget: PRE2Budget{MaxEmitters: 65536, MaxParticles: 4194304}})
 	if err != nil {
 		t.Fatal(err)
 	}

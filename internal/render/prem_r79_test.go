@@ -61,9 +61,6 @@ func TestR79RendererPREMParentCatalogAndRecovery(t *testing.T) {
 		t.Fatal("调用者修改了renderer已接纳绑定")
 	}
 	s.Models[2].PREMModels[0].SourceKey = child.SourceKey
-	if _, err := r.terrainRecoveryOpenWorkspace(); err != nil {
-		t.Fatal("纯PREM父未进入暖恢复报价", err)
-	}
 	cp, err := r.ExportModelState()
 	if err != nil {
 		t.Fatal(err)

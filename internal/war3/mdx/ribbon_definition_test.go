@@ -35,14 +35,14 @@ func r16Compile(t testing.TB, source []byte) *RibbonDefinition {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := CompileRibbon(source, ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+	d, err := CompileRibbon(source, ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return d
 }
 func r16Budget() RibbonBudget {
-	return RibbonBudget{MaxModels: 1024, MaxEmitters: 4096, MaxPointCapacity: 1 << 22, MaxWorkSteps: 1 << 30, MaxRuntimeBytes: 128 << 20, MaxSnapshotBytes: 64 << 20}
+	return RibbonBudget{MaxModels: 1024, MaxEmitters: 4096, MaxPointCapacity: 1 << 22, MaxWorkSteps: 1 << 30}
 }
 func r16New(t testing.TB, d *RibbonDefinition) *RibbonModelState {
 	t.Helper()
@@ -131,7 +131,7 @@ func TestR16RibbonDefinitionPureMixedAllLayersAndSourceOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bd, err := CompileRibbon(wire.Binary, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{qbin.WorkspacePeakUpper, qbin.RetainedUpper, qbin.WorkStepsUpper})
+	bd, err := CompileRibbon(wire.Binary, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{qbin.WorkStepsUpper})
 	if err != nil || bd.emitters[0].public.Color != ([3]float32{.25, .5, .75}) {
 		t.Fatal("MDX static wire BGR转换不同", err)
 	}
@@ -220,7 +220,7 @@ func r16ColorTrackContracts(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			binaryDef, err := CompileRibbon(encoded.Binary, options, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+			binaryDef, err := CompileRibbon(encoded.Binary, options, RibbonCompileBudget{q.WorkStepsUpper})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -237,11 +237,11 @@ func TestR16RibbonDefinitionRejectsBadReferencesAndDependencies(t *testing.T) {
 	source := r16Source("", 0)
 	opts := ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}
 	q, _ := QuoteRibbonCompile(source, opts, 1<<30)
-	if _, err := CompileRibbon(source, opts, RibbonCompileBudget{q.WorkspacePeakUpper - 1, q.RetainedUpper, q.WorkStepsUpper}); !errors.Is(err, ErrRibbonBudget) {
+	if _, err := CompileRibbon(source, opts, RibbonCompileBudget{q.WorkStepsUpper}); !errors.Is(err, ErrRibbonBudget) {
 		t.Fatal("编译峰值差一未拒", err)
 	}
 	for _, bad := range []string{strings.Replace(string(source), "Rows 1", "Rows 0", 1), strings.Replace(string(source), "MaterialID 0", "MaterialID 7", 1), strings.Replace(string(source), "ObjectId 0", "ObjectId 9", 1)} {
-		if _, err := CompileRibbon([]byte(bad), opts, RibbonCompileBudget{1 << 25, 1 << 25, 1 << 30}); err == nil {
+		if _, err := CompileRibbon([]byte(bad), opts, RibbonCompileBudget{1 << 30}); err == nil {
 			t.Fatal("坏源被接纳")
 		}
 	}

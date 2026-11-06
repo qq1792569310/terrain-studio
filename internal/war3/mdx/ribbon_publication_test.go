@@ -276,7 +276,7 @@ func TestR16PRE2PublicationNodeAuthorityAndLegacyPath(t *testing.T) {
 	if err = legacy.PublishParams(key, r13Publish(1, 0)); err != nil {
 		t.Fatal("旧无Ribbon发布改变", err)
 	}
-	if _, err = legacy.BeginStep(r13Stamp("r16"), PRE2Budget{MaxRuntimeBytes: 1, MaxSnapshotBytes: 1}); !errors.Is(err, ErrPRE2Budget) {
+	if _, err = legacy.BeginStep(r13Stamp("r16"), PRE2Budget{}); !errors.Is(err, ErrPRE2Budget) {
 		t.Fatal("事件收窄未先于复制", err)
 	}
 }

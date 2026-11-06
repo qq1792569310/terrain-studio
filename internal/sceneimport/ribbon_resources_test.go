@@ -109,7 +109,7 @@ func TestR16SceneImportRibbonPureMixedAndSpecializedSources(t *testing.T) {
 			}
 			if v.geometry {
 				r16AssertResourceBoneSlot(t, source, m.Definition)
-				d, e := mdx.CompileTerrainSource(source, mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(source)), MaxRetainedBytes: 16 << 20}})
+				d, e := mdx.CompileTerrainSource(source, mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(source))}})
 				if e != nil || d.Info().GeosetCount != 1 {
 					t.Fatal("专用静态GEOS链资格改变", e)
 				}

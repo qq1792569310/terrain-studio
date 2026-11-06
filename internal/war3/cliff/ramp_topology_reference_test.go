@@ -222,7 +222,7 @@ func r11RealSource(t *testing.T, raw json.RawMessage) *mdx.TerrainSourceDefiniti
 	body = append(body, rchunk("TEXS", textures)...)
 	body = append(body, rchunk("MTLS", materials)...)
 	body = append(body, rchunk("GEOS", g)...)
-	src, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	src, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -263,7 +263,7 @@ func TestR11RampSpecialGroundStageIndependentBits(t *testing.T) {
 	profile.ColdSeam = false
 	selection := r9Select(t, l, snap, definition, profile)
 	// 专用41点源只属于YCx1；普通墙明确使用受控1格CPU夹具，不冒真实ABBA资源。
-	ordinary, e := mdx.CompileTerrainSource([]byte(r10WallSource), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+	ordinary, e := mdx.CompileTerrainSource([]byte(r10WallSource), mdx.TerrainSourceOptions{Format: mdx.ClassicTextMDL, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -182,7 +182,7 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 		if err != nil {
 			return 0, err
 		}
-		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{count[0] + count[1], q.WorkStepsUpper}, terrainMemoryPart{count[1], q.StateBytes})
+		work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{count[0] + count[1], q.WorkStepsUpper}, terrainMemoryPart{count[1], 1 + uint64(definition.Info().GeosetCount) + uint64(definition.Info().LayerCount)})
 		if err != nil {
 			return 0, err
 		}

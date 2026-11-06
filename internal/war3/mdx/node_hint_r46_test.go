@@ -317,7 +317,7 @@ func TestR46NodePoseBudgetAndAllocationOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	budget := r16Budget()
-	budget.MaxRuntimeBytes = quote.RuntimePeakUpper - 1
+	budget.MaxWorkSteps = quote.WorkStepsUpper - 1
 	if _, err = NewRibbonModel(ribbon, RibbonModelCreateInput{Key: RibbonModelKey{"r16", 1, 1}, Budget: budget}); !errors.Is(err, ErrRibbonBudget) {
 		t.Fatal("紧预算未先拒", err)
 	}
