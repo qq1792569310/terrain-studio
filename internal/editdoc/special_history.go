@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"math"
 	"slices"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/special"
@@ -19,7 +18,11 @@ type specialHistoryAction struct {
 	child  *specialHistoryGroup
 	writes []water.NativePointWrite
 }
-type specialHistoryGroup struct{ actions []specialHistoryAction }
+type specialHistoryGroup struct {
+	actions []specialHistoryAction
+	// 首次封存后只读；状态展示复用缓存，不重复遍历既有手势树。
+	bytes uint64
+}
 type specialTraceEvent struct {
 	kind                      byte
 	record                    special.RawRecord
@@ -38,21 +41,16 @@ type specialTransaction struct {
 	explicit                             bool
 	quote                                SpecialCatalogQuote
 	stepCount                            uint32
-	writeCount                           uint64
-	rampSlots                            map[uint32]uint8
-	dirty                                map[cliff.ChunkID]bool
-	trace                                [32]byte
+
+	rampSlots map[uint32]uint8
+	dirty     map[cliff.ChunkID]bool
+	trace     [32]byte
 }
 
 // registerPointGroup在原调用者注册子组时占位，后续点写仍进入该组。
 func (t *specialTransaction) registerPointGroup() error {
-	points, e := historyNewGroup()
-	if e != nil {
-		return e
-	}
-	if e = historyAppendAction(t.group, specialHistoryAction{child: points}); e != nil {
-		return e
-	}
+	points := &specialHistoryGroup{}
+	t.group.actions = append(t.group.actions, specialHistoryAction{child: points})
 	t.points = points
 	return nil
 }
@@ -69,10 +67,7 @@ func (d *Document) beginSpecialCandidate(maximum uint32) (*specialTransaction, e
 	if e != nil {
 		return nil, e
 	}
-	group, e := historyNewGroup()
-	if e != nil {
-		return nil, e
-	}
+	group := &specialHistoryGroup{}
 	t := &specialTransaction{before: before, after: before, group: group, beforeCanonical: d.specialCanonical, quote: q, dirty: map[cliff.ChunkID]bool{}}
 	if e = t.registerPointGroup(); e != nil {
 		return nil, e
@@ -85,11 +80,11 @@ func (d *Document) captureSpecialPoint(w water.NativePointWrite) error {
 	if t == nil || t.points == nil || t.history {
 		return nil
 	}
-	t.writeCount++
 	if (w.Before.Words[3]^w.After.Words[3])&0x02 != 0 {
 		t.captureRamp(w)
 	}
-	return historyAppendAction(t.points, specialHistoryAction{writes: []water.NativePointWrite{w}})
+	t.points.actions = append(t.points.actions, specialHistoryAction{writes: []water.NativePointWrite{w}})
+	return nil
 }
 func (t *specialTransaction) sealTrace() {
 	h := sha256.New()
@@ -184,9 +179,7 @@ func (a *cliffAuthor) specialRemove(x, y int32, register bool) (bool, error) {
 	a.specialDirty(old)
 	a.specialTouch(last, false)
 	if register {
-		if e = historyAppendAction(t.group, specialHistoryAction{record: special.RawRecord{TypeID: r.TypeID, X: r.X, Y: r.Y}, handle: h}); e != nil {
-			return false, e
-		}
+		t.group.actions = append(t.group.actions, specialHistoryAction{record: special.RawRecord{TypeID: r.TypeID, X: r.X, Y: r.Y}, handle: h})
 	}
 	if e = a.specialCoverage(); e != nil {
 		return false, e
@@ -210,16 +203,9 @@ func (a *cliffAuthor) specialAppend(record special.RawRecord, h special.Handle, 
 	if hot {
 		if register {
 			addAt = len(t.group.actions)
-			if e = historyAppendAction(t.group, specialHistoryAction{add: true, record: record, handle: h}); e != nil {
-				return false, e
-			}
-			pointGroup, e = historyNewGroup()
-			if e != nil {
-				return false, e
-			}
-			if e = historyAppendAction(t.group, specialHistoryAction{child: pointGroup}); e != nil {
-				return false, e
-			}
+			t.group.actions = append(t.group.actions, specialHistoryAction{add: true, record: record, handle: h})
+			pointGroup = &specialHistoryGroup{}
+			t.group.actions = append(t.group.actions, specialHistoryAction{child: pointGroup})
 		}
 		origins, e := t.after.ConflictingOrigins(candidate, func(i uint32) (water.NativePointRecord, error) { return a.p.record(int(i)) })
 		if e != nil {
@@ -859,15 +845,8 @@ func (d *Document) ApplySpecial(meta Meta, edit SpecialEdit) (ChangeSet, error) 
 			return ChangeSet{}, e
 		}
 	}
-	specialBytes, e := checkedSpecialHistoryBytes(t.group)
-	if e != nil || specialBytes > math.MaxInt64 {
-		return ChangeSet{}, ErrHistoryBudget
-	}
 	cost, e := historyQuotaCost(len(points), 0, len(follow), 0, 0)
-	if e != nil || specialBytes > uint64(math.MaxInt64-cost) {
-		return ChangeSet{}, ErrHistoryBudget
-	}
-	cost += int64(specialBytes)
+	cost += int64(specialHistoryBytes(t.group))
 	if changed && d.revision == ^uint64(0) {
 		return ChangeSet{}, ErrInvalidEdit
 	}
