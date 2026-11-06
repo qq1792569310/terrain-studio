@@ -26,7 +26,7 @@ type terrainPathingKernel struct {
 	physical         map[int]bool
 	waterCorners     map[int]int
 	special          map[int]int
-	// 只在单个冻结维护阶段内复用实际点读；作者核的可变pointPlan不启用。
+	// 只在单个冻结维护阶段或冷开行带内复用实际点读及错误；作者核的可变pointPlan不启用。
 	stagePoints map[int]terrainPathingPoint
 }
 

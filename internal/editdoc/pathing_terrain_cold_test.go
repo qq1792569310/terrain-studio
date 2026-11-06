@@ -56,7 +56,16 @@ func TestPathingColdParallelMatchesSerial(t *testing.T) {
 		if parallel {
 			err = p.rebuildAllTerrainCold(&view)
 		} else {
-			err = p.rebuildTerrainRows(&view, 0, s.height)
+			// 串行参考沿用不缓存实际点的核，独立检验冷行带复用。
+			k := newTerrainPathingKernelPalette(&view, p.source, p.palette)
+			for y := 0; y < s.height; y++ {
+				for x := 0; x < s.width; x++ {
+					if e := p.replaceLayer(y*s.width+x, 0, k.flags(x, y)); e != nil {
+						t.Fatal(e)
+					}
+				}
+			}
+			err = view.err
 		}
 		if err != nil {
 			t.Fatal(err)

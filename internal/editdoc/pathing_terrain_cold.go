@@ -46,6 +46,7 @@ func (p *pathingPlan) rebuildAllTerrainCold(view *pointPlan) error {
 
 func (p *pathingPlan) rebuildTerrainRows(view *pointPlan, y0, y1 int) error {
 	k := newTerrainPathingKernelPalette(view, p.source, p.palette)
+	k.stagePoints = make(map[int]terrainPathingPoint)
 	for y := y0; y < y1; y++ {
 		for x := 0; x < p.source.width; x++ {
 			if err := p.replaceLayer(y*p.source.width+x, 0, k.flags(x, y)); err != nil {
