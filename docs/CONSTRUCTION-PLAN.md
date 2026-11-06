@@ -6,12 +6,12 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第二批：节点／Ribbon数值热路径、渲染快照摘要分域、独立静态节点／标量复用。第一批三路已验收，详见XFSJ成本报告。 |
+| 轮次 | 综合性能第二批：节点／Ribbon数值热路径、渲染快照摘要分域、独立静态节点／标量复用及冷寻路点复用。第一批三路已验收，详见XFSJ成本报告。 |
 | 版本 | 0.17.52，FW7bcb102／libs14ec固定；第一批正式产物2854a32／perf-pre2-r0，基线m30／fd68b9d。 |
 | 阶段 | 整体性能优化进行中；第一批实图FPS3.198→4.593，小笔画1.223→0.964s、稳态Private1584→1550MiB，加载保存基本持平，未达到综合优秀目标。 |
 | 基线提交 | 第二批从2854a32产品状态接续；本次维护不替换第一批构建来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本报告维护。 |
-| 本批白名单 | A：mdx native_node_ieee.go、ribbon_ring.go及直接测试；B：mdx pre2_snapshot.go及直接测试；C：app node_runtime.go／scalar_runtime.go与mdx node_pose.go的静态资格只读API及直接测试。根维护文档与tmp工具。 |
+| 本批白名单 | A：mdx native_node_ieee.go、ribbon_ring.go及直接测试；B：mdx pre2_snapshot.go及直接测试；C：app node_runtime.go／scalar_runtime.go与mdx node_pose.go的静态资格只读API及直接测试；D：editdoc pathing_terrain.go／pathing_terrain_cold.go与直接测试。根维护文档与tmp工具。 |
 | 下一步 | 依下方第二批合同实施，根检查组合CPU并复用西方世界相同正常测量／保存冷开；前一批作直接对照，不重复原始m30全流程。 |
 | 禁做项 | 不恢复1:1、内存额度、原机取证、大矩阵、GUI编辑、游戏脚本／运行时。原图只读，config不读改移删；FW／libs固定，不推送、打标签、改历史或清旧暂停WT。 |
 | 待证假设 | 新剩余热点可组合继续降低帧长与分配；未知收益不预填。尚未独立优化开图／保存，也未测GPU时间。 |
@@ -25,7 +25,9 @@
 - B沿用快照代理：`Snapshot`保完整系统逻辑摘要；`SnapshotForRender`只摘要实际冻结的render正文与完整clock stamp，使用独立明确的render域。字段须覆盖所有已暴露emitter身份／定义／域／矩阵／sortcenter／flags／retired及Live槽／粒子；不再把系统空闲槽、随机续态、其它Doc等不被本快照消费的正文重复写入。仍处理同样emitter／Live目录，不引入可见性裁剪、不改模拟。现有SystemDigest状态字段解释为所发布快照摘要，不证明完整隐藏运行态；full Snapshot继续供完整诊断。renderer真实缓存／回执绑定当前快照，新域自然换身份，生命周期检查不删。
 - C新派app实施：普通节点静态资格由NodePoseDefinition既有staticBody独立决定，静态scalar仍用ClassicDefinition.StaticPose；只排除走RIBB publication的对象，不因模型带PRE2／PREM／附件／事件／灯而禁止其不变节点或scalar复用。效果本身仍逐帧更新。World／opacity变化、源／实例变化、播放锚／global修订按原失效路径处理；旧冻结结果不改，动态节点／标量保原采样。
 
-三个独立tmp worktree；仅CPU编译和各模块最小直接正确性由实施者做，性能仍由根在无编译窗口集中测量。无产品模式开关、无新增额度或防御机制。第二批仍用同一tmp根和现行报告，最终不另造版本归档。
+追加D新代理只做冷寻路冻结点复用：第一批诊断EXE的冷开窗口13.12s／22.46 CPU秒中，rebuildAllTerrainCold约3.36 CPU秒、flags约3.31秒；源审确认flags的两槽只活一次寻路格，而同一地形点在16子格及邻域反复Project。rebuildTerrainRows仅供冷开，pointPlan在该调用期不可变；每带可复用现有点值／错误缓存机制，缓存不外泄到可变作者核，不改六类许可、顺序和失败传播。不扩大为全部cliff调度缓存（另有冻结阶段差异，未审定）。该模块与三路独立，根整合一次实图对照，不单跑一套基线。冷开证据：`tmp/perf-20261107/profile/xfsj-load-r0/load.profile.json`与`profile-load-cum-r0.txt`；入口只读，未重复旧稳态剖析。
+
+四个独立tmp worktree分时实施（最多同时三个子代理）；仅CPU编译和各模块最小直接正确性由实施者做，性能仍由根在无编译窗口集中测量。无产品模式开关、无新增额度或防御机制。第二批仍用同一tmp根和现行报告，最终不另造版本归档。
 
 ## 综合性能第一批实施合同（2026-11-07）
 

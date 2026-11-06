@@ -459,7 +459,7 @@ func (r *Renderer) finishPRE2Frame(f *classicFrame) error {
 		if !e.Retired && eligible && !d.collected {
 			return fmt.Errorf("%w：PRE2提交目录内没有实际模型消费者", ErrConflict)
 		}
-		// 全量逻辑正文由info.Digest担保；本层补实际来源、绑定和消费资格，不伪造拒绘几何hash。
+		// 冻结快照正文由info.Digest担保；本层补实际来源、绑定和消费资格，不伪造拒绘几何hash。
 		w.bytes(e.DefinitionKey[:])
 		w.u64(e.ModelInstanceID)
 		w.u64(e.EmitterInstanceID)
