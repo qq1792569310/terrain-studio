@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
-	"math"
 	"path"
 	"strings"
 	"sync"
@@ -21,8 +20,8 @@ type groundPrefetchReader interface {
 }
 
 // groundPrefetch 在冷Open主线程到达之前并行完整解码地表BLP1 JPEG，得到与完整解码相同的登记Key与原像素身份。
-// 结果按正文SHA+地表profile寻址：主线程照常真实读取、核来源、扣预算，正文相符才replay，否则照常解码。
-// 后台只读客户端归档与自有临时importer，不碰主线程的来源表、预算或资源目录；每项只留两个Key。
+// 结果按正文SHA+地表profile寻址：主线程照常真实读取、核来源，正文相符才replay，否则照常解码。
+// 后台只读客户端归档与自有临时importer，不碰主线程的来源表或资源目录；每项只留两个Key。
 type groundPrefetch struct {
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
@@ -93,7 +92,7 @@ func decodeGroundPrefetch(ctx context.Context, name string, raw []byte, profile 
 		return rebuildGroundKey{}, rebuildGround{}, false
 	}
 	key := rebuildGroundKey{sha256.Sum256(raw), profile}
-	levels, sources, err := (&importer{ctx: ctx}).cliffBLPMips(name, raw, newCliffBudget(math.MaxUint64), false)
+	levels, sources, err := (&importer{ctx: ctx}).cliffBLPMips(name, raw, nil, false)
 	if err != nil {
 		return rebuildGroundKey{}, rebuildGround{}, false
 	}

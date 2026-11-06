@@ -54,23 +54,21 @@ type CliffManifest struct {
 	GroundRulesID        string
 	MaxHeightBits        uint32
 	InitialMinLayer      int32
-	CatalogBytes         uint64
 }
 type PreparedCliffs struct {
-	Topology                        *PreparedTopology
-	TopologyPreparation             TopologyPreparationFact
-	coldFacts                       *CliffCatalogFacts
-	CatalogHash                     render.AssetKey
-	Manifest                        CliffManifest
-	State                           *cliff.State
-	Ground                          *water.GroundDefinition
-	CatalogBytes, SurfaceIndexBytes uint64
-	SurfaceNodeCapacity             uint32
+	Topology            *PreparedTopology
+	TopologyPreparation TopologyPreparationFact
+	coldFacts           *CliffCatalogFacts
+	CatalogHash         render.AssetKey
+	Manifest            CliffManifest
+	State               *cliff.State
+	Ground              *water.GroundDefinition
+	SurfaceNodeCapacity uint32
 }
 type cliffBuilder struct {
 	importer          *importer
 	prepared          *Prepared
-	budget            *cliffBudget
+	preparation       *terrainPreparation
 	manifest          CliffManifest
 	objects           map[cliff.TextureObjectKey]cliffLoadedTexture
 	textureCache      map[cliff.TextureObjectKey]cliffLoadedTexture
@@ -78,67 +76,29 @@ type cliffBuilder struct {
 	bindings          []render.CliffTextureBinding
 	baseGroundObjects []cliff.TextureObjectKey
 	definitions       map[string]*mdx.TerrainSourceDefinition
-	surfaceBytes      uint64
 	surfaceNodes      uint32
 	// 单模型冷候选只向自有map写；父表在本次同步事务内只读。
 	prewarmBase *cliffBuilder
-	// 仅冷普通cliff客户端正文复用，新增cap由本候选输入信用转留，不进发布资源。
-	readScratch  []byte
-	scratchAdded uint64
+	// 冷普通cliff客户端正文复用，不进入发布资源。
+	readScratch []byte
 }
 
-func newCliffBuilder(i *importer, p *Prepared, limit uint64) (*cliffBuilder, error) {
+func newCliffBuilder(i *importer, p *Prepared) (*cliffBuilder, error) {
 	if i == nil || p == nil {
 		return nil, errors.New("崖坡冷准备没有输入")
 	}
-	b := &cliffBuilder{importer: i, prepared: p, budget: newCliffBudget(limit), objects: map[cliff.TextureObjectKey]cliffLoadedTexture{}, textureCache: map[cliff.TextureObjectKey]cliffLoadedTexture{}, images: map[render.AssetKey]bool{}, definitions: map[string]*mdx.TerrainSourceDefinition{}}
+	b := &cliffBuilder{importer: i, prepared: p, preparation: &terrainPreparation{}, objects: map[cliff.TextureObjectKey]cliffLoadedTexture{}, textureCache: map[cliff.TextureObjectKey]cliffLoadedTexture{}, images: map[render.AssetKey]bool{}, definitions: map[string]*mdx.TerrainSourceDefinition{}}
 	if i.textures == nil {
 		i.textures = map[render.AssetKey]render.TextureAsset{}
 	}
-	palette, e := cliffArrayBytes(uint64(len(p.Terrain.GroundIDs))+uint64(len(p.Terrain.CliffIDs)), 4)
-	if e != nil {
-		return nil, e
-	}
-	if e = b.budget.reserve("palette-directory", "", palette+256); e != nil {
-		return nil, e
-	}
-	authorDirectory, e := cliffArrayBytes(uint64(len(p.Terrain.GroundIDs)), 80)
-	if e != nil {
-		return nil, e
-	}
-	if e = b.budget.reserve("author-ground-directory", "", authorDirectory); e != nil {
-		return nil, e
-	}
-	cells, e := cliffMul(uint64(p.Terrain.Width-1), uint64(p.Terrain.Height-1))
-	if e != nil || cells == 0 {
+	if p.Terrain.Width < 2 || p.Terrain.Height < 2 {
 		return nil, errors.New("崖坡surface维度无效")
 	}
-	nodes, e := cliffMul(cells, 4)
-	if e != nil || nodes > math.MaxUint32 {
+	cells := uint64(p.Terrain.Width-1) * uint64(p.Terrain.Height-1)
+	if cells > (uint64(math.MaxUint32)+1)/4 {
 		return nil, errors.New("surface目录数量溢出")
 	}
-	nodes--
-	// 每node为44B正文+32B候选+4B标记，每cell两int32 leaf，128B目录；完整预留后才建树。
-	n, e := cliffMul(nodes, 80)
-	if e != nil {
-		return nil, e
-	}
-	leaves, e := cliffMul(cells, 8)
-	if e != nil {
-		return nil, e
-	}
-	n, e = cliffAdd(n, leaves)
-	if e != nil {
-		return nil, e
-	}
-	n, e = cliffAdd(n, 128)
-	if e != nil {
-		return nil, e
-	}
-	if e = b.budget.reserve("surface-index-directory", "", n); e != nil {
-		return nil, e
-	}
-	b.surfaceBytes, b.surfaceNodes = n, uint32(nodes)
+	b.surfaceNodes = uint32(cells*4 - 1)
 	b.manifest = CliffManifest{GroundIDs: append([][4]byte(nil), p.Terrain.GroundIDs...), CliffIDs: append([][4]byte(nil), p.Terrain.CliffIDs...), GeometryProfile: cliff.KKWEEditorPreviewProfile(), DrawProfile: render.DefaultCliffProfile(), GroundProfile: p.Scene.GroundProfile, GroundRulesID: p.Rules.ID, MaxHeightBits: math.Float32bits(p.Rules.MaxHeight)}
 	return b, nil
 }
@@ -209,15 +169,9 @@ func (b *cliffBuilder) appendCliffModel(resources *cliff.Resources, request clif
 	if b.prepared.SpecialUniverse != nil && b.prepared.SpecialUniverse.sealed {
 		return b.appendPooledCliffModel(resources, request, isSpecial)
 	}
-	if e := b.budget.reserve("model-directory", request.RequestedPath, uint64(256+len(request.RequestedPath))); e != nil {
-		return e
-	}
-	data, actual, format, attempts, inputHeld, e := b.modelBody(request.RequestedPath)
+	data, actual, format, attempts, e := b.modelBody(request.RequestedPath)
 	if e != nil {
 		return e
-	}
-	if inputHeld != 0 {
-		defer b.budget.refund(inputHeld)
 	}
 	source := b.importer.source(actual)
 	identity := fmt.Sprintf("%d/%s", format, source.SHA256)
@@ -226,49 +180,17 @@ func (b *cliffBuilder) appendCliffModel(resources *cliff.Resources, request clif
 		definition, ok = b.prewarmBase.definitions[identity]
 	}
 	if !ok {
-		if uint64(len(data)) > b.budget.remaining {
-			return cliffFailure("source-input", request.RequestedPath, actual, source, attempts, &CliffBudgetError{"source-input", actual, uint64(len(data)), b.budget.remaining})
-		}
-		b.budget.step("source-compile")
-		definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(data)), MaxRetainedBytes: b.budget.remaining}})
+		b.preparation.step("source-compile")
+		definition, e = mdx.CompileTerrainSource(data, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: uint64(len(data))}})
 		if e != nil {
 			return cliffFailure("source-compile", request.RequestedPath, actual, source, attempts, e)
-		}
-		if e = b.budget.reserve("source-retained", actual, definition.Info().RetainedBytes); e != nil {
-			return cliffFailure("source-retained", request.RequestedPath, actual, source, attempts, e)
 		}
 		b.definitions[identity] = definition
 	}
 	info := definition.Info()
-	requirementsBytes, e := cliffArrayBytes(uint64(info.TextureCount), 80)
-	if e == nil {
-		var refs uint64
-		refs, e = cliffMul(uint64(info.GeosetCount), uint64(info.LayerCount))
-		if e == nil {
-			refs, e = cliffMul(refs, 12)
-			if e == nil {
-				requirementsBytes, e = cliffAdd(requirementsBytes, refs)
-			}
-		}
-	}
-	if e != nil {
-		return e
-	}
-	if e = b.budget.reserve("source-requirement-directory", actual, requirementsBytes); e != nil {
-		return cliffFailure("source-requirement-directory", request.RequestedPath, actual, source, attempts, e)
-	}
 	resources.Models = append(resources.Models, cliff.ModelResource{ID: request.ID, Source: definition})
 	b.manifest.Models = append(b.manifest.Models, CliffModelSource{request.ID, request.CliffTypeIndex, request.RequestedPath, actual, format, source, append([]CliffTextureAttempt(nil), attempts...), info})
 	var specialRefs []specialTextureReference
-	if isSpecial {
-		n, err := cliffArrayBytes(uint64(info.TextureCount), 40)
-		if err != nil {
-			return err
-		}
-		if err = b.budget.reserve("special-model-bindings", actual, n); err != nil {
-			return err
-		}
-	}
 	for _, requirement := range definition.TextureRequirements() {
 		var image cliffLoadedTexture
 		if requirement.Source.Path == "" {
@@ -317,17 +239,12 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		source := ResourceSource{}
 		stage := "cold-compile"
 		var field *CliffFieldError
-		var budget *CliffBudgetError
 		if errors.As(err, &field) {
 			f := field.Field
 			outer := &CliffColdError{Stage: "cliff-field", Row: f.ID, Field: f.Field, PaletteIndex: f.PaletteIndex, Resource: f.Resource, Cause: err}
 			copy(outer.TypeID[:], f.ID)
 			err = outer
 			return
-		}
-		if errors.As(err, &budget) {
-			stage = budget.Stage
-			source = i.source(budget.Path)
 		}
 		err = cliffFailure(stage, source.Path, source.Path, source, nil, err)
 	}()
@@ -368,9 +285,6 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		b.manifest.SpecialRuntime = &p.Special.Manifest
 		b.manifest.MaxHeightBits = p.Special.Height.Info().ValueBits
 	} else {
-		if e = b.budget.reserve("special-directory", "", uint64(len(p.PathingRules.TerrainDoodads))*64); e != nil {
-			return e
-		}
 		legacy, e = cliffSpecial(p.PathingRules.TerrainDoodads)
 		if e != nil {
 			return e
@@ -386,7 +300,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	for n, id := range p.Terrain.CliffIDs {
 		cliffIDs[n] = cliff.FourCC(id)
 	}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	selectionInput := cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: groundIDs, CliffIDs: cliffIDs, Special: legacy, SpecialRuntime: specialRuntime, SpecialModels: modelRules, Profile: b.manifest.GeometryProfile, Limits: limits}
 	planSelection := cliff.PlanSelection
 	if i.logicalCold {
@@ -409,23 +323,7 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	if e != nil {
 		return e
 	}
-	// runtime保完整作者前缀及实际消费field可能追加的capacity；不拿低nibble截原表。
-	runtimeCapacity := uint64(len(p.Terrain.GroundIDs))
-	for _, row := range rows {
-		for _, f := range []cliff.CliffTileField{row.GroundTile, row.UpperTile} {
-			if f.Kind == cliff.CliffTileID {
-				runtimeCapacity++
-			}
-		}
-	}
-	runtimeDirectory, e := cliffArrayBytes(runtimeCapacity, 84)
-	if e != nil {
-		return e
-	}
-	if e = b.budget.reserve("runtime-ground-directory", "", runtimeDirectory); e != nil {
-		return e
-	}
-	selection, probes, e := i.cliffSelect(plan, rows, b.budget)
+	selection, probes, e := i.cliffSelect(plan, rows)
 	if e != nil {
 		return e
 	}
@@ -435,16 +333,9 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 		return e
 	}
 	input := cliff.ColdInput{Layout: layout, Snapshot: snapshot, Selection: selection, Resources: resources, Limits: limits}
-	estimate, compile := cliff.EstimateCold, cliff.CompileCold
+	compile := cliff.CompileCold
 	if i.logicalCold {
-		estimate, compile = cliff.EstimateLogicalCold, cliff.CompileLogicalCold
-	}
-	cost, e := estimate(input)
-	if e != nil {
-		return e
-	}
-	if e = checkCliffInstance(cost); e != nil {
-		return e
+		compile = cliff.CompileLogicalCold
 	}
 	if i.logicalCold {
 		progress("建立原N／无实例的逻辑冷根，实际派生等待首维护")
@@ -505,10 +396,9 @@ func (i *importer) prepareCliffs(p *Prepared, groundTable *slk.Table, b *cliffBu
 	b.manifest.Fields = append([]CliffFieldSource(nil), catalog.fields...)
 	b.manifest.RuntimeGround = runtime
 	b.manifest.RuntimeGroundObjects = runtimeObjects
-	b.manifest.CatalogBytes = b.budget.catalogBytes(0)
 	catalogHash := cliffCatalogIdentity(b.manifest)
-	p.Scene.Cliffs = &render.CliffSource{Key: catalogHash, State: state, Ground: ground, ColdCatalogBytes: b.budget.catalogBytes(0), Textures: append([]render.CliffTextureBinding(nil), b.bindings...), Profile: b.manifest.DrawProfile, RuntimeGround: runtime, RuntimeGroundObjects: runtimeObjects, GroundFallback: fallback}
-	p.Cliffs = &PreparedCliffs{CatalogHash: catalogHash, Manifest: b.manifest, State: state, Ground: ground, CatalogBytes: b.budget.catalogBytes(0), SurfaceIndexBytes: b.surfaceBytes, SurfaceNodeCapacity: b.surfaceNodes}
+	p.Scene.Cliffs = &render.CliffSource{Key: catalogHash, State: state, Ground: ground, Textures: append([]render.CliffTextureBinding(nil), b.bindings...), Profile: b.manifest.DrawProfile, RuntimeGround: runtime, RuntimeGroundObjects: runtimeObjects, GroundFallback: fallback}
+	p.Cliffs = &PreparedCliffs{CatalogHash: catalogHash, Manifest: b.manifest, State: state, Ground: ground, SurfaceNodeCapacity: b.surfaceNodes}
 	i.prepareOptionalTopology(p, groundTable, b, selectionInput, selection, progress)
 	return nil
 }
@@ -558,7 +448,6 @@ func cliffCatalogIdentity(m CliffManifest) render.AssetKey {
 	w.text(m.GroundRulesID)
 	w.fixed(m.MaxHeightBits)
 	w.fixed(m.InitialMinLayer)
-	w.fixed(m.CatalogBytes)
 	w.fixed(uint64(len(m.Fields)))
 	for _, f := range m.Fields {
 		w.fixed(f.PaletteIndex)

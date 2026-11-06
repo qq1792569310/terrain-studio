@@ -10,7 +10,6 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/cliff"
@@ -30,7 +29,6 @@ type PreparedSpecialUniverse struct {
 	classKey    special.Key
 	choices     []editdoc.SpecialChoice
 	sealed      bool
-	owned       uint64
 	unavailable string
 }
 
@@ -42,10 +40,10 @@ func (p *PreparedSpecialUniverse) Choices(offset, limit uint32) (uint32, []editd
 	return uint32(len(p.choices)), append([]editdoc.SpecialChoice(nil), p.choices[int(offset):int(end)]...), nil
 }
 
-func (b *cliffBuilder) modelBody(request string) ([]byte, string, mdx.ClassicFormat, []CliffTextureAttempt, uint64, error) {
+func (b *cliffBuilder) modelBody(request string) ([]byte, string, mdx.ClassicFormat, []CliffTextureAttempt, error) {
 	if b.prepared.SpecialUniverse == nil {
 		body, selected, format, attempts, err := b.importer.cliffSelectedBody(request)
-		return body, selected, format, attempts, 0, err
+		return body, selected, format, attempts, err
 	}
 	format := mdx.ClassicBinaryMDX
 	ext := strings.ToLower(path.Ext(strings.ReplaceAll(request, `\`, "/")))
@@ -53,11 +51,11 @@ func (b *cliffBuilder) modelBody(request string) ([]byte, string, mdx.ClassicFor
 	if ext == ".mdl" {
 		candidates = []string{request[:len(request)-4] + ".mdx", request}
 	} else if ext != ".mdx" {
-		return nil, "", format, nil, 0, errors.New("固定池模型扩展不是MDX/MDL")
+		return nil, "", format, nil, errors.New("固定池模型扩展不是MDX/MDL")
 	}
 	var attempts []CliffTextureAttempt
 	for _, candidate := range candidates {
-		body, source, held, err := b.importer.specialRead(candidate, b.budget)
+		body, source, err := b.importer.specialRead(candidate, b.preparation)
 		attempt := CliffTextureAttempt{Path: candidate, Source: source, Stage: "selected"}
 		if err != nil {
 			attempt.Stage, attempt.Error = "read-failed", err.Error()
@@ -68,15 +66,15 @@ func (b *cliffBuilder) modelBody(request string) ([]byte, string, mdx.ClassicFor
 			if errors.Is(err, ErrMissing) {
 				continue
 			}
-			return nil, candidate, format, attempts, 0, cliffFailure("model-read", request, candidate, source, attempts, err)
+			return nil, candidate, format, attempts, cliffFailure("model-read", request, candidate, source, attempts, err)
 		}
 		attempts = append(attempts, attempt)
 		if strings.EqualFold(path.Ext(candidate), ".mdl") && !bytes.HasPrefix(body, []byte("MDLX")) {
 			format = mdx.ClassicTextMDL
 		}
-		return body, candidate, format, attempts, held, nil
+		return body, candidate, format, attempts, nil
 	}
-	return nil, "", format, attempts, 0, cliffFailure("selected-model-missing", request, "", ResourceSource{Path: request}, attempts, ErrMissing)
+	return nil, "", format, attempts, cliffFailure("selected-model-missing", request, "", ResourceSource{Path: request}, attempts, ErrMissing)
 }
 
 func (b *cliffBuilder) appendPooledCliffModel(out *cliff.Resources, request cliff.ModelRequest, isSpecial bool) error {
@@ -92,13 +90,6 @@ func (b *cliffBuilder) appendPooledCliffModel(out *cliff.Resources, request clif
 	model, ok := u.pool.Models[cliffUniverseModelKey{id, universePath(request.RequestedPath)}]
 	if !ok || model.Source == nil {
 		return fmt.Errorf("%w：真实Selection请求%s/%s不在已封固定池", editdoc.ErrUnsupported, id, request.RequestedPath)
-	}
-	n, err := topologyMemoryBytes(topologyMemoryPart{2, uint64(unsafe.Sizeof(CliffModelSource{})) + uint64(unsafe.Sizeof(cliff.ModelResource{})) + 128}, topologyMemoryPart{uint64(len(model.Textures)), 2 * uint64(unsafe.Sizeof(cliff.TextureBinding{}))}, topologyMemoryPart{1, uint64(len(request.RequestedPath))})
-	if err != nil {
-		return err
-	}
-	if err = b.budget.reserve("pooled-model-logical-directory", request.RequestedPath, n); err != nil {
-		return err
 	}
 	out.Models = append(out.Models, cliff.ModelResource{ID: request.ID, Source: model.Source})
 	fact := model.Fact
@@ -122,7 +113,7 @@ func (b *cliffBuilder) appendPooledCliffModel(out *cliff.Resources, request clif
 }
 
 // 只从编辑器全局客户端源读class登记，Map覆盖不能篡改全局分类目录。
-func (i *importer) specialClassC(b *cliffBudget) (special.Key, error) {
+func (i *importer) specialClassC() (special.Key, error) {
 	reader, ok := i.game.(interface {
 		SizeSource(string) (uint64, string, error)
 		ReadSource(string) ([]byte, string, error)
@@ -135,14 +126,6 @@ func (i *importer) specialClassC(b *cliffBudget) (special.Key, error) {
 	if err != nil {
 		return special.Key{}, err
 	}
-	peak, err := cliffMul(n, 2)
-	if err != nil {
-		return special.Key{}, err
-	}
-	if err = b.reserve("special-global-class-input", name, peak); err != nil {
-		return special.Key{}, err
-	}
-	defer b.refund(peak)
 	body, selected, err := reader.ReadSource(name)
 	if err != nil {
 		return special.Key{}, err
@@ -159,7 +142,7 @@ func (i *importer) specialClassC(b *cliffBudget) (special.Key, error) {
 		} else {
 			rest = nil
 		}
-		// 每行借用已计费输入，避免把整个文件转字符串并拆成新目录。
+		// 按行处理正文，避免把整个文件转字符串并拆成新目录。
 		line := string(bytes.TrimSpace(lineBody))
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
 			section = strings.TrimSpace(line[1 : len(line)-1])
@@ -229,12 +212,12 @@ func specialChoiceKey(choice editdoc.SpecialChoice) special.Key {
 	return key
 }
 
-func (i *importer) specialModelRule(table *slk.Table, mods *obj.Table, id [4]byte, b *cliffBudget, s *PreparedSpecial, keep bool) (special.ModelRule, error) {
-	file, err := i.specialField(table, mods, id, "file", b)
+func (i *importer) specialModelRule(table *slk.Table, mods *obj.Table, id [4]byte, s *PreparedSpecial, keep bool) (special.ModelRule, error) {
+	file, err := i.specialField(table, mods, id, "file")
 	if err != nil {
 		return special.ModelRule{}, err
 	}
-	num, err := i.specialField(table, mods, id, "numVar", b)
+	num, err := i.specialField(table, mods, id, "numVar")
 	if err != nil {
 		return special.ModelRule{}, err
 	}
@@ -258,8 +241,7 @@ func (i *importer) prepareSpecial(p *Prepared, seed editdoc.SceneSeed, table *sl
 
 func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, table *slk.Table, mods *obj.Table, b *cliffBuilder, previous *Prepared) error {
 	releaseScratch := func() {
-		b.budget.refund(uint64(cap(b.readScratch)))
-		b.readScratch, b.scratchAdded = nil, 0
+		b.readScratch = nil
 	}
 	defer releaseScratch()
 	// 暖预览保原cold provenance；只重核实际资源，不再重做5F3900的coverage生产。
@@ -270,27 +252,6 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		if previousSpecial.Definition == nil || previousSpecial.Height == nil || previous.Cliffs == nil || previousUniverse == nil || previousUniverse.pool == nil || previousUniverse.Universe == nil || !previousUniverse.sealed || previous.Scene.NativePoints == nil || p.Scene.NativePoints == nil || previous.Scene.DocID != seed.DocID || previousSpecial.Definition.ResourceUniverse() != previousUniverse.Universe {
 			return errors.New("预览恢复缺原special固定定义或同Doc Native")
 		}
-		roots, e := water.NativePointsOwnedBytes([]*water.NativePointView{previous.Scene.NativePoints, p.Scene.NativePoints})
-		if e != nil {
-			return e
-		}
-		currentNative := p.Scene.NativePoints.Info().OwnedBytes
-		if roots < currentNative {
-			return errors.New("预览恢复Native并集小于当前真实根")
-		}
-		extraNative := roots - currentNative
-		peak, e := cliffAdd(previous.Cliffs.CatalogBytes, previousSpecial.Definition.DynamicOwnedBytes())
-		if e == nil {
-			peak, e = cliffAdd(peak, extraNative)
-		}
-		if e != nil {
-			return e
-		}
-		if e = b.budget.reserve("special-preview-old-and-verification-peak", "", peak); e != nil {
-			return e
-		}
-		// 固定池成功分叉会替换b.budget；释放时必须归还当前接纳账本。
-		defer func() { b.budget.refund(peak) }()
 	}
 	var rawTail []byte
 	var raw []doo.SpecialDoodad
@@ -302,14 +263,6 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	var body []byte
 	err := sizeErr
 	if sizeErr == nil {
-		peak, e := cliffMul(n, 8)
-		if e != nil {
-			return e
-		}
-		if e = b.budget.reserve("special-original-doo-parse", doo.FileName, peak); e != nil {
-			return e
-		}
-		defer func() { b.budget.refund(peak) }()
 		body, err = i.doc.ReadOriginalMember(doo.FileName)
 		if err == nil && uint64(len(body)) != n {
 			return errSpecialSourceIdentity
@@ -329,11 +282,11 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	} else if !errors.Is(err, editdoc.ErrMemberNotFound) {
 		return err
 	}
-	height, hs, err := i.specialHeight(b.budget)
+	height, hs, err := i.specialHeight()
 	if err != nil {
 		return err
 	}
-	classKey, classErr := i.specialClassC(b.budget)
+	classKey, classErr := i.specialClassC()
 	if len(raw) == 0 && classErr != nil {
 		if previousSpecial != nil {
 			return errors.New("预览恢复原special尾或分类源消失")
@@ -347,28 +300,19 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	if mods != nil {
 		countUpper += uint64(len(mods.Entries))
 	}
-	dir, err := cliffMul(countUpper, 2048)
-	if err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-potential-directories", "", dir); err != nil {
-		return err
-	}
 	id := special.Identity{DocumentID: seed.DocID, W3ESHA: special.Key(p.Scene.NativePoints.Info().SourceSHA), DOOTailSHA: special.Key(sha256.Sum256(rawTail)), Width: uint32(seed.Terrain.Width), Height: uint32(seed.Terrain.Height)}
 	if previousSpecial != nil && (id != previousSpecial.Manifest.Identity || id != previousSpecial.Definition.Info().Identity) {
 		return errors.New("预览恢复原special尾/布局/Native盘源身份改变")
 	}
 	s := &PreparedSpecial{Height: height, Manifest: SpecialCatalogManifest{Identity: id, Height: hs}, modelTextures: map[uint32][]specialTextureReference{}}
-	u := &PreparedSpecialUniverse{height: height, classKey: classKey, pool: &PreparedCliffUniverse{Rows: map[[4]byte]cliff.CliffTypeRow{}, Failures: map[[4]byte]string{}, Presence: map[string]bool{}, Models: map[cliffUniverseModelKey]cliffUniverseModel{}}, owned: dir}
+	u := &PreparedSpecialUniverse{height: height, classKey: classKey, pool: &PreparedCliffUniverse{Rows: map[[4]byte]cliff.CliffTypeRow{}, Failures: map[[4]byte]string{}, Presence: map[string]bool{}, Models: map[cliffUniverseModelKey]cliffUniverseModel{}}}
 	p.Special, p.SpecialUniverse = s, u
-	b.budget.fixedInputs = true
+	b.preparation.fixedInputs = true
 	materials := map[[4]byte]*specialColdMaterial{}
 	order := make([][4]byte, 0, int(countUpper))
 	images := map[string]special.FootprintInput{}
-	var rgbaHeld uint64
-	defer func() { b.budget.refund(rgbaHeld) }()
 	footprint := func(typ [4]byte, keep bool) (special.FootprintInput, error) {
-		f, e := i.specialField(table, mods, typ, "pathTex", b.budget)
+		f, e := i.specialField(table, mods, typ, "pathTex")
 		if e != nil {
 			return special.FootprintInput{}, e
 		}
@@ -383,12 +327,10 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 				fp.FieldSourceKey = f.Key
 			} else {
 				var src SpecialImageSource
-				var held uint64
-				fp, src, held, e = i.specialImage(uint32(len(order)), typ, f, b.budget)
+				fp, src, e = i.specialImage(uint32(len(order)), typ, f, b.preparation)
 				if e != nil {
 					return fp, e
 				}
-				rgbaHeld += held
 				images[key] = fp
 				s.Manifest.Images = append(s.Manifest.Images, src)
 			}
@@ -411,16 +353,11 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		}
 		feet[n] = m.entry.Footprint
 	}
-	limits := special.Limits{MaxRecords: max(1, b.budget.limit/256), MaxImagePixels: max(1, b.budget.limit/4), MaxValidationPoints: 16777216, MaxOwnedBytes: b.budget.remaining}
+	limits := special.Limits{MaxValidationPoints: 16777216}
 	probe, err := special.ProbeColdAdmission(special.ColdAdmissionInput{Identity: id, Native: p.Scene.NativePoints, Records: records, Footprints: feet, Height: height, Limits: limits})
 	if err != nil {
 		return err
 	}
-	probeBytes := probe.Info().Cost.OwnedBytes
-	if err = b.budget.reserve("special-cold-admission-probe", "", probeBytes); err != nil {
-		return err
-	}
-	defer func() { b.budget.refund(probeBytes) }()
 	active := map[[4]byte]bool{}
 	for _, typ := range probe.ActiveTypes() {
 		active[[4]byte(typ)] = true
@@ -455,7 +392,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		}
 	}
 	for _, typ := range candidates {
-		f, e := i.specialField(table, mods, typ, "category", b.budget)
+		f, e := i.specialField(table, mods, typ, "category")
 		if e == nil && f.ValueKind != "S" && f.ValueKind != "omitted" {
 			e = specialFieldFailure(f, "category非字符串typed值尚无原String getter转换证明")
 		}
@@ -526,7 +463,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 			m.choice.KnownNoRuntime, m.choice.ResourceReady = true, true
 			continue
 		}
-		rule, e := i.specialModelRule(table, mods, typ, b.budget, s, active[typ])
+		rule, e := i.specialModelRule(table, mods, typ, s, active[typ])
 		if e == nil {
 			e = i.prewarmSpecialModel(p, b, rule, active[typ])
 		}
@@ -547,7 +484,7 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 		w.fixed(rule.NumVarSourceKey)
 		copy(m.choice.ModelSourceKey[:], w.h.Sum(nil))
 	}
-	// 最后一次冷prewarm已结束；固定池封口及后续Compile不再持这份临时输入信用。
+	// 冷prewarm结束后断开读取缓冲，后续Compile只持已准备资源。
 	releaseScratch()
 	var entries []special.ResourceEntryInput
 	var authors []special.AuthorTypeInput
@@ -575,26 +512,11 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 	}
 	var source special.Key
 	copy(source[:], w.h.Sum(nil))
-	credit := b.budget.remaining
-	if credit == 0 {
-		return &CliffBudgetError{Stage: "special-universe-and-cold", Required: 1}
-	}
-	if err = b.budget.reserve("special-universe-and-cold-peak", "", credit); err != nil {
-		return err
-	}
-	limits.MaxOwnedBytes = credit
 	compiled, e := special.CompileResourceUniverse(special.ResourceUniverseInput{Identity: id, ResourceUniverseKey: special.Key(u.pool.Key), SourceKey: source, Height: height, Entries: entries, AuthorTypes: authors, Limits: limits})
 	if e != nil {
-		b.budget.refund(credit)
 		return e
 	}
 	u.Universe = compiled
-	if compiled.Info().OwnedBytes >= credit {
-		b.budget.refund(credit)
-		return editdoc.ErrHistoryBudget
-	}
-	remaining := credit - compiled.Info().OwnedBytes
-	limits.MaxOwnedBytes = remaining
 	var definition *special.Definition
 	var native *water.NativePointView
 	if previousSpecial == nil {
@@ -621,27 +543,16 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 			}
 		}
 	}
-	b.budget.refund(credit)
 	if e != nil {
 		return e
 	}
-	if err = b.budget.reserve("special-universe-retained", "", compiled.Info().OwnedBytes); err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-definition-retained", "", definition.Info().Cost.OwnedBytes); err != nil {
-		return err
-	}
-	// 动态定义（含始终强持的原cold provenance）归A的D/R并集；固定Universe/RGBA留冷账。
-	b.budget.specialRootBytes += definition.Info().Cost.OwnedBytes
 	if previousSpecial == nil {
-		if err = installSpecialColdNative(p, b.budget, native); err != nil {
+		if err = installSpecialColdNative(p, native); err != nil {
 			return err
 		}
 	}
 	s.Definition = definition
 	s.Manifest.DefinitionKey = definition.Info().Key
-	s.Manifest.DefinitionBytes = definition.Info().Cost.OwnedBytes
-	s.Manifest.DirectoryBytes = dir
 	for n := uint32(0); n < definition.Info().RawCount; n++ {
 		v, e := definition.Raw(n)
 		if e != nil {
@@ -674,14 +585,6 @@ func (i *importer) prepareSpecialNative(p *Prepared, seed editdoc.SceneSeed, tab
 
 // 池键只哈希真实已备源、纹理/flags和失败事实；2x2枚举几何不冒真实地图。
 func (u *PreparedSpecialUniverse) sealPool(p *Prepared, b *cliffBuilder) error {
-	work, err := topologyMemoryBytes(topologyMemoryPart{uint64(len(u.pool.Models)), uint64(unsafe.Sizeof(cliffUniverseModelKey{})) + 64}, topologyMemoryPart{uint64(len(b.manifest.Objects)), uint64(unsafe.Sizeof(CliffTextureObject{}))})
-	if err != nil {
-		return err
-	}
-	if err = b.budget.reserve("special-fixed-key-workspace", "", work); err != nil {
-		return err
-	}
-	defer b.budget.refund(work)
 	w := cliffHashWriter{sha256.New()}
 	w.text("R15/fixed-cliff-special-resources/1")
 	w.fixed(p.Scene.NativePoints.Info().SourceSHA)

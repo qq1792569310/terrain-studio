@@ -143,14 +143,10 @@ func waterFlagsPresent(points [][7]byte) bool {
 
 // 缺失数值不采用V2查看器数字默认；真正空prefix仍保留原00等声明槽。
 func (i *importer) prepareWater(p *Prepared, progress func(string)) error {
-	return i.prepareWaterBudget(p, progress, waterColdBudget)
+	return i.prepareWaterMode(p, progress, false)
 }
 
-func (i *importer) prepareWaterBudget(p *Prepared, progress func(string), limit uint64) (err error) {
-	return i.prepareWaterBudgetMode(p, progress, limit, false)
-}
-
-func (i *importer) prepareWaterBudgetMode(p *Prepared, progress func(string), limit uint64, potential bool) (err error) {
+func (i *importer) prepareWaterMode(p *Prepared, progress func(string), potential bool) (err error) {
 	if p == nil {
 		return errors.New("普通水冷准备缺少场景")
 	}
@@ -184,10 +180,6 @@ func (i *importer) prepareWaterBudgetMode(p *Prepared, progress func(string), li
 		if errors.As(err, &field) {
 			context.Stage = "field-value"
 			context.Resource = ResourceSource{Path: field.Field.Resource, Source: field.Field.Source, SHA256: field.Field.SHA256}
-		}
-		var capacity *WaterBudgetError
-		if errors.As(err, &capacity) {
-			context.Stage = "budget-preflight"
 		}
 		err = context
 	}()
@@ -235,11 +227,6 @@ func (i *importer) prepareWaterBudgetMode(p *Prepared, progress func(string), li
 	}
 	if count <= 0 {
 		return r.invalid("numTex必须大于0")
-	}
-	// 预算完整拒绝，不修改真实N或压缩槽。沿V2水冷解码256MiB资源域，非格式上限。
-	budget := &waterDecodeBudget{remaining: limit}
-	if err = budget.reserve("slot-directory", resource, 0, uint64(count)*256); err != nil {
-		return err
 	}
 	d.TextureRate, err = r.number("texRate")
 	if err != nil {
@@ -351,7 +338,7 @@ func (i *importer) prepareWaterBudgetMode(p *Prepared, progress func(string), li
 			return err
 		}
 		progress(fmt.Sprintf("准备普通水贴图 %d/%d", frame+1, count))
-		slot, source, e := i.waterTextureBudget(fmt.Sprintf("%s%02d", prefix, frame), int(frame), budget)
+		slot, source, e := i.waterTexture(fmt.Sprintf("%s%02d", prefix, frame), int(frame))
 		if e != nil {
 			return fmt.Errorf("普通水%s槽%d：%w", selected, frame, e)
 		}

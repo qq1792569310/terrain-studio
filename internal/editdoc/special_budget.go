@@ -31,7 +31,7 @@ func (d *Document) quoteSpecial(maximum uint32) (SpecialCatalogQuote, error) {
 	for i, v := range d.terrain.CliffIDs {
 		ids[i] = cliff.FourCC(v)
 	}
-	q, e := d.specialCatalogs.QuoteSpecialCatalog(SpecialCatalogQuoteInput{Before: r.catalog, CliffIDs: ids, MaxRuntimeCount: maximum, MaxOwnedBytes: r.limits.MaxTraceBytes})
+	q, e := d.specialCatalogs.QuoteSpecialCatalog(SpecialCatalogQuoteInput{Before: r.catalog, CliffIDs: ids, MaxRuntimeCount: maximum})
 	if e != nil {
 		return q, e
 	}

@@ -19,35 +19,7 @@ type CliffMipSource struct {
 	Width, Height            uint32
 }
 
-// caller在任何解码前预留完整级目录；像素由逐级真实尺寸单独预留，坏尾级仍检查。
-func cliffLevelDirectoryBytes(name string, raw []byte, ground bool) (uint64, error) {
-	count := uint64(1)
-	if strings.EqualFold(path.Ext(name), ".blp") {
-		count = 16
-	} else if !ground {
-		w, h, e := waterTGAHeader(name, raw)
-		if e != nil {
-			return 0, e
-		}
-		for w > 1 || h > 1 {
-			count++
-			w, h = max(uint64(1), w/2), max(uint64(1), h/2)
-		}
-	}
-	stride, e := cliffAdd(160, uint64(len(name))+64)
-	if e != nil {
-		return 0, e
-	}
-	return cliffArrayBytes(count, stride)
-}
-func (b *cliffBudget) rgba(stage, name string, level uint32, w, h uint64) (uint64, error) {
-	n, e := waterRGBABytes(w, h)
-	if e != nil {
-		return 0, e
-	}
-	return n, b.reserve(stage, fmt.Sprintf("%s mip%d", name, level), n)
-}
-func (i *importer) cliffDecodeTGA(name string, raw []byte, level uint32, stage string, b *cliffBudget, wantW, wantH uint64) (*blp.Image, error) {
+func (i *importer) cliffDecodeTGA(name string, raw []byte, level uint32, stage string, p *terrainPreparation, wantW, wantH uint64) (*blp.Image, error) {
 	w, h, e := waterTGAHeader(name, raw)
 	if e != nil {
 		return nil, e
@@ -55,20 +27,16 @@ func (i *importer) cliffDecodeTGA(name string, raw []byte, level uint32, stage s
 	if wantW != 0 && (w != wantW || h != wantH) {
 		return nil, fmt.Errorf("外挂%s尺寸%d×%d，应%d×%d", name, w, h, wantW, wantH)
 	}
-	n, e := b.rgba(stage, name, level, w, h)
+	n, e := waterRGBABytes(w, h)
 	if e != nil {
 		return nil, e
 	}
 	input := raw
 	if raw[16] == 24 && raw[17]&15 == 8 {
-		if e = b.reserve("tga-derived-input", name, uint64(len(raw))); e != nil {
-			return nil, e
-		}
 		input = bytes.Clone(raw)
 		input[17] &= 0xf0
-		defer b.refund(uint64(len(raw)))
 	}
-	b.step(stage)
+	p.step(stage)
 	image, e := texture.Decode(name, input)
 	if e != nil {
 		return nil, e
@@ -78,11 +46,11 @@ func (i *importer) cliffDecodeTGA(name string, raw []byte, level uint32, stage s
 	}
 	return image, nil
 }
-func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, ground bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
+func (i *importer) cliffTextureLevels(name string, raw []byte, p *terrainPreparation, ground bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
 	if strings.EqualFold(path.Ext(name), ".blp") {
-		return i.cliffBLPMips(name, raw, b, false)
+		return i.cliffBLPMips(name, raw, p, false)
 	}
-	first, e := i.cliffDecodeTGA(name, raw, 0, "base-decode", b, 0, 0)
+	first, e := i.cliffDecodeTGA(name, raw, 0, "base-decode", p, 0, 0)
 	if e != nil {
 		return nil, nil, e
 	}
@@ -102,14 +70,13 @@ func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, g
 		s := CliffMipSource{Level: level, Kind: "V2-generated", Path: lastPath, SourceSHA256: lastSHA, Width: uint32(w), Height: uint32(h)}
 		if external {
 			candidate := fmt.Sprintf("%s_mip%d.tga", name[:len(name)-4], level)
-			data, inputHeld, err := i.cliffTextureBudgetRead(candidate, b)
+			data, err := i.cliffTextureRead(candidate, p)
 			if errors.Is(err, ErrMissing) {
 				external = false
 			} else if err != nil {
 				return nil, nil, cliffFailure("external-read", candidate, "", waterFailedReadSource(candidate, err), nil, err)
 			} else {
-				image, e = i.cliffDecodeTGA(candidate, data, level, "external-decode", b, uint64(w), uint64(h))
-				b.refund(inputHeld)
+				image, e = i.cliffDecodeTGA(candidate, data, level, "external-decode", p, uint64(w), uint64(h))
 				if e != nil {
 					return nil, nil, cliffFailure("external-decode", candidate, candidate, i.source(candidate), nil, e)
 				}
@@ -118,10 +85,7 @@ func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, g
 			}
 		}
 		if image == nil {
-			if _, e = b.rgba("generated-mip", lastPath, level, uint64(w), uint64(h)); e != nil {
-				return nil, nil, e
-			}
-			b.step("generated-mip")
+			p.step("generated-mip")
 			image, e = waterGeneratedTGAMip(last, w, h)
 			if e != nil {
 				return nil, nil, e
@@ -133,8 +97,8 @@ func (i *importer) cliffTextureLevels(name string, raw []byte, b *cliffBudget, g
 	return levels, sources, nil
 }
 
-// replay只用于同正文此前已完整解码成功的地表：预算报价、预留与退款照原序执行，只省解码，各级不带像素。
-func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget, replay bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
+// replay只用于同正文此前已完整解码成功的地表，各级保目录而不再分配像素。
+func (i *importer) cliffBLPMips(name string, raw []byte, p *terrainPreparation, replay bool) ([]rendering.TextureMipRGBA, []CliffMipSource, error) {
 	if e := waterTextureProbe(name, raw); e != nil {
 		return nil, nil, e
 	}
@@ -168,11 +132,11 @@ func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget, replay 
 		if sourceLevel > start {
 			w, h = max(uint32(1), w/2), max(uint32(1), h/2)
 		}
-		n, e := b.rgba("blp-decode", name, uint32(sourceLevel), uint64(w), uint64(h))
+		n, e := waterRGBABytes(uint64(w), uint64(h))
 		if e != nil {
 			return nil, nil, e
 		}
-		b.step("blp-decode")
+		p.step("blp-decode")
 		image := &blp.Image{}
 		if !replay {
 			image, e = blp.DecodeNativeMip(raw, sourceLevel)
@@ -184,7 +148,6 @@ func (i *importer) cliffBLPMips(name string, raw []byte, b *cliffBudget, replay 
 			}
 		}
 		if terminal {
-			b.refund(n)
 			continue
 		}
 		levels = append(levels, rendering.TextureMipRGBA{Width: w, Height: h, Pixels: image.Pix})
