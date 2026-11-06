@@ -148,11 +148,13 @@ func (d *Document) BindTerrainRuntime(in TerrainRuntimeBinding) error {
 		if len(ids) < len(d.terrain.GroundIDs) {
 			return fmt.Errorf("%w：当前同表不能截掉原N", ErrInvalidEdit)
 		}
+		used := d.groundIndexUsed()
 		for j, id := range ids {
 			if j < len(d.terrain.GroundIDs) && [4]byte(id) != d.terrain.GroundIDs[j] {
 				return fmt.Errorf("%w：同表原序被改写", ErrInvalidEdit)
 			}
-			if _, ok := in.Materials.Rule([4]byte(id)); !ok {
+			// 原表头无点引用的未知行不入材质universe；被引用行与运行追加行仍须有真实材质。
+			if _, ok := in.Materials.Rule([4]byte(id)); !ok && (j >= len(d.terrain.GroundIDs) || j < 16 && used[j]) {
 				return fmt.Errorf("%w：当前表材质未完整准备", ErrInvalidEdit)
 			}
 		}

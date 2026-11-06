@@ -17,6 +17,8 @@ type TerrainMaterialState struct {
 	PaletteKey cliff.Key
 	GroundIDs  [][4]byte
 	Bindings   []TopologyGroundBinding
+	// Unbound：原表头无点引用、不在材质universe的地面ID（沿stock0占位，不作材质来源）。
+	Unbound [][4]byte
 }
 
 type terrainMaterialData struct {
@@ -33,6 +35,7 @@ func ownTerrainMaterialState(s *TerrainMaterialState) *TerrainMaterialState {
 	out := *s
 	out.GroundIDs = append([][4]byte(nil), s.GroundIDs...)
 	out.Bindings = append([]TopologyGroundBinding(nil), s.Bindings...)
+	out.Unbound = append([][4]byte(nil), s.Unbound...)
 	return &out
 }
 
@@ -113,7 +116,7 @@ func prepareTerrainMaterials(input InitialScene, state *cliff.State) (*terrainMa
 		out.bindings[id] = binding
 	}
 	for _, id := range in.GroundIDs {
-		if _, ok := out.bindings[id]; !ok {
+		if _, ok := out.bindings[id]; !ok && !slices.Contains(in.Unbound, id) {
 			return nil, fmt.Errorf("%w：完整作者表缺材质来源", ErrInvalidInput)
 		}
 	}

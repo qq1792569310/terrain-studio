@@ -98,8 +98,10 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 		}
 		s.ground[r.ID] = r
 	}
-	for _, id := range d.terrain.GroundIDs[:min(16, len(d.terrain.GroundIDs))] {
-		if _, ok := s.ground[id]; !ok {
+	// 只有被点引用的表行须有寻路规则；无点引用的未知行不会被寻路读取。
+	used := d.groundIndexUsed()
+	for index, id := range d.terrain.GroundIDs[:min(16, len(d.terrain.GroundIDs))] {
+		if _, ok := s.ground[id]; !ok && used[index] {
 			return nil, fmt.Errorf("%w：缺地面寻路行%q", ErrUnsupported, id)
 		}
 	}

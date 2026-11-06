@@ -116,7 +116,9 @@ func (b *cliffBuilder) topologyGroundObject(object cliff.TextureObjectKey, textu
 
 func (i *importer) topologyCliffTable(b *cliffBuilder, stage string) (*cliffCatalog, error) {
 	if i.specialCliffTable != nil {
-		return &cliffCatalog{table: i.specialCliffTable.table, resource: i.specialCliffTable.resource}, nil
+		c := &cliffCatalog{table: i.specialCliffTable.table, resource: i.specialCliffTable.resource, alias: cliffRowAlias(i.specialCliffTable.table, b.prepared.Terrain.CliffIDs, b.prepared.GroundBytes)}
+		b.prepared.cliffAlias = c.alias
+		return c, nil
 	}
 	raw, inputHeld, err := i.cliffBudgetRead(`TerrainArt\CliffTypes.slk`, b.budget)
 	if err != nil {
@@ -135,7 +137,9 @@ func (i *importer) topologyCliffTable(b *cliffBuilder, stage string) (*cliffCata
 	if err != nil {
 		return nil, err
 	}
-	return &cliffCatalog{table: table, resource: i.source(`TerrainArt\CliffTypes.slk`)}, nil
+	c := &cliffCatalog{table: table, resource: i.source(`TerrainArt\CliffTypes.slk`), alias: cliffRowAlias(table, b.prepared.Terrain.CliffIDs, b.prepared.GroundBytes)}
+	b.prepared.cliffAlias = c.alias
+	return c, nil
 }
 
 func (b *cliffBuilder) topologyGroundPool(table *slk.Table, ids []cliff.FourCC) ([]render.TopologyGroundBinding, error) {
@@ -526,6 +530,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	for _, row := range p.Ramp.Sources {
 		ids = append(ids, cliff.FourCC(row.Rule.ID))
 	}
+	ids = append(ids, unusedUnknownGround(p.Terrain, ids)...)
 	pool := p.Ramp.Bindings
 	runtimeBytes, err := cliffArrayBytes(uint64(len(initial.GroundIDs))+uint64(len(rows))*2, 2*(uint64(unsafe.Sizeof(render.GroundTexture{}))+uint64(unsafe.Sizeof(cliff.TextureObjectKey{}))))
 	if err != nil {
@@ -537,6 +542,7 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	// 只用实际状态的完整表；逻辑冷根保持原N，pool排序永不分配运行index。
 	var runtime []render.GroundTexture
 	var runtimeObjects []cliff.TextureObjectKey
+	used := groundIndexUsed(p.GroundBytes)
 	for _, id := range p.Cliffs.State.GroundIDs() {
 		found := false
 		for _, binding := range pool {
@@ -546,6 +552,12 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 				found = true
 				break
 			}
+		}
+		// 原表头无点引用的未知行沿开图stock0占位槽；不进材质pool与候选。
+		if index := len(runtime); !found && index < len(p.Scene.Ground) && p.Terrain.GroundIDs[index] == [4]byte(id) && table.Row(string(id[:])) == nil && (index >= 16 || !used[index]) {
+			runtime = append(runtime, p.Scene.Ground[index])
+			runtimeObjects = append(runtimeObjects, b.baseGroundObjects[index])
+			found = true
 		}
 		if !found {
 			return errors.New("完整pool缺真实初始运行Ground")
@@ -676,6 +688,14 @@ func (i *importer) compileTopology(p *Prepared, table *slk.Table, b *cliffBuilde
 	p.Scene.Cliffs.State, p.Scene.Cliffs.Key, p.Scene.Cliffs.ColdCatalogBytes = state, hash, b.manifest.CatalogBytes
 	p.Scene.Cliffs.Textures = append([]render.CliffTextureBinding(nil), b.bindings...)
 	p.Scene.Cliffs.TopologyGroundPool = pool
+	if unbound := p.Scene.TerrainMaterials.Unbound; len(unbound) != 0 {
+		// 原表头无点引用的未知行：渲染池按stock0回退对象登记，供运行表逐项对池；不作材质来源（材质池与候选不含）。
+		scene := append([]render.TopologyGroundBinding(nil), pool...)
+		for _, id := range unbound {
+			scene = append(scene, render.TopologyGroundBinding{Ground: render.GroundTexture{TileID: binary.LittleEndian.Uint32(id[:]), Texture: fallback.Texture, Columns: 4}, ObjectKey: fallback.ObjectKey, SourceKey: fallback.SourceKey})
+		}
+		p.Scene.Cliffs.TopologyGroundPool = scene
+	}
 	p.Scene.Cliffs.ResourceUniverseKey = cliffUniverseRenderKey(universe)
 	p.Scene.Cliffs.RuntimeGround, p.Scene.Cliffs.RuntimeGroundObjects = runtime, runtimeObjects
 	material := *p.Scene.TerrainMaterials
@@ -805,6 +825,8 @@ func (p *Prepared) CliffChoices(offset, limit int) (uint32, []CliffChoice, error
 		choice := CliffChoice{PaletteIndex: uint32(n), ID: id, FirstPaletteIndex: f, Selectable: p.TopologyReady()}
 		if !choice.Selectable {
 			choice.Reason = "完整冷作者资源未安装"
+		} else if _, aliased := p.cliffAlias[id]; aliased {
+			choice.Selectable, choice.Reason = false, "表头ID不在CliffTypes，仅按首个真实崖型显示"
 		}
 		out = append(out, choice)
 	}

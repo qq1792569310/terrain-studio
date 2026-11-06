@@ -175,12 +175,16 @@ func destructibleWalkable(table *slk.Table, row map[string]string) (bool, error)
 func (i *importer) prepareR2Resources(p *Prepared, seed editdoc.SceneSeed, ground, doodads *slk.Table, dmods *obj.Table) error {
 	rules := editdoc.PathingRules{DocID: seed.DocID, Revision: seed.Revision}
 	seenGround := map[[4]byte]bool{}
-	for _, id := range seed.Terrain.GroundIDs {
+	used := groundIndexUsed(seed.Terrain.Points)
+	for index, id := range seed.Terrain.GroundIDs {
 		if seenGround[id] {
 			continue
 		}
 		seenGround[id] = true
 		row := ground.Row(string(id[:]))
+		if row == nil && (index >= 16 || !used[index]) {
+			continue
+		}
 		if row == nil {
 			return fmt.Errorf("完整寻路缺少地表定义%s", id)
 		}
