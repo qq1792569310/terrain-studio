@@ -52,7 +52,7 @@ func r11Universe(t testing.TB, d *Document) *MaterialUniverse {
 		seen[id] = true
 		rows = append(rows, GroundMaterialRule{ID: id, Buildable: 1, Walkable: 1, Flyable: 1, BlightPriority: 2, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}})
 	}
-	u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -323,7 +323,7 @@ func TestR11RampAdmissionRollbackAndSharedRandom(t *testing.T) {
 	for _, raw := range [][4]byte{{71, 73, 76, 66}, {72, 84, 79, 78}, {82, 84, 79, 78}, {239, 190, 173, 222}} {
 		rows := d.terrainRuntime.materials.Rows()
 		rows = append(rows, GroundMaterialRule{ID: raw, Buildable: 1, Walkable: 1, Flyable: 1, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}})
-		u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows, MaxOwnedBytes: 16 << 20})
+		u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows})
 		if e != nil {
 			t.Fatal(e)
 		}

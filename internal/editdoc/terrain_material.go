@@ -17,10 +17,9 @@ type GroundMaterialRule struct {
 }
 
 type MaterialUniverseInput struct {
-	RulesID       string
-	SourceKey     [32]byte
-	Rows          []GroundMaterialRule
-	MaxOwnedBytes uint64
+	RulesID   string
+	SourceKey [32]byte
+	Rows      []GroundMaterialRule
 }
 
 type MaterialUniverseInfo struct {

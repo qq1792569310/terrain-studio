@@ -221,7 +221,7 @@ func TestR9ControllerSpecialFailureKeepsAuthorAndRetry(t *testing.T) {
 	if fresh.Special.Definition != p.Special.Definition || !sceneimport.SameResources(p, fresh) {
 		t.Fatal("恢复重Bind/改变源规则")
 	}
-	if fresh.SpecialUniverse != p.SpecialUniverse || fresh.Special.Definition.ResourceUniverse() != p.SpecialUniverse.Universe || fresh.Cliffs.CatalogBytes != p.Cliffs.CatalogBytes || fresh.Cliffs.CatalogHash != p.Cliffs.CatalogHash || fresh.TopologyReady() {
+	if fresh.SpecialUniverse != p.SpecialUniverse || fresh.Special.Definition.ResourceUniverse() != p.SpecialUniverse.Universe || fresh.Cliffs.CatalogHash != p.Cliffs.CatalogHash || fresh.TopologyReady() {
 		t.Fatal("预览恢复重造固定U/冷目录或升级作者资格")
 	}
 	for _, target := range []string{"war3map.doo", "model0.mdl"} {

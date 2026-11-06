@@ -72,7 +72,7 @@ func (d *Document) PlanMaintenance(meta Meta, in cliff.ScheduleInput) (ChangeSet
 			return cliff.SchedulePathingResult{}, ErrInvalidEdit
 		}
 		if pathing == nil {
-			pathing = newPathingPlan(d.pathing, max(1, int(min(r.limits.MaxWorkSteps, uint64(d.pathing.width*d.pathing.height)))))
+			pathing = newPathingPlan(d.pathing)
 		}
 		view := pointPlan{d: d, native: step.Surface.NativePoints()}
 		feedback, e := pathing.rebuildTerrainMaintenanceChunk(&view, step.Surface, step.Chunk)

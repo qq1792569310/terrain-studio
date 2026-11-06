@@ -146,10 +146,11 @@ func TestTerrainPaletteCliffOpsRemapHistoryAndSave(t *testing.T) {
 	if _, e := d.ApplyTerrainPalette(command(d, "c-none"), TerrainPaletteEdit{Cliff: &TerrainPaletteOp{Op: "replace", Index: tpInt(1), CliffID: &sq}}); !errors.Is(e, ErrUnsupported) {
 		t.Fatal("缺目录过渡的崖表操作未拒绝", e)
 	}
-	before := TerrainBudgetRoot{Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}
+	beforeSurface, beforeBlight := d.terrainRuntime.surface, d.terrainRuntime.blight
+	beforeInfo, beforeBlightInfo := beforeSurface.Info(), beforeBlight.Info()
 	v := tcApply(t, d, "c-replace", TerrainPaletteOp{Op: "replace", Index: tpInt(1), CliffID: &sq}, tcTransition(t, d, [][4]byte{tcCLdi, tcCLsq}, false))
-	if _, e := TerrainRootsOwnedBytes([]TerrainBudgetRoot{before, {Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}}); e != nil {
-		t.Fatal("整表改写前后根不能并集计账", e)
+	if beforeSurface.Info() != beforeInfo || beforeBlight.Info() != beforeBlightInfo || v.Terrain.Info().BeforeSurfaceKey != beforeInfo.Key || v.Terrain.AfterBlight().Info().SurfaceKey != v.Terrain.AfterSurface().Info().Key {
+		t.Fatal("整表改写污染旧根或丢失实际终点绑定")
 	}
 	if !slices.Equal(d.terrain.CliffIDs, [][4]byte{tcCLdi, tcCLsq}) || len(v.Points) != 0 || !v.Terrain.CliffPaletteDelta().Transition.Rewrite() || d.terrainRuntime.catalog.CliffIDs()[1] != cliff.FourCC(tcCLsq) {
 		t.Fatal("崖表替换未改头/目录或误改点", d.terrain.CliffIDs, len(v.Points))

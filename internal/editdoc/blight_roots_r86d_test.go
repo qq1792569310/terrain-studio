@@ -61,72 +61,43 @@ func r86dChunkRoot(t testing.TB, s *blight.State) uintptr {
 	return v.Pointer()
 }
 
-// R86d：荒芜多根并集按本图布局与不同根数预扣，不再按固定2MiB拒绝。
-// 维护物化荒芜块后冷根与当前根是两个不同块根，193×193即约2.9MB，原门使held根报价返回CapacityExceeded。
-// 复合笔刷与水批各stage由DeferTopology克隆当前荒芜根，并集只有一个块根；257×257单根即超2MiB，
-// 原门使复合笔刷、水批与维护都返回CapacityExceeded。
-func TestR86dBlightMultiRootUnionFollowsLayout(t *testing.T) {
+// 冷根、维护根和多段作者根保持各自身份；新阶段不写穿旧荒芜快照。
+func TestR86dBlightMultiRootSnapshots(t *testing.T) {
 	for _, edge := range []int{193, 257} {
 		t.Run(fmt.Sprintf("%d点", edge), func(t *testing.T) {
 			c := edge / 2
 			d := r86dWaterDoc(t, edge, [2]int{c - 4, c + 24})
-			cold := TerrainBudgetRoot{Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}
+			cold := d.terrainRuntime.blight
+			coldInfo := cold.Info()
 			// 只让荒芜块所在区域进入scope；世界坐标为(点-中心)×128。
 			r11DocMaintainRect(t, d, [4]float32{-1024, 2560, 1024, 4608})
-			cur := TerrainBudgetRoot{Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}
-			if r86dChunkRoot(t, cold.Blight) == r86dChunkRoot(t, cur.Blight) {
+			cur := d.terrainRuntime.blight
+			curInfo := cur.Info()
+			if r86dChunkRoot(t, cold) == r86dChunkRoot(t, cur) {
 				t.Fatal("维护未物化荒芜块，没有第二个块根")
-			}
-			bq := blight.OwnedUnionWorkspace([]*blight.State{cold.Blight, cur.Blight})
-			if bq <= 2<<20 {
-				t.Fatal("两个块根的荒芜报价未越过原固定2MiB", bq)
-			}
-			cq, e := cliff.OwnedUnionWorkspace([]*cliff.State{cold.Surface, cold.Blight.SurfaceRoot(), cur.Surface, cur.Blight.SurfaceRoot()})
-			if e != nil {
-				t.Fatal(e)
-			}
-			var quoted uint64
-			owned, e := TerrainRootsOwnedBytesWithWorkspace([]TerrainBudgetRoot{cold, cur}, func(w uint64) error {
-				quoted = w
-				return nil
-			})
-			if e != nil || owned == 0 || quoted != cq+bq {
-				t.Fatal("两个块根的held报价被拒绝或不等崖目录加荒芜布局报价", e, owned, quoted, cq, bq)
-			}
-
-			union := func(before *blight.State, p *TerrainPlan) uint64 {
-				states := []*blight.State{before}
-				for _, s := range p.stages {
-					states = append(states, s.blight.Next)
-				}
-				return blight.OwnedUnionWorkspace(states)
 			}
 			id, ground, variation := [4]byte{'C', 'L', 'd', 'i'}, [4]byte{'T', '1', '1', '1'}, int32(11)
 			b := CompositeBrush{Structure: CompositeStructure{Kind: CompositeShallow, CliffID: &id}, Material: RampMaterial{Kind: RampGround, GroundID: &ground, Variation: &variation}, Height: &CompositeHeight{Tool: BrushRaise}}
 			r25Begin(t, d, "composite", b, 2)
-			before := d.terrainRuntime.blight
 			p := r25Stamp(t, d, "composite", 1, pointWorld(d, c-24, c-24), false).Change.Terrain
 			if p == nil || p.StageCount() < 2 {
 				t.Fatal("复合笔刷未形成多stage并集", p)
 			}
-			qc := union(before, p)
-			if edge >= 257 && qc <= 2<<20 {
-				t.Fatal("257×257复合并集报价未越过原固定2MiB", qc)
+			if cold.Info() != coldInfo || cur.Info() != curInfo {
+				t.Fatal("复合笔刷改写旧荒芜根")
 			}
 			endOK(t, d, "composite", 1, false)
 
 			waterBegin(t, d, "water", BrushShallow)
-			before = d.terrainRuntime.blight
 			w := r25Stamp(t, d, "water", 1, pointWorld(d, c+24, c-24), false).Change.Terrain
 			if w == nil || w.StageCount() != 3 || w.Info().Kind != TerrainPlanWater {
 				t.Fatal("水批未形成三段并集", w)
 			}
-			qw := union(before, w)
-			if edge >= 257 && qw <= 2<<20 {
-				t.Fatal("257×257水批并集报价未越过原固定2MiB", qw)
+			if cold.Info() != coldInfo || cur.Info() != curInfo {
+				t.Fatal("水批改写旧荒芜根")
 			}
 			endOK(t, d, "water", 1, false)
-			t.Logf("荒芜去重报价：held根%dB，复合%d段%dB，水批%dB", bq, p.StageCount(), qc, qw)
+
 		})
 	}
 }

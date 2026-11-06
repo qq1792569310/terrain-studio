@@ -4,13 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/doo"
 	"terrainstudiokaijuv3/internal/war3/special"
-	"terrainstudiokaijuv3/internal/war3/water"
 	"testing"
-	"unsafe"
 )
 
 func TestTerrainMaintenanceIgnoresMemoryCredit(t *testing.T) {
@@ -32,176 +29,59 @@ func TestTerrainMaintenanceIgnoresMemoryCredit(t *testing.T) {
 }
 
 func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
-	t.Run("首次Seed前的未绑定D及导出上界", r11DocUnboundSeedBudget)
-	t.Run("33和65全域维护真实保留及封键成本", r11DocScheduleScale)
+	t.Run("首次Seed保完整作者正文", r11DocUnboundSeed)
+	t.Run("33和65全域维护与旧根保全", r11DocScheduleScale)
 	t.Run("Doc首次维护扩头保Redo", r11DocMaintenanceDisplayAppend)
-	t.Run("作者首封后置Bind与历史重封沿新增上界", func(t *testing.T) {
+	t.Run("作者后置寻路绑定与身份重封", func(t *testing.T) {
 		d := r11ScaleDocument(t, 33)
 		r11Maintain(t, d)
 		before := d.State()
 		surface := d.terrainRuntime.surface
-		raw, e := d.pointKnown(2*33 + 2)
-		if e != nil {
-			t.Fatal(e)
+		surfaceInfo := surface.Info()
+		raw, err := d.pointKnown(2*33 + 2)
+		if err != nil {
+			t.Fatal(err)
 		}
 		after := raw
 		after[0]++
-		p, e := d.planTerrain(command(d, "作者信用首封"), []TerrainPointChange{{X: 2, Y: 2, Before: raw, After: after}}, true, nil, 0)
-		if e != nil || p == nil || p.Info().EventKind != TerrainEventAuthor || p.AfterSurface().Cost().OwnedBytes == ^uint64(0) || p.Info().RetainedBytes == 0 || d.State() != before {
-			t.Fatal("作者首封未保真实候选/未发布边界", e)
+		p, err := d.planTerrain(command(d, "作者身份首封"), []TerrainPointChange{{X: 2, Y: 2, Before: raw, After: after}}, true, nil, 0)
+		if err != nil || p == nil || p.Info().EventKind != TerrainEventAuthor || d.State() != before {
+			t.Fatal("作者候选未保未发布边界", err)
 		}
-		candidate := p.AfterSurface()
-		info := p.Info()
-		limits := d.terrainRuntime.limits
-		d.terrainRuntime.limits.MaxTraceBytes = info.RetainedBytes
-		if e := d.bindTerrainPathing(p, nil, nil); e != ErrHistoryBudget || p.AfterSurface() != candidate || p.Info() != info || d.State() != before {
-			t.Fatal("后置Bind少付未保原子", e)
-		}
-		d.terrainRuntime.limits = limits
-		if e := d.bindTerrainPathing(p, nil, nil); e != nil {
-			t.Fatal(e)
+		if err = d.bindTerrainPathing(p, nil, nil); err != nil {
+			t.Fatal(err)
 		}
 		sealed := p.Info()
-		if e := d.sealTerrainBudget(p); e != nil || p.Info().RetainedBytes != sealed.RetainedBytes || d.State() != before || d.terrainRuntime.surface != surface {
-			t.Fatal("历史同根重封把upper当实际R或提前安装", e)
+		if err = d.sealTerrainPlan(p); err != nil || p.Info() != sealed || d.State() != before || d.terrainRuntime.surface != surface || surface.Info() != surfaceInfo {
+			t.Fatal("身份重封改变候选或安装旧根", err)
 		}
-		workspace := cliff.NewOwnedWorkspaceBytes(surface, p.AfterSurface())
-		owned := cliff.NewOwnedBytesWithWorkspace(surface, p.AfterSurface(), workspace)
-		var nativeExtra uint64
-		if p.nativeBefore != nil && p.nativeAfter != nil {
-			nativeExtra, e = d.sealTerrainNativeBudget(p, owned+p.blightNewBytes+terrainPlanMetadata(p))
-			if e != nil {
-				t.Fatal(e)
-			}
-		}
-		if p.Info().RetainedBytes != owned+p.blightNewBytes+terrainPlanMetadata(p)+nativeExtra {
-			t.Fatal("作者最终R未按真实并集守恒", p.Info().RetainedBytes)
+		if p.SchedulePatch().Next != p.AfterSurface() || p.AfterBlight().Info().SurfaceKey != p.AfterSurface().Info().Key {
+			t.Fatal("后置绑定未保持同体根")
 		}
 	})
-	t.Run("真实M前后根的已付目录与保留量分域", func(t *testing.T) {
+	t.Run("维护前后根与寻路绑定保持身份", func(t *testing.T) {
 		d := r11ScaleDocument(t, 33)
-		before := d.terrainRuntime.surface
-		beforeBlight := d.terrainRuntime.blight
-		beforeBlightInfo := beforeBlight.Info()
-		beforeInfo := before.Info()
-		change := r11Maintain(t, d)
-		p := change.Terrain
+		before, beforeBlight := d.terrainRuntime.surface, d.terrainRuntime.blight
+		beforeInfo, beforeBlightInfo := before.Info(), beforeBlight.Info()
+		p := r11Maintain(t, d).Terrain
 		if p == nil || p.Info().EventKind != TerrainEventMaintenance || p.Info().BeforeSurfaceKey != beforeInfo.Key || p.AfterSurface() != d.terrainRuntime.surface {
-			t.Fatal("实际M没有保持真实前后根")
+			t.Fatal("维护未保持真实前后根")
 		}
-		workspace := cliff.NewOwnedWorkspaceBytes(before, p.AfterSurface())
-		owned := cliff.NewOwnedBytesWithWorkspace(before, p.AfterSurface(), workspace)
-		if workspace == ^uint64(0) || owned == ^uint64(0) || owned != cliff.NewOwnedBytes(before, p.AfterSurface()) || cliff.NewOwnedBytesWithWorkspace(before, p.AfterSurface(), workspace-1) != ^uint64(0) {
-			t.Fatal("合法M目录报价或少付拒绝不符", workspace, owned)
-		}
-		metadata := terrainPlanMetadata(p)
-		blightOwned, e := blight.OwnedUnionBytes([]*blight.State{p.AfterBlight()})
-		if e != nil || p.AfterBlight().Cost().OwnedBytes != blightOwned || p.blightNewBytes != blight.NewOwnedBytes(beforeBlight, p.AfterBlight()) || beforeBlight.Info() != beforeBlightInfo {
-			t.Fatal("M会话原根/最终物理Owned或新增量不符", e)
-		}
-		var nativeExtra uint64
-		if p.nativeBefore != nil && p.nativeAfter != nil {
-			var err error
-			nativeExtra, err = d.sealTerrainNativeBudget(p, owned+p.blightNewBytes+metadata)
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		if p.Info().RetainedBytes != owned+p.blightNewBytes+metadata+nativeExtra || before.Info() != beforeInfo || p.Info().BeforeOrder != before.ScheduleInfo().Order || p.Info().AfterOrder != d.State().TerrainOrder {
-			t.Fatal("临时workspace混入retained、漏真根或改写前缀", p.Info().RetainedBytes)
+		if before.Info() != beforeInfo || beforeBlight.Info() != beforeBlightInfo || p.AfterBlight().Info().SurfaceKey != p.AfterSurface().Info().Key || p.Info().BeforeOrder != before.ScheduleInfo().Order || p.Info().AfterOrder != d.State().TerrainOrder {
+			t.Fatal("维护改写前驱或绑定到错误终点")
 		}
 		original := p.SchedulePatch()
 		originalInfo := original.Next.Info()
 		chunk := original.Next.ScheduleChunks()[0]
-		// 非空绑定沿用本次真实WPM执行键，不从末根伪造另一来源。
+		// 非空绑定沿用本次实际执行键，旧根必须仍保持原身份。
 		for _, keys := range []map[cliff.ChunkID]cliff.Key{nil, {chunk.ID: chunk.ExecutedWPMKey}} {
-			var workspaces []uint64
-			var added uint64
-			bound, e := cliff.BindSchedulePathingWithWorkspace(original, keys, func(upper, workspace uint64) error {
-				if upper == 0 || added != 0 && added != upper {
-					t.Fatal("Bind预扣未冻结新增上界", added, upper)
-				}
-				added = upper
-				workspaces = append(workspaces, workspace)
-				return nil
-			})
-			legacy := cliff.BindSchedulePathing(original, keys)
-			if e != nil || bound.Next == nil || bound.Next.Info() != legacy.Next.Info() || bound.After != legacy.After || original.Next.Info() != originalInfo {
-				t.Fatal("已付Bind改变默认键、顺序或旧根", e)
+			bound := cliff.BindSchedulePathing(original, keys)
+			if bound.Next == nil || bound.Surface.Next != bound.Next || bound.After != bound.Next.ScheduleInfo() || bound.After.Order != original.After.Order || bound.After.Tick != original.After.Tick || original.Next.Info() != originalInfo {
+				t.Fatal("寻路绑定改变顺序、旧根或同体关系")
 			}
-			quote := cliff.NewOwnedWorkspaceBytes(nil, bound.Next)
-			// coverage重封只改键值，正文与票据沿用首次single封存，不再二次冻结。
-			if len(workspaces) != 3 || workspaces[0] != 0 || workspaces[1] != 0 || workspaces[2] != quote {
-				t.Fatal("空/非空Bind未先付元数据再闭合一次single封存", workspaces, quote)
+			if bound.Next.ScheduleChunks()[0].ExecutedWPMKey != chunk.ExecutedWPMKey {
+				t.Fatal("寻路绑定丢失实际执行键")
 			}
-			pair := cliff.NewOwnedWorkspaceBytes(original.Next, bound.Next)
-			if measured := cliff.NewOwnedBytesWithWorkspace(original.Next, bound.Next, pair); measured > added {
-				t.Fatal("Bind实际新增正文超过分配前上界", measured, added)
-			}
-			for _, rejectFirst := range []bool{true, false} {
-				refused, e := cliff.BindSchedulePathingWithWorkspace(original, keys, func(_, workspace uint64) error {
-					if rejectFirst || workspace != 0 {
-						return ErrHistoryBudget
-					}
-					return nil
-				})
-				if e != ErrHistoryBudget || refused.Next != nil || original.Next.Info() != originalInfo || d.terrainRuntime.surface != original.Next {
-					t.Fatal("Bind拒绝发布候选或污染已提交前缀", e)
-				}
-			}
-		}
-		// 用本图已冻结的7B作者输入创建真实Native根；重复别名只计一次正文。
-		native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: beforeInfo.GroundStamp.SourceSHA, Width: uint32(d.terrain.Width), Height: uint32(d.terrain.Height), GroundCount: uint32(len(d.terrain.GroundIDs)), CenterX: d.terrain.CenterX, CenterY: d.terrain.CenterY, DiskPoints: d.terrainRuntime.author, Limits: water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}})
-		if e != nil {
-			t.Fatal(e)
-		}
-		root := TerrainBudgetRoot{NativePoints: native, Surface: original.Next, Blight: d.terrainRuntime.blight}
-		wantRoots, e := TerrainRootsOwnedBytes([]TerrainBudgetRoot{root})
-		if e != nil {
-			t.Fatal(e)
-		}
-		roots := []TerrainBudgetRoot{root, root, {NativePoints: native}}
-		quote, e := cliff.OwnedUnionWorkspace([]*cliff.State{root.Surface, root.Blight.SurfaceRoot(), root.Surface, root.Blight.SurfaceRoot()})
-		if e != nil {
-			t.Fatal(e)
-		}
-		var quoted uint64
-		calls := 0
-		gotRoots, e := TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
-			calls++
-			quoted = workspace
-			return nil
-		})
-		// R86d：荒芜份额按布局与不同根数报价，同一荒芜根重复出现只多一个状态头，不再固定加2MiB。
-		blightQuote := blight.OwnedUnionWorkspace([]*blight.State{root.Blight, root.Blight})
-		if blightQuote != blight.OwnedUnionWorkspace([]*blight.State{root.Blight})+256 {
-			t.Fatal("重复荒芜根被重复计目录", blightQuote)
-		}
-		if e != nil || gotRoots != wantRoots || calls != 1 || quoted != quote+blightQuote || original.Next.Info() != originalInfo {
-			t.Fatal("held报价不等崖目录加荒芜布局报价，或真实根/Native alias正文不符", e, gotRoots, wantRoots, quoted, quote, blightQuote)
-		}
-		refused, e := TerrainRootsOwnedBytesWithWorkspace(roots, func(workspace uint64) error {
-			if workspace > quoted-1 {
-				return ErrHistoryBudget
-			}
-			return nil
-		})
-		if e != ErrHistoryBudget || refused != 0 || original.Next.Info() != originalInfo {
-			t.Fatal("held少付未在量测前拒绝", e, refused)
-		}
-		if got, e := TerrainRootsOwnedBytesWithWorkspace(roots, nil); e != nil || got != wantRoots {
-			t.Fatal("无grant入口改变", e, got)
-		}
-		var boundary [17]TerrainBudgetRoot
-		for i := range boundary {
-			boundary[i] = root
-		}
-		if got, e := TerrainRootsOwnedBytesWithWorkspace(boundary[:16], func(uint64) error { return nil }); e != nil || got != wantRoots {
-			t.Fatal("16笔/32个Surface边界未按共享正文量测", e, got)
-		}
-		called := false
-		if _, e := TerrainRootsOwnedBytesWithWorkspace(boundary[:], func(uint64) error { called = true; return nil }); e != ErrHistoryBudget || called {
-			t.Fatal("超16笔在报价回调前未拒绝", e, called)
 		}
 	})
 
@@ -253,7 +133,7 @@ func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	}
 }
 
-func r11DocUnboundSeedBudget(t *testing.T) {
+func r11DocUnboundSeed(t *testing.T) {
 	raw, doodads := fixtureMembers(t, 33, 33, 3)
 	terrain, _, e := parseTerrainEnvelope(raw)
 	if e != nil {
@@ -287,26 +167,11 @@ func r11DocUnboundSeedBudget(t *testing.T) {
 		}
 	})
 	before := d.State()
-	cost, e := d.TerrainBudgetCosts(d.id, d.revision)
-	if e != nil || d.terrainRuntime != nil || cost.SurfaceOwnedBytes != 0 || cost.BlightOwnedBytes != 0 || cost.DocumentOwnedBytes == 0 {
-		t.Fatal("未绑定候选Doc不能在seed前核D", e, cost)
-	}
-	upper, e := d.TerrainSeedExportBytes(d.id, d.revision)
-	if e != nil {
-		t.Fatal(e)
-	}
 	seed, e := d.InitialScene()
-	actual := uint64(cap(seed.Terrain.Points)) + uint64(cap(seed.Terrain.GroundIDs)+cap(seed.Terrain.CliffIDs))*4 + uint64(cap(seed.Placements))*uint64(unsafe.Sizeof(Placement{})) + uint64(len(seed.Placements))*uint64(unsafe.Sizeof((*placementSlot)(nil)))
-	if e != nil || upper < actual || len(seed.Terrain.GroundIDs) != 3 || len(seed.Placements) != 3 || len(seed.Terrain.Points) != 33*33*7 || d.State() != before {
-		t.Fatal("首次seed丢完整原N/对象或报价漏真实导出容量", e, upper, actual)
+	if e != nil || d.terrainRuntime != nil || len(seed.Terrain.GroundIDs) != 3 || len(seed.Placements) != 3 || len(seed.Terrain.Points) != 33*33*7 || d.State() != before {
+		t.Fatal("首次seed丢完整原表、对象或改动作者", e)
 	}
-	after, e := d.TerrainBudgetCosts(d.id, d.revision)
-	if e != nil || after != cost {
-		t.Fatal("报价/seed写了Doc常驻", e)
-	}
-	if _, e = d.TerrainSeedExportBytes(d.id, d.revision+1); e == nil {
-		t.Fatal("首次seed报价允许错CAS")
-	}
+
 }
 
 func r11ScaleDocument(t *testing.T, edge int) *Document {
@@ -350,21 +215,10 @@ func r11DocScheduleScale(t *testing.T) {
 			d := r11ScaleDocument(t, tc.edge)
 			cold := d.terrainRuntime.surface
 			old := cold.Info()
-			beforeD, e := d.TerrainBudgetCosts(d.id, d.revision)
-			if e != nil || beforeD.DocumentOwnedBytes == 0 {
-				t.Fatal(e)
-			}
 			first := r11Maintain(t, d)
 			p := first.Terrain
-			if p == nil || len(p.SchedulePatch().Executions) != 0 || len(p.SchedulePatch().Rebuilt) != tc.count || p.BudgetBeforeCosts() != beforeD || p.Info().AuthorChanged || d.State().CanUndo {
-				t.Fatal("真冷M或sealed Before成本错误")
-			}
-			current, e := d.TerrainBudgetCosts(d.id, d.revision)
-			if e != nil || current != p.BudgetAfterCosts() {
-				t.Fatal("Doc D不等opaque After", e, current, p.BudgetAfterCosts())
-			}
-			if p.BudgetExportCosts().SurfaceOwnedBytes == 0 || p.Info().ExportBytes == 0 {
-				t.Fatal("首M真实导出报价缺失")
+			if p == nil || len(p.SchedulePatch().Executions) != 0 || len(p.SchedulePatch().Rebuilt) != tc.count || p.Info().AuthorChanged || d.State().CanUndo {
+				t.Fatal("冷维护改变作者或未重建完整范围")
 			}
 			initial := d.terrainRuntime.surface
 			initialInfo := initial.Info()
@@ -372,11 +226,8 @@ func r11DocScheduleScale(t *testing.T) {
 			for i := 0; i < 3; i++ {
 				m := r11Maintain(t, d)
 				q := m.Terrain
-				if q == nil || q.Info().AfterOrder != uint64(i+2) || q.Info().AfterSchedule.Tick != uint32(i+2) || q.Info().Revision != 1 || q.Info().RetainedBytes > 4<<20 || len(q.SchedulePatch().Actions) != 0 {
-					t.Fatal("clean被固定预算拒绝/重造/改rev", q.Info())
-				}
-				if q.BudgetExportCosts().SurfaceOwnedBytes != 0 || q.BudgetExportCosts().BlightOwnedBytes != 0 {
-					t.Fatal("clean按完整After虚报导出")
+				if q == nil || q.Info().AfterOrder != uint64(i+2) || q.Info().AfterSchedule.Tick != uint32(i+2) || q.Info().Revision != 1 || len(q.SchedulePatch().Actions) != 0 {
+					t.Fatal("空维护改变作者版本、顺序或重建正文", q.Info())
 				}
 			}
 			if cold.Info() != old || initial.Info() != initialInfo || initialBP.Info().SurfaceKey != initialInfo.Key {
@@ -388,37 +239,13 @@ func r11DocScheduleScale(t *testing.T) {
 			}
 			resume := r11Maintain(t, d).Terrain
 			sp := resume.SchedulePatch()
-			work := resume.BudgetRenderWork()
-			if len(sp.CacheCreated) == 0 || len(sp.Rebuilt) != 0 || len(sp.Surface.Touched) != 0 || work.GroundChunks == 0 || work.SurfaceExportBytes == 0 || work.BlightExportBytes == 0 || work.WaterChunks == 0 {
-				t.Fatal("仅CacheCreated重入的真实报价遗漏", work)
+			if len(sp.CacheCreated) == 0 || len(sp.Rebuilt) != 0 || len(sp.Surface.Touched) != 0 {
+				t.Fatal("仅缓存重入未恢复缓存或重建了正文")
 			}
-			roots := []TerrainBudgetRoot{{Surface: initial, Blight: initialBP}, {Surface: initial, Blight: initialBP}, {Surface: d.terrainRuntime.surface, Blight: d.terrainRuntime.blight}}
-			u, e := TerrainRootsOwnedBytes(roots)
-			if e != nil || u > initial.Cost().OwnedBytes+initialBP.Cost().OwnedBytes+d.terrainRuntime.surface.Cost().OwnedBytes+d.terrainRuntime.blight.Cost().OwnedBytes {
-				t.Fatal("shared页被按引用数重复收费", e, u)
+			if initial.Info() != initialInfo || initialBP.Info().SurfaceKey != initialInfo.Key {
+				t.Fatal("缓存重入改写旧根")
 			}
-			if tc.edge == 33 {
-				other := r11ScaleDocument(t, 17)
-				mixed := append(roots, TerrainBudgetRoot{Surface: other.terrainRuntime.surface, Blight: other.terrainRuntime.blight})
-				if _, e = TerrainRootsOwnedBytes(mixed); e == nil {
-					t.Fatal("根并集接受混Doc/布局/冷源")
-				}
-				called := false
-				if _, e = TerrainRootsOwnedBytesWithWorkspace(mixed, func(uint64) error { called = true; return nil }); e == nil || called {
-					t.Fatal("已付根并集在来源拒绝前报价", e, called)
-				}
-			}
-			state := d.State()
-			surface := d.terrainRuntime.surface
-			limits := d.terrainRuntime.limits
-			d.terrainRuntime.limits.MaxTraceBytes = 1024
-			if _, e := d.PlanMaintenance(command(d, "小候选拒绝"), cliff.ScheduleInput{}); e == nil || d.State() != state || d.terrainRuntime.surface != surface {
-				t.Fatal("预算拒绝发布部分Doc")
-			}
-			d.terrainRuntime.limits = limits
-			if _, e = d.TerrainBudgetCosts(d.id, d.revision+1); e == nil {
-				t.Fatal("D getter允许错CAS")
-			}
+
 		})
 	}
 }

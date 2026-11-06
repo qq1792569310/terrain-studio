@@ -252,7 +252,7 @@ func (d *Document) palettePathing(p *pathingPlan, points []TerrainPointChange, p
 		return p, nil
 	}
 	if p == nil {
-		p = newPathingPlan(d.pathing, 0)
+		p = newPathingPlan(d.pathing)
 	}
 	p.palette, p.touched = palette, true
 	view := pointPlan{d: d, native: d.pendingNative, values: make(map[int][7]byte, len(points))}

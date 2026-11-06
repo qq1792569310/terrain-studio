@@ -53,7 +53,7 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		return nil, nil, ErrInvalidEdit
 	}
 	outer := &TerrainPlan{nativeBefore: originalNative, nativeAfter: a.stages[len(a.stages)-1].native, cliffPalette: a.cliffDelta, catalogBefore: originalRuntime.catalog, changes: toCliffChanges(a.points, int(d.terrain.Width)), ensures: append([]TerrainWaterEnsure(nil), a.ensures...)}
-	combinedPath := newPathingPlan(originalPath, 0)
+	combinedPath := newPathingPlan(originalPath)
 	for i, stage := range a.stages {
 		if t := d.specialPending; t != nil {
 			t.planAfter = stage.special

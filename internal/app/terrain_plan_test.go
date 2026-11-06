@@ -163,7 +163,7 @@ func r10AppFixtureSizedNative(t *testing.T, maintenance bool, width int, nativeR
 	if e != nil {
 		t.Fatal(e)
 	}
-	catalog, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{GroundIDs: step.Selection.RequiredGroundIDs(), SourceKey: cliff.Key{14}, OwnedBytes: p.Cliffs.CatalogBytes})
+	catalog, e := cliff.CompileTopologyCatalog(step.Selection, cliff.TopologyCatalogResources{GroundIDs: step.Selection.RequiredGroundIDs(), SourceKey: cliff.Key{14}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -373,52 +373,6 @@ func TestR10ControllerTopologyRuntimeNoopJobsNeedFreshFrames(t *testing.T) {
 }
 
 func TestR10ControllerTopologyBackpressureBeforeRandomAndCandidate(t *testing.T) {
-	t.Run("完整prefix字节背压及最后使用释放唤醒", func(t *testing.T) {
-		p, d := r11Fixture(t)
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-		order := p.Cliffs.State.ScheduleInfo().Order
-		owner := &Controller{ctx: ctx, doc: d, prepared: p, generation: 1, jobs: map[string]Job{}, renderWake: make(chan struct{}), terrainQueuedOrder: order, terrainAcceptedOrder: order}
-		owner.mu.Lock()
-		err := owner.refreshTerrainDocumentLocked()
-		base, budgetErr := owner.terrainInstanceBytesLocked(0, 0)
-		owner.mu.Unlock()
-		if err != nil || budgetErr != nil || base >= cliff.InstanceBudgetBytes-(1<<20) || owner.terrainBudget.documentOwned == 0 {
-			t.Fatal("真实D/基底没有纳账", err, budgetErr, base)
-		}
-		credit, err := owner.acquireTerrainWorkspace(cliff.InstanceBudgetBytes - base - (1 << 20))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer credit.release()
-		before := d.State()
-		result := make(chan error, 1)
-		go func() { result <- owner.reserveRenderSlot(ctx, "doc", 1) }()
-		select {
-		case err := <-result:
-			t.Fatal("仍活workspace被当已释放", err)
-		case <-time.After(20 * time.Millisecond):
-		}
-		if d.State() != before || owner.renderReserved != 0 || owner.terrainQueuedOrder != order {
-			t.Fatal("字节等待前已提交作者/Order")
-		}
-		credit.release()
-		select {
-		case err := <-result:
-			if err != nil {
-				t.Fatal(err)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("真实最后使用结束未唤醒字节等待")
-		}
-		owner.releaseRenderReservation()
-		if d.State() != before || owner.renderReserved != 0 {
-			t.Fatal("预留/释放偷偷改作者或重复退款")
-		}
-		if _, err := owner.acquireTerrainWorkspace(^uint64(0)); !errors.Is(err, editdoc.ErrHistoryBudget) {
-			t.Fatal("溢出工作区未在分配前拒绝", err)
-		}
-	})
 	p, doc := r10AppFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

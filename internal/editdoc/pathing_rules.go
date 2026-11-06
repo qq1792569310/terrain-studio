@@ -258,7 +258,7 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 	for i := 0; i < count; i += pathingPageCells {
 		s.pages = append(s.pages, make([]pathingCell, min(pathingPageCells, count-i)))
 	}
-	p := newPathingPlan(s, count)
+	p := newPathingPlan(s)
 	p.cold = true
 	view := pointPlan{d: d}
 	if err := p.rebuildAllTerrainCold(&view); err != nil {

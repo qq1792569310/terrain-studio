@@ -321,7 +321,7 @@ func TestResidentHeightRangeAndDirtyHalo(t *testing.T) {
 }
 
 func TestResidentBudgetsAndCreationOverflow(t *testing.T) {
-	d := fixtureDocument(t, 4, 4, 1, OpenOptions{HistoryBytes: 128})
+	d := fixtureDocument(t, 4, 4, 1, OpenOptions{})
 	d.nextCreation = math.MaxInt32
 	first := applyOK(t, d, "last-id", Edit{Add: []PlacementSpec{simplePlacement(0, 0)}})
 	if d.slots[first.Added[0].Handle.Slot].entry.UniqueID != math.MaxInt32 {

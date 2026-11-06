@@ -22,13 +22,12 @@ var (
 	ErrStrokeSequence   = errors.New("editdoc: 连续手势身份或序号冲突")
 )
 
-// OpenOptions 中的零预算采用默认值，负数无效。工作目录由宿主提供，
+// OpenOptions的ReadCacheBytes为零时采用默认缓存大小，负数无效。工作目录由宿主提供，
 // 必须是本项目 tmp 内的私有绝对路径；保护路径包括当前游戏归档。
 type OpenOptions struct {
 	DocumentID      string
 	WorkDir         string
 	ProtectedPaths  []string
-	HistoryBytes    int64
 	ReadCacheBytes  int64
 	Logf            func(string, ...any)
 	BrushRules      *BrushRules
