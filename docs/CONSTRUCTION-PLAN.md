@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第五批：普通节点输入不变时复用矩阵、PRE2发射器身份目录复用；第四批四段实现已实图验证，保原来源。 |
-| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d36c1c5／perf-state-r3。后续构建继续用独立槽。 |
-| 阶段 | 继续综合优化；最近正常实图8.842 FPS、冷开11.949s、保存1.856s、稳态Private1528MiB，综合优秀目标未完成。 |
-| 基线提交 | 正常对照d36c1c5／第四批产品8256ce0；第五批产品fbc9895（含fed4988）已合入，待正式实图。 |
+| 轮次 | 综合性能第五批已验：普通节点输入不变时复用矩阵、PRE2发射器身份目录复用；前四批保原来源。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式c7b51e4／perf-node-index-r4。后续构建继续用独立槽。 |
+| 阶段 | 继续综合优化；最近正常实图9.596 FPS、冷开11.986s、保存1.873s、稳态Private1528MiB。小笔画较第四批0.419→0.517s，综合优秀目标未完成。 |
+| 基线提交 | 第五批产品fbc9895（含fed4988），正式构建及后续诊断c7b51e4；正常与采样结果分列，维护HEAD不替换真实来源。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | 节点：mdx/node_pose.go、必要私有节点采样helper和直接测试；PRE2：mdx/pre2_runtime.go／pre2_sample.go／pre2_publication.go／pre2_snapshot.go、必要私有目录helper及布局直接测试。无app/render接口变化，不改RIBB状态。 |
-| 下一步 | 两路已合入，根源审和组合CPU通过，构建perf-node-index-r4后做同一正式实图对照。两WT已清、分支保留；受删除策略拒绝的空占位目录单独保留。 |
+| 本批白名单 | 第五批产品白名单已收口；当前只维护本轮结果／后续选题，下一批产品范围须先落盘审定。 |
+| 下一步 | 优先审定普通state/readout沿已冻结身份索引改用连续值列，消除逐实例map值分配；另处理模型帧摘要反复构造同一域短数组。粒子池复制仍待后续存储设计，不改逻辑原子性或停屏外模拟。两WT已清。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
-| 待证假设 | 32帧约52%动态实例的矩阵BodyKey重复，节点加权38.2%；当前段严格零／单键且无相机依赖仅覆盖16.0%需要节点。实际采样输入复用可能覆盖更多，需下批实现与实图测量，不能据此承诺FPS。 |
-| 最近验证 | 第五批节点12父、PRE2目录14父分源通过，根fbc9895组合六父通过（combined5-r0.jsonl），尚未跑本批正式实图。最近正常仍是d36c1c5的8.842 FPS及完整编辑/保存冷开；非最终全仓，未测独立GPU时间。 |
+| 待证假设 | 新窗口仍累计分配约77.8MiB／呈现帧；普通state/readout map及短域数组有大量细分分配，连续列／常量正文可继续削减。收益需实施后组合实测，不凭分配数字承诺FPS；小笔画与峰值波动保持记录。 |
+| 最近验证 | 第五批节点12父、PRE2目录14父分源及根fbc9895六父通过；c7b51e4正常实图三类编辑／历史／恢复、三成员审计、冷开全点和镜头返回通过。独立20秒采样187帧、26自然GC／0强制GC；非最终全仓、未测独立GPU时间。 |
 
 ## 综合性能第五批实施合同（2026-11-07）
 
@@ -34,7 +34,9 @@
 - 紧凑列的物理顺序不进入逻辑协议：held／active／retired、模型的EmitterID目录及出生随机顺序保持；完整和render快照照真实EmitterID排序，不误用列下标作ID。原始ID查询不存在仍为nil，各现有调用者错误语义保持。状态正文与粒子/槽两层COW沿第四批，不原地覆盖旧根或冻结视图。
 - 直接私有布局测试机械适配，但粒子、顺序、随机和摘要expected不改。新增目录共享／插入／中间删除换槽、兄弟/重克隆/源根分支测试；复用最小COW、退休、full/render选择和混合publication父集。索引只作现有查询的数据布局，不新增通用缓存框架或预算。
 
-第五批实现检查点：节点c66e72d→fed4988，PRE2目录3537740→fbc9895。节点单次12父（含子78项）通过，pre2单次14父／11子通过，日志node-input-direct-r0.jsonl、pre2-index-direct-r0.jsonl；额外7个非pre2私有测试只机械替换ID查询，expected保持。根在fbc9895运行app三父、render一父、mdx两项R49相机／消费者父通过，记录combined5-r0.jsonl；均实际遥测off，未跑race或全包。两WT及第三方junction已清，分支保留。PRE2新WT空子模块占位删除被自动审批拒绝（仅返回blocked by policy），占位完整保留在tmp/perf-20261107/preserved-pre2-index-placeholder，不随WT删除；主仓第三方未改。正式构建和真实性能／保存冷开尚待验证。
+第五批检查点：节点c66e72d→fed4988，PRE2目录3537740→fbc9895。节点单次12父（含子78项）通过，pre2单次14父／11子通过，日志node-input-direct-r0.jsonl、pre2-index-direct-r0.jsonl；额外7个非pre2私有测试只机械替换ID查询，expected保持。根在fbc9895运行app三父、render一父、mdx两项R49相机／消费者父通过，记录combined5-r0.jsonl；均实际遥测off，未跑race或全包。正式c7b51e4正常实图通过，数值与局限见[XFSJ成本报告](XFSJ-RENDER-EDIT-COST.md)顶部。两WT及第三方junction已清，分支保留。PRE2新WT空子模块占位删除被自动审批拒绝（仅返回blocked by policy），占位完整保留在tmp/perf-20261107/preserved-pre2-index-placeholder，不随WT删除；主仓第三方未改。
+
+第五批后剖析`tmp/perf-20261107/profile/xfsj-profile-r5`：正常流程之后单独运行20.13秒／187呈现帧，含采样FPS9.290不替代正常9.596；CPU采样29.87秒，跨线程包含关系不相加。MemStats累计分配15252932624字节、26自然GC／0强制GC，约77.8MiB／帧，前r3约90.7MiB。alloc_space采样：detachPool4.08GiB、NodePose.prepare2.08GiB（矩阵1.45）、普通节点候选map0.99GiB、参数头分离0.94GiB、WarmClone0.92GiB、node Reframe0.74GiB、普通scalar readout map0.74GiB。alloc_objects中普通节点候选约300万、标量查询约325万、doodadVisibility约324万；源码分别仍每实例向大值map写入，以及`[]byte("doodad-declared-visibility/1\x00")`重复转换。现稳定身份索引与独立结果列已具备下一步连续state/readout的基础；须闭合cold／作者变更／恢复／查询，而非仅改热循环。根已读当前scalarChanges、playback.scalarPublished与modelFrameDigest调用链，尚未审定下一批代码范围。原件profile-{cum,alloc,objects,map,node-alloc,details}-r5.txt保留，不重测相同选题。
 
 ## 综合性能第四批实施合同（2026-11-07）
 
