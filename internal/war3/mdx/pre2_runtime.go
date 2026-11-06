@@ -526,13 +526,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		}
 	}
 	if e.flags&0x20 != 0 && e.flags&0x180 == 0 {
-		var value float32
-		if p2finite(e.parameters.rate) {
-			value = p2store(p2mul(p2f(s.options.Density), p2f(e.parameters.rate)))
-		} else {
-			// big.Float不表示NaN；这里承接同一次乘法的IEEE结果，仍只在原fstp处落f32。
-			value = float32(float64(s.options.Density) * float64(e.parameters.rate))
-		}
+		value := float32(float64(s.options.Density) * float64(e.parameters.rate))
 		n := p2ftouiLow32(value)
 		if _, err := s.spawnCount(e, n, 0); err != nil {
 			return err
@@ -541,13 +535,9 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 	}
 	if e.flags&3 == 3 && e.flags&0x180 == 0 {
 		rateDT := float32(e.parameters.rate * dt)
-		if p2finite(rateDT) && p2finite(e.accumulator) {
-			value := p2add(p2mul(p2f(s.options.Density), p2f(rateDT)), p2f(e.accumulator))
-			e.accumulator = p2store(value)
-		} else {
-			// 非有限值沿原乘加继续，不把累计NaN归零或传给big.Float。
-			e.accumulator = float32(float64(s.options.Density)*float64(rateDT) + float64(e.accumulator))
-		}
+		// 密度乘加用binary64中间值，累计仍在原位置落f32，并保留非有限值传播。
+		value := float64(float64(s.options.Density) * float64(rateDT))
+		e.accumulator = float32(value + float64(e.accumulator))
 		n := p2ftouiLow32(e.accumulator)
 		spawned, err := s.spawnCount(e, n, dt)
 		if err != nil {

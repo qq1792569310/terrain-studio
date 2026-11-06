@@ -3,7 +3,6 @@ package mdx
 import (
 	"encoding/binary"
 	"math"
-	"math/big"
 	"math/bits"
 )
 
@@ -48,14 +47,14 @@ func (r *pre2Random) next() uint32 {
 	return r.value
 }
 
-// u∈[1,2)为f32；u-1、2-u、u-2按Sterbenz在f64中无舍入，与原64位逐条减法同值同号（u=1时同为+0），只新建一个big.Float。
-func p2unsigned(word uint32) *big.Float {
-	return p2num().SetFloat64(float64(math.Float32frombits(word&0x7fffff|0x3f800000)) - 1)
+// u∈[1,2)为f32；u-1、2-u、u-2在f64中均可精确表示，保原随机词映射。
+func p2unsigned(word uint32) float64 {
+	return float64(math.Float32frombits(word&0x7fffff|0x3f800000)) - 1
 }
-func p2signed(word uint32) *big.Float {
+func p2signed(word uint32) float64 {
 	u := float64(math.Float32frombits(word&0x7fffff | 0x3f800000))
 	if int32(word) < 0 {
-		return p2num().SetFloat64(2 - u)
+		return 2 - u
 	}
-	return p2num().SetFloat64(u - 2)
+	return u - 2
 }

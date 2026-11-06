@@ -186,16 +186,16 @@ func p2spawnPosition(m ClassicMatrix48, p [3]float32) (out [3]float32) {
 }
 
 func (e *pre2Emitter) spawn(seconds float32) (PRE2Particle, error) {
-	p := PRE2Particle{Age: p2store(p2mul(p2unsigned(e.random.next()), p2f(seconds)))}
-	y := p2store(p2signed(e.random.next()))
-	x := p2store(p2signed(e.random.next()))
+	p := PRE2Particle{Age: float32(p2unsigned(e.random.next()) * float64(seconds))}
+	y := float32(p2signed(e.random.next()))
+	x := float32(p2signed(e.random.next()))
 	p.Position = [3]float32{float32(float32(e.parameters.width*x) * float32(.5)), float32(float32(e.parameters.length*y) * float32(.5)), 0}
 	if e.flags&0x200 == 0 {
 		p.Position = p2spawnPosition(e.world, p.Position)
 	}
-	latitude := float32(p2store(p2signed(e.random.next())) * e.parameters.latitude)
-	longitude := float32(p2store(p2signed(e.random.next())) * e.parameters.longitude)
-	speed := float32(p2store(p2signed(e.random.next())) * e.parameters.variation)
+	latitude := float32(float32(p2signed(e.random.next())) * e.parameters.latitude)
+	longitude := float32(float32(p2signed(e.random.next())) * e.parameters.longitude)
+	speed := float32(float32(p2signed(e.random.next())) * e.parameters.variation)
 	speed = float32(speed + float32(1))
 	speed = float32(speed * e.parameters.speed)
 	// 速度caller沿原四次libm调用顺序；项目数学原语返回先存f32，不冒原CRT逐位返回。

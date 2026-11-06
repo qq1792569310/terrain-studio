@@ -43,8 +43,8 @@ func PRE2PublishDelta(currentMS, previousMS int32, first, paused bool) float32 {
 		return 0
 	}
 	delta := int32(uint32(currentMS) - uint32(previousMS))
-	stored := p2store(p2mul(p2i(int64(delta)), p2f(1)))
-	return p2store(p2mul(p2f(stored), p2f(math.Float32frombits(0x3a83126f))))
+	stored := float32(delta)
+	return float32(stored * math.Float32frombits(0x3a83126f))
 }
 
 // 原_CIpow返回扩展值后立即取倒数，直到原4B2508才存f32。
