@@ -558,7 +558,6 @@ func (d *Document) planTerrain(meta Meta, points []TerrainPointChange, authorCha
 		if work != nil {
 			w = *work
 		}
-		w.Global = d.terrainGlobal
 		if len(w.GroundIDs) == 0 {
 			w.GroundIDs = r.surface.GroundIDs()
 		}

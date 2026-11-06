@@ -95,6 +95,8 @@ type ScheduleExecution struct {
 	Kind    ScheduleActionKind
 	Chunk   ChunkID
 	Surface *State
+	// Deferrable：仅物理0100寻路块；消费者可回Deferred留待下一笔维护（resident重建块须在build前完成）。
+	Deferrable bool
 }
 
 type SchedulePatch struct {
@@ -246,6 +248,8 @@ func PrepareScheduleMarkerConsumed(before *State, in ScheduleInput, snapshot Gro
 type SchedulePathingResult struct {
 	VisitedCells     uint32
 	Selector1Changed bool
+	// Deferred：本笔维护信用不足，块未执行、0100保留，本笔不再取后续物理寻路块。
+	Deferred bool
 }
 type SchedulePathingConsumer func(ScheduleExecution) (SchedulePathingResult, error)
 
@@ -1226,7 +1230,8 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	for _, id := range root.resident {
 		create(id)
 	}
-	pathing := func(id ChunkID) error {
+	pathingDeferred := false
+	pathing := func(id ChunkID, deferrable bool) error {
 		if pathingConsumer == nil {
 			return fault(IdentityMismatch, "schedule-pathing-consumer", "寻路维护缺少真实同步消费者")
 		}
@@ -1234,6 +1239,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if e != nil {
 			return e
 		}
+		step.Deferrable = deferrable
 		// BP仍可持有上一几何Stage；短借寻路Stage必须另计，不能顶掉pinned。
 		borrowed = step.Surface
 		if e = checkPeak(2*schedulePatchBytes(out) + 256); e != nil {
@@ -1247,7 +1253,11 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		if e != nil {
 			return e
 		}
-		if feedback.VisitedCells > 256 || feedback.VisitedCells == 0 && feedback.Selector1Changed {
+		if feedback.Deferred && deferrable {
+			pathingDeferred = true
+			return nil
+		}
+		if feedback.Deferred || feedback.VisitedCells > 256 || feedback.VisitedCells == 0 && feedback.Selector1Changed {
 			return fault(IdentityMismatch, "schedule-pathing-feedback", "寻路反馈超出单块实际访问域")
 		}
 		v := get(id)
@@ -1261,9 +1271,13 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 		return nil
 	}
 	if in.Policy.EditorPathingEnabled {
+		// 大范围改动（整湖床抬升）分多笔维护：信用不足时余块保留0100，ScheduleIdle为假继续下一笔。
 		for _, id := range n.layout.ColdChunkOrder() {
+			if pathingDeferred {
+				break
+			}
 			if get(id).Dirty&0x0100 != 0 {
-				if e := pathing(id); e != nil {
+				if e := pathing(id, true); e != nil {
 					return SchedulePatch{}, e
 				}
 			}
@@ -1279,7 +1293,7 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 				return SchedulePatch{}, e
 			}
 			if in.Policy.EditorPathingEnabled {
-				if e := pathing(id); e != nil {
+				if e := pathing(id, false); e != nil {
 					return SchedulePatch{}, e
 				}
 			}
@@ -1602,22 +1616,22 @@ func scheduleStagePlanningBytes(s *State, id ChunkID) uint64 {
 	return 8192 + uint64(16+len(s.catalog.specialPlans[id]))*uint64(unsafe.Sizeof(slotPlan{}))*4
 }
 
-// GlobalChangeUpperBytes：terrain.global（含其Undo/Redo）递延作者期每改点上界。递延不写点值、法线与槽热复制，
-// 只留原byte页项、incident候选格、变化格、资格表与依赖闭包临时表；刷刷刷257²整图实测作者步堆增量约220–270B/点
-// （GOGC=10）。笔刷与普通Edit仍按8KiB。
-const GlobalChangeUpperBytes uint64 = 1024
+// DeferredChangeUpperBytes：递延作者期每改点上界（调度表面的笔刷、Edit、terrain.global及其Undo/Redo同一路径）。
+// 递延不写点值、法线与槽热复制，只留原byte页项、incident候选格、变化格、资格表与依赖闭包临时表；
+// 刷刷刷257²整图实测作者步堆增量约220–270B/点（GOGC=10）。
+const DeferredChangeUpperBytes uint64 = 1024
 
 // 沿现COW页和实例源报价新增体；不以完整After或净Owned差充当新增量。
 func topologyWorkspaceUpper(s *State, in TopologyInput) (uint64, error) {
 	upper := uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(TopologyPlan{})) + 8192
 	for _, c := range in.Changes {
-		// 递延作者只记原byte与incident候选格：整表纯下标重映射按PaletteChangeUpperBytes，terrain.global（含其Undo/Redo）
-		// 按GlobalChangeUpperBytes，其余高度/层/坡/水位改动按8KiB。
+		// 递延作者只记原byte与incident候选格：整表纯下标重映射按PaletteChangeUpperBytes，其余递延改动按
+		// DeferredChangeUpperBytes；非递延的高度/层/坡/水位改动按8KiB。
 		switch {
 		case in.Work.Deferred && (in.Work.PaletteRewrite || in.Work.CliffPalette) && PaletteOnlyChange(c):
 			upper += PaletteChangeUpperBytes
-		case in.Work.Deferred && in.Work.Global:
-			upper += GlobalChangeUpperBytes
+		case in.Work.Deferred:
+			upper += DeferredChangeUpperBytes
 		default:
 			upper += 8192
 		}
