@@ -6,7 +6,8 @@
 //	条目固定块 42 字节：typeID(4) variation(4) x/y/z(12) angle(4, 弧度)
 //	                     scaleX/Y/Z(12) flags(1) life(1) itemTable(4)
 //	变长部分：掉落组数 + 各组物品 + 末尾 4 字节创建编号（允许历史重复）
-//	ROC 7/9 不含 itemTable 与掉落组，每条为 38 字节公共字段 + 4 字节创建编号。
+//	主版本 7 按 ROC 条目布局：不含 itemTable 与掉落组，每条为 38 字节公共字段 + 4 字节创建编号。
+//	子版本接受 9 与 11（DotA 系地图实测 7/11 即 ROC 条目布局），写回沿原版本与原子版本。
 package doo
 
 import (
@@ -86,7 +87,7 @@ func Parse(data []byte) (*File, error) {
 		SubVersion: int32(binary.LittleEndian.Uint32(data[8:])),
 	}
 	if !supportedVersion(f.Version, f.SubVersion) {
-		return nil, fmt.Errorf("doo: 不支持版本 %d/%d，仅支持经典 ROC 7/9 与 TFT 8/11 无 skin 布局", f.Version, f.SubVersion)
+		return nil, fmt.Errorf("doo: 不支持版本 %d/%d，仅支持经典 ROC 7/9、7/11 与 TFT 8/11 无 skin 布局", f.Version, f.SubVersion)
 	}
 	roc := f.Version == 7
 	minimum := 50
@@ -113,8 +114,9 @@ func Parse(data []byte) (*File, error) {
 	return f, nil
 }
 
+// 主版本 7 一律按 ROC 条目布局，子版本只决定写回的头字段。
 func supportedVersion(version, subVersion int32) bool {
-	return version == 7 && subVersion == 9 || version == DefaultVersion && subVersion == DefaultSubVersion
+	return version == 7 && (subVersion == 9 || subVersion == 11) || version == DefaultVersion && subVersion == DefaultSubVersion
 }
 
 // parseEntry 解析一条记录，返回下一条的偏移。

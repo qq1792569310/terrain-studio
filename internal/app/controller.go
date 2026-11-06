@@ -459,7 +459,8 @@ func (c *Controller) worker() {
 			}
 			originalCommand := item.command
 			var postCommitErr error
-			for attempt := 0; attempt < 3; attempt++ {
+			admissionStart := time.Now()
+			for attempt := 0; ; attempt++ {
 				item.command = originalCommand
 				err = cloneBrushCommand(&item.command)
 				if err != nil {
@@ -580,7 +581,7 @@ func (c *Controller) worker() {
 					break
 				}
 				err = historyAttemptError(err, cleanupErr)
-				if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && attempt < 2 {
+				if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && time.Since(admissionStart) < historyAdmissionWait {
 					if err = waitHistoryRetry(item.ctx, attempt); err != nil {
 						break
 					}

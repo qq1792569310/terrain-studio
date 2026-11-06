@@ -78,7 +78,7 @@ A 已按其已读源补清：局部 preflightDocWorkspace 为 MaxTraceBytes/4-ba
 
 每 attempt 无论成功、Busy、其它错误或调用前取消，都有 finally。Doc 已返回解锁、临时 history loan 已结束后，调用唯一 actual snapshot；随后同 c.mu 窗口只刷新 `terrainBudget.documentOwned` 和私有 H/lease/epoch 观测，原子撤／移交本 H credit，最后解除 H owner lease／唤醒。保 `.documentNative/.documentCatalog`、accepted roots、CP、其它 work/tail/render Peak，绝不绕旧 refresh 的 renderReserved gate 去全刷根。正常成功 finally 不再做预算／资格否决，不能 commit 后改报普通 failed；A checked cache/生命周期保证其真实读取与精确后态。
 
-每 job 最多 3 总 attempt，仅 ErrHistoryAdmissionBusy 可内部重试；必须实际 finally 成功后才 ctx-aware 1ms/4ms 退避。其它错误不重试，清理错误不得因 errors.Is 同时含 Busy 偷渡重试。ID/CAS/StrokeID/Sequence、job/order、原公共请求保持。原 render-writing 五类在整个 job 至多一份原槽，Begin/End 保持 0，retry 不重占。中间不 failed／author_committed／queue，成功只发布一次。耗尽/取消沿现 fail，保已发布 Stamp 和活动 stroke，不隐式 End/Cancel。
+仅 ErrHistoryAdmissionBusy 可内部重试，从首次尝试起按时限重试到 historyAdmissionWait（5s，合入 admission-wait），超时返回原错误；必须实际 finally 成功后才 ctx-aware 1ms/4ms 退避。其它错误不重试，清理错误不得因 errors.Is 同时含 Busy 偷渡重试。ID/CAS/StrokeID/Sequence、job/order、原公共请求保持。原 render-writing 五类在整个 job 至多一份原槽，Begin/End 保持 0，retry 不重占。中间不 failed／author_committed／queue，成功只发布一次。耗尽/取消沿现 fail，保已发布 Stamp 和活动 stroke，不隐式 End/Cancel。
 
 Begin 每 attempt 从原深克隆公共请求重备 CliffPrefix/Grant，失败私有指针清净后才退其独立 prefix 信用；成功先 H/D finally 接棒，再退其它临时信用。旧 End fail 仅改 Job/日志，不触 stroke，直接复用。memo 重放允许未见 quote/Final 的零 H 结算，不改变原 Doc memo/CAS 优先级。
 

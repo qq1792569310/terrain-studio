@@ -176,7 +176,7 @@ native.log：“效果发布 publishEffects 阶段：效果新发布工作量：
 
 产品：
 - `internal/render/terrain.go`：`newTerrainWithNative`去掉重复TileID拒图，加中文说明。
-- `internal/sceneimport/cliff_textures.go`：`cliffBuilder.ground`去掉“高能被4整除”。列数仍按宽高比定为4或8。
+- `internal/sceneimport/cliff_textures.go`：`cliffBuilder.ground`去掉“高能被4整除”。列数只按宽高比定：宽大于高为8列，否则4列，不要求宽×4能被高整除（合入10f2f2f，池塘之旅3代0.37的235×256地表）。
 
 测试：
 - 新增`internal/render/terrain_ground_dup_r86e_test.go`：
@@ -185,7 +185,7 @@ native.log：“效果发布 publishEffects 阶段：效果新发布工作量：
   - 检查实际地表块按下标0、1、2各画一层，下标2取Xdrt。
 - 新增`internal/sceneimport/ground_atlas_r86e_test.go`：
   - 256×256、512×256、510×255、2×2按宽高比得4或8列。
-  - 4×3、96×64仍拒绝。
+  - 4×3、96×64得8列，235×256得4列。
 
 ## 8. 验证范围
 
