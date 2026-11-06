@@ -147,7 +147,7 @@ func R12TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 	if !withSpecial {
 		records, footprints = nil, nil
 	}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -172,7 +172,7 @@ func R12TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	var cliffIDs []cliff.FourCC
 	for _, s := range ids {
 		if len(s) != 4 {
@@ -259,7 +259,7 @@ func R12TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 			return [7]byte{}, errors.New("点越界")
 		}
 		return points[i], nil
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -349,12 +349,12 @@ func R12TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1)), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1))}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
-	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}, Materials: u, ScheduleEnabled: true})
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxWorkSteps: 1 << 24}, Materials: u, ScheduleEnabled: true})
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"unsafe"
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/rendering"
@@ -63,66 +62,23 @@ type R15TestInput struct {
 }
 
 type r15CatalogProvider struct {
-	u                                            cliff.Key
-	ground                                       *water.GroundDefinition
-	sources                                      map[string]*mdx.TerrainSourceDefinition
-	poolPaths, maxBindings, maxPathBytes, points uint64
+	u       cliff.Key
+	ground  *water.GroundDefinition
+	sources map[string]*mdx.TerrainSourceDefinition
 }
 
 func (p *r15CatalogProvider) ResourceUniverseKey() cliff.Key { return p.u }
 func (p *r15CatalogProvider) QuoteSpecialCatalog(in editdoc.SpecialCatalogQuoteInput) (editdoc.SpecialCatalogQuote, error) {
-	if in.Before == nil || in.Before.Info().UniverseKey != p.u || len(in.CliffIDs) == 0 || p.poolPaths == 0 || p.maxBindings == 0 || p.maxPathBytes == 0 || p.points == 0 {
-		return editdoc.SpecialCatalogQuote{}, errors.New("固定special目录/实际预冷计数不完整")
+	if in.Before == nil || in.Before.Info().UniverseKey != p.u || len(in.CliffIDs) == 0 || len(p.sources) == 0 {
+		return editdoc.SpecialCatalogQuote{}, errors.New("固定特殊目录来源不完整")
 	}
-	// 此受控池的Wall/Ramp行共用相同单变体规则。按全部可达低4位域放大真实旧目录，
-	// 覆盖Before到真实prefix中间目录；完整Cliff头字节另外计，不把新目录误当净增。
-	domains := uint64(min(15, len(in.CliffIDs)))
-	runtime := uint64(in.MaxRuntimeCount)
-	var oldMeta, oldModels, poolModels, newBindings terrainByteBudget
-	oldMeta.add(in.Before.MetadataBytes(), domains)
-	oldModels.add(in.Before.Info().ModelCount, domains)
-	poolModels.add(p.poolPaths, domains)
-	if oldMeta.err != nil || oldModels.err != nil || poolModels.err != nil {
-		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
-	}
-	newModels := min(runtime, poolModels.bytes)
-	newBindings.add(newModels, p.maxBindings)
-	if newBindings.err != nil {
-		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
-	}
-	var retained, workspace terrainByteBudget
-	// 四倍旧小目录含克隆map/请求及路径容量，也盖住A的旧texture/modelIDs名义前闸；
-	// 512/model与2048/runtime另覆盖该前闸、slot分组/规则及append容量，模型/纹理正文只借固定池。
-	retained.add(oldMeta.bytes, 4)
-	retained.add(oldModels.bytes, 512)
-	retained.add(runtime, 512)
-	retained.add(newModels, 2*(uint64(unsafe.Sizeof(cliff.ModelResource{}))+uint64(unsafe.Sizeof(cliff.ModelRequest{}))+2*p.maxPathBytes+192))
-	retained.add(newBindings.bytes, 2*(uint64(unsafe.Sizeof(cliff.TextureBinding{}))+96))
-	retained.add(runtime, 2048)
-	retained.add(uint64(len(in.CliffIDs)), 16)
-	retained.add(1, uint64(unsafe.Sizeof(cliff.TopologyCatalog{}))+uint64(unsafe.Sizeof(cliff.TopologyCatalogInput{}))+8192)
-	// 临时请求/绑定、排序key与special选择的points*128预留均按真实计数封上界。
-	workspace.add(oldMeta.bytes, 2)
-	workspace.add(oldModels.bytes, 2*(uint64(unsafe.Sizeof(cliff.ModelRequest{}))+p.maxPathBytes+128))
-	workspace.add(newModels, 2*(uint64(unsafe.Sizeof(cliff.ModelRequest{}))+p.maxPathBytes+128))
-	workspace.add(newBindings.bytes, 2*uint64(unsafe.Sizeof(cliff.TextureBinding{})))
-	workspace.add(runtime, 512)
-	workspace.add(p.points, 128)
-	workspace.add(uint64(len(in.CliffIDs)), 16)
-	workspace.add(1, 8192)
-	if retained.err != nil || workspace.err != nil || retained.bytes > in.MaxOwnedBytes || workspace.bytes > in.MaxOwnedBytes-retained.bytes {
-		return editdoc.SpecialCatalogQuote{}, editdoc.ErrHistoryBudget
-	}
-	q := editdoc.SpecialCatalogQuote{ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount, MetadataOwnedUpper: retained.bytes, WorkspacePeakUpper: workspace.bytes}
+	q := editdoc.SpecialCatalogQuote{ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount}
 	h := sha256.New()
-	h.Write([]byte("R15/B/actual-special-catalog-quote/1"))
+	h.Write([]byte("R15/B/special-catalog-identity/1"))
 	h.Write(p.u[:])
 	h.Write(q.BeforeCatalogKey[:])
 	h.Write(q.CliffPaletteKey[:])
 	h.Write(binary.LittleEndian.AppendUint32(nil, q.MaxRuntimeCount))
-	for _, n := range []uint64{q.MetadataOwnedUpper, q.WorkspacePeakUpper, p.poolPaths, p.maxBindings, p.maxPathBytes, p.points} {
-		h.Write(binary.LittleEndian.AppendUint64(nil, n))
-	}
 	copy(q.Key[:], h.Sum(nil))
 	return q, nil
 }
@@ -149,28 +105,18 @@ func (p *r15CatalogProvider) CompileSpecialCatalog(in editdoc.SpecialCatalogInpu
 	if in.Before == nil || in.Base == nil || in.After == nil || in.Native == nil || in.Quote.ResourceUniverseKey != p.u || in.After.Info().RuntimeCount > in.Quote.MaxRuntimeCount {
 		return nil, errors.New("special固定目录非同体")
 	}
-	var credit terrainByteBudget
-	credit.add(in.Quote.MetadataOwnedUpper, 1)
-	credit.add(in.Quote.WorkspacePeakUpper, 1)
-	if credit.err != nil {
-		return nil, editdoc.ErrHistoryBudget
-	}
-	expected, err := p.QuoteSpecialCatalog(editdoc.SpecialCatalogQuoteInput{Before: in.Before, CliffIDs: in.CliffIDs, MaxRuntimeCount: in.Quote.MaxRuntimeCount, MaxOwnedBytes: credit.bytes})
+	expected, err := p.QuoteSpecialCatalog(editdoc.SpecialCatalogQuoteInput{Before: in.Before, CliffIDs: in.CliffIDs, MaxRuntimeCount: in.Quote.MaxRuntimeCount})
 	if err != nil {
 		return nil, err
 	}
-	if expected != in.Quote || in.Limits.MaxOwnedBytes < in.Quote.MetadataOwnedUpper {
-		return nil, editdoc.ErrHistoryBudget
+	if expected != in.Quote {
+		return nil, editdoc.ErrInvalidEdit
 	}
 	snap := cliff.GroundSnapshot{Stamp: in.Stamp, Ground: p.ground, View: water.GroundView{Width: in.Native.Info().Width, Height: in.Native.Info().Height, Native: in.Native, Deformation: water.GroundDeformationInactive}}
 	limits := in.Limits
-	limits.MaxOwnedBytes = in.Quote.MetadataOwnedUpper
 	catalog, err := in.Base.CompileSpecialCatalog(cliff.SpecialCatalogCompileInput{After: in.After, Snapshot: snap, GroundIDs: in.GroundIDs, CliffIDs: in.CliffIDs, ResolveModel: p.resolve, Limits: limits})
 	if err != nil {
 		return nil, err
-	}
-	if catalog.MetadataBytes() > in.Quote.MetadataOwnedUpper {
-		return nil, editdoc.ErrHistoryBudget
 	}
 	return catalog, nil
 }
@@ -384,12 +330,12 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	if e != nil {
 		t.Fatal(e)
 	}
-	np, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(raw), Width: 17, Height: 17, GroundCount: 1, CenterX: in.Origin[0], CenterY: in.Origin[1], DiskPoints: in.Points, Limits: water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24}})
+	np, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: sha256.Sum256(raw), Width: 17, Height: 17, GroundCount: 1, CenterX: in.Origin[0], CenterY: in.Origin[1], DiskPoints: in.Points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	identity := special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: 17, Height: 17}
-	limits := special.Limits{MaxRecords: 256, MaxImagePixels: 4096, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}
+	limits := special.Limits{MaxValidationPoints: 1 << 20}
 	foot := special.FootprintInput{Kind: special.PathTexImage, FieldSourceKey: special.Key{15, 2}, ImageSourceKey: special.Key{15, 3}, EncodedSHA: special.Key(sha256.Sum256(in.Footprint.RGBA)), Width: in.Footprint.Width, Height: in.Footprint.Height, RGBA: in.Footprint.RGBA}
 	uinput := special.ResourceUniverseInput{Identity: identity, ResourceUniverseKey: special.Key{15, 4}, SourceKey: special.Key{15, 5}, Height: height, Limits: limits}
 	for _, typ := range []string{"ZSA0", "ZSB0", "ZSC0", "ZSD0", "ZSE0"} {
@@ -429,10 +375,10 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, Ground: height.Ground(), View: water.GroundView{Width: 17, Height: 17, Points: in.Points, Native: np, Deformation: water.GroundDeformationInactive}}
-	climits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	climits := cliff.Limits{}
 	gids := []cliff.FourCC{cliff.FourCC(in.GroundIDs[0])}
 	cids := []cliff.FourCC{cliff.FourCC(in.CliffIDs[0]), cliff.FourCC(in.CliffIDs[1])}
-	provider := &r15CatalogProvider{u: cliff.Key(uinput.ResourceUniverseKey), ground: height.Ground(), sources: map[string]*mdx.TerrainSourceDefinition{}, points: uint64(in.Width) * uint64(in.Height)}
+	provider := &r15CatalogProvider{u: cliff.Key(uinput.ResourceUniverseKey), ground: height.Ground(), sources: map[string]*mdx.TerrainSourceDefinition{}}
 	for _, m := range in.Models {
 		body, e := base64.StdEncoding.DecodeString(m.MDXBase64)
 		if e != nil || fmt.Sprintf("%x", sha256.Sum256(body)) != m.MDXSHA256 {
@@ -443,9 +389,6 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 			t.Fatal(e)
 		}
 		provider.sources[strings.ToLower(m.RequestedPath)] = source
-		provider.poolPaths++
-		provider.maxPathBytes = max(provider.maxPathBytes, uint64(len(m.RequestedPath)))
-		provider.maxBindings = max(provider.maxBindings, uint64(len(source.TextureRequirements())))
 	}
 	ordinary, e := mdx.CompileTerrainSource(r11Hex(t, r11ABBAHex), mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
@@ -536,24 +479,20 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	if e != nil {
 		t.Fatal(e)
 	}
-	// 同一受控目录的正报价、容量差一拒绝与Doc 1/4空间均保留，不能靠增大MaxTrace过门。
-	quoteInput := editdoc.SpecialCatalogQuoteInput{Before: catalog, CliffIDs: cids, MaxRuntimeCount: def.Info().RuntimeCount + 1, MaxOwnedBytes: 32 << 20}
-	quote, e := provider.QuoteSpecialCatalog(quoteInput)
-	if e != nil {
-		t.Fatal("R15实际小目录报价", e)
+	identityInput := editdoc.SpecialCatalogQuoteInput{Before: catalog, CliffIDs: cids, MaxRuntimeCount: def.Info().RuntimeCount + 1}
+	catalogIdentity, e := provider.QuoteSpecialCatalog(identityInput)
+	if e != nil || catalogIdentity.BeforeCatalogKey != catalog.Info().Key || catalogIdentity.ResourceUniverseKey != provider.u || catalogIdentity.CliffPaletteKey != cliff.CliffPaletteKey(cids) {
+		t.Fatal("特殊目录身份没有绑定实际前驱", e)
 	}
-	credit := quote.MetadataOwnedUpper + quote.WorkspacePeakUpper
-	if credit > quoteInput.MaxOwnedBytes/4 {
-		t.Fatal("受控目录真实上界不适配Doc1/4空间", credit, quote.MetadataOwnedUpper, quote.WorkspacePeakUpper, catalog.MetadataBytes(), catalog.Info().ModelCount)
+	changedInput := identityInput
+	changedInput.MaxRuntimeCount++
+	changedIdentity, e := provider.QuoteSpecialCatalog(changedInput)
+	if e != nil || changedIdentity.Key == catalogIdentity.Key {
+		t.Fatal("特殊运行记录范围改变没有更新身份", e)
 	}
-	quoteInput.MaxOwnedBytes = credit - 1
-	if _, e = provider.QuoteSpecialCatalog(quoteInput); !errors.Is(e, editdoc.ErrHistoryBudget) {
-		t.Fatal("小于已封元数据/临时上界的信用未拒绝", e)
-	}
-	t.Logf("R15实际quote beforeMeta=%d beforeModels=%d paths=%d maxBindings=%d maxPath=%d R=%d retainedUpper=%d workspaceUpper=%d Doc空间=%d", catalog.MetadataBytes(), catalog.Info().ModelCount, provider.poolPaths, provider.maxBindings, provider.maxPathBytes, quote.MaxRuntimeCount, quote.MetadataOwnedUpper, quote.WorkspacePeakUpper, uint64(32<<20)/4)
 	layers, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(i uint32) ([7]byte, error) {
 		return np.ProjectAuthor(i, [7]byte{255, 255, 255, 255, 255, 255, 255})
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -642,12 +581,12 @@ func R15TestFixture(t *testing.T, in R15TestInput) (*editdoc.Document, InitialSc
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256, MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: 289, MaxQuads: 256}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: bp}
-	if e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{15, 14}}, Water: &editdoc.TerrainWaterBinding{CatalogKey: [32]byte(s.WaterResources.Info().CatalogHash), DefinitionKey: [32]byte(wet.Water.Definitions[0].Key), SourceKey: [32]byte{15, 15}, HeightOffset: wet.Water.Definitions[0].HeightOffset, DeepLevel: wet.Water.Definitions[0].DeepLevel, NativePoints: np}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}, Materials: material, ScheduleEnabled: true}); e != nil {
+	if e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{15, 14}}, Water: &editdoc.TerrainWaterBinding{CatalogKey: [32]byte(s.WaterResources.Info().CatalogHash), DefinitionKey: [32]byte(wet.Water.Definitions[0].Key), SourceKey: [32]byte{15, 15}, HeightOffset: wet.Water.Definitions[0].HeightOffset, DeepLevel: wet.Water.Definitions[0].DeepLevel, NativePoints: np}, Limits: editdoc.TerrainRuntimeLimits{MaxWorkSteps: 1 << 24}, Materials: material, ScheduleEnabled: true}); e != nil {
 		t.Fatal(e)
 	}
 	if e = doc.BindSpecialUniverse(id, 1, u, provider); e != nil {
@@ -831,13 +770,13 @@ func TestR15SpecialTransitionAuthorityAndCanonicalIdentity(t *testing.T) {
 		t.Fatal("旧证明被复用作ramp置位")
 	}
 	R11TestMaintain(t, d, r)
-	q, e := r.terrainBudgetIdentity()
+	q, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}
 	runtimeKey, authorKey := specialStateKeys(r.TerrainState())
 	if q.SpecialRuntimeKey != runtimeKey || q.SpecialAuthorKey != authorKey {
-		t.Fatal("预算遗漏当前特殊两键")
+		t.Fatal("身份遗漏当前特殊两键")
 	}
 	undo := R15TestUndo(t, d, "恢复原ramp登记")
 	undoProof, e := validateSpecialTerrainPlan(undo.Terrain, r.TerrainState(), r.scene.terrain.cliffResources)

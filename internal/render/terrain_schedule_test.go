@@ -169,8 +169,8 @@ func r11AuthorBytes(t *testing.T, d *editdoc.Document) []byte {
 }
 
 func TestR11TerrainSchedulePhysicalResidencyAndDirtyLifecycle(t *testing.T) {
-	t.Run("33点64物理块与clean真实维护不累计保留", r11ScheduleScaleBudgetContract)
-	t.Run("已built块无Touched重入仍先报价真实cache构造", r11ScheduleCacheOnlyQuoteContract)
+	t.Run("33点64物理块与clean真实维护不累计保留", r11ScheduleScaleContract)
+	t.Run("已建块无修改重入仍校验实际缓存身份", r11ScheduleCacheOnlyIdentityContract)
 	d, s, _ := R11TestFixture(t, 1, nil)
 	r, f := r11Open(t, s)
 	q := r.TerrainState().ScheduleInfo()
@@ -228,7 +228,7 @@ func TestR11TerrainSchedulePhysicalResidencyAndDirtyLifecycle(t *testing.T) {
 	}
 }
 
-func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
+func r11ScheduleCacheOnlyIdentityContract(t *testing.T) {
 	d, s, _ := R11TestFixture(t, 1, nil)
 	r, f := r11Open(t, s)
 	R11TestMaintain(t, d, r)
@@ -236,9 +236,9 @@ func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
 		t.Fatal(e)
 	}
 	leave := R11TestMaintain(t, d, r)
-	retireWork := leave.TerrainPlan.BudgetRenderWork()
-	if retireWork.RetireReferenceCount == 0 || retireWork.WaterChunks == 0 {
-		t.Fatal("离开cache漏退休目录/水头工作区", retireWork)
+	retired := leave.TerrainPlan.SchedulePatch().CacheRetired
+	if len(retired) == 0 {
+		t.Fatal("离开驻留域没有真实退役缓存")
 	}
 	if e := r.SetView(R11TestView(t, 3, 1280, 780, false)); e != nil {
 		t.Fatal(e)
@@ -248,14 +248,10 @@ func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
 	if len(sp.Rebuilt) != 0 || len(sp.CacheCreated) == 0 || len(sp.Surface.Touched) != 0 {
 		t.Fatal("夹具未形成纯cache重入", sp.Rebuilt, sp.CacheCreated, sp.Surface.Touched)
 	}
-	work := enter.TerrainPlan.BudgetRenderWork()
-	if work.GroundChunks != uint64(len(sp.CacheCreated)) || work.SurfaceExportBytes == 0 || work.WaterChunks == 0 {
-		t.Fatal("没有Touched时漏真实cache集合", work)
-	}
 	calls := f.geometryCalls
-	quote, e := r.QuoteTerrainApply(enter)
-	if e != nil || quote.PeakBytes == 0 || f.geometryCalls != calls {
-		t.Fatal("cache重入不是先报价再构造", e)
+	quote, e := r.TerrainApplyIdentity(enter)
+	if e != nil || quote.AfterOrder != enter.TerrainPlan.Info().AfterOrder || f.geometryCalls != calls {
+		t.Fatal("缓存重入身份查询提前登记资源", e)
 	}
 	if e = r.Apply(enter); e != nil {
 		t.Fatal(e)
@@ -264,8 +260,8 @@ func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
 		t.Fatal("cache重入没有真实重建ground/cliff/water Ref")
 	}
 	clean := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
-	if w := clean.TerrainPlan.BudgetRenderWork(); w.GroundChunks != 0 || w.WaterChunks != 0 || w.SurfaceExportBytes != 0 || w.BlightExportBytes != 0 || w.RetireReferenceCount != 0 {
-		t.Fatal("clean计入未执行的正文构造", w)
+	if w := clean.TerrainPlan.SchedulePatch(); len(w.Rebuilt)+len(w.Destroyed)+len(w.CacheCreated)+len(w.CacheRetired)+len(w.Surface.Touched) != 0 {
+		t.Fatal("空维护声明未执行的正文构造", w)
 	}
 	if e = r.Apply(clean); e != nil {
 		t.Fatal(e)
@@ -273,7 +269,7 @@ func r11ScheduleCacheOnlyQuoteContract(t *testing.T) {
 }
 
 func TestR11TerrainScheduleCameraBindingAndTickIdentity(t *testing.T) {
-	t.Run("冷暖报价先于构造且身份随真实边界", r11TerrainQuoteContract)
+	t.Run("冷暖身份查询不构造资源且跟随真实边界", r11TerrainIdentityContract)
 	t.Run("已接纳相机及失败原子性", r11AcceptedScheduleCameraContract)
 	d, s, _ := R11TestFixture(t, 1, nil)
 	r, _ := r11Open(t, s)
@@ -477,7 +473,7 @@ func r11AcceptedScheduleCameraContract(t *testing.T) {
 	}
 }
 
-func r11ScheduleScaleBudgetContract(t *testing.T) {
+func r11ScheduleScaleContract(t *testing.T) {
 	d, s, _ := r11SizedFixture(t, 1, nil, 33)
 	r, f := r11Open(t, s)
 	req, e := r.FreezeTerrainSchedule()
@@ -499,20 +495,14 @@ func r11ScheduleScaleBudgetContract(t *testing.T) {
 	}
 	old := r.scene.terrain.state
 	geos := f.geometryCalls
-	var upper uint64
 	for n := 0; n < 12; n++ {
 		c := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
-		q, e := r.QuoteTerrainApply(c)
+		q, e := r.TerrainApplyIdentity(c)
 		if e != nil {
 			t.Fatal(e)
 		}
-		if n == 0 {
-			upper = q.PeakBytes
-		} else if q.PeakBytes > upper+4096 {
-			t.Fatal("clean峰值随历史累计流量增长", upper, q.PeakBytes)
-		}
-		if c.TerrainPlan.BudgetExportCosts().SurfaceOwnedBytes != 0 || c.TerrainPlan.BudgetExportCosts().BlightOwnedBytes != 0 {
-			t.Fatal("clean报价虚造全图导出")
+		if q.AfterOrder != c.TerrainPlan.Info().AfterOrder || q.Identity.Order != c.TerrainPlan.Info().BeforeOrder || q.AfterSurfaceKey != AssetKey(c.TerrainPlan.AfterSurface().Info().Key) {
+			t.Fatal("空维护没有绑定实际前后顺序和后继状态")
 		}
 		if e = r.Apply(c); e != nil {
 			t.Fatal("暖clean仍有真实维护而不累计旧版本", e)
@@ -528,22 +518,22 @@ func r11ScheduleScaleBudgetContract(t *testing.T) {
 	}
 }
 
-func r11TerrainQuoteContract(t *testing.T) {
+func r11TerrainIdentityContract(t *testing.T) {
 	d, s, _ := R11TestFixture(t, 1, nil)
-	cold, e := QuoteColdTerrainRecovery(s)
+	cold, e := ColdTerrainIdentity(s)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if cold.TerrainOwnedBytes != 0 || cold.Identity.Scene != 0 || cold.Identity.Order != 0 || cold.Identity.SampleSerial != 0 || cold.RecoveryRetainedBytes == 0 || cold.RecoveryPeakBytes <= cold.RecoveryRetainedBytes {
-		t.Fatal("真冷报价漏CP或临时候选", cold)
+	if cold.DocID != s.DocID || cold.Revision != s.Revision || cold.Scene != 0 || cold.Order != 0 || cold.SampleSerial != 0 {
+		t.Fatal("冷身份没有绑定实际初始状态", cold)
 	}
 	beforeClock := s
 	beforeClock.ModelState = ModelState{}
-	preclock, e := QuoteColdTerrainRecovery(beforeClock)
-	if e != nil || preclock.Identity.SimulationRevision != 0 || preclock.RecoveryPeakBytes != cold.RecoveryPeakBytes {
-		t.Fatal("首次clock构造前无法按真实零时基预扣", e)
+	preclock, e := ColdTerrainIdentity(beforeClock)
+	if e != nil || preclock.SimulationRevision != 0 || preclock.SurfaceKey != cold.SurfaceKey || preclock.BlightKey != cold.BlightKey {
+		t.Fatal("首次时钟构造前没有保留真实零时基", e)
 	}
-	// 同一私根实际建三个CP；引用/作者不变，冷模型与影子不可由water空推成免费。
+	// 同一私根实际建立三个检查点，并验证完整同体边界。
 	mo, e := NewModelRecoveryState(s)
 	if e != nil {
 		t.Fatal(e)
@@ -561,76 +551,69 @@ func r11TerrainQuoteContract(t *testing.T) {
 	}
 	bad := s
 	bad.ModelRecovery = mo
-	if _, e = QuoteColdTerrainRecovery(bad); !errors.Is(e, ErrConflict) {
+	if _, e = ColdTerrainIdentity(bad); !errors.Is(e, ErrConflict) {
 		t.Fatal("已有CP不可冒首冷", e)
 	}
 	r, f := r11Open(t, s)
 	before := r.scene.terrain.state
 	calls := f.geometryCalls
-	a, e := r.QuoteTerrainRecovery()
+	a, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}
-	b, e := r.QuoteTerrainRecovery()
+	b, e := r.TerrainIdentity()
 	if e != nil || a != b || r.scene.terrain.state != before || f.geometryCalls != calls {
-		t.Fatal("只读报价改变状态或登记Ref", e)
+		t.Fatal("只读身份查询改变状态或登记资源", e)
 	}
-	if a.Identity.DocID != s.DocID || a.Identity.Scene != r.sceneID || a.TerrainOwnedBytes == 0 || a.RecoveryPeakBytes < a.RecoveryRetainedBytes {
-		t.Fatal("暖报价没有绑定实际owner", a)
+	if a.DocID != s.DocID || a.Scene != r.sceneID || a.SurfaceKey != AssetKey(before.Info().Key) {
+		t.Fatal("暖身份没有绑定实际所有者", a)
 	}
 	c := R11TestBridge(t, R11TestPlanMaintenance(t, d, r, nil))
-	q, e := r.QuoteTerrainApply(c)
+	q, e := r.TerrainApplyIdentity(c)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if q.Identity != a.Identity || q.AfterOrder != c.TerrainPlan.Info().AfterOrder || q.PeakBytes < q.RetainedBytes || f.geometryCalls != calls {
-		t.Fatal("Apply报价未封合法历史前缀", q)
-	}
-	workspace, e := TerrainPlanWorkspaceBytes(c.TerrainPlan, uint32(len(s.Water.Definitions)))
-	if e != nil || workspace != q.PeakBytes {
-		t.Fatal("恢复完整tail与真实Apply没有共用同一计划工作区", workspace, q.PeakBytes, e)
-	}
-	if _, e = TerrainPlanWorkspaceBytes(c.TerrainPlan, math.MaxUint32); !errors.Is(e, ErrUnsupported) || f.geometryCalls != calls {
-		t.Fatal("异常目录上界未在任何转换/Ref登记前拒绝", e)
+	if q.Identity != a || q.AfterOrder != c.TerrainPlan.Info().AfterOrder || f.geometryCalls != calls {
+		t.Fatal("应用身份未绑定合法历史前缀", q)
 	}
 	foreign := c
 	foreign.BaseRevision++
-	if _, e = r.QuoteTerrainApply(foreign); !errors.Is(e, ErrConflict) || r.scene.terrain.state != before || f.geometryCalls != calls {
-		t.Fatal("漂移报价未在第一候选分配前拒绝", e)
+	if _, e = r.TerrainApplyIdentity(foreign); !errors.Is(e, ErrConflict) || r.scene.terrain.state != before || f.geometryCalls != calls {
+		t.Fatal("漂移计划未在资源登记前拒绝", e)
 	}
 	if e = r.Apply(c); e != nil {
 		t.Fatal(e)
 	}
-	after, e := r.QuoteTerrainRecovery()
+	after, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}
-	if after.Identity == a.Identity || after.Identity.Order != q.AfterOrder {
-		t.Fatal("已接纳维护复用了旧报价身份")
+	if after == a || after.Order != q.AfterOrder {
+		t.Fatal("已接纳维护复用了旧身份")
 	}
 	packet := r6Packet(t, r)
 	packet.Lease.Release()
-	prepared, e := r.QuoteTerrainRecovery()
-	if e != nil || prepared.Identity.SampleSerial <= after.Identity.SampleSerial {
-		t.Fatal("Prepare后报价仍沿旧采样边界", e)
+	prepared, e := r.TerrainIdentity()
+	if e != nil || prepared.SampleSerial <= after.SampleSerial {
+		t.Fatal("准备后身份仍沿旧采样边界", e)
 	}
-	if _, e = QuoteColdTerrainRecovery(sFromAcceptedForQuote(s, r)); e == nil {
-		t.Fatal("暖来源不能走冷报价")
+	if _, e = ColdTerrainIdentity(sFromAcceptedForIdentity(s, r)); e == nil {
+		t.Fatal("暖来源不能冒冷身份")
 	}
 	var overflow terrainByteBudget
 	overflow.add(math.MaxUint64, 2)
-	if !errors.Is(overflow.check("乘法"), ErrInvalidInput) {
+	if !errors.Is(overflow.err, ErrInvalidInput) {
 		t.Fatal("乘法溢出被绕过")
 	}
 	overflow = terrainByteBudget{}
 	overflow.add(math.MaxUint64, 1)
 	overflow.add(1, 1)
-	if !errors.Is(overflow.check("加法"), ErrInvalidInput) {
+	if !errors.Is(overflow.err, ErrInvalidInput) {
 		t.Fatal("加法溢出被绕过")
 	}
 }
 
-func sFromAcceptedForQuote(s InitialScene, r *Renderer) InitialScene {
+func sFromAcceptedForIdentity(s InitialScene, r *Renderer) InitialScene {
 	cl := *s.Cliffs
 	cl.State = r.scene.terrain.state
 	s.Cliffs = &cl

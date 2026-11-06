@@ -72,39 +72,15 @@ func TestR6CliffStaticSourceLayersPrimitivesAndReplacement(t *testing.T) {
 	}
 }
 
-func TestR6CliffBudgetAndDeclaredResources(t *testing.T) {
-	for _, cost := range []cliff.Cost{{OwnedBytes: math.MaxUint64, ExportBytes: 1}, {LayerVertexCount: math.MaxUint64}, {ReceiverVertexCount: cliff.InstanceBudgetBytes/108 + 1}, {NormalLineIndexCount: math.MaxUint64}, {OwnedBytes: cliff.InstanceBudgetBytes, ExportBytes: 1}} {
-		if _, err := cliffInstanceBytes(cost); err == nil {
-			t.Fatal("完整联合账或溢出未拒", cost)
-		}
-	}
+func TestR6CliffGeometryAndDeclaredResources(t *testing.T) {
 	s := r6Scene(t, r6FixtureOptions{layers: 2, debug: true})
 	cost := s.Cliffs.State.Cost()
-	want := cost.OwnedBytes + cost.ExportBytes + 108*(cost.LayerVertexCount+cost.ReceiverVertexCount+cost.NormalLineVertexCount) + 4*(cost.IndexCount+cost.ReceiverIndexCount+cost.NormalLineIndexCount)
-	if got, err := cliffInstanceBytes(cost); err != nil || got != want || cost.ReceiverVertexCount == 0 || cost.NormalLineVertexCount == 0 {
-		t.Fatal("receiver/normal漏计或重复", got, want, cost, err)
-	}
-	for _, bad := range []uint64{0, cliff.CatalogBudgetBytes + 1} {
-		copySource := *s.Cliffs
-		copySource.ColdCatalogBytes = bad
-		candidate := s
-		candidate.Cliffs = &copySource
-		f := &r6FailureResources{fakeResources: newFakeResources()}
-		r := newRenderer(f, 720)
-		if err := r.SetView(testView()); err != nil {
-			t.Fatal(err)
-		}
-		if err := r.Open(candidate); err == nil || f.textures != 0 || r.scene != nil {
-			t.Fatal("目录超限在真实GPU分配前未整组拒", bad, f.textures, err)
-		}
-		_ = r.Close()
+	if cost.ReceiverVertexCount == 0 || cost.NormalLineVertexCount == 0 {
+		t.Fatal("实际receiver或normal几何缺失", cost)
 	}
 	r, _ := r6Open(t, s)
 	p := r6Packet(t, r)
 	defer p.Lease.Release()
-	if r.Status().Cliffs.ColdCatalogBytes != s.Cliffs.ColdCatalogBytes || r.Status().Cliffs.InstanceBytes != want {
-		t.Fatal("预算回执冒实际heap或漏完整声明", r.Status().Cliffs, want)
-	}
 	bad := s
 	source := *s.Cliffs
 	source.Textures = append([]CliffTextureBinding(nil), source.Textures...)

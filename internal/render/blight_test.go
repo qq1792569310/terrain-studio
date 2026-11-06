@@ -2,7 +2,6 @@ package render
 
 import (
 	"crypto/sha256"
-	"math"
 	"reflect"
 	"testing"
 
@@ -162,30 +161,8 @@ func TestR7BlightColdPublicationOrderAndBounds(t *testing.T) {
 	}
 }
 
-func TestR7BlightInputIdentityAndJointBudget(t *testing.T) {
-	for _, c := range []struct {
-		surface cliff.Cost
-		extra   blight.Cost
-		ok      bool
-	}{
-		{cliff.Cost{OwnedBytes: cliff.InstanceBudgetBytes - 1}, blight.Cost{OwnedBytes: 1}, true},
-		{cliff.Cost{OwnedBytes: cliff.InstanceBudgetBytes - 1}, blight.Cost{OwnedBytes: 2}, false},
-		{cliff.Cost{}, blight.Cost{VertexCount: math.MaxUint64}, false},
-		{cliff.Cost{OwnedBytes: 1}, blight.Cost{OwnedBytes: math.MaxUint64}, false},
-	} {
-		_, err := jointTerrainInstanceBytes(c.surface, c.extra)
-		if (err == nil) != c.ok {
-			t.Fatal("联合边界/checked乘加不符", c, err)
-		}
-	}
+func TestR7BlightInputIdentity(t *testing.T) {
 	s := r7Scene(t, 9)
-	cost := s.Blight.State.Cost()
-	r6 := s.Cliffs.State.Cost()
-	want, _ := cliffInstanceBytes(r6)
-	want += cost.OwnedBytes + cost.ExportBytes + 108*cost.VertexCount + 4*cost.IndexCount
-	if got, err := jointTerrainInstanceBytes(r6, cost); err != nil || got != want {
-		t.Fatal("共享Surface重复收费或漏上传声明", got, want, err)
-	}
 	for _, kind := range []string{"shape", "canonical", "profile", "flags", "definition", "catalog"} {
 		t.Run(kind, func(t *testing.T) {
 			bad := s

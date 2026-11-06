@@ -97,7 +97,7 @@ func rbits(t *testing.T, got, want Vec3) {
 		}
 	}
 }
-func rlimits() Limits { return Limits{InstanceBudgetBytes, InstanceBudgetBytes} }
+func rlimits() Limits { return Limits{} }
 func rground(t *testing.T) *water.GroundDefinition {
 	t.Helper()
 	g, e := water.CompileGround(water.GroundRules{MaxHeight: 1536})

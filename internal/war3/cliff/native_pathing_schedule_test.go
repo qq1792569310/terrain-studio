@@ -122,10 +122,6 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 				in.Camera.Rect = [4]float32{100000, 100000, 101000, 101000}
 			}
 			in.Policy.EditorPathingEnabled = !tc.off
-			unique, upper := s.SchedulePathingUpperBound(in)
-			if upper != uint32(tc.calls) || unique != uint32(min(tc.calls, 1)) {
-				t.Fatal("信用上界错误", unique, upper)
-			}
 			held, heldInfo := s.ScheduleChunks(), s.Info()
 			beforeP := s.NativeTileQueryInfo()
 			calls := 0
@@ -238,7 +234,7 @@ func TestR21NativePathingPhysicalPassPolicyAndBuildOrder(t *testing.T) {
 	if s.Info() != info || !reflect.DeepEqual(s.ScheduleChunks(), held) {
 		t.Fatal("错误半清100")
 	}
-	in.CandidateBytes = 1024
+
 	called := false
 	if _, e := PrepareSchedulePathingConsumed(s, in, snap, rlimits(), nil, func(step ScheduleExecution) (SchedulePathingResult, error) {
 		called = true

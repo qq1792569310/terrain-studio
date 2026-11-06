@@ -155,7 +155,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 	if !withSpecial {
 		records, footprints = nil, nil
 	}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 64, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: footprints, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -180,7 +180,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	var cliffIDs []cliff.FourCC
 	for _, s := range ids {
 		if len(s) != 4 {
@@ -267,7 +267,7 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 			return [7]byte{}, errors.New("点越界")
 		}
 		return points[i], nil
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -366,12 +366,12 @@ func r11Fixture(t *testing.T, paletteCount int, override []byte, size int, withS
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1)), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	bs, e := blight.CompileLogicalCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1))}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
-	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 32 << 20}, Materials: u, ScheduleEnabled: true})
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxWorkSteps: 1 << 24}, Materials: u, ScheduleEnabled: true})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -707,12 +707,9 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 	for _, c := range cp.waterBody {
 		waterRecoveryBytes(&checkpointWater, c)
 	}
-	quoteBefore, e := r.QuoteTerrainRecovery()
+	quoteBefore, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
-	}
-	if quoteBefore.RecoveryPeakBytes <= quoteBefore.RecoveryRetainedBytes {
-		t.Fatal("三CP报价缺新owner/完整性阶段")
 	}
 	var tail []ChangeSet
 	for i := 0; i < 2; i++ {
@@ -727,33 +724,15 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 		tail = append(tail, c)
 		tail = append(tail, R11TestMaintain(t, d, r))
 	}
-	warmQuote, e := r.QuoteTerrainRecovery()
+	warmQuote, e := r.TerrainIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}
-	frame := r.modelFrame
-	r.modelFrame = nil
-	withoutFrame, e := r.QuoteTerrainRecovery()
-	r.modelFrame = frame
-	if e != nil || warmQuote.TerrainOwnedBytes <= withoutFrame.TerrainOwnedBytes {
-		t.Fatal("旧准备帧仍借water/地形目录却提前退账", e)
-	}
-	if warmQuote.Identity.Order != tail[3].TerrainPlan.Info().AfterOrder || warmQuote.Identity.Order <= quoteBefore.Identity.Order {
-		t.Fatal("暖报价借旧owner/order")
-	}
-	// 旧CP仍独立持退休页；union不能只按AfterOwned猜，也不能按引用数重算共享页。
-	current := editdoc.TerrainBudgetRoot{Surface: r.scene.terrain.state, Blight: r.scene.blight.source.State}
-	only, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current})
 	if e != nil {
 		t.Fatal(e)
 	}
-	both, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current, {Surface: cp.state, Blight: cp.blight.State}})
-	if e != nil || both <= only {
-		t.Fatal("旧CP退休页/旧根小头未计", only, both, e)
-	}
-	dup, e := editdoc.TerrainRootsOwnedBytes([]editdoc.TerrainBudgetRoot{current, current})
-	if e != nil || dup != only {
-		t.Fatal("同根重复引用被重复收费", only, dup, e)
+	if warmQuote.Order != tail[3].TerrainPlan.Info().AfterOrder || warmQuote.Order <= quoteBefore.Order {
+		t.Fatal("暖身份借用旧所有者或顺序")
 	}
 	fresh := R11TestFresh(t, d, s, sh, mo, cp, tail)
 	bare := fresh
@@ -782,7 +761,7 @@ func TestR11TerrainRampCheckpointPaletteAndScheduleTail(t *testing.T) {
 		waterRecoveryBytes(&stillWater, c)
 	}
 	if !bytes.Equal(checkpointWater.Bytes(), stillWater.Bytes()) {
-		t.Fatal("暖恢复/报价改写原CP water正文")
+		t.Fatal("暖恢复或身份读取改写原检查点水正文")
 	}
 	for _, badTail := range [][]ChangeSet{tail[1:], append(append([]ChangeSet(nil), tail...), tail[3]), {tail[1], tail[0], tail[2], tail[3]}} {
 		bad := fresh
@@ -923,7 +902,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 		t.Fatal(e)
 	}
 	snap := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: doc, Revision: 1, SourceSHA: cliff.Key{11, 72}}, View: water.GroundView{Width: 17, Height: 17, Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	ldrt, lgrs := cliff.FourCC{'L', 'd', 'r', 't'}, cliff.FourCC{'L', 'g', 'r', 's'}
 	row := cliff.CliffTypeRow{PaletteIndex: 0, ID: cliff.FourCC{'C', 'L', 'd', 'i'}, ModelStem: "R11\\Wall", RampStem: "R11\\Ramp", GroundTile: cliff.CliffTileField{Kind: cliff.CliffTileID, ID: lgrs}, UpperTile: cliff.CliffTileField{Kind: cliff.CliffTileNothing}}
 	input := cliff.SelectionInput{Layout: layout, Snapshot: snap, GroundIDs: []cliff.FourCC{ldrt}, CliffIDs: []cliff.FourCC{row.ID}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits}
@@ -958,7 +937,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(i uint32) ([7]byte, error) { return points[i], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(i uint32) ([7]byte, error) { return points[i], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -980,7 +959,7 @@ func r11MaintenanceDisplayHeaderConsumer(t *testing.T) {
 			return after, nil
 		}
 		return points[i], nil
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

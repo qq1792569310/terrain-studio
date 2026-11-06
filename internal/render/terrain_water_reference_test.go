@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -35,7 +34,7 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 	after.Words[0] = after.Words[0]&0x3fff | packed
 	after.KnownMask[0] |= 0xffffc000
 	after.Words[3] |= 0x10
-	patch, err := p.Apply([]water.NativePointWrite{{SourceSlot: 8*17 + 4, TargetSlot: 8*17 + 4, Before: before, After: after}}, water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 20})
+	patch, err := p.Apply([]water.NativePointWrite{{SourceSlot: 8*17 + 4, TargetSlot: 8*17 + 4, Before: before, After: after}}, water.NativePointLimits{MaxWorkSteps: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +61,7 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 	}
 	wetAfter := wetBefore
 	wetAfter.Words[0] = wetAfter.Words[0]&^0x3fff | 8064
-	patch, err = patch.Next.Apply([]water.NativePointWrite{{SourceSlot: 8*17 + 4, TargetSlot: 8*17 + 4, Before: wetBefore, After: wetAfter}}, water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 20})
+	patch, err = patch.Next.Apply([]water.NativePointWrite{{SourceSlot: 8*17 + 4, TargetSlot: 8*17 + 4, Before: wetBefore, After: wetAfter}}, water.NativePointLimits{MaxWorkSteps: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +102,7 @@ func TestR14NativePointRequiredReadsAndPackedXY(t *testing.T) {
 	for i := range large {
 		copy(large[i][:], []byte{0, 32, 0, 32, 0, 7, 2})
 	}
-	v, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{14, 93}, Width: 513, Height: 513, GroundCount: 1, CenterX: -32768, CenterY: -32768, DiskPoints: large, Limits: water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24}})
+	v, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{14, 93}, Width: 513, Height: 513, GroundCount: 1, CenterX: -32768, CenterY: -32768, DiskPoints: large, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if err != nil {
 		t.Fatal("不得按地图大小预拒已知语义", err)
 	}

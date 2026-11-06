@@ -223,7 +223,7 @@ func r9CPUFixture(t *testing.T, joint bool) (*editdoc.Document, InitialScene) {
 	records := []special.RawRecord{{TypeID: special.FourCC{'S', 'P', '0', '1'}, DiskValue: 0xffffffff, X: 3, Y: 2}, {TypeID: special.FourCC{'N', 'O', 'N', 'E'}, DiskValue: 17, X: 1, Y: 1}, {TypeID: special.FourCC{'S', 'P', '0', '1'}, DiskValue: 42, X: 3, Y: 2}}
 	image := bytes.Repeat([]byte{0, 0, 255, 0}, 64)
 	foot := special.FootprintInput{Kind: special.PathTexImage, FieldSourceKey: special.Key{92}, ImageSourceKey: special.Key{93}, EncodedSHA: special.Key(sha256.Sum256(image)), Width: 8, Height: 8, RGBA: image}
-	definition, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: r9CPUDoc, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: 9, Height: 9}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: []special.FootprintInput{foot, {Kind: special.PathTexNone, FieldSourceKey: special.Key{94}}, foot}, Limits: special.Limits{MaxRecords: 3, MaxImagePixels: 128, MaxValidationPoints: 32, MaxOwnedBytes: 1 << 20}})
+	definition, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: r9CPUDoc, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: 9, Height: 9}, CapturedRevision: 1, Points: points, Height: height, Records: records, Footprints: []special.FootprintInput{foot, {Kind: special.PathTexNone, FieldSourceKey: special.Key{94}}, foot}, Limits: special.Limits{MaxValidationPoints: 32}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -252,7 +252,7 @@ func r9CPUFixture(t *testing.T, joint bool) (*editdoc.Document, InitialScene) {
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: r9CPUDoc, Revision: 1, SourceSHA: sha256.Sum256(raw)}, Ground: height.Ground(), View: water.GroundView{Width: 9, Height: 9, Points: points, Deformation: water.GroundDeformationInactive}}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	ids := []cliff.FourCC{{'T', '0', '0', '0'}}
 	plan, e := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, CliffIDs: []cliff.FourCC{{'C', 'L', 'F', '0'}}, Profile: cliff.KKWEEditorPreviewProfile(), Limits: limits, SpecialRuntime: definition, SpecialModels: []special.ModelRule{{TypeID: records[0].TypeID, File: "r9-special", NumVar: 1, FileSourceKey: special.Key{95}, NumVarSourceKey: special.Key{96}}}})
 	if e != nil {

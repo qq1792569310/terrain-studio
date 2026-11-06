@@ -203,7 +203,7 @@ func r6CompileFixture(t *testing.T, s InitialScene, o r6FixtureOptions) InitialS
 	if o.alias18 {
 		profile.ColdSeam = false
 	}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	plan, err := cliff.PlanSelection(cliff.SelectionInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, CliffIDs: []cliff.FourCC{{'C', 'l', 'f', '0'}}, Profile: profile, Limits: limits})
 	if err != nil {
 		t.Fatal(err)

@@ -186,28 +186,20 @@ func TestR25CompositeStagesAuthorityAndPalettePrefixes(t *testing.T) {
 	})
 }
 
-func TestR25CompositeBudgetScopeAndFailedPublication(t *testing.T) {
-	t.Run("首水候选计量与Scope", func(t *testing.T) {
+func TestR25CompositeScopeAndFailedPublication(t *testing.T) {
+	t.Run("首水候选身份与作用域", func(t *testing.T) {
 		d, source, _ := R14TestFixture(t)
 		r, f := r14Open(t, source)
 		R11TestMaintain(t, d, r)
-		before, err := r.terrainBudgetIdentity()
+		before, err := r.TerrainIdentity()
 		if err != nil {
 			t.Fatal(err)
 		}
 		c := R14TestBridge(t, r25Composite(t, d, "R25首水报价", editdoc.CompositeDeep, editdoc.RampGround, editdoc.BrushRaise, nil, [4]byte{'C', 'L', 'd', 'i'}))
 		calls := f.geometryCalls
-		q, err := r.QuoteTerrainApply(c)
-		if err != nil || q.CandidateWaterTypeCount != 1 || !q.AfterWaterCreated || q.AfterWaterCatalog != before.WaterPreparedCatalog || q.PeakBytes < q.RetainedBytes || q.RetainedBytes == 0 || f.geometryCalls != calls {
-			t.Fatal("纯报价漏首水/峰值或登记资源", q, err)
-		}
-		if _, err = TerrainPlanWorkspaceBytes(c.TerrainPlan, ^uint32(0)); !errors.Is(err, ErrUnsupported) {
-			t.Fatal("异常类型数未在候选前拒绝", err)
-		}
-		var overflow terrainByteBudget
-		overflow.add(^uint64(0), 2)
-		if overflow.err == nil {
-			t.Fatal("预算乘法溢出未拒绝")
+		q, err := r.TerrainApplyIdentity(c)
+		if err != nil || q.CandidateWaterTypeCount != 1 || !q.AfterWaterCreated || q.AfterWaterCatalog != before.WaterPreparedCatalog || f.geometryCalls != calls {
+			t.Fatal("身份查询丢首水来源或提前登记资源", q, err)
 		}
 		if err = r.Apply(c); err != nil {
 			t.Fatal(err)

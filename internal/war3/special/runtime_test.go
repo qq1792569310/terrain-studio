@@ -23,7 +23,7 @@ func r9Input(t *testing.T, w, h uint32, x, y int32, alpha, layer byte) Input {
 			copy(rgba[at:], []byte{byte(px), byte(py), 255, alpha})
 		}
 	}
-	return Input{Identity: Identity{"R9-special-reference", Key{1}, Key{2}, 9, 9}, CapturedRevision: 1, Points: points, Height: height, Records: []RawRecord{{FourCC{'S', 'P', '0', '1'}, 0xffffffff, x, y}}, Footprints: []FootprintInput{{PathTexImage, Key{3}, Key{4}, Key{5}, w, h, rgba}}, Limits: Limits{16, 8192, 4096, 1 << 20}}
+	return Input{Identity: Identity{"R9-special-reference", Key{1}, Key{2}, 9, 9}, CapturedRevision: 1, Points: points, Height: height, Records: []RawRecord{{FourCC{'S', 'P', '0', '1'}, 0xffffffff, x, y}}, Footprints: []FootprintInput{{PathTexImage, Key{3}, Key{4}, Key{5}, w, h, rgba}}, Limits: Limits{MaxValidationPoints: 4096}}
 }
 func r9Clone(in Input) Input {
 	in.Points = append([][7]byte(nil), in.Points...)
@@ -153,7 +153,7 @@ func TestR9SpecialRawRuntimeAdmissionReference(t *testing.T) {
 	}
 }
 
-func TestR9SpecialRuntimeOwnershipBudgetAndIdentity(t *testing.T) {
+func TestR9SpecialRuntimeOwnershipWorkAndIdentity(t *testing.T) {
 	base := r9Input(t, 8, 8, 3, 2, 0, 2)
 	d, e := Compile(base)
 	if e != nil {
@@ -212,11 +212,9 @@ func TestR9SpecialRuntimeOwnershipBudgetAndIdentity(t *testing.T) {
 		change func(*Input)
 		code   ErrorCode
 	}{
-		{"零限制", func(in *Input) { in.Limits.MaxOwnedBytes = 0 }, InvalidInput},
-		{"记录预算", func(in *Input) { in.Limits.MaxRecords = 1 }, CapacityExceeded},
-		{"像素预算", func(in *Input) { in.Limits.MaxImagePixels = 1 }, CapacityExceeded},
+
 		{"工作预算", func(in *Input) { in.Limits.MaxValidationPoints = 1 }, CapacityExceeded},
-		{"诊断/目录预留", func(in *Input) { in.Limits.MaxOwnedBytes = 256 }, CapacityExceeded},
+
 		{"不齐记录", func(in *Input) { in.Footprints = in.Footprints[:1] }, InvalidInput},
 		{"坏正文", func(in *Input) { in.Footprints[0].RGBA = in.Footprints[0].RGBA[:3] }, MalformedResource},
 		{"坏源", func(in *Input) { in.Footprints[0].FieldSourceKey = Key{} }, MissingResource},
@@ -246,7 +244,7 @@ func TestR9SpecialRuntimeOwnershipBudgetAndIdentity(t *testing.T) {
 	if e = d.ValidateBinding(id); e == nil {
 		t.Fatal("跨Doc假绑定通过")
 	}
-	if v.Info().Cost.OwnedBytes <= d.Info().Cost.OwnedBytes {
-		t.Fatal("第二实例元数据未计费")
+	if v.Info().RuntimeCount != 2 || d.Info().RuntimeCount != 1 {
+		t.Fatal("第二实例没有独立运行记录")
 	}
 }

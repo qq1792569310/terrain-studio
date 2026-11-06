@@ -141,7 +141,7 @@ func TestR6CliffNativeVisitsReverseAliasesAndFullChunk(t *testing.T) {
 		stamp := large.Cliffs.State.Info().GroundStamp
 		next := stamp
 		next.Revision++
-		input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: large.Cliffs.Ground, View: water.GroundView{Width: width, Height: height, Points: large.Terrain.Points, Patch: map[uint32][7]byte{point: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: point, Before: before, After: after}}, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+		input := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, Ground: large.Cliffs.Ground, View: water.GroundView{Width: width, Height: height, Points: large.Terrain.Points, Patch: map[uint32][7]byte{point: after}, Deformation: water.GroundDeformationInactive}}, Next: next, Changes: []cliff.PointChange{{Index: point, Before: before, After: after}}, Limits: cliff.Limits{}}
 		cost, err := cliff.EstimateHeightUpdate(large.Cliffs.State, input)
 		if err != nil {
 			t.Fatal(err)

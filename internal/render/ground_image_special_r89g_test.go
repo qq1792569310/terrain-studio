@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"kaijuengine.com/rendering"
-	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
@@ -13,7 +12,7 @@ import (
 // 只清覆盖位（作者7B、surface都不变、dirty为空）时贴地图不重建。
 func TestR89gGroundImageIgnoresSpecialCoverage(t *testing.T) {
 	s := testScene(9)
-	limits := water.NativePointLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24}
+	limits := water.NativePointLimits{MaxWorkSteps: 1 << 24}
 	native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{0x89, 0x0e}, Width: 9, Height: 9, GroundCount: 1, CenterX: s.Terrain.Center[0], CenterY: s.Terrain.Center[1], DiskPoints: s.Terrain.Points, Limits: limits})
 	if err != nil {
 		t.Fatal(err)

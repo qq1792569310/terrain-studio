@@ -14,10 +14,10 @@ import (
 )
 
 func r7Limits() Limits {
-	return Limits{MaxPoints: math.MaxUint32, MaxQuads: math.MaxUint32, MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
+	return Limits{MaxPoints: math.MaxUint32, MaxQuads: math.MaxUint32}
 }
 func r7CliffLimits() cliff.Limits {
-	return cliff.Limits{MaxOwnedBytes: 512 << 20, MaxExportBytes: 512 << 20}
+	return cliff.Limits{}
 }
 func r7Snapshot(t testing.TB, w, h uint32, origin cliff.Vec2) (*cliff.GridLayout, cliff.GroundSnapshot) {
 	t.Helper()
@@ -144,7 +144,7 @@ func TestR7BlightDefinitionIdentityAndLimits(t *testing.T) {
 	if e != nil || s.Cost() != estimate {
 		t.Fatal("冷估算与完整态成本不相等", e, estimate, s.Cost())
 	}
-	for _, change := range []func(*ColdInput){func(p *ColdInput) { p.Limits.MaxPoints = 24 }, func(p *ColdInput) { p.Limits.MaxQuads = 15 }, func(p *ColdInput) { p.Limits.MaxOwnedBytes = estimate.OwnedBytes - 1 }, func(p *ColdInput) { p.Limits.MaxExportBytes = estimate.ExportBytes - 1 }} {
+	for _, change := range []func(*ColdInput){func(p *ColdInput) { p.Limits.MaxPoints = 24 }, func(p *ColdInput) { p.Limits.MaxQuads = 15 }} {
 		bad := in
 		change(&bad)
 		_, e = EstimateCold(bad)
@@ -241,8 +241,6 @@ func TestR7BlightCOWFailureAndCheckpoint(t *testing.T) {
 		},
 		func(p *UpdateInput) { p.Before.Stamp.SourceSHA[0]++ },
 		func(p *UpdateInput) { p.Surface.Next = &cliff.State{} },
-		func(p *UpdateInput) { p.Limits.MaxOwnedBytes = 1 },
-		func(p *UpdateInput) { p.Limits.MaxExportBytes = 0 },
 	} {
 		bad := valid
 		bad.Changes = append([]cliff.PointChange(nil), valid.Changes...)
@@ -335,7 +333,7 @@ func TestR7BlightCostAndExportOwnership(t *testing.T) {
 	}
 	shrink := in
 	shrink.Limits.MaxQuads = 0
-	shrink.Limits.MaxOwnedBytes = patch.Next.Cost().OwnedBytes
+
 	if got, e := EstimateUpdate(s, shrink); e != nil || got != patch.Cost {
 		t.Fatal("移除事务被旧态预算提前拒绝", got, e)
 	}

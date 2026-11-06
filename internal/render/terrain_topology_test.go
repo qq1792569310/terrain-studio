@@ -166,7 +166,7 @@ func R10TestFixture(t *testing.T, maintenance, multi bool) (*editdoc.Document, I
 	if e != nil {
 		t.Fatal(e)
 	}
-	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Limits: special.Limits{MaxRecords: 1, MaxImagePixels: 1, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	def, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: id, W3ESHA: special.Key(sha256.Sum256(raw)), DOOTailSHA: special.Key(sha256.Sum256(doo[16:])), Width: uint32(w), Height: uint32(h)}, CapturedRevision: 1, Points: points, Height: height, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -180,7 +180,7 @@ func R10TestFixture(t *testing.T, maintenance, multi bool) (*editdoc.Document, I
 		t.Fatal(e)
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: id, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: water.GroundView{Width: uint32(w), Height: uint32(h), Points: points, Deformation: water.GroundDeformationInactive}, Ground: height.Ground()}
-	limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := cliff.Limits{}
 	var cliffIDs []cliff.FourCC
 	for _, s := range ids {
 		if len(s) != 4 {
@@ -284,7 +284,7 @@ func R10TestFixture(t *testing.T, maintenance, multi bool) (*editdoc.Document, I
 			return [7]byte{}, errors.New("点越界")
 		}
 		return points[i], nil
-	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	}, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -325,12 +325,12 @@ func R10TestFixture(t *testing.T, maintenance, multi bool) (*editdoc.Document, I
 	if e != nil {
 		t.Fatal(e)
 	}
-	bs, e := blight.CompileCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1)), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	bs, e := blight.CompileCold(blight.ColdInput{Definition: bd, Ground: snapshot, Surface: state, Limits: blight.Limits{MaxPoints: uint64(w * h), MaxQuads: uint64((w - 1) * (h - 1))}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	s.Blight = &BlightSource{Definition: bd, State: bs, Texture: bt, Outcome: BlightOrdinary, Profile: profile}
-	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes, MaxWorkSteps: 1 << 24, MaxTraceBytes: 16 << 20}})
+	e = doc.BindTerrainRuntime(editdoc.TerrainRuntimeBinding{DocID: id, Revision: 1, Catalog: catalog, Surface: state, Blight: bs, CliffRules: editdoc.CliffBrushRules{CatalogKey: catalog.Info().Key, Height: height, SourceKey: [32]byte{10, 5}}, Limits: editdoc.TerrainRuntimeLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -1113,7 +1113,7 @@ func TestR10TerrainTopologyCheckpointTailAndCatalog(t *testing.T) {
 		}
 	}
 }
-func TestR10TerrainTopologyGrowthBudgetAndLocality(t *testing.T) {
+func TestR10TerrainTopologyGrowthAndLocality(t *testing.T) {
 	d, s, _ := R10TestFixture(t, false, false)
 	r, f := r6Open(t, s)
 	old := r.scene.chunks[15]
@@ -1141,11 +1141,6 @@ func TestR10TerrainTopologyGrowthBudgetAndLocality(t *testing.T) {
 	}
 	if f.geometryCalls != count || r.scene.terrain.catalog != cat {
 		t.Fatal("Prepare重造几何或目录")
-	}
-	for _, cost := range []cliff.Cost{{OwnedBytes: math.MaxUint64, ExportBytes: 1}, {LayerVertexCount: math.MaxUint64}, {OwnedBytes: cliff.InstanceBudgetBytes}} {
-		if _, e := jointTerrainInstanceBytes(cost, blight.Cost{OwnedBytes: 1}); e == nil {
-			t.Fatal("联合预算溢出/触限未拒", cost)
-		}
 	}
 	c, e := d.Apply(r9CPUMeta(d, "局部远点"), editdoc.Edit{Height: []editdoc.HeightEdit{{Rect: [4]int{14, 14, 14, 14}, DeltaRaw: 128}}})
 	if e != nil {

@@ -158,7 +158,7 @@ func r7GPUInput(t *testing.T, o r7GPUOptions) v3.InitialScene {
 	for i, id := range s.Terrain.GroundTiles {
 		binary.LittleEndian.PutUint32(ids[i][:], id)
 	}
-	surface, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	surface, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, Limits: cliff.Limits{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func r7GPUInput(t *testing.T, o r7GPUOptions) v3.InitialScene {
 	if err != nil {
 		t.Fatal(err)
 	}
-	limits := blight.Limits{MaxPoints: uint64(o.width) * uint64(o.height), MaxQuads: uint64(o.width-1) * uint64(o.height-1), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+	limits := blight.Limits{MaxPoints: uint64(o.width) * uint64(o.height), MaxQuads: uint64(o.width-1) * uint64(o.height-1)}
 	state, err := blight.CompileCold(blight.ColdInput{Definition: definition, Ground: snapshot, Surface: surface, Limits: limits})
 	if err != nil {
 		t.Fatal(err)

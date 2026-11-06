@@ -120,7 +120,7 @@ func TestR98WaterObjectPaletteColorAndWarmReplay(t *testing.T) {
 		if next, err := shade.objectRGBForViewChecked(&terrain, view, [2]float32{}); err != nil || next != got {
 			t.Fatal("Terrain边界开关误改Object行", next, err)
 		}
-		limits := water.NativePointLimits{MaxOwnedBytes: 16 << 20, MaxWorkSteps: 1 << 20}
+		limits := water.NativePointLimits{MaxWorkSteps: 1 << 20}
 		native, err := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{98}, Width: 5, Height: 5, GroundCount: 1, CenterX: -256, CenterY: -256, DiskPoints: s.Terrain.Points, Limits: limits})
 		if err != nil {
 			t.Fatal(err)
@@ -177,7 +177,7 @@ func TestR98WaterObjectPaletteColorAndWarmReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		maintained := R14TestBridge(t, R11TestPlanMaintenance(t, doc, r, nil))
-		if quote, err := r.QuoteTerrainApply(maintained); err != nil || quote.RetainedBytes == 0 {
+		if quote, err := r.TerrainApplyIdentity(maintained); err != nil || quote.AfterOrder != maintained.TerrainPlan.Info().AfterOrder {
 			t.Fatal("真实维护候选报价失败", quote, err)
 		}
 		if err := r.Apply(maintained); err != nil {

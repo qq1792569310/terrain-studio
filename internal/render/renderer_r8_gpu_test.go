@@ -191,7 +191,7 @@ func r8GPUInput(t *testing.T, doc *editdoc.Document, raw []byte) v3.InitialScene
 	}
 	snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: s.DocID, Revision: 1, SourceSHA: sha256.Sum256(raw)}, View: terrainR7GPUView(s.Terrain)}
 	ids := []cliff.FourCC{{'T', '0', '0', '0'}, {'T', '1', '1', '1'}}
-	surface, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	surface, err := cliff.CompileSurface(cliff.SurfaceInput{Layout: layout, Snapshot: snapshot, GroundIDs: ids, Limits: cliff.Limits{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func r8GPUInput(t *testing.T, doc *editdoc.Document, raw []byte) v3.InitialScene
 	if err != nil {
 		t.Fatal(err)
 	}
-	state, err := blight.CompileCold(blight.ColdInput{Definition: definition, Ground: snapshot, Surface: surface, Limits: blight.Limits{MaxPoints: 49, MaxQuads: 36, MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}})
+	state, err := blight.CompileCold(blight.ColdInput{Definition: definition, Ground: snapshot, Surface: surface, Limits: blight.Limits{MaxPoints: 49, MaxQuads: 36}})
 	if err != nil {
 		t.Fatal(err)
 	}

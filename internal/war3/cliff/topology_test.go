@@ -87,7 +87,7 @@ func r10TopologyFixture(t *testing.T, w, h uint32, maxLayer int32, extra bool, c
 	if e != nil {
 		t.Fatal(e)
 	}
-	layer, e := special.CompileLayerState(special.LayerInput{Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return s.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 32 << 20}})
+	layer, e := special.CompileLayerState(special.LayerInput{Width: w, Height: h, Point: func(q uint32) ([7]byte, error) { return s.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -211,11 +211,6 @@ func TestR10TopologyCOWDependenciesRuntimeGroundAndLimits(t *testing.T) {
 		}
 	}
 	bad := in
-	bad.Limits.MaxOwnedBytes = 1
-	if _, e = PrepareTopology(old, bad); e == nil || old.Info().Key != key {
-		t.Fatal("容量失败污染旧体")
-	}
-	bad = in
 	bad.Changes = append([]PointChange(nil), in.Changes...)
 	bad.Changes[0].After[4] ^= 0x40
 	bad.Before.View.Patch = map[uint32][7]byte{}

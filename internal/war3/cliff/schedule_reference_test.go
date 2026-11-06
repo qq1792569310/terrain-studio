@@ -67,7 +67,7 @@ func r11ScheduleScaleReference(t *testing.T) {
 			old := cold.Info()
 			oldChunks := cold.ScheduleChunks()
 			in := r11ScheduleInput(cold, [4]float32{-20000, -20000, 20000, 20000})
-			in.CandidateBytes = 24 << 20
+
 			calls := 0
 			p, e := PrepareScheduleConsumed(cold, in, snap, rlimits(), func(step ScheduleExecution) error {
 				calls++
@@ -89,7 +89,7 @@ func r11ScheduleScaleReference(t *testing.T) {
 				chunks := before.ScheduleChunks()
 				snap.Stamp = before.stamp
 				in = r11ScheduleInput(before, [4]float32{-20000, -20000, 20000, 20000})
-				in.CandidateBytes = 24 << 20
+
 				q, e := PrepareScheduleConsumed(before, in, snap, rlimits(), func(ScheduleExecution) error { t.Fatal("clean tick重建派生"); return nil })
 				if e != nil {
 					t.Fatal(e)
@@ -110,10 +110,6 @@ func r11ScheduleScaleReference(t *testing.T) {
 			}
 			if cold.Info() != old || !reflect.DeepEqual(cold.ScheduleChunks(), oldChunks) {
 				t.Fatal("首冷根被写穿")
-			}
-			owned, e := OwnedUnionBytes([]*State{p.Next, p.Next})
-			if e != nil || owned != p.Next.Cost().OwnedBytes {
-				t.Fatal("同一分配按引用数重复收费", e, owned, p.Next.Cost())
 			}
 		})
 	}
@@ -151,7 +147,7 @@ func r11ScheduleStagePins(t *testing.T) {
 	chunks := s.ScheduleChunks()
 	stop := errors.New("受控同步消费失败")
 	in := r11ScheduleInput(s, [4]float32{-4096, -4096, 8192, 8192})
-	in.CandidateBytes = 24 << 20
+
 	seen := 0
 	if _, e := PrepareScheduleConsumed(s, in, snap, rlimits(), func(ScheduleExecution) error {
 		seen++
@@ -222,18 +218,18 @@ func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnaps
 	}
 	in := TopologyInput{UpdateInput: UpdateInput{Before: snapshot, Next: before.stamp, Limits: rlimits()}, Catalog: catalog, Layers: before.LayerState(), Work: TopologyWork{DirtyRebuildChunks: []ChunkID{5}, QualificationPoints: []PointID{144}, TraceKey: Key{86, 18}, Ramp: true, nativeBaseline: snapshot.View.Native}}
 	full, e := guardNativeRead(func() (*TopologyPlan, error) {
-		return prepareTopologyWithSealNative(before, in, nil, nil, true)
+		return prepareTopologyWithSealNative(before, in, nil, true)
 	})
 	if e != nil {
 		t.Fatal("完整资格参考未到达被测阶段", e)
 	}
 	lean, e := guardNativeRead(func() (*TopologyPlan, error) {
-		return prepareTopologyWithSealNative(before, in, nil, nil, false)
+		return prepareTopologyWithSealNative(before, in, nil, false)
 	})
 	if e != nil {
 		t.Fatal(e)
 	}
-	// 正文逐字段比较，只另核物理票据账与原生根身份，不把分配地址作内容预期。
+	// 正文逐字段比较，另核原生根身份，不把分配地址作内容预期。
 	a, b := *lean.After(), *full.After()
 	a.native, b.native = nil, nil
 	if !reflect.DeepEqual(a, b) || lean.After().Info() != full.After().Info() || lean.After().Cost() != full.After().Cost() {
@@ -279,9 +275,6 @@ func r86rTopologyQualification(t *testing.T, before *State, snapshot GroundSnaps
 	bad.Work = TopologyWork{QualificationPoints: []PointID{PointID(len(points))}, TraceKey: in.Work.TraceKey}
 	if p, e := PrepareTopology(before, bad); e == nil || p != nil {
 		t.Fatal("普通作者入口漏掉显式资格拒绝", e)
-	}
-	if p, e := PrepareTopologyWithWorkspace(before, bad, func(uint64, uint64) error { return nil }); e == nil || p != nil {
-		t.Fatal("已付作者入口漏掉显式资格拒绝", e)
 	}
 	if before.Info() != oldInfo || before.NativePoints() != oldNative || !reflect.DeepEqual(before.ScheduleChunks(), oldChunks) || oldNative != nil && oldNative.Info().Key != oldNativeKey {
 		t.Fatal("参考/减负/拒绝路径改写旧根")

@@ -21,29 +21,8 @@ func TestR15SpecialDefinitionCOWAndUniverseOwnership(t *testing.T) {
 	if d.Info().Key != old || d.Info().RuntimeCount != 1 || u.Info().Key != b.ResourceUniverse().Info().Key || unsafe.SliceData(b.images[0].rgba) != image {
 		t.Fatal("运行COW污染旧根或复制固定RGBA")
 	}
-	var owned uint64
-	seen := map[uintptr]bool{}
-	for _, q := range []*Definition{d, a, b} {
-		if e = q.VisitOwnedAllocations(func(x LayerAllocation) error {
-			if !seen[x.Identity] {
-				seen[x.Identity] = true
-				owned += x.Bytes
-			}
-			return nil
-		}); e != nil {
-			t.Fatal(e)
-		}
-	}
-	if owned >= d.DynamicOwnedBytes()+a.DynamicOwnedBytes()+b.DynamicOwnedBytes() {
-		t.Fatal("共享源目录未从并集去重")
-	}
-	saved := u.limits
-	u.limits.MaxOwnedBytes = 1
-	if _, _, _, _, e = b.RemoveOrigin(4, 4); e == nil {
-		t.Fatal("分配前未拒绝峰值")
-	}
-	u.limits = saved
-	if b.Info().RuntimeCount != 1 {
-		t.Fatal("预算失败改变根")
+	removed, _, _, _, e := b.RemoveOrigin(4, 4)
+	if e != nil || removed.Info().RuntimeCount != 0 || b.Info().RuntimeCount != 1 || d.Info().Key != old {
+		t.Fatal("移除特殊对象未保持各版本独立", e)
 	}
 }

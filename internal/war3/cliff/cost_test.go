@@ -2,21 +2,12 @@ package cliff
 
 import "testing"
 
-func TestR6CliffCapacityBeforeAllocation(t *testing.T) {
+func TestR6CliffGeometryCapacityAndCounts(t *testing.T) {
 	if _, e := checkedAdd(^uint64(0), 1); e == nil {
 		t.Fatal("加法溢出")
 	}
 	if _, e := checkedMul(^uint64(0), 2); e == nil {
 		t.Fatal("乘法溢出")
-	}
-	for _, c := range []Cost{{OwnedBytes: InstanceBudgetBytes, ExportBytes: 1}, {OwnedBytes: 1, ExportBytes: 1, ReceiverVertexCount: InstanceBudgetBytes/108 + 1}, {OwnedBytes: 1, ExportBytes: 1, NormalLineVertexCount: InstanceBudgetBytes/108 + 1}, {OwnedBytes: 1, ExportBytes: 1, ReceiverIndexCount: InstanceBudgetBytes/4 + 1}, {OwnedBytes: 1, ExportBytes: 1, LayerVertexCount: ^uint64(0)}} {
-		if e := costWithin(c, rlimits()); e == nil {
-			t.Fatal("联合三类预算漏计", c)
-		}
-	}
-	l, s := rsnapshot(t, 9, 9, Vec2{})
-	if st, e := CompileSurface(SurfaceInput{l, s, nil, Limits{1, 1}}); e == nil || st != nil {
-		t.Fatal("点页分配前预算漏门")
 	}
 	p := KKWEEditorPreviewProfile()
 	p.ColdSeam = false
@@ -26,10 +17,8 @@ func TestR6CliffCapacityBeforeAllocation(t *testing.T) {
 	if c.LayerVertexCount != 8 || c.ReceiverVertexCount != 4 || c.NormalLineVertexCount != 8 || c.IndexCount != 8 || c.ReceiverIndexCount != 4 || c.NormalLineIndexCount != 8 {
 		t.Fatal(c)
 	}
-	bad := state.Clone()
-	bad.exportLimit = 1
-	if out, e := bad.ExportChunks([]ChunkID{0}); e == nil || out != nil {
-		t.Fatal("导出前预算未拒")
+	if out, e := state.ExportChunks([]ChunkID{0}); e != nil || len(out) != 1 {
+		t.Fatal("合法几何导出失败", e)
 	}
 	if got := state.Cost(); got != c {
 		t.Fatal("Cost getter修改缓存")

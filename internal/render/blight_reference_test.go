@@ -202,7 +202,7 @@ func TestR7BlightNativeReferenceBodiesAndLocalClosure(t *testing.T) {
 				t.Fatal(err)
 			}
 			snapshot := cliff.GroundSnapshot{Stamp: cliff.GroundStamp{DocumentID: s.DocID, Revision: 1, SourceSHA: sha256.Sum256([]byte("R7独立ramp/special实际输入"))}, View: terrainGroundView(s.Terrain, nil), Ground: ground}
-			limits := cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
+			limits := cliff.Limits{}
 			var state *cliff.State
 			wantReason := cliff.GroundRampCovered
 			if ramp {
