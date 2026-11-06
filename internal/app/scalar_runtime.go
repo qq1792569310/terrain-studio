@@ -373,6 +373,17 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 			}
 		}
 	}
+	// Classic与Node两个访问者各用独立去重表、身份类型不相交，字节和可加：Node在另一goroutine
+	// 与Classic同时量测，结果相加。只读同一冻结候选，不写共享状态；任一失败返回(0, 先Classic后Node的错)。
+	var nodeTotal uint64
+	nodeErr := make(chan error, 1)
+	go func() {
+		nodeErr <- mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), func(_ any, bytes uint64) error {
+			var err error
+			nodeTotal, err = terrainMemoryBytes(terrainMemoryPart{1, nodeTotal}, terrainMemoryPart{1, bytes})
+			return err
+		})
+	}()
 	var total uint64
 	sum := func(bytes uint64) error {
 		var err error
@@ -392,13 +403,17 @@ func (d *effectDocument) scalarOwnedBytesForCount(count uint64) (uint64, error) 
 		return sum(bytes)
 	}
 	err := mdx.VisitClassicScalarAllocations(roots, visit)
-	if err == nil {
-		// Node访问者已完整去重，且其动态指针类型与Scalar域不相交。
-		err = mdx.VisitNodePoseAllocations(d.nodeBudgetRoots(int(count)), func(_ any, bytes uint64) error {
-			return sum(bytes)
-		})
+	// Node访问者已完整去重，且其动态指针类型与Scalar域不相交。
+	if e := <-nodeErr; err == nil {
+		err = e
 	}
-	return total, err
+	if err == nil {
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{1, nodeTotal})
+	}
+	if err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicDefinition, stamp mdx.RibbonFrameStamp, pose uint64) (ScalarObservation, error) {
