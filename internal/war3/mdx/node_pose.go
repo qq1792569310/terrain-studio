@@ -541,6 +541,9 @@ func (r *NodePoseResult) ReuseStatic(stamp RibbonFrameStamp, time ClassicTime, c
 	if r == nil || r.definition == nil || !r.definition.staticBody || !r.info.Ordinary {
 		return nil, fmt.Errorf("节点静态复用资格不符")
 	}
+	if camera.Present && (!classicFinite(camera.Eye[:]...) || !classicFinite(camera.Target[:]...) || !classicFinite(camera.Direction[:]...)) {
+		return nil, fmt.Errorf("节点pose相机非有限")
+	}
 	next, err := r.Reframe(stamp)
 	if err != nil {
 		return nil, err
