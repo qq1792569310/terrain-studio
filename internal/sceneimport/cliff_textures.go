@@ -393,17 +393,12 @@ func (b *cliffBuilder) ground(id [4]byte, dir, file string) (render.GroundTextur
 		return render.GroundTexture{}, cliff.TextureObjectKey{}, e
 	}
 	level := b.importer.textures[image.texture].Levels[0]
-	// 4/8列只由宽高比定，格UV按图分数取，不要求每格整像素。
-	// 实图有510×255（69461368的City_Grass）与2×2占位（45F90762的Barrens_DesertDark），不能按高能否被4整除拒图。
-	columns := level.Width * 4 / level.Height
-	if level.Width*4%level.Height != 0 || (columns != 4 && columns != 8) {
-		cause := fmt.Errorf("地表%s尺寸不符合原4行4/8列", id)
-		for _, o := range b.manifest.Objects {
-			if o.Object == image.object {
-				return render.GroundTexture{}, cliff.TextureObjectKey{}, cliffFailure("ground-atlas", dir+`\`+file, o.Selected, o.Source, o.Attempts, cause)
-			}
-		}
-		return render.GroundTexture{}, cliff.TextureObjectKey{}, cause
+	// 4/8列只由宽高比定，与荒芜Extended同规则：宽大于高为8列，否则4列；格UV按图分数取，不要求每格整像素，
+	// 也不要求宽×4能被高整除。实图有510×255（69461368的City_Grass）、2×2占位（45F90762的Barrens_DesertDark）
+	// 与235×256（池塘之旅3代0.37的City_SquareTiles）。选中纹理的宽高已由构造头核为非零。
+	columns := uint32(4)
+	if level.Width > level.Height {
+		columns = 8
 	}
 	return render.GroundTexture{TileID: binary.LittleEndian.Uint32(id[:]), Texture: image.texture, Columns: columns, SourceMip: image.sourceMip}, image.object, nil
 }
