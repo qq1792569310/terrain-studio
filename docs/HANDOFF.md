@@ -25,8 +25,8 @@
 
 | 项 | 现状 |
 |---|---|
-| 主线 | 接续合入7be2e18；20715d7之后仅测试与维护差异，产品继续使用m29来源。最新状态见施工表，未推送 |
-| 本轮正式EXE | m29 = 20715d7，路径`bin/0.17.52/20715d7b621de6e12ed03a1f1fc1d3eac223ef3f/edit-batch-m29/terrain-studio-kaiju-v3-0.17.52.exe`；m27 = 790331e为去预算前基线。构建记录在`tmp/edit-batch-20261105/accept/build-edit-batch-m29/build-result.json` |
+| 主线 | 去预算与整湖热点修复合入fd68b9d；后续维护提交不替换产品来源。最新状态见施工表，未推送 |
+| 本轮正式EXE | m30 = fd68b9d，路径`bin/0.17.52/fd68b9ddbe77ffacddbd7f98c9b34406ef148d26/edit-batch-m30/terrain-studio-kaiju-v3-0.17.52.exe`；m27 = 790331e为去预算前基线，m29 = 20715d7为首轮五图来源。构建记录在`tmp/edit-batch-20261105/accept/build-edit-batch-m30/build-result.json` |
 | 构建 | `pwsh -NoProfile -File tmp/edit-batch-20261105/accept/build.ps1 -RunName edit-batch-mN` |
 | 环境 | `export WT_NAME=<名>; source tmp/edit-batch-20261105/env.sh` |
 | worktree | `bash tmp/edit-batch-20261105/new-wt.sh <名>`建`codex/<名>`。清理先核合入与改动，非递归拆`third_party/kaiju`联接后移除本轮worktree，保分支；现行证据目录保留。`rm-wt.sh`还会删除对应temp与verification，不可直接套用于仍有被引用证据的目录 |
@@ -97,7 +97,7 @@
   - `mpqpeek`：成员头字段（BLP1、TGA、W3do）；
   - `jdump`。
 - 等“维护收敛”要看`TerrainOrder`连续几秒不变；`DerivedDirty`只在保存后清零，不能拿来判断。
-- 测FPS或冷开前，先确认同机没有别的产品进程，子代理并发会让数字失真。m27／m29的五图首轮对照已完成：四图改善，整湖回退需接续，详见施工表。不要重复已过矩阵来等待修复。
+- 测FPS或冷开前，先确认同机没有别的产品进程，子代理并发会让数字失真。m27／m29五图首轮四图改善、整湖回退；后者已由m30修复并集中复验，最终原件`accept/nomem-lake-final-summary.json`。不重复已过矩阵，也不把三张未在m30重测的大图数字改写成新来源。
 - 整湖诊断沿现`profile/open2/profile_hook.go`通过overlay注入，入口`accept/nomem-lake-profile.py`，原件`profile/pprof-lake-nomem-r0`。诊断耗时不代正常运行；原件已确认PlanMaintenance累计约5.06s CPU、资格检查3.72s、最终寻路绑定0.75s，这些调用包含关系不能相加当作独立墙钟。
 - 工具层会把`\\`压成`\`：Python里的Windows路径用`chr(92)`拼，脚本写文件用`newline='\n'`。
 - 文件含NUL字节时，grep要加`-a`。

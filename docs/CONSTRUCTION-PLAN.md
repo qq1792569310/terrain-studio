@@ -6,16 +6,16 @@
 
 | 字段 | 唯一当前记录（2026-11-06） |
 |---|---|
-| 轮次 | 地形编辑快速开发批次；作者历史、地形调度／恢复、资源导入、模型帧四路去内存预算实现已合入，最后六个失败父测试已修。整湖性能回退由原open-speed2与terrain-import-memory两个代理接续，其余代理结束；同时不超过4个。 |
-| 版本 | .52／FW7bcb／libs14ec固定；正式[m29／20715d7](../tmp/edit-batch-20261105/accept/build-edit-batch-m29/build-result.json) ready／exit0、产品源保全。m27／790331e为去预算前基线；后续测试与维护提交不替换EXE实际来源。 |
-| 阶段 | 主线7be2e18已合入全部去预算实现与六父修正。五张实图14次运行全部通过笔画和逐点Undo／Redo；LostTemple与不死武夫再过recover、保存审计、新PID冷开。四图性能改善，但整湖笔画约8.79→13.22s、编辑峰值955→992MiB，尚未达到编辑不退化要求，正在修复。 |
-| 基线提交 | 产品对照790331e→20715d7；测试收口基线312dc06，最后三分支14f8864／419b992／efe2468合入7be2e18。 |
-| 允许的未提交改动 | 根维护本表、HANDOFF、INTERFACES、D-01／D-02与本批tmp工具；保留用户分析／nul、config、旧暂停WT与封存产物。 |
-| 本批白名单 | 原open-speed2只修editdoc寻路的阶段点复用、旧值副本及cliff最终按页绑定；terrain-import-memory只修sceneimport同一Plan／View内重复的cell资格检查。两个WT独立，不改app／blight、不扩HeightDependencies。根负责源审、集中实图与串行合入，不改产品功能。 |
-| 下一步 | 合入上述实际重复工作削减后，只复验整湖、小图及直接受影响正确性；保当前全部维护完成时机，不引入新阈值／延期。梦之神域同机位目检已通过，收口时更新本表并清理本轮已结束WT。 |
+| 轮次 | 地形编辑快速开发批次；四路去内存预算实现、六个失败父测试修正及整湖回退修复均已合入。本轮四个worktree已清理，分支和现行证据保留，全部子代理结束；旧暂停WT未动。 |
+| 版本 | .52／FW7bcb／libs14ec固定；正式[m30／fd68b9d](../tmp/edit-batch-20261105/accept/build-edit-batch-m30/build-result.json) ready／exit0、产品源保全。m27／790331e为去预算前基线，m29／20715d7保首轮对照来源；后续维护提交不替换EXE来源。 |
+| 阶段 | 本批去预算与整湖性能修复完成指定验证，长期地形编辑目标仍未全部完成。m29五图14次编辑／历史通过，四图改善；整湖回退经m30修复后，复跑m27→m30笔画9.59→6.54s、编辑峰值927→902MiB。m30整湖与LostTemple均完成recover、保存审计、新PID冷开；原区域声音KKWE保存仍未验。 |
+| 基线提交 | 首轮790331e→20715d7；六失败父修正合入7be2e18。整湖直接修复4265c69／b5bc0b2合入fd68b9d（m30），最终实图保该来源。 |
+| 允许的未提交改动 | 本批维护已保存；用户分析／nul继续保留。config、旧暂停WT、FW／libs与封存产物不在清理或改动范围。 |
+| 本批白名单 | 本轮产品写入已收口。最终只改同一计划内资格去重、冻结维护阶段点复用、COW源页原值读取与最终WPM按页绑定，未引入新预算、延期或分笔阈值。 |
+| 下一步 | 回到地形预览与编辑功能的实际缺口，不继续独立内存专项或残留计量普查。现有范围遗留与已知限制见HANDOFF；不得以本批通过宣称长期项目完成。 |
 | 禁做项 | 不恢复1:1、原机取证、大矩阵、GUI编辑、游戏脚本／配置／运行时或独立连续性能轮。原图只读，KKWE仅开bin副本。config.json不读／改／移／删，不动FW／libs与版本，不推送或改写历史。内存以优化降低为目标，不作预算限制。 |
-| 待证假设 | 已定位的重复工作削减能否消除整湖耗时／峰值回退，待修后正常EXE实测，不以剖面推算收益。KKWE全图水位入口E06未证，本轮不扩；新区域声音副本KKWE保存仍因官方桌面工具受阻未验。 |
-| 最近验证 | [五图交替原件](../tmp/edit-batch-20261105/accept/nomem-compare-final-r0.json)、[CPU收口来源](../tmp/edit-batch-20261105/accept/nomem-tests/closure.json)。21个有测试包沿用全包通过，余3包的6失败父定向全过；未宣称最终HEAD一次全量绿。此前m27工具预演／m28实图受并行编译干扰，仅作正确性证据。 |
+| 待证假设 | KKWE全图水位入口E06未证，本轮不扩；新区域声音副本KKWE保存仍因官方桌面工具受阻未验。剩余冷统计／旧字段未全清，不改回额度；既有长笔画渲染失败后的recover边界仍保留。 |
+| 最近验证 | [m30最终整湖／小图](../tmp/edit-batch-20261105/accept/nomem-lake-final-summary.json)、[m29五图交替](../tmp/edit-batch-20261105/accept/nomem-compare-final-r0.json)、[此前CPU收口来源](../tmp/edit-batch-20261105/accept/nomem-tests/closure.json)。m30直接影响另有7父定向通过。21包完整通过及原六失败父修复保各自旧来源，未重跑或宣称最终HEAD全量绿；未跑独立GPU／race矩阵。 |
 
 ## 去内存预算实施与集中验收（2026-11-06）
 
@@ -39,11 +39,17 @@ CPU首轮`root-nomem-all-20715d7.log`中app／gamedata／jpegscan／nativehost�
 
 14次笔画／全点Undo／Redo均通过且准入忙重试为0。LostTemple补recover、仅写w3e、保存审计与新PID冷开逐点相同；不死武夫显式开135，在[160,169]改100933点，恢复／保存／冷开全部一致，只写doo／w3e／wpm，原229成员保全、512B前缀保全，24个DOO跟随仅改Z，特殊尾与表头保持。根查看两张编辑后截图，未见明显缺失；不据此声称全部视角已检验。
 
-四图内存、开图与编辑耗时改善；整湖编辑约慢50%，编辑峰值增加约37MiB，作为本批未通过的性能项接续修复，不把其正确性通过写成整体验收完成。m27工具预演和m28首个LostTemple实图虽通过闭环，但同机并行编译使其数字不进入本表。
+首轮四图内存、开图与编辑耗时改善；当时整湖编辑约慢50%，编辑峰值增加约37MiB，因而没有直接接纳本批性能，随后完成下述定位与m30修复。m27工具预演和m28首个LostTemple实图虽通过闭环，但同机并行编译使其数字不进入本表。
 
 根追加[整湖CPU诊断](../tmp/edit-batch-20261105/profile/pprof-lake-nomem-r0/result.json)，仅overlay注入既有profile_hook，产品源码7be2e18与m29相同：笔画13.28s、100933点，PlanMaintenance累计5.06s CPU；实际寻路2.75s（含阶段点投影1.27s、候选set 0.65s），最终BindSchedulePathing 0.75s；资格检查3.72s（其中岸线3.25s）。这些是含调用关系的CPU样本，不相加为墙钟。源审确认同cell在Cells／Points邻格／Chunks多条闭包重复检查，最终WPM绑定逐项复制同页；派原两代理就近消重，暂不增加分笔阈值或推迟工作。
 
 根补看梦之神域同广角的[m27](../bin/0.17.52/acceptance/edit-batch-20261105/cap-nomem-mzsy-m27-r0/wide.png)与[m29](../bin/0.17.52/acceptance/edit-batch-20261105/cap-nomem-mzsy-m29-r0/wide.png)：地形、树、火把、栅栏与影子未见明显差异，火焰时刻不同属正常动画。此轮只作画面检查，不取性能数据。
+
+整湖修复4265c69／b5bc0b2（合入fd68b9d）：资格位图仅活在一次Plan／View或单个组合叶前缀；只有消费者及岸线检查成功才置位，重入、Undo／Redo另建。维护核只缓存单个冻结Stage的真实点投影，动态作者不缓存，读取失败仍保原语义；维护候选从仍持有的COW源页取原值与净变化，安装新页前算完Dirty；最终WPM绑定用私有页writer，返回前冻结并清空。未延期任何寻路或当前可见重建，未新增额度／分笔阈值。直接7父在各分支通过，包含真实岸浪族缺失、首次失败顺序、组合前缀、动态作者隔离、旧页／完整执行键、零净变／失败零发布及既有维护保存恢复历史父；原件见[nomem-tests](../tmp/edit-batch-20261105/accept/nomem-tests/)。最终没有重跑已过整包。
+
+[m30正常EXE集中复验](../tmp/edit-batch-20261105/accept/nomem-lake-final-summary.json)在全部代理／编译结束后串行运行m30整湖→m27整湖→m30 LostTemple，均成功。整湖m27→m30冷开9.438→7.549s、笔画9.586→6.539s、Undo 8.537→6.503s、Redo 8.739→6.748s，编辑阶段PeakPrivate 927.34→902.40MiB；与上表不同的是本次重跑基线，不能混成同一轮中位数。100933点、全点历史、recover、保存三成员、229成员／前缀保全和新PID冷开再次通过；24个DOO跟随Z。LostTemple冷开3.999s、真实42.48 FPS、稳态Private 575.30MiB、笔画0.153s／Undo 0.108s／Redo 0.148s，5点、recover、仅写w3e、16成员与前缀保全、新PID冷开全部通过。根查看m30两张编辑后截图，未见明显缺失。额外recover／截图／保存后的总峰值单独留原件，不与基线没有这些步骤的峰值混比；其它三张大图的FPS仍只引用m29来源。
+
+本轮admission-wait、bigmap-fps、open-speed2、terrain-import-memory四个WT已清，分支保留；对应临时EXE／GoWork／私有运行DLL及root-lake-prof诊断程序已删除，测试／CPU原件及PNG、SaveAs保原路径。正式m27／m29／m30与旧暂停WT未动。所有子代理、根测试进程已结束，测量锁已释放。
 
 仍有非准入的冷Info统计、scalar／node旧字节Quote／visitor、私有页记账、decodeWorkspace参数、holder／chunkOwned零值壳和CheckTerrainPlanBudget旧名。本批不无限扩大清理。区域声音HTTP闭环已过；官方Computer Use未能取得KKWE控件树／截图，新副本仅证打开，保存未执行，不恢复旧Win32驱动绕过。
 
@@ -123,7 +129,7 @@ bigmap-fps第三轮（合入f972228）：声明盒剔除提到采样前，屏外
 - 已修（合入a1aa741）：[按底图字符各取一张的冷开普查](../tmp/edit-batch-20261105/accept/survey-tilesets-m18.json)（e6c67cd，18种底图20张Blizzard图）18张正常；`(3)Nighthaven`打不开，“地表定义缺少CAc2”，该ID在地面表第8行但无点引用；`(10)DustwallowKeys`TopologyPrepared=false，崖表第3行为四个0字节、被954点引用。底图V的Human03、DeathRoad1.2、SunrockCove正常，弓手大作战的Village_Dirt问题只在该图。
 - 已修（合入90821a3）：[不死武夫地形.基地census](../tmp/edit-gate-census-20261105/census-buswf-m18.json)（e6c67cd，321²，水96191格）在shore与water格上raise／lower／plateau／smooth／noise／shallow／deep全部失败（“历史预算准入忙”或“历史容量不足”），66次28次失败；同格texture与cliff正常，dry格全部正常。[冷开第一笔探针](../tmp/edit-batch-20261105/accept/hist-buswf-shore-m18.json)岸格size 2 raise即“历史容量不足”、HistoryBytes 0，是单笔报价随全图水域超限，不是累积。BUG开局（161²，水13239格）同类格全部正常。
 - 已修（合入16237db）：重排改写`SetCameraBounds`时只把紧贴数字的负号算入字面量，DotA脚本写作`- 7552.0`，左右收4格后成了`- -7040.0`；改为逐参数解析，负号连同空格一起替换，子代理自建EXE复测得`- 7040.0`／`7040.0`、脚本字节数不变。
-- 去内存预算（用户2026-11-06：内存不作预算限制，只做优化降低）：不因内存计量拒绝、阻塞或推迟打开、编辑、渲染；只为内存预算存在的计量、报价、准入、预扣与租约一并删除。保留原生格式或语义上限、截图保留数、按时间或工作量的分笔与解析器防坏文件的输入上限。删除后峰值Private明显上升的，作为优化目标，不改回限制。分工见[批次简报](../tmp/edit-batch-20261105/BRIEF-NO-MEMBUDGET.md)：admission-wait管作者历史，已合入47570aa；open-speed2管地形核心／调度／恢复，terrain-import-memory独立管地形资源导入，bigmap-fps管模型／帧及静态复用。实际资源存活、格式／尺寸、Doc／Native／发布身份仍保留；只做字节计量的跨域壳须在最终整合删除。特殊历史缓存源审确认：每次stamp另建候选和父动作数组，计算bytes后不再追加同一节点，无需新增失效机制。根集中工具已在m27 LostTemple预演通过笔画5点、Undo／Redo／recover／保存冷开逐点一致，仅写w3e（[记录](../tmp/edit-batch-20261105/accept/nomem-harness-lt-m27.json)）；因并行编译只作工具正确性，不作性能结论。
+- 去内存预算（用户2026-11-06：内存不作预算限制，只做优化降低）：不因内存计量拒绝、阻塞或推迟打开、编辑、渲染；只为内存预算存在的计量、报价、准入、预扣与租约一并删除。保留原生格式或语义上限、截图保留数、按时间或工作量的分笔与解析器防坏文件的输入上限。删除后峰值Private明显上升的，作为优化目标，不改回限制。旧分工见[批次简报](../tmp/edit-batch-20261105/BRIEF-NO-MEMBUDGET.md)，四路实现及后续整湖修复已合入，最新结果见本页“去内存预算实施与集中验收”。实际资源存活、格式／尺寸、Doc／Native／发布身份仍保留；无准入消费者的残留统计与旧参数另列，不作为未完成的额度系统恢复。特殊历史缓存源审确认：每次stamp另建候选和父动作数组，计算bytes后不再追加同一节点，无需新增失效机制。根集中工具已在m27 LostTemple预演通过笔画5点、Undo／Redo／recover／保存冷开逐点一致，仅写w3e（[记录](../tmp/edit-batch-20261105/accept/nomem-harness-lt-m27.json)）；因并行编译只作工具正确性，不作性能结论。
 - WE 1.27中文串表（`E:\xlik\vendor\WE\plugin\w3x2lni_zhCN_v2.7.3\data\zhCN-1.27.0\mpq\UI\WorldEditStrings.txt`）搜索只命中新建地图的“初始水位”和“强制水的高度限制”。2026-11-06更正：没有搜索命中不能证明KKWE不存在全图改水位入口，E06恢复为未证且本轮不扩实现，不重复串表搜索。编辑菜单的复制、粘贴、镜像与旋转选择对地形是否生效未测。
 - region-sound（合入790331e）：此前刷刷刷区域副本的AmbientSound为w3s未定义的“V3静态环境音_保全”，KKWE生成引用后保存失败。现在冷读一次w3s版本1声音名，Add／Update实际改名仅接受空串或已定义完整名，旧区域未改值保全，w3s不写。[d5fad07自建EXE实图](../tmp/edit-batch-20261105/accept/region-sound-r0/http-r0.json)：刷刷刷无效Add／Update分别revision 1→1、2→2，合法空名及DotA已有名gg_snd_dominating可Add，保存都只写w3r，同EXE新PID冷开逐字段相同，LostTemple基本冷开正常。m27为根正式构建790331e，未替代分支实图来源。根KKWE已打开新刷刷刷副本，但Computer Use控件树和截图获取失败，未执行保存；[记录](../tmp/kkwe-readback/region-sound-r0/result.json)保留“保存未验”，本次没有完成G12保存复验。测试进程和测量锁已释放。
 - 已修（合入10f2f2f、898799b）：[自定义图冷开普查第二批](../tmp/edit-batch-20261105/accept/survey-custom2-m23.json)（202a12f正式EXE，此前未普查的36张自定义图，65²–481²）31张TopologyPrepared=true，冷开1.6–27.8s。打不开的5张：DotA v6.77b AI与DotA v6.83d的doo头为7/11，按ROC每条42B算正好剩8B空special尾，是ROC条目布局只是子版本写成11，已由doo-roc11修复（合入898799b：主版本7接受子版本9与11、按ROC布局解析，写回原版本；子代理自建EXE两图编辑保存后doo头仍7/11、只有被移动的一条变化，special尾逐字节相同；war3mapUnits.doo仍只接受7/9与8/11，两图无该成员）；池塘之旅3代0.37自带的`TerrainArt\Cityscape\City_SquareTiles.blp`为235×256，宽高比不是整4／8列，`sceneimport/cliff_textures.go`的ground拒整图，已由archer-ramp再续修复（合入10f2f2f，与荒芜同规则：宽大于高为8列，否则4列；子代理自建EXE冷开TopologyPrepared=true，Ysqd格texture与cliff各一笔Undo逐点回原，根目检[Ysqd截图](../bin/0.17.52/acceptance/edit-batch-20261105/pond-fix4/pond-ysqd.png)石砖正常）；[898799b正式EXE冷开](../tmp/edit-batch-20261105/accept/survey-fixes-m25.json)池塘之旅（22.5s）、DotA v6.77b AI（5.3s）、DotA v6.83d（5.5s）、LostTemple（6.7s）TopologyPrepared都为true；BoW ORPG 1.32e与The Caribbean 1.45的w3i为版本31（1.32后格式），doo条目带skin字段（BoW每条54B），1.27客户端与KKWE都不读，不在范围。冷开最慢的是白晶王冠Ⅲ 27.8s、西方世界的劫难7 24.3s、斩妖司2 22.0s、orpg 21.8s，都在321²以上。冷能力清单日志的“支持地块／拒绝分类”是旧清单统计；已准备拓扑的图按拓扑策略放行（梦之神域、不死武夫census各类格零拒绝），不作缺陷。
