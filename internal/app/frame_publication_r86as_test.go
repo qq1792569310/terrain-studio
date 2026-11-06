@@ -82,7 +82,7 @@ func r86asOrdinaryRuntime(t testing.TB, count int, kind string) (*ProcessRuntime
 	if err != nil {
 		t.Fatal(err)
 	}
-	input, _, deferred, err := owner.publishEffectsForScope(context.Background(), doc, clock, view, time.Unix(400, 0), true)
+	input, _, deferred, err := owner.publishEffectsForScope(context.Background(), doc, clock, view, time.Unix(400, 0), true, nil)
 	if err != nil || deferred {
 		t.Fatal("合法普通实例未到真实发布", err, deferred)
 	}

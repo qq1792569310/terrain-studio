@@ -7,7 +7,7 @@ import (
 )
 
 func (r *Renderer) appendObjectPRE2(input ModelFrameInput, f *classicFrame, id ObjectID, s *modelSourceGPU) error {
-	if s.asset.PRE2 == nil {
+	if s.asset.PRE2 == nil || f.culled {
 		return nil
 	}
 	model, ok := input.PRE2ObjectInstances[id]

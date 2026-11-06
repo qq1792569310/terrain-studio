@@ -25,7 +25,7 @@ type sampledGeoset struct {
 	box       bounds
 }
 type classicFrame struct {
-	// 当前在收集的普通对象是否被声明盒剔除：其记录只计Collected，不入q20/q24，不占一万条上限。
+	// 当前普通对象是否被声明盒剔除：PRE2不收集，其余保原采样／Collected口径，均不占队列上限。
 	culled                                                     bool
 	author, camera, environment, simulation, sample, viewEpoch uint64
 	timeline                                                   int64
@@ -180,7 +180,7 @@ func (r *Renderer) PrepareModelFrame(input ModelFrameInput) (err error) {
 		return err
 	}
 	// 先剔屏外（声明盒），一万条队列上限只对剩下的可见记录按场景序计。被剔除的无RIBB普通实例不采样、
-	// 不写逐实例digest，快照缓存保留其旧条目，回到视野时按当帧时间与键重采；其PRE2/RIBB仍照常收集与模拟。
+	// 不写逐实例digest，快照缓存保留其旧条目，回到视野时按当帧时间与键重采；PRE2只收集可画投影，效果逻辑仍照常推进。
 	culled := r.doodadCulled()
 	plans := r.planModelSamples(input, f, culled)
 	for n, id := range r.scene.order {

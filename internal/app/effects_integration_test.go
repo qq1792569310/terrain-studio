@@ -279,6 +279,117 @@ func TestR13EffectsIntegerClockPauseWarmAndFrozenInput(t *testing.T) {
 	}
 }
 
+func TestPRE2RenderScopeKeepsOffscreenRuntime(t *testing.T) {
+	ctx := context.Background()
+	owner, err := NewProcessRuntime(r8AppProcess(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close() })
+	p := r13EffectPrepared(t, "PRE2投影持续运行", false, false)
+	compiled := r79AppCompile(t, r13EffectMDL)
+	p.Scene.Models[0].PRE2, p.Scene.Models[0].NodePose = compiled.PRE2, compiled.NodePose
+	p.Scene.Models[0].NodeDomain, p.Scene.Models[0].VisibilityDomain = mdx.ClassicNodeGameArithmetic, mdx.PRE2VisibilityGame
+	doc, err := owner.installEffects(ctx, p, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, view := r13EffectClock(t, p), r13EffectView(t)
+	now := time.Unix(100, 0)
+	id := p.Scene.Objects[0].ID
+	culled := map[render.ObjectID]bool{id: true}
+	publish := func(ms int64, excluded map[render.ObjectID]bool) (render.ModelFrameInput, EffectSnapshot) {
+		t.Helper()
+		at := now.Add(time.Duration(ms) * time.Millisecond)
+		if e := owner.globalStep(ctx, at, clock.paused, mdx.PRE2ClockStamp{DocID: doc.docID}); e != nil {
+			t.Fatal(e)
+		}
+		if !clock.paused {
+			clock.timelineUS = ms * 1000
+		}
+		input, status, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, view, at, true, excluded)
+		if e != nil || deferred {
+			t.Fatal("合法发布没有到达投影选择", e, deferred)
+		}
+		return input, status
+	}
+	publish(0, nil)
+	publish(250, nil)
+	visible, _ := publish(500, nil)
+	old, err := visible.PRE2.Emitter(0)
+	if err != nil || len(old.Live) != 2 {
+		t.Fatal("首批两粒子未进入真实快照", err, old.Live)
+	}
+	view.Revision++
+	publish(750, culled)
+	hidden, status := publish(1000, culled)
+	if hidden.PRE2 == nil || hidden.PRE2.EmitterCount() != 0 || hidden.PRE2DrawModels == nil || len(hidden.PRE2DrawModels) != 0 || status.Runtime.LiveParticles != 6 || status.Runtime.ModelCount != 1 || hidden.PRE2ObjectInstances[id] != visible.PRE2ObjectInstances[id] {
+		t.Fatal("屏外投影未清空或完整运行态停止", hidden.PRE2.Info(), hidden.PRE2DrawModels, status.Runtime)
+	}
+	clock.paused = true
+	word := r8AppPeek(t, owner.random)
+	paused, pausedStatus := publish(1250, culled)
+	if pausedStatus.Runtime != status.Runtime || r8AppPeek(t, owner.random) != word {
+		t.Fatal("屏外暂停改变运行态或随机流")
+	}
+	pose := owner.poseSerial
+	if err = owner.modelFrameResult(ctx, doc, paused, render.ErrConflict); err != nil {
+		t.Fatal(err)
+	}
+	retry, retryStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now.Add(1250*time.Millisecond), true, culled)
+	if err != nil || deferred || retry.SampleSerial <= paused.SampleSerial || retry.PosePublishSerial != paused.PosePublishSerial || retry.PRE2.EmitterCount() != 0 || retry.PRE2DrawModels == nil || len(retry.PRE2DrawModels) != 0 || retryStatus.Runtime != pausedStatus.Runtime || owner.poseSerial != pose || r8AppPeek(t, owner.random) != word {
+		t.Fatal("重送扩大投影或重复推进逻辑", err, deferred, retryStatus.Runtime)
+	}
+	if err = owner.modelFrameResult(ctx, doc, retry, nil); err != nil {
+		t.Fatal(err)
+	}
+	warm, err := owner.installEffects(ctx, p, doc, nil)
+	if err != nil || warm != doc || r8AppPeek(t, owner.random) != word {
+		t.Fatal("屏外暖恢复重建了系统", err)
+	}
+	clock.paused = false
+	view.Revision++
+	returned, returnedStatus := publish(1500, nil)
+	current, err := returned.PRE2.Emitter(0)
+	if err != nil || current.ModelInstanceID != old.ModelInstanceID || current.EmitterInstanceID != old.EmitterInstanceID || len(current.Live) != 8 || returnedStatus.Runtime.LiveParticles != 8 || current.Live[0].Particle.Age <= old.Live[0].Particle.Age {
+		t.Fatal("镜头返回未取得持续演化的原粒子", err, current.Live, returnedStatus.Runtime)
+	}
+	kept, err := visible.PRE2.Emitter(0)
+	if err != nil || !reflect.DeepEqual(kept, old) {
+		t.Fatal("屏外演化改写了旧冻结正文", err)
+	}
+}
+
+func TestPRE2RenderScopeKeepsDerivedShore(t *testing.T) {
+	ctx := context.Background()
+	owner, err := NewProcessRuntime(r8AppProcess(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close() })
+	p := r13EffectPrepared(t, "PRE2投影保岸浪", true, false)
+	p.Scene.Objects = r13EffectPrepared(t, p.Scene.DocID, false, false).Scene.Objects
+	doc, err := owner.installEffects(ctx, p, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock, view := r13EffectClock(t, p), r13EffectView(t)
+	id := p.Scene.Objects[0].ID
+	input, status, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, time.Unix(200, 0), true, map[render.ObjectID]bool{id: true})
+	if err != nil || deferred {
+		t.Fatal("合法岸浪混合目录未发布", err, deferred)
+	}
+	if len(input.DerivedModels) == 0 || len(input.PRE2DrawModels) != len(input.DerivedModels) || input.PRE2.EmitterCount() != len(input.DerivedModels) || status.Runtime.ModelCount != uint64(len(input.DerivedModels)+1) {
+		t.Fatal("普通本体的投影剔除扩散到岸浪", len(input.DerivedModels), len(input.PRE2DrawModels), input.PRE2.EmitterCount(), status.Runtime)
+	}
+	for n := 0; n < input.PRE2.EmitterCount(); n++ {
+		emitter, e := input.PRE2.Emitter(n)
+		if e != nil || emitter.ModelInstanceID == input.PRE2ObjectInstances[id] {
+			t.Fatal("被剔普通模型仍进入冻结投影", e)
+		}
+	}
+}
+
 func TestR13ShoreLocalRebuildPureGeometryAndBudgetRollback(t *testing.T) {
 	ctx := context.Background()
 	owner, err := NewProcessRuntime(r8AppProcess(t))

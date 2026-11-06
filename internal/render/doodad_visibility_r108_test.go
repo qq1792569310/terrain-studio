@@ -133,7 +133,15 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 				v.Projection[0] = 1.0 / 4096
 			}
 			r, _ := r108Open(t, s, v)
-			if err := r.PrepareModelFrame(rt.Input(t, r)); err != nil {
+			frame := rt.Input(t, r)
+			frame.PRE2DrawModels = []PRE2ModelIdentity{}
+			culled := r.CulledDoodadObjects()
+			for _, object := range s.Objects {
+				if !culled[object.ID] {
+					frame.PRE2DrawModels = append(frame.PRE2DrawModels, PRE2ModelIdentity{frame.PRE2ObjectInstances[object.ID], uint64(object.ID.Generation)})
+				}
+			}
+			if err := r.PrepareModelFrame(frame); err != nil {
 				t.Fatal("完整三族取样未成功", err)
 			}
 			f := r.modelFrame
@@ -150,8 +158,8 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 					t.Fatal("正序声明门与既有GEOS晚裁剪未被独立区分", input.stage, got, want2D)
 				}
 			}
-			if f.stats.SampledInstances != 2 || len(f.geos) != 2 || f.pre2.stats.Collected != 2 || f.ribbon.stats.Collected != 2 || f.pre2.stats.LiveParticles < 2 {
-				t.Fatal("声明门提前跳过了采样／真实FX目录", f.stats, f.pre2.stats, f.ribbon.stats)
+			if f.stats.SampledInstances != 2 || len(f.geos) != 2 || f.pre2.stats.Collected != input.want || f.ribbon.stats.Collected != 2 || f.pre2.stats.LiveParticles < 2 {
+				t.Fatal("声明门改变了采样／RIBB目录或PRE2实际收集量", f.stats, f.pre2.stats, f.ribbon.stats)
 			}
 			var counts [3]uint64
 			for _, q := range f.q24 {
@@ -175,11 +183,33 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		})
 	}
 
-	t.Run("声明拒绝仍验证绑定并保旧packet", func(t *testing.T) {
+	t.Run("声明拒绝可省投影而可见身份仍保旧packet", func(t *testing.T) {
 		s, rt := r108MixedSource(t, outside2D, true, false)
 		r, resources := r108Open(t, s, testView())
-		if err := r.PrepareModelFrame(rt.Input(t, r)); err != nil {
+		culled := r.CulledDoodadObjects()
+		if len(culled) != 1 || !culled[ObjectID{1, 1}] || culled[ObjectID{2, 1}] {
+			t.Fatal("公开选择不是当前scene/View的普通对象集合", culled)
+		}
+		// 来源是已有R108真实运行体；只按公开模型选择入口冻结剩余同源实例。
+		selectedInput := func() ModelFrameInput {
+			t.Helper()
+			in := rt.Input(t, r)
+			info := in.PRE2.Info()
+			stamp := mdx.PRE2ClockStamp{DocID: info.DocID, Revision: info.Revision, TerrainOrder: info.TerrainOrder, SimulationRevision: info.SimulationRevision, SampleSerial: info.SampleSerial, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, CameraRevision: info.CameraRevision}
+			var err error
+			in.PRE2, err = rt.PRE2.SnapshotForRenderModels(mdx.PRE2SnapshotInput{Stamp: stamp}, []mdx.PRE2ModelKey{{DocID: info.DocID, ModelInstanceID: 102, Generation: 1}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			in.PRE2DrawModels = []PRE2ModelIdentity{{102, 1}}
+			return in
+		}
+		input := selectedInput()
+		if err := r.PrepareModelFrame(input); err != nil {
 			t.Fatal(err)
+		}
+		if r.modelFrame.pre2.stats.Emitters != 1 || r.modelFrame.pre2.stats.Collected != 1 {
+			t.Fatal("未按真实投影报告快照与收集量", r.modelFrame.pre2.stats)
 		}
 		oldFrame := r.modelFrame
 		old := r13Freeze(t, r)
@@ -189,10 +219,15 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 		for ref, body := range resources.geometry {
 			geometry[ref] = fakeGeometry{append([]rendering.Vertex(nil), body.vertices...), append([]uint32(nil), body.indices...)}
 		}
-		bad := rt.Input(t, r)
-		bad.PRE2ObjectInstances[ObjectID{1, 1}] = 0
+		bad := selectedInput()
+		bad.PRE2ObjectInstances[ObjectID{2, 1}] = 0
 		if err := r.PrepareModelFrame(bad); !errors.Is(err, ErrConflict) || r.modelFrame != oldFrame {
-			t.Fatal("被剔普通对象绕过绑定错误或换了旧frame", err)
+			t.Fatal("可见对象绕过绑定错误或换了旧frame", err)
+		}
+		bad = selectedInput()
+		bad.PRE2 = input.PRE2
+		if err := r.PrepareModelFrame(bad); !errors.Is(err, ErrConflict) || r.modelFrame != oldFrame {
+			t.Fatal("选择快照绕过完整stamp或换了旧frame", err)
 		}
 		retry := r13Freeze(t, r)
 		defer retry.Lease.Release()
@@ -203,6 +238,27 @@ func TestR108RendererDoodadDeclaredVisibility(t *testing.T) {
 			if !reflect.DeepEqual(resources.geometry[ref], body) {
 				t.Fatal("失败重送改写了旧packet资源", ref)
 			}
+		}
+	})
+
+	t.Run("全部普通对象被剔仍接纳非nil空目录", func(t *testing.T) {
+		s, rt := r108MixedSource(t, outside2D, true, false)
+		s.Objects[1].DoodadVisibility = true
+		r, _ := r108Open(t, s, testView())
+		if len(r.CulledDoodadObjects()) != 2 {
+			t.Fatal("空选择夹具没有实际剔除全部普通对象")
+		}
+		in := rt.Input(t, r)
+		info := in.PRE2.Info()
+		stamp := mdx.PRE2ClockStamp{DocID: info.DocID, Revision: info.Revision, TerrainOrder: info.TerrainOrder, SimulationRevision: info.SimulationRevision, SampleSerial: info.SampleSerial, StepSerial: info.StepSerial, PosePublishSerial: info.PosePublishSerial, CameraRevision: info.CameraRevision}
+		var err error
+		in.PRE2, err = rt.PRE2.SnapshotForRenderModels(mdx.PRE2SnapshotInput{Stamp: stamp}, []mdx.PRE2ModelKey{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in.PRE2DrawModels = []PRE2ModelIdentity{}
+		if err = r.PrepareModelFrame(in); err != nil || r.modelFrame.pre2 == nil || r.modelFrame.pre2.stats.Emitters != 0 || r.modelFrame.pre2.stats.Collected != 0 {
+			t.Fatal("同stamp空投影未接纳", err)
 		}
 	})
 

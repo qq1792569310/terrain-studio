@@ -78,6 +78,15 @@ func rootExtentWords(e mdx.ModelExtent) (out [7]uint32) {
 	return
 }
 
+// CulledDoodadObjects只读当前scene/View，供同owner提前选择普通PRE2渲染投影。
+// 返回独立集合；renderer收集时仍按自己的当前视图重新核定，不接纳外部剔除标记。
+func (r *Renderer) CulledDoodadObjects() map[ObjectID]bool {
+	if r.scene == nil {
+		return nil
+	}
+	return r.doodadCulled()
+}
+
 // 声明盒在视外的普通对象：在收集记录前求出，使队列上限只对可见记录计；无被剔除者返回nil。
 func (r *Renderer) doodadCulled() map[ObjectID]bool {
 	var objects map[ObjectID]bool
@@ -98,7 +107,7 @@ func (r *Renderer) doodadCulled() map[ObjectID]bool {
 	return objects
 }
 
-// 所有取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
+// 实际提交的取样与绑定均已验证；只筛普通对象自身的三类记录，不撤灯／事件或生成实例。
 // culled即doodadCulled的结果：被剔除对象的记录收集时已不入队，这里按原场景序写digest并标其粒子/条带不可见。
 func (r *Renderer) filterDoodadDraws(input ModelFrameInput, f *classicFrame, digest *modelFrameDigest, culled map[ObjectID]bool) map[ObjectID]bool {
 	objects := culled

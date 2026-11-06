@@ -87,10 +87,10 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 	badView := view
 	badView.Revision = 0
 	word := r8AppPeek(t, owner.random)
-	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, badView, now, false); e == nil || deferred || doc.lastBundle != nil || r8AppPeek(t, owner.random) != word {
+	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, badView, now, false, nil); e == nil || deferred || doc.lastBundle != nil || r8AppPeek(t, owner.random) != word {
 		t.Fatal("scope等待吞掉首发身份错误或改了未接纳根", e)
 	}
-	first, firstStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false)
+	first, firstStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false, nil)
 	if err != nil || deferred || !firstStatus.Present || first.SampleSerial == 0 || first.PRE2 == nil || doc.lastBundle == nil {
 		t.Fatal("scope未Ready时跳过了第一次真实完整发布", err)
 	}
@@ -138,7 +138,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		if err = candidate.advance(now, false); err != nil {
 			t.Fatal(err)
 		}
-		input, status, deferred, e := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, false)
+		input, status, deferred, e := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, false, nil)
 		if e != nil || !deferred || input.SampleSerial != 0 || status.Present || doc.lastBundle != bundle || doc.lastSnapshot != snapshot || owner.system != system || owner.poseSerial != pose || doc.scalarObjects[object.ID] != state || r8AppPeek(t, owner.random) != word {
 			t.Fatal("等待scope仍创建冻结attempt、改根或重做pose／RNG", e)
 		}
@@ -154,7 +154,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 	if err = candidate.advance(now, false); err != nil {
 		t.Fatal(err)
 	}
-	ready, readyStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, true)
+	ready, readyStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, true, nil)
 	if err != nil || deferred || ready.SampleSerial <= first.SampleSerial || ready.PosePublishSerial != first.PosePublishSerial || ready.PRE2.Info().StepSerial != owner.stepSerial || readyStatus.Runtime.LiveParticles != owner.system.Cost().LiveParticles || doc.scalarObjects[object.ID] != state {
 		t.Fatal("scope就绪没有冻结当前真实system或重做节点历史", err)
 	}
@@ -167,14 +167,14 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		t.Fatal("真实同Doc暖恢复没有保留已接纳bundle", err)
 	}
 	bundle = doc.lastBundle
-	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, view, now, false); e != nil || !deferred || doc.lastBundle != bundle || owner.poseSerial != pose {
+	if _, _, deferred, e := owner.publishEffectsForScope(ctx, doc, clock, view, now, false, nil); e != nil || !deferred || doc.lastBundle != bundle || owner.poseSerial != pose {
 		t.Fatal("暖bundle等待scope仍被重封或重做pose", e)
 	}
 	paused := true
 	if !r36HostControl(t, clock, PlaybackControl{Paused: &paused}) {
 		t.Fatal("实际模拟控制没有换代")
 	}
-	changed, _, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false)
+	changed, _, deferred, err := owner.publishEffectsForScope(ctx, doc, clock, view, now, false, nil)
 	if err != nil || deferred || changed.SimulationRevision != clock.revision || changed.PosePublishSerial <= ready.PosePublishSerial {
 		t.Fatal("scope等待跳过了身份已改变的真实完整发布", err)
 	}
@@ -199,7 +199,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		if e = loadingOwner.globalStep(ctx, start, true, loadingStamp()); e != nil {
 			t.Fatal(e)
 		}
-		initial, initialStatus, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, loadingClock, view, start, false)
+		initial, initialStatus, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, loadingClock, view, start, false, nil)
 		if e != nil || deferred || !initialStatus.Present || initial.PRE2 == nil || initial.Water == nil {
 			t.Fatal("bootstrap冻结吞掉首次完整发布", e)
 		}
@@ -231,7 +231,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 			if e = candidate.advance(waiting, true); e != nil {
 				t.Fatal(e)
 			}
-			input, status, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, waiting, false)
+			input, status, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, waiting, false, nil)
 			if e != nil || !deferred || input.SampleSerial != 0 || status.Present || loadingDoc.lastBundle != keptBundle || loadingOwner.system != keptSystem || loadingOwner.poseSerial != keptPose || loadingOwner.stepSerial != keptStep || r8AppPeek(t, loadingOwner.random) != keptWord {
 				t.Fatal("bootstrap等待仍clone／步进／重封或消费RNG", e)
 			}
@@ -255,7 +255,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		if e = candidate.advance(readyAt, false); e != nil {
 			t.Fatal(e)
 		}
-		resumed, _, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, readyAt, true)
+		resumed, _, deferred, e := loadingOwner.publishEffectsForScope(ctx, loadingDoc, &candidate, view, readyAt, true, nil)
 		if e != nil || deferred || resumed.SampleSerial <= initial.SampleSerial || resumed.PosePublishSerial != initial.PosePublishSerial || resumed.TimelineMS != 0 || candidate.timelineUS != 0 || loadingOwner.stepSerial != keptStep+1 || loadingOwner.lastNow != readyAt {
 			t.Fatal("bootstrap Ready未恢复原步进或补跑了加载时长", e)
 		}

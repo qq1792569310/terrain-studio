@@ -62,12 +62,25 @@ func (r *ProcessRuntime) rebaseBootstrapClock(ctx context.Context, d *effectDocu
 
 // 只在完整事件成功后发布；renderer重试只借这个不可变输入，不重进系统。
 func (r *ProcessRuntime) publishEffects(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, error) {
-	input, status, _, err := r.publishEffectsForScope(ctx, d, clock, view, now, true, extra...)
+	input, status, _, err := r.publishEffectsForScope(ctx, d, clock, view, now, true, nil, extra...)
 	return input, status, err
 }
 
+// 只选择实际提交的PRE2正文；模型参数、全局步进及派生实例仍沿完整运行态推进。
+func snapshotEffectsForRender(system *mdx.PRE2System, stamp mdx.PRE2ClockStamp, drawModels []render.PRE2ModelIdentity, culled map[render.ObjectID]bool) (*mdx.PRE2RenderSnapshot, error) {
+	input := mdx.PRE2SnapshotInput{Stamp: stamp}
+	if len(culled) == 0 {
+		return system.SnapshotForRender(input)
+	}
+	models := make([]mdx.PRE2ModelKey, len(drawModels))
+	for i, model := range drawModels {
+		models[i] = mdx.PRE2ModelKey{DocID: stamp.DocID, ModelInstanceID: model.ModelInstanceID, Generation: model.Generation}
+	}
+	return system.SnapshotForRenderModels(input, models)
+}
+
 // scope只来自同owner的renderer；延期不接纳候选，也不代替第一次真实发布。
-func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, scopeReady bool, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, bool, error) {
+func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDocument, clock *playbackClock, view render.ViewState, now time.Time, scopeReady bool, culled map[render.ObjectID]bool, extra ...dncFrameWork) (render.ModelFrameInput, EffectSnapshot, bool, error) {
 	var input render.ModelFrameInput
 	var status EffectSnapshot
 	deferred := false
@@ -102,7 +115,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				return nil
 			}
 			var err error
-			input, status, err = r.reframeEffects(d, clock, view)
+			input, status, err = r.reframeEffects(d, clock, view, culled)
 			return err
 		}
 		if r.poseSerial == math.MaxUint64 || clock.lastSerial == math.MaxUint64 {
@@ -266,7 +279,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 			objects[id] = model
 			if model.definition != nil {
 				ids[id] = model.key.ModelInstanceID
-				drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
+				if !culled[id] {
+					drawModels = append(drawModels, render.PRE2ModelIdentity{ModelInstanceID: model.key.ModelInstanceID, Generation: model.key.Generation})
+				}
 			}
 		}
 		for _, model := range derived {
@@ -377,7 +392,7 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 				ribbonDraw = append(ribbonDraw, render.RibbonModelIdentity{ModelInstanceID: model.ModelInstanceID, Generation: model.Generation})
 			}
 		}
-		snapshot, e := candidate.SnapshotForRender(mdx.PRE2SnapshotInput{Stamp: stamp})
+		snapshot, e := snapshotEffectsForRender(candidate, stamp, drawModels, culled)
 		if e != nil {
 			return e
 		}
