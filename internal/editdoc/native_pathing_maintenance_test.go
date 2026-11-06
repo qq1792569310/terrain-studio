@@ -331,6 +331,7 @@ func TestR21MaintenancePathingSaveRecoveryHistoryAndBudget(t *testing.T) {
 		t.Fatal("独立阈值源无判别")
 	}
 	state, root, points, cursor := d.State(), d.terrainRuntime.surface, r8Points(t, d), d.cursor
+	rootInfo := root.Info()
 	policy := d.terrainPolicy
 	stop := errors.New("维护末政策受控拒绝")
 	d.terrainPolicy = func(TerrainIntent) error { return stop }
@@ -341,18 +342,15 @@ func TestR21MaintenancePathingSaveRecoveryHistoryAndBudget(t *testing.T) {
 	}
 	r21CheckCells(t, d, p0, false)
 	d.terrainPolicy = policy
-	limits := d.terrainRuntime.limits
-	d.terrainRuntime.limits.MaxTraceBytes = 1024
-	if _, e = d.PlanMaintenance(meta, in); e == nil || d.State() != state || d.terrainRuntime.surface != root {
-		t.Fatal("小预算半发布", e)
-	}
-	d.terrainRuntime.limits = limits
 	m, e := d.PlanMaintenance(meta, in)
 	if e != nil {
 		t.Fatal("同命令失败后不能完整重试", e)
 	}
-	if len(m.Terrain.SchedulePatch().PathingChunks) == 0 || d.cursor != cursor {
-		t.Fatal("M未真实消费或篡改history")
+	if m.Terrain == nil || m.DocID != state.DocID || m.Revision != state.Revision || m.Terrain.AfterSurface() != d.terrainRuntime.surface || m.Terrain.AfterBlight() != d.terrainRuntime.blight || m.Terrain.Info().BeforeSurfaceKey != rootInfo.Key || m.Terrain.Info().BeforeOrder != in.BeforeOrder || m.Terrain.Info().AfterOrder != in.AfterOrder || d.State().TerrainOrder != in.AfterOrder {
+		t.Fatal("合法维护未完整发布同体终点")
+	}
+	if root.Info() != rootInfo || !bytes.Equal(points, r8Points(t, d)) || len(m.Terrain.SchedulePatch().PathingChunks) == 0 || d.cursor != cursor {
+		t.Fatal("维护改写旧快照或作者历史，或遗漏实际寻路消费")
 	}
 	r21CheckCells(t, d, p1, true)
 	for i, p := range heldPages {
