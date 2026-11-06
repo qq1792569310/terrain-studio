@@ -42,6 +42,9 @@ func TestR86axStaticNodeBodyReuseAndConsumers(t *testing.T) {
 	t.Run("current_time_immutable_flight_and_allocation_roots", func(t *testing.T) {
 		definitions, _ := r77CompileAttachments(t, []byte(r86axStaticNodeSource), ClassicTextMDL)
 		d := definitions.NodePose
+		if !d.StaticBody() {
+			t.Fatal("附件可见性错误影响静态节点资格")
+		}
 		cold, err := d.NewState()
 		if err != nil {
 			t.Fatal(err)
@@ -201,6 +204,9 @@ func TestR86axStaticNodeBodyFallback(t *testing.T) {
 			}
 			definitions, _ := r77CompileAttachments(t, []byte(source), ClassicTextMDL)
 			d := definitions.NodePose
+			if d.StaticBody() != (tc.nodeFields == "" && !tc.globals) {
+				t.Fatal("静态资格未反映实际节点轨道、相机或全局依赖")
+			}
 			cold, err := d.NewState()
 			if err != nil {
 				t.Fatal(err)

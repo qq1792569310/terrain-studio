@@ -15,7 +15,8 @@ type scalarObjectState struct {
 	state          *mdx.ClassicScalarState
 	result         *mdx.ClassicScalarResult
 	opacity        uint8
-	static         bool
+	scalarStatic   bool
+	nodeStatic     bool
 	plainF         bool
 	anchor         playbackAnchor
 	globalRevision uint64
@@ -80,7 +81,8 @@ func (d *effectDocument) hasPreparedModels() bool {
 
 func scalarObjectFor(asset render.ModelAsset, object render.Object, before scalarObjectState) (scalarObjectState, bool) {
 	definition := gameScalarDefinition(asset)
-	if object.ShadowOnly || definition == nil && gameNodeDefinition(asset) == nil {
+	nodeDefinition := gameNodeDefinition(asset)
+	if object.ShadowOnly || definition == nil && nodeDefinition == nil {
 		return scalarObjectState{}, false
 	}
 	key := playbackAsset{object.Asset, object.ModelSourceKey}
@@ -91,9 +93,11 @@ func scalarObjectFor(asset render.ModelAsset, object render.Object, before scala
 	if before.asset != key || before.fullKey != fullKey {
 		before = scalarObjectState{asset: key, fullKey: fullKey}
 	}
-	static := definition != nil && definition.StaticPose() && asset.PRE2 == nil && asset.Ribbon == nil && asset.PREM == nil && asset.Attachments == nil && asset.Events == nil && asset.Lights == nil
+	// RIBB借共同publication；其余效果不改变独立节点或标量正文的静态资格。
+	scalarStatic := asset.Ribbon == nil && definition != nil && definition.StaticPose()
+	nodeStatic := asset.Ribbon == nil && nodeDefinition.StaticBody()
 	world := war3ModelWorld(object.World)
-	if static {
+	if scalarStatic || nodeStatic {
 		changed := before.opacity != object.Appearance.Opacity
 		for i, value := range world {
 			changed = changed || math.Float32bits(value) != math.Float32bits(before.world[i])
@@ -102,7 +106,7 @@ func scalarObjectFor(asset render.ModelAsset, object render.Object, before scala
 			before.plainF, before.nodeF = false, false
 		}
 	}
-	before.static = static
+	before.scalarStatic, before.nodeStatic = scalarStatic, nodeStatic
 	before.opacity = object.Appearance.Opacity
 	before.world = world
 	return before, true
@@ -279,7 +283,7 @@ func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times froz
 			out[i] = before
 			return nil
 		}
-		if before.static && before.plainF && before.result != nil {
+		if before.scalarStatic && before.plainF && before.result != nil {
 			before.result, err = definition.ReuseStaticScalar(before.result, modelTime)
 		} else {
 			before.state, before.result, err = prepareScalar(definition, before.state, mdx.ClassicScalarPrepareInput{Time: modelTime, Opacity: before.opacity, PreF: before.plainF, Publication: pub})

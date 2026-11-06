@@ -114,6 +114,11 @@ func (d *NodePoseDefinition) Info() NodePoseDefinitionInfo {
 	return d.info
 }
 
+// StaticBody 只报告节点正文的静态资格，不受模型其它消费者影响。
+func (d *NodePoseDefinition) StaticBody() bool {
+	return d != nil && d.staticBody
+}
+
 // RootExtent 按值返回同次源解析的 MODL 声明盒，不向缓存借用者暴露可写正文。
 func (d *NodePoseDefinition) RootExtent() (ModelExtent, bool) {
 	if d == nil {

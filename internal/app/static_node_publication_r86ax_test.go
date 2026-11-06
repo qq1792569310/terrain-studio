@@ -32,6 +32,9 @@ PivotPoints 1 { {0,0,0}, }`
 	if err != nil || definition.NodePoseDefinition() == nil || definition.NodePoseDefinition().Info().SampleNodeCount != 1 {
 		t.Fatal("合法单节点源未到Game定义", err)
 	}
+	if definition.StaticPose() || !definition.NodePoseDefinition().StaticBody() {
+		t.Fatal("动态标量错误影响独立静态节点资格")
+	}
 	asset := render.ModelAsset{Key: render.AssetKey{1}, SourceKey: render.LogicalSourceKey{2}, RuntimeSourceKey: render.LogicalSourceKey{2}, Definition: definition, NodePose: definition.NodePoseDefinition(), NodeDomain: mdx.ClassicNodeGameArithmetic}
 	object := render.Object{ID: render.ObjectID{Slot: 0, Generation: 3}, Asset: asset.Key, ModelSourceKey: asset.SourceKey, World: [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 32, 0, 0, 1}, Appearance: render.ModelAppearance{Opacity: 255}}
 	profile, err := sceneimport.ResolveEditorProfile("")
@@ -86,6 +89,7 @@ PivotPoints 1 { {0,0,0}, }`
 	}
 	old := check(first, 0, wantFirst)
 	oldInfo := old.Info()
+	before := doc.scalarObjects[object.ID]
 	if err = owner.modelFrameResult(context.Background(), doc, first, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +97,10 @@ PivotPoints 1 { {0,0,0}, }`
 	r36HostControl(t, clock, PlaybackControl{Paused: &paused})
 	next := r36HostStep(t, owner, tick, doc, clock, 80)
 	fresh := check(next, 80, wantFirst)
+	after := doc.scalarObjects[object.ID]
+	if after.nodeState != before.nodeState || after.state == before.state {
+		t.Fatal("静态节点未跳过Prepare，或动态标量错误复用")
+	}
 	// node_pose.go的公开visitor计结果头、body头和两矩阵backing；固定一节点无globals应只共享后三项。
 	if fresh == old || fresh.Info().BodyKey != oldInfo.BodyKey || next.SampleSerial <= first.SampleSerial || next.PosePublishSerial <= first.PosePublishSerial || fresh.Info().LastPoseStamp == oldInfo.LastPoseStamp || shared(old, fresh) != 3 || old.Info() != oldInfo || !r86asHoldsResult(first.NodePoses, old) || r86asHoldsResult(fresh, old) {
 		t.Fatal("静态命中未共享正文，或旧bundle／新外头持有关系改变")

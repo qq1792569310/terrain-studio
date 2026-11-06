@@ -87,7 +87,7 @@ func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozen
 				return err
 			}
 			preF := before.nodeF && before.anchor == anchor && before.globalRevision == clock.ribbonGlobalRevision
-			if before.static && preF && before.nodeResult != nil {
+			if before.nodeStatic && preF && before.nodeResult != nil {
 				before.nodeResult, err = before.nodeResult.ReuseStatic(stamp, modelTime, camera)
 			} else {
 				before.nodeState, before.nodeResult, err = prepareNodePose(definition, before.nodeState, mdx.NodePosePrepareInput{Stamp: stamp, Key: mdx.RibbonModelKey{DocID: d.docID, ModelInstanceID: uint64(id.Slot) + 1, Generation: uint64(id.Generation)}, Ordinary: true, NodeDomain: asset.NodeDomain, Time: modelTime, InstanceWorld: before.world, Camera: camera, PreF: preF, Previous: before.nodeResult})
