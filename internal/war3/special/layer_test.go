@@ -12,7 +12,7 @@ func r10Layers(t *testing.T, in Input) (*Definition, *LayerState) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	s, e := CompileLayerState(LayerInput{Definition: d, Width: in.Identity.Width, Height: in.Identity.Height, Point: func(q uint32) ([7]byte, error) { return in.Points[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+	s, e := CompileLayerState(LayerInput{Definition: d, Width: in.Identity.Width, Height: in.Identity.Height, Point: func(q uint32) ([7]byte, error) { return in.Points[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -34,7 +34,7 @@ func TestR10SpecialLayerPreservationAndDeletionGate(t *testing.T) {
 			changes = append(changes, LayerChange{q, before, after[q]})
 		}
 	}
-	p, e := PreserveLayers(s, LayerUpdate{Changes: changes, Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+	p, e := PreserveLayers(s, LayerUpdate{Changes: changes, Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -51,7 +51,7 @@ func TestR10SpecialLayerPreservationAndDeletionGate(t *testing.T) {
 	}
 	broken := append([][7]byte(nil), after...)
 	broken[4*9+5][6] = 4
-	_, e = PreserveLayers(p.Next, LayerUpdate{Changes: []LayerChange{{41, after[41], broken[41]}}, Point: func(q uint32) ([7]byte, error) { return broken[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+	_, e = PreserveLayers(p.Next, LayerUpdate{Changes: []LayerChange{{41, after[41], broken[41]}}, Point: func(q uint32) ([7]byte, error) { return broken[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 	var de *LayerDeletionError
 	var typed *Error
 	if !errors.As(e, &de) || !errors.As(e, &typed) || typed.Code != WouldDeleteSpecial || de.DeletedRawOrdinal != 0 || de.FailedRawOrdinal != 0 {
@@ -61,14 +61,14 @@ func TestR10SpecialLayerPreservationAndDeletionGate(t *testing.T) {
 	bad := in
 	bad.Points = append([][7]byte(nil), in.Points...)
 	bad.Points[41][6] = 4
-	cold, e := CompileLayerState(LayerInput{Definition: d, Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return bad.Points[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+	cold, e := CompileLayerState(LayerInput{Definition: d, Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return bad.Points[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	if cold.Info().InconsistentCount != 2 {
 		t.Fatal("冷全表一致性未保存")
 	}
-	if _, e = PreserveLayers(cold, LayerUpdate{Point: func(q uint32) ([7]byte, error) { return bad.Points[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}}); !errors.As(e, &de) {
+	if _, e = PreserveLayers(cold, LayerUpdate{Point: func(q uint32) ([7]byte, error) { return bad.Points[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}}); !errors.As(e, &de) {
 		t.Fatal("空交易绕过原全局层检", e)
 	}
 	// 第一个较小footprint仍一致，第二个较大体失败；原删除仍找同origin第一体。
@@ -79,7 +79,7 @@ func TestR10SpecialLayerPreservationAndDeletionGate(t *testing.T) {
 	vafter := append([][7]byte(nil), varied.Points...)
 	vbefore := vafter[41]
 	vafter[41][6] = 3
-	_, e = PreserveLayers(two, LayerUpdate{Changes: []LayerChange{{41, vbefore, vafter[41]}}, Point: func(q uint32) ([7]byte, error) { return vafter[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+	_, e = PreserveLayers(two, LayerUpdate{Changes: []LayerChange{{41, vbefore, vafter[41]}}, Point: func(q uint32) ([7]byte, error) { return vafter[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 	if !errors.As(e, &de) || de.FailedRawOrdinal != 1 || de.DeletedRawOrdinal != 0 {
 		t.Fatal("失败原序与实际首删原序被错误合一", e)
 	}
@@ -93,7 +93,7 @@ func TestR10SpecialLayerCOWIdentityAndBudgets(t *testing.T) {
 			after := append([][7]byte(nil), in.Points...)
 			before := after[80]
 			after[80][0]++
-			p, e := PreserveLayers(s, LayerUpdate{Changes: []LayerChange{{80, before, after[80]}}, Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{1 << 20, 16 << 20}})
+			p, e := PreserveLayers(s, LayerUpdate{Changes: []LayerChange{{80, before, after[80]}}, Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}})
 			if e != nil || p.Next.Info().Key != key || len(p.CheckedRuntime) != 0 || p.CopiedBytes != 0 {
 				t.Fatal("无层变交易扫描/复制完整表", e)
 			}
@@ -101,11 +101,11 @@ func TestR10SpecialLayerCOWIdentityAndBudgets(t *testing.T) {
 			if a.Record.DiskValue != 0xffffffff {
 				t.Fatal("原盘第二uint未保")
 			}
-			if _, e := CompileLayerState(LayerInput{Definition: d, Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return in.Points[q], nil }, Limits: LayerLimits{1, 1}}); e == nil {
+			if _, e := CompileLayerState(LayerInput{Definition: d, Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return in.Points[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1}}); e == nil {
 				t.Fatal("冷预检未在大图读取前拒绝")
 			}
-			if _, e := PreserveLayers(s, LayerUpdate{Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{1 << 20, 1}}); e == nil || s.Info().Key != key {
-				t.Fatal("预算失败改变旧层态")
+			if _, e := PreserveLayers(s, LayerUpdate{Point: func(q uint32) ([7]byte, error) { return after[q], nil }, Limits: LayerLimits{MaxValidationPoints: 1 << 20}}); e != nil || s.Info().Key != key {
+				t.Fatal("无变化更新失败或改变旧层态", e)
 			}
 		})
 	}

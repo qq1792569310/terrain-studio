@@ -27,7 +27,7 @@ func TestR14CliffPrefixStableUniverseAndFullNProjection(t *testing.T) {
 		a.cliff = append(append([]FourCC(nil), b.cliff...), FourCC{'C', 'L', 'g', 'r'})
 		a.info.Key = sha256.Sum256([]byte{byte(n), 2})
 		a.info.CliffPaletteKey = CliffPaletteKey(a.cliff)
-		p, e := CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x14}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: a.cliff, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20})
+		p, e := CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x14}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: a.cliff})
 		if e != nil || p.Info().BeforeCount != uint32(n) || p.Info().AfterCount != uint32(n+1) || p.AfterCatalog() != &a {
 			t.Fatal("真实完整N前缀被截成16", n, e)
 		}
@@ -44,10 +44,10 @@ func TestR14CliffPrefixStableUniverseAndFullNProjection(t *testing.T) {
 		}
 		bad := append([]FourCC(nil), a.cliff...)
 		bad[0] = FourCC{'X'}
-		if _, e = CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x14}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: bad, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20}); e == nil {
+		if _, e = CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x14}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: bad}); e == nil {
 			t.Fatal("旧头改义被接纳")
 		}
-		if _, e = CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x15}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: a.cliff, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20}); e == nil {
+		if _, e = CompileCliffPrefix(CliffPrefixInput{UniverseKey: Key{0x15}, Before: &b, After: &a, BeforeIDs: b.cliff, AfterIDs: a.cliff}); e == nil {
 			t.Fatal("异资源universe被接纳")
 		}
 	}
@@ -90,7 +90,7 @@ func TestR14CliffPrefixStableUniverseAndFullNProjection(t *testing.T) {
 					t.Fatal("新请求未在完整旧域之后连续追加")
 				}
 			}
-			prefix := CliffPrefixInput{UniverseKey: Key{0x14}, Before: before, After: after, BeforeIDs: before.cliff, AfterIDs: ids, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20}
+			prefix := CliffPrefixInput{UniverseKey: Key{0x14}, Before: before, After: after, BeforeIDs: before.cliff, AfterIDs: ids}
 			transition, e := CompileCliffPrefix(prefix)
 			if e != nil {
 				t.Fatal(e)
@@ -188,7 +188,7 @@ func TestR14CliffZeroNothingAndRealIndex15(t *testing.T) {
 			snapshot.View.Points[i][6] = 3
 		}
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return snapshot.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 81, MaxOwnedBytes: 32 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: 9, Height: 9, Point: func(q uint32) ([7]byte, error) { return snapshot.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 81}})
 	if e != nil {
 		t.Fatal(e)
 	}

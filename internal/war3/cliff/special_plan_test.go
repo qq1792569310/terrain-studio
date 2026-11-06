@@ -21,21 +21,21 @@ func r15Cliff(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog, *special.
 		t.Fatal(e)
 	}
 	s.Ground = height.Ground()
-	n, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: s.Stamp.SourceSHA, Width: 17, Height: 17, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: s.View.Points, Limits: water.NativePointLimits{512 << 20, 1 << 24}})
+	n, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: s.Stamp.SourceSHA, Width: 17, Height: 17, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: s.View.Points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 24}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	id := special.Identity{DocumentID: s.Stamp.DocumentID, W3ESHA: special.Key(s.Stamp.SourceSHA), DOOTailSHA: special.Key{2}, Width: 17, Height: 17}
 	rgba := make([]byte, 8*8*4)
-	u, e := special.CompileResourceUniverse(special.ResourceUniverseInput{Identity: id, ResourceUniverseKey: special.Key{0x15}, SourceKey: special.Key{3}, Height: height, Entries: []special.ResourceEntryInput{{TypeID: special.FourCC{'C', '0', '0', '1'}, Footprint: special.FootprintInput{Kind: special.PathTexImage, FieldSourceKey: special.Key{4}, ImageSourceKey: special.Key{5}, EncodedSHA: special.Key{6}, Width: 8, Height: 8, RGBA: rgba}, Model: special.ModelRule{TypeID: special.FourCC{'C', '0', '0', '1'}, File: "fixture", NumVar: 1, FileSourceKey: special.Key{7}, NumVarSourceKey: special.Key{8}}}}, AuthorTypes: []special.AuthorTypeInput{{TypeID: special.FourCC{'C', '0', '0', '1'}, EffectiveCategory: 'C', CategorySourceKey: special.Key{9}, ClassCSourceKey: special.Key{10}}}, Limits: special.Limits{256, 1 << 20, 1 << 20, 128 << 20}})
+	u, e := special.CompileResourceUniverse(special.ResourceUniverseInput{Identity: id, ResourceUniverseKey: special.Key{0x15}, SourceKey: special.Key{3}, Height: height, Entries: []special.ResourceEntryInput{{TypeID: special.FourCC{'C', '0', '0', '1'}, Footprint: special.FootprintInput{Kind: special.PathTexImage, FieldSourceKey: special.Key{4}, ImageSourceKey: special.Key{5}, EncodedSHA: special.Key{6}, Width: 8, Height: 8, RGBA: rgba}, Model: special.ModelRule{TypeID: special.FourCC{'C', '0', '0', '1'}, File: "fixture", NumVar: 1, FileSourceKey: special.Key{7}, NumVarSourceKey: special.Key{8}}}}, AuthorTypes: []special.AuthorTypeInput{{TypeID: special.FourCC{'C', '0', '0', '1'}, EffectiveCategory: 'C', CategorySourceKey: special.Key{9}, ClassCSourceKey: special.Key{10}}}, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	probe, e := special.ProbeColdAdmission(special.ColdAdmissionInput{Identity: id, Native: n, Height: height, Limits: special.Limits{256, 1 << 20, 1 << 20, 128 << 20}})
+	probe, e := special.ProbeColdAdmission(special.ColdAdmissionInput{Identity: id, Native: n, Height: height, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	def, n, e := special.CompileCold(special.ColdInput{Identity: id, CapturedRevision: 1, AdmissionKey: probe.Info().Key, Native: n, Universe: u, Limits: special.Limits{256, 1 << 20, 1 << 20, 128 << 20}})
+	def, n, e := special.CompileCold(special.ColdInput{Identity: id, CapturedRevision: 1, AdmissionKey: probe.Info().Key, Native: n, Universe: u, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -90,7 +90,7 @@ func r15Cliff(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog, *special.
 	if e != nil {
 		t.Fatal(e)
 	}
-	layer, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return n.ProjectAuthor(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 64 << 20}})
+	layer, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return n.ProjectAuthor(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -106,7 +106,7 @@ func r15Cliff(t *testing.T) (*State, GroundSnapshot, *TopologyCatalog, *special.
 }
 func r15CatalogAfter(t *testing.T, b *State, s GroundSnapshot, def *special.Definition, source *mdx.TerrainSourceDefinition) (*TopologyCatalog, *special.LayerState, GroundSnapshot) {
 	t.Helper()
-	n, e := s.View.Native.WithSpecialCoverage(def.CoverageRanges(), water.NativePointLimits{512 << 20, 1 << 24})
+	n, e := s.View.Native.WithSpecialCoverage(def.CoverageRanges(), water.NativePointLimits{MaxWorkSteps: 1 << 24})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -117,7 +117,7 @@ func r15CatalogAfter(t *testing.T, b *State, s GroundSnapshot, def *special.Defi
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return n.ProjectAuthor(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{1 << 20, 64 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Definition: def, Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return n.ProjectAuthor(q, [7]byte{0, 0, 0, 0, 0, 0, 15}) }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -139,7 +139,7 @@ func TestR15SpecialCatalogTransitionPrefixAndDeferredBuild(t *testing.T) {
 	if intermediate.CliffIDs()[0] != old.cliff[0] {
 		t.Fatal("只读Cliff头切片污染目录")
 	}
-	prefix, e := CompileCliffPrefix(CliffPrefixInput{UniverseKey: old.Info().UniverseKey, Before: old, After: intermediate, BeforeIDs: old.cliff, AfterIDs: ids, MaxOwnedBytes: 1 << 20, MaxExportBytes: 1 << 20})
+	prefix, e := CompileCliffPrefix(CliffPrefixInput{UniverseKey: old.Info().UniverseKey, Before: old, After: intermediate, BeforeIDs: old.cliff, AfterIDs: ids})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -248,7 +248,7 @@ func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
 		if err != nil || !containsChunk(closure.ReverseVisits, 0) {
 			t.Fatal("真实源没有远端依赖", closure.ReverseVisits, err)
 		}
-		native, err := built.NativePoints().Apply(writes, water.NativePointLimits{512 << 20, 1 << 24})
+		native, err := built.NativePoints().Apply(writes, water.NativePointLimits{MaxWorkSteps: 1 << 24})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -287,13 +287,10 @@ func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
 			t.Fatal("维护依赖目标未生成", e)
 		}
 	})
-	t.Run("source-merge-cow-and-peak", func(t *testing.T) {
+	t.Run("来源合并与写时复制", func(t *testing.T) {
 		old := []PointID{1, 5}
 		changes := []PointChange{{Index: 3, After: [7]byte{1}}, {Index: 5, After: [7]byte{1}}}
-		if _, _, e := appendHeightSources(old, changes, 23); e == nil {
-			t.Fatal("旧源/排序/候选同时峰值差一未拒")
-		}
-		n, copied, e := appendHeightSources(old, changes, 24)
+		n, copied, e := appendHeightSources(old, changes)
 		if e != nil || !reflect.DeepEqual(n, []PointID{1, 3, 5}) || copied != 12 || !reflect.DeepEqual(old, []PointID{1, 5}) {
 			t.Fatal(n, copied, e)
 		}
@@ -312,9 +309,8 @@ func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	owned, e := OwnedUnionBytes([]*State{b, after, b})
-	if e != nil || owned == 0 {
-		t.Fatal(owned, e)
+	if after == b || after.Info().Key == b.Info().Key || after.SpecialRuntime() != a {
+		t.Fatal("新特殊目录没有独立绑定到后继状态")
 	}
 	oldkey := b.Info().Key
 	for _, sp := range cat.specialPlans[0] {

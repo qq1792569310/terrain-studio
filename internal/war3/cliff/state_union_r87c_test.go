@@ -11,7 +11,7 @@ func TestScheduleWithoutCandidateBudgetPreservesSnapshots(t *testing.T) {
 	// 来源：schedule_reference_test.go既有17×17真实冷调度夹具及独立map封口断言。
 	before, snapshot, _ := r11ScheduledFixture(t)
 	in := r11ScheduleInput(before, [4]float32{-4096, -4096, 8192, 8192})
-	in.CandidateBytes = 1
+
 	oldInfo := before.Info()
 	oldChunks := before.ScheduleChunks()
 	assertBefore := func() {

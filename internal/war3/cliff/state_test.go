@@ -62,7 +62,7 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 		t.Fatal("失败修改旧state")
 	}
 	bad = rupdate(t, state, s, []PointID{10}, 4)
-	bad.Limits.MaxOwnedBytes = 1
+
 	if out, e := HeightUpdate(state, bad); e != nil || out.Next == nil || state.Info() != beforeInfo {
 		t.Fatal("旧额度阻止合法COW或污染前驱", e)
 	}

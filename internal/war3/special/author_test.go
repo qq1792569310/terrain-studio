@@ -15,8 +15,8 @@ func r15Special(t *testing.T, records []RawRecord, alpha byte) (*Definition, *wa
 	in.Records = records
 	f := in.Footprints[0]
 	height := in.Height
-	lim := Limits{256, 1 << 20, 1 << 20, 128 << 20}
-	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte(in.Identity.W3ESHA), Width: 9, Height: 9, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: in.Points, Limits: water.NativePointLimits{512 << 20, 1 << 20}})
+	lim := Limits{MaxValidationPoints: 1 << 20}
+	native, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte(in.Identity.W3ESHA), Width: 9, Height: 9, GroundCount: 1, CenterX: -1024, CenterY: -1024, DiskPoints: in.Points, Limits: water.NativePointLimits{MaxWorkSteps: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -97,7 +97,7 @@ func TestR15SpecialConflictAndSwapNativeReference(t *testing.T) {
 	value, _ := n.AuthorPoint(1*9 + 3)
 	value[6] = value[6]&0xf0 | 3
 	changed := water.EncodeNativeAuthor(point, value)
-	patch, e := n.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: point, After: changed}}, water.NativePointLimits{512 << 20, 1 << 20})
+	patch, e := n.Apply([]water.NativePointWrite{{SourceSlot: 12, TargetSlot: 12, Before: point, After: changed}}, water.NativePointLimits{MaxWorkSteps: 1 << 20})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -152,7 +152,7 @@ func TestR15SpecialColdHotEligibilityAndNativeKnown(t *testing.T) {
 	if empty.Info().RuntimeCount != 0 || base.SpecialCoverageInfo().CoverageKey != ([32]byte{}) {
 		t.Fatal("空cold伪造clear")
 	}
-	bad := ColdInput{Identity: u.Info().Identity, CapturedRevision: 1, AdmissionKey: Key{99}, Native: n, Records: []RawRecord{legacy}, Universe: u, Limits: Limits{256, 1 << 20, 1 << 20, 128 << 20}}
+	bad := ColdInput{Identity: u.Info().Identity, CapturedRevision: 1, AdmissionKey: Key{99}, Native: n, Records: []RawRecord{legacy}, Universe: u, Limits: Limits{MaxValidationPoints: 1 << 20}}
 	if _, _, e := CompileCold(bad); e == nil {
 		t.Fatal("Probe换输入被接纳")
 	}

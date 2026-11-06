@@ -77,7 +77,7 @@ func r9Definition(t *testing.T, l *GridLayout, s GroundSnapshot, records []speci
 	if e != nil {
 		t.Fatal(e)
 	}
-	d, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: s.Stamp.DocumentID, W3ESHA: special.Key(s.Stamp.SourceSHA), DOOTailSHA: special.Key{2}, Width: l.info.Width, Height: l.info.Height}, CapturedRevision: s.Stamp.Revision, Points: s.View.Points, Height: height, Records: records, Footprints: images, Limits: special.Limits{MaxRecords: 64, MaxImagePixels: 1 << 20, MaxValidationPoints: 1 << 20, MaxOwnedBytes: 16 << 20}})
+	d, e := special.Compile(special.Input{Identity: special.Identity{DocumentID: s.Stamp.DocumentID, W3ESHA: special.Key(s.Stamp.SourceSHA), DOOTailSHA: special.Key{2}, Width: l.info.Width, Height: l.info.Height}, CapturedRevision: s.Stamp.Revision, Points: s.View.Points, Height: height, Records: records, Footprints: images, Limits: special.Limits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -528,20 +528,14 @@ func TestR9SpecialHeightDependenciesCOWAndRestore(t *testing.T) {
 	})
 }
 
-func TestR9SpecialBudgetAndGeometryIdentity(t *testing.T) {
+func TestR9SpecialRebuildAndGeometryIdentity(t *testing.T) {
 	state, s, sel, res := r9Fixture(t)
 	before := state.Info()
 	exported, _ := state.ExportChunks([]ChunkID{0})
-	input := ColdInput{state.layout, s, sel, res, Limits{1, 1}}
-	if next, e := CompileCold(input); e == nil || next != nil {
-		t.Fatal("冷预算失败没有原子拒绝")
+	if next, e := CompileCold(ColdInput{state.layout, s, sel, res, Limits{}}); e != nil || next == nil || next.Info() != before {
+		t.Fatal("冷重建没有保持几何身份", e)
 	}
 	bad := rupdate(t, state, s, []PointID{25}, 256)
-	bad.Limits.MaxExportBytes = 1
-	if out, e := HeightUpdate(state, bad); e == nil || out.Next != nil {
-		t.Fatal("窄导出预算漏门")
-	}
-	bad = rupdate(t, state, s, []PointID{25}, 256)
 	bad.Changes[0].After[6]++
 	bad.Before.View.Patch[25] = bad.Changes[0].After
 	if out, e := HeightUpdate(state, bad); e == nil || out.Next != nil {
@@ -577,7 +571,7 @@ func TestR9SpecialBudgetAndGeometryIdentity(t *testing.T) {
 			}
 			costs[n], directories[n] = other.Cost(), d.Info().Cost
 		}
-		if costs[0] != costs[1] || directories[1].OwnedBytes <= directories[0].OwnedBytes || directories[1].ImagePixels != 65536 {
+		if costs[0] != costs[1] || directories[1].ImagePixels != 65536 {
 			t.Fatal("不可变RGBA目录被重复计入State或漏记目录")
 		}
 	})

@@ -43,7 +43,7 @@ func TestR25MarkerRefreshGeometryAndTrace(t *testing.T) {
 	for n := range points {
 		points[n] = [7]byte{0, 32, 0, 32, 0, 7, 2}
 	}
-	limits := water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1 << 24}
+	limits := water.NativePointLimits{MaxWorkSteps: 1 << 24}
 	n, e := water.CompileNativePoints(water.NativePointColdInput{SourceSHA: [32]byte{25}, Width: 17, Height: 17, GroundCount: 1, DiskPoints: points, Limits: limits})
 	if e != nil {
 		t.Fatal(e)
@@ -63,23 +63,17 @@ func TestR25MarkerRefreshGeometryAndTrace(t *testing.T) {
 		n = p.Next
 		roots = append(roots, n)
 	}
-	if _, e = water.NativePointsOwnedBytes(roots[:65]); e == nil {
-		t.Fatal("旧64门被泛抬")
-	}
-	owned, e := water.NativePointsOwnedManyBytes(roots, limits)
-	if e != nil || owned == 0 {
-		t.Fatal("真实70前缀被人为裁64", e)
-	}
-	duplicate := append(append([]*water.NativePointView(nil), roots...), roots[0], roots[69])
-	same, e := water.NativePointsOwnedManyBytes(duplicate, limits)
-	if e != nil || same != owned {
-		t.Fatal("同指针重复收费", same, owned, e)
-	}
-	if _, e = water.NativePointsOwnedManyBytes(roots, water.NativePointLimits{MaxOwnedBytes: 8, MaxWorkSteps: 1 << 24}); e == nil {
-		t.Fatal("目录首次分配前预算未拒绝")
-	}
-	if _, e = water.NativePointsOwnedManyBytes(roots, water.NativePointLimits{MaxOwnedBytes: 512 << 20, MaxWorkSteps: 1}); e == nil {
-		t.Fatal("显式工作界未拒绝")
+	for i, root := range roots {
+		for q := uint32(1); q < 70; q++ {
+			record, err := root.Record(q)
+			want := uint32(0)
+			if q <= uint32(i) {
+				want = q
+			}
+			if err != nil || record.Words[4] != want {
+				t.Fatal("后续写入污染已冻结的Native前缀", i, q, err)
+			}
+		}
 	}
 	old, _ := roots[0].Record(0)
 	next := old
@@ -93,14 +87,10 @@ func TestR25MarkerRefreshGeometryAndTrace(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	three := []*water.NativePointView{roots[0], restored.Next}
-	expected, e := water.NativePointsOwnedBytes(three)
-	if e != nil {
-		t.Fatal(e)
-	}
-	actual, e := water.NativePointsOwnedManyBytes(three, limits)
-	single, _ := water.NativePointsOwnedManyBytes(three[:1], limits)
-	if e != nil || actual != expected || actual <= single {
-		t.Fatal("同内容异分配/共享页错误去重", actual, expected, single, e)
+	original, originalErr := roots[0].Record(0)
+	recovered, recoveredErr := restored.Next.Record(0)
+	changedRecord, changedErr := changed.Next.Record(0)
+	if originalErr != nil || recoveredErr != nil || changedErr != nil || original != old || recovered != old || changedRecord != next {
+		t.Fatal("恢复同值记录写穿其它Native版本", originalErr, recoveredErr, changedErr)
 	}
 }

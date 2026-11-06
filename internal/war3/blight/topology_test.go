@@ -54,7 +54,7 @@ func r10BlightTopologyFixture(t *testing.T, logical ...bool) (*State, cliff.Grou
 	if e != nil {
 		t.Fatal(e)
 	}
-	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return snap.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20, MaxOwnedBytes: 1 << 20}})
+	layers, e := special.CompileLayerState(special.LayerInput{Width: 17, Height: 17, Point: func(q uint32) ([7]byte, error) { return snap.View.Points[q], nil }, Limits: special.LayerLimits{MaxValidationPoints: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -150,15 +150,10 @@ func TestR10BlightTopologyIdentityCOWAndFailure(t *testing.T) {
 		t.Fatal("导出污染持有页")
 	}
 	bad := in
-	bad.Limits.MaxExportBytes = 1
-	if _, e = PrepareTopology(old, bad); e == nil || old.Info().Key != oldKey {
-		t.Fatal("失败污染旧态或放宽预算")
-	}
-	bad = in
 	bad.Changes = append([]cliff.PointChange(nil), in.Changes...)
 	bad.Changes[0].After[5]++
-	if _, e = PrepareTopology(old, bad); e == nil {
-		t.Fatal("异笔Surface/net被接纳")
+	if _, e = PrepareTopology(old, bad); e == nil || old.Info().Key != oldKey {
+		t.Fatal("异笔Surface/net被接纳或污染旧态")
 	}
 	current := snap
 	current.Stamp = p.Next.Info().GroundStamp
