@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"sort"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -16,14 +17,16 @@ type frozenNodePoses map[render.ObjectID]nodePoseBinding
 
 // 两个只读结果视图只共享身份索引，独立结果列不会互相延长旧结果的持有期。
 type ordinaryResultIndex struct {
-	objects map[render.ObjectID]int
-	slots   []ordinaryResultSlot
-	sources []ordinaryResultSource
+	objects     map[render.ObjectID]int
+	slots       []ordinaryResultSlot
+	sources     []ordinaryResultSource
+	scalarCount int
 }
 
 type ordinaryResultSlot struct {
-	id     render.ObjectID
-	source uint32
+	id          render.ObjectID
+	source      uint32
+	observation int32
 }
 
 // 每源只借不可变定义，不持ModelAsset、实例状态或结果根。
@@ -34,28 +37,55 @@ type ordinaryResultSource struct {
 	scalarKey  mdx.ClassicDefinitionKey
 	nodeDomain mdx.ClassicNodeDomain
 	ribbon     bool
+	lights     *mdx.LocalLightDefinition
+	events     bool
 }
 
-func (d *effectDocument) buildOrdinaryResultIndex() *ordinaryResultIndex {
-	index := &ordinaryResultIndex{objects: make(map[render.ObjectID]int, len(d.scalarObjects)), slots: make([]ordinaryResultSlot, len(d.scalarObjects)), sources: make([]ordinaryResultSource, 0, min(len(d.scalarObjects), len(d.assets)))}
-	sources := make(map[playbackAsset]uint32, cap(index.sources))
+func ordinarySourceFor(asset render.ModelAsset, key playbackAsset) ordinaryResultSource {
+	entry := ordinaryResultSource{asset: key, node: gameNodeDefinition(asset), scalar: gameScalarDefinition(asset), nodeDomain: asset.NodeDomain, ribbon: asset.Ribbon != nil, lights: asset.Lights, events: asset.Events != nil && len(asset.EventResources) != 0}
+	if entry.scalar != nil {
+		entry.scalarKey = entry.scalar.Info().Key
+	}
+	return entry
+}
+
+// 只在冷构造或作者成员／来源变化时从临时目录形成冻结布局，热帧不经过map。
+func (d *effectDocument) scalarTableFor(values map[render.ObjectID]scalarObjectState) scalarObjectTable {
+	if len(values) == 0 {
+		return scalarObjectTable{}
+	}
+	index := &ordinaryResultIndex{objects: make(map[render.ObjectID]int, len(values)), slots: make([]ordinaryResultSlot, len(values)), sources: make([]ordinaryResultSource, 0, min(len(values), len(d.assets)))}
 	at := 0
-	for id, state := range d.scalarObjects {
-		source, exists := sources[state.asset]
-		if !exists {
-			asset := d.assets[state.asset]
-			entry := ordinaryResultSource{asset: state.asset, node: gameNodeDefinition(asset), scalar: gameScalarDefinition(asset), nodeDomain: asset.NodeDomain, ribbon: asset.Ribbon != nil}
-			if entry.scalar != nil {
-				entry.scalarKey = entry.scalar.Info().Key
-			}
-			source = uint32(len(index.sources))
-			sources[state.asset] = source
-			index.sources = append(index.sources, entry)
-		}
-		index.objects[id], index.slots[at] = at, ordinaryResultSlot{id, source}
+	for id := range values {
+		index.slots[at].id = id
 		at++
 	}
-	return index
+	sort.Slice(index.slots, func(i, j int) bool {
+		a, b := index.slots[i].id, index.slots[j].id
+		if a.Slot != b.Slot {
+			return a.Slot < b.Slot
+		}
+		return a.Generation < b.Generation
+	})
+	table := scalarObjectTable{index: index, states: make([]scalarObjectState, len(values))}
+	sources := make(map[playbackAsset]uint32, cap(index.sources))
+	for at := range index.slots {
+		slot := &index.slots[at]
+		state := values[slot.id]
+		source, exists := sources[state.asset]
+		if !exists {
+			source = uint32(len(index.sources))
+			sources[state.asset] = source
+			index.sources = append(index.sources, ordinarySourceFor(d.assets[state.asset], state.asset))
+		}
+		slot.source, slot.observation = source, -1
+		if index.sources[source].scalar != nil {
+			slot.observation = int32(index.scalarCount)
+			index.scalarCount++
+		}
+		index.objects[slot.id], table.states[at] = at, state
+	}
+	return table
 }
 
 type frozenNodePoseView struct {
@@ -99,17 +129,14 @@ func prepareNodePose(definition *mdx.NodePoseDefinition, before *mdx.NodeHintSta
 }
 
 // 普通无RIBB姿态在FX与Classic分流前只求一次，目录仍是原有普通实例目录。
-func (d *effectDocument) prepareOrdinaryNodes(index *ordinaryResultIndex, clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera) (map[render.ObjectID]scalarObjectState, error) {
-	// 各实例只读共享目录、只写自己的槽；目录map在串行合并时建立。槽取自帧内复用池。
-	scratch := takeFrameScratch()
-	defer scratch.release()
-	slots := index.slots
-	scratch.states = frameSlots(scratch.states, len(slots))
-	out := scratch.states
-	err := parallelFrameRange(len(slots), func(i int) error {
-		slot := slots[i]
+func (d *effectDocument) prepareOrdinaryNodes(clock *playbackClock, times frozenModelTimes, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera) (scalarObjectTable, error) {
+	// 候选拥有独立值列，旧列与hint只读；成功整帧接纳前不会替换活表。
+	index := d.scalarObjects.index
+	out := scalarObjectTable{index: index, states: make([]scalarObjectState, len(d.scalarObjects.states))}
+	err := parallelFrameRange(len(out.states), func(i int) error {
+		slot := index.slots[i]
 		id := slot.id
-		before := d.scalarObjects[id]
+		before := d.scalarObjects.states[i]
 		source := &index.sources[slot.source]
 		definition := source.node
 		if definition != nil && !source.ribbon {
@@ -132,17 +159,13 @@ func (d *effectDocument) prepareOrdinaryNodes(index *ordinaryResultIndex, clock 
 			}
 			before.nodeF = true
 		}
-		out[i] = before
+		out.states[i] = before
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return scalarObjectTable{}, err
 	}
-	states := make(map[render.ObjectID]scalarObjectState, len(slots))
-	for i, slot := range slots {
-		states[slot.id] = out[i]
-	}
-	return states, nil
+	return out, nil
 }
 
 func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.ClassicTime, stamp mdx.RibbonFrameStamp, camera mdx.ClassicCamera, globalRevision uint64) error {
@@ -163,13 +186,13 @@ func (d *effectDocument) prepareDerivedNodes(model *effectModel, modelTime mdx.C
 	return err
 }
 
-func freezeOrdinaryResults(index *ordinaryResultIndex, states map[render.ObjectID]scalarObjectState, scalarReadout map[render.ObjectID]ScalarObservation) (frozenScalarView, frozenNodePoseView) {
+func freezeOrdinaryResults(table scalarObjectTable) (frozenScalarView, frozenNodePoseView) {
 	// 身份索引只在作者提交后重建；每帧两列独立冻结，不持有可写状态或彼此的结果。
-	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(index.slots))}
-	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(index.slots))}
-	for at, slot := range index.slots {
-		state := states[slot.id]
-		if _, published := scalarReadout[slot.id]; published {
+	index := table.index
+	scalars := frozenScalarView{index: index, results: make([]*mdx.ClassicScalarResult, len(table.states))}
+	nodes := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(table.states))}
+	for at, state := range table.states {
+		if index.slots[at].observation >= 0 {
 			scalars.results[at] = state.result
 		}
 		nodes.results[at] = state.nodeResult
@@ -177,23 +200,25 @@ func freezeOrdinaryResults(index *ordinaryResultIndex, states map[render.ObjectI
 	return scalars, nodes
 }
 
-func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (frozenNodePoses, error) {
-	results := make(frozenNodePoses, len(d.scalarObjects))
-	for id, state := range d.scalarObjects {
+func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp) (frozenNodePoseView, error) {
+	index := d.scalarObjects.index
+	results := frozenNodePoseView{index: index, results: make([]*mdx.NodePoseResult, len(d.scalarObjects.states))}
+	for at, state := range d.scalarObjects.states {
 		if state.nodeResult == nil {
 			continue
 		}
 		result := state.nodeResult
-		if d.assets[state.asset].Ribbon != nil {
-			result = objects[id].publication.NodePose()
+		slot := index.slots[at]
+		if index.sources[slot.source].ribbon {
+			result = objects[slot.id].publication.NodePose()
 		} else {
 			var err error
 			result, err = result.Reframe(stamp)
 			if err != nil {
-				return nil, err
+				return frozenNodePoseView{}, err
 			}
 		}
-		results[id] = nodePoseBinding{state.asset, result}
+		results.results[at] = result
 	}
 	return results, nil
 }
@@ -210,7 +235,7 @@ func (d *effectDocument) nodeFrameWork() (uint64, error) {
 		}
 		counts[asset] = c
 	}
-	for _, object := range d.scalarObjects {
+	for _, object := range d.scalarObjects.states {
 		add(object.asset, object.nodeState == nil)
 	}
 	for index, models := range d.chunks {

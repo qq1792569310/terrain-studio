@@ -31,14 +31,14 @@ func TestStaticOrdinaryPRE2Reuse(t *testing.T) {
 	prepared.Scene.Objects[0] = object
 	owner, tick := r36HostOwner(t)
 	doc, clock, first := r36HostInstall(t, owner, tick, prepared)
-	before := doc.scalarObjects[object.ID]
+	before := doc.scalarObjects.get(object.ID)
 	oldNode, oldScalar := before.nodeResult.Info(), before.result.Info()
 	stamp := mdx.PRE2ClockStamp{DocID: doc.docID, Revision: doc.revision, SimulationRevision: clock.revision, SampleSerial: first.SampleSerial, PosePublishSerial: first.PosePublishSerial, CameraRevision: 1}
 	if err := owner.globalStep(context.Background(), time.Unix(400, 0), false, stamp); err != nil {
 		t.Fatal(err)
 	}
 	next := r41HostStep(t, owner, tick, doc, clock, 250)
-	after := doc.scalarObjects[object.ID]
+	after := doc.scalarObjects.get(object.ID)
 	if after.nodeState != before.nodeState || after.state != before.state || after.nodeResult == before.nodeResult || after.result == before.result || after.nodeResult.Info().Time.FrameMS != 250 || after.result.Info().Time.FrameMS != 250 || after.nodeResult.Info().SampleSerial != next.SampleSerial {
 		t.Fatal("静态复用未保当前帧的新结果与逻辑时间")
 	}
@@ -56,7 +56,7 @@ func TestStaticOrdinaryPRE2Reuse(t *testing.T) {
 			aged = true
 		}
 	}
-	if !aged || doc.scalarObjects[object.ID].nodeState != before.nodeState || doc.scalarObjects[object.ID].state != before.state || before.nodeResult.Info() != oldNode || before.result.Info() != oldScalar {
+	if !aged || doc.scalarObjects.get(object.ID).nodeState != before.nodeState || doc.scalarObjects.get(object.ID).state != before.state || before.nodeResult.Info() != oldNode || before.result.Info() != oldScalar {
 		t.Fatal("PRE2未继续步进，或新发布改写了旧冻结结果")
 	}
 	moved := object
@@ -69,7 +69,7 @@ func TestStaticOrdinaryPRE2Reuse(t *testing.T) {
 		t.Fatal(err)
 	}
 	updated := r41HostStep(t, owner, tick, doc, clock, 1000)
-	changed := doc.scalarObjects[object.ID]
+	changed := doc.scalarObjects.get(object.ID)
 	world, err := changed.nodeResult.NodeWorld(0)
 	if err != nil || changed.nodeState == before.nodeState || changed.state == before.state || world[9] != 64 || changed.result.Info().Opacity != 127 || before.nodeResult.Info() != oldNode || before.result.Info() != oldScalar {
 		t.Fatal("World／opacity更新保留旧值，或覆盖旧冻结正文", world, err)

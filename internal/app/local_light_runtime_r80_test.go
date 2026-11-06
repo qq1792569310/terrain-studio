@@ -66,7 +66,9 @@ func TestR80LocalLightRuntimeSampling(t *testing.T) {
 				hidden: {asset: key, opacity: 0, nodeResult: pose},
 			}
 			derived := []render.DerivedModelFrame{{Asset: key.key, SourceKey: key.source, Appearance: render.ModelAppearance{Opacity: 255}, NodePose: pose}}
-			lights, err := d.sampleLocalLights(states, derived)
+			// 由原公开pose状态按node_runtime.go形成排序后的连续列，采样数值保持。
+			table := d.scalarTableFor(states)
+			lights, err := d.sampleLocalLights(table, derived)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -78,7 +80,7 @@ func TestR80LocalLightRuntimeSampling(t *testing.T) {
 			if err != nil || work != 0 {
 				t.Fatal("无实例目录时工作量应为零", work, err)
 			}
-			d.scalarObjects = states
+			d.scalarObjects = table
 			if work, err = d.localLightSampleWork(); err != nil || work == 0 {
 				t.Fatal("局部灯采样未计工作量", work, err)
 			}

@@ -126,7 +126,7 @@ func TestR37HostGameNodePublicationAndRecovery(t *testing.T) {
 			r37HostActualDomains(t, doc, input)
 			if kind == "pre2" {
 				// R46起Game节点域对象都进共同姿态目录；纯PRE2只登记姿态，不得带标量定义、状态或结果。
-				for _, state := range doc.scalarObjects {
+				for _, state := range doc.scalarObjects.states {
 					if state.fullKey != (mdx.ClassicDefinitionKey{}) || state.state != nil || state.result != nil {
 						t.Fatal("纯PRE2为节点域创建了标量")
 					}

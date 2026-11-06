@@ -259,11 +259,11 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		doc, clock, cold := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		id := object.ID
-		r36HostValues(t, doc.scalarObjects[id].result, false, 0)
+		r36HostValues(t, doc.scalarObjects.get(id).result, false, 0)
 		rng := r8AppPeek(t, owner.random)
 		r36HostStep(t, owner, tick, doc, clock, 1500)
 		history := r36HostStep(t, owner, tick, doc, clock, 2750)
-		value := doc.scalarObjects[id]
+		value := doc.scalarObjects.get(id)
 		r36HostValues(t, value.result, true, 750)
 		if !value.plainF || !value.result.Info().PreF || len(doc.objects) != 0 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != rng {
 			t.Fatal("普通loop清F或标量历史创建了FX／随机")
@@ -279,7 +279,7 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 			t.Fatal("实际pause／speed控制未接纳")
 		}
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		r36HostValues(t, doc.scalarObjects[id].result, true, 750)
+		r36HostValues(t, doc.scalarObjects.get(id).result, true, 750)
 		sequence, frame := int32(0), int32(750)
 		control := PlaybackControl{Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: id.Slot, Generation: id.Generation}, Asset: object.Asset, Sequence: &sequence, FrameMS: &frame}}}
 		if r36HostControl(t, clock, control) {
@@ -295,14 +295,14 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 			t.Fatal("回同目标的真正seek被当noop")
 		}
 		input := r36HostStep(t, owner, tick, doc, clock, 2750)
-		r36HostValues(t, doc.scalarObjects[id].result, false, 750)
-		if doc.scalarObjects[id].result.Info().PreF {
+		r36HostValues(t, doc.scalarObjects.get(id).result, false, 750)
+		if doc.scalarObjects.get(id).result.Info().PreF {
 			t.Fatal("真正seek没有给local F0")
 		}
 		global := uint32(17)
 		r36HostControl(t, clock, PlaybackControl{GlobalElapsedMS: &global})
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		if doc.scalarObjects[id].result.Info().PreF {
+		if doc.scalarObjects.get(id).result.Info().PreF {
 			t.Fatal("显式global锚控制丢了原F0兼容")
 		}
 		controller := &Controller{doc: document, playback: clock, mirrorRevision: p.Scene.Revision}
@@ -325,7 +325,7 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		rng, modelID := r8AppPeek(t, owner.random), doc.objects[object.ID].key
 		r36HostStep(t, owner, tick, doc, clock, 1500)
 		mixed := r36HostStep(t, owner, tick, doc, clock, 2750)
-		value, model := doc.scalarObjects[object.ID], doc.objects[object.ID]
+		value, model := doc.scalarObjects.get(object.ID), doc.objects[object.ID]
 		r36HostValues(t, value.result, true, 750)
 		if !value.result.Info().HasPublication || !value.result.Info().PreF || value.result.Info().PoseKey == ([32]byte{}) ||
 			value.result.Info().Time != model.publication.ClassicInput(255).Time || model.key != modelID || model.scalarState != nil || r8AppPeek(t, owner.random) != rng {
@@ -357,34 +357,34 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		owner, tick := r36HostOwner(t)
 		doc, clock, old := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
-		before, bundle, system := doc.scalarObjects[object.ID], doc.lastBundle, owner.system
+		before, bundle, system := doc.scalarObjects.get(object.ID), doc.lastBundle, owner.system
 		pose, rng := owner.poseSerial, r8AppPeek(t, owner.random)
 		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, _, err := owner.publishEffects(canceled, doc, clock, r13EffectView(t), time.Unix(400, 0))
-		if !errors.Is(err, context.Canceled) || doc.scalarObjects[object.ID] != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != rng {
+		if !errors.Is(err, context.Canceled) || doc.scalarObjects.get(object.ID) != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != rng {
 			t.Fatal("报价失败改了State／hint／随机", err)
 		}
 		bad := *clock
 		bad.objects = map[render.ObjectID]playbackAnchor{}
 		_, _, err = owner.publishEffects(context.Background(), doc, &bad, r13EffectView(t), time.Unix(400, 0))
-		if err == nil || doc.scalarObjects[object.ID] != before || doc.lastBundle != bundle || owner.poseSerial != pose {
+		if err == nil || doc.scalarObjects.get(object.ID) != before || doc.lastBundle != bundle || owner.poseSerial != pose {
 			t.Fatal("后部失败发布半份local历史")
 		}
 		accepted := r36HostStep(t, owner, tick, doc, clock, 1500)
-		kept, acceptedPose := doc.scalarObjects[object.ID], owner.poseSerial
+		kept, acceptedPose := doc.scalarObjects.get(object.ID), owner.poseSerial
 		if err = owner.modelFrameResult(context.Background(), doc, accepted, render.ErrConflict); err != nil {
 			t.Fatal(err)
 		}
 		retry := r36HostStep(t, owner, tick, doc, clock, 1500)
-		if retry.SampleSerial <= accepted.SampleSerial || doc.scalarObjects[object.ID] != kept || owner.poseSerial != acceptedPose || r8AppPeek(t, owner.random) != rng || !doc.lastBundle.pending {
+		if retry.SampleSerial <= accepted.SampleSerial || doc.scalarObjects.get(object.ID) != kept || owner.poseSerial != acceptedPose || r8AppPeek(t, owner.random) != rng || !doc.lastBundle.pending {
 			t.Fatal("B失败重送重新搜索、冷置hint或抽随机")
 		}
 		if err = owner.modelFrameResult(context.Background(), doc, retry, nil); err != nil {
 			t.Fatal(err)
 		}
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		r36HostValues(t, doc.scalarObjects[object.ID].result, true, 750)
+		r36HostValues(t, doc.scalarObjects.get(object.ID).result, true, 750)
 		oldResult, err := old.ScalarResults.ResolveClassicScalarResult(object.ID, object.Asset, object.ModelSourceKey)
 		if err != nil {
 			t.Fatal(err)
@@ -404,18 +404,18 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		paused := true
 		r36HostControl(t, clock, PlaybackControl{Paused: &paused})
 		old = r36HostStep(t, owner, tick, doc, clock, 2750)
-		before := doc.scalarObjects[id]
+		before := doc.scalarObjects.get(id)
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, formal)
 		if err != nil {
 			t.Fatal(err)
 		}
 		warm, err := owner.installEffects(context.Background(), r33RuntimePrepared(fresh), doc, nil)
-		if err != nil || warm != doc || doc.scalarObjects[id] != before || !doc.reframe {
+		if err != nil || warm != doc || doc.scalarObjects.get(id) != before || !doc.reframe {
 			t.Fatal("fresh同FullKey暖恢复丢hint", err)
 		}
 		clock.lastSerial += 3
 		reframed := r36HostStep(t, owner, tick, doc, clock, 2750)
-		if reframed.SampleSerial <= old.SampleSerial+3 || doc.scalarObjects[id] != before {
+		if reframed.SampleSerial <= old.SampleSerial+3 || doc.scalarObjects.get(id) != before {
 			t.Fatal("暖重封没有保原State／Result")
 		}
 		r36HostValues(t, before.result, true, 750)
@@ -442,14 +442,14 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		}
 		apply(change)
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		r36HostValues(t, doc.scalarObjects[id].result, true, 750)
+		r36HostValues(t, doc.scalarObjects.get(id).result, true, 750)
 		change, err = document.Undo(editdoc.Meta{CommandID: "r36-local-undo", ExpectedRevision: document.State().Revision})
 		if err != nil {
 			t.Fatal(err)
 		}
 		apply(change)
 		r36HostStep(t, owner, tick, doc, clock, 2750)
-		r36HostValues(t, doc.scalarObjects[id].result, true, 750)
+		r36HostValues(t, doc.scalarObjects.get(id).result, true, 750)
 		if !reflect.DeepEqual(authorBefore, document.QueryPlacements([4]float32{-4096, -4096, 4096, 4096})) {
 			t.Fatal("运行history污染Undo作者正文")
 		}
@@ -481,7 +481,7 @@ func TestR36HostLocalScalarHistory(t *testing.T) {
 		frame, seq := int32(750), int32(0)
 		r36HostControl(t, coldClock, PlaybackControl{Paused: &paused, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: coldID.Slot, Generation: coldID.Generation}, Asset: coldPrepared.Scene.Objects[0].Asset, Sequence: &seq, FrameMS: &frame}}})
 		r36HostStep(t, owner, tick, coldDoc, coldClock, 2750)
-		coldValue := coldDoc.scalarObjects[coldID]
+		coldValue := coldDoc.scalarObjects.get(coldID)
 		r36HostValues(t, coldValue.result, false, 750)
 		if coldDoc.docID == doc.docID || coldValue.state == before.state || coldValue.result == before.result || coldValue.result.Info().PreF || object.ModelSourceKey == coldPrepared.Scene.Objects[0].ModelSourceKey {
 			t.Fatal("新Doc／保存冷开偷搬暖hint或实际来源身份")

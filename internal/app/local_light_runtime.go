@@ -1,14 +1,12 @@
 package app
 
 import (
-	"sort"
-
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
 )
 
 // 普通对象按slot序，随后按派生原提交序；只采样本帧可见实例，隐藏或opacity零的光源不发布。
-func (d *effectDocument) sampleLocalLights(states map[render.ObjectID]scalarObjectState, derived []render.DerivedModelFrame) ([]render.LocalLight, error) {
+func (d *effectDocument) sampleLocalLights(table scalarObjectTable, derived []render.DerivedModelFrame) ([]render.LocalLight, error) {
 	var out []render.LocalLight
 	add := func(definition *mdx.LocalLightDefinition, pose *mdx.NodePoseResult) error {
 		samples, err := definition.Sample(pose)
@@ -21,23 +19,13 @@ func (d *effectDocument) sampleLocalLights(states map[render.ObjectID]scalarObje
 		}
 		return nil
 	}
-	ids := make([]render.ObjectID, 0, len(states))
-	for id, state := range states {
-		if d.assets[state.asset].Lights != nil && state.opacity != 0 {
-			ids = append(ids, id)
-		}
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if ids[i].Slot != ids[j].Slot {
-			return ids[i].Slot < ids[j].Slot
-		}
-		return ids[i].Generation < ids[j].Generation
-	})
 	// prepareOrdinaryScalars已把带RIBB对象的nodeResult换成本帧publication pose。
-	for _, id := range ids {
-		state := states[id]
-		if err := add(d.assets[state.asset].Lights, state.nodeResult); err != nil {
-			return nil, err
+	for at, state := range table.states {
+		definition := table.index.sources[table.index.slots[at].source].lights
+		if definition != nil && state.opacity != 0 {
+			if err := add(definition, state.nodeResult); err != nil {
+				return nil, err
+			}
 		}
 	}
 	for _, model := range derived {
@@ -54,35 +42,36 @@ func (d *effectDocument) sampleLocalLights(states map[render.ObjectID]scalarObje
 // 按实际可能采样的光源累计既有工作量策略。
 func (d *effectDocument) localLightSampleWork() (uint64, error) {
 	var work uint64
-	add := func(asset render.ModelAsset) error {
-		if asset.Lights == nil {
+	add := func(definition *mdx.LocalLightDefinition) error {
+		if definition == nil {
 			return nil
 		}
-		_, steps, err := asset.Lights.SampleQuote()
+		_, steps, err := definition.SampleQuote()
 		if err == nil {
 			work, err = modelWork(modelWorkPart{1, work}, modelWorkPart{1, steps})
 		}
 		return err
 	}
-	for _, state := range d.scalarObjects {
-		if err := add(d.assets[state.asset]); err != nil {
+	for at := range d.scalarObjects.states {
+		index := d.scalarObjects.index
+		if err := add(index.sources[index.slots[at].source].lights); err != nil {
 			return 0, err
 		}
 	}
 	for _, models := range d.chunks {
 		for _, model := range models {
-			if err := add(d.assets[model.asset]); err != nil {
+			if err := add(d.assets[model.asset].Lights); err != nil {
 				return 0, err
 			}
 		}
 	}
 	for _, instance := range d.attachments {
-		if err := add(d.assets[instance.model.asset]); err != nil {
+		if err := add(d.assets[instance.model.asset].Lights); err != nil {
 			return 0, err
 		}
 	}
 	// R79／R84：带LITE的PREM活粒子子模型与SPN子实例同为派生光源。
-	if err := d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset]) }); err != nil {
+	if err := d.visitDerivedChildren(true, func(m effectModel) error { return add(d.assets[m.asset].Lights) }); err != nil {
 		return 0, err
 	}
 	return work, nil

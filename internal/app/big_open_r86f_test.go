@@ -41,7 +41,9 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 	if !ok {
 		t.Fatal("R036未进普通标量目录")
 	}
-	d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: asset}, scalarObjects: map[render.ObjectID]scalarObjectState{object.ID: state}}
+	d := &effectDocument{assets: map[playbackAsset]render.ModelAsset{key: asset}}
+	// node_runtime.go以同一公开夹具状态形成冻结布局，原工作量期望保持。
+	d.scalarObjects = d.scalarTableFor(map[render.ObjectID]scalarObjectState{object.ID: state})
 	coldWork, err := d.scalarFrameWork()
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +54,7 @@ func TestR86fColdScalarNodeWorkCountsConstructionOnce(t *testing.T) {
 	if state.nodeState, err = node.NewState(); err != nil {
 		t.Fatal(err)
 	}
-	d.scalarObjects[object.ID] = state
+	d.scalarObjects.states[d.scalarObjects.index.objects[object.ID]] = state
 	warmWork, err := d.scalarFrameWork()
 	if err != nil {
 		t.Fatal(err)

@@ -27,6 +27,52 @@ type scalarObjectState struct {
 	nodeF          bool
 }
 
+// 身份布局冻结，值列只由本次作者事务或帧候选写入；旧表不会被候选复写。
+type scalarObjectTable struct {
+	index  *ordinaryResultIndex
+	states []scalarObjectState
+}
+
+func (t scalarObjectTable) slot(id render.ObjectID) (int, bool) {
+	if t.index == nil {
+		return 0, false
+	}
+	at, ok := t.index.objects[id]
+	return at, ok
+}
+
+func (t scalarObjectTable) get(id render.ObjectID) scalarObjectState {
+	if at, ok := t.slot(id); ok {
+		return t.states[at]
+	}
+	return scalarObjectState{}
+}
+
+// 观测列只为有标量定义的槽分配，查询按值返回，不持运行状态或hint根。
+type scalarObservations struct {
+	index  *ordinaryResultIndex
+	values []ScalarObservation
+}
+
+func (s scalarObservations) lookup(id render.ObjectID) (ScalarObservation, bool) {
+	if s.index != nil {
+		if at, ok := s.index.objects[id]; ok {
+			if observed := s.index.slots[at].observation; observed >= 0 {
+				return s.values[observed], true
+			}
+		}
+	}
+	return ScalarObservation{}, false
+}
+
+func (s scalarObservations) reframe(stamp mdx.RibbonFrameStamp) scalarObservations {
+	next := scalarObservations{index: s.index, values: append([]ScalarObservation(nil), s.values...)}
+	for i := range next.values {
+		next.values[i].Frame = stamp
+	}
+	return next
+}
+
 type scalarResultBinding struct {
 	asset  playbackAsset
 	result *mdx.ClassicScalarResult
@@ -66,7 +112,7 @@ func (d *effectDocument) hasPreparedModels() bool {
 	if len(d.attachments) != 0 || len(d.prem) != 0 || d.events != nil && len(d.events.spawns) != 0 {
 		return true
 	}
-	if len(d.scalarObjects) != 0 {
+	if len(d.scalarObjects.states) != 0 {
 		return true
 	}
 	for _, models := range d.chunks {
@@ -112,21 +158,47 @@ func scalarObjectFor(asset render.ModelAsset, object render.Object, before scala
 	return before, true
 }
 
-func (d *effectDocument) scalarChanges(change render.ChangeSet) map[render.ObjectID]scalarObjectState {
-	out := make(map[render.ObjectID]scalarObjectState, len(d.scalarObjects)+len(change.Upsert))
-	for id, value := range d.scalarObjects {
-		out[id] = value
+func (d *effectDocument) scalarChanges(change render.ChangeSet) scalarObjectTable {
+	if len(change.Remove)+len(change.Upsert)+len(change.Updated) == 0 {
+		return d.scalarObjects
+	}
+	out := scalarObjectTable{index: d.scalarObjects.index, states: append([]scalarObjectState(nil), d.scalarObjects.states...)}
+	var directory map[render.ObjectID]scalarObjectState
+	// 只有成员或只读来源变化才借临时map重建布局，纯值更新保原槽序。
+	rebuild := func() {
+		if directory != nil {
+			return
+		}
+		directory = make(map[render.ObjectID]scalarObjectState, len(out.states)+len(change.Upsert))
+		for at, state := range out.states {
+			directory[out.index.slots[at].id] = state
+		}
 	}
 	for _, id := range change.Remove {
-		delete(out, id)
+		if _, exists := out.slot(id); exists {
+			rebuild()
+			delete(directory, id)
+		}
 	}
 	apply := func(object render.Object) {
 		asset := d.assets[playbackAsset{object.Asset, object.ModelSourceKey}]
-		value, ok := scalarObjectFor(asset, object, out[object.ID])
-		if ok {
-			out[object.ID] = value
-		} else {
-			delete(out, object.ID)
+		at, exists := out.slot(object.ID)
+		before := out.get(object.ID)
+		if directory != nil {
+			before = directory[object.ID]
+		}
+		value, ok := scalarObjectFor(asset, object, before)
+		if directory == nil && (ok != exists || ok && out.index.sources[out.index.slots[at].source] != ordinarySourceFor(asset, value.asset)) {
+			rebuild()
+		}
+		if directory != nil {
+			if ok {
+				directory[object.ID] = value
+			} else {
+				delete(directory, object.ID)
+			}
+		} else if ok {
+			out.states[at] = value
 		}
 	}
 	for _, object := range change.Upsert {
@@ -134,6 +206,9 @@ func (d *effectDocument) scalarChanges(change render.ChangeSet) map[render.Objec
 	}
 	for _, update := range change.Updated {
 		apply(update.After)
+	}
+	if directory != nil {
+		return d.scalarTableFor(directory)
 	}
 	return out
 }
@@ -163,7 +238,7 @@ func (d *effectDocument) scalarFrameWork() (uint64, error) {
 		}
 		counts[asset] = c
 	}
-	for _, object := range d.scalarObjects {
+	for _, object := range d.scalarObjects.states {
 		add(object.asset, object.state == nil)
 	}
 	for _, models := range d.chunks {
@@ -230,23 +305,18 @@ func scalarObservation(result *mdx.ClassicScalarResult, definition *mdx.ClassicD
 	return out, err
 }
 
-func (d *effectDocument) prepareOrdinaryScalars(index *ordinaryResultIndex, clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, states map[render.ObjectID]scalarObjectState) (map[render.ObjectID]scalarObjectState, map[render.ObjectID]ScalarObservation, error) {
-	if len(states) == 0 {
-		return nil, nil, nil
+func (d *effectDocument) prepareOrdinaryScalars(clock *playbackClock, times frozenModelTimes, objects map[render.ObjectID]effectModel, stamp mdx.RibbonFrameStamp, table scalarObjectTable) (scalarObservations, error) {
+	if len(table.states) == 0 {
+		return scalarObservations{}, nil
 	}
-	// 各实例只读共享目录与本帧publication、只写自己的槽；states与readout在串行合并时写回。
-	// 槽取自帧内复用池，published未写的槽为零值false。
-	scratch := takeFrameScratch()
-	defer scratch.release()
+	// 节点准备已建立本帧独占候选列；标量直接续写各自槽，观测只在整帧成功后发布。
+	index := table.index
 	slots := index.slots
-	scratch.states = frameSlots(scratch.states, len(slots))
-	scratch.observed = frameSlots(scratch.observed, len(slots))
-	scratch.published = frameSlots(scratch.published, len(slots))
-	out, observed, published := scratch.states, scratch.observed, scratch.published
+	observed := scalarObservations{index: index, values: make([]ScalarObservation, index.scalarCount)}
 	err := parallelFrameRange(len(slots), func(i int) error {
 		slot := slots[i]
 		id := slot.id
-		before := states[id]
+		before := &table.states[i]
 		anchor, exists := clock.objects[id]
 		if !exists || anchor.asset != before.asset {
 			return errors.New("普通标量目录与同代clock来源不符")
@@ -277,7 +347,6 @@ func (d *effectDocument) prepareOrdinaryScalars(index *ordinaryResultIndex, cloc
 		}
 		before.anchor, before.globalRevision = anchor, clock.ribbonGlobalRevision
 		if definition == nil {
-			out[i] = before
 			return nil
 		}
 		if before.scalarStatic && before.plainF && before.result != nil {
@@ -296,20 +365,13 @@ func (d *effectDocument) prepareOrdinaryScalars(index *ordinaryResultIndex, cloc
 		if err != nil {
 			return err
 		}
-		out[i], observed[i], published[i] = before, observation, true
+		observed.values[slot.observation] = observation
 		return nil
 	})
 	if err != nil {
-		return nil, nil, err
+		return scalarObservations{}, err
 	}
-	readout := make(map[render.ObjectID]ScalarObservation, len(slots))
-	for i, slot := range slots {
-		states[slot.id] = out[i]
-		if published[i] {
-			readout[slot.id] = observed[i]
-		}
-	}
-	return states, readout, nil
+	return observed, nil
 }
 
 func (d *effectDocument) prepareDerivedScalar(model *effectModel, modelTime mdx.ClassicTime, pose uint64, opacity uint8) error {
@@ -454,11 +516,7 @@ func (r *ProcessRuntime) reframeEffects(d *effectDocument, clock *playbackClock,
 	}
 	nextClock.lastSerial = input.SampleSerial
 	nextClock.ribbonPublished = ribbonPlaybackReadout(objects)
-	nextClock.scalarPublished = make(map[render.ObjectID]ScalarObservation, len(b.clock.scalarPublished))
-	for id, value := range b.clock.scalarPublished {
-		value.Frame = ribbonStamp(stamp)
-		nextClock.scalarPublished[id] = value
-	}
+	nextClock.scalarPublished = b.clock.scalarPublished.reframe(ribbonStamp(stamp))
 	status.ShoreScalars, err = d.shoreScalarReadout(chunks, ribbonStamp(stamp))
 	if err != nil {
 		return render.ModelFrameInput{}, EffectSnapshot{}, err

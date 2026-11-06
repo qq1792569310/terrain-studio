@@ -89,10 +89,10 @@ PivotPoints 1 { {0,0,0}, }`
 	}
 	old := check(first, 0, wantFirst)
 	oldInfo := old.Info()
-	before := doc.scalarObjects[object.ID]
+	before := doc.scalarObjects.get(object.ID)
 	// 索引来自node_runtime.go的冻结视图；只观察身份根，不向其中挂入可写状态。
 	index := first.NodePoses.(frozenNodePoseView).index
-	if index == nil || index != doc.ordinaryIndex || first.ScalarResults.(frozenScalarView).index != index {
+	if index == nil || index != doc.scalarObjects.index || first.ScalarResults.(frozenScalarView).index != index {
 		t.Fatal("首帧普通结果未共享冻结身份索引")
 	}
 	if err = owner.modelFrameResult(context.Background(), doc, first, nil); err != nil {
@@ -102,11 +102,11 @@ PivotPoints 1 { {0,0,0}, }`
 	r36HostControl(t, clock, PlaybackControl{Paused: &paused})
 	next := r36HostStep(t, owner, tick, doc, clock, 80)
 	fresh := check(next, 80, wantFirst)
-	after := doc.scalarObjects[object.ID]
+	after := doc.scalarObjects.get(object.ID)
 	if after.nodeState != before.nodeState || after.state == before.state {
 		t.Fatal("静态节点未跳过Prepare，或动态标量错误复用")
 	}
-	if doc.ordinaryIndex != index || next.NodePoses.(frozenNodePoseView).index != index || next.ScalarResults.(frozenScalarView).index != index {
+	if doc.scalarObjects.index != index || next.NodePoses.(frozenNodePoseView).index != index || next.ScalarResults.(frozenScalarView).index != index {
 		t.Fatal("连续帧错误重建普通结果身份索引")
 	}
 	// node_pose.go的公开visitor计结果头、body头和两矩阵backing；固定一节点无globals应只共享后三项。
@@ -118,20 +118,21 @@ PivotPoints 1 { {0,0,0}, }`
 	}
 	movedObject := object
 	movedObject.World[12] = 96
+	previousTable := doc.scalarObjects
 	change := render.ChangeSet{DocID: doc.docID, BaseRevision: doc.revision, Revision: doc.revision + 1, Updated: []render.ObjectUpdate{{Before: object, After: movedObject, ChangeMask: render.ObjectChangePosition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}}
 	if err = owner.maintainEffects(context.Background(), doc, change); err != nil {
 		t.Fatal(err)
 	}
-	if doc.ordinaryIndex != nil || first.NodePoses.(frozenNodePoseView).index != index {
-		t.Fatal("作者提交未失效活索引，或改写了旧帧索引")
+	if doc.scalarObjects.index != index || &doc.scalarObjects.states[0] == &previousTable.states[0] || previousTable.get(object.ID).world[12] != object.World[12] || first.NodePoses.(frozenNodePoseView).index != index {
+		t.Fatal("纯World更新重建了布局，或改写了旧状态列")
 	}
 	if err = clock.apply(change); err != nil {
 		t.Fatal(err)
 	}
 	moved := r36HostStep(t, owner, tick, doc, clock, 160)
 	movedNode := check(moved, 160, wantMoved)
-	if doc.ordinaryIndex == nil || doc.ordinaryIndex == index || moved.NodePoses.(frozenNodePoseView).index != doc.ordinaryIndex || moved.ScalarResults.(frozenScalarView).index != doc.ordinaryIndex {
-		t.Fatal("作者提交后的新帧未冻结新索引")
+	if doc.scalarObjects.index != index || moved.NodePoses.(frozenNodePoseView).index != index || moved.ScalarResults.(frozenScalarView).index != index {
+		t.Fatal("作者值更新后的新帧未复用冻结布局")
 	}
 	oldWorld, err := old.NodeWorld(0)
 	if err != nil || oldWorld != wantFirst || old.Info() != oldInfo || movedNode.Info().BodyKey == fresh.Info().BodyKey || shared(fresh, movedNode) != 0 || !r86asHoldsResult(first.NodePoses, old) {
@@ -149,12 +150,12 @@ PivotPoints 1 { {0,0,0}, }`
 		t.Fatal(err)
 	}
 	// effect_frame.go在候选全部成功后才接纳这组字段；这里只读冻结前态，不手造opaque hint／结果。
-	accepted, bundle, system, pose, serial, random := doc.scalarObjects[object.ID], doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)
-	index = doc.ordinaryIndex
+	accepted, bundle, system, pose, serial, random := doc.scalarObjects.get(object.ID), doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)
+	index = doc.scalarObjects.index
 	bad := view
 	bad.NativeCamera.Present = true
 	bad.NativeCamera.Eye[0] = float32(math.NaN())
-	if _, _, err = owner.publishEffects(context.Background(), doc, clock, bad, now); err == nil || !strings.Contains(err.Error(), "节点pose相机非有限") || doc.scalarObjects[object.ID] != accepted || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || old.Info() != oldInfo || doc.ordinaryIndex != index {
+	if _, _, err = owner.publishEffects(context.Background(), doc, clock, bad, now); err == nil || !strings.Contains(err.Error(), "节点pose相机非有限") || doc.scalarObjects.get(object.ID) != accepted || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || old.Info() != oldInfo || doc.scalarObjects.index != index {
 		t.Fatal("Previous绕过原验证，或失败发布了候选", err)
 	}
 }

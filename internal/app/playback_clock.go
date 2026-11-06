@@ -65,7 +65,7 @@ type playbackClock struct {
 	ribbonGlobalRevision uint64
 	ribbonGlobalValue    uint32
 	ribbonPublished      map[render.ObjectID]mdx.ModelPublicationInfo
-	scalarPublished      map[render.ObjectID]ScalarObservation
+	scalarPublished      scalarObservations
 }
 
 func newPlaybackClock(scene render.InitialScene) (*playbackClock, error) {

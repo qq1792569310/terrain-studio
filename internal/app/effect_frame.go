@@ -144,13 +144,9 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		frozenClock := *clock
 		frozenClock.water = nil
 		frozenClock.ribbonPublished = nil
-		frozenClock.scalarPublished = nil
+		frozenClock.scalarPublished = scalarObservations{}
 		times := frozenModelTimes{clock: &frozenClock, timeline: clock.timelineMS(), global: clock.globalMS()}
-		ordinaryIndex := d.ordinaryIndex
-		if ordinaryIndex == nil {
-			ordinaryIndex = d.buildOrdinaryResultIndex()
-		}
-		ordinaryStates, e := d.prepareOrdinaryNodes(ordinaryIndex, clock, times, ribbonStamp(stamp), view.NativeCamera)
+		ordinaryStates, e := d.prepareOrdinaryNodes(clock, times, ribbonStamp(stamp), view.NativeCamera)
 		if e != nil {
 			return e
 		}
@@ -256,7 +252,10 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 					return e
 				}
 			} else {
-				model.nodeResult = ordinaryStates[id].nodeResult
+				model.nodeResult = nil
+				if at, ok := ordinaryStates.slot(id); ok {
+					model.nodeResult = ordinaryStates.states[at].nodeResult
+				}
 				model.currentMS = int32(absolute)
 				modelTime, e := times.ResolveClassicTime(id, model.asset.key)
 				if e != nil {
@@ -320,7 +319,8 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		}
 		defer premFrame.abort()
 		derived = premFrame.derived
-		scalarObjects, scalarReadout, e := d.prepareOrdinaryScalars(ordinaryIndex, clock, times, objects, ribbonStamp(stamp), ordinaryStates)
+		scalarObjects := ordinaryStates
+		scalarReadout, e := d.prepareOrdinaryScalars(clock, times, objects, ribbonStamp(stamp), scalarObjects)
 		if e != nil {
 			return e
 		}
@@ -446,14 +446,13 @@ func (r *ProcessRuntime) publishEffectsForScope(ctx context.Context, d *effectDo
 		eventFrame.commit()
 		premFrame.commit()
 		d.scalarObjects, d.reframe = scalarObjects, false
-		d.ordinaryIndex = ordinaryIndex
 		d.poseSuspended = false
 		d.lastSnapshot, d.lastRibbonSnapshot = snapshot, ribbon
 		clock.lastSerial = stamp.SampleSerial
 		clock.ribbonPublished = ribbonPlaybackReadout(objects)
 		clock.scalarPublished = scalarReadout
 		input = render.ModelFrameInput{DocID: clock.docID, SimulationRevision: clock.revision, SampleSerial: stamp.SampleSerial, TimelineMS: clock.timelineMS(), GlobalElapsedMS: clock.globalMS(), Times: times, Water: clock.water.input(), PRE2: snapshot, PRE2Bindings: bindings, PRE2ObjectInstances: ids, DerivedModels: derived, PRE2DrawModels: drawModels, Ribbon: ribbon, RibbonBindings: bindings, RibbonObjectInstances: ribbonIDs, RibbonDrawModels: ribbonDraw, ModelPublications: publications}
-		input.ScalarResults, input.NodePoses = freezeOrdinaryResults(ordinaryIndex, scalarObjects, scalarReadout)
+		input.ScalarResults, input.NodePoses = freezeOrdinaryResults(scalarObjects)
 		input.Weather = freezeWeather(d, stamp)
 		input.PosePublishSerial = stamp.PosePublishSerial
 		input.LocalLights = localLights

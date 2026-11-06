@@ -177,12 +177,12 @@ func TestR46HostNodeHintAcceptanceAndRecovery(t *testing.T) {
 		doc, clock, _ := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
 		accepted := r37HostSeek(t, owner, tick, doc, clock, object, 64)
-		before, bundle, pose := doc.scalarObjects[object.ID], doc.lastBundle, owner.poseSerial
+		before, bundle, pose := doc.scalarObjects.get(object.ID), doc.lastBundle, owner.poseSerial
 		random := r8AppPeek(t, owner.random)
 
 		view := r13EffectView(t)
 		view.NativeCamera.Eye[0] = float32(math.NaN())
-		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || doc.scalarObjects[object.ID] != before || doc.lastBundle != bundle || owner.poseSerial != pose {
+		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || doc.scalarObjects.get(object.ID) != before || doc.lastBundle != bundle || owner.poseSerial != pose {
 			t.Fatal("R46节点准备失败改写已接纳前态", err)
 		}
 		if err := owner.modelFrameResult(context.Background(), doc, accepted, errors.New("R46模拟renderer后段失败")); err != nil {
@@ -190,7 +190,7 @@ func TestR46HostNodeHintAcceptanceAndRecovery(t *testing.T) {
 		}
 		retry := r36HostStep(t, owner, tick, doc, clock, 0)
 		result := r46HostNode(t, doc, retry, object, 64, 64)
-		if retry.SampleSerial <= accepted.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || result.Info().LastPoseStamp != before.nodeResult.Info().LastPoseStamp || doc.scalarObjects[object.ID] != before || owner.poseSerial != pose {
+		if retry.SampleSerial <= accepted.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || result.Info().LastPoseStamp != before.nodeResult.Info().LastPoseStamp || doc.scalarObjects.get(object.ID) != before || owner.poseSerial != pose {
 			t.Fatal("R46 renderer失败重送重新推进节点历史")
 		}
 		var err error
@@ -202,7 +202,7 @@ func TestR46HostNodeHintAcceptanceAndRecovery(t *testing.T) {
 			}
 			retry = r36HostStep(t, owner, tick, doc, clock, 0)
 			current := r46HostNode(t, doc, retry, object, 64, 64)
-			if retry.SampleSerial <= previous.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || current.Info().BodyKey != firstRetryInfo.BodyKey || current.Info().LastPoseStamp != firstRetryInfo.LastPoseStamp || result.Info() != firstRetryInfo || doc.scalarObjects[object.ID] != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
+			if retry.SampleSerial <= previous.SampleSerial || retry.PosePublishSerial != accepted.PosePublishSerial || current.Info().BodyKey != firstRetryInfo.BodyKey || current.Info().LastPoseStamp != firstRetryInfo.LastPoseStamp || result.Info() != firstRetryInfo || doc.scalarObjects.get(object.ID) != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 				t.Fatal("连续重送改写旧帧、节点历史或RNG")
 			}
 		}
@@ -212,7 +212,7 @@ func TestR46HostNodeHintAcceptanceAndRecovery(t *testing.T) {
 		}
 		recovered := r36HostStep(t, owner, tick, doc, clock, 0)
 		r46HostNode(t, doc, recovered, object, 64, 64)
-		if err != nil || recovered.PosePublishSerial != accepted.PosePublishSerial || doc.scalarObjects[object.ID] != before {
+		if err != nil || recovered.PosePublishSerial != accepted.PosePublishSerial || doc.scalarObjects.get(object.ID) != before {
 			t.Fatal("R46暖恢复冷建了节点历史")
 		}
 		// 显式seek必须产生新pose。

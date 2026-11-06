@@ -156,7 +156,7 @@ func r39HostScalarBinding(t *testing.T, doc *effectDocument, input render.ModelF
 		t.Fatal("宿主没有同次冻结标量目录")
 	}
 	result, err := input.ScalarResults.ResolveClassicScalarResult(object.ID, object.Asset, object.ModelSourceKey)
-	if err != nil || result == nil || result.Info().DefinitionKey != asset.Definition.Info().Key || doc.scalarObjects[object.ID].fullKey != asset.Definition.Info().Key {
+	if err != nil || result == nil || result.Info().DefinitionKey != asset.Definition.Info().Key || doc.scalarObjects.get(object.ID).fullKey != asset.Definition.Info().Key {
 		t.Fatal("宿主标量未绑定当前完整定义和实际来源", err)
 	}
 	r36HostSample(t, doc, input, object)
@@ -252,7 +252,7 @@ func TestR39HostGameGEOSSortKeyLifecycle(t *testing.T) {
 		p := r33RuntimePrepared(formal)
 		doc, clock, old := r36HostInstall(t, owner, tick, p)
 		object := p.Scene.Objects[0]
-		before := doc.scalarObjects[object.ID]
+		before := doc.scalarObjects.get(object.ID)
 		r39HostScalarBinding(t, doc, old, object)
 		pose, random := owner.poseSerial, r8AppPeek(t, owner.random)
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, formal)
@@ -260,11 +260,11 @@ func TestR39HostGameGEOSSortKeyLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		warm, err := owner.installEffects(context.Background(), r33RuntimePrepared(fresh), doc, nil)
-		if err != nil || warm != doc || doc.scalarObjects[object.ID] != before || !doc.reframe {
+		if err != nil || warm != doc || doc.scalarObjects.get(object.ID) != before || !doc.reframe {
 			t.Fatal("fresh M2恢复冷置carry或未重封", err)
 		}
 		retry := r36HostStep(t, owner, tick, doc, clock, 0)
-		if retry.SampleSerial <= old.SampleSerial || doc.scalarObjects[object.ID] != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
+		if retry.SampleSerial <= old.SampleSerial || doc.scalarObjects.get(object.ID) != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 			t.Fatal("新Scene重封重新推进pose／scalar／随机")
 		}
 		r39HostScalarBinding(t, doc, retry, fresh.Scene.Objects[0])
@@ -272,7 +272,7 @@ func TestR39HostGameGEOSSortKeyLifecycle(t *testing.T) {
 		bad.Scene = fresh.Scene
 		bad.Scene.Models = append([]render.ModelAsset(nil), fresh.Scene.Models...)
 		bad.Scene.Models[0].SourceKey[0] ^= 0x80
-		if _, err = owner.installEffects(context.Background(), r33RuntimePrepared(&bad), doc, nil); err == nil || doc.scalarObjects[object.ID] != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
+		if _, err = owner.installEffects(context.Background(), r33RuntimePrepared(&bad), doc, nil); err == nil || doc.scalarObjects.get(object.ID) != before || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random {
 			t.Fatal("来源漂移恢复被接纳或改变旧逻辑根")
 		}
 		state := document.State()
@@ -287,7 +287,7 @@ func TestR39HostGameGEOSSortKeyLifecycle(t *testing.T) {
 		}
 		coldDoc, _, coldInput := r36HostInstall(t, owner, tick, r33RuntimePrepared(coldPrepared))
 		coldObject := coldPrepared.Scene.Objects[0]
-		coldValue := coldDoc.scalarObjects[coldObject.ID]
+		coldValue := coldDoc.scalarObjects.get(coldObject.ID)
 		r39HostScalarBinding(t, coldDoc, coldInput, coldObject)
 		if coldDoc.docID == doc.docID || coldValue.state == before.state || coldValue.result == before.result || document.State() != state {
 			t.Fatal("新Doc搬运旧运行正文或改变作者保存边界")

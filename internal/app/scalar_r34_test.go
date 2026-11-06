@@ -180,8 +180,8 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		random := r8AppPeek(t, owner.random)
 		doc, clock, input, _ := r33Install(t, owner, p)
 		object := p.Scene.Objects[0]
-		value := doc.scalarObjects[object.ID]
-		if len(doc.objects) != 0 || len(doc.scalarObjects) != 1 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != random || !value.plainF {
+		value := doc.scalarObjects.get(object.ID)
+		if len(doc.objects) != 0 || len(doc.scalarObjects.states) != 1 || owner.nextModel != 0 || len(owner.prototypes) != 0 || r8AppPeek(t, owner.random) != random || !value.plainF {
 			t.Fatal("纯GEOS注册了FX身份／随机或没有唯一carry")
 		}
 		r34CheckScalar(t, value.result, 0x3f000000, 127, false)
@@ -209,21 +209,21 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 			t.Fatal("只读投影借出了可写正文", err)
 		}
 		r34Publish(t, owner, doc, clock)
-		r34CheckScalar(t, doc.scalarObjects[object.ID].result, 0x3f000000, 127, true)
+		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f000000, 127, true)
 	})
 	t.Run("mixed_publication_pref_and_shared_clock", func(t *testing.T) {
 		formal, _ := r34AppPrepared(t, true, false, true)
 		p, owner := r33RuntimePrepared(formal), r33AppOwner(t, 1)
 		doc, clock, _, _ := r33Install(t, owner, p)
 		id := p.Scene.Objects[0].ID
-		before := doc.scalarObjects[id]
+		before := doc.scalarObjects.get(id)
 		model := doc.objects[id]
-		if model.publication == nil || !before.result.Info().HasPublication || before.result.Info().PoseKey == ([32]byte{}) || len(doc.scalarObjects) != 1 || model.scalarState != nil {
+		if model.publication == nil || !before.result.Info().HasPublication || before.result.Info().PoseKey == ([32]byte{}) || len(doc.scalarObjects.states) != 1 || model.scalarState != nil {
 			t.Fatal("混合模型出现第二套carry或缺实际publication")
 		}
 		r34CheckScalar(t, before.result, 0x3f000000, 127, false)
 		input, _ := r34Publish(t, owner, doc, clock)
-		after := doc.scalarObjects[id]
+		after := doc.scalarObjects.get(id)
 		r34CheckScalar(t, after.result, 0x3f000000, 127, true)
 		pub := doc.objects[id].publication
 		if after.result.Info().Time != pub.ClassicInput(255).Time || after.result.Info().BodyKey != before.result.Info().BodyKey || after.result.Info().PoseKey == before.result.Info().PoseKey || pub.Info().SampleSerial != input.SampleSerial {
@@ -240,18 +240,18 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		p, owner := r33RuntimePrepared(formal), r33AppOwner(t, 7)
 		doc, clock, old, _ := r33Install(t, owner, p)
 		id := p.Scene.Objects[0].ID
-		before, bundle, system := doc.scalarObjects[id], doc.lastBundle, owner.system
+		before, bundle, system := doc.scalarObjects.get(id), doc.lastBundle, owner.system
 		random, pose := r8AppPeek(t, owner.random), owner.poseSerial
 		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, _, err := owner.publishEffects(canceled, doc, clock, r13EffectView(t), time.Unix(400, 0))
-		if !errors.Is(err, context.Canceled) || doc.scalarObjects[id] != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || old.SampleSerial != clock.lastSerial {
+		if !errors.Is(err, context.Canceled) || doc.scalarObjects.get(id) != before || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || r8AppPeek(t, owner.random) != random || old.SampleSerial != clock.lastSerial {
 			t.Fatal("首分配前预算失败改了接纳根／F／随机", err)
 		}
 		bad := *clock
 		bad.objects = map[render.ObjectID]playbackAnchor{}
 		_, _, err = owner.publishEffects(context.Background(), doc, &bad, r13EffectView(t), time.Unix(400, 0))
-		if err == nil || doc.scalarObjects[id] != before || doc.lastBundle != bundle || owner.poseSerial != pose {
+		if err == nil || doc.scalarObjects.get(id) != before || doc.lastBundle != bundle || owner.poseSerial != pose {
 			t.Fatal("候选后部失败发布了半份标量")
 		}
 
@@ -284,7 +284,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		}
 		applyPlaybackClockPatch(clock, patch, clock.revision+1)
 		r34Publish(t, owner, doc, clock)
-		r34CheckScalar(t, doc.scalarObjects[object.ID].result, 0x3f000000, 127, true)
+		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f000000, 127, true)
 		sequence, frame := int32(1), int32(1000)
 		patch, err = planPlayback(clock, PlaybackControl{ExpectedSimulationRevision: clock.revision, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: object.ID.Slot, Generation: object.ID.Generation}, Asset: object.Asset, Sequence: &sequence, FrameMS: &frame}}})
 		if err != nil || !patch.changed {
@@ -292,7 +292,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		}
 		applyPlaybackClockPatch(clock, patch, clock.revision+1)
 		r34Publish(t, owner, doc, clock)
-		r34CheckScalar(t, doc.scalarObjects[object.ID].result, 0x3f400000, 191, false)
+		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f400000, 191, false)
 		patch, err = planPlayback(clock, PlaybackControl{ExpectedSimulationRevision: clock.revision, Objects: []ObjectPlaybackControl{{Handle: editdoc.Handle{Slot: object.ID.Slot, Generation: object.ID.Generation}, Asset: object.Asset, Sequence: &sequence, FrameMS: &frame}}})
 		if err != nil || patch.changed {
 			t.Fatal("noop改了实际锚", err)
@@ -304,7 +304,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		}
 		applyPlaybackClockPatch(clock, patch, clock.revision+1)
 		r34Publish(t, owner, doc, clock)
-		r34CheckScalar(t, doc.scalarObjects[object.ID].result, 0x3f400000, 191, false)
+		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f400000, 191, false)
 		after := object
 		after.Appearance.Opacity = 0
 		change := render.ChangeSet{DocID: doc.docID, BaseRevision: doc.revision, Revision: doc.revision + 1, Updated: []render.ObjectUpdate{{Before: object, After: after}}}
@@ -315,8 +315,8 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 		r34Publish(t, owner, doc, clock)
-		r34CheckScalar(t, doc.scalarObjects[object.ID].result, 0x3f400000, 0, true)
-		if doc.scalarObjects[object.ID].result.Info().Opacity != 0 {
+		r34CheckScalar(t, doc.scalarObjects.get(object.ID).result, 0x3f400000, 0, true)
+		if doc.scalarObjects.get(object.ID).result.Info().Opacity != 0 {
 			t.Fatal("真实Object opacity被强填255")
 		}
 	})
@@ -348,18 +348,19 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		p, owner := r33RuntimePrepared(formal), r33AppOwner(t, 1)
 		doc, clock, old, _ := r33Install(t, owner, p)
 		id := p.Scene.Objects[0].ID
-		before := doc.scalarObjects[id]
+		before := doc.scalarObjects.get(id)
 		fresh, err := sceneimport.PrepareRecovery(context.Background(), document, formal)
 		if err != nil {
 			t.Fatal(err)
 		}
 		warm, err := owner.installEffects(context.Background(), r33RuntimePrepared(fresh), doc, nil)
-		if err != nil || warm != doc || doc.scalarObjects[id] != before || !doc.reframe {
+		if err != nil || warm != doc || doc.scalarObjects.get(id) != before || !doc.reframe {
 			t.Fatal("暖恢复冷置carry／F或未要求重封", err)
 		}
 		clock.lastSerial += 7
 		retry, _ := r34Publish(t, owner, doc, clock)
-		if retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects[id] != before || old.SampleSerial != 1 || doc.objects[id].publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || clock.scalarPublished[id].LogicalPoseSerial != before.poseSerial {
+		observed, _ := clock.scalarPublished.lookup(id)
+		if retry.SampleSerial <= old.SampleSerial+7 || doc.scalarObjects.get(id) != before || old.SampleSerial != 1 || doc.objects[id].publication.Info().LastPoseStamp.SampleSerial != old.SampleSerial || observed.LogicalPoseSerial != before.poseSerial {
 			t.Fatal("新Scene attempt没有保原逻辑pose／正文")
 		}
 		pubInput := doc.objects[id].publication.ClassicInput(255)
@@ -373,7 +374,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		p, owner := r33RuntimePrepared(formal), r33AppOwner(t, 1)
 		doc, clock, _, _ := r33Install(t, owner, p)
 		id := p.Scene.Objects[0].ID
-		old := doc.scalarObjects[id]
+		old := doc.scalarObjects.get(id)
 		r34Publish(t, owner, doc, clock)
 		before := document.State()
 		cold, err := editdoc.Open(before.SourcePath, editdoc.OpenOptions{DocumentID: "r34-cold-independent", WorkDir: t.TempDir(), BrushRules: &formal.Rules, Random: owner.random})
@@ -391,7 +392,7 @@ func TestR34HostScalarOwnershipAndRecovery(t *testing.T) {
 		}
 		newClock := r33AppClock(t, fresh)
 		r34Publish(t, owner, newDoc, newClock)
-		newValue := newDoc.scalarObjects[fresh.Scene.Objects[0].ID]
+		newValue := newDoc.scalarObjects.get(fresh.Scene.Objects[0].ID)
 		if newDoc.docID == doc.docID || newValue.state == old.state || newValue.result == old.result || newValue.result.Info().PreF || document.State() != before {
 			t.Fatal("新Doc偷搬旧运行历史或scalar写入作者")
 		}

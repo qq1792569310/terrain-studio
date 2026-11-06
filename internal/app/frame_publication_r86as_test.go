@@ -95,14 +95,14 @@ func TestStaticOrdinaryFrameReuse(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			owner, doc, clock, view, first := r86asOrdinaryRuntime(t, 1, kind)
 			id := render.ObjectID{Slot: 0, Generation: 3}
-			before := doc.scalarObjects[id]
+			before := doc.scalarObjects.get(id)
 			oldNode, oldScalar := before.nodeResult.Info(), before.result.Info()
 			clock.timelineUS = 100000
 			next, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(100*time.Millisecond))
 			if err != nil {
 				t.Fatal(err)
 			}
-			after := doc.scalarObjects[id]
+			after := doc.scalarObjects.get(id)
 			reused := after.state == before.state && after.nodeState == before.nodeState
 			if reused != (kind == "static") || after.nodeResult.Info().SampleSerial != next.SampleSerial || after.result.Info().Time != after.nodeResult.Info().Time || next.PosePublishSerial <= first.PosePublishSerial {
 				t.Fatal("静态复用或动态准备未保持当前帧身份", kind, reused)
@@ -123,17 +123,17 @@ func TestStaticOrdinaryFrameReuse(t *testing.T) {
 			if !ok {
 				t.Fatal("作者对象桥丢失静态实例")
 			}
-			doc.scalarObjects[id] = changed
+			doc.scalarObjects.states[doc.scalarObjects.index.objects[id]] = changed
 			if _, _, err = owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(200*time.Millisecond)); err != nil {
 				t.Fatal(err)
 			}
-			changed = doc.scalarObjects[id]
+			changed = doc.scalarObjects.get(id)
 			if changed.state == after.state || changed.nodeState == after.nodeState || changed.result.Info().Opacity != 127 || changed.nodeResult.Info().InstanceWorld[12] != object.World[12] {
 				t.Fatal("作者世界矩阵或透明度变化未重新准备")
 			}
 			bundle := doc.lastBundle
 			view.NativeCamera.Eye[0] = float32(math.NaN())
-			if _, _, err = owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(300*time.Millisecond)); err == nil || doc.lastBundle != bundle || doc.scalarObjects[id] != changed {
+			if _, _, err = owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(300*time.Millisecond)); err == nil || doc.lastBundle != bundle || doc.scalarObjects.get(id) != changed {
 				t.Fatal("静态复用绕过原相机校验或发布了失败候选", err)
 			}
 		})
@@ -221,7 +221,11 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		for _, kind := range []string{"both", "node", "scalar"} {
 			t.Run(kind, func(t *testing.T) {
 				_, doc, _, _, input := r86asOrdinaryRuntime(t, 2, kind)
-				for id, state := range doc.scalarObjects {
+				for at, state := range doc.scalarObjects.states {
+					id := doc.scalarObjects.index.slots[at].id
+					if _, observed := doc.lastBundle.clock.scalarPublished.lookup(id); observed != (kind != "node") {
+						t.Fatal("纯节点缺观测或标量已发布语义改变", kind)
+					}
 					node, ne := input.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
 					scalar, se := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
 					if (ne == nil) != (kind != "scalar") || (se == nil) != (kind != "node") || node != state.nodeResult || scalar != state.result {
@@ -253,9 +257,16 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 					t.Fatal("只读来源未去重共享或结果列容量不完整")
 				}
 				// 来源于node_runtime.go的只读槽与来源目录；同源两实例只保一个定义入口。
-				index := doc.ordinaryIndex
-				if len(index.slots) != 2 || index.slots[0].source != index.slots[1].source || index.sources[index.slots[0].source].asset != doc.scalarObjects[index.slots[0].id].asset {
+				index := doc.scalarObjects.index
+				if len(index.slots) != 2 || index.slots[0].source != index.slots[1].source || index.sources[index.slots[0].source].asset != doc.scalarObjects.get(index.slots[0].id).asset {
 					t.Fatal("稳定对象槽未引用同一完整来源")
+				}
+				wantObservations := 2
+				if kind == "node" {
+					wantObservations = 0
+				}
+				if index.slots[0].id != (render.ObjectID{Slot: 0, Generation: 3}) || index.slots[1].id != (render.ObjectID{Slot: 1, Generation: 3}) || len(doc.lastBundle.clock.scalarPublished.values) != wantObservations {
+					t.Fatal("普通槽顺序或紧凑观测列不符")
 				}
 
 			})
@@ -264,10 +275,13 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 	t.Run("reframe_independent_columns_and_shared_body_roots", func(t *testing.T) {
 		owner, doc, clock, view, old := r86asOrdinaryRuntime(t, 2, "both")
 		id := render.ObjectID{Slot: 0, Generation: 3}
-		state := doc.scalarObjects[id]
+		state := doc.scalarObjects.get(id)
 		oldNode, _ := old.NodePoses.ResolveNodePoseResult(id, state.asset.key, state.asset.source)
 		oldScalar, _ := old.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
 		oldInfo := oldNode.Info()
+		oldTable, oldObserved := doc.scalarObjects, clock.scalarPublished
+		oldValues := append([]scalarObjectState(nil), oldTable.states...)
+		oldObservation, _ := oldObserved.lookup(id)
 		if err := owner.modelFrameResult(context.Background(), doc, old, errors.New("R86as重送")); err != nil {
 			t.Fatal(err)
 		}
@@ -280,6 +294,12 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if err != nil || se != nil || nextNode == oldNode || nextScalar != oldScalar || nextNode.Info().BodyKey != oldInfo.BodyKey || oldNode.Info() != oldInfo {
 			t.Fatal("重封头或旧结果被改写", err, se)
 		}
+		wantObservation := oldObservation
+		wantObservation.Frame = nextNode.Info().RibbonFrameStamp
+		currentObservation, ok := clock.scalarPublished.lookup(id)
+		if !ok || currentObservation != wantObservation || &clock.scalarPublished.values[0] == &oldObserved.values[0] || oldObserved.values[0] != oldObservation || &doc.scalarObjects.states[0] != &oldTable.states[0] {
+			t.Fatal("重送未只更新独立观测列的Frame，或改写了旧状态列")
+		}
 		if !r86asHoldsResult(old.NodePoses, oldNode) || r86asHoldsResult(retry.ScalarResults, oldNode) || r86asHoldsResult(retry.NodePoses, oldNode) {
 			t.Fatal("Scalar暗持旧Node列或旧frame丢根")
 		}
@@ -291,13 +311,68 @@ func TestR86asFrameResultDirectoryAndRoots(t *testing.T) {
 		if err != nil || fresh.PosePublishSerial <= retry.PosePublishSerial || oldNode.Info() != oldInfo || !r86asHoldsResult(old.NodePoses, oldNode) {
 			t.Fatal("新pose覆盖了旧帧保活结果", err)
 		}
+		if &doc.scalarObjects.states[0] == &oldTable.states[0] || !reflect.DeepEqual(oldTable.states, oldValues) || r86asHoldsResult(fresh.NodePoses, state.nodeState) || r86asHoldsResult(fresh.ScalarResults, state.nodeState) {
+			t.Fatal("新帧复写旧状态列，或renderer结果视图持有hint根")
+		}
+	})
+	t.Run("author_members_and_complete_source", func(t *testing.T) {
+		owner, doc, clock, view, _ := r86asOrdinaryRuntime(t, 2, "both")
+		initial := doc.scalarObjects
+		key := initial.states[0].asset
+		object := render.Object{ID: render.ObjectID{Slot: 2, Generation: 1}, Asset: key.key, ModelSourceKey: key.source, World: [16]float32{0: 1, 5: 1, 10: 1, 15: 1}, Appearance: render.ModelAppearance{Opacity: 255}}
+		apply := func(change render.ChangeSet) render.ModelFrameInput {
+			t.Helper()
+			change.DocID, change.BaseRevision, change.Revision = doc.docID, doc.revision, doc.revision+1
+			if err := owner.maintainEffects(context.Background(), doc, change); err != nil {
+				t.Fatal(err)
+			}
+			if err := clock.apply(change); err != nil {
+				t.Fatal(err)
+			}
+			frame, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return frame
+		}
+		apply(render.ChangeSet{Upsert: []render.Object{object}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventAdd, ID: object.ID}}})
+		added := doc.scalarObjects
+		if len(added.states) != 3 || added.index == initial.index || added.index.slots[2].id != object.ID || len(initial.states) != 2 {
+			t.Fatal("作者新增未形成新排序布局，或改变了旧表")
+		}
+		// 用原已编译资源形成另一完整逻辑来源，不修改定义或伪造运行结果。
+		asset := doc.assets[key]
+		asset.SourceKey[31]++
+		nextKey := playbackAsset{asset.Key, asset.SourceKey}
+		doc.assets[nextKey], clock.assets[nextKey] = asset, clock.assets[key]
+		replaced := object
+		replaced.ModelSourceKey = asset.SourceKey
+		sourceFrame := apply(render.ChangeSet{Updated: []render.ObjectUpdate{{Before: object, After: replaced, ChangeMask: render.ObjectChangeDefinition}}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventUpdate, ID: object.ID}}})
+		changed := doc.scalarObjects
+		if changed.index == added.index || changed.get(object.ID).asset != nextKey || added.get(object.ID).asset != key {
+			t.Fatal("完整来源变化未换布局，或改写了旧来源列")
+		}
+		if _, err := sourceFrame.NodePoses.ResolveNodePoseResult(object.ID, key.key, key.source); err == nil {
+			t.Fatal("来源更新后仍接受旧完整来源")
+		}
+		removed := apply(render.ChangeSet{Remove: []render.ObjectID{object.ID}, ObjectEvents: []render.ObjectEvent{{Kind: render.ObjectEventRemove, ID: object.ID}}})
+		if len(doc.scalarObjects.states) != 2 || doc.scalarObjects.index == changed.index {
+			t.Fatal("作者移除未更新布局")
+		}
+		if _, err := removed.NodePoses.ResolveNodePoseResult(object.ID, nextKey.key, nextKey.source); err == nil {
+			t.Fatal("移除后的新帧仍解析旧成员")
+		}
+		if _, err := sourceFrame.NodePoses.ResolveNodePoseResult(object.ID, nextKey.key, nextKey.source); err != nil {
+			t.Fatal("作者移除破坏了旧冻结视图", err)
+		}
 	})
 }
 
 func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 	t.Run("public_observation_fields_and_private_errors", func(t *testing.T) {
 		_, doc, clock, _, input := r86asOrdinaryRuntime(t, 2, "both")
-		for id, state := range doc.scalarObjects {
+		for at, state := range doc.scalarObjects.states {
+			id := doc.scalarObjects.index.slots[at].id
 			result, err := input.ScalarResults.ResolveClassicScalarResult(id, state.asset.key, state.asset.source)
 			if err != nil {
 				t.Fatal(err)
@@ -307,8 +382,9 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 			geo, ga, ge := result.Geoset(0)
 			layer, la, le := result.Layer(0)
 			expected := ScalarObservation{Frame: stamp, LogicalPoseSerial: input.PosePublishSerial, Result: result.Info(), HasGeoset: true, HasLayer: true, GeosetRawBits: geo, LayerRawBits: layer, GeosetAlpha: ga, LayerAlpha: la}
-			if ge != nil || le != nil || geo != math.Float32bits(.5) || layer != math.Float32bits(.75) || clock.scalarPublished[id] != expected {
-				t.Fatal("公开观察未保全字段和源数值", clock.scalarPublished[id], expected, ge, le)
+			observed, present := clock.scalarPublished.lookup(id)
+			if ge != nil || le != nil || geo != math.Float32bits(.5) || layer != math.Float32bits(.75) || !present || observed != expected {
+				t.Fatal("公开观察未保全字段和源数值", observed, expected, ge, le)
 			}
 			definition := doc.assets[state.asset].Definition
 			if _, err = scalarObservation(nil, definition, stamp, 7); err == nil {
@@ -325,17 +401,14 @@ func TestR86asObservationAndMeasureAtomicity(t *testing.T) {
 			t.Fatal(err)
 		}
 		id := render.ObjectID{Slot: 0, Generation: 3}
-		changed := doc.scalarObjects[id]
+		changed := doc.scalarObjects.get(id)
 		changed.fullKey[31]++
-		doc.scalarObjects[id] = changed
-		// shore_runtime.go的成功作者提交会失效索引；此处只复现其后的帧内候选构造。
-		doc.ordinaryIndex = nil
-		before := map[render.ObjectID]scalarObjectState{}
-		for id, state := range doc.scalarObjects {
-			before[id] = state
-		}
+		doc.scalarObjects.states[doc.scalarObjects.index.objects[id]] = changed
+		// scalar_runtime.go的值列由候选独占；故意损坏fullKey仍须拒绝且保原活表／布局。
+		before := doc.scalarObjects
+		beforeValues := append([]scalarObjectState(nil), before.states...)
 		bundle, system, pose, serial, random := doc.lastBundle, owner.system, owner.poseSerial, clock.lastSerial, r8AppPeek(t, owner.random)
-		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || !strings.Contains(err.Error(), "普通标量完整源策略改变") || !reflect.DeepEqual(doc.scalarObjects, before) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || doc.ordinaryIndex != nil {
+		if _, _, err := owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0)); err == nil || !strings.Contains(err.Error(), "普通标量完整源策略改变") || &doc.scalarObjects.states[0] != &before.states[0] || !reflect.DeepEqual(doc.scalarObjects.states, beforeValues) || doc.lastBundle != bundle || owner.system != system || owner.poseSerial != pose || clock.lastSerial != serial || r8AppPeek(t, owner.random) != random || doc.scalarObjects.index != before.index {
 			t.Fatal("节点准备之后标量失败发布了候选", err)
 		}
 

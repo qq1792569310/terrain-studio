@@ -66,8 +66,7 @@ type effectDocument struct {
 	prem                      map[premKey]premEmitter
 	events                    *eventState
 	eventGround               *eventGround // R89：SPL/FPT出生时的水位与地表footprints查询；暖恢复随新Prepared替换
-	scalarObjects             map[render.ObjectID]scalarObjectState
-	ordinaryIndex             *ordinaryResultIndex // 完整帧接纳后发布只读索引；作者提交失效，旧视图继续持有原索引。
+	scalarObjects             scalarObjectTable
 	chunks                    map[uint32][]effectModel
 	bindings                  map[uint64]effectBinding
 	nativeAnchor              time.Time
@@ -204,12 +203,13 @@ func (r *ProcessRuntime) installEffects(ctx context.Context, p *sceneimport.Prep
 		d := &effectDocument{docID: p.Scene.DocID, profileID: p.EditorProfile.Info().ID, revision: p.Scene.Revision, width: p.Scene.Terrain.Width, height: p.Scene.Terrain.Height, points: append([][7]byte(nil), p.Scene.Terrain.Points...), native: p.Scene.NativePoints, shore: p.Shore, objects: map[render.ObjectID]effectModel{}, chunks: map[uint32][]effectModel{}, bindings: map[uint64]effectBinding{}}
 		d.assets, d.textures = preparedEffectCatalog(p)
 		d.eventGround = newEventGround(p)
-		d.scalarObjects = make(map[render.ObjectID]scalarObjectState)
+		ordinary := make(map[render.ObjectID]scalarObjectState)
 		for _, object := range p.Scene.Objects {
 			if value, ok := scalarObjectFor(d.assets[playbackAsset{object.Asset, object.ModelSourceKey}], object, scalarObjectState{}); ok {
-				d.scalarObjects[object.ID] = value
+				ordinary[object.ID] = value
 			}
 		}
+		d.scalarObjects = d.scalarTableFor(ordinary)
 		if p.Cliffs != nil {
 			d.schedule = p.Cliffs.State
 			if d.schedule != nil && d.schedule.Scheduled() {
@@ -687,7 +687,6 @@ func (r *ProcessRuntime) maintainEffects(ctx context.Context, d *effectDocument,
 		tx.Commit()
 		r.system, r.prototypes, r.nextPrototype, r.nextModel = candidate, directory, nextPrototype, nextModel
 		d.objects, d.scalarObjects = objects, scalarObjects
-		d.ordinaryIndex = nil
 		d.attachments = attachments
 		d.shoreMaintenance, d.shoreMaintenanceTruncated = trace, truncated
 		bindings := make(map[uint64]effectBinding, len(d.bindings)+len(objects))

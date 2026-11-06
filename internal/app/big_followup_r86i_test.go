@@ -117,7 +117,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	object := p.Scene.Objects[0]
-	bundle, snapshot, state := doc.lastBundle, doc.lastSnapshot, doc.scalarObjects[object.ID]
+	bundle, snapshot, state := doc.lastBundle, doc.lastSnapshot, doc.scalarObjects.get(object.ID)
 	pose, acceptedClock := owner.poseSerial, *clock
 	for _, ms := range []int64{750, 1000, 1250} {
 		now = time.Unix(400, 0).Add(time.Duration(ms) * time.Millisecond)
@@ -139,7 +139,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 			t.Fatal(err)
 		}
 		input, status, deferred, e := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, false, nil)
-		if e != nil || !deferred || input.SampleSerial != 0 || status.Present || doc.lastBundle != bundle || doc.lastSnapshot != snapshot || owner.system != system || owner.poseSerial != pose || doc.scalarObjects[object.ID] != state || r8AppPeek(t, owner.random) != word {
+		if e != nil || !deferred || input.SampleSerial != 0 || status.Present || doc.lastBundle != bundle || doc.lastSnapshot != snapshot || owner.system != system || owner.poseSerial != pose || doc.scalarObjects.get(object.ID) != state || r8AppPeek(t, owner.random) != word {
 			t.Fatal("等待scope仍创建冻结attempt、改根或重做pose／RNG", e)
 		}
 		if owner.stepSerial != step+1 || clock.lastSerial != acceptedClock.lastSerial || clock.timelineUS != acceptedClock.timelineUS || clock.lastNow != acceptedClock.lastNow {
@@ -155,7 +155,7 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	ready, readyStatus, deferred, err := owner.publishEffectsForScope(ctx, doc, &candidate, view, now, true, nil)
-	if err != nil || deferred || ready.SampleSerial <= first.SampleSerial || ready.PosePublishSerial != first.PosePublishSerial || ready.PRE2.Info().StepSerial != owner.stepSerial || readyStatus.Runtime.LiveParticles != owner.system.Cost().LiveParticles || doc.scalarObjects[object.ID] != state {
+	if err != nil || deferred || ready.SampleSerial <= first.SampleSerial || ready.PosePublishSerial != first.PosePublishSerial || ready.PRE2.Info().StepSerial != owner.stepSerial || readyStatus.Runtime.LiveParticles != owner.system.Cost().LiveParticles || doc.scalarObjects.get(object.ID) != state {
 		t.Fatal("scope就绪没有冻结当前真实system或重做节点历史", err)
 	}
 	clock = &candidate

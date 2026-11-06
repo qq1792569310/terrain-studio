@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"math"
-	"sort"
 
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/war3/mdx"
@@ -137,7 +136,7 @@ func (r *ProcessRuntime) newEventFrame(d *effectDocument, clock *playbackClock, 
 	return f, nil
 }
 
-func (f *eventFrame) prepareEvents(states map[render.ObjectID]scalarObjectState, chunks map[uint32][]effectModel, shoreDrawn int) error {
+func (f *eventFrame) prepareEvents(table scalarObjectTable, chunks map[uint32][]effectModel, shoreDrawn int) error {
 	d, clock, system, attachments := f.d, f.plan.clock, f.system, f.attachments
 	if !d.hasEvents() {
 		return nil
@@ -171,23 +170,14 @@ func (f *eventFrame) prepareEvents(states map[render.ObjectID]scalarObjectState,
 		}
 		f.state.splats = append([]eventSplat(nil), old.splats...)
 	}
-	// visit对无事件资源的实例直接返回、无副作用；先滤掉它们再排序，访问序与结果不变，
-	// 大图上免去对全部放置的排序与逐个访问。
-	ids := make([]render.ObjectID, 0, len(states))
-	for id, state := range states {
-		if asset := f.d.assets[state.asset]; asset.Events != nil && len(asset.EventResources) != 0 {
-			ids = append(ids, id)
-		}
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if ids[i].Slot != ids[j].Slot {
-			return ids[i].Slot < ids[j].Slot
-		}
-		return ids[i].Generation < ids[j].Generation
-	})
 	// prepareOrdinaryScalars已把带RIBB对象的nodeResult换成本帧publication pose。
-	for _, id := range ids {
-		state := states[id]
+	// 冻结布局已按Slot／Generation排序；无事件资源的槽仍按原资格跳过。
+	for at, state := range table.states {
+		slot := table.index.slots[at]
+		if !table.index.sources[slot.source].events {
+			continue
+		}
+		id := slot.id
 		anchor := clock.objects[id]
 		src := eventSource{key: eventCursorKey{ordinary: true, object: id}, asset: state.asset, anchor: anchor, timeline: f.timeline, pose: state.nodeResult, world: state.world, visible: state.opacity != 0}
 		src.posed = f.published(src.pose)
