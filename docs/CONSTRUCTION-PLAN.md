@@ -6,16 +6,26 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第四批已验：PRE2候选小头／单目录粒子槽／参数正文首写分离、普通冻结结果与每源定义目录复用。前三批保原来源。 |
+| 轮次 | 综合性能第五批：普通节点实际采样输入不变时复用矩阵；第四批四段实现已实图验证，保原来源。 |
 | 版本 | 0.17.52、FW7bcb102／libs14ec固定；正式d36c1c5／perf-state-r3。后续构建继续用独立槽。 |
 | 阶段 | 继续综合优化；最近正常实图8.842 FPS、冷开11.949s、保存1.856s、稳态Private1528MiB，综合优秀目标未完成。 |
 | 基线提交 | 第四批产品8256ce0（含8db055a、7b95c82、b60a891），正式构建d36c1c5；正常实图来源不随后续维护HEAD改写。 |
 | 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与nul保留。 |
-| 本批白名单 | A：mdx pre2_runtime.go／pre2_snapshot.go／pre2_sample.go／pre2_publication.go及直接受影响测试；C：app node_runtime.go／scalar_runtime.go／effect_frame.go／shore_runtime.go与直接测试。 |
-| 下一步 | 已完成本批实图，下一批先审定普通节点实际采样输入不变时复用矩阵，hint／GLBS和新发布头仍推进；未授予代码白名单。两WT已清、分支保留，不重复已验集合。 |
+| 本批白名单 | A：internal/war3/mdx/node_pose.go、必要的私有节点采样临时槽helper、对应直接测试。无app/render接口变化，不触PRE2/RIBB状态布局。 |
+| 下一步 | 新WT perf-node-input-reuse实施；根源审与最小组合CPU后用同一正式实图流程对照d36c1c5。旧两WT已清，不重复已验集合。 |
 | 禁做项 | 不停屏外模拟，不改随机与出生／死亡／求值顺序，不改GPU退休。无新内存额度、全图预热或防御框架；原图/config/FW/libs/用户文件/旧暂停WT保持，不push/tag。 |
 | 待证假设 | 32帧约52%动态实例的矩阵BodyKey重复，节点加权38.2%；当前段严格零／单键且无相机依赖仅覆盖16.0%需要节点。实际采样输入复用可能覆盖更多，需下批实现与实图测量，不能据此承诺FPS。 |
 | 最近验证 | d36c1c5正常实图FPS8.842、小笔画0.419s、峰值1772MiB；三类编辑/Undo/Redo/recover、三成员保存审计、新PID全点冷开和镜头返回通过。CPU分源与根8256ce0组合通过，非最终全仓；未测独立GPU时间。 |
+
+## 综合性能第五批实施合同（2026-11-07）
+
+依据第四批前的分配剖析和两个节点观察，先削减普通动态模型的重复矩阵构造。只复用真实相同的求值输入，不使用按帧跳采样、量化时间或屏外停钟；不以严格零／单键资格局限覆盖范围。工作树tmp/wt/perf-node-input-reuse，分支codex/perf-node-input-reuse，临时证据仍沿tmp/perf-20261107、2GiB范围。
+
+- 保留现有无轨静态快路。对Ordinary且非现静态快路，照原节点源序和hint银行完成全部TRS采样，rotationWrite也作为真实输入；hint仍独立候选，不因矩阵复用而冻结或替换另一段历史。GlobalFrames／GLBS仍逐帧按既有规则更新。
+- 采样TRS只放本次借用的强类型临时切片，返回即归还，可用sync.Pool；结果不得持有此临时切片。按原f32位型序写三T、三S、四Q及rotationWrite的私有SHA-256输入摘要，固定定义内顺序已确定，不增公共字段或协议摘要域。
+- 上次结果属于同一NodePoseDefinition，实际采样输入摘要、InstanceWorld位型以及Camera全部实际字段相同，才能共享上次stacks/worlds并沿用原输出BodyKey。相机存在性、Eye／Target／Direction均纳入条件；正负零不得合并。当前GLBS目录和新发布头必须更新，不能直接复用整份旧时间信息。首帧／输入变化沿原根分解、节点变换和矩阵BodyKey逻辑，动态失败与原错误保持。
+- 非Ordinary、RIBB和DNC保持原路径；不增加跨实例缓存、来源重验、generation或内存额度。现Quote／allocation visitor按真实新增私有字段与临时槽记账，不重新建立字节准入。旧冻结正文永不原地改写。
+- 最小CPU覆盖：新采样复用对照同输入Previous=nil的完整求值结果及hint、全局推进、相机／世界变化、rotationWrite、旧根隔离；沿用直接R46历史／不同hint同输出、R86ax静态、R49相机、R115矩阵摘要／访问测试，不跑整包。旧测试的“不满足旧静态资格必然分配新矩阵”断言按本合同收窄，不能放宽实际输出／历史／失败断言。根随后集中实图，收益按整体记录。
 
 ## 综合性能第四批实施合同（2026-11-07）
 
