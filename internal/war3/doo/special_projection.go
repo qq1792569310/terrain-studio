@@ -16,10 +16,10 @@ type SpecialProjectionInfo struct {
 	SHA256 [32]byte
 }
 
-func specialProjectionSize(count uint32, at SpecialRecordReader, maxBytes uint64) (uint64, error) {
+func specialProjectionSize(count uint32, at SpecialRecordReader) (uint64, error) {
 	n := uint64(8) + uint64(count)*16
-	if count > math.MaxInt32 || n > uint64(int(^uint(0)>>1)) || n > maxBytes || maxBytes == 0 {
-		return 0, fmt.Errorf("doo: 特殊尾数量、长度或编码信用越界（%d条/%d字节，上限%d）", count, n, maxBytes)
+	if count > math.MaxInt32 || n > uint64(int(^uint(0)>>1)) {
+		return 0, fmt.Errorf("doo: 特殊尾数量或输出长度越界（%d条/%d字节）", count, n)
 	}
 	if count != 0 && at == nil {
 		return 0, fmt.Errorf("doo: 特殊尾缺少不可变记录读取器")
@@ -35,8 +35,8 @@ func encodeSpecialRecord(out []byte, record SpecialDoodad) {
 }
 
 // MeasureSpecialProjection流式计算实际version0尾键，不分配整尾或重激活原raw。
-func MeasureSpecialProjection(count uint32, at SpecialRecordReader, maxBytes uint64) (SpecialProjectionInfo, error) {
-	n, err := specialProjectionSize(count, at, maxBytes)
+func MeasureSpecialProjection(count uint32, at SpecialRecordReader) (SpecialProjectionInfo, error) {
+	n, err := specialProjectionSize(count, at)
 	if err != nil {
 		return SpecialProjectionInfo{}, err
 	}
@@ -59,8 +59,8 @@ func MeasureSpecialProjection(count uint32, at SpecialRecordReader, maxBytes uin
 }
 
 // EncodeSpecialProjection在任何记录读取和大分配前核完整长度；失败不返回半尾。
-func EncodeSpecialProjection(count uint32, at SpecialRecordReader, maxBytes uint64) ([]byte, error) {
-	n, err := specialProjectionSize(count, at, maxBytes)
+func EncodeSpecialProjection(count uint32, at SpecialRecordReader) ([]byte, error) {
+	n, err := specialProjectionSize(count, at)
 	if err != nil {
 		return nil, err
 	}

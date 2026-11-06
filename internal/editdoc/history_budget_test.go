@@ -38,13 +38,13 @@ func r24HistoryDOODocument(t *testing.T) *Document {
 }
 
 func TestHistoryUnlimitedRetainsUndoRedo(t *testing.T) {
-	d := fixtureDocument(t, 5, 5, 0, OpenOptions{HistoryBytes: 1})
+	d := fixtureDocument(t, 5, 5, 0, OpenOptions{})
 	original, _ := d.InitialScene()
 	for i := 0; i < 32; i++ {
 		applyOK(t, d, fmt.Sprintf("height-%d", i), Edit{Height: []HeightEdit{{Rect: [4]int{2, 2, 2, 2}, DeltaRaw: 1}}})
 	}
-	if len(d.history) != 32 || d.State().HistoryBytes <= 1 {
-		t.Fatal("历史被字节额度截断")
+	if len(d.history) != 32 || d.State().HistoryBytes == 0 {
+		t.Fatal("历史条目被截断或未累计状态统计")
 	}
 	changed, _ := d.InitialScene()
 	for i := 0; i < 32; i++ {

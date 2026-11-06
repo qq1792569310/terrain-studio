@@ -322,7 +322,7 @@ func r10MCPServer(t *testing.T, ramp ...bool) (*Server, *r10MCPQueue) {
 		for _, id := range [][4]byte{groundID, {'L', 'd', 'r', 'o'}} {
 			rows = append(rows, editdoc.GroundMaterialRule{ID: id, Buildable: 1, Walkable: 1, Flyable: 1, BlightPriority: 1, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}})
 		}
-		materials, e = editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: rules.ID, SourceKey: [32]byte{5}, Rows: rows, MaxOwnedBytes: 1 << 20})
+		materials, e = editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: rules.ID, SourceKey: [32]byte{5}, Rows: rows})
 		if e != nil {
 			t.Fatal(e)
 		}

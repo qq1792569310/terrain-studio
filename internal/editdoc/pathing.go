@@ -64,7 +64,7 @@ func (p *pathingPlan) cell(index int) pathingCell {
 	return p.source.cell(index)
 }
 
-func newPathingPlan(s *pathingState, _ int) *pathingPlan {
+func newPathingPlan(s *pathingState) *pathingPlan {
 	return &pathingPlan{source: s, pages: make(map[int][]pathingCell), before: make(map[int]byte)}
 }
 
@@ -238,7 +238,7 @@ func (d *Document) planPathingMode(points []TerrainPointChange, added, removed [
 	if d.pathing == nil {
 		return nil, fmt.Errorf("%w：完整寻路冷规则未就绪", ErrUnsupported)
 	}
-	p := newPathingPlan(d.pathing, 0)
+	p := newPathingPlan(d.pathing)
 	p.palette = palette
 	if len(points) != 0 && !skipTerrain {
 		p.touched = true
@@ -314,7 +314,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 	// 特殊依赖变化物化当前selector贡献是V3缓存/保存策略，不冒原5804E0或即时WPM调用。
 	if e == nil && work != nil && d.specialPending != nil && d.specialPending.structural {
 		if p == nil {
-			p = newPathingPlan(d.pathing, 0)
+			p = newPathingPlan(d.pathing)
 		}
 		p.palette = palette
 		p.touched = true
@@ -347,7 +347,7 @@ func (d *Document) planPathingWorkWithHeightAuthor(points []TerrainPointChange, 
 		return nil, ErrUnsupported
 	}
 	if p == nil {
-		p = newPathingPlan(d.pathing, 0)
+		p = newPathingPlan(d.pathing)
 	}
 	p.palette = palette
 	p.touched = true

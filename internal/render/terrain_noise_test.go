@@ -299,7 +299,7 @@ func R12TestFixture(t *testing.T) (*editdoc.Document, InitialScene, *kkwerand.Pr
 		bindings = append(bindings, binding)
 		rows = append(rows, row)
 	}
-	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: id + "规则", SourceKey: [32]byte{11, 44}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	u, e := editdoc.NewMaterialUniverse(editdoc.MaterialUniverseInput{RulesID: id + "规则", SourceKey: [32]byte{11, 44}, Rows: rows})
 	if e != nil {
 		t.Fatal(e)
 	}

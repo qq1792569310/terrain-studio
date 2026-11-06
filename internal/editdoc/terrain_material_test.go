@@ -101,9 +101,9 @@ func TestR11RampPaletteAppendStickyHistoryAndFullHeader(t *testing.T) {
 	})
 	t.Run("完整来源", func(t *testing.T) {
 		row := GroundMaterialRule{ID: [4]byte{'A', 'B', 'C', 'D'}, SourceKey: [32]byte{1}, ObjectKey: [32]byte{2}, TextureKey: [32]byte{3}, ProfileKey: [32]byte{4}}
-		input := MaterialUniverseInput{RulesID: "rules", SourceKey: [32]byte{8}, Rows: []GroundMaterialRule{row}, MaxOwnedBytes: 1}
+		input := MaterialUniverseInput{RulesID: "rules", SourceKey: [32]byte{8}, Rows: []GroundMaterialRule{row}}
 		if _, e := NewMaterialUniverse(input); e != nil {
-			t.Fatal("旧字节设置仍拒绝完整目录", e)
+			t.Fatal("完整来源目录未被接纳", e)
 		}
 		u, e := NewMaterialUniverse(input)
 		if e != nil {

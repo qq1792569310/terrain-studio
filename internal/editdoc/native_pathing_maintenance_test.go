@@ -133,7 +133,7 @@ func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
 					changed = changed || old != new
 				}
 			}
-			p := newPathingPlan(d.pathing, w*h)
+			p := newPathingPlan(d.pathing)
 			view := pointPlan{d: d, values: map[int][7]byte{0: {0xff, 0xff}}}
 			got, e := p.rebuildTerrainMaintenanceChunk(&view, stage, id)
 			if e != nil || got.VisitedCells != uint32((x1-x0)*(y1-y0)) || got.Selector1Changed != changed || !p.touched {
@@ -175,7 +175,7 @@ func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
 				t.Fatal("真实Stage输入未进入键", e)
 			}
 			// 完整层0含40时，写入真实低6变化仍不能冒selector1净变。
-			masked := newPathingPlan(d.pathing, w*h)
+			masked := newPathingPlan(d.pathing)
 			for i := range before {
 				if i/w >= y0 && i/w < y1 && i%w >= x0 && i%w < x1 {
 					c := masked.cell(i)
@@ -250,7 +250,7 @@ func TestR21MaintenancePathingBoundsLowSixAndSelectorFeedback(t *testing.T) {
 					}
 				}
 				failure := view.err
-				p := newPathingPlan(d.pathing, d.pathing.width*d.pathing.height)
+				p := newPathingPlan(d.pathing)
 				// 来源：维护核在完整flags后检查view.err，已有真实读取错误也必须零访问反馈/零候选写入。
 				maintenanceView := pointPlan{d: d, err: failure}
 				result, err := p.rebuildTerrainMaintenanceChunk(&maintenanceView, stage, 0)

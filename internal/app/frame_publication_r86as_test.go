@@ -131,6 +131,11 @@ func TestStaticOrdinaryFrameReuse(t *testing.T) {
 			if changed.state == after.state || changed.nodeState == after.nodeState || changed.result.Info().Opacity != 127 || changed.nodeResult.Info().InstanceWorld[12] != object.World[12] {
 				t.Fatal("作者世界矩阵或透明度变化未重新准备")
 			}
+			bundle := doc.lastBundle
+			view.NativeCamera.Eye[0] = float32(math.NaN())
+			if _, _, err = owner.publishEffects(context.Background(), doc, clock, view, time.Unix(400, 0).Add(300*time.Millisecond)); err == nil || doc.lastBundle != bundle || doc.scalarObjects[id] != changed {
+				t.Fatal("静态复用绕过原相机校验或发布了失败候选", err)
+			}
 		})
 	}
 }

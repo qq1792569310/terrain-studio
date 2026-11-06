@@ -286,7 +286,7 @@ func (d *Definition) ProjectionRecord(n uint32) (doo.SpecialDoodad, error) {
 	return doo.SpecialDoodad{TypeID: [4]byte(r.TypeID), Variation: r.Variation, X: r.X, Y: r.Y}, nil
 }
 func (d *Definition) sealCanonical() error {
-	p, e := doo.MeasureSpecialProjection(uint32(len(d.runtime)), d.ProjectionRecord, catalogBudget)
+	p, e := doo.MeasureSpecialProjection(uint32(len(d.runtime)), d.ProjectionRecord)
 	if e == nil {
 		d.authorKey = Key(p.SHA256)
 	}

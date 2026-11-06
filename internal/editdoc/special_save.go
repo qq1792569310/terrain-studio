@@ -31,9 +31,5 @@ func (d *Document) encodeCurrentSpecial() ([]byte, error) {
 	if def == nil {
 		return nil, ErrUnsupported
 	}
-	budget := uint64(256 << 20)
-	if d.terrainRuntime != nil {
-		budget = d.terrainRuntime.limits.MaxExportBytes
-	}
-	return doo.EncodeSpecialProjection(def.Info().RuntimeCount, def.ProjectionRecord, budget)
+	return doo.EncodeSpecialProjection(def.Info().RuntimeCount, def.ProjectionRecord)
 }

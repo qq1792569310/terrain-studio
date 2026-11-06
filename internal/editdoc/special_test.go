@@ -30,9 +30,9 @@ type r15Provider struct {
 func (p *r15Provider) ResourceUniverseKey() cliff.Key { return p.u }
 func (p *r15Provider) QuoteSpecialCatalog(in SpecialCatalogQuoteInput) (SpecialCatalogQuote, error) {
 	if p.deny {
-		return SpecialCatalogQuote{}, ErrHistoryBudget
+		return SpecialCatalogQuote{}, ErrUnsupported
 	}
-	return SpecialCatalogQuote{Key: cliff.Key{0x15, 4}, ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount, MetadataOwnedUpper: 4 << 20, WorkspacePeakUpper: 1 << 20}, nil
+	return SpecialCatalogQuote{Key: cliff.Key{0x15, 4}, ResourceUniverseKey: p.u, BeforeCatalogKey: in.Before.Info().Key, CliffPaletteKey: cliff.CliffPaletteKey(in.CliffIDs), MaxRuntimeCount: in.MaxRuntimeCount}, nil
 }
 func (p *r15Provider) CompileSpecialCatalog(in SpecialCatalogInput) (*cliff.TopologyCatalog, error) {
 	return in.Base.CompileSpecialCatalog(cliff.SpecialCatalogCompileInput{After: in.After, Snapshot: cliff.GroundSnapshot{Stamp: in.Stamp, Ground: p.height.Ground(), View: water.GroundView{Width: in.Native.Info().Width, Height: in.Native.Info().Height, Native: in.Native, Deformation: water.GroundDeformationInactive}}, GroundIDs: in.GroundIDs, CliffIDs: in.CliffIDs, Limits: in.Limits, ResolveModel: func(r cliff.ModelRequest, _ cliff.FourCC) (cliff.ModelResource, []cliff.TextureBinding, error) {
@@ -627,7 +627,7 @@ func TestR15SpecialFirstRuntimeNoopAndBudgets(t *testing.T) {
 		if err != nil || !first.Info.ReadFrozen || len(first.Rows) != 1 {
 			t.Fatal("未捕获真实读头", first, err)
 		}
-		window, credit := d.specialReads, d.terrainBudgetCosts().DocumentOwnedBytes
+		window := d.specialReads
 		for i := 0; i < 32; i++ {
 			_ = d.State()
 		}
@@ -657,8 +657,8 @@ func TestR15SpecialFirstRuntimeNoopAndBudgets(t *testing.T) {
 		_ = d.StateForRead()
 		next := d.specialReads.next
 		_ = d.StateForRead()
-		if d.specialReads.next != next || d.terrainBudgetCosts().DocumentOwnedBytes != credit {
-			t.Fatal("去重捕获增长信用或挤槽")
+		if d.specialReads.next != next {
+			t.Fatal("重复捕获挤占读头槽")
 		}
 		for i := 0; i < specialReadSlots; i++ {
 			r11Maintain(t, d)
@@ -723,8 +723,8 @@ func TestR15SpecialFirstRuntimeNoopAndBudgets(t *testing.T) {
 	}
 	p.deny = true
 	key := d.nativePoints.Info().Key
-	if _, e = d.ApplySpecial(command(d, "budget"), SpecialEdit{Steps: []SpecialStep{r15Place([4]byte{'C', '0', '0', '1'}, 8, 8)}}); !errors.Is(e, ErrHistoryBudget) || d.nativePoints.Info().Key != key {
-		t.Fatal("Quote失败已分配发布", e)
+	if _, e = d.ApplySpecial(command(d, "资源拒绝"), SpecialEdit{Steps: []SpecialStep{r15Place([4]byte{'C', '0', '0', '1'}, 8, 8)}}); !errors.Is(e, ErrUnsupported) || d.nativePoints.Info().Key != key {
+		t.Fatal("目录资源失败后发布了候选", e)
 	}
 	p.deny = false
 	meta := command(d, "first")

@@ -156,9 +156,9 @@ func TestTerrainGlobalRandomizeOffsetGateAndLimits(t *testing.T) {
 		}
 	}
 
-	// 旧历史字节设置不再拒绝整图作者。
-	small := fixtureDocument(t, 17, 17, 0, OpenOptions{HistoryBytes: 4096, BrushRules: &BrushRules{ID: "rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 85, SmoothNormal: [2]float32{0.8, 0.2}, SmoothReverse: [2]float32{1, 0.05}}})
+	// 整图作者记录一项完整历史，不按字节裁剪。
+	small := fixtureDocument(t, 17, 17, 0, OpenOptions{BrushRules: &BrushRules{ID: "rules", MinHeight: -128, MaxHeight: 1536, MaxSlope: 85, SmoothNormal: [2]float32{0.8, 0.2}, SmoothReverse: [2]float32{1, 0.05}}})
 	if _, _, err = small.ApplyTerrainGlobal(command(small, "big"), TerrainGlobalEdit{Op: TerrainGlobalOffset, Offset: 8}, nil); err != nil || small.State().Revision != 2 || len(small.history) != 1 {
-		t.Fatal("整图作者仍被历史字节额度拒绝", err)
+		t.Fatal("整图作者未提交完整历史", err)
 	}
 }

@@ -563,7 +563,7 @@ func (d *Document) replanCompositeNetZero(meta Meta, s *brushSession, req BrushS
 	copyPath := *path
 	copyPath.pages = append([][]pathingCell(nil), path.pages...)
 	d.pathing = &copyPath
-	combined := newPathingPlan(path, 0)
+	combined := newPathingPlan(path)
 	var stages []*TerrainPlan
 	var infos []TerrainCompositeStageInfo
 	for n, a := range authored {

@@ -222,7 +222,7 @@ func TestTerrainPaletteKeepsUnreferencedUnknownRow(t *testing.T) {
 			rows = append(rows, row)
 		}
 	}
-	u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows, MaxOwnedBytes: 16 << 20})
+	u, e := NewMaterialUniverse(MaterialUniverseInput{RulesID: d.brushRules.ID, SourceKey: [32]byte{9}, Rows: rows})
 	if e != nil {
 		t.Fatal(e)
 	}

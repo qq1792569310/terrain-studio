@@ -471,7 +471,7 @@ func TestR14WaterHistoryThenDeferredHeightNativeMaintenance(t *testing.T) {
 		if e := validate(&bad, beforeSurface, beforeBlight); !errors.Is(e, ErrInvalidEdit) {
 			t.Fatal("消费者未拒错配Native终点", e)
 		}
-		if e := d.sealTerrainBudget(&bad); !errors.Is(e, ErrInvalidEdit) {
+		if e := d.sealTerrainPlan(&bad); !errors.Is(e, ErrInvalidEdit) {
 			t.Fatal("候选封存未拒错配Native终点", e)
 		}
 	}

@@ -64,17 +64,16 @@ func r14Prefix(t testing.TB, d *Document, id [4]byte) *cliff.CliffPrefixTransiti
 	return p
 }
 
-func TestR14CliffAppendStickyHistoryHeaderAndCandidateBudget(t *testing.T) {
+func TestR14CliffAppendStickyHistoryHeaderAndCandidate(t *testing.T) {
 	d := waterDoc(t)
 	newID := [4]byte{'C', 'L', 'g', 'r'}
 	prefix := r14Prefix(t, d, newID)
-	beforeD := d.terrainBudgetCosts()
 	req := BrushBegin{StrokeID: "append-water", Tool: BrushShallow, Size: 2, Shape: BrushSquare, RulesID: d.brushRules.ID, Water: &WaterBrush{CliffID: newID}, CliffPrefix: prefix}
 	if _, e := d.BeginBrush(command(d, "append-begin"), req); e != nil {
 		t.Fatal(e)
 	}
-	if d.terrainBudgetCosts().DocumentOwnedBytes < beforeD.DocumentOwnedBytes+prefix.RetainedMetadataBytes() {
-		t.Fatal("Begin后候选目录不在Doc存活信用")
+	if d.stroke.begin.CliffPrefix != prefix {
+		t.Fatal("Begin未保留实际候选目录")
 	}
 	r := stampOK(t, d, "append-water", 1, 8, 8)
 	delta := r.Change.Terrain.CliffPaletteDelta()
