@@ -165,9 +165,10 @@ func (d *effectDocument) reframeNodePoses(objects map[render.ObjectID]effectMode
 func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 	// Prepare逐实例串行，临时工作区取阶段峰值，返回正文仍逐实例累加。
 	var bytes, work, workspace uint64
-	add := func(asset render.ModelAsset, cold, pose bool) error {
+	// warm/cold个同资产实例一次计入：报价按资产只取一次，和与逐实例累加相同（各项非负，溢出判定同）。
+	addN := func(asset render.ModelAsset, warm, cold uint64) error {
 		definition := gameNodeDefinition(asset)
-		if definition == nil || asset.Ribbon != nil || !pose {
+		if definition == nil || asset.Ribbon != nil {
 			return nil
 		}
 		q, err := definition.Quote()
@@ -175,19 +176,36 @@ func (d *effectDocument) nodeFrameQuote() (uint64, uint64, error) {
 			return err
 		}
 		workspace = max(workspace, q.WorkspacePeakUpper)
-		states := uint64(1)
-		if cold {
-			states++
-		}
-		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(nodePoseBinding{})) + 256})
+		n := warm + cold
+		bytes, err = terrainMemoryBytes(terrainMemoryPart{1, bytes}, terrainMemoryPart{warm + 2*cold, q.StateBytes}, terrainMemoryPart{n, q.ResultBytes}, terrainMemoryPart{n, uint64(unsafe.Sizeof(nodePoseBinding{})) + 256})
 		if err == nil {
 			// R86f：冷NewState只分配清零的hint数组，按状态字节计步，不再计第二份Prepare上界。
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, q.WorkStepsUpper}, terrainMemoryPart{states - 1, q.StateBytes})
+			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{n, q.WorkStepsUpper}, terrainMemoryPart{cold, q.StateBytes})
 		}
 		return err
 	}
+	add := func(asset render.ModelAsset, cold, pose bool) error {
+		if !pose {
+			return nil
+		}
+		if cold {
+			return addN(asset, 0, 1)
+		}
+		return addN(asset, 1, 0)
+	}
+	// 普通实例按资产分组计数后每资产报价一次。
+	counts := make(map[playbackAsset][2]uint64)
 	for _, object := range d.scalarObjects {
-		if err := add(d.assets[object.asset], object.nodeState == nil, true); err != nil {
+		c := counts[object.asset]
+		if object.nodeState == nil {
+			c[1]++
+		} else {
+			c[0]++
+		}
+		counts[object.asset] = c
+	}
+	for asset, c := range counts {
+		if err := addN(d.assets[asset], c[0], c[1]); err != nil {
 			return 0, 0, err
 		}
 	}

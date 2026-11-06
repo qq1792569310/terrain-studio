@@ -145,7 +145,8 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 	}
 	// Prepare逐实例串行，临时工作区取阶段峰值，返回正文仍逐实例累加。
 	var work, workspace uint64
-	add := func(asset render.ModelAsset, cold bool) error {
+	// warm/cold个同资产实例一次计入：报价按资产只取一次，和与逐实例累加相同（各项非负，溢出判定同）。
+	addN := func(asset render.ModelAsset, warm, cold uint64) error {
 		definition := gameScalarDefinition(asset)
 		if definition == nil {
 			return nil
@@ -155,21 +156,35 @@ func (d *effectDocument) scalarFrameQuote() (uint64, uint64, error) {
 			return err
 		}
 		workspace = max(workspace, q.WorkspacePeakUpper)
-		states := uint64(1)
-		if cold {
-			states++
-		}
-		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{states, q.StateBytes}, terrainMemoryPart{1, q.ResultBytes}, terrainMemoryPart{1, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
+		n := warm + cold
+		total, err = terrainMemoryBytes(terrainMemoryPart{1, total}, terrainMemoryPart{warm + 2*cold, q.StateBytes}, terrainMemoryPart{n, q.ResultBytes}, terrainMemoryPart{n, uint64(unsafe.Sizeof(ScalarObservation{})) + uint64(unsafe.Sizeof(scalarResultBinding{})) + 256})
 		if err == nil {
 			// 冷构造与本次Prepare分别占有界逻辑步，不借GPU成功抵扣。
 			// R86f：NewScalarState只分配并按静态alpha逐项填一次，不探键、不求值；
 			// 原按第二份WorkStepsUpper计，全冷首帧多计一倍。冷构造按状态字节计步。
-			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{1, q.WorkStepsUpper}, terrainMemoryPart{states - 1, q.StateBytes})
+			work, err = terrainMemoryBytes(terrainMemoryPart{1, work}, terrainMemoryPart{n, q.WorkStepsUpper}, terrainMemoryPart{cold, q.StateBytes})
 		}
 		return err
 	}
+	add := func(asset render.ModelAsset, cold bool) error {
+		if cold {
+			return addN(asset, 0, 1)
+		}
+		return addN(asset, 1, 0)
+	}
+	// 普通实例按资产分组计数后每资产报价一次（大图上万实例只有数百资产）。
+	counts := make(map[playbackAsset][2]uint64)
 	for _, object := range d.scalarObjects {
-		if err := add(d.assets[object.asset], object.state == nil); err != nil {
+		c := counts[object.asset]
+		if object.state == nil {
+			c[1]++
+		} else {
+			c[0]++
+		}
+		counts[object.asset] = c
+	}
+	for asset, c := range counts {
+		if err := addN(d.assets[asset], c[0], c[1]); err != nil {
 			return 0, 0, err
 		}
 	}

@@ -261,7 +261,7 @@ func (d *Document) buildPathingState(input PathingRules) (*pathingState, error) 
 	p := newPathingPlan(s, count)
 	p.cold = true
 	view := pointPlan{d: d}
-	if err := p.rebuildAllTerrain(&view); err != nil {
+	if err := p.rebuildAllTerrainCold(&view); err != nil {
 		return nil, err
 	}
 	for _, slot := range d.orderedSlots() {

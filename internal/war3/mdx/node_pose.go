@@ -405,28 +405,37 @@ func (d *NodePoseDefinition) prepare(before *NodeHintState, input NodePosePrepar
 	if input.GlobalFrames != nil && len(input.GlobalFrames) != len(d.globals) {
 		return nil, nil, fmt.Errorf("节点pose全局目录不符")
 	}
-	root, err := nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.InstanceWorld)))
-	if err != nil {
-		return nil, nil, err
-	}
+	previous := input.Previous
+	reuse := input.Ordinary && d.staticBody && previous != nil && previous.definition == d && classicSampleFloatBits(previous.info.InstanceWorld[:], input.InstanceWorld[:])
 	if input.Camera.Present && (!classicFinite(input.Camera.Eye[:]...) || !classicFinite(input.Camera.Target[:]...) || !classicFinite(input.Camera.Direction[:]...)) {
 		return nil, nil, fmt.Errorf("节点pose相机非有限")
 	}
-	context := NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
-	if input.Camera.Present {
-		eye, target := [3]float64{}, [3]float64{}
-		for i := 0; i < 3; i++ {
-			eye[i], target[i], context.CameraDirection[i] = float64(input.Camera.Eye[i]), float64(input.Camera.Target[i]), float64(input.Camera.Direction[i])
-		}
-		context.CameraPosition, context.CameraTarget = &eye, &target
-	}
-	next := cloneNodeHintState(before)
-	previous := input.Previous
-	reuse := input.Ordinary && d.staticBody && previous != nil && previous.definition == d && classicSampleFloatBits(previous.info.InstanceWorld[:], input.InstanceWorld[:])
+	var root nativeNodePreparedRoot
+	var context NativeNodeContext
+	var next *NodeHintState
 	var body *nodePoseBody
 	if reuse {
-		body = previous.body
+		// 静态正文（无全局序列、无TRS关键帧、无相机依赖节点）且世界矩阵逐位未变：共享上次正文，不重算根分解与
+		// 相机上下文（只供正文求值）；hint仍按原合同独立克隆，结果仍新建并盖本帧stamp。
+		// 上次世界矩阵已通过根分解检查，逐位相同即同样有效。
+		next, body = cloneNodeHintState(before), previous.body
 	} else {
+		var err error
+		root, err = nativeNodePrepareRoot(nativeNodeExport(nativeNodeMatrix(input.InstanceWorld)))
+		if err != nil {
+			return nil, nil, err
+		}
+		context = NativeNodeContext{Root: NativeNodeRootState{Scale: root.scale, Translation: root.translation}}
+		if input.Camera.Present {
+			eye, target := [3]float64{}, [3]float64{}
+			for i := 0; i < 3; i++ {
+				eye[i], target[i], context.CameraDirection[i] = float64(input.Camera.Eye[i]), float64(input.Camera.Target[i]), float64(input.Camera.Direction[i])
+			}
+			context.CameraPosition, context.CameraTarget = &eye, &target
+		}
+		next = cloneNodeHintState(before)
+	}
+	if !reuse {
 		body = &nodePoseBody{globals: make([]uint32, len(d.globals)), stacks: make([]nativeNodeMatrix, len(d.nodes)), worlds: make([]nativeNodeMatrix, len(d.nodes))}
 		for i, duration := range d.globals {
 			if input.GlobalFrames != nil {
