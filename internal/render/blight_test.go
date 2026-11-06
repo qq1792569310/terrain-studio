@@ -182,7 +182,7 @@ func TestR7BlightInputIdentity(t *testing.T) {
 				source.Extended = true
 			case "catalog":
 				c := *s.Cliffs
-				c.ColdCatalogBytes = cliff.CatalogBudgetBytes + 1
+				c.Key = AssetKey{}
 				bad.Cliffs = &c
 			}
 			f := &r7FailureResources{fakeResources: newFakeResources()}
@@ -191,8 +191,8 @@ func TestR7BlightInputIdentity(t *testing.T) {
 			if err := r.SetView(testView()); err != nil {
 				t.Fatal(err)
 			}
-			if err := r.Open(bad); err == nil || r.scene != nil || f.textureCalls != 0 {
-				t.Fatal("坏输入未在纹理/GPU候选前拒绝", err, f.textureCalls)
+			if err := r.Open(bad); err == nil || r.scene != nil || f.textureCalls != 0 || f.geometryCalls != 0 || f.bufferCalls != 0 {
+				t.Fatal("坏输入未在纹理或几何缓冲分配前拒绝", err, f.textureCalls, f.geometryCalls, f.bufferCalls)
 			}
 			_ = r.Close()
 		})

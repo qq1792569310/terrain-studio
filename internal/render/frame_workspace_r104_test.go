@@ -2,8 +2,6 @@ package render
 
 import (
 	"bytes"
-	"errors"
-	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -52,7 +50,7 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 		}
 	})
 
-	t.Run("合页字面与完整增长峰值", func(t *testing.T) {
+	t.Run("合页字面与增长失败隔离", func(t *testing.T) {
 		r, resources := testRenderer(t, 5)
 		defer r.Close()
 		av, ai := r86cQuad(1)
@@ -76,16 +74,24 @@ func TestR104RendererCaptureWorkspaceReuse(t *testing.T) {
 		old := page.pre2Streams[0]
 		oldSource := append([]byte(nil), old.source...)
 		frame := &classicFrame{q24: []modelRecord24{{pre2: b}, {}, {pre2: &pre2Draw{hash: AssetKey{3}, binding: binding, vertices: r117Compact(av)}}, {pre2: a}, {pre2: b}}}
-		bytes := pre2StreamBytes(12*36 + 18*4)
-		// 仅容量差恰过，实际旧stream全部副本与完整新cap共存必须拒绝。
-		r.modelPages = append(r.modelPages, &modelPacketPage{pre2Bytes: math.MaxUint64 - bytes})
-		calls := resources.bufferCalls
-		if err = r.preparePRE2Page(page, frame); !errors.Is(err, ErrUnsupported) || resources.bufferCalls != calls || page.pre2Streams[0].ref != old.ref || !reflect.DeepEqual(page.pre2Streams[0].source, oldSource) {
-			t.Fatal("stream增长只付差额或失败写了旧页", err)
+		oldRevision, oldActive := page.pre2Revision, page.pre2Active
+		oldGeometry := page.pre2Geometry[a.hash]
+		calls, buffers := resources.bufferCalls, len(resources.buffers)
+		// 扩容命中真实缓冲分配失败时，旧页正文、范围和修订必须完整保留。
+		resources.failBuffer = calls + 1
+		err = r.preparePRE2Page(page, frame)
+		resources.failBuffer = 0
+		if err == nil || !strings.Contains(err.Error(), "定向缓冲失败") || resources.bufferCalls != calls+1 || len(resources.buffers) != buffers || len(page.pre2Streams) != 1 || page.pre2Streams[0].ref != old.ref || !bytes.Equal(page.pre2Streams[0].source, oldSource) || page.pre2Revision != oldRevision || page.pre2Active != oldActive || len(page.pre2Geometry) != 1 || !reflect.DeepEqual(page.pre2Geometry[a.hash], oldGeometry) {
+			t.Fatal("增长分配失败未保留完整旧页", err)
 		}
-		r.modelPages = r.modelPages[:1]
+		if _, retired := resources.retired[old.ref]; retired {
+			t.Fatal("增长分配失败提前退役旧缓冲")
+		}
 		if err = r.preparePRE2Page(page, frame); err != nil {
 			t.Fatal(err)
+		}
+		if page.pre2Streams[0].ref == old.ref || &page.pre2Streams[0].source[0] == &old.source[0] || !bytes.Equal(old.source, oldSource) || page.pre2Revision != oldRevision+1 {
+			t.Fatal("成功增长复用旧可写正文或未推进修订")
 		}
 		ga, gb := page.pre2Geometry[a.hash], page.pre2Geometry[b.hash]
 		body := r112Body(page, ga.ref)
