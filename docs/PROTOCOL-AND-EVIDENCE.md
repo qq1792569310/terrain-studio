@@ -119,7 +119,7 @@ GET `/v1/special`、`/v1/special/choices`与MCP `v3_special_read`、`v3_special_
 
 ## 命令与完成语义
 
-R13 Open可省略`EditorProfileID`采用`kkwe-water-limits-on`，或显式选on/off；非Open出现该字段（含空/null）拒绝，未知ID不进入作者队列。State只读ID/值/来源，Brush不上传Enforce bool。raw `edit.Height`继续限制干陆/完整局部halo，五原height笔刷才进入135水约束；memo/CAS/Noop仍先由Document处理。
+R13 Open可省略`EditorProfileID`采用`kkwe-water-limits-on`，或显式选on/off。原图湖床低于135下限（如不死武夫全湖-128、下限-64）时，开135的任一水／岸格高度笔画会把整片湖床抬到下限（一笔约10万点、10–20s），这类图宜以`kkwe-water-limits-off`打开；非Open出现该字段（含空/null）拒绝，未知ID不进入作者队列。State只读ID/值/来源，Brush不上传Enforce bool。raw `edit.Height`继续限制干陆/完整局部halo，五原height笔刷才进入135水约束；memo/CAS/Noop仍先由Document处理。
 
 `Camera.FOV`沿既有接口使用弧度；独立fixture的48度声明由[r3助手](../tmp/r13-20261025/c-http-acceptance-r3/README.md)在请求处转换，旧冻结输入不改。scheduled历史维护计划不能仅按`Kind=Topology`判成cliff；本次修复以Document封存的原始`HistorySource`和真实7B资格分类，仅HeightMaterial来源获既有水高度消费者资格，RawHeight/Topology/Ramp/Unknown不获该例外。完整资源与实际所需岸浪族仍须准备，历史不重算作者。
 
