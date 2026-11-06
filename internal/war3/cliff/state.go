@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"math"
-	"runtime"
 	"terrainstudiokaijuv3/internal/war3/special"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
@@ -175,7 +174,6 @@ type State struct {
 	schedule                  *scheduleRoot
 	groundPublications        *pageNode[*GroundCellPublication]
 	executedWPM               *pageNode[Key]
-	memory                    *stateMemory
 }
 
 func (s *State) Info() StateInfo {
@@ -195,11 +193,7 @@ func (s *State) Cost() Cost {
 	if s == nil {
 		return Cost{}
 	}
-	c := s.cost
-	if s.memory != nil {
-		c.OwnedBytes = s.memory.owned
-	}
-	return c
+	return s.cost
 }
 func (s *State) Layout() *GridLayout {
 	if s == nil {
@@ -280,30 +274,20 @@ func (s *State) seal() {
 	_ = s.sealWithWorkspace(nil)
 }
 
-// 上界只用于本次分配前预扣，不替代封存后的真实owned。
-func (s *State) sealWithUpper(addedUpper uint64, check func(addedUpper, workspace uint64) error) error {
-	if check == nil {
-		s.seal()
-		return nil
-	}
-	upper, e := checkedAdd(addedUpper, freezeMemoryUpper(s))
-	if e != nil {
-		return e
-	}
-	return s.sealWithWorkspace(func(workspace uint64) error { return check(upper, workspace) })
+// 封存只补齐私有页键，正文由State的实际引用保活。
+func (s *State) sealWithUpper(_ uint64, _ func(uint64, uint64) error) error {
+	return s.sealWithWorkspace(nil)
 }
 
-func (s *State) sealWithWorkspace(check func(uint64) error) error {
-	if s.catalog != nil {
-		if e := s.freezeMemoryWithWorkspace(check); e != nil {
-			return e
-		}
+func (s *State) sealWithWorkspace(_ func(uint64) error) error {
+	if s.schedule != nil && s.schedule.writer != nil {
+		s.schedule.writer.flush()
 	}
 	s.sealKeys()
 	return nil
 }
 
-// 仅供正文已冻结、随后只改键值的词法段；不构造新票据或修改owned。
+// 封装正文与运行根身份；不复制正文。
 func (s *State) sealKeys() {
 	h := sha256.New()
 	h.Write([]byte("R6/Derived/1"))
@@ -487,688 +471,35 @@ func (s *State) AuthorKey() Key {
 	return out
 }
 
-// 只保存分配身份和长度的不可变票据，不以票据强持已经结束的正文版本。
-type memoryAllocation struct {
-	address uintptr
-	bytes   uint64
-}
-type memoryReceipt struct {
-	allocations       []memoryAllocation
-	children          []*memoryReceipt
-	exported, entries uint64
-	references        uint64
-}
-type memoryPage struct {
-	source   uintptr
-	version  Key
-	receipt  *memoryReceipt
-	branches map[byte]*memoryPage
-	bodies   map[uintptr]*memoryReceipt
-}
-type stateMemory struct {
-	pages                  []*memoryPage
-	receipt                *memoryReceipt
-	owned                  uint64
-	layerIdentity          [4]uintptr
-	layerIndex, layerPages *memoryReceipt
-}
-
-func allocationOf[T any](p *T) memoryAllocation {
-	if p == nil {
-		return memoryAllocation{}
-	}
-	return memoryAllocation{uintptr(unsafe.Pointer(p)), uint64(unsafe.Sizeof(*p))}
-}
-func sliceAllocation[T any](v []T) memoryAllocation {
-	if cap(v) == 0 {
-		return memoryAllocation{}
-	}
-	return memoryAllocation{uintptr(unsafe.Pointer(unsafe.SliceData(v))), uint64(cap(v)) * uint64(unsafe.Sizeof(*new(T)))}
-}
-func (r *memoryReceipt) add(v memoryAllocation) {
-	if v.address != 0 && v.bytes != 0 {
-		r.allocations = append(r.allocations, v)
-	}
-}
-func (r *memoryReceipt) finish() {
-	r.add(allocationOf(r))
-	r.add(sliceAllocation(r.children))
-	// 最终append可能扩容，先留自身entry再写其最终backing身份。
-	r.allocations = append(r.allocations, memoryAllocation{})
-	r.allocations[len(r.allocations)-1] = sliceAllocation(r.allocations)
-	r.entries = uint64(len(r.allocations)) + 1
-	for _, c := range r.children {
-		r.entries += c.entries
-	}
-}
-func (r *memoryReceipt) child(v *memoryReceipt) {
-	if v != nil {
-		r.children = append(r.children, v)
-	}
-}
-
-func pageMemory[T any](n *pageNode[T], old *memoryPage, body func(T) *memoryReceipt) *memoryPage {
-	if n == nil {
-		return nil
-	}
-	address := uintptr(unsafe.Pointer(n))
-	if old != nil && old.source == address && old.version == n.key {
-		return old
-	}
-	m := &memoryPage{source: address, version: n.key, receipt: &memoryReceipt{}}
-	r := m.receipt
-	r.add(allocationOf(n))
-	r.add(allocationOf(n.page))
-	r.add(allocationOf(m))
-	if n.page != nil && body != nil {
-		m.bodies = make(map[uintptr]*memoryReceipt)
-		for _, v := range n.page {
-			// body的首项是正文头身份；只在新页上读固定256项头，旧GEOS票据直接复用。
-			var key uintptr
-			switch x := any(v).(type) {
-			case *chunkState:
-				key = uintptr(unsafe.Pointer(x))
-			case *GroundCellPublication:
-				key = uintptr(unsafe.Pointer(x))
-			case []ChunkID:
-				if len(x) > 0 {
-					key = uintptr(unsafe.Pointer(unsafe.SliceData(x)))
-				}
-			case []PointID:
-				if len(x) > 0 {
-					key = uintptr(unsafe.Pointer(unsafe.SliceData(x)))
-				}
-			}
-			if key == 0 {
-				continue
-			}
-			q := m.bodies[key]
-			if q != nil {
-				continue
-			}
-			if old != nil {
-				q = old.bodies[key]
-			}
-			if q == nil {
-				q = body(v)
-			}
-			if q != nil {
-				m.bodies[key] = q
-				r.child(q)
-			}
-		}
-	}
-	if len(n.branches) > 0 {
-		m.branches = make(map[byte]*memoryPage, len(n.branches))
-		for k, v := range n.branches {
-			var prev *memoryPage
-			if old != nil {
-				prev = old.branches[k]
-			}
-			q := pageMemory(v, prev, body)
-			m.branches[k] = q
-			r.child(q.receipt)
-		}
-	}
-	// map只按当前逻辑entry载荷计，沿用原目录账域，不冒分配器桶实测。
-	if len(n.branches) > 0 {
-		r.add(memoryAllocation{uintptr(unsafe.Pointer(n)) + 1, uint64(len(n.branches)) * 16})
-	}
-	if len(m.branches) > 0 {
-		r.add(memoryAllocation{uintptr(unsafe.Pointer(m)) + 1, uint64(len(m.branches)) * 16})
-	}
-	if len(m.bodies) > 0 {
-		r.add(memoryAllocation{uintptr(unsafe.Pointer(m)) + 2, uint64(len(m.bodies)) * 16})
-	}
-	r.finish()
-	return m
-}
-func chunkMemory(c *chunkState) *memoryReceipt {
-	if c == nil {
-		return nil
-	}
-	r := &memoryReceipt{}
-	r.add(allocationOf(c))
-	r.add(sliceAllocation(c.slots))
-	r.add(sliceAllocation(c.geometry.Slots))
-	for _, s := range c.slots {
-		r.add(sliceAllocation(s.base))
-		r.add(sliceAllocation(s.cold))
-		r.add(sliceAllocation(s.hot))
-		r.add(sliceAllocation(s.geometry.Nodes))
-		if len(s.plan.specialPath) > 0 {
-			r.add(memoryAllocation{uintptr(unsafe.Pointer(unsafe.StringData(s.plan.specialPath))), uint64(len(s.plan.specialPath))})
-		}
-		for _, b := range s.base {
-			r.add(sliceAllocation(b))
-		}
-		for _, b := range s.cold {
-			r.add(sliceAllocation(b))
-		}
-		for _, b := range s.hot {
-			r.add(sliceAllocation(b))
-		}
-		for _, n := range s.geometry.Nodes {
-			r.add(sliceAllocation(n.Position))
-			r.add(sliceAllocation(n.Normal))
-			r.add(sliceAllocation(n.ShadeUV))
-			r.add(sliceAllocation(n.Primitives))
-			r.add(sliceAllocation(n.Materials))
-			for _, p := range n.Primitives {
-				r.add(sliceAllocation(p.Indices))
-			}
-			for _, m := range n.Materials {
-				r.add(sliceAllocation(m.UV))
-				r.add(sliceAllocation(m.Primitives))
-				for _, p := range m.Primitives {
-					r.add(sliceAllocation(p.Indices))
-				}
-			}
-			if n.NormalLines != nil {
-				r.add(allocationOf(n.NormalLines))
-				r.add(sliceAllocation(n.NormalLines.Position))
-				r.add(sliceAllocation(n.NormalLines.Indices))
-			}
-		}
-	}
-	r.exported = geometryCost(c).ExportBytes
-	r.references = chunkReferences(c)
-	r.finish()
-	return r
-}
-func publicationMemory(p *GroundCellPublication) *memoryReceipt {
-	if p == nil {
-		return nil
-	}
-	r := &memoryReceipt{}
-	r.add(allocationOf(p))
-	r.add(sliceAllocation(p.Layers))
-	r.finish()
-	return r
-}
-func chunkListMemory(v []ChunkID) *memoryReceipt {
-	r := &memoryReceipt{}
-	r.add(sliceAllocation(v))
-	r.finish()
-	return r
-}
-func pointListMemory(v []PointID) *memoryReceipt {
-	r := &memoryReceipt{}
-	r.add(sliceAllocation(v))
-	r.finish()
-	return r
-}
-
-func addMemoryPage[T any](m *stateMemory, old *stateMemory, n *pageNode[T], body func(T) *memoryReceipt) {
-	i := len(m.pages)
-	var prev *memoryPage
-	if old != nil && i < len(old.pages) {
-		prev = old.pages[i]
-	}
-	p := pageMemory(n, prev, body)
-	m.pages = append(m.pages, p)
-	if p != nil {
-		m.receipt.child(p.receipt)
-	}
-}
-func (s *State) freezeMemory() {
-	_ = s.freezeMemoryWithWorkspace(nil)
-}
-
-// M先付现页窗口及票据小头；新几何正文仍由原stage upper负责。
-func freezeMemoryUpper(s *State) uint64 {
-	head := uint64(unsafe.Sizeof(stateMemory{})) + uint64(unsafe.Sizeof(memoryReceipt{}))
-	if m := s.memory; m != nil {
-		head += 2 * uint64(cap(m.pages)) * uint64(unsafe.Sizeof((*memoryPage)(nil)))
-		if r := m.receipt; r != nil {
-			head += 2 * uint64(cap(r.allocations)+2) * uint64(unsafe.Sizeof(memoryAllocation{}))
-			head += 2 * uint64(cap(r.children)+len(m.pages)+2) * uint64(unsafe.Sizeof((*memoryReceipt)(nil)))
-		}
-	}
-	pages := (uint64(s.layout.info.ChunkWidth)*uint64(s.layout.info.ChunkHeight) + 255) / 256
-	return max(uint64(8192), head) + (pages*8+8)*512
-}
-
-func (s *State) rebuildMemory() {
-	if s.schedule != nil && s.schedule.writer != nil {
-		// 私有schedule页键延到读前补算；票据以页键作版本。
-		s.schedule.writer.flush()
-	}
-	old := s.memory
-	m := &stateMemory{receipt: &memoryReceipt{}}
-	r := m.receipt
-	addMemoryPage(m, old, s.points, nil)
-	addMemoryPage(m, old, s.reasons, nil)
-	addMemoryPage(m, old, s.chunks, chunkMemory)
-	addMemoryPage(m, old, s.runtimePages, nil)
-	addMemoryPage(m, old, s.runtimeLookup, nil)
-	addMemoryPage(m, old, s.authorPages, nil)
-	addMemoryPage(m, old, s.topologySelection, nil)
-	addMemoryPage(m, old, s.groundPublications, publicationMemory)
-	addMemoryPage(m, old, s.executedWPM, nil)
-	for _, p := range s.fallbackPages {
-		addMemoryPage(m, old, p, nil)
-	}
-	if s.schedule != nil {
-		addMemoryPage(m, old, s.schedule.chunks, nil)
-		addMemoryPage(m, old, s.schedule.pendingPages, nil)
-		r.add(allocationOf(s.schedule))
-		r.add(sliceAllocation(s.schedule.resident))
-		r.add(sliceAllocation(s.schedule.heightSources))
-	} else {
-		addMemoryPage[ChunkSchedule](m, old, nil, nil)
-		addMemoryPage[Key](m, old, nil, nil)
-	}
-	if s.deps != nil {
-		d := s.deps
-		r.add(allocationOf(d))
-		addMemoryPage(m, old, d.rawPages, chunkListMemory)
-		addMemoryPage(m, old, d.normalPages, chunkListMemory)
-		addMemoryPage(m, old, d.readPages, pointListMemory)
-		if !d.paged {
-			r.add(memoryAllocation{uintptr(unsafe.Pointer(d)) + 1, d.bytes})
-		}
-	}
-	if s.layerState != nil {
-		m.layerIdentity = s.layerState.OwnershipIdentity()
-		r.add(allocationOf(s.layerState))
-		if old != nil && m.layerIdentity[2] == old.layerIdentity[2] && m.layerIdentity[3] == old.layerIdentity[3] {
-			m.layerIndex = old.layerIndex
-		} else {
-			m.layerIndex = layerMemory(s.layerState, special.LayerOwnedIndex)
-		}
-		if old != nil && m.layerIdentity[1] == old.layerIdentity[1] {
-			m.layerPages = old.layerPages
-		} else {
-			m.layerPages = layerMemory(s.layerState, special.LayerOwnedPages)
-		}
-		r.child(m.layerIndex)
-		r.child(m.layerPages)
-	}
-	if s.special != nil && s.special.ResourceUniverse() != nil {
-		_ = s.special.VisitOwnedAllocations(func(p special.LayerAllocation) error { r.add(memoryAllocation{p.Identity, p.Bytes}); return nil })
-	}
-	r.add(sliceAllocation(s.runtime))
-	r.add(allocationOf(m))
-	r.add(sliceAllocation(m.pages))
-	r.finish()
-	s.memory = m
-}
-
-func (s *State) freezeMemoryWithWorkspace(check func(uint64) error) error {
-	if check != nil {
-		if e := check(0); e != nil {
-			return e
-		}
-	}
-	old := s.memory
-	s.rebuildMemory()
-	m := s.memory
-	if check == nil {
-		m.owned = memoryUnion([]*State{s}, nil)
-		return nil
-	}
-	states := []*State{s}
-	receipts, entries := memoryUnionReceipts(states, nil)
-	workspace := memoryUnionQuote(entries, uint64(len(receipts.slots)))
-	if e := check(workspace); e != nil {
-		s.memory = old
-		return e
-	}
-	owned := memoryUnionWithReceipts(states, nil, receipts, entries, workspace)
-	if owned == math.MaxUint64 {
-		s.memory = old
-		return fault(CapacityExceeded, "state-freeze", "单根票据并集计量失败")
-	}
-	m.owned = owned
-	return nil
-}
-
-func layerMemory(s *special.LayerState, mask uint8) *memoryReceipt {
-	r := &memoryReceipt{}
-	_ = s.VisitOwnedAllocations(mask, func(p special.LayerAllocation) error { r.add(memoryAllocation{p.Identity, p.Bytes}); return nil })
-	r.finish()
-	return r
-}
-
-// 并集只遍历冻结的分配票据/目录，不重新导出模型或扫描作者7B。
-func memoryUnion(states []*State, exclude []*State) uint64 {
-	return memoryUnionWithWorkspace(states, exclude, OwnedUnionWorkspaceBytes)
-}
-
-func memoryUnionWithWorkspace(states []*State, exclude []*State, grant uint64) uint64 {
-	receipts, entries := memoryUnionReceipts(states, exclude)
-	return memoryUnionWithReceipts(states, exclude, receipts, entries, grant)
-}
-
-// 同次冻结根的census先报价，获付后直接用于字节遍历；不跨正文写入保存。
-func memoryUnionWithReceipts(states, exclude []*State, receipts *receiptSet, entries, grant uint64) uint64 {
-	slots := uint64(len(receipts.slots))
-	if memoryUnionQuote(entries, slots) > grant {
-		return ^uint64(0)
-	}
-	// 字节遍历沿用计数阶段的票据去重集：已访问记在按槽号的位图里；分配身份进定长开放寻址集，不再建两个动态map。
-	// 身份数上界：每张不同票据的allocations与每个非空State各计入entries；无票据的State另至多一个身份。
-	visited := make([]uint64, (len(receipts.slots)+63)/64)
-	seen := newAllocationSet(entries + uint64(len(states)))
-	var total uint64
-	var walk func(*memoryReceipt, bool)
-	walk = func(r *memoryReceipt, count bool) {
-		if r == nil {
-			return
-		}
-		i := receipts.find(r)
-		if visited[i/64]&(1<<(i%64)) != 0 {
-			return
-		}
-		visited[i/64] |= 1 << (i % 64)
-		for _, a := range r.allocations {
-			if _, added := seen.insert(a); added && count {
-				total += a.bytes
-			}
-		}
-		for _, c := range r.children {
-			walk(c, count)
-		}
-	}
-	for _, s := range exclude {
-		if s != nil && s.memory != nil {
-			seen.insert(allocationOf(s))
-			walk(s.memory.receipt, false)
-		}
-	}
-	for _, s := range states {
-		if s == nil {
-			continue
-		}
-		a := allocationOf(s)
-		if _, added := seen.insert(a); added {
-			total += a.bytes
-		}
-		if s.memory != nil {
-			walk(s.memory.receipt, true)
-		} else {
-			total += s.cost.OwnedBytes - uint64(unsafe.Sizeof(*s))
-		}
-	}
-	runtime.KeepAlive(states)
-	runtime.KeepAlive(exclude)
-	return total
-}
-
+// 这些旧报价入口只用于并行分支的短期编译兼容，不再建立内存账；调用方收口后删除。
 const OwnedUnionWorkspaceBytes uint64 = 8 << 20
 
-// 票据去重集：线性探测，装载超过7/8即翻倍，容量只由实际不同票据数决定，没有表满出口。
-// 初始32768槽与原固定表同大；不超过28672张票据的并集分配与报价不变（DotA全图构造约2.6万张）。
-const receiptSetMinSlots = 32768
+type OwnedCensus struct{}
 
-type receiptSet struct {
-	slots []*memoryReceipt
-	shift uint
-	count int
+func OwnedUnionBytes(states []*State) (uint64, error)     { return 0, ownedUnionInputs(states) }
+func OwnedUnionWorkspace(states []*State) (uint64, error) { return 0, ownedUnionInputs(states) }
+func OwnedUnionBytesWithWorkspace(states []*State, _ uint64) (uint64, error) {
+	return 0, ownedUnionInputs(states)
 }
-
-func newReceiptSet() *receiptSet {
-	return &receiptSet{slots: make([]*memoryReceipt, receiptSetMinSlots), shift: 64 - 15}
-}
-
-// 取乘积高位作槽号，地址各位都参与；乘积低位只由地址低位决定。
-func (t *receiptSet) find(r *memoryReceipt) int {
-	mask := len(t.slots) - 1
-	i := int(uint64(uintptr(unsafe.Pointer(r))) * 11400714819323198485 >> t.shift)
-	for t.slots[i] != nil && t.slots[i] != r {
-		i = (i + 1) & mask
-	}
-	return i
-}
-
-// 已在集内返回false；新票据才计入，必要时先翻倍再落槽。
-func (t *receiptSet) insert(r *memoryReceipt) bool {
-	i := t.find(r)
-	if t.slots[i] == r {
-		return false
-	}
-	if 8*(t.count+1) > 7*len(t.slots) {
-		old := t.slots
-		t.slots = make([]*memoryReceipt, 2*len(old))
-		t.shift--
-		for _, v := range old {
-			if v != nil {
-				t.slots[t.find(v)] = v
-			}
-		}
-		i = t.find(r)
-	}
-	t.slots[i] = r
-	t.count++
-	return true
-}
-
-// 分配身份集：开放寻址线性探测，按调用方给的身份数上界一次定长（装载不超过7/8），不扩容。
-// 零值即空槽：票据只收地址与长度均非0的身份（add），State身份亦非0。
-type allocationSet struct {
-	slots []memoryAllocation
-	shift uint
-}
-
-func allocationSetShape(bound uint64) (uint64, uint) {
-	n, shift := uint64(16), uint(60)
-	for 7*n < 8*bound {
-		n *= 2
-		shift--
-	}
-	return n, shift
-}
-
-func newAllocationSet(bound uint64) *allocationSet {
-	n, shift := allocationSetShape(bound)
-	return &allocationSet{slots: make([]memoryAllocation, n), shift: shift}
-}
-
-// 返回固定槽号；新身份才落槽并返回true。
-func (t *allocationSet) insert(a memoryAllocation) (int, bool) {
-	mask := len(t.slots) - 1
-	i := int((uint64(a.address)*11400714819323198485 ^ a.bytes*14029467366897019727) >> t.shift)
-	for {
-		switch t.slots[i] {
-		case a:
-			return i, false
-		case memoryAllocation{}:
-			t.slots[i] = a
-			return i, true
-		}
-		i = (i + 1) & mask
-	}
-}
-
-func memoryUnionEntries(states, exclude []*State) uint64 {
-	entries, _ := memoryUnionCount(states, exclude)
-	return entries
-}
-
-// 返回entry数与去重集终槽数。
-func memoryUnionCount(states, exclude []*State) (uint64, uint64) {
-	seen, count := memoryUnionReceipts(states, exclude)
-	return count, uint64(len(seen.slots))
-}
-
-// 去重集先于字节遍历；不因同一页被多个CP借用而重复估目录。返回票据去重集与entry数。
-func memoryUnionReceipts(states, exclude []*State) (*receiptSet, uint64) {
-	seen := newReceiptSet()
-	var count uint64
-	var walk func(*memoryReceipt)
-	walk = func(r *memoryReceipt) {
-		if r == nil || !seen.insert(r) {
-			return
-		}
-		count += uint64(len(r.allocations)) + 1
-		for _, c := range r.children {
-			walk(c)
-		}
-	}
-	for _, list := range [][]*State{states, exclude} {
-		for _, s := range list {
-			if s != nil && s.memory != nil {
-				count++
-				walk(s.memory.receipt)
-			}
-		}
-	}
-	return seen, count
-}
-
-// 1<<19含初始32768槽去重集；翻倍后各代旧表与终表同时计，超出初始的槽每槽16B。
-// 字节遍历的已访问位图与分配身份集每entry仍按64B报价（实际约18–37B），报价不变。
-func memoryUnionQuote(entries, slots uint64) uint64 {
-	return 1<<19 + 16*(slots-receiptSetMinSlots) + 64*entries
-}
-
-func memoryUnionWorkspace(states, exclude []*State) uint64 {
-	return memoryUnionQuote(memoryUnionCount(states, exclude))
-}
-func OwnedUnionBytes(states []*State) (uint64, error) {
-	return OwnedUnionBytesWithWorkspace(states, OwnedUnionWorkspaceBytes)
-}
-
-// 仅沿冻结票据报价；只建票据去重集，不建字节遍历的位图与分配身份集。
-func OwnedUnionWorkspace(states []*State) (uint64, error) {
-	if e := ownedUnionInputs(states); e != nil {
-		return 0, e
-	}
-	return memoryUnionWorkspace(states, nil), nil
-}
-
-// 调用方先付实际quote与全部持有量；本入口只量测，不另授信用。
-func OwnedUnionBytesWithWorkspace(states []*State, workspaceLimit uint64) (uint64, error) {
-	if e := ownedUnionInputs(states); e != nil {
-		return 0, e
-	}
-	n := memoryUnionWithWorkspace(states, nil, workspaceLimit)
-	if n == math.MaxUint64 {
-		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区超过预留")
-	}
-	return n, nil
-}
-
 func ownedUnionInputs(states []*State) error {
-	if len(states) > 32 {
-		return fault(CapacityExceeded, "owned-union", "held根超有界集合")
-	}
 	for _, s := range states {
-		if s == nil || s.memory == nil {
-			return fault(IdentityMismatch, "owned-union", "缺冻结的分配票据")
+		if s == nil || s.layout == nil {
+			return fault(IdentityMismatch, "owned-union", "缺状态根")
 		}
 	}
 	return nil
 }
-func NewOwnedBytes(before, after *State) uint64 {
-	if after == nil {
-		return 0
-	}
-	return memoryUnion([]*State{after}, []*State{before})
-}
-
-// 只报价冻结票据并集的临时目录；去重集随票据数增长，报价随终槽数计入。
-func NewOwnedWorkspaceBytes(before, after *State) uint64 {
-	if after == nil {
-		return 0
-	}
-	return memoryUnionWorkspace([]*State{after}, []*State{before})
-}
-
-// 调用方须先将实际quote和全部同时持有量纳入预算，本入口不授予额度。
-func NewOwnedBytesWithWorkspace(before, after *State, workspaceLimit uint64) uint64 {
-	if after == nil {
-		return 0
-	}
-	return memoryUnionWithWorkspace([]*State{after}, []*State{before}, workspaceLimit)
-}
-
-// 同一组冻结根的票据census：报价与随后的字节遍历共用一次去重集，不再各做一遍。
-// 只在同一量测栈内使用；根在报价与遍历之间不改变（冻结票据只读），结果与分开调用逐字节相同。
-type OwnedCensus struct {
-	states, exclude []*State
-	receipts        *receiptSet
-	entries         uint64
-}
-
-func newOwnedCensus(states, exclude []*State) *OwnedCensus {
-	receipts, entries := memoryUnionReceipts(states, exclude)
-	return &OwnedCensus{states: states, exclude: exclude, receipts: receipts, entries: entries}
-}
-
-// 与OwnedUnionWorkspace同校验、同报价。
+func NewOwnedBytes(_, _ *State) uint64                        { return 0 }
+func NewOwnedWorkspaceBytes(_, _ *State) uint64               { return 0 }
+func NewOwnedBytesWithWorkspace(_, _ *State, _ uint64) uint64 { return 0 }
 func NewOwnedUnionCensus(states []*State) (*OwnedCensus, error) {
-	if e := ownedUnionInputs(states); e != nil {
-		return nil, e
-	}
-	return newOwnedCensus(states, nil), nil
+	return &OwnedCensus{}, ownedUnionInputs(states)
 }
-
-// after为nil时返回nil，对应NewOwnedWorkspaceBytes与NewOwnedBytes*的0。
-func NewOwnedDeltaCensus(before, after *State) *OwnedCensus {
-	if after == nil {
-		return nil
-	}
-	return newOwnedCensus([]*State{after}, []*State{before})
-}
-
-// 与OwnedUnionWorkspace/NewOwnedWorkspaceBytes同值。
-func (c *OwnedCensus) Workspace() uint64 {
-	if c == nil {
-		return 0
-	}
-	return memoryUnionQuote(c.entries, uint64(len(c.receipts.slots)))
-}
-
-// 与NewOwnedBytes（grant=OwnedUnionWorkspaceBytes）/NewOwnedBytesWithWorkspace同值，超grant同样返回^0。
-func (c *OwnedCensus) DeltaBytes(grant uint64) uint64 {
-	if c == nil {
-		return 0
-	}
-	return memoryUnionWithReceipts(c.states, c.exclude, c.receipts, c.entries, grant)
-}
-
-// 与OwnedUnionBytes（grant=OwnedUnionWorkspaceBytes）/OwnedUnionBytesWithWorkspace同值同错。
-func (c *OwnedCensus) UnionBytes(grant uint64) (uint64, error) {
-	n := memoryUnionWithReceipts(c.states, nil, c.receipts, c.entries, grant)
-	if n == math.MaxUint64 {
-		return 0, fault(CapacityExceeded, "owned-union", "并集有限目录工作区超过预留")
-	}
-	return n, nil
-}
-
-// 冻结时已缓存每块导出长度，报价不遍历GEOS节点、更不复制正文。
-func (s *State) SelectedExportBytes(ids []ChunkID) uint64 {
-	if s == nil {
-		return 0
-	}
-	var total uint64
-	for _, id := range ids {
-		c := pageGet(s.chunks, uint32(id))
-		if c == nil {
-			total += uint64(unsafe.Sizeof(ChunkGeometry{}))
-			continue
-		}
-		if s.memory != nil && len(s.memory.pages) > 2 {
-			m := s.memory.pages[2]
-			for shift := uint(24); shift >= 8 && m != nil; shift -= 8 {
-				m = m.branches[byte(uint32(id)>>shift)]
-				if shift == 8 {
-					break
-				}
-			}
-			if m != nil {
-				if r := m.bodies[uintptr(unsafe.Pointer(c))]; r != nil {
-					total += r.exported
-					continue
-				}
-			}
-		}
-		total += geometryCost(c).ExportBytes
-	}
-	return total
-}
+func NewOwnedDeltaCensus(_, _ *State) *OwnedCensus     { return &OwnedCensus{} }
+func (*OwnedCensus) Workspace() uint64                 { return 0 }
+func (*OwnedCensus) DeltaBytes(uint64) uint64          { return 0 }
+func (*OwnedCensus) UnionBytes(uint64) (uint64, error) { return 0, nil }
+func (s *State) SelectedExportBytes([]ChunkID) uint64  { return 0 }
 
 func (s *State) ChunkExportBytes(id ChunkID) (uint64, error) {
 	if s == nil || s.layout == nil || uint64(id) >= uint64(s.layout.info.ChunkWidth)*uint64(s.layout.info.ChunkHeight) {
@@ -1207,20 +538,6 @@ func (s *State) ChunkRetireReferences(id ChunkID) (uint64, error) {
 	c := pageGet(s.chunks, uint32(id))
 	if c == nil {
 		return 0, nil
-	}
-	if s.memory != nil && len(s.memory.pages) > 2 {
-		m := s.memory.pages[2]
-		for shift := uint(24); shift >= 8 && m != nil; shift -= 8 {
-			m = m.branches[byte(uint32(id)>>shift)]
-			if shift == 8 {
-				break
-			}
-		}
-		if m != nil {
-			if r := m.bodies[uintptr(unsafe.Pointer(c))]; r != nil {
-				return r.references, nil
-			}
-		}
 	}
 	return chunkReferences(c), nil
 }

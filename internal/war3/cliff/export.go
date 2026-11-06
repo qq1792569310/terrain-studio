@@ -48,7 +48,6 @@ func (s *State) ExportChunks(ids []ChunkID) ([]ChunkGeometry, error) {
 		ids = s.layout.ColdChunkOrder()
 	}
 	seen := map[ChunkID]bool{}
-	var bytes uint64
 	for _, id := range ids {
 		if _, _, e := s.layout.chunk(id); e != nil {
 			return nil, e
@@ -57,16 +56,6 @@ func (s *State) ExportChunks(ids []ChunkID) ([]ChunkGeometry, error) {
 			return nil, fault(InvalidInput, "export", "重复chunk")
 		}
 		seen[id] = true
-		if c := pageGet(s.chunks, uint32(id)); c != nil {
-			var e error
-			bytes, e = checkedAdd(bytes, geometryCost(c).ExportBytes)
-			if e != nil {
-				return nil, e
-			}
-		}
-	}
-	if bytes > s.exportLimit {
-		return nil, fault(CapacityExceeded, "export", "导出超过已绑定预算")
 	}
 	out := make([]ChunkGeometry, 0, len(ids))
 	for _, id := range ids {

@@ -632,7 +632,6 @@ func prepareSchedule(before *State, in ScheduleInput, snapshot GroundSnapshot, l
 	sealStage := func(s *State) error {
 		// 私有页的延后键在冻结前补齐；阶段不建立纯预算票据。
 		writer.flush()
-		s.memory = nil
 		s.sealKeys()
 		return nil
 	}
@@ -1033,14 +1032,6 @@ func bindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key, check func(added
 	if p.Next == nil || !p.Next.Scheduled() {
 		return p, nil
 	}
-	var addedUpper uint64
-	if check != nil {
-		// 整页旧/新窗口覆盖clone与pageSet；两次coverage封存各留一个票据窗口。
-		addedUpper = uint64(unsafe.Sizeof(State{})) + uint64(unsafe.Sizeof(scheduleRoot{})) + scheduleMetadataReserve(p.Next) + 2*freezeMemoryUpper(p.Next)
-		if e := check(addedUpper, 0); e != nil {
-			return SchedulePatch{}, e
-		}
-	}
 	n := p.Next.Clone()
 	root := *n.schedule
 	n.schedule = &root
@@ -1051,13 +1042,7 @@ func bindSchedulePathing(p SchedulePatch, keys map[ChunkID]Key, check func(added
 		n.executedWPM = pageSet(n.executedWPM, uint32(id), key, keyBytes)
 	}
 	n.refreshTopologyCost()
-	var seal func(*State) error
-	if check != nil {
-		seal = func(s *State) error {
-			return s.sealWithWorkspace(func(workspace uint64) error { return check(addedUpper, workspace) })
-		}
-	}
-	if e := sealScheduleCoverageWithSeal(n, seal); e != nil {
+	if e := sealScheduleCoverageWithSeal(n, nil); e != nil {
 		return SchedulePatch{}, e
 	}
 	p.CopiedBytes = root.copied

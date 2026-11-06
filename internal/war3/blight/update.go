@@ -368,19 +368,6 @@ func applyUpdatePlanOwned(s *State, in UpdateInput, p updatePlan, force bool, me
 	next.chunks, copied = next.chunks.apply(chunks, encodeChunk)
 	out.CopiedBytes += copied
 	next.seal()
-	if measure != nil || next.surface.Scheduled() {
-		var owned uint64
-		if measure != nil {
-			owned, e = measure(next)
-		} else {
-			owned, e = OwnedUnionBytes([]*State{next})
-		}
-		if e != nil {
-			return Patch{}, e
-		}
-		next.cost.OwnedBytes = owned
-		out.Cost.OwnedBytes = owned
-	}
 	out.Next = next
 	out.NativeVisits = append([]cliff.ChunkID(nil), in.Surface.NativeVisits...)
 	out.ReverseVisits = append([]cliff.ChunkID(nil), in.Surface.ReverseVisits...)
