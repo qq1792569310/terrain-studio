@@ -109,11 +109,6 @@ func (d *Document) paletteWork(ids [][4]byte, points []TerrainPointChange) *clif
 
 // commitTerrainPalette沿Apply的预算/政策/安装次序；表头、点和派生同一事务提交。
 func (d *Document) commitTerrainPalette(meta Meta, result ChangeSet, f [32]byte, points []TerrainPointChange, work *cliff.TopologyWork, h *terrainPaletteHistory, source TerrainHistorySource) (ChangeSet, error) {
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetApply, "", 0)
-	if err != nil {
-		return ChangeSet{}, err
-	}
-	defer hb.close()
 	terrain, err := d.planTerrain(meta, points, true, work, 0)
 	if err != nil {
 		return ChangeSet{}, err
@@ -132,37 +127,18 @@ func (d *Document) commitTerrainPalette(meta Meta, result ChangeSet, f [32]byte,
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
-	stored, err := historyClone(hb, points)
-	if err != nil {
-		return ChangeSet{}, err
-	}
-	if err = hb.hold(paletteHistoryBytes(h)); err != nil {
-		return ChangeSet{}, err
-	}
+	stored := slices.Clone(points)
 	quota, err := historyQuotaCost(len(points), 0, 0, 0, 0)
 	if err != nil {
 		return ChangeSet{}, err
 	}
 	entry := historyEntry{points: stored, palette: h, cost: quota + int64(paletteHistoryBytes(h)), terrainSource: source}
-	retained := d.historyUsed
-	for _, old := range d.history[d.cursor:] {
-		retained -= old.cost
-	}
-	if entry.cost > d.historyLimit-retained {
-		return ChangeSet{}, ErrHistoryBudget
-	}
 	dirty := d.dirtyChunks(points)
-	plan, err := hb.appendPlan(entry)
+	plan, err := d.appendHistoryPlan(entry)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	if err = hb.project(plan.view(d), terrain, true); err != nil {
-		return ChangeSet{}, err
-	}
 	if err = d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); err != nil {
-		return ChangeSet{}, err
-	}
-	if err = hb.admitFinal(); err != nil {
 		return ChangeSet{}, err
 	}
 	// 从这里起没有可失败步骤。
@@ -177,7 +153,7 @@ func (d *Document) commitTerrainPalette(meta Meta, result ChangeSet, f [32]byte,
 	d.cursor++
 	d.historyUsed += entry.cost
 	d.revision++
-	hb.commit()
+
 	result.Revision = d.revision
 	result.Points, result.DirtyChunks, result.Terrain = points, dirty, terrain
 	if pathing != nil {
@@ -198,21 +174,6 @@ func paletteHistoryBytes(h *terrainPaletteHistory) uint64 {
 // texturePaletteCost是纹理笔画自动追加在EndBrush封存的表头历史配额；n为追加前表长。
 func texturePaletteCost(n int) int64 {
 	return int64(unsafe.Sizeof(terrainPaletteHistory{})) + 4*int64(2*n+1)
-}
-
-func (v *historyInventory) palette(h *terrainPaletteHistory) error {
-	if h == nil {
-		return nil
-	}
-	if e := v.region(unsafe.Pointer(h), 1, uint64(unsafe.Sizeof(*h)), 15); e != nil {
-		return e
-	}
-	for _, s := range [][][4]byte{h.beforeGround, h.afterGround, h.beforeCliff, h.afterCliff} {
-		if e := historySlice(v, s, 16); e != nil {
-			return e
-		}
-	}
-	return nil
 }
 
 // paletteHistoryWork把地面表恢复为历史目标表；维护期间由display追加、目标未含的尾项保留在后。
@@ -291,7 +252,7 @@ func (d *Document) palettePathing(p *pathingPlan, points []TerrainPointChange, p
 		return p, nil
 	}
 	if p == nil {
-		p = newPathingPlan(d.pathing, max(1, int(min(d.historyLimit/16, 1<<20))))
+		p = newPathingPlan(d.pathing, 0)
 	}
 	p.palette, p.touched = palette, true
 	view := pointPlan{d: d, native: d.pendingNative, values: make(map[int][7]byte, len(points))}

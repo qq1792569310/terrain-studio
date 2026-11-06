@@ -90,12 +90,12 @@ func compactGroundJPEG(raw []byte, sourceMip uint32) []byte {
 	return compact
 }
 
-func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64, raw []byte, inputHeld uint64) (cliffLoadedTexture, uint64, error) {
-	return b.registerTextureReuse(profile, request, selected, flags, sourceKey, levels, sources, attempts, charged, raw, inputHeld, nil)
+func (b *cliffBuilder) registerTexture(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, raw []byte) (cliffLoadedTexture, error) {
+	return b.registerTextureReuse(profile, request, selected, flags, sourceKey, levels, sources, attempts, raw, nil)
 }
 
 // g非nil时：命中则levels是replay级（不带像素），登记Key与原像素身份取自记录；未命中则完整解码登记后写入记录。
-func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, charged uint64, raw []byte, inputHeld uint64, g *groundHit) (cliffLoadedTexture, uint64, error) {
+func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, flags uint32, sourceKey render.LogicalSourceKey, levels []rendering.TextureMipRGBA, sources []CliffMipSource, attempts []CliffTextureAttempt, raw []byte, g *groundHit) (cliffLoadedTexture, error) {
 	ground := profile == "ground" || profile == "stock-ground"
 	object := cliffObjectIdentity(profile, normalizedResource(selected), sourceKey, flags)
 	old, known := b.objects[object]
@@ -103,20 +103,19 @@ func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, f
 		old, known = b.prewarmBase.objects[object]
 	}
 	if known {
-		b.budget.refund(charged)
-		return old, 0, nil
+		return old, nil
 	}
 	var key render.AssetKey
 	var sourceMip uint32
 	if len(sources) > 0 {
 		sourceMip = sources[0].Level
 	}
-	jpegGround := profile == "ground" && strings.EqualFold(path.Ext(selected), ".blp") && len(raw) >= 160 && string(raw[:4]) == "BLP1" && binary.LittleEndian.Uint32(raw[4:8]) == 0 && uint64(cap(raw))+uint64(256)+uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) < charged
+	jpegGround := profile == "ground" && strings.EqualFold(path.Ext(selected), ".blp") && len(raw) >= 160 && string(raw[:4]) == "BLP1" && binary.LittleEndian.Uint32(raw[4:8]) == 0 && uint64(cap(raw))+256+uint64(unsafe.Sizeof(rendering.TextureMipRGBA{})) < uint64(levels[0].Width)*uint64(levels[0].Height)*4
 	if g != nil && g.hit != nil && !jpegGround {
 		// 记录只来自JPEG地表登记；本次不走该分支时补解首级，结果与完整解码相同。
 		image, e := blp.DecodeNativeMip(raw, int(sourceMip))
 		if e != nil {
-			return cliffLoadedTexture{}, 0, cliffFailure("selected-decode", request, selected, b.importer.source(selected), attempts, e)
+			return cliffLoadedTexture{}, cliffFailure("selected-decode", request, selected, b.importer.source(selected), attempts, e)
 		}
 		levels = []rendering.TextureMipRGBA{{Width: uint32(image.Width), Height: uint32(image.Height), Pixels: image.Pix}}
 		g = nil
@@ -128,19 +127,12 @@ func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, f
 	} else {
 		key = cliffPhysicalIdentity(levels, flags)
 	}
-	if e := b.budget.reserve("texture-register", selected, uint64(160+len(request)+len(selected)+len(sources)*80+len(attempts)*112)); e != nil {
-		// 登记阶段已有选中对象；由本层参数保全实际来源和原尝试链。
-		return cliffLoadedTexture{}, 0, cliffFailure("texture-register", request, selected, b.importer.source(selected), attempts, e)
-	}
-	var inputKept uint64
 	_, known = b.images[key]
 	if !known && b.prewarmBase != nil {
 		_, known = b.prewarmBase.images[key]
 	}
-	if known {
-		b.budget.refund(charged)
-	} else {
-		b.budget.step("texture-register")
+	if !known {
+		b.preparation.step("texture-register")
 		asset := render.TextureAsset{Key: key, Levels: levels, Sampling: render.SamplingNativeCliff, NativeSamplerFlags: flags, RepeatU: flags&4 != 0, RepeatV: flags&8 != 0}
 		if ground {
 			asset.Levels = levels[:1]
@@ -149,53 +141,18 @@ func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, f
 			asset.RepeatU, asset.RepeatV = false, false
 		}
 		if jpegGround {
-			rawBytes := uint64(cap(raw))
-			descriptorQuote := uint64(unsafe.Sizeof(rendering.TextureMipRGBA{}))
-			metadataQuote := uint64(256) + descriptorQuote
-			// 资格仍用既有源对象上界；8×8等小图自然保RGBA，不放宽stock同键合同。
-			if rawBytes+metadataQuote < charged {
-				q, e := modelTextureHeaderQuote(selected, raw, int(sourceMip))
-				if e != nil {
-					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
-				}
-				workspace, e := modelSum(descriptorQuote, q.Retained, q.Workspace, 256)
-				if e != nil {
-					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
-				}
-				sourceQuote := metadataQuote
-				origin := b.importer.source(selected).Source
-				compactBytes := uint64(160) + uint64(binary.LittleEndian.Uint32(raw[156:])) + uint64(binary.LittleEndian.Uint32(raw[92+sourceMip*4:]))
-				// 客户端无Doc缓存共享；新backing的额外峰值不够时仍沿原整raw转留。
-				compact := origin != "" && origin != "map" && compactBytes < rawBytes && compactBytes+metadataQuote <= b.budget.remaining
-				if compact {
-					sourceQuote += compactBytes
-				}
-				if e = b.budget.reserve("ground-jpeg-source", selected, sourceQuote); e != nil {
-					return cliffLoadedTexture{}, 0, cliffFailure("ground-jpeg-source", request, selected, b.importer.source(selected), attempts, e)
-				}
-				b.budget.step("ground-jpeg-source")
-				encoded := raw
-				if compact {
-					encoded = compactGroundJPEG(raw, sourceMip)
-				}
-				if g != nil && g.hit != nil {
-					asset = render.TakeGroundJPEGTextureWithBase(asset, encoded, sourceMip, workspace, g.hit.base)
-				} else {
-					asset = render.TakeGroundJPEGTexture(asset, encoded, sourceMip, workspace)
-					g.record(key, asset)
-				}
-				_, sourceBytes := asset.ModelBLP1Allocation()
-				descriptorBytes := uint64(cap(asset.Levels)) * descriptorQuote
-				if compact {
-					b.budget.refund(sourceQuote - sourceBytes - descriptorBytes)
-					b.budget.refund(charged)
-				} else {
-					metadataBytes := sourceBytes - rawBytes + descriptorBytes
-					b.budget.refund(metadataQuote - metadataBytes)
-					// 原输入峰值只转留真实cap；未覆盖部分从已付选中RGBA平移，不能双扣raw。
-					inputKept = min(inputHeld, rawBytes)
-					b.budget.refund(charged - (rawBytes - inputKept))
-				}
+			origin := b.importer.source(selected).Source
+			compactBytes := uint64(160) + uint64(binary.LittleEndian.Uint32(raw[156:])) + uint64(binary.LittleEndian.Uint32(raw[92+sourceMip*4:]))
+			encoded := raw
+			// 地图正文与Doc缓存共用backing；客户端源只保所需原级。
+			if origin != "" && origin != "map" && compactBytes < uint64(cap(raw)) {
+				encoded = compactGroundJPEG(raw, sourceMip)
+			}
+			if g != nil && g.hit != nil {
+				asset = render.TakeGroundJPEGTextureWithBase(asset, encoded, sourceMip, 0, g.hit.base)
+			} else {
+				asset = render.TakeGroundJPEGTexture(asset, encoded, sourceMip, 0)
+				g.record(key, asset)
 			}
 		}
 		b.importer.textures[key] = asset
@@ -208,7 +165,7 @@ func (b *cliffBuilder) registerTextureReuse(profile, request, selected string, f
 	if !ground {
 		b.bindings = append(b.bindings, render.CliffTextureBinding{ObjectKey: object, Texture: key, NativeSamplerFlags: flags, SourceKey: sourceKey})
 	}
-	return loaded, inputKept, nil
+	return loaded, nil
 }
 
 func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error) {
@@ -240,23 +197,16 @@ func (b *cliffBuilder) stock(id uint32, ground bool) (cliffLoadedTexture, error)
 	if known {
 		return v, nil
 	}
-	if _, e := b.budget.rgba("stock-allocation", locator, 0, 8, 8); e != nil {
-		return cliffLoadedTexture{}, e
-	}
-	b.budget.step("stock-allocation")
+	b.preparation.step("stock-allocation")
 	pixels := make([]byte, 8*8*4)
 	for n := 0; n < len(pixels); n += 4 {
 		copy(pixels[n:n+4], color[:])
 	}
-	loaded, _, e := b.registerTexture(profile, locator, locator, flags, sourceKey, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, []CliffMipSource{{Kind: "native-stock", Path: locator, Width: 8, Height: 8}}, nil, 256, nil, 0)
+	loaded, e := b.registerTexture(profile, locator, locator, flags, sourceKey, []rendering.TextureMipRGBA{{Width: 8, Height: 8, Pixels: pixels}}, []CliffMipSource{{Kind: "native-stock", Path: locator, Width: 8, Height: 8}}, nil, nil)
 	return loaded, e
 }
 
 func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loaded cliffLoadedTexture, result error) {
-	if e := b.budget.reserve("texture-request-directory", request, uint64(384+len(request)*3)); e != nil {
-		// 尚未I/O，只保请求和预算；不能借旧缓存补选中路径、来源或SHA。
-		return loaded, cliffFailure("texture-request-directory", request, "", ResourceSource{}, nil, e)
-	}
 	profile := "cliff"
 	if ground {
 		profile = "ground"
@@ -264,6 +214,7 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 	base := strings.ReplaceAll(request, `\`, "/")
 	base = strings.TrimSuffix(base, path.Ext(base))
 	var attempts []CliffTextureAttempt
+	shadowed := false
 	defer func() {
 		if result == nil {
 			b.manifest.TextureRequests = append(b.manifest.TextureRequests, CliffTextureRequest{Requested: request, Flags: flags, Ground: ground, Object: loaded.object, Attempts: append([]CliffTextureAttempt(nil), attempts...)})
@@ -271,16 +222,15 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 	}()
 	for _, candidate := range []string{base + ".tga", base + ".blp"} {
 		var raw []byte
-		var inputHeld uint64
 		var e error
 		borrowed := false
-		if client, ok := b.importer.game.(*gamedata.Client); ok && b.prewarmBase != nil && b.budget.fixedInputs && !ground {
+		if client, ok := b.importer.game.(*gamedata.Client); ok && b.prewarmBase != nil && b.preparation.fixedInputs && !ground {
 			borrowed = true
-			raw, _, inputHeld, e = b.importer.specialReadUsing(candidate, b.budget, func(name string) ([]byte, string, error) {
+			raw, _, e = b.importer.specialReadUsing(candidate, b.preparation, func(name string) ([]byte, string, error) {
 				return client.ReadSourceBuffer(name, b.readScratch)
 			})
 		} else {
-			raw, inputHeld, e = b.importer.cliffTextureBudgetRead(candidate, b.budget)
+			raw, e = b.importer.cliffTextureRead(candidate, b.preparation)
 		}
 		source := b.importer.source(candidate)
 		attempt := CliffTextureAttempt{Path: candidate, Source: source}
@@ -296,24 +246,15 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 			attempts = append(attempts, attempt)
 			return cliffLoadedTexture{}, cliffFailure("texture-read", request, candidate, attempt.Source, attempts, e)
 		}
-		if borrowed && source.Source != "map" && cap(raw) > 0 && unsafe.SliceData(raw) != unsafe.SliceData(b.readScratch) {
-			// 新allocation只能转留已付H；父旧cap仍在，候选自有旧cap先断引用再退。
-			n := uint64(cap(raw))
-			if n <= inputHeld {
-				old := b.scratchAdded
-				b.readScratch, b.scratchAdded = raw, n
-				b.budget.refund(old)
-				inputHeld -= n
-			}
+		if borrowed && source.Source != "map" && cap(raw) > 0 {
+			b.readScratch = raw
 		}
 		if e = waterTextureProbe(candidate, raw); e != nil {
-			b.budget.refund(inputHeld)
 			attempt.Stage, attempt.Error = "constructor-null", e.Error()
+			shadowed = shadowed || source.Source == "map"
 			attempts = append(attempts, attempt)
 			continue
 		}
-		refundInput := inputHeld
-		defer func() { b.budget.refund(refundInput) }()
 		attempt.Stage = "constructor-selected"
 		attempts = append(attempts, attempt)
 		decl := fmt.Sprintf("profile=%s/fullflags=%08x/quality=2/cap512", profile, flags)
@@ -329,14 +270,6 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		if known {
 			return old, nil
 		}
-		directoryBytes, e := cliffLevelDirectoryBytes(candidate, raw, ground)
-		if e != nil {
-			return cliffLoadedTexture{}, cliffFailure("texture-level-directory", request, candidate, source, attempts, e)
-		}
-		if e = b.budget.reserve("texture-level-directory", candidate, directoryBytes); e != nil {
-			return cliffLoadedTexture{}, cliffFailure("texture-level-directory", request, candidate, source, attempts, e)
-		}
-		before := b.budget.remaining
 		var g *groundHit
 		if ground {
 			g = b.importer.memo.lookupGround(candidate, raw, b.prepared.Scene.GroundProfile)
@@ -344,32 +277,22 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		var levels []rendering.TextureMipRGBA
 		var sources []CliffMipSource
 		if g != nil && g.hit != nil {
-			levels, sources, e = b.importer.cliffBLPMips(candidate, raw, b.budget, true)
+			levels, sources, e = b.importer.cliffBLPMips(candidate, raw, b.preparation, true)
 		} else {
-			levels, sources, e = b.importer.cliffTextureLevels(candidate, raw, b.budget, ground)
+			levels, sources, e = b.importer.cliffTextureLevels(candidate, raw, b.preparation, ground)
 		}
 		if e != nil {
 			return cliffLoadedTexture{}, cliffFailure("selected-decode", request, candidate, source, attempts, e)
 		}
-		charged := before - b.budget.remaining
 		if ground && len(levels) > 1 {
-			var tail uint64
-			for _, v := range levels[1:] {
-				// 解码级的像素长度已核为宽×高×4；replay级不带像素，按同式计。
-				tail += uint64(v.Width) * uint64(v.Height) * 4
-			}
-			// 目录尚未发布；退账前断开尾像素引用，缩短slice本身不会解除强持。
+			// 断开无需保留的尾级像素引用。
 			clear(levels[1:])
-			b.budget.refund(tail)
-			charged -= tail
 			levels = levels[:1]
 			sources = sources[:1]
 		}
 		sourceKey = b.importer.cliffTextureSource(sourceKey, sources)
-		var inputKept uint64
-		loaded, inputKept, e = b.registerTextureReuse(profile, request, candidate, flags, sourceKey, levels, sources, attempts, charged, raw, inputHeld, g)
+		loaded, e = b.registerTextureReuse(profile, request, candidate, flags, sourceKey, levels, sources, attempts, raw, g)
 		if e == nil {
-			refundInput -= inputKept
 			if b.textureCache == nil {
 				b.textureCache = map[cliff.TextureObjectKey]cliffLoadedTexture{}
 			}
@@ -378,7 +301,11 @@ func (b *cliffBuilder) texture(request string, flags uint32, ground bool) (loade
 		return loaded, e
 	}
 	if ground {
-		return cliffLoadedTexture{}, cliffFailure("ground-constructor-null", request, "", ResourceSource{Path: request}, attempts, ErrMissing)
+		cause := ErrMissing
+		if shadowed {
+			cause = errors.Join(cause, errRampMapShadowNull)
+		}
+		return cliffLoadedTexture{}, cliffFailure("ground-constructor-null", request, "", ResourceSource{Path: request}, attempts, cause)
 	}
 	loaded, result = b.stock(2, false)
 	if result != nil {

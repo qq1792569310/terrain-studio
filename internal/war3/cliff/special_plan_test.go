@@ -282,15 +282,9 @@ func TestR15SpecialSlotsDependenciesAndRecoveryUnion(t *testing.T) {
 		if !height || len(m.Next.schedule.heightSources) != 0 || !reflect.DeepEqual(h.After().schedule.heightSources, heldSources) || built.Info() != oldInfo {
 			t.Fatal("实际维护未消费来源或回写CP", height)
 		}
-		if _, _, e := built.HeightDependencies().deferredHeightTargets(points, 8191); e == nil {
-			t.Fatal("依赖目录分配前差一信用未拒")
-		}
-		_, need, e := built.HeightDependencies().deferredHeightTargets(points, 1<<20)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if _, _, e = built.HeightDependencies().deferredHeightTargets(points, need-1); e == nil {
-			t.Fatal("实际目标信用差一未拒")
+		targets, e := built.HeightDependencies().deferredHeightTargets(points)
+		if e != nil || len(targets) == 0 {
+			t.Fatal("维护依赖目标未生成", e)
 		}
 	})
 	t.Run("source-merge-cow-and-peak", func(t *testing.T) {

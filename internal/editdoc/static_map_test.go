@@ -31,7 +31,7 @@ func (r *staticTestReader) read(name string) ([]byte, error) {
 	if body, ok := r.files[name]; ok {
 		return bytes.Clone(body), nil
 	}
-	if name == "war3map.w3r" || name == "war3map.w3c" {
+	if name == "war3map.w3r" || name == "war3map.w3c" || name == "war3map.w3s" {
 		return nil, ErrMemberNotFound
 	}
 	return r.base.read(name)
@@ -83,7 +83,7 @@ func TestStaticMapAuthor(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("两域事务历史保存与原字段", func(t *testing.T) {
-		d, reader := staticTestDoc(t, map[string][]byte{"war3map.w3r": regionRaw, "war3map.w3c": cameraRaw}, nil)
+		d, reader := staticTestDoc(t, map[string][]byte{"war3map.w3r": regionRaw, "war3map.w3c": cameraRaw, "war3map.w3s": staticTestSounds("gg_snd_lake")}, nil)
 		initial, _ := d.InitialScene()
 		regions, err := d.ReadRegions(d.id, d.revision, 0, 1)
 		if err != nil || regions.Total != 2 || !regions.HasMore || regions.Items[0].Region != region {
@@ -107,7 +107,7 @@ func TestStaticMapAuthor(t *testing.T) {
 		}
 		change, err := d.ApplyRegions(command(d, "区域新增"), RegionEdit{Add: []RegionSpec{{Rect: [4]float32{100, 200, 300, 400}}}})
 		check(change, err, MetadataRegions)
-		name, weather, ambient, color := "编辑区域", [4]byte{'R', 'L', 'h', 'r'}, "lake", [4]byte{1, 2, 3, 4}
+		name, weather, ambient, color := "编辑区域", [4]byte{'R', 'L', 'h', 'r'}, "gg_snd_lake", [4]byte{1, 2, 3, 4}
 		change, err = d.ApplyRegions(command(d, "区域更新"), RegionEdit{Update: []RegionUpdate{{Handle: regionHandle, Name: &name, WeatherID: &weather, AmbientSound: &ambient, ColorBGRA: &color}}})
 		check(change, err, MetadataRegions)
 		newCamera := camera
@@ -193,26 +193,12 @@ func TestStaticMapAuthor(t *testing.T) {
 		}
 	})
 
-	t.Run("缺失成员净撤销复用与预算失败", func(t *testing.T) {
+	t.Run("缺失成员净撤销与槽复用", func(t *testing.T) {
 		d, _ := staticTestDoc(t, nil, nil)
-		before := d.State()
-		deny := true
-		if err := d.BindHistoryBudgetPolicy(d.id, d.revision, 64<<20, func(q HistoryBudgetQuote) error {
-			if deny && q.Phase == HistoryBudgetFinal {
-				return ErrHistoryAdmissionBusy
-			}
-			return nil
-		}); err != nil {
-			t.Fatal(err)
-		}
 		spec := RegionEdit{Add: []RegionSpec{{Rect: [4]float32{0, 0, 32, 32}}}}
-		meta := command(d, "预算后重试")
-		if _, err := d.ApplyRegions(meta, spec); !errors.Is(err, ErrHistoryAdmissionBusy) || d.State() != before {
-			t.Fatal("预算拒绝发生部分发布", err)
-		}
-		deny = false
+		meta := command(d, "新增区域")
 		if _, err := d.ApplyRegions(meta, spec); err != nil {
-			t.Fatal("预算恢复后合法输入未达作者", err)
+			t.Fatal("合法输入未达作者", err)
 		}
 		page, _ := d.ReadRegions(d.id, d.revision, 0, 256)
 		old := page.Items[0].Handle

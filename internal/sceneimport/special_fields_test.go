@@ -42,18 +42,18 @@ func TestR9SpecialFieldSourcesRemainIndependent(t *testing.T) {
 	i, table := r9FieldImporter(t, `"models\floor"`, "1", `"p.blp"`)
 	mods := &obj.Table{Entries: []obj.Entry{{OldID: r9Type, Mods: []obj.Modification{r9Mod("file", obj.ValueString, `models\map`)}}}}
 	i.record("war3map.w3d", "map", []byte("真实受信物编源"))
-	file, err := i.specialField(table, mods, r9Type, "file", newCliffBudget(1<<20))
+	file, err := i.specialField(table, mods, r9Type, "file")
 	if err != nil {
 		t.Fatal(err)
 	}
-	num, err := i.specialField(table, mods, r9Type, "numVar", newCliffBudget(1<<20))
+	num, err := i.specialField(table, mods, r9Type, "numVar")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if file.State != "object-direct" || file.Resource.Source != "map" || num.Resource.Source != "client/patch.mpq" || num.Int32 != 1 || file.Key == num.Key {
 		t.Fatal("两个字段被合并来源", file, num)
 	}
-	stock, err := i.specialField(table, nil, r9Type, "numVar", newCliffBudget(1<<20))
+	stock, err := i.specialField(table, nil, r9Type, "numVar")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestR9SpecialFieldMissingEmptyAndUnsupportedTypes(t *testing.T) {
 	} {
 		t.Run(tc.token, func(t *testing.T) {
 			i, table := r9FieldImporter(t, `""`, tc.token, `"_"`)
-			f, err := i.specialField(table, nil, r9Type, "numVar", newCliffBudget(1<<20))
+			f, err := i.specialField(table, nil, r9Type, "numVar")
 			if tc.bad {
 				var typed *SpecialFieldError
 				if !errors.As(err, &typed) || !errors.Is(err, editdoc.ErrUnsupported) {
@@ -92,20 +92,20 @@ func TestR9SpecialFieldMissingEmptyAndUnsupportedTypes(t *testing.T) {
 	}
 	for _, token := range []string{"<omitted>", `""`, "123", "FALSE", "1.5"} {
 		i, table := r9FieldImporter(t, token, "1", `"_"`)
-		f, err := i.specialField(table, nil, r9Type, "file", newCliffBudget(1<<20))
+		f, err := i.specialField(table, nil, r9Type, "file")
 		if err != nil || f.StringValue != "" {
 			t.Fatal("合法非S/缺/空未给有效空file", f, err)
 		}
 	}
 	i, table := r9FieldImporter(t, `"f"`, "1", `"_"`)
 	delete(table.ByID, "SP01")
-	if _, err := i.specialField(table, nil, r9Type, "file", newCliffBudget(1<<20)); !errors.Is(err, editdoc.ErrUnsupported) {
+	if _, err := i.specialField(table, nil, r9Type, "file"); !errors.Is(err, editdoc.ErrUnsupported) {
 		t.Fatal("缺行冒逻辑缺cell", err)
 	}
 	table, body := r9FieldTable(t, `"f"`, "1", `"_"`)
 	table.Columns = []string{"ID"}
 	i.record(`Doodads\Doodads.slk`, "map", body)
-	if _, err := i.specialField(table, nil, r9Type, "file", newCliffBudget(1<<20)); !errors.Is(err, editdoc.ErrUnsupported) {
+	if _, err := i.specialField(table, nil, r9Type, "file"); !errors.Is(err, editdoc.ErrUnsupported) {
 		t.Fatal("缺列被吞", err)
 	}
 }
@@ -147,7 +147,7 @@ func TestR9SpecialObjectOverrideInfluenceIsExplicit(t *testing.T) {
 			} else {
 				i.record("war3map.w3d", "map", []byte(tc.name))
 			}
-			f, err := i.specialField(table, mods, r9Type, "file", newCliffBudget(1<<20))
+			f, err := i.specialField(table, mods, r9Type, "file")
 			if tc.bad {
 				var e *SpecialFieldError
 				if !errors.As(err, &e) || !errors.Is(err, editdoc.ErrUnsupported) {
@@ -162,7 +162,7 @@ func TestR9SpecialObjectOverrideInfluenceIsExplicit(t *testing.T) {
 	mods := &obj.Table{Entries: []obj.Entry{direct(), {OldID: r9Type, Block: obj.OriginalBlock, Mods: []obj.Modification{r9Mod("numVar", obj.ValueInt, "")}}}}
 	i.record("war3map.w3d", "map", []byte("两物理块"))
 	for _, field := range []string{"file", "numVar"} {
-		f, err := i.specialField(table, mods, r9Type, field, newCliffBudget(1<<20))
+		f, err := i.specialField(table, mods, r9Type, field)
 		if err != nil || f.State != "object-direct" {
 			t.Fatal("独立跨块字段被错误视作竞争", f, err)
 		}

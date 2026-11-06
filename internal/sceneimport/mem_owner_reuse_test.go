@@ -14,11 +14,11 @@ func TestMemOwnerCliffTextureReadSharesDocumentBody(t *testing.T) {
 	document := r86uTextureDocument(t, resourceMap{"ground.blp": raw})
 	b, _, _ := r6CliffBuilder(t, nil)
 	b.importer.doc = document
-	first, _, err := b.importer.cliffTextureBudgetRead("ground.blp", nil)
+	first, err := b.importer.cliffTextureRead("ground.blp", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _, err := b.importer.cliffTextureBudgetRead("ground.blp", nil)
+	second, err := b.importer.cliffTextureRead("ground.blp", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestMemOwnerCliffTextureReadSharesDocumentBody(t *testing.T) {
 	asset := b.importer.textures[loaded.texture]
 	// 保留源字节数与直接接收同一缓存正文的描述符一致（render不导出正文指针，按cap口径核）。
 	identity, owned := asset.ModelBLP1Allocation()
-	_, shared := render.TakeGroundJPEGTexture(render.TextureAsset{Levels: asset.Levels}, view, 0, asset.ModelBLP1DecodeWorkspace()).ModelBLP1Allocation()
+	_, shared := render.TakeGroundJPEGTexture(render.TextureAsset{Levels: asset.Levels}, view, 0, 0).ModelBLP1Allocation()
 	if identity == nil || asset.Levels[0].Pixels != nil || owned != shared {
 		t.Fatal("真实Doc未进入经济编码分支或保留源不是缓存正文口径", owned, shared)
 	}

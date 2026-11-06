@@ -83,40 +83,11 @@ func (d *Document) captureCompositePoint(w water.NativePointWrite) error {
 	if uint64(len(c.points))+1 > d.terrainRuntime.limits.MaxWorkSteps {
 		return ErrHistoryBudget
 	}
-	bytes, e := historyMul(uint64(len(c.points)+1), uint64(compositeProofBytes))
-	if e != nil {
-		return e
-	}
-	if d.historyAttempt != nil {
-		if e := d.historyAttempt.hold(bytes); e != nil {
-			return e
-		}
-	}
-	// 精确容量保证首次分配不越过已持信用。
-	next := make([]TerrainCompositeReplayPoint, len(c.points)+1)
-	copy(next, c.points)
-	next[len(c.points)] = v
-	old := uint64(cap(c.points)) * uint64(compositeProofBytes)
-	c.points = next
-	if d.historyAttempt != nil {
-		d.historyAttempt.release(old)
-	}
+	c.points = append(c.points, v)
 	return nil
 }
 
 func (d *Document) cloneCompositeProof(in []TerrainCompositeReplayPoint) ([]TerrainCompositeReplayPoint, error) {
-	bytes, e := historyMul(uint64(len(in)), uint64(compositeProofBytes))
-	if e != nil {
-		return nil, e
-	}
-	if e = d.preflightDocWorkspace(0, bytes); e != nil {
-		return nil, e
-	}
-	if d.historyAttempt != nil {
-		if e = d.historyAttempt.hold(bytes); e != nil {
-			return nil, e
-		}
-	}
 	out := make([]TerrainCompositeReplayPoint, len(in))
 	copy(out, in)
 	return out, nil
@@ -127,18 +98,6 @@ func (d *Document) cloneCompositeSourceProof(in []TerrainCompositeReplayPoint, s
 	for _, v := range in {
 		if v.SourceKind == source {
 			count++
-		}
-	}
-	bytes, e := historyMul(uint64(count), uint64(compositeProofBytes))
-	if e != nil {
-		return nil, e
-	}
-	if e = d.preflightDocWorkspace(0, bytes); e != nil {
-		return nil, e
-	}
-	if d.historyAttempt != nil {
-		if e = d.historyAttempt.hold(bytes); e != nil {
-			return nil, e
 		}
 	}
 	out := make([]TerrainCompositeReplayPoint, 0, count)
@@ -282,13 +241,6 @@ func (d *Document) wrapCompositeHistory(meta Meta, entry historyEntry, redo bool
 			return nil, e
 		}
 		child.markerTrace = &terrainMarkerTrace{}
-		upper, e := markerAppendUpper(child.markerTrace, child.nativeAfter, rect)
-		if e != nil {
-			return nil, e
-		}
-		if e = d.preflightDocWorkspace(markerTraceOwnedBytes(child.markerTrace), upper); e != nil {
-			return nil, e
-		}
 		if e = appendMarkerRefresh(child.markerTrace, TerrainMarkerCompositeHistoryTarget, TerrainMarkerNoLeaf, child.info.BeforeOrder, child.info.AfterOrder, child.info.TraceKey, child.nativeAfter, rect); e != nil {
 			return nil, e
 		}

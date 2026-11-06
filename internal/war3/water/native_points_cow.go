@@ -32,14 +32,6 @@ func (v *NativePointView) Changes(before *NativePointView, limits NativePointLim
 			}
 		}
 	}
-	bytes := count * uint64(unsafe.Sizeof(NativePointWrite{}))
-	owned, e := NativePointsOwnedBytes([]*NativePointView{before, v})
-	if e != nil {
-		return nil, e
-	}
-	if owned > limits.MaxOwnedBytes || bytes > limits.MaxOwnedBytes-owned {
-		return nil, fmt.Errorf("%w：原生记录差分峰值超限", ErrUnsupported)
-	}
 	out := make([]NativePointWrite, 0, count)
 	for i, p := range v.pages {
 		if p == before.pages[i] && v.specialCoverage == before.specialCoverage {
@@ -66,15 +58,6 @@ func (v *NativePointView) Apply(writes []NativePointWrite, limits NativePointLim
 	}
 	if len(writes) == 0 {
 		return NativePointPatch{Next: v, OwnedBytes: v.info.OwnedBytes}, nil
-	}
-	// 页集合上界与整段trace在任何make前预扣；旧页与新整页同时存活。
-	upper := uint64(len(writes))
-	if upper > uint64(len(v.pages)) {
-		upper = uint64(len(v.pages))
-	}
-	workspace := uint64(len(v.pages))*8 + upper*(uint64(unsafe.Sizeof(nativePointPage{}))+64) + uint64(len(writes))*uint64(unsafe.Sizeof(NativePointWrite{})) + uint64(unsafe.Sizeof(NativePointView{}))
-	if v.info.OwnedBytes > limits.MaxOwnedBytes || workspace > limits.MaxOwnedBytes-v.info.OwnedBytes {
-		return NativePointPatch{}, fmt.Errorf("%w：原生点旧根与候选峰值超预算", ErrUnsupported)
 	}
 	n := *v
 	n.pages = append([]*nativePointPage(nil), v.pages...)

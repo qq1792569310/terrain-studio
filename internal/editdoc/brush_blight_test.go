@@ -5,7 +5,6 @@ import (
 	"errors"
 	"math"
 	"reflect"
-	"strings"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -85,14 +84,14 @@ func TestR8BlightRandomTransactionAndDualDocument(t *testing.T) {
 			}
 		}
 	})
-	for _, failure := range []string{"policy", "temporary-budget", "pathing-budget", "history-budget", "coordinate", "revision", "sequence", "cas"} {
+	for _, failure := range []string{"policy", "coordinate", "revision", "sequence", "cas"} {
 		t.Run("V10失败/"+failure, func(t *testing.T) {
 			d, p := r8Fixture(t, 7, 7, BuildBlightDCT(0, 0, 0, 0, 0), 1)
 			r8Begin(t, d, "set", 1, BrushSquare)
 			cause := errors.New("同笔政策拒绝")
 			request := BrushStamp{StrokeID: "set", Sequence: 1, World: pointWorld(d, 3, 3)}
 			wantErr := ErrHistoryBudget
-			limit := d.historyLimit
+
 			switch failure {
 			case "policy":
 				d.terrainPolicy = func(v TerrainIntent) error {
@@ -102,14 +101,6 @@ func TestR8BlightRandomTransactionAndDualDocument(t *testing.T) {
 					return nil
 				}
 				wantErr = cause
-			case "temporary-budget":
-				d.historyLimit = 31
-			case "pathing-budget":
-				d.historyLimit = 64
-			case "history-budget":
-				d.historyUsed = d.historyLimit - 159
-				d.history = []historyEntry{{cost: d.historyUsed}}
-				d.cursor = 1
 			case "coordinate":
 				request.World[0] = -1e20
 				wantErr = ErrInvalidEdit
@@ -130,7 +121,7 @@ func TestR8BlightRandomTransactionAndDualDocument(t *testing.T) {
 				meta.ExpectedRevision++
 			}
 			_, err := d.StampBrush(meta, request)
-			if !errors.Is(err, wantErr) || failure == "pathing-budget" && !strings.Contains(err.Error(), "寻路局部") {
+			if !errors.Is(err, wantErr) {
 				t.Fatal("失败没有触及声明阶段", failure, err)
 			}
 			if d.State() != state || !bytes.Equal(r8Points(t, d), points) || r8PeekRandom(t, p) != 41 || &d.pointPages[0][0] != &pointPage[0] || &d.pathing.pages[0][0] != &pathingPage[0] {
@@ -139,7 +130,7 @@ func TestR8BlightRandomTransactionAndDualDocument(t *testing.T) {
 			if _, ok := d.memos["retry"]; ok {
 				t.Fatal("失败进入成功memo")
 			}
-			d.historyLimit, d.historyUsed, d.history, d.cursor, d.revision = limit, 0, nil, 0, 1
+			d.historyUsed, d.history, d.cursor, d.revision = 0, nil, 0, 1
 			d.terrainPolicy = func(TerrainIntent) error { return nil }
 			d.publishState()
 			request.Sequence, request.World = 1, pointWorld(d, 3, 3)

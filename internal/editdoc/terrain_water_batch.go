@@ -6,8 +6,6 @@ import (
 	"sort"
 	"terrainstudiokaijuv3/internal/war3/blight"
 	"terrainstudiokaijuv3/internal/war3/cliff"
-	"terrainstudiokaijuv3/internal/war3/water"
-	"unsafe"
 )
 
 // 三阶段在私有运行前缀上规划，既不安装作者页，也不执行shore/FX构造。
@@ -55,7 +53,7 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		return nil, nil, ErrInvalidEdit
 	}
 	outer := &TerrainPlan{nativeBefore: originalNative, nativeAfter: a.stages[len(a.stages)-1].native, cliffPalette: a.cliffDelta, catalogBefore: originalRuntime.catalog, changes: toCliffChanges(a.points, int(d.terrain.Width)), ensures: append([]TerrainWaterEnsure(nil), a.ensures...)}
-	combinedPath := newPathingPlan(originalPath, max(1, int(min(d.historyLimit/16, 1<<20))))
+	combinedPath := newPathingPlan(originalPath, 0)
 	for i, stage := range a.stages {
 		if t := d.specialPending; t != nil {
 			t.planAfter = stage.special
@@ -78,9 +76,6 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		if i != 0 {
 			if len(stage.pathing) > 0 {
 				work.PrimaryDisplayChunks = stage.pathing
-				if e = d.preflightDocWorkspace(0, d.pathingWorkspaceUpper(uint64(len(stage.pathing)))); e != nil {
-					return nil, nil, e
-				}
 			}
 			path, e = d.planPathingWork(stage.points, nil, nil, nil, nil, &work)
 			if e != nil {
@@ -175,61 +170,7 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 	outer.waterInfo = &TerrainWaterPlanInfo{Origin: TerrainWaterOriginDeepShallow, CatalogKey: b.CatalogKey, DefinitionKey: b.DefinitionKey, BeforeNativeKey: originalNative.Info().Key, AfterNativeKey: outer.nativeAfter.Info().Key, BeforeCreated: originalRuntime.waterCreated, AfterCreated: a.created, CliffID: d.stroke.begin.Water.CliffID, FullCliffIndex: int32(a.typ), StoredCliffType: uint8(a.typ) & 15}
 	finalNativeKey := outer.nativeAfter.Info().Key
 	outer.info.TraceKey = sha256.Sum256(append([]byte("R14/5F0510/1"), finalNativeKey[:]...))
-	outer.budgetBefore = first.budgetBefore
-	outer.budgetAfter = first.budgetAfter
-	outer.budgetAfter.SurfaceOwnedBytes = last.budgetAfter.SurfaceOwnedBytes
-	outer.budgetAfter.BlightOwnedBytes = last.budgetAfter.BlightOwnedBytes
-	outer.budgetAfter.NativeOwnedBytes = last.budgetAfter.NativeOwnedBytes
-	if len(last.palette.AfterGroundIDs) > len(first.palette.AfterGroundIDs) {
-		outer.budgetAfter.DocumentOwnedBytes += uint64(len(last.palette.AfterGroundIDs)-len(first.palette.AfterGroundIDs)) * 4
-	}
 	mergeWaterStagePatches(outer)
-	var metaBytes, exports uint64
-	states := []*cliff.State{originalRuntime.surface}
-	bs := []*blight.State{originalRuntime.blight}
-	ns := []*water.NativePointView{originalNative}
-	for _, s := range outer.stages {
-		states = append(states, s.surface.Next)
-		bs = append(bs, s.blight.Next)
-		ns = append(ns, s.nativeAfter)
-		metaBytes += s.info.RetainedBytes
-		exports += s.info.ExportBytes
-	}
-	outerBytes := uint64(unsafe.Sizeof(*outer)) + uint64(cap(outer.stages))*8 + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{})) + uint64(cap(outer.points)+cap(outer.cells)+cap(outer.chunks))*4 + surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + scheduleListBytes(outer.schedule) + uint64(cap(outer.ensures))*uint64(unsafe.Sizeof(TerrainWaterEnsure{}))
-	census, e := cliff.NewOwnedUnionCensus(states)
-	if e != nil {
-		return nil, nil, e
-	}
-	workspace := census.Workspace()
-	// batchRetained已含本组stage R；只另付父小头及本次目录，不重复加metaBytes。
-	// R86d：荒芜目录按本图布局与不同根数报价，替代原固定2MiB。
-	remaining := current.limits.MaxTraceBytes
-	for _, n := range []uint64{d.batchRetained, outerBytes, workspace, blight.OwnedUnionWorkspace(bs)} {
-		if n > remaining {
-			return nil, nil, ErrHistoryBudget
-		}
-		remaining -= n
-	}
-	if _, e = census.UnionBytes(workspace); e != nil {
-		return nil, nil, e
-	}
-	if _, e = blight.OwnedUnionBytes(bs); e != nil {
-		return nil, nil, e
-	}
-	nativeUnion, e := water.NativePointsOwnedBytes(ns)
-	if e != nil {
-		return nil, nil, e
-	}
-	if nativeUnion < originalNative.Info().OwnedBytes {
-		return nil, nil, ErrInvalidEdit
-	}
-	metaBytes += outerBytes
-	exports += 3*surfacePatchBytes(outer.surface) + blightPatchBytes(outer.blight) + 2*scheduleListBytes(outer.schedule) + uint64(cap(outer.changes))*uint64(unsafe.Sizeof(cliff.PointChange{}))
-	if metaBytes > current.limits.MaxTraceBytes || exports > current.limits.MaxExportBytes {
-		return nil, nil, ErrHistoryBudget
-	}
-	outer.info.RetainedBytes = metaBytes
-	outer.info.ExportBytes = exports
 	// display真追加Ground头也属持久作者净变；仅重新规划纯派生，不重跑作者/RNG。
 	if !changed && len(outer.palette.Appended) > 0 {
 		d.terrainRuntime = originalRuntime
@@ -241,13 +182,6 @@ func (d *Document) planWaterTerrain(meta Meta, a *waterAuthor, forceAuthor bool)
 		combinedPath = nil
 		batch = nil
 		return d.planWaterTerrain(meta, a, true)
-	}
-	savedRuntime := d.terrainRuntime
-	d.terrainRuntime = originalRuntime
-	renderErr := d.sealTerrainRenderBudget(outer)
-	d.terrainRuntime = savedRuntime
-	if renderErr != nil {
-		return nil, nil, renderErr
 	}
 	sealTerrainStages(outer)
 	return outer, combinedPath, nil

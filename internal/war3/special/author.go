@@ -200,7 +200,7 @@ func (d *Definition) InconsistentOrigins(read NativePointReader) ([][2]int32, er
 				return nil
 			}
 			work++
-			if d.universe != nil && work > d.universe.limits.MaxValidationPoints {
+			if d.universe != nil && d.universe.limits.MaxValidationPoints != 0 && work > d.universe.limits.MaxValidationPoints {
 				return fail(CapacityExceeded, "clear", r.RawOrdinal, "真实层检查超预算")
 			}
 			v, e := currentLayer(read, d.info.Identity.Width, x, y)

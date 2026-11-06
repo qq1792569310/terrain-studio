@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"unsafe"
+	"slices"
 
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/kkwerand"
@@ -156,11 +156,6 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 	if err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetApply, "", 0)
-	if err != nil {
-		return ChangeSet{}, TerrainGlobalReceipt{}, err
-	}
-	defer hb.close()
 	receipt = TerrainGlobalReceipt{Op: edit.Op, Rect: r, Selected: (r[2] - r[0] + 1) * (r[3] - r[1] + 1)}
 	selected = receipt.Selected
 	if edit.Op == TerrainGlobalSmooth {
@@ -222,13 +217,7 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 	changed = len(points)
 	receipt.Changed, receipt.Skipped = len(points), len(frozen)
 	if len(points) == 0 {
-		if err = hb.projectUnchanged(nil); err != nil {
-			return ChangeSet{}, TerrainGlobalReceipt{}, err
-		}
-		if err = hb.admitFinal(); err != nil {
-			return ChangeSet{}, TerrainGlobalReceipt{}, err
-		}
-		hb.commit()
+
 		random.Commit()
 		result.Noop = true
 		d.remember(result, f)
@@ -258,44 +247,19 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 	if d.revision == math.MaxUint64 {
 		return ChangeSet{}, TerrainGlobalReceipt{}, fmt.Errorf("%w：文档版本耗尽", ErrInvalidEdit)
 	}
-	n, err := historyMul(uint64(cap(points)), uint64(unsafe.Sizeof(TerrainPointChange{})))
-	if err == nil {
-		err = hb.hold(n)
-	}
-	if err != nil {
-		return ChangeSet{}, TerrainGlobalReceipt{}, err
-	}
-	updated, err := historyClone(hb, follow)
-	if err != nil {
-		return ChangeSet{}, TerrainGlobalReceipt{}, err
-	}
+	updated := slices.Clone(follow)
 	entry := historyEntry{points: points, updated: updated, terrainSource: TerrainHistoryHeightMaterial}
 	if native != nil {
-		if entry.native, err = historyClone(hb, native.writes); err != nil {
-			return ChangeSet{}, TerrainGlobalReceipt{}, err
-		}
+		entry.native = slices.Clone(native.writes)
 	}
 	if entry.cost, err = historyQuotaCost(len(points), 0, len(follow), 0, len(entry.native)); err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
-	retained := d.historyUsed
-	for _, old := range d.history[d.cursor:] {
-		retained -= old.cost
-	}
-	if entry.cost > d.historyLimit-retained {
-		return ChangeSet{}, TerrainGlobalReceipt{}, fmt.Errorf("%w：本项需%d字节，历史上限%d、已用%d", ErrHistoryBudget, entry.cost, d.historyLimit, retained)
-	}
-	historyPlan, err := hb.appendPlan(entry)
+	historyPlan, err := d.appendHistoryPlan(entry)
 	if err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
-	if err = hb.project(historyPlan.view(d), terrain, true); err != nil {
-		return ChangeSet{}, TerrainGlobalReceipt{}, err
-	}
 	if err = d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); err != nil {
-		return ChangeSet{}, TerrainGlobalReceipt{}, err
-	}
-	if err = hb.admitFinal(); err != nil {
 		return ChangeSet{}, TerrainGlobalReceipt{}, err
 	}
 	// 从这里起没有可失败步骤。
@@ -316,7 +280,7 @@ func (d *Document) ApplyTerrainGlobal(meta Meta, edit TerrainGlobalEdit, gate Te
 	d.cursor++
 	d.historyUsed += entry.cost
 	d.revision++
-	hb.commit()
+
 	random.Commit()
 	result.Revision = d.revision
 	result.Points = append([]TerrainPointChange(nil), points...)

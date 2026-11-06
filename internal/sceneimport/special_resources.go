@@ -34,55 +34,55 @@ func (e *SpecialResourceError) Unwrap() error { return e.Cause }
 
 var errSpecialSourceIdentity = errors.New("特殊地形实际来源身份改变")
 
-// 固定池所有编码输入沿同一尺寸票据；旧nil池继续原有读取语义。
-func (i *importer) cliffBudgetRead(name string, b *cliffBudget) ([]byte, uint64, error) {
+// 固定池编码输入沿同一来源核对；旧nil池继续原有读取语义。
+func (i *importer) terrainRead(name string, b *terrainPreparation) ([]byte, error) {
 	if b == nil || !b.fixedInputs {
 		body, err := i.cliffRead(name)
-		return body, 0, err
+		return body, err
 	}
-	body, _, held, err := i.specialRead(name, b)
-	return body, held, err
+	body, _, err := i.specialRead(name, b)
+	return body, err
 }
 
 // 崖/地表纹理解码链只读输入；地图成员借Doc缓存正文，不另存独立副本，保留的JPEG源与缓存共用backing。
-func (i *importer) cliffTextureBudgetRead(name string, b *cliffBudget) ([]byte, uint64, error) {
+func (i *importer) cliffTextureRead(name string, b *terrainPreparation) ([]byte, error) {
 	var readMember func(string) ([]byte, error)
 	if document, ok := i.doc.(*editdoc.Document); ok {
 		readMember = document.ReadOriginalTextureView
 	}
 	if b == nil || !b.fixedInputs {
 		body, err := i.cliffReadUsing(name, readMember)
-		return body, 0, err
+		return body, err
 	}
-	body, _, held, err := i.specialReadMember(name, b, nil, readMember)
-	return body, held, err
+	body, _, err := i.specialReadMember(name, b, nil, readMember)
+	return body, err
 }
 
 // 先锁候选实际源；同suffix坏地图覆盖不偷换客户端，同名两次读取也不能漂移。
-func (i *importer) specialRead(name string, b *cliffBudget) ([]byte, ResourceSource, uint64, error) {
+func (i *importer) specialRead(name string, b *terrainPreparation) ([]byte, ResourceSource, error) {
 	return i.specialReadUsing(name, b, nil)
 }
 
 // 只替换显式冷调用的客户端正文读取；地图与全部先读／实际来源／SHA门共用原流程。
-func (i *importer) specialReadUsing(name string, b *cliffBudget, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, uint64, error) {
+func (i *importer) specialReadUsing(name string, b *terrainPreparation, readSource func(string) ([]byte, string, error)) ([]byte, ResourceSource, error) {
 	return i.specialReadMember(name, b, readSource, nil)
 }
 
 // readMember只替换地图成员读取；nil沿普通独立副本读口。
-func (i *importer) specialReadMember(name string, b *cliffBudget, readSource func(string) ([]byte, string, error), readMember func(string) ([]byte, error)) ([]byte, ResourceSource, uint64, error) {
+func (i *importer) specialReadMember(name string, b *terrainPreparation, readSource func(string) ([]byte, string, error), readMember func(string) ([]byte, error)) ([]byte, ResourceSource, error) {
 	name = strings.ReplaceAll(name, "/", `\`)
 	found, origin, err := i.cliffPresence(name)
 	if err != nil {
-		return nil, waterFailedReadSource(name, err), 0, errors.Join(errSpecialSourceIdentity, err)
+		return nil, waterFailedReadSource(name, err), errors.Join(errSpecialSourceIdentity, err)
 	}
 	if !found {
-		return nil, ResourceSource{Path: name}, 0, ErrMissing
+		return nil, ResourceSource{Path: name}, ErrMissing
 	}
 	var size uint64
 	if origin == "map" {
 		reader, ok := i.doc.(interface{ OriginalMemberSize(string) (uint64, error) })
 		if !ok {
-			return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：原包没有只读尺寸接口", errSpecialSourceIdentity)
+			return nil, ResourceSource{Path: name, Source: origin}, fmt.Errorf("%w：原包没有只读尺寸接口", errSpecialSourceIdentity)
 		}
 		size, err = reader.OriginalMemberSize(name)
 	} else {
@@ -90,34 +90,17 @@ func (i *importer) specialReadMember(name string, b *cliffBudget, readSource fun
 			SizeSource(string) (uint64, string, error)
 		})
 		if !ok {
-			return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：客户端没有同源尺寸接口", errSpecialSourceIdentity)
+			return nil, ResourceSource{Path: name, Source: origin}, fmt.Errorf("%w：客户端没有同源尺寸接口", errSpecialSourceIdentity)
 		}
 		var selected string
 		size, selected, err = reader.SizeSource(name)
 		if selected != origin {
-			return nil, ResourceSource{Path: name, Source: selected}, 0, errSpecialSourceIdentity
+			return nil, ResourceSource{Path: name, Source: selected}, errSpecialSourceIdentity
 		}
 	}
 	if err != nil {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, &ResourceReadError{Path: name, Source: origin, Cause: err}
+		return nil, ResourceSource{Path: name, Source: origin}, &ResourceReadError{Path: name, Source: origin, Cause: err}
 	}
-	// map读取的base/cache/返回副本可同时存活；先保这一读取峰值，解码结束才退款。
-	inputBytes := size
-	if origin == "map" {
-		inputBytes, err = cliffMul(size, 3)
-		if err != nil {
-			return nil, ResourceSource{Path: name, Source: origin}, 0, err
-		}
-	}
-	if err = b.reserve("special-source-input-peak", name, inputBytes); err != nil {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, err
-	}
-	accepted := false
-	defer func() {
-		if !accepted {
-			b.refund(inputBytes)
-		}
-	}()
 	var body []byte
 	if origin == "map" {
 		if readMember == nil {
@@ -134,16 +117,16 @@ func (i *importer) specialReadMember(name string, b *cliffBudget, readSource fun
 			body, actual, err = readSource(name)
 		}
 		if actual != origin {
-			return nil, ResourceSource{Path: name, Source: actual}, 0, errSpecialSourceIdentity
+			return nil, ResourceSource{Path: name, Source: actual}, errSpecialSourceIdentity
 		}
 	} else {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：缺少真实ReadSource", errSpecialSourceIdentity)
+		return nil, ResourceSource{Path: name, Source: origin}, fmt.Errorf("%w：缺少真实ReadSource", errSpecialSourceIdentity)
 	}
 	if err != nil {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, &ResourceReadError{Path: name, Source: origin, Cause: err}
+		return nil, ResourceSource{Path: name, Source: origin}, &ResourceReadError{Path: name, Source: origin, Cause: err}
 	}
 	if uint64(len(body)) != size {
-		return nil, ResourceSource{Path: name, Source: origin}, 0, fmt.Errorf("%w：已选成员尺寸在读取间改变", errSpecialSourceIdentity)
+		return nil, ResourceSource{Path: name, Source: origin}, fmt.Errorf("%w：已选成员尺寸在读取间改变", errSpecialSourceIdentity)
 	}
 	prior, known := i.sources[strings.ToLower(name)]
 	if !known {
@@ -152,31 +135,26 @@ func (i *importer) specialReadMember(name string, b *cliffBudget, readSource fun
 	i.recordRead(name, origin, body)
 	actual := i.source(name)
 	if prior.SHA256 != "" && prior != actual {
-		return nil, actual, 0, errSpecialSourceIdentity
+		return nil, actual, errSpecialSourceIdentity
 	}
-	accepted = true
-	return body, actual, inputBytes, nil
+	return body, actual, nil
 }
 func specialHardFailure(err error) bool {
-	var capacity *CliffBudgetError
-	return errors.As(err, &capacity) || errors.Is(err, errSpecialSourceIdentity) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
+	return errors.Is(err, errSpecialSourceIdentity) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 // pathTex按TGA/BLP逐候选eager构造；NULL语义只来自合法None字段。
-func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldSource, b *cliffBudget) (special.FootprintInput, SpecialImageSource, uint64, error) {
+func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldSource, b *terrainPreparation) (special.FootprintInput, SpecialImageSource, error) {
 	out := SpecialImageSource{TypeID: typ, Requested: field.StringValue, Field: field}
-	fail := func(stage, selected string, src ResourceSource, cause error) (special.FootprintInput, SpecialImageSource, uint64, error) {
-		return special.FootprintInput{}, out, 0, &SpecialResourceError{Stage: stage, RawOrdinal: ordinal, TypeID: typ, Requested: out.Requested, Selected: selected, Resource: src, Attempts: append([]CliffTextureAttempt(nil), out.Attempts...), Cause: cause}
+	fail := func(stage, selected string, src ResourceSource, cause error) (special.FootprintInput, SpecialImageSource, error) {
+		return special.FootprintInput{}, out, &SpecialResourceError{Stage: stage, RawOrdinal: ordinal, TypeID: typ, Requested: out.Requested, Selected: selected, Resource: src, Attempts: append([]CliffTextureAttempt(nil), out.Attempts...), Cause: cause}
 	}
 	base := strings.ReplaceAll(field.StringValue, `\`, "/")
 	base = strings.TrimSuffix(base, path.Ext(base))
 	var failures []error
 	for _, ext := range []string{".tga", ".blp"} {
 		candidate := strings.ReplaceAll(base+ext, "/", `\`)
-		if err := b.reserve("special-attempt-directory", candidate, uint64(512+len(candidate))); err != nil {
-			return fail("attempt-budget", candidate, ResourceSource{}, err)
-		}
-		body, src, inputBytes, err := i.specialRead(candidate, b)
+		body, src, err := i.specialRead(candidate, b)
 		a := CliffTextureAttempt{Path: candidate, Source: src}
 		if err != nil {
 			failures = append(failures, err)
@@ -199,19 +177,12 @@ func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldS
 				width, height = binary.LittleEndian.Uint32(body[12:]), binary.LittleEndian.Uint32(body[16:])
 			}
 		}
-		var rgbaBytes, workspace uint64
+		var rgbaBytes uint64
 		if headerErr == nil {
 			rgbaBytes, headerErr = waterRGBABytes(uint64(width), uint64(height))
 		}
-		if headerErr == nil {
-			workspace, headerErr = cliffMul(rgbaBytes, 4)
-		}
-		if headerErr == nil {
-			headerErr = b.reserve("special-image-workspace", candidate, workspace)
-		}
 		if headerErr != nil {
 			failures = append(failures, headerErr)
-			b.refund(inputBytes)
 			a.Stage, a.Error = "bad-decode", headerErr.Error()
 			out.Attempts = append(out.Attempts, a)
 			if specialHardFailure(headerErr) {
@@ -224,30 +195,12 @@ func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldS
 		if ext == ".blp" {
 			image, err = blp.DecodeNativeMip(body, 0)
 		} else {
-			// 兼容既有24bpp TGA alpha标志适配，临时头副本也先计费。
-			extra := uint64(0)
-			if len(body) >= 18 && body[16] == 24 && body[17]&15 == 8 {
-				extra = uint64(len(body))
-				err = b.reserve("special-tga-adapter", candidate, extra)
-			}
-			if err == nil {
-				image, err = texture.Decode(candidate, waterTGAInput(body))
-			}
-			if extra != 0 && err == nil {
-				b.refund(extra)
-			} else if extra != 0 {
-				var budgetErr *CliffBudgetError
-				if !errors.As(err, &budgetErr) {
-					b.refund(extra)
-				}
-			}
+			image, err = texture.Decode(candidate, waterTGAInput(body))
 		}
-		b.refund(inputBytes)
 		if err == nil && (image == nil || image.Width != int(width) || image.Height != int(height) || uint64(len(image.Pix)) != rgbaBytes) {
 			err = errors.New("pathTex实际原级尺寸/正文与预检不符")
 		}
 		if err != nil {
-			b.refund(workspace)
 			failures = append(failures, err)
 			a.Stage, a.Error = "bad-decode", err.Error()
 			out.Attempts = append(out.Attempts, a)
@@ -256,7 +209,6 @@ func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldS
 			}
 			continue
 		}
-		b.refund(workspace - rgbaBytes)
 		a.Stage = "selected"
 		out.Attempts = append(out.Attempts, a)
 		out.Selected, out.Resource, out.Width, out.Height = candidate, src, width, height
@@ -269,11 +221,10 @@ func (i *importer) specialImage(ordinal uint32, typ [4]byte, field SpecialFieldS
 		copy(fp.ImageSourceKey[:], w.h.Sum(nil))
 		encoded, e := hex.DecodeString(src.SHA256)
 		if e != nil || len(encoded) != 32 {
-			b.refund(rgbaBytes)
 			return fail("image-identity", candidate, src, errSpecialSourceIdentity)
 		}
 		copy(fp.EncodedSHA[:], encoded)
-		return fp, out, rgbaBytes, nil
+		return fp, out, nil
 	}
 	return fail("image-unavailable", "", ResourceSource{}, errors.Join(append([]error{fmt.Errorf("%w：所有pathTex构造候选失败", ErrMissing)}, failures...)...))
 }
@@ -437,6 +388,6 @@ func (p *PreparedSpecial) recordModelTextures(model uint32, bindings []specialTe
 	if p == nil {
 		return
 	}
-	// builder交出私有列表的唯一所有权，避免再保一份未计费的全texture目录。
+	// builder交出私有列表的唯一所有权，避免复制完整texture目录。
 	p.modelTextures[model] = bindings
 }

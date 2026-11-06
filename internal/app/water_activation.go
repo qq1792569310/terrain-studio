@@ -4,113 +4,11 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/render"
 	"terrainstudiokaijuv3/internal/sceneimport"
-	"terrainstudiokaijuv3/internal/war3/cliff"
 )
-
-type terrainCatalogIdentity struct {
-	pointer uintptr
-	key     cliff.Key
-}
-
-func catalogIdentity(c *cliff.TopologyCatalog) terrainCatalogIdentity {
-	if c == nil {
-		return terrainCatalogIdentity{}
-	}
-	return terrainCatalogIdentity{uintptr(unsafe.Pointer(c)), c.Info().Key}
-}
-
-// 当前D与初始冷目录不重复计；其余旧CP/尾/阶段私有目录按真实指针并集延寿。
-func (c *Controller) terrainHeldCatalogBytesLocked(roots []editdoc.TerrainBudgetRoot) (uint64, error) {
-	var held [128]*cliff.TopologyCatalog
-	n := 0
-	var total uint64
-	add := func(cat *cliff.TopologyCatalog) error {
-		if cat == nil || cat == c.terrainBudget.documentCatalog || catalogIdentity(cat) == c.terrainBudget.initialCatalog {
-			return nil
-		}
-		for i := 0; i < n; i++ {
-			if held[i] == cat {
-				return nil
-			}
-		}
-		if n == len(held) {
-			return editdoc.ErrHistoryBudget
-		}
-		held[n] = cat
-		n++
-		bytes := cat.MetadataBytes()
-		if total > ^uint64(0)-bytes {
-			return editdoc.ErrHistoryBudget
-		}
-		total += bytes
-		return nil
-	}
-	for _, root := range roots {
-		if root.Surface != nil {
-			if e := add(root.Surface.TopologyCatalog()); e != nil {
-				return 0, e
-			}
-		}
-		if root.Blight != nil && root.Blight.SurfaceRoot() != nil {
-			if e := add(root.Blight.SurfaceRoot().TopologyCatalog()); e != nil {
-				return 0, e
-			}
-		}
-	}
-	addPlan := func(p *editdoc.TerrainPlan) error {
-		if p == nil {
-			return nil
-		}
-		if e := add(p.BeforeCatalog()); e != nil {
-			return e
-		}
-		if e := add(p.AfterCatalog()); e != nil {
-			return e
-		}
-		for i := 0; i < p.StageCount(); i++ {
-			s, e := p.Stage(i)
-			if e != nil {
-				return e
-			}
-			if e = add(s.BeforeCatalog()); e != nil {
-				return e
-			}
-			if e = add(s.AfterCatalog()); e != nil {
-				return e
-			}
-		}
-		return nil
-	}
-	for _, entry := range c.renderTail {
-		if entry.delta != nil {
-			if e := addPlan(entry.delta.Terrain); e != nil {
-				return 0, e
-			}
-		}
-	}
-	for _, delta := range c.strokePending {
-		if e := addPlan(delta.Terrain); e != nil {
-			return 0, e
-		}
-	}
-	for _, credit := range c.terrainBudget.work {
-		if credit != nil {
-			for i := 0; i < credit.retiredN; i++ {
-				if d := credit.retired[i].delta; d != nil {
-					if e := addPlan(d.Terrain); e != nil {
-						return 0, e
-					}
-				}
-			}
-		}
-	}
-	return total, nil
-}
 
 // 当前逻辑头来自Document；Prepared只供不可变资源，不以可能落后镜像替代作者CAS。
 func prepareWaterBegin(d *editdoc.Document, p *sceneimport.Prepared, begin *editdoc.BrushBegin, revision uint64) error {
@@ -172,53 +70,6 @@ func prepareWaterBegin(d *editdoc.Document, p *sceneimport.Prepared, begin *edit
 	}
 	begin.CliffPrefix = prefix
 	return nil
-}
-
-func quoteWaterBeginWorkspace(d *editdoc.Document, p *sceneimport.Prepared, begin *editdoc.BrushBegin, revision uint64) (uint64, error) {
-	if begin == nil {
-		return 0, nil
-	}
-	var target [4]byte
-	if begin.Tool == editdoc.BrushDeep || begin.Tool == editdoc.BrushShallow {
-		if begin.Water == nil {
-			return 0, nil
-		}
-		target = begin.Water.CliffID
-	} else if begin.Tool == editdoc.BrushCliff {
-		if begin.Cliff == nil {
-			return 0, nil
-		}
-		target = begin.Cliff.CliffID
-	} else if begin.Tool == editdoc.BrushComposite {
-		if err := editdoc.ValidateCompositeBrush(begin.Composite); err != nil {
-			return 0, err
-		}
-		structure := begin.Composite.Structure
-		if structure.Kind != editdoc.CompositeDeep && structure.Kind != editdoc.CompositeShallow && structure.Kind != editdoc.CompositeCliff {
-			return 0, nil
-		}
-		if structure.CliffID == nil {
-			return 0, editdoc.ErrInvalidEdit
-		}
-		target = *structure.CliffID
-	} else {
-		return 0, nil
-	}
-	snapshot, err := d.ReadTerrainCliffPalette(revision)
-	if err != nil {
-		return 0, err
-	}
-	for _, id := range snapshot.CliffIDs {
-		if id == target {
-			return 0, nil
-		}
-	}
-	runtime, err := d.TerrainRuntime(snapshot.DocID, revision)
-	if err != nil {
-		return 0, err
-	}
-	quote, err := p.QuoteCliffPrefix(runtime.Catalog, snapshot.CliffIDs, target)
-	return quote.AdditionalPeakBytes, err
 }
 
 // 混合计划只读同体binding摘要，不把整root伪装成单一水作者来源。

@@ -39,7 +39,7 @@ func TestR6SceneImportCliffProbesPreservePresenceOrderAndHoles(t *testing.T) {
 	files := resourceMap{normalizedResource(stem + "0.mdl"): []byte("存在不等有效正文"), normalizedResource(stem + "1.mdx"): []byte("存在"), normalizedResource(stem + "3.mdl"): []byte("首缺后不查")}
 	i, m, g := r6CliffImporter(files)
 	plan, rows := r6CliffPlan(t)
-	selection, probes, e := i.cliffSelect(plan, rows, newCliffBudget(4096))
+	selection, probes, e := i.cliffSelect(plan, rows)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -58,7 +58,7 @@ func TestR6SceneImportCliffProbesPreservePresenceOrderAndHoles(t *testing.T) {
 	bad := errors.New("名称表坏读")
 	i, m, g = r6CliffImporter(nil)
 	m.bad = map[string]error{normalizedResource(stem + "0.mdl"): bad}
-	_, _, e = i.cliffSelect(plan, rows, newCliffBudget(4096))
+	_, _, e = i.cliffSelect(plan, rows)
 	if !errors.Is(e, bad) || len(g.probes) != 0 {
 		t.Fatal("存在错误变false/换来源", e)
 	}

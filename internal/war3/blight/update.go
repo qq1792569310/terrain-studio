@@ -327,10 +327,6 @@ func Update(s *State, in UpdateInput) (Patch, error) {
 	return applyUpdatePlan(s, in, p, false)
 }
 func applyUpdatePlan(s *State, in UpdateInput, p updatePlan, force bool) (Patch, error) {
-	return applyUpdatePlanOwned(s, in, p, force, nil)
-}
-
-func applyUpdatePlanOwned(s *State, in UpdateInput, p updatePlan, force bool, measure func(*State) (uint64, error)) (Patch, error) {
 	var e error
 	out := Patch{Cost: p.cost}
 	if !force && len(in.Changes) == 0 && in.Surface.Next.Info().GroundStamp == s.stamp {
@@ -368,19 +364,6 @@ func applyUpdatePlanOwned(s *State, in UpdateInput, p updatePlan, force bool, me
 	next.chunks, copied = next.chunks.apply(chunks, encodeChunk)
 	out.CopiedBytes += copied
 	next.seal()
-	if measure != nil || next.surface.Scheduled() {
-		var owned uint64
-		if measure != nil {
-			owned, e = measure(next)
-		} else {
-			owned, e = OwnedUnionBytes([]*State{next})
-		}
-		if e != nil {
-			return Patch{}, e
-		}
-		next.cost.OwnedBytes = owned
-		out.Cost.OwnedBytes = owned
-	}
 	out.Next = next
 	out.NativeVisits = append([]cliff.ChunkID(nil), in.Surface.NativeVisits...)
 	out.ReverseVisits = append([]cliff.ChunkID(nil), in.Surface.ReverseVisits...)

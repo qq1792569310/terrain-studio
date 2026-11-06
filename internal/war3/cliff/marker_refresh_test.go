@@ -70,40 +70,6 @@ func TestR25MarkerRefreshGeometryAndTrace(t *testing.T) {
 	if e != nil || owned == 0 {
 		t.Fatal("真实70前缀被人为裁64", e)
 	}
-	// 与生产相同的跨调用信用：不是只保最后一对根，也不累计整个旧根。
-	baseOwned, e := water.NativePointsOwnedBytes(roots[:1])
-	if e != nil {
-		t.Fatal(e)
-	}
-	credit := scheduleNativeCredit{current: roots[0]}
-	for index := 1; index < len(roots); index++ {
-		delta, e := scheduleNativeMarginal(credit.current, roots[index])
-		if e != nil {
-			t.Fatal(e)
-		}
-		credit.building = delta
-		if e = credit.advance(roots[index]); e != nil {
-			t.Fatal(e)
-		}
-	}
-	if credit.owned != owned-baseOwned {
-		t.Fatal("跨调用丢旧prefix或重复算整根", credit.owned, owned-baseOwned)
-	}
-	metadata, scratch := uint64(4096), uint64(8192)
-	tight := credit.owned + metadata + scratch - 1
-	if scheduleScratchFits(tight, credit.owned, metadata, scratch) || !scheduleScratchFits(tight, metadata, scratch) {
-		t.Fatal("边界未区分遗漏旧prefix的错误门")
-	}
-	if n := testing.AllocsPerRun(10, func() {
-		if scheduleScratchFits(tight, credit.owned, metadata, scratch) {
-			panic("错误放行")
-		}
-	}); n != 0 {
-		t.Fatal("首次scratch guard自身分配", n)
-	}
-	if !scheduleScratchFits(tight+1, credit.owned, metadata, scratch) {
-		t.Fatal("精确边界被全根保守sum误拒")
-	}
 	duplicate := append(append([]*water.NativePointView(nil), roots...), roots[0], roots[69])
 	same, e := water.NativePointsOwnedManyBytes(duplicate, limits)
 	if e != nil || same != owned {

@@ -17,8 +17,7 @@ func TestR14SceneImportNativeRequiredFieldsAndDormantResources(t *testing.T) {
 	}
 	files["war3map.w3e"] = []byte("独立原W3E身份，运行点由明确冷输入提供")
 	i, _ := r5WaterImporter(files)
-	budget := newCliffBudget(32 << 20)
-	if err := i.prepareNativePoints(p, budget); err != nil {
+	if err := i.prepareNativePoints(p); err != nil {
 		t.Fatal(err)
 	}
 	if p.Scene.NativePoints.Info().SourceSHA != sha256.Sum256(files["war3map.w3e"]) {

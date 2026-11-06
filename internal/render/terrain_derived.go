@@ -63,51 +63,14 @@ func AttachTerrainPlan(delta ChangeSet, binding *TerrainPlanBinding) (ChangeSet,
 	return delta, nil
 }
 
+// 兼容旧入口名；只校验同一计划的真实终点，不进行内存准入。
 func CheckTerrainPlanBudget(p *editdoc.TerrainPlan) error {
 	if p == nil || p.AfterSurface() == nil || p.AfterBlight() == nil {
 		return ErrInvalidInput
 	}
 	i := p.Info()
-	if p.AfterSurface().Scheduled() {
-		before, after := p.BudgetBeforeCosts(), p.BudgetAfterCosts()
-		if before.SurfaceOwnedBytes == 0 || before.BlightOwnedBytes == 0 || after.SurfaceOwnedBytes != p.AfterSurface().Cost().OwnedBytes || after.BlightOwnedBytes != p.AfterBlight().Cost().OwnedBytes {
-			return fmt.Errorf("%w：计划封存的前后成本不完整", ErrConflict)
-		}
-		if native := p.AfterSurface().NativePoints(); native != nil && after.NativeOwnedBytes != native.Info().OwnedBytes {
-			return fmt.Errorf("%w：计划After Native成本不是同体根", ErrConflict)
-		}
-		// R已含After新增页；必要下界只从合法Before出发。Doc构造峰值由C另账。
-		var held terrainByteBudget
-		held.add(before.SurfaceOwnedBytes, 1)
-		held.add(before.BlightOwnedBytes, 1)
-		held.add(max(before.DocumentOwnedBytes, after.DocumentOwnedBytes), 1)
-		held.add(max(before.NativeOwnedBytes, after.NativeOwnedBytes), 1)
-		held.add(i.RetainedBytes, 1)
-		held.add(i.ExportBytes, 1)
-		held.add(72, 1)
-		if err := held.check("计划Before及真实新增保留/导出"); err != nil {
-			return err
-		}
-		var root terrainByteBudget
-		root.add(after.SurfaceOwnedBytes, 1)
-		root.add(after.BlightOwnedBytes, 1)
-		root.add(after.DocumentOwnedBytes, 1)
-		root.add(after.NativeOwnedBytes, 1)
-		return root.check("计划After独立根")
-	}
-	total, err := jointTerrainInstanceBytes(i.SurfaceCost, i.BlightCost)
-	if err != nil {
-		return err
-	}
-	// A额外声明已含TopologyPlan；B只加自己的capsule及delta两个引用。
-	for _, n := range []uint64{i.RetainedBytes, i.ExportBytes, 72} {
-		if total > math.MaxUint64-n {
-			return fmt.Errorf("%w：计划联合账溢出", ErrInvalidInput)
-		}
-		total += n
-	}
-	if total > cliff.InstanceBudgetBytes {
-		return fmt.Errorf("%w：计划联合实例声明%d超过%d", ErrUnsupported, total, cliff.InstanceBudgetBytes)
+	if i.AfterSurfaceKey != p.AfterSurface().Info().Key || i.AfterBlightKey != p.AfterBlight().Info().Key || p.AfterBlight().Info().SurfaceKey != i.AfterSurfaceKey {
+		return ErrConflict
 	}
 	return nil
 }
@@ -139,22 +102,13 @@ func (b terrainByteBudget) check(stage string) error {
 	return nil
 }
 
-func validateTerrainBudgetBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
+func validateTerrainPlanBefore(p *editdoc.TerrainPlan, surface *cliff.State, extra *blight.State) error {
 	if p == nil || surface == nil || extra == nil {
 		return ErrInvalidInput
 	}
 	i := p.Info()
 	if i.BeforeSurfaceKey != surface.Info().Key || i.BeforeBlightKey != extra.Info().Key {
 		return fmt.Errorf("%w：预算不是实际已接纳前驱", ErrConflict)
-	}
-	if surface.Scheduled() {
-		before := p.BudgetBeforeCosts()
-		if before.SurfaceOwnedBytes != surface.Cost().OwnedBytes || before.BlightOwnedBytes != extra.Cost().OwnedBytes {
-			return fmt.Errorf("%w：预算前驱成本与实际根不符", ErrConflict)
-		}
-		if native := surface.NativePoints(); native != nil && before.NativeOwnedBytes != native.Info().OwnedBytes {
-			return fmt.Errorf("%w：预算Native前驱成本与实际根不符", ErrConflict)
-		}
 	}
 	return CheckTerrainPlanBudget(p)
 }
@@ -600,9 +554,6 @@ func (t *terrainData) planDerived(delta ChangeSet, patch map[uint32][7]byte) (cl
 		info := p.Info()
 		if t.state.TopologyCatalogKey() == (cliff.Key{}) || !planBeforeCatalogMatches(p, t.state) || info.BeforeSurfaceKey != t.state.Info().Key {
 			return cliff.HeightPatch{}, cliff.Cost{}, ErrConflict
-		}
-		if t.state.Scheduled() && p.BudgetBeforeCosts().SurfaceOwnedBytes != t.state.Cost().OwnedBytes {
-			return cliff.HeightPatch{}, cliff.Cost{}, fmt.Errorf("%w：实际地表前驱成本不同", ErrConflict)
 		}
 		if _, err := validateSpecialTerrainPlan(p, t.state, t.cliffResources); err != nil {
 			return cliff.HeightPatch{}, cliff.Cost{}, err

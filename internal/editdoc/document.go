@@ -27,10 +27,9 @@ import (
 )
 
 const (
-	defaultHistoryBytes int64 = 64 << 20
-	defaultCacheBytes   int64 = 64 << 20
-	commandMemoLimit          = 1024
-	heightPagePoints          = 1024
+	defaultCacheBytes int64 = 64 << 20
+	commandMemoLimit        = 1024
+	heightPagePoints        = 1024
 )
 
 // originalReader隔离原生归档与纯CPU合同，只提供原包读取能力。
@@ -75,6 +74,7 @@ type documentStateView struct {
 
 type Document struct {
 	regions       staticTable[w3r.Region]
+	regionSounds  regionSounds
 	cameras       staticTable[w3c.Camera]
 	units         unitDomain
 	pendingStatic *staticPlan
@@ -111,53 +111,49 @@ type Document struct {
 	originalGroundIDs, savedGroundIDs [][4]byte
 	originalCliffIDs, savedCliffIDs   [][4]byte
 
-	slots                                         []placementSlot
-	free                                          []uint32
-	buckets                                       map[bucketKey]map[Handle]struct{}
-	nextCreation                                  int64
-	nextStableID                                  uint64
-	nextOrder                                     uint64
-	aliveCount                                    int
-	savedAlive                                    map[Handle]struct{}
-	savedValues                                   map[Handle]Placement
-	placementDiff                                 int
-	originalRemoved                               int
-	newAlive                                      int
-	originalUpdated                               int
-	history                                       []historyEntry
-	cursor                                        int
-	historyUsed                                   int64
-	historyLimit                                  int64
-	historyBudget                                 historyBudgetState
-	historyAttempt                                *historyBudgetAttempt
-	memos                                         map[string]commandMemo
-	memoOrder                                     []string
-	memoHead                                      int
-	brushRules                                    *BrushRules
-	terrainPolicy                                 TerrainPolicy
-	placementPolicy                               PlacementPolicy
-	stroke                                        *brushSession
-	strokeBatch                                   *brushStrokeBatch
-	pathing                                       *pathingState
-	random                                        *kkwerand.Process
-	blightGround                                  byte
-	terrainRuntime                                *terrainRuntime
-	specialUniverse                               *special.ResourceUniverse
-	specialCatalogs                               SpecialCatalogProvider
-	specialCanonical                              bool
-	specialSavedTailKey                           [32]byte
-	specialOriginalTailKey                        [32]byte
-	specialOriginalTail                           []byte
-	specialPending                                *specialTransaction
-	specialReadMu                                 sync.Mutex
-	specialReads                                  specialReadWindow
-	batchRetained                                 uint64
-	compositeCapture                              *compositeWriteCapture
-	compositeReplay                               *compositeHistorySeal
-	compositeGroundIndex                          *int
-	nativeCompleted                               []*water.NativePointView
-	nativeHeld                                    [4]*water.NativePointView
-	nativeHeldCount                               int
+	slots           []placementSlot
+	free            []uint32
+	buckets         map[bucketKey]map[Handle]struct{}
+	nextCreation    int64
+	nextStableID    uint64
+	nextOrder       uint64
+	aliveCount      int
+	savedAlive      map[Handle]struct{}
+	savedValues     map[Handle]Placement
+	placementDiff   int
+	originalRemoved int
+	newAlive        int
+	originalUpdated int
+	history         []historyEntry
+	cursor          int
+	historyUsed     int64
+
+	memos                  map[string]commandMemo
+	memoOrder              []string
+	memoHead               int
+	brushRules             *BrushRules
+	terrainPolicy          TerrainPolicy
+	placementPolicy        PlacementPolicy
+	stroke                 *brushSession
+	strokeBatch            *brushStrokeBatch
+	pathing                *pathingState
+	random                 *kkwerand.Process
+	blightGround           byte
+	terrainRuntime         *terrainRuntime
+	specialUniverse        *special.ResourceUniverse
+	specialCatalogs        SpecialCatalogProvider
+	specialCanonical       bool
+	specialSavedTailKey    [32]byte
+	specialOriginalTailKey [32]byte
+	specialOriginalTail    []byte
+	specialPending         *specialTransaction
+	specialReadMu          sync.Mutex
+	specialReads           specialReadWindow
+	batchRetained          uint64
+	compositeCapture       *compositeWriteCapture
+	compositeReplay        *compositeHistorySeal
+	compositeGroundIndex   *int
+
 	nativePoints                                  *water.NativePointView
 	nativeOriginalAuthorKey, nativeSavedAuthorKey [32]byte
 	pendingNative                                 *water.NativePointView
@@ -174,11 +170,8 @@ type Document struct {
 }
 
 func normalizeOptions(opts OpenOptions) (OpenOptions, error) {
-	if opts.HistoryBytes < 0 || opts.ReadCacheBytes < 0 {
+	if opts.ReadCacheBytes < 0 {
 		return opts, fmt.Errorf("%w：容量不能为负数", ErrInvalidEdit)
-	}
-	if opts.HistoryBytes == 0 {
-		opts.HistoryBytes = defaultHistoryBytes
 	}
 	if opts.ReadCacheBytes == 0 {
 		opts.ReadCacheBytes = defaultCacheBytes
@@ -315,14 +308,13 @@ func newFromMembers(rawTerrain, rawDoodads []byte, dooPresent bool, opts OpenOpt
 		rawDoodads: bytes.Clone(rawDoodads), dooPresent: dooPresent,
 		dooVersion: f.Version, dooSub: f.SubVersion, dooSpecial: bytes.Clone(f.Special),
 		buckets: make(map[bucketKey]map[Handle]struct{}), savedAlive: make(map[Handle]struct{}), savedValues: make(map[Handle]Placement),
-		historyLimit: opts.HistoryBytes, memos: make(map[string]commandMemo),
-		logf: opts.Logf, saver: saveArchive,
+		memos: make(map[string]commandMemo),
+		logf:  opts.Logf, saver: saveArchive,
 		brushRules: opts.BrushRules, terrainPolicy: opts.TerrainPolicy, placementPolicy: opts.PlacementPolicy,
 		random: opts.Random, blightGround: blightGround,
 		originalGroundIDs: append([][4]byte(nil), terrain.GroundIDs...), savedGroundIDs: append([][4]byte(nil), terrain.GroundIDs...),
 		originalCliffIDs: append([][4]byte(nil), terrain.CliffIDs...), savedCliffIDs: append([][4]byte(nil), terrain.CliffIDs...),
 	}
-	d.historyBudget.epoch = 1
 	if dooPresent {
 		d.specialOriginalTail = bytes.Clone(f.Special)
 	}
@@ -471,7 +463,6 @@ func (d *Document) Close() error {
 	d.nativeSavedAuthorKey = [32]byte{}
 	d.savedAlive, d.buckets, d.memos, d.memoOrder = nil, nil, nil, nil
 	d.cursor, d.historyUsed = 0, 0
-	d.historyBudget, d.historyAttempt = historyBudgetState{}, nil
 	d.publishState()
 	d.mu.Unlock()
 	if d.ownedDir != "" {

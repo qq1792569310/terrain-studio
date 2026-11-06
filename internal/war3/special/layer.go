@@ -257,13 +257,8 @@ func (s *LayerState) seal() {
 	}
 }
 
-// 上限与cliff.InstanceBudgetBytes同为2GiB（R86）；冷拓扑把该实例预算原样传入。
-func layerLimits(l LayerLimits) error {
-	if l.MaxOwnedBytes == 0 || l.MaxOwnedBytes > 2<<30 || l.MaxValidationPoints == 0 {
-		return fail(InvalidInput, "layer-limits", 0, "必须提供正实例/访问预算")
-	}
-	return nil
-}
+// 层检查只保留实际访问工作量上限。
+func layerLimits(LayerLimits) error { return nil }
 func (s *LayerState) delta(r RuntimeInfo, x, y int64) (int32, error) {
 	image := s.definition.images[s.definition.runtimeImage[r.Index]]
 	ix, iy := max((x-int64(r.X))*4-1, 0), int64(r.Height)-1-max((y-int64(r.Y))*4-1, 0)
@@ -341,17 +336,8 @@ func CompileLayerState(in LayerInput) (*LayerState, error) {
 				return nil, e
 			}
 		}
-		upper, e := multiply(work, 64)
-		if e != nil {
-			return nil, e
-		}
-		pages := uint64((i.RuntimeCount+255)/256)*4096 + uint64(i.RuntimeCount)*256 + 256
-		upper, e = add(upper, pages)
-		if e != nil {
-			return nil, e
-		}
-		if work > in.Limits.MaxValidationPoints || upper > in.Limits.MaxOwnedBytes {
-			return nil, fail(CapacityExceeded, "layer-preflight", 0, "完整层检/反向页预算不足")
+		if in.Limits.MaxValidationPoints != 0 && work > in.Limits.MaxValidationPoints {
+			return nil, fail(CapacityExceeded, "layer-preflight", 0, "完整层检查工作量超限")
 		}
 		s.info.ValidationPoints = work
 		for _, r := range in.Definition.runtime {
@@ -381,9 +367,6 @@ func CompileLayerState(in LayerInput) (*LayerState, error) {
 		s.indexBytes += 48 + uint64(len(v))*4
 	}
 	s.seal()
-	if s.info.OwnedBytes > in.Limits.MaxOwnedBytes {
-		return nil, fail(CapacityExceeded, "layer-owned", 0, "层页实际预算不足")
-	}
 	return s, nil
 }
 func PreserveLayers(before *LayerState, in LayerUpdate) (LayerPatch, error) {
@@ -392,9 +375,6 @@ func PreserveLayers(before *LayerState, in LayerUpdate) (LayerPatch, error) {
 	}
 	if e := layerLimits(in.Limits); e != nil {
 		return LayerPatch{}, e
-	}
-	if before.info.OwnedBytes > in.Limits.MaxOwnedBytes {
-		return LayerPatch{}, fail(CapacityExceeded, "layer-update", 0, "完整旧层态预算不足")
 	}
 	ids := map[uint32]bool{}
 	seen := map[uint32]bool{}
@@ -430,7 +410,7 @@ func PreserveLayers(before *LayerState, in LayerUpdate) (LayerPatch, error) {
 		}
 		order = append(order, id)
 	}
-	if work > in.Limits.MaxValidationPoints || uint64(len(order))*16384 > in.Limits.MaxOwnedBytes {
+	if in.Limits.MaxValidationPoints != 0 && work > in.Limits.MaxValidationPoints {
 		return LayerPatch{}, fail(CapacityExceeded, "layer-preflight", 0, "本笔访问/复制上限不足")
 	}
 	sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
@@ -454,9 +434,6 @@ func PreserveLayers(before *LayerState, in LayerUpdate) (LayerPatch, error) {
 		r := next.definition.runtime[n]
 		first := next.definition.runtime[next.first[[2]int32{r.X, r.Y}]]
 		return LayerPatch{}, &LayerDeletionError{r.RawOrdinal, first.RawOrdinal, &Error{Code: WouldDeleteSpecial, Stage: "layer-preserve", RawOrdinal: r.RawOrdinal, Cause: fmt.Errorf("原5F3560将删除运行体")}}
-	}
-	if next.info.OwnedBytes > in.Limits.MaxOwnedBytes {
-		return LayerPatch{}, fail(CapacityExceeded, "layer-owned", 0, "完整候选预算不足")
 	}
 	return LayerPatch{&next, order, copied}, nil
 }

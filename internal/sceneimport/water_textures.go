@@ -24,8 +24,6 @@ type WaterMipSource struct {
 	Width, Height            uint32
 }
 
-const waterColdBudget uint64 = 256 << 20
-
 // WaterColdError将失败前已经取得的来源/尝试交给调用者，不依赖成功Prepared。
 type WaterColdError struct {
 	Stage             string
@@ -61,27 +59,6 @@ func waterFailedReadSource(name string, err error) ResourceSource {
 	return resource
 }
 
-// WaterBudgetError记录被阻止的实际步骤；预算只管声明目录及RGBA资源，不冒总heap上限。
-type WaterBudgetError struct {
-	Stage, Path         string
-	Level               uint32
-	Required, Remaining uint64
-}
-
-func (e *WaterBudgetError) Error() string {
-	return fmt.Sprintf("普通水完整冷资源预算不足：%s %s mip%d需%d字节，剩余%d；未开始该步骤、未截帧", e.Stage, e.Path, e.Level, e.Required, e.Remaining)
-}
-
-type waterDecodeBudget struct{ remaining uint64 }
-
-func (b *waterDecodeBudget) reserve(stage, path string, level uint32, bytes uint64) error {
-	if bytes > b.remaining {
-		return &WaterBudgetError{Stage: stage, Path: path, Level: level, Required: bytes, Remaining: b.remaining}
-	}
-	b.remaining -= bytes
-	return nil
-}
-
 func waterRGBABytes(width, height uint64) (uint64, error) {
 	if width == 0 || height == 0 || width > math.MaxUint64/height || width*height > math.MaxUint64/4 {
 		return 0, errors.New("水RGBA尺寸为零或字节算术溢出")
@@ -91,14 +68,6 @@ func waterRGBABytes(width, height uint64) (uint64, error) {
 		return 0, errors.New("水RGBA正文不能由本机int索引")
 	}
 	return bytes, nil
-}
-
-func (b *waterDecodeBudget) reserveRGBA(stage, path string, level uint32, width, height uint64) (uint64, error) {
-	bytes, err := waterRGBABytes(width, height)
-	if err != nil {
-		return 0, err
-	}
-	return bytes, b.reserve(stage, path, level, bytes)
 }
 
 // 构造头资格补充自V2 model_texture_policy.go:nativeModelTextureProbe；
@@ -132,10 +101,6 @@ func waterTextureProbe(name string, data []byte) error {
 	return nil
 }
 func (i *importer) waterTexture(request string, index int) (render.WaterTextureSlot, WaterFrameSource, error) {
-	return i.waterTextureBudget(request, index, &waterDecodeBudget{remaining: waterColdBudget})
-}
-
-func (i *importer) waterTextureBudget(request string, index int, budget *waterDecodeBudget) (render.WaterTextureSlot, WaterFrameSource, error) {
 	if i.textures == nil {
 		i.textures = map[render.AssetKey]render.TextureAsset{}
 	}
@@ -171,13 +136,9 @@ func (i *importer) waterTextureBudget(request string, index int, budget *waterDe
 		attempt.Stage = "constructor-selected"
 		frame.Attempts = append(frame.Attempts, attempt)
 		frame.Selected = name
-		levels, sources, err := i.waterTextureLevelsBudget(name, raw, budget)
+		levels, sources, err := i.waterTextureLevels(name, raw)
 		if err != nil {
 			stage := "decode-failed"
-			var capacity *WaterBudgetError
-			if errors.As(err, &capacity) {
-				stage = "budget-preflight"
-			}
 			resource := attempt.Source
 			var detail *WaterColdError
 			if errors.As(err, &detail) {
@@ -190,14 +151,11 @@ func (i *importer) waterTextureBudget(request string, index int, budget *waterDe
 		frame.Profile = "Ordinary0x0E"
 		frame.Levels = sources
 		key := waterTextureIdentity(levels, sources, 14, render.WaterSlotOrdinary)
-		// 各级像素已在decode前计入同一余额；全部成功后才登记本槽。
+		// 全部原级解码成功后才登记本槽。
 		i.textures[key] = render.TextureAsset{Key: key, Levels: levels, RepeatU: true, RepeatV: true, Sampling: render.SamplingNativeWater, NativeSamplerFlags: 14}
 		return render.WaterTextureSlot{Texture: key, Profile: render.WaterSlotOrdinary}, frame, nil
 	}
 	// 仅原构造NULL采用V2明确的常量兼容，来源不伪装成原文件成功。
-	if _, err := budget.reserveRGBA("null-allocation", request, 0, 8, 8); err != nil {
-		return render.WaterTextureSlot{}, frame, waterColdFailure("budget-preflight", ResourceSource{Path: request}, &frame, err)
-	}
 	pixels := make([]byte, 8*8*4)
 	for n := 0; n < len(pixels); n += 4 {
 		copy(pixels[n:n+4], []byte{0, 0, 192, 64})

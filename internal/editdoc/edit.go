@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"slices"
 	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/water"
 	"unsafe"
@@ -183,12 +184,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if d.stroke != nil {
 		return ChangeSet{}, ErrStrokeActive
 	}
-	hb, err := d.beginHistoryBudget(meta, HistoryBudgetApply, "", 0)
-	if err != nil {
-		return ChangeSet{}, err
-	}
-	defer hb.close()
-	metadata, err := d.planStatic(edit, hb)
+	metadata, err := d.planStatic(edit)
 	if err != nil {
 		return ChangeSet{}, err
 	}
@@ -215,16 +211,10 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		return ChangeSet{}, err
 	}
 	if !authorChanged {
-		if err := hb.projectUnchanged(nil); err != nil {
-			return ChangeSet{}, err
-		}
 		if err := d.checkPoliciesTerrain(points, dirty, placements.added, placements.removed, placements.updated, terrain); err != nil {
 			return ChangeSet{}, err
 		}
-		if err := hb.admitFinal(); err != nil {
-			return ChangeSet{}, err
-		}
-		hb.commit()
+
 		result.Noop = true
 		d.remember(result, fingerprint)
 		return result, nil
@@ -250,19 +240,8 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	if n, e := historyMul(uint64(cap(points)), uint64(unsafe.Sizeof(TerrainPointChange{}))); e != nil {
-		return ChangeSet{}, e
-	} else if e = hb.hold(n); e != nil {
-		return ChangeSet{}, e
-	}
-	updated, err := historyClone(hb, placements.updated)
-	if err != nil {
-		return ChangeSet{}, err
-	}
-	events, err := historyClone(hb, result.PlacementEvents)
-	if err != nil {
-		return ChangeSet{}, err
-	}
+	updated := slices.Clone(placements.updated)
+	events := slices.Clone(result.PlacementEvents)
 	quota, err := historyQuotaCost(len(points), len(placements.added)+len(placements.removed), len(placements.updated), len(result.PlacementEvents), 0)
 	if err != nil {
 		return ChangeSet{}, err
@@ -277,10 +256,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 		entry.cost += int64(cost)
 	}
 	if native != nil {
-		entry.native, err = historyClone(hb, native.writes)
-		if err != nil {
-			return ChangeSet{}, err
-		}
+		entry.native = slices.Clone(native.writes)
 		baseCost, e := historyQuotaCost(len(points), len(placements.added)+len(placements.removed), len(placements.updated), len(result.PlacementEvents), len(entry.native))
 		if e != nil {
 			return ChangeSet{}, e
@@ -290,18 +266,6 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	if len(points) != 0 {
 		entry.terrainSource = TerrainHistoryRawHeight
 	}
-	retained := d.historyUsed
-	for _, old := range d.history[d.cursor:] {
-		retained -= old.cost
-	}
-	if entry.cost > d.historyLimit-retained {
-		return ChangeSet{}, ErrHistoryBudget
-	}
-	if n, e := historyMul(uint64(len(placements.added)+len(placements.removed)), uint64(unsafe.Sizeof(Handle{}))); e != nil {
-		return ChangeSet{}, e
-	} else if e = hb.hold(n); e != nil {
-		return ChangeSet{}, e
-	}
 	entry.added = make([]Handle, len(placements.added))
 	for i, p := range placements.added {
 		entry.added[i] = p.Handle
@@ -310,17 +274,11 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	for i, p := range placements.removed {
 		entry.removed[i] = p.Handle
 	}
-	historyPlan, err := hb.appendPlan(entry)
+	historyPlan, err := d.appendHistoryPlan(entry)
 	if err != nil {
 		return ChangeSet{}, err
 	}
-	if err = hb.project(historyPlan.view(d), terrain, true); err != nil {
-		return ChangeSet{}, err
-	}
 	if err = d.checkPoliciesTerrain(points, dirty, placements.added, placements.removed, placements.updated, terrain); err != nil {
-		return ChangeSet{}, err
-	}
-	if err = hb.admitFinal(); err != nil {
 		return ChangeSet{}, err
 	}
 	// 从这里起没有可失败步骤；先占用计划中的空槽，再释放被新分支截断的历史。
@@ -343,7 +301,7 @@ func (d *Document) Apply(meta Meta, edit Edit) (ChangeSet, error) {
 	d.cursor++
 	d.historyUsed += entry.cost
 	d.revision++
-	hb.commit()
+
 	result.Revision = d.revision
 	if metadata != nil {
 		result.MetadataChanges, result.Units = metadata.mask, unitChanges(metadata)
@@ -426,23 +384,8 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if d.stroke != nil {
 		return ChangeSet{}, ErrStrokeActive
 	}
-	mutation := HistoryBudgetUndo
-	if redo {
-		mutation = HistoryBudgetRedo
-	}
-	hb, err := d.beginHistoryBudget(meta, mutation, "", 0)
-	if err != nil {
-		return ChangeSet{}, err
-	}
-	defer hb.close()
 	if (!redo && d.cursor == 0) || (redo && d.cursor == len(d.history)) {
-		if err = hb.projectUnchanged(nil); err != nil {
-			return ChangeSet{}, err
-		}
-		if err = hb.admitFinal(); err != nil {
-			return ChangeSet{}, err
-		}
-		hb.commit()
+
 		result.Noop = true
 		d.remember(result, fingerprint)
 		return result, nil
@@ -455,7 +398,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		index--
 	}
 	entry := d.history[index]
-	metadata, err := d.replayStatic(entry.metadata, redo, hb)
+	metadata, err := d.replayStatic(entry.metadata, redo)
 	if err != nil {
 		return ChangeSet{}, err
 	}
@@ -488,13 +431,6 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		specialWork = &w
 	}
 	if entry.special == nil {
-		n, e := historyMul(uint64(len(entry.native)), uint64(nativeHistoryRecordBytes))
-		if e != nil {
-			return ChangeSet{}, e
-		}
-		if e = hb.hold(n); e != nil {
-			return ChangeSet{}, e
-		}
 		if e := func() error {
 			if entry.composite != nil {
 				return d.prepareCompositeNativeHistory(entry, redo)
@@ -503,7 +439,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 		}(); e != nil {
 			return ChangeSet{}, e
 		}
-		hb.release(n)
+
 	}
 	result.PlacementEvents = append([]PlacementEvent(nil), entry.events...)
 	if !redo {
@@ -625,13 +561,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if pathing != nil {
 		result.Pathing = pathing.changes()
 	}
-	if err = hb.project(historyStorageView{entries: d.history, directory: d.history}, terrain, changed); err != nil {
-		return ChangeSet{}, err
-	}
 	if err = d.checkPoliciesTerrain(result.Points, result.DirtyChunks, result.Added, result.Removed, result.Updated, terrain); err != nil {
-		return ChangeSet{}, err
-	}
-	if err = hb.admitFinal(); err != nil {
 		return ChangeSet{}, err
 	}
 	d.applyPlacementEvents(result.PlacementEvents, result.Updated)
@@ -660,7 +590,7 @@ func (d *Document) moveHistory(meta Meta, redo bool) (ChangeSet, error) {
 	if changed {
 		d.revision++
 	}
-	hb.commit()
+
 	result.Revision = d.revision
 	result.Noop = !changed
 	d.remember(result, fingerprint)

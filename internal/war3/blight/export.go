@@ -18,7 +18,6 @@ func (s *State) ExportChunks(ids []cliff.ChunkID) ([]ChunkGeometry, error) {
 		return nil, fault(InvalidInput, "export", "导出列表超过chunk总量")
 	}
 	seen := make(map[cliff.ChunkID]bool, len(ids))
-	var bytes uint64
 	for i := uint64(0); i < count; i++ {
 		id := cliff.ChunkID(i)
 		if !all {
@@ -34,17 +33,6 @@ func (s *State) ExportChunks(ids []cliff.ChunkID) ([]ChunkGeometry, error) {
 		if c == nil {
 			return nil, fault(IdentityMismatch, "export", "派生目录缺页")
 		}
-		n, e := chunkExportBytes(uint64(len(c.geometry.Records)))
-		if e != nil {
-			return nil, e
-		}
-		bytes, e = checkedAdd(bytes, n)
-		if e != nil {
-			return nil, e
-		}
-	}
-	if bytes > s.exportLimit || bytes > uint64(^uint(0)>>1) {
-		return nil, fault(CapacityExceeded, "export", "自有导出超过预留预算")
 	}
 	out := make([]ChunkGeometry, int(count))
 	for i := range out {

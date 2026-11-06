@@ -13,6 +13,24 @@ import (
 	"unsafe"
 )
 
+func TestTerrainMaintenanceIgnoresMemoryCredit(t *testing.T) {
+	d := r11ScaleDocument(t, 33)
+	before := d.terrainRuntime.surface
+	beforeInfo := before.Info()
+	d.terrainRuntime.limits.MaxTraceBytes = 1
+	change := r11Maintain(t, d)
+	p := change.Terrain
+	if p == nil || p.AfterSurface() != d.terrainRuntime.surface || p.Info().BeforeSurfaceKey != beforeInfo.Key || p.Info().AfterOrder <= p.Info().BeforeOrder {
+		t.Fatal("维护未发布同体真实终点")
+	}
+	if before.Info() != beforeInfo || p.AfterBlight().Info().SurfaceKey != p.AfterSurface().Info().Key || p.AfterSurface().PathingPending() {
+		t.Fatal("旧信用改变前驱、荒芜绑定或留下寻路尾")
+	}
+	if p.AfterSurface().ScheduleInfo().ResidentCount != 64 || len(p.SchedulePatch().Rebuilt) != 64 {
+		t.Fatal("低信用导致全域维护被分笔或省略")
+	}
+}
+
 func TestR11TerrainScheduleColdScopeOrderAndPNStages(t *testing.T) {
 	t.Run("首次Seed前的未绑定D及导出上界", r11DocUnboundSeedBudget)
 	t.Run("33和65全域维护真实保留及封键成本", r11DocScheduleScale)
