@@ -40,7 +40,7 @@ func TestR6CliffHeightCOWFailureAndCheckpoint(t *testing.T) {
 			if workspace != 0 {
 				quotes++
 			}
-			if !scheduleScratchFits(24<<20, addedUpper, workspace) {
+			if addedUpper > 24<<20 || workspace > (24<<20)-addedUpper {
 				return denied
 			}
 			return nil
