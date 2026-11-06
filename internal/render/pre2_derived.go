@@ -112,7 +112,7 @@ func (r *Renderer) prepareDerivedModels(input ModelFrameInput, f *classicFrame, 
 				f.geos = append(f.geos, g)
 				if g.state.Visible {
 					// 派生主网格与普通GEOS共用先收集后截断；相机只更新诊断计数。
-					appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye)
+					appendNativeRecords(g, &f.q20, &f.q24, &f.stats, r.view.NativeCamera.Eye, false)
 					if visible(g.box, vp) {
 						f.stats.VisibleGeosets++
 					}

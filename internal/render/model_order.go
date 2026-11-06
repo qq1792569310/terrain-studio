@@ -119,7 +119,8 @@ func gameGEOSSortKey(w [16]float32, c, eye [3]float32) (p [3]float32, distance f
 	return
 }
 
-func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRecord24, stats *ModelFrameStats, eye [3]float32) {
+// culled：所属对象已被声明盒剔除，记录只计Collected、不入队，不占上限。
+func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRecord24, stats *ModelFrameStats, eye [3]float32, culled bool) {
 	var indices []int
 	for i, l := range g.layers {
 		if l.visibility != 0 {
@@ -145,7 +146,7 @@ func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRec
 			distance = float32(z*z + x*x + y*y)
 		}
 		stats.Queue24Collected++
-		if len(*q24) < nativeQueueLimit {
+		if !culled && len(*q24) < nativeQueueLimit {
 			*q24 = append(*q24, modelRecord24{words: [6]uint32{0, uint32(g.material.PriorityPlane), math.Float32bits(distance), g.object.geoTokens[g.index], 0, 0}, geo: g})
 		}
 		return
@@ -160,7 +161,7 @@ func appendNativeRecords(g *sampledGeoset, q20 *[]modelRecord20, q24 *[]modelRec
 		}
 		layer := g.layers[index]
 		stats.Queue20Collected++
-		if len(*q20) < nativeQueueLimit {
+		if !culled && len(*q20) < nativeQueueLimit {
 			*q20 = append(*q20, modelRecord20{words: [5]uint32{g.object.geoTokens[g.index], flags, layer.draw.source.SourceLayer, uint32(visibleOrdinal), g.object.descTokens[layer.draw.source.ID]}, sourceGeo: g.sourceGeo, descriptor: layer.draw.descriptor, geo: g, layer: index})
 		}
 		if flags&1 != 0 {

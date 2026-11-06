@@ -22,7 +22,7 @@ func TestR3RendererOrderNativeProducerAndDistance(t *testing.T) {
 			var a []modelRecord20
 			var b []modelRecord24
 			var stats ModelFrameStats
-			appendNativeRecords(g, &a, &b, &stats, [3]float32{1, 2, 3})
+			appendNativeRecords(g, &a, &b, &stats, [3]float32{1, 2, 3}, false)
 			if blends[0] >= 2 {
 				if len(a) != 0 || len(b) != 1 || b[0].words[1] != uint32(0xfffffff9) || b[0].words[2] != math.Float32bits(1134) {
 					t.Fatal("24B源extent/priority/distance错误", mode, blends, b)
@@ -58,10 +58,10 @@ func TestR3RendererOrderNativeProducerAndDistance(t *testing.T) {
 	for i := 0; i < 10003; i++ {
 		a := orderFixture(mdx.ClassicRigidWorld, 0)
 		a.object.geoTokens[0] = uint32(i + 1)
-		appendNativeRecords(a, &q20, &q24, &stats, [3]float32{})
+		appendNativeRecords(a, &q20, &q24, &stats, [3]float32{}, false)
 		b := orderFixture(mdx.ClassicRigidWorld, 2)
 		b.object.geoTokens[0] = uint32(i + 20000)
-		appendNativeRecords(b, &q20, &q24, &stats, [3]float32{})
+		appendNativeRecords(b, &q20, &q24, &stats, [3]float32{}, false)
 	}
 	if len(q20) != 10000 || len(q24) != 10000 || stats.Queue20Collected != 10003 || stats.Queue24Collected != 10003 || q20[9999].words[0] != 10000 || q24[9999].words[3] != 29999 {
 		t.Fatal("Native10000被全局合并/补画/丢Collected")
