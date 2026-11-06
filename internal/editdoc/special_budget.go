@@ -31,11 +31,8 @@ func (d *Document) quoteSpecial(maximum uint32) (SpecialCatalogQuote, error) {
 	if e != nil {
 		return q, e
 	}
-	if q.ResourceUniverseKey != r.catalog.Info().UniverseKey || q.BeforeCatalogKey != r.catalog.Info().Key || q.MaxRuntimeCount < maximum || q.WorkspacePeakUpper > r.limits.MaxTraceBytes || q.MetadataOwnedUpper > r.limits.MaxTraceBytes-q.WorkspacePeakUpper {
+	if q.ResourceUniverseKey != r.catalog.Info().UniverseKey || q.BeforeCatalogKey != r.catalog.Info().Key || q.MaxRuntimeCount < maximum {
 		return q, ErrHistoryBudget
-	}
-	if e = d.preflightDocWorkspace(0, q.WorkspacePeakUpper+q.MetadataOwnedUpper); e != nil {
-		return q, e
 	}
 	return q, nil
 }

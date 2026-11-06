@@ -107,9 +107,6 @@ func (d *Document) planTextureWork(s *brushSession, request BrushStamp, random *
 	p := pointPlan{d: d, values: make(map[int][7]byte)}
 	var touch *cliffAuthor
 	if d.compositeGroundIndex != nil {
-		if e := d.preflightDocWorkspace(0, uint64((size*2-1)*(size*2-1))*256+8192); e != nil {
-			return nil, nil, e
-		}
 		touch = d.newCliffAuthor(nil, -1, nil)
 	}
 	selected := make([]TerrainPointChange, 0, (size*2-1)*(size*2-1))

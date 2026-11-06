@@ -397,8 +397,8 @@ func TestR86nScopePendingDefersFrozenFrame(t *testing.T) {
 		}
 		source := &historyFrameSource{Renderer: controller.renderer, controller: controller}
 		packets, err := source.CaptureSceneFrame(engine.RenderFrame{Width: 64, Height: 64})
-		if err != nil || len(packets) != 0 || controller.history.ownerBusy || controller.history.ownerEpoch != 1 || controlClock.lastSerial != 3 {
-			t.Fatal("安装前空包绕过ownerWindow或制造新sample", err)
+		if err != nil || len(packets) != 0 || controlClock.lastSerial != 3 {
+			t.Fatal("安装前未返回空包或制造新sample", err)
 		}
 		bad := request
 		bad.DocID = "other"

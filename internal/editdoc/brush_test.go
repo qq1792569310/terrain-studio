@@ -135,26 +135,22 @@ func TestKKWEPlateauAnchorAndFailureRetry(t *testing.T) {
 }
 
 func TestKKWEStrokeAtomicBudgetAndHistory(t *testing.T) {
-	t.Run("budget", func(t *testing.T) {
+	t.Run("多点同笔不裁剪", func(t *testing.T) {
 		d := brushFixture(t, 17, 17, 85)
-		d.historyLimit = historyEntryBaseCost + 32
-		beginOK(t, d, "budget", BrushRaise, 1)
-		stampOK(t, d, "budget", 1, 4, 4)
 		before, _ := d.InitialScene()
-		meta := command(d, "budget-fail")
-		if _, err := d.StampBrush(meta, BrushStamp{"budget", 2, pointWorld(d, 12, 12), false}); !errors.Is(err, ErrHistoryBudget) {
-			t.Fatalf("预算失败=%v", err)
+		beginOK(t, d, "unlimited", BrushRaise, 1)
+		stampOK(t, d, "unlimited", 1, 4, 4)
+		stampOK(t, d, "unlimited", 2, 12, 12)
+		endOK(t, d, "unlimited", 2, false)
+		if len(d.history) != 1 || len(d.history[0].points) != 2 {
+			t.Fatal("一笔没有保留全部改点")
+		}
+		if _, err := d.Undo(command(d, "undo")); err != nil {
+			t.Fatal(err)
 		}
 		after, _ := d.InitialScene()
-		if !bytes.Equal(before.Terrain.Points, after.Terrain.Points) || d.State().StrokeSequence != 1 || len(d.memos) == 0 {
-			t.Fatal("失败污染作者或序号")
-		}
-		if _, exists := d.memos[meta.CommandID]; exists {
-			t.Fatal("失败消费命令ID")
-		}
-		endOK(t, d, "budget", 1, false)
-		if _, err := d.Undo(command(d, "undo")); err != nil || d.State().Dirty {
-			t.Fatal("预算失败后前缀不能撤销")
+		if !bytes.Equal(before.Terrain.Points, after.Terrain.Points) {
+			t.Fatal("整笔撤销未回原")
 		}
 	})
 	t.Run("net-zero-and-branch", func(t *testing.T) {

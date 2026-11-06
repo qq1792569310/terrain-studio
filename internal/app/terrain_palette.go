@@ -36,23 +36,17 @@ func cloneTerrainPaletteCommand(cmd *Command) error {
 	return nil
 }
 
-// applyTerrainPalette在worker内执行：崖表操作先在真实universe内预编目录过渡（新增走前缀追加，
-// 替换/删除走整表改写），工作区信用由调用方在提交后释放；Doc锁内不解析资源。
-// 历史准入须在取得工作区信用之后才冻结（与brush.begin前缀同序）：先冻结再取信用时，
-// admit核对的work信用向量与冻结值恒不符，崖表命令每次都报“历史预算准入忙”。
-func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit, seal func() error) (editdoc.ChangeSet, error) {
+// 崖表操作在真实universe内预编目录过渡；Doc锁内不解析资源。
+func (c *Controller) applyTerrainPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit editdoc.TerrainPaletteEdit) (editdoc.ChangeSet, error) {
 	if edit.Cliff != nil {
-		if err := c.prepareCliffPalette(doc, prepared, meta, &edit, credit); err != nil {
+		if err := c.prepareCliffPalette(doc, prepared, meta, &edit); err != nil {
 			return editdoc.ChangeSet{}, err
 		}
-	}
-	if err := seal(); err != nil {
-		return editdoc.ChangeSet{}, err
 	}
 	return doc.ApplyTerrainPalette(meta, edit)
 }
 
-func (c *Controller) prepareCliffPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit *editdoc.TerrainPaletteEdit, credit **terrainWorkspaceCredit) error {
+func (c *Controller) prepareCliffPalette(doc *editdoc.Document, prepared *sceneimport.Prepared, meta editdoc.Meta, edit *editdoc.TerrainPaletteEdit) error {
 	snapshot, err := doc.ReadTerrainCliffPalette(meta.ExpectedRevision)
 	if errors.Is(err, editdoc.ErrRevisionConflict) {
 		// 版本不符时交Doc按命令指纹重放或报冲突。
@@ -80,20 +74,6 @@ func (c *Controller) prepareCliffPalette(doc *editdoc.Document, prepared *scenei
 		view.Cliffs = &cliffs
 	}
 	c.mu.RUnlock()
-	var quote sceneimport.CliffPrefixQuote
-	if edit.Cliff.Op == "add" {
-		quote, err = view.QuoteCliffPrefix(runtime.Catalog, snapshot.CliffIDs, *edit.Cliff.CliffID)
-	} else {
-		quote, err = view.QuoteCliffRewrite(runtime.Catalog, after)
-	}
-	if err != nil {
-		return err
-	}
-	if quote.AdditionalPeakBytes != 0 {
-		if *credit, err = c.acquireTerrainWorkspace(quote.AdditionalPeakBytes); err != nil {
-			return err
-		}
-	}
 	if edit.Cliff.Op == "add" {
 		edit.CliffTransition, err = view.CliffPrefix(runtime.Catalog, snapshot.CliffIDs, *edit.Cliff.CliffID)
 	} else {

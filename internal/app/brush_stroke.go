@@ -36,70 +36,34 @@ func cloneBrushStrokeCommand(cmd *Command) error {
 	return nil
 }
 
-// brushStrokeStep按原worker同一历史准入/重试执行一个内部begin/stamp/end；
-// committed表示文档调用已成功，之后只剩归账错误。
+// brushStrokeStep沿同一进程FIFO执行内部begin/stamp/end，失败由整笔事务回滚。
 func (c *Controller) brushStrokeStep(item work, sub Command, doc *editdoc.Document, prepared *sceneimport.Prepared) (editdoc.BrushReceipt, bool, error) {
 	meta := editdoc.Meta{CommandID: sub.ID, ExpectedRevision: sub.ExpectedRevision}
 	var receipt editdoc.BrushReceipt
-	var err error
-	admissionStart := time.Now()
-	for attempt := 0; ; attempt++ {
-		item.command = sub
-		if err = cloneBrushCommand(&item.command); err != nil {
-			return receipt, false, err
-		}
-		var prefixCredit *terrainWorkspaceCredit
-		scope, prepareErr := c.beginHistoryAttempt(item, doc, prepared)
-		if prepareErr != nil {
-			err = prepareErr
-		} else {
-			err = c.runtime.run(item.ctx, func() error {
-				switch sub.Action {
-				case "brush.begin":
-					if e := c.prepareStrokeBegin(doc, prepared, item.command.BrushBegin, sub.ExpectedRevision, &prefixCredit); e != nil {
-						return e
-					}
-					if e := c.sealHistoryAttempt(scope); e != nil {
-						return e
-					}
-					v, e := doc.BeginBrush(meta, *item.command.BrushBegin)
-					receipt = v
-					return e
-				case "brush.stamp":
-					if e := c.sealHistoryAttempt(scope); e != nil {
-						return e
-					}
-					v, e := doc.StampBrush(meta, *item.command.BrushStamp)
-					receipt = v
-					return e
-				default:
-					if e := c.sealHistoryAttempt(scope); e != nil {
-						return e
-					}
-					v, e := doc.EndBrush(meta, *item.command.BrushEnd)
-					receipt = v
-					return e
-				}
-			})
-		}
-		cleanupErr := c.finishHistoryAttempt(scope, doc)
-		prefixCredit.release()
-		if err == nil {
-			return receipt, true, cleanupErr
-		}
-		err = historyAttemptError(err, cleanupErr)
-		if cleanupErr == nil && errors.Is(err, editdoc.ErrHistoryAdmissionBusy) && time.Since(admissionStart) < historyAdmissionWait {
-			if err = waitHistoryRetry(item.ctx, attempt); err != nil {
-				return receipt, false, err
-			}
-			continue
-		}
+	item.command = sub
+	if err := cloneBrushCommand(&item.command); err != nil {
 		return receipt, false, err
 	}
+	err := c.runtime.run(item.ctx, func() error {
+		var err error
+		switch sub.Action {
+		case "brush.begin":
+			if err = c.prepareStrokeBegin(doc, prepared, item.command.BrushBegin, sub.ExpectedRevision); err != nil {
+				return err
+			}
+			receipt, err = doc.BeginBrush(meta, *item.command.BrushBegin)
+		case "brush.stamp":
+			receipt, err = doc.StampBrush(meta, *item.command.BrushStamp)
+		default:
+			receipt, err = doc.EndBrush(meta, *item.command.BrushEnd)
+		}
+		return err
+	})
+	return receipt, err == nil, err
 }
 
 // 同原brush.begin：借短锁下的不可变资源视图做水/坡道前缀准备。
-func (c *Controller) prepareStrokeBegin(doc *editdoc.Document, prepared *sceneimport.Prepared, begin *editdoc.BrushBegin, revision uint64, credit **terrainWorkspaceCredit) error {
+func (c *Controller) prepareStrokeBegin(doc *editdoc.Document, prepared *sceneimport.Prepared, begin *editdoc.BrushBegin, revision uint64) error {
 	c.mu.RLock()
 	view := *prepared
 	if prepared.Cliffs != nil {
@@ -111,16 +75,7 @@ func (c *Controller) prepareStrokeBegin(doc *editdoc.Document, prepared *sceneim
 		}
 	}
 	c.mu.RUnlock()
-	quote, err := quoteWaterBeginWorkspace(doc, &view, begin, revision)
-	if err != nil {
-		return err
-	}
-	if quote != 0 {
-		if *credit, err = c.acquireTerrainWorkspace(quote); err != nil {
-			return err
-		}
-	}
-	if err = prepareWaterBegin(doc, &view, begin, revision); err != nil {
+	if err := prepareWaterBegin(doc, &view, begin, revision); err != nil {
 		return err
 	}
 	return prepareRampBegin(doc, &view, begin, revision)
@@ -177,7 +132,7 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 		abort(err)
 		return
 	}
-	// 预分配保证各delta地址稳定：待交项登记后即计入地形实例预算，后续stamp准入照此基线。
+	// 预分配保证各delta地址稳定，直到按序交给渲染尾。
 	deltas := make([]editdoc.ChangeSet, 0, len(stroke.Points))
 	var pending []int
 	for n, point := range stroke.Points {
@@ -208,15 +163,7 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 		return
 	}
 	merged := mergeStrokeDeltas(receipt.Change, deltas)
-	var jobCredit *terrainWorkspaceCredit
 	copyDelta := deltaSize(merged) <= 256
-	if copyDelta && deltaSize(merged) != 0 && prepared.RampReady() {
-		copyBytes, quoteErr := terrainDeltaOwned(&merged)
-		if quoteErr == nil {
-			jobCredit, quoteErr = c.acquireTerrainWorkspace(copyBytes)
-		}
-		copyDelta = quoteErr == nil
-	}
 	c.updateJob(item.job, func(j *Job) {
 		if postCommitErr != nil {
 			j.Error = postCommitErr.Error()
@@ -236,7 +183,6 @@ func (c *Controller) runBrushStroke(item work, doc *editdoc.Document, prepared *
 			j.Status, j.CompletedUTC = "completed", time.Now().UTC()
 		}
 	})
-	jobCredit.release()
 	if len(pending) == 0 {
 		c.releaseRenderReservation()
 		return

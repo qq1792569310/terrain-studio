@@ -141,7 +141,6 @@ type staticHistory struct {
 }
 
 type staticTablePlan[T staticRecord] struct {
-	hb                       *historyBudgetAttempt
 	seen                     map[Handle]bool
 	table                    *staticTable[T]
 	changes                  []staticChange[T]
@@ -388,7 +387,7 @@ func (t *staticTable[T]) ownedFor(capacity, freeCapacity, length int, values uin
 	return uint64(unsafe.Sizeof(*t)) + uint64(capacity)*uint64(unsafe.Sizeof(staticSlot[T]{})) + uint64(freeCapacity)*4 + uint64(cap(t.raw)) + uint64(len(t.original)+max(len(t.saved), length))*uint64(2*(unsafe.Sizeof(Handle{})+unsafe.Sizeof(*new(T))+16)) + values + t.originalStrings + max(t.savedStrings, values)
 }
 
-func newStaticPlan[T staticRecord](table *staticTable[T], additions, operations int, hb *historyBudgetAttempt) (*staticTablePlan[T], error) {
+func newStaticPlan[T staticRecord](table *staticTable[T], additions, operations int) (*staticTablePlan[T], error) {
 	if table.authorErr != nil {
 		return nil, table.authorErr
 	}
@@ -400,18 +399,7 @@ func newStaticPlan[T staticRecord](table *staticTable[T], additions, operations 
 	if err != nil {
 		return nil, err
 	}
-	bytes, err := historyMul(uint64(operations), uint64(unsafe.Sizeof(staticChange[T]{}))+64)
-	if err != nil {
-		return nil, err
-	}
-	bytes += uint64(unsafe.Sizeof(staticTablePlan[T]{}))
-	if capacity != cap(table.slots) {
-		bytes += uint64(capacity) * uint64(unsafe.Sizeof(staticSlot[T]{})+4)
-	}
-	if err = hb.hold(bytes); err != nil {
-		return nil, err
-	}
-	p := &staticTablePlan[T]{table: table, hb: hb, seen: make(map[Handle]bool, operations), length: int(length), capacity: capacity, nextSlot: len(table.slots), nextOrder: table.nextOrder, nextCreation: table.nextCreation, valueStrings: table.valueStrings, changes: make([]staticChange[T], 0, operations)}
+	p := &staticTablePlan[T]{table: table, seen: make(map[Handle]bool, operations), length: int(length), capacity: capacity, nextSlot: len(table.slots), nextOrder: table.nextOrder, nextCreation: table.nextCreation, valueStrings: table.valueStrings, changes: make([]staticChange[T], 0, operations)}
 	if capacity != cap(table.slots) {
 		p.grown = make([]staticSlot[T], int(length), capacity)
 		copy(p.grown, table.slots)
@@ -422,11 +410,7 @@ func newStaticPlan[T staticRecord](table *staticTable[T], additions, operations 
 }
 
 func (p *staticTablePlan[T]) add(value T) error {
-	var err error
-	value, err = ownStaticStrings(value, p.hb)
-	if err != nil {
-		return err
-	}
+	value = ownStaticStrings(value)
 	var handle Handle
 	if p.reused < len(p.table.free) {
 		i := p.table.free[len(p.table.free)-1-p.reused]
@@ -465,30 +449,23 @@ func (p *staticTablePlan[T]) change(handle Handle, after *T) error {
 		if staticEqual(c.Before, c.After) {
 			return nil
 		}
-		var err error
-		c.After, err = ownStaticStrings(c.After, p.hb)
-		if err != nil {
-			return err
-		}
+		c.After = ownStaticStrings(c.After)
 		p.valueStrings = p.valueStrings - staticStrings(s.value) + staticStrings(*after)
 	}
 	p.changes = append(p.changes, c)
 	return nil
 }
 
-func ownStaticStrings[T staticRecord](value T, hb *historyBudgetAttempt) (T, error) {
-	if err := hb.hold(staticStrings(value)); err != nil {
-		return value, err
-	}
+func ownStaticStrings[T staticRecord](value T) T {
 	switch v := any(value).(type) {
 	case w3r.Region:
 		v.Name, v.AmbientSound = strings.Clone(v.Name), strings.Clone(v.AmbientSound)
-		return any(v).(T), nil
+		return any(v).(T)
 	case w3c.Camera:
 		v.Name = strings.Clone(v.Name)
-		return any(v).(T), nil
+		return any(v).(T)
 	}
-	return value, nil
+	return value
 }
 
 func (p *staticTablePlan[T]) install() {
@@ -537,7 +514,7 @@ func (d *Document) ApplyCameras(meta Meta, edit MapCameraEdit) (ChangeSet, error
 	return d.Apply(meta, Edit{Cameras: &edit})
 }
 
-func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan, error) {
+func (d *Document) planStatic(edit Edit) (*staticPlan, error) {
 	if edit.Regions == nil && edit.Cameras == nil && edit.Units == nil {
 		return nil, nil
 	}
@@ -550,12 +527,9 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 	if exclusive != 1 || len(edit.Add)+len(edit.Remove)+len(edit.Update)+len(edit.Height) != 0 {
 		return nil, fmt.Errorf("%w：静态作者正文必须独占事务", ErrInvalidEdit)
 	}
-	if err := hb.hold(uint64(unsafe.Sizeof(staticPlan{}) + unsafe.Sizeof(staticHistory{}))); err != nil {
-		return nil, err
-	}
 	p := &staticPlan{history: &staticHistory{}}
 	if e := edit.Regions; e != nil {
-		plan, err := newStaticPlan(&d.regions, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove), hb)
+		plan, err := newStaticPlan(&d.regions, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove))
 		if err != nil {
 			return nil, err
 		}
@@ -618,7 +592,7 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 		}
 	}
 	if e := edit.Cameras; e != nil {
-		plan, err := newStaticPlan(&d.cameras, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove), hb)
+		plan, err := newStaticPlan(&d.cameras, len(e.Add), len(e.Add)+len(e.Update)+len(e.Remove))
 		if err != nil {
 			return nil, err
 		}
@@ -672,7 +646,7 @@ func (d *Document) planStatic(edit Edit, hb *historyBudgetAttempt) (*staticPlan,
 		}
 	}
 	if e := edit.Units; e != nil {
-		plan, err := d.planUnits(e, hb)
+		plan, err := d.planUnits(e)
 		if err != nil {
 			return nil, err
 		}

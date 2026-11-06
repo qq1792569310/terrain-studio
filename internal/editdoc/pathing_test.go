@@ -141,21 +141,6 @@ func TestR2PathingLocalCOWReadsAndFailure(t *testing.T) {
 	if &d.pathing.pages[0][0] == &old0[0] || &d.pathing.pages[len(d.pathing.pages)-1][0] != &oldLast[0] || !reflect.DeepEqual(old0, old0Copy) {
 		t.Fatal("未局部COW或覆盖旧页")
 	}
-	before := d.State()
-	body := d.pathing.serialize()
-	pages := append([][]pathingCell(nil), d.pathing.pages...)
-	d.historyLimit = 1
-	if _, err := d.Apply(command(d, "budget"), Edit{Height: []HeightEdit{{[4]int{4, 4, 4, 4}, 1}}}); !errors.Is(err, ErrHistoryBudget) {
-		t.Fatal("预算未失败", err)
-	}
-	if d.State() != before || !bytes.Equal(body, d.pathing.serialize()) {
-		t.Fatal("失败改变暖状态")
-	}
-	for i := range pages {
-		if &pages[i][0] != &d.pathing.pages[i][0] {
-			t.Fatal("失败发布页")
-		}
-	}
 	if err := d.Close(); err != nil {
 		t.Fatal(err)
 	}
