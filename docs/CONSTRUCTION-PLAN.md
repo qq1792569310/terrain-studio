@@ -6,16 +6,27 @@
 
 | 字段 | 唯一当前记录（2026-11-07） |
 |---|---|
-| 轮次 | 综合性能第二批：节点／Ribbon数值热路径、渲染快照摘要分域、独立静态节点／标量复用及冷寻路点复用。第一批三路已验收，详见XFSJ成本报告。 |
-| 版本 | 0.17.52，FW7bcb102／libs14ec固定；第一批正式产物2854a32／perf-pre2-r0，基线m30／fd68b9d。 |
-| 阶段 | 整体性能优化进行中；第一批实图FPS3.198→4.593，小笔画1.223→0.964s、稳态Private1584→1550MiB，加载保存基本持平，未达到综合优秀目标。 |
-| 基线提交 | 第二批从2854a32产品状态接续；本次维护不替换第一批构建来源。 |
-| 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本报告维护。 |
-| 本批白名单 | A：mdx native_node_ieee.go、ribbon_ring.go及直接测试；B：mdx pre2_snapshot.go及直接测试；C：app node_runtime.go／scalar_runtime.go与mdx node_pose.go的静态资格只读API及直接测试；D：editdoc pathing_terrain.go／pathing_terrain_cold.go与直接测试。根维护文档与tmp工具。 |
-| 下一步 | 第二批四模块已合入，四WT已清；根组合CPU五父通过。构建正式EXE后复用西方世界正常测量／保存冷开，前一批作直接对照，不重复m30全流程。 |
-| 禁做项 | 不恢复1:1、内存额度、原机取证、大矩阵、GUI编辑、游戏脚本／运行时。原图只读，config不读改移删；FW／libs固定，不推送、打标签、改历史或清旧暂停WT。 |
-| 待证假设 | 新剩余热点可组合继续降低帧长与分配；未知收益不预填。冷开复用已实现待实图，保存未独立优化；GPU时间未测。 |
-| 最近验证 | 第一批24父分支定向通过，4749f9b根app四父集成通过；2854a32正常实图编辑历史、恢复、SaveAs三成员审计与新PID冷开通过，两个机位未见明显视觉差异。完整原件见XFSJ报告。 |
+| 轮次 | 综合性能第三批：按实际提交模型冻结PRE2渲染快照；前两批七模块已串合并完成西方世界实图检查。 |
+| 版本 | 0.17.52、FW7bcb102／libs14ec固定；当前正式8cbc81a／perf-combined-r1，前批2854a32，原始对照m30／fd68b9d均保留。 |
+| 阶段 | 整体性能继续优化。前两批FPS3.198→6.139、小笔画1.223→0.700s、冷开13.858→11.977s；稳态Private此次1618MiB，仍需优化，不能称总体完成。 |
+| 基线提交 | 第三批接续8cbc81a产品；文档维护不替换EXE构建来源。 |
+| 允许的未提交改动 | 用户docs/ANALYSIS-D041-BLACK-OVERLAY-20261104.md与untracked nul保留；当前计划／接口／成本记录维护。 |
+| 本批白名单 | B：mdx pre2_snapshot.go及定向测试，新增按模型选择的渲染投影入口；C：app effect_frame.go／scalar_runtime.go／playback.go、render doodad_visibility.go／pre2_derived.go及直接受影响测试，消费既有普通对象声明盒结果。 |
+| 下一步 | 两路独立WT实施，root源审、串行集成和集中实际地图验收；补切换视角返回及暖恢复，确认屏外效果没有重启。 |
+| 禁做项 | 不停屏外模拟，不改节点、PRE2随机／步进／RIBB／附件／事件／灯的更新；不恢复1:1或内存准入，不做大矩阵、GUI编辑、游戏脚本。原图、config、FW/libs、用户文件及旧暂停WT保持；不push/tag或改历史。 |
+| 待证假设 | 前两批后仍给大量不提交的普通模型复制Live并建draw；按相同声明盒结果只投影实际消费者，能减少帧分配与准备工作。未知收益不预填，不假定GPU瓶颈。 |
+| 最近验证 | 8cbc81a正式正常EXE西方世界三类编辑／历史、recover、三成员保存审计、新PID冷开逐点相同均通过；两个机位未见明显差异。CPU保各分支及b469648组合来源，未跑全仓或独立GPU矩阵。 |
+
+## 综合性能第三批实施合同（2026-11-07）
+
+源审依据：`doodadCulled`已按真实scene/View声明盒排除普通对象自身的GEOS／PRE2／RIBB，但app仍冻结几乎全Doc的Live，renderer仍对这些不会提交的PRE2逐项建draw。当前目标只前移PRE2快照投影的选择，不改变任何逻辑模拟、出生、时钟或派生对象可见性。`compare24`只比较priority与distance，实际可画记录的源序保持后，压紧快照token不影响队列比较。
+
+- B新增`PRE2System.SnapshotForRenderModels(input PRE2SnapshotInput, models []PRE2ModelKey)`：明确空选择产生有完整stamp的空快照；按同Doc／同代真实模型目录收集其emitter，按EmitterInstanceID排序，沿原pristine省略，冻结Live只读正文与现render域摘要。重复／不存在／异Doc模型是输入错误，不输出半结果。现`Snapshot`和`SnapshotForRender`行为保持。不要先遍历／复制全池再过滤。
+- C把renderer当前普通DOO声明盒的culled集合传给`publishEffectsForScope`（新参数置于scopeReady后，既有非renderer调用传nil）；普通drawModels只保未剔除对象，所有derived／shore／附件／PREM提交集合保持。仅存在普通剔除集时改用B选择入口；重送按同相机同作者bundle的已选drawModels再次冻结，不重新推进。renderer `appendObjectPRE2`对当前f.culled在要求提交目录前直接跳过；正常可见对象仍验证同源同代，完整stamp与旧flight/lease门保持。nil或无普通剔除时可以保原全render入口，不引入模式开关或复杂缓存。
+- 选择只作用于render快照：所有普通模型仍照常节点／标量准备与PublishParams，globalStep、retired回收、RIBB与独立灯／事件／子实例不裁。相机移回时取得完整持续演化的最新粒子；不能通过暂停、清空或重建屏外系统提速。
+- Render.PRE2快照／Collected计数随实际冻结集合变化，不冒全系统运行规模；完整Runtime计数保持原域。选择变化自然进入同render摘要字流；不改作者数据、保存成员或HTTP字段形状。
+
+两WT `tmp/wt/perf-pre2-selection`（B沿用）与`perf-pre2-scope`（C具体跨app/render接线），不交叉文件；B接口先合入，再供C编译。根已确认该接口及白名单，无需另行审批。根继续复用同一正常实图脚本，追加默认→另一机位→返回的可画粒子和完整Runtime观察；保存冷开仍同进程流程。不为旧统计数保持而建立屏外伪draw，不新增防御或预算体系。
 
 ## 综合性能第二批实施合同（2026-11-07）
 

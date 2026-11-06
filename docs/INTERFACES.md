@@ -6,6 +6,9 @@
 
 第二批合同：Game节点曲线与条带几何／步进可用float64中间值并保原f32存储点，不要求x87逐位一致。普通节点staticBody与Classic静态scalar资格独立，附带效果本身照常更新。PRE2 `Snapshot`继续表示完整逻辑摘要；`SnapshotForRender`改用独立render域摘要实际冻结正文和完整stamp，Effects.SystemDigest跟随该已发布快照，不再承诺空闲池与随机续态全文；不改变公开字段形状或作者保存格式。渲染摘要域为`V3-PRE2-RENDER-1`加单NUL。T表示LE64字节数加原字节：T(域)→完整stamp[T(DocID)+七个LE64]→LE64发射器数；逐项写DefinitionKey原32B、ModelInstanceID／EmitterInstanceID／Generation三个LE64、SourceOrdinal／NodeDomain／VisibilityDomain三个LE32、NodeWorld十二个f32bits、SortCenter三个f32bits、RuntimeFlags与Retired(0/1)两个LE32、LE64 Live数，再按顺序写每粒子的LE32 PoolSlot和既有32B Particle字流。全部f32bits小端，不含闲槽或未发布续态。
 
+第三批允许按renderer同帧普通声明盒结果选择PRE2渲染投影。`SnapshotForRenderModels(input, models)`显式空选择为空快照，选中的同Doc同代模型仍按真实EmitterInstanceID排序，保pristine规则及完整冻结字段；全量两个旧入口不变。投影省略不修改全局或实例运行态。实际可画记录源序保持，普通屏外模型的提交前检查随消费者一同省去，可见对象的来源／完整stamp及GPU资源生命周期仍验证。Render.PRE2统计只描述该次快照，Effects.Runtime仍是完整系统。
+
+
 
 
 轮次、版本、修复进度及验证结果只维护在[唯一当前状态表](CONSTRUCTION-PLAN.md#当前状态)，本文件维护源码接口合同与历史已验边界。[R25](R25-COMPOSITE-BRUSH-PLAN.md)新增`BrushComposite`与`BrushBegin.Composite *CompositeBrush`，字段以[唯一Go合同](../tmp/r25-composite-core-a2-r1/shared-abi.md)及[实际DTO](../internal/editdoc/brush_composite.go)为准；不增BindTerrainRuntime参数、InitialScene公共字段、P时钟或公网证明上传口。REST／MCP沿同一`app.Command`和worker，客户端只提供结构／材质／可选高度，CliffPrefix与MaterialGrant由worker在真实Doc当前表上签发并在attempt出口清除。
