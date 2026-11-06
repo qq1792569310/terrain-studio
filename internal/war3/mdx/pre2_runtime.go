@@ -26,8 +26,9 @@ type pre2Emitter struct {
 	world            ClassicMatrix48
 	sortCenter       [3]float32
 	particles        []PRE2Particle
-	live, free       []uint32
-	poolShared       bool
+	// slots前缀为live，后缀依次保存free栈顶到栈底；live只借同一目录。
+	live, slots []uint32
+	poolShared  bool
 }
 
 // 原型头及其ID目录在完整构造后只读；释放只删除所属系统的map项。
@@ -151,32 +152,36 @@ func (s *PRE2System) WarmClone() (*PRE2System, error) {
 		out.prototypes[id] = p
 	}
 	out.models = make(map[PRE2ModelKey]*pre2Model, len(s.models))
+	modelHeads := make([]pre2Model, len(s.models))
+	i := 0
 	for key, m := range s.models {
-		v := *m
-		out.models[key] = &v
+		modelHeads[i] = *m
+		out.models[key] = &modelHeads[i]
+		i++
 	}
 	out.emitters = make(map[uint64]*pre2Emitter, len(s.emitters))
+	emitterHeads := make([]pre2Emitter, len(s.emitters))
+	i = 0
 	for id, e := range s.emitters {
 		// 双方都标共享，使旧根后续写入和候选首写遵守同一分离门。
 		e.poolShared = true
-		v := *e
-		out.emitters[id] = &v
+		emitterHeads[i] = *e
+		out.emitters[id] = &emitterHeads[i]
+		i++
 	}
 	return &out, nil
 }
 
-// 首次写共享池时复制三数组，保留实际容量和旧槽。
+// 首次写共享池时只复制粒子和槽目录，保留实际容量与live前缀。
 func (e *pre2Emitter) detachPool() {
 	if !e.poolShared {
 		return
 	}
 	particles := make([]PRE2Particle, len(e.particles), cap(e.particles))
 	copy(particles, e.particles)
-	live := make([]uint32, len(e.live), cap(e.live))
-	copy(live, e.live)
-	free := make([]uint32, len(e.free), cap(e.free))
-	copy(free, e.free)
-	e.particles, e.live, e.free = particles, live, free
+	slots := make([]uint32, len(e.slots), cap(e.slots))
+	copy(slots, e.slots)
+	e.particles, e.slots, e.live = particles, slots, slots[:len(e.live)]
 	e.poolShared = false
 }
 
@@ -482,28 +487,28 @@ func (s *PRE2System) ensurePool(e *pre2Emitter) error {
 	pool := make([]PRE2Particle, int(desired), int(capacity))
 	copy(pool, e.particles)
 	e.particles = pool
-	live := make([]uint32, len(e.live), int(capacity))
-	copy(live, e.live)
-	e.live = live
-	free := make([]uint32, len(e.free), int(capacity))
-	copy(free, e.free)
-	e.free = free
-	for i := oldLen; i < int(desired); i++ {
-		e.free = append(e.free, uint32(i))
+	slots := make([]uint32, int(desired), int(capacity))
+	liveCount := len(e.live)
+	copy(slots, e.live)
+	freeStart := liveCount
+	for i := int(desired); i > oldLen; i-- {
+		slots[freeStart] = uint32(i - 1)
+		freeStart++
 	}
+	copy(slots[freeStart:], e.slots[liveCount:])
+	e.slots, e.live = slots, slots[:liveCount]
 	e.poolShared = false
 	return nil
 }
 func (s *PRE2System) spawnCount(e *pre2Emitter, count uint32, seconds float32) (uint32, error) {
 	var spawned uint32
-	if len(e.free) > 0 && count != 0 {
+	if len(e.live) < len(e.slots) && count != 0 {
 		e.detachPool()
 	}
-	for len(e.free) > 0 && count != 0 {
+	for len(e.live) < len(e.slots) && count != 0 {
 		count--
-		slot := e.free[len(e.free)-1]
-		e.free = e.free[:len(e.free)-1]
-		e.live = append(e.live, slot)
+		slot := e.slots[len(e.live)]
+		e.live = e.slots[:len(e.live)+1]
 		p, err := e.spawn(seconds)
 		if err != nil {
 			return spawned, err
@@ -558,9 +563,10 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 			p.Stage++
 		}
 		if age >= e.parameters.life || p.Stage >= 2 {
-			e.free = append(e.free, slot)
-			e.live[i] = e.live[len(e.live)-1]
-			e.live = e.live[:len(e.live)-1]
+			last := len(e.live) - 1
+			e.live[i] = e.live[last]
+			e.slots[last] = slot
+			e.live = e.slots[:last]
 			continue
 		}
 		p.integrate(e.parameters.gravity, dt)
@@ -570,7 +576,7 @@ func (s *PRE2System) stepEmitter(e *pre2Emitter, seconds float32) error {
 		s.removeEmitterSums(e)
 		e.particles = nil
 		e.live = nil
-		e.free = nil
+		e.slots = nil
 		e.poolShared = false
 		s.addEmitterSums(e)
 	}

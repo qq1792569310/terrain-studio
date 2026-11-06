@@ -59,7 +59,15 @@ func TestR92ePRE2NarrowStepBudgetCandidate(t *testing.T) {
 	for id, e := range candidate.emitters {
 		emitterRefs[id] = e
 		value := *e
-		value.particles, value.live, value.free = slices.Clone(e.particles), slices.Clone(e.live), slices.Clone(e.free)
+		if e.particles != nil {
+			value.particles = make([]PRE2Particle, len(e.particles), cap(e.particles))
+			copy(value.particles, e.particles)
+		}
+		if e.slots != nil {
+			value.slots = make([]uint32, len(e.slots), cap(e.slots))
+			copy(value.slots, e.slots)
+		}
+		value.live = value.slots[:len(e.live)]
 		emitterValues[id] = value
 	}
 	checkUnchanged := func(budget PRE2Budget) {

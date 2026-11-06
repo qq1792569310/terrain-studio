@@ -220,11 +220,14 @@ func (s *PRE2System) writeLogicalDigest(h *p2hash, stamp PRE2ClockStamp, ids []u
 		for _, p := range e.particles {
 			h.particle(p)
 		}
-		for _, d := range [][]uint32{e.live, e.free} {
-			h.u64(uint64(len(d)))
-			for _, v := range d {
-				h.u32(v)
-			}
+		h.u64(uint64(len(e.live)))
+		for _, v := range e.live {
+			h.u32(v)
+		}
+		h.u64(uint64(len(e.slots) - len(e.live)))
+		// 私有后缀是栈顶到栈底，完整摘要仍输出原逻辑free的底到顶顺序。
+		for i := len(e.slots) - 1; i >= len(e.live); i-- {
+			h.u32(e.slots[i])
 		}
 	}
 }

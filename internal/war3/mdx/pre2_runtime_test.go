@@ -55,6 +55,15 @@ func r13Construct(t testing.TB, s *PRE2System, d *PRE2Definition, key PRE2ModelK
 	return p
 }
 
+// 只把pre2_runtime.go的反向free后缀还原为旧逻辑栈，供原槽序断言使用。
+func r13PRE2Free(e *pre2Emitter) []uint32 {
+	free := make([]uint32, len(e.slots)-len(e.live))
+	for i := range free {
+		free[i] = e.slots[len(e.slots)-1-i]
+	}
+	return free
+}
+
 func TestR13PRE2ConstructorCloneHeldAndSharedCRT(t *testing.T) {
 	s := r13System(t)
 	d := r13PRE2Definition(t, 1, "", "", nil)
@@ -146,24 +155,26 @@ func TestR13PRE2PoolLIFOAliveSwapStrictStageAndTTL(t *testing.T) {
 	if err := s.ensurePool(e); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.particles) != 18 || cap(e.particles) != 32 || e.free[len(e.free)-1] != 17 {
-		t.Fatal("原1.15池数量/容量/free上升追加不符", len(e.particles), cap(e.particles), e.free)
+	free := r13PRE2Free(e)
+	if len(e.particles) != 18 || cap(e.particles) != 32 || free[len(free)-1] != 17 {
+		t.Fatal("原1.15池数量/容量/free上升追加不符", len(e.particles), cap(e.particles), free)
 	}
-	if _, err := s.spawnCount(e, 1, 0); err != nil || e.live[0] != 17 || len(e.free) != 17 {
+	if _, err := s.spawnCount(e, 1, 0); err != nil || e.live[0] != 17 || len(e.slots)-len(e.live) != 17 {
 		t.Fatal("free未LIFO消费", err)
 	}
 	// 用明确32B原记录隔离积分与死亡目录；不借spawn结果倒造期望。
 	e.flags = 0x800
 	e.particles = []PRE2Particle{{Age: 2}, {Age: 2}, {Position: [3]float32{1, 2, 3}, Velocity: [3]float32{2, -2, 4}, Age: 1}}
-	e.live = []uint32{0, 1, 2}
-	e.free = nil
+	e.slots = []uint32{0, 1, 2}
+	e.live = e.slots[:3]
 	e.parameters.life = 2
 	e.parameters.gravity = 2
 	if err := s.stepEmitter(e, .25); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(e.live, []uint32{2}) || !reflect.DeepEqual(e.free, []uint32{0, 1}) || e.particles[2].Position != ([3]float32{1.5, 1.5, 3.9375}) || e.particles[2].Velocity[2] != 3.5 || e.particles[2].Stage != 1 {
-		t.Fatal("swap-revisit/积分/strict stage不符", e.live, e.free, e.particles[2])
+	free = r13PRE2Free(e)
+	if !reflect.DeepEqual(e.live, []uint32{2}) || !reflect.DeepEqual(free, []uint32{0, 1}) || e.particles[2].Position != ([3]float32{1.5, 1.5, 3.9375}) || e.particles[2].Velocity[2] != 3.5 || e.particles[2].Stage != 1 {
+		t.Fatal("swap-revisit/积分/strict stage不符", e.live, free, e.particles[2])
 	}
 	e.particles[2].Age = 1
 	e.particles[2].Stage = 0

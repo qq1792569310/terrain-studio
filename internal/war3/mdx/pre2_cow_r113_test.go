@@ -9,22 +9,19 @@ import (
 )
 
 type r113PRE2PoolIdentity struct {
-	particles  *PRE2Particle
-	live, free *uint32
-	capacity   [3]int
+	particles *PRE2Particle
+	slots     *uint32
+	capacity  [2]int
 }
 
 // 私有池来自公开构造和发布；以实际cap的backing身份核首写分离，包含len0的目录。
 func r113PRE2Pool(e *pre2Emitter) r113PRE2PoolIdentity {
-	out := r113PRE2PoolIdentity{capacity: [3]int{cap(e.particles), cap(e.live), cap(e.free)}}
+	out := r113PRE2PoolIdentity{capacity: [2]int{cap(e.particles), cap(e.slots)}}
 	if cap(e.particles) != 0 {
 		out.particles = unsafe.SliceData(e.particles)
 	}
-	if cap(e.live) != 0 {
-		out.live = unsafe.SliceData(e.live)
-	}
-	if cap(e.free) != 0 {
-		out.free = unsafe.SliceData(e.free)
+	if cap(e.slots) != 0 {
+		out.slots = unsafe.SliceData(e.slots)
 	}
 	return out
 }
@@ -65,9 +62,9 @@ func r113PRE2Unchanged(t testing.TB, s *PRE2System, before *PRE2RenderSnapshot) 
 func r113PRE2Detached(t testing.TB, e *pre2Emitter, before r113PRE2PoolIdentity) {
 	t.Helper()
 	after := r113PRE2Pool(e)
-	if before.capacity != ([3]int{32, 32, 32}) || after.capacity != before.capacity ||
-		after.particles == before.particles || after.live == before.live || after.free == before.free {
-		t.Fatal("首次真实写入未完整分离三数组或改变了实际cap", before, after)
+	if before.capacity != ([2]int{32, 32}) || after.capacity != before.capacity ||
+		after.particles == before.particles || after.slots == before.slots || unsafe.SliceData(e.live) != after.slots {
+		t.Fatal("首次真实写入未分离两个backing、绑定live前缀或保留实际cap", before, after)
 	}
 }
 
@@ -77,8 +74,9 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		id := source.models[key].emitters[0]
 		e := source.emitters[id]
 		// R13事前冻结：rate8/life2形成18个槽、32容量，四次出生按LIFO取17..14。
-		if len(e.particles) != 18 || len(e.live) != 4 || len(e.free) != 14 || e.live[0] != 17 || e.live[3] != 14 || e.free[len(e.free)-1] != 13 {
-			t.Fatal("公开输入未得到事前池/slot预期", e.live, e.free)
+		free := r13PRE2Free(e)
+		if len(e.particles) != 18 || len(e.live) != 4 || len(free) != 14 || e.live[0] != 17 || e.live[3] != 14 || free[len(free)-1] != 13 {
+			t.Fatal("公开输入未得到事前池/slot预期", e.live, free)
 		}
 		oldPool := r113PRE2Pool(e)
 		before := r113PRE2Snapshot(t, source)
@@ -97,7 +95,7 @@ func TestR113PRE2WarmCloneFirstWriteIsolation(t *testing.T) {
 		}
 		if first.emitters[id] == e || second.emitters[id] == e || first.models[key] == source.models[key] ||
 			r113PRE2Pool(first.emitters[id]) != oldPool || r113PRE2Pool(second.emitters[id]) != oldPool {
-			t.Fatal("克隆未保独立可写头与共享三数组")
+			t.Fatal("克隆未保独立可写头与共享两个backing")
 		}
 		if err = first.Step(.125); err != nil || r113PRE2Pool(first.emitters[id]) != oldPool {
 			t.Fatal("全局40跳过仍复制或改写了粒子池", err)
@@ -202,7 +200,7 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			err = candidate.PublishParams(key, in)
 			{
 				e := candidate.emitters[ids[1]]
-				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([3]int{256, 256, 256}) {
+				if err != nil || len(e.particles) != 230 || r113PRE2Pool(e).capacity != ([2]int{256, 256}) {
 					t.Fatal("完整峰值边界未保rate100的230/256池", err, len(e.particles), r113PRE2Pool(e))
 				}
 				grown := r113PRE2Pool(e)
@@ -279,8 +277,8 @@ func TestR113PRE2WarmCloneGrowthBudgetAndRetirement(t *testing.T) {
 			}
 		}
 		e := candidate.emitters[id]
-		if e.particles != nil || e.live != nil || e.free != nil || candidate.Cost().AllocatedParticles != 0 || candidate.sums.allocated != candidate.Cost().AllocatedParticles {
-			t.Fatal("原aux释放未仅清当前三数组或预算和未归零")
+		if e.particles != nil || e.live != nil || e.slots != nil || candidate.Cost().AllocatedParticles != 0 || candidate.sums.allocated != candidate.Cost().AllocatedParticles {
+			t.Fatal("原aux释放未仅清当前两个backing或预算和未归零")
 		}
 		r113PRE2Unchanged(t, source, before)
 	})

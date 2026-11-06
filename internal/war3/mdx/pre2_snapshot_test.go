@@ -267,8 +267,9 @@ func TestPRE2SnapshotRenderDigestScope(t *testing.T) {
 	e.detachPool()
 	e.random.value++
 	candidate.aux.indices++
-	e.particles[e.free[0]].Age = 123
-	e.free[0], e.free[1] = e.free[1], e.free[0]
+	freeBottom := len(e.slots) - 1
+	e.particles[e.slots[freeBottom]].Age = 123
+	e.slots[freeBottom], e.slots[freeBottom-1] = e.slots[freeBottom-1], e.slots[freeBottom]
 	tx, err := f.process.Begin()
 	if err != nil {
 		t.Fatal(err)
