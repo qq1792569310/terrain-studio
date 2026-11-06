@@ -877,7 +877,7 @@ Open仅选择`kkwe-water-limits-on/off`，省略on明确采用原fallback；Stat
 
 A.SaveAs管理原包、未知成员和实际写集，C提供ProtectedPaths并在后台调用。原地图及客户端归档只读；保存不持State锁做大I/O，State可读Saving，编辑可ErrBusy，活动手势先明确结束。
 
-W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布局拒绝；DOO保版本与未编辑普通行，special未触结构保原尾、触及后按有效canonical尾写出。首次pathing依赖变化后由暖selector3生成完整WPM，不能净Undo后换回旧冷WPM。SHD未编辑保原字节。SaveReceipt逻辑WrittenMembers与独立实际字节审计分层，不能互证。
+W3E在标准支持布局内以完整作者7B和原表序列化，未知尾部布局拒绝；DOO保版本与未编辑普通行，special未触结构保原尾、触及后按有效canonical尾写出。WPM按格增量写（打开时的派生基线与原字节），保存前补完未处理的分笔寻路维护；尺寸／可玩区变化时整份重派生。SHD只在显式shadow.bake后与原包不同时写。序列化后与原包逐字节相同的成员不写、不进WrittenMembers（整图重排照写）。SaveReceipt逻辑WrittenMembers与独立实际字节审计分层，不能互证。
 
 新EXE/PNG/SaveAs验收副本写bin，日志/诊断/scratch写tmp，不覆盖旧产物。关闭先observe.Server.Close再Controller.Close，GPU资源由owner线程依真实flight退休。完整保护约定见[AGENTS](../AGENTS.md)。
 
