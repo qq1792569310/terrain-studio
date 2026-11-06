@@ -1,6 +1,8 @@
 # 停工交接（2026-11-06）
 
-用户要求“停止任务，做好交接文档”。根已停下全部自身测试（KKWE读回驱动、KKWE与jasshelper进程均已退出），通知4个子代理停工，并结束了仍在运行的子代理测试进程；各分支停在§3所列状态，worktree都保留。当前状态的唯一入口仍是[施工表](CONSTRUCTION-PLAN.md#当前状态)，本文记录接手所需的现场、工具与待办。旧[R16停工交接](HANDOFF-2026-10-26-R16.md)只是历史现场。
+同日用户要求继续并复用原子代理，已复工：open-speed2首个检查点（56718d5）与bigmap-fps第三轮（f972228）已合入，进度以[施工表](CONSTRUCTION-PLAN.md#当前状态)为准；本文§3为停工时现场，§4–§7仍是现行接手资料。
+
+停工时：用户要求“停止任务，做好交接文档”。根已停下全部自身测试（KKWE读回驱动、KKWE与jasshelper进程均已退出），通知4个子代理停工，并结束了仍在运行的子代理测试进程；各分支停在§3所列状态，worktree都保留。当前状态的唯一入口仍是[施工表](CONSTRUCTION-PLAN.md#当前状态)，本文记录接手所需的现场、工具与待办。旧[R16停工交接](HANDOFF-2026-10-26-R16.md)只是历史现场。
 
 ## 1. 目标与用户规则
 
@@ -41,7 +43,7 @@
 
 建议合入顺序：open-speed2（只动冷路径）→ bigmap-fps第三轮 → test-green（审完删除）→ admission-wait续（验收完）。全部合入后编一次正式EXE，在同机无其它产品进程时与m25交替测梦之神域／LostTemple／刷刷刷FPS与单笔，并跑梦之神域census复验准入等待（05b08d1尚无正式EXE census）。
 
-## 4. KKWE读回测试（R90 G12，根进行中）
+## 4. KKWE读回测试（R90 G12）
 
 工具在`tmp/kkwe-readback/`：
 - `kkwe.ps1`：用PrintWindow截窗口，窗口被挡也能截；用PostMessage发菜单命令和按钮点击，不抢焦点、不发键盘。
@@ -57,23 +59,17 @@
 - KKWE窗口会出现在用户桌面上，测试期间不要同时测FPS或冷开耗时。
 - `newmode-`前缀的文件是第一轮选“是”（新保存模式）的记录，结果与选“否”相同（同样存成`.w3x`，w3e／wpm／shd不变）。
 
-[r2结果](../tmp/kkwe-readback/readback-r2.json)：
+记录：[r2](../tmp/kkwe-readback/readback-r2.json)是V3存出的样本；[r3](../tmp/kkwe-readback/readback-r3.json)补了现行起点与缩图样本，以及四张原图副本的基线。
 
 | 样本 | 结果 |
 |---|---|
-| LostTemple 7份：cliff后Undo、地面／崖表、整图随机、扩图、缩图、显式影子、Z跟随 | 都在约20s内打开，保存成功。<br>与V3输出逐字节相同：w3e、wpm、shd。<br>doo与Units.doo：条目数和坐标都与V3相同，只多了TFT掉落表字段；例外是整图随机样本的抽样40条里有1个装饰物Z差0.067。<br>KKWE重新生成j、w3i、wct、wtg和小地图；扩缩图样本的`SetCameraBounds`由KKWE按w3i镜头边界重算。<br>缩图样本（m10旧EXE存出，缩图时删了单位）保存时提示“有玩家的开始点未被放置”；现行代码在起点落到可玩区外时拒绝重排（[INTERFACES:65](INTERFACES.md)），要用现行主线样本复核 |
-| DotA开源2.6.3311＋单位编辑 | 66s打开。保存时YDWE先自动新建69个物编对象，随后jasshelper编译失败，没有写出文件 |
-| DotA 6.83d（doo 7/11，doo-roc11写出） | 300s内日志没出现`Open map`，打开超时 |
-| 不死武夫水面笔画 | 保存成功，但KKWE重写了物编、w3e、wpm、wts、doo、units等15个成员，删掉SLK表与签名，新增w3c、w3r、小地图。原图含`units\*.slk`、`table\txt.ini`、`war3map.bin`，像SLK优化图；保存时同样提示开始点未放置 |
-| 刷刷刷区域与镜头 | 保存失败，原因未查（可能也是jasshelper） |
+| LostTemple 9份：cliff后Undo、地面／崖表、整图随机、扩图、两份缩图、显式影子、Z跟随、起点移动 | 都在约20s内打开，保存成功。<br>与V3输出逐字节相同：w3e、wpm、shd。<br>doo与Units.doo：条目数和坐标都与V3相同，只多了TFT掉落表字段；例外是整图随机样本抽样的40条里有1个装饰物Z差0.067。<br>KKWE另存时重新生成j、w3i、wct、wtg和小地图。重新生成的`DefineStartLocation`与`SetCameraBounds`数值与V3所写相同（起点样本：玩家1在(-6400,-2752)；resize2-m19-C：镜头-6912／-7424／7424／6912），只是空格写法不同。<br>m10旧缩图样本缩图时删了单位，保存时提示“有玩家的开始点未被放置”；现行代码在起点出界时拒绝重排 |
+| 不死武夫水面笔画 | 保存成功。KKWE重写15个成员、删掉SLK表与签名，原图副本完全一样，属KKWE还原SLK优化图的固有行为。<br>V3的整湖抬升（100933点）在两份KKWE另存之间仍是100933点，崖表、地面表不变，V3编辑完整保留 |
+| DotA开源2.6.3311 | V3单位编辑副本与原图副本都在YDWE自动新建物编对象后jasshelper编译失败，属图本身 |
+| DotA 6.83d | V3副本与原图副本都300s内打不开，属图本身（保护图） |
+| 刷刷刷 | 原图副本保存成功；V3区域与镜头副本保存失败。**这是V3缺陷**：样本区域的AmbientSound设成了图中w3s没有的“V3静态环境音_保全”，KKWE按它生成`SetSoundPosition(V3静态环境音_保全, …)`，jasshelper报语法错误。区域、镜头本身（`gg_rct_V3QuYu_ZuiZhong`、`gg_cam_V3JingTou_ZuiZhong`）生成正常 |
 
-结论：
-- LostTemple这一类图已经证明：KKWE能读回V3写出的地形、装饰物、单位，另存后V3写的地形字节不变。
-- 其余四张图的失败或大面积重写，很可能来自图本身的触发器、保护或SLK优化，但还没有基线，不能下结论。
-
-下一步：
-1. 对四张原图的副本（`E:\temp\TerrainCopy\testmaps\DotA open全英雄未加密开源v2.6.3311.w3x`、`Maps\Download\DotA_v6.83d.w3x`、`Maps\dz\other\不死武夫地形.基地.w3x`、`Maps\dz\other\一起刷刷刷!_地形2.w3x`）跑同一流程；只把副本加进`SAMPLES`，不开原图。原图同样失败或重写集合相同，就与V3无关，否则逐成员比较。
-2. 用现行主线重新生成起点移动与缩放样本，确认KKWE另存时是否从w3i与sloc重算`DefineStartLocation`和`SetCameraBounds`（关系到§5第1项）。
+结论：KKWE能读回V3写出的地形、装饰物、单位、区域、镜头、起点与地图尺寸，另存后V3的地形编辑完整保留。唯一由V3造成的问题是`region.edit`接受任意AmbientSound。修法是只接受空值或图中w3s已定义的声音名，否则提交前拒绝，brief见`tmp/edit-batch-20261105/BRIEF-REGION-SOUND.md`。
 
 ## 5. 待用户决定
 
@@ -81,7 +77,7 @@
    - `map.resize`／`map.bounds`改写`SetCameraBounds`（[INTERFACES:64](INTERFACES.md)）；
    - 移动起点时改写`DefineStartLocation`（[INTERFACES:326](INTERFACES.md)）。
 
-   这两处属于用户11-06划出范围的“游戏脚本”。KKWE另存时会按w3i重算`SetCameraBounds`（§4）。根的建议是删掉这两处，只改w3i与Units.doo，war3map.j保原字节。实施前要等用户确认，并先用现行主线的起点样本确认`DefineStartLocation`的情况。
+   这两处属于用户11-06划出范围的“游戏脚本”。KKWE另存时会按w3i重新生成`SetCameraBounds`和`DefineStartLocation`，数值与V3所写相同（§4）。根的建议是删掉这两处，只改w3i与Units.doo，war3map.j保原字节。实施前要等用户确认。
 2. **单位／物品、区域、镜头、地图尺寸W3I是否仍在范围。** 这几项在11-06以前已按用户要求做完。用户新说“只负责地形相关”，根暂按“保留现有功能、不再扩展”处理，需要用户确认。
 3. **大图首次地形调度再提速，二选一（open-speed2余项）：**
    - 内存计量改增量：动预算账，风险高；
