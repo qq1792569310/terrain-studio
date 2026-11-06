@@ -2,8 +2,6 @@ package render
 
 import (
 	"bytes"
-	"errors"
-	"math"
 	"reflect"
 	"testing"
 	"unsafe"
@@ -15,7 +13,7 @@ import (
 func TestR107PRE2FrameStorageReuse(t *testing.T) {
 	t.Run("整帧固定段和独立原窗字面", func(t *testing.T) {
 		var s pre2GeometryStorage
-		if err := s.reserve(24, 36, 2, 6, 0, 0); err != nil {
+		if err := s.reserve(24, 36, 2, 6); err != nil {
 			t.Fatal(err)
 		}
 		d, e := r13RawEmitter()
@@ -55,20 +53,16 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 
 	t.Run("缩规模计cap和全增长峰值", func(t *testing.T) {
 		var s pre2GeometryStorage
-		if err := s.reserve(8, 12, 1, 0, 0, 0); err != nil {
+		if err := s.reserve(8, 12, 1, 0); err != nil {
 			t.Fatal(err)
 		}
 		v, i := &s.vertices[0], &s.indices[0]
 		want := uint64(8)*uint64(unsafe.Sizeof(pre2Vertex{})) + 12*4 + uint64(unsafe.Sizeof(int(0)))
-		if err := s.reserve(4, 6, 1, 0, 0, 0); err != nil || s.bytes() != want || &s.vertices[0] != v || &s.indices[0] != i {
+		if err := s.reserve(4, 6, 1, 0); err != nil || s.bytes() != want || &s.vertices[0] != v || &s.indices[0] != i {
 			t.Fatal("缩len冒释放或未复用实际cap", err, s.bytes(), want)
 		}
 		growth := uint64(16)*uint64(unsafe.Sizeof(pre2Vertex{})) + 24*4 + 2*uint64(unsafe.Sizeof(int(0))) + 3*uint64(unsafe.Sizeof(pre2Depth{}))
-		// 沿R86f／R104虚拟held：只付差额恰过，旧cap＋完整新数组同时在场必须拒。
-		if err := s.reserve(16, 24, 2, 3, math.MaxUint64-growth, 0); !errors.Is(err, ErrUnsupported) || &s.vertices[0] != v || &s.indices[0] != i || s.bytes() != want {
-			t.Fatal("完整增长峰值漏记旧cap或拒绝后改了正文", err)
-		}
-		if err := s.reserve(16, 24, 2, 3, 0, 0); err != nil || s.bytes() != growth {
+		if err := s.reserve(16, 24, 2, 3); err != nil || s.bytes() != growth {
 			t.Fatal("正常增长未按真实新cap记账", err, s.bytes(), growth)
 		}
 		s.reset()
@@ -109,20 +103,6 @@ func TestR107PRE2FrameStorageReuse(t *testing.T) {
 			t.Fatal("三次同规模没有A/B/A复用")
 		}
 		current := r.modelFrame
-		liveBytes := uint64(0)
-		for _, d := range current.pre2.draws {
-			liveBytes += uint64(len(d.emitter.Live)) * uint64(unsafe.Sizeof(mdx.PRE2LiveParticle{}))
-		}
-		if current.pre2.stats.OwnedBytes != current.pre2.directory+liveBytes+a.bytes() {
-			t.Fatal("当前OwnedBytes未按实际arena cap记或重复计排序", current.pre2.stats.OwnedBytes)
-		}
-		held := current.pre2.stats.OwnedBytes - current.pre2.directory + b.bytes()
-		for _, p := range r.modelPages {
-			held += p.pre2Bytes
-		}
-		if r.pre2HeldBytes() != held {
-			t.Fatal("current／spare／全部stream份数不在同账", r.pre2HeldBytes(), held)
-		}
 		// R116先完成全部逻辑验证；Times失败时尚未借arena，spare及旧包必须原样保留。
 		b.vertices[:cap(b.vertices)][0].Position[0] = 123456
 		world[12] = 192

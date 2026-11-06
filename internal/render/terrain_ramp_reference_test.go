@@ -291,7 +291,7 @@ func r11Resources(t *testing.T, requests []cliff.ModelRequest) cliff.Resources {
 			if len(raw) < 4 || string(raw[:4]) != "MDLX" {
 				format = mdx.ClassicTextMDL
 			}
-			source, e = mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 16 << 20}})
+			source, e = mdx.CompileTerrainSource(raw, mdx.TerrainSourceOptions{Format: format, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 			if e != nil {
 				t.Fatal(e)
 			}

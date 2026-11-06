@@ -87,7 +87,7 @@ func R13TestRuntimeFor(t testing.TB, doc string, assets []ModelAsset, ids []uint
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 10000, MaxParticles: 100000, MaxRuntimeBytes: 64 << 20, MaxSnapshotBytes: 64 << 20}})
+	s, err := mdx.NewPRE2System(mdx.PRE2SystemOptions{Density: 1, Budget: mdx.PRE2Budget{MaxEmitters: 10000, MaxParticles: 100000}})
 	if err != nil {
 		t.Fatal(err)
 	}

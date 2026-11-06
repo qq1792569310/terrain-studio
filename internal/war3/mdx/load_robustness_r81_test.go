@@ -56,7 +56,7 @@ func TestR81ClassicEmptyNormalsRepairedAndMarked(t *testing.T) {
 	if !d.Info().SourceNormalsRepaired || len(normals) != 9 || normals[2] != 1 || normals[5] != 1 || normals[8] != 1 {
 		t.Fatal("空NRMS未按三角形重建或未标明修复", d.Info().SourceNormalsRepaired, normals)
 	}
-	game, err := CompileGameModelNativeKRTX8(empty, options, RibbonCompileBudget{MaxWorkspaceBytes: 1 << 26, MaxRetainedBytes: 1 << 26, MaxWorkSteps: 1 << 26})
+	game, err := CompileGameModelNativeKRTX8(empty, options, RibbonCompileBudget{MaxWorkSteps: 1 << 26})
 	if err != nil || game.Classic == nil || !game.Classic.Info().SourceNormalsRepaired {
 		t.Fatal("Game聚合路径仍拒或未标明法线修复", err)
 	}

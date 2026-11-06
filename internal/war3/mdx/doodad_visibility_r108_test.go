@@ -205,7 +205,7 @@ func TestR108GameModelRootExtentMetadata(t *testing.T) {
 				if err != nil {
 					t.Fatal("合法元数据夹具未过聚合报价", err)
 				}
-				compiled, err := CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
+				compiled, err := CompileGameModelNativeKRTX8(source, options, RibbonCompileBudget{MaxWorkSteps: quote.WorkStepsUpper})
 				if err != nil {
 					t.Fatal("合法元数据夹具未到共同根断言", err)
 				}
@@ -231,7 +231,7 @@ func TestR108GameModelRootExtentMetadata(t *testing.T) {
 				if err != nil {
 					t.Fatal("合法 Legacy RIBB 未过已有报价", err)
 				}
-				compiled, err := CompileRibbon(source, options, RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
+				compiled, err := CompileRibbon(source, options, RibbonCompileBudget{MaxWorkSteps: quote.WorkStepsUpper})
 				if err != nil || compiled == nil || compiled.Info().EmitterCount != 1 {
 					t.Fatal("合法 Legacy RIBB 未到已有共同根", err)
 				}

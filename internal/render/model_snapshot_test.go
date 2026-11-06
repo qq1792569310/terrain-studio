@@ -117,7 +117,7 @@ func r4Prepare(tb testing.TB, r *Renderer, times r4Times) ModelFrameInput {
 		tb.Fatal(e)
 	}
 	s := r.Status().Models
-	if s.SampledInstances != s.SamplerCalls+s.ReusedSnapshots || s.SnapshotProbeCount != s.SampledInstances || s.SnapshotCacheEntries > modelSnapshotEntryLimit || s.SnapshotCacheBytes > modelSnapshotByteLimit {
+	if s.SampledInstances != s.SamplerCalls+s.ReusedSnapshots || s.SnapshotProbeCount != s.SampledInstances {
 		tb.Fatal("实际采样/复用/预算分母不闭合", s)
 	}
 	return in
@@ -346,13 +346,13 @@ func TestR4RendererSnapshotValidationAndAtomicFailure(t *testing.T) {
 	for id, b := range r.modelSnapshots.entries {
 		cache[id] = b
 	}
-	oldBytes := r.modelSnapshots.bytes
+	oldBytes := uint64(len(r.modelSnapshots.entries))
 	times.frame, times.fail = 250, input.Objects[2].ID
 	in := r4Input(r, times)
 	if e := r.PrepareModelFrame(in); !errors.Is(e, r4ResolverError) {
 		t.Fatal("没捕获后实例真实resolver失败", e)
 	}
-	if r.modelFrame != old || r.modelSnapshots.bytes != oldBytes || r.Status().ReadySampleSerial != old.sample {
+	if r.modelFrame != old || uint64(len(r.modelSnapshots.entries)) != oldBytes || r.Status().ReadySampleSerial != old.sample {
 		t.Fatal("后实例失败部分发布frame或缓存")
 	}
 	for id, b := range cache {
@@ -460,28 +460,13 @@ func TestR4RendererSnapshotHashCurrentHeaderAndTime(t *testing.T) {
 	}
 }
 
-func TestR4RendererSnapshotBudgetOwnershipAndBoundedLifecycle(t *testing.T) {
+func TestR4RendererSnapshotOwnershipAndLifecycle(t *testing.T) {
 	input := r4Scene("static", 3)
 	r, _ := r4Open(t, input)
 	times := r4Times{assets: input.Models}
 	r4Prepare(t, r, times)
 	oldFrame := r.modelFrame
 	oldBodies := r4FrameBodies(r, oldFrame)
-	firstBytes := r.modelSnapshots.entries[input.Objects[0].ID].bytes
-	r.modelSnapshots = newModelSnapshotCache(firstBytes, 1)
-	r4Prepare(t, r, times)
-	if r.Status().Models.SnapshotCacheEntries != 1 || r.Status().Models.SnapshotBudgetBypasses != 2 || r.Status().Models.SampledInstances != 3 {
-		t.Fatal("预算不足截掉正文或失去计账", r.Status().Models)
-	}
-	r4Prepare(t, r, times)
-	if r.Status().Models.ReusedSnapshots != 1 || r.Status().Models.SamplerCalls != 2 || r.Status().Models.SnapshotBudgetBypasses != 2 {
-		t.Fatal("预算旁路与实际Sample分母混淆", r.Status().Models)
-	}
-	r.modelSnapshots = newModelSnapshotCache(firstBytes-1, 10)
-	r4Prepare(t, r, times)
-	if r.Status().Models.SnapshotCacheEntries != 0 || r.Status().Models.SnapshotBudgetBypasses != 3 {
-		t.Fatal("单体过大没有走完整旁路", r.Status().Models)
-	}
 	for _, o := range r.scene.objects {
 		o.sampler.Reset()
 		_, _ = o.sampler.Sample(mdx.ClassicSampleInput{Time: mdx.ClassicTime{Sequence: 99}, InstanceWorld: identity()})
@@ -491,12 +476,11 @@ func TestR4RendererSnapshotBudgetOwnershipAndBoundedLifecycle(t *testing.T) {
 			t.Fatal("旧自有正文借用了失败/Reset的scratch", id)
 		}
 	}
-	r.modelSnapshots = newModelSnapshotCache(modelSnapshotByteLimit, 2)
-	for round := 0; round < 8; round++ {
-		r4Prepare(t, r, times)
-		if len(r.modelSnapshots.entries) > 2 || r.modelSnapshots.bytes > modelSnapshotByteLimit {
-			t.Fatal("当前entry上限失效")
-		}
+	r.modelSnapshots = newModelSnapshotCache()
+	r4Prepare(t, r, times)
+	r4Prepare(t, r, times)
+	if len(r.modelSnapshots.entries) != len(input.Objects) || r.Status().Models.ReusedSnapshots != uint64(len(input.Objects)) {
+		t.Fatal("静态缓存未覆盖全部对象")
 	}
 	if e := r.Close(); e != nil || r.modelSnapshots != nil || r.modelFrame != nil {
 		t.Fatal("Close未清派生memo", e)
@@ -553,7 +537,7 @@ func TestR4RendererSnapshotOldFramesCaptureAndRecovery(t *testing.T) {
 	}
 	input.ModelRecovery, input.FixedShadowState = cp, &shadow
 	next, _ := r4Open(t, input)
-	if next.modelSnapshots.bytes != 0 || len(next.modelSnapshots.entries) != 0 || next.lastSampleSerial != cp.Info().LastSampleSerial {
+	if uint64(len(next.modelSnapshots.entries)) != 0 || len(next.modelSnapshots.entries) != 0 || next.lastSampleSerial != cp.Info().LastSampleSerial {
 		t.Fatal("恢复继承了cache或丢sample边界")
 	}
 	r4Prepare(t, next, times)

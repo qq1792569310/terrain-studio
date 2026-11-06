@@ -68,7 +68,7 @@ func R37TestCompileAsset(t testing.TB, body []byte, key byte, mesh, pre2, ribbon
 		if e != nil {
 			t.Fatal(e)
 		}
-		a.Ribbon, err = mdx.CompileRibbonGame(body, options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: quote.WorkspacePeakUpper, MaxRetainedBytes: quote.RetainedUpper, MaxWorkSteps: quote.WorkStepsUpper})
+		a.Ribbon, err = mdx.CompileRibbonGame(body, options, mdx.RibbonCompileBudget{MaxWorkSteps: quote.WorkStepsUpper})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +107,7 @@ func r37Publish(t testing.TB, rt *R16TestRuntime, r *Renderer, id uint64, world 
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt.checkPeak(t, quote.RuntimePeakUpper, quote.FrozenPeakUpper)
+
 	candidate, err := rt.States[id].BeginUpdate(stamp, quote, r16Budget())
 	if err != nil {
 		t.Fatal(err)

@@ -264,7 +264,7 @@ PivotPoints 1 { {0,0,0}, }`)
 		if err != nil {
 			t.Fatal("完整坏SNDS在RIBB报价被提前拒绝", err)
 		}
-		d, err := CompileRibbon(good, options, RibbonCompileBudget{quote.WorkspacePeakUpper, quote.RetainedUpper, quote.WorkStepsUpper})
+		d, err := CompileRibbon(good, options, RibbonCompileBudget{quote.WorkStepsUpper})
 		if err != nil || d == nil || d.Info().EmitterCount != 1 || !d.Info().Dependencies.RIBB || !d.Info().Dependencies.Sounds {
 			t.Fatal("合法SNDS未保真实Ribbon定义及声音资格", err)
 		}
@@ -272,7 +272,7 @@ PivotPoints 1 { {0,0,0}, }`)
 		if err = candidate.Publish(r16Pose(0), ModelPublishHooks{}); !errors.Is(err, ErrRibbonUnsupported) {
 			t.Fatal("合法声音依赖错误松动原Ribbon发布门", err)
 		}
-		d, err = CompileRibbon(bad, options, RibbonCompileBudget{badQuote.WorkspacePeakUpper, badQuote.RetainedUpper, badQuote.WorkStepsUpper})
+		d, err = CompileRibbon(bad, options, RibbonCompileBudget{badQuote.WorkStepsUpper})
 		if d != nil {
 			t.Fatal("坏SNDS发布Ribbon定义")
 		}

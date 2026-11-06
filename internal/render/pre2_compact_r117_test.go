@@ -43,14 +43,14 @@ func TestR117PRE2CompactVertexStorage(t *testing.T) {
 			t.Fatal("紧凑数值体布局不是事前9word", unsafe.Sizeof(v))
 		}
 		var s pre2GeometryStorage
-		if err := s.reserve(8, 12, 0, 0, 0, 0); err != nil || s.bytes() != 336 {
+		if err := s.reserve(8, 12, 0, 0); err != nil || s.bytes() != 336 {
 			t.Fatal("8顶点12索引不等独立336B", s.bytes(), err)
 		}
 		base := &s.vertices[0]
-		if err := s.reserve(16, 24, 0, 0, math.MaxUint64-672, 0); !errors.Is(err, ErrUnsupported) || s.bytes() != 336 || &s.vertices[0] != base {
+		if err := s.reserve(16, 24, 0, 0); !errors.Is(err, ErrUnsupported) || s.bytes() != 336 || &s.vertices[0] != base {
 			t.Fatal("新672B之外漏掉旧336B或拒绝改旧体", err, s.bytes())
 		}
-		if err := s.reserve(16, 24, 0, 0, 0, 0); err != nil || s.bytes() != 672 {
+		if err := s.reserve(16, 24, 0, 0); err != nil || s.bytes() != 672 {
 			t.Fatal("正常增长没有按36B实际cap记账", err, s.bytes())
 		}
 		s.reset()
@@ -62,7 +62,7 @@ func TestR117PRE2CompactVertexStorage(t *testing.T) {
 	t.Run("原headtail字面与48B摘要及9word位型", func(t *testing.T) {
 		definition, emitter := r13RawEmitter()
 		var s pre2GeometryStorage
-		if err := s.reserve(8, 12, 1, 0, 0, 0); err != nil {
+		if err := s.reserve(8, 12, 1, 0); err != nil {
 			t.Fatal(err)
 		}
 		v, indices, err := pre2QuadGeometryInto(definition, emitter, matrixIdentity48(), s.vertices[:0:8], s.indices[:0:12], s.order, s.depth)

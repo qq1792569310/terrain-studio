@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -197,14 +195,13 @@ func TestR45SceneGameKRTXNativeWireLoading(t *testing.T) {
 				if legacy.Definition != nil || game.Definition != nil || legacy.Ribbon == nil || game.Ribbon == nil || legacy.Ribbon == game.Ribbon || legacy.Key == game.Key || legacy.RuntimeSourceKey != game.RuntimeSourceKey || len(i.modelCache) != 2 || fmt.Sprintf("%x", legacy.Ribbon.Info().Key) != c.ExpectedIdentity.TypedDefinitionKeyHex || fmt.Sprintf("%x", game.Ribbon.Info().Key) != c.ExpectedIdentity.NativeDefinitionKeyHex {
 					t.Fatal("两个解释错借缓存或拆了实际源", id, gameFirst)
 				}
-				cost := i.modelBank().cost
 				for _, g := range []bool{false, true} {
 					again, e := r30Load(t, i, g, name)
 					want := legacy
 					if g {
 						want = game
 					}
-					if e != nil || again.Ribbon != want.Ribbon || again.Key != want.Key || again.SourceKey != want.SourceKey || i.modelBank().cost != cost {
+					if e != nil || again.Ribbon != want.Ribbon || again.Key != want.Key || again.SourceKey != want.SourceKey {
 						t.Fatal("同策略暖缓存重编译或多收费", id, g, e)
 					}
 				}
@@ -236,33 +233,10 @@ func TestR45SceneGameKRTXNativeWireLoading(t *testing.T) {
 		r45SceneQuote(t, bad)
 		files, name := r45SceneFiles(bad)
 		i, _ := r3Importer(files)
-		before := i.modelBank().cost
-		if _, err := i.model(&Profile{Path: name}); err == nil || i.modelBank().cost != before || len(i.modelCache) != 0 || len(i.modelBank().billed) != 0 {
+		if _, err := i.model(&Profile{Path: name}); err == nil || len(i.modelCache) != 0 {
 			t.Fatal("坏RIBB降格或泄漏候选预算", err)
 		}
 		valid := r45SceneSource(t, "mixed_geos_mode3")
-		files, name = r45SceneFiles(valid)
-		i, _ = r3Importer(files)
-		seed, err := i.model(&Profile{Path: name})
-		if err != nil || seed.Ribbon == nil || seed.PRE2 == nil {
-			t.Fatal("合法原生前驱资源未准备", err)
-		}
-		bank := i.modelBank()
-		cost, billed, directories := bank.cost, maps.Clone(bank.billed), maps.Clone(bank.directories)
-		cache, sources, textures := maps.Clone(i.modelCache), maps.Clone(i.sources), maps.Clone(i.textures)
-		files[name] = bytes.Clone(bad.SourceBase64)
-		if _, err = i.model(&Profile{Path: name}); err == nil || bank.cost != cost || !reflect.DeepEqual(bank.billed, billed) || !reflect.DeepEqual(bank.directories, directories) || !reflect.DeepEqual(i.modelCache, cache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.textures, textures) {
-			t.Fatal("同路径坏新正文命中旧缓存或污染已接纳资源", err)
-		}
-		files, name = r45SceneFiles(valid)
-		i, _ = r3Importer(files)
-		i.modelBank().limit = 1
-		before = i.modelBank().cost
-		_, err = i.model(&Profile{Path: name})
-		var budget *ModelPreparationBudgetError
-		if !errors.As(err, &budget) || i.modelBank().cost != before || len(i.modelCache) != 0 || len(i.modelBank().billed) != 0 {
-			t.Fatal("资源预算拒绝未保旧候选", err)
-		}
 		p, doc := r45ScenePrepared(t, valid)
 		state := doc.State()
 		fresh, err := PrepareRecovery(context.Background(), doc, p)

@@ -94,7 +94,7 @@ func r30VersionQuote(t testing.TB, source []byte, format ClassicFormat) RibbonCo
 	return q
 }
 func r30VersionBudget(q RibbonCompileQuote) RibbonCompileBudget {
-	return RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper}
+	return RibbonCompileBudget{q.WorkStepsUpper}
 }
 func r30VersionSample(t testing.TB, d *ClassicDefinition) {
 	t.Helper()
@@ -288,9 +288,7 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 		if e != nil || r.Info().SourceSHA != d.Info().SourceSHA || r.Info().SourceVersion != 9999 || !d.Info().Dependencies.RIBB {
 			t.Fatal(r, e)
 		}
-		if uint64(d.Info().RetainedBytes+r.Info().RetainedBytes) > q.WorkspacePeakUpper {
-			t.Fatal("共同报价不足两typed并存")
-		}
+
 	})
 	t.Run("mdl_declared_and_missing_compatibility", func(t *testing.T) {
 		for _, base := range [][]byte{r30VersionMeshText(), r13PRE2Source(1, "", "", nil), r16Source("", 0)} {
@@ -520,7 +518,7 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 	})
 	t.Run("terrain_and_lighting_boundaries", func(t *testing.T) {
 		source := r3BinaryMesh()
-		to := TerrainSourceOptions{Format: ClassicBinaryMDX, Limits: TerrainSourceLimits{MaxSourceBytes: 1 << 30, MaxRetainedBytes: 1 << 30}}
+		to := TerrainSourceOptions{Format: ClassicBinaryMDX, Limits: TerrainSourceLimits{MaxSourceBytes: 1 << 30}}
 		if _, e := CompileTerrainSource(source, to); e != nil {
 			t.Fatal("Terrain合法母本未达原门", e)
 		}
@@ -575,35 +573,24 @@ func TestR30GameSourceVersionAdmissionAndOrderedLightQuote(t *testing.T) {
 		// 冻结的逐记录报价常数随后续轮次计费调整失效；报价充足与不足拒绝由下方真实三typed编译守护。
 		joint := r30VersionSet(t, r30VersionBinary(t, r30VersionMixedText(true)), 9999)
 		jq := r30VersionQuote(t, joint, o.Format)
-		c, e := CompileClassicGame(joint, o)
+		_, e = CompileClassicGame(joint, o)
 		if e != nil {
 			t.Fatal(e)
 		}
-		p, e := CompilePRE2Game(joint, o)
+		_, e = CompilePRE2Game(joint, o)
 		if e != nil {
 			t.Fatal(e)
 		}
-		r, e := CompileRibbonGame(joint, o, r30VersionBudget(jq))
+		_, e = CompileRibbonGame(joint, o, r30VersionBudget(jq))
 		if e != nil {
 			t.Fatal(e)
 		}
-		if c.Info().RetainedBytes+p.Info().RetainedBytes+r.Info().RetainedBytes > jq.WorkspacePeakUpper {
-			t.Fatal("真实三typed并存超报价")
-		}
+
 		for _, limit := range []uint64{0, jq.WorkStepsUpper - 1} {
 			if _, e := QuoteRibbonCompile(joint, o, limit); !errors.Is(e, ErrRibbonBudget) {
 				t.Fatal("工作预算未先拒", e)
 			}
 		}
-		b := r30VersionBudget(jq)
-		b.MaxWorkspaceBytes--
-		if _, e = CompileRibbonGame(joint, o, b); !errors.Is(e, ErrRibbonBudget) {
-			t.Fatal("不足workspace仍分配定义", e)
-		}
-		b = r30VersionBudget(jq)
-		b.MaxRetainedBytes = 0
-		if _, e = CompileRibbonGame(joint, o, b); !errors.Is(e, ErrRibbonBudget) {
-			t.Fatal("零retained仍接纳", e)
-		}
+
 	})
 }

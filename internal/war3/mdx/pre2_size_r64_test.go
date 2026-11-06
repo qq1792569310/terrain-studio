@@ -280,7 +280,7 @@ func r64SizePair(t testing.TB, modelSpace bool, ieee int) [2]*r63GravityFixture 
 			if e != nil {
 				t.Fatal(e)
 			}
-			rd, e := CompileRibbonGame(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkspacePeakUpper, q.RetainedUpper, q.WorkStepsUpper})
+			rd, e := CompileRibbonGame(raw, ClassicCompileOptions{ClassicBinaryMDX, ClassicKKWEEditorD3D8}, RibbonCompileBudget{q.WorkStepsUpper})
 			if e != nil {
 				t.Fatal(e)
 			}

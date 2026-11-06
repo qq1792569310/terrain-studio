@@ -1,7 +1,6 @@
 package sceneimport
 
 import (
-	"maps"
 	"testing"
 
 	"terrainstudiokaijuv3/internal/render"
@@ -62,13 +61,12 @@ func TestR46SceneNodePoseAliasAndViewIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cost, billed, directories := i.modelBank().cost, maps.Clone(i.modelBank().billed), maps.Clone(i.modelBank().directories)
 			second, err := r30Load(t, i, !gameFirst, "ribbon.mdl")
 			if err != nil {
 				t.Fatal(err)
 			}
 			r37CheckFXViews(t, first, second)
-			r37CheckViewDirectoryCost(t, i, cost, billed, directories)
+
 			game, legacy := first, second
 			if !gameFirst {
 				game, legacy = second, first

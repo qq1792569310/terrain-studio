@@ -184,7 +184,7 @@ func rsource(t *testing.T, positions, normals []Vec3, layerCount int, primitiveT
 	b = append(b, rchunk("TEXS", tex)...)
 	b = append(b, rchunk("MTLS", m)...)
 	b = append(b, rchunk("GEOS", g)...)
-	d, e := mdx.CompileTerrainSource(b, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 32 << 20}})
+	d, e := mdx.CompileTerrainSource(b, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -116,17 +116,15 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 				return m
 			}
 			first := load(gameFirst)
-			cost := i.modelBank().cost
 			second := load(!gameFirst)
 			game, legacy := first, second
 			if !gameFirst {
 				game, legacy = second, first
 			}
 			// f463afc起Game请求返回独立节点策略view：逻辑源另包一层并另登记目录；PRE2／RIBB正文与冷缓存仍共享，不重复计正文。
-			body := legacy.PRE2.Info().RetainedBytes + legacy.Ribbon.Info().RetainedBytes
-			grown := i.modelBank().cost.RetainedBytes - cost.RetainedBytes
-			if first.Key != second.Key || game.SourceKey != r29SceneGameFXSource(legacy.SourceKey) || first.RuntimeSourceKey != second.RuntimeSourceKey || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || len(i.modelCache) != 1 || grown >= body {
-				t.Fatal("纯效果因无关材质域重复构造或重复计正文", gameFirst, grown, body)
+
+			if first.Key != second.Key || game.SourceKey != r29SceneGameFXSource(legacy.SourceKey) || first.RuntimeSourceKey != second.RuntimeSourceKey || first.PRE2 != second.PRE2 || first.Ribbon != second.Ribbon || len(i.modelCache) != 1 {
+				t.Fatal("纯效果因无关材质域重复构造或重复计正文", gameFirst)
 			}
 		}
 	})
@@ -169,8 +167,7 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 			t.Fatal("合法前驱无法准备：", err)
 		}
 		i.registerModel(seed)
-		bank := i.modelBank()
-		cost, billed, directories := bank.cost, maps.Clone(bank.billed), maps.Clone(bank.directories)
+
 		models, order, cache := maps.Clone(i.models), slices.Clone(i.modelOrder), maps.Clone(i.modelCache)
 		textures, textureCache := maps.Clone(i.textures), maps.Clone(i.textureCache)
 		sources, consumers := maps.Clone(i.sources), maps.Clone(i.modelConsumer)
@@ -181,7 +178,7 @@ func TestR29SceneImportGameDefaultUVResourceDomainsAndRecovery(t *testing.T) {
 		if _, err = i.model(&bad); err == nil || bad != before || client.reads != reads || !reflect.DeepEqual(tracked.reads, []string{`models\bad0.mdx`}) {
 			t.Fatal("真正消费的坏UV引用未拒绝或回退了其它候选：", err, tracked.reads)
 		}
-		if bank.cost != cost || !reflect.DeepEqual(bank.billed, billed) || !reflect.DeepEqual(bank.directories, directories) || !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, order) || !reflect.DeepEqual(i.modelCache, cache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
+		if !reflect.DeepEqual(i.models, models) || !reflect.DeepEqual(i.modelOrder, order) || !reflect.DeepEqual(i.modelCache, cache) || !reflect.DeepEqual(i.textures, textures) || !reflect.DeepEqual(i.textureCache, textureCache) || !reflect.DeepEqual(i.sources, sources) || !reflect.DeepEqual(i.modelConsumer, consumers) {
 			t.Fatal("坏引用污染原来源、模型、纹理或资源信用")
 		}
 		if _, err = i.model(&Profile{Path: `models\tree.mdx`}); err != nil {

@@ -42,7 +42,7 @@ func TestRebuildMemoJPEGMatchesValidation(t *testing.T) {
 	}
 }
 
-// 同正文地表第二次准备只replay预算不解码：Key、原像素身份、描述符、预算消耗与清单均与完整解码相同。
+// 同正文地表第二次准备复用完整解码结果，Key、原像素身份、描述符与清单保持相同。
 func TestRebuildMemoGroundReplayMatchesDecode(t *testing.T) {
 	raw := fixtureR86pModelJPEG(t)
 	memo := (*rebuildMemo)(nil).clone()

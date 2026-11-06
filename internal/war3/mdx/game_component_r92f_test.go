@@ -65,7 +65,7 @@ func TestR92fPureVisualEventProvider(t *testing.T) {
 				t.Fatal("纯可视EVTS丢根或伪造其它消费者")
 			}
 			info := d.Events.Info()
-			if info.CompilerABI != EventCompilerABI || info.EventCount != 4 || info.VisualCount != 4 || info.SoundCount != 0 || info.UnsupportedCount != 0 || info.GlobalCount != 1 || info.KeyCount != 7 || info.DefaultSequence != 1 || info.RetainedBytes == 0 || info.RetainedBytes > q.RetainedUpper {
+			if info.CompilerABI != EventCompilerABI || info.EventCount != 4 || info.VisualCount != 4 || info.SoundCount != 0 || info.UnsupportedCount != 0 || info.GlobalCount != 1 || info.KeyCount != 7 || info.DefaultSequence != 1 || info.RetainedBytes == 0 {
 				t.Fatal("纯可视EVTS元数据或报价不符", info, q)
 			}
 			sequences := d.Events.Sequences()
@@ -128,7 +128,7 @@ func TestR92fPureVisualEventProvider(t *testing.T) {
 			if err != nil {
 				t.Fatal("合法非可视负控预扫未到目标断言", err)
 			}
-			_, err = CompileGameModelNativeKRTX8([]byte(source), options, RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+			_, err = CompileGameModelNativeKRTX8([]byte(source), options, RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 			if !errors.Is(err, ErrNoGeometry) {
 				t.Fatal("无可视贡献源不应获得Game消费者资格", err)
 			}
@@ -150,7 +150,7 @@ func TestR92fPureLocalLightProvider(t *testing.T) {
 			if format.kind == ClassicBinaryMDX {
 				source = r30VersionBinary(t, source)
 			}
-			d, q := r77CompileAttachments(t, source, format.kind)
+			d, _ := r77CompileAttachments(t, source, format.kind)
 			if d.Classic != nil || d.PRE2 != nil || d.Ribbon != nil || d.Attachments != nil || d.PREM != nil || d.Events != nil || d.Lights == nil || d.NodePose == nil || d.Lights.NodePoseDefinition() != d.NodePose {
 				t.Fatal("纯LIGHT丢根或伪造其它消费者")
 			}
@@ -168,8 +168,8 @@ func TestR92fPureLocalLightProvider(t *testing.T) {
 				t.Fatal("局部灯序列getter污染定义")
 			}
 			fullRetained := uint64(sourceAssetRetainedBytes(reflect.ValueOf(d.Lights), make(map[sourceAssetVisit]bool)))
-			if info.RetainedBytes != fullRetained || info.RetainedBytes > q.RetainedUpper || info.RetainedBytes <= d.NodePose.Info().RetainedBytes {
-				t.Fatal("纯LIGHT未计完整真实共同根或超报价", info.RetainedBytes, fullRetained, q.RetainedUpper)
+			if info.RetainedBytes != fullRetained || info.RetainedBytes <= d.NodePose.Info().RetainedBytes {
+				t.Fatal("模型来源、数值或目录不符")
 			}
 			pose := r92fProviderPose(t, d.NodePose, ClassicTime{Sequence: 1, FrameMS: 700, GlobalElapsedMS: 250})
 			samples, err := d.Lights.Sample(pose)
@@ -201,14 +201,14 @@ func TestR92fPureLocalLightProvider(t *testing.T) {
 	})
 	t.Run("event_owns_shared_root", func(t *testing.T) {
 		source := []byte(r92fProviderHeader + r92fLightProviderNodes + `EventObject "SPLTR92A" { ObjectId 2, Parent 0, EventTrack 1 { 450, } } PivotPoints 3 { {0,0,0}, {10,0,90}, {0,0,0}, }`)
-		d, q := r77CompileAttachments(t, source, ClassicTextMDL)
+		d, _ := r77CompileAttachments(t, source, ClassicTextMDL)
 		if d.Lights == nil || d.Events == nil || d.Lights.NodePoseDefinition() != d.NodePose || d.Events.NodePoseDefinition() != d.NodePose {
 			t.Fatal("LIGHT与EVTS并存未借唯一共同根")
 		}
 		seen := make(map[sourceAssetVisit]bool)
 		eventRetained := uint64(sourceAssetRetainedBytes(reflect.ValueOf(d.Events), seen))
 		lightRetained := uint64(sourceAssetRetainedBytes(reflect.ValueOf(d.Lights), seen))
-		if d.Events.Info().RetainedBytes != eventRetained || d.Lights.Info().RetainedBytes != lightRetained || eventRetained+lightRetained > q.RetainedUpper {
+		if d.Events.Info().RetainedBytes != eventRetained || d.Lights.Info().RetainedBytes != lightRetained {
 			t.Fatal("EVTS未承担共同根或LIGHT重复补根", d.Events.Info().RetainedBytes, eventRetained, d.Lights.Info().RetainedBytes, lightRetained)
 		}
 	})

@@ -128,7 +128,7 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 		r5Prepare(t, joint, input, input.Water.Phase)
 		previous, previousStatus := joint.modelFrame, joint.Status()
 		previousPhase := append([]WaterPhaseState(nil), joint.scene.water.lastPhase...)
-		previousBytes := joint.modelSnapshots.bytes
+		previousBytes := uint64(len(joint.modelSnapshots.entries))
 		cache := make(map[ObjectID]*modelSnapshot, len(joint.modelSnapshots.entries))
 		for id, body := range joint.modelSnapshots.entries {
 			cache[id] = body
@@ -142,7 +142,7 @@ func TestR5WaterActivePredicatesAndCameraMapping(t *testing.T) {
 			t.Fatal("零投影未在SetView原子拒绝", err)
 		}
 		status := joint.Status()
-		if joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || status.ReadySimulationRevision != previousStatus.ReadySimulationRevision || status.ReadySampleSerial != previousStatus.ReadySampleSerial || status.Models != previousStatus.Models || status.Water != previousStatus.Water || joint.modelSnapshots.bytes != previousBytes || len(joint.modelSnapshots.entries) != len(cache) {
+		if joint.modelFrame != previous || !reflect.DeepEqual(previousPhase, joint.scene.water.lastPhase) || status.ReadySimulationRevision != previousStatus.ReadySimulationRevision || status.ReadySampleSerial != previousStatus.ReadySampleSerial || status.Models != previousStatus.Models || status.Water != previousStatus.Water || uint64(len(joint.modelSnapshots.entries)) != previousBytes || len(joint.modelSnapshots.entries) != len(cache) {
 			t.Fatal("坏scope部分发布联合frame、phase、ready或实际cache", status)
 		}
 		for id, body := range cache {

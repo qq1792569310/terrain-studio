@@ -117,16 +117,11 @@ func TestR112PRE2StreamUploadAndFreeze(t *testing.T) {
 		if page.pre2Active != 2 || len(page.pre2Geometry[d.hash].more) != 1 || resources.geometryCalls != calls || !r112DrawMatches(page, d) {
 			t.Fatal("硬件range分块漏triangle／位型或仍登记Geometry", page.pre2Active)
 		}
-		var total uint64
 		for _, s := range page.pre2Streams {
 			desc := resources.buffers[s.ref]
 			if !desc.HostVisible || !desc.PerFlight || desc.Usage != rendering.SceneBufferStorage || desc.Bytes > 192 || uint64(len(s.source)) != desc.Bytes {
 				t.Fatal("stream未走合法PF映射快路", desc)
 			}
-			total += uint64(cap(s.source)) + (1+rendering.SceneMaxFramesInFlight)*desc.Bytes
-		}
-		if page.pre2Bytes != total || r.pre2HeldBytes() != total {
-			t.Fatal("Source/mirror/全部flight份数漏计", page.pre2Bytes, total)
 		}
 		revision := page.pre2Revision
 		old := append([]byte(nil), page.pre2Streams[0].source...)

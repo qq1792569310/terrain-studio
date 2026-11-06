@@ -46,7 +46,7 @@ func TestR80LocalLightRuntimeSampling(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defs, err := mdx.CompileGameModelNativeKRTX8(source, o, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+			defs, err := mdx.CompileGameModelNativeKRTX8(source, o, mdx.RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 			if err != nil || defs.Lights == nil {
 				t.Fatal("合法LITE源未到运行断言", err)
 			}

@@ -376,20 +376,13 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		if encoded == nil || len(asset.Levels) != 3 || asset.Levels[1].Width != 32 || asset.Levels[2].Width != 16 {
 			t.Fatal("首个请求没有保留JPEG原编码和全部原级", asset.Levels)
 		}
-		stage := &modelPreparationStage{bank: loader.modelBank()}
-		loader.modelStage = stage
 		again, changedSource, substitution, err := loader.classicTexture("a.tga", 0, 2, 7)
 		if err != nil || substitution.Feature != "" || again != first || changedSource == firstSource || probe.reads != 1 {
 			t.Fatal("重复请求未复用内容或丢失本次声明来源", err, substitution, probe.reads)
 		}
-		if got := stage.sources["a.blp"]; got != loader.source("a.blp") || got.Path != "a.blp" || stage.held == 0 {
-			t.Fatal("命中未为当前候选预付并记录胜出来源", got, stage.held)
-		}
 		if reused, _ := loader.textures[again].ModelBLP1Allocation(); reused != encoded {
 			t.Fatal("重复请求没有复用原JPEG编码源")
 		}
-		stage.release(stage.held)
-		loader.modelStage = nil
 		independent, _ := r3Importer(resourceMap{"a.blp": raw})
 		wantKey, wantSource, _, err := independent.classicTexture("a.tga", 0, 2, 7)
 		if err != nil || wantKey != again || wantSource != changedSource {
@@ -402,14 +395,6 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			t.Fatal("缓存命中没有先检查取消", err, probe.reads)
 		}
 		loader.ctx = context.Background()
-		stage = &modelPreparationStage{bank: loader.modelBank()}
-		loader.modelStage = stage
-		stage.bank.limit = 1
-		if _, _, _, err = loader.classicTexture("a.blp", 0, 2, 0); err == nil || probe.reads != 1 || stage.held != 0 || len(stage.sources) != 0 {
-			t.Fatal("命中来源预算拒绝后仍登记或读取", err, probe.reads)
-		}
-		stage.bank.limit = ModelColdLimitBytes
-		loader.modelStage = nil
 		wrapped, _, _, err := loader.classicTexture("a.blp", 1, 6, 0)
 		if err != nil || wrapped == first || probe.reads != 2 || !loader.textures[wrapped].RepeatU || loader.textures[wrapped].NativeSamplerFlags != 6 {
 			t.Fatal("不同完整采样标志错误复用请求", err, probe.reads)
@@ -429,7 +414,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			"model.mdl": r16ResourceSource(false, false, 2), "table.txt": []byte("[纹理]\nvalue=1\n")})
 		loader, _ := r3Importer(nil)
 		loader.doc = document
-		borrowed, lease, err := loader.modelReadClassicTextureLease("a.blp")
+		borrowed, err := loader.modelReadClassicTexture("a.blp")
 		if err != nil {
 			t.Fatal("真实文档首次纹理读取失败", err)
 		}
@@ -437,8 +422,7 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 		if err != nil || len(borrowed) == 0 || len(view) != len(raw) || &borrowed[0] != &view[0] || cap(borrowed) != cap(view) {
 			t.Fatal("专用读取没有借同一正文及真实容量", err)
 		}
-		lease.close()
-		ordinary, release, err := loader.modelRead("a.blp")
+		ordinary, err := loader.modelRead("a.blp")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -446,13 +430,12 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			t.Fatal("普通模型读取借用了文档纹理正文")
 		}
 		ordinary[0] ^= 0xff
-		release()
 		ordinary, err = loader.read("a.blp")
 		if err != nil || &ordinary[0] == &view[0] || !bytes.Equal(ordinary, raw) {
 			t.Fatal("普通读取未保独占副本", err)
 		}
 		ordinary[0] ^= 0xff
-		if !bytes.Equal(view, raw) || loader.modelBank().cost != (ModelPreparationCost{}) {
+		if !bytes.Equal(view, raw) {
 			t.Fatal("普通副本改写了原纹理或读取信用未归还")
 		}
 		for _, name := range []string{"model.mdl", "table.txt", "war3map.w3e", "war3map.doo"} {
@@ -460,12 +443,11 @@ func TestR3SceneImportColdDefinitionRetainsHiddenLayersAndReachableTextures(t *t
 			if err != nil {
 				t.Fatal(err)
 			}
-			copyBody, release, err := loader.modelRead(name)
+			copyBody, err := loader.modelRead(name)
 			if err != nil || !bytes.Equal(copyBody, original) {
 				t.Fatal("普通原成员读取变化", name, err)
 			}
 			copyBody[0] ^= 0xff
-			release()
 			again, err := loader.read(name)
 			if err != nil || !bytes.Equal(again, original) {
 				t.Fatal("普通MDL、表或作者成员失去副本隔离", name, err)
@@ -794,7 +776,7 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		probe := &r16ReadProbe{resourceMap: resourceMap{"a.blp": raw}, drift: true}
 		loader, game := r3Importer(nil)
 		loader.doc = probe
-		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); err == nil || !strings.Contains(err.Error(), "来源/尺寸漂移") || probe.reads != 1 || probe.viewReads != 0 || game.reads != 0 || loader.modelBank().cost != (ModelPreparationCost{}) {
+		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); err == nil || !strings.Contains(err.Error(), "来源/尺寸漂移") || probe.reads != 1 || probe.viewReads != 0 || game.reads != 0 {
 			t.Fatal("未知同名View绕过尺寸漂移或泄漏读取信用", err, probe.reads, probe.viewReads)
 		}
 		document := r86uTextureDocument(t, resourceMap{"a.blp": raw})
@@ -804,7 +786,7 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		loader.doc = wrapper
 		game.files["a.blp"] = raw
 		var readError *ResourceReadError
-		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.blp" || wrapper.reads != 1 || game.reads != 0 || loader.modelBank().cost != (ModelPreparationCost{}) {
+		if _, _, _, err := loader.classicTexture("a.blp", 0, 2, 0); !errors.Is(err, bad) || !errors.As(err, &readError) || readError.Source != "map" || readError.Path != "a.blp" || wrapper.reads != 1 || game.reads != 0 {
 			t.Fatal("方法提升绕过wrapper坏读或被客户端掩盖", err, wrapper.reads, game.reads)
 		}
 	})
@@ -828,12 +810,12 @@ func TestR3SceneImportFormatPriorityAndCorruptReadStayDistinct(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		closed.ctx = ctx
-		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, context.Canceled) || closed.modelBank().cost != (ModelPreparationCost{}) {
+		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, context.Canceled) {
 			t.Fatal("关闭文档的专用读取没有先保取消", err)
 		}
 		closed.ctx = context.Background()
 		var readError *ResourceReadError
-		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, editdoc.ErrClosed) || !errors.As(err, &readError) || readError.Source != "map" || closed.modelBank().cost != (ModelPreparationCost{}) {
+		if _, _, _, err := closed.classicTexture("closed.blp", 0, 2, 0); !errors.Is(err, editdoc.ErrClosed) || !errors.As(err, &readError) || readError.Source != "map" {
 			t.Fatal("专用读取改变关闭错误或泄漏信用", err)
 		}
 	})
@@ -1009,4 +991,32 @@ func TestR3SceneImportTextMDLFallbackKeepsActualFormat(t *testing.T) {
 	if model.Definition.Info().Format != mdx.ClassicTextMDL || !strings.EqualFold(p.Path, "models/text.mdl") {
 		t.Fatal("把fallback格式或实际路径记成请求", model.Definition.Info(), p.Path)
 	}
+}
+
+type r16ReadProbe struct {
+	resourceMap
+	reads     int
+	viewReads int
+	drift     bool
+	capacity  int
+}
+
+func (p *r16ReadProbe) ReadOriginalMember(name string) ([]byte, error) {
+	p.reads++
+	v, e := p.resourceMap.ReadOriginalMember(name)
+	if p.drift && e == nil {
+		v = append(v, 0)
+	}
+	if e == nil && p.capacity > cap(v) {
+		body := make([]byte, len(v), p.capacity)
+		copy(body, v)
+		v = body
+	}
+	return v, e
+}
+
+// 同名方法不授予泛地图独占合同，专用纹理仍须经过此探针的普通读取。
+func (p *r16ReadProbe) ReadOriginalTextureView(string) ([]byte, error) {
+	p.viewReads++
+	return nil, errors.New("未知地图同名只读口不可替代普通读取")
 }

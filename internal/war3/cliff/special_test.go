@@ -241,7 +241,7 @@ func r9MultiSource(t *testing.T) *mdx.TerrainSourceDefinition {
 	body = append(body, rchunk("TEXS", textures)...)
 	body = append(body, rchunk("MTLS", material)...)
 	body = append(body, rchunk("GEOS", geos)...)
-	src, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20, MaxRetainedBytes: 8 << 20}})
+	src, e := mdx.CompileTerrainSource(body, mdx.TerrainSourceOptions{Format: mdx.ClassicBinaryMDX, Limits: mdx.TerrainSourceLimits{MaxSourceBytes: 1 << 20}})
 	if e != nil {
 		t.Fatal(e)
 	}

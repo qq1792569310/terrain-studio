@@ -34,7 +34,7 @@ func r79AppCompile(t *testing.T, source string) mdx.GameModelDefinitions {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := mdx.CompileGameModelNativeKRTX8([]byte(source), options, mdx.RibbonCompileBudget{MaxWorkspaceBytes: q.WorkspacePeakUpper, MaxRetainedBytes: q.RetainedUpper, MaxWorkSteps: q.WorkStepsUpper})
+	d, err := mdx.CompileGameModelNativeKRTX8([]byte(source), options, mdx.RibbonCompileBudget{MaxWorkSteps: q.WorkStepsUpper})
 	if err != nil {
 		t.Fatal("合法PREM夹具源未到断言", err)
 	}

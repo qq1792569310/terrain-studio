@@ -46,13 +46,13 @@ func r79PREMPose(t testing.TB, d *NodePoseDefinition, sequence, frame int32, sam
 }
 
 func TestR79PREMDefinitionCompileAndSample(t *testing.T) {
-	d, q := r77CompileAttachments(t, []byte(r79PREMSource), ClassicTextMDL)
+	d, _ := r77CompileAttachments(t, []byte(r79PREMSource), ClassicTextMDL)
 	if d.PREM == nil || d.Classic != nil || d.PRE2 != nil || d.Ribbon != nil || d.Attachments != nil || d.NodePose == nil || d.PREM.NodePoseDefinition() != d.NodePose {
 		t.Fatal("纯PREM父伪造了消费者或未借共同根")
 	}
 	info := d.PREM.Info()
-	if info.CompilerABI != PREMCompilerABI || info.EmitterCount != 2 || info.SequenceCount != 2 || info.DefaultSequence != 0 || !info.Dependencies.PREM || info.RetainedBytes > q.RetainedUpper || d.NodePose.Info().SampleNodeCount != 3 {
-		t.Fatal("PREM metadata／祖先needed／报价不符", info, d.NodePose.Info(), q.RetainedUpper)
+	if info.CompilerABI != PREMCompilerABI || info.EmitterCount != 2 || info.SequenceCount != 2 || info.DefaultSequence != 0 || !info.Dependencies.PREM || d.NodePose.Info().SampleNodeCount != 3 {
+		t.Fatal("模型来源、数值或目录不符")
 	}
 	emitters := d.PREM.Emitters()
 	if emitters[0].Ordinal != 0 || emitters[0].NodeIndex != 1 || emitters[0].Flags != 0x9000 || emitters[0].Path != "SharedModels/Feather1.MDL" || emitters[0].LifeSpan != 1.5 || emitters[0].Speed != 120 || emitters[0].Gravity != 360 || emitters[0].Longitude != 2 || emitters[0].Latitude != 0.5 {
@@ -157,7 +157,7 @@ func TestR79PREMCapacitySpawnAndStep(t *testing.T) {
 func TestR79PREMMalformedIsNotAbsence(t *testing.T) {
 	bad := []byte(strings.Replace(r79PREMSource, "GlobalSeqId 0", "GlobalSeqId 9", 1))
 	options := ClassicCompileOptions{ClassicTextMDL, ClassicKKWEEditorD3D8}
-	if _, err := CompileGameModelNativeKRTX8(bad, options, RibbonCompileBudget{1 << 30, 1 << 30, 1 << 30}); err == nil || errors.Is(err, ErrNoGeometry) {
+	if _, err := CompileGameModelNativeKRTX8(bad, options, RibbonCompileBudget{1 << 30}); err == nil || errors.Is(err, ErrNoGeometry) {
 		t.Fatal("坏PREM被降格为无消费者", err)
 	}
 }
