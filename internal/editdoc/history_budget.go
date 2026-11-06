@@ -59,14 +59,6 @@ func (p historyAppendPlan) install(d *Document) {
 		d.history = p.directory
 	}
 }
-func historyNewGroup() (*specialHistoryGroup, error) { return &specialHistoryGroup{}, nil }
-func historyAppendAction(g *specialHistoryGroup, x specialHistoryAction) error {
-	g.actions = append(g.actions, x)
-	return nil
-}
-func checkedSpecialHistoryBytes(g *specialHistoryGroup) (uint64, error) {
-	return specialHistoryBytes(g), nil
-}
 func historyQuotaCost(points, handles, updated, events, native int) (int64, error) {
 	n := historyEntryBaseCost
 	for i, count := range [5]int{points, handles, updated, events, native} {

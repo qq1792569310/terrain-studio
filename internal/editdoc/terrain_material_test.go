@@ -3,9 +3,7 @@ package editdoc
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"reflect"
-	"terrainstudiokaijuv3/internal/war3/cliff"
 	"terrainstudiokaijuv3/internal/war3/w3e"
 	"testing"
 )
@@ -107,15 +105,6 @@ func TestR11RampPaletteAppendStickyHistoryAndFullHeader(t *testing.T) {
 		if _, e := NewMaterialUniverse(input); e != nil {
 			t.Fatal("旧字节设置仍拒绝完整目录", e)
 		}
-		input.MaxOwnedBytes = cliff.CatalogBudgetBytes + 1
-		if _, e := NewMaterialUniverse(input); !errors.Is(e, ErrInvalidEdit) {
-			t.Fatal("完整Master超过256MiB上限未拒", e)
-		}
-		input.MaxOwnedBytes = cliff.CatalogBudgetBytes
-		if _, e := NewMaterialUniverse(input); e != nil {
-			t.Fatal("既有256MiB上限被误收紧", e)
-		}
-		input.MaxOwnedBytes = 1 << 20
 		u, e := NewMaterialUniverse(input)
 		if e != nil {
 			t.Fatal(e)

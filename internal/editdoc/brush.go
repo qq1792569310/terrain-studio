@@ -391,35 +391,17 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 	// Z跟随记录并入地形历史；这里只累计公开状态的字节统计。
 	followCount, _ := s.groundFollowCount(follow)
 	if followCount != 0 {
-		n, e := historyMul(uint64(followCount), 256+16)
-		if e == nil && cost == 0 {
-			n, e = historyAdd(n, uint64(historyEntryBaseCost))
+		if cost == 0 {
+			cost = historyEntryBaseCost
 		}
-		if e != nil || n > uint64(math.MaxInt64-cost) {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-		cost += int64(n)
+		cost += int64(followCount) * (256 + 16)
 	}
 	if t := d.specialPending; t != nil && t.structural || s.special != nil {
-		extra, e := checkedSpecialHistoryBytes(s.specialBuffered)
-		if e != nil {
-			return BrushReceipt{}, e
+		cost += int64(specialHistoryBytes(s.specialBuffered))
+		if t != nil {
+			cost += int64(specialHistoryBytes(t.group))
 		}
-		if d.specialPending != nil {
-			v, e := checkedSpecialHistoryBytes(d.specialPending.group)
-			if e != nil {
-				return BrushReceipt{}, e
-			}
-			extra, e = historyAdd(extra, v)
-			if e != nil {
-				return BrushReceipt{}, e
-			}
-		}
-		cost += int64(extra)
 		if count == 0 {
-			if cost > math.MaxInt64-historyEntryBaseCost {
-				return BrushReceipt{}, ErrHistoryBudget
-			}
 			cost += historyEntryBaseCost
 		}
 	}
@@ -431,15 +413,7 @@ func (d *Document) StampBrush(meta Meta, request BrushStamp) (BrushReceipt, erro
 		return BrushReceipt{}, err
 	}
 	if s.begin.Tool == BrushComposite && (count != 0 || nativeCount != 0 || nextHistory.special != nil) {
-		bytes, e := historyMul(uint64(len(nextHistory.compositeProof)), uint64(compositeProofBytes))
-		if e != nil {
-			return BrushReceipt{}, e
-		}
-		bytes, e = historyAdd(bytes, uint64(unsafe.Sizeof(compositeHistorySeal{})))
-		if e != nil || bytes > uint64(math.MaxInt64-cost) {
-			return BrushReceipt{}, ErrHistoryBudget
-		}
-		cost += int64(bytes)
+		cost += int64(len(nextHistory.compositeProof))*int64(compositeProofBytes) + int64(unsafe.Sizeof(compositeHistorySeal{}))
 	}
 	if e := d.checkPoliciesTerrain(points, dirty, nil, nil, nil, terrain); e != nil {
 		return BrushReceipt{}, e
