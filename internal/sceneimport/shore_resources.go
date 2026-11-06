@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"strings"
 	"unsafe"
@@ -136,44 +137,25 @@ func (i *importer) resourceFork() (*importer, error) {
 	}
 	n := *i
 	n.modelForkCost, n.modelForkFree = before, free
-	n.modelForkBilled = make(map[any]uint64, len(bank.billed))
-	for key, value := range bank.billed {
-		n.modelForkBilled[key] = value
-	}
-	n.modelForkDirectories = make(map[modelIdentity]*modelColdDirectory, len(bank.directories))
-	for key, value := range bank.directories {
-		n.modelForkDirectories[key] = value
-	}
-	n.textures = make(map[render.AssetKey]render.TextureAsset, len(i.textures))
-	for k, v := range i.textures {
-		n.textures[k] = v
-	}
-	n.models = make(map[modelIdentity]render.ModelAsset, len(i.models))
-	for k, v := range i.models {
-		n.models[k] = v
-	}
+	n.modelForkBilled = cloneMap(bank.billed)
+	n.modelForkDirectories = cloneMap(bank.directories)
+	n.textures = cloneMap(i.textures)
+	n.models = cloneMap(i.models)
 	n.modelOrder = append([]modelIdentity(nil), i.modelOrder...)
-	n.modelCache = make(map[string]render.ModelAsset, len(i.modelCache))
-	for k, v := range i.modelCache {
-		n.modelCache[k] = v
-	}
-	n.textureCache = make(map[string]render.AssetKey, len(i.textureCache))
-	for k, v := range i.textureCache {
-		n.textureCache[k] = v
-	}
-	n.classicTextureCache = make(map[classicTextureRequest]classicTextureCached, len(i.classicTextureCache))
-	for k, v := range i.classicTextureCache {
-		n.classicTextureCache[k] = v
-	}
-	n.sources = make(map[string]ResourceSource, len(i.sources))
-	for k, v := range i.sources {
-		n.sources[k] = v
-	}
-	n.modelConsumer = make(map[string]string, len(i.modelConsumer))
-	for k, v := range i.modelConsumer {
-		n.modelConsumer[k] = v
-	}
+	n.modelCache = cloneMap(i.modelCache)
+	n.textureCache = cloneMap(i.textureCache)
+	n.classicTextureCache = cloneMap(i.classicTextureCache)
+	n.sources = cloneMap(i.sources)
+	n.modelConsumer = cloneMap(i.modelConsumer)
 	return &n, nil
+}
+
+// cloneMap 整表复制分叉目录（不逐键重散列）；nil照原逐键复制给空表，分叉可直接写入。
+func cloneMap[M ~map[K]V, K comparable, V any](m M) M {
+	if m == nil {
+		return make(M)
+	}
+	return maps.Clone(m)
 }
 
 func (i *importer) acceptResourceFork(n *importer) {
@@ -185,6 +167,8 @@ func (i *importer) acceptResourceFork(n *importer) {
 	i.textures, i.models, i.modelOrder = n.textures, n.models, n.modelOrder
 	i.modelCache, i.textureCache, i.sources, i.modelConsumer = n.modelCache, n.textureCache, n.sources, n.modelConsumer
 	i.classicTextureCache = n.classicTextureCache
+	// 事件表与贴图解码只读共享：接纳后留给后续顶层请求，命中时补登原来源。
+	i.events = n.events
 }
 
 // 未接纳的候选连同实际信用一起退回，绝不向原池泄漏半份资源。

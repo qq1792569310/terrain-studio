@@ -22,16 +22,20 @@ const eventResourceFeature = "模型事件资源未就绪"
 var eventTableNames = [3]string{`Splats\SpawnData.slk`, `Splats\SplatData.slk`, `Splats\UberSplatData.slk`}
 
 // 三表与图集解码一次读取后只读共享；纹理登记仍逐次写进当前importer，失败fork不留引用。
+// 命中时把首次读取登记的来源补进当前importer，manifest与逐次重读相同。
 type eventTables struct {
-	tables [3]*slk.Table
-	errs   [3]error
-	loaded [3]bool
-	levels map[string]eventTextureLevels
+	tables  [3]*slk.Table
+	errs    [3]error
+	loaded  [3]bool
+	sources [3]*ResourceSource
+	levels  map[string]eventTextureLevels
 }
 
 type eventTextureLevels struct {
 	levels []rendering.TextureMipRGBA
 	err    error
+	key    render.AssetKey
+	source *ResourceSource
 }
 
 func (i *importer) eventTable(n int) (*slk.Table, error) {
@@ -40,10 +44,23 @@ func (i *importer) eventTable(n int) (*slk.Table, error) {
 	}
 	t := i.events
 	if !t.loaded[n] {
-		t.tables[n], t.errs[n] = i.table(eventTableNames[n])
+		var b []byte
+		b, t.errs[n] = i.read(eventTableNames[n])
+		if t.errs[n] == nil {
+			t.sources[n] = i.recordedSource(eventTableNames[n])
+			t.tables[n], t.errs[n] = slk.Parse(b)
+		}
 		t.loaded[n] = true
+	} else if t.sources[n] != nil {
+		i.sources[t.sources[n].Path] = *t.sources[n]
 	}
 	return t.tables[n], t.errs[n]
+}
+
+// recordedSource 取刚由read登记的来源，供共享缓存命中时补登。
+func (i *importer) recordedSource(name string) *ResourceSource {
+	source := i.sources[normalizedResource(name)]
+	return &source
 }
 
 // 事件贴图同R78 image族：先.tga后.blp，内容身份为键，Sampling沿既有模型。
@@ -54,13 +71,22 @@ func (i *importer) eventTexture(name string) (render.AssetKey, error) {
 	cacheKey := strings.ToLower(strings.TrimSpace(name))
 	cached, ok := i.events.levels[cacheKey]
 	if !ok {
-		cached.levels, cached.err = i.groundImageLevels(name)
+		var read string
+		cached.levels, read, cached.err = i.groundImageLevelsRead(name)
+		if read != "" {
+			cached.source = i.recordedSource(read)
+		}
+		if cached.err == nil {
+			cached.key = groundImageKey("v3/ground-image/texture/1", textureIdentity(cached.levels, 0))
+		}
 		i.events.levels[cacheKey] = cached
+	} else if cached.source != nil {
+		i.sources[cached.source.Path] = *cached.source
 	}
 	if cached.err != nil {
 		return render.AssetKey{}, cached.err
 	}
-	key := groundImageKey("v3/ground-image/texture/1", textureIdentity(cached.levels, 0))
+	key := cached.key
 	i.textures[key] = render.TextureAsset{Key: key, Levels: cached.levels, Sampling: render.SamplingExistingModel}
 	return key, nil
 }

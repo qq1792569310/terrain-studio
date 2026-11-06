@@ -304,144 +304,174 @@ func planSelectionNative(in SelectionInput) (*SelectionPlan, error) {
 			req[t] |= mask
 		}
 	}
-	for _, chunk := range l.ColdChunkOrder() {
-		cx, cy, _ := l.chunk(chunk)
-		for x := cx * 4; x < min(cx*4+4, l.info.CellWidth); x++ {
-			for y := cy * 4; y < min(cy*4+4, l.info.CellHeight); y++ {
-				cell := CellID(y*l.info.CellWidth + x)
-				r, e := cellReason(l, in.Snapshot, cell, special)
-				if e != nil {
-					return nil, e
-				}
-				p.reasons[cell] = r
-				if special[cell] {
-					continue
-				}
-				c, e := classes(l, in.Snapshot, cell)
-				if e != nil {
-					return nil, e
-				}
-				points, _ := l.cellPoints(cell)
-				minimum, maximum := int32(m), int32(0)
-				var layers [4]int32
-				for i, q := range points {
-					layers[i] = int32(rawPoint(in.Snapshot, q)[6] & 15)
-					minimum = min(minimum, layers[i])
-					maximum = max(maximum, layers[i])
-				}
-				t, v := ordinaryType(l, in.Snapshot, cell)
-				sp := slotPlan{cell: cell, chunk: chunk, typ: t, variation: v, minimum: minimum, range4: [4]uint32{y, x, y, x}}
-				if hasRamp(c) {
-					t, e = rampType(l, in.Snapshot, cell)
+	// 按chunk行有界并行：chunk序即原ColdChunkOrder，各段slot与需求按段序合并，与串行逐格相同。
+	chunks := l.ColdChunkOrder()
+	cw := int(l.info.ChunkWidth)
+	bands, e := runSelectionBands(int(l.info.ChunkHeight), func(b *selectionBand, r0, r1 int) error {
+		for _, chunk := range chunks[r0*cw : r1*cw] {
+			cx, cy, _ := l.chunk(chunk)
+			for x := cx * 4; x < min(cx*4+4, l.info.CellWidth); x++ {
+				for y := cy * 4; y < min(cy*4+4, l.info.CellHeight); y++ {
+					cell := CellID(y*l.info.CellWidth + x)
+					r, e := cellReason(l, in.Snapshot, cell, special)
 					if e != nil {
-						return nil, e
+						return e
 					}
-					sp.typ = t
-					if sp.typ == 15 {
-						sp.typ = 0
+					p.reasons[cell] = r
+					if special[cell] {
+						continue
 					}
-					sp.ramp = true
-					sp.minimum = layers[0]
-					for _, v := range layers[1:] {
-						sp.minimum = min(sp.minimum, v)
+					c, e := classes(l, in.Snapshot, cell)
+					if e != nil {
+						return e
 					}
-					sp.pattern = rampPattern(c)
-					sp.key = strings.ReplaceAll(quadKey(c), "R", "L")
-					sp.variation = 0
-					if sp.pattern >= 0 && rampScore(c) <= 1 {
-						re := rampEntries[sp.pattern]
-						r2, c2 := int64(y)+int64(re.dr), int64(x)+int64(re.dc)
-						if r2 < 0 || c2 < 0 || r2 >= int64(l.info.CellHeight) || c2 >= int64(l.info.CellWidth) {
-							return nil, fault(UnsupportedDomain, "ramp", "原slot范围越界")
+					points, _ := l.cellPoints(cell)
+					minimum, maximum := int32(m), int32(0)
+					var layers [4]int32
+					for i, q := range points {
+						layers[i] = int32(rawPoint(in.Snapshot, q)[6] & 15)
+						minimum = min(minimum, layers[i])
+						maximum = max(maximum, layers[i])
+					}
+					t, v := ordinaryType(l, in.Snapshot, cell)
+					sp := slotPlan{cell: cell, chunk: chunk, typ: t, variation: v, minimum: minimum, range4: [4]uint32{y, x, y, x}}
+					if hasRamp(c) {
+						t, e = rampType(l, in.Snapshot, cell)
+						if e != nil {
+							return e
 						}
-						sp.range4 = [4]uint32{y, x, uint32(r2), uint32(c2)}
-						addReq(sp.typ, NeedRampStem)
-						if int(sp.typ) < len(p.cliff) {
-							p.slots = append(p.slots, sp)
+						sp.typ = t
+						if sp.typ == 15 {
+							sp.typ = 0
 						}
-					}
-				} else if maximum != minimum && min(maximum, minimum+2) <= m {
-					var k [4]byte
-					for i, v := range layers {
-						k[i] = byte('A' + min(v-minimum, 2))
-					}
-					sp.key = quadKey(k)
-					addReq(t, NeedModelStem)
-					if int(t) < len(p.cliff) {
-						p.slots = append(p.slots, sp)
+						sp.ramp = true
+						sp.minimum = layers[0]
+						for _, v := range layers[1:] {
+							sp.minimum = min(sp.minimum, v)
+						}
+						sp.pattern = rampPattern(c)
+						sp.key = strings.ReplaceAll(quadKey(c), "R", "L")
+						sp.variation = 0
+						if sp.pattern >= 0 && rampScore(c) <= 1 {
+							re := rampEntries[sp.pattern]
+							r2, c2 := int64(y)+int64(re.dr), int64(x)+int64(re.dc)
+							if r2 < 0 || c2 < 0 || r2 >= int64(l.info.CellHeight) || c2 >= int64(l.info.CellWidth) {
+								return fault(UnsupportedDomain, "ramp", "原slot范围越界")
+							}
+							sp.range4 = [4]uint32{y, x, uint32(r2), uint32(c2)}
+							b.addReq(sp.typ, NeedRampStem)
+							if int(sp.typ) < len(p.cliff) {
+								b.slots = append(b.slots, sp)
+							}
+						}
+					} else if maximum != minimum && min(maximum, minimum+2) <= m {
+						var k [4]byte
+						for i, v := range layers {
+							k[i] = byte('A' + min(v-minimum, 2))
+						}
+						sp.key = quadKey(k)
+						b.addReq(t, NeedModelStem)
+						if int(t) < len(p.cliff) {
+							b.slots = append(b.slots, sp)
+						}
 					}
 				}
 			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	for _, b := range bands {
+		// 逐个追加保原slots容量增长。
+		for _, sp := range b.slots {
+			p.slots = append(p.slots, sp)
+		}
+		for t, mask := range b.req {
+			addReq(t, mask)
 		}
 	}
 	if e := p.appendSpecialSlots(in, addReq); e != nil {
 		return nil, e
 	}
 	// 5804E0按点选择周边真实cliff/ramp格；首命中和upper门不读取raw高度。
-	for x := uint32(0); x < l.info.Width; x++ {
-		for y := uint32(0); y < l.info.Height; y++ {
-			idx := y*l.info.Width + x
-			chosen := -1
-			upper := false
-			var around []CellID
-			for _, d := range [4][2]int{{0, 0}, {-1, 0}, {0, -1}, {-1, -1}} {
-				nx, ny := int(x)+d[0], int(y)+d[1]
-				if nx < 0 || ny < 0 || nx >= int(l.info.CellWidth) || ny >= int(l.info.CellHeight) {
-					continue
-				}
-				cell := CellID(ny*int(l.info.CellWidth) + nx)
-				around = append(around, cell)
-			}
-			anyRamp := false
-			for _, cell := range around {
-				c, e := classes(l, in.Snapshot, cell)
-				if e != nil {
-					return nil, e
-				}
-				if hasRamp(c) {
-					anyRamp = true
-					if rampScore(c) > 1 {
+	// 按原外层x分段有界并行；display逐点不相交，段内需求位OR后再并入。
+	bands, e = runSelectionBands(int(l.info.Width), func(b *selectionBand, x0, x1 int) error {
+		for x := uint32(x0); x < uint32(x1); x++ {
+			for y := uint32(0); y < l.info.Height; y++ {
+				idx := y*l.info.Width + x
+				chosen := -1
+				upper := false
+				var around []CellID
+				for _, d := range [4][2]int{{0, 0}, {-1, 0}, {0, -1}, {-1, -1}} {
+					nx, ny := int(x)+d[0], int(y)+d[1]
+					if nx < 0 || ny < 0 || nx >= int(l.info.CellWidth) || ny >= int(l.info.CellHeight) {
 						continue
 					}
-					t, e := rampType(l, in.Snapshot, cell)
-					if e != nil {
-						return nil, e
-					}
-					chosen = int(t)
-					upper = false
-					break
+					cell := CellID(ny*int(l.info.CellWidth) + nx)
+					around = append(around, cell)
 				}
-			}
-			if !anyRamp {
+				anyRamp := false
 				for _, cell := range around {
-					pts, _ := l.cellPoints(cell)
-					lo := m
-					firstLayer := rawPoint(in.Snapshot, pts[0])[6] & 15
-					different := false
-					for _, q := range pts {
-						v := rawPoint(in.Snapshot, q)[6] & 15
-						lo = min(lo, int32(v))
-						different = different || v != firstLayer
+					c, e := classes(l, in.Snapshot, cell)
+					if e != nil {
+						return e
 					}
-					if different {
-						t, _ := ordinaryType(l, in.Snapshot, cell)
+					if hasRamp(c) {
+						anyRamp = true
+						if rampScore(c) > 1 {
+							continue
+						}
+						t, e := rampType(l, in.Snapshot, cell)
+						if e != nil {
+							return e
+						}
 						chosen = int(t)
-						upper = int32(rawPoint(in.Snapshot, PointID(idx))[6]&15) != lo
+						upper = false
 						break
 					}
 				}
-			}
-			if !anyRamp && chosen < 0 && specialPoints[PointID(idx)] {
-				chosen = int(rawPoint(in.Snapshot, PointID(idx))[6] >> 4)
-			}
-			if chosen >= 0 && chosen < len(p.cliff) {
-				p.display[idx] = displayPlan{int32(chosen), upper}
-				mask := NeedGroundTile
-				if upper {
-					mask = NeedUpperTile
+				if !anyRamp {
+					for _, cell := range around {
+						pts, _ := l.cellPoints(cell)
+						lo := m
+						firstLayer := rawPoint(in.Snapshot, pts[0])[6] & 15
+						different := false
+						for _, q := range pts {
+							v := rawPoint(in.Snapshot, q)[6] & 15
+							lo = min(lo, int32(v))
+							different = different || v != firstLayer
+						}
+						if different {
+							t, _ := ordinaryType(l, in.Snapshot, cell)
+							chosen = int(t)
+							upper = int32(rawPoint(in.Snapshot, PointID(idx))[6]&15) != lo
+							break
+						}
+					}
 				}
-				addReq(uint32(chosen), mask)
+				if !anyRamp && chosen < 0 && specialPoints[PointID(idx)] {
+					chosen = int(rawPoint(in.Snapshot, PointID(idx))[6] >> 4)
+				}
+				if chosen >= 0 && chosen < len(p.cliff) {
+					p.display[idx] = displayPlan{int32(chosen), upper}
+					mask := NeedGroundTile
+					if upper {
+						mask = NeedUpperTile
+					}
+					b.addReq(uint32(chosen), mask)
+				}
 			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	for _, b := range bands {
+		for t, mask := range b.req {
+			addReq(t, mask)
 		}
 	}
 	var order []int

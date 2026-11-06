@@ -331,6 +331,12 @@ func (g *groundImageResolver) texture(name string) groundImageTexture {
 
 // 原纹理工厂先.tga后.blp；地图覆盖优先，坏读不降格为缺失。
 func (i *importer) groundImageLevels(name string) ([]rendering.TextureMipRGBA, error) {
+	levels, _, err := i.groundImageLevelsRead(name)
+	return levels, err
+}
+
+// groundImageLevelsRead 另返回实际读取成功（已登记来源）的候选名；均未读到时为空。
+func (i *importer) groundImageLevelsRead(name string) ([]rendering.TextureMipRGBA, string, error) {
 	base := strings.ReplaceAll(strings.TrimSpace(name), `\`, "/")
 	if ext := path.Ext(base); strings.EqualFold(ext, ".tga") || strings.EqualFold(ext, ".blp") {
 		base = base[:len(base)-len(ext)]
@@ -343,11 +349,12 @@ func (i *importer) groundImageLevels(name string) ([]rendering.TextureMipRGBA, e
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		return textureLevels(candidate, data)
+		levels, err := textureLevels(candidate, data)
+		return levels, candidate, err
 	}
-	return nil, err
+	return nil, "", err
 }
 
 // 与固定bshd同解码（alpha>128、底行优先红anchor）；外加1px透明边，线性过滤即收成软边。
