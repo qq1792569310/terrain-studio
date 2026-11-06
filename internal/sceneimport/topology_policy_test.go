@@ -56,11 +56,38 @@ func TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan(t *testing.T) {
 		if e := in.Terrain.QualificationPoints(func(id cliff.PointID) error { points++; _, _, e := in.View.Point(int(id)%17, int(id)/17); return e }); e != nil {
 			return e
 		}
-		if e := in.Terrain.QualificationCells(func(cliff.CellID) error { cells++; return nil }); e != nil {
+		var firstCells []cliff.CellID
+		if e := in.Terrain.QualificationCells(func(id cliff.CellID) error {
+			cells++
+			if len(firstCells) < 2 && (len(firstCells) == 0 || firstCells[0] != id) {
+				firstCells = append(firstCells, id)
+			}
+			return nil
+		}); e != nil {
 			return e
 		}
 		if e := in.Terrain.QualificationChunks(func(cliff.ChunkID) error { chunks++; return nil }); e != nil {
 			return e
+		}
+		if len(firstCells) != 2 {
+			t.Fatal("真实计划没有覆盖两个独立资格格")
+		}
+		// 沿真实Plan顺序关闭静态消费者，核首错顺序及同一Plan再次调用时不借旧结果。
+		probe := *p.Manifest
+		probe.heightAllowed = append([]bool(nil), p.Manifest.heightAllowed...)
+		probe.heightReasons = append([]string(nil), p.Manifest.heightReasons...)
+		if e := probe.CheckTerrain(in); e != nil {
+			return e
+		}
+		for n, id := range firstCells {
+			probe.heightAllowed[id] = false
+			probe.heightReasons[id] = fmt.Sprintf("定向未准备消费者%d", n)
+		}
+		for n, id := range firstCells {
+			if e := probe.CheckTerrain(in); !errors.Is(e, editdoc.ErrUnsupported) || !strings.Contains(e.Error(), fmt.Sprintf("定向未准备消费者%d", n)) {
+				t.Fatal("重复资格缓存跨调用或改变首次失败顺序", n, e)
+			}
+			probe.heightAllowed[id] = true
 		}
 		return p.Manifest.CheckTerrain(in)
 	}
@@ -73,6 +100,9 @@ func TestR10SceneImportTopologyPolicyReadsWholeAuthorPlan(t *testing.T) {
 	_, e := doc.Undo(editdoc.Meta{CommandID: "undo-whole", ExpectedRevision: before.Revision})
 	if e != nil {
 		t.Fatal("Undo没有走同体完整资格", e)
+	}
+	if _, e = doc.Redo(editdoc.Meta{CommandID: "redo-whole", ExpectedRevision: doc.State().Revision}); e != nil || calls != 3 {
+		t.Fatal("Redo或新revision没有重新核完整资格", e, calls)
 	}
 }
 

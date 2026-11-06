@@ -81,7 +81,25 @@ func r13ShoreHeightHistory(t *testing.T) {
 	if err = holder.Publish(p.Manifest); err != nil {
 		t.Fatal(err)
 	}
-	doc := r9OpenColdDocument(t, files, p, holder.Terrain)
+	shoreChecks := 0
+	doc := r9OpenColdDocument(t, files, p, func(in editdoc.TerrainIntent) error {
+		if err := holder.Terrain(in); err != nil {
+			return err
+		}
+		if in.Terrain != nil {
+			// 同体真实水岸计划先通过，再撤去族资源，不能借前次成功省略所需族检查。
+			probe, shore := *p.Manifest, *p.Manifest.shore
+			for n := range shore.Families {
+				shore.Families[n].Fact.State = "unavailable"
+			}
+			probe.shore = &shore
+			if err := probe.CheckTerrain(in); !errors.Is(err, editdoc.ErrUnsupported) || !strings.Contains(err.Error(), "实际岸浪所需族") {
+				t.Fatal("真实Plan资格去重省略岸浪所需族或借用前次结果", err)
+			}
+			shoreChecks++
+		}
+		return nil
+	})
 	if err = doc.BindPathingRules(p.PathingRules); err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +147,9 @@ func r13ShoreHeightHistory(t *testing.T) {
 		} else {
 			assertBody(before)
 		}
+	}
+	if shoreChecks != 3 {
+		t.Fatal("高度、Undo、Redo没有各自重新检查真实岸浪族", shoreChecks)
 	}
 	state := doc.State()
 	err = holder.WithLegacyHeight(func() error {
