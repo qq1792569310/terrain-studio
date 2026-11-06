@@ -23,9 +23,6 @@ func validateUpdate(s *State, in UpdateInput) ([]PointID, []PointID, error) {
 	if bound != s.bound || m != s.minimum {
 		return nil, nil, fault(IdentityMismatch, "height", "实际ground规则语义漂移")
 	}
-	if e := checkLimits(in.Limits); e != nil {
-		return nil, nil, e
-	}
 	if !snapshotOverlayCount(in) {
 		return nil, nil, fault(InvalidInput, "height", "overlay与完整净证键不相等")
 	}
@@ -99,9 +96,6 @@ func estimateHeightUpdate(s *State, in UpdateInput, coldCheck bool) (Cost, error
 			}
 		}
 	}
-	if e := costWithin(c, in.Limits); e != nil {
-		return Cost{}, e
-	}
 	return c, nil
 }
 func equalVec(a, b Vec3) bool {
@@ -134,7 +128,7 @@ func heightUpdateNative(old *State, in UpdateInput) (HeightPatch, error) {
 	next := old.Clone()
 	next.stamp = in.Next
 	next.native = in.Before.View.Native
-	next.exportLimit = in.Limits.MaxExportBytes
+
 	out := HeightPatch{Next: next}
 	updates := map[uint32]pointValue{}
 	actualSurface := map[CellID]bool{}

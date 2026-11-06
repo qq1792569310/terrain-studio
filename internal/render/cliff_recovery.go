@@ -526,15 +526,7 @@ func restoreCliffState(input InitialScene, fresh *cliff.State, ground *water.Gro
 		stamp := state.Info().GroundStamp
 		next := stamp
 		next.Revision = delta.Revision
-		update := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, patch, afterNative), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
-		cost, e := cliff.EstimateHeightUpdate(state, update)
-		if e != nil {
-			return nil, e
-		}
-		update.Limits, e = checkedCliffLimits(cost)
-		if e != nil {
-			return nil, e
-		}
+		update := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, patch, afterNative), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{}}
 		result, e := cliff.HeightUpdate(state, update)
 		if e != nil {
 			return nil, e

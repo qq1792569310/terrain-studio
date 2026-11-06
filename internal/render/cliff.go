@@ -57,7 +57,6 @@ func newCliffs(source *CliffSource, s *sceneData, textures []TextureAsset) (*cli
 		return c, nil
 	}
 	c.profile = source.Profile
-	c.catalogBytes = source.ColdCatalogBytes
 	assets := make(map[AssetKey]TextureAsset, len(textures))
 	for _, t := range textures {
 		assets[t.Key] = t
@@ -269,10 +268,7 @@ func (r *Renderer) buildCliffChunk(data *cliffData, geometry cliff.ChunkGeometry
 }
 
 func (r *Renderer) prepareCliffChunks(data *cliffData, state *cliff.State, ids []cliff.ChunkID, cost cliff.Cost, refs *[]rendering.SceneResourceRef, shade bool) (*cliffPatch, error) {
-	bytes, err := cliffInstanceBytes(cost)
-	if err != nil {
-		return nil, err
-	}
+	var bytes uint64
 	chunks, err := state.ExportChunks(ids)
 	if err != nil {
 		return nil, err

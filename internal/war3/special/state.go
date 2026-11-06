@@ -256,7 +256,7 @@ func CompileCold(in ColdInput) (*Definition, *water.NativePointView, error) {
 			return nil, nil, e
 		}
 	}
-	d.info.Cost.OwnedBytes = d.DynamicOwnedBytes()
+
 	d.seal()
 	return d, v, nil
 }
@@ -353,7 +353,7 @@ func (d *Definition) rebuild() {
 	}
 	d.info.RuntimeCount = uint32(len(d.runtime))
 	if d.universe != nil {
-		d.info.Cost.OwnedBytes = d.DynamicOwnedBytes()
+
 	}
 	d.seal()
 	_ = d.sealCanonical()

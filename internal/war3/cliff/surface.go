@@ -136,18 +136,12 @@ func compileSurface(in SurfaceInput) (*State, error) {
 	if e := validateSnapshot(in.Layout, in.Snapshot); e != nil {
 		return nil, e
 	}
-	if e := checkLimits(in.Limits); e != nil {
-		return nil, e
-	}
 	n := uint64(in.Layout.info.Width) * uint64(in.Layout.info.Height)
-	if n > in.Limits.MaxOwnedBytes/256 {
-		return nil, fault(CapacityExceeded, "surface", "派生页预留超过预算")
-	}
 	bound, m, e := ruleIdentity(in.Snapshot.Ground)
 	if e != nil {
 		return nil, e
 	}
-	s := &State{layout: in.Layout, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, profile: KKWEEditorPreviewProfile(), exportLimit: in.Limits.MaxExportBytes, native: in.Snapshot.View.Native}
+	s := &State{layout: in.Layout, stamp: in.Snapshot.Stamp, bound: bound, minimum: m, profile: KKWEEditorPreviewProfile(), native: in.Snapshot.View.Native}
 	for i, g := range in.GroundIDs {
 		s.runtime = append(s.runtime, RuntimeGround{uint32(i), g})
 	}

@@ -20,7 +20,7 @@ func topologyUpdate(s *State, in TopologyUpdateInput) (UpdateInput, updatePlan, 
 	if catalog == (cliff.Key{}) || catalog != i.CatalogKey {
 		return UpdateInput{}, updatePlan{}, fault(IdentityMismatch, "topology", "完整稳定目录不符")
 	}
-	u := cliff.UpdateInput{Before: in.Before, Next: i.Next, Changes: in.Changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	u := cliff.UpdateInput{Before: in.Before, Next: i.Next, Changes: in.Changes, Limits: cliff.Limits{}}
 	if e := in.Surface.Validate(s.surface, u, catalog); e != nil {
 		return UpdateInput{}, updatePlan{}, e
 	}
@@ -109,7 +109,7 @@ func CompileLogicalCold(in ColdInput) (*State, error) {
 		return nil, e
 	}
 	layout := in.Surface.Layout().Info()
-	s := &State{definition: in.Definition, surface: in.Surface, layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
+	s := &State{definition: in.Definition, surface: in.Surface, layout: layout, stamp: in.Ground.Stamp, cost: cost}
 	s.meta = newTable(in.Ground.View.PointCount(), func(id uint32) pointMeta { return nativePointMetadata(in.Ground.View, id) }, encodeMeta)
 	// fullCost(0)已计每块头；合法空头闭合Export/首次维护读口，不生成records或顶点。
 	s.chunks = newTable(s.chunkCount(), func(id uint32) *chunkData {

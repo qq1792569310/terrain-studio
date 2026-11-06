@@ -27,8 +27,7 @@ type DefinitionInfo struct {
 	UVQualityCache   uint8
 }
 type Limits struct {
-	MaxPoints, MaxQuads           uint64
-	MaxOwnedBytes, MaxExportBytes uint64
+	MaxPoints, MaxQuads uint64
 }
 
 // State保存完整账；Patch仅把ExportBytes收窄为本笔实际导出。

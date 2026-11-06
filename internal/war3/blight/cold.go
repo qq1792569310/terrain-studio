@@ -122,7 +122,7 @@ func CompileCold(in ColdInput) (*State, error) {
 		return nil, e
 	}
 	layout := in.Surface.Layout().Info()
-	s := &State{definition: in.Definition, surface: in.Surface.Clone(), layout: layout, stamp: in.Ground.Stamp, cost: cost, exportLimit: in.Limits.MaxExportBytes}
+	s := &State{definition: in.Definition, surface: in.Surface.Clone(), layout: layout, stamp: in.Ground.Stamp, cost: cost}
 	s.meta = newTable(in.Ground.View.PointCount(), func(id uint32) pointMeta { return nativePointMetadata(in.Ground.View, id) }, encodeMeta)
 	var buildErr error
 	s.chunks = newTable(s.chunkCount(), func(id uint32) *chunkData {

@@ -32,7 +32,7 @@ type NativePointViewInfo struct {
 	Width, Height, PointCount         uint32
 	OwnedBytes                        uint64
 }
-type NativePointLimits struct{ MaxOwnedBytes, MaxWorkSteps uint64 }
+type NativePointLimits struct{ MaxWorkSteps uint64 }
 type NativePointColdInput struct {
 	SourceSHA                  [32]byte
 	Width, Height, GroundCount uint32

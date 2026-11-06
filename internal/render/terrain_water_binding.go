@@ -3,7 +3,6 @@ package render
 import (
 	"bytes"
 	"fmt"
-	"unsafe"
 
 	"terrainstudiokaijuv3/internal/editdoc"
 	"terrainstudiokaijuv3/internal/war3/water"
@@ -252,26 +251,6 @@ func (r *Renderer) candidateWaterCreated(p *editdoc.TerrainPlan) (bool, error) {
 		}
 	}
 	return created, nil
-}
-
-func waterActivationBytes(p *editdoc.TerrainPlan, types uint32) (uint64, error) {
-	if types > 1 {
-		return 0, ErrUnsupported
-	}
-	if p == nil {
-		return 0, nil
-	}
-	i, ok, err := readTerrainPlanWaterState(p)
-	if err != nil {
-		return 0, err
-	}
-	if !ok || i.before || !i.after {
-		return 0, nil
-	}
-	var b terrainByteBudget
-	b.add(1, uint64(unsafe.Sizeof(waterData{}))+uint64(unsafe.Sizeof(waterType{}))+uint64(unsafe.Sizeof(WaterPhaseState{}))+2048)
-	b.add(uint64(p.AfterSurface().ScheduleInfo().PhysicalCount), uint64(unsafe.Sizeof(waterChunk{}))+uint64(unsafe.Sizeof(waterGeometry{}))+8)
-	return b.bytes, b.check("首水类型与空执行目录激活")
 }
 
 func waterPlanAllowsWrite(p *editdoc.TerrainPlan) bool {

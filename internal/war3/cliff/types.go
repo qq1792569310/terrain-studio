@@ -117,7 +117,7 @@ const InstanceBudgetBytes uint64 = 2 << 30
 // 建完全部可见块，坡崖密集小图实测真实并集约42KB/块（161×161图370块时已达15.5MB），原值整图拒开。
 const CandidateBudgetBytes uint64 = 256 << 20
 
-type Limits struct{ MaxOwnedBytes, MaxExportBytes uint64 }
+type Limits struct{}
 
 // Special只适配已解析的DOO原尾记录，不重新解析或渲染特殊模型。
 // Ordinal保原记录顺序；KnownNone与未知/缺坏footprint不能互换。

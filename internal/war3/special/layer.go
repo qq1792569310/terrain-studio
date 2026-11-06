@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"runtime"
 	"sort"
 	"unsafe"
 )
@@ -21,7 +20,7 @@ func (e *LayerDeletionError) Error() string {
 }
 func (e *LayerDeletionError) Unwrap() error { return e.cause }
 
-type LayerLimits struct{ MaxValidationPoints, MaxOwnedBytes uint64 }
+type LayerLimits struct{ MaxValidationPoints uint64 }
 type LayerInput struct {
 	Definition    *Definition
 	Width, Height uint32
@@ -69,86 +68,6 @@ type LayerState struct {
 }
 
 // 只读票据不泄漏可写指针，也不以相同内容键冒充共享分配。
-type LayerAllocation struct {
-	Identity uintptr
-	Bytes    uint64
-}
-
-const (
-	LayerOwnedHeader uint8 = 1
-	LayerOwnedIndex  uint8 = 2
-	LayerOwnedPages  uint8 = 4
-)
-
-func (s *LayerState) OwnershipIdentity() [4]uintptr {
-	if s == nil {
-		return [4]uintptr{}
-	}
-	// Go map值的只读header身份仅用于本进程票据比较，不解引用或持有正文。
-	return [4]uintptr{uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(s.root)), *(*uintptr)(unsafe.Pointer(&s.reverse)), *(*uintptr)(unsafe.Pointer(&s.first))}
-}
-func (s *LayerState) VisitOwnedAllocations(mask uint8, yield func(LayerAllocation) error) error {
-	if s == nil || yield == nil {
-		return fail(InvalidInput, "layer-owned", 0, "缺层根或只读接收器")
-	}
-	put := func(id uintptr, n uint64) error {
-		if id == 0 || n == 0 {
-			return nil
-		}
-		return yield(LayerAllocation{id, n})
-	}
-	if mask&LayerOwnedHeader != 0 {
-		if e := put(uintptr(unsafe.Pointer(s)), uint64(unsafe.Sizeof(*s))); e != nil {
-			return e
-		}
-	}
-	ids := s.OwnershipIdentity()
-	if mask&LayerOwnedIndex != 0 {
-		if e := put(ids[2], uint64(len(s.reverse))*48); e != nil {
-			return e
-		}
-		if e := put(ids[3], uint64(len(s.first))*24); e != nil {
-			return e
-		}
-		for _, v := range s.reverse {
-			if cap(v) > 0 {
-				if e := put(uintptr(unsafe.Pointer(unsafe.SliceData(v))), uint64(cap(v))*4); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	var walk func(*layerNode) error
-	walk = func(n *layerNode) error {
-		if n == nil {
-			return nil
-		}
-		if e := put(uintptr(unsafe.Pointer(n)), uint64(unsafe.Sizeof(*n))); e != nil {
-			return e
-		}
-		if n.page != nil {
-			if e := put(uintptr(unsafe.Pointer(n.page)), uint64(unsafe.Sizeof(*n.page))); e != nil {
-				return e
-			}
-		}
-		if e := put(*(*uintptr)(unsafe.Pointer(&n.children)), uint64(len(n.children))*16); e != nil {
-			return e
-		}
-		for _, c := range n.children {
-			if e := walk(c); e != nil {
-				return e
-			}
-		}
-		return nil
-	}
-	var e error
-	if mask&LayerOwnedPages != 0 {
-		e = walk(s.root)
-	}
-	runtime.KeepAlive(s)
-	return e
-}
-
 func layerGet(n *layerNode, id uint32) layerValue {
 	for shift := uint(24); shift >= 8; shift -= 8 {
 		if n == nil {
@@ -258,7 +177,6 @@ func (s *LayerState) seal() {
 }
 
 // 层检查只保留实际访问工作量上限。
-func layerLimits(LayerLimits) error { return nil }
 func (s *LayerState) delta(r RuntimeInfo, x, y int64) (int32, error) {
 	image := s.definition.images[s.definition.runtimeImage[r.Index]]
 	ix, iy := max((x-int64(r.X))*4-1, 0), int64(r.Height)-1-max((y-int64(r.Y))*4-1, 0)
@@ -310,9 +228,6 @@ func (s *LayerState) check(r RuntimeInfo, point func(uint32) ([7]byte, error)) (
 	return v, nil
 }
 func CompileLayerState(in LayerInput) (*LayerState, error) {
-	if e := layerLimits(in.Limits); e != nil {
-		return nil, e
-	}
 	if in.Width < 2 || in.Height < 2 || uint64(in.Width)*uint64(in.Height) > uint64(^uint32(0)) || in.Point == nil {
 		return nil, fail(InvalidInput, "layer-input", 0, "形状或借用无效")
 	}
@@ -372,9 +287,6 @@ func CompileLayerState(in LayerInput) (*LayerState, error) {
 func PreserveLayers(before *LayerState, in LayerUpdate) (LayerPatch, error) {
 	if before == nil || in.Point == nil {
 		return LayerPatch{}, fail(InvalidInput, "layer-update", 0, "缺旧态或after借用")
-	}
-	if e := layerLimits(in.Limits); e != nil {
-		return LayerPatch{}, e
 	}
 	ids := map[uint32]bool{}
 	seen := map[uint32]bool{}

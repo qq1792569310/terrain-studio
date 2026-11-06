@@ -10,13 +10,10 @@ import (
 // 只要求同一universe、布局、Profile、Height、special与法线来源不变。前缀追加仍走CompileCliffPrefix。
 func CompileCliffRewrite(in CliffPrefixInput) (*CliffPrefixTransition, error) {
 	b, a := in.Before, in.After
-	if b == nil || a == nil || in.UniverseKey == (Key{}) || b.info.UniverseKey != in.UniverseKey || a.info.UniverseKey != in.UniverseKey || in.MaxOwnedBytes == 0 || in.MaxExportBytes == 0 || len(in.AfterIDs) == 0 || uint64(len(in.AfterIDs))*4 > CatalogBudgetBytes {
+	if b == nil || a == nil || in.UniverseKey == (Key{}) || b.info.UniverseKey != in.UniverseKey || a.info.UniverseKey != in.UniverseKey || len(in.AfterIDs) == 0 {
 		return nil, fault(IdentityMismatch, "cliff-rewrite", "目录或完整头来源无效")
 	}
 	bytes := uint64(unsafe.Sizeof(CliffPrefixTransition{})) + uint64(len(in.AfterIDs)+len(in.BeforeIDs))*4
-	if bytes > in.MaxOwnedBytes || uint64(len(in.AfterIDs))*4 > in.MaxExportBytes {
-		return nil, fault(CapacityExceeded, "cliff-rewrite", "整表过渡预扣不足")
-	}
 	if !reflect.DeepEqual(in.BeforeIDs, b.cliff) || !reflect.DeepEqual(in.AfterIDs, a.cliff) || !b.RewriteCompatible(a) {
 		return nil, fault(IdentityMismatch, "cliff-rewrite", "旧头、规则或布局改义")
 	}

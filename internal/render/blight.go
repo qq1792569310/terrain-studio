@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
-	"math"
 	"sort"
 
 	"kaijuengine.com/rendering"
@@ -13,38 +12,8 @@ import (
 	"terrainstudiokaijuv3/internal/war3/water"
 )
 
-// R6的共享Surface正文只在原账计一次；R7 Cost仅含其独有派生正文。
-func jointTerrainInstanceBytes(surface cliff.Cost, extra blight.Cost) (uint64, error) {
-	total, err := cliffInstanceBytes(surface)
-	if err != nil {
-		return 0, err
-	}
-	for _, term := range [][2]uint64{{extra.OwnedBytes, 1}, {extra.ExportBytes, 1}, {extra.VertexCount, 108}, {extra.IndexCount, 4}} {
-		if term[0] > math.MaxUint64/term[1] || total > math.MaxUint64-term[0]*term[1] {
-			return 0, fmt.Errorf("%w：R6/R7联合实例声明乘加溢出", ErrInvalidInput)
-		}
-		total += term[0] * term[1]
-	}
-	if total > cliff.InstanceBudgetBytes {
-		return 0, fmt.Errorf("%w：R6/R7联合实例声明%d超过%d", ErrUnsupported, total, cliff.InstanceBudgetBytes)
-	}
-	return total, nil
-}
-
 func blightLimits(t TerrainSource) blight.Limits {
-	return blight.Limits{MaxPoints: uint64(t.Width) * uint64(t.Height), MaxQuads: uint64(t.Width-1) * uint64(t.Height-1), MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}
-}
-
-// 估算后收紧A的实际物化上限；不能把两个独立512MiB闸门当联合预算。
-func checkedBlightLimits(t TerrainSource, surface cliff.Cost, extra blight.Cost) (blight.Limits, error) {
-	total, err := jointTerrainInstanceBytes(surface, extra)
-	if err != nil {
-		return blight.Limits{}, err
-	}
-	l := blightLimits(t)
-	l.MaxOwnedBytes = cliff.InstanceBudgetBytes - (total - extra.OwnedBytes)
-	l.MaxExportBytes = cliff.InstanceBudgetBytes - (total - extra.ExportBytes)
-	return l, nil
+	return blight.Limits{MaxPoints: uint64(t.Width) * uint64(t.Height), MaxQuads: uint64(t.Width-1) * uint64(t.Height-1)}
 }
 
 func validateBlightSource(input InitialScene) error {
@@ -108,22 +77,14 @@ func prepareBlightState(input InitialScene, surface *cliff.State, ground *water.
 		return nil, fmt.Errorf("%w：荒芜State与canonical R6身份不同", ErrConflict)
 	}
 	cold := blight.ColdInput{Definition: source.Definition, Ground: cliff.GroundSnapshot{Stamp: surface.Info().GroundStamp, View: terrainGroundView(input.Terrain, nil, input.NativePoints), Ground: ground}, Surface: surface, Limits: blightLimits(input.Terrain)}
-	estimate, compile := blight.EstimateCold, blight.CompileCold
+	compile := blight.CompileCold
 	if surface.LogicalCold() {
 		q := surface.ScheduleInfo()
 		if q.Order != 0 || q.Tick != 0 || q.ResidentCount != 0 || q.ScopeKey != (cliff.Key{}) || surface.Info().SlotCount != 0 || source.State.Cost().QuadCount != 0 {
 			return nil, fmt.Errorf("%w：已执行逻辑来源的荒芜必须从真实checkpoint和完整tail恢复", ErrConflict)
 		}
 		// 逻辑冷根只核紧凑作者页；实际维护前不得预建全图荒芜几何。
-		estimate, compile = blight.EstimateLogicalCold, blight.CompileLogicalCold
-	}
-	cost, err := estimate(cold)
-	if err != nil {
-		return nil, err
-	}
-	cold.Limits, err = checkedBlightLimits(input.Terrain, surface.Cost(), cost)
-	if err != nil {
-		return nil, err
+		compile = blight.CompileLogicalCold
 	}
 	// 冷入口核C给出的不可变State来自同一canonical；暖路由完整checkpoint恢复。
 	actual, err := compile(cold)
@@ -164,7 +125,7 @@ func validateTerrainPlanStates(delta ChangeSet, surface *cliff.State, extra *bli
 		after = native[0]
 	}
 	after = planNativeAfter(p, after)
-	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, overlay, after), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
+	in := cliff.UpdateInput{Before: cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, overlay, after), Ground: ground}, Next: next, Changes: changes, Limits: cliff.Limits{}}
 	if err := p.Validate(surface, extra, in, surface.TopologyCatalogKey()); err != nil {
 		return err
 	}
@@ -234,28 +195,12 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 		next := stamp
 		next.Revision = delta.Revision
 		before := cliff.GroundSnapshot{Stamp: stamp, View: terrainGroundView(terrain, patch, afterNative), Ground: ground}
-		r6input := cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{MaxOwnedBytes: cliff.InstanceBudgetBytes, MaxExportBytes: cliff.InstanceBudgetBytes}}
-		r6cost, err := cliff.EstimateHeightUpdate(surface, r6input)
-		if err != nil {
-			return nil, err
-		}
-		r6input.Limits, err = checkedCliffLimits(r6cost)
-		if err != nil {
-			return nil, err
-		}
+		r6input := cliff.UpdateInput{Before: before, Next: next, Changes: changes, Limits: cliff.Limits{}}
 		r6patch, err := cliff.HeightUpdate(surface, r6input)
 		if err != nil {
 			return nil, err
 		}
 		update := blight.UpdateInput{Before: before, Changes: changes, Surface: r6patch, Limits: blightLimits(terrain)}
-		cost, err := blight.EstimateUpdate(state, update)
-		if err != nil {
-			return nil, err
-		}
-		update.Limits, err = checkedBlightLimits(terrain, r6cost, cost)
-		if err != nil {
-			return nil, err
-		}
 		result, err := blight.Update(state, update)
 		if err != nil {
 			return nil, err
@@ -279,9 +224,6 @@ func restoreBlightState(input InitialScene, finalSurface *cliff.State, ground *w
 		if p != input.Terrain.Points[i] {
 			return nil, fmt.Errorf("%w：荒芜恢复终点7B不同%d", ErrConflict, i)
 		}
-	}
-	if _, err := jointTerrainInstanceBytes(finalSurface.Cost(), state.Cost()); err != nil {
-		return nil, err
 	}
 	return state, nil
 }
@@ -312,19 +254,7 @@ func planBlightUpdate(s *sceneData, delta ChangeSet, overlay map[uint32][7]byte,
 		after = native[0]
 	}
 	input := blight.UpdateInput{Before: cliff.GroundSnapshot{Stamp: s.terrain.stamp, View: terrainGroundView(s.terrain.source, overlay, after), Ground: s.terrain.groundDefinition}, Changes: changes, Surface: surface, Limits: blightLimits(s.terrain.source)}
-	cost, err := blight.EstimateUpdate(s.blight.source.State, input)
-	if err != nil {
-		return blight.Patch{}, err
-	}
-	input.Limits, err = checkedBlightLimits(s.terrain.source, r6cost, cost)
-	if err != nil {
-		return blight.Patch{}, err
-	}
-	result, err := blight.Update(s.blight.source.State, input)
-	if err == nil && result.Cost != cost {
-		return blight.Patch{}, fmt.Errorf("%w：荒芜实际候选成本与预检不同", ErrConflict)
-	}
-	return result, err
+	return blight.Update(s.blight.source.State, input)
 }
 
 func newBlights(source *BlightSource, state *blight.State, count int) *blightData {
@@ -340,15 +270,11 @@ func (r *Renderer) prepareBlightChunks(data *blightData, next *blight.State, ids
 	if data == nil {
 		return nil, nil
 	}
-	instance, err := jointTerrainInstanceBytes(r6cost, cost)
-	if err != nil {
-		return nil, err
-	}
 	chunks, err := next.ExportChunks(ids)
 	if err != nil {
 		return nil, err
 	}
-	out := &blightPatch{next: next, chunks: make(map[int]*blightChunkGPU, len(chunks)), stats: BlightUpdateStats{ExportBytes: cost.ExportBytes, InstanceBytes: instance}}
+	out := &blightPatch{next: next, chunks: make(map[int]*blightChunkGPU, len(chunks)), stats: BlightUpdateStats{ExportBytes: cost.ExportBytes}}
 	for _, g := range chunks {
 		i := int(g.Chunk)
 		if i < 0 || i >= len(data.chunks) {

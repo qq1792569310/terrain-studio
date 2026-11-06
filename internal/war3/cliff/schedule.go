@@ -35,7 +35,6 @@ type ScheduleRequest struct {
 }
 
 type ScheduleInput struct {
-	CandidateBytes                          uint64
 	DocID                                   string
 	AuthorRevision, BeforeOrder, AfterOrder uint64
 	CycleSerial                             uint64
@@ -420,9 +419,6 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	if before == nil || before.catalog == nil || !before.logicalCold || before.schedule != nil || before.stamp != before.catalog.stamp {
 		return nil, fault(IdentityMismatch, "schedule-cold", "缺初始同体目录或重复绑定")
 	}
-	if err := checkLimits(limits); err != nil {
-		return nil, err
-	}
 	if before.logicalPointKey != (pageKey(before.points)) || before.RuntimeGroundCount() != uint32(len(before.catalog.ground)) {
 		return nil, fault(IdentityMismatch, "schedule-cold", "初始PN/display页或原N被提前执行改写")
 	}
@@ -470,9 +466,6 @@ func ColdSchedule(before *State, limits Limits) (*State, error) {
 	n.schedule = r
 	n.refreshTopologyCost()
 	n.seal()
-	if err := costWithin(n.Cost(), limits); err != nil {
-		return nil, err
-	}
 	return n, nil
 }
 
