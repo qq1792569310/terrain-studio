@@ -408,6 +408,10 @@ func (c *Controller) worker() {
 					c.fail(item.job, errors.New("保存副本必须位于本项目bin新路径"))
 					continue
 				}
+				if err := c.drainSavePathing(item.ctx, doc); err != nil {
+					c.fail(item.job, err)
+					continue
+				}
 				if err := os.MkdirAll(filepath.Dir(item.command.Path), 0700); err != nil {
 					c.fail(item.job, err)
 					continue

@@ -272,12 +272,12 @@ func TestScheduledPathingDeferredToNextPass(t *testing.T) {
 		t.Fatal(e)
 	}
 	left := ChunkID(5 + 6 - done[0])
-	if calls != 2 || len(p.PathingChunks) != 1 || p.PathingChunks[0] != done[0] || pageGet(p.Next.schedule.chunks, uint32(done[0])).Dirty&0x0100 != 0 || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 == 0 {
+	if calls != 2 || len(p.PathingChunks) != 1 || p.PathingChunks[0] != done[0] || pageGet(p.Next.schedule.chunks, uint32(done[0])).Dirty&0x0100 != 0 || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 == 0 || !p.Next.PathingPending() {
 		t.Fatal("延后块被计为已执行、丢0100或未停取后续块", calls, p.PathingChunks)
 	}
 	snap.Stamp = p.Next.stamp
 	p, e = PrepareSchedulePathingConsumed(p.Next, r11ScheduleInput(p.Next, rect), snap, rlimits(), nil, r21SchedulePathingReference)
-	if e != nil || len(p.PathingChunks) != 1 || p.PathingChunks[0] != left || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 != 0 {
+	if e != nil || len(p.PathingChunks) != 1 || p.PathingChunks[0] != left || pageGet(p.Next.schedule.chunks, uint32(left)).Dirty&0x0100 != 0 || p.Next.PathingPending() {
 		t.Fatal("下一笔未续做延后块", e, p.PathingChunks)
 	}
 }
